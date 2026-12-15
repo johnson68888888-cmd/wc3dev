@@ -1,7 +1,8 @@
 // Custom ARK-style rules, expanded territory, off-centre spawns, forest density, rubble policies & save/replay.
 import { expect, test } from 'vitest';
-import { BLD, bDestroy, footprint, placeBuilding, sawPreviewWood } from '../buildings/buildings.ts';
+import { BLD, bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
 import { rubbleStep } from '../buildings/rubble.ts';
+import { sawPreviewWood } from '../buildings/sawmill.ts';
 import { placeCheck } from '../buildings/tech.ts';
 import { BDEF } from '../data/buildings.ts';
 import { FIRE } from '../data/fire.ts';
@@ -26,8 +27,9 @@ import { CAMP, CELL, cellIdx, gBlock, gFire, HALF, N, terrData, trees } from '..
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { command } from './commands.ts';
 import { EV } from './events.ts';
+import { HUMAN } from './faction.ts';
 import { newGame, sawDeplete } from './game.ts';
-import { G, heroXp } from './game-state.ts';
+import { G, heroXp, wallet } from './game-state.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 
 const stepFor = (sec: number): void => {
@@ -97,11 +99,11 @@ test('rubble policy controls whether collapsed buildings allow instant rebuild, 
     const h = placeBuilding('house', 8, 0, true);
     bDestroy(h, false);
     const fp = footprint(BDEF.house, h.x, h.z);
-    const afterDestroy = placeCheck(BDEF.house, fp, true);
+    const afterDestroy = placeCheck(HUMAN, BDEF.house, fp, true);
     rubbleStep(BLD, 20);
-    const after20s = placeCheck(BDEF.house, fp, true);
+    const after20s = placeCheck(HUMAN, BDEF.house, fp, true);
     rubbleStep(BLD, 999);
-    const after999s = placeCheck(BDEF.house, fp, true);
+    const after999s = placeCheck(HUMAN, BDEF.house, fp, true);
     return { afterDestroy, after20s, after999s };
   };
   expect(runRubble('off')).toEqual({ afterDestroy: '', after20s: '', after999s: '' });
@@ -123,9 +125,9 @@ test('custom resources, infinite trees, build speed, wave count and zombie HP ap
     zombieHp: 1.5,
   };
   newGame(1, 1, { ...DEFAULT_MAP, size: 'small' }, rules);
-  expect([G.gold, G.wood, G.nextWave]).toEqual([1000, 600, 240]);
-  expect(G.incG).toBe(BDEF.cc.ig * 2);
-  expect(G.incW).toBe(BDEF.cc.iw * 2);
+  expect([wallet(HUMAN).gold, wallet(HUMAN).wood, G.nextWave]).toEqual([1000, 600, 240]);
+  expect(G.income[HUMAN].gold).toBe(BDEF.cc.ig * 2);
+  expect(G.income[HUMAN].wood).toBe(BDEF.cc.iw * 2);
   expect(sawPreviewWood(0, 0)).toBe(-1);
 
   // Infinite trees: sawmill never fells trees

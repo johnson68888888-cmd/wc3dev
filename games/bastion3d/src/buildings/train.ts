@@ -12,6 +12,7 @@ import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
+import { canPay, pay } from '../sim/wallet.ts';
 import { popUsed, SOL, type Soldier, UNIT_KEYS, uGo, uSpawn } from '../units/units.ts';
 import { BLD, type Building } from './buildings.ts';
 import { reqMissing } from './tech.ts';
@@ -38,20 +39,19 @@ export function heroTaken(def: UnitDef): boolean {
 export function trainCheck(b: Building | undefined, key: string): string {
   const def: UnitDef | undefined = UDEF[key as UnitKey];
   if (!def || !b?.alive || !b.done || !b.def.trains?.includes(def.key)) return why('cantTrain');
-  const need = reqMissing(def);
+  const need = reqMissing(b.f, def);
   if (need) return need;
   if (b.queue.length >= BLD_RULES.queue) return why('queueFull');
   if (def.hero && heroTaken(def)) return why('heroOne');
   const c = trainCost(def);
-  if (G.gold < c.gold || G.wood < c.wood) return why('noRes');
-  if (popUsed() + def.pop > G.popCap) return why('popCap');
+  if (!canPay(b.f, c)) return why('noRes');
+  if (popUsed(b.f) + def.pop > G.popCap[b.f]) return why('popCap');
   return '';
 }
 
 export function trainApply(b: Building, key: UnitKey): void {
   const c = trainCost(UDEF[key]);
-  G.gold -= c.gold;
-  G.wood -= c.wood;
+  pay(b.f, c);
   b.queue.push(key);
 }
 
@@ -63,8 +63,7 @@ export function trainCancelCheck(b: Building | undefined, index: number): string
 /** Removes queue entry `index`, refunds its full cost (a revival at its revival price); the head restarts the clock. */
 export function trainCancel(b: Building, index: number): void {
   const c = trainCost(UDEF[b.queue[index]]);
-  G.gold += c.gold;
-  G.wood += c.wood;
+  pay(b.f, c, -1);
   runGain(IN.refund, c.gold, c.wood);
   b.queue.splice(index, 1);
   if (index === 0) b.qt = 0;

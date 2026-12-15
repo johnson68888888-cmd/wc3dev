@@ -1,12 +1,14 @@
-// Income breakdown: rows sum to the displayed per-minute income (G.incG / G.incW), last-minute actual window.
+// Income breakdown: rows sum to the displayed per-minute income (G.income[HUMAN].gold / G.income[HUMAN].wood),
+// last-minute actual window.
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { BDEF } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { findSpot, freshGame } from '../dev/test-fixtures.ts';
 import { IN, IN_COUNT, RS, RUN, runGain, runReset, runSettle } from '../meta/run-stats.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { ecoRecalc } from '../sim/game.ts';
-import { G } from '../sim/game-state.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { ACTUAL_SPAN, breakdown, earnedLines, IncomeLog, type IncomeSource, incomeLines } from './income.ts';
 
 function liveSources(): IncomeSource[] {
@@ -26,8 +28,8 @@ test('rows sum to the per-minute income of the economy', () => {
   }
   ecoRecalc();
   const b = breakdown(liveSources(), ECO_TICK);
-  expect(b.gold).toBeCloseTo((G.incG * 60) / ECO_TICK);
-  expect(b.wood).toBeCloseTo((G.incW * 60) / ECO_TICK);
+  expect(b.gold).toBeCloseTo((G.income[HUMAN].gold * 60) / ECO_TICK);
+  expect(b.wood).toBeCloseTo((G.income[HUMAN].wood * 60) / ECO_TICK);
   expect(b.rows.reduce((t, r) => t + r.gold, 0)).toBeCloseTo(b.gold);
   expect(b.rows.find((r) => r.name === BDEF.house.name)?.count).toBe(2);
 });
@@ -67,16 +69,16 @@ test('lines: a row per source, the total, then the actual', () => {
 test('earned rows by source sum to the run goldIn / woodIn through settles', () => {
   freshGame();
   runReset();
-  G.gold += 30;
+  wallet(HUMAN).gold += 30;
   runGain(IN.eco, 30, 0);
   runSettle();
-  G.gold += 50;
-  G.wood += 7;
+  wallet(HUMAN).gold += 50;
+  wallet(HUMAN).wood += 7;
   runGain(IN.camp, 50, 0);
   runSettle();
-  G.gold -= 20;
+  wallet(HUMAN).gold -= 20;
   runSettle();
-  G.gold += 5; // a gain nobody named
+  wallet(HUMAN).gold += 5; // a gain nobody named
   runSettle();
   const g = RUN.subarray(RS.goldBy, RS.goldBy + IN_COUNT);
   const w = RUN.subarray(RS.woodBy, RS.woodBy + IN_COUNT);

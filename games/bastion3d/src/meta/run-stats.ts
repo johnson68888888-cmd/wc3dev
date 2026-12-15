@@ -3,7 +3,8 @@
 import { GRADES, SCORE, WAVES } from '../data/game.ts';
 import { QUALITY } from '../data/quality.ts';
 import { MAX_WAVES } from '../data/rules.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 
 /** Who dealt the damage now being applied (set by the code that starts a hit chain; `other` at each step start). */
 export const SRC = { tower: 0, siege: 1, soldier: 2, hero: 3, skill: 4, other: 5 } as const;
@@ -104,10 +105,10 @@ function spread(d: number, pend: Float64Array, slot: number): void {
 /** Books the change of gold and wood since the last call: a rise is earned (by source), a fall spent. Called after
  *  every command and every system that pays or earns, so each segment moves one way. */
 export function runSettle(): void {
-  const dg = G.gold - lastGold;
-  const dw = G.wood - lastWood;
-  lastGold = G.gold;
-  lastWood = G.wood;
+  const dg = wallet(HUMAN).gold - lastGold;
+  const dw = wallet(HUMAN).wood - lastWood;
+  lastGold = wallet(HUMAN).gold;
+  lastWood = wallet(HUMAN).wood;
   if (dg > 0) {
     RUN[RS.goldIn] += dg;
     spread(dg, pendG, RS.goldBy);
@@ -136,8 +137,8 @@ export function runPop(used: number): void {
 export function runReset(saved?: Float64Array): void {
   if (saved) RUN.set(saved);
   else RUN.fill(0);
-  lastGold = G.gold;
-  lastWood = G.wood;
+  lastGold = wallet(HUMAN).gold;
+  lastWood = wallet(HUMAN).wood;
   pendG.fill(0);
   pendW.fill(0);
   src = SRC.other;

@@ -4,7 +4,8 @@ import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type Cost } from '../data/buildings.ts';
 import { freeNearFp, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { wallet } from '../sim/game-state.ts';
 import type { BuildingId } from '../sim/ids.ts';
 import { BLD, type Building, bDamage, placeBuilding } from './buildings.ts';
 import { damagedBuildings, investedCost, needsRepair, repairCost, repairQuote, repairTargets } from './repair.ts';
@@ -17,9 +18,9 @@ test('repair: costs repairCost × build cost × missing hp, finishes within the 
   bDamage(h, h.mhp * 0.75, 'chaos');
   const wood = Math.ceil(BDEF.house.wood * BLD_RULES.repairCost * 0.75);
   expect(repairCost(h)).toEqual({ gold: 0, wood });
-  const w0 = G.wood;
+  const w0 = wallet(HUMAN).wood;
   expect(command({ t: 'repair', ids: ids(repairTargets(h)) })).toBe('');
-  expect(G.wood).toBe(w0 - wood);
+  expect(wallet(HUMAN).wood).toBe(w0 - wood);
   expect(h.rep).toBeGreaterThan(0);
   expect(repairCost(h)).toBeNull();
   runSim(Math.max(BLD_RULES.repairMinT, BDEF.house.bt) + 0.5);
@@ -29,8 +30,8 @@ test('repair: costs repairCost × build cost × missing hp, finishes within the 
 test('repair: refused without money', () => {
   freshGame();
   const h = placeBuilding('house', ...freeNearFp('house', -7, 5), true);
-  G.gold = 0;
-  G.wood = 0;
+  wallet(HUMAN).gold = 0;
+  wallet(HUMAN).wood = 0;
   bDamage(h, 100, 'chaos');
   expect(command({ t: 'repair', ids: [h.id] })).toMatch(/^repairShort:/);
   // an undamaged building in the list does not change the reason
@@ -76,11 +77,11 @@ test('repair-all: most damaged first, as far as the money goes', () => {
   bDamage(hs[1], hs[1].mhp * 0.8, 'chaos');
   bDamage(hs[2], hs[2].mhp * 0.5, 'chaos');
   const cost = (h: Building): number => repairCost(h)?.wood ?? 0;
-  G.gold = 0;
-  G.wood = cost(hs[1]) + cost(hs[2]);
+  wallet(HUMAN).gold = 0;
+  wallet(HUMAN).wood = cost(hs[1]) + cost(hs[2]);
   expect(command({ t: 'repair', ids: ids(damagedBuildings()) })).toBe('');
   expect(hs.map((h) => h.rep > 0)).toEqual([false, true, true]);
-  expect(G.wood).toBe(0);
+  expect(wallet(HUMAN).wood).toBe(0);
 });
 
 /** The pre-W-186 implementation: allocates a Cost per building. */

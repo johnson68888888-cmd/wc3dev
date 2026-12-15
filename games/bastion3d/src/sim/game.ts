@@ -1,7 +1,9 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
 import { bossReset } from '../boss/boss-state.ts';
 import { crushReset } from '../boss/tree-crush.ts';
-import { BLD, type Building, sawClaim } from '../buildings/buildings.ts';
+import { BLD, BLD_HOOK, type Building } from '../buildings/buildings.ts';
+import { sawClaim } from '../buildings/sawmill.ts';
+import { FACTION_COUNT, RES_KEYS } from '../data/factions.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
@@ -32,31 +34,44 @@ import { genMap } from '../world/map-gen.ts';
 import { visionReset, visionUpdate } from '../world/vision.ts';
 import { noiseClear } from '../zombies/noise.ts';
 import { spawnFromQueue, waveClock } from '../zombies/waves.ts';
-import { Z, ZSTATE, zClear, zGridInit } from '../zombies/zombies.ts';
+import { zClear, zGridInit } from '../zombies/zombies.ts';
 import { CMD } from './commands.ts';
 import { E, EV } from './events.ts';
-import { DEV, freshState, G, gameOver } from './game-state.ts';
+import { HUMAN } from './faction.ts';
+import { DEV, freshState, G } from './game-state.ts';
+import { buildingLost, outcomeStep } from './outcome.ts';
 import { seedSim } from './sim-rng.ts';
 
+BLD_HOOK.lost = buildingLost;
+
+/** Each faction's income per tick and population room from its finished buildings (and the human's from map sites);
+ *  G.rules.incomeMul scales the income. */
 export function ecoRecalc(): void {
-  let g = 0;
-  let w = 0;
-  let pop = 0;
-  for (const b of BLD) {
-    if (!b.alive || !b.done) continue;
-    g += b.st.ig ?? b.def.ig ?? 0;
-    w += b.st.iw ?? b.def.iw ?? 0;
-    pop += b.st.pop ?? b.def.pop ?? 0;
-    if (b.def.key === 'saw') w += b.woodRate;
+  for (let f = 0; f < FACTION_COUNT; f++) {
+    for (const k of RES_KEYS) G.income[f][k] = 0;
+    G.popCap[f] = 0;
   }
+  for (const b of BLD) if (b.alive && b.done) addEco(b);
   const site = siteIncome();
-  g += site.gold;
-  w += site.wood;
+  G.income[HUMAN].gold += site.gold;
+  G.income[HUMAN].wood += site.wood;
   const mul = G.rules.incomeMul;
-  G.incG = mul === 1 ? g : Math.round(g * mul);
-  G.incW = mul === 1 ? w : Math.round(w * mul);
-  G.popCap = pop;
+  if (mul !== 1) for (const inc of G.income) for (const k of RES_KEYS) inc[k] = Math.round(inc[k] * mul);
   G.dirtyEco = false;
+}
+
+/** Finished building b's income and population room, added to its faction's. */
+function addEco(b: Building): void {
+  const inc = G.income[b.f];
+  inc.gold += b.st.ig ?? b.def.ig ?? 0;
+  inc.wood += b.st.iw ?? b.def.iw ?? 0;
+  G.popCap[b.f] += b.st.pop ?? b.def.pop ?? 0;
+  if (b.def.key === 'saw') inc.wood += b.woodRate;
+}
+
+/** Economy tick: every faction's income goes into its wallet. */
+function payIncome(): void {
+  for (let f = 0; f < FACTION_COUNT; f++) for (const k of RES_KEYS) G.wallet[f][k] += G.income[f][k];
 }
 
 // Sawmill depletion: the wood a sawmill produced comes out of its claimed trees; an empty tree is felled and the mill
@@ -102,24 +117,14 @@ export function gameUpdate(dt: number): void {
   G.ecoT -= dt;
   if (G.ecoT <= 0) {
     G.ecoT += ECO_TICK;
-    G.gold += G.incG;
-    G.wood += G.incW;
+    payIncome();
     sawDeplete();
-    runGain(IN.eco, G.incG, G.incW);
+    runGain(IN.eco, G.income[HUMAN].gold, G.income[HUMAN].wood);
   }
   waveClock();
   nightStep();
   spawnFromQueue();
-  winCheck();
-}
-
-/** Won when the final wave is fully out, the boss is dead and no wave zombie is left. */
-function winCheck(): void {
-  if (G.over || !G.finalSpawned || !G.bossDead || G.spawnQ.length) return;
-  let left = 0;
-  for (let i = 0; i < Z.n; i++) if (Z.wave[i] > 0 && Z.state[i] !== ZSTATE.dying) left++;
-  G.waveLeft = left;
-  if (left === 0) gameOver(true);
+  outcomeStep();
 }
 
 /** Puts map `m` on the grid (a no-op when it is there already) and sizes the systems that index it. */

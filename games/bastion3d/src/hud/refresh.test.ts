@@ -4,7 +4,8 @@
 import { options, type VNode } from 'preact';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { HUD } from '../data/view.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
 import { gameMenu, refresh } from './state.ts';
 
@@ -78,10 +79,10 @@ test('100 idle ticks re-render none of the polled components', async () => {
 
 test('a gold change re-renders the top bar within one tick', async () => {
   reset();
-  G.gold += 50;
+  wallet(HUMAN).gold += 50;
   await ticks(1);
   expect(renders.TopBar).toBeGreaterThanOrEqual(1);
-  expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(G.gold)));
+  expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(wallet(HUMAN).gold)));
 });
 
 test('a boon stack alone (stats the panels show) re-renders the polled HUD', async () => {
@@ -94,19 +95,19 @@ test('a boon stack alone (stats the panels show) re-renders the polled HUD', asy
 
 test('a change shown by a direct refresh and undone before the next sample is re-rendered back', async () => {
   await ticks(1);
-  G.gold += 7; // shown at once by an action's refresh(), not by a sample
+  wallet(HUMAN).gold += 7; // shown at once by an action's refresh(), not by a sample
   refresh();
   await settle();
-  expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(G.gold)));
-  G.gold -= 7; // back to the last sampled signature
+  expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(wallet(HUMAN).gold)));
+  wallet(HUMAN).gold -= 7; // back to the last sampled signature
   await ticks(1);
-  expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(G.gold)));
+  expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(wallet(HUMAN).gold)));
 });
 
 test('the settings pane renders only while the settings page is open', async () => {
   const menu = document.querySelector('#game-menu') as HTMLElement;
   reset();
-  G.gold += 1;
+  wallet(HUMAN).gold += 1;
   await ticks(3);
   expect(renders.SettingsPane ?? 0).toBe(0);
   expect(menu.querySelector('.pane')).toBeNull();
@@ -115,7 +116,7 @@ test('the settings pane renders only while the settings page is open', async () 
   await settle();
   expect(menu.querySelector('.pane')).not.toBeNull();
   reset();
-  G.gold += 1;
+  wallet(HUMAN).gold += 1;
   await ticks(1);
   expect(renders.SettingsPane).toBeGreaterThanOrEqual(1);
 
@@ -123,7 +124,7 @@ test('the settings pane renders only while the settings page is open', async () 
   await settle();
   expect(menu.querySelector('.pane')).toBeNull();
   reset();
-  G.gold += 1;
+  wallet(HUMAN).gold += 1;
   await ticks(3);
   expect(renders.SettingsPane ?? 0).toBe(0);
 });

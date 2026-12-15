@@ -349,5 +349,5 @@ PR 的截图命令直接拿到 WebGPU。
 4. **随时可做**：真机模型遗留 G1–G6，在你的电脑上和重新打包 exe 一起做。
 5. **尸潮阵营与多阵营**（取舍 2026-12-14 已定，见 `design/faction-ai.md` 第 7 节）：副官 L1 先做并带出通用 AI 框架；
    阶段 C 开头做尸潮指挥官（困难，已完成，2026-12-15），后段做巢穴与尸能（尸潮建筑见
-   [`design/horde-buildings.md`](../games/bastion3d/design/horde-buildings.md)，先做阵营地基，取舍 2026-12-15 已定）、变异与首领（噩梦）；
-   友军和其他敌对阵营排在其后。
+   [`design/horde-buildings.md`](../games/bastion3d/design/horde-buildings.md)，先做阵营地基，取舍 2026-12-15
+   已定；地基第 1 部分登记表、钱包、领地、胜负已完成，2026-12-15）、变异与首领（噩梦）；友军和其他敌对阵营排在其后。

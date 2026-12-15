@@ -12,6 +12,7 @@ import { MINIMAP as MM } from '../data/view.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { pal } from '../render/palette.ts';
+import { HUMAN, holds } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { cellX, cellZ, gFire, gFireWords, LAYOUT, N, terrData } from '../world/grid.ts';
@@ -65,7 +66,8 @@ function paintTerritory(ctx: Ctx, scale: number): void {
   const path = new Path2D();
   const s = scale * TERR_STEP;
   for (let iz = 0; iz < N; iz += TERR_STEP)
-    for (let ix = 0; ix < N; ix += TERR_STEP) if (terrData[iz * N + ix]) path.rect(ix * scale, iz * scale, s, s);
+    for (let ix = 0; ix < N; ix += TERR_STEP)
+      if (holds(terrData, iz * N + ix, HUMAN)) path.rect(ix * scale, iz * scale, s, s);
   ctx.fillStyle = MM.territory;
   ctx.fill(path);
 }

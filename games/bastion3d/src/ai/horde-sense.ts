@@ -4,6 +4,8 @@
 
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
+import { FACTION } from '../data/factions.ts';
+import { isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { fDist, fNext } from '../world/flow.ts';
 import { CAMP, CELL, cellX, cellZ, gBlock, HALF, N } from '../world/grid.ts';
@@ -21,21 +23,22 @@ const AT = new Int32Array(SQUADS);
 const QUEUED = new Int32Array(SQUADS);
 
 const { dying: DYING } = ZSTATE;
+const H = FACTION.horde;
 const MAX_GUNS = 512;
 /** Known guns this sense: x, z, reach (range + HORDE.rallyMargin). */
 const GUN = new Float32Array(MAX_GUNS * 3);
 let guns = 0;
 
-/** Marks the player's buildings a horde zombie (not a camp guard) stands within HORDE.see of. */
+/** Marks the enemy buildings a horde zombie (not a camp guard) stands within HORDE.see of. */
 export function senseSeen(h: Horde): void {
   if (hordeRow().sight === 'buildings') return;
   for (const b of BLD) {
-    if (!b?.alive || h.seen[b.id] === 1) continue;
+    if (!b?.alive || h.seen[b.id] === 1 || !isEnemy(H, b.f)) continue;
     const n = zGather(b.x, b.z, HORDE.see);
     const hits = zHits();
     for (let k = 0; k < n; k++) {
       const i = hits[k] as number;
-      if (Z.camp[i] !== 0 || Z.state[i] === ZSTATE.dying) continue;
+      if (Z.f[i] !== H || Z.state[i] === ZSTATE.dying) continue;
       while (h.seen.length <= b.id) h.seen.push(0);
       h.seen[b.id] = 1;
       break;
@@ -58,7 +61,7 @@ export function senseSides(h: Horde): void {
   WORTH.fill(0);
   guns = 0;
   for (const b of BLD) {
-    if (!b?.alive || !knows(h, b)) continue;
+    if (!b?.alive || !isEnemy(H, b.f) || !knows(h, b)) continue;
     const s = sideOf(b.x, b.z);
     WORTH[s] += b.def.gold + b.def.wood;
     const st = b.st;

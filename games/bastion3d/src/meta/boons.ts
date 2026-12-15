@@ -5,7 +5,8 @@ import { BOON_CHOICES, BOON_KEYS, BOON_VAL, BOONS, type BoonKey } from '../data/
 import { SPELL_ATK } from '../data/damage.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { uSpawn } from '../units/units.ts';
@@ -48,8 +49,8 @@ export function boonApply(index: number): void {
   if (k === 'reinforce') spawnReinforcements();
   else if (k === 'fortress') refreshFortHp();
   else if (k === 'xpRush') {
-    G.gold += BOON_VAL.xpRush.gold;
-    G.wood += BOON_VAL.xpRush.wood;
+    wallet(HUMAN).gold += BOON_VAL.xpRush.gold;
+    wallet(HUMAN).wood += BOON_VAL.xpRush.wood;
     runGain(IN.boon, BOON_VAL.xpRush.gold, BOON_VAL.xpRush.wood);
   } else if (k === 'heroPower' || k === 'critFeast') heroRefresh();
   EV.emit(E.boonPick, G.hero.x, 0, G.hero.z, G.boons[k] ?? 1, BOON_KEYS.indexOf(k));

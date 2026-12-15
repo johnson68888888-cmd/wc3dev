@@ -16,8 +16,9 @@ import { CELL, gBld, gBlock, HALF, NN } from '../world/grid.ts';
 import { Z, ZS, ZSTATE } from '../zombies/zombies.ts';
 import { type Cmd, command } from './commands.ts';
 import { EV } from './events.ts';
+import { HUMAN } from './faction.ts';
 import { newGame } from './game.ts';
-import { G } from './game-state.ts';
+import { G, wallet } from './game-state.ts';
 import type { BuildingId, ZombieId } from './ids.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 
@@ -131,7 +132,7 @@ function checkSoldiersAndStock(bad: string[]): void {
     if (!Number.isFinite(s.x) || !Number.isFinite(s.z)) bad.push(`soldier ${s.id} position`);
     if (s.hp <= 0) bad.push(`living soldier ${s.id} hp ${s.hp}`);
   }
-  if (G.gold < 0 || G.wood < 0) bad.push(`stock ${G.gold} / ${G.wood}`);
+  if (wallet(HUMAN).gold < 0 || wallet(HUMAN).wood < 0) bad.push(`stock ${wallet(HUMAN).gold} / ${wallet(HUMAN).wood}`);
   if (SOL.filter((s) => s.alive && s.def.hero).length > 1) bad.push('more than one hero');
   checkHero(bad);
 }
@@ -158,8 +159,8 @@ function playRandom(seed: number, diff: number, minutes: number): void {
   newGame(diff, seed);
   // an altar from the start, so the hero fights, falls and trades under the random commands
   const altar = placeBuilding('altar', ...findSpot('altar'), true);
-  G.gold += UDEF.hero.gold;
-  G.wood += UDEF.hero.wood;
+  wallet(HUMAN).gold += UDEF.hero.gold;
+  wallet(HUMAN).wood += UDEF.hero.wood;
   expect(command({ t: 'train', id: altar.id, unit: 'hero' })).toBe('');
   const r = rng(seed * 7 + 1);
   const steps = minutes * 60 * SIM_HZ;

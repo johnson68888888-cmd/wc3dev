@@ -5,7 +5,8 @@ import { HERO } from '../data/hero.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { heroUnit } from '../heroes/hero.ts';
-import { callWaveNow, DEV, G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { callWaveNow, DEV, G, wallet } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { CAMP } from '../world/grid.ts';
@@ -117,10 +118,10 @@ function levelUp(n: number): void {
 export function cheatApply(op: CheatOp): void {
   switch (op.k) {
     case 'gold':
-      G.gold += op.n;
+      wallet(HUMAN).gold += op.n;
       break;
     case 'wood':
-      G.wood += op.n;
+      wallet(HUMAN).wood += op.n;
       break;
     case 'wave':
       G.wave = op.n - 1;

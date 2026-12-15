@@ -8,7 +8,8 @@ import { BDEF } from '../data/buildings.ts';
 import { FACTION } from '../data/factions.ts';
 import { findSpot, freeNearFp, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { CMD, command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { popUsed } from '../units/units.ts';
 import { playerDeputy } from './deputy-cmd.ts';
 
@@ -60,14 +61,14 @@ test('spends only above the reserve', () => {
   const t = placeBuilding('tower', ...findSpot('tower'), true);
   hurt(t, 0.2);
   const cost = repairCost(t) ?? { gold: 0, wood: 0 };
-  G.gold = keep.gold + cost.gold - 1;
-  G.wood = keep.wood + cost.wood;
+  wallet(HUMAN).gold = keep.gold + cost.gold - 1;
+  wallet(HUMAN).wood = keep.wood + cost.wood;
   think();
   expect(t.rep).toBe(0);
-  G.gold += 1;
+  wallet(HUMAN).gold += 1;
   think();
   expect(t.rep).toBeGreaterThan(0);
-  expect(G.gold).toBe(keep.gold);
+  expect(wallet(HUMAN).gold).toBe(keep.gold);
 });
 
 test('rebuilds a fallen building in place after rebuildDelay, not a demolished one', () => {
@@ -116,15 +117,15 @@ test('builds a house next to a house when population is full and soldiers can be
   const h0 = placeBuilding('house', ...freeNearFp('house', 8, 8), true);
   runSim(0.1);
   const houses = () => BLD.filter((b) => b.alive && b.def.key === 'house');
-  G.popCap = popUsed();
+  G.popCap[HUMAN] = popUsed(HUMAN);
   think();
   const site = houses().find((b) => b !== h0);
   expect(site).toBeDefined();
   expect(Math.max(Math.abs((site?.x ?? 0) - h0.x), Math.abs((site?.z ?? 0) - h0.z))).toBeLessThanOrEqual(
     DEPUTY.houseReach,
   );
-  expect(G.wood).toBe(5000 - BDEF.house.wood);
-  G.popCap = popUsed();
+  expect(wallet(HUMAN).wood).toBe(5000 - BDEF.house.wood);
+  G.popCap[HUMAN] = popUsed(HUMAN);
   think();
   expect(houses().length).toBe(2); // one site at a time
 });

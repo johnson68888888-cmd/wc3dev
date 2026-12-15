@@ -18,7 +18,8 @@ import { sel } from '../input/selection.ts';
 import { CAM, camFocus } from '../render/camera.ts';
 import { renderer, scale, scene } from '../render/render.ts';
 import { command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
 import { SOL, uDamage, uSpawn } from '../units/units.ts';
 import { computeFlow } from '../world/flow.ts';
@@ -130,8 +131,8 @@ export async function runTests(): Promise<void> {
 /** 3000 zombies attacking a walled camp: sim step cost, then the frame interval of the running loop (the HUD's). */
 async function perfChecks(): Promise<FrameCost> {
   freshGame();
-  G.gold = 600;
-  G.wood = 600;
+  wallet(HUMAN).gold = 600;
+  wallet(HUMAN).wood = 600;
   wallRing('wall', 86, 86, 106, 106, (x, z) => (x + z) % 9 === 0);
   computeFlow();
   for (let k = 0; k < 3000; k++) {

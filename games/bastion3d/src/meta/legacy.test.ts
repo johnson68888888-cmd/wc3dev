@@ -10,7 +10,8 @@ import { freshGame, runSim } from '../dev/test-fixtures.ts';
 import type { Gear } from '../gear/gear.ts';
 import { heroDef } from '../heroes/hero.ts';
 import { CMD, command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { replayGame } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import {
@@ -121,11 +122,11 @@ test('legacy talents: bought with shards up to their cap, applied by the start c
   pureRun.value = false;
   const start = legacyCmd();
   expect(start?.tree.gold).toBe(TREE.gold.cost.length);
-  const gold = G.gold;
+  const gold = wallet(HUMAN).gold;
   const sol = SOL.length;
   expect(command({ t: 'legacy', gear: null, tree: { gold: 9 }, trial: 0 })).toBe('badTree');
   expect(command(start as NonNullable<typeof start>)).toBe('');
-  expect(G.gold).toBe(gold + TREE.gold.cost.length * TREE.gold.per);
+  expect(wallet(HUMAN).gold).toBe(gold + TREE.gold.cost.length * TREE.gold.per);
   expect(SOL.length).toBe(sol + 1);
   expect(heroDef().hp).toBeCloseTo(UDEF.hero.hp * (1 + TREE.heroHp.per));
 });

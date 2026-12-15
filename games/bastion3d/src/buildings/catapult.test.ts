@@ -4,7 +4,8 @@ import { BDEF } from '../data/buildings.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { findSpot, freeNear, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
-import { G, sight } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { sight, wallet } from '../sim/game-state.ts';
 import { P } from '../units/projectiles.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { BLD, placeBuilding } from './buildings.ts';
@@ -37,7 +38,7 @@ test('catapult: a walker inside the minimum range is skipped for one farther out
 
 test('catapult: built by command once the barracks stands', () => {
   freshGame(true);
-  G.gold = G.wood = 9999;
+  wallet(HUMAN).gold = wallet(HUMAN).wood = 9999;
   const br = placeBuilding('barracks', ...findSpot('barracks'));
   expect(runSim(BDEF.barracks.bt + 1, () => br.done)).toBe(true);
   const at = findSpot('catapult');

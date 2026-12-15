@@ -11,7 +11,8 @@ import { type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
 import { findSpot, withHero } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { wallet } from '../sim/game-state.ts';
 import { zDamage, zDodges } from '../zombies/zombie-damage.ts';
 import { Z, zIndex, zSpawn } from '../zombies/zombies.ts';
 import { blowOn, critChance, rollShot } from './combat-stats.ts';
@@ -26,7 +27,7 @@ const count = (kind: number): number => {
 
 test('items add crit, evasion and armor to the hero', () => {
   const { hero } = withHero();
-  G.gold = 1e4;
+  wallet(HUMAN).gold = 1e4;
   const before = { ...hero.def };
   for (const k of ['blade', 'cloak', 'armor'] as const) expect(command({ t: 'buy', item: k })).toBe('');
   expect(hero.def.crit).toBeCloseTo((before.crit ?? 0) + (IDEF.blade.crit ?? 0));

@@ -14,7 +14,8 @@ import { cellIdx } from '../world/grid.ts';
 import { zDamage } from '../zombies/zombie-damage.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { command } from './commands.ts';
-import { G } from './game-state.ts';
+import { HUMAN } from './faction.ts';
+import { G, wallet } from './game-state.ts';
 import { why } from './reason.ts';
 
 test('tower: shoots a walker in range', () => {
@@ -81,14 +82,14 @@ test('soldiers: 4 rangers kill 6 walkers', () => {
 test('barracks: trains a ranger in its train time; population caps at the command centre pop', () => {
   freshGame();
   const br = placeBuilding('barracks', ...findSpot('barracks'), true);
-  const g0 = G.gold;
+  const g0 = wallet(HUMAN).gold;
   expect(command({ t: 'train', id: br.id, unit: 'ranger' })).toBe('');
-  expect(G.gold).toBe(g0 - UDEF.ranger.gold);
+  expect(wallet(HUMAN).gold).toBe(g0 - UDEF.ranger.gold);
   runSim(UDEF.ranger.bt + 0.5);
   expect(SOL.filter((u) => u.alive).length).toBe(START_RANGERS + 1);
   for (let k = START_RANGERS + 1; k < BDEF.cc.pop; k++) command({ t: 'train', id: br.id, unit: 'ranger' });
   expect(command({ t: 'train', id: br.id, unit: 'ranger' })).not.toBe('');
-  expect(popUsed()).toBe(BDEF.cc.pop);
+  expect(popUsed(HUMAN)).toBe(BDEF.cc.pop);
 });
 
 test('barracks: a queue carries the step overshoot, so two rangers take twice the train time at any step size', () => {

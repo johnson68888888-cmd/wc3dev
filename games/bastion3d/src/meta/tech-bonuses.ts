@@ -4,7 +4,8 @@ import { TECH_BONUS } from '../data/research.ts';
 import { RUNE_KEYS, RUNE_RULE, type RuneKey } from '../data/runes.ts';
 import { STREAK_TIERS, STREAK_WINDOW } from '../data/streak.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { IN, runGain } from './run-stats.ts';
 
@@ -70,7 +71,7 @@ export function boonOnKill(x: number, z: number): void {
   }
   const g = goldBountyGold();
   if (g > 0) {
-    G.gold += g;
+    wallet(HUMAN).gold += g;
     runGain(IN.boon, g, 0);
   }
   const cp = corpsePopChance();

@@ -7,7 +7,8 @@ import { LEGACY, TREE, TREE_KEYS, type TreeKey, type TreeLevels } from '../data/
 import { TRIALS } from '../data/trials.ts';
 import { type Gear, gearSlot } from '../gear/gear.ts';
 import { heroRefresh } from '../heroes/hero.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { uSpawn } from '../units/units.ts';
 import { CAMP } from '../world/grid.ts';
@@ -68,8 +69,8 @@ export function legacyApply(g: Gear | null, tree: TreeLevels, trial: number): vo
   G.trial = trial;
   if (g) G.hero.items[gearSlot(g)] = structuredClone(g);
   G.tree = { ...tree };
-  G.gold += treeBonus('gold');
-  G.wood += treeBonus('wood');
+  wallet(HUMAN).gold += treeBonus('gold');
+  wallet(HUMAN).wood += treeBonus('wood');
   const n = treeBonus('rangers');
   for (let k = 0; k < n; k++) uSpawn('ranger', CAMP.x + k - (n - 1) / 2, CAMP.z + START_RANGER_Z - LEGACY.rangerRow);
 }

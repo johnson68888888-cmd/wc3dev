@@ -11,7 +11,8 @@ import { type Gear, gearSlot } from '../gear/gear.ts';
 import { heroSpawned } from '../heroes/hero.ts';
 import { command } from '../sim/commands.ts';
 import { EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
 import { uSpawn } from '../units/units.ts';
 import { computeFlow } from '../world/flow.ts';
@@ -50,7 +51,7 @@ export function siege(): void {
       1,
     );
   }
-  G.gold = 0;
+  wallet(HUMAN).gold = 0;
 }
 
 const ARMY_SOLDIERS = 60;
@@ -90,8 +91,8 @@ export function garrisoned(): void {
 export function deputySiege(): void {
   siege();
   command({ t: 'deputy', on: true, keep: 0 });
-  G.gold = 1e6;
-  G.wood = 1e6;
+  wallet(HUMAN).gold = 1e6;
+  wallet(HUMAN).wood = 1e6;
 }
 
 /** The siege with the horde commander on, knowing every building: the zombies split into four holding squads, one

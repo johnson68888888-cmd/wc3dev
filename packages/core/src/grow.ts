@@ -1,14 +1,7 @@
 // Growing typed-array stores: the next capacity, and a copy of a column at that capacity.
 
 export type Typed =
-  | Float32Array
-  | Float64Array
-  | Int32Array
-  | Uint32Array
-  | Int16Array
-  | Uint16Array
-  | Int8Array
-  | Uint8Array;
+  Float32Array | Float64Array | Int32Array | Uint32Array | Int16Array | Uint16Array | Int8Array | Uint8Array;
 
 /** Next capacity of a growing store: doubles, and leaves 0 (a store created empty) too. */
 export const grownCapacity = (cap: number): number => Math.max(4, cap * 2);

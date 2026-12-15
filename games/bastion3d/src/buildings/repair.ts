@@ -7,6 +7,7 @@ import { costText } from '../sim/cost-text.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { canPay, pay } from '../sim/wallet.ts';
 import { wallHpChanged } from '../world/grid.ts';
 import type { Building } from './buildings.ts';
 import { BLD } from './buildings.ts';
@@ -85,7 +86,7 @@ export function repairCheck(list: readonly Building[]): string {
   if (!list.length) return why('noRepair');
   for (const b of list) {
     const c = repairCost(b);
-    if (c && G.gold >= c.gold && G.wood >= c.wood) return '';
+    if (c && canPay(b.f, c)) return '';
   }
   if (!list.some(needsRepair)) return why('cantRepair');
   return why('repairShort', costText(repairQuote(list), true));
@@ -97,9 +98,8 @@ export function repairApply(list: readonly Building[]): void {
   let n = 0;
   for (const b of sorted) {
     const c = repairCost(b);
-    if (!c || G.gold < c.gold || G.wood < c.wood) continue;
-    G.gold -= c.gold;
-    G.wood -= c.wood;
+    if (!c || !canPay(b.f, c)) continue;
+    pay(b.f, c);
     b.rep = b.mhp - b.hp;
     n++;
   }

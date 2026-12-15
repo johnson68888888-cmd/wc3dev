@@ -4,7 +4,8 @@ import { MAP_SITE, type SiteKind, ZONE } from '../data/map-layer.ts';
 import { lootRoll } from '../gear/loot.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { cellIdx } from '../world/grid.ts';
 import { zDamage, zDamageArea } from '../zombies/zombie-damage.ts';
@@ -74,7 +75,7 @@ function openCache(k: number): void {
   const d = (LAYER.doc as NonNullable<typeof LAYER.doc>).sites[k];
   G.scn.own[k] = 1;
   const gold = d.gold ?? 0;
-  G.gold += gold;
+  wallet(HUMAN).gold += gold;
   runGain(IN.camp, gold, 0);
   if (d.loot) lootRoll(d.loot, p.x, p.z);
   EV.emit(E.cacheOpen, p.x, 0, p.z, gold, k);

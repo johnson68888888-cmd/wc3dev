@@ -12,13 +12,14 @@ import { popUsed, SOL } from '../units/units.ts';
 import { CELL, cellX, cellZ, gBlock, NN } from '../world/grid.ts';
 import { zIndex, zSpawn } from '../zombies/zombies.ts';
 import { type Cmd, command } from './commands.ts';
-import { G } from './game-state.ts';
+import { HUMAN } from './faction.ts';
+import { G, wallet } from './game-state.ts';
 
 /** Runs c and checks it changed no resources. */
 function refused(c: Cmd): string {
-  const [g, w] = [G.gold, G.wood];
+  const [g, w] = [wallet(HUMAN).gold, wallet(HUMAN).wood];
   const why = command(c);
-  expect([G.gold, G.wood]).toEqual([g, w]);
+  expect([wallet(HUMAN).gold, wallet(HUMAN).wood]).toEqual([g, w]);
   return why;
 }
 
@@ -34,8 +35,8 @@ test('build: off the map, on trees, on a building, on a zombie, without money', 
   zIndex();
   expect(refused({ t: 'build', key: 'house', x, z })).toBe('zombieNear');
   const [tx, tz] = findSpot('tower');
-  G.gold = 0;
-  G.wood = 0;
+  wallet(HUMAN).gold = 0;
+  wallet(HUMAN).wood = 0;
   expect(refused({ t: 'build', key: 'tower', x: tx, z: tz })).toBe('noRes');
 });
 
@@ -60,11 +61,11 @@ test('train: barracks only, queue limit, population cap', () => {
   const tw = placeBuilding('tower', ...findSpot('tower'), true);
   expect(refused({ t: 'train', id: tw.id, unit: 'ranger' })).toBe('cantTrain');
   const br = placeBuilding('barracks', ...findSpot('barracks'), true);
-  G.popCap = 99;
+  G.popCap[HUMAN] = 99;
   for (let k = 0; k < 6; k++) expect(command({ t: 'train', id: br.id, unit: 'ranger' })).toBe('');
   expect(refused({ t: 'train', id: br.id, unit: 'ranger' })).toBe('queueFull');
   br.queue.length = 0;
-  G.popCap = 4;
+  G.popCap[HUMAN] = 4;
   expect(refused({ t: 'train', id: br.id, unit: 'ranger' })).toBe('popCap');
 });
 
@@ -82,24 +83,24 @@ test('cancelTrain: refunds the exact cost, pop is freed, the new head starts its
   const br = placeBuilding('barracks', ...findSpot('barracks'), true);
   placeBuilding('tower', ...findSpot('tower'), true);
   const [a, b] = BDEF.barracks.trains;
-  G.popCap = 99;
-  G.gold = 1000;
-  G.wood = 1000;
+  G.popCap[HUMAN] = 99;
+  wallet(HUMAN).gold = 1000;
+  wallet(HUMAN).wood = 1000;
   for (const u of [a, b, a]) expect(command({ t: 'train', id: br.id, unit: u })).toBe('');
-  const spent = [1000 - G.gold, 1000 - G.wood];
+  const spent = [1000 - wallet(HUMAN).gold, 1000 - wallet(HUMAN).wood];
   expect(spent).toEqual([UDEF[a].gold * 2 + UDEF[b].gold, UDEF[a].wood * 2 + UDEF[b].wood]);
   trainStep(UDEF[a].bt / 2);
   expect(br.qt).toBeGreaterThan(0);
-  const pop = popUsed();
+  const pop = popUsed(HUMAN);
   // slot 1: the head keeps its progress
   const qt = br.qt;
   expect(command({ t: 'cancelTrain', id: br.id, index: 1 })).toBe('');
-  expect([G.gold, G.wood]).toEqual([1000 - UDEF[a].gold * 2, 1000 - UDEF[a].wood * 2]);
+  expect([wallet(HUMAN).gold, wallet(HUMAN).wood]).toEqual([1000 - UDEF[a].gold * 2, 1000 - UDEF[a].wood * 2]);
   expect(br.queue).toEqual([a, a]);
-  expect([br.qt, popUsed()]).toEqual([qt, pop - UDEF[b].pop]);
+  expect([br.qt, popUsed(HUMAN)]).toEqual([qt, pop - UDEF[b].pop]);
   // slot 0: refund, clock restarts for the next unit
   expect(command({ t: 'cancelTrain', id: br.id, index: 0 })).toBe('');
-  expect([G.gold, G.wood]).toEqual([1000 - UDEF[a].gold, 1000 - UDEF[a].wood]);
+  expect([wallet(HUMAN).gold, wallet(HUMAN).wood]).toEqual([1000 - UDEF[a].gold, 1000 - UDEF[a].wood]);
   expect([br.queue, br.qt]).toEqual([[a], 0]);
   trainStep(UDEF[a].bt - 0.1);
   expect(br.queue).toEqual([a]);

@@ -1,9 +1,9 @@
-// Building sim: placement, construction, sawmills, territory, damage, destruction. No three / DOM.
+// Building sim: placement, construction, territory, damage, destruction (sawmill reach: sawmill.ts). No three / DOM.
 
-import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
+import type { FactionId } from '../data/factions.ts';
 import { materialMul } from '../data/material.ts';
 import { BUILD_NOISE } from '../data/noise-carry.ts';
 import type { UnitKey } from '../data/units.ts';
@@ -11,12 +11,14 @@ import type { LevelDef } from '../data/upgrades.ts';
 import { runBuilt, runLost } from '../meta/run-stats.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
-import { DEV, G, gameOver } from '../sim/game-state.ts';
+import { builderOf } from '../sim/faction.ts';
+import { DEV, G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
-import { CELL, FLOW, gBld, gBlock, gClaim, gCut, HALF, inMap, LAYOUT, N, wallTouched } from '../world/grid.ts';
+import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, wallTouched } from '../world/grid.ts';
 import { noiseAt } from '../zombies/noise.ts';
 import { garrisonTake, wallSetTake } from './bld-mods.ts';
 import { leaveRubble } from './rubble.ts';
+import { sawClaim } from './sawmill.ts';
 import { territoryUpdate } from './territory.ts';
 
 /** Stats of a building at its current level: the def merged with its upgrade row. */
@@ -25,6 +27,8 @@ export type Stats = BuildingDef &
 
 export interface Building {
   id: BuildingId;
+  /** its faction (data/factions.ts) */
+  f: FactionId;
   def: BuildingDef;
   x: number;
   z: number;
@@ -98,17 +102,21 @@ export function footprint(def: BuildingDef, x: number, z: number, out: Footprint
 }
 const emptyFootprint = (): Footprint => ({ ix0: 0, iz0: 0, cells: [], cx: 0, cz: 0 });
 
-export function canAfford(def: BuildingDef, n = 1): boolean {
-  return G.gold >= def.gold * n && G.wood >= def.wood * n;
-}
-
-/** Places a building (no checks); `instant` skips construction. */
-export function placeBuilding(key: BuildingKey, x: number, z: number, instant = false): Building {
+/** Places a building of faction f (no checks; default: the faction that builds `key`); `instant` skips
+ *  construction. */
+export function placeBuilding(
+  key: BuildingKey,
+  x: number,
+  z: number,
+  instant = false,
+  f: FactionId = builderOf(key),
+): Building {
   const def: BuildingDef = BDEF[key];
   const fp = footprint(def, x, z);
   const mhp = Math.round(def.hp * bldHpMul(!!(def.wall || def.range)));
   const b: Building = {
     id: BLD.length as BuildingId,
+    f,
     def,
     x: fp.cx,
     z: fp.cz,
@@ -181,62 +189,6 @@ export function constructStep(b: Building, dt: number): void {
   onBuildingDone(b);
 }
 
-/** Sawmill reach, tree cap, trees per wood and wood/tick cap at `b`'s current upgrade level. */
-export function sawStats(b?: Pick<Building, 'st'>): { reach: number; trees: number; perWood: number; maxWood: number } {
-  const R = BLD_RULES;
-  const s = b?.st;
-  return {
-    reach: s?.sawReach ?? R.sawReach,
-    trees: s?.sawTrees ?? R.sawTrees,
-    perWood: s?.treesPerWood ?? R.treesPerWood,
-    maxWood: s?.sawWood ?? R.sawWood,
-  };
-}
-function eachSawCell(x: number, z: number, fn: (c: number) => void, reach: number = BLD_RULES.sawReach): void {
-  eachDiscCell(N, Math.floor(x + HALF), Math.floor(z + HALF), reach, fn);
-}
-/** Trees in sawmill range not claimed by another sawmill. */
-export function sawPreview(x: number, z: number, ignore = -1): number {
-  let n = 0;
-  eachSawCell(x, z, (c) => {
-    if (gBlock[c] === CELL.tree && (gClaim[c] < 0 || gClaim[c] === ignore)) n++;
-  });
-  return n;
-}
-/** Wood left in the trees a sawmill at (x, z) would claim (-1 when trees hold infinite wood). */
-export function sawPreviewWood(x: number, z: number): number {
-  const cap = G.rules.woodPerTree;
-  if (cap <= 0) return -1;
-  let n = 0;
-  let wood = 0;
-  eachSawCell(x, z, (c) => {
-    if (gBlock[c] !== CELL.tree || gClaim[c] >= 0 || n >= BLD_RULES.sawTrees) return;
-    n++;
-    wood += cap - gCut[c];
-  });
-  return wood;
-}
-/** Adds unclaimed trees in reach to sawmill b, up to its level cap. */
-export function sawClaim(b: Building): void {
-  const st = sawStats(b);
-  eachSawCell(
-    b.x,
-    b.z,
-    (c) => {
-      if (gBlock[c] !== CELL.tree || gClaim[c] >= 0 || b.trees.length >= st.trees) return;
-      gClaim[c] = b.id;
-      b.trees.push(c);
-    },
-    st.reach,
-  );
-  b.woodRate = sawWoodRate(b.trees.length, b);
-}
-/** Wood per economy tick of a sawmill with `trees` trees in reach (respects upgrade level). */
-export function sawWoodRate(trees: number, b?: Pick<Building, 'st'>): number {
-  const st = sawStats(b);
-  return Math.min(st.maxWood, Math.floor(Math.min(st.trees, trees) / st.perWood));
-}
-
 // ---------------------------------------------------------------- damage / destruction
 /** Damages building b by an atk hit of dmg, scaled by the building armor type and material. */
 export function bDamage(b: Building, dmg: number, atk: AtkType): void {
@@ -264,12 +216,14 @@ function vacate(b: Building): void {
 }
 
 /** Set by sim.ts: collapse.ts's `collapseAt` / `releaseHouse` (collapse.ts needs units.ts, which imports this
- *  module) and the build deputy's `deputyFell` (a building fell to damage). */
+ *  module), the build deputy's `deputyFell` (a building fell to damage) and outcome.ts's `buildingLost` (its
+ *  faction may be out). */
 export const BLD_HOOK: {
   collapse: (b: Building) => void;
   release: (b: Building, n: number, spread: number) => void;
   fell: (b: Building) => void;
-} = { collapse: () => {}, release: () => {}, fell: () => {} };
+  lost: (b: Building) => void;
+} = { collapse: () => {}, release: () => {}, fell: () => {}, lost: () => {} };
 
 /** Removes b from the map; `quiet` (new game, demolish) skips events and consequences (house zombies, defeat). */
 export function bDestroy(b: Building, quiet = false): void {
@@ -292,5 +246,6 @@ export function bDestroy(b: Building, quiet = false): void {
     const n = BLD_RULES.houseZombies;
     BLD_HOOK.release(b, n, BLD_RULES.houseSpread);
     G.infected += n;
-  } else if (b.def.key === 'cc') gameOver(false);
+  }
+  BLD_HOOK.lost(b);
 }

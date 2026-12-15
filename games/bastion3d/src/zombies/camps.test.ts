@@ -13,8 +13,9 @@ import { ZRANK, ZT } from '../data/zombies.ts';
 import { findSpot, runSim } from '../dev/test-fixtures.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { command } from '../sim/commands.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
-import { G } from '../sim/game-state.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { type Soldier, uDamage } from '../units/units.ts';
 import { fDist } from '../world/flow.ts';
 import { cellIdx, HALF } from '../world/grid.ts';
@@ -32,8 +33,8 @@ const guards = (k: number): number[] =>
 function campGame(): Soldier {
   newGame(1);
   G.nextWave = 1e9;
-  G.gold = 5000;
-  G.wood = 5000;
+  wallet(HUMAN).gold = 5000;
+  wallet(HUMAN).wood = 5000;
   for (let i = Z.n - 1; i >= 0; i--) if (!Z.camp[i]) zRemove(i);
   const altar = placeBuilding('altar', ...findSpot('altar'), true);
   command({ t: 'train', id: altar.id, unit: 'hero' });
@@ -130,10 +131,14 @@ test('clearing a camp pays gold and hero xp; the leader drops gear', () => {
   campGame();
   const c = G.camps[0];
   const T = CAMPS.tiers[c.tier];
-  const gold = G.gold;
+  const gold = wallet(HUMAN).gold;
   const xp = G.hero.xp;
   for (const i of guards(0)) zKill(i);
-  expect([c.left, G.gold - gold, G.hero.xp - xp]).toEqual([0, T.gold, Math.min(T.xp, HERO.xpTo.at(-1) ?? 0)]);
+  expect([c.left, wallet(HUMAN).gold - gold, G.hero.xp - xp]).toEqual([
+    0,
+    T.gold,
+    Math.min(T.xp, HERO.xpTo.at(-1) ?? 0),
+  ]);
   G.runes = Array.from({ length: RUNE_RULE.max }, (_, k) => ({ id: 900 + k, kind: 'gold' as const, x: 0, z: 0 }));
   G.rules = { ...G.rules, heroXpMul: 2 };
   const xp2 = G.hero.xp;

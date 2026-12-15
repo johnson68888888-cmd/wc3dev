@@ -9,7 +9,8 @@ import { findSpot, runSim, withHero } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { rollShot } from '../units/combat-stats.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { offerBoons } from './boons.ts';
@@ -53,8 +54,8 @@ test('field runes spawn on new game and activate when the living hero touches th
 
 test('WC3 research upgrades weapon dmg, soldier armor/hp and building fort hp across levels 1-3', () => {
   withHero();
-  G.gold = 5000;
-  G.wood = 5000;
+  wallet(HUMAN).gold = 5000;
+  wallet(HUMAN).wood = 5000;
   expect(command({ t: 'research', key: 'weapon' })).toBe('needBld:兵营');
   placeBuilding('barracks', ...findSpot('barracks'), true);
   const r = uSpawn('ranger', 0, 8);
@@ -70,5 +71,5 @@ test('WC3 research upgrades weapon dmg, soldier armor/hp and building fort hp ac
   for (let lv = 0; lv < TECH_MAX; lv++) expect(command({ t: 'research', key: 'fort' })).toBe('');
   expect(command({ t: 'research', key: 'fort' })).toBe('techMax');
   expect(cc?.mhp).toBe(Math.round(ccHp0 * (1 + TECH_BONUS.fortHp[TECH_MAX])));
-  expect(G.gold).toBeLessThan(5000 - TECH_DEF.fort.cost[0].gold);
+  expect(wallet(HUMAN).gold).toBeLessThan(5000 - TECH_DEF.fort.cost[0].gold);
 });

@@ -1,6 +1,7 @@
 // Placement tooltip next to the cursor: cost, buildable count, sawmill yield, why it can't be built.
-import { sawWoodRate } from '../buildings/buildings.ts';
+
 import { sawTipText } from '../buildings/place-logic.ts';
+import { sawWoodRate } from '../buildings/sawmill.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { reasonText } from '../sim/reason.ts';

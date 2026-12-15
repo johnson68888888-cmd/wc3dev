@@ -6,6 +6,7 @@ import type { BuildingDef } from '../data/buildings.ts';
 import { MAP_SIZES } from '../data/map.ts';
 import { SITE } from '../data/terrain.ts';
 import { GU } from '../render/uniforms.ts';
+import { HUMAN, terrBit } from '../sim/faction.ts';
 import type { BuildingId } from '../sim/ids.ts';
 import { CELL, gBlock, HALF, N, NN, terrData } from './grid.ts';
 
@@ -180,8 +181,9 @@ function pack(o: Rect): void {
     }
 }
 
-/** Copies the territory grid into its texture. */
+/** Copies the player's territory into its texture (255 where they hold the cell). */
 export function terrUpdate(): void {
-  for (let z = 0; z < N; z++) terrPix.set(terrData.subarray(z * N, (z + 1) * N), z * TEX_N);
+  const bit = terrBit(HUMAN);
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) terrPix[z * TEX_N + x] = terrData[z * N + x] & bit ? 255 : 0;
   terrTex.needsUpdate = true;
 }

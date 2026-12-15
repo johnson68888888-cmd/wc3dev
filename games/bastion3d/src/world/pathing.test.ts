@@ -11,6 +11,7 @@ import { ZTYPE } from '../data/zombies.ts';
 import { freeNear, freeNearFp, freshGame, runSim, wallRing } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { uSpawn } from '../units/units.ts';
 import { Z, ZSTATE, zSpawn } from '../zombies/zombies.ts';
@@ -153,7 +154,7 @@ test('a destroyed building leaves a rubble heap that blocks the flow and placing
   const c = house.cells[0];
   bDestroy(house);
   expect(gBlock[c]).toBe(CELL.rubble);
-  expect(placeCheck(house.def, footprint(house.def, hx, hz), true)).not.toBe('');
+  expect(placeCheck(HUMAN, house.def, footprint(house.def, hx, hz), true)).not.toBe('');
   computeFlow();
   expect(fNext[c]).toBe(-1);
   expect(fDist[c]).toBe(Number.POSITIVE_INFINITY);

@@ -4,6 +4,7 @@ import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { type DeputyCmd, deputyApply, deputyCheck } from '../ai/deputy-cmd.ts';
 import { type HordeCmd, hordeApply, hordeCheck } from '../ai/horde-cmd.ts';
+import { HORDE_F } from '../ai/horde-state.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
 import { garrisonApply, garrisonCheck, garrisonRelease, unloadCheck } from '../buildings/garrison.ts';
 import { investedCost, repairApply, repairCheck } from '../buildings/repair.ts';
@@ -13,7 +14,7 @@ import { trainApply, trainCancel, trainCancelCheck, trainCheck } from '../buildi
 import { upgradeApply, upgradeCheck } from '../buildings/upgrade.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
-import { FACTION, type FactionId } from '../data/factions.ts';
+import type { FactionId } from '../data/factions.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
 import type { TechKey } from '../data/research.ts';
@@ -59,9 +60,11 @@ import { foundBaseAt } from '../world/found-base.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { guardCommands } from './command-guard.ts';
 import { E, EV } from './events.ts';
+import { HUMAN } from './faction.ts';
 import { callWaveNow, G } from './game-state.ts';
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { why } from './reason.ts';
+import { pay } from './wallet.ts';
 
 type CmdBody =
   | { t: 'foundBase'; x: number; z: number }
@@ -127,7 +130,8 @@ type CmdBody =
   | HordeCmd
   /** dev console (dev-cheats.ts); recorded like any command */
   | CheatCmd;
-/** A command, issued by faction `f` (absent: the player). Everything a command acts on belongs to the player. */
+/** A command, issued by faction `f` (absent: the player). `build` places for any faction that builds (its own wallet,
+ *  list and ground); the others act on the player's things. */
 export type Cmd = CmdBody & { f?: FactionId };
 
 type World = typeof G;
@@ -159,26 +163,25 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => foundBaseAt(c.x, c.z, true),
   },
   build: {
-    validate: (_w, c) => buildCheck(BDEF[c.key], footprint(BDEF[c.key], c.x, c.z)) || null,
-    apply: (w, c) => {
+    validate: (_w, c) => buildCheck(c.f ?? HUMAN, BDEF[c.key], footprint(BDEF[c.key], c.x, c.z)) || null,
+    apply: (_w, c) => {
       const def = BDEF[c.key];
       const fp = footprint(def, c.x, c.z);
-      w.gold -= def.gold;
-      w.wood -= def.wood;
-      placeBuilding(c.key, fp.cx, fp.cz);
+      const f = c.f ?? HUMAN;
+      pay(f, def);
+      placeBuilding(c.key, fp.cx, fp.cz, false, f);
     },
   },
   demolish: {
     validate: (_w, c) => (alive(c.id) && alive(c.id)?.def.key !== 'cc' ? null : why('cantDemolish')),
-    apply: (w, c) => {
+    apply: (_w, c) => {
       const b = BLD[c.id];
       const refund = investedCost(b);
       const rate = b.done ? BLD_RULES.refund : BLD_RULES.cancelRefund;
       const rg = Math.floor(refund.gold * rate);
       const rw = Math.floor(refund.wood * rate);
-      w.gold += rg;
-      w.wood += rw;
-      runGain(IN.refund, rg, rw);
+      pay(b.f, { gold: rg, wood: rw }, -1);
+      if (b.f === HUMAN) runGain(IN.refund, rg, rw);
       bDestroy(b, true);
       EV.emit(E.demolished, b.x, 0, b.z, 0, b.id);
     },
@@ -272,7 +275,7 @@ const TABLE: CommandTable<World, Cmd> = {
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },
 };
 
-guardCommands(TABLE, { horde: FACTION.horde });
+guardCommands(TABLE, { horde: HORDE_F, build: 'any' });
 export const CMD = createCommands<World, Cmd>(TABLE);
 
 let locked = '';

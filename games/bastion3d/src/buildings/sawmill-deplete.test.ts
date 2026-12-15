@@ -5,6 +5,7 @@ import { BDEF } from '../data/buildings.ts';
 import { freeNearFp, freshGame } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { ecoRecalc, newGame, sawDeplete } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { CELL, fellTree, gBlock, gClaim, gCut, trees } from '../world/grid.ts';
@@ -51,7 +52,7 @@ test('a sawmill whose trees are used up stops producing', () => {
   expect(s.woodRate).toBe(0);
   expect(s.trees.length).toBeLessThan(BLD_RULES.treesPerWood);
   ecoRecalc();
-  expect(G.incW).toBe(BDEF.cc.iw);
+  expect(G.income[HUMAN].wood).toBe(BDEF.cc.iw);
 });
 
 test('save and load keep the remaining stock and the felled trees', () => {

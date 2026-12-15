@@ -1,10 +1,38 @@
-// State hash of the AI factions (save/state-hash.ts): brain memory, touches, the build deputy and, when on, the horde
-// commander with each zombie's squad.
+// State hash of the factions (save/state-hash.ts): wallets and faction tags that differ from the defaults, brain
+// memory, touches, the build deputy and, when on, the horde commander with each zombie's squad.
 
 import type { Hasher } from '@wc3dev/core';
-import { FACTION } from '../data/factions.ts';
+import { horde } from '../ai/horde-state.ts';
+import { BLD } from '../buildings/buildings.ts';
+import { RES_KEYS } from '../data/factions.ts';
+import { builderOf, CAMP_F, FLOW_F, fielderOf, HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { SOL } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
+
+/** What faction tags add to the state: wallets beyond the player's gold and wood (those sit in state-hash's numbers),
+ *  who is out before the end, and every building, soldier or zombie whose faction is not its default one. All of it is
+ *  empty in a game where only the player builds, so such games keep their hash. */
+export function sidesHash(h: Hasher): void {
+  for (let f = 0; f < G.wallet.length; f++) walletHash(h, f);
+  if (!G.over) for (let f = 0; f < G.out.length; f++) if (G.out[f]) h.str('out').num(f);
+  tagsHash(h);
+}
+
+/** Faction f's resources that are not zero, but for the player's gold and wood. */
+function walletHash(h: Hasher, f: number): void {
+  for (const k of RES_KEYS) {
+    const v = G.wallet[f][k];
+    if (v && !(f === HUMAN && (k === 'gold' || k === 'wood'))) h.num(f).str(k).num(v);
+  }
+}
+
+/** Buildings, soldiers and zombies whose faction is not their default one. */
+function tagsHash(h: Hasher): void {
+  for (const b of BLD) if (b.f !== builderOf(b.def.key)) h.str('bf').num(b.id).num(b.f);
+  for (const s of SOL) if (s.f !== fielderOf(s.def.key)) h.str('sf').num(s.slot).num(s.f);
+  for (let i = 0; i < Z.n; i++) if (Z.f[i] !== (Z.camp[i] ? CAMP_F : FLOW_F)) h.str('zf').num(i).num(Z.f[i]);
+}
 
 /** AI state per faction: brain memory, the touch record, the build deputy and its ruins, the horde commander. */
 export function factionsHash(h: Hasher): void {
@@ -26,7 +54,7 @@ export function factionsHash(h: Hasher): void {
 
 /** The horde commander, when on: what it saw, its picks and squads, and each zombie's squad. */
 function hordeHash(h: Hasher): void {
-  const c = G.factions[FACTION.horde].horde;
+  const c = horde();
   if (!c) return;
   h.num(c.last).num(c.seen.length).num(c.picks.length);
   for (const v of c.seen) h.num(v);

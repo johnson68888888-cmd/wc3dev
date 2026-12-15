@@ -1,7 +1,8 @@
 // A scripted player for balance runs: builds by a fixed plan, trains, repairs, levels and casts with the hero.
 import { TAU } from '@wc3dev/core';
 import { OWN, senseHome } from '../ai/own-view.ts';
-import { BLD, type Building, footprint, sawPreview } from '../buildings/buildings.ts';
+import { BLD, type Building, footprint } from '../buildings/buildings.ts';
+import { sawPreview } from '../buildings/sawmill.ts';
 import { buildCheck } from '../buildings/tech.ts';
 import { BOT, BOT_PLAN } from '../data/autoplay.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
@@ -14,7 +15,8 @@ import { ZTYPE } from '../data/zombies.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { skillPoints } from '../heroes/hero-skills.ts';
 import { command } from '../sim/commands.ts';
-import { G, heroKindDef } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, heroKindDef, wallet } from '../sim/game-state.ts';
 import type { SoldierId } from '../sim/ids.ts';
 import { popUsed, SOL, type Soldier } from '../units/units.ts';
 import { findRecommendedBase } from '../world/found-base.ts';
@@ -22,7 +24,7 @@ import { Z, ZSTATE } from '../zombies/zombies.ts';
 
 const has = (key: BuildingKey): Building[] => BLD.filter((b) => b.alive && b.def.key === key);
 const soldiers = (): number => SOL.filter((s) => s.alive && !s.def.hero).length;
-const fund = (gold: number, wood: number): boolean => G.gold >= gold && G.wood >= wood;
+const fund = (gold: number, wood: number): boolean => wallet(HUMAN).gold >= gold && wallet(HUMAN).wood >= wood;
 
 /** The best legal spot for `key` on rings rMin..rMax m around home (the command centre): sawmills by trees in reach,
  * towers spread by
@@ -35,7 +37,7 @@ function spot(key: BuildingKey, rMin: number, rMax: number): [number, number] | 
   for (let r = rMin; r <= rMax; r += 1)
     for (let a = 0; a < TAU; a += 0.2) {
       const fp = footprint(def, OWN.homeX + Math.cos(a) * r, OWN.homeZ + Math.sin(a) * r);
-      if (buildCheck(def, fp)) continue;
+      if (buildCheck(HUMAN, def, fp)) continue;
       const v = spotValue(key, fp.cx, fp.cz, r, towers);
       if (v > bestV) [best, bestV] = [[fp.cx, fp.cz], v];
     }
@@ -92,9 +94,9 @@ function trainStep(keep: number, hero: HeroKind): void {
   for (const b of has('barracks')) {
     if (!b.done || b.queue.length >= BOT.queue) continue;
     const sniper = SOL.filter((s) => s.alive && s.def.key === 'ranger').length >= BOT.snipersAfter;
-    const unit = sniper && G.wood >= UDEF.sniper.wood + BOT.woodKeep ? 'sniper' : 'ranger';
-    if (popUsed() + UDEF[unit].pop > G.popCap) return;
-    if (G.gold < UDEF[unit].gold + keep) return;
+    const unit = sniper && wallet(HUMAN).wood >= UDEF.sniper.wood + BOT.woodKeep ? 'sniper' : 'ranger';
+    if (popUsed(HUMAN) + UDEF[unit].pop > G.popCap[HUMAN]) return;
+    if (wallet(HUMAN).gold < UDEF[unit].gold + keep) return;
     command({ t: 'train', id: b.id, unit });
   }
 }

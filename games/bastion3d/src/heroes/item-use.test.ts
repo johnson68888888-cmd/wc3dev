@@ -8,7 +8,8 @@ import { ZTYPE } from '../data/zombies.ts';
 import { runSim, withHero } from '../dev/test-fixtures.ts';
 import { heroShotLanded, heroSteal } from '../gear/legend.ts';
 import { command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { uSpawn } from '../units/units.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { zStatusLeft } from '../zombies/status.ts';
@@ -16,7 +17,7 @@ import { zIndex, zSpawn } from '../zombies/zombies.ts';
 
 test('orb of frost slows zombies around the hit target and vampiric mask heals on damage dealt', () => {
   const { hero } = withHero();
-  G.gold = 2000;
+  wallet(HUMAN).gold = 2000;
   expect(command({ t: 'buy', item: 'frostOrb' })).toBe('');
   expect(command({ t: 'buy', item: 'vampMask' })).toBe('');
   const zi = zSpawn(ZTYPE.fat, hero.x + 4, hero.z, true);
@@ -32,7 +33,7 @@ test('orb of frost slows zombies around the hit target and vampiric mask heals o
 
 test('scroll of haste activates army haste buff and cools down', () => {
   const { hero } = withHero();
-  G.gold = 1000;
+  wallet(HUMAN).gold = 1000;
   const r = uSpawn('ranger', hero.x + 3, hero.z);
   const baseSpd = soldierSpeed(r, 1, 0);
   expect(command({ t: 'buy', item: 'scrollHaste' })).toBe('');
@@ -46,7 +47,7 @@ test('scroll of haste activates army haste buff and cools down', () => {
 
 test('scroll of town portal recalls hero and nearby allies to the command centre and heals them', () => {
   const { hero } = withHero();
-  G.gold = 1000;
+  wallet(HUMAN).gold = 1000;
   expect(command({ t: 'buy', item: 'scrollTp' })).toBe('');
   const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
   expect(cc).toBeDefined();

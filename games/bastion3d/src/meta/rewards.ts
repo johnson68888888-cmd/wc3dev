@@ -3,7 +3,8 @@ import { CAMPS } from '../data/camps.ts';
 import { HERO } from '../data/hero.ts';
 import { ELITE } from '../data/night.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { IN, runGain } from './run-stats.ts';
 import { boonOnKill, campGoldMul, spawnRuneAt, xpRushMul } from './tech-bonuses.ts';
 
@@ -29,7 +30,7 @@ export function guardDied(k: number): void {
   if (c.left > 0) return;
   const T = CAMPS.tiers[c.tier];
   const gold = T.gold * campGoldMul();
-  G.gold += gold;
+  wallet(HUMAN).gold += gold;
   runGain(IN.camp, gold, 0);
   bonusXp(T.xp);
   spawnRuneAt(c.x, c.z, true);
@@ -40,7 +41,7 @@ export function guardDied(k: number): void {
 export function eliteDied(e: number, x: number, z: number): void {
   const d = ELITE[e];
   if (!d) return;
-  G.gold += d.gold;
+  wallet(HUMAN).gold += d.gold;
   runGain(IN.elite, d.gold, 0);
   EV.emit(E.eliteDie, x, 0, z, d.gold, e);
 }

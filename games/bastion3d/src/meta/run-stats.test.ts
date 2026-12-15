@@ -12,7 +12,8 @@ import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { command } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { zDamage } from '../zombies/zombie-damage.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { gradeOf, IN, IN_COUNT, RS, RUN, runScore, SRC, setSrc } from './run-stats.ts';
@@ -52,14 +53,14 @@ test('a hit chain tagged hero counts hero damage and hero kills', () => {
 test('buildings built and lost follow placed / bldDestroyed; walls are no leak', () => {
   freshGame();
   const [x, z] = findSpot('tower');
-  const gold = G.gold;
-  const wood = G.wood;
+  const gold = wallet(HUMAN).gold;
+  const wood = wallet(HUMAN).wood;
   EV.clear();
   expect(command({ t: 'build', key: 'tower', x, z })).toBe('');
   const b = BLD[BLD.length - 1];
   expect(count(E.placed)).toBe(1);
   expect(RUN[RS.built]).toBe(1);
-  expect([RUN[RS.goldOut], RUN[RS.woodOut]]).toEqual([gold - G.gold, wood - G.wood]);
+  expect([RUN[RS.goldOut], RUN[RS.woodOut]]).toEqual([gold - wallet(HUMAN).gold, wood - wallet(HUMAN).wood]);
   expect(RUN[RS.goldOut]).toBe(BDEF.tower.gold);
   G.wave = 2;
   bDestroy(b);

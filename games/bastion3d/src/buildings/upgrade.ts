@@ -10,8 +10,10 @@ import { costText } from '../sim/cost-text.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { canPay, pay } from '../sim/wallet.ts';
 import { FLOW, gBld, inMap, LAYOUT, N } from '../world/grid.ts';
-import { BLD, type Building, type Stats, sawClaim } from './buildings.ts';
+import { BLD, type Building, type Stats } from './buildings.ts';
+import { sawClaim } from './sawmill.ts';
 import { reqMissing } from './tech.ts';
 
 export function maxLevel(key: BuildingKey): number {
@@ -81,7 +83,7 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
     run: null,
     gold: nx.gold,
     wood: nx.wood,
-    need: reqMissing(nx),
+    need: reqMissing(b.f, nx),
     label: `升到 ${b.lv + 1} 级`,
     tip: upgradeTip(key, b.lv + 1, nx),
   };
@@ -92,7 +94,7 @@ export function upgradeCheck(b: Building | undefined): string {
   const u = upgradeInfo(b);
   if (!u) return why('cantUpgrade');
   if (u.need) return u.need;
-  if (G.gold < u.gold || G.wood < u.wood) return why('noRes');
+  if (!canPay((b as Building).f, u)) return why('noRes');
   return '';
 }
 
@@ -104,8 +106,7 @@ export function upgradeApply(b: Building): void {
     upgradeWalls(u.run, u);
     return;
   }
-  G.gold -= u.gold;
-  G.wood -= u.wood;
+  pay(b.f, u);
   setLevel(b, b.lv + 1);
   if (b.def.key === 'saw') {
     sawClaim(b);
@@ -120,9 +121,8 @@ export function upgradeApply(b: Building): void {
 function upgradeWalls(run: Building[], cost: UpgradeInfo): void {
   let n = 0;
   for (const w of run) {
-    if (G.gold < cost.gold || G.wood < cost.wood) break;
-    G.gold -= cost.gold;
-    G.wood -= cost.wood;
+    if (!canPay(w.f, cost)) break;
+    pay(w.f, cost);
     n++;
     w.def = BDEF.swall;
     w.st = w.def;

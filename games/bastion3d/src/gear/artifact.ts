@@ -5,7 +5,8 @@ import { ALTAR_REACH } from '../data/artifact.ts';
 import { LOOT_SRC } from '../data/loot.ts';
 import { heroRefresh, heroUnit } from '../heroes/hero.ts';
 import { E, EV } from '../sim/events.ts';
-import { G, heroKindDef } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, heroKindDef, wallet } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { rollArtifact } from './gear.ts';
@@ -34,7 +35,7 @@ export function craftCheck(): string {
   if (artOwned()) return why('artHeld', M.name);
   if (carryCheck({ base: M.base, q: M.q, lv: 1, aff: [], art: true })) return why('bagFull');
   if (G.mats.essence < M.essence) return why('noEssence');
-  return G.gold < M.gold ? why('noGold') : '';
+  return wallet(HUMAN).gold < M.gold ? why('noGold') : '';
 }
 
 /** Pays and puts the artifact, at the boss drop's item level, where a pickup would land it (active slots only within
@@ -43,7 +44,7 @@ export function craftApply(): void {
   const M = heroKindDef().artifact;
   if (!M) return;
   G.mats.essence -= M.essence;
-  G.gold -= M.gold;
+  wallet(HUMAN).gold -= M.gold;
   const g = rollArtifact(M, lootLevel(LOOT_SRC.midBoss), SR.loot);
   const slot = pickupSlot(g);
   G.hero.items[slot] = g;
