@@ -16,6 +16,7 @@ import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-
 import { GLB_HERO_URLS } from './hero-glb-urls.ts';
 import { hasPerk } from './hero-perks.ts';
 import { heroCastMode, heroCastTime, heroGlow } from './hero-view.ts';
+import { padRig } from './rig-pad.ts';
 import { soulStacks } from './summon-souls.ts';
 
 interface LoadedSlot {
@@ -128,6 +129,7 @@ async function loadOne(loader: GLTFLoader, key: GlbHeroKey): Promise<void> {
   const base = bodyGltf.scene;
   const body: THREE.MeshStandardMaterial[] = [];
   dress(base, spec.bodyGlow, body);
+  padRig(base);
   const props: LoadedPool['props'] = [];
   for (let i = 0; i < spec.props.length; i++) {
     const pSpec = spec.props[i];

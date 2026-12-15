@@ -5,6 +5,8 @@ import type { UnitKey } from './units.ts';
 /** Units drawn as skinned Hunyuan + Mixamo GLBs instead of instanced crowds (hero-glb-view.ts). */
 export const GLB_HERO_KEYS = ['hero', 'iron', 'blademaster', 'lichking', 'ghoul'] as const;
 export type GlbHeroKey = (typeof GLB_HERO_KEYS)[number];
+/** Joints of the largest rig; smaller ones are padded to it. */
+export const RIG_JOINTS = 65;
 
 /** Units drawn as instanced crowd figures: all but the skinned GLB heroes. */
 export type CrowdKey = Exclude<UnitKey, GlbHeroKey>;

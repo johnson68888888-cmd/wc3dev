@@ -17,17 +17,24 @@ import { GU } from './uniforms.ts';
 
 const layer = attribute<'float'>(LAYER_ATTR);
 const is = (name: keyof typeof TISSUE) => layer.equal(TISSUE_NAMES.indexOf(name));
+const LIFT = 1.6;
+/** Tissues that are not wet. The throat is matt, or its dome mirrors the sky. */
+const ROUGH: Partial<Record<keyof typeof TISSUE, [number, number]>> = {
+  ivory: [0.48, 0.73],
+  rot: [0.48, 0.73],
+  maw: [0.75, 0.95],
+};
 export const HORDE_MAT = triMat(
   SURF,
   TISSUE_NAMES.map((name): TriLayer => {
     const [r, g, b] = TISSUE[name];
-    // Neutral cloth supplies fine grain. Counter its baked albedo before tinting it.
+    // Plaster's blotches read as skin and old bone; its pale baked albedo needs a small lift under the tint.
     return {
-      tex: SURF_NAMES.indexOf('cloth'),
-      scale: 0.52,
-      tint: [r * 5, g * 5, b * 5],
-      nstr: 0.22,
-      rough: name === 'ivory' || name === 'rot' ? [0.48, 0.73] : [0.16, 0.32],
+      tex: SURF_NAMES.indexOf('plaster'),
+      scale: 0.45,
+      tint: [r * LIFT, g * LIFT, b * LIFT],
+      nstr: 0.9,
+      rough: ROUGH[name] ?? [0.16, 0.32],
     };
   }),
   null,
