@@ -78,7 +78,7 @@ export function setRulesChoice(next: GameRules): void {
 /** a new game's map is being laid out and built: the start buttons say so */
 export const starting = signal(false);
 /** the build menu is open: the build keys pick a building instead of recalling a control group */
-export const buildMenu = signal(false);
+export const buildMenu = signal<boolean | 'blueprint'>(false);
 /** The hero's inventory slot picked up to move (right click), or -1. */
 export const heldItem = signal(-1);
 /** What waits for a target click: a point order, or a hero skill aimed at a point. */

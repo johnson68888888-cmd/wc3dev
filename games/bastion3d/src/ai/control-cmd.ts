@@ -60,6 +60,7 @@ function acceptUpgrade(b: Building | undefined): boolean {
 export function controlTargets(c: Cmd): boolean {
   switch (c.t) {
     case 'ctl':
+    case 'blueprint':
     case 'deputy':
       return !ISSUE.ai;
     case 'order':

@@ -22,16 +22,17 @@ export const OWN = {
 };
 
 /** The base's centre: the living command centre, else where the camp was founded. */
-export function senseHome(): void {
-  OWN.homeX = CAMP.x;
-  OWN.homeZ = CAMP.z;
+export function homePoint(): Readonly<typeof CAMP> {
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (!b.alive || b.def.key !== 'cc') continue;
-    OWN.homeX = b.x;
-    OWN.homeZ = b.z;
-    return;
+    if (b.alive && b.def.key === 'cc') return b;
   }
+  return CAMP;
+}
+export function senseHome(): void {
+  const home = homePoint();
+  OWN.homeX = home.x;
+  OWN.homeZ = home.z;
 }
 
 function trainsSoldiers(keys: readonly UnitKey[] | undefined): boolean {

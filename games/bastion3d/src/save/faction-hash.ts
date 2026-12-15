@@ -5,6 +5,7 @@ import type { Hasher } from '@wc3dev/core';
 import type { Deputy } from '../ai/faction-state.ts';
 import { horde } from '../ai/horde-state.ts';
 import { BLD } from '../buildings/buildings.ts';
+import { CITY } from '../data/ai.ts';
 import { RES_KEYS } from '../data/factions.ts';
 import { builderOf, CAMP_F, FLOW_F, fielderOf, HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -52,6 +53,13 @@ function controlHash(h: Hasher, d: Deputy): void {
   for (const r of d.held) h.num(r.id).num(r.slot).num(r.since).num(+r.repairOnly);
 }
 
+function cityHash(h: Hasher, d: Deputy): void {
+  if (d.level !== 1 || d.reserve !== CITY.reserve || d.plans.length || d.reviewing || d.cursor || d.sides) {
+    h.str('city').num(d.level).num(d.reserve).num(+d.reviewing).num(d.cursor).num(d.sides).num(d.plans.length);
+    for (const p of d.plans) h.str(p.key).num(p.x).num(p.z);
+  }
+}
+
 /** AI state per faction: brain memory, the touch record, the build deputy and its ruins, the horde commander. */
 export function factionsHash(h: Hasher): void {
   for (const f of G.factions) {
@@ -67,6 +75,7 @@ export function factionsHash(h: Hasher): void {
       .num(d.ruins.length);
     for (const r of d.ruins) h.num(r.id).num(r.t);
     controlHash(h, d);
+    cityHash(h, d);
   }
   hordeHash(h);
 }

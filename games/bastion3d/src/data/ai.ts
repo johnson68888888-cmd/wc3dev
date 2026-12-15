@@ -47,33 +47,69 @@ export const DEPUTY = {
   keepDefault: 1,
 } as const;
 
-/** Deputy styles: weights per action (L2 / L3 add actions and styles here). */
-export const DEPUTY_STYLE = {
-  balanced: {
-    repair: {
-      base: 1,
-      cons: [
-        { in: DEPUTY_IN.need, curve: 'linear', w: 0.8 },
-        { in: DEPUTY_IN.value, curve: 'linear', w: 0.5 },
-        { in: DEPUTY_IN.cheap, curve: 'linear', w: 0.3 },
-      ],
-    },
-    rebuild: {
-      base: 0.9,
-      cons: [
-        { in: DEPUTY_IN.value, curve: 'linear', w: 0.6 },
-        { in: DEPUTY_IN.cheap, curve: 'linear', w: 0.3 },
-      ],
-    },
-    house: {
-      base: 0.95,
-      cons: [
-        { in: DEPUTY_IN.need, curve: 'linear', w: 0.5 },
-        { in: DEPUTY_IN.cheap, curve: 'linear', w: 0.3 },
-      ],
-    },
+/** Maintenance weights shared across levels. */
+export const MAINTENANCE = {
+  repair: {
+    base: 1,
+    cons: [
+      { in: DEPUTY_IN.need, curve: 'linear', w: 0.8 },
+      { in: DEPUTY_IN.value, curve: 'linear', w: 0.5 },
+      { in: DEPUTY_IN.cheap, curve: 'linear', w: 0.3 },
+    ],
   },
-} as const satisfies Record<string, Record<'repair' | 'rebuild' | 'house', ActionWeights>>;
+  rebuild: {
+    base: 0.9,
+    cons: [
+      { in: DEPUTY_IN.value, curve: 'linear', w: 0.6 },
+      { in: DEPUTY_IN.cheap, curve: 'linear', w: 0.3 },
+    ],
+  },
+  house: {
+    base: 0.95,
+    cons: [
+      { in: DEPUTY_IN.need, curve: 'linear', w: 0.5 },
+      { in: DEPUTY_IN.cheap, curve: 'linear', w: 0.3 },
+    ],
+  },
+} as const satisfies Record<'repair' | 'rebuild' | 'house', ActionWeights>;
+
+export const DEPUTY_LEVELS = [1, 2, 3] as const;
+export type DeputyLevel = (typeof DEPUTY_LEVELS)[number];
+export const PRIVATE_GOLD = [150, 200, 250, 300] as const;
+export const CITY = {
+  reserve: PRIVATE_GOLD[0],
+  prepare: 40,
+  slice: 48,
+  maxPlans: 200,
+  gap: 3,
+  detour: 4,
+  front: 11,
+  towerRing: [7, 9, 6, 12],
+  economyRing: [6, 10, 13, 16],
+  resourceRing: [15, 17, 19, 21, 23],
+  offsets: [4, 6, 8, 10, 12],
+  wallLength: 6,
+  height: 12,
+  choke: 3,
+  ramp: 4,
+  attack: 6,
+  gradient: 2,
+  coverage: 5,
+  probe: 3,
+  sector: 8,
+  saws: 2,
+  houses: 5,
+  docks: 2,
+  engines: 3,
+  firstTowers: 2,
+  priority: { plan: 10, repair: 8, city: 2, rebuild: 3, pop: 4 },
+  budget: 0.2,
+} as const;
+export const DEPUTY_STYLE = {
+  balanced: { name: '均衡守望', towers: 8, walls: 24, soldiers: 16, openingTowers: 3, barracks: 1, recruit: 'ranger' },
+  turtle: { name: '铁壁塔防', towers: 12, walls: 48, soldiers: 8, openingTowers: 5, barracks: 1, recruit: 'sniper' },
+  army: { name: '军团推进', towers: 5, walls: 12, soldiers: 32, openingTowers: 1, barracks: 2, recruit: 'ranger' },
+} as const;
 export type DeputyStyle = keyof typeof DEPUTY_STYLE;
 
 /** The horde commander's inputs per side candidate, each 0..1. */

@@ -21,12 +21,19 @@ function eachSawCell(x: number, z: number, fn: (c: number) => void, reach: numbe
   eachDiscCell(N, Math.floor(x + HALF), Math.floor(z + HALF), reach, fn);
 }
 /** Trees in sawmill range not claimed by another sawmill. */
-export function sawPreview(x: number, z: number, ignore = -1): number {
-  let n = 0;
-  eachSawCell(x, z, (c) => {
-    if (gBlock[c] === CELL.tree && (gClaim[c] < 0 || gClaim[c] === ignore)) n++;
-  });
-  return n;
+export function sawPreview(x: number, z: number, ignore = -1, known?: (c: number) => boolean): number {
+  previewIgnore = ignore;
+  previewKnown = known;
+  previewCount = 0;
+  eachSawCell(x, z, countTree);
+  return previewCount;
+}
+let previewIgnore = -1;
+let previewKnown: ((c: number) => boolean) | undefined;
+let previewCount = 0;
+function countTree(c: number): void {
+  if (gBlock[c] === CELL.tree && (gClaim[c] < 0 || gClaim[c] === previewIgnore) && (!previewKnown || previewKnown(c)))
+    previewCount++;
 }
 /** Wood left in the trees a sawmill at (x, z) would claim (-1 when trees hold infinite wood). */
 export function sawPreviewWood(x: number, z: number): number {

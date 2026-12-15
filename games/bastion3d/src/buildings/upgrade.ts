@@ -5,6 +5,7 @@ import { DIRS4 } from '@wc3dev/rts/sim';
 import { takeControl } from '../ai/control-state.ts';
 import { BDEF, type BuildingKey, type WeaponStats } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { MAP_SIZES } from '../data/map.ts';
 import { type LevelDef, UPG, WALL_UP } from '../data/upgrades.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { costText } from '../sim/cost-text.ts';
@@ -160,21 +161,29 @@ function wallAt(x: number, z: number): Building | null {
   return o?.alive && o.def.wall ? o : null;
 }
 
+// Scratch is shared by quotes and the command, never part of a returned run.
+const wallQueue = new Int32Array(MAP_SIZES.giant ** 2);
+const visited = new Uint8Array(wallQueue.length);
+
 /** Connected (4-neighbour) wall segments starting at b, breadth first, filtered by pred. */
-export function wallRun(b: Building, pred: (w: Building) => boolean, cap = 400): Building[] {
-  const out: Building[] = [];
-  const seen = new Set([b.id]);
-  const q = [b];
-  for (let h = 0; h < q.length && out.length < cap; h++) {
-    const w = q[h];
-    if (pred(w)) out.push(w);
+export function wallRun(b: Building, pred: (w: Building) => boolean, cap = 400, out: Building[] = []): Building[] {
+  let tail = 1;
+  let n = 0;
+  wallQueue[0] = b.id;
+  visited[b.cells[0]] = 1;
+  for (let h = 0; h < tail && n < cap; h++) {
+    const w = BLD[wallQueue[h]];
+    if (pred(w)) out[n++] = w;
     const c = w.cells[0];
-    for (const [dx, dz] of DIRS4) {
-      const o = wallAt((c % N) + dx, ((c / N) | 0) + dz);
-      if (!o || seen.has(o.id)) continue;
-      seen.add(o.id);
-      q.push(o);
+    for (let k = 0; k < DIRS4.length; k++) {
+      const dir = DIRS4[k];
+      const o = wallAt((c % N) + dir[0], ((c / N) | 0) + dir[1]);
+      if (!o || visited[o.cells[0]]) continue;
+      visited[o.cells[0]] = 1;
+      wallQueue[tail++] = o.id;
     }
   }
+  for (let i = 0; i < tail; i++) visited[BLD[wallQueue[i]].cells[0]] = 0;
+  out.length = n;
   return out;
 }

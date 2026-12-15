@@ -15,9 +15,11 @@ import { BLD } from './buildings.ts';
 import { wallRun } from './upgrade.ts';
 
 /** Build plus upgrade cost of b at its level. */
-export function investedCost(b: Building): Cost {
+export function investedCost(b: Building, out: Cost = { gold: 0, wood: 0 }): Cost {
   invested(b);
-  return { gold: SCR.gold, wood: SCR.wood };
+  out.gold = SCR.gold;
+  out.wood = SCR.wood;
+  return out;
 }
 
 const SCR = { gold: 0, wood: 0 };
@@ -54,10 +56,13 @@ function priceInto(b: Building): void {
 }
 
 /** Cost to bring b back to full: part of the invested cost, scaled by missing hp; null if b needs no repair. */
-export function repairCost(b: Building | undefined): Cost | null {
+export function repairCost(b: Building | undefined, out?: Cost): Cost | null {
   if (!b || !needsRepair(b)) return null;
   priceInto(b);
-  return { gold: SCR.gold, wood: SCR.wood };
+  if (!out) return { gold: SCR.gold, wood: SCR.wood };
+  out.gold = SCR.gold;
+  out.wood = SCR.wood;
+  return out;
 }
 
 /** Repair targets for one command: a wall repairs its whole connected run, anything else itself. */

@@ -1,11 +1,9 @@
-// The build deputy L1 (design/faction-ai.md 6.1): with the player's switch on, it repairs buildings below
-// DEPUTY.repairBelow, rebuilds fallen ones in place after DEPUTY.rebuildDelay s and adds a house when population is
-// full, spending only above the chosen reserve. A Brain of the player's faction; its commands go through the table.
+// Deputy brain (design/faction-ai.md 6.1): L1 maintenance plus the optional blueprint and development actions.
 
 import { BLD, type Building, footprint } from '../buildings/buildings.ts';
 import { investedCost, needsRepair, repairCost } from '../buildings/repair.ts';
 import { buildCheck } from '../buildings/tech.ts';
-import { DEPUTY, DEPUTY_IN, DEPUTY_STYLE } from '../data/ai.ts';
+import { CITY, DEPUTY, DEPUTY_IN, MAINTENANCE } from '../data/ai.ts';
 import { BDEF } from '../data/buildings.ts';
 import { FACTION } from '../data/factions.ts';
 import { G } from '../sim/game-state.ts';
@@ -14,6 +12,8 @@ import { reasonKey } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import type { Brain, BrainAction } from './brain.ts';
 import { playerDeputy } from './control-state.ts';
+import { city, cityAction, planAction, senseCity, settleHouse } from './deputy-city.ts';
+import { beginSites, fixedSite } from './deputy-sites.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords, senseOwn } from './own-view.ts';
 import { touchedCells, touchedId } from './touch.ts';
@@ -21,7 +21,6 @@ import { addCandidate, type Candidates, createCandidates, setInput } from './uti
 
 const P = FACTION.player;
 const { need: NEED, value: VALUE, cheap: CHEAP } = DEPUTY_IN;
-const style = () => DEPUTY_STYLE[playerDeputy().style];
 
 /** 1 when `gold + wood` is nothing next to the money above the reserve, 0 when it takes all of it. */
 const cheapness = (gold: number, wood: number): number => {
@@ -31,18 +30,23 @@ const cheapness = (gold: number, wood: number): number => {
 
 const worth = (gold: number, wood: number): number => (gold + wood) / DEPUTY.valueFull;
 
+const price = { gold: 0, wood: 0 };
+const invested = { gold: 0, wood: 0 };
+const NO_WEIGHTS = [] as const;
 const repair: BrainAction = {
-  base: () => style().repair.base,
-  cons: () => style().repair.cons,
+  base: () => (playerDeputy().level === 1 ? MAINTENANCE.repair.base : CITY.priority.repair),
+  cons: () => (city.prepare || city.wave ? NO_WEIGHTS : MAINTENANCE.repair.cons),
   gather(c, act) {
+    const below = city.prepare || city.wave ? 1 : DEPUTY.repairBelow;
     for (let i = 0; i < BLD.length; i++) {
       const b = BLD[i] as Building;
-      if (!b.ai || !b.alive || b.hp >= b.mhp * DEPUTY.repairBelow || !needsRepair(b) || touchedId(P, b.id)) continue;
-      const cost = repairCost(b);
+      if (!b.ai || b.hp >= b.mhp * below || !needsRepair(b) || touchedId(P, b.id)) continue;
+      const cost = repairCost(b, price);
       if (!cost || !ownAffords(cost.gold, cost.wood)) continue;
+      if (playerDeputy().level > 1 && c.n >= c.cap - 3) return;
       const row = addCandidate(c, act, b.id);
       if (row < 0) return;
-      const inv = investedCost(b);
+      const inv = investedCost(b, invested);
       setInput(c, row, NEED, 1 - b.hp / b.mhp / DEPUTY.repairBelow);
       setInput(c, row, VALUE, worth(inv.gold, inv.wood));
       setInput(c, row, CHEAP, cheapness(cost.gold, cost.wood));
@@ -61,12 +65,15 @@ function dropRuin(id: number): void {
 }
 
 const rebuild: BrainAction = {
-  base: () => style().rebuild.base,
-  cons: () => style().rebuild.cons,
+  base: () => (playerDeputy().level === 1 ? MAINTENANCE.rebuild.base : CITY.priority.rebuild),
+  cons: () => MAINTENANCE.rebuild.cons,
   gather(c, act) {
+    if (city.wave || city.saving) return;
     for (const r of playerDeputy().ruins) {
       const def = BLD[r.id].def;
       if (G.time - r.t < DEPUTY.rebuildDelay || !ownAffords(def.gold, def.wood)) continue;
+      if (city.prepare && !def.wall && !def.range) continue;
+      if (playerDeputy().level > 1 && c.n >= c.cap - 3) return;
       const row = addCandidate(c, act, r.id);
       if (row < 0) return;
       setInput(c, row, VALUE, worth(def.gold, def.wood));
@@ -75,6 +82,7 @@ const rebuild: BrainAction = {
   },
   run(id) {
     const b = BLD[id] as Building;
+    if (playerDeputy().level > 1 && !fixedSite(b.def, b.x, b.z)) return false;
     const why = issue({ t: 'build', key: b.def.key, x: b.x, z: b.z, f: P });
     if (!why || !WAIT.has(reasonKey(why))) dropRuin(id);
     return !why;
@@ -109,9 +117,10 @@ function houseSpot(): boolean {
 }
 
 const house: BrainAction = {
-  base: () => style().house.base,
-  cons: () => style().house.cons,
+  base: () => (playerDeputy().level === 1 ? MAINTENANCE.house.base : CITY.priority.pop),
+  cons: () => MAINTENANCE.house.cons,
   gather(c, act) {
+    if (city.wave || city.saving || city.prepare) return;
     const def = BDEF.house;
     if (OWN.popFree >= DEPUTY.popSlack || !OWN.trains || OWN.houseSites > 0 || !ownAffords(def.gold, def.wood)) return;
     const row = addCandidate(c, act, 0);
@@ -120,6 +129,7 @@ const house: BrainAction = {
     setInput(c, row, CHEAP, cheapness(def.gold, def.wood));
   },
   run() {
+    if (playerDeputy().level > 1) return settleHouse();
     return houseSpot() && issue({ t: 'build', key: 'house', x: FP.cx, z: FP.cz, f: P }) === '';
   },
 };
@@ -149,11 +159,13 @@ export const DEPUTY_BRAIN: Brain = {
     if (!d.on || !G.founded || G.over) return false;
     pruneRuins();
     const keep = DEPUTY.keeps[d.keep];
-    senseOwn(keep.gold, keep.wood);
+    senseOwn(d.level === 3 ? Math.max(keep.gold, d.reserve) : keep.gold, keep.wood);
+    senseCity();
+    if (d.level > 1 && !city.wave) beginSites();
     return true;
   },
   yieldStep: yieldRuins,
-  actions: [repair, rebuild, house],
+  actions: [repair, rebuild, house, planAction, cityAction],
   memory: () => G.factions[P].mem,
   jitter: 0,
   draw: () => SR.ai(),

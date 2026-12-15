@@ -121,6 +121,11 @@ function mixSel(): void {
     const d = playerDeputy();
     mix(+d.on);
     mix(d.keep);
+    mix(d.level);
+    mix(d.reserve);
+    mixText(d.style);
+    mix(+d.reviewing);
+    mix(d.plans.length);
     mix(RETURN_TIMES.indexOf(d.delay));
   }
   mix(sel.units.size);

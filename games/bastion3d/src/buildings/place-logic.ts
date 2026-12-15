@@ -1,6 +1,7 @@
 // Building placement decisions without three / DOM: footprint centres along a drag, affordability, ghost keys, ranges.
 
 import { line4 } from '@wc3dev/rts/sim';
+import { CITY } from '../data/ai.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { BuildingDef, BuildingKey } from '../data/buildings.ts';
 import { PLACE_VIEW } from '../data/view.ts';
@@ -173,7 +174,7 @@ const rowKeys = new Map<BuildingKey, string[]>();
 export function rowKey(key: BuildingKey, i: number): string {
   let keys = rowKeys.get(key);
   if (!keys) {
-    keys = Array.from({ length: PLACE_VIEW.rowMax }, (_, n) => `${key}#${n}`);
+    keys = Array.from({ length: PLACE_VIEW.rowMax + CITY.maxPlans }, (_, n) => `${key}#${n}`);
     rowKeys.set(key, keys);
   }
   return keys[i];

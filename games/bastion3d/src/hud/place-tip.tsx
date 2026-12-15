@@ -5,7 +5,7 @@ import { sawWoodRate } from '../buildings/sawmill.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { reasonText } from '../sim/reason.ts';
-import { type RichTip, type TipState, tip } from './state.ts';
+import { buildMenu, type RichTip, type TipState, tip } from './state.ts';
 import { moveTip } from './tooltip.tsx';
 
 /** trees: sawmill preview (-1 otherwise); n: buildable footprints of a dragged line or row (-1 for one). */
@@ -18,6 +18,11 @@ function hint(def: BuildingDef): string {
 
 function placeTip({ def, n, trees, wood, reason }: PlaceTipProps): RichTip {
   const lines: string[] = [];
+
+  if (buildMenu.value === 'blueprint') {
+    lines.push('左键绘制，右键移除蓝图');
+    return { title: `蓝图 · ${def.name}${n >= 0 ? ` ×${n}` : ''}`, need: reason && reasonText(reason), lines };
+  }
   if (trees >= 0) lines.push(sawTipText(trees, wood, sawWoodRate(trees), ECO_TICK));
   if (!reason) lines.push(hint(def));
   const cost = n > 1 ? { gold: def.gold * n, wood: def.wood * n } : def;

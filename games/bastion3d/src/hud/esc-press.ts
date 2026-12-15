@@ -43,7 +43,7 @@ export function escPress(): void {
     forge: forgeMode.value !== '',
     msgLog: msgLogOpen.value,
     learn: learnMenu.value,
-    buildMenu: buildMenu.value,
+    buildMenu: !!buildMenu.value,
     queued: hasQueued(),
     selected: sel.units.size > 0 || sel.bs.size > 0 || sel.z !== null,
   });

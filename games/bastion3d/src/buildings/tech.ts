@@ -33,7 +33,7 @@ const BLOCKED_BY: Record<number, string> = {
   [CELL.water]: why('water'),
   [CELL.cliff]: why('cliff'),
 };
-const SHORE_REACH = 3;
+export const SHORE_REACH = 3;
 
 /** True when at least one map cell within SHORE_REACH cells of footprint `fp` is water (sea or lake). */
 function nearWater(fp: Footprint, w: number): boolean {
@@ -89,8 +89,14 @@ const NAME = Object.fromEntries(Object.values(BDEF).map((d) => [d.key, d.name]))
 export function reqMissing(f: number, def: Gated): string {
   const need = def.requires;
   if (!need) return '';
-  for (const k of need)
-    if (!BLD.some((b) => b.alive && b.done && b.f === f && b.def.key === k)) return why('needBld', NAME[k]);
+  for (const k of need) {
+    let i = 0;
+    for (; i < BLD.length; i++) {
+      const b = BLD[i];
+      if (b.alive && b.done && b.f === f && b.def.key === k) break;
+    }
+    if (i === BLD.length) return why('needBld', NAME[k]);
+  }
   return '';
 }
 

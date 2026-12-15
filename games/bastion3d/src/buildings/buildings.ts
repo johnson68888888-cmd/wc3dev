@@ -98,9 +98,9 @@ export function footprint(def: BuildingDef, x: number, z: number, out: Footprint
   const w = def.w;
   const ix0 = Math.round(x + HALF - w / 2);
   const iz0 = Math.round(z + HALF - w / 2);
-  out.cells.length = 0;
+  out.cells.length = w * w;
   for (let dz = 0; dz < w; dz++)
-    for (let dx = 0; dx < w; dx++) out.cells.push(inMap(ix0 + dx, iz0 + dz) ? (iz0 + dz) * N + ix0 + dx : -1);
+    for (let dx = 0; dx < w; dx++) out.cells[dz * w + dx] = inMap(ix0 + dx, iz0 + dz) ? (iz0 + dz) * N + ix0 + dx : -1;
   out.ix0 = ix0;
   out.iz0 = iz0;
   out.cx = ix0 - HALF + w / 2;

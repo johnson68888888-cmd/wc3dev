@@ -2,6 +2,7 @@
 
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
+import { type BlueprintCmd, blueprintApply, blueprintCheck } from '../ai/blueprint.ts';
 import { type ControlCmd, controlApply, controlCheck } from '../ai/control.ts';
 import { type DeputyCmd, deputyApply, deputyCheck } from '../ai/deputy-cmd.ts';
 import { type HordeCmd, hordeApply, hordeCheck } from '../ai/horde-cmd.ts';
@@ -128,6 +129,7 @@ type CmdBody =
   | { t: 'research'; key: TechKey }
   /** the build deputy's switch, reserve, style and return delay (ai/deputy-cmd.ts) */
   | DeputyCmd
+  | BlueprintCmd
   /** the horde commander's side picks and charges (ai/horde-cmd.ts): horde faction only */
   | HordeCmd
   /** dev console (dev-cheats.ts); recorded like any command */
@@ -274,6 +276,7 @@ const TABLE: CommandTable<World, Cmd> = {
   boon: { validate: (_w, c) => boonCheck(c.index) || null, apply: (_w, c) => boonApply(c.index) },
   research: { validate: (_w, c) => techCheck(c.key) || null, apply: (_w, c) => techApply(c.key) },
   ctl: { validate: (_w, c) => controlCheck(c) || null, apply: (_w, c) => controlApply(c) },
+  blueprint: { validate: (_w, c) => blueprintCheck(c) || null, apply: (_w, c) => blueprintApply(c) },
   deputy: { validate: (_w, c) => deputyCheck(c) || null, apply: (_w, c) => deputyApply(c) },
   horde: { validate: (_w, c) => hordeCheck(c) || null, apply: (_w, c) => hordeApply(c) },
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },

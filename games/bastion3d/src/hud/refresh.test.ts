@@ -1,23 +1,36 @@
 // @vitest-environment happy-dom
 // Idle HUD ticks re-render nothing; a gold change re-renders the top bar within one tick; a direct refresh never leaves
 // a stale screen; the settings pane exists only while the game menu's settings page is open.
+
+import { PlacementGhost } from '@wc3dev/rts';
 import { options, type VNode } from 'preact';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { playerDeputy } from '../ai/control-state.ts';
 import { BLD } from '../buildings/buildings.ts';
+import { cancelPlace, commitPlace, place, placeUpdate } from '../buildings/place.ts';
+import { PRIVATE_GOLD } from '../data/ai.ts';
+import { BUILD_ORDER } from '../data/buildings.ts';
 import { HUD } from '../data/view.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { sel, selClear } from '../input/selection.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
+import { HALF } from '../world/grid.ts';
+import { cardPage } from './card-pages.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
 import { hudSignature } from './signature.ts';
-import { gameMenu, refresh } from './state.ts';
+import { buildMenu, gameMenu, refresh, SESSION } from './state.ts';
 
 vi.mock('../minimap/minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
 vi.mock('./map-preview.ts', () => ({ previewMap: () => {}, getCachedPreview: () => null, paintMapPreview: () => {} }));
 vi.mock('../render/camera.ts', () => ({
-  input: { pointer: {}, locked: false, unlock: () => {} },
+  input: { pointer: { x: 0, y: 0 }, held: () => false, locked: false, unlock: () => {} },
+  groundAt: (_x: number, _y: number, p: { x: number; z: number }) => {
+    p.x = 9.5;
+    p.z = 8.5;
+    return true;
+  },
   camFocus: () => {},
   CAM: { yaw: 0 },
 }));
@@ -132,6 +145,70 @@ test('the settings pane renders only while the settings page is open', async () 
   wallet(HUMAN).gold += 1;
   await ticks(3);
   expect(renders.SettingsPane ?? 0).toBe(0);
+});
+
+test('the CC card cycles levels, changes L3 settings and opens the free blueprint grid', () => {
+  freshGame();
+  sel.bs.add(BLD[0]);
+  const button = (act: string) => cardPage().find((c) => c?.act === act);
+  expect(button('plan')).toBeUndefined();
+  const original = hudSignature();
+  button('deputyLevel')?.run();
+  expect(hudSignature()).not.toBe(original);
+  expect(button('deputyLevel')?.name).toBe('L2');
+  expect(button('privateGold')).toBeUndefined();
+  button('recommend')?.run();
+  expect(button('recommend')?.name).toBe('确认施工');
+  expect(button('plan')?.tip).toContain('首项箭塔');
+  button('recommend')?.run();
+  expect(playerDeputy().reviewing).toBe(false);
+  button('plan')?.run();
+  expect(buildMenu.value).toBe('blueprint');
+  const slots = cardPage().filter((c) => c?.act === 'place');
+  expect(slots).toHaveLength(BUILD_ORDER.length);
+  expect(slots.every((c) => !c?.cost && !c?.disabled)).toBe(true);
+  button('back')?.run();
+  button('deputyLevel')?.run();
+  expect(playerDeputy().level).toBe(3);
+  button('deputyStyle')?.run();
+  button('privateGold')?.run();
+  expect(playerDeputy()).toMatchObject({ style: 'turtle', reserve: PRIVATE_GOLD[1] });
+  button('deputyLevel')?.run();
+  expect(playerDeputy().level).toBe(1);
+  selClear();
+});
+
+test('dragging walls through the blueprint menu leaves editable ghosts after exiting placement', () => {
+  freshGame();
+  sel.bs.add(BLD[0]);
+  command({ t: 'deputy', level: 2 });
+  wallet(HUMAN).wood = 0;
+  SESSION.started = true;
+  const draw = vi.spyOn(PlacementGhost.prototype, 'inst');
+  try {
+    cardPage()
+      .find((c) => c?.act === 'plan')
+      ?.run();
+    cardPage()
+      .find((c) => c?.icon === 'wall')
+      ?.run();
+    place.drag = [HALF + 5, HALF + 8];
+    commitPlace();
+    expect(playerDeputy().plans).toHaveLength(5);
+    expect(BLD).toHaveLength(1);
+    draw.mockClear();
+    cancelPlace();
+    expect(draw).toHaveBeenCalledTimes(5);
+    draw.mockClear();
+    command({ t: 'blueprint', op: 'remove', x: 8.5, z: 8.5 });
+    placeUpdate();
+    expect(draw).toHaveBeenCalledTimes(4);
+  } finally {
+    draw.mockRestore();
+    SESSION.started = false;
+    buildMenu.value = false;
+    selClear();
+  }
 });
 
 test('deputy settings alone refresh a player-controlled command center during replay', () => {

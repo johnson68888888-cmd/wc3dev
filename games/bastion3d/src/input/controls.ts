@@ -3,6 +3,7 @@
 // wheel zooms.
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
+import { planAt } from '../ai/deputy-sites.ts';
 import { PREFS } from '../app/prefs.ts';
 import { quickLoad, quickSave } from '../app/session.ts';
 import { stepSpeed } from '../app/speed.ts';
@@ -24,6 +25,7 @@ import { toggleMsgLog } from '../hud/msg-log.tsx';
 import { aim, buildMenu, gameMenu, menuOpen, refresh, SESSION, selBox } from '../hud/state.ts';
 import { CAM, camWheel, groundAt, input, pointerOnWorld } from '../render/camera.ts';
 import { canvas } from '../render/render.ts';
+import { command } from '../sim/commands.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
 import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
@@ -92,6 +94,10 @@ function boxSelect(g: Gesture): void {
 }
 
 function order(g: Gesture): void {
+  if (buildMenu.value === 'blueprint' && groundAt(g.x0, g.y0, _gp) && planAt(_gp.x, _gp.z) >= 0) {
+    act.report(command({ t: 'blueprint', op: 'remove', x: _gp.x, z: _gp.z }));
+    return;
+  }
   if (place.key) {
     if (G.founded) cancelPlace();
     return;
@@ -109,7 +115,7 @@ const isIdle = (): boolean => !sel.units.size && !sel.bs.size && !sel.z;
 /**
  * Build key `n` starts placement when the build menu/placement is active, or when idle without a bound group on `n`.
  */
-const wantsBuildKey = (n: number): boolean => buildMenu.value || !!place.key || (isIdle() && !hasGroup(n));
+const wantsBuildKey = (n: number): boolean => !!buildMenu.value || !!place.key || (isIdle() && !hasGroup(n));
 
 /** A digit recalls its control group (Shift: adds the selection) unless it picks a building (see data/bindings.ts). */
 function group(g: Gesture): void {
@@ -200,6 +206,7 @@ export function controlsUiUpdate(): void {
   cursorUpdate();
   const cc = ccSelected();
   if (shownCc !== cc) {
+    if (place.key && buildMenu.value === 'blueprint') cancelPlace();
     shownCc = cc;
     buildMenu.value = cc;
   }

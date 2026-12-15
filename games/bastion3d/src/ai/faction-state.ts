@@ -2,7 +2,8 @@
 // (an AI of that faction leaves it alone), the build deputy's settings and intents (player faction only) and the
 // horde commander's knowledge and squads (horde faction, when on).
 
-import { DEPUTY, type DeputyStyle, HORDE, type ReturnTime } from '../data/ai.ts';
+import { CITY, DEPUTY, type DeputyLevel, type DeputyStyle, HORDE, type ReturnTime } from '../data/ai.ts';
+import type { BuildingKey } from '../data/buildings.ts';
 import { FACTION, FACTION_COUNT } from '../data/factions.ts';
 import type { MutationKey } from '../data/mutations.ts';
 import type { GameRules } from '../data/rules.ts';
@@ -20,6 +21,13 @@ interface Ruin {
 export interface Deputy {
   on: boolean;
   style: DeputyStyle;
+  level: DeputyLevel;
+  reserve: number;
+  plans: { key: BuildingKey; x: number; z: number }[];
+  reviewing: boolean;
+  /** Sampling phase and last publicly announced wave directions. */
+  cursor: number;
+  sides: number;
   /** index into DEPUTY.keeps: the reserve it never spends below */
   keep: number;
   ruins: Ruin[];
@@ -83,6 +91,12 @@ export interface FactionState {
 const freshDeputy = (): Deputy => ({
   on: false,
   style: 'balanced',
+  level: 1,
+  reserve: CITY.reserve,
+  plans: [],
+  reviewing: false,
+  cursor: 0,
+  sides: 0,
   keep: DEPUTY.keepDefault,
   ruins: [],
   scope: 'buildings',

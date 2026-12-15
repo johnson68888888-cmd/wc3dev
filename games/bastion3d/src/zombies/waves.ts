@@ -1,6 +1,7 @@
 // Waves: sleeping groups at start, the wave clock, queued wave spawns from the map edges, boss arrival.
 
 import { hypot, rng, TAU } from '@wc3dev/core';
+import { playerDeputy } from '../ai/control-state.ts';
 import { horde } from '../ai/horde-state.ts';
 import { bossOut, lairDoor, nestDoor } from '../boss/boss-lair.ts';
 import { BLOAT } from '../data/bloat.ts';
@@ -163,14 +164,10 @@ function startWave(k: number): void {
   if (plan) WAVE_HOOK.seal(from);
   G.spawnQ.sort((a, b) => a.t - b.t);
   if (final) finalWave(k, plan ? (WAVE_HOOK.mains()[0] ?? -1) : -1, sides);
-  EV.emit(
-    E.waveStart,
-    total,
-    0,
-    0,
-    k,
-    sides.reduce((m, s) => m | (1 << s), 0),
-  );
+  const mask = sides.reduce((m, s) => m | (1 << s), 0);
+  const d = playerDeputy();
+  if (d.on && d.level > 1) d.sides = mask;
+  EV.emit(E.waveStart, total, 0, 0, k, mask);
 }
 
 /** Fixed waves: every open side on the final wave, two random ones from W.twoSidesFrom, else one. */

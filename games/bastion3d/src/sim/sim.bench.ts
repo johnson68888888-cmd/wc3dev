@@ -7,6 +7,7 @@ import { controlStep } from '../ai/control.ts';
 import { DEPUTY_BRAIN } from '../ai/deputy.ts';
 import { HORDE_BRAIN } from '../ai/horde.ts';
 import { BLD } from '../buildings/buildings.ts';
+import { CITY, DEPUTY } from '../data/ai.ts';
 import {
   army,
   deputySiege,
@@ -109,6 +110,25 @@ test('build deputy thinking over the siege base, walls breaking', async ({ bench
   const ms = (await bench('deputy think', deputyThink).run({ time: 2000 })).latency.p50;
   console.log(`deputy think: ${ms.toFixed(3)} ms (median), budget ${budget.toFixed(2)} ms`);
   expect(ms).toBeLessThan(budget);
+}, 60_000);
+
+test('L3 construction and maintenance over 3000 siege zombies', async ({ bench }) => {
+  deputySiege();
+  for (let i = 0; i < 40; i++) siegeStep();
+  expect(command({ t: 'deputy', level: 3 })).toBe('');
+  const scale = machineScale();
+  const steps = Math.round(DEPUTY.think * SIM_HZ);
+  const cycle = (): void => {
+    for (let i = 0; i < steps; i++) DEPUTY_BRAIN.yieldStep();
+    if (DEPUTY_BRAIN.sense()) think(DEPUTY_BRAIN);
+  };
+  const { p50: median, mean } = (await bench('L3 think cycle', cycle).run({ time: 2000 })).latency;
+  console.log(
+    `L3: ${median.toFixed(4)} ms/cycle (median), ${(median / steps).toFixed(5)} ms/step, ` +
+      `mean ${(mean / steps).toFixed(5)} ms/step, machine scale ${scale.toFixed(2)}`,
+  );
+  expect(mean / steps).toBeLessThan(CITY.budget * scale);
+  expect(median / steps).toBeLessThan(CITY.budget * scale);
 }, 60_000);
 
 test('horde commander thinking over the siege, four squads holding', async ({ bench }) => {

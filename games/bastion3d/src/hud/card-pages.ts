@@ -64,26 +64,27 @@ function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd | null): 
 }
 
 function buildPage(withBack: boolean): CardPage {
+  const plan = buildMenu.value === 'blueprint';
   const cmds = BUILD_ORDER.map((k): CardCmd => {
     const d = BDEF[k];
     const tip = buildingInfo(d);
     const run = (): void => startPlace(k);
-    const need = needLine(d);
+    const need = plan ? '' : needLine(d);
     return {
       act: 'place',
       icon: k,
       name: d.name,
       key: buildKey(k),
-      tip,
+      tip: plan ? `蓝图免费，右键移除。${tip}` : tip,
       run,
-      cost: d,
-      poor: !canPay(HUMAN, d),
+      cost: plan ? undefined : d,
+      poor: !plan && !canPay(HUMAN, d),
       need,
       disabled: !!need,
     };
   });
   for (const c of cmds) c.on = place.key === c.icon;
-  return page(cmds, withBack ? BACK : null);
+  return page(cmds, plan ? { ...BACK, name: '退出蓝图' } : withBack ? BACK : null);
 }
 
 /** Unit orders; with the hero selected also its learn button (row 2 end), cast buttons and learned passives (row 3,
