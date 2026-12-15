@@ -2,7 +2,7 @@
 
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { horde } from '../ai/horde-state.ts';
-import { bossSpawned } from '../boss/boss-state.ts';
+import { bossOut, lairDoor } from '../boss/boss-lair.ts';
 import { BLOAT } from '../data/bloat.ts';
 import { CAMPS } from '../data/camps.ts';
 import { DORMANT, WAVE_DEF as W } from '../data/game.ts';
@@ -22,7 +22,7 @@ import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP, N, NN } from '../wor
 import { WAVE_HOOK } from './squads.ts';
 import { computeSideCells, spawnable } from './wave-sides.ts';
 import { makeElite, waveHp, zEmpower } from './zombie-power.ts';
-import { MAXZ, Z, ZSTATE, zId, zSpawn } from './zombies.ts';
+import { MAXZ, Z, ZSTATE, zSpawn } from './zombies.ts';
 
 /** Zombies in wave k (difficulty applied). */
 export function waveSize(k: number): number {
@@ -273,15 +273,17 @@ function joinSquad(i: number, sq: number): void {
   h.sq[sq - 1].t = G.time;
 }
 
+/** The boss comes out of its lair when one stands (boss-lair.ts), else from a cell of its side. */
 function spawnBoss(): void {
   if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0 || Z.n >= MAXZ) return;
+  const lair = lairDoor();
+  if (lair) {
+    bossOut(lair.x, lair.z, false);
+    return;
+  }
   let cells = G.sideCells[G.bossSide];
   for (let k = 1; !cells?.length && k < 4; k++) cells = G.sideCells[(G.bossSide + k) % 4];
   if (!cells?.length) return;
-  G.bossSpawnT = 0;
   const c = cells[Math.floor(SR.waves() * cells.length)];
-  const i = zSpawn(ZTYPE.boss, cellX(c), cellZ(c), true, G.rules.waves);
-  G.bossId = zId(i);
-  bossSpawned();
-  EV.emit(E.bossSpawn, Z.x[i], 0, Z.z[i]);
+  bossOut(cellX(c), cellZ(c), false);
 }

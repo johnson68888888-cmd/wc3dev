@@ -178,13 +178,20 @@ function freshWild() {
 /** A faction's resources (every key; its registry row says which it uses). */
 export type Wallet = Record<ResKey, number>;
 const emptyWallet = (): Wallet => Object.fromEntries(RES_KEYS.map((k) => [k, 0])) as Wallet;
-/** Per faction (data/factions.ts): out of the game (sim/outcome.ts), resources in hand (the human's start with the
+/** Per faction (data/factions.ts): out of the game (sim/outcome.ts), its last keys of a 'fallen' rule with `boss` fell
+ *  while the boss was out (it is out once the boss is down too), resources in hand (the human's start with the
  *  starting gold and wood), income per economy tick, population room. */
 function freshSides(rules: GameRules) {
   const wallet = FACTIONS.map(emptyWallet);
   wallet[HUMAN].gold = rules.startGold ?? START.gold;
   wallet[HUMAN].wood = rules.startWood ?? START.wood;
-  return { out: FACTIONS.map(() => false), wallet, income: FACTIONS.map(emptyWallet), popCap: FACTIONS.map(() => 0) };
+  return {
+    out: FACTIONS.map(() => false),
+    fellAll: FACTIONS.map(() => false),
+    wallet,
+    income: FACTIONS.map(emptyWallet),
+    popCap: FACTIONS.map(() => 0),
+  };
 }
 
 /** Everything a new game resets. */

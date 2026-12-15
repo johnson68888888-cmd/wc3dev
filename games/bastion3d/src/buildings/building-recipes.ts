@@ -5,6 +5,7 @@ import { tubeGeo, xf } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { altarModel } from './altar-model.ts';
 import { ccModel } from './cc-model.ts';
+import { HORDE_MODELS } from './horde-models.ts';
 import { dockModel, saw2Model, saw3Model, sawBaseModel } from './saw-dock-models.ts';
 import { lookoutModel, towerModel } from './tower-model.ts';
 
@@ -21,6 +22,7 @@ function brazier(k: Kit, x: number, z: number, post: number, mat: string): void 
   k.cyl('glow', 0.24, 0.24, 0.02, [x, post + 0.21, z], [0, 0, 0], 10);
 }
 export const MODELS: Record<string, (k: Kit) => void> = {
+  ...HORDE_MODELS,
   cc(k: Kit): void {
     ccModel(k, brazier, CC_BRAZIER);
   },

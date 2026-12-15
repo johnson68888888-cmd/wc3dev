@@ -1,0 +1,42 @@
+// The boss's lair (a building whose def has `lair`, the horde's hive 主巢): the boss comes out of it at the final
+// wave instead of from a map side, and at once, enraged, when it falls.
+
+import type { Building } from '../buildings/buildings.ts';
+import { BLD } from '../buildings/buildings.ts';
+import { ZTYPE } from '../data/zombies.ts';
+import { E, EV } from '../sim/events.ts';
+import { G } from '../sim/game-state.ts';
+import { MAXZ, Z, zId, zSpawn } from '../zombies/zombies.ts';
+import { bossEnrage, bossSpawned } from './boss-state.ts';
+
+/** The spot in front of a building's door: just outside its footprint, toward the command center. */
+function door(b: Building): { x: number; z: number } {
+  const a = Math.atan2(G.campZ - b.z, G.campX - b.x);
+  const d = b.def.w / 2 + 2;
+  return { x: b.x + Math.cos(a) * d, z: b.z + Math.sin(a) * d };
+}
+
+/** The door of the standing lair, or null when there is none. */
+export function lairDoor(): { x: number; z: number } | null {
+  const b = BLD.find((o) => o.alive && o.def.lair);
+  return b ? door(b) : null;
+}
+
+/** The boss comes out at (x, z), enraged or not. */
+export function bossOut(x: number, z: number, enraged: boolean): void {
+  if (Z.n >= MAXZ) return;
+  const i = zSpawn(ZTYPE.boss, x, z, true, G.rules.waves);
+  if (i < 0) return;
+  G.bossSpawnT = 0;
+  G.bossId = zId(i);
+  bossSpawned();
+  if (enraged) bossEnrage();
+  EV.emit(E.bossSpawn, Z.x[i], 0, Z.z[i]);
+}
+
+/** Building b fell: when it was the lair and the boss is still inside, the boss comes out enraged. */
+export function lairFell(b: Building): void {
+  if (!b.def.lair || G.bossId >= 0 || G.bossDead) return;
+  const d = door(b);
+  bossOut(d.x, d.z, true);
+}

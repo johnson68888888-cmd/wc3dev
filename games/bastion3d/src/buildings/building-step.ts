@@ -1,12 +1,15 @@
 // Building step: construction, repair, wells dousing fire, fire damage, oil barrel fuses, tower, ballista and catapult
 // shots, deferred flow-field refresh after wall damage.
 import { rearm } from '@wc3dev/core';
+import type { AtkType } from '../data/damage.ts';
 import { SHOTS } from '../data/shots.ts';
 import { FLOW_DEF } from '../data/zombies.ts';
 import { buildingFireStep } from '../fire/building-fire.ts';
 import { oilStep } from '../fire/oil.ts';
 import { wellStep } from '../fire/well.ts';
 import { G } from '../sim/game-state.ts';
+import { foeBld, foeIndex, foeSol } from '../units/foe-target.ts';
+import { fireAtBld, fireAtSol } from '../units/proj-foe.ts';
 import { fireProj, type ProjOpts } from '../units/projectiles.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from '../units/shot-los.ts';
 import { FLOW } from '../world/grid.ts';
@@ -16,6 +19,7 @@ import { BLD, type Building, constructStep } from './buildings.ts';
 import { repairStep } from './repair.ts';
 
 export function bUpdate(dt: number): void {
+  foeIndex();
   wellStep(dt);
   buildingFireStep(dt);
   oilStep(dt);
@@ -40,7 +44,7 @@ export function bUpdate(dt: number): void {
 const bolt: ProjOpts = { ...SHOTS.bolt, splash: 0 };
 const stone: ProjOpts = { ...SHOTS.stone, splash: 0 };
 
-function fireTower(b: Building, zi: number, dmg: number, atk: 'normal' | 'pierce' | 'siege' | 'magic' | 'chaos'): void {
+function fireTower(b: Building, zi: number, dmg: number, atk: AtkType): void {
   fireProj(b.x, SHOTS.arrowY, b.z, zi, dmg, atk, SHOTS.arrow, -1, false, b.f);
   const extra = towerExtra(b);
   let prev = zi;
@@ -68,7 +72,7 @@ function weaponStep(b: Building, dt: number): void {
   SHOT[SHOT_MIN] = st.minRange ?? 0;
   const zi = zNearestClear(-1, b.id, b.f);
   if (zi < 0) {
-    b.cd = SHOTS.idleScan;
+    b.cd = foeShot(b, range, dmg, atk) ? rearm(b.cd, st.rate ?? 1, dt) : SHOTS.idleScan;
     return;
   }
   b.cd = rearm(b.cd, st.rate ?? 1, dt);
@@ -98,4 +102,20 @@ function weaponStep(b: Building, dt: number): void {
     false,
     b.f,
   );
+}
+
+/** No zombie in range: the nearest enemy soldier, else enemy building, in range takes the shot; false if none. */
+function foeShot(b: Building, range: number, dmg: number, atk: AtkType): boolean {
+  const o = b.def.key === 'catapult' || b.def.key === 'dock' ? stone : b.def.key === 'tower' ? SHOTS.arrow : bolt;
+  const y = o === stone ? SHOTS.stoneY : SHOTS.arrowY;
+  const k = foeSol(b.x, b.z, range, b.f);
+  if (k >= 0) {
+    fireAtSol(b.x, y, b.z, k, dmg, atk, o, b.f);
+    return true;
+  }
+  const id = foeBld(b.x, b.z, range, b.f);
+  if (id < 0 || id === b.id) return false;
+  b.shotT = G.time;
+  fireAtBld(b.x, y, b.z, BLD[id] as Building, dmg, atk, o, -1, b.f);
+  return true;
 }

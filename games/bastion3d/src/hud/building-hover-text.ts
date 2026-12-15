@@ -6,7 +6,7 @@ import { BLD_MATERIAL, type Material } from '../data/material.ts';
 import { G } from '../sim/game-state.ts';
 import type { RichTip } from './state.ts';
 
-export const MATERIAL_NAME: Record<Material, string> = { wood: '木', stone: '石' };
+export const MATERIAL_NAME: Record<Material, string> = { wood: '木', stone: '石', flesh: '血肉' };
 
 const pct = (f: number): number => Math.round(f * 100);
 

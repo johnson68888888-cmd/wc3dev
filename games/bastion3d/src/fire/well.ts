@@ -1,11 +1,13 @@
 // Wells: on each fire tick a finished well cuts the fire of every burning tree / ground cell within WELL.r m (a tree
 // put out stays standing, like firefighting) and cools the flammable buildings in range so they don't catch fire and
 // puts out the ones already burning.
+
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { FIRE } from '../data/fire.ts';
 import { WELL } from '../data/well.ts';
 import { E, EV } from '../sim/events.ts';
+import { isAlly } from '../sim/faction.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, gFire, N } from '../world/grid.ts';
 import { bBurning } from './building-fire.ts';
 import { crossesFireTick } from './fire-spread.ts';
@@ -46,7 +48,7 @@ function quench(b: Building): void {
 function buildingsAround(w: Building, dHeat: number): void {
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (!b.alive) continue;
+    if (!b.alive || !isAlly(w.f, b.f)) continue;
     const dx = b.x - w.x;
     const dz = b.z - w.z;
     if (dx * dx + dz * dz > RR) continue;

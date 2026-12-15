@@ -231,6 +231,10 @@ export const MINIMAP = {
   snowTree: [36, 54, 48],
   perLevel: 0.35,
   territory: 'rgba(255,170,80,0.10)',
+  /** an enemy faction's spread ground (the horde's rot), where explored */
+  rot: 'rgba(110,20,24,0.32)',
+  /** an enemy building once scouted */
+  foe: '#a8262c',
   woodWall: '#8a6a44',
   stoneWall: '#a9a6a0',
   cc: '#ffb347',

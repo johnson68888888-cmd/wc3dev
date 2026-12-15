@@ -1,4 +1,5 @@
 // The iron guard's skills (data/skills.ts): stomp, shield wall and unbowed (both taunt), the mending aura, cleave.
+
 import { BLD } from '../buildings/buildings.ts';
 import { FORGESHIELD } from '../data/artifact.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
@@ -6,6 +7,7 @@ import { ZT, ZTYPE } from '../data/zombies.ts';
 import { artOn, heroHit } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { Soldier } from '../units/units.ts';
 import { wallHpChanged } from '../world/grid.ts';
@@ -71,7 +73,7 @@ function mendBuildings(x: number, z: number, r: number, amt: number): void {
   const r2 = r * r;
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
-    if (!b?.alive || !b.done || b.hp >= b.mhp) continue;
+    if (!b?.alive || !b.done || b.hp >= b.mhp || !isAlly(HUMAN, b.f)) continue;
     const dx = b.x - x;
     const dz = b.z - z;
     if (dx * dx + dz * dz > r2) continue;

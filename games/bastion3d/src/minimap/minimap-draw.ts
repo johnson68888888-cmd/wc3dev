@@ -12,11 +12,11 @@ import { MINIMAP as MM } from '../data/view.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { pal } from '../render/palette.ts';
-import { HUMAN, holds } from '../sim/faction.ts';
+import { FOE_TERR, HUMAN, holds, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { cellX, cellZ, gFire, gFireWords, LAYOUT, N, terrData } from '../world/grid.ts';
-import { fogOn, inSight, VN, vExplored, visionVer, vVisible, zInSight } from '../world/vision.ts';
+import { explored, fogOn, inSight, VN, vExplored, visionVer, vVisible, zInSight } from '../world/vision.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { type AlertPing, alertPings, pingPhase } from './alerts.ts';
 import {
@@ -37,10 +37,12 @@ type Ctx = CanvasRenderingContext2D;
 export interface TerritoryCache {
   canvas: HTMLCanvasElement | null;
   ver: number;
+  /** visionVer it was drawn at: enemy ground shows where explored */
+  fog: number;
   size: number;
 }
 
-export const territoryCache = (): TerritoryCache => ({ canvas: null, ver: -1, size: 0 });
+export const territoryCache = (): TerritoryCache => ({ canvas: null, ver: -1, fog: -1, size: 0 });
 
 /** Forgets the cached layer (new map: terrData is a new array and terrVer may repeat). */
 export function territoryForget(c: TerritoryCache): void {
@@ -50,8 +52,9 @@ export function territoryForget(c: TerritoryCache): void {
 /** Composites the territory tint (1 drawImage); rebuilds it first when stale. */
 export function drawTerritory(ctx: Ctx, c: TerritoryCache, size: number, newCanvas: () => HTMLCanvasElement): void {
   if (!c.canvas) c.canvas = newCanvas();
-  if (c.ver !== LAYOUT.terrVer || c.size !== size) {
+  if (c.ver !== LAYOUT.terrVer || c.fog !== visionVer || c.size !== size) {
     c.ver = LAYOUT.terrVer;
+    c.fog = visionVer;
     const ctx2 = c.canvas.getContext('2d') as Ctx;
     if (c.size !== size || c.canvas.width !== size || c.canvas.height !== size) {
       c.size = size;
@@ -63,13 +66,18 @@ export function drawTerritory(ctx: Ctx, c: TerritoryCache, size: number, newCanv
 }
 
 function paintTerritory(ctx: Ctx, scale: number): void {
-  const path = new Path2D();
+  const own = new Path2D();
+  const foe = new Path2D(); // enemy ground (the horde's rot), where explored
   const s = scale * TERR_STEP;
+  const bits = FOE_TERR[HUMAN] as number;
   for (let iz = 0; iz < N; iz += TERR_STEP)
-    for (let ix = 0; ix < N; ix += TERR_STEP)
-      if (holds(terrData, iz * N + ix, HUMAN)) path.rect(ix * scale, iz * scale, s, s);
-  ctx.fillStyle = MM.territory;
-  ctx.fill(path);
+    for (let ix = 0; ix < N; ix += TERR_STEP) {
+      const c = iz * N + ix;
+      if (holds(terrData, c, HUMAN)) own.rect(ix * scale, iz * scale, s, s);
+      else if (terrData[c] & bits && explored(cellX(c), cellZ(c))) foe.rect(ix * scale, iz * scale, s, s);
+    }
+  fillPath(ctx, MM.territory, own);
+  fillPath(ctx, MM.rot, foe);
 }
 
 /** Squares of side `s` centred on pixel (x, y), added to the path of their colour. */
@@ -93,8 +101,8 @@ const byColour = new Map<string, Path2D>();
 export function drawBuildings(ctx: Ctx, scale: number): void {
   byColour.clear();
   for (const b of BLD) {
-    if (!b.alive) continue;
-    const colour = buildingColor(b.def.key, !!b.def.wall);
+    if (!b.alive || !b.seen) continue;
+    const colour = buildingColor(b.def.key, !!b.def.wall, !isAlly(HUMAN, b.f));
     const p = byColour.get(colour) ?? new Path2D();
     byColour.set(colour, p);
     const s = buildingMarkerSize(b.def.w, scale);

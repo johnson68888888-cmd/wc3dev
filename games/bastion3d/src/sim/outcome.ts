@@ -25,11 +25,17 @@ function knockOut(f: number): void {
   settle();
 }
 
-/** Building b fell (bDestroy, not a quiet removal): its faction is out if b was the last of a 'fallen' rule's keys. */
+/** The boss is on the field (out and not dead). */
+const bossUp = (): boolean => G.bossId >= 0 && !G.bossDead;
+
+/** Building b fell (bDestroy, not a quiet removal): its faction is out if b was the last of a 'fallen' rule's keys
+ *  (with `boss`, once the boss is also down). */
 export function buildingLost(b: Building): void {
   for (const r of FACTIONS[b.f].lose) {
     if (r.kind !== 'fallen' || !r.keys.includes(b.def.key)) continue;
-    if (!BLD.some((o) => o.alive && o.f === b.f && r.keys.includes(o.def.key))) knockOut(b.f);
+    if (BLD.some((o) => o.alive && o.f === b.f && r.keys.includes(o.def.key))) continue;
+    if (r.boss && bossUp()) G.fellAll[b.f] = true;
+    else knockOut(b.f);
   }
 }
 
@@ -43,9 +49,12 @@ function wavesSpent(): boolean {
   return left === 0;
 }
 
-/** Each step, after the waves: factions whose 'waves' rule holds are out. */
+/** Each step, after the waves: factions whose 'waves' rule holds, or whose keys all fell and the boss is down, are
+ *  out. */
 export function outcomeStep(): void {
   if (G.over) return;
-  for (let f = 0; f < FACTION_COUNT && !G.over; f++)
+  for (let f = 0; f < FACTION_COUNT && !G.over; f++) {
+    if (G.fellAll[f] && !bossUp()) knockOut(f);
     for (const r of FACTIONS[f].lose) if (r.kind === 'waves' && !G.out[f] && wavesSpent()) knockOut(f);
+  }
 }

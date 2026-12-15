@@ -13,6 +13,7 @@ import {
 import { BLD } from '../buildings/buildings.ts';
 import { SOLDIER } from '../data/units.ts';
 import { healable } from '../gear/curses.ts';
+import { isAlly } from '../sim/faction.ts';
 import { G, soldierSpd } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { losFree, nearestFree, type Path } from '../world/flow.ts';
@@ -90,7 +91,7 @@ function flee(s: Soldier): boolean {
   let bd = Number.POSITIVE_INFINITY;
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
-    if (!b.alive || !b.done || b.def.wall) continue;
+    if (!b.alive || !b.done || b.def.wall || !isAlly(s.f, b.f)) continue;
     const d2 = (b.x - s.x) ** 2 + (b.z - s.z) ** 2;
     if (d2 < bd) {
       bd = d2;

@@ -7,7 +7,7 @@ import { BDEF } from '../data/buildings.ts';
 import { DEFAULT_MAP, type MapSpec, RELIEF } from '../data/map.ts';
 import { runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
-import { HUMAN } from '../sim/faction.ts';
+import { HUMAN, TERR_RING } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -60,7 +60,7 @@ test('zombies and soldiers reach the plateaus over the ramps', () => {
 
 test('water, cliffs and slopes refuse buildings, each with its reason', () => {
   newGame(1, 1, HIGH);
-  terrData.fill(255);
+  terrData.fill(TERR_RING);
   const wall = BDEF.wall;
   const at = (c: number): string => placeCheck(HUMAN, wall, footprint(wall, cellX(c), cellZ(c)), true);
   const first = (pred: (c: number) => boolean): number => cellsOf(pred)[0] ?? -1;

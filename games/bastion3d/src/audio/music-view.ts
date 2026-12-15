@@ -1,11 +1,13 @@
 // Soundtrack mood from the game state (view only, never written back): calm by day, dark at night (G.night),
 // tense while zombies press the base (music-mood.ts), battle while the boss is up, silence after the end;
 // birdsong by day, crickets and an owl at night.
+
 import type { MusicMood } from '@wc3dev/sfx';
 import { BLD } from '../buildings/buildings.ts';
 import { MOOD } from '../data/music.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { bossShown, SESSION } from '../hud/state.ts';
+import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { HALF, N } from '../world/grid.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
@@ -46,7 +48,7 @@ function sample(night: boolean): void {
   }
   let nb = 0;
   for (const b of BLD) {
-    if (!b.alive || !b.done || b.def.wall) continue;
+    if (!b.alive || !b.done || b.def.wall || !isAlly(HUMAN, b.f)) continue;
     bx[nb] = b.x;
     bz[nb++] = b.z;
   }

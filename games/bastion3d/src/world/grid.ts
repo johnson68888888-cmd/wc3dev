@@ -22,8 +22,10 @@ export let gCut = new Uint16Array(0);
 export let gFire = new Uint8Array(0);
 /** gFire read four cells at a time to skip empty words; reassigned with gFire (NN % 4 === 0, tested). */
 export let gFireWords = new Uint32Array(0);
-/** 255 where the player may build */
+/** one bit per faction holding the cell (sim/faction.ts terrBit): rings (territory.ts) and spreading ground (rot.ts) */
 export let terrData = new Uint8Array(0);
+/** game time until which fire keeps spreading ground off the cell (buildings/rot.ts; 0: free) */
+export let gRotBlock = new Float32Array(0);
 /** cliff level per cell (0 low ground, water) */
 export let gLevel = new Uint8Array(0);
 /** 1 on the wide passages joined to the camp (the cell and its 8 neighbours free of trees, water and cliffs;
@@ -205,6 +207,7 @@ export function allocGrid(m: MapSpec): void {
   TREE_FELLS.fresh.length = 0;
   TREE_FELLS.queue.length = 0;
   terrData = new Uint8Array(NN);
+  gRotBlock = new Float32Array(NN);
   gLevel = new Uint8Array(NN);
   gWide = new Uint8Array(NN);
   gHeight = new Float32Array(NN);

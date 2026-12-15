@@ -8,6 +8,7 @@ import { RES_KEYS } from '../data/factions.ts';
 import { builderOf, CAMP_F, FLOW_F, fielderOf, HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
+import { gRotBlock, terrData } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
 
 /** What faction tags add to the state: wallets beyond the player's gold and wood (those sit in state-hash's numbers),
@@ -15,8 +16,10 @@ import { Z } from '../zombies/zombies.ts';
  *  empty in a game where only the player builds, so such games keep their hash. */
 export function sidesHash(h: Hasher): void {
   for (let f = 0; f < G.wallet.length; f++) walletHash(h, f);
-  if (!G.over) for (let f = 0; f < G.out.length; f++) if (G.out[f]) h.str('out').num(f);
+  if (!G.over)
+    for (let f = 0; f < G.out.length; f++) if (G.out[f] || G.fellAll[f]) h.str('out').num(f).num(+G.fellAll[f]);
   tagsHash(h);
+  nestsHash(h);
 }
 
 /** Faction f's resources that are not zero, but for the player's gold and wood. */
@@ -32,6 +35,11 @@ function tagsHash(h: Hasher): void {
   for (const b of BLD) if (b.f !== builderOf(b.def.key)) h.str('bf').num(b.id).num(b.f);
   for (const s of SOL) if (s.f !== fielderOf(s.def.key)) h.str('sf').num(s.slot).num(s.f);
   for (let i = 0; i < Z.n; i++) if (Z.f[i] !== (Z.camp[i] ? CAMP_F : FLOW_F)) h.str('zf').num(i).num(Z.f[i]);
+}
+
+/** Spreading ground claims and enemy buildings not yet scouted (none outside the full horde faction). */
+function nestsHash(h: Hasher): void {
+  for (const b of BLD) if (b.claim || !b.seen) h.str('bc').num(b.id).num(b.claim).num(+b.seen);
 }
 
 /** AI state per faction: brain memory, the touch record, the build deputy and its ruins, the horde commander. */
@@ -65,4 +73,7 @@ function hordeHash(h: Hasher): void {
       .num(q.rally)
       .num(q.t);
   h.arr(Z.sq, Z.n);
+  if (!c.full) return;
+  h.arr(terrData); // the rot ground
+  h.arr(gRotBlock);
 }

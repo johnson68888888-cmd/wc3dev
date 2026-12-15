@@ -1,11 +1,12 @@
 // One hidden class per def kind: base, ranked and hero defs are copied through these so every field exists in one
 // order (absent options undefined). Hot per-soldier / per-building code reading `s.def` / `b.def` then stays
 // monomorphic; mixed shapes made V8 deopt it (cloud audit round 7: army step alloc 11.6 → 8.2 KB).
-import type { BuildingDef } from './buildings.ts';
-import type { AtkType } from './damage.ts';
-import type { UnitDef } from './units.ts';
+import type { BuildingKey } from './buildings.ts';
+import type { ArmorType, AtkType } from './damage.ts';
+import type { UnitDef, UnitKey } from './units.ts';
 
-export type Cost = { gold: number; wood: number };
+/** A price: gold and wood (the defenders'), essence (the horde's, absent: 0). */
+export type Cost = { gold: number; wood: number; essence?: number };
 export interface WeaponStats {
   range?: number;
   minRange?: number;
@@ -14,6 +15,46 @@ export interface WeaponStats {
   splash?: number;
   multi?: number;
   atkType?: AtkType;
+}
+
+export interface BuildingDef extends Cost, WeaponStats {
+  key: BuildingKey;
+  requires?: readonly string[];
+  name: string;
+  sight: number;
+  w: number;
+  hp: number;
+  bt: number;
+  pop?: number;
+  ig?: number;
+  iw?: number;
+  terr: number;
+  h: number;
+  wall?: boolean;
+  trains?: readonly UnitKey[];
+  shop?: boolean;
+  flammable?: number;
+  light?: boolean;
+  garrison?: number;
+  water?: boolean;
+  note?: string;
+  /** essence income per economy tick (the horde's resource) */
+  ie?: number;
+  /** may stand off its faction's ground: it starts a claim of its own (the command center, a nest) */
+  seed?: boolean;
+  /** no building of an enemy faction within this many m of it (a nest keeps its distance) */
+  foeGap?: number;
+  /** a site starts at this fraction of full hp (default BLD_RULES.siteHp) */
+  siteHp?: number;
+  /** armor type and armor value (default BUILDING_ARMOR, 0) */
+  armorType?: ArmorType;
+  armor?: number;
+  /** while burning it also loses this fraction of its max hp per s (flesh) */
+  burnPct?: number;
+  /** when hit it wakes and calls back its faction's sleeping guards within this many m */
+  alarm?: number;
+  /** the boss waits inside: it comes out at the final wave, and at once, enraged, when this falls */
+  lair?: boolean;
 }
 
 /** A copy of `d` with every UnitDef field, in one order (absent options undefined). Base, ranked and hero defs all go
@@ -78,6 +119,16 @@ export function buildingDef(d: BuildingDef): BuildingDef {
     garrison: d.garrison,
     water: d.water,
     note: d.note,
+    essence: d.essence,
+    ie: d.ie,
+    seed: d.seed,
+    foeGap: d.foeGap,
+    siteHp: d.siteHp,
+    armorType: d.armorType,
+    armor: d.armor,
+    burnPct: d.burnPct,
+    alarm: d.alarm,
+    lair: d.lair,
     range: d.range,
     minRange: d.minRange,
     dmg: d.dmg,

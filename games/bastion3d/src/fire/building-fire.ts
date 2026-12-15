@@ -10,17 +10,21 @@ import { FIRE_SPREAD_MUL } from '../data/rules.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import { WET_RULE } from '../data/wetness.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN, isAlly } from '../sim/faction.ts';
 import { DEV, G } from '../sim/game-state.ts';
 import { gFire, N, wallHpChanged } from '../world/grid.ts';
 import { crossesFireTick, GROUND_TICKS } from './fire-spread.ts';
 
 const flammable = (b: Building): number => b.def.flammable ?? 0;
 
-/** Burn-through dps of b below the hp floor; 0 for buildings that never fall to fire (stone, not listed). */
+/** Flesh's own burn per s, on top of the fire's (a share of max hp, any hp). */
+const fleshDps = (b: Building): number => (b.def.burnPct ?? 0) * b.mhp;
+
+/** Burn-through dps of b below the hp floor; 0 for buildings that never fall to fire (stone, wood not listed). */
 const throughDps = (b: Building): number =>
   BLD_MATERIAL[b.def.key] === 'wood'
     ? ((FIRE_THROUGH as Partial<Record<string, { dps: number }>>)[b.def.key]?.dps ?? 0)
-    : 0;
+    : fleshDps(b);
 
 /** A building burns while its footprint cells are lit (the cells are saved, so no extra state). */
 export const bBurning = (b: Building): boolean => gFire[b.cells[0]] > 0;
@@ -42,12 +46,12 @@ const lit = (x: number, z: number): number => +(x >= 0 && z >= 0 && x < N && z <
 
 function burn(b: Building): void {
   for (let i = 0; i < b.cells.length; i++) gFire[b.cells[i]] = GROUND_TICKS;
-  if (DEV.god) return;
+  if (DEV.god && isAlly(HUMAN, b.f)) return;
   const floor = b.mhp * BLD_RULES.ignite;
   const through = throughDps(b);
   const dmg =
     b.hp > floor
-      ? Math.min(b.hp - floor, BLD_RULES.burnDps * flammable(b) * FIRE.tick)
+      ? Math.min(b.hp - floor, BLD_RULES.burnDps * flammable(b) * FIRE.tick) + fleshDps(b) * FIRE.tick
       : Math.min(b.hp, through * FIRE.tick);
   if (dmg <= 0) return;
   b.hp -= dmg;

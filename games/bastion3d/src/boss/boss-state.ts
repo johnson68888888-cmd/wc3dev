@@ -49,6 +49,12 @@ export function bossSpawned(): void {
   BOSS.novaCd = 6;
   bossPlay('roar');
 }
+/** The boss comes out enraged (its lair fell): phase 3 at once, charging. */
+export function bossEnrage(): void {
+  BOSS.phase = 3;
+  BOSS.novaCd = 2;
+  BOSS.chargeCd = 0;
+}
 /** The boss zombie died at (x, z): the game can be won now. */
 export function bossDied(x: number, z: number): void {
   G.bossDead = true;

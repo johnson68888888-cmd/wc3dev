@@ -1,6 +1,7 @@
 // Player-chosen and default base founding: clears trees around the CC, spawns rangers, camps, runes & sleepers.
 import { each4, eachDiscCell } from '@wc3dev/rts/sim';
 import { BLD, footprint, placeBuilding } from '../buildings/buildings.ts';
+import { placeNests } from '../buildings/nests.ts';
 import { foundBaseCheck } from '../buildings/tech.ts';
 import { territoryUpdate } from '../buildings/territory.ts';
 import { BDEF } from '../data/buildings.ts';
@@ -188,6 +189,7 @@ export function foundBaseAt(x: number, z: number, clearTrees = true): void {
   FLOW.soft = false;
   FLOW.softT = 0;
   placeCamps();
+  placeNests();
   spawnWildRunes(RUNE_RULE.startCount);
   spawnDormant(G.diff);
   const mul = G.rules.incomeMul;

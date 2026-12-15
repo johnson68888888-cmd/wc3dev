@@ -23,7 +23,8 @@ export function worldToMini(w: number, n: number, scale: number): number {
 }
 
 /** Fill colour of a building marker: walls by material, the camp centre, everything else. */
-export function buildingColor(key: string, wall: boolean): string {
+export function buildingColor(key: string, wall: boolean, foe = false): string {
+  if (foe) return MM.foe;
   if (wall) return key === 'wall' ? MM.woodWall : MM.stoneWall;
   return key === 'cc' ? MM.cc : MM.building;
 }

@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { AFFIX, AFFIX_KEYS, GEAR, GEAR_KEYS, SLOT_POOL } from '../data/affixes.ts';
-import { BDEF, BUILD_ORDER, type BuildingDef } from '../data/buildings.ts';
+import { BDEF, BUILD_ORDER, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { CURSE, CURSE_KEYS } from '../data/curses.ts';
 import { HERO_KINDS, HEROES, type HeroKindDef } from '../data/hero.ts';
 import { HINTS } from '../data/hints.ts';
@@ -27,11 +27,14 @@ import { STAT_ICON } from '../hud/icons/stats.ts';
 import { STATUS_ICON } from '../hud/icons/status.ts';
 import { WORLD_ICON } from '../hud/icons/world.ts';
 import { skillTip, talentTip } from '../hud/skill-text.ts';
+import { builderOf, HUMAN } from '../sim/faction.ts';
 import { DESIGN_MD } from './design-doc.ts';
 
 const md = DESIGN_MD;
 const section = (h: string): string => md.split(`\n## ${h}`)[1]?.split('\n## ')[0] ?? '';
 const BLDS: BuildingDef[] = Object.values(BDEF);
+/** The player's buildings: on the build bar and in the economy table (the horde's are in 尸潮建筑). */
+const MINE = (k: string): boolean => builderOf(k as BuildingKey) === HUMAN;
 const HAN = /\p{Script=Han}/u;
 const gaps: string[] = [];
 const gap = (what: string, ok: boolean): void => void (ok || gaps.push(what));
@@ -48,21 +51,19 @@ function named(kind: string, key: string, name: string, sec: string, needle = na
   gap(`${kind}:${key} not in DESIGN.md ## ${sec} (${needle})`, section(sec).includes(needle));
 }
 
+/** DESIGN.md section listing skill k: its hero's own, else the shared one. */
+function skillSec(k: string): string {
+  if (HEROES.iron.skills.includes(k as never)) return '铸铁守卫技能';
+  if (HEROES.blademaster.skills.includes(k as never)) return '烈刃剑圣技能';
+  return HEROES.lichking.skills.includes(k as never) ? '霜誓骑士技能' : '英雄技能';
+}
+
 function checkNames(): void {
-  for (const d of BLDS) named('building', d.key, d.name, '经济', `| ${d.name} |`);
+  for (const d of BLDS) named('building', d.key, d.name, MINE(d.key) ? '经济' : '尸潮建筑', `| ${d.name} |`);
   for (const d of Object.values(UDEF)) named('unit', d.key, d.name, '单位', `| ${d.name} |`);
   for (const [k, d] of Object.entries(IDEF)) named('item', k, d.name, '英雄与物品', `| ${d.name} |`);
   for (const [i, z] of ZT.entries()) named('zombie', String(i), z.name, '僵尸', `| ${z.name} |`);
-  for (const k of SKILL_KEYS) {
-    const sec = HEROES.iron.skills.includes(k as never)
-      ? '铸铁守卫技能'
-      : HEROES.blademaster.skills.includes(k as never)
-        ? '烈刃剑圣技能'
-        : HEROES.lichking.skills.includes(k as never)
-          ? '霜誓骑士技能'
-          : '英雄技能';
-    named('skill', k, SKILL[k].name, sec, `| ${SKILL[k].name} |`);
-  }
+  for (const k of SKILL_KEYS) named('skill', k, SKILL[k].name, skillSec(k), `| ${SKILL[k].name} |`);
   for (const { t } of talents) {
     gap(`talent ${t.name} not in DESIGN.md talent tables`, talentMd.includes(`${t.name}：`));
     gap(`talent ${t.name} name has no Chinese`, HAN.test(t.name));
@@ -163,7 +164,7 @@ function checkIcons(): void {
 }
 
 function checkHotkeys(): void {
-  for (const k of Object.keys(BDEF).filter((b) => b !== 'cc')) {
+  for (const k of Object.keys(BDEF).filter((b) => b !== 'cc' && MINE(b))) {
     gap(`building:${k} is not in BUILD_ORDER (no build key)`, (BUILD_ORDER as readonly string[]).includes(k));
   }
   for (const k of BUILD_ORDER) gap(`build key for ${k} is empty`, buildKey(k) !== '');

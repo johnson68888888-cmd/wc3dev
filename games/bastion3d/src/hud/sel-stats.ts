@@ -166,13 +166,14 @@ function weaponRows(b: Building): StatRow[] {
 function bldArmStat(b: Building): BigStat {
   const take = bldTakeBreakdown(b);
   const s = shownStat(take, { pct: true, lowerBetter: true });
+  const type = b.def.armorType ?? BUILDING_ARMOR;
   return {
-    icon: `arm:${BUILDING_ARMOR}`,
+    icon: `arm:${type}`,
     label: '护甲',
-    value: ARMOR_NAME[BUILDING_ARMOR],
+    value: b.def.armor ? `${ARMOR_NAME[type]} ${b.def.armor}` : ARMOR_NAME[type],
     delta: s.delta,
     bad: s.bad,
-    tip: `护甲 · ${ARMOR_NAME[BUILDING_ARMOR]}`,
+    tip: `护甲 · ${ARMOR_NAME[type]}`,
     lines: () => [buildingInfo(b.def), ...(s.delta ? [`受到的伤害 ${s.delta}`] : [])],
     rows: s.rows,
   };

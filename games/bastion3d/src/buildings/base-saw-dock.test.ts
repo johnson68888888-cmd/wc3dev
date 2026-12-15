@@ -8,7 +8,7 @@ import { freeNear, freeNearFp, freshGame, runSim } from '../dev/test-fixtures.ts
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { command } from '../sim/commands.ts';
-import { HUMAN } from '../sim/faction.ts';
+import { HUMAN, TERR_RING } from '../sim/faction.ts';
 import { ecoRecalc, newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { reasonKey } from '../sim/reason.ts';
@@ -55,7 +55,7 @@ test('coastal dock requires nearby water, scales economy across Lv1–3 and fire
   newGame(1, 5, seaMap);
   wallet(HUMAN).gold = 3000;
   wallet(HUMAN).wood = 3000;
-  terrData.fill(255); // allow building anywhere to test shore validation cleanly
+  terrData.fill(TERR_RING); // allow building anywhere to test shore validation cleanly
 
   // inland spot far from sea must fail with needWater
   const [inX, inZ] = freeNearFp('dock', CAMP.x, CAMP.z);
