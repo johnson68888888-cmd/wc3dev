@@ -7,8 +7,9 @@ export const CROWD_LOD = { zombieNear: 34, zombieFar: 50, zombieFarthest: 80 } a
 /** Light on the unlit farthest zombies: ambient = (hemisphere side-on + moon × `moon`) × `diffuse` (≈ 1/π, the Lambert
  *  albedo factor); a flat stand-in for what the lit LODs get from the lights. */
 export const FAR_LIGHT = { moon: 0.5, diffuse: 0.16 } as const;
-/** Initial instance capacity per neutral landmark variant and culling radius in m. */
-export const CAMP_LOOK = { capacity: 16, radius: 4 } as const;
+/** Neutral landmarks: initial instance capacity per variant, culling radius (m), and the flame on the camps of `tier`
+ *  while guards live (offset in m, size `s`). */
+export const CAMP_LOOK = { capacity: 16, radius: 4, flame: { tier: 0, y: 0.3, z: 0.8, s: 1.9 } } as const;
 
 /** Zombie drawing, per type (walker, runner, fat). Crowd capacity of the near and far LODs (far walkers: every
  * zombie); distance to the camera weighs its height by `camY`. Drawn when within `seen` m of the view; a blob shadow

@@ -4,7 +4,7 @@ import type { Kit } from '@wc3dev/kit';
 
 const flat = [0, 0, 0] as const;
 
-// A broken ring of fieldstones, crossed logs and a cluster of faceted flames.
+// A broken ring of fieldstones and crossed logs over embers; the flame itself is an effect (camp-view.ts).
 function fire(k: Kit, lit: boolean): void {
   for (let i = 0; i < 9; i++) {
     const a = (TAU * i) / 9;
@@ -20,9 +20,8 @@ function fire(k: Kit, lit: boolean): void {
   }
   for (const s of [-1, 1]) {
     k.cyl('bark', 0.12, 0.13, 1.26, [0, 0.22 + s * 0.08, 0.8], [0, s * 0.72, Math.PI / 2], 6);
-    if (lit) k.cone('glow', 0.22, 0.7, [s * 0.26, 0.64, 0.89], 5);
   }
-  if (lit) k.cone('glow', 0.34, 1.22, [0, 0.92, 0.74], 6);
+  if (lit) k.cyl('glow', 0.3, 0.4, 0.16, [0, 0.1, 0.8], flat, 8);
 }
 
 // The pale, pitted lime layer doubles as weathered bone within the shared building palette.
