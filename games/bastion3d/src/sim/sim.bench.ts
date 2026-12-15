@@ -4,7 +4,8 @@ import { machineScale, simAllocBytes } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { think } from '../ai/brain.ts';
 import { DEPUTY_BRAIN } from '../ai/deputy.ts';
-import { army, deputySiege, STEP_ALLOC_BUDGET, siege, siegeStep } from '../dev/siege-fixture.ts';
+import { HORDE_BRAIN } from '../ai/horde.ts';
+import { army, deputySiege, hordeSiege, STEP_ALLOC_BUDGET, siege, siegeStep } from '../dev/siege-fixture.ts';
 import { computeFlow } from '../world/flow.ts';
 
 /** Desktop sim budget per 20 Hz step, ms (docs/rules/performance.md); a step that rebuilds the flow field included. */
@@ -64,6 +65,16 @@ test('build deputy thinking over the siege base, walls breaking', async ({ bench
   expect(ms).toBeLessThan(budget);
 }, 60_000);
 
+test('horde commander thinking over the siege, four squads holding', async ({ bench }) => {
+  hordeSiege();
+  for (let i = 0; i < 40; i++) siegeStep();
+  const budget = THINK_BUDGET_MS * machineScale();
+  const hordeThink = (): void => void (HORDE_BRAIN.sense() && think(HORDE_BRAIN));
+  const ms = (await bench('horde think', hordeThink).run({ time: 2000 })).latency.p50;
+  console.log(`horde think: ${ms.toFixed(3)} ms (median), budget ${budget.toFixed(2)} ms`);
+  expect(ms).toBeLessThan(budget);
+}, 60_000);
+
 test('a siege step allocates almost nothing', () => {
   const a = simAllocBytes({ module: 'games/bastion3d/src/dev/siege-fixture.ts', setup: 'siege', step: 'siegeStep' });
   expect(a.bytes, a.top).toBeLessThan(STEP_ALLOC_BUDGET);
@@ -73,6 +84,15 @@ test('a step of the siege fought by soldiers and a geared hero allocates almost 
   const a = simAllocBytes({
     module: 'games/bastion3d/src/dev/siege-fixture.ts',
     setup: army.name,
+    step: siegeStep.name,
+  });
+  expect(a.bytes, a.top).toBeLessThan(STEP_ALLOC_BUDGET);
+}, 60_000);
+
+test('a step of the siege with the horde commander on allocates almost nothing', () => {
+  const a = simAllocBytes({
+    module: 'games/bastion3d/src/dev/siege-fixture.ts',
+    setup: hordeSiege.name,
     step: siegeStep.name,
   });
   expect(a.bytes, a.top).toBeLessThan(STEP_ALLOC_BUDGET);

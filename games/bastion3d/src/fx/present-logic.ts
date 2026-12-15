@@ -25,6 +25,10 @@ export function sideNames(sides: number): string {
 
 const isFinal = (k: number, waves = WAVES): boolean => k >= waves;
 
+/** A commander's squad of `n` from `side` (DIRS4) charges after gathering outside the guns' reach. */
+export const hordeChargeMsg = (side: number, n: number): string =>
+  `${SIDE_NAMES[side] ?? ''}面的尸群集结完毕，${n} 只开始冲锋`;
+
 /** Message of wave `k` (1-based) with `total` zombies from `sides`. */
 export function waveStartMsg(k: number, total: number, sides: number, waves = WAVES): string {
   return isFinal(k, waves)

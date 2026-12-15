@@ -15,6 +15,7 @@ import { CELL, cellIdx, cellX, cellZ, gBld, gBlock } from '../world/grid.ts';
 import { zombieSlope } from '../world/slope-speed.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
+import { HOLD } from './squads.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { zombieMove } from './zombie-move.ts';
 import { ZRANK_SPD, zBldPow, zPow, zWalkK } from './zombie-power.ts';
@@ -151,7 +152,8 @@ function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): void {
   turnTo(i, dt, ex, ez, ZOMBIE.aimTurn);
 }
 
-/** Steers along the flow field toward the camp; a building in the way (or under the zombie) becomes the target. */
+/** Steers along the flow field toward the camp; a building in the way (or under the zombie) becomes the target. A
+ *  commander's squad stands at its rally line until it charges (hold.ts). */
 function followFlow(i: number, T: ZombieType): void {
   const x = Z.x[i];
   const z = Z.z[i];
@@ -165,6 +167,11 @@ function followFlow(i: number, T: ZombieType): void {
   }
   if (gBlock[c] === BUILDING) {
     steer.atkB = BLD[gBld[c]]; // standing on a building cell (placed on top of it)
+    return;
+  }
+  const q = Z.sq[i];
+  if (q !== 0 && fDist[c] <= HOLD[q]) {
+    steer.idle = true;
     return;
   }
   const nx = fNext[c];

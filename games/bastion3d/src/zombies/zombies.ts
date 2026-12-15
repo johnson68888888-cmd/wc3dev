@@ -61,6 +61,8 @@ const Z_COLS = {
   /** neutral camp guard: camp index + 1 (0: none); rank: data/zombies.ts ZRANK (also indexes data/night.ts ELITE) */
   camp: U8,
   rank: U8,
+  /** the horde commander's squad: slot + 1 (0: none; zombies/squads.ts) */
+  sq: U8,
   /** previous-step x / z / yaw / ph: the view interpolates between them and the current values */
   px: F,
   pz: F,
@@ -117,6 +119,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.stun[i] = Z.slow[i] = Z.burn[i] = 0;
   Z.camp[i] = 0;
   Z.rank[i] = 0;
+  Z.sq[i] = 0;
   setTint(i * 3, T, ZOMBIE.shadeMin + SR.zombies() * (ZOMBIE.shadeMax - ZOMBIE.shadeMin));
   Z.px[i] = x;
   Z.pz[i] = z;

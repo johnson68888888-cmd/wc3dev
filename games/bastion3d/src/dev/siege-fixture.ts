@@ -1,9 +1,11 @@
 // Benchmark scenarios: the DESIGN.md scale target, 3000 active zombies closing in on a walled, defended camp, the
 // same siege fought by soldiers and a geared hero (the per-step paths of units, skills and legends), by full
-// garrisons, and with the build deputy repairing.
+// garrisons, with the build deputy repairing, and with the horde commander's squads holding round it.
 
 import { rng, TAU } from '@wc3dev/core';
+import { freshHorde } from '../ai/faction-state.ts';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
+import { FACTION } from '../data/factions.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { type Gear, gearSlot } from '../gear/gear.ts';
 import { heroSpawned } from '../heroes/hero.ts';
@@ -14,6 +16,7 @@ import { SIM_HZ, simStep } from '../sim/sim.ts';
 import { uSpawn } from '../units/units.ts';
 import { computeFlow } from '../world/flow.ts';
 import { HALF } from '../world/grid.ts';
+import { SQUADS } from '../zombies/squads.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { freshGame, wallRing } from './test-fixtures.ts';
 
@@ -89,6 +92,18 @@ export function deputySiege(): void {
   command({ t: 'deputy', on: true, keep: 0 });
   G.gold = 1e6;
   G.wood = 1e6;
+}
+
+/** The siege with the horde commander on, knowing every building: the zombies split into four holding squads, one
+ *  per side, waiting 40 m out (none is ready to charge, so each think senses all of them). */
+export function hordeSiege(): void {
+  siege();
+  const h = freshHorde();
+  h.seen = BLD.map(() => 1);
+  for (let q = 0; q < 4; q++) h.sq[q] = { side: q, hold: true, rally: 40, t: G.time };
+  G.factions[FACTION.horde].horde = h;
+  for (let i = 0; i < Z.n; i++) Z.sq[i] = (i % 4) + 1;
+  if (SQUADS < 4) throw new Error('too few squad slots');
 }
 
 /** One sim step with events drained, as the game loop does. */

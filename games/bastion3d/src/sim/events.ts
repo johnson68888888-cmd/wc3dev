@@ -173,6 +173,9 @@ export const E = {
   zoneSwitch: 85,
   /** v = 0 blood moon, 1 storm, 2 blizzard, -1 cleared at dawn: the map's sky changed (scenario/triggers.ts) */
   mapSky: 86,
+  /** x, z = where the squad stood, v = its side (DIRS4), id = zombies in it: a commander's squad charges
+   *  (ai/horde-cmd.ts) */
+  hordeCharge: 87,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

@@ -32,6 +32,8 @@ interface Spawn {
   t: number;
   elite: number;
   wave: number;
+  /** the horde commander's squad: slot + 1 (absent: none) */
+  sq?: number;
 }
 
 /** A burning patch: center, radius, damage per tick, s left, s to the next tick. */
@@ -140,7 +142,7 @@ function freshHero() {
 /** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
 const freshNight = () => ({ night: false, dawnAt: 0, nightWave: 0 });
 const freshBuffs = () => ({ haste: 0, hasteFull: 0, dmg2x: 0, dmg2xFull: 0 });
-const freshProgress = () => ({
+const freshProgress = (rules: GameRules, diff: number) => ({
   boons: {} as Partial<Record<BoonKey, number>>,
   boonOffer: [] as BoonKey[],
   runes: [] as Rune[],
@@ -149,8 +151,8 @@ const freshProgress = () => ({
   streak: 0,
   streakT: 0,
   streakTier: -1,
-  /** AI state per faction: brain memory, the player's build deputy (ai/faction-state.ts) */
-  factions: freshFactions(),
+  /** AI state per faction: brain memory, the player's build deputy, the horde commander (ai/faction-state.ts) */
+  factions: freshFactions(rules, diff),
 });
 /** loot.ts: drops on the ground, next id, purple pity, orange seen; `auto`: the auto-salvage choice (reclaim.ts) */
 const freshLoot = () => ({ drops: [] as Drop[], next: 1, dry: 0, orange: false, auto: -1 });
@@ -221,7 +223,7 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
     stones: Object.fromEntries(STONE_KEYS.map((k) => [k, 0])) as Record<StoneKey, number>,
     /** army-wide timed buffs from scrolls and field runes (item-use.ts, runes.ts) */
     buffs: freshBuffs(),
-    ...freshProgress(),
+    ...freshProgress(rules, diff),
     ...freshNight(),
   };
 }

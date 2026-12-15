@@ -2,6 +2,7 @@
 import { type Recorded, replayer } from '@wc3dev/core';
 import { aiStep } from '../ai/ai-step.ts';
 import { deputyFell } from '../ai/deputy.ts';
+import { hordePlan, hordeQueue, hordeSeal, planMains } from '../ai/horde-wave.ts';
 import { crushStep } from '../boss/tree-crush.ts';
 import { bUpdate } from '../buildings/building-step.ts';
 import { BLD, BLD_HOOK } from '../buildings/buildings.ts';
@@ -36,6 +37,7 @@ import { FLOW } from '../world/grid.ts';
 import { visionStep } from '../world/vision.ts';
 import { bloatStep } from '../zombies/bloat.ts';
 import { noiseWake } from '../zombies/noise.ts';
+import { WAVE_HOOK } from '../zombies/squads.ts';
 import { zUpdate } from '../zombies/zombie-step.ts';
 import { zIndex, zKeepPrev } from '../zombies/zombies.ts';
 import { CMD, type Cmd } from './commands.ts';
@@ -46,6 +48,10 @@ import { G } from './game-state.ts';
 BLD_HOOK.collapse = collapseAt;
 BLD_HOOK.release = releaseHouse;
 BLD_HOOK.fell = deputyFell;
+WAVE_HOOK.plan = hordePlan;
+WAVE_HOOK.queue = hordeQueue;
+WAVE_HOOK.seal = hordeSeal;
+WAVE_HOOK.mains = planMains;
 
 /** Fixed simulation rate; views interpolate between the previous and the current step (loop.alpha). */
 export const SIM_HZ = 20;

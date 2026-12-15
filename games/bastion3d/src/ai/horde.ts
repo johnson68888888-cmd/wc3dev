@@ -1,0 +1,96 @@
+// The horde commander (design/faction-ai.md 6.3): a Brain of the horde faction. When a wave starts it ranks the open
+// sides by the weakest known defence, what stands there and a change from last time (horde-wave.ts queues the wave
+// from the picks); between waves it sends each holding squad in once it has gathered outside the known guns' reach.
+
+import { HORDE_CHARGE, HORDE_IN, HORDE_SIDE } from '../data/ai.ts';
+import { FACTION } from '../data/factions.ts';
+import { G } from '../sim/game-state.ts';
+import { SR } from '../sim/sim-rng.ts';
+import { HOLD, SQUADS } from '../zombies/squads.ts';
+import type { Brain, BrainAction } from './brain.ts';
+import { openSides } from './horde-cmd.ts';
+import { rallyFor, SIDE_FIRE, senseSeen, senseSides, senseSquads, squadReady, WORTH } from './horde-sense.ts';
+import { horde, hordeRow } from './horde-state.ts';
+import { issue } from './issue.ts';
+import { addCandidate, type Candidates, createCandidates, setInput } from './utility.ts';
+
+const H = FACTION.horde;
+const { weak: WEAK, value: VALUE, fresh: FRESH } = HORDE_IN;
+
+/** Non-zero while a wave is being planned (only side picks are candidates then). */
+export const PLANNING = { wave: 0 };
+
+const pick: BrainAction = {
+  base: () => HORDE_SIDE.base,
+  cons: () => HORDE_SIDE.cons,
+  gather(c, act) {
+    const h = horde();
+    if (!PLANNING.wave || !h) return;
+    senseSides(h);
+    const open = openSides();
+    let fire = 0;
+    let worth = 0;
+    for (const s of open) {
+      fire = Math.max(fire, SIDE_FIRE[s] as number);
+      worth = Math.max(worth, WORTH[s] as number);
+    }
+    for (const s of open) {
+      const row = addCandidate(c, act, s);
+      if (row < 0) return;
+      setInput(c, row, WEAK, fire > 0 ? 1 - (SIDE_FIRE[s] as number) / fire : 1);
+      setInput(c, row, VALUE, worth > 0 ? (WORTH[s] as number) / worth : 0);
+      setInput(c, row, FRESH, s === h.last ? 0 : 1);
+    }
+  },
+  run: (side) => issue({ t: 'horde', op: 'pick', side, f: H }) === '',
+};
+
+const charge: BrainAction = {
+  base: () => HORDE_CHARGE.base,
+  cons: () => HORDE_CHARGE.cons,
+  gather(c, act) {
+    const h = horde();
+    if (PLANNING.wave || !h) return;
+    for (let q = 0; q < SQUADS; q++) if (squadReady(h, q) && addCandidate(c, act, q) < 0) return;
+  },
+  run: (sq) => issue({ t: 'horde', op: 'charge', sq, f: H }) === '',
+};
+
+/** Holding squads move their line out when new guns come to light (the commander's knowledge only grows). */
+function moveLines(): void {
+  const h = horde();
+  if (!h) return;
+  senseSides(h);
+  for (const s of h.sq) if (s.hold) s.rally = Math.max(s.rally, rallyFor(s.side));
+}
+
+const CANDS: Candidates = createCandidates(16, 3);
+
+export const HORDE_BRAIN: Brain = {
+  get period() {
+    return hordeRow().think;
+  },
+  acts: 4,
+  sense() {
+    const h = horde();
+    if (!h || G.over) return false;
+    senseSeen(h);
+    senseSquads();
+    moveLines();
+    return true;
+  },
+  yieldStep() {
+    const h = horde();
+    for (let q = 0; q < SQUADS; q++) {
+      const s = h?.sq[q];
+      HOLD[q + 1] = s?.hold ? s.rally : -1;
+    }
+  },
+  actions: [pick, charge],
+  memory: () => G.factions[H].mem,
+  get jitter() {
+    return hordeRow().jitter;
+  },
+  draw: () => SR.ai(),
+  cands: CANDS,
+};

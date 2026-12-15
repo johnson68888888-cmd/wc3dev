@@ -1,9 +1,12 @@
 // Per-faction AI state in G (saved, hashed): the brain's memory, what the faction's own commands touched this step
-// (an AI of that faction leaves it alone), and the build deputy's settings and intents (player faction only).
+// (an AI of that faction leaves it alone), the build deputy's settings and intents (player faction only) and the
+// horde commander's knowledge and squads (horde faction, when on).
 
-import { DEPUTY, type DeputyStyle } from '../data/ai.ts';
+import { DEPUTY, type DeputyStyle, HORDE } from '../data/ai.ts';
 import { FACTION, FACTION_COUNT } from '../data/factions.ts';
+import type { GameRules } from '../data/rules.ts';
 import type { BuildingId } from '../sim/ids.ts';
+import { SQUADS } from '../zombies/squads.ts';
 import { type BrainMemory, freshMemory } from './brain.ts';
 
 /** A building that fell (not demolished) while the deputy was on, to rebuild in place; `t`: when it fell. */
@@ -28,18 +31,53 @@ interface Touch {
   cells: number[];
 }
 
+/** A commander's squad (design/faction-ai.md 6.3): its side, whether it still holds at its rally line (flow
+ *  distance to the player's buildings) and when its last zombie spawned (-1: none yet). */
+interface Squad {
+  side: number;
+  hold: boolean;
+  rally: number;
+  t: number;
+}
+
+/** The horde commander: what its zombies saw, the sides picked for the wave being planned, its squads. */
+export interface Horde {
+  /** per building id: 1 once a horde zombie saw it ('fair' sight) */
+  seen: number[];
+  /** the last wave's main side (-1: none yet) */
+  last: number;
+  /** the sides picked for the wave being planned, best first */
+  picks: number[];
+  /** slot k: zombies with Z.sq = k + 1 */
+  sq: Squad[];
+}
+
 export interface FactionState {
   mem: BrainMemory;
   touch: Touch;
   deputy: Deputy | null;
+  horde: Horde | null;
 }
 
 const freshDeputy = (): Deputy => ({ on: false, style: 'balanced', keep: DEPUTY.keepDefault, ruins: [] });
 
-export function freshFactions(): FactionState[] {
+/** A commander that has seen nothing yet, its squads all walking. */
+export const freshHorde = (): Horde => ({
+  seen: [],
+  last: -1,
+  picks: [],
+  sq: Array.from({ length: SQUADS }, () => ({ side: 0, hold: false, rally: -1, t: -1 })),
+});
+
+/** Whether the commander sends the horde in a game with these rules and difficulty (else fixed waves). */
+const hordeOn = (r: GameRules, diff: number): boolean =>
+  r.horde === 'commander' || (r.horde === 'auto' && diff >= HORDE.autoFrom);
+
+export function freshFactions(rules: GameRules, diff: number): FactionState[] {
   return Array.from({ length: FACTION_COUNT }, (_, f) => ({
     mem: freshMemory(),
     touch: { step: -1, ids: [], cells: [] },
     deputy: f === FACTION.player ? freshDeputy() : null,
+    horde: f === FACTION.horde && hordeOn(rules, diff) ? freshHorde() : null,
   }));
 }

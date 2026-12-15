@@ -208,6 +208,11 @@ export function RulesPane(): JSX.Element {
           <RuleRow k="heroXpMul" label="英雄经验" tip="英雄击杀僵尸获取经验值的倍率，更快解锁高级技能与天赋" />
           <RuleRow k="zombieHp" label="僵尸血量" tip="全体僵尸与尸王的生命值倍率（叠加在难度与试炼之上）" />
           <RuleRow k="lootRate" label="装备掉率" tip="野怪营地、精英与尸潮掉落装备的概率与额外件数倍率" />
+          <RuleRow
+            k="horde"
+            label="尸潮意志"
+            tip="「随难度」困难及以上由尸潮指挥官挑方向、佯攻、在塔外集结后冲锋，普通及以下固定波次；也可固定选一种"
+          />
         </Card>
       </div>
 
