@@ -111,6 +111,8 @@ const LOOK = [
   'transform',
   'textDecorationLine',
 ];
+/** A control that a redraw took away fails the test soon instead of using up its whole time. */
+const GONE = { timeout: 5000 };
 const look = (page: Page, i: number): Promise<string> =>
   page.evaluate(
     ([i, keys]) => {
@@ -136,6 +138,8 @@ export async function hovers(page: Page, screen: string, cs: readonly Ctl[]): Pr
         e.matches('[aria-pressed="true"], [aria-selected="true"], .chosen') ||
         e.tagName === 'SELECT' ||
         (e.tagName === 'INPUT' && (e as HTMLInputElement).type !== 'button'),
+      undefined,
+      GONE,
     );
     if (skip) continue;
     await page.mouse.move(park.x, park.y);
@@ -143,10 +147,14 @@ export async function hovers(page: Page, screen: string, cs: readonly Ctl[]): Pr
     const at = { x: (c.box.l + c.box.r) / 2, y: (c.box.t + c.box.b) / 2 };
     await page.mouse.move(at.x, at.y);
     if ((await look(page, i)) !== before) continue;
-    const over = await el.evaluate((e, p) => {
-      const top = document.elementFromPoint(p.x, p.y);
-      return !top || e.contains(top) ? '' : `${top.tagName.toLowerCase()}#${top.id}.${top.className}`;
-    }, at);
+    const over = await el.evaluate(
+      (e, p) => {
+        const top = document.elementFromPoint(p.x, p.y);
+        return !top || e.contains(top) ? '' : `${top.tagName.toLowerCase()}#${top.id}.${top.className}`;
+      },
+      at,
+      GONE,
+    );
     add(screen, 'no-hover', over ? `${c.name} (covered by ${over})` : c.name);
   }
   await page.mouse.move(park.x, park.y);
