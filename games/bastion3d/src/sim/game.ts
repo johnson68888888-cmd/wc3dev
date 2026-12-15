@@ -163,7 +163,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rule
   gCut.fill(0);
   terrData.fill(0);
   gRotBlock.fill(0);
-  for (let c = 0; c < NN; c++) if (gBlock[c] === CELL.building || gBlock[c] === CELL.rubble) gBlock[c] = CELL.free;
+  for (let c = 0; c < NN; c++) if (gBlock[c] === CELL.building) gBlock[c] = CELL.free;
   zClear();
   uClear();
   P.clear();

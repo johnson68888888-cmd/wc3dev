@@ -52,7 +52,7 @@ const repair: BrainAction = {
 };
 
 /** Reasons a rebuild may still work later: the ruin is kept and tried again. */
-const WAIT = new Set(['rubble', 'zombieNear', 'noRes', 'needBld', 'outTerr']);
+const WAIT = new Set(['zombieNear', 'noRes', 'needBld', 'outTerr']);
 
 function dropRuin(id: number): void {
   const ruins = playerDeputy().ruins;
@@ -124,12 +124,12 @@ const house: BrainAction = {
   },
 };
 
-/** Forgets ruins it can no longer rebuild: too old or under a permanent heap. */
+/** Forgets ruins it can no longer rebuild: too old. */
 function pruneRuins(): void {
   const ruins = playerDeputy().ruins;
   for (let k = ruins.length - 1; k >= 0; k--) {
     const r = ruins[k];
-    if (G.time - r.t > DEPUTY.ruinTtl || BLD[r.id].rubble === Number.POSITIVE_INFINITY) ruins.splice(k, 1);
+    if (G.time - r.t > DEPUTY.ruinTtl) ruins.splice(k, 1);
   }
 }
 

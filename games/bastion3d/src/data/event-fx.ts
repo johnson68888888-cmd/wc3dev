@@ -11,8 +11,6 @@ export interface FxRecipe {
   /** embers within ± w / 2 (× the size it is played with) */
   embers?: readonly [n: number, w: number];
   flash?: readonly [y: number, power: number];
-  /** a rubble heap this many m wide (× the size it is played with) stays behind and sinks away */
-  rubble?: number;
   crack?: number;
   /** a lasting crater this many m in radius (× the size it is played with) stays on the ground */
   crater?: number;
@@ -43,7 +41,6 @@ export const EVENT_FX = {
     debris: [6, 4, 0.12],
     dust: [10, 1.8, 0.8, 2.2],
     embers: [8, 1],
-    rubble: 0.8,
     sound: 'crash',
     shake: 0.1,
     seenR: 4,
@@ -55,7 +52,6 @@ export const EVENT_FX = {
     shock: [2.2, false],
     flash: [2, 40],
     embers: [10, 0.8],
-    rubble: 0.9,
     sound: 'crash',
     shake: 0.35,
     seenR: 4,

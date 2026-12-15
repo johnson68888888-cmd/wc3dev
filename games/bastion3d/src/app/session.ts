@@ -4,7 +4,7 @@ import { createStepLoop } from '@wc3dev/core';
 import { craterReset } from '../boss/crater-view.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { cancelPlace, startPlace } from '../buildings/place.ts';
-import { rubbleViewReset } from '../buildings/rubble-view.ts';
+import { remainsReset } from '../buildings/remains-view.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
 import { MAX_FRAME_STEPS } from '../data/settings.ts';
@@ -60,7 +60,7 @@ function groundViewReset(): void {
   craterReset();
   bloodReset();
   footprintReset();
-  rubbleViewReset();
+  remainsReset();
   fireViewReset();
 }
 

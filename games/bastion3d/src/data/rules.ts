@@ -1,12 +1,7 @@
 // Customizable ARK-style world & match rules: wave count/duration, resources, tree yield, territory expansion,
-// rubble rebuild policy, build speed, zombie health and loot rate. Plain serializable values (saved, replayed, hashed).
+// build speed, zombie health and loot rate. Plain serializable values (saved, replayed, hashed).
 import { FIRST_WAVE, START, START_RANGERS, WAVE_GAP, WAVES } from './game.ts';
-import { RUBBLE_LIFE } from './rubble.ts';
 
-/**
- * What happens to a destroyed building's footprint: immediate rebuild, short/normal rubble delay, or permanent ruin.
- */
-export type RubbleMode = 'off' | 'short' | 'normal' | 'permanent';
 /** Forest and building fire spread policy: off (no spread), low (slowed), or normal. */
 export type FireSpreadMode = 'off' | 'low' | 'normal';
 /** Who sends the horde: by difficulty (commander from 困难 up, nests too from 噩梦), always fixed waves, always the
@@ -31,8 +26,6 @@ export interface GameRules {
   readonly incomeMul: number;
   /** Multiplier on building territory radius; 0 = build anywhere on flat free land. */
   readonly terrMul: number;
-  /** Whether ruined buildings block rebuilding on the spot. */
-  readonly rubble: RubbleMode;
   /** Multiplier on building construction and unit training speed. */
   readonly buildSpeed: number;
   /** Forest and building fire spread intensity. */
@@ -65,7 +58,6 @@ export const DEFAULT_RULES: Readonly<GameRules> = {
   startWood: START.wood,
   incomeMul: 1,
   terrMul: 1,
-  rubble: 'off',
   buildSpeed: 1,
   fireSpread: 'low',
   startRangers: START_RANGERS,
@@ -81,14 +73,6 @@ export const FIRE_SPREAD_MUL: Readonly<Record<FireSpreadMode, number>> = {
   off: 0,
   low: 0.4,
   normal: 1,
-};
-
-/** Rubble block duration in seconds for each rubble policy (0 = instant rebuild, Infinity = permanent). */
-export const RUBBLE_SEC: Readonly<Record<RubbleMode, number>> = {
-  off: 0,
-  short: 15,
-  normal: RUBBLE_LIFE,
-  permanent: Number.POSITIVE_INFINITY,
 };
 
 export interface RuleOption<V> {
@@ -108,12 +92,6 @@ export const RULE_OPTIONS = {
   startWood: [opt(100, '100'), opt(180, '180'), opt(300, '300'), opt(600, '600'), opt(1500, '1500')],
   incomeMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
   terrMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(0, '全图')],
-  rubble: [
-    opt<RubbleMode>('off', '原地重建'),
-    opt<RubbleMode>('short', '15 秒'),
-    opt<RubbleMode>('normal', '45 秒'),
-    opt<RubbleMode>('permanent', '永久废墟'),
-  ],
   buildSpeed: [opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(10, '极速')],
   fireSpread: [
     opt<FireSpreadMode>('off', '关闭'),
@@ -148,14 +126,14 @@ export const RULE_PRESETS: readonly RulePreset[] = [
   {
     key: 'standard',
     name: '标准孤城',
-    desc: '魔兽快节奏 · 9 波 · 2 分备战 · 无限木材 · 原地重建',
+    desc: '魔兽快节奏 · 9 波 · 2 分备战 · 无限木材',
     trees: 'normal',
     rules: { ...DEFAULT_RULES },
   },
   {
     key: 'builder',
     name: '种田基建',
-    desc: '5 分备战 · 2× 领土 · 禁火蔓延 · 原地重建 · 6 兵开局',
+    desc: '5 分备战 · 2× 领土 · 禁火蔓延 · 6 兵开局',
     trees: 'dense',
     rules: {
       ...DEFAULT_RULES,
@@ -166,7 +144,6 @@ export const RULE_PRESETS: readonly RulePreset[] = [
       startWood: 300,
       incomeMul: 1.5,
       terrMul: 2,
-      rubble: 'off',
       buildSpeed: 1.5,
       fireSpread: 'off',
       startRangers: 6,
@@ -185,7 +162,6 @@ export const RULE_PRESETS: readonly RulePreset[] = [
       startWood: 600,
       incomeMul: 2,
       terrMul: 0,
-      rubble: 'off',
       buildSpeed: 2,
       fireSpread: 'off',
       startRangers: 8,
@@ -198,7 +174,7 @@ export const RULE_PRESETS: readonly RulePreset[] = [
   {
     key: 'hardcore',
     name: '极限求生',
-    desc: '12 波高压 · 2 兵开局 · 有限林地 · 标准火势 · 永久废墟',
+    desc: '12 波高压 · 2 兵开局 · 有限林地 · 标准火势',
     trees: 'sparse',
     rules: {
       ...DEFAULT_RULES,
@@ -209,7 +185,6 @@ export const RULE_PRESETS: readonly RulePreset[] = [
       startGold: 150,
       startWood: 100,
       incomeMul: 0.75,
-      rubble: 'permanent',
       fireSpread: 'normal',
       startRangers: 2,
       campMul: 1.5,

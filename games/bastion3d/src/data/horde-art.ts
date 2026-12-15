@@ -34,5 +34,17 @@ export const HORDE_ART = {
   tip: [0.73, HORDE_TABLE.spike.h, -0.16],
   collapse: 0.56,
   flash: { sparks: [0, 9, 2.4], flash: [0, 12] },
-  corpse: { scale: [0.78, 1.05], tint: [0.77, 0.48, 0.44], sink: 0.35 },
+  // Bodies of a fallen building: perM per m of width (at least min) within width x spread, shrinking away over the
+  // last fade of their life; at most max on the map.
+  corpse: {
+    max: 120,
+    perM: 1.6,
+    min: 4,
+    spread: 0.36,
+    lift: 0.2,
+    scale: [0.78, 1.05],
+    tint: [0.77, 0.48, 0.44],
+    sink: 0.35,
+    fade: 0.25,
+  },
 } as const;

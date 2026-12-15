@@ -1,7 +1,7 @@
 // Building presentation: spike releases, flesh impacts and the remains of a collapsed building.
 import { twangAt } from '../audio/sound-at.ts';
 import { BLD } from '../buildings/buildings.ts';
-import { fxRubble } from '../buildings/rubble-view.ts';
+import { dropRemains } from '../buildings/remains-view.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { EVENT_FX, EVENT_PICK } from '../data/event-fx.ts';
 import { HORDE_ART } from '../data/horde-art.ts';
@@ -34,7 +34,7 @@ function ruin(x: number, _y: number, z: number, _v: number, id: number): void {
     if (b.seen) {
       play(EVENT_FX.fleshRuin, x, 0, z, def.w);
       scorchAt(x, z, def.w);
-      fxRubble(x, z, def.w * EVENT_FX.ruin.rubble, true);
+      dropRemains(x, z, def.w);
     }
   } else play(big ? EVENT_FX.bigRuin : EVENT_FX.ruin, x, 0, z, def.w);
   if (say) msg(say.text, say.tone);

@@ -63,7 +63,6 @@ export const REASON = {
   occupied: '被占用',
   water: '在水面上',
   cliff: '在悬崖上',
-  rubble: '有残骸',
   offMap: '超出地图',
   outTerr: '不在领地内',
   foeTerr: '腐土上不能建造',

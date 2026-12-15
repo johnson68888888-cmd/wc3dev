@@ -16,7 +16,6 @@ vi.mock('./fx.ts', () => ({
   fxShock: () => calls.push('shock'),
 }));
 vi.mock('../boss/crater-view.ts', () => ({ stampCrater: () => calls.push('crater') }));
-vi.mock('../buildings/rubble-view.ts', () => ({ fxRubble: () => calls.push('rubble') }));
 vi.mock('../render/in-view.ts', () => ({ inView: () => seen }));
 vi.mock('../world/heights.ts', () => ({ groundY: () => 0 }));
 vi.mock('../render/camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 }, camShake: () => calls.push('shake') }));
@@ -52,15 +51,6 @@ describe('play', () => {
     calls.length = 0;
     play(EVENT_FX.fatDie, 0, 0, 0);
     expect(calls).toEqual(['blood', 'dust', 'thump']);
-  });
-
-  it('leaves a rubble heap only for recipes that have one', () => {
-    seen = true;
-    play(EVENT_FX.ruin, 0, 0, 0, 3);
-    expect(calls).toContain('rubble');
-    calls.length = 0;
-    play(EVENT_FX.zombieDie, 0, 0, 0);
-    expect(calls).not.toContain('rubble');
   });
 
   it('leaves a crater only for the boss impact', () => {

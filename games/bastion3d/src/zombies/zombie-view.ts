@@ -4,7 +4,7 @@ import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
 import type * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
-import { drawRemains } from '../buildings/rubble-view.ts';
+import { drawRemains } from '../buildings/remains-view.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
 import { ZSTATUS_POSE, ZSTYLE } from '../data/zombie-pose.ts';
