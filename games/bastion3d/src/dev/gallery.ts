@@ -144,6 +144,21 @@ window.__hold = (t, solo): void => {
   for (const s of SHOW.units) s.alive = solo === undefined || s.def.key === solo;
 };
 
+function hordeRow(): void {
+  // Horde row behind the camp, including a half-grown nest. Gallery fixtures always show through fog.
+  for (const [k, x] of [
+    ['hive', -11],
+    ['nest', -4],
+    ['spike', 1],
+    ['pool', 5],
+    ['nest', 11],
+  ] as const) {
+    const b = placeBuilding(k, x, -11, x !== 11);
+    b.seen = true;
+    if (!b.done) b.prog = 0.5;
+  }
+}
+
 /** Pauses the game, lays every building, soldier and zombie variant out near the camp and frames them. */
 window.__gallery = (): void => {
   if (!SESSION.started) void startGame(difficulty.value);
@@ -162,6 +177,7 @@ window.__gallery = (): void => {
     ['oil', 28.5, 6],
   ] as const)
     placeBuilding(k, x, z, true);
+  hordeRow();
   for (let i = 0; i < 4; i++) {
     placeBuilding('wall', -9 + i, 10, true);
     placeBuilding('swall', -5 + i, 10, true);
@@ -190,7 +206,7 @@ window.__gallery = (): void => {
     Z.sc[j] = sc;
     Z.yaw[j] = Z.pyaw[j] = 0.25;
   });
-  window.__view(-1, 7, 24);
+  window.__view(1, 2, 44, 0, 0.95);
 };
 /** Plays the hero's cast pose of skill `key` from t s, or holds it there. */
 window.__heroCast = (key, t = 0, hold = false): void => heroCastHold(key, t, hold);

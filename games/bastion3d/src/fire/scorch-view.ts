@@ -25,10 +25,13 @@ let next = 0;
 
 /** Tree cell c caught fire: a scorch mark at its centre. */
 export function scorchStamp(c: number): void {
+  scorchAt(cellX(c), cellZ(c), SCORCH.r * 2);
+}
+
+/** A tree or a collapsed flesh building leaves a blot the width of its footprint. */
+export function scorchAt(x: number, z: number, width: number): void {
   const i = ringSlot(next++, MAX);
-  const x = cellX(c);
-  const z = cellZ(c);
-  stamp(i, x, groundY(x, z) + SCORCH.y, z, 0, SCORCH.r * 2, 1, SCORCH.r * 2);
+  stamp(i, x, groundY(x, z) + SCORCH.y, z, 0, width, 1, width);
 }
 
 /** New map or loaded save: all marks gone. */

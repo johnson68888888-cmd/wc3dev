@@ -5,6 +5,8 @@ import { SURF, SURF_NAMES, type SurfName } from './bake.ts';
 import { type TriLayer, triMat } from './tri-mat.ts';
 import { GU } from './uniforms.ts';
 
+export { HORDE_MAT } from './horde-material.ts';
+
 /** Numbers of each triplanar surface layer. */
 const TRI: Record<SurfName, TriLayer> = {
   rock: { scale: 0.7, rough: [0.7, 1.0], nstr: 1.2, tint: [0.95, 0.95, 0.95] },

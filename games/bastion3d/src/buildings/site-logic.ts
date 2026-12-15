@@ -1,8 +1,17 @@
 // Construction-site view numbers: which buildings rise as sites, the cut height, the scaffold poles (pure, no GPU).
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
+import { HORDE_ART, type HordeKey } from '../data/horde-art.ts';
+import { HORDE_TABLE } from '../data/horde-buildings.ts';
 import { BUILDING_FX } from '../data/view.ts';
 
 const LOOK = BUILDING_FX.site;
+
+export function isHordeModel(key: string): key is HordeKey {
+  return Object.hasOwn(HORDE_TABLE, key);
+}
+export function cocoonScale(prog: number): number {
+  return HORDE_ART.bud + (1 - HORDE_ART.bud) * prog;
+}
 
 /** Buildings shown as sites while built (walls rise as wall models instead). */
 export const SITE_KEYS: readonly BuildingKey[] = (Object.values(BDEF) as BuildingDef[])

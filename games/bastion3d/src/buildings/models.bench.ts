@@ -81,7 +81,7 @@ const BUILDS: Record<string, Build> = {
 const EXPECT: Record<string, Built> = {
   crowd: { verts: 53830, sum: 1730701871 },
   boss: { verts: 37622, sum: 2467578898 },
-  buildings: { verts: 104010, sum: 1361402328 },
+  buildings: { verts: 117934, sum: 820858804 },
 };
 
 const median = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1];

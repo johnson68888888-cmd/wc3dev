@@ -28,6 +28,12 @@ export const POOLS = {
     blending: normal,
     motion: { drag: 1.2, grow: 1.8, floor: 0.08, fadeIn: 0.35, peak: 0.2, swirl: 0.5, wind: 0.25 },
   },
+  spores: {
+    n: 112,
+    color: [0.036, 0.096, 0.049],
+    blending: normal,
+    motion: { drag: 1.2, grow: 1.8, floor: 0.08, fadeIn: 0.35, peak: 0.34, swirl: 0.5, wind: 0.25 },
+  },
   wisps: {
     n: 500,
     color: [0.9, 0.015, 0.025],
