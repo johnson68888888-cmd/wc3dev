@@ -8,6 +8,7 @@ import itemsBasicHd from '../../assets/icons/2x/items-basic.webp';
 import itemsRareHd from '../../assets/icons/2x/items-rare.webp';
 import portraitsAlliesHd from '../../assets/icons/2x/portraits-allies.webp';
 import portraitsBuildingsHd from '../../assets/icons/2x/portraits-buildings.webp';
+import portraitsHordeHd from '../../assets/icons/2x/portraits-horde.webp';
 import portraitsMonstersHd from '../../assets/icons/2x/portraits-monsters.webp';
 import iconsCombat from '../../assets/icons/icons-combat.webp';
 import iconsLich from '../../assets/icons/icons-lich.webp';
@@ -17,6 +18,7 @@ import itemsBasic from '../../assets/icons/items-basic.webp';
 import itemsRare from '../../assets/icons/items-rare.webp';
 import portraitsAllies from '../../assets/icons/portraits-allies.webp';
 import portraitsBuildings from '../../assets/icons/portraits-buildings.webp';
+import portraitsHorde from '../../assets/icons/portraits-horde.webp';
 import portraitsMonsters from '../../assets/icons/portraits-monsters.webp';
 
 /** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
@@ -217,11 +219,7 @@ const ART: Readonly<Record<string, ArtTile>> = {
   bladestorm: SKILLS_EXTRA.cleave,
   'art:blademaster': ITEMS_RARE['special:blade'],
   dock: BUILDINGS.shop,
-  // the horde's buildings: stand-ins until they get portraits of their own
-  hive: MONSTERS['foe:boss'],
-  nest: MONSTERS['foe:fat'],
-  spike: COMBAT['atk:pierce'],
-  pool: MONSTERS['foe:elite'],
+  ...grid([portraitsHorde, portraitsHordeHd], 2, 2, ['hive', 'nest', 'spike', 'pool']),
 };
 
 /** Returns the painterly WebP atlas tile for `name`, or undefined for pure vector UI icons. */

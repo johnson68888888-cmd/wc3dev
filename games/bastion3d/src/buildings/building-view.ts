@@ -1,13 +1,14 @@
 // Building view: one model per live building, following sim state (construction, turret, fire, repairs).
 import { angDiff, lerpAngle } from '@wc3dev/core';
-import { ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
+import { jet, ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
+import { HORDE_ART } from '../data/horde-art.ts';
 import { BUILDING_FX, DAMAGE_FX } from '../data/view.ts';
 import { addFlame, type Flame, removeFlame } from '../fire/flames.ts';
 import { hpPush } from '../fx/bars.ts';
-import { fxDust, fxSparks, R } from '../fx/particles.ts';
+import { FX, fxDust, fxSparks, R } from '../fx/particles.ts';
 import { sel } from '../input/selection.ts';
 import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
@@ -17,7 +18,7 @@ import { groundY } from '../world/heights.ts';
 import { siteUpdate, terrUpdate } from '../world/site.ts';
 import { FLAME_MOUNTS, MODEL_KEYS, modelParts, modelTop } from './building-models.ts';
 import { BLD, type Building } from './buildings.ts';
-import { siteCut } from './site-logic.ts';
+import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
 import { type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
 import { wallsView } from './wall-models.ts';
 
@@ -26,6 +27,9 @@ import { wallsView } from './wall-models.ts';
 interface BuildingView {
   key: string;
   group: THREE.Group;
+  batch: ModelInstances;
+  growing: boolean;
+  fall: number;
   slot: ModelSlot;
   top: THREE.Group | null;
   topSlot: ModelSlot | null;
@@ -38,11 +42,18 @@ interface BuildingView {
 const views = new Map<Building, BuildingView>();
 /** Every building model instanced per (model, material), its shadow cast by one merged proxy per model (on the
  *  moon's SHADOW_LAYER): a built-up base costs a few draw calls per model kind. */
-const models = new ModelInstances(new Map(MODEL_KEYS.map((k) => [k, modelParts(k)])), {
+const parts = (key: string) => [key, modelParts(key)] as const;
+const models = new ModelInstances(new Map(MODEL_KEYS.filter((key) => !isHordeModel(key)).map(parts)), {
   capacity: 32,
   shadowLayer: SHADOW_LAYER,
 });
-scene.add(models.group);
+// Living models also scale the shadow proxy as a cocoon grows or a building falls.
+const living = new ModelInstances(new Map(MODEL_KEYS.filter(isHordeModel).map(parts)), {
+  capacity: 16,
+  shadowLayer: SHADOW_LAYER,
+  floats: [HORDE_ART.growth],
+});
+scene.add(models.group, living.group);
 const _m = new THREE.Matrix4();
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const seen = { ver: -1, terrVer: -1, mapVer: -1 };
@@ -56,14 +67,18 @@ function addFlames(v: BuildingView, key: string): void {
 }
 function create(b: Building): BuildingView {
   const key = modelKey(b);
+  const batch = isHordeModel(key) ? living : models;
   const v: BuildingView = {
+    batch,
+    fall: HORDE_ART.collapse,
+    growing: batch === living && !b.done,
     key,
     group: new THREE.Group(),
-    slot: models.add(key),
+    slot: batch.add(key),
     top: null,
     topSlot: null,
     fire: null,
-    site: b.done ? null : siteTake(b.def.key),
+    site: b.done || batch === living ? null : siteTake(b.def.key),
     y: groundY(b.x, b.z),
     placed: false,
   };
@@ -81,9 +96,9 @@ function create(b: Building): BuildingView {
 }
 /** Upgrades swap the model and keep the turret; flames are rebuilt. */
 function swapModel(b: Building, v: BuildingView): void {
-  models.remove(v.slot);
+  v.batch.remove(v.slot);
   v.key = modelKey(b);
-  v.slot = models.add(v.key);
+  v.slot = v.batch.add(v.key);
   for (const c of [...v.group.children]) {
     if (c === v.top) continue;
     c.removeFromParent();
@@ -97,21 +112,47 @@ function swapModel(b: Building, v: BuildingView): void {
 function place(v: BuildingView): void {
   v.placed = true;
   v.group.updateMatrix();
-  models.set(v.slot, v.site ? HIDDEN : v.group.matrix);
+  v.batch.set(v.slot, v.site ? HIDDEN : v.group.matrix);
   if (!v.top || v.topSlot === null) return;
   v.top.updateMatrix();
   models.set(v.topSlot, v.site ? HIDDEN : _m.multiplyMatrices(v.group.matrix, v.top.matrix));
 }
+function scaleLiving(v: BuildingView, s: number): void {
+  living.setFloat(v.slot, HORDE_ART.growth, s);
+  const scale = Math.abs(s) || 1;
+  v.group.scale.set(scale, s < 0 ? scale * scale : scale, scale);
+  place(v);
+}
+function drop(b: Building, v: BuildingView): void {
+  scene.remove(v.group);
+  release(v.group);
+  v.batch.remove(v.slot);
+  if (v.topSlot !== null) models.remove(v.topSlot);
+  if (v.site) siteGive(v.site);
+  views.delete(b);
+}
+const falling: Building[] = [];
 function prune(): void {
+  falling.length = 0;
   for (const [b, v] of views) {
     if (b.alive && BLD[b.id] === b) continue;
-    scene.remove(v.group);
-    release(v.group); // flames' per-mesh GPU state
-    models.remove(v.slot);
-    if (v.topSlot !== null) models.remove(v.topSlot);
-    if (v.site) siteGive(v.site);
-    views.delete(b);
+    if (v.batch === living && BLD[b.id] === b && inView(b.x, b.z, b.def.w)) falling.push(b);
+    else drop(b, v);
   }
+}
+function collapseFrame(dt: number): void {
+  let n = 0;
+  for (let i = 0; i < falling.length; i++) {
+    const b = falling[i];
+    const v = views.get(b) as BuildingView;
+    v.fall -= dt;
+    if (v.fall > 0) {
+      const t = v.fall / HORDE_ART.collapse;
+      scaleLiving(v, v.growing ? cocoonScale(b.prog) * t : -t);
+      falling[n++] = b;
+    } else drop(b, v);
+  }
+  falling.length = n;
 }
 /** A new map: ground heights moved under every building. */
 function reground(): void {
@@ -129,13 +170,27 @@ function idle(b: Building, v: BuildingView): boolean {
   return v.top.position.y === TURRET.y && Math.abs(angDiff(v.top.rotation.y, b.aimYaw)) < TURRET.still;
 }
 
-/** Per display frame: models follow building state. `dt` 0 when paused. */
-export function bView(dt: number): void {
+/** A growing cocoon occupies the same slot as the adult. Completed nests vent even when otherwise idle. */
+function growOrVent(b: Building, v: BuildingView, dt: number): boolean {
+  if (v.growing) {
+    v.growing = !b.done;
+    scaleLiving(v, b.done ? 0 : cocoonScale(b.prog));
+    if (v.growing) return true;
+  }
+  if (b.def.lair && dt > 0 && inView(b.x, b.z, b.def.w) && R() < dt * HORDE_ART.mist.rate) {
+    const [x, y, z] = HORDE_ART.vent;
+    jet(FX.spores, b.x + x, v.y + y, b.z + z, 0, 1, 0, 1, HORDE_ART.mist);
+  }
+  return false;
+}
+
+function updateLayout(dt: number): void {
   if (seen.ver !== LAYOUT.ver) {
     seen.ver = LAYOUT.ver;
     prune();
     siteUpdate(BLD);
   }
+  if (falling.length) collapseFrame(dt);
   if (seen.mapVer !== LAYOUT.mapVer) {
     seen.mapVer = LAYOUT.mapVer;
     reground();
@@ -144,6 +199,11 @@ export function bView(dt: number): void {
     seen.terrVer = LAYOUT.terrVer;
     terrUpdate();
   }
+}
+
+/** Per display frame: models follow building state. `dt` 0 when paused. */
+export function bView(dt: number): void {
+  updateLayout(dt);
   wallsView();
   for (const b of BLD) {
     if (!b.alive || !b.seen) continue; // an enemy building shows once scouted
@@ -153,11 +213,13 @@ export function bView(dt: number): void {
     }
     const v = views.get(b) ?? create(b);
     if (v.key !== modelKey(b)) swapModel(b, v);
+    if (v.batch === living && growOrVent(b, v, dt)) continue;
     if (v.placed && idle(b, v)) continue;
     viewOne(b, v, dt);
     place(v);
   }
   models.update();
+  living.update();
   siteFrame();
 }
 function viewOne(b: Building, v: BuildingView, dt: number): void {
@@ -212,6 +274,7 @@ function barBase(b: Building): number {
   const v = views.get(b);
   const g = v?.y ?? groundY(b.x, b.z);
   if (b.def.wall) return g + b.def.h;
+  if (!b.done && isHordeModel(b.def.key)) return g + b.def.h * HORDE_ART.cocoonHeight * cocoonScale(b.prog);
   if (!b.done) return siteCut(modelTop(b.def.key), g, b.prog) + BUILDING_FX.site.above;
   const top = modelTop(modelKey(b));
   return g + (b.def.key === 'ballista' ? Math.max(top, TURRET.y + modelTop('ballistaTop')) : top);

@@ -8,7 +8,7 @@ import { M } from '../render/materials.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { modelParts, modelTop } from './building-models.ts';
-import { POLES, poleBox, SITE_KEYS, siteCut } from './site-logic.ts';
+import { isHordeModel, POLES, poleBox, SITE_KEYS, siteCut } from './site-logic.ts';
 
 const LOOK = BUILDING_FX.site;
 /** Per-instance world height of the cut. */
@@ -32,7 +32,7 @@ const SHELL = shellMaterial();
  *  all scaffolds; all meshes exist from load, so warmUp compiles them. */
 const sites = new ModelInstances(
   new Map([
-    ...SITE_KEYS.map((k) => [k, cutModel(modelParts(k), SHELL, CUT)] as const),
+    ...SITE_KEYS.filter((key) => !isHordeModel(key)).map((k) => [k, cutModel(modelParts(k), SHELL, CUT)] as const),
     [POLE_KEY, [{ geo: new THREE.BoxGeometry(), mat: M.wood }]],
   ]),
   { castShadow: false, floats: [CUT] },

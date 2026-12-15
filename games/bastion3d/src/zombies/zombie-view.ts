@@ -4,6 +4,7 @@ import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
 import type * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
+import { drawRemains } from '../buildings/remains-view.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
 import { ZSTATUS_POSE, ZSTYLE } from '../data/zombie-pose.ts';
@@ -102,6 +103,7 @@ export function zRender(a: number): void {
   fv.cz = camera.position.z;
   for (const c of allCrowds) c.begin();
   for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss) zDraw(i);
+  drawRemains(zCrowdsLo[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
   hordeDust();
 }
