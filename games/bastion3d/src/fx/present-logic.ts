@@ -29,6 +29,12 @@ const isFinal = (k: number, waves = WAVES): boolean => k >= waves;
 export const hordeChargeMsg = (side: number, n: number): string =>
   `${SIDE_NAMES[side] ?? ''}面的尸群集结完毕，${n} 只开始冲锋`;
 
+/** Bearings from +x (east) round through +z (south), in eighths. */
+const BEARINGS = ['东', '东南', '南', '西南', '西', '西北', '北', '东北'];
+/** The warning when the horde's rot starts toward a new nest; `mrad` = its bearing from the base * 1000. */
+export const rotSpreadMsg = (mrad: number): string =>
+  `${BEARINGS[((Math.round(mrad / 1000 / (Math.PI / 4)) % 8) + 8) % 8]}方腐土蔓延，尸潮要长新尸巢`;
+
 /** Message of wave `k` (1-based) with `total` zombies from `sides`. */
 export function waveStartMsg(k: number, total: number, sides: number, waves = WAVES): string {
   return isFinal(k, waves)

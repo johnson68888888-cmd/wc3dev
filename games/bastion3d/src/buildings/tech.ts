@@ -50,20 +50,21 @@ function nearWater(fp: Footprint, w: number): boolean {
   return false;
 }
 
-/** Why cell c can't hold part of faction f's `def`, or ''. Factions without territory build anywhere. */
-function cellWhy(f: number, def: BuildingDef, c: number): string {
+/** Why cell c can't hold part of faction f's `def`, or ''. Factions without territory build anywhere; `anyGround`
+ *  skips the own-territory rule (a start nest, a spot a lane is yet to reach). */
+function cellWhy(f: number, def: BuildingDef, c: number, anyGround: boolean): string {
   if (c < 0) return why('offMap');
   if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
   if (gSite[c]) return why('siteHere');
   if (terrData[c] & FOE_TERR[f]) return why('foeTerr');
-  if (!def.seed && FACTIONS[f].terr !== 'none' && !holds(terrData, c, f)) return why('outTerr');
+  if (!def.seed && !anyGround && FACTIONS[f].terr !== 'none' && !holds(terrData, c, f)) return why('outTerr');
   return '';
 }
 
 /** Why faction f can't place `def` at fp, or ''. */
-export function placeCheck(f: number, def: BuildingDef, fp: Footprint, ignoreCost = false): string {
+export function placeCheck(f: number, def: BuildingDef, fp: Footprint, ignoreCost = false, anyGround = false): string {
   for (const c of fp.cells) {
-    const w = cellWhy(f, def, c);
+    const w = cellWhy(f, def, c, anyGround);
     if (w) return w;
   }
   if (!flatCells(fp.cells)) return why('notFlat');
@@ -114,10 +115,16 @@ export function foundBaseCheck(x: number, z: number): string {
 }
 
 /** placeCheck plus the faction's build list and tech requirement (handles pre-founding CC placement cleanly). */
-export const buildCheck = (f: number, def: BuildingDef, fp: Footprint, ignoreCost = false): string => {
+export const buildCheck = (
+  f: number,
+  def: BuildingDef,
+  fp: Footprint,
+  ignoreCost = false,
+  anyGround = false,
+): string => {
   if (!FACTIONS[f].builds.includes(def.key)) return why('notBuilder');
   if (!G.founded) return def.key === 'cc' ? foundBaseCheck(fp.cx, fp.cz) : why('needBase');
-  return reqMissing(f, def) || foeNear(f, def, fp) || placeCheck(f, def, fp, ignoreCost);
+  return reqMissing(f, def) || foeNear(f, def, fp) || placeCheck(f, def, fp, ignoreCost, anyGround);
 };
 
 /** foeNear: an enemy building stands within def.foeGap m of footprint fp (edge to edge, Chebyshev), else ''. */

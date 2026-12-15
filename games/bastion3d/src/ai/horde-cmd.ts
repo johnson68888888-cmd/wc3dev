@@ -1,14 +1,22 @@
 // The horde commander's commands (ai/horde.ts issues them unlogged, as the horde faction): pick a side for the wave
-// being planned, or send a holding squad in. Only the horde faction may issue them (sim/command-guard.ts).
+// being planned, send a holding squad in, or start (src >= 0) or end (src -1) the rot lane to a new nest's spot.
+// Only the horde faction may issue them (sim/command-guard.ts).
 
+import { hypot } from '@wc3dev/core';
+import { BLD, type Building } from '../buildings/buildings.ts';
+import { dropLane } from '../buildings/rot.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { E, EV } from '../sim/events.ts';
 import { why } from '../sim/reason.ts';
+import { CAMP } from '../world/grid.ts';
 import { HOLD } from '../zombies/squads.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
-import { horde } from './horde-state.ts';
+import { HORDE_F, horde } from './horde-state.ts';
 
-export type HordeCmd = { t: 'horde'; op: 'pick'; side: number } | { t: 'horde'; op: 'charge'; sq: number };
+export type HordeCmd =
+  | { t: 'horde'; op: 'pick'; side: number }
+  | { t: 'horde'; op: 'charge'; sq: number }
+  | { t: 'horde'; op: 'lane'; src: number; x: number; z: number };
 
 /** Sides waves may come from on this map (a hand-made map may close some). */
 export const openSides = (): readonly number[] => LAYER.doc?.waveSides ?? [0, 1, 2, 3];
@@ -17,6 +25,7 @@ export function hordeCheck(c: HordeCmd): string {
   const h = horde();
   if (!h) return why('notYours');
   if (c.op === 'pick') return openSides().includes(c.side) && !h.picks.includes(c.side) ? '' : why('badSide');
+  if (c.op === 'lane') return laneCheck(c.src, c.x, c.z);
   return Number.isInteger(c.sq) && h.sq[c.sq]?.hold ? '' : why('badSquad');
 }
 
@@ -25,6 +34,10 @@ export function hordeApply(c: HordeCmd): void {
   if (!h) return;
   if (c.op === 'pick') {
     h.picks.push(c.side);
+    return;
+  }
+  if (c.op === 'lane') {
+    laneApply(c.src, c.x, c.z);
     return;
   }
   const s = h.sq[c.sq];
@@ -40,4 +53,25 @@ export function hordeApply(c: HordeCmd): void {
       n++;
     }
   if (n) EV.emit(E.hordeCharge, x / n, 0, z / n, s.side, n);
+}
+
+/** A lane starts from a standing nest of the horde's while none is out; src -1 ends the one out. */
+function laneCheck(src: number, x: number, z: number): string {
+  const h = horde();
+  if (src < 0) return h?.lane ? '' : why('badLane');
+  const b = BLD[src];
+  const ok = h?.full && !h.lane && b?.alive && b.done && b.f === HORDE_F && b.def.terr > 0 && Number.isFinite(x + z);
+  return ok ? '' : why('badLane');
+}
+
+function laneApply(src: number, x: number, z: number): void {
+  const h = horde();
+  if (!h) return;
+  if (src < 0) {
+    dropLane();
+    return;
+  }
+  const b = BLD[src] as Building;
+  h.lane = { src, x, z, len: 0, d: Math.max(1, hypot(x - b.x, z - b.z)) };
+  EV.emit(E.rotSpread, x, 0, z, Math.round(Math.atan2(z - CAMP.z, x - CAMP.x) * 1000), src);
 }

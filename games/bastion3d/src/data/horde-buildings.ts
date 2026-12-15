@@ -16,7 +16,6 @@ export const HORDE_TABLE = {
     terr: 16,
     h: 6.5,
     ie: 4,
-    seed: true,
     alarm: 20,
     armorType: 'medium',
     armor: 5,
@@ -37,7 +36,6 @@ export const HORDE_TABLE = {
     terr: 16,
     h: 5,
     ie: 4,
-    seed: true,
     alarm: 20,
     foeGap: 45,
     siteHp: 0.3,
@@ -111,4 +109,42 @@ export const NESTS = {
   tries: 400,
   guards: ['walker', 'walker', 'walker', 'walker', 'runner', 'runner', 'fat'],
   guardR: [4, 9],
+} as const;
+
+/** How the horde raises buildings (design/horde-buildings.md 5). A tower grows by a nest hit within `threatT` s or with
+ *  a player unit within `threatR` m, at most `spikes` a nest, `spikeR` m out on the side nearest the command center; a
+ *  pool once wave `poolWave` came, at most `pools` a nest, `poolR` m out on the far side. A new nest is reached by a
+ *  rot lane `lane` m wide from a nest, to the spot `reach` m away nearest the command center (on a small map that is
+ *  along the band), at least `ccGap` m from it and `campGap` / `siteGap` m from camps and landmarks; never within
+ *  `calm` s of the next wave. Spots are looked for at `tries` bearings and `rings` distances. */
+export const RAISE = {
+  threatT: 60,
+  threatR: 30,
+  spikes: 2,
+  spikeR: [6, 12],
+  pools: 1,
+  poolWave: 3,
+  poolR: [6, 11],
+  lane: 2.5,
+  reach: [32, 48],
+  ccGap: 60,
+  campGap: 16,
+  siteGap: 7,
+  calm: 90,
+  tries: 24,
+  rings: 3,
+} as const;
+
+/** Troops the horde buys with essence at each wave start (design/horde-buildings.md 6): each nest sends up to `max`,
+ *  each costing `cost` essence by type (walker, runner, fat); `keep` essence stays for building (a whole nest while a
+ *  lane is out). Runner and fat shares as given; a nest with a grown pool sends `poolMul` times the fats. They come out
+ *  over `spread` s. */
+export const TROOPS = {
+  max: 12,
+  cost: [10, 14, 24],
+  keep: 100,
+  runner: 0.3,
+  fat: 0.12,
+  poolMul: 2,
+  spread: 20,
 } as const;

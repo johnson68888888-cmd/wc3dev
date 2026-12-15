@@ -6,7 +6,15 @@ import { think } from '../ai/brain.ts';
 import { DEPUTY_BRAIN } from '../ai/deputy.ts';
 import { HORDE_BRAIN } from '../ai/horde.ts';
 import { BLD } from '../buildings/buildings.ts';
-import { army, deputySiege, hordeSiege, STEP_ALLOC_BUDGET, siege, siegeStep } from '../dev/siege-fixture.ts';
+import {
+  army,
+  deputySiege,
+  hordeBaseSiege,
+  hordeSiege,
+  STEP_ALLOC_BUDGET,
+  siege,
+  siegeStep,
+} from '../dev/siege-fixture.ts';
 import { computeFlow } from '../world/flow.ts';
 import { Z } from '../zombies/zombies.ts';
 import { CAN_HIT, FLOW_F, HUMAN, hitRow, isEnemy } from './faction.ts';
@@ -94,6 +102,15 @@ test('horde commander thinking over the siege, four squads holding', async ({ be
   const hordeThink = (): void => void (HORDE_BRAIN.sense() && think(HORDE_BRAIN));
   const ms = (await bench('horde think', hordeThink).run({ time: 2000 })).latency.p50;
   console.log(`horde think: ${ms.toFixed(3)} ms (median), budget ${budget.toFixed(2)} ms`);
+  expect(ms).toBeLessThan(budget);
+}, 60_000);
+
+test('the whole horde faction: 20 buildings, rot and a lane over the siege', async ({ bench }) => {
+  hordeBaseSiege();
+  for (let i = 0; i < 40; i++) siegeStep();
+  const budget = budgetMs('horde-base step');
+  const ms = (await bench('simStep, horde base (20 Hz)', siegeStep).run({ time: 3000 })).latency.p50;
+  console.log(`horde-base step: ${ms.toFixed(2)} ms (median), plain siege ${stepMs.toFixed(2)} ms`);
   expect(ms).toBeLessThan(budget);
 }, 60_000);
 

@@ -2,7 +2,7 @@
 
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { horde } from '../ai/horde-state.ts';
-import { bossOut, lairDoor } from '../boss/boss-lair.ts';
+import { bossOut, lairDoor, nestDoor } from '../boss/boss-lair.ts';
 import { BLOAT } from '../data/bloat.ts';
 import { CAMPS } from '../data/camps.ts';
 import { DORMANT, WAVE_DEF as W } from '../data/game.ts';
@@ -246,11 +246,10 @@ export function spawnFromQueue(): void {
   let used = 0;
   while (used < queue.length && queue[used].t <= G.time && Z.n < MAXZ) {
     const q = queue[used++];
-    const cells = G.sideCells[q.side];
-    if (!cells.length) continue;
-    const c = cells[Math.floor(SR.waves() * cells.length)];
+    const at = spawnSpot(q);
+    if (!at) continue;
     const j = W.jitter;
-    const i = zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * j, cellZ(c) + (SR.waves() - 0.5) * j, true, q.wave);
+    const i = zSpawn(q.type, at.x + (SR.waves() - 0.5) * j, at.z + (SR.waves() - 0.5) * j, true, q.wave);
     if (i < 0) continue;
     if (q.sq) joinSquad(i, q.sq);
     zEmpower(i, waveHp(q.wave), 1, false);
@@ -263,6 +262,18 @@ export function spawnFromQueue(): void {
   }
   if (used) queue.splice(0, used);
   spawnBoss();
+}
+
+const SPOT = { x: 0, z: 0 };
+/** Where a queued zombie comes out: its nest's door (none once the nest fell), else a random cell of its side. */
+function spawnSpot(q: (typeof G.spawnQ)[number]): { x: number; z: number } | null {
+  if (q.at !== undefined) return nestDoor(q.at);
+  const cells = G.sideCells[q.side];
+  if (!cells.length) return null;
+  const c = cells[Math.floor(SR.waves() * cells.length)];
+  SPOT.x = cellX(c);
+  SPOT.z = cellZ(c);
+  return SPOT;
 }
 
 /** A queued zombie of a commander's squad joins it; the squad's wait counts from its last spawn. */

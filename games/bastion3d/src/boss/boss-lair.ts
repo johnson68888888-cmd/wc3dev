@@ -1,5 +1,5 @@
 // The boss's lair (a building whose def has `lair`, the horde's hive 主巢): the boss comes out of it at the final
-// wave instead of from a map side, and at once, enraged, when it falls.
+// wave instead of from a map side, and at once, enraged, when it falls. Nests send their troops out of the same door.
 
 import type { Building } from '../buildings/buildings.ts';
 import { BLD } from '../buildings/buildings.ts';
@@ -20,6 +20,12 @@ function door(b: Building): { x: number; z: number } {
 export function lairDoor(): { x: number; z: number } | null {
   const b = BLD.find((o) => o.alive && o.def.lair);
   return b ? door(b) : null;
+}
+
+/** The door of standing building `id` (a nest its troops come out of), or null once it fell. */
+export function nestDoor(id: number): { x: number; z: number } | null {
+  const b = BLD[id];
+  return b?.alive ? door(b) : null;
 }
 
 /** The boss comes out at (x, z), enraged or not. */
