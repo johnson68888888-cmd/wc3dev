@@ -44,20 +44,11 @@ function checksum(geos: readonly THREE.BufferGeometry[]): Built {
 }
 
 let rep = 0;
-/** Each run re-evaluates the model module (`?r=`), so its top-level geometry build is timed; deps stay cached. */
-const fresh = (file: string): Promise<Record<string, THREE.BufferGeometry & Record<string, never>>> =>
-  import(`../${file}?r=${rep}`);
 
 const crowd: Build = async () => {
   const m = (await import(`../zombies/crowd-models.ts?r=${rep}`)) as { ZGEO: Record<string, THREE.BufferGeometry>[][] };
   return m.ZGEO.flatMap((vs) => vs.flatMap((v) => Object.values(v)));
 };
-const figures =
-  (file: string, names: readonly string[]): Build =>
-  async () => {
-    const m = (await fresh(file)) as unknown as Record<string, THREE.BufferGeometry>;
-    return names.map((n) => m[n]);
-  };
 const boss: Build = async () => {
   const rig = new BruteRig(
     { step() {}, breath() {} },
@@ -82,17 +73,13 @@ const buildings: Build = async () =>
 
 const BUILDS: Record<string, Build> = {
   crowd,
-  hero: figures('heroes/hero-model.ts', ['heroGeo', 'heroLo']),
-  blade: figures('heroes/blade-model.ts', ['bladeGeo', 'bladeLo']),
   boss,
   buildings,
 };
-/** Output of the unoptimised build (vertex totals and checksums, incl. heroes' joint blends and builds); an
- * optimisation must keep them. Sums are CI's (Node latest): Node 22's Math gives another crowd sum. */
+/** Output of the unoptimised build (vertex totals and checksums); an optimisation must keep them. Sums are CI's
+ * (Node latest): Node 22's Math gives another crowd sum. */
 const EXPECT: Record<string, Built> = {
   crowd: { verts: 53830, sum: 1730701871 },
-  hero: { verts: 9904, sum: 2777740596 },
-  blade: { verts: 10143, sum: 1505105291 },
   boss: { verts: 37622, sum: 2467578898 },
   buildings: { verts: 101617, sum: 397544098 },
 };

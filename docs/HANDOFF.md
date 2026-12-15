@@ -74,26 +74,24 @@
 - 人形用 `packages/figure`：11 个部件的层级骨骼（含肘、膝），GPU 上做前向运动学，实例化绘制（`Crowd`）。
   士兵和僵尸的姿势在 `soldier-pose.ts` / `zombie-pose.ts` / `crowd-pose.ts`，姿势表在 `data/pose.ts`、
   `data/zombie-pose.ts`；死亡倒地共用 `death-fall.ts`；`gait.test.ts` 检查走路时脚不打滑。
-- 英雄单独一套：`hero-model.ts`（几何）、`hero-gear.ts`（装备件）、`hero-mat.ts` + `hero-look.ts`（材质分区）、
-  `hero-pose.ts` + `data/hero-pose.ts`（施法动作，`pose.test.ts` 测）。披风是第 11 个骨骼部件。
-  施法动作只在表现层，由 `hero-view.ts` 计时，技能特效等到出手那一帧才播放。
+- 盾卫兵（`guardsman-model.ts`）使用 `hero-mat.ts` + `hero-look.ts`（材质分区）与 `guard-pose.ts` +
+  `data/hero-pose.ts`（姿态表，`pose.test.ts` 测）。施法动作只在表现层，由 `hero-view.ts` 计时，技能特效等到出手那一帧才播放。
 - 僵尸精英 / 首领有各自模型（`zombie-elite-models.ts`、`zombie-brute-models.ts`），共用材质，不新增管线。
 - 建筑用 `packages/kit` 部件拼装（`building-models.ts`、`tower-model.ts`、`wall-models.ts`、`altar-model.ts`）。
 - 11 个部件编号：躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6（挂在右前臂下）、前臂 + 手 L/R 7/8、
   小腿 + 靴 L/R 9/10、披风 11。枢轴 `FIG_PIV`，关节 `JOINT`。姿态全在 TSL 顶点着色器里算
   （`crowdPosition(FIG_PIV, poseFn)`），逐实例数据 `CrowdAnim`：ph、mode、mt、vr、b0..b3。
-- 英雄（守夜人、盾卫兵、剑圣、食尸鬼）：关节平滑蒙皮（`figureGeo(…, { blend: true })` 加
-  `aPart2`，着色器 `{ blend: true }` 混两个部件的姿态），各自体型 `data/hero-builds.ts` → `figureRig`，
-  材质用 `heroMats` 共享一个程序（姿态按每个材质的 uniform 分支，枢轴也是 uniform）。姿态测试的锚点要先过
-  `XX_RIG.map(part, p)`，枢轴用 `XX_RIG.piv`。士兵仍是刚性（最多 400 个，不翻倍顶点计算）。
+- 盾卫兵：关节平滑蒙皮（`figureGeo(…, { blend: true })` 加 `aPart2`，着色器 `{ blend: true }` 混两个部件的姿态），
+  体型 `data/hero-builds.ts` → `figureRig`，材质用 `heroMats`。士兵仍是刚性（最多 400 个，不翻倍顶点计算）。
 - 板甲用 `armorKit`（`packages/figure/src/kit*.ts`）：带倒角和厚度的分层壳 `shellGeo`，肩甲、头盔、胸甲、
   护腿、大剑等按参数复用；颜色和类别来自 `KitLook`。表面细节是 `ARMOR_DETAIL` 三平面贴图（钢 / 布 / 皮 + 符文遮罩，
   `assets/textures/armor-detail.webp`）。
-- 蒙皮 GLB 英雄（霜誓骑士 `lichking` 与铸铁守卫/狮心大元帅 `iron`）不走人群：均是 Hunyuan3D + Mixamo 蒙皮 GLB
-  （`frost-knight.glb` + `frost-sword.glb`；`iron-guard.glb` + `iron-hammer.glb` + `iron-shield.glb`，武器/盾牌按
-  正交基挂在 `hand_r` / `forearm_l` 骨骼），由统一的 `hero-glb-view.ts` 用 GLTFLoader + meshopt 在 `warmUp` 前载完
-  （`engine.ts`）。动作选择、同步和两层淡入淡出在纯逻辑 `hero-glb-anim.ts`（`hero-glb-anim.test.ts`），数值全在
-  `data/hero-glb.ts`。源文件和烘焙工具在仓库外 `D:\hunyuan_knight` 与 `D:\hunyuan_guard`。
+- 蒙皮 GLB 英雄与召唤物（守夜人 `hero`、铸铁守卫 `iron`、烈刃剑圣 `blademaster`、霜誓骑士 `lichking`、食尸鬼 `ghoul`）
+  不走人群：均是 Hunyuan3D + Mixamo 蒙皮 GLB（`ranger.glb` + `ranger-bow.glb`、`iron-guard.glb` + `iron-hammer.glb` +
+  `iron-shield.glb`、`blademaster.glb` + `blade-sword.glb`、`frost-knight.glb` + `frost-sword.glb`、`ghoul.glb`），
+  武器/盾牌按正交基挂在 `hand_l` / `hand_r` / `forearm_l` 骨骼，由统一的 `hero-glb-view.ts`（URL 表 `hero-glb-urls.ts`）
+  用 GLTFLoader + meshopt 在 `warmUp` 前载完（`engine.ts`）。动作选择、同步和两层淡入淡出在纯逻辑 `hero-glb-anim.ts`
+  （`hero-glb-anim.test.ts`），数值全在 `data/hero-glb.ts`。
 - 森林的活松树是 Hunyuan3D 冷杉 GLB（`assets/models/fir.glb`，节点 `lod0` 1200 面 / `lod1` 300 面，512² webp）：
   `fir-glb.ts` 载入后烘焙到程序化松树的高度（`PINE_H`，同一实例矩阵），在 `world.ts` 种树前 await；45 m 内 lod0，
   80 m 内 lod1，再远、阴影和地图外一圈仍是 `tree-geo.ts` 的程序化松树。颜色经 `GRADE` 压暗，积雪按法线朝上程度

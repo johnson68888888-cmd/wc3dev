@@ -61,7 +61,9 @@ function buildSiege(page: Page): Promise<number> {
     D.heroSpawned(D.uSpawn('iron', 0, 4));
     D.G.hero.st.bulwark = 99;
     D.G.hero.st.unbowed = 99;
-    // the frost knight and two summoned ghouls beside it (loaded and compiled before warmUp)
+    // the remaining skinned GLB heroes and two summoned ghouls beside it (loaded and compiled before warmUp)
+    D.uSpawn('hero', -2, 4);
+    D.uSpawn('blademaster', -1, 4);
     D.uSpawn('lichking', 2, 4);
     D.uSpawn('ghoul', 3, 4);
     D.uSpawn('ghoul', 3.8, 4.5);
@@ -73,13 +75,14 @@ function buildSiege(page: Page): Promise<number> {
 }
 
 /** The siege's iron guard is the live hero and its ward dome and aura show (they ease in over a few frames); all
- *  skinned GLB units (iron guard, frost knight, and pooled ghouls) are drawn. */
+ *  skinned GLB units (ranger, iron guard, blademaster, frost knight, and pooled ghouls) are drawn. */
 async function expectGuardFx(page: Page): Promise<void> {
   const D = 'window.__dbg';
   expect(await page.evaluate(`${D}.heroUnit()?.def.key`)).toBe('iron');
   await page.waitForFunction(`${D}.guardFx.ward.visible && ${D}.guardFx.aura.visible`, null, { timeout: 120_000 });
   await page.waitForFunction(
-    `${D}.glbHeroState('iron')?.shown && ${D}.glbHeroState('lichking')?.shown` +
+    `${D}.glbHeroState('hero')?.shown && ${D}.glbHeroState('iron')?.shown` +
+      ` && ${D}.glbHeroState('blademaster')?.shown && ${D}.glbHeroState('lichking')?.shown` +
       ` && ${D}.glbHeroState('ghoul')?.count >= 2`,
     null,
     { timeout: 120_000 },

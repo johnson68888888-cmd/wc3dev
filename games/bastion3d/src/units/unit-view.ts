@@ -1,6 +1,6 @@
 // Soldier view: instanced crowds (with LOD 1 shadow proxies), smooth view-side pose blending, selection rings.
 
-import { lerp, lerpAngle, TAU } from '@wc3dev/core';
+import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd } from '@wc3dev/figure';
 import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
@@ -17,19 +17,14 @@ import { UNIT_VIEW } from '../data/view-units.ts';
 import { ZT } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { markerStep, queueLines } from '../fx/order-marker.ts';
-import { BLADE_RIG, bladeGeo, bladeLo } from '../heroes/blade-model.ts';
-import { bladePose, bladeSwing } from '../heroes/blade-pose.ts';
 import { glbHeroDraw, glbHeroesBegin, glbHeroesEnd } from '../heroes/hero-glb-view.ts';
-import { BCOL } from '../heroes/hero-look.ts';
-import { bladeWindU, heroGlowU, heroMats } from '../heroes/hero-mat.ts';
-import { HERO_RIG, heroGeo, heroLo } from '../heroes/hero-model.ts';
-import { heroPose } from '../heroes/hero-pose.ts';
-import { heroCastMode, heroCastStep, heroCastTime, heroGlow } from '../heroes/hero-view.ts';
+import { heroGlowU, heroMats } from '../heroes/hero-mat.ts';
+import { heroCastStep, heroGlow } from '../heroes/hero-view.ts';
 import { sel, selZombieRow } from '../input/selection.ts';
 import { CAM } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
-import { ANIM, HERO_ANIM } from '../sim/anim-mode.ts';
+import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { nightLook } from '../weather/night-view.ts';
@@ -49,15 +44,11 @@ const { ring: RING } = UNIT_VIEW;
 const { rise: RISE } = SUMMON_FX;
 const solMat = soldierMat();
 const HM = heroMats({
-  hero: { pose: heroPose, piv: HERO_RIG.piv },
   guard: { pose: guardPose, piv: GUARD_RIG.piv },
-  blade: { pose: bladePose, piv: BLADE_RIG.piv, glowCol: BCOL.flame, rim: [0.11, 0.065, 0.045], stealthU: bladeWindU },
 });
 const solCrowds: Record<CrowdKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
-  hero: new Crowd(heroGeo, HM.hero, 1, { shadow: heroLo }),
-  blademaster: new Crowd(bladeGeo, HM.blade, 1, { shadow: bladeLo }),
   guardsman: new Crowd(guardsmanGeo, HM.guard, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
   firebearer: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
 };
@@ -174,9 +165,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
   markerStep(dt);
   heroCastStep(dt);
-  heroGlowU.value = G.hero.st.bladestorm > 0 ? Math.max(heroGlow(), 2.2) : heroGlow();
-  const wantWind = G.hero.st.windwalk > 0 ? 1 : 0;
-  bladeWindU.value += (wantWind - bladeWindU.value) * (dt > 0 ? Math.min(1, dt * 10) : 1);
+  heroGlowU.value = heroGlow();
   for (const c of allSolCrowds) c.begin();
   glbHeroesBegin(gdt);
   ringN = 0;
@@ -194,26 +183,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
   glbHeroesEnd();
 }
 
-function applyHeroFx(m: Crowd['next']): void {
-  if (G.hero.st.windwalk > 0) {
-    m.r *= 0.62;
-    m.g *= 0.88;
-    m.b *= 1.38;
-  }
-  if (G.hero.st.bladestorm > 0) {
-    m.mode = HERO_ANIM.bladestorm;
-    m.mt = G.time;
-    m.yaw = (G.time * 22) % TAU;
-    return;
-  }
-  if (heroCastMode() >= 0) {
-    m.mode = heroCastMode();
-    m.mt = heroCastTime();
-  }
-}
-
 function attackBlend(s: Soldier, st: number, recoil: number): number {
-  if (s.def.key === 'blademaster') return bladeSwing(st, s.cd, s.def.rate);
   if (s.def.melee) return guardSwing(st, s.cd);
   return s.def.key === 'firebearer' ? fireThrowPhase(st, s.cd) : recoil;
 }
@@ -257,7 +227,6 @@ function crowdDraw(
   m.b2 = attackBlend(s, Math.max(0, s.shotT - lag), recoil);
   const hit = s.alive ? Math.max(0, 1 - (G.time - lag - s.hitT) / SOL_FLINCH.time) : 0;
   m.b3 = STYLE_BY_KEY[s.def.key] + Math.min(hit, 0.999) * SOL_FLINCH.encode;
-  if (s.def.hero && s.alive) applyHeroFx(m);
   cr.add();
 }
 
@@ -274,7 +243,7 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   const sunk = s.ttlMax > 0 ? riseDepth(s.ttlMax - s.ttl - lag) : 0;
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob);
   const key = s.def.key;
-  if (key === 'lichking' || key === 'iron' || key === 'ghoul')
+  if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
     glbHeroDraw(key, s, x, y - sunk, z, lerpAngle(s.pyaw, s.yaw, a));
   else crowdDraw(s, solCrowds[key], x, y - sunk, z, a, lag, recoil);
   if (!s.alive || sunk) return;

@@ -273,16 +273,3 @@ export const SOL_FLINCH = {
   knee: 0.12,
   hipY: -0.02,
 } as const satisfies Record<string, number>;
-
-/** How a hero's cloak (or sash) moves in the sim modes (pose-kit.ts simCape). rest: sway rate (rad / s), size, base
- *  lift; walk: lift by stride size, base; hit: lift by the blow; dead: slack fall rate, drop; wave: at rest, walking,
- *  added by the blow; phase: wave phase rate; vary: time offset per unit of the figure's variation. */
-export interface CapeLook {
-  vary: number;
-  rest: readonly [number, number, number];
-  walk: readonly [number, number];
-  hit: number;
-  dead: readonly [number, number];
-  wave: readonly [number, number, number];
-  phase: number;
-}

@@ -1,22 +1,19 @@
-// Skinned mocap GLB units (霜誓骑士 `lichking`, 铸铁守卫 `iron`, 食尸鬼 `ghoul`), pooled & posed by hero-glb-anim.ts.
+// Skinned mocap GLB units (守夜人, 铸铁守卫, 烈刃剑圣, 霜誓骑士, 食尸鬼), pooled & posed by hero-glb-anim.ts.
+import { TAU } from '@wc3dev/core';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
-import frostKnightUrl from '../assets/models/frost-knight.glb?url';
-import frostSwordUrl from '../assets/models/frost-sword.glb?url';
-import ghoulUrl from '../assets/models/ghoul.glb?url';
-import ironGuardUrl from '../assets/models/iron-guard.glb?url';
-import ironHammerUrl from '../assets/models/iron-hammer.glb?url';
-import ironShieldUrl from '../assets/models/iron-shield.glb?url';
 import { GLB_HERO_KEYS, GLB_HEROES, type GlbHeroKey, type GlbHeroSpec, type PropSocket } from '../data/hero-glb.ts';
 import { PERK_VAL } from '../data/skills.ts';
 import { SOUL_LOOK } from '../data/summon-growth.ts';
 import { HERO_VIEW } from '../data/view-units.ts';
 import { scene } from '../render/render.ts';
+import { HERO_ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import type { Soldier } from '../units/units.ts';
 import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-anim.ts';
+import { GLB_HERO_URLS } from './hero-glb-urls.ts';
 import { hasPerk } from './hero-perks.ts';
 import { heroCastMode, heroCastTime, heroGlow } from './hero-view.ts';
 import { soulStacks } from './summon-souls.ts';
@@ -41,14 +38,9 @@ interface LoadedPool {
   slots: LoadedSlot[];
 }
 
-const URLS: Readonly<Record<GlbHeroKey, { body: string; props: readonly string[] }>> = {
-  lichking: { body: frostKnightUrl, props: [frostSwordUrl] },
-  iron: { body: ironGuardUrl, props: [ironHammerUrl, ironShieldUrl] },
-  ghoul: { body: ghoulUrl, props: [] },
-};
-
 const H: Partial<Record<GlbHeroKey, LoadedPool>> = {};
 let gdt = 0;
+let bladeWind = 0;
 const inp: HeroGlbIn = {
   id: -1,
   alive: true,
@@ -64,7 +56,7 @@ const inp: HeroGlbIn = {
   castT: 0,
 };
 
-/** Shadows both ways, both faces (scans have thin shells), glow; collects materials. */
+/** Shadows both ways, both faces (scans have thin shells), and emissive glow; stays opaque to share GLB pipelines. */
 function dress(root: THREE.Object3D, glow: number, mats: THREE.MeshStandardMaterial[]): void {
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
@@ -128,7 +120,7 @@ function makeSlot(model: THREE.Object3D, clips: THREE.AnimationClip[], spec: Glb
 async function loadOne(loader: GLTFLoader, key: GlbHeroKey): Promise<void> {
   if (H[key]) return;
   const spec = GLB_HEROES[key];
-  const u = URLS[key];
+  const u = GLB_HERO_URLS[key];
   const [bodyGltf, ...propGltfs] = await Promise.all([
     loader.loadAsync(u.body),
     ...u.props.map((p) => loader.loadAsync(p)),
@@ -183,7 +175,7 @@ function pickSlot(p: LoadedPool, id: number): LoadedSlot | null {
   return null;
 }
 
-function fillInput(s: Soldier, speed: number): void {
+function fillInput(key: GlbHeroKey, s: Soldier, speed: number): void {
   inp.id = s.id;
   inp.alive = s.alive;
   inp.mode = s.mode;
@@ -194,6 +186,11 @@ function fillInput(s: Soldier, speed: number): void {
   inp.hitT = s.hitT;
   inp.time = G.time;
   inp.speed = speed;
+  if (key === 'blademaster' && s.alive && G.hero.st.bladestorm > 0) {
+    inp.cast = HERO_ANIM.bladestorm;
+    inp.castT = G.time;
+    return;
+  }
   inp.cast = s.alive && s.def.hero ? heroCastMode() : -1;
   inp.castT = heroCastTime();
 }
@@ -215,11 +212,12 @@ export function glbHeroDraw(key: GlbHeroKey, s: Soldier, x: number, y: number, z
   h.at.x = x;
   h.at.z = z;
   const avatarMul = key === 'iron' && s.alive && G.hero.st.unbowed > 0 && hasPerk('avatar') ? PERK_VAL.avatar.scale : 1;
+  const spinning = key === 'blademaster' && s.alive && G.hero.st.bladestorm > 0;
   h.root.position.set(x, y, z);
-  h.root.rotation.y = yaw;
+  h.root.rotation.y = spinning ? (G.time * 22) % TAU : yaw;
   const soulMul = p.spec.souls ? 1 + soulStacks() * SOUL_LOOK.size : 1;
   h.root.scale.setScalar((p.spec.perSc * s.def.sc * avatarMul * soulMul) / p.restH);
-  fillInput(s, h.at.speed);
+  fillInput(key, s, h.at.speed);
   h.anim.step(inp, gdt);
   for (let l = 0; l < h.acts.length; l++) {
     const row = h.acts[l];
@@ -231,22 +229,35 @@ export function glbHeroDraw(key: GlbHeroKey, s: Soldier, x: number, y: number, z
   h.mixer.update(0);
 }
 
+function applyStealth(mats: readonly THREE.MeshStandardMaterial[], w: number): void {
+  for (const m of mats) m.color.setRGB(1 - 0.62 * w, 1 - 0.16 * w, 1 + 0.6 * w);
+}
+
 function endPool(p: LoadedPool, glowDelta: number): void {
   let any = false;
   for (const slot of p.slots) {
     slot.root.visible = slot.drawn;
     if (slot.drawn) any = true;
   }
-  if (!any || !(p.spec.glowGain || p.spec.souls)) return;
+  if (!any) return;
+  const wind = p.spec.stealth ? bladeWind : 0;
+  if (p.spec.stealth) {
+    applyStealth(p.body, wind);
+    for (const pr of p.props) applyStealth(pr.mats, wind);
+  }
+  if (!(p.spec.glowGain || p.spec.souls || p.spec.stealth)) return;
   const soul = p.spec.souls ? 1 + soulStacks() * SOUL_LOOK.glow : 1;
-  const lift = (1 + glowDelta * p.spec.glowGain) * soul;
+  const lift = (1 + glowDelta * p.spec.glowGain) * soul * (1 + wind * 0.85);
   for (const m of p.body) m.emissiveIntensity = p.spec.bodyGlow * lift;
   for (const pr of p.props) for (const m of pr.mats) m.emissiveIntensity = pr.glow * lift;
 }
 
-/** Frame end: shows drawn slots, hides unused ones, and updates shared emissive glow. */
+/** Frame end: shows drawn slots, hides unused ones, and updates shared emissive glow & windwalk stealth. */
 export function glbHeroesEnd(): void {
-  const glowDelta = heroGlow() - HERO_VIEW.glow.idle;
+  const wantWind = G.hero.st.windwalk > 0 ? 1 : 0;
+  bladeWind += (wantWind - bladeWind) * (gdt > 0 ? Math.min(1, gdt * 10) : 1);
+  const rawGlow = G.hero.st.bladestorm > 0 ? Math.max(heroGlow(), 2.2) : heroGlow();
+  const glowDelta = rawGlow - HERO_VIEW.glow.idle;
   for (const k of GLB_HERO_KEYS) {
     const p = H[k];
     if (p) endPool(p, glowDelta);

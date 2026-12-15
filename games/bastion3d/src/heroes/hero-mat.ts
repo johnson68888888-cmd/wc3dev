@@ -35,29 +35,24 @@ const DETAIL = { scale: 3.2, runeScale: 4, shade: 0.9, rough: 0.1 } as const;
 /** Glow of the runes, lantern, bolt head and eyes (hero-view.ts eases it; unit-view.ts copies it per frame). */
 export const heroGlowU = uniform(0.35);
 
-/** Blademaster windwalk stealth shimmer (0 normal, 1 spectral phantom tint; driven by unit-view.ts). */
-export const bladeWindU = uniform(0);
-
-/** Surface numbers: roughness per class, metalness of plate, bump strength, moonlit rim & windwalk spectral rim. */
+/** Surface numbers: roughness per class, metalness of plate, bump strength, moonlit rim. */
 const LOOK = {
   // plate at 0.4: smoother plate blew the moon's highlight out to white on helmets and pauldrons
   rough: { cloth: 0.92, metal: 0.4, leather: 0.56, skin: 0.58 },
   metal: 0.68,
   bump: 0.003,
   rim: [0.055, 0.07, 0.115] as Rgb,
-  phantomRim: [0.16, 0.55, 0.95] as Rgb,
 } as const;
 
 type Pose = (A: PoseAngles, anim: CrowdAnim) => void;
 
-/** One hero's look: pose function and pivots, rune / eye glow colour, moonlit rim, optional stealth uniform. */
+/** One armoured crowd look: pose function and pivots, rune / eye glow colour, moonlit rim. */
 export interface HeroLook {
   pose: Pose;
   /** posing pivots of the hero's build (FigureRig.piv; default FIG_PIV) */
   piv?: readonly Vec3[];
   glowCol?: Rgb;
   rim?: Rgb;
-  stealthU?: THREE.UniformNode<'float'>;
   /** 1: the glow class shows rune glyphs from ARMOR_DETAIL (alpha) instead of a flat glow */
   runes?: number;
 }
@@ -120,7 +115,7 @@ function detailOf(S: Surf): F {
     .sub(S.metal.add(S.cloth).add(S.leather).mul(0.5));
 }
 
-/** Ember / flame glow along runes & eyes, cool rim for silhouette clarity, and optional spectral windwalk shimmer. */
+/** Ember / flame glow along runes & eyes and cool rim for silhouette clarity. */
 function emissive(glow: F, eye: F, metal: F, look: HeroLook): THREE.Node<'vec3'> {
   const flick = sin(GU.uTime.mul(5).add(positionGeometry.y.mul(20)))
     .mul(0.15)
@@ -130,18 +125,8 @@ function emissive(glow: F, eye: F, metal: F, look: HeroLook): THREE.Node<'vec3'>
   const baseRim = uRgb(look.rim ?? LOOK.rim)
     .mul(fres)
     .mul(metal.add(1));
-  const out = uRgb(look.glowCol ?? HCOL.ember)
+  return uRgb(look.glowCol ?? HCOL.ember)
     .mul(heroGlowU)
     .mul(glow.mul(flick).mul(1.6).add(eye.mul(0.75)))
     .add(baseRim);
-  // every hero carries the stealth term (a 0 uniform when it has none) so the program stays shared
-  const pulse = sin(GU.uTime.mul(9).sub(positionGeometry.y.mul(8)))
-    .mul(0.2)
-    .add(0.8);
-  return out.add(
-    uRgb(LOOK.phantomRim)
-      .mul(fres.mul(1.15).add(0.08))
-      .mul(pulse)
-      .mul(look.stealthU ?? uniform(0)),
-  );
 }

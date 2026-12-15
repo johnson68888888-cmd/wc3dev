@@ -1,9 +1,9 @@
-// Skinned mocap GLB units (霜誓骑士 `lichking`, 铸铁守卫 `iron`, 食尸鬼 `ghoul`): clips, sockets, size, glow.
+// Skinned mocap GLB units (守夜人 `hero`, 铸铁守卫 `iron`, 烈刃剑圣 `blademaster`, 霜誓骑士 `lichking`, 食尸鬼 `ghoul`).
 import { HERO_ANIM } from '../sim/anim-mode.ts';
 import type { UnitKey } from './units.ts';
 
 /** Units drawn as skinned Hunyuan + Mixamo GLBs instead of instanced crowds (hero-glb-view.ts). */
-export const GLB_HERO_KEYS = ['lichking', 'iron', 'ghoul'] as const;
+export const GLB_HERO_KEYS = ['hero', 'iron', 'blademaster', 'lichking', 'ghoul'] as const;
 export type GlbHeroKey = (typeof GLB_HERO_KEYS)[number];
 
 /** Units drawn as instanced crowd figures: all but the skinned GLB heroes. */
@@ -24,6 +24,8 @@ interface GlbHeroCast {
   clip: string;
   start: number;
   speed: number;
+  /** True for sustained channeling casts (e.g. bladestorm) that wrap around the clip duration. */
+  loop?: boolean;
 }
 
 /**
@@ -31,6 +33,7 @@ interface GlbHeroCast {
  * - `perSc`: drawn height (m, bind pose) per unit of the unit's `sc`.
  * - `bodyGlow` / `glowGain`: emissive strength of the body mesh and how much a cast's rune glow brightens it.
  * - `souls`: the frost knight's 魂火 stacks brighten and grow it (data/summon-growth.ts SOUL_LOOK).
+ * - `stealth`: shifts albedo to spectral cyan & boosts emissive glow during windwalk (opaque, zero extra pipelines).
  * - `upper`: bone-track regex for the upper-body layer, so `upperOnly` casts play over walking legs.
  * - `walk`: clip name, ground speed (m/s) it was keyed at, and playback rate bounds.
  * - `attack`: clip time of the blow (`hit`, synced to the sim's shot), lead-in, fresh start, catch-up rate, min rate.
@@ -46,6 +49,7 @@ export interface GlbHeroSpec {
   bodyGlow: number;
   glowGain: number;
   souls?: boolean;
+  stealth?: boolean;
   props: readonly PropSocket[];
   upper: RegExp;
   upperOnly: readonly string[];
@@ -59,6 +63,67 @@ export interface GlbHeroSpec {
 }
 
 export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
+  hero: {
+    name: 'ranger',
+    clips: ['Idle', 'Walk', 'Attack', 'Cast', 'Hit', 'Die'],
+    perSc: 1.98,
+    bodyGlow: 3.0,
+    glowGain: 0.3,
+    props: [
+      {
+        bone: 'hand_l',
+        up: [-0.52, -0.85, 0.06],
+        front: [0.13, -0.14, -0.98],
+        pos: [0.01, 0.075, 0.015],
+        scale: 1.0,
+        glow: 3.6,
+      },
+    ],
+    upper: /^(mixamorig:)?(Spine|spine|chest|neck|head|(Left|Right)(Shoulder|Hand)|(upperarm|forearm|hand)_[lr])/,
+    upperOnly: ['Cast'],
+    walk: { clip: 'Walk', natural: 3.55, min: 0.7, max: 1.8 },
+    moving: 0.7,
+    speedEase: 8,
+    attack: { hit: 1.06, lead: 0.14, fresh: 0.35, catchUp: 12, minRate: 0.35 },
+    hit: { window: 0.15, hold: 0.65, gap: 1.2 },
+    fade: { strike: 0.09, cast: 0.1, other: 0.15 },
+    casts: {
+      [HERO_ANIM.pierce]: { clip: 'Cast', start: 1.38, speed: 2.36 },
+      [HERO_ANIM.flare]: { clip: 'Cast', start: 1.44, speed: 2.3 },
+      [HERO_ANIM.dawn]: { clip: 'Cast', start: 1.1, speed: 2.5 },
+    },
+  },
+  blademaster: {
+    name: 'blademaster',
+    clips: ['Idle', 'Walk', 'Attack', 'Spin', 'Cast', 'Hit', 'Die'],
+    perSc: 2.02,
+    bodyGlow: 3.2,
+    glowGain: 0.3,
+    stealth: true,
+    props: [
+      {
+        bone: 'hand_r',
+        up: [0.94, -0.23, 0.27],
+        front: [-0.27, 0.0, 0.96],
+        pos: [0.0, 0.085, 0.01],
+        scale: 1.0,
+        glow: 3.8,
+      },
+    ],
+    upper: /^(mixamorig:)?(Spine|spine|chest|neck|head|(Left|Right)(Shoulder|Hand)|(upperarm|forearm|hand)_[lr])/,
+    upperOnly: ['Cast'],
+    walk: { clip: 'Walk', natural: 4.35, min: 0.7, max: 1.9 },
+    moving: 0.7,
+    speedEase: 9,
+    attack: { hit: 0.73, lead: 0.1, fresh: 0.2, catchUp: 12, minRate: 0.32 },
+    hit: { window: 0.15, hold: 0.65, gap: 1.2 },
+    fade: { strike: 0.08, cast: 0.09, other: 0.14 },
+    casts: {
+      [HERO_ANIM.windwalk]: { clip: 'Cast', start: 0.55, speed: 2.2 },
+      [HERO_ANIM.dash]: { clip: 'Spin', start: 0.25, speed: 2.6 },
+      [HERO_ANIM.bladestorm]: { clip: 'Spin', start: 0.3, speed: 2.2, loop: true },
+    },
+  },
   lichking: {
     name: 'frost-knight',
     clips: ['Idle', 'Walk', 'WalkFast', 'Attack', 'Hit', 'Slam', 'Die', 'Snap'],

@@ -1,8 +1,7 @@
-// Vitest: soldier aim / idle and hero cast poses hold the weapon two-handed; LOD triangle budgets.
+// Vitest: soldier aim / idle and crowd poses hold weapons cleanly; LOD triangle budgets.
 import { evalPosePoint, FIG_PIV, JOINT, PART, type PoseValues, WEAPON_ANCHOR, zeroPose } from '@wc3dev/figure';
-import { triCount, type Vec3 } from '@wc3dev/procgeo';
+import { triCount } from '@wc3dev/procgeo';
 import { describe, expect, it } from 'vitest';
-import { BLADE_SLASH_POSE, BLADE_STORM_POSE, BLADE_WIND_POSE } from '../data/blade-pose.ts';
 import {
   FIRE_IDLE_POSE,
   FIRE_THROW_POSE,
@@ -11,12 +10,9 @@ import {
   FOOTMAN_SLASH_POSE,
   FOOTMAN_WIND_POSE,
 } from '../data/firebearer-pose.ts';
-import { GUARD_IDLE_POSE, GUARD_MOTION, HERO_DAWN_POSE, HERO_FLARE_POSE } from '../data/hero-pose.ts';
+import { GUARD_IDLE_POSE, GUARD_MOTION } from '../data/hero-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from '../data/pose.ts';
 import { ZOMBIE_RAM_THRUST, ZOMBIE_RAM_WALK } from '../data/zombie-pose.ts';
-import { BLADE_GEAR, BLADE_RIG, bladeGeo, bladeLo } from '../heroes/blade-model.ts';
-import { bladeSwing } from '../heroes/blade-pose.ts';
-import { HERO_RIG, heroGeo, heroLo } from '../heroes/hero-model.ts';
 import { firebearerGeo, firebearerLo } from '../units/firebearer-model.ts';
 import { fireThrowPhase } from '../units/firebearer-pose.ts';
 import { guardSwing } from '../units/guard-pose.ts';
@@ -55,43 +51,6 @@ describe('soldier skeletal poses', () => {
     const fore = evalPosePoint(p, FIG_PIV, PART.weapon, [g[0] + 0.01, g[1] + foreOff, g[2] - 0.025]);
     const handL = evalPosePoint(p, FIG_PIV, PART.forearmL, JOINT.hand(1));
     expect(dist(handL, fore)).toBeLessThan(0.02);
-  });
-});
-
-describe('hero cast poses', () => {
-  it.each([
-    ['flare', HERO_FLARE_POSE, 0.55],
-    ['dawn', HERO_DAWN_POSE, 0.55],
-  ] as const)('hero %s cast raises the arbalest with the left hand still on the forend', (_, table, minUp) => {
-    const p = toPose(table);
-    const g = JOINT.hand(-1);
-    // the watchman's build (HERO_RIG): rest points map through its rig, posed about its pivots
-    const at = (part: number, q: Vec3): Vec3 => evalPosePoint(p, HERO_RIG.piv, part, HERO_RIG.map(part, q));
-    const grip = at(PART.weapon, g);
-    const fwdPt = at(PART.weapon, [g[0], g[1] - 1, g[2]]);
-    expect(fwdPt[1] - grip[1]).toBeGreaterThan(minUp);
-    expect(fwdPt[2] - grip[2]).toBeGreaterThan(0.6);
-    const fore = at(PART.weapon, [g[0] + 0.01, g[1] + WEAPON_ANCHOR.crossbowFore, g[2] - 0.03]);
-    const handL = at(PART.forearmL, JOINT.hand(1));
-    expect(dist(handL, fore)).toBeLessThan(0.02);
-  });
-});
-
-describe('blademaster poses', () => {
-  it('blademaster sweeps the Odachi diagonally across the front and extends horizontally in bladestorm', () => {
-    const g = JOINT.hand(-1);
-    const tip: readonly [number, number, number] = [g[0], g[1] - BLADE_GEAR.tipDrop, g[2] + BLADE_GEAR.tipFwd];
-    const wind = evalPosePoint(toPose(BLADE_WIND_POSE), BLADE_RIG.piv, PART.weapon, BLADE_RIG.map(PART.weapon, tip));
-    const slash = evalPosePoint(toPose(BLADE_SLASH_POSE), BLADE_RIG.piv, PART.weapon, BLADE_RIG.map(PART.weapon, tip));
-    const storm = evalPosePoint(toPose(BLADE_STORM_POSE), BLADE_RIG.piv, PART.weapon, BLADE_RIG.map(PART.weapon, tip));
-    expect(wind[1]).toBeGreaterThan(1.7);
-    expect(slash[0] - wind[0]).toBeGreaterThan(0.95);
-    expect(Math.hypot(storm[0], storm[2])).toBeGreaterThan(1.3);
-    expect(storm[1]).toBeGreaterThan(0.65);
-    expect(storm[1]).toBeLessThan(1.45);
-    expect(bladeSwing(9, 9, 0.82)).toBe(0);
-    expect(bladeSwing(0.05, 0.3, 0.45)).toBeGreaterThan(1);
-    expect(bladeSwing(0.5, 0.05, 0.45)).toBeGreaterThan(0.5);
   });
 });
 
@@ -155,8 +114,6 @@ describe('LOD budgets', () => {
     for (const [hi, lo] of [
       [rangerGeo, rangerLo],
       [sniperGeo, sniperLo],
-      [heroGeo, heroLo],
-      [bladeGeo, bladeLo],
       [guardsmanGeo, guardsmanLo],
       [firebearerGeo, firebearerLo],
     ]) {

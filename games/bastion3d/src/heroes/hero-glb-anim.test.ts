@@ -1,10 +1,12 @@
-// Skinned GLB clip choice (frost knight, iron guard, ghoul): death, casts, attack sync, walk rate, flinch.
+// Skinned GLB clip choice (ranger, iron, blademaster, frost knight, ghoul): death, casts, attack, walk, flinch.
 import { describe, expect, it } from 'vitest';
 import { GLB_HEROES, type GlbHeroKey } from '../data/hero-glb.ts';
 import { ANIM, HERO_ANIM } from '../sim/anim-mode.ts';
 import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-anim.ts';
 
 const DURS: Record<GlbHeroKey, Record<string, number>> = {
+  hero: { Idle: 5.13, Walk: 0.9, Attack: 1.73, Cast: 2.53, Hit: 1.3, Die: 2.6 },
+  blademaster: { Idle: 2.03, Walk: 0.63, Attack: 1.83, Spin: 1.9, Cast: 2.6, Hit: 1.23, Die: 2.43 },
   lichking: { Idle: 4, Walk: 1, WalkFast: 1, Attack: 1, Hit: 1, Slam: 2, Die: 2, Snap: 2 },
   iron: { Idle: 2.5, Walk: 1.1, Attack: 1.67, Slam: 1.3, Cast: 2.37, Hit: 0.97, Die: 2.3 },
   ghoul: { Idle: 6.1, Walk: 0.8, Attack: 2.33, Hit: 2.0, Die: 2.97 },
@@ -198,5 +200,57 @@ describe('ghoul summon clip choice', () => {
     h.run(1);
     expect(h.a.cur).toBe(h.a.idx.Die);
     expect(h.a.t[h.a.idx.Die]).toBeCloseTo(1.2);
+  });
+});
+
+describe('ranger hero clip choice', () => {
+  it('maps pierce / flare / dawn to upper-body Cast over walking legs and syncs bow shots', () => {
+    const spec = GLB_HEROES.hero;
+    for (const mode of [HERO_ANIM.pierce, HERO_ANIM.flare, HERO_ANIM.dawn]) {
+      const c = spec.casts[mode];
+      const m = makeHarness('hero', { mode: ANIM.move, speed: spec.walk.natural, cast: mode, castT: 0.2 });
+      m.run(20);
+      expect(m.a.cur).toBe(m.a.idx[c.clip]);
+      expect(m.a.legs).toBe(m.a.idx.Walk);
+      expect(m.a.t[m.a.idx[c.clip]]).toBeCloseTo(c.start + 0.2 * c.speed);
+    }
+
+    const h = makeHarness('hero', { mode: ANIM.attack, rate: 0.78, shotT: 0, cd: 0.78 });
+    for (let i = 0; i < 120; i++) {
+      h.k.shotT = (h.k.shotT + 1 / 60) % h.k.rate;
+      h.k.cd = h.k.rate - h.k.shotT;
+      h.run(1);
+    }
+    const per = h.dur.Attack / h.k.rate;
+    expect(h.a.t[h.a.idx.Attack]).toBeCloseTo((h.spec.attack.hit + h.k.shotT * per) % h.dur.Attack, 1);
+  });
+});
+
+describe('blademaster hero clip choice', () => {
+  it('maps windwalk to upper-body Cast, dash to Spin, loops bladestorm Spin, and syncs sword slash', () => {
+    const spec = GLB_HEROES.blademaster;
+    const w = makeHarness('blademaster', {
+      mode: ANIM.move,
+      speed: spec.walk.natural,
+      cast: HERO_ANIM.windwalk,
+      castT: 0.14,
+    });
+    w.run(20);
+    expect(w.a.cur).toBe(w.a.idx.Cast);
+    expect(w.a.legs).toBe(w.a.idx.Walk);
+
+    const bs = spec.casts[HERO_ANIM.bladestorm];
+    const spin = makeHarness('blademaster', { cast: HERO_ANIM.bladestorm, castT: 4.5 });
+    expect(spin.a.cur).toBe(spin.a.idx.Spin);
+    expect(spin.a.t[spin.a.idx.Spin]).toBeCloseTo((bs.start + 4.5 * bs.speed) % spin.dur.Spin);
+
+    const h = makeHarness('blademaster', { mode: ANIM.attack, rate: 0.82, shotT: 0, cd: 0.82 });
+    for (let i = 0; i < 120; i++) {
+      h.k.shotT = (h.k.shotT + 1 / 60) % h.k.rate;
+      h.k.cd = h.k.rate - h.k.shotT;
+      h.run(1);
+    }
+    const per = h.dur.Attack / h.k.rate;
+    expect(h.a.t[h.a.idx.Attack]).toBeCloseTo((h.spec.attack.hit + h.k.shotT * per) % h.dur.Attack, 1);
   });
 });

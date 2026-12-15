@@ -85,8 +85,10 @@ function advance(c: Ctx, clip: number, k: HeroGlbIn, dt: number): void {
   const d = c.state.dur[clip];
   const end = d - 1e-3;
   const cast = c.spec.casts[k.cast];
-  if (cast && clip === c.idx[cast.clip]) t[clip] = Math.min(end, cast.start + k.castT * cast.speed);
-  else if (clip === c.cDie) t[clip] = Math.min(end, k.mt);
+  if (cast && clip === c.idx[cast.clip]) {
+    const raw = cast.start + k.castT * cast.speed;
+    t[clip] = cast.loop ? raw % d : Math.min(end, raw);
+  } else if (clip === c.cDie) t[clip] = Math.min(end, k.mt);
   else if (clip === c.cHit) t[clip] = Math.min(end, t[clip] + dt);
   else if (clip === c.cAtk) t[clip] = attackTime(c, k, dt);
   else if (clip === c.cWalk) {
