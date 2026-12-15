@@ -1,5 +1,6 @@
 // Building sim: placement, construction, territory, damage, destruction (sawmill reach: sawmill.ts). No three / DOM.
 
+import { inControlScope } from '../ai/control-state.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
@@ -30,6 +31,7 @@ export interface Building {
   id: BuildingId;
   /** its faction (data/factions.ts) */
   f: FactionId;
+  ai: boolean;
   def: BuildingDef;
   x: number;
   z: number;
@@ -121,6 +123,7 @@ export function placeBuilding(
   const mhp = Math.round(def.hp * (isAlly(HUMAN, f) ? bldHpMul(!!(def.wall || def.range)) : 1));
   const b: Building = {
     id: BLD.length as BuildingId,
+    ai: inControlScope(f, true),
     f,
     def,
     x: fp.cx,
@@ -157,18 +160,22 @@ export function placeBuilding(
     seen: isAlly(HUMAN, f),
   };
   BLD.push(b);
-  for (const c of fp.cells) {
-    gBlock[c] = CELL.building;
-    gBld[c] = b.id;
-  }
-  LAYOUT.ver++;
-  if (def.wall) wallTouched(b.id);
+  occupy(b);
   if (!instant) {
     EV.emit(E.placed, b.x, 0, b.z, 0, b.id);
     if (b.f === HUMAN) runBuilt();
   } else onBuildingDone(b);
   FLOW.dirty = true;
   return b;
+}
+
+function occupy(b: Building): void {
+  for (const c of b.cells) {
+    gBlock[c] = CELL.building;
+    gBld[c] = b.id;
+  }
+  LAYOUT.ver++;
+  if (b.def.wall) wallTouched(b.id);
 }
 
 const garCol = (def: BuildingDef): number[] => Array.from({ length: def.garrison ?? 0 }, () => 0);

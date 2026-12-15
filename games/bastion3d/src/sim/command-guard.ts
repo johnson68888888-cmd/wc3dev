@@ -2,6 +2,9 @@
 // `owners` names another or 'any' faction; a brain issues its own as its faction, unlogged), each marks what it touched
 // for player priority (ai/touch-cmd.ts) and books the gold and wood it moved (run-stats.ts).
 
+import { announceTakeover, controlTargets } from '../ai/control-cmd.ts';
+import { playerDeputy } from '../ai/control-state.ts';
+import { ISSUE } from '../ai/touch.ts';
 import { markTouched } from '../ai/touch-cmd.ts';
 import type { FactionId } from '../data/factions.ts';
 import { runSettle } from '../meta/run-stats.ts';
@@ -16,11 +19,24 @@ export function guardCommands(table: object, owners: Readonly<Record<string, Fac
     const { apply, validate } = e;
     const owner = owners[key] ?? HUMAN;
     const mine = (c: Cmd): boolean => owner === 'any' || (c.f ?? HUMAN) === owner;
-    e.validate = (w, c) => (mine(c) ? (validate?.(w, c) ?? null) : why('notYours'));
+    e.validate = (w, c) => {
+      if (!mine(c)) return why('notYours');
+      if (ISSUE.ai && !controlTargets(c)) return why('playerControl');
+      return validate?.(w, c) ?? null;
+    };
     e.apply = (w, c) => {
       runSettle();
       markTouched(c);
+      const d = playerDeputy();
+      const automatic = !ISSUE.ai && d.on && c.t !== 'ctl';
+      const start = d.held.length;
+      // Read the new order when starting the idle clock. Demolition needs the building while still alive.
+      if (automatic && c.t === 'demolish') controlTargets(c);
       apply(w, c);
+      if (automatic) {
+        if (c.t !== 'demolish') controlTargets(c);
+        announceTakeover(start);
+      }
       runSettle();
     };
   }

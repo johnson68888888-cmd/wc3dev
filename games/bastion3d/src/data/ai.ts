@@ -12,6 +12,11 @@ export interface ActionWeights {
   readonly cons: readonly Consideration[];
 }
 
+/** Idle seconds. 'default' uses the unit's own delay, 'never' requires a manual return. */
+export const RETURN_TIMES = ['default', 0, 15, 30, 60, 'never'] as const;
+export type ReturnTime = (typeof RETURN_TIMES)[number];
+export const IDLE_SECONDS = { soldier: 15, hero: 30, building: 15 } as const;
+
 export const DEPUTY = {
   /** s of sim time between thinks */
   think: 1,

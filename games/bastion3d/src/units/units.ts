@@ -2,6 +2,7 @@
 
 import { hypot, TAU } from '@wc3dev/core';
 import { newOrder, type UnitOrder } from '@wc3dev/rts/sim';
+import { inControlScope } from '../ai/control-state.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
 import type { FactionId } from '../data/factions.ts';
@@ -23,6 +24,7 @@ export interface Soldier {
   id: SoldierId;
   /** its faction (data/factions.ts) */
   f: FactionId;
+  ai: boolean;
   /** index in SOL; zombies keep it as their target */
   slot: number;
   def: UnitDef;
@@ -93,14 +95,15 @@ export function uClear(): void {
 
 /** Adds a soldier of faction f (default: the faction that fields `key`) in the first free slot. */
 export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielderOf(key)): Soldier {
-  let k = SOL.findIndex((s) => !s.alive && !s.dying);
+  const k = SOL.findIndex((s) => !s.alive && !s.dying);
   const raw = UDEF[key];
   const def = raw.hero ? raw : rankedDef(raw, 0);
   const cd = SR.units() * SOLDIER.firstShot; // draw order matters for determinism: cd, ph, vr
   const ph = SR.units() * TAU;
   const s: Soldier = {
     id: SOL_IDS.next++ as SoldierId,
-    slot: 0,
+    ai: inControlScope(f, false),
+    slot: k < 0 ? SOL.length : k,
     f,
     def,
     x,
@@ -139,11 +142,7 @@ export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielde
     pyaw: Math.PI,
     pph: ph,
   };
-  if (k < 0) {
-    k = SOL.length;
-    SOL.push(s);
-  } else SOL[k] = s;
-  s.slot = k;
+  SOL[s.slot] = s;
   return s;
 }
 

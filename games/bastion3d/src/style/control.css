@@ -1,0 +1,36 @@
+/* The deputy's ownership plate and compact button below a portrait or beside the group count. */
+.ai-badge {
+  position: absolute;
+  inset: 3px auto auto 3px;
+  padding: 1px 3px;
+  font: 600 11px / 1.25 var(--f-body);
+  color: var(--bone);
+  background: linear-gradient(var(--btn-a), var(--well));
+  border: 1px solid var(--trim);
+  pointer-events: auto;
+  cursor: help;
+}
+.hd-art .ai-badge {
+  inset: auto auto 2px 2px;
+}
+.ugrid .u .ai-badge + .badge {
+  left: auto;
+  right: 4px;
+}
+#sel .handover {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  gap: 5px;
+  padding: 3px 8px;
+  font: 500 12px / 1.2 var(--f-body);
+  white-space: nowrap;
+  & .ic {
+    width: 17px;
+    height: 17px;
+  }
+}
+#sel .handover + .power {
+  margin-top: -16px;
+}

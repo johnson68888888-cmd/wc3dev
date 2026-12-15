@@ -1,6 +1,7 @@
 // Fixed-step simulation entry points: one step, and replaying a recorded command log from a seed.
 import { type Recorded, replayer } from '@wc3dev/core';
 import { aiStep } from '../ai/ai-step.ts';
+import { controlStep } from '../ai/control.ts';
 import { deputyFell } from '../ai/deputy.ts';
 import { hordePlan, hordeQueue, hordeSeal, planMains } from '../ai/horde-wave.ts';
 import { crushStep } from '../boss/tree-crush.ts';
@@ -108,6 +109,7 @@ export function simStep(dt: number): void {
   runSettle();
   visionStep();
   scoutStep();
+  controlStep(SIM_HZ);
   ghoulRefresh(); // last: Ghoul stats follow this step's knight, as a save taken now would rebuild them
   if (G.step % RUN_PERIOD === 0) runPop(popUsed(HUMAN));
 }

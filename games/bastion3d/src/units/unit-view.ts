@@ -35,6 +35,7 @@ import { fireThrowPhase } from './firebearer-pose.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
 import { guardPose, guardSwing } from './guard-pose.ts';
 import { GUARD_RIG, guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
+import { selectionRing } from './selection-ring.ts';
 import { soldierMat } from './soldier-mat.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
 import { torchFrame } from './soldier-torch.ts';
@@ -112,7 +113,7 @@ function updateBlend(s: Soldier, dt: number, lag: number): number {
 
 const RING_MAX = RING.max;
 const ringMesh = new THREE.InstancedMesh(
-  new THREE.RingGeometry(RING.inner, RING.outer, 32).rotateX(-Math.PI / 2),
+  selectionRing(false),
   new THREE.MeshBasicMaterial({
     color: new THREE.Color(...RING.color),
     transparent: true,
@@ -125,6 +126,11 @@ ringMesh.frustumCulled = false;
 showInstances(ringMesh, 0);
 ringMesh.renderOrder = 3;
 scene.add(ringMesh);
+const dashedRing = new THREE.InstancedMesh(selectionRing(true), ringMesh.material, RING_MAX);
+dashedRing.frustumCulled = false;
+showInstances(dashedRing, 0);
+dashedRing.renderOrder = ringMesh.renderOrder;
+scene.add(dashedRing);
 // one-instance InstancedMesh: same shader as the selection rings, so no pipeline of its own
 const enemyRing = new THREE.InstancedMesh(
   ringMesh.geometry,
@@ -150,14 +156,15 @@ function enemyRingUpdate(a: number): void {
   enemyRing.scale.setScalar(ZT[Z.type[i]].rad * Z.sc[i] * UNIT_VIEW.enemyRing.perRad);
 }
 let ringN = 0;
+let dashedN = 0;
 /** Selection ring of radius scale `r` at (x, z), while the pool has room. */
-function ring(x: number, z: number, r: number): void {
-  if (ringN >= RING_MAX) return;
-  setInstance(ringMesh, ringN++, x, groundY(x, z) + RING.y, z, 0, r);
+function ring(x: number, z: number, r: number, ai: boolean): void {
+  if (ringN + dashedN >= RING_MAX) return;
+  setInstance(ai ? dashedRing : ringMesh, ai ? dashedN++ : ringN++, x, groundY(x, z) + RING.y, z, 0, r);
 }
 
 function buildingRing(b: Building): void {
-  if (b.alive) ring(b.x, b.z, b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
+  if (b.alive) ring(b.x, b.z, b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad, b.ai);
 }
 
 /** Per display frame (dt real seconds, gdt game seconds, a = loop.alpha): soldier crowds, rings, markers. */
@@ -169,12 +176,14 @@ export function uRender(dt: number, gdt: number, a: number): void {
   for (const c of allSolCrowds) c.begin();
   glbHeroesBegin(gdt);
   ringN = 0;
+  dashedN = 0;
   footstepsFrame();
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, dt, a, lag);
   wyrmRender(dt, a);
   garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
   if (sel.bs.size) sel.bs.forEach(buildingRing);
   showInstances(ringMesh, ringN);
+  showInstances(dashedRing, dashedN);
   torchFrame(SOL, a, CAM.tx, CAM.tz, nightLook());
   enemyRingUpdate(a);
   queueLines(sel.units);
@@ -250,5 +259,5 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   footstep(s, x, z);
   if (PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp))
     hpPush(x, y + UNIT_VIEW.barY, z, UNIT_VIEW.barW, s.hp / s.def.hp);
-  if (sel.units.has(s)) ring(x, z, 1);
+  if (sel.units.has(s)) ring(x, z, 1, s.ai);
 }

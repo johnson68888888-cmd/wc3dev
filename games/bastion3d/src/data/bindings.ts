@@ -56,6 +56,8 @@ export const BINDING_DEFAULTS = {
   stop: ['key:KeyS'],
   hold: ['key:KeyH'],
   patrol: ['key:KeyP'],
+  ctl: ['key:KeyJ'],
+  ctlAll: ['key:Shift+KeyJ'],
   cancel: ['key:Escape'],
   demolish: ['key:Delete', 'key:Backspace'],
   train: ['key:KeyZ', 'key:KeyX', 'key:KeyG', 'key:KeyY'],

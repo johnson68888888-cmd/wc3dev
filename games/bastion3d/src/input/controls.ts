@@ -15,6 +15,7 @@ import { CAMERA } from '../data/view.ts';
 import { castCheck } from '../heroes/hero-skills.ts';
 import * as act from '../hud/actions.ts';
 import { camBookmark, camHome, focusKey } from '../hud/cam-actions.ts';
+import { controlKey } from '../hud/control-ui.tsx';
 import { hotkeysBlocked } from '../hud/esc.ts';
 import { escPress } from '../hud/esc-press.ts';
 import { pickAround, selHeroAny, skillKey, takeForge, toggleLearnMenu } from '../hud/hero-actions.ts';
@@ -157,6 +158,8 @@ input.on({
   item: live((g) => act.useItem(POT0 + keyIndex('item', g))),
   learnMenu: live(toggleLearnMenu),
   pickArea: live(pickAround),
+  ctl: live((g) => controlKey(false, g.shift)),
+  ctlAll: live((g) => controlKey(true, g.shift)),
   repair: live(act.repairSelected),
   upgrade: live(act.upgradeSelected),
   callWave: live(act.callWave),

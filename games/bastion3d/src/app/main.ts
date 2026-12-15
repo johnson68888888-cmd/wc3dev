@@ -11,6 +11,7 @@ import '../style/go.css';
 import '../style/sel-panel.css';
 import '../style/attrs.css';
 import '../style/sel-group.css';
+import '../style/control.css';
 import '../style/inventory.css';
 import '../style/garrison.css';
 import '../style/status.css';

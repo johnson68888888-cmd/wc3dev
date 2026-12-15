@@ -3,6 +3,7 @@
 import { machineScale, simAllocBytes } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { think } from '../ai/brain.ts';
+import { controlStep } from '../ai/control.ts';
 import { DEPUTY_BRAIN } from '../ai/deputy.ts';
 import { HORDE_BRAIN } from '../ai/horde.ts';
 import { BLD } from '../buildings/buildings.ts';
@@ -17,7 +18,9 @@ import {
 } from '../dev/siege-fixture.ts';
 import { computeFlow } from '../world/flow.ts';
 import { Z } from '../zombies/zombies.ts';
+import { command } from './commands.ts';
 import { CAN_HIT, FLOW_F, HUMAN, hitRow, isEnemy } from './faction.ts';
+import { SIM_HZ } from './sim.ts';
 
 /** Desktop sim budget per 20 Hz step, ms (docs/rules/performance.md); a step that rebuilds the flow field included. */
 const STEP_BUDGET_MS = 4;
@@ -84,6 +87,19 @@ test('faction relation checks over the whole siege crowd', async ({ bench }) => 
 
 /** Most one build-deputy think may take, ms (design/faction-ai.md 4.5: an AI step's peak). */
 const THINK_BUDGET_MS = 0.6;
+
+/** Reserve one tenth of the 0.5 ms average AI step budget (design/autopilot.md §7) for idle checks. */
+const IDLE_BUDGET_MS = 0.05;
+
+test('idle checks with every building in the siege taken over', async ({ bench }) => {
+  deputySiege();
+  const buildings = BLD.filter((b) => b.ai).map((b) => b.id);
+  expect(buildings.length).toBeGreaterThan(0);
+  expect(command({ t: 'ctl', ids: { buildings }, ai: false })).toBe('');
+  const budget = IDLE_BUDGET_MS * machineScale();
+  const ms = (await bench('idle return', () => controlStep(SIM_HZ)).run({ time: 1000 })).latency.p50;
+  expect(ms).toBeLessThan(budget);
+}, 60_000);
 
 test('build deputy thinking over the siege base, walls breaking', async ({ bench }) => {
   deputySiege();

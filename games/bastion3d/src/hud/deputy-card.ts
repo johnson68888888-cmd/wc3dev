@@ -1,10 +1,11 @@
-// The build deputy's buttons on the command center's card: switch it on or off, step through the reserve it keeps.
+// The build deputy's buttons on the command center's card: switch, reserve and return delay.
 
-import { playerDeputy } from '../ai/deputy-cmd.ts';
-import { DEPUTY } from '../data/ai.ts';
+import { playerDeputy, returnSeconds } from '../ai/control-state.ts';
+import { DEPUTY, RETURN_TIMES } from '../data/ai.ts';
 import { command } from '../sim/commands.ts';
 import { report } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
+import { returnHint } from './control-ui.tsx';
 import { msg } from './state.ts';
 
 const keepText = (k: number): string => {
@@ -26,9 +27,28 @@ function nextKeep(): void {
   report(why);
 }
 
+function nextDelay(): void {
+  const delay = RETURN_TIMES[(RETURN_TIMES.indexOf(playerDeputy().delay) + 1) % RETURN_TIMES.length];
+  report(command({ t: 'deputy', delay }));
+}
+
+function delayButton(): CardCmd {
+  const { delay } = playerDeputy();
+  const label =
+    delay === 'default' ? '默认交还' : delay === 'never' ? '不自动还' : delay ? `${delay} 秒交还` : '立即交还';
+  return {
+    act: 'deputyDelay',
+    icon: 'returnTime',
+    name: label,
+    key: '',
+    tip: `自动交还（点击切换） · ${returnHint(returnSeconds('building'))}`,
+    run: nextDelay,
+  };
+}
+
 export function deputyCmds(): CardCmd[] {
   const d = playerDeputy();
-  return [
+  const cmds: CardCmd[] = [
     {
       act: 'deputy',
       icon: 'deputy',
@@ -49,4 +69,6 @@ export function deputyCmds(): CardCmd[] {
       run: nextKeep,
     },
   ];
+  if (d.on) cmds.push(delayButton());
+  return cmds;
 }

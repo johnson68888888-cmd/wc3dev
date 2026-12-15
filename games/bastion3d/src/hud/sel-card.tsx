@@ -2,6 +2,7 @@
 // level badge (a click moves the camera to the unit) and its power under it | name, bars, attributes and the status row
 // | 攻击 and 护甲 over a small stat table | slots.
 import type { ComponentChildren, JSX } from 'preact';
+import { ControlBadge, ControlButton } from './control-ui.tsx';
 import { Icon, type IconName } from './icons/icon.tsx';
 import type { TipRow } from './stat-tip.ts';
 import { type TipContent, tipHandlers, tipOf } from './tooltip.tsx';
@@ -79,6 +80,7 @@ export function CombatCol(p: { atk?: BigStat; arm?: BigStat; rows: readonly Stat
 export interface SelCardProps {
   icon: IconName;
   foe?: boolean;
+  managed?: 'building' | 'soldier' | 'hero';
   /** shown only on the portrait badge */
   level?: number;
   name: string;
@@ -108,6 +110,7 @@ function Portrait(p: SelCardProps): JSX.Element {
   const inner = (
     <>
       <Icon name={p.icon} />
+      {p.managed && <ControlBadge kind={p.managed} />}
       {p.level !== undefined && <b class="lvb num">{p.level}</b>}
     </>
   );
@@ -120,6 +123,7 @@ function Portrait(p: SelCardProps): JSX.Element {
       ) : (
         <div class={cls}>{inner}</div>
       )}
+      {!p.foe && <ControlButton />}
       {p.power !== undefined && (
         <div class="power" {...tipHandlers(POWER_TIP)}>
           战力 <b class="num">{p.power}</b>

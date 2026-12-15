@@ -18,6 +18,7 @@ import type { Soldier } from '../units/units.ts';
 import { zombiePower } from '../zombies/zombie-breakdown.ts';
 import { Z } from '../zombies/zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
+import { ControlBadge, ControlButton } from './control-ui.tsx';
 import { HeroPanel } from './hero-panel.tsx';
 import { groupKey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
@@ -37,6 +38,7 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
   const c = soldierCombat(s, s.order.kind);
   return (
     <SelCard
+      managed={s.ai ? 'soldier' : undefined}
       icon={s.def.key}
       name={s.def.name}
       kind={rankName(s.kills) || undefined}
@@ -67,6 +69,7 @@ export type Cell = {
   name: string;
   f: number;
   badge?: number;
+  managed?: 'hero' | 'building' | 'soldier';
   /** rank stars of a soldier */
   stars?: number;
   pick: (drop: boolean) => void;
@@ -76,14 +79,28 @@ export type Cell = {
 const F_STEPS = 50;
 const quantF = (f: number): number => Math.round(Math.min(1, Math.max(0, f)) * F_STEPS);
 
-type CellProps = { c: Cell; icon: IconName; q: number; on: boolean; badge: number; stars: number };
+type CellProps = {
+  c: Cell;
+  managed: Cell['managed'];
+  icon: IconName;
+  q: number;
+  on: boolean;
+  badge: number;
+  stars: number;
+};
 
 /** One grid button; re-renders only when its icon, health step, badge or active-kind highlight changes. */
 class CellButton extends Component<CellProps> {
   override shouldComponentUpdate(n: CellProps): boolean {
     const p = this.props;
     return (
-      n.c !== p.c || n.icon !== p.icon || n.q !== p.q || n.on !== p.on || n.badge !== p.badge || n.stars !== p.stars
+      n.c !== p.c ||
+      n.managed !== p.managed ||
+      n.icon !== p.icon ||
+      n.q !== p.q ||
+      n.on !== p.on ||
+      n.badge !== p.badge ||
+      n.stars !== p.stars
     );
   }
 
@@ -103,6 +120,7 @@ class CellButton extends Component<CellProps> {
         onClick={this.click}
       >
         <Icon name={c.icon} />
+        {c.managed && <ControlBadge kind={c.managed} />}
         {badge ? <b class="badge num">{badge}</b> : null}
         {stars ? <b class="stars">{'★'.repeat(stars)}</b> : null}
         <i class={`hpb ${hpTone(q / F_STEPS)}`} style={{ '--f': q / F_STEPS }} />
@@ -119,6 +137,7 @@ function CellGrid({ cells }: { cells: readonly Cell[] }): JSX.Element {
         <CellButton
           key={c.id}
           c={c}
+          managed={c.managed}
           icon={c.icon}
           q={quantF(c.f)}
           on={c.def.key === key}
@@ -159,6 +178,7 @@ export function GroupPanel(p: { noun: string; cells: readonly Cell[]; rows: read
           <small>
             {p.cells.length} {p.noun}
           </small>
+          <ControlButton />
           {kinds}
         </header>
         <CellGrid cells={p.cells} />
@@ -194,6 +214,7 @@ function soldierCell(s: Soldier): Cell {
     c.name = s.def.name;
   }
   c.f = s.hp / s.def.hp;
+  c.managed = s.ai ? (s.def.hero ? 'hero' : 'soldier') : undefined;
   c.stars = rankOf(s.kills);
   return c;
 }

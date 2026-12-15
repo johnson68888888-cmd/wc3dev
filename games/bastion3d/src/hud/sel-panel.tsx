@@ -73,6 +73,7 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
   const top = maxLevel(b.def.key);
   return (
     <SelCard
+      managed={b.ai ? 'building' : undefined}
       icon={b.def.key}
       level={top > 1 ? b.lv : undefined}
       name={b.def.name}
@@ -122,6 +123,7 @@ function buildingCell(b: Building): Cell {
     c.name = b.def.name;
   }
   c.f = b.hp / b.mhp;
+  c.managed = b.ai ? 'building' : undefined;
   c.badge = b.queue.length;
   return c;
 }

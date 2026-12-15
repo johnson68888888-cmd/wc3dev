@@ -1,12 +1,12 @@
 // Settings 按键 tab: rebindable keys grouped into four structured category cards; clashes swap, fixed keys refuse.
 import { signal } from '@preact/signals';
-import { captureKey, keyLabel } from '@wc3dev/input';
+import { captureKey } from '@wc3dev/input';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { rebindInputLive } from '../app/engine-bridge.ts';
 import { slotId } from '../app/prefs.ts';
 import { KEY_GROUPS, KEY_SLOTS, type KeyGroup, type KeySlot } from '../data/settings.ts';
-import { BINDINGS, rebindKey, resetKeys } from '../input/keymap.ts';
+import { bindingLabel, rebindKey, resetKeys } from '../input/keymap.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { refresh, tick } from './state.ts';
 
@@ -21,7 +21,7 @@ const GROUP_ICON: Record<KeyGroup, IconName> = {
 const waiting = signal<KeySlot | null>(null);
 const note = signal('');
 
-const label = (s: KeySlot): string => keyLabel(BINDINGS, s.action, s.n);
+const label = (s: KeySlot): string => bindingLabel(s.action, s.n);
 
 function changed(): void {
   rebindInputLive();
@@ -42,6 +42,10 @@ export const stopKeyWait = (): void => wait(null);
 
 function bind(s: KeySlot, code: string): void {
   cancel = null;
+  if (s.action === 'ctlAll' && (code === 'ShiftLeft' || code === 'ShiftRight')) {
+    wait(s);
+    return;
+  }
   waiting.value = null;
   if (code === 'Escape') {
     note.value = '';
@@ -76,7 +80,7 @@ export function KeyList(): JSX.Element {
                     aria-pressed={waiting.value === s ? 'true' : 'false'}
                     onClick={() => wait(waiting.value === s ? null : s)}
                   >
-                    {waiting.value === s ? '按下新按键…' : label(s)}
+                    {waiting.value !== s ? label(s) : s.action === 'ctlAll' ? 'Shift + …' : '按下新按键…'}
                   </button>
                 </label>
               ))}

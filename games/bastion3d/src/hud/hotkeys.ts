@@ -3,11 +3,11 @@ import { keyLabel } from '@wc3dev/input';
 import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
 import { SKILL } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
-import { BINDINGS } from '../input/keymap.ts';
+import { BINDINGS, bindingLabel } from '../input/keymap.ts';
 import { heroKindDef } from '../sim/game-state.ts';
 
 /** Key-cap name of an action's first key ('' when it has none). */
-export const hotkey = (action: keyof typeof BINDINGS): string => keyLabel(BINDINGS, action);
+export const hotkey = (action: keyof typeof BINDINGS): string => bindingLabel(action);
 export const buildKey = (k: BuildingKey): string =>
   keyLabel(BINDINGS, 'build', (BUILD_ORDER as readonly BuildingKey[]).indexOf(k));
 /** Key of the nth unit a building trains. */

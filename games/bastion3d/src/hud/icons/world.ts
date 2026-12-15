@@ -171,6 +171,7 @@ export const WORLD_ICON = {
     d: 'M8 3 H18 V9 Q18 12.5 13 13.5 Q8 12.5 8 9 Z M8 7 H18 M5 23 L12 16 M9.5 13.5 L14.5 18.5 M21 23 L13.5 15.5',
     f: 'M8 3 H18 V9 Q18 12.5 13 13.5 Q8 12.5 8 9 Z',
   },
+  returnTime: { d: `${o(13, 13, 9)} M13 7 V13 L17 16`, c: 'gold' },
   /** deputy reserve: coins kept under a line */
   keep: { d: `${o(13, 17, 6, 2.5)} M7 17 V20 Q13 25 19 20 V17 M4 9 H22 M13 3 V9 M10 6 L13 9 L16 6`, c: 'gold' },
   // resources (top bar)

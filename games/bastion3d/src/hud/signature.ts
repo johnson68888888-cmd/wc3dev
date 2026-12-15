@@ -1,11 +1,13 @@
 // HUD change signature: a hash of what the polled HUD parts read from game objects, computed without allocating, so
 // the refresh timer re-renders only when it changed. Signals and refresh() after UI actions bypass it.
 
+import { playerDeputy } from '../ai/control-state.ts';
 import { Snd } from '../audio/sound.ts';
 import { BOSS } from '../boss/boss-state.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { place } from '../buildings/place.ts';
 import { repairSlowed } from '../buildings/repair.ts';
+import { RETURN_TIMES } from '../data/ai.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
 import { STONE_KEYS } from '../data/stones.ts';
@@ -39,6 +41,7 @@ function mixText(s: string): void {
 
 function mixSoldier(s: Soldier): void {
   mix(s.id);
+  mix(+s.ai);
   mix(Math.ceil(s.hp));
   mix(s.kills);
   mix(s.cd > 0 ? 1 : 0);
@@ -51,6 +54,7 @@ function mixSoldier(s: Soldier): void {
 
 function mixBuilding(b: Building): void {
   mix(b.id);
+  mix(+b.ai);
   mix(Math.ceil(b.hp));
   mix(Math.ceil(b.mhp));
   mix(b.lv);
@@ -73,6 +77,7 @@ function mixHero(): void {
   const hu = heroUnit();
   mix(o.summoned ? 1 : 0);
   mix(hu ? Math.ceil(hu.hp) : -1);
+  mix(hu?.ai ? 1 : 0);
   mix(o.level);
   mix(o.xp);
   mix(o.slot);
@@ -103,6 +108,12 @@ function mixHero(): void {
 }
 
 function mixSel(): void {
+  if (sel.bs.size) {
+    const d = playerDeputy();
+    mix(+d.on);
+    mix(d.keep);
+    mix(RETURN_TIMES.indexOf(d.delay));
+  }
   mix(sel.units.size);
   mix(sel.bs.size);
   sel.units.forEach(mixSoldier);
