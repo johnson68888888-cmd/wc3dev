@@ -1,5 +1,5 @@
 // Projectiles (arrows, ballista bolts, catapult stones): flight toward a zombie, hit or splash on arrival. Sim only.
-import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
+import { hypot, lerp } from '@wc3dev/core';
 import { BOON_VAL } from '../data/boons.ts';
 import { ATTACK_TYPES, type AtkType, highGroundMul, SPELL_ATK } from '../data/damage.ts';
 import { FLIGHT } from '../data/game.ts';
@@ -10,10 +10,8 @@ import { SRC, setSrc } from '../meta/run-stats.ts';
 import { boonCount } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
-import { windAt } from '../weather/wind-sim.ts';
-import { CELL, cellIdx, gBlock } from '../world/grid.ts';
+import { CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { shotCellBlocked } from '../world/vision.ts';
 import { noiseAt } from '../zombies/noise.ts';
@@ -21,65 +19,17 @@ import { zStatusAdd } from '../zombies/status.ts';
 import { zDamage, zDamageArea, zDodges } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { firePotBurst } from './firebearer.ts';
+import { foeLand, foeTrack } from './proj-foe.ts';
+import { drift, launch, P, type ProjOpts, TK } from './proj-store.ts';
 import { rankPromote } from './soldier-rank.ts';
 import { SOL, type Soldier } from './units.ts';
 
-export const PROJ_MAX = 600;
-// module constant for the per-projectile flight (docs/rules/performance.md)
+export { P, PROJ_MAX, type ProjOpts, type ProjSave } from './proj-store.ts';
+
+// module constants for the per-projectile flight (docs/rules/performance.md)
 const { hitY: HIT_Y } = FLIGHT;
 const { k: STONE_K } = WIND_PROJ.stone;
 const { k: ARROW_K } = WIND_PROJ.arrow;
-const F = Float64Array;
-const P_COLS = {
-  /** start, target and current position; o* = position one step ago (the view orients arrows with it) */
-  sx: F,
-  sy: F,
-  sz: F,
-  tx: F,
-  tz: F,
-  x: F,
-  y: F,
-  z: F,
-  ox: F,
-  oy: F,
-  oz: F,
-  /** target zombie row (-1 once it died) and id (rows move when zombies are removed) */
-  zi: Int32Array,
-  zid: Int32Array,
-  spd: F,
-  arc: F,
-  /** flight progress 0..1 */
-  t: F,
-  dmg: F,
-  /** attack type, as its ATTACK_TYPES index */
-  atk: Uint8Array,
-  /** 1: a critical shot (its hit shows as one) */
-  crit: Uint8Array,
-  splash: F,
-  scale: F,
-  /** 1: drawn as a round rock (catapult stone) instead of an arrow */
-  rock: Uint8Array,
-  /** shooter's SOL slot (-1: a building) and id: a kill counts for that soldier if the slot still holds it */
-  own: Int32Array,
-  oid: Int32Array,
-  /** the shooter's faction: its splash hits only zombies that faction may attack (sim/faction.ts) */
-  f: Uint8Array,
-} as const satisfies PackedSchema;
-export type ProjSave = PackedSave<typeof P_COLS>;
-/** Projectiles in flight: packed rows 0..P.n-1. */
-export const P: Packed<typeof P_COLS> = createPacked(P_COLS, PROJ_MAX);
-
-/** spd m/s; arc: peak height above the straight line, m (default grows with distance); splash radius, m. */
-export interface ProjOpts {
-  spd: number;
-  arc?: number;
-  splash?: number;
-  scale?: number;
-  rock?: boolean;
-  sound?: boolean;
-  /** loudness: multiplies ZOMBIE.noiseR (1 when absent); a silent shot (`sound: false`) makes none */
-  noise?: number;
-}
 
 /** Row of projectile i's target while it lives (followed when its row moves); -1 for good once it dies. */
 function target(i: number): number {
@@ -87,14 +37,6 @@ function target(i: number): number {
   const zi = zRowOf(P.zid[i], P.zi[i]);
   P.zi[i] = zi >= 0 && Z.state[zi] !== ZSTATE.dying ? zi : -1;
   return P.zi[i];
-}
-
-/** Moves projectile i's landing point (tx, tz) downwind by k × wind strength × its flight distance. */
-function drift(i: number, k: number): void {
-  const w = windAt(G.time);
-  const d = hypot(P.tx[i] - P.sx[i], P.tz[i] - P.sz[i]) * k * w.amp;
-  P.tx[i] += Math.cos(w.dir) * d;
-  P.tz[i] += Math.sin(w.dir) * d;
 }
 
 /**
@@ -115,48 +57,18 @@ export function fireProj(
 ): void {
   const i = P.add();
   if (i < 0) return;
-  P.f[i] = f;
-  const tx = Z.x[zi];
-  const tz = Z.z[zi];
-  const dist = hypot(tx - sx, tz - sz) + 0.01;
-  const scale = o.scale ?? 1;
-  const base = groundY(sx, sz);
-  const gy = sy + base;
-  P.sx[i] = sx;
-  P.x[i] = sx;
-  P.ox[i] = sx;
-  P.sy[i] = gy;
-  P.y[i] = gy;
-  P.oy[i] = gy;
-  P.sz[i] = sz;
-  P.z[i] = sz;
-  P.oz[i] = sz;
-  P.tx[i] = tx;
-  P.tz[i] = tz;
   P.zi[i] = zi;
   P.zid[i] = Z.id[zi];
-  if (o.rock) drift(i, STONE_K);
-  P.spd[i] = o.spd;
-  P.arc[i] = o.arc ?? Math.min(FLIGHT.arcMax, dist * FLIGHT.arcPerM);
-  P.t[i] = 0;
-  P.dmg[i] = dmg * highGroundMul(base - groundY(tx, tz));
-  P.atk[i] = ATTACK_TYPES.indexOf(atk);
-  P.crit[i] = crit ? 1 : 0;
-  P.splash[i] = o.splash ?? 0;
-  P.scale[i] = scale;
-  P.rock[i] = o.rock ? 1 : 0;
-  P.own[i] = own;
-  P.oid[i] = own >= 0 ? SOL[own].id : 0;
-  if (o.sound === false) return;
-  EV.emit(E.projFired, sx, sy, sz, scale);
-  noiseAt(sx, sz, o.noise ?? 1);
+  P.tk[i] = TK.zombie;
+  launch(i, sx, sy, sz, Z.x[zi], Z.z[zi], dmg, atk, o, own, crit, f);
 }
 
 /** Moves projectile i one step; true when it arrived. */
 function fly(i: number, dt: number): boolean {
   const homing = P.zi[i] >= 0;
   const zi = target(i);
-  if (zi >= 0) {
+  if (P.tk[i] !== TK.zombie) foeTrack(i);
+  else if (zi >= 0) {
     P.tx[i] = Z.x[zi];
     P.tz[i] = Z.z[zi];
     if (P.rock[i] === 1) drift(i, STONE_K);
@@ -194,7 +106,8 @@ function blockedInFlight(i: number): boolean {
     const x = lerp(P.ox[i], P.x[i], f);
     const z = lerp(P.oz[i], P.z[i], f);
     const c = cellIdx(x, z);
-    if (c < 0 || c === goal || hypot(x - P.sx[i], z - P.sz[i]) < NEAR) continue;
+    if (c < 0 || c === goal || (P.tk[i] === TK.bld && gBld[c] === P.ti[i]) || hypot(x - P.sx[i], z - P.sz[i]) < NEAR)
+      continue;
     const high = gBlock[c] === TREE && highGroundMul(groundY(P.sx[i], P.sz[i]) - groundY(P.tx[i], P.tz[i])) > 1;
     if (!shotCellBlocked(c, c0, high)) continue;
     P.y[i] = lerp(P.oy[i], P.y[i], f);
@@ -211,6 +124,7 @@ function explode(i: number, x: number, z: number, splash: number): void {
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
   const bolt = P.own[i] < 0 && P.rock[i] === 0 ? target(i) : -1; // a ballista bolt's zombie (stones never chain)
   zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i]);
+  if (P.tk[i] !== TK.zombie) foeLand(i);
   if (bolt >= 0) buildingHit(bolt);
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
   if (s?.id === P.oid[i] && s.def.key === 'firebearer') firePotBurst(x, z);
@@ -231,13 +145,21 @@ export function stepProjs(dt: number): void {
       explode(i, x, z, splash);
       EV.emit(E.splash, x, 0, z, splash);
       noiseAt(x, z, ZOMBIE.noiseImpact);
-    } else if (!stopped && target(i) >= 0 && !zDodges(P.zi[i])) land(i);
+    } else if (!stopped) land(i);
     P.remove(i);
   }
 }
 
-/** Projectile i hits its zombie (an owner that died and was replaced since gets no credit). */
+/**
+ * Projectile i hits its target unless its zombie is gone or dodges (an owner that died and was replaced since gets no
+ * credit).
+ */
 function land(i: number): void {
+  if (P.tk[i] !== TK.zombie) {
+    foeLand(i);
+    return;
+  }
+  if (target(i) < 0 || zDodges(P.zi[i])) return;
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
   strike(P.zi[i], P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType, P.crit[i] === 1, s?.id === P.oid[i] ? s : undefined);
 }

@@ -217,6 +217,11 @@ const ART: Readonly<Record<string, ArtTile>> = {
   bladestorm: SKILLS_EXTRA.cleave,
   'art:blademaster': ITEMS_RARE['special:blade'],
   dock: BUILDINGS.shop,
+  // the horde's buildings: stand-ins until they get portraits of their own
+  hive: MONSTERS['foe:boss'],
+  nest: MONSTERS['foe:fat'],
+  spike: COMBAT['atk:pierce'],
+  pool: MONSTERS['foe:elite'],
 };
 
 /** Returns the painterly WebP atlas tile for `name`, or undefined for pure vector UI icons. */

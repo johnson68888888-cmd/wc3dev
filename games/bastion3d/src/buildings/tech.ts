@@ -7,7 +7,7 @@ import { FACTIONS } from '../data/factions.ts';
 import type { UnitDef } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
 import { gSite } from '../scenario/layer-gen.ts';
-import { holds } from '../sim/faction.ts';
+import { FOE_TERR, holds, isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { canPay } from '../sim/wallet.ts';
@@ -55,7 +55,8 @@ function cellWhy(f: number, def: BuildingDef, c: number): string {
   if (c < 0) return why('offMap');
   if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
   if (gSite[c]) return why('siteHere');
-  if (def.key !== 'cc' && FACTIONS[f].terr === 'ring' && !holds(terrData, c, f)) return why('outTerr');
+  if (terrData[c] & FOE_TERR[f]) return why('foeTerr');
+  if (!def.seed && FACTIONS[f].terr !== 'none' && !holds(terrData, c, f)) return why('outTerr');
   return '';
 }
 
@@ -116,5 +117,18 @@ export function foundBaseCheck(x: number, z: number): string {
 export const buildCheck = (f: number, def: BuildingDef, fp: Footprint, ignoreCost = false): string => {
   if (!FACTIONS[f].builds.includes(def.key)) return why('notBuilder');
   if (!G.founded) return def.key === 'cc' ? foundBaseCheck(fp.cx, fp.cz) : why('needBase');
-  return reqMissing(f, def) || placeCheck(f, def, fp, ignoreCost);
+  return reqMissing(f, def) || foeNear(f, def, fp) || placeCheck(f, def, fp, ignoreCost);
 };
+
+/** foeNear: an enemy building stands within def.foeGap m of footprint fp (edge to edge, Chebyshev), else ''. */
+function foeNear(f: number, def: BuildingDef, fp: Footprint): string {
+  const gap = def.foeGap;
+  if (!gap) return '';
+  const near = BLD.some(
+    (b) =>
+      b.alive &&
+      isEnemy(f, b.f) &&
+      Math.max(Math.abs(b.x - fp.cx), Math.abs(b.z - fp.cz)) < gap + (b.def.w + def.w) / 2,
+  );
+  return near ? why('foeNear') : '';
+}

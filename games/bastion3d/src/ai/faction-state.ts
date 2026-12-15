@@ -50,6 +50,8 @@ export interface Horde {
   picks: number[];
   /** slot k: zombies with Z.sq = k + 1 */
   sq: Squad[];
+  /** the whole faction: it also raises nests, towers and pools (design/horde-buildings.md) */
+  full: boolean;
 }
 
 export interface FactionState {
@@ -62,22 +64,26 @@ export interface FactionState {
 const freshDeputy = (): Deputy => ({ on: false, style: 'balanced', keep: DEPUTY.keepDefault, ruins: [] });
 
 /** A commander that has seen nothing yet, its squads all walking. */
-export const freshHorde = (): Horde => ({
+export const freshHorde = (full = false): Horde => ({
   seen: [],
   last: -1,
   picks: [],
   sq: Array.from({ length: SQUADS }, () => ({ side: 0, hold: false, rally: -1, t: -1 })),
+  full,
 });
 
 /** Whether the commander sends the horde in a game with these rules and difficulty (else fixed waves). */
 const hordeOn = (r: GameRules, diff: number): boolean =>
-  r.horde === 'commander' || (r.horde === 'auto' && diff >= HORDE.autoFrom);
+  r.horde === 'commander' || hordeFullOn(r, diff) || (r.horde === 'auto' && diff >= HORDE.autoFrom);
+/** Whether the horde also raises its nests (design/horde-buildings.md): the whole faction. */
+const hordeFullOn = (r: GameRules, diff: number): boolean =>
+  r.horde === 'full' || (r.horde === 'auto' && diff >= HORDE.fullFrom);
 
 export function freshFactions(rules: GameRules, diff: number): FactionState[] {
   return Array.from({ length: FACTION_COUNT }, (_, f) => ({
     mem: freshMemory(),
     touch: { step: -1, ids: [], cells: [] },
     deputy: f === FACTION.player ? freshDeputy() : null,
-    horde: f === FACTION.horde && hordeOn(rules, diff) ? freshHorde() : null,
+    horde: f === FACTION.horde && hordeOn(rules, diff) ? freshHorde(hordeFullOn(rules, diff)) : null,
   }));
 }

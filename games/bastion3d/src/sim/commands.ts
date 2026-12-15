@@ -135,7 +135,8 @@ type CmdBody =
 export type Cmd = CmdBody & { f?: FactionId };
 
 type World = typeof G;
-const bld = (id: BuildingId): Building | undefined => BLD[id];
+/** Building `id` when it is the player's (the commands other than `build` act on the player's things only). */
+const bld = (id: BuildingId): Building | undefined => (BLD[id]?.f === HUMAN ? BLD[id] : undefined);
 const alive = (id: BuildingId): Building | undefined => (bld(id)?.alive ? bld(id) : undefined);
 const soldiers = (ids: readonly SoldierId[]) => SOL.filter((s) => s.alive && ids.includes(s.id));
 const buildings = (ids: readonly BuildingId[]): Building[] => ids.map(bld).filter((b) => b !== undefined);

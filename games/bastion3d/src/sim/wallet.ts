@@ -1,19 +1,22 @@
-// Paying from a faction's wallet (sim/game-state.ts G.wallet): can it afford a gold and wood cost, pay it, refund it;
-// the player's funds for the placement preview.
+// Paying from a faction's wallet (sim/game-state.ts G.wallet): can it afford a cost (gold, wood, essence), pay it,
+// refund it; the player's funds for the placement preview.
 
+import type { Cost } from '../data/def-shape.ts';
 import { HUMAN } from './faction.ts';
-import { G, type Wallet, wallet } from './game-state.ts';
-
-type GoldWood = Readonly<Pick<Wallet, 'gold' | 'wood'>>;
+import { G, wallet } from './game-state.ts';
 
 /** Faction f has `n` times cost c. */
-export const canPay = (f: number, c: GoldWood, n = 1): boolean =>
-  wallet(f).gold >= c.gold * n && wallet(f).wood >= c.wood * n;
+export const canPay = (f: number, c: Readonly<Cost>, n = 1): boolean => {
+  const w = wallet(f);
+  return w.gold >= c.gold * n && w.wood >= c.wood * n && w.essence >= (c.essence ?? 0) * n;
+};
 
 /** Faction f pays cost c (a negative `sign` gives it back). */
-export function pay(f: number, c: GoldWood, sign = 1): void {
-  G.wallet[f].gold -= c.gold * sign;
-  G.wallet[f].wood -= c.wood * sign;
+export function pay(f: number, c: Readonly<Cost>, sign = 1): void {
+  const w = G.wallet[f];
+  w.gold -= c.gold * sign;
+  w.wood -= c.wood * sign;
+  w.essence -= (c.essence ?? 0) * sign;
 }
 
 const funds = { gold: 0, wood: 0, popCap: 0, step: 0 };

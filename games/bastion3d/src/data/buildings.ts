@@ -1,33 +1,11 @@
 // Building numbers: cost, hp, build time, economy, weapons (upgrade levels: upgrades.ts). Balance changes go here.
 import { withKeys } from '@wc3dev/core';
-import { buildingDef, type Cost, type WeaponStats } from './def-shape.ts';
+import { type BuildingDef, buildingDef, type Cost, type WeaponStats } from './def-shape.ts';
 import { HERO_KINDS, HEROES } from './hero.ts';
+import { HORDE_TABLE } from './horde-buildings.ts';
 import { OIL } from './oil.ts';
-import type { UnitKey } from './units.ts';
 
-export type { Cost, WeaponStats };
-export interface BuildingDef extends Cost, WeaponStats {
-  key: BuildingKey;
-  requires?: readonly string[];
-  name: string;
-  sight: number;
-  w: number;
-  hp: number;
-  bt: number;
-  pop?: number;
-  ig?: number;
-  iw?: number;
-  terr: number;
-  h: number;
-  wall?: boolean;
-  trains?: readonly UnitKey[];
-  shop?: boolean;
-  flammable?: number;
-  light?: boolean;
-  garrison?: number;
-  water?: boolean;
-  note?: string;
-}
+export type { BuildingDef, Cost, WeaponStats };
 
 const TABLE = {
   cc: {
@@ -45,6 +23,7 @@ const TABLE = {
     h: 7,
     garrison: 4,
     light: true,
+    seed: true,
     note: '营地核心。被摧毁即失败。',
   },
   house: {
@@ -268,6 +247,7 @@ const TABLE = {
     light: true,
     note: '火光照亮四周：20 米视野夜里不缩小，提供温暖与夜间瞄准照明。',
   },
+  ...HORDE_TABLE,
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
 export type BuildingKey = keyof typeof TABLE;
 const KEYED = withKeys(TABLE);

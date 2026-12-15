@@ -8,7 +8,9 @@ import { bUpdate } from '../buildings/building-step.ts';
 import { BLD, BLD_HOOK } from '../buildings/buildings.ts';
 import { collapseAt, releaseHouse } from '../buildings/collapse.ts';
 import { garrisonStep } from '../buildings/garrison.ts';
+import { rotStep } from '../buildings/rot.ts';
 import { rubbleStep } from '../buildings/rubble.ts';
+import { scoutStep } from '../buildings/scout.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { FLOW_DEF } from '../data/zombies.ts';
 import { fireStep } from '../fire/fire-spread.ts';
@@ -86,6 +88,7 @@ export function simStep(dt: number): void {
   crushStep(dt);
   wetStep(dt);
   fireStep(dt);
+  rotStep(dt);
   regrowStep();
   rubbleStep(BLD, dt);
   lightningStep(dt);
@@ -104,6 +107,7 @@ export function simStep(dt: number): void {
   setStep();
   runSettle();
   visionStep();
+  scoutStep();
   ghoulRefresh(); // last: Ghoul stats follow this step's knight, as a save taken now would rebuild them
   if (G.step % RUN_PERIOD === 0) runPop(popUsed(HUMAN));
 }

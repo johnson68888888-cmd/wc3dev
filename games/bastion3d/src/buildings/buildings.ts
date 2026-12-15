@@ -6,12 +6,13 @@ import { type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
 import type { FactionId } from '../data/factions.ts';
 import { materialMul } from '../data/material.ts';
 import { BUILD_NOISE } from '../data/noise-carry.ts';
-import type { UnitKey } from '../data/units.ts';
+import { ARMOR_K, type UnitKey } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
+import { ZOMBIE } from '../data/zombies.ts';
 import { runBuilt, runLost } from '../meta/run-stats.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
-import { builderOf } from '../sim/faction.ts';
+import { builderOf, HUMAN, isAlly } from '../sim/faction.ts';
 import { DEV, G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, wallTouched } from '../world/grid.ts';
@@ -60,6 +61,10 @@ export interface Building {
   garHp: number[];
   garKills: number[];
   garCd: number[];
+  /** radius (m) its spreading ground reaches now (buildings/rot.ts; grows while it stands, shrinks once it fell) */
+  claim: number;
+  /** the person at this computer's side has seen it (their own always): an enemy's shows from then on */
+  seen: boolean;
 }
 
 export interface Footprint {
@@ -113,7 +118,7 @@ export function placeBuilding(
 ): Building {
   const def: BuildingDef = BDEF[key];
   const fp = footprint(def, x, z);
-  const mhp = Math.round(def.hp * bldHpMul(!!(def.wall || def.range)));
+  const mhp = Math.round(def.hp * (isAlly(HUMAN, f) ? bldHpMul(!!(def.wall || def.range)) : 1));
   const b: Building = {
     id: BLD.length as BuildingId,
     f,
@@ -121,7 +126,7 @@ export function placeBuilding(
     x: fp.cx,
     z: fp.cz,
     cells: fp.cells,
-    hp: instant ? mhp : Math.max(1, mhp * BLD_RULES.siteHp),
+    hp: instant ? mhp : Math.max(1, mhp * (def.siteHp ?? BLD_RULES.siteHp)),
     mhp,
     lv: 1,
     st: def,
@@ -148,6 +153,8 @@ export function placeBuilding(
     garHp: garCol(def),
     garKills: garCol(def),
     garCd: garCol(def),
+    claim: 0,
+    seen: isAlly(HUMAN, f),
   };
   BLD.push(b);
   for (const c of fp.cells) {
@@ -158,7 +165,7 @@ export function placeBuilding(
   if (def.wall) wallTouched(b.id);
   if (!instant) {
     EV.emit(E.placed, b.x, 0, b.z, 0, b.id);
-    runBuilt();
+    if (b.f === HUMAN) runBuilt();
   } else onBuildingDone(b);
   FLOW.dirty = true;
   return b;
@@ -176,13 +183,14 @@ function onBuildingDone(b: Building): void {
   G.dirtyEco = true;
 }
 
-/** Construction progress; hp grows with it (scaled by G.rules.buildSpeed). */
+/** Construction progress; hp grows with it (the player's side scaled by G.rules.buildSpeed, and noisy at night). */
 export function constructStep(b: Building, dt: number): void {
-  const eff = dt * G.rules.buildSpeed;
+  const mine = isAlly(HUMAN, b.f);
+  const eff = dt * (mine ? G.rules.buildSpeed : 1);
   const before = Math.floor(b.prog * BUILD_NOISE.steps);
   b.prog = Math.min(1, b.prog + eff / b.def.bt);
-  if (G.night && Math.floor(b.prog * BUILD_NOISE.steps) !== before) noiseAt(b.x, b.z, BUILD_NOISE.loud);
-  b.hp = Math.min(b.mhp, b.hp + (b.mhp * (1 - BLD_RULES.siteHp) * eff) / b.def.bt);
+  if (mine && G.night && Math.floor(b.prog * BUILD_NOISE.steps) !== before) noiseAt(b.x, b.z, BUILD_NOISE.loud);
+  b.hp = Math.min(b.mhp, b.hp + (b.mhp * (1 - (b.def.siteHp ?? BLD_RULES.siteHp)) * eff) / b.def.bt);
   if (b.def.wall) wallTouched(b.id);
   if (b.prog < 1) return;
   b.hpAtDone = b.hp / b.mhp;
@@ -190,10 +198,15 @@ export function constructStep(b: Building, dt: number): void {
 }
 
 // ---------------------------------------------------------------- damage / destruction
-/** Damages building b by an atk hit of dmg, scaled by the building armor type and material. */
+/** Damage multiplier of an atk hit on b: its armor type and value (data/units.ts ARMOR_K), and its material. */
+const bTakeMul = (b: Building, atk: AtkType): number =>
+  (dmgMul(atk, b.def.armorType ?? BUILDING_ARMOR) * materialMul(b.def.key, atk)) / (1 + (b.def.armor ?? 0) * ARMOR_K);
+
+/** Damages building b by an atk hit of dmg, scaled by its armor and material. */
 export function bDamage(b: Building, dmg: number, atk: AtkType): void {
-  if (!b.alive || DEV.god) return;
-  b.hp -= dmg * dmgMul(atk, BUILDING_ARMOR) * materialMul(b.def.key, atk) * garrisonTake(b) * wallSetTake();
+  if (!b.alive || (DEV.god && isAlly(HUMAN, b.f))) return;
+  b.hp -= dmg * bTakeMul(b, atk) * garrisonTake(b) * (isAlly(HUMAN, b.f) ? wallSetTake() : 1);
+  if (b.def.alarm && G.time - b.hitT >= 1) noiseAt(b.x, b.z, b.def.alarm / ZOMBIE.noiseR);
   b.hitT = G.time;
   if (b.def.wall) wallTouched(b.id);
   EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
@@ -241,7 +254,7 @@ export function bDestroy(b: Building, quiet = false): void {
   if (quiet) return;
   EV.emit(E.bldDestroyed, b.x, 0, b.z, 0, b.id);
   BLD_HOOK.fell(b);
-  runLost(!!b.def.wall);
+  if (b.f === HUMAN) runLost(!!b.def.wall);
   if (b.def.key === 'house') {
     const n = BLD_RULES.houseZombies;
     BLD_HOOK.release(b, n, BLD_RULES.houseSpread);

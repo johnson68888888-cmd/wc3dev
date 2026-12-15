@@ -38,7 +38,7 @@ export function buildingInfo(d: BuildingDef): string {
   if (d.key === 'house') s += `被攻破时涌出 ${R.houseZombies} 只行尸。`;
   if (d.trains && d.key !== 'altar')
     s += `训练${d.trains.map((k, i) => `${UDEF[k].name}（${trainKey(i)}）`).join('和')}。`;
-  return `${s}护甲：${ARMOR_NAME[BUILDING_ARMOR]}。`;
+  return `${s}护甲：${ARMOR_NAME[d.armorType ?? BUILDING_ARMOR]}${d.armor ? ` ${d.armor}` : ''}。`;
 }
 
 /** A building's short type under its name: wall, defence, army, economy or support. */

@@ -1,0 +1,129 @@
+// Projectile storage: the packed rows, their shot options and the launch every kind of target shares. Sim only.
+import { createPacked, hypot, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
+import { ATTACK_TYPES, type AtkType, highGroundMul } from '../data/damage.ts';
+import { FLIGHT } from '../data/game.ts';
+import { WIND_PROJ } from '../data/proj-wind.ts';
+import { E, EV } from '../sim/events.ts';
+import { G } from '../sim/game-state.ts';
+import { windAt } from '../weather/wind-sim.ts';
+import { groundY } from '../world/heights.ts';
+import { noiseAt } from '../zombies/noise.ts';
+import { SOL } from './units.ts';
+
+export const PROJ_MAX = 600;
+/** What a projectile flies at: a zombie (P.zi), a building (P.ti = id), a soldier (P.ti = slot, P.tid = id), or
+ *  nothing any more (its building fell, its soldier died: it lands where it was aimed and hits nothing). */
+export const TK = { zombie: 0, bld: 1, sol: 2, gone: 3 } as const;
+// module constant for the per-projectile flight (docs/rules/performance.md)
+const { k: STONE_K } = WIND_PROJ.stone;
+const F = Float64Array;
+const P_COLS = {
+  /** start, target and current position; o* = position one step ago (the view orients arrows with it) */
+  sx: F,
+  sy: F,
+  sz: F,
+  tx: F,
+  tz: F,
+  x: F,
+  y: F,
+  z: F,
+  ox: F,
+  oy: F,
+  oz: F,
+  /** target zombie row (-1 once it died) and id (rows move when zombies are removed) */
+  zi: Int32Array,
+  zid: Int32Array,
+  /** another target (TK): building id, or soldier slot and id (proj-foe.ts) */
+  tk: Uint8Array,
+  ti: Int32Array,
+  tid: Int32Array,
+  spd: F,
+  arc: F,
+  /** flight progress 0..1 */
+  t: F,
+  dmg: F,
+  /** attack type, as its ATTACK_TYPES index */
+  atk: Uint8Array,
+  /** 1: a critical shot (its hit shows as one) */
+  crit: Uint8Array,
+  splash: F,
+  scale: F,
+  /** 1: drawn as a round rock (catapult stone) instead of an arrow */
+  rock: Uint8Array,
+  /** shooter's SOL slot (-1: a building) and id: a kill counts for that soldier if the slot still holds it */
+  own: Int32Array,
+  oid: Int32Array,
+  /** the shooter's faction: its splash hits only zombies that faction may attack (sim/faction.ts) */
+  f: Uint8Array,
+} as const satisfies PackedSchema;
+export type ProjSave = PackedSave<typeof P_COLS>;
+/** Projectiles in flight: packed rows 0..P.n-1. */
+export const P: Packed<typeof P_COLS> = createPacked(P_COLS, PROJ_MAX);
+
+/** spd m/s; arc: peak height above the straight line, m (default grows with distance); splash radius, m. */
+export interface ProjOpts {
+  spd: number;
+  arc?: number;
+  splash?: number;
+  scale?: number;
+  rock?: boolean;
+  sound?: boolean;
+  /** loudness: multiplies ZOMBIE.noiseR (1 when absent); a silent shot (`sound: false`) makes none */
+  noise?: number;
+}
+
+/** Moves projectile i's landing point (tx, tz) downwind by k × wind strength × its flight distance. */
+export function drift(i: number, k: number): void {
+  const w = windAt(G.time);
+  const d = hypot(P.tx[i] - P.sx[i], P.tz[i] - P.sz[i]) * k * w.amp;
+  P.tx[i] += Math.cos(w.dir) * d;
+  P.tz[i] += Math.sin(w.dir) * d;
+}
+
+/** Fills row i's flight from (sx, sy, sz) to (tx, tz) (its target is already set) and makes the shot's sound. */
+export function launch(
+  i: number,
+  sx: number,
+  sy: number,
+  sz: number,
+  tx: number,
+  tz: number,
+  dmg: number,
+  atk: AtkType,
+  o: ProjOpts,
+  own: number,
+  crit: boolean,
+  f: number,
+): void {
+  P.f[i] = f;
+  const dist = hypot(tx - sx, tz - sz) + 0.01;
+  const scale = o.scale ?? 1;
+  const base = groundY(sx, sz);
+  const gy = sy + base;
+  P.sx[i] = sx;
+  P.x[i] = sx;
+  P.ox[i] = sx;
+  P.sy[i] = gy;
+  P.y[i] = gy;
+  P.oy[i] = gy;
+  P.sz[i] = sz;
+  P.z[i] = sz;
+  P.oz[i] = sz;
+  P.tx[i] = tx;
+  P.tz[i] = tz;
+  if (o.rock) drift(i, STONE_K);
+  P.spd[i] = o.spd;
+  P.arc[i] = o.arc ?? Math.min(FLIGHT.arcMax, dist * FLIGHT.arcPerM);
+  P.t[i] = 0;
+  P.dmg[i] = dmg * highGroundMul(base - groundY(tx, tz));
+  P.atk[i] = ATTACK_TYPES.indexOf(atk);
+  P.crit[i] = crit ? 1 : 0;
+  P.splash[i] = o.splash ?? 0;
+  P.scale[i] = scale;
+  P.rock[i] = o.rock ? 1 : 0;
+  P.own[i] = own;
+  P.oid[i] = own >= 0 ? SOL[own].id : 0;
+  if (o.sound === false) return;
+  EV.emit(E.projFired, sx, sy, sz, scale);
+  noiseAt(sx, sz, o.noise ?? 1);
+}

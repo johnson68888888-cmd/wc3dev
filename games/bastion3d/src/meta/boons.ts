@@ -5,7 +5,7 @@ import { BOON_CHOICES, BOON_KEYS, BOON_VAL, BOONS, type BoonKey } from '../data/
 import { SPELL_ATK } from '../data/damage.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { E, EV } from '../sim/events.ts';
-import { HUMAN } from '../sim/faction.ts';
+import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -67,7 +67,7 @@ function spawnReinforcements(): void {
 function refreshFortHp(): void {
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
-    if (!b.alive || !(b.def.wall || b.st.range)) continue;
+    if (!b.alive || !isAlly(HUMAN, b.f) || !(b.def.wall || b.st.range)) continue;
     raiseMaxHp(b, Math.round(b.st.hp * bldHpMul(true)));
   }
 }
@@ -93,7 +93,7 @@ export function boonStep(dt: number): void {
   const heal = hps * dt;
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
-    if (!b.alive || !b.done || b.hp >= b.mhp || !(b.def.wall || b.st.range)) continue;
+    if (!b.alive || !b.done || !isAlly(HUMAN, b.f) || b.hp >= b.mhp || !(b.def.wall || b.st.range)) continue;
     b.hp = Math.min(b.mhp, b.hp + heal);
     if (b.def.wall) wallHpChanged(b.id);
   }

@@ -78,6 +78,8 @@ export const HORDE_IN = { weak: 0, value: 1, fresh: 2 } as const;
 export const HORDE = {
   /** rules.horde 'auto' turns the commander on from this difficulty (data/game.ts DIFFICULTIES v) up */
   autoFrom: 1.5,
+  /** rules.horde 'auto' also raises its nests (design/horde-buildings.md) from this difficulty up */
+  fullFrom: 2.2,
   /** m a horde zombie (not a camp guard) spots a player building from; it then stays known ('fair' sight) */
   see: 18,
   /** the main side's share when a wave comes from two sides (the second side gets the rest) */

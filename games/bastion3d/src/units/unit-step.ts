@@ -26,6 +26,7 @@ import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from '../world/gri
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { zDodges } from '../zombies/zombie-damage.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zRowOf } from '../zombies/zombies.ts';
+import { bldAttackStep } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
 import { fireProj, strike } from './projectiles.ts';
@@ -64,6 +65,7 @@ function soldierStep(s: Soldier, dt: number): void {
   const moving = (walk || uHeading(s)) && !!s.path && s.pi < s.path.length;
   if (zi >= 0 && !inRange(s, zi)) closeIn(s, zi);
   else if (zi >= 0) shoot(s, dt, zi);
+  else if (bldAttackStep(s, dt, acquireR(s))) s.stuck = 0;
   else if (moving) followPath(s, dt);
   else stand(s);
   const ox = s.x;

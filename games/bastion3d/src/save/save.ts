@@ -29,6 +29,7 @@ import {
   gClaim,
   gCut,
   gFire,
+  gRotBlock,
   LAYOUT,
   type Stump,
   TREE_FELLS,
@@ -73,7 +74,7 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // 61: the horde commander (g.factions[horde].horde, Z.sq, Spawn.sq) and the horde world rule; 62: factions
 // (design/horde-buildings.md 2): per-faction g.wallet / income / popCap / out, building and soldier f, Z.f, territory
 // bits per faction; 63: the shooter's faction on projectiles (P.f)
-export const SAVE_VERSION = 63;
+export const SAVE_VERSION = 64;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -91,7 +92,15 @@ export interface Save {
   boss: typeof BOSS;
   run: Float64Array;
   flow: { state: typeof FLOW; dist: Float32Array; next: Int32Array };
-  grid: { block: Uint8Array; bld: Int32Array; claim: Int32Array; cut: Uint16Array; fire: Uint8Array; terr: Uint8Array };
+  grid: {
+    block: Uint8Array;
+    bld: Int32Array;
+    claim: Int32Array;
+    cut: Uint16Array;
+    fire: Uint8Array;
+    terr: Uint8Array;
+    rot: Float32Array;
+  };
   vis: VisionSave;
   crush: Fall[];
   regrow: Stump[];
@@ -126,6 +135,7 @@ export function saveGame(): Save {
       cut: gCut.slice(),
       fire: gFire.slice(),
       terr: terrData.slice(),
+      rot: gRotBlock.slice(),
     },
     vis: visionSave(),
     z: { ...Z.save(), nextId: Z_IDS.next },
@@ -175,6 +185,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   dropTrees(felled);
   flowGridEdited(); // the saved trees differ from the field's cached cells
   terrData.set(s.grid.terr);
+  gRotBlock.set(s.grid.rot);
   crushLoad(s.crush);
   regrowLoad(s.regrow);
   visionLoad(s.vis);

@@ -21,6 +21,7 @@ import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from '../data/zombies.ts';
 import { itemTip } from '../hud/describe.ts';
 import { autoTip, skillTip, talentTip } from '../hud/skill-text.ts';
 import { costText } from '../sim/cost-text.ts';
+import { builderOf, HUMAN } from '../sim/faction.ts';
 import { DESIGN_MD } from './design-doc.ts';
 
 const md = DESIGN_MD;
@@ -61,7 +62,7 @@ function checkBuilding(d: BuildingDef): void {
 }
 
 test('DESIGN.md economy table matches BDEF', () => {
-  for (const d of Object.values(BDEF)) checkBuilding(d);
+  for (const d of Object.values(BDEF)) if (builderOf(d.key) === HUMAN) checkBuilding(d);
   expect(md).toContain(`## 经济（每 ${ECO_TICK} 秒结算）`);
   const saw = row(table('经济'), BDEF.saw.name)[3];
   expect(saw).toBe(

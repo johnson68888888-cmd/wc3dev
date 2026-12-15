@@ -146,7 +146,7 @@ export function bView(dt: number): void {
   }
   wallsView();
   for (const b of BLD) {
-    if (!b.alive) continue;
+    if (!b.alive || !b.seen) continue; // an enemy building shows once scouted
     if (b.def.wall) {
       wallSparks(b, dt);
       continue;

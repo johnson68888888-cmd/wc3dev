@@ -65,5 +65,9 @@ export const fielderOf = (key: UnitKey): FactionId => owner(FIELDER, key);
 export const terrBit = (f: number): number => 1 << f;
 /** Bits of the factions that claim ground around their buildings (terr: 'ring'). */
 export const TERR_RING = FACTIONS.reduce((m, d, f) => (d.terr === 'ring' ? m | terrBit(f) : m), 0);
+/** Bits of the factions whose ground spreads from their buildings (terr: 'spread', buildings/rot.ts). */
+export const TERR_SPREAD = FACTIONS.reduce((m, d, f) => (d.terr === 'spread' ? m | terrBit(f) : m), 0);
+/** [f]: bits of faction f's enemies; f builds on none of their ground. */
+export const FOE_TERR = FACTIONS.map((_, f) => FACTIONS.reduce((m, _d, g) => (isEnemy(f, g) ? m | terrBit(g) : m), 0));
 /** Faction f holds cell c of a territory grid. */
 export const holds = (terr: Uint8Array, c: number, f: number): boolean => (terr[c] & terrBit(f)) !== 0;

@@ -7,6 +7,7 @@ import { LOOT_VIEW } from '../data/view.ts';
 import { ZT } from '../data/zombies.ts';
 import { refresh } from '../hud/state.ts';
 import { groundAt, toScreen } from '../render/camera.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { ackSelected } from '../units/unit-ack.ts';
@@ -124,7 +125,8 @@ export function dropAt(x: number, y: number): number {
 /** Building on the ground under screen point (x, y). */
 export function buildingAt(x: number, y: number): Building | null {
   const c = groundAt(x, y, _p) ? cellIdx(_p.x, _p.z) : -1;
-  return c >= 0 && gBlock[c] === CELL.building ? BLD[gBld[c]] : null;
+  const b = c >= 0 && gBlock[c] === CELL.building ? BLD[gBld[c]] : undefined;
+  return b?.seen ? b : null;
 }
 
 function buildingScreenHit(b: Building, x: number, y: number): boolean {
@@ -163,7 +165,7 @@ function onScreen(x: number, z: number, r: Rect): boolean {
 const soldiersIn = (r: Rect, like: Soldier | null): Soldier[] =>
   SOL.filter((s) => s.alive && (!like || s.def === like.def) && onScreen(s.x, s.z, r));
 const buildingsIn = (r: Rect, like: Building | null): Building[] =>
-  BLD.filter((b) => b.alive && (!like || b.def === like.def) && onScreen(b.x, b.z, r));
+  BLD.filter((b) => b.alive && (like ? b.def === like.def && b.seen : b.f === HUMAN) && onScreen(b.x, b.z, r));
 
 /** Selects the soldier nearest to screen point (x, y), else the zombie there, else the building; `add` toggles the
  *  soldier or building into the selection. A double click (`taps` 2) selects every one of that kind on screen. */

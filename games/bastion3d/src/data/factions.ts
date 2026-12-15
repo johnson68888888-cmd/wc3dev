@@ -15,9 +15,12 @@ export const RES_KEYS = ['gold', 'wood', 'essence'] as const;
 export type ResKey = (typeof RES_KEYS)[number];
 type ZTypeName = keyof typeof ZTYPE;
 
-/** A way a faction can lose: the last of its `keys` buildings fell ('fallen'), or its waves are spent ('waves': the
- *  final wave is out, the boss is dead and no wave zombie is left). */
-type LoseRule = { readonly kind: 'fallen'; readonly keys: readonly BuildingKey[] } | { readonly kind: 'waves' };
+/** A way a faction can lose: the last of its `keys` buildings fell ('fallen'; with `boss`, once the boss is also off
+ * the
+ *  field), or its waves are spent ('waves': the final wave is out, the boss is dead and no wave zombie is left). */
+type LoseRule =
+  | { readonly kind: 'fallen'; readonly keys: readonly BuildingKey[]; readonly boss?: boolean }
+  | { readonly kind: 'waves' };
 
 export interface FactionDef {
   readonly key: keyof typeof FACTION;
@@ -33,8 +36,9 @@ export interface FactionDef {
   readonly crowd: readonly ZTypeName[];
   /** how its buildings rise: a site that grows over its build time ('site'), or nothing to build ('none') */
   readonly build: 'site' | 'none';
-  /** how it claims ground to build on: a ring around its buildings that extend it ('ring'), or none */
-  readonly terr: 'ring' | 'none';
+  /** how it claims ground to build on: a ring around its buildings that extend it ('ring'), ground that spreads out
+   *  from them over time and recedes once they fall ('spread', buildings/rot.ts), or none */
+  readonly terr: 'ring' | 'spread' | 'none';
   /** who commands it: the person at this computer, or a brain (ai/ai-step.ts) */
   readonly lead: 'player' | 'brain';
   /** its crowds walk the flow field toward its enemies' buildings (world/flow.ts; at most one faction) */
@@ -86,15 +90,15 @@ export const FACTIONS: readonly FactionDef[] = [
     name: '尸潮',
     color: '--wave-red',
     res: ['essence'],
-    builds: [],
+    builds: ['hive', 'nest', 'spike', 'pool'],
     units: [],
     crowd: ALL_CROWD,
-    build: 'none',
-    terr: 'none',
+    build: 'site',
+    terr: 'spread',
     lead: 'brain',
     flow: true,
     camps: false,
-    lose: [{ kind: 'waves' }],
+    lose: [{ kind: 'waves' }, { kind: 'fallen', keys: ['hive', 'nest'], boss: true }],
   },
   {
     key: 'neutral',

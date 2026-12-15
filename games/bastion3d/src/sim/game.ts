@@ -1,4 +1,5 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
+import { lairFell } from '../boss/boss-lair.ts';
 import { bossReset } from '../boss/boss-state.ts';
 import { crushReset } from '../boss/tree-crush.ts';
 import { BLD, BLD_HOOK, type Building } from '../buildings/buildings.ts';
@@ -24,11 +25,13 @@ import {
   gClaim,
   gCut,
   gFire,
+  gRotBlock,
   isMap,
   MAP,
   N,
   NN,
   TREE_FELLS,
+  terrData,
 } from '../world/grid.ts';
 import { genMap } from '../world/map-gen.ts';
 import { visionReset, visionUpdate } from '../world/vision.ts';
@@ -37,12 +40,15 @@ import { spawnFromQueue, waveClock } from '../zombies/waves.ts';
 import { zClear, zGridInit } from '../zombies/zombies.ts';
 import { CMD } from './commands.ts';
 import { E, EV } from './events.ts';
-import { HUMAN } from './faction.ts';
+import { HUMAN, isAlly } from './faction.ts';
 import { DEV, freshState, G } from './game-state.ts';
 import { buildingLost, outcomeStep } from './outcome.ts';
 import { seedSim } from './sim-rng.ts';
 
-BLD_HOOK.lost = buildingLost;
+BLD_HOOK.lost = (b) => {
+  lairFell(b);
+  buildingLost(b);
+};
 
 /** Each faction's income per tick and population room from its finished buildings (and the human's from map sites);
  *  G.rules.incomeMul scales the income. */
@@ -55,9 +61,15 @@ export function ecoRecalc(): void {
   const site = siteIncome();
   G.income[HUMAN].gold += site.gold;
   G.income[HUMAN].wood += site.wood;
-  const mul = G.rules.incomeMul;
-  if (mul !== 1) for (const inc of G.income) for (const k of RES_KEYS) inc[k] = Math.round(inc[k] * mul);
+  scaleIncome(G.rules.incomeMul);
   G.dirtyEco = false;
+}
+
+/** G.rules.incomeMul scales the income of the player's side only. */
+function scaleIncome(mul: number): void {
+  if (mul === 1) return;
+  for (let f = 0; f < FACTION_COUNT; f++)
+    if (isAlly(HUMAN, f)) for (const k of RES_KEYS) G.income[f][k] = Math.round(G.income[f][k] * mul);
 }
 
 /** Finished building b's income and population room, added to its faction's. */
@@ -65,6 +77,7 @@ function addEco(b: Building): void {
   const inc = G.income[b.f];
   inc.gold += b.st.ig ?? b.def.ig ?? 0;
   inc.wood += b.st.iw ?? b.def.iw ?? 0;
+  inc.essence += b.def.ie ?? 0;
   G.popCap[b.f] += b.st.pop ?? b.def.pop ?? 0;
   if (b.def.key === 'saw') inc.wood += b.woodRate;
 }
@@ -148,6 +161,8 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rule
   gClaim.fill(-1);
   gFire.fill(0);
   gCut.fill(0);
+  terrData.fill(0);
+  gRotBlock.fill(0);
   for (let c = 0; c < NN; c++) if (gBlock[c] === CELL.building || gBlock[c] === CELL.rubble) gBlock[c] = CELL.free;
   zClear();
   uClear();

@@ -7,6 +7,7 @@ import { HIGH_GROUND } from '../data/damage.ts';
 import { VISION } from '../data/game.ts';
 import { eachBurningPatch } from '../fire/fire-spread.ts';
 import { eachSiteSight } from '../scenario/layer-gen.ts';
+import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G, sight } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -169,13 +170,13 @@ let baseMap = -1;
 let baseRad = new Float64Array(0);
 let prevVis = new Uint8Array(0);
 
-/** Stores every building's sight radius (0 when gone) in baseRad; true when any differs from the last call. */
+/** Stores each building's sight radius (0: gone or not the player's side) in baseRad; true when any changed. */
 function radiiChanged(f: number): boolean {
   if (baseRad.length < BLD.length) baseRad = new Float64Array(BLD.length * 2);
   let diff = false;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    const r = b.alive ? (bLit(b) ? b.def.sight : b.def.sight * f) : 0;
+    const r = b.alive && isAlly(HUMAN, b.f) ? (bLit(b) ? b.def.sight : b.def.sight * f) : 0;
     diff ||= baseRad[i] !== r;
     baseRad[i] = r;
   }
@@ -196,8 +197,8 @@ function stampBuildings(f: number): void {
   }
   vVisible.fill(0);
   for (let k = 0; k < BLD.length; k++) {
-    const b = BLD[k];
-    if (b.alive) stamp(b.x, b.z, bLit(b) ? b.def.sight : b.def.sight * f, b.id);
+    const r = baseRad[k] as number;
+    if (r > 0) stamp(BLD[k].x, BLD[k].z, r, k);
   }
   base.set(vVisible);
   baseValid = true;
@@ -215,7 +216,7 @@ export function visionUpdate(): void {
   stampBuildings(f);
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k];
-    if (s.alive) stamp(s.x, s.z, s.def.sight * f, NO_OWN);
+    if (s.alive && isAlly(HUMAN, s.f)) stamp(s.x, s.z, s.def.sight * f, NO_OWN);
   }
   eachBurningPatch(stampFire);
   eachSiteSight((x, z, r) => stamp(x, z, r, NO_OWN));

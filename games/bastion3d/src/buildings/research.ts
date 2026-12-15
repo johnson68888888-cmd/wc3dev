@@ -4,7 +4,7 @@ import type { Cost } from '../data/buildings.ts';
 import { TECH_DEF, TECH_KEYS, TECH_MAX, type TechKey } from '../data/research.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
-import { HUMAN } from '../sim/faction.ts';
+import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { canPay, pay } from '../sim/wallet.ts';
@@ -57,7 +57,7 @@ function syncSoldiersArmor(): void {
 function syncBuildingsFort(): void {
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
-    if (!b.alive) continue;
+    if (!b.alive || !isAlly(HUMAN, b.f)) continue;
     raiseMaxHp(b, Math.round(b.st.hp * bldHpMul(!!(b.def.wall || b.st.range))));
   }
 }
