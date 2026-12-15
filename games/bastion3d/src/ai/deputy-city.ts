@@ -93,7 +93,11 @@ export const planAction: BrainAction = {
 function build(key: BuildingKey, n: number = CITY.sector): boolean {
   const def = BDEF[key];
   if (!ownAffords(def.gold, def.wood) || reqMissing(HUMAN, def)) return false;
-  const fp = bestSite(key, n, playerDeputy().cursor);
+  const d = playerDeputy();
+  let fp = bestSite(key, n, d.cursor);
+  // A narrow plateau can miss every standard ring. Spend only the remaining site budget.
+  if (!fp && d.army && key === 'barracks' && !counts.barracks && G.wave > 0)
+    fp = bestSite(key, CITY.slice, d.cursor, true);
   return !!fp && !issue({ t: 'build', key, x: fp.cx, z: fp.cz, f: HUMAN });
 }
 

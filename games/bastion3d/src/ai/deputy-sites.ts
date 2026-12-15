@@ -163,15 +163,22 @@ export function fixedSite(def: BuildingDef, x: number, z: number, plan = false):
   return (plan ? !touchedCells(HUMAN, fp.cells) : !reserved(def, fp)) && !siteBlock(def, fp);
 }
 
-function sample(def: BuildingDef, i: number, phase: number): void {
+const firstRing = C.economyRing[0];
+const ringCount = C.economyRing[C.economyRing.length - 1] - firstRing + 1;
+
+function sample(def: BuildingDef, i: number, phase: number, sweep: boolean): void {
   const side = i % 4;
   const pair = (i >> 2) % 2 === 0 ? 1 : -1;
   const group = Math.floor(i / C.sector);
   const ring = def.range ? C.towerRing : def.water || def.key === 'saw' ? C.resourceRing : C.economyRing;
-  const d = def.wall ? C.front : ring[(phase + group) % ring.length];
+  const d = sweep
+    ? firstRing + ((phase + group) % ringCount)
+    : def.wall
+      ? C.front
+      : ring[(phase + group) % ring.length];
   const k = Math.floor(phase / ring.length) + group;
   const lateral = def.wall ? Math.ceil(C.gap / 2) + ((group + phase) % C.wallLength) : C.offsets[k % C.offsets.length];
-  const along = Math.min(lateral, d - 1) * pair;
+  const along = (sweep ? (Math.floor(phase / ringCount) + group) % d : Math.min(lateral, d - 1)) * pair;
   const dir = DIRS4[side];
   const x = hx + dir[0] * d + dir[1] * along;
   const z = hz + dir[1] * d - dir[0] * along;
@@ -182,11 +189,11 @@ function sample(def: BuildingDef, i: number, phase: number): void {
 }
 
 /** Best remaining legal site in the slice, checking connectivity in score order. */
-export function bestSite(key: BuildingKey, count: number, phase: number): Footprint | null {
+export function bestSite(key: BuildingKey, count: number, phase: number, sweep = false): Footprint | null {
   const def: BuildingDef = BDEF[key];
   const start = used;
   const stop = Math.min(C.slice, start + count);
-  for (; used < stop; used++) sample(def, used - start, phase);
+  for (; used < stop; used++) sample(def, used - start, phase, sweep);
   while (true) {
     let best = -1;
     for (let i = start; i < used; i++) if (score[i] > 0 && (best < 0 || score[i] > score[best])) best = i;

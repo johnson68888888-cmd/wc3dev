@@ -4,6 +4,7 @@ import { BLD } from '../buildings/buildings.ts';
 import { DEPUTY_STYLE } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
+import { LOBBY_DEFAULT_MAP } from '../data/map.ts';
 import { TECH_MAX } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
 import { runSim } from '../dev/test-fixtures.ts';
@@ -15,8 +16,18 @@ import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { replayGame, SIM_HZ } from '../sim/sim.ts';
 import { SOL, UNIT_KEYS } from '../units/units.ts';
+import { findRecommendedBase } from '../world/found-base.ts';
 import { CAMP } from '../world/grid.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
+
+test('L4 establishes training on the recommended highland start by the second wave', () => {
+  newGame(1, LOBBY_DEFAULT_MAP.seed, LOBBY_DEFAULT_MAP);
+  const [x, z] = findRecommendedBase();
+  expect(command({ t: 'foundBase', x, z })).toBe('');
+  expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
+  const training = () => BLD.some((b) => b.alive && b.def.key === 'barracks' && b.queue.length > 0);
+  expect(runSim(G.rules.waveGap * 2, training)).toBe(true);
+}, 90000);
 
 function start() {
   newGame(1, 5);
