@@ -76,8 +76,9 @@
   `data/zombie-pose.ts`；死亡倒地共用 `death-fall.ts`；`gait.test.ts` 检查走路时脚不打滑。
 - 盾卫兵（`guardsman-model.ts`）使用 `hero-mat.ts` + `hero-look.ts`（材质分区）与 `guard-pose.ts` +
   `data/hero-pose.ts`（姿态表，`pose.test.ts` 测）。施法动作只在表现层，由 `hero-view.ts` 计时，技能特效等到出手那一帧才播放。
-- 普通胖尸近景使用 Tripo 的 fatty.glb（5580 个三角形，1536 像素方形贴图，按表面积重排 UV）。fatty-glb.ts 把 _PART 和
-  _BLEND 映射到 aPart 和 aPart2，沿用 FPIV 动画。远景和阴影沿用程序模型。原始文件在 D:/tripo_fatty。该目录的旧脚本只生成 768 版。
+- 普通行尸 A 和普通胖尸的近景分别使用 Tripo 的 walker-a.glb（6040 个三角形）和 fatty.glb（5580 个三角形）。
+  两者使用 1536 像素方形贴图。crowd-glb.ts 在预热前把 _PART 和 _BLEND 映射到 aPart 和 aPart2，分别沿用 FIG_PIV 和
+  FPIV 动画。长外套行尸、其他变体、远景和阴影仍用程序模型。D:/tripo_fatty 的旧脚本只生成胖尸的 768 版。
 - 僵尸精英 / 首领有各自模型（`zombie-elite-models.ts`、`zombie-brute-models.ts`），共用材质，不新增管线。
 - 建筑用 `packages/kit` 部件拼装（`building-models.ts`、`tower-model.ts`、`wall-models.ts`、`altar-model.ts`）。
 - 11 个部件编号：躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6（挂在右前臂下）、前臂 + 手 L/R 7/8、

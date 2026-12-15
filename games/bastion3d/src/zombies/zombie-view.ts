@@ -18,10 +18,10 @@ import { SIM_HZ } from '../sim/sim.ts';
 import { MAP } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { zFogFrame, zHiddenByFogFast } from '../world/vision.ts';
+import { loadCrowdModels } from './crowd-glb.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { ZGEO, ZVAR_COMMON, ZVAR_RANK } from './crowd-models.ts';
 import { farCapacity, spareCrowd } from './crowd-size.ts';
-import { installFatty } from './fatty-glb.ts';
 import { FPIV } from './fatty-model.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
 import { Z, ZSTATE } from './zombies.ts';
@@ -79,7 +79,7 @@ const crowd = (
 };
 // near zombies cast shadows with the far LOD geometry
 const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, ZV.near[t], { shadow: v.lo })));
-export const loadFatty = (): Promise<void> => installFatty(zCrowds[ZTYPE.fat][0]);
+export const loadZombieModels = (): Promise<void> => loadCrowdModels(zCrowds);
 // far, distant and farthest LODs: low-poly, no shadow casting
 const lo = (key: 'lo' | 'lo2' | 'lo3'): Crowd[][] =>
   ZGEO.map((vs, t) =>
