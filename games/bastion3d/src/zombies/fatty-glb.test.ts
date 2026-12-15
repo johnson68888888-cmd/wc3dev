@@ -34,6 +34,21 @@ test('one textured near mesh fits the previous common fatty budget', () => {
   for (const key of ['NORMAL', 'TEXCOORD_0']) floats(key);
 });
 
+test('the largest triangle uses less than one percent of the fatty atlas', () => {
+  const uv = floats('TEXCOORD_0');
+  const offset = end + 8 + (glb.bufferViews[index.bufferView].byteOffset ?? 0) + (index.byteOffset ?? 0);
+  const at = (i: number) => bytes.readUInt16LE(offset + 2 * i);
+  let largest = 0;
+  for (let i = 0; i < index.count; i += 3) {
+    const a = at(i);
+    const b = at(i + 1);
+    const c = at(i + 2);
+    const cross = (uv(b) - uv(a)) * (uv(c, 1) - uv(a, 1)) - (uv(c) - uv(a)) * (uv(b, 1) - uv(a, 1));
+    largest = Math.max(largest, Math.abs(cross) / 2);
+  }
+  expect(largest).toBeLessThan(0.01);
+});
+
 test('raising the arms cannot stretch a triangle from the belly to the hands', () => {
   const pose = zeroPose({ armL: H.armUp, armR: H.armUp, elbowL: H.elbowUp, elbowR: H.elbowUp, lean: H.leanUp });
   const p = floats('POSITION');
