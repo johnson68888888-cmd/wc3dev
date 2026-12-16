@@ -43,6 +43,7 @@ test.each(['balanced', 'army', 'turtle'] as const)('%s trains during waves to it
   for (let i = 0; i < target - UDEF[unit].pop; i++) uSpawn('ranger', 0, 6);
   G.dawnAt = G.rules.waveGap;
   commandArmy(a);
+  a.city.gold = Math.min(a.city.gold, ARMY.rich.gold - 1); // not rich: the L4 target stays
   expect(QUOTAS[style][PHASE.defend][0]).toBe(QUOTAS[style][PHASE.grow][0]);
   const before = BLD.length;
   decide();

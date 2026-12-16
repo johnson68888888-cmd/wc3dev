@@ -16,13 +16,14 @@ import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { reasonKey } from '../sim/reason.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
+import { SOL, uSpawn } from '../units/units.ts';
 import { fDist } from '../world/flow.ts';
 import { CAMP, cellIdx } from '../world/grid.ts';
 import { computeSideCells } from '../zombies/wave-sides.ts';
 import { waveClock } from '../zombies/waves.ts';
 import { Z, zIndex, zSpawn } from '../zombies/zombies.ts';
 import type { Horde } from './faction-state.ts';
-import { SIDE_FIRE, senseSeen, senseSides } from './horde-sense.ts';
+import { SIDE_FIRE, senseArmy, senseSeen, senseSides } from './horde-sense.ts';
 import { hordePlan, planMains } from './horde-wave.ts';
 
 const rules = (horde: HordeMode) => ({ ...DEFAULT_RULES, horde });
@@ -76,6 +77,27 @@ test('a wave comes from the side whose known guns are weakest', () => {
     cmdr().seen = BLD.map(() => 1);
     hordePlan(1, false);
     expect(planMains()[0]).not.toBe(0); // the towers stand east
+  }
+});
+
+test('it remembers where it saw the army, fading, and the next wave goes round it', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    hardGame(seed, 0);
+    for (const s of SOL) s.alive = false;
+    for (let k = 0; k < 8; k++) uSpawn('ranger', CAMP.x - 24, CAMP.z + k - 4);
+    zSpawn(ZTYPE.walker, CAMP.x - 30, CAMP.z, true, 1);
+    zIndex();
+    const h = cmdr();
+    senseArmy(h);
+    expect(h.army[1]).toBeGreaterThan(0);
+    expect(h.army[0] + h.army[2] + h.army[3]).toBe(0);
+    const seen = h.army[1];
+    Z.n = 0;
+    zIndex();
+    senseArmy(h);
+    expect(h.army[1]).toBeCloseTo(seen * HORDE.armyKeep);
+    hordePlan(1, false);
+    expect(planMains()[0]).not.toBe(1); // the army stood west
   }
 });
 

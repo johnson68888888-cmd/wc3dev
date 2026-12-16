@@ -130,6 +130,7 @@ function hordeHash(h: Hasher): void {
       .num(q.rally)
       .num(q.t);
   }
+  for (const a of c.army) h.num(a);
   h.arr(Z.sq, Z.n);
   if (!c.full) return;
   if (c.lane) h.str('lane').num(c.lane.src).num(c.lane.x).num(c.lane.z).num(c.lane.len).num(c.lane.d);

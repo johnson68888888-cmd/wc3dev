@@ -38,6 +38,7 @@ test('a thin army recruits from the city share while its own purse is short', ()
   wallet(HUMAN).wood = 0;
   commandArmy(a);
   a.recruit.gold = UDEF.ranger.gold - 1;
+  a.city.gold = Math.min(a.city.gold, ARMY.rich.gold - 1); // a rich city would lend to recruiting
   const city = a.city.gold;
   decide();
   expect(b.queue).toEqual(['ranger']);
@@ -93,6 +94,7 @@ test('the player blueprint is built while a rich army keeps to its own purse', (
   standingArmy();
   commandArmy(a);
   a.recruit.gold = UDEF.ranger.gold - 1;
+  a.city.gold = Math.min(a.city.gold, ARMY.rich.gold - 1); // a rich city would lend to recruiting
   decide();
   expect(BLD.at(-1)?.def.key).toBe('house');
   expect(first.queue).toEqual([]);

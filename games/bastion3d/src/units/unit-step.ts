@@ -37,7 +37,7 @@ import { dyingStep } from './soldier-infection.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
-import { zNearestExcept } from './z-nearest.ts';
+import { zFocus, zNearestExcept } from './z-nearest.ts';
 
 // module constant for the per-zombie loops (docs/rules/performance.md)
 const { dying: DYING } = ZSTATE;
@@ -148,18 +148,20 @@ function pickTarget(s: Soldier): number {
       return i;
   }
   if (s.cd > 0 && s.path && !s.def.melee) return -1;
-  let zi: number;
-  if (s.def.melee) zi = meleeNearest(s, acquireR(s));
-  else {
-    SHOT[SHOT_X] = s.x;
-    SHOT[SHOT_Z] = s.z;
-    SHOT[SHOT_RANGE] = acquireR(s);
-    SHOT[SHOT_MIN] = 0;
-    zi = zNearestClear(-1, -2, s.f);
-  }
+  const zi = s.def.melee ? meleeNearest(s, acquireR(s)) : shotPick(s);
   s.tid = zi >= 0 ? zId(zi) : -1;
   s.tzi = zi;
   return zi;
+}
+/** A shooter's new target with a clear line. AI-run shooters focus fire; the player's keep the nearest (they micro by
+ *  hand). */
+function shotPick(s: Soldier): number {
+  SHOT[SHOT_X] = s.x;
+  SHOT[SHOT_Z] = s.z;
+  SHOT[SHOT_RANGE] = acquireR(s);
+  SHOT[SHOT_MIN] = 0;
+  zFocus(s.ai && !s.def.hero);
+  return zNearestClear(-1, -2, s.f);
 }
 function shoot(s: Soldier, dt: number, zi: number): void {
   const want = Math.atan2(Z.x[zi] - s.x, Z.z[zi] - s.z);

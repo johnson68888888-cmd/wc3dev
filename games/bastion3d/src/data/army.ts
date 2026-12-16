@@ -22,9 +22,9 @@ export const ARMY = {
   line: 4,
   tech: ['fort', 'weapon', 'armor'],
   population: { balanced: 64, army: 80, turtle: 48 },
-  /** soldiers on hand below floor + floorPerWave × wave: recruiting may also spend the city's share */
   /** seconds our fire may need for the next wave's health before arming outranks growth (ai/forecast.ts) */
   forecast: 100,
+  /** soldiers on hand below floor + floorPerWave × wave: recruiting may also spend the city's share */
   floor: 6,
   floorPerWave: 2,
   barracks: 2,
@@ -35,6 +35,12 @@ export const ARMY = {
   towers: 16,
   artillery: 6,
   surplus: { gold: 600, wood: 240 },
+  /** AI-run ranged soldiers focus fire: the zombie with the least health per its damage per second (the most harm
+   *  killed soonest), plus `focusNear` per metre of distance as the tie-break (units/z-nearest.ts) */
+  focusNear: 0.05,
+  /** a city share past `gold` has run out of things to buy: the caps grow (houses, towers, sawmills and the
+   *  population target) and recruiting may draw on the city's share, so late gold turns into strength */
+  rich: { gold: 3000, houses: 6, towers: 8, saws: 2, pop: 24 },
   average: 0.5,
   peak: 1,
   searchLeft: 6,

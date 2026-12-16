@@ -16,7 +16,7 @@ import { G, wallet } from '../sim/game-state.ts';
 import { dropPlan } from './blueprint.ts';
 import type { BrainAction } from './brain.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
-import { available, recruit } from './deputy-recruit.ts';
+import { available, grown, recruit } from './deputy-recruit.ts';
 import { bestSite, fixedSite } from './deputy-sites.ts';
 import { underArmed } from './forecast.ts';
 import { issue } from './issue.ts';
@@ -228,7 +228,7 @@ function campaign(): boolean {
   const scarce = woodStarved();
   if (scarce && upgrade('saw')) return true;
   if (!counts.barracks && (counts.altar || G.hero.summoned)) return build('barracks', CITY.sector * 2);
-  if (scarce && counts.tower && counts.saw < ARMY.saws && build('saw')) return true;
+  if (scarce && counts.tower && counts.saw < grown(ARMY.saws, 'saws') && build('saw')) return true;
   return city.wave ? upgrade('tower') || research() : campaignBase();
 }
 
@@ -265,12 +265,12 @@ function spendSurplus(): boolean {
 function campaignGuns(): boolean {
   if (G.tech.fort < TECH_DEF.fort.cost.length && research()) return true;
   if (counts.tower < style().openingTowers && build('tower')) return true;
-  if (counts.house < ARMY.houses && build('house')) return true;
+  if (counts.house < grown(ARMY.houses, 'houses') && build('house')) return true;
   if (counts.tower < style().towers && build('tower')) return true;
   if (research()) return true;
   if (spendSurplus()) return true;
   if (counts.catapult < ARMY.artillery && build('catapult')) return true;
-  if (counts.tower < ARMY.towers && build('tower')) return true;
+  if (counts.tower < grown(ARMY.towers, 'towers') && build('tower')) return true;
   return counts.tower >= style().towers && counts.house >= CITY.houses && expand();
 }
 
