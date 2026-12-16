@@ -3,6 +3,7 @@ import { FORGESHIELD } from '../data/artifact.ts';
 import { EVENT_FX } from '../data/event-fx.ts';
 import { LEGEND } from '../data/legend.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
+import { UDEF } from '../data/units.ts';
 import { artOn, legendOn } from '../gear/legend.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { heroCastStart } from '../heroes/hero-view.ts';
@@ -10,6 +11,8 @@ import { fxDash, fxDawn, fxFlare, fxPierce } from '../heroes/skill-fx.ts';
 import { startSunDash } from '../heroes/sun-sweep.ts';
 import { watchAt } from '../render/spectator.ts';
 import { G } from '../sim/game-state.ts';
+import { releaseAt } from '../units/release.ts';
+import { groundY } from '../world/heights.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hitstopTrigger } from './hitstop.ts';
 import { turned } from './present-gear.ts';
@@ -31,9 +34,10 @@ export const heroCast: OnEvent = (x, _y, z, lv, k) => {
   lichChargeFx(key, x, z);
   heroCastStart(key, () => {
     if (key === 'pierce') {
-      play(EVENT_FX.pierceCast, hx, 0, hz);
-      fxPierce(hx, hz, x, z);
-      if (split) for (const s of [-1, 1]) fxPierce(hx, hz, ...turned(hx, hz, x, z, s * LEGEND.split.angle));
+      const p = releaseAt('hero', hx, groundY(hx, hz), hz, Math.atan2(x - hx, z - hz), UDEF.hero.sc);
+      play(EVENT_FX.pierceCast, p.x, p.y, p.z);
+      fxPierce(p.x, p.y, p.z, x, z);
+      if (split) for (const s of [-1, 1]) fxPierce(p.x, p.y, p.z, ...turned(hx, hz, x, z, s * LEGEND.split.angle));
     } else if (key === 'flare') {
       play(EVENT_FX.flareCast, x, 0, z, r);
       fxFlare(x, z, r);

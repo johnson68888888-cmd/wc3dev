@@ -261,8 +261,6 @@ export const SOLDIER = {
   pushMin: 0.02,
   riseT: 2.2,
   shotY: 1.35,
-  muzzle: 0.4,
-  flashAhead: 0.7,
   arrow: { spd: 34, noise: 1 },
   sniperShot: { spd: 52, arc: 0.3, scale: 1.3, noise: 1.5 },
   waypoint: 0.5,
@@ -280,6 +278,7 @@ export const SOLDIER = {
 } as const;
 /** Garrison (garrison.ts): reach m, per-soldier bonuses, roof shot height/range & exit spacing. */
 export const GARRISON = {
+  perchScale: 0.9,
   reach: 1.5,
   range: 1,
   dmg: 3,

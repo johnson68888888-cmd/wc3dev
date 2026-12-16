@@ -245,7 +245,7 @@ function ranged(i: number, x: number, y: number, z: number, yaw: number, mt: num
     return;
   }
   silk.cast(phase, x, y, z, yaw, Z.sc[i], tx, groundY(tx, tz) + target.def.sc, tz, type.atk);
-  if (silk.tip.t > 0 && silk.tip.t < 1) venomBolt(silk.tip, x, y, z, yaw, Z.sc[i]);
+  if (silk.tip.t > 0 && silk.tip.t < 1) venomBolt(silk.tip, yaw, Z.sc[i]);
 }
 
 /** Health bar setting: all zombies, recently hit hurt ones, or none (hero only). */

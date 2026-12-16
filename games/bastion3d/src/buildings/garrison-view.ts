@@ -104,6 +104,10 @@ function stepSlot(
     const rate = wantAtk > vAtk[idx] ? POSE_BLEND.atkIn : POSE_BLEND.atkOut;
     vAtk[idx] += (wantAtk - vAtk[idx]) * (1 - Math.exp(-dt * rate));
   }
+  if (zi >= 0 && vShotAge[idx] === 0) {
+    vYaw[idx] = Math.atan2(Z.x[zi] - wx, Z.z[zi] - wz);
+    vAtk[idx] = 1;
+  }
   return wantAtk;
 }
 
@@ -132,7 +136,7 @@ function drawSlot(
   m.y = by + p.y;
   m.z = wz;
   m.yaw = vYaw[idx];
-  m.s = def.sc * GV.perchScale;
+  m.s = def.sc * GARRISON.perchScale;
   m.ph = 0;
   m.mode = wantAtk ? ANIM.attack : ANIM.idle;
   m.mt = strikePhase(vShotAge[idx], b.garCd[i] as number);

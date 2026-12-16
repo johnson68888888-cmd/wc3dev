@@ -11,6 +11,8 @@ import { noiseAt } from '../zombies/noise.ts';
 import { SOL } from './units.ts';
 
 export const PROJ_MAX = 600;
+/** Negative owners stay building shots for rewards. Distinguish perch releases without a live soldier slot. */
+export const PERCH_SOURCE = { arrow: -2, sniper: -3, firebearer: -4 } as const;
 /** What a projectile flies at: a zombie (P.zi), a building (P.ti = id), a soldier (P.ti = slot, P.tid = id), or
  *  nothing any more (its building fell, its soldier died: it lands where it was aimed and hits nothing). */
 export const TK = { zombie: 0, bld: 1, sol: 2, gone: 3 } as const;
@@ -50,7 +52,7 @@ const P_COLS = {
   scale: F,
   /** 1: drawn as a round rock (catapult stone) instead of an arrow */
   rock: Uint8Array,
-  /** shooter's SOL slot (-1: a building) and id: a kill counts for that soldier if the slot still holds it */
+  /** SOL slot and id for kill credit, or -1 for towers and PERCH_SOURCE for soldiers on a perch. */
   own: Int32Array,
   oid: Int32Array,
   /** the shooter's faction: its splash hits only zombies that faction may attack (sim/faction.ts) */
@@ -59,6 +61,12 @@ const P_COLS = {
 export type ProjSave = PackedSave<typeof P_COLS>;
 /** Projectiles in flight: packed rows 0..P.n-1. */
 export const P: Packed<typeof P_COLS> = createPacked(P_COLS, PROJ_MAX);
+
+/** Only personal arrows and tracers use the shallow exit curve. */
+export function directFlight(i: number): boolean {
+  const source = P.own[i];
+  return !P.rock[i] && (source >= 0 || source === PERCH_SOURCE.arrow || source === PERCH_SOURCE.sniper);
+}
 
 /** spd m/s; arc: peak height above the straight line, m (default grows with distance); splash radius, m. */
 export interface ProjOpts {

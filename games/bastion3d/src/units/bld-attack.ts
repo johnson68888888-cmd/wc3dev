@@ -14,6 +14,7 @@ import { rollShot } from './combat-stats.ts';
 import { edgeDist, foeBld } from './foe-target.ts';
 import { beginAttack } from './melee.ts';
 import { fireAtBld } from './proj-foe.ts';
+import { fieldRelease } from './release.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uHeading } from './unit-orders.ts';
 import type { Soldier } from './units.ts';
@@ -62,7 +63,6 @@ function attack(s: Soldier, b: Building, dt: number): void {
     return;
   }
   const o = s.def.key === 'sniper' ? SOLDIER.sniperShot : s.def.key === 'firebearer' ? FIRE_POT.shot : SOLDIER.arrow;
-  const mx = s.x + Math.sin(s.yaw) * SOLDIER.muzzle;
-  const mz = s.z + Math.cos(s.yaw) * SOLDIER.muzzle;
-  fireAtBld(mx, SOLDIER.shotY, mz, b, r.dmg, s.def.atkType, o, s.slot, s.f);
+  const p = fieldRelease(s);
+  fireAtBld(p.x, p.y, p.z, b, r.dmg, s.def.atkType, o, s.slot, s.f);
 }

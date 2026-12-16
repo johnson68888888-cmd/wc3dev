@@ -34,6 +34,7 @@ interface FigureLook {
   rim: readonly [number, number, number];
   zombie?: boolean;
   relief?: boolean;
+  spider?: boolean;
 }
 
 function painted(
@@ -141,6 +142,6 @@ export async function installFigure(crowd: Crowd, url: string, look: FigureLook)
   }
   geo.setIndex(source.index);
   geo.computeBoundingSphere();
-  crowd.mesh.material = painted(bakeSkin(scene, mesh.skeleton, animations), map, metalnessMap, look);
+  crowd.mesh.material = painted(bakeSkin(scene, mesh.skeleton, animations, look.spider), map, metalnessMap, look);
   mesh.material.dispose();
 }

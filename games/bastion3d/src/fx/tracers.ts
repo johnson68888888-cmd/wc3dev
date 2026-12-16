@@ -1,6 +1,8 @@
 // Render in the same time domain as combat. A trace samples the arc ending at the current tip, never past impact.
+import { SOLDIER } from '../data/units.ts';
 import { inView } from '../render/in-view.ts';
-import { P } from '../units/proj-store.ts';
+import { flightHeight } from '../units/flight.ts';
+import { directFlight, P, PERCH_SOURCE } from '../units/proj-store.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
 import { CHAR } from './ritual-motion.ts';
@@ -11,16 +13,17 @@ interface Tip {
   y: number;
   z: number;
   t: number;
+  ox: number;
+  oy: number;
+  oz: number;
 }
 
 /** Two strands wind around the projectile, with a tight knot at the leading end. */
-export function venomBolt(tip: Tip, x: number, y: number, z: number, yaw: number, scale: number): void {
+export function venomBolt(tip: Tip, yaw: number, scale: number): void {
   const { x: px, y: py, z: pz, t } = tip;
   const co = Math.cos(yaw);
   const si = Math.sin(yaw);
-  const ox = x + si * 0.34 * scale;
-  const oz = z + co * 0.34 * scale;
-  const head = y + 1.75 * scale;
+  const { ox, oz, oy: head } = tip;
   RITE.star.face(px, py, pz, 0.52 * scale, 0.88, TONE.venom);
   for (let j = -1; j <= 1; j += 2) {
     for (let k = 0; k <= 14; k++) {
@@ -47,14 +50,22 @@ export function beginTraces(): void {
   drawn = 0;
 }
 
+export function sniperTrace(i: number): boolean {
+  return P.own[i] === PERCH_SOURCE.sniper || (P.own[i] >= 0 && P.spd[i] === SOLDIER.sniperShot.spd);
+}
 export function trace(i: number, t: number, x: number, y: number, z: number, dy: number, fire: boolean): void {
-  if (drawn >= budget || t <= 0 || !inView(x, z, 3)) return;
+  if (t <= 0 || !inView(x, z, 3)) return;
+  if (drawn >= budget) {
+    if (sniperTrace(i)) RITE.star.face(x, y, z, tracer.size, 0.6, tracer.hue);
+    return;
+  }
   drawn++;
   const dx = P.tx[i] - P.sx[i];
   const dz = P.tz[i] - P.sz[i];
   const d = Math.max(1, Math.hypot(dx, dz));
-  const style = fire ? pot : P.spd[i] >= 50 ? tracer : dart;
+  const style = fire ? pot : sniperTrace(i) ? tracer : dart;
   const { tint, hue, steps: n, size } = style;
+  const direct = directFlight(i);
   const span = Math.min(t, style.span / d);
   RITE.star.face(x, y, z, size, fire ? 0.96 : 0.6, hue);
   for (let k = 0; k <= n; k++) {
@@ -62,7 +73,7 @@ export function trace(i: number, t: number, x: number, y: number, z: number, dy:
     const f = t - u * span;
     const px = P.sx[i] + f * dx;
     const pz = P.sz[i] + f * dz;
-    const py = P.sy[i] + dy * f + P.arc[i] * Math.sin(Math.PI * f);
+    const py = P.sy[i] + flightHeight(f, P.arc[i], dy, direct);
     const w = style.width * (1 - u);
     ribbonPoint(k === 0, px, py, pz, (w * dz) / d, w, (-w * dx) / d, tint, (1 - u) * 0.94);
     if (fire && k % 3 === 1)

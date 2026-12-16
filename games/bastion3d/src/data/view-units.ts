@@ -38,7 +38,6 @@ export const UNIT_VIEW = {
  *  at `shotAgeMax` (a new slot starts at `shotAgeStart`). Idle variant per slot: (building × vrBld + slot × vrSlot)
  *  mod vrMod. */
 export const GARRISON_VIEW = {
-  perchScale: 0.9,
   turnRate: 8,
   switchD2: 0.75,
   shotCdJump: 0.05,

@@ -193,6 +193,8 @@ export const E = {
   rankStrike: 94,
   /** x,z = fist contact, v = outer rim of the delayed shock. */
   bossEcho: 95,
+  /** x,y,z = contact, v = shooter id, id = shooter slot. */
+  shortShot: 96,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

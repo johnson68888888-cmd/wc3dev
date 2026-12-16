@@ -10,10 +10,12 @@ import { OVERLAYS } from '../data/view.ts';
 import { hexRgb, pal } from '../render/palette.ts';
 import { camera, scene } from '../render/render.ts';
 import { SIM_HZ } from '../sim/sim.ts';
-import { flightProgress } from '../units/flight.ts';
+import { flightHeight, flightProgress, flightSlope, shownProgress } from '../units/flight.ts';
+import { directFlight, PERCH_SOURCE } from '../units/proj-store.ts';
 import { P, PROJ_MAX } from '../units/projectiles.ts';
 import { groundY } from '../world/heights.ts';
-import { beginTraces, trace } from './tracers.ts';
+import { drawShortShots } from './short-shots.ts';
+import { beginTraces, sniperTrace, trace } from './tracers.ts';
 
 /** Scratch transform for building instance matrices. */
 
@@ -68,20 +70,23 @@ export function projView(a: number): void {
   let nr = 0;
   let nf = 0;
   beginTraces();
+  drawShortShots();
   for (let i = 0; i < P.n; i++) {
     const dx = P.tx[i] - P.sx[i];
     const dy = groundY(P.tx[i], P.tz[i]) + FLIGHT.hitY - P.sy[i];
     const dz = P.tz[i] - P.sz[i];
-    const next = flightProgress(P.t[i], P.spd[i], Math.hypot(dx, dz), 1 / SIM_HZ);
-    const t = P.t[i] + a * (next - P.t[i]);
+    const step = flightProgress(0, P.spd[i], Math.hypot(dx, dz), 1 / SIM_HZ);
+    const t = shownProgress(P.t[i], step, a);
+    const direct = directFlight(i);
     const x = P.sx[i] + dx * t;
-    const y = P.sy[i] + dy * t + P.arc[i] * Math.sin(Math.PI * t);
+    const y = P.sy[i] + flightHeight(t, P.arc[i], dy, direct);
     const z = P.sz[i] + dz * t;
-    const fire = P.rock[i] === 1 && P.atk[i] === MAGIC_ATK;
+    const fire = P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && P.atk[i] === MAGIC_ATK);
     if (fire || !P.rock[i]) trace(i, t, x, y, z, dy, fire);
     if (fire) setInstance(firePotMesh, nf++, x, y, z, t * 14, P.scale[i]);
     else if (P.rock[i] === 1) setInstance(rockMesh, nr++, x, y, z, t * 12, P.scale[i]);
-    else aimMatrix(out, na++ * 16, x, y, z, dx, dy + Math.PI * P.arc[i] * Math.cos(Math.PI * t), dz, P.scale[i]);
+    else if (!sniperTrace(i))
+      aimMatrix(out, na++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, direct), dz, P.scale[i]);
   }
   showInstances(arrowMesh, na);
   showInstances(rockMesh, nr);

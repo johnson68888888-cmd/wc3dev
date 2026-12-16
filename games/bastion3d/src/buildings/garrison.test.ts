@@ -5,6 +5,7 @@ import { expect, test } from 'vitest';
 import { BDEF } from '../data/buildings.ts';
 import { LEGION } from '../data/forge.ts';
 import { TECH_BONUS, TECH_MAX } from '../data/research.ts';
+import { SHOTS } from '../data/shots.ts';
 import { GARRISON, RANKS, UDEF } from '../data/units.ts';
 import { garrisoned, STEP_ALLOC_BUDGET, siegeStep } from '../dev/siege-fixture.ts';
 import { dummy, freeNear, freeNearFp, freshGame, openGround, runSim, withHero } from '../dev/test-fixtures.ts';
@@ -14,6 +15,7 @@ import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { directFlight, PERCH_SOURCE } from '../units/proj-store.ts';
 import { P } from '../units/projectiles.ts';
 import { rankedDef } from '../units/soldier-rank.ts';
 import { popUsed, SOL, type Soldier, uSpawn } from '../units/units.ts';
@@ -105,6 +107,21 @@ test('a garrison adds range, damage and armor to the building', () => {
   const plain = placeBuilding('tower', ...freeNearFp('tower', 0, -12), true);
   bDamage(plain, 100, 'normal');
   expect(hp - b.hp).toBeCloseTo((plain.mhp - plain.hp) * (1 - 2 * GARRISON.armor));
+});
+
+test.each(['sniper', 'firebearer'] as const)('%s keeps its release style and garrison speed', (key) => {
+  const { b } = towerWith(0);
+  walkIn(b, [uSpawn(key, ...freeNear(b.x - 4, b.z + 4))]);
+  dummy(b.x + UDEF[key].range - 1, b.z);
+  P.n = 0;
+  b.cd = 1;
+  b.garCd.fill(0);
+  runSim(0.05);
+  expect(P.n).toBe(1);
+  expect(P.own[0]).toBe(PERCH_SOURCE[key]);
+  expect(P.spd[0]).toBe(SHOTS.arrow.spd);
+  expect(directFlight(0)).toBe(key === 'sniper');
+  expect(P.dmg[0]).toBe(UDEF[key].dmg);
 });
 
 test('soldiers inside fire their own weapon from the building', () => {

@@ -22,6 +22,7 @@ import * as T from 'three/webgpu';
 import { SOL_FLINCH } from '../data/pose.ts';
 import { CORPSE_SINK } from '../data/view.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { capturePalms } from './silk-pose.ts';
 import { GU } from './uniforms.ts';
 
 type F = T.Node<'float'>;
@@ -37,7 +38,12 @@ function writeFrame(skin: T.Skeleton, data: Uint16Array, base: number, mat: T.Ma
     }
   }
 }
-export function bakeSkin(scene: T.Group, skin: T.Skeleton, animations: T.AnimationClip[]): T.DataTexture {
+export function bakeSkin(
+  scene: T.Group,
+  skin: T.Skeleton,
+  animations: T.AnimationClip[],
+  spider = false,
+): T.DataTexture {
   const rows = skin.bones.length * 3;
   const data = new Uint16Array(frames * rows * 4 * clips.length);
   const mat = new T.Matrix4();
@@ -55,6 +61,7 @@ export function bakeSkin(scene: T.Group, skin: T.Skeleton, animations: T.Animati
     for (let f = 0; f < frames; f++) {
       for (const t of tracks) t.dst.fromArray(t.values, f * t.size);
       scene.updateMatrixWorld(true);
+      if (spider && name === 'Attack') capturePalms(skin, f);
       writeFrame(skin, data, idx * rows * frames + f, mat);
     }
   }

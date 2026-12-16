@@ -9,13 +9,17 @@ import { bBurning } from '../fire/building-fire.ts';
 import { legionDmg, legionRate, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { sight } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { PERCH_SOURCE } from '../units/proj-store.ts';
 import { fireProj } from '../units/projectiles.ts';
+import { releaseAt } from '../units/release.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from '../units/shot-los.ts';
 import { rankedDef, rankOf, rankSync } from '../units/soldier-rank.ts';
 import { uOrder } from '../units/unit-orders.ts';
 import { SOL, type Soldier, UNIT_KEYS, uSpawn } from '../units/units.ts';
 import { nearestFree } from '../world/flow.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from '../world/grid.ts';
+import { groundY } from '../world/heights.ts';
+import { Z } from '../zombies/zombies.ts';
 import { BLD, type Building } from './buildings.ts';
 
 /** Room left in b (0 when it can't hold soldiers now: unfinished, fallen or burning). */
@@ -108,7 +112,7 @@ export function garrisonStep(dt: number): void {
   }
 }
 
-/** Each soldier inside b fires its own weapon (+ shotRange m) at the nearest zombie, from shotY m up. */
+/** Each soldier inside b fires its own weapon (+ shotRange m) at the nearest zombie, from its perch. */
 function garrisonFire(b: Building, dt: number): void {
   const sh = sight();
   for (let i = 0; i < b.garN; i++) {
@@ -127,15 +131,25 @@ function garrisonFire(b: Building, dt: number): void {
     }
     b.garCd[i] = rearm(cd, d.rate * legionRate() * techRateMul(), dt);
     const p = garrisonPerch(b.def.key, i);
+    const x = b.x + p.x;
+    const z = b.z + p.z;
+    const start = releaseAt(
+      d.key,
+      x,
+      groundY(b.x, b.z) + p.y,
+      z,
+      Math.atan2(Z.x[zi] - x, Z.z[zi] - z),
+      d.sc * GARRISON.perchScale,
+    );
     fireProj(
-      b.x + p.x,
-      p.y + 1.15,
-      b.z + p.z,
+      start.x,
+      start.y,
+      start.z,
       zi,
       d.dmg * legionDmg() * techDmgMul(),
       d.atkType,
       SHOTS.arrow,
-      -1,
+      d.key === 'sniper' || d.key === 'firebearer' ? PERCH_SOURCE[d.key] : PERCH_SOURCE.arrow,
       false,
       b.f,
     );

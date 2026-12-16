@@ -108,6 +108,10 @@ function updateBlend(s: Soldier, dt: number, lag: number): number {
     bWalk[k] += (wantW - bWalk[k]) * (1 - Math.exp(-dt * rw));
     bAtk[k] += (wantA - bAtk[k]) * (1 - Math.exp(-dt * ra));
   }
+  if (wantA && !s.def.melee && s.shotT === 0) {
+    bWalk[k] = 0;
+    bAtk[k] = 1;
+  }
   return shotEnvelope(Math.max(0, s.shotT - lag), s.def.key === 'sniper');
 }
 

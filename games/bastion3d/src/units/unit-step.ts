@@ -18,7 +18,6 @@ import { auraRate, skillStep } from '../heroes/hero-skills.ts';
 import { cleave } from '../heroes/iron-skills.ts';
 import { frostmourneProc } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { nearestFree } from '../world/flow.ts';
@@ -31,6 +30,7 @@ import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
 import { beginAttack, closeIn, meleeContact, meleeNearest, meleeOpen } from './melee.ts';
 import { fireProj, strike } from './projectiles.ts';
+import { fieldRelease } from './release.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
@@ -176,18 +176,14 @@ function shoot(s: Soldier, dt: number, zi: number): void {
     blow(s, zi);
     return;
   }
-  const sx = Math.sin(s.yaw);
-  const sz = Math.cos(s.yaw);
-  const mx = s.x + sx * SOLDIER.muzzle;
-  const mz = s.z + sz * SOLDIER.muzzle;
+  const p = fieldRelease(s);
   const o = sniper ? SOLDIER.sniperShot : s.def.key === 'firebearer' ? FIRE_POT.shot : SOLDIER.arrow;
   const r = rollShot(s);
-  fireProj(mx, SOLDIER.shotY, mz, zi, r.dmg, s.def.atkType, o, s.slot, r.crit);
+  fireProj(p.x, p.y, p.z, zi, r.dmg, s.def.atkType, o, s.slot, r.crit);
   if (s.def.hero) {
-    multiShot(s, mx, SOLDIER.shotY, mz, zi, r.dmg);
-    if (r.crit) huntShot(s, mx, SOLDIER.shotY, mz, zi, r.dmg);
+    multiShot(s, p.x, p.y, p.z, zi, r.dmg);
+    if (r.crit) huntShot(s, p.x, p.y, p.z, zi, r.dmg);
   }
-  if (sniper) EV.emit(E.sniperShot, s.x + sx * SOLDIER.flashAhead, SOLDIER.shotY, s.z + sz * SOLDIER.flashAhead);
 }
 function blow(s: Soldier, zi: number): void {
   if (zDodges(zi)) return;

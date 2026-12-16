@@ -3,6 +3,7 @@ import { TAU } from '@wc3dev/core';
 import { aimMatrix, showInstances } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { RANK_BURST, ZOMBIE, ZT, ZTYPE } from '../data/zombies.ts';
+import { palmAt } from '../render/silk-pose.ts';
 
 const capacity = 32 * 27;
 /** Fraction of an attack. Even point-blank casts have a visible travelling tip. */
@@ -11,7 +12,24 @@ export function silkFlight(distance: number, period: number): number {
 }
 const linger = 0.16;
 export class Silk {
-  readonly tip = { x: 0, y: 0, z: 0, t: 0 };
+  readonly tip = { x: 0, y: 0, z: 0, t: 0, ox: 0, oy: 0, oz: 0 };
+  private readonly left = new T.Vector3();
+  private readonly right = new T.Vector3();
+  private hand(
+    out: T.Vector3,
+    phase: number,
+    side: number,
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    scale: number,
+  ): void {
+    palmAt(phase, side, out);
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    out.set(x + (out.x * c + out.z * s) * scale, y + out.y * scale, z + (-out.x * s + out.z * c) * scale);
+  }
   readonly mesh = new T.InstancedMesh(
     new T.IcosahedronGeometry(0.5, 0),
     new T.MeshStandardNodeMaterial({
@@ -56,9 +74,13 @@ export class Silk {
     const co = Math.cos(yaw);
     const si = Math.sin(yaw);
     const size = 1 - Math.max(0, t) / linger;
-    const head = y + 1.75 * scale;
-    const ox = x + si * 0.34 * scale;
-    const oz = z + co * 0.34 * scale;
+    const { left, right, tip } = this;
+    this.hand(left, phase, 0, x, y, z, yaw, scale);
+    this.hand(right, phase, 1, x, y, z, yaw, scale);
+    tip.oy = (left.y + right.y) * 0.5;
+    tip.ox = (left.x + right.x) * 0.5;
+    tip.oz = (left.z + right.z) * 0.5;
+    const { ox, oy: head, oz } = tip;
     const dx = tx - ox;
     const dz = tz - oz;
     const dy = ty - head;
@@ -70,14 +92,15 @@ export class Silk {
     this.tip.y = h;
     this.tip.z = oz + dz * u;
     this.tip.t = u;
-    for (let s = -1; s <= 1; s++) {
-      const lateral = s * 0.085 * scale * u;
-      const w = lateral * co;
-      const v = -lateral * si;
-      this.thread(ox + w, head, oz + v, dx * u - w, h - head, dz * u - v, size * scale * (s === 0 ? 0.031 : 0.013));
-    }
+    this.strand(left, size * scale * 0.022);
+    this.strand(right, size * scale * 0.022);
+    this.thread(left.x, left.y, left.z, right.x - left.x, right.y - left.y, right.z - left.z, size * scale * 0.011);
     if (t < 0) return;
     this.spread(tx, ty, tz, co, si, size, scale);
+  }
+  private strand(p: T.Vector3, width: number): void {
+    const t = this.tip;
+    this.thread(p.x, p.y, p.z, t.x - p.x, t.y - p.y, t.z - p.z, width);
   }
   private spread(tx: number, ty: number, tz: number, co: number, si: number, size: number, scale: number): void {
     const r = (0.28 + 0.29 * (1 - size)) * scale;

@@ -30,6 +30,7 @@ export async function loadCrowdModels(crowds: Crowd[][]): Promise<void> {
         return installFigure(crowds[t][i], url, {
           rate: ZT[t].atk,
           rim: rims[t],
+          spider: Z_TRACK_ID[t][i] === 8,
           relief: Z_TRACK_ID[t][i] >= 6,
           zombie: true,
         });

@@ -70,6 +70,7 @@ import { PLAY_ON } from './present-play.ts';
 import { RANK_ON } from './present-rank.ts';
 import { WC3_ON } from './present-wc3.ts';
 import { clearHeroRites } from './ritual-heroes.ts';
+import { clearShortShots, queueShortShot } from './short-shots.ts';
 import { clearStrikes, strikeFx } from './siege-strokes.ts';
 
 let lastRiseMsg = -99;
@@ -102,6 +103,7 @@ ON[E.soldierRise] = (x, y, z) => {
   lastRiseMsg = G.time;
   msg('一名士兵倒下，化作了行尸', 'warn');
 };
+ON[E.shortShot] = queueShortShot;
 ON[E.sniperShot] = (x, y, z) => play(EVENT_FX.sniperShot, x, y, z);
 ON[E.trained] = (_x, _y, _z, _v, kind) => {
   const d = UDEF[UNIT_KEYS[kind]];
@@ -251,6 +253,7 @@ export function presentReset(): void {
   heroCastReset();
   hitstopReset();
   clearImpacts();
+  clearShortShots();
   clearStrikes();
   clearHeroRites();
   skillFxReset();

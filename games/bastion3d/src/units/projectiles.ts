@@ -19,9 +19,9 @@ import { zStatusAdd } from '../zombies/status.ts';
 import { zDamage, zDamageArea, zDodges } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { firePotBurst } from './firebearer.ts';
-import { flightProgress } from './flight.ts';
+import { flightHeight, flightProgress } from './flight.ts';
 import { foeLand, foeTrack } from './proj-foe.ts';
-import { drift, launch, P, type ProjOpts, TK } from './proj-store.ts';
+import { directFlight, drift, launch, P, type ProjOpts, TK } from './proj-store.ts';
 import { rankPromote } from './soldier-rank.ts';
 import { SOL, type Soldier } from './units.ts';
 
@@ -42,7 +42,7 @@ function target(i: number): number {
 
 /**
  * Fires an atk-type shot of dmg (scaled by the height gap to the target) at zombie row zi; `own`: shooter's SOL slot
- * (-1: a building); `crit`: a crit; `f`: the shooter's faction (default: the soldier's, else the player's).
+ * (negative: a building); `crit`: a crit; `f`: the shooter's faction (default: the soldier's, else the player's).
  */
 export function fireProj(
   sx: number,
@@ -85,7 +85,7 @@ function fly(i: number, dt: number): boolean {
   P.oz[i] = P.z[i];
   P.x[i] = lerp(sx, tx, t);
   P.z[i] = lerp(sz, tz, t);
-  P.y[i] = lerp(P.sy[i], groundY(tx, tz) + HIT_Y, t) + P.arc[i] * Math.sin(Math.PI * t);
+  P.y[i] = P.sy[i] + flightHeight(t, P.arc[i], groundY(tx, tz) + HIT_Y - P.sy[i], directFlight(i));
   return t >= 1;
 }
 
@@ -131,6 +131,12 @@ function explode(i: number, x: number, z: number, splash: number): boolean {
   return pot;
 }
 
+// A point-blank shot can be removed on its firing tick. Preserve that segment for the presenter.
+function shortFlight(i: number): void {
+  if (!P.rock[i] && P.own[i] >= 0 && P.ox[i] === P.sx[i] && P.oz[i] === P.sz[i])
+    EV.emit(E.shortShot, P.x[i], P.y[i], P.z[i], P.oid[i], P.own[i]);
+}
+
 /** Moves every projectile; arrivals deal damage and are removed (swap with the last, order is still seeded). A
  *  projectile that crosses a blocking cell ends there: a splash shot explodes, any other is gone. */
 export function stepProjs(dt: number): void {
@@ -141,6 +147,7 @@ export function stepProjs(dt: number): void {
     const x = P.x[i];
     const z = P.z[i];
     const splash = P.splash[i];
+    shortFlight(i);
     setSrc(P.own[i] >= 0 ? SRC.soldier : splash > 0 ? SRC.siege : SRC.tower);
     if (splash > 0) {
       const pot = explode(i, x, z, splash);

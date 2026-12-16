@@ -31,14 +31,24 @@ burns.mesh.renderOrder = 1;
 suns.mesh.renderOrder = 1;
 
 /** Bolts in flight (sparks behind them): start, unit direction, metres flown and sparked. */
-const flying = Array.from({ length: PIERCE_FX.pool }, () => ({ x: 0, z: 0, dx: 0, dz: 0, d: -1, sparked: 0 }));
+const flying = Array.from({ length: PIERCE_FX.pool }, () => ({
+  x: 0,
+  z: 0,
+  y: 0,
+  dy: 0,
+  len: 0,
+  dx: 0,
+  dz: 0,
+  d: -1,
+  sparked: 0,
+}));
 let nextBolt = 0;
 
 /** The pierce bolt from the hero at (hx, hz) to the line's end (x, z). */
-export function fxPierce(hx: number, hz: number, x: number, z: number): void {
+export function fxPierce(hx: number, height: number, hz: number, x: number, z: number): void {
   const P = PIERCE_FX;
   const len = hypot(x - hx, z - hz) || 1;
-  const y = groundY(hx, hz) + P.y;
+  const y = groundY(hx, hz) + height;
   const dy = groundY(x, z) + P.y - y;
   bolts.fire({
     x: hx,
@@ -54,26 +64,26 @@ export function fxPierce(hx: number, hz: number, x: number, z: number): void {
   });
   const b = flying[nextBolt];
   nextBolt = (nextBolt + 1) % flying.length;
-  Object.assign(b, { x: hx, z: hz, dx: (x - hx) / len, dz: (z - hz) / len, d: 0, sparked: 0 });
+  Object.assign(b, { x: hx, z: hz, y, dy: dy / len, len, dx: (x - hx) / len, dz: (z - hz) / len, d: 0, sparked: 0 });
 }
 
 function stepBolts(dt: number): void {
   const P = PIERCE_FX;
-  const len = SKILL.pierce.len;
   for (const b of flying) {
+    const len = b.len;
     if (b.d < 0) continue;
     b.d = Math.min(len, b.d + (len / P.flight) * dt);
     for (; b.sparked + P.sparkStep <= b.d; b.sparked += P.sparkStep) {
       const x = b.x + b.dx * b.sparked;
       const z = b.z + b.dz * b.sparked;
-      fxSparks(x, groundY(x, z) + P.y, z, P.sparks[0], P.sparks[1]);
+      fxSparks(x, b.y + b.dy * b.sparked, z, P.sparks[0], P.sparks[1]);
       fxDust(x, z, ...P.dust);
     }
     const px = b.x + b.dx * b.d;
     const pz = b.z + b.dz * b.d;
-    const h = groundY(px, pz) + P.y;
+    const h = b.y + b.dy * b.d;
     RITE.star.face(px, h, pz, 1.21, 1, TONE.steel);
-    fork(b.x, groundY(b.x, b.z) + P.y, b.z, px, h, pz, Math.floor(b.d / 2), 0.098, CHAR.frost, 0.78);
+    fork(b.x, b.y, b.z, px, h, pz, Math.floor(b.d / 2), 0.098, CHAR.frost, 0.78);
     if (b.d < len) continue;
     const ex = b.x + b.dx * len;
     const ez = b.z + b.dz * len;
