@@ -3,6 +3,7 @@ import { createPacked, hypot, type Packed, type PackedSave, type PackedSchema } 
 import { ATTACK_TYPES, type AtkType, highGroundMul } from '../data/damage.ts';
 import { FLIGHT } from '../data/game.ts';
 import { WIND_PROJ } from '../data/proj-wind.ts';
+import { SOLDIER } from '../data/units.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { windAt } from '../weather/wind-sim.ts';
@@ -80,6 +81,14 @@ export interface ProjOpts {
   noise?: number;
 }
 
+/** A straight shot gets a different finish from a tower bolt or a lob. */
+export function shotKind(i: number): number {
+  if (!directFlight(i)) return RAY.none;
+  if (P.spd[i] === SOLDIER.sniperShot.spd) return RAY.sniper;
+  return P.spd[i] === SOLDIER.rangerShot.spd ? RAY.steel : RAY.none;
+}
+export const RAY = { none: 0, steel: 1, sniper: 2 } as const;
+
 /** Moves projectile i's landing point (tx, tz) downwind by k × wind strength × its flight distance. */
 export function drift(i: number, k: number): void {
   const w = windAt(G.time);
@@ -132,6 +141,7 @@ export function launch(
   P.own[i] = own;
   P.oid[i] = own >= 0 ? SOL[own].id : 0;
   if (o.sound === false) return;
-  EV.emit(E.projFired, sx, sy, sz, scale);
+  if (shotKind(i) === RAY.sniper) EV.emit(E.sniperShot, sx, sy, sz, Math.atan2(tx - sx, tz - sz));
+  else EV.emit(E.projFired, sx, sy, sz, scale);
   noiseAt(sx, sz, o.noise ?? 1);
 }

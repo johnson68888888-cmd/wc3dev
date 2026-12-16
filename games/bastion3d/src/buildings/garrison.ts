@@ -4,7 +4,7 @@
 import { rearm } from '@wc3dev/core';
 import { garrisonPerch } from '../data/garrison-slots.ts';
 import { SHOTS } from '../data/shots.ts';
-import { GARRISON, UDEF, type UnitKey } from '../data/units.ts';
+import { GARRISON, SOLDIER, UDEF, type UnitKey } from '../data/units.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { legionDmg, legionRate, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { sight } from '../sim/game-state.ts';
@@ -112,6 +112,7 @@ export function garrisonStep(dt: number): void {
   }
 }
 
+const perchSniper = { ...SOLDIER.sniperShot, noise: SHOTS.arrow.noise };
 /** Each soldier inside b fires its own weapon (+ shotRange m) at the nearest zombie, from its perch. */
 function garrisonFire(b: Building, dt: number): void {
   const sh = sight();
@@ -148,7 +149,7 @@ function garrisonFire(b: Building, dt: number): void {
       zi,
       d.dmg * legionDmg() * techDmgMul(),
       d.atkType,
-      SHOTS.arrow,
+      d.key === 'sniper' ? perchSniper : d.key === 'ranger' ? SOLDIER.rangerShot : SHOTS.arrow,
       d.key === 'sniper' || d.key === 'firebearer' ? PERCH_SOURCE[d.key] : PERCH_SOURCE.arrow,
       false,
       b.f,

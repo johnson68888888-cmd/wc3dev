@@ -45,6 +45,12 @@ function sndAt(x: number, z: number, play: () => void, v = 0, s: Surface = 'dirt
 function groan(): void {
   Snd.groan();
 }
+function crack(): void {
+  Snd.crack();
+}
+export function crackAt(x: number, z: number): void {
+  sndAt(x, z, crack);
+}
 function twang(): void {
   Snd.twang(vol);
 }

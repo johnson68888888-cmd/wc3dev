@@ -66,10 +66,10 @@ const ARMY_GEAR: Gear[] = [
 /** The siege with ARMY_SOLDIERS rangers and snipers and a hero carrying ARMY_GEAR, its aura learnt, in the camp. */
 export function army(): void {
   siege();
-  // Keep live fire running through the 1500..1900 alloc-sample window after removing fatigue/morale debuffs.
+  // Keep live fire running through the 1500..1900 alloc-sample window with fast direct fire.
   for (let i = 0; i < Z.n; i++) {
-    Z.hp[i] *= 1.25;
-    Z.mhp[i] *= 1.25;
+    Z.hp[i] *= 1.45;
+    Z.mhp[i] *= 1.45;
   }
   for (let i = 0; i < ARMY_SOLDIERS; i++) uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 10) - 5, 2 + Math.floor(i / 10));
   heroSpawned(uSpawn('hero', 0, 0));

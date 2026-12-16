@@ -4,7 +4,7 @@ import type { AmbienceKind } from './ambience.ts';
 import { FireBed } from './fire-bed.ts';
 import { playGroan } from './groan.ts';
 import { playHorn } from './horn.ts';
-import { type ImpactKit, playCrash, playSlam } from './impact.ts';
+import { type ImpactKit, playCrack, playCrash, playSlam } from './impact.ts';
 import type { MusicMood } from './music-score.ts';
 import { playThunder, WeatherBed } from './rain.ts';
 import { playRoar } from './roar.ts';
@@ -212,7 +212,10 @@ export class Sfx {
     this.tone(c, t, 95, 28, 0.9 * v, 0.5, 0.7);
     this.voice(c, this.noise(c), t, 0.4, [0.005, 0.45 * v, 0.25], undefined, this.shared(c, 'lowpass', 420));
   }
-
+  crack(): void {
+    const c = this.ready('crack', 76, 5, 0);
+    if (c) playCrack(c, this.impact(c));
+  }
   twang(v = 0.4): void {
     const c = this.ready('twang', 45, 1, 0);
     if (!c) return;

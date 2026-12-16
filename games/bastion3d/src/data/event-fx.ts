@@ -29,7 +29,7 @@ export const EVENT_FX = {
   fatDie: { blood: [1, 26, 3.5], dust: [10, 1.5, 0.8], thump: 0.5 },
   soldierHit: { blood: [1.2, 3, 1.5] },
   soldierRise: { blood: [0.5, 12, 2] },
-  sniperShot: { sparks: [0, 3, 2] },
+  sniperShot: { sparks: [0, 6, 3.2], flash: [0, 8] },
   splash: { dust: [10, 2.5, 0.7], sparks: [0.5, 12, 5], flash: [1, 25], thump: 0.35 },
   placed: { dust: [14, 1.2, 0.9] },
   wallPlaced: { dust: [3, 1.2, 0.5] },

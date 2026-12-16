@@ -15,7 +15,7 @@ sfx.setMood(music: 'none' | 'calm' | 'dark' | 'tense' | 'battle', ambience: 'non
 // weather sound on the ambient bus (rain hiss, snow wind swell; clear / fog: none); kept while muted
 sfx.setWeather(kind: 'clear' | 'rain' | 'snow' | 'fog')
 sfx.thunder(dist: number) // strike `dist` m away: starts after dist / 340 s, quieter when far; one per 0.8 s
-sfx.thump(v = 1)     // footstep / impact
+sfx.thump(v = 1)     // footstep / impact, sfx.crack() for a sharp report
 sfx.twang(v = 0.4)   // bow string
 sfx.crash()          // collapsing building
 sfx.slam()           // boss ground slam

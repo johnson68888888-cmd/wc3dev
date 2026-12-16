@@ -1,4 +1,4 @@
-// Collapse sounds: the building crash and the boss slam (a thump plus a sweeping low-pass noise rumble).
+// Synthetic impacts with a short transient and a low-frequency body.
 import type { StepVoice } from './step.ts';
 
 /** What the impacts need from `Sfx`: the thump, a noise source and the shared one-source player. */
@@ -25,4 +25,15 @@ export function playSlam(c: AudioContext, k: ImpactKit): void {
   const o = c.createOscillator();
   o.frequency.value = 38;
   k.voice(o, c.currentTime, 1.7, [0.02, 0.7, 1.5]);
+}
+
+export function playCrack(c: AudioContext, k: ImpactKit): void {
+  const t = c.currentTime;
+  k.thump(0.71);
+  k.voice(k.noise(), t, 0.094, [0.001, 0.84, 0.052]);
+  rumble(c, k, 3800, 350, 0.135, 0.79, 0.186);
+  const f = c.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.value = 790;
+  k.voice(k.noise(), t + 0.092, 0.4, [0.014, 0.19, 0.29], f);
 }

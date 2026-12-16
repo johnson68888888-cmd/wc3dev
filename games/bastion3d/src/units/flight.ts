@@ -1,8 +1,10 @@
 // Shared projectile clock, vertical path and tangent used by flight, tips and trails.
 export function flightHeight(t: number, rise: number, dy: number, direct: boolean): number {
+  if (!rise) return dy * t;
   return direct ? t * (rise + (dy - rise) * t) : dy * t + rise * Math.sin(t * Math.PI);
 }
 export function flightSlope(t: number, rise: number, dy: number, direct: boolean): number {
+  if (!rise) return dy;
   return direct ? rise + 2 * t * (dy - rise) : dy + Math.PI * rise * Math.cos(t * Math.PI);
 }
 

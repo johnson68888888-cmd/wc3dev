@@ -195,6 +195,9 @@ export const E = {
   bossEcho: 95,
   /** x,y,z = contact, v = shooter id, id = shooter slot. */
   shortShot: 96,
+  /** Consecutive endpoints of a straight shot at contact. World coordinates, id = RAY. */
+  rayStart: 97,
+  rayEnd: 98,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

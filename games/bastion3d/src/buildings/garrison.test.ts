@@ -6,7 +6,7 @@ import { BDEF } from '../data/buildings.ts';
 import { LEGION } from '../data/forge.ts';
 import { TECH_BONUS, TECH_MAX } from '../data/research.ts';
 import { SHOTS } from '../data/shots.ts';
-import { GARRISON, RANKS, UDEF } from '../data/units.ts';
+import { GARRISON, RANKS, SOLDIER, UDEF } from '../data/units.ts';
 import { garrisoned, STEP_ALLOC_BUDGET, siegeStep } from '../dev/siege-fixture.ts';
 import { dummy, freeNear, freeNearFp, freshGame, openGround, runSim, withHero } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -109,7 +109,7 @@ test('a garrison adds range, damage and armor to the building', () => {
   expect(hp - b.hp).toBeCloseTo((plain.mhp - plain.hp) * (1 - 2 * GARRISON.armor));
 });
 
-test.each(['sniper', 'firebearer'] as const)('%s keeps its release style and garrison speed', (key) => {
+test.each(['sniper', 'firebearer', 'ranger'] as const)('%s keeps its release style and garrison speed', (key) => {
   const { b } = towerWith(0);
   walkIn(b, [uSpawn(key, ...freeNear(b.x - 4, b.z + 4))]);
   dummy(b.x + UDEF[key].range - 1, b.z);
@@ -118,9 +118,10 @@ test.each(['sniper', 'firebearer'] as const)('%s keeps its release style and gar
   b.garCd.fill(0);
   runSim(0.05);
   expect(P.n).toBe(1);
-  expect(P.own[0]).toBe(PERCH_SOURCE[key]);
-  expect(P.spd[0]).toBe(SHOTS.arrow.spd);
-  expect(directFlight(0)).toBe(key === 'sniper');
+  expect(P.own[0]).toBe(PERCH_SOURCE[key === 'ranger' ? 'arrow' : key]);
+  const shot = key === 'sniper' ? SOLDIER.sniperShot : key === 'ranger' ? SOLDIER.rangerShot : SHOTS.arrow;
+  expect(P.spd[0]).toBe(shot.spd);
+  expect(directFlight(0)).toBe(key !== 'firebearer');
   expect(P.dmg[0]).toBe(UDEF[key].dmg);
 });
 

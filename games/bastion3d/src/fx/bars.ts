@@ -11,11 +11,12 @@ import { hexRgb, pal } from '../render/palette.ts';
 import { camera, scene } from '../render/render.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { flightHeight, flightProgress, flightSlope, shownProgress } from '../units/flight.ts';
-import { directFlight, PERCH_SOURCE } from '../units/proj-store.ts';
+import { directFlight, PERCH_SOURCE, RAY, shotKind } from '../units/proj-store.ts';
 import { P, PROJ_MAX } from '../units/projectiles.ts';
 import { groundY } from '../world/heights.ts';
+import { drawLines } from './line-impact.ts';
 import { drawShortShots } from './short-shots.ts';
-import { beginTraces, sniperTrace, trace } from './tracers.ts';
+import { beginTraces, trace } from './tracers.ts';
 
 /** Scratch transform for building instance matrices. */
 
@@ -33,6 +34,26 @@ const arrowMesh = new THREE.InstancedMesh(arrowGeo, arrowMat, PROJ_MAX);
 arrowMesh.frustumCulled = false;
 showInstances(arrowMesh, 0);
 scene.add(arrowMesh);
+
+// Silver body and two vanes share a single draw for every ranger.
+const steelArrow = new THREE.InstancedMesh(
+  merge([
+    xf(new THREE.CylinderGeometry(0.021, 0.017, 0.69, 6), [0, 0, -0.05], [Math.PI / 2, 0, 0]),
+    xf(new THREE.ConeGeometry(0.061, 0.21, 4), [0, 0, 0.375], [Math.PI / 2, 0, 0]),
+    xf(new THREE.BoxGeometry(0.134, 0.008, 0.143), [0, 0, -0.31]),
+    xf(new THREE.BoxGeometry(0.008, 0.134, 0.143), [0, 0, -0.31]),
+  ]),
+  new THREE.MeshStandardNodeMaterial({
+    color: 0xd7e9fc,
+    roughness: 0.24,
+    metalness: 0.78,
+    emissive: new THREE.Color(0.3, 0.42, 0.54),
+  }),
+  PROJ_MAX,
+);
+steelArrow.frustumCulled = false;
+showInstances(steelArrow, 0);
+scene.add(steelArrow);
 
 const MAGIC_ATK = ATTACK_TYPES.indexOf('magic');
 const ROCK_R = 0.1;
@@ -67,10 +88,12 @@ scene.add(firePotMesh);
 export function projView(a: number): void {
   const out = arrowMesh.instanceMatrix.array as Float32Array;
   let na = 0;
+  let ns = 0;
   let nr = 0;
   let nf = 0;
   beginTraces();
   drawShortShots();
+  drawLines(a);
   for (let i = 0; i < P.n; i++) {
     const dx = P.tx[i] - P.sx[i];
     const dy = groundY(P.tx[i], P.tz[i]) + FLIGHT.hitY - P.sy[i];
@@ -85,10 +108,13 @@ export function projView(a: number): void {
     if (fire || !P.rock[i]) trace(i, t, x, y, z, dy, fire);
     if (fire) setInstance(firePotMesh, nf++, x, y, z, t * 14, P.scale[i]);
     else if (P.rock[i] === 1) setInstance(rockMesh, nr++, x, y, z, t * 12, P.scale[i]);
-    else if (!sniperTrace(i))
+    else if (shotKind(i) === RAY.steel)
+      aimMatrix(steelArrow.instanceMatrix.array as Float32Array, ns++ * 16, x, y, z, dx, dy, dz, P.scale[i]);
+    else if (shotKind(i) !== RAY.sniper)
       aimMatrix(out, na++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, direct), dz, P.scale[i]);
   }
   showInstances(arrowMesh, na);
+  showInstances(steelArrow, ns);
   showInstances(rockMesh, nr);
   showInstances(firePotMesh, nf);
 }

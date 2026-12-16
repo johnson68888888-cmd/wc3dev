@@ -1,8 +1,9 @@
 // Render in the same time domain as combat. A trace samples the arc ending at the current tip, never past impact.
-import { SOLDIER } from '../data/units.ts';
+
 import { inView } from '../render/in-view.ts';
 import { flightHeight } from '../units/flight.ts';
-import { directFlight, P, PERCH_SOURCE } from '../units/proj-store.ts';
+import { directFlight, P, RAY, shotKind } from '../units/proj-store.ts';
+import { streak } from './line-impact.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
 import { CHAR } from './ritual-motion.ts';
@@ -42,7 +43,6 @@ export function venomBolt(tip: Tip, yaw: number, scale: number): void {
 }
 
 const pot = { tint: CHAR.fire, hue: TONE.magma, span: 2.2, size: 0.82, width: 0.19, steps: 12 };
-const tracer = { tint: CHAR.frost, hue: TONE.steel, span: 3.45, size: 0.37, width: 0.078, steps: 5 };
 const dart = { tint: CHAR.gold, hue: TONE.wind, span: 1.75, size: 0.21, width: 0.052, steps: 5 };
 const budget = 72;
 let drawn = 0;
@@ -50,20 +50,22 @@ export function beginTraces(): void {
   drawn = 0;
 }
 
-export function sniperTrace(i: number): boolean {
-  return P.own[i] === PERCH_SOURCE.sniper || (P.own[i] >= 0 && P.spd[i] === SOLDIER.sniperShot.spd);
-}
 export function trace(i: number, t: number, x: number, y: number, z: number, dy: number, fire: boolean): void {
   if (t <= 0 || !inView(x, z, 3)) return;
   if (drawn >= budget) {
-    if (sniperTrace(i)) RITE.star.face(x, y, z, tracer.size, 0.6, tracer.hue);
+    if (shotKind(i) === RAY.sniper) RITE.star.face(x, y, z, 0.14, 0.6, TONE.sun);
     return;
   }
   drawn++;
+  const kind = shotKind(i);
+  if (kind) {
+    streak(kind, x, y, z, P.sx[i], P.sy[i], P.sz[i]);
+    return;
+  }
   const dx = P.tx[i] - P.sx[i];
   const dz = P.tz[i] - P.sz[i];
   const d = Math.max(1, Math.hypot(dx, dz));
-  const style = fire ? pot : sniperTrace(i) ? tracer : dart;
+  const style = fire ? pot : dart;
   const { tint, hue, steps: n, size } = style;
   const direct = directFlight(i);
   const span = Math.min(t, style.span / d);

@@ -4,7 +4,6 @@ import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { targetable } from '../buildings/detect.ts';
 import { trainStep } from '../buildings/train.ts';
-import { FIRE_POT } from '../data/firebearer.ts';
 import { SETS } from '../data/sets.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
@@ -30,7 +29,7 @@ import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
 import { beginAttack, closeIn, meleeContact, meleeNearest, meleeOpen } from './melee.ts';
 import { fireProj, strike } from './projectiles.ts';
-import { fieldRelease } from './release.ts';
+import { fieldRelease, fieldShot } from './release.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
@@ -168,7 +167,6 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   s.yaw = lerpAngle(s.yaw, want, Math.min(1, dt * SOLDIER.turn));
   beginAttack(s);
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
-  const sniper = s.def.key === 'sniper';
   s.cd = rearm(s.cd, soldierRate(s), dt);
   if (auraRate(s) < 1) auraShot(s);
   s.shotT = 0;
@@ -177,7 +175,7 @@ function shoot(s: Soldier, dt: number, zi: number): void {
     return;
   }
   const p = fieldRelease(s);
-  const o = sniper ? SOLDIER.sniperShot : s.def.key === 'firebearer' ? FIRE_POT.shot : SOLDIER.arrow;
+  const o = fieldShot(s.def.key);
   const r = rollShot(s);
   fireProj(p.x, p.y, p.z, zi, r.dmg, s.def.atkType, o, s.slot, r.crit);
   if (s.def.hero) {

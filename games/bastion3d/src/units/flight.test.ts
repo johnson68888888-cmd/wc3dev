@@ -4,16 +4,20 @@ import { FIRE_POT } from '../data/firebearer.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
+import { E, EV } from '../sim/events.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { Z, zIndex, zSpawn } from '../zombies/zombies.ts';
 import { flightHeight, flightProgress, flightSlope, shownProgress } from './flight.ts';
+import { RAY } from './proj-store.ts';
 import { fireProj, P, stepProjs } from './projectiles.ts';
+import { fieldShot } from './release.ts';
+import { uSpawn } from './units.ts';
 
 vi.mock('../weather/wind-sim.ts', () => ({ windAt: () => ({ dir: 0, amp: 0 }) }));
 
 test('ranged shots at eight metres hit on arrival and a partial view step stops at contact', () => {
   const dt = 1 / SIM_HZ;
-  for (const shot of [SOLDIER.arrow, SOLDIER.sniperShot, FIRE_POT.shot]) {
+  for (const shot of [SOLDIER.arrow, SOLDIER.rangerShot, SOLDIER.sniperShot, FIRE_POT.shot]) {
     const steps = Math.ceil((8 + 0.01) / (shot.spd * dt));
     freshGame();
     const z = zSpawn(ZTYPE.fat, 30, 18, false);
@@ -31,7 +35,7 @@ test('ranged shots at eight metres hit on arrival and a partial view step stops 
 });
 
 test('first rendered step begins at release, monotone to the last tick and exact impact', () => {
-  for (const shot of [SOLDIER.arrow, SOLDIER.sniperShot, FIRE_POT.shot]) {
+  for (const shot of [SOLDIER.arrow, SOLDIER.rangerShot, SOLDIER.sniperShot, FIRE_POT.shot]) {
     const step = flightProgress(0, shot.spd, 8, 1 / SIM_HZ);
     let prev = 0;
     expect(shownProgress(step, step, 0)).toBe(0);
@@ -54,3 +58,38 @@ test('tip, trail and tangent agree on direct and arcing paths', () => {
     }
   }
 });
+
+test.each(['sniper', 'ranger'] as const)(
+  '%s follows a straight line until impact and preserves both endpoints',
+  (key) => {
+    const o = fieldShot(key);
+    expect(o.spd).toBeGreaterThan(SOLDIER.arrow.spd * 2);
+    expect(o.arc).toBe(0);
+    for (const distance of [2, 10]) {
+      freshGame();
+      const s = uSpawn(key, 30, 10);
+      const z = zSpawn(ZTYPE.fat, 30, 10 + distance, false);
+      zIndex();
+      fireProj(30, 1.55, 10, z, 2, 'chaos', o, s.slot);
+      const dy = flightHeight(1, P.arc[0], -0.65, true);
+      for (let j = 0; j < 12; j++) {
+        expect(flightHeight(j / 12, P.arc[0], dy, true)).toBeCloseTo((dy * j) / 12);
+        expect(flightSlope(j / 12, P.arc[0], dy, true)).toBeCloseTo(dy);
+      }
+      const life = Z.hp[z];
+      EV.clear();
+      const ticks = Math.ceil(((distance + 0.01) * SIM_HZ) / o.spd);
+      for (let j = 0; j < ticks; j++) {
+        expect(Z.hp[z]).toBe(life);
+        stepProjs(1 / SIM_HZ);
+      }
+      expect(Z.hp[z]).toBeLessThan(life);
+      const a = EV.kind.indexOf(E.rayStart);
+      expect(a).toBeGreaterThanOrEqual(0);
+      expect(EV.kind[a + 1]).toBe(E.rayEnd);
+      expect(EV.id[a + 1]).toBe(key === 'sniper' ? RAY.sniper : RAY.steel);
+      expect(EV.z[a]).toBeCloseTo(10);
+      expect(EV.z[a + 1]).toBeCloseTo(10 + distance);
+    }
+  },
+);

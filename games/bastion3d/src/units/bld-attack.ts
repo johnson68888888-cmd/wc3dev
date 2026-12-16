@@ -4,7 +4,6 @@
 import { angDiff, hypot, lerpAngle, rearm } from '@wc3dev/core';
 import { ORDER_RULES } from '@wc3dev/rts/sim';
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
-import { FIRE_POT } from '../data/firebearer.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
@@ -14,7 +13,7 @@ import { rollShot } from './combat-stats.ts';
 import { edgeDist, foeBld } from './foe-target.ts';
 import { beginAttack } from './melee.ts';
 import { fireAtBld } from './proj-foe.ts';
-import { fieldRelease } from './release.ts';
+import { fieldRelease, fieldShot } from './release.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uHeading } from './unit-orders.ts';
 import type { Soldier } from './units.ts';
@@ -62,7 +61,7 @@ function attack(s: Soldier, b: Building, dt: number): void {
     bDamage(b, r.dmg, s.def.atkType);
     return;
   }
-  const o = s.def.key === 'sniper' ? SOLDIER.sniperShot : s.def.key === 'firebearer' ? FIRE_POT.shot : SOLDIER.arrow;
+  const o = fieldShot(s.def.key);
   const p = fieldRelease(s);
   fireAtBld(p.x, p.y, p.z, b, r.dmg, s.def.atkType, o, s.slot, s.f);
 }

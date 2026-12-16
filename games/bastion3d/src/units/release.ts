@@ -1,8 +1,11 @@
 // Transform the baked release sample to the field or perch, using the same Y-up yaw as the skin palette.
+
+import { FIRE_POT } from '../data/firebearer.ts';
 import { RELEASE_POINTS as points } from '../data/release.ts';
 import type { UnitKey } from '../data/units.ts';
-import { E, EV } from '../sim/events.ts';
+import { SOLDIER } from '../data/units.ts';
 import { groundY } from '../world/heights.ts';
+import type { ProjOpts } from './proj-store.ts';
 import type { Soldier } from './units.ts';
 
 const origin = { x: 0, y: 0, z: 0 };
@@ -17,7 +20,10 @@ export function releaseAt(key: UnitKey, x: number, y: number, z: number, yaw: nu
   return origin;
 }
 export function fieldRelease(s: Soldier): typeof origin {
-  const p = releaseAt(s.def.key, s.x, groundY(s.x, s.z), s.z, s.yaw, s.def.sc);
-  if (s.def.key === 'sniper') EV.emit(E.sniperShot, p.x, p.y, p.z);
-  return p;
+  return releaseAt(s.def.key, s.x, groundY(s.x, s.z), s.z, s.yaw, s.def.sc);
+}
+export function fieldShot(key: UnitKey): ProjOpts {
+  if (key === 'sniper') return SOLDIER.sniperShot;
+  if (key === 'ranger') return SOLDIER.rangerShot;
+  return key === 'firebearer' ? FIRE_POT.shot : SOLDIER.arrow;
 }

@@ -3,7 +3,7 @@
 import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
 import { Snd } from '../audio/sound.ts';
-import { groanAt } from '../audio/sound-at.ts';
+import { crackAt, groanAt } from '../audio/sound-at.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { PHASE, PHASE_NAMES } from '../data/army.ts';
 import { CAMPS } from '../data/camps.ts';
@@ -42,6 +42,7 @@ import { fxDecal } from './blood-view.ts';
 import { clearImpacts } from './fx.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hitstopReset } from './hitstop.ts';
+import { clearLines, lineEnd, lineStart } from './line-impact.ts';
 import { R } from './particles.ts';
 import { BUILDING_ON, buildingHit } from './present-building.ts';
 import { GEAR_ON, lootAnnounce, meltFlush, meltReset } from './present-gear.ts';
@@ -103,8 +104,13 @@ ON[E.soldierRise] = (x, y, z) => {
   lastRiseMsg = G.time;
   msg('一名士兵倒下，化作了行尸', 'warn');
 };
+ON[E.rayStart] = lineStart;
+ON[E.rayEnd] = lineEnd;
 ON[E.shortShot] = queueShortShot;
-ON[E.sniperShot] = (x, y, z) => play(EVENT_FX.sniperShot, x, y, z);
+ON[E.sniperShot] = (x, y, z) => {
+  play(EVENT_FX.sniperShot, x, y, z);
+  crackAt(x, z);
+};
 ON[E.trained] = (_x, _y, _z, _v, kind) => {
   const d = UDEF[UNIT_KEYS[kind]];
   msg(trainedMsg(d.name, !!d.hero), 'good');
@@ -254,6 +260,7 @@ export function presentReset(): void {
   hitstopReset();
   clearImpacts();
   clearShortShots();
+  clearLines();
   clearStrikes();
   clearHeroRites();
   skillFxReset();
