@@ -1,10 +1,14 @@
 // The last stand (ai/push.ts): after the last wave, with the King down and no wall breached, a strong army marches
-// on the nearest nest or hive it scouted, by night too; a weak one, or one still facing the King, stays home.
+// on the nearest nest or hive it scouted, by night too, and the hero marches with it; a weak army, or one still
+// facing the King, stays home.
 import { expect, test } from 'vitest';
-import { BLD } from '../buildings/buildings.ts';
+import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
+import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { UDEF } from '../data/units.ts';
+import { runSim } from '../dev/test-fixtures.ts';
+import { heroUnit } from '../heroes/hero.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
@@ -19,11 +23,16 @@ import { playerDeputy } from './control-state.ts';
 import { HORDE_F } from './horde-state.ts';
 import { pushPlan } from './push.ts';
 
-function lastNight(strong: boolean): ArmyState {
+function lastNight(strong: boolean, hero = false): ArmyState {
   newGame(HORDE.fullFrom, 3);
   Z.n = 0;
   G.nextWave = 1e9;
   for (const s of SOL) s.alive = false;
+  if (hero) {
+    const altar = placeBuilding('altar', CAMP.x + 6, CAMP.z, true);
+    expect(command({ t: 'train', id: altar.id, unit: HEROES[HERO_KINDS[0]].unit })).toBe('');
+    expect(runSim(120, () => !!heroUnit())).toBe(true);
+  }
   expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');
   const a = playerDeputy().army;
   if (!a) throw Error('missing army');
@@ -34,6 +43,8 @@ function lastNight(strong: boolean): ArmyState {
   G.finalSpawned = true;
   G.bossDead = true;
   G.night = true;
+  // one more queued zombie keeps the waves rule from ending the game while the army marches
+  G.spawnQ.push({ side: 0, type: 0, t: 1e9, elite: 0, wave: G.rules.waves });
   return a;
 }
 const far = (i: number): number => (BLD[i].x - CAMP.x) ** 2 + (BLD[i].z - CAMP.z) ** 2;
@@ -62,4 +73,16 @@ test('the last stand waits for the King and for a strong army, and goes only to 
   const weak = lastNight(false);
   pushPlan(weak);
   expect(weak.push).toBe(false);
+});
+
+test('in the last stand the hero marches with the army on its lair', () => {
+  const a = lastNight(true, true);
+  const h = heroUnit();
+  if (!h) throw Error('missing hero');
+  expect(runSim(3, () => a.push)).toBe(true);
+  const b = BLD[a.nest];
+  const d0 = Math.hypot(h.x - b.x, h.z - b.z);
+  runSim(15);
+  expect(h.alive).toBe(true);
+  expect(Math.hypot(h.x - b.x, h.z - b.z)).toBeLessThan(d0 - 20);
 });

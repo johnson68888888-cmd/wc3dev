@@ -1,6 +1,7 @@
-// Hero movement: a safe daytime camp from public minimap rings, visible drops, defence and retreat.
+// Hero movement: a safe daytime camp from public minimap rings, visible drops, defence and retreat; in the last stand
+// (ai/push.ts) the hero marches with the army on its nest or hive.
 import { DIRS4 } from '@wc3dev/rts/sim';
-import { BLD } from '../buildings/buildings.ts';
+import { BLD, type Building } from '../buildings/buildings.ts';
 import { PHASE } from '../data/army.ts';
 import { HERO_AI as A } from '../data/hero-ai.ts';
 import { pickupSlot } from '../gear/pickup.ts';
@@ -19,6 +20,7 @@ import { heroPilot, playerDeputy } from './control-state.ts';
 import { cleansable, cursedSlot, supplyShop } from './hero-kit.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
+import { lastStand } from './push.ts';
 import { escortCanReturn, escortPower } from './sortie.ts';
 import { searchRemnants } from './sweep.ts';
 import type { Candidates } from './utility.ts';
@@ -84,6 +86,15 @@ function home(s: Soldier, tired: boolean): boolean {
   return go(s, x, z, false, false);
 }
 
+/** The army's nest or hive in a last-stand push, else undefined. */
+function lair(): Building | undefined {
+  const a = playerDeputy().army;
+  const b = a?.push && lastStand(a) ? BLD[a.nest] : undefined;
+  return b?.alive ? b : undefined;
+}
+/** heroMove's candidate past the four sides: march with the army on its lair. */
+const LAIR = DIRS4.length;
+
 // At most one movement winner per think. A pending trip stays put in the ranking until cleared or recalled.
 const { priority: P } = A;
 const none = [] as const;
@@ -99,13 +110,16 @@ export const heroMove: BrainAction = {
     p.retreat = s.hp < s.def.hp * (p.retreat ? A.resume : A.retreat) || surrounded(s);
     if (p.retreat || !day(s)) {
       p.camp = -1;
-      addCandidate(c, act, p.retreat ? -1 : frontSide(s));
+      addCandidate(c, act, p.retreat ? -1 : lair() ? LAIR : frontSide(s));
     }
   },
   run(side) {
     const s = heroUnit();
     if (!s?.ai) return false;
     if (side < 0) return home(s, true);
+    const b = side === LAIR ? lair() : undefined;
+    if (b) return go(s, b.x, b.z, true);
+    if (side === LAIR) return false;
     if (searchRemnants(s)) return true;
     const a = playerDeputy().army;
     if (a?.sides[side].pressure && s.tid !== -1 && (s.x - CAMP.x) ** 2 + (s.z - CAMP.z) ** 2 < A.threatR ** 2)
