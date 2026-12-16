@@ -16,7 +16,7 @@ import { SR } from '../sim/sim-rng.ts';
 import type { Soldier } from '../units/units.ts';
 import type { Brain, BrainAction } from './brain.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
-import { changeKit, kitChange, potionOrder, tendPotions } from './hero-kit.ts';
+import { changeKit, cleanse, cleanseOrder, kitChange, potionOrder, tendPotions } from './hero-kit.ts';
 import { heroFarm, heroHome, heroLoot, heroMove } from './hero-move.ts';
 import { castReady } from './hero-spells.ts';
 import { issue } from './issue.ts';
@@ -87,6 +87,7 @@ const talent = heroAction(
 );
 
 const gear = heroAction(P.gear, kitChange, changeKit);
+const purify = heroAction(P.purify, cleanseOrder, cleanse);
 const potions = heroAction(P.potions, potionOrder, tendPotions);
 const cast = heroAction(P.cast, () => 1, castReady);
 
@@ -105,7 +106,7 @@ function chooseBoon(): void {
   issue({ t: 'boon', index });
 }
 
-const actions = [summon, learn, talent, gear, potions, cast, heroMove, heroLoot, heroFarm, heroHome];
+const actions = [summon, learn, talent, gear, purify, potions, cast, heroMove, heroLoot, heroFarm, heroHome];
 export const HERO_BRAIN: Brain = {
   period: A.think,
   acts: actions.length,

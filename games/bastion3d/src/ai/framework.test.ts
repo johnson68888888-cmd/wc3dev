@@ -82,3 +82,37 @@ test('brain and utility import nothing from the game, so any faction or ally can
     expect(src).not.toMatch(/deputy|horde|zombie|FACTION\.|\bG\./i);
   }
 });
+
+test('a once brain runs each kind at most once per think and re-reads its state after each success', () => {
+  const ran: string[] = [];
+  let reads = 0;
+  const kind = (name: string, score: number): BrainAction => ({
+    base: () => score,
+    cons: () => [],
+    gather(c, act) {
+      addCandidate(c, act, 0);
+      addCandidate(c, act, 1);
+    },
+    run(target) {
+      ran.push(`${name}${target}`);
+      return true;
+    },
+  });
+  const mem = freshMemory();
+  const b: Brain = {
+    period: 1,
+    acts: 3,
+    once: true,
+    after: () => reads++,
+    sense: () => true,
+    yieldStep: () => {},
+    actions: [kind('a', 0.9), kind('b', 0.5)],
+    memory: () => mem,
+    jitter: 0,
+    draw: () => 0,
+    cands: createCandidates(8, 1),
+  };
+  expect(think(b)).toBe(2);
+  expect(ran).toEqual(['a0', 'b0']);
+  expect(reads).toBe(2);
+});

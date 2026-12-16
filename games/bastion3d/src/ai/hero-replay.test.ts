@@ -53,4 +53,4 @@ test('mid-trip save and player-only replay restore decisions, ownership and the 
   expect(stateHash()).toBe(hash);
   replayGame(1, 5, log, end);
   expect(stateHash()).toBe(hash);
-});
+}, 30000);

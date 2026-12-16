@@ -3,8 +3,9 @@ import { BLD, type Building } from '../buildings/buildings.ts';
 import { BAG0, HERO, POT0 } from '../data/hero.ts';
 import { HERO_AI as A } from '../data/hero-ai.ts';
 import { IDEF } from '../data/items.ts';
+import { purifyGold } from '../gear/curses.ts';
 import { salvageCheck } from '../gear/forge.ts';
-import { gearSlot } from '../gear/gear.ts';
+import { type Gear, gearSlot } from '../gear/gear.ts';
 import { moveCheck } from '../gear/pickup.ts';
 import type { Carried } from '../heroes/hero.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -42,6 +43,7 @@ export function kitChange(s: Soldier): number {
       continue;
     }
     const delta = gearGain(g);
+    if (g.curse && !cleansable(s, g)) continue;
     if (delta > gain && !moveCheck(i, gearSlot(g))) {
       best = i;
       gain = delta;
@@ -85,6 +87,34 @@ export function supplyShop(s: Soldier): Building | undefined {
     }
   }
   return shop;
+}
+
+const heroGold = (): number => playerDeputy().army?.hero.gold ?? wallet(HUMAN).gold;
+
+/** Cursed gear is worth wearing only where a shop can lift the curse and the hero's purse pays for it. */
+export function cleansable(s: Soldier, g: Gear): boolean {
+  return !!supplyShop(s) && heroGold() >= purifyGold(g);
+}
+
+/** The first worn cursed slot the hero can pay to purify, or -1. A curse drains or blocks every heal. */
+export function cursedSlot(s: Soldier): number {
+  for (let i = 0; i < BAG0; i++) {
+    const g = G.hero.items[i];
+    if (typeof g === 'object' && g?.curse && cleansable(s, g)) return i;
+  }
+  return -1;
+}
+
+/** Slot + 1 to purify now (standing at a shop), else 0. */
+export function cleanseOrder(s: Soldier): number {
+  const i = cursedSlot(s);
+  const b = i < 0 ? undefined : supplyShop(s);
+  if (!b || Math.max(Math.abs(s.x - b.x), Math.abs(s.z - b.z)) > b.def.w / 2 + HERO.shopR) return 0;
+  return i + 1;
+}
+
+export function cleanse(target: number): boolean {
+  return !issue({ t: 'purify', slot: target - 1 }, playerDeputy().army?.hero);
 }
 
 const buy = { t: 'buy', item: 'potion' } as const;

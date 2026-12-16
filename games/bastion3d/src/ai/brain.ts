@@ -28,6 +28,10 @@ export interface Brain {
   readonly period: number;
   /** most actions run per think */
   readonly acts: number;
+  /** each action kind runs at most once per think, so one busy kind can't take every slot */
+  readonly once?: boolean;
+  /** after a successful action: re-reads what it changed (money) before the next one runs in the same think */
+  readonly after?: () => void;
   /** false: nothing to think about now (switched off, game over); reads the world into the brain's view */
   sense(): boolean;
   /** every step, thinking or not: drops intents the faction's own commands just overrode (player priority) */
@@ -58,11 +62,15 @@ export function think(b: Brain): number {
   }
   rank(c);
   let done = 0;
+  let ran = 0;
   for (let k = 0; k < c.n && done < b.acts; k++) {
     const i = c.order[k] as number;
     const act = c.act[i] as number;
     const target = c.target[i] as number;
+    if (b.once && ran & (1 << act)) continue;
     if (!(b.actions[act] as BrainAction).run(target)) continue;
+    ran |= 1 << act;
+    b.after?.();
     mem.lastAct = act;
     mem.lastTarget = target;
     done++;

@@ -1,6 +1,6 @@
 // The commander reads public information. Squads and player takeovers use the real command table.
 import { expect, test } from 'vitest';
-import { BLD, placeBuilding } from '../buildings/buildings.ts';
+import { BLD, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import { DEPUTY, IDLE_SECONDS } from '../data/ai.ts';
 import { ARMY, PHASE, QUOTAS } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
@@ -172,6 +172,25 @@ test('the commander ignores fog, counts tower fire and pulls the opposite flank 
   squadThink(a, 1);
   expect(s.order.kind).toBe('move');
   expect(s.order.x).toBeLessThan(0);
+});
+
+test('a squad meets a zombie at an outer building past its tower line, not in open ground', () => {
+  freshGame();
+  const a = enable();
+  placeBuilding('tower', 8, 0, true);
+  const saw = placeBuilding('saw', 24, 0, true);
+  dummy(saw.x + saw.def.w / 2 + 1, 0);
+  vVisible.fill(1);
+  commandArmy(a);
+  expect(a.sides[0].edge).toBeGreaterThan(saw.x);
+  squadThink(a, 0);
+  const s = SOL[a.squad.indexOf(0)];
+  expect(s.order).toMatchObject({ kind: 'attack' });
+  expect(s.order.x).toBeGreaterThan(saw.x - ARMY.meet - 1);
+  bDestroy(saw);
+  commandArmy(a);
+  squadThink(a, 0);
+  expect(s.order.kind).not.toBe('attack');
 });
 
 test('bowmen enter the threatened tower and leave player-held towers alone', () => {

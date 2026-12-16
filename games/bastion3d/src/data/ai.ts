@@ -20,8 +20,8 @@ export const IDLE_SECONDS = { soldier: 15, hero: 30, building: 15 } as const;
 export const DEPUTY = {
   /** s of sim time between thinks */
   think: 1,
-  /** most actions started per think */
-  acts: 1,
+  /** most actions started per think, each of a different kind (a wave's repairs must not starve recruiting) */
+  acts: 3,
   /** repairs buildings below this share of their hp */
   repairBelow: 0.7,
   /** s a ruin lies before it is rebuilt in place */
@@ -103,7 +103,7 @@ export const CITY = {
   docks: 2,
   engines: 3,
   firstTowers: 2,
-  priority: { plan: 10, repair: 8, city: 2, rebuild: 3, pop: 4 },
+  priority: { plan: 10, repair: 8, city: 2, rebuild: 3, pop: 4, army: 1 },
   budget: 0.2,
 } as const;
 /** Standing targets per style. */

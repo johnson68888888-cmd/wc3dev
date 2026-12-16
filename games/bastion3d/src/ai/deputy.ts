@@ -12,7 +12,7 @@ import { reasonKey } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import type { Brain, BrainAction } from './brain.ts';
 import { playerDeputy } from './control-state.ts';
-import { city, cityAction, planAction, senseCity, settleHouse } from './deputy-city.ts';
+import { city, cityAction, planAction, recruitAction, senseCity, settleHouse } from './deputy-city.ts';
 import { beginSites, fixedSite } from './deputy-sites.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords, senseOwn } from './own-view.ts';
@@ -149,27 +149,35 @@ function yieldRuins(): void {
   for (let k = ruins.length - 1; k >= 0; k--) if (touchedCells(P, BLD[ruins[k].id].cells)) ruins.splice(k, 1);
 }
 
+/** Money above the reserves, within the city's share at L4. */
+function senseMoney(): void {
+  const d = playerDeputy();
+  const keep = DEPUTY.keeps[d.keep];
+  senseOwn(d.level >= 3 ? Math.max(keep.gold, d.reserve) : keep.gold, keep.wood);
+  if (d.army) {
+    OWN.gold = Math.min(OWN.gold, d.army.city.gold);
+    OWN.wood = Math.min(OWN.wood, d.army.city.wood);
+  }
+}
+
 const CANDS: Candidates = createCandidates(64, 3);
 
 export const DEPUTY_BRAIN: Brain = {
   period: DEPUTY.think,
   acts: DEPUTY.acts,
+  once: true,
+  after: senseMoney,
   sense() {
     const d = playerDeputy();
     if (!d.on || !G.founded || G.over) return false;
     pruneRuins();
-    const keep = DEPUTY.keeps[d.keep];
-    senseOwn(d.level >= 3 ? Math.max(keep.gold, d.reserve) : keep.gold, keep.wood);
-    if (d.army) {
-      OWN.gold = Math.min(OWN.gold, d.army.city.gold);
-      OWN.wood = Math.min(OWN.wood, d.army.city.wood);
-    }
+    senseMoney();
     senseCity();
     if (d.level > 1 && (!city.wave || city.recover)) beginSites();
     return true;
   },
   yieldStep: yieldRuins,
-  actions: [repair, rebuild, house, planAction, cityAction],
+  actions: [repair, rebuild, house, planAction, cityAction, recruitAction],
   memory: () => G.factions[P].mem,
   jitter: 0,
   draw: () => SR.ai(),

@@ -26,6 +26,7 @@ function towers(f: FactionId, sides: Sector[]): void {
     const st = b.st;
     if (st.range && st.dmg && st.rate) side.fire += (st.dmg * (st.multi ?? 1)) / st.rate;
     if (b.def.key === 'tower' || (side.tower < 0 && (b.def.wall || st.range))) side.tower = i;
+    side.edge = Math.max(side.edge, Math.hypot(b.x - CAMP.x, b.z - CAMP.z) + b.def.w / 2);
   }
 }
 
@@ -52,6 +53,7 @@ export function survey(f: FactionId, sides: Sector[], mask: number): number {
     const s = sides[i];
     s.pressure = s.fire = 0;
     s.tower = -1;
+    s.edge = 0;
     s.distance = HERO_AI.threatR ** 2;
     s.x = CAMP.x;
     s.z = CAMP.z;

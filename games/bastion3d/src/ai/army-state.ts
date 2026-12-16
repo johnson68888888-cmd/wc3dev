@@ -4,7 +4,8 @@ import { PHASE } from '../data/army.ts';
 import type { Cost } from '../data/buildings.ts';
 
 const purse = (): Cost => ({ gold: 0, wood: 0 });
-const sector = () => ({ pressure: 0, fire: 0, threat: 0, tower: -1, distance: 0, x: 0, z: 0 });
+/** edge: how far from the command center the side's outermost own building reaches (m) */
+const sector = () => ({ pressure: 0, fire: 0, threat: 0, tower: -1, edge: 0, distance: 0, x: 0, z: 0 });
 export type Sector = ReturnType<typeof sector>;
 
 export function freshArmy(previous: boolean) {

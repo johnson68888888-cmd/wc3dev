@@ -1,13 +1,12 @@
 // Full delegation spends the recruiting purse independently of construction and keeps production running.
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from '../buildings/buildings.ts';
-import { researching } from '../buildings/research-state.ts';
 import { CITY, DEPUTY, DEPUTY_STYLE, type DeputyStyle } from '../data/ai.ts';
 import { ARMY, PHASE, QUOTAS } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
 import { TECH_MAX } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
-import { freshGame, runSim } from '../dev/test-fixtures.ts';
+import { freshGame, runSim, standingArmy } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
@@ -59,6 +58,7 @@ test('with no wood even turtle buys a ranger, leaving the city and hero shares a
   const b = placeBuilding('barracks', -8, -8, true);
   placeBuilding('tower', 8, 8, true);
   wallet(HUMAN).wood = 0;
+  standingArmy();
   commandArmy(a);
   const { gold } = a.recruit;
   const city = { ...a.city };
@@ -124,6 +124,7 @@ test('an expensive rebuild waits for wood income even when already affordable', 
   bDestroy(engine);
   G.time += DEPUTY.rebuildDelay;
   G.income[HUMAN].wood = ARMY.wood - 1;
+  standingArmy();
   commandArmy(a);
   a.recruit.gold = 0;
   decide();
@@ -131,7 +132,7 @@ test('an expensive rebuild waits for wood income even when already affordable', 
   expect(playerDeputy().ruins).toHaveLength(1);
   G.income[HUMAN].wood = ARMY.wood;
   decide();
-  expect(BLD.at(-1)).toMatchObject({ def: { key: 'catapult' }, x: engine.x, z: engine.z });
+  expect(BLD.find((b) => b.alive && b.def.key === 'catapult')).toMatchObject({ x: engine.x, z: engine.z });
   expect(playerDeputy().ruins).toEqual([]);
 });
 
@@ -203,59 +204,6 @@ test('a wave allows production to recover but keeps ordinary construction on hol
   expect(sites.some((b) => b.def.key === 'saw')).toBe(true);
   expect(sites.some((b) => b.def.key === 'barracks')).toBe(true);
   expect(sites.every((b) => b.def.key === 'saw' || b.def.key === 'barracks')).toBe(true);
-});
-
-test('wave repairs precede tower upgrades and research, each paid from the city share', () => {
-  const a = start();
-  const tower = placeBuilding('tower', 8, 8, true);
-  placeBuilding('saw', 14, -6, true);
-  G.income[HUMAN].wood = ARMY.wood;
-  G.dawnAt = G.rules.waveGap;
-  tower.hp /= 2;
-  commandArmy(a);
-  const before = a.city.gold;
-  decide();
-  expect(tower.rep).toBeGreaterThan(0);
-  expect(tower.lv).toBe(1);
-  decide();
-  expect(tower.lv).toBe(2);
-  decide();
-  expect(researching('fort')).toBe(true);
-  expect(a.city.gold).toBeLessThan(before);
-});
-
-test('even with ample gold wave repairs precede recruitment', () => {
-  const a = start();
-  placeBuilding('saw', -14, -6, true);
-  G.income[HUMAN].wood = ARMY.wood;
-  const first = placeBuilding('barracks', -8, 8, true);
-  const second = placeBuilding('barracks', 8, -8, true);
-  const tower = placeBuilding('tower', 8, 8, true);
-  tower.hp /= 2;
-  G.dawnAt = G.rules.waveGap;
-  commandArmy(a);
-  expect(a.recruit.gold).toBeGreaterThanOrEqual(UDEF.ranger.gold);
-  decide();
-  expect(first.queue).toEqual([]);
-  expect(tower.rep).toBeGreaterThan(0);
-  decide();
-  expect(first.queue).toEqual(['ranger']);
-  expect(second.queue).toEqual([]);
-});
-
-test('even a rich army waits for the player blueprint and respects its own purse', () => {
-  const a = start();
-  placeBuilding('saw', -14, -6, true);
-  G.income[HUMAN].wood = ARMY.wood;
-  const first = placeBuilding('barracks', -8, 8, true);
-  expect(command({ t: 'blueprint', op: 'add', key: 'house', x: 7, z: 7 })).toBe('');
-  commandArmy(a);
-  decide();
-  expect(BLD.at(-1)?.def.key).toBe('house');
-  expect(first.queue).toEqual([]);
-  a.recruit.gold = UDEF.ranger.gold - 1;
-  decide();
-  expect(first.queue).toEqual([]);
 });
 
 test('a mature city invests surplus in ballistas without taking the army or hero budgets', () => {
