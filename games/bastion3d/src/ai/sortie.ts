@@ -11,6 +11,7 @@ import { SOL, type Soldier } from '../units/units.ts';
 import type { ArmyState } from './army-state.ts';
 import { travel } from './commander.ts';
 import { heroPilot } from './control-state.ts';
+import { pushPlan } from './push.ts';
 
 function ready(a: ArmyState, s: Soldier): boolean {
   return s.alive && s.ai && a.ids[s.slot] === s.id && a.squad[s.slot] === A.sortie && s.hp >= s.def.hp * A.wound;
@@ -62,4 +63,5 @@ export function sortiePlan(a: ArmyState): void {
   }
   a.camp = camp;
   a.nest = nest;
+  pushPlan(a);
 }

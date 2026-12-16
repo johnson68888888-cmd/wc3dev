@@ -6,7 +6,7 @@ import { command } from '../sim/commands.ts';
 import { playerDeputy } from './control-state.ts';
 import { grown, rich } from './deputy-recruit.ts';
 
-test('a rich city share grows the house, tower, sawmill and population caps', () => {
+test('a rich city share grows the house, tower, sawmill, wall and population caps', () => {
   freshGame();
   expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');
   const a = playerDeputy().army;
@@ -16,5 +16,6 @@ test('a rich city share grows the house, tower, sawmill and population caps', ()
   expect(grown(5, 'towers')).toBe(5);
   a.city.gold = ARMY.rich.gold;
   expect(rich()).toBe(true);
-  for (const key of ['houses', 'towers', 'saws', 'pop'] as const) expect(grown(5, key)).toBe(5 + ARMY.rich[key]);
+  for (const key of ['houses', 'towers', 'saws', 'pop', 'walls'] as const)
+    expect(grown(5, key)).toBe(5 + ARMY.rich[key]);
 });

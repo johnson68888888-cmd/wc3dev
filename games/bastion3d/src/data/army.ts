@@ -39,8 +39,12 @@ export const ARMY = {
    *  killed soonest), plus `focusNear` per metre of distance as the tie-break (units/z-nearest.ts) */
   focusNear: 0.05,
   /** a city share past `gold` has run out of things to buy: the caps grow (houses, towers, sawmills and the
-   *  population target) and recruiting may draw on the city's share, so late gold turns into strength */
-  rich: { gold: 3000, houses: 6, towers: 8, saws: 2, pop: 24 },
+   *  population target; walls also grow past the style's) and recruiting may draw on the city's share */
+  rich: { gold: 3000, houses: 6, towers: 8, saws: 2, pop: 24, walls: 16 },
+  /** the army marches out in force by day (squads keep `garrison` each at home) when its power reaches `power` and
+   *  the city is rich or the soldiers fill `share` of the style's population: nests it scouted first, else camps it
+   *  outguns `edge` times */
+  push: { power: 2400, share: 0.8, edge: 2 },
   average: 0.5,
   peak: 1,
   searchLeft: 6,

@@ -92,8 +92,9 @@ function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: n
   go(s, CAMP.x + (dx * dist - dz * offset) / length, CAMP.z + (dz * dist + dx * offset) / length, false, true);
 }
 
-function marchOut(a: ArmyState, s: Soldier, q: number): boolean {
-  if (q !== A.sortie || a.phase !== PHASE.grow || G.night) return false;
+/** The sortie squad follows the escort plan; in a push the rest past each squad's home guard (rank) goes too. */
+function marchOut(a: ArmyState, s: Soldier, q: number, rank: number): boolean {
+  if ((q !== A.sortie && !(a.push && rank >= A.garrison)) || a.phase !== PHASE.grow || G.night) return false;
   const target = G.camps[a.camp] ?? BLD[a.nest];
   if (!target) return false;
   go(s, target.x, target.z, true);
@@ -104,14 +105,14 @@ function engaged(a: ArmyState, s: Soldier, q: number): boolean {
   return sizes[q] > A.garrison && s.tid !== -1 && a.phase === PHASE.defend;
 }
 
-function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, offset: number): boolean {
+function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, offset: number, k: number): boolean {
   const hurt = s.hp < s.def.hp * A.wound;
   const side = q === A.sortie ? a.front : q;
   if (hurt) {
     defend(a, s, side, true, offset);
     return false;
   }
-  if (s.enter >= 0 || marchOut(a, s, q) || searchRemnants(s)) return false;
+  if (s.enter >= 0 || marchOut(a, s, q, k) || searchRemnants(s)) return false;
   if (!b && engaged(a, s, q)) return false;
   if (b && (s.def.key === 'ranger' || s.def.key === 'sniper')) {
     enter.id = b.id;
@@ -145,12 +146,13 @@ export function squadThink(a: ArmyState, q: number): void {
   }
   if (!sizes[q]) return;
   let rank = 0;
+  let k = 0;
   let b =
     q !== A.sortie && a.phase === PHASE.defend && a.breach < 0 && sizes[q] >= A.garrison ? perch(a, q) : undefined;
   for (let i = 0; i < SOL.length; i++) {
     const s = SOL[i];
     if (!soldier(s) || a.squad[i] !== q) continue;
     const offset = sizes[q] > A.line ? (rank++ - (sizes[q] - 1) / 2) * SOLDIER.spacing : 0;
-    if (direct(a, s, q, b, offset)) b = undefined;
+    if (direct(a, s, q, b, offset, k++)) b = undefined;
   }
 }

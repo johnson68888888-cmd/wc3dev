@@ -110,7 +110,7 @@ function armyHash(h: Hasher, d: Deputy): void {
   h.num(a.city.gold).num(a.city.wood).num(a.recruit.gold).num(a.recruit.wood).num(a.hero.gold).num(a.hero.wood);
   h.num(a.ids.length);
   for (let i = 0; i < a.ids.length; i++) h.num(a.ids[i]).num(a.squad[i]);
-  h.num(a.camp).num(a.nest).num(+a.away).num(a.sorties).num(a.orders);
+  h.num(a.camp).num(a.nest).num(+a.push).num(+a.away).num(a.sorties).num(a.orders);
 }
 
 /** The horde commander, when on: what it saw, its picks and squads, and each zombie's squad. */

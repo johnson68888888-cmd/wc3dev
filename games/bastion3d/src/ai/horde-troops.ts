@@ -1,6 +1,6 @@
 // Troops the horde buys at its nests (design/horde-buildings.md 6): at the warning, essence above what the horde
 // keeps for building buys zombies that come out of the nests' doors over a few seconds and head for the player like
-// the wave. A nest with a grown spawning pool sends more fat ones.
+// the wave. A nest with a grown spawning pool sends more fat ones. Essence piled past a surge buys a raid by night.
 
 import { nestDoor } from '../boss/boss-lair.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
@@ -44,18 +44,30 @@ function buy(nest: Building, pool: boolean, wave: number, t: number, keep: numbe
 
 const slots: number[] = [];
 
-/** Wave k is announced: each grown nest in turn buys a troop while essence lasts above the kept amount, up to
- * TROOPS.max a
- *  nest; they are queued to come out of its door. */
-export function nestTroops(k: number): void {
-  const h = horde();
-  if (!h?.full) return;
+/** Each grown nest in turn buys a troop while essence lasts above `keep`, up to TROOPS.max a nest; they are
+ *  queued to come out of its door. */
+function buyRounds(k: number, keep: number): void {
   const nests = BLD.filter(grownNest).slice(0, NESTS.max);
   const pools = nests.map(hasPool);
-  const keep = hordeReserve();
   for (let round = 0; round < TROOPS.max; round++) {
     if (round % TROOPS.group === 0) slots.length = 0;
     const t = G.time + (round / TROOPS.max) * TROOPS.spread;
     for (let n = 0; n < nests.length; n++) if (!buy(nests[n], pools[n], k, t, keep)) return;
   }
+}
+
+/** Wave k is announced: the nests buy troops with the essence above what the horde keeps for building. */
+export function nestTroops(k: number): void {
+  const h = horde();
+  if (!h?.full) return;
+  buyRounds(k, hordeReserve());
+}
+
+/** Essence piled up past TROOPS.surge over the reserve (no warning left to spend it, as after the final wave) goes
+ *  into a raid by night: the same troops, which charge from their doors at once when no wave is being gathered. */
+export function surge(): void {
+  const h = horde();
+  if (!h?.full || !G.night || G.over || wallet(H).essence < hordeReserve() + TROOPS.surge) return;
+  buyRounds(G.wave, hordeReserve());
+  G.spawnQ.sort((a, b) => a.t - b.t);
 }
