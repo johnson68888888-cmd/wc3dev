@@ -79,9 +79,11 @@ function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: n
   const dx = tower?.alive ? tower.x - CAMP.x : dir[0] * HERO_AI.post;
   const dz = tower?.alive ? tower.z - CAMP.z : dir[1] * HERO_AI.post;
   const length = Math.hypot(dx, dz) || 1;
-  if (!hurt && a.phase !== PHASE.recall && sector.pressure && sector.distance <= (length + HERO_AI.post) ** 2) {
+  // Meet what comes past the tower line, or what reaches a building further out (a boss chewing on a saw).
+  const line = Math.max(length + HERO_AI.post, sector.edge + A.meet);
+  if (!hurt && a.phase !== PHASE.recall && sector.pressure && sector.distance <= line ** 2) {
     if (s.tid !== -1) return;
-    const reach = Math.min(length + A.meet, Math.sqrt(sector.distance));
+    const reach = Math.min(Math.max(length, sector.edge) + A.meet, Math.sqrt(sector.distance));
     const scale = reach / Math.sqrt(sector.distance || 1);
     go(s, CAMP.x + (sector.x - CAMP.x) * scale, CAMP.z + (sector.z - CAMP.z) * scale, true);
     return;

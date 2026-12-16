@@ -28,7 +28,19 @@ export const HERO_AI = {
   aimCell: 5,
   towerFront: 6,
   /** Each action can run once alongside a single movement order. */
-  priority: { summon: 10, learn: 9, talent: 8, gear: 7, potions: 6, cast: 5, move: 4, loot: 3, farm: 2, home: 0.1 },
+  priority: {
+    summon: 10,
+    learn: 9,
+    talent: 8,
+    gear: 7,
+    purify: 6.5,
+    potions: 6,
+    cast: 5,
+    move: 4,
+    loot: 3,
+    farm: 2,
+    home: 0.1,
+  },
   farmWeights: [
     { in: 0, curve: 'inverse', w: 0.65 },
     { in: 1, curve: 'inverse', w: 0.75 },

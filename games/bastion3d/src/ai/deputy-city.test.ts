@@ -66,18 +66,16 @@ test('with the hero delegated too, L3 raises the altar and the hero brain summon
   expect(runSim(120, () => G.hero.summoned)).toBe(true);
 });
 
-test('L3 puts the player plan first, repairs before dusk, then builds defenses', () => {
+test('in one think L3 places the player plan, repairs before dusk and builds a defense', () => {
   enable();
   G.nextWave = CITY.prepare;
   const b = BLD[0];
   b.hp = b.mhp * 0.9;
   expect(command({ t: 'blueprint', op: 'add', key: 'house', x: 7, z: 7 })).toBe('');
+  const before = BLD.length;
   think();
-  expect(BLD.at(-1)?.def.key).toBe('house');
-  think();
+  expect(BLD.slice(before).map((n) => n.def.key)).toEqual(['house', 'tower']);
   expect(b.rep).toBeGreaterThan(0);
-  think();
-  expect(BLD.at(-1)?.def.key).toBe('tower');
 });
 
 test('during a wave L3 only repairs, even with a paid-for plan and a fallen tower', () => {

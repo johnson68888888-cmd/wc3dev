@@ -2,6 +2,7 @@
 import { TAU } from '@wc3dev/core';
 import { type Building, footprint, placeBuilding } from '../buildings/buildings.ts';
 import { placeCheck } from '../buildings/tech.ts';
+import { ARMY } from '../data/army.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { HERO } from '../data/hero.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
@@ -13,7 +14,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
-import { SOL, type Soldier } from '../units/units.ts';
+import { SOL, type Soldier, uSpawn } from '../units/units.ts';
 import { computeFlow, nearestFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, N } from '../world/grid.ts';
 import { Z, type ZType, zIndex, zSpawn } from '../zombies/zombies.ts';
@@ -151,4 +152,11 @@ export function openGround(x: number, z: number, r: number): void {
       gLevel[c] = 0;
     }
   }
+}
+
+/** Enough standing rangers that L4 recruiting keeps to its own purse (a thin army may draw on the city share). */
+export function standingArmy(): void {
+  const n = ARMY.floor + ARMY.floorPerWave * G.wave;
+  G.popCap[HUMAN] += n * UDEF.ranger.pop;
+  for (let i = 0; i < n; i++) uSpawn('ranger', 0, 6);
 }

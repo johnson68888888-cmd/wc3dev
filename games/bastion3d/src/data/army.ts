@@ -22,8 +22,15 @@ export const ARMY = {
   line: 4,
   tech: ['fort', 'weapon', 'armor'],
   population: { balanced: 64, army: 80, turtle: 48 },
+  /** soldiers on hand below floor + floorPerWave × wave: recruiting may also spend the city's share */
+  /** seconds our fire may need for the next wave's health before arming outranks growth (ai/forecast.ts) */
+  forecast: 100,
+  floor: 6,
+  floorPerWave: 2,
   barracks: 2,
+  /** wood per income tick below which, or a gold surplus over an empty woodpile, sawmills are added up to `saws` */
   wood: 16,
+  saws: 4,
   houses: 10,
   towers: 16,
   artillery: 6,

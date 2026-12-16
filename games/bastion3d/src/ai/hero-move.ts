@@ -17,7 +17,7 @@ import { freshArmy } from './army-state.ts';
 import type { BrainAction } from './brain.ts';
 import { survey, travel } from './commander.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
-import { supplyShop } from './hero-kit.ts';
+import { cleansable, cursedSlot, supplyShop } from './hero-kit.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
 import { escortCanReturn, escortPower } from './sortie.ts';
@@ -66,28 +66,40 @@ function loot(s: Soldier): number {
     const d = G.loot.drops[k];
     const dist = (d.x - s.x) ** 2 + (d.z - s.z) ** 2;
     if (dist >= best || d.lock || !inSight(d.x, d.z) || pickupSlot(d.gear) < 0) continue;
+    if (d.gear.curse && !cleansable(s, d.gear)) continue;
     best = dist;
     index = k;
   }
   return index;
 }
 
-function home(s: Soldier, rest: boolean): boolean {
-  const shop = rest ? undefined : supplyShop(s);
-  let x = shop?.x ?? CAMP.x;
-  let z = shop?.z ?? CAMP.z;
-  if (rest) {
-    for (let i = 0; i < BLD.length; i++) {
-      const b = BLD[i];
-      if (!b.alive || !b.done || b.f !== s.f || b.def.key !== 'brazier') continue;
-      if ((s.x - b.x) ** 2 + (s.z - b.z) ** 2 < (s.x - x) ** 2 + (s.z - z) ** 2) {
-        x = b.x;
-        z = b.z;
-      }
+/** The nearest of s's braziers, else the camp, into SPOT. */
+const SPOT = { x: 0, z: 0 };
+function brazier(s: Soldier): void {
+  SPOT.x = CAMP.x;
+  SPOT.z = CAMP.z;
+  for (let i = 0; i < BLD.length; i++) {
+    const b = BLD[i];
+    if (!b.alive || !b.done || b.f !== s.f || b.def.key !== 'brazier') continue;
+    if ((s.x - b.x) ** 2 + (s.z - b.z) ** 2 < (s.x - SPOT.x) ** 2 + (s.z - SPOT.z) ** 2) {
+      SPOT.x = b.x;
+      SPOT.z = b.z;
     }
   }
-  if (!rest && (s.x - x) ** 2 + (s.z - z) ** 2 <= A.post ** 2) heroPilot().camp = -1;
-  return go(s, x, z, false, rest);
+}
+
+function home(s: Soldier, tired: boolean): boolean {
+  // A curse outlasts any rest: walk to the shop that lifts it instead of the brazier.
+  const rest = tired && cursedSlot(s) < 0;
+  if (rest) {
+    brazier(s);
+    return go(s, SPOT.x, SPOT.z, false, true);
+  }
+  const shop = supplyShop(s);
+  const x = shop?.x ?? CAMP.x;
+  const z = shop?.z ?? CAMP.z;
+  if ((s.x - x) ** 2 + (s.z - z) ** 2 <= A.post ** 2) heroPilot().camp = -1;
+  return go(s, x, z, false, false);
 }
 
 // At most one movement winner per think. A pending trip stays put in the ranking until cleared or recalled.
