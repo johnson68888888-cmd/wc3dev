@@ -1,0 +1,138 @@
+// Bake once per appearance. A texel is one affine row and filtering interpolates adjacent poses.
+import { TAU } from '@wc3dev/core';
+import {
+  attribute,
+  cos,
+  dot,
+  Fn,
+  float,
+  fract,
+  mix,
+  normalLocal,
+  positionGeometry,
+  sin,
+  smoothstep,
+  texture,
+  uniform,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import * as T from 'three/webgpu';
+import { SOL_FLINCH } from '../data/pose.ts';
+import { ZSTATUS_POSE } from '../data/zombie-pose.ts';
+import { ANIM } from '../sim/anim-mode.ts';
+import { GU } from './uniforms.ts';
+
+type F = T.Node<'float'>;
+type V = T.Node<'vec3'>;
+const clips = ['Walk', 'Attack', 'Die', 'Idle'];
+const frames = 41;
+function writeFrame(skin: T.Skeleton, data: Uint16Array, base: number, mat: T.Matrix4): void {
+  for (const [i, bone] of skin.bones.entries()) {
+    const e = mat.multiplyMatrices(bone.matrixWorld, skin.boneInverses[i]).elements;
+    for (let j = 0; j < 3; j++) {
+      const to = 4 * (base + (i * 3 + j) * frames);
+      for (let k = 0; k < 4; k++) data[to + k] = T.DataUtils.toHalfFloat(e[k * 4 + j]);
+    }
+  }
+}
+export function bakeSkin(scene: T.Group, skin: T.Skeleton, animations: T.AnimationClip[]): T.DataTexture {
+  const rows = skin.bones.length * 3;
+  const data = new Uint16Array(frames * rows * 4 * clips.length);
+  const mat = new T.Matrix4();
+  for (const [idx, name] of clips.entries()) {
+    const clip = T.AnimationClip.findByName(animations, name);
+    if (!clip) throw Error(`Missing animation ${name}`);
+    skin.pose();
+    const tracks = clip.tracks.map((t) => {
+      const [key, prop] = t.name.split('.');
+      const bone = skin.getBoneByName(key);
+      if (!bone || t.times.length !== frames) throw Error(`Invalid skin track ${t.name}`);
+      const dst = prop === 'position' ? bone.position : bone.quaternion;
+      return { dst, values: t.values, size: t.getValueSize() };
+    });
+    for (let f = 0; f < frames; f++) {
+      for (const t of tracks) t.dst.fromArray(t.values, f * t.size);
+      scene.updateMatrixWorld(true);
+      writeFrame(skin, data, idx * rows * frames + f, mat);
+    }
+  }
+  const tex = new T.DataTexture(data, frames, rows * clips.length, T.RGBAFormat, T.HalfFloatType);
+  tex.minFilter = tex.magFilter = T.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+function timing(anim: T.Node<'vec4'>, rate: number, zombie: boolean) {
+  const mode = anim.y;
+  const run = fract(anim.x.div(TAU));
+  const strike = zombie ? fract(anim.z.div(uniform(rate)).add(anim.w)) : anim.z;
+  const rest = fract(GU.uTime.mul(zombie ? anim.z : float(1 / 6)).add(anim.w));
+  const live = mode.equal(ANIM.attack).select(strike, mode.equal(ANIM.move).select(run, rest));
+  const t = mode.equal(ANIM.die).select(anim.z.clamp(0, 1), live);
+  return t
+    .mul(frames - 1)
+    .add(0.5)
+    .div(frames)
+    .toVar();
+}
+function rowReader(tex: T.DataTexture, x: F, mode: F) {
+  const ids = attribute<'vec4'>('skinIndex', 'vec4');
+  const w = attribute<'vec4'>('skinWeight', 'vec4');
+  const h = uniform(1 / tex.image.height);
+  const start = mode.div(clips.length).add(h.mul(0.5)).toVar();
+  return (r: number) => {
+    const read = (i: F) => texture(tex, vec2(x, start.add(i.mul(3).add(r).mul(h)))).level(float(0));
+    return read(ids.x).mul(w.x).add(read(ids.y).mul(w.y)).add(read(ids.z).mul(w.z)).add(read(ids.w).mul(w.w)).toVar();
+  };
+}
+function effects(p: V, anim: T.Node<'vec4'>, zombie: boolean): V {
+  const b = attribute<'vec4'>('aBlend', 'vec4');
+  const hit = zombie ? b.x : fract(b.w).div(SOL_FLINCH.encode);
+  const upper = smoothstep(0.74, 1.54, positionGeometry.y);
+  const live = anim.y.equal(ANIM.die).select(float(0), float(1));
+  const recoil = hit.mul(hit).mul(upper).mul(live);
+  if (!zombie) return p.sub(vec3(0, recoil.mul(0.032), recoil.mul(0.15)));
+  const t = GU.uTime.mul(11).add(anim.w.mul(18));
+  const burn = b.z.equal(ZSTATUS_POSE.burn).select(upper, float(0)).mul(live);
+  const stun = b.z.equal(ZSTATUS_POSE.stun).select(upper, float(0)).mul(live);
+  const arm = attribute<'float'>('aPart', 'float').greaterThan(1).select(float(1), float(0));
+  const wave = sin(t.add(positionGeometry.x.mul(4)))
+    .mul(arm)
+    .mul(burn);
+  return p.add(
+    vec3(sin(t.mul(0.46)).mul(stun).mul(0.1), wave.mul(0.21).sub(stun.mul(0.09)), stun.mul(0.16).sub(recoil.mul(0.19))),
+  );
+}
+// Soldiers retain the simulation's start/stop envelopes. Horde instances only read a single clip.
+function rows(tex: T.DataTexture, anim: T.Node<'vec4'>, rate: number, zombie: boolean) {
+  if (zombie) return rowReader(tex, timing(anim, rate, true), anim.y);
+  const b = attribute<'vec4'>('aBlend', 'vec4');
+  const die = anim.y.equal(ANIM.die);
+  const mode = die.select(anim.y, b.y.greaterThan(b.x).select(float(ANIM.attack), float(ANIM.move)));
+  const active = rowReader(tex, timing(vec4(anim.x, mode, anim.zw), rate, false), mode);
+  const idle = rowReader(tex, timing(vec4(anim.x, float(ANIM.idle), anim.zw), rate, false), float(ANIM.idle));
+  const k = die.select(float(1), b.x.max(b.y).clamp(0, 1));
+  return (r: number) => mix(idle(r), active(r), k).toVar();
+}
+export function skinPosition(tex: T.DataTexture, rate: number, zombie: boolean): V {
+  return Fn(() => {
+    const anim = attribute<'vec4'>('aAnim', 'vec4');
+    const xf = attribute<'vec4'>('aXf', 'vec4');
+    const sc = attribute<'vec4'>('aTint', 'vec4').w;
+    const read = rows(tex, anim, rate, zombie);
+    const a = read(0);
+    const b = read(1);
+    const c = read(2);
+    const src = vec4(positionGeometry, 1);
+    const point = vec3(dot(a, src), dot(b, src), dot(c, src)).toVar();
+    const n = vec3(dot(a.xyz, normalLocal), dot(b.xyz, normalLocal), dot(c.xyz, normalLocal)).normalize().toVar();
+    const co = cos(xf.w);
+    const si = sin(xf.w);
+    const yaw = (v: V) => vec3(co.mul(v.x).add(si.mul(v.z)), v.y, co.mul(v.z).sub(si.mul(v.x)));
+    normalLocal.assign(yaw(n));
+    return yaw(effects(point, anim, zombie).toVar())
+      .mul(sc)
+      .add(xf.xyz);
+  })();
+}

@@ -47,6 +47,37 @@ function strike(e: THREE.Euler, key: ActorKey, bone: string, u: number, hit: num
   else if (bone === 'chest') e.set(pitch * 0.7, turn * 0.66, m.roll * contact);
   else e.set(pitch * 0.3, turn * 0.34, m.roll * finish * 0.33);
 }
+// Offset each side independently. Keep the supporting arm quiet on the watchman's draw.
+const gesture: Record<ActorKey, readonly [number, number, number, number]> = {
+  // left and right shoulder travel, wrist roll, finger curl
+  hero: [0.016, 0.07, 0.026, 0.074],
+  iron: [0.054, 0.088, -0.047, 0.032],
+  blademaster: [0.116, 0.075, 0.085, 0.052],
+  lichking: [0.082, 0.046, -0.034, 0.029],
+  ghoul: [0.175, 0.139, 0.158, 0.23],
+  king: [0.098, 0.146, -0.088, 0.133],
+};
+const torso = ['head', 'spine', 'chest'];
+const arm = /Shoulder|^hand_[lr]$|^forearm_[lr]$|Hand(Index|Middle|Pinky|Ring|Thumb)[123]$/;
+function gestureAt(e: THREE.Euler, key: ActorKey, bone: string, t: number, hit: number, rest: boolean): void {
+  const sign = bone.endsWith('_l') || bone.includes('Left') ? 1 : -1;
+  const lag = bone.includes('Hand') ? 0.052 : bone.startsWith('hand') ? 0.035 : 0;
+  const a = TAU * (t - lag);
+  const inhale = Math.sin(a * MOCAP[key].cycles - 0.27 * sign);
+  const up = hit * 0.63 + lag;
+  const peak = hit + lag;
+  const draw = smooth(t / up) * (1 - smooth((t - up) / (peak - up)));
+  const follow = smooth((t - up) / (peak - up)) * (1 - smooth((t - peak) / (1 - peak)));
+  const k = rest ? 0.37 * inhale + 0.22 * Math.sin(a + sign) : follow - draw * 0.72;
+  accent(e, key, bone, k, sign);
+}
+function accent(e: THREE.Euler, key: ActorKey, bone: string, k: number, sign: number): void {
+  const [l, r, roll, curl] = gesture[key];
+  if (bone.includes('Shoulder')) e.set(0, k * (sign > 0 ? l : r) * sign, -k * 0.024);
+  else if (bone.includes('Hand')) e.set(0, 0, curl * k * sign * (bone.includes('Thumb') ? -0.48 : 1));
+  else if (bone.startsWith('forearm')) e.set(-k * (sign > 0 ? l : r) * 0.57, 0, 0);
+  else e.set(roll * k * 0.44, 0, sign * roll * k);
+}
 export function shapeClips(clips: THREE.AnimationClip[], key: ActorKey): void {
   for (const clip of clips) if (clip.name === 'Idle' || clip.name === 'Attack') shapeClip(clip, key);
 }
@@ -58,10 +89,11 @@ function shapeClip(clip: THREE.AnimationClip, key: ActorKey): void {
   const hit = key === 'king' ? BOSS_DEF.impactAt / BOSS_DEF.attackDur : GLB_HEROES[key].attack.hit / clip.duration;
   for (const track of clip.tracks) {
     const [bone, property] = track.name.split('.');
-    if (property !== 'quaternion' || !['head', 'spine', 'chest'].includes(bone)) continue;
+    if (property !== 'quaternion' || (!torso.includes(bone) && !arm.test(bone))) continue;
     for (const [i, t] of track.times.entries()) {
       const phase = t / clip.duration;
-      if (clip.name === 'Idle') idle(e, key, bone, phase);
+      if (!torso.includes(bone)) gestureAt(e, key, bone, phase, hit, clip.name === 'Idle');
+      else if (clip.name === 'Idle') idle(e, key, bone, phase);
       else strike(e, key, bone, phase, hit);
       q.fromArray(track.values, i * 4)
         .multiply(delta.setFromEuler(e))

@@ -38,10 +38,10 @@ Work now is optimisation and new content.
 - Adaptive quality: median frame time of 30 frames steps down pixel ratio and `DETAIL` levels (shadow map, forest
   LOD distance, grass) at budget × 1.2 (two steps above × 2), probes back up after 4 windows; the next visit starts
   at the level saved in localStorage. `#perf` shows the perf HUD.
-- Crowds: 11-part hierarchical GPU skeletal FK with one interleaved instance buffer (6 vertex buffers ≤ 8);
-  zombies use three LODs (`CROWD_LOD`), soldiers cast shadows via LOD 2 proxies.
+- Near crowds share a filtered GPU matrix palette per appearance and one interleaved instance buffer.
+  Zombies keep three LODs (`CROWD_LOD`). Distant figures and shadow proxies keep procedural joint poses.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
-  (local WebGPU): bastion3d 78. Material uniforms let buildings share programs.
+  (local WebGPU): bastion3d 76. Material uniforms let buildings share programs.
 
 ## Numbers
 
@@ -50,10 +50,10 @@ Re-measure with `BUDGET_LOG=1 PERF=1 npx playwright test games/bastion3d/e2e/smo
 
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
-| Opening view, full detail | 63 | 5.52 M | desktop 300 / 10 M |
-| Opening view, cheapest step | 48 | 1.52 M | cheapest 150 / 3 M |
-| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 104 | 2.29 M | cheapest 150 / 3 M |
-| + 3200 more zombies (≈ 3500), cheapest | 107 | 2.33 M | cheapest 150 / 3 M |
+| Opening view, full detail | 62 | 5.51 M | desktop 300 / 10 M |
+| Opening view, cheapest step | 47 | 1.52 M | cheapest 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 104 | 2.28 M | cheapest 150 / 3 M |
+| + 3200 more zombies (≈ 3500), cheapest | 105 | 2.32 M | cheapest 150 / 3 M |
 
 The siege rows vary between runs as zombies move. Construction sites
 (`sites › …`, same setup, own page): opening 62 → + 10 house sites 69 → + 10 tower sites 73 calls, nothing

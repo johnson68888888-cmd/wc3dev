@@ -11,6 +11,7 @@ import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { matchStarted } from '../e2e-utils.ts';
 import { launchRealGPU } from './browser.ts';
 
 const { values: o } = parseArgs({
@@ -75,6 +76,7 @@ const parentOf = (pid: number): number =>
   );
 /** Pids outside `own`'s process tree that hold the render node: they share the iGPU and spoil the frame times. */
 function foreignGpuUsers(own: number): number[] {
+  if (process.platform !== 'linux') return [];
   const out: number[] = [];
   for (const d of readdirSync('/proc').filter((f) => /^\d+$/.test(f))) {
     try {
@@ -102,6 +104,7 @@ const adapter = await page.evaluate(async () => {
   return a ? `${a.info.vendor} ${a.info.architecture} fallback=${a.info.isFallbackAdapter}` : 'none';
 });
 await page.locator('#b-start').dispatchEvent('click');
+await matchStarted(page);
 const zn =
   Number(o.zombies) > 0 ? await page.evaluate(siege, [Number(o.zombies), o.off.split(',')] as [number, string[]]) : 0;
 if (Number(o.dist) > 0) {
@@ -116,6 +119,29 @@ await page.evaluate((off) => {
     if (off.includes('lights') && l.isPointLight) l.visible = false;
   });
 }, o.off.split(','));
+// A stale launcher sample can survive map setup and pipeline warmup for several seconds.
+await page.evaluate(
+  () =>
+    new Promise<void>((resolve, reject) => {
+      const hud = document.querySelector('#perf-hud');
+      if (!hud) {
+        reject(Error('Missing perf HUD'));
+        return;
+      }
+      let samples = 0;
+      const watcher = new MutationObserver(() => {
+        if (!Number(hud.getAttribute('data-calls')) || ++samples < 3) return;
+        watcher.disconnect();
+        clearTimeout(timeout);
+        resolve();
+      });
+      const timeout = setTimeout(() => {
+        watcher.disconnect();
+        reject(Error('No match samples'));
+      }, 120000);
+      watcher.observe(hud, { childList: true });
+    }),
+);
 const steps = await page.evaluate(() => (window as unknown as W).__dbg.scale.quality.count);
 const load = loadavg().join(' ');
 console.log(

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { req, sharp } from './deps.mjs';
 import { figures, props, sizeFor, triangles } from './profiles.mjs';
 import { bind } from './rig.mjs';
+import { skin } from './skeleton.mjs';
 
 const { Document, NodeIO } = req('@gltf-transform/core');
 const { EXTTextureWebP } = req('@gltf-transform/extensions');
@@ -116,7 +117,9 @@ async function pack(id) {
         .setBuffer(buf),
     );
   }
-  scene.addChild(doc.createNode(id === '09B' ? 'lod0' : name).setMesh(doc.createMesh(name).addPrimitive(prim)));
+  const node = doc.createNode(id === '09B' ? 'lod0' : name).setMesh(doc.createMesh(name).addPrimitive(prim));
+  scene.addChild(node);
+  skin(doc, buf, scene, node, prim, id, data);
   const target = file('packed', `${name}.glb`);
   await new NodeIO().registerExtensions([EXTTextureWebP]).write(target, doc);
   console.log(keys.join('+'), name, indices.length / 3, data._PART.length, fs.statSync(target).size);

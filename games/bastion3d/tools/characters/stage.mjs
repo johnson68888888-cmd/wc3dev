@@ -1,9 +1,8 @@
 // Inspect the packed models with the game's GPU skinning and pose functions outside the simulation.
 
-import { Crowd, FIG_PIV } from '@wc3dev/figure';
+import { Crowd } from '@wc3dev/figure';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { fract, If, sin, smoothstep, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { loadWyrm } from '../../src/boss/wyrm-glb.ts';
 import { aimBreath, flapWyrm, makeWyrmRig } from '../../src/boss/wyrm-motion.ts';
@@ -13,12 +12,8 @@ import { ZT } from '../../src/data/zombies.ts';
 import { installFigure } from '../../src/render/figure-glb.ts';
 import { GU } from '../../src/render/uniforms.ts';
 import { fireThrowPhase } from '../../src/units/firebearer-pose.ts';
-import { guardPose, guardSwing } from '../../src/units/guard-pose.ts';
-import { GUARD_RIG } from '../../src/units/guardsman-model.ts';
-import { shotEnvelope, soldierPose } from '../../src/units/soldier-pose.ts';
-import { FPIV } from '../../src/zombies/fatty-model.ts';
-import { motionAtlas } from '../../src/zombies/zombie-attack-pose.ts';
-import { zombiePose } from '../../src/zombies/zombie-pose.ts';
+import { guardSwing } from '../../src/units/guard-pose.ts';
+import { shotEnvelope } from '../../src/units/soldier-pose.ts';
 import { lament } from './lament.mjs';
 import { cast, rigged } from './mocap.mjs';
 
@@ -60,7 +55,7 @@ const floor = new T.Mesh(
 );
 floor.receiveShadow = true;
 floor.rotation.x = -Math.PI / 2;
-floor.position.y = -0.04;
+floor.position.y = -0.005;
 scene.add(floor);
 const cache = new Map();
 let actor;
@@ -89,7 +84,7 @@ function choose(n) {
 const keys = { '00C': 'ranger', '01A': 'sniper', '02C': 'guardsman', '03C': 'firebearer' };
 const living = { '00C': 0, '01A': 1, '02C': 4, '03C': 3 };
 const styles = { '12C': 1, '13A': 2, '14B': 3, '15B': 4, '16C': 1, '17B': 2, '18C': 2, '19C': 2 };
-const angel = motionAtlas([lament]);
+
 async function buildActor(id) {
   if (cast[id]) return rigged(cast[id].key);
   if (id === '09B') {
@@ -102,33 +97,11 @@ async function buildActor(id) {
   const crowd = new Crowd(new T.BoxGeometry(), new T.MeshBasicMaterial(), 1, { shadow: false });
   const undead = !(id in living);
   const style = styles[id] ?? 0;
-  const run = uniform(Number(style === 1));
-  const atk = uniform(ZT[style > 2 ? 0 : style].atk);
-  const look = { piv: FIG_PIV, pose: soldierPose, rim: [0.075, 0.09, 0.11], zombie: undead };
-  if (undead) {
-    if (style === 2) look.piv = FPIV;
-    look.pose = (a, m) => {
-      zombiePose(a, m, run, atk, id === '19C' ? angel : undefined);
-      if (id === '19C') {
-        const u = fract(m.mt.div(atk).add(m.vr));
-        const open = smoothstep(0.12, 0.46, u).mul(smoothstep(0.55, 0.91, u).oneMinus());
-        a.cape.assign(sin(GU.uTime.mul(1.6)).mul(0.075).add(0.17));
-        If(m.mode.equal(1), () => a.cape.addAssign(open.mul(0.64)));
-        If(m.mode.equal(0), () => {
-          a.lean.mulAssign(0.25);
-          a.headX.mulAssign(0.35);
-        });
-        If(m.mode.equal(2), () => a.cape.assign(0));
-      }
-    };
-  } else if (id === '02C') {
-    look.piv = GUARD_RIG.piv;
-    look.pose = guardPose;
-  }
+  const rate = undead ? ZT[style > 2 ? 0 : style].atk : UDEF[keys[id]].rate;
+  const look = { rate, rim: [0.075, 0.09, 0.11], zombie: undead };
   await installFigure(crowd, models[id].url, look);
   const track = undead && id !== '19C' ? Number(id.slice(0, 2)) - 10 : 0;
   const seconds = id === '19C' ? lament.seconds : Z_TRACKS[track].seconds;
-  const rate = undead ? atk.value : UDEF[keys[id]].rate;
   return {
     crowd,
     style,
@@ -136,7 +109,7 @@ async function buildActor(id) {
     group: crowd.group,
     track,
     seconds,
-    periods: [1, rate, 2.5, undead ? seconds : 6],
+    periods: [(Math.PI * 2) / (undead ? speeds[style] : 6), rate, 2.5, undead ? seconds : 6],
     contact: 0.55,
   };
 }
@@ -177,7 +150,8 @@ function updateFigure({ crowd, style, undead, track, seconds }) {
   m.ph = time * (undead ? speeds[style] : 6);
   m.mode = mode;
   m.mt = mode === 2 ? time % 2.5 : time;
-  m.vr = undead ? 0 : 0.35;
+  m.vr = 0;
+  if (!undead && mode === 1) m.mt = (time / actor.periods[1]) % 1;
   m.b0 = Number(!undead && mode === 0);
   m.b1 = undead ? style : Number(mode === 1);
   m.b2 = undead ? 0 : phase(select.value);
@@ -194,7 +168,7 @@ function updateDragon() {
   rig.root.position.y = Math.sin(ph - 0.35) * 0.28 + charge * 0.28;
   rig.root.rotation.x = 0.09 * Math.sin(ph - 0.5) - 0.13 * charge;
   rig.root.rotation.z = 0.08 * Math.sin(ph * 0.44);
-  flapWyrm(rig, ph, bt, 1 + charge * 0.46);
+  flapWyrm(rig, ph, bt, 1 + charge * 0.46, mode === 3);
   aimBreath(rig, 0, -2.3, 4.25, bt);
 }
 const speeds = [4.2, 7.5, 3.2, 4.2, 4.2];

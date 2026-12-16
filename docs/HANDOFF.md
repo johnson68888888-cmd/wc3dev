@@ -71,21 +71,15 @@
 
 ### 模型、骨骼、动画
 
-- 人形用 `packages/figure`：11 个部件的层级骨骼（含肘、膝），GPU 上做前向运动学，实例化绘制（`Crowd`）。
-  士兵和僵尸的姿势在 `soldier-pose.ts` / `zombie-pose.ts` / `crowd-pose.ts`，姿势表在 `data/pose.ts`、
-  `data/zombie-pose.ts`；死亡倒地共用 `death-fall.ts`；`gait.test.ts` 检查走路时脚不打滑。
-- 盾卫兵（`guardsman-model.ts`）使用 `hero-mat.ts` + `hero-look.ts`（材质分区）与 `guard-pose.ts` +
-  `data/hero-pose.ts`（姿态表，`pose.test.ts` 测）。施法动作只在表现层，由 `hero-view.ts` 计时，技能特效等到出手那一帧才播放。
-- 普通行尸 A 和普通胖尸的近景分别使用 Tripo 的 walker-a.glb（6040 个三角形）和 fatty.glb（5580 个三角形）。
-  两者使用 1536 像素方形贴图。crowd-glb.ts 在预热前把 _PART 和 _BLEND 映射到 aPart 和 aPart2，分别沿用 FIG_PIV 和
-  FPIV 动画。长外套行尸、其他变体、远景和阴影仍用程序模型。D:/tripo_fatty 的旧脚本只生成胖尸的 768 版。
-- 僵尸精英 / 首领有各自模型（`zombie-elite-models.ts`、`zombie-brute-models.ts`），共用材质，不新增管线。
+- 近景 4 种士兵和 9 种尸潮外观使用标准 glTF 蒙皮。工具和流程在 `games/bastion3d/tools/characters/README.md`。
+  `figure-glb.ts` 加载模型，`skin-palette.ts` 把四段动作转为半精度矩阵贴图，同款角色实例化绘制。
+  远景与阴影代理沿用 `packages/figure`、`soldier-pose.ts`、`zombie-pose.ts`。19C 哀恸天父仅供独立预览。
+  `clip-motion.ts` 在载入时细调旧英雄、食尸鬼和原尸王的上身动作，保留技能和命中时序。
 - 建筑用 `packages/kit` 部件拼装（`building-models.ts`、`tower-model.ts`、`wall-models.ts`、`altar-model.ts`）。
-- 11 个部件编号：躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6（挂在右前臂下）、前臂 + 手 L/R 7/8、
+- 代理模型的部件编号：躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6（挂在右前臂下）、前臂 + 手 L/R 7/8、
   小腿 + 靴 L/R 9/10、披风 11。枢轴 `FIG_PIV`，关节 `JOINT`。姿态全在 TSL 顶点着色器里算
   （`crowdPosition(FIG_PIV, poseFn)`），逐实例数据 `CrowdAnim`：ph、mode、mt、vr、b0..b3。
-- 盾卫兵：关节平滑蒙皮（`figureGeo(…, { blend: true })` 加 `aPart2`，着色器 `{ blend: true }` 混两个部件的姿态），
-  体型 `data/hero-builds.ts` → `figureRig`，材质用 `heroMats`。士兵仍是刚性（最多 400 个，不翻倍顶点计算）。
+- 盾卫的代理模型沿用 `figureRig` 和 `guard-pose.ts`，近景盾牌单独绑定到左前臂。
 - 板甲用 `armorKit`（`packages/figure/src/kit*.ts`）：带倒角和厚度的分层壳 `shellGeo`，肩甲、头盔、胸甲、
   护腿、大剑等按参数复用；颜色和类别来自 `KitLook`。表面细节是 `ARMOR_DETAIL` 三平面贴图（钢 / 布 / 皮 + 符文遮罩，
   `assets/textures/armor-detail.webp`）。
@@ -99,10 +93,8 @@
   `fir-glb.ts` 载入后烘焙到程序化松树的高度（`PINE_H`，同一实例矩阵），在 `world.ts` 种树前 await；45 m 内 lod0，
   80 m 内 lod1，再远、阴影和地图外一圈仍是 `tree-geo.ts` 的程序化松树。颜色经 `GRADE` 压暗，积雪按法线朝上程度
   （`SNOW_UP`）。源图、`tools/build.mjs`（减面、LOD、压缩）和 `tools/view.mjs`（多角度预览）在仓库外 `D:\hunyuan_tree`。
-- 冰霜巨龙（`frostwyrm` 召唤）是 Hunyuan3D 静态 GLB（`assets/models/frost-wyrm.glb`，1 万面，1024² webp），`wyrm-glb.ts`
-  载入后烘焙到龙的坐标系（头朝 +z，`WYRM_BODY` 记录肩、腕、尾、颈、嘴的位置）。没有骨骼：扇翅、甩尾、吐息低头都在
-  顶点着色器里按 `WYRM_POSE` uniform 弯折；吐息起点按同样的低头算嘴的位置。和骑士一起在 `warmUp` 前 await。源文件在
-  仓库外 `D:\hunyuan_wyrm`。
+- 冰霜巨龙使用 `frost-wyrm.glb` 和独立骨架。悬停、飞行和吐息由 `wyrm-glb.ts` 混合，
+  `wyrm-motion.ts` 用下颌的 Mouth 挂点同步吐息起点。模型和动作由 `dragon.mjs` 制作。
 - 管线：加性实例特效统一走 `glowFamily`（`glows.ts`，一个程序，按 uniform 选分支），`surfMat` 的种类和参数
   都是 uniform（首领全身一个程序）。新加特效先放进 `GLOW`，不要再单独建材质。
 - 看模型不用浏览器：`npm run shots` 用 `previewFigure` 在 CPU 上画 `shot-list.ts` 里每个模型的四面和各姿势。

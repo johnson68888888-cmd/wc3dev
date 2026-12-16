@@ -1,4 +1,4 @@
-// Bake the authored loops once. Six filtered vertex reads select a full pose at every LOD.
+// Bake the authored loops once. Six filtered vertex reads select a full pose for shadow and distant proxies.
 import type { PoseAngles } from '@wc3dev/figure';
 import { float, fract, step, texture, vec2 } from 'three/tsl';
 import * as T from 'three/webgpu';
@@ -63,7 +63,7 @@ function bakeLoop(buffer: Uint16Array, row: number, r: Routine, attack: boolean)
     }
   }
 }
-export function motionAtlas(tracks: readonly Routine[]): T.DataTexture {
+function motionAtlas(tracks: readonly Routine[]): T.DataTexture {
   const height = 2 * groups.length * tracks.length;
   const data = new Uint16Array(width * height * 4);
   for (const [index, routine] of tracks.entries()) {

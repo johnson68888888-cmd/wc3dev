@@ -9,7 +9,16 @@ function makeClip(name: string): T.AnimationClip {
   return new T.AnimationClip(
     name,
     2,
-    ['head', 'spine', 'chest', 'foot_l'].map(
+    [
+      'head',
+      'spine',
+      'chest',
+      'foot_l',
+      'mixamorigRightShoulder',
+      'forearm_l',
+      'hand_r',
+      'mixamorigLeftHandIndex1',
+    ].map(
       (bone) =>
         new T.QuaternionKeyframeTrack(
           `${bone}.quaternion`,

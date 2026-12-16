@@ -1,4 +1,4 @@
-// Check the shipped interleaved Tripo mesh against the actual GPU rig and the old near triangle budget.
+// Check the shipped interleaved Tripo mesh against the binding masks and the old near triangle budget.
 import { readFileSync } from 'node:fs';
 import { evalBlendedPoint, FIG_PIV, zeroPose } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
@@ -17,8 +17,21 @@ function readModel(file: string) {
   const glb = JSON.parse(bytes.subarray(20, end).toString()) as {
     meshes: { primitives: { indices: number; attributes: Record<string, number> }[] }[];
     bufferViews: { byteOffset?: number; byteStride?: number }[];
-    accessors: { count: number; componentType: number; bufferView: number; byteOffset?: number }[];
+    accessors: {
+      count: number;
+      componentType: number;
+      normalized?: boolean;
+      bufferView: number;
+      byteOffset?: number;
+    }[];
     images: unknown[];
+    skins: { joints: number[]; inverseBindMatrices: number }[];
+    nodes: { name: string; skin?: number }[];
+    animations: {
+      name: string;
+      samplers: { input: number; output: number }[];
+      channels: { target: { node: number } }[];
+    }[];
   };
   const primitive = glb.meshes[0].primitives[0];
   const index = glb.accessors[primitive.indices];
@@ -132,6 +145,64 @@ test.each(actors)('%s keeps its near budget, rig and rigid attachments', (name, 
 });
 test('wyrm keeps its animated node and triangle budget', () => {
   const { glb, index } = readModel('frost-wyrm.glb');
-  expect(glb).toMatchObject({ nodes: [{ name: 'lod0' }] });
+  expect(glb).toMatchObject({
+    nodes: expect.arrayContaining([
+      expect.objectContaining({ name: 'lod0', skin: 0 }),
+      expect.objectContaining({ name: 'Mouth' }),
+    ]),
+  });
   expect(index.count).toBeLessThanOrEqual(30000);
+});
+
+function verifyWeights(file: string) {
+  const { glb, bytes, count, end } = readModel(file);
+  const attrs = glb.meshes[0].primitives[0].attributes;
+  const joint = glb.accessors[attrs.JOINTS_0];
+  const weight = glb.accessors[attrs.WEIGHTS_0];
+  expect(joint).toMatchObject({ componentType: 5121, count });
+  expect(weight).toMatchObject({ componentType: 5123, normalized: true, count });
+  const offset = (a: typeof joint, i: number) => {
+    const view = glb.bufferViews[a.bufferView];
+    return end + 8 + (view.byteOffset ?? 0) + (a.byteOffset ?? 0) + i * (view.byteStride ?? 0);
+  };
+  const joints = glb.skins[0].joints;
+  const used = new Set<string>();
+  let bad = 0;
+  for (let i = 0; i < count; i++) {
+    let sum = 0;
+    for (let c = 0; c < 4; c++) {
+      const j = bytes.readUInt8(offset(joint, i) + c);
+      const w = bytes.readUInt16LE(offset(weight, i) + 2 * c);
+      if (j >= joints.length) bad++;
+      else if (w) used.add(glb.nodes[joints[j]].name);
+      sum += w;
+    }
+    if (sum !== 65535) bad++;
+  }
+  expect(bad).toBe(0);
+  return used;
+}
+const shipped = [...new Set([...actors.map(([name]) => name), 'walker-a', 'fatty', 'frost-wyrm'])];
+test.each(shipped)('%s has a native skin with complete weights and sampled clips', (name) => {
+  const file = `${name}.glb`;
+  const { glb } = readModel(file);
+  const dragon = name === 'frost-wyrm';
+  const skin = glb.skins[0];
+  expect(glb.nodes[0].skin).toBe(0);
+  expect(glb.accessors[skin.inverseBindMatrices].count).toBe(skin.joints.length);
+  expect(new Set(skin.joints).size).toBe(skin.joints.length);
+  const used = verifyWeights(file);
+  const sockets = ['Root', 'Mouth', 'GripL', 'GripR'];
+  expect(skin.joints.map((j) => glb.nodes[j].name).filter((n) => !sockets.includes(n) && !used.has(n))).toEqual([]);
+  const needed = dragon
+    ? ['Jaw', 'Neck', 'WingL', 'WingR', 'Tail7']
+    : ['Pelvis', 'Spine', 'Chest', 'Head', 'WristR', 'WristL', 'FootL', 'FootR'];
+  for (const key of needed) expect(used.has(key), key).toBe(true);
+  const names = dragon ? ['Hover', 'Fly', 'Breath'] : ['Idle', 'Walk', 'Attack', 'Die'];
+  expect(glb.animations.map((a) => a.name)).toEqual(names);
+  for (const a of glb.animations) {
+    const counts = a.samplers.flatMap((s) => [glb.accessors[s.input].count, glb.accessors[s.output].count]);
+    expect(new Set(counts)).toEqual(new Set([41]));
+    expect(a.channels.every((c) => skin.joints.includes(c.target.node))).toBe(true);
+  }
 });

@@ -1,5 +1,6 @@
-// Bind A-pose meshes to the two-weight GPU rig and transform separate props into its rest frame.
+// Seed limb regions on the A-pose mesh and transform separate props into its rest frame.
 import { Euler, Vector3 } from 'three/webgpu';
+import { orient } from './dragon.mjs';
 import { figures, props } from './profiles.mjs';
 
 const sat = (x) => Math.max(0, Math.min(1, x));
@@ -140,7 +141,7 @@ function place(id, [p, n]) {
   return [point.toArray(), new Vector3(...n).applyEuler(e).toArray(), part, part, 0];
 }
 export function bind(id, raw) {
-  if (id === '09B') return raw.map(([p, n]) => [p, n, 0, 0, 0]);
+  if (id === '09B') return orient(raw);
   if (props[id]) return raw.map((r) => place(id, r));
   const arm = smoothArms(id, raw);
   return raw.map(([p, n], i) => {

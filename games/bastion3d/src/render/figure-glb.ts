@@ -1,5 +1,6 @@
-// Install one painted, two-joint figure per crowd while retaining its existing shadow proxy and instance buffers.
-import { type Crowd, crowdPosition } from '@wc3dev/figure';
+// Install one painted, skinned figure per crowd while retaining its existing shadow proxy and instance buffers.
+
+import type { Crowd } from '@wc3dev/figure';
 import { opaque, uRgb } from '@wc3dev/render';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { abs, attribute, clamp, dot, mix, normalView, positionViewDirection, pow, texture, vec3 } from 'three/tsl';
@@ -7,19 +8,23 @@ import * as THREE from 'three/webgpu';
 import { SOL_STYLE } from '../data/pose.ts';
 import { ZOMBIE_VIEW } from '../data/view.ts';
 import { WET_UNIT } from '../data/weather.ts';
+import { bakeSkin, skinPosition } from './skin-palette.ts';
 import { GU } from './uniforms.ts';
 
-type Position = Parameters<typeof crowdPosition>;
 interface FigureLook {
-  piv: Position[0];
-  pose: Position[1];
+  rate?: number;
   rim: readonly [number, number, number];
   zombie?: boolean;
 }
 
-function painted(map: THREE.Texture, surface: THREE.Texture, look: FigureLook): THREE.MeshStandardNodeMaterial {
+function painted(
+  tex: THREE.DataTexture,
+  map: THREE.Texture,
+  surface: THREE.Texture,
+  look: FigureLook,
+): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial();
-  m.positionNode = crowdPosition(look.piv, look.pose, { blend: true });
+  m.positionNode = skinPosition(tex, look.rate ?? 1, !!look.zombie);
   if (!look.zombie) {
     const blend = attribute<'vec4'>('aBlend', 'vec4');
     const pot = blend.w.floor().equal(SOL_STYLE.firebearer).and(attribute<'float'>('aPart', 'float').equal(6));
@@ -42,20 +47,26 @@ function painted(map: THREE.Texture, surface: THREE.Texture, look: FigureLook): 
 }
 
 export async function installFigure(crowd: Crowd, url: string, look: FigureLook): Promise<void> {
-  const { scene } = await new GLTFLoader().loadAsync(url);
-  const mesh = scene.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  const { scene, animations } = await new GLTFLoader().loadAsync(url);
+  const mesh = scene.children[0] as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   const source = mesh.geometry;
   const { map, metalnessMap } = mesh.material;
-  if (!map || !metalnessMap || !source.index || !source.hasAttribute('_part') || !source.hasAttribute('_blend'))
+  if (!map || !metalnessMap || !source.index || !source.hasAttribute('_part') || !mesh.isSkinnedMesh)
     throw Error(`Incomplete figure ${mesh.name}`);
   const geo = crowd.geo;
   geo.deleteAttribute('aSkin');
   geo.deleteAttribute('color');
   for (const key of ['position', 'normal', 'uv']) geo.setAttribute(key, source.getAttribute(key));
   geo.setAttribute('aPart', source.getAttribute('_part'));
-  geo.setAttribute('aPart2', source.getAttribute('_blend'));
+  geo.deleteAttribute('aPart2');
+  for (const key of ['skinIndex', 'skinWeight']) {
+    const a = source.getAttribute(key);
+    const flat = new Float32Array(4 * a.count);
+    for (let i = 0; i < a.count; i++) for (let j = 0; j < 4; j++) flat[4 * i + j] = a.getComponent(i, j);
+    geo.setAttribute(key, new THREE.BufferAttribute(flat, 4));
+  }
   geo.setIndex(source.index);
   geo.computeBoundingSphere();
-  crowd.mesh.material = painted(map, metalnessMap, look);
+  crowd.mesh.material = painted(bakeSkin(scene, mesh.skeleton, animations), map, metalnessMap, look);
   mesh.material.dispose();
 }

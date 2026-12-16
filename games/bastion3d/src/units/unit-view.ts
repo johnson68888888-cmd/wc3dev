@@ -227,14 +227,17 @@ function crowdDraw(
   m.s = s.def.sc;
   m.ph = lerp(s.pph, s.ph, a);
   m.mode = s.mode;
-  m.mt = Math.max(0, s.mt - lag);
+  // The actual cooldown includes temporary haste. Hold just before contact while waiting for aim.
+  const elapsed = Math.max(0, s.shotT - lag);
+  const period = Math.max(0.001, s.shotT + Math.max(0, s.cd));
+  m.mt = s.mode === ANIM.die ? Math.max(0, s.mt - lag) : (Math.min(0.999, elapsed / period) + 0.55) % 1;
   m.vr = s.vr;
   m.r = t[0];
   m.g = t[1];
   m.b = t[2];
   m.b0 = bWalk[s.slot];
   m.b1 = bAtk[s.slot];
-  m.b2 = attackBlend(s, Math.max(0, s.shotT - lag), recoil);
+  m.b2 = attackBlend(s, elapsed, recoil);
   const hit = s.alive ? Math.max(0, 1 - (G.time - lag - s.hitT) / SOL_FLINCH.time) : 0;
   m.b3 = STYLE_BY_KEY[s.def.key] + Math.min(hit, 0.999) * SOL_FLINCH.encode;
   cr.add();
