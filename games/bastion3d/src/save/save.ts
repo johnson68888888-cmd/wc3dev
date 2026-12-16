@@ -86,7 +86,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 73: the horde remembers the enemy army it saw on each side (horde.army)
 // 74: the L4 army push (army.push), late wall caps
 // 75: the deputy's city plan phase (deputy.stage)
-export const SAVE_VERSION = 75;
+// 76: the horde plan phase (horde.stage)
+export const SAVE_VERSION = 76;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

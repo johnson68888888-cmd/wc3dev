@@ -16,6 +16,7 @@ import { canPay } from '../sim/wallet.ts';
 import { foeSol } from '../units/foe-target.ts';
 import { CAMP } from '../world/grid.ts';
 import type { BrainAction } from './brain.ts';
+import { hordeMay, planRow } from './horde-plan.ts';
 import { HORDE_F, horde } from './horde-state.ts';
 import { issue } from './issue.ts';
 import { addCandidate, type Candidates, setInput } from './utility.ts';
@@ -45,7 +46,8 @@ function braced(n: Building): number {
   const d = (b: Building): number => hypot(b.x - CAMP.x, b.z - CAMP.z);
   return BLD.some((b) => isNest(b) && b.done && d(b) < d(n)) ? 0 : RAISE.braceNeed;
 }
-const guardNeed = (n: Building): number => Math.max(pressed(n), braced(n));
+const guardNeed = (n: Building): number =>
+  Math.max(hordeMay('spike') ? pressed(n) : 0, hordeMay('brace') ? braced(n) : 0);
 
 const rich = (key: BuildingKey): number =>
   Math.min(1, wallet(H).essence / (2 * Math.max(1, (BDEF[key] as BuildingDef).essence ?? 0)));
@@ -115,13 +117,18 @@ const spike: BrainAction = {
   run: (id) => raiseBy(id, 'spike', RAISE.spikeR, false),
 };
 
+/** The plan's phase still has room for a spawning pool. */
+const poolRoom = (): boolean =>
+  BLD.filter((b) => b.alive && b.f === H && b.def.key === 'pool').length < planRow().pools;
+
 const pool: BrainAction = {
   base: () => HORDE_RAISE.pool.base,
   cons: () => HORDE_RAISE.pool.cons,
   gather(c, act) {
-    if (G.wave >= RAISE.poolWave) perNest(c, act, 'pool', (n) => around(n, 'pool', n.def.terr + 3) < RAISE.pools);
+    if (hordeMay('pool') && poolRoom()) perNest(c, act, 'pool', (n) => around(n, 'pool', n.def.terr + 3) < RAISE.pools);
   },
-  run: (id) => raiseBy(id, 'pool', RAISE.poolR, true),
+  // Several pools may be candidates in one think: each build rechecks the plan's cap.
+  run: (id) => poolRoom() && raiseBy(id, 'pool', RAISE.poolR, true),
 };
 
 const lane: BrainAction = {
@@ -129,7 +136,7 @@ const lane: BrainAction = {
   cons: () => HORDE_RAISE.lane.cons,
   gather(c, act) {
     const h = horde();
-    if (!h || h.lane || !calm() || BLD.filter(isNest).length >= NESTS.max) return;
+    if (!h || h.lane || !hordeMay('lane') || !calm() || BLD.filter(isNest).length >= NESTS.max) return;
     perNest(c, act, 'nest', () => true);
   },
   run(id) {

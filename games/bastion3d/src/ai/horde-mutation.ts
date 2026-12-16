@@ -8,6 +8,7 @@ import { SOL } from '../units/units.ts';
 import type { BrainAction } from './brain.ts';
 import type { Horde } from './faction-state.ts';
 import { hordeReserve } from './horde-economy.ts';
+import { hordeMay } from './horde-plan.ts';
 import { idlePool, newMutation } from './horde-research.ts';
 import { hordeKnows, hordeSees } from './horde-sense.ts';
 import { HORDE_F, horde } from './horde-state.ts';
@@ -58,7 +59,13 @@ export const MUTATE: BrainAction = {
   cons: () => M.cons,
   gather(c, act) {
     const h = horde();
-    if (!h?.full || h.mutations.length + h.research.length === MUTATION_KEYS.length || !BLD.some(idlePool)) return;
+    if (
+      !h?.full ||
+      !hordeMay('mutate') ||
+      h.mutations.length + h.research.length === MUTATION_KEYS.length ||
+      !BLD.some(idlePool)
+    )
+      return;
     senseCounters(h);
     for (let i = 0; i < MUTATION_KEYS.length; i++) {
       const key = MUTATION_KEYS[i];

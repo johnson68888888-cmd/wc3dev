@@ -13,6 +13,7 @@ import type { Horde } from './faction-state.ts';
 import { openSides } from './horde-cmd.ts';
 import { musterStep } from './horde-muster.ts';
 import { MUTATE } from './horde-mutation.ts';
+import { sensePlan } from './horde-plan.ts';
 import { RAISE_ACTS } from './horde-raise.ts';
 import {
   rallyFor,
@@ -103,6 +104,7 @@ export const HORDE_BRAIN: Brain = {
     senseSeen(h);
     senseArmy(h);
     senseSquads();
+    if (h.full) sensePlan(h);
     moveLines();
     return true;
   },

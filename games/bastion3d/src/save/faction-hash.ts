@@ -134,6 +134,7 @@ function hordeHash(h: Hasher): void {
   for (const a of c.army) h.num(a);
   h.arr(Z.sq, Z.n);
   if (!c.full) return;
+  h.num(c.stage);
   if (c.lane) h.str('lane').num(c.lane.src).num(c.lane.x).num(c.lane.z).num(c.lane.len).num(c.lane.d);
   h.num(c.mutations.length);
   for (const key of c.mutations) h.str(key);
