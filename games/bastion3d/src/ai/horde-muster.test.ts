@@ -17,6 +17,7 @@ import { spawnFromQueue } from '../zombies/waves.ts';
 import { Z } from '../zombies/zombies.ts';
 import { sideOf } from './horde-sense.ts';
 import { HORDE_F, horde } from './horde-state.ts';
+import { surge } from './horde-troops.ts';
 
 function muster() {
   newGame(HORDE.fullFrom, 7);
@@ -66,6 +67,7 @@ test('a short group waits from the first birth, then leaves on timeout', () => {
 test('an early wave releases even partial groups, preserving the plan and avoiding a second purchase', () => {
   const { s, h } = muster();
   const n = h.sq.length;
+  wallet(HORDE_F).essence = 0; // no glut left over for a raid
   expect(command({ t: 'callWave' })).toBe('');
   runSim(0.1);
   expect(s.hold).toBe(false);
@@ -96,4 +98,24 @@ test('a growing building can close a queued wave entry without trapping that sid
   spawnFromQueue();
   expect(Z.n).toBe(20);
   for (let i = 0; i < Z.n; i++) expect(cellIdx(Z.x[i], Z.z[i])).toBe(free);
+});
+
+test('essence piled past the surge buys a raid by night that leaves its doors at once, and none by day', () => {
+  newGame(HORDE.fullFrom, 7);
+  Z.n = 0;
+  G.nextWave = G.time + 500;
+  const keep = T.keep + T.surge;
+  wallet(HORDE_F).essence = keep + 200;
+  G.night = false;
+  surge();
+  expect(G.spawnQ).toHaveLength(0);
+  G.night = true;
+  surge();
+  expect(G.spawnQ.length).toBeGreaterThan(0);
+  expect(wallet(HORDE_F).essence).toBeLessThan(keep);
+  runSim(T.spread + 1);
+  const h = horde();
+  const raid = Z.sq.slice(0, Z.n).filter((q) => q > SQUADS);
+  expect(raid.length).toBeGreaterThan(0);
+  for (const q of raid) expect(h?.sq[q - 1].hold).toBe(false);
 });

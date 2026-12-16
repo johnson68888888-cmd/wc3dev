@@ -84,7 +84,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // commander, squads and delegated step count
 // 72: optional allied faction and its economy, orders and brain memory
 // 73: the horde remembers the enemy army it saw on each side (horde.army)
-export const SAVE_VERSION = 73;
+// 74: the L4 army push (army.push), late wall caps
+export const SAVE_VERSION = 74;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

@@ -21,8 +21,9 @@ function countReady(h: Horde): void {
   }
 }
 
+/** Nest squads leave as a group, on timeout or nest loss; any still held when no wave is being gathered (the wave
+ *  started, or a raid between waves) charge at once. */
 export function musterStep(h: Horde): void {
-  if (!h.prepared) return;
   countReady(h);
   for (let q = SQUADS; q < h.sq.length; q++) {
     const s = h.sq[q];

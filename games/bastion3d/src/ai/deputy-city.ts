@@ -151,11 +151,11 @@ function research(): boolean {
 }
 
 function wall(): boolean {
-  return counts.wall + counts.swall < style().walls && build('wall', CITY.sector * 2);
+  return counts.wall + counts.swall < grown(style().walls, 'walls') && build('wall', CITY.sector * 2);
 }
 
 function fortify(): boolean {
-  if (counts.tower < style().towers && build('tower', CITY.sector * 2)) return true;
+  if (counts.tower < grown(style().towers, 'towers') && build('tower', CITY.sector * 2)) return true;
   return upgrade('tower') || wall() || upgrade('wall');
 }
 

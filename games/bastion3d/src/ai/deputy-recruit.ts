@@ -39,7 +39,7 @@ export function rich(): boolean {
 }
 
 /** A cap that grows by its ARMY.rich step while the city is rich. */
-export const grown = (base: number, key: 'houses' | 'towers' | 'saws' | 'pop'): number =>
+export const grown = (base: number, key: 'houses' | 'towers' | 'saws' | 'pop' | 'walls'): number =>
   base + (rich() ? ARMY.rich[key] : 0);
 
 /** The recruiting purse, or undefined (the city's share) when it is short and the army thin or outgunned by the

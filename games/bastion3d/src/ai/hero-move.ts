@@ -2,19 +2,18 @@
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD } from '../buildings/buildings.ts';
 import { PHASE } from '../data/army.ts';
-import { CAMPS } from '../data/camps.ts';
 import { HERO_AI as A } from '../data/hero-ai.ts';
-import { type ZombieType, ZT } from '../data/zombies.ts';
 import { pickupSlot } from '../gear/pickup.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { G } from '../sim/game-state.ts';
-import { defPower, heroPower } from '../units/power.ts';
+import { heroPower } from '../units/power.ts';
 import type { Soldier } from '../units/units.ts';
 import { CAMP } from '../world/grid.ts';
 import { inSight, zInSight } from '../world/vision.ts';
 import { Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
 import { freshArmy } from './army-state.ts';
 import type { BrainAction } from './brain.ts';
+import { CAMP_POWER } from './camp-power.ts';
 import { survey, travel } from './commander.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
 import { cleansable, cursedSlot, supplyShop } from './hero-kit.ts';
@@ -25,23 +24,6 @@ import { searchRemnants } from './sweep.ts';
 import type { Candidates } from './utility.ts';
 import { addCandidate, setInput } from './utility.ts';
 
-// Only tier and clearing are public over fog. Estimate a full garrison without inspecting unseen guards.
-function guardPower(t: ZombieType, health: number, hit: number): number {
-  return defPower({
-    dmg: t.dmg * hit,
-    rate: t.atk,
-    hp: t.hp * health,
-    spd: t.spd,
-    range: 0,
-    armor: t.armor,
-    evade: t.evade,
-  });
-}
-const power = CAMPS.tiers.map((t) => {
-  let sum = guardPower(ZT[t.leader], t.leaderHp, t.pow);
-  for (const k of t.guards) sum += guardPower(ZT[k], t.hpMul, t.pow);
-  return sum;
-});
 const solo = freshArmy(false).sides;
 function frontSide(s: Soldier): number {
   return playerDeputy().army?.front ?? survey(s.f, solo, 0);
@@ -199,7 +181,7 @@ function rankCamps(c: Candidates, act: number, s: Soldier, target: number): void
     if (!camp.left || (target >= 0 && target !== i)) continue;
     if (a && target < 0 && travel(s, camp.x, camp.z) + A.fight > G.nextWave - G.time) continue;
     // An escort that cannot make the round trip must not inflate the hero's odds.
-    const ratio = power[camp.tier] / (soloPower + support(s, i, escort));
+    const ratio = CAMP_POWER[camp.tier] / (soloPower + support(s, i, escort));
     if (ratio > A.maxRatio || (target < 0 && spare(s, camp.x, camp.z) < A.fight)) continue;
     const row = addCandidate(c, act, i);
     if (row < 0) break;

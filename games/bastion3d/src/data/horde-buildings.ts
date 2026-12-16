@@ -145,6 +145,8 @@ export const TROOPS = {
   keep: 100,
   runner: 0.3,
   fat: 0.12,
+  /** essence past the reserve by this much is spent on a raid by night (ai/horde-troops.ts surge) */
+  surge: 800,
   poolMul: 2,
   spread: 20,
   group: 4,

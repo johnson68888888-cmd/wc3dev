@@ -25,6 +25,7 @@ import {
   WORTH,
 } from './horde-sense.ts';
 import { horde, hordeRow } from './horde-state.ts';
+import { surge } from './horde-troops.ts';
 import { issue } from './issue.ts';
 import { addCandidate, type Candidates, createCandidates, setInput } from './utility.ts';
 
@@ -107,7 +108,10 @@ export const HORDE_BRAIN: Brain = {
   },
   yieldStep() {
     const h = horde();
-    if (h?.full) musterStep(h);
+    if (h?.full) {
+      surge();
+      musterStep(h);
+    }
     for (let q = 0; q < SQUADS; q++) {
       const s = h?.sq[q];
       HOLD[q + 1] = s?.hold ? s.rally : -1;

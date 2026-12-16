@@ -25,6 +25,8 @@ export function freshArmy(previous: boolean) {
     camp: -1,
     nest: -1,
     away: false,
+    /** the whole army (past each squad's home guard) marches on camp / nest, not only the sortie squad */
+    push: false,
     sorties: 0,
     orders: 0,
   };
