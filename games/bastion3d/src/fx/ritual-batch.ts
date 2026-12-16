@@ -76,7 +76,7 @@ export const RITE = {
   wind: new Batch('Ascending fire', pillarGeo(), RITUAL.torrent, 36, 1.5),
   column: new Batch('Sun shafts', streakGeo(), RITUAL.ray, 32, 2),
   plume: new Batch('Seraph primaries', new T.PlaneGeometry(1.24, 1).translate(0, 0.5, 0), RITUAL.feather, 86, 2.45),
-  veil: new Batch('Mourning gate', disc, RITUAL.veil, 4, 2.2),
+  veil: new Batch('Pendulum', disc, RITUAL.veil, 4, 2.2),
   tracer: new Batch('Silver tracer', silverRound, relicSurface, 112, 0),
   fang: new Batch('Ossuary', ossuary(), relicSurface, 68, 0),
   globe: new Batch('Dark star', disc, RITUAL.eclipse, 8, 2.6),

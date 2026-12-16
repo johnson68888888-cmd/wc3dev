@@ -1,13 +1,17 @@
 // Mourning magic. Live joints gather the spell. Impacts stay where damage was applied, even on a killing blow.
-import { CANTICLE as C, FATHER, LAMENTS, type Lament } from '../data/father.ts';
+import { REDUCED } from '../app/env.ts';
+import { CANTICLE as C, FATHER, type Lament } from '../data/father.ts';
 import { FATHER_SOCKETS } from '../render/father-pose.ts';
 import { inView } from '../render/in-view.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { groundY } from '../world/heights.ts';
+import { inSight } from '../world/vision.ts';
+import { midnight, resetMidnight } from './father-midnight.ts';
+import { hitstopTrigger } from './hitstop.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
-import { eject, helix } from './ritual-motion.ts';
+import { CHAR, eject, fork, helix } from './ritual-motion.ts';
 import { ribbonPoint } from './strike-batch.ts';
 
 const blood = [2.58, 0.017, 0.036] as const;
@@ -19,9 +23,12 @@ let next = 0;
 export function clearVerses(): void {
   for (const h of hits) h.at = -5;
   next = 0;
+  resetMidnight();
 }
 export function keepVerse(x: number, yaw: number, z: number, d: number, key: number): void {
   if (!inView(x, z, 12)) return;
+  if (!REDUCED && key !== C.knell && key !== C.bolt && inView(x, z, 1) && inSight(x, z))
+    hitstopTrigger(key === C.ribs ? 0.052 : 0.036);
   const h = hits[next];
   next = (next + 1) % hits.length;
   h.x = x;
@@ -54,7 +61,7 @@ function stream(
     const px = x + (tx - x) * u + dx * co;
     const py = y + (ty - y) * u + curl * (1.09 + Math.sin(a));
     const pz = z + (tz - z) * u - dx * si;
-    const width = (soul ? 0.094 : 0.073) * (1 - k);
+    const width = (soul ? 0.137 : 0.174) * (1 - k);
     ribbonPoint(j === 0, px, py, pz, width * co, width, -width * si, soul ? ghost : blood, 1 - k);
     if (!j) RITE.star.face(px, py, pz, soul ? 0.44 : 0.235, 0.87, soul ? TONE.soul : TONE.ichor);
   }
@@ -77,7 +84,9 @@ function corridor(x: number, z: number, yaw: number, d: number, age: number): vo
       const tz = z + co * a - si * off;
       const y = groundY(tx, tz);
       const r = 0.18 + 0.13 * u;
-      const height = h * (1.04 + u * 1.43 + 0.36 * Math.cos(i * 3.9 + s));
+      const height = h * (1.16 + u * 1.92 + 0.53 * Math.cos(i * 3.9 + s));
+      RITE.rock.stand(tx, y - 0.16, tz, 0.47 * h, 0.89 * h, h, TONE.ichor, yaw, -0.55, s * 0.38);
+      if (t > 0 && t < 0.47) eject(tx, tz, 0.74, t / 0.47, TONE.sun, 3, 1.38);
       RITE.fang.stand(tx, y - 0.16, tz, r, height, 0.95 * h, TONE.ichor, yaw + (s > 0 ? Math.PI : 0), s * 0.37, 0.14);
       RITE.star.face(tx, y + 0.2, tz, 0.64, h * 0.52, TONE.ichor);
     }
@@ -90,100 +99,47 @@ function tithe(x: number, z: number, progress: number): void {
     const r = 1.1 + (i % 3) * 0.62;
     const px = x + Math.sin(a) * r;
     const pz = z + Math.cos(a) * r;
-    const q = clamp(progress * 1.43 - i * 0.077);
+    const q = clamp((progress - 0.25) * 1.95 - i * 0.087);
+    const y = groundY(px, pz);
+    const k = Math.sin(progress * Math.PI);
+    RITE.fang.stand(px, y, pz, 0.14 * k, k * (1.17 + 0.55 * Math.sin(a * 38)), k, TONE.gilt, a, -0.53);
+    if (q > 0 && q < 1) RITE.star.face(px, y + 0.4, pz, 0.64, 1 - q, TONE.soul);
     if (q > 0 && q < 1) stream(px, groundY(px, pz) + 0.1, pz, chest.x, chest.y, chest.z, q, a, true);
   }
 }
-function cathedral(x: number, z: number, yaw: number, age: number): void {
-  const y = groundY(x, z);
-  const rise = clamp((age + 1.42) * 1.15);
-  const fall = clamp((1.21 - age) / 0.97);
-  const energy = rise * fall;
-  if (!energy) return;
-  const slam = clamp((age + 0.19) * 5.27) ** 2;
-  const radius = LAMENTS[C.knell].radius;
-  const phase = G.time * 1.3;
-  const si = Math.sin(yaw);
-  const co = Math.cos(yaw);
-  const heat = clamp(1 - Math.abs(age) * 3.18);
-  const size = (3.02 + 1.58 * slam) * Math.sqrt(energy);
-  RITE.veil.face(x, y + (3.65 + 0.45 * heat) * energy, z, size, energy * (0.27 + heat * 0.73), TONE.ichor);
-  for (let j = 0; j < 6; j++) {
-    const along = (j / 5 - 0.5) * radius * 1.58;
-    const step = clamp((age + 1.34 - 0.109 * j) * 2.75) * fall;
-    const r = (0.78 + 0.19 * Math.sin(0.21 + j * 0.62)) * radius;
-    const h = (3.34 + 2.98 * Math.sin(j * 0.628)) * step;
-    if (!h) continue;
-    for (let s = -1; s <= 1; s += 2) {
-      const px = x + si * along + co * r * s;
-      const pz = z + co * along - si * r * s;
-      const py = groundY(px, pz);
-      const facing = yaw + (s > 0 ? Math.PI : 0);
-      const tilt = 0.18 - 0.56 * slam;
-      RITE.fang.stand(px, py - 0.09, pz, 0.54, h, step, TONE.ichor, facing, 0, tilt);
-      RITE.fang.stand(px, py - 0.15, pz, 0.28, h * 0.62, step * 0.83, TONE.ichor, facing, 0.24, tilt + 0.25);
-      const v = 0.55 + 0.3 * Math.cos(phase * 7 + j);
-      RITE.star.face(px, py + 0.28, pz, 1.2, v * step, TONE.ichor);
-    }
-  }
-  for (let side = 0; side < 3; side++)
-    helix(
-      x,
-      y + 0.18,
-      z,
-      phase + side * 2.094,
-      radius * 0.91 * energy,
-      6.81 * energy,
-      2.87,
-      0.098,
-      blood,
-      energy * 0.86,
-    );
-  RITE.column.link(x, y, z, x, y + 11, z, 0.83 + 1.7 * heat, heat, TONE.ichor);
-  RITE.star.face(x, y + 1.38, z, 3.63, heat, TONE.sun);
-}
 function charge(skill: Lament, u: number): void {
-  const burst = clamp((1 - u) * 4);
+  const burst = clamp((1 - u) * 7);
   const big = skill.key === C.knell;
   for (let i = 0; i < 2; i++) {
     const hand = FATHER_SOCKETS[i];
-    const wing = FATHER_SOCKETS[i + 3];
     const hue = skill.key === C.harvest ? TONE.soul : TONE.ichor;
-    const gain = (0.26 + 0.74 * u) * burst;
-    RITE.star.face(hand.x, hand.y, hand.z, big ? 0.88 : 0.53, gain, hue);
-    if (!big) continue;
-    const s = i === 0 ? -1 : 1;
-    for (let j = 0; j < 6; j++) {
-      const angle = s * (0.48 + j * 0.255);
-      const r = 1.91 * gain;
-      RITE.fang.stand(
-        wing.x,
-        wing.y,
-        wing.z,
-        0.126,
-        r * (1 + j * 0.07),
-        gain,
-        TONE.ichor,
-        G.time * 0.67,
-        s * 0.21,
-        angle,
-      );
-    }
+    const gain = (0.21 + 0.79 * u) * burst;
+    RITE.star.face(hand.x, hand.y, hand.z, big ? 0.87 : 0.54, gain, hue);
+    if (big || skill.key === C.bolt)
+      helix(hand.x, hand.y - 0.25, hand.z, (i ? 1 : -1) * u * 11, 0.46 * gain, 0.64, 4.58, 0.038, blood, gain);
   }
 }
 export function fatherCast(skill: Lament, phase: number, x: number, z: number, tx: number, tz: number): void {
   const u = clamp(phase / FATHER.contact);
   const yaw = Math.atan2(tx - x, tz - z);
   const d = Math.hypot(tx - x, tz - z);
-  const age = Math.min(0, (phase - FATHER.contact) * skill.seconds);
+  const age = Math.min(-0.001, (phase - FATHER.contact) * skill.seconds);
   charge(skill, u);
   if (skill.key === C.ribs) corridor(tx, tz, yaw, d, age);
-  else if (skill.key === C.harvest) tithe(tx, tz, u);
-  else if (skill.key === C.knell) cathedral(tx, tz, yaw, age);
-  else if (u > 0.48)
+  else if (skill.key === C.harvest) {
+    tithe(tx, tz, u);
+    const k = Math.sin(u * Math.PI);
+    RITE.globe.face(tx, groundY(tx, tz) + 1.76, tz, 2.09 * k, 0.68 * k, TONE.soul);
+    helix(tx, groundY(tx, tz) + 0.19, tz, 10 * u, skill.radius * k, 3.4, 6.28, 0.092, ghost, k);
+  } else if (skill.key === C.knell) midnight(tx, tz, yaw, age);
+  else if (u > 0.68)
     for (let j = 0; j < 2; j++) {
       const hand = FATHER_SOCKETS[j];
-      stream(hand.x, hand.y, hand.z, tx, groundY(tx, tz) + 1, tz, clamp((u - 0.48) / 0.52), Math.PI * j, false);
+      if (u > 0.89) {
+        const k = (u - 0.89) / 0.11;
+        fork(hand.x, hand.y, hand.z, tx, groundY(tx, tz) + 1, tz, j, 0.046, j ? CHAR.gold : blood, k);
+      }
+      stream(hand.x, hand.y, hand.z, tx, groundY(tx, tz) + 1, tz, clamp((u - 0.68) / 0.32), Math.PI * j, false);
     }
 }
 export function drawVerses(alpha: number): void {
@@ -197,8 +153,9 @@ function afterCast(h: (typeof hits)[number], age: number): void {
   const { x, z, key } = h;
   const soul = key === C.harvest;
   const y = groundY(x, z);
-  if (key === C.knell) cathedral(x, z, h.yaw, age);
+  if (key === C.knell) midnight(x, z, h.yaw, age);
   if (key === C.ribs) corridor(x, z, h.yaw, h.dist, age);
+  finishSpell(h, age, y);
   const big = key === C.knell;
   const t = age / (big ? 1.12 : 0.46);
   if (t >= 1) return;
@@ -206,22 +163,25 @@ function afterCast(h: (typeof hits)[number], age: number): void {
   const hue = soul ? TONE.soul : TONE.ichor;
   RITE.star.face(x, y + 1, z, big ? 2.6 : 1.24, (1 - t) ** 3, hue);
   eject(x, z, r, t, hue, big ? 37 : 11, big ? 3.2 : 1.58);
-  if (big) {
-    for (let j = 0; j < 16; j++) {
-      const a = j * 2.39996;
-      const d = r * t * (0.34 + (0.76 * (j % 5)) / 4);
-      const w = 0.14 * (1 - t);
-      RITE.fang.stand(
-        x + Math.sin(a) * d,
-        y + 4 * t * (1 - t) * (1.4 + (j % 5)),
-        z + Math.cos(a) * d,
-        w,
-        w * 5.2,
-        1 - t,
-        hue,
-        a,
-        a + t * 6,
-      );
+}
+function finishSpell(h: (typeof hits)[number], age: number, y: number): void {
+  const { x, z, key } = h;
+  const soul = key === C.harvest;
+  if (key === C.bolt && age < 0.24) {
+    const heat = 1 - age / 0.24;
+    for (let i = -1; i <= 1; i += 2) {
+      const dx = 1.63 * Math.cos(h.yaw) * i;
+      const dz = -1.63 * Math.sin(h.yaw) * i;
+      RITE.column.link(x - dx, y - 0.4, z - dz, x + dx, y + 2.98, z + dz, 0.47 * heat, heat, TONE.ichor);
+    }
+  }
+  if (soul && age < 0.5) {
+    const pulse = 1 - age / 0.5;
+    for (let i = 0; i < 7; i++) {
+      const angle = i * 2.39;
+      const px = x + Math.cos(angle) * 1.89 * pulse;
+      const pz = z + Math.sin(angle) * 1.89 * pulse;
+      RITE.column.link(px, y, pz, x, y + 3.4, z, 0.62 * pulse, pulse, TONE.soul);
     }
   }
 }

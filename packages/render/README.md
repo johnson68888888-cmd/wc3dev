@@ -17,7 +17,7 @@ surfMat(o, { uTime, uRage }): MeshPhysicalNodeMaterial; bumpNormal(h, scale): ve
 imageTexture(), loadImage(tex, url): image detail map; triplanar(tex, restPos, restNormal, scale): vec4 (no UVs)
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, fogLook, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, height fog (fogLook uniforms), env, hemi, shadowed moon, key light, sky dome; numbers: STAGE table
-gradedPipeline(renderer, scene, camera, { time, bloom?, variants?: {ao, bloom}[] }): { set(f), render(), renderAll() }
+gradedPipeline(renderer, scene, camera, { time, bloom?, variants?, finish?(rgb, src) }): { set, render, renderAll }
 new ShockRings(n, HOT_RING | DUST_RING, segs?).mesh, new FlashLights({ n, color, range, decay }).group: fire(color?)
 new Debris(geo, mat, n, rng, grav?, ground?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs

@@ -4,6 +4,7 @@ import { ALLOW_WEBGL } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
 import { GFX, type GfxKey } from '../data/settings.ts';
 import { BLOOM, DETAIL, STAGE } from '../data/view.ts';
+import { timeGrade } from './time-grade.ts';
 import { GU } from './uniforms.ts';
 
 export const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -17,7 +18,12 @@ fitWindow(renderer, camera);
 moon.shadow.camera.layers.enable(SHADOW_LAYER);
 
 /** Scene -> [GTAO] -> [bloom] -> grade -> tone mapping / sRGB; one prebuilt pipeline per DETAIL post combination. */
-export const post = gradedPipeline(renderer, scene, camera, { time: GU.uTime, bloom: BLOOM, variants: DETAIL });
+export const post = gradedPipeline(renderer, scene, camera, {
+  time: GU.uTime,
+  bloom: BLOOM,
+  variants: DETAIL,
+  finish: timeGrade,
+});
 
 /** View settings of the current detail level; the forest and crowds read `lod` per frame. */
 export const detail = { level: 0, lod: 1 };

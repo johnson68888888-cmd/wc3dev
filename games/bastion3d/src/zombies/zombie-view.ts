@@ -20,6 +20,7 @@ import { venomBolt } from '../fx/tracers.ts';
 import { FATHER_SOCKETS } from '../render/father-pose.ts';
 import { inView } from '../render/in-view.ts';
 import { camera, detail, scene } from '../render/render.ts';
+import { timeLens } from '../render/time-grade.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
@@ -107,6 +108,7 @@ const fv = { fog: false, a: 1, lag: 0, near2: 0, far2: 0, far3: 0, cx: 0, cy2: 0
 
 /** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
 export function zRender(a: number): void {
+  timeLens.value.z = timeLens.value.w = 0;
   fv.a = a;
   fv.fog = zFogFrame();
   fv.lag = (1 - a) / SIM_HZ;
@@ -243,8 +245,10 @@ function zDraw(i: number): void {
 }
 
 function renderSpecial(i: number, m: Crowd['next'], d2: number, track: number, father: boolean): void {
-  if (father) poseFather(i, m, fv.a);
-  else if (m.mode === ANIM.attack && d2 < fv.far2) ranged(i, m.x, m.y, m.z, m.yaw, m.mt, track);
+  if (father) {
+    m.b0 *= 0.29;
+    poseFather(i, m, fv.a);
+  } else if (m.mode === ANIM.attack && d2 < fv.far2) ranged(i, m.x, m.y, m.z, m.yaw, m.mt, track);
 }
 function ranged(i: number, x: number, y: number, z: number, yaw: number, mt: number, track: number): void {
   if (track !== 8 && Z.rank[i] !== ZRANK.champion) return;

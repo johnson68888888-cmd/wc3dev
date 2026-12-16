@@ -132,10 +132,10 @@ const liveSpeed = (): number =>
     replay: SESSION.replay,
   });
 
-function renderFrame(rdt: number): void {
+function renderFrame(rdt: number, hs = 1): void {
   frameDomBegin();
   const a = SESSION.started ? loop.alpha : 1;
-  const gdt = rdt * liveSpeed();
+  const gdt = rdt * liveSpeed() * hs;
   const showing = galleryMod?.showcaseStep(rdt) ?? false;
   camUpdate(rdt, following.value ? selCenter() : null);
   lockUpdate();
@@ -178,10 +178,10 @@ function renderFrame(rdt: number): void {
 function frame(rdt: number): void {
   if (!SESSION.started && menuOpen.value && !SHOWCASE && !TEST) return;
   if (worldBuilding()) return;
-  GU.uTime.value += rdt;
+  const hs = !SESSION.started || SESSION.replay || !liveSpeed() ? 1 : hitstopScale(rdt);
+  GU.uTime.value += rdt * hs;
   const t0 = performance.now();
   if (SESSION.started) {
-    const hs = SESSION.replay ? 1 : hitstopScale(rdt);
     if (SESSION.replay) replayFrame(rdt);
     else {
       const full = !!playerDeputy().army;
@@ -193,7 +193,7 @@ function frame(rdt: number): void {
     stepFx(rdt * liveSpeed() * hs);
   } else stepFx(rdt);
   const t1 = performance.now();
-  renderFrame(rdt);
+  renderFrame(rdt, hs);
   perf?.span('sim', (t1 - t0) * Math.min(1, 1 / 60 / rdt));
   perf?.span('cpu render', performance.now() - t1);
 }

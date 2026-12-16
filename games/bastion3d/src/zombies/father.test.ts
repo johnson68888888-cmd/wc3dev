@@ -1,7 +1,7 @@
 // Full-faction hero, release ticks, target selection and shipped joint anchors.
 import { AnimationMixer, SkinnedMesh, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { CANTICLE, FATHER, HYMN_LENGTH, LAMENTS, VERSES } from '../data/father.ts';
+import { CANTICLE, FATHER, HYMN_LENGTH, LAMENTS, poseBeat, VERSES } from '../data/father.ts';
 import { ZRANK } from '../data/zombies.ts';
 import { freshGame, openGround } from '../dev/test-fixtures.ts';
 import { FATHER_SOCKETS, fatherClip, readFather } from '../render/father-pose.ts';
@@ -35,6 +35,22 @@ test('one sleeping Father at the full faction hive, none in classic', () => {
   newGame(2.2, 3);
   expect(ranks().filter((r) => r === ZRANK.father)).toHaveLength(1);
   expect(Z.state[ranks().indexOf(ZRANK.father)]).toBe(ZSTATE.dormant);
+});
+
+test('the anticipation and follow-through hold each preserve the contact key and never play backwards', () => {
+  for (const { key } of LAMENTS) {
+    const sample = (t: number) => poseBeat(key, t);
+    expect(sample(0)).toBe(0);
+    expect(sample(FATHER.contact)).toBe(FATHER.contact);
+    expect(sample(1)).toBeCloseTo(1);
+    let held = 0;
+    for (let j = 1; j <= 100; j++) {
+      const delta = sample(j / 100) - sample((j - 1) / 100);
+      expect(delta).toBeGreaterThanOrEqual(0);
+      if (j < 55 && delta === 0) held++;
+    }
+    expect(held).toBeGreaterThanOrEqual(4);
+  }
 });
 
 test('two whole cycles release exactly on their damage ticks', () => {
@@ -106,7 +122,7 @@ test('each spell samples both hands and wings from its own shipped clip', async 
   const tex = bakeSkin(scene, mesh.skeleton, animations);
   expect(tex.image.height).toBe(7 * mesh.skeleton.bones.length * 3);
   const mixer = new AnimationMixer(scene);
-  const names = ['RightHandIndex1', 'LeftHandIndex1', 'Chest', 'WingR', 'WingL'];
+  const names = ['RightHandIndex1', 'LeftHandIndex1', 'Chest', 'WingR', 'WingL', 'Head'];
   const joints = names.map((name) => {
     const b = mesh.skeleton.getBoneByName(name);
     if (!b) throw Error(name);

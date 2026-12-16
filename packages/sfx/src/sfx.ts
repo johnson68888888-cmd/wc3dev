@@ -4,7 +4,7 @@ import type { AmbienceKind } from './ambience.ts';
 import { FireBed } from './fire-bed.ts';
 import { playGroan } from './groan.ts';
 import { playHorn } from './horn.ts';
-import { type ImpactKit, playCrack, playCrash, playSlam } from './impact.ts';
+import { type ImpactKit, playCrack, playCrash, playEscapement, playSlam } from './impact.ts';
 import type { MusicMood } from './music-score.ts';
 import { playThunder, WeatherBed } from './rain.ts';
 import { playRoar } from './roar.ts';
@@ -206,7 +206,6 @@ export class Sfx {
     const c = this.ready('thump', 60, 2, 0);
     if (c) this.thumpAt(c, v);
   }
-
   private thumpAt(c: AudioContext, v: number): void {
     const t = c.currentTime;
     this.tone(c, t, 95, 28, 0.9 * v, 0.5, 0.7);
@@ -222,21 +221,21 @@ export class Sfx {
     const f = this.shared(c, 'bandpass', 1800 + Math.floor(Math.random() * 4) * 200, 6);
     this.voice(c, this.noise(c), c.currentTime, 0.2, [0.003, 0.25 * v, 0.12], undefined, f);
   }
-
   private impact(c: AudioContext): ImpactKit {
     return { thump: (v) => this.thumpAt(c, v), noise: () => this.noise(c), voice: (...a) => this.voice(c, ...a) };
   }
-
   crash(): void {
     const c = this.ready('crash', 150, 3, 2);
     if (c) playCrash(c, this.impact(c));
   }
-
+  tickClock(): void {
+    const c = this.ready('clock', 84, 2, 1);
+    if (c) playEscapement(c, this.impact(c));
+  }
   slam(bell = false): void {
-    const c = this.ready(bell ? 'bell' : 'slam', 200, bell ? 9 : 4, 2);
+    const c = this.ready(bell ? 'bell' : 'slam', 200, bell ? 10 : 4, 2);
     if (c) playSlam(c, this.impact(c), bell);
   }
-
   groan(): void {
     const c = this.ready('groan', 900, 1, 0);
     if (c)

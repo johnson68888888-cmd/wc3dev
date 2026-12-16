@@ -4,7 +4,8 @@ export const CANTICLE = { bolt: 0, ribs: 1, harvest: 2, knell: 3 } as const;
 export const FATHER = {
   name: '哀恸天父',
   health: 8,
-  scale: 1.52,
+  scale: 1.78,
+  crown: 1.27,
   range: 10,
   sight: 12.5,
   pace: 1.34,
@@ -12,6 +13,16 @@ export const FATHER = {
   drain: 0.56,
   drainCap: 95,
   home: 6.2,
+} as const;
+// Durations in seconds. Holds are in real time and never change the fixed-step simulation.
+export const TIME_BREAK = {
+  gather: 1.62,
+  lock: 0.36,
+  before: 0.17,
+  hold: 0.146,
+  impact: 0.105,
+  split: 0.24,
+  return: 0.71,
 } as const;
 const bolt = { key: CANTICLE.bolt, name: '泣血', clip: 'Attack', seconds: 1.4, power: 1, radius: 0, share: 0 };
 const ribs = {
@@ -50,6 +61,16 @@ export const VERSES = order.map((skill) => {
   cursor += skill.seconds;
   return { start, hit: start + skill.seconds * FATHER.contact, end: cursor, skill };
 });
+/** Extend the anticipation, drive through the contact key, hold the follow-through before recovery. */
+export function poseBeat(key: number, phase: number): number {
+  const big = key === CANTICLE.knell;
+  const start = big ? 0.503 : key === CANTICLE.ribs ? 0.467 : 0.441;
+  if (phase < start) return 0.412 * Math.min(1, phase / (start - 0.058));
+  if (phase < FATHER.contact)
+    return 0.412 + (FATHER.contact - 0.412) * ((phase - start) / (FATHER.contact - start)) ** 1.74;
+  if (phase < 0.64) return FATHER.contact + (phase - FATHER.contact) * 0.45;
+  return 0.5905 + ((phase - 0.64) * (1 - 0.5905)) / 0.36;
+}
 export const HYMN_LENGTH = cursor;
 export function verseAt(t: number): (typeof VERSES)[number] {
   for (const v of VERSES) if (t < v.end - 1e-5) return v;

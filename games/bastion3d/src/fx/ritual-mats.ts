@@ -14,13 +14,13 @@ import {
   sin,
   smoothstep,
   step,
-  vec2,
   vec3,
   vec4,
 } from 'three/tsl';
 import type * as T from 'three/webgpu';
 import { glowLine, turnOf } from '../heroes/spell-ink.ts';
 import { GU } from '../render/uniforms.ts';
+import { dial } from './hour-dial.ts';
 import { echoStart } from './strike-timing.ts';
 
 type F = T.Node<'float'>;
@@ -205,7 +205,7 @@ function mote({ t, seed }: FxIn): V4 {
 }
 
 /** Tapered flight feather. Shafts, herringbone barbs and gaps follow the curved silhouette. */
-function feather({ t }: FxIn): V4 {
+function feather({ t, seed }: FxIn): V4 {
   const p = positionGeometry;
   const r = abs(p.x);
   const u = p.y;
@@ -225,31 +225,14 @@ function feather({ t }: FxIn): V4 {
     .mul(k)
     .add(vec3(0.46, 0.53, 0.5).mul(quill))
     .add(vec3(0.21, 0.091, 0.032));
-  return vec4(light.mul(mask).mul(t), mask.mul(t).mul(0.89));
+  const dark = vec3(0.051, 0.005, 0.023)
+    .add(vec3(0.24, 0.005, 0.024).mul(k))
+    .add(
+      vec3(1.21, 0.53, 0.087)
+        .mul(edge.add(quill.mul(0.53)))
+        .mul(u.add(0.17)),
+    );
+  const black = step(6.5, seed);
+  return vec4(mix(light, dark, black).mul(mask).mul(t), mask.mul(t).mul(mix(0.89, 1, black)));
 }
-/** A torn vertical slit. Fractured dark plates and a thin hot seam absorb the landscape behind it. */
-function veil({ t, seed }: FxIn): V4 {
-  const p = positionGeometry.xz;
-  const y = abs(p.y);
-  const n = fbm(vec3(p.mul(vec2(5.1, 2.2)), clock.mul(-0.7)));
-  const grain = snoise(vec3(p.mul(vec2(19, 7)), clock.mul(1.6)));
-  const x = abs(p.x.add(n.mul(0.062)).add(grain.mul(0.009)));
-  const taper = sstep(0.96, 0.04, y);
-  const width = taper.mul(t.mul(0.19).add(0.042));
-  const edge = x.sub(width).add(n.mul(0.098)).add(grain.mul(0.014));
-  const voidMask = sstep(0.047, -0.007, edge);
-  const filaments = glowLine(edge, 0.008).mul(1.66).add(glowLine(edge, 0.061).mul(0.47));
-  const folds = abs(sin(n.mul(6).add(x.mul(25)).sub(clock.mul(4)))).pow(6);
-  const rays = folds
-    .mul(n.add(0.65))
-    .mul(exp(x.mul(-4.3)))
-    .mul(1.39);
-  const core = glowLine(x, 0.011).mul(t.mul(1.9));
-  const energy = filaments.add(rays).add(core);
-  const a = sstep(0.985, 0.7, y)
-    .mul(t)
-    .mul(sstep(0.87, 0.46, x));
-  const ink = plasma(seed, energy).add(vec3(0.018, 0.002, 0.023));
-  return vec4(ink.mul(a), voidMask.mul(a));
-}
-export const RITUAL = spellFamily({ veil, eclipse, fissure, faultLines, venom, torrent, ray, mote, feather });
+export const RITUAL = spellFamily({ veil: dial, eclipse, fissure, faultLines, venom, torrent, ray, mote, feather });

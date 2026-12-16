@@ -3,7 +3,7 @@ import { type Skeleton, Vector3 } from 'three/webgpu';
 import { LAMENTS } from '../data/father.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 
-const anchors = ['RightHandIndex1', 'LeftHandIndex1', 'Chest', 'WingR', 'WingL'];
+const anchors = ['RightHandIndex1', 'LeftHandIndex1', 'Chest', 'WingR', 'WingL', 'Head'];
 const stride = 3 * anchors.length;
 const tmp = new Vector3();
 const tracks = Array.from({ length: 7 }, () => new Float32Array(41 * stride));

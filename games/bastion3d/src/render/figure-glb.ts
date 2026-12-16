@@ -21,6 +21,7 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { FATHER_TRACK } from '../data/father.ts';
 import { SOL_STYLE } from '../data/pose.ts';
 import { ZOMBIE_VIEW } from '../data/view.ts';
 import { WET_UNIT } from '../data/weather.ts';
@@ -73,8 +74,23 @@ function painted(
     : vec3(0);
   const edge = ornate ? vec3(0.082, 0.074, 0.067).mul(mix(0.34, 1.18, metal)) : uRgb(look.rim);
   const glow = edge.mul(rim).add(flash).add(accents(rgb, look));
-  m.emissiveNode = ornate ? glow.add(color.mul(0.12)) : glow;
+  const emission = ornate ? glow.add(color.mul(0.12)) : glow;
+  m.emissiveNode = look.zombie && ornate ? emission.add(regalia(m, color, rim)) : emission;
   return m;
+}
+
+// Ivory catches warm light while lacquered folds carry a cold rim. Keep the same program for the camp bosses.
+function regalia(
+  m: THREE.MeshStandardNodeMaterial,
+  color: THREE.Node<'vec3'>,
+  rim: THREE.Node<'float'>,
+): THREE.Node<'vec3'> {
+  const isFather = attribute<'vec4'>('aBlend', 'vec4').w.floor().equal(FATHER_TRACK);
+  const bone = smoothstep(0.19, 0.62, color.g);
+  const edge = mix(vec3(0.132, 0.071, 0.201), vec3(0.53, 0.239, 0.078), bone);
+  m.roughnessNode = isFather.select(mix(0.37, 0.26, bone), m.roughnessNode);
+  m.metalnessNode = isFather.select(mix(0.12, 0.39, bone), m.metalnessNode);
+  return isFather.select(edge.mul(rim), vec3(0));
 }
 
 function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> {

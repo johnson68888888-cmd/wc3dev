@@ -63,6 +63,12 @@ function thump(): void {
 function crash(): void {
   Snd.crash();
 }
+function tickClock(): void {
+  Snd.tickClock();
+}
+export function clockAt(x: number, z: number): void {
+  sndAt(x, z, tickClock);
+}
 function bell(): void {
   Snd.slam(true);
 }

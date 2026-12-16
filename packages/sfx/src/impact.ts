@@ -19,9 +19,24 @@ export function playCrash(c: AudioContext, k: ImpactKit): void {
   rumble(c, k, 2600, 300, 1.0, 0.7, 1.1);
 }
 
+/** Escapement click and reversed air, converging on a downbeat. */
+export function playEscapement(c: AudioContext, k: ImpactKit): void {
+  const o = c.createOscillator();
+  const t = c.currentTime;
+  o.frequency.setValueAtTime(1750, t);
+  o.frequency.exponentialRampToValueAtTime(610, t + 0.032);
+  k.voice(o, t, 0.22, [0.001, 0.09, 0.152]);
+  const f = c.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.setValueAtTime(470, t);
+  f.frequency.exponentialRampToValueAtTime(3000, t + 0.184);
+  k.voice(k.noise(), t, 0.23, [0.12, 0.27, 0.212], f);
+}
+
 const partials = [86, 172.9, 204.8, 346.1, 458.5];
 export function playSlam(c: AudioContext, k: ImpactKit, bell = false): void {
   if (bell) {
+    k.voice(k.noise(), c.currentTime + 0.081, 0.143, [0.002, 0.35, 0.109]);
     for (const [j, hz] of partials.entries()) {
       const o = c.createOscillator();
       o.frequency.value = hz;
