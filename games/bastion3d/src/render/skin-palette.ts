@@ -21,7 +21,6 @@ import {
 import * as T from 'three/webgpu';
 import { SOL_FLINCH } from '../data/pose.ts';
 import { CORPSE_SINK } from '../data/view.ts';
-import { ZSTATUS_POSE } from '../data/zombie-pose.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { GU } from './uniforms.ts';
 
@@ -95,8 +94,8 @@ function effects(p: V, anim: T.Node<'vec4'>, zombie: boolean): V {
   const recoil = hit.mul(hit).mul(upper).mul(live);
   if (!zombie) return p.sub(vec3(0, recoil.mul(0.032), recoil.mul(0.15)));
   const t = GU.uTime.mul(11).add(anim.w.mul(18));
-  const burn = b.z.equal(ZSTATUS_POSE.burn).select(upper, float(0)).mul(live);
-  const stun = b.z.equal(ZSTATUS_POSE.stun).select(upper, float(0)).mul(live);
+  const burn = b.z.max(0).mul(upper).mul(live);
+  const stun = b.z.negate().max(0).mul(upper).mul(live);
   const arm = attribute<'float'>('aPart', 'float').greaterThan(1).select(float(1), float(0));
   const wave = sin(t.add(positionGeometry.x.mul(4)))
     .mul(arm)

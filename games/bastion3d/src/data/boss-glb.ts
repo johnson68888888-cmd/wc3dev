@@ -8,9 +8,9 @@ export const BOSS_GLB = {
   rageGlow: 1.4,
   ragePulse: 0.45,
   ragePulseHz: 6,
-  hurtGlow: 2.2,
+  hurtGlow: 0.85,
   /** Albedo tint on hit flash and phase-3 enrage (opaque MeshStandardMaterial, shares hero GLB pipelines). */
-  hurtTint: [1.55, 1.15, 0.95] as readonly [number, number, number],
+  hurtTint: [1.21, 1.06, 0.97] as readonly [number, number, number],
   rageTint: [0.92, 1.12, 0.88] as readonly [number, number, number],
   /** Crossfade durations (s) between boss acts. */
   fade: { act: 0.14, walk: 0.22, die: 0.16 },

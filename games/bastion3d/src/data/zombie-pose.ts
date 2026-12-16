@@ -1,11 +1,25 @@
 // Zombie skeletal animation tables: shamble / sprint gait curves, loose reaching arms, death fall and status cues.
 import type { FallTable, GaitTable } from './pose.ts';
+import { ZRANK } from './zombies.ts';
+
+/** The material uses the envelope directly, both skinning paths square it for displacement. */
+export function impactWeight(rank: number, age: number, attacking: boolean): number {
+  if (age >= 1) return 0;
+  const flash = 1 - Math.max(0, age);
+  if (!rank || rank === ZRANK.bloat) return flash;
+  const cap = rank === ZRANK.elite ? 0.46 : 0.36;
+  return cap * (attacking ? 0.68 : 1) * flash * (2 - flash);
+}
 
 /** Per-instance zombie motion style packed in CrowdMember.b1 (`aBlend.y`) so every zombie shares one shader. */
 export const ZSTYLE = { walker: 0, runner: 1, heavy: 2, bloat: 3, ram: 4 } as const;
 
-/** Per-instance zombie status posture cue packed in CrowdMember.b2 (`aBlend.z`): burning flail or stun wobble. */
-export const ZSTATUS_POSE = { none: 0, burn: 1, stun: 2 } as const;
+/** Signed strength in aBlend.z for both LODs. Positive flails, negative droops. */
+export function statusPose(rank: number, burning: boolean, stunned: boolean): number {
+  if (!burning && !stunned) return 0;
+  const weight = !rank || rank === ZRANK.bloat ? 1 : 0.24;
+  return burning ? weight : -weight;
+}
 
 /** Walker / fatty shamble: short stride, soft knees; the bob keeps the stance foot planted (pose.test.ts). */
 export const ZOMBIE_WALK = {

@@ -14,7 +14,6 @@ import {
   ZOMBIE_SHAMBLE,
   ZOMBIE_STATUS_FX,
   ZOMBIE_WALK,
-  ZSTATUS_POSE,
   ZSTYLE,
 } from '../data/zombie-pose.ts';
 import { deathFall, type FallKey } from '../render/death-fall.ts';
@@ -146,7 +145,7 @@ function fall(A: PoseAngles, mt: F, vr: F): void {
   for (const k of Object.keys(P) as FallKey[]) A[k].assign(P[k]);
 }
 
-/** Recoil from a hit plus live burning-panic arm flail or stun wobble (`b2`: ZSTATUS_POSE). */
+/** Recoil from a hit plus live burning-panic arm flail or stun wobble (`b2`: signed strength). */
 function overlays(A: PoseAngles, h: F, status: F, mode: F, vr: F): void {
   const K = ZOMBIE_FLINCH;
   const e = h.mul(h);
@@ -163,10 +162,8 @@ function overlays(A: PoseAngles, h: F, status: F, mode: F, vr: F): void {
     .mul(step(mode, ANIM.die + 0.5))
     .oneMinus();
   const S = ZOMBIE_STATUS_FX;
-  const burn = step(ZSTATUS_POSE.burn - 0.5, status)
-    .mul(step(status, ZSTATUS_POSE.burn + 0.5))
-    .mul(alive);
-  const stun = step(ZSTATUS_POSE.stun - 0.5, status).mul(alive);
+  const burn = status.max(0).mul(alive);
+  const stun = status.negate().max(0).mul(alive);
   const tb = GU.uTime.mul(S.burnHz).add(vr.mul(18));
   A.armL.addAssign(sin(tb).mul(S.burnArm).sub(0.4).mul(burn));
   A.armR.addAssign(sin(tb.add(2.4)).mul(S.burnArm).sub(0.4).mul(burn));

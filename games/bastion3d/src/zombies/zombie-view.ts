@@ -8,7 +8,7 @@ import { drawRemains } from '../buildings/remains-view.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
-import { ZSTATUS_POSE, ZSTYLE } from '../data/zombie-pose.ts';
+import { impactWeight, statusPose, ZSTYLE } from '../data/zombie-pose.ts';
 import { guardOffset, guardReach, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { fxDust, R } from '../fx/particles.ts';
@@ -181,14 +181,9 @@ function zombieStyle(type: number, rank: number): number {
   return ZSTYLE.walker;
 }
 
-/** Status posture cue packed into aBlend.z: burning flail or stunned droop while alive. */
-function zombieStatusPose(i: number, dead: boolean): number {
-  if (dead) return ZSTATUS_POSE.none;
-  if (Z.burn[i] > 0) return ZSTATUS_POSE.burn;
-  return Z.stun[i] > 0 ? ZSTATUS_POSE.stun : ZSTATUS_POSE.none;
-}
-
-function zTint(i: number, dead: boolean, m: Crowd['next']): void {
+function zResponse(i: number, dead: boolean, m: Crowd['next']): void {
+  m.b0 = dead ? 0 : impactWeight(Z.rank[i], (G.time - fv.lag - Z.hitT[i]) / ZV.flashT, m.mode === ANIM.attack);
+  m.b2 = dead ? 0 : statusPose(Z.rank[i], Z.burn[i] > 0, Z.stun[i] > 0);
   const k = i * 3;
   const frozen = !dead && Z.stun[i] > 0 && Z.slow[i] > 0;
   const chilled = !dead && !frozen && Z.slow[i] > 0;
@@ -228,10 +223,8 @@ function zDraw(i: number): void {
     m.mt = Z.mt[i] + fv.a / SIM_HZ;
     m.vr = guardOffset(Z.rank[i], m.vr);
   }
-  zTint(i, dead, m);
-  m.b0 = dead ? 0 : Math.max(0, 1 - (G.time - fv.lag - Z.hitT[i]) / ZV.flashT);
+  zResponse(i, dead, m);
   m.b1 = zombieStyle(type, Z.rank[i]);
-  m.b2 = zombieStatusPose(i, dead);
   if (m.mode === ANIM.attack && !dead && d2 < fv.far2) ranged(i, x, y, z, m.yaw, m.mt, track);
   cr.add();
   if (!dead && barShown(i)) hpPush(x, g + barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);
