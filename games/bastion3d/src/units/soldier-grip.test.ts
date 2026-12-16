@@ -104,8 +104,17 @@ async function sword(key: 'lichking' | 'blademaster') {
     scene.updateMatrixWorld(true);
     const tip = grip.localToWorld(new Vector3(0, key === 'lichking' ? 1.317 : 1.29, 0));
     const gap = left.localToWorld(palm.clone()).distanceTo(grip.localToWorld(new Vector3(0, -0.196, 0)));
+    const at = (k: string) => {
+      const joint = scene.getObjectByName(k);
+      if (!joint) throw Error(k);
+      return joint.getWorldPosition(new Vector3());
+    };
+    const elbow = at('forearm_r');
+    const flex = elbow.clone().sub(at('upperarm_r')).angleTo(at('hand_r').sub(elbow));
+    const chest = at('chest');
+    const feet = [at('foot_l'), at('foot_r')];
     action.stop();
-    return { tip, gap };
+    return { tip, gap, flex, chest, feet };
   };
   return sample;
 }
@@ -118,16 +127,80 @@ test('the two-handed slash clears the head, crosses the target and finishes low'
   expect(sample('Attack', 0.28).tip.y).toBeGreaterThan(2.4);
   expect(sample('Attack', 0.4).tip.z).toBeGreaterThan(1.5);
   expect(sample('Attack', 0.5).tip.y).toBeLessThan(0.65);
-});
-test('the knight trails the point behind the boots without burying it', async () => {
-  const sample = await sword('lichking');
-  for (let i = 0; i <= 40; i++) {
-    const { tip } = sample('Idle', i / 40);
-    expect(tip.y).toBeGreaterThan(0);
-    expect(tip.y).toBeLessThan(0.06);
-    expect(tip.z).toBeLessThan(-0.7);
+  const load = sample('Attack', 0.28);
+  const finish = sample('Attack', 0.46);
+  expect(load.chest.y - finish.chest.y).toBeGreaterThan(0.14);
+  expect(finish.chest.z - load.chest.z).toBeGreaterThan(0.22);
+  expect(sample('Attack', 0.37).tip.y - sample('Attack', 0.41).tip.y).toBeGreaterThan(1.7);
+  for (let i = 0; i <= 80; i++) {
+    const { feet } = sample('Attack', i / 80);
+    for (const [j, foot] of feet.entries()) expect(foot.distanceTo(load.feet[j])).toBeLessThan(0.012);
   }
 });
+test.each(['Idle', 'Walk', 'WalkFast'])(
+  'the knight trails the point with a soft, extended elbow during %s',
+  async (clip) => {
+    const sample = await sword('lichking');
+    for (let i = 0; i <= 40; i++) {
+      const { tip, flex } = sample(clip, i / 40);
+      expect(flex).toBeGreaterThan(0.12);
+      expect(flex).toBeLessThan(0.36);
+      expect(tip.y).toBeGreaterThan(0);
+      expect(tip.y).toBeLessThan(clip === 'Idle' ? 0.06 : 0.11);
+      expect(tip.z).toBeLessThan(-0.7);
+    }
+  },
+);
+test('the king marches chest out and keeps his gaze level', async () => {
+  const { scene, animations } = await rig('plague-king');
+  const walk = animations.find((c) => c.name === 'Walk');
+  if (!walk) throw Error('Walk');
+  const mixer = new AnimationMixer(scene);
+  const action = mixer.clipAction(walk).play();
+  action.paused = true;
+  for (let i = 0; i < 60; i++) {
+    action.time = (i / 60) * walk.duration;
+    mixer.update(0);
+    for (const k of ['chest', 'head']) {
+      const bone = scene.getObjectByName(k);
+      if (!bone) throw Error(k);
+      const axis = new Vector3(0, 1, 0).applyQuaternion(bone.getWorldQuaternion(new Quaternion()));
+      expect(Math.abs(axis.z)).toBeLessThan(0.21);
+    }
+  }
+});
+test.each(['elite', 'champion'])(
+  '%s wears the textured attachments on the correct wrists without ground clipping',
+  async (name) => {
+    const { scene, animations, mesh } = await soldier(name);
+    const { skinIndex, skinWeight, _part } = mesh.geometry.attributes;
+    const wrists = new Set<string>();
+    const gear: number[] = [];
+    for (let i = 0; i < _part.count; i++) {
+      if (_part.getX(i) !== 6) continue;
+      expect(skinWeight.getX(i)).toBe(1);
+      wrists.add(mesh.skeleton.bones[skinIndex.getX(i)].name);
+      gear.push(i);
+    }
+    expect(wrists).toEqual(new Set(name === 'elite' ? ['WristR', 'WristL'] : ['WristR']));
+    expect(gear.length).toBeGreaterThan(500);
+    const mixer = new AnimationMixer(scene);
+    const point = new Vector3();
+    for (const clip of animations) {
+      const action = mixer.clipAction(clip).play();
+      action.paused = true;
+      let low = Number.POSITIVE_INFINITY;
+      for (let frame = 0; frame <= 80; frame++) {
+        action.time = (clip.duration * frame) / 80;
+        mixer.update(0);
+        scene.updateMatrixWorld(true);
+        for (const i of gear) low = Math.min(low, mesh.getVertexPosition(i, point).y);
+      }
+      expect(low, clip.name).toBeGreaterThan(0);
+      action.stop();
+    }
+  },
+);
 test('the siege beam rises before it drops on contact', async () => {
   const { scene, animations, mesh } = await soldier('ram');
   const clip = animations.find((a) => a.name === 'Attack');

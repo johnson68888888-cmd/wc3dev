@@ -59,8 +59,12 @@ function offsets(id, clip, u, part) {
   }
   return null;
 }
+function fixedFingers(id, key) {
+  return (id === '17B' && key.startsWith('RightHandIndex')) || (id === '16C' && key.includes('HandIndex'));
+}
 function rotation(ctx, key, base, u) {
   const { clip, main, id, idle, phase, weight } = ctx;
+  if (fixedFingers(id, key)) return base.clone();
   const sample = (take, t) => take.q(key, t) ?? base.clone();
   const start = idle.q(key, 0) ?? base.clone();
   let q = sample(main, phase);

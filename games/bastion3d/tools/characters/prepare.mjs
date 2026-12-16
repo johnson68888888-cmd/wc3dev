@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { figures, sizeFor, triangles } from './profiles.mjs';
+import { figures, ornaments, sizeFor, triangles } from './profiles.mjs';
 
 const source = path.resolve(process.argv[2]);
 const runtime = path.join(source, 'Runtime');
@@ -10,8 +10,9 @@ const tool = (name) => path.join(import.meta.dirname, name);
 const ids = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(figures);
 const inputs = new Set(
   ids.flatMap((id) => {
+    if (Object.values(ornaments).includes(id)) return [id];
     if (!Object.hasOwn(figures, id)) throw Error(`Unknown actor ${id}`);
-    return [id, ...figures[id].slice(9)];
+    return [id, ...figures[id].slice(9), ...(ornaments[id] ? [ornaments[id]] : [])];
   }),
 );
 for (const id of inputs) {
@@ -34,4 +35,6 @@ for (const id of inputs) {
   execFileSync(process.execPath, [tool('bake.mjs')], options);
   console.timeEnd(id);
 }
-execFileSync(process.execPath, [tool('pack.mjs'), runtime, ...ids], { stdio: 'inherit', windowsHide: true });
+const actors = ids.filter((id) => Object.hasOwn(figures, id));
+if (actors.length)
+  execFileSync(process.execPath, [tool('pack.mjs'), runtime, ...actors], { stdio: 'inherit', windowsHide: true });

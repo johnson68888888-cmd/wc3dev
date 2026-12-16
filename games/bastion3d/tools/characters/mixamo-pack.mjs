@@ -103,7 +103,7 @@ async function build(id) {
   const doc = await io.read(path.join(dir, 'packed', `${name}.glb`));
   const rig = buildRig(doc, (await loadTake(id)).root, id);
   rig.grip = grips(rig);
-  if (['15B', '17B', '18C'].includes(id))
+  if (['15B', '16C', '17B', '18C'].includes(id))
     rig.bindHands = new Map(['Left', 'Right'].map((s) => [s, rot(rig.byName.get(`${s}Hand`))]));
   const takes = [];
   for (const clip of ['Idle', 'Walk', 'Attack', 'Die']) takes.push(await animate(rig, clip));

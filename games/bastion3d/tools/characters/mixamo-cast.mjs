@@ -1,7 +1,7 @@
 // Rebind downloaded body weights to the named hero joints, retaining skill tracks and sockets.
 import path from 'node:path';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
-import { dir, io, loadTake, lookup, output, short, weights } from './mixamo-source.mjs';
+import { dir, io, loadTake, lookup, mq, output, short, weights } from './mixamo-source.mjs';
 import { shapeSwords } from './sword-motion.mjs';
 
 const cast = {
@@ -72,12 +72,40 @@ function refine(doc, source, [, name, gain, start, end]) {
     }
   }
 }
+// Straighten the upper spine during the march. Counter-rotate the arms so they still swing below the shoulders.
+function kingWalk(doc) {
+  const clip = doc
+    .getRoot()
+    .listAnimations()
+    .find((a) => a.getName() === 'Walk');
+  const offsets = new Map([
+    ['spine', -0.165],
+    ['chest', -0.36],
+    ['neck', -0.09],
+    ['head', 0.19],
+    ['upperarm_l', 0.39],
+    ['upperarm_r', 0.39],
+  ]);
+  for (const ch of clip.listChannels()) {
+    const pitch = offsets.get(ch.getTargetNode().getName());
+    if (!pitch || ch.getTargetPath() !== 'rotation') continue;
+    const s = ch.getSampler();
+    const out = s.getOutput().clone();
+    const turn = mq(pitch);
+    for (let j = 0; j < out.getCount(); j++) {
+      const q = new Quaternion(...out.getElement(j, [])).normalize();
+      out.setElement(j, q.premultiply(turn).toArray());
+    }
+    s.setOutput(out);
+  }
+}
 for (const [id, spec] of Object.entries(cast)) {
   const [name] = spec;
   const source = await loadTake(id);
   const doc = await io.read(path.join(dir, 'Cast', `${name}.glb`));
   const changed = applySkin(doc.getRoot(), source.root);
   refine(doc, source, spec);
+  if (id === '19') kingWalk(doc);
   if (id === '06' || id === '07') shapeSwords(doc, id);
   for (const a of doc.getRoot().listAccessors()) if (a.listParents().length === 1) a.dispose();
   await io.write(output(name), doc);

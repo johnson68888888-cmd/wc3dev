@@ -75,19 +75,32 @@ export function steps(rig, frames) {
     }
   }
 }
+// Roll the carried ornaments onto their flat sides before the wrists meet the ground.
+function lowerHands(rig, f, i) {
+  apply(rig, f);
+  const staff = rig.id === '17B';
+  const u = Math.min(1, Math.max(0, (i - 17) / 7));
+  for (const side of staff ? ['Right'] : ['Left', 'Right']) {
+    const key = `${side}Hand`;
+    const q = rot(rig.byName.get(key));
+    const end = staff ? mq(Math.PI - 0.31, 0.35, 0) : mq(0, 0.43, side === 'Left' ? 1.66 : -1.66);
+    world(rig, f, key, q.slerp(end.multiply(rig.bindHands.get(side)), u * u * (3 - 2 * u)));
+  }
+}
 export function reach(rig, f, clip, i) {
   if (rig.grip) {
     apply(rig, f);
     return hold(rig, f, clip, i, bend, world);
   }
   if (clip === 'Die') {
+    if (rig.id === '17B' || rig.id === '16C') lowerHands(rig, f, i);
     if (rig.id === '15B') {
       apply(rig, f);
       world(rig, f, 'RightHand', mq(-0.07 - Math.min(0.35, i * 0.018), -0.35 + 0.021 * i, 0));
     }
     return;
   }
-  if (!rig.bindHands) return;
+  if (!rig.bindHands || rig.id === '16C') return;
   apply(rig, f);
   if (rig.id === '15B') beam(rig, f, clip, i, bend, world);
   else procession(rig, f, clip, i, bend, world);

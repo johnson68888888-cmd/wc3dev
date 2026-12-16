@@ -16,6 +16,8 @@ export const triangles = {
   '14B': 6500,
   '15B': 5470,
   E6A: 1150,
+  E7: 445,
+  E8: 1190,
   '16C': 6200,
   '17B': 8330,
   '18C': 6940,
@@ -41,6 +43,7 @@ export const figures = {
   '09B': ['frost-wyrm'],
 };
 export const sizeFor = (id) => (id.startsWith('E') ? 768 : id === '09B' || triangles[id] > 10000 ? 2048 : 1536);
+export const ornaments = { '16C': 'E7', '17B': 'E8' };
 export const props = {
   // part, uniform scale, translation, rotation XYZ (quarter turns), source centre Y
   E1B: [6, 0.79, [-0.24, 0.65, 0.097], [1, 0, 0], 0.155],

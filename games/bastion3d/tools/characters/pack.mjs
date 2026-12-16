@@ -1,8 +1,8 @@
 // Assemble a shared colour and material atlas per actor, retaining the rigid attachment ids.
 import fs from 'node:fs';
-import path from 'node:path';
-import { req, sharp } from './deps.mjs';
-import { figures, props, sizeFor, triangles } from './profiles.mjs';
+import { atlas, file, read } from './atlas.mjs';
+import { req } from './deps.mjs';
+import { figures, props, triangles } from './profiles.mjs';
 import { bind } from './rig.mjs';
 import { skin } from './skeleton.mjs';
 import { readTakes } from './takes.mjs';
@@ -10,56 +10,6 @@ import { readTakes } from './takes.mjs';
 const { Document, NodeIO } = req('@gltf-transform/core');
 const { EXTTextureWebP } = req('@gltf-transform/extensions');
 const bank = process.env.MOTION_REFERENCE ? await readTakes(process.env.MOTION_REFERENCE) : null;
-const dir = path.resolve(process.argv[2]);
-const file = (id, f) => path.join(dir, id, f);
-function read(id, f) {
-  return fs.readFileSync(file(id, f));
-}
-async function bake(id) {
-  const size = sizeFor(id);
-  const raw = { width: size, height: size, channels: 3 };
-  const color = read(id, 'color.bin');
-  const detail = read(id, 'relief.bin');
-  const mr = read(id, 'mr.bin');
-  if (color.length !== size * size * 3 || detail.length !== size * size || mr.length !== color.length)
-    throw Error(`Wrong texture size ${id}`);
-  const soft = await sharp(detail, { raw: { ...raw, channels: 1 } })
-    .blur(5)
-    .greyscale()
-    .raw()
-    .toBuffer();
-  for (let i = 0; i < detail.length; i++) {
-    const gain = 1 + Math.max(-0.23, Math.min(0.23, (detail[i] - soft[i]) * 0.004));
-    for (let c = 0; c < 3; c++) color[3 * i + c] = Math.min(255, Math.round(color[3 * i + c] * gain));
-  }
-  const rgb = await sharp(color, { raw })
-    .modulate({ brightness: 1.11, saturation: 1.09 })
-    .sharpen({ sigma: 1, m1: 0.86, m2: 1.32 })
-    .raw()
-    .toBuffer();
-  return { rgb, mr, raw };
-}
-async function atlas(id, keys) {
-  const width = sizeFor(id) + (keys.length > 1 ? 768 : 0);
-  const height = sizeFor(id);
-  const base = [];
-  const orm = [];
-  const coords = [];
-  for (const [i, key] of keys.entries()) {
-    const { rgb, mr, raw } = await bake(key);
-    const left = i === 0 ? 0 : height;
-    const top = i === 2 ? 768 : 0;
-    const layout = { left, top, raw };
-    base.push({ ...layout, input: rgb });
-    orm.push({ ...layout, input: mr });
-    coords.push(([u, v]) => [(left + u * raw.width) / width, (top + (1 - v) * raw.height) / height]);
-  }
-  const image = (layers) =>
-    sharp({ create: { width, height, channels: 3, background: '#000' } })
-      .composite(layers)
-      .removeAlpha();
-  return { coords, rgb: await image(base).webp({ quality: 90 }).toBuffer(), mr: await image(orm).png().toBuffer() };
-}
 function geometry(keys, coords) {
   const data = { POSITION: [], NORMAL: [], TEXCOORD_0: [], _PART: [], _BLEND: [] };
   const indices = [];
@@ -94,13 +44,7 @@ async function pack(id) {
   const texture = (b) => doc.createTexture().setImage(b).setMimeType('image/webp');
   const at = await atlas(id, keys);
   const mat = doc.createMaterial().setBaseColorTexture(texture(at.rgb));
-  const mr = texture(
-    await sharp(at.mr)
-      .resize({ width: Math.floor(sizeFor(id) * 0.5), fit: 'inside' })
-      .webp({ quality: 79 })
-      .toBuffer(),
-  );
-  mat.setMetallicRoughnessTexture(mr);
+  mat.setMetallicRoughnessTexture(texture(at.mr));
   const { indices, data } = geometry(keys, at.coords);
   const Index = data._PART.length < 65536 ? Uint16Array : Uint32Array;
   const prim = doc

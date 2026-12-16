@@ -132,14 +132,17 @@ level in metres. Fold FBX parent transforms into the skeleton before baking. Eac
 
 For 04–08 and the original king, transfer weights by bind position and joint name to the skill skeleton in Cast.
 Blend the selected rotations within the joint limits in mixamo-cast. Preserve socket names and all skill events.
-Use sword-motion for 06 and 07. Solve both hands against the same grip before resampling and check tip height
-with soldier-grip.test.ts. Keep the authored cast axes when adjusting the hand sockets. The stage shares
+Use sword-motion for 06 and 07. Plant both feet before solving the two-handed strike at 60 Hz. Set the trailing
+elbow extension before solving ground clearance for Idle, Walk and WalkFast. Check both with soldier-grip.test.ts.
+Adjust the king's Walk in mixamo-cast independently of Charge. Keep cast axes on the hand sockets. The stage shares
 the in-game material finish, contact glow and the spider's web. The stage aims at a fixed demonstration point.
 
 Use titan-motion for the 15B beam lift, 17B ritual staff, 18C silk cast and 19C hover. The 19C hands use the
 forearm and wrist only. Keep the skirt clear of finger and leg tracks. Check the wings at maximum extension.
-Regalia adds the 16C spurs and 17B sceptre after skinning, sampling the existing atlas within the near budget.
-Rebuild these from the original packed inputs, never the ready files.
+For 16C and 17B save the upright Tripo claw and sceptre as models/E7.glb and models/E8.glb. Run prepare.mjs
+with the batch path and E7 E8 for a prop-only bake. Run mixamo-pack.mjs with the Runtime path and 16C 17B.
+Regalia mirrors the claw, maps the 768 px tiles into the shared atlas and fits both props in wrist bind space.
+Check both wrists through the fall. Rebuild from the original packed inputs, never the ready files.
 
 Review the ready files using a separate preview directory with its own packed folder, the original frost-wyrm
 and a copy of inputs.json in its parent. Install the reviewed bodies except horde-hero.glb in src/assets/models.

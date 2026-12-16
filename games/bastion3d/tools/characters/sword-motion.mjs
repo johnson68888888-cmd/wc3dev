@@ -40,29 +40,58 @@ function ease(x) {
   const t = Math.max(0, Math.min(1, x));
   return t * t * (3 - 2 * t);
 }
+// The hips lead the hands. Preserve each planted ankle and the direction of its knee as the weight shifts.
+function plant(rig, coil, drive) {
+  const pelvis = rig.byName.get('pelvis');
+  const feet = ['r', 'l'].map((side) => {
+    const names = ['thigh_', 'shin_', 'foot_'].map((s) => s + side);
+    const [hip, knee, ankle] = names.map((s) => pos(rig.byName.get(s)));
+    const line = ankle.clone().sub(hip).normalize();
+    const pole = knee.sub(hip);
+    return { names, ankle, pole: pole.addScaledVector(line, -pole.dot(line)) };
+  });
+  const shift = new Vector3(
+    -0.048 * coil + 0.075 * drive,
+    -0.019 * coil - 0.135 * drive,
+    -0.068 * coil + 0.138 * drive,
+  );
+  shift.applyQuaternion(rot(pelvis.getParentNode()).invert());
+  pelvis.setTranslation(shift.add(new Vector3(...pelvis.getTranslation())).toArray());
+  const frame = { pose: new Map() };
+  world(rig, frame, 'pelvis', mq(0, -0.16 * coil + 0.17 * drive).multiply(rot(pelvis)));
+  for (const leg of feet) bend(rig, frame, leg.names, leg.ankle, leg.pole);
+  const neck = rig.byName.get('neck');
+  neck.setRotation(
+    new Quaternion(...neck.getRotation()).multiply(mq(0.16 * coil - 0.23 * drive, 0.3 * coil - 0.24 * drive)).toArray(),
+  );
+}
 function slash(rig, t, hit, walk) {
   const chest = rig.byName.get('chest');
-  const up = Number.isFinite(hit) ? ease(t / (hit - 0.21)) : 0;
-  const down = ease((t - hit + 0.21) / 0.3);
-  const back = ease((t - hit - 0.23) / 0.71);
+  const up = Number.isFinite(hit) ? ease(t / (hit - 0.25)) : 0;
+  const down = ease((t - hit + 0.137) / 0.197);
+  const back = ease((t - hit - 0.29) / 0.72);
   const lift = up - down;
   const follow = down - back;
+  const press = ease((t - hit + 0.235) / 0.285);
+  const coil = up - press;
+  const drive = press - ease((t - hit - 0.19) / 0.69);
+  if (Number.isFinite(hit)) plant(rig, coil, drive);
   const swing = walk ? Math.sin(2 * Math.PI * t) : 0;
   const body = rig.byName.get('spine');
   body.setRotation(
     new Quaternion(...body.getRotation())
-      .multiply(mq(-0.18 * lift + 0.25 * follow, -0.27 * lift + 0.19 * follow))
+      .multiply(mq(-0.28 * coil + 0.42 * drive, -0.29 * coil + 0.24 * drive))
       .toArray(),
   );
   const at = pos(chest).add(
     new Vector3(
-      -0.074 - 0.036 * lift + 0.136 * follow,
-      -0.28 + 0.75 * lift - 0.033 * follow + 0.023 * swing,
-      0.329 + 0.054 * lift + 0.16 * follow,
+      -0.074 - 0.067 * lift + 0.163 * follow,
+      -0.28 + 0.77 * lift - 0.026 * follow + 0.023 * swing,
+      0.329 + 0.054 * lift + 0.16 * follow + 0.1 * (press - down),
     ),
   );
   const q = mq(
-    -0.58 - 1.69 * lift + 1.04 * follow + 0.05 * swing,
+    -0.58 - 1.88 * lift + 1.025 * follow + 0.05 * swing,
     -0.44 + 0.58 * lift + 0.63 * follow,
     -0.22 + 0.38 * lift,
   );
@@ -81,10 +110,15 @@ function slash(rig, t, hit, walk) {
 }
 function trail(rig, u, walk) {
   const beat = Math.sin(u * Math.PI * 2);
-  const at = pos(rig.byName.get('upperarm_r')).add(new Vector3(-0.205, -0.53 + 0.012 * beat, -0.16 + 0.034 * beat));
+  const [a, b, c] = ['upperarm_r', 'forearm_r', 'hand_r'].map((name) => pos(rig.byName.get(name)));
+  const length = a.distanceTo(b) + b.distanceTo(c) - 0.006 - 0.002 * beat;
+  const wrist = new Vector3(-0.32, -0.9, -0.35 + (walk ? 0.071 : 0.017) * beat).setLength(length).add(a);
   const ground = walk ? 0.084 : 0.022;
-  const pitch = Math.asin(Math.min(0.94, (at.y - ground) / 1.396));
-  arm(rig, 'r', at, mq(pitch, -2.74 + 0.024 * beat, -0.24));
+  const palm = new Vector3(0.006, -0.106, 0.013);
+  const tip = new Vector3(0, 0, 1.396).add(palm).applyQuaternion(mq(0, 0, -0.24));
+  const pitch = Math.asin((wrist.y - ground) / Math.hypot(tip.y, tip.z)) + Math.atan2(tip.y, tip.z);
+  const q = mq(pitch, -2.74 + 0.024 * beat, -0.24);
+  arm(rig, 'r', wrist.add(palm.applyQuaternion(q)), q);
 }
 function write(doc, clip, times, tracks) {
   const buf = doc.getRoot().listBuffers()[0];
@@ -113,7 +147,7 @@ function rebuild(doc, rig, clip, idle) {
   const duration = (a) => Math.max(...a.listSamplers().map((s) => s.getInput().getArray().at(-1)));
   const base = attack ? idle : clip;
   const seconds = duration(clip);
-  const steps = Math.ceil(seconds * 30);
+  const steps = Math.ceil(seconds * (attack ? 60 : 30));
   const times = Float32Array.from({ length: steps + 1 }, (_, i) => (seconds * i) / steps);
   const tracks = new Map(
     clip

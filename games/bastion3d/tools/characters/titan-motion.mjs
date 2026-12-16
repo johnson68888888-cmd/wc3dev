@@ -64,7 +64,7 @@ export function procession(rig, f, clip, i, bend, world) {
     const priest = rig.id === '17B';
     const lead = priest && s < 0;
     const reach = lead
-      ? new Vector3(-0.44 - 0.16 * rise + 0.23 * hit, -0.27 + 0.55 * rise + 0.22 * hit, 0.35 + 0.09 * rise + 0.27 * hit)
+      ? new Vector3(-0.55 - 0.11 * rise + 0.18 * hit, -0.35 + 0.58 * rise + 0.21 * hit, 0.3 + 0.09 * rise + 0.32 * hit)
       : new Vector3(
           s * (0.365 + 0.253 * rise - 0.21 * hit),
           -0.31 + 0.045 * s * sway + 0.27 * rise + 0.33 * hit,
@@ -74,8 +74,8 @@ export function procession(rig, f, clip, i, bend, world) {
     if (!priest) reach.z += 0.075;
     bend(rig, f, names, reach.add(chest), new Vector3(s * 0.61, -1, -0.38));
     const pose = lead
-      ? mq(-1.49 + 0.033 * sway - 0.33 * rise + 1.28 * hit, -0.16 + 0.42 * hit, 0.21).premultiply(
-          mq(0, 0, 0.2 - 0.15 * hit),
+      ? mq(-1.49 + 0.033 * sway - 0.33 * rise + 1.08 * hit, -0.16 + 0.42 * hit, 0.21).premultiply(
+          mq(0, 0, 0.14 - 0.12 * hit),
         )
       : mq(-0.64 + 0.21 * walk - 0.85 * hit, -0.32 * s, s * (0.23 + 0.39 * rise));
     world(rig, f, names[2], pose.multiply(rig.bindHands.get(side)));
