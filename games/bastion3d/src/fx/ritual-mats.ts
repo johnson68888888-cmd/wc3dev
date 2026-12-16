@@ -18,8 +18,9 @@ import {
   vec4,
 } from 'three/tsl';
 import type * as T from 'three/webgpu';
-import { glowLine, runeRing, star, turnOf } from '../heroes/spell-ink.ts';
+import { glowLine, turnOf } from '../heroes/spell-ink.ts';
 import { GU } from '../render/uniforms.ts';
+import { echoStart } from './strike-timing.ts';
 
 type F = T.Node<'float'>;
 type V3 = T.Node<'vec3'>;
@@ -40,16 +41,16 @@ function plasma(seed: F, k: F): V3 {
     .add(vec3(1.9, 1.38, 0.96).mul(f.mul(f).mul(0.6)));
 }
 
-/** Dark solar limb, torn corona and a slit pupil in the king's version. */
+/** The king’s eclipse pulls a torn corona towards its pupil. */
 function eclipse({ t, seed }: FxIn): V4 {
   const p = positionGeometry.xz;
-  const r = length2(p.x, p.y);
+  const r = length2(p.x.mul(0.79), abs(p.y).mul(1.13).add(abs(p.x).mul(0.29)));
   const turn = turnOf(p);
   const a = turn.mul(TAU);
   const radial = vec3(cos(a), sin(a), r.sub(clock.mul(0.76)));
   const n = fbm(radial.mul(vec3(3.9, 3.9, 2.6)));
   const corona = fbm(vec3(p.mul(4.4), clock.mul(0.58)).add(n.mul(0.54)));
-  const rim = r.sub(0.466);
+  const rim = r.sub(0.466).add(corona.mul(0.048));
   const veins = pow(abs(sin(a.mul(44).add(n.mul(12)))), 4);
   const haze = glowLine(rim.sub(corona.mul(0.066)), 0.132)
     .mul(n.add(0.57))
@@ -57,39 +58,30 @@ function eclipse({ t, seed }: FxIn): V4 {
   const lip = glowLine(rim.add(n.mul(0.009)), 0.014)
     .mul(1.86)
     .add(glowLine(rim, 0.046).mul(0.72));
-  const halo = runeRing(turn.add(clock.mul(0.047)), r.sub(0.728).div(0.056), 36, 2.15);
-  const rimInk = glowLine(r.sub(0.803), 0.004)
-    .add(glowLine(r.sub(0.65), 0.004))
-    .mul(0.6);
-  const ray = pow(abs(cos(a.mul(6).sub(clock.mul(0.33)))), 68)
-    .mul(smoothstep(0.46, 0.6, r))
-    .mul(1.15);
-  const mask = sstep(0.483, 0.455, r);
-  const dark = step(seed, 1.5);
-  const starburst = glowLine(abs(p.y).add(abs(p.x).mul(0.07)), 0.015).mul(0.62);
-  const pupil = length2(p.x.mul(4.1), p.y.mul(1.19)).add(n.mul(0.05));
+  const flares = smoothstep(0.08, 0.54, corona.add(n.mul(0.57)))
+    .mul(veins.mul(0.96).add(0.43))
+    .mul(sstep(0.97, 0.56, r));
+  const mask = sstep(0.018, -0.015, rim);
+  const pupil = length2(p.x.mul(4.1), p.y.mul(1.13)).add(n.mul(0.05));
   const iris = glowLine(pupil.sub(0.31), 0.044)
     .mul(1.34)
     .add(glowLine(pupil.sub(0.4), 0.17).mul(veins).mul(0.49));
-  const inner = mix(exp(r.mul(-13)).mul(1.19).add(starburst), iris, dark);
   const k = haze
     .mul(1.3)
     .add(lip.mul(0.53))
-    .add(halo.mul(0.82))
-    .add(rimInk)
-    .add(ray)
+    .add(flares.mul(1.55))
     .mul(sstep(1, 0.65, r))
     .mul(smoothstep(0.386, 0.486, r));
   const glow = dye(seed)
     .mul(k.mul(0.52))
     .add(vec3(0.83, 0.315, 0.225).mul(k.pow(2)).mul(0.12))
-    .add(vec3(1.84, 0.31, 0.074).mul(inner).mul(mask));
+    .add(vec3(1.84, 0.31, 0.074).mul(iris).mul(mask));
   const core = vec3(0.008, 0.002, 0.014).add(
     dye(seed)
       .mul(corona.add(0.55).mul(0.059))
       .mul(smoothstep(0.05, 0.44, r)),
   );
-  return vec4(glow.add(core.mul(mask)).mul(t), mask.add(halo.mul(0.25)).saturate().mul(t));
+  return vec4(glow.add(core.mul(mask)).mul(t), mask.mul(t));
 }
 function length2(x: F, y: F): F {
   return x.mul(x).add(y.mul(y)).sqrt();
@@ -114,27 +106,33 @@ function fissure({ t, seed }: FxIn): V4 {
   return vec4(plasma(seed, k.mul(t)).add(char).mul(bed.mul(t)), bed.mul(0.87).mul(t));
 }
 
-/** Two independent glyph bands rotate through a six-pointed seal. */
-function edict({ t, seed }: FxIn): V4 {
+/** Jagged veins. A shock travelling outside the first blow leaves the centre untouched. */
+function faultLines({ t, seed }: FxIn): V4 {
   const p = positionGeometry.xz;
   const r = p.length();
-  const turn = turnOf(p);
-  const u = turn.add(clock.mul(0.062));
-  const v = turn.sub(clock.mul(0.094));
-  const ring = runeRing(u, r.sub(0.835).div(0.067), 42, 1.85);
-  const bars = glowLine(r.sub(0.929), 0.004)
-    .add(glowLine(r.sub(0.742), 0.007))
-    .add(glowLine(r.sub(0.958), 0.0026));
-  const ticks = pow(abs(sin(u.mul(TAU * 54))), 9).mul(glowLine(r.sub(0.697), 0.027));
-  const seal = glowLine(star(r, v, 0.71, 6, 2), 0.006).mul(sstep(0.72, 0.704, r));
-  const knot = glowLine(star(r, u, 0.535, 8, 3), 0.006).mul(sstep(0.55, 0.5, r));
-  const center = runeRing(v, r.sub(0.38).div(0.048), 22, 1.86).add(glowLine(r.sub(0.46), 0.008));
-  const pulse = sin(turn.mul(4 * TAU).sub(clock.mul(3.6)))
-    .mul(0.26)
-    .add(0.83);
-  const ink = seal.add(knot).add(center).mul(0.63).add(ring).add(bars).add(ticks).mul(pulse);
-  const shade = sstep(1, 0.86, r).mul(float(0.23).add(smoothstep(0.62, 0.79, r).mul(0.53)));
-  return vec4(plasma(seed, ink.mul(t)).mul(t), shade.mul(t));
+  const a = turnOf(p).mul(TAU);
+  const eclipse = step(0.5, seed);
+  const n = fbm(vec3(p.mul(5.3), seed));
+  const grain = snoise(vec3(p.mul(27), seed));
+  const erosion = n.mul(2.13).add(grain.mul(0.34));
+  const heave = sin(a.mul(3).add(r.mul(5))).mul(1.7);
+  const split = sin(a.mul(9).add(erosion).add(heave));
+  const width = abs(split).mul(r.mul(0.8).add(0.3));
+  const veins = glowLine(width, 0.086).add(glowLine(width, 0.41).mul(0.15));
+  const branches = glowLine(n.add(grain.mul(0.08)).sub(0.16), 0.038).mul(0.46);
+  const lip = sstep(1, 0.87, r).mul(smoothstep(0.64, 0.96, r));
+  const edge = r.add(n.mul(0.19)).add(grain.mul(0.053));
+  const visible = mix(smoothstep(echoStart, echoStart + 0.064, r), float(1), eclipse)
+    .mul(sstep(1.01, 0.79, edge))
+    .mul(sstep(1, 0.954, r));
+  const swell = sin(r.mul(17).sub(clock.mul(7)).add(n.mul(5)))
+    .mul(0.24)
+    .add(0.76);
+  const flow = veins.add(branches).mul(swell).mul(lip.mul(0.93).add(0.58));
+  const crust = n.mul(0.47).add(grain.mul(0.16)).add(0.58).saturate();
+  const char = mix(vec3(0.11, 0.024, 0.004), vec3(0.039, 0.002, 0.071), eclipse);
+  const light = plasma(seed, flow.mul(t)).add(char.mul(crust));
+  return vec4(light, crust.mul(0.71).add(0.11)).mul(visible.mul(t));
 }
 
 /** A concave, irregular cobweb over translucent venom with islands of pigment. */
@@ -143,11 +141,14 @@ function venom({ t, seed }: FxIn): V4 {
   const r = p.length();
   const a = turnOf(p).mul(TAU);
   const n = fbm(vec3(p.mul(4.5), clock.mul(0.28)));
-  const lobes = abs(sin(a.mul(6).add(n.mul(0.16))));
-  const radial = r.mul(lobes.mul(0.13).add(1)).add(n.mul(0.028));
-  const strands = abs(fract(radial.mul(5.3)).sub(0.5));
-  const ink = glowLine(strands, 0.048).add(glowLine(lobes, 0.056)).mul(0.81);
-  const mask = sstep(1, 0.85, radial);
+  const warp = sin(a.mul(3).add(0.8))
+    .mul(0.54)
+    .add(sin(a.mul(5)).mul(0.38));
+  const lobes = abs(sin(a.mul(5).add(warp).add(n.mul(0.16))));
+  const radial = r.mul(lobes.mul(0.21).add(0.94)).add(n.mul(0.049)).add(warp.mul(0.035));
+  const strands = abs(fract(radial.mul(3.86)).sub(0.5));
+  const ink = glowLine(strands, 0.031).add(glowLine(lobes, 0.05)).mul(0.86);
+  const mask = sstep(1, 0.89, radial).mul(sstep(1, 0.95, r));
   const caustic = glowLine(n.sub(0.16), 0.12).mul(0.48).add(ink);
   const wet = vec3(0.008, 0.062, 0.049).add(vec3(0.17, 0.58, 0.012).mul(n.add(0.16).saturate()));
   return vec4(plasma(seed, caustic.mul(t)).add(wet).mul(mask.mul(t)), mask.mul(0.78).mul(t));
@@ -161,7 +162,7 @@ function torrent({ t, seed }: FxIn): V4 {
   const thread = sin(a.mul(4).add(cloud.mul(3)).sub(p.y.mul(18)));
   const env = smoothstep(0, 0.09, p.y).mul(sstep(1, 0.16, p.y.add(cloud.mul(0.26))));
   const k = glowLine(thread, 0.145).mul(0.86).add(cloud.add(0.26).saturate().mul(0.62));
-  return vec4(plasma(seed, k).mul(t.mul(env)), env.mul(t).mul(0.16));
+  return vec4(plasma(seed, k).mul(t.mul(env)), env.mul(t).mul(0.37));
 }
 
 /** Wispy streak centred on a ray, brightest along its axis. */
@@ -212,4 +213,4 @@ function feather({ t }: FxIn): V4 {
     .add(vec3(0.21, 0.091, 0.032));
   return vec4(light.mul(mask).mul(t), mask.mul(t).mul(0.89));
 }
-export const RITUAL = spellFamily({ eclipse, fissure, edict, venom, torrent, ray, mote, feather });
+export const RITUAL = spellFamily({ eclipse, fissure, faultLines, venom, torrent, ray, mote, feather });

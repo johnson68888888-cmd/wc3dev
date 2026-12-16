@@ -12,7 +12,7 @@ import { impactWeight, statusPose, ZSTYLE } from '../data/zombie-pose.ts';
 import { guardOffset, guardReach, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { fxDust, R } from '../fx/particles.ts';
-import { umbra } from '../fx/ritual-motion.ts';
+import { sunfall } from '../fx/ritual-motion.ts';
 import { Silk } from '../fx/silk.ts';
 import { venomBolt } from '../fx/tracers.ts';
 import { inView } from '../render/in-view.ts';
@@ -241,7 +241,7 @@ function ranged(i: number, x: number, y: number, z: number, yaw: number, mt: num
   const tx = lerp(target.px, target.x, fv.a);
   const tz = lerp(target.pz, target.z, fv.a);
   if (Z.rank[i] === ZRANK.champion) {
-    if (phase < ZOMBIE.hitAt) umbra(tx, tz, 1 - (ZOMBIE.hitAt - phase) / 0.38);
+    if (phase < ZOMBIE.hitAt) sunfall(tx, tz, phase);
     return;
   }
   silk.cast(phase, x, y, z, yaw, Z.sc[i], tx, groundY(tx, tz) + target.def.sc, tz, type.atk);

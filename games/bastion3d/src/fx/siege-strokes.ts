@@ -15,12 +15,10 @@ import { hitstopTrigger } from './hitstop.ts';
 import { fxSparks } from './particles.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
-import { CHAR, eject, fork, helix, rupture, umbra } from './ritual-motion.ts';
-import { band, flushStrikes, type Ink, shard, talon } from './strike-batch.ts';
+import { CHAR, eject, fork, rupture } from './ritual-motion.ts';
+import { flushStrikes, ribbonPoint, shard, talon } from './strike-batch.ts';
 
 const fire = [4.9, 0.38, 0.028] as const;
-const ember = [2.2, 0.046, 0.009] as const;
-const violet = [1.6, 0.1, 4.3] as const;
 const scarlet = [4.1, 0.04, 0.14] as const;
 const K = { slam: E.bossImpact, nova: E.bossNova, echo: E.bossEcho } as const;
 const slots = Array.from({ length: 36 }, () => ({ x: 0, z: 0, yaw: 0, scale: 1, kind: 0, age: 0, life: 0 }));
@@ -53,7 +51,8 @@ function strikeAccent(kind: number, x: number, z: number, boss: boolean): void {
     if (kind === K.nova) fxFlash(x, y + 2.4, z, 46, 0xab4dff);
   } else if (kind === ZRANK.champion) {
     thumpAt(x, z, 0.4);
-    fxFlash(x, y + 1.3, z, 21, 0xffad39);
+    fxFlash(x, y + 1.3, z, 25, 0xffad39);
+    fxDebris(x, z, 7, 4.8, 0.094);
   } else if (kind === ZRANK.ram) {
     fxDebris(x, z, 6, 4, 0.125);
     fxSparks(x, y + 0.4, 9, 4);
@@ -61,16 +60,33 @@ function strikeAccent(kind: number, x: number, z: number, boss: boolean): void {
   }
 }
 
-function warning(x: number, z: number, r: number, t: number, c: Ink): void {
-  band(x, z, r, 0.059 + 0.031 * t, c, 0.48 + t * 0.45);
-  for (let i = 0; i < 6; i++) band(x, z, r * (0.9 + 0.083 * t), 0.066, c, 0.65, t * 1.4 + (i * TAU) / 6, 0.74);
+/** Jagged, branching pressure cracks. The last vertices stop at the damage boundary. */
+function cracks(x: number, z: number, inner: number, outer: number, t: number, voidStorm = false): void {
+  const n = voidStorm ? 19 : 15;
+  const c = voidStorm ? CHAR.arc : CHAR.fire;
+  for (let j = 0; j < n; j++) {
+    const a = j * 2.4;
+    const w = 0.047 + 0.038 * ((j * 0.67) % 1);
+    for (let i = 0; i <= 10; i++) {
+      const u = i / 10;
+      const d = inner + (outer - inner) * u;
+      const yaw = a + 0.095 * Math.sin(i * 7.93 + j * 13.64) + (voidStorm ? u * 0.67 : 0);
+      const dx = Math.sin(yaw);
+      const dz = Math.cos(yaw);
+      const px = x + d * dx;
+      const pz = z + d * dz;
+      const hot = 0.29 + 0.7 * Math.exp(-((u - t) ** 2) * 19);
+      const width = w * (0.42 + hot) * (i === 10 ? 0.19 : 1);
+      ribbonPoint(i === 0, px, groundY(px, pz) + 0.147, pz, dz * width, 0.01, -dx * width, c, hot * (0.37 + 0.61 * t));
+    }
+  }
 }
 
 function gather(x: number, z: number, t: number): void {
   const y = groundY(x, z);
   const r = BP.novaR;
-  warning(x, z, r, t, violet);
-  RITE.seal.stand(x, y + 0.11, z, r, 1, 0.42 + 0.4 * t, TONE.rift);
+  cracks(x, z, 1.12, r, t, true);
+  RITE.faults.stand(x, y + 0.11, z, r, 1, 0.49 + 0.48 * t, TONE.rift);
   const h = y + 4.9 + 1.6 * t;
   RITE.globe.face(x, h, z, 3.35 * Math.sqrt(t), Math.min(1, t * 3), TONE.rift);
   for (let j = 0; j < 12; j++) {
@@ -82,7 +98,6 @@ function gather(x: number, z: number, t: number): void {
     const py = y + k * 3.96;
     RITE.rock.stand(px, py, pz, 0.27 * k, 0.62 * k, 0.73, TONE.rift, a, 4 * t + j, 2 * t);
     if (j % 4 !== 0) continue;
-    helix(x, y + 0.15, z, a, r * 0.87, 4.36 * t, 2.13, 0.13, CHAR.arc, t);
     fork(x, h, z, px, py, pz, Math.floor(t * 14) + j, 0.081, CHAR.arc, t * t);
   }
 }
@@ -103,13 +118,35 @@ function tell(): void {
   const { x, z } = slamPoint(i);
   if (BOSS.t < D.impactAt) {
     const u = BOSS.t / D.impactAt;
-    warning(x, z, D.impactR, u, ember);
+    cracks(x, z, 0.27, D.impactR, u);
     RITE.ash.stand(x, groundY(x, z) + 0.115, z, D.impactR, 1, 0.14 + 0.56 * u, TONE.magma);
     eject(x, z, D.impactR, 0.68 * (1 - u), TONE.magma, 25, 1.12);
   } else if (BOSS.phase >= 2 && BOSS.t < BP.echoAt) {
     const f = (BOSS.t - D.impactAt) / (BP.echoAt - D.impactAt);
-    band(x, z, D.impactR, 0.09, ember, 0.84);
-    warning(x, z, BP.echoR, f, fire);
+    cracks(x, z, D.impactR, BP.echoR, f);
+    RITE.faults.stand(x, groundY(x, z) + 0.12, z, BP.echoR, 1, 0.47 + 0.5 * f, TONE.magma);
+  }
+}
+
+/** Hook a handful of tall black splinters out of the earth under the paths of the lightning. */
+function lashes(x: number, h: number, z: number, r: number, t: number, k: number): void {
+  for (let i = 0; i < 5 && k > 0; i++) {
+    const a = i * 2.4 + 0.48;
+    const len = r * (0.46 + 0.41 * ((i * 0.64) % 1));
+    const g = groundY(x + len * Math.sin(a), z + len * Math.cos(a));
+    for (let j = 0; j < 13; j++) {
+      const u = j / 13;
+      const curl = Math.sin(u * Math.PI);
+      const angle = a + curl * (0.76 - 0.92 * t);
+      const d = (1 - u * u) * len;
+      const y = g + (h - g) * u + curl * Math.sin(i * 13.7 + t * 5) * 1.43;
+      const w = (0.38 - 0.28 * u) * k;
+      const px = x + d * Math.sin(angle);
+      const pz = z + d * Math.cos(angle);
+      const height = (0.48 + 0.83 * curl) * k;
+      RITE.rock.stand(px, y - 0.29 * k, pz, w, height, 0.71 * k, TONE.rift, angle, -u * 1.41, 0.14 * Math.cos(j));
+      ribbonPoint(j === 0, px, y, pz, w * Math.cos(angle), w * 0.56, -w * Math.sin(angle), CHAR.arc, k * 0.68);
+    }
   }
 }
 
@@ -120,12 +157,11 @@ function novaStorm(x: number, z: number, t: number): void {
   const u = Math.max(0, 1 - (1.32 * t) ** 3);
   const f = 1 - t;
   RITE.globe.face(x, h, z, 3.35 * u, u, TONE.rift);
-  RITE.seal.stand(x, y + 0.11, z, r, 1, 0.84 * f, TONE.rift);
-  RITE.ash.stand(x, y + 0.14, z, r * 0.75, 1, f, TONE.rift);
-  RITE.wind.stand(x, y, z, r * (0.29 + t * 0.58), 6.5 * f, 0.73 * f, TONE.rift);
+  RITE.faults.stand(x, y + 0.11, z, r, 1, 0.78 * f, TONE.rift);
+  RITE.column.link(x, h, z, x, y, z, 1.63, 0.54 * u * u, TONE.rift);
+  lashes(x, h, z, r, t, u);
   rupture(x, z, r, t, TONE.rift);
   eject(x, z, r, t, TONE.rift, 86, 5.6);
-  band(x, z, r * (1 - f ** 9), 0.26 * f, CHAR.arc, f);
   for (let i = 0; i < 6 && u > 0; i++) {
     const k = Math.floor(t * 16 + i * 0.54);
     const a = (i * TAU) / 6 + 0.19 * Math.cos(k * 76 + i);
@@ -145,21 +181,20 @@ function quake(x: number, z: number, t: number, echo: boolean): void {
   const r = echo ? BP.echoR : D.impactR;
   const inner = echo ? D.impactR : 0;
   const f = 1 - t;
-  const edge = r - (r - inner) * f ** 9;
+
   if (!echo) {
     RITE.ash.stand(x, y + 0.14, z, r, 1, f ** 0.52, TONE.magma);
     RITE.star.face(x, y + 0.77, z, 3.15, f ** 7, TONE.magma);
   }
-  RITE.wind.stand(x, y, z, edge * 0.96, echo ? 2.43 : 3.12, f * f, TONE.magma);
+  if (echo) RITE.faults.stand(x, y + 0.125, z, r, 1, f, TONE.magma);
   rupture(x, z, r, t, TONE.magma, inner);
-  band(x, z, edge, 0.24 * f, CHAR.fire, f);
   if (!echo) eject(x, z, r, t, TONE.magma, 51, 3.6);
   else
     for (let j = 0; j < 7; j++) {
-      const a = (TAU * j) / 7;
+      const a = j * 2.4;
       const px = x + Math.sin(a) * 5;
       const pz = z + Math.cos(a) * 5;
-      RITE.wind.stand(px, groundY(px, pz), pz, 0.51, 3.1 * f, f, TONE.magma);
+      RITE.star.face(px, groundY(px, pz) + 0.34, pz, 1.88, f ** 6, TONE.magma);
       eject(px, pz, 1.12, t, TONE.magma, 6, 1.82);
     }
 }
@@ -168,27 +203,23 @@ function judgment(x: number, z: number, t: number): void {
   const r = RANK_BURST.seal.radius;
   const y = groundY(x, z);
   const f = 1 - t;
-  const k = Math.max(0, 1 - 1.62 * t);
-  umbra(x, z, k);
-  RITE.seal.stand(x, y + 0.14, z, r, 1, 0.44 * f, TONE.sun);
-  RITE.column.link(x, y + 4.87, z, x, y, z, 1.19 * k, k, TONE.sun);
-  RITE.wind.stand(x, y, z, r * 0.79, 3.32, 0.54 * f * f, TONE.sun);
-  RITE.star.face(x, y + 0.65, z, 1.89, f ** 4, TONE.sun);
-  eject(x, z, r, t, TONE.sun, 26, 2.5);
-  for (let j = 0; j < 3 && k > 0; j++) {
-    const a = t * 6 + (j * TAU) / 3;
-    fork(
-      x,
-      y + 4.76,
-      z,
-      x + r * 0.87 * Math.sin(a),
-      y,
-      z + r * 0.87 * Math.cos(a),
-      j + Math.floor(t * 17),
-      0.08,
-      CHAR.gold,
-      k,
-    );
+  const k = f ** 5;
+  RITE.star.face(x, y + 0.54, z, 2.9, k, TONE.sun);
+  RITE.ash.stand(x, y + 0.13, z, r, 1, f * 0.87, TONE.sun);
+  RITE.wind.stand(x, y, z, 0.47, 3.92 * k, 0.76 * k, TONE.magma, -1.9, 0.46);
+  eject(x, z, r, t, TONE.sun, 41, 2.89);
+  for (let j = 0; j < 14; j++) {
+    const a = j * 2.39996;
+    const size = 0.14 + 0.19 * ((j * 0.718) % 1);
+    const u = Math.min(1, t * (1.27 + size * 1.47));
+    const reach = r * (0.56 + size);
+    const d = reach * (1 - (1 - u) ** 3);
+    const h = u * (1 - u) * size * 24;
+    const px = x + d * Math.sin(a);
+    const pz = z + d * Math.cos(a);
+    const w = size * (1 - u);
+    RITE.rock.stand(px, y + h, pz, w, w * 1.48, f, TONE.magma, a, j + u * 7.1, 3 * u);
+    shard(x, z, a, d * 0.58, reach, 0.17, 0.24 + size * 6, 0.12 * f, CHAR.gold, k);
   }
 }
 function detonate(x: number, z: number, r: number, t: number): void {
@@ -205,10 +236,21 @@ function snare(x: number, z: number, t: number): void {
   const f = 1 - t;
   RITE.web.stand(x, y + 0.14, z, r * (1 - 0.48 * f ** 12), 1, f ** 0.51, TONE.venom);
   RITE.star.face(x, y + 0.84, z, 1.6, f ** 5, TONE.venom);
-  RITE.wind.stand(x, y, z, r * 0.75, 1.71, f * 0.45, TONE.venom);
   eject(x, z, r, t, TONE.venom, 19, 1.56);
-  for (let j = 0; j < 3; j++)
-    helix(x, y + 0.16, z, (j * TAU) / 3 - t * 2, r * 0.81, 1.4 * f, 3.76, 0.075, CHAR.silk, f);
+  for (let j = 0; j < 9; j++) {
+    const a = j * 2.4;
+    const size = r * (0.71 + 0.28 * Math.cos(j * 8.34));
+    const h = (1.68 + 0.58 * Math.sin(7 * j)) * f;
+    for (let i = 0; i <= 12; i++) {
+      const s = i / 12;
+      const d = size * (1 - s);
+      const w = 0.042 * (1 - 0.41 * Math.sin(Math.PI * s));
+      const px = x + Math.sin(a) * d + 0.23 * s * Math.cos(2 * a);
+      const pz = z + Math.cos(a) * d + 0.25 * s * Math.sin(a);
+      ribbonPoint(i === 0, px, y + 0.16 + s * s * h, pz, w * Math.cos(a), w * 0.47, -w * Math.sin(a), CHAR.silk, f);
+      if (i === 9) RITE.star.face(px, y + 0.16 + s * s * h, pz, 0.13, f, TONE.venom);
+    }
+  }
 }
 function burst(s: (typeof slots)[number], t: number): void {
   const { x, z, kind } = s;
@@ -216,7 +258,7 @@ function burst(s: (typeof slots)[number], t: number): void {
     talon(x, z, s.yaw, s.scale, scarlet, 1 - t);
     RITE.star.face(x, groundY(x, z) + 0.84, z, 0.8, 1 - t, TONE.magma);
   } else if (kind === ZRANK.ram) {
-    band(x, z, 1.3 * Math.sqrt(t), 0.11, fire, 1 - t);
+    for (let j = -2; j <= 2; j++) shard(x, z, s.yaw + 0.34 * j, t, 1.75, 0.13, 0.22, 0.16, fire, (1 - t) ** 4);
     eject(x, z, 1.4, t, TONE.magma, 21, 1.16);
     RITE.ash.stand(x, groundY(x, z) + 0.11, z, 1.3, 1, 1 - t, TONE.magma);
   } else if (kind === ZRANK.leader) snare(x, z, t);

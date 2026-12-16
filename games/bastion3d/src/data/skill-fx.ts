@@ -1,4 +1,4 @@
-// Hero skill looks (view only): pierce arrow streak, fire rain meteors and burning ground, dawn pillar and sun disc.
+// Hero skill looks for the pierce streak, fire rain, scorched terrain and shafts of sunlight.
 // Colours are linear and may exceed 1 (bloom); times in s, sizes in m.
 
 /** Pierce: a bolt flies the line in `flight` s, its glowing trail `trail` m long, the line fades over `fade` s.
@@ -16,7 +16,6 @@ export const PIERCE_FX = {
   sparks: [5, 3.5],
   dust: [2, 0.8, 0.5, 0.6],
   endFlash: [1, 22],
-  endRing: 2.4,
   /** camera shake at the end of the line when it is in view */
   endShake: 0.12,
 } as const;
@@ -33,14 +32,13 @@ export const FLARE_FX = {
   slant: 0.45,
   len: 4,
   w: 0.55,
-  head: [5, 3.2, 1.4],
-  tail: [1.6, 0.25, 0.04],
+  head: [2.1, 0.65, 0.19],
+  tail: [1.57, 0.12, 0.015],
   sparks: [7, 5],
   embers: 3,
   dust: [2, 1.2, 0.5, 0.8],
   flashOdds: 0.18,
   flash: [0.8, 9],
-  ring: 1.2,
   /** camera shake per impact in view (they overlap into a rumble) */
   shake: 0.035,
   ground: { pool: 6, y: 0.12, hot: [2.0, 0.55, 0.08], deep: [0.5, 0.07, 0.01], fadeIn: 0.08, fadeOut: 0.82 },
@@ -50,22 +48,21 @@ export const FLARE_FX = {
   emberOdds: 0.35,
 } as const;
 
-/** Dawn: a light pillar (radius r0 → r1, `h` tall, rising in `rise` of its life) with a thin bright core, a sun
- *  disc racing out to the skill radius in `grow` of its life with rays and a rune ring, motes rising over it. */
+/** Dawn: a narrow shaft between the wings with pools of light under the falling feathers. */
 export const DAWN_FX = {
-  pillar: { life: 1.8, h: 40, r0: 1.6, r1: 4.5, rise: 0.12, color: [3.2, 2.5, 1.3] },
-  core: { r0: 0.4, r1: 1.1 },
-  disc: { life: 2.4, grow: 0.22, y: 0.15, color: [2.2, 1.5, 0.55], rays: 28 },
+  pillar: { life: 1.27, h: 17, r0: 0.47, r1: 1.46, rise: 0.14, color: [1.53, 0.95, 0.47] },
+  core: { r0: 0.2, r1: 0.57 },
+  disc: { life: 2.4, grow: 0.22, y: 0.15, color: [1.15, 0.69, 0.18] },
   motes: 90,
   moteJet: { speed: [2.5, 6], jitter: 1.2, life: [1.2, 2.4], size: [0.06, 0.14] },
-  flash: [4, 90],
+  flash: [4, 51],
 } as const;
 
 /** Iron guard: while 盾墙 holds, a ward dome (`r` wide, `h` tall) round the hero with a bright rim and rising bands;
- *  while 不屈 holds, a golden ring `r` wide on the ground turning at `spin` rad/s; both ease in and out over `ease` s.
+ *  while 不屈 holds, a pair of glowing chevrons underfoot; both ease in and out over `ease` s.
  *  修补光环: every `every` s, `n` sparks `y` m above each damaged building it reaches. */
 export const GUARD_FX = {
   ward: { r: 1.25, h: 1.25, color: [0.45, 0.85, 1.7], bands: 14, ease: 0.3 },
-  aura: { r: 2.4, y: 0.12, color: [2.2, 1.5, 0.45], rays: 16, spin: 0.8, ease: 0.3 },
+  aura: { r: 2.4, y: 0.12, color: [2.2, 1.5, 0.45], ease: 0.3 },
   mend: { every: 0.6, y: 1.2, n: 3, spd: 1.4 },
 } as const;

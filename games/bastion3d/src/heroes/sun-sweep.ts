@@ -1,5 +1,4 @@
 // World-space strokes for the one skinned blademaster. The simulation still owns hit times and areas.
-import { TAU } from '@wc3dev/core';
 import { emit } from '@wc3dev/render';
 import { type Object3D, Vector3 } from 'three/webgpu';
 import { SKILL } from '../data/skills.ts';
@@ -44,47 +43,52 @@ function edge(socket: Object3D): void {
   }
 }
 
-/** The blades orbit more slowly than the body. Every damage pulse drives a staggered descent. */
-function cyclone(r: number, pulse: number): void {
-  const { x, z } = origin;
-  const y = groundY(x, z);
-  const elapsed = G.hero.stFull.bladestorm - G.hero.st.bladestorm;
-  const k = Math.max(0, Math.min(1, elapsed * 5 + 0.22, G.hero.st.bladestorm * 5));
-  const energy = k * (0.6 + 0.4 * pulse);
-  RITE.seal.stand(x, y + 0.11, z, r, 1, 0.82 * energy, TONE.wind);
-  RITE.wind.stand(x, y, z, r * 0.72, 3.64, 0.33 * energy, TONE.wind);
-  for (let j = 0; j < 7; j++) {
-    const a = (j * TAU) / 7 + elapsed * 3.46;
-    const d = r * (0.67 + 0.129 * Math.sin(j * 6.8 + elapsed * 4));
-    const px = x + d * Math.sin(a);
-    const pz = z + d * Math.cos(a);
-    const lift = 0.49 + 0.49 * Math.cos(j * 2.36 + elapsed * 4.2);
-    const py = y + 2.39 + lift * 1.65 - pulse * 0.42;
-    const height = (1.92 + 0.38 * lift) * k;
-    RITE.blade.stand(px, py, pz, 2.29 * k, height, energy, TONE.wind, a + Math.PI / 2, 3.73, 0.14);
-    RITE.star.face(px, py - 0.1, pz, 0.42, energy, TONE.wind);
-    helix(x, py - 0.26, z, a, d, -0.83, 1.8, 0.081, CHAR.gold, energy);
+/** Pull embers into the stroke. The strongest light follows the tip, with a short echo on each damage beat. */
+function cyclone(yaw: number, r: number, pulse: number): void {
+  const { x, y, z } = origin;
+  const age = G.hero.stFull.bladestorm - G.hero.st.bladestorm;
+  const k = Math.max(0, Math.min(1, age * 6 + 0.24, G.hero.st.bladestorm * 5));
+  const a = yaw - 0.17;
+  const px = x + Math.sin(a) * r * 0.945;
+  const pz = z + Math.cos(a) * r * 0.945;
+  RITE.star.face(px, y, pz, 0.86 + 0.71 * pulse, k, TONE.wind);
+  for (let j = 0; j < 4; j++) {
+    const u = (age * 1.87 + j * 0.26) % 1;
+    const start = a - j * 0.41;
+    const d = r * (1 - 0.36 * u);
+    helix(x, y + 0.19 - j * 0.21, z, start, d, 1.72 * u - 0.67, 1.45 + j * 0.37, 0.068, CHAR.gold, k * (1 - u) * 0.81);
+  }
+  const echo = k * pulse ** 2;
+  if (echo > 0.015) {
+    RITE.blade.stand(
+      x + Math.sin(a) * r * 0.42,
+      y,
+      z + Math.cos(a) * r * 0.42,
+      2.26 * echo,
+      r * 0.52,
+      echo,
+      TONE.wind,
+      a,
+      1.52,
+    );
+    for (let j = 0; j < 8; j++) {
+      const b = a - j * 0.167;
+      const d = r * (1 - j * 0.026);
+      const sx = x + Math.sin(b) * d;
+      const sz = z + Math.cos(b) * d;
+      RITE.column.link(sx, y, sz, sx - Math.cos(b) * 1.9, y + 0.36, sz + Math.sin(b) * 1.9, 0.11, echo, TONE.wind);
+    }
   }
 }
 
 function storm(yaw: number): void {
   const pulse = Math.min(1, Math.max(0, G.hero.stormNext / SKILL.bladestorm.tick));
   const r = stormRadius();
-  cyclone(r, pulse);
-  const y = origin.y;
-  for (let i = 0; i < 3; i++) {
-    origin.y = y + (i - 1) * 0.31;
-    sunArc(
-      i,
-      origin,
-      yaw + (i * TAU) / 3,
-      1.67 - i * 0.28,
-      r * (0.9 + 0.1 * pulse),
-      0.52,
-      (0.64 + 0.31 * pulse) * (1 - i * 0.32),
-      0.72 + 0.27 * pulse,
-    );
-  }
+  cyclone(yaw, r, pulse);
+  const power = pulse ** 2;
+  sunArc(0, origin, yaw, 2.46 + 0.87 * pulse, r, 0.84, 1.03 + power * 0.48, 0.92);
+  sunArc(1, origin, yaw - 0.14, 1.87, r * 0.72, -0.61, 0.63, 0.56);
+  sunArc(2, origin, yaw + Math.PI, 1.75, r * 0.84, -1.32, 0.74, 0.59 * power);
 }
 
 function sweep(yaw: number, delta: number, radius: number): void {

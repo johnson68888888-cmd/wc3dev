@@ -4,7 +4,7 @@ import { FxInstances, type FxShot, jet } from '@wc3dev/render';
 import { DAWN_FX, FLARE_FX, PIERCE_FX } from '../data/skill-fx.ts';
 import { SKILL } from '../data/skills.ts';
 import { pushFlame } from '../fire/flames.ts';
-import { fxFlash, fxShock, onFxStep } from '../fx/fx.ts';
+import { fxFlash, onFxStep } from '../fx/fx.ts';
 import { GLOW } from '../fx/glows.ts';
 import { FX, fxDust, fxSparks, R, randDisc, randIn } from '../fx/particles.ts';
 import { RITE } from '../fx/ritual-batch.ts';
@@ -78,7 +78,7 @@ function stepBolts(dt: number): void {
     const ex = b.x + b.dx * len;
     const ez = b.z + b.dz * len;
     fxFlash(ex, groundY(ex, ez) + P.endFlash[0], ez, P.endFlash[1]);
-    fxShock(ex, ez, P.endRing);
+    fxSparks(ex, groundY(ex, ez) + P.y, ez, 11, 4.7);
     if (inView(ex, ez, 2)) camShake(P.endShake);
     b.d = -1;
   }
@@ -136,7 +136,7 @@ function impact(x: number, z: number): void {
   fxSparks(x, y + 0.2, z, M.sparks[0], M.sparks[1]);
   jet(FX.embers, x, y + 0.3, z, 0, 1, 0, M.embers, M.emberJet);
   fxDust(x, z, ...M.dust);
-  fxShock(x, z, M.ring, R() < 0.5);
+  RITE.star.face(x, y + 0.42, z, 1.27, 0.89, TONE.magma);
   if (R() < M.flashOdds) fxFlash(x, y + M.flash[0], z, M.flash[1]);
   if (inView(x, z, 2)) camShake(M.shake);
 }
@@ -171,7 +171,7 @@ function falling(i: number, left: number): void {
   const y = groundY(landing[i], landing[i + 1]) - velocity[i + 1] * left;
   const r = 0.27 + 0.09 * Math.sin(i * 11.2);
   RITE.rock.stand(x, y, z, r, r * 1.6, 1, TONE.magma, i + left * 9, left * 14);
-  RITE.star.face(x, y, z, 0.92, 0.85, TONE.magma);
+  RITE.star.face(x, y, z, 0.68, 0.61, TONE.magma);
   RITE.column.link(
     x,
     y,
@@ -179,8 +179,8 @@ function falling(i: number, left: number): void {
     x - velocity[i] * 0.16,
     y - velocity[i + 1] * 0.16,
     z - velocity[i + 2] * 0.16,
-    0.77,
-    0.66,
+    0.48,
+    0.16,
     TONE.magma,
   );
 }
@@ -206,7 +206,7 @@ function zoneFlames(x: number, z: number, r: number, left: number): void {
 const fract = (v: number): number => v - Math.floor(v);
 let dt60 = 1;
 
-/** Dawn around the hero at (x, z): the light pillar, the sun disc out to the skill radius, motes rising. */
+/** Dawn around the hero at (x, z): the light pillar, patches of sunlight, motes rising. */
 export function fxDawn(x: number, z: number): void {
   const D = DAWN_FX;
   const y = groundY(x, z);

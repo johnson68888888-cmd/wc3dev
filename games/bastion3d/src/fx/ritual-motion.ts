@@ -1,10 +1,10 @@
 // Time-parametric forks, orbiting filaments and incandescent ejecta. No particle simulation per spell.
-import { TAU } from '@wc3dev/core';
-import { RANK_BURST } from '../data/zombies.ts';
+import { RANK_BURST, ZOMBIE } from '../data/zombies.ts';
 import { groundY } from '../world/heights.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
-import { type Ink, ribbonPoint } from './strike-batch.ts';
+import { type Ink, ribbonPoint, shard } from './strike-batch.ts';
+import { descent, upheaval } from './strike-timing.ts';
 
 export const CHAR = {
   fire: [3.8, 0.41, 0.032],
@@ -13,7 +13,6 @@ export const CHAR = {
   silk: [0.05, 2.3, 1.24],
   frost: [0.23, 1.66, 3.9],
 } as const;
-const sat = (n: number) => Math.min(1, Math.max(0, n));
 export function fork(
   x: number,
   y: number,
@@ -120,21 +119,34 @@ export function eject(x: number, z: number, r: number, t: number, hue: number, p
 
 export function rupture(x: number, z: number, r: number, t: number, hue: number, inner = 0): void {
   const purple = hue === TONE.rift;
-  const n = purple ? 21 : 13;
+  const steel = hue === TONE.iron;
+  const n = purple ? 15 : steel ? 12 : 21;
+  const base = steel ? 0.34 : 0.51;
   for (let i = 0; i < n; i++) {
-    const a = (TAU * (i + 0.17 * Math.sin(i * 38))) / n;
+    const group = Math.floor(i / 3);
     const v = (i * 0.618 + 0.31) % 1;
-    const spread = inner + (r - inner) * (0.59 + 0.34 * v);
-    const up = sat((t - 0.12 * v) * 5.4);
-    const collapse = sat((t - 0.39 - 0.18 * v) * 2.72);
-    const k = (1 - (1 - up) ** 3) * (1 - collapse ** 2);
+    const a = group * 2.4 + 0.21 * (i % 3) + Math.sin(15 * group) * 0.27;
+    const distance = 0.28 + ((group * 0.619 + i * 0.17) % 1) * 0.62;
+    const spread = inner + (r - inner) * distance;
+    const k = upheaval(t, distance, v);
     if (k < 0.001) continue;
     const px = x + Math.sin(a) * spread;
     const pz = z + Math.cos(a) * spread;
-    const size = purple ? 1.35 + 2.8 * v : 0.61 + 1.48 * v;
-    const width = (0.34 + 0.48 * v) * Math.min(1, k * 3);
+    const size = purple ? 1.4 + 2.7 * v : base + 1.06 * v;
+    const width = (purple ? 0.28 : 0.49 + 0.26 * v) * Math.min(1, k * 3);
     const y = groundY(px, pz);
-    RITE.rock.stand(px, y - size * (1 - k) - 0.11, pz, width, size, 1.12 - t, hue, a, 0.12 + v * 0.41, 0.11);
+    RITE.rock.stand(
+      px,
+      y - size * (1 - k) - 0.11,
+      pz,
+      width,
+      size,
+      0.79 - t * 0.73,
+      hue,
+      a,
+      purple ? -0.45 : 0.22 + v * 0.63,
+      v - 0.5,
+    );
     RITE.rock.stand(
       px + width * Math.cos(a),
       y - 0.08,
@@ -151,14 +163,33 @@ export function rupture(x: number, z: number, r: number, t: number, hue: number,
   }
 }
 
-/** Open the eclipse at the locked target. The impact continues the same pose at full charge. */
-export function umbra(x: number, z: number, t: number): void {
+/** The priest pulls incandescent fragments into a descending mass. Only the leading shard reaches the ground. */
+export function sunfall(x: number, z: number, phase: number): void {
+  const t = 1 - (ZOMBIE.hitAt - phase) / 0.38;
   if (t <= 0) return;
   const y = groundY(x, z);
-  const k = Math.sqrt(t);
+  const d = descent(phase);
+  const k = Math.min(1, t * 3.4);
+  const h = y + d * 6.29 + 0.28;
+  const px = x - 2.84 * d;
+  const pz = z - 0.97 * d;
   const r = RANK_BURST.seal.radius;
-  RITE.globe.face(x, y + 4.86, z, 1.65 * k, k, TONE.sun);
-  RITE.seal.stand(x, y + 0.11, z, r, 1, 0.66 * k, TONE.sun);
-  for (let j = 0; j < 2; j++)
-    helix(x, y + 0.09, z, j * Math.PI + t * 3.33, r * 0.86, 3.75 * k, 3.43, 0.056, CHAR.gold, t * 0.76);
+  RITE.star.face(x, y + 0.15, z, 1.53, 0.38 * t, TONE.sun);
+  RITE.rock.stand(px, h, pz, 0.62 * k, 1.36 * k, 1.16, TONE.magma, -1.9, 0.46);
+  RITE.wind.stand(px, h - 0.12, pz, 0.41 * k, 1.26 + 2.74 * t, 0.64 * k, TONE.magma, -1.9, 0.46);
+  RITE.star.face(px, h, pz, 1.32 * k, 0.69 * k, TONE.sun);
+  for (let j = 0; j < 9; j++) {
+    const a = j * 2.4 + t * 1.6;
+    const len = 0.5 + ((j * 0.73) % 1) * 2.3;
+    const u = (1.42 - 0.48 * t) * (0.48 + 0.25 * Math.sin(j * 27));
+    const bx = px + Math.sin(a) * u - len * 0.24;
+    const bz = pz + Math.cos(a) * u - len * 0.08;
+    const by = h + len * 0.56;
+    RITE.column.link(bx, by, bz, bx - len * 0.46, by + len, bz - len * 0.14, 0.17 * k, 0.46 * k, TONE.magma);
+    const w = k * (0.08 + 0.11 * Math.sin(j * 6.67) ** 2);
+    RITE.rock.stand(bx, by, bz, w, w * 1.29, k, TONE.magma, a, j + t * 6.8);
+    RITE.star.face(bx, by, bz, 0.23 * k, k, TONE.wind);
+    const reach = r * (0.81 + 0.19 * Math.sin(j * 63));
+    shard(x, z, j * 2.4, reach, reach * (1 - t), 0.12, 0.24, 0.051, CHAR.fire, 0.72 * t);
+  }
 }

@@ -1,5 +1,4 @@
 // Bounded world-space ribbons for simultaneous attacks. Adjacent cross-sections share vertices.
-import { TAU } from '@wc3dev/core';
 import { uploadFirst } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { scene } from '../render/render.ts';
@@ -74,28 +73,6 @@ export function flushStrikes(): void {
   uploadFirst(rgb, rows * 20);
   uploadFirst(indices, used);
   rows = used = 0;
-}
-
-export function band(
-  x: number,
-  z: number,
-  r: number,
-  w: number,
-  c: Ink,
-  alpha: number,
-  angle = 0,
-  span = TAU,
-  height = 0.13,
-): void {
-  const steps = Math.max(6, Math.ceil(span * (r > 4 ? 15 : 9)));
-  for (let i = 0; i <= steps; i++) {
-    const a = angle + (i * span) / steps;
-    const dx = Math.sin(a);
-    const dz = Math.cos(a);
-    const px = x + dx * r;
-    const pz = z + dz * r;
-    ribbonPoint(i === 0, px, groundY(px, pz) + height, pz, w * dx, 0, w * dz, c, alpha);
-  }
 }
 
 // Tapered shard reaching from radius r to radius end along angle a.

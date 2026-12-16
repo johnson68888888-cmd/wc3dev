@@ -70,11 +70,11 @@ class Batch {
 const disc = discGeo();
 export const RITE = {
   ash: new Batch('Split earth', disc, RITUAL.fissure, 16, 1),
-  seal: new Batch('Seal', disc, RITUAL.edict, 24, 1.1),
+  faults: new Batch('Faults', disc, RITUAL.faultLines, 8, 1.1),
   web: new Batch('Venom', disc, RITUAL.venom, 24, 1.2),
   wind: new Batch('Ascending fire', pillarGeo(), RITUAL.torrent, 36, 1.5),
   column: new Batch('Sun shafts', streakGeo(), RITUAL.ray, 32, 2),
-  plume: new Batch('Seraph primaries', new T.PlaneGeometry(1.24, 1).translate(0, 0.5, 0), RITUAL.feather, 68, 2.45),
+  plume: new Batch('Seraph primaries', new T.PlaneGeometry(1.24, 1).translate(0, 0.5, 0), RITUAL.feather, 86, 2.45),
   globe: new Batch('Dark star', disc, RITUAL.eclipse, 8, 2.6),
   star: new Batch('Flare', disc, RITUAL.mote, 192, 3.2),
   rock: new Batch('Riven basalt', basalt(), relicSurface, 224, 0),

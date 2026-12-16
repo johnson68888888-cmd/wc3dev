@@ -1,7 +1,5 @@
 // Event presentation numbers: one effect recipe per sim event (present.ts plays them), the picks between them, timing.
 
-import { BOSS_DEF } from './zombies.ts';
-
 /** One effect bundle at an event's point. Heights (blood / sparks / flash y) are m above the height it is played at;
  *  the shock ring size is multiplied by the size it is played with. Every part is optional. */
 export interface FxRecipe {
@@ -32,8 +30,7 @@ export const EVENT_FX = {
   soldierHit: { blood: [1.2, 3, 1.5] },
   soldierRise: { blood: [0.5, 12, 2] },
   sniperShot: { sparks: [0, 3, 2] },
-  /** shock ring × the splash radius */
-  splash: { dust: [10, 2.5, 0.7], sparks: [0.5, 12, 5], shock: [1.6, true], flash: [1, 25], thump: 0.35 },
+  splash: { dust: [10, 2.5, 0.7], sparks: [0.5, 12, 5], flash: [1, 25], thump: 0.35 },
   placed: { dust: [14, 1.2, 0.9] },
   wallPlaced: { dust: [3, 1.2, 0.5] },
   bldHitDust: { dust: [2, 1, 0.5] },
@@ -67,7 +64,6 @@ export const EVENT_FX = {
   bossImpact: {
     crack: 1,
     crater: 3.4,
-    shock: [BOSS_DEF.impactR, false],
     debris: [18, 7, 0.16],
     dust: [26, 4, 1.05, 1.2],
     sparks: [0.3, 30, 7],
@@ -94,14 +90,11 @@ export const EVENT_FX = {
   /** played at `pierceDots` points along the arrow's line */
   pierceTrail: { sparks: [1.2, 4, 2.5] },
   pierceCast: { flash: [1.4, 20], thump: 0.2 },
-  /** shock ring × the patch radius */
-  flareCast: { flash: [3, 35], sparks: [3, 30, 4], shock: [1, true], thump: 0.3, shake: 0.15, seenR: 4 },
+  flareCast: { flash: [3, 35], sparks: [3, 30, 4], thump: 0.3, shake: 0.15, seenR: 4 },
   flareBurn: { sparks: [0.2, 6, 2.5], dust: [2, 0.6, 0.6] },
-  /** shock ring × the burst radius */
   dawnCast: {
     flash: [2, 70],
     sparks: [1.5, 60, 9],
-    shock: [1, true],
     dust: [30, 3, 1.2, 1.6],
     sound: 'horn',
     shake: 0.4,
@@ -114,7 +107,6 @@ export const EVENT_FX = {
   /** chain lightning: at each zombie it reaches; `chainArc` at `chainDots` points along each jump */
   chainHit: { sparks: [0, 12, 4], flash: [0.3, 18], thump: 0.08 },
   chainArc: { sparks: [0, 2, 1.2] },
-  /** shock ring × the burst radius */
   forge: { sparks: [0.8, 14, 3], thump: 0.15 },
   forgeUp: { sparks: [1, 30, 5], flash: [1.2, 25], thump: 0.25 },
   /** a forge upgrade reaching UPGRADE.tiers[1..3] (+4, +7, +10): ever bigger */
@@ -131,7 +123,6 @@ export const EVENT_FX = {
   },
   /** iron guard: shock ring × the stomp radius; cleave's × the cleave radius */
   stompCast: {
-    shock: [1, true],
     dust: [24, 2.5, 1, 1.2],
     debris: [6, 4, 0.12],
     thump: 0.45,
@@ -139,13 +130,12 @@ export const EVENT_FX = {
     seenR: 6,
   },
   bulwarkCast: { flash: [1.2, 30], sparks: [1.2, 18, 3], thump: 0.3 },
-  unbowedCast: { flash: [2, 45], sparks: [2.2, 36, 4], shock: [2, true], sound: 'horn', shake: 0.15, seenR: 6 },
+  unbowedCast: { flash: [2, 45], sparks: [2.2, 36, 4], sound: 'horn', shake: 0.15, seenR: 6 },
   windwalkCast: { dust: [14, 2.2, 0.7], sparks: [1, 16, 4], flash: [1.2, 22], thump: 0.18 },
-  dashCast: { sparks: [1.1, 24, 5], shock: [2.2, true], flash: [1.3, 32], thump: 0.25, shake: 0.12, seenR: 6 },
+  dashCast: { sparks: [1.1, 24, 5], flash: [1.3, 32], thump: 0.25, shake: 0.12, seenR: 6 },
   bladestormCast: {
     flash: [1.8, 55],
     sparks: [1.4, 48, 8],
-    shock: [5.5, true],
     dust: [22, 3, 1, 1.4],
     sound: 'horn',
     shake: 0.25,
@@ -159,7 +149,7 @@ export const EVENT_FX = {
     shake: 0.32,
     seenR: 10,
   },
-  cleaveHit: { sparks: [0.8, 8, 3], dust: [4, 1, 0.5], shock: [1, false] },
+  cleaveHit: { sparks: [0.8, 8, 3], dust: [4, 1, 0.5] },
   treeFell: { dust: [5, 0.8, 0.5] },
   treeLand: { dust: [8, 1.4, 0.7], thump: 0.2, shake: 0.05, seenR: 4 },
   /** a bloater bursts: shock ring × the burst radius; a burning one also throws flame */
