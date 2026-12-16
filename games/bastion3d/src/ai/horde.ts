@@ -11,9 +11,10 @@ import { HOLD, SQUADS } from '../zombies/squads.ts';
 import type { Brain, BrainAction } from './brain.ts';
 import type { Horde } from './faction-state.ts';
 import { openSides } from './horde-cmd.ts';
+import { guardNests } from './horde-guard.ts';
 import { musterStep } from './horde-muster.ts';
 import { MUTATE } from './horde-mutation.ts';
-import { sensePlan } from './horde-plan.ts';
+import { planRow, sensePlan } from './horde-plan.ts';
 import { RAISE_ACTS } from './horde-raise.ts';
 import {
   rallyFor,
@@ -26,7 +27,7 @@ import {
   WORTH,
 } from './horde-sense.ts';
 import { horde, hordeRow } from './horde-state.ts';
-import { surge } from './horde-troops.ts';
+import { raid, surge } from './horde-troops.ts';
 import { issue } from './issue.ts';
 import { addCandidate, type Candidates, createCandidates, setInput } from './utility.ts';
 
@@ -75,6 +76,13 @@ const charge: BrainAction = {
   run: (sq) => issue({ t: 'horde', op: 'charge', sq, f: H }) === '',
 };
 
+/** Reads the plan's phase; entering an all-in phase throws every essence into one last raid. */
+function senseStage(h: Horde): void {
+  const was = h.stage;
+  sensePlan(h);
+  if (h.stage > was && planRow().allIn) raid(0);
+}
+
 /** Holding squads move their line out when new guns come to light (the commander's knowledge only grows). */
 function moveLines(): void {
   const h = horde();
@@ -104,7 +112,7 @@ export const HORDE_BRAIN: Brain = {
     senseSeen(h);
     senseArmy(h);
     senseSquads();
-    if (h.full) sensePlan(h);
+    if (h.full) senseStage(h);
     moveLines();
     return true;
   },
@@ -112,6 +120,7 @@ export const HORDE_BRAIN: Brain = {
     const h = horde();
     if (h?.full) {
       surge();
+      guardNests();
       musterStep(h);
     }
     for (let q = 0; q < SQUADS; q++) {

@@ -1,10 +1,11 @@
 // The horde's plan (data/horde-plan.ts, design/horde-buildings.md 5.1): phases in order, each reached from named
-// checks and never left; the hatching phase grows only a few spawning pools until every mutation is under way.
+// checks and never left; the hatching phase grows only a few spawning pools until every mutation is under way;
+// the last phase, after the King falls, only guards the nests.
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { FACTION } from '../data/factions.ts';
 import { RAISE } from '../data/horde-buildings.ts';
-import { HORDE_PLAN } from '../data/horde-plan.ts';
+import { HORDE_PLAN, type HordePhase } from '../data/horde-plan.ts';
 import { MUTATION_KEYS } from '../data/mutations.ts';
 import { runSim } from '../dev/test-fixtures.ts';
 import { newGame } from '../sim/game.ts';
@@ -23,15 +24,20 @@ function nightmare(essence: number): Horde {
   return horde() as Horde;
 }
 
-test('the plan opens with no checks and no pools, and later phases only add to what the horde may do', () => {
+test('the plan opens with no checks and no pools, and later phases add to what the horde may do until the last', () => {
   expect(HORDE_PLAN[0].from).toHaveLength(0);
   expect(HORDE_PLAN[0].pools).toBe(0);
   expect(new Set(HORDE_PLAN.map((p) => p.name)).size).toBe(HORDE_PLAN.length);
-  for (let i = 1; i < HORDE_PLAN.length; i++) {
-    expect(HORDE_PLAN[i].from.length).toBeGreaterThan(0);
+  const end = HORDE_PLAN.length - 1;
+  for (let i = 1; i <= end; i++) expect(HORDE_PLAN[i].from.length).toBeGreaterThan(0);
+  for (let i = 1; i < end; i++) {
     for (const a of HORDE_PLAN[i - 1].acts) expect(HORDE_PLAN[i].acts).toContain(a);
     expect(HORDE_PLAN[i].pools).toBeGreaterThanOrEqual(HORDE_PLAN[i - 1].pools);
   }
+  const last: HordePhase = HORDE_PLAN[end];
+  expect(last.allIn).toBe(true);
+  expect(last.acts).toContain('defend');
+  expect(last.acts).not.toContain('surge');
 });
 
 test('the phase follows the pool wave, the mutations and the last wave, and never goes back', () => {
@@ -44,8 +50,12 @@ test('the phase follows the pool wave, the mutations and the last wave, and neve
   expect(hordePhase(h)).toBe(2);
   G.wave = G.rules.waves;
   sensePlan(h);
+  expect(h.stage).toBe(3);
+  G.bossDead = true;
+  sensePlan(h);
   expect(h.stage).toBe(HORDE_PLAN.length - 1);
   G.wave = 0;
+  G.bossDead = false;
   h.mutations = [];
   sensePlan(h);
   expect(h.stage).toBe(HORDE_PLAN.length - 1);
