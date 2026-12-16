@@ -116,8 +116,12 @@ export const NESTS = {
  *  pool once wave `poolWave` came, at most `pools` a nest, `poolR` m out on the far side. A new nest is reached by a
  *  rot lane `lane` m wide from a nest, to the spot `reach` m away nearest the command center (on a small map that is
  *  along the band), at least `ccGap` m from it and `campGap` / `siteGap` m from camps and landmarks; never within
- *  `calm` s of the next wave. Spots are looked for at `tries` bearings and `rings` distances. */
+ *  `calm` s of the next wave. Spots are looked for at `tries` bearings and `rings` distances. Once the army fire it
+ *  remembers (Horde.army, summed) reaches `brace`, the nest nearest the command center braces for a push the same way
+ *  between waves (need `braceNeed`). */
 export const RAISE = {
+  brace: 200,
+  braceNeed: 0.4,
   threatT: 60,
   threatR: 30,
   spikes: 2,

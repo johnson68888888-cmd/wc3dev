@@ -122,3 +122,20 @@ test('a game saved while a lane grows goes on exactly like the uninterrupted one
   runSim(20);
   expect(stateHash()).toBe(end);
 });
+
+test('against a massed army it remembers, the nest nearest the player grows bone spikes between waves', () => {
+  nightmare(400);
+  const h = horde();
+  if (!h) throw Error('no horde');
+  const d = (b: Building): number => Math.hypot(b.x - CAMP.x, b.z - CAMP.z);
+  const front = nests()
+    .filter((b) => b.done)
+    .sort((a, b) => d(a) - d(b))[0] as Building;
+  runSim(8);
+  expect(mine('spike')).toHaveLength(0);
+  h.army.fill(RAISE.brace);
+  runSim(8);
+  const spikes = mine('spike');
+  expect(spikes.length).toBeGreaterThan(0);
+  for (const s of spikes) expect(Math.hypot(s.x - front.x, s.z - front.z)).toBeLessThan(front.def.terr + 3);
+});

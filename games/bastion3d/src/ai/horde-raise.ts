@@ -1,7 +1,7 @@
 // The horde's building actions (design/horde-buildings.md 5): with its essence the horde brain grows bone-spike towers
-// at a pressed nest, a spawning pool by a nest once the waves are on, and a new nest: first a rot lane out from a nest
-// toward the player (the warning), then the nest itself once the lane reached its spot. Every build goes through the
-// same build command as the player's, as the horde faction.
+// at a pressed nest (or, against a massed army, the nest nearest the player), a spawning pool by a nest once the waves
+// are on, and a new nest: first a rot lane out from a nest toward the player (the warning), then the nest itself once
+// the lane reached its spot. Every build goes through the same build command as the player's, as the horde faction.
 
 import { hypot } from '@wc3dev/core';
 import { BLD, type Building, footprint } from '../buildings/buildings.ts';
@@ -37,6 +37,15 @@ function pressed(n: Building): number {
   if (G.time - n.hitT < RAISE.threatT) return 1;
   return foeSol(n.x, n.z, RAISE.threatR, H) >= 0 ? 0.6 : 0;
 }
+
+/** The nest nearest the command center, when the army the horde remembers is massed and no wave is near. */
+function braced(n: Building): number {
+  const h = horde();
+  if (!h || !calm() || h.army.reduce((s, v) => s + v, 0) < RAISE.brace) return 0;
+  const d = (b: Building): number => hypot(b.x - CAMP.x, b.z - CAMP.z);
+  return BLD.some((b) => isNest(b) && b.done && d(b) < d(n)) ? 0 : RAISE.braceNeed;
+}
+const guardNeed = (n: Building): number => Math.max(pressed(n), braced(n));
 
 const rich = (key: BuildingKey): number =>
   Math.min(1, wallet(H).essence / (2 * Math.max(1, (BDEF[key] as BuildingDef).essence ?? 0)));
@@ -102,7 +111,7 @@ const spike: BrainAction = {
   base: () => HORDE_RAISE.spike.base,
   cons: () => HORDE_RAISE.spike.cons,
   gather: (c, act) =>
-    perNest(c, act, 'spike', (n) => pressed(n) > 0 && around(n, 'spike', n.def.terr + 3) < RAISE.spikes, pressed),
+    perNest(c, act, 'spike', (n) => guardNeed(n) > 0 && around(n, 'spike', n.def.terr + 3) < RAISE.spikes, guardNeed),
   run: (id) => raiseBy(id, 'spike', RAISE.spikeR, false),
 };
 
