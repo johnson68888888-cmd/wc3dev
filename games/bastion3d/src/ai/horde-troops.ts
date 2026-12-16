@@ -11,6 +11,7 @@ import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { cellIdx } from '../world/grid.ts';
 import { hordeReserve, sendsRams } from './horde-economy.ts';
+import { hordeMay, planRow } from './horde-plan.ts';
 import { HORDE_F, horde } from './horde-state.ts';
 
 const H = HORDE_F;
@@ -67,7 +68,8 @@ export function nestTroops(k: number): void {
  *  into a raid by night: the same troops, which charge from their doors at once when no wave is being gathered. */
 export function surge(): void {
   const h = horde();
-  if (!h?.full || !G.night || G.over || wallet(H).essence < hordeReserve() + TROOPS.surge) return;
+  if (!h?.full || !G.night || G.over || !hordeMay('surge')) return;
+  if (wallet(H).essence < hordeReserve() + planRow().surge) return;
   buyRounds(G.wave, hordeReserve());
   G.spawnQ.sort((a, b) => a.t - b.t);
 }

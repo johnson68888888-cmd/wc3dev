@@ -81,6 +81,8 @@ export interface Horde {
   lane: Lane | null;
   mutations: MutationKey[];
   research: { pool: BuildingId; key: MutationKey; end: number }[];
+  /** the plan phase reached (data/horde-plan.ts), only forward */
+  stage: number;
 }
 
 /** A rot lane (design/horde-buildings.md 5): from nest `src` toward (x, z), `len` of its `d` m grown. */
@@ -141,6 +143,7 @@ export const freshHorde = (full = false): Horde => ({
   lane: null,
   mutations: [],
   research: [],
+  stage: 0,
 });
 
 /** Whether the commander sends the horde in a game with these rules and difficulty (else fixed waves). */
