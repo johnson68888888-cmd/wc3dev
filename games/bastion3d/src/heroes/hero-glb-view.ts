@@ -11,7 +11,9 @@ import { HERO_VIEW } from '../data/view-units.ts';
 import { scene } from '../render/render.ts';
 import { HERO_ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
+import { soldierRate } from '../units/stat-mods.ts';
 import type { Soldier } from '../units/units.ts';
+import { bladeTrail } from './blade-trail.ts';
 import { finishHeroSurface, heroFlare, mountProp, shapeClips } from './clip-motion.ts';
 import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-anim.ts';
 import { GLB_HERO_URLS } from './hero-glb-urls.ts';
@@ -22,6 +24,7 @@ import { soulStacks } from './summon-souls.ts';
 
 interface LoadedSlot {
   anim: HeroGlbAnim;
+  trail: ReturnType<typeof bladeTrail>;
   root: THREE.Group;
   mixer: THREE.AnimationMixer;
   /** [layer][clip] actions, paused: their times and weights are set per frame */
@@ -102,7 +105,8 @@ function makeSlot(model: THREE.Object3D, clips: THREE.AnimationClip[], spec: Glb
   const acts = layerActions(mixer, clips, spec);
   const anim = createHeroGlbAnim(spec);
   anim.init(acts[0].map((a) => a.getClip().duration));
-  return { anim, root, mixer, acts, drawn: false, wasDrawn: false, at: { x: 0, z: 0, speed: 0, id: -1 } };
+  const trail = bladeTrail(model, spec);
+  return { trail, anim, root, mixer, acts, drawn: false, wasDrawn: false, at: { x: 0, z: 0, speed: 0, id: -1 } };
 }
 
 async function loadOne(loader: GLTFLoader, key: GlbHeroKey): Promise<void> {
@@ -125,7 +129,9 @@ async function loadOne(loader: GLTFLoader, key: GlbHeroKey): Promise<void> {
     dress(propGltfs[i].scene, pSpec.glow, mats);
     const bone = base.getObjectByName(pSpec.bone);
     if (!bone) throw new Error(`${spec.name} GLB has no ${pSpec.bone} bone`);
-    bone.add(mountProp(propGltfs[i].scene, pSpec));
+    const grip = mountProp(propGltfs[i].scene, pSpec);
+    if (key === 'blademaster' || key === 'lichking') grip.name = 'sword-edge';
+    bone.add(grip);
     props.push({ mats, glow: pSpec.glow });
   }
   base.updateMatrixWorld(true);
@@ -145,8 +151,11 @@ export async function loadGlbHeroes(): Promise<void> {
   await Promise.all(GLB_HERO_KEYS.map((k) => loadOne(loader, k)));
 }
 
-/** Frame start (dt game s): snapshots previous visibility and clears drawn flags across all GLB pools. */
-export function glbHeroesBegin(dt: number): void {
+let substep = 0;
+let ticks = 0;
+export function glbHeroesBegin(dt: number, alpha: number, hz: number): void {
+  substep = alpha;
+  ticks = hz;
   gdt = dt;
   for (const k of GLB_HERO_KEYS) {
     const p = H[k];
@@ -173,6 +182,12 @@ function fillInput(key: GlbHeroKey, s: Soldier, speed: number): void {
   inp.shotT = s.shotT;
   inp.cd = s.cd;
   inp.rate = s.def.rate;
+  if (key === 'blademaster' || key === 'lichking') {
+    inp.rate = soldierRate(s);
+    // The blow is resolved on the next whole step. Hold the contact for that tick.
+    inp.cd = (Math.ceil(s.cd * ticks) - substep) / ticks;
+    if (s.shotT > 0) inp.shotT += substep / ticks;
+  }
   inp.hitT = s.hitT;
   inp.time = G.time;
   inp.speed = speed;
@@ -217,6 +232,7 @@ export function glbHeroDraw(key: GlbHeroKey, s: Soldier, x: number, y: number, z
     }
   }
   h.mixer.update(0);
+  h.trail(h.anim, gdt);
 }
 
 function applyStealth(mats: readonly THREE.MeshStandardMaterial[], w: number): void {
@@ -249,7 +265,6 @@ function endPool(p: LoadedPool, glowDelta: number): void {
   for (const pr of p.props) for (const m of pr.mats) m.emissiveIntensity = pr.glow * lift * (1 + 2.3 * flare);
 }
 
-/** Frame end: shows drawn slots, hides unused ones, and updates shared emissive glow & windwalk stealth. */
 export function glbHeroesEnd(): void {
   const wantWind = G.hero.st.windwalk > 0 ? 1 : 0;
   bladeWind += (wantWind - bladeWind) * (gdt > 0 ? Math.min(1, gdt * 10) : 1);

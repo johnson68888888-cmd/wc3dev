@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   AnimationMixer,
+  Box3,
   Group,
   LoopOnce,
   Matrix4,
@@ -13,8 +14,9 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { expect, test } from 'vitest';
+import { BOSS_GLB } from '../data/boss-glb.ts';
 import { GLB_HEROES } from '../data/hero-glb.ts';
-import { ZOMBIE } from '../data/zombies.ts';
+import { BOSS_DEF, ZOMBIE } from '../data/zombies.ts';
 import { mountProp, shapeClips } from '../heroes/clip-motion.ts';
 
 async function rig(name: string) {
@@ -25,6 +27,32 @@ async function rig(name: string) {
   scene.updateMatrixWorld(true);
   return { scene, animations };
 }
+test('the king stays grounded and slams at the simulation epicentre', async () => {
+  const { scene, animations } = await rig('plague-king');
+  const bounds = new Box3().setFromObject(scene);
+  const scale = BOSS_GLB.height / (bounds.max.y - bounds.min.y);
+  shapeClips(animations, 'king');
+  const clip = animations.find((c) => c.name === 'Attack');
+  if (!clip) throw Error('Attack');
+  const mixer = new AnimationMixer(scene);
+  const action = mixer.clipAction(clip).play();
+  action.paused = true;
+  const sample = (u: number, bone: string) => {
+    action.time = clip.duration * u;
+    mixer.update(0);
+    const joint = scene.getObjectByName(bone);
+    if (!joint) throw Error(bone);
+    return joint.getWorldPosition(new Vector3()).multiplyScalar(scale);
+  };
+  for (const side of ['l', 'r']) {
+    for (let i = 10; i <= 22; i++) expect(sample(i / 50, `foot_${side}`).y).toBeLessThan(1);
+    const wrist = sample(BOSS_DEF.impactAt / BOSS_DEF.attackDur, `hand_${side}`);
+    expect(Math.abs(wrist.x)).toBeLessThan(0.7);
+    expect(wrist.y).toBeLessThan(0.7);
+    expect(wrist.z).toBeCloseTo(BOSS_DEF.reach, 1);
+  }
+});
+
 async function soldier(name: string) {
   const { scene, animations } = await rig(name);
   const mesh = scene.children[0];
@@ -131,7 +159,13 @@ test('the two-handed slash clears the head, crosses the target and finishes low'
   const finish = sample('Attack', 0.46);
   expect(load.chest.y - finish.chest.y).toBeGreaterThan(0.14);
   expect(finish.chest.z - load.chest.z).toBeGreaterThan(0.22);
-  expect(sample('Attack', 0.37).tip.y - sample('Attack', 0.41).tip.y).toBeGreaterThan(1.7);
+  const contact = sample('Attack', GLB_HEROES.blademaster.attack.hit / (55 / 30));
+  expect(Math.abs(contact.tip.x)).toBeLessThan(0.05);
+  expect(contact.tip.z).toBeGreaterThan(2.1);
+  expect(load.tip.x).toBeLessThan(-0.9);
+  expect(finish.tip.x).toBeGreaterThan(1.2);
+  expect(finish.tip.y).toBeGreaterThan(0);
+  expect(sample('Attack', 0.37).tip.distanceTo(sample('Attack', 0.41).tip)).toBeGreaterThan(1.9);
   for (let i = 0; i <= 80; i++) {
     const { feet } = sample('Attack', i / 80);
     for (const [j, foot] of feet.entries()) expect(foot.distanceTo(load.feet[j])).toBeLessThan(0.012);

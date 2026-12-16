@@ -134,6 +134,11 @@ For 04–08 and the original king, transfer weights by bind position and joint n
 Blend the selected rotations within the joint limits in mixamo-cast. Preserve socket names and all skill events.
 Use sword-motion for 06 and 07. Plant both feet before solving the two-handed strike at 60 Hz. Set the trailing
 elbow extension before solving ground clearance for Idle, Walk and WalkFast. Check both with soldier-grip.test.ts.
+For new melee takes, measure forward reach with the prop attached at game scale. Check both sides of the
+swing in soldier-grip.test.ts. Match WINDUP to the contact time divided by the clip duration. Test the first
+attack and a repeat with the live cooldown. In a real GPU battle, compare the first HP drop, glow and tip
+position on the same frame. Verify the guard strike at both ends of the scale range. Bake the king's windup
+with king-plant and check both wrists against BOSS_DEF.reach at impactAt.
 Adjust the king's Walk in mixamo-cast independently of Charge. Keep cast axes on the hand sockets. The stage shares
 the in-game material finish, contact glow and the spider's web. The stage aims at a fixed demonstration point.
 

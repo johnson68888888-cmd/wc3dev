@@ -12,6 +12,7 @@ import { soldierSpeed } from '../world/slope-speed.ts';
 import { clearLine } from '../world/vision.ts';
 import { rollShot } from './combat-stats.ts';
 import { edgeDist, foeBld } from './foe-target.ts';
+import { beginAttack } from './melee.ts';
 import { fireAtBld } from './proj-foe.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uHeading } from './unit-orders.ts';
@@ -51,9 +52,7 @@ function steer(s: Soldier, x: number, z: number, dt: number): void {
 function attack(s: Soldier, b: Building, dt: number): void {
   const want = Math.atan2(b.x - s.x, b.z - s.z);
   s.yaw = lerpAngle(s.yaw, want, Math.min(1, dt * SOLDIER.turn));
-  s.vx *= SOLDIER.aimBrake;
-  s.vz *= SOLDIER.aimBrake;
-  s.mode = ANIM.attack;
+  beginAttack(s);
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   s.cd = rearm(s.cd, soldierRate(s), dt);
   s.shotT = 0;

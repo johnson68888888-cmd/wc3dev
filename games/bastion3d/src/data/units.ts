@@ -3,7 +3,6 @@ import { withKeys } from '@wc3dev/core';
 import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
 import { VITALS, type Vitals } from './vitals.ts';
-
 export interface UnitDef extends Vitals {
   key: UnitKey;
   name: string;
@@ -140,7 +139,7 @@ const TABLE = {
     wood: 40,
     pop: 3,
     hp: 520,
-    range: 1.8,
+    range: 2.36,
     sight: 15,
     dmg: 28,
     rate: 0.82,
@@ -163,7 +162,7 @@ const TABLE = {
     wood: 40,
     pop: 3,
     hp: 620,
-    range: 1.85,
+    range: 2.5,
     sight: 16,
     dmg: 32,
     rate: 1,
@@ -240,6 +239,7 @@ export type UnitKey = keyof typeof TABLE;
 const V: Record<UnitKey, Vitals> = VITALS;
 const KEYED = withKeys(TABLE) as Record<UnitKey, Omit<UnitDef, keyof Vitals>> as Record<UnitKey, UnitDef>;
 for (const k of Object.keys(KEYED) as UnitKey[]) KEYED[k] = unitDef({ ...KEYED[k], ...V[k] });
+export const WINDUP: Partial<Record<UnitKey, number>> = { blademaster: 0.398, lichking: 0.4667 };
 export const UDEF: Readonly<Record<UnitKey, UnitDef>> = KEYED;
 /** Behaviour every soldier shares (body radius, path clearance, melee acquire, guard post, motion feel & shots). */
 export const SOLDIER = {

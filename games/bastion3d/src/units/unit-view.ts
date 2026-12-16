@@ -175,7 +175,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
   heroCastStep(dt);
   heroGlowU.value = heroGlow();
   for (const c of allSolCrowds) c.begin();
-  glbHeroesBegin(gdt);
+  glbHeroesBegin(gdt, a, SIM_HZ);
   ringN.own = ringN.ai = ringN.enemy = 0;
   footstepsFrame();
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, dt, a, lag);

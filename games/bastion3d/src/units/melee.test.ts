@@ -2,11 +2,13 @@
 // trees.
 import { beforeEach, expect, test } from 'vitest';
 import { placeBuilding } from '../buildings/buildings.ts';
-import { ZTYPE } from '../data/zombies.ts';
+import { guardOffset, guardReach, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { dummy, freshGame, openGround, runSim } from '../dev/test-fixtures.ts';
+import { ANIM } from '../sim/anim-mode.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
+import { seedSim } from '../sim/sim-rng.ts';
 import { computeFlow } from '../world/flow.ts';
 import { CELL, cellIdx, gBlock } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -21,6 +23,36 @@ beforeEach(() => {
   openGround(X(), ZZ(), 12);
   computeFlow();
 });
+
+test.each([
+  ['blademaster', ZTYPE.runner, ZRANK.elite, 1.27],
+  ['lichking', ZTYPE.fat, ZRANK.champion, 2.04],
+] as const)(
+  '%s plants before striking, and the opposing guard connects at its scaled reach',
+  (key, type, rank, scale) => {
+    seedSim(8); // exercise a connecting strike, not a runner dodge
+    const s = uSpawn(key, X(), ZZ() - 3);
+    s.yaw = 0;
+    s.cd = 0;
+    const i = dummy(X(), ZZ() + 3, type);
+    Z.sc[i] = scale;
+    Z.rank[i] = rank;
+    Z.vr[i] = 0.54;
+    const base = ZT[type];
+    const gap = () => Math.hypot(s.x - Z.x[i], s.z - Z.z[i]);
+    const range = guardReach(rank, scale, base.rad);
+    expect(runSim(2, () => s.mode === ANIM.attack)).toBe(true);
+    expect(Z.hp[i]).toBe(Z.mhp[i]);
+    expect(s.cd).toBeGreaterThan(0.25);
+    expect(runSim(1, () => s.shotT === 0)).toBe(true);
+    expect(Z.hp[i]).toBeLessThan(Z.mhp[i]);
+    expect(gap()).toBeLessThanOrEqual(s.def.range + base.rad);
+    expect(runSim(2, () => s.hp < s.def.hp)).toBe(true);
+    expect(gap()).toBeGreaterThan(range - 0.43);
+    expect(gap()).toBeLessThanOrEqual(range);
+    expect((Z.mt[i] / base.atk + guardOffset(rank, Z.vr[i])) % 1).toBeCloseTo(ZOMBIE.hitAt, 3);
+  },
+);
 
 test('a zombie with a building between it and its target hits the building', () => {
   const b = placeBuilding('saw', X(), ZZ(), true);

@@ -1,6 +1,7 @@
 // Resample the two sword poses offline. Solve each arm from the shared hilt trajectory in metres.
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { GLB_HEROES } from '../../src/data/hero-glb.ts';
+import { brace } from './king-plant.mjs';
 import { bend, world } from './mixamo-fit.mjs';
 import { curl } from './mixamo-grip.mjs';
 import { mq, pos, rot } from './mixamo-source.mjs';
@@ -50,50 +51,46 @@ function plant(rig, coil, drive) {
     const pole = knee.sub(hip);
     return { names, ankle, pole: pole.addScaledVector(line, -pole.dot(line)) };
   });
-  const shift = new Vector3(
-    -0.048 * coil + 0.075 * drive,
-    -0.019 * coil - 0.135 * drive,
-    -0.068 * coil + 0.138 * drive,
-  );
+  const shift = new Vector3(-0.095 * coil + 0.11 * drive, -0.048 * coil - 0.176 * drive, -0.104 * coil + 0.185 * drive);
   shift.applyQuaternion(rot(pelvis.getParentNode()).invert());
   pelvis.setTranslation(shift.add(new Vector3(...pelvis.getTranslation())).toArray());
   const frame = { pose: new Map() };
-  world(rig, frame, 'pelvis', mq(0, -0.16 * coil + 0.17 * drive).multiply(rot(pelvis)));
+  world(rig, frame, 'pelvis', mq(0, -0.36 * coil + 0.36 * drive).multiply(rot(pelvis)));
   for (const leg of feet) bend(rig, frame, leg.names, leg.ankle, leg.pole);
   const neck = rig.byName.get('neck');
   neck.setRotation(
-    new Quaternion(...neck.getRotation()).multiply(mq(0.16 * coil - 0.23 * drive, 0.3 * coil - 0.24 * drive)).toArray(),
+    new Quaternion(...neck.getRotation()).multiply(mq(0.16 * coil - 0.23 * drive, 0.54 * coil - 0.5 * drive)).toArray(),
   );
 }
 function slash(rig, t, hit, walk) {
   const chest = rig.byName.get('chest');
   const up = Number.isFinite(hit) ? ease(t / (hit - 0.25)) : 0;
-  const down = ease((t - hit + 0.137) / 0.197);
-  const back = ease((t - hit - 0.29) / 0.72);
+  const down = ease((t - hit + 0.135) / 0.24);
+  const back = ease((t - hit - 0.34) / 0.706);
   const lift = up - down;
   const follow = down - back;
-  const press = ease((t - hit + 0.235) / 0.285);
+  const press = ease((t - hit + 0.275) / 0.31);
   const coil = up - press;
-  const drive = press - ease((t - hit - 0.19) / 0.69);
+  const drive = press - ease((t - hit - 0.27) / 0.74);
   if (Number.isFinite(hit)) plant(rig, coil, drive);
   const swing = walk ? Math.sin(2 * Math.PI * t) : 0;
   const body = rig.byName.get('spine');
   body.setRotation(
     new Quaternion(...body.getRotation())
-      .multiply(mq(-0.28 * coil + 0.42 * drive, -0.29 * coil + 0.24 * drive))
+      .multiply(mq(-0.23 * coil + 0.44 * drive, -0.46 * coil + 0.4 * drive, 0.13 * coil - 0.16 * drive))
       .toArray(),
   );
   const at = pos(chest).add(
     new Vector3(
-      -0.074 - 0.067 * lift + 0.163 * follow,
-      -0.28 + 0.77 * lift - 0.026 * follow + 0.023 * swing,
-      0.329 + 0.054 * lift + 0.16 * follow + 0.1 * (press - down),
+      -0.074 - 0.32 * lift + 0.31 * follow,
+      -0.28 + 0.645 * lift - 0.092 * follow + 0.023 * swing,
+      0.329 + 0.032 * lift + 0.106 * follow + 0.25 * (press - down),
     ),
   );
   const q = mq(
-    -0.58 - 1.88 * lift + 1.025 * follow + 0.05 * swing,
-    -0.44 + 0.58 * lift + 0.63 * follow,
-    -0.22 + 0.38 * lift,
+    -0.58 - 0.49 * lift + 1.078 * follow + 0.05 * swing,
+    -0.44 - 1.23 * lift + 1.263 * follow,
+    -0.22 - 0.47 * lift + 0.43 * follow,
   );
   const dir = new Vector3(0, 0, 1).applyQuaternion(q);
   const hands = ['r', 'l'].map((side) => {
@@ -220,7 +217,45 @@ function retainDirection(doc, clip, rig) {
   }
   write(doc, clip, s.getInput().getArray().slice(), new Map([[c, out]]));
 }
-
+// Drive both wrists to the same patch of ground, then release back into the captured recovery.
+export function kingSlam(doc) {
+  const root = doc.getRoot();
+  const bones = root.listSkins()[0].listJoints();
+  const byName = new Map(bones.map((n) => [n.getName(), n]));
+  const saved = bones.map((n) => n.getMatrix().slice());
+  const clip = root.listAnimations().find((a) => a.getName() === 'Attack');
+  const channels = clip.listChannels();
+  for (const c of channels) sample(c, 0);
+  const stance = new Map(['l', 'r'].map((s) => [s, rot(byName.get(`foot_${s}`))]));
+  const tracks = new Map(
+    channels
+      .filter((c) =>
+        c.getTargetNode().getName() === 'pelvis'
+          ? c.getTargetPath() === 'translation'
+          : /^(thigh|shin|foot|upperarm|forearm|hand)_/.test(c.getTargetNode().getName()) &&
+            c.getTargetPath() === 'rotation',
+      )
+      .map((c) => [c, []]),
+  );
+  const duration = Math.max(...clip.listSamplers().map((s) => s.getInput().getArray().at(-1)));
+  const times = Float32Array.from({ length: 181 }, (_, i) => (duration * i) / 180);
+  for (const [i, t] of times.entries()) {
+    for (const c of channels) sample(c, t);
+    const u = i / 180;
+    brace(byName, stance, u, ease);
+    const w = ease((u - 0.4) / 0.098) - ease((u - 0.524) / 0.133);
+    if (w > 0)
+      for (const side of ['l', 'r']) {
+        const sign = side === 'l' ? 1 : -1;
+        const keys = ['upperarm_', 'forearm_', 'hand_'].map((k) => k + side);
+        const target = pos(byName.get(keys[2])).lerp(new Vector3(sign * 0.215, 0.188, 1.05), w);
+        bend({ byName }, { pose: new Map() }, keys, target);
+      }
+    record(tracks);
+  }
+  for (const [i, b] of bones.entries()) b.setMatrix(saved[i]);
+  write(doc, clip, times, tracks);
+}
 function closeFists(doc, rig, bones) {
   const root = doc.getRoot();
   const ibm = root.listSkins()[0].getInverseBindMatrices();

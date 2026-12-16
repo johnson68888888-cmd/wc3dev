@@ -19,6 +19,7 @@ import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { G } from '../sim/game-state.ts';
+import { SIM_HZ } from '../sim/sim.ts';
 import { groundY } from '../world/heights.ts';
 import { zHiddenByFog } from '../world/vision.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
@@ -135,7 +136,7 @@ class PlagueKingView {
   }
 
   /** Advances skeletal mixer, stride-matched speed, footstep stomps, mouth plague breath, and rage/hit glow. */
-  update(dt: number, moved: number): void {
+  update(dt: number, moved: number, fraction = 0): void {
     const rage = BOSS.phase >= 3 ? 1 : 0;
     GU.uRage.value = rage;
     this.updateLook(rage);
@@ -145,6 +146,9 @@ class PlagueKingView {
     if (cur && (this.act === 'walk' || this.act === 'charge')) {
       const cfg = this.act === 'charge' ? BOSS_GLB.charge : BOSS_GLB.walk;
       cur.timeScale = clamp(moved / dt / cfg.natural, cfg.min, cfg.max);
+    }
+    if (cur && this.act === 'attack') {
+      cur.time = Math.max(0, Math.min(BOSS_DEF.attackDur, BOSS.t + fraction) - dt) * cur.timeScale;
     }
     this.mixer.update(dt);
     if (cur && (this.act === 'walk' || this.act === 'charge')) this.emitSteps(cur);
@@ -257,7 +261,7 @@ function follow(i: number, dt: number, a: number): void {
   V.z = z;
   boss.root.position.set(x, groundY(x, z), z);
   boss.root.rotation.y = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
-  boss.update(dt, moved);
+  boss.update(dt, moved, a / SIM_HZ);
   boss.hurt = Math.max(0, boss.hurt - dt * HURT.fade);
   if (G.time - Z.hitT[i] < HURT.window) boss.hurt = HURT.flash;
   bossHp.value = Z.hp[i] / Z.mhp[i];

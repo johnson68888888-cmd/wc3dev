@@ -29,7 +29,7 @@ import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zRowOf } from '../zomb
 import { bldAttackStep } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
-import { closeIn, meleeNearest, meleeOpen } from './melee.ts';
+import { beginAttack, closeIn, meleeContact, meleeNearest, meleeOpen } from './melee.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
@@ -98,7 +98,7 @@ const inRange = (s: Soldier, i: number): boolean => reaches(s, i, soldierRange(s
 
 /** Zombie row i is within `r` of s: ranged soldiers' reach follows the height difference, melee's doesn't. */
 const reaches = (s: Soldier, i: number, r: number): boolean =>
-  s.def.melee ? hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= r + ZT[Z.type[i]].rad : zInReach(s.x, s.z, r, i);
+  s.def.melee ? meleeContact(s, i, r) : zInReach(s.x, s.z, r, i);
 
 /** Distance within which `s` picks a target: its range, or for a melee unit that can walk or guards its post on
  *  stop, the wider acquire radius. */
@@ -166,9 +166,7 @@ function shotPick(s: Soldier): number {
 function shoot(s: Soldier, dt: number, zi: number): void {
   const want = Math.atan2(Z.x[zi] - s.x, Z.z[zi] - s.z);
   s.yaw = lerpAngle(s.yaw, want, Math.min(1, dt * SOLDIER.turn));
-  s.vx *= SOLDIER.aimBrake;
-  s.vz *= SOLDIER.aimBrake;
-  s.mode = ANIM.attack;
+  beginAttack(s);
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   const sniper = s.def.key === 'sniper';
   s.cd = rearm(s.cd, soldierRate(s), dt);

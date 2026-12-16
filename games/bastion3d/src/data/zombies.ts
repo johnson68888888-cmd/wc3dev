@@ -158,6 +158,18 @@ export const ZOMBIE = {
   squeezeAfter: 3,
   squeezeFor: 1.5,
 } as const satisfies Record<string, number>;
+/** Forward reach at the baked contact pose (metres before instance scaling). */
+export function guardReach(rank: number, scale: number, rad: number): number {
+  if (rank === ZRANK.elite) return 1.64 * scale + 0.32;
+  if (rank === ZRANK.champion) return 1.28 * scale + 0.35;
+  return rad + ZOMBIE.reachSoldier;
+}
+/** Give both armed guards a full windup. Bias past the tick boundary to cover float32 timer rounding. */
+export function guardOffset(rank: number, variation: number): number {
+  if (rank === ZRANK.elite) return 0.05001;
+  if (rank === ZRANK.champion) return 0.15001;
+  return variation;
+}
 /** Boss behaviour. Timings match the boss animation (boss-poses.ts, data/boss-anim.ts): the view plays what the sim
  *  decides. */
 export const BOSS_DEF = {
@@ -166,10 +178,12 @@ export const BOSS_DEF = {
   /** seconds: attack and roar length, impact / roar moment inside them */
   attackDur: 2.4,
   roarDur: 2.8,
-  impactAt: 1.1,
+  impactAt: 1.2,
   roarAt: 0.45,
   /** impact centre in front of the boss, m, and its radius */
-  reach: 5.31,
+  reach: 2.83,
+  /** The planted torso is narrower than the crowd collision hull. */
+  torso: 1.01,
   impactR: 3.8,
   /** soldiers closer than this get attacked; buildings within `bldReach` of the body */
   solReach: 4.2,

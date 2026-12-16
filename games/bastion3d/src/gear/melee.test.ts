@@ -22,6 +22,7 @@ import { G } from '../sim/game-state.ts';
 import { gearGain } from '../units/power.ts';
 import { strike } from '../units/projectiles.ts';
 import { onHitBreakdown } from '../units/stat-breakdown.ts';
+import { SOL } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
 import { type Gear, gearSlot, rollGear, rollGrowth, rollSetPiece } from './gear.ts';
 import { fitEarlyGear } from './pools.ts';
@@ -122,8 +123,12 @@ test.each(['splash', 'recovery'] as const)('%s changes a live blow, power and bo
   const before = hero.hp;
   const j = dummy(hero.x + 1, hero.z + 1, ZTYPE.walker);
   const i = dummy(hero.x + 1, hero.z, ZTYPE.walker);
+  // Exclude allied arrows and counter-hits during the new sword windup.
+  for (const ally of SOL) if (ally !== hero) ally.cd = 2;
+  Z.stun[i] = Z.stun[j] = 2;
   expect(command({ t: 'halt', kind: 'hold', ids: [hero.id] })).toBe('');
-  expect(runSim(1, () => loss(i) > 0 || loss(j) > 0)).toBe(true);
+  expect(runSim(1, () => hero.shotT === 0)).toBe(true);
+  expect(Math.max(loss(i), loss(j))).toBeGreaterThan(0);
   if (k === 'splash') expect(Math.min(loss(i), loss(j))).toBeCloseTo(v);
   else expect(hero.hp).toBeGreaterThanOrEqual(before + v);
 });

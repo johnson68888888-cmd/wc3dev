@@ -79,7 +79,8 @@ function accent(e: THREE.Euler, key: ActorKey, bone: string, k: number, sign: nu
   else e.set(roll * k * 0.44, 0, sign * roll * k);
 }
 export function shapeClips(clips: THREE.AnimationClip[], key: ActorKey): void {
-  for (const clip of clips) if (clip.name === 'Idle' || clip.name === 'Attack') shapeClip(clip, key);
+  for (const clip of clips)
+    if (clip.name === 'Idle' || (clip.name === 'Attack' && key !== 'king')) shapeClip(clip, key);
 }
 /** Shared by the skill rig and the review stage. Brighten only the painted runes around contact. */
 export function heroFlare(time: number, hit: number): number {

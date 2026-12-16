@@ -9,7 +9,7 @@ import { HORDE_DUST } from '../data/horde-dust.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
 import { ZSTATUS_POSE, ZSTYLE } from '../data/zombie-pose.ts';
-import { ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { guardOffset, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { fxDust, R } from '../fx/particles.ts';
 import { Silk } from '../fx/silk.ts';
@@ -167,6 +167,9 @@ function zVariant(type: number, i: number): number {
   return rv >= 0 ? rv : ZVAR_COMMON[type] > 1 && Z.vr[i] > 0.5 ? 1 : 0;
 }
 
+function armed(rank: number): boolean {
+  return rank === ZRANK.elite || rank === ZRANK.champion;
+}
 /** Motion style (ZSTYLE) packed into aBlend.y so each zombie archetype walks and attacks distinctly. */
 function zombieStyle(type: number, rank: number): number {
   if (rank === ZRANK.ram) return ZSTYLE.ram;
@@ -219,6 +222,10 @@ function zDraw(i: number): void {
   m.mt = Z.mode[i] === ANIM.idle ? 1 / Z_TRACKS[track].seconds : mt;
   m.b3 = track;
   m.vr = Z.vr[i];
+  if (m.mode === ANIM.attack && armed(Z.rank[i])) {
+    m.mt = Z.mt[i] + fv.a / SIM_HZ;
+    m.vr = guardOffset(Z.rank[i], m.vr);
+  }
   zTint(i, dead, m);
   m.b0 = dead ? 0 : Math.max(0, 1 - (G.time - fv.lag - Z.hitT[i]) / ZV.flashT);
   m.b1 = zombieStyle(type, Z.rank[i]);

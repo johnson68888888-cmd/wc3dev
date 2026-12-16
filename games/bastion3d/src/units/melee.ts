@@ -2,22 +2,42 @@
 // is left alone, or both would push at the obstacle for good. No three / DOM.
 
 import { hypot, lerpAngle } from '@wc3dev/core';
-import { SOLDIER } from '../data/units.ts';
-import { ZT } from '../data/zombies.ts';
+import { SOLDIER, WINDUP } from '../data/units.ts';
+import { BOSS_DEF, ZT, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { losFree } from '../world/flow.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { Z } from '../zombies/zombies.ts';
-import { soldierRange } from './stat-mods.ts';
+import { soldierRange, soldierRate } from './stat-mods.ts';
 import type { Soldier } from './units.ts';
 import { zNearestExcept } from './z-nearest.ts';
+
+/** Plant the feet on entry. Only a fresh attack must wait for the raised blade. */
+export function beginAttack(s: Soldier): void {
+  const windup = WINDUP[s.def.key];
+  if (windup) {
+    if (s.mode !== ANIM.attack) s.cd = Math.max(s.cd, windup * soldierRate(s));
+    s.vx = 0;
+    s.vz = 0;
+  } else {
+    s.vx *= SOLDIER.aimBrake;
+    s.vz *= SOLDIER.aimBrake;
+  }
+  s.mode = ANIM.attack;
+}
+
+export function meleeContact(s: Soldier, i: number, range: number): boolean {
+  const type = Z.type[i];
+  const body = type === ZTYPE.boss && WINDUP[s.def.key] ? BOSS_DEF.torso : ZT[type].rad;
+  return hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= range + body;
+}
 
 let asking: Soldier;
 const open = (i: number): boolean => meleeOpen(asking, i);
 
 /** Melee unit `s` can hit zombie row i from here, or walk straight up to it. */
 export const meleeOpen = (s: Soldier, i: number): boolean =>
-  hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= soldierRange(s) + ZT[Z.type[i]].rad || losFree(s.x, s.z, Z.x[i], Z.z[i]);
+  meleeContact(s, i, soldierRange(s)) || losFree(s.x, s.z, Z.x[i], Z.z[i]);
 
 /** Nearest zombie within `r` that melee unit `s` can walk straight at, or -1. */
 export function meleeNearest(s: Soldier, r: number): number {

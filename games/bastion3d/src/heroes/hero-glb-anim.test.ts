@@ -49,6 +49,16 @@ function makeHarness(key: GlbHeroKey, over: Partial<HeroGlbIn> = {}) {
 
 const sum = (w: Float32Array): number => w.reduce((acc, v) => acc + v, 0);
 
+it.each(['blademaster', 'lichking'] as const)('%s lands on the damage tick at modified attack speed', (key) => {
+  const h = makeHarness(key, { mode: ANIM.attack, rate: 0.63, cd: 0.22 });
+  const index = h.a.idx.Attack;
+  expect(h.a.t[index]).toBeLessThan(h.spec.attack.hit);
+  h.k.shotT = 0;
+  h.k.cd = 0.63;
+  h.run(1, 1 / 30);
+  expect(h.a.t[index]).toBeCloseTo(h.spec.attack.hit, 5);
+});
+
 describe('frost knight clip choice', () => {
   it('shows the initial clip at once with weights summing to 1 on both layers', () => {
     const { spec, a } = makeHarness('lichking', { mode: ANIM.move, speed: GLB_HEROES.lichking.walk.natural });

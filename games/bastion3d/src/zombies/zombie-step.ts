@@ -4,7 +4,7 @@ import { hypot, lerpAngle } from '@wc3dev/core';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
 import { SKILL } from '../data/skills.ts';
-import { ZOMBIE, type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
+import { guardOffset, guardReach, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
@@ -152,7 +152,7 @@ function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolea
   const ex = tg.x - Z.x[i];
   const ez = tg.z - Z.z[i];
   const d = hypot(ex, ez) + 1e-6;
-  if (d < T.rad + ZOMBIE.reachSoldier) steer.atkU = tg;
+  if (d < guardReach(Z.rank[i], Z.sc[i], T.rad)) steer.atkU = tg;
   else {
     const c = stuckAt(i, T, tg);
     if (c >= 0) {
@@ -244,17 +244,20 @@ function attack(i: number, dt: number, T: ZombieType): void {
     Z.mode[i] = ATTACK;
     Z.mt[i] = 0;
   }
-  const u0 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
+  const rank = Z.rank[i];
+  const phase = guardOffset(rank, Z.vr[i]);
+  const u0 = (Z.mt[i] / T.atk + phase) % 1;
   Z.mt[i] += dt;
-  const u1 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
+  const u1 = (Z.mt[i] / T.atk + phase) % 1;
   if (u0 < ZOMBIE.hitAt && (u1 >= ZOMBIE.hitAt || u1 < u0)) {
     if (steer.atkU) {
       blowOn(steer.atkU, T.dmg * zPow(i), T.atkType, Z.f[i]);
       frostArmorHit(steer.atkU, i);
     } else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key), T.atkType, Z.f[i]);
   }
-  Z.vx[i] *= ZOMBIE.atkBrake;
-  Z.vz[i] *= ZOMBIE.atkBrake;
+  const brake = rank === ZRANK.elite || rank === ZRANK.champion ? 0 : ZOMBIE.atkBrake;
+  Z.vx[i] *= brake;
+  Z.vz[i] *= brake;
 }
 
 function walk(i: number, dt: number, T: ZombieType): void {
