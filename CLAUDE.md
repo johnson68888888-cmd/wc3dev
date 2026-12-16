@@ -56,6 +56,17 @@ Keep the native GLB at its original texture size. Record actual triangles, file 
 Simplify and bake separately to the character's runtime budget. Walker B8's preview used 6,040 triangles and
 a 1536 × 1536 base color map.
 
+### Bastion3d building materials
+
+Use the command centre's **B** preview as the reference for future buildings. Keep 2K PBR textures
+(`texture_quality=standard`) on the simplified game mesh. Budget triangles per building. The command centre
+uses 88,568 triangles in this preview.
+
+- Bake ambient occlusion on the final mesh. Preserve local contrast and adjust normals at gameplay distance.
+- Tune roughness, metalness and emission per surface. Fit masks to each building's materials and light sources.
+  The command centre's brass gear mask and furnace glow are specific to that model.
+- Review in the game on WebGPU at normal zoom and close up with matching camera, lighting and render scale.
+
 ## 3. Layout
 
 ```
