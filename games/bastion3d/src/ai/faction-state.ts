@@ -31,6 +31,8 @@ export interface Deputy {
   /** Sampling phase and last publicly announced wave directions. */
   cursor: number;
   sides: number;
+  /** the city plan phase it works on (data/city-plan.ts), set each L3+ think */
+  stage: number;
   /** index into DEPUTY.keeps: the reserve it never spends below */
   keep: number;
   ruins: Ruin[];
@@ -117,6 +119,7 @@ const freshDeputy = (): Deputy => ({
   reviewing: false,
   cursor: 0,
   sides: 0,
+  stage: 0,
   keep: DEPUTY.keepDefault,
   ruins: [],
   scope: 'buildings',
