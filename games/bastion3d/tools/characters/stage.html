@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Local WebGPU model and pose inspector, bundled by preview.mjs. -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>尸潮孤城 · 角色动作预览</title>
+<style>
+:root{--brass:#c8a668;--paper:#ede4d5;--ink:#141716;--line:#60533f;--soft:#acaea4}
+body{margin:0;background:radial-gradient(ellipse at 52% 38%,#414747,#161c20 77%);color:var(--paper);font:15px "Microsoft YaHei",sans-serif;overflow:hidden}
+canvas{display:block}
+header,footer{position:fixed;display:flex;align-items:center;gap:10px}
+header{top:22px;left:26px}
+footer{bottom:23px;left:50%;transform:translateX(-50%)}
+strong{font:600 21px SimSun,serif;color:var(--brass);letter-spacing:2px}
+select,button{background:var(--ink);color:var(--paper);padding:9px 15px;border:1px solid var(--line);border-radius:3px;cursor:pointer;font:inherit;white-space:nowrap}
+button:hover,button[aria-pressed=true],select:hover{color:var(--brass);border-color:var(--brass)}
+p{position:fixed;right:25px;top:17px;color:var(--soft);pointer-events:none}
+@media(max-width:950px){p{display:none}}
+</style>
+</head>
+<body>
+<header><strong>尸潮孤城</strong><select aria-label="角色"></select><span id="note"></span></header>
+<p>拖动旋转　滚轮缩放　右键平移</p>
+<footer>
+<button type="button" value="3">待机</button><button type="button" value="0">行走</button><button type="button" value="1">攻击</button><button type="button" value="2">倒地</button>
+<button type="button" id="pause">暂停</button><button type="button" id="reset">视角复位</button>
+</footer>
+<script type="application/json" id="actors">"__DATA__"</script>
+<script type="module">/*__CODE__*/</script>
+</body></html>

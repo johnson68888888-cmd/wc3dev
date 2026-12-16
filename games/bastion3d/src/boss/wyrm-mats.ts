@@ -1,4 +1,4 @@
-// Frost Wyrm (冰霜巨龙) effect materials: the blazing soul-core and the dual-layer Frost Breath (the body is the Hunyuan
+// Frost Wyrm (冰霜巨龙) effect materials: the blazing soul-core and the dual-layer Frost Breath (the body is the Tripo
 // GLB, wyrm-glb.ts).
 import { fbm, sstep, uRgb } from '@wc3dev/render';
 import { abs, atan, mix, normalView, positionGeometry, pow, sin, smoothstep, uniform, vec3, vec4 } from 'three/tsl';

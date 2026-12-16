@@ -5,6 +5,9 @@ import type { Vec3 } from '@wc3dev/procgeo';
 import { describe, expect, test } from 'vitest';
 import { ZOMBIE_HEAVY_SLAM, ZOMBIE_SWIPE } from '../data/zombie-pose.ts';
 import { ZTYPE } from '../data/zombies.ts';
+import { firebearerGeo } from '../units/firebearer-model.ts';
+import { guardsmanGeo } from '../units/guardsman-model.ts';
+import { rangerGeo, sniperGeo } from '../units/soldier-models.ts';
 import { ZGEO } from './crowd-models.ts';
 import { FPIV } from './fatty-model.ts';
 
@@ -38,7 +41,7 @@ describe.each([
 ])('$file', ({ file, type, piv, attack: H }) => {
   const { glb, index, count, floats, bytes, end } = readModel(file);
   test('one textured near mesh fits the previous near budget', () => {
-    expect(glb.images).toHaveLength(1);
+    expect(glb.images).toHaveLength(2);
     expect(index.count).toBeLessThanOrEqual(ZGEO[type][0].hi.getIndex()?.count ?? 0);
     for (const key of ['NORMAL', 'TEXCOORD_0']) floats(key);
   });
@@ -78,4 +81,54 @@ describe.each([
     }
     expect(longest).toBeLessThan(piv[2][0]);
   });
+});
+
+const actors = [
+  ['ranger-unit', rangerGeo],
+  ['sniper', sniperGeo],
+  ['guardsman', guardsmanGeo],
+  ['firebearer', firebearerGeo],
+  ['walker-b', ZGEO[0][1].hi],
+  ['camp-leader', ZGEO[0][2].hi],
+  ['bloat', ZGEO[0][3].hi],
+  ['ram', ZGEO[0][4].hi],
+  ['runner', ZGEO[1][0].hi],
+  ['elite', ZGEO[1][1].hi],
+  ['camp-leader', ZGEO[2][1].hi],
+  ['champion', ZGEO[2][2].hi],
+] as const;
+test.each(actors)('%s keeps its near budget, rig and rigid attachments', (name, geo) => {
+  const { glb, index, count, floats } = readModel(`${name}.glb`);
+  expect(glb.images).toHaveLength(2);
+  expect(glb.meshes[0].primitives).toHaveLength(1);
+  expect(index.count).toBeLessThanOrEqual(geo.getIndex()?.count ?? 0);
+  const part = floats('_PART');
+  const blend = floats('_BLEND');
+  const rigid = new Set<number>();
+  let invalid = 0;
+  for (let i = 0; i < count; i++) {
+    const a = part(i);
+    const b = blend(i);
+    const weight = blend(i, 1);
+    if (
+      !Number.isInteger(a) ||
+      !Number.isInteger(b) ||
+      a < 0 ||
+      b < 0 ||
+      a > 10 ||
+      b > 10 ||
+      !(weight >= 0 && weight <= 1)
+    )
+      invalid++;
+    if (a === b && weight === 0 && a !== 0) rigid.add(a);
+  }
+  expect(invalid).toBe(0);
+  const armed = ['ranger-unit', 'sniper', 'guardsman', 'firebearer', 'ram'].includes(name);
+  expect(rigid.has(6)).toBe(armed);
+  expect(rigid.has(7)).toBe(name === 'guardsman');
+});
+test('wyrm keeps its animated node and triangle budget', () => {
+  const { glb, index } = readModel('frost-wyrm.glb');
+  expect(glb).toMatchObject({ nodes: [{ name: 'lod0' }] });
+  expect(index.count).toBeLessThanOrEqual(30000);
 });

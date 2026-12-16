@@ -1,4 +1,4 @@
-// The Hunyuan frost wyrm: one painted GLB mesh (unrigged), baked so +z is forward and the origin sits where the wings
+// The Tripo frost wyrm: one painted GLB mesh (unrigged), baked so +z is forward and the origin sits where the wings
 // meet the spine. Wings, tail and neck bend in the vertex stage from four uniforms (wyrm-view.ts drives them).
 import { uRgb } from '@wc3dev/render';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -28,20 +28,20 @@ import wyrmUrl from '../assets/models/frost-wyrm.glb?url';
  */
 export const WYRM_BODY = {
   length: 7,
-  origin: { y: 0.737, z: 0.529 },
+  origin: { y: 0.48, z: 0.72 },
   /** |x| where the wing leaves the body; the wing bends around this line */
-  shoulder: 0.48,
+  shoulder: 0.84,
   /** distance past the shoulder of the wrist joint, where the outer wing starts to lag */
   wrist: [1.3, 2.3],
   /** z where the tail starts (it sways more toward the tip at `tailEnd`) */
   tail: -1.29,
-  tailEnd: -3.7,
+  tailEnd: -4.7,
   /** z where the neck starts; it dips to breathe */
-  neck: 1.2,
+  neck: 0.85,
   /** maw, root frame */
-  mouth: [0, -0.2, 3.2],
+  mouth: [0, 0.8, 1.95],
   /** the glowing soul-core inside the ribcage */
-  core: { at: [0, -0.45, 0.25], r: 0.24 },
+  core: { at: [0, -0.55, 0.7], r: 0.24 },
 } as const;
 
 /** Per-frame pose: wing beat and lagging outer wing (sin of the flap phase), tail phase (rad), breath opening 0–1,
@@ -74,8 +74,9 @@ const bend = Fn(() => {
         .sub(0.18)
         .mul(smoothstep(B.wrist[0], B.wrist[1], u)),
     );
-  const [wx, wy] = rot(u, p.y, wing);
-  const [nx, ny] = rot(n.x.mul(side), n.y, wing);
+  const flap = wing.mul(smoothstep(-1.2, -0.2, p.y)).mul(smoothstep(-0.9, 0, p.z));
+  const [wx, wy] = rot(u, p.y, flap);
+  const [nx, ny] = rot(n.x.mul(side), n.y, flap);
   const t = smoothstep(-B.tail, -B.tailEnd, p.z.negate());
   const ph = WYRM_POSE.tail.sub(t.mul(2.6));
   const dip = WYRM_POSE.open.mul(-0.3).mul(smoothstep(B.neck, B.neck + 0.8, p.z));
@@ -109,18 +110,21 @@ const floats = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): TH
   return new THREE.BufferAttribute(out, a.itemSize);
 };
 
-/** Model frame (head toward -x, wings along z) to the game's (+z forward), `WYRM_BODY.origin` at 0, `length` long. */
+/** B8 is already +z forward. Put `WYRM_BODY.origin` at 0, `length` long. */
 function bake(src: THREE.Mesh, into: THREE.BufferGeometry): void {
   const g = new THREE.BufferGeometry();
   for (const name of ['position', 'normal', 'uv'] as const)
     g.setAttribute(name, floats(src.geometry.getAttribute(name)));
   g.setIndex(src.geometry.index);
   g.applyMatrix4(src.matrixWorld);
-  g.rotateY(Math.PI / 2);
   g.computeBoundingBox();
   const b = g.boundingBox as THREE.Box3;
   const o = WYRM_BODY.origin;
-  g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + (b.max.y - b.min.y) * o.y), -(b.min.z + (b.max.z - b.min.z) * o.z));
+  g.translate(
+    -(b.min.x + b.max.x) / 2 + 0.044 * (b.max.x - b.min.x),
+    -(b.min.y + (b.max.y - b.min.y) * o.y),
+    -(b.min.z + (b.max.z - b.min.z) * o.z),
+  );
   const k = WYRM_BODY.length / (b.max.z - b.min.z);
   g.scale(k, k, k);
   for (const name of ['position', 'normal', 'uv'] as const) into.setAttribute(name, g.getAttribute(name));

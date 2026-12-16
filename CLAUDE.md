@@ -53,8 +53,10 @@ A-pose on a plain background (B8 used a 1122 × 1402 PNG). Use `tripo_image_to_m
 - `texture=true`, `texture_quality=standard` (2K), `pbr=true`, `delight=true`. Leave part generation off.
 
 Keep the native GLB at its original texture size. Record actual triangles, file size and generation time.
-Simplify and bake separately to the character's runtime budget. Walker B8's preview used 6,040 triangles and
-a 1536 × 1536 base color map.
+Follow [the character workflow](games/bastion3d/tools/characters/README.md) for source layout, per-actor budgets,
+baking, binding, pose review and installation. Generate carried props separately. Remove duplicate equipment from
+the character reference first. Repack from the bake when only attachment transforms or joint weights change.
+Keep preview-only characters out of the game bundle until their role is approved.
 
 ### Bastion3d building materials
 

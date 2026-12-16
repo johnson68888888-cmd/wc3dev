@@ -1,0 +1,34 @@
+# Bastion3d character workflow
+
+1. Pick one full-body A-pose per actor. Compare front, side and back silhouettes. Use a clean reference without
+   carried gear. Generate each moving prop once. For a back carry, change the socket of that same prop.
+2. Estimate credits before submitting through Tripo MCP. Use the B8 settings in the root CLAUDE.md.
+   Record the chosen image, task and export IDs, elapsed time, triangles, bytes and SHA-256. Keep raw GLBs outside Git.
+3. Set `$batch` to the absolute batch path with `models/<id>.glb` and `inputs.json` (array of {id, name, title}).
+   Use one indexed mesh per input, +X forward, Y up, with UVs, normals and 2K colour and metallic-roughness maps.
+   Run from the repo root after npm ci. Art tools used here are Blender 5.3 and @gltf-transform/cli 4.5.1 with sharp.
+
+```powershell
+$env:GLTF_TOOLS = Join-Path (npm root -g) '@gltf-transform/cli'
+$env:BLENDER = 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
+$tools = 'games/bastion3d/tools/characters'
+node "$tools/prepare.mjs" $batch 02C
+node "$tools/preview.mjs" "$batch/Runtime"
+```
+
+4. `prepare` runs decode, remesh, unwrap, projection and packing. Pass actor IDs separated by spaces or omit for all.
+   02C includes E3B and E4A. Other sets are 00C + E1B, 01A + E2A, 03C + E5C and 15B + E6A.
+   Edit `profiles.mjs` for each silhouette. Coordinates use the longest dimension as one unit, feet at Y=0, +Z forward.
+   Check palm centres and two separate hands below the elbows. Adjust masks for capes, wings or fused limbs.
+   Each body has a 1536 px colour tile, props use 768 px tiles, 09B and 19C use 2048 px. Material maps are smaller.
+   For a weight or socket change run `node "$tools/pack.mjs" "$batch/Runtime" 02C`, then rerun preview.
+   Rebuild with prepare when the source, mesh budget, tile size or projection changes.
+5. Open `Runtime/动作预览.html` on a real WebGPU device. Inspect grips, raised arms, coat tails, foot contact and
+   the fall from several angles. The shader reads _PART and _BLEND. Generic GLB viewers show the rest pose.
+   09B uses the wyrm shader. 19C stays in preview with a custom stance on the heavy rig. Keep the plague king.
+6. Copy only reviewed GLBs from `Runtime/packed/` to `games/bastion3d/src/assets/models/`. Keep 04–08 as shipped.
+   Update soldier-glb or crowd-glb and the pose preview for new types. Match ZGEO variant order and retain distant LODs
+   and shadow proxies. Check the in-game lights, team tint, normal zoom, close-up and attack in addition to the studio.
+7. Run `npx vitest run games/bastion3d/src/zombies/crowd-glb.test.ts`, `npm run check` and `npm run build`.
+   `$env:PERF='1'` then `npx playwright test games/bastion3d/e2e/smoke.spec.ts games/bastion3d/e2e/shots.spec.ts`.
+   Rebuild the offline client per CONTRIBUTING.md and follow the local GPU rule in CLAUDE.md.

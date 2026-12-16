@@ -63,7 +63,7 @@ import { EV } from '../sim/events.ts';
 import { newGame } from '../sim/game.ts';
 import { G, gameOver } from '../sim/game-state.ts';
 import { replayGame, SIM_HZ, simStep } from '../sim/sim.ts';
-import { uRender } from '../units/unit-view.ts';
+import { loadSoldierModels, uRender } from '../units/unit-view.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { nightView } from '../weather/night-view.ts';
 import { weatherStep } from '../weather/weather-view.ts';
@@ -256,7 +256,9 @@ function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
   if (!opts.eager) await loadTick(32, '初始化显卡…');
-  models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb(), loadZombieModels()]).then(() => undefined);
+  models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb(), loadSoldierModels(), loadZombieModels()]).then(
+    () => undefined,
+  );
   void loadImage(ARMOR_DETAIL, armorDetailUrl);
   registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(gameBindings()) });
   mountHud(document.getElementById('hud') as HTMLElement);

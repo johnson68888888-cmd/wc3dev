@@ -1,4 +1,4 @@
-// Flying Frost Wyrm (冰霜巨龙) view & flight: the Hunyuan GLB body (wyrm-glb.ts) with banked turns and wingbeats posed
+// Flying Frost Wyrm (冰霜巨龙) view & flight: the Tripo GLB body (wyrm-glb.ts) with banked turns and wingbeats posed
 // through uniforms, a spinning soul-core in the ribcage, the dual-layer cryo beam & wisps.
 // Joins `scene` at module load (the body geometry fills in on load, before warmUp) so every shader compiles once.
 import { lerp, lerpAngle, TAU } from '@wc3dev/core';

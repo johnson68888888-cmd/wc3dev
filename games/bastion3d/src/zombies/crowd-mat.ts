@@ -17,7 +17,6 @@ import {
   sin,
   smoothstep,
   step,
-  texture,
   uniform,
   vec3,
 } from 'three/tsl';
@@ -30,9 +29,8 @@ type F = THREE.Node<'float'>;
 type Rgb = readonly [number, number, number];
 type CrowdKind = 'zombie' | 'runner';
 
-export interface CrowdMatOpts {
+interface CrowdMatOpts {
   kind: CrowdKind;
-  atlas?: THREE.Texture;
   /** pivots: waist, neck, shoulder L/R, hip L/R, elbow L/R, knee L/R, right hand grip */
   piv: readonly Vec3[];
   /** attack cycle (s) */
@@ -54,16 +52,11 @@ export interface CrowdMatOpts {
   unlit?: boolean;
 }
 
-function surfaceInputs(atlas?: THREE.Texture) {
-  const dye = attribute<'vec4'>('aTint', 'vec4').rgb;
-  const skin = atlas ? float(0) : attribute<'float'>('aSkin', 'float');
-  return { skin, tint: atlas ? dye.mul(texture(atlas).rgb) : dye };
-}
-
 /** Surface shading nodes driven by `aSkin`: 0 cloth, 1 skin (+ veins), 2 emissive glow, 3 PBR metal, 4 leather/wood. */
 function applyShading(m: THREE.MeshStandardNodeMaterial, o: CrowdMatOpts): void {
   const vary = uniform(o.vary ?? 1);
-  const { skin, tint } = surfaceInputs(o.atlas);
+  const skin = attribute<'float'>('aSkin', 'float');
+  const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
   const isSkin = step(0.5, skin).mul(step(skin, 1.5));
   const isGlow = step(1.5, skin).mul(step(skin, 2.5));
   const isMetal = step(2.5, skin).mul(step(skin, 3.5));
@@ -115,17 +108,13 @@ function applyShading(m: THREE.MeshStandardNodeMaterial, o: CrowdMatOpts): void 
 
 /** Standard material posed and shaded on the GPU; one per figure kind (pivots, gait and attack timing are uniforms). */
 export function crowdMat(o: CrowdMatOpts): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({ vertexColors: !o.atlas, roughness: o.rough ?? 0.78, metalness: 0 });
+  const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: o.rough ?? 0.78, metalness: 0 });
   const atk = uniform(o.atk);
   const runner = uniform(o.kind === 'runner' ? 1 : 0);
   if (o.unlit) m.lights = false;
-  m.positionNode = crowdPosition(
-    o.piv,
-    (A, anim) => {
-      zombiePose(A, anim, runner, atk);
-    },
-    { blend: !!o.atlas },
-  );
+  m.positionNode = crowdPosition(o.piv, (A, anim) => {
+    zombiePose(A, anim, runner, atk);
+  });
   applyShading(m, o);
   return m;
 }

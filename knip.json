@@ -1,0 +1,7 @@
+{
+  "workspaces": {
+    "games/bastion3d": {
+      "entry": ["tools/characters/{prepare,prep,bake,pack,preview,stage}.mjs"]
+    }
+  }
+}

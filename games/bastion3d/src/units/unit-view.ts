@@ -37,6 +37,7 @@ import { footstep, footstepsFrame } from './footstep-view.ts';
 import { guardPose, guardSwing } from './guard-pose.ts';
 import { GUARD_RIG, guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { selectionRing } from './selection-ring.ts';
+import { loadSoldierFigures } from './soldier-glb.ts';
 import { soldierMat } from './soldier-mat.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
 import { torchFrame } from './soldier-torch.ts';
@@ -54,6 +55,7 @@ const solCrowds: Record<CrowdKey, Crowd> = {
   guardsman: new Crowd(guardsmanGeo, HM.guard, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
   firebearer: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
 };
+export const loadSoldierModels = (): Promise<void> => loadSoldierFigures(solCrowds);
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
 

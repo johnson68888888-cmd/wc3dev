@@ -1,53 +1,43 @@
-// Install a textured near variant before warmup. Keep the instanced buffers and original shadow proxy.
+// Textured near appearances in ZGEO type/variant order. Both camp tiers share the spider matriarch.
 import { type Crowd, FIG_PIV } from '@wc3dev/figure';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type * as THREE from 'three/webgpu';
-import fattyUrl from '../assets/models/fatty.glb?url';
-import walkerUrl from '../assets/models/walker-a.glb?url';
-import { ZOMBIE_VIEW } from '../data/view.ts';
+import { uniform } from 'three/tsl';
+import bloat from '../assets/models/bloat.glb?url';
+import leader from '../assets/models/camp-leader.glb?url';
+import champion from '../assets/models/champion.glb?url';
+import elite from '../assets/models/elite.glb?url';
+import fatty from '../assets/models/fatty.glb?url';
+import ram from '../assets/models/ram.glb?url';
+import runner from '../assets/models/runner.glb?url';
+import walker from '../assets/models/walker-a.glb?url';
+import coat from '../assets/models/walker-b.glb?url';
 import { ZT, ZTYPE } from '../data/zombies.ts';
-import { type CrowdMatOpts, crowdMat } from './crowd-mat.ts';
+import { installFigure } from '../render/figure-glb.ts';
 import { FPIV } from './fatty-model.ts';
+import { zombiePose } from './zombie-pose.ts';
 
+const models = [
+  [walker, coat, leader, bloat, ram],
+  [runner, elite],
+  [fatty, leader, champion],
+];
+const rims = [
+  [0.06, 0.1, 0.045],
+  [0.1, 0.065, 0.04],
+  [0.06, 0.11, 0.04],
+] as const;
 export async function loadCrowdModels(crowds: Crowd[][]): Promise<void> {
-  await Promise.all([
-    install(crowds[ZTYPE.walker][0], walkerUrl, {
-      piv: FIG_PIV,
-      atk: ZT[ZTYPE.walker].atk,
-      ns: 7,
-      rim: [0.06, 0.1, 0.045],
-    }),
-    install(crowds[ZTYPE.fat][0], fattyUrl, {
-      piv: FPIV,
-      atk: ZT[ZTYPE.fat].atk,
-      ns: 4,
-      rim: [0.06, 0.11, 0.04],
-    }),
-  ]);
-}
-
-async function install(crowd: Crowd, url: string, look: Pick<CrowdMatOpts, 'piv' | 'atk' | 'ns' | 'rim'>) {
-  const { scene } = await new GLTFLoader().loadAsync(url);
-  const mesh = scene.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
-  const source = mesh.geometry;
-  const atlas = mesh.material.map;
-  if (!atlas || !source.index || !source.hasAttribute('_part') || !source.hasAttribute('_blend'))
-    throw Error('Missing zombie atlas or crowd rig');
-  const geo = crowd.geo;
-  geo.deleteAttribute('aSkin');
-  geo.deleteAttribute('color');
-  for (const key of ['position', 'normal', 'uv']) geo.setAttribute(key, source.getAttribute(key));
-  geo.setAttribute('aPart', source.getAttribute('_part'));
-  geo.setAttribute('aPart2', source.getAttribute('_blend'));
-  geo.setIndex(source.index);
-  geo.computeBoundingSphere();
-  crowd.mesh.material = crowdMat({
-    kind: 'zombie',
-    ...look,
-    atlas,
-    bump: 0.003,
-    vary: 0.22,
-    flash: ZOMBIE_VIEW.flash,
-  });
-  mesh.material.dispose();
+  await Promise.all(
+    models.flatMap((row, t) =>
+      row.map((url, i) => {
+        const run = uniform(t === ZTYPE.runner ? 1 : 0);
+        const atk = uniform(ZT[t].atk);
+        return installFigure(crowds[t][i], url, {
+          piv: t === ZTYPE.fat || url === leader ? FPIV : FIG_PIV,
+          pose: (a, m) => zombiePose(a, m, run, atk),
+          rim: rims[t],
+          zombie: true,
+        });
+      }),
+    ),
+  );
 }
