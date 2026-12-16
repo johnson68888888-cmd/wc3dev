@@ -74,6 +74,8 @@
 - 近景 4 种士兵和 9 种尸潮外观使用标准 glTF 蒙皮。工具和流程在 `games/bastion3d/tools/characters/README.md`。
   `figure-glb.ts` 加载模型，`skin-palette.ts` 把四段动作转为半精度矩阵贴图，同款角色实例化绘制。
   远景与阴影代理沿用 `packages/figure`、`soldier-pose.ts`、`zombie-pose.ts`。19C 哀恸天父仅供独立预览。
+  `tools/characters/takes.mjs` 保存每个角色的选段、命中帧和混合权重。重烘前按同目录 README 设置 MOTION_REFERENCE。
+  `ensemble.mjs` 从旧骨架的原始 GLB 重做上身动作，禁止叠烘。
   `clip-motion.ts` 在载入时细调旧英雄、食尸鬼和原尸王的上身动作，保留技能和命中时序。
 - 建筑用 `packages/kit` 部件拼装（`building-models.ts`、`tower-model.ts`、`wall-models.ts`、`altar-model.ts`）。
 - 代理模型的部件编号：躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6（挂在右前臂下）、前臂 + 手 L/R 7/8、

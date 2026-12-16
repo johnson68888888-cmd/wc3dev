@@ -219,6 +219,7 @@ function checkLoop({ bytes, end, glb }: Model, clip: Model['glb']['animations'][
     const view = glb.bufferViews[acc.bufferView];
     const base = end + 8 + (acc.byteOffset ?? 0) + (view.byteOffset ?? 0);
     const val = (i: number, k: number) => bytes.readFloatLE(base + i * (view.byteStride ?? size * 4) + k * 4);
+    if (size === 4) checkRotations(acc.count, val);
     if (clip.name === 'Die') {
       if (glb.nodes[ch.target.node].name === 'Root' && ch.target.path === 'translation')
         expect(val(acc.count - 1, 1)).toBeGreaterThan(0);
@@ -227,4 +228,22 @@ function checkLoop({ bytes, end, glb }: Model, clip: Model['glb']['animations'][
     for (let j = 0; j < size; j++) maxGap = Math.max(maxGap, Math.abs(val(0, j) - val(acc.count - 1, j)));
   }
   expect(maxGap).toBeLessThan(0.00001);
+}
+function checkRotations(count: number, value: (i: number, k: number) => number): void {
+  let drift = 0;
+  let minDot = 1;
+  for (let i = 0; i < count; i++) {
+    let dot = 0;
+    let length = 0;
+    for (let k = 0; k < 4; k++) {
+      const q = value(i, k);
+      length += q * q;
+      if (i) dot += q * value(i - 1, k);
+    }
+    drift = Math.max(drift, Math.abs(1 - length));
+    if (i) minDot = Math.min(minDot, dot);
+  }
+  expect(drift).toBeLessThan(1e-5);
+  // A turn greater than 45 degrees in one palette interval reads as a pop at normal speed.
+  expect(minDot).toBeGreaterThan(Math.cos(Math.PI / 8));
 }

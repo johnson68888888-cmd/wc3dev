@@ -1,5 +1,6 @@
 // Author standard glTF skins and uniformly sampled animation tracks for both DCC tools and GPU playback.
 import { Euler, Matrix4, Quaternion } from 'three/webgpu';
+import { ZOMBIE } from '../../src/data/zombies.ts';
 import { body } from './anatomy.mjs';
 import { dragon, flight, scaleWeights } from './dragon.mjs';
 import { support } from './ground.mjs';
@@ -46,6 +47,7 @@ function animation(doc, access, bones, name, seconds, sample) {
         bone,
         path,
         frames.map((frame) => frame[key]),
+        name,
       );
       if (!values) continue;
       const output = access(path === 'rotation' ? 'VEC4' : 'VEC3', new Float32Array(values));
@@ -56,21 +58,34 @@ function animation(doc, access, bones, name, seconds, sample) {
     }
   }
 }
-function track(bone, path, poses) {
+// Smooth retargeted arm arcs on either side of the contact sample. Keep both loop ends exact.
+function arms(values, clip) {
+  const contact = clip === 'Attack' ? Math.round((values.length / 4 - 1) * ZOMBIE.hitAt) : -1;
+  let frames = Array.from({ length: values.length / 4 }, (_, i) => new Quaternion().fromArray(values, i * 4));
+  for (let pass = 0; pass < 2; pass++) {
+    frames = frames.map((q, i) => {
+      if (i === 0 || i === frames.length - 1 || i === contact) return q;
+      return q.clone().slerp(frames[i - 1].clone().slerp(frames[i + 1], 0.5), 0.49);
+    });
+  }
+  return frames.flatMap((q) => q.toArray());
+}
+function track(bone, path, poses, clip) {
   const translate = path === 'translation';
   if (!poses.some((p) => p && (translate ? p[4] : p.slice(0, 3).some(Boolean)))) return;
   const q = new Quaternion();
   const last = new Quaternion();
   const rest = bone.getTranslation();
-  return poses.flatMap(([x = 0, y = 0, z = 0, order = 'YXZ', move = [0, 0, 0]] = []) => {
+  const values = poses.flatMap(([x = 0, y = 0, z = 0, order = 'YXZ', move = [0, 0, 0]] = []) => {
     if (translate) return rest.map((n, i) => n + move[i]);
     q.setFromEuler(new Euler(x, y, z, order));
     if (q.dot(last) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
     last.copy(q);
     return q.toArray();
   });
+  return !translate && /^(UpperArm|Forearm)[LR]$/.test(bone.getName()) ? arms(values, clip) : values;
 }
-export function skin(doc, buf, scene, node, prim, id, data) {
+export function skin(doc, buf, scene, node, prim, id, data, bank) {
   const access = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buf);
   const bones = new Map();
   const indices = new Map();
@@ -97,7 +112,7 @@ export function skin(doc, buf, scene, node, prim, id, data) {
     const weights = body(add, id, data);
     vertices(prim, data, indices, access, weights);
     const plant = support(data, bones, inv, prim);
-    for (const [key, sec, sample] of performanceFor(id))
+    for (const [key, sec, sample] of performanceFor(id, bank))
       animation(doc, access, bones, key, sec, (u) => (key === 'Die' ? sample(u) : plant(sample(u))));
   }
   rig.setInverseBindMatrices(access('MAT4', new Float32Array(inv)));

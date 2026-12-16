@@ -14,6 +14,7 @@ import { motionKeys, sampleMotion } from '../../src/zombies/zombie-attack-pose.t
 import { digits, ease, sides } from './anatomy.mjs';
 import { footwork, tempo } from './footwork.mjs';
 import { lament } from './lament.mjs';
+import { direct } from './takes.mjs';
 
 const tau = 2 * Math.PI;
 const { sin, cos, max } = Math;
@@ -255,18 +256,22 @@ function collapse(i, u, rest) {
   p.headX += 0.17 * buckle - 0.24 * bell(u, 0.48, 0.65, 0.77);
   return articulate(p, i, 2, u);
 }
-export function performanceFor(id) {
+export function performanceFor(id, bank) {
   const i = Number(id.slice(0, 2));
   const actor = i === 19 ? lament : Z_TRACKS[i - 10];
   const { rate, walk } = tempo(id);
   const idle = actor ? motionKeys(actor.rest, actor.idle) : null;
   const attack = actor ? motionKeys(actor.rest, actor.attack) : null;
   const rest = () => (actor ? { ...actor.rest } : living(i, 0, false));
-  const pose = (p, mode, u) => footwork(id, mode, u, articulate(p, i, mode, u));
+  const pose = (p, mode, u) => {
+    const frame = mode === 2 ? collapse(i, u, p) : articulate(p, i, mode, u);
+    if (bank) direct(bank, id, frame, mode, u);
+    return mode === 2 ? frame : footwork(id, mode, u, frame);
+  };
   return [
     ['Idle', actor?.seconds ?? 6, (u) => pose(actor ? sampleMotion(idle, u) : living(i, u, false), 3, u)],
     ['Walk', walk, (u) => pose(gait(i, u, rest()), 0, u)],
     ['Attack', rate, (u) => pose(actor ? sampleMotion(attack, u) : living(i, u, true), 1, u)],
-    ['Die', 1, (u) => collapse(i, u, rest())],
+    ['Die', 1, (u) => pose(rest(), 2, u)],
   ];
 }

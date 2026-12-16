@@ -5,9 +5,11 @@ import { req, sharp } from './deps.mjs';
 import { figures, props, sizeFor, triangles } from './profiles.mjs';
 import { bind } from './rig.mjs';
 import { skin } from './skeleton.mjs';
+import { readTakes } from './takes.mjs';
 
 const { Document, NodeIO } = req('@gltf-transform/core');
 const { EXTTextureWebP } = req('@gltf-transform/extensions');
+const bank = process.env.MOTION_REFERENCE ? await readTakes(process.env.MOTION_REFERENCE) : null;
 const dir = path.resolve(process.argv[2]);
 const file = (id, f) => path.join(dir, id, f);
 function read(id, f) {
@@ -119,7 +121,7 @@ async function pack(id) {
   }
   const node = doc.createNode(id === '09B' ? 'lod0' : name).setMesh(doc.createMesh(name).addPrimitive(prim));
   scene.addChild(node);
-  skin(doc, buf, scene, node, prim, id, data);
+  skin(doc, buf, scene, node, prim, id, data, bank);
   const target = file('packed', `${name}.glb`);
   await new NodeIO().registerExtensions([EXTTextureWebP]).write(target, doc);
   console.log(keys.join('+'), name, indices.length / 3, data._PART.length, fs.statSync(target).size);

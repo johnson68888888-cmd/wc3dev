@@ -162,15 +162,16 @@ export function scaleWeights([x, y, z], part, _b, _w, give) {
 }
 // Spread the downstroke, then fold the wrists on recovery. The claw tips trail the forearms.
 function beat(out, ph, hover, s, k) {
-  const wave = ph + 0.22 * Math.sin(ph + 0.63);
+  const wave = ph + (hover ? 0.29 : 0.37) * Math.sin(ph + 0.63);
+  const fold = Math.max(0, -Math.sin(wave - 0.27)) ** 2;
   const arc = Math.cos(wave);
   const recovery = Math.min(0, Math.sin(wave));
   const lift = Math.cos(wave - 0.32);
   out[`Wing${s}`] = [0.07 * lift, k * (-0.17 + 0.12 * arc), k * ((hover ? -0.4 : -0.55) + (hover ? 0.48 : 0.56) * arc)];
-  out[`Elbow${s}`] = [-0.13 * lift, k * (0.12 + 0.28 * recovery), k * (0.16 + 0.17 * lift)];
+  out[`Elbow${s}`] = [-0.13 * lift, k * (0.12 + 0.28 * recovery - 0.18 * fold), k * (0.16 + 0.17 * lift)];
   out[`Wrist${s}`] = [
     0.095 * Math.sin(wave),
-    k * 0.32 * recovery,
+    k * (0.32 * recovery - 0.15 * fold),
     k * (-0.06 + 0.27 * Math.cos(wave - 0.95) - 0.34 * recovery),
   ];
   for (let i = 0; i < 4; i++) {
@@ -193,15 +194,17 @@ const unwind = [0.18, 0.26, 0.37, 0.42, 0.41, 0.35, 0.22, 0.06];
 function soar(u, hover, breath) {
   const ph = 2 * Math.PI * u;
   const pulse = breath ? ease(0, 0.23, u) * ease(1, 0.69, u) : 0;
+  const inhale = breath ? ease(0, 0.13, u) * ease(0.37, 0.13, u) : 0;
+  const settle = breath ? ease(0.46, 0.62, u) * ease(1, 0.62, u) : 0;
   const pitch = hover ? 0.27 : 0.46;
   const out = {
-    Neck: [pitch + 0.042 * Math.sin(ph) + 0.14 * pulse, -0.085, 0],
-    Throat: [0.18 + 0.05 * Math.sin(ph - 0.54) + 0.12 * pulse],
+    Neck: [pitch + 0.042 * Math.sin(ph) + 0.14 * pulse - 0.16 * inhale, -0.085, 0],
+    Throat: [0.18 + 0.05 * Math.sin(ph - 0.54) + 0.12 * pulse - 0.07 * inhale + 0.046 * settle],
     Head: [-pitch - 0.17 + 0.14 * pulse - 0.08 * Math.sin(ph - 0.32), 0.04 * Math.sin(ph)],
-    Jaw: [0.43 * pulse + 0.029 * (1 + Math.cos(ph))],
+    Jaw: [0.46 * pulse - 0.06 * settle + 0.029 * (1 + Math.cos(ph))],
   };
   for (const i of tail.keys()) {
-    const t = ph - i * 0.59;
+    const t = ph - i * (hover ? 0.68 : 0.47);
     out[`Tail${i}`] = [
       0.049 * Math.sin(t) + [0.07, 0.07, 0.08, 0.01, 0, 0, 0, 0][i],
       unwind[i] + 0.067 * Math.cos(t),

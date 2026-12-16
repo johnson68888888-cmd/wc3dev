@@ -39,7 +39,8 @@ node "$tools/preview.mjs" "$batch/Runtime"
    Scrub, slow down or jump to contact. Inspect both hands, the release and recovery. Keep the plague king.
    The appearance IDs in `src/data/motion/tracks.ts` follow ZGEO. Each key overrides rest. Set the strike key to
    ZOMBIE.hitAt and preserve the loop seam. Hero clip accents in `mocap.ts` leave skills, feet and timing intact.
-6. Copy only reviewed GLBs from `Runtime/packed/` to `games/bastion3d/src/assets/models/`. Keep 04–08 as shipped.
+6. Copy only reviewed GLBs from `Runtime/packed/` to `games/bastion3d/src/assets/models/`.
+   Keep the original rigs for 04–08.
    Update soldier-glb or crowd-glb and the pose preview for new types. Match ZGEO variant order and retain distant LODs
    and shadow proxies. Check the in-game lights, team tint, normal zoom, close-up and attack in addition to the studio.
 7. Run `npx vitest run games/bastion3d/src/zombies/crowd-glb.test.ts`, `npm run check` and `npm run build`.
@@ -60,5 +61,24 @@ node "$tools/motion-bank.mjs" $bank "$batch/Runtime/packed" "$bank/Review" walke
 
 Pass packed base names for the new actors. The tool needs the upright humanoid rest pose from `anatomy.mjs`.
 It deduplicates source tracks, samples world rotations at 30 Hz and converts to local rotations.
-Inspect the review GLBs and `index.json`. Check feet, grip, silhouette and contact time. Trim and adapt only the
-chosen motions in the actor's four game clips. Never ship the review files or raw FBXs. Animate dragons separately.
+Inspect the review GLBs and `index.json`. Check feet, grip, silhouette and contact time.
+Always keep review files and raw FBXs outside Git.
+
+## Bake selected motions
+
+Store pristine copies of ranger, iron-guard, blademaster, frost-knight, ghoul and plague-king in `BeforeBank`
+under Runtime (base commit `1a1359a1`). Never use an already edited hero as input. Use the same rig names for new takes.
+Set MOTION_REFERENCE only for the final bake. An initial pack without it provides the rest pose for motion-bank.
+
+```powershell
+$rt = "$batch/Runtime"
+$env:MOTION_REFERENCE = "$bank/Review/walker-a.glb"
+node "$tools/pack.mjs" $rt
+node "$tools/ensemble.mjs" "$rt/BeforeBank" "$rt/Cast"
+```
+
+All review rigs share the same rotation tracks. Only the rotation curves are read from the reference.
+Edit `takes.mjs` per actor. Measure the forward reach, set the crop and match its peak to contact.
+Keep foot placement, prop grips and secondary joints specific to the actor. Dragons use `dragon.mjs`.
+Copy the Cast outputs to the models directory before rebuilding the review HTML. Install the reviewed packed
+characters except 19C. Check the four crowd clips, hero skills, pause and contact in the game and rerun step 7.
