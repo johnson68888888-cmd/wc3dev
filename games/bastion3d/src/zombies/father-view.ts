@@ -33,7 +33,7 @@ export function poseFather(i: number, m: Crowd['next'], a: number): void {
     phase = (G.time * m.mt + m.vr) % 1;
   } else phase = (m.ph / (2 * Math.PI)) % 1;
   readFather(m.mode, attacking ? m.mt : phase, m.x, m.y, m.z, m.yaw, m.s);
-  vestments(m.yaw, attacking && target ? verse.skill.key : -1, phase, G.time + a / SIM_HZ);
+  vestments(attacking && target ? verse.skill.key : -1, phase, G.time + a / SIM_HZ);
   if (!attacking || !target?.alive) return;
   if (Z.mt[i] < verse.hit - 1e-5)
     fatherCast(verse.skill, phase, m.x, m.z, lerp(target.px, target.x, a), lerp(target.pz, target.z, a));

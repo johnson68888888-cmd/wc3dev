@@ -27,6 +27,7 @@ import { ZOMBIE_VIEW } from '../data/view.ts';
 import { WET_UNIT } from '../data/weather.ts';
 import { ZOMBIE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { fatherFinish } from './father-finish.ts';
 import { bakeSkin, skinPosition } from './skin-palette.ts';
 import { GU } from './uniforms.ts';
 
@@ -59,11 +60,15 @@ function painted(
   const dye = ornate ? mix(vec3(1), tint, 0.32) : tint;
   const rgb = texture(map).rgb;
   const mr = texture(surface);
+  // Use the existing instance tag so the Father and the camp bosses still share one pipeline.
+  const active = attribute<'vec4'>('aBlend', 'vec4').w.floor().equal(FATHER_TRACK);
   if (ornate) {
     surface.anisotropy = 4;
-    m.normalNode = bumpMap(mr.r, uniform(0.006));
+    m.normalNode = bumpMap(mr.r, look.zombie ? active.select(0.0018, 0.006) : uniform(0.006));
   }
-  const color = ornate ? pow(rgb, vec3(0.87)).mul(1.08) : rgb;
+  const father = look.zombie && ornate ? fatherFinish(rgb, mr.rgb) : null;
+  const base = ornate ? pow(rgb, vec3(0.87)).mul(1.08) : rgb;
+  const color = father ? active.select(father.pigment, base) : base;
   m.colorNode = opaque(color.mul(dye).mul(mix(1, WET_UNIT.dark, GU.uWet)));
   const metal = smoothstep(0.12, 0.9, mr.b);
   m.roughnessNode = clamp(mr.g.mul(mix(1, WET_UNIT.rough, GU.uWet)).mul(mix(1, 0.71, metal)), 0.23, 0.98);
@@ -75,22 +80,12 @@ function painted(
   const edge = ornate ? vec3(0.082, 0.074, 0.067).mul(mix(0.34, 1.18, metal)) : uRgb(look.rim);
   const glow = edge.mul(rim).add(flash).add(accents(rgb, look));
   const emission = ornate ? glow.add(color.mul(0.12)) : glow;
-  m.emissiveNode = look.zombie && ornate ? emission.add(regalia(m, color, rim)) : emission;
+  if (father) {
+    m.metalnessNode = active.select(father.metal, m.metalnessNode);
+    m.roughnessNode = active.select(father.rough.mul(mix(1, 0.86, GU.uWet)), m.roughnessNode);
+    m.emissiveNode = active.select(father.glow.add(flash), emission);
+  } else m.emissiveNode = emission;
   return m;
-}
-
-// Ivory catches warm light while lacquered folds carry a cold rim. Keep the same program for the camp bosses.
-function regalia(
-  m: THREE.MeshStandardNodeMaterial,
-  color: THREE.Node<'vec3'>,
-  rim: THREE.Node<'float'>,
-): THREE.Node<'vec3'> {
-  const isFather = attribute<'vec4'>('aBlend', 'vec4').w.floor().equal(FATHER_TRACK);
-  const bone = smoothstep(0.19, 0.62, color.g);
-  const edge = mix(vec3(0.132, 0.071, 0.201), vec3(0.53, 0.239, 0.078), bone);
-  m.roughnessNode = isFather.select(mix(0.37, 0.26, bone), m.roughnessNode);
-  m.metalnessNode = isFather.select(mix(0.12, 0.39, bone), m.metalnessNode);
-  return isFather.select(edge.mul(rim), vec3(0));
 }
 
 function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> {
@@ -121,19 +116,19 @@ function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> 
   const gold = smoothstep(0.045, 0.3, rgb.r.sub(rgb.b)).mul(smoothstep(0.06, 0.32, rgb.g));
   const purple = smoothstep(0.025, 0.16, rgb.b.sub(rgb.g));
   const green = smoothstep(0.025, 0.18, rgb.g.sub(rgb.r));
-  const stain = key.equal(8).select(
-    vec3(1, 0.58, 0.18).mul(gold).mul(0.55),
-    key.equal(6).select(
-      vec3(0.62, 0.19, 1).mul(purple),
-      key.equal(4).select(
-        vec3(0.39, 1, 0.07).mul(green),
-        key
-          .equal(7)
-          .or(key.equal(9))
-          .select(vec3(1, 0.045, 0.008).mul(red), vec3(0)),
-      ),
-    ),
-  );
+  const stain = key
+    .equal(8)
+    .select(
+      vec3(1, 0.58, 0.18).mul(gold).mul(0.55),
+      key
+        .equal(6)
+        .select(
+          vec3(0.62, 0.19, 1).mul(purple),
+          key
+            .equal(4)
+            .select(vec3(0.39, 1, 0.07).mul(green), key.equal(7).select(vec3(1, 0.045, 0.008).mul(red), vec3(0))),
+        ),
+    );
   return stain
     .mul(live)
     .mul(prop.select(1.5, 0.68))

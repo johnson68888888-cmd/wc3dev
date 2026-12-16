@@ -1,7 +1,7 @@
 // Mourning magic. Live joints gather the spell. Impacts stay where damage was applied, even on a killing blow.
 import { REDUCED } from '../app/env.ts';
 import { CANTICLE as C, FATHER, type Lament } from '../data/father.ts';
-import { FATHER_SOCKETS } from '../render/father-pose.ts';
+import { FATHER_RUBY, FATHER_SOCKETS } from '../render/father-pose.ts';
 import { inView } from '../render/in-view.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
@@ -93,7 +93,7 @@ function corridor(x: number, z: number, yaw: number, d: number, age: number): vo
   }
 }
 function tithe(x: number, z: number, progress: number): void {
-  const chest = FATHER_SOCKETS[2];
+  const ruby = FATHER_RUBY;
   for (let i = 0; i < 6; i++) {
     const a = i * 2.39996;
     const r = 1.1 + (i % 3) * 0.62;
@@ -104,7 +104,7 @@ function tithe(x: number, z: number, progress: number): void {
     const k = Math.sin(progress * Math.PI);
     RITE.fang.stand(px, y, pz, 0.14 * k, k * (1.17 + 0.55 * Math.sin(a * 38)), k, TONE.gilt, a, -0.53);
     if (q > 0 && q < 1) RITE.star.face(px, y + 0.4, pz, 0.64, 1 - q, TONE.soul);
-    if (q > 0 && q < 1) stream(px, groundY(px, pz) + 0.1, pz, chest.x, chest.y, chest.z, q, a, true);
+    if (q > 0 && q < 1) stream(px, groundY(px, pz) + 0.1, pz, ruby.x, ruby.y, ruby.z, q, a, true);
   }
 }
 function charge(skill: Lament, u: number): void {

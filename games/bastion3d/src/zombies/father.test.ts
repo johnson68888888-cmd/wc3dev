@@ -4,7 +4,14 @@ import { expect, test } from 'vitest';
 import { CANTICLE, FATHER, HYMN_LENGTH, LAMENTS, poseBeat, VERSES } from '../data/father.ts';
 import { ZRANK } from '../data/zombies.ts';
 import { freshGame, openGround } from '../dev/test-fixtures.ts';
-import { CROWN_FRAME, FATHER_CLIPS, FATHER_SOCKETS, fatherClip, readFather } from '../render/father-pose.ts';
+import {
+  CROWN_FRAME,
+  FATHER_CLIPS,
+  FATHER_RUBY,
+  FATHER_SOCKETS,
+  fatherClip,
+  readFather,
+} from '../render/father-pose.ts';
 import { bakeSkin } from '../render/skin-palette.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
@@ -144,7 +151,22 @@ test('the clock rides behind both wing roots throughout a turn and every live an
   tex.dispose();
 });
 
-test('each spell samples both hands and wings from its own shipped clip', async () => {
+// Barycentric sample of the ruby's central red texel on the shipped mesh, independent of the effect's socket.
+function rubyOnMesh(mesh: SkinnedMesh): Vector3 {
+  const point = new Vector3();
+  const v = new Vector3();
+  for (const [vertex, weight] of [
+    [3278, 0.62117],
+    [6734, 0.3331],
+    [3279, 0.04573],
+  ]) {
+    v.fromBufferAttribute(mesh.geometry.getAttribute('position'), vertex);
+    point.addScaledVector(mesh.applyBoneTransform(vertex, v).applyMatrix4(mesh.matrixWorld), weight);
+  }
+  return point;
+}
+
+test('each spell samples the hands, wings and ruby from its own shipped clip', async () => {
   const { scene, animations } = await loadTestRig('horde-hero');
   const mesh = scene.children[0];
   if (!(mesh instanceof SkinnedMesh)) throw Error('Missing hero skin');
@@ -162,10 +184,11 @@ test('each spell samples both hands and wings from its own shipped clip', async 
     const clip = animations.find((c) => c.name === skill.clip);
     if (!clip) throw Error(skill.clip);
     mixer.clipAction(clip).play();
-    for (const p of [0.25, FATHER.contact, 0.8]) {
+    for (const p of [0, 0.25, 0.412, FATHER.contact, 0.8]) {
       mixer.setTime(p * clip.duration);
       scene.updateMatrixWorld(true);
       readFather(fatherClip(skill.key), p, 0, 0, 0, 0, 1);
+      expect(FATHER_RUBY.distanceTo(rubyOnMesh(mesh))).toBeLessThan(0.003);
       for (const [n, b] of joints.entries()) {
         expect(FATHER_SOCKETS[n].distanceTo(b.getWorldPosition(new Vector3()))).toBeLessThan(0.002);
       }

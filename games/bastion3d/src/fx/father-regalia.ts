@@ -1,6 +1,6 @@
 // A hollow brass clock and hanging weights ride the wing roots. The sand flows up toward the rim.
 import { CANTICLE as C } from '../data/father.ts';
-import { CROWN_FRAME as dial, FATHER_SOCKETS as points } from '../render/father-pose.ts';
+import { CROWN_FRAME as dial } from '../render/father-pose.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
 import { ribbonPoint } from './strike-batch.ts';
@@ -52,7 +52,7 @@ function sand(clock: number, power: number): void {
     ribbonPoint(false, px, py - 6.3 * w, pz, 0, 0, 0, ink, 0);
   }
 }
-export function vestments(yaw: number, skill: number, p: number, clock: number): void {
+export function vestments(skill: number, p: number, clock: number): void {
   const v = skill === C.knell ? 1 : skill === C.ribs ? 0.5 : 0.23;
   const power = skill < 0 ? 0 : clamp(p * 3.2) * clamp((0.85 - p) * 2.94) * v;
   const { x, y, z, r } = dial;
@@ -60,13 +60,4 @@ export function vestments(yaw: number, skill: number, p: number, clock: number):
   RITE.veil.stand(x, y, z, r, 1, 0.62 + power * 0.34, -0.01 - clock * 0.31, dial.yaw, Math.PI / 2);
   weights(clock, power);
   sand(clock, power);
-  const heart = points[2];
-  RITE.star.face(
-    heart.x + Math.sin(yaw) * 0.38,
-    heart.y - 0.23,
-    heart.z + Math.cos(yaw) * 0.38,
-    0.47 + 0.23 * power,
-    0.48 + 0.11 * Math.cos(clock * 5.1) + power * 0.29,
-    skill === C.harvest ? TONE.soul : TONE.ichor,
-  );
 }

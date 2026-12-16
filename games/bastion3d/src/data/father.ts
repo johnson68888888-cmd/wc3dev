@@ -5,6 +5,16 @@ export const FATHER = {
   name: '哀恸天父',
   health: 8,
   scale: 1.78,
+  // Centre and interpolated skin weights of the ruby in the bind pose, measured from the 2K colour atlas.
+  ruby: {
+    center: [0.001, 1.6193, 0.3747],
+    bones: [
+      ['Chest', 0.3834],
+      ['Spine1', 0.4329],
+      ['Spine', 0.17725],
+      ['Pelvis', 0.00645],
+    ],
+  },
   crown: { radius: 0.74, rise: 0.47, back: 0.32 },
   range: 10,
   sight: 12.5,
