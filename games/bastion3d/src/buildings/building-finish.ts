@@ -8,7 +8,7 @@ import {
   max,
   mix,
   normalView,
-  positionLocal,
+  positionGeometry,
   positionViewDirection,
   reflectVector,
   sin,
@@ -21,6 +21,8 @@ import * as THREE from 'three/webgpu';
 import { BUILDING_SURFACES, STUDY_FINISH as F } from '../data/building-study.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { GU } from '../render/uniforms.ts';
+import { bannerPosition, buildingLamps } from './building-lights.ts';
+import { buildingWater } from './building-water.ts';
 
 function channels(source: THREE.MeshStandardMaterial) {
   if (!source.map || !source.roughnessMap || !source.normalMap) throw new Error('Missing building PBR maps');
@@ -30,7 +32,7 @@ function channels(source: THREE.MeshStandardMaterial) {
   const luma = dot(base.rgb, vec3(...F.luma));
   const broad = dot(texture(source.map, uv()).bias(float(F.relief)).rgb, vec3(...F.luma));
   const micro = clamp(luma.add(0.035).div(broad.add(0.035)), 0.76, 1.26);
-  const ground = smoothstep(0, F.ground, positionLocal.y).mul(0.21).add(0.79);
+  const ground = smoothstep(0, F.ground, positionGeometry.y).mul(0.21).add(0.79);
   const pigment = base.rgb
     .mul(micro)
     .mul(clamp(ao.mul(0.78).add(0.48), 0.48, 1.13))
@@ -46,7 +48,7 @@ type Channels = ReturnType<typeof channels>;
 
 // Pick out the silver relief over the door, the roof flashing and the metal trim. Keep snow and cloth matte.
 function armour(key: BuildingKey, c: Channels) {
-  const p = positionLocal;
+  const p = positionGeometry;
   const wolf =
     key === 'cc'
       ? smoothstep(2.51, 2.71, p.z)
@@ -101,7 +103,7 @@ function finish(key: BuildingKey, c: Channels) {
 }
 
 function heartbeat(c: Channels) {
-  const y = positionLocal.y;
+  const y = positionGeometry.y;
   const phase = GU.uTime.mul(3.7).sub(y.mul(1.6));
   return vec3(...F.blood)
     .mul(c.red)
@@ -111,8 +113,8 @@ function heartbeat(c: Channels) {
 }
 
 function glow(key: BuildingKey, c: Channels) {
-  const { mr, base, gold, blue, green, aqua } = c;
-  const y = positionLocal.y;
+  const { mr, base, gold, green, aqua } = c;
+  const y = positionGeometry.y;
   switch (BUILDING_SURFACES[key][1]) {
     case 'sun':
       return mix(vec3(...F.magic), vec3(...F.sun), smoothstep(1.5, 2.1, y))
@@ -122,7 +124,13 @@ function glow(key: BuildingKey, c: Channels) {
       return vec3(...F.flame)
         .mul(gold)
         .mul(smoothstep(0.42, 0.83, base.r))
-        .mul(0.56);
+        .mul(GU.uNight.mul(0.51).add(0.56))
+        .mul(
+          sin(GU.uTime.mul(3.1).add(positionGeometry.x.mul(2)))
+            .mul(0.08)
+            .add(1),
+        )
+        .add(buildingLamps(key, base.rgb));
     case 'beacon':
       return vec3(...F.flame)
         .mul(gold)
@@ -132,10 +140,6 @@ function glow(key: BuildingKey, c: Channels) {
       return vec3(...F.magic)
         .mul(aqua)
         .mul(0.11);
-    case 'ice':
-      return vec3(...F.ice)
-        .mul(blue)
-        .mul(smoothstep(0.17, 0.58, base.b));
     case 'fire':
       return vec3(...F.flame)
         .mul(smoothstep(0.86, 1.3, y))
@@ -145,17 +149,16 @@ function glow(key: BuildingKey, c: Channels) {
     case 'throat':
       return heartbeat(c);
     case 'acid':
-    case 'venom':
       return vec3(...F.venom)
         .mul(green)
         .mul(smoothstep(0.21, 0.67, base.g))
         .mul(
-          sin(GU.uTime.mul(2.3).add(positionLocal.x.mul(5)))
+          sin(GU.uTime.mul(2.3).add(positionGeometry.x.mul(5)))
             .mul(0.25)
             .add(0.92),
         );
     case 'none':
-      return vec3(0);
+      return buildingLamps(key, base.rgb);
   }
 }
 
@@ -187,9 +190,14 @@ export function buildingFinish(key: BuildingKey, source: THREE.MeshStandardMater
   for (const map of [mat.map, mat.normalMap, mat.roughnessMap]) if (map) map.anisotropy = F.anisotropy;
   mat.normalScale.copy(source.normalScale).multiplyScalar(F.normal);
   mat.colorNode = c.pigment;
-  mat.roughnessNode = clamp(rough, 0.18, 0.94);
+  const surface = clamp(rough, 0.18, 0.94);
+  mat.roughnessNode = surface;
   mat.metalnessNode = clamp(metal, 0, 0.92);
   const polish = highlights(c, clamp(metal, 0, 1), clamp(rough, 0.18, 0.94));
-  mat.emissiveNode = c.pigment.mul(0.045).add(polish).add(glow(key, c));
+  const radiance = c.pigment.mul(0.045).add(polish).add(glow(key, c));
+  mat.emissiveNode = radiance;
+  if (key === 'tower') mat.positionNode = bannerPosition();
+  if ((key === 'well' || key === 'altar' || key === 'pool') && source.normalMap)
+    buildingWater(key, mat, source.normalMap, c.pigment, c.base.rgb, surface, radiance);
   return mat;
 }

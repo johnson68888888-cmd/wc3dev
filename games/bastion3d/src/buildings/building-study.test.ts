@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
-import { BUILDING_SURFACES, STUDY_CAMP, STUDY_LIGHTS, STUDY_SPARKS } from '../data/building-study.ts';
+import { BASINS, FOUNTAIN, STUDY_GEMS } from '../data/building-flow.ts';
+import { BUILDING_SURFACES, STUDY_CAMERAS, STUDY_CAMP, STUDY_LIGHTS, STUDY_SPARKS } from '../data/building-study.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 
 const triangles = {
@@ -41,10 +42,25 @@ test('the study includes both factions and every footprint', () => {
   expect(['cc', 'wall', 'swall', ...STUDY_CAMP.map(([k]) => k)].sort()).toEqual(keys);
 });
 test('the preview fits its lights and motes into one batch with separate altar sources', () => {
-  expect(STUDY_LIGHTS.altar).toHaveLength(2);
+  expect(STUDY_LIGHTS.altar?.filter((e) => e[7] > 0)).toHaveLength(2);
   let count = 0;
   for (const emitters of Object.values(STUDY_LIGHTS)) for (const emitter of emitters) count += 1 + emitter[7];
   expect(count).toBeLessThanOrEqual(STUDY_SPARKS.capacity);
+});
+test('splash and vortex start at the measured water centres and stay within their rims', () => {
+  for (const key of ['well', 'pool'] as const) {
+    const basin = BASINS[key];
+    const e = STUDY_LIGHTS[key]?.find((f) => f[8] === (key === 'well' ? 'spray' : 'bubble'));
+    expect(e?.slice(0, 3)).toEqual([basin.centre[0], basin.height, basin.centre[1]]);
+    expect(e?.[5]).toBeLessThan(basin.radius);
+  }
+  expect(BASINS.well.height + FOUNTAIN.spray).toBeLessThan(FOUNTAIN.lip);
+});
+test('crystal halo is in front of its facet and camera presets point at placed buildings', () => {
+  const glow = STUDY_LIGHTS.ballista?.[0];
+  expect(glow?.slice(0, 2)).toEqual(STUDY_GEMS.crystal.slice(0, 2));
+  expect(glow?.[2]).toBeGreaterThan(STUDY_GEMS.crystal[2]);
+  for (const key of Object.keys(STUDY_CAMERAS)) expect(STUDY_CAMP.some(([k]) => k === key)).toBe(true);
 });
 test.each(Object.keys(BUILDING_SURFACES) as BuildingKey[])(
   '%s study has matched vertex AO and a full set of 2K maps',

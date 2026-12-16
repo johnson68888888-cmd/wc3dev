@@ -1,4 +1,5 @@
 // The isolated art review uses simulation footprints and its own save slots, never the player's campaign.
+import { BASINS, FOUNTAIN, STUDY_GEMS as G } from './building-flow.ts';
 import type { BuildingKey } from './buildings.ts';
 
 export const BUILDING_STUDY = (import.meta as { env?: { MODE: string } }).env?.MODE === 'buildings';
@@ -18,13 +19,13 @@ export const BUILDING_SURFACES = {
   lookout: ['brass', 'none'],
   wall: ['wood', 'none'],
   swall: ['iron', 'none'],
-  ballista: ['iron', 'ice'],
+  ballista: ['iron', 'none'],
   catapult: ['wood', 'none'],
   oil: ['paint', 'none'],
   brazier: ['brass', 'fire'],
   hive: ['shell', 'heart'],
   nest: ['tissue', 'throat'],
-  spike: ['shell', 'venom'],
+  spike: ['shell', 'none'],
   pool: ['tissue', 'acid'],
 } as const satisfies Record<BuildingKey, readonly [string, string]>;
 
@@ -40,7 +41,6 @@ export const STUDY_FINISH = {
   glint: [1, 0.88, 0.64],
   sun: [2.8, 1.87, 0.67],
   magic: [0.015, 0.95, 0.82],
-  ice: [0.04, 0.5, 2.2],
   venom: [1.1, 1.8, 0.025],
   blood: [1.05, 0.011, 0.005],
   flame: [2.1, 0.59, 0.045],
@@ -67,26 +67,73 @@ export const STUDY_CAMP = [
   ['spike', 10.5, 14.5],
 ] as const satisfies readonly (readonly [BuildingKey, number, number])[];
 
-// Offset, colour, diameter of the luminous haze, radius, rise and number of orbiting sparks.
+// Halo and particle sizes in metres. Zero particles gives a steady source without an orbit.
 export type StudyEmitter = readonly [
-  number,
-  number,
-  number,
-  readonly [number, number, number],
-  number,
-  number,
-  number,
-  number,
+  x: number,
+  y: number,
+  z: number,
+  colour: readonly [number, number, number],
+  diameter: number,
+  radius: number,
+  rise: number,
+  count: number,
+  kind?: 'spray' | 'smoke' | 'bubble',
 ];
+const { well, altar, pool } = BASINS;
+const wick = (x: number, y: number, z: number): StudyEmitter => [x, y, z, G.glass, 0.245, 0, 0, 0];
 export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>> = {
   altar: [
     [0, 2.62, -0.11, STUDY_FINISH.sun, 0.82, 0.19, 0.34, 8],
-    [0, 0.47, 0.33, STUDY_FINISH.magic, 1.23, 0.34, 1.08, 16],
+    [altar.centre[0], altar.height + 0.025, altar.centre[1], STUDY_FINISH.magic, 0.94, 0.31, 0.96, 12],
+    wick(-1.25, 0.61, -0.22),
+    wick(1.11, 0.61, -0.16),
+    wick(-0.92, 0.54, 0.36),
+    wick(0.72, 0.54, 0.39),
+    wick(-0.64, 0.74, -0.24),
+    wick(0.46, 0.75, -0.22),
   ],
-  well: [[0, 0.86, 0, STUDY_FINISH.magic, 1.24, 0.44, 0.54, 11]],
+  well: [
+    [well.centre[0], well.height, well.centre[1], [0.72, 1, 1.15], 0.31, FOUNTAIN.range, FOUNTAIN.spray, 24, 'spray'],
+  ],
+  ballista: [
+    [G.crystal[0], G.crystal[1], 1.002, G.azure, 0.87, 0, 0, 0],
+    [-0.59, 0.665, 0.949, G.azure, 0.36, 0, 0, 0],
+    [0.56, 0.665, 0.96, G.azure, 0.36, 0, 0, 0],
+  ],
+  tower: [
+    [0, 1.7, 0.665, G.lamp, 0.35, 0, 0, 0],
+    [0, 2.45, 0.63, G.lamp, 0.35, 0, 0, 0],
+  ],
+  lookout: [[...G.lens, G.glass, 0.63, 0, 0, 0]],
+  spike: [
+    [G.venom[0], G.venom[1], 0.07, STUDY_FINISH.venom, 0.78, 0, 0, 0],
+    [0, 0.226, 0.48, G.violet, 0.43, 0, 0, 0],
+  ],
+  house: [[0.72, 2.94, 0.39, G.smoke, 0, 0.1, 1.5, 18, 'smoke']],
+  saw: [[0.54, 2.14, -0.45, G.smoke, 0, 0.16, 1.75, 23, 'smoke']],
+  shop: [
+    [-0.51, 0.744, 1.04, G.glass, 0.31, 0, 0, 0],
+    [-0.37, 0.74, 1.09, G.violet, 0.28, 0, 0, 0],
+  ],
   hive: [[0, 1.78, 1.08, STUDY_FINISH.blood, 3.7, 1.5, 2.54, 52]],
   nest: [[0, 0.78, 0.88, STUDY_FINISH.blood, 2.15, 1.1, 1.72, 23]],
-  pool: [[0, 1.08, 0, STUDY_FINISH.venom, 2.57, 0.79, 1.22, 26]],
+  pool: [
+    [pool.centre[0], pool.height + 0.045, pool.centre[1], STUDY_FINISH.venom, 1.95, 0.72, 0.87, 13],
+    [pool.centre[0], pool.height, pool.centre[1], STUDY_FINISH.venom, 0, 0.75, 0.077, 24, 'bubble'],
+  ],
   dock: [[-0.69, 2.33, 0.27, STUDY_FINISH.flame, 0.74, 0.09, 0.28, 5]],
 };
 export const STUDY_SPARKS = { capacity: 4096, diameter: 0.063, fade: 0.28, rate: 0.34 } as const;
+
+// Orbit distance and forward offset leave space below the subject for the HUD.
+export const STUDY_CAMERAS: Partial<Record<BuildingKey, readonly [number, number]>> = {
+  well: [5.45, 0.21],
+  altar: [7.65, -0.52],
+  pool: [8.4, 0.15],
+  ballista: [6.8, 0.06],
+  tower: [10.8, -0.68],
+  spike: [7.8, -0.15],
+  lookout: [11.7, -0.86],
+  house: [10, -0.47],
+  shop: [8.8, -0.1],
+};

@@ -1,5 +1,6 @@
 // View-only tuning (crowds, overlays, effects, camera, placement, minimap); the sim never reads it.
 import type { NightStageOpts } from '@wc3dev/render';
+import { BUILDING_STUDY } from './building-study.ts';
 
 /** Crowd LOD, m from the eye (× the detail level's lod): detailed, shadow-casting zombies within `zombieNear`, the
  *  distant geometry beyond `zombieFar`, the minimal silhouette beyond `zombieFarthest`. */
@@ -149,7 +150,7 @@ export const SOUND_SPATIAL = { range: 80 } as const;
 /** RTS camera: zoom (distance) range and pitch over it, speeds, menu orbit, start pose (pans within the map). */
 export const CAMERA = {
   /** distance to the look-at point, m; pitch eases from near to far across [zoomNear, zoomFar] */
-  minDist: 14,
+  minDist: BUILDING_STUDY ? 4 : 14,
   maxDist: 130,
   pitchNear: 0.72,
   pitchFar: 1.08,
