@@ -232,9 +232,9 @@ export class Sfx {
     if (c) playCrash(c, this.impact(c));
   }
 
-  slam(): void {
-    const c = this.ready('slam', 200, 4, 2);
-    if (c) playSlam(c, this.impact(c));
+  slam(bell = false): void {
+    const c = this.ready(bell ? 'bell' : 'slam', 200, bell ? 9 : 4, 2);
+    if (c) playSlam(c, this.impact(c), bell);
   }
 
   groan(): void {

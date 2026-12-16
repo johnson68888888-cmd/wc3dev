@@ -1,5 +1,7 @@
 // Character-specific source windows. Match the pose at the centre sample to the simulation's hit fraction.
+
 import { Quaternion, Vector3 } from 'three/webgpu';
+import { LAMENTS } from '../../src/data/father.ts';
 import { ZOMBIE } from '../../src/data/zombies.ts';
 import { tempo } from './footwork.mjs';
 import { loadTake, mq, pos } from './mixamo-source.mjs';
@@ -99,7 +101,8 @@ export async function animate(rig, clip) {
   if (id === '19C')
     return {
       clip,
-      duration: [6, tempo(id).walk, tempo(id).rate, 1][modes.indexOf(clip)],
+      duration:
+        LAMENTS.find((s) => s.clip === clip)?.seconds ?? [6, tempo(id).walk, tempo(id).rate, 1][modes.indexOf(clip)],
       frames: Array.from({ length: 41 }, (_, i) => ritual(rig, clip, i)),
     };
   const idle = await loadTake(settings[0]);

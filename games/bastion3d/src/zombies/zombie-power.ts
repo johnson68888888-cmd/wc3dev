@@ -3,6 +3,7 @@
 import { mutationBuilding } from '../ai/horde-economy.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
+import { FATHER } from '../data/father.ts';
 import { WAVE_DEF } from '../data/game.ts';
 import { BLD_MATERIAL } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
@@ -42,8 +43,10 @@ export function zBldPow(i: number, key?: BuildingKey): number {
   return Z.rank[i] === ZRANK.ram && key && BLD_MATERIAL[key] === 'wood' ? p * RAM.woodMul : p;
 }
 
-/** Walk speed factor by Z.rank: rams are slower (data/ram.ts). */
-export const ZRANK_SPD = Float64Array.from(Object.values(ZRANK), (r) => (r === ZRANK.ram ? RAM.spd : 1));
+/** Walk speed factors for rams and the hive hero. */
+export const ZRANK_SPD = Float64Array.from(Object.values(ZRANK), (r) =>
+  r === ZRANK.father ? FATHER.pace : r === ZRANK.ram ? RAM.spd : 1,
+);
 
 /** Hp factor of wave k's zombies. */
 export function waveHp(k: number): number {

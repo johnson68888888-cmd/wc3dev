@@ -5,6 +5,7 @@ import leader from '../assets/models/camp-leader.glb?url';
 import champion from '../assets/models/champion.glb?url';
 import elite from '../assets/models/elite.glb?url';
 import fatty from '../assets/models/fatty.glb?url';
+import father from '../assets/models/horde-hero.glb?url';
 import ram from '../assets/models/ram.glb?url';
 import runner from '../assets/models/runner.glb?url';
 import walker from '../assets/models/walker-a.glb?url';
@@ -23,9 +24,10 @@ const rims = [
   [0.1, 0.065, 0.04],
   [0.06, 0.11, 0.04],
 ] as const;
-export async function loadCrowdModels(crowds: Crowd[][]): Promise<void> {
-  await Promise.all(
-    models.flatMap((row, t) =>
+export async function loadCrowdModels(crowds: Crowd[][], winged: Crowd): Promise<void> {
+  await Promise.all([
+    installFigure(winged, father, { rate: 1, rim: rims[2], relief: true, zombie: true }),
+    ...models.flatMap((row, t) =>
       row.map((url, i) => {
         return installFigure(crowds[t][i], url, {
           rate: ZT[t].atk,
@@ -36,5 +38,5 @@ export async function loadCrowdModels(crowds: Crowd[][]): Promise<void> {
         });
       }),
     ),
-  );
+  ]);
 }

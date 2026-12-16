@@ -4,12 +4,15 @@
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { hordeFull } from '../ai/horde-state.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
+import { FATHER } from '../data/father.ts';
 import { NESTS } from '../data/horde-buildings.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { builderOf } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
-import { blockedAt, CAMP, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
+import { nearestFree } from '../world/flow.ts';
+import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
+import { spawnFather } from '../zombies/father.ts';
 import { freeCellsInRing } from '../zombies/waves.ts';
 import { zSpawn } from '../zombies/zombies.ts';
 import { footprint, placeBuilding } from './buildings.ts';
@@ -44,6 +47,11 @@ export function placeNests(): void {
     b.claim = b.def.terr;
     b.seen = true;
     guards(r, b.x, b.z);
+    if (key === 'hive') {
+      const yaw = Math.atan2(CAMP.x - b.x, CAMP.z - b.z);
+      const c = nearestFree(cellIdx(b.x + Math.sin(yaw) * FATHER.home, b.z + Math.cos(yaw) * FATHER.home));
+      if (c >= 0) spawnFather(cellX(c), cellZ(c));
+    }
   });
 }
 

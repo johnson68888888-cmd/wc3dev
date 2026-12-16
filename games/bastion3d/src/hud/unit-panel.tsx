@@ -4,6 +4,7 @@ import { Component, type JSX } from 'preact';
 import { BLOAT } from '../data/bloat.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
+import { FATHER } from '../data/father.ts';
 import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { RANKS, type UnitDef } from '../data/units.ts';
@@ -246,6 +247,7 @@ function zombieName(i: number): string {
   const r = Z.rank[i];
   const e = ELITE[r];
   if (e) return r === ZRANK.champion ? e.name : `${e.name}${t}`;
+  if (r === ZRANK.father) return FATHER.name;
   if (r === ZRANK.bloat) return BLOAT.name;
   if (r === ZRANK.ram) return RAM.name;
   const c = G.camps[Z.camp[i] - 1];
@@ -256,7 +258,7 @@ function zombieName(i: number): string {
 /** Distinct monster portrait icon by zombie type and rank. */
 function zombiePortrait(type: number, rank: number): IconName {
   if (type === ZTYPE.boss) return 'foe:boss';
-  if (rank === ZRANK.champion) return 'foe:champion';
+  if (rank === ZRANK.father || rank === ZRANK.champion) return 'foe:champion';
   if (rank === ZRANK.elite) return 'foe:elite';
   if (rank === ZRANK.bloat) return 'foe:bloat';
   if (rank === ZRANK.ram) return 'foe:ram';

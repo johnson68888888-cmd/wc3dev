@@ -1,0 +1,139 @@
+// Full-faction hero, release ticks, target selection and shipped joint anchors.
+import { AnimationMixer, SkinnedMesh, Vector3 } from 'three/webgpu';
+import { expect, test } from 'vitest';
+import { CANTICLE, FATHER, HYMN_LENGTH, LAMENTS, VERSES } from '../data/father.ts';
+import { ZRANK } from '../data/zombies.ts';
+import { freshGame, openGround } from '../dev/test-fixtures.ts';
+import { FATHER_SOCKETS, fatherClip, readFather } from '../render/father-pose.ts';
+import { bakeSkin } from '../render/skin-palette.ts';
+import { ANIM } from '../sim/anim-mode.ts';
+import { E, EV } from '../sim/events.ts';
+import { newGame } from '../sim/game.ts';
+import { SIM_HZ } from '../sim/sim.ts';
+import { loadTestRig } from '../units/rig-fixture.ts';
+import { solIndex } from '../units/soldier-grid.ts';
+import { SOL, uSpawn } from '../units/units.ts';
+import { fatherAttack, spawnFather } from './father.ts';
+import { zUpdate } from './zombie-step.ts';
+import { Z, ZSTATE, zWake } from './zombies.ts';
+
+const dt = 1 / SIM_HZ;
+function group() {
+  freshGame(true);
+  openGround(30, 20, 14);
+  const i = spawnFather(30, 20);
+  zWake(i, false);
+  const s = uSpawn('ranger', 30, 28);
+  s.hp = 100000;
+  return { i, s };
+}
+
+test('one sleeping Father at the full faction hive, none in classic', () => {
+  const ranks = () => Array.from(Z.rank.subarray(0, Z.n));
+  newGame(1, 3);
+  expect(ranks()).not.toContain(ZRANK.father);
+  newGame(2.2, 3);
+  expect(ranks().filter((r) => r === ZRANK.father)).toHaveLength(1);
+  expect(Z.state[ranks().indexOf(ZRANK.father)]).toBe(ZSTATE.dormant);
+});
+
+test('two whole cycles release exactly on their damage ticks', () => {
+  const { i, s } = group();
+  const hits: number[][] = [];
+  for (let j = 1; j <= Math.round(2 * HYMN_LENGTH * SIM_HZ); j++) {
+    EV.clear();
+    const before = s.hp;
+    fatherAttack(i, dt, s);
+    let count = 0;
+    for (let k = 0; k < EV.n; k++)
+      if (EV.kind[k] === E.fatherStrike) {
+        hits.push([j, EV.id[k]]);
+        expect(EV.z[k]).toBe(s.z);
+        count++;
+      }
+    expect(count).toBe(before > s.hp ? 1 : 0);
+  }
+  expect(hits).toEqual(
+    [0, 1].flatMap((cycle) => VERSES.map((v) => [Math.ceil((cycle * HYMN_LENGTH + v.hit) * SIM_HZ), v.skill.key])),
+  );
+});
+
+test('corridor, siphon and knell use distinct areas, and only real damage heals', () => {
+  const { i, s } = group();
+  const row = uSpawn('ranger', 30.7, 23.8);
+  const near = uSpawn('ranger', 32, 28);
+  const edge = uSpawn('ranger', 33.5, 28);
+  const outside = uSpawn('ranger', 34.2, 28);
+  const cast = (k: number) => {
+    const v = VERSES.find((x) => x.skill.key === k);
+    if (!v) throw Error('missing verse');
+    Z.mt[i] = v.hit - dt / 2;
+    fatherAttack(i, dt, s);
+  };
+  cast(CANTICLE.ribs);
+  expect(row.hp).toBeLessThan(row.def.hp);
+  expect(near.hp).toBe(near.def.hp);
+  Z.hp[i] = 100;
+  const hp = s.hp + near.hp;
+  cast(CANTICLE.harvest);
+  expect(near.hp).toBeLessThan(near.def.hp);
+  expect(Z.hp[i]).toBeCloseTo(100 + Math.min(FATHER.drainCap, (hp - s.hp - near.hp) * FATHER.drain));
+  expect(edge.hp).toBe(edge.def.hp);
+  cast(CANTICLE.knell);
+  expect(edge.hp).toBeLessThan(edge.def.hp);
+  expect(outside.hp).toBe(outside.def.hp);
+});
+test('windup keeps the target when another unit runs closer and stun breaks the cast', () => {
+  const { i, s } = group();
+  Z.think[i] = 0;
+  solIndex();
+  zUpdate(dt);
+  expect(SOL[Z.tgt[i]]).toBe(s);
+  uSpawn('ranger', 30, 24);
+  solIndex();
+  Z.think[i] = 0;
+  zUpdate(dt);
+  expect(SOL[Z.tgt[i]]).toBe(s);
+  Z.stun[i] = 1;
+  zUpdate(dt);
+  expect(Z.mode[i]).toBe(ANIM.idle);
+  expect(s.hp).toBe(100000);
+});
+test('each spell samples both hands and wings from its own shipped clip', async () => {
+  const { scene, animations } = await loadTestRig('horde-hero');
+  const mesh = scene.children[0];
+  if (!(mesh instanceof SkinnedMesh)) throw Error('Missing hero skin');
+  const tex = bakeSkin(scene, mesh.skeleton, animations);
+  expect(tex.image.height).toBe(7 * mesh.skeleton.bones.length * 3);
+  const mixer = new AnimationMixer(scene);
+  const names = ['RightHandIndex1', 'LeftHandIndex1', 'Chest', 'WingR', 'WingL'];
+  const joints = names.map((name) => {
+    const b = mesh.skeleton.getBoneByName(name);
+    if (!b) throw Error(name);
+    return b;
+  });
+  const poses = new Set<string>();
+  for (const skill of LAMENTS) {
+    const clip = animations.find((c) => c.name === skill.clip);
+    if (!clip) throw Error(skill.clip);
+    mixer.clipAction(clip).play();
+    for (const p of [0.25, FATHER.contact, 0.8]) {
+      mixer.setTime(p * clip.duration);
+      scene.updateMatrixWorld(true);
+      readFather(fatherClip(skill.key), p, 0, 0, 0, 0, 1);
+      for (const [n, b] of joints.entries()) {
+        expect(FATHER_SOCKETS[n].distanceTo(b.getWorldPosition(new Vector3()))).toBeLessThan(0.002);
+      }
+      if (p === FATHER.contact)
+        poses.add(
+          FATHER_SOCKETS[0]
+            .toArray()
+            .map((x) => x.toFixed(2))
+            .join(','),
+        );
+    }
+    mixer.stopAllAction();
+  }
+  expect(poses.size).toBe(4);
+  tex.dispose();
+});

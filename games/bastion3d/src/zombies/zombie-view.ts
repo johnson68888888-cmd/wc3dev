@@ -11,10 +11,12 @@ import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
 import { impactWeight, statusPose, ZSTYLE } from '../data/zombie-pose.ts';
 import { guardOffset, guardReach, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
+import { drawVerses } from '../fx/father-rites.ts';
 import { fxDust, R } from '../fx/particles.ts';
 import { sunfall } from '../fx/ritual-motion.ts';
 import { Silk } from '../fx/silk.ts';
 import { venomBolt } from '../fx/tracers.ts';
+import { FATHER_SOCKETS } from '../render/father-pose.ts';
 import { inView } from '../render/in-view.ts';
 import { camera, detail, scene } from '../render/render.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -28,6 +30,7 @@ import { loadCrowdModels } from './crowd-glb.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { ZGEO, ZVAR_COMMON, ZVAR_RANK } from './crowd-models.ts';
 import { farCapacity, spareCrowd } from './crowd-size.ts';
+import { poseFather } from './father-view.ts';
 import { FPIV } from './fatty-model.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
 import { Z, ZSTATE } from './zombies.ts';
@@ -87,7 +90,8 @@ const crowd = (
 };
 // near zombies cast shadows with the far LOD geometry
 const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, ZV.near[t], { shadow: v.lo })));
-export const loadZombieModels = (): Promise<void> => loadCrowdModels(zCrowds);
+const winged = crowd(ZGEO[ZTYPE.fat][0].hi, ZTYPE.fat, 1, { shadow: ZGEO[ZTYPE.fat][0].lo });
+export const loadZombieModels = (): Promise<void> => loadCrowdModels(zCrowds, winged);
 // far, distant and farthest LODs: low-poly, no shadow casting
 const lo = (key: 'lo' | 'lo2' | 'lo3'): Crowd[][] =>
   ZGEO.map((vs, t) =>
@@ -96,7 +100,7 @@ const lo = (key: 'lo' | 'lo2' | 'lo3'): Crowd[][] =>
 const zCrowdsLo = lo('lo');
 const zCrowdsLo2 = lo('lo2');
 const zCrowdsLo3 = lo('lo3');
-const allCrowds = [zCrowds, zCrowdsLo, zCrowdsLo2, zCrowdsLo3].flat(2);
+const allCrowds = [winged, zCrowds, zCrowdsLo, zCrowdsLo2, zCrowdsLo3].flat(2);
 /** Per-frame view numbers shared by the per-zombie draw (no closure per frame). */
 const fv = { fog: false, a: 1, lag: 0, near2: 0, far2: 0, far3: 0, cx: 0, cy2: 0, cz: 0 };
 
@@ -117,6 +121,7 @@ export function zRender(a: number): void {
   drawRemains(zCrowdsLo[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
   silk.end();
+  drawVerses(a);
   hordeDust();
 }
 
@@ -206,7 +211,8 @@ function zDraw(i: number): void {
   const d2 = (x - fv.cx) ** 2 + fv.cy2 + (z - fv.cz) ** 2;
   const variant = zVariant(type, i);
   const track = Z_TRACK_ID[type][variant];
-  const cr = pickCrowd(type, variant, d2);
+  const father = Z.rank[i] === ZRANK.father;
+  const cr = father ? winged : pickCrowd(type, variant, d2);
   if (!dead || mt < SINK_AFTER) blobPush(x, g, z, ZT[type].rad * BLOB * Z.sc[i]);
   const m = cr.next;
   m.x = x;
@@ -225,11 +231,18 @@ function zDraw(i: number): void {
   }
   zResponse(i, dead, m);
   m.b1 = zombieStyle(type, Z.rank[i]);
-  if (m.mode === ANIM.attack && !dead && d2 < fv.far2) ranged(i, x, y, z, m.yaw, m.mt, track);
+  renderSpecial(i, m, d2, track, father);
   cr.add();
-  if (!dead && barShown(i)) hpPush(x, g + barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);
+  if (!dead && barShown(i)) {
+    const top = father ? FATHER_SOCKETS[2].y + 1.38 * m.s : g + barY[type] * m.s;
+    hpPush(x, top, z, barW[type], Z.hp[i] / Z.mhp[i]);
+  }
 }
 
+function renderSpecial(i: number, m: Crowd['next'], d2: number, track: number, father: boolean): void {
+  if (father) poseFather(i, m, fv.a);
+  else if (m.mode === ANIM.attack && d2 < fv.far2) ranged(i, m.x, m.y, m.z, m.yaw, m.mt, track);
+}
 function ranged(i: number, x: number, y: number, z: number, yaw: number, mt: number, track: number): void {
   if (track !== 8 && Z.rank[i] !== ZRANK.champion) return;
   const type = ZT[Z.type[i]];

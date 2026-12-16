@@ -3,6 +3,7 @@
 import { hypot, lerpAngle } from '@wc3dev/core';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
+import { verseAt } from '../data/father.ts';
 import { SKILL } from '../data/skills.ts';
 import { guardOffset, guardReach, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
@@ -15,6 +16,7 @@ import { fDist, fNext, losFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
 import { zombieSlope } from '../world/slope-speed.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
+import { fatherAttack } from './father.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { marchNest } from './nest-march.ts';
 import { ramContact, rankBurst } from './rank-burst.ts';
@@ -110,13 +112,23 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
   zombieMove(i, dt, T);
 }
 
-/** Picks what an active zombie goes for: a soldier it chases, else the flow field (or a building in the way). */
-function seek(i: number, dt: number, T: ZombieType): void {
+function pickTarget(i: number, dt: number): void {
   Z.think[i] -= dt;
-  if (Z.think[i] <= 0) {
-    rethink(i, false);
-    Z.tgt[i] = nearestSoldier(i);
+  const father = Z.rank[i] === ZRANK.father;
+  const lost = father && Z.tgt[i] >= 0 && !SOL[Z.tgt[i]]?.alive;
+  if (Z.think[i] <= 0 || lost) {
+    // A new arrival cannot redirect a telegraphed spell. Range, vision and cover still interrupt it.
+    const casting = father && !lost && Z.mode[i] === ATTACK && Z.tgt[i] >= 0 && Z.mt[i] < verseAt(Z.mt[i]).hit;
+    if (!casting) {
+      rethink(i, false);
+      Z.tgt[i] = nearestSoldier(i);
+    }
   }
+}
+
+/** Chase a soldier or follow the flow field toward a building. */
+function seek(i: number, dt: number, T: ZombieType): void {
+  pickTarget(i, dt);
   if (Z.sq[i] > SQUADS && marchNest(i, ST)) {
     steer.idle = ST[0] === 0 && ST[1] === 0;
     return;
@@ -153,7 +165,10 @@ function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolea
   const ex = tg.x - Z.x[i];
   const ez = tg.z - Z.z[i];
   const d = hypot(ex, ez) + 1e-6;
-  if (d < guardReach(Z.rank[i], Z.sc[i], T.rad) && (Z.rank[i] !== ZRANK.leader || losFree(Z.x[i], Z.z[i], tg.x, tg.z)))
+  if (
+    d < guardReach(Z.rank[i], Z.sc[i], T.rad) &&
+    ((Z.rank[i] !== ZRANK.leader && Z.rank[i] !== ZRANK.father) || losFree(Z.x[i], Z.z[i], tg.x, tg.z))
+  )
     steer.atkU = tg;
   else {
     const c = stuckAt(i, T, tg);
@@ -247,6 +262,10 @@ function attack(i: number, dt: number, T: ZombieType): void {
     Z.mt[i] = 0;
   }
   const rank = Z.rank[i];
+  if (rank === ZRANK.father && steer.atkU) {
+    fatherAttack(i, dt, steer.atkU);
+    return;
+  }
   const phase = guardOffset(rank, Z.vr[i]);
   const u0 = (Z.mt[i] / T.atk + phase) % 1;
   Z.mt[i] += dt;

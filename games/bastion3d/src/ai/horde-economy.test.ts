@@ -64,6 +64,9 @@ test.each([H, N])('a melee kill by faction %i pays by population only for horde 
   s.hp = 1;
   const i = zSpawn(ZTYPE.fat, 10.5, 10);
   Z.f[i] = f;
+  // Give the attacker a swing before the wounded unit retreats, independent of the map spawn RNG.
+  Z.think[i] = 0;
+  Z.vr[i] = 0.54;
   runSim(4, () => !s.alive);
   expect(s.alive).toBe(false);
   expect(income()).toBe(f === H ? FEED.perPop * s.def.pop : 0);

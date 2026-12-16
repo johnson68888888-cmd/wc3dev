@@ -12,9 +12,10 @@ import {
 } from '../buildings/bld-breakdown.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } from '../data/damage.ts';
+import { FATHER, verseAt } from '../data/father.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { GARRISON, RANKS } from '../data/units.ts';
-import { type ZombieType, ZT } from '../data/zombies.ts';
+import { type ZombieType, ZRANK, ZT } from '../data/zombies.ts';
 import { critMulOf } from '../units/combat-stats.ts';
 import { rankOf } from '../units/soldier-rank.ts';
 import {
@@ -146,6 +147,16 @@ export function zombieCombat(i: number): Combat {
   const building = t.bdmg * zBldPow(i);
   const extra = building !== attack.final ? [`对建筑攻击 ${Math.round(building)}`] : [];
   const rows: StatRow[] = [{ label: '攻速', value: `${t.atk}s` }, row('移速', zSpdBreakdown(i), F_SPD)];
+  const father = Z.rank[i] === ZRANK.father;
+  if (father) {
+    const v = verseAt(asleep ? 0 : Z.mt[i]);
+    rows[0] = {
+      label: '招式',
+      value: v.skill.name,
+      tip: () => ['泣血 · 单体直击', '棘骨长廊 · 沿线骨刺', '引魂归心 · 汲取生命', '永夜葬钟 · 范围重击'],
+    };
+    rows.push({ label: '射程', value: `${FATHER.range} 米` });
+  }
   if (t.evade) rows.push({ label: '闪避', value: pctOf(t.evade) });
   rows.push({
     label: '状态',
@@ -153,7 +164,7 @@ export function zombieCombat(i: number): Combat {
     tip: () => [asleep ? '听到枪声、火声或有人靠近会惊醒' : '正在进攻'],
   });
   const arm = { base: t.armor ?? 0, final: t.armor ?? 0, parts: [] };
-  return { atk: atkStat(attack, t.atkType, extra), arm: armStat(arm, t.armorType), rows };
+  return { atk: atkStat(attack, father ? 'magic' : t.atkType, extra), arm: armStat(arm, t.armorType), rows };
 }
 
 /** Income, population and the special rule of a building, as table rows. */

@@ -35,7 +35,7 @@ node "$tools/preview.mjs" "$batch/Runtime"
    09B uses connected wing, foot and tail regions. Check the full stroke from front, side and above.
    In flight the hind legs trail the body and the tail uncoils. The game layers the neck and jaw tracks of Breath
    over the current wingbeat. Check the Mouth socket throughout the beam, hover transitions and pause.
-   Keep 19C in preview with its own loops in `lament.mjs`. Check both wing hinges and the mantle.
+   Use the 19C motion set below. Check both wing hinges and the mantle.
    Scrub, slow down or jump to contact. Inspect both hands, the release and recovery. Keep the plague king.
    The appearance IDs in `src/data/motion/tracks.ts` follow ZGEO. Each key overrides rest. Set the strike key to
    ZOMBIE.hitAt and preserve the loop seam. Hero clip accents in `mocap.ts` leave skills, feet and timing intact.
@@ -163,6 +163,8 @@ Regalia mirrors the claw, maps the 768 px tiles into the shared atlas and fits b
 Check both wrists through the fall. Rebuild from the original packed inputs, never the ready files.
 
 Review the ready files using a separate preview directory with its own packed folder, the original frost-wyrm
-and a copy of inputs.json in its parent. Install the reviewed bodies except horde-hero.glb in src/assets/models.
+and inputs.json in its parent. Install the reviewed bodies including horde-hero.glb in src/assets/models.
 Rebuild the preview to include the installed heroes. Verify the four crowd clips, skills, pause and contact,
-then rerun step 7. Keep 19C in the standalone preview only.
+then rerun step 7. For 19C the normal Attack is the first spell. Ribs, Harvest and Knell occupy three extra
+animation slots after the four base poses. Run zombies/father.test.ts to check release times and compare
+hand, chest and wing positions with the shipped rig. Keep the original plague king installed separately.

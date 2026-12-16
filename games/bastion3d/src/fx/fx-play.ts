@@ -1,7 +1,7 @@
 // Plays an effect recipe (data/event-fx.ts) at a point: particles, flash, shock ring, sound, camera shake. View only.
 
 import { Snd } from '../audio/sound.ts';
-import { crashAt, slamAt, thumpAt } from '../audio/sound-at.ts';
+import { bellAt, crashAt, slamAt, thumpAt } from '../audio/sound-at.ts';
 import { stampCrater } from '../boss/crater-view.ts';
 import { craterRadius } from '../data/crater.ts';
 import { type FxRecipe, PRESENT } from '../data/event-fx.ts';
@@ -18,6 +18,7 @@ export type OnEvent = (x: number, y: number, z: number, v: number, id: number) =
 function playSounds({ thump, sound }: FxRecipe, x: number, z: number): void {
   if (thump) thumpAt(x, z, thump);
   if (sound === 'crash') crashAt(x, z);
+  else if (sound === 'bell') bellAt(x, z);
   else if (sound === 'slam') slamAt(x, z);
   else if (sound) Snd[sound]();
 }

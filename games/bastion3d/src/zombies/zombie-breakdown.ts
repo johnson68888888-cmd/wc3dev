@@ -3,6 +3,7 @@
 // panel shows these.
 import { bossPace } from '../boss/boss-state.ts';
 import { CAMPS } from '../data/camps.ts';
+import { FATHER } from '../data/father.ts';
 import { ELITE, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { SKILL } from '../data/skills.ts';
@@ -42,6 +43,7 @@ export function zSpdBreakdown(i: number): StatBreakdown {
   if (Z.slow[i] > 0) a.mul(STATUS.slow.name, SKILL.flare.slow);
   if (G.night) a.mul('夜晚', NIGHT.spd);
   a.mul(weatherLabel(), zombieSpd());
+  if (Z.rank[i] === ZRANK.father) a.mul(FATHER.name, FATHER.pace);
   if (Z.rank[i] === ZRANK.ram) a.mul(RAM.name, RAM.spd);
   return a.done((Z.slow[i] > 0 ? t.spd * SKILL.flare.slow : t.spd) * zWalkK() * ZRANK_SPD[Z.rank[i]]);
 }

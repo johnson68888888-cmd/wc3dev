@@ -1,7 +1,8 @@
-// Bake the four crowd motions once into the existing 41-sample GPU palette contract.
+// Bake the four crowd motions and 19C's three additional casts into 41-sample palettes.
 
 import path from 'node:path';
 import { Matrix4, Quaternion } from 'three/webgpu';
+import { LAMENTS } from '../../src/data/father.ts';
 import { ZOMBIE } from '../../src/data/zombies.ts';
 import { req } from './deps.mjs';
 import { groundStrikes } from './ground-strikes.mjs';
@@ -90,14 +91,12 @@ function write(rig, { clip, duration, frames }) {
   );
   for (const [n, m] of rig.rest) n.setMatrix(m);
 }
+const crest = { Attack: 0.15, Ribs: 0.23, Harvest: 0.33, Knell: 0.76 };
 function settle(rig, frames, clip) {
   for (const f of frames) floor(rig, f, clip === 'Die');
   if (rig.id === '19C' && clip !== 'Die')
     for (const [i, f] of frames.entries())
-      f.at.y +=
-        0.09 +
-        0.049 * Math.sin((i * Math.PI) / 20) +
-        (clip === 'Attack' ? 0.15 * Math.sin((i * Math.PI) / 40) ** 2 : 0);
+      f.at.y += 0.09 + 0.049 * Math.sin((i * Math.PI) / 20) + (crest[clip] ?? 0) * Math.sin((i * Math.PI) / 40) ** 2;
 }
 async function build(id) {
   const name = figures[id][0];
@@ -114,6 +113,7 @@ async function build(id) {
     rig.bindHands = new Map(['Left', 'Right'].map((s) => [s, rot(rig.byName.get(`${s}Hand`))]));
   const takes = [];
   for (const clip of ['Idle', 'Walk', 'Attack', 'Die']) takes.push(await animate(rig, clip));
+  if (id === '19C') for (const v of LAMENTS.slice(1)) takes.push(await animate(rig, v.clip));
   if (id === '00C') plantRanger(rig, takes[0], takes[2]);
   for (const take of takes) write(rig, take);
   seat(rig, takes[2]);

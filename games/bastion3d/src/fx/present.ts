@@ -9,6 +9,7 @@ import { PHASE, PHASE_NAMES } from '../data/army.ts';
 import { CAMPS } from '../data/camps.ts';
 import { CODEX } from '../data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from '../data/event-fx.ts';
+import { CANTICLE } from '../data/father.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { ELITE } from '../data/night.ts';
@@ -39,6 +40,7 @@ import { UNIT_KEYS } from '../units/units.ts';
 import { eliteCount, hasChampion } from '../weather/night.ts';
 import { cellX, cellZ } from '../world/grid.ts';
 import { fxDecal } from './blood-view.ts';
+import { clearVerses, keepVerse } from './father-rites.ts';
 import { clearImpacts } from './fx.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hitstopReset } from './hitstop.ts';
@@ -103,6 +105,10 @@ ON[E.soldierRise] = (x, y, z) => {
   if (!riseMsgDue(G.time, lastRiseMsg)) return;
   lastRiseMsg = G.time;
   msg('一名士兵倒下，化作了行尸', 'warn');
+};
+ON[E.fatherStrike] = (x, yaw, z, dist, key) => {
+  keepVerse(x, yaw, z, dist, key);
+  play(key === CANTICLE.knell ? EVENT_FX.requiem : EVENT_FX.lament, x, 0, z);
 };
 ON[E.rayStart] = lineStart;
 ON[E.rayEnd] = lineEnd;
@@ -261,6 +267,7 @@ export function presentReset(): void {
   clearImpacts();
   clearShortShots();
   clearLines();
+  clearVerses();
   clearStrikes();
   clearHeroRites();
   skillFxReset();

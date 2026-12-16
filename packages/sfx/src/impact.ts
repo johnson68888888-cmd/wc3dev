@@ -19,9 +19,18 @@ export function playCrash(c: AudioContext, k: ImpactKit): void {
   rumble(c, k, 2600, 300, 1.0, 0.7, 1.1);
 }
 
-export function playSlam(c: AudioContext, k: ImpactKit): void {
+const partials = [86, 172.9, 204.8, 346.1, 458.5];
+export function playSlam(c: AudioContext, k: ImpactKit, bell = false): void {
+  if (bell) {
+    for (const [j, hz] of partials.entries()) {
+      const o = c.createOscillator();
+      o.frequency.value = hz;
+      const decay = 2.95 - j * 0.4;
+      k.voice(o, c.currentTime + 0.007 * j, decay + 0.06, [0.004, 0.31 / (1 + j * 0.58), decay]);
+    }
+  }
   k.thump(1.8);
-  rumble(c, k, 2200, 200, 1.4, 0.9, 1.6);
+  rumble(c, k, 2200, 200, 1.4, bell ? 0.51 : 0.9, 1.6);
   const o = c.createOscillator();
   o.frequency.value = 38;
   k.voice(o, c.currentTime, 1.7, [0.02, 0.7, 1.5]);

@@ -18,7 +18,7 @@ sfx.thunder(dist: number) // strike `dist` m away: starts after dist / 340 s, qu
 sfx.thump(v = 1)     // footstep / impact, sfx.crack() for a sharp report
 sfx.twang(v = 0.4)   // bow string
 sfx.crash()          // collapsing building
-sfx.slam()           // boss ground slam
+sfx.slam(bell = false) // ground slam, optional toll
 sfx.groan()          // zombie
 sfx.horn()           // wave horn
 sfx.alert()          // under-attack ping

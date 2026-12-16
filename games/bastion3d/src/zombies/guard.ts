@@ -3,7 +3,8 @@
 // are boxed when V8 does not inline it, and these run for hundreds of zombies a step.
 import { hypot } from '@wc3dev/core';
 import { CAMPS } from '../data/camps.ts';
-import { ZOMBIE } from '../data/zombies.ts';
+import { FATHER } from '../data/father.ts';
+import { ZOMBIE, ZRANK } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G, zombieSee } from '../sim/game-state.ts';
@@ -101,7 +102,7 @@ export function nearestSoldier(i: number): number {
   const z = Z.z[i];
   SQ[0] = x;
   SQ[1] = z;
-  const r = ZOMBIE.solRange * zombieSee();
+  const r = (Z.rank[i] === ZRANK.father ? FATHER.sight : ZOMBIE.solRange) * zombieSee();
   SQ[2] = r;
   const n = solGather();
   const hits = solHits();

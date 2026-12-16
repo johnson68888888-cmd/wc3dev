@@ -1,4 +1,4 @@
-// Choreography for the shared siege beam and the winged preview rig, solved in model space.
+// Choreography for the shared siege beam and the winged horde hero, solved in model space.
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { ZOMBIE } from '../../src/data/zombies.ts';
 import { mq, pos, rot } from './mixamo-source.mjs';
@@ -81,6 +81,11 @@ export function procession(rig, f, clip, i, bend, world) {
     world(rig, f, names[2], pose.multiply(rig.bindHands.get(side)));
   }
 }
+function tilt(clip, drive, charge) {
+  if (clip === 'Ribs') return 0.42 * drive - 0.1 * charge;
+  if (clip === 'Knell') return 0.31 * drive - 0.24 * charge;
+  return clip === 'Harvest' ? -0.19 * drive + 0.15 * charge : 0;
+}
 export function ritual(rig, clip, i) {
   const { rise, hit, sway, fall } = beats(clip, i);
   const glide = clip === 'Walk' ? 1 : 0;
@@ -88,7 +93,14 @@ export function ritual(rig, clip, i) {
   for (const [name, n] of rig.byName) pose.set(name, new Quaternion(...n.getRotation()));
   const at = pos(rig.byName.get('Hips'));
   const f = { pose, at };
-  const lean = 0.025 * sway + 0.13 * glide - 0.115 * rise + 0.22 * hit;
+  const t = i / 40;
+  const charge = ramp(t, 0.02, 0.425) - ramp(t, 0.425, 0.56);
+  const drive = ramp(t, 0.41, 0.55) - ramp(t, 0.66, 0.98);
+  const spread = ramp(t, 0.06, 0.44) - ramp(t, 0.57, 0.99);
+  const ribs = clip === 'Ribs';
+  const knell = clip === 'Knell';
+  const harvest = clip === 'Harvest';
+  const lean = tilt(clip, drive, charge) + 0.025 * sway + 0.13 * glide - 0.115 * rise + 0.22 * hit;
   const turn = (k, q) => {
     const n = rig.byName.get(k);
     const parent = n.getParentNode();
@@ -96,33 +108,66 @@ export function ritual(rig, clip, i) {
     pose.get(k).premultiply(basis.clone().invert().multiply(q).multiply(basis));
   };
   turn('Hips', mq(-1.41 * fall, 0, 0.055 * sway * glide));
-  turn('Spine1', mq(lean + 0.17 * fall, 0.024 * sway));
+  turn('Spine1', mq(lean + 0.17 * fall, 0.024 * sway + (ribs ? 0.3 * charge - 0.27 * drive : 0)));
   turn('Head', mq(-lean * 0.85 + 0.125 * rise - 0.14 * hit + 0.25 * fall, 0.105 * sway));
   for (const [side, s] of [
     ['Right', -1],
     ['Left', 1],
   ]) {
-    turn(
-      `${side}Arm`,
-      mq(
-        -0.12 - 0.58 * rise - 0.96 * hit + 0.35 * glide + 0.29 * fall,
-        -s * 0.31 * hit,
-        s * (0.11 + 0.072 * sway - 0.18 * rise + 0.24 * hit),
-      ),
-    );
-    turn(
-      `${side}ForeArm`,
-      mq(-0.45 - 0.42 * rise + 0.12 * hit + 0.41 * glide, -s * (0.31 + 0.58 * rise + 0.18 * hit), -s * 0.09),
-    );
-    turn(`${side}Hand`, mq(0.21 - 0.29 * rise + 0.22 * hit, s * (0.28 + 0.32 * rise), s * 0.13));
-    turn(
-      `Wing${side[0]}`,
-      mq(
-        0.045 * sway + 0.12 * hit,
-        s * (0.07 * sway + 0.18 * rise - 0.21 * hit),
-        s * (0.067 * sway - 0.06 * rise + 0.32 * hit - 0.16 * fall),
-      ),
-    );
+    if (ribs || knell || harvest) mantleCast(turn, side, s, { charge, drive, spread, ribs, knell, harvest, sway });
+    else mantleRest(turn, side, s, { rise, hit, glide, sway, fall });
   }
   return f;
+}
+function armHeight(ribs, knell, lead, charge, drive) {
+  const height = ribs
+    ? (0.43 + 1.22 * lead) * charge + (0.67 - 0.45 * lead) * drive
+    : knell
+      ? 1.75 * charge + 1.02 * drive
+      : 0.86 * charge + 0.32 * drive;
+
+  return height;
+}
+function mantleCast(turn, side, s, { charge, drive, spread, ribs, knell, harvest, sway }) {
+  const lead = s < 0 ? 1 : 0;
+  const height = armHeight(ribs, knell, lead, charge, drive);
+  const open = ribs ? 0.31 * charge : knell ? 0.65 * charge + 0.11 * drive : 0.42 * charge - 0.25 * drive;
+  const fold = harvest ? 0.79 * drive : knell ? 0.4 * drive : 0.13 * drive;
+  turn(`${side}Arm`, mq(-0.12 - height, -s * fold, s * (0.11 + 0.072 * sway + open)));
+  turn(
+    `${side}ForeArm`,
+    mq(-0.45 - 0.46 * charge + (harvest ? -0.66 : 0.23) * drive, -s * (0.31 + fold), -s * (0.09 + 0.35 * charge)),
+  );
+  turn(`${side}Hand`, mq(0.21 - 0.42 * charge + 0.48 * drive, s * (0.28 - 0.4 * drive), s * (0.13 + 0.25 * spread)));
+  turn(
+    `Wing${side[0]}`,
+    mq(
+      0.045 * sway + 0.2 * drive,
+      s * (0.07 * sway + (knell ? 0.48 : 0.29) * charge - 0.28 * drive),
+      s * (0.067 * sway + (knell ? 0.79 : harvest ? 0.45 : 0.22) * spread - 0.18 * drive),
+    ),
+  );
+}
+function mantleRest(turn, side, s, { rise, hit, glide, sway, fall }) {
+  turn(
+    `${side}Arm`,
+    mq(
+      -0.12 - 0.58 * rise - 0.96 * hit + 0.35 * glide + 0.29 * fall,
+      -s * 0.31 * hit,
+      s * (0.11 + 0.072 * sway - 0.18 * rise + 0.24 * hit),
+    ),
+  );
+  turn(
+    `${side}ForeArm`,
+    mq(-0.45 - 0.42 * rise + 0.12 * hit + 0.41 * glide, -s * (0.31 + 0.58 * rise + 0.18 * hit), -s * 0.09),
+  );
+  turn(`${side}Hand`, mq(0.21 - 0.29 * rise + 0.22 * hit, s * (0.28 + 0.32 * rise), s * 0.13));
+  turn(
+    `Wing${side[0]}`,
+    mq(
+      0.045 * sway + 0.12 * hit,
+      s * (0.07 * sway + 0.18 * rise - 0.21 * hit),
+      s * (0.067 * sway - 0.06 * rise + 0.32 * hit - 0.16 * fall),
+    ),
+  );
 }

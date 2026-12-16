@@ -22,6 +22,7 @@ import * as T from 'three/webgpu';
 import { SOL_FLINCH } from '../data/pose.ts';
 import { CORPSE_SINK } from '../data/view.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { captureFather, FATHER_CLIPS } from './father-pose.ts';
 import { capturePalms } from './silk-pose.ts';
 import { GU } from './uniforms.ts';
 
@@ -38,6 +39,10 @@ function writeFrame(skin: T.Skeleton, data: Uint16Array, base: number, mat: T.Ma
     }
   }
 }
+function captureJoints(skin: T.Skeleton, idx: number, f: number, father: boolean, palms: boolean): void {
+  if (father) captureFather(skin, idx, f);
+  if (palms) capturePalms(skin, f);
+}
 export function bakeSkin(
   scene: T.Group,
   skin: T.Skeleton,
@@ -45,9 +50,11 @@ export function bakeSkin(
   spider = false,
 ): T.DataTexture {
   const rows = skin.bones.length * 3;
-  const data = new Uint16Array(frames * rows * 4 * clips.length);
+  const father = animations.some((clip) => clip.name === 'Knell');
+  const names = father ? FATHER_CLIPS : clips;
+  const data = new Uint16Array(frames * rows * 4 * names.length);
   const mat = new T.Matrix4();
-  for (const [idx, name] of clips.entries()) {
+  for (const [idx, name] of names.entries()) {
     const clip = T.AnimationClip.findByName(animations, name);
     if (!clip) throw Error(`Missing animation ${name}`);
     skin.pose();
@@ -58,14 +65,16 @@ export function bakeSkin(
       const dst = prop === 'position' ? bone.position : bone.quaternion;
       return { dst, values: t.values, size: t.getValueSize() };
     });
+    const palms = spider && name === 'Attack';
     for (let f = 0; f < frames; f++) {
       for (const t of tracks) t.dst.fromArray(t.values, f * t.size);
       scene.updateMatrixWorld(true);
-      if (spider && name === 'Attack') capturePalms(skin, f);
+      captureJoints(skin, idx, f, father, palms);
       writeFrame(skin, data, idx * rows * frames + f, mat);
     }
   }
-  const tex = new T.DataTexture(data, frames, rows * clips.length, T.RGBAFormat, T.HalfFloatType);
+  const tex = new T.DataTexture(data, frames, rows * names.length, T.RGBAFormat, T.HalfFloatType);
+  tex.userData.poses = names.length;
   tex.minFilter = tex.magFilter = T.LinearFilter;
   tex.needsUpdate = true;
   return tex;
@@ -75,7 +84,10 @@ function timing(anim: T.Node<'vec4'>, rate: number, zombie: boolean) {
   const run = fract(anim.x.div(TAU));
   const strike = zombie ? fract(anim.z.div(uniform(rate)).add(anim.w)) : anim.z;
   const rest = fract(GU.uTime.mul(zombie ? anim.z : float(1 / 6)).add(anim.w));
-  const live = mode.equal(ANIM.attack).select(strike, mode.equal(ANIM.move).select(run, rest));
+  const live = mode
+    .equal(ANIM.attack)
+    .or(mode.greaterThan(ANIM.idle))
+    .select(strike, mode.equal(ANIM.move).select(run, rest));
   const t = mode.equal(ANIM.die).select(anim.z.clamp(0, 1), live);
   return t
     .mul(frames - 1)
@@ -87,7 +99,10 @@ function rowReader(tex: T.DataTexture, x: F, mode: F) {
   const ids = attribute<'vec4'>('skinIndex', 'vec4');
   const w = attribute<'vec4'>('skinWeight', 'vec4');
   const h = uniform(1 / tex.image.height);
-  const start = mode.div(clips.length).add(h.mul(0.5)).toVar();
+  const start = mode
+    .mul(uniform(1 / tex.userData.poses))
+    .add(h.mul(0.5))
+    .toVar();
   return (r: number) => {
     const read = (i: F) => texture(tex, vec2(x, start.add(i.mul(3).add(r).mul(h)))).level(float(0));
     return read(ids.x).mul(w.x).add(read(ids.y).mul(w.y)).add(read(ids.z).mul(w.z)).add(read(ids.w).mul(w.w)).toVar();

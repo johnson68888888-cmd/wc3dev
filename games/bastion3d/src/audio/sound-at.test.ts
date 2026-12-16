@@ -9,7 +9,7 @@ vi.mock('../render/camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 } }));
 
 import { G } from '../sim/game-state.ts';
 import { Snd } from './sound.ts';
-import { crashAt, groanAt, slamAt, stale, stepAt, thumpAt, twangAt } from './sound-at.ts';
+import { bellAt, crackAt, crashAt, groanAt, slamAt, stale, stepAt, thumpAt, twangAt } from './sound-at.ts';
 
 type Play = () => void;
 const N = 1000;
@@ -66,6 +66,16 @@ describe('sound-at triggers: thump, crash, slam, range', () => {
     expect(thump.mock.calls[N - 1]).toEqual([(N - 1) / N]);
   });
 
+  it('keeps the sharp transient and bell separate from ordinary impacts', () => {
+    const shot = vi.spyOn(Snd, 'crack').mockImplementation(() => {});
+    const slam = vi.spyOn(Snd, 'slam').mockImplementation(() => {});
+    const shots = capture(() => crackAt(0, 0));
+    const bells = capture(() => bellAt(0, 0));
+    expect(shots[0]).toBe(shots[N - 1]);
+    expect(bells[0]).toBe(bells[N - 1]);
+    expect(shot).toHaveBeenCalledTimes(N);
+    expect(slam).toHaveBeenCalledWith(true);
+  });
   it('crash and slam: one callback each, right Snd function', () => {
     const crash = vi.spyOn(Snd, 'crash').mockImplementation(() => {});
     const slam = vi.spyOn(Snd, 'slam').mockImplementation(() => {});

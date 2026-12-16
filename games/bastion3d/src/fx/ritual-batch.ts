@@ -4,7 +4,7 @@ import { instancedDynamicBufferAttribute } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { discGeo, pillarGeo, streakGeo } from '../heroes/skill-mats.ts';
 import { camera, scene } from '../render/render.ts';
-import { basalt, pavise, phantomEdge, relicSurface } from './ritual-forms.ts';
+import { basalt, ossuary, pavise, phantomEdge, relicSurface } from './ritual-forms.ts';
 import { RITUAL } from './ritual-mats.ts';
 
 const pose = new T.Object3D();
@@ -75,6 +75,8 @@ export const RITE = {
   wind: new Batch('Ascending fire', pillarGeo(), RITUAL.torrent, 36, 1.5),
   column: new Batch('Sun shafts', streakGeo(), RITUAL.ray, 32, 2),
   plume: new Batch('Seraph primaries', new T.PlaneGeometry(1.24, 1).translate(0, 0.5, 0), RITUAL.feather, 86, 2.45),
+  veil: new Batch('Mourning gate', disc, RITUAL.veil, 4, 2.2),
+  fang: new Batch('Ossuary', ossuary(), relicSurface, 68, 0),
   globe: new Batch('Dark star', disc, RITUAL.eclipse, 8, 2.6),
   star: new Batch('Flare', disc, RITUAL.mote, 192, 3.2),
   rock: new Batch('Riven basalt', basalt(), relicSurface, 224, 0),

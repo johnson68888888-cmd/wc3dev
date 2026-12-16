@@ -15,7 +15,7 @@ export interface FxRecipe {
   /** a lasting crater this many m in radius (× the size it is played with) stays on the ground */
   crater?: number;
   thump?: number;
-  sound?: 'crash' | 'slam' | 'roar' | 'horn';
+  sound?: 'crash' | 'slam' | 'bell' | 'roar' | 'horn';
   /** camera shake amplitude; only when the point is within `seenR` m of the view, if given */
   shake?: number;
   seenR?: number;
@@ -29,6 +29,8 @@ export const EVENT_FX = {
   fatDie: { blood: [1, 26, 3.5], dust: [10, 1.5, 0.8], thump: 0.5 },
   soldierHit: { blood: [1.2, 3, 1.5] },
   soldierRise: { blood: [0.5, 12, 2] },
+  requiem: { flash: [1, 22], sparks: [0.4, 12, 4], dust: [10, 3, 0.5], sound: 'bell', shake: 0.155, seenR: 10 },
+  lament: { thump: 0.45, sparks: [0.6, 4, 2.4] },
   sniperShot: { sparks: [0, 6, 3.2], flash: [0, 8] },
   splash: { dust: [10, 2.5, 0.7], sparks: [0.5, 12, 5], flash: [1, 25], thump: 0.35 },
   placed: { dust: [14, 1.2, 0.9] },

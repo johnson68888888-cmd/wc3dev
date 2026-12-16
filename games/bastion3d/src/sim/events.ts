@@ -198,6 +198,8 @@ export const E = {
   /** Consecutive endpoints of a straight shot at contact. World coordinates, id = RAY. */
   rayStart: 97,
   rayEnd: 98,
+  /** x,z = victim, y = direction, v = distance to caster, id = canticle. */
+  fatherStrike: 99,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

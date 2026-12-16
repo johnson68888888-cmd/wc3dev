@@ -98,7 +98,10 @@ function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> 
       .mul(live);
   }
   const phase = fract(anim.z.div(uniform(look.rate ?? 1)).add(anim.w));
-  const strike = anim.y.equal(ANIM.attack).select(smoothstep(0, 0.19, abs(phase.sub(ZOMBIE.hitAt))).oneMinus(), 0);
+  const strike = anim.y
+    .equal(ANIM.attack)
+    .or(anim.y.greaterThan(ANIM.idle))
+    .select(smoothstep(0, 0.19, abs(phase.sub(ZOMBIE.hitAt))).oneMinus(), 0);
   const gold = smoothstep(0.045, 0.3, rgb.r.sub(rgb.b)).mul(smoothstep(0.06, 0.32, rgb.g));
   const purple = smoothstep(0.025, 0.16, rgb.b.sub(rgb.g));
   const green = smoothstep(0.025, 0.18, rgb.g.sub(rgb.r));

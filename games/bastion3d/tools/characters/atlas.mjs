@@ -27,7 +27,7 @@ async function bake(id) {
     for (let c = 0; c < 3; c++) color[3 * i + c] = Math.min(255, Math.round(color[3 * i + c] * gain));
   }
   // Pack fine relief into the unused red channel. Keep the large shapes in the mesh normals.
-  if (['16C', '17B', '18C', 'E7', 'E8'].includes(id)) {
+  if (['16C', '17B', '18C', '19C', 'E7', 'E8'].includes(id)) {
     for (let i = 0; i < detail.length; i++) {
       mr[3 * i] = Math.max(0, Math.min(255, Math.round(128 + 2.1 * (detail[i] - soft[i]))));
     }
@@ -42,7 +42,7 @@ async function bake(id) {
 export async function atlas(id, keys) {
   const width = sizeFor(id) + (keys.length > 1 ? 768 : 0);
   const height = sizeFor(id);
-  const ornate = ['16C', '17B', '18C'].includes(id);
+  const ornate = ['16C', '17B', '18C', '19C'].includes(id);
   const base = [];
   const orm = [];
   const coords = [];

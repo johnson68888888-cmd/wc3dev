@@ -133,7 +133,7 @@ async function load() {
   });
   reset();
   choose(3);
-  note.textContent = id === '19C' ? '独立预览' : '';
+  note.textContent = id === '19C' ? '主巢英雄' : '';
   select.disabled = false;
 }
 function phase(id) {

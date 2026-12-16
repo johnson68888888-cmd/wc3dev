@@ -63,6 +63,12 @@ function thump(): void {
 function crash(): void {
   Snd.crash();
 }
+function bell(): void {
+  Snd.slam(true);
+}
+export function bellAt(x: number, z: number): void {
+  sndAt(x, z, bell);
+}
 function slam(): void {
   Snd.slam();
 }

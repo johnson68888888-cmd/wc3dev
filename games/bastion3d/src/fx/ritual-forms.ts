@@ -27,7 +27,12 @@ export function relicSurface({ t, seed }: FxIn): T.MeshStandardNodeMaterial {
   const glass = mix(vec3(3.6, 0.36, 0.033), vec3(0.96, 0.21, 3.1), step(0.5, seed));
   const metal = mix(vec3(2.7, 1.34, 0.21), vec3(0.35, 1.24, 2.7), step(4.5, seed));
   const steel = step(1.5, seed);
-  const color = mix(mix(glass, metal, steel), vec3(0.15, 0.76, 2.14), step(5.5, seed));
+  const bone = step(6.5, seed);
+  const color = mix(
+    mix(mix(glass, metal, steel), vec3(0.15, 0.76, 2.14), step(5.5, seed)),
+    vec3(2.19, 0.046, 0.045),
+    bone,
+  );
   const lum = fres.mul(0.22).add(split.mul(0.44)).add(hot.mul(0.49)).add(0.013);
   const edge = exp(abs(p.x).mul(-71)).add(hot.mul(0.43)).add(fres.mul(0.21)).add(0.083);
   const chevron = exp(abs(p.y.sub(0.29).sub(abs(p.x).mul(0.97))).mul(-48));
@@ -42,7 +47,9 @@ export function relicSurface({ t, seed }: FxIn): T.MeshStandardNodeMaterial {
   const studs = exp(abs(abs(p.x).sub(0.269)).mul(-90)).mul(pow(abs(sin(p.y.mul(28))), 8));
   const sigil = edge.mul(0.25).add(crest).add(chevron.mul(0.64)).add(bevel.mul(0.39)).add(studs);
   const weapon = steel.mul(step(seed, 5.5));
-  m.colorNode = mix(vec3(0.069, 0.044, 0.061), vec3(0.24, 0.16, 0.1), weapon).mul(n.mul(0.6).add(0.83));
+  m.colorNode = mix(mix(vec3(0.069, 0.044, 0.061), vec3(0.24, 0.16, 0.1), weapon), vec3(0.79, 0.59, 0.414), bone).mul(
+    n.mul(0.6).add(0.83),
+  );
   m.emissiveNode = color.mul(mix(lum, mix(edge, sigil, step(4.5, seed)), weapon)).mul(t);
   return m;
 }
@@ -106,4 +113,22 @@ export function pavise(): T.BufferGeometry {
   plate.computeVertexNormals();
   const gem = new T.OctahedronGeometry(0.107).scale(1, 1.43, 1).translate(0, 0.66, 0.207);
   return mergeGeometries([plate, gem]);
+}
+
+// A fluted taper with two collars and a hooked tip. Vertical stretch preserves its narrow ridge.
+export function ossuary(): T.BufferGeometry {
+  const g = new T.CylinderGeometry(1, 1, 1, 9, 17, true).translate(0, 0.5, 0);
+  const a = g.getAttribute('position');
+  for (let i = 0; i < a.count; i++) {
+    const h = a.getY(i);
+    const x = a.getX(i);
+    const z = a.getZ(i);
+    const r =
+      (1 - h) ** 0.76 * (0.69 + 0.14 * Math.cos(3 * Math.atan2(x, z)) + 0.32 * Math.cos(h * 27) * Math.exp(-4 * h));
+    a.setXYZ(i, x * r + 2.1 * h * h * h - 0.37 * h, h, z * r * 0.94 + 0.36 * h * h);
+  }
+  const out = g.toNonIndexed();
+  out.computeVertexNormals();
+  g.dispose();
+  return out;
 }
