@@ -1,4 +1,4 @@
-// Zombie skeletal animation tables: shamble / sprint gait curves, loose reaching arms, claw swipe, idle sway.
+// Zombie skeletal animation tables: shamble / sprint gait curves, loose reaching arms, death fall and status cues.
 import type { FallTable, GaitTable } from './pose.ts';
 
 /** Per-instance zombie motion style packed in CrowdMember.b1 (`aBlend.y`) so every zombie shares one shader. */
@@ -71,46 +71,6 @@ export const RUNNER_UPPER = {
   headX: -0.32,
 } as const satisfies Record<string, number>;
 
-/** Claw swipe over one attack cycle: wind-up (folded elbows), strike (elbows snap straight, lunge), recovery. */
-export const ZOMBIE_SWIPE = {
-  windEnd: 0.45,
-  hitEnd: 0.6,
-  recStart: 0.7,
-  armRest: -1.1,
-  armUp: -2.5,
-  armHit: -0.5,
-  elbowRest: -0.5,
-  elbowUp: -1.4,
-  elbowHit: -0.15,
-  rightLag: 0.06,
-  lean: 0.18,
-  leanUp: -0.25,
-  leanHit: 0.6,
-  twistUp: 0.15,
-  twistHit: -0.3,
-  headHit: 0.25,
-  lunge: 0.15,
-  kneeHit: 0.15,
-  knee: 0.25,
-} as const satisfies Record<string, number>;
-
-/** Dormant idle: hunched sway, weight shifting between soft knees, arms dangling, head lolling. */
-export const ZOMBIE_IDLE = {
-  lean: 0.4,
-  leanSway: 0.05,
-  headX: 0.55,
-  headNod: 0.12,
-  headLoll: 0.25,
-  arm: -0.12,
-  armSway: 0.1,
-  elbow: -0.35,
-  elbowSway: 0.12,
-  knee: 0.14,
-  shiftKnee: 0.08,
-  shiftHip: 0.025,
-  roll: 0.07,
-} as const satisfies Record<string, number>;
-
 /** Hit flinch added on top of any live pose, scaled by the hit flash (aBlend.x, 1 → 0 over ZOMBIE_VIEW.flashT). */
 export const ZOMBIE_FLINCH = {
   lean: -0.22,
@@ -162,85 +122,6 @@ export const ZOMBIE_RAM_WALK = {
   twist: -0.2,
   hipSway: 0.04,
   headX: -0.14,
-} as const satisfies Record<string, number>;
-
-/** Runner / elite feral cross-slash flurry: fast alternating double-cycle claw slashes with wide torso twists. */
-export const ZOMBIE_RUNNER_ATK = {
-  lean: 0.46,
-  armBase: -1.45,
-  armAmp: 1.05,
-  armSplay: 0.32,
-  elbowBase: -0.75,
-  elbowAmp: 0.55,
-  twistAmp: 0.52,
-  rollAmp: 0.16,
-  headX: -0.22,
-  lunge: 0.34,
-  knee: 0.42,
-} as const satisfies Record<string, number>;
-
-/** Heavy brute two-handed overhead ground slam: slow towering rear-back, thunderous synchronized crush. */
-export const ZOMBIE_HEAVY_SLAM = {
-  windEnd: 0.52,
-  hitEnd: 0.66,
-  recStart: 0.78,
-  armRest: -0.65,
-  armUp: -2.85,
-  armHit: -0.25,
-  armSplay: 0.24,
-  elbowRest: -0.55,
-  elbowUp: -0.45,
-  elbowHit: -0.2,
-  leanUp: -0.34,
-  leanHit: 0.72,
-  headUp: -0.35,
-  headHit: 0.36,
-  lunge: 0.28,
-  kneeHit: 0.38,
-  knee: 0.26,
-} as const satisfies Record<string, number>;
-
-/** Bloater attack: inhales & swells backward with arms flung wide, then heaves its toxic belly forward. */
-export const ZOMBIE_BLOAT_HEAVE = {
-  windEnd: 0.5,
-  hitEnd: 0.65,
-  recStart: 0.78,
-  armUp: -0.75,
-  armHit: -1.35,
-  armSplayUp: 0.82,
-  armSplayHit: 0.26,
-  elbow: -0.55,
-  leanUp: -0.38,
-  leanHit: 0.58,
-  headUp: -0.32,
-  headHit: 0.3,
-  lunge: 0.24,
-  knee: 0.28,
-} as const satisfies Record<string, number>;
-
-/** Ram battering-log thrust: draws shoulder & log back (+wpnRecoil), then explodes forward (-wpnRecoil) into target. */
-export const ZOMBIE_RAM_THRUST = {
-  windEnd: 0.52,
-  hitEnd: 0.66,
-  recStart: 0.78,
-  armRUp: 0.12,
-  armRHit: -0.95,
-  elbowRUp: -1.35,
-  elbowRHit: -0.45,
-  wpnXUp: -0.34,
-  wpnXHit: -0.17,
-  recoilUp: 0.36,
-  recoilHit: -0.44,
-  armLUp: -0.68,
-  armLHit: -1.28,
-  armLy: -0.45,
-  elbowL: -0.82,
-  twistUp: -0.45,
-  twistHit: 0.42,
-  leanUp: -0.12,
-  leanHit: 0.48,
-  lunge: 0.36,
-  knee: 0.34,
 } as const satisfies Record<string, number>;
 
 /** Status posture overlays: burning panic arm-flail and stunned dazed droop. */

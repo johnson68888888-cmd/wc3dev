@@ -11,6 +11,7 @@ import { BOSS_FX, BREATH } from '../data/fx.ts';
 import { BOSS_DEF } from '../data/zombies.ts';
 import { fxShock } from '../fx/fx.ts';
 import { FX, fxDust, R } from '../fx/particles.ts';
+import { shapeClips } from '../heroes/clip-motion.ts';
 import { padRig } from '../heroes/rig-pad.ts';
 import { bossHp } from '../hud/state.ts';
 import { camShake } from '../render/camera.ts';
@@ -67,6 +68,7 @@ class PlagueKingView {
 
   /** Attaches the loaded 65-joint GLB model once before warmUp so its pipelines compile up front. */
   mount(gltf: { scene: THREE.Group; animations: THREE.AnimationClip[] }): void {
+    shapeClips(gltf.animations, 'king');
     const model = gltf.scene;
     model.traverse((o) => {
       const m = o as THREE.Mesh;

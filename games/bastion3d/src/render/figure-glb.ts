@@ -4,6 +4,7 @@ import { opaque, uRgb } from '@wc3dev/render';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { abs, attribute, clamp, dot, mix, normalView, positionViewDirection, pow, texture, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { SOL_STYLE } from '../data/pose.ts';
 import { ZOMBIE_VIEW } from '../data/view.ts';
 import { WET_UNIT } from '../data/weather.ts';
 import { GU } from './uniforms.ts';
@@ -19,6 +20,12 @@ interface FigureLook {
 function painted(map: THREE.Texture, surface: THREE.Texture, look: FigureLook): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial();
   m.positionNode = crowdPosition(look.piv, look.pose, { blend: true });
+  if (!look.zombie) {
+    const blend = attribute<'vec4'>('aBlend', 'vec4');
+    const pot = blend.w.floor().equal(SOL_STYLE.firebearer).and(attribute<'float'>('aPart', 'float').equal(6));
+    // Hide the hand prop between release and the next pickup. The moving projectile has its own mesh.
+    m.maskNode = pot.and(blend.z.greaterThanEqual(1)).and(blend.z.lessThan(2.82)).not();
+  }
   map.anisotropy = 4;
   const dye = attribute<'vec4'>('aTint', 'vec4').rgb;
   const rgb = texture(map).rgb;

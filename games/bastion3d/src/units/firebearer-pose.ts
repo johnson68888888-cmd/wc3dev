@@ -1,5 +1,5 @@
 // firebearer (持火者) gaits (TSL): the overhand torch-throw phase clock, the idle breath and the throw swing.
-import { sin } from 'three/tsl';
+import { mix, sin, smoothstep } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { FIRE_IDLE_POSE, FIRE_THROW_POSE, FIRE_THROW_TIMING, FIRE_WIND_POSE } from '../data/firebearer-pose.ts';
 import { SOL_IDLE_MOTION } from '../data/pose.ts';
@@ -27,10 +27,30 @@ export function fireIdle(vr: F): PoseRec {
   I.lean = I.lean.add(br.mul(M.breathLean));
   I.hipX = sh.mul(0.008);
   I.headY = I.headY.add(sin(t.mul(M.scanHz).add(vr.mul(15))).mul(M.scanHeadY));
+  const inspect = sin(t.mul(0.92)).mul(0.5).add(0.5).pow(4);
+  I.armR = I.armR.sub(inspect.mul(0.27));
+  I.elbowR = I.elbowR.sub(inspect.mul(0.21));
+  I.wpnX = I.wpnX.add(inspect.mul(0.48));
+  I.armL = I.armL.sub(inspect.mul(0.35));
+  I.headX = I.headX.sub(0.09).add(inspect.mul(0.32));
+  I.headY = mix(I.headY, -0.29, inspect);
   return I;
 }
 
 /** Firebearer overhand throw cycle driven by phase s in aBlend.z. */
 export function firebearerAttack(s: F): PoseRec {
-  return swingRec(poseRec(FIRE_IDLE_POSE), poseRec(FIRE_WIND_POSE), poseRec(FIRE_THROW_POSE), s);
+  const phase = smoothstep(0, 0.71, s)
+    .add(smoothstep(0.71, 1.08, s))
+    .add(smoothstep(1.62, 3, s));
+  const p = swingRec(poseRec(FIRE_IDLE_POSE), poseRec(FIRE_WIND_POSE), poseRec(FIRE_THROW_POSE), phase);
+  const follow = smoothstep(0.99, 1.69, s).mul(smoothstep(1.69, 2.89, s).oneMinus());
+  p.armR = p.armR.add(follow.mul(0.64));
+  p.armRy = p.armRy.add(follow.mul(0.42));
+  p.lean = p.lean.add(follow.mul(0.12));
+  p.headX = p.headX.sub(0.105).sub(
+    smoothstep(0.72, 1, s)
+      .mul(smoothstep(2, 3, s).oneMinus())
+      .mul(0.32),
+  );
+  return p;
 }

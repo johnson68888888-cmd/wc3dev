@@ -15,15 +15,19 @@ strong{font:600 21px SimSun,serif;color:var(--brass);letter-spacing:2px}
 select,button{background:var(--ink);color:var(--paper);padding:9px 15px;border:1px solid var(--line);border-radius:3px;cursor:pointer;font:inherit;white-space:nowrap}
 button:hover,button[aria-pressed=true],select:hover{color:var(--brass);border-color:var(--brass)}
 p{position:fixed;right:25px;top:17px;color:var(--soft);pointer-events:none}
-@media(max-width:950px){p{display:none}}
+@media(max-width:1050px){p{display:none}}
+#scrub{position:absolute;left:0;width:100%;bottom:44px;accent-color:var(--brass);cursor:ew-resize}
 </style>
 </head>
 <body>
 <header><strong>尸潮孤城</strong><select aria-label="角色"></select><span id="note"></span></header>
-<p>拖动旋转　滚轮缩放　右键平移</p>
+<p>拖动旋转　滚轮缩放　拖动进度条查看姿势</p>
 <footer>
+<input type="range" id="scrub" min="0" max="0.9999" step="0.0001" value="0" aria-label="动作进度">
 <button type="button" value="3">待机</button><button type="button" value="0">行走</button><button type="button" value="1">攻击</button><button type="button" value="2">倒地</button>
+<button type="button" id="hit">出手瞬间</button>
 <button type="button" id="pause">暂停</button><button type="button" id="reset">视角复位</button>
+<select id="speed" aria-label="播放速度"><option value="1">原速</option><option value=".5">半速</option><option value=".25">慢放</option></select>
 </footer>
 <script type="application/json" id="actors">"__DATA__"</script>
 <script type="module">/*__CODE__*/</script>

@@ -10,7 +10,10 @@ export const POSE_BLEND = {
   atkIn: 15,
   atkOut: 7,
   recoilRise: 0.035,
-  recoilCrossbow: 9.5,
+  recoilCrossbow: 11,
+  settleStart: 0.14,
+  settleCrossbow: 0.51,
+  settleRifle: 1.52,
   recoilRifle: 5.5,
 } as const satisfies Record<string, number>;
 
@@ -104,7 +107,9 @@ export const SOL_IDLE_MOTION = {
   shiftKnee: 0.045,
   scanHz: 0.42,
   scanHeadY: 0.22,
-  scanHeadX: 0.04,
+  scanHeadX: 0.052,
+  watchTurn: 0.115,
+  sightLift: 0.09,
 } as const satisfies Record<string, number>;
 
 /** Two-handed bladed aiming poses: muzzle straight along +z, buttstock in right shoulder, left hand under forend. */
@@ -161,13 +166,13 @@ export const SOL_AIM_POSE = {
 
 /** Shot recoil kickback applied on top of SOL_AIM_POSE (`recoil` in 0..1; scaled up for rifle, steadier for hero). */
 export const SOL_RECOIL = {
-  kickCrossbow: 0.095,
-  kickRifle: 0.19,
+  kickCrossbow: 0.023,
+  kickRifle: 0.052,
   heroMul: 0.85,
-  wpnLift: -0.21,
-  armLift: -0.14,
-  elbowFlex: -0.2,
-  leanBack: -0.13,
+  wpnLift: -0.045,
+  armLift: -0.044,
+  elbowFlex: -0.068,
+  leanBack: -0.081,
   headNod: -0.08,
 } as const satisfies Record<string, number>;
 

@@ -4,6 +4,7 @@ import { clamp, cos, float, fract, max, mix, sin, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { FIRE_IDLE_POSE } from '../data/firebearer-pose.ts';
 import {
+  POSE_BLEND,
   SOL_AIM_POSE,
   SOL_FALL,
   SOL_FLINCH,
@@ -34,7 +35,10 @@ function soldierIdle(vr: F, rifle: F): PoseRec {
   const t = GU.uTime.add(vr.mul(24));
   const br = sin(t.mul(M.breathHz));
   const sh = sin(t.mul(M.shiftHz).add(vr.mul(9)));
-  const sc = sin(t.mul(M.scanHz).add(vr.mul(15)));
+  const scan = t.mul(M.scanHz).add(vr.mul(15));
+  const sc = mix(sin(scan.mul(1.6).add(sin(scan.mul(3.2)).mul(0.6))), sin(scan.mul(0.71)).mul(0.57), rifle);
+  const watch = sc.mul(M.watchTurn);
+  const lift = br.mul(M.sightLift).mul(rifle);
   const sc2 = sin(t.mul(M.scanHz * 0.63).add(vr.mul(7)));
   const sp = wp(T, 'legSplay', rifle);
   return {
@@ -44,8 +48,8 @@ function soldierIdle(vr: F, rifle: F): PoseRec {
     legRz: sp.negate(),
     kneeL: wp(T, 'kneeL', rifle).add(max(Z, sh).mul(M.shiftKnee)),
     kneeR: wp(T, 'kneeR', rifle).add(max(Z, sh.negate()).mul(M.shiftKnee)),
-    armL: wp(T, 'armL', rifle).add(br.mul(M.breathArm)),
-    armR: wp(T, 'armR', rifle).add(br.mul(M.breathArm)),
+    armL: wp(T, 'armL', rifle).add(br.mul(M.breathArm)).sub(lift),
+    armR: wp(T, 'armR', rifle).add(br.mul(M.breathArm)).sub(lift),
     armLy: wp(T, 'armLy', rifle),
     armRy: wp(T, 'armRy', rifle),
     armLz: wp(T, 'armLz', rifle),
@@ -57,9 +61,9 @@ function soldierIdle(vr: F, rifle: F): PoseRec {
     wpnZ: wp(T, 'wpnZ', rifle),
     wpnRecoil: Z,
     lean: wp(T, 'lean', rifle).add(br.mul(M.breathLean)),
-    twist: wp(T, 'twist', rifle).add(sh.mul(M.shiftTwist)),
+    twist: wp(T, 'twist', rifle).add(sh.mul(M.shiftTwist)).add(watch),
     roll: sh.mul(M.shiftRoll),
-    headX: wp(T, 'headX', rifle).add(sc2.mul(M.scanHeadX)),
+    headX: wp(T, 'headX', rifle).add(sc2.mul(M.scanHeadX)).sub(0.095),
     headY: wp(T, 'headY', rifle).add(sc.mul(M.scanHeadY)),
     hipX: sh.mul(0.008),
     hipY: wp(T, 'hipY', rifle).add(br.mul(M.breathHipY)),
@@ -114,7 +118,9 @@ function soldierAim(rifle: F, hero: F, recoil: F): PoseRec {
   const T = SOL_AIM_POSE;
   const R = SOL_RECOIL;
   const mul = mix(float(1), float(R.heroMul), hero);
-  const rec = recoil.mul(mul);
+  const rec = max(Z, recoil)
+    .mul(mul)
+    .mul(mix(0.54, 1, rifle));
   const kick = mix(float(R.kickCrossbow), float(R.kickRifle), rifle).mul(rec);
   const sp = wp(T, 'legSplay', rifle);
   return {
@@ -139,7 +145,7 @@ function soldierAim(rifle: F, hero: F, recoil: F): PoseRec {
     lean: wp(T, 'lean', rifle).add(rec.mul(R.leanBack)),
     twist: wp(T, 'twist', rifle),
     roll: wp(T, 'roll', rifle),
-    headX: wp(T, 'headX', rifle).add(rec.mul(R.headNod)),
+    headX: wp(T, 'headX', rifle).sub(0.12).add(rec.mul(R.headNod)),
     headY: wp(T, 'headY', rifle),
     hipX: Z,
     hipY: wp(T, 'hipY', rifle),
@@ -200,7 +206,8 @@ export function soldierPose(A: PoseAngles, anim: CrowdAnim): void {
   W.wpnX = mix(W.wpnX, float(FIRE_IDLE_POSE.wpnX), fire);
   W.armL = W.armL.add(bob.mul(hero));
   W.armR = W.armR.sub(bob.mul(hero));
-  const K = lerpRec(soldierAim(rifle, hero, anim.b2), firebearerAttack(anim.b2), fire);
+  const ready = lerpRec(soldierAim(rifle, hero, anim.b2), I, clamp(anim.b2.negate(), 0, 1));
+  const K = lerpRec(ready, firebearerAttack(anim.b2), fire);
   blendLive(A, anim, I, W, K);
 }
 
@@ -227,4 +234,16 @@ function flinch(A: PoseAngles, h: F, vr: F): void {
   A.kneeL.addAssign(e.mul(K.knee));
   A.kneeR.addAssign(e.mul(K.knee));
   A.hipY.addAssign(e.mul(K.hipY));
+}
+
+/** Positive impulse, then a negative recovery weight before settling back on target. */
+export function shotEnvelope(st: number, rifle: boolean): number {
+  const p = POSE_BLEND;
+  const end = rifle ? p.settleRifle : p.settleCrossbow;
+  if (st >= end) return 0;
+  const rise = Math.min(1, st / p.recoilRise);
+  const kick = rise * Math.exp(-Math.max(0, st - p.recoilRise) * (rifle ? p.recoilRifle : p.recoilCrossbow));
+  const u = Math.max(0, (st - p.settleStart) / (end - p.settleStart));
+  const ease = Math.sin(Math.PI * u);
+  return kick * (1 - u) - ease * ease * (rifle ? 0.5 : 0.32);
 }

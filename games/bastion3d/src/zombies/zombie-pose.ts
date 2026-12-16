@@ -1,5 +1,5 @@
 // Zombie GPU gaits (TSL): 5 distinct walk archetypes (shamble, sprint, heavy lumber, bloat waddle, ram march),
-// 5 attack animations (zombie-attack-pose.ts), idle sway, death fall, hit flinch and burn/stun posture overlays.
+// Appearance-specific attack and idle loops, death fall, hit flinch and burn/stun posture overlays.
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
 import { cos, float, fract, If, max, mix, sin, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
@@ -10,7 +10,6 @@ import {
   ZOMBIE_FALL,
   ZOMBIE_FLINCH,
   ZOMBIE_HEAVY_WALK,
-  ZOMBIE_IDLE,
   ZOMBIE_RAM_WALK,
   ZOMBIE_SHAMBLE,
   ZOMBIE_STATUS_FX,
@@ -22,7 +21,7 @@ import { deathFall, type FallKey } from '../render/death-fall.ts';
 import { gaitBob, gaitKnee, gaitLeg } from '../render/gait.ts';
 import { GU } from '../render/uniforms.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { zombieAttack } from './zombie-attack-pose.ts';
+import { hordeAtlas, playMotion } from './zombie-attack-pose.ts';
 
 type F = THREE.Node<'float'>;
 
@@ -147,26 +146,6 @@ function fall(A: PoseAngles, mt: F, vr: F): void {
   for (const k of Object.keys(P) as FallKey[]) A[k].assign(P[k]);
 }
 
-function idle(A: PoseAngles, style: F, vr: F): void {
-  const I = ZOMBIE_IDLE;
-  const t = GU.uTime.add(vr.mul(20));
-  const sh = sin(t.mul(0.45).add(vr.mul(7)));
-  const isRam = step(ZSTYLE.ram - 0.5, style);
-  A.lean.assign(sin(t.mul(1.1)).mul(I.leanSway).add(I.lean));
-  A.headX.assign(sin(t.mul(0.7)).mul(I.headNod).add(I.headX));
-  A.headY.assign(sin(t.mul(0.31).add(vr.mul(5))).mul(I.headLoll));
-  A.armL.assign(mix(sin(t.mul(0.9)).mul(I.armSway).add(I.arm), float(ZOMBIE_RAM_WALK.armL), isRam));
-  A.armR.assign(mix(sin(t.mul(0.8).add(1)).mul(I.armSway).add(I.arm), float(ZOMBIE_RAM_WALK.armR), isRam));
-  A.armLy.assign(isRam.mul(ZOMBIE_RAM_WALK.armLy));
-  A.elbowL.assign(mix(sin(t.mul(0.9).add(0.7)).mul(I.elbowSway).add(I.elbow), float(ZOMBIE_RAM_WALK.elbowL), isRam));
-  A.elbowR.assign(mix(sin(t.mul(0.8).add(1.9)).mul(I.elbowSway).add(I.elbow), float(ZOMBIE_RAM_WALK.elbowR), isRam));
-  A.wpnX.assign(isRam.mul(ZOMBIE_RAM_WALK.wpnX));
-  A.kneeL.assign(max(sh, 0).mul(I.shiftKnee).add(I.knee));
-  A.kneeR.assign(max(sh.negate(), 0).mul(I.shiftKnee).add(I.knee));
-  A.hipX.assign(sh.mul(I.shiftHip));
-  A.roll.assign(sin(t.mul(0.5)).mul(I.roll));
-}
-
 /** Recoil from a hit plus live burning-panic arm flail or stun wobble (`b2`: ZSTATUS_POSE). */
 function overlays(A: PoseAngles, h: F, status: F, mode: F, vr: F): void {
   const K = ZOMBIE_FLINCH;
@@ -201,11 +180,16 @@ function overlays(A: PoseAngles, h: F, status: F, mode: F, vr: F): void {
 }
 
 /** The zombie `crowdPosition` pose by mode + ZSTYLE (`b1`) + status cue (`b2`) + hit flinch (`b0`). */
-export function zombiePose(A: PoseAngles, { ph, mode, mt, vr, b0, b1, b2 }: CrowdAnim, runner: F, atk: F): void {
+export function zombiePose(
+  A: PoseAngles,
+  { ph, mode, mt, vr, b0, b1, b2, b3 }: CrowdAnim,
+  runner: F,
+  atk: F,
+  atlas = hordeAtlas,
+): void {
   const style = max(b1, runner);
   If(mode.lessThan(ANIM.move + 0.5), () => walkByStyle(A, style, ph, vr))
-    .ElseIf(mode.lessThan(ANIM.attack + 0.5), () => zombieAttack(A, style, atk, mt, vr))
-    .ElseIf(mode.lessThan(ANIM.die + 0.5), () => fall(A, mt, vr))
-    .Else(() => idle(A, style, vr));
+    .ElseIf(mode.sub(ANIM.die).abs().lessThan(0.5), () => fall(A, mt, vr))
+    .Else(() => playMotion(A, atlas, b3, mode, mt, vr, atk));
   overlays(A, b0, b2, mode, vr);
 }

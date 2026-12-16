@@ -1,150 +1,95 @@
-// Distinct zombie attack animations (TSL) dispatched by ZSTYLE in CrowdMember.b1: walker swipe, runner cross-slash
-// flurry, heavy two-handed smash, bloater toxic belly-heave, and ram battering-log thrust.
+// Bake the authored loops once. Six filtered vertex reads select a full pose at every LOD.
 import type { PoseAngles } from '@wc3dev/figure';
-import { clamp, float, fract, If, mix, sin, smoothstep } from 'three/tsl';
-import type * as THREE from 'three/webgpu';
-import {
-  ZOMBIE_BLOAT_HEAVE,
-  ZOMBIE_HEAVY_SLAM,
-  ZOMBIE_RAM_THRUST,
-  ZOMBIE_RUNNER_ATK,
-  ZOMBIE_SWIPE,
-  ZSTYLE,
-} from '../data/zombie-pose.ts';
+import { float, fract, step, texture, vec2 } from 'three/tsl';
+import * as T from 'three/webgpu';
+import { type Beat, type Routine, type Stance, Z_TRACKS } from '../data/motion/tracks.ts';
+import { GU } from '../render/uniforms.ts';
+import { ANIM } from '../sim/anim-mode.ts';
 
-type F = THREE.Node<'float'>;
+type F = T.Node<'float'>;
+const groups = [
+  ['armL', 'armLy', 'armLz', 'elbowL'],
+  ['armR', 'armRy', 'armRz', 'elbowR'],
+  ['lean', 'twist', 'roll', 'headX'],
+  ['headY', 'hipX', 'hipY', 'wpnX'],
+  ['legL', 'legR', 'kneeL', 'kneeR'],
+  ['legLz', 'legRz', 'wpnRecoil', 'wpnY'],
+] as const;
+const width = 120;
 
-/** One arm of the walker claw swipe at cycle point u. */
-function swipeArm(u: F): { arm: F; elbow: F } {
-  const W = ZOMBIE_SWIPE;
-  const up = smoothstep(0, W.windEnd, u);
-  const dn = smoothstep(W.windEnd, W.hitEnd, u);
-  const rec = smoothstep(W.recStart, 1, u);
-  const arm = mix(mix(mix(W.armRest, W.armUp, up), W.armHit, dn), W.armRest, rec);
-  const elbow = mix(mix(mix(W.elbowRest, W.elbowUp, up), W.elbowHit, dn), W.elbowRest, rec);
-  return { arm, elbow };
+// A monotone cubic through four beats keeps a held key still and never overshoots a joint limit.
+function tangent(a: number, b: number): number {
+  return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
 }
-
-/** Walker claw swipe: asymmetric bilateral overhead grab and lunge. */
-function walkerSwipe(A: PoseAngles, u: F): void {
-  const W = ZOMBIE_SWIPE;
-  const L = swipeArm(u);
-  const R = swipeArm(clamp(u.sub(W.rightLag), 0, 1));
-  A.armL.assign(L.arm);
-  A.armR.assign(R.arm);
-  A.elbowL.assign(L.elbow);
-  A.elbowR.assign(R.elbow);
-  const back = smoothstep(W.recStart, 1, u).oneMinus();
-  const up = smoothstep(0, W.windEnd, u).mul(back);
-  const dn = smoothstep(W.windEnd, W.hitEnd, u).mul(back);
-  A.lean.assign(up.mul(W.leanUp).add(dn.mul(W.leanHit)).add(W.lean));
-  A.twist.assign(up.mul(W.twistUp).add(dn.mul(W.twistHit)));
-  A.headX.assign(dn.mul(W.headHit));
-  A.legL.assign(dn.mul(-W.lunge).sub(0.2));
-  A.legR.assign(0.22);
-  A.kneeL.assign(dn.mul(W.kneeHit).add(W.knee));
-  A.kneeR.assign(W.knee);
+function channel(keys: readonly Beat[], i: number, u: number, k: keyof Stance): number {
+  const [t0, p0] = keys[i - 1];
+  const [t1, p1] = keys[i];
+  const [t2, p2] = keys[i + 1];
+  const [t3, p3] = keys[i + 2];
+  const a = p1[k] ?? 0;
+  const b = p2[k] ?? 0;
+  const dt = t2 - t1;
+  const d = (b - a) / dt;
+  const left = tangent((a - (p0[k] ?? 0)) / (t1 - t0), d);
+  const right = tangent(d, ((p3[k] ?? 0) - b) / (t3 - t2));
+  const t = (u - t1) / dt;
+  return a + (b - a) * t * t * (3 - 2 * t) + dt * t * (1 - t) * (left * (1 - t) - right * t);
 }
-
-/** Runner / elite feral cross-slash flurry: rapid alternating left-right slashing arcs with wide twists. */
-function runnerFlurry(A: PoseAngles, u: F): void {
-  const R = ZOMBIE_RUNNER_ATK;
-  const p = u.mul(Math.PI * 4);
-  const s = sin(p);
-  const hit = sin(u.mul(Math.PI * 2))
-    .mul(0.5)
-    .add(0.5);
-  A.armL.assign(s.mul(R.armAmp).add(R.armBase));
-  A.armR.assign(s.mul(-R.armAmp).add(R.armBase));
-  A.armLz.assign(R.armSplay);
-  A.armRz.assign(-R.armSplay);
-  A.elbowL.assign(s.mul(-R.elbowAmp).add(R.elbowBase));
-  A.elbowR.assign(s.mul(R.elbowAmp).add(R.elbowBase));
-  A.lean.assign(float(R.lean).add(hit.mul(0.18)));
-  A.twist.assign(s.mul(R.twistAmp));
-  A.roll.assign(s.mul(R.rollAmp));
-  A.headX.assign(R.headX);
-  A.legL.assign(hit.mul(-R.lunge).sub(0.22));
-  A.legR.assign(0.28);
-  A.kneeL.assign(R.knee);
-  A.kneeR.assign(R.knee);
+export function motionKeys(rest: Stance, beats: readonly Beat[]): Beat[] {
+  const [first, p] = beats[0];
+  const [last, q] = beats[beats.length - 1];
+  const result: Beat[] = [
+    [last - 1, { ...rest, ...q }],
+    [0, rest],
+  ];
+  for (const [t, key] of beats) result.push([t, { ...rest, ...key }]);
+  result.push([1, rest], [1 + first, { ...rest, ...p }]);
+  return result;
 }
-
-/** Heavy brute / butcher / champion synchronized two-handed overhead slam. */
-function heavySlam(A: PoseAngles, u: F): void {
-  const H = ZOMBIE_HEAVY_SLAM;
-  const up = smoothstep(0, H.windEnd, u);
-  const dn = smoothstep(H.windEnd, H.hitEnd, u);
-  const rec = smoothstep(H.recStart, 1, u);
-  const arm = mix(mix(mix(H.armRest, H.armUp, up), H.armHit, dn), H.armRest, rec);
-  const elb = mix(mix(mix(H.elbowRest, H.elbowUp, up), H.elbowHit, dn), H.elbowRest, rec);
-  const back = rec.oneMinus();
-  const lean = mix(float(0.14), mix(float(H.leanUp), float(H.leanHit), dn), up.mul(back));
-  A.armL.assign(arm);
-  A.armR.assign(arm);
-  A.armLz.assign(H.armSplay);
-  A.armRz.assign(-H.armSplay);
-  A.elbowL.assign(elb);
-  A.elbowR.assign(elb);
-  A.lean.assign(lean);
-  A.headX.assign(mix(float(H.headUp), float(H.headHit), dn).mul(up.mul(back)));
-  A.legL.assign(dn.mul(-H.lunge).mul(back).sub(0.2));
-  A.legR.assign(0.25);
-  A.kneeL.assign(dn.mul(H.kneeHit).mul(back).add(H.knee));
-  A.kneeR.assign(H.knee);
+export function sampleMotion(keys: readonly Beat[], u: number): Stance {
+  let i = 1;
+  while (keys[i + 1][0] < u) i++;
+  const out: Stance = {};
+  for (const group of groups) for (const k of group) out[k] = channel(keys, i, u, k);
+  return out;
 }
-
-/** Bloater swollen belly-heave lunge: rears back spreading arms wide, then slams its glowing gut forward. */
-function bloatHeave(A: PoseAngles, u: F): void {
-  const B = ZOMBIE_BLOAT_HEAVE;
-  const up = smoothstep(0, B.windEnd, u);
-  const dn = smoothstep(B.windEnd, B.hitEnd, u);
-  const back = smoothstep(B.recStart, 1, u).oneMinus();
-  const active = up.mul(back);
-  const arm = mix(float(B.armUp), float(B.armHit), dn);
-  const splay = mix(float(B.armSplayUp), float(B.armSplayHit), dn);
-  A.armL.assign(mix(float(-0.45), arm, active));
-  A.armR.assign(mix(float(-0.45), arm, active));
-  A.armLz.assign(mix(float(0.45), splay, active));
-  A.armRz.assign(mix(float(-0.45), splay.negate(), active));
-  A.elbowL.assign(B.elbow);
-  A.elbowR.assign(B.elbow);
-  A.lean.assign(mix(float(-0.12), mix(float(B.leanUp), float(B.leanHit), dn), active));
-  A.headX.assign(mix(float(B.headUp), float(B.headHit), dn).mul(active));
-  A.legL.assign(dn.mul(-B.lunge).mul(back).sub(0.18));
-  A.legR.assign(0.22);
-  A.kneeL.assign(B.knee);
-  A.kneeR.assign(B.knee);
+function bakeLoop(buffer: Uint16Array, row: number, r: Routine, attack: boolean): void {
+  const keys = motionKeys(r.rest, attack ? r.attack : r.idle);
+  for (let x = 0; x < width; x++) {
+    const pose = sampleMotion(keys, x / width);
+    for (const [j, group] of groups.entries()) {
+      const base = ((row + j) * width + x) * 4;
+      for (const [i, k] of group.entries()) buffer[base + i] = T.DataUtils.toHalfFloat(pose[k] ?? 0);
+    }
+  }
 }
-
-/** Ram siege battering-log thrust: draws shoulder and spiked log back, then explodes straight ahead into walls. */
-function ramThrust(A: PoseAngles, u: F): void {
-  const T = ZOMBIE_RAM_THRUST;
-  const up = smoothstep(0, T.windEnd, u);
-  const dn = smoothstep(T.windEnd, T.hitEnd, u);
-  const back = smoothstep(T.recStart, 1, u).oneMinus();
-  const act = up.mul(back);
-  A.armR.assign(mix(float(-0.48), mix(float(T.armRUp), float(T.armRHit), dn), act));
-  A.elbowR.assign(mix(float(-0.92), mix(float(T.elbowRUp), float(T.elbowRHit), dn), act));
-  A.wpnX.assign(mix(float(-0.17), mix(float(T.wpnXUp), float(T.wpnXHit), dn), act));
-  A.wpnRecoil.assign(mix(float(T.recoilUp), float(T.recoilHit), dn).mul(act));
-  A.armL.assign(mix(float(-1.05), mix(float(T.armLUp), float(T.armLHit), dn), act));
-  A.armLy.assign(T.armLy);
-  A.elbowL.assign(T.elbowL);
-  A.twist.assign(mix(float(-0.2), mix(float(T.twistUp), float(T.twistHit), dn), act));
-  A.lean.assign(mix(float(0.25), mix(float(T.leanUp), float(T.leanHit), dn), act));
-  A.legL.assign(dn.mul(-T.lunge).mul(back).sub(0.22));
-  A.legR.assign(0.28);
-  A.kneeL.assign(T.knee);
-  A.kneeR.assign(T.knee);
+export function motionAtlas(tracks: readonly Routine[]): T.DataTexture {
+  const height = 2 * groups.length * tracks.length;
+  const data = new Uint16Array(width * height * 4);
+  for (const [index, routine] of tracks.entries()) {
+    const row = index * 2 * groups.length;
+    bakeLoop(data, row, routine, false);
+    bakeLoop(data, row + groups.length, routine, true);
+  }
+  const tex = new T.DataTexture(data, width, height, T.RGBAFormat, T.HalfFloatType);
+  tex.magFilter = tex.minFilter = T.LinearFilter;
+  tex.wrapS = T.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
 }
-
-/** Dispatches the attack animation for zombie style `style` (`ZSTYLE`) over its cycle `atk`. */
-export function zombieAttack(A: PoseAngles, style: F, atk: F, mt: F, vr: F): void {
-  const u = fract(mt.div(atk).add(vr));
-  If(style.lessThan(ZSTYLE.walker + 0.5), () => walkerSwipe(A, u))
-    .ElseIf(style.lessThan(ZSTYLE.runner + 0.5), () => runnerFlurry(A, u))
-    .ElseIf(style.lessThan(ZSTYLE.heavy + 0.5), () => heavySlam(A, u))
-    .ElseIf(style.lessThan(ZSTYLE.bloat + 0.5), () => bloatHeave(A, u))
-    .Else(() => ramThrust(A, u));
+export const hordeAtlas = motionAtlas(Z_TRACKS);
+export function playMotion(A: PoseAngles, atlas: T.DataTexture, id: F, mode: F, mt: F, vr: F, atk: F): void {
+  // Only idle and attack enter this branch. Idle uses the reciprocal loop period in mt.
+  const attacking = step(mode, ANIM.attack + 0.5);
+  const row = id.mul(2).add(attacking).mul(groups.length);
+  const cycle = attacking.greaterThan(0).select(mt.div(atk), GU.uTime.mul(mt));
+  const x = fract(cycle.add(vr)).add(0.5 / width);
+  for (const [i, group] of groups.entries()) {
+    const y = row.add(i + 0.5).div(atlas.image.height);
+    const v = texture(atlas, vec2(x, y)).level(float(0)).toVar();
+    A[group[0]].assign(v.x);
+    A[group[1]].assign(v.y);
+    A[group[2]].assign(v.z);
+    A[group[3]].assign(v.w);
+  }
 }

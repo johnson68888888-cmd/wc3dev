@@ -40,6 +40,7 @@ import { selectionRing } from './selection-ring.ts';
 import { loadSoldierFigures } from './soldier-glb.ts';
 import { soldierMat } from './soldier-mat.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
+import { shotEnvelope } from './soldier-pose.ts';
 import { torchFrame } from './soldier-torch.ts';
 import { SOL, type Soldier } from './units.ts';
 
@@ -91,7 +92,7 @@ function ensureBlend(slot: number): void {
   bAtk = nAtk;
 }
 
-/** Updates smooth walk / attack blend weights for `s` and computes its current shot recoil impulse (0..1). */
+/** Updates smooth walk / attack blend weights for `s` and computes its shot and recovery weights. */
 function updateBlend(s: Soldier, dt: number, lag: number): number {
   const k = s.slot;
   ensureBlend(k);
@@ -107,11 +108,7 @@ function updateBlend(s: Soldier, dt: number, lag: number): number {
     bWalk[k] += (wantW - bWalk[k]) * (1 - Math.exp(-dt * rw));
     bAtk[k] += (wantA - bAtk[k]) * (1 - Math.exp(-dt * ra));
   }
-  const st = Math.max(0, s.shotT - lag);
-  if (st > 1.2) return 0;
-  const rise = Math.min(1, st / POSE_BLEND.recoilRise);
-  const decay = s.def.key === 'sniper' ? POSE_BLEND.recoilRifle : POSE_BLEND.recoilCrossbow;
-  return rise * Math.exp(-Math.max(0, st - POSE_BLEND.recoilRise) * decay);
+  return shotEnvelope(Math.max(0, s.shotT - lag), s.def.key === 'sniper');
 }
 
 const RING_MAX = RING.max;

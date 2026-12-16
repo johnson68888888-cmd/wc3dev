@@ -11,13 +11,16 @@ import {
   FOOTMAN_WIND_POSE,
 } from '../data/firebearer-pose.ts';
 import { GUARD_IDLE_POSE, GUARD_MOTION } from '../data/hero-pose.ts';
-import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from '../data/pose.ts';
-import { ZOMBIE_RAM_THRUST, ZOMBIE_RAM_WALK } from '../data/zombie-pose.ts';
+import { RAM_ACT } from '../data/motion/ram.ts';
+import { POSE_BLEND, SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from '../data/pose.ts';
+import { ZOMBIE_RAM_WALK } from '../data/zombie-pose.ts';
+import { ZOMBIE } from '../data/zombies.ts';
 import { firebearerGeo, firebearerLo } from '../units/firebearer-model.ts';
 import { fireThrowPhase } from '../units/firebearer-pose.ts';
 import { guardSwing } from '../units/guard-pose.ts';
 import { GUARDSMAN_SHIELD, guardsmanGeo, guardsmanLo } from '../units/guardsman-model.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from '../units/soldier-models.ts';
+import { shotEnvelope } from '../units/soldier-pose.ts';
 import { ZGEO, ZVAR_COMMON } from '../zombies/crowd-models.ts';
 
 const toPose = (w: WeaponPose): PoseValues => zeroPose({ ...w, legLz: w.legSplay, legRz: -w.legSplay });
@@ -91,19 +94,11 @@ describe('role-distinct attack poses', () => {
     const g = JOINT.hand(-1);
     const tip: readonly [number, number, number] = [g[0] + 0.06, g[1] - 0.95, g[2] + 0.08];
     const march = evalPosePoint(zeroPose(ZOMBIE_RAM_WALK), FIG_PIV, PART.weapon, tip);
-    const T = ZOMBIE_RAM_THRUST;
-    const wind = evalPosePoint(
-      zeroPose({ armR: T.armRUp, elbowR: T.elbowRUp, wpnX: T.wpnXUp, wpnRecoil: T.recoilUp, lean: T.leanUp }),
-      FIG_PIV,
-      PART.weapon,
-      tip,
-    );
-    const hit = evalPosePoint(
-      zeroPose({ armR: T.armRHit, elbowR: T.elbowRHit, wpnX: T.wpnXHit, wpnRecoil: T.recoilHit, lean: T.leanHit }),
-      FIG_PIV,
-      PART.weapon,
-      tip,
-    );
+    const at = (i: number) =>
+      evalPosePoint(zeroPose({ ...RAM_ACT.rest, ...RAM_ACT.attack[i][1] }), FIG_PIV, PART.weapon, tip);
+    const impact = RAM_ACT.attack.findIndex(([t]) => t === ZOMBIE.hitAt);
+    const wind = at(impact - 1);
+    const hit = at(impact);
     expect(march[2]).toBeGreaterThan(0.8);
     expect(hit[2] - wind[2]).toBeGreaterThan(0.75);
   });
@@ -128,4 +123,15 @@ describe('LOD budgets', () => {
       }
     }
   });
+});
+it('the ranger settles before the sniper, both return to aim before the next cycle', () => {
+  const p = POSE_BLEND;
+  for (const rifle of [true, false]) {
+    const end = rifle ? p.settleRifle : p.settleCrossbow;
+    expect(shotEnvelope(0, rifle)).toBe(0);
+    expect(shotEnvelope(p.recoilRise, rifle)).toBeCloseTo(1);
+    expect(shotEnvelope((p.settleStart + end) / 2, rifle)).toBeLessThan(0);
+    expect(shotEnvelope(end, rifle)).toBe(0);
+  }
+  expect(shotEnvelope(p.settleCrossbow, true)).toBeLessThan(0);
 });

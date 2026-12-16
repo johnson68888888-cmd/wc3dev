@@ -82,7 +82,8 @@ const bend = Fn(() => {
   const dip = WYRM_POSE.open.mul(-0.3).mul(smoothstep(B.neck, B.neck + 0.8, p.z));
   const [nz, ny2] = rot(p.z.sub(B.neck), wy, dip);
   const front = p.z.greaterThan(B.neck);
-  normalLocal.assign(vec3(nx.mul(side), ny, n.z).normalize());
+  const [sn, sy] = rot(n.z, ny, dip);
+  normalLocal.assign(vec3(nx.mul(side), front.select(sy, ny), front.select(sn, n.z)).normalize());
   return vec3(
     wx.add(B.shoulder).mul(side).add(sin(ph).mul(0.55).mul(t).mul(t)),
     front.select(ny2, wy).add(cos(ph).mul(0.12).mul(t)),

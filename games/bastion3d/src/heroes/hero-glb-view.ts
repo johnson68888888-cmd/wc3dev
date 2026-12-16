@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
-import { GLB_HERO_KEYS, GLB_HEROES, type GlbHeroKey, type GlbHeroSpec, type PropSocket } from '../data/hero-glb.ts';
+import { GLB_HERO_KEYS, GLB_HEROES, type GlbHeroKey, type GlbHeroSpec } from '../data/hero-glb.ts';
 import { PERK_VAL } from '../data/skills.ts';
 import { SOUL_LOOK } from '../data/summon-growth.ts';
 import { HERO_VIEW } from '../data/view-units.ts';
@@ -12,6 +12,7 @@ import { scene } from '../render/render.ts';
 import { HERO_ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import type { Soldier } from '../units/units.ts';
+import { mountProp, shapeClips } from './clip-motion.ts';
 import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-anim.ts';
 import { GLB_HERO_URLS } from './hero-glb-urls.ts';
 import { hasPerk } from './hero-perks.ts';
@@ -72,20 +73,6 @@ function dress(root: THREE.Object3D, glow: number, mats: THREE.MeshStandardMater
   });
 }
 
-/** Mounts a prop on its rig bone using an orthonormal basis (+Y up, +Z front, +X right = up × front). */
-function mountProp(obj: THREE.Object3D, s: PropSocket): THREE.Group {
-  const up = new THREE.Vector3(...s.up).normalize();
-  const front = new THREE.Vector3(...s.front).normalize();
-  const right = new THREE.Vector3().crossVectors(up, front).normalize();
-  front.crossVectors(right, up).normalize();
-  const g = new THREE.Group();
-  g.position.set(...s.pos);
-  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, front));
-  g.scale.setScalar(s.scale);
-  g.add(obj);
-  return g;
-}
-
 /** Two paused actions per clip: upper bones (`spec.upper`) and the rest, so casts can play over walking legs. */
 function layerActions(
   mixer: THREE.AnimationMixer,
@@ -126,6 +113,7 @@ async function loadOne(loader: GLTFLoader, key: GlbHeroKey): Promise<void> {
     loader.loadAsync(u.body),
     ...u.props.map((p) => loader.loadAsync(p)),
   ]);
+  shapeClips(bodyGltf.animations, key);
   const base = bodyGltf.scene;
   const body: THREE.MeshStandardMaterial[] = [];
   dress(base, spec.bodyGlow, body);

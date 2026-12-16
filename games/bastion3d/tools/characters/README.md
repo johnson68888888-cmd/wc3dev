@@ -25,7 +25,10 @@ node "$tools/preview.mjs" "$batch/Runtime"
    Rebuild with prepare when the source, mesh budget, tile size or projection changes.
 5. Open `Runtime/动作预览.html` on a real WebGPU device. Inspect grips, raised arms, coat tails, foot contact and
    the fall from several angles. The shader reads _PART and _BLEND. Generic GLB viewers show the rest pose.
-   09B uses the wyrm shader. 19C stays in preview with a custom stance on the heavy rig. Keep the plague king.
+   09B uses the wyrm shader. 19C stays in preview with its own loops in `lament.mjs` and a wing hinge on part 11.
+   Scrub, slow down or jump to contact. Inspect both hands, the release and recovery. Keep the plague king.
+   The appearance IDs in `src/data/motion/tracks.ts` follow ZGEO. Each key overrides rest. Set the strike key to
+   ZOMBIE.hitAt and preserve the loop seam. Hero clip accents in `mocap.ts` leave skills, feet and timing intact.
 6. Copy only reviewed GLBs from `Runtime/packed/` to `games/bastion3d/src/assets/models/`. Keep 04–08 as shipped.
    Update soldier-glb or crowd-glb and the pose preview for new types. Match ZGEO variant order and retain distant LODs
    and shadow proxies. Check the in-game lights, team tint, normal zoom, close-up and attack in addition to the studio.

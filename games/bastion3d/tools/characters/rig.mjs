@@ -28,7 +28,7 @@ function seedHands(id, unique) {
   let hands = 0;
   while (pool.size) {
     const part = component(pool);
-    if (id === '19C' && part.some((n) => Math.abs(n.p[0]) > 0.32)) for (const n of part) n.wing = true;
+    if (id === '19C' && part.some((n) => Math.abs(n.p[0]) > 0.35)) for (const n of part) n.wing = true;
     const hand =
       part.some(({ p: [x, y, z] }) => Math.hypot(Math.abs(x) - hx, y - hy, z - hz) < 0.072) &&
       !part.some((n) => n.p[1] < 0.3);
@@ -109,7 +109,7 @@ function pose(id, [x, y, z], arm) {
   let part = 0;
   let next = 0;
   let w = 0;
-  if (arm < 0) return [[px, py, pz], 0, 0, 0];
+  if (arm < 0) return [[px, py, pz], 11, 11, 0];
   if (y < 0.559) {
     const drape = (['01A', '02C', '11A', '17B', '19C'].includes(id) && z < depth - 0.05) || a < 0.019;
     let thigh = ease((0.559 - y) / 0.15) * ease((a + 0.003) / 0.065);

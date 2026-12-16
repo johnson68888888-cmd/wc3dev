@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { evalBlendedPoint, FIG_PIV, zeroPose } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
 import { describe, expect, test } from 'vitest';
-import { ZOMBIE_HEAVY_SLAM, ZOMBIE_SWIPE } from '../data/zombie-pose.ts';
+
 import { ZTYPE } from '../data/zombies.ts';
 import { firebearerGeo } from '../units/firebearer-model.ts';
 import { guardsmanGeo } from '../units/guardsman-model.ts';
@@ -35,9 +35,12 @@ function readModel(file: string) {
   return { glb, index, count, floats, bytes, end };
 }
 
+// Extreme symmetric lift independent of the animation chosen for each variant.
+const heavyLift = { armUp: -2.85, elbowUp: -0.45, leanUp: -0.34 };
+const swipeLift = { armUp: -2.5, elbowUp: -1.4, leanUp: -0.25 };
 describe.each([
-  { file: 'fatty.glb', type: ZTYPE.fat, piv: FPIV, attack: ZOMBIE_HEAVY_SLAM },
-  { file: 'walker-a.glb', type: ZTYPE.walker, piv: FIG_PIV, attack: ZOMBIE_SWIPE },
+  { file: 'fatty.glb', type: ZTYPE.fat, piv: FPIV, attack: heavyLift },
+  { file: 'walker-a.glb', type: ZTYPE.walker, piv: FIG_PIV, attack: swipeLift },
 ])('$file', ({ file, type, piv, attack: H }) => {
   const { glb, index, count, floats, bytes, end } = readModel(file);
   test('one textured near mesh fits the previous near budget', () => {
