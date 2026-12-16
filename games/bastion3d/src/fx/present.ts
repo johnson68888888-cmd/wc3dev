@@ -26,6 +26,7 @@ import { heroUnit, ITEM_KEYS } from '../heroes/hero.ts';
 import { heroCastReset, heroCastStart } from '../heroes/hero-view.ts';
 import { lichFxReset } from '../heroes/lich-fx.ts';
 import { fxDash, fxDawn, fxFlare, fxPierce, skillFxReset } from '../heroes/skill-fx.ts';
+import { startSunDash } from '../heroes/sun-sweep.ts';
 import { bossShown, endResult, msg, msgLogClear, SESSION } from '../hud/state.ts';
 import { showBanner } from '../hud/wave-banner.tsx';
 import { codexSeen } from '../meta/codex.ts';
@@ -150,6 +151,7 @@ ON[E.heroCast] = (x, _y, z, lv, k) => {
   const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
   const split = legendOn('split');
   const art = artOn();
+  if (key === 'dash') startSunDash(hx, hz, x, z);
   lichChargeFx(key, x, z);
   heroCastStart(key, () => {
     if (key === 'pierce') {

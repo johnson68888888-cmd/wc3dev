@@ -21,6 +21,7 @@ import { hasPerk } from './hero-perks.ts';
 import { heroCastMode, heroCastTime, heroGlow } from './hero-view.ts';
 import { padRig } from './rig-pad.ts';
 import { soulStacks } from './summon-souls.ts';
+import { gild, sunlight } from './sun-brush.ts';
 
 interface LoadedSlot {
   anim: HeroGlbAnim;
@@ -33,7 +34,6 @@ interface LoadedSlot {
   wasDrawn: boolean;
   at: { x: number; z: number; speed: number; id: number };
 }
-
 interface LoadedPool {
   spec: GlbHeroSpec;
   body: THREE.MeshStandardMaterial[];
@@ -150,10 +150,10 @@ export async function loadGlbHeroes(): Promise<void> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   await Promise.all(GLB_HERO_KEYS.map((k) => loadOne(loader, k)));
 }
-
 let substep = 0;
 let ticks = 0;
 export function glbHeroesBegin(dt: number, alpha: number, hz: number): void {
+  sunlight.visible = false;
   substep = alpha;
   ticks = hz;
   gdt = dt;
@@ -173,7 +173,6 @@ function pickSlot(p: LoadedPool, id: number): LoadedSlot | null {
   for (const s of p.slots) if (!s.drawn) return s;
   return null;
 }
-
 function fillInput(key: GlbHeroKey, s: Soldier, speed: number): void {
   inp.id = s.id;
   inp.alive = s.alive;
@@ -256,7 +255,7 @@ function endPool(p: LoadedPool, glowDelta: number): void {
   const wind = p.spec.stealth ? bladeWind : 0;
   if (p.spec.stealth) {
     applyStealth(p.body, wind);
-    for (const pr of p.props) applyStealth(pr.mats, wind);
+    for (const pr of p.props) gild(pr.mats, wind, flare);
   }
   if (!(p.spec.glowGain || p.spec.souls || p.spec.stealth)) return;
   const soul = p.spec.souls ? 1 + soulStacks() * SOUL_LOOK.glow : 1;

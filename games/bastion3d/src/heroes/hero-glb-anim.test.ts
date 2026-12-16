@@ -238,7 +238,7 @@ describe('ranger hero clip choice', () => {
 });
 
 describe('blademaster hero clip choice', () => {
-  it('maps windwalk to upper-body Cast, dash to Spin, loops bladestorm Spin, and syncs sword slash', () => {
+  it('maps windwalk to upper-body Cast, dash to the forward Cast, loops bladestorm Spin, and syncs sword slash', () => {
     const spec = GLB_HEROES.blademaster;
     const w = makeHarness('blademaster', {
       mode: ANIM.move,
@@ -250,6 +250,9 @@ describe('blademaster hero clip choice', () => {
     expect(w.a.cur).toBe(w.a.idx.Cast);
     expect(w.a.legs).toBe(w.a.idx.Walk);
 
+    const charge = makeHarness('blademaster', { cast: HERO_ANIM.dash, castT: 0.08 });
+    expect(charge.a.cur).toBe(charge.a.idx.Cast);
+    expect(charge.a.t[charge.a.cur]).toBeCloseTo(1.34);
     const bs = spec.casts[HERO_ANIM.bladestorm];
     const spin = makeHarness('blademaster', { cast: HERO_ANIM.bladestorm, castT: 4.5 });
     expect(spin.a.cur).toBe(spin.a.idx.Spin);

@@ -147,14 +147,16 @@ async function sword(key: 'lichking' | 'blademaster') {
   return sample;
 }
 
-test('the two-handed slash clears the head, crosses the target and finishes low', async () => {
+test('the two-handed sweep crosses the target once and keeps both hands on the hilt', async () => {
   const sample = await sword('blademaster');
-  for (const name of ['Idle', 'Walk', 'Attack']) {
+  for (const name of ['Idle', 'Walk', 'Attack', 'Cast', 'Spin']) {
     for (let i = 0; i <= 80; i++) expect(sample(name, i / 80).gap).toBeLessThan(0.012);
   }
-  expect(sample('Attack', 0.28).tip.y).toBeGreaterThan(2.4);
+  expect(sample('Attack', 0.28).tip.z).toBeLessThan(-0.45);
   expect(sample('Attack', 0.4).tip.z).toBeGreaterThan(1.5);
-  expect(sample('Attack', 0.5).tip.y).toBeLessThan(0.65);
+  expect(sample('Attack', 0.5).tip.z).toBeLessThan(0.45);
+  expect(sample('Cast', 1.34 / 2.6).tip.z).toBeGreaterThan(2.15);
+  expect(sample('Cast', 0.35 / 2.6).tip.y).toBeGreaterThan(2.45);
   const load = sample('Attack', 0.28);
   const finish = sample('Attack', 0.46);
   expect(load.chest.y - finish.chest.y).toBeGreaterThan(0.14);
@@ -162,8 +164,8 @@ test('the two-handed slash clears the head, crosses the target and finishes low'
   const contact = sample('Attack', GLB_HEROES.blademaster.attack.hit / (55 / 30));
   expect(Math.abs(contact.tip.x)).toBeLessThan(0.05);
   expect(contact.tip.z).toBeGreaterThan(2.1);
-  expect(load.tip.x).toBeLessThan(-0.9);
-  expect(finish.tip.x).toBeGreaterThan(1.2);
+  expect(load.tip.x).toBeLessThan(-1.6);
+  expect(finish.tip.x).toBeGreaterThan(1.6);
   expect(finish.tip.y).toBeGreaterThan(0);
   expect(sample('Attack', 0.37).tip.distanceTo(sample('Attack', 0.41).tip)).toBeGreaterThan(1.9);
   for (let i = 0; i <= 80; i++) {

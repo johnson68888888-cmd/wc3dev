@@ -5,6 +5,7 @@ import { brace } from './king-plant.mjs';
 import { bend, world } from './mixamo-fit.mjs';
 import { curl } from './mixamo-grip.mjs';
 import { mq, pos, rot } from './mixamo-source.mjs';
+import { sunPose } from './sun-motion.mjs';
 import { withinReach } from './titan-motion.mjs';
 
 function sample(c, t) {
@@ -62,36 +63,8 @@ function plant(rig, coil, drive) {
     new Quaternion(...neck.getRotation()).multiply(mq(0.16 * coil - 0.23 * drive, 0.54 * coil - 0.5 * drive)).toArray(),
   );
 }
-function slash(rig, t, hit, walk) {
-  const chest = rig.byName.get('chest');
-  const up = Number.isFinite(hit) ? ease(t / (hit - 0.25)) : 0;
-  const down = ease((t - hit + 0.135) / 0.24);
-  const back = ease((t - hit - 0.34) / 0.706);
-  const lift = up - down;
-  const follow = down - back;
-  const press = ease((t - hit + 0.275) / 0.31);
-  const coil = up - press;
-  const drive = press - ease((t - hit - 0.27) / 0.74);
-  if (Number.isFinite(hit)) plant(rig, coil, drive);
-  const swing = walk ? Math.sin(2 * Math.PI * t) : 0;
-  const body = rig.byName.get('spine');
-  body.setRotation(
-    new Quaternion(...body.getRotation())
-      .multiply(mq(-0.23 * coil + 0.44 * drive, -0.46 * coil + 0.4 * drive, 0.13 * coil - 0.16 * drive))
-      .toArray(),
-  );
-  const at = pos(chest).add(
-    new Vector3(
-      -0.074 - 0.32 * lift + 0.31 * follow,
-      -0.28 + 0.645 * lift - 0.092 * follow + 0.023 * swing,
-      0.329 + 0.032 * lift + 0.106 * follow + 0.25 * (press - down),
-    ),
-  );
-  const q = mq(
-    -0.58 - 0.49 * lift + 1.078 * follow + 0.05 * swing,
-    -0.44 - 1.23 * lift + 1.263 * follow,
-    -0.22 - 0.47 * lift + 0.43 * follow,
-  );
+function slash(rig, name, t) {
+  const { at, q } = sunPose(rig, name, t, GLB_HEROES.blademaster.attack.hit, plant);
   const dir = new Vector3(0, 0, 1).applyQuaternion(q);
   const hands = ['r', 'l'].map((side) => {
     const [a, b, c] = ['upperarm_', 'forearm_', 'hand_'].map((prefix) => pos(rig.byName.get(prefix + side)));
@@ -139,7 +112,7 @@ function write(doc, clip, times, tracks) {
   }
 }
 function rebuild(doc, rig, clip, idle) {
-  const attack = clip.getName() === 'Attack';
+  const attack = ['Attack', 'Cast', 'Spin'].includes(clip.getName());
   const walk = clip.getName().startsWith('Walk');
   const duration = (a) => Math.max(...a.listSamplers().map((s) => s.getInput().getArray().at(-1)));
   const base = attack ? idle : clip;
@@ -159,7 +132,7 @@ function rebuild(doc, rig, clip, idle) {
     const u = i / steps;
     for (const c of base.listChannels()) sample(c, u * duration(base));
     if (rig.knight) trail(rig, u, walk);
-    else slash(rig, attack ? time : u, attack ? GLB_HEROES.blademaster.attack.hit : Number.POSITIVE_INFINITY, walk);
+    else slash(rig, clip.getName(), attack && clip.getName() !== 'Spin' ? time : u);
     record(tracks);
   }
   write(doc, clip, times, tracks);
@@ -185,7 +158,7 @@ export function shapeSwords(doc, id) {
   const clips = root.listAnimations();
   const idle = clips.find((c) => c.getName() === 'Idle');
   const saved = bones.map((n) => n.getMatrix().slice());
-  const poses = rig.knight ? ['Idle', 'Walk', 'WalkFast'] : ['Attack', 'Idle', 'Walk'];
+  const poses = rig.knight ? ['Idle', 'Walk', 'WalkFast'] : ['Attack', 'Cast', 'Spin', 'Idle', 'Walk'];
   for (const clip of clips) if (!poses.includes(clip.getName())) retainDirection(doc, clip, rig);
   for (const name of poses) {
     rebuild(

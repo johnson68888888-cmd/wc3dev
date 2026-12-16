@@ -121,8 +121,8 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
     hit: { window: 0.15, hold: 0.65, gap: 1.2 },
     fade: { strike: 0.08, cast: 0.09, other: 0.14 },
     casts: {
-      [HERO_ANIM.windwalk]: { clip: 'Cast', start: 0.55, speed: 2.2 },
-      [HERO_ANIM.dash]: { clip: 'Spin', start: 0.25, speed: 2.6 },
+      [HERO_ANIM.windwalk]: { clip: 'Cast', start: 0.07, speed: 1.8 },
+      [HERO_ANIM.dash]: { clip: 'Cast', start: 1.1, speed: 3 },
       [HERO_ANIM.bladestorm]: { clip: 'Spin', start: 0.3, speed: 2.2, loop: true },
     },
   },

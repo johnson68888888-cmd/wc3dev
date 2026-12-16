@@ -134,6 +134,10 @@ For 04–08 and the original king, transfer weights by bind position and joint n
 Blend the selected rotations within the joint limits in mixamo-cast. Preserve socket names and all skill events.
 Use sword-motion for 06 and 07. Plant both feet before solving the two-handed strike at 60 Hz. Set the trailing
 elbow extension before solving ground clearance for Idle, Walk and WalkFast. Check both with soldier-grip.test.ts.
+For 06, sun-motion supplies the waist sweep, upright draw, thrust and spin to the shared grip solver.
+Keep the two Cast entries in hero-glb aligned with the draw and thrust in sun-motion. Check the sweep at
+the Attack hit time with the game clip trims applied. Review the blade tip and both hand sockets during
+the turn. Capture the dash corridor and one full storm in battle to check the effects against actual HP changes.
 For new melee takes, measure forward reach with the prop attached at game scale. Check both sides of the
 swing in soldier-grip.test.ts. Match WINDUP to the contact time divided by the clip duration. Test the first
 attack and a repeat with the live cooldown. In a real GPU battle, compare the first HP drop, glow and tip

@@ -4,6 +4,7 @@ import { type Object3D, Vector3 } from 'three/webgpu';
 import type { GlbHeroSpec } from '../data/hero-glb.ts';
 import { FX } from '../fx/particles.ts';
 import type { HeroGlbAnim } from './hero-glb-anim.ts';
+import { sunTrail } from './sun-sweep.ts';
 
 const pivot = new Vector3();
 const point = new Vector3();
@@ -24,16 +25,16 @@ function sweep(last: Vector3, base: Vector3, size: number): void {
   }
 }
 
-function flash(frost: boolean): void {
+function flash(): void {
   for (let i = 0; i <= 24; i++) {
     arc.lerpVectors(pivot, point, 0.28 + i * 0.03);
-    emit(FX.souls, arc.x, arc.y, arc.z, 0, 0.1, 0, 0.054, frost ? 0.29 : 0.18);
+    emit(FX.souls, arc.x, arc.y, arc.z, 0, 0.1, 0, 0.054, 0.29);
   }
 }
 export function bladeTrail(model: Object3D, spec: GlbHeroSpec): (anim: HeroGlbAnim, dt: number) => void {
-  const frost = spec.name === 'frost-knight';
-  const tip = frost ? 1.317 : 1.29;
   const socket = model.getObjectByName('sword-edge');
+  if (spec.name === 'blademaster' && socket && model.parent) return sunTrail(model.parent, socket, spec.attack.hit);
+  const tip = 1.317;
   const last = new Vector3();
   const base = new Vector3();
   let tracing = false;
@@ -49,12 +50,12 @@ export function bladeTrail(model: Object3D, spec: GlbHeroSpec): (anim: HeroGlbAn
     socket.updateWorldMatrix(true, false);
     pivot.setFromMatrixPosition(socket.matrixWorld);
     point.set(0, tip, 0).applyMatrix4(socket.matrixWorld);
-    if (tracing) sweep(last, base, frost ? 0.24 : 0.184);
+    if (tracing) sweep(last, base, 0.24);
     last.copy(point);
     base.copy(pivot);
     tracing = true;
     if (lit || delta < -0.001) return;
     lit = true;
-    flash(frost);
+    flash();
   };
 }
