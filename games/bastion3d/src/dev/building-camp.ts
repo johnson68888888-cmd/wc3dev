@@ -28,7 +28,7 @@ export async function previewCamp(): Promise<void> {
     garrisonStep(0);
   }
   setSpeed(0);
-  camFocus(1.2, 2);
+  camFocus(1.8, 0.6);
   CAM.yaw = CAM.tyaw = 0.15;
-  CAM.tdist = CAM.dist = 32;
+  CAM.tdist = CAM.dist = 24;
 }

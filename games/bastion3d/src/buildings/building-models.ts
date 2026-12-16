@@ -41,7 +41,11 @@ export interface FlameMount {
 }
 /** Flames per building key, on the braziers its models carry. */
 export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = studyModels.size
-  ? { brazier: [{ x: 0, y: 1.04, z: 0, s: 0.61, lit: true }] }
+  ? {
+      cc: [-1, 1].map((s) => ({ x: s * 0.88, y: 1.06, z: 3.16, s: 0.44, lit: true })),
+      barracks: [-1, 1].map((s) => ({ x: s * 0.63, y: 0.7, z: 1.61, s: 0.28, lit: true })),
+      brazier: [{ x: 0, y: 0.92, z: 0, s: 0.61, lit: true }],
+    }
   : {
       cc: [-1, 1].map((s) => ({
         x: s * CC_BRAZIER.x,

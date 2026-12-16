@@ -9,6 +9,9 @@ import {
   mix,
   normalView,
   positionLocal,
+  positionViewDirection,
+  reflectVector,
+  sin,
   smoothstep,
   texture,
   uv,
@@ -17,6 +20,7 @@ import {
 import * as THREE from 'three/webgpu';
 import { BUILDING_SURFACES, STUDY_FINISH as F } from '../data/building-study.ts';
 import type { BuildingKey } from '../data/buildings.ts';
+import { GU } from '../render/uniforms.ts';
 
 function channels(source: THREE.MeshStandardMaterial) {
   if (!source.map || !source.roughnessMap || !source.normalMap) throw new Error('Missing building PBR maps');
@@ -40,6 +44,21 @@ function channels(source: THREE.MeshStandardMaterial) {
 }
 type Channels = ReturnType<typeof channels>;
 
+// Pick out the silver relief over the door, the roof flashing and the metal trim. Keep snow and cloth matte.
+function armour(key: BuildingKey, c: Channels) {
+  const p = positionLocal;
+  const wolf =
+    key === 'cc'
+      ? smoothstep(2.51, 2.71, p.z)
+          .mul(smoothstep(0.37, 0.64, abs(p.x)).oneMinus())
+          .mul(smoothstep(1.65, 2.12, p.y))
+          .mul(smoothstep(2.97, 3.31, p.y).oneMinus())
+      : float(0);
+  const edge = smoothstep(0.014, 0.067, c.base.b.sub(c.base.r)).mul(smoothstep(0.32, 0.65, c.luma).oneMinus());
+  const steel = max(wolf, max(c.mr.b, edge.mul(0.72)));
+  return [steel, mix(c.mr.g.mul(0.63).add(0.32), float(0.21), steel)] as const;
+}
+
 function finish(key: BuildingKey, c: Channels) {
   const { mr, base, luma, gold, red, blue } = c;
   const kind = BUILDING_SURFACES[key][0];
@@ -48,7 +67,7 @@ function finish(key: BuildingKey, c: Channels) {
   const dark = smoothstep(0.02, 0.16, luma).oneMinus();
   switch (kind) {
     case 'bronze':
-      return [mr.b, mr.g] as const;
+      return [max(mr.b, trim.mul(0.95)), mr.g.mul(0.75).sub(trim.mul(0.19))] as const;
     case 'shell':
     case 'tissue': {
       const wet = kind === 'shell' ? red.mul(0.37).add(dark.mul(0.26)) : red.mul(0.26).add(c.green.mul(0.39));
@@ -63,7 +82,7 @@ function finish(key: BuildingKey, c: Channels) {
         mr.g.mul(0.84).sub(trim.mul(0.24)).sub(blue.mul(0.18)),
       ] as const;
     case 'snow':
-      return [max(mr.b, blue.mul(0.43).add(bright.mul(0.2))), mr.g.mul(0.72).add(0.22).sub(blue.mul(0.19))] as const;
+      return armour(key, c);
     case 'brass':
     case 'cloth':
       return [max(mr.b, trim.mul(0.81)), mr.g.mul(0.85).add(0.13).sub(trim.mul(0.45))] as const;
@@ -81,12 +100,24 @@ function finish(key: BuildingKey, c: Channels) {
   }
 }
 
+function heartbeat(c: Channels) {
+  const y = positionLocal.y;
+  const phase = GU.uTime.mul(3.7).sub(y.mul(1.6));
+  return vec3(...F.blood)
+    .mul(c.red)
+    .mul(smoothstep(0.19, 0.64, c.base.r))
+    .mul(smoothstep(0.45, 1.7, y).add(0.24))
+    .mul(sin(phase).mul(0.38).add(0.87));
+}
+
 function glow(key: BuildingKey, c: Channels) {
-  const { mr, base, gold, blue, red, green, aqua } = c;
+  const { mr, base, gold, blue, green, aqua } = c;
   const y = positionLocal.y;
   switch (BUILDING_SURFACES[key][1]) {
     case 'sun':
-      return mix(vec3(...F.magic), vec3(...F.sun), smoothstep(2, 3, y)).mul(mr.r.pow(2));
+      return mix(vec3(...F.magic), vec3(...F.sun), smoothstep(1.5, 2.1, y))
+        .mul(mr.r.pow(2))
+        .mul(sin(GU.uTime.mul(2.1)).mul(0.18).add(1.24));
     case 'windows':
       return vec3(...F.flame)
         .mul(gold)
@@ -95,7 +126,7 @@ function glow(key: BuildingKey, c: Channels) {
     case 'beacon':
       return vec3(...F.flame)
         .mul(gold)
-        .mul(smoothstep(2.85, 3.65, y))
+        .mul(smoothstep(1.85, 2.2, y))
         .mul(1.4);
     case 'water':
       return vec3(...F.magic)
@@ -111,23 +142,36 @@ function glow(key: BuildingKey, c: Channels) {
         .mul(smoothstep(0.16, 0.74, base.r))
         .mul(1.8);
     case 'heart':
-      return vec3(...F.blood)
-        .mul(red)
-        .mul(smoothstep(0.19, 0.64, base.r))
-        .mul(smoothstep(1.35, 3, y).add(0.24));
     case 'throat':
-      return vec3(...F.blood)
-        .mul(red)
-        .mul(smoothstep(0.18, 0.67, base.r))
-        .mul(0.62);
+      return heartbeat(c);
     case 'acid':
     case 'venom':
       return vec3(...F.venom)
         .mul(green)
-        .mul(smoothstep(0.21, 0.67, base.g));
+        .mul(smoothstep(0.21, 0.67, base.g))
+        .mul(
+          sin(GU.uTime.mul(2.3).add(positionLocal.x.mul(5)))
+            .mul(0.25)
+            .add(0.92),
+        );
     case 'none':
       return vec3(0);
   }
+}
+
+// Reflected light follows the normal map and the camera, with a broad sky and narrow warm highlights.
+function highlights(c: Channels, metal: THREE.Node<'float'>, rough: THREE.Node<'float'>) {
+  const gloss = rough.oneMinus();
+  const rim = float(1)
+    .sub(clamp(dot(normalView, positionViewDirection), 0, 1))
+    .pow(4);
+  const sky = smoothstep(-0.08, 0.28, reflectVector.y);
+  const stripe = abs(reflectVector.y.sub(0.32)).mul(6).oneMinus().max(0).pow(2);
+  const flash = max(dot(reflectVector, vec3(...F.key)), 0).pow(gloss.mul(55).add(8));
+  const cool = vec3(...F.sky).mul(sky.mul(0.32).add(stripe.mul(1.15)).add(rim.mul(0.82)));
+  const warm = vec3(...F.glint).mul(flash.mul(4.2));
+  const tint = c.base.rgb.sqrt().mul(0.76).add(0.24);
+  return cool.add(warm).mul(tint).mul(gloss.pow(2)).mul(metal).mul(c.ao).mul(GU.uNight.mul(-0.68).add(1));
 }
 
 /** Instance materials share the game's light rig and sky. A sheen on polished surfaces follows the viewing angle. */
@@ -145,9 +189,7 @@ export function buildingFinish(key: BuildingKey, source: THREE.MeshStandardMater
   mat.colorNode = c.pigment;
   mat.roughnessNode = clamp(rough, 0.18, 0.94);
   mat.metalnessNode = clamp(metal, 0, 0.92);
-  const reflection = max(dot(normalView, vec3(...F.rim)), 0).pow(9);
-  const fresnel = float(1).sub(abs(normalView.z)).pow(3);
-  const sheen = reflection.mul(1.75).add(fresnel.mul(0.6)).mul(metal).mul(c.ao);
-  mat.emissiveNode = c.pigment.mul(sheen.add(0.045)).add(glow(key, c));
+  const polish = highlights(c, clamp(metal, 0, 1), clamp(rough, 0.18, 0.94));
+  mat.emissiveNode = c.pigment.mul(0.045).add(polish).add(glow(key, c));
   return mat;
 }

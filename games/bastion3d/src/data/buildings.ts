@@ -22,7 +22,7 @@ const TABLE = {
     ig: 10,
     iw: 5,
     terr: 22,
-    h: BUILDING_STUDY ? 9 : 7,
+    h: BUILDING_STUDY ? 5.87 : 7,
     garrison: 4,
     light: true,
     seed: true,

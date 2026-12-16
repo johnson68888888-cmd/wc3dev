@@ -19,6 +19,7 @@ import { LAYOUT } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { siteUpdate, terrUpdate } from '../world/site.ts';
 import { FLAME_MOUNTS, MODEL_KEYS, modelParts, modelTop } from './building-models.ts';
+import { studyEffects } from './building-study-fx.ts';
 import { BLD, type Building } from './buildings.ts';
 import { researchAt, researchProgress } from './research-state.ts';
 import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
@@ -36,7 +37,6 @@ interface BuildingView {
   top: THREE.Group | null;
   topSlot: ModelSlot | null;
   fire: Flame | null;
-  /** construction view while the building is a site (the instance hides meanwhile) */
   site: SiteView | null;
   y: number;
   placed: boolean;
@@ -163,7 +163,6 @@ function reground(): void {
     v.placed = false;
   }
 }
-/** Nothing to animate: built, unhurt enough to burn, no fire or repairs, turret settled and recoiled. */
 function idle(b: Building, v: BuildingView): boolean {
   if (v.site || v.fire || b.rep > 0 || b.hp < b.mhp * BLD_RULES.ignite) return false;
   if (!v.top) return true;
@@ -186,6 +185,7 @@ function growOrVent(b: Building, v: BuildingView, dt: number): boolean {
 }
 
 function updateLayout(dt: number): void {
+  if (BUILDING_STUDY) studyEffects();
   if (seen.ver !== LAYOUT.ver) {
     seen.ver = LAYOUT.ver;
     prune();

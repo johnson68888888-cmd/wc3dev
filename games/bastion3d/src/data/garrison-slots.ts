@@ -14,18 +14,18 @@ export interface GarrisonPerch {
 const DEFAULT_PERCH: GarrisonPerch = { x: 0, y: 4.0, z: 0, yaw: 0 };
 const studyPerches: Partial<Record<BuildingKey, readonly GarrisonPerch[]>> = {
   cc: [
-    { x: -2, y: 6.05, z: -1.92, yaw: -1.8 },
-    { x: 2, y: 6.04, z: -1.92, yaw: 1.8 },
-    { x: -2, y: 6.05, z: 1.65, yaw: -0.3 },
-    { x: 2, y: 6.06, z: 1.65, yaw: 0.3 },
+    { x: -2, y: 4.16, z: -1.9, yaw: -1.8 },
+    { x: 2, y: 4.15, z: -1.9, yaw: 1.8 },
+    { x: -2, y: 4.16, z: 1.635, yaw: -0.3 },
+    { x: 2, y: 4.17, z: 1.635, yaw: 0.3 },
   ],
   tower: [
-    { x: -0.4, y: 4.83, z: 0.34, yaw: -0.5 },
-    { x: 0.38, y: 4.82, z: -0.32, yaw: 1.05 },
+    { x: -0.39, y: 3.49, z: 0.34, yaw: -0.5 },
+    { x: 0.37, y: 3.49, z: -0.32, yaw: 1.05 },
   ],
   lookout: [
-    { x: -0.37, y: 5.59, z: 0.31, yaw: -0.45 },
-    { x: 0.32, y: 5.59, z: -0.46, yaw: 1.1 },
+    { x: -0.37, y: 3.4, z: 0.255, yaw: -0.45 },
+    { x: 0.32, y: 3.4, z: -0.379, yaw: 1.1 },
   ],
 };
 

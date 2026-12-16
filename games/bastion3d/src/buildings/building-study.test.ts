@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
-import { BUILDING_SURFACES, STUDY_CAMP } from '../data/building-study.ts';
+import { BUILDING_SURFACES, STUDY_CAMP, STUDY_LIGHTS, STUDY_SPARKS } from '../data/building-study.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 
 const triangles = {
@@ -29,6 +29,7 @@ const triangles = {
 } as const satisfies Record<BuildingKey, number>;
 
 interface PackedStudy {
+  nodes: { name?: string; scale?: number[] }[];
   meshes: { primitives: { indices: number; attributes: Record<string, number> }[] }[];
   accessors: { count: number; normalized?: boolean }[];
   images: { bufferView: number; mimeType: string }[];
@@ -39,6 +40,12 @@ test('the study includes both factions and every footprint', () => {
   expect(Object.keys(BUILDING_SURFACES).sort()).toEqual(keys);
   expect(['cc', 'wall', 'swall', ...STUDY_CAMP.map(([k]) => k)].sort()).toEqual(keys);
 });
+test('the preview fits its lights and motes into one batch with separate altar sources', () => {
+  expect(STUDY_LIGHTS.altar).toHaveLength(2);
+  let count = 0;
+  for (const emitters of Object.values(STUDY_LIGHTS)) for (const emitter of emitters) count += 1 + emitter[7];
+  expect(count).toBeLessThanOrEqual(STUDY_SPARKS.capacity);
+});
 test.each(Object.keys(BUILDING_SURFACES) as BuildingKey[])(
   '%s study has matched vertex AO and a full set of 2K maps',
   (key) => {
@@ -47,6 +54,10 @@ test.each(Object.keys(BUILDING_SURFACES) as BuildingKey[])(
     expect(buf.readUInt32LE(8)).toBe(buf.length);
     const end = 20 + buf.readUInt32LE(12);
     const j = JSON.parse(buf.toString('utf8', 20, end)) as PackedStudy;
+    const fit = j.nodes.find((node) => node.name === 'Uniform footprint')?.scale;
+    expect(fit).toHaveLength(3);
+    expect(new Set(fit).size).toBe(1);
+    expect(fit?.[0]).toBeGreaterThan(0);
     const mesh = j.meshes[0].primitives[0];
     const vertices = j.accessors[mesh.attributes.POSITION].count;
     for (const attr of ['NORMAL', 'TANGENT', 'TEXCOORD_0', 'COLOR_0'])
