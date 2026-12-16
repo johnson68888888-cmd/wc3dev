@@ -40,9 +40,9 @@ function start() {
 
 test('pre-L4 city and independent hero keep their seed 5 hashes at step 2400', () => {
   for (const [level, pilot, hash] of [
-    [2, false, 'cc30cf5f'],
-    [3, false, '265fe7a0'],
-    [3, true, 'bf8a8101'],
+    [2, false, 'aa7268bf'],
+    [3, false, '3d522145'],
+    [3, true, '26bc5081'],
   ] as const) {
     newGame(1, 5);
     command({ t: 'deputy', level, on: true });

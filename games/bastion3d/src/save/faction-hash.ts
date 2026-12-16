@@ -57,8 +57,9 @@ function controlHash(h: Hasher, d: Deputy): void {
 }
 
 function cityHash(h: Hasher, d: Deputy): void {
-  if (d.level !== 1 || d.reserve !== CITY.reserve || d.plans.length || d.reviewing || d.cursor || d.sides) {
+  if (d.level !== 1 || d.reserve !== CITY.reserve || d.plans.length || d.reviewing || d.cursor || d.sides || d.stage) {
     h.str('city').num(d.level).num(d.reserve).num(+d.reviewing).num(d.cursor).num(d.sides).num(d.plans.length);
+    h.num(d.stage);
     for (const p of d.plans) h.str(p.key).num(p.x).num(p.z);
   }
 }

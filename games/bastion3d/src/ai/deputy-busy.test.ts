@@ -118,13 +118,13 @@ test('starved of wood the city adds sawmills up to the army cap once the existin
   expect(keys(before)).not.toContain('saw');
 });
 
-test('after its first towers the city raises the shop that sells potions and lifts curses', () => {
+test('after its first towers and second barracks the city raises the shop that sells potions and lifts curses', () => {
   const a = start();
   wallet(HUMAN).gold = 5000;
   wallet(HUMAN).wood = 5000;
   placeBuilding('saw', -14, -14, true).lv = (UPG.saw?.length ?? 0) + 1;
   placeBuilding('altar', 14, 0, true);
-  placeBuilding('barracks', -8, 8, true);
+  for (let i = 0; i < ARMY.barracks; i++) placeBuilding('barracks', -8 + 8 * i, 8, true);
   for (let i = 0; i < CITY.houses; i++) placeBuilding('house', -16 + 6 * i, 16, true);
   for (let i = 0; i < CITY.firstTowers; i++) placeBuilding('tower', 8 + 4 * i, 8, true);
   G.income[HUMAN].wood = ARMY.wood;

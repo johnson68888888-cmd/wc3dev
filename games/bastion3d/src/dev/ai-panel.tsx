@@ -1,6 +1,7 @@
 // Development-only #ai view. Read the existing scratch rows without causing a new thought or RNG draw.
 import type { JSX } from 'preact';
 import { perches } from '../ai/army.ts';
+import { stageName } from '../ai/city-plan.ts';
 import { heroPilot, playerDeputy } from '../ai/control-state.ts';
 import { DEPUTY_BRAIN } from '../ai/deputy.ts';
 import { HERO_BRAIN } from '../ai/hero-brain.ts';
@@ -44,7 +45,7 @@ export function AiPanel(): JSX.Element | null {
       )}
       {d.on && (
         <>
-          <b>城建</b>
+          <b>城建{d.level >= 3 ? ` · ${stageName()}` : ''}</b>
           {scores(DEPUTY_BRAIN.cands, city)}
         </>
       )}
