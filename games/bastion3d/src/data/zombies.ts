@@ -160,7 +160,7 @@ export const ZOMBIE = {
 } as const satisfies Record<string, number>;
 /** Secondary damage only hits other hostile units. */
 export const RANK_BURST = {
-  silk: { range: 6.25, radius: 1.55, share: 0.35 },
+  silk: { speed: 14, range: 6.25, radius: 1.55, share: 0.35 },
   seal: { radius: 2.35, share: 0.38 },
 } as const;
 /** Forward reach at the baked contact pose (metres before instance scaling). */

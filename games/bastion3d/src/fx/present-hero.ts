@@ -1,0 +1,61 @@
+// Prime hero effects on the combat event and release the airborne effects from the hero pose.
+import { FORGESHIELD } from '../data/artifact.ts';
+import { EVENT_FX } from '../data/event-fx.ts';
+import { LEGEND } from '../data/legend.ts';
+import { SKILL, SKILL_KEYS } from '../data/skills.ts';
+import { artOn, legendOn } from '../gear/legend.ts';
+import { heroUnit } from '../heroes/hero.ts';
+import { heroCastStart } from '../heroes/hero-view.ts';
+import { fxDash, fxDawn, fxFlare, fxPierce } from '../heroes/skill-fx.ts';
+import { startSunDash } from '../heroes/sun-sweep.ts';
+import { watchAt } from '../render/spectator.ts';
+import { G } from '../sim/game-state.ts';
+import { type OnEvent, play } from './fx-play.ts';
+import { hitstopTrigger } from './hitstop.ts';
+import { turned } from './present-gear.ts';
+import { lichCastFx, lichChargeFx } from './present-wc3.ts';
+import { startDawn, startStomp } from './ritual-heroes.ts';
+
+export const heroCast: OnEvent = (x, _y, z, lv, k) => {
+  const key = SKILL_KEYS[k];
+  if ('ult' in SKILL[key]) watchAt('ultimate', x, z);
+  const hu = heroUnit();
+  const hx = key === 'dash' && hu ? hu.px : G.hero.x;
+  const hz = key === 'dash' && hu ? hu.pz : G.hero.z;
+  const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
+  const split = legendOn('split');
+  const art = artOn();
+  if (key === 'dash') startSunDash(hx, hz, x, z);
+  if (key === 'dawn') startDawn(x, z);
+  if (key === 'stomp') startStomp(x, z, impactRadius(lv, art));
+  lichChargeFx(key, x, z);
+  heroCastStart(key, () => {
+    if (key === 'pierce') {
+      play(EVENT_FX.pierceCast, hx, 0, hz);
+      fxPierce(hx, hz, x, z);
+      if (split) for (const s of [-1, 1]) fxPierce(hx, hz, ...turned(hx, hz, x, z, s * LEGEND.split.angle));
+    } else if (key === 'flare') {
+      play(EVENT_FX.flareCast, x, 0, z, r);
+      fxFlare(x, z, r);
+    } else if (key === 'dawn') {
+      hitstopTrigger(0.045);
+      play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
+      fxDawn(x, z);
+    } else ironCastFx(key, hx, hz, x, z, lv, art);
+  });
+};
+function impactRadius(lv: number, art: boolean): number {
+  return SKILL.stomp.r[lv - 1] + (art ? FORGESHIELD.stompR : 0);
+}
+function ironCastFx(key: string, hx: number, hz: number, x: number, z: number, lv: number, art: boolean): void {
+  if (key === 'stomp') play(EVENT_FX.stompCast, x, 0, z, impactRadius(lv, art));
+  else if (key === 'bulwark') play(EVENT_FX.bulwarkCast, x, 0, z);
+  else if (key === 'windwalk') play(EVENT_FX.windwalkCast, x, 0, z);
+  else if (key === 'dash') {
+    fxDash(hx, hz, x, z);
+    play(EVENT_FX.dashCast, x, 0, z);
+  } else if (key === 'unbowed' || key === 'bladestorm') {
+    hitstopTrigger(0.045);
+    play(key === 'unbowed' ? EVENT_FX.unbowedCast : EVENT_FX.bladestormCast, x, 0, z);
+  } else lichCastFx(key, x, z, lv, art);
+}

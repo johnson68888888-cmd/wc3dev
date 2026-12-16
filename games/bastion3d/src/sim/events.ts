@@ -19,7 +19,7 @@ export const E = {
   trained: 7,
   /** v = arrow scale */
   projFired: 8,
-  /** x, z, v = splash radius */
+  /** x, z, v = splash radius, id = 1 for a fire pot */
   splash: 9,
   /** id = building id (construction started) */
   placed: 10,

@@ -19,6 +19,7 @@ import { zStatusAdd } from '../zombies/status.ts';
 import { zDamage, zDamageArea, zDodges } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { firePotBurst } from './firebearer.ts';
+import { flightProgress } from './flight.ts';
 import { foeLand, foeTrack } from './proj-foe.ts';
 import { drift, launch, P, type ProjOpts, TK } from './proj-store.ts';
 import { rankPromote } from './soldier-rank.ts';
@@ -77,17 +78,15 @@ function fly(i: number, dt: number): boolean {
   const sz = P.sz[i];
   const tx = P.tx[i];
   const tz = P.tz[i];
-  const d = hypot(tx - sx, tz - sz) + 0.01;
-  const pt = P.t[i] + (dt * P.spd[i]) / Math.max(d, 1);
-  P.t[i] = pt;
-  const t = Math.min(1, pt);
+  const t = flightProgress(P.t[i], P.spd[i], hypot(tx - sx, tz - sz), dt);
+  P.t[i] = t;
   P.ox[i] = P.x[i];
   P.oy[i] = P.y[i];
   P.oz[i] = P.z[i];
   P.x[i] = lerp(sx, tx, t);
   P.z[i] = lerp(sz, tz, t);
   P.y[i] = lerp(P.sy[i], groundY(tx, tz) + HIT_Y, t) + P.arc[i] * Math.sin(Math.PI * t);
-  return pt >= 1;
+  return t >= 1;
 }
 
 const { tree: TREE } = CELL;
@@ -120,7 +119,7 @@ function blockedInFlight(i: number): boolean {
 
 /** Projectile i's splash at (x, z): zombies in radius take it; a firebearer's pot (its owner still in the slot, as
  *  land() checks) sets them and the ground alight. */
-function explode(i: number, x: number, z: number, splash: number): void {
+function explode(i: number, x: number, z: number, splash: number): boolean {
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
   const bolt = P.own[i] < 0 && P.rock[i] === 0 ? target(i) : -1; // a ballista bolt's zombie (stones never chain)
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
@@ -129,6 +128,7 @@ function explode(i: number, x: number, z: number, splash: number): void {
   if (P.tk[i] !== TK.zombie) foeLand(i);
   if (bolt >= 0) buildingHit(bolt);
   if (pot) firePotBurst(x, z);
+  return pot;
 }
 
 /** Moves every projectile; arrivals deal damage and are removed (swap with the last, order is still seeded). A
@@ -143,8 +143,8 @@ export function stepProjs(dt: number): void {
     const splash = P.splash[i];
     setSrc(P.own[i] >= 0 ? SRC.soldier : splash > 0 ? SRC.siege : SRC.tower);
     if (splash > 0) {
-      explode(i, x, z, splash);
-      EV.emit(E.splash, x, 0, z, splash);
+      const pot = explode(i, x, z, splash);
+      EV.emit(E.splash, x, 0, z, splash, Number(pot));
       noiseAt(x, z, ZOMBIE.noiseImpact);
     } else if (!stopped) land(i);
     P.remove(i);

@@ -84,7 +84,11 @@ test('a firebearer on an attack order lobs pots (splash of FIRE_POT.r)', () => {
     10,
     () => r > 0,
     () => {
-      for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.splash) r = EV.v[i];
+      for (let i = 0; i < EV.n; i++)
+        if (EV.kind[i] === E.splash) {
+          r = EV.v[i];
+          expect(EV.id[i]).toBe(1);
+        }
     },
   );
   expect(r).toBeCloseTo(FIRE_POT.r, 5);

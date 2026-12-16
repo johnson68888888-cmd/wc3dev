@@ -7,6 +7,9 @@ import { pushFlame } from '../fire/flames.ts';
 import { fxFlash, fxShock, onFxStep } from '../fx/fx.ts';
 import { GLOW } from '../fx/glows.ts';
 import { FX, fxDust, fxSparks, R, randDisc, randIn } from '../fx/particles.ts';
+import { RITE } from '../fx/ritual-batch.ts';
+import { TONE } from '../fx/ritual-mats.ts';
+import { CHAR, fork } from '../fx/ritual-motion.ts';
 import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
@@ -66,6 +69,11 @@ function stepBolts(dt: number): void {
       fxSparks(x, groundY(x, z) + P.y, z, P.sparks[0], P.sparks[1]);
       fxDust(x, z, ...P.dust);
     }
+    const px = b.x + b.dx * b.d;
+    const pz = b.z + b.dz * b.d;
+    const h = groundY(px, pz) + P.y;
+    RITE.star.face(px, h, pz, 1.21, 1, TONE.steel);
+    fork(b.x, groundY(b.x, b.z) + P.y, b.z, px, h, pz, Math.floor(b.d / 2), 0.098, CHAR.frost, 0.78);
     if (b.d < len) continue;
     const ex = b.x + b.dx * len;
     const ez = b.z + b.dz * len;
@@ -78,6 +86,7 @@ function stepBolts(dt: number): void {
 
 /** Meteor impacts waiting to land: x, z, seconds left (< 0: none). */
 const landing = new Float32Array(FLARE_FX.pool * 3).fill(-1);
+const velocity = new Float32Array(landing.length);
 let nextLanding = 0;
 let rainAcc = 0;
 
@@ -116,6 +125,9 @@ function meteor(x: number, z: number, r: number): void {
   landing[i] = tx;
   landing[i + 1] = tz;
   landing[i + 2] = life;
+  velocity[i] = s.vx;
+  velocity[i + 1] = s.vy;
+  velocity[i + 2] = s.vz;
 }
 
 function impact(x: number, z: number): void {
@@ -148,7 +160,29 @@ function stepRain(dt: number): void {
     if (landing[i + 2] < 0) continue;
     landing[i + 2] -= dt;
     if (landing[i + 2] < 0) impact(landing[i], landing[i + 1]);
+    else falling(i, landing[i + 2]);
   }
+}
+
+/** Intersect the simulated patch plane exactly when the paired streak expires. */
+function falling(i: number, left: number): void {
+  const x = landing[i] - velocity[i] * left;
+  const z = landing[i + 1] - velocity[i + 2] * left;
+  const y = groundY(landing[i], landing[i + 1]) - velocity[i + 1] * left;
+  const r = 0.27 + 0.09 * Math.sin(i * 11.2);
+  RITE.rock.stand(x, y, z, r, r * 1.6, 1, TONE.magma, i + left * 9, left * 14);
+  RITE.star.face(x, y, z, 0.92, 0.85, TONE.magma);
+  RITE.column.link(
+    x,
+    y,
+    z,
+    x - velocity[i] * 0.16,
+    y - velocity[i + 1] * 0.16,
+    z - velocity[i + 2] * 0.16,
+    0.77,
+    0.66,
+    TONE.magma,
+  );
 }
 
 /** Flames at fixed spots of a patch (from its position), growing in and dying down with the time `left`. */
@@ -156,6 +190,7 @@ function zoneFlames(x: number, z: number, r: number, left: number): void {
   const F = FLARE_FX;
   const dur = SKILL.flare.dur;
   const env = Math.min(1, (dur - left) / 0.4, left / 0.8);
+  RITE.ash.stand(x, groundY(x, z) + 0.124, z, r, 1, 0.61 * env, TONE.magma);
   const n = Math.round(F.flames * (r / 4) ** 2);
   for (let k = 0; k < n; k++) {
     const h = fract(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453);

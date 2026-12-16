@@ -1,7 +1,7 @@
 // The visual travels only during a strike. It opens exactly at contact and shares one bounded pool.
 import { expect, test } from 'vitest';
-import { ZOMBIE } from '../data/zombies.ts';
-import { Silk } from './silk.ts';
+import { guardOffset, RANK_BURST, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { Silk, silkFlight } from './silk.ts';
 
 test('silk meets at the target and disappears after the attack', () => {
   const silk = new Silk();
@@ -22,4 +22,23 @@ test('silk meets at the target and disappears after the attack', () => {
   cast(0.99);
   silk.end();
   expect(silk.mesh.visible).toBe(false);
+});
+
+test('strand speed is distance based across both spider sizes and ends at the damage key', () => {
+  for (const type of [ZTYPE.walker, ZTYPE.fat]) {
+    const period = ZT[type].atk;
+    const silk = new Silk();
+    const phase = silkFlight(5.6, period);
+    expect(phase * period).toBeCloseTo(5.6 / RANK_BURST.silk.speed);
+    expect(silkFlight(0.1, period)).toBeGreaterThan(0.1 / RANK_BURST.silk.speed / period);
+    expect(silkFlight(RANK_BURST.silk.range, period)).toBeLessThan(ZOMBIE.hitAt - guardOffset(ZRANK.leader, 0));
+    const cast = (u: number) => silk.cast(ZOMBIE.hitAt - u * phase, 0, 0, -0.34, 0, 1, 0, 1, 5.6, period);
+    cast(1.01);
+    expect(silk.tip.t).toBe(0);
+    cast(0.5);
+    expect(silk.tip.z).toBeCloseTo(2.8);
+    cast(0);
+    expect(silk.tip.z).toBeCloseTo(5.6);
+    expect(silk.tip.y).toBeCloseTo(1);
+  }
 });

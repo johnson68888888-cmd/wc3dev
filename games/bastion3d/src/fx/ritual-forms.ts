@@ -1,0 +1,109 @@
+// Faceted volcanic stone, spectral blades and iron pavises share the same lit, veined material.
+import { type FxIn, fbm } from '@wc3dev/render';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  abs,
+  dot,
+  exp,
+  mix,
+  normalView,
+  positionGeometry,
+  positionViewDirection,
+  pow,
+  sin,
+  smoothstep,
+  step,
+  vec3,
+} from 'three/tsl';
+import * as T from 'three/webgpu';
+
+export function relicSurface({ t, seed }: FxIn): T.MeshStandardNodeMaterial {
+  const m = new T.MeshStandardNodeMaterial({ roughness: 0.34, metalness: 0.45 });
+  const p = positionGeometry;
+  const n = fbm(p.mul(4.5).add(seed.mul(1.35)));
+  const fres = pow(abs(dot(positionViewDirection, normalView)).oneMinus().saturate(), 2.2);
+  const split = exp(abs(n.add(p.y.mul(0.13))).mul(-33));
+  const hot = smoothstep(0.54, 1.19, p.y);
+  const glass = mix(vec3(3.6, 0.36, 0.033), vec3(0.96, 0.21, 3.1), step(0.5, seed));
+  const metal = mix(vec3(2.7, 1.34, 0.21), vec3(0.35, 1.24, 2.7), step(4.5, seed));
+  const steel = step(1.5, seed);
+  const color = mix(mix(glass, metal, steel), vec3(0.15, 0.76, 2.14), step(5.5, seed));
+  const lum = fres.mul(0.22).add(split.mul(0.44)).add(hot.mul(0.49)).add(0.013);
+  const edge = exp(abs(p.x).mul(-71)).add(hot.mul(0.43)).add(fres.mul(0.21)).add(0.083);
+  const chevron = exp(abs(p.y.sub(0.29).sub(abs(p.x).mul(0.97))).mul(-48));
+  const crest = exp(
+    abs(
+      abs(p.x)
+        .add(abs(p.y.sub(0.66)).mul(0.63))
+        .sub(0.135),
+    ).mul(-64),
+  );
+  const bevel = exp(abs(p.x).sub(0.324).abs().mul(-65));
+  const studs = exp(abs(abs(p.x).sub(0.269)).mul(-90)).mul(pow(abs(sin(p.y.mul(28))), 8));
+  const sigil = edge.mul(0.25).add(crest).add(chevron.mul(0.64)).add(bevel.mul(0.39)).add(studs);
+  const weapon = steel.mul(step(seed, 5.5));
+  m.colorNode = mix(vec3(0.069, 0.044, 0.061), vec3(0.24, 0.16, 0.1), weapon).mul(n.mul(0.6).add(0.83));
+  m.emissiveNode = color.mul(mix(lum, mix(edge, sigil, step(4.5, seed)), weapon)).mul(t);
+  return m;
+}
+
+/** Staggered rings prevent a row of spires looking like a regular cone fan. */
+export function basalt(): T.BufferGeometry {
+  const g = new T.CylinderGeometry(0.22, 1, 1, 7, 3, false).translate(0, 0.5, 0);
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const y = p.getY(i);
+    const z = p.getZ(i);
+    const j = Math.sin(x * 4.3 + z * 6.5 + y * 9);
+    const r = 0.83 + 0.2 * j;
+    p.setXYZ(i, x * r + y * y * 0.34, y + (x - z * 0.4) * 0.21 + y * j * 0.07, z * r - y * 0.08);
+  }
+  const stone = g.toNonIndexed();
+  stone.computeVertexNormals();
+  g.dispose();
+  return stone;
+}
+
+function latheDiamond(r: number, h: number, y: number): T.BufferGeometry {
+  return new T.CylinderGeometry(r, r, h, 4, 1).scale(1, 1, 0.43).translate(0, y, 0);
+}
+export function phantomEdge(): T.BufferGeometry {
+  return mergeGeometries([
+    new T.CylinderGeometry(0.068, 0.092, 0.72, 4).scale(1, 1, 0.49).translate(0, 0.49, 0),
+    new T.ConeGeometry(0.068, 0.22, 4).scale(1, 1, 0.49).translate(0, 0.96, 0),
+    latheDiamond(0.14, 0.068, 0.14),
+    latheDiamond(0.035, 0.23, 0.015),
+    latheDiamond(0.065, 0.055, -0.106),
+    latheDiamond(0.026, 0.37, 0.33).translate(0, 0, 0.045),
+    new T.BoxGeometry(0.39, 0.034, 0.064).translate(0, 0.12, 0),
+    new T.BoxGeometry(0.143, 0.036, 0.066).rotateZ(0.62).translate(0.16, 0.166, 0),
+    new T.BoxGeometry(0.143, 0.036, 0.066).rotateZ(-0.62).translate(-0.16, 0.166, 0),
+  ]);
+}
+export function pavise(): T.BufferGeometry {
+  const face = new T.Shape();
+  face.moveTo(0, 0);
+  face.lineTo(0.34, 0.3);
+  face.lineTo(0.34, 0.71);
+  face.lineTo(0.398, 0.89);
+  face.lineTo(0.18, 0.83);
+  face.lineTo(0, 1);
+  face.lineTo(-0.18, 0.83);
+  face.lineTo(-0.398, 0.89);
+  face.lineTo(-0.34, 0.71);
+  face.lineTo(-0.34, 0.3);
+  face.closePath();
+  const plate = new T.ExtrudeGeometry(face, {
+    depth: 0.055,
+    bevelEnabled: true,
+    bevelSize: 0.03,
+    bevelThickness: 0.05,
+    bevelSegments: 2,
+  });
+  const verts = plate.getAttribute('position');
+  for (let i = 0; i < verts.count; i++) verts.setZ(i, verts.getZ(i) + 0.11 - 0.42 * Math.abs(verts.getX(i)));
+  plate.computeVertexNormals();
+  const gem = new T.OctahedronGeometry(0.107).scale(1, 1.43, 1).translate(0, 0.66, 0.207);
+  return mergeGeometries([plate, gem]);
+}

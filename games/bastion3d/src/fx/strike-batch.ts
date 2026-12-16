@@ -1,11 +1,12 @@
 // Bounded world-space ribbons for simultaneous attacks. Adjacent cross-sections share vertices.
 import { TAU } from '@wc3dev/core';
+import { uploadFirst } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { scene } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
 
 export type Ink = readonly [number, number, number];
-const max = 4096;
+const max = 7168;
 const pos = new T.BufferAttribute(new Float32Array(max * 5 * 3), 3).setUsage(T.DynamicDrawUsage);
 const rgb = new T.BufferAttribute(new Float32Array(max * 5 * 4), 4).setUsage(T.DynamicDrawUsage);
 const indices = new T.BufferAttribute(new Uint16Array(max * 24), 1).setUsage(T.DynamicDrawUsage);
@@ -34,7 +35,7 @@ let rows = 0;
 let used = 0;
 const sides = [-1, -0.25, 0, 0.25, 1];
 
-function row(
+export function ribbonPoint(
   first: boolean,
   x: number,
   y: number,
@@ -69,7 +70,9 @@ export function flushStrikes(): void {
   mesh.visible = used > 0;
   if (!used) return;
   geo.setDrawRange(0, used);
-  pos.needsUpdate = rgb.needsUpdate = indices.needsUpdate = true;
+  uploadFirst(pos, rows * 15);
+  uploadFirst(rgb, rows * 20);
+  uploadFirst(indices, used);
   rows = used = 0;
 }
 
@@ -91,7 +94,7 @@ export function band(
     const dz = Math.cos(a);
     const px = x + dx * r;
     const pz = z + dz * r;
-    row(i === 0, px, groundY(px, pz) + height, pz, w * dx, 0, w * dz, c, alpha);
+    ribbonPoint(i === 0, px, groundY(px, pz) + height, pz, w * dx, 0, w * dz, c, alpha);
   }
 }
 
@@ -116,8 +119,8 @@ export function shard(
   const ez = z + end * dz;
   const y0 = groundY(ox, oz) + h;
   const y1 = groundY(ex, ez) + top;
-  row(true, ox, y0, oz, dz * w, 0, -dx * w, c, alpha);
-  row(
+  ribbonPoint(true, ox, y0, oz, dz * w, 0, -dx * w, c, alpha);
+  ribbonPoint(
     false,
     ox + (ex - ox) * 0.32,
     y0 + (y1 - y0) * 0.36,
@@ -128,7 +131,7 @@ export function shard(
     c,
     alpha,
   );
-  row(false, ex, y1, ez, 0, 0, 0, c, alpha * 0.42);
+  ribbonPoint(false, ex, y1, ez, 0, 0, 0, c, alpha * 0.42);
 }
 
 export function talon(x: number, z: number, yaw: number, size: number, c: Ink, alpha: number): void {
@@ -140,7 +143,7 @@ export function talon(x: number, z: number, yaw: number, size: number, c: Ink, a
       const px = x + Math.cos(yaw) * u + Math.sin(yaw) * v;
       const pz = z - Math.sin(yaw) * u + Math.cos(yaw) * v;
       const width = (1 - 4 * t * t) * 0.117 * size;
-      row(i === 0, px, groundY(px, pz) + 1.1 + size * (j * 0.15 - t * 0.91), pz, 0, width, 0, c, alpha);
+      ribbonPoint(i === 0, px, groundY(px, pz) + 1.1 + size * (j * 0.15 - t * 0.91), pz, 0, width, 0, c, alpha);
     }
   }
 }

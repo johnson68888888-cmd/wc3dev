@@ -6,5 +6,5 @@ const R = 1.8;
  *  `shot`: the lob (fireProj options; `rock`: round mesh and wind drift like a catapult stone). */
 export const FIRE_POT = {
   r: R,
-  shot: { spd: 14, scale: 1.6, arc: 3, noise: 1.2, rock: true, splash: R },
+  shot: { spd: 12, scale: 1.6, arc: 3, noise: 1.2, rock: true, splash: R },
 } as const;

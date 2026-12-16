@@ -9,6 +9,7 @@ import { GUARD_FX } from '../data/skill-fx.ts';
 import { SKILL } from '../data/skills.ts';
 import { onFxStep } from '../fx/fx.ts';
 import { fxSparks } from '../fx/particles.ts';
+import { armory } from '../fx/ritual-heroes.ts';
 import { scene } from '../render/render.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -63,6 +64,7 @@ onFxStep((dt) => {
   const x = s?.x ?? 0;
   const z = s?.z ?? 0;
   const y = s ? groundY(x, z) : 0;
+  if (s && (G.hero.st.unbowed > 0 || G.hero.st.bulwark > 0)) armory(x, y, z);
   ease(ward, wardK, !!s && G.hero.st.bulwark > 0, dt, GUARD_FX.ward.ease, x, y, z);
   ease(aura, auraK, !!s && G.hero.st.unbowed > 0, dt, GUARD_FX.aura.ease, x, y + GUARD_FX.aura.y, z);
   mendAcc += dt;

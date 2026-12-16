@@ -6,13 +6,11 @@ import { Snd } from '../audio/sound.ts';
 import { groanAt } from '../audio/sound-at.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { PHASE, PHASE_NAMES } from '../data/army.ts';
-import { FORGESHIELD } from '../data/artifact.ts';
 import { CAMPS } from '../data/camps.ts';
 import { CODEX } from '../data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from '../data/event-fx.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
-import { LEGEND } from '../data/legend.ts';
 import { ELITE } from '../data/night.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
@@ -20,13 +18,11 @@ import { UDEF } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { treeBurnt, treeIgnited } from '../fire/tree-fire-view.ts';
 import { gearName } from '../gear/gear.ts';
-import { artOn, legendOn } from '../gear/legend.ts';
 import { setPieces } from '../gear/sets.ts';
-import { heroUnit, ITEM_KEYS } from '../heroes/hero.ts';
-import { heroCastReset, heroCastStart } from '../heroes/hero-view.ts';
+import { ITEM_KEYS } from '../heroes/hero.ts';
+import { heroCastReset } from '../heroes/hero-view.ts';
 import { lichFxReset } from '../heroes/lich-fx.ts';
-import { fxDash, fxDawn, fxFlare, fxPierce, skillFxReset } from '../heroes/skill-fx.ts';
-import { startSunDash } from '../heroes/sun-sweep.ts';
+import { skillFxReset } from '../heroes/skill-fx.ts';
 import { bossShown, endResult, msg, msgLogClear, SESSION } from '../hud/state.ts';
 import { showBanner } from '../hud/wave-banner.tsx';
 import { codexSeen } from '../meta/codex.ts';
@@ -44,10 +40,11 @@ import { eliteCount, hasChampion } from '../weather/night.ts';
 import { cellX, cellZ } from '../world/grid.ts';
 import { fxDecal } from './blood-view.ts';
 import { type OnEvent, play } from './fx-play.ts';
-import { hitstopReset, hitstopTrigger } from './hitstop.ts';
+import { hitstopReset } from './hitstop.ts';
 import { R } from './particles.ts';
 import { BUILDING_ON, buildingHit } from './present-building.ts';
-import { GEAR_ON, lootAnnounce, meltFlush, meltReset, turned } from './present-gear.ts';
+import { GEAR_ON, lootAnnounce, meltFlush, meltReset } from './present-gear.ts';
+import { heroCast } from './present-hero.ts';
 import { HIT_ON } from './present-hit.ts';
 import {
   campClearedMsg,
@@ -70,8 +67,9 @@ import {
 import { MAP_ON } from './present-map.ts';
 import { PLAY_ON } from './present-play.ts';
 import { RANK_ON } from './present-rank.ts';
-import { lichCastFx, lichChargeFx, WC3_ON } from './present-wc3.ts';
-import { clearStrikes } from './siege-strokes.ts';
+import { WC3_ON } from './present-wc3.ts';
+import { clearHeroRites } from './ritual-heroes.ts';
+import { clearStrikes, strikeFx } from './siege-strokes.ts';
 
 let lastRiseMsg = -99;
 let wallDust = 0;
@@ -142,45 +140,7 @@ ON[E.gearSold] = (x, y, z, gold) => {
   play(EVENT_FX.itemTrade, x, y, z);
   msg(`出售装备，获得 ${gold} 金`);
 };
-// the effects wait for the shot to leave the hero's cast pose (hero-view.ts)
-ON[E.heroCast] = (x, _y, z, lv, k) => {
-  const key = SKILL_KEYS[k];
-  if ('ult' in SKILL[key]) watchAt('ultimate', x, z);
-  const hu = heroUnit();
-  const hx = key === 'dash' && hu ? hu.px : G.hero.x;
-  const hz = key === 'dash' && hu ? hu.pz : G.hero.z;
-  const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
-  const split = legendOn('split');
-  const art = artOn();
-  if (key === 'dash') startSunDash(hx, hz, x, z);
-  lichChargeFx(key, x, z);
-  heroCastStart(key, () => {
-    if (key === 'pierce') {
-      play(EVENT_FX.pierceCast, hx, 0, hz);
-      fxPierce(hx, hz, x, z);
-      if (split) for (const s of [-1, 1]) fxPierce(hx, hz, ...turned(hx, hz, x, z, s * LEGEND.split.angle));
-    } else if (key === 'flare') {
-      play(EVENT_FX.flareCast, x, 0, z, r);
-      fxFlare(x, z, r);
-    } else if (key === 'dawn') {
-      hitstopTrigger(0.045);
-      play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
-      fxDawn(x, z);
-    } else ironCastFx(key, hx, hz, x, z, lv, art);
-  });
-};
-function ironCastFx(key: string, hx: number, hz: number, x: number, z: number, lv: number, art: boolean): void {
-  if (key === 'stomp') play(EVENT_FX.stompCast, x, 0, z, SKILL.stomp.r[lv - 1] + (art ? FORGESHIELD.stompR : 0));
-  else if (key === 'bulwark') play(EVENT_FX.bulwarkCast, x, 0, z);
-  else if (key === 'windwalk') play(EVENT_FX.windwalkCast, x, 0, z);
-  else if (key === 'dash') {
-    fxDash(hx, hz, x, z);
-    play(EVENT_FX.dashCast, x, 0, z);
-  } else if (key === 'unbowed' || key === 'bladestorm') {
-    hitstopTrigger(0.045);
-    play(key === 'unbowed' ? EVENT_FX.unbowedCast : EVENT_FX.bladestormCast, x, 0, z);
-  } else lichCastFx(key, x, z, lv, art);
-}
+ON[E.heroCast] = heroCast;
 ON[E.treeFelled] = (_x, _y, _z, v, c) => treeFelled(c, v);
 ON[E.treeRegrow] = (_x, _y, _z, v, c) => treeRegrow(c, v);
 ON[E.treeIgnited] = (_x, _y, _z, _v, c) => treeIgnited(c);
@@ -202,7 +162,10 @@ ON[E.talentPick] = (x, ai, z, pick, tier) => {
   play(EVENT_FX.heroLearn, x, 0, z);
   msg(`${ai ? '托管选择' : '获得'}天赋「${heroKindDef().talents[tier]?.picks[pick]?.name}」`, 'good');
 };
-ON[E.splash] = (x, _y, z, r) => play(EVENT_FX.splash, x, 0, z, r);
+ON[E.splash] = (x, _y, z, r, pot) => {
+  play(EVENT_FX.splash, x, 0, z, r);
+  if (pot) strikeFx(E.splash, x, z, 0, r);
+};
 ON[E.bldHit] = (x, _y, z, dmg, id) => {
   buildingHit(x, z, dmg, id);
   alertAt(x, z, `${BLD[id].def.name}正在遭到攻击`);
@@ -287,6 +250,7 @@ export function presentReset(): void {
   heroCastReset();
   hitstopReset();
   clearStrikes();
+  clearHeroRites();
   skillFxReset();
   lichFxReset();
   meltReset();

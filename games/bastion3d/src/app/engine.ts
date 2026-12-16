@@ -3,6 +3,8 @@ import { devSnap, perfHud } from '@wc3dev/devtools';
 import { loadImage, runFrames, warmUp } from '@wc3dev/render';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from '../fx/bars.ts';
 import { stepFx } from '../fx/fx.ts';
+import { finishRites } from '../fx/ritual-batch.ts';
+import { flushStrikes } from '../fx/strike-batch.ts';
 import { guardFx } from '../heroes/guard-fx.ts';
 import {
   CAM,
@@ -155,6 +157,8 @@ function renderFrame(rdt: number): void {
   bRenderBars();
   bView(gdt);
   projView(a);
+  finishRites();
+  flushStrikes();
   hpEnd();
   blobEnd();
   bossView(gdt, a);

@@ -2,12 +2,16 @@
 import { TAU } from '@wc3dev/core';
 import { aimMatrix, showInstances } from '@wc3dev/render';
 import * as T from 'three/webgpu';
-import { ZOMBIE } from '../data/zombies.ts';
+import { RANK_BURST, ZOMBIE, ZT, ZTYPE } from '../data/zombies.ts';
 
 const capacity = 32 * 27;
-const flight = 0.23;
+/** Fraction of an attack. Even point-blank casts have a visible travelling tip. */
+export function silkFlight(distance: number, period: number): number {
+  return Math.min(0.48, Math.max(0.14, distance / RANK_BURST.silk.speed) / period);
+}
 const linger = 0.16;
 export class Silk {
+  readonly tip = { x: 0, y: 0, z: 0, t: 0 };
   readonly mesh = new T.InstancedMesh(
     new T.IcosahedronGeometry(0.5, 0),
     new T.MeshStandardNodeMaterial({
@@ -44,12 +48,13 @@ export class Silk {
     tx: number,
     ty: number,
     tz: number,
+    period: number = ZT[ZTYPE.fat].atk,
   ): void {
+    this.tip.t = 0;
     const t = phase - ZOMBIE.hitAt;
-    if (t < -flight || t >= linger) return;
+    if (t >= linger || this.count >= capacity) return;
     const co = Math.cos(yaw);
     const si = Math.sin(yaw);
-    const u = Math.min(1, 1 + t / flight);
     const size = 1 - Math.max(0, t) / linger;
     const head = y + 1.75 * scale;
     const ox = x + si * 0.34 * scale;
@@ -57,7 +62,14 @@ export class Silk {
     const dx = tx - ox;
     const dz = tz - oz;
     const dy = ty - head;
-    const h = head + dy * u + 0.55 * u * (1 - u);
+    const flight = silkFlight(Math.hypot(dx, dz), period);
+    if (t < -flight) return;
+    const u = Math.min(1, 1 + t / flight);
+    const h = head + dy * u + 1.24 * u * (1 - u);
+    this.tip.x = ox + dx * u;
+    this.tip.y = h;
+    this.tip.z = oz + dz * u;
+    this.tip.t = u;
     for (let s = -1; s <= 1; s++) {
       const lateral = s * 0.085 * scale * u;
       const w = lateral * co;
@@ -65,6 +77,9 @@ export class Silk {
       this.thread(ox + w, head, oz + v, dx * u - w, h - head, dz * u - v, size * scale * (s === 0 ? 0.031 : 0.013));
     }
     if (t < 0) return;
+    this.spread(tx, ty, tz, co, si, size, scale);
+  }
+  private spread(tx: number, ty: number, tz: number, co: number, si: number, size: number, scale: number): void {
     const r = (0.28 + 0.29 * (1 - size)) * scale;
     for (let i = 0; i < 8; i++) {
       const a = (TAU * i) / 8;
