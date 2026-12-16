@@ -7,9 +7,10 @@ import { req } from './deps.mjs';
 import { apply, reach, seat, steps } from './mixamo-fit.mjs';
 import { grips } from './mixamo-grip.mjs';
 import { buildRig } from './mixamo-mesh.mjs';
-import { dir, io, loadTake, output } from './mixamo-source.mjs';
+import { dir, io, loadTake, output, rot } from './mixamo-source.mjs';
 import { actors, animate } from './mixamo-takes.mjs';
 import { figures } from './profiles.mjs';
+import { regalia } from './regalia.mjs';
 
 const { prune } = req('@gltf-transform/functions');
 function floor(rig, frame, fall) {
@@ -59,7 +60,7 @@ function write(rig, { clip, duration, frames }) {
     'SCALAR',
     Float32Array.from({ length: 41 }, (_, i) => (duration * i) / 40),
   );
-  if (clip === 'Walk') steps(rig, frames);
+  if (clip === 'Walk' && rig.id !== '19C') steps(rig, frames);
   for (const [i, f] of frames.entries()) reach(rig, f, clip, i);
   if (clip !== 'Die') {
     frames[40].at.copy(frames[0].at);
@@ -77,7 +78,7 @@ function write(rig, { clip, duration, frames }) {
     if (clip !== 'Die' && last.dot(frames[0].pose.get(k)) < 0) throw Error(`Full turn ${rig.id} ${clip} ${k}`);
     track(rig, a, input, n, 'rotation', values);
   }
-  for (const f of frames) floor(rig, f, clip === 'Die');
+  settle(rig, frames, clip);
   track(
     rig,
     a,
@@ -88,15 +89,27 @@ function write(rig, { clip, duration, frames }) {
   );
   for (const [n, m] of rig.rest) n.setMatrix(m);
 }
+function settle(rig, frames, clip) {
+  for (const f of frames) floor(rig, f, clip === 'Die');
+  if (rig.id === '19C' && clip !== 'Die')
+    for (const [i, f] of frames.entries())
+      f.at.y +=
+        0.09 +
+        0.049 * Math.sin((i * Math.PI) / 20) +
+        (clip === 'Attack' ? 0.15 * Math.sin((i * Math.PI) / 40) ** 2 : 0);
+}
 async function build(id) {
   const name = figures[id][0];
   const doc = await io.read(path.join(dir, 'packed', `${name}.glb`));
   const rig = buildRig(doc, (await loadTake(id)).root, id);
   rig.grip = grips(rig);
+  if (['15B', '17B', '18C'].includes(id))
+    rig.bindHands = new Map(['Left', 'Right'].map((s) => [s, rot(rig.byName.get(`${s}Hand`))]));
   const takes = [];
   for (const clip of ['Idle', 'Walk', 'Attack', 'Die']) takes.push(await animate(rig, clip));
   for (const take of takes) write(rig, take);
   seat(rig, takes[2]);
+  await regalia(rig);
   await doc.transform(prune({ keepAttributes: true, keepLeaves: true }));
   await io.write(output(name), doc);
   console.log(id, name, rig.bones.length);

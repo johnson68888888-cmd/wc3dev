@@ -12,7 +12,7 @@ import { scene } from '../render/render.ts';
 import { HERO_ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import type { Soldier } from '../units/units.ts';
-import { mountProp, shapeClips } from './clip-motion.ts';
+import { finishHeroSurface, heroFlare, mountProp, shapeClips } from './clip-motion.ts';
 import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-anim.ts';
 import { GLB_HERO_URLS } from './hero-glb-urls.ts';
 import { hasPerk } from './hero-perks.ts';
@@ -67,7 +67,7 @@ function dress(root: THREE.Object3D, glow: number, mats: THREE.MeshStandardMater
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     const m = mesh.material as THREE.MeshStandardMaterial;
-    m.side = THREE.DoubleSide;
+    if (!mats.includes(m)) finishHeroSurface(m);
     m.emissiveIntensity = glow;
     mats.push(m);
   });
@@ -223,13 +223,20 @@ function applyStealth(mats: readonly THREE.MeshStandardMaterial[], w: number): v
   for (const m of mats) m.color.setRGB(1 - 0.62 * w, 1 - 0.16 * w, 1 + 0.6 * w);
 }
 
-function endPool(p: LoadedPool, glowDelta: number): void {
+function visibleFlare(p: LoadedPool): number {
   let any = false;
+  let flare = 0;
   for (const slot of p.slots) {
     slot.root.visible = slot.drawn;
     if (slot.drawn) any = true;
+    if (slot.drawn && slot.anim.cur === slot.anim.idx.Attack)
+      flare = Math.max(flare, heroFlare(slot.anim.t[slot.anim.cur], p.spec.attack.hit));
   }
-  if (!any) return;
+  return any ? flare : -1;
+}
+function endPool(p: LoadedPool, glowDelta: number): void {
+  const flare = visibleFlare(p);
+  if (flare < 0) return;
   const wind = p.spec.stealth ? bladeWind : 0;
   if (p.spec.stealth) {
     applyStealth(p.body, wind);
@@ -238,8 +245,8 @@ function endPool(p: LoadedPool, glowDelta: number): void {
   if (!(p.spec.glowGain || p.spec.souls || p.spec.stealth)) return;
   const soul = p.spec.souls ? 1 + soulStacks() * SOUL_LOOK.glow : 1;
   const lift = (1 + glowDelta * p.spec.glowGain) * soul * (1 + wind * 0.85);
-  for (const m of p.body) m.emissiveIntensity = p.spec.bodyGlow * lift;
-  for (const pr of p.props) for (const m of pr.mats) m.emissiveIntensity = pr.glow * lift;
+  for (const m of p.body) m.emissiveIntensity = p.spec.bodyGlow * lift * (1 + 0.75 * flare);
+  for (const pr of p.props) for (const m of pr.mats) m.emissiveIntensity = pr.glow * lift * (1 + 2.3 * flare);
 }
 
 /** Frame end: shows drawn slots, hides unused ones, and updates shared emissive glow & windwalk stealth. */

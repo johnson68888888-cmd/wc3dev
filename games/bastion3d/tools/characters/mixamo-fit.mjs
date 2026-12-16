@@ -1,20 +1,22 @@
 // Solve contacts on the weighted mesh before writing any palette frames.
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
+import { ZOMBIE } from '../../src/data/zombies.ts';
 import { tempo } from './footwork.mjs';
 import { hold } from './mixamo-grip.mjs';
 import { mq, pos, rot } from './mixamo-source.mjs';
+import { beam, procession } from './titan-motion.mjs';
 
 export function apply(rig, f) {
   for (const [key, n] of rig.byName) n.setRotation(f.pose.get(key).toArray());
   rig.byName.get('Hips').setTranslation(f.at.toArray());
 }
-function world(rig, f, key, q) {
+export function world(rig, f, key, q) {
   const n = rig.byName.get(key);
   const local = rot(n.getParentNode()).invert().multiply(q).normalize();
   n.setRotation(local.toArray());
   f.pose.set(key, local);
 }
-function bend(rig, f, parts, target) {
+export function bend(rig, f, parts, target, pole) {
   const [a, b, c] = parts.map((k) => rig.byName.get(k));
   const A = pos(a);
   const B = pos(b);
@@ -27,7 +29,7 @@ function bend(rig, f, parts, target) {
   const lower = B.distanceTo(C);
   const distance = Math.min(length + lower - 0.001, Math.max(Math.abs(length - lower) + 0.001, shift.length()));
   const line = shift.normalize();
-  const knee = ab.clone().addScaledVector(ac, -ab.dot(ac));
+  const knee = pole ?? ab.clone().addScaledVector(ac, -ab.dot(ac));
   knee.addScaledVector(line, -line.dot(knee)).normalize();
   const projected = (distance * distance + length * length - lower * lower) / (2 * distance);
   const v = line
@@ -85,10 +87,10 @@ export function reach(rig, f, clip, i) {
     }
     return;
   }
-  const { id, byName } = rig;
-  if (id !== '15B') return;
+  if (!rig.bindHands) return;
   apply(rig, f);
-  carry(rig, f, clip, i, byName);
+  if (rig.id === '15B') beam(rig, f, clip, i, bend, world);
+  else procession(rig, f, clip, i, bend, world);
 }
 export function seat(rig, take) {
   const { id } = rig;
@@ -97,7 +99,7 @@ export function seat(rig, take) {
     '15B': [-0.18, 0.54, 0.09],
   };
   if (!pivots[id] && !rig.grip) return;
-  if (!rig.grip) apply(rig, take.frames[22]);
+  if (!rig.grip) apply(rig, take.frames[Math.round(40 * ZOMBIE.hitAt)]);
   for (const type of id === '02C' ? [6, 7] : [6]) place(rig, type, pivots[id]);
   for (const [n, m] of rig.rest) n.setMatrix(m);
 }
@@ -117,27 +119,21 @@ function place(rig, type, pivot) {
   if (palm) {
     at.add(rig.grip.right);
     orient.copy(rig.grip.face);
+  } else if (rig.impact) {
+    at.copy(rig.impact.center);
+    orient.premultiply(rig.impact.q);
   } else offsetProp(id, shield, at, orient, byName);
   const index = bones.indexOf(b);
   const transform = new Matrix4().fromArray(b.getWorldMatrix()).multiply(inv[index]).invert();
   const q = new Quaternion().setFromRotationMatrix(transform).multiply(orient);
   for (let i = 0; i < p.getCount(); i++) {
     if (parts.getScalar(i) !== type) continue;
-    const v = new Vector3(...p.getElement(i, [])).sub(offset).applyQuaternion(orient).add(at).applyMatrix4(transform);
+    const v = new Vector3(...p.getElement(i, [])).sub(offset);
+    if (rig.impact) v.multiply(new Vector3(0.81, 0.96, 0.81));
+    v.applyQuaternion(orient).add(at).applyMatrix4(transform);
     p.setElement(i, v.toArray());
     normal.setElement(i, new Vector3(...normal.getElement(i, [])).applyQuaternion(q).toArray());
   }
-}
-
-function carry(rig, f, clip, i, byName) {
-  const t = clip === 'Attack' ? Math.sin((Math.PI * i) / 40) ** 4 : 0;
-  const center = pos(byName.get('Spine2')).add(new Vector3(0, -0.34 + 0.04 * t, 0.48 + 0.18 * t));
-  for (const side of ['Left', 'Right']) {
-    const p = center.clone().add(new Vector3(side === 'Left' ? 0.31 : -0.31, 0, side === 'Left' ? 0.065 : -0.065));
-    bend(rig, f, [`${side}Arm`, `${side}ForeArm`, `${side}Hand`], p);
-  }
-
-  world(rig, f, 'RightHand', mq(-0.04, -0.38 + 0.38 * t, 0));
 }
 
 function offsetProp(id, shield, at, orient, byName) {
@@ -147,9 +143,5 @@ function offsetProp(id, shield, at, orient, byName) {
   } else if (id === '03C') {
     orient.identity();
     at.z += 0.065;
-  } else if (id === '15B') {
-    at.lerp(pos(byName.get('LeftHand')), 0.5);
-    at.z += 0.33;
-    orient.multiply(mq(0, 0.12, 0));
   }
 }

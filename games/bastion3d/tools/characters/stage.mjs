@@ -7,6 +7,7 @@ import * as T from 'three/webgpu';
 import { loadWyrm } from '../../src/boss/wyrm-glb.ts';
 import { aimBreath, flapWyrm, flightLift, makeWyrmRig, strokeDuration } from '../../src/boss/wyrm-motion.ts';
 import { Z_TRACKS } from '../../src/data/motion/tracks.ts';
+import { Silk } from '../../src/fx/silk.ts';
 import { installFigure } from '../../src/render/figure-glb.ts';
 import { GU } from '../../src/render/uniforms.ts';
 import { fireThrowPhase } from '../../src/units/firebearer-pose.ts';
@@ -28,6 +29,8 @@ for (const [id, m] of Object.entries(models).sort(([a], [b]) => a.localeCompare(
   select.add(new Option([id, m.name, '·', m.title].join(' '), id));
 select.value = models['00C'] ? '00C' : select.options[0].value;
 const scene = new T.Scene();
+const silk = new Silk();
+scene.add(silk.mesh);
 scene.background = new T.Color(0x252e33);
 const camera = new T.PerspectiveCamera(34, innerWidth / innerHeight, 0.02, 100);
 const renderer = new T.WebGPURenderer({ alpha: true, antialias: true });
@@ -98,7 +101,7 @@ async function buildActor(id) {
   const { rate, walk } = tempo(id);
   const look = { rate, rim: [0.075, 0.09, 0.11], zombie: undead };
   await installFigure(crowd, models[id].url, look);
-  const track = undead && id !== '19C' ? Number(id.slice(0, 2)) - 10 : 0;
+  const track = undead ? Number(id.slice(0, 2)) - 10 : 0;
   const seconds = id === '19C' ? lament.seconds : Z_TRACKS[track].seconds;
   return {
     crowd,
@@ -157,6 +160,7 @@ function updateFigure({ crowd, style, undead, track, seconds }) {
   if (undead && mode === 3) m.mt = 1 / seconds;
   crowd.add();
   crowd.end();
+  if (track === 8 && mode === 1) silk.cast((time / actor.periods[1]) % 1, 0, 0, 0, 0, 1, 0, 0.93, 1.52);
 }
 function updateDragon() {
   const rig = actor.rig;
@@ -182,6 +186,7 @@ function frame(now) {
   if (actor.crowd) updateFigure(actor);
   else if (actor.pose) actor.pose(mode, time);
   else updateDragon();
+  silk.end();
   renderer.render(scene, camera);
 }
 function fail(error) {

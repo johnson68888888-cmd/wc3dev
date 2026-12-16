@@ -3,6 +3,7 @@ import { Quaternion, Vector3 } from 'three/webgpu';
 import { ZOMBIE } from '../../src/data/zombies.ts';
 import { tempo } from './footwork.mjs';
 import { loadTake, mq, pos } from './mixamo-source.mjs';
+import { ritual } from './titan-motion.mjs';
 
 const plan = {
   // rest, locomotion, strike, fall, anticipation, contact, recovery, look up, lateral travel
@@ -14,13 +15,12 @@ const plan = {
   '12C': ['breath', '12C', 'swipe', 'die', 0.17, 0.38, 0.62, 0.19, 0.86],
   '13A': ['breath', 'trudge', '13A', 'die', 0.04, 0.32, 0.56, 0.095, 0.96],
   '14B': ['14B', 'dash', '14B', 'back', 0.14, 0.63, 0.87, 0.11, 0.58],
-  '15B': ['guard', 'pace', '15B', 'fall', 0.07, 0.33, 0.62, 0.02, 0.82],
-  '16C': ['stand', '16C', '17B', 'back', 0.19, 0.4, 0.68, 0.17, 0.71],
-  '17B': ['quiet', 'march', '17B', 'fall', 0.05, 0.41, 0.84, 0.03, 0.85],
-  '18C': ['breath', 'trudge', '18C', 'die', 0.03, 0.33, 0.71, 0.12, 0.76],
-  '19C': ['quiet', 'pace', '19C', 'fall', 0.13, 0.75, 0.98, -0.04, 0.48],
+  '15B': ['guard', 'pace', 'guard', 'fall', 0.07, 0.33, 0.62, 0.02, 0.82],
+  '16C': ['quiet', 'pace', '17B', 'back', 0.19, 0.4, 0.68, -0.04, 0.54],
+  '17B': ['quiet', 'march', 'quiet', 'fall', 0.05, 0.41, 0.84, -0.04, 0.51],
+  '18C': ['quiet', 'pace', 'quiet', 'die', 0.03, 0.33, 0.71, 0.03, 0.42],
 };
-export const actors = Object.keys(plan);
+export const actors = [...Object.keys(plan), '19C'];
 const hit = ZOMBIE.hitAt;
 const smooth = (x) => {
   const v = Math.max(0, Math.min(1, x));
@@ -57,8 +57,6 @@ function offsets(id, clip, u, part) {
   if (torso && fire) {
     return strike(id, push, sway);
   }
-  if (part.startsWith('Wing'))
-    return mq(-0.05, (part.endsWith('L') ? 1 : -1) * (0.12 * sway + (fire ? 0.61 * load : 0)));
   return null;
 }
 function rotation(ctx, key, base, u) {
@@ -94,6 +92,12 @@ export async function animate(rig, clip) {
   const { id, byName } = rig;
   const settings = plan[id];
   const modes = ['Idle', 'Walk', 'Attack', 'Die'];
+  if (id === '19C')
+    return {
+      clip,
+      duration: [6, tempo(id).walk, tempo(id).rate, 1][modes.indexOf(clip)],
+      frames: Array.from({ length: 41 }, (_, i) => ritual(rig, clip, i)),
+    };
   const idle = await loadTake(settings[0]);
   const main = await loadTake(settings[modes.indexOf(clip)]);
   const { rate, walk } = tempo(id);
@@ -121,6 +125,8 @@ function look(id, fire, rest, push, sway) {
 
 function strike(id, push, sway) {
   if (id === '01A' || id === '00C') return mq(-0.115 * push, 0.02 * sway, 0);
+  if (id === '17B') return mq(0.16 * push, -0.14 * sway);
+  if (id === '18C') return mq(0.07 * push, 0.19 * sway);
   if (id === '14B' || id === '11A') return mq(0.34 * push);
   if (id === '12C' || id === '16C') return mq(0.16 * push, 0.1 * sway);
 

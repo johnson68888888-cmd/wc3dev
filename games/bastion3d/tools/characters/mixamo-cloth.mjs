@@ -28,12 +28,26 @@ function split(nodes) {
     for (const v of list) v.role = role;
   }
 }
+function forearm(x, y, z) {
+  return Math.abs(x) > 0.153 && z > 0.086 && y > 0.408 && y < 0.574;
+}
+function inWing(v, x, y, z) {
+  return v.role !== 'base' && (v.role === 'wing' || (y > 0.61 && z < -0.016 && Math.abs(x) > 0.105));
+}
 function isolate(v, id) {
   const [x, y, z] = v.p;
   const left = x > 0 ? 'Left' : 'Right';
   const wing = id === '19C';
   const leader = id === '18C';
-  if ((wing || leader) && v.role !== 'base' && (v.role === 'wing' || (y > 0.61 && z < -0.016 && Math.abs(x) > 0.105))) {
+  if (wing && forearm(x, y, z)) {
+    const hand = Math.min(1, Math.max(0, (0.579 - y) * 18));
+    v.value = weights([
+      [`${left}Hand`, hand],
+      [`${left}ForeArm`, 1 - hand],
+    ]);
+    return;
+  }
+  if ((wing || leader) && inWing(v, x, y, z)) {
     v.value = [[wing ? (x > 0 ? 'WingL' : 'WingR') : 'Spine2', 1]];
   } else if (v.role === 'base' && y < 0.609 && wing) {
     drape(v, x, y, z, left);

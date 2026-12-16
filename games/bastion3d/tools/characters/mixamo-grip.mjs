@@ -21,7 +21,7 @@ const hand = {
   },
   '02C': { center: [-0.2625, 0.765, 0.034], palm: [0.022, -0.076, 0.016], radius: 0.044, start: 0.076, drift: 0.035 },
 };
-function curl(p, n, spec, sign) {
+export function curl(p, n, spec, sign) {
   const { radius, start, drift, palm } = spec;
   const d = -p.y - start;
   if (d <= 0) return;
@@ -29,7 +29,7 @@ function curl(p, n, spec, sign) {
   // The thumb is opposed already. Keep its web attached to the palm.
   const thumb =
     Math.min(1, Math.max(0, (x - (palm[0] + 0.001)) / 0.018)) * Math.min(1, Math.max(0, (0.123 + p.y) / 0.018));
-  const u = Math.min(1, d / 0.089);
+  const u = Math.min(1, d / (spec.length ?? 0.089));
   const angle = u * 2.88;
   const r = radius + (palm[0] - radius + drift * u - x) * 0.8;
   const a = palm[0] - Math.cos(angle) * r;

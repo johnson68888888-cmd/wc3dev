@@ -81,6 +81,23 @@ function accent(e: THREE.Euler, key: ActorKey, bone: string, k: number, sign: nu
 export function shapeClips(clips: THREE.AnimationClip[], key: ActorKey): void {
   for (const clip of clips) if (clip.name === 'Idle' || clip.name === 'Attack') shapeClip(clip, key);
 }
+/** Shared by the skill rig and the review stage. Brighten only the painted runes around contact. */
+export function heroFlare(time: number, hit: number): number {
+  const offset = time - hit;
+  const x = offset / (offset < 0 ? 0.21 : 0.34);
+  return Math.max(0, 1 - x * x) ** 2;
+}
+/** Keep edge reflections on worn plates without losing their diffuse colour at night. */
+export function finishHeroSurface(m: THREE.MeshStandardMaterial): void {
+  m.side = THREE.DoubleSide;
+  m.metalness *= 0.86;
+  m.roughness *= 0.91;
+  m.envMapIntensity = 1.23;
+  if (m.map) m.map.anisotropy = 4;
+}
+function authored(key: ActorKey, clip: string, bone: string): boolean {
+  return !torso.includes(bone) && (!arm.test(bone) || key === 'blademaster' || (key === 'lichking' && clip === 'Idle'));
+}
 function shapeClip(clip: THREE.AnimationClip, key: ActorKey): void {
   const q = new THREE.Quaternion();
   const delta = new THREE.Quaternion();
@@ -89,7 +106,7 @@ function shapeClip(clip: THREE.AnimationClip, key: ActorKey): void {
   const hit = key === 'king' ? BOSS_DEF.impactAt / BOSS_DEF.attackDur : GLB_HEROES[key].attack.hit / clip.duration;
   for (const track of clip.tracks) {
     const [bone, property] = track.name.split('.');
-    if (property !== 'quaternion' || (!torso.includes(bone) && !arm.test(bone))) continue;
+    if (property !== 'quaternion' || authored(key, clip.name, bone)) continue;
     for (const [i, t] of track.times.entries()) {
       const phase = t / clip.duration;
       if (!torso.includes(bone)) gestureAt(e, key, bone, phase, hit, clip.name === 'Idle');

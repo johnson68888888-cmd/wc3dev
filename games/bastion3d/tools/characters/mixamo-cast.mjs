@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { dir, io, loadTake, lookup, output, short, weights } from './mixamo-source.mjs';
+import { shapeSwords } from './sword-motion.mjs';
 
 const cast = {
   '04': ['ranger', 'Idle', 0.37, 0.1, 0.91],
@@ -77,6 +78,7 @@ for (const [id, spec] of Object.entries(cast)) {
   const doc = await io.read(path.join(dir, 'Cast', `${name}.glb`));
   const changed = applySkin(doc.getRoot(), source.root);
   refine(doc, source, spec);
+  if (id === '06' || id === '07') shapeSwords(doc, id);
   for (const a of doc.getRoot().listAccessors()) if (a.listParents().length === 1) a.dispose();
   await io.write(output(name), doc);
   console.log(id, name, changed, 'dominant weights changed');

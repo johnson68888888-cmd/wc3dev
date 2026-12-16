@@ -3,11 +3,28 @@
 import type { Crowd } from '@wc3dev/figure';
 import { opaque, uRgb } from '@wc3dev/render';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { abs, attribute, clamp, dot, mix, normalView, positionViewDirection, pow, texture, vec3 } from 'three/tsl';
+import {
+  abs,
+  attribute,
+  clamp,
+  dot,
+  fract,
+  mix,
+  normalView,
+  positionViewDirection,
+  pow,
+  sin,
+  smoothstep,
+  texture,
+  uniform,
+  vec3,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { SOL_STYLE } from '../data/pose.ts';
 import { ZOMBIE_VIEW } from '../data/view.ts';
 import { WET_UNIT } from '../data/weather.ts';
+import { ZOMBIE } from '../data/zombies.ts';
+import { ANIM } from '../sim/anim-mode.ts';
 import { bakeSkin, skinPosition } from './skin-palette.ts';
 import { GU } from './uniforms.ts';
 
@@ -36,14 +53,59 @@ function painted(
   const rgb = texture(map).rgb;
   const mr = texture(surface);
   m.colorNode = opaque(rgb.mul(dye).mul(mix(1, WET_UNIT.dark, GU.uWet)));
-  m.roughnessNode = clamp(mr.g.mul(mix(1, WET_UNIT.rough, GU.uWet)), 0.26, 0.98);
-  m.metalnessNode = mr.b.mul(0.67);
+  const metal = smoothstep(0.12, 0.9, mr.b);
+  m.roughnessNode = clamp(mr.g.mul(mix(1, WET_UNIT.rough, GU.uWet)).mul(mix(1, 0.71, metal)), 0.23, 0.98);
+  m.metalnessNode = mr.b.mul(0.88);
   const rim = pow(abs(dot(normalView, positionViewDirection)).oneMinus(), 3);
   const flash = look.zombie
     ? uRgb(ZOMBIE_VIEW.flash).mul(attribute<'vec4'>('aBlend', 'vec4').x).mul(rim.mul(2).add(0.5))
     : vec3(0);
-  m.emissiveNode = uRgb(look.rim).mul(rim).add(flash);
+  m.emissiveNode = uRgb(look.rim).mul(rim).add(flash).add(accents(rgb, look));
   return m;
+}
+
+function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> {
+  const prop = attribute<'float'>('aPart', 'float').equal(6);
+  const anim = attribute<'vec4'>('aAnim', 'vec4');
+  const blend = attribute<'vec4'>('aBlend', 'vec4');
+  const key = blend.w.floor();
+  const live = anim.y.equal(ANIM.die).select(0, 1);
+  const pulse = sin(GU.uTime.mul(3).add(anim.w.mul(6)))
+    .mul(0.12)
+    .add(0.4);
+  const red = smoothstep(0.07, 0.32, rgb.r.sub(rgb.g.max(rgb.b).mul(1.75)));
+  if (!look.zombie) {
+    const frost = key.equal(SOL_STYLE.crossbow).or(key.equal(SOL_STYLE.guardsman));
+    const ember = key.equal(SOL_STYLE.firebearer).select(red.mul(2.1), 0);
+    const ice = frost.select(smoothstep(0.015, 0.18, rgb.b.sub(rgb.r)), 0);
+    return vec3(0.28, 0.72, 1)
+      .mul(ice)
+      .add(vec3(1, 0.21, 0.015).mul(ember))
+      .mul(prop.select(pulse.add(blend.y), 0))
+      .mul(live);
+  }
+  const phase = fract(anim.z.div(uniform(look.rate ?? 1)).add(anim.w));
+  const strike = anim.y.equal(ANIM.attack).select(smoothstep(0, 0.19, abs(phase.sub(ZOMBIE.hitAt))).oneMinus(), 0);
+  const gold = smoothstep(0.045, 0.3, rgb.r.sub(rgb.b)).mul(smoothstep(0.06, 0.32, rgb.g));
+  const purple = smoothstep(0.025, 0.16, rgb.b.sub(rgb.g));
+  const green = smoothstep(0.025, 0.18, rgb.g.sub(rgb.r));
+  const stain = key.equal(8).select(
+    vec3(1, 0.51, 0.12).mul(gold),
+    key.equal(6).select(
+      vec3(0.62, 0.19, 1).mul(purple),
+      key.equal(4).select(
+        vec3(0.39, 1, 0.07).mul(green),
+        key
+          .equal(7)
+          .or(key.equal(9))
+          .select(vec3(1, 0.045, 0.008).mul(red), vec3(0)),
+      ),
+    ),
+  );
+  return stain
+    .mul(live)
+    .mul(prop.select(1.5, 0.68))
+    .mul(pulse.add(strike.mul(1.9)));
 }
 
 export async function installFigure(crowd: Crowd, url: string, look: FigureLook): Promise<void> {

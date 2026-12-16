@@ -37,7 +37,10 @@ test.each([...GLB_HERO_KEYS, 'king'] as const)('%s changes only the upper body o
     for (const [j, track] of c.tracks.entries()) {
       const raw = before[index].tracks[j];
       expect(track.times).toEqual(raw.times);
-      if (index > 1 || j === 3) {
+      // The baked two-handed grip and the trailing idle blade must stay on their authored paths.
+      const fixedGrip = key === 'blademaster' || (key === 'lichking' && c.name === 'Idle');
+      const limb = /Shoulder|forearm_|hand_|HandIndex/.test(track.name);
+      if (index > 1 || track.name === 'foot_l.quaternion' || (fixedGrip && limb)) {
         expect(track.values).toEqual(raw.values);
         continue;
       }

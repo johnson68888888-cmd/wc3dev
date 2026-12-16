@@ -132,6 +132,15 @@ level in metres. Fold FBX parent transforms into the skeleton before baking. Eac
 
 For 04–08 and the original king, transfer weights by bind position and joint name to the skill skeleton in Cast.
 Blend the selected rotations within the joint limits in mixamo-cast. Preserve socket names and all skill events.
+Use sword-motion for 06 and 07. Solve both hands against the same grip before resampling and check tip height
+with soldier-grip.test.ts. Keep the authored cast axes when adjusting the hand sockets. The stage shares
+the in-game material finish, contact glow and the spider's web. The stage aims at a fixed demonstration point.
+
+Use titan-motion for the 15B beam lift, 17B ritual staff, 18C silk cast and 19C hover. The 19C hands use the
+forearm and wrist only. Keep the skirt clear of finger and leg tracks. Check the wings at maximum extension.
+Regalia adds the 16C spurs and 17B sceptre after skinning, sampling the existing atlas within the near budget.
+Rebuild these from the original packed inputs, never the ready files.
+
 Review the ready files using a separate preview directory with its own packed folder, the original frost-wyrm
 and a copy of inputs.json in its parent. Install the reviewed bodies except horde-hero.glb in src/assets/models.
 Rebuild the preview to include the installed heroes. Verify the four crowd clips, skills, pause and contact,

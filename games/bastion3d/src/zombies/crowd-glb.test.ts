@@ -140,7 +140,7 @@ test.each(actors)('%s keeps its near budget, rig and rigid attachments', (name, 
     if (a === b && weight === 0 && a !== 0) rigid.add(a);
   }
   expect(invalid).toBe(0);
-  const armed = ['ranger-unit', 'sniper', 'guardsman', 'firebearer', 'ram'].includes(name);
+  const armed = ['ranger-unit', 'sniper', 'guardsman', 'firebearer', 'ram', 'elite', 'champion'].includes(name);
   expect(rigid.has(6)).toBe(armed);
   expect(rigid.has(7)).toBe(name === 'guardsman');
 });
