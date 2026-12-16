@@ -10,6 +10,7 @@ import { groundY, RELIEF_SPAN } from '../world/heights.ts';
 const particles = pointPools(POOLS, { at: groundY, span: RELIEF_SPAN }, wind);
 scene.add(particles.group);
 export const FX = particles.pools;
+export const clearParticles = particles.clear;
 export function stepParticles(dt: number): void {
   particles.step(dt, GU.uTime.value);
 }

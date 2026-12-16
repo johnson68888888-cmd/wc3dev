@@ -89,6 +89,12 @@ export class Debris {
     showInstances(this.mesh, k);
   }
 
+  clear(): void {
+    for (const d of this.chunks) d.life = 0;
+    this.next = this.busy = 0;
+    showInstances(this.mesh, 0);
+  }
+
   private move(d: Chunk, dt: number): void {
     d.life -= dt;
     d.v.y -= this.grav * dt;

@@ -39,6 +39,7 @@ import { UNIT_KEYS } from '../units/units.ts';
 import { eliteCount, hasChampion } from '../weather/night.ts';
 import { cellX, cellZ } from '../world/grid.ts';
 import { fxDecal } from './blood-view.ts';
+import { clearImpacts } from './fx.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hitstopReset } from './hitstop.ts';
 import { R } from './particles.ts';
@@ -249,6 +250,7 @@ export function presentReset(): void {
   EV.clear();
   heroCastReset();
   hitstopReset();
+  clearImpacts();
   clearStrikes();
   clearHeroRites();
   skillFxReset();

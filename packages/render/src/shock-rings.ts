@@ -74,6 +74,13 @@ export class ShockRings {
     this.fired = true;
   }
 
+  clear(): void {
+    for (const ring of this.rings) ring.t = 1;
+    this.next = 0;
+    this.fired = false;
+    showInstances(this.mesh, 0);
+  }
+
   /** Advances the rings and draws the live ones. */
   step(dt: number): void {
     if (!this.fired && !this.mesh.visible) return;

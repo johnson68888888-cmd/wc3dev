@@ -34,6 +34,11 @@ export class FlashLights {
     L.intensity = power;
   }
 
+  clear(): void {
+    for (const light of this.lights) light.intensity = 0;
+    this.next = 0;
+  }
+
   step(dt: number): void {
     const k = Math.exp(-dt * this.decay);
     for (const L of this.lights) L.intensity *= k;

@@ -7,7 +7,7 @@ import { M } from '../render/materials.ts';
 import { scene } from '../render/render.ts';
 import { GU, IMPACTS } from '../render/uniforms.ts';
 import { groundY } from '../world/heights.ts';
-import { R, stepParticles } from './particles.ts';
+import { clearParticles, R, stepParticles } from './particles.ts';
 
 const { hot: HOT, dust: DUST, flash: FLASH, debris: DEBRIS } = IMPACT;
 const hotRings = new ShockRings(IMPACT.rings, HOT_RING);
@@ -38,6 +38,16 @@ export function fxDebris(x: number, z: number, n: number, spd = 6, size = 0.15):
 /** Ground cracks at (x, z): cycles through the ground shader's impact slots. */
 export function fxCrack(x: number, z: number, strength = 1): void {
   IMPACTS.add(x, z, GU.uTime.value, strength);
+}
+
+/** Clear the previous fight while keeping the shader clock and GPU objects. */
+export function clearImpacts(): void {
+  IMPACTS.clear();
+  debris.clear();
+  flashes.clear();
+  hotRings.clear();
+  dustRings.clear();
+  clearParticles();
 }
 
 /** More per-frame effect steps (skill-fx.ts), run before the flame batch is drawn so they can add flames. */

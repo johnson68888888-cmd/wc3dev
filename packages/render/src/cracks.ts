@@ -22,6 +22,11 @@ export class Impacts {
     this.slots[this.next].set(x, z, t, strength);
     this.next = (this.next + 1) % this.n;
   }
+
+  clear(): void {
+    for (const slot of this.slots) slot.set(0, 0, -99, 0);
+    this.next = 0;
+  }
 }
 
 /**

@@ -26,6 +26,7 @@ export interface PointPools<K extends string> {
   readonly pools: Record<K, Points>;
   readonly group: THREE.Group;
   step(dt: number, t: number): void;
+  clear(): void;
 }
 
 export function pointPools<K extends string>(
@@ -43,5 +44,11 @@ export function pointPools<K extends string>(
   const step = (dt: number, t: number): void => {
     for (const [, ps, o] of list) stepPoints(ps, dt, o, t, relief, wind);
   };
-  return { pools, group, step };
+  const clear = (): void => {
+    for (const [, ps] of list) {
+      ps.cur = ps.live = ps.sprite.count = 0;
+      ps.sprite.visible = false;
+    }
+  };
+  return { pools, group, step, clear };
 }
