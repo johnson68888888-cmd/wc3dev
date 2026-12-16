@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
-import { GLB_HERO_KEYS, GLB_HEROES, type GlbHeroKey, type GlbHeroSpec } from '../data/hero-glb.ts';
+import { GLB_HERO_KEYS, GLB_HEROES, type GlbHeroSpec, type GlbHeroKey as Key } from '../data/hero-glb.ts';
 import { PERK_VAL } from '../data/skills.ts';
 import { SOUL_LOOK } from '../data/summon-growth.ts';
 import { HERO_VIEW } from '../data/view-units.ts';
@@ -43,7 +43,7 @@ interface LoadedPool {
   slots: LoadedSlot[];
 }
 
-const H: Partial<Record<GlbHeroKey, LoadedPool>> = {};
+const H: Partial<Record<Key, LoadedPool>> = {};
 let gdt = 0;
 let bladeWind = 0;
 const inp: HeroGlbIn = {
@@ -109,7 +109,7 @@ function makeSlot(model: THREE.Object3D, clips: THREE.AnimationClip[], spec: Glb
   return { trail, anim, root, mixer, acts, drawn: false, wasDrawn: false, at: { x: 0, z: 0, speed: 0, id: -1 } };
 }
 
-async function loadOne(loader: GLTFLoader, key: GlbHeroKey): Promise<void> {
+async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
   if (H[key]) return;
   const spec = GLB_HEROES[key];
   const u = GLB_HERO_URLS[key];
@@ -173,7 +173,7 @@ function pickSlot(p: LoadedPool, id: number): LoadedSlot | null {
   for (const s of p.slots) if (!s.drawn) return s;
   return null;
 }
-function fillInput(key: GlbHeroKey, s: Soldier, speed: number): void {
+function fillInput(key: Key, s: Soldier, speed: number): void {
   inp.id = s.id;
   inp.alive = s.alive;
   inp.mode = s.mode;
@@ -200,12 +200,13 @@ function fillInput(key: GlbHeroKey, s: Soldier, speed: number): void {
 }
 
 /** Draws soldier `s` using a pooled skinned GLB slot at (x, y, z) facing `yaw`. */
-export function glbHeroDraw(key: GlbHeroKey, s: Soldier, x: number, y: number, z: number, yaw: number): void {
+export function glbHeroDraw(key: Key, s: Soldier, x: number, y: number, z: number, yaw: number, hold: boolean): void {
   const p = H[key];
   if (!p) return;
   const h = pickSlot(p, s.id);
   if (!h) return;
   h.drawn = true;
+  if (hold && h.wasDrawn && h.at.id === s.id) return;
   if (h.at.id !== s.id) {
     h.at.id = s.id;
     h.at.speed = 0;
@@ -277,7 +278,7 @@ export function glbHeroesEnd(): void {
 
 /** Dev / tests: current clip state and drawn count of GLB unit `key`, or null before it loads. */
 export function glbHeroState(
-  key: GlbHeroKey,
+  key: Key,
 ): { shown: boolean; count: number; clip: string; legs: string; t: number } | null {
   const p = H[key];
   if (!p) return null;

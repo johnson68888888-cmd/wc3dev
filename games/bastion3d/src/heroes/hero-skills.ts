@@ -14,6 +14,7 @@ import { heroPowerCdMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { inStasis, stasis } from '../sim/stasis.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { heroStatusAdd } from '../zombies/status.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from '../zombies/zombies.ts';
@@ -84,6 +85,7 @@ export function castCheck(key: string, x: number, z: number): string {
   if (!ownSkill(key)) return why('noSkill');
   const s = heroUnit();
   if (!s) return why('noHero');
+  if (inStasis(stasis(), s)) return why('timeStopped');
   const def = SKILL[key];
   if (def.use === 'passive') return why('passive');
   if (!G.hero.skills[key]) return why('notLearned');
@@ -218,10 +220,11 @@ function dawn(s: Soldier, lv: number): void {
 /** Per step: cooldowns, the ultimate learnt by level, burning flare patches, the iron guard's timers and aura. */
 export function skillStep(dt: number): void {
   const h = G.hero;
+  const frozen = inStasis(stasis(), heroUnit());
   // plain loops: this runs every step (docs/rules/performance.md, hot paths)
   for (let i = 0; i < SKILL_KEYS.length; i++) {
     const k = SKILL_KEYS[i] as SkillKey;
-    if (h.cd[k] > 0) h.cd[k] = Math.max(0, h.cd[k] - dt);
+    if (!frozen && h.cd[k] > 0) h.cd[k] = Math.max(0, h.cd[k] - dt);
   }
   if (heroUnit()) {
     const ult = heroKindDef().ult;
@@ -230,8 +233,8 @@ export function skillStep(dt: number): void {
   }
   for (let k = h.zones.length - 1; k >= 0; k--) burn(h.zones, k, dt);
   for (let k = h.embers.length - 1; k >= 0; k--) burn(h.embers, k, dt);
-  ironStep(dt);
-  bladeStep(dt);
+  if (!frozen) ironStep(dt);
+  bladeStep(dt, frozen);
   lichStep(dt);
 }
 

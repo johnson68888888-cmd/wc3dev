@@ -3,7 +3,7 @@
 import { hypot, lerpAngle } from '@wc3dev/core';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
-import { verseAt } from '../data/father.ts';
+import { KNELL, verseAt } from '../data/father.ts';
 import { SKILL } from '../data/skills.ts';
 import { guardOffset, guardReach, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
@@ -116,14 +116,14 @@ function pickTarget(i: number, dt: number): void {
   Z.think[i] -= dt;
   const father = Z.rank[i] === ZRANK.father;
   const lost = father && Z.tgt[i] >= 0 && !SOL[Z.tgt[i]]?.alive;
-  if (Z.think[i] <= 0 || lost) {
-    // A new arrival cannot redirect a telegraphed spell. Range, vision and cover still interrupt it.
-    const casting = father && !lost && Z.mode[i] === ATTACK && Z.tgt[i] >= 0 && Z.mt[i] < verseAt(Z.mt[i]).hit;
-    if (!casting) {
-      rethink(i, false);
-      Z.tgt[i] = nearestSoldier(i);
-    }
+  if (Z.think[i] > 0 && !lost) return;
+  // Keep the announced target through windup. If it dies, never move a pending Knell to a bystander.
+  if (father && Z.mode[i] === ATTACK && Z.tgt[i] >= 0 && Z.mt[i] < verseAt(Z.mt[i]).hit) {
+    if (!lost) return;
+    if (Z.mt[i] >= KNELL.start) Z.mt[i] = 0;
   }
+  rethink(i, false);
+  Z.tgt[i] = nearestSoldier(i);
 }
 
 /** Chase a soldier or follow the flow field toward a building. */

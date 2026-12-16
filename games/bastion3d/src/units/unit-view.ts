@@ -24,10 +24,12 @@ import { sel, selZombieRow } from '../input/selection.ts';
 import { CAM } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
+import { GU } from '../render/uniforms.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
+import { inStasis, stasis } from '../sim/stasis.ts';
 import { nightLook } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -172,17 +174,25 @@ function buildingRing(b: Building): void {
   if (b.alive) ring(b.x, b.z, b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad, ringKind(b));
 }
 
+let stoppedAt = 0;
+
 /** Per display frame (dt real seconds, gdt game seconds, a = loop.alpha): soldier crowds, rings, markers. */
 export function uRender(dt: number, gdt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
   markerStep(dt);
-  heroCastStep(dt);
+  const field = stasis();
+  if (!field) stoppedAt = GU.uTime.value;
+  heroCastStep(inStasis(field, SOL[G.hero.slot]) ? 0 : dt);
   heroGlowU.value = heroGlow();
   for (const c of allSolCrowds) c.begin();
   glbHeroesBegin(gdt, a, SIM_HZ);
   ringN.own = ringN.ai = ringN.enemy = 0;
   footstepsFrame();
-  for (const s of SOL) if (s.alive || s.dying) uDraw(s, dt, a, lag);
+  for (const s of SOL) {
+    if (!s.alive && !s.dying) continue;
+    if (inStasis(field, s)) uDraw(s, 0, 1, 0, true);
+    else uDraw(s, dt, a, lag, false);
+  }
   wyrmRender(gdt, a);
   garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
   if (sel.bs.size) sel.bs.forEach(buildingRing);
@@ -221,6 +231,7 @@ function crowdDraw(
   a: number,
   lag: number,
   recoil: number,
+  frozen: boolean,
 ): void {
   const t = s.def.tint;
   const m = cr.next;
@@ -234,19 +245,20 @@ function crowdDraw(
   // The actual cooldown includes temporary haste. Hold just before contact while waiting for aim.
   const elapsed = Math.max(0, s.shotT - lag);
   m.mt = s.mode === ANIM.die ? Math.max(0, s.mt - lag) : strikePhase(s.shotT, s.cd, lag);
-  m.vr = s.vr;
+  // Cancel the GPU idle clock while walk and attack retain their last simulation pose.
+  m.vr = s.vr + (frozen ? (stoppedAt - GU.uTime.value) / 6 : 0);
   m.r = t[0];
   m.g = t[1];
   m.b = t[2];
   m.b0 = bWalk[s.slot];
   m.b1 = bAtk[s.slot];
   m.b2 = attackBlend(s, elapsed, recoil);
-  const hit = s.alive ? Math.max(0, 1 - (G.time - lag - s.hitT) / SOL_FLINCH.time) : 0;
+  const hit = s.alive && !frozen ? Math.max(0, 1 - (G.time - lag - s.hitT) / SOL_FLINCH.time) : 0;
   m.b3 = STYLE_BY_KEY[s.def.key] + Math.min(hit, 0.999) * SOL_FLINCH.encode;
   cr.add();
 }
 
-function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
+function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean): void {
   const recoil = updateBlend(s, dt, lag);
   const x = lerp(s.px, s.x, a);
   const z = lerp(s.pz, s.z, a);
@@ -260,8 +272,8 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob);
   const key = s.def.key;
   if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
-    glbHeroDraw(key, s, x, y - sunk, z, lerpAngle(s.pyaw, s.yaw, a));
-  else crowdDraw(s, solCrowds[key], x, y - sunk, z, a, lag, recoil);
+    glbHeroDraw(key, s, x, y - sunk, z, lerpAngle(s.pyaw, s.yaw, a), frozen);
+  else crowdDraw(s, solCrowds[key], x, y - sunk, z, a, lag, recoil, frozen);
   if (!s.alive || sunk) return;
   footstep(s, x, z);
   if (PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp))

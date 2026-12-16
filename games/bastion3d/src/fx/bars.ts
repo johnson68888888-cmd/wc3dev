@@ -10,11 +10,14 @@ import { OVERLAYS } from '../data/view.ts';
 import { hexRgb, pal } from '../render/palette.ts';
 import { camera, scene } from '../render/render.ts';
 import { SIM_HZ } from '../sim/sim.ts';
+import { inKnell, stasis } from '../sim/stasis.ts';
 import { flightHeight, flightProgress, flightSlope, shownProgress } from '../units/flight.ts';
 import { directFlight, PERCH_SOURCE, RAY, shotKind } from '../units/proj-store.ts';
 import { P, PROJ_MAX } from '../units/projectiles.ts';
 import { groundY } from '../world/heights.ts';
 import { drawLines } from './line-impact.ts';
+import { RITE } from './ritual-batch.ts';
+import { TONE } from './ritual-mats.ts';
 import { drawShortShots } from './short-shots.ts';
 import { beginTraces, trace } from './tracers.ts';
 
@@ -83,6 +86,24 @@ firePotMesh.frustumCulled = false;
 showInstances(firePotMesh, 0);
 scene.add(firePotMesh);
 
+const tip = { x: 0, y: 0, z: 0, t: 0 };
+function locate(i: number, dx: number, dy: number, dz: number, a: number, held: boolean): void {
+  if (held) {
+    RITE.star.face(P.x[i], P.y[i], P.z[i], 0.27, 0.78, TONE.gilt);
+    tip.x = P.x[i];
+    tip.y = P.y[i];
+    tip.z = P.z[i];
+    tip.t = P.t[i];
+    return;
+  }
+  const step = flightProgress(0, P.spd[i], Math.hypot(dx, dz), 1 / SIM_HZ);
+  const t = shownProgress(P.t[i], step, a);
+  tip.x = P.sx[i] + dx * t;
+  tip.y = P.sy[i] + flightHeight(t, P.arc[i], dy, directFlight(i));
+  tip.z = P.sz[i] + dz * t;
+  tip.t = t;
+}
+
 /** Draws every projectile along its last step (arrows), as a tumbling boulder (catapult) or a burning pot (firebearer),
  *  extrapolated by `a` (loop alpha) so it lands on time. */
 export function projView(a: number): void {
@@ -91,18 +112,15 @@ export function projView(a: number): void {
   let ns = 0;
   let nr = 0;
   let nf = 0;
+  const field = stasis();
   beginTraces();
   drawShortShots();
   for (let i = 0; i < P.n; i++) {
     const dx = P.tx[i] - P.sx[i];
     const dy = groundY(P.tx[i], P.tz[i]) + FLIGHT.hitY - P.sy[i];
     const dz = P.tz[i] - P.sz[i];
-    const step = flightProgress(0, P.spd[i], Math.hypot(dx, dz), 1 / SIM_HZ);
-    const t = shownProgress(P.t[i], step, a);
-    const direct = directFlight(i);
-    const x = P.sx[i] + dx * t;
-    const y = P.sy[i] + flightHeight(t, P.arc[i], dy, direct);
-    const z = P.sz[i] + dz * t;
+    locate(i, dx, dy, dz, a, inKnell(field, P.x[i], P.z[i]));
+    const { t, x, y, z } = tip;
     const fire = P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && P.atk[i] === MAGIC_ATK);
     if (fire || !P.rock[i]) trace(i, t, x, y, z, dy, fire);
     if (fire) setInstance(firePotMesh, nf++, x, y, z, t * 14, P.scale[i]);
@@ -110,7 +128,7 @@ export function projView(a: number): void {
     else if (shotKind(i) === RAY.steel)
       aimMatrix(steelArrow.instanceMatrix.array as Float32Array, ns++ * 16, x, y, z, dx, dy, dz, P.scale[i]);
     else if (shotKind(i) !== RAY.sniper)
-      aimMatrix(out, na++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, direct), dz, P.scale[i]);
+      aimMatrix(out, na++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, directFlight(i)), dz, P.scale[i]);
   }
   drawLines(a);
   showInstances(arrowMesh, na);

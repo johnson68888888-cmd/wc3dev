@@ -11,6 +11,7 @@ import { boonCount } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { SR } from '../sim/sim-rng.ts';
+import { entry, inKnell, stasis } from '../sim/stasis.ts';
 import { CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { shotCellBlocked } from '../world/vision.ts';
@@ -65,7 +66,7 @@ export function fireProj(
 }
 
 /** Moves projectile i one step; true when it arrived. */
-function fly(i: number, dt: number): boolean {
+function fly(i: number, dt: number, field: Soldier | null): boolean {
   const homing = P.zi[i] >= 0;
   const zi = target(i);
   if (P.tk[i] !== TK.zombie) foeTrack(i);
@@ -78,15 +79,26 @@ function fly(i: number, dt: number): boolean {
   const sz = P.sz[i];
   const tx = P.tx[i];
   const tz = P.tz[i];
-  const t = flightProgress(P.t[i], P.spd[i], hypot(tx - sx, tz - sz), dt);
-  P.t[i] = t;
+  let t = flightProgress(P.t[i], P.spd[i], hypot(tx - sx, tz - sz), dt);
+  let x = lerp(sx, tx, t);
+  let z = lerp(sz, tz, t);
   P.ox[i] = P.x[i];
   P.oy[i] = P.y[i];
   P.oz[i] = P.z[i];
-  P.x[i] = lerp(sx, tx, t);
-  P.z[i] = lerp(sz, tz, t);
+  if (field) {
+    // Clip the actual segment, including any movement of a homing shot's target.
+    const k = entry(field, P.x[i], P.z[i], x - P.x[i], z - P.z[i]);
+    if (k < 1) {
+      t = lerp(P.t[i], t, k);
+      x = lerp(P.x[i], x, k);
+      z = lerp(P.z[i], z, k);
+    }
+  }
+  P.t[i] = t;
+  P.x[i] = x;
+  P.z[i] = z;
   P.y[i] = P.sy[i] + flightHeight(t, P.arc[i], groundY(tx, tz) + HIT_Y - P.sy[i], directFlight(i));
-  return t >= 1;
+  return t >= 1 && !inKnell(field, x, z);
 }
 
 const { tree: TREE } = CELL;
@@ -149,8 +161,10 @@ function shortFlight(i: number): void {
 /** Moves every projectile; arrivals deal damage and are removed (swap with the last, order is still seeded). A
  *  projectile that crosses a blocking cell ends there: a splash shot explodes, any other is gone. */
 export function stepProjs(dt: number): void {
+  const field = stasis();
   for (let i = P.n - 1; i >= 0; i--) {
-    const arrived = fly(i, dt);
+    if (inKnell(field, P.x[i], P.z[i])) continue;
+    const arrived = fly(i, dt, field);
     const stopped = blockedInFlight(i);
     if (!arrived && !stopped) continue;
     const x = P.x[i];

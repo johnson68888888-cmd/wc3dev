@@ -24,15 +24,12 @@ export const FATHER = {
   drainCap: 95,
   home: 6.2,
 } as const;
-// Durations in seconds. Holds are in real time and never change the fixed-step simulation.
+// Seconds on the same attack clock as damage. Lock ends on the toll.
 export const TIME_BREAK = {
   gather: 1.62,
-  lock: 0.36,
-  before: 0.17,
-  hold: 0.146,
-  impact: 0.105,
+  lock: 0.7,
   split: 0.24,
-  return: 0.71,
+  return: 0.44,
 } as const;
 const bolt = { key: CANTICLE.bolt, name: '泣血', clip: 'Attack', seconds: 1.4, power: 1, radius: 0, share: 0 };
 const ribs = {
@@ -71,6 +68,7 @@ export const VERSES = order.map((skill) => {
   cursor += skill.seconds;
   return { start, hit: start + skill.seconds * FATHER.contact, end: cursor, skill };
 });
+export const KNELL = VERSES[VERSES.length - 1];
 /** Extend the anticipation, drive through the contact key, hold the follow-through before recovery. */
 export function poseBeat(key: number, phase: number): number {
   const big = key === CANTICLE.knell;

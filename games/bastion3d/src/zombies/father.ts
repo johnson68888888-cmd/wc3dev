@@ -4,6 +4,7 @@ import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { E, EV } from '../sim/events.ts';
 import { canHit } from '../sim/faction.ts';
+import { inKnell } from '../sim/stasis.ts';
 import { blowOn } from '../units/combat-stats.ts';
 import { SOL, type Soldier, uDamage } from '../units/units.ts';
 import { losFree } from '../world/flow.ts';
@@ -20,6 +21,7 @@ export function spawnFather(x: number, z: number): number {
   return i;
 }
 function inSpell(i: number, s: Soldier, target: Soldier, skill: Lament): boolean {
+  if (skill.key === CANTICLE.knell) return inKnell(target, s.x, s.z);
   const r = skill.radius;
   if (skill.key !== CANTICLE.ribs) return (s.x - target.x) ** 2 + (s.z - target.z) ** 2 <= r * r;
   const dx = target.x - Z.x[i];

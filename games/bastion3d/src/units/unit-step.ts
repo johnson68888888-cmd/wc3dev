@@ -19,6 +19,7 @@ import { frostmourneProc } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
+import { inStasis, stasis } from '../sim/stasis.ts';
 import { nearestFree } from '../world/flow.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from '../world/grid.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
@@ -43,15 +44,16 @@ const { dying: DYING } = ZSTATE;
 
 /** Advances every soldier by dt, then the hero's bookkeeping and training. */
 export function uUpdate(dt: number): void {
+  const field = stasis();
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k] as Soldier;
     if (s.dying) dyingStep(s, dt);
-    else if (s.alive && !ghoulRising(s)) soldierStep(s, dt);
+    else if (s.alive && !ghoulRising(s) && !inStasis(field, s)) soldierStep(s, dt);
   }
   campHealStep(dt);
   heroStep();
   skillStep(dt);
-  autocastStep();
+  if (!inStasis(field, SOL[G.hero.slot])) autocastStep();
   trainStep(dt);
 }
 

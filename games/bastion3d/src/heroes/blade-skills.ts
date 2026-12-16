@@ -137,11 +137,11 @@ function pullVisit(i: number, d2: number): void {
 export const stormRadius = (): number => SKILL.bladestorm.r + (kindArt('blademaster') ? FLAMEBLADE.stormR : 0);
 
 /** Per step: bladestorm whirlwind ticks & vortex pull, thorns aura pulses, and delayed aftershock stomps. */
-export function bladeStep(dt: number): void {
+export function bladeStep(dt: number, frozen = false): void {
   const s = heroUnit();
   const h = G.hero;
-  if (s && h.st.bladestorm > 0) stormTick(s, dt);
-  if (s && hasPerk('thorns') && (h.st.bulwark > 0 || h.st.unbowed > 0)) thornsTick(s, dt);
+  if (!frozen && s && h.st.bladestorm > 0) stormTick(s, dt);
+  if (!frozen && s && hasPerk('thorns') && (h.st.bulwark > 0 || h.st.unbowed > 0)) thornsTick(s, dt);
   for (let k = h.echoes.length - 1; k >= 0; k--) {
     const e = h.echoes[k];
     e.left -= dt;

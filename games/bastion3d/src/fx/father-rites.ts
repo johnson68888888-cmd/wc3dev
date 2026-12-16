@@ -1,14 +1,11 @@
 // Mourning magic. Live joints gather the spell. Impacts stay where damage was applied, even on a killing blow.
-import { REDUCED } from '../app/env.ts';
 import { CANTICLE as C, FATHER, type Lament } from '../data/father.ts';
 import { FATHER_RUBY, FATHER_SOCKETS } from '../render/father-pose.ts';
 import { inView } from '../render/in-view.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { groundY } from '../world/heights.ts';
-import { inSight } from '../world/vision.ts';
 import { midnight, resetMidnight } from './father-midnight.ts';
-import { hitstopTrigger } from './hitstop.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
 import { CHAR, eject, fork, helix } from './ritual-motion.ts';
@@ -27,8 +24,6 @@ export function clearVerses(): void {
 }
 export function keepVerse(x: number, yaw: number, z: number, d: number, key: number): void {
   if (!inView(x, z, 12)) return;
-  if (!REDUCED && key !== C.knell && key !== C.bolt && inView(x, z, 1) && inSight(x, z))
-    hitstopTrigger(key === C.ribs ? 0.052 : 0.036);
   const h = hits[next];
   next = (next + 1) % hits.length;
   h.x = x;

@@ -33,8 +33,8 @@ export interface GradeOpts {
   /** cool shadows / warm highlights (default on) */
   splitTint?: boolean;
   samples?: number;
-  /** Optional colour treatment inside the existing grade, with access to the resolved scene. */
-  finish?: (rgb: THREE.Node<'vec3'>, sceneColor: THREE.TextureNode) => THREE.Node<'vec3'>;
+  /** Optional colour treatment inside the existing grade, with the resolved colour and depth. */
+  finish?: (rgb: THREE.Node<'vec3'>, sceneColor: THREE.TextureNode, depth: THREE.TextureNode) => THREE.Node<'vec3'>;
   /** every ao / bloom combination the game will `set` (built, and compiled by `renderAll`); the first is current */
   variants?: readonly PostFlags[];
 }
@@ -99,7 +99,7 @@ export function gradedPipeline(
     const seed = screenUV.mul(vec2(1913, 1087)).add(fract(o.time).mul(61));
     const grain = fract(sin(dot(seed, vec2(12.9898, 78.233))).mul(43758.5453));
     const graded = max(s.mul(tint).mul(vig).add(grain.sub(0.5).mul(grainAmt)), 0);
-    return vec4(o.finish ? o.finish(graded, scene0) : graded, src.a);
+    return vec4(o.finish ? o.finish(graded, scene0, scenePass.getTextureNode('depth')) : graded, src.a);
   });
   const list = o.variants ?? [{ ao: false, bloom: true }];
   const scenePass = pass(scene, camera, { samples: o.samples ?? 4 });
