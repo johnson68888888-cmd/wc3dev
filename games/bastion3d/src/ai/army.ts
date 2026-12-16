@@ -14,6 +14,7 @@ import type { ArmyState } from './army-state.ts';
 import { sideOf } from './horde-sense.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
+import { lastStand } from './push.ts';
 import { sortiePlan } from './sortie.ts';
 import { searchRemnants } from './sweep.ts';
 import { addCandidate, createCandidates } from './utility.ts';
@@ -92,9 +93,11 @@ function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: n
   go(s, CAMP.x + (dx * dist - dz * offset) / length, CAMP.z + (dz * dist + dx * offset) / length, false, true);
 }
 
-/** The sortie squad follows the escort plan; in a push the rest past each squad's home guard (rank) goes too. */
+/** The sortie squad follows the escort plan; in a push the rest past each squad's home guard (rank) goes too, by day,
+ *  or at any hour in the last stand. */
 function marchOut(a: ArmyState, s: Soldier, q: number, rank: number): boolean {
-  if ((q !== A.sortie && !(a.push && rank >= A.garrison)) || a.phase !== PHASE.grow || G.night) return false;
+  if (q !== A.sortie && !(a.push && rank >= A.garrison)) return false;
+  if (!(a.push && lastStand(a)) && (a.phase !== PHASE.grow || G.night)) return false;
   const target = G.camps[a.camp] ?? BLD[a.nest];
   if (!target) return false;
   go(s, target.x, target.z, true);

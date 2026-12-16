@@ -1,5 +1,7 @@
 // A push (design/autopilot.md): by day a massed army, past each squad's home guard, marches on a nest it scouted,
-// else the nearest camp it outguns, when every marcher can be back before the next wave.
+// else the nearest camp it outguns, when every marcher can be back before the next wave. After the last wave, once
+// the King is down and no wall is breached, no wave is left to come home for: the army marches on the nearest nest
+// or hive it scouted, by night too (the night never ends then).
 import { BLD } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
 import { ARMY as A, PHASE } from '../data/army.ts';
@@ -20,15 +22,17 @@ const own = (i: number): boolean => {
   return s.alive && s.ai && !s.def.hero && s.f === HUMAN;
 };
 
+function armyPower(): number {
+  let power = 0;
+  for (let i = 0; i < SOL.length; i++) if (own(i)) power += soldierPower(SOL[i]);
+  return power;
+}
+
 /** The army's power when it is massed (power past A.push.power, and a rich city or a near-full population), else 0. */
 export function massed(): number {
-  let power = 0;
   let pop = 0;
-  for (let i = 0; i < SOL.length; i++) {
-    if (!own(i)) continue;
-    pop += SOL[i].def.pop;
-    power += soldierPower(SOL[i]);
-  }
+  for (let i = 0; i < SOL.length; i++) if (own(i)) pop += SOL[i].def.pop;
+  const power = armyPower();
   const full = pop >= A.push.share * A.population[playerDeputy().style];
   return power >= A.push.power && (rich() || full) ? power : 0;
 }
@@ -41,14 +45,16 @@ function inTime(x: number, z: number): boolean {
 
 const far = (x: number, z: number): number => (x - CAMP.x) ** 2 + (z - CAMP.z) ** 2;
 
-function nearestNest(): number {
+/** The nearest enemy nest it scouted that every marcher reaches in time; in the last stand the hive too, any time. */
+function nearestNest(last: boolean): number {
   let best = -1;
   let d = Number.POSITIVE_INFINITY;
   if (G.diff < HORDE.fullFrom) return best;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (!b.alive || !b.seen || b.def.key !== 'nest' || !isEnemy(HUMAN, b.f) || far(b.x, b.z) >= d) continue;
-    if (!inTime(b.x, b.z)) continue;
+    const key = b.def.key === 'nest' || (last && b.def.key === 'hive');
+    if (!b.alive || !b.seen || !key || !isEnemy(HUMAN, b.f) || far(b.x, b.z) >= d) continue;
+    if (!last && !inTime(b.x, b.z)) continue;
     best = i;
     d = far(b.x, b.z);
   }
@@ -68,15 +74,31 @@ function nearestCamp(power: number): number {
   return best;
 }
 
+/** After the last wave with the King down and no breach: the army marches out whatever the hour. */
+export function lastStand(a: ArmyState): boolean {
+  return G.finalSpawned && G.bossDead && a.breach < 0 && G.diff >= HORDE.fullFrom;
+}
+
+/** In the last stand an army past A.push.power marches on the nearest scouted nest or hive (no camps). */
+function standPlan(a: ArmyState): void {
+  a.camp = -1;
+  a.nest = armyPower() >= A.push.power ? nearestNest(true) : -1;
+  a.push = a.nest >= 0;
+}
+
 /** After the escort plan: a massed army by day marches in force, on a scouted nest first (over the hero's camp),
- *  else with the hero to its camp, else on the nearest camp it outguns. */
+ *  else with the hero to its camp, else on the nearest camp it outguns; in the last stand see standPlan. */
 export function pushPlan(a: ArmyState): void {
   a.push = false;
+  if (lastStand(a)) {
+    standPlan(a);
+    return;
+  }
   if (a.phase !== PHASE.grow || G.night) return;
   const power = massed();
   if (!power) return;
   if (a.nest < 0) {
-    const nest = nearestNest();
+    const nest = nearestNest(false);
     if (nest >= 0) {
       a.nest = nest;
       a.camp = -1;
