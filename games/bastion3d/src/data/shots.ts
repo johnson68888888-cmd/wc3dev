@@ -5,7 +5,7 @@
  *  A tower's second arrow (level 3) leaves `arrow2` m off the first along x and -z. */
 export const SHOTS = {
   arrow: { spd: 40, noise: 1 },
-  arrowY: 5.4,
+  arrowY: 3.66,
   arrow2: 0.3,
   bolt: { spd: 30, scale: 2.4, arc: 1.2, noise: 1.25 },
   boltY: 2.1,

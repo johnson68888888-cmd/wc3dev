@@ -60,11 +60,11 @@ a 1536 × 1536 base color map.
 
 Use the command centre's **B** preview as the reference for future buildings. Keep 2K PBR textures
 (`texture_quality=standard`) on the simplified game mesh. Budget triangles per building. The command centre
-uses 88,568 triangles in this preview.
+uses 87,938 triangles at full detail. Rebuild the paired `.lod` after mesh changes (see the building assets README).
 
 - Bake ambient occlusion on the final mesh. Preserve local contrast and adjust normals at gameplay distance.
 - Tune roughness, metalness and emission per surface. Fit masks to each building's materials and light sources.
-  The command centre's brass gear mask and furnace glow are specific to that model.
+  The command centre's silver wolf mask and entrance flames are specific to that model.
 - Review in the game on WebGPU at normal zoom and close up with matching camera, lighting and render scale.
 
 ## 3. Layout

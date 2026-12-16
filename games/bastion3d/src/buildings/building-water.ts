@@ -4,7 +4,9 @@ import {
   cameraViewMatrix,
   clamp,
   cos,
+  Fn,
   float,
+  If,
   length,
   max,
   mix,
@@ -13,6 +15,7 @@ import {
   sin,
   smoothstep,
   texture,
+  uniform,
   vec2,
   vec3,
 } from 'three/tsl';
@@ -108,25 +111,14 @@ function jet() {
   return { mask, light };
 }
 
-/** Mix the original PBR shading with a moving surface normal only over liquid pixels. */
-export function buildingWater(
-  key: BasinKey,
-  mat: THREE.MeshStandardNodeMaterial,
-  map: THREE.Texture,
-  pigment: RGB,
-  base: RGB,
-  rough: Scalar,
-  light: RGB,
-): void {
+function liquidAt(key: BasinKey, pigment: RGB, base: RGB, light: RGB) {
   const q = p.xz.sub(vec2(...BASINS[key].centre));
   const r = length(q);
   const mask = basinMask(key, base, r);
   const { wave, slope, detail } = waves(key, q, r);
   const grad = slope.mul(BASINS[key].slope);
   const n = vec3(grad.x, 1, grad.y).transformDirection(cameraViewMatrix);
-  const original = normalMap(texture(map), vec2(mat.normalScale.x, mat.normalScale.y));
-  mat.normalNode = mix(original, n, mask).normalize();
-  mat.roughnessNode = mix(rough, float(key === 'pool' ? 0.16 : 0.095), mask);
+  const rough = float(key === 'pool' ? 0.16 : 0.095);
   const tint = key === 'pool' ? vec3(0.065, 0.16, 0.002) : vec3(0.009, 0.102, 0.14);
   const liquid = pigment
     .mul(key === 'altar' ? 0.8 : 0.59)
@@ -141,10 +133,37 @@ export function buildingWater(
     const rays = vec3(0.27, 0.78, 0.91)
       .mul(caustics(q.add(grad.mul(0.21))))
       .mul(mask);
-    mat.colorNode = mix(surface, vec3(0.11, 0.37, 0.47).mul(flow.light.add(0.41)), flow.mask);
-    mat.emissiveNode = shine.add(rays).add(vec3(0.49, 0.89, 1).mul(flow.mask).mul(flow.light.mul(0.78).add(0.07)));
-  } else {
-    mat.colorNode = surface;
-    mat.emissiveNode = shine;
+    const color = mix(surface, vec3(0.11, 0.37, 0.47).mul(flow.light.add(0.41)), flow.mask);
+    const glow = shine.add(rays).add(vec3(0.49, 0.89, 1).mul(flow.mask).mul(flow.light.mul(0.78).add(0.07)));
+    return { color, glow, n, mask, rough };
   }
+  return { color: surface, glow: shine, n, mask, rough };
+}
+
+/** One liquid program, with the basin selected once per draw. Keep texture derivatives outside branches. */
+export function buildingWater(
+  key: BasinKey,
+  mat: THREE.MeshStandardNodeMaterial,
+  map: THREE.Texture,
+  pigment: RGB,
+  base: RGB,
+  rough: Scalar,
+  light: RGB,
+): void {
+  const keys = Object.keys(BASINS) as BasinKey[];
+  const id = uniform(keys.indexOf(key));
+  const original = normalMap(texture(map), vec2(mat.normalScale.x, mat.normalScale.y));
+  const select = (pick: (sample: ReturnType<typeof liquidAt>) => RGB) =>
+    Fn(() => {
+      const value = vec3(0).toVar();
+      for (const k of keys)
+        If(id.equal(keys.indexOf(k)), () => {
+          value.assign(pick(liquidAt(k, pigment, base, light)));
+        });
+      return value;
+    })();
+  mat.normalNode = select((v) => mix(original, v.n, v.mask).normalize());
+  mat.roughnessNode = select((v) => vec3(mix(rough, v.rough, v.mask))).x;
+  mat.colorNode = select((v) => v.color);
+  mat.emissiveNode = select((v) => v.glow);
 }

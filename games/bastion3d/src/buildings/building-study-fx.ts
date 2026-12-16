@@ -1,4 +1,4 @@
-// Isolated building study: one batch of depth-tested halos and rising motes, even while play is paused.
+// Building effects: one batch of depth-tested halos and rising motes, even while play is paused.
 import { instancedGeo } from '@wc3dev/procgeo';
 import { uploadFirst } from '@wc3dev/render';
 import {
@@ -20,7 +20,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { FOUNTAIN } from '../data/building-flow.ts';
-import { BUILDING_STUDY, STUDY_SPARKS as S, STUDY_LIGHTS, type StudyEmitter } from '../data/building-study.ts';
+import { BUILDING_ASSETS, STUDY_SPARKS as S, STUDY_LIGHTS, type StudyEmitter } from '../data/building-study.ts';
 import { camera, scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { groundY } from '../world/heights.ts';
@@ -111,7 +111,7 @@ function batch() {
   scene.add(mesh);
   return { geo, mesh, at, colour, path, right, up, forward };
 }
-const lights = BUILDING_STUDY ? batch() : null;
+const lights = BUILDING_ASSETS ? batch() : null;
 
 const paths = { spray: 2, smoke: 3, bubble: 4 } as const;
 
@@ -148,8 +148,18 @@ function emitters(building: Building) {
   return building.alive && building.done && building.seen ? STUDY_LIGHTS[building.def.key] : undefined;
 }
 
+type ViewOf = (b: Building) => { top: THREE.Group | null } | undefined;
+const shift = new THREE.Vector3();
+function anchorOffset(building: Building, f: StudyEmitter, view: ViewOf): THREE.Vector3 {
+  if (f !== STUDY_LIGHTS.ballista?.[0]) return shift.set(0, 0, 0);
+  const top = view(building)?.top;
+  if (!top) return shift.set(0, 0, 0);
+  shift.set(f[0], f[1], f[2]).applyMatrix4(top.matrix);
+  return shift.set(shift.x - f[0], shift.y - f[1], shift.z - f[2]);
+}
+
 /** Static anchors only need uploading when the visible emitter list changes. */
-export function studyEffects(): void {
+export function studyEffects(view: ViewOf): void {
   if (!lights) return;
   const b = lights;
   camera.matrixWorld.extractBasis(b.right.value, b.up.value, b.forward);
@@ -162,8 +172,9 @@ export function studyEffects(): void {
     const y = groundY(x, building.z);
     for (const f of list) {
       if (n + f[7] >= S.capacity) break;
-      if (moved(b.at, n, x, y, building.z, f)) {
-        n = emit(b, n, x, y, building.z, f);
+      const { x: dx, y: dy, z: dz } = anchorOffset(building, f, view);
+      if (moved(b.at, n, x + dx, y + dy, building.z + dz, f)) {
+        n = emit(b, n, x + dx, y + dy, building.z + dz, f);
         dirty = true;
       } else n += 1 + f[7];
     }

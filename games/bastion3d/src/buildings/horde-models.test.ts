@@ -60,7 +60,7 @@ test.each(HORDE_KEYS)('%s fits its footprint, height and triangle budget in a si
   expect(body.max.y).toBeGreaterThan(h * 0.97);
   expect(shell.max.y).toBeCloseTo(h * HORDE_ART.cocoonHeight);
   expect(body.max.x - body.min.x).toBeGreaterThan(w * 0.85);
-  if (key === 'spike') expect(body.max.y).toBeCloseTo(HORDE_ART.tip[1]);
+  if (key === 'spike') expect(body.max.y).toBeCloseTo(HORDE_TABLE.spike.h);
 });
 
 test('four distinct meshes share one material and only the pool has bubbles', () => {

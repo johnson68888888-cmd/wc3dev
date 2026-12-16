@@ -2,7 +2,11 @@
 import { BASINS, FOUNTAIN, STUDY_GEMS as G } from './building-flow.ts';
 import type { BuildingKey } from './buildings.ts';
 
-export const BUILDING_STUDY = (import.meta as { env?: { MODE: string } }).env?.MODE === 'buildings';
+const env = (import.meta as { env?: { MODE: string; SSR: boolean } }).env;
+export const BUILDING_STUDY = env?.MODE === 'buildings';
+export const BUILDING_ASSETS = env?.SSR === false && env.MODE !== 'test';
+export const CITY_WIDTH = BUILDING_STUDY ? 7 : 5;
+export const CITY_SCALE = CITY_WIDTH / 7;
 export const STUDY_SLOT = BUILDING_STUDY ? 'bastion3d.buildings' : 'bastion3d';
 
 // Local colour cues for stone, timber, bronze, cloth, ice, living tissue and luminous areas.

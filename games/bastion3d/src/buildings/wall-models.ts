@@ -4,11 +4,11 @@
 import { rng } from '@wc3dev/core';
 import { stakeGeo } from '@wc3dev/kit';
 import { beamGeo, merge, roughBox, xf } from '@wc3dev/procgeo';
-import { SHADOW_LAYER, setInstance, showInstances, uploadItem } from '@wc3dev/render';
+import { ModelInstances, type ModelSlot, SHADOW_LAYER, setInstance, showInstances, uploadItem } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { M } from '../render/materials.ts';
 import { scene } from '../render/render.ts';
-import { LAYOUT, WALL_TOUCHED } from '../world/grid.ts';
+import { gBld, LAYOUT, N, WALL_TOUCHED } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { studyModels } from './building-glb.ts';
 import { BLD, type Building } from './buildings.ts';
@@ -78,7 +78,12 @@ export const wallMeshes = {} as Record<WallKey, THREE.InstancedMesh>;
 const wallProxies = {} as Record<WallKey, THREE.InstancedMesh>;
 for (const key of WALL_KEYS) {
   const part = studyModels.get(key)?.[0];
-  const im = new THREE.InstancedMesh(part?.geo ?? wallGeos[key], part?.mat ?? WALL_MAT[key], WALL_MAX);
+  if (part) {
+    wallGeos[key] = part.geo;
+    WALL_MAT[key] = part.mat;
+    wallProxyGeos[key] = new THREE.BoxGeometry(1, 0.9, key === 'wall' ? 0.22 : 0.37).translate(0, 0.45, 0);
+  }
+  const im = new THREE.InstancedMesh(wallGeos[key], WALL_MAT[key], WALL_MAX);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WALL_MAX * 3).fill(1), 3);
   im.receiveShadow = true;
   showInstances(im, 0);
@@ -101,6 +106,42 @@ const rowBld: Record<WallKey, Int32Array> = { wall: new Int32Array(WALL_MAX), sw
 const seen = { ver: -1, mapVer: -1, touched: 0 };
 const grow = new THREE.Sphere();
 
+// A crossing reuses the vertical wall mesh, shortened to the connected half for a corner or T.
+const joints = new ModelInstances(
+  new Map(WALL_KEYS.map((key) => [key, studyModels.get(key) ?? []] as const).filter(([, p]) => p.length)),
+  { shadowLayer: SHADOW_LAYER },
+);
+scene.add(joints.group);
+const slots = new Map<Building, ModelSlot>();
+const joint = new THREE.Matrix4();
+function clearJoint(b: Building): void {
+  const slot = slots.get(b);
+  if (slot === undefined) return;
+  joints.remove(slot);
+  slots.delete(b);
+}
+function neighbour(c: number): Building | undefined {
+  const b = BLD[gBld[c]];
+  return b?.alive && b.def.wall ? b : undefined;
+}
+function wallAngle(b: Building, y: number): number {
+  const c = b.cells[0];
+  const along = (c % N > 0 && neighbour(c - 1)) || (c % N < N - 1 && neighbour(c + 1));
+  const up = neighbour(c - N);
+  const down = neighbour(c + N);
+  if (!along || !(up || down)) {
+    clearJoint(b);
+    return up || down ? Math.PI / 2 : 0;
+  }
+  const slot = slots.get(b) ?? joints.add(b.def.key);
+  slots.set(b, slot);
+  const offset = up && down ? 0 : up ? -0.2 : 0.2;
+  joint.makeRotationY(Math.PI / 2);
+  joint.elements[2] *= offset === 0 ? 1 : 0.6;
+  joints.set(slot, joint.setPosition(b.x, y, b.z + offset));
+  return 0;
+}
+
 /**
  * Writes wall b's instance i on the ground height at (b.x, b.z): sinks an unfinished segment, darkens a damaged one.
  */
@@ -108,8 +149,8 @@ function wallSet(im: THREE.InstancedMesh, i: number, b: Building): void {
   const prog = b.done ? 1 : b.prog;
   const f = b.hp / b.mhp;
   const y = groundY(b.x, b.z) - (1 - prog) * SINK;
-  setInstance(im, i, b.x, y, b.z, studyModels.size ? 0 : ((b.cells[0] % 4) * Math.PI) / 2);
-  const dk = (0.45 + 0.55 * f) * (b.def.key === 'wall' ? 1.7 : 1.1);
+  setInstance(im, i, b.x, y, b.z, studyModels.size ? wallAngle(b, y) : ((b.cells[0] % 4) * Math.PI) / 2);
+  const dk = (0.45 + 0.55 * f) * (studyModels.size ? 1 : b.def.key === 'wall' ? 1.7 : 1.1);
   im.instanceColor?.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
 }
 function wallShow(im: THREE.InstancedMesh, n: number): void {
@@ -122,6 +163,7 @@ function wallsRebuild(): void {
   const cnt: Record<WallKey, number> = { wall: 0, swall: 0 };
   if (rowOf.length < BLD.length) rowOf = new Int32Array(BLD.length * 2);
   rowOf.fill(-1);
+  for (const b of slots.keys()) clearJoint(b);
   for (const b of BLD) {
     if (!b.alive || !b.def.wall) continue;
     const key = b.def.key as WallKey;
@@ -177,6 +219,7 @@ function wallDrop(b: Building): void {
   const i = rowOf[b.id];
   const last = im.count - 1;
   rowOf[b.id] = -1;
+  clearJoint(b);
   if (i !== last) {
     const o = BLD[rowBld[key][last]];
     rowOf[o.id] = i;
@@ -187,9 +230,22 @@ function wallDrop(b: Building): void {
   }
   wallCount(key, last);
 }
-/** Brings wall b's row up to date: added, dropped or rewritten, uploading only its rows. */
+/** Only existing adjacent walls need a new direction after a structural edit. */
+function refreshNeighbour(c: number): void {
+  const b = neighbour(c);
+  if (b && rowOf[b.id] >= 0) wallSync(b);
+}
+function refreshConnections(c: number): void {
+  if (c % N > 0) refreshNeighbour(c - 1);
+  if (c % N < N - 1) refreshNeighbour(c + 1);
+  refreshNeighbour(c - N);
+  refreshNeighbour(c + N);
+}
 function wallSync(b: Building): void {
   const i = b.id < rowOf.length ? rowOf[b.id] : -1;
+  const added = b.alive && i < 0;
+  const removed = !b.alive && i >= 0;
+  if (studyModels.size && (added || removed)) refreshConnections(b.cells[0]);
   if (!b.alive) {
     if (i >= 0) wallDrop(b);
   } else if (i < 0) wallAdd(b);
@@ -209,10 +265,12 @@ export function wallsView(): void {
     seen.mapVer = LAYOUT.mapVer;
     seen.touched = t.n;
     wallsRebuild();
+    joints.update();
     return;
   }
   for (; seen.touched < t.n; seen.touched++) {
     const b = BLD[t.ids[seen.touched % t.ids.length]];
     if (b?.def.wall) wallSync(b);
   }
+  joints.update();
 }

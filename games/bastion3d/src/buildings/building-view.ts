@@ -5,7 +5,7 @@ import { jet, ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3
 import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
-import { BUILDING_STUDY } from '../data/building-study.ts';
+import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { HORDE_ART } from '../data/horde-art.ts';
 import { BUILDING_FX, DAMAGE_FX } from '../data/view.ts';
 import { addFlame, type Flame, removeFlame } from '../fire/flames.ts';
@@ -13,11 +13,12 @@ import { hpPush } from '../fx/bars.ts';
 import { FX, fxDust, fxSparks, R } from '../fx/particles.ts';
 import { sel } from '../input/selection.ts';
 import { inView } from '../render/in-view.ts';
-import { scene } from '../render/render.ts';
+import { onDetail, scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
 import { LAYOUT } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { siteUpdate, terrUpdate } from '../world/site.ts';
+import { buildingDetail } from './building-lod.ts';
 import { FLAME_MOUNTS, MODEL_KEYS, modelParts, modelTop } from './building-models.ts';
 import { studyEffects } from './building-study-fx.ts';
 import { BLD, type Building } from './buildings.ts';
@@ -26,7 +27,6 @@ import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
 import { type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
 import { wallsView } from './wall-models.ts';
 
-/** Render anchors, instance slots and construction state for one building. */
 interface BuildingView {
   key: string;
   group: THREE.Group;
@@ -42,7 +42,6 @@ interface BuildingView {
   placed: boolean;
 }
 const views = new Map<Building, BuildingView>();
-/** Each model shares instances and a merged shadow proxy. */
 const parts = (key: string) => [key, modelParts(key)] as const;
 const models = new ModelInstances(new Map(MODEL_KEYS.filter((key) => !isHordeModel(key)).map(parts)), {
   capacity: 32,
@@ -52,9 +51,10 @@ const models = new ModelInstances(new Map(MODEL_KEYS.filter((key) => !isHordeMod
 const living = new ModelInstances(new Map(MODEL_KEYS.filter(isHordeModel).map(parts)), {
   capacity: 16,
   shadowLayer: SHADOW_LAYER,
-  floats: [HORDE_ART.growth],
+  floats: BUILDING_ASSETS ? [] : [HORDE_ART.growth],
 });
 scene.add(models.group, living.group);
+if (BUILDING_ASSETS) onDetail(buildingDetail);
 const _m = new THREE.Matrix4();
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const seen = { ver: -1, terrVer: -1, mapVer: -1 };
@@ -85,7 +85,7 @@ function create(b: Building): BuildingView {
   };
   v.group.position.set(b.x, v.y, b.z);
   scene.add(v.group);
-  if (b.def.key === 'ballista' && !BUILDING_STUDY) {
+  if (b.def.key === 'ballista') {
     v.top = new THREE.Group();
     v.top.position.y = TURRET.y;
     v.group.add(v.top);
@@ -109,7 +109,6 @@ function swapModel(b: Building, v: BuildingView): void {
   v.placed = false;
   addFlames(v, b.def.key);
 }
-/** Instance matrices follow the anchor and the turret. */
 function place(v: BuildingView): void {
   v.placed = true;
   v.group.updateMatrix();
@@ -119,7 +118,7 @@ function place(v: BuildingView): void {
   models.set(v.topSlot, v.site ? HIDDEN : _m.multiplyMatrices(v.group.matrix, v.top.matrix));
 }
 function scaleLiving(v: BuildingView, s: number): void {
-  living.setFloat(v.slot, HORDE_ART.growth, s);
+  if (!BUILDING_ASSETS) living.setFloat(v.slot, HORDE_ART.growth, s);
   const scale = Math.abs(s) || 1;
   v.group.scale.set(scale, s < 0 ? scale * scale : scale, scale);
   place(v);
@@ -155,7 +154,6 @@ function collapseFrame(dt: number): void {
   }
   falling.length = n;
 }
-/** A new map: ground heights moved under every building. */
 function reground(): void {
   for (const [b, v] of views) {
     v.y = groundY(b.x, b.z);
@@ -185,7 +183,6 @@ function growOrVent(b: Building, v: BuildingView, dt: number): boolean {
 }
 
 function updateLayout(dt: number): void {
-  if (BUILDING_STUDY) studyEffects();
   if (seen.ver !== LAYOUT.ver) {
     seen.ver = LAYOUT.ver;
     prune();
@@ -202,7 +199,6 @@ function updateLayout(dt: number): void {
   }
 }
 
-/** Per display frame: models follow building state. `dt` 0 when paused. */
 export function bView(dt: number): void {
   updateLayout(dt);
   wallsView();
@@ -219,6 +215,7 @@ export function bView(dt: number): void {
     viewOne(b, v, dt);
     place(v);
   }
+  studyEffects(bldView);
   models.update();
   living.update();
   siteFrame();
@@ -274,7 +271,7 @@ function barBase(b: Building): number {
   const v = views.get(b);
   const g = v?.y ?? groundY(b.x, b.z);
   if (b.def.wall) return g + b.def.h;
-  if (!b.done && isHordeModel(b.def.key)) return g + b.def.h * HORDE_ART.cocoonHeight * cocoonScale(b.prog);
+  if (!b.done && isHordeModel(b.def.key)) return g + b.def.h * cocoonScale(b.prog);
   if (!b.done) return siteCut(modelTop(b.def.key), g, b.prog) + BUILDING_FX.site.above;
   const top = modelTop(modelKey(b));
   return g + (b.def.key === 'ballista' ? Math.max(top, TURRET.y + modelTop('ballistaTop')) : top);

@@ -22,7 +22,7 @@ export const HORDE_ART = {
   growth: 'cocoonScale',
   bud: 0.28,
   cocoonHeight: 0.89,
-  vent: [0.18, 4.14, 0.12],
+  vent: [0.18, 3.23, 0.12],
   pulse: 4.8,
   swell: 0.045,
   rim: [0.245, 0.084, 0.066],
@@ -31,7 +31,7 @@ export const HORDE_ART = {
   boil: 4.3,
   rise: 0.19,
   mist: { rate: 7, speed: [1.4, 2.3], jitter: 0.46, life: [1.3, 2.2], size: [0.64, 1.1] },
-  tip: [0.73, HORDE_TABLE.spike.h, -0.16],
+  tip: [-0.207, 2.234, -0.149],
   collapse: 0.56,
   flash: { sparks: [0, 9, 2.4], flash: [0, 12] },
   // Bodies of a fallen building: perM per m of width (at least min) within width x spread, shrinking away over the

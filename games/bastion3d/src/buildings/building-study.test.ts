@@ -1,10 +1,12 @@
 // Guard the study catalogue and baked occlusion, embedded PBR maps and per-model triangle ceilings.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { expect, test } from 'vitest';
 import { BASINS, FOUNTAIN, STUDY_GEMS } from '../data/building-flow.ts';
 import { BUILDING_SURFACES, STUDY_CAMERAS, STUDY_CAMP, STUDY_LIGHTS, STUDY_SPARKS } from '../data/building-study.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
+import { decodeLevels } from './building-lod.ts';
 
 const triangles = {
   cc: 88000,
@@ -64,7 +66,7 @@ test('crystal halo is in front of its facet and camera presets point at placed b
 });
 test.each(Object.keys(BUILDING_SURFACES) as BuildingKey[])(
   '%s study has matched vertex AO and a full set of 2K maps',
-  (key) => {
+  async (key) => {
     const buf = readFileSync(resolve(import.meta.dirname, '../assets/buildings', `${key}.glb`));
     expect(buf.toString('ascii', 0, 4)).toBe('glTF');
     expect(buf.readUInt32LE(8)).toBe(buf.length);
@@ -80,6 +82,17 @@ test.each(Object.keys(BUILDING_SURFACES) as BuildingKey[])(
       expect(j.accessors[mesh.attributes[attr]].count).toBe(vertices);
     expect(j.accessors[mesh.attributes.COLOR_0].normalized).toBe(true);
     expect(j.accessors[mesh.indices].count / 3).toBeLessThanOrEqual(triangles[key]);
+    await MeshoptDecoder.ready;
+    const levels = decodeLevels(
+      Uint8Array.from(readFileSync(resolve(import.meta.dirname, '../assets/buildings', `${key}.lod`))).buffer,
+    );
+    expect(levels.shadow.length).toBeLessThan(levels.low.length);
+    expect(levels.low.length).toBeLessThan(j.accessors[mesh.indices].count / 4);
+    for (const indices of [levels.low, levels.shadow]) {
+      expect(indices.length % 3).toBe(0);
+      expect(indices.length).toBeGreaterThan(0);
+      expect(indices.every((v) => v < vertices)).toBe(true);
+    }
     expect(j.images).toHaveLength(3);
     for (const image of j.images) {
       const view = j.bufferViews[image.bufferView];

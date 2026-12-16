@@ -1,7 +1,7 @@
 // Building numbers: cost, hp, build time, economy, weapons (upgrade levels: upgrades.ts). Balance changes go here.
 
 import { withKeys } from '@wc3dev/core';
-import { BUILDING_STUDY } from './building-study.ts';
+import { CITY_SCALE, CITY_WIDTH } from './building-study.ts';
 import { type BuildingDef, buildingDef, type Cost, type WeaponStats } from './def-shape.ts';
 import { HERO_KINDS, HEROES } from './hero.ts';
 import { HORDE_TABLE } from './horde-buildings.ts';
@@ -13,7 +13,7 @@ const TABLE = {
   cc: {
     name: '指挥中心',
     sight: 18,
-    w: BUILDING_STUDY ? 7 : 5,
+    w: CITY_WIDTH,
     hp: 2500,
     gold: 0,
     wood: 0,
@@ -22,7 +22,7 @@ const TABLE = {
     ig: 10,
     iw: 5,
     terr: 22,
-    h: BUILDING_STUDY ? 5.87 : 7,
+    h: 5.87 * CITY_SCALE,
     garrison: 4,
     light: true,
     seed: true,
@@ -40,7 +40,7 @@ const TABLE = {
     pop: 6,
     ig: 4,
     terr: 10,
-    h: 4,
+    h: 3.01,
   },
   saw: {
     name: '伐木场',
@@ -52,7 +52,7 @@ const TABLE = {
     wood: 20,
     bt: 8,
     terr: 10,
-    h: 3.5,
+    h: 2.21,
     note: '可升至 3 级扩大采伐半径并大幅提速；树不能被两个伐木场共用，拆掉后空出的树归附近的伐木场。',
   },
   dock: {
@@ -68,7 +68,7 @@ const TABLE = {
     ig: 14,
     iw: 4,
     terr: 12,
-    h: 4.2,
+    h: 2.75,
     water: true,
     light: true,
     note: '需建在海岸或湖畔（距水域 3 米内）。高产金木与人口，升至 3 级要塞海港解锁岸防重炮。',
@@ -84,7 +84,7 @@ const TABLE = {
     bt: 1.2,
     wall: true,
     terr: 0,
-    h: 2,
+    h: 0.9,
     note: '可拖拽成排建造。僵尸会砸墙。',
   },
   swall: {
@@ -97,7 +97,7 @@ const TABLE = {
     bt: 2.5,
     wall: true,
     terr: 0,
-    h: 2,
+    h: 0.94,
     note: '更坚固的墙，可拖拽成排建造。',
   },
   tower: {
@@ -110,7 +110,7 @@ const TABLE = {
     wood: 40,
     bt: 8,
     terr: 11,
-    h: 6,
+    h: 3.81,
     range: 15,
     dmg: 14,
     atkType: 'pierce',
@@ -128,7 +128,7 @@ const TABLE = {
     wood: 80,
     bt: 12,
     terr: 11,
-    h: 3.5,
+    h: 2.24,
     requires: ['barracks'],
     range: 19,
     dmg: 32,
@@ -146,7 +146,7 @@ const TABLE = {
     wood: 120,
     bt: 14,
     terr: 11,
-    h: 4,
+    h: 3.24,
     requires: ['barracks'],
     range: 27,
     minRange: 8,
@@ -165,7 +165,7 @@ const TABLE = {
     wood: 35,
     bt: 6,
     terr: 14,
-    h: 7,
+    h: 4.27,
     garrison: 2,
     note: '没有武器，视野很远；驻守的士兵从塔上射击。',
   },
@@ -178,7 +178,7 @@ const TABLE = {
     wood: 20,
     bt: 8,
     terr: 7,
-    h: 2.4,
+    h: 2.03,
     note: '自动扑灭周围的地火和着火的树，并给附近的建筑降温，防止起火。',
   },
   oil: {
@@ -191,7 +191,7 @@ const TABLE = {
     wood: 10,
     bt: 2,
     terr: 0,
-    h: 1.1,
+    h: 1.09,
     note: `着火 ${OIL.fuse} 秒后爆炸：${OIL.r} 米内的僵尸受到 ${OIL.dmg} 点伤害并着火（不伤友军）；点燃周围的地面、树和建筑，附近的火油桶连环爆炸。`,
   },
   barracks: {
@@ -204,7 +204,7 @@ const TABLE = {
     wood: 60,
     bt: 12,
     terr: 12,
-    h: 5,
+    h: 3.62,
     trains: ['ranger', 'sniper', 'guardsman', 'firebearer'],
   },
   altar: {
@@ -217,7 +217,7 @@ const TABLE = {
     wood: 40,
     bt: 6,
     terr: 11,
-    h: 4,
+    h: 2.85,
     trains: HERO_KINDS.map((k) => HEROES[k].unit),
     light: true,
     note: '召唤唯一的英雄，阵亡后可在此复活（保留等级和物品）。',
@@ -232,7 +232,7 @@ const TABLE = {
     wood: 60,
     bt: 10,
     terr: 10,
-    h: 4,
+    h: 2.85,
     shop: true,
     note: '英雄在附近时可购买和出售物品。',
   },
@@ -245,11 +245,14 @@ const TABLE = {
     wood: 10,
     bt: 3,
     terr: 7,
-    h: 1.6,
+    h: 1.39,
     light: true,
     note: '火光照亮四周：20 米视野夜里不缩小，提供温暖与夜间瞄准照明。',
   },
-  ...HORDE_TABLE,
+  hive: { ...HORDE_TABLE.hive, h: 3.77 },
+  nest: { ...HORDE_TABLE.nest, h: 2.44 },
+  spike: { ...HORDE_TABLE.spike, h: 2.7 },
+  pool: { ...HORDE_TABLE.pool, h: 2.23 },
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
 export type BuildingKey = keyof typeof TABLE;
 const KEYED = withKeys(TABLE);

@@ -5,6 +5,8 @@ import * as THREE from 'three/webgpu';
 export interface ModelPart {
   readonly geo: THREE.BufferGeometry;
   readonly mat: THREE.Material;
+  /** Optional simplified triangles for the merged shadow caster. */
+  readonly shadow?: THREE.BufferGeometry;
 }
 /** A part as drawn: visible parts on the default layer, the shadow proxy on `layer`. */
 export interface DrawPart extends ModelPart {
@@ -44,7 +46,8 @@ export function drawParts(parts: readonly ModelPart[], layer: number | undefined
   const out: DrawPart[] = parts.map((p) => ({ ...p, castShadow: false }));
   if (!castShadow || parts.length === 0) return out;
   // position only: the depth pass of opaque, undeformed materials reads nothing else
-  out.push({ geo: mergeParts(parts, ['position']), mat: proxyMat(parts[0].mat.side), castShadow: true, layer });
+  const casters = parts.map((p) => ({ geo: p.shadow ?? p.geo, mat: p.mat }));
+  out.push({ geo: mergeParts(casters, ['position']), mat: proxyMat(parts[0].mat.side), castShadow: true, layer });
   return out;
 }
 

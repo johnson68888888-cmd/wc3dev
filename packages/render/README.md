@@ -23,7 +23,7 @@ new Debris(geo, mat, n, rng, grav?, ground?) // .mesh; burst(x, y, z, n, spd, s0
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs
   // new FxInstances(geo, mat({ t, seed }), n, shape?).mesh; fire(FxShot), step, clear; glowFamily / spellFamily mats
 weatherFall(time): { sprite, centre, show(FallLook | null, 0..1) } // rain / snow (one pipeline) around `centre`
-new ModelInstances(Map<key, ModelPart[]>, { capacity?, castShadow?, shadowLayer?, floats? }) // .group; add(key)
+new ModelInstances(Map<key, ModelPart[]>, { capacity?, castShadow?, shadowLayer?, floats? }) // {geo, mat, shadow?}
   // → slot, set(slot, m4), setFloat(slot, float, v), remove(slot), update(); cut*: below / above an instance float
 mergeLayers(parts, Map<mat, layer>, layeredMat, attr): one part; cutModel(parts, shell, float), cutMat(m, float, side)
 pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl?, wind? } } },

@@ -27,8 +27,9 @@ Work now is optimisation and new content.
 - **bastion3d**: sim is strict TS without DOM / three (`tsconfig.sim.json`, checked); every change goes through
   `command()`, the sim emits events that `present.ts` turns into fx / sound / UI (`data/event-fx.ts`); numbers in
   `data/*.ts`; seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load
-  (IndexedDB in the browser, Rust-written files in the Tauri exe, `save-store.ts`); models are procedural (figure /
-  kit / procgeo) except the glb frost knight, frost wyrm and near firs (`src/assets/models/`), all shaded in TSL.
+  (IndexedDB in the browser, Rust-written files in the Tauri exe, `save-store.ts`). TSL shades procedural meshes
+  and GLBs in `src/assets/models/` and `src/assets/buildings/`. All 20 buildings use 2K PBR textures and separate
+  low-detail and shadow indices. The game keeps the 5 × 5 keep footprint and scales the mesh uniformly.
   Systems: `docs/HANDOFF.md` §3, rules and numbers: `DESIGN.md` and `design/`. `#nodraw` runs the game without
   rendering.
 
@@ -40,23 +41,22 @@ Work now is optimisation and new content.
 - Crowds: 11-part hierarchical GPU skeletal FK with one interleaved instance buffer (6 vertex buffers ≤ 8);
   zombies use three LODs (`CROWD_LOD`), soldiers cast shadows via LOD 2 proxies.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
-  (software WebGL): bastion3d 76; per-material numbers are uniforms, so materials of one kind share a
-  program, and load time is shader compile, JS is under 0.5 s of it.
+  (local WebGPU): bastion3d 78. Material uniforms let buildings share programs.
 
 ## Numbers
 
-Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backend), one page in this order (re-measure:
-`BUDGET_LOG=1 PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test -g budgets --trace off`):
+Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGPU on AMD RDNA 4), one page in this order.
+Re-measure with `BUDGET_LOG=1 PERF=1 npx playwright test games/bastion3d/e2e/smoke.spec.ts -g budgets`.
 
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
-| Opening view, full detail | 62 | 5.45 M | desktop 300 / 10 M |
-| Opening view, cheapest step | 47 | 1.53 M | cheapest 150 / 3 M |
-| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 102 | 2.41 M | cheapest 150 / 3 M |
-| + 3200 more zombies (≈ 3500), cheapest | 103 | 2.45 M | cheapest 150 / 3 M |
+| Opening view, full detail | 63 | 5.52 M | desktop 300 / 10 M |
+| Opening view, cheapest step | 48 | 1.52 M | cheapest 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 104 | 2.29 M | cheapest 150 / 3 M |
+| + 3200 more zombies (≈ 3500), cheapest | 107 | 2.33 M | cheapest 150 / 3 M |
 
-The siege rows vary by up to ± 8 calls between runs (zombies move between software frames). Construction sites
-(`sites › …`, same setup, own page): opening 87 → + 10 house sites 96 → + 10 tower sites 100 calls, nothing
+The siege rows vary between runs as zombies move. Construction sites
+(`sites › …`, same setup, own page): opening 62 → + 10 house sites 69 → + 10 tower sites 73 calls, nothing
 compiled; sites are instanced per model kind and part with a per-instance cut height (`cutModel`).
 
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.75 ms per 20 Hz step (zombie separation ≈ 45 %);

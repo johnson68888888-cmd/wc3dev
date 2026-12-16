@@ -3,6 +3,7 @@
 import { Kit } from '@wc3dev/kit';
 import { type ModelPart, mergeLayers } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
+import { CITY_SCALE } from '../data/building-study.ts';
 import { type TISSUE, TISSUE_NAMES } from '../data/horde-art.ts';
 import { HORDE_MAT, M, SURF_LAYER, SURF_MAT } from '../render/materials.ts';
 import { LAYER_ATTR } from '../render/tri-mat.ts';
@@ -42,7 +43,13 @@ export interface FlameMount {
 /** Flames per building key, on the braziers its models carry. */
 export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = studyModels.size
   ? {
-      cc: [-1, 1].map((s) => ({ x: s * 0.88, y: 1.06, z: 3.16, s: 0.44, lit: true })),
+      cc: [-1, 1].map((s) => ({
+        x: s * 0.88 * CITY_SCALE,
+        y: 1.06 * CITY_SCALE,
+        z: 3.16 * CITY_SCALE,
+        s: 0.44 * CITY_SCALE,
+        lit: true,
+      })),
       barracks: [-1, 1].map((s) => ({ x: s * 0.63, y: 0.7, z: 1.61, s: 0.28, lit: true })),
       brazier: [{ x: 0, y: 0.92, z: 0, s: 0.61, lit: true }],
     }
@@ -86,7 +93,8 @@ export function modelTop(key: string): number {
   let top = TOP_CACHE.get(key);
   if (top === undefined) {
     top = 0;
-    for (const { geo } of modelParts(key)) {
+    const full = key === 'ballista' && studyModels.has('ballistaFull') ? 'ballistaFull' : key;
+    for (const { geo } of modelParts(full)) {
       geo.computeBoundingBox();
       top = Math.max(top, (geo.boundingBox as THREE.Box3).max.y);
     }

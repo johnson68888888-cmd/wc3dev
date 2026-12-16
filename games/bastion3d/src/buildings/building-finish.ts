@@ -4,21 +4,26 @@ import {
   attribute,
   clamp,
   dot,
+  Fn,
   float,
+  If,
   max,
   mix,
   normalView,
   positionGeometry,
+  positionLocal,
   positionViewDirection,
   reflectVector,
   sin,
   smoothstep,
   texture,
+  uniform,
   uv,
+  vec2,
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { BUILDING_SURFACES, STUDY_FINISH as F } from '../data/building-study.ts';
+import { BUILDING_SURFACES, CITY_SCALE, STUDY_FINISH as F } from '../data/building-study.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { GU } from '../render/uniforms.ts';
 import { bannerPosition, buildingLamps } from './building-lights.ts';
@@ -48,7 +53,7 @@ type Channels = ReturnType<typeof channels>;
 
 // Pick out the silver relief over the door, the roof flashing and the metal trim. Keep snow and cloth matte.
 function armour(key: BuildingKey, c: Channels) {
-  const p = positionGeometry;
+  const p = positionGeometry.div(CITY_SCALE);
   const wolf =
     key === 'cc'
       ? smoothstep(2.51, 2.71, p.z)
@@ -177,11 +182,43 @@ function highlights(c: Channels, metal: THREE.Node<'float'>, rough: THREE.Node<'
   return cool.add(warm).mul(tint).mul(gloss.pow(2)).mul(metal).mul(c.ao).mul(GU.uNight.mul(-0.68).add(1));
 }
 
+// One program across building instances. The draw's uniform selects the material and local sources.
+const designs = Object.keys(BUILDING_SURFACES) as BuildingKey[];
+const finishes = Map.groupBy(designs, (k) => (k === 'cc' ? k : BUILDING_SURFACES[k][0]));
+function shade(key: BuildingKey, c: Channels) {
+  const id = uniform(designs.indexOf(key));
+  const response = Fn(() => {
+    const result = vec2(0).toVar();
+    for (const [k, ...others] of finishes.values()) {
+      let use = id.equal(designs.indexOf(k));
+      for (const other of others) use = use.or(id.equal(designs.indexOf(other)));
+      If(use, () => {
+        const pair = finish(k, c);
+        result.assign(vec2(pair[0], pair[1]));
+      });
+    }
+    return result;
+  })();
+  const emission = Fn(() => {
+    const result = vec3(0).toVar();
+    for (const k of designs)
+      If(id.equal(designs.indexOf(k)), () => {
+        result.assign(glow(k, c));
+      });
+    return result;
+  })();
+  return { metal: response.x, rough: response.y, emission, id };
+}
+
 /** Instance materials share the game's light rig and sky. A sheen on polished surfaces follows the viewing angle. */
-export function buildingFinish(key: BuildingKey, source: THREE.MeshStandardMaterial): THREE.MeshStandardNodeMaterial {
+export function buildingFinish(
+  key: BuildingKey,
+  source: THREE.MeshStandardMaterial,
+  tier = 0,
+): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   const c = channels(source);
-  const [metal, rough] = finish(key, c);
+  const { metal, rough, emission, id } = shade(key, c);
   mat.name = `Tripo ${key}`;
   mat.map = source.map;
   mat.roughnessMap = source.roughnessMap;
@@ -189,14 +226,20 @@ export function buildingFinish(key: BuildingKey, source: THREE.MeshStandardMater
   mat.normalMap = source.normalMap;
   for (const map of [mat.map, mat.normalMap, mat.roughnessMap]) if (map) map.anisotropy = F.anisotropy;
   mat.normalScale.copy(source.normalScale).multiplyScalar(F.normal);
-  mat.colorNode = c.pigment;
+  // Upgrade trim changes from the original finish to silver and then gold.
+  const rank = uniform(tier);
+  const trim = smoothstep(0.1, 0.36, c.luma)
+    .mul(smoothstep(0.65, 1.3, positionGeometry.y))
+    .mul(rank.min(1));
+  const alloy = mix(vec3(0.84, 1.16, 1.55), vec3(1.78, 1.14, 0.41), rank.sub(1).max(0));
+  mat.colorNode = mix(c.pigment, c.pigment.mul(alloy), trim);
   const surface = clamp(rough, 0.18, 0.94);
   mat.roughnessNode = surface;
-  mat.metalnessNode = clamp(metal, 0, 0.92);
+  mat.metalnessNode = clamp(metal.add(trim.mul(0.37)), 0, 0.92);
   const polish = highlights(c, clamp(metal, 0, 1), clamp(rough, 0.18, 0.94));
-  const radiance = c.pigment.mul(0.045).add(polish).add(glow(key, c));
+  const radiance = c.pigment.mul(0.045).add(polish).add(emission);
   mat.emissiveNode = radiance;
-  if (key === 'tower') mat.positionNode = bannerPosition();
+  mat.positionNode = id.equal(designs.indexOf('tower')).select(bannerPosition(), positionLocal);
   if ((key === 'well' || key === 'altar' || key === 'pool') && source.normalMap)
     buildingWater(key, mat, source.normalMap, c.pigment, c.base.rgb, surface, radiance);
   return mat;

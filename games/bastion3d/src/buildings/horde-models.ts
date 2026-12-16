@@ -176,7 +176,13 @@ function mound(k: Kit, king: boolean): void {
 }
 
 function spike(k: Kit): void {
-  const spine: Vec3[] = [[-0.15, 0, 0], [-0.23, 1.48, 0.06], [-0.09, 2.54, 0], [0.28, 3.38, -0.12], HORDE_ART.tip];
+  const spine: Vec3[] = [
+    [-0.15, 0, 0],
+    [-0.23, 1.48, 0.06],
+    [-0.09, 2.54, 0],
+    [0.28, 3.38, -0.12],
+    [0.73, HORDE_TABLE.spike.h, -0.16],
+  ];
   k.put(
     'ivory',
     tubeGeo(spine, (t) => 0.55 * (1 - t ** 1.6), { tub: 22, rad: 9, ridge: 0.1, rf: 5, lump: 0.19 }),

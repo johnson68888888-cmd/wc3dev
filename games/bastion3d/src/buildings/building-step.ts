@@ -107,7 +107,7 @@ function weaponStep(b: Building, dt: number): void {
 /** No zombie in range: the nearest enemy soldier, else enemy building, in range takes the shot; false if none. */
 function foeShot(b: Building, range: number, dmg: number, atk: AtkType): boolean {
   const o = b.def.key === 'catapult' || b.def.key === 'dock' ? stone : b.def.key === 'tower' ? SHOTS.arrow : bolt;
-  const y = o === stone ? SHOTS.stoneY : SHOTS.arrowY;
+  const y = o === stone ? SHOTS.stoneY : o === bolt ? SHOTS.boltY : SHOTS.arrowY;
   const k = foeSol(b.x, b.z, range, b.f);
   if (k >= 0) {
     fireAtSol(b.x, y, b.z, k, dmg, atk, o, b.f);
