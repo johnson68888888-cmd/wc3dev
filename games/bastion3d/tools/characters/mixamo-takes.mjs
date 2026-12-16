@@ -67,9 +67,10 @@ function rotation(ctx, key, base, u) {
   const start = idle.q(key, 0) ?? base.clone();
   let q = sample(main, phase);
   if (clip === 'Attack') q = start.slerp(q, id === '00C' ? 0.22 * weight : weight);
-  if (id === '15B' && clip !== 'Die' && /Arm|Hand|Shoulder/.test(key)) q = idle.q(key, 0) ?? base.clone();
-  if (clip === 'Walk' && ['00C', '01A', '15B'].includes(id) && /Arm|Hand|Shoulder/.test(key)) q = start.slerp(q, 0.11);
+  if (id === '15B' && clip !== 'Die' && /Arm|Hand|Shoulder/.test(key)) q = sample(idle, 0);
   if (clip === 'Idle' || clip === 'Walk') q.slerp(sample(main, 0), smooth((u - 0.87) / 0.13));
+  // Blend the entire closed walk cycle before solving the two wrists, including the last stride.
+  if (clip === 'Walk' && ['00C', '01A'].includes(id) && /Arm|Hand|Shoulder/.test(key)) q = start.slerp(q, 0.11);
   if (clip !== 'Die') {
     const adjust = offsets(id, clip, u, key);
     if (adjust) q.multiply(adjust);

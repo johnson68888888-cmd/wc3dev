@@ -1,6 +1,7 @@
 // Solve contacts on the weighted mesh before writing any palette frames.
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { tempo } from './footwork.mjs';
+import { hold } from './mixamo-grip.mjs';
 import { mq, pos, rot } from './mixamo-source.mjs';
 
 export function apply(rig, f) {
@@ -73,6 +74,10 @@ export function steps(rig, frames) {
   }
 }
 export function reach(rig, f, clip, i) {
+  if (rig.grip) {
+    apply(rig, f);
+    return hold(rig, f, clip, i, bend, world);
+  }
   if (clip === 'Die') {
     if (rig.id === '15B') {
       apply(rig, f);
@@ -81,51 +86,47 @@ export function reach(rig, f, clip, i) {
     return;
   }
   const { id, byName } = rig;
-  if (!['00C', '01A', '15B'].includes(id)) return;
+  if (id !== '15B') return;
   apply(rig, f);
-  if (id === '15B') {
-    carry(rig, f, clip, i, byName);
-  } else {
-    const grip = pos(byName.get('RightHand'));
-    const length = id === '00C' ? 0.28 : 0.36;
-    const target = grip.clone().add(new Vector3(0.125, 0.025, length));
-    bend(rig, f, ['LeftArm', 'LeftForeArm', 'LeftHand'], target);
-  }
+  carry(rig, f, clip, i, byName);
 }
 export function seat(rig, take) {
-  const { id, pr, byName, inv, bones } = rig;
+  const { id } = rig;
   const pivots = {
-    '00C': [-0.24, 0.8, 0.035],
-    '01A': [-0.24, 0.8, 0.035],
-    '02C': [-0.2625, 0.8, 0.035],
     '03C': [-0.24, 0.8, 0.035],
     '15B': [-0.18, 0.54, 0.09],
   };
-  if (!pivots[id]) return;
-  apply(rig, take.frames[22]);
+  if (!pivots[id] && !rig.grip) return;
+  if (!rig.grip) apply(rig, take.frames[22]);
+  for (const type of id === '02C' ? [6, 7] : [6]) place(rig, type, pivots[id]);
+  for (const [n, m] of rig.rest) n.setMatrix(m);
+}
+function place(rig, type, pivot) {
+  const { id, pr, byName, inv, bones } = rig;
   const get = (k) => pr.getAttribute(k);
   const p = get('POSITION');
   const normal = get('NORMAL');
   const parts = get('_PART');
-  for (const type of id === '02C' ? [6, 7] : [6]) {
-    const shield = type === 7;
-    const key = shield ? 'LeftForeArm' : 'RightHand';
-    const b = byName.get(key);
-    const offset = shield ? new Vector3(0.26, 0.96, 0) : new Vector3(...pivots[id]);
-    const at = pos(b);
-    const orient = mq(-Math.PI / 2);
-    offsetProp(id, shield, at, orient, byName);
-    const index = bones.indexOf(b);
-    const transform = new Matrix4().fromArray(b.getWorldMatrix()).multiply(inv[index]).invert();
-    const q = new Quaternion().setFromRotationMatrix(transform).multiply(orient);
-    for (let i = 0; i < p.getCount(); i++) {
-      if (parts.getScalar(i) !== type) continue;
-      const v = new Vector3(...p.getElement(i, [])).sub(offset).applyQuaternion(orient).add(at).applyMatrix4(transform);
-      p.setElement(i, v.toArray());
-      normal.setElement(i, new Vector3(...normal.getElement(i, [])).applyQuaternion(q).toArray());
-    }
+  const shield = type === 7;
+  const palm = rig.grip && !shield;
+  const key = shield ? 'LeftForeArm' : 'RightHand';
+  const b = byName.get(key);
+  const offset = shield ? new Vector3(0.38, 0.93, 0.02) : palm ? rig.grip.offset : new Vector3(...pivot);
+  const at = pos(b);
+  const orient = mq(-Math.PI / 2);
+  if (palm) {
+    at.add(rig.grip.right);
+    orient.copy(rig.grip.face);
+  } else offsetProp(id, shield, at, orient, byName);
+  const index = bones.indexOf(b);
+  const transform = new Matrix4().fromArray(b.getWorldMatrix()).multiply(inv[index]).invert();
+  const q = new Quaternion().setFromRotationMatrix(transform).multiply(orient);
+  for (let i = 0; i < p.getCount(); i++) {
+    if (parts.getScalar(i) !== type) continue;
+    const v = new Vector3(...p.getElement(i, [])).sub(offset).applyQuaternion(orient).add(at).applyMatrix4(transform);
+    p.setElement(i, v.toArray());
+    normal.setElement(i, new Vector3(...normal.getElement(i, [])).applyQuaternion(q).toArray());
   }
-  for (const [n, m] of rig.rest) n.setMatrix(m);
 }
 
 function carry(rig, f, clip, i, byName) {
@@ -141,11 +142,8 @@ function carry(rig, f, clip, i, byName) {
 
 function offsetProp(id, shield, at, orient, byName) {
   if (shield) {
-    at.lerp(pos(byName.get('LeftHand')), 0.57).add(new Vector3(0.105, 0.02, 0.025));
-    orient.copy(mq(0, -0.38, 0));
-  } else if (id === '02C') {
-    orient.setFromAxisAngle(new Vector3(1, 0, 0), -2.07);
-    at.z += 0.075;
+    at.lerp(pos(byName.get('LeftHand')), 0.74).add(new Vector3(0.11, 0.02, 0.025));
+    orient.copy(mq(-0.65));
   } else if (id === '03C') {
     orient.identity();
     at.z += 0.065;
@@ -153,5 +151,5 @@ function offsetProp(id, shield, at, orient, byName) {
     at.lerp(pos(byName.get('LeftHand')), 0.5);
     at.z += 0.33;
     orient.multiply(mq(0, 0.12, 0));
-  } else at.add(new Vector3(0.091, 0.045, 0.065));
+  }
 }

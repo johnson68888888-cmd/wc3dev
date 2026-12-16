@@ -5,6 +5,7 @@ import { Matrix4, Quaternion } from 'three/webgpu';
 import { ZOMBIE } from '../../src/data/zombies.ts';
 import { req } from './deps.mjs';
 import { apply, reach, seat, steps } from './mixamo-fit.mjs';
+import { grips } from './mixamo-grip.mjs';
 import { buildRig } from './mixamo-mesh.mjs';
 import { dir, io, loadTake, output } from './mixamo-source.mjs';
 import { actors, animate } from './mixamo-takes.mjs';
@@ -91,6 +92,7 @@ async function build(id) {
   const name = figures[id][0];
   const doc = await io.read(path.join(dir, 'packed', `${name}.glb`));
   const rig = buildRig(doc, (await loadTake(id)).root, id);
+  rig.grip = grips(rig);
   const takes = [];
   for (const clip of ['Idle', 'Walk', 'Attack', 'Die']) takes.push(await animate(rig, clip));
   for (const take of takes) write(rig, take);
