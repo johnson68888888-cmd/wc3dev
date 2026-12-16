@@ -30,7 +30,7 @@ function readModel(file: string) {
     animations: {
       name: string;
       samplers: { input: number; output: number }[];
-      channels: { target: { node: number } }[];
+      channels: { sampler: number; target: { node: number; path: string } }[];
     }[];
   };
   const primitive = glb.meshes[0].primitives[0];
@@ -206,3 +206,25 @@ test.each(shipped)('%s has a native skin with complete weights and sampled clips
     expect(a.channels.every((c) => skin.joints.includes(c.target.node))).toBe(true);
   }
 });
+test.each(shipped)('%s holds its loop seam and keeps the fallen body on the ground', (name) => {
+  const model = readModel(`${name}.glb`);
+  for (const clip of model.glb.animations) checkLoop(model, clip);
+});
+type Model = ReturnType<typeof readModel>;
+function checkLoop({ bytes, end, glb }: Model, clip: Model['glb']['animations'][number]): void {
+  let maxGap = 0;
+  for (const ch of clip.channels) {
+    const acc = glb.accessors[clip.samplers[ch.sampler].output];
+    const size = ch.target.path === 'rotation' ? 4 : 3;
+    const view = glb.bufferViews[acc.bufferView];
+    const base = end + 8 + (acc.byteOffset ?? 0) + (view.byteOffset ?? 0);
+    const val = (i: number, k: number) => bytes.readFloatLE(base + i * (view.byteStride ?? size * 4) + k * 4);
+    if (clip.name === 'Die') {
+      if (glb.nodes[ch.target.node].name === 'Root' && ch.target.path === 'translation')
+        expect(val(acc.count - 1, 1)).toBeGreaterThan(0);
+      continue;
+    }
+    for (let j = 0; j < size; j++) maxGap = Math.max(maxGap, Math.abs(val(0, j) - val(acc.count - 1, j)));
+  }
+  expect(maxGap).toBeLessThan(0.00001);
+}

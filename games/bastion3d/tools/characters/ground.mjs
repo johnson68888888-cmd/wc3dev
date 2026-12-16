@@ -36,7 +36,7 @@ export function support(data, bones, inv, prim) {
       }
       low = Math.min(level, low);
     }
-    frame.Pelvis[4][1] -= low;
+    frame.Pelvis[4][1] += frame.Root[4][1] - low;
     return frame;
   };
 }

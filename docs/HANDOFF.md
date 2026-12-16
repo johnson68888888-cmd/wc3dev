@@ -93,7 +93,7 @@
   `fir-glb.ts` 载入后烘焙到程序化松树的高度（`PINE_H`，同一实例矩阵），在 `world.ts` 种树前 await；45 m 内 lod0，
   80 m 内 lod1，再远、阴影和地图外一圈仍是 `tree-geo.ts` 的程序化松树。颜色经 `GRADE` 压暗，积雪按法线朝上程度
   （`SNOW_UP`）。源图、`tools/build.mjs`（减面、LOD、压缩）和 `tools/view.mjs`（多角度预览）在仓库外 `D:\hunyuan_tree`。
-- 冰霜巨龙使用 `frost-wyrm.glb` 和独立骨架。悬停、飞行和吐息由 `wyrm-glb.ts` 混合，
+- 冰霜巨龙使用 `frost-wyrm.glb` 和独立骨架。`wyrm-glb.ts` 按速度混合飞行和悬停，在头颈上叠加吐息，
   `wyrm-motion.ts` 用下颌的 Mouth 挂点同步吐息起点。模型和动作由 `dragon.mjs` 制作。
 - 管线：加性实例特效统一走 `glowFamily`（`glows.ts`，一个程序，按 uniform 选分支），`surfMat` 的种类和参数
   都是 uniform（首领全身一个程序）。新加特效先放进 `GLOW`，不要再单独建材质。

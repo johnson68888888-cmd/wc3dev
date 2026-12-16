@@ -18,17 +18,72 @@ export function orient(points) {
   });
   const scale = 7 / (bounds[2][1] - bounds[2][0]);
   const origin = bounds.map(([lo, hi], i) => lo + [0.456, 0.48, 0.72][i] * (hi - lo));
-  return points.map(([p, n]) => [p.map((v, i) => (v - origin[i]) * scale), n, 0, 0, 0]);
+  const mesh = points.map(([p, n]) => [p.map((v, i) => (v - origin[i]) * scale), n, 0, 0, 0]);
+  const groups = regions(mesh);
+  for (const v of mesh) v[2] = groups.get(v[0].join()).part;
+  return mesh;
+}
+// A wing tip can overlap a forefoot in projection. Follow connected faces from the extremities.
+function regions(mesh) {
+  const groups = new Map();
+  const nodes = mesh.map(([p]) => {
+    const key = p.join();
+    if (!groups.has(key)) groups.set(key, { p, part: 0, edges: new Set() });
+    return groups.get(key);
+  });
+  for (const [i, a] of nodes.entries()) {
+    const b = nodes[i % 3 === 2 ? i - 2 : i + 1];
+    a.edges.add(b);
+    b.edges.add(a);
+  }
+  for (const k of [-1, 1]) {
+    flood(
+      nodes,
+      1,
+      ([x, y]) => k * x > 4 && y > 1,
+      ([x]) => k * x > 0.9,
+    );
+    flood(
+      nodes,
+      3,
+      ([x, y, z]) => k * x > 1 && y < -2.45 && z > 0,
+      ([x, y, z]) => k * x > 0.49 && y < -0.72 && z > -0.69,
+    );
+  }
+  flood(
+    nodes,
+    2,
+    ([, , z]) => z < -4.5,
+    ([, , z]) => z < -2.78,
+  );
+  for (const k of [-1, 1])
+    flood(
+      nodes,
+      4,
+      ([x, y, z]) => k * (x - 0.65) > 0.6 && y < -2.4 && z < -1.5 && z > -3.18,
+      ([x, y, z]) => k * (x - 0.65) > 0.36 && y < -1.1 && z < -1.07 && z > -3.37,
+    );
+  return groups;
+}
+function flood(nodes, part, seed, accept) {
+  const queue = nodes.filter((n) => seed(n.p) && !n.part);
+  for (const v of queue) v.part = part;
+  for (const v of queue)
+    for (const t of v.edges)
+      if (!t.part && accept(t.p)) {
+        t.part = part;
+        queue.push(t);
+      }
 }
 export function dragon(add) {
   add('Root', null, [0, 0, 0]);
   add('Spine', 'Root', [0, -0.3, -0.9]);
   add('Chest', 'Spine', [0, 0, 0]);
-  add('Neck', 'Chest', [0, 0.12, 0.57]);
-  add('Throat', 'Neck', [0, 0.4, 0.99]);
-  add('Head', 'Throat', [0, 0.83, 1.24]);
-  add('Jaw', 'Head', [0, 0.91, 1.4]);
-  add('Mouth', 'Jaw', [0, 0.8, 1.9]);
+  add('Neck', 'Chest', [0.04, -0.22, 0.52]);
+  add('Throat', 'Neck', [0.07, 0.39, 0.87]);
+  add('Head', 'Throat', [0.095, 1.12, 1.13]);
+  add('Jaw', 'Head', [0.12, 1.03, 1.41]);
+  add('Mouth', 'Jaw', [0.18, 0.93, 1.96]);
   for (const [i, pt] of tail.entries()) add(`Tail${i}`, i ? `Tail${i - 1}` : 'Spine', pt);
   for (const [i, s] of sides.entries()) {
     const k = i ? -1 : 1;
@@ -42,13 +97,14 @@ export function dragon(add) {
 function legs(add, s, k) {
   for (const [j, leg] of ['Front', 'Hind'].entries()) {
     const key = leg + s;
-    const z = j ? -2.1 : 0.04;
-    add(key, j ? 'Spine' : 'Chest', [0.63 * k, -0.52, z]);
-    add(`Knee${key}`, key, [0.93 * k, -1.44, z + 0.08]);
-    add(`Claw${key}`, `Knee${key}`, [1.05 * k, -2.47, z + 0.27]);
+    const z = j ? -2.1 : 0.33;
+    const offset = j ? 0.65 : 0;
+    add(key, j ? 'Spine' : 'Chest', [offset + 0.76 * k, -0.72, z]);
+    add(`Knee${key}`, key, [offset + 1.09 * k, -1.57, z + (j ? -0.28 : 0.05)]);
+    add(`Claw${key}`, `Knee${key}`, [offset + 1.2 * k, -2.46, z + (j ? -0.42 : 0.4)]);
   }
 }
-function trail(x, y, z, give) {
+function trail(x, y, z, part, give) {
   let best = Number.POSITIVE_INFINITY;
   let t = 0;
   for (let i = 1; i < tail.length; i++) {
@@ -62,13 +118,13 @@ function trail(x, y, z, give) {
       t = i - 1 + k;
     }
   }
-  const w = ease(1.72, 0.71, best) * ease(-1.75, -3.15, z);
+  const w = part === 2 ? 1 : part === 4 ? 0 : ease(1.24, 0.58, best) * ease(-1.8, -2.93, z);
   give(`Tail${Math.floor(t)}`, w * (1 - (t % 1)));
   give(`Tail${Math.ceil(t)}`, w * (t % 1));
   return w;
 }
-function wing(give, s, a, y, z) {
-  const w = ease(0.64, 1.54, a) * ease(-1.24, -0.04, y) * ease(-1.39, -0.03, z);
+function wing(give, s, a, z) {
+  const w = ease(0.89, 1.45, a);
   const elbow = ease(1.14, 2.02, a);
   const wrist = ease(2.03, 2.95, a);
   const fan = ease(2.66, 3.94, a);
@@ -79,62 +135,84 @@ function wing(give, s, a, y, z) {
   for (const i of new Set([Math.floor(ray), Math.ceil(ray)])) give(`Ray${s}${i}`, w * fan * (1 - Math.abs(i - ray)));
   return w;
 }
-export function scaleWeights([x, y, z], _a, _b, _w, give) {
-  const s = x > 0 ? 'L' : 'R';
+export function scaleWeights([x, y, z], part, _b, _w, give) {
   const a = Math.abs(x);
-  const body = 1 - trail(x, y, z, give) - wing(give, s, a, y, z);
-  const leg = (z < -1.2 ? 'Hind' : 'Front') + s;
-  const foot = body * ease(-0.63, -1.64, y) * ease(0.24, 0.87, a);
-  const knee = ease(-1.32, -1.97, y);
-  const claw = ease(-2.21, -2.68, y);
+  const side = x > 0 ? 'L' : 'R';
+  const w = part === 1 ? wing(give, side, a, z) : trail(x, y, z, part, give);
+  const rear = part === 4;
+  const leg = rear ? `Hind${x > 0.65 ? 'L' : 'R'}` : `Front${side}`;
+  const foot = part >= 3 ? ease(rear ? -1.14 : -0.74, rear ? -1.87 : -1.61, y) : 0;
+  const knee = ease(-1.29, -1.99, y);
+  const claw = ease(-2.15, -2.62, y);
   give(leg, foot * (1 - knee));
   give(`Knee${leg}`, foot * knee * (1 - claw));
   give(`Claw${leg}`, foot * claw);
-  const w = body - foot;
-  const spine = ease(-0.33, -1.26, z);
-  const neck = ease(0.4, 0.88, z);
-  const chin = ease(0.82, 1.17, z);
-  const head = ease(1.1, 1.45, z);
-  const jaw = ease(1.09, 0.8, y) * ease(1.38, 1.69, z);
-  give('Chest', w * (1 - neck - spine));
-  give('Spine', w * spine);
-  give('Neck', w * neck * (1 - chin));
-  give('Throat', w * chin * (1 - head));
-  give('Head', w * head * (1 - jaw));
-  give('Jaw', w * jaw);
+  const base = 1 - w - foot;
+  const spine = ease(-0.39, -1.39, z);
+  const neck = ease(-0.36, 0.38, y) * ease(0.08, 0.68, z) * ease(0.95, 0.52, a);
+  const chin = ease(0.13, 0.74, y);
+  const head = ease(0.64, 1.19, y) + ease(1.29, 1.56, z) * (1 - ease(0.64, 1.19, y));
+  const jaw = ease(1.05, 0.83, y) * ease(1.41, 1.73, z);
+  give('Chest', base * (1 - neck - spine));
+  give('Spine', base * spine);
+  give('Neck', base * neck * (1 - chin));
+  give('Throat', base * neck * chin * (1 - head));
+  give('Head', base * neck * chin * head * (1 - jaw));
+  give('Jaw', base * neck * chin * head * jaw);
 }
-function soar(u, speed, breath) {
-  const ph = 2 * Math.PI * u;
-  const pulse = breath ? Math.sin(Math.PI * u) ** 2 : 0;
-  const out = {
-    Neck: [0.15 * pulse + 0.044 * Math.sin(ph)],
-    Throat: [0.16 * pulse],
-    Head: [0.093 * pulse - 0.038 * Math.sin(ph)],
-    Jaw: [0.34 * pulse + 0.022 * (1 + Math.cos(ph))],
-  };
-  for (const i of tail.keys())
-    out[`Tail${i}`] = [
-      0.018 * Math.sin(ph - i * 0.51),
-      0.068 * Math.cos(ph - i * 0.49),
-      0.016 * Math.sin(ph - i * 0.47),
+// Spread the downstroke, then fold the wrists on recovery. The claw tips trail the forearms.
+function beat(out, ph, hover, s, k) {
+  const wave = ph + 0.22 * Math.sin(ph + 0.63);
+  const arc = Math.cos(wave);
+  const recovery = Math.min(0, Math.sin(wave));
+  const lift = Math.cos(wave - 0.32);
+  out[`Wing${s}`] = [0.07 * lift, k * (-0.17 + 0.12 * arc), k * ((hover ? -0.4 : -0.55) + (hover ? 0.48 : 0.56) * arc)];
+  out[`Elbow${s}`] = [-0.13 * lift, k * (0.12 + 0.28 * recovery), k * (0.16 + 0.17 * lift)];
+  out[`Wrist${s}`] = [
+    0.095 * Math.sin(wave),
+    k * 0.32 * recovery,
+    k * (-0.06 + 0.27 * Math.cos(wave - 0.95) - 0.34 * recovery),
+  ];
+  for (let i = 0; i < 4; i++) {
+    const delay = 1.04 + (3 - i) * 0.16;
+    out[`Ray${s}${i}`] = [
+      0.052 * Math.sin(wave - delay),
+      k * (i - 1.5) * 0.036 * lift,
+      k * 0.12 * Math.cos(wave - delay),
     ];
-  for (const [j, s] of sides.entries()) {
-    const sign = j ? -1 : 1;
-    const beat = (d) => sign * speed * Math.sin(ph + 0.19 * Math.sin(ph) - d) * (1 - pulse * 0.54);
-    out[`Wing${s}`] = [0, 0, beat(0) * 0.37 + sign * 0.12 * pulse];
-    out[`Elbow${s}`] = [0, 0, beat(0.39) * 0.18];
-    out[`Wrist${s}`] = [0, 0, beat(0.83) * 0.32 - sign * 0.13];
-    for (let i = 0; i < 4; i++) out[`Ray${s}${i}`] = [0, beat(0.92) * 0.034 * (i - 1.5), beat(1.06 + i * 0.13) * 0.12];
-    for (const key of [`Front${s}`, `Hind${s}`]) {
-      out[key] = [0.1 + 0.05 * Math.sin(ph + sign)];
-      out[`Knee${key}`] = [0.13 * Math.cos(ph - 0.32)];
-      out[`Claw${key}`] = [-0.16 * Math.cos(ph - 0.65)];
-    }
   }
+  const drift = Math.cos(ph - 0.83 + k * 0.22);
+  out[`Front${s}`] = [(hover ? 0.37 : 0.76) + 0.062 * drift, 0, -k * 0.06];
+  out[`KneeFront${s}`] = [(hover ? 0.44 : 0.52) - 0.09 * drift];
+  out[`ClawFront${s}`] = [0.41 + 0.12 * drift];
+  out[`Hind${s}`] = [(hover ? 0.39 : 0.62) + 0.045 * drift, 0, k * 0.055];
+  out[`KneeHind${s}`] = [0.16 - 0.093 * drift];
+  out[`ClawHind${s}`] = [0.83 + 0.14 * drift];
+}
+const unwind = [0.18, 0.26, 0.37, 0.42, 0.41, 0.35, 0.22, 0.06];
+function soar(u, hover, breath) {
+  const ph = 2 * Math.PI * u;
+  const pulse = breath ? ease(0, 0.23, u) * ease(1, 0.69, u) : 0;
+  const pitch = hover ? 0.27 : 0.46;
+  const out = {
+    Neck: [pitch + 0.042 * Math.sin(ph) + 0.14 * pulse, -0.085, 0],
+    Throat: [0.18 + 0.05 * Math.sin(ph - 0.54) + 0.12 * pulse],
+    Head: [-pitch - 0.17 + 0.14 * pulse - 0.08 * Math.sin(ph - 0.32), 0.04 * Math.sin(ph)],
+    Jaw: [0.43 * pulse + 0.029 * (1 + Math.cos(ph))],
+  };
+  for (const i of tail.keys()) {
+    const t = ph - i * 0.59;
+    out[`Tail${i}`] = [
+      0.049 * Math.sin(t) + [0.07, 0.07, 0.08, 0.01, 0, 0, 0, 0][i],
+      unwind[i] + 0.067 * Math.cos(t),
+      0.046 * Math.cos(t - 0.73),
+    ];
+  }
+  for (const [j, s] of sides.entries()) beat(out, ph, hover, s, j ? -1 : 1);
   return out;
 }
 export const flight = [
-  ['Hover', 1.65, (u) => soar(u, 0.72, false)],
-  ['Fly', 1.16, (u) => soar(u, 1, false)],
-  ['Breath', 0.78, (u) => soar(u, 0.75, true)],
+  ['Hover', 1.65, (u) => soar(u, true, false)],
+  ['Fly', 1.16, (u) => soar(u, false, false)],
+  ['Breath', 0.78, (u) => soar(u, true, true)],
 ];

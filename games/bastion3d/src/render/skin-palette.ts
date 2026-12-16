@@ -20,6 +20,7 @@ import {
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { SOL_FLINCH } from '../data/pose.ts';
+import { CORPSE_SINK } from '../data/view.ts';
 import { ZSTATUS_POSE } from '../data/zombie-pose.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { GU } from './uniforms.ts';
@@ -131,7 +132,12 @@ export function skinPosition(tex: T.DataTexture, rate: number, zombie: boolean):
     const si = sin(xf.w);
     const yaw = (v: V) => vec3(co.mul(v.x).add(si.mul(v.z)), v.y, co.mul(v.z).sub(si.mul(v.x)));
     normalLocal.assign(yaw(n));
-    return yaw(effects(point, anim, zombie).toVar())
+    const sink = anim.y.equal(ANIM.die).select(anim.z.sub(CORPSE_SINK.after).max(0).mul(CORPSE_SINK.crowd), float(0));
+    return yaw(
+      effects(point, anim, zombie)
+        .sub(vec3(0, sink, 0))
+        .toVar(),
+    )
       .mul(sc)
       .add(xf.xyz);
   })();

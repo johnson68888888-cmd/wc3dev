@@ -43,21 +43,29 @@ export function loadWyrm(): Promise<void> {
     for (const name of ['Hover', 'Fly', 'Breath']) {
       const clip = T.AnimationClip.findByName(animations, name);
       if (!clip) throw Error(`Missing dragon clip ${name}`);
+      if (name === 'Breath') {
+        // The breath clip is self-contained for asset viewers. In game only its head chain overlays flight.
+        isolateBreath(clip);
+      }
       actions.push(mixer.clipAction(clip).play());
     }
   });
   return loaded;
 }
-export function poseWyrm(phase: number, breath: number, brightness: number, hover: boolean): void {
-  const hold = Math.sin(Math.PI * breath);
+export function poseWyrm(phase: number, breath: number, brightness: number, hover: number): void {
+  const hold = Math.sin(Math.PI * breath) ** 2;
   glow.value = brightness + 0.85 * hold;
   for (let i = 0; i < actions.length; i++) {
     const action = actions[i];
-    action.weight = i === 2 ? hold : i === Number(!hover) ? 1 - hold : 0;
+    action.weight = i === 2 ? Math.min(1, hold * 3) : i === 0 ? hover : 1 - hover;
     action.time = (i === 2 ? breath : phase % 1) * action.getClip().duration;
   }
   mixer.update(0);
 }
 export function mouthPosition(v: T.Vector3): void {
   socket.getWorldPosition(v);
+}
+export function isolateBreath(clip: T.AnimationClip): void {
+  clip.tracks = clip.tracks.filter((t) => /^(Neck|Throat|Head|Jaw)\./.test(t.name));
+  T.AnimationUtils.makeClipAdditive(clip);
 }

@@ -4,6 +4,10 @@ import { mouthPosition, poseWyrm, wyrmBody } from './wyrm-glb.ts';
 import { buildBreath, coreMat } from './wyrm-mats.ts';
 
 const duration = 0.78;
+export const strokeDuration = { hover: 1.65, fly: 1.16 };
+export function flightLift(ph: number): number {
+  return -0.245 * Math.cos(ph - 0.62) - 0.037 * Math.sin(ph * 2);
+}
 
 export function makeWyrmRig() {
   const root = new THREE.Group();
@@ -16,7 +20,7 @@ export function makeWyrmRig() {
   return { root, coreOrb, beams, breathK: breath.breathK };
 }
 type Rig = ReturnType<typeof makeWyrmRig>;
-export function flapWyrm(rig: Rig, ph: number, bt: number, glow: number, hover = false): void {
+export function flapWyrm(rig: Rig, ph: number, bt: number, glow: number, hover = 0): void {
   const f = Math.min(1, Math.max(0, bt / duration));
   poseWyrm(ph / (Math.PI * 2), f, glow, hover);
   rig.coreOrb.rotation.y = ph * 0.55;

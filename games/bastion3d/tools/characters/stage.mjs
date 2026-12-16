@@ -5,15 +5,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as T from 'three/webgpu';
 import { loadWyrm } from '../../src/boss/wyrm-glb.ts';
-import { aimBreath, flapWyrm, makeWyrmRig } from '../../src/boss/wyrm-motion.ts';
+import { aimBreath, flapWyrm, flightLift, makeWyrmRig, strokeDuration } from '../../src/boss/wyrm-motion.ts';
 import { Z_TRACKS } from '../../src/data/motion/tracks.ts';
-import { UDEF } from '../../src/data/units.ts';
-import { ZT } from '../../src/data/zombies.ts';
 import { installFigure } from '../../src/render/figure-glb.ts';
 import { GU } from '../../src/render/uniforms.ts';
 import { fireThrowPhase } from '../../src/units/firebearer-pose.ts';
 import { guardSwing } from '../../src/units/guard-pose.ts';
 import { shotEnvelope } from '../../src/units/soldier-pose.ts';
+import { tempo } from './footwork.mjs';
 import { lament } from './lament.mjs';
 import { cast, rigged } from './mocap.mjs';
 
@@ -70,8 +69,8 @@ function resize() {
 function reset() {
   const king = select.value === '19';
   const dragon = select.value === '09B';
-  controls.target.set(0, dragon ? 0 : king ? 1.38 : 1.12, dragon ? -1 : 0);
-  camera.position.set(...(dragon ? [8, 4, 18] : king ? [2.35, 2.3, 7.3] : [1.6, 1.66, 5.6]));
+  controls.target.set(0, dragon ? 0 : king ? 1.38 : 1.12, dragon ? -2.25 : 0);
+  camera.position.set(...(dragon ? [14, 6, 18] : king ? [2.35, 2.3, 7.3] : [1.6, 1.66, 5.6]));
   controls.update();
 }
 function choose(n) {
@@ -81,7 +80,6 @@ function choose(n) {
   pause.textContent = '暂停';
   for (const button of buttons) button.setAttribute('aria-pressed', String(Number(button.value) === mode));
 }
-const keys = { '00C': 'ranger', '01A': 'sniper', '02C': 'guardsman', '03C': 'firebearer' };
 const living = { '00C': 0, '01A': 1, '02C': 4, '03C': 3 };
 const styles = { '12C': 1, '13A': 2, '14B': 3, '15B': 4, '16C': 1, '17B': 2, '18C': 2, '19C': 2 };
 
@@ -92,12 +90,12 @@ async function buildActor(id) {
     const rig = makeWyrmRig();
     const group = new T.Group();
     group.add(rig.root, ...rig.beams);
-    return { group, rig, periods: [3.5, 2.4, 1, 5], contact: 0.55 };
+    return { group, rig, periods: [strokeDuration.fly, 2.4, 1, strokeDuration.hover], contact: 0.55 };
   }
   const crowd = new Crowd(new T.BoxGeometry(), new T.MeshBasicMaterial(), 1, { shadow: false });
   const undead = !(id in living);
   const style = styles[id] ?? 0;
-  const rate = undead ? ZT[style > 2 ? 0 : style].atk : UDEF[keys[id]].rate;
+  const { rate, walk } = tempo(id);
   const look = { rate, rim: [0.075, 0.09, 0.11], zombie: undead };
   await installFigure(crowd, models[id].url, look);
   const track = undead && id !== '19C' ? Number(id.slice(0, 2)) - 10 : 0;
@@ -109,7 +107,7 @@ async function buildActor(id) {
     group: crowd.group,
     track,
     seconds,
-    periods: [(Math.PI * 2) / (undead ? speeds[style] : 6), rate, 2.5, undead ? seconds : 6],
+    periods: [walk, rate, 2.5, undead ? seconds : 6],
     contact: 0.55,
   };
 }
@@ -147,7 +145,7 @@ function updateFigure({ crowd, style, undead, track, seconds }) {
   const m = crowd.next;
   m.x = m.y = m.z = m.yaw = 0;
   m.s = m.r = m.g = m.b = 1;
-  m.ph = time * (undead ? speeds[style] : 6);
+  m.ph = (time * Math.PI * 2) / actor.periods[0];
   m.mode = mode;
   m.mt = mode === 2 ? time % 2.5 : time;
   m.vr = 0;
@@ -162,16 +160,15 @@ function updateFigure({ crowd, style, undead, track, seconds }) {
 }
 function updateDragon() {
   const rig = actor.rig;
-  const ph = time * (mode === 0 ? 5.4 : 3.8);
+  const ph = (time * Math.PI * 2) / (mode === 0 ? strokeDuration.fly : strokeDuration.hover);
   const bt = mode === 1 ? (time % 2.4) - 0.93 : 1;
   const charge = mode === 1 ? Math.max(0, 1 - Math.abs(bt + 0.12) / 0.56) : 0;
-  rig.root.position.y = Math.sin(ph - 0.35) * 0.28 + charge * 0.28;
-  rig.root.rotation.x = 0.09 * Math.sin(ph - 0.5) - 0.13 * charge;
-  rig.root.rotation.z = 0.08 * Math.sin(ph * 0.44);
-  flapWyrm(rig, ph, bt, 1 + charge * 0.46, mode === 3);
+  rig.root.position.y = flightLift(ph) + charge * 0.28;
+  rig.root.rotation.x = 0.046 * Math.sin(ph - 0.5) - 0.13 * charge;
+  rig.root.rotation.z = 0.045 * Math.sin(ph);
+  flapWyrm(rig, ph, bt, 1 + charge * 0.46, Number(mode !== 0));
   aimBreath(rig, 0, -2.3, 4.25, bt);
 }
-const speeds = [4.2, 7.5, 3.2, 4.2, 4.2];
 let last = performance.now();
 function period() {
   return actor.periods?.[mode] ?? 3;

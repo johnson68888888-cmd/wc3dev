@@ -16,6 +16,7 @@ import { sight } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { fireThrowPhase } from '../units/firebearer-pose.ts';
 import { guardSwing } from '../units/guard-pose.ts';
+import { strikePhase } from '../units/soldier-pose.ts';
 import { UNIT_KEYS } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
 import { Z, zRowOf } from '../zombies/zombies.ts';
@@ -134,7 +135,7 @@ function drawSlot(
   m.s = def.sc * GV.perchScale;
   m.ph = 0;
   m.mode = wantAtk ? ANIM.attack : ANIM.idle;
-  m.mt = vShotAge[idx];
+  m.mt = strikePhase(vShotAge[idx], b.garCd[i] as number);
   m.vr = ((b.id * GV.vrBld + i * GV.vrSlot) % GV.vrMod) / GV.vrMod;
   m.r = def.tint[0];
   m.g = def.tint[1];

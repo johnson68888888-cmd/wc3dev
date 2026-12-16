@@ -10,10 +10,9 @@ import {
 import { GUARD_IDLE_POSE, GUARD_READY_POSE } from '../../src/data/hero-pose.ts';
 import { Z_TRACKS } from '../../src/data/motion/tracks.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, SOL_RECOIL } from '../../src/data/pose.ts';
-import { UDEF } from '../../src/data/units.ts';
-import { ZT } from '../../src/data/zombies.ts';
 import { motionKeys, sampleMotion } from '../../src/zombies/zombie-attack-pose.ts';
 import { digits, ease, sides } from './anatomy.mjs';
+import { footwork, tempo } from './footwork.mjs';
 import { lament } from './lament.mjs';
 
 const tau = 2 * Math.PI;
@@ -23,41 +22,64 @@ const mix = (a, b, k) =>
     [...new Set([...Object.keys(a), ...Object.keys(b)])].map((n) => [n, (a[n] ?? 0) * (1 - k) + (b[n] ?? 0) * k]),
   );
 const bell = (u, start, peak, end) => ease(start, peak, u) * ease(end, peak, u);
-const soldiers = ['ranger', 'sniper', 'guardsman', 'firebearer'];
 function guard(u, base) {
-  const wind = bell(u, 0.08, 0.37, 0.55);
-  const impact = bell(u, 0.37, 0.55, 0.89);
-  const p = mix(
-    mix(mix(base, GUARD_READY_POSE, bell(u, 0, 0.08, 1)), FOOTMAN_WIND_POSE, wind),
-    FOOTMAN_SLASH_POSE,
-    impact,
-  );
-  const drive = bell(u, 0.49, 0.61, 0.83);
-  p.twist += 0.16 * drive;
-  p.headY -= 0.19 * drive;
-  p.armR += 0.48 * drive;
-  p.hipY -= 0.024 * drive;
+  const ready = mix(base, GUARD_READY_POSE, bell(u, 0, 0.14, 1));
+  const raised = mix(ready, FOOTMAN_WIND_POSE, ease(0.14, 0.39, u));
+  const cut = {
+    ...FOOTMAN_SLASH_POSE,
+    armR: -1.47,
+    armRy: 0.25,
+    armRz: -0.34,
+    armLy: -0.16,
+    armLz: 0.35,
+    elbowL: -0.91,
+    armL: -0.74,
+  };
+  const p = mix(mix(raised, cut, ease(0.39, 0.55, u)), base, ease(0.63, 1, u));
+  const drive = bell(u, 0.53, 0.65, 0.86);
+  p.twist += 0.13 * drive;
+  p.headY -= 0.13 * drive;
+  p.armR += 0.65 * drive;
+  p.armRy += 0.23 * drive;
+  p.hipY -= 0.026 * drive;
   return p;
 }
 function toss(u, base) {
-  const p = mix(mix(base, FIRE_WIND_POSE, bell(u, 0.24, 0.46, 0.55)), FIRE_THROW_POSE, bell(u, 0.46, 0.55, 0.81));
-  const reach = bell(u, 0.48, 0.59, 0.74);
-  p.armR -= 0.22 * reach;
-  p.twist += 0.17 * reach;
-  p.elbowL -= 0.28 * reach;
-  p.headY -= 0.15 * reach;
+  const cock = mix(base, FIRE_WIND_POSE, ease(0.2, 0.445, u));
+  const release = {
+    ...FIRE_THROW_POSE,
+    armR: -1.93,
+    armRy: -0.12,
+    armRz: -0.18,
+    elbowR: -0.16,
+    lean: 0.27,
+    headX: -0.14,
+  };
+  const p = mix(mix(cock, release, ease(0.445, 0.55, u)), base, ease(0.62, 0.92, u));
+  const follow = bell(u, 0.55, 0.65, 0.86);
+  p.armR += 1.27 * follow;
+  p.armRy += 0.45 * follow;
+  p.twist += 0.15 * follow;
+  p.elbowL -= 0.19 * follow;
+  p.headY -= 0.14 * follow;
+  p.lean += 0.09 * follow;
   return p;
 }
 function marksman(u, base, rifle) {
   const R = SOL_RECOIL;
   const p = mix(base, rifle ? SOL_AIM_POSE.rifle : SOL_AIM_POSE.crossbow, bell(u, 0, 0.41, 1));
-  const kick = bell(u, 0.55, 0.575, rifle ? 0.75 : 0.69) * (rifle ? 1 : 0.55);
+  const kick = bell(u, 0.55, rifle ? 0.575 : 0.6, rifle ? 0.72 : 0.78) * (rifle ? 1 : 0.65);
   p.armR += R.armLift * kick;
   p.armL += R.armLift * kick;
   p.elbowR += R.elbowFlex * kick;
   p.elbowL += 0.7 * R.elbowFlex * kick;
   p.wpnRecoil = kick * (rifle ? R.kickRifle : R.kickCrossbow);
   p.lean += R.leanBack * kick;
+  const reset = bell(u, 0.68, 0.83, 1);
+  p.armR += reset * (rifle ? 0.21 : 0.14);
+  p.elbowR -= reset * 0.18;
+  p.twist += reset * (rifle ? 0.16 : -0.14);
+  p.headX += reset * (rifle ? 0.11 : 0.14);
   p.headX += R.headNod * kick;
   p.wpnX += R.wpnLift * kick;
   p.headY += bell(u, 0.68, 0.84, 1) * (rifle ? -0.12 : 0.21);
@@ -83,8 +105,6 @@ function living(i, u, attack) {
   const base = { ...[SOL_IDLE_POSE.crossbow, SOL_IDLE_POSE.rifle, GUARD_IDLE_POSE, FIRE_IDLE_POSE][i] };
   const p = attack ? [marksman, marksman, guard, toss][i](u, base, i === 1) : watch(i, u, base);
   p.headX -= [0.095, 0.11, 0.14, 0.115][i];
-  p.legLz = p.legSplay;
-  p.legRz = -p.legSplay;
   return p;
 }
 // Stride length, push-off, shoulder counter-swing, stance lean, left limp, trailing wrist, jaw opening.
@@ -111,26 +131,21 @@ const beats = [
   [0.23, 0.34, 0.16, 0.04, 0, 0.17, 0.06],
 ];
 function gait(i, u, p) {
-  const [step, knee, swing, lean, limp] = beats[i];
+  const [step, , swing, lean, limp] = beats[i];
   const a = tau * u;
   const s = sin(a);
   const rise = cos(2 * a);
   for (const [j, side] of sides.entries()) {
     const ph = a + j * Math.PI;
-    const w = j ? 1 : 1 - limp;
-    p[`leg${side}`] = -step * sin(ph) * w - 0.048;
-    p[`knee${side}`] = 0.064 + knee * max(0, cos(ph - 0.21)) ** 2 * w;
     p[`arm${side}`] = (p[`arm${side}`] ?? 0) + swing * sin(ph - 0.19) * (i === 3 && j ? 0.17 : 1);
     p[`elbow${side}`] = (p[`elbow${side}`] ?? 0) - 0.21 * swing * max(0, -sin(ph));
-    p[`leg${side}z`] = j ? -0.049 : 0.049;
   }
   p.lean = lean + 0.027 * rise;
   p.twist = (p.twist ?? 0) + s * (0.083 + step * 0.17);
   p.headY = (p.headY ?? 0) - 0.11 * s;
   p.headX = (p.headX ?? 0) - 0.024 * rise;
   p.roll = 0.04 * s + 0.15 * limp;
-  p.hipY = -0.025 - step * 0.065 * (1 - rise) - 0.025 * s * limp;
-  p.hipX = 0.031 * cos(a);
+  p.hipX = 0.026 * s + limp * 0.028 * cos(a);
   return p;
 }
 function limbs(out, p, i, mode, u, s, j) {
@@ -187,13 +202,13 @@ function articulate(p, i, mode, u) {
     wpnRecoil = 0,
   } = p;
   const drive = mode === 1 ? bell(u, 0.38, 0.55, 0.78) : 0;
-  const fall = mode === 2 ? ease(0.07, 0.59, u) : 0;
+  const fall = mode === 2 ? ease(0.12, 0.65, u) ** 1.65 : 0;
   const shift = new Vector3(0, wpnRecoil, 0).applyQuaternion(
     new Quaternion().setFromEuler(new Euler(wpnX, wpnY, wpnZ, 'YZX')),
   );
   const wave = sin(tau * u);
   const out = {
-    Root: [-1.53 * fall, 0, 0, 'YXZ', [0, 0.16 * fall - 0.72 * ease(0.77, 1, u) * Number(mode === 2), 0]],
+    Root: [-1.546 * fall, 0, 0, 'YXZ', [0, (i >= 13 ? 0.235 : 0.14) * fall, 0]],
     Pelvis: [0, 0, 0, 'YXZ', [hipX, hipY, 0.055 * drive]],
     Spine: [lean * 0.69, twist * 0.57, roll * 0.61, 'YZX'],
     Chest: [lean * 0.31, twist * 0.43, roll * 0.39, 'YZX'],
@@ -206,27 +221,52 @@ function articulate(p, i, mode, u) {
   for (const [j, s] of sides.entries()) limbs(out, p, i, mode, u, s, j);
   return out;
 }
+function collapse(i, u, rest) {
+  const sign = i % 2 ? -1 : 1;
+  const buckle = bell(u, 0.015, 0.24, 0.61);
+  const brace = bell(u, 0.1, 0.42, 0.7);
+  const p = mix(
+    rest,
+    {
+      armLz: 0.57,
+      armRz: -0.48,
+      armL: -0.44,
+      armR: -0.21,
+      elbowL: -0.22,
+      elbowR: -0.17,
+      kneeL: 0.32,
+      kneeR: 0.21,
+      legL: -0.18,
+      legR: -0.13,
+      headX: 0.12,
+      twist: sign * 0.16,
+    },
+    ease(0, 0.6, u),
+  );
+  p.hipY = (p.hipY ?? 0) - 0.126 * buckle;
+  p.kneeL = (p.kneeL ?? 0) + 0.81 * buckle;
+  p.kneeR = (p.kneeR ?? 0) + 0.59 * buckle;
+  p.legL = (p.legL ?? 0) - 0.49 * buckle;
+  p.legR = (p.legR ?? 0) - 0.34 * buckle;
+  p.lean = (p.lean ?? 0) + 0.31 * buckle - 0.16 * brace;
+  p.roll = (p.roll ?? 0) + 0.18 * sign * brace;
+  p.armL -= 0.63 * brace;
+  p.armR -= 0.52 * brace;
+  p.headX += 0.17 * buckle - 0.24 * bell(u, 0.48, 0.65, 0.77);
+  return articulate(p, i, 2, u);
+}
 export function performanceFor(id) {
   const i = Number(id.slice(0, 2));
   const actor = i === 19 ? lament : Z_TRACKS[i - 10];
-  const rate = actor ? ZT[[12, 16].includes(i) ? 1 : [13, 17, 18, 19].includes(i) ? 2 : 0].atk : UDEF[soldiers[i]].rate;
+  const { rate, walk } = tempo(id);
   const idle = actor ? motionKeys(actor.rest, actor.idle) : null;
   const attack = actor ? motionKeys(actor.rest, actor.attack) : null;
   const rest = () => (actor ? { ...actor.rest } : living(i, 0, false));
+  const pose = (p, mode, u) => footwork(id, mode, u, articulate(p, i, mode, u));
   return [
-    ['Idle', actor?.seconds ?? 6, (u) => articulate(actor ? sampleMotion(idle, u) : living(i, u, false), i, 3, u)],
-    ['Walk', 1, (u) => articulate(gait(i, u, rest()), i, 0, u)],
-    ['Attack', rate, (u) => articulate(actor ? sampleMotion(attack, u) : living(i, u, true), i, 1, u)],
-    [
-      'Die',
-      1,
-      (u) =>
-        articulate(
-          mix(rest(), { armLz: 0.56, armRz: -0.34, kneeL: 0.43, kneeR: 0.25, headX: 0.24 }, ease(0, 0.49, u)),
-          i,
-          2,
-          u,
-        ),
-    ],
+    ['Idle', actor?.seconds ?? 6, (u) => pose(actor ? sampleMotion(idle, u) : living(i, u, false), 3, u)],
+    ['Walk', walk, (u) => pose(gait(i, u, rest()), 0, u)],
+    ['Attack', rate, (u) => pose(actor ? sampleMotion(attack, u) : living(i, u, true), 1, u)],
+    ['Die', 1, (u) => collapse(i, u, rest())],
   ];
 }

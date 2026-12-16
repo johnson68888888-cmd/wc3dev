@@ -40,7 +40,7 @@ import { selectionRing } from './selection-ring.ts';
 import { loadSoldierFigures } from './soldier-glb.ts';
 import { soldierMat } from './soldier-mat.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
-import { shotEnvelope } from './soldier-pose.ts';
+import { shotEnvelope, strikePhase } from './soldier-pose.ts';
 import { torchFrame } from './soldier-torch.ts';
 import { SOL, type Soldier } from './units.ts';
 
@@ -179,7 +179,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
   ringN.own = ringN.ai = ringN.enemy = 0;
   footstepsFrame();
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, dt, a, lag);
-  wyrmRender(dt, a);
+  wyrmRender(gdt, a);
   garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
   if (sel.bs.size) sel.bs.forEach(buildingRing);
   zombieRing(a);
@@ -229,8 +229,7 @@ function crowdDraw(
   m.mode = s.mode;
   // The actual cooldown includes temporary haste. Hold just before contact while waiting for aim.
   const elapsed = Math.max(0, s.shotT - lag);
-  const period = Math.max(0.001, s.shotT + Math.max(0, s.cd));
-  m.mt = s.mode === ANIM.die ? Math.max(0, s.mt - lag) : (Math.min(0.999, elapsed / period) + 0.55) % 1;
+  m.mt = s.mode === ANIM.die ? Math.max(0, s.mt - lag) : strikePhase(s.shotT, s.cd, lag);
   m.vr = s.vr;
   m.r = t[0];
   m.g = t[1];

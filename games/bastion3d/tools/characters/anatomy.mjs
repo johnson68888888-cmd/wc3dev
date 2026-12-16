@@ -11,7 +11,7 @@ export function ease(a, b, v) {
   return x * x * (3 - 2 * x);
 }
 const heavy = new Set(['13A', '17B', '18C', '19C']);
-const pivots = (id) => (heavy.has(id) ? FPIV : id === '02C' ? GUARD_RIG.piv : FIG_PIV);
+export const pivots = (id) => (heavy.has(id) ? FPIV : id === '02C' ? GUARD_RIG.piv : FIG_PIV);
 // Measure narrow or offset hands on each side independently. Glove fingers share the nearest two bands.
 function palm(data, i) {
   const points = [];

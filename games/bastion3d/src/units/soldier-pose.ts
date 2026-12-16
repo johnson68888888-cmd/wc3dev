@@ -247,3 +247,9 @@ export function shotEnvelope(st: number, rifle: boolean): number {
   const ease = Math.sin(Math.PI * u);
   return kick * (1 - u) - ease * ease * (rifle ? 0.5 : 0.32);
 }
+
+/** Map both field and garrison cooldowns to contact at 55% of the baked attack. */
+export function strikePhase(age: number, remaining: number, lag = 0): number {
+  const period = Math.max(0.001, age + Math.max(0, remaining));
+  return (Math.min(0.999, Math.max(0, age - lag) / period) + 0.55) % 1;
+}
