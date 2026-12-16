@@ -14,3 +14,7 @@ Read before writing tests or changing what a game builds.
 - `npm run build` outputs one single-file `dist/<game>.html` per game, which opens directly or publishes as a Claude
   Artifact.
 - One commit does one thing; its message says what changed and why (later sessions learn the history from `git log`).
+- For Codex's own commits, set the Git author and committer to `Codex <noreply@openai.com>` for that command.
+  Use the selected model label shown in Codex for the `Co-Authored-By` name, for example
+  `Co-Authored-By: Codex GPT-6.3 Astra Max <noreply@openai.com>`. Omit the model if its label is unknown.
+  Keep the user's Git configuration and other contributors' attribution intact.
