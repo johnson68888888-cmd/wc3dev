@@ -13,6 +13,7 @@ import {
   max,
   positionGeometry,
   positionLocal,
+  positionView,
   pow,
   sin,
   smoothstep,
@@ -89,6 +90,9 @@ function additiveMat(): THREE.MeshBasicNodeMaterial {
   return m;
 }
 
+// Keep the pickup rune and gem readable at close range without a full-height flare over the combatants.
+const beamGain = smoothstep(float(22), float(43), length(positionView)).mul(0.945).add(0.055);
+
 /** Outer flared energy pillar: dual helical rising ribbons + shimmering upward motes. */
 export function lootBeamMat(meta: Attr): THREE.MeshBasicNodeMaterial {
   const m = additiveMat();
@@ -110,6 +114,7 @@ export function lootBeamMat(meta: Attr): THREE.MeshBasicNodeMaterial {
     .mul(ribbon.add(mote.mul(1.4)))
     .mul(pulse)
     .mul(V.beamAlpha)
+    .mul(beamGain)
     .mul(float(0.75).add(tier.mul(1.15)));
   m.colorNode = vec4(k, k, k, 1);
   return m;
@@ -124,6 +129,7 @@ export function lootCoreMat(meta: Attr): THREE.MeshBasicNodeMaterial {
   const k = safePow(u.y.oneMinus(), 2.1)
     .mul(streak)
     .mul(LOOT_STYLE.coreAlpha)
+    .mul(beamGain)
     .mul(float(0.9).add(info.y.mul(1.6)));
   m.colorNode = vec4(k, k, k, 1);
   return m;

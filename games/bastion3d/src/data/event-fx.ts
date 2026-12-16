@@ -1,5 +1,7 @@
 // Event presentation numbers: one effect recipe per sim event (present.ts plays them), the picks between them, timing.
 
+import { BOSS_DEF } from './zombies.ts';
+
 /** One effect bundle at an event's point. Heights (blood / sparks / flash y) are m above the height it is played at;
  *  the shock ring size is multiplied by the size it is played with. Every part is optional. */
 export interface FxRecipe {
@@ -65,9 +67,9 @@ export const EVENT_FX = {
   bossImpact: {
     crack: 1,
     crater: 3.4,
-    shock: [9, true],
+    shock: [BOSS_DEF.impactR, false],
     debris: [18, 7, 0.16],
-    dust: [50, 4, 1.3, 2],
+    dust: [26, 4, 1.05, 1.2],
     sparks: [0.3, 30, 7],
     flash: [1.5, 60],
     sound: 'slam',

@@ -1,5 +1,6 @@
 // A single warmed, alpha-blended mesh for the blademaster's ink, gilded edge and split filaments.
 import * as THREE from 'three/webgpu';
+import { strokeMaterial } from '../fx/strike-batch.ts';
 import { scene } from '../render/render.ts';
 
 const steps = 48;
@@ -33,14 +34,7 @@ for (let k = 0; k < limit; k++)
       indices.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
     }
 geometry.setIndex(indices);
-const material = new THREE.MeshBasicNodeMaterial({
-  vertexColors: true,
-  transparent: true,
-  side: THREE.DoubleSide,
-  depthWrite: false,
-  fog: false,
-});
-material.forceSinglePass = true;
+const material = strokeMaterial();
 export const sunlight = new THREE.Mesh(geometry, material);
 sunlight.visible = false;
 sunlight.name = 'Sunlit strokes';

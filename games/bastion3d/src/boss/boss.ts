@@ -14,12 +14,12 @@ import { fNext } from '../world/flow.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
 import { zBldPow, zEmpower } from '../zombies/zombie-power.ts';
 import { distToCell, Z, ZSTATE, zEach, zRowOf, zSpawn } from '../zombies/zombies.ts';
+import { aftershock, slamPoint } from './boss-echo.ts';
 import { BOSS, bossPace, bossPlay } from './boss-state.ts';
 import { trampleTrees } from './tree-crush.ts';
 
 function impact(i: number): void {
-  const x = Z.x[i] + Math.sin(Z.yaw[i]) * D.reach;
-  const z = Z.z[i] + Math.cos(Z.yaw[i]) * D.reach;
+  const { x, z } = slamPoint(i);
   EV.emit(E.bossImpact, x, 0, z);
   trampleTrees(x, z, Z.f[i]);
   const r2 = D.impactR * D.impactR;
@@ -43,7 +43,9 @@ function roar(i: number): void {
 }
 /** Advances the current act; attack and roar fire once at their moment. */
 function advance(i: number, dt: number): void {
+  const prev = BOSS.t;
   BOSS.t += dt;
+  if (BOSS.act === 'attack' && BOSS.phase >= 2 && prev < BP.echoAt && BOSS.t >= BP.echoAt) aftershock(i);
   if (BOSS.fired) return;
   if (BOSS.act === 'attack' && BOSS.t >= D.impactAt) {
     BOSS.fired = true;

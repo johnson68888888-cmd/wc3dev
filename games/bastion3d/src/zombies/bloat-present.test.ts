@@ -1,7 +1,10 @@
 // Presenting E.bloatBurst: the plain or burning recipe plays at the burst point, its shock ring sized by the radius.
 import { expect, test, vi } from 'vitest';
 import { EVENT_FX } from '../data/event-fx.ts';
+import { ZRANK } from '../data/zombies.ts';
 
+const strokes = vi.fn();
+vi.mock('../fx/siege-strokes.ts', () => ({ strikeFx: strokes }));
 const played: unknown[][] = [];
 vi.mock('../fx/fx-play.ts', () => ({ play: (...a: unknown[]) => played.push(a) }));
 
@@ -20,4 +23,11 @@ test('bloatBurst plays the plain recipe, or the burning one with flames, at the 
   ]);
   expect(EVENT_FX.bloatBurstBurning).toHaveProperty('embers');
   expect(EVENT_FX.bloatBurst).not.toHaveProperty('embers');
+  expect(strokes).not.toHaveBeenCalled();
+});
+
+test('the rank effect keeps position, facing and actor scale in the proper slots', () => {
+  const strike = PLAY_ON.find(([k]) => k === E.rankStrike)?.[1];
+  strike?.(11, 0.3, -2, 1.8, ZRANK.champion);
+  expect(strokes).toHaveBeenCalledWith(ZRANK.champion, 11, -2, 0.3, 1.8);
 });

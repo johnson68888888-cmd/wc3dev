@@ -9,7 +9,7 @@ import { HORDE_DUST } from '../data/horde-dust.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
 import { ZSTATUS_POSE, ZSTYLE } from '../data/zombie-pose.ts';
-import { guardOffset, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { guardOffset, guardReach, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { fxDust, R } from '../fx/particles.ts';
 import { Silk } from '../fx/silk.ts';
@@ -168,7 +168,7 @@ function zVariant(type: number, i: number): number {
 }
 
 function armed(rank: number): boolean {
-  return rank === ZRANK.elite || rank === ZRANK.champion;
+  return rank !== ZRANK.none && rank !== ZRANK.bloat;
 }
 /** Motion style (ZSTYLE) packed into aBlend.y so each zombie archetype walks and attacks distinctly. */
 function zombieStyle(type: number, rank: number): number {
@@ -230,7 +230,7 @@ function zDraw(i: number): void {
   m.b0 = dead ? 0 : Math.max(0, 1 - (G.time - fv.lag - Z.hitT[i]) / ZV.flashT);
   m.b1 = zombieStyle(type, Z.rank[i]);
   m.b2 = zombieStatusPose(i, dead);
-  if (track === 8 && m.mode === ANIM.attack && !dead && d2 < fv.far2) spit(i, x, y, z, m.yaw, mt);
+  if (track === 8 && m.mode === ANIM.attack && !dead && d2 < fv.far2) spit(i, x, y, z, m.yaw, m.mt);
   cr.add();
   if (!dead && barShown(i)) hpPush(x, g + barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);
 }
@@ -238,12 +238,13 @@ function zDraw(i: number): void {
 function spit(i: number, x: number, y: number, z: number, yaw: number, mt: number): void {
   const type = ZT[Z.type[i]];
   const target = SOL[Z.tgt[i]];
-  const phase = (mt / type.atk + Z.vr[i]) % 1;
-  const reach = type.rad + ZOMBIE.reachSoldier;
+  const phase = (mt / type.atk + guardOffset(Z.rank[i], Z.vr[i])) % 1;
+  const reach = guardReach(Z.rank[i], Z.sc[i], type.rad);
   const close = target?.alive && (target.x - x) ** 2 + (target.z - z) ** 2 < (reach + 0.2) ** 2;
-  const tx = close ? lerp(target.px, target.x, fv.a) : x + Math.sin(yaw) * reach;
-  const tz = close ? lerp(target.pz, target.z, fv.a) : z + Math.cos(yaw) * reach;
-  silk.cast(phase, x, y, z, yaw, Z.sc[i], tx, groundY(tx, tz) + (close ? target.def.sc : 1), tz);
+  if (!close) return;
+  const tx = lerp(target.px, target.x, fv.a);
+  const tz = lerp(target.pz, target.z, fv.a);
+  silk.cast(phase, x, y, z, yaw, Z.sc[i], tx, groundY(tx, tz) + target.def.sc, tz);
 }
 
 /** Health bar setting: all zombies, recently hit hurt ones, or none (hero only). */

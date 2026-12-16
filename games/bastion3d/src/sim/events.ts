@@ -189,6 +189,10 @@ export const E = {
   heroChoice: 92,
   /** v = situation, id = most threatened side */
   situation: 93,
+  /** x,z = actual contact, y = yaw, v = attacker scale, id = rank. */
+  rankStrike: 94,
+  /** x,z = fist contact, v = outer rim of the delayed shock. */
+  bossEcho: 95,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

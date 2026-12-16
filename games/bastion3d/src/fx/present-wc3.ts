@@ -17,6 +17,7 @@ import { E } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hitstopTrigger } from './hitstop.ts';
+import { strikeFx } from './siege-strokes.ts';
 
 /** A frost knight cast begins: its circle opens while the hero winds up. */
 export function lichChargeFx(key: string, x: number, z: number): void {
@@ -64,15 +65,16 @@ export const WC3_ON: readonly [number, OnEvent][] = [
       hitstopTrigger(0.06);
       play(EVENT_FX.bossRoar, x, 0, z);
       play(EVENT_FX.dawnCast, x, 0, z, 8);
-      const sub = phase === 2 ? '召唤暗夜精锐 · 解锁裂地冲锋' : '移速攻速飙升 · 释放死亡新星';
+      const sub = phase === 2 ? '召唤暗夜精锐 · 裂地冲锋与余震' : '移速攻速飙升 · 释放死亡新星';
       showBanner({ kicker: '尸王狂怒', title: `尸王第 ${phase} 阶段`, elites: [], filler: sub });
       msg(`尸王进入第 ${phase} 阶段：${sub}！`, 'bad');
     },
   ],
   [
     E.bossNova,
-    (x, _y, z, r) => {
-      play(EVENT_FX.bossImpact, x, 0, z, r / 9);
+    (x, _y, z) => {
+      play(EVENT_FX.bossImpact, x, 0, z);
+      strikeFx(E.bossNova, x, z);
       msg('尸王释放了死亡新星！', 'warn');
     },
   ],

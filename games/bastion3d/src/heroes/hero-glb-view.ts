@@ -195,7 +195,7 @@ function fillInput(key: GlbHeroKey, s: Soldier, speed: number): void {
     inp.castT = G.time;
     return;
   }
-  inp.cast = s.alive && s.def.hero ? heroCastMode() : -1;
+  inp.cast = s.alive && s.slot === G.hero.slot && s.def.hero ? heroCastMode() : -1;
   inp.castT = heroCastTime();
 }
 

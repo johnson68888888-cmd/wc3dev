@@ -71,6 +71,7 @@ import { MAP_ON } from './present-map.ts';
 import { PLAY_ON } from './present-play.ts';
 import { RANK_ON } from './present-rank.ts';
 import { lichCastFx, lichChargeFx, WC3_ON } from './present-wc3.ts';
+import { clearStrikes } from './siege-strokes.ts';
 
 let lastRiseMsg = -99;
 let wallDust = 0;
@@ -285,6 +286,7 @@ export function presentReset(): void {
   EV.clear();
   heroCastReset();
   hitstopReset();
+  clearStrikes();
   skillFxReset();
   lichFxReset();
   meltReset();

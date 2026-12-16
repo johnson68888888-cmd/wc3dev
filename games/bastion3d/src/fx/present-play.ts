@@ -2,9 +2,18 @@
 import { EVENT_FX } from '../data/event-fx.ts';
 import { E } from '../sim/events.ts';
 import { type OnEvent, play } from './fx-play.ts';
+import { strikeFx } from './siege-strokes.ts';
 
 export const PLAY_ON: readonly [number, OnEvent][] = [
-  [E.bossImpact, (x, _y, z) => play(EVENT_FX.bossImpact, x, 0, z)],
+  [
+    E.bossImpact,
+    (x, _y, z) => {
+      play(EVENT_FX.bossImpact, x, 0, z);
+      strikeFx(E.bossImpact, x, z);
+    },
+  ],
+  [E.bossEcho, (x, _y, z) => strikeFx(E.bossEcho, x, z)],
+  [E.rankStrike, (x, yaw, z, scale, rank) => strikeFx(rank, x, z, yaw, scale)],
   [E.bossRoar, () => play(EVENT_FX.bossRoar, 0, 0, 0)],
   [
     E.bloatBurst,

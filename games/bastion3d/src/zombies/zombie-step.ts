@@ -11,12 +11,13 @@ import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { blowOn } from '../units/combat-stats.ts';
 import { SOL, type Soldier } from '../units/units.ts';
-import { fDist, fNext } from '../world/flow.ts';
+import { fDist, fNext, losFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
 import { zombieSlope } from '../world/slope-speed.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { marchNest } from './nest-march.ts';
+import { ramContact, rankBurst } from './rank-burst.ts';
 import { HOLD, SQUADS } from './squads.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { zombieMove } from './zombie-move.ts';
@@ -152,7 +153,8 @@ function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolea
   const ex = tg.x - Z.x[i];
   const ez = tg.z - Z.z[i];
   const d = hypot(ex, ez) + 1e-6;
-  if (d < guardReach(Z.rank[i], Z.sc[i], T.rad)) steer.atkU = tg;
+  if (d < guardReach(Z.rank[i], Z.sc[i], T.rad) && (Z.rank[i] !== ZRANK.leader || losFree(Z.x[i], Z.z[i], tg.x, tg.z)))
+    steer.atkU = tg;
   else {
     const c = stuckAt(i, T, tg);
     if (c >= 0) {
@@ -251,11 +253,16 @@ function attack(i: number, dt: number, T: ZombieType): void {
   const u1 = (Z.mt[i] / T.atk + phase) % 1;
   if (u0 < ZOMBIE.hitAt && (u1 >= ZOMBIE.hitAt || u1 < u0)) {
     if (steer.atkU) {
-      blowOn(steer.atkU, T.dmg * zPow(i), T.atkType, Z.f[i]);
+      const damage = T.dmg * zPow(i);
+      if (rank) rankBurst(i, steer.atkU, damage, T.atkType);
+      blowOn(steer.atkU, damage, T.atkType, Z.f[i]);
       frostArmorHit(steer.atkU, i);
-    } else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key), T.atkType, Z.f[i]);
+    } else if (steer.atkB?.alive) {
+      ramContact(i, steer.atkB);
+      bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key), T.atkType, Z.f[i]);
+    }
   }
-  const brake = rank === ZRANK.elite || rank === ZRANK.champion ? 0 : ZOMBIE.atkBrake;
+  const brake = rank && rank !== ZRANK.bloat ? 0 : ZOMBIE.atkBrake;
   Z.vx[i] *= brake;
   Z.vz[i] *= brake;
 }
