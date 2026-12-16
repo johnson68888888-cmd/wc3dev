@@ -77,6 +77,10 @@ export function marchNest(i: number, st: Float64Array): boolean {
     Z.tgt[i] = campIntruder(i, b, T.defendR);
     if (Z.tgt[i] >= 0) return false;
   }
+  if (!s.hold && s.t >= 0 && G.time - s.t > T.march) {
+    Z.sq[i] = 0;
+    return false;
+  }
   if (!s.hold) return Z.tgt[i] < 0 && approach(i, s.side, st);
   Z.tgt[i] = -1;
   const dx = cellX(s.rally) - Z.x[i];

@@ -158,6 +158,13 @@ export const TROOPS = {
   rallyR: 3,
   defendT: 8,
   defendR: 18,
+  /** a nest under attack buys `guardPer` defenders a player soldier within RAISE.threatR m of it, at most `guardMax`
+   *  near it or on their way (ai/horde-guard.ts) */
+  guardPer: 1.5,
+  guardMax: 16,
+  /** a charged door group steers itself to the flank at most `march` s after it first came out; then it goes by the
+   *  ordinary chase like the wave (a jam behind a wall gap ends) */
+  march: 240,
   flank: 30,
   approach: 5,
   avoid: 19,

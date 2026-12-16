@@ -55,6 +55,17 @@ test('one group leaves together at size and approaches the selected flank', () =
   expect(sideOf(Z.x[j], Z.z[j])).toBe(s.side);
 }, 20000);
 
+test('a group still on its way long after it left drops its march and goes by plain chase', () => {
+  const { s, i } = muster();
+  const id = Z.id[i];
+  expect(runSim(T.wait, () => !s.hold)).toBe(true);
+  G.nextWave = 1e6;
+  G.spawnQ.length = 0;
+  G.time = s.t + T.march + 1;
+  runSim(0.2);
+  expect(Z.sq[Z.id.indexOf(id)]).toBe(0);
+});
+
 test('a short group waits from the first birth, then leaves on timeout', () => {
   const { s } = muster();
   G.spawnQ.length = 0;

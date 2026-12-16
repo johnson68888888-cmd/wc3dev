@@ -11,6 +11,7 @@ const CHECKS: Record<HordeCheck, (h: Horde) => boolean> = {
   poolWave: () => G.wave >= RAISE.poolWave,
   bred: (h) => h.mutations.length + h.research.length >= MUTATION_KEYS.length,
   final: () => G.wave >= G.rules.waves,
+  kingDown: () => G.bossDead,
 };
 
 /** The last phase whose checks all hold. */

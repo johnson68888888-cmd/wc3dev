@@ -57,11 +57,20 @@ function buyRounds(k: number, keep: number): void {
   }
 }
 
-/** Wave k is announced: the nests buy troops with the essence above what the horde keeps for building. */
+/** Wave k is announced: the nests buy troops with the essence above what the horde keeps for building; for the final
+ *  wave it keeps nothing (no nest grows after it). */
 export function nestTroops(k: number): void {
   const h = horde();
   if (!h?.full) return;
-  buyRounds(k, hordeReserve());
+  buyRounds(k, k >= G.rules.waves ? 0 : hordeReserve());
+}
+
+/** Up to n troops out of nest's door now, while essence lasts above `keep`; false once it ran out. */
+export function buyAt(nest: Building, n: number, keep: number): boolean {
+  slots.length = 0;
+  const pool = hasPool(nest);
+  for (let k = 0; k < n; k++) if (!buy(nest, pool, G.wave, G.time + k * 0.3, keep)) return false;
+  return true;
 }
 
 /** Essence piled up past TROOPS.surge over the reserve (no warning left to spend it, as after the final wave) goes
@@ -70,6 +79,11 @@ export function surge(): void {
   const h = horde();
   if (!h?.full || !G.night || G.over || !hordeMay('surge')) return;
   if (wallet(H).essence < hordeReserve() + planRow().surge) return;
-  buyRounds(G.wave, hordeReserve());
+  raid(hordeReserve());
+}
+
+/** All essence above `keep` into troops from every nest's door, charging at once. */
+export function raid(keep: number): void {
+  buyRounds(G.wave, keep);
   G.spawnQ.sort((a, b) => a.t - b.t);
 }
