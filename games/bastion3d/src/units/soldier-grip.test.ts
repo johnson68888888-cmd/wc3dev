@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
+  AnimationClip,
   AnimationMixer,
   Box3,
   Group,
@@ -90,6 +91,30 @@ test.each([
       gap = Math.max(gap, left.pose(cradle).distanceTo(right.pose(support)));
     }
     expect(gap, clip.name).toBeLessThan(0.001);
+    action.stop();
+  }
+});
+
+test('the ranger loads the knees over the same two planted feet at idle and through release', async () => {
+  const { scene, animations } = await rig('ranger-unit');
+  const mixer = new AnimationMixer(scene);
+  const feet = ['FootL', 'FootR', 'LeftToeBase', 'RightToeBase'].map((name) => {
+    const bone = scene.getObjectByName(name);
+    if (!bone) throw Error(name);
+    return bone;
+  });
+  let stance: Vector3[] | undefined;
+  for (const name of ['Idle', 'Attack']) {
+    const clip = AnimationClip.findByName(animations, name);
+    if (!clip) throw Error(name);
+    const action = mixer.clipAction(clip).setLoop(LoopOnce, 1).play();
+    action.clampWhenFinished = true;
+    for (const time of clip.tracks[0].times) {
+      mixer.setTime(time);
+      const pose = feet.map((foot) => foot.getWorldPosition(new Vector3()));
+      stance ??= pose;
+      for (const [i, ankle] of pose.entries()) expect(ankle.distanceTo(stance[i])).toBeLessThan(0.001);
+    }
     action.stop();
   }
 });

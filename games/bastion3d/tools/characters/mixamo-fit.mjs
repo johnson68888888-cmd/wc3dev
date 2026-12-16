@@ -41,6 +41,34 @@ export function bend(rig, f, parts, target, pole) {
   world(rig, f, parts[1], turn(pos(c).sub(pos(b)), line.multiplyScalar(distance).sub(v), b));
   world(rig, f, parts[2], q);
 }
+// Both clips blend in the GPU palette. Share one planted stance and absorb the release at the knees.
+export function plantRanger(rig, idle, attack) {
+  const rest = idle.frames[0];
+  apply(rig, rest);
+  const anchors = ['Left', 'Right'].map((s) => {
+    const chain = ['UpLeg', 'Leg', 'Foot'].map((k) => s + k);
+    const foot = rig.byName.get(chain[2]);
+    return { chain, at: pos(foot), orientation: rot(foot), toe: `${s}ToeBase` };
+  });
+  for (const take of [idle, attack]) {
+    for (const [i, f] of take.frames.entries()) {
+      const t = i / (take.frames.length - 1);
+      const load = Math.sin(Math.PI * t) ** 2;
+      const recoil = Math.exp(-(((t - ZOMBIE.hitAt - 0.065) / 0.085) ** 2));
+      const fire = take === attack;
+      f.at.copy(rest.at);
+      f.at.y -= fire ? load * (0.013 + 0.011 * recoil) : 0.005 * load;
+      f.at.z += fire ? load * (0.019 - 0.042 * recoil) : 0.003 * Math.sin(2 * Math.PI * t);
+      f.pose.get('Hips').slerp(rest.pose.get('Hips'), 0.72);
+      apply(rig, f);
+      for (const { chain, at, orientation, toe } of anchors) {
+        bend(rig, f, chain, at);
+        world(rig, f, chain[2], orientation);
+        f.pose.get(toe).copy(rest.pose.get(toe));
+      }
+    }
+  }
+}
 function contacts(rig, frames, side) {
   const toe = rig.byName.get(`${side}ToeBase`);
   const phases = frames.slice(0, 40).map((f) => {

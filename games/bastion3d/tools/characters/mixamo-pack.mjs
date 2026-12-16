@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Matrix4, Quaternion } from 'three/webgpu';
 import { ZOMBIE } from '../../src/data/zombies.ts';
 import { req } from './deps.mjs';
-import { apply, reach, seat, steps } from './mixamo-fit.mjs';
+import { apply, plantRanger, reach, seat, steps } from './mixamo-fit.mjs';
 import { grips } from './mixamo-grip.mjs';
 import { buildRig } from './mixamo-mesh.mjs';
 import { dir, io, loadTake, output, rot } from './mixamo-source.mjs';
@@ -107,6 +107,7 @@ async function build(id) {
     rig.bindHands = new Map(['Left', 'Right'].map((s) => [s, rot(rig.byName.get(`${s}Hand`))]));
   const takes = [];
   for (const clip of ['Idle', 'Walk', 'Attack', 'Die']) takes.push(await animate(rig, clip));
+  if (id === '00C') plantRanger(rig, takes[0], takes[2]);
   for (const take of takes) write(rig, take);
   seat(rig, takes[2]);
   await regalia(rig);

@@ -126,6 +126,8 @@ After the mode, pass individual IDs to Blender to convert just those files. Pass
 mixamo-pack for a partial crowd bake. Tune source windows in mixamo-takes, contacts in mixamo-fit and
 back limbs in mixamo-cloth. Set palm centres and finger curvature in mixamo-grip using the packed prop and
 the original hand mesh. Close the walk loop before solving both wrists. Check both sides in close-up, including
+the toes and ankles. For 00C, plantRanger fixes both feet to the first idle sample before the wrist solve.
+Repack with `node "$tools/mixamo-pack.mjs" $rt 00C`. Check the blend back to idle as well as
 the last stride and contact. Run soldier-grip.test.ts on the installed assets. Keep the mesh and pelvis at scene
 level in metres. Fold FBX parent transforms into the skeleton before baking. Each appearance uses one shared
 41-sample palette for Idle, Walk, Attack and Die. Keep the runtime instance buffers, proxy shadows and distant LODs.
