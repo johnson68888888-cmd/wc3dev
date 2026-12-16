@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   abs,
   attribute,
+  bumpMap,
   clamp,
   dot,
   fract,
@@ -32,6 +33,7 @@ interface FigureLook {
   rate?: number;
   rim: readonly [number, number, number];
   zombie?: boolean;
+  relief?: boolean;
 }
 
 function painted(
@@ -49,10 +51,18 @@ function painted(
     m.maskNode = pot.and(blend.z.greaterThanEqual(1)).and(blend.z.lessThan(2.82)).not();
   }
   map.anisotropy = 4;
-  const dye = attribute<'vec4'>('aTint', 'vec4').rgb;
+  const ornate = look.relief;
+  const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
+  // Preserve status tints. These large figures already carry their faction colours in the atlas.
+  const dye = ornate ? mix(vec3(1), tint, 0.32) : tint;
   const rgb = texture(map).rgb;
   const mr = texture(surface);
-  m.colorNode = opaque(rgb.mul(dye).mul(mix(1, WET_UNIT.dark, GU.uWet)));
+  if (ornate) {
+    surface.anisotropy = 4;
+    m.normalNode = bumpMap(mr.r, uniform(0.006));
+  }
+  const color = ornate ? pow(rgb, vec3(0.87)).mul(1.08) : rgb;
+  m.colorNode = opaque(color.mul(dye).mul(mix(1, WET_UNIT.dark, GU.uWet)));
   const metal = smoothstep(0.12, 0.9, mr.b);
   m.roughnessNode = clamp(mr.g.mul(mix(1, WET_UNIT.rough, GU.uWet)).mul(mix(1, 0.71, metal)), 0.23, 0.98);
   m.metalnessNode = mr.b.mul(0.88);
@@ -60,7 +70,9 @@ function painted(
   const flash = look.zombie
     ? uRgb(ZOMBIE_VIEW.flash).mul(attribute<'vec4'>('aBlend', 'vec4').x).mul(rim.mul(2).add(0.5))
     : vec3(0);
-  m.emissiveNode = uRgb(look.rim).mul(rim).add(flash).add(accents(rgb, look));
+  const edge = ornate ? vec3(0.082, 0.074, 0.067).mul(mix(0.34, 1.18, metal)) : uRgb(look.rim);
+  const glow = edge.mul(rim).add(flash).add(accents(rgb, look));
+  m.emissiveNode = ornate ? glow.add(color.mul(0.12)) : glow;
   return m;
 }
 
@@ -90,7 +102,7 @@ function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> 
   const purple = smoothstep(0.025, 0.16, rgb.b.sub(rgb.g));
   const green = smoothstep(0.025, 0.18, rgb.g.sub(rgb.r));
   const stain = key.equal(8).select(
-    vec3(1, 0.51, 0.12).mul(gold),
+    vec3(1, 0.58, 0.18).mul(gold).mul(0.55),
     key.equal(6).select(
       vec3(0.62, 0.19, 1).mul(purple),
       key.equal(4).select(

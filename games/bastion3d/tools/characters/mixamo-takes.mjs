@@ -20,7 +20,7 @@ const plan = {
   '17B': ['quiet', 'march', 'quiet', 'fall', 0.05, 0.41, 0.84, -0.04, 0.51],
   '18C': ['quiet', 'pace', 'quiet', 'die', 0.03, 0.33, 0.71, 0.03, 0.42],
 };
-export const actors = [...Object.keys(plan), '19C'];
+export const actors = [...Object.keys(plan), '10A', '19C'];
 const hit = ZOMBIE.hitAt;
 const smooth = (x) => {
   const v = Math.max(0, Math.min(1, x));

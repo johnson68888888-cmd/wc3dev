@@ -9,6 +9,7 @@ import ram from '../assets/models/ram.glb?url';
 import runner from '../assets/models/runner.glb?url';
 import walker from '../assets/models/walker-a.glb?url';
 import coat from '../assets/models/walker-b.glb?url';
+import { Z_TRACK_ID } from '../data/motion/tracks.ts';
 import { ZT } from '../data/zombies.ts';
 import { installFigure } from '../render/figure-glb.ts';
 
@@ -29,6 +30,7 @@ export async function loadCrowdModels(crowds: Crowd[][]): Promise<void> {
         return installFigure(crowds[t][i], url, {
           rate: ZT[t].atk,
           rim: rims[t],
+          relief: Z_TRACK_ID[t][i] >= 6,
           zombie: true,
         });
       }),

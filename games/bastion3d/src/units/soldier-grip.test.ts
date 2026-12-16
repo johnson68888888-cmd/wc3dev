@@ -1,7 +1,5 @@
 // Check the actual baked hands and rigid accessories, including the last stride before the loop seam.
-import { readFileSync } from 'node:fs';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
 import {
   AnimationClip,
   AnimationMixer,
@@ -9,7 +7,6 @@ import {
   Group,
   LoopOnce,
   Matrix4,
-  MeshBasicMaterial,
   Quaternion,
   SkinnedMesh,
   Vector3,
@@ -19,15 +16,8 @@ import { BOSS_GLB } from '../data/boss-glb.ts';
 import { GLB_HEROES } from '../data/hero-glb.ts';
 import { BOSS_DEF, ZOMBIE } from '../data/zombies.ts';
 import { mountProp, shapeClips } from '../heroes/clip-motion.ts';
+import { loadTestRig as rig } from './rig-fixture.ts';
 
-async function rig(name: string) {
-  const file = readFileSync(new URL(`../assets/models/${name}.glb`, import.meta.url));
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  loader.register(() => ({ name: 'geometry-only', loadMaterial: async () => new MeshBasicMaterial() }));
-  const { scene, animations } = await loader.parseAsync(Uint8Array.from(file).buffer, '');
-  scene.updateMatrixWorld(true);
-  return { scene, animations };
-}
 test('the king stays grounded and slams at the simulation epicentre', async () => {
   const { scene, animations } = await rig('plague-king');
   const bounds = new Box3().setFromObject(scene);

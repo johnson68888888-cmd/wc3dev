@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Matrix4, Quaternion } from 'three/webgpu';
 import { ZOMBIE } from '../../src/data/zombies.ts';
 import { req } from './deps.mjs';
+import { groundStrikes } from './ground-strikes.mjs';
 import { apply, plantRanger, reach, seat, steps } from './mixamo-fit.mjs';
 import { grips } from './mixamo-grip.mjs';
 import { buildRig } from './mixamo-mesh.mjs';
@@ -100,6 +101,12 @@ function settle(rig, frames, clip) {
 }
 async function build(id) {
   const name = figures[id][0];
+  if (id === '10A') {
+    const doc = await io.read(path.join(dir, 'TripoRig', '10A-Crowd.glb'));
+    await groundStrikes(doc, name);
+    await io.write(output(name), doc);
+    return;
+  }
   const doc = await io.read(path.join(dir, 'packed', `${name}.glb`));
   const rig = buildRig(doc, (await loadTake(id)).root, id);
   rig.grip = grips(rig);
@@ -111,6 +118,7 @@ async function build(id) {
   for (const take of takes) write(rig, take);
   seat(rig, takes[2]);
   await regalia(rig);
+  if (id !== '19C' && id !== '00C') await groundStrikes(doc, name);
   await doc.transform(prune({ keepAttributes: true, keepLeaves: true }));
   await io.write(output(name), doc);
   console.log(id, name, rig.bones.length);

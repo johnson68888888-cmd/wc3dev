@@ -82,17 +82,22 @@ export function diffuse(id, raw, index, slots) {
     }
     for (const n of nodes) n.value = n.next;
   }
-  relax(nodes);
+  relax(nodes, ['16C', '17B', '18C'].includes(id));
   for (const n of nodes) for (const i of n.rows) slots[i] = n.value;
 }
-function relax(nodes) {
+function limitJump(a, b, ceremonial) {
+  const length = Math.hypot(...a.p.map((v, i) => v - b.p[i]));
+  // Prevent stretching at sleeve seams on the larger figures.
+  return ceremonial && a.p[1] > 0.22 && a.p[1] < 0.82 ? 0.105 + 3.3 * length : 0.24 + 5 * length;
+}
+function relax(nodes, ceremonial) {
   for (let pass = 0; pass < 6; pass++) {
     for (const a of nodes)
       for (const b of a.near) {
         const delta = new Map(a.value);
         for (const [j, w] of b.value) delta.set(j, (delta.get(j) ?? 0) - w);
         const jump = [...delta.values()].reduce((t, v) => t + Math.abs(v), 0);
-        const max = 0.24 + 5 * Math.hypot(...a.p.map((v, i) => v - b.p[i]));
+        const max = limitJump(a, b, ceremonial);
         if (jump <= max) continue;
         const gain = 0.46 * (1 - max / jump);
         const blend = (v, t) => v.map(([j, w]) => [j, w * t]);

@@ -1,6 +1,7 @@
 // Rebind downloaded body weights to the named hero joints, retaining skill tracks and sockets.
 import path from 'node:path';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
+import { groundStrikes } from './ground-strikes.mjs';
 import { dir, io, loadTake, lookup, mq, output, short, weights } from './mixamo-source.mjs';
 import { kingSlam, shapeSwords } from './sword-motion.mjs';
 
@@ -111,6 +112,7 @@ for (const [id, spec] of Object.entries(cast)) {
   }
   if (id === '06' || id === '07') shapeSwords(doc, id);
   for (const a of doc.getRoot().listAccessors()) if (a.listParents().length === 1) a.dispose();
+  await groundStrikes(doc, name);
   await io.write(output(name), doc);
   console.log(id, name, changed, 'dominant weights changed');
 }

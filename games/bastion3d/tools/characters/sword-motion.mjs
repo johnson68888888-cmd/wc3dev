@@ -1,6 +1,7 @@
 // Resample the two sword poses offline. Solve each arm from the shared hilt trajectory in metres.
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { GLB_HEROES } from '../../src/data/hero-glb.ts';
+import { sample, write } from './joint-curves.mjs';
 import { brace } from './king-plant.mjs';
 import { bend, world } from './mixamo-fit.mjs';
 import { curl } from './mixamo-grip.mjs';
@@ -8,27 +9,6 @@ import { mq, pos, rot } from './mixamo-source.mjs';
 import { sunPose } from './sun-motion.mjs';
 import { withinReach } from './titan-motion.mjs';
 
-function sample(c, t) {
-  const s = c.getSampler();
-  const times = s.getInput().getArray();
-  const o = s.getOutput();
-  let i = times.findIndex((x) => x >= t);
-  if (i < 0) i = times.length - 1;
-  const j = Math.max(0, i - 1);
-  const u = i === j ? 0 : (t - times[j]) / (times[i] - times[j]);
-  const a = o.getElement(j, []);
-  const b = o.getElement(i, []);
-  const node = c.getTargetNode();
-  if (a.length === 4)
-    node.setRotation(
-      new Quaternion(...a)
-        .normalize()
-        .slerp(new Quaternion(...b).normalize(), u)
-        .toArray(),
-    );
-  else if (c.getTargetPath() === 'translation')
-    node.setTranslation(new Vector3(...a).lerp(new Vector3(...b), u).toArray());
-}
 function arm(rig, side, at, q) {
   const k = `hand_${side}`;
   const sign = side === 'r' ? -1 : 1;
@@ -89,27 +69,6 @@ function trail(rig, u, walk) {
   const pitch = Math.asin((wrist.y - ground) / Math.hypot(tip.y, tip.z)) + Math.atan2(tip.y, tip.z);
   const q = mq(pitch, -2.74 + 0.024 * beat, -0.24);
   arm(rig, 'r', wrist.add(palm.applyQuaternion(q)), q);
-}
-function write(doc, clip, times, tracks) {
-  const buf = doc.getRoot().listBuffers()[0];
-  const input = doc.createAccessor().setType('SCALAR').setBuffer(buf).setArray(times);
-  for (const [ch, values] of tracks) {
-    const old = ch.getSampler();
-    const size = ch.getTargetPath() === 'rotation' ? 4 : 3;
-    const acc = doc
-      .createAccessor()
-      .setBuffer(buf)
-      .setType(size === 4 ? 'VEC4' : 'VEC3');
-    if (size === 4) acc.setArray(Int16Array.from(values, (v) => Math.round(32767 * v))).setNormalized(true);
-    else acc.setArray(new Float32Array(values));
-    const s = doc.createAnimationSampler().setInput(input).setOutput(acc);
-    clip.addSampler(s);
-    ch.setSampler(s);
-    if (!clip.listChannels().some((c) => c.getSampler() === old)) {
-      clip.removeSampler(old);
-      old.dispose();
-    }
-  }
 }
 function rebuild(doc, rig, clip, idle) {
   const attack = ['Attack', 'Cast', 'Spin'].includes(clip.getName());

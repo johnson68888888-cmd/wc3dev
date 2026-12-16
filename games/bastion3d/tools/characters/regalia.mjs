@@ -85,6 +85,11 @@ function attach(rig, mesh, uv, side) {
 export async function regalia(rig) {
   const { id, pr } = rig;
   const key = ornaments[id];
+  if (id === '18C') {
+    const { rgb, mr } = await atlas(id, [id]);
+    pr.getMaterial().getBaseColorTexture().setImage(rgb);
+    pr.getMaterial().getMetallicRoughnessTexture().setImage(mr);
+  }
   if (!key) return;
   const mesh = JSON.parse(read(key, 'mesh.json'));
   const sides = id === '16C' ? [-1, 1] : [-1];

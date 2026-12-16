@@ -119,8 +119,15 @@ quiet (Unarmed Idle), stand (Zombie Idle), swipe (Mutant Swiping) and back (Stan
 & $env:BLENDER -b --factory-startup --python-exit-code 1 -P "$tools/mixamo.py" -- $rt convert
 node "$tools/mixamo-pack.mjs" $rt
 node "$tools/mixamo-cast.mjs" $rt
-Copy-Item "$rt/TripoRig/10A-Crowd.glb" "$rt/Mixamo/ready/walker-a.glb"
 ```
+
+The packer reads TripoRig/10A-Crowd.glb for 10A. Repack it with mixamo-pack.mjs and the ID 10A.
+Copying it straight into ready would skip the foot pass. ground-strikes.mjs locks stationary contacts to the
+first idle stance and solves the knee and hip reach offline. Six actors take a marked step and return.
+Check stance.test.ts against the installed GLBs. It samples the crowd palette and the hero mixer separately.
+For a new ranged take, remeasure data/release.ts after mounting props and check units/release.test.ts.
+Keep relief.bin with the mesh bakes for 16C, 17B and 18C. The red channel of their roughness and metalness
+atlas carries surface relief. Review the cloth and joint weights in close-up during the whole attack.
 
 After the mode, pass individual IDs to Blender to convert just those files. Pass one or more IDs after $rt to
 mixamo-pack for a partial crowd bake. Tune source windows in mixamo-takes, contacts in mixamo-fit and
