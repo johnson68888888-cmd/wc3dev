@@ -16,7 +16,7 @@ import { G, wallet } from '../sim/game-state.ts';
 import { dropPlan } from './blueprint.ts';
 import type { BrainAction } from './brain.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
-import { available, grown, recruit } from './deputy-recruit.ts';
+import { available, grown, recruit, woodGlut } from './deputy-recruit.ts';
 import { bestSite, fixedSite } from './deputy-sites.ts';
 import { underArmed } from './forecast.ts';
 import { issue } from './issue.ts';
@@ -241,7 +241,7 @@ function campaignBase(): boolean {
   if (counts.house < CITY.houses && build('house')) return true;
   if (!counts.altar) return heroHouse('altar');
   if (!counts.tower) return false;
-  return upgrade('saw') || campaignDefense();
+  return (!woodGlut() && upgrade('saw')) || campaignDefense();
 }
 
 function campaignDefense(): boolean {

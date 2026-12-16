@@ -38,9 +38,15 @@ export function rich(): boolean {
   return (playerDeputy().army?.city.gold ?? 0) >= ARMY.rich.gold;
 }
 
-/** A cap that grows by its ARMY.rich step while the city is rich. */
+/** The city's share holds wood it cannot turn into anything while gold is short. */
+export function woodGlut(): boolean {
+  const c = playerDeputy().army?.city;
+  return !!c && c.wood >= ARMY.glut.wood && c.wood >= ARMY.glut.ratio * c.gold;
+}
+
+/** A cap that grows by its ARMY.rich step while the city is rich; houses also grow while wood piles up. */
 export const grown = (base: number, key: 'houses' | 'towers' | 'saws' | 'pop' | 'walls'): number =>
-  base + (rich() ? ARMY.rich[key] : 0);
+  base + (rich() ? ARMY.rich[key] : 0) + (key === 'houses' && woodGlut() ? ARMY.glut.houses : 0);
 
 /** The recruiting purse, or undefined (the city's share) when it is short and the army thin or outgunned by the
  *  next wave: a slice of a small purse never reaches one soldier's price. */

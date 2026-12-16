@@ -45,6 +45,9 @@ export const ARMY = {
    *  the city is rich or the soldiers fill `share` of the style's population: nests it scouted first, else camps it
    *  outguns `edge` times */
   push: { power: 2400, share: 0.8, edge: 2 },
+  /** wood piled up while gold is short (the city share holds `wood` or more and `ratio` times its gold): houses cost
+   *  only wood and pay gold, so their cap grows by `houses` */
+  glut: { wood: 400, ratio: 2, houses: 10 },
   average: 0.5,
   peak: 1,
   searchLeft: 6,
