@@ -25,8 +25,9 @@ function readModel(file: string) {
       byteOffset?: number;
     }[];
     images: unknown[];
+    scenes: { nodes: number[] }[];
     skins: { joints: number[]; inverseBindMatrices: number }[];
-    nodes: { name: string; skin?: number }[];
+    nodes: { name: string; skin?: number; scale?: number[] }[];
     animations: {
       name: string;
       samplers: { input: number; output: number }[];
@@ -183,6 +184,20 @@ function verifyWeights(file: string) {
   return used;
 }
 const shipped = [...new Set([...actors.map(([name]) => name), 'walker-a', 'fatty', 'frost-wyrm'])];
+test.each(shipped.filter((name) => name !== 'frost-wyrm'))('%s binds directly in palette space', (name) => {
+  const { glb } = readModel(`${name}.glb`);
+  const joints = glb.skins[0].joints;
+  const pelvis = joints.find((j) => glb.nodes[j].name === 'Pelvis');
+  // An FBX centimetre wrapper gets applied twice when Skeleton.pose restores world-space inverse binds.
+  expect(glb.scenes[0].nodes).toEqual([0, pelvis]);
+  for (const i of [0, ...joints]) {
+    for (const s of glb.nodes[i].scale ?? []) expect(s).toBeCloseTo(1, 5);
+  }
+  for (const a of glb.animations) {
+    expect(a.channels.every((c) => c.target.path === 'rotation' || c.target.path === 'translation')).toBe(true);
+    expect(a.channels.filter((c) => c.target.path === 'translation').map((c) => c.target.node)).toEqual([pelvis]);
+  }
+});
 test.each(shipped)('%s has a native skin with complete weights and sampled clips', (name) => {
   const file = `${name}.glb`;
   const { glb } = readModel(file);

@@ -40,7 +40,7 @@ node "$tools/preview.mjs" "$batch/Runtime"
    The appearance IDs in `src/data/motion/tracks.ts` follow ZGEO. Each key overrides rest. Set the strike key to
    ZOMBIE.hitAt and preserve the loop seam. Hero clip accents in `mocap.ts` leave skills, feet and timing intact.
 6. Copy only reviewed GLBs from `Runtime/packed/` to `games/bastion3d/src/assets/models/`.
-   Keep the original rigs for 04–08.
+   Run the Mixamo pass below before installing the bipeds. Keep the named skill joints for 04–08 and 19.
    Update soldier-glb or crowd-glb and the pose preview for new types. Match ZGEO variant order and retain distant LODs
    and shadow proxies. Check the in-game lights, team tint, normal zoom, close-up and attack in addition to the studio.
 7. Run `npx vitest run games/bastion3d/src/zombies/crowd-glb.test.ts`, `npm run check` and `npm run build`.
@@ -80,5 +80,57 @@ node "$tools/ensemble.mjs" "$rt/BeforeBank" "$rt/Cast"
 All review rigs share the same rotation tracks. Only the rotation curves are read from the reference.
 Edit `takes.mjs` per actor. Measure the forward reach, set the crop and match its peak to contact.
 Keep foot placement, prop grips and secondary joints specific to the actor. Dragons use `dragon.mjs`.
-Copy the Cast outputs to the models directory before rebuilding the review HTML. Install the reviewed packed
-characters except 19C. Check the four crowd clips, hero skills, pause and contact in the game and rerun step 7.
+Use Cast and packed as inputs to the final Mixamo pass. Preserve both directories for repeat bakes.
+
+## Bind each biped on Mixamo
+
+Keep the original bodies, downloaded FBXs, contact sheets and motion sources outside Git in Runtime/Mixamo.
+Use the Blender executable in BLENDER and the glTF Transform CLI directory in GLTF_TOOLS.
+
+```powershell
+node "$tools/mixamo-upload.mjs" $rt
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P "$tools/mixamo.py" -- $rt prepare
+```
+
+Upload one unskinned body at a time. Use the FBX for 00C–03C and 11A–18C, the world-space OBJ for 04–08 and 19,
+and 19C-body.obj for the wingless proxy. Place chin, wrist, elbow, knee and groin markers individually. Turn
+symmetry off for off-centre actors. Review with Standard Skeleton. Check the actual joint count on export.
+Save FBX Binary, With Skin, 30 fps, no key reduction as `<id>-skin.fbx` before switching characters.
+
+| ID | Take | ID | Take |
+| --- | --- | --- | --- |
+| 00C | Standing Aim Overdraw | 11A | Zombie Headbutt |
+| 01A | Rifle Aiming Idle | 12C | Zombie Running |
+| 02C | Sword And Shield Slash | 13A | Zombie Attack, overhead |
+| 03C | Throw Object | 14B | Zombie Scream |
+| 04 | Pistol Idle | 15B | Zombie Punching |
+| 05 | Sword And Shield Block Idle | 16C | Zombie Run |
+| 06 | Great Sword Idle | 17B | Zombie Attack, swipe |
+| 07 | Great Sword Blocking | 18C | Zombie Neck Bite |
+| 08 | Mutant Swiping | 19 | Mutant Roaring |
+| 19C | Casting Spell | 10A | Approved TripoRig/10A-Crowd.glb |
+
+Copy the animation-only Mixamo files from MotionLibrary using these stems followed by `-skin.fbx`.
+Use trudge (Mutant Walking), dash (Mutant Run), breath (Mutant Breathing Idle), die (Mutant Dying),
+march (Sword And Shield Walk), guard (Sword And Shield Idle), fall (Sword And Shield Death), pace (Great Sword Walk),
+quiet (Unarmed Idle), stand (Zombie Idle), swipe (Mutant Swiping) and back (Standing React Death Backward).
+
+```powershell
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P "$tools/mixamo.py" -- $rt convert
+node "$tools/mixamo-pack.mjs" $rt
+node "$tools/mixamo-cast.mjs" $rt
+Copy-Item "$rt/TripoRig/10A-Crowd.glb" "$rt/Mixamo/ready/walker-a.glb"
+```
+
+After the mode, pass individual IDs to Blender to convert just those files. Pass one or more IDs after $rt to
+mixamo-pack for a partial crowd bake. Tune source windows in mixamo-takes, contacts and grips in mixamo-fit and
+back limbs in mixamo-cloth. Inspect intermediate poses and the loop seam. Keep the mesh and pelvis at scene
+level in metres. Fold FBX parent transforms into the skeleton before baking. Each appearance uses one shared
+41-sample palette for Idle, Walk, Attack and Die. Keep the runtime instance buffers, proxy shadows and distant LODs.
+
+For 04–08 and the original king, transfer weights by bind position and joint name to the skill skeleton in Cast.
+Blend the selected rotations within the joint limits in mixamo-cast. Preserve socket names and all skill events.
+Review the ready files using a separate preview directory with its own packed folder, the original frost-wyrm
+and a copy of inputs.json in its parent. Install the reviewed bodies except horde-hero.glb in src/assets/models.
+Rebuild the preview to include the installed heroes. Verify the four crowd clips, skills, pause and contact,
+then rerun step 7. Keep 19C in the standalone preview only.

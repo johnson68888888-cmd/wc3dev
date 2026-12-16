@@ -1,7 +1,10 @@
 {
   "workspaces": {
     "games/bastion3d": {
-      "entry": ["tools/characters/{prepare,prep,bake,pack,preview,stage,motion-bank,ensemble}.mjs"]
+      "entry": [
+        "tools/characters/{prepare,prep,bake,pack,preview,stage,motion-bank,ensemble}.mjs",
+        "tools/characters/mixamo-{upload,pack,cast}.mjs"
+      ]
     }
   }
 }
