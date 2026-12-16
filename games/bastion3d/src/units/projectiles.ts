@@ -21,7 +21,7 @@ import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { firePotBurst } from './firebearer.ts';
 import { flightHeight, flightProgress } from './flight.ts';
 import { foeLand, foeTrack } from './proj-foe.ts';
-import { directFlight, drift, launch, P, type ProjOpts, shotKind, TK } from './proj-store.ts';
+import { directFlight, drift, launch, P, type ProjOpts, RAY, shotKind, TK } from './proj-store.ts';
 import { rankPromote } from './soldier-rank.ts';
 import { SOL, type Soldier } from './units.ts';
 
@@ -135,8 +135,13 @@ function explode(i: number, x: number, z: number, splash: number): boolean {
 function shortFlight(i: number): void {
   const kind = shotKind(i);
   if (kind) {
-    EV.emit(E.rayStart, P.sx[i], P.sy[i], P.sz[i], 0, kind);
-    EV.emit(E.rayEnd, P.x[i], P.y[i], P.z[i], 0, kind);
+    EV.emit(E.rayStart, P.sx[i], P.sy[i], P.sz[i], P.tk[i] === TK.zombie ? P.zid[i] : -1, kind);
+    // The view has no projectile row for a round which crossed its full path in this step.
+    const substep =
+      kind === RAY.sniper && P.ox[i] === P.sx[i] && P.oz[i] === P.sz[i]
+        ? hypot(P.x[i] - P.sx[i], P.z[i] - P.sz[i]) / P.spd[i]
+        : 0;
+    EV.emit(E.rayEnd, P.x[i], P.y[i], P.z[i], substep, kind);
   } else if (!P.rock[i] && P.own[i] >= 0 && P.ox[i] === P.sx[i] && P.oz[i] === P.sz[i])
     EV.emit(E.shortShot, P.x[i], P.y[i], P.z[i], P.oid[i], P.own[i]);
 }

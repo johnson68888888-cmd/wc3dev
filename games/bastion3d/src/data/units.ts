@@ -263,7 +263,7 @@ export const SOLDIER = {
   shotY: 1.35,
   arrow: { spd: 34, noise: 1 },
   rangerShot: { spd: 88, arc: 0, noise: 1 },
-  sniperShot: { spd: 150, arc: 0, scale: 1.3, noise: 1.5 },
+  sniperShot: { spd: 300, arc: 0, scale: 1.3, noise: 1.5 },
   waypoint: 0.5,
   arrive: 0.15,
   brake: 4,

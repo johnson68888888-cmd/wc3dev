@@ -12,6 +12,7 @@ import { impactWeight, statusPose, ZSTYLE } from '../data/zombie-pose.ts';
 import { guardOffset, guardReach, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { drawVerses } from '../fx/father-rites.ts';
+import { awaitingRound } from '../fx/line-impact.ts';
 import { fxDust, R } from '../fx/particles.ts';
 import { sunfall } from '../fx/ritual-motion.ts';
 import { Silk } from '../fx/silk.ts';
@@ -187,7 +188,9 @@ function zombieStyle(type: number, rank: number): number {
 }
 
 function zResponse(i: number, dead: boolean, m: Crowd['next']): void {
-  m.b0 = dead ? 0 : impactWeight(Z.rank[i], (G.time - fv.lag - Z.hitT[i]) / ZV.flashT, m.mode === ANIM.attack);
+  const age = G.time - Z.hitT[i];
+  const waiting = age < 0.01 && awaitingRound(Z.id[i], fv.a);
+  m.b0 = dead || waiting ? 0 : impactWeight(Z.rank[i], (age - fv.lag) / ZV.flashT, m.mode === ANIM.attack);
   m.b2 = dead ? 0 : statusPose(Z.rank[i], Z.burn[i] > 0, Z.stun[i] > 0);
   const k = i * 3;
   const frozen = !dead && Z.stun[i] > 0 && Z.slow[i] > 0;

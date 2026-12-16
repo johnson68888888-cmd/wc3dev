@@ -93,7 +93,6 @@ export function projView(a: number): void {
   let nf = 0;
   beginTraces();
   drawShortShots();
-  drawLines(a);
   for (let i = 0; i < P.n; i++) {
     const dx = P.tx[i] - P.sx[i];
     const dy = groundY(P.tx[i], P.tz[i]) + FLIGHT.hitY - P.sy[i];
@@ -113,6 +112,7 @@ export function projView(a: number): void {
     else if (shotKind(i) !== RAY.sniper)
       aimMatrix(out, na++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, direct), dz, P.scale[i]);
   }
+  drawLines(a);
   showInstances(arrowMesh, na);
   showInstances(steelArrow, ns);
   showInstances(rockMesh, nr);

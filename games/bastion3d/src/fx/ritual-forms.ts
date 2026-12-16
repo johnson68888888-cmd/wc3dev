@@ -17,8 +17,28 @@ import {
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 
+function polish(
+  m: T.MeshStandardNodeMaterial,
+  seed: FxIn['seed'],
+  surface: T.Node<'vec3'>,
+  glow: T.Node<'vec3'>,
+): void {
+  const silver = step(9.5, seed);
+  const stripe = positionGeometry.z;
+  const gilt = smoothstep(-0.22, -0.21, stripe)
+    .sub(smoothstep(-0.175, -0.17, stripe))
+    .add(smoothstep(-0.42, -0.41, stripe).oneMinus());
+  const gilding = mix(vec3(0.65, 0.78, 0.91), vec3(1, 0.48, 0.064), gilt);
+  const rim = abs(dot(normalView, positionViewDirection)).oneMinus().saturate().pow(2.1);
+  const reflection = exp(abs(normalView.y.sub(0.4)).mul(-10)).add(rim.mul(0.59));
+  m.colorNode = mix(surface, gilding, silver);
+  m.emissiveNode = mix(glow, gilding.mul(reflection.mul(1.95).add(0.095)), silver);
+  m.metalnessNode = silver.mul(0.42).add(0.45);
+  m.roughnessNode = silver.mul(-0.15).add(0.34);
+}
+
 export function relicSurface({ t, seed }: FxIn): T.MeshStandardNodeMaterial {
-  const m = new T.MeshStandardNodeMaterial({ roughness: 0.34, metalness: 0.45 });
+  const m = new T.MeshStandardNodeMaterial();
   const p = positionGeometry;
   const n = fbm(p.mul(4.5).add(seed.mul(1.35)));
   const fres = pow(abs(dot(positionViewDirection, normalView)).oneMinus().saturate(), 2.2);
@@ -47,10 +67,18 @@ export function relicSurface({ t, seed }: FxIn): T.MeshStandardNodeMaterial {
   const studs = exp(abs(abs(p.x).sub(0.269)).mul(-90)).mul(pow(abs(sin(p.y.mul(28))), 8));
   const sigil = edge.mul(0.25).add(crest).add(chevron.mul(0.64)).add(bevel.mul(0.39)).add(studs);
   const weapon = steel.mul(step(seed, 5.5));
-  m.colorNode = mix(mix(vec3(0.069, 0.044, 0.061), vec3(0.24, 0.16, 0.1), weapon), vec3(0.79, 0.59, 0.414), bone).mul(
+  const surface = mix(mix(vec3(0.069, 0.044, 0.061), vec3(0.24, 0.16, 0.1), weapon), vec3(0.79, 0.59, 0.414), bone).mul(
     n.mul(0.6).add(0.83),
   );
-  m.emissiveNode = color.mul(mix(lum, mix(edge, sigil, step(4.5, seed)), weapon)).mul(t);
+  const lit = color.mul(mix(lum, mix(edge, sigil, step(4.5, seed)), weapon)).mul(t);
+  const aureate = step(8.5, seed);
+  const shine = split.mul(0.62).add(fres.mul(0.47)).add(hot.mul(0.71));
+  polish(
+    m,
+    seed,
+    mix(surface, vec3(0.33, 0.15, 0.024), aureate),
+    mix(lit, vec3(1.44, 0.76, 0.21).mul(shine).mul(t), aureate),
+  );
   return m;
 }
 

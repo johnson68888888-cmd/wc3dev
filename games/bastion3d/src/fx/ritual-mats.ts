@@ -26,7 +26,19 @@ import { echoStart } from './strike-timing.ts';
 type F = T.Node<'float'>;
 type V3 = T.Node<'vec3'>;
 type V4 = T.Node<'vec4'>;
-export const TONE = { magma: 0, rift: 1, sun: 2, venom: 3, wind: 4, steel: 5, iron: 6, ichor: 7, soul: 8 } as const;
+export const TONE = {
+  magma: 0,
+  rift: 1,
+  sun: 2,
+  venom: 3,
+  wind: 4,
+  steel: 5,
+  iron: 6,
+  ichor: 7,
+  soul: 8,
+  gilt: 9,
+  silver: 10,
+} as const;
 const clock = GU.uTime;
 
 function dye(seed: F): V3 {

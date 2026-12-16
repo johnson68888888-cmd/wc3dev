@@ -36,7 +36,9 @@ test('ranged shots at eight metres hit on arrival and a partial view step stops 
 
 test('first rendered step begins at release, monotone to the last tick and exact impact', () => {
   for (const shot of [SOLDIER.arrow, SOLDIER.rangerShot, SOLDIER.sniperShot, FIRE_POT.shot]) {
-    const step = flightProgress(0, shot.spd, 8, 1 / SIM_HZ);
+    // A direct hit during the launch step leaves no packed row. Interpolation covers longer shots here.
+    const distance = Math.max(8, (1.4 * shot.spd) / SIM_HZ);
+    const step = flightProgress(0, shot.spd, distance, 1 / SIM_HZ);
     let prev = 0;
     expect(shownProgress(step, step, 0)).toBe(0);
     for (let t = step; t < 1; t += step)
@@ -63,9 +65,9 @@ test.each(['sniper', 'ranger'] as const)(
   '%s follows a straight line until impact and preserves both endpoints',
   (key) => {
     const o = fieldShot(key);
-    expect(o.spd).toBeGreaterThan(SOLDIER.arrow.spd * 2);
+    expect(o.spd).toBe(key === 'sniper' ? 300 : 88);
     expect(o.arc).toBe(0);
-    for (const distance of [2, 10]) {
+    for (const distance of [2, 10, 18]) {
       freshGame();
       const s = uSpawn(key, 30, 10);
       const z = zSpawn(ZTYPE.fat, 30, 10 + distance, false);
@@ -86,8 +88,10 @@ test.each(['sniper', 'ranger'] as const)(
       expect(Z.hp[z]).toBeLessThan(life);
       const a = EV.kind.indexOf(E.rayStart);
       expect(a).toBeGreaterThanOrEqual(0);
+      expect(EV.v[a]).toBe(Z.id[z]);
       expect(EV.kind[a + 1]).toBe(E.rayEnd);
       expect(EV.id[a + 1]).toBe(key === 'sniper' ? RAY.sniper : RAY.steel);
+      expect(EV.v[a + 1]).toBeCloseTo(key === 'sniper' && ticks === 1 ? distance / o.spd : 0, 5);
       expect(EV.z[a]).toBeCloseTo(10);
       expect(EV.z[a + 1]).toBeCloseTo(10 + distance);
     }

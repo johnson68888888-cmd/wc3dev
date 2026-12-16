@@ -195,7 +195,7 @@ export const E = {
   bossEcho: 95,
   /** x,y,z = contact, v = shooter id, id = shooter slot. */
   shortShot: 96,
-  /** Consecutive endpoints of a straight shot at contact. World coordinates, id = RAY. */
+  /** World endpoints, id = RAY. Start v = target zombie id or -1. End v = in-step travel seconds. */
   rayStart: 97,
   rayEnd: 98,
   /** x,z = victim, y = direction, v = distance to caster, id = canticle. */

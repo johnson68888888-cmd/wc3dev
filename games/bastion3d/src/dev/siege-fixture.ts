@@ -19,7 +19,7 @@ import { uSpawn } from '../units/units.ts';
 import { computeFlow } from '../world/flow.ts';
 import { HALF } from '../world/grid.ts';
 import { SQUADS } from '../zombies/squads.ts';
-import { Z, zSpawn } from '../zombies/zombies.ts';
+import { Z, ZSTATE, zSpawn } from '../zombies/zombies.ts';
 import { freshGame, wallRing } from './test-fixtures.ts';
 
 const SIEGE_ZOMBIES = 3000;
@@ -66,10 +66,14 @@ const ARMY_GEAR: Gear[] = [
 /** The siege with ARMY_SOLDIERS rangers and snipers and a hero carrying ARMY_GEAR, its aura learnt, in the camp. */
 export function army(): void {
   siege();
-  // Keep live fire running through the 1500..1900 alloc-sample window with fast direct fire.
+  // Stagger a second wave to keep live fire in the 1500..1900 allocation window with faster direct shots.
   for (let i = 0; i < Z.n; i++) {
     Z.hp[i] *= 1.45;
     Z.mhp[i] *= 1.45;
+    if (i % 7 === 0) {
+      Z.state[i] = ZSTATE.dormant;
+      Z.wakeT[i] = 54 + (i % 23);
+    }
   }
   for (let i = 0; i < ARMY_SOLDIERS; i++) uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 10) - 5, 2 + Math.floor(i / 10));
   heroSpawned(uSpawn('hero', 0, 0));
