@@ -205,7 +205,7 @@ function mote({ t, seed }: FxIn): V4 {
 }
 
 /** Tapered flight feather. Shafts, herringbone barbs and gaps follow the curved silhouette. */
-function feather({ t, seed }: FxIn): V4 {
+function feather({ t }: FxIn): V4 {
   const p = positionGeometry;
   const r = abs(p.x);
   const u = p.y;
@@ -225,14 +225,6 @@ function feather({ t, seed }: FxIn): V4 {
     .mul(k)
     .add(vec3(0.46, 0.53, 0.5).mul(quill))
     .add(vec3(0.21, 0.091, 0.032));
-  const dark = vec3(0.051, 0.005, 0.023)
-    .add(vec3(0.24, 0.005, 0.024).mul(k))
-    .add(
-      vec3(1.21, 0.53, 0.087)
-        .mul(edge.add(quill.mul(0.53)))
-        .mul(u.add(0.17)),
-    );
-  const black = step(6.5, seed);
-  return vec4(mix(light, dark, black).mul(mask).mul(t), mask.mul(t).mul(mix(0.89, 1, black)));
+  return vec4(light.mul(mask).mul(t), mask.mul(t).mul(0.89));
 }
 export const RITUAL = spellFamily({ veil: dial, eclipse, fissure, faultLines, venom, torrent, ray, mote, feather });

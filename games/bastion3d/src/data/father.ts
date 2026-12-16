@@ -5,7 +5,7 @@ export const FATHER = {
   name: '哀恸天父',
   health: 8,
   scale: 1.78,
-  crown: 1.27,
+  crown: { radius: 0.74, rise: 0.47, back: 0.32 },
   range: 10,
   sight: 12.5,
   pace: 1.34,

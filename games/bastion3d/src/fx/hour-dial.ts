@@ -60,5 +60,7 @@ export function dial({ t, seed }: FxIn): Node<'vec4'> {
   const haze = iris.mul(0.38).add(exp(r.mul(-4.8)).mul(0.28));
   const edge = sstep(0.985, 0.923, r);
   const dark = sstep(0.8, 0.685, r).mul(halo.mul(-0.44).add(0.83)).add(brass.mul(0.37));
-  return vec4(filigree.add(shine).add(red.mul(haze)).mul(t).mul(edge), dark.saturate().mul(t).mul(edge));
+  // Keep the worn crown open at the centre. The cast dial still shows both hands and its dark core.
+  const alpha = t.mul(edge).mul(halo.mul(smoothstep(0.32, 0.61, r).sub(1)).add(1));
+  return vec4(filigree.add(shine).add(red.mul(haze)).mul(alpha), dark.saturate().mul(alpha));
 }

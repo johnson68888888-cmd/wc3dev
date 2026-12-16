@@ -4,11 +4,16 @@ import { instancedDynamicBufferAttribute } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { discGeo, pillarGeo, streakGeo } from '../heroes/skill-mats.ts';
 import { camera, scene } from '../render/render.ts';
+import { bronzeHours } from './clock-case.ts';
 import { silverRound } from './metal-shot.ts';
 import { basalt, ossuary, pavise, phantomEdge, relicSurface } from './ritual-forms.ts';
 import { RITUAL } from './ritual-mats.ts';
 
-const pose = new T.Object3D();
+const transform = new T.Matrix4();
+const position = new T.Vector3();
+const scale = new T.Vector3();
+const rotation = new T.Euler(0, 0, 0, 'YXZ');
+const orientation = new T.Quaternion();
 const front = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI / 2);
 const rayDir = new T.Vector3();
 const unitZ = new T.Vector3(0, 0, 1);
@@ -30,10 +35,8 @@ class Batch {
   }
   private put(x: number, y: number, z: number, sx: number, sy: number, sz: number, t: number, hue: number): void {
     if (t <= 0.001 || this.count >= this.data.count || Math.min(sx, sy, sz) < 0.0001) return;
-    pose.position.set(x, y, z);
-    pose.scale.set(sx, sy, sz);
-    pose.updateMatrix();
-    this.mesh.setMatrixAt(this.count, pose.matrix);
+    transform.compose(position.set(x, y, z), orientation, scale.set(sx, sy, sz));
+    transform.toArray(this.mesh.instanceMatrix.array, this.count * 16);
     this.data.setXY(this.count++, t, hue);
   }
   stand(
@@ -48,18 +51,18 @@ class Batch {
     lean = 0,
     twist = 0,
   ): void {
-    pose.rotation.set(lean, yaw, twist, 'YXZ');
+    orientation.setFromEuler(rotation.set(lean, yaw, twist));
     this.put(x, y, z, w, h, w, t, hue);
   }
   face(x: number, y: number, z: number, r: number, t: number, hue: number): void {
-    pose.quaternion.copy(camera.quaternion).multiply(front);
+    orientation.copy(camera.quaternion).multiply(front);
     this.put(x, y, z, r, 1, r, t, hue);
   }
   link(x: number, y: number, z: number, tx: number, ty: number, tz: number, w: number, t: number, hue: number): void {
     rayDir.set(tx - x, ty - y, tz - z);
     const len = rayDir.length();
     if (len < 0.002) return;
-    pose.quaternion.setFromUnitVectors(unitZ, rayDir.multiplyScalar(1 / len));
+    orientation.setFromUnitVectors(unitZ, rayDir.multiplyScalar(1 / len));
     this.put(x, y, z, w, w, len, t, hue);
   }
   end(): void {
@@ -76,6 +79,8 @@ export const RITE = {
   wind: new Batch('Ascending fire', pillarGeo(), RITUAL.torrent, 36, 1.5),
   column: new Batch('Sun shafts', streakGeo(), RITUAL.ray, 32, 2),
   plume: new Batch('Seraph primaries', new T.PlaneGeometry(1.24, 1).translate(0, 0.5, 0), RITUAL.feather, 86, 2.45),
+  hours: new Batch('Clock case', bronzeHours(), relicSurface, 1, 0),
+  weight: new Batch('Clock weights', new T.OctahedronGeometry(1), relicSurface, 9, 0),
   veil: new Batch('Pendulum', disc, RITUAL.veil, 4, 2.2),
   tracer: new Batch('Silver tracer', silverRound, relicSurface, 112, 0),
   fang: new Batch('Ossuary', ossuary(), relicSurface, 68, 0),

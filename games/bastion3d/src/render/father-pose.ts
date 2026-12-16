@@ -1,6 +1,6 @@
 // The view samples the same 41 frames as the palette for both hands, the sternum and the bone wings.
 import { type Skeleton, Vector3 } from 'three/webgpu';
-import { LAMENTS } from '../data/father.ts';
+import { FATHER, LAMENTS } from '../data/father.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 
 const anchors = ['RightHandIndex1', 'LeftHandIndex1', 'Chest', 'WingR', 'WingL', 'Head'];
@@ -16,6 +16,20 @@ export function captureFather(skin: Skeleton, mode: number, frame: number): void
   }
 }
 export const FATHER_SOCKETS = anchors.map(() => new Vector3());
+/** Clock centre and facing in world space. Wing roots turn with the torso even when he looks aside. */
+export const CROWN_FRAME = { x: 0, y: 0, z: 0, yaw: 0, r: 0 };
+function mountClock(scale: number): void {
+  const right = FATHER_SOCKETS[3];
+  const left = FATHER_SOCKETS[4];
+  const yaw = Math.atan2(right.z - left.z, left.x - right.x);
+  const back = scale * FATHER.crown.back;
+  CROWN_FRAME.x = (right.x + left.x) * 0.5 - Math.sin(yaw) * back;
+  CROWN_FRAME.y = (right.y + left.y) * 0.5 + scale * FATHER.crown.rise;
+  CROWN_FRAME.z = (right.z + left.z) * 0.5 - Math.cos(yaw) * back;
+  CROWN_FRAME.yaw = yaw;
+  CROWN_FRAME.r = FATHER.crown.radius * scale;
+}
+
 export function readFather(
   mode: number,
   phase: number,
@@ -36,6 +50,7 @@ export function readFather(
     v.fromArray(a, k).lerp(tmp.fromArray(a, k + stride), t - i);
     v.set(x + v.x * co + v.z * si, y + v.y * sc, z + v.z * co - v.x * si);
   }
+  mountClock(sc);
 }
 export function fatherClip(key: number): number {
   return key === 0 ? ANIM.attack : ANIM.idle + key;

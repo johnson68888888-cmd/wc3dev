@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { CANTICLE, FATHER, HYMN_LENGTH, LAMENTS, poseBeat, VERSES } from '../data/father.ts';
 import { ZRANK } from '../data/zombies.ts';
 import { freshGame, openGround } from '../dev/test-fixtures.ts';
-import { FATHER_SOCKETS, fatherClip, readFather } from '../render/father-pose.ts';
+import { CROWN_FRAME, FATHER_CLIPS, FATHER_SOCKETS, fatherClip, readFather } from '../render/father-pose.ts';
 import { bakeSkin } from '../render/skin-palette.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
@@ -115,6 +115,35 @@ test('windup keeps the target when another unit runs closer and stun breaks the 
   expect(Z.mode[i]).toBe(ANIM.idle);
   expect(s.hp).toBe(100000);
 });
+test('the clock rides behind both wing roots throughout a turn and every live animation', async () => {
+  const { scene, animations } = await loadTestRig('horde-hero');
+  const mesh = scene.children[0];
+  if (!(mesh instanceof SkinnedMesh)) throw Error('Missing hero skin');
+  const tex = bakeSkin(scene, mesh.skeleton, animations);
+  for (const [mode, clip] of FATHER_CLIPS.entries()) {
+    if (clip === 'Die') continue;
+    for (const u of [0, 0.25, 0.41, FATHER.contact, 0.88, 1]) {
+      for (const yaw of [0, Math.PI / 2, -2.7]) {
+        const size = FATHER.scale;
+        readFather(mode, u, 3, 1, -5, yaw, size);
+        const right = FATHER_SOCKETS[3];
+        const left = FATHER_SOCKETS[4];
+        const middle = left.clone().lerp(right, 0.5);
+        const back = new Vector3(CROWN_FRAME.x - middle.x, 0, CROWN_FRAME.z - middle.z);
+        const facing = new Vector3(Math.sin(CROWN_FRAME.yaw), 0, Math.cos(CROWN_FRAME.yaw));
+        const head = FATHER_SOCKETS[5].clone().sub(middle);
+        expect(head.dot(facing)).toBeGreaterThan(back.dot(facing));
+        expect(back.dot(facing)).toBeCloseTo(-size * FATHER.crown.back, 6);
+        expect(back.dot(left.clone().sub(right))).toBeCloseTo(0, 6);
+        expect(back.dot(new Vector3(Math.sin(yaw), 0, Math.cos(yaw)))).toBeLessThan(0);
+        expect(CROWN_FRAME.y - middle.y).toBeCloseTo(size * FATHER.crown.rise, 6);
+        expect(CROWN_FRAME.r).toBeCloseTo(size * FATHER.crown.radius, 6);
+      }
+    }
+  }
+  tex.dispose();
+});
+
 test('each spell samples both hands and wings from its own shipped clip', async () => {
   const { scene, animations } = await loadTestRig('horde-hero');
   const mesh = scene.children[0];

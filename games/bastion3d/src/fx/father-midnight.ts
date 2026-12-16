@@ -154,7 +154,11 @@ export function midnight(x: number, z: number, yaw: number, age: number): void {
   const dial = k * (1 - fracture) ** 2;
   if (dial > 0.002) {
     const size = 3.45 * (0.34 + 0.66 * k) * (1 + fracture * 0.68);
-    RITE.veil.face(x, y + 2.54 + 1.71 * k, z, size, 0.84 * dial, 0.001 + turn * 10.7);
+    // When orbiting close to the caster, the separate target dial can pass directly through the lens.
+    const top = y + 2.54 + 1.71 * k;
+    const depth = -point.set(x, top, z).applyMatrix4(camera.matrixWorldInverse).z;
+    const clear = clamp((depth / size - 0.78) * 0.86);
+    RITE.veil.face(x, top, z, size, 0.84 * dial * clear, 0.001 + turn * 10.7);
   }
   glass(x, y, z, turn * 3.65, age, k);
   if (age < 0.68) spires(x, z, yaw, age, k);
