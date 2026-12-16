@@ -1,5 +1,7 @@
 // Building numbers: cost, hp, build time, economy, weapons (upgrade levels: upgrades.ts). Balance changes go here.
+
 import { withKeys } from '@wc3dev/core';
+import { BUILDING_STUDY } from './building-study.ts';
 import { type BuildingDef, buildingDef, type Cost, type WeaponStats } from './def-shape.ts';
 import { HERO_KINDS, HEROES } from './hero.ts';
 import { HORDE_TABLE } from './horde-buildings.ts';
@@ -11,7 +13,7 @@ const TABLE = {
   cc: {
     name: '指挥中心',
     sight: 18,
-    w: 5,
+    w: BUILDING_STUDY ? 7 : 5,
     hp: 2500,
     gold: 0,
     wood: 0,
@@ -20,7 +22,7 @@ const TABLE = {
     ig: 10,
     iw: 5,
     terr: 22,
-    h: 7,
+    h: BUILDING_STUDY ? 9 : 7,
     garrison: 4,
     light: true,
     seed: true,

@@ -1,5 +1,6 @@
 // 3D garrison perch mounts per building key (building-local metres + idle watch yaw), shared by garrison.ts
 // (projectile muzzle origin) and garrison-view.ts (rendering visible soldiers integrated on the building).
+import { BUILDING_STUDY } from './building-study.ts';
 import type { BuildingKey } from './buildings.ts';
 
 export interface GarrisonPerch {
@@ -11,6 +12,22 @@ export interface GarrisonPerch {
 }
 
 const DEFAULT_PERCH: GarrisonPerch = { x: 0, y: 4.0, z: 0, yaw: 0 };
+const studyPerches: Partial<Record<BuildingKey, readonly GarrisonPerch[]>> = {
+  cc: [
+    { x: -2, y: 6.05, z: -1.92, yaw: -1.8 },
+    { x: 2, y: 6.04, z: -1.92, yaw: 1.8 },
+    { x: -2, y: 6.05, z: 1.65, yaw: -0.3 },
+    { x: 2, y: 6.06, z: 1.65, yaw: 0.3 },
+  ],
+  tower: [
+    { x: -0.4, y: 4.83, z: 0.34, yaw: -0.5 },
+    { x: 0.38, y: 4.82, z: -0.32, yaw: 1.05 },
+  ],
+  lookout: [
+    { x: -0.37, y: 5.59, z: 0.31, yaw: -0.45 },
+    { x: 0.32, y: 5.59, z: -0.46, yaw: 1.1 },
+  ],
+};
 
 /** Perches match cc-model.ts (keep belfry + front/east fortified hoardings) and tower-model.ts (tower & lookout). */
 const GARRISON_PERCHES: Partial<Record<BuildingKey, readonly GarrisonPerch[]>> = {
@@ -35,6 +52,6 @@ const GARRISON_PERCHES: Partial<Record<BuildingKey, readonly GarrisonPerch[]>> =
 
 /** Soldier perch `slot` on building `key` (falls back cleanly if a custom building adds more slots). */
 export function garrisonPerch(key: BuildingKey, slot: number): GarrisonPerch {
-  const list = GARRISON_PERCHES[key];
+  const list = BUILDING_STUDY ? studyPerches[key] : GARRISON_PERCHES[key];
   return list?.[slot] ?? list?.[0] ?? DEFAULT_PERCH;
 }

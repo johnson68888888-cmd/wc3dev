@@ -7,6 +7,7 @@ import { type TISSUE, TISSUE_NAMES } from '../data/horde-art.ts';
 import { HORDE_MAT, M, SURF_LAYER, SURF_MAT } from '../render/materials.ts';
 import { LAYER_ATTR } from '../render/tri-mat.ts';
 import { ALTAR_BRAZIER } from './altar-model.ts';
+import { studyModels } from './building-glb.ts';
 import { BRAZIER_FLAME, BRAZIER_POST, CC_BRAZIER, MODELS } from './building-recipes.ts';
 import { cocoon } from './horde-models.ts';
 import { DOCK_BRAZIER } from './saw-dock-models.ts';
@@ -39,21 +40,23 @@ export interface FlameMount {
   readonly lit: boolean;
 }
 /** Flames per building key, on the braziers its models carry. */
-export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = {
-  cc: [-1, 1].map((s) => ({
-    x: s * CC_BRAZIER.x,
-    y: CC_BRAZIER.post + BRAZIER_FLAME,
-    z: CC_BRAZIER.z,
-    s: 0.7,
-    lit: true,
-  })),
-  tower: [{ ...TOWER_BRAZIER, y: TOWER_BRAZIER.y + 0.15, s: 0.45, lit: true }],
-  altar: [{ ...ALTAR_BRAZIER, s: 0.55, lit: true }],
-  dock: [{ ...DOCK_BRAZIER, y: DOCK_BRAZIER.y + 0.15, s: 0.48, lit: true }],
-  brazier: [{ x: 0, y: BRAZIER_POST + BRAZIER_FLAME, z: 0, s: 1.15, lit: true }],
-};
+export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = studyModels.size
+  ? { brazier: [{ x: 0, y: 1.04, z: 0, s: 0.61, lit: true }] }
+  : {
+      cc: [-1, 1].map((s) => ({
+        x: s * CC_BRAZIER.x,
+        y: CC_BRAZIER.post + BRAZIER_FLAME,
+        z: CC_BRAZIER.z,
+        s: 0.7,
+        lit: true,
+      })),
+      tower: [{ ...TOWER_BRAZIER, y: TOWER_BRAZIER.y + 0.15, s: 0.45, lit: true }],
+      altar: [{ ...ALTAR_BRAZIER, s: 0.55, lit: true }],
+      dock: [{ ...DOCK_BRAZIER, y: DOCK_BRAZIER.y + 0.15, s: 0.48, lit: true }],
+      brazier: [{ x: 0, y: BRAZIER_POST + BRAZIER_FLAME, z: 0, s: 1.15, lit: true }],
+    };
 
-const MODEL_CACHE = new Map<string, ModelPart[]>();
+const MODEL_CACHE = new Map(studyModels);
 /** Every model key: building keys, level models and the ballista turret. */
 export const MODEL_KEYS: readonly string[] = Object.keys(MODELS);
 /** Merged parts of model `key`, built once (shared geometry); every triplanar surface is one part (`SURF_MAT`).

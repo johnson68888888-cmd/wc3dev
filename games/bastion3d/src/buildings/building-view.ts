@@ -1,9 +1,11 @@
 // Building view: one model per live building, following sim state (construction, turret, fire, repairs).
+
 import { angDiff, lerpAngle } from '@wc3dev/core';
 import { jet, ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
+import { BUILDING_STUDY } from '../data/building-study.ts';
 import { HORDE_ART } from '../data/horde-art.ts';
 import { BUILDING_FX, DAMAGE_FX } from '../data/view.ts';
 import { addFlame, type Flame, removeFlame } from '../fire/flames.ts';
@@ -23,8 +25,7 @@ import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
 import { type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
 import { wallsView } from './wall-models.ts';
 
-/** View state per building object: anchor group (position, flames), model instance slots, ballista turret anchor,
- *  fire, current model key, ground height, whether the instances show the current state. */
+/** Render anchors, instance slots and construction state for one building. */
 interface BuildingView {
   key: string;
   group: THREE.Group;
@@ -41,8 +42,7 @@ interface BuildingView {
   placed: boolean;
 }
 const views = new Map<Building, BuildingView>();
-/** Every building model instanced per (model, material), its shadow cast by one merged proxy per model (on the
- *  moon's SHADOW_LAYER): a built-up base costs a few draw calls per model kind. */
+/** Each model shares instances and a merged shadow proxy. */
 const parts = (key: string) => [key, modelParts(key)] as const;
 const models = new ModelInstances(new Map(MODEL_KEYS.filter((key) => !isHordeModel(key)).map(parts)), {
   capacity: 32,
@@ -85,7 +85,7 @@ function create(b: Building): BuildingView {
   };
   v.group.position.set(b.x, v.y, b.z);
   scene.add(v.group);
-  if (b.def.key === 'ballista') {
+  if (b.def.key === 'ballista' && !BUILDING_STUDY) {
     v.top = new THREE.Group();
     v.top.position.y = TURRET.y;
     v.group.add(v.top);
@@ -257,7 +257,7 @@ function viewOne(b: Building, v: BuildingView, dt: number): void {
     v.fire = addFlame(v.group, (R() - 0.5) * a, def.h * y, (R() - 0.5) * a, size + perW * def.w);
   }
 }
-/** Walls have no per-building model; repairs still spark. */
+
 function wallSparks(b: Building, dt: number): void {
   if (b.rep <= 0 || R() >= dt * SPARKS.wallRate || !inView(b.x, b.z, 1)) return;
   const a = SPARKS.area;
@@ -269,8 +269,7 @@ function barShown(b: Building): boolean {
   if (sel.bs.has(b) || PREFS.hpBars === 'always') return true;
   return PREFS.hpBars === 'hurt' && b.hp < b.mhp && (G.time - b.hitT < BUILDING_FX.bar.hitT || !b.done || b.rep > 0);
 }
-/** Top of what a building shows: its scaffold while a site, else its model (and the ballista's turret); walls (no
- *  model of their own) their height. */
+/** Place the bar above the visible scaffold, model, turret or wall. */
 function barBase(b: Building): number {
   const v = views.get(b);
   const g = v?.y ?? groundY(b.x, b.z);

@@ -1,4 +1,5 @@
 // Player preferences kept in localStorage across visits (view only: never saved with a game, hashed or replayed).
+import { STUDY_SLOT } from '../data/building-study.ts';
 import { SALVAGE_BAG } from '../data/forge.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { HINTS } from '../data/hints.ts';
@@ -106,7 +107,8 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   lobbyMap: { ...LOBBY_DEFAULT_MAP },
   lobbyDiff: 1,
 };
-const KEY = 'bastion3d.prefs';
+
+const KEY = `${STUDY_SLOT}.prefs`;
 
 /** Slot id of a rebindable key, as stored in `Prefs.keys`. */
 export const slotId = (s: { action: string; n: number }): string => `${s.action}.${s.n}`;

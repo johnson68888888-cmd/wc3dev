@@ -246,6 +246,8 @@ function exposeDebug(): void {
 
 function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
   if (!opts.eager) return undefined;
+  if (import.meta.env.MODE === 'buildings')
+    return () => void import('../dev/building-camp.ts').then((m) => m.previewCamp());
   if (TEST) return opts.onTestStart;
   return SHOWCASE ? () => galleryMod?.startShowcase() : undefined;
 }

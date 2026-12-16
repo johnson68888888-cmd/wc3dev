@@ -10,6 +10,7 @@ import { M } from '../render/materials.ts';
 import { scene } from '../render/render.ts';
 import { LAYOUT, WALL_TOUCHED } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
+import { studyModels } from './building-glb.ts';
 import { BLD, type Building } from './buildings.ts';
 
 const WALL_MAX = 2000;
@@ -76,7 +77,8 @@ const proxyMat = new THREE.MeshBasicNodeMaterial();
 export const wallMeshes = {} as Record<WallKey, THREE.InstancedMesh>;
 const wallProxies = {} as Record<WallKey, THREE.InstancedMesh>;
 for (const key of WALL_KEYS) {
-  const im = new THREE.InstancedMesh(wallGeos[key], WALL_MAT[key], WALL_MAX);
+  const part = studyModels.get(key)?.[0];
+  const im = new THREE.InstancedMesh(part?.geo ?? wallGeos[key], part?.mat ?? WALL_MAT[key], WALL_MAX);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WALL_MAX * 3).fill(1), 3);
   im.receiveShadow = true;
   showInstances(im, 0);
@@ -106,7 +108,7 @@ function wallSet(im: THREE.InstancedMesh, i: number, b: Building): void {
   const prog = b.done ? 1 : b.prog;
   const f = b.hp / b.mhp;
   const y = groundY(b.x, b.z) - (1 - prog) * SINK;
-  setInstance(im, i, b.x, y, b.z, ((b.cells[0] % 4) * Math.PI) / 2);
+  setInstance(im, i, b.x, y, b.z, studyModels.size ? 0 : ((b.cells[0] % 4) * Math.PI) / 2);
   const dk = (0.45 + 0.55 * f) * (b.def.key === 'wall' ? 1.7 : 1.1);
   im.instanceColor?.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
 }
