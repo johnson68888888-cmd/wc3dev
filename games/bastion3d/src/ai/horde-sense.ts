@@ -7,6 +7,7 @@ import { HORDE } from '../data/ai.ts';
 import { FACTION } from '../data/factions.ts';
 import { isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { SOL } from '../units/units.ts';
 import { fDist, fNext } from '../world/flow.ts';
 import { CAMP, CELL, cellX, cellZ, gBlock, HALF, N } from '../world/grid.ts';
 import { HOLD, SQUADS } from '../zombies/squads.ts';
@@ -58,6 +59,18 @@ export function sideOf(x: number, z: number): number {
   const dx = x - CAMP.x;
   const dz = z - CAMP.z;
   return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 0 : 1) : dz >= 0 ? 2 : 3;
+}
+
+/** Enemy soldiers' damage per second horde zombies see now, per side. */
+const ARMY_NOW = new Float64Array(4);
+
+/** Remembers where the enemy army stands (soldiers and heroes a horde zombie sees): a side keeps the most fire seen
+ *  there, fading by HORDE.armyKeep each think, so the next wave's pick goes round the army, not only the towers. */
+export function senseArmy(h: Horde): void {
+  ARMY_NOW.fill(0);
+  for (const s of SOL)
+    if (s.alive && isEnemy(H, s.f) && hordeSees(s.x, s.z)) ARMY_NOW[sideOf(s.x, s.z)] += s.def.dmg / s.def.rate;
+  for (let k = 0; k < 4; k++) h.army[k] = Math.max((h.army[k] as number) * HORDE.armyKeep, ARMY_NOW[k] as number);
 }
 
 /** Fills SIDE_FIRE, WORTH and the gun list from the buildings the commander knows. */

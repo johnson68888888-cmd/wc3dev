@@ -138,6 +138,10 @@ export const HORDE = {
   fullFrom: 2.2,
   /** m a horde zombie (not a camp guard) spots a player building from; it then stays known ('fair' sight) */
   see: 18,
+  /** the enemy army it saw: each think a side keeps `armyKeep` of the fire it remembered (or what it sees now, if
+   *  more); a side's weakness counts remembered soldier fire at `armyWeight` of tower fire */
+  armyKeep: 0.98,
+  armyWeight: 1,
   /** the main side's share when a wave comes from two sides (the second side gets the rest) */
   mainShare: 0.65,
   /** a feint's share of the wave, from this wave on; feint zombies all arrive in the first `feintSpread` of it */

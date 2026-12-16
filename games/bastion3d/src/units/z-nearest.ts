@@ -1,6 +1,7 @@
 // Nearest-zombie search for shooters and units (optional per-candidate filter): only zombies the asking faction may
 // attack (sim/faction.ts canHit). No three / DOM.
 
+import { ARMY } from '../data/army.ts';
 import { ZOMBIE, ZT } from '../data/zombies.ts';
 import { CAN_HIT, HUMAN, hitRow } from '../sim/faction.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
@@ -12,6 +13,12 @@ export const NQ_Z = 1;
 export const NQ_RANGE = 2;
 /** CAN_HIT row of the faction asking (an integer, so a plain module variable stays unboxed). */
 let askRow = hitRow(HUMAN);
+/** 1: the next zNearestScan ranks by focus (fewest seconds of health per damage per second) instead of distance. */
+let focus = 0;
+/** Sets how the next zNearestScan ranks: by distance (0) or focus (1); the scan resets it to distance. */
+export function zFocus(on: boolean): void {
+  focus = on ? 1 : 0;
+}
 /** Sets the faction the next zNearestScan asks for. */
 export function zAskFor(f: number): void {
   askRow = hitRow(f);
@@ -58,12 +65,15 @@ export function zNearestScan(
     if (Z.state[i] === ZSTATE.dying || i === skip || CAN_HIT[askRow + Z.f[i]] === 0) continue;
     const d = Math.sqrt(hd2[k] as number) - ZT[Z.type[i]].rad;
     if (d > range) continue;
-    const s = Z.state[i] === ZSTATE.dormant ? d * ZOMBIE.dormantFar + ZOMBIE.dormantAdd : d;
+    const t = ZT[Z.type[i]];
+    const near = focus === 1 ? (Z.hp[i] * t.atk) / t.dmg + d * ARMY.focusNear : d;
+    const s = Z.state[i] === ZSTATE.dormant ? near * ZOMBIE.dormantFar + ZOMBIE.dormantAdd : near;
     // the filter runs only for a candidate that beats the best so far: at most one ray per zombie per scan
     if (s < bd && (reach === null || reach(i)) && (ok === null || ok(i))) {
       bd = s;
       best = i;
     }
   }
+  focus = 0;
   return best;
 }

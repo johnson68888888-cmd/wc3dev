@@ -33,11 +33,20 @@ function soldiers(): number {
   return n;
 }
 
+/** The city's share has piled up past what it can buy. */
+export function rich(): boolean {
+  return (playerDeputy().army?.city.gold ?? 0) >= ARMY.rich.gold;
+}
+
+/** A cap that grows by its ARMY.rich step while the city is rich. */
+export const grown = (base: number, key: 'houses' | 'towers' | 'saws' | 'pop'): number =>
+  base + (rich() ? ARMY.rich[key] : 0);
+
 /** The recruiting purse, or undefined (the city's share) when it is short and the army thin or outgunned by the
  *  next wave: a slice of a small purse never reaches one soldier's price. */
 function payer(budget: Cost, u: Cost): Cost | undefined {
   if (budget.gold >= u.gold && budget.wood >= u.wood) return budget;
-  return soldiers() < ARMY.floor + ARMY.floorPerWave * G.wave || underArmed() ? undefined : budget;
+  return soldiers() < ARMY.floor + ARMY.floorPerWave * G.wave || underArmed() || rich() ? undefined : budget;
 }
 
 /** Queues one soldier at an idle barracks: L3 up to the style's standing soldiers, L4 from the recruiting purse. */
@@ -48,7 +57,8 @@ export function recruit(): boolean {
   const unit = budget && budget.wood < UDEF[style.recruit].wood ? 'ranger' : style.recruit;
   const u = UDEF[unit];
   const used = G.popCap[HUMAN] - OWN.popFree;
-  if (budget ? used + u.pop > ARMY.population[d.style] : used >= style.soldiers) return false;
+  const cap = grown(ARMY.population[d.style], 'pop');
+  if (budget ? used + u.pop > cap : used >= style.soldiers) return false;
   // Leave room for the hero the pilot is about to summon or revive.
   const room = heroPilot().on && !heroUnit() ? UDEF.hero.pop : 0;
   const purse = budget && payer(budget, u);

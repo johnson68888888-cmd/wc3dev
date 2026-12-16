@@ -82,8 +82,9 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 70: last refill time of each camp
 // 71: timed research, specializations, legion forge and melee gear; derived grids, random landmarks and horde tactics;
 // commander, squads and delegated step count
-// 72: optional allied faction and its economy, orders and brain memory.
-export const SAVE_VERSION = 72;
+// 72: optional allied faction and its economy, orders and brain memory
+// 73: the horde remembers the enemy army it saw on each side (horde.army)
+export const SAVE_VERSION = 73;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

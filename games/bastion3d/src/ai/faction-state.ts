@@ -71,6 +71,8 @@ export interface Horde {
   prepared: number;
   /** slot k: zombies with Z.sq = k + 1 */
   sq: Squad[];
+  /** per side (DIRS4): the most enemy soldier damage per second its zombies saw there, fading (horde-sense.ts) */
+  army: number[];
   /** the whole faction: it also raises nests, towers and pools (design/horde-buildings.md) */
   full: boolean;
   /** the rot lane out to a new nest's spot, or null */
@@ -131,6 +133,7 @@ export const freshHorde = (full = false): Horde => ({
   summon: false,
   prepared: 0,
   sq: Array.from({ length: SQUADS }, () => ({ side: 0, hold: false, rally: -1, t: -1 })),
+  army: [0, 0, 0, 0],
   full,
   lane: null,
   mutations: [],
