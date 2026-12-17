@@ -281,14 +281,14 @@ export const LOOT_VIEW = {
   beamR: 0.22,
   pulse: 2.6,
   pulseAmt: 0.22,
-  beamAlpha: 0.62,
+  beamAlpha: 0.22,
   gem: 0.4,
   gemY: 0.58,
   bob: 0.11,
   spin: 1.8,
   pickPx: 24,
   hoverScale: 1.55,
-  labelY: 1.35,
+  labelY: 3.85,
 } as const;
 
 /** Replay playback: the bar's speeds, a keyframe (a whole-sim snapshot) every `keyEvery` steps so a seek re-simulates

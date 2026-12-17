@@ -1,5 +1,5 @@
 // Gear on the ground (ARPG / Legend-of-Mir style): instanced ground rune circles, flared swirling sky pillars with
-// blazing HDR cores, mythic relic crystals, starburst glints and periodic rising embers on Epic / Set / Legendary.
+// tinted cores, mythic relic crystals, starburst glints and periodic rising embers on Epic / Set / Legendary.
 import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { LOOT_PEEK, lootShown, PREFS } from '../app/prefs.ts';
@@ -81,7 +81,7 @@ function writeRune(rn: Rune): void {
   const nc = counts.nc++;
   setInstance(cores, nc, rn.x, y, rn.z, 0, 1.25, S.setBeamH * 0.78, 1.25);
   coreMeta.setXY(nc, 90000 + rn.id, 0.92);
-  cores.instanceColor?.setXYZ(nc, c[0] * 0.75 + 0.85, c[1] * 0.75 + 0.85, c[2] * 0.75 + 0.85);
+  cores.instanceColor?.setXYZ(nc, c[0], c[1], c[2]);
 }
 
 function writeDrop(d: Drop): void {
@@ -115,7 +115,7 @@ function writeDrop(d: Drop): void {
   const nc = counts.nc++;
   setInstance(cores, nc, d.x, y, d.z, 0, bw, beamH * 0.92, bw);
   coreMeta.setXY(nc, d.id, tier);
-  cores.instanceColor?.setXYZ(nc, c[0] * 0.75 + 0.85, c[1] * 0.75 + 0.85, c[2] * 0.75 + 0.85);
+  cores.instanceColor?.setXYZ(nc, c[0], c[1], c[2]);
 }
 
 function syncInstances(): void {

@@ -16,10 +16,10 @@ export interface QualityDef {
 }
 export const QUALITY = [
   { key: 'white', name: '白色', grade: '普通', mult: 1, affixes: 0, beam: [0.9, 0.88, 0.82], beamH: 0, sell: 15 },
-  { key: 'green', name: '绿色', grade: '优秀', mult: 1.1, affixes: 1, beam: [0.3, 1, 0.35], beamH: 1.6, sell: 30 },
-  { key: 'blue', name: '蓝色', grade: '精良', mult: 1.2, affixes: 2, beam: [0.3, 0.55, 1], beamH: 4, sell: 60 },
-  { key: 'purple', name: '紫色', grade: '史诗', mult: 1.35, affixes: 3, beam: [0.75, 0.3, 1], beamH: 7, sell: 120 },
-  { key: 'orange', name: '橙色', grade: '传奇', mult: 1.5, affixes: 2, beam: [1, 0.62, 0.15], beamH: 14, sell: 250 },
+  { key: 'green', name: '绿色', grade: '优秀', mult: 1.1, affixes: 1, beam: [0.08, 1, 0.18], beamH: 1.6, sell: 30 },
+  { key: 'blue', name: '蓝色', grade: '精良', mult: 1.2, affixes: 2, beam: [0.08, 0.34, 1], beamH: 4, sell: 60 },
+  { key: 'purple', name: '紫色', grade: '史诗', mult: 1.35, affixes: 3, beam: [0.63, 0.1, 1], beamH: 7, sell: 120 },
+  { key: 'orange', name: '橙色', grade: '传奇', mult: 1.5, affixes: 2, beam: [1, 0.38, 0.045], beamH: 14, sell: 250 },
 ] as const satisfies readonly QualityDef[];
 /** Quality numbers by key. */
 export const Q = { white: 0, green: 1, blue: 2, purple: 3, orange: 4 } as const;

@@ -2,8 +2,10 @@
 
 import { BLD } from '../buildings/buildings.ts';
 import { HERO } from '../data/hero.ts';
+import { Q } from '../data/quality.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
+import { dropGear } from '../gear/loot.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { callWaveNow, DEV, G, wallet } from '../sim/game-state.ts';
@@ -18,6 +20,7 @@ export type CheatOp =
   | { k: 'wave' | 'levelup'; n: number }
   | { k: 'spawnZ'; type: ZType; n: number }
   | { k: 'spawnU'; unit: UnitKey; n: number }
+  | { k: 'loot'; pile: boolean }
   | { k: 'heal' }
   | { k: 'god'; on: boolean };
 
@@ -32,7 +35,8 @@ const SPAWN_ROW = 20;
 const SPAWN_GAP = 1.2;
 const SPAWN_AHEAD = 10;
 
-const USAGE = 'usage: gold|wood <n> | wave <1..N> | levelup [n] | spawn zombie|unit <kind> [n] | heal | god [on|off]';
+const USAGE =
+  'usage: gold|wood <n> | wave <1..N> | levelup [n] | spawn zombie|unit <kind> [n] | loot [pile] | heal | god [on|off]';
 
 /** `__dbg.cheat` is live only with `?dev` in the URL or under WebDriver (e2e). */
 export const devMode = (search: string, webdriver: boolean): boolean =>
@@ -57,6 +61,10 @@ function parseSpawn(args: string[]): CheatOp | null {
   return null;
 }
 
+function parseLoot(args: string[]): CheatOp | null {
+  return !args.length || (args.length === 1 && args[0] === 'pile') ? { k: 'loot', pile: !!args.length } : null;
+}
+
 function parseOp(verb: string, args: string[]): CheatOp | null {
   const [a, b] = args;
   switch (verb) {
@@ -75,6 +83,8 @@ function parseOp(verb: string, args: string[]): CheatOp | null {
     }
     case 'spawn':
       return parseSpawn(args);
+    case 'loot':
+      return parseLoot(args);
     case 'heal':
       return args.length ? null : { k: 'heal' };
     case 'god':
@@ -137,6 +147,16 @@ export function cheatApply(op: CheatOp): void {
     case 'spawnU':
       for (let i = 0; i < op.n; i++) uSpawn(op.unit, ...spawnAt(i));
       break;
+    case 'loot': {
+      const [x, z] = spawnAt(SPAWN_ROW / 2);
+      const gap = SPAWN_GAP * (op.pile ? 0.35 : 3);
+      const qualities = [Q.green, Q.blue, Q.purple, Q.orange, Q.purple];
+      for (const [i, q] of qualities.entries()) {
+        const set = i === qualities.length - 1 ? 'hunter' : undefined;
+        dropGear({ base: 'bow', q, lv: 1, aff: [], set }, x + (i - 2) * gap, z);
+      }
+      break;
+    }
     case 'heal':
       heal();
       break;

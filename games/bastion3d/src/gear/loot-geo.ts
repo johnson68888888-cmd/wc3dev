@@ -28,9 +28,12 @@ import { GU } from '../render/uniforms.ts';
 
 /** Tiered styling for ground loot beams, rune circles, starburst flares and auto-shown plates. */
 export const LOOT_STYLE = {
-  beamHScale: 1.35,
-  setBeamH: 13,
-  coreAlpha: 0.92,
+  coreAlpha: 0.125,
+  ringGain: 0.24,
+  gemGain: 0.55,
+  glintGain: 0.27,
+  beamHScale: 0.76,
+  setBeamH: 8.4,
   ringY: 0.08,
   ringR: [1.1, 1.55, 2.05, 2.75, 3.85] as readonly number[],
   setRingR: 3.25,
@@ -120,7 +123,7 @@ export function lootBeamMat(meta: Attr): THREE.MeshBasicNodeMaterial {
   return m;
 }
 
-/** Inner blazing HDR core pillar so Bloom wraps mythic sky beams in an incandescent halo. */
+/** Keep the centre tinted even when several additive pillars overlap. */
 export function lootCoreMat(meta: Attr): THREE.MeshBasicNodeMaterial {
   const m = additiveMat();
   const info = meta2(meta);
@@ -167,6 +170,7 @@ export function lootRingMat(meta: Attr): THREE.MeshBasicNodeMaterial {
     .add(wave.mul(1.15))
     .add(cross)
     .mul(edge)
+    .mul(LOOT_STYLE.ringGain)
     .mul(float(0.8).add(tier.mul(1.2)));
   m.colorNode = vec4(lit, lit, lit, 1);
   return m;
@@ -189,7 +193,8 @@ export function lootGemMat(meta: Attr): THREE.MeshBasicNodeMaterial {
   m.positionNode = positionLocal.add(rot.sub(rel));
   const sheen = float(0.95)
     .add(smoothstep(float(-0.2), float(0.35), positionGeometry.y).mul(0.95))
-    .add(tier.mul(0.85));
+    .add(tier.mul(0.85))
+    .mul(LOOT_STYLE.gemGain);
   m.colorNode = vec4(sheen, sheen, sheen, 1);
   return m;
 }
@@ -211,6 +216,7 @@ export function lootFlareMat(meta: Attr): THREE.MeshBasicNodeMaterial {
     .mul(0.75)
     .add(dot)
     .mul(tw)
+    .mul(LOOT_STYLE.glintGain)
     .mul(float(0.65).add(info.y.mul(1.25)));
   m.colorNode = vec4(k, k, k, 1);
   return m;

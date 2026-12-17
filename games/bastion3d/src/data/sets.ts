@@ -48,6 +48,6 @@ export const SET_KEYS = Object.keys(SET_TABLE) as SetKey[];
 /** Set pieces drop as purple items (QUALITY numbers) with a green-gold light; `chance`: odds that a non-orange drop of
  *  the source is a set piece instead (one loot draw per item of these sources). */
 export const SET_DROP = {
-  beam: [0.55, 1, 0.3],
+  beam: [0.66, 1, 0.035],
   chance: { chief: 0.25, midBoss: 0.4, king: 0.4 },
 } as const;

@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { WAVES } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
+import { Q } from '../data/quality.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { CMD, command } from '../sim/commands.ts';
@@ -15,6 +16,16 @@ import { devMode, parseCheat, runCheat } from './dev-cheats.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 
 const cheat = (line: string): string => runCheat(line, true, command);
+
+test('loot comparison uses the command queue and keeps the set distinct', () => {
+  freshGame();
+  expect(cheat('loot random')).not.toBe('');
+  for (const line of ['loot', 'loot pile']) expect(cheat(line)).toBe('');
+  const drops = G.loot.drops;
+  expect(drops.slice(0, 4).map((d) => d.gear.q)).toEqual([Q.green, Q.blue, Q.purple, Q.orange]);
+  expect(drops[4].gear.set).toBe('hunter');
+  expect(drops[4].x - drops[0].x).toBeGreaterThan(drops[9].x - drops[5].x);
+});
 
 test('parse: every verb gives a cheat command', () => {
   expect(parseCheat('gold 500')).toEqual({ t: 'cheat', op: { k: 'gold', n: 500 } });
