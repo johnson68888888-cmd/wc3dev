@@ -16,6 +16,7 @@ import { soldierRate } from '../units/stat-mods.ts';
 import type { Soldier } from '../units/units.ts';
 import { bladeTrail } from './blade-trail.ts';
 import { finishHeroSurface, heroFlare, mountProp, shapeClips } from './clip-motion.ts';
+import { forgeLook } from './forge-look.ts';
 import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-anim.ts';
 import { GLB_HERO_URLS } from './hero-glb-urls.ts';
 import { hasPerk } from './hero-perks.ts';
@@ -36,6 +37,7 @@ interface LoadedSlot {
   at: { x: number; z: number; speed: number; id: number };
 }
 interface LoadedPool {
+  forge: ReturnType<typeof forgeLook>;
   spec: GlbHeroSpec;
   body: THREE.MeshStandardMaterial[];
   props: { mats: THREE.MeshStandardMaterial[]; glow: number }[];
@@ -43,7 +45,6 @@ interface LoadedPool {
   restH: number;
   slots: LoadedSlot[];
 }
-
 const H: Partial<Record<Key, LoadedPool>> = {};
 let gdt = 0;
 let bladeWind = 0;
@@ -61,7 +62,6 @@ const inp: HeroGlbIn = {
   cast: -1,
   castT: 0,
 };
-
 /** Shadows both ways, both faces (scans have thin shells), and emissive glow; stays opaque to share GLB pipelines. */
 function dress(root: THREE.Object3D, glow: number, mats: THREE.MeshStandardMaterial[]): void {
   root.traverse((o) => {
@@ -76,7 +76,6 @@ function dress(root: THREE.Object3D, glow: number, mats: THREE.MeshStandardMater
     mats.push(m);
   });
 }
-
 /** Two paused actions per clip: upper bones (`spec.upper`) and the rest, so casts can play over walking legs. */
 function layerActions(
   mixer: THREE.AnimationMixer,
@@ -131,6 +130,7 @@ async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
     if (!bone) throw new Error(`${spec.name} GLB has no ${pSpec.bone} bone`);
     const grip = mountProp(propGltfs[i].scene, pSpec);
     if (key === 'blademaster' || key === 'lichking') grip.name = 'sword-edge';
+    if (!grip.name) grip.name = 'forge-edge';
     bone.add(grip);
     props.push({ mats, glow: pSpec.glow });
   }
@@ -142,9 +142,9 @@ async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
     const model = i === 0 ? base : cloneSkinned(base);
     slots.push(makeSlot(model, bodyGltf.animations, spec, i));
   }
-  H[key] = { spec, body, props, restH: box.max.y - box.min.y, slots };
+  const forge = forgeLook(key, base, body, props[0]?.mats);
+  H[key] = { forge, spec, body, props, restH: box.max.y - box.min.y, slots };
 }
-
 /** Loads all skinned GLB heroes/summons and their props before warmUp so pipelines compile up front. */
 export async function loadGlbHeroes(): Promise<void> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -166,7 +166,6 @@ export function glbHeroesBegin(dt: number, alpha: number, hz: number): void {
     }
   }
 }
-
 function pickSlot(p: LoadedPool, id: number): LoadedSlot | null {
   for (const s of p.slots) if (s.at.id === id && !s.drawn) return s;
   for (const s of p.slots) if (!s.drawn && !s.wasDrawn) return s;
@@ -198,7 +197,6 @@ function fillInput(key: Key, s: Soldier, speed: number): void {
   inp.cast = s.alive && s.slot === G.hero.slot && s.def.hero ? heroCastMode() : -1;
   inp.castT = heroCastTime();
 }
-
 /** Draws soldier `s` using a pooled skinned GLB slot at (x, y, z) facing `yaw`. */
 export function glbHeroDraw(key: Key, s: Soldier, x: number, y: number, z: number, yaw: number, hold: boolean): void {
   const p = H[key];
@@ -234,11 +232,9 @@ export function glbHeroDraw(key: Key, s: Soldier, x: number, y: number, z: numbe
   h.mixer.update(0);
   h.trail(h.anim, gdt);
 }
-
 function applyStealth(mats: readonly THREE.MeshStandardMaterial[], w: number): void {
   for (const m of mats) m.color.setRGB(1 - 0.62 * w, 1 - 0.16 * w, 1 + 0.6 * w);
 }
-
 function visibleFlare(p: LoadedPool): number {
   let any = false;
   let flare = 0;
@@ -253,6 +249,7 @@ function visibleFlare(p: LoadedPool): number {
 function endPool(p: LoadedPool, glowDelta: number): void {
   const flare = visibleFlare(p);
   if (flare < 0) return;
+  p.forge(gdt, flare);
   const wind = p.spec.stealth ? bladeWind : 0;
   if (p.spec.stealth) {
     applyStealth(p.body, wind);
@@ -264,7 +261,6 @@ function endPool(p: LoadedPool, glowDelta: number): void {
   for (const m of p.body) m.emissiveIntensity = p.spec.bodyGlow * lift * (1 + 0.75 * flare);
   for (const pr of p.props) for (const m of pr.mats) m.emissiveIntensity = pr.glow * lift * (1 + 2.3 * flare);
 }
-
 export function glbHeroesEnd(): void {
   const wantWind = G.hero.st.windwalk > 0 ? 1 : 0;
   bladeWind += (wantWind - bladeWind) * (gdt > 0 ? Math.min(1, gdt * 10) : 1);
@@ -275,7 +271,6 @@ export function glbHeroesEnd(): void {
     if (p) endPool(p, glowDelta);
   }
 }
-
 /** Dev / tests: current clip state and drawn count of GLB unit `key`, or null before it loads. */
 export function glbHeroState(
   key: Key,

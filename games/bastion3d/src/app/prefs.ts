@@ -33,6 +33,7 @@ export interface Prefs {
   lockMouse: boolean;
   /** Camera shake on slams, ruins and big skills (off: the camera never shakes). */
   shake: boolean;
+  gearGlow: boolean;
   /** Pause the game when the tab is hidden or the window loses focus (focus-pause.ts). */
   pauseOnBlur: boolean;
   /** Hold the game while the dawn decree 3-choice is up (boon-hold.ts). */
@@ -82,6 +83,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   // opt-in: pointer lock freezes the OS cursor at the lock point, so clicking HUD menus unlocks back there
   lockMouse: false,
   shake: true,
+  gearGlow: true,
   pauseOnBlur: true,
   pauseOnBoon: true,
   gfx: 'auto',
@@ -160,6 +162,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   critText: isBool,
   lockMouse: isBool,
   shake: isBool,
+  gearGlow: isBool,
   pauseOnBlur: isBool,
   pauseOnBoon: isBool,
   gfx: oneOf(GFX),

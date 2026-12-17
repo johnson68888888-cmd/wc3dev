@@ -8,11 +8,14 @@ import {
   attribute,
   dot,
   If,
+  materialEmissive,
   mix,
   normalGeometry,
+  normalView,
   normalViewGeometry,
   positionGeometry,
   positionViewDirection,
+  positionWorld,
   pow,
   sin,
   uniform,
@@ -129,4 +132,29 @@ function emissive(glow: F, eye: F, metal: F, look: HeroLook): THREE.Node<'vec3'>
     .mul(heroGlowU)
     .mul(glow.mul(flick).mul(1.6).add(eye.mul(0.75)))
     .add(baseRim);
+}
+
+// The skinned meshes use their original PBR maps. Add only the light from the forge, keeping one pass.
+export function forgeSurface(
+  mesh: THREE.Mesh,
+  color: THREE.Color,
+  weapon: boolean,
+): { m: THREE.MeshStandardMaterial; light: THREE.Vector3; head: THREE.Vector3 } {
+  const original = mesh.material as THREE.MeshStandardMaterial;
+  const m = new THREE.MeshStandardNodeMaterial();
+  THREE.MeshStandardMaterial.prototype.copy.call(m, original);
+  const light = uniform(new THREE.Vector3());
+  const head = uniform(new THREE.Vector3());
+  const rim = pow(dot(normalView, positionViewDirection).abs().oneMinus(), 2);
+  const p = positionWorld.sub(head);
+  const eyes = p.y.abs().smoothstep(0.012, 0.048).oneMinus().mul(p.xz.length().smoothstep(0.09, 0.19).oneMinus());
+  const shimmer = sin(positionGeometry.y.mul(12).sub(GU.uTime.mul(5)))
+    .mul(0.5)
+    .add(0.5)
+    .pow(5);
+  const edge = light.x.mul(rim.mul(0.72).add(0.09)).mul(shimmer.mul(light.z).add(1));
+  const armor = rim.mul(light.y).mul(p.y.smoothstep(-0.25, -0.09).oneMinus()).add(eyes.mul(light.z));
+  m.emissiveNode = materialEmissive.add(uniform(color).mul(weapon ? edge : armor));
+  mesh.material = m;
+  return { m: m as unknown as THREE.MeshStandardMaterial, light: light.value, head: head.value };
 }

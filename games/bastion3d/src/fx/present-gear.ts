@@ -1,5 +1,6 @@
 // Presentation of gear events: great drops announced, chain lightning, corpse bursts, forge results.
 
+import { Snd } from '../audio/sound.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from '../data/event-fx.ts';
 import { FLOAT_TEXT } from '../data/float-text.ts';
 import { JEWEL_KEYS, MATS, type MatCost, UPGRADE } from '../data/forge.ts';
@@ -48,6 +49,7 @@ const UP_FX = [EVENT_FX.forgeUp, EVENT_FX.forgeUp2, EVENT_FX.forgeUp3, EVENT_FX.
 const gearUp: OnEvent = (x, y, z, lv, got) => {
   const ok = got > 0;
   const t = upTier(lv);
+  if (ok) Snd.forge(t > 0 && UPGRADE.tiers[t] === lv);
   play(ok ? UP_FX[Math.max(0, t)] : EVENT_FX.forge, x, y, z);
   if (ok) floatText(x, FLOAT_TEXT.upY, z, `+${lv}  战力 +${got - 1}`, 'up');
   msg(

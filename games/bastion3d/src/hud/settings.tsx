@@ -35,6 +35,7 @@ type Tab = 'gfx' | 'ui' | 'sound' | 'keys' | 'help' | 'rules';
 const tab = signal<Tab>('gfx');
 
 const GFX_SWITCHES: readonly SwitchItem[] = [
+  { key: 'gearGlow', label: '装备光效', sub: '强化武器、铠甲与头盔的光效' },
   { key: 'shake', label: '镜头震动', sub: '重击、建筑倒塌与大招时触发' },
   { key: 'dmgText', label: '普通伤害数字', sub: '战场显示白字伤害与闪避飘字' },
   { key: 'critText', label: '暴击伤害数字', sub: '高亮放大显示红色暴击数字' },
