@@ -175,8 +175,9 @@ function RichCard({ r }: { r: RichTip }): JSX.Element {
 /** Anchored tips sit above their element (below when there is no room); free tips follow moveTip. */
 export function Tooltip(): JSX.Element {
   const t = tip.value;
-  if (t?.live) tick.value;
+  if (t?.live || t?.liveItem) tick.value;
   const rich = t?.live?.() ?? t?.rich;
+  const item = t?.liveItem ? t.liveItem() : t?.item;
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -192,10 +193,10 @@ export function Tooltip(): JSX.Element {
       box.x = Number.NaN;
       moveTip(x, y);
     }
-  }, [t, rich]);
+  }, [t, rich, item]);
   return (
-    <div id="tip" ref={ref} hidden={!t}>
-      {t?.item ? <ItemCard m={t.item} /> : rich && <RichCard r={rich} />}
+    <div id="tip" ref={ref} hidden={!t || (!!t.liveItem && !item)}>
+      {item ? <ItemCard m={item} /> : rich && <RichCard r={rich} />}
     </div>
   );
 }

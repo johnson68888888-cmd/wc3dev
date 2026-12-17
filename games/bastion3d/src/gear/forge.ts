@@ -37,7 +37,8 @@ function pay(c: MatCost, sign: number): void {
 }
 
 /** Why the gear in `slot` can't be salvaged now, or '' (cursed gear must be purified first). */
-export const salvageCheck = (slot: number): string => (gearAt(slot)?.curse ? why('cursedSalvage') : forgeCheck(slot));
+export const salvageCheck = (slot: number): string =>
+  gearAt(slot)?.curse ? why('cursedSalvage') : gearAt(slot)?.keep ? why('keptGear') : forgeCheck(slot);
 
 /** Breaks the gear in `slot` into materials (a purple item may also give a shard). */
 export function salvageApply(slot: number): void {
@@ -138,4 +139,18 @@ export function socketApply(slot: number): void {
   socketTurn(g);
   heroRefresh();
   EV.emit(E.socketed, G.hero.x, 0, G.hero.z, 0, g.sock ? STONE_KEYS.indexOf(g.sock) : -1);
+}
+
+/** Why the gear in `slot` can't be locked or unlocked now, or '' (any gear the hero carries, worn or not). */
+export function keepCheck(slot: number): string {
+  if (!G.hero.items[slot]) return why('emptySlot');
+  return gearAt(slot) ? '' : why('keepGearOnly');
+}
+
+/** Locks or unlocks the gear in `slot` (Gear.keep). */
+export function keepApply(slot: number): void {
+  const g = gearAt(slot);
+  if (!g) return;
+  if (g.keep) delete g.keep;
+  else g.keep = true;
 }
