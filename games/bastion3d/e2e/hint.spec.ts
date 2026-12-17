@@ -27,3 +27,15 @@ for (const [w, h] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('a night hint clears the full wave plaque, including its phase label', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await ev(page, '__dbg.EV.emit(38,0,0,0,1); __dbg.simStep(1 / __dbg.SIM_HZ)');
+  const hint = page.locator('#hint');
+  await expect(hint).toBeVisible();
+  const bubble = await hint.boundingBox();
+  const wave = await page.locator('#c-wave').boundingBox();
+  if (!(bubble && wave)) throw new Error('missing hint or wave');
+  expect(bubble.y).toBeGreaterThanOrEqual(wave.y + wave.height);
+  expect(errors).toEqual([]);
+});

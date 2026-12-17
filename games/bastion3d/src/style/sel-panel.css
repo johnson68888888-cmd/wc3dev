@@ -10,7 +10,16 @@
   font-size: 13px;
   line-height: 1.35;
 }
+.hud-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 #sel h3 {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
   margin: 0;
   font: 900 22px / 1.1 var(--f-title);
   color: var(--title);
@@ -22,6 +31,7 @@
     color: var(--blood);
   }
   & .kind {
+    flex: none;
     margin-left: 10px;
     font: 400 12px var(--f-body);
     color: var(--bone-dim);
