@@ -8,6 +8,7 @@ import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import type { HeroKind } from '../data/hero.ts';
 import { type ItemDef, isConsumable } from '../data/items.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
+import { socketCount } from '../gear/jewels.ts';
 import { legendText } from './legend-text.ts';
 
 export { legendText } from './legend-text.ts';
@@ -52,7 +53,7 @@ function affixNum(k: AffixKey, v: number): string {
   return n === 0 ? '' : `${n > 0 ? '+' : ''}${n}${pct ? '%' : ''}`;
 }
 /** One rolled affix as text, e.g. '攻击 +9' or '暴击率 +4.5%'. */
-const affixText = (k: AffixKey, v: number): string => {
+export const affixText = (k: AffixKey, v: number): string => {
   const name = k === 'main' ? `主属性（${ATTR_NAME[heroPrimary()]}）` : AFFIX[k].name;
   return `${name} ${affixNum(k, v)}${k === 'splash' ? `（${SKILL.cleave.r} 米）` : ''}`;
 };
@@ -193,6 +194,7 @@ function specialLines(g: Gear): TipLine[] {
 /** The socket, curse and heirloom lines of g. */
 function lowerLines(g: Gear): TipLine[] {
   const out: TipLine[] = [];
+  if (socketCount(g)) out.push(line('socket', `宝石孔 × ${socketCount(g)}（未开放）`));
   if (g.sock !== undefined)
     out.push(line('socket', g.sock ? `镶嵌：${STONE[g.sock].name}（${stoneText(g.sock)}）` : '镶嵌孔：空'));
   if (g.curse) {

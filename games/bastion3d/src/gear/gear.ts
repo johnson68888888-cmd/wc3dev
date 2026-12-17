@@ -33,6 +33,8 @@ export interface Gear {
   lv: number;
   aff: Affix[];
   leg?: LegendKey;
+  /** A paid inscription stays on its item across saves and inventory moves. */
+  ink?: { index: number; choices: Affix[] };
   /** a set piece: its set and piece index (data/sets.ts) */
   set?: SetKey;
   piece?: number;
@@ -70,7 +72,7 @@ export function gearVer(g: Gear): string {
   let v = `${g.q}.${g.lv}.${g.up ?? 0}.${sock}.${g.curse ?? ''}.${g.grow ?? ''}.${g.ate?.length ?? ''}`;
   v += `.${g.woke ? 1 : 0}.${g.keep ? 1 : 0}.${g.qn ?? ''}.${g.leg ?? ''}.${g.sk?.k ?? ''}${g.sk?.v ?? ''}`;
   for (const a of g.aff) v += `.${a.k}${a.v}`;
-  return v;
+  return g.ink ? v + JSON.stringify(g.ink) : v;
 }
 
 /** The equipment slot (0..5, data/affixes.ts GEAR_SLOTS) g is worn in. */

@@ -39,6 +39,8 @@ function affixOk(a: unknown): a is Gear['aff'][number] {
 
 /** Validity of each optional field (a present one must pass). */
 const OPTIONAL: Record<string, (v: unknown) => boolean> = {
+  ink: (v) =>
+    isObj(v) && Object.keys(v).length === 2 && intIn(v.index, 1, MAX_AFFIX) && affixes(v.choices)?.length === 3,
   leg: (v) => key<LegendKey>(LEGEND_KEYS, v),
   set: (v) => key<SetKey>(SET_KEYS, v),
   piece: (v) => intIn(v, 0, 2),
@@ -79,5 +81,10 @@ export function parseGear(v: unknown): Gear | null {
   if (!aff || !key<GearKey>(GEAR_KEYS, v.base) || !intIn(v.q, 0, QUALITY.length - 1) || !intIn(v.lv, 1, MAX_LV))
     return null;
   const g: Gear = { base: v.base, q: v.q, lv: v.lv, aff };
-  return copyOptional(v, g) ? g : null;
+  if (!copyOptional(v, g)) return null;
+  if (g.ink) {
+    const keys = g.ink.choices.map((a) => a.k);
+    if (!aff[g.ink.index] || new Set(keys).size !== 3 || aff.some((a) => keys.includes(a.k))) return null;
+  }
+  return g;
 }

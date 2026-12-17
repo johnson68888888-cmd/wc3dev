@@ -8,8 +8,8 @@ import { tipHandlers, tipOf } from './tooltip.tsx';
 
 function describe(k: MatKey): string {
   if (k === 'scrap') return '用于强化和军械库熔炼。分解装备、营地掉落和未掉装备的精英提供。';
-  if (k === 'dust') return '用于重铸。来自营地首领或分解精良及以上装备。';
-  if (k === 'essence') return '用于祭坛合成神器。来自首领或分解史诗及以上装备。';
+  if (k === 'dust') return '用于铭刻。来自营地首领或分解精良及以上装备。';
+  if (k === 'essence') return '用于升品或在祭坛合成神器。来自首领或分解史诗及以上装备。';
   if (k.endsWith('Fine')) return '完美宝石已达最高等级。';
   return k.endsWith('Chip') ? '同色碎宝石满 3 颗自动合成 1 颗完整宝石。' : '同色完整宝石满 3 颗自动合成 1 颗完美宝石。';
 }

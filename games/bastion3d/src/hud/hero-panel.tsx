@@ -3,7 +3,6 @@
 // uses a consumable, Shift+click sells at a shop nearby (purifies cursed gear), Ctrl+click puts it down, right click
 // picks it up and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
 import type { JSX } from 'preact';
-import { useEffect } from 'preact/hooks';
 import { GEAR_SLOTS, SLOT_NAME } from '../data/affixes.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { BAG0, HERO, POT0 } from '../data/hero.ts';
@@ -23,7 +22,7 @@ import type { Soldier } from '../units/units.ts';
 import { dropItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';
-import { FORGE_NAME, renderBagSalvage, renderForgeBar } from './forge-bar.tsx';
+import { InvTitle, renderBagSalvage, renderForgeBar } from './forge-bar.tsx';
 import { matsText, stonesText } from './gear-text.ts';
 import { takeForge } from './hero-actions.ts';
 import { itemKey } from './hotkeys.ts';
@@ -35,11 +34,11 @@ import { Act, HpLine, ManaLine } from './parts.tsx';
 import { CombatCol, SelCard, type StatRow } from './sel-card.tsx';
 import { soldierCombat } from './sel-stats.ts';
 import { forgeClick, holdStart, holdStop, holdSwallow, keepItem, slotHover, wearBetter } from './slot-quick.ts';
+import { Smith } from './smith.tsx';
 import { forgeMode, heldItem } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
-
-const FORGE_HINT = '逐件点击装备执行；右键或 Esc 退出';
+import { Workshop } from './workshop.tsx';
 
 const carriedName = (it: Carried): string => (typeof it === 'string' ? IDEF[it].name : gearName(it));
 
@@ -196,26 +195,6 @@ function renderSlots(from: number, to: number): JSX.Element[] {
   return out;
 }
 
-/** The inventory's title, or the forge mode while one is on. Forge mode stays on across clicks; it ends when the
- *  inventory leaves the panel (the hero is deselected). Its own component: hooks and the forgeMode read stay out of
- *  Inventory, which must re-render with every panel refresh. */
-function InvTitle(): JSX.Element {
-  useEffect(
-    () => () => {
-      forgeMode.value = '';
-    },
-    [],
-  );
-  const forge = forgeMode.value;
-  return forge ? (
-    <span class="forge-on" {...tipHandlers(tipOf(`${FORGE_NAME[forge]}模式`, undefined, () => [FORGE_HINT]))}>
-      {FORGE_NAME[forge]}中
-    </span>
-  ) : (
-    <span>装备</span>
-  );
-}
-
 function Inventory(): JSX.Element {
   return (
     <div id="inv" class="inv">
@@ -229,6 +208,8 @@ function Inventory(): JSX.Element {
           整理
         </button>
       </div>
+      <Workshop />
+      <Smith />
       {renderForgeBar()}
       <div class="inv-act">{renderSlots(0, BAG0)}</div>
       <div class="inv-head bag-head">

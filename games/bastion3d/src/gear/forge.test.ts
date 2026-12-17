@@ -4,7 +4,7 @@
 import { expect, test } from 'vitest';
 import { REROLL, SALVAGE, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
 import { HERO } from '../data/hero.ts';
-import { Q } from '../data/quality.ts';
+import { Q, QUALITY } from '../data/quality.ts';
 import { QUEST_KEYS } from '../data/quests.ts';
 import { withHero } from '../dev/test-fixtures.ts';
 import { heroRefresh } from '../heroes/hero.ts';
@@ -87,16 +87,44 @@ test('reroll: one non-main affix becomes a kind the item lacks; costs dust', () 
   withHero();
   const g = sword(Q.blue);
   give(g);
-  expect(command({ t: 'reroll', slot: 0 })).toBe('noMats');
+  expect(command({ t: 'reroll', slot: 0, index: 1 })).toBe('noMats');
   G.mats.dust = REROLL.cost.dust * 3;
   for (let n = 0; n < 3; n++) {
-    expect(command({ t: 'reroll', slot: 0 })).toBe('');
+    expect(command({ t: 'reroll', slot: 0, index: 1 })).toBe('');
+    expect(command({ t: 'reroll', slot: 0, pick: 0 })).toBe('');
     expect(g.aff[0]).toEqual({ k: 'dmg', v: 10 });
     expect(new Set(g.aff.map((a) => a.k)).size).toBe(g.aff.length);
   }
   expect(G.mats.dust).toBe(0);
   give({ ...sword(Q.white), aff: [{ k: 'dmg', v: 5 }] }, 1);
   expect(command({ t: 'reroll', slot: 1 })).toBe('noAffix');
+});
+
+test('inscription pays once, protects the main affix and keeps its offer over a save', () => {
+  withHero();
+  const g = sword(Q.orange);
+  g.lv = 10;
+  g.keep = true;
+  give(g);
+  const old = structuredClone(g);
+  G.mats.dust = 2;
+  const reveal = { t: 'reroll', slot: 0, index: 1 } as const;
+  expect(command({ ...reveal, index: 0 })).toBeTruthy();
+  expect(command(reveal)).toBe('');
+  expect(command(reveal)).toBeTruthy();
+  const choices = g.ink?.choices ?? [];
+  expect(new Set(choices.map((a) => a.k)).size).toBe(3);
+  for (const a of choices) {
+    expect(g.aff.some((b) => b.k === a.k)).toBe(false);
+    expect(a.t).toBeLessThanOrEqual(QUALITY[g.q].tier);
+  }
+  const h = stateHash();
+  loadGame(saveGame());
+  expect(stateHash()).toBe(h);
+  expect(command({ t: 'reroll', slot: 0, pick: 3 })).toBeTruthy();
+  expect(command({ t: 'reroll', slot: 0, pick: -1 })).toBe('');
+  expect(G.mats.dust).toBe(1);
+  expect(G.hero.items[0]).toEqual(old);
 });
 
 test('saves keep materials and upgrades', () => {

@@ -86,7 +86,7 @@ export const useItem = (slot: number): void => report(command({ t: 'use', slot }
 export const sellItem = (slot: number): void => report(command({ t: 'sell', slot }));
 export const dropItem = (slot: number): void => report(command({ t: 'dropItem', slot }));
 /** A forge action on the gear in `slot` (hero-card.ts forge buttons, then a slot click). */
-export const forgeItem = (t: Exclude<ForgeAct, ''>, slot: number): void => report(command({ t, slot }));
+export const forgeItem = (t: Exclude<ForgeAct, '' | 'smith'>, slot: number): void => report(command({ t, slot }));
 export const purifyItem = (slot: number): void => report(command({ t: 'purify', slot }));
 export const sortHeroBag = (): void => report(command({ t: 'sortBag' }));
 export const salvageBag = (): void => report(command({ t: 'salvageBag', q: PREFS.salvageQ }));

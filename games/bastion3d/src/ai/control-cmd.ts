@@ -22,6 +22,8 @@ const HERO_ORDERS = new Set<Cmd['t']>([
   'salvage',
   'salvageBag',
   'gearUp',
+  'smith',
+  'promote',
   'reroll',
   'socket',
   'craft',

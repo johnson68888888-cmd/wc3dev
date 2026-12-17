@@ -101,7 +101,7 @@ test('DESIGN.md forge rules and tables match SALVAGE / UPGRADE / REROLL', () => 
   expect(md).toContain(`史诗装备另有 ${pctOf(SALVAGE_BONUS[3]?.odds ?? 0)} 几率`);
   expect(SALVAGE_BONUS[2]?.mat).toBe('dust');
   expect(md).toContain(`可强化到 +${UPGRADE.max}，每级所有词条 +${pctOf(UPGRADE.step)}`);
-  expect(md).toContain(`花 ${matCostText(REROLL.cost)} 随机重掷`);
+  expect(md).toContain(`花 ${matCostText(REROLL.cost)} 选择一条副词条`);
 });
 
 test('DESIGN.md legacy rules match LEGACY', () => {

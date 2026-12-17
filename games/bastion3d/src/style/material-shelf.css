@@ -47,3 +47,75 @@
     font-size: 13px;
   }
 }
+
+.workshop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 16px);
+  width: 320px;
+  max-height: min(42vh, 410px);
+  overflow-y: auto;
+  padding: 14px;
+  z-index: 10;
+  display: grid;
+  gap: 7px;
+  background: rgb(16 14 11 / 0.98);
+  border: 1px solid var(--gold);
+  box-shadow:
+    0 8px 28px #0009,
+    inset 0 0 16px #bf86231f;
+  font: 500 14px var(--f-body);
+  color: var(--bone);
+  & strong {
+    color: var(--gold);
+    font: 900 15px var(--f-title);
+    margin-right: 48px;
+  }
+  & small {
+    font-size: 12px;
+  }
+  & button {
+    background: linear-gradient(#332a1d, #211b14);
+    color: var(--bone);
+    border: 1px solid var(--trim);
+    padding: 7px 9px;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+  & button:hover {
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+  & button:disabled {
+    opacity: 0.55;
+  }
+  & .dismiss {
+    position: absolute;
+    right: 9px;
+    top: 9px;
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+}
+.workshop .plans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  & button {
+    font-size: 12px;
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  & .ic {
+    width: 21px;
+    height: 21px;
+  }
+  & [aria-pressed="true"] {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: #483621;
+  }
+}

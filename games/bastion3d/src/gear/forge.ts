@@ -11,14 +11,14 @@ import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { heroPower } from '../units/power.ts';
-import { rollAffix } from './affix-roll.ts';
+import { pickAffix, rollAffix } from './affix-roll.ts';
 import type { Gear } from './gear.ts';
 import { affixPool } from './pools.ts';
 import { meltGear, spared } from './reclaim.ts';
 import { nextStone, socketTurn } from './stones.ts';
 
 /** The gear in `slot`, if it holds gear. */
-function gearAt(slot: number): Gear | undefined {
+export function gearAt(slot: number): Gear | undefined {
   const it = G.hero.items[slot];
   return typeof it === 'object' && it ? it : undefined;
 }
@@ -26,7 +26,7 @@ function gearAt(slot: number): Gear | undefined {
 export const forgeHere = (): string => (heroUnit() ? '' : why('noHero'));
 
 /** Why the hero can't work the gear in `slot` now, or ''. */
-function forgeCheck(slot: number): string {
+export function forgeCheck(slot: number): string {
   if (!G.hero.items[slot]) return why('emptySlot');
   if (!gearAt(slot) || gearAt(slot)?.shop) return why('shopNoForge');
   return forgeHere();
@@ -101,27 +101,40 @@ export function upApply(slot: number): void {
 /** Affix kinds the gear could reroll into: its slot's pool less what it has. */
 const fresh = (g: Gear): AffixKey[] => affixPool(GEAR[g.base].slot).filter((k) => !g.aff.some((a) => a.k === k));
 
-/** Why the gear in `slot` can't be rerolled now, or ''. */
-export function rerollCheck(slot: number): string {
+/** A paid offer is bound to the equipment. -1 keeps the old roll. */
+export function rerollCheck(slot: number, index?: number, pick?: number): string {
   const block = forgeCheck(slot);
   if (block) return block;
   const g = gearAt(slot) as Gear;
   if (g.aff.length < 2) return why('noAffix');
-  if (fresh(g).length === 0) return why('noOtherAffix');
+  if (pick !== undefined)
+    return index === undefined && g.ink && Number.isInteger(pick) && pick >= -1 && pick < g.ink.choices.length
+      ? ''
+      : why('noChoice');
+  if (g.ink || index === undefined || !Number.isInteger(index) || index < 1 || !g.aff[index]) return why('noChoice');
+  if (fresh(g).length < 3) return why('noOtherAffix');
   return afford(REROLL.cost) ? '' : why('noMats');
 }
 
-/** Replaces one random affix besides the main one with a new kind, rolled at the item's level and quality. */
-export function rerollApply(slot: number): void {
+export function rerollApply(slot: number, index?: number, pick?: number): void {
   const g = gearAt(slot);
-  if (!g) return;
-  pay(REROLL.cost, -1);
-  const i = 1 + Math.floor(SR.loot() * (g.aff.length - 1));
-  const pool = fresh(g);
-  const k = pool[Math.floor(SR.loot() * pool.length)] as AffixKey;
-  g.aff[i] = rollAffix(k, g.q, g.lv, SR.loot);
-  heroRefresh();
-  EV.emit(E.gearReroll, G.hero.x, 0, G.hero.z, g.q);
+  if (!g || rerollCheck(slot, index, pick)) return;
+  if (g.ink && pick !== undefined) {
+    if (pick >= 0) g.aff[g.ink.index] = g.ink.choices[pick];
+    delete g.ink;
+    heroRefresh();
+    if (pick >= 0) EV.emit(E.gearReroll, G.hero.x, 0, G.hero.z, g.q);
+  } else if (index !== undefined) {
+    pay(REROLL.cost, -1);
+    const pool = fresh(g);
+    g.ink = {
+      index,
+      choices: Array.from({ length: 3 }, () => {
+        const a = rollAffix(pickAffix(pool, SR.loot), g.q, g.lv, SR.loot);
+        return a;
+      }),
+    };
+  }
 }
 
 /** Why the socket of the gear in `slot` can't turn now, or ''. */

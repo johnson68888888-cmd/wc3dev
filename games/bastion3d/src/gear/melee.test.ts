@@ -95,7 +95,8 @@ test.each(HERO_KINDS)('%s shop and reroll use the hero pool', (kind) => {
   G.hero.items[0] = g;
   G.mats.dust = REROLL.cost.dust * 100;
   for (let i = 0; i < 100; i++) {
-    expect(command({ t: 'reroll', slot: 0 })).toBe('');
+    expect(command({ t: 'reroll', slot: 0, index: 1 })).toBe('');
+    expect(command({ t: 'reroll', slot: 0, pick: 0 })).toBe('');
     expect(g.aff.some((a) => a.k === 'range')).toBe(false);
   }
 });

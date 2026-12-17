@@ -60,7 +60,7 @@ const gearUp: OnEvent = (x, y, z, lv, got) => {
 };
 const reroll: OnEvent = (x, y, z) => {
   play(EVENT_FX.forge, x, y, z);
-  msg('重铸完成');
+  msg('铭刻完成');
 };
 
 /** Gear melted off the ground since the last summary (reclaim.ts MELT.auto / evict) and what it paid. The reclaim

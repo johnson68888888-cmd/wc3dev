@@ -1,7 +1,9 @@
-// The forge toolbar over the hero inventory (分解 / 强化 / 重铸 / 镶嵌 near a shop, 吞噬 near an altar) and the
+// The forge toolbar over the hero inventory (分解 / 强化 / 铭刻 / 镶嵌 near a shop, 吞噬 near an altar) and the
 // backpack's one-click salvage. Plain render helpers called from Inventory: no hooks and no signal reads (a signal
 // read would make Inventory signal-driven, and @preact/signals would then skip its re-renders with the panel).
+
 import type { JSX } from 'preact';
+import { useEffect } from 'preact/hooks';
 import { PREFS } from '../app/prefs.ts';
 import { REROLL, SALVAGE, SALVAGE_BONUS, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
@@ -15,14 +17,17 @@ import { devourRule, matCostText, matsText, stonesText } from './gear-text.ts';
 import { pickForge } from './hero-actions.ts';
 import { type ForgeAct, forgeMode } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
+import { closeWorkshop } from './workshop.tsx';
 
 type Forge = Exclude<ForgeAct, ''>;
 
 /** Button labels in toolbar order. */
-export const FORGE_NAME = {
+const FORGE_NAME = {
   salvage: '分解',
   gearUp: '强化',
-  reroll: '重铸',
+  reroll: '铭刻',
+  smith: '打造',
+  promote: '升品',
   socket: '镶嵌',
   devour: '吞噬',
 } as const satisfies Record<Forge, string>;
@@ -37,8 +42,12 @@ const forgeTip = (k: Forge): string => {
     }
     case 'gearUp':
       return `所有词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}（100% 成功）`;
+    case 'promote':
+      return '蓝升紫花 1 颗升品石，紫升橙花 3 颗，选择传奇或刻印';
+    case 'smith':
+      return '选择部位和一颗碎宝石，用精铁打造精良装备';
     case 'reroll':
-      return `花 ${matCostText(REROLL.cost)} 随机重掷一条非主词条`;
+      return `花 ${matCostText(REROLL.cost)} 选择一条副词条，三选一或保留`;
     case 'socket':
       return `轮换有孔装备镶嵌的魂石（同类魂石不叠加）。魂石：${stonesText()}`;
     case 'devour':
@@ -61,7 +70,7 @@ export function renderForgeBar(): JSX.Element {
         const block = forgeBlock(k);
         const lines = (): string[] => [
           forgeTip(k),
-          '选好后逐件点击装备，右键或 Esc 退出',
+          k === 'smith' ? '确认后放入背包' : '选好后逐件点击装备，右键或 Esc 退出',
           block ? reasonText(block) : `材料：${matsText()}`,
         ];
         return (
@@ -133,5 +142,27 @@ function renderSalvageQ(q: number): JSX.Element {
     >
       ≤{QUALITY[q].name.slice(0, 1)}
     </button>
+  );
+}
+
+const FORGE_HINT = '逐件点击装备执行；右键或 Esc 退出';
+/** The inventory's title, or the forge mode while one is on. Forge mode stays on across clicks; it ends when the
+ *  inventory leaves the panel (the hero is deselected). Its own component: hooks and the forgeMode read stay out of
+ *  Inventory, which must re-render with every panel refresh. */
+export function InvTitle(): JSX.Element {
+  useEffect(
+    () => () => {
+      closeWorkshop();
+      forgeMode.value = '';
+    },
+    [],
+  );
+  const forge = forgeMode.value;
+  return forge ? (
+    <span class="forge-on" {...tipHandlers(tipOf(`${FORGE_NAME[forge]}模式`, undefined, () => [FORGE_HINT]))}>
+      {FORGE_NAME[forge]}中
+    </span>
+  ) : (
+    <span>装备</span>
   );
 }

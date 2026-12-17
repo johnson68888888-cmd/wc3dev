@@ -25,20 +25,7 @@ import type { UnitKey } from '../data/units.ts';
 import { type CheatCmd, cheatApply, cheatCheck } from '../dev/dev-cheats.ts';
 import { craftApply, craftCheck } from '../gear/artifact.ts';
 import { devourApply, devourCheck } from '../gear/devour.ts';
-import {
-  bagSalvageApply,
-  bagSalvageCheck,
-  keepApply,
-  keepCheck,
-  rerollApply,
-  rerollCheck,
-  salvageApply,
-  salvageCheck,
-  socketApply,
-  socketCheck,
-  upApply,
-  upCheck,
-} from '../gear/forge.ts';
+import * as forge from '../gear/forge.ts';
 import type { Gear } from '../gear/gear.ts';
 import {
   dropApply,
@@ -49,7 +36,9 @@ import {
   pickupApply,
   pickupCheck,
 } from '../gear/pickup.ts';
+import { type Promotion, promoteApply, promoteCheck } from '../gear/promote.ts';
 import { lootAutoApply, lootAutoCheck, reclaimApply, reclaimCheck } from '../gear/reclaim.ts';
+import { type SmithOrder, smithApply, smithCheck } from '../gear/smith.ts';
 import { heroUnit, moveItem, slotOk, useApply, useCheck } from '../heroes/hero.ts';
 import { autocastApply, autocastCheck } from '../heroes/hero-autocast.ts';
 import { buyApply, buyCheck, purifyApply, purifyCheck, sellApply, sellCheck } from '../heroes/hero-shop.ts';
@@ -109,7 +98,9 @@ type CmdBody =
   | { t: 'salvage'; slot: number }
   | { t: 'salvageBag'; q: number }
   | { t: 'gearUp'; slot: number }
-  | { t: 'reroll'; slot: number }
+  | ({ t: 'promote' } & Promotion)
+  | ({ t: 'smith' } & SmithOrder)
+  | { t: 'reroll'; slot: number; index?: number; pick?: number }
   | { t: 'socket'; slot: number }
   | { t: 'gearKeep'; slot: number }
   /** at an altar nearby: craft the hero's artifact; devour feeds a slot's gear to the soul box carried */
@@ -258,15 +249,20 @@ const TABLE: CommandTable<World, Cmd> = {
   pickArea: { validate: (_w, c) => pickAreaCheck(c.min) || null, apply: (_w, c) => pickAreaApply(c.min) },
   reclaim: { validate: () => reclaimCheck() || null, apply: reclaimApply },
   lootAuto: { validate: (_w, c) => lootAutoCheck(c.q) || null, apply: (_w, c) => lootAutoApply(c.q) },
-  salvage: slotCmd(salvageCheck, salvageApply),
-  salvageBag: { validate: (_w, c) => bagSalvageCheck(c.q) || null, apply: (_w, c) => bagSalvageApply(c.q) },
-  gearUp: slotCmd(upCheck, upApply),
-  reroll: slotCmd(rerollCheck, rerollApply),
+  salvage: slotCmd(forge.salvageCheck, forge.salvageApply),
+  salvageBag: { validate: (_w, c) => forge.bagSalvageCheck(c.q) || null, apply: (_w, c) => forge.bagSalvageApply(c.q) },
+  gearUp: slotCmd(forge.upCheck, forge.upApply),
+  promote: { validate: (_w, c) => promoteCheck(c) || null, apply: (_w, c) => promoteApply(c) },
+  smith: { validate: (_w, c) => smithCheck(c) || null, apply: (_w, c) => smithApply(c) },
+  reroll: {
+    validate: (_w, c) => forge.rerollCheck(c.slot, c.index, c.pick) || null,
+    apply: (_w, c) => forge.rerollApply(c.slot, c.index, c.pick),
+  },
   purify: slotCmd(purifyCheck, purifyApply),
   craft: { validate: () => craftCheck() || null, apply: craftApply },
   devour: slotCmd(devourCheck, devourApply),
-  socket: slotCmd(socketCheck, socketApply),
-  gearKeep: slotCmd(keepCheck, keepApply),
+  socket: slotCmd(forge.socketCheck, forge.socketApply),
+  gearKeep: slotCmd(forge.keepCheck, forge.keepApply),
   legacy: {
     validate: (_w, c) => legacyCheck(c.gear, c.tree, c.trial) || null,
     apply: (_w, c) => legacyApply(c.gear, c.tree, c.trial),

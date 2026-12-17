@@ -1,5 +1,6 @@
 // Inventory slot tips (live while shown) and quick actions: hold or Shift+click to keep upgrading, middle click to
 // lock gear, and wearing every backpack piece that raises the hero's power (换上更好的).
+
 import { BAG0, POT0 } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { HUD } from '../data/view.ts';
@@ -16,6 +17,7 @@ import { forgeItem, report } from './actions.ts';
 import { gearTip, shopTip } from './gear-text.ts';
 import { type ForgeAct, forgeMode, type ItemTip } from './state.ts';
 import { showTip } from './tooltip.tsx';
+import { openWorkshop } from './workshop.tsx';
 
 const DRAG_HINT = '拖到地面丢弃 · 拖到商店出售';
 const UP_HINT = '点击强化 · 按住连续强化 · Shift+点击一直强化';
@@ -93,7 +95,9 @@ function upgradeAll(slot: number): void {
 
 /** A click in forge mode: Shift+click in upgrade mode upgrades to the top, else the mode's one action. */
 export function forgeClick(forge: Exclude<ForgeAct, ''>, slot: number, shift: boolean): void {
-  if (forge === 'gearUp' && shift) upgradeAll(slot);
+  if (forge === 'smith') return;
+  if (forge === 'reroll' || forge === 'promote') openWorkshop(slot);
+  else if (forge === 'gearUp' && shift) upgradeAll(slot);
   else forgeItem(forge, slot);
 }
 
