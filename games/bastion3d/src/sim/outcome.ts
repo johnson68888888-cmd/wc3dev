@@ -1,6 +1,7 @@
 // Win and loss by faction (design/horde-buildings.md 2.4): a faction is out once one of its registry lose rules holds;
 // the person at this computer loses when every faction on their side is out, and wins when every enemy is.
 
+import { finalBossDown, inHell } from '../boss/hell.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { FACTION_COUNT, FACTIONS } from '../data/factions.ts';
 import { fDist } from '../world/flow.ts';
@@ -27,8 +28,8 @@ function knockOut(f: number): void {
   settle();
 }
 
-/** The boss is on the field (out and not dead). */
-const bossUp = (): boolean => G.bossId >= 0 && !G.bossDead;
+/** Hell also holds a raze victory while a full crowd delays the king's arrival. */
+const bossUp = (): boolean => (G.bossId >= 0 || inHell()) && !finalBossDown();
 
 /** Building b fell (bDestroy, not a quiet removal): its faction is out if b was the last of a 'fallen' rule's keys
  *  (with `boss`, once the boss is also down). */
@@ -50,7 +51,7 @@ function cutOff(i: number): boolean {
 /** The waves are spent: the final wave is out, the boss is dead and no wave zombie that can reach the city is left
  *  (G.waveLeft counts them once the rest holds). */
 function wavesSpent(): boolean {
-  if (!G.finalSpawned || !G.bossDead || G.spawnQ.length) return false;
+  if (!G.finalSpawned || G.spawnQ.length || !finalBossDown()) return false;
   let left = 0;
   for (let i = 0; i < Z.n; i++) if (Z.wave[i] > 0 && Z.state[i] !== ZSTATE.dying && !cutOff(i)) left++;
   G.waveLeft = left;

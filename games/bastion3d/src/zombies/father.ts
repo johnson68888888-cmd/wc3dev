@@ -1,9 +1,12 @@
 // One horde hero. Existing zombie ids, targeting, stun, death, movement and saved attack clock remain authoritative.
-import { CANTICLE, FATHER, HYMN_LENGTH, type Lament, verseAt } from '../data/father.ts';
+import { fatherEnraged, inHell } from '../boss/hell.ts';
+import { CANTICLE, FATHER, HELL_FATHER, HYMN_LENGTH, KNELL, type Lament, verseAt } from '../data/father.ts';
 import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
+import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
 import { canHit } from '../sim/faction.ts';
+import { G } from '../sim/game-state.ts';
 import { inKnell } from '../sim/stasis.ts';
 import { blowOn } from '../units/combat-stats.ts';
 import { SOL, type Soldier, uDamage } from '../units/units.ts';
@@ -11,15 +14,24 @@ import { losFree } from '../world/flow.ts';
 import { zPow } from './zombie-power.ts';
 import { Z, zSpawn } from './zombies.ts';
 
-export function spawnFather(x: number, z: number): number {
-  const i = zSpawn(ZTYPE.fat, x, z, false);
+export function spawnFather(x: number, z: number, final = false): number {
+  const stats = final ? HELL_FATHER : FATHER;
+  const i = zSpawn(ZTYPE.fat, x, z, final, final ? G.rules.waves : 0);
   if (i < 0) return i;
   Z.rank[i] = ZRANK.father;
-  Z.hp[i] = Z.mhp[i] *= FATHER.health;
-  Z.sc[i] = FATHER.scale;
+  Z.hp[i] = Z.mhp[i] *= stats.health;
+  Z.sc[i] = stats.scale;
   Z.tint.fill(1, 3 * i, 3 * i + 3);
   return i;
 }
+
+function drainLife(i: number, stolen: number): void {
+  const cap = inHell() ? HELL_FATHER.drainCap : FATHER.drainCap;
+  // A drain cannot undo the second phase, so crossing half health fires only once.
+  const limit = fatherEnraged(i) ? Z.mhp[i] * HELL_FATHER.furyAt : Z.mhp[i];
+  Z.hp[i] = Math.min(limit, Z.hp[i] + Math.min(cap, Math.max(0, stolen) * FATHER.drain));
+}
+
 function inSpell(i: number, s: Soldier, target: Soldier, skill: Lament): boolean {
   if (skill.key === CANTICLE.knell) return inKnell(target, s.x, s.z);
   const r = skill.radius;
@@ -46,9 +58,16 @@ function cast(i: number, target: Soldier, skill: Lament): void {
   const hp = target.hp;
   blowOn(target, hit, 'magic', f);
   stolen += hp - Math.max(0, target.hp);
-  if (skill.key === CANTICLE.harvest)
-    Z.hp[i] = Math.min(Z.mhp[i], Z.hp[i] + Math.min(FATHER.drainCap, Math.max(0, stolen) * FATHER.drain));
+  if (skill.key === CANTICLE.harvest) drainLife(i, stolen);
   frostArmorHit(target, i);
+}
+/** After half health a new engagement opens with the full telegraph, never an instant hit. */
+export function engageFather(i: number, dt: number, target: Soldier): void {
+  if (Z.mode[i] !== ANIM.attack) {
+    Z.mode[i] = ANIM.attack;
+    Z.mt[i] = fatherEnraged(i) ? KNELL.start : 0;
+  }
+  fatherAttack(i, dt, target);
 }
 export function fatherAttack(i: number, dt: number, target: Soldier): void {
   const t = Z.mt[i];

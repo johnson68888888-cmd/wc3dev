@@ -16,7 +16,7 @@ import { fDist, fNext, losFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
 import { zombieSlope } from '../world/slope-speed.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
-import { fatherAttack } from './father.ts';
+import { engageFather } from './father.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { marchNest } from './nest-march.ts';
 import { ramContact, rankBurst } from './rank-burst.ts';
@@ -257,14 +257,14 @@ function aimAt(x: number, z: number, nx: number): void {
 
 /** Hits at ZOMBIE.hitAt of each attack cycle. */
 function attack(i: number, dt: number, T: ZombieType): void {
+  const rank = Z.rank[i];
+  if (rank === ZRANK.father && steer.atkU) {
+    engageFather(i, dt, steer.atkU);
+    return;
+  }
   if (Z.mode[i] !== ATTACK) {
     Z.mode[i] = ATTACK;
     Z.mt[i] = 0;
-  }
-  const rank = Z.rank[i];
-  if (rank === ZRANK.father && steer.atkU) {
-    fatherAttack(i, dt, steer.atkU);
-    return;
   }
   const phase = guardOffset(rank, Z.vr[i]);
   const u0 = (Z.mt[i] / T.atk + phase) % 1;

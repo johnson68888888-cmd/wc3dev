@@ -208,10 +208,11 @@ interface HordeRow {
   readonly sight: HordeSight;
 }
 
-/** Rows in data/game.ts DIFFICULTIES order (简单, 普通, 困难, 噩梦); the world rule can turn it on below 困难. */
+/** Rows in data/game.ts DIFFICULTIES order (简单, 普通, 困难, 噩梦, 地狱); the world rule can turn it on below 困难. */
 export const HORDE_DIFF: readonly HordeRow[] = [
   { think: 3, jitter: 0.4, feint: 0.2, sight: 'fair' },
   { think: 2.5, jitter: 0.3, feint: 0.35, sight: 'fair' },
   { think: 2, jitter: 0.15, feint: 0.5, sight: 'fair' },
   { think: 2, jitter: 0.1, feint: 0.6, sight: 'buildings' },
+  { think: 1.8, jitter: 0.08, feint: 0.65, sight: 'buildings' },
 ];

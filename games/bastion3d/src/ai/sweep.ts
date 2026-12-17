@@ -1,5 +1,6 @@
 // After the boss falls, fan out across alternating lanes to find stragglers hidden in the fog.
 
+import { finalBossDown } from '../boss/hell.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
 import { SKILL } from '../data/skills.ts';
@@ -14,7 +15,7 @@ import { issue } from './issue.ts';
 import { go } from './march.ts';
 
 export function searchRemnants(s: Soldier): boolean {
-  if (!G.finalSpawned || !G.bossDead || !G.waveLeft || G.waveLeft > ARMY.searchLeft || !playerDeputy().army)
+  if (!G.finalSpawned || !G.waveLeft || !finalBossDown() || G.waveLeft > ARMY.searchLeft || !playerDeputy().army)
     return false;
   if (s.tid !== -1) return true;
   for (let i = 0; i < Z.n; i++) {

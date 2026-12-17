@@ -1,7 +1,7 @@
 // Launcher Play pane: live map preview with terrain legend, seed, quick presets, difficulty/trial, map options & tips.
 import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { DIFFICULTIES } from '../data/game.ts';
+import { DIFFICULTIES, HELL, WAVE_DEF } from '../data/game.ts';
 import { LOBBY_DEFAULT_MAP, MAP_CHOICES, MAP_SIZES, type MapField, type MapSpec } from '../data/map.ts';
 import { findMapPreset, MAP_PRESETS, type MapPreset } from '../data/map-presets.ts';
 import { LOBBY } from '../data/view.ts';
@@ -32,6 +32,7 @@ const DIFF_TIPS: Record<number, string> = {
   1: '经典平衡尸潮规模（1×），推荐常规战役体验',
   1.5: '尸潮规模提升至 1.5 倍，需要及时升级城防与驻军协同',
   2.2: '尸潮规模高达 2.2 倍，考验极限运营、防线布局与英雄清野',
+  [HELL.v]: `第 2 波起，每波增加基础生命的 ${Math.round(WAVE_DEF.hellHpPerWave * 100)}%。两位首领都要击败。`,
 };
 
 const LEGEND_ITEMS = [
@@ -205,6 +206,11 @@ export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Elem
           <header class="lcard-head">
             <Icon name="zombie" />
             <h3>难度与试炼</h3>
+            {difficulty.value === HELL.v && (
+              <small class="lcard-sub">
+                第 {HELL.kingWave} 波尸王 · 第 {HELL.waves} 波哀恸天父
+              </small>
+            )}
           </header>
           <Difficulty />
           <TrialPanel />

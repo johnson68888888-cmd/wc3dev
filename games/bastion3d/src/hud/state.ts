@@ -1,11 +1,12 @@
 // HUD state: signals the game writes and the Preact HUD reads, plus messages and the tooltip.
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import type { PointOrder } from '@wc3dev/rts/sim';
 import { TEST } from '../app/env.ts';
 import { PREFS, setPref } from '../app/prefs.ts';
 import type { Cost } from '../data/buildings.ts';
+import { HELL } from '../data/game.ts';
 import type { MapSpec } from '../data/map.ts';
-import type { GameRules } from '../data/rules.ts';
+import { campaignRules, type GameRules } from '../data/rules.ts';
 import type { SkillKey } from '../data/skills.ts';
 import { HUD } from '../data/view.ts';
 import type { SaveMeta } from '../save/save-meta.ts';
@@ -69,11 +70,13 @@ export function setMapChoice(next: MapSpec): void {
   setPref('lobbyMap', next);
 }
 /** customizable ARK-style match rules picked in the launcher (persisted in PREFS.rules) */
-export const rulesChoice = signal<GameRules>({ ...PREFS.rules });
+const selectedRules = signal<GameRules>({ ...PREFS.rules });
+export const rulesChoice = computed(() => campaignRules(selectedRules.value, difficulty.value));
 /** Updates the launcher's custom rules and saves them to localStorage prefs. */
 export function setRulesChoice(next: GameRules): void {
-  rulesChoice.value = next;
-  setPref('rules', next);
+  const r = difficulty.value === HELL.v ? { ...next, waves: selectedRules.value.waves } : next;
+  selectedRules.value = r;
+  setPref('rules', r);
 }
 /** a new game's map is being laid out and built: the start buttons say so */
 export const starting = signal(false);

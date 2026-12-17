@@ -3,7 +3,9 @@
 
 import { mutationTake } from '../ai/horde-economy.ts';
 import { bossDied } from '../boss/boss-state.ts';
+import { fatherEnraged, inHell } from '../boss/hell.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
+import { HELL_FATHER } from '../data/father.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
 import { ARMOR_K } from '../data/units.ts';
 import { type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
@@ -35,12 +37,17 @@ export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spel
   const type = Z.type[i];
   const dmg =
     raw * dmgMul(atk, ZT[type].armorType) * (spell ? 1 : Z_TAKE[type]) * mutationTake(Z.f[i], atk === 'pierce', fire);
+  const before = Z.hp[i];
   Z.hp[i] -= dmg;
   runDealt(dmg);
   Z.hitT[i] = G.time;
   if (Z.state[i] === ZSTATE.dormant) zWake(i);
   EV.emit(crit ? E.zombieCrit : E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, hitId(Z.id[i], type));
-  if (Z.hp[i] > 0) return false;
+  if (Z.hp[i] > 0) {
+    if (Z.rank[i] === ZRANK.father && before > Z.mhp[i] * HELL_FATHER.furyAt && fatherEnraged(i))
+      EV.emit(E.fatherFury, Z.x[i], 0, Z.z[i]);
+    return false;
+  }
   zKill(i);
   return true;
 }
@@ -100,5 +107,11 @@ export function zKill(i: number): void {
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
   if (rank === ZRANK.bloat) queueBurst(Z.x[i], Z.z[i], Z.burn[i] > 0, Z.f[i]);
   killExtras(Z.x[i], Z.z[i]);
-  if (!repeat) lootRoll(RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType]), Z.x[i], Z.z[i]);
+  if (!repeat) dropSpoils(i, rank, !!camp);
+}
+
+function dropSpoils(i: number, rank: number, camp: boolean): void {
+  const final = rank === ZRANK.father && inHell();
+  if (final) EV.emit(E.fatherFall, Z.x[i], 0, Z.z[i]);
+  lootRoll(final ? 'king' : (RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType])), Z.x[i], Z.z[i]);
 }

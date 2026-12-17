@@ -24,6 +24,16 @@ export const FATHER = {
   drainCap: 95,
   home: 6.2,
 } as const;
+/** The Hell successor uses fat-unit base stats and the same signed spell clock as the hive hero. */
+export const HELL_FATHER = {
+  delay: 6,
+  health: 80,
+  scale: 2.16,
+  power: 1.8,
+  furyAt: 0.5,
+  fury: 1.25,
+  drainCap: 480,
+} as const;
 // Seconds on the same attack clock as damage. Lock ends on the toll.
 export const TIME_BREAK = {
   gather: 1.62,

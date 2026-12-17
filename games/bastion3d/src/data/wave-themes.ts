@@ -17,8 +17,16 @@ const WAVE_THEMES: readonly WaveTheme[] = [
   { title: '尸王降临', runnerAdd: 0, fatAdd: 0 },
 ] as const;
 
+const HELL_END: readonly WaveTheme[] = [
+  { title: '血月奔袭', runnerAdd: 0.12, fatAdd: 0 },
+  { title: '巨尸围城', runnerAdd: 0, fatAdd: 0.1 },
+  { title: '永夜葬钟', runnerAdd: 0, fatAdd: 0 },
+];
+
 /** Theme entry for 1-based wave k (cycles cleanly in endless/custom waves). */
-export function waveTheme(k: number): WaveTheme {
+export function waveTheme(k: number, hell = false): WaveTheme {
+  if (hell && k > WAVE_THEMES.length && k <= WAVE_THEMES.length + HELL_END.length)
+    return HELL_END[k - WAVE_THEMES.length - 1];
   const idx = Math.max(0, k - 1);
   return WAVE_THEMES[idx < WAVE_THEMES.length ? idx : idx % WAVE_THEMES.length];
 }

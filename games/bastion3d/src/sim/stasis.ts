@@ -1,9 +1,10 @@
 // One hive hero. Re-read the packed row and its live attack clock, so a save or a broken cast needs no extra timer.
+
+import { livingFather } from '../boss/hell.ts';
 import { FATHER, KNELL, TIME_BREAK } from '../data/father.ts';
-import { ZRANK } from '../data/zombies.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { losFree } from '../world/flow.ts';
-import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { Z } from '../zombies/zombies.ts';
 import { ANIM } from './anim-mode.ts';
 import { canHit, FLOW_F } from './faction.ts';
 
@@ -11,8 +12,8 @@ const r2 = KNELL.skill.radius ** 2;
 
 export function stasis(): Soldier | null {
   if (!Z.n) return null;
-  const i = Z.rank.indexOf(ZRANK.father);
-  if (i < 0 || i >= Z.n || Z.state[i] !== ZSTATE.active || Z.mode[i] !== ANIM.attack || Z.stun[i] > 0) return null;
+  const i = livingFather();
+  if (i < 0 || Z.mode[i] !== ANIM.attack || Z.stun[i] > 0) return null;
   const left = KNELL.hit - Z.mt[i];
   if (left > TIME_BREAK.lock + 1e-5 || left <= 1e-5) return null;
   const s = SOL[Z.tgt[i]];

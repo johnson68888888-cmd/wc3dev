@@ -1,6 +1,8 @@
 // Elites and camp guards made tougher than their type: more hp, bigger, tinted red, harder hits (at night too); a
 // wave's hp factor and the elite ranks.
+
 import { mutationBuilding } from '../ai/horde-economy.ts';
+import { fatherPower, inHell } from '../boss/hell.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
@@ -27,7 +29,7 @@ export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): vo
 export function zPow(i: number): number {
   const e = ELITE[Z.rank[i]];
   const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
-  const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : 1;
+  const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : Z.rank[i] === ZRANK.father ? fatherPower(i) : 1;
   return G.night ? p * NIGHT.dmg : p;
 }
 
@@ -50,7 +52,8 @@ export const ZRANK_SPD = Float64Array.from(Object.values(ZRANK), (r) =>
 
 /** Hp factor of wave k's zombies. */
 export function waveHp(k: number): number {
-  return 1 + WAVE_DEF.hpPerWave * (k - 1);
+  const gain = inHell() ? WAVE_DEF.hellHpPerWave : WAVE_DEF.hpPerWave;
+  return 1 + gain * (k - 1);
 }
 
 /** Zombie i becomes an elite of kind e (data/night.ts ELITE). */

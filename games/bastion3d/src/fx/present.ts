@@ -4,12 +4,14 @@ import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
 import { Snd } from '../audio/sound.ts';
 import { crackAt, groanAt } from '../audio/sound-at.ts';
+import { inHell } from '../boss/hell.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { PHASE, PHASE_NAMES } from '../data/army.ts';
 import { CAMPS } from '../data/camps.ts';
 import { CODEX } from '../data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from '../data/event-fx.ts';
-import { CANTICLE } from '../data/father.ts';
+import { CANTICLE, HELL_FATHER } from '../data/father.ts';
+import { HELL } from '../data/game.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { ELITE } from '../data/night.ts';
@@ -204,7 +206,13 @@ ON[E.repairsStarted] = (_x, _y, _z, n, asked) => {
 ON[E.waveStart] = (total, _y, _z, k, sides) => {
   const waves = G.rules.waves;
   watchWave(sides);
-  msg(waveStartMsg(k, total, sides, waves), 'warn');
+  const hell = k >= waves && inHell();
+  msg(
+    hell
+      ? `地狱终战！${total} 只僵尸来袭，哀恸天父将在 ${HELL_FATHER.delay} 秒后降临！`
+      : waveStartMsg(k, total, sides, waves, inHell()),
+    'warn',
+  );
   play(EVENT_FX.waveStart, 0, 0, 0);
   for (let s = 0; s < 4; s++) {
     const cells = sides & (1 << s) ? G.sideCells[s] : null;
@@ -239,7 +247,14 @@ ON[E.champion] = (x, _y, z) => {
 ON[E.nightFall] = (_x, _y, _z, k) => {
   meltFlush();
   msg(nightFallMsg(k, eliteCount(k), G.rules.waves), 'warn');
-  showBanner(nightWarning(k, eliteCount(k), hasChampion(k), G.rules.waves));
+  const banner = nightWarning(k, eliteCount(k), hasChampion(k), G.rules.waves);
+  if (inHell() && k === HELL.kingWave) banner.elites = ['尸王', ...banner.elites];
+  if (inHell() && k === HELL.waves) {
+    banner.title = '地狱终战';
+    banner.elites = G.bossDead ? ['哀恸天父'] : ['哀恸天父', '尸王'];
+    banner.filler = '最终尸潮将至';
+  }
+  showBanner(banner);
 };
 ON[E.finalAssault] = (_x, _y, _z, n) => {
   const say = finalAssaultMsg(n);

@@ -1,6 +1,7 @@
 // ARK-style custom world & match rules tab inside the launcher: presets + 2×2 categorized cards with live summaries.
 import type { JSX } from 'preact';
 import { BDEF } from '../data/buildings.ts';
+import { HELL } from '../data/game.ts';
 import { MAP_CHOICES, type MapSpec } from '../data/map.ts';
 import {
   customRuleCount,
@@ -14,7 +15,7 @@ import {
   type RulePreset,
 } from '../data/rules.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
-import { mapChoice, pressed, rulesChoice, setMapChoice, setRulesChoice } from './state.ts';
+import { difficulty, mapChoice, pressed, rulesChoice, setMapChoice, setRulesChoice } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
 function setRule<K extends RuleKey>(k: K, v: GameRules[K]): void {
@@ -26,11 +27,16 @@ function applyPreset(p: RulePreset): void {
   if (p.trees) setMapChoice({ ...mapChoice.value, trees: p.trees });
 }
 
+function presetDesc(p: RulePreset): string {
+  return difficulty.value === HELL.v ? p.desc.replace('9 波', `${HELL.waves} 波`) : p.desc;
+}
 function activePresetKey(): string {
   const r = rulesChoice.value;
   const trees = mapChoice.value.trees;
   for (const p of RULE_PRESETS) {
-    const matchRules = (Object.keys(DEFAULT_RULES) as RuleKey[]).every((k) => r[k] === p.rules[k]);
+    const matchRules = (Object.keys(DEFAULT_RULES) as RuleKey[]).every(
+      (k) => (k === 'waves' && difficulty.value === HELL.v) || r[k] === p.rules[k],
+    );
     if (matchRules && (!p.trees || p.trees === trees)) return p.key;
   }
   return '';
@@ -38,10 +44,16 @@ function activePresetKey(): string {
 
 function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; tip: string }): JSX.Element {
   const now = rulesChoice.value[k];
+  const fixed = k === 'waves' && difficulty.value === HELL.v;
   const opts = RULE_OPTIONS[k] as unknown as readonly RuleOption<GameRules[K]>[];
   return (
     <div class="rrow">
-      <span class="rlbl has-tip" {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
+      <span
+        class="rlbl has-tip"
+        {...tipHandlers(
+          tipOf(label, undefined, () => [fixed ? '地狱固定 12 波，第 9 波尸王，第 12 波哀恸天父。' : tip]),
+        )}
+      >
         {label}
       </span>
       <fieldset class="rseg">
@@ -50,6 +62,7 @@ function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; ti
             type="button"
             class="bev"
             key={String(o.v)}
+            disabled={fixed}
             data-rule={`${k}:${String(o.v)}`}
             aria-pressed={pressed(now === o.v)}
             onClick={() => setRule(k, o.v)}
@@ -126,11 +139,11 @@ export function PresetStrip({ compact = false }: { compact?: boolean }): JSX.Ele
           key={p.key}
           data-preset={p.key}
           aria-pressed={pressed(active === p.key)}
-          {...tipHandlers(tipOf(p.name, undefined, () => [p.desc]))}
+          {...tipHandlers(tipOf(p.name, undefined, () => [presetDesc(p)]))}
           onClick={() => applyPreset(p)}
         >
           <b>{p.name}</b>
-          {!compact && <small>{p.desc}</small>}
+          {!compact && <small>{presetDesc(p)}</small>}
         </button>
       ))}
     </fieldset>
@@ -144,7 +157,7 @@ function terrSummary(r: GameRules): string {
 
 export function RulesPane(): JSX.Element {
   const r = rulesChoice.value;
-  const count = customRuleCount(r, mapChoice.value.trees);
+  const count = customRuleCount(r, mapChoice.value.trees, difficulty.value);
   return (
     <div class="rules-pane">
       <div class="rules-top">

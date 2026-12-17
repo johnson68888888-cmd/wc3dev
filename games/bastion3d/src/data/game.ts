@@ -13,12 +13,14 @@ export const ECO_TICK = 5;
 
 /** Number of waves; the last one (wave WAVES) is the final assault with the boss. */
 export const WAVES = 9;
+export const HELL = { v: 2.5, name: '地狱', kingWave: 9, waves: 12 } as const;
 /** Menu difficulty choices: v multiplies wave and sleeping-group sizes. */
 export const DIFFICULTIES = [
   { v: 0.6, name: '简单' },
   { v: 1, name: '普通' },
   { v: 1.5, name: '困难' },
   { v: 2.2, name: '噩梦' },
+  HELL,
 ] as const satisfies readonly { v: number; name: string }[];
 /** End-of-run score (0..100): a win, the waves reached out of WAVES, a clean base, minus each non-wall building lost
  *  and each soldier fallen. */
@@ -42,13 +44,14 @@ export const WAVE_DEF = {
   fats: { from: 4, base: 0.04, perWave: 0.012 },
   /** wave k's zombies have hp × (1 + hpPerWave × (k - 1)) (elites on top) */
   hpPerWave: 0.25,
+  hellHpPerWave: 0.35,
   /** seconds over which a wave's zombies arrive */
   spread: { base: 12, perWave: 1.5, final: 35 },
   /** waves from this one attack from two sides */
   twoSidesFrom: 5,
   /** warning this many seconds before a wave */
   warnBefore: 30,
-  /** boss arrives this long after the final wave starts */
+  /** king arrives this long after his wave starts */
   bossDelay: 8,
   /** wave zombies spawn in a band `inner`..`outer` m in from each map edge, at least `side` m in from the side's
    * ends; a side without free cells there uses any free cell within `far` m of the map edge (all measured from the

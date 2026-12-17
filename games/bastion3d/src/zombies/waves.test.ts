@@ -119,7 +119,7 @@ test('difficulty multiplies wave sizes: (base + perWave k) x difficulty, final x
   for (const { v } of DIFFICULTIES) {
     newGame(v);
     const want = [base + perWave, base + perWave * 4, final].map((n) => Math.round(n * v));
-    expect([waveSize(1), waveSize(4), waveSize(WAVES)]).toEqual(want);
+    expect([waveSize(1), waveSize(4), waveSize(G.rules.waves)]).toEqual(want);
   }
 });
 

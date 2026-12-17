@@ -3,7 +3,9 @@
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { playerDeputy } from '../ai/control-state.ts';
 import { horde } from '../ai/horde-state.ts';
-import { bossOut, lairDoor, nestDoor } from '../boss/boss-lair.ts';
+import { nestDoor } from '../boss/boss-lair.ts';
+import { arriveFather, scheduleBoss, spawnBoss } from '../boss/boss-waves.ts';
+import { inHell } from '../boss/hell.ts';
 import { BLOAT } from '../data/bloat.ts';
 import { CAMPS } from '../data/camps.ts';
 import { DORMANT, WAVE_DEF as W } from '../data/game.ts';
@@ -144,12 +146,14 @@ export function waveClock(): void {
 export function runnerShare(k: number): number {
   const early = ruleOn('runners');
   if (k < W.runners.from && !early) return 0;
-  return W.runners.base + W.runners.perWave * k + waveTheme(k).runnerAdd + (early ? TRIAL_RULES.runners.add : 0);
+  return (
+    W.runners.base + W.runners.perWave * k + waveTheme(k, inHell()).runnerAdd + (early ? TRIAL_RULES.runners.add : 0)
+  );
 }
 
 /** Fat zombies' share of wave k (with themed wave accent). */
 export function fatShare(k: number): number {
-  return k >= W.fats.from ? W.fats.base + W.fats.perWave * k + waveTheme(k).fatAdd : 0;
+  return k >= W.fats.from ? W.fats.base + W.fats.perWave * k + waveTheme(k, inHell()).fatAdd : 0;
 }
 
 function startWave(k: number): void {
@@ -163,8 +167,12 @@ function startWave(k: number): void {
   const from = G.spawnQ.length;
   queueElites(k, plan ? WAVE_HOOK.mains() : sides, spread);
   if (plan) WAVE_HOOK.seal(from);
+  if (final) {
+    finalAssault(k);
+    G.finalSpawned = true;
+  }
+  scheduleBoss(k, plan ? (WAVE_HOOK.mains()[0] ?? -1) : -1, sides);
   G.spawnQ.sort((a, b) => a.t - b.t);
-  if (final) finalWave(k, plan ? (WAVE_HOOK.mains()[0] ?? -1) : -1, sides);
   const mask = sides.reduce((m, s) => m | (1 << s), 0);
   const d = playerDeputy();
   if (d.on && d.level > 1) d.sides = mask;
@@ -187,14 +195,6 @@ function queueWave(k: number, total: number, sides: readonly number[] | null, sp
     if (!sides) WAVE_HOOK.queue(i, total, type, spread, k);
     else G.spawnQ.push({ side: sides[i % sides.length], type, t: G.time + (i / total) * spread, elite: 0, wave: k });
   }
-}
-
-/** The final wave wakes every sleeper and brings the boss from `bossSide` (-1: a random side of the wave). */
-function finalWave(k: number, bossSide: number, sides: readonly number[]): void {
-  finalAssault(k);
-  G.finalSpawned = true;
-  G.bossSpawnT = G.time + W.bossDelay;
-  G.bossSide = bossSide >= 0 ? bossSide : sides[Math.floor(SR.waves() * sides.length)];
 }
 
 /** A wave walker of this id is a bloater (data/bloat.ts): an id hash decides, so no RNG stream shifts. */
@@ -244,20 +244,27 @@ export function spawnFromQueue(): void {
   const queue = G.spawnQ;
   let used = 0;
   while (used < queue.length && queue[used].t <= G.time && Z.n < MAXZ) {
-    const q = queue[used++];
-    const at = spawnSpot(q);
-    if (!at) continue;
-    const j = W.jitter;
-    const i = zSpawn(q.type, at.x + (SR.waves() - 0.5) * j, at.z + (SR.waves() - 0.5) * j, true, q.wave);
-    if (i < 0) continue;
-    if (q.sq) joinSquad(i, q.sq);
-    zEmpower(i, waveHp(q.wave), 1, false);
-    if (q.elite) makeElite(i, q.elite);
-    else if (bloatRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.bloat;
-    else if (ramRoll(q.type, q.wave, Z.id[i], q.at)) makeElite(i, ZRANK.ram);
+    const q = queue[used];
+    if (q.elite === ZRANK.father) {
+      if (!arriveFather(q.side)) break;
+    } else spawnSoldier(q);
+    used++;
   }
   if (used) queue.splice(0, used);
   spawnBoss();
+}
+
+function spawnSoldier(q: (typeof G.spawnQ)[number]): void {
+  const at = spawnSpot(q);
+  if (!at) return;
+  const j = W.jitter;
+  const i = zSpawn(q.type, at.x + (SR.waves() - 0.5) * j, at.z + (SR.waves() - 0.5) * j, true, q.wave);
+  if (i < 0) return;
+  if (q.sq) joinSquad(i, q.sq);
+  zEmpower(i, waveHp(q.wave), 1, false);
+  if (q.elite) makeElite(i, q.elite);
+  else if (bloatRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.bloat;
+  else if (ramRoll(q.type, q.wave, Z.id[i], q.at)) makeElite(i, ZRANK.ram);
 }
 
 const SPOT = { x: 0, z: 0 };
@@ -282,19 +289,4 @@ function joinSquad(i: number, sq: number): void {
   Z.sq[i] = sq;
   const s = h.sq[sq - 1];
   if (s.nest === undefined || s.t < 0) s.t = G.time;
-}
-
-/** The boss comes out of its lair when one stands (boss-lair.ts), else from a cell of its side. */
-function spawnBoss(): void {
-  if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0 || Z.n >= MAXZ) return;
-  const lair = lairDoor();
-  if (lair) {
-    bossOut(lair.x, lair.z, false);
-    return;
-  }
-  let cells = G.sideCells[G.bossSide];
-  for (let k = 1; !cells?.length && k < 4; k++) cells = G.sideCells[(G.bossSide + k) % 4];
-  if (!cells?.length) return;
-  const c = cells[Math.floor(SR.waves() * cells.length)];
-  bossOut(cellX(c), cellZ(c), false);
 }

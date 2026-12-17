@@ -1,5 +1,6 @@
 // Runs the horde's plan (data/horde-plan.ts): the phase reached and what it allows.
 
+import { finalBossDown } from '../boss/hell.ts';
 import { RAISE } from '../data/horde-buildings.ts';
 import { HORDE_PLAN, type HordeAct, type HordeCheck, type HordePhase } from '../data/horde-plan.ts';
 import { MUTATION_KEYS } from '../data/mutations.ts';
@@ -11,7 +12,7 @@ const CHECKS: Record<HordeCheck, (h: Horde) => boolean> = {
   poolWave: () => G.wave >= RAISE.poolWave,
   bred: (h) => h.mutations.length + h.research.length >= MUTATION_KEYS.length,
   final: () => G.wave >= G.rules.waves,
-  kingDown: () => G.bossDead,
+  kingDown: finalBossDown,
 };
 
 /** The last phase whose checks all hold. */

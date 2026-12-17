@@ -13,7 +13,7 @@ import { fxShock } from '../fx/fx.ts';
 import { FX, fxDust, R } from '../fx/particles.ts';
 import { shapeClips } from '../heroes/clip-motion.ts';
 import { padRig } from '../heroes/rig-pad.ts';
-import { bossHp } from '../hud/state.ts';
+import { updateBossMeter } from '../hud/boss-meter.ts';
 import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
@@ -227,6 +227,7 @@ const V = { seq: -1, deadT: 0, fell: false, x: 0, z: 0 };
 export function bossView(dt: number, a: number): void {
   const i = bossIndex();
   const alive = i >= 0 && Z.state[i] !== ZSTATE.dying;
+  updateBossMeter(i, alive);
   if (G.bossId < 0) {
     boss.shown = false;
     V.seq = BOSS.seq;
@@ -264,7 +265,6 @@ function follow(i: number, dt: number, a: number): void {
   boss.update(dt, moved, a / SIM_HZ);
   boss.hurt = Math.max(0, boss.hurt - dt * HURT.fade);
   if (G.time - Z.hitT[i] < HURT.window) boss.hurt = HURT.flash;
-  bossHp.value = Z.hp[i] / Z.mhp[i];
 }
 
 function fall(dt: number): void {

@@ -2,6 +2,7 @@
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { bootStage, launchLoadNewest, launchSaveReplay, launchStartGame } from '../app/engine-bridge.ts';
+import { inHell } from '../boss/hell.ts';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { customRuleCount, estMatchMinutes } from '../data/rules.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
@@ -73,7 +74,7 @@ const otherMap = (): void => {
 
 function navBadge(key: LauncherTab): string | null {
   if (key === 'rules') {
-    const n = customRuleCount(rulesChoice.value, mapChoice.value.trees);
+    const n = customRuleCount(rulesChoice.value, mapChoice.value.trees, difficulty.value);
     return n > 0 ? `定制 ${n}` : null;
   }
   if (key === 'legacy') return legacy.value.shards > 0 ? `${legacy.value.shards} 碎` : null;
@@ -267,6 +268,7 @@ export function Menu(): JSX.Element {
 function endText(win: boolean): string {
   const m = Math.floor(G.time / 60);
   const s = Math.floor(G.time % 60);
+  if (win && inHell()) return `你击败了尸王与哀恸天父，赢得地狱之战。用时 ${m} 分 ${s} 秒，击杀 ${G.kills} 只僵尸。`;
   return win
     ? `你击败了尸王，撑过了全部 ${G.rules.waves} 波尸潮。用时 ${m} 分 ${s} 秒，击杀 ${G.kills} 只僵尸。`
     : `指挥中心被摧毁。你撑到了第 ${G.wave} / ${G.rules.waves} 波，用时 ${m} 分 ${s} 秒，击杀 ${G.kills} 只僵尸。`;

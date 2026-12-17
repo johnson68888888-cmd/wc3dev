@@ -5,7 +5,7 @@ import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { type LoadScreenState, loadScreen } from '../app/engine-bridge.ts';
 import { BLOAT } from '../data/bloat.ts';
-import { DIFFICULTIES } from '../data/game.ts';
+import { DIFFICULTIES, HELL } from '../data/game.ts';
 import { MAP_CHOICES, MAP_SIZES, type MapSpec } from '../data/map.ts';
 import { findMapPreset } from '../data/map-presets.ts';
 import { RAM } from '../data/ram.ts';
@@ -86,10 +86,13 @@ function Horde({ rules }: { rules?: GameRules }): JSX.Element | null {
 function BriefFacts({ map, diff, rules }: { map?: MapSpec; diff?: number; rules?: GameRules }): JSX.Element | null {
   if (!map || !rules) return null;
   const d = diff ?? 1;
-  const customN = customRuleCount(rules, map.trees);
+  const customN = customRuleCount(rules, map.trees, d);
   const facts: [string, string, string?][] = [
     ['难度', `${diffNameOf(d)} ×${d}`, 'hot'],
     ['尸潮', `${rules.waves} 波 · 约 ${estMatchMinutes(rules)} 分钟`, 'hot'],
+    ...(d === HELL.v
+      ? [['首领', `第 ${HELL.kingWave} 波尸王 · 第 ${HELL.waves} 波天父`, 'hot'] as [string, string, string]]
+      : []),
     ['首波', `${+(rules.firstWave / 60).toFixed(1)} 分钟后`],
     ['开局', `${rules.startRangers} 游侠 · ${rules.startGold} 金`],
     ['环境', `${MAP_CHOICES.biome.options[map.biome]} · ${MAP_CHOICES.weather.options[map.weather]}`],

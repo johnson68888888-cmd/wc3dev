@@ -3,6 +3,7 @@
 
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { hordeFull } from '../ai/horde-state.ts';
+import { inHell } from '../boss/hell.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { FATHER } from '../data/father.ts';
 import { NESTS } from '../data/horde-buildings.ts';
@@ -47,7 +48,7 @@ export function placeNests(): void {
     b.claim = b.def.terr;
     b.seen = true;
     guards(r, b.x, b.z);
-    if (key === 'hive') {
+    if (key === 'hive' && !inHell()) {
       const yaw = Math.atan2(CAMP.x - b.x, CAMP.z - b.z);
       const c = nearestFree(cellIdx(b.x + Math.sin(yaw) * FATHER.home, b.z + Math.cos(yaw) * FATHER.home));
       if (c >= 0) spawnFather(cellX(c), cellZ(c));

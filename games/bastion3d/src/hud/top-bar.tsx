@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { playerDeputy } from '../ai/control-state.ts';
 import { speedFlash } from '../app/speed.ts';
 import { Snd } from '../audio/sound.ts';
+import { finalBossDown, inHell } from '../boss/hell.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { ECO_TICK, WAVE_DEF } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
@@ -62,6 +63,7 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
       alarm: left <= WAVE_DEF.warnBefore,
     };
   }
+  if (inHell() && G.bossDead && !finalBossDown()) return { label: '最终首领', value: '天父', alarm: true };
   return {
     label: G.bossDead ? '残余尸潮' : '最终波',
     value: G.bossDead ? String(G.waveLeft || 0) : '尸王',

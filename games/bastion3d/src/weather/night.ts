@@ -1,5 +1,7 @@
 // Day and night (data/night.ts): night falls before each wave and dawn breaks after it; elites join night waves.
 
+import { inHell } from '../boss/hell.ts';
+import { HELL } from '../data/game.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from '../data/night.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
@@ -50,7 +52,8 @@ export function eliteCount(k: number): number {
 }
 
 /** Whether a champion leads wave k. */
-export const hasChampion = (k: number): boolean => k < G.rules.waves && k % NIGHT_WAVE.champEvery === 0;
+export const hasChampion = (k: number): boolean =>
+  k < G.rules.waves && !(inHell() && k === HELL.kingWave) && k % NIGHT_WAVE.champEvery === 0;
 
 /** Queues wave k's elites over its `spread` s from the given sides, and its champion early on. */
 export function queueElites(k: number, sides: readonly number[], spread: number): void {

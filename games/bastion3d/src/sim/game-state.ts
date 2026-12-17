@@ -13,7 +13,7 @@ import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { LAYER_RULE } from '../data/map-layer.ts';
 import { NIGHT } from '../data/night.ts';
 import type { Branch, TechKey } from '../data/research.ts';
-import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
+import { campaignRules, DEFAULT_RULES, type GameRules } from '../data/rules.ts';
 import type { RuneKey } from '../data/runes.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
 import { HERO_STATUS, type HeroStatusKey } from '../data/status.ts';
@@ -210,7 +210,7 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
     /** the map this game is played on (grid.ts genMap) */
     map: { ...map } as MapSpec,
     /** customizable ARK-style match rules (data/rules.ts) */
-    rules: { ...rules } as GameRules,
+    rules: campaignRules({ ...rules }, diff),
     ...freshSides(rules),
     ecoT: ECO_TICK as number,
     dirtyEco: true,

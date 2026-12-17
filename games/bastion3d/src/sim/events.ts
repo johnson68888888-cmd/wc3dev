@@ -200,6 +200,10 @@ export const E = {
   rayEnd: 98,
   /** x,z = victim, y = direction, v = distance to caster, id = canticle. */
   fatherStrike: 99,
+  /** The Hell successor rises from the fallen king, enrages at half health and falls. */
+  fatherRise: 100,
+  fatherFury: 101,
+  fatherFall: 102,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

@@ -36,10 +36,10 @@ export const rotSpreadMsg = (mrad: number): string =>
   `${BEARINGS[((Math.round(mrad / 1000 / (Math.PI / 4)) % 8) + 8) % 8]}方腐土蔓延，尸潮要长新尸巢`;
 
 /** Message of wave `k` (1-based) with `total` zombies from `sides`. */
-export function waveStartMsg(k: number, total: number, sides: number, waves = WAVES): string {
+export function waveStartMsg(k: number, total: number, sides: number, waves = WAVES, hell = false): string {
   return isFinal(k, waves)
     ? `最终尸潮！四面八方 ${total} 只僵尸，尸王亲临！`
-    : `第 ${k} 波「${waveTheme(k).title}」从${sideNames(sides)}面来袭（${total} 只）`;
+    : `第 ${k} 波「${waveTheme(k, hell).title}」从${sideNames(sides)}面来袭（${total} 只）`;
 }
 
 /** The night warning before wave `k`: the title and up to `PRESENT.warnKinds` special kinds in it (the boss, the

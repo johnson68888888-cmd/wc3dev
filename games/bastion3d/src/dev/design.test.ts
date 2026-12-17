@@ -5,7 +5,7 @@ import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type WeaponStats } from '../data/buildings.ts';
 import { ARMOR_NAME, ARMOR_TYPES, ATK_NAME, ATTACK_TYPES, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
 import { FIRE_POT } from '../data/firebearer.ts';
-import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from '../data/game.ts';
+import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF as W, WAVE_GAP, WAVES } from '../data/game.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { LOOT, LOOT_SRC } from '../data/loot.ts';
@@ -189,7 +189,7 @@ test('DESIGN.md hero rules and item table match HERO / IDEF', () => {
 
 test('DESIGN.md zombie table and waking rules match ZT / ZOMBIE', () => {
   const rows = table('僵尸');
-  const from = [0, WAVE_DEF.runners.from, WAVE_DEF.fats.from];
+  const from = [0, W.runners.from, W.fats.from];
   for (const [i, t] of ZT.slice(0, 3).entries()) {
     expect(row(rows, t.name).slice(1)).toEqual([
       `${t.hp}`,
@@ -210,7 +210,6 @@ test('DESIGN.md zombie table and waking rules match ZT / ZOMBIE', () => {
 });
 
 test('DESIGN.md wave rules match the wave tables', () => {
-  const W = WAVE_DEF;
   expect(md).toContain(`难度：${DIFFICULTIES.map((d) => `${d.name} ${d.v.toFixed(1)}`).join(' / ')}。`);
   expect(md).toContain(`第 1 波 ${FIRST_WAVE / 60} 分钟，之后每 ${WAVE_GAP} 秒一波`);
   expect(md).toContain(
@@ -219,6 +218,7 @@ test('DESIGN.md wave rules match the wave tables', () => {
   expect(md).toContain(
     `第 ${WAVES} 波四面同时来袭约 \`${W.size.final} × 难度\` 只 + 尸王。来袭前 ${W.warnBefore} 秒预警`,
   );
+  expect(md).toContain(`地狱的波次兵改用 \`1 + ${W.hellHpPerWave}(k − 1)\` 倍生命`);
   expect(md).toContain(`撑过 ${WAVES} 波尸潮，第 ${WAVES} 波首领`);
 });
 

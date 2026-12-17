@@ -16,6 +16,9 @@ const need = (id: string): { kind: string; n: number } => ACHIEVEMENTS.find((a) 
 
 test('each achievement unlocks from its facts and not below', () => {
   expect(check(base, [])).toEqual([]);
+  const hell = DIFFICULTIES[need('hell').n].v;
+  expect(check({ ...base, win: true, diff: hell }, [])).toEqual(['firstWin', 'nightmare', 'hell']);
+  expect(check({ ...base, diff: hell }, [])).toEqual([]);
   const top = DIFFICULTIES[need('nightmare').n].v;
   expect(check({ ...base, win: true, diff: top }, [])).toEqual(['firstWin', 'nightmare']);
   expect(check({ ...base, win: true, diff: DIFFICULTIES[need('nightmare').n - 1].v }, [])).toEqual(['firstWin']);

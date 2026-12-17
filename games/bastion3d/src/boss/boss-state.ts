@@ -55,7 +55,7 @@ export function bossEnrage(): void {
   BOSS.novaCd = 2;
   BOSS.chargeCd = 0;
 }
-/** The boss zombie died at (x, z): the game can be won now. */
+/** Record the king's death. On Hell the succession still blocks victory. */
 export function bossDied(x: number, z: number): void {
   G.bossDead = true;
   bossPlay('idle');

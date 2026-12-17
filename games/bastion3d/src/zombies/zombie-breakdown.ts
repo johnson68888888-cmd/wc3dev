@@ -1,7 +1,9 @@
 // Where a zombie's live hit and walking speed come from (elite or camp, night, weather, slow, ram): base, final and
 // each source's share, built from the factors the sim uses (zombie-power.ts), and its 战力 from them. The selection
 // panel shows these.
+
 import { bossPace } from '../boss/boss-state.ts';
+import { fatherEnraged, fatherPower, inHell } from '../boss/hell.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
 import { ELITE, NIGHT } from '../data/night.ts';
@@ -17,6 +19,7 @@ import { Z } from './zombies.ts';
 
 /** Elite kind or camp tier of zombie i, and its hit factor (1: neither). */
 function rankPow(i: number): [string, number] {
+  if (Z.rank[i] === ZRANK.father && inHell()) return [fatherEnraged(i) ? '地狱 · 狂怒' : '地狱 · 终局', fatherPower(i)];
   const e = ELITE[Z.rank[i]];
   if (e) return [e.name, e.pow];
   const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;

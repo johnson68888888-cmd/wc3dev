@@ -2,22 +2,40 @@
 import type { JSX } from 'preact';
 import { BOSS } from '../boss/boss-state.ts';
 import { place, quickFoundBase, startPlace } from '../buildings/place.ts';
+import { FATHER, HELL_FATHER } from '../data/father.ts';
 import { STREAK_SHOW, STREAK_TIERS, STREAK_WINDOW } from '../data/streak.ts';
 import { G } from '../sim/game-state.ts';
 import { focusGame } from './actions.ts';
+import { fatherShown, kingHp, riseIn } from './boss-meter.ts';
 import { Icon } from './icons/icon.tsx';
 import { bossHp, bossShown, lootBanner, SESSION, selBox, tick } from './state.ts';
 
 const BOSS_PHASE_LABEL = ['', '一阶段', '二阶段 · 血怒冲锋', '三阶段 · 灭世狂暴'] as const;
 
+function kingLabel(): string {
+  return BOSS.phase > 1 ? `尸王 · ${BOSS_PHASE_LABEL[BOSS.phase] ?? ''}` : '尸王';
+}
+function bossLabel(): string {
+  if (!fatherShown.value) return kingLabel();
+  if (riseIn.value) return `${FATHER.name}降临 · ${riseIn.value} 秒`;
+  return bossHp.value <= HELL_FATHER.furyAt ? `${FATHER.name} · 狂怒` : `地狱终战 · ${FATHER.name}`;
+}
+
 export function BossBar(): JSX.Element {
   void tick.value;
-  const tag = BOSS.phase > 1 ? ` · ${BOSS_PHASE_LABEL[BOSS.phase] ?? ''}` : '';
   return (
     <div id="bossbar" class="hud" hidden={!bossShown.value}>
+      {fatherShown.value && kingHp.value >= 0 && (
+        <div class="other-boss">
+          <span>{kingLabel()}</span>
+          <div class="bar">
+            <div class="fill" style={{ width: `${100 * kingHp.value}%` }} />
+          </div>
+        </div>
+      )}
       <div class="boss-head">
         <Icon name="foe:boss" frame="enemy" />
-        <div class="name">尸王{tag}</div>
+        <div class="name">{bossLabel()}</div>
       </div>
       <div class="bar">
         <div class="fill" style={{ width: `${(100 * bossHp.value).toFixed(1)}%` }} />

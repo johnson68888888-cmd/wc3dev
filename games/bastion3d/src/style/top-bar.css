@@ -162,6 +162,14 @@
   backdrop-filter: blur(8px);
   text-align: center;
 }
+#bossbar .other-boss {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  color: var(--gold);
+  gap: 12px;
+  padding-bottom: 6px;
+}
 #bossbar .boss-head {
   display: inline-flex;
   align-items: center;

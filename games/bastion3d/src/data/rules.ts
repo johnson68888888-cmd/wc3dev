@@ -1,6 +1,6 @@
 // Customizable ARK-style world & match rules: wave count/duration, resources, tree yield, territory expansion,
 // build speed, zombie health and loot rate. Plain serializable values (saved, replayed, hashed).
-import { FIRST_WAVE, START, START_RANGERS, WAVE_GAP, WAVES } from './game.ts';
+import { FIRST_WAVE, HELL, START, START_RANGERS, WAVE_GAP, WAVES } from './game.ts';
 
 /** Forest and building fire spread policy: off (no spread), low (slowed), or normal. */
 export type FireSpreadMode = 'off' | 'low' | 'normal';
@@ -211,10 +211,16 @@ export function normalizeRules(o: unknown): GameRules {
 export const isDefaultRules = (r: GameRules): boolean =>
   (Object.keys(DEFAULT_RULES) as RuleKey[]).every((k) => r[k] === DEFAULT_RULES[k]);
 
+/** Hell has a fixed campaign. Keep other difficulties' custom wave count in the launcher preferences. */
+export const campaignRules = (r: GameRules, diff: number): GameRules =>
+  diff === HELL.v ? { ...r, waves: HELL.waves } : r;
+
 /** Number of customized rule fields (including non-standard forest density when passed). */
-export const customRuleCount = (r: GameRules, trees = 'normal'): number =>
-  (Object.keys(DEFAULT_RULES) as RuleKey[]).reduce((n, k) => n + (r[k] === DEFAULT_RULES[k] ? 0 : 1), 0) +
-  (trees === 'normal' ? 0 : 1);
+export const customRuleCount = (r: GameRules, trees = 'normal', diff = 1): number =>
+  (Object.keys(DEFAULT_RULES) as RuleKey[]).reduce(
+    (n, k) => n + (r[k] === DEFAULT_RULES[k] || (diff === HELL.v && k === 'waves') ? 0 : 1),
+    0,
+  ) + (trees === 'normal' ? 0 : 1);
 
 /** Estimated total match length in minutes (prep + waves + final fight margin). */
 export const estMatchMinutes = (r: GameRules): number =>

@@ -10,6 +10,12 @@
   pointer-events: none;
   width: min(640px, 90vw);
 }
+#hud:has(#bossbar:not([hidden])) #msgs {
+  top: 166px;
+}
+#hud:has(#bossbar .other-boss) #msgs {
+  top: 198px;
+}
 .msg {
   padding: 5px 24px;
   background: linear-gradient(90deg, transparent, rgb(12 10 8 / 0.88) 14% 86%, transparent);

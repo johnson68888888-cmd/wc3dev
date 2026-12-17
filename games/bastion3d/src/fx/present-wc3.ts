@@ -1,9 +1,11 @@
 // Presentation handlers for WC3 overhaul events: boons, runes, tech, boss phases/spawn/death and kill streaks.
 
 import { Snd } from '../audio/sound.ts';
+import { inHell } from '../boss/hell.ts';
 import { FROSTCROWN } from '../data/artifact.ts';
 import { BOON_KEYS, BOONS } from '../data/boons.ts';
 import { EVENT_FX } from '../data/event-fx.ts';
+import { HELL } from '../data/game.ts';
 import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
 import { RUNE_DEF, RUNE_KEYS } from '../data/runes.ts';
 import { SKILL } from '../data/skills.ts';
@@ -11,7 +13,7 @@ import { STREAK_TIERS } from '../data/streak.ts';
 import { fxGhoulBurst, fxGhoulClaw, fxSoulStack } from '../heroes/ghoul-fx.ts';
 import { fxFrostBite, fxFrostNova, fxSummonPoof, fxWyrmArrive, fxWyrmImpact } from '../heroes/lich-fx.ts';
 import { fxGateCharge, fxSummonBurst, fxSummonCharge } from '../heroes/summon-fx.ts';
-import { bossShown, msg } from '../hud/state.ts';
+import { msg } from '../hud/state.ts';
 import { showBanner } from '../hud/wave-banner.tsx';
 import { E } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
@@ -46,17 +48,37 @@ export const WC3_ON: readonly [number, OnEvent][] = [
   [
     E.bossSpawn,
     () => {
-      bossShown.value = true;
       msg('尸王出现了！', 'warn');
     },
   ],
   [
     E.bossDie,
     () => {
-      bossShown.value = false;
       hitstopTrigger(0.09);
       Snd.roar();
-      msg('尸王倒下了！清剿剩余的尸潮！', 'good');
+      if (inHell() && !G.finalSpawned) msg(`尸王已倒。第 ${HELL.waves} 波哀恸天父降临，抓紧整队！`, 'good');
+      else msg('尸王倒下了！清剿剩余的尸潮！', 'good');
+    },
+  ],
+  [
+    E.fatherRise,
+    (x, _y, z) => {
+      play(EVENT_FX.requiem, x, 0, z);
+      msg('哀恸天父降临！避开倒转的钟面，分散迎战。', 'bad');
+    },
+  ],
+  [
+    E.fatherFury,
+    (x, _y, z) => {
+      play(EVENT_FX.bossRoar, x, 0, z);
+      msg('天父陷入狂怒！重新接战时会先施放永夜葬钟。', 'bad');
+    },
+  ],
+  [
+    E.fatherFall,
+    (x, _y, z) => {
+      play(EVENT_FX.requiem, x, 0, z);
+      msg(G.bossDead ? '哀恸天父已被击败！' : '天父已倒，尸王仍在战场！', 'good');
     },
   ],
   [

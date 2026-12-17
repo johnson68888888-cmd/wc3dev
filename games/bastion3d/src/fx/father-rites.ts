@@ -1,10 +1,14 @@
 // Mourning magic. Live joints gather the spell. Impacts stay where damage was applied, even on a killing blow.
-import { CANTICLE as C, FATHER, type Lament } from '../data/father.ts';
+import { fatherGate } from '../boss/boss-waves.ts';
+import { queuedFather } from '../boss/hell.ts';
+import { CANTICLE as C, FATHER, HELL_FATHER, type Lament } from '../data/father.ts';
 import { FATHER_RUBY, FATHER_SOCKETS } from '../render/father-pose.ts';
 import { inView } from '../render/in-view.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
+import { cellX, cellZ } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
+import { inSight } from '../world/vision.ts';
 import { midnight, resetMidnight } from './father-midnight.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
@@ -137,7 +141,43 @@ export function fatherCast(skill: Lament, phase: number, x: number, z: number, t
       stream(hand.x, hand.y, hand.z, tx, groundY(tx, tz) + 1, tz, clamp((u - 0.68) / 0.32), Math.PI * j, false);
     }
 }
+// The final wave's saved queue entry drives the dial and six strands over the arrival lane.
+function arrival(alpha: number): void {
+  const q = queuedFather();
+  if (!q) return;
+  const c = fatherGate(q.side);
+  if (c < 0) return;
+  const x = cellX(c);
+  const z = cellZ(c);
+  if (!inView(x, z, 9) || !inSight(x, z)) return;
+  const t = clamp(1 - (q.t - G.time - alpha / SIM_HZ) / HELL_FATHER.delay);
+  const y = groundY(x, z);
+  const lift = clamp((t - 0.17) / 0.62);
+  const collapse = clamp((t - 0.88) / 0.12) ** 2;
+  const heat = lift * (1 - collapse);
+  if (heat < 0.001) return;
+  const centre = y + 0.4 + lift * (3.3 - 0.42 * collapse);
+  const radius = (1 + lift * 1.61) * (1 - collapse);
+  RITE.veil.face(x, centre, z, radius, heat, 0.001 + 12 * (1 - t) ** 2);
+  RITE.globe.face(x, centre, z, radius * 0.38, heat, TONE.ichor);
+  RITE.star.face(x, centre, z, 0.68 * lift + 1.6 * collapse, heat, TONE.sun);
+  RITE.column.link(x, y, z, x, centre + 0.45, z, 0.32 + 0.87 * collapse, heat, TONE.ichor);
+  for (let j = 0; j < 6; j++) {
+    const a = (j * Math.PI) / 3 + t * 4.6;
+    const r = (2.8 + 0.34 * (j % 2)) * (1 - collapse);
+    const s = Math.sin(a);
+    const c = Math.cos(a);
+    const px = x + s * r;
+    const pz = z + c * r;
+    const rise = clamp(lift * 2.2 - j * 0.217);
+    if (!rise) continue;
+    stream(px, y + 0.2, pz, x, centre, z, rise, a, false);
+    RITE.weight.stand(px, y + 0.21 + rise * 0.9, pz, 0.085 * heat, 0.57 * heat, rise, TONE.gilt, a, -0.33, 0);
+    RITE.star.face(px, y + 0.23 + rise * 0.9, pz, 0.27 * heat, rise, TONE.ichor);
+  }
+}
 export function drawVerses(alpha: number): void {
+  arrival(alpha);
   for (const h of hits) {
     const age = G.time + alpha / SIM_HZ - h.at;
     if (age > 1.22 || age < 0) continue;

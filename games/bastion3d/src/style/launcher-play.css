@@ -172,8 +172,11 @@
 }
 .play-right .diff {
   margin: 0;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
   & button {
+    min-width: 0;
     padding: 10px 6px;
     & b {
       font: 900 19px var(--f-title);

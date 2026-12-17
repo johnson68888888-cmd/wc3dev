@@ -1,7 +1,8 @@
 // A push (design/autopilot.md): by day a massed army, past each squad's home guard, marches on a nest it scouted,
 // else the nearest camp it outguns, when every marcher can be back before the next wave. After the last wave, once
-// the King is down and no wall is breached, no wave is left to come home for: the army marches on the nearest nest
-// or hive it scouted, by night too (the night never ends then).
+// the final boss is down and no wall is breached, the army marches on the nearest scouted nest or hive even at night.
+
+import { finalBossDown } from '../boss/hell.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
 import { ARMY as A, PHASE } from '../data/army.ts';
@@ -74,9 +75,9 @@ function nearestCamp(power: number): number {
   return best;
 }
 
-/** After the last wave with the King down and no breach: the army marches out whatever the hour. */
+/** After the last wave with the final boss down and no breach: the army marches out whatever the hour. */
 export function lastStand(a: ArmyState): boolean {
-  return G.finalSpawned && G.bossDead && a.breach < 0 && G.diff >= HORDE.fullFrom;
+  return G.finalSpawned && finalBossDown() && a.breach < 0 && G.diff >= HORDE.fullFrom;
 }
 
 /** In the last stand an army past A.push.power marches on the nearest scouted nest or hive (no camps). */
