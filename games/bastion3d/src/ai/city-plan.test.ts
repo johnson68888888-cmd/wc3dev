@@ -4,7 +4,7 @@ import { BLD } from '../buildings/buildings.ts';
 import { CITY } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
-import { CITY_PLAN, type CityPlan } from '../data/city-plan.ts';
+import { CITY_PLAN, type CityPlan, type Step } from '../data/city-plan.ts';
 import { LOBBY_DEFAULT_MAP } from '../data/map.ts';
 import { freshGame, runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
@@ -68,3 +68,13 @@ test('boxed in on the plateau, the planner records a barracks miss and finds roo
   const next = BLD.length;
   expect(runSim(100, () => BLD.slice(next).some((b) => ['tower', 'saw', 'house'].includes(b.def.key)))).toBe(true);
 }, 30000);
+
+test('Nightmare works on the second tower before saving for the altar', () => {
+  const steps: readonly Step[] = CITY_PLAN.l4.phases[0].steps;
+  const altar = steps.findIndex((s) => s.key === 'altar' && s.if?.includes('expedition'));
+  const goals = steps.slice(0, altar).filter((s) => s.if?.includes('nightmare'));
+  expect(goals.map((s) => [s.key, s.upTo])).toEqual([
+    ['house', 'houses'],
+    ['tower', 'firstTowers'],
+  ]);
+});

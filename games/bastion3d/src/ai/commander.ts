@@ -112,7 +112,8 @@ function allocate(a: ArmyState, k: 'gold' | 'wood'): void {
   a.recruit[k] = Math.floor(rest * split[0]);
   // Earmark one hire per open training queue out of the unreserved funds.
   // A mature enemy economy requires wood and gold for rebuilding outside the expansion window.
-  const siege = G.diff >= HORDE.fullFrom && G.wave >= A.nestDefenseWave;
+  const siege =
+    G.diff >= HORDE.fullFrom && G.wave >= (G.diff === HORDE.fullFrom ? A.nightmareDefenseWave : A.nestDefenseWave);
   if (G.wave > 0 && (!siege || a.phase === PHASE.grow) && k === 'gold') {
     const cost = UDEF.ranger.gold;
     const hires = Math.min(idleBarracks(), Math.floor(rest / cost));

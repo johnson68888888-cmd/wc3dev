@@ -162,3 +162,22 @@ test('under pressure the commander never counts the home guard as expedition pow
   squadThink(a, ARMY.sortie);
   expect(a.push).toBe(true);
 });
+
+test('L4 last stand recalls a stalled column and can march again after regrouping', () => {
+  const a = lastNight(true, false, 13);
+  expect(runSim(5, () => a.push && a.nest >= 0)).toBe(true);
+  const b = BLD[a.nest];
+  // A fortified target cannot lose five percent in one window. No player commands or clock jumps.
+  b.mhp *= 1000;
+  b.hp = b.mhp;
+  const start = G.time;
+  const until = () => a.siege.until > G.time;
+  expect(runSim(ARMY.siege.window + 5, until)).toBe(true);
+  expect(a.push).toBe(false);
+  expect(a.nest).toBe(-1);
+  expect(G.time - start).toBeLessThanOrEqual(ARMY.siege.window + 5);
+  const deadline = a.siege.until;
+  expect(runSim(ARMY.siege.regroup - 1, () => a.push)).toBe(false);
+  expect(runSim(10, () => a.push && a.nest >= 0)).toBe(true);
+  expect(G.time).toBeGreaterThanOrEqual(deadline);
+}, 30000);

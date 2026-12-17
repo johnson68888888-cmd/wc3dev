@@ -20,6 +20,7 @@ export const ARMY = {
   nestPower: 1600,
   garrison: 2,
   nestDefenseWave: 5,
+  nightmareDefenseWave: 2,
   reinforceRatio: 1.5,
   line: 4,
   tech: ['fort', 'weapon', 'armor'],

@@ -30,6 +30,7 @@ const readyBarracks = (b: Building): boolean => b.def.key === 'barracks' && avai
 const weaponWait = (): boolean => !city.prepare && !G.tech.weapon && !researching('weapon') && BLD.some(readyBarracks);
 
 const GUARDS: Record<GuardName, () => boolean> = {
+  nightmare: () => G.diff === HORDE.fullFrom && heroPilot().on,
   expedition: () => G.diff >= HORDE.fullFrom && heroPilot().on,
   training: () => city.training && counts.barracks >= ARMY.barracks && !city.recover,
   scarce: woodStarved,

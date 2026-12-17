@@ -7,6 +7,7 @@ import type { BuildingKey } from './buildings.ts';
 /** Named conditions (ai/city-plan.ts GUARDS); a leading `!` negates. A step applies only when all hold. */
 export type GuardName =
   | 'expedition'
+  | 'nightmare'
   | 'training'
   | 'scarce'
   | 'heroUp'
@@ -141,8 +142,11 @@ const L4 = {
         // Houses pay for the altar and its first summon through their gold income.
         { do: 'build', key: 'house', upTo: 1 },
         { do: 'build', key: 'tower', upTo: 1 },
+        // Give the Nightmare city its fifth income source and second tower before reserving altar funds.
+        { do: 'build', key: 'house', upTo: 'houses', if: ['nightmare'] },
+        { do: 'build', key: 'tower', upTo: 'firstTowers', if: ['nightmare'] },
         // With nests on the field, get the hero out for the first daylight window.
-        { do: 'build', key: 'house', upTo: 4, if: ['expedition'] },
+        { do: 'build', key: 'house', upTo: 4, if: ['expedition', '!nightmare'] },
         { do: 'hero', key: 'altar', upTo: 1, if: ['expedition'], prioritySite: true },
         // The next wave would outlast our fire: the opening towers go up before the rest of the houses.
         { do: 'build', key: 'tower', upTo: 'openingTowers', if: ['underArmed'] },
