@@ -88,8 +88,8 @@ export const heldItem = signal(-1);
 export type Aim = PointOrder | SkillKey;
 /** an order or skill waiting for its target: the next left click gives it, right click or Esc drops it */
 export const aim = signal<Aim | null>(null);
-/** Unconfirmed choice, local to the selected hero. */
-export const pendingTalent = signal<string | null>(null);
+/** Open talent tier and optional unconfirmed choice, local to the selected hero. */
+export const pendingTalent = signal<{ tier: number; pick?: number } | null>(null);
 /** A forge action waiting for an inventory slot click (hero-card.ts forge buttons), or ''. */
 export type ForgeAct = '' | 'salvage' | 'gearUp' | 'blood' | 'smith' | 'promote' | 'reroll' | 'socket' | 'devour';
 export const forgeMode = signal<ForgeAct>('');

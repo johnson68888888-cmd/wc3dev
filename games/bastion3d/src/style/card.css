@@ -20,7 +20,8 @@
   height: var(--console-h);
   display: grid;
   grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  --card-gap: 6px;
+  gap: var(--card-gap);
   padding: 4px;
 }
 #card .slot {

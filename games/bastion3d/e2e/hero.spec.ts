@@ -121,13 +121,25 @@ test('square skill sockets and fully readable wishes at desktop HUD scales', asy
 
 async function pickTalentAndUpgrade(page: Page): Promise<void> {
   const tier = page.locator('#card [data-tier="3"]');
+  const trigger = tier.locator('[data-act="talentOpen"]');
   const choice = tier.locator('[data-talent="3-1"]');
+  await trigger.hover();
+  await expect(tier.locator('[data-act="talent"]')).toHaveCount(2);
+  await expect(tier.locator('[data-act="talent"] .ic.painted')).toHaveCount(2);
+  await choice.hover();
   await choice.click();
-  await expect(choice).toHaveText('确认');
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
+  await expect(choice).toHaveCount(0);
+  await trigger.hover();
+  await choice.click();
+  await page.mouse.move(30, 30);
+  await expect(choice).toHaveCount(0);
+  await trigger.hover();
   await expect(choice).toHaveAttribute('aria-pressed', 'false');
   await choice.click();
   await choice.click();
+  await expect(tier).toHaveAttribute('data-state', 'chosen');
   await expect(tier.locator('button')).toHaveCount(1);
   expect(await ev(page, '__dbg.G.hero.talents[3]')).toBe(1);
   await page.locator('[data-upgrade="aura"]').click();

@@ -30,7 +30,7 @@ export const HINTS = [
     on: 'levelUp',
     side: 'above',
     target: '#card',
-    text: '选中英雄，点技能右上角的＋加点。底排天赋再点一次确认。',
+    text: '点技能角标＋加点。悬停底排＋查看天赋，点同一项两次确认。',
   },
   {
     id: 'lowGold',
