@@ -10,22 +10,21 @@ import { BAG0, HERO, POT0 } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
 import { STONE_KEYS } from '../data/stones.ts';
-import { gearName, upTier } from '../gear/gear.ts';
+import { gearName, gearVer, upTier } from '../gear/gear.ts';
 import { equipTarget } from '../gear/pickup.ts';
 import { activeGhouls } from '../heroes/ghouls.ts';
 import type { Carried } from '../heroes/hero.ts';
-import { itemSell } from '../heroes/hero-shop.ts';
 import { shopAt } from '../input/picking.ts';
 import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
 import { heroPower } from '../units/power.ts';
 import { regenBreakdown } from '../units/stat-breakdown.ts';
 import type { Soldier } from '../units/units.ts';
-import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
+import { dropItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';
 import { FORGE_NAME, renderBagSalvage, renderForgeBar } from './forge-bar.tsx';
-import { gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
+import { matsText, stonesText } from './gear-text.ts';
 import { takeForge } from './hero-actions.ts';
 import { itemKey } from './hotkeys.ts';
 import { carriedIcon } from './icons/carried.ts';
@@ -34,9 +33,10 @@ import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-
 import { Act, HpLine, ManaLine } from './parts.tsx';
 import { CombatCol, SelCard, type StatRow } from './sel-card.tsx';
 import { soldierCombat } from './sel-stats.ts';
-import { forgeMode, heldItem, type ItemTip } from './state.ts';
+import { forgeClick, holdStart, holdStop, holdSwallow, keepItem, slotHover, wearBetter } from './slot-quick.ts';
+import { forgeMode, heldItem } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
-import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
+import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
 const FORGE_HINT = '逐件点击装备执行；右键或 Esc 退出';
 
@@ -51,17 +51,16 @@ function xpProgress(): [number, number] {
 }
 
 function slotClick(i: number, e: MouseEvent): void {
-  if (consumeDragClick()) return;
+  if (consumeDragClick() || holdSwallow()) return;
   const from = heldItem.value;
   const forge = forgeMode.value;
   heldItem.value = -1;
-  if (forge) forgeItem(forge, i);
+  if (forge) forgeClick(forge, i, e.shiftKey);
   else if (from >= 0) {
     if (from !== i) moveItemTo(from, i);
   } else if (e.shiftKey) {
     const it = G.hero.items[i];
-    if (typeof it === 'object' && it?.curse) purifyItem(i);
-    else sellItem(i);
+    (typeof it === 'object' && it?.curse ? purifyItem : sellItem)(i);
   } else if (e.ctrlKey) dropItem(i);
   else if (i >= POT0) useItem(i);
   else {
@@ -81,28 +80,23 @@ const DRAG = {
   shopAt,
 };
 
+/** Mouse down on a slot: middle button locks gear; in upgrade mode a held left button keeps upgrading (no drag in
+ *  forge modes); otherwise it may start a drag. */
+function slotPress(e: PointerEvent, i: number, k: Carried | null): void {
+  if (e.button === 1) {
+    e.preventDefault();
+    if (typeof k === 'object' && k) keepItem(i);
+  } else if (!k) return;
+  else if (!forgeMode.value) slotDown(e, i, DRAG);
+  else if (forgeMode.value === 'gearUp' && e.button === 0 && !e.shiftKey) holdStart(i);
+}
+function slotRelease(e: PointerEvent): void {
+  holdStop();
+  slotUp(e);
+}
+
 /** Slot key cap: the consumable bar's slots only. */
 const slotKeyCap = (i: number): string => (i >= POT0 ? itemKey(i - POT0).replace(/^Num(?=\d$)/, '') : '');
-
-/** Control hint tailored to what `it` can do where it sits (worn, backpack or consumable bar). */
-function slotHint(it: Carried, i: number): string {
-  const drag = '拖到地面丢弃 · 拖到商店出售';
-  if (typeof it === 'string') return `点击使用 · ${drag}`;
-  if (it.curse) return 'Shift+点击 净化 · 诅咒物品不可卸下';
-  return `${i < BAG0 ? '点击卸下' : '点击穿上'} · ${drag} · Shift+点击 出售`;
-}
-
-/** Slot i's item tip (gear with its power, against the gear its slot wears); null when empty. */
-function slotTip(i: number): ItemTip | null {
-  const it = G.hero.items[i];
-  if (!it) return null;
-  if (typeof it === 'string') return shopTip(IDEF[it], `出售 ${itemSell(it)} 金`, slotHint(it, i));
-  return gearTip(it, slotHint(it, i), true);
-}
-function slotHover(i: number, e: PointerEvent): void {
-  const item = slotTip(i);
-  if (item) showTip({ item }, e);
-}
 
 /** Right click: leaves forge mode, else picks the item up (the next slot click puts it there). */
 function slotPick(e: MouseEvent, i: number): void {
@@ -127,7 +121,8 @@ function slotCls(i: number, k: Carried | null): string {
   return heldItem.value === i ? `${base} held` : forgeMode.value && k ? `${base} forge` : base;
 }
 
-// n and left are props, not read inside: Slot reads signals, so @preact/signals skips it when its props are unchanged
+// n, left and ver are props, not all read inside: Slot reads signals, so @preact/signals skips it when its props are
+// unchanged; ver (gearVer) changes with every in-place change to the gear (upgrade, reroll, gem, lock)
 function Slot({
   k,
   i,
@@ -140,6 +135,7 @@ function Slot({
   n: number;
   left: number;
   total: number;
+  ver: string;
 }): JSX.Element {
   const cls = slotCls(i, k);
   const gear = typeof k === 'object' ? k : null;
@@ -155,17 +151,24 @@ function Slot({
       data-cursed={gear?.curse ? '' : undefined}
       aria-label={k ? carriedName(k) : emptyName(i)}
       onClick={(e) => slotClick(i, e)}
-      onPointerDown={(e: PointerEvent) => k && slotDown(e, i, DRAG)}
+      onPointerDown={(e: PointerEvent) => slotPress(e, i, k)}
       onPointerMove={slotMove}
-      onPointerUp={slotUp}
-      onPointerCancel={cancelDrag}
+      onPointerUp={slotRelease}
+      onPointerCancel={() => {
+        holdStop();
+        cancelDrag();
+      }}
       onPointerEnter={(e: PointerEvent) => slotHover(i, e)}
-      onPointerLeave={hideTip}
+      onPointerLeave={() => {
+        holdStop();
+        hideTip();
+      }}
       onContextMenu={(e) => slotPick(e, i)}
     >
       {k ? <Icon {...carriedIcon(k, n)} /> : i < BAG0 && <span class="ph">{SLOT_NAME[GEAR_SLOTS[i]]}</span>}
       {gear && !bag && <span class="ilv num">{gear.lv}</span>}
       {gear?.up ? <UpLabel up={gear.up} /> : null}
+      {gear?.keep && <i class="lock" />}
       {hk && <kbd class="hk">{hk}</kbd>}
       <CooldownSweep left={left} total={total} />
     </Act>
@@ -186,7 +189,8 @@ function renderSlots(from: number, to: number): JSX.Element[] {
   for (let i = from; i < to; i++) {
     const k = G.hero.items[i] ?? null;
     const [left, total] = itemCd(k);
-    out.push(<Slot key={i} k={k} i={i} n={G.hero.counts[i] ?? 0} left={left} total={total} />);
+    const ver = typeof k === 'object' && k ? gearVer(k) : '';
+    out.push(<Slot key={i} k={k} i={i} n={G.hero.counts[i] ?? 0} left={left} total={total} ver={ver} />);
   }
   return out;
 }
@@ -216,6 +220,9 @@ function Inventory(): JSX.Element {
     <div id="inv" class="inv">
       <div class="inv-head">
         <InvTitle />
+        <button type="button" class="sort" onClick={wearBetter}>
+          换上更好的
+        </button>
         <button type="button" class="sort" onClick={sortHeroBag}>
           整理
         </button>

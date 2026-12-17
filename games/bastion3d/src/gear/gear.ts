@@ -53,6 +53,18 @@ export interface Gear {
   art?: boolean;
   /** bought at a shop: the shop item (data/items.ts) whose stats and effect it carries */
   shop?: ItemKey;
+  /** locked by the player (middle click): never salvaged, sold, devoured or reclaimed */
+  keep?: boolean;
+}
+
+/** Everything about g a slot or a tip shows, as one string: the HUD redraws a slot when it changes (forge actions
+ *  change the same object in place, so the reference alone does not). */
+export function gearVer(g: Gear): string {
+  const sock = g.sock === undefined ? '' : (g.sock ?? '-');
+  let v = `${g.q}.${g.lv}.${g.up ?? 0}.${sock}.${g.curse ?? ''}.${g.grow ?? ''}.${g.ate?.length ?? ''}`;
+  v += `.${g.woke ? 1 : 0}.${g.keep ? 1 : 0}.${g.qn ?? ''}.${g.leg ?? ''}`;
+  for (const a of g.aff) v += `.${a.k}${a.v}`;
+  return v;
 }
 
 /** The equipment slot (0..5, data/affixes.ts GEAR_SLOTS) g is worn in. */

@@ -30,6 +30,7 @@ export function devourCheck(slot: number): string {
   if (typeof g !== 'object' || !g) return why('onlyGear');
   if (g.ate || g.grow !== undefined || g.art) return why('noEat');
   if (g.curse) return why('cursedEat');
+  if (g.keep) return why('keptGear');
   return devourGate();
 }
 

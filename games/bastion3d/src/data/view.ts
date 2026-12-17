@@ -186,8 +186,7 @@ export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
  *  each shown `toastTtlMs[severity]` then fading for `toastFadeMs`, the deny sound of one refusal reason not
  *  repeating within `errSoundMs`, and the last `msgLogMax` kept in the message log; tooltips sit `tipGap` px from
  *  their element and the screen edges or `tipCursor` px from the pointer, show after hovering `tipDelayMs` (at
- *  once within `tipWarmMs` of the last one hiding); a group key pressed twice within
- *  `groupJumpMs` moves the camera to the group.
+ *  once within `tipWarmMs` of the last one hiding); a group key pressed twice within `groupJumpMs` moves the camera.
  *  `miniPx` must agree with the stylesheet (hud/layout.test.ts). */
 export const HUD = {
   refreshS: 0.15,
@@ -204,6 +203,7 @@ export const HUD = {
   groupJumpMs: 400,
   /** a decree card ignores clicks and keys this long after the 3-choice appears (no pick by a stray click) */
   boonArmMs: 400,
+  holdMs: { delay: 350, repeat: 120 }, // mouse held on gear in upgrade mode: upgrades after delay, then every repeat
 } as const;
 /** Lobby: the preview is laid out once the settings rest for `previewWait` ms; the camp dot is `campDot` × the
  *  preview's width on each side of the centre. */

@@ -57,12 +57,17 @@
     color: var(--faint);
   }
   & .sort {
+    margin-left: auto;
     padding: 0;
     font: 400 11.5px var(--f-body);
     color: var(--bone-dim);
     &:hover {
       color: var(--warm-ink);
     }
+  }
+  /* 换上更好的 then 整理, side by side at the right */
+  & .sort + .sort {
+    margin-left: 12px;
   }
   /* forge mode on: the header names it, in the chosen ink (ui-style: no bright gold block) */
   & .forge-on {
@@ -195,6 +200,30 @@
     box-shadow:
       0 0 0 1px #000,
       inset 0 0 16px color-mix(in srgb, var(--q4) 75%, transparent);
+  }
+  /* locked gear (middle click): a small padlock, top right */
+  & .lock {
+    position: absolute;
+    right: 3px;
+    top: 6px;
+    width: 8px;
+    height: 6px;
+    background: var(--bone);
+    border-radius: 1px;
+    box-shadow: 0 0 2px #000;
+    pointer-events: none;
+    &::before {
+      content: "";
+      position: absolute;
+      left: 1.5px;
+      top: -4px;
+      width: 5px;
+      height: 5px;
+      box-sizing: border-box;
+      border: 1.5px solid var(--bone);
+      border-bottom: 0;
+      border-radius: 3px 3px 0 0;
+    }
   }
   & .hk {
     position: absolute;
