@@ -4,6 +4,7 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { ControlBadge, ControlButton } from './control-ui.tsx';
 import { Icon, type IconName } from './icons/icon.tsx';
+import { PortraitImage } from './portrait-image.tsx';
 import type { TipRow } from './stat-tip.ts';
 import { type TipContent, tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -109,7 +110,7 @@ function Portrait(p: SelCardProps): JSX.Element {
   const cls = `${p.foe ? 'portrait well foe' : 'portrait well'}${p.onPortrait ? ' go' : ''}`;
   const inner = (
     <>
-      <Icon name={p.icon} />
+      <PortraitImage icon={p.icon} />
       {p.managed && <ControlBadge kind={p.managed} />}
       {p.level !== undefined && <b class="lvb num">{p.level}</b>}
     </>

@@ -7,6 +7,19 @@ import type { GameRules } from '../data/rules.ts';
 import type { GfxKey } from '../data/settings.ts';
 import { ALLOW_WEBGL, NO_DRAW, TEST } from './env.ts';
 
+export interface GalleryMod {
+  showcaseStep(dt: number): boolean;
+  startShowcase(): void;
+}
+
+export interface EngineBootOpts {
+  /** Eager mode (#test, #units, #webgl): builds default map and warms immediately behind #loading. */
+  eager: boolean;
+  loadPathDebug?: () => Promise<{ frame(): void } | null>;
+  loadGallery?: () => Promise<GalleryMod>;
+  onTestStart?: () => void;
+}
+
 export interface EngineApi {
   startGame(diff: number, map: MapSpec, rules: GameRules): Promise<void> | undefined;
   loadNewest(): Promise<void>;

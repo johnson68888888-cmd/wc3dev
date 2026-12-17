@@ -80,6 +80,27 @@ it('each horde building owns a unique portrait in both atlas resolutions', () =>
   }
 });
 
+it('each skill, talent, shop item and weapon has a dedicated tile at either density', () => {
+  const names = allNames();
+  const targets = names.filter(
+    (n) =>
+      [...SKILL_KEYS, ...SHOP_ORDER, 'blademaster', 'art:blademaster'].includes(n) || /^(talent|leg|gear):/.test(n),
+  );
+  for (const name of targets) {
+    const tile = artOf(name);
+    expect(tile, name).toBeDefined();
+    for (const res of ['sheet', 'hd'] as const) {
+      expect(
+        names.filter((n) => {
+          const t = artOf(n);
+          return t && t[res] === tile?.[res] && t.col === tile.col && t.row === tile.row;
+        }),
+        name,
+      ).toEqual([name]);
+    }
+  }
+});
+
 describe('icons', () => {
   it('every data key draws a non-empty svg (painted atlas image or vector path)', () => {
     const names = allNames();

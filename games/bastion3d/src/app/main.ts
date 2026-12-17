@@ -9,6 +9,7 @@ import '../style/bottom.css';
 import '../style/tooltip.css';
 import '../style/go.css';
 import '../style/sel-panel.css';
+import '../style/portrait.css';
 import '../style/attrs.css';
 import '../style/sel-group.css';
 import '../style/control.css';

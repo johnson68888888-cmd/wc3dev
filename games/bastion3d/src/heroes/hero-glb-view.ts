@@ -8,6 +8,7 @@ import { GLB_HERO_KEYS, GLB_HEROES, type GlbHeroSpec, type GlbHeroKey as Key } f
 import { PERK_VAL } from '../data/skills.ts';
 import { SOUL_LOOK } from '../data/summon-growth.ts';
 import { HERO_VIEW } from '../data/view-units.ts';
+import { registerPortrait } from '../render/portrait-studio.ts';
 import { scene } from '../render/render.ts';
 import { HERO_ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
@@ -94,7 +95,6 @@ function layerActions(
     }),
   );
 }
-
 function makeSlot(model: THREE.Object3D, clips: THREE.AnimationClip[], spec: GlbHeroSpec, slotIdx: number): LoadedSlot {
   const root = new THREE.Group();
   root.name = slotIdx ? `${spec.name}#${slotIdx}` : spec.name;
@@ -108,7 +108,6 @@ function makeSlot(model: THREE.Object3D, clips: THREE.AnimationClip[], spec: Glb
   const trail = bladeTrail(model, spec);
   return { trail, anim, root, mixer, acts, drawn: false, wasDrawn: false, at: { x: 0, z: 0, speed: 0, id: -1 } };
 }
-
 async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
   if (H[key]) return;
   const spec = GLB_HEROES[key];
@@ -119,6 +118,7 @@ async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
   ]);
   shapeClips(bodyGltf.animations, key);
   const base = bodyGltf.scene;
+  registerPortrait(key, base, bodyGltf.animations);
   const body: THREE.MeshStandardMaterial[] = [];
   dress(base, spec.bodyGlow, body);
   padRig(base);
@@ -286,7 +286,7 @@ export function glbHeroState(
   let first: LoadedSlot | null = null;
   for (const s of p.slots) {
     if (!s.root.visible) continue;
-    if (!first) first = s;
+    first ??= s;
     count++;
   }
   const h = first ?? p.slots[0];

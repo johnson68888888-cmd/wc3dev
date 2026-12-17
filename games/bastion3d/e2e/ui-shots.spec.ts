@@ -95,9 +95,12 @@ for (const size of SIZES) {
       await shot(`1-launcher-${tab}`);
     }
     const state = { mode: 'new' as const, progress: 56, stage: '正在构建地形', tipSeed: 3, map: DEFAULT_MAP, diff: 1 };
-    await page.evaluate((s) => window.__showLoad?.(s), { ...state, rules: DEFAULT_RULES });
+    if (GPU) {
+      await page.click('#menu [data-tab="play"]');
+      await page.click('#b-start');
+    } else await page.evaluate((s) => window.__showLoad?.(s), { ...state, rules: DEFAULT_RULES });
     await expect(page.locator('#map-load')).toBeVisible();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(GPU ? 180 : 700);
     await shot('2-loading');
     await ctx.close();
     expect(errors).toEqual([]);

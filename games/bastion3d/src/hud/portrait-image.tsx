@@ -1,0 +1,30 @@
+// HUD owns the portrait socket. The lazy WebGPU engine mounts its one shared canvas here.
+import type { JSX } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { PORTRAITS, type PortraitKey } from '../data/portraits.ts';
+import { Icon, type IconName } from './icons/icon.tsx';
+
+export const portraitSlot: { host: HTMLSpanElement | null; key: PortraitKey | null } = { host: null, key: null };
+
+export function PortraitImage({ icon, model = icon }: { icon: IconName; model?: string }): JSX.Element {
+  const ref = useRef<HTMLSpanElement>(null);
+  const animated = Object.hasOwn(PORTRAITS, model);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !animated) return;
+    portraitSlot.host = el;
+    portraitSlot.key = model as PortraitKey;
+    return () => {
+      if (portraitSlot.host !== el) return;
+      portraitSlot.host = null;
+      portraitSlot.key = null;
+      el.replaceChildren();
+    };
+  }, [model, animated]);
+  return (
+    <>
+      <Icon name={icon} />
+      {animated && <span class="face-slot" ref={ref} aria-hidden="true" />}
+    </>
+  );
+}
