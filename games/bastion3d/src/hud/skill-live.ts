@@ -54,9 +54,8 @@ function bonuses(k: SkillKey, lv: number): { k: string; v: string }[] {
 }
 
 /** Actual numbers for this rank, or the first rank when previewing a locked skill. */
-export function skillLive(k: SkillKey): NonNullable<CardCmd['detail']> {
+export function skillLive(k: SkillKey, level = G.hero.skills[k]): NonNullable<CardCmd['detail']> {
   const d = SKILL[k];
-  const level = G.hero.skills[k];
   const lv = level || 1;
   const passive = d.use === 'passive';
   const facts = [passive ? '被动' : '主动', `${level}/${d.learnAt.length} 级`];
@@ -71,6 +70,7 @@ export function skillLive(k: SkillKey): NonNullable<CardCmd['detail']> {
   if ('r' in d) rows.push({ k: '范围', v: `${atRank(d.r, lv)} 米` });
   if ('dur' in d) rows.push({ k: '持续', v: `${atRank(d.dur, lv)} 秒` });
   if (k === 'raiseghoul') {
+    rows.push({ k: '召唤数量', v: String(SKILL.raiseghoul.count[lv - 1]) });
     const ghoul = ghoulDef(lv);
     const burst = SKILL.raiseghoul.burst[lv - 1] * summonPow();
     rows.push(
@@ -84,4 +84,21 @@ export function skillLive(k: SkillKey): NonNullable<CardCmd['detail']> {
     .replace(/^被动：/, '')
     .replace(/。冷却 .* 秒$/, '');
   return { sub: { text: facts.join(' · ') }, rows: rows.length ? rows : undefined, lines: [text] };
+}
+
+/** Compare actual ranks only when hovering the plus. The main icon still describes the current cast. */
+export function upgradeDetail(k: SkillKey): NonNullable<CardCmd['detail']> {
+  const level = G.hero.skills[k];
+  const next = skillLive(k, level + 1);
+  if (!level) return next;
+  const rows = [...(next.rows ?? [])];
+  const before = skillLive(k).rows;
+  for (const [i, row] of rows.entries()) {
+    const old = before?.[i];
+    if (old && old.v !== row.v) rows[i] = { ...row, v: `${old.v} → ${row.v}`, good: true };
+  }
+  if (SKILL[k].use !== 'passive') {
+    rows.push({ k: '冷却', v: `${num(cdOf(k, level))} → ${num(cdOf(k, level + 1))} 秒` });
+  }
+  return { ...next, sub: { text: `${level} → ${level + 1} 级` }, rows };
 }

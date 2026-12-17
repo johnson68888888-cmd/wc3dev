@@ -21,6 +21,7 @@ import '../style/status.css';
 import '../style/idle-dock.css';
 import '../style/subgroup.css';
 import '../style/card.css';
+import '../style/hero-slots.css';
 import '../style/cooldown.css';
 import '../style/overlays.css';
 import '../style/legacy.css';

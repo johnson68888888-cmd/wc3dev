@@ -14,6 +14,7 @@ import { equipTarget } from '../gear/pickup.ts';
 import { effective, track } from '../gear/upgrade.ts';
 import { activeGhouls } from '../heroes/ghouls.ts';
 import type { Carried } from '../heroes/hero.ts';
+import { skillPoints } from '../heroes/hero-skills.ts';
 import { shopAt } from '../input/picking.ts';
 import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
@@ -277,6 +278,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
       managed={s.ai ? 'hero' : undefined}
       icon={s.def.key}
       level={G.hero.level}
+      points={skillPoints()}
       name={s.def.name}
       power={heroPower()}
       onPortrait={() => camFocus(s.x, s.z)}

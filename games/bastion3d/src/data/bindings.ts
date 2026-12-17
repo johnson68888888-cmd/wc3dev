@@ -83,7 +83,7 @@ export const BINDING_DEFAULTS = {
   /** Next kind of the selection as the active subgroup (Shift: previous); Tab only fires with the game focused. */
   subgroup: ['key:Tab'],
   /** hero skill slots, the hero kind's skills in order (data/hero.ts HEROES): cast (point skills wait for a target
-   *  click), or learn while the learn page is open; Q / W / E / D for normal skills and R for the ultimate */
+   *  click), or upgrade while holding the learn key; Q / W / E / D for normal skills and R for the ultimate */
   skill: ['key:KeyQ', 'key:KeyW', 'key:KeyE', 'key:KeyD', 'key:KeyR'],
   learnMenu: ['key:KeyO'],
   /** the hero takes the drops around it (LOOT.areaR) that the loot filter shows */

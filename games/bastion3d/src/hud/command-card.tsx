@@ -5,10 +5,11 @@ import { focusGame } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage } from './card-pages.ts';
 import { CooldownSweep } from './cooldown.tsx';
+import { TalentSlot, Upgrade } from './hero-slots.tsx';
 import { ORDER_KEYS } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { Act } from './parts.tsx';
-import { aim, pressed, refresh, tick } from './state.ts';
+import { aim, pendingTalent, pressed, refresh, tick } from './state.ts';
 import { hideTip, type TipContent, tipHandlers } from './tooltip.tsx';
 
 function cmdTip(c: CardCmd): TipContent {
@@ -32,6 +33,7 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
   const run = (): void => {
     if (c.disabled) return;
     hideTip();
+    pendingTalent.value = null;
     c.run();
     focusGame();
     refresh();
@@ -69,10 +71,10 @@ function Marks({ c }: { c: CardCmd }): JSX.Element {
   const r = c.rank;
   return (
     <>
-      {c.act === 'passive' && <span class="badge">被动</span>}
-      {!!c.points && c.points > 0 && <span class="badge">+{c.points}</span>}
+      {c.act === 'passive' && !c.upgrade && <span class="badge">被动</span>}
       {!!c.queued && c.queued > 1 && <span class="badge queue-size">{c.queued}</span>}
-      {r && (
+      {c.unlock && <span class="ult-unlock">{c.unlock} 级领悟</span>}
+      {r && !c.unlock && (
         <span class="pips" aria-hidden="true">
           {Array.from({ length: r.max }, (_, i) => (
             // Each pip is a permanent position, from rank one to the maximum.
@@ -113,10 +115,17 @@ export function CommandCard(): JSX.Element {
     <div class="card-wrap">
       <AimHint />
       <div id="card" class="well" role="toolbar" aria-label="指令">
-        {cardPage().map((c, i) =>
-          // slots keep their place across pages, like the WC3 grid
-          c ? <CardButton key={i} c={c} /> : <span key={i} class="slot" />,
-        )}
+        {cardPage().map((c, i) => {
+          if (!c) return <span key={i} class="slot" />;
+          if ('tier' in c) return <TalentSlot key={i} tier={c.tier} />;
+          if (!c.rank) return <CardButton key={i} c={c} />;
+          return (
+            <div key={i} class="skill-slot">
+              <CardButton c={c} />
+              {c.upgrade && <Upgrade skill={c.upgrade} />}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -119,7 +119,22 @@ test('square skill sockets and fully readable wishes at desktop HUD scales', asy
   expect(errors).toEqual([]);
 });
 
-test('hero skills: learn from the learn page, aim and cast from the card, the ultimate by hotkey', async ({ page }) => {
+async function pickTalentAndUpgrade(page: Page): Promise<void> {
+  const tier = page.locator('#card [data-tier="3"]');
+  const choice = tier.locator('[data-talent="3-1"]');
+  await choice.click();
+  await expect(choice).toHaveText('确认');
+  await page.keyboard.press('Escape');
+  await expect(choice).toHaveAttribute('aria-pressed', 'false');
+  await choice.click();
+  await choice.click();
+  await expect(tier.locator('button')).toHaveCount(1);
+  expect(await ev(page, '__dbg.G.hero.talents[3]')).toBe(1);
+  await page.locator('[data-upgrade="aura"]').click();
+  expect(await ev(page, '__dbg.G.hero.skills.aura')).toBe(1);
+}
+
+test('hero skills: upgrade in place, aim and cast from the card, the ultimate by hotkey', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));
   await ev(
     page,
@@ -132,12 +147,12 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   await frames(page);
   const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
   await page.mouse.click(...h);
-  await expect(page.locator('#card [data-act="learnMenu"]')).toHaveCount(1);
-  await page.keyboard.press('KeyO');
-  await expect(page.locator('#card [data-act="learn"]')).toHaveCount(5);
+  await expect(page.locator('#card [data-act="build"]')).toHaveCount(0);
+  await expect(page.locator('#card .talent-slot')).toHaveCount(4);
+  await page.keyboard.down('KeyO');
   await page.keyboard.press('KeyQ');
+  await page.keyboard.up('KeyO');
   expect(await ev(page, '__dbg.G.hero.skills.pierce')).toBe(1);
-  await page.keyboard.press('Escape');
   await expect(page.locator('#card [data-act="cast"][data-skill="pierce"]')).toHaveCount(1);
 
   // a tough zombie 8 m east of the hero; aim pierce at it from the card
@@ -164,6 +179,7 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   await ev(page, "__dbg.cheat('levelup 9')");
   await run(page, 0.1);
   await frames(page);
+  await pickTalentAndUpgrade(page);
   await page.keyboard.press('KeyR');
   expect(await ev(page, '__dbg.G.hero.cd.dawn')).toBeGreaterThan(0);
   // learned skills live on the command card (the selection panel shows no skill row)

@@ -35,10 +35,10 @@ import { deputyCmds } from './deputy-card.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
 import { unloadCmd } from './garrison-actions.ts';
 import { shopTip } from './gear-text.ts';
-import { selHero, toggleLearnMenu } from './hero-actions.ts';
-import { craftCmd, devourCmd, heroCmds, learnCmds } from './hero-card.ts';
+import { selHero } from './hero-actions.ts';
+import { craftCmd, devourCmd, heroCmds } from './hero-card.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
-import { aim, buildMenu, learnMenu } from './state.ts';
+import { aim, buildMenu } from './state.ts';
 
 const noop = (): void => {};
 const short = (c: Cost): boolean => wallet(HUMAN).gold < c.gold || wallet(HUMAN).wood < c.wood;
@@ -58,7 +58,7 @@ const BACK: CardCmd = { act: 'back', icon: 'back', name: '返回', key: hotkey('
 function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd | null): CardPage {
   const n = cardSlots(cmds.length);
   const out: (CardCmd | null)[] = Array.from({ length: n }, (_, i) => cmds[i] || null);
-  out[n - 1] = last && (last !== BUILD || ccSelected() || selHero()) ? last : null;
+  out[n - 1] = last && (last !== BUILD || ccSelected()) ? last : null;
   return out;
 }
 
@@ -86,8 +86,7 @@ function buildPage(withBack: boolean): CardPage {
   return page(cmds, plan ? { ...BACK, name: '退出蓝图' } : withBack ? BACK : null);
 }
 
-/** Unit orders; with the hero selected also its learn button (row 2 end), cast buttons and learned passives (row 3,
- *  row 4). */
+/** The hero uses all four rows. Other soldiers keep the build shortcut. */
 function orderPage(): CardPage {
   const cmds = ORDER_KEYS.map(([kind, name]): CardCmd => {
     const run = (): void => giveOrder(kind);
@@ -104,18 +103,8 @@ function orderPage(): CardPage {
     };
   });
   if (!selHero()) return page(cmds, BUILD);
-  const [learn, ...cast] = heroCmds();
-  return page([...cmds, null, null, learn, ...cast], BUILD);
+  return [...cmds, ...heroCmds()];
 }
-
-const LEARN_BACK: CardCmd = {
-  act: 'back',
-  icon: 'back',
-  name: '返回',
-  key: hotkey('cancel'),
-  tip: '',
-  run: toggleLearnMenu,
-};
 
 function trainCmds(b: Building, n: number): CardCmd[] {
   if (!b.def.trains || !b.done) return [];
@@ -276,7 +265,6 @@ export function cardPage(): CardPage {
   if (buildMenu.value || place.key) return buildPage(true);
   const b = mainBuilding();
   if (b) return b.f === HUMAN ? buildingPage(b) : page([], null);
-  if (learnMenu.value && selHero()) return page(learnCmds(), LEARN_BACK);
   if (anyAlive(sel.units)) return orderPage();
   if (sel.z) return page([], BUILD);
   return buildPage(false);

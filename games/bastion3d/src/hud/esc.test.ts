@@ -11,7 +11,7 @@ const idle: EscState = {
   aim: false,
   forge: false,
   msgLog: false,
-  learn: false,
+  talent: false,
   buildMenu: false,
   queued: false,
   selected: false,
@@ -20,7 +20,7 @@ const idle: EscState = {
 test('Esc cancels placement, then aim, then the selection, and opens the game menu only when nothing is left', () => {
   expect(escStep({ ...idle, place: true, aim: true, selected: true })).toBe('place');
   expect(escStep({ ...idle, aim: true, selected: true })).toBe('aim');
-  expect(escStep({ ...idle, forge: true, learn: true, selected: true })).toBe('forge');
+  expect(escStep({ ...idle, forge: true, talent: true, selected: true })).toBe('forge');
   expect(escStep({ ...idle, selected: true })).toBe('select');
   expect(escStep(idle)).toBe('openMenu');
 });
@@ -32,7 +32,8 @@ test('Esc closes the game menu or a popover first, and does nothing over the sta
 });
 
 test('panels and a training queue go before the selection', () => {
-  expect(escStep({ ...idle, msgLog: true, learn: true, selected: true })).toBe('msgLog');
+  expect(escStep({ ...idle, msgLog: true, talent: true, selected: true })).toBe('msgLog');
+  expect(escStep({ ...idle, talent: true, selected: true })).toBe('talent');
   expect(escStep({ ...idle, buildMenu: true, queued: true, selected: true })).toBe('buildMenu');
   expect(escStep({ ...idle, queued: true, selected: true })).toBe('queue');
 });

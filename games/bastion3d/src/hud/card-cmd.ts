@@ -1,5 +1,6 @@
 // Command card button shape, shared by the page builders (card-pages.ts, hero-card.ts) and the card view.
 import type { Cost } from '../data/buildings.ts';
+import type { SkillKey } from '../data/skills.ts';
 import type { IconName } from './icons/icon.tsx';
 import type { ItemTip, RichTip } from './state.ts';
 
@@ -14,7 +15,8 @@ export type CardCmd = {
   tip?: string;
   detail?: Pick<RichTip, 'sub' | 'lines' | 'rows' | 'foot'>;
   rank?: { level: number; max: number };
-  points?: number;
+  unlock?: number;
+  upgrade?: SkillKey;
   queued?: number;
   liveTip?: () => RichTip;
   /** an item's structured tip, shown instead of name and tip */
@@ -39,7 +41,7 @@ export type CardCmd = {
   /** extra data-* attributes */
   data?: Record<`data-${string}`, string>;
 };
-export type CardPage = readonly (CardCmd | null)[];
+export type CardPage = readonly (CardCmd | { tier: number } | null)[];
 
 /** Columns of the card grid (style/card.css). */
 const CARD_COLS = 4;

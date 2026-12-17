@@ -12,7 +12,7 @@ import { type Drop, G } from '../sim/game-state.ts';
 import type { DropId } from '../sim/ids.ts';
 import type { Soldier } from '../units/units.ts';
 import { orderSelected, report, resumeIfPaused } from './actions.ts';
-import { type Aim, aim, type ForgeAct, forgeMode, learnMenu, refresh } from './state.ts';
+import { type Aim, aim, type ForgeAct, forgeMode, pendingTalent, refresh } from './state.ts';
 import { closeWorkshop } from './workshop.tsx';
 
 const isSkill = (a: Aim): a is SkillKey => a in SKILL;
@@ -80,18 +80,13 @@ export function toggleAutocast(skill: SkillKey): void {
   if (selHero()) report(command({ t: 'autocast', skill }));
 }
 
-/** A skill's hotkey (slot n = the hero kind's nth skill): learns while the learn page is open, else casts; with
- *  Shift (`alt`) flips its autocast. Ctrl+W / Ctrl+T close / open browser tabs, so Ctrl can't be the modifier. */
-export function skillKey(skill: SkillKey, alt = false): void {
-  if (learnMenu.value) learnSkill(skill);
-  else if (alt) toggleAutocast(skill);
+/** A refused upgrade must not fall through to a cast. */
+export function skillKey(skill: SkillKey, auto: boolean, upgrade: boolean): void {
+  if (!selHero()) return;
+  pendingTalent.value = null;
+  if (upgrade) learnSkill(skill);
+  else if (auto) toggleAutocast(skill);
   else castSkill(skill);
-}
-
-/** Opens / closes the hero's learn page (only with the hero selected). */
-export function toggleLearnMenu(): void {
-  learnMenu.value = !learnMenu.value && !!selHero();
-  refresh();
 }
 
 /** Gives the aimed order or skill at (x, z). False when nothing selected takes an order there. */

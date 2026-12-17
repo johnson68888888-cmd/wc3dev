@@ -1,0 +1,114 @@
+/* Hero card. The plus is a sibling of the cast button, even when that button is disabled. */
+#card .skill-slot {
+  position: relative;
+  & .ult-unlock {
+    position: absolute;
+    inset: auto 0 0;
+    background: var(--cmd-back);
+    color: var(--bone);
+    font: 500 10px / 1.5 var(--f-body);
+  }
+  & > :first-child {
+    width: 100%;
+    height: 100%;
+  }
+  & [data-act="learn"] {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto auto;
+    width: 36%;
+    height: 36%;
+    border: 1px solid var(--trim);
+    border-radius: 0 3px 0 6px;
+    background: linear-gradient(var(--btn-a), var(--well));
+    color: var(--accent-lt);
+    font: 700 20px / 1 var(--f-body);
+    &:hover {
+      color: var(--bone);
+      box-shadow: inset 0 0 8px var(--trim);
+    }
+  }
+}
+.skill-points {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  padding: 2px 5px;
+  font-size: 14px;
+  color: var(--accent-lt);
+  background: var(--cmd-back);
+  border: 1px solid var(--trim);
+}
+#card .talent-slot {
+  display: flex;
+  position: relative;
+  border: 1px solid var(--trim);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--well);
+  & > b {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    padding: 1px 4px;
+    font: 700 10px / 1.2 var(--f-body);
+    color: var(--accent-lt);
+    background: var(--cmd-back);
+    pointer-events: none;
+  }
+  & button {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--well);
+    & + button {
+      border-left: 1px solid var(--trim);
+    }
+    & .ic.painted {
+      inset: 0 auto 0 50%;
+      translate: -50% 0;
+      width: 100cqh;
+      height: 100%;
+      filter: none;
+    }
+    & span {
+      position: absolute;
+      inset: auto 0 0;
+      padding: 6px 0 2px;
+      background: linear-gradient(transparent, var(--cmd-back) 45%);
+      color: var(--bone);
+      font: 500 min(29cqw, 11px) / 1.3 var(--f-body);
+      text-align: center;
+    }
+  }
+  &[data-state="locked"] {
+    border-color: rgb(from var(--trim) r g b / 0.4);
+    & button .ic.painted {
+      filter: grayscale(1) brightness(0.5);
+    }
+    & span,
+    & b {
+      color: var(--bone-dim);
+    }
+  }
+  &[data-state="open"] {
+    border-color: var(--accent-lt);
+    & button:is(:hover, [aria-pressed="true"])::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-shadow:
+        inset 0 0 0 1px var(--accent-lt),
+        inset 0 0 8px var(--trim);
+      pointer-events: none;
+    }
+    & [aria-pressed="true"] span {
+      background: var(--accent-lt);
+      color: var(--well);
+      text-shadow: none;
+      padding-top: 2px;
+    }
+  }
+}

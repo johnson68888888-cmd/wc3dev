@@ -106,7 +106,7 @@ function buildAndHeroGroups(): HelpGroup[] {
         },
         {
           keys: [hotkey('learnMenu'), 'Num1–8'],
-          desc: '学习天赋 · 装备与 6 格背包',
+          desc: '按住并按技能键加点 · 装备与 6 格背包',
           tip: '上方 6 格提供属性与快捷使用，整理下方 6 格为无属性背包；长按拖到地板丢弃，拖到 3D 商店直接出售',
         },
         { keys: [hotkey('pause'), hotkey('speedUp'), hotkey('speedDown')], desc: '暂停 / 加速 / 减速' },

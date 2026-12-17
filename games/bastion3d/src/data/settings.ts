@@ -113,7 +113,7 @@ export const KEY_SLOTS: readonly KeySlot[] = [
     group: 'hero' as const,
     name: slotNames(n),
   })),
-  { action: 'learnMenu', n: 0, group: 'hero', name: '学习技能 / 天赋' },
+  { action: 'learnMenu', n: 0, group: 'hero', name: '按住加技能点' },
   { action: 'pickArea', n: 0, group: 'unit', name: '英雄拾取周围装备' },
   ...BINDING_DEFAULTS.item.map((_, n) => ({
     action: 'item' as const,

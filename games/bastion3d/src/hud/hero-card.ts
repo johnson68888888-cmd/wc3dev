@@ -1,30 +1,20 @@
-// The hero's command card buttons: cast buttons and the learn-page opener, and the learn page (skills, talents).
+// Hero skill slots with independent upgrades, and the altar commands.
 
 import { heroPilot } from '../ai/control-state.ts';
 import { SOULBOX } from '../data/growth.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { craftCheck } from '../gear/artifact.ts';
 import { heroUnit } from '../heroes/hero.ts';
-import { castCheck, cdOf, learnCheck, skillPoints, talentCheck } from '../heroes/hero-skills.ts';
+import { castCheck, cdOf, learnCheck } from '../heroes/hero-skills.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { reasonKey, reasonText, why } from '../sim/reason.ts';
-import type { CardCmd } from './card-cmd.ts';
+import type { CardCmd, CardPage } from './card-cmd.ts';
 import { artText, devourRule } from './gear-text.ts';
-import {
-  castSkill,
-  craftArtifact,
-  devourAtAltar,
-  learnSkill,
-  pickTalent,
-  selHero,
-  toggleAutocast,
-  toggleLearnMenu,
-} from './hero-actions.ts';
-import { hotkey, skillHotkey } from './hotkeys.ts';
+import { castSkill, craftArtifact, devourAtAltar, selHero, toggleAutocast } from './hero-actions.ts';
+import { skillHotkey } from './hotkeys.ts';
 import { artIcon } from './icons/carried.ts';
-import type { TalentName } from './icons/skills.ts';
 import { skillLive } from './skill-live.ts';
-import { autoTip, talentTip } from './skill-text.ts';
+import { autoTip } from './skill-text.ts';
 import { aim, forgeMode } from './state.ts';
 
 /** The look of a cast button refused for `block`: swept while its cooldown runs, blue while short of mana, else greyed
@@ -85,74 +75,28 @@ function skillSlot(k: SkillKey, i: number): CardCmd {
     rank: rank(k),
     disabled: locked,
     state: locked ? 'locked' : undefined,
+    unlock: locked && 'ult' in d ? d.learnAt[0] : undefined,
     need: locked ? `英雄 ${d.learnAt[0]} 级${how}` : undefined,
     run: () => {},
     data: { 'data-skill': k },
   };
 }
 
-/** The learn opener and five slots in hotkey order, including unlearned skills. */
-export function heroCmds(): [CardCmd, ...CardCmd[]] {
-  const n = skillPoints();
-  const learn: CardCmd = {
-    act: 'learnMenu',
-    icon: 'learn',
-    name: '学习技能',
-    key: hotkey('learnMenu'),
-    tip: `学习技能（剩余 ${n} 点），选择天赋`,
-    run: toggleLearnMenu,
-    points: n,
-  };
-  return [learn, ...heroKindDef().skills.map(skillSlot)];
-}
-
-function learnCmd(k: SkillKey): CardCmd {
-  const block = learnCheck(k);
-  return {
-    act: 'learn',
-    icon: k,
-    name: SKILL[k].name,
-    rank: rank(k),
-    key: skillHotkey(heroKindDef().skills.indexOf(k)),
-    detail: skillLive(k),
-    need: block ? reasonText(block) : undefined,
-    run: () => learnSkill(k),
-    disabled: !!block,
-    data: { 'data-skill': k },
-  };
-}
-
-/** The talent tier to show: the first one open and not picked, else the next one locked (null when all picked). */
-function talentTier(): number {
-  const open = heroKindDef().talents.findIndex((t, i) => G.hero.talents[i] < 0 && G.hero.level >= t.at);
-  return open >= 0 ? open : G.hero.talents.indexOf(-1);
-}
-
-function talentCmds(): (CardCmd | null)[] {
-  const tier = talentTier();
-  if (tier < 0) return [null, null];
-  const T = heroKindDef().talents[tier];
-  return T.picks.map((t, pick): CardCmd => {
-    const block = talentCheck(tier, pick);
-    const tip = `${T.at} 级天赋（二选一）：${talentTip(t, heroKindDef().aura)}${block ? `。${reasonText(block)}` : ''}`;
-    const data = { 'data-talent': `${tier}-${pick}` };
-    return {
-      act: 'talent',
-      icon: `talent:${t.name as TalentName}`,
-      name: t.name,
-      key: '',
-      tip,
-      run: () => pickTalent(tier, pick),
-      disabled: !!block,
-      data,
-    };
+/** After patrol, reserve two slots beside the ultimate. Skills keep their hotkeys regardless of grid order. */
+export function heroCmds(): CardPage {
+  const def = heroKindDef();
+  const skills = def.skills.map((key, i) => {
+    const c = skillSlot(key, i);
+    if (!learnCheck(key)) c.upgrade = key;
+    return c;
   });
-}
-
-/** The learn page: the five skills, the current talent pair (the forge is the toolbar over the inventory,
- *  forge-bar.tsx). */
-export function learnCmds(): (CardCmd | null)[] {
-  return [...heroKindDef().skills.map(learnCmd), null, ...talentCmds()];
+  return [
+    skills[def.skills.indexOf(def.ult)],
+    null,
+    null,
+    ...skills.filter((c) => c.icon !== def.ult),
+    ...def.talents.map((_, tier) => ({ tier })),
+  ];
 }
 
 /** The altar's craft button: the hero's artifact, greyed while it can't be made (the tip says why); null for a hero

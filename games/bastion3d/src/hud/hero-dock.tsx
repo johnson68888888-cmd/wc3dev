@@ -39,7 +39,7 @@ function dockLines(h: ReturnType<typeof heroUnit>, pts: number): () => string[] 
       ? [
           `生命 ${Math.ceil(h.hp)} / ${Math.ceil(h.def.hp)}`,
           `魔法 ${Math.floor(G.hero.mp)} / ${h.def.mana}`,
-          ...(pts > 0 ? [`可分配技能点 +${pts}（按 ${hotkey('learnMenu')} 学习）`] : []),
+          ...(pts > 0 ? [`可分配技能点 +${pts}（按住 ${hotkey('learnMenu')} 再按技能键）`] : []),
           '左键选中 · 双击跳转镜头',
         ]
       : ['英雄已阵亡，前往英雄祭坛复活'];

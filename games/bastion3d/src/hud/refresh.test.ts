@@ -18,7 +18,8 @@ import { CMD, command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
-import { cardPage } from './card-pages.ts';
+import type { CardCmd } from './card-cmd.ts';
+import { cardPage as slotsOfPage } from './card-pages.ts';
 import { pctOf } from './format.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
 import { hudSignature } from './signature.ts';
@@ -60,6 +61,8 @@ vi.mock('../render/render.ts', () => {
 const WATCHED = ['TopBar', 'SelPanel', 'GroupBar', 'CommandCard', 'SettingsPane'] as const;
 const renders: Record<string, number> = {};
 const oldDiffed = options.diffed;
+
+const cardPage = () => slotsOfPage().filter((c): c is CardCmd => c !== null && !('tier' in c));
 
 beforeAll(() => {
   options.diffed = (v: VNode) => {

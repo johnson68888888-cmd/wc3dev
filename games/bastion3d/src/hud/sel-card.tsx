@@ -85,6 +85,7 @@ export interface SelCardProps {
   managed?: 'building' | 'soldier' | 'hero';
   /** shown only on the portrait badge */
   level?: number;
+  points?: number;
   name: string;
   /** a building's short type (防御建筑) */
   kind?: string;
@@ -114,6 +115,7 @@ function Portrait(p: SelCardProps): JSX.Element {
       <PortraitImage icon={p.icon} model={p.model} />
       {p.managed && <ControlBadge kind={p.managed} />}
       {p.level !== undefined && <b class="lvb num">{p.level}</b>}
+      {!!p.points && <b class="skill-points num">+{p.points}</b>}
     </>
   );
   return (

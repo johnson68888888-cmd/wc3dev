@@ -20,7 +20,7 @@ import { camBookmark, camHome, focusKey } from '../hud/cam-actions.ts';
 import { controlKey } from '../hud/control-ui.tsx';
 import { hotkeysBlocked } from '../hud/esc.ts';
 import { escPress } from '../hud/esc-press.ts';
-import { pickAround, selHeroAny, skillKey, takeForge, toggleLearnMenu } from '../hud/hero-actions.ts';
+import { pickAround, selHeroAny, skillKey, takeForge } from '../hud/hero-actions.ts';
 import { dragging } from '../hud/inv-drag.ts';
 import { toggleMsgLog } from '../hud/msg-log.tsx';
 import { aim, buildMenu, gameMenu, menuOpen, refresh, SESSION, selBox } from '../hud/state.ts';
@@ -161,10 +161,9 @@ input.on({
   }),
   skill: live((g) => {
     const k = heroKindDef().skills[keyIndex('skill', g)];
-    if (k) skillKey(k, g.shift);
+    if (k) skillKey(k, g.shift, input.held('learnMenu'));
   }),
   item: live((g) => act.useItem(POT0 + keyIndex('item', g))),
-  learnMenu: live(toggleLearnMenu),
   pickArea: live(pickAround),
   ctl: live((g) => controlKey(false, g.shift)),
   ctlAll: live((g) => controlKey(true, g.shift)),

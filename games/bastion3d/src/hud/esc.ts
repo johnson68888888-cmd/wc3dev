@@ -12,7 +12,7 @@ export interface EscState {
   /** a forge mode is on (hero inventory clicks forge) */
   forge: boolean;
   msgLog: boolean;
-  learn: boolean;
+  talent: boolean;
   buildMenu: boolean;
   queued: boolean;
   selected: boolean;
@@ -26,7 +26,7 @@ export type EscStep =
   | 'aim'
   | 'forge'
   | 'msgLog'
-  | 'learn'
+  | 'talent'
   | 'buildMenu'
   | 'queue'
   | 'select'
@@ -43,7 +43,7 @@ export function escStep(s: EscState): EscStep {
   if (s.aim) return 'aim';
   if (s.forge) return 'forge';
   if (s.msgLog) return 'msgLog';
-  if (s.learn) return 'learn';
+  if (s.talent) return 'talent';
   if (s.buildMenu) return 'buildMenu';
   if (s.queued) return 'queue';
   if (s.selected) return 'select';

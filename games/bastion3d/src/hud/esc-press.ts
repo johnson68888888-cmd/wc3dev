@@ -7,10 +7,10 @@ import { G } from '../sim/game-state.ts';
 import { cancelLastQueued, hasQueued, takeAim } from './actions.ts';
 import { type EscStep, escStep } from './esc.ts';
 import { escGameMenu, openGameMenu } from './game-menu.tsx';
-import { takeForge, toggleLearnMenu } from './hero-actions.ts';
+import { takeForge } from './hero-actions.ts';
 import { cancelDrag, dragging } from './inv-drag.ts';
 import { toggleMsgLog } from './msg-log.tsx';
-import { aim, buildMenu, endResult, forgeMode, gameMenu, learnMenu, menuOpen, msgLogOpen } from './state.ts';
+import { aim, buildMenu, endResult, forgeMode, gameMenu, menuOpen, msgLogOpen, pendingTalent } from './state.ts';
 
 const openPopover = (): HTMLElement | null => document.querySelector<HTMLElement>('[popover]:popover-open');
 
@@ -23,7 +23,9 @@ const DO: Record<EscStep, () => unknown> = {
   aim: takeAim,
   forge: takeForge,
   msgLog: toggleMsgLog,
-  learn: toggleLearnMenu,
+  talent: () => {
+    pendingTalent.value = null;
+  },
   buildMenu: () => {
     buildMenu.value = false;
   },
@@ -42,7 +44,7 @@ export function escPress(): void {
     aim: !!aim.value,
     forge: forgeMode.value !== '',
     msgLog: msgLogOpen.value,
-    learn: learnMenu.value,
+    talent: pendingTalent.value !== null,
     buildMenu: !!buildMenu.value,
     queued: hasQueued(),
     selected: sel.units.size > 0 || sel.bs.size > 0 || sel.z !== null,

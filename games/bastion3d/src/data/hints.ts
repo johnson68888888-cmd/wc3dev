@@ -30,7 +30,7 @@ export const HINTS = [
     on: 'levelUp',
     side: 'above',
     target: '#card',
-    text: '英雄升级了，还有没用的技能点：打开英雄的学习页加点。',
+    text: '选中英雄，点技能右上角的＋加点。底排天赋再点一次确认。',
   },
   {
     id: 'lowGold',
