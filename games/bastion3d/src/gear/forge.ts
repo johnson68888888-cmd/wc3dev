@@ -11,7 +11,8 @@ import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { heroPower } from '../units/power.ts';
-import { affixValue, type Gear } from './gear.ts';
+import { rollAffix } from './affix-roll.ts';
+import type { Gear } from './gear.ts';
 import { affixPool } from './pools.ts';
 import { meltGear, spared } from './reclaim.ts';
 import { nextStone, socketTurn } from './stones.ts';
@@ -118,7 +119,7 @@ export function rerollApply(slot: number): void {
   const i = 1 + Math.floor(SR.loot() * (g.aff.length - 1));
   const pool = fresh(g);
   const k = pool[Math.floor(SR.loot() * pool.length)] as AffixKey;
-  g.aff[i] = { k, v: affixValue(k, g.lv, g.q, SR.loot()) };
+  g.aff[i] = rollAffix(k, g.q, g.lv, SR.loot);
   heroRefresh();
   EV.emit(E.gearReroll, G.hero.x, 0, G.hero.z, g.q);
 }

@@ -17,7 +17,7 @@ import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SOL, type Soldier } from '../units/units.ts';
-import { levelled } from './hero-attrs.ts';
+import { attrGrowth, gearAttrs, levelled } from './hero-attrs.ts';
 import { applyConsumable, buffStep, consumableCheck } from './item-use.ts';
 
 type StatBonus = Pick<ItemDef, 'hp' | 'dmg' | 'range' | 'spd' | 'rate' | 'armor' | 'crit' | 'evade'> & {
@@ -87,7 +87,7 @@ export const heroBaseDef = (): UnitDef =>
   unitDef(levelled(UDEF[heroKindDef().unit], 1 + treeBonus('heroHp'), 1 + treeBonus('heroDmg')));
 /** The hero's stats now: base grown by its attributes (hero-attrs.ts), plus what it carries and its talents. */
 export function heroDef(): UnitDef {
-  const d = heroBaseDef();
+  const d = attrGrowth(heroBaseDef(), gearAttrs());
   for (let s = 0; s < HERO.slots; s++) {
     const it = G.hero.items[s];
     if (it) addStats(d, carriedStats(it));

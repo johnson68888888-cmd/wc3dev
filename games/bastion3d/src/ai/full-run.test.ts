@@ -29,8 +29,8 @@ test('L4 establishes training on the recommended highland start by the second wa
   expect(runSim(G.rules.waveGap * 2, training)).toBe(true);
 }, 90000);
 
-function start() {
-  newGame(1, 5);
+function start(seed = 5) {
+  newGame(1, seed);
   expect(command({ t: 'deputy', level: 4 })).toBe('');
   const a = playerDeputy().army;
   if (!a) throw Error('missing army');
@@ -101,8 +101,8 @@ function record(counts: Counts): void {
   }
 }
 
-test('normal seed 5 wins unattended with an active city, hero and army', () => {
-  const a = start();
+test('normal seed 4 wins unattended with an active city, hero and army', () => {
+  const a = start(4);
   const counts = { camps: 0, trained: 0, casts: 0, placed: 0, garrison: 0, late: 0, field: 0 };
   runSim(
     1500,

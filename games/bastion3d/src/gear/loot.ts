@@ -1,5 +1,6 @@
 // Drops (data/loot.ts): kills roll gear on the loot stream and put it on the ground (pickup.ts takes it). No DOM.
 import { clamp } from '@wc3dev/core';
+import { MAT_KEYS, type MatCost } from '../data/forge.ts';
 import { GROWTH } from '../data/growth.ts';
 import { LOOT, LOOT_SRC, type LootSource, type LootSourceKey } from '../data/loot.ts';
 import { Q } from '../data/quality.ts';
@@ -90,12 +91,21 @@ function rollItem(key: LootSourceKey, q: number, lv: number): Gear {
   return rollSetPiece(lv, SR.loot);
 }
 
+/** Puts a source's materials straight into stock (they never lie on the ground). */
+function stock(c: MatCost | undefined): void {
+  if (c) for (const k of MAT_KEYS) G.mats[k] += c[k] ?? 0;
+}
+
 /** A kill of source `key` at (x, z): rolls whether and what it drops (scaled by G.rules.lootRate). */
 export function lootRoll(key: LootSourceKey, x: number, z: number): void {
   const src = LOOT_SRC[key];
   const rate = G.rules.lootRate;
   const eff = src.chance * rate;
-  if (eff < 1 && SR.loot() >= eff) return;
+  if (eff < 1 && SR.loot() >= eff) {
+    stock(src.miss);
+    return;
+  }
+  stock(src.extra);
   stoneRoll(key, x, z);
   const lv = lootLevel(src);
   const extra = rate > 1 && eff > 1 ? Math.floor(eff - 1) + (SR.loot() < eff - Math.floor(eff) ? 1 : 0) : 0;

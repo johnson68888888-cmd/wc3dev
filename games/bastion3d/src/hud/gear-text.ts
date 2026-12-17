@@ -1,6 +1,6 @@
 // Gear texts built from the data tables: affixes, legendary effects, set bonuses, the item tooltip, forge materials.
 
-import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR, SLOT_NAME } from '../data/affixes.ts';
+import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR, SLOT_NAME, STAT_CAP } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost, type MatKey, UPGRADE } from '../data/forge.ts';
@@ -14,6 +14,7 @@ import { QUEST, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { STONE, STONE_KEYS, type StoneDef, type StoneKey } from '../data/stones.ts';
+import { ATTR_NAME } from '../data/vitals.ts';
 import { purifyGold } from '../gear/curses.ts';
 import {
   affixMul,
@@ -30,6 +31,8 @@ import {
 } from '../gear/gear.ts';
 import { shopDef } from '../gear/pools.ts';
 import { setMask, setPieces } from '../gear/sets.ts';
+import { heroDef } from '../heroes/hero.ts';
+import { heroPrimary } from '../heroes/hero-attrs.ts';
 import { G } from '../sim/game-state.ts';
 import { gearGain, gearPower } from '../units/power.ts';
 import { itemStats, itemUse } from './describe.ts';
@@ -45,8 +48,10 @@ function affixNum(k: AffixKey, v: number): string {
   return n === 0 ? '' : `${n > 0 ? '+' : ''}${n}${pct ? '%' : ''}`;
 }
 /** One rolled affix as text, e.g. '攻击 +9' or '暴击率 +4.5%'. */
-const affixText = (k: AffixKey, v: number): string =>
-  `${AFFIX[k].name} ${affixNum(k, v)}${k === 'splash' ? `（${SKILL.cleave.r} 米）` : ''}`;
+const affixText = (k: AffixKey, v: number): string => {
+  const name = k === 'main' ? `主属性（${ATTR_NAME[heroPrimary()]}）` : AFFIX[k].name;
+  return `${name} ${affixNum(k, v)}${k === 'splash' ? `（${SKILL.cleave.r} 米）` : ''}`;
+};
 
 const L = LEGEND;
 /** What each legendary effect does, in words. */
@@ -210,13 +215,15 @@ function costToTop(g: Gear): MatCost {
 }
 
 /** Affix i of g as text; with `next`, also what it becomes after one more upgrade ('攻击 +9 → +10'). */
-function affixLine(g: Gear, i: number, next: boolean): TipLine {
+function affixLine(g: Gear, i: number, next: boolean, play: boolean): TipLine {
   const a = g.aff[i];
   const m = affixMul(g);
   const up = g.up ?? 0;
   let text = affixText(a.k, a.v * m);
   if (next) text += ` → ${affixNum(a.k, (a.v * m * (1 + UPGRADE.step * (up + 1))) / (1 + UPGRADE.step * up))}`;
-  return line(i ? 'affix' : 'stat', text);
+  if (a.t) text += ` · T${a.t}`;
+  const capped = play && (a.k === 'crit' || a.k === 'evade') && (heroDef()[a.k] ?? 0) >= STAT_CAP[a.k];
+  return capped ? line('need', `${text}（英雄已到上限）`) : line(i ? 'affix' : 'stat', text);
 }
 
 /** A cost line: plain when the materials are there, red (need) when not. */
@@ -236,7 +243,7 @@ function upCosts(g: Gear): TipLine[] {
 export function gearTip(g: Gear, hint = '', play = false, upgrading = false): ItemTip {
   const next = upgrading && (g.up ?? 0) < UPGRADE.max;
   const lines = [
-    ...g.aff.map((_, i) => affixLine(g, i, next)),
+    ...g.aff.map((_, i) => affixLine(g, i, next, play)),
     ...specialLines(g),
     ...(upgrading ? upCosts(g) : [line('flavour', g.curse ? '穿上即生效' : `穿上即生效 · 出售 ${gearSell(g)} 金`)]),
   ];

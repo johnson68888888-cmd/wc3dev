@@ -1,6 +1,5 @@
 // DESIGN.md's tables and rule numbers match the data tables, so the design doc cannot drift from the game.
 import { expect, test } from 'vitest';
-import { AFFIX_ROLL, STAT_CAP } from '../data/affixes.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type WeaponStats } from '../data/buildings.ts';
 import { ARMOR_NAME, ARMOR_TYPES, ATK_NAME, ATTACK_TYPES, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
@@ -8,10 +7,8 @@ import { FIRE_POT } from '../data/firebearer.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF as W, WAVE_GAP, WAVES } from '../data/game.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
-import { LOOT, LOOT_SRC } from '../data/loot.ts';
 import { FOREST, GROVES, RELIEF, WATER_GEN } from '../data/map.ts';
 import { OIL } from '../data/oil.ts';
-import { Q, QUALITY } from '../data/quality.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { BURN } from '../data/status.ts';
 import { ARMOR_K, GARRISON, SOLDIER, UDEF } from '../data/units.ts';
@@ -268,33 +265,4 @@ test('DESIGN.md autocast table matches every active skill rule', () => {
   const active = SKILL_KEYS.filter((k) => SKILL[k].use !== 'passive');
   for (const k of active) expect(row(rows, SKILL[k].name)[1]).toBe(autoTip(k));
   expect(rows.length).toBe(active.length);
-});
-
-test('DESIGN.md loot rules and tables match QUALITY / LOOT_SRC / LOOT', () => {
-  for (const q of QUALITY)
-    expect(row(table('装备掉落'), q.grade).slice(1)).toEqual([`×${q.mult}`, `${q.affixes}`, `${q.sell} 金`]);
-  const src = md.split('\n## 装备掉落')[1]?.split('\n## ')[0]?.split('| 来源')[1] ?? '';
-  const names = {
-    walker: '行尸、疾尸',
-    fat: '胖尸',
-    camp: '营地守卫',
-    chief: '营地首领',
-    elite: '夜晚精英',
-    midBoss: '腐化巨尸',
-    king: '尸王',
-  } as const;
-  for (const [k, s] of Object.entries(LOOT_SRC)) {
-    const cells = [names[k as keyof typeof names], `${+(s.chance * 100).toFixed(1)}%`, `${s.n}`, `+${s.bonus}`];
-    expect(src).toContain(`| ${cells.join(' | ')} | ${s.odds.join(' / ')}`);
-  }
-  expect(md).toContain(`英雄走到装备 ${LOOT.pickR} 米内`);
-  expect(md).toContain('不会自动拾取');
-  expect(md).toContain(`限制在 ${LOOT.lvMin} 到 ${LOOT.lvMax}`);
-  const r = AFFIX_ROLL;
-  expect(md).toContain(`（${r.lvBase} + ${r.lvStep} × 物品等级）× 品质倍率，再上下浮动 ${pct(r.spread)}`);
-  expect(md).toContain(`物品等级 ${LOOT.orangeFrom} 以上才掉橙装`);
-  expect(md).toContain(`暴击几率最高 ${pct(STAT_CAP.crit)}，闪避最高 ${pct(STAT_CAP.evade)}`);
-  expect(md).toContain(`连续 ${LOOT.pityAfter} 次没出紫装`);
-  expect(md).toContain(`第 ${LOOT.orangeNight} 夜起的腐化巨尸，如果这局还没见过橙装，橙装几率 ×${LOOT.orangeBoost}`);
-  expect(LOOT.kingFloor).toBe(Q.orange); // DESIGN.md: 最后一件保底橙装
 });

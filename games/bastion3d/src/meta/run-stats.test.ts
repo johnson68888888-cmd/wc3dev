@@ -89,11 +89,11 @@ test('buildings built and lost follow placed / bldDestroyed; walls are no leak',
 test('items found are counted per quality, once per drop event', () => {
   freshGame();
   EV.clear();
-  for (let k = 0; k < 40; k++) lootRoll('elite', 5, 5);
+  for (let k = 0; k < 40; k++) lootRoll('chief', 5, 5);
   lootRoll('king', 5, 5);
   const found = QUALITY.reduce((a, _q, i) => a + RUN[RS.item + i], 0);
   expect(found).toBe(count(E.itemDrop));
-  expect(found).toBe(43);
+  expect(found).toBe(42);
 });
 
 test('RUN round-trips through a save, is hashed, and a new game clears it', () => {

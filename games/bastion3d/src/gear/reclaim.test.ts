@@ -45,7 +45,7 @@ test('auto-salvage melts gear at or below the choice as it falls; special gear a
   expect(autoMelts({ ...gear(Q.white), quest: QUEST_KEYS[0] })).toBe(false);
   EV.clear();
   const before = scrap();
-  for (let i = 0; i < 40; i++) lootRoll('camp', 0, 0);
+  for (let i = 0; i < 300; i++) lootRoll('camp', 0, 0);
   for (const d of G.loot.drops) expect(d.gear.q > Q.green || autoMelts(d.gear) === false).toBe(true);
   expect(melts(MELT.auto)).toBeGreaterThan(0);
   expect(scrap()).toBeGreaterThan(before);

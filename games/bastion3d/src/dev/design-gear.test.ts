@@ -1,17 +1,17 @@
 // DESIGN.md's legend, set and forge sections match data/legend.ts, data/sets.ts, data/forge.ts and the game's texts.
 import { expect, test } from 'vitest';
-import { GEAR } from '../data/affixes.ts';
+import { AFFIX_ROLL, AFFIX_TIERS, ATTR_ROLL, GEAR, STAT_CAP } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
 import { CODEX } from '../data/codex.ts';
 import { CURSE, CURSE_KEYS, CURSED } from '../data/curses.ts';
 import { LOOT_CEREMONY } from '../data/event-fx.ts';
-import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from '../data/forge.ts';
+import { type MatCost, REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from '../data/forge.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { BLOODBLADE, GROWTH, SOULBOX } from '../data/growth.ts';
 import { LEGACY, TREE, TREE_KEYS } from '../data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from '../data/legend.ts';
-import { LOOT } from '../data/loot.ts';
-import { QUALITY } from '../data/quality.ts';
+import { LOOT, LOOT_SRC } from '../data/loot.ts';
+import { Q, QUALITY } from '../data/quality.ts';
 import { QUEST, QUEST_KEYS, QUESTS } from '../data/quests.ts';
 import { SET_DROP, SET_KEYS, SETS } from '../data/sets.ts';
 import { STONE, STONE_KEYS, STONES } from '../data/stones.ts';
@@ -47,6 +47,13 @@ function table(heading: string): string[][] {
         .map((c) => c.trim()),
     );
 }
+
+function row(rows: string[][], name: string): string[] {
+  const r = rows.find((c) => c[0] === name);
+  if (!r) throw new Error(`DESIGN.md: no row ${name}`);
+  return r;
+}
+const pct = (f: number): string => `${Math.round(f * 100)}%`;
 
 test('DESIGN.md legend table matches LEGEND and the effect texts', () => {
   const rows = table('传奇装备');
@@ -170,4 +177,37 @@ test('DESIGN.md trials match TRIALS', () => {
 
 test('DESIGN.md codex matches CODEX / CODEX_PAGES', () => {
   expect(md).toContain(`${CODEX_PAGES.map((p) => p.name).join('、')}三页，每集齐一页奖励 ${CODEX.reward} 传承碎片`);
+});
+
+test('DESIGN.md loot rules and tables match QUALITY / LOOT_SRC / LOOT', () => {
+  for (const q of QUALITY)
+    expect(row(table('装备掉落'), q.grade).slice(1)).toEqual([`T${q.tier}`, `${q.affixes}`, `${q.sell} 金`]);
+  for (const [i, T] of AFFIX_TIERS.entries()) expect(md).toContain(`| T${i + 1} | ${T.lo}–${T.hi} | ${T.lv} |`);
+  const src = md.split('\n## 装备掉落')[1]?.split('\n## ')[0]?.split('| 来源')[1] ?? '';
+  const names = {
+    walker: '行尸、疾尸',
+    fat: '胖尸',
+    camp: '营地守卫',
+    chief: '营地首领',
+    elite: '夜晚精英',
+    midBoss: '腐化巨尸',
+    king: '尸王',
+  } as const;
+  for (const [k, s] of Object.entries(LOOT_SRC)) {
+    const cells = [names[k as keyof typeof names], `${+(s.chance * 100).toFixed(2)}%`, `${s.n}`, `+${s.bonus}`];
+    const mats = (c: MatCost | undefined): string => (c ? matCostText(c) : '');
+    const extra = [mats(s.extra), s.miss ? `没掉装备时 ${mats(s.miss)}` : ''].filter(Boolean).join('，') || '—';
+    expect(src).toContain(`| ${cells.join(' | ')} | ${s.odds.slice(1).join(' / ')} | ${extra}`);
+  }
+  expect(md).toContain(`英雄走到装备 ${LOOT.pickR} 米内`);
+  expect(md).toContain('不会自动拾取');
+  expect(md).toContain(`限制在 ${LOOT.lvMin} 到 ${LOOT.lvMax}`);
+  const r = AFFIX_ROLL;
+  expect(md).toContain(`（${r.lvBase} + ${r.lvStep} × 物品等级）× 档位系数`);
+  expect(md).toContain(`属性词条：主属性 ${pct(ATTR_ROLL.primary)}，另两项各 ${pct(ATTR_ROLL.other)}`);
+  expect(md).toContain(`物品等级 ${LOOT.orangeFrom} 以上才掉橙装`);
+  expect(md).toContain(`暴击几率最高 ${pct(STAT_CAP.crit)}，闪避最高 ${pct(STAT_CAP.evade)}`);
+  expect(md).toContain(`连续 ${LOOT.pityAfter} 次没出紫装`);
+  expect(md).toContain(`第 ${LOOT.orangeNight} 夜起的腐化巨尸，如果这局还没见过橙装，橙装几率 ×${LOOT.orangeBoost}`);
+  expect(LOOT.kingFloor).toBe(Q.orange); // DESIGN.md: 最后一件保底橙装
 });
