@@ -10,6 +10,9 @@ import portraitsAlliesHd from '../../assets/icons/2x/portraits-allies.webp';
 import portraitsBuildingsHd from '../../assets/icons/2x/portraits-buildings.webp';
 import portraitsHordeHd from '../../assets/icons/2x/portraits-horde.webp';
 import portraitsMonstersHd from '../../assets/icons/2x/portraits-monsters.webp';
+import relicsHd from '../../assets/icons/2x/relics.webp';
+import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
+import talentsHd from '../../assets/icons/2x/talents.webp';
 import iconsCombat from '../../assets/icons/icons-combat.webp';
 import iconsLich from '../../assets/icons/icons-lich.webp';
 import iconsSkillsExtra from '../../assets/icons/icons-skills-extra.webp';
@@ -20,6 +23,9 @@ import portraitsAllies from '../../assets/icons/portraits-allies.webp';
 import portraitsBuildings from '../../assets/icons/portraits-buildings.webp';
 import portraitsHorde from '../../assets/icons/portraits-horde.webp';
 import portraitsMonsters from '../../assets/icons/portraits-monsters.webp';
+import relics from '../../assets/icons/relics.webp';
+import swordmaster from '../../assets/icons/swordmaster.webp';
+import talents from '../../assets/icons/talents.webp';
 
 /** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
 export interface ArtTile {
@@ -203,30 +209,68 @@ const ART: Readonly<Record<string, ArtTile>> = {
   ...SKILLS_EXTRA,
   ...LICH,
   'stat:flame': STONES_STATUS['status:burn'],
-  'status:haste': SKILLS_EXTRA.aura,
   'status:dmg2x': COMBAT['atk:chaos'],
-  'gear:hammer': SKILLS_EXTRA.stomp,
-  'gear:longsword': COMBAT['atk:normal'],
-  'gear:greatsword': LICH.frostmourne,
-  'leg:quake': SKILLS_EXTRA.cleave,
-  'leg:bastion': SKILLS_EXTRA.bulwark,
-  'leg:tempest': ITEMS_RARE['special:blade'],
-  'leg:gale': COMBAT['stat:speed'],
-  'leg:rime': LICH['status:freeze'],
-  'leg:glacier': LICH.frostnova,
-  'gear:quiver': SKILLS_EXTRA.pierce,
-  'gear:greaves': ITEMS_BASIC['gear:boots'],
-  frostOrb: STONES_STATUS['status:slow'],
-  vampMask: COMBAT['curse:bleed'],
-  scrollHaste: SKILLS_EXTRA.aura,
-  scrollTp: SKILLS_EXTRA.dawn,
-  blademaster: ITEMS_RARE['special:blade'],
-  windwalk: COMBAT['stat:speed'],
-  dash: SKILLS_EXTRA.pierce,
-  critstrike: COMBAT['stat:crit'],
-  bloodlust: COMBAT['curse:thirst'],
-  bladestorm: SKILLS_EXTRA.cleave,
-  'art:blademaster': ITEMS_RARE['special:blade'],
+  ...grid([swordmaster, swordmasterHd], 4, 2, [
+    'windwalk',
+    'dash',
+    'critstrike',
+    'bloodlust',
+    'bladestorm',
+    'blademaster',
+    'art:blademaster',
+    'status:haste',
+  ]),
+  ...grid([relics, relicsHd], 5, 3, [
+    'frostOrb',
+    'vampMask',
+    'scrollHaste',
+    'scrollTp',
+    'gear:hammer',
+    'gear:longsword',
+    'gear:greatsword',
+    'gear:quiver',
+    'gear:greaves',
+    'leg:quake',
+    'leg:bastion',
+    'leg:tempest',
+    'leg:gale',
+    'leg:rime',
+    'leg:glacier',
+  ]),
+  ...grid([talents, talentsHd], 8, 4, [
+    'talent:坚韧',
+    'talent:远射',
+    'talent:贯穿',
+    'talent:余烬',
+    'talent:广域',
+    'talent:速射',
+    'talent:沉着',
+    'talent:致命',
+    'talent:铁壁',
+    'talent:重铠',
+    'talent:余震',
+    'talent:裂甲',
+    'talent:匠心',
+    'talent:迅击',
+    'talent:坚守',
+    'talent:重锤',
+    'talent:疾影',
+    'talent:血战',
+    'talent:连斩',
+    'talent:剑气',
+    'talent:嗜血',
+    'talent:无双',
+    'talent:残影',
+    'talent:剑神',
+    'talent:冰甲',
+    'talent:死灵潮',
+    'talent:极寒',
+    'talent:噬魂',
+    'talent:凋零',
+    'talent:符文速',
+    'talent:永冬',
+    'talent:冰龙王',
+  ]),
   dock: BUILDINGS.shop,
   ...grid([portraitsHorde, portraitsHordeHd], 2, 2, ['hive', 'nest', 'spike', 'pool']),
 };
