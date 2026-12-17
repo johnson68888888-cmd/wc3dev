@@ -22,12 +22,15 @@ geo.setIndex(indices);
 let fixed = 0;
 let show = false;
 // Static vertices follow dynamic ones. Static indices precede dynamic ones, so either draw starts at a single offset.
-export function installSpirit(xyz: Float32Array, rgba: Float32Array, faces: number[]): void {
+export function installSpirit(xyz: Float32Array, rgba: Float32Array, joints: Float32Array, faces: number[]): void {
   const base = max * 5;
   fixed = faces.length;
   pos = new T.BufferAttribute(new Float32Array(base * 3 + xyz.length), 3).setUsage(T.DynamicDrawUsage);
   rgb = new T.BufferAttribute(new Float32Array(base * 4 + rgba.length), 4).setUsage(T.DynamicDrawUsage);
   indices = new T.BufferAttribute(new Uint32Array(fixed + max * 24), 1).setUsage(T.DynamicDrawUsage);
+  const skin = new Float32Array(base * 4 + joints.length);
+  skin.set(joints, base * 4);
+  geo.setAttribute('joints', new T.BufferAttribute(skin, 4));
   pos.array.set(xyz, base * 3);
   rgb.array.set(rgba, base * 4);
   for (let i = 0; i < fixed; i++) indices.setX(i, faces[i] + base);
@@ -35,8 +38,8 @@ export function installSpirit(xyz: Float32Array, rgba: Float32Array, faces: numb
   geo.setAttribute('color', rgb);
   geo.setIndex(indices);
 }
-export function showSpirit(matrix: T.Matrix4, strength: number, time: number): void {
-  lightSpirit(matrix, strength, time);
+export function showSpirit(strength: number, time: number, sword: number): void {
+  lightSpirit(strength, time, sword);
   show = true;
 }
 const mesh = new T.Mesh(geo, strokeMaterial());

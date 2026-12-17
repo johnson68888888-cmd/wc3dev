@@ -11,7 +11,7 @@ export const FORGE_ART = {
 export const FORGE_LIGHT = { low: 0.26, mid: 0.68, high: 1, rise: 0.4, period: 0.047 } as const;
 
 export const FROST_WAKE = { samples: 48, span: 0.084, gap: 0.078, tip: 1.317, maxTravel: 1.8 } as const;
-export const FROST_CUT = { radius: 2.42, steps: 86, lead: 0.034, life: 0.385 } as const;
+export const FROST_CUT = { steps: 48, lead: 0.092, fall: 0.058, life: 0.27 } as const;
 
 export const INK = {
   sun: [4.8, 2.36, 0.32],

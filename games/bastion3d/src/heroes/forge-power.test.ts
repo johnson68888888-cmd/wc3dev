@@ -6,14 +6,24 @@ import { cutPhase, ForgePower, signature } from './forge-power.ts';
 
 const [, low, mid, high] = UPGRADE.tiers;
 
-test('a single maxed chest or leg slot grants the guardian, never the weapon sweep', () => {
+test('the downswing passes contact once and fades before the blade rises again', () => {
+  const { lead, fall, life } = FROST_CUT;
+  const touch = cutPhase(1, 0);
+  expect(cutPhase(1, -lead / 2)).toBeLessThan(touch);
+  expect(cutPhase(1, fall)).toBeGreaterThan(touch);
+  expect(cutPhase(1, fall)).toBeLessThan(1);
+  expect(cutPhase(1, life + 0.01)).toBe(-1);
+});
+
+test('a single maxed chest or leg slot grants the guardian, with its own stroke but no weapon upgrade', () => {
   for (const i of [3, 4]) {
     const slots = [0, 0, 0, 0, 0, 0];
     slots[i] = high;
     const p = new ForgePower();
     p.update(slots, true, L.rise);
     expect(signature(p.suit)).toBe(1);
-    expect(cutPhase(slots[0], true, 0)).toBe(-1);
+    expect(cutPhase(signature(p.suit), 0)).toBeGreaterThan(0);
+    expect(signature(p.weapon)).toBe(0);
   }
 });
 
@@ -21,12 +31,13 @@ test('a maxed blade alone sweeps only around the contact frame and honours the e
   const p = new ForgePower();
   p.update([high, 0, 0, 0, 0, 0], true, L.rise);
   expect(signature(p.suit)).toBe(0);
-  expect(cutPhase(high, true, -FROST_CUT.lead)).toBe(0);
-  expect(cutPhase(high, true, 0)).toBeGreaterThan(0);
-  expect(cutPhase(high, true, FROST_CUT.life)).toBe(-1);
-  expect(cutPhase(high, true, -FROST_CUT.lead - 0.01)).toBe(-1);
-  expect(cutPhase(high, false, 0)).toBe(-1);
-  expect(cutPhase(high - 1, true, 0)).toBe(-1);
+  expect(cutPhase(signature(p.weapon), -FROST_CUT.lead)).toBe(0);
+  expect(cutPhase(signature(p.weapon), 0)).toBeGreaterThan(0);
+  expect(cutPhase(signature(p.weapon), FROST_CUT.life)).toBe(-1);
+  expect(cutPhase(signature(p.weapon), -FROST_CUT.lead - 0.01)).toBe(-1);
+  expect(cutPhase(0, 0)).toBe(-1);
+  p.update([high - 1, 0, 0, 0, 0, 0], true, 0);
+  expect(cutPhase(signature(p.weapon), 0)).toBe(-1);
 });
 
 test('weapon gleam unlocks first, the higher armour piece and the visor advance separately', () => {

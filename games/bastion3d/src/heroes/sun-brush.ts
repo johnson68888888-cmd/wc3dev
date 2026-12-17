@@ -25,6 +25,8 @@ const xyz = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsag
 const rgba = new THREE.BufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage);
 const geometry = new THREE.BufferGeometry();
 geometry.setAttribute('position', xyz);
+// Keep the shared stroke pipeline's layout. These ribbons have no joint influences.
+geometry.setAttribute('joints', new THREE.BufferAttribute(new Float32Array(capacity * 4), 4));
 geometry.setAttribute('color', rgba);
 const indices: number[] = [];
 for (let k = 0; k < limit; k++)

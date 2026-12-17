@@ -15,9 +15,9 @@ function ramp(v: number, t: number, dt: number): number {
 
 export const signature = (v: number): number => Math.max(0, (v - L.mid) / (L.high - L.mid));
 
-/** Phase in the attack clip, independent of frame rate. Only the weapon slot grants the sweep. */
-export function cutPhase(weapon: number, enabled: boolean, delta: number): number {
-  if (!enabled || weapon < UPGRADE.max || delta < -FROST_CUT.lead || delta >= FROST_CUT.life) return -1;
+/** Clip-relative reveal. The spirit's own sword follows its armour slot. */
+export function cutPhase(strength: number, delta: number): number {
+  if (strength <= 0 || delta < -FROST_CUT.lead || delta >= FROST_CUT.life) return -1;
   return (delta + FROST_CUT.lead) / (FROST_CUT.life + FROST_CUT.lead);
 }
 

@@ -1,14 +1,18 @@
-// Freeze the lord's guard pose once, before mounting the knight's weapon. Only the hero root drives its silhouette.
+// The guardian holds its guard between swings and follows the knight's attack bones through contact.
 
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import * as T from 'three/webgpu';
 import { INK } from '../data/forge-art.ts';
-import { SPIRIT_TAG } from '../fx/spirit-ink.ts';
-import { installSpirit, showSpirit } from '../fx/strike-batch.ts';
+import { GLB_HEROES, RIG_JOINTS } from '../data/hero-glb.ts';
+import { palette } from '../fx/spirit-ink.ts';
+import { showSpirit } from '../fx/strike-batch.ts';
 import type { ForgePen } from './forge-pen.ts';
+import { installGuardian } from './frost-skin.ts';
+import { bakeCut, frostSweep } from './frost-sweep.ts';
+import type { HeroGlbAnim } from './hero-glb-anim.ts';
 
 const mask = new T.Object3D();
-const crown = new T.Matrix4();
+let drive: (weight: number) => void;
 const pose = new T.Matrix4();
 const offset = new T.Matrix4();
 
@@ -22,40 +26,6 @@ function aim(joint: T.Object3D, next: T.Object3D, x: number, y: number, z: numbe
   joint.quaternion.premultiply(new T.Quaternion().setFromUnitVectors(from, to));
 }
 
-function bakeBody(o: T.Mesh): void {
-  const geom = o.geometry;
-  const n = geom.getAttribute('position').count;
-  const xyz = new Float32Array(n * 3);
-  const rgba = new Float32Array(n * 4);
-  const q = new T.Vector3();
-  for (let j = 0; j < n; j++) {
-    o.getVertexPosition(j, q)
-      .applyMatrix4(o.matrixWorld)
-      .toArray(xyz, 3 * j);
-    const side = T.MathUtils.smoothstep(Math.abs(q.x), 0.2, 0.54);
-    const edge = 0.103 * Math.sin(q.x * 23 + q.z * 16) + 0.056 * Math.sin(q.x * 59 - q.y * 9);
-    const f = T.MathUtils.smoothstep(q.y + edge + 0.24 * side, 0.66, 1.25);
-    const clear = T.MathUtils.smoothstep(Math.abs(q.x) + Math.max(0, q.y - 0.83) * 0.83, 0.13, 0.36);
-    rgba[4 * j + 3] = SPIRIT_TAG + f * (0.23 + 0.77 * clear);
-  }
-  const faces: number[] = [];
-  const idx = geom.getIndex();
-  for (let i = 0; i < (idx?.count ?? n); i += 3) {
-    const a = idx ? idx.getX(i) : i;
-    const b = idx ? idx.getX(i + 1) : i + 1;
-    const c = idx ? idx.getX(i + 2) : i + 2;
-    if (Math.max(rgba[4 * a + 3], rgba[4 * b + 3], rgba[4 * c + 3]) > SPIRIT_TAG) faces.push(a, b, c);
-  }
-  const surface = new T.BufferGeometry();
-  surface.setAttribute('position', new T.BufferAttribute(xyz, 3));
-  surface.setIndex(faces);
-  surface.computeVertexNormals();
-  const normals = surface.getAttribute('normal');
-  for (let j = 0; j < n; j++) q.fromBufferAttribute(normals, j).toArray(rgba, 4 * j);
-  installSpirit(xyz, rgba, faces);
-  surface.dispose();
-}
-
 function part(body: T.Object3D, name: string): T.Object3D {
   const bone = body.getObjectByName(name);
   if (!bone) throw new Error(`Missing frost knight joint ${name}`);
@@ -65,6 +35,13 @@ export function prepareGuardian(key: string, base: T.Object3D, clips: T.Animatio
   if (key !== 'lichking') return;
   const body = cloneSkinned(base);
   const mixer = new T.AnimationMixer(body);
+  const grip = part(body, 'sword-edge');
+  const head = part(body, 'head');
+  const action = T.AnimationClip.findByName(clips, 'Attack');
+  if (!action) throw new Error('Missing knight attack');
+  mixer.clipAction(action).play();
+  bakeCut(mixer, grip, GLB_HEROES.lichking.attack.hit);
+  mixer.stopAllAction();
   const idle = T.AnimationClip.findByName(clips, 'Idle');
   if (!idle) throw new Error('Missing frost knight idle');
   mixer.clipAction(idle).play();
@@ -77,11 +54,28 @@ export function prepareGuardian(key: string, base: T.Object3D, clips: T.Animatio
     aim(fore, part(body, `hand_${side}`), -0.17 * sign, -0.43, 1);
   }
   body.updateMatrixWorld(true);
-  crown.copy(part(body, 'head').matrixWorld);
+
   const mesh = body.getObjectByProperty('isSkinnedMesh', true) as T.SkinnedMesh;
-  bakeBody(mesh);
+  installGuardian(mesh, grip);
+  const bones = mesh.skeleton.bones.map((b) => ({
+    b,
+    src: part(base, b.name),
+    pos: b.position.clone(),
+    rot: b.quaternion.clone(),
+  }));
   mixer.stopAllAction();
   mixer.uncacheRoot(body);
+  drive = (weight) => {
+    for (const link of bones) {
+      link.b.position.lerpVectors(link.pos, link.src.position, weight);
+      link.b.quaternion.slerpQuaternions(link.rot, link.src.quaternion, weight);
+    }
+    body.updateMatrixWorld(true);
+    for (let i = 0; i < bones.length; i++)
+      palette[i].multiplyMatrices(pose, bones[i].b.matrixWorld).multiply(mesh.skeleton.boneInverses[i]);
+    palette[RIG_JOINTS].multiplyMatrices(pose, grip.matrixWorld);
+    mask.matrixWorld.multiplyMatrices(pose, head.matrixWorld);
+  };
 }
 
 function iceCrown(p: ForgePen, k: number): void {
@@ -97,12 +91,14 @@ function iceCrown(p: ForgePen, k: number): void {
   for (const side of [-1, 1]) p.glint(side * 0.038, 0.082, 0.171, 0.036, INK.frost, k);
 }
 
-export function guardian(p: ForgePen, root: T.Object3D, k: number): void {
+export function guardian(p: ForgePen, root: T.Object3D, k: number, anim: HeroGlbAnim): void {
   const bob = 0.031 * Math.sin(p.time * 1.59);
   offset.makeScale(2.12, 2.12, 2.12).setPosition(0, bob, -1.04 / root.scale.x);
   pose.multiplyMatrices(root.matrixWorld, offset);
-  showSpirit(pose, k, p.time);
-  mask.matrixWorld.multiplyMatrices(pose, crown);
+  const weight = anim.w[0][anim.idx.Attack];
+  drive(weight);
+  showSpirit(k, p.time, weight);
+  if (anim.cur === anim.idx.Attack) frostSweep(pose, anim.t[anim.cur] - GLB_HEROES.lichking.attack.hit, k * weight);
   mask.matrixWorldAutoUpdate = false;
   iceCrown(p, k);
   for (const side of [-1, 1]) {

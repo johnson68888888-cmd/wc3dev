@@ -118,7 +118,6 @@ async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
   ]);
   shapeClips(bodyGltf.animations, key);
   const base = bodyGltf.scene;
-  prepareGuardian(key, base, bodyGltf.animations);
   registerPortrait(key, base, bodyGltf.animations);
   const body: THREE.MeshStandardMaterial[] = [];
   dress(base, spec.bodyGlow, body);
@@ -136,6 +135,8 @@ async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
     bone.add(grip);
     props.push({ mats, glow: pSpec.glow });
   }
+  // Clone after rig padding (portrait shares inverse binds) and after attaching the sword.
+  prepareGuardian(key, base, bodyGltf.animations);
   base.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(base);
   const n = spec.pool ?? 1;
@@ -252,7 +253,7 @@ function endPool(p: LoadedPool, glowDelta: number): void {
   const flare = visibleFlare(p);
   if (flare < 0) return;
   const anim = p.slots[0].anim;
-  p.forge(gdt, flare, anim.cur !== anim.idx.Die);
+  p.forge(gdt, flare, anim);
   const wind = p.spec.stealth ? bladeWind : 0;
   if (p.spec.stealth) {
     applyStealth(p.body, wind);

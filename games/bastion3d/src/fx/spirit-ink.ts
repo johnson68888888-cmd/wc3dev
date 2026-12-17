@@ -1,4 +1,4 @@
-// The stationary guardian occupies the static part of the ribbon buffers. Only its transform changes during combat.
+// One palette for the guardian and its sword. Unskinned strokes share the pipeline with zero weights.
 import {
   attribute,
   cameraPosition,
@@ -8,25 +8,38 @@ import {
   select,
   sin,
   uniform,
+  uniformArray,
   varying,
   vec3,
   vec4,
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 
+import { RIG_JOINTS } from '../data/hero-glb.ts';
+
 // Ordinary strokes have nonnegative opacity. The guardian stores its local normal and a signed fade instead.
 export const SPIRIT_TAG = -8;
-const pose = uniform(new T.Matrix4());
+export const palette = Array.from({ length: RIG_JOINTS + 1 }, () => new T.Matrix4());
+const joints = uniformArray<'mat4'>(palette, 'mat4');
 const light = uniform(new T.Vector3());
-export function lightSpirit(matrix: T.Matrix4, strength: number, time: number): void {
-  pose.value.copy(matrix);
-  light.value.set(strength, time, 0);
+export function lightSpirit(strength: number, time: number, sword: number): void {
+  light.value.set(strength, time, sword);
 }
 export function strokeMaterial(): T.MeshBasicNodeMaterial {
   const mat = new T.MeshBasicNodeMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, fog: false });
   mat.forceSinglePass = true;
   const ink = attribute('color', 'vec4');
   const spirit = ink.w.lessThan(-4);
+  // Each component encodes joint index + half of its skin weight.
+  const binds = attribute('joints', 'vec4');
+  const ids = binds.floor();
+  const w = binds.fract().mul(2);
+  const pose = joints
+    .element(ids.x.toUint())
+    .mul(w.x)
+    .add(joints.element(ids.y.toUint()).mul(w.y))
+    .add(joints.element(ids.z.toUint()).mul(w.z))
+    .add(joints.element(ids.w.toUint()).mul(w.w));
   const world = pose.mul(vec4(positionGeometry, 1)).xyz;
   mat.positionNode = select(spirit, world, positionGeometry);
   const normal = pose.mul(vec4(ink.xyz, 0)).xyz.normalize();
@@ -44,8 +57,10 @@ export function strokeMaterial(): T.MeshBasicNodeMaterial {
   const ice = normal.y.mul(0.4).add(0.49).add(normal.x.mul(0.18)).max(0).pow(2);
   const blue = vec3(0.005, 0.018, 0.072).add(vec3(0.045, 0.25, 0.44).mul(ice));
   const tint = blue.add(vec3(0.085, 0.84, 1.51).mul(rim.add(flow.pow(5).mul(0.13))));
-  const alpha = ink.w.sub(SPIRIT_TAG).mul(light.x).mul(rim.mul(0.38).add(0.55)).mul(face.smoothstep(-0.08, 0.04));
-  const pigment = varying(select(spirit, vec4(tint, alpha), ink));
+  const blade = ids.x.equal(RIG_JOINTS);
+  const reveal = select(blade, light.z, ink.w.sub(SPIRIT_TAG));
+  const alpha = reveal.mul(light.x).mul(rim.mul(0.38).add(0.55)).mul(face.smoothstep(-0.08, 0.04));
+  const pigment = varying(select(spirit, vec4(select(blade, tint.add(vec3(0.018, 0.31, 0.66)), tint), alpha), ink));
   mat.colorNode = vec4(pigment.rgb.mul(materialColor.rgb), pigment.a);
   return mat;
 }

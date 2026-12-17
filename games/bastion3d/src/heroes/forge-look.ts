@@ -4,6 +4,7 @@ import { PREFS } from '../app/prefs.ts';
 import { FORGE_ART, FORGE_LIGHT } from '../data/forge-art.ts';
 import type { HeroKind } from '../data/hero.ts';
 import type { GlbHeroKey } from '../data/hero-glb.ts';
+import { GLB_HEROES } from '../data/hero-glb.ts';
 import { FX } from '../fx/particles.ts';
 import { camera } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
@@ -14,12 +15,15 @@ import { ForgePower, signature } from './forge-power.ts';
 import { forgeWeapon, shieldLight } from './forge-weapon.ts';
 import { pinions } from './forge-wings.ts';
 import { guardian } from './frost-guardian.ts';
+import { frostSweep } from './frost-sweep.ts';
 import { FrostTrace } from './frost-trace.ts';
+
+import type { HeroGlbAnim } from './hero-glb-anim.ts';
 import { forgeSurface } from './hero-mat.ts';
 import { sunlight } from './sun-brush.ts';
 
 type Channel = ReturnType<typeof forgeSurface>;
-type Tick = (dt: number, flare: number, alive: boolean) => void;
+type Tick = (dt: number, flare: number, anim: HeroGlbAnim) => void;
 const mantle = { watcher: pinions, iron: vents, blademaster: bloodSwords };
 
 function channel(
@@ -90,7 +94,6 @@ function cloak(p: ForgePen, k: HeroKind, root: THREE.Object3D, s: Sockets, glow:
     p.place(root);
     groundMist(p, 1, glow);
     groundMist(p, -1, glow);
-    guardian(p, root, glow);
     return;
   }
   p.place(k === 'iron' ? s.left : s.neck, root);
@@ -122,6 +125,16 @@ function weaponLight(p: ForgePen, k: HeroKind, s: Sockets, w: number): void {
   forgeWeapon[k](p, strength + (1 - strength) * p.hit * w);
 }
 
+function frostStrike(p: ForgePen, root: THREE.Object3D, power: ForgePower, anim: HeroGlbAnim): void {
+  const suitPower = signature(power.suit);
+  if (suitPower) guardian(p, root, suitPower, anim);
+  else if (anim.cur === anim.idx.Attack)
+    frostSweep(
+      root.matrixWorld,
+      anim.t[anim.cur] - GLB_HEROES.lichking.attack.hit,
+      signature(power.weapon) * anim.w[0][anim.cur],
+    );
+}
 export function forgeLook(
   key: GlbHeroKey,
   root: THREE.Object3D,
@@ -144,8 +157,8 @@ export function forgeLook(
   const p = new ForgePen();
   const trace = k === 'lichking' ? new FrostTrace() : null;
   let beat = 0;
-  return (dt, flare, alive) => {
-    power.update(G.hero.upgrades[k], PREFS.gearGlow && alive, dt);
+  return (dt, flare, anim) => {
+    power.update(G.hero.upgrades[k], PREFS.gearGlow && anim.cur !== anim.idx.Die, dt);
     p.hit = flare;
     p.time += dt;
     beat += dt;
@@ -162,6 +175,7 @@ export function forgeLook(
     if (power.suit > 0) armour(p, k, root, s, power.suit);
     if (!behind) weaponLight(p, k, s, power.weapon);
     if (trace) {
+      frostStrike(p, root, power, anim);
       const force = signature(power.weapon) * flare;
       trace.sample(s.grip.matrixWorld, p.time, force > 0);
       frostArc(trace, p, force);

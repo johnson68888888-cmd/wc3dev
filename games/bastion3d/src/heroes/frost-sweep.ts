@@ -1,58 +1,61 @@
-// The frost knight's +10 weapon sends a single split crescent around the blade contact. No simulation events.
-import { TAU } from '@wc3dev/core';
-import { type Object3D, Vector3 } from 'three/webgpu';
-import { PREFS } from '../app/prefs.ts';
+// Sample the authored edge in clip time. Fast attacks and skipped frames retain the same curved silhouette.
+import { type AnimationMixer, MathUtils, Matrix3, type Matrix4, type Object3D, Vector3 } from 'three/webgpu';
 import { FROST_CUT as C, FROST_WAKE, INK } from '../data/forge-art.ts';
 import { ribbonPoint } from '../fx/strike-batch.ts';
-import { G } from '../sim/game-state.ts';
 import { cutPhase } from './forge-power.ts';
-import type { HeroGlbAnim } from './hero-glb-anim.ts';
 
+const path = Array.from({ length: C.steps + 1 }, () => ({ origin: new Vector3(), axis: new Vector3() }));
+const basis = new Matrix3();
+const point = new Vector3();
+const width = new Vector3();
 const inks = [INK.wake, INK.frostfire, INK.veil];
-const thickness = [0.48, 0.044, 0.123];
-const gain = [0.87, 0.94, 0.54];
-function crescent(o: Vector3, yaw: number, t: number, layer: number): void {
-  const swing = 1 - (1 - t) ** 3;
-  const angle = yaw + TAU * swing + layer * 0.086;
-  const reach = C.radius * (0.79 + 0.21 * swing);
-  const span = TAU * Math.min(0.98, 0.07 + swing) * (0.99 - 0.42 * t ** 3);
-  const fade = Math.min(1, (1 - t) * 1.85);
-  const ink = inks[layer];
+const thickness = [0.397, 0.034, 0.073];
+const power = [0.88, 0.96, 0.57];
+const span = C.lead + C.fall;
+
+export function bakeCut(mixer: AnimationMixer, grip: Object3D, hit: number): void {
   for (let i = 0; i <= C.steps; i++) {
-    const f = i / C.steps;
-    const a = angle - span * (1 - f);
-    const sn = Math.sin(a);
-    const cs = Math.cos(a);
-    const width = Math.sin(Math.PI * f) ** 0.64 * (0.32 + 0.68 * f) * fade;
-    const d = reach * (0.92 + 0.08 * f);
-    const drift = 0.069 * Math.sin(2 * a + t * 4) + 0.042 * Math.cos(a * 7);
-    const w = width * thickness[layer];
-    const r = d + (layer === 0 ? -0.33 * width : layer === 1 ? 0.065 : drift - 0.61 * width);
-    const y = 0.72 + 0.29 * Math.cos(a - yaw + 1.43) + 0.27 * (1 - f) + layer * 0.048;
-    const power = fade * Math.min(1, width * 5) * gain[layer];
-    ribbonPoint(!i, o.x + r * sn, o.y + y, o.z + r * cs, sn * w, 0.36 * w, cs * w, ink, power);
+    mixer.setTime(hit - C.lead + (span * i) / C.steps);
+    grip.updateWorldMatrix(true, false);
+    const f = path[i];
+    f.origin.setFromMatrixPosition(grip.matrixWorld);
+    f.axis.setFromMatrixColumn(grip.matrixWorld, 1).multiplyScalar(FROST_WAKE.tip);
   }
 }
 
-export function frostSweep(root: Object3D, socket: Object3D, hit: number): (anim: HeroGlbAnim) => void {
-  const center = new Vector3();
-  const tip = new Vector3();
-  let yaw = 0;
-  let phase = -1;
-  return (anim) => {
-    const prev = phase;
-    phase = cutPhase(
-      G.hero.upgrades.lichking[0],
-      PREFS.gearGlow && anim.cur === anim.idx.Attack,
-      anim.t[anim.cur] - hit,
-    );
-    if (phase < 0) return;
-    if (prev < 0 || phase < prev || center.distanceToSquared(root.position) > C.radius ** 2) {
-      socket.updateWorldMatrix(true, false);
-      tip.set(0, FROST_WAKE.tip, 0).applyMatrix4(socket.matrixWorld);
-      center.copy(root.position);
-      yaw = Math.atan2(tip.x - center.x, tip.z - center.z);
+function edge(j: number, w: number, u: number, plume: number): number {
+  if (j === 0) return 1.035 - w;
+  if (j === 1) return 1.016;
+  return 1.036 - 0.45 * plume + 0.027 * Math.sin(u * 18);
+}
+export function frostSweep(pose: Matrix4, delta: number, k: number): void {
+  const phase = cutPhase(k, delta);
+  if (phase < 0) return;
+  basis.setFromMatrix4(pose);
+  const progress = (delta + C.lead) / span;
+  const front = Math.min(1, progress);
+  const retreat = MathUtils.smoothstep(delta, C.fall, C.life);
+  const start = retreat * 0.82;
+  const end = Math.ceil(front * C.steps);
+  const fade = k * (1 - retreat) * Math.min(1, phase * 10);
+  for (let j = 0; j < 3; j++) {
+    const first = Math.floor(start * C.steps);
+    for (let i = first; i <= end; i++) {
+      const u = MathUtils.clamp(i / C.steps, start, front);
+      const n = Math.min(C.steps - 1, Math.floor(u * C.steps));
+      const f = path[n];
+      const g = path[n + 1];
+      const t = u * C.steps - n;
+      const h = (u - start) / Math.max(0.001, front - start);
+      const taper = Math.sin(Math.PI * h) ** 0.65;
+      const plume = taper * (0.46 + 0.54 * h) * (1 - retreat);
+      const w = thickness[j] * plume;
+      const reach = edge(j, w, u, plume);
+      width.lerpVectors(f.axis, g.axis, t);
+      point.lerpVectors(f.origin, g.origin, t).addScaledVector(width, reach).applyMatrix4(pose);
+      width.multiplyScalar(w).applyMatrix3(basis);
+      const strength = fade * Math.min(1, taper * 4) * power[j];
+      ribbonPoint(i === first, point.x, point.y, point.z, width.x, width.y, width.z, inks[j], strength);
     }
-    for (let j = 0; j < 3; j++) crescent(center, yaw, phase, j);
-  };
+  }
 }
