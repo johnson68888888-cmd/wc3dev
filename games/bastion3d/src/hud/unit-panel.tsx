@@ -4,6 +4,7 @@ import { Component, type JSX } from 'preact';
 import { BLOAT } from '../data/bloat.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
+import { foeModel } from '../data/crowd-variants.ts';
 import { FATHER } from '../data/father.ts';
 import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
@@ -24,6 +25,7 @@ import { HeroPanel } from './hero-panel.tsx';
 import { groupKey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { Act, HpLine, hpTone } from './parts.tsx';
+import { GroupPortrait } from './portrait-image.tsx';
 import { CombatCol, SelCard, type StatRow, StatTable } from './sel-card.tsx';
 import { fmt, soldierCombat, zombieCombat } from './sel-stats.ts';
 import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
@@ -159,6 +161,7 @@ export function GroupPanel(p: { noun: string; cells: readonly Cell[]; rows: read
   kindCount.clear();
   for (const { def } of p.cells) kindCount.set(def, (kindCount.get(def) ?? 0) + 1);
   const g = selGroup();
+  const lead = p.cells.find((c) => c.def.key === key);
   const kinds: JSX.Element[] = [];
   for (const [d, k] of kindCount)
     kinds.push(
@@ -186,6 +189,7 @@ export function GroupPanel(p: { noun: string; cells: readonly Cell[]; rows: read
       </div>
       <div class="col-rule" />
       <div class="stats">
+        {lead && <GroupPortrait icon={lead.icon} />}
         <StatTable rows={p.rows} />
       </div>
     </div>
@@ -275,6 +279,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   return (
     <SelCard
       icon={zombiePortrait(Z.type[i], Z.rank[i])}
+      model={foeModel(Z.type[i], Z.rank[i], Z.vr[i])}
       foe
       name={zombieName(i)}
       main={

@@ -1,7 +1,6 @@
 // One additional canvas on the main GPU device. Share GLB geometry / textures, isolate the idle skeleton.
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import * as T from 'three/webgpu';
-import { ALLOW_WEBGL } from '../app/env.ts';
 import { PORTRAITS, type PortraitKey, STUDIO as S } from '../data/portraits.ts';
 import { padRig } from '../heroes/rig-pad.ts';
 import { portraitSlot } from '../hud/portrait-image.tsx';
@@ -29,7 +28,7 @@ const cache = new Map<PortraitKey, Bust>();
 let active: Bust | undefined;
 
 export function registerPortrait(key: PortraitKey, source: T.Object3D, clips: T.AnimationClip[]): void {
-  if (ALLOW_WEBGL || cache.has(key)) return;
+  if (!('isWebGPUBackend' in renderer.backend) || cache.has(key)) return;
   const model = clone(source);
   padRig(model);
   const mixer = new T.AnimationMixer(model);

@@ -16,6 +16,7 @@ import { padRig } from '../heroes/rig-pad.ts';
 import { updateBossMeter } from '../hud/boss-meter.ts';
 import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
+import { registerPortrait } from '../render/portrait-studio.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { G } from '../sim/game-state.ts';
@@ -71,6 +72,7 @@ class PlagueKingView {
   mount(gltf: { scene: THREE.Group; animations: THREE.AnimationClip[] }): void {
     shapeClips(gltf.animations, 'king');
     const model = gltf.scene;
+    registerPortrait('king', model, gltf.animations);
     model.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
