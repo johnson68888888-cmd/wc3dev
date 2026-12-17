@@ -1,6 +1,6 @@
 // Painterly WebP sprite-atlas map for portraits (allies, monsters, buildings), items, stones, statuses, skills & stats.
-
 import forgeHd from '../../assets/icons/2x/forge.webp';
+import heirloomsHd from '../../assets/icons/2x/heirlooms.webp';
 import iconsCombatHd from '../../assets/icons/2x/icons-combat.webp';
 import iconsLichHd from '../../assets/icons/2x/icons-lich.webp';
 import iconsSkillsExtraHd from '../../assets/icons/2x/icons-skills-extra.webp';
@@ -16,6 +16,7 @@ import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
 import talentsHd from '../../assets/icons/2x/talents.webp';
 import wardHd from '../../assets/icons/2x/ward.webp';
 import forge from '../../assets/icons/forge.webp';
+import heirlooms from '../../assets/icons/heirlooms.webp';
 import iconsCombat from '../../assets/icons/icons-combat.webp';
 import iconsLich from '../../assets/icons/icons-lich.webp';
 import iconsSkillsExtra from '../../assets/icons/icons-skills-extra.webp';
@@ -31,7 +32,6 @@ import swordmaster from '../../assets/icons/swordmaster.webp';
 import talents from '../../assets/icons/talents.webp';
 import ward from '../../assets/icons/ward.webp';
 import { MAT_KEYS } from '../../data/forge.ts';
-
 /** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
 export interface ArtTile {
   readonly sheet: string;
@@ -41,7 +41,6 @@ export interface ArtTile {
   readonly col: number;
   readonly row: number;
 }
-
 const grid = (
   [sheet, hd]: readonly [string, string],
   cols: number,
@@ -55,7 +54,6 @@ const grid = (
   }
   return out;
 };
-
 const ALLIES = grid([portraitsAllies, portraitsAlliesHd], 3, 2, [
   'hero',
   'iron',
@@ -64,7 +62,6 @@ const ALLIES = grid([portraitsAllies, portraitsAlliesHd], 3, 2, [
   'guardsman',
   'firebearer',
 ]);
-
 const MONSTERS = grid([portraitsMonsters, portraitsMonstersHd], 3, 3, [
   'foe:walker',
   'foe:runner',
@@ -76,7 +73,6 @@ const MONSTERS = grid([portraitsMonsters, portraitsMonstersHd], 3, 3, [
   'foe:ram',
   'foe:leader',
 ]);
-
 const BUILDINGS = grid([portraitsBuildings, portraitsBuildingsHd], 4, 4, [
   'cc',
   'house',
@@ -95,7 +91,6 @@ const BUILDINGS = grid([portraitsBuildings, portraitsBuildingsHd], 4, 4, [
   'brazier',
   'crest',
 ]);
-
 const ITEMS_BASIC = grid([itemsBasic, itemsBasicHd], 4, 4, [
   'sword',
   'armor',
@@ -114,7 +109,6 @@ const ITEMS_BASIC = grid([itemsBasic, itemsBasicHd], 4, 4, [
   'gear:ring',
   'gear:boots',
 ]);
-
 const ITEMS_RARE = grid([itemsRare, itemsRareHd], 4, 4, [
   'leg:thunder',
   'leg:split',
@@ -133,7 +127,6 @@ const ITEMS_RARE = grid([itemsRare, itemsRareHd], 4, 4, [
   'set:wall:2',
   'special:box',
 ]);
-
 const COMBAT = grid([iconsCombat, iconsCombatHd], 4, 4, [
   'atk:normal',
   'atk:pierce',
@@ -145,14 +138,13 @@ const COMBAT = grid([iconsCombat, iconsCombatHd], 4, 4, [
   'arm:heavy',
   'arm:fort',
   'arm:hero',
-  'curse:thirst',
-  'curse:bleed',
+  '',
+  '',
   'stat:range',
   'stat:rate',
   'stat:speed',
   'stat:crit',
 ]);
-
 const STONES_STATUS = grid([iconsStonesStatus, iconsStonesStatusHd], 4, 4, [
   '',
   '',
@@ -171,7 +163,6 @@ const STONES_STATUS = grid([iconsStonesStatus, iconsStonesStatusHd], 4, 4, [
   'pop',
   'kills',
 ]);
-
 const SKILLS_EXTRA = grid([iconsSkillsExtra, iconsSkillsExtraHd], 4, 4, [
   'pierce',
   'flare',
@@ -190,7 +181,6 @@ const SKILLS_EXTRA = grid([iconsSkillsExtra, iconsSkillsExtraHd], 4, 4, [
   'stat:splash',
   'stat:garrison',
 ]);
-
 const LICH = grid([iconsLich, iconsLichHd], 3, 3, [
   'lichking',
   'ghoul',
@@ -202,7 +192,6 @@ const LICH = grid([iconsLich, iconsLichHd], 3, 3, [
   'status:freeze',
   'art:lichking',
 ]);
-
 const ART: Readonly<Record<string, ArtTile>> = {
   ...ALLIES,
   ...MONSTERS,
@@ -233,6 +222,12 @@ const ART: Readonly<Record<string, ArtTile>> = {
     'art:blademaster',
     'status:haste',
   ]),
+  ...grid(
+    [heirlooms, heirloomsHd],
+    3,
+    3,
+    'solar raven lion wing rampart dusk legate laurel dread'.split(' ').map((k) => `leg:${k}`),
+  ),
   ...grid([relics, relicsHd], 5, 3, [
     'frostOrb',
     'vampMask',
@@ -287,7 +282,6 @@ const ART: Readonly<Record<string, ArtTile>> = {
   dock: BUILDINGS.shop,
   ...grid([portraitsHorde, portraitsHordeHd], 2, 2, ['hive', 'nest', 'spike', 'pool']),
 };
-
 /** Returns the painterly WebP atlas tile for `name`, or undefined for pure vector UI icons. */
 export function artOf(name: string): ArtTile | undefined {
   return ART[name];

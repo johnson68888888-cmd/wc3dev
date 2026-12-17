@@ -5,7 +5,6 @@ import { hypot } from '@wc3dev/core';
 import type { AtkType } from '../data/damage.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
 import { ZOMBIE, ZT, ZTYPE } from '../data/zombies.ts';
-import { healable } from '../gear/curses.ts';
 import { heroHit } from '../gear/legend.ts';
 import { E, EV } from '../sim/events.ts';
 import { SOL, type Soldier } from '../units/units.ts';
@@ -116,7 +115,7 @@ export function healSoldiers(x: number, z: number, r: number, amt: number): void
   const r2 = r * r;
   for (let k = 0; k < SOL.length; k++) {
     const o = SOL[k];
-    if (!o.alive || !healable(o) || o.hp >= o.def.hp) continue;
+    if (!o.alive || o.hp >= o.def.hp) continue;
     const dx = o.x - x;
     const dz = o.z - z;
     if (dx * dx + dz * dz <= r2) o.hp = Math.min(o.def.hp, o.hp + amt);

@@ -28,7 +28,6 @@ function slotHint(it: Carried, i: number): string {
   if (typeof it === 'string') return `点击使用 · ${DRAG_HINT}`;
   const forge = forgeMode.peek();
   if (forge) return forge === 'gearUp' ? UP_HINT : FORGE_HINT;
-  if (it.curse) return 'Shift+点击 净化 · 诅咒物品不可卸下';
   const lock = it.keep ? '已锁定，中键解锁' : '中键锁定';
   return `${i < BAG0 ? '点击卸下' : '点击穿上'} · ${DRAG_HINT} · Shift+点击 出售 · ${lock}`;
 }
@@ -104,13 +103,13 @@ export function forgeClick(forge: Exclude<ForgeAct, ''>, slot: number, shift: bo
 /** Middle click: locks or unlocks the gear in slot. */
 export const keepItem = (slot: number): void => report(command({ t: 'gearKeep', slot }));
 
-/** The backpack gear that raises power most when worn (-1: none raises it); cursed gear is never picked. */
+/** The backpack gear that raises power most when worn (-1: none raises it). */
 function bestBagGear(): number {
   let best = -1;
   let gain = 0;
   for (let i = BAG0; i < POT0; i++) {
     const it = G.hero.items[i];
-    if (typeof it !== 'object' || !it || it.curse) continue;
+    if (typeof it !== 'object' || !it) continue;
     const d = gearGain(it);
     if (d > gain && moveCheck(i, gearSlot(it)) === '') {
       best = i;

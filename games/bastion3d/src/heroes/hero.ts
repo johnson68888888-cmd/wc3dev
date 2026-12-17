@@ -8,7 +8,6 @@ import { IDEF, ITEM_CD_GROUPS, type ItemCdGroup, type ItemDef, type ItemKey, isC
 import { SETS } from '../data/sets.ts';
 import type { DmgSkill, TalentDef } from '../data/skills.ts';
 import { UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
-import { healable } from '../gear/curses.ts';
 import { type Gear, gearStats } from '../gear/gear.ts';
 import { moveJewels } from '../gear/gems.ts';
 import { fitEarlyGear } from '../gear/pools.ts';
@@ -153,7 +152,7 @@ export function heroStep(): void {
   while (h.level < HERO.maxLevel && h.xp >= HERO.xpTo[h.level - 1]) h.level++;
   if (h.level === lv) return;
   heroRefresh();
-  if (healable(s)) s.hp = s.def.hp; // a level-up heals fully (WC3)
+  s.hp = s.def.hp; // a level-up heals fully (WC3)
   EV.emit(E.heroLevel, s.x, 0, s.z, h.level);
 }
 

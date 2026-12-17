@@ -2,26 +2,23 @@
 
 import type { Rng } from '@wc3dev/core';
 import { type AffixKey, GEAR, type GearKey, slotOf } from '../data/affixes.ts';
-import type { CurseKey } from '../data/curses.ts';
 import { type Jewel, UPGRADE } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import { type ArtifactDef, HERO } from '../data/hero.ts';
 import { IDEF, type ItemKey, SHOP_BASE, SHOP_LV_GOLD } from '../data/items.ts';
 import { LEGEND, LEGEND_POOL, type LegendKey } from '../data/legend.ts';
-import { LOOT } from '../data/loot.ts';
+import { LOOT, LOOT_STREAM } from '../data/loot.ts';
 import { Q, QUALITY } from '../data/quality.ts';
-import { QUEST_KEYS, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SET_KEYS, SETS, type SetKey } from '../data/sets.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { pickAffix, rollAffix } from './affix-roll.ts';
-import { curseRoll } from './curse-roll.ts';
 import { ensureHoles, jewelStats } from './gems.ts';
 import { affixPool, dropBases, heroBase, shopDef } from './pools.ts';
 import { type SkillAffix, skillRoll } from './skill-gear.ts';
 import { effective, slotLevel, tierValue } from './upgrade.ts';
 
 /** A rolled affix: its key, value (rate: fraction off the seconds per shot) and tier (1 best, AFFIX_TIERS; absent on
- *  affixes that do not roll by tier: devoured, cursed or legacy ones). */
+ *  affixes that do not roll by tier: devoured or legacy ones). */
 export interface Affix {
   k: AffixKey;
   v: number;
@@ -43,17 +40,11 @@ export interface Gear {
   /** a vault heirloom: the item level it grows back to (legacy-gear.ts) */
   heir?: number;
   holes?: (Jewel | null)[];
-  /** a curse (curses.ts): stronger affixes, a price, stuck until purified */
-  curse?: CurseKey;
   /** growth gear (data/growth.ts): hero kills while carried */
   grow?: number;
   /** a soul box (data/growth.ts SOULBOX): the affixes it devoured, and which one awakening locked (× lockMul) */
   ate?: Affix[];
   lock?: number;
-  /** quest gear (data/quests.ts): its sealed condition, progress (quests.ts) and whether it awoke */
-  quest?: QuestKey;
-  qn?: number;
-  woke?: boolean;
   /** the hero's artifact (data/artifact.ts), crafted at an altar */
   art?: boolean;
   /** bought at a shop: the shop item (data/items.ts) whose stats and effect it carries */
@@ -68,8 +59,8 @@ export interface Gear {
  *  change the same object in place, so the reference alone does not). */
 export function gearVer(g: Gear): string {
   const sock = g.holes?.map((j) => j ?? '-').join(',') ?? '';
-  let v = `${g.q}.${g.lv}.${slotLevel(g)}.${sock}.${g.curse ?? ''}.${g.grow ?? ''}.${g.ate?.length ?? ''}`;
-  v += `.${g.woke ? 1 : 0}.${g.keep ? 1 : 0}.${g.qn ?? ''}.${g.leg ?? ''}.${g.sk?.k ?? ''}${g.sk?.v ?? ''}`;
+  let v = `${g.q}.${g.lv}.${slotLevel(g)}.${sock}.${g.grow ?? ''}.${g.ate?.length ?? ''}`;
+  v += `.${g.keep ? 1 : 0}.${g.leg ?? ''}.${g.sk?.k ?? ''}${g.sk?.v ?? ''}`;
   for (const a of g.aff) v += `.${a.k}${a.v}`;
   return g.ink ? v + JSON.stringify(g.ink) : v;
 }
@@ -96,8 +87,11 @@ export function rollGear(q: number, lv: number, r: Rng): Gear {
   if (leg) g.leg = leg;
   ensureHoles(g);
   skillRoll(g, r);
-  curseRoll(g, r);
-  if (q === Q.purple && !g.curse && r() < QUESTS.chance) g.quest = pick(QUEST_KEYS, r);
+  // Keep subsequent seeded loot draws stable when the optional modifiers retire.
+  if (q >= Q.purple) {
+    if (r() < LOOT_STREAM.double) r();
+    else if (q === Q.purple && r() < LOOT_STREAM.extra) r();
+  }
   return g;
 }
 
@@ -181,9 +175,9 @@ function addAffix(b: GearStats, k: AffixKey, v: number): void {
 /** The upgrade tier of level lv (UPGRADE.tiers): -1 unupgraded, 0 from the first tier, tiers.length - 1 at the top. */
 export const upTier = (lv: number): number => UPGRADE.tiers.filter((t) => lv >= t).length - 1;
 
-/** What scales g's affixes: forge upgrades and an awakened quest item, all of them alike. */
+/** What scales g's affixes: forge upgrades, all of them alike. */
 function affixMul(g: Gear, level = slotLevel(g)): number {
-  return (1 + UPGRADE.step * effective(g, level)) * (g.woke ? QUESTS.mult : 1);
+  return 1 + UPGRADE.step * effective(g, level);
 }
 
 /** Adds shop item k's stats to b. */
@@ -219,6 +213,11 @@ export function gearStats(g: Gear): GearStats {
     agi: 0,
     int: 0,
   };
+  const bonus = g.leg && LEGEND[g.leg];
+  if (bonus && 'one' in bonus) {
+    addAffix(b, bonus.one, bonus.v);
+    addAffix(b, bonus.two, bonus.w);
+  }
   jewelStats(g, b);
   b.dmg += growthDmg(g);
   if (g.shop) addShop(b, g.shop);
@@ -246,9 +245,8 @@ function ownName(g: Gear): string {
   return `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
 }
 
-/** Shown name without the level: curse mark, own name, forge upgrade. */
-export const gearTitle = (g: Gear): string =>
-  `${g.curse ? '诅咒·' : g.woke ? '觉醒·' : ''}${ownName(g)}${effective(g) ? ` +${effective(g)}` : ''}`;
+/** Shown name without the level: own name, forge upgrade. */
+export const gearTitle = (g: Gear): string => `${ownName(g)}${effective(g) ? ` +${effective(g)}` : ''}`;
 /** g's look class: 'set' or 'q<quality>' (the --q palette colours). */
 export const gearLook = (g: Gear): string => (g.set ? 'set' : `q${g.q}`);
 /** Shown name: title and item level. */

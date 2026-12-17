@@ -7,10 +7,8 @@ import { SPELL_ATK } from '../data/damage.ts';
 import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, SKILL_KEYS, type SkillDef, type SkillKey } from '../data/skills.ts';
 import { BURN } from '../data/status.ts';
-import { healable } from '../gear/curses.ts';
 import { isUltimateGem, weaponBonus } from '../gear/gems.ts';
 import { arc, artOn, heroHit, legendOn } from '../gear/legend.ts';
-import { questStun } from '../gear/quests.ts';
 import { skillGear } from '../gear/skill-gear.ts';
 import { heroPowerCdMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
@@ -22,7 +20,7 @@ import { heroStatusAdd } from '../zombies/status.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { bladeCast, bladeStep } from './blade-skills.ts';
 import { heroRefresh, heroUnit, talentAmp, talentCdMul } from './hero.ts';
-import { aimYaw, area, auraRadius, castEvent, heroArea, sweep, sweepT } from './hero-area.ts';
+import { aimYaw, auraRadius, castEvent, heroArea, sweep, sweepT } from './hero-area.ts';
 import { manaCost } from './hero-attrs.ts';
 import { hasPerk } from './hero-perks.ts';
 import { ironCast, ironStep } from './iron-skills.ts';
@@ -201,7 +199,6 @@ function flare(x: number, z: number, lv: number): void {
   const r = F.r[lv - 1] + skillGear('flare');
   if (hasPerk('meteor')) {
     heroArea(x, z, r, PERK_VAL.meteor.dmg, PERK_VAL.meteor.stun, 0, F.atkType, BURN.dur);
-    questStun(area.stunned);
     EV.emit(E.splash, x, 0, z, r);
   }
   G.hero.zones.push({ x, z, r, dmg, left: F.dur, next: 0 });
@@ -214,10 +211,9 @@ function flare(x: number, z: number, lv: number): void {
 function dawn(s: Soldier, lv: number): void {
   const D = SKILL.dawn;
   heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * talentAmp('dawn'), D.stun + (artOn() ? MORNINGSTAR.stun : 0), 0, D.atkType);
-  questStun(area.stunned);
   if (legendOn('dawnplate')) heroStatusAdd('ward', LEGEND.dawnplate.ward);
   for (const o of SOL) {
-    if (o.alive && healable(o) && hypot(o.x - s.x, o.z - s.z) <= D.r) o.hp = Math.min(o.def.hp, o.hp + D.heal[lv - 1]);
+    if (o.alive && hypot(o.x - s.x, o.z - s.z) <= D.r) o.hp = Math.min(o.def.hp, o.hp + D.heal[lv - 1]);
   }
   castEvent('dawn', s.x, s.z, lv);
 }

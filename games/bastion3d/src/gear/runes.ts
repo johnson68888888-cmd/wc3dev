@@ -14,7 +14,6 @@ import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { SOL } from '../units/units.ts';
 import { blockedAt, CAMP, CELL, cellX, cellZ, gBlock, HALF, inMap, MAP, N } from '../world/grid.ts';
-import { healable } from './curses.ts';
 import { grantJewel } from './jewels.ts';
 
 function isShoreCell(c: number): boolean {
@@ -81,7 +80,7 @@ function activateRune(kind: RuneKey, x: number, z: number): void {
   } else if (kind === 'regen') {
     for (let k = 0; k < SOL.length; k++) {
       const s = SOL[k];
-      if (s.alive && healable(s) && hypot(s.x - x, s.z - z) <= RUNE_RULE.regenR) s.hp = s.def.hp;
+      if (s.alive && hypot(s.x - x, s.z - z) <= RUNE_RULE.regenR) s.hp = s.def.hp;
     }
     for (let k = 0; k < SKILL_KEYS.length; k++) G.hero.cd[SKILL_KEYS[k] as SkillKey] = 0;
   } else if (kind === 'gold') {

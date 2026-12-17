@@ -45,15 +45,13 @@ export function equipTarget(i: number): number {
   return i >= BAG0 ? gearSlot(it) : freeSlot(BAG0, POT0);
 }
 
-/** Why moving / swapping `from` and `to` is refused (slot kinds and curse lock), or ''. */
+/** Why moving / swapping `from` and `to` is refused (slot kinds), or ''. */
 export function moveCheck(from: number, to: number): string {
   if (!slotOk(from) || !slotOk(to) || from === to) return why('noSlot');
   const a = G.hero.items[from];
   const b = G.hero.items[to];
   if (!slotFits(a, to) || !slotFits(b, from)) return why('wrongSlot');
-  const out = (it: Carried | null, at: number, dst: number): boolean =>
-    at < HERO.slots && dst >= HERO.slots && typeof it === 'object' && !!it?.curse;
-  return out(a, from, to) || out(b, to, from) ? why('cursedDrop') : '';
+  return '';
 }
 
 function take(k: number): void {
@@ -93,7 +91,6 @@ export function dropCheck(slot: number): string {
   const it = G.hero.items[slot];
   if (!it) return why('emptySlot');
   if (typeof it !== 'object') return why('shopSellOnly');
-  if (it.curse) return why('cursedDrop');
   return heroUnit() ? '' : why('noHero');
 }
 

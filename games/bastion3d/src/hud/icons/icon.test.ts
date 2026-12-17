@@ -4,7 +4,6 @@ import type { VNode } from 'preact';
 import { describe, expect, it } from 'vitest';
 import { GEAR_KEYS } from '../../data/affixes.ts';
 import { BDEF } from '../../data/buildings.ts';
-import { CURSE_KEYS } from '../../data/curses.ts';
 import { ARMOR_TYPES, ATTACK_TYPES } from '../../data/damage.ts';
 import { JEWEL_KEYS } from '../../data/forge.ts';
 import { HEROES } from '../../data/hero.ts';
@@ -35,7 +34,6 @@ function allNames(): IconName[] {
     ...LEGEND_KEYS.map((k) => `leg:${k}`),
     ...SET_KEYS.flatMap((k) => [0, 1, 2].map((i) => `set:${k}:${i}`)),
     ...JEWEL_KEYS.map((k) => `mat:${k}`),
-    ...CURSE_KEYS.map((k) => `curse:${k}`),
     ...heroes.flatMap((h) => h.talents.flatMap((t) => t.picks.map((p) => `talent:${p.name}`))),
     ...Object.entries(HEROES).flatMap(([k, h]) => ('artifact' in h ? [`art:${k}`] : [])),
     ...STATUS_KEYS.map((k) => STATUS[k].icon),
@@ -127,7 +125,6 @@ describe('icons', () => {
       ...LEGEND_KEYS.map((k) => `leg:${k}`),
       ...SET_KEYS.flatMap((k) => [0, 1, 2].map((i) => `set:${k}:${i}`)),
       ...JEWEL_KEYS.map((k) => `mat:${k}`),
-      ...CURSE_KEYS.map((k) => `curse:${k}`),
       ...ATTACK_TYPES.map((k) => `atk:${k}`),
       ...ARMOR_TYPES.map((k) => `arm:${k}`),
       ...SKILL_KEYS,
@@ -143,7 +140,7 @@ describe('icons', () => {
   });
 
   it('frames, marks and badge render', () => {
-    const els = render({ name: 'gear:bow', frame: 4, tl: 'curse:thirst', tr: 'socket', badge: '+2' });
+    const els = render({ name: 'gear:bow', frame: 4, tl: 'mat:ruby', tr: 'socket', badge: '+2' });
     expect(els.filter((e) => e.type === 'svg').length).toBeGreaterThanOrEqual(3);
     expect(els.some((e) => e.type === 'rect')).toBe(true);
     expect(els.some((e) => e.type === 'text')).toBe(true);

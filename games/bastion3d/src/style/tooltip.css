@@ -108,7 +108,6 @@
   color: var(--gold);
 }
 #tip .need,
-#tip .itip .curse,
 #tip .itip .down {
   color: var(--blood);
 }

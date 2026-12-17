@@ -15,7 +15,7 @@ export const HERO = {
   xpPerHp: 0.08,
   /** reviving a fallen hero costs this fraction of the summon cost (level and items are kept) */
   revive: 0.6,
-  /** equipment slots, one per GEAR_SLOTS entry (data/affixes.ts): stats, sets, legends, curses */
+  /** equipment slots, one per GEAR_SLOTS entry (data/affixes.ts): stats, sets, legends */
   slots: 6,
   /** passive backpack slots after them (gear storage only: no carried stats or effects) */
   bagSlots: 6,

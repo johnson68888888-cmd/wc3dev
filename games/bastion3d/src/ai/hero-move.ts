@@ -17,7 +17,7 @@ import type { BrainAction } from './brain.ts';
 import { CAMP_POWER } from './camp-power.ts';
 import { survey, travel } from './commander.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
-import { cleansable, cursedSlot, supplyShop } from './hero-kit.ts';
+import { supplyShop } from './hero-kit.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
 import { lastStand } from './push.ts';
@@ -51,7 +51,6 @@ function loot(s: Soldier): number {
     const d = G.loot.drops[k];
     const dist = (d.x - s.x) ** 2 + (d.z - s.z) ** 2;
     if (dist >= best || d.lock || !inSight(d.x, d.z) || pickupSlot(d.gear) < 0) continue;
-    if (d.gear.curse && !cleansable(s, d.gear)) continue;
     best = dist;
     index = k;
   }
@@ -74,8 +73,7 @@ function brazier(s: Soldier): void {
 }
 
 function home(s: Soldier, tired: boolean): boolean {
-  // A curse outlasts any rest: walk to the shop that lifts it instead of the brazier.
-  const rest = tired && cursedSlot(s) < 0;
+  const rest = tired;
   if (rest) {
     brazier(s);
     return go(s, SPOT.x, SPOT.z, false, true);

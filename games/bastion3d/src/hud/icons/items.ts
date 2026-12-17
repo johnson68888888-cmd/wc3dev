@@ -1,6 +1,5 @@
-// Icon glyphs of shop items, gear bases, soul stones and curses.
+// Icon glyphs of shop items, gear bases.
 import type { GearKey } from '../../data/affixes.ts';
-import type { CurseKey } from '../../data/curses.ts';
 import type { ItemKey } from '../../data/items.ts';
 import { BOOT, BOW, BOW_FILL, CLOAK, type Glyph, o } from './glyph.ts';
 
@@ -54,13 +53,3 @@ export const GEAR_ICON = {
   quiver: { d: `${QUIVER} M11 9 L9 3 M13 9 V2 M15 9 L17 3 M10 14 H16`, f: QUIVER },
   greaves: { d: `${GREAVES} M5 9 H11 M15 9 H21`, f: GREAVES },
 } as const satisfies Record<GearKey, Glyph>;
-
-const DROP = 'M13 3 Q20 12 20 16 A7 7 0 0 1 6 16 Q6 12 13 3 Z';
-const DROPS = 'M10 3 Q15 9 15 13 A5 5 0 0 1 5 13 Q5 9 10 3 Z M18 11 Q22 16 22 18 A4 4 0 0 1 14 18 Q14 16 18 11 Z';
-
-export const CURSE_ICON = {
-  /** no healing: a struck-out drop */
-  thirst: { d: `${DROP} M4 22 L22 4`, f: DROP, c: 'blood' },
-  /** health drains: dripping drops */
-  bleed: { d: DROPS, f: DROPS, c: 'blood' },
-} as const satisfies Record<CurseKey, Glyph>;

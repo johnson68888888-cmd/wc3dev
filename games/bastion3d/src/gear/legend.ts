@@ -8,7 +8,7 @@ import { HERO, type HeroKind } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
 import { PERK_VAL, SKILL, SKILL_KEYS, type SkillKey } from '../data/skills.ts';
-import { ZT, ZTYPE } from '../data/zombies.ts';
+import { ZT } from '../data/zombies.ts';
 import { hasShopItem, heroRefresh } from '../heroes/hero.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { SRC, setSrc } from '../meta/run-stats.ts';
@@ -20,9 +20,7 @@ import { SOL, type Soldier } from '../units/units.ts';
 import { heroStatusStep, zStatusAdd } from '../zombies/status.ts';
 import { zDamage, zDamageArea } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zEach } from '../zombies/zombies.ts';
-import { healable } from './curses.ts';
 import { awakened, growthDmg } from './gear.ts';
-import { questBoss } from './quests.ts';
 import { skillGear } from './skill-gear.ts';
 
 /** The hero carries an item with legend k. A plain loop: called per shot, allocates nothing. */
@@ -57,7 +55,7 @@ export function heroKill(i: number): void {
   const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
   if (s?.alive) {
     s.kills++;
-    if (hasPerk('killHeal') && healable(s)) s.hp = Math.min(s.def.hp, s.hp + PERK_VAL.killHeal);
+    if (hasPerk('killHeal')) s.hp = Math.min(s.def.hp, s.hp + PERK_VAL.killHeal);
   }
   if (hasPerk('killReset')) {
     const cd = G.hero.cd;
@@ -67,7 +65,6 @@ export function heroKill(i: number): void {
     }
   }
   growKill();
-  if (Z.type[i] === ZTYPE.boss) questBoss();
   if (legendOn('corpse') && SR.hero() < LEGEND.corpse.chance) bursts.push(Z.x[i], Z.z[i]);
 }
 
@@ -90,7 +87,7 @@ function growKill(): void {
 export function heroSteal(dmg: number): void {
   const items = G.hero.items;
   const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
-  if (!s?.alive || !healable(s)) return;
+  if (!s?.alive) return;
   let share = hasShopItem('vampMask') ? (IDEF.vampMask.lifesteal ?? 0) : 0;
   const bLv = G.hero.skills.bloodlust;
   if (bLv) share += SKILL.bloodlust.steal[bLv - 1] + skillGear('bloodlust');
@@ -175,7 +172,7 @@ export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkTy
 
 /** Soldier s fired inside the hero's aura: a watchman's cloak heals it. */
 export function auraShot(s: Soldier): void {
-  if (legendOn('cloak') && healable(s)) s.hp = Math.min(s.def.hp, s.hp + LEGEND.cloak.heal);
+  if (legendOn('cloak')) s.hp = Math.min(s.def.hp, s.hp + LEGEND.cloak.heal);
 }
 
 /** End of a step: queued corpse bursts go off (their kills do not chain), late hero statuses (dawn's ward) run down. */

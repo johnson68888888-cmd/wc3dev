@@ -140,11 +140,4 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
     },
   ],
   [E.artMade, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '神器合成完成！', '英雄神器')],
-  [
-    E.purified,
-    (x, y, z) => {
-      play(EVENT_FX.forgeUp, x, y, z);
-      msg('诅咒已净化', 'good');
-    },
-  ],
 ];

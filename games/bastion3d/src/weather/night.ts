@@ -6,7 +6,6 @@ import { ELITE, NIGHT, NIGHT_WAVE } from '../data/night.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { ZRANK } from '../data/zombies.ts';
-import { questDawn, questNight } from '../gear/quests.ts';
 import { spawnWildRunes } from '../gear/runes.ts';
 import { offerBoons } from '../meta/boons.ts';
 import { heirGrow } from '../meta/legacy-gear.ts';
@@ -19,7 +18,6 @@ function fall(wave: number): void {
   if (G.night) return;
   G.night = true;
   heirGrow();
-  questNight();
   EV.emit(E.nightFall, 0, 0, 0, wave);
   mapNight(wave);
 }
@@ -36,7 +34,6 @@ export function nightStep(): void {
   else if (G.night && G.dawnAt > 0 && G.time >= G.dawnAt) {
     G.night = false;
     G.dawnAt = 0;
-    questDawn();
     offerBoons();
     spawnWildRunes(RUNE_RULE.perDawn);
     EV.emit(E.dawn, 0, 0, 0);

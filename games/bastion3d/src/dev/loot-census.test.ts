@@ -21,7 +21,7 @@ function census(hero: HeroKind, seed: number) {
   // (highest quality first), never count an auto-salvaged drop twice. No playthrough state is changed.
   const spare = G.loot.drops
     .map((d) => d.gear)
-    .filter((g) => !g.keep && !g.curse && !g.shop)
+    .filter((g) => !g.keep && !g.shop)
     .sort((a, b) => b.q - a.q);
   const worn = G.hero.items.slice(0, HERO.slots).filter((it) => it && typeof it === 'object').length;
   const recoverable = spare.slice(HERO.slots - worn).reduce((sum, g) => sum + SALVAGE[g.q].scrap, 0);

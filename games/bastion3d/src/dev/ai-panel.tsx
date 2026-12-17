@@ -16,7 +16,7 @@ import { tick } from '../hud/state.ts';
 import { decisionLog, exportDecisions, factors, recordDecisions } from './decision-trace.ts';
 
 const city = ['修理', '重建', '民居', '蓝图', '发展', '募兵'];
-const hero = ['召唤', '技能', '天赋', '配装', '净化', '药水', '施法', '回防', '拾取', '营地', '回城'];
+const hero = ['召唤', '技能', '天赋', '配装', '药水', '施法', '回防', '拾取', '营地', '回城'];
 function scores(c: Candidates, names?: string[], brain?: Brain): JSX.Element[] {
   return Array.from({ length: c.n }, (_, i) => {
     const act = c.act[i];

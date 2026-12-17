@@ -9,7 +9,6 @@ import { MUTATIONS } from '../data/mutations.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
 import { STREAK_WINDOW } from '../data/streak.ts';
 import { bBurning } from '../fire/building-fire.ts';
-import { cursed } from '../gear/curses.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
 import { inDeathAura } from '../heroes/lich-skills.ts';
@@ -70,7 +69,6 @@ function derivedStatus(s: Soldier, out: Shown[]): void {
     out.push({ k: 'dmg2x', left: b.dmg2x, share: b.dmg2xFull > 0 ? Math.min(1, b.dmg2x / b.dmg2xFull) : 1, n: 1 });
   if (G.streakTier >= 0)
     out.push({ k: 'streak', left: G.streakT, share: Math.min(1, G.streakT / STREAK_WINDOW), n: 1 });
-  const hero = !!s.def.hero;
   const lasting: [StatusKey, boolean][] = [
     ['aura', auraRate(s) < 1],
     ['deathaura', inDeathAura(s)],
@@ -78,8 +76,6 @@ function derivedStatus(s: Soldier, out: Shown[]): void {
     ['guard', guarded(s)],
     ['camp', campHps(s) > 0 && s.hp < s.def.hp],
     ['rest', restHps(s) > 0 && s.hp < s.def.hp],
-    ['thirst', hero && cursed('noHeal')],
-    ['bleed', hero && cursed('drain')],
   ];
   for (const [k, on] of lasting) if (on) out.push({ k, left: -1, share: 1, n: 1 });
   soulStatus(s, out);

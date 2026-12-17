@@ -40,7 +40,7 @@ export const SALVAGE_BONUS: Partial<Record<number, { mat: MatKey; odds: number }
 };
 /** One-click salvage of the backpack (the slots past HERO.slots): gear up to a quality the player picks (QUALITY
  *  order, `maxQ` by default: blue; at most `topQ`: purple), never what auto-salvage spares (gear/reclaim.ts spared:
- *  growth, set, legendary, cursed, quest), upgraded, soul box or artifact gear. */
+ *  growth, set, legendary), soul box or artifact gear. */
 export const SALVAGE_BAG = { maxQ: 2, topQ: 3 } as const;
 
 /** Each smelt spends a batch. Both legion tracks use the same ascending point prices. */

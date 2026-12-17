@@ -9,10 +9,8 @@ import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
 import { SUMMON_GROWTH } from '../data/summon-growth.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
-import { healable } from '../gear/curses.ts';
 import { weaponBonus } from '../gear/gems.ts';
 import { heroHit, kindArt, legendOn } from '../gear/legend.ts';
-import { questStun } from '../gear/quests.ts';
 import { skillGear } from '../gear/skill-gear.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
@@ -64,7 +62,6 @@ function castNova(x: number, z: number, lv: number): void {
   nv.shatter = hasPerk('novaShatter');
   nv.stunned = 0;
   zEach(x, z, nv.r + MAX_RAD, novaVisit);
-  questStun(nv.stunned);
   if (legendOn('glacier')) {
     const { r, dmg } = LEGEND.glacier;
     heroArea(x, z, r, dmg, 0, N.slow, SPELL_ATK);
@@ -114,7 +111,6 @@ export function frostmourneProc(s: Soldier, zi: number): void {
   const r = harvest ? PERK_VAL.soulHarvest.r : F.r;
   if (Z.type[zi] !== ZTYPE.boss) {
     zStatusAdd(zi, 'stun', F.dur[lv - 1]);
-    questStun(1);
   }
   zStatusAdd(zi, 'slow', F.slow);
   heroHit(zi, dmg, F.atkType);
@@ -123,7 +119,7 @@ export function frostmourneProc(s: Soldier, zi: number): void {
   fb.slow = F.slow;
   fb.dmg = harvest ? dmg * PERK_VAL.soulHarvest.pct : 0;
   zEach(Z.x[zi], Z.z[zi], r + MAX_RAD, frostBiteVisit);
-  if (harvest && healable(s)) s.hp = Math.min(s.def.hp, s.hp + PERK_VAL.soulHarvest.heal);
+  if (harvest) s.hp = Math.min(s.def.hp, s.hp + PERK_VAL.soulHarvest.heal);
   EV.emit(E.frostBite, Z.x[zi], 0, Z.z[zi], r);
 }
 
@@ -202,7 +198,6 @@ function wyrmBreathAt(zi: number, lv: number): void {
   const b = breathDmg(lv);
   const stun = W.stun + (hasPerk('wyrmStorm') ? PERK_VAL.wyrmStorm.stunAdd : 0);
   heroArea(tx, tz, W.r, b.dmg, stun, W.slow, W.atkType);
-  questStun(area.stunned);
   soulGain(area.killed);
   G.hero.wyrm.tx = tx;
   G.hero.wyrm.tz = tz;

@@ -56,6 +56,11 @@ test('lines fit in 120 characters (Biome wraps code, not comments, strings or Ma
 
 // Incoming work orders are immutable. Check the live successor of each retired module they refer to.
 const retired: Record<string, string> = {
+  'data/curses.ts': 'data/loot.ts',
+  'gear/curses.ts': 'gear/gear.ts',
+  'gear/curse-roll.ts': 'gear/gear.ts',
+  'data/quests.ts': 'data/forge.ts',
+  'gear/quests.ts': 'gear/upgrade.ts',
   'data/stones.ts': 'data/forge.ts',
   'gear/stones.ts': 'gear/gems.ts',
 };

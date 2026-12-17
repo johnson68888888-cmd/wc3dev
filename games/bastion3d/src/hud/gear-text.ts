@@ -2,7 +2,6 @@
 
 import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR, SLOT_NAME, STAT_CAP } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
-import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost, type MatKey, UPGRADE } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import type { HeroKind } from '../data/hero.ts';
@@ -16,11 +15,9 @@ import { legendText } from './legend-text.ts';
 export { legendText } from './legend-text.ts';
 
 import { QUALITY } from '../data/quality.ts';
-import { QUEST, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { ATTR_NAME } from '../data/vitals.ts';
-import { purifyGold } from '../gear/curses.ts';
 import {
   awakened,
   effectiveValue,
@@ -119,21 +116,6 @@ export function devourRule(): string {
   return `在祭坛吞噬别的装备，随机继承它的 1 条词条（${share}），最多 ${S.max} 条；吞满觉醒，最强的一条 ×${S.lockMul}`;
 }
 
-/** A quest item's seal or awakening, with progress where it counts. */
-function questText(g: Gear): string {
-  const k = g.quest as QuestKey;
-  if (g.woke) return `已觉醒：词条 ×${QUESTS.mult}`;
-  const n = k === 'dawn' && G.night ? `（今夜 ${g.qn ?? 0} / ${QUEST.dawn.need}）` : '';
-  return `封印：${QUEST[k].hint}${n}，达成后觉醒（词条 ×${QUESTS.mult}）`;
-}
-
-/** What a curse costs the hero, in words. */
-export function curseText(k: CurseKey): string {
-  const c: CurseDef = CURSE[k];
-  if (c.noHeal) return '英雄无法被治疗（药水、破晓、升级、披风都无效）';
-  return `英雄每秒失去 ${pctOf(c.drain ?? 0)} 最大生命（最低降到 ${pctOf(c.floor ?? 0)}）`;
-}
-
 /** Materials the forge holds, e.g. '精铁 3 · 铭刻石 1 · 升品石 0'. */
 export const matsText = (): string =>
   MAT_KEYS.slice(0, 3)
@@ -164,7 +146,7 @@ function setLines(k: SetKey): TipLine[] {
 }
 
 /**
- * What makes g special: its skill affix (dim until learnt), legend, set, artifact or seal, growth, socket, curse,
+ * What makes g special: its skill affix (dim until learnt), legend, set, artifact or seal, growth, socket,
  * heirloom.
  */
 function specialLines(g: Gear): TipLine[] {
@@ -181,22 +163,17 @@ function specialLines(g: Gear): TipLine[] {
   if (g.leg) out.push(line('legend', `传奇：${legendText(g.leg)}`));
   if (g.set) out.push(...setLines(g.set));
   if (g.art) out.push(line('legend', `神器：${artText()}`));
-  else if (g.quest) out.push(line('legend', questText(g)));
   if (g.grow !== undefined) out.push(line('legend', growthText(g)));
   else if (g.ate) out.push(line('legend', soulboxText(g)));
   return [...out, ...lowerLines(g)];
 }
 
-/** The socket, curse and heirloom lines of g. */
+/** The socket and heirloom lines of g. */
 function lowerLines(g: Gear): TipLine[] {
   const out: TipLine[] = [];
   for (let i = 0; i < socketCount(g); i++) {
     const j = g.holes?.[i];
     out.push(line('socket', `宝石孔 ${i + 1} · ${j ? jewelText(g, j) : '空'}`));
-  }
-  if (g.curse) {
-    out.push(line('curse', `诅咒「${CURSE[g.curse].name}」：${curseText(g.curse)}`));
-    out.push(line('curse', `不能出售、丢下或分解，Shift+点击 在商店花 ${purifyGold(g)} 金净化`));
   }
   if (g.heir && g.lv < g.heir) out.push(line('flavour', `传承装备：每到夜晚物品等级 +1，最高 ${g.heir} 级`));
   return out;
@@ -240,7 +217,7 @@ export function gearTip(g: Gear, hint = '', play = false, upgrading = false): It
   const lines = [
     ...g.aff.map((_, i) => affixLine(g, i, next, play)),
     ...specialLines(g),
-    ...(upgrading ? upCosts(g) : [line('flavour', g.curse ? '穿上即生效' : `穿上即生效 · 出售 ${gearSell(g)} 金`)]),
+    ...(upgrading ? upCosts(g) : [line('flavour', `穿上即生效 · 出售 ${gearSell(g)} 金`)]),
   ];
   if (play && !g.shop) lines.push(line('flavour', `部位 +${slotLevel(g)}，本件上限 +${UPGRADE.caps[g.q]}`));
   if (hint) lines.push(line('flavour', hint));

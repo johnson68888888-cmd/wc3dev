@@ -118,7 +118,7 @@ test('starved of wood the city adds sawmills up to the army cap once the existin
   expect(keys(before)).not.toContain('saw');
 });
 
-test('after its first towers and second barracks the city raises the shop that sells potions and lifts curses', () => {
+test('after its first towers and second barracks the city raises the shop that sells potions', () => {
   const a = start();
   wallet(HUMAN).gold = 5000;
   wallet(HUMAN).wood = 5000;

@@ -39,9 +39,8 @@ function pay(c: MatCost, sign: number): void {
   for (const k of MAT_KEYS) G.mats[k] += sign * (c[k] ?? 0);
 }
 
-/** Why the gear in `slot` can't be salvaged now, or '' (cursed gear must be purified first). */
-export const salvageCheck = (slot: number): string =>
-  gearAt(slot)?.curse ? why('cursedSalvage') : gearAt(slot)?.keep ? why('keptGear') : forgeCheck(slot);
+/** Why the gear in `slot` can't be salvaged now, or ''. */
+export const salvageCheck = (slot: number): string => (gearAt(slot)?.keep ? why('keptGear') : forgeCheck(slot));
 
 /** Breaks the gear in `slot` into materials (including the quality bonus roll). */
 export function salvageApply(slot: number): void {
@@ -54,7 +53,7 @@ export function salvageApply(slot: number): void {
 }
 
 /** Backpack slots the one-click salvage breaks, quality q at most (SALVAGE_BAG), in slot order: never what
- *  auto-salvage spares (reclaim.ts spared), upgraded, soul box or artifact gear. */
+ *  auto-salvage spares (reclaim.ts spared), soul box or artifact gear. */
 export function bagSalvageSlots(q: number): number[] {
   const out: number[] = [];
   for (let i = BAG0; i < POT0; i++) {

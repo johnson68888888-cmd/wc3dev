@@ -1,7 +1,6 @@
 // Status effects: timed effects the sim puts on zombies or the hero (store: status.ts), and the lasting auras
 // soldiers stand in (derived each frame, never stored). The HUD shows them as an icon row.
 import { HEAL } from './camp-heal.ts';
-import { CURSE } from './curses.ts';
 import { IDEF } from './items.ts';
 import { LEGEND } from './legend.ts';
 import { MUTATIONS } from './mutations.ts';
@@ -257,24 +256,6 @@ export const STATUS = {
     on: 'soldier',
   },
   ...MUTATIONS,
-  thirst: {
-    name: CURSE.thirst.name,
-    tip: '无法被治疗，也不会自己回血',
-    kind: 'debuff',
-    from: '受诅咒的装备',
-    cure: '在商店净化装备',
-    icon: 'curse:thirst',
-    on: 'soldier',
-  },
-  bleed: {
-    name: CURSE.bleed.name,
-    tip: `每秒损失 ${Math.round((CURSE.bleed.drain ?? 0) * 100)}% 最大生命，最低留 ${Math.round((CURSE.bleed.floor ?? 0) * 100)}%`,
-    kind: 'debuff',
-    from: '受诅咒的装备',
-    cure: '在商店净化装备',
-    icon: 'curse:bleed',
-    on: 'soldier',
-  },
 } as const satisfies Record<string, StatusDef>;
 
 export type StatusKey = keyof typeof STATUS;

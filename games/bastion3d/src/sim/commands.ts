@@ -42,7 +42,7 @@ import { lootAutoApply, lootAutoCheck, reclaimApply, reclaimCheck } from '../gea
 import { type SmithOrder, smithApply, smithCheck } from '../gear/smith.ts';
 import { heroUnit, moveItem, slotOk, useApply, useCheck } from '../heroes/hero.ts';
 import { autocastApply, autocastCheck } from '../heroes/hero-autocast.ts';
-import { buyApply, buyCheck, purifyApply, purifyCheck, sellApply, sellCheck } from '../heroes/hero-shop.ts';
+import { buyApply, buyCheck, sellApply, sellCheck } from '../heroes/hero-shop.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from '../heroes/hero-skills.ts';
 import { sortBag } from '../heroes/hero-sort.ts';
 import { boonApply, boonCheck } from '../meta/boons.ts';
@@ -107,8 +107,6 @@ type CmdBody =
   /** at an altar nearby: craft the hero's artifact; devour feeds a slot's gear to the soul box carried */
   | { t: 'craft' }
   | { t: 'devour'; slot: number }
-  /** lifts a curse at a shop nearby, for gold */
-  | { t: 'purify'; slot: number }
   /** recorded at the start of a game: the vault item it brings in, legacy talents, the trial level (legacy-gear.ts) */
   | { t: 'legacy'; gear: Gear | null; tree: TreeLevels; trial: number }
   /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
@@ -259,7 +257,6 @@ const TABLE: CommandTable<World, Cmd> = {
     validate: (_w, c) => forge.rerollCheck(c.slot, c.index, c.pick) || null,
     apply: (_w, c) => forge.rerollApply(c.slot, c.index, c.pick),
   },
-  purify: slotCmd(purifyCheck, purifyApply),
   craft: { validate: () => craftCheck() || null, apply: craftApply },
   devour: slotCmd(devourCheck, devourApply),
   socket: {

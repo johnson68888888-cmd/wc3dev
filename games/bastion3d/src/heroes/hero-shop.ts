@@ -1,10 +1,9 @@
 // The hero's shopping near a shop (data/items.ts): buying (shop gear into its own slot, consumables onto the bar),
-// selling and purifying cursed gear. No DOM.
+// selling gear. No DOM.
 import { type Building, nearBuilding } from '../buildings/buildings.ts';
 import { GEAR_SLOTS } from '../data/affixes.ts';
 import { BAG0, HERO, POT0 } from '../data/hero.ts';
 import { IDEF, type ItemDef, type ItemKey } from '../data/items.ts';
-import { purify, purifyGold } from '../gear/curses.ts';
 import { gearSell, shopGear } from '../gear/gear.ts';
 import { shopDef } from '../gear/pools.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
@@ -69,25 +68,8 @@ export function sellCheck(slot: number): string {
   const it = itemAt(slot);
   if (!it) return why('emptySlot');
   if (typeof it === 'object' && it.keep) return why('keptGear');
-  return typeof it === 'object' && it.curse ? why('cursedSell') : tradeCheck();
+  return tradeCheck();
 }
-
-/** Why the cursed gear in `slot` can't be purified now, or ''. */
-export function purifyCheck(slot: number): string {
-  const it = itemAt(slot);
-  if (typeof it !== 'object' || !it?.curse) return why('noCurse');
-  const block = tradeCheck();
-  if (block) return block;
-  return wallet(HUMAN).gold < purifyGold(it) ? why('noGold') : '';
-}
-
-export function purifyApply(slot: number): void {
-  const it = itemAt(slot);
-  if (typeof it !== 'object' || !it?.curse) return;
-  purify(it);
-  heroRefresh();
-}
-
 /** Gold for selling shop item k back. */
 export const itemSell = (k: ItemKey): number => Math.floor(IDEF[k].gold * HERO.sell);
 

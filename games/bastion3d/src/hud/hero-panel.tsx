@@ -1,6 +1,6 @@
 // Hero selection panel (sel-card.tsx): bars, xp and attributes, combat column, and the inventory column: six worn
 // slots (one per gear slot), the backpack and the consumable bar. Click wears backpack gear (takes worn gear off) or
-// uses a consumable, Shift+click sells at a shop nearby (purifies cursed gear), Ctrl+click puts it down, right click
+// uses a consumable, Shift+click sells at a shop nearby, Ctrl+click puts it down, right click
 // picks it up and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
 
 import type { JSX } from 'preact';
@@ -20,7 +20,7 @@ import { G } from '../sim/game-state.ts';
 import { heroPower } from '../units/power.ts';
 import { regenBreakdown } from '../units/stat-breakdown.ts';
 import type { Soldier } from '../units/units.ts';
-import { dropItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
+import { dropItem, moveItemTo, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';
 import { InvTitle, renderBagSalvage, renderForgeBar } from './forge-bar.tsx';
@@ -60,8 +60,7 @@ function slotClick(i: number, e: MouseEvent): void {
   else if (from >= 0) {
     if (from !== i) moveItemTo(from, i);
   } else if (e.shiftKey) {
-    const it = G.hero.items[i];
-    (typeof it === 'object' && it?.curse ? purifyItem : sellItem)(i);
+    sellItem(i);
   } else if (e.ctrlKey) dropItem(i);
   else if (i >= POT0) useItem(i);
   else {
@@ -149,7 +148,6 @@ function Slot({
       data-slot={i}
       data-item={k ? carriedIcon(k).name : ''}
       data-q={gear?.q}
-      data-cursed={gear?.curse ? '' : undefined}
       aria-label={k ? carriedName(k) : emptyName(i)}
       onClick={(e) => slotClick(i, e)}
       onPointerDown={(e: PointerEvent) => slotPress(e, i, k)}

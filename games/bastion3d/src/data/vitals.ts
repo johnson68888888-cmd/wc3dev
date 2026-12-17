@@ -5,7 +5,7 @@ import type { SkillKey } from './skills.ts';
 
 /** Regeneration and mana a unit kind starts with (its level-1 values for heroes). */
 export interface Vitals {
-  /** hp regained per s, always, while the soldier can be healed (curses.ts healable) */
+  /** hp regained per s, always, while the soldier can be healed */
   regen: number;
   /** mana pool (heroes; 0: no mana) */
   mana: number;

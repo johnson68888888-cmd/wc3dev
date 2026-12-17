@@ -1,5 +1,5 @@
 // HUD icon: renders painterly WebP sprite-atlas artwork when available, else vector glyph paths, with optional quality
-// or kind frame, corner marks (curse / soul stone) and text badge.
+// or kind frame, corner marks (jewel) and text badge.
 
 import type { JSX } from 'preact';
 import type { MatKey } from '../../data/forge.ts';
@@ -10,7 +10,7 @@ import { type ArtTile, artOf } from './art.ts';
 import { CONTROL_ICON } from './controls.ts';
 import { FOE_ICON } from './foes.ts';
 import type { Glyph } from './glyph.ts';
-import { CURSE_ICON, GEAR_ICON, ITEM_ICON } from './items.ts';
+import { GEAR_ICON, ITEM_ICON } from './items.ts';
 import { ART_ICON, LEGEND_ICON, SET_ICON, SPECIAL_ICON } from './loot.ts';
 import { SKILL_ICON, TALENT_ICON } from './skills.ts';
 import { ARMOR_ICON, ATK_ICON, STAT_ICON } from './stats.ts';
@@ -23,7 +23,6 @@ const GROUP = {
   control: CONTROL_ICON,
   gear: GEAR_ICON,
   leg: LEGEND_ICON,
-  curse: CURSE_ICON,
   talent: TALENT_ICON,
   art: ART_ICON,
   special: SPECIAL_ICON,
@@ -75,7 +74,7 @@ const frameVar = (f: Frame): string =>
 export interface IconProps {
   name: IconName;
   frame?: Frame;
-  /** top-left mark (a curse) */
+  /** top-left mark */
   tl?: IconName;
   /** top-right mark (a socket's stone) */
   tr?: IconName;

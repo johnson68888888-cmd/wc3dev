@@ -140,7 +140,7 @@ function GfxTab(): JSX.Element {
         <Pick
           name="lootAuto"
           label="自动分解"
-          tip="所选品质及以下的新掉落不落地，直接按分解规则折成材料（成长、套装、传奇、诅咒、任务装备照常掉落）。本局立即生效，新开局沿用"
+          tip="所选品质及以下的新掉落不落地，直接按分解规则折成材料（成长、套装、传奇、锁定装备照常掉落）。本局立即生效，新开局沿用"
           rows={AUTO}
           now={SESSION.started ? G.loot.auto : PREFS.lootAuto}
           set={setAutoPref}

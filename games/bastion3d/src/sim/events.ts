@@ -98,8 +98,6 @@ export const E = {
   stoneGot: 49,
   /** x, z = the hero, id = stone index in JEWEL_KEYS (-1: socket emptied): a socket turned */
   socketed: 50,
-  /** x, z = the hero, v = quality: cursed gear purified */
-  purified: 51,
   /** x, z = the hero, id = inventory slot: growth gear reached its cap (or a soul box its last meal) and awakened */
   awakened: 52,
   /** x, z = the hero, id = inventory slot: the hero's artifact crafted at an altar */

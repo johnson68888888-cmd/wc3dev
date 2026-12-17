@@ -4,7 +4,6 @@ import { expect, test } from 'vitest';
 import { SALVAGE } from '../data/forge.ts';
 import { LOOT } from '../data/loot.ts';
 import { Q } from '../data/quality.ts';
-import { QUEST_KEYS } from '../data/quests.ts';
 import { SET_KEYS } from '../data/sets.ts';
 import { freshGame, withHero } from '../dev/test-fixtures.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -42,7 +41,6 @@ test('auto-salvage melts gear at or below the choice as it falls; special gear a
   expect(autoMelts(gear(Q.green))).toBe(true);
   expect(autoMelts(gear(Q.blue))).toBe(false);
   expect(autoMelts({ ...gear(Q.green), set: SET_KEYS[0] })).toBe(false);
-  expect(autoMelts({ ...gear(Q.white), quest: QUEST_KEYS[0] })).toBe(false);
   EV.clear();
   const before = scrap();
   for (let i = 0; i < 300; i++) lootRoll('camp', 0, 0);

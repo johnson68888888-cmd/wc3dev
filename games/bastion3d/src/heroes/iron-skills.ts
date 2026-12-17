@@ -5,10 +5,8 @@ import { FORGESHIELD } from '../data/artifact.ts';
 import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
-import { healable } from '../gear/curses.ts';
 import { weaponBonus } from '../gear/gems.ts';
 import { artOn, heroHit, legendOn } from '../gear/legend.ts';
-import { questStun } from '../gear/quests.ts';
 import { skillGear } from '../gear/skill-gear.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
@@ -18,11 +16,11 @@ import { wallHpChanged } from '../world/grid.ts';
 import { heroStatusAdd, heroStatusStep, zStatusAdd } from '../zombies/status.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { heroUnit, talentAmp } from './hero.ts';
-import { area, auraRadius, castEvent, healSoldiers, heroArea } from './hero-area.ts';
+import { auraRadius, castEvent, healSoldiers, heroArea } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
 
 function bastionHeal(s: Soldier): void {
-  if (!legendOn('bastion') || !healable(s)) return;
+  if (!legendOn('bastion')) return;
   const heal = Math.min(s.def.hp - s.hp, LEGEND.bastion.heal);
   s.hp += heal;
   EV.emit(E.heroHeal, s.x, 0, s.z, heal);
@@ -38,7 +36,6 @@ export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
     const burn = art ? FORGESHIELD.burn : 0;
     const stun = S.stun[lv - 1] + skillGear('stomp');
     heroArea(s.x, s.z, r, dmg, stun, 0, S.atkType, burn);
-    questStun(area.stunned);
     if (hasPerk('aftershock')) {
       G.hero.echoes.push({
         x: s.x,

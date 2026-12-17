@@ -4,7 +4,6 @@ import { expect, test } from 'vitest';
 import { AFFIX_ROLL, AFFIX_TIERS, ATTR_ROLL, GEAR, STAT_CAP } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
 import { CODEX } from '../data/codex.ts';
-import { CURSE, CURSE_KEYS, CURSED } from '../data/curses.ts';
 import { LOOT_CEREMONY } from '../data/event-fx.ts';
 import { GEM_VALUES, JEWELS, MATS, type MatCost, REROLL, SALVAGE, SALVAGE_BONUS, UPGRADE } from '../data/forge.ts';
 import { DIFFICULTIES } from '../data/game.ts';
@@ -14,22 +13,12 @@ import { LEGACY, TREE, TREE_KEYS } from '../data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from '../data/legend.ts';
 import { LOOT, LOOT_SRC } from '../data/loot.ts';
 import { Q, QUALITY } from '../data/quality.ts';
-import { QUEST, QUEST_KEYS, QUESTS } from '../data/quests.ts';
 import { SET_DROP, SET_KEYS, SETS } from '../data/sets.ts';
 import { SKILL_AFFIX, SKILL_AFFIX_ROLL } from '../data/skill-affixes.ts';
 import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from '../data/trials.ts';
 import { UDEF } from '../data/units.ts';
 import { pctOf } from '../hud/format.ts';
-import {
-  artText,
-  curseText,
-  devourRule,
-  growthRule,
-  legendText,
-  matCostText,
-  setText,
-  treeStep,
-} from '../hud/gear-text.ts';
+import { artText, devourRule, growthRule, legendText, matCostText, setText, treeStep } from '../hud/gear-text.ts';
 import { skillAffixText } from '../hud/skill-text.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { DESIGN_MD } from './design-doc.ts';
@@ -132,14 +121,6 @@ test('jewel effect table covers every grade and slot group', () => {
   );
 });
 
-test('DESIGN.md cursed gear rules and table match CURSE / CURSED', () => {
-  expect(table('诅咒装备')).toEqual(CURSE_KEYS.map((k) => [CURSE[k].name, curseText(k)]));
-  const C = CURSED;
-  expect(md).toContain(`有 ${pctOf(C.odds)} 几率是诅咒装备`);
-  expect(md).toContain(`词条数值 ×${C.mult}`);
-  expect(md).toContain(`花 ${C.gold} + ${C.perLv} × 物品等级 金币净化，净化后词条保留诅咒数值的 ${pctOf(C.keep)}`);
-});
-
 test('DESIGN.md growth gear rules match BLOODBLADE / GROWTH', () => {
   const D = GROWTH.drop;
   expect(md).toContain(`营地首领掉落的史诗以下装备有 ${pctOf(D.chief)}、腐化巨尸有 ${pctOf(D.midBoss)} 换成成长装备`);
@@ -165,11 +146,6 @@ test('DESIGN.md artifact rules match MORNINGSTAR, FORGESHIELD, FLAMEBLADE and FR
   expect(md).toContain(`携带时${artText('blademaster')}`);
   expect(md).toContain(`花 ${L.essence} 升品石 + ${L.gold} 金合成一顶${QUALITY[L.q].grade}${GEAR[L.base].name}`);
   expect(md).toContain(`携带时${artText('lichking')}`);
-});
-
-test('DESIGN.md quest gear matches QUEST / QUESTS', () => {
-  expect(md).toContain(`有 ${pctOf(QUESTS.chance)} 带一个封印条件，达成后觉醒，所有词条 ×${QUESTS.mult}`);
-  expect(table('任务觉醒')).toEqual(QUEST_KEYS.map((k) => [k, QUEST[k].hint]));
 });
 
 test('DESIGN.md trials match TRIALS', () => {

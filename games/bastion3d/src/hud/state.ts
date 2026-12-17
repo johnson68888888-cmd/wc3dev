@@ -138,9 +138,9 @@ export function msg(text: string, cls = '', at?: { x: number; z: number }): void
 }
 
 /** What a tip line says, for its colour: base stat, affix, set (on: piece carried / bonus active), legendary or
- *  special effect, socket, curse, flavour (how it works, price, controls). */
+ *  special effect, socket, flavour (how it works, price, controls). */
 /** cost / need: a cost the hero can pay / can't pay yet (red). */
-export type TipLineKind = 'stat' | 'affix' | 'set' | 'legend' | 'socket' | 'curse' | 'cost' | 'need' | 'flavour';
+export type TipLineKind = 'stat' | 'affix' | 'set' | 'legend' | 'socket' | 'cost' | 'need' | 'flavour';
 export interface TipLine {
   kind: TipLineKind;
   text: string;

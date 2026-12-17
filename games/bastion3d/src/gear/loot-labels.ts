@@ -1,4 +1,4 @@
-// Ground loot nameplates (ARPG / Legend-of-Mir style): high-grade drops (Blue+, Set, Legendary, Cursed or hovered)
+// Ground loot nameplates (ARPG / Legend-of-Mir style): high-grade drops (Blue+, Set, Legendary or hovered)
 // automatically display iconic plates above their pillars; holding Alt reveals every drop.
 // Stability: DOM nodes stay bound by drop.id, on-screen drops are stacked in invariant (tier DESC, id ASC) order using
 // real cached widths + horizontal hysteresis, and vertical stack offsets ease smoothly while pillar anchors stay 0-lag.
@@ -55,10 +55,9 @@ const rank = new Float64Array(V.max);
 let frameGen = 0;
 
 /** Strictly invariant stack priority (never depends on hover, screen coords or camera movement). */
-const plateTier = (d: Drop): number => (d.gear.set ? 45 : d.gear.q * 10) + (d.gear.curse ? 3 : 0);
+const plateTier = (d: Drop): number => (d.gear.set ? 45 : d.gear.q * 10);
 const byStableOrder = (a: Drop, b: Drop): number => plateTier(b) - plateTier(a) || a.id - b.id;
-const autoShown = (d: Drop): boolean =>
-  d.id === LOOT_SHOW.hover || !!d.gear.set || !!d.gear.curse || d.gear.q >= S.autoLabelMin;
+const autoShown = (d: Drop): boolean => d.id === LOOT_SHOW.hover || !!d.gear.set || d.gear.q >= S.autoLabelMin;
 
 function acquire(d: Drop): Label {
   const existing = active.get(d.id);
@@ -75,7 +74,7 @@ function acquire(d: Drop): Label {
   l.x = Number.NaN;
   l.y = Number.NaN;
   const look = gearLook(d.gear);
-  l.el.className = `ln ${look}${d.gear.curse ? ' cursed' : ''}${l.hover ? ' hover' : ''}`;
+  l.el.className = `ln ${look}${l.hover ? ' hover' : ''}`;
   render(LootPlate({ gear: d.gear, dropId: d.id }), l.el);
   l.el.hidden = false;
   freshMeasure.push(l);

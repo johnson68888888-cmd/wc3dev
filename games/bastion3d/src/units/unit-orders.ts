@@ -12,7 +12,6 @@ import {
 } from '@wc3dev/rts/sim';
 import { BLD } from '../buildings/buildings.ts';
 import { SOLDIER } from '../data/units.ts';
-import { healable } from '../gear/curses.ts';
 import { isAlly } from '../sim/faction.ts';
 import { G, soldierSpd } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
@@ -107,11 +106,11 @@ function flee(s: Soldier): boolean {
 }
 
 /** Hp per s soldier s regains resting at a refuge (0 when it is not resting or cannot be healed). */
-export const restHps = (s: Soldier): number => (s.task === REST && healable(s) ? s.def.hp * SOLDIER.restHeal : 0);
+export const restHps = (s: Soldier): number => (s.task === REST ? s.def.hp * SOLDIER.restHeal : 0);
 
 function rest(s: Soldier, dt: number): void {
   const full = s.def.hp;
-  if (healable(s)) s.hp = Math.min(full, s.hp + restHps(s) * dt);
+  s.hp = Math.min(full, s.hp + restHps(s) * dt);
   if (s.hp >= full * SOLDIER.restUntil) goBack(s);
 }
 

@@ -1,18 +1,15 @@
 // @vitest-environment happy-dom
-// Status rows: soldiers, the hero and buildings show only the effects that are on them now.
-import { rngStream } from '@wc3dev/core';
+// Status rows show only current effects on soldiers, the hero and buildings.
 import { h, render } from 'preact';
 import { beforeEach, expect, test } from 'vitest';
 import { mutationStep } from '../ai/horde-research.ts';
 import { placeBuilding } from '../buildings/buildings.ts';
 import { FACTION } from '../data/factions.ts';
 import { MUTATIONS } from '../data/mutations.ts';
-import { Q } from '../data/quality.ts';
 import { SKILL } from '../data/skills.ts';
 import { STATUS } from '../data/status.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { freshGame, withHero } from '../dev/test-fixtures.ts';
-import { rollGear } from '../gear/gear.ts';
 import { CMD } from '../sim/commands.ts';
 import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
@@ -39,7 +36,7 @@ test('a status names every source that applies it (slows share one factor; eithe
   expect(STATUS.aura.from).toContain(SKILL.bloodlust.name);
 });
 
-test('the iron guard mending aura shows on buildings inside it only; the hero curses show while carried', () => {
+test('the iron guard mending aura shows on buildings inside it only', () => {
   const { hero, altar, shop } = withHero('iron');
   expect(buildingStatus(altar).map((x) => x.k)).toEqual([]);
   G.hero.skills.mend = 1;
@@ -48,10 +45,6 @@ test('the iron guard mending aura shows on buildings inside it only; the hero cu
   expect(buildingStatus(altar).map((x) => x.k)).toContain('mend');
   const far = Math.hypot(shop.x - hero.x, shop.z - hero.z) > SKILL.mend.r + 2;
   if (far) expect(buildingStatus(shop).map((x) => x.k)).not.toContain('mend');
-  expect(keys(hero)).not.toContain('thirst');
-  G.hero.items[0] = { ...rollGear(Q.purple, 5, rngStream(3, 't')), curse: 'thirst' };
-  expect(keys(hero)).toContain('thirst');
-  expect(keys(hero)).not.toContain('bleed');
 });
 
 test('a kill streak shows on every soldier while it runs', () => {

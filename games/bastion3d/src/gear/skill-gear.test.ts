@@ -16,7 +16,7 @@ import { skillAffixValue, skillGear } from './skill-gear.ts';
 function checkSkill(g: Gear, q: number): void {
   if (q === Q.orange) expect(g.sk).toBeDefined();
   if (g.sk) expect(HEROES[G.hero.kind].skills).toContain(g.sk.k);
-  if (q === Q.purple && !g.curse) expect(g.aff.length).toBe(1 + QUALITY[q].affixes - (g.sk ? 1 : 0));
+  if (q === Q.purple) expect(g.aff.length).toBe(1 + QUALITY[q].affixes - (g.sk ? 1 : 0));
 }
 
 const weaponish = (g: Gear): boolean => ['weapon', 'trinket'].includes(GEAR[g.base].slot);
@@ -34,7 +34,7 @@ test('orange weapons and trinkets always carry a skill affix of the hero kind, p
       continue;
     }
     checkSkill(g, q);
-    if (q === Q.purple && !g.curse) {
+    if (q === Q.purple) {
       purple++;
       if (g.sk) withSkill++;
     }

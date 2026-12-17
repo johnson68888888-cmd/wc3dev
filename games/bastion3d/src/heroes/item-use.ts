@@ -2,7 +2,6 @@
 import { hypot } from '@wc3dev/core';
 import { BLD } from '../buildings/buildings.ts';
 import type { ItemDef } from '../data/items.ts';
-import { healable } from '../gear/curses.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
@@ -39,10 +38,9 @@ export function buffStep(dt: number): void {
   }
 }
 
-/** Validates consumable-specific preconditions (potion hp/curse, town portal living CC). */
+/** Validates consumable-specific preconditions (potion hp, town portal living CC). */
 export function consumableCheck(s: Soldier, d: ItemDef): string {
   if (d.heal) {
-    if (!healable(s)) return why('cursedHeal');
     return s.hp >= s.def.hp ? why('hpFull') : '';
   }
   if (d.tp) return BLD.some((b) => b.alive && b.def.key === 'cc') ? '' : why('badTarget');
@@ -76,7 +74,7 @@ function townPortal(s: Soldier, r: number, heal: number): void {
     u.pi = 0;
     u.tid = -1;
     u.order.kind = 'stop';
-    if (heal > 0 && healable(u)) u.hp = Math.min(u.def.hp, u.hp + heal);
+    if (heal > 0) u.hp = Math.min(u.def.hp, u.hp + heal);
   }
   G.hero.x = s.x;
   G.hero.z = s.z;

@@ -1,7 +1,6 @@
 // Where a soldier's or the hero's live stats come from: base, final and each source's share, built from the same
 // modifier functions the sim uses (stat-mods.ts, combat-stats.ts, units.ts). Panels show these, never own formulas.
 import { BOON_VAL, BOONS, type BoonKey } from '../data/boons.ts';
-import { CURSE } from '../data/curses.ts';
 import { HERO } from '../data/hero.ts';
 import { NIGHT } from '../data/night.ts';
 import { SPECIALTY, TECH_DEF } from '../data/research.ts';
@@ -13,7 +12,6 @@ import type { TalentDef, TalentPerk } from '../data/talents.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { RANKS, UDEF, type UnitDef } from '../data/units.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
-import { healable, hpRate } from '../gear/curses.ts';
 import { gearStats, gearTitle } from '../gear/gear.ts';
 import { skillGear } from '../gear/skill-gear.ts';
 import { heroBaseDef } from '../heroes/hero.ts';
@@ -220,15 +218,13 @@ export function spdBreakdown(s: Soldier): StatBreakdown {
   return a.done(s.def.spd * soldierSpeedMul(s));
 }
 
-/** Health per second while hurt: own regen, the hero's healing auras, and the hero's curses. */
+/** Health per second while hurt: own regen and the hero's healing auras. */
 export function regenBreakdown(s: Soldier): StatBreakdown {
   const base = plainDef(s).regen;
   const a = new StatAcc(base).add(ownLabel(s), s.def.regen - base);
   if (inDeathAura(s)) a.add(SKILL.deathaura.name, deathAuraHps());
   if (inMendAura(s.x, s.z)) a.add(perkLabel('mendBoost'), mendBoostHps());
   a.add('营地休整', campHps(s)).add('撤退休整', restHps(s));
-  if (!healable(s)) a.add(`诅咒 ${CURSE.thirst.name}`, -a.v);
-  a.add(`诅咒 ${CURSE.bleed.name}`, hpRate(s) - (healable(s) ? s.def.regen : 0));
   return a.done(a.v);
 }
 

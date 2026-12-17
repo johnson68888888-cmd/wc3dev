@@ -139,9 +139,6 @@
   &.forge {
     border-color: var(--accent-lt);
   }
-  &[data-cursed] {
-    background: radial-gradient(circle, transparent 55%, rgb(from var(--debuff) r g b / 0.55));
-  }
   & .ic {
     width: 88%;
     height: 88%;

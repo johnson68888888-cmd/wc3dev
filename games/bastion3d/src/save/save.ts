@@ -87,7 +87,7 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 74: the L4 army push (army.push), late wall caps
 // 75: the deputy's city plan phase (deputy.stage)
 // 76: the horde plan phase (horde.stage)
-export const SAVE_VERSION = 81;
+export const SAVE_VERSION = 82;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

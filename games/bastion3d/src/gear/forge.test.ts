@@ -5,7 +5,6 @@ import { expect, test } from 'vitest';
 import { REROLL, SALVAGE, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
 import { HERO } from '../data/hero.ts';
 import { Q, QUALITY } from '../data/quality.ts';
-import { QUEST_KEYS } from '../data/quests.ts';
 import { withHero } from '../dev/test-fixtures.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -140,28 +139,24 @@ test('saves keep materials and upgrades', () => {
   expect(G.mats.essence).toBe(2);
 });
 
-test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, quest, locked, soul stay', () => {
+test('one-click salvage: backpack gear up to blue breaks; worn, purple, locked, soul stay', () => {
   withHero();
   const bag = HERO.slots;
   const keep = {
     worn: sword(Q.white),
     purple: sword(Q.purple),
-    quest: { ...sword(Q.green), quest: QUEST_KEYS[0] },
-    cursed: { ...sword(Q.green), curse: 'bleed' } as Gear,
     locked: { ...sword(Q.blue), keep: true },
     box: { ...sword(Q.blue), ate: [] },
   };
   G.hero.items[0] = keep.worn;
   G.hero.items[bag] = sword(Q.white);
   G.hero.items[bag + 1] = sword(Q.blue);
-  G.hero.items[bag + 2] = keep.quest;
-  G.hero.items[bag + 3] = keep.cursed;
   G.hero.items[bag + 4] = keep.locked;
   G.hero.items[bag + 5] = keep.box;
   heroRefresh();
   const before = { ...G.mats };
   expect(command({ t: 'salvageBag', q: SALVAGE_BAG.maxQ })).toBe('');
-  expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, keep.quest, keep.cursed, keep.locked, keep.box]);
+  expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, null, null, keep.locked, keep.box]);
   expect(G.hero.items[0]).toBe(keep.worn);
   expect(G.mats.scrap - before.scrap).toBe(SALVAGE[Q.white].scrap + SALVAGE[Q.blue].scrap);
   expect([0, 1]).toContain(G.mats.dust - before.dust);

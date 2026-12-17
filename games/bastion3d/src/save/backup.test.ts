@@ -92,7 +92,7 @@ test('the legacy record is validated field by field', () => {
 test('vault gear: unknown fields, keys and out-of-range values are refused; extras do not leak in', () => {
   const vault = (g: unknown): LegacyRec | null => parseLegacy({ ...rec(), vault: [g] });
   expect(vault({ ...gear })).not.toBeNull();
-  expect(vault({ ...gear, ate: [{ k: 'dmg', v: 5 }], lock: 1, woke: true })).not.toBeNull();
+  expect(vault({ ...gear, ate: [{ k: 'dmg', v: 5 }], lock: 1 })).not.toBeNull();
   const bad: Record<string, unknown>[] = [
     { base: 'nope' },
     { q: QUALITY.length },
@@ -105,7 +105,10 @@ test('vault gear: unknown fields, keys and out-of-range values are refused; extr
     { holes: ['nope'] },
     { constructor: 1 },
     { leg: 'nope' },
-    { woke: 'yes' },
+    { woke: true },
+    { quest: 'dawn' },
+    { qn: 1 },
+    { curse: 'bleed' },
     { ate: [{ k: 'dmg', v: 5, x: 1 }] },
   ];
   for (const patch of bad) expect(vault({ ...gear, ...patch }), JSON.stringify(patch)).toBeNull();

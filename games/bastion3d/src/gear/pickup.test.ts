@@ -1,5 +1,5 @@
 // Gear and the hero: explicit manual pickup via click / pickup command (never auto-picked up on walk-by or after
-// dropping), gear into its own slot else the backpack, slot kinds and the curse lock on moves, selling at a shop.
+// dropping), gear into its own slot else the backpack, slot kinds on moves, selling at a shop.
 import { expect, test } from 'vitest';
 import { BAG0, HERO_TOTAL_SLOTS, POT0 } from '../data/hero.ts';
 import { LOOT } from '../data/loot.ts';
@@ -65,14 +65,6 @@ test('gear goes to its own slot, else the backpack (no stats); a click swaps it 
   G.hero.items[TRINKET] = structuredClone(ring);
   expect(carryCheck(ring)).toBe('bagFull');
   expect(HERO_TOTAL_SLOTS).toBe(POT0 + 3);
-});
-
-test('cursed gear cannot leave its worn slot for the backpack', () => {
-  withHero();
-  G.hero.items[TRINKET] = { ...structuredClone(ring), curse: 'thirst' };
-  expect(moveCheck(TRINKET, BAG0)).toBe('cursedDrop');
-  G.hero.items[BAG0] = structuredClone(ring);
-  expect(moveCheck(BAG0, TRINKET)).toBe('cursedDrop'); // a swap would move the cursed piece out too
 });
 
 test('dropped gear stays on the ground permanently even if the hero walks away and walks back over it', () => {

@@ -33,7 +33,6 @@ export const HERO_AI = {
     learn: 9,
     talent: 8,
     gear: 7,
-    purify: 6.5,
     potions: 6,
     cast: 5,
     move: 4,

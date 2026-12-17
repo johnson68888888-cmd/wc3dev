@@ -17,7 +17,6 @@ import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
 import { FLOW_DEF } from '../data/zombies.ts';
 import { fireStep } from '../fire/fire-spread.ts';
-import { curseStep } from '../gear/curses.ts';
 import { legendStep } from '../gear/legend.ts';
 import { lootStep } from '../gear/pickup.ts';
 import { runeStep } from '../gear/runes.ts';
@@ -107,7 +106,6 @@ export function simStep(dt: number, runAI: typeof aiStep = aiStep): void {
   legendStep(dt);
   boonStep(dt);
   streakStep(dt);
-  curseStep(dt);
   bloatStep();
   setStep();
   runSettle();

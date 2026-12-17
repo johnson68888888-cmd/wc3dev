@@ -159,7 +159,7 @@ const L4 = {
       name: '立足',
       steps: [
         { do: 'build', key: 'tower', upTo: 'firstTowers' },
-        // Production first: the second barracks, then the shop (potions and lifting curses), before upgrades.
+        // Production first: the second barracks, then the shop (potions), before upgrades.
         { do: 'build', key: 'barracks', upTo: 'armyBarracks' },
         { do: 'hero', key: 'shop', upTo: 1 },
         { do: 'upgrade', key: 'saw', if: ['!glut'] },

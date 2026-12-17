@@ -6,6 +6,15 @@ import { pctOf } from './format.ts';
 const L = LEGEND;
 /** What each legendary effect does, in words. */
 const LEGEND_TEXT: Record<LegendKey, string> = {
+  solar: L.solar.desc,
+  raven: L.raven.desc,
+  lion: L.lion.desc,
+  wing: L.wing.desc,
+  rampart: L.rampart.desc,
+  dusk: L.dusk.desc,
+  legate: L.legate.desc,
+  laurel: L.laurel.desc,
+  dread: L.dread.desc,
   quake: `普攻对目标周围 ${SKILL.cleave.r} 米内其他僵尸额外造成 ${L.quake.dmg} 伤害`,
   bastion: `施放盾墙时恢复 ${L.bastion.heal} 生命`,
   tempest: `普攻暴击时闪电跳向 ${L.tempest.r} 米内的 ${L.tempest.jumps} 个僵尸，每跳 ${L.tempest.dmg} 伤害`,

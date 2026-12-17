@@ -6,6 +6,7 @@ export interface LegendDef {
   name: string;
   base: GearKey;
 }
+const COMMON = ['solar', 'raven', 'lion', 'wing', 'rampart', 'dusk', 'legate', 'laurel', 'dread'] as const;
 const LEGEND_TABLE = {
   quake: { name: '震山锤', base: 'hammer', dmg: 16 },
   bastion: { name: '回春壁垒', base: 'shield', heal: 180 },
@@ -25,14 +26,23 @@ const LEGEND_TABLE = {
   dawnplate: { name: '黎明圣铠', base: 'mail', cd: 15, ward: 5, take: 0.5 },
   /** every shot of a soldier inside the hero's aura heals it by heal */
   cloak: { name: '守夜人披风', base: 'mail', heal: 2 },
+  solar: { name: '曜阳之盾', base: 'shield', one: 'armor', v: 5, two: 'hp', w: 110, desc: '护甲 +5，生命 +110' },
+  raven: { name: '夜鸦之翳', base: 'shield', one: 'evade', v: 0.07, two: 'agi', w: 4, desc: '闪避 +7%，敏捷 +4' },
+  lion: { name: '赤狮重铠', base: 'mail', one: 'hp', v: 280, two: 'str', w: 5, desc: '生命 +280，力量 +5' },
+  wing: { name: '风神行靴', base: 'boots', one: 'spd', v: 0.85, two: 'rate', w: 0.06, desc: '移速 +0.85，攻速 +6%' },
+  rampart: { name: '城塞胫甲', base: 'greaves', one: 'str', v: 8, two: 'armor', w: 3, desc: '力量 +8，护甲 +3' },
+  dusk: { name: '暮影刀靴', base: 'boots', one: 'crit', v: 0.06, two: 'evade', w: 0.04, desc: '暴击率 +6%，闪避 +4%' },
+  legate: { name: '元帅战盔', base: 'helm', one: 'main', v: 7, two: 'hp', w: 120, desc: '主属性 +7，生命 +120' },
+  laurel: { name: '翡翠月桂', base: 'helm', one: 'int', v: 8, two: 'rate', w: 0.07, desc: '智力 +8，攻速 +7%' },
+  dread: { name: '夜魇面甲', base: 'helm', one: 'critMul', v: 0.45, two: 'dmg', w: 9, desc: '暴击伤害 +45%，攻击 +9' },
 } as const satisfies Record<string, LegendDef & Record<string, number | string>>;
 export type LegendKey = keyof typeof LEGEND_TABLE;
 export const LEGEND: typeof LEGEND_TABLE = LEGEND_TABLE;
 export const LEGEND_POOL = {
-  watcher: ['thunder', 'split', 'ember', 'corpse', 'dawnplate', 'cloak'],
-  iron: ['quake', 'bastion', 'corpse'],
-  blademaster: ['tempest', 'gale', 'corpse'],
-  lichking: ['rime', 'glacier', 'corpse'],
+  watcher: ['thunder', 'split', 'ember', 'corpse', 'dawnplate', 'cloak', ...COMMON],
+  iron: ['quake', 'bastion', 'corpse', ...COMMON],
+  blademaster: ['tempest', 'gale', 'corpse', ...COMMON],
+  lichking: ['rime', 'glacier', 'corpse', ...COMMON],
 } as const satisfies Record<string, readonly LegendKey[]>;
 
 export const LEGEND_KEYS = Object.keys(LEGEND_TABLE) as LegendKey[];

@@ -1,11 +1,9 @@
 // Strict check of a gear object read from a backup file (vault items): known keys and values only, else null.
 
 import { AFFIX, AFFIX_TIERS, type AffixKey, GEAR_KEYS, type GearKey } from '../data/affixes.ts';
-import { CURSE_KEYS, type CurseKey } from '../data/curses.ts';
 import { JEWEL_KEYS } from '../data/forge.ts';
 import { LEGEND_KEYS, type LegendKey } from '../data/legend.ts';
 import { QUALITY } from '../data/quality.ts';
-import { QUEST_KEYS, type QuestKey } from '../data/quests.ts';
 import { SET_KEYS, type SetKey } from '../data/sets.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
 import type { Gear } from '../gear/gear.ts';
@@ -48,13 +46,9 @@ const OPTIONAL: Record<string, (v: unknown) => boolean> = {
   piece: (v) => intIn(v, 0, 2),
   heir: (v) => intIn(v, 1, MAX_LV),
   holes: (v) => Array.isArray(v) && v.length <= 2 && v.every((j) => j === null || key(JEWEL_KEYS, j)),
-  curse: (v) => key<CurseKey>(CURSE_KEYS, v),
   ate: (v) => affixes(v) !== null,
   grow: (v) => intIn(v, 0, 1e6),
   lock: (v) => intIn(v, 0, MAX_AFFIX),
-  quest: (v) => key<QuestKey>(QUEST_KEYS, v),
-  qn: (v) => intIn(v, 0, 1e6),
-  woke: (v) => typeof v === 'boolean',
   sk: (v) =>
     isObj(v) &&
     Object.keys(v).length === 3 &&

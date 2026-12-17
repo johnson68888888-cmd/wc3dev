@@ -62,7 +62,7 @@ export const LOOT = {
   dropCap: 64,
   lockT: 60,
   /** auto-salvage (G.loot.auto, a match setting): -1 off, else drops of that quality or lower melt into materials as
-   *  they fall (growth, set, legendary, cursed and quest gear always drop); the highest choice is autoMax */
+   *  they fall (growth, set, legendary gear always drop); the highest choice is autoMax */
   autoMax: Q.blue,
   /** dawn reclaim: by day, with at least reclaimMin drops of quality ≤ reclaimQ on the ground (put-downs of the last
    *  lockT s and the gear auto-salvage spares left out), one button salvages them all */
@@ -76,3 +76,6 @@ export const LOOT = {
   sellLvBase: 0.4,
   sellLvStep: 0.06,
 } as const;
+
+// Legacy optional rolls consume one or two draws. Preserve the seeded stream for subsequent drops.
+export const LOOT_STREAM = { double: 0.08, extra: 0.15 } as const;

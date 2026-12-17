@@ -46,7 +46,7 @@ export function ReclaimButton(): JSX.Element | null {
       {...tipHandlers(
         tipOf('一键回收地面低级装', undefined, () => [
           `地上 ${n} 件${top}色及以下的装备按分解规则折成材料：${reclaimYield()}`,
-          '套装、传奇、成长、诅咒、任务装备和英雄刚丢下的装备不回收',
+          '套装、传奇、成长、锁定装备和英雄刚丢下的装备不回收',
         ]),
       )}
     >

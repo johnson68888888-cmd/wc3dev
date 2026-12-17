@@ -100,7 +100,7 @@ export function renderBagSalvage(): JSX.Element {
   const n = bagSalvageSlots(q).length;
   const lines = (): string[] => [
     `分解背包里${QUALITY[q].name}及以下的装备，共 ${n} 件`,
-    `不含诅咒、强化过、成长装备、任务物品和${SOULBOX.name}`,
+    `不含锁定、铭刻中、成长装备和${SOULBOX.name}`,
     block ? reasonText(block) : `材料：${matsText()}`,
   ];
   return (
@@ -125,7 +125,7 @@ function renderSalvageQ(q: number): JSX.Element {
   const lines = (): string[] => [
     `一键分解只分解${QUALITY[q].name}及以下的装备`,
     '左键提高一档，右键降低一档（白、绿、蓝、紫）',
-    '传奇、套装、诅咒、强化过的装备始终不会被分解',
+    '传奇、套装、锁定和成长装备始终不会被分解',
   ];
   const step = (by: number) => (e: MouseEvent) => {
     e.preventDefault();

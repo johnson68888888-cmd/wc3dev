@@ -1,4 +1,4 @@
-// What a carried item's icon shows: the glyph of what it is, the quality (or set) frame, curse and socket marks and
+// What a carried item's icon shows: the glyph of what it is, the quality (or set) frame, socket marks and
 // the upgrade badge, a shop item stack's count; the hero kind's artifact icon.
 
 import type { HeroKind } from '../../data/hero.ts';
@@ -27,7 +27,6 @@ export function carriedIcon(it: Carried, n = 0): IconProps {
   return {
     name: it.shop ?? gearGlyph(it),
     frame: it.set ? 'set' : it.q,
-    tl: it.curse && `curse:${it.curse}`,
     tr: it.holes?.length
       ? it.holes.find(Boolean)
         ? (`mat:${it.holes.find(Boolean)}` as IconName)
