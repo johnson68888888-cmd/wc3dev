@@ -49,18 +49,19 @@ export function strokeMaterial(): T.MeshBasicNodeMaterial {
   const flow = sin(
     high
       .mul(11)
-      .sub(light.y.mul(1.32))
+
       .add(sin(positionGeometry.x.mul(17))),
   )
     .mul(0.5)
     .add(0.5);
   const ice = normal.y.mul(0.4).add(0.49).add(normal.x.mul(0.18)).max(0).pow(2);
   const blue = vec3(0.005, 0.018, 0.072).add(vec3(0.045, 0.25, 0.44).mul(ice));
-  const tint = blue.add(vec3(0.085, 0.84, 1.51).mul(rim.add(flow.pow(5).mul(0.13))));
+  const tint = blue.add(vec3(0.085, 0.84, 1.51).mul(rim.add(flow.pow(5).mul(0.044))));
   const blade = ids.x.equal(RIG_JOINTS);
   const reveal = select(blade, light.z, ink.w.sub(SPIRIT_TAG));
   const alpha = reveal.mul(light.x).mul(rim.mul(0.38).add(0.55)).mul(face.smoothstep(-0.08, 0.04));
   const pigment = varying(select(spirit, vec4(select(blade, tint.add(vec3(0.018, 0.31, 0.66)), tint), alpha), ink));
-  mat.colorNode = vec4(pigment.rgb.mul(materialColor.rgb), pigment.a);
+  pigment.setInterpolation('perspective', 'centroid');
+  mat.colorNode = vec4(pigment.rgb.clamp(0, 8).mul(materialColor.rgb), pigment.a.clamp(0, 1));
   return mat;
 }

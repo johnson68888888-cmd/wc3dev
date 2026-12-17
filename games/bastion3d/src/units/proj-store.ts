@@ -49,6 +49,7 @@ const P_COLS = {
   atk: Uint8Array,
   /** 1: a critical shot (its hit shows as one) */
   crit: Uint8Array,
+  sun: Uint8Array,
   splash: F,
   scale: F,
   /** 1: drawn as a round rock (catapult stone) instead of an arrow */
@@ -134,6 +135,7 @@ export function launch(
   P.t[i] = 0;
   P.dmg[i] = dmg * highGroundMul(base - groundY(tx, tz));
   P.atk[i] = ATTACK_TYPES.indexOf(atk);
+  P.sun[i] = 0;
   P.crit[i] = crit ? 1 : 0;
   P.splash[i] = o.splash ?? 0;
   P.scale[i] = scale;

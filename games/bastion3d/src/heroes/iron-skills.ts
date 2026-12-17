@@ -2,12 +2,14 @@
 
 import { BLD } from '../buildings/buildings.ts';
 import { FORGESHIELD } from '../data/artifact.ts';
+import { WAVE } from '../data/awakening.ts';
 import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { weaponBonus } from '../gear/gems.ts';
 import { artOn, heroHit, legendOn } from '../gear/legend.ts';
 import { skillGear } from '../gear/skill-gear.ts';
+import { hasPowerSplash } from '../gear/upgrade.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -141,14 +143,17 @@ const cl = { slow: 0, i: -1, r: 0, dmg: 0 };
 function cleaveVisit(i: number, d2: number): void {
   if (i === cl.i || Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > cl.r) return;
   if (cl.slow) zStatusAdd(i, 'slow', cl.slow);
-  heroHit(i, cl.dmg, SKILL.cleave.atkType, true);
+  heroHit(i, cl.dmg, SKILL.cleave.atkType, true, false, false, true);
 }
 /** The hero's melee hit for dmg landed on zombie zi: cleave hurts the other zombies around it. */
 export function cleave(zi: number, dmg: number): void {
   const lv = G.hero.skills.cleave;
   const frost = legendOn('rime');
   const bonus =
-    (heroUnit()?.def.splash ?? 0) + (legendOn('quake') ? LEGEND.quake.dmg : 0) + (frost ? LEGEND.rime.dmg : 0);
+    (heroUnit()?.def.splash ?? 0) +
+    (hasPowerSplash() ? dmg * WAVE.splash : 0) +
+    (legendOn('quake') ? LEGEND.quake.dmg : 0) +
+    (frost ? LEGEND.rime.dmg : 0);
   if (!lv && !bonus) return;
   cl.slow = frost ? LEGEND.rime.slow : 0;
   if (frost && Z.state[zi] !== ZSTATE.dying) zStatusAdd(zi, 'slow', cl.slow);

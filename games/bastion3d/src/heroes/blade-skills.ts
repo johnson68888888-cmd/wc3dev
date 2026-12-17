@@ -5,7 +5,7 @@ import { FLAMEBLADE } from '../data/artifact.ts';
 import { SPELL_ATK } from '../data/damage.ts';
 import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
-import { SOLDIER } from '../data/units.ts';
+
 import { ZTYPE } from '../data/zombies.ts';
 import { weaponBonus } from '../gear/gems.ts';
 import { artOn, heroHit, kindArt, legendOn } from '../gear/legend.ts';
@@ -14,12 +14,12 @@ import { windBlade } from '../gear/wind.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
-import { fireProj } from '../units/projectiles.ts';
+
 import { solMoved } from '../units/soldier-grid.ts';
 import type { Soldier } from '../units/units.ts';
 import { blockedAt, blockedCell, HALF } from '../world/grid.ts';
 import { heroStatusAdd, zStatusAdd } from '../zombies/status.ts';
-import { MAX_RAD, Z, ZSTATE, zEach, zGather, zHits } from '../zombies/zombies.ts';
+import { MAX_RAD, Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { heroUnit, talentAmp } from './hero.ts';
 import { aimYaw, castEvent, heroArea, sweep, sweepT } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
@@ -186,23 +186,6 @@ function thornsTick(s: Soldier, dt: number): void {
   h.thornsNext += PERK_VAL.thorns.tick;
   heroArea(s.x, s.z, PERK_VAL.thorns.r, PERK_VAL.thorns.dmg, 0, 0, SPELL_ATK);
   EV.emit(E.cleave, s.x, 0, s.z, PERK_VAL.thorns.r);
-}
-
-const SILENT_ARROW = { ...SOLDIER.arrow, sound: false };
-
-/** Watcher multishot perk: fires extra split arrows at up to `n` other living zombies near zi. */
-export function multiShot(s: Soldier, x: number, y: number, z: number, zi: number, dmg: number): void {
-  if (!hasPerk('multishot')) return;
-  const M = PERK_VAL.multishot;
-  const n = zGather(Z.x[zi], Z.z[zi], M.r);
-  const hits = zHits();
-  let fired = 0;
-  for (let k = 0; k < n && fired < M.n; k++) {
-    const j = hits[k] as number;
-    if (j === zi || Z.state[j] === ZSTATE.dying) continue;
-    fireProj(x, y, z, j, dmg * M.pct, s.def.atkType, SILENT_ARROW, s.slot, false);
-    fired++;
-  }
 }
 
 /** Melee hero blow extras: windwalk stealth break shockwave + stunBlow bash perk. */

@@ -27,6 +27,7 @@ import { E, EV } from './events.ts';
 import { HUMAN, SUPPORT_F } from './faction.ts';
 import type { BuildingId, DropId, ZombieId } from './ids.ts';
 import { freshLoot } from './loot-state.ts';
+import { freshFronts } from './weapon-fronts.ts';
 
 /** A queued wave zombie: map side 0..3, type, spawn time, rank (ELITE or a purchased ram, 0: none), its wave; `sq`
  *  the horde commander's squad slot + 1, `at` the nest (building id) it comes out of instead of a side. */
@@ -98,6 +99,7 @@ function freshHero() {
     /** mana now (max: the hero's def.mana; regen.ts, hero-skills.ts) */
     mp: 0,
     upgrades: freshUpgrades(),
+    fronts: freshFronts(kind),
     items: Array<ItemKey | Gear | null>(HERO_TOTAL_SLOTS).fill(null),
     /** how many of the shop item in each slot (0 for gear and empty slots) */
     counts: Array<number>(HERO_TOTAL_SLOTS).fill(0),
@@ -280,14 +282,11 @@ export function sight(): number {
   const w = WEATHER_SIM[G.map.weather].sight * (G.scn.wx === WX.blizzard ? LAYER_RULE.blizSight : 1);
   return G.night ? w * NIGHT.sight * (ruleOn('dark') ? TRIAL_RULES.dark.mul : 1) : w;
 }
-
 /** Zombies' walking speed factor (rain, snow, a map's blood moon and blizzard). */
 export const zombieSpd = (): number =>
   WEATHER_SIM[G.map.weather].zSpd * (1 + G.scn.surge) * (G.scn.wx === WX.blizzard ? LAYER_RULE.blizZSpd : 1);
-
 /** Zombies' sight factor: the radius within which they wake to or chase a soldier. */
 export const zombieSee = (): number => WEATHER_SIM[G.map.weather].zSee;
-
 /** Soldiers' walking speed factor (snow). */
 export const soldierSpd = (): number => WEATHER_SIM[G.map.weather].sSpd;
 

@@ -3,8 +3,9 @@
 import { PREFS } from '../app/prefs.ts';
 import { FLOAT_TEXT } from '../data/float-text.ts';
 import { inView } from '../render/in-view.ts';
-import { E, hitTarget, hitType } from '../sim/events.ts';
+import { E, hitTarget, hitType, sideHit } from '../sim/events.ts';
 import { inSight } from '../world/vision.ts';
+import { forgeContact, forgeWaveStart, sunFinish, sunStart } from './awakening-view.ts';
 import { floatText } from './float-text.ts';
 import { floatDamageText } from './float-text-logic.ts';
 import { type OnEvent, play } from './fx-play.ts';
@@ -15,12 +16,17 @@ const textSeen = (x: number, z: number): boolean => inView(x, z, FLOAT_TEXT.seen
 
 /** E.zombieHit / zombieCrit (id = hitId) and E.evaded; merged into present.ts's table. */
 export const HIT_ON: readonly [number, OnEvent][] = [
+  [E.forgeWave, forgeWaveStart],
+  [E.forgeContact, forgeContact],
+  [E.sunOrigin, sunStart],
+  [E.sunImpact, sunFinish],
   [
     E.zombieHit,
     (x, y, z, v, id) => {
       const type = hitType(id);
       play(hitFx(v, type, false), x, y, z);
-      if (PREFS.dmgText && textSeen(x, z)) floatText(x, y, z, floatDamageText(v, 'hit'), 'hit', v, type, hitTarget(id));
+      if (PREFS.dmgText && textSeen(x, z))
+        floatText(x, y, z, floatDamageText(v, 'hit'), 'hit', v, type, hitTarget(id), sideHit(id));
     },
   ],
   [

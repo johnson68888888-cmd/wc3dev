@@ -15,7 +15,7 @@ import { pickAffix, rollAffix } from './affix-roll.ts';
 import { ensureHoles, jewelStats } from './gems.ts';
 import { affixPool, dropBases, heroBase, shopDef } from './pools.ts';
 import { type SkillAffix, skillRoll } from './skill-gear.ts';
-import { effective, slotLevel, tierValue } from './upgrade.ts';
+import { effective, scalesWithBlow, slotLevel, tierValue } from './upgrade.ts';
 
 /** A rolled affix: its key, value (rate: fraction off the seconds per shot) and tier (1 best, AFFIX_TIERS; absent on
  *  affixes that do not roll by tier: devoured or legacy ones). */
@@ -231,7 +231,7 @@ export function gearStats(g: Gear): GearStats {
   jewelStats(g, b);
   b.dmg += growthDmg(g);
   if (g.shop) addShop(b, g.shop);
-  for (const [i, a] of g.aff.entries()) addAffix(b, a.k, effectiveValue(g, a, i));
+  for (const [i, a] of g.aff.entries()) if (!scalesWithBlow(g, a)) addAffix(b, a.k, effectiveValue(g, a, i));
   g.ate?.forEach((a, i) => {
     addAffix(b, a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v);
   });

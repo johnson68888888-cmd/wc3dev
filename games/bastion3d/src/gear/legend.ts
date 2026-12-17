@@ -119,10 +119,18 @@ export function heroSkillMul(): number {
 }
 
 /** Damages zombie i for the hero by an atk hit (skills, lightning: no armor); a kill counts for it. */
-export function heroHit(i: number, dmg: number, atk: AtkType, noBoon = false, fire = false, summon = false): void {
+export function heroHit(
+  i: number,
+  dmg: number,
+  atk: AtkType,
+  noBoon = false,
+  fire = false,
+  summon = false,
+  side = false,
+): void {
   setSrc(SRC.skill);
   const scaled = noBoon ? dmg : dmg * heroSkillMul();
-  if (zDamage(i, winterHit(i, scaled, summon), atk, false, true, fire)) heroKill(i);
+  if (zDamage(i, winterHit(i, scaled, summon), atk, false, true, fire, side)) heroKill(i);
 }
 
 // chain lightning scan: module-level visitor and scratch, no closure or array per shot

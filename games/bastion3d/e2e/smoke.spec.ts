@@ -13,6 +13,7 @@ import {
   watchErrors,
 } from '../../../e2e-utils.ts';
 import { UPGRADE } from '../src/data/forge.ts';
+import { Q } from '../src/data/quality.ts';
 import { ZSTATE } from '../src/zombies/zombies.ts';
 import { select } from './ui-scenes.ts';
 import { classicMap, ev } from './view.ts';
@@ -42,6 +43,7 @@ test.describe('budget', () => {
     expect(await addHorde(page, 3200)).toBeGreaterThan(3400);
     await expectInBudget(page, LOW_BUDGET);
     if (process.env.PERF) {
+      await liveAwakening(page);
       await select(page, '[d.heroUnit()]');
       await expect(page.locator('#sel .portrait canvas')).toBeVisible();
       await expectInBudget(page, LOW_BUDGET);
@@ -52,6 +54,22 @@ test.describe('budget', () => {
     expect(errors).toEqual([]);
   });
 });
+
+/** Exercise the real contact surface during the full siege, not just the idle armour. */
+async function liveAwakening(page: Page): Promise<void> {
+  await page.evaluate((quality) => {
+    const d = (window as unknown as { __dbg: SiegeDbg }).__dbg;
+    d.G.hero.items[0] = { base: 'hammer', q: quality, lv: 8, aff: [] };
+    const s = d.heroUnit();
+    if (!s) throw new Error('missing guard');
+    for (const dx of [-1, 0, 1]) {
+      const j = d.zSpawn(0, s.x + dx, s.z + 1.35, true);
+      d.Z.stun[j] = d.Z.stunFull[j] = 30;
+      d.Z.hp[j] = d.Z.mhp[j] = 50000;
+    }
+  }, Q.purple);
+  await page.waitForFunction("window.__dbg.scene.getObjectByName('Aftershock')?.visible", null, { timeout: 20000 });
+}
 
 /** New game: 60 buildings in rings around the keep, 30 soldiers and an iron guard, 300 zombies and the boss closing
  *  in (~120 calls). */
@@ -117,13 +135,16 @@ interface SiegeDbg {
   placeBuilding(key: string, x: number, z: number, instant: boolean): void;
   uSpawn(key: string, x: number, z: number): unknown;
   heroSpawned(s: unknown): void;
-  heroUnit(): { def: { key: string } } | undefined;
+  heroUnit(): { x: number; z: number; def: { key: string } } | undefined;
   guardFx: { ward: { visible: boolean }; aura: { visible: boolean } };
   glbHeroState(key: string): { shown: boolean; count: number } | null;
   zSpawn(type: number, x: number, z: number, active: boolean): number;
   BLD: unknown[];
-  G: { bossId: number; hero: { upgrades: Record<string, number[]>; st: { bulwark: number; unbowed: number } } };
-  Z: { n: number; id: Int32Array };
+  G: {
+    bossId: number;
+    hero: { items: unknown[]; upgrades: Record<string, number[]>; st: { bulwark: number; unbowed: number } };
+  };
+  Z: { n: number; id: Int32Array; stun: Float32Array; stunFull: Float32Array; hp: Float32Array; mhp: Float32Array };
 }
 
 test('asks for a newer browser when WebGPU is missing', ({ page }) => expectNoWebGPUMessage(page, 'bastion3d'));

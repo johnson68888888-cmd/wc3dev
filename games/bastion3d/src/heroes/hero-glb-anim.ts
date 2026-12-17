@@ -73,7 +73,12 @@ function attackTime(c: Ctx, k: HeroGlbIn, dt: number): number {
   const rate = Math.max(A.minRate, k.rate);
   if (c.spec.name === 'ranger' && k.shotT === 0) return A.hit;
   const per = d / rate;
-  if (c.spec.name === 'blademaster' || c.spec.name === 'frost-knight') {
+  if (
+    c.spec.name === 'iron-guard' ||
+    c.spec.name === 'ranger' ||
+    c.spec.name === 'blademaster' ||
+    c.spec.name === 'frost-knight'
+  ) {
     const age = k.shotT < rate * 0.5 ? k.shotT : -Math.max(0, k.cd);
     const clock = A.hit + age * per;
     return k.shotT >= rate ? Math.max(0, clock) : (clock + d) % d;

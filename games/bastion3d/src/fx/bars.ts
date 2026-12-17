@@ -15,6 +15,7 @@ import { flightHeight, flightProgress, flightSlope, shownProgress } from '../uni
 import { directFlight, PERCH_SOURCE, RAY, shotKind } from '../units/proj-store.ts';
 import { P, PROJ_MAX } from '../units/projectiles.ts';
 import { groundY } from '../world/heights.ts';
+import { sunFlight } from './awakening-arrows.ts';
 import { drawLines } from './line-impact.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
@@ -104,6 +105,8 @@ function locate(i: number, dx: number, dy: number, dz: number, a: number, held: 
   tip.t = t;
 }
 
+const burning = (i: number): boolean =>
+  P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && P.atk[i] === MAGIC_ATK);
 /** Draws every projectile along its last step (arrows), as a tumbling boulder (catapult) or a burning pot (firebearer),
  *  extrapolated by `a` (loop alpha) so it lands on time. */
 export function projView(a: number): void {
@@ -121,7 +124,8 @@ export function projView(a: number): void {
     const dz = P.tz[i] - P.sz[i];
     locate(i, dx, dy, dz, a, inKnell(field, P.x[i], P.z[i]));
     const { t, x, y, z } = tip;
-    const fire = P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && P.atk[i] === MAGIC_ATK);
+    if (sunFlight(i, t, dx, dy, dz)) continue;
+    const fire = burning(i);
     if (fire || !P.rock[i]) trace(i, t, x, y, z, dy, fire);
     if (fire) setInstance(firePotMesh, nf++, x, y, z, t * 14, P.scale[i]);
     else if (P.rock[i] === 1) setInstance(rockMesh, nr++, x, y, z, t * 12, P.scale[i]);

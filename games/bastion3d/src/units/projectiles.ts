@@ -1,6 +1,7 @@
 // Projectiles (arrows, ballista bolts, catapult stones): flight toward a zombie, hit or splash on arrival. Sim only.
 
 import { hypot, lerp } from '@wc3dev/core';
+import { SUN_ARROW } from '../data/awakening.ts';
 import { BOON_VAL } from '../data/boons.ts';
 import { ATTACK_TYPES, type AtkType, highGroundMul, SPELL_ATK } from '../data/damage.ts';
 import { FLIGHT } from '../data/game.ts';
@@ -58,6 +59,7 @@ export function fireProj(
   own = -1,
   crit = false,
   f: number = own >= 0 ? SOL[own].f : HUMAN,
+  sun = 0,
 ): void {
   const i = P.add();
   if (i < 0) return;
@@ -65,6 +67,7 @@ export function fireProj(
   P.zid[i] = Z.id[zi];
   P.tk[i] = TK.zombie;
   launch(i, sx, sy, sz, Z.x[zi], Z.z[zi], dmg, atk, o, own, crit, f);
+  P.sun[i] = sun;
 }
 
 /** Moves projectile i one step; true when it arrived. */
@@ -147,6 +150,7 @@ function explode(i: number, x: number, z: number, splash: number): boolean {
 
 // A point-blank shot can be removed on its firing tick. Preserve that segment for the presenter.
 function shortFlight(i: number): void {
+  if (P.sun[i]) return;
   const kind = shotKind(i);
   if (kind) {
     EV.emit(E.rayStart, P.sx[i], P.sy[i], P.sz[i], P.tk[i] === TK.zombie ? P.zid[i] : -1, kind);
@@ -194,7 +198,19 @@ function land(i: number): void {
   }
   if (target(i) < 0 || zDodges(P.zi[i])) return;
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
-  strike(P.zi[i], P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType, P.crit[i] === 1, s?.id === P.oid[i] ? s : undefined);
+  const sun = P.sun[i];
+  if (sun) {
+    EV.emit(E.sunOrigin, P.sx[i], P.sy[i], P.sz[i], P.arc[i], sun);
+    EV.emit(E.sunImpact, P.x[i], P.y[i], P.z[i], P.crit[i], sun);
+  }
+  strike(
+    P.zi[i],
+    P.dmg[i],
+    ATTACK_TYPES[P.atk[i]] as AtkType,
+    P.crit[i] === 1,
+    s?.id === P.oid[i] ? s : undefined,
+    sun > SUN_ARROW.main,
+  );
 }
 
 /** A tower arrow or ballista bolt hit zombie zi: the towerBolt boon may chain lightning from it. */
@@ -206,10 +222,17 @@ function buildingHit(zi: number): void {
 }
 
 /** Soldier s's atk shot or blow hits zombie zi: a kill counts for s; applies boons and hero legend effects. */
-export function strike(zi: number, dmg: number, atk: AtkType, crit: boolean, s: Soldier | undefined): void {
+export function strike(
+  zi: number,
+  dmg: number,
+  atk: AtkType,
+  crit: boolean,
+  s: Soldier | undefined,
+  side = false,
+): void {
   if (s) setSrc(s.def.hero ? SRC.hero : SRC.soldier);
   const hit = s?.def.hero || s?.def.summon ? winterHit(zi, dmg, s.def.summon) : dmg;
-  const kill = zDamage(zi, hit, atk, crit);
+  const kill = zDamage(zi, hit, atk, crit, false, false, side);
   if (!kill && boonCount('frostArrows') > 0) zStatusAdd(zi, 'slow', BOON_VAL.frostArrows.dur);
   if (!s) {
     buildingHit(zi);

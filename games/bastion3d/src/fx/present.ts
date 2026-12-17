@@ -1,5 +1,4 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
-
 import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
 import { Snd } from '../audio/sound.ts';
@@ -42,6 +41,7 @@ import { treeRegrow } from '../trees/tree-regrow-view.ts';
 import { UNIT_KEYS } from '../units/units.ts';
 import { eliteCount, hasChampion } from '../weather/night.ts';
 import { cellX, cellZ } from '../world/grid.ts';
+import { clearAwakening } from './awakening-view.ts';
 import { fxDecal } from './blood-view.ts';
 import { clearVerses, keepVerse } from './father-rites.ts';
 import { clearImpacts } from './fx.ts';
@@ -81,7 +81,6 @@ import { clearStrikes, strikeFx } from './siege-strokes.ts';
 
 let lastRiseMsg = -99;
 let wallDust = 0;
-
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 const ON: OnEvent[] = [];
 for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...WC3_ON, ...RANK_ON, ...HIT_ON, ...MAP_ON, ...BUILDING_ON]) ON[k] = fn;
@@ -231,7 +230,6 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
   const cc = BLD.find((b) => b.def.key === 'cc');
   if (cc) play(EVENT_FX.ccFall, cc.x, 0, cc.z);
 };
-
 ON[E.campCleared] = (x, _y, z, gold, k) => {
   play(EVENT_FX.campCleared, x, 0, z);
   const T = CAMPS.tiers[G.camps[k]?.tier ?? 0];
@@ -283,6 +281,7 @@ export function presentReset(): void {
   hitstopReset();
   clearImpacts();
   clearShortShots();
+  clearAwakening();
   clearLines();
   clearVerses();
   clearStrikes();

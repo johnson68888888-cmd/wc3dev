@@ -7,10 +7,10 @@ import type { ForgePen } from './forge-pen.ts';
 export function bloodSwords(p: ForgePen, side: number, k: number): void {
   for (let j = 0; j < 2; j++) {
     const phase = p.time * 2.46 + j * 1.57;
-    const a = 0.11 + 0.21 * j + p.hit * 0.34 + 0.043 * Math.sin(phase);
+    const a = 0.11 + 0.21 * j + p.hit * 0.53 + 0.043 * Math.sin(phase);
     const s = Math.sin(a);
     const c = Math.cos(a);
-    const x = 0.63 + 0.34 * j + 0.22 * p.hit;
+    const x = 0.63 + 0.34 * j + 0.28 * p.hit;
     const y = 0.29 - j * 0.32 + 0.073 * Math.cos(phase);
     const z = -0.33 + j * 0.071;
     const len = 1.18 - j * 0.29;
@@ -88,17 +88,7 @@ export function groundMist(p: ForgePen, side: number, k: number): void {
       const y = 0.074 + (1 - u) ** 2 * (0.77 - 0.125 * j) + 0.046 * Math.sin(wave);
       const z = -0.178 - u * (0.55 - j * 0.21) + drift;
       const r = (0.128 + 0.134 * u) * Math.sin(u * Math.PI);
-      p.row(
-        !i,
-        x,
-        y,
-        z,
-        side * r * (1 - u),
-        r * u,
-        r * 0.48,
-        INK.vapor,
-        k * (0.37 + 0.19 * Math.sin(wave) + 0.21 * p.hit),
-      );
+      p.row(!i, x, y, z, side * r * (1 - u), r * u, r * 0.48, INK.vapor, k * (0.36 + 0.21 * p.hit));
     }
   }
   for (let i = 0; i < 8; i++) {

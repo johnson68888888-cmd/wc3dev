@@ -10,6 +10,7 @@ import type { Building } from '../buildings/buildings.ts';
 import { garrisonRender } from '../buildings/garrison-view.ts';
 import { rallyFlags } from '../buildings/rally-view.ts';
 import type { CrowdKey } from '../data/hero-glb.ts';
+import { GLB_HEROES } from '../data/hero-glb.ts';
 import { POSE_BLEND, SOL_FLINCH, SOL_STYLE } from '../data/pose.ts';
 import { SUMMON_FX } from '../data/summon-fx.ts';
 import type { UnitKey } from '../data/units.ts';
@@ -258,6 +259,12 @@ function crowdDraw(
   cr.add();
 }
 
+function barHeight(s: Soldier): number {
+  const key = s.def.key;
+  return key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking'
+    ? GLB_HEROES[key].perSc * s.def.sc + 0.49
+    : UNIT_VIEW.barY;
+}
 function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean): void {
   const recoil = updateBlend(s, dt, lag);
   const x = lerp(s.px, s.x, a);
@@ -277,6 +284,6 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   if (!s.alive || sunk) return;
   footstep(s, x, z);
   if (PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp))
-    hpPush(x, y + UNIT_VIEW.barY, z, UNIT_VIEW.barW, s.hp / s.def.hp);
+    hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);
   if (sel.units.has(s)) ring(x, z, 1, ringKind(s));
 }

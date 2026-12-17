@@ -22,6 +22,7 @@ interface Label extends FloatSlot {
   el: HTMLElement;
   y: number;
   life: number;
+  side: boolean;
   /** damage summed over the merged hits */
   v: number;
   shown: FloatShown;
@@ -48,6 +49,7 @@ function label(): Label {
       z: 0,
       age: 0,
       life: 0,
+      side: false,
       v: 0,
       slot: 0,
       shown: { x: Number.NaN, y: Number.NaN, op: Number.NaN },
@@ -65,7 +67,7 @@ function paint(l: Label, type: number | undefined): void {
     l.el.style.removeProperty('--s');
   } else {
     l.el.style.setProperty('--c', floatColor(type));
-    l.el.style.setProperty('--s', `${floatScale(l.v, type)}`);
+    l.el.style.setProperty('--s', `${floatScale(l.v, type) * (l.side ? 0.65 : l.kind === 'crit' ? 0.8 : 1)}`);
   }
 }
 
@@ -79,13 +81,15 @@ export function floatText(
   kind: FloatKind,
   v = 0,
   type?: number,
-  key = -1,
+  target = -1,
+  side = false,
 ): void {
+  const key = side ? target * 2 + 1 : target * 2;
   const m = type === undefined ? -1 : floatMergeInto(pool, key, kind);
   if (m >= 0) {
     const l = pool[m];
     l.v += v;
-    l.life = Math.max(l.life, l.age + floatLife(kind));
+    l.life = Math.max(l.life, l.age + (side ? 0.43 : floatLife(kind)));
     l.el.textContent = floatDamageText(l.v, kind);
     paint(l, type);
     return;
@@ -93,6 +97,7 @@ export function floatText(
   const slot = floatFreeSlot(pool, x, z);
   const l = label();
   l.live = true;
+  l.side = side;
   l.key = key;
   l.kind = kind;
   l.slot = slot;
@@ -100,7 +105,7 @@ export function floatText(
   l.y = y + FLOAT_TEXT.y;
   l.z = z;
   l.age = 0;
-  l.life = floatLife(kind);
+  l.life = side ? 0.43 : floatLife(kind);
   l.v = v;
   l.shown.x = Number.NaN;
   l.shown.y = Number.NaN;

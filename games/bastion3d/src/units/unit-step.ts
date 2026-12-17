@@ -4,12 +4,14 @@ import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { targetable } from '../buildings/detect.ts';
 import { trainStep } from '../buildings/train.ts';
+import { SUN_ARROW } from '../data/awakening.ts';
 import { SETS } from '../data/sets.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
 import { auraShot } from '../gear/legend.ts';
 import { setPieces } from '../gear/sets.ts';
-import { meleeHeroHit, multiShot } from '../heroes/blade-skills.ts';
+import { multiShot, waveStep, weaponReady, weaponWave } from '../heroes/awakening.ts';
+import { meleeHeroHit } from '../heroes/blade-skills.ts';
 import { ghoulClaw, ghoulRising } from '../heroes/ghouls.ts';
 import { heroStep } from '../heroes/hero.ts';
 import { autocastStep } from '../heroes/hero-autocast.ts';
@@ -54,6 +56,7 @@ export function uUpdate(dt: number): void {
   heroStep();
   skillStep(dt);
   if (!inStasis(field, SOL[G.hero.slot])) autocastStep();
+  waveStep();
   trainStep(dt);
 }
 
@@ -179,9 +182,10 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   const p = fieldRelease(s);
   const o = fieldShot(s.def.key);
   const r = rollShot(s);
-  fireProj(p.x, p.y, p.z, zi, r.dmg, s.def.atkType, o, s.slot, r.crit);
+  const awake = s.def.hero === true && weaponReady();
+  fireProj(p.x, p.y, p.z, zi, r.dmg, s.def.atkType, o, s.slot, r.crit, s.f, awake ? SUN_ARROW.main : 0);
   if (s.def.hero) {
-    multiShot(s, p.x, p.y, p.z, zi, r.dmg);
+    multiShot(s, p.x, p.y, p.z, zi, r.dmg, awake);
     if (r.crit) huntShot(s, p.x, p.y, p.z, zi, r.dmg);
   }
 }
@@ -193,6 +197,7 @@ function blow(s: Soldier, zi: number): void {
   if (s.def.summon) ghoulClaw(zi);
   if (!s.def.hero) return;
   if (r.crit) huntShot(s, s.x, SOLDIER.shotY, s.z, zi, r.dmg);
+  weaponWave(s, zi, r.dmg, r.crit);
   cleave(zi, r.dmg);
   meleeHeroHit(zi, r.dmg, ww);
   frostmourneProc(s, zi);

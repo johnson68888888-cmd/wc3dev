@@ -4,7 +4,7 @@ import { PREFS } from '../app/prefs.ts';
 import { FORGE_ART, FORGE_LIGHT } from '../data/forge-art.ts';
 import type { HeroKind } from '../data/hero.ts';
 import type { GlbHeroKey } from '../data/hero-glb.ts';
-import { GLB_HEROES } from '../data/hero-glb.ts';
+import { chargeWeapon } from '../fx/awakening-arrows.ts';
 import { FX } from '../fx/particles.ts';
 import { camera } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
@@ -15,7 +15,6 @@ import { ForgePower, signature } from './forge-power.ts';
 import { forgeWeapon, shieldLight } from './forge-weapon.ts';
 import { pinions } from './forge-wings.ts';
 import { guardian } from './frost-guardian.ts';
-import { frostSweep } from './frost-sweep.ts';
 import { FrostTrace } from './frost-trace.ts';
 
 import type { HeroGlbAnim } from './hero-glb-anim.ts';
@@ -109,7 +108,7 @@ function cloak(p: ForgePen, k: HeroKind, root: THREE.Object3D, s: Sockets, glow:
 function armour(p: ForgePen, k: HeroKind, root: THREE.Object3D, s: Sockets, b: number): void {
   const glow = signature(b);
   if (glow > 0) cloak(p, k, root, s, glow);
-  if (!p.tick) return;
+  if (!p.tick || (k === 'lichking' && !p.hit)) return;
   p.place(root);
   const a = p.time * 43.71;
   const d = 0.28 + 0.18 * Math.sin(p.time * 21.3);
@@ -125,15 +124,28 @@ function weaponLight(p: ForgePen, k: HeroKind, s: Sockets, w: number): void {
   forgeWeapon[k](p, strength + (1 - strength) * p.hit * w);
 }
 
-function frostStrike(p: ForgePen, root: THREE.Object3D, power: ForgePower, anim: HeroGlbAnim): void {
+function frostStrike(
+  p: ForgePen,
+  root: THREE.Object3D,
+  power: ForgePower,
+  anim: HeroGlbAnim,
+  neck: THREE.Object3D,
+): void {
   const suitPower = signature(power.suit);
-  if (suitPower) guardian(p, root, suitPower, anim);
-  else if (anim.cur === anim.idx.Attack)
-    frostSweep(
-      root.matrixWorld,
-      anim.t[anim.cur] - GLB_HEROES.lichking.attack.hit,
-      signature(power.weapon) * anim.w[0][anim.cur],
-    );
+  if (suitPower) guardian(p, root, suitPower, anim, neck, true);
+  else if (signature(power.weapon) && anim.cur === anim.idx.Attack)
+    guardian(p, root, signature(power.weapon) * anim.w[0][anim.cur], anim, neck, false);
+}
+function shadowArmour(color: THREE.Color, suit: Channel[], active: boolean): void {
+  color.setHex(active ? 0x9681ff : 0x45ccff);
+  for (const b of suit) b.m.color.setHex(active ? 0xb6a8ce : 0xffffff);
+}
+function backView(k: HeroKind, root: THREE.Object3D): boolean {
+  const e = root.matrixWorld.elements;
+  return (
+    (k === 'watcher' || k === 'lichking') &&
+    (camera.position.x - e[12]) * e[8] + (camera.position.z - e[14]) * e[10] < 0
+  );
 }
 export function forgeLook(
   key: GlbHeroKey,
@@ -167,15 +179,14 @@ export function forgeLook(
     surfaces(k, s.head, suit, blade, power, p);
     for (const g of guard) g.light.set(signature(power.suit) * (0.085 + 0.14 * flare), 0, 1.4, 0);
     // The weapon and mantle share a transparent batch. Paint the farther accent first.
-    const e = root.matrixWorld.elements;
-    const behind =
-      (k === 'watcher' || k === 'lichking') &&
-      (camera.position.x - e[12]) * e[8] + (camera.position.z - e[14]) * e[10] < 0;
+    const behind = backView(k, root);
     if (behind) weaponLight(p, k, s, power.weapon);
     if (power.suit > 0) armour(p, k, root, s, power.suit);
     if (!behind) weaponLight(p, k, s, power.weapon);
+    if (signature(power.weapon)) chargeWeapon(k, s.grip, anim.cur === anim.idx.Attack);
     if (trace) {
-      frostStrike(p, root, power, anim);
+      shadowArmour(color, suit, signature(power.suit) > 0);
+      frostStrike(p, root, power, anim, s.neck);
       const force = signature(power.weapon) * flare;
       trace.sample(s.grip.matrixWorld, p.time, force > 0);
       frostArc(trace, p, force);

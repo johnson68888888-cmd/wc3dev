@@ -20,6 +20,7 @@ import * as T from 'three/webgpu';
 function polish(
   m: T.MeshStandardNodeMaterial,
   seed: FxIn['seed'],
+  t: FxIn['t'],
   surface: T.Node<'vec3'>,
   glow: T.Node<'vec3'>,
 ): void {
@@ -31,9 +32,29 @@ function polish(
   const gilding = mix(vec3(0.65, 0.78, 0.91), vec3(1, 0.48, 0.064), gilt);
   const rim = abs(dot(normalView, positionViewDirection)).oneMinus().saturate().pow(2.1);
   const reflection = exp(abs(normalView.y.sub(0.4)).mul(-10)).add(rim.mul(0.59));
-  m.colorNode = mix(surface, gilding, silver);
-  m.emissiveNode = mix(glow, gilding.mul(reflection.mul(1.95).add(0.095)), silver);
-  m.metalnessNode = silver.mul(0.42).add(0.45);
+  // Keep arrows and ice on the same lit pipeline as other relics. Their seed bands start at 12 and 16.
+  const frost = step(11.5, seed);
+  const arrow = step(15.5, seed);
+  const p = positionGeometry;
+  const steel = mix(vec3(0.37, 0.119, 0.025), vec3(1, 0.76, 0.37), abs(p.x).mul(8).saturate());
+  const stripeLight = exp(abs(p.z.sub(0.74)).mul(-29)).add(exp(abs(p.x).mul(-48)));
+  const ice = mix(vec3(0.002, 0.01, 0.068), vec3(0.01, 0.166, 0.48), p.y.saturate());
+  const sparkle = exp(normalView.x.add(normalView.y.mul(0.45)).sub(0.12).abs().mul(-12));
+  const edge = exp(abs(p.y.sub(1)).mul(-11))
+    .add(rim.mul(0.71))
+    .add(sparkle.mul(0.34));
+  const snow = ice
+    .mul(1.3)
+    .add(vec3(0.37, 0.91, 1.75).mul(edge))
+    .add(glow.mul(0.09));
+  const ember = steel.mul(stripeLight.mul(1.68).add(0.13));
+  m.colorNode = mix(mix(surface, gilding, silver), mix(ice, steel, arrow), frost);
+  m.emissiveNode = mix(
+    mix(glow, gilding.mul(reflection.mul(1.95).add(0.095)), silver),
+    mix(snow, ember, arrow).mul(t),
+    frost,
+  );
+  m.metalnessNode = silver.mul(0.42).add(0.45).sub(frost.sub(arrow).mul(0.35));
   m.roughnessNode = silver.mul(-0.15).add(0.34);
 }
 
@@ -76,6 +97,7 @@ export function relicSurface({ t, seed }: FxIn): T.MeshStandardNodeMaterial {
   polish(
     m,
     seed,
+    t,
     mix(surface, vec3(0.33, 0.15, 0.024), aureate),
     mix(lit, vec3(1.44, 0.76, 0.21).mul(shine).mul(t), aureate),
   );

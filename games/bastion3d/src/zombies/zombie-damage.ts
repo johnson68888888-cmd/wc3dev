@@ -32,7 +32,15 @@ export function zDodges(i: number): boolean {
   return true;
 }
 /** Damages zombie i by an atk hit × its armor-type multiplier, cut by armor unless `spell`. Returns if it died. */
-export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spell = false, fire = false): boolean {
+export function zDamage(
+  i: number,
+  raw: number,
+  atk: AtkType,
+  crit = false,
+  spell = false,
+  fire = false,
+  side = false,
+): boolean {
   if (i < 0 || i >= Z.n || Z.state[i] === ZSTATE.dying) return false;
   const type = Z.type[i];
   const dmg =
@@ -42,7 +50,7 @@ export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spel
   runDealt(dmg);
   Z.hitT[i] = G.time;
   if (Z.state[i] === ZSTATE.dormant) zWake(i);
-  EV.emit(crit ? E.zombieCrit : E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, hitId(Z.id[i], type));
+  EV.emit(crit ? E.zombieCrit : E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, hitId(Z.id[i], type, side));
   if (Z.hp[i] > 0) {
     if (Z.rank[i] === ZRANK.father && before > Z.mhp[i] * HELL_FATHER.furyAt && fatherEnraged(i))
       EV.emit(E.fatherFury, Z.x[i], 0, Z.z[i]);

@@ -183,7 +183,7 @@ function fillInput(key: Key, s: Soldier, speed: number): void {
   inp.shotT = s.shotT;
   inp.cd = s.cd;
   inp.rate = s.def.rate;
-  if (key === 'blademaster' || key === 'lichking') {
+  if (key !== 'ghoul') {
     inp.rate = soldierRate(s);
     // The blow is resolved on the next whole step. Hold the contact for that tick.
     inp.cd = (Math.ceil(s.cd * ticks) - substep) / ticks;

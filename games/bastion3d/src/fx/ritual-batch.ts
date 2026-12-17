@@ -1,9 +1,11 @@
 // Frame-local pools. Every spell surface has an instance energy and colour key, without a material per actor.
+
 import { type FxIn, showInstances, uploadFirst } from '@wc3dev/render';
 import { instancedDynamicBufferAttribute } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { discGeo, pillarGeo, streakGeo } from '../heroes/skill-mats.ts';
 import { camera, scene } from '../render/render.ts';
+import { broadhead, prism, reaperGeo } from './awakening-forms.ts';
 import { bronzeHours } from './clock-case.ts';
 import { silverRound } from './metal-shot.ts';
 import { basalt, ossuary, pavise, phantomEdge, relicSurface } from './ritual-forms.ts';
@@ -73,6 +75,11 @@ class Batch {
 }
 const disc = discGeo();
 export const RITE = {
+  bed: new Batch('Aftershock', disc, RITUAL.bed, 6, 1.05),
+  vapor: new Batch('Tempered air', disc, RITUAL.vapor, 120, 1.8),
+  prism: new Batch('Frost spires', prism(), relicSurface, 160, 0),
+  reaper: new Batch('Riven air', reaperGeo(), RITUAL.reaper, 6, 1.65),
+  arrowhead: new Batch('Dawnshot', broadhead(), relicSurface, 12, 0),
   ash: new Batch('Split earth', disc, RITUAL.fissure, 16, 1),
   faults: new Batch('Faults', disc, RITUAL.faultLines, 8, 1.1),
   web: new Batch('Venom', disc, RITUAL.venom, 24, 1.2),

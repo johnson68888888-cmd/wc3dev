@@ -1,12 +1,14 @@
 // 战力 (data/power.ts): a soldier's, the hero's, a zombie's (zombie-breakdown.ts) and a piece of gear's power from their
 // stats. The hero's counts its worn gear's effects and its learnt skills; a piece of gear's is what it adds to the hero
 // in its own slot. No DOM.
+import { WAVE } from '../data/awakening.ts';
 import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { POWER as P } from '../data/power.ts';
 import { SKILL_KEYS } from '../data/skills.ts';
 import type { UnitDef } from '../data/units.ts';
 import { type Gear, gearSlot } from '../gear/gear.ts';
+import { hasPowerSplash } from '../gear/upgrade.ts';
 import { type Carried, heroDef } from '../heroes/hero.ts';
 import { G } from '../sim/game-state.ts';
 import { armorCut, type Soldier } from './units.ts';
@@ -38,6 +40,7 @@ function effectPower(g: Gear): number {
 /** The hero's power, unrounded: its stats, its worn gear's effects and its learnt skill levels. */
 function heroRaw(def = heroDef()): number {
   let p = defPower(def);
+  if (def.melee && hasPowerSplash()) p += (P.dps * def.dmg * WAVE.splash * P.splashTargets) / def.rate;
   for (let s = 0; s < HERO.slots; s++) {
     const it = G.hero.items[s];
     if (typeof it === 'object' && it) p += effectPower(it);

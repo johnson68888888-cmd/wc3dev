@@ -2,6 +2,7 @@
 
 import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR, SLOT_NAME, STAT_CAP } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
+import { AWAKENING, WAVE } from '../data/awakening.ts';
 import { MAT_KEYS, MATS, type MatCost, type MatKey, UPGRADE } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import type { HeroKind } from '../data/hero.ts';
@@ -9,7 +10,7 @@ import { type ItemDef, isConsumable } from '../data/items.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
 import { jewelText } from '../gear/gems.ts';
 import { socketCount } from '../gear/jewels.ts';
-import { finalTier, slotLevel } from '../gear/upgrade.ts';
+import { effective, finalTier, scalesWithBlow, slotLevel } from '../gear/upgrade.ts';
 import { legendText } from './legend-text.ts';
 
 export { legendText } from './legend-text.ts';
@@ -202,8 +203,12 @@ function costToTop(g: Gear): MatCost {
 function affixLine(g: Gear, i: number, next: boolean, play: boolean): TipLine {
   const a = g.aff[i];
   const up = slotLevel(g);
-  let text = affixText(a.k, effectiveValue(g, a, i));
-  if (next) text += ` → ${affixNum(a.k, effectiveValue(g, a, i, up + 1))}`;
+  const scaled = `普攻伤害的 ${WAVE.splash * 100}%`;
+  let text = scalesWithBlow(g, a)
+    ? `近战溅射 ${scaled}（${SKILL.cleave.r} 米）`
+    : affixText(a.k, effectiveValue(g, a, i));
+  if (next && !scalesWithBlow(g, a))
+    text += ` → ${scalesWithBlow(g, a, up + 1) ? scaled : affixNum(a.k, effectiveValue(g, a, i, up + 1))}`;
   if (a.t) text += ` · T${finalTier(g, a)}`;
   const capped = play && (a.k === 'crit' || a.k === 'evade') && (heroDef()[a.k] ?? 0) >= STAT_CAP[a.k];
   return capped ? line('need', `${text}（英雄已到上限）`) : line(i ? 'affix' : 'stat', text);
@@ -220,6 +225,21 @@ function upCosts(g: Gear): TipLine[] {
   return [costLine(`强化到 +${up + 1}`, UPGRADE.cost[up]), costLine(`强化到 +${UPGRADE.max} 共需`, costToTop(g))];
 }
 
+function weaponLine(g: Gear, lines: TipLine[]): void {
+  if (gearSlot(g) === 0 && UPGRADE.caps[g.q] >= UPGRADE.max) {
+    const k = G.hero.kind;
+    const a = AWAKENING[k];
+    const area = k === 'watcher' ? '分射' : k === 'blademaster' ? '前方剑气' : '冲击波';
+    const active = effective(g) >= UPGRADE.max;
+    const title = `+${UPGRADE.max} ${a.name}${active ? '（已觉醒）' : ''}`;
+    lines.push(
+      line(
+        active ? 'stat' : 'flavour',
+        `${title} · ${area} ${a.r} 米内最多 ${WAVE.targets} 个额外目标，各受 ${a.pct * 100}% 普攻伤害`,
+      ),
+    );
+  }
+}
 /** g's tip: title, quality, base, slot and item level, affixes at their effective value (the main one as the base
  *  stat), special lines, price and `hint` (controls). In play (`play`): its power, and against the gear its slot
  *  holds now unless g is that gear. `upgrading` (upgrade mode): each affix after the next level and the costs. */
@@ -231,6 +251,7 @@ export function gearTip(g: Gear, hint = '', play = false, upgrading = false): It
     ...(upgrading ? upCosts(g) : [line('flavour', `穿上即生效 · 出售 ${gearSell(g)} 金`)]),
   ];
   if (play && !g.shop) lines.push(line('flavour', `部位 +${slotLevel(g)}，本件上限 +${UPGRADE.caps[g.q]}`));
+  if (play || upgrading) weaponLine(g, lines);
   if (hint) lines.push(line('flavour', hint));
   const base = GEAR[g.base];
   const sub = `${g.set ? '套装' : QUALITY[g.q].grade}${base.name} · ${SLOT_NAME[base.slot]} · 物品等级 ${g.lv}`;

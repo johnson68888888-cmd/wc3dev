@@ -1,4 +1,5 @@
 // Animated spell surfaces. Alpha consumes background light, HDR ink adds it back at the hot edges.
+
 import { TAU } from '@wc3dev/core';
 import { type FxIn, fbm, snoise, spellFamily, sstep } from '@wc3dev/render';
 import {
@@ -20,6 +21,7 @@ import {
 import type * as T from 'three/webgpu';
 import { glowLine, turnOf } from '../heroes/spell-ink.ts';
 import { GU } from '../render/uniforms.ts';
+import { bed, reaper, vapor } from './awakening-mats.ts';
 import { dial } from './hour-dial.ts';
 import { echoStart } from './strike-timing.ts';
 
@@ -227,4 +229,17 @@ function feather({ t }: FxIn): V4 {
     .add(vec3(0.21, 0.091, 0.032));
   return vec4(light.mul(mask).mul(t), mask.mul(t).mul(0.89));
 }
-export const RITUAL = spellFamily({ veil: dial, eclipse, fissure, faultLines, venom, torrent, ray, mote, feather });
+export const RITUAL = spellFamily({
+  bed,
+  vapor,
+  reaper,
+  veil: dial,
+  eclipse,
+  fissure,
+  faultLines,
+  venom,
+  torrent,
+  ray,
+  mote,
+  feather,
+});

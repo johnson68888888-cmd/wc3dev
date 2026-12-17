@@ -206,13 +206,21 @@ export const E = {
   relic: 103,
   /** inventory slot, 1 on backlash */
   blood: 104,
+  /** Origin, yaw, initial radius and signed hero index (negative on critical hits). */
+  forgeWave: 105,
+  /** Secondary contact at x,z, with direction v and hero index id. */
+  forgeContact: 106,
+  /** Adjacent launch and impact records preserve even point-blank arrows. */
+  sunOrigin: 107,
+  sunImpact: 108,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */
 const HIT_TYPES = 8;
-export const hitId = (zid: number, type: number): number => zid * HIT_TYPES + type;
+export const hitId = (zid: number, type: number, side = false): number => (2 * zid + Number(side)) * HIT_TYPES + type;
+export const sideHit = (id: number): boolean => !!(Math.floor(id / HIT_TYPES) & 1);
 export const hitType = (id: number): number => id % HIT_TYPES;
-export const hitTarget = (id: number): number => Math.floor(id / HIT_TYPES);
+export const hitTarget = (id: number): number => Math.floor(id / (2 * HIT_TYPES));
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */
 export const EV = createEvents(1024);

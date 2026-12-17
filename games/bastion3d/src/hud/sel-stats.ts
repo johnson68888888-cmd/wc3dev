@@ -1,4 +1,5 @@
 // Combat columns of the selection panel (sel-card.tsx): 攻击 / 护甲 and the stat table of a soldier or hero, a
+
 // zombie and a building. Every number comes from a stat breakdown (the sim's own modifier functions), so the white
 // value, the green or red change and the hover's source rows never need a second formula here.
 import type { OrderKind } from '@wc3dev/rts/sim';
@@ -11,11 +12,13 @@ import {
   bldTakeBreakdown,
 } from '../buildings/bld-breakdown.ts';
 import type { Building } from '../buildings/buildings.ts';
+import { WAVE } from '../data/awakening.ts';
 import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } from '../data/damage.ts';
 import { FATHER, verseAt } from '../data/father.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { GARRISON, RANKS } from '../data/units.ts';
 import { type ZombieType, ZRANK, ZT } from '../data/zombies.ts';
+import { hasPowerSplash } from '../gear/upgrade.ts';
 import { critMulOf } from '../units/combat-stats.ts';
 import { rankOf } from '../units/soldier-rank.ts';
 import {
@@ -95,6 +98,7 @@ function killsRow(s: Soldier): StatRow {
 
 function onHitLines(s: Soldier): string[] {
   const lines: string[] = [];
+  if (s.def.hero && s.def.melee && hasPowerSplash()) lines.push(`近战溅射 · 普攻伤害的 ${WAVE.splash * 100}%`);
   for (const key of ['splash', 'recovery'] as const) {
     if (!s.def[key]) continue;
     const b = onHitBreakdown(s, key);

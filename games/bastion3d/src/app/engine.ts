@@ -1,6 +1,7 @@
 // Lazily loaded 3D WebGPU engine: mounts full battlefield HUD, warms pipelines, runs sim + render loop, sets __dbg.
 import { devSnap, perfHud } from '@wc3dev/devtools';
 import { loadImage, runFrames, warmUp } from '@wc3dev/render';
+import { drawAwakening } from '../fx/awakening-view.ts';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from '../fx/bars.ts';
 import { stepFx } from '../fx/fx.ts';
 import { finishRites } from '../fx/ritual-batch.ts';
@@ -127,7 +128,6 @@ const liveSpeed = (): number =>
     over: G.over,
     replay: SESSION.replay,
   });
-
 function renderFrame(rdt: number, hs = 1): void {
   frameDomBegin();
   const a = SESSION.started ? loop.alpha : 1;
@@ -153,6 +153,7 @@ function renderFrame(rdt: number, hs = 1): void {
   bRenderBars();
   bView(gdt);
   projView(a);
+  drawAwakening(a / SIM_HZ);
   finishRites();
   flushStrikes();
   hpEnd();
@@ -173,7 +174,6 @@ function renderFrame(rdt: number, hs = 1): void {
     drawPortrait(rdt);
   }
 }
-
 function frame(rdt: number): void {
   if (!SESSION.started && menuOpen.value && !SHOWCASE && !TEST) return;
   if (worldBuilding()) return;
@@ -196,7 +196,6 @@ function frame(rdt: number): void {
   perf?.span('sim', (t1 - t0) * Math.min(1, 1 / 60 / rdt));
   perf?.span('cpu render', performance.now() - t1);
 }
-
 function exposeDebug(): void {
   window.__dbg = {
     G,
@@ -246,7 +245,6 @@ function exposeDebug(): void {
     snap: (name: string) => devSnap(renderer.domElement, name),
   };
 }
-
 function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
   if (!opts.eager) return undefined;
   if (import.meta.env.MODE === 'buildings')

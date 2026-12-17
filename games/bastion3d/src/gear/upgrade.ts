@@ -20,6 +20,16 @@ export function gemFactor(g: Gear): number {
 export function finalTier(g: Gear, a: Pick<Affix, 't'>, level = slotLevel(g)): number | undefined {
   return a.t && effective(g, level) >= UPGRADE.max ? Math.max(1, a.t - 1) : a.t;
 }
+/** Only the best weapon roll converts flat cleave to a fraction of the landed blow. */
+export function scalesWithBlow(g: Gear, a: Affix, level = slotLevel(g)): boolean {
+  return a.k === 'splash' && slotOf(g.base) === 0 && finalTier(g, a, level) === 1;
+}
+export function hasPowerSplash(): boolean {
+  const g = G.hero.items[0];
+  if (!g || typeof g === 'string') return false;
+  for (let i = 0; i < g.aff.length; i++) if (scalesWithBlow(g, g.aff[i])) return true;
+  return false;
+}
 export function tierValue(g: Gear, a: Affix, level: number): number {
   const t = finalTier(g, a, level);
   if (!a.t || !t || a.t === t) return a.v;
