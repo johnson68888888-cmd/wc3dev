@@ -1,6 +1,6 @@
 // Gear instances (data/affixes.ts, data/quality.ts): rolling a dropped item, its stats, its name and price. No DOM.
 import type { Rng } from '@wc3dev/core';
-import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, type GearKey, slotOf } from '../data/affixes.ts';
+import { type AffixKey, GEAR, type GearKey, slotOf } from '../data/affixes.ts';
 import type { CurseKey } from '../data/curses.ts';
 import { UPGRADE } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
@@ -13,13 +13,16 @@ import { QUEST_KEYS, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SET_KEYS, SETS, type SetKey } from '../data/sets.ts';
 import { STONES, type StoneKey } from '../data/stones.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
+import { pickAffix, rollAffix } from './affix-roll.ts';
 import { curseRoll } from './curse-roll.ts';
 import { affixPool, dropBases, heroBase, shopDef } from './pools.ts';
 
-/** A rolled affix: its key and value (rate: fraction off the seconds per shot). */
-interface Affix {
+/** A rolled affix: its key, value (rate: fraction off the seconds per shot) and tier (1 best, AFFIX_TIERS; absent on
+ *  affixes that do not roll by tier: devoured, cursed or legacy ones). */
+export interface Affix {
   k: AffixKey;
   v: number;
+  t?: number;
 }
 /** A dropped item: base, quality (QUALITY index), item level, affixes (the main one first), an orange item's legend.
  *  Plain data (saved). */
@@ -75,14 +78,6 @@ export function shopGear(k: ItemKey): Gear {
   const d = IDEF[k];
   const base = heroBase(SHOP_BASE[d.slot ?? 'trinket']);
   return { base, q: Q.white, lv: Math.max(1, Math.round(d.gold / SHOP_LV_GOLD)), aff: [], shop: k };
-}
-
-/** The rolled value of affix k on an item of level lv and quality q; `roll` in [0, 1) picks within the spread. */
-export function affixValue(k: AffixKey, lv: number, q: number, roll: number): number {
-  const a = AFFIX[k];
-  const r = AFFIX_ROLL;
-  const v = a.base * (r.lvBase + r.lvStep * lv) * QUALITY[q].mult * (1 + r.spread * (2 * roll - 1));
-  return Math.max(a.step, Math.round(v / a.step) * a.step);
 }
 
 function pick<T>(list: readonly T[], r: Rng): T {
@@ -147,17 +142,14 @@ function socketRoll(g: Gear, r: Rng): void {
   if (g.q === Q.orange || (g.q === Q.purple && r() < STONES.purpleSocket)) g.sock = null;
 }
 
-/** An item on `base`: its main affix, then distinct random ones. */
+/** An item on `base`: its main affix (one tier better), then distinct random ones. */
 function rollOn(key: GearKey, q: number, lv: number, r: Rng): Gear {
   const base = heroBase(key);
   const g = GEAR[base];
   const main = pick(g.main, r);
-  const aff: Affix[] = [{ k: main, v: affixValue(main, lv, q, r()) }];
+  const aff: Affix[] = [rollAffix(main, q, lv, r, true)];
   const pool: AffixKey[] = affixPool(g.slot).filter((k) => k !== main);
-  for (let n = QUALITY[q].affixes; n > 0 && pool.length > 0; n--) {
-    const k = pool.splice(Math.floor(r() * pool.length), 1)[0] as AffixKey;
-    aff.push({ k, v: affixValue(k, lv, q, r()) });
-  }
+  for (let n = QUALITY[q].affixes; n > 0 && pool.length > 0; n--) aff.push(rollAffix(pickAffix(pool, r), q, lv, r));
   return { base, q, lv, aff };
 }
 
@@ -174,6 +166,11 @@ export interface GearStats {
   crit: number;
   critMul: number;
   evade: number;
+  /** attribute points; main: points of the wearer's primary attribute */
+  main: number;
+  str: number;
+  agi: number;
+  int: number;
 }
 
 function addAffix(b: GearStats, k: AffixKey, v: number): void {
@@ -189,7 +186,6 @@ export function affixMul(g: Gear): number {
   return (1 + UPGRADE.step * (g.up ?? 0)) * (g.woke ? QUESTS.mult : 1);
 }
 
-/** g's affixes (affixMul applied) and devoured ones as one stat bonus. */
 /** Adds shop item k's stats to b. */
 function addShop(b: GearStats, k: ItemKey): void {
   const d = shopDef(k);
@@ -204,6 +200,7 @@ function addShop(b: GearStats, k: ItemKey): void {
   b.evade += d.evade ?? 0;
 }
 
+/** g's affixes (affixMul applied) and devoured ones as one stat bonus. */
 export function gearStats(g: Gear): GearStats {
   const b: GearStats = {
     splash: 0,
@@ -217,6 +214,10 @@ export function gearStats(g: Gear): GearStats {
     crit: 0,
     critMul: 0,
     evade: 0,
+    main: 0,
+    str: 0,
+    agi: 0,
+    int: 0,
   };
   b.dmg += growthDmg(g);
   if (g.shop) addShop(b, g.shop);

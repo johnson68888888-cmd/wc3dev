@@ -1,33 +1,53 @@
-// Gear rolls: affix values follow item level, quality and spread; affix counts and pools per quality and kind;
-// carried gear adds its stats to the hero, crit and evasion stay under their caps.
+// Gear rolls: affix values follow item level and tier, tiers follow quality and level; affix counts and pools per
+// quality and kind; carried gear adds its stats to the hero, crit and evasion stay under their caps.
 import { rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { AFFIX, AFFIX_KEYS, AFFIX_ROLL, GEAR, SLOT_POOL, STAT_CAP } from '../data/affixes.ts';
+import { AFFIX, AFFIX_KEYS, AFFIX_ROLL, AFFIX_TIERS, GEAR, SLOT_POOL, STAT_CAP } from '../data/affixes.ts';
 import { QUALITY } from '../data/quality.ts';
 import { UDEF } from '../data/units.ts';
+import { PER_POINT } from '../data/vitals.ts';
 import { heroDef } from '../heroes/hero.ts';
+import { heroAttrs, heroPrimary } from '../heroes/hero-attrs.ts';
 import { G } from '../sim/game-state.ts';
-import { affixValue, type Gear, gearStats, rollGear } from './gear.ts';
+import { affixValue, bestTier, rollTier } from './affix-roll.ts';
+import { type Gear, gearStats, rollGear } from './gear.ts';
 
-test('affix value: base × item-level factor × quality mult, within the spread, on its step', () => {
+test('affix value: base × item-level factor × the tier range, on its step', () => {
   const r = AFFIX_ROLL;
   for (const k of AFFIX_KEYS) {
     const a = AFFIX[k];
-    for (let q = 0; q < QUALITY.length; q++)
+    AFFIX_TIERS.forEach((T, i) => {
       for (const lv of [1, 5, 10]) {
-        const mid = a.base * (r.lvBase + r.lvStep * lv) * QUALITY[q].mult;
+        const f = a.base * (r.lvBase + r.lvStep * lv);
         for (const roll of [0, 0.5, 0.999]) {
-          const v = affixValue(k, lv, q, roll);
-          expect(v).toBeGreaterThanOrEqual(Math.min(a.step, mid * (1 - r.spread)) - a.step / 2);
-          expect(v).toBeLessThanOrEqual(Math.max(a.step, mid * (1 + r.spread)) + a.step / 2);
+          const v = affixValue(k, lv, i + 1, roll);
+          expect(v).toBeGreaterThanOrEqual(Math.min(a.step, f * T.lo) - a.step / 2);
+          expect(v).toBeLessThanOrEqual(Math.max(a.step, f * T.hi) + a.step / 2);
           expect(Math.abs(v / a.step - Math.round(v / a.step))).toBeLessThan(1e-6);
         }
       }
+    });
   }
-  expect(affixValue('hp', 10, 0, 0.5) / affixValue('hp', 1, 0, 0.5)).toBeCloseTo(
+  expect(affixValue('hp', 10, 3, 0.5) / affixValue('hp', 1, 3, 0.5)).toBeCloseTo(
     (r.lvBase + 10 * r.lvStep) / (r.lvBase + r.lvStep),
     1,
   );
+});
+
+test('affix tiers: a quality never rolls below its worst tier, a level never above its best; main one better', () => {
+  for (let q = 0; q < QUALITY.length; q++)
+    for (const lv of [1, 3, 5, 8, 10]) {
+      const best = bestTier(lv);
+      expect(AFFIX_TIERS[best - 1]?.lv).toBeLessThanOrEqual(lv);
+      for (let i = 0; i < 40; i++) {
+        const t = rollTier(q, lv, rng(q * 100 + lv * 7 + i));
+        expect(t).toBeGreaterThanOrEqual(best);
+        expect(t).toBeLessThanOrEqual(Math.max(best, QUALITY[q].tier));
+        expect(rollTier(q, lv, rng(i), 1)).toBeGreaterThanOrEqual(best);
+      }
+    }
+  expect(bestTier(10)).toBe(1);
+  expect(bestTier(1)).toBe(AFFIX_TIERS.length - 1);
 });
 
 test('rolled gear: main affix from its base, then distinct affixes from its slot, as many as the quality gives', () => {
@@ -81,5 +101,25 @@ test('carried gear adds to the hero; crit and evasion stop at their caps', () =>
     ]);
   expect(heroDef().crit).toBe(STAT_CAP.crit);
   expect(heroDef().evade).toBe(STAT_CAP.evade);
+  G.hero.items.fill(null);
+});
+
+test('attribute affixes add points; main-attribute points go to the primary and grow its stats', () => {
+  G.hero.items.fill(null);
+  G.hero.level = 1;
+  G.hero.talents.fill(-1);
+  const p = heroPrimary();
+  const before = heroAttrs();
+  const d0 = heroDef();
+  G.hero.items[0] = gear([
+    { k: 'str', v: 10 },
+    { k: 'main', v: 4 },
+  ]);
+  const now = heroAttrs();
+  expect(now.str - before.str).toBe(10 + (p === 'str' ? 4 : 0));
+  expect(now[p] - before[p]).toBe(p === 'str' ? 14 : 4);
+  const d = heroDef();
+  expect(d.hp - d0.hp).toBeCloseTo((now.str - before.str) * PER_POINT.hp);
+  expect(d.dmg - d0.dmg).toBeCloseTo((now[p] - before[p]) * PER_POINT.dmg);
   G.hero.items.fill(null);
 });

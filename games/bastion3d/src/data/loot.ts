@@ -1,8 +1,10 @@
 // Drop rules: who drops gear, how often, how good, item levels, pity, pickup. Balance changes go here.
+import type { MatCost } from './forge.ts';
 import { Q } from './quality.ts';
 
-/** chance per kill, n items, item level bonus over the night, odds per quality (QUALITY order, any scale);
- *  boss: the orange gate does not apply; pity: counts toward the purple pity (LOOT.pityAfter). */
+/** chance per kill, n items, item level bonus over the night, odds per quality (QUALITY order, any scale; white
+ *  never drops); boss: the orange gate does not apply; pity: counts toward the purple pity (LOOT.pityAfter);
+ *  extra: materials into stock with each drop; miss: materials into stock when the chance misses. */
 export interface LootSource {
   chance: number;
   n: number;
@@ -10,15 +12,17 @@ export interface LootSource {
   odds: readonly [number, number, number, number, number];
   boss?: boolean;
   pity?: boolean;
+  extra?: MatCost;
+  miss?: MatCost;
 }
 const SOURCE_TABLE = {
-  walker: { chance: 0.003, n: 1, bonus: 0, odds: [70, 25, 5, 0, 0] },
-  fat: { chance: 0.03, n: 1, bonus: 0, odds: [50, 35, 13, 2, 0] },
-  camp: { chance: 0.18, n: 1, bonus: 1, odds: [30, 42, 22, 6, 0] },
-  chief: { chance: 1, n: 1, bonus: 2, odds: [0, 25, 42, 25, 8], pity: true },
-  elite: { chance: 1, n: 1, bonus: 1, odds: [0, 0, 55, 35, 10], pity: true },
-  midBoss: { chance: 1, n: 2, bonus: 2, odds: [0, 0, 15, 55, 30], boss: true },
-  king: { chance: 1, n: 3, bonus: 3, odds: [0, 0, 0, 60, 40], boss: true },
+  walker: { chance: 0.0015, n: 1, bonus: 0, odds: [0, 70, 28, 2, 0] },
+  fat: { chance: 0.015, n: 1, bonus: 0, odds: [0, 45, 45, 10, 0] },
+  camp: { chance: 0.18, n: 1, bonus: 1, odds: [0, 20, 55, 22, 3], extra: { scrap: 2 } },
+  chief: { chance: 1, n: 1, bonus: 2, odds: [0, 0, 30, 55, 15], pity: true },
+  elite: { chance: 0.25, n: 1, bonus: 1, odds: [0, 0, 50, 45, 5], miss: { scrap: 2 } },
+  midBoss: { chance: 1, n: 1, bonus: 2, odds: [0, 0, 0, 60, 40], boss: true },
+  king: { chance: 1, n: 2, bonus: 3, odds: [0, 0, 0, 40, 60], boss: true },
 } as const satisfies Record<string, LootSource>;
 export type LootSourceKey = keyof typeof SOURCE_TABLE;
 export const LOOT_SRC: Readonly<Record<LootSourceKey, LootSource>> = SOURCE_TABLE;

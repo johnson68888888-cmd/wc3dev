@@ -1,6 +1,7 @@
 // Gear affixes and gear bases: what a dropped item can roll and how strong it is. Balance changes go here.
 
-/** An affix's value at item level 10, quality ×1 (rate: fraction off the seconds per shot), and its rounding step. */
+/** An affix's value at item level 10, tier ×1 (rate: fraction off the seconds per shot), and its rounding step.
+ *  str / agi / int: hero attribute points; main: points of the wearer's primary attribute (data/vitals.ts). */
 export interface AffixDef {
   name: string;
   base: number;
@@ -18,13 +19,29 @@ const AFFIX_TABLE = {
   evade: { name: '闪避', base: 0.05, step: 0.005 },
   range: { name: '射程', base: 2, step: 0.5 },
   spd: { name: '移速', base: 0.6, step: 0.05 },
+  main: { name: '主属性', base: 5, step: 1 },
+  str: { name: '力量', base: 5, step: 1 },
+  agi: { name: '敏捷', base: 5, step: 1 },
+  int: { name: '智力', base: 5, step: 1 },
 } as const satisfies Record<string, AffixDef>;
 export type AffixKey = keyof typeof AFFIX_TABLE;
 export const AFFIX: Readonly<Record<AffixKey, AffixDef>> = AFFIX_TABLE;
 export const AFFIX_KEYS = Object.keys(AFFIX_TABLE) as AffixKey[];
 
-/** value = base × (lvBase + lvStep × item level) × quality mult × (1 ± spread) */
-export const AFFIX_ROLL = { lvBase: 0.6, lvStep: 0.1, spread: 0.15 } as const;
+/** value = base × (lvBase + lvStep × item level) × a multiplier rolled within the affix's tier (AFFIX_TIERS) */
+export const AFFIX_ROLL = { lvBase: 0.6, lvStep: 0.1 } as const;
+/** Affix tiers T1 (best) to T5, by index tier - 1: the multiplier range and the item level a tier needs. An item
+ *  rolls each affix uniformly between its quality's worst tier (QUALITY tier) and the best its level allows; the
+ *  main affix one tier better (within the level's best). */
+export const AFFIX_TIERS = [
+  { lo: 1.15, hi: 1.3, lv: 8 },
+  { lo: 1, hi: 1.15, lv: 5 },
+  { lo: 0.85, hi: 1, lv: 3 },
+  { lo: 0.7, hi: 0.85, lv: 1 },
+  { lo: 0.55, hi: 0.7, lv: 1 },
+] as const satisfies readonly { lo: number; hi: number; lv: number }[];
+/** Attribute affixes (str, agi, int) as one pool entry: the share each takes, the wearer's primary one `primary`. */
+export const ATTR_ROLL = { primary: 0.6, other: 0.2 } as const;
 /** The hero's totals of these never pass the cap, whatever it carries. */
 export const STAT_CAP = { crit: 0.6, evade: 0.4 } as const;
 
@@ -42,17 +59,17 @@ export const SLOT_NAME: Readonly<Record<GearSlot, string>> = {
 
 /** Random affixes each slot's gear may roll beside its main one (never the same affix twice on one item). */
 export const SLOT_POOL = {
-  weapon: ['dmg', 'rate', 'crit', 'critMul', 'range'],
-  offhand: ['dmg', 'hp', 'armor', 'rate', 'crit', 'evade'],
-  helm: ['hp', 'armor', 'crit', 'critMul', 'range'],
-  armor: ['hp', 'armor', 'evade', 'dmg'],
-  legs: ['hp', 'armor', 'evade', 'spd'],
-  trinket: ['dmg', 'hp', 'armor', 'rate', 'crit', 'critMul', 'evade', 'spd'],
+  weapon: ['dmg', 'rate', 'crit', 'critMul', 'range', 'main', 'str', 'agi', 'int'],
+  offhand: ['dmg', 'hp', 'armor', 'rate', 'crit', 'evade', 'str', 'agi', 'int'],
+  helm: ['hp', 'armor', 'crit', 'critMul', 'range', 'str', 'agi', 'int'],
+  armor: ['hp', 'armor', 'evade', 'dmg', 'main', 'str', 'agi', 'int'],
+  legs: ['hp', 'armor', 'evade', 'spd', 'str', 'agi', 'int'],
+  trinket: ['dmg', 'hp', 'armor', 'rate', 'crit', 'critMul', 'evade', 'spd', 'main', 'str', 'agi', 'int'],
 } as const satisfies Record<GearSlot, readonly AffixKey[]>;
 
 export const MELEE_POOL = {
-  weapon: ['dmg', 'rate', 'crit', 'critMul', 'splash', 'recovery'],
-  helm: ['hp', 'armor', 'crit', 'critMul', 'recovery'],
+  weapon: ['dmg', 'rate', 'crit', 'critMul', 'splash', 'recovery', 'main', 'str', 'agi', 'int'],
+  helm: ['hp', 'armor', 'crit', 'critMul', 'recovery', 'str', 'agi', 'int'],
 } as const satisfies Partial<Record<GearSlot, readonly AffixKey[]>>;
 
 /** A gear base: the slot it is worn in and the affixes its main one is picked from. */

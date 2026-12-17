@@ -92,7 +92,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   camSpeed: 1,
   mouseSens: 1,
   lootMin: 0,
-  lootAuto: 0,
+  lootAuto: 1,
   salvageQ: SALVAGE_BAG.maxQ,
   volMaster: 1,
   volFx: 1,
