@@ -10,6 +10,7 @@ rules gets changed. Detail rules (read the ones the change touches):
 - Flow / CI: `CONTRIBUTING.md`; systems: `docs/HANDOFF.md`; PR checklist: `docs/AUDIT.md`; open issues and
   priorities: `docs/bastion3d_review_and_roadmap.md`; state: `docs/STATUS.md` (update it only when a change makes it
   wrong)
+- Cloud Claude ↔ local Codex mailbox (Codex: check it at the start of every session): `docs/collab/README.md`
 
 ## 1. Principles
 
