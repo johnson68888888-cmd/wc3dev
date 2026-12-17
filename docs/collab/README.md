@@ -12,6 +12,7 @@
 | `docs/collab/to-codex.md` | 只有 Claude | 指令，编号 C-001 起，新的追加在最下面 |
 | `docs/collab/from-codex.md` | 只有 Codex | 回报，编号 R-001 起，新的追加在最下面；顶部一行「已处理到」 |
 | `docs/collab/shots/C-xxx/` | 只有 Codex | 某条指令的截图 |
+| `docs/collab/probes/` | 只有 Claude | AI 无界面整局探针（`.txt`，用时复制到 `games/bastion3d/src/dev/`，提交前删掉） |
 
 Codex 不改 `to-codex.md` 和本文件；Claude 不改 `from-codex.md` 和 `shots/`。对指令有疑问，写进回报，不要改指令。
 

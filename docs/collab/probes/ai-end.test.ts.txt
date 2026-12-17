@@ -1,0 +1,89 @@
+// TEMP probe (not committed): what happens after the last wave. SEEDS=1 npx vitest run src/dev/ai-end.test.ts --silent=false
+import { test } from 'vitest';
+import { playerDeputy } from '../ai/control-state.ts';
+import { HORDE_F, horde } from '../ai/horde-state.ts';
+import { bossIndex } from '../boss/boss.ts';
+import { heroUnit } from '../heroes/hero.ts';
+import { BLD } from '../buildings/buildings.ts';
+import { command } from '../sim/commands.ts';
+import { EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { newGame } from '../sim/game.ts';
+import { G, wallet } from '../sim/game-state.ts';
+import { SIM_HZ, simStep } from '../sim/sim.ts';
+import { SOL } from '../units/units.ts';
+import { cellIdx, gBlock } from '../world/grid.ts';
+import { Z, ZSTATE } from '../zombies/zombies.ts';
+
+function heroDist(n: number): string {
+  const h = heroUnit();
+  if (!h?.alive) return 'dead';
+  const b = BLD[n];
+  return b ? `${Math.round(Math.hypot(h.x - b.x, h.z - b.z))}m hp${Math.round((100 * h.hp) / h.def.hp)}` : 'home';
+}
+const seeds = (process.env.SEEDS ?? '1').split(',').map(Number);
+const STEP = Number(process.env.STEP ?? 15);
+
+test('end', () => {
+  for (const seed of seeds) {
+    newGame(3, seed);
+    command({ t: 'deputy', level: 4, style: 'balanced' });
+    const seen = new WeakSet<object>();
+    let bought = 0;
+    const rows: string[] = [];
+    for (let t = 0; t < 2400 && !G.over; t++) {
+      for (let k = 0; k < SIM_HZ; k++) {
+        simStep(1 / SIM_HZ);
+        EV.clear();
+        for (const q of G.spawnQ)
+          if (q.at !== undefined && !seen.has(q)) {
+            seen.add(q);
+            bought++;
+          }
+      }
+      const hit = BLD.some((b) => b.alive && b.f === HORDE_F && G.time - b.hitT < 10);
+      const pushing = !!playerDeputy().army?.push && (playerDeputy().army?.nest ?? -1) >= 0;
+      if (G.wave < G.rules.waves || t % STEP) continue;
+      if ((hit || pushing) && G.wave < G.rules.waves && t % 10) continue;
+      const nests = BLD.filter((b) => b.alive && b.f === HORDE_F && b.def.terr > 0)
+        .map(
+          (b) =>
+            `${b.def.key[0]}${Math.round((100 * b.hp) / b.mhp)}${G.time - b.hitT < 20 ? '!' : ''}${b.seen ? '' : '?'}`,
+        )
+        .join(' ');
+      let zs = 0;
+      let mar = 0;
+      let tagged = 0;
+      for (let i = 0; i < Z.n; i++) {
+        if (Z.f[i] !== HORDE_F || Z.state[i] === ZSTATE.dying) continue;
+        zs++;
+        if (Z.wave[i] > 0) tagged++;
+        const q = Z.sq[i] > 0 ? horde()?.sq[Z.sq[i] - 1] : undefined;
+        if (q && q.nest !== undefined && !q.hold) mar++;
+      }
+      let sol = 0;
+      const pn = BLD[playerDeputy().army?.nest ?? -1];
+      const near = [0, 0, 0];
+      for (const s of SOL)
+        if (s.alive && s.f === HUMAN && !s.def.hero) {
+          sol++;
+          if (pn) near[Math.min(2, Math.floor(Math.hypot(s.x - pn.x, s.z - pn.z) / 15))]++;
+        }
+      const a = playerDeputy().army;
+      const bi = bossIndex();
+      rows.push(
+        `t${t} w${G.wave} ${G.night ? 'N' : 'D'} nests[${nests}] king ${bi >= 0 && Z.state[bi] !== ZSTATE.dying ? 'up' : '-'} ` +
+          `ess ${Math.round(wallet(HORDE_F).essence)} bought ${bought} hz ${zs} tag ${tagged} mar ${mar} sol ${sol} [${near.join('/')}] push ${a?.push ? a.nest : '-'} hero ${heroDist(a?.push ? a.nest : -1)}`,
+      );
+      bought = 0;
+    }
+    if (!G.over)
+      for (let i = 0; i < Z.n; i++)
+        if (Z.wave[i] > 0 && Z.state[i] !== ZSTATE.dying)
+          console.log(
+            `left z${i} x${Z.x[i].toFixed(0)} z${Z.z[i].toFixed(0)} st${Z.state[i]} sq${Z.sq[i]} tgt${Z.tgt[i]} type${Z.type[i]} wave${Z.wave[i]} v${Z.vx[i].toFixed(2)},${Z.vz[i].toFixed(2)} sq ${JSON.stringify(horde()?.sq[Z.sq[i] - 1])} blk ${gBlock[cellIdx(Z.x[i], Z.z[i])]} nsq ${horde()?.sq.length}`,
+          );
+    console.log(`== seed ${seed} ${G.over ? (G.won ? 'won' : 'lost') : 'timeout'} t ${G.time.toFixed(0)}`);
+    for (const r of rows) console.log(r);
+  }
+}, 3_600_000);
