@@ -147,7 +147,7 @@ export function BuildingsPanel({ bs }: { bs: readonly Building[] }): JSX.Element
   for (const b of bs) cellList.push(buildingCell(b));
   const key = activeKey();
   const first = bs.find((b) => b.def.key === key) ?? bs[0];
-  return <GroupPanel noun="座建筑" cells={cellList} rows={buildingCombat(first).rows} />;
+  return <GroupPanel cells={cellList} rows={buildingCombat(first).rows} />;
 }
 
 export function SelPanel(): JSX.Element {

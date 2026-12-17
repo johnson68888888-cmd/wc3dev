@@ -156,7 +156,7 @@ const kindCount = new Map<UnitDef | BuildingDef, number>();
 
 /** Several soldiers or buildings: title and count, one tab per kind (the active one chosen), the cell grid, and the
  *  active kind's stat table. */
-export function GroupPanel(p: { noun: string; cells: readonly Cell[]; rows: readonly StatRow[] }): JSX.Element {
+export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[] }): JSX.Element {
   const key = activeKey();
   kindCount.clear();
   for (const { def } of p.cells) kindCount.set(def, (kindCount.get(def) ?? 0) + 1);
@@ -178,10 +178,7 @@ export function GroupPanel(p: { noun: string; cells: readonly Cell[]; rows: read
     <div class="grp">
       <div class="grp-main">
         <header>
-          <h3>{g >= 0 ? `编队 ${groupKey(g)}` : '已选'}</h3>
-          <small>
-            {p.cells.length} {p.noun}
-          </small>
+          {g >= 0 && <h3>编队 {groupKey(g)}</h3>}
           <ControlButton />
           {kinds}
         </header>
@@ -242,7 +239,7 @@ export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Elemen
   if (units.length === 1) return units[0].def.hero ? <HeroPanel s={units[0]} /> : <SoldierPanel s={units[0]} />;
   cellList.length = 0;
   for (const s of units) cellList.push(soldierCell(s));
-  return <GroupPanel noun="名士兵" cells={cellList} rows={groupRows(units)} />;
+  return <GroupPanel cells={cellList} rows={groupRows(units)} />;
 }
 
 /** Name of zombie i: a champion, an elite, a camp's leader or guard, or just its type. */
