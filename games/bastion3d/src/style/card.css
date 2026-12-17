@@ -16,10 +16,10 @@
 }
 #card {
   box-sizing: border-box;
-  height: 100%;
+  width: var(--console-h);
+  height: var(--console-h);
   display: grid;
-  grid-template-columns: repeat(4, 84px);
-  grid-auto-rows: minmax(0, 1fr);
+  grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
   gap: 6px;
   padding: 4px;
 }
@@ -41,6 +41,12 @@
     height: calc(100% - 2 * var(--cmd-inset));
     color: var(--accent);
     filter: drop-shadow(0 1px 2px #000);
+  }
+  & .ic.painted {
+    inset: 1px;
+    width: calc(100% - 2px);
+    height: calc(100% - 2px);
+    filter: none;
   }
   & .k,
   & .badge {
@@ -93,7 +99,7 @@
   }
   &[data-state="locked"] .ic {
     filter: grayscale(1);
-    opacity: 0.25;
+    opacity: 0.55;
   }
   &[data-state="poor"] .ic {
     filter: grayscale(0.5);
@@ -105,7 +111,7 @@
     &::after {
       content: "";
       position: absolute;
-      inset: var(--cmd-inset);
+      inset: 1px;
       background: var(--cmd-wash);
       pointer-events: none;
     }

@@ -5,6 +5,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { HERO_TOTAL_SLOTS, POT0 } from '../src/data/hero.ts';
 import { IDEF } from '../src/data/items.ts';
+import { select } from './ui-scenes.ts';
 import { ev, frames, open, type Pt, project } from './view.ts';
 
 /** The hero's filled slots as [slot, item key] (shop gear by its shop key, other gear by its base). */
@@ -85,6 +86,38 @@ async function useSellMove(page: Page, slots: Locator): Promise<void> {
   await slots.nth(0).click({ modifiers: ['Shift'] }); // sell
   expect(await items(page)).toEqual([]);
 }
+
+test('square skill sockets and fully readable wishes at desktop HUD scales', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await ev(page, "__dbg.heroSpawned(__dbg.uSpawn('hero', 2, 4))");
+  await select(page, '[__dbg.heroUnit()]');
+  await page.locator('[data-wish]').click();
+  const panel = page.locator('.workshop.wish');
+  await expect(panel.locator('.legend-option')).toHaveCount(4);
+  for (const [width, height] of [
+    [1280, 720],
+    [1920, 1080],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await frames(page);
+    const sizes = await page.locator('#card [data-skill]').evaluateAll((buttons) =>
+      buttons.map((b) => {
+        const box = b.getBoundingClientRect();
+        const art = b.querySelector('.ic.painted')?.getBoundingClientRect();
+        return !!art && Math.abs(box.width - box.height) < 1 && art.width >= box.width * 0.92;
+      }),
+    );
+    expect(sizes).toEqual([true, true, true, true, true]);
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(
+      true,
+    );
+    await expect(panel).toHaveCSS('scrollbar-width', 'none');
+  }
+  await panel.locator('.legend-option').last().click();
+  await expect(panel).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
 
 test('hero skills: learn from the learn page, aim and cast from the card, the ultimate by hotkey', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));

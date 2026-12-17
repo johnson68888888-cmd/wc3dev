@@ -88,7 +88,7 @@ const paint = (g: Glyph): { color: string } | undefined => (g.c ? { color: `var(
 function AtlasTile({ t, inset = 0 }: { t: ArtTile; inset?: number }): JSX.Element {
   const size = 26 - inset * 2;
   return (
-    <svg class="art" aria-hidden="true" x={inset} y={inset} width={size} height={size} viewBox="0 0 26 26">
+    <svg class="art" aria-hidden="true" x={inset} y={inset} width={size} height={size} viewBox={t.viewBox}>
       <image
         href={hiDpi.value ? t.hd : t.sheet}
         x={-t.col * 26}

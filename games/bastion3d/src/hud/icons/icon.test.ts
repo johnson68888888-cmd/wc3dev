@@ -7,7 +7,6 @@ import { BDEF } from '../../data/buildings.ts';
 import { ARMOR_TYPES, ATTACK_TYPES } from '../../data/damage.ts';
 import { JEWEL_KEYS } from '../../data/forge.ts';
 import { HEROES } from '../../data/hero.ts';
-import { HORDE_KEYS } from '../../data/horde-art.ts';
 import { SHOP_ORDER } from '../../data/items.ts';
 import { LEGEND_KEYS } from '../../data/legend.ts';
 import { SET_KEYS } from '../../data/sets.ts';
@@ -65,8 +64,8 @@ function render(p: IconProps): VNode[] {
   return out;
 }
 
-it('each horde building owns a unique portrait in both atlas resolutions', () => {
-  for (const name of HORDE_KEYS) {
+it('each building owns a unique portrait in both atlas resolutions', () => {
+  for (const name of Object.keys(BDEF)) {
     const tile = artOf(name);
     expect(tile).toBeDefined();
     for (const resolution of ['sheet', 'hd'] as const) {

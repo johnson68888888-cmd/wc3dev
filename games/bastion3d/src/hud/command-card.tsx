@@ -11,9 +11,6 @@ import { Act } from './parts.tsx';
 import { aim, pressed, refresh, tick } from './state.ts';
 import { hideTip, type TipContent, tipHandlers } from './tooltip.tsx';
 
-/** Build and train buttons carry the kind of what they make; other commands stay unframed. */
-const CMD_FRAME: Readonly<Record<string, 'building' | 'unit' | undefined>> = { place: 'building', train: 'unit' };
-
 function cmdTip(c: CardCmd): TipContent {
   if (c.liveTip) return { live: c.liveTip };
   if (c.item) return { item: c.item };
@@ -59,7 +56,7 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
       {...tipHandlers(() => cmdTip(c))}
     >
       {c.key && <span class="k">{c.key}</span>}
-      <Icon name={c.icon} frame={CMD_FRAME[c.act]} />
+      <Icon name={c.icon} frame={c.act === 'train' ? 'unit' : undefined} />
       {(c.sweep || c.act === 'cast') && (
         <CooldownSweep key={c.icon} left={c.sweep?.left ?? 0} total={c.sweep?.total ?? 0} skill={c.act === 'cast'} />
       )}

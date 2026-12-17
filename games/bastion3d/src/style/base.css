@@ -89,10 +89,10 @@
   --f-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   color-scheme: dark;
   accent-color: var(--ember);
-  scrollbar-color: var(--trim-dim) var(--well);
 }
 * {
-  scrollbar-color: var(--trim-dim) transparent;
+  /* Keep long lists reachable by wheel and keyboard without painting native scrollbars. */
+  scrollbar-width: none;
 }
 [hidden] {
   /* biome-ignore lint/complexity/noImportantStyles: hidden must beat every component's display rule */

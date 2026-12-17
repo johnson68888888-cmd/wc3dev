@@ -10,7 +10,6 @@ import itemsBasicHd from '../../assets/icons/2x/items-basic.webp';
 import itemsRareHd from '../../assets/icons/2x/items-rare.webp';
 import portraitsAlliesHd from '../../assets/icons/2x/portraits-allies.webp';
 import portraitsBuildingsHd from '../../assets/icons/2x/portraits-buildings.webp';
-import portraitsHordeHd from '../../assets/icons/2x/portraits-horde.webp';
 import portraitsMonstersHd from '../../assets/icons/2x/portraits-monsters.webp';
 import regaliaHd from '../../assets/icons/2x/regalia.webp';
 import relicsHd from '../../assets/icons/2x/relics.webp';
@@ -28,7 +27,6 @@ import itemsBasic from '../../assets/icons/items-basic.webp';
 import itemsRare from '../../assets/icons/items-rare.webp';
 import portraitsAllies from '../../assets/icons/portraits-allies.webp';
 import portraitsBuildings from '../../assets/icons/portraits-buildings.webp';
-import portraitsHorde from '../../assets/icons/portraits-horde.webp';
 import portraitsMonsters from '../../assets/icons/portraits-monsters.webp';
 import regalia from '../../assets/icons/regalia.webp';
 import relics from '../../assets/icons/relics.webp';
@@ -39,6 +37,7 @@ import ward from '../../assets/icons/ward.webp';
 import { MAT_KEYS } from '../../data/forge.ts';
 /** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
 export interface ArtTile {
+  readonly viewBox: string;
   readonly sheet: string;
   readonly hd: string;
   readonly cols: number;
@@ -53,9 +52,11 @@ const grid = (
   names: readonly string[],
 ): Record<string, ArtTile> => {
   const out: Record<string, ArtTile> = {};
+  // The first skill sheet has a black gutter of 1/16 on each edge inside every cell.
+  const viewBox = sheet === iconsSkillsExtra ? '1.7 1.7 22.6 22.6' : '0 0 26 26';
   for (let i = 0; i < names.length; i++) {
     if (!names[i]) continue;
-    out[names[i]] = { sheet, hd, cols, rows, col: i % cols, row: Math.floor(i / cols) };
+    out[names[i]] = { sheet, hd, viewBox, cols, rows, col: i % cols, row: Math.floor(i / cols) };
   }
   return out;
 };
@@ -78,23 +79,10 @@ const MONSTERS = grid([portraitsMonsters, portraitsMonstersHd], 3, 3, [
   'foe:ram',
   'foe:leader',
 ]);
-const BUILDINGS = grid([portraitsBuildings, portraitsBuildingsHd], 4, 4, [
-  'cc',
-  'house',
-  'saw',
-  'wall',
-  'swall',
-  'tower',
-  'ballista',
-  'catapult',
-  'lookout',
-  'well',
-  'oil',
-  'barracks',
-  'altar',
-  'shop',
-  'brazier',
-  'crest',
+const BUILDINGS = grid([portraitsBuildings, portraitsBuildingsHd], 7, 3, [
+  ...'cc house saw wall swall tower ballista'.split(' '),
+  ...'catapult lookout well oil barracks altar shop'.split(' '),
+  ...'brazier dock hive nest spike pool crest'.split(' '),
 ]);
 const ITEMS_BASIC = grid([itemsBasic, itemsBasicHd], 4, 4, [
   'sword',
@@ -289,8 +277,6 @@ const ART: Readonly<Record<string, ArtTile>> = {
     'talent:永冬',
     'talent:冰龙王',
   ]),
-  dock: BUILDINGS.shop,
-  ...grid([portraitsHorde, portraitsHordeHd], 2, 2, ['hive', 'nest', 'spike', 'pool']),
 };
 /** Returns the painterly WebP atlas tile for `name`, or undefined for pure vector UI icons. */
 export function artOf(name: string): ArtTile | undefined {

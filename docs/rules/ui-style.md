@@ -120,6 +120,8 @@ progress; do not fill it with text.
 
 ## Command buttons (new 2026-12-17; plan and choices: `games/bastion3d/design/ui-revamp.md`)
 
+- Use a square 4 × 4 grid. Painted skills and buildings fill each socket to the inner rim, with no second frame.
+- No visible scrollbars in the game. Wrap descriptions within the panel. Long lists keep wheel and keyboard access.
 - A button shows its icon, the hotkey cap (top-left) and small state marks only; names, costs and seconds-as-words
   live in the tooltip. Nothing on a button may squeeze the icon or spill over its edge.
 - One state at a time over the icon: cooling down keeps the icon's colour under the sweep; short of mana adds a

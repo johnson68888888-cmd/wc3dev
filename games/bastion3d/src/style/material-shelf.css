@@ -54,6 +54,9 @@
   bottom: calc(100% + 16px);
   width: 320px;
   max-height: min(42vh, 410px);
+  grid-template-columns: minmax(0, 1fr);
+  white-space: normal;
+  overflow-wrap: anywhere;
   overflow-y: auto;
   padding: 14px;
   z-index: 10;
@@ -180,6 +183,17 @@
   }
 }
 
+.workshop.wish {
+  width: min(640px, 60vw / var(--ui-scale));
+  max-height: calc(100vh / var(--ui-scale) - var(--console-h) - 90px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  & > :not(.legend-option) {
+    grid-column: 1 / -1;
+  }
+  & > button:last-child {
+    text-align: center;
+  }
+}
 .workshop.boss-choice {
   right: 16px;
   top: 14%;
@@ -192,7 +206,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  white-space: normal;
   line-height: 1.4;
+  & > span {
+    min-width: 0;
+  }
   & b {
     display: block;
     color: var(--gold);

@@ -100,7 +100,6 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
   padding: 14px 40px;
 }
 .lfoot {

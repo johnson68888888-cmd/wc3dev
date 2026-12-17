@@ -45,7 +45,6 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    scrollbar-width: thin;
     display: flex;
     flex-direction: column;
     gap: 10px;

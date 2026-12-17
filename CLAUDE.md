@@ -45,6 +45,12 @@ rules gets changed. Detail rules (read the ones the change touches):
 | Native | Rust (stable) for `packages/kernels` (wasm32) and the Tauri client; generated wasm is committed |
 | Deps / CI | npm workspaces (lockfile committed); GitHub Actions (jobs: `CONTRIBUTING.md` §3–4) |
 
+### Bastion3d artwork
+
+Use Tripo first for new game images. Choose the best suitable settings for visual quality, even when they cost
+more credits. For portraits of existing buildings, use the approved Tripo designs and keep the command icon and
+portrait in sync.
+
 ### Bastion3d character generation
 
 Use Walker B8 settings for new Tripo characters. Prepare a detailed front view of each full character in a relaxed
