@@ -10,6 +10,7 @@ import { BURN } from '../data/status.ts';
 import { healable } from '../gear/curses.ts';
 import { arc, artOn, heroHit, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
+import { skillGear } from '../gear/skill-gear.ts';
 import { heroPowerCdMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
@@ -77,7 +78,7 @@ export const cdOf = (key: SkillKey, lv: number): number => {
   const d: SkillDef = SKILL[key];
   const cut = key === 'dawn' && legendOn('dawnplate') ? LEGEND.dawnplate.cd : 0;
   const boon = heroPowerCdMul();
-  return Math.max(0, (d.cd?.[lv - 1] ?? 0) * talentCdMul() * boon - cut);
+  return Math.max(0, (d.cd?.[lv - 1] ?? 0) * talentCdMul() * boon - cut + (key === 'dawn' ? skillGear('dawn') : 0));
 };
 
 /** Why the hero can't cast `key` at (x, z) now, or ''. */
@@ -167,7 +168,7 @@ function arrow(s: Soldier, a: number, dmg: number): void {
 function pierce(s: Soldier, x: number, z: number, lv: number): void {
   const P = SKILL.pierce;
   const a = aimYaw(s, x, z);
-  const dmg = P.dmg[lv - 1] * talentAmp('pierce');
+  const dmg = P.dmg[lv - 1] * talentAmp('pierce') * (1 + skillGear('pierce'));
   s.yaw = a;
   arrow(s, a, dmg);
   let total = line.hits;
@@ -193,7 +194,7 @@ function pierce(s: Soldier, x: number, z: number, lv: number): void {
 function flare(x: number, z: number, lv: number): void {
   const F = SKILL.flare;
   const dmg = F.dps[lv - 1] * F.tick * talentAmp('flare');
-  const r = F.r[lv - 1];
+  const r = F.r[lv - 1] + skillGear('flare');
   if (hasPerk('meteor')) {
     heroArea(x, z, r, PERK_VAL.meteor.dmg, PERK_VAL.meteor.stun, 0, F.atkType, BURN.dur);
     questStun(area.stunned);
@@ -267,7 +268,7 @@ export function auraRate(s: Soldier): number {
   const aLv = G.hero.skills.aura;
   const bLv = G.hero.skills.bloodlust;
   if (!aLv && !bLv) return 1;
-  const r = auraRadius(aLv ? SKILL.aura.r : SKILL.bloodlust.r);
+  const r = auraRadius(aLv ? SKILL.aura.r + skillGear('aura') : SKILL.bloodlust.r);
   if (hypot(s.x - G.hero.x, s.z - G.hero.z) > r) return 1;
   return aLv ? SKILL.aura.rate[aLv - 1] : SKILL.bloodlust.rate[bLv - 1];
 }

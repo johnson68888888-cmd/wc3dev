@@ -10,6 +10,7 @@ import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
 import { RUNE_DEF, RUNE_KEYS } from '../data/runes.ts';
 import { SKILL } from '../data/skills.ts';
 import { STREAK_TIERS } from '../data/streak.ts';
+import { skillGear } from '../gear/skill-gear.ts';
 import { fxGhoulBurst, fxGhoulClaw, fxSoulStack } from '../heroes/ghoul-fx.ts';
 import { fxFrostBite, fxFrostNova, fxSummonPoof, fxWyrmArrive, fxWyrmImpact } from '../heroes/lich-fx.ts';
 import { fxGateCharge, fxSummonBurst, fxSummonCharge } from '../heroes/summon-fx.ts';
@@ -30,7 +31,7 @@ export function lichChargeFx(key: string, x: number, z: number): void {
 /** Presentation of frost knight casts (Frost Nova, Raise Ghouls, Summon Frost Wyrm). */
 export function lichCastFx(key: string, x: number, z: number, lv: number, art: boolean): void {
   if (key === 'frostnova') {
-    const r = SKILL.frostnova.r[lv - 1] + (art ? FROSTCROWN.novaR : 0);
+    const r = SKILL.frostnova.r[lv - 1] + (art ? FROSTCROWN.novaR : 0) + skillGear('frostnova');
     fxFrostNova(x, z, r);
     play(EVENT_FX.frostnovaCast, x, 0, z);
   } else if (key === 'raiseghoul') {

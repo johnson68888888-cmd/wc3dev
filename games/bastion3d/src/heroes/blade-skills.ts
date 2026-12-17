@@ -8,6 +8,7 @@ import { SOLDIER } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { artOn, heroHit, kindArt, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
+import { skillGear } from '../gear/skill-gear.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -30,7 +31,7 @@ export function bladeCast(key: SkillKey, s: Soldier, x: number, z: number, lv: n
   } else if (key === 'dash') {
     dashSlash(s, x, z, lv);
   } else if (key === 'bladestorm') {
-    const dur = SKILL.bladestorm.dur[lv - 1] + (artOn() ? FLAMEBLADE.stormDur : 0);
+    const dur = SKILL.bladestorm.dur[lv - 1] + (artOn() ? FLAMEBLADE.stormDur : 0) + skillGear('bladestorm');
     heroStatusAdd('bladestorm', dur);
     G.hero.stormNext = 0;
     castEvent('bladestorm', s.x, s.z, lv);
@@ -95,7 +96,7 @@ function dashSlash(s: Soldier, x: number, z: number, lv: number): void {
   if (ds.kills > 0) {
     const cur = G.hero.cd.dash;
     if (hasPerk('dashReset') && ds.kills >= PERK_VAL.dashReset) G.hero.cd.dash = Math.max(2.5, cur * 0.5);
-    else G.hero.cd.dash = Math.max(cur * 0.6, cur - ds.kills * D.refund);
+    else G.hero.cd.dash = Math.max(cur * 0.6, cur - ds.kills * D.refund * (1 + skillGear('dash')));
   }
   if (legendOn('gale')) {
     const { r, dmg } = LEGEND.gale;

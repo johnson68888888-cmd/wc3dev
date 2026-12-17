@@ -15,6 +15,7 @@ import { RANKS, UDEF, type UnitDef } from '../data/units.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import { healable, hpRate } from '../gear/curses.ts';
 import { gearStats, gearTitle } from '../gear/gear.ts';
+import { skillGear } from '../gear/skill-gear.ts';
 import { heroBaseDef } from '../heroes/hero.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
@@ -188,9 +189,9 @@ export function critBreakdown(s: Soldier): StatBreakdown {
   a.add(boonLabel('critFeast'), BOON_VAL.critFeast.crit * boonCount('critFeast'));
   if (s.def.hero) {
     const iLv = G.hero.skills.instinct;
-    if (iLv) a.add(SKILL.instinct.name, SKILL.instinct.chance[iLv - 1]);
+    if (iLv) a.add(SKILL.instinct.name, SKILL.instinct.chance[iLv - 1] + skillGear('instinct'));
     const cLv = G.hero.skills.critstrike;
-    if (cLv) a.add(SKILL.critstrike.name, SKILL.critstrike.chance[cLv - 1]);
+    if (cLv) a.add(SKILL.critstrike.name, SKILL.critstrike.chance[cLv - 1] + skillGear('critstrike'));
   }
   if (hasPerk('auraCrit') && auraRate(s) < 1) a.add(perkLabel('auraCrit'), PERK_VAL.auraCrit);
   const final = critChance(s.def, s);

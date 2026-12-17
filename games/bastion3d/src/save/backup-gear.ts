@@ -1,10 +1,11 @@
 // Strict check of a gear object read from a backup file (vault items): known keys and values only, else null.
-import { AFFIX, type AffixKey, GEAR_KEYS, type GearKey } from '../data/affixes.ts';
+import { AFFIX, AFFIX_TIERS, type AffixKey, GEAR_KEYS, type GearKey } from '../data/affixes.ts';
 import { CURSE_KEYS, type CurseKey } from '../data/curses.ts';
 import { LEGEND_KEYS, type LegendKey } from '../data/legend.ts';
 import { QUALITY } from '../data/quality.ts';
 import { QUEST_KEYS, type QuestKey } from '../data/quests.ts';
 import { SET_KEYS, type SetKey } from '../data/sets.ts';
+import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
 import { STONE_KEYS, type StoneKey } from '../data/stones.ts';
 import type { Gear } from '../gear/gear.ts';
 
@@ -23,11 +24,17 @@ function affixes(v: unknown): Gear['aff'] | null {
   if (!Array.isArray(v) || v.length > MAX_AFFIX) return null;
   const out: Gear['aff'] = [];
   for (const a of v) {
-    if (!isObj(a) || Object.keys(a).length !== 2 || !key(AFFIX_KEYS, a.k)) return null;
-    if (typeof a.v !== 'number' || !Number.isFinite(a.v) || a.v < 0 || a.v > 1e6) return null;
-    out.push({ k: a.k, v: a.v });
+    if (!affixOk(a)) return null;
+    out.push(a.t === undefined ? { k: a.k, v: a.v } : { k: a.k, v: a.v, t: a.t });
   }
   return out;
+}
+
+/** One saved affix: a known key, a value in range and an optional tier. */
+function affixOk(a: unknown): a is Gear['aff'][number] {
+  if (!isObj(a) || Object.keys(a).length !== (a.t === undefined ? 2 : 3) || !key(AFFIX_KEYS, a.k)) return false;
+  if (a.t !== undefined && !intIn(a.t, 1, AFFIX_TIERS.length)) return false;
+  return typeof a.v === 'number' && Number.isFinite(a.v) && a.v >= 0 && a.v <= 1e6;
 }
 
 /** Validity of each optional field (a present one must pass). */
@@ -45,6 +52,13 @@ const OPTIONAL: Record<string, (v: unknown) => boolean> = {
   quest: (v) => key<QuestKey>(QUEST_KEYS, v),
   qn: (v) => intIn(v, 0, 1e6),
   woke: (v) => typeof v === 'boolean',
+  sk: (v) =>
+    isObj(v) &&
+    Object.keys(v).length === 3 &&
+    key<SkillKey>(SKILL_KEYS, v.k) &&
+    typeof v.v === 'number' &&
+    Number.isFinite(v.v) &&
+    intIn(v.t, 1, AFFIX_TIERS.length),
 };
 
 /** Copies the optional fields of `v` into g; false on an unknown field or an invalid value. */

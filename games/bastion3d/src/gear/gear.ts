@@ -16,6 +16,7 @@ import { G, heroKindDef } from '../sim/game-state.ts';
 import { pickAffix, rollAffix } from './affix-roll.ts';
 import { curseRoll } from './curse-roll.ts';
 import { affixPool, dropBases, heroBase, shopDef } from './pools.ts';
+import { type SkillAffix, skillRoll } from './skill-gear.ts';
 
 /** A rolled affix: its key, value (rate: fraction off the seconds per shot) and tier (1 best, AFFIX_TIERS; absent on
  *  affixes that do not roll by tier: devoured, cursed or legacy ones). */
@@ -58,6 +59,8 @@ export interface Gear {
   shop?: ItemKey;
   /** locked by the player (middle click): never salvaged, sold, devoured or reclaimed */
   keep?: boolean;
+  /** a skill affix (data/skill-affixes.ts; skill-gear.ts): the skill, its value and tier */
+  sk?: SkillAffix;
 }
 
 /** Everything about g a slot or a tip shows, as one string: the HUD redraws a slot when it changes (forge actions
@@ -65,7 +68,7 @@ export interface Gear {
 export function gearVer(g: Gear): string {
   const sock = g.sock === undefined ? '' : (g.sock ?? '-');
   let v = `${g.q}.${g.lv}.${g.up ?? 0}.${sock}.${g.curse ?? ''}.${g.grow ?? ''}.${g.ate?.length ?? ''}`;
-  v += `.${g.woke ? 1 : 0}.${g.keep ? 1 : 0}.${g.qn ?? ''}.${g.leg ?? ''}`;
+  v += `.${g.woke ? 1 : 0}.${g.keep ? 1 : 0}.${g.qn ?? ''}.${g.leg ?? ''}.${g.sk?.k ?? ''}${g.sk?.v ?? ''}`;
   for (const a of g.aff) v += `.${a.k}${a.v}`;
   return v;
 }
@@ -91,6 +94,7 @@ export function rollGear(q: number, lv: number, r: Rng): Gear {
   const g = rollOn(leg ? LEGEND[leg].base : pick(dropBases(), r), q, lv, r);
   if (leg) g.leg = leg;
   socketRoll(g, r);
+  skillRoll(g, r);
   curseRoll(g, r);
   if (q === Q.purple && !g.curse && r() < QUESTS.chance) g.quest = pick(QUEST_KEYS, r);
   return g;
