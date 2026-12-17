@@ -5,11 +5,13 @@ import { FORGE_ART, FORGE_LIGHT } from '../data/forge-art.ts';
 import type { HeroKind } from '../data/hero.ts';
 import type { GlbHeroKey } from '../data/hero-glb.ts';
 import { FX } from '../fx/particles.ts';
+import { camera } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
-import { bloodSwords, pinions, rime, vents } from './forge-mantle.ts';
+import { bloodSwords, rime, vents } from './forge-mantle.ts';
 import { ForgePen } from './forge-pen.ts';
 import { ForgePower, signature } from './forge-power.ts';
 import { forgeWeapon, shieldLight } from './forge-weapon.ts';
+import { pinions } from './forge-wings.ts';
 import { forgeSurface } from './hero-mat.ts';
 import { sunlight } from './sun-brush.ts';
 
@@ -65,7 +67,7 @@ function surfaces(
   const [y, z] = art.eye;
   const h = signature(power.helm);
   const w = power.weapon;
-  for (const s of weapon) s.light.set(w * (0.67 + p.hit), 0, Math.max(0, w - FORGE_LIGHT.low) * 2.4);
+  for (const s of weapon) s.light.set(w * (0.67 + p.hit), 0, Math.max(0, w - FORGE_LIGHT.low) * 2.4, 0);
   bone.updateWorldMatrix(true, false);
   for (const s of body) {
     s.visor.copy(bone.matrixWorld).invert();
@@ -75,17 +77,22 @@ function surfaces(
       bone.matrixWorld.elements[13],
       power.suit ** 2 * art.rim,
       power.helm * (0.44 + h * (1.48 + p.hit + 0.24 * Math.sin(p.time * 3.3))),
+      k === 'lichking' ? signature(power.suit) * (1 + 0.65 * p.hit) : 0,
     );
   }
+}
+
+function origin(k: HeroKind, root: THREE.Object3D, s: Sockets): THREE.Object3D {
+  if (k === 'iron') return s.left;
+  return k === 'lichking' ? root : s.neck;
 }
 
 function armour(p: ForgePen, k: HeroKind, root: THREE.Object3D, s: Sockets, b: number): void {
   const glow = signature(b);
   if (glow > 0) {
-    const shoulder = k === 'iron' || k === 'lichking';
-    p.place(shoulder ? s.left : s.neck, root);
+    p.place(origin(k, root, s), root);
     mantle[k](p, 1, glow);
-    if (shoulder) p.place(s.right, root);
+    if (k === 'iron') p.place(s.right, root);
     mantle[k](p, -1, glow);
     if (s.shield) {
       p.place(s.shield);
@@ -100,6 +107,14 @@ function armour(p: ForgePen, k: HeroKind, root: THREE.Object3D, s: Sockets, b: n
   p.mote(pool, d * Math.cos(a), glow ? 0.064 : 0.91, d * Math.sin(a), 0.47 + d, 0.46, b * 0.058);
   if (k === 'lichking' && glow) p.mote(pool, 0.5 * Math.cos(a), 0.12, 0.37 * Math.sin(a), 0.27, 0.76, glow * 0.31);
 }
+function weaponLight(p: ForgePen, k: HeroKind, s: Sockets, w: number): void {
+  const strength = signature(w);
+  if (k === 'blademaster') sunlight.material.color.setRGB(1, 1 - 0.89 * strength, 1 - 0.68 * strength);
+  if (w <= FORGE_LIGHT.low || (!strength && !p.hit)) return;
+  p.place(s.grip);
+  forgeWeapon[k](p, strength + (1 - strength) * p.hit * w);
+}
+
 export function forgeLook(
   key: GlbHeroKey,
   root: THREE.Object3D,
@@ -129,13 +144,12 @@ export function forgeLook(
     p.tick = beat >= FORGE_LIGHT.period;
     if (p.tick) beat %= FORGE_LIGHT.period;
     surfaces(k, s.head, suit, blade, power, p);
-    for (const g of guard) g.light.set(signature(power.suit) * (0.085 + 0.14 * flare), 0, 1.4);
+    for (const g of guard) g.light.set(signature(power.suit) * (0.085 + 0.14 * flare), 0, 1.4, 0);
+    // The bow and plumage share a transparent batch. Paint the farther accent first.
+    const e = root.matrixWorld.elements;
+    const behind = k === 'watcher' && (camera.position.x - e[12]) * e[8] + (camera.position.z - e[14]) * e[10] < 0;
+    if (behind) weaponLight(p, k, s, power.weapon);
     if (power.suit > 0) armour(p, k, root, s, power.suit);
-    const strength = signature(power.weapon);
-    if (k === 'blademaster') sunlight.material.color.setRGB(1, 1 - 0.89 * strength, 1 - 0.68 * strength);
-    if (power.weapon <= FORGE_LIGHT.low) return;
-    if (!strength && !p.hit) return;
-    p.place(s.grip);
-    forgeWeapon[k](p, strength + (1 - strength) * p.hit * power.weapon);
+    if (!behind) weaponLight(p, k, s, power.weapon);
   };
 }

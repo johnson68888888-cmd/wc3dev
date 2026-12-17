@@ -9,6 +9,7 @@ import {
   dot,
   If,
   materialEmissive,
+  metalness,
   mix,
   normalGeometry,
   normalView,
@@ -141,11 +142,11 @@ export function forgeSurface(
   mesh: THREE.Mesh,
   color: THREE.Color,
   weapon: boolean,
-): { m: THREE.MeshStandardMaterial; light: THREE.Vector3; visor: THREE.Matrix4 } {
+): { m: THREE.MeshStandardMaterial; light: THREE.Vector4; visor: THREE.Matrix4 } {
   const original = mesh.material as THREE.MeshStandardMaterial;
   const m = new THREE.MeshStandardNodeMaterial();
   THREE.MeshStandardMaterial.prototype.copy.call(m, original);
-  const light = uniform(new THREE.Vector3());
+  const light = uniform(new THREE.Vector4(0, 0, 0, 0));
   const visor = uniform(new THREE.Matrix4());
   const rim = pow(dot(normalView, positionViewDirection).abs().oneMinus(), 2);
   const p = visor.mul(vec4(positionWorld, 1)).xyz;
@@ -156,8 +157,19 @@ export function forgeSurface(
     .add(0.5)
     .pow(5);
   const edge = light.x.mul(rim.mul(0.68).add(0.052)).mul(shimmer.mul(light.z).add(1));
+  // A travelling glint catches the knight's existing bevels and etched runes, without tinting the cloth.
+  const pass = sin(positionGeometry.y.mul(5.1).add(positionGeometry.x.mul(1.3)).sub(GU.uTime.mul(2.75))).smoothstep(
+    0.72,
+    1,
+  );
+  const ice = metalness
+    .mul(rim.mul(0.62).add(0.029))
+    .add(materialEmissive.b.mul(0.4))
+    .mul(pass.mul(0.85).add(0.33))
+    .mul(light.w);
   const armor = rim
     .mul(light.y)
+    .add(ice)
     .mul(positionWorld.y.sub(light.x).smoothstep(-0.23, -0.1).oneMinus())
     .add(eyes.mul(light.z));
   m.emissiveNode = materialEmissive.add(uniform(color).mul(weapon ? edge : armor));

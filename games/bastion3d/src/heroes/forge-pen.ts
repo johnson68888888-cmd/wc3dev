@@ -7,7 +7,9 @@ import { ribbonPoint, type StrokeInk } from '../fx/strike-batch.ts';
 
 const p = new Vector3();
 export class ForgePen {
-  private readonly matrix = new Matrix4();
+  private readonly anchor = new Matrix4();
+  private readonly posed = new Matrix4();
+  private matrix = this.anchor;
   time = 0;
   hit = 0;
   tick = false;
@@ -15,7 +17,11 @@ export class ForgePen {
   // Shoulder accents follow the joint but remain upright even when a hand swings over the head.
   place(socket: Object3D, basis = socket): void {
     socket.updateWorldMatrix(true, false);
-    this.matrix.copy(basis.matrixWorld).copyPosition(socket.matrixWorld);
+    this.matrix = this.anchor.copy(basis.matrixWorld).copyPosition(socket.matrixWorld);
+  }
+  // Each local pose is relative to the socket, never to the preceding stroke.
+  pose(turn: Matrix4): void {
+    this.matrix = this.posed.multiplyMatrices(this.anchor, turn);
   }
   row(
     start: boolean,

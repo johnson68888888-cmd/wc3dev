@@ -1,50 +1,7 @@
-// Four silhouettes, in model space. Accent lengths follow the same contact envelope as the held weapon.
+// Armour silhouettes, in model space. Accent lengths follow the same contact envelope as the held weapon.
 import { INK } from '../data/forge-art.ts';
 import { FX } from '../fx/particles.ts';
 import type { ForgePen } from './forge-pen.ts';
-
-function feather(p: ForgePen, side: number, j: number, k: number): void {
-  const v = j / 6;
-  const wing = Math.sin(p.time * 2.4 - v) * 0.061 + p.hit * 0.14;
-  const x0 = 0.12 + v * 0.14;
-  const y0 = -0.22 + v * 0.28;
-  const dx = (0.53 + v * 0.34) * (1 + wing * 0.49);
-  const dy = -0.41 + v * 1.12 + wing;
-  const phase = p.time * 2.6 - j * 0.81;
-  for (let i = 0; i <= 20; i++) {
-    const u = i / 20;
-    const bend = u * (1 - u);
-    const x = x0 + dx * u + 0.12 * bend;
-    const y = y0 + dy * u - bend * 0.57;
-    const z = -0.145 - u * (0.46 - v * 0.22);
-    const r = (0.069 + v * 0.031) * Math.sin(Math.PI * u) ** 0.85 * (i % 3 === 1 ? 0.86 : 1);
-    const shine = 0.72 + 0.17 * Math.sin(phase - u * 5);
-    p.row(!i, x * side, y, z, side * r * (0.44 - dy), r * dx, -r * 0.4, INK.quill, k * shine);
-    if (i > 1 && i < 18 && i % 2 === 0) {
-      const s = r * side;
-      p.row(true, side * x, y, z + 0.012, 0.002, 0.006, 0, INK.sun, k * 0.34);
-      p.row(false, side * x + s * (0.14 + dy * 0.91), y - r * dx * 0.8 + dy * 0.043, z, 0, 0, 0, INK.sun, k * 0.06);
-      p.row(true, x * side, y, z, side * r * (0.44 - dy), r * dx, -r * 0.4, INK.quill, k * shine);
-    }
-  }
-  if (j % 2 === 0)
-    p.glint(side * (x0 + dx), y0 + dy, -0.605 + v * 0.22, 0.051, INK.sun, k * (0.5 + 0.5 * Math.sin(phase)));
-}
-export function pinions(p: ForgePen, side: number, k: number): void {
-  for (let j = 0; j < 7; j++) feather(p, side, j, k);
-  for (let j = 0; j < 3; j++) {
-    const phase = p.time * 2.9 - j;
-    for (let i = 0; i <= 18; i++) {
-      const u = i / 18;
-      const x = side * (0.14 + u * (0.65 + j * 0.16 + p.hit * 0.14));
-      const y = -0.09 + j * 0.062 + u * (0.28 + j * 0.23) - 0.14 * Math.sin(u * 3) + 0.07 * Math.sin(phase - u * 5);
-      const w = 0.012 * Math.sin(u * Math.PI);
-      p.row(!i, x, y, -0.11 - u * 0.28, -w * side, w, w * 0.67, INK.sun, k * 0.66);
-    }
-  }
-  const f = (p.time * 0.53 + (side > 0 ? 0.5 : 0)) % 1;
-  p.mote(FX.embers, side * (0.43 + 0.7 * f), 0.48 * f, -0.3, -0.53, 0.54, k * 0.047);
-}
 
 // The scabbard ends open outward as the cut lands. The points never cross in front of the wielder.
 export function bloodSwords(p: ForgePen, side: number, k: number): void {
@@ -119,23 +76,37 @@ export function vents(p: ForgePen, side: number, k: number): void {
   }
 }
 
+// Drag mist off the hem and let fine ice fall beneath the gauntlets, leaving the pauldrons clear.
 export function rime(p: ForgePen, side: number, k: number): void {
-  for (let j = 0; j < 6; j++) {
-    const u = j / 5;
-    const a = 0.46 + j * 2.4 + side * 0.36;
-    const x = side * (0.06 + Math.cos(a) * 0.126);
-    const z = Math.sin(a) * 0.126;
-    const h = (1 - u * 0.59) * (0.411 + 0.033 * Math.sin(p.time * 1.9 + j) + p.hit * 0.1);
-    const dx = side * (0.088 + 0.22 * u + 0.085 * Math.sin(j * 9));
-    p.ice(x, 0.04, z, dx, h, -0.16 + z, 0.065 - u * 0.033, k);
-    const glint = (Math.cos(p.time * 2.6 + j * 1.48) + 1) * 0.5;
-    p.glint(x + dx, 0.04 + h, z * 2 - 0.16, 0.06, INK.frost, k * glint ** 6);
+  for (let j = 0; j < 3; j++) {
+    const phase = p.time * (2.24 + j * 0.37) + side * 1.37 + j * 2.31;
+    for (let i = 0; i <= 14; i++) {
+      const u = i / 14;
+      const wave = phase - 7 * u;
+      const drift = 0.052 * Math.sin(wave) + 0.019 * Math.sin(phase * 1.2 - u * 14);
+      const x = side * (0.19 + 0.073 * j + (0.22 + p.hit * 0.14) * u + drift);
+      const y = 0.074 + (1 - u) ** 2 * (0.77 - 0.125 * j) + 0.046 * Math.sin(wave);
+      const z = -0.178 - u * (0.55 - j * 0.21) + drift;
+      const r = (0.128 + 0.134 * u) * Math.sin(u * Math.PI);
+      p.row(
+        !i,
+        x,
+        y,
+        z,
+        side * r * (1 - u),
+        r * u,
+        r * 0.48,
+        INK.vapor,
+        k * (0.37 + 0.19 * Math.sin(wave) + 0.21 * p.hit),
+      );
+    }
   }
   for (let i = 0; i < 8; i++) {
-    const u = (p.time * 0.43 + i * 0.3819) % 1;
-    const d = side * (0.27 + 0.24 * Math.sin(i * 4) + 0.22 * u);
-    const y = 0.51 - u * 1.41;
-    const z = -0.13 + Math.cos(i * 4 + p.time) * 0.23;
-    p.ice(d, y, z, 0.043 * Math.sin(p.time * 3 + i), 0.067, 0.023, 0.019, k * Math.sin(u * Math.PI));
+    const phase = i * 4.72 + side * 1.32;
+    const u = (p.time * 0.51 + i * 0.3819 + side * 0.07 + 1) % 1;
+    const d = side * (0.26 + 0.13 * Math.sin(phase) + u * (0.17 + 0.08 * Math.cos(phase)));
+    const y = (1 - u) * (0.88 + 0.19 * Math.sin(phase * 2));
+    const z = -0.13 + Math.cos(phase + p.time) * 0.24 - u * 0.15;
+    p.ice(d, y, z, 0.017 * Math.sin(p.time * 3 + i), 0.022, 0.012, 0.008, k * Math.sin(u * Math.PI));
   }
 }
