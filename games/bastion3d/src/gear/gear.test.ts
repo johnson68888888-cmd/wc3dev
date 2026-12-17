@@ -3,7 +3,7 @@
 import { rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { AFFIX, AFFIX_KEYS, AFFIX_ROLL, AFFIX_TIERS, GEAR, SLOT_POOL, STAT_CAP } from '../data/affixes.ts';
-import { QUALITY } from '../data/quality.ts';
+import { Q, QUALITY } from '../data/quality.ts';
 import { UDEF } from '../data/units.ts';
 import { PER_POINT } from '../data/vitals.ts';
 import { heroDef } from '../heroes/hero.ts';
@@ -62,7 +62,8 @@ test('rolled gear: main affix from its base, then distinct affixes from its slot
     expect(extra.every((k) => pool.includes(k))).toBe(true);
     expect(new Set(g.aff.map((a) => a.k)).size).toBe(g.aff.length);
     const room = pool.filter((k) => k !== g.aff[0]?.k).length;
-    expect(extra.length).toBe(Math.min(QUALITY[q].affixes, room));
+    const swapped = g.sk && q === Q.purple ? 1 : 0; // a purple skill affix takes one random affix's place
+    expect(extra.length).toBe(Math.min(QUALITY[q].affixes, room) - swapped);
   }
 });
 

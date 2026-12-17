@@ -11,6 +11,7 @@ import { SUMMON_GROWTH } from '../data/summon-growth.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
 import { HERO_ATTRS } from '../data/vitals.ts';
 import { kindArt } from '../gear/legend.ts';
+import { skillGear } from '../gear/skill-gear.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL, type Soldier, uGo, uSpawn } from '../units/units.ts';
@@ -72,7 +73,7 @@ export const ghoulRising = (s: Soldier): boolean => s.ttlMax > 0 && s.ttlMax - s
 
 /** Dismisses the oldest Ghouls (no burst) until `makeRoom` more fit under the cap. */
 function trimGhouls(makeRoom: number): void {
-  while (activeGhouls() + makeRoom > R.max) {
+  while (activeGhouls() + makeRoom > R.max + skillGear('raiseghoul')) {
     let oldest: Soldier | null = null;
     for (let i = 0; i < SOL.length; i++) {
       const o = SOL[i];

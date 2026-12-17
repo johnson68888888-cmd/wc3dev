@@ -38,6 +38,7 @@ import { gearGain, gearPower } from '../units/power.ts';
 import { itemStats, itemUse } from './describe.ts';
 import { pctOf } from './format.ts';
 import { carriedIcon } from './icons/carried.ts';
+import { skillAffixText } from './skill-text.ts';
 import type { ItemTip, TipDelta, TipLine, TipLineKind } from './state.ts';
 
 const PCT_AFFIX: ReadonlySet<AffixKey> = new Set(['rate', 'crit', 'evade', 'critMul']);
@@ -186,16 +187,26 @@ function setLines(k: SetKey): TipLine[] {
   ];
 }
 
-/** What makes g special: legend, set, artifact or seal, growth, socket, curse, heirloom. */
+/**
+ * What makes g special: its skill affix (dim until learnt), legend, set, artifact or seal, growth, socket, curse,
+ * heirloom.
+ */
 function specialLines(g: Gear): TipLine[] {
   const out: TipLine[] = [];
   if (g.shop) for (const text of itemStats(shopDef(g.shop))) out.push(line('stat', text));
+  if (g.sk) out.push(line('affix', `${skillAffixText(g.sk.k, g.sk.v)} · T${g.sk.t}`, G.hero.skills[g.sk.k] > 0));
   if (g.leg) out.push(line('legend', `传奇：${legendText(g.leg)}`));
   if (g.set) out.push(...setLines(g.set));
   if (g.art) out.push(line('legend', `神器：${artText()}`));
   else if (g.quest) out.push(line('legend', questText(g)));
   if (g.grow !== undefined) out.push(line('legend', growthText(g)));
   else if (g.ate) out.push(line('legend', soulboxText(g)));
+  return [...out, ...lowerLines(g)];
+}
+
+/** The socket, curse and heirloom lines of g. */
+function lowerLines(g: Gear): TipLine[] {
+  const out: TipLine[] = [];
   if (g.sock !== undefined)
     out.push(line('socket', g.sock ? `镶嵌：${STONE[g.sock].name}（${stoneText(g.sock)}）` : '镶嵌孔：空'));
   if (g.curse) {

@@ -11,6 +11,7 @@ import { ZT, ZTYPE } from '../data/zombies.ts';
 import { healable } from '../gear/curses.ts';
 import { heroHit, kindArt, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
+import { skillGear } from '../gear/skill-gear.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -54,7 +55,7 @@ function castNova(x: number, z: number, lv: number): void {
   const art = kindArt('lichking');
   nv.x = x;
   nv.z = z;
-  nv.r = N.r[lv - 1] + (art ? FROSTCROWN.novaR : 0);
+  nv.r = N.r[lv - 1] + (art ? FROSTCROWN.novaR : 0) + skillGear('frostnova');
   nv.dmg = N.dmg[lv - 1] * talentAmp('frostnova');
   nv.stun = N.stun[lv - 1] + (art ? FROSTCROWN.freezeAdd : 0);
   nv.slow = N.slow;
@@ -73,7 +74,7 @@ function castNova(x: number, z: number, lv: number): void {
 function castWyrm(s: Soldier, lv: number): void {
   const W = SKILL.frostwyrm;
   const art = kindArt('lichking');
-  const dur = W.dur[lv - 1] + (art ? FROSTCROWN.wyrmDur : 0);
+  const dur = W.dur[lv - 1] + (art ? FROSTCROWN.wyrmDur : 0) + skillGear('frostwyrm');
   const w = G.hero.wyrm;
   w.left = dur;
   w.full = dur;
@@ -104,7 +105,7 @@ export function frostmourneProc(s: Soldier, zi: number): void {
   const lv = G.hero.skills.frostmourne;
   if (!lv || Z.state[zi] === ZSTATE.dying) return;
   const F = SKILL.frostmourne;
-  const chance = F.chance[lv - 1] + (hasPerk('runeBlade') ? PERK_VAL.runeBlade : 0);
+  const chance = F.chance[lv - 1] + (hasPerk('runeBlade') ? PERK_VAL.runeBlade : 0) + skillGear('frostmourne');
   if (SR.hero() >= chance) return;
   const dmg = F.dmg[lv - 1] * talentAmp('frostmourne');
   const harvest = hasPerk('soulHarvest');
@@ -162,7 +163,7 @@ export function lichStep(dt: number): void {
 /** Hp per s the Death Aura gives soldiers inside it; 0 without the skill or a living hero. */
 export function deathAuraHps(): number {
   const lv = G.hero.skills.deathaura;
-  return lv && heroUnit() ? SKILL.deathaura.hps[lv - 1] : 0;
+  return lv && heroUnit() ? SKILL.deathaura.hps[lv - 1] + skillGear('deathaura') : 0;
 }
 
 function deathAuraStep(dt: number): void {

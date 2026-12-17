@@ -8,14 +8,17 @@ import { LOOT_CEREMONY } from '../data/event-fx.ts';
 import { type MatCost, REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from '../data/forge.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { BLOODBLADE, GROWTH, SOULBOX } from '../data/growth.ts';
+import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { LEGACY, TREE, TREE_KEYS } from '../data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from '../data/legend.ts';
 import { LOOT, LOOT_SRC } from '../data/loot.ts';
 import { Q, QUALITY } from '../data/quality.ts';
 import { QUEST, QUEST_KEYS, QUESTS } from '../data/quests.ts';
 import { SET_DROP, SET_KEYS, SETS } from '../data/sets.ts';
+import { SKILL_AFFIX, SKILL_AFFIX_ROLL } from '../data/skill-affixes.ts';
 import { STONE, STONE_KEYS, STONES } from '../data/stones.ts';
 import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from '../data/trials.ts';
+import { UDEF } from '../data/units.ts';
 import { pctOf } from '../hud/format.ts';
 import {
   artText,
@@ -28,6 +31,7 @@ import {
   stoneText,
   treeStep,
 } from '../hud/gear-text.ts';
+import { skillAffixText } from '../hud/skill-text.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { DESIGN_MD } from './design-doc.ts';
 
@@ -210,4 +214,12 @@ test('DESIGN.md loot rules and tables match QUALITY / LOOT_SRC / LOOT', () => {
   expect(md).toContain(`连续 ${LOOT.pityAfter} 次没出紫装`);
   expect(md).toContain(`第 ${LOOT.orangeNight} 夜起的腐化巨尸，如果这局还没见过橙装，橙装几率 ×${LOOT.orangeBoost}`);
   expect(LOOT.kingFloor).toBe(Q.orange); // DESIGN.md: 最后一件保底橙装
+});
+
+test('DESIGN.md skill affix table and odds match data/skill-affixes.ts', () => {
+  const rows = HERO_KINDS.flatMap((h) =>
+    HEROES[h].skills.map((k) => [UDEF[HEROES[h].unit].name, skillAffixText(k, SKILL_AFFIX[k].v)]),
+  );
+  expect(table('技能词条')).toEqual(rows);
+  expect(md).toContain(`史诗有 ${pct(SKILL_AFFIX_ROLL.purple)} 几率带`);
 });

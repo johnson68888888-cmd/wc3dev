@@ -4,6 +4,7 @@ import { BOON_VAL } from '../data/boons.ts';
 import type { AtkType } from '../data/damage.ts';
 import { PERK_VAL, SKILL } from '../data/skills.ts';
 import { SOLDIER, type UnitDef } from '../data/units.ts';
+import { skillGear } from '../gear/skill-gear.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { boonCount } from '../meta/tech-bonuses.ts';
@@ -18,9 +19,9 @@ export function critChance(d: UnitDef, s?: Soldier): number {
   let c = (d.crit ?? 0) + BOON_VAL.critFeast.crit * boonCount('critFeast');
   if (d.hero) {
     const iLv = G.hero.skills.instinct;
-    if (iLv) c += SKILL.instinct.chance[iLv - 1];
+    if (iLv) c += SKILL.instinct.chance[iLv - 1] + skillGear('instinct');
     const cLv = G.hero.skills.critstrike;
-    if (cLv) c += SKILL.critstrike.chance[cLv - 1];
+    if (cLv) c += SKILL.critstrike.chance[cLv - 1] + skillGear('critstrike');
   }
   if (s && hasPerk('auraCrit') && auraRate(s) < 1) c += PERK_VAL.auraCrit;
   return Math.min(Math.max(STAT_CAP.crit, d.crit ?? 0), c);
@@ -41,7 +42,7 @@ export function rollShot(s: Soldier): typeof shot {
   const h = G.hero;
   if (s.def.hero && h.st.windwalk > 0) {
     shot.crit = true;
-    shot.dmg = s.def.dmg * SKILL.windwalk.mul[Math.max(1, h.skills.windwalk) - 1];
+    shot.dmg = s.def.dmg * (SKILL.windwalk.mul[Math.max(1, h.skills.windwalk) - 1] + skillGear('windwalk'));
   } else {
     const c = critChance(s.def, s);
     shot.crit = c > 0 && (s.def.hero ? SR.hero() : SR.units()) < c;
