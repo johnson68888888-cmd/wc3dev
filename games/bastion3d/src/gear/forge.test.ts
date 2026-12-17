@@ -57,7 +57,7 @@ test('upgrades: costs, every affix rises by step per level, up to max; failures 
   expect(command({ t: 'gearUp', slot: 0 })).toBe('noMats');
   G.mats.scrap = 1000;
   G.mats.dust = 1000;
-  G.mats.shard = 1000;
+  G.mats.essence = 1000;
   let tries = 0;
   while ((g.up ?? 0) < UPGRADE.max && tries++ < 100) expect(command({ t: 'gearUp', slot: 0 })).toBe('');
   expect(g.up).toBe(UPGRADE.max);
@@ -79,7 +79,8 @@ test('upgrades past +3 succeed reliably at 100% odds without wasting materials',
   expect(g.up).toBe(4);
   expect(command({ t: 'gearUp', slot: 0 })).toBe('');
   expect(g.up).toBe(5);
-  expect(1000 - G.mats.dust).toBe(UPGRADE.cost[3].dust + UPGRADE.cost[4].dust);
+  expect(1000 - G.mats.scrap).toBe(UPGRADE.cost[3].scrap + UPGRADE.cost[4].scrap);
+  expect(G.mats.dust).toBe(1000);
 });
 
 test('reroll: one non-main affix becomes a kind the item lacks; costs dust', () => {
@@ -101,11 +102,11 @@ test('reroll: one non-main affix becomes a kind the item lacks; costs dust', () 
 test('saves keep materials and upgrades', () => {
   withHero();
   give({ ...sword(Q.purple), up: 3 });
-  G.mats.shard = 2;
+  G.mats.essence = 2;
   const h = stateHash();
   loadGame(structuredClone(saveGame()));
   expect(stateHash()).toBe(h);
-  expect(G.mats.shard).toBe(2);
+  expect(G.mats.essence).toBe(2);
 });
 
 test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, quest, upgraded, soul stay', () => {
@@ -132,7 +133,7 @@ test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, 
   expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, keep.quest, keep.cursed, keep.upgraded, keep.box]);
   expect(G.hero.items[0]).toBe(keep.worn);
   expect(G.mats.scrap - before.scrap).toBe(SALVAGE[Q.white].scrap + SALVAGE[Q.blue].scrap);
-  expect(G.mats.dust - before.dust).toBe(SALVAGE[Q.blue].dust);
+  expect([0, 1]).toContain(G.mats.dust - before.dust);
   G.hero.items[bag] = keep.purple;
   expect(command({ t: 'salvageBag', q: SALVAGE_BAG.maxQ })).toBe('noBagSalvage');
   expect(command({ t: 'salvageBag', q: SALVAGE_BAG.topQ + 1 })).toBe('noChoice');

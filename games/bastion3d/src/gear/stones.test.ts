@@ -1,4 +1,4 @@
-// Soul stones: sockets on orange and some purple gear, stones from great kills and fused shards, turning a socket
+// Soul stones: sockets on orange and some purple gear, stones from great kills, turning a socket
 // through the stock, one bonus per kind, salvage returns the stone.
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
@@ -10,7 +10,6 @@ import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { type Gear, rollGear } from './gear.ts';
 import { lootRoll } from './loot.ts';
-import { fuseShards } from './stones.ts';
 
 const stock = (): number => STONE_KEYS.reduce((n, k) => n + G.stones[k], 0);
 const holed = (): Gear => ({ base: 'ring', q: Q.purple, lv: 5, aff: [{ k: 'dmg', v: 1 }], sock: null });
@@ -27,16 +26,12 @@ test('orange gear always has a socket, purple gear some of the time, others neve
   expect(purple / 400).toBeLessThan(STONES.purpleSocket + 0.08);
 });
 
-test('the boss always yields a stone; shards fuse into stones', () => {
+test('the boss always yields a stone', () => {
   freshGame();
   lootRoll('king', 0, 0);
   expect(stock()).toBe(1);
   lootRoll('walker', 0, 0);
   expect(stock()).toBe(1);
-  G.mats.shard = STONES.fuse * 2 + 1;
-  fuseShards();
-  expect(stock()).toBe(3);
-  expect(G.mats.shard).toBe(1);
 });
 
 test('a socket turns through the stones in stock and back to empty; kinds do not stack', () => {

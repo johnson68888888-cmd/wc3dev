@@ -259,7 +259,7 @@ test('armoury previews each increment and the two final choices become a cancell
   const forge = buttons.filter((c) => c?.act === 'legion');
   for (const [i, track] of (['dmg', 'speed'] as const).entries())
     expect(forge[i]?.tip).toContain(`+0% → +${pctOf(LEGION[track])}`);
-  expect(buttons.filter((c) => c?.act === 'smelt')).toHaveLength(2);
+  expect(buttons.filter((c) => c?.act === 'smelt')).toHaveLength(1);
   expect(buttons.find((c) => c?.act === 'smelt')?.tip).not.toContain('→');
   G.mats.scrap = LEGION.batch.scrap;
   expect(cardPage().find((c) => c?.act === 'smelt')?.tip).toContain('军团锻造值 0 → 1');

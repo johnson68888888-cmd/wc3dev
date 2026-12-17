@@ -12,6 +12,7 @@ import { type Drop, G } from '../sim/game-state.ts';
 import type { DropId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { type Gear, rollGear, rollGrowth, rollSetPiece, rollSoulbox } from './gear.ts';
+import { grantJewel } from './jewels.ts';
 import { autoMelts, kept, MELT, melt } from './reclaim.ts';
 import { stoneRoll } from './stones.ts';
 
@@ -99,13 +100,15 @@ function stock(c: MatCost | undefined): void {
 /** A kill of source `key` at (x, z): rolls whether and what it drops (scaled by G.rules.lootRate). */
 export function lootRoll(key: LootSourceKey, x: number, z: number): void {
   const src = LOOT_SRC[key];
+  stock(src.extra);
+  if (src.gemChance && SR.loot() < src.gemChance) grantJewel();
   const rate = G.rules.lootRate;
   const eff = src.chance * rate;
   if (eff < 1 && SR.loot() >= eff) {
     stock(src.miss);
     return;
   }
-  stock(src.extra);
+  for (let j = 0; j < (src.gems ?? 0); j++) grantJewel();
   stoneRoll(key, x, z);
   const lv = lootLevel(src);
   const extra = rate > 1 && eff > 1 ? Math.floor(eff - 1) + (SR.loot() < eff - Math.floor(eff) ? 1 : 0) : 0;

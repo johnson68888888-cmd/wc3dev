@@ -1,4 +1,4 @@
-// Soul stones in play (data/stones.ts): the stock, stones from great kills and fused shards, sockets and their
+// Soul stones in play (data/stones.ts): the stock, stones from great kills, sockets and their
 // bonus. No DOM.
 import { HERO } from '../data/hero.ts';
 import { STONE, STONE_KEYS, STONES, type StoneDef, type StoneKey } from '../data/stones.ts';
@@ -18,14 +18,6 @@ function gainStone(x: number, z: number): void {
 export function stoneRoll(key: string, x: number, z: number): void {
   const odds = key in STONES.drop ? STONES.drop[key as keyof typeof STONES.drop] : 0;
   if (odds > 0 && SR.loot() < odds) gainStone(x, z);
-}
-
-/** Shards fuse into stones while there are enough. */
-export function fuseShards(): void {
-  while (G.mats.shard >= STONES.fuse) {
-    G.mats.shard -= STONES.fuse;
-    gainStone(G.hero.x, G.hero.z);
-  }
 }
 
 /** The stone kind to put in g's socket next: the first kind after the one in it that is in stock, or null (empty). */

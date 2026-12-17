@@ -5,7 +5,7 @@ import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifa
 import { CODEX } from '../data/codex.ts';
 import { CURSE, CURSE_KEYS, CURSED } from '../data/curses.ts';
 import { LOOT_CEREMONY } from '../data/event-fx.ts';
-import { type MatCost, REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from '../data/forge.ts';
+import { type MatCost, REROLL, SALVAGE, SALVAGE_BONUS, UPGRADE } from '../data/forge.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { BLOODBLADE, GROWTH, SOULBOX } from '../data/growth.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
@@ -98,8 +98,8 @@ test('DESIGN.md forge rules and tables match SALVAGE / UPGRADE / REROLL', () => 
   expect(nthTable('锻造', 1)).toEqual(
     UPGRADE.cost.map((c, i) => [`+${i + 1}`, matCostText(c), pctOf(UPGRADE.odds[i])]),
   );
-  expect(md).toContain(`史诗装备另有 ${pctOf(SALVAGE_SHARD.odds)} 几率`);
-  expect(QUALITY[SALVAGE_SHARD.q].grade).toBe('史诗');
+  expect(md).toContain(`史诗装备另有 ${pctOf(SALVAGE_BONUS[3]?.odds ?? 0)} 几率`);
+  expect(SALVAGE_BONUS[2]?.mat).toBe('dust');
   expect(md).toContain(`可强化到 +${UPGRADE.max}，每级所有词条 +${pctOf(UPGRADE.step)}`);
   expect(md).toContain(`花 ${matCostText(REROLL.cost)} 随机重掷`);
 });
@@ -127,7 +127,7 @@ test('DESIGN.md soul stone rules and table match STONE / STONES', () => {
   expect(md).toContain(`史诗装备（含套装件）${pctOf(STONES.purpleSocket)} 带孔`);
   expect(md).toContain(`营地首领 ${pctOf(D.chief)}、腐化巨尸 ${pctOf(D.midBoss)}、尸王必定`);
   expect(D.king).toBe(1);
-  expect(md).toContain(`魂石碎片每 ${STONES.fuse} 个自动合成一颗`);
+  expect(md).toContain('碎宝石 3 颗合成完整宝石');
 });
 
 test('DESIGN.md cursed gear rules and table match CURSE / CURSED', () => {
@@ -155,13 +155,13 @@ test('DESIGN.md artifact rules match MORNINGSTAR, FORGESHIELD, FLAMEBLADE and FR
   expect(B.heroLv).toBe(M.heroLv);
   expect(L.heroLv).toBe(M.heroLv);
   expect(md).toContain(`由对应英雄 ${M.heroLv} 级后站在英雄祭坛旁合成`);
-  expect(md).toContain(`花 ${M.essence} 传奇精华 + ${M.gold} 金合成一把${QUALITY[M.q].grade}${GEAR[M.base].name}`);
+  expect(md).toContain(`花 ${M.essence} 升品石 + ${M.gold} 金合成一把${QUALITY[M.q].grade}${GEAR[M.base].name}`);
   expect(md).toContain(`携带时${artText('watcher')}`);
-  expect(md).toContain(`花 ${F.essence} 传奇精华 + ${F.gold} 金合成一面${QUALITY[F.q].grade}${GEAR[F.base].name}`);
+  expect(md).toContain(`花 ${F.essence} 升品石 + ${F.gold} 金合成一面${QUALITY[F.q].grade}${GEAR[F.base].name}`);
   expect(md).toContain(`携带时${artText('iron')}`);
-  expect(md).toContain(`花 ${B.essence} 传奇精华 + ${B.gold} 金合成一件${QUALITY[B.q].grade}${GEAR[B.base].name}`);
+  expect(md).toContain(`花 ${B.essence} 升品石 + ${B.gold} 金合成一件${QUALITY[B.q].grade}${GEAR[B.base].name}`);
   expect(md).toContain(`携带时${artText('blademaster')}`);
-  expect(md).toContain(`花 ${L.essence} 传奇精华 + ${L.gold} 金合成一顶${QUALITY[L.q].grade}${GEAR[L.base].name}`);
+  expect(md).toContain(`花 ${L.essence} 升品石 + ${L.gold} 金合成一顶${QUALITY[L.q].grade}${GEAR[L.base].name}`);
   expect(md).toContain(`携带时${artText('lichking')}`);
 });
 

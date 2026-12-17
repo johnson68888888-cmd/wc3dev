@@ -1,6 +1,8 @@
 // HUD icon: renders painterly WebP sprite-atlas artwork when available, else vector glyph paths, with optional quality
 // or kind frame, corner marks (curse / soul stone) and text badge.
+
 import type { JSX } from 'preact';
+import type { MatKey } from '../../data/forge.ts';
 import { QUALITY } from '../../data/quality.ts';
 import type { SetKey } from '../../data/sets.ts';
 import { hiDpi } from '../ui-zoom.ts';
@@ -37,6 +39,7 @@ type Group = keyof typeof GROUP;
 /** Buildings, units, shop items, skills, orders and actions by key; other groups as `group:key`; set pieces as
  *  `set:<set>:<piece>`. */
 export type IconName =
+  | `mat:${MatKey}`
   | keyof typeof FLAT
   | { [G in Group]: `${G}:${keyof (typeof GROUP)[G] & string}` }[Group]
   | { [S in SetKey]: `set:${S}:${0 | 1 | 2}` }[SetKey];
@@ -45,6 +48,7 @@ export type IconName =
 function glyphOf(name: IconName): Glyph {
   const [g, k, i] = name.split(':');
   if (k === undefined) return FLAT[name as keyof typeof FLAT];
+  if (g === 'mat') return STAT_ICON.mats;
   if (g === 'set') return SET_ICON[k as SetKey][Number(i)];
   return (GROUP[g as Group] as Readonly<Record<string, Glyph>>)[k];
 }

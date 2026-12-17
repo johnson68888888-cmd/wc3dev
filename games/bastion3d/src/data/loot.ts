@@ -4,7 +4,7 @@ import { Q } from './quality.ts';
 
 /** chance per kill, n items, item level bonus over the night, odds per quality (QUALITY order, any scale; white
  *  never drops); boss: the orange gate does not apply; pity: counts toward the purple pity (LOOT.pityAfter);
- *  extra: materials into stock with each drop; miss: materials into stock when the chance misses. */
+ *  extra: materials into stock on each kill; miss: materials into stock when the chance misses. */
 export interface LootSource {
   chance: number;
   n: number;
@@ -13,16 +13,18 @@ export interface LootSource {
   boss?: boolean;
   pity?: boolean;
   extra?: MatCost;
+  gems?: number;
+  gemChance?: number;
   miss?: MatCost;
 }
 const SOURCE_TABLE = {
   walker: { chance: 0.0015, n: 1, bonus: 0, odds: [0, 70, 28, 2, 0] },
   fat: { chance: 0.015, n: 1, bonus: 0, odds: [0, 45, 45, 10, 0] },
-  camp: { chance: 0.18, n: 1, bonus: 1, odds: [0, 20, 55, 22, 3], extra: { scrap: 2 } },
-  chief: { chance: 1, n: 1, bonus: 2, odds: [0, 0, 30, 55, 15], pity: true },
+  camp: { chance: 0.18, n: 1, bonus: 1, odds: [0, 20, 55, 22, 3], extra: { scrap: 2 }, gemChance: 0.05 },
+  chief: { chance: 1, n: 1, bonus: 2, odds: [0, 0, 30, 55, 15], pity: true, extra: { dust: 1 }, gemChance: 0.25 },
   elite: { chance: 0.25, n: 1, bonus: 1, odds: [0, 0, 50, 45, 5], miss: { scrap: 2 } },
-  midBoss: { chance: 1, n: 1, bonus: 2, odds: [0, 0, 0, 60, 40], boss: true },
-  king: { chance: 1, n: 2, bonus: 3, odds: [0, 0, 0, 40, 60], boss: true },
+  midBoss: { chance: 1, n: 1, bonus: 2, odds: [0, 0, 0, 60, 40], boss: true, extra: { essence: 1 }, gems: 1 },
+  king: { chance: 1, n: 2, bonus: 3, odds: [0, 0, 0, 40, 60], boss: true, extra: { essence: 2 }, gems: 2 },
 } as const satisfies Record<string, LootSource>;
 export type LootSourceKey = keyof typeof SOURCE_TABLE;
 export const LOOT_SRC: Readonly<Record<LootSourceKey, LootSource>> = SOURCE_TABLE;

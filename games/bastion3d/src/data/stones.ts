@@ -24,8 +24,6 @@ export const STONE_KEYS = Object.keys(STONE_TABLE) as StoneKey[];
 export const STONES = {
   /** odds that a kill of these sources also yields a random stone (straight into the forge's stock) */
   drop: { chief: 0.25, midBoss: 0.5, king: 1 },
-  /** this many soul stone shards (salvaged purple gear) fuse into one random stone */
-  fuse: 3,
   /** orange gear always has a socket; purple gear (set pieces too) has one with these odds */
   purpleSocket: 0.3,
 } as const;

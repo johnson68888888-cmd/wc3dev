@@ -71,7 +71,7 @@ export const REASON = {
   noReclaim: '地上没有可回收的低级装备',
   noChoice: '没有这个选项',
   noArtifact: '这位英雄没有神器',
-  noEssence: '传奇精华不足',
+  noEssence: '升品石不足',
   tree: '有树木',
   occupied: '被占用',
   water: '在水面上',

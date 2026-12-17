@@ -156,7 +156,7 @@ export function campClearedMsg(tierName: string, gold: number, xp: number): stri
 }
 
 /** The message log line for gear melted off the ground since the last one: `auto` auto-salvaged as it fell, `evict`
- *  pushed out by the ground cap; `mats` what they paid ('铁屑 6、奥术尘 2'). '' when there were none. */
+ *  pushed out by the ground cap; `mats` what they paid ('精铁 6、铭刻石 2'). '' when there were none. */
 export function meltMsg(auto: number, evict: number, mats: string): string {
   if (auto && evict) return `自动分解 ${auto} 件、地上装备满出 ${evict} 件，折成材料：${mats}`;
   if (auto) return `自动分解了 ${auto} 件装备：${mats}`;

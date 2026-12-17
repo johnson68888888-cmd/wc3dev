@@ -21,15 +21,15 @@ test('smelting needs a completed armoury, rejects invalid materials and never co
   expect(command({ t: 'buy', item: 'sword' })).toBe('');
   const items = structuredClone(G.hero.items);
   const b = placeBuilding('barracks', ...findSpot('barracks'), false);
-  const cmd = { t: 'smelt', mat: 'dust', id: b.id } as const;
+  const cmd = { t: 'smelt', mat: 'scrap', id: b.id } as const;
   expect(command(cmd)).toBe('needBld:兵营');
   expect(command({ ...cmd, id: altar.id })).toBe('needBld:兵营');
   runSim(b.def.bt + 1);
-  expect(command({ ...cmd, mat: 'essence' as 'dust' })).toBe('noChoice');
+  expect(command({ ...cmd, mat: 'essence' as 'scrap' })).toBe('noChoice');
   expect(command(cmd)).toBe('noMats');
-  G.mats.dust = LEGION.batch.dust;
+  G.mats.scrap = LEGION.batch.scrap;
   expect(command(cmd)).toBe('');
-  expect(G.mats.dust).toBe(0);
+  expect(G.mats.scrap).toBe(0);
   expect(G.legion.points).toBe(1);
   expect(G.hero.items).toEqual(items);
   expect(command({ t: 'legion', id: b.id, track: 'points' as 'dmg' })).toBe('noChoice');
@@ -110,7 +110,7 @@ test('replay from a vault item through salvage, smelting and a legion level', ()
   const lab = build('barracks');
   runSim(lab.def.bt + 1);
   expect(command({ t: 'salvage', slot: 0 })).toBe('');
-  expect(command({ t: 'smelt', id: lab.id, mat: 'dust' })).toBe('');
+  expect(command({ t: 'smelt', id: lab.id, mat: 'scrap' })).toBe('');
   expect(command({ t: 'legion', id: lab.id, track: 'speed' })).toBe('');
   const end = stateHash();
   replayGame(1, seed, [...CMD.log], G.step);

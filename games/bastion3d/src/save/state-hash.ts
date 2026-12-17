@@ -5,7 +5,6 @@ import { BOSS } from '../boss/boss-state.ts';
 import { crushHash } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { BOON_KEYS } from '../data/boons.ts';
-import { MAT_KEYS } from '../data/forge.ts';
 import { WAVES } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
 import { ITEM_CD_GROUPS } from '../data/items.ts';
@@ -24,6 +23,7 @@ import { SOL } from '../units/units.ts';
 import { gBlock, gCut, gFire } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
 import { factionsHash, sidesHash } from './faction-hash.ts';
+import { gearHash, materialHash } from './gear-hash.ts';
 
 const Z_COLS = [
   'x',
@@ -125,22 +125,6 @@ function heroItemsHash(h: Hasher): void {
   }
 }
 
-function gearHash(h: Hasher, g: Gear): void {
-  h.str(g.base)
-    .num(g.q)
-    .num(g.lv)
-    .str(g.leg ?? '')
-    .str(g.set ?? '')
-    .num(g.piece ?? -1)
-    .num(g.up ?? 0)
-    .num(g.heir ?? 0)
-    .str(g.sock === undefined ? '-' : (g.sock ?? ''))
-    .str(g.curse ?? '')
-    .num(g.grow ?? -1)
-    .str(JSON.stringify([g.art, g.ate, g.lock, g.quest, g.qn, g.woke, g.sk])); // the rarer fields
-  for (const a of g.aff) h.str(`${a.k}${a.t ?? ''}`).num(a.v);
-}
-
 /** Items on the ground. */
 function lootHash(h: Hasher): void {
   h.num(G.loot.next)
@@ -195,7 +179,7 @@ function metaHash(h: Hasher): void {
       .num(r.lootRate)
       .str(r.horde);
   }
-  for (const k of MAT_KEYS) h.num(G.mats[k]);
+  materialHash(h);
   for (const k of STONE_KEYS) h.num(G.stones[k]);
   h.num(G.legacy ? 1 : 0).num(G.trial);
   for (const k of TREE_KEYS) h.num(G.tree[k] ?? 0);

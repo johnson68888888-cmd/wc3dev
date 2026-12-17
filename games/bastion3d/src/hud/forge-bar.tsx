@@ -3,7 +3,7 @@
 // read would make Inventory signal-driven, and @preact/signals would then skip its re-renders with the panel).
 import type { JSX } from 'preact';
 import { PREFS } from '../app/prefs.ts';
-import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
+import { REROLL, SALVAGE, SALVAGE_BONUS, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
 import { devourGate } from '../gear/devour.ts';
@@ -30,8 +30,11 @@ const FORGES = Object.keys(FORGE_NAME) as Forge[];
 
 const forgeTip = (k: Forge): string => {
   switch (k) {
-    case 'salvage':
-      return `把装备分解成材料：${SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，')}`;
+    case 'salvage': {
+      const bonus = (q: number) => pctOf(SALVAGE_BONUS[q]?.odds ?? 0);
+      const yields = SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，');
+      return `蓝装另有 ${bonus(2)} 得铭刻石，紫装另有 ${bonus(3)} 得升品石。分解所得：${yields}`;
+    }
     case 'gearUp':
       return `所有词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}（100% 成功）`;
     case 'reroll':

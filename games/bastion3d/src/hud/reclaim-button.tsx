@@ -13,7 +13,7 @@ import { Icon } from './icons/icon.tsx';
 import { msg, SESSION } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
-/** What the reclaim would pay now, e.g. '铁屑 14、奥术尘 2'. */
+/** What the reclaim would pay now, e.g. '精铁 14、铭刻石 2'. */
 function reclaimYield(): string {
   const sum: MatCost = {};
   for (const d of G.loot.drops) if (reclaimable(d)) addYield(sum, d.gear.q);

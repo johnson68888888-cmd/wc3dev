@@ -41,7 +41,7 @@ function pay(c: MatCost, sign: number): void {
 export const salvageCheck = (slot: number): string =>
   gearAt(slot)?.curse ? why('cursedSalvage') : gearAt(slot)?.keep ? why('keptGear') : forgeCheck(slot);
 
-/** Breaks the gear in `slot` into materials (a purple item may also give a shard). */
+/** Breaks the gear in `slot` into materials (including the quality bonus roll). */
 export function salvageApply(slot: number): void {
   const g = gearAt(slot);
   if (!g) return;

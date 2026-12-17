@@ -1,5 +1,6 @@
 // Painterly WebP sprite-atlas map for portraits (allies, monsters, buildings), items, stones, statuses, skills & stats.
 
+import forgeHd from '../../assets/icons/2x/forge.webp';
 import iconsCombatHd from '../../assets/icons/2x/icons-combat.webp';
 import iconsLichHd from '../../assets/icons/2x/icons-lich.webp';
 import iconsSkillsExtraHd from '../../assets/icons/2x/icons-skills-extra.webp';
@@ -14,6 +15,7 @@ import relicsHd from '../../assets/icons/2x/relics.webp';
 import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
 import talentsHd from '../../assets/icons/2x/talents.webp';
 import wardHd from '../../assets/icons/2x/ward.webp';
+import forge from '../../assets/icons/forge.webp';
 import iconsCombat from '../../assets/icons/icons-combat.webp';
 import iconsLich from '../../assets/icons/icons-lich.webp';
 import iconsSkillsExtra from '../../assets/icons/icons-skills-extra.webp';
@@ -28,6 +30,7 @@ import relics from '../../assets/icons/relics.webp';
 import swordmaster from '../../assets/icons/swordmaster.webp';
 import talents from '../../assets/icons/talents.webp';
 import ward from '../../assets/icons/ward.webp';
+import { MAT_KEYS } from '../../data/forge.ts';
 
 /** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
 export interface ArtTile {
@@ -210,6 +213,12 @@ const ART: Readonly<Record<string, ArtTile>> = {
   ...STONES_STATUS,
   ...SKILLS_EXTRA,
   ...LICH,
+  ...grid(
+    [forge, forgeHd],
+    3,
+    4,
+    MAT_KEYS.map((k) => `mat:${k}`),
+  ),
   ...grid([ward, wardHd], 1, 1, ['status:ward']),
   'stat:flame': STONES_STATUS['status:burn'],
   'status:dmg2x': COMBAT['atk:chaos'],

@@ -30,7 +30,7 @@ export function legionCheck(c: SmeltCmd | BoostCmd): string {
   if (!armoryReady(c.id)) return why('needBld', '兵营');
   const l = G.legion;
   if (c.t === 'smelt') {
-    if (c.mat !== 'scrap' && c.mat !== 'dust') return why('noChoice');
+    if (c.mat !== 'scrap') return why('noChoice');
     if (l.points >= remaining('dmg') + remaining('speed')) return why('forgeFull');
     return G.mats[c.mat] >= LEGION.batch[c.mat] ? '' : why('noMats');
   }

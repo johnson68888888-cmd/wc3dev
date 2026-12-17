@@ -30,6 +30,7 @@ import { itemKey } from './hotkeys.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
 import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-drag.ts';
+import { MaterialShelf } from './material-shelf.tsx';
 import { Act, HpLine, ManaLine } from './parts.tsx';
 import { CombatCol, SelCard, type StatRow } from './sel-card.tsx';
 import { soldierCombat } from './sel-stats.ts';
@@ -220,6 +221,7 @@ function Inventory(): JSX.Element {
     <div id="inv" class="inv">
       <div class="inv-head">
         <InvTitle />
+        <MaterialShelf />
         <button type="button" class="sort" onClick={wearBetter}>
           换上更好的
         </button>

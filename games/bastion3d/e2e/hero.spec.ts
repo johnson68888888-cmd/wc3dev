@@ -164,14 +164,14 @@ test('forge: the inventory toolbar salvages and upgrades gear clicked until righ
   await slots.nth(6).click();
   await slots.nth(8).click();
   expect(await ev(page, '[__dbg.G.hero.items[6], __dbg.G.hero.items[8]]')).toEqual([null, null]);
-  expect(await ev(page, '__dbg.G.mats')).toMatchObject({ scrap: 6, dust: 2 });
+  expect(await ev(page, '__dbg.G.mats')).toMatchObject({ scrap: 8 });
   await expect(page.locator('#inv .forge-on')).toHaveText('分解中');
   await slots.nth(7).click({ button: 'right' });
   await expect(page.locator('#inv .forge-on')).toHaveCount(0);
   await page.locator('#inv [data-forge="gearUp"]').click();
   await slots.nth(7).click();
   expect(await ev(page, '__dbg.G.hero.items[7].up')).toBe(1);
-  expect(await ev(page, '__dbg.G.mats.scrap')).toBe(4);
+  expect(await ev(page, '__dbg.G.mats.scrap')).toBe(6);
   await page.keyboard.press('Escape');
   await expect(page.locator('#inv .forge-on')).toHaveCount(0);
   expect(await ev(page, '__dbg.G.hero.items[7].up')).toBe(1);

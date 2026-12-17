@@ -87,7 +87,7 @@ function smelt(b: Building, mat: keyof typeof LEGION.batch): CardCmd {
   return {
     act: 'smelt',
     name: `熔${MATS[mat]}`,
-    icon: mat === 'scrap' ? 'stat:mats' : 'stat:stone',
+    icon: 'mat:scrap',
     key: '',
     tip: need
       ? `军械库 · ${cost} ${MATS[mat]} 换 1 军团锻造值。现有 ${have} ${MATS[mat]}、${n} 点`
@@ -120,7 +120,7 @@ function forge(b: Building, track: ForgeTrack): CardCmd {
 
 export const legionCard = (b: Building): CardCmd[] => [
   smelt(b, 'scrap'),
-  smelt(b, 'dust'),
+
   forge(b, 'dmg'),
   forge(b, 'speed'),
 ];

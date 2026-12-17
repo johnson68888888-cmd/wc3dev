@@ -8,7 +8,10 @@ import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import type { HeroKind } from '../data/hero.ts';
 import { type ItemDef, isConsumable } from '../data/items.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
-import { LEGEND, type LegendKey } from '../data/legend.ts';
+import { legendText } from './legend-text.ts';
+
+export { legendText } from './legend-text.ts';
+
 import { QUALITY } from '../data/quality.ts';
 import { QUEST, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
@@ -53,26 +56,6 @@ const affixText = (k: AffixKey, v: number): string => {
   const name = k === 'main' ? `主属性（${ATTR_NAME[heroPrimary()]}）` : AFFIX[k].name;
   return `${name} ${affixNum(k, v)}${k === 'splash' ? `（${SKILL.cleave.r} 米）` : ''}`;
 };
-
-const L = LEGEND;
-/** What each legendary effect does, in words. */
-const LEGEND_TEXT: Record<LegendKey, string> = {
-  quake: `普攻对目标周围 ${SKILL.cleave.r} 米内其他僵尸额外造成 ${L.quake.dmg} 伤害`,
-  bastion: `施放盾墙时恢复 ${L.bastion.heal} 生命`,
-  tempest: `普攻暴击时闪电跳向 ${L.tempest.r} 米内的 ${L.tempest.jumps} 个僵尸，每跳 ${L.tempest.dmg} 伤害`,
-  gale: `烈刃突袭落地时对 ${L.gale.r} 米内僵尸造成 ${L.gale.dmg} 伤害`,
-  rime: `普攻减速目标及周围 ${SKILL.cleave.r} 米内僵尸 ${L.rime.slow} 秒，对周围僵尸额外造成 ${L.rime.dmg} 伤害`,
-  glacier: `霜冻新星中心 ${L.glacier.r} 米内额外造成 ${L.glacier.dmg} 伤害`,
-  thunder:
-    `英雄的攻击命中时 ${pctOf(L.thunder.chance)} 几率放出连锁闪电，` +
-    `依次跳向 ${L.thunder.r} 米内最近的 ${L.thunder.jumps} 个僵尸，每跳 ${L.thunder.dmg} 伤害`,
-  split: `穿刺箭向两侧 ${L.split.angle} 度各多射一支，造成 ${pctOf(L.split.dmg)} 伤害`,
-  ember: `火雨结束后原地留下 ${L.ember.dur} 秒火焰地面，每秒 ${L.ember.dps} 伤害`,
-  corpse: `英雄击杀的僵尸 ${pctOf(L.corpse.chance)} 几率爆炸，对 ${L.corpse.r} 米内的僵尸造成 ${L.corpse.dmg} 伤害`,
-  dawnplate: `破晓冷却减少 ${L.dawnplate.cd} 秒，施放后 ${L.dawnplate.ward} 秒内英雄受到的伤害减少 ${pctOf(1 - L.dawnplate.take)}`,
-  cloak: `守夜光环内的士兵每次攻击恢复 ${L.cloak.heal} 生命`,
-};
-export const legendText = (k: LegendKey): string => LEGEND_TEXT[k];
 
 const S = SETS;
 /** What each set gives at two and three distinct pieces, in words. */
@@ -161,9 +144,12 @@ export function curseText(k: CurseKey): string {
   return `英雄每秒失去 ${pctOf(c.drain ?? 0)} 最大生命（最低降到 ${pctOf(c.floor ?? 0)}）`;
 }
 
-/** Materials the forge holds, e.g. '铁屑 3 · 奥术尘 1 · 传奇精华 0 · 魂石碎片 0'. */
-export const matsText = (): string => MAT_KEYS.map((k) => `${MATS[k]} ${G.mats[k]}`).join(' · ');
-/** A material cost, e.g. '铁屑 6、奥术尘 2'. */
+/** Materials the forge holds, e.g. '精铁 3 · 铭刻石 1 · 升品石 0'. */
+export const matsText = (): string =>
+  MAT_KEYS.slice(0, 3)
+    .map((k) => `${MATS[k]} ${G.mats[k]}`)
+    .join(' · ');
+/** A material cost, e.g. '精铁 6、铭刻石 2'. */
 export const matCostText = (c: MatCost): string =>
   MAT_KEYS.flatMap((k) => (c[k] ? [`${MATS[k]} ${c[k]}`] : [])).join('、');
 

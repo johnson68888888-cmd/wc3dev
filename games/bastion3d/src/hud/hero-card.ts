@@ -168,7 +168,7 @@ export function craftCmd(): CardCmd | null {
     icon,
     name: M.name,
     key: '',
-    tip: `合成${M.name}（${M.essence} 传奇精华 + ${M.gold} 金，英雄 ${M.heroLv} 级）：${artText()}${refusal}`,
+    tip: `合成${M.name}（${M.essence} 升品石 + ${M.gold} 金，英雄 ${M.heroLv} 级）：${artText()}${refusal}`,
     run: craftArtifact,
     disabled: !!block,
     data: { 'data-craft': '' },

@@ -14,6 +14,7 @@ import '../style/attrs.css';
 import '../style/sel-group.css';
 import '../style/control.css';
 import '../style/inventory.css';
+import '../style/material-shelf.css';
 import '../style/garrison.css';
 import '../style/status.css';
 import '../style/idle-dock.css';

@@ -2,21 +2,42 @@
 // Balance changes go here.
 
 /** Materials and their names (G.mats). */
-export const MATS = { scrap: '铁屑', dust: '奥术尘', essence: '传奇精华', shard: '魂石碎片' } as const;
+export const MATS = {
+  scrap: '精铁',
+  dust: '铭刻石',
+  essence: '升品石',
+  rubyChip: '碎红玉',
+  ruby: '红玉',
+  rubyFine: '完美红玉',
+  jadeChip: '碎翠玉',
+  jade: '翠玉',
+  jadeFine: '完美翠玉',
+  sapphireChip: '碎蓝玉',
+  sapphire: '蓝玉',
+  sapphireFine: '完美蓝玉',
+} as const;
+export const JEWELS = [
+  ['rubyChip', 'ruby', 'rubyFine'],
+  ['jadeChip', 'jade', 'jadeFine'],
+  ['sapphireChip', 'sapphire', 'sapphireFine'],
+] as const;
+export const COMBINE = 3;
 export type MatKey = keyof typeof MATS;
 export const MAT_KEYS = Object.keys(MATS) as MatKey[];
 export type MatCost = Partial<Record<MatKey, number>>;
 
-/** What salvaging gear of each quality (QUALITY order) yields; a purple item also gives a shard with odds `shard`.
- *  Set pieces are purple. */
+/** Guaranteed material payouts by quality. */
 export const SALVAGE = [
   { scrap: 1 },
   { scrap: 2 },
-  { scrap: 3, dust: 1 },
-  { dust: 2 },
-  { essence: 1 },
+  { scrap: 4 },
+  { scrap: 6, dust: 1 },
+  { scrap: 10, dust: 2, essence: 1 },
 ] as const satisfies readonly MatCost[];
-export const SALVAGE_SHARD = { q: 3, odds: 0.2 } as const;
+export const SALVAGE_BONUS: Partial<Record<number, { mat: MatKey; odds: number }>> = {
+  2: { mat: 'dust', odds: 0.2 },
+  3: { mat: 'essence', odds: 0.3 },
+};
 /** One-click salvage of the backpack (the slots past HERO.slots): gear up to a quality the player picks (QUALITY
  *  order, `maxQ` by default: blue; at most `topQ`: purple), never what auto-salvage spares (gear/reclaim.ts spared:
  *  growth, set, legendary, cursed, quest), upgraded, soul box or artifact gear. */
@@ -24,7 +45,7 @@ export const SALVAGE_BAG = { maxQ: 2, topQ: 3 } as const;
 
 /** Each smelt spends a batch. Both legion tracks use the same ascending point prices. */
 export const LEGION = {
-  batch: { scrap: 4, dust: 2 },
+  batch: { scrap: 4 },
   costs: [1, 2, 3],
   dmg: 0.03,
   speed: 0.02,
@@ -36,18 +57,7 @@ export type ForgeTrack = 'dmg' | 'speed';
 export const UPGRADE = {
   max: 10,
   step: 0.08,
-  cost: [
-    { scrap: 2 },
-    { scrap: 4 },
-    { scrap: 6 },
-    { scrap: 6, dust: 2 },
-    { scrap: 8, dust: 3 },
-    { scrap: 10, dust: 4 },
-    { scrap: 12, dust: 5 },
-    { scrap: 14, dust: 6 },
-    { scrap: 16, dust: 8, shard: 1 },
-    { scrap: 20, dust: 10, shard: 2 },
-  ],
+  cost: [2, 3, 4, 5, 7, 9, 12, 15, 19, 24].map((scrap) => ({ scrap })),
   odds: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   tiers: [1, 4, 7, 10],
 } as const satisfies {
@@ -59,4 +69,4 @@ export const UPGRADE = {
 };
 
 /** Rerolling one random affix besides the main one (a new kind, never one the item has): its cost. */
-export const REROLL = { cost: { dust: 2 } } as const satisfies { cost: MatCost };
+export const REROLL = { cost: { dust: 1 } } as const satisfies { cost: MatCost };
