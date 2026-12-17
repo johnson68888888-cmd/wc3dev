@@ -17,6 +17,7 @@ import { CAMP_POWER } from './camp-power.ts';
 import { travel } from './commander.ts';
 import { playerDeputy } from './control-state.ts';
 import { rich } from './deputy-recruit.ts';
+import { expedition, watchSiege } from './siege.ts';
 
 const own = (i: number): boolean => {
   const s = SOL[i];
@@ -80,16 +81,21 @@ export function lastStand(a: ArmyState): boolean {
   return G.finalSpawned && finalBossDown() && a.breach < 0 && G.diff >= HORDE.fullFrom;
 }
 
-/** In the last stand an army past A.push.power marches on the nearest scouted nest or hive (no camps). */
+/** In the last stand count soldiers who can actually march on a scouted nest or hive. */
 function standPlan(a: ArmyState): void {
   a.camp = -1;
-  a.nest = armyPower() >= A.push.power ? nearestNest(true) : -1;
+  a.nest = expedition(a) ? nearestNest(true) : -1;
   a.push = a.nest >= 0;
 }
 
 /** After the escort plan: a massed army by day marches in force, on a scouted nest first (over the hero's camp),
  *  else with the hero to its camp, else on the nearest camp it outguns; in the last stand see standPlan. */
 export function pushPlan(a: ArmyState): void {
+  choose(a);
+  watchSiege(a);
+}
+
+function choose(a: ArmyState): void {
   a.push = false;
   if (lastStand(a)) {
     standPlan(a);

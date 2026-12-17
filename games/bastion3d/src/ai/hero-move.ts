@@ -2,7 +2,7 @@
 // (ai/push.ts) the hero marches with the army on its nest or hive.
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, type Building } from '../buildings/buildings.ts';
-import { PHASE } from '../data/army.ts';
+import { ARMY, PHASE } from '../data/army.ts';
 import { HERO_AI as A } from '../data/hero-ai.ts';
 import { pickupSlot } from '../gear/pickup.ts';
 import { heroUnit } from '../heroes/hero.ts';
@@ -21,6 +21,7 @@ import { cleansable, cursedSlot, supplyShop } from './hero-kit.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
 import { lastStand } from './push.ts';
+import { recalling } from './siege.ts';
 import { escortCanReturn, escortPower } from './sortie.ts';
 import { searchRemnants } from './sweep.ts';
 import type { Candidates } from './utility.ts';
@@ -107,7 +108,12 @@ export const heroMove: BrainAction = {
     const s = heroUnit();
     if (!s?.ai) return;
     const p = heroPilot();
-    p.retreat = s.hp < s.def.hp * (p.retreat ? A.resume : A.retreat) || surrounded(s);
+    const army = playerDeputy().army;
+    const threshold = army && army.nest >= 0 ? ARMY.siege.hero : A.retreat;
+    p.retreat =
+      !!(army && recalling(army) && army.breach < 0) ||
+      s.hp < s.def.hp * (p.retreat ? A.resume : threshold) ||
+      surrounded(s);
     if (p.retreat || !day(s)) {
       p.camp = -1;
       addCandidate(c, act, p.retreat ? -1 : lair() ? LAIR : frontSide(s));

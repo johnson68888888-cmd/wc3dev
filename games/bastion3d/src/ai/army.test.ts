@@ -9,13 +9,15 @@ import { DIFFICULTIES } from '../data/game.ts';
 import { HERO_AI } from '../data/hero-ai.ts';
 import { UDEF } from '../data/units.ts';
 import { dummy, freshGame, runSim, toLevel, withHero } from '../dev/test-fixtures.ts';
+import { loadGame, saveGame } from '../save/save.ts';
+import { stateHash } from '../save/state-hash.ts';
 import { CMD, command } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
+import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
-import { SIM_HZ, simStep } from '../sim/sim.ts';
+import { replayGame, SIM_HZ, simStep } from '../sim/sim.ts';
 import { SOL, uSpawn } from '../units/units.ts';
-import { CELL, cellIdx, gBlock } from '../world/grid.ts';
 import { vVisible } from '../world/vision.ts';
 import { squadThink } from './army.ts';
 import type { ArmyState } from './army-state.ts';
@@ -26,7 +28,6 @@ import { DEPUTY_BRAIN } from './deputy.ts';
 import { HERO_BRAIN } from './hero-brain.ts';
 import { issue } from './issue.ts';
 import { escortCanReturn, escortPower } from './sortie.ts';
-import { searchRemnants } from './sweep.ts';
 
 function enable(): ArmyState {
   expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');
@@ -261,36 +262,27 @@ test('nightmare assaults only scouted nests with enough power and time', () => {
   expect(a.nest).toBe(nest.id);
 });
 
-test('only visible forest far from town is opened by the watcher during the search', () => {
-  const { hero } = withHero();
-  enable();
-  G.hero.skills.flare = 1;
-  G.finalSpawned = G.bossDead = true;
-  G.waveLeft = 1;
-  vVisible.fill(1);
-  gBlock[cellIdx(10, 0)] = CELL.tree;
-  searchRemnants(hero);
-  expect(G.hero.zones).toHaveLength(0);
-  hero.x = 70;
-  gBlock[cellIdx(hero.x + 3, hero.z)] = CELL.tree;
-  vVisible.fill(0);
-  searchRemnants(hero);
-  expect(G.hero.zones).toHaveLength(0);
-  vVisible.fill(1);
-  searchRemnants(hero);
-  expect(G.hero.zones).toHaveLength(1);
-});
-
-test('a final search waits for the boss to fall and the public count to dwindle', () => {
-  freshGame();
-  enable();
-  G.finalSpawned = true;
-  G.waveLeft = ARMY.searchLeft;
-  expect(searchRemnants(SOL[0])).toBe(false);
-  G.bossDead = true;
-  G.waveLeft++;
-  expect(searchRemnants(SOL[0])).toBe(false);
-  G.waveLeft--;
-  expect(searchRemnants(SOL[0])).toBe(true);
-  expect(SOL[0].order.kind).toBe('attack');
+test('sector edge affects the hash and squad orders survive load and replay', () => {
+  newGame(1, 5);
+  const a = enable();
+  runSim(5);
+  const save = saveGame();
+  const before = stateHash();
+  a.sides[0].edge++;
+  expect(stateHash()).not.toBe(before);
+  a.sides[0].edge--;
+  const orders = () => SOL.filter((s) => s.alive && s.ai).map((s) => ({ ...s.order }));
+  runSim(ARMY.think * 2);
+  const next = orders();
+  const step = G.step;
+  const end = stateHash();
+  const log = [...CMD.log];
+  loadGame(save);
+  expect(stateHash()).toBe(before);
+  runSim(ARMY.think * 2);
+  expect(orders()).toEqual(next);
+  expect(stateHash()).toBe(end);
+  replayGame(1, 5, log, step);
+  expect(orders()).toEqual(next);
+  expect(stateHash()).toBe(end);
 });

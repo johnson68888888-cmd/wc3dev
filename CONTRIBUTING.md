@@ -60,6 +60,19 @@ Rust）：`npm run build`，把 `dist/bastion3d.html` 复制成 `games/bastion3d
 - 目标基线：简单、普通、困难稳定能赢，噩梦约三成胜率。偏离基线要在 PR 里说明是有意的。
 - `playtest.test.ts` 在 check 里跑一整局简单难度，打不完就失败。
 
+### 普通难度掉落普查
+
+在仓库根目录运行下面的 PowerShell 命令。三位英雄分别跑种子 1、2、4、5，表格按生成的装备统计，
+含自动分解的物品。脚本玩家不花材料，因此材料取对局结束时的背包数量。日常检查只跑守夜人种子 1。
+
+```powershell
+$env:LOOT_CENSUS = '1'
+try { npx vitest run loot-census.test.ts -t "full loot census" --silent=false }
+finally { Remove-Item Env:LOOT_CENSUS }
+```
+
+在 Bash 下运行 `LOOT_CENSUS=1 npx vitest run loot-census.test.ts -t "full loot census" --silent=false`。
+
 ## 6. 代码约定（摘要，全文见 CLAUDE.md 和 `docs/rules/`）
 
 - **数值只放 `data/*.ts`**；改了数值同步改设计文档（`games/bastion3d/DESIGN.md` 是目录，正文在 `design/`；`design.test.ts` 等会核对）。

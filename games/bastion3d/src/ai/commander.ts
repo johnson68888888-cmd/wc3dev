@@ -93,6 +93,12 @@ function situation(a: ArmyState): number {
   return a.phase === PHASE.defend ? PHASE.dawn : PHASE.grow;
 }
 
+function idleBarracks(): boolean {
+  for (const b of BLD)
+    if (b.def.key === 'barracks' && b.f === HUMAN && b.ai && b.alive && b.done && !b.queue.length) return true;
+  return false;
+}
+
 function allocate(a: ArmyState, k: 'gold' | 'wood'): void {
   const d = playerDeputy();
   const keep = DEPUTY.keeps[d.keep][k];
@@ -103,6 +109,16 @@ function allocate(a: ArmyState, k: 'gold' | 'wood'): void {
   a.hero[k] = Math.min(funds, Math.max(reserve, Math.floor(funds * split[1])));
   const rest = Math.max(0, funds - Math.max(keep, a.hero[k]));
   a.recruit[k] = Math.floor(rest * split[0]);
+  // Fund one idle barracks during expansion, without taking anything from the hero or the general reserve.
+  if (
+    G.wave > 0 &&
+    a.phase === PHASE.grow &&
+    k === 'gold' &&
+    rest >= UDEF.ranger.gold &&
+    a.recruit[k] < UDEF.ranger.gold &&
+    idleBarracks()
+  )
+    a.recruit[k] = UDEF.ranger.gold;
   a.city[k] = rest - a.recruit[k];
 }
 

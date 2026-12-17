@@ -15,6 +15,7 @@ import { sideOf } from './horde-sense.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
 import { lastStand } from './push.ts';
+import { recalling } from './siege.ts';
 import { sortiePlan } from './sortie.ts';
 import { searchRemnants } from './sweep.ts';
 import { addCandidate, createCandidates } from './utility.ts';
@@ -96,7 +97,7 @@ function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: n
 /** The sortie squad follows the escort plan; in a push the rest past each squad's home guard (rank) goes too, by day,
  *  or at any hour in the last stand. */
 function marchOut(a: ArmyState, s: Soldier, q: number, rank: number): boolean {
-  if (q !== A.sortie && !(a.push && rank >= A.garrison)) return false;
+  if (q !== A.sortie && !(a.push && (a.siege.release || rank >= A.garrison))) return false;
   if (!(a.push && lastStand(a)) && (a.phase !== PHASE.grow || G.night)) return false;
   const target = G.camps[a.camp] ?? BLD[a.nest];
   if (!target) return false;
@@ -108,10 +109,13 @@ function engaged(a: ArmyState, s: Soldier, q: number): boolean {
   return sizes[q] > A.garrison && s.tid !== -1 && a.phase === PHASE.defend;
 }
 
+function withdrawing(a: ArmyState, s: Soldier): boolean {
+  return s.hp < s.def.hp * A.wound || (recalling(a) && a.breach < 0 && s.enter < 0);
+}
+
 function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, offset: number, k: number): boolean {
-  const hurt = s.hp < s.def.hp * A.wound;
   const side = q === A.sortie ? a.front : q;
-  if (hurt) {
+  if (withdrawing(a, s)) {
     defend(a, s, side, true, offset);
     return false;
   }

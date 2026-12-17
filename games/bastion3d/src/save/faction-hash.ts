@@ -107,8 +107,11 @@ function armyHash(h: Hasher, d: Deputy): void {
   const a = d.army;
   if (!a) return;
   h.str('army').num(+a.previous).num(a.phase).num(a.thinks).num(a.front).num(a.breach);
-  for (const s of a.sides) h.num(s.pressure).num(s.fire).num(s.threat).num(s.tower).num(s.distance).num(s.x).num(s.z);
+  for (const s of a.sides)
+    h.num(s.pressure).num(s.fire).num(s.threat).num(s.tower).num(s.edge).num(s.distance).num(s.x).num(s.z);
   h.num(a.city.gold).num(a.city.wood).num(a.recruit.gold).num(a.recruit.wood).num(a.hero.gold).num(a.hero.wood);
+  const w = a.siege;
+  h.num(w.target).num(w.since).num(w.hp).num(w.until).num(+w.release);
   h.num(a.ids.length);
   for (let i = 0; i < a.ids.length; i++) h.num(a.ids[i]).num(a.squad[i]);
   h.num(a.camp).num(a.nest).num(+a.push).num(+a.away).num(a.sorties).num(a.orders);

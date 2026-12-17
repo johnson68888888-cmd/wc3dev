@@ -1,0 +1,54 @@
+// Normal campaign loot census: count generated items, including automatic salvage, before the next game resets RUN.
+import { expect, test } from 'vitest';
+import { DIFFICULTIES } from '../data/game.ts';
+import type { HeroKind } from '../data/hero.ts';
+import { Q, QUALITY } from '../data/quality.ts';
+import { RS, RUN } from '../meta/run-stats.ts';
+import { G } from '../sim/game-state.ts';
+import { playGame } from './playtest.ts';
+
+const heroes = ['watcher', 'iron', 'blademaster'] as const satisfies readonly HeroKind[];
+const seeds = [1, 2, 4, 5];
+
+function census(hero: HeroKind, seed: number) {
+  const { end } = playGame(seed, DIFFICULTIES[1].v, hero);
+  const counts = QUALITY.map((_, i) => RUN[RS.item + i]);
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  // The scripted player neither forges nor spends materials, so the final stock is the collected total.
+  return {
+    hero,
+    seed,
+    end,
+    total,
+    white: counts[Q.white],
+    green: counts[Q.green],
+    blue: counts[Q.blue],
+    purple: counts[Q.purple],
+    orange: counts[Q.orange],
+    ...G.mats,
+  };
+}
+
+test('normal campaign drops stay within the gear and rarity budgets', () => {
+  const row = census('watcher', 1);
+  expect(row.end).not.toBe('timeout');
+  expect(row.white).toBe(0);
+  expect(row.total).toBeGreaterThanOrEqual(30);
+  expect(row.total).toBeLessThanOrEqual(60);
+  expect(row.purple).toBeGreaterThanOrEqual(5);
+  expect(row.purple).toBeLessThanOrEqual(20);
+  expect(row.orange).toBeGreaterThanOrEqual(2);
+  expect(row.orange).toBeLessThanOrEqual(9);
+}, 120_000);
+
+test.runIf(process.env.LOOT_CENSUS === '1')(
+  'full loot census',
+  () => {
+    const rows = heroes.flatMap((hero) => seeds.map((seed) => census(hero, seed)));
+    console.table(rows);
+    const avg = (field: 'total' | 'purple' | 'orange') => rows.reduce((sum, row) => sum + row[field], 0) / rows.length;
+    console.table([{ total: avg('total'), purple: avg('purple'), orange: avg('orange') }]);
+    for (const row of rows) expect(row.end).not.toBe('timeout');
+  },
+  1_800_000,
+);

@@ -1,14 +1,15 @@
-// The last stand (ai/push.ts): after the last wave, with the King down and no wall breached, a strong army marches
-// on the nearest nest or hive it scouted, by night too, and the hero marches with it; a weak army, or one still
-// facing the King, stays home.
+// Test scouting, marching, guard release and withdrawal after the final boss falls.
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { UDEF } from '../data/units.ts';
+import { ZTYPE } from '../data/zombies.ts';
 import { runSim } from '../dev/test-fixtures.ts';
 import { heroUnit } from '../heroes/hero.ts';
+import { loadGame, saveGame } from '../save/save.ts';
+import { stateHash } from '../save/state-hash.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
@@ -16,14 +17,14 @@ import { G } from '../sim/game-state.ts';
 import { soldierPower } from '../units/power.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { CAMP } from '../world/grid.ts';
-import { Z } from '../zombies/zombies.ts';
+import { Z, zSpawn } from '../zombies/zombies.ts';
 import { squadThink } from './army.ts';
 import type { ArmyState } from './army-state.ts';
-import { playerDeputy } from './control-state.ts';
+import { heroPilot, playerDeputy } from './control-state.ts';
 import { HORDE_F } from './horde-state.ts';
 import { pushPlan } from './push.ts';
 
-function lastNight(strong: boolean, hero = false): ArmyState {
+function lastNight(strong: boolean, hero = false, size?: number): ArmyState {
   newGame(HORDE.fullFrom, 3);
   Z.n = 0;
   G.nextWave = 1e9;
@@ -36,7 +37,8 @@ function lastNight(strong: boolean, hero = false): ArmyState {
   expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');
   const a = playerDeputy().army;
   if (!a) throw Error('missing army');
-  const n = strong ? Math.ceil(ARMY.push.power / soldierPower(uSpawn('ranger', CAMP.x, CAMP.z + 6))) + 4 : 2;
+  const first = uSpawn('ranger', CAMP.x, CAMP.z + 6);
+  const n = size ?? (strong ? Math.ceil(ARMY.push.power / soldierPower(first)) + 4 : 2);
   G.popCap[HUMAN] += n * UDEF.ranger.pop;
   for (let i = 1; i < n; i++) uSpawn('ranger', CAMP.x, CAMP.z + 6);
   for (const b of BLD) if (b.alive && b.f === HORDE_F) b.seen = true;
@@ -85,4 +87,78 @@ test('in the last stand the hero marches with the army on its lair', () => {
   runSim(15);
   expect(h.alive).toBe(true);
   expect(Math.hypot(h.x - b.x, h.z - b.z)).toBeLessThan(d0 - 20);
+});
+
+test('thirteen soldiers recall from a guarded nest after a minute without five percent damage', () => {
+  const a = lastNight(true, false, 13);
+  squadThink(a, ARMY.sortie);
+  const b = BLD[a.nest];
+  expect(b.def.key).toBe('nest');
+  placeBuilding('spike', b.x + 6, b.z, true);
+  zSpawn(ZTYPE.fat, b.x - 5, b.z);
+  const force = SOL.filter((s) => s.alive);
+  expect(force).toHaveLength(13);
+  for (const s of force) {
+    s.x = b.x - 10;
+    s.z = b.z;
+  }
+  const start = G.time;
+  b.hp -= b.mhp * 0.04;
+  G.time = start + 59;
+  squadThink(a, ARMY.sortie);
+  expect(a.push).toBe(true);
+  expect(a.siege.release).toBe(true);
+  G.time = start + 60;
+  for (let q = ARMY.sortie; q >= 0; q--) squadThink(a, q);
+  expect(a.nest).toBe(-1);
+  expect(a.push).toBe(false);
+  expect(force.every((s) => s.order.kind === 'move')).toBe(true);
+  G.time++;
+  squadThink(a, ARMY.sortie);
+  expect(a.push).toBe(false);
+});
+
+test('a hero below half health leaves the siege before the ordinary retreat threshold', () => {
+  const a = lastNight(true, true);
+  expect(runSim(3, () => a.push)).toBe(true);
+  const h = heroUnit();
+  if (!h) throw Error('missing hero');
+  const b = BLD[a.nest];
+  h.x = b.x - 8;
+  h.z = b.z;
+  h.hp = h.def.hp * 0.46;
+  expect(runSim(2, () => heroPilot().retreat)).toBe(true);
+  expect(h.order.kind).toBe('move');
+});
+
+test('five percent damage earns a fresh observation window that survives a checkpoint', () => {
+  const a = lastNight(true);
+  squadThink(a, ARMY.sortie);
+  const b = BLD[a.nest];
+  b.hp -= b.mhp * ARMY.siege.progress;
+  G.time += ARMY.siege.window;
+  squadThink(a, ARMY.sortie);
+  expect(a.push).toBe(true);
+  expect(a.siege.since).toBe(G.time);
+  const save = saveGame();
+  const mid = stateHash();
+  a.siege.since++;
+  expect(stateHash()).not.toBe(mid);
+  loadGame(save);
+  const restored = playerDeputy().army;
+  if (!restored) throw Error('missing army');
+  expect(restored.siege.since).toBe(G.time);
+  G.time += ARMY.siege.window;
+  squadThink(restored, ARMY.sortie);
+  expect(restored.push).toBe(false);
+});
+
+test('under pressure the commander never counts the home guard as expedition power', () => {
+  const a = lastNight(true, false, 13);
+  a.sides[0].pressure = 10;
+  squadThink(a, ARMY.sortie);
+  expect(a.push).toBe(false);
+  a.sides[0].pressure = 0;
+  squadThink(a, ARMY.sortie);
+  expect(a.push).toBe(true);
 });
