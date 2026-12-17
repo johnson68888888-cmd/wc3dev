@@ -37,6 +37,7 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
       data-key={c.act === 'place' ? c.icon : undefined}
       class={c.poor ? 'poor' : undefined}
       aria-disabled={c.disabled ? 'true' : undefined}
+      data-state={c.state}
       aria-pressed={c.on === undefined ? undefined : pressed(c.on)}
       aria-label={c.name}
       data-auto={c.auto === undefined ? undefined : pressed(c.auto)}

@@ -22,6 +22,8 @@ export type CardCmd = {
   /** a tech requirement is missing: red line in the tip, button disabled */
   need?: string;
   disabled?: boolean;
+  /** why a disabled button can't be used, when the player only waits or needs mana: shown as its own look */
+  state?: 'cd' | 'mana';
   /** progress or cooldown still to run, and its full length (seconds); shown as a sweep over the button */
   sweep?: { left: number; total: number };
   /** lit: the order being aimed, the building being placed */
