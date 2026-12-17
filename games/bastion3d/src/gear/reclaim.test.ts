@@ -1,4 +1,4 @@
-// Ground loot recycling: auto-salvage as gear falls, dropCap eviction pays salvage, the dawn reclaim of low gear,
+// Ground loot recycling: auto-salvage on pickup, dropCap eviction pays salvage, the dawn reclaim of low gear,
 // the hero taking the good gear around it; every path is a command and stays replay- and hash-safe.
 import { expect, test } from 'vitest';
 import { SALVAGE } from '../data/forge.ts';
@@ -34,7 +34,7 @@ test('the auto-salvage choice is a command: bounded, hashed, and off by default'
   expect(stateHash()).not.toBe(h);
 });
 
-test('auto-salvage melts gear at or below the choice as it falls; special gear and better gear still land', () => {
+test('auto-salvage melts gear at or below the choice on pickup; special gear and better gear still land', () => {
   freshGame();
   command({ t: 'lootAuto', q: Q.green });
   expect(autoMelts(gear(Q.white))).toBe(true);
@@ -44,8 +44,8 @@ test('auto-salvage melts gear at or below the choice as it falls; special gear a
   EV.clear();
   const before = scrap();
   for (let i = 0; i < 300; i++) lootRoll('camp', 0, 0);
-  for (const d of G.loot.drops) expect(d.gear.q > Q.green || autoMelts(d.gear) === false).toBe(true);
-  expect(melts(MELT.auto)).toBeGreaterThan(0);
+  expect(G.loot.drops.some((d) => autoMelts(d.gear))).toBe(true);
+  expect(melts(MELT.auto)).toBe(0);
   expect(scrap()).toBeGreaterThan(before);
 });
 

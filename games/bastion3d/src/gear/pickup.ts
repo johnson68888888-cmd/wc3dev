@@ -1,6 +1,5 @@
 // Gear on the ground and the hero: explicit manual click/order pickup into the gear's own equipment slot (0..5, one per
-// GEAR_SLOTS entry) or the passive backpack (BAG0..POT0-1), putting gear down, which slot holds what. Never
-// auto-picks up. No DOM.
+// GEAR_SLOTS entry) or backpack. Optional proximity pickup never moves the hero.
 
 import { BAG0, HERO, POT0 } from '../data/hero.ts';
 import { LOOT } from '../data/loot.ts';
@@ -12,6 +11,7 @@ import { why } from '../sim/reason.ts';
 import { uOrder } from '../units/unit-orders.ts';
 import { type Gear, gearSlot } from './gear.ts';
 import { dropGear } from './loot.ts';
+import { autoMelts, MELT, melt } from './reclaim.ts';
 
 function freeSlot(from: number, to: number): number {
   const items = G.hero.items;
@@ -56,6 +56,11 @@ export function moveCheck(from: number, to: number): string {
 
 function take(k: number): void {
   const d = G.loot.drops[k] as Drop;
+  if (autoMelts(d.gear)) {
+    G.loot.drops.splice(k, 1);
+    melt(d.gear, d.x, d.z, MELT.auto);
+    return;
+  }
   const slot = pickupSlot(d.gear);
   if (slot < 0) return;
   G.loot.drops.splice(k, 1);
@@ -64,7 +69,7 @@ function take(k: number): void {
   EV.emit(E.itemPick, d.x, 0, d.z, d.gear.q, slot);
 }
 
-/** Per step: completes an explicit manual pickup order once the hero walks within LOOT.pickR (no auto-pickup). */
+/** Per step: completes an explicit manual pickup order once the hero walks within LOOT.pickR. */
 export function lootStep(): void {
   const id = G.hero.pickId;
   if (!id) return;
@@ -83,7 +88,7 @@ export function lootStep(): void {
   const dz = d.z - s.z;
   if (dx * dx + dz * dz > LOOT.pickR * LOOT.pickR) return;
   G.hero.pickId = 0;
-  if (pickupSlot(d.gear) >= 0) take(k);
+  take(k);
 }
 
 /** Why the hero can't put down the item in `slot` now, or '' (gear only: shop items are sold). */
@@ -110,7 +115,8 @@ export function pickupCheck(id: DropId): string {
   const k = dropIndex(id);
   if (k < 0) return why('dropGone');
   if (!heroUnit()) return why('noHero');
-  return carryCheck((G.loot.drops[k] as Drop).gear);
+  const g = G.loot.drops[k].gear;
+  return autoMelts(g) ? '' : carryCheck(g);
 }
 
 /** Takes drop `id` now when the hero stands within LOOT.pickR, else walks the hero there and records `pickId`.
@@ -146,12 +152,30 @@ export function pickAreaCheck(min: number): string {
   if (!s) return why('noHero');
   const near = areaDrops(min, s.x, s.z);
   if (!near.length) return why('noLootNear');
-  return near.some((d) => pickupSlot(d.gear) >= 0) ? '' : why('bagFull');
+  return near.some((d) => autoMelts(d.gear) || pickupSlot(d.gear) >= 0) ? '' : why('bagFull');
 }
 
 /** The hero takes every drop within LOOT.areaR of quality ≥ min that fits, the best first, where it stands. */
 export function pickAreaApply(min: number): void {
   const s = heroUnit();
   if (!s) return;
-  for (const d of areaDrops(min, s.x, s.z)) if (pickupSlot(d.gear) >= 0) take(dropIndex(d.id));
+  for (const d of areaDrops(min, s.x, s.z)) take(dropIndex(d.id));
+}
+
+/** One best nearby item per pulse. Leave deliberate put-downs and explicit orders alone. */
+export function sweepNearby(x: number, z: number, radius: number): void {
+  let best = -1;
+  let quality = -1;
+  let distance = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < G.loot.drops.length; i++) {
+    const d = G.loot.drops[i];
+    if (d.lock || d.gear.q < quality) continue;
+    const d2 = dist2(d, x, z);
+    if (d2 > radius * radius || (d.gear.q === quality && d2 >= distance)) continue;
+    if (!autoMelts(d.gear) && pickupSlot(d.gear) < 0) continue;
+    best = i;
+    quality = d.gear.q;
+    distance = d2;
+  }
+  if (best >= 0) take(best);
 }

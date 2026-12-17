@@ -1,94 +1,160 @@
-// Promotion review and a separate confirmation for the orange piece that will be consumed.
+// Preview a quality upgrade or imprinted legendary effect before paying or consuming a donor.
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { PROMOTE } from '../data/forge.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
-import { Q, QUALITY } from '../data/quality.ts';
-import { type Gear, gearName } from '../gear/gear.ts';
+import { Q } from '../data/quality.ts';
+import { gearAt } from '../gear/forge.ts';
+import { type Gear, gearName, isGrowth } from '../gear/gear.ts';
 import { candidates, canOffer } from '../gear/promote.ts';
+import { slotLevel } from '../gear/upgrade.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { report } from './actions.ts';
+import { Mat } from './forge-panel.tsx';
+import { carriedIcon } from './icons/carried.ts';
+import { Icon } from './icons/icon.tsx';
 import { legendText } from './legend-text.ts';
 import { tick } from './state.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 interface Props {
   slot: number;
   g: Gear;
   close: () => void;
 }
-
+function routes(pool: LegendKey[], legend: LegendKey | undefined, choose: (k: LegendKey) => void, offer: () => void) {
+  return (
+    <fieldset class="anvil-plans paths" aria-label="传奇">
+      {pool.map((k) => (
+        <button
+          type="button"
+          class="bev"
+          key={k}
+          data-legend={k}
+          aria-pressed={k === legend}
+          onClick={() => choose(k)}
+          {...tipHandlers(tipOf(LEGEND[k].name, undefined, () => [legendText(k)]))}
+        >
+          <Icon name={`leg:${k}`} frame={Q.orange} />
+          {LEGEND[k].name}
+        </button>
+      ))}
+      <button
+        type="button"
+        data-imprint=""
+        onClick={offer}
+        {...tipHandlers(tipOf('献祭刻印', undefined, () => ['消耗一件未锁定的橙装，转移其传奇效果，退还宝石']))}
+      >
+        <Icon name="mat:essence" />
+        献祭
+      </button>
+    </fieldset>
+  );
+}
+function offerings(items: Gear[], chosen: Gear | undefined, choose: (g: Gear | null) => void) {
+  return (
+    <>
+      <fieldset class="donor-grid" aria-label="选择祭品">
+        {items.map((g) => {
+          const i = G.hero.items.indexOf(g);
+          return (
+            <button
+              key={i}
+              type="button"
+              class="bev"
+              data-donor={i}
+              aria-label={gearName(g)}
+              aria-pressed={chosen === g}
+              onClick={() => choose(g)}
+              {...tipHandlers(tipOf(gearName(g), undefined, () => [legendText(g.leg as LegendKey)]))}
+            >
+              <Icon {...carriedIcon(g)} />
+            </button>
+          );
+        })}
+      </fieldset>
+      <div class="anvil-row">
+        {chosen ? <span class="loss">永久消耗 · {gearName(chosen)}</span> : items.length ? '选择祭品' : '无可用祭品'}
+        <button type="button" onClick={() => choose(null)}>
+          返回
+        </button>
+      </div>
+    </>
+  );
+}
+function perform({ slot, g, close }: Props, legend?: LegendKey, donor?: Gear): void {
+  if (gearAt(slot) !== g || (donor && !G.hero.items.includes(donor))) {
+    close();
+    return;
+  }
+  const reason = command({
+    t: 'promote',
+    slot,
+    legend,
+    sacrifice: donor ? G.hero.items.indexOf(donor) : undefined,
+    confirmed: !!donor,
+  });
+  if (reason) report(reason);
+  else close();
+}
+function Result({ g, legend }: { g: Gear; legend?: LegendKey }): JSX.Element {
+  const badge = slotLevel(g) ? `+${slotLevel(g)}` : undefined;
+  return (
+    <div class="anvil-flow">
+      <Icon {...carriedIcon(g)} badge={badge} />→
+      <Icon name={legend ? `leg:${legend}` : `gear:${g.base}`} frame={g.q + 1} badge={badge} />
+      <small>
+        {legend ? legendText(legend) : g.q === Q.purple ? '选择传奇效果' : '史诗 · 保留强化与词条，副词条 +1'}
+      </small>
+    </div>
+  );
+}
+function blocked(g: Gear): boolean {
+  return !PROMOTE[g.q] || !!g.art || !!g.set || isGrowth(g) || !!g.ink;
+}
+function activeDonor(item: Gear | null): Gear | undefined {
+  return item && G.hero.items.includes(item) && canOffer(item) ? item : undefined;
+}
 export function Promote({ slot, g, close }: Props): JSX.Element {
   tick.value;
-  const [mode, setMode] = useState<'legend' | 'imprint'>('legend');
+  const pool = candidates(g);
+  const [path, pick] = useState<LegendKey | 'offer' | undefined>(pool[0]);
   const [item, choose] = useState<Gear | null>(null);
   const cost = PROMOTE[g.q];
   const orange = g.q === Q.purple;
-  const confirm = (legend?: LegendKey, donor?: Gear) => {
-    if (G.hero.items[slot] !== g) return close();
-    const reason = command({
-      t: 'promote',
-      slot,
-      legend,
-      sacrifice: donor ? G.hero.items.indexOf(donor) : undefined,
-      confirmed: !!donor,
-    });
-    if (reason) report(reason);
-    else close();
-  };
-  const pool = candidates(g);
-  const donors = G.hero.items.filter((x): x is Gear => !!x && typeof x === 'object' && canOffer(x));
+  if (blocked(g)) return <small>{g.ink ? '请先完成铭刻' : '仅限普通蓝装、紫装'}</small>;
+  const donor = path === 'offer' ? activeDonor(item) : undefined;
+  const legend = orange ? (path === 'offer' ? donor?.leg : path) : undefined;
+
+  const confirm = () => perform({ slot, g, close }, legend, donor);
+  const offer = path === 'offer';
   return (
     <>
-      <strong>升品 · {gearName(g)}</strong>
-      {!cost || g.art || g.set || g.grow !== undefined || g.ate || g.ink ? (
-        <small>仅限普通蓝紫装，请先完成铭刻。</small>
-      ) : (
-        <>
-          <small>
-            {QUALITY[g.q].grade} → {QUALITY[g.q + 1].grade} · 升品石 {G.mats.essence} / {cost}，保留原词条并抬档
-          </small>
-          {!orange ? (
-            <button type="button" data-rise="" onClick={() => confirm()}>
-              确认升至史诗
-            </button>
-          ) : mode === 'legend' ? (
-            <>
-              {pool.length === 0 && <small>该部位暂无传奇，请选择刻印</small>}
-              {pool.map((k) => (
-                <button type="button" key={k} data-legend={k} onClick={() => confirm(k)}>
-                  {LEGEND[k].name} · {legendText(k)}
-                </button>
-              ))}
-              <button type="button" data-imprint="" onClick={() => setMode('imprint')}>
-                传奇刻印 · 选择祭品
-              </button>
-            </>
-          ) : item && donors.includes(item) ? (
-            <>
-              <small>将永久失去 {gearName(item)}，退回镶嵌物。</small>
-              <button type="button" data-sacrifice="" onClick={() => confirm(item.leg, item)}>
-                确认献祭并刻印
-              </button>
-              <button type="button" onClick={() => choose(null)}>
-                重新选择
-              </button>
-            </>
-          ) : (
-            <>
-              {!donors.length && <small>没有可用的未锁定橙装</small>}
-              {donors.map((d) => (
-                <button type="button" key={G.hero.items.indexOf(d)} data-donor="" onClick={() => choose(d)}>
-                  {gearName(d)} · {legendText(d.leg as LegendKey)}
-                </button>
-              ))}
-              <button type="button" onClick={() => setMode('legend')}>
-                返回
-              </button>
-            </>
-          )}
-        </>
-      )}
+      <Result g={g} legend={legend} />
+      {orange &&
+        (offer
+          ? offerings(
+              G.hero.items.filter((x): x is Gear => !!x && typeof x === 'object' && canOffer(x)),
+              donor,
+              (x) => {
+                choose(x);
+                if (!x) pick(pool[0]);
+              },
+            )
+          : routes(pool, legend, pick, () => pick('offer')))}
+      <div class="anvil-row">
+        <Mat id="essence" n={cost} />
+        <button
+          type="button"
+          data-rise=""
+          data-sacrifice={offer ? '' : undefined}
+          onClick={confirm}
+          disabled={G.mats.essence < cost || (orange && !legend)}
+        >
+          {G.mats.essence < cost ? '升品石不足' : offer ? '确认献祭' : '确认升品'}
+        </button>
+      </div>
     </>
   );
 }

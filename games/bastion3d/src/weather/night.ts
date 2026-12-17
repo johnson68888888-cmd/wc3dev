@@ -7,7 +7,6 @@ import { RUNE_RULE } from '../data/runes.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { ZRANK } from '../data/zombies.ts';
 import { spawnWildRunes } from '../gear/runes.ts';
-import { offerBoons } from '../meta/boons.ts';
 import { heirGrow } from '../meta/legacy-gear.ts';
 import { mapDawn, mapNight } from '../scenario/triggers.ts';
 import { E, EV } from '../sim/events.ts';
@@ -34,7 +33,6 @@ export function nightStep(): void {
   else if (G.night && G.dawnAt > 0 && G.time >= G.dawnAt) {
     G.night = false;
     G.dawnAt = 0;
-    offerBoons();
     spawnWildRunes(RUNE_RULE.perDawn);
     EV.emit(E.dawn, 0, 0, 0);
     mapDawn(G.wave);

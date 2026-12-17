@@ -75,7 +75,6 @@ import { fogUpdate } from '../world/fog-tex.ts';
 import { worldBuilding, worldView } from '../world/world.ts';
 import { loadZombieModels, zRender } from '../zombies/zombie-view.ts';
 import { Z, ZS, zSpawn } from '../zombies/zombies.ts';
-import { simSpeed } from './boon-hold.ts';
 import {
   type EngineApi,
   type EngineBootOpts,
@@ -120,18 +119,10 @@ async function warmOnce(): Promise<void> {
   warmed = true;
 }
 
-/** The session speed, or 0 while the decree 3-choice holds the game (boon-hold.ts). */
-const liveSpeed = (): number =>
-  simSpeed(SESSION.speed, {
-    pref: PREFS.pauseOnBoon,
-    offered: G.boonOffer.length > 0,
-    over: G.over,
-    replay: SESSION.replay,
-  });
 function renderFrame(rdt: number, hs = 1): void {
   frameDomBegin();
   const a = SESSION.started ? loop.alpha : 1;
-  const gdt = rdt * liveSpeed() * hs;
+  const gdt = rdt * SESSION.speed * hs;
   const showing = galleryMod?.showcaseStep(rdt) ?? false;
   camUpdate(rdt, following.value ? selCenter() : null);
   lockUpdate();
@@ -177,7 +168,7 @@ function renderFrame(rdt: number, hs = 1): void {
 function frame(rdt: number): void {
   if (!SESSION.started && menuOpen.value && !SHOWCASE && !TEST) return;
   if (worldBuilding()) return;
-  const hs = !SESSION.started || SESSION.replay || !liveSpeed() ? 1 : hitstopScale(rdt);
+  const hs = !SESSION.started || SESSION.replay || !SESSION.speed ? 1 : hitstopScale(rdt);
   GU.uTime.value += rdt * hs;
   const t0 = performance.now();
   if (SESSION.started) {
@@ -185,11 +176,11 @@ function frame(rdt: number): void {
     else {
       const full = !!playerDeputy().army;
       SESSION.speed = limitSpeed(SESSION.speed, full);
-      loop.advance(rdt * liveSpeed() * hs, stepAndPresent);
+      loop.advance(rdt * SESSION.speed * hs, stepAndPresent);
       SESSION.speed = limitSpeed(SESSION.speed, full, performance.now() - t0);
     }
     presentEvents();
-    stepFx(rdt * liveSpeed() * hs);
+    stepFx(rdt * SESSION.speed * hs);
   } else stepFx(rdt);
   const t1 = performance.now();
   renderFrame(rdt, hs);

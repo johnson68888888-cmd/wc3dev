@@ -1,4 +1,4 @@
-// Kill rewards besides gear (loot.ts): clearing a neutral camp (gold, hero xp, rune), elite bounties and kill boons.
+// Kill rewards besides gear (loot.ts): clearing a neutral camp (gold, hero xp, rune), elite bounties and kill streaks.
 import { CAMPS } from '../data/camps.ts';
 import { HERO } from '../data/hero.ts';
 import { ELITE } from '../data/night.ts';
@@ -6,20 +6,19 @@ import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { IN, runGain } from './run-stats.ts';
-import { boonOnKill, campGoldMul, spawnRuneAt, xpRushMul } from './tech-bonuses.ts';
+import { spawnRuneAt, streakOnKill } from './tech-bonuses.ts';
 
 /** The hero earns `xp` (camp bonus, wherever it stands). A fallen or not yet summoned hero banks it in G.hero.xp:
  *  heroStep turns it into levels once the hero stands again. */
 function bonusXp(xp: number): void {
   const h = G.hero;
   if (h.level >= HERO.maxLevel) return;
-  const rush = xpRushMul();
-  h.xp += Math.round(xp * G.rules.heroXpMul * rush);
+  h.xp += Math.round(xp * G.rules.heroXpMul);
 }
 
 /** Called on every zombie kill: awards goldBounty and rolls corpsePop bursts. */
 export function killExtras(x: number, z: number): void {
-  boonOnKill(x, z);
+  streakOnKill(x, z);
 }
 
 /** The last guard clears camp k. Only its first company pays xp and drops a field rune. */
@@ -29,7 +28,7 @@ export function guardDied(k: number): void {
   c.left--;
   if (c.left > 0) return;
   const T = CAMPS.tiers[c.tier];
-  const gold = Math.round(T.gold * campGoldMul() * (c.refilledAt ? CAMPS.refill.gold : 1));
+  const gold = Math.round(T.gold * (c.refilledAt ? CAMPS.refill.gold : 1));
   wallet(HUMAN).gold += gold;
   runGain(IN.camp, gold, 0);
   if (!c.refilledAt) {

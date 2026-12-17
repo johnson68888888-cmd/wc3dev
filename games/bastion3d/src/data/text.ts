@@ -109,8 +109,6 @@ export const REASON = {
   noBox: '没有可以吞噬的{0}',
   noSoulBox: '没有{0}',
   needBld: '需要{0}',
-  noBoon: '当前没有可选敕令',
-  badBoon: '无效的敕令选项',
   techBusy: '正在研发',
   training: '正在训练',
   noForgePoints: '军团锻造值不足',

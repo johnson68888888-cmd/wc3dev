@@ -130,7 +130,7 @@ function upgradeWalls(run: Building[], cost: UpgradeInfo): void {
     takeControl(w);
     w.def = BDEF.swall;
     w.st = w.def;
-    setMaxHp(w, Math.round(w.def.hp * bldHpMul(true)));
+    setMaxHp(w, Math.round(w.def.hp * bldHpMul()));
     EV.emit(E.upgraded, w.x, 0, w.z, 0, w.id);
   }
   LAYOUT.wallVer++;
@@ -143,7 +143,7 @@ export function setLevel(b: Building, lv: number): void {
   const nx = levelStats(b.def.key, lv);
   b.lv = lv;
   b.st = nx;
-  setMaxHp(b, Math.round(nx.hp * bldHpMul(!!(b.def.wall || nx.range))));
+  setMaxHp(b, Math.round(nx.hp * bldHpMul()));
 }
 
 /** Changes b's max hp keeping its damage fraction; a running repair still ends at full hp. */

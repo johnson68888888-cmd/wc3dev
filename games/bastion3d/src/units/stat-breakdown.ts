@@ -1,6 +1,5 @@
 // Where a soldier's or the hero's live stats come from: base, final and each source's share, built from the same
 // modifier functions the sim uses (stat-mods.ts, combat-stats.ts, units.ts). Panels show these, never own formulas.
-import { BOON_VAL, BOONS, type BoonKey } from '../data/boons.ts';
 import { HERO } from '../data/hero.ts';
 import { NIGHT } from '../data/night.ts';
 import { SPECIALTY, TECH_DEF } from '../data/research.ts';
@@ -19,7 +18,7 @@ import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
 import { deathAuraHps, deathAuraRate, deathAuraSpeed, inDeathAura } from '../heroes/lich-skills.ts';
-import { boonCount, streakMul, techArmorAdd, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
+import { streakMul, techArmorAdd, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { G, heroKindDef, ruleOn, sight, soldierSpd } from '../sim/game-state.ts';
 import { runeSpdMul, soldierSpeedMul } from '../world/slope-speed.ts';
 import { campHps } from './camp-heal.ts';
@@ -29,13 +28,11 @@ import {
   avatarMul,
   forgedDmg,
   forgedRate,
-  heroPowerMul,
   runeDmgMul,
   runeRateMul,
   shotDmg,
   soldierRange,
   soldierRate,
-  vampRateMul,
 } from './stat-mods.ts';
 import { restHps } from './unit-orders.ts';
 import { guarded, type Soldier, soldierArmor } from './units.ts';
@@ -77,12 +74,6 @@ export class StatAcc {
     return { base: this.base, final, parts: this.parts };
   }
 }
-
-/** A decree's label with its stacks. */
-export const boonLabel = (k: BoonKey): string => {
-  const n = boonCount(k);
-  return `敕令 ${BOONS[k].name}${n > 1 ? ` ×${n}` : ''}`;
-};
 
 /** The weapon tech's label at its level. */
 export const techLabel = (k: keyof typeof TECH_DEF): string =>
@@ -144,7 +135,7 @@ export function atkBreakdown(s: Soldier): StatBreakdown {
 function dmgFactors(s: Soldier): [string, number][] {
   const out: [string, number][] = [[techLabel('weapon'), techDmgMul()]];
   if (G.streakTier >= 0) out.push([`连杀 ${STREAK_TIERS[G.streakTier].name}`, streakMul()]);
-  out.push([perkLabel('avatar'), avatarMul(s)], [boonLabel('heroPower'), heroPowerMul(s)]);
+  out.push([perkLabel('avatar'), avatarMul(s)]);
   out.push([STATUS.dmg2x.name, runeDmgMul()], ['军团锻造', forgedDmg(s)]);
   return out;
 }
@@ -168,7 +159,6 @@ export function rateBreakdown(s: Soldier): StatBreakdown {
   if (aura < 1) a.mul(G.hero.skills.aura ? SKILL.aura.name : SKILL.bloodlust.name, aura);
   a.mul(SKILL.deathaura.name, deathAuraRate(s));
   a.mul(STATUS.haste.name, runeRateMul());
-  a.mul(boonLabel('vampArmy'), vampRateMul());
   a.mul(techLabel('weapon'), techRateMul()).mul('军团锻造', forgedRate(s));
   return a.done(soldierRate(s));
 }
@@ -184,7 +174,6 @@ export function rangeBreakdown(s: Soldier): StatBreakdown {
 export function critBreakdown(s: Soldier): StatBreakdown {
   const base = plainDef(s).crit ?? 0;
   const a = new StatAcc(base).add(ownLabel(s), (s.def.crit ?? 0) - base);
-  a.add(boonLabel('critFeast'), BOON_VAL.critFeast.crit * boonCount('critFeast'));
   if (s.def.hero) {
     const iLv = G.hero.skills.instinct;
     if (iLv) a.add(SKILL.instinct.name, SKILL.instinct.chance[iLv - 1] + skillGear('instinct'));

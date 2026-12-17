@@ -1,7 +1,6 @@
-// The hero's skill numbers as they stand now (talents, decrees, legends) for the skill bar tooltips.
+// The hero's skill numbers as they stand now (talents, legends) for the skill bar tooltips.
 
 import { type DmgSkill, SKILL, type SkillKey } from '../data/skills.ts';
-import { heroSkillMul } from '../gear/legend.ts';
 import { ghoulDef, summonPow } from '../heroes/ghouls.ts';
 import { talentAmp } from '../heroes/hero.ts';
 import { manaCost } from '../heroes/hero-attrs.ts';
@@ -29,11 +28,11 @@ const DMG: Record<DmgSkill, { per: readonly number[]; label: string }> = {
 const isDmg = (k: SkillKey): k is DmgSkill => k in DMG;
 const num = (v: number): string => String(Math.round(v * 10) / 10);
 
-/** Skill k's damage now at level lv: cleave is a share of the hit (no decree), the rest go through heroHit. */
+/** Skill k's damage now at level lv: cleave is a share of the hit, the rest go through heroHit. */
 export function skillDmgNow(k: DmgSkill, lv: number): number {
-  if (k === 'frostwyrm') return wyrmBreathBase(lv) * heroSkillMul();
+  if (k === 'frostwyrm') return wyrmBreathBase(lv);
   const base = DMG[k].per[lv - 1] * talentAmp(k);
-  return k === 'cleave' ? base : base * heroSkillMul();
+  return base;
 }
 
 function atRank(value: number | readonly number[], lv: number): number {

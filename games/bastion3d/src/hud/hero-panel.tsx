@@ -24,7 +24,7 @@ import type { Soldier } from '../units/units.ts';
 import { dropItem, moveItemTo, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';
-import { InvTitle, renderBagSalvage, renderForgeBar } from './forge-bar.tsx';
+import { AutoButton, InvTitle, renderBagSalvage, renderForgeBar } from './forge-bar.tsx';
 import { matsText } from './gear-text.ts';
 import { takeForge } from './hero-actions.ts';
 import { itemKey } from './hotkeys.ts';
@@ -37,7 +37,6 @@ import { ReadyButton, UpLabel } from './ready-panel.tsx';
 import { CombatCol, SelCard, type StatRow } from './sel-card.tsx';
 import { soldierCombat } from './sel-stats.ts';
 import { forgeClick, holdStart, holdStop, holdSwallow, keepItem, slotHover, wearBetter } from './slot-quick.ts';
-import { Smith } from './smith.tsx';
 import { forgeMode, heldItem } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
 import { hideTip } from './tooltip.tsx';
@@ -212,6 +211,7 @@ function Inventory(): JSX.Element {
     <div id="inv" class="inv">
       <div class="inv-head">
         <InvTitle />
+        <AutoButton />
         <MaterialShelf />
         <button type="button" class="sort" onClick={wearBetter}>
           换上更好的
@@ -221,7 +221,7 @@ function Inventory(): JSX.Element {
         </button>
       </div>
       <Workshop />
-      <Smith />
+
       {renderForgeBar()}
       <div class="inv-act">{renderSlots(0, BAG0)}</div>
       <div class="inv-head bag-head">

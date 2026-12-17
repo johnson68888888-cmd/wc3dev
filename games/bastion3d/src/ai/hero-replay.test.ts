@@ -1,5 +1,5 @@
 // Hero delegation leaves ordinary games unchanged and recomputes its orders on replay.
-// Save 81 hashes six upgrade levels per hero kind instead of the old stone stock.
+// Save 88 hashes gear automation instead of dawn offers.
 import { expect, test } from 'vitest';
 import { findSpot } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -13,7 +13,7 @@ import { heroPilot } from './control-state.ts';
 
 test('ordinary game keeps its state hash', () => {
   replayGame(1, 5, [], 500);
-  expect(stateHash()).toBe('6f796fe6');
+  expect(stateHash()).toBe('45478f3f');
 });
 
 function until(step: number): void {
@@ -41,7 +41,6 @@ test('mid-trip save and player-only replay restore decisions, ownership and the 
   const end = (G.rules.firstWave + G.rules.waveGap) * SIM_HZ;
   command({ t: 'heroPilot', choose: true });
   until(end);
-  expect(Object.keys(G.boons)).toHaveLength(1);
   const hash = stateHash();
   const log = [...CMD.log];
   expect(log.every((r) => r.cmd.t === 'build' || r.cmd.t === 'heroPilot')).toBe(true);

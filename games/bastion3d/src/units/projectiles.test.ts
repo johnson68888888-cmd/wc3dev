@@ -1,18 +1,14 @@
-// Projectile rules: an arrow follows its target when the target's row moves, and never hits whoever takes the row;
-// a ballista bolt carries the towerBolt chain.
+// Projectile rules: an arrow follows its target when the target's row moves, and never hits whoever takes the row.
 
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { HIGH_GROUND } from '../data/damage.ts';
-import { SHOTS } from '../data/shots.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
-import { G } from '../sim/game-state.ts';
-import { SR } from '../sim/sim-rng.ts';
 import { gCorner } from '../world/heights.ts';
 import { zKill } from '../zombies/zombie-damage.ts';
-import { Z, zIndex, zRemove, zSpawn } from '../zombies/zombies.ts';
-import { fireProj, P, type ProjOpts, stepProjs } from './projectiles.ts';
+import { Z, zRemove, zSpawn } from '../zombies/zombies.ts';
+import { fireProj, P, stepProjs } from './projectiles.ts';
 
 /** Steps projectiles until none is left in flight. */
 function land(): void {
@@ -63,28 +59,4 @@ test('high ground: shots from above deal a bonus, from below a penalty, level gr
   expect(shotDamage(30, -30)).toBeCloseTo(flat * (1 + HIGH_GROUND.bonus));
   expect(shotDamage(-30, 30)).toBeCloseTo(flat * (1 - HIGH_GROUND.penalty));
   expect(shotDamage(30, 40)).toBeCloseTo(flat);
-});
-
-/** Fires a building's ballista bolt (or catapult stone) at a walker with two more walkers 3 m beyond it, the
- *  towerBolt boon on and its roll always passing; returns the damage the two bystanders took. */
-function boltChain(opts: ProjOpts, heroPower: number): number {
-  freshGame();
-  G.boons.towerBolt = 1;
-  G.boons.heroPower = heroPower;
-  const t = zSpawn(ZTYPE.walker, 30, 0, false);
-  const a = zSpawn(ZTYPE.walker, 33, 0, false);
-  const b = zSpawn(ZTYPE.walker, 30, 3, false);
-  zIndex();
-  const roll = vi.spyOn(SR, 'boons').mockReturnValue(0);
-  fireProj(0, 2, 0, t, 1, 'siege', { ...opts, splash: 0.5 });
-  land();
-  roll.mockRestore();
-  return Z.mhp[a] - Z.hp[a] + Z.mhp[b] - Z.hp[b];
-}
-
-test('towerBolt: a ballista bolt chains lightning as plain tower damage (no heroPower); a stone never chains', () => {
-  const plain = boltChain(SHOTS.bolt, 0);
-  expect(plain).toBeGreaterThan(0);
-  expect(boltChain(SHOTS.bolt, 2)).toBeCloseTo(plain);
-  expect(boltChain(SHOTS.stone, 0)).toBe(0);
 });

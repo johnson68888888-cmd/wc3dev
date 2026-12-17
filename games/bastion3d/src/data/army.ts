@@ -1,7 +1,6 @@
 // Commander and squad tuning. Side numbers follow DIRS4. The last squad is the mobile reserve.
 
 import type { DeputyStyle } from './ai.ts';
-import type { BoonKey } from './boons.ts';
 
 export const PHASE = { grow: 0, recall: 1, defend: 2, dawn: 3 } as const;
 export const PHASE_NAMES = ['白天发展', '入夜前回防', '防守', '黎明清场'] as const;
@@ -59,15 +58,6 @@ export const ARMY = {
   lane: 10,
   searchDetour: 1.65,
 } as const;
-
-// Campaign-wide bonuses supplement the individual hero's preferences.
-export const CAMPAIGN_BOON: Partial<Record<BoonKey, number>> = {
-  xpRush: 10,
-  multiTower: 12,
-  towerBolt: 11,
-  goldBounty: 8,
-  fortress: 6,
-};
 
 // Rows by situation. Keep the daytime recruitment share during attacks so replacements can still train.
 type Split = readonly [number, number];

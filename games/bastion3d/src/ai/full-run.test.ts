@@ -1,5 +1,5 @@
 // Full delegation is driven by one logged command. Keep both a checkpoint and a whole-match regression.
-// Save 81 hashes six upgrade levels per hero kind instead of the old stone stock.
+// Save 88 hashes gear automation instead of dawn offers.
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { DEPUTY_STYLE } from '../data/ai.ts';
@@ -41,9 +41,9 @@ function start(seed = 5) {
 
 test('pre-L4 city and independent hero keep their seed 5 hashes at step 2400', () => {
   for (const [level, pilot, hash] of [
-    [2, false, 'e9d437bf'],
-    [3, false, 'c34549a5'],
-    [3, true, '2134fbe1'],
+    [2, false, '93f6acae'],
+    [3, false, '9c247004'],
+    [3, true, '09975d34'],
   ] as const) {
     newGame(1, 5);
     command({ t: 'deputy', level, on: true });

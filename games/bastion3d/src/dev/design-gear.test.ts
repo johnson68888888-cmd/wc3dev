@@ -11,7 +11,7 @@ import { BLOODBLADE, GROWTH, SOULBOX } from '../data/growth.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { LEGACY, TREE, TREE_KEYS } from '../data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from '../data/legend.ts';
-import { LOOT, LOOT_SRC } from '../data/loot.ts';
+import { GEAR_AUTO, LOOT, LOOT_SRC } from '../data/loot.ts';
 import { Q, QUALITY } from '../data/quality.ts';
 import { SET_DROP, SET_KEYS, SETS } from '../data/sets.ts';
 import { SKILL_AFFIX, SKILL_AFFIX_ROLL } from '../data/skill-affixes.ts';
@@ -182,7 +182,8 @@ test('DESIGN.md loot rules and tables match QUALITY / LOOT_SRC / LOOT', () => {
     expect(src).toContain(`| ${cells.join(' | ')} | ${s.odds.slice(1).join(' / ')} | ${extra}`);
   }
   expect(md).toContain(`英雄走到装备 ${LOOT.pickR} 米内`);
-  expect(md).toContain('不会自动拾取');
+  expect(md).toContain('默认手动拾取');
+  expect(md).toContain(`可选 ${GEAR_AUTO.radii.join('、')} 米`);
   expect(md).toContain(`限制在 ${LOOT.lvMin} 到 ${LOOT.lvMax}`);
   const r = AFFIX_ROLL;
   expect(md).toContain(`（${r.lvBase} + ${r.lvStep} × 物品等级）× 档位系数`);

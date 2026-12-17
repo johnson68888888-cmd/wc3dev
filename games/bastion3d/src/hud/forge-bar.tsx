@@ -12,14 +12,14 @@ import { devourGate } from '../gear/devour.ts';
 import { bagSalvageCheck, bagSalvageSlots, forgeHere } from '../gear/forge.ts';
 import { reasonText } from '../sim/reason.ts';
 import { salvageBag, stepSalvageQ } from './actions.ts';
+import { closeWorkshop } from './forge-panel.tsx';
 import { pctOf } from './format.ts';
 import { devourRule, matCostText, matsText } from './gear-text.ts';
 import { pickForge } from './hero-actions.ts';
 import { type ForgeAct, forgeMode } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
-import { closeWorkshop } from './workshop.tsx';
 
-type Forge = Exclude<ForgeAct, ''>;
+type Forge = Exclude<ForgeAct, '' | 'autoGear'>;
 
 /** Button labels in toolbar order. */
 const FORGE_NAME = {
@@ -161,11 +161,39 @@ export function InvTitle(): JSX.Element {
     [],
   );
   const forge = forgeMode.value;
-  return forge ? (
+  return forge && forge !== 'autoGear' ? (
     <span class="forge-on" {...tipHandlers(tipOf(`${FORGE_NAME[forge]}模式`, undefined, () => [FORGE_HINT]))}>
       {FORGE_NAME[forge]}中
     </span>
   ) : (
     <span>装备</span>
+  );
+}
+
+export function AutoButton(): JSX.Element {
+  const on = forgeMode.value === 'autoGear';
+  return (
+    <button
+      type="button"
+      class="auto-gear bev"
+      aria-label="装备自动设置"
+      aria-pressed={on}
+      onClick={() => pickForge('autoGear')}
+      {...tipHandlers(tipOf('自动设置', undefined, () => ['拾取、分解、强化']))}
+    >
+      <svg
+        aria-hidden="true"
+        width="15"
+        height="15"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+      >
+        <path d="M1 5h5m4 0h9M1 15h9m4 0h5" />
+        <circle cx="8" cy="5" r="2.3" />
+        <circle cx="12" cy="15" r="2.3" />
+      </svg>
+    </button>
   );
 }

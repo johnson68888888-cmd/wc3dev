@@ -1,7 +1,6 @@
 // Vitest: every line of the 机制说明 page carries the values of its rule data table.
 import { expect, test } from 'vitest';
 import { BLOAT } from '../data/bloat.ts';
-import { BOON_CHOICES } from '../data/boons.ts';
 import { BDEF } from '../data/buildings.ts';
 import { HEAL } from '../data/camp-heal.ts';
 import { COLLAPSE } from '../data/collapse.ts';
@@ -32,7 +31,7 @@ const has = (head: string, vals: readonly (number | string)[]): void => {
 };
 
 test('one line per rule', () => {
-  expect(rulesHelpLines()).toHaveLength(22);
+  expect(rulesHelpLines()).toHaveLength(21);
 });
 test('night, cold, camp heal', () => {
   has('夜晚', [NIGHT.dusk, NIGHT.len, NIGHT.spd, NIGHT.dmg, NIGHT.sight]);
@@ -65,7 +64,6 @@ test('lightning, well, oil, ram, bloat', () => {
   has('火油桶', [OIL.fuse, OIL.r, OIL.dmg]);
   has('攻城僵尸', [RAM.from, RAM.share * 100, RAM.hp, RAM.spd, RAM.woodMul]);
   has('胀尸', [BLOAT.from, BLOAT.share * 100, BLOAT.r, BLOAT.dmg]);
-  has('战局敕令', [BOON_CHOICES]);
   has('野外神符', [RUNE_RULE.pickR, RUNE_RULE.buffDur]);
   has('科技升级', [TECH_MAX]);
   has('连杀狂热', [STREAK_WINDOW]);

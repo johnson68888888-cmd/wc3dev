@@ -11,9 +11,9 @@ export const SRC = { tower: 0, siege: 1, soldier: 2, hero: 3, skill: 4, other: 5
 export type Src = (typeof SRC)[keyof typeof SRC];
 const SRC_COUNT = 6;
 /** Where gold / wood came from (RUN slots goldBy / woodBy, index = IN value). */
-export const IN = { eco: 0, camp: 1, elite: 2, sale: 3, refund: 4, boon: 5, other: 6 } as const;
+export const IN = { eco: 0, camp: 1, elite: 2, sale: 3, refund: 4, other: 5 } as const;
 export type In = (typeof IN)[keyof typeof IN];
-export const IN_COUNT = 7;
+export const IN_COUNT = 6;
 /** Steps between peak-population samples. */
 export const RUN_PERIOD = 20;
 

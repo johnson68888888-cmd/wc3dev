@@ -46,7 +46,6 @@ import { autocastApply, autocastCheck } from '../heroes/hero-autocast.ts';
 import { buyApply, buyCheck, sellApply, sellCheck } from '../heroes/hero-shop.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from '../heroes/hero-skills.ts';
 import { sortBag } from '../heroes/hero-sort.ts';
-import { boonApply, boonCheck } from '../meta/boons.ts';
 import { legacyApply, legacyCheck } from '../meta/legacy-gear.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { uAttack, uHalt, uOrder } from '../units/unit-orders.ts';
@@ -58,6 +57,7 @@ import { E, EV } from './events.ts';
 import { HUMAN } from './faction.ts';
 import { callWaveNow, G } from './game-state.ts';
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
+import type { GearOptions } from './loot-state.ts';
 import { why } from './reason.ts';
 import { pay } from './wallet.ts';
 
@@ -93,7 +93,7 @@ type CmdBody =
   | { t: 'pickup'; drop: DropId }
   | { t: 'pickArea'; min: number }
   | { t: 'reclaim' }
-  | { t: 'lootAuto'; q: number }
+  | { t: 'lootAuto'; q: number; options?: GearOptions }
   | { t: 'salvage'; slot: number }
   | { t: 'salvageBag'; q: number }
   | { t: 'blood'; slot: number; wash?: boolean }
@@ -114,8 +114,6 @@ type CmdBody =
   | { t: 'cast'; skill: SkillKey; x: number; z: number }
   /** flips a skill's autocast (hero-autocast.ts) */
   | { t: 'autocast'; skill: SkillKey }
-  /** picks one of the dawn 3-choice wave boons (boons.ts) */
-  | { t: 'boon'; index: number }
   | ArmouryCmd
   /** the build deputy's switch, reserve, style and return delay (ai/deputy-cmd.ts) */
   | DeputyCmd
@@ -246,7 +244,10 @@ const TABLE: CommandTable<World, Cmd> = {
   pickup: { validate: (_w, c) => pickupCheck(c.drop) || null, apply: (_w, c) => pickupApply(c.drop) },
   pickArea: { validate: (_w, c) => pickAreaCheck(c.min) || null, apply: (_w, c) => pickAreaApply(c.min) },
   reclaim: { validate: () => reclaimCheck() || null, apply: reclaimApply },
-  lootAuto: { validate: (_w, c) => lootAutoCheck(c.q) || null, apply: (_w, c) => lootAutoApply(c.q) },
+  lootAuto: {
+    validate: (_w, c) => lootAutoCheck(c.q, c.options) || null,
+    apply: (_w, c) => lootAutoApply(c.q, c.options),
+  },
   salvage: slotCmd(forge.salvageCheck, forge.salvageApply),
   salvageBag: { validate: (_w, c) => forge.bagSalvageCheck(c.q) || null, apply: (_w, c) => forge.bagSalvageApply(c.q) },
   wish: { validate: (_w, c) => wishCheck(c) || null, apply: (_w, c) => wishApply(c) },
@@ -273,7 +274,6 @@ const TABLE: CommandTable<World, Cmd> = {
   talent: { validate: (_w, c) => talentCheck(c.tier, c.pick) || null, apply: (_w, c) => talentApply(c.tier, c.pick) },
   cast: { validate: (_w, c) => castCheck(c.skill, c.x, c.z) || null, apply: (_w, c) => castApply(c.skill, c.x, c.z) },
   autocast: { validate: (_w, c) => autocastCheck(c.skill) || null, apply: (_w, c) => autocastApply(c.skill) },
-  boon: { validate: (_w, c) => boonCheck(c.index) || null, apply: (_w, c) => boonApply(c.index) },
   ...ARMOURY_COMMANDS,
   heroPilot: { validate: (_w, c) => pilotCheck(c) || null, apply: (_w, c) => pilotApply(c) },
   ctl: { validate: (_w, c) => controlCheck(c) || null, apply: (_w, c) => controlApply(c) },

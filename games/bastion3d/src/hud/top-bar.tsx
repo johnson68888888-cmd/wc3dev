@@ -15,7 +15,6 @@ import { G, wallet } from '../sim/game-state.ts';
 import { popUsed } from '../units/units.ts';
 import { ZS } from '../zombies/zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
-import { DecreeBar } from './decree-bar.tsx';
 import { resFlash } from './deny.ts';
 import { DeputyBar } from './deputy-bar.tsx';
 import { mmss } from './format.ts';
@@ -240,7 +239,6 @@ export function TopBar(): JSX.Element {
     <div id="top" class="hud">
       <div class="top-left">
         <Resources />
-        <DecreeBar />
       </div>
       <WavePlaque />
       <div class="top-right">

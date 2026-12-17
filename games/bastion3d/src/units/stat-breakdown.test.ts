@@ -10,7 +10,6 @@ import {
   bldTakeBreakdown,
 } from '../buildings/bld-breakdown.ts';
 import { type Building, placeBuilding } from '../buildings/buildings.ts';
-import { BOON_KEYS, BOONS } from '../data/boons.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { findSpot, runSim, withHero } from '../dev/test-fixtures.ts';
 import { G } from '../sim/game-state.ts';
@@ -33,12 +32,11 @@ function addsUp(b: StatBreakdown): void {
   expect(b.parts.reduce((v, p) => v + p.delta, b.base)).toBeCloseTo(b.final, 6);
 }
 
-/** Every modifier on: all skills, decrees and techs maxed, both rune buffs, night. */
+/** Every modifier on: all skills, and techs maxed, both rune buffs, night. */
 function everything(): void {
   G.hero.xp = 1e6;
   runSim(0.2);
   for (const k of Object.keys(G.hero.skills) as SkillKey[]) G.hero.skills[k] = SKILL[k].learnAt.length;
-  for (const k of BOON_KEYS) if (k !== 'reinforce' && k !== 'xpRush') G.boons[k] = BOONS[k].max;
   G.tech.weapon = 3;
   G.tech.armor = 3;
   G.tech.fort = 3;
@@ -105,13 +103,12 @@ test('the shown regen is the healing a soldier gets in the Death Aura', () => {
   expect(ranger.hp - hp).toBeCloseTo(shown, 1);
 });
 
-test('the shown regen is the healing a fortified tower gets from the fortress decree', () => {
+test('a damaged tower does not regenerate unaided', () => {
   withHero();
   const tower = placeBuilding('tower', ...findSpot('tower'), true);
-  G.boons.fortress = 1;
   tower.hp = tower.mhp / 2;
   const shown = bldRegenBreakdown(tower).final;
-  expect(shown).toBeGreaterThan(0);
+  expect(shown).toBe(0);
   const hp = tower.hp;
   runSim(1);
   expect(tower.hp - hp).toBeCloseTo(shown, 1);

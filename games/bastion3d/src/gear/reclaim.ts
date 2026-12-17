@@ -1,16 +1,17 @@
-// Ground loot recycling (design/gear.md 地面装备回收): auto-salvage as gear falls, the salvage of what dropCap pushes
+// Ground loot recycling (design/gear.md 地面装备回收): auto-salvage on pickup, the salvage of what dropCap pushes
 // out, the dawn reclaim of low gear on the ground. All pay the forge's salvage yield (data/forge.ts SALVAGE). No DOM.
 
 import { MAT_KEYS, type MatCost, type MatKey, SALVAGE, SALVAGE_BONUS } from '../data/forge.ts';
-import { LOOT } from '../data/loot.ts';
+import { GEAR_AUTO, LOOT } from '../data/loot.ts';
 import { E, EV } from '../sim/events.ts';
 import { type Drop, G } from '../sim/game-state.ts';
+import type { GearOptions } from '../sim/loot-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { type Gear, isGrowth } from './gear.ts';
 import { emptyHoles } from './gems.ts';
 
-/** How gear was melted (E.lootMelt id): auto-salvaged as it fell, pushed out by dropCap, or the dawn reclaim. */
+/** How gear was melted (E.lootMelt id): auto-salvaged on pickup, pushed out by dropCap, or the dawn reclaim. */
 export const MELT = { auto: 0, evict: 1, reclaim: 2 } as const;
 export type MeltHow = (typeof MELT)[keyof typeof MELT];
 
@@ -35,9 +36,10 @@ export function melt(g: Gear, x: number, z: number, how: MeltHow): void {
 }
 
 /** Gear auto-salvage and the reclaim never take: growth, set, and legendary gear. */
-export const spared = (g: Gear): boolean => isGrowth(g) || !!g.set || !!g.leg || !!g.keep;
+export const spared = (g: Gear): boolean =>
+  isGrowth(g) || !!g.set || !!g.leg || !!g.keep || !!g.art || !!g.ink || !!g.shop;
 
-/** Whether a fresh drop of g melts at once under the match's auto-salvage choice. */
+/** Whether g melts on pickup under the match's auto-salvage choice. */
 export const autoMelts = (g: Gear): boolean => g.q <= G.loot.auto && !spared(g);
 
 /** A hero put-down of the last LOOT.lockT s: safe from eviction and the reclaim. */
@@ -71,9 +73,20 @@ export function reclaimApply(): void {
 }
 
 /** Why the auto-salvage choice can't be set to q, or '' (-1 off, else a quality up to LOOT.autoMax). */
-export const lootAutoCheck = (q: number): string =>
-  Number.isInteger(q) && q >= -1 && q <= LOOT.autoMax ? '' : why('noChoice');
-
-export function lootAutoApply(q: number): void {
+export function lootAutoCheck(q: number, o?: GearOptions): string {
+  if (!Number.isInteger(q) || q < -1 || q > LOOT.autoMax) return why('noChoice');
+  if (o === undefined) return '';
+  const valid =
+    o &&
+    [0, ...GEAR_AUTO.radii].includes(o.radius) &&
+    [0, ...GEAR_AUTO.caps].includes(o.cap) &&
+    GEAR_AUTO.reserves.some((n) => n === o.reserve) &&
+    Number.isInteger(o.priority) &&
+    o.priority >= 0 &&
+    o.priority < GEAR_AUTO.priorities.length;
+  return valid ? '' : why('noChoice');
+}
+export function lootAutoApply(q: number, o?: GearOptions): void {
   G.loot.auto = q;
+  if (o) G.loot.options = { radius: o.radius, cap: o.cap, reserve: o.reserve, priority: o.priority };
 }

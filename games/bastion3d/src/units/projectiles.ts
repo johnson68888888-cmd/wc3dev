@@ -2,24 +2,20 @@
 
 import { hypot, lerp } from '@wc3dev/core';
 import { SUN_ARROW } from '../data/awakening.ts';
-import { BOON_VAL } from '../data/boons.ts';
-import { ATTACK_TYPES, type AtkType, highGroundMul, SPELL_ATK } from '../data/damage.ts';
+import { ATTACK_TYPES, type AtkType, highGroundMul } from '../data/damage.ts';
 import { FLIGHT } from '../data/game.ts';
 import { WIND_PROJ } from '../data/proj-wind.ts';
 import { ZOMBIE } from '../data/zombies.ts';
-import { arc, heroKill, heroShotLanded, heroSteal } from '../gear/legend.ts';
+import { heroKill, heroShotLanded, heroSteal } from '../gear/legend.ts';
 import { winterHit } from '../gear/winter.ts';
 import { SRC, setSrc } from '../meta/run-stats.ts';
-import { boonCount } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { SR } from '../sim/sim-rng.ts';
 import { entry, inKnell, stasis } from '../sim/stasis.ts';
 import { CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { shotCellBlocked } from '../world/vision.ts';
 import { noiseAt } from '../zombies/noise.ts';
-import { zStatusAdd } from '../zombies/status.ts';
 import { zDamage, zDamageArea, zDodges } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { firePotBurst } from './firebearer.ts';
@@ -138,12 +134,10 @@ function blockedInFlight(i: number): boolean {
  *  land() checks) sets them and the ground alight. */
 function explode(i: number, x: number, z: number, splash: number): boolean {
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
-  const bolt = P.own[i] < 0 && P.rock[i] === 0 ? target(i) : -1; // a ballista bolt's zombie (stones never chain)
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
   const pot = s?.id === P.oid[i] && s.def.key === 'firebearer';
   zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i], pot);
   if (P.tk[i] !== TK.zombie) foeLand(i);
-  if (bolt >= 0) buildingHit(bolt);
   if (pot) firePotBurst(x, z);
   return pot;
 }
@@ -213,15 +207,7 @@ function land(i: number): void {
   );
 }
 
-/** A tower arrow or ballista bolt hit zombie zi: the towerBolt boon may chain lightning from it. */
-function buildingHit(zi: number): void {
-  if (boonCount('towerBolt') > 0 && SR.boons() < BOON_VAL.towerBolt.chance) {
-    const B = BOON_VAL.towerBolt;
-    arc(zi, B.jumps, B.r, B.dmg, SPELL_ATK, false);
-  }
-}
-
-/** Soldier s's atk shot or blow hits zombie zi: a kill counts for s; applies boons and hero legend effects. */
+/** Soldier s's atk shot or blow hits zombie zi: a kill counts for s; applies hero legend effects. */
 export function strike(
   zi: number,
   dmg: number,
@@ -233,14 +219,10 @@ export function strike(
   if (s) setSrc(s.def.hero ? SRC.hero : SRC.soldier);
   const hit = s?.def.hero || s?.def.summon ? winterHit(zi, dmg, s.def.summon) : dmg;
   const kill = zDamage(zi, hit, atk, crit, false, false, side);
-  if (!kill && boonCount('frostArrows') > 0) zStatusAdd(zi, 'slow', BOON_VAL.frostArrows.dur);
   if (!s) {
-    buildingHit(zi);
     return;
   }
   if (!s.def.hero) {
-    const vamp = boonCount('vampArmy');
-    if (vamp > 0 && s.alive) s.hp = Math.min(s.def.hp, s.hp + dmg * BOON_VAL.vampArmy.steal * vamp);
     if (kill) {
       s.kills++;
       rankPromote(s);

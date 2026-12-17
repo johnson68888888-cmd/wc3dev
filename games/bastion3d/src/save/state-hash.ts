@@ -5,7 +5,6 @@ import type { UnitOrder } from '@wc3dev/rts/sim';
 import { BOSS } from '../boss/boss-state.ts';
 import { crushHash } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
-import { BOON_KEYS } from '../data/boons.ts';
 import { WAVES } from '../data/game.ts';
 import { HERO, HERO_KINDS } from '../data/hero.ts';
 import { ITEM_CD_GROUPS } from '../data/items.ts';
@@ -143,6 +142,10 @@ function lootHash(h: Hasher): void {
     .num(G.loot.dry)
     .num(G.loot.orange ? 1 : 0)
     .num(G.loot.auto)
+    .num(G.loot.options.radius)
+    .num(G.loot.options.cap)
+    .num(G.loot.options.reserve)
+    .num(G.loot.options.priority)
     .num(G.loot.drops.length);
   for (const d of G.loot.drops) {
     h.num(d.id)
@@ -194,9 +197,6 @@ function metaHash(h: Hasher): void {
   materialHash(h);
   h.num(G.legacy ? 1 : 0).num(G.trial);
   for (const k of TREE_KEYS) h.num(G.tree[k] ?? 0);
-  for (const k of BOON_KEYS) h.num(G.boons[k] ?? 0);
-  h.num(G.boonOffer.length);
-  for (const k of G.boonOffer) h.str(k);
   h.num(G.runeNext).num(G.runes.length);
   for (const rn of G.runes) h.num(rn.id).str(rn.kind).num(rn.x).num(rn.z);
   for (const k of TECH_KEYS) h.num(G.tech[k]);

@@ -1,39 +1,15 @@
-// Wave boons, field runes and WC3 tech research: deterministic rolls, combat bonuses, pickups and save/load parity.
+// Wave field runes and WC3 tech research: deterministic rolls, combat bonuses, pickups and save/load parity.
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
-import { BOON_CHOICES, BOON_VAL } from '../data/boons.ts';
 import { TECH_BONUS, TECH_DEF, TECH_MAX, TECH_TIME } from '../data/research.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { UDEF } from '../data/units.ts';
 import { findSpot, runSim, withHero } from '../dev/test-fixtures.ts';
-import { loadGame, saveGame } from '../save/save.ts';
-import { stateHash } from '../save/state-hash.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { rollShot } from '../units/combat-stats.ts';
-import { SOL, uSpawn } from '../units/units.ts';
-import { offerBoons } from './boons.ts';
-
-test('dawn wave boons offer 3 distinct choices, apply effects and persist across saves', () => {
-  withHero();
-  expect(command({ t: 'boon', index: 0 })).toBe('noBoon');
-  offerBoons();
-  expect(G.boonOffer).toHaveLength(BOON_CHOICES);
-  expect(new Set(G.boonOffer).size).toBe(BOON_CHOICES);
-  const picked = G.boonOffer[1];
-  expect(command({ t: 'boon', index: 1 })).toBe('');
-  expect(G.boonOffer).toEqual([]);
-  expect(G.boons[picked]).toBe(1);
-  // force reinforce boon to verify instant reinforcements
-  G.boonOffer = ['reinforce', 'xpRush', 'goldBounty'];
-  const beforeSol = SOL.filter((s) => s.alive).length;
-  expect(command({ t: 'boon', index: 0 })).toBe('');
-  expect(SOL.filter((s) => s.alive).length).toBe(beforeSol + BOON_VAL.reinforce.rangers + BOON_VAL.reinforce.guards);
-  const h0 = stateHash();
-  loadGame(saveGame());
-  expect(stateHash()).toBe(h0);
-});
+import { uSpawn } from '../units/units.ts';
 
 test('field runes spawn on new game and activate when the living hero touches them', () => {
   const { hero } = withHero();

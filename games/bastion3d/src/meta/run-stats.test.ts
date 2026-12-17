@@ -1,12 +1,11 @@
 // Run statistics: the counters follow the events the sim emits, survive a save and feed the end-screen grade.
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from '../buildings/buildings.ts';
-import { BOON_VAL } from '../data/boons.ts';
 import { BDEF } from '../data/buildings.ts';
 import { GRADES, WAVES } from '../data/game.ts';
 import { QUALITY } from '../data/quality.ts';
 import { ZTYPE } from '../data/zombies.ts';
-import { dummy, findSpot, freeNear, freshGame, runSim } from '../dev/test-fixtures.ts';
+import { findSpot, freeNear, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { lootRoll } from '../gear/loot.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -16,21 +15,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { zDamage } from '../zombies/zombie-damage.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
-import { boonStep } from './boons.ts';
 import { gradeOf, IN, IN_COUNT, RS, RUN, runScore, SRC, setSrc } from './run-stats.ts';
-import { BOON_POPS } from './tech-bonuses.ts';
-
-test('a decree blast after a hero skill does not count as hero damage', () => {
-  freshGame();
-  const z = dummy(5, 5);
-  const hp = Z.hp[z];
-  G.boons.corpsePop = 1;
-  BOON_POPS.push(Z.x[z], Z.z[z]);
-  setSrc(SRC.skill);
-  boonStep(0);
-  expect(Z.hp[z]).toBeLessThan(hp);
-  expect(RUN[RS.dealt]).toBe(0);
-});
 
 const SRC_SLOTS: readonly number[] = Object.values(SRC);
 const kills = (): number => SRC_SLOTS.reduce((a, s) => a + RUN[s], 0);
@@ -146,9 +131,4 @@ test('income by source sums to goldIn / woodIn over a real sim with eco ticks, d
   expect([by(RS.goldBy), by(RS.woodBy)]).toEqual([RUN[RS.goldIn], RUN[RS.woodIn]]);
   expect(RUN[RS.goldBy + IN.eco]).toBeGreaterThan(0);
   expect(RUN[RS.goldBy + IN.refund] + RUN[RS.woodBy + IN.refund]).toBeGreaterThan(0);
-  G.boonOffer = ['xpRush'];
-  expect(command({ t: 'boon', index: 0 })).toBe('');
-  runSim(1);
-  expect([RUN[RS.goldBy + IN.boon], RUN[RS.woodBy + IN.boon]]).toEqual([BOON_VAL.xpRush.gold, BOON_VAL.xpRush.wood]);
-  expect([by(RS.goldBy), by(RS.woodBy)]).toEqual([RUN[RS.goldIn], RUN[RS.woodIn]]);
 });

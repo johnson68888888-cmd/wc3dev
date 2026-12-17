@@ -143,7 +143,7 @@ const cl = { slow: 0, i: -1, r: 0, dmg: 0 };
 function cleaveVisit(i: number, d2: number): void {
   if (i === cl.i || Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > cl.r) return;
   if (cl.slow) zStatusAdd(i, 'slow', cl.slow);
-  heroHit(i, cl.dmg, SKILL.cleave.atkType, true, false, false, true);
+  heroHit(i, cl.dmg, SKILL.cleave.atkType, false, false, true);
 }
 /** The hero's melee hit for dmg landed on zombie zi: cleave hurts the other zombies around it. */
 export function cleave(zi: number, dmg: number): void {

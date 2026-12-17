@@ -180,16 +180,16 @@ test('a seeded game with waves called every 400 steps never has a non-finite zom
 // Repinned again when stateHash began covering G.wet (W-264: G_NUMS).
 // Repinned again when stateHash began covering soldier tired / tiredAt (W-267: SOL_NUMS).
 // Repinned again when stateHash began covering G.snow (W-315: G_NUMS) and when smoke clouds were removed.
-// Repinned again after the WC3 fun overhaul (boons, runes, tech, streaks, boss phases, blademaster).
+// Repinned again after the WC3 fun overhaul (runes, tech, streaks, boss phases, blademaster).
 // Repinned again when rubble left the rules and the buildings (same sim).
 // Repinned again when camp tiers spread over the camp band (CAMPS.tiers upTo as a band share).
 // Repinned when four hero upgrade tracks replaced the five stone counters.
 // Camp tier and refill time are hashed. Five more guards find free cells on the large map.
 test('dormant spawn: pinned zombie count and state hash (default map, large map), large map within budget', () => {
   newGame(1);
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([632, 7, 'cbf4125a']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([632, 7, '4a934c55']);
   newGame(1, 1, { ...DEFAULT_MAP, size: 'large' });
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([1464, 17, '76a72439']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([1464, 17, '5414cb4e']);
   let best = Number.POSITIVE_INFINITY;
   for (let k = 0; k < 5; k++) {
     zClear();
@@ -222,7 +222,7 @@ test('a seeded night: queue draining keeps the state hash after 400 steps', () =
   newGame(0.6, 7);
   command({ t: 'callWave' });
   for (let s = 0; s < 400; s++) simStep(1 / SIM_HZ);
-  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 586, '943fc50e']);
+  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 586, 'dad119c0']);
 });
 
 test('no sleeper starts on a cell the flow field cannot reach (it would never wake or move)', () => {

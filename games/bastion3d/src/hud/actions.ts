@@ -86,7 +86,8 @@ export const useItem = (slot: number): void => report(command({ t: 'use', slot }
 export const sellItem = (slot: number): void => report(command({ t: 'sell', slot }));
 export const dropItem = (slot: number): void => report(command({ t: 'dropItem', slot }));
 /** A forge action on the gear in `slot` (hero-card.ts forge buttons, then a slot click). */
-export const forgeItem = (t: Exclude<ForgeAct, '' | 'smith'>, slot: number): void => report(command({ t, slot }));
+export const forgeItem = (t: Exclude<ForgeAct, '' | 'smith' | 'autoGear'>, slot: number): void =>
+  report(command({ t, slot }));
 export const sortHeroBag = (): void => report(command({ t: 'sortBag' }));
 export const salvageBag = (): void => report(command({ t: 'salvageBag', q: PREFS.salvageQ }));
 /** Steps the one-click salvage's top quality by `by`, round SALVAGE_BAG's range. */
@@ -95,7 +96,6 @@ export function stepSalvageQ(by: number): void {
   setPref('salvageQ', (((PREFS.salvageQ + by) % n) + n) % n);
 }
 export const moveItemTo = (from: number, to: number): void => report(command({ t: 'moveItem', from, to }));
-export const pickBoon = (index: number): void => report(command({ t: 'boon', index }));
 
 /** One unit in each selected barracks or altar (WC3 multi-building training). */
 export function trainSelected(unit: UnitKey): void {

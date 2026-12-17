@@ -43,7 +43,6 @@ const GFX_SWITCHES: readonly SwitchItem[] = [
 const UI_SWITCHES: readonly SwitchItem[] = [
   { key: 'lockMouse', label: '鼠标锁定在窗口内', sub: '点战场锁光标，适合全屏滚屏（Esc 解锁）' },
   { key: 'pauseOnBlur', label: '切走窗口自动暂停', sub: '离开页面时自动冻结战局进度' },
-  { key: 'pauseOnBoon', label: '敕令三选一时暂停', sub: '黎明敕令弹出后战局停住，选完继续' },
   { key: 'hints', label: '新手事件提示', sub: '首次触发新机制时在右下角简短提示' },
 ];
 const BACKUP_TAGS: readonly [IconName, string][] = [
@@ -87,7 +86,7 @@ const setPalettePref = (v: Prefs['palette']): void => {
 };
 /** The auto-salvage choice: kept for new games, and set in the game running now (refused during a replay). */
 const setAutoPref = (v: number): void => {
-  setPref('lootAuto', v);
+  setPref('pickupSalvage', v);
   if (SESSION.started && !G.over) command({ t: 'lootAuto', q: v });
 };
 const setScalePref = (v: Prefs['uiScale']): void => {
@@ -138,11 +137,11 @@ function GfxTab(): JSX.Element {
           set={(v) => setPref('lootMin', v)}
         />
         <Pick
-          name="lootAuto"
-          label="自动分解"
-          tip="所选品质及以下的新掉落不落地，直接按分解规则折成材料（成长、套装、传奇、锁定装备照常掉落）。本局立即生效，新开局沿用"
+          name="pickupSalvage"
+          label="拾取即分解"
+          tip="手动或自动拾取时，分解所选品质及以下的装备。保护锁定、铭刻中和特殊装备。本局立即生效，新开局沿用"
           rows={AUTO}
-          now={SESSION.started ? G.loot.auto : PREFS.lootAuto}
+          now={SESSION.started ? G.loot.auto : PREFS.pickupSalvage}
           set={setAutoPref}
         />
       </section>
@@ -198,7 +197,7 @@ function UiTab(): JSX.Element {
           <label class="toggle-row">
             <span class="toggle-copy">
               <b>托管时替我选</b>
-              <small>本局代选英雄、天赋与黎明敕令</small>
+              <small>本局代选英雄和天赋</small>
             </span>
             <input
               type="checkbox"

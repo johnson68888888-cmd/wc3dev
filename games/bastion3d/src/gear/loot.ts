@@ -15,7 +15,7 @@ import type { DropId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { type Gear, rollGear, rollGrowth, rollSetPiece, rollSoulbox } from './gear.ts';
 import { grantJewel } from './jewels.ts';
-import { autoMelts, kept, MELT, melt } from './reclaim.ts';
+import { kept, MELT, melt } from './reclaim.ts';
 
 /** Item level of a source's drop now: the night plus its bonus and the trial level (a trial lifts the cap). */
 export function lootLevel(src: LootSource): number {
@@ -133,7 +133,6 @@ export function lootRoll(key: LootSourceKey, x: number, z: number): void {
     const g = rollItem(key, nextQuality(key, lv, i === count - 1), lv);
     const [dx, dz] = scatterAt(x, z, i, count);
     if (isChoice(g, key, i === count - 1)) offerLegend(lv, dx, dz);
-    else if (autoMelts(g)) melt(g, dx, dz, MELT.auto);
     else dropGear(g, dx, dz);
     runItem(g.q);
   }

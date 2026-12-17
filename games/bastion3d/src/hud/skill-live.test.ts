@@ -1,6 +1,5 @@
-// Skill bar tooltips: the live cooldown and damage follow talents and the heroPower decree as the sim casts them.
+// Skill bar tooltips: the live cooldown and damage follow talents as the sim casts them.
 import { beforeEach, expect, test } from 'vitest';
-import { BOON_VAL } from '../data/boons.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { freshGame, withHero } from '../dev/test-fixtures.ts';
 import { cdOf } from '../heroes/hero-skills.ts';
@@ -17,12 +16,11 @@ test('the preview starts at rank one and the learned skill shows its actual rank
   expect(skillLive('pierce').rows?.[0].v).toBe(String(SKILL.pierce.dmg[1]));
 });
 
-test('the heroPower decree cuts the cooldown and raises the damage; cleave keeps its share', () => {
+test('base cooldown and damage match the table', () => {
   withHero();
   G.hero.skills.pierce = 1;
-  G.boons.heroPower = 1;
-  expect(cdOf('pierce', 1)).toBeCloseTo(SKILL.pierce.cd[0] * BOON_VAL.heroPower.cdMul);
-  expect(skillDmgNow('pierce', 1)).toBeCloseTo(SKILL.pierce.dmg[0] * (1 + BOON_VAL.heroPower.dmgMul));
+  expect(cdOf('pierce', 1)).toBeCloseTo(SKILL.pierce.cd[0]);
+  expect(skillDmgNow('pierce', 1)).toBeCloseTo(SKILL.pierce.dmg[0]);
   expect(skillDmgNow('cleave', 1)).toBe(SKILL.cleave.pct[0]);
 });
 

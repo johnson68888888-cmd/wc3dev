@@ -35,8 +35,8 @@ export function spawnWildRunes(count: number): void {
   const limit = HALF - 6;
   for (let n = 0; n < count && G.runes.length < RUNE_RULE.max; n++) {
     for (let tries = 0; tries < 24; tries++) {
-      const a = SR.boons() * TAU;
-      const d = RUNE_RULE.minDist + SR.boons() * (RUNE_RULE.maxDist - RUNE_RULE.minDist);
+      const a = SR.runes() * TAU;
+      const d = RUNE_RULE.minDist + SR.runes() * (RUNE_RULE.maxDist - RUNE_RULE.minDist);
       const x = CAMP.x + Math.cos(a) * d;
       const z = CAMP.z + Math.sin(a) * d;
       if (Math.abs(x) > limit || Math.abs(z) > limit || blockedAt(x, z)) continue;
@@ -46,8 +46,8 @@ export function spawnWildRunes(count: number): void {
   }
   if (MAP.water === 'none' || G.runes.length >= RUNE_RULE.max) return;
   for (let tries = 0; tries < 48; tries++) {
-    const ix = 6 + Math.floor(SR.boons() * (N - 12));
-    const iz = 6 + Math.floor(SR.boons() * (N - 12));
+    const ix = 6 + Math.floor(SR.runes() * (N - 12));
+    const iz = 6 + Math.floor(SR.runes() * (N - 12));
     const c = iz * N + ix;
     if (!isShoreCell(c)) continue;
     spawnRuneAt(cellX(c), cellZ(c));
@@ -87,7 +87,7 @@ function activateRune(kind: RuneKey, x: number, z: number): void {
     wallet(HUMAN).gold += RUNE_RULE.gold;
     wallet(HUMAN).wood += RUNE_RULE.wood;
     runGain(IN.camp, RUNE_RULE.gold, RUNE_RULE.wood);
-    const color = Math.floor(SR.boons() * JEWELS.length);
+    const color = Math.floor(SR.runes() * JEWELS.length);
     grantJewel(color);
     EV.emit(E.stoneGot, x, 0, z, 0, JEWEL_KEYS.indexOf(JEWELS[color][0]));
   }

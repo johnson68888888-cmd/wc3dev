@@ -120,7 +120,7 @@ export function placeBuilding(
 ): Building {
   const def: BuildingDef = BDEF[key];
   const fp = footprint(def, x, z);
-  const mhp = Math.round(def.hp * (isAlly(HUMAN, f) ? bldHpMul(!!(def.wall || def.range)) : 1));
+  const mhp = Math.round(def.hp * (isAlly(HUMAN, f) ? bldHpMul() : 1));
   const b: Building = {
     id: BLD.length as BuildingId,
     ai: inControlScope(f, def),

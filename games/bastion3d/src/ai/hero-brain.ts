@@ -2,10 +2,8 @@
 
 import { BLD } from '../buildings/buildings.ts';
 import { trainCost } from '../buildings/train.ts';
-import { CAMPAIGN_BOON } from '../data/army.ts';
-import type { BoonKey } from '../data/boons.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
-import { HERO_AI as A, BOON_SCORE, HERO_PLAN, SUMMON_STYLE } from '../data/hero-ai.ts';
+import { HERO_AI as A, HERO_PLAN, SUMMON_STYLE } from '../data/hero-ai.ts';
 import { SKILL_KEYS } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
 import { heroUnit } from '../heroes/hero.ts';
@@ -90,21 +88,6 @@ const gear = heroAction(P.gear, kitChange, changeKit);
 const potions = heroAction(P.potions, potionOrder, tendPotions);
 const cast = heroAction(P.cast, () => 1, castReady);
 
-function boonScore(k: BoonKey): number {
-  const d = playerDeputy();
-  return BOON_SCORE[k][d.style] + (d.army ? (CAMPAIGN_BOON[k] ?? 0) : 0);
-}
-
-/** Resolve a fresh offer in the offering step, before the view can pause the sim between thoughts. */
-function chooseBoon(): void {
-  if (!G.boonOffer.length || G.over || !heroPilot().on || !heroPilot().choose || heroUnit()?.ai === false) return;
-  let index = 0;
-  for (let i = 1; i < G.boonOffer.length; i++) {
-    if (boonScore(G.boonOffer[i]) > boonScore(G.boonOffer[index])) index = i;
-  }
-  issue({ t: 'boon', index });
-}
-
 const actions = [summon, learn, talent, gear, potions, cast, heroMove, heroLoot, heroFarm, heroHome];
 export const HERO_BRAIN: Brain = {
   period: A.think,
@@ -119,7 +102,7 @@ export const HERO_BRAIN: Brain = {
     }
     return !s || s.ai;
   },
-  yieldStep: chooseBoon,
+  yieldStep() {},
   actions,
   memory: heroPilot,
   jitter: 0,

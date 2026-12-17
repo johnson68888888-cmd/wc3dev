@@ -4,6 +4,12 @@ import type { Offer } from '../gear/wish.ts';
 import type { Drop } from './game-state.ts';
 
 /** loot.ts: drops on the ground, next id, purple pity, orange seen; `auto`: the auto-salvage choice (reclaim.ts) */
+export interface GearOptions {
+  radius: number;
+  cap: number;
+  reserve: number;
+  priority: number;
+}
 interface LootState {
   wish: LegendKey | null;
   offers: Offer[];
@@ -12,6 +18,7 @@ interface LootState {
   dry: number;
   orange: boolean;
   auto: number;
+  options: GearOptions;
 }
 export const freshLoot = (): LootState => ({
   wish: null,
@@ -21,4 +28,5 @@ export const freshLoot = (): LootState => ({
   dry: 0,
   orange: false,
   auto: -1,
+  options: { radius: 0, cap: 0, reserve: 10, priority: 0 },
 });

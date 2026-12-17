@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 // What the autopilot decided shows in the message log by name, once each.
 import { expect, test, vi } from 'vitest';
-import { BOON_KEYS, BOONS } from '../data/boons.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { UDEF } from '../data/units.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
@@ -44,26 +43,20 @@ vi.mock('../render/render.ts', () => {
   };
 });
 
-test('delegated choices name the hero, talent and decree without asking for an already resolved offer', () => {
+test('delegated choices name the hero and talent', () => {
   freshGame();
   msgLogClear();
   EV.clear();
   EV.emit(E.heroChoice, 0, 0, 0, 0, 0);
   EV.emit(E.talentPick, 0, 1, 0, 1, 0);
-  EV.emit(E.boonOffer, 0, 0, 0, 3);
-  EV.emit(E.boonPick, 0, 1, 0, 1, 0);
   presentEvents();
-  expect(msgLogSize()).toBe(3);
+  expect(msgLogSize()).toBe(2);
   EV.clear();
   EV.emit(E.situation, 0, 0, 0, 1, 0);
   presentEvents();
-  expect(msgLogSize()).toBe(4);
-  expect(logAt(3).text).toContain('入夜前回防');
-  const names = [
-    UDEF[HEROES[HERO_KINDS[0]].unit].name,
-    heroKindDef().talents[0].picks[1].name,
-    BOONS[BOON_KEYS[0]].name,
-  ];
+  expect(msgLogSize()).toBe(3);
+  expect(logAt(2).text).toContain('入夜前回防');
+  const names = [UDEF[HEROES[HERO_KINDS[0]].unit].name, heroKindDef().talents[0].picks[1].name];
   for (const [i, name] of names.entries()) {
     expect(logAt(i).text).toContain('托管');
     expect(logAt(i).text).toContain(name);

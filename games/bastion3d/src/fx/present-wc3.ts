@@ -1,9 +1,8 @@
-// Presentation handlers for WC3 overhaul events: boons, runes, tech, boss phases/spawn/death and kill streaks.
+// Presentation handlers for WC3 overhaul events: runes, tech, boss phases/spawn/death and kill streaks.
 
 import { Snd } from '../audio/sound.ts';
 import { inHell } from '../boss/hell.ts';
 import { FROSTCROWN } from '../data/artifact.ts';
-import { BOON_KEYS, BOONS } from '../data/boons.ts';
 import { EVENT_FX } from '../data/event-fx.ts';
 import { HELL } from '../data/game.ts';
 import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
@@ -108,20 +107,6 @@ export const WC3_ON: readonly [number, OnEvent][] = [
       if (!t) return;
       play(EVENT_FX.promoted, x, 0, z);
       msg(`${t.name}（${kills} 连杀）！全军伤害 +${Math.round(t.dmgMul * 100)}%`, 'good');
-    },
-  ],
-  [
-    E.boonOffer,
-    () => {
-      if (G.boonOffer.length) msg('黎明战局敕令已抵达！请在屏幕上方三选一', 'good');
-    },
-  ],
-  [
-    E.boonPick,
-    (x, ai, z, stacks, id) => {
-      const k = BOON_KEYS[id];
-      play(EVENT_FX.heroLearn, x, 0, z);
-      if (k) msg(`${ai ? '托管选择敕令' : '战局敕令生效'}：${BOONS[k].name}${stacks > 1 ? ` ×${stacks}` : ''}`, 'good');
     },
   ],
   [

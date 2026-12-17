@@ -4,7 +4,6 @@ import { HUD } from '../data/view.ts';
 import { AiPanel } from '../dev/ai-panel.tsx';
 import { alertEdgeUpdate } from '../minimap/alert-edge.ts';
 import { minimapInit, minimapUpdate } from '../minimap/minimap.ts';
-import { BoonModal } from './boon-modal.tsx';
 import { CommandCard } from './command-card.tsx';
 import { FollowBadge } from './follow-badge.tsx';
 import { GameMenu } from './game-menu.tsx';
@@ -36,7 +35,6 @@ function Hud(): JSX.Element {
       <HeroDock />
       <BossBar />
       <StreakBadge />
-      <BoonModal />
       <LootBanner />
       <BossChoice />
       <Toasts />

@@ -201,8 +201,6 @@ export const HUD = {
   tipDelayMs: 300,
   tipWarmMs: 400,
   groupJumpMs: 400,
-  /** a decree card ignores clicks and keys this long after the 3-choice appears (no pick by a stray click) */
-  boonArmMs: 400,
   holdMs: { delay: 350, repeat: 120 }, // mouse held on gear in upgrade mode: upgrades after delay, then every repeat
 } as const;
 /** Lobby: the preview is laid out once the settings rest for `previewWait` ms; the camp dot is `campDot` × the

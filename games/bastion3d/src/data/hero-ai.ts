@@ -1,5 +1,4 @@
 // Hero brain tuning and preferences. Styles are the city deputy's.
-import type { BoonKey } from './boons.ts';
 import type { HeroKind } from './hero.ts';
 import type { SkillKey } from './skills.ts';
 
@@ -51,22 +50,6 @@ export const SUMMON_STYLE = {
   turtle: 'iron',
   army: 'blademaster',
 } as const satisfies Record<string, HeroKind>;
-
-type Style = keyof typeof SUMMON_STYLE;
-export const BOON_SCORE = {
-  towerBolt: { balanced: 6, turtle: 11, army: 3 },
-  frostArrows: { balanced: 9, turtle: 9, army: 8 },
-  vampArmy: { balanced: 8, turtle: 4, army: 12 },
-  goldBounty: { balanced: 5, turtle: 7, army: 6 },
-  siegeBlast: { balanced: 1, turtle: 6, army: 4 },
-  heroPower: { balanced: 12, turtle: 5, army: 9 },
-  reinforce: { balanced: 7, turtle: 2, army: 10 },
-  corpsePop: { balanced: 3, turtle: 8, army: 5 },
-  fortress: { balanced: 4, turtle: 12, army: 1 },
-  critFeast: { balanced: 10, turtle: 1, army: 11 },
-  multiTower: { balanced: 2, turtle: 10, army: 2 },
-  xpRush: { balanced: 11, turtle: 3, army: 7 },
-} as const satisfies Record<BoonKey, Record<Style, number>>;
 
 export const HERO_PLAN = {
   watcher: { skills: ['pierce', 'flare', 'instinct', 'aura'], talents: [1, 0, 1, 0] },

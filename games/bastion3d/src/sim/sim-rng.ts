@@ -11,7 +11,7 @@ const NAMES = [
   'burn',
   'fire',
   'regrow',
-  'boons',
+  'runes',
   'ai',
   'map',
 ] as const;

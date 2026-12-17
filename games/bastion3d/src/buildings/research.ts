@@ -88,12 +88,12 @@ function syncBuildingsFort(): void {
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
     if (!b.alive || !isAlly(HUMAN, b.f)) continue;
-    raiseMaxHp(b, Math.round(b.st.hp * bldHpMul(!!(b.def.wall || b.st.range))));
+    raiseMaxHp(b, Math.round(b.st.hp * bldHpMul()));
   }
 }
 
 /** Raises b's max hp to `target` (never lowers it), keeping its hp share and at least the hp it has now. */
-export function raiseMaxHp(b: Building, target: number): void {
+function raiseMaxHp(b: Building, target: number): void {
   if (target <= b.mhp) return;
   const ratio = b.hp / b.mhp;
   b.mhp = target;

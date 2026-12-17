@@ -36,8 +36,6 @@ export interface Prefs {
   gearGlow: boolean;
   /** Pause the game when the tab is hidden or the window loses focus (focus-pause.ts). */
   pauseOnBlur: boolean;
-  /** Hold the game while the dawn decree 3-choice is up (boon-hold.ts). */
-  pauseOnBoon: boolean;
   /** Graphics preset (data/settings.ts GFX). */
   gfx: GfxKey;
   hpBars: HpBarKey;
@@ -54,7 +52,7 @@ export interface Prefs {
   /** Lowest loot grade (data/quality.ts) whose drops show at all (lootShown). */
   lootMin: number;
   /** Auto-salvage choice a new game starts with (G.loot.auto: -1 off, else the highest quality melted). */
-  lootAuto: number;
+  pickupSalvage: number;
   /** Highest quality the backpack's one-click salvage breaks (data/forge.ts SALVAGE_BAG). */
   salvageQ: number;
   volMaster: number;
@@ -85,7 +83,6 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   shake: true,
   gearGlow: true,
   pauseOnBlur: true,
-  pauseOnBoon: true,
   gfx: 'auto',
   hpBars: 'hurt',
   weatherDensity: 1,
@@ -94,7 +91,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   camSpeed: 1,
   mouseSens: 1,
   lootMin: 0,
-  lootAuto: 1,
+  pickupSalvage: -1,
   salvageQ: SALVAGE_BAG.maxQ,
   volMaster: 1,
   volFx: 1,
@@ -164,7 +161,6 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   shake: isBool,
   gearGlow: isBool,
   pauseOnBlur: isBool,
-  pauseOnBoon: isBool,
   gfx: oneOf(GFX),
   hpBars: oneOf(HP_BARS),
   weatherDensity: oneOf(WEATHER_DENSITY),
@@ -173,7 +169,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   camSpeed: oneOf(CAM_SPEEDS),
   mouseSens: oneOf(MOUSE_SENS),
   lootMin: intIn(0, QUALITY.length - 1),
-  lootAuto: intIn(-1, LOOT.autoMax),
+  pickupSalvage: intIn(-1, LOOT.autoMax),
   salvageQ: intIn(0, SALVAGE_BAG.topQ),
   volMaster: isUnit,
   volFx: isUnit,

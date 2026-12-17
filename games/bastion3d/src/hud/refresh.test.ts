@@ -109,14 +109,6 @@ test('a gold change re-renders the top bar within one tick', async () => {
   expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(wallet(HUMAN).gold)));
 });
 
-test('a boon stack alone (stats the panels show) re-renders the polled HUD', async () => {
-  await ticks(1);
-  reset();
-  G.boons = { ...G.boons, heroPower: (G.boons.heroPower ?? 0) + 1 };
-  await ticks(1);
-  expect(total()).toBeGreaterThan(0);
-});
-
 test('a change shown by a direct refresh and undone before the next sample is re-rendered back', async () => {
   await ticks(1);
   wallet(HUMAN).gold += 7; // shown at once by an action's refresh(), not by a sample

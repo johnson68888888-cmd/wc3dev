@@ -2,7 +2,6 @@
 
 import { hypot } from '@wc3dev/core';
 import { freshFactions } from '../ai/faction-state.ts';
-import { BOON_VAL, type BoonKey } from '../data/boons.ts';
 import { FACTIONS, RES_KEYS, type ResKey } from '../data/factions.ts';
 import { MAT_KEYS, type MatKey } from '../data/forge.ts';
 import { ECO_TICK, START } from '../data/game.ts';
@@ -145,8 +144,6 @@ function freshHero() {
 const freshNight = () => ({ night: false, dawnAt: 0, nightWave: 0 });
 const freshBuffs = () => ({ haste: 0, hasteFull: 0, dmg2x: 0, dmg2xFull: 0 });
 const freshProgress = (rules: GameRules, diff: number) => ({
-  boons: {} as Partial<Record<BoonKey, number>>,
-  boonOffer: [] as BoonKey[],
   runes: [] as Rune[],
   runeNext: 1,
   tech: { weapon: 0, armor: 0, fort: 0 } as Record<TechKey, number>,
@@ -270,8 +267,7 @@ export const heroKindDef = (): HeroKindDef => HEROES[G.hero.kind];
 export function heroXp(x: number, z: number, hp: number): void {
   const h = G.hero;
   if (h.slot < 0 || h.level >= HERO.maxLevel || hypot(x - h.x, z - h.z) > HERO.xpRange) return;
-  const rush = 1 + BOON_VAL.xpRush.xpMul * (G.boons.xpRush ?? 0);
-  h.xp += Math.round(hp * HERO.xpPerHp * G.rules.heroXpMul * rush);
+  h.xp += Math.round(hp * HERO.xpPerHp * G.rules.heroXpMul);
 }
 
 /** Trial rule k holds in this game (data/trials.ts). */

@@ -14,10 +14,10 @@ import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { gearGain } from '../units/power.ts';
 import { forgeItem, report } from './actions.ts';
+import { openWorkshop } from './forge-panel.tsx';
 import { gearTip, shopTip } from './gear-text.ts';
 import { type ForgeAct, forgeMode, type ItemTip } from './state.ts';
 import { showTip } from './tooltip.tsx';
-import { openWorkshop } from './workshop.tsx';
 
 const DRAG_HINT = '拖到地面丢弃 · 拖到商店出售';
 const UP_HINT = '点击强化 · 按住连续强化 · Shift+点击一直强化';
@@ -94,7 +94,7 @@ function upgradeAll(slot: number): void {
 
 /** A click in forge mode: Shift+click in upgrade mode upgrades to the top, else the mode's one action. */
 export function forgeClick(forge: Exclude<ForgeAct, ''>, slot: number, shift: boolean): void {
-  if (forge === 'smith') return;
+  if (forge === 'smith' || forge === 'autoGear') return;
   if (forge === 'blood' || forge === 'reroll' || forge === 'promote' || forge === 'socket') openWorkshop(slot);
   else if (forge === 'gearUp' && shift) upgradeAll(slot);
   else forgeItem(forge, slot);

@@ -99,6 +99,8 @@ const L3 = {
       name: '开局',
       steps: [
         { do: 'build', key: 'tower', upTo: 1 },
+        // Establish income before committing all wood to tower upgrades.
+        { do: 'build', key: 'house', upTo: 4 },
         { do: 'build', key: 'saw', upTo: 1, sites: 3 },
         { do: 'upgrade', key: 'saw' },
         { do: 'build', key: 'tower', upTo: 'openingTowers' },

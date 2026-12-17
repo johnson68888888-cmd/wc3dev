@@ -2,9 +2,8 @@
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { trainCost } from '../buildings/train.ts';
-import { BOON_KEYS } from '../data/boons.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
-import { BOON_SCORE, HERO_AI, HERO_PLAN, SUMMON_STYLE } from '../data/hero-ai.ts';
+import { HERO_AI, HERO_PLAN, SUMMON_STYLE } from '../data/hero-ai.ts';
 import { UDEF } from '../data/units.ts';
 import { findSpot, freshGame, runSim, toLevel, withHero } from '../dev/test-fixtures.ts';
 import { heroUnit } from '../heroes/hero.ts';
@@ -29,14 +28,13 @@ function event(kind: number): number {
   return EV.kind.subarray(0, EV.n).indexOf(kind);
 }
 
-test('each altar hero covers all learnable skills and talent tiers, each style scores every decree', () => {
+test('each altar hero covers all learnable skills and talent tiers', () => {
   for (const k of HERO_KINDS) {
     const def = HEROES[k];
     expect(HERO_PLAN[k]).toBeDefined();
     expect(new Set(HERO_PLAN[k].skills)).toEqual(new Set(def.skills.filter((x) => x !== def.ult)));
     expect(HERO_PLAN[k].talents).toHaveLength(def.talents.length);
   }
-  for (const k of BOON_KEYS) expect(Object.keys(BOON_SCORE[k])).toEqual(Object.keys(SUMMON_STYLE));
   expect(SUMMON_STYLE).toMatchObject({ turtle: 'iron', army: 'blademaster' });
 });
 
@@ -103,23 +101,13 @@ test.each(HERO_KINDS)('%s learns in priority order and waits for talent permissi
   expect(G.hero.skills[plan.skills[1]]).toBe(1);
 });
 
-test('dawn resolves before a pause even off slot, unless the player keeps choices', () => {
+test('dawn continues without a delegated choice', () => {
   freshGame();
   command({ ...on, choose: false });
   G.night = true;
   G.dawnAt = 1 / SIM_HZ;
   runSim(1 / SIM_HZ);
-  expect(G.boonOffer.length).toBeGreaterThan(0);
-  const score = (k: keyof typeof BOON_SCORE) => BOON_SCORE[k][playerDeputy().style];
-  const pick = G.boonOffer.reduce((best, k) => (score(k) > score(best) ? k : best));
-  command({ t: 'heroPilot', choose: true });
-  brain.yieldStep();
-  expect(heroPilot().thinks).toBe(0);
-  expect(G.boonOffer).toEqual([]);
-  expect(G.boons[pick]).toBe(1);
-  expect(EV.id[event(E.boonPick)]).toBe(BOON_KEYS.indexOf(pick));
-  expect(EV.y[event(E.boonPick)]).toBe(1);
-  expect(CMD.log.at(-1)?.cmd).toEqual({ t: 'heroPilot', choose: true });
+  expect(G.night).toBe(false);
 });
 
 test('only the hero and altar enter scope, switches preserve unrelated takeovers', () => {
@@ -179,13 +167,10 @@ test('a player-controlled hero keeps manual choices and toggles, even over a sch
   command({ t: 'learn', skill: 'pierce' });
   command({ t: 'autocast', skill: 'pierce' });
   expect(hero.ai).toBe(false);
-  G.boonOffer = ['heroPower'];
   act();
-  expect(G.boonOffer).toEqual(['heroPower']);
   expect(heroPilot().thinks).toBe(0);
   expect(G.hero.auto.pierce).toBe(true);
   command({ t: 'ctl', ids: 'all', ai: true });
   act();
-  expect(G.boonOffer).toHaveLength(0);
   expect(G.hero.auto.pierce).toBe(true);
 });

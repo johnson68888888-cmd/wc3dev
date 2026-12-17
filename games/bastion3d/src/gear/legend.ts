@@ -1,7 +1,6 @@
 // Legend and artifact effects in play: who carries one, chain lightning, corpse bursts, the aura heal. No DOM.
 
 import { MORNINGSTAR } from '../data/artifact.ts';
-import { BOON_VAL } from '../data/boons.ts';
 import { type AtkType, SPELL_ATK } from '../data/damage.ts';
 import { BLOODBLADE } from '../data/growth.ts';
 import { HERO, type HeroKind } from '../data/hero.ts';
@@ -12,7 +11,6 @@ import { ZT } from '../data/zombies.ts';
 import { hasShopItem, heroRefresh } from '../heroes/hero.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { SRC, setSrc } from '../meta/run-stats.ts';
-import { boonCount } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -112,25 +110,10 @@ export function heroSteal(dmg: number): void {
   if (share > 0 || flat) s.hp = Math.min(s.def.hp, s.hp + dmg * share + flat);
 }
 
-/** The heroPower decree's factor on the hero's skill hits (1 without it). */
-export function heroSkillMul(): number {
-  const bp = boonCount('heroPower');
-  return bp > 0 ? 1 + BOON_VAL.heroPower.dmgMul * bp : 1;
-}
-
 /** Damages zombie i for the hero by an atk hit (skills, lightning: no armor); a kill counts for it. */
-export function heroHit(
-  i: number,
-  dmg: number,
-  atk: AtkType,
-  noBoon = false,
-  fire = false,
-  summon = false,
-  side = false,
-): void {
+export function heroHit(i: number, dmg: number, atk: AtkType, fire = false, summon = false, side = false): void {
   setSrc(SRC.skill);
-  const scaled = noBoon ? dmg : dmg * heroSkillMul();
-  if (zDamage(i, winterHit(i, scaled, summon), atk, false, true, fire, side)) heroKill(i);
+  if (zDamage(i, winterHit(i, dmg, summon), atk, false, true, fire, side)) heroKill(i);
 }
 
 // chain lightning scan: module-level visitor and scratch, no closure or array per shot
@@ -166,9 +149,8 @@ export function heroShotLanded(i: number, crit = false, dmg = 0): void {
   if (hasPerk('critBoom')) waves.push(Z.x[i], Z.z[i], PERK_VAL.critBoom.r, dmg * PERK_VAL.critBoom.pct);
 }
 
-/** Lightning from zombie i (already struck): `jumps` jumps to nearest new zombies within r m; returns total hits.
- *  A hero's arc hits as the hero (heroPower, hero kills); a tower's (`hero` false) as plain spell damage. */
-export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkType, hero = true): number {
+/** Lightning from zombie i (already struck): `jumps` jumps to nearest new zombies within r m; returns total hits. */
+export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkType): number {
   struck[0] = i;
   chain.n = 1;
   EV.emit(E.chain, Z.x[i], ZT[Z.type[i]].hitY * Z.sc[i], Z.z[i], 0);
@@ -181,8 +163,7 @@ export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkTy
     if (k < 0) return chain.n;
     struck[chain.n++] = k;
     EV.emit(E.chain, Z.x[k], ZT[Z.type[k]].hitY * Z.sc[k], Z.z[k], j);
-    if (hero) heroHit(k, dmg, atk);
-    else zDamage(k, dmg, atk, false, true);
+    heroHit(k, dmg, atk);
   }
   return chain.n;
 }

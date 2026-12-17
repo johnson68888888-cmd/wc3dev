@@ -55,14 +55,13 @@ export const LOOT = {
   orangeBoost: 2,
   /** the boss's last item is at least this quality */
   kingFloor: Q.orange,
-  /** manual pickup: hero takes an ordered drop once within pickR m (never auto-picked up by walking past) */
+  /** manual pickup: hero takes an ordered drop once within pickR m */
   pickR: 2,
   /** most items on the ground (≤ LOOT_VIEW.max, so all are drawn); a new drop over it evicts the oldest lowest-quality
    *  one that is not a hero put-down of the last lockT s, salvaged at the forge's full yield (reclaim.ts) */
   dropCap: 64,
   lockT: 60,
-  /** auto-salvage (G.loot.auto, a match setting): -1 off, else drops of that quality or lower melt into materials as
-   *  they fall (growth, set, legendary gear always drop); the highest choice is autoMax */
+  /** Pickup salvage quality ceiling. */
   autoMax: Q.blue,
   /** dawn reclaim: by day, with at least reclaimMin drops of quality ≤ reclaimQ on the ground (put-downs of the last
    *  lockT s and the gear auto-salvage spares left out), one button salvages them all */
@@ -79,3 +78,11 @@ export const LOOT = {
 
 // Legacy optional rolls consume one or two draws. Preserve the seeded stream for subsequent drops.
 export const LOOT_STREAM = { double: 0.08, extra: 0.15 } as const;
+
+export const GEAR_AUTO = {
+  radii: [2, 4, 6],
+  caps: [4, 7, 10],
+  reserves: [0, 10, 20, 40],
+  priorities: ['武器优先', '防具优先', '低级优先'],
+  period: 0.5,
+} as const;

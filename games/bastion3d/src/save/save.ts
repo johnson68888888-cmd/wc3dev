@@ -60,7 +60,7 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 46: removed smoke clouds and stealth shade zombies;
 // 47: larger map sizes, dynamic camp spawn, forest density and customizable G.rules;
 // 48: fireSpread, startRangers, campMul and heroXpMul in G.rules;
-// 49: WC3 fun overhaul — removed anti-fun debuffs, added Blademaster, WC3 shop items/buffs, boons, runes, tech,
+// 49: WC3 fun overhaul — removed anti-fun debuffs, added Blademaster, WC3 shop items/buffs, runes, tech,
 // streaks, boss phases
 // 50: player-chosen starting base (founded, campX, campZ), upgradable sawmills (Lv1–3) & coastal docks (Lv1–3)
 // 51: structured RTS highland relief (ring/citadel/ridge), valley-facing 5 m ramps & 10 curated maps
@@ -88,7 +88,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 75: the deputy's city plan phase (deputy.stage)
 // 76: the horde plan phase (horde.stage)
 // 87: pending weapon wave targets and the source of awakened arrows.
-export const SAVE_VERSION = 87;
+// 88: equipment automation settings, no dawn decrees or decree income.
+export const SAVE_VERSION = 88;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

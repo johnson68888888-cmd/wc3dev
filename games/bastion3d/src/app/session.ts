@@ -109,7 +109,7 @@ export function startGame(
   command({ t: 'deputy', on: true, level: 3 });
   const start = legacyCmd();
   if (start) command(start);
-  if (PREFS.lootAuto !== G.loot.auto) command({ t: 'lootAuto', q: PREFS.lootAuto });
+  if (PREFS.pickupSalvage !== G.loot.auto) command({ t: 'lootAuto', q: PREFS.pickupSalvage });
   return afterEnter(() => {
     enter();
     camStart();

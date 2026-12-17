@@ -13,7 +13,7 @@
 #top > * {
   pointer-events: auto;
 }
-/* resource strip with the picked decrees (hud/decree-bar.tsx) hanging under it */
+/* resource strip */
 .top-left {
   display: flex;
   flex-direction: column;
@@ -25,9 +25,6 @@
   --ctl-glyph: 20px;
   --pilot-size: 24px;
   --hero-width: 172px;
-}
-#decrees {
-  padding-left: calc(var(--hero-width) + var(--pilot-size) + var(--ctl-size));
 }
 .strip {
   display: flex;

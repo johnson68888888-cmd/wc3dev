@@ -127,10 +127,6 @@ export const E = {
   /** x, z = the tree's cell centre, id = cell index, v = seconds until it is full-grown (> 0: a sapling sprouted),
    *  0 = full-grown, -1 = the sapling was lost: a felled tree regrows (tree-regrow.ts) */
   treeRegrow: 64,
-  /** v = number of boon choices offered at dawn (boons.ts) */
-  boonOffer: 65,
-  /** x, z = hero, v = new stack count, id = boon index in BOON_KEYS, y = 1 for the AI */
-  boonPick: 66,
   /** x, z = rune position, id = rune index in RUNE_KEYS (runes.ts) */
   runePick: 67,
   /** x, z = research building, v = new tech level, id = tech index in TECH_KEYS (research.ts) */

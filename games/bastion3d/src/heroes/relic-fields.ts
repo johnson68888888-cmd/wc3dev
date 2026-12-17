@@ -37,7 +37,7 @@ export function fieldStep(dt: number): void {
     if (f.left > 0) continue;
     a.splice(i, 1);
     if (f.kind !== 'mirror') continue;
-    heroArea(f.x, f.z, f.r, f.dmg, 0, 0, SKILL.windwalk.atkType, 0, -1, true);
+    heroArea(f.x, f.z, f.r, f.dmg, 0, 0, SKILL.windwalk.atkType, 0, -1);
     EV.emit(E.relic, f.x, 0, f.z, f.r, 2);
   }
 }

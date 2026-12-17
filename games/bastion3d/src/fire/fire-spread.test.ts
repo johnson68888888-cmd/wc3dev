@@ -1,5 +1,5 @@
 // Fire spread (fire-spread.ts): burning ground lights adjacent trees, lit trees spread and are felled, weather slows
-// Save 81 hashes six upgrade levels per hero kind instead of the old stone stock.
+// Save 88 hashes gear automation instead of dawn offers.
 // it.
 import { beforeEach, expect, test } from 'vitest';
 import { FIRE } from '../data/fire.ts';
@@ -159,14 +159,14 @@ test('every map size has a cell count divisible by 4 (fire scan reads gFire as 3
 /** Outcomes of the scan with the word skip, the sim wind and embers, same seed.
  *  Hashes repinned when stateHash began covering qt, rally, corpse fields and the wave queue (W-240), and G.wet
  *  (W-264), then gCut, gBlock, ecoT, time and sawmill trees (W-275), and G.snow in G_NUMS (W-315), when smoke clouds
- *  were removed, after the WC3 overhaul (boons, runes, tech, streaks, boss phases), and when camp tiers spread over the
+ *  were removed, after the WC3 overhaul (runes, tech, streaks, boss phases), and when camp tiers spread over the
  *  camp band, when the non-default rules hash began covering the horde mode, when rubble was removed, and when
  *  camp tier and refill time joined the hash. */
 const GOLD = [
-  '0/0/7/7/a51d2095',
-  '15/3/2973072993/18421348/293c36de',
-  '23/0/2351909512/7/4de56f22',
-  '15/1/2851089562/36120/bf6a974d',
+  '0/0/7/7/9b6dd01c',
+  '15/3/2973072993/18421348/b58dd4b3',
+  '23/0/2351909512/7/27b96fef',
+  '15/1/2851089562/36120/f9a5f1ac',
 ];
 
 test('burning cells at word edges, row ends and the last cells spread and fell as pinned', () => {

@@ -220,7 +220,6 @@ export function botThink(hero: HeroKind): void {
     command({ t: 'foundBase', x, z });
   }
   senseHome();
-  if (G.boonOffer.length) command({ t: 'boon', index: 0 });
   repairStep();
   const wait = buildStep();
   if (!wait || has('barracks').some((b) => b.done)) researchStep(hero);

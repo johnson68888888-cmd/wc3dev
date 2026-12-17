@@ -12,8 +12,8 @@ import { type Drop, G } from '../sim/game-state.ts';
 import type { DropId } from '../sim/ids.ts';
 import type { Soldier } from '../units/units.ts';
 import { orderSelected, report, resumeIfPaused } from './actions.ts';
+import { switchForge } from './forge-panel.tsx';
 import { type Aim, aim, type ForgeAct, forgeMode, pendingTalent, refresh } from './state.ts';
-import { closeWorkshop } from './workshop.tsx';
 
 const isSkill = (a: Aim): a is SkillKey => a in SKILL;
 
@@ -100,16 +100,13 @@ export function aimedAt(kind: Aim, x: number, z: number, queued = false): boolea
 
 /** A forge button: enters that forge mode (every gear slot clicked gets it until right click or Esc), or leaves it. */
 export function pickForge(k: Exclude<ForgeAct, ''>): void {
-  closeWorkshop();
-  forgeMode.value = forgeMode.value === k ? '' : k;
-  refresh();
+  switchForge(forgeMode.value === k ? '' : k);
 }
 
 /** Leaves forge mode (right click, Esc); false when none was on. */
 export function takeForge(): boolean {
   const on = forgeMode.value !== '';
-  forgeMode.value = '';
-  if (on) refresh();
+  if (on) switchForge('');
   return on;
 }
 

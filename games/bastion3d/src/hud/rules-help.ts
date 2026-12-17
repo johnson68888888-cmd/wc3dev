@@ -1,7 +1,6 @@
 // Settings 机制 tab: structured rule entries (grouped + icon + concise brief + full formula tooltip) read live from
 // the rule data tables, plus flat lines for rules-help.test.ts.
 import { BLOAT } from '../data/bloat.ts';
-import { BOON_CHOICES } from '../data/boons.ts';
 import { BDEF } from '../data/buildings.ts';
 import { HEAL } from '../data/camp-heal.ts';
 import { COLLAPSE } from '../data/collapse.ts';
@@ -155,13 +154,6 @@ function armyEntries(): RuleEntry[] {
       '全额军饷',
       `暴兵无维持费惩罚 · 建筑全额产出`,
       `训练再多士兵也不扣金币收入，所有民居与伐木场按全额产出`,
-    ),
-    entry(
-      'army',
-      'dawn',
-      '战局敕令',
-      `每夜天亮三选一（${BOON_CHOICES} 选 1）`,
-      `每波天亮后随机弹出 ${BOON_CHOICES} 项魔兽式局内强力敕令（连锁闪电塔、极寒箭雨、嗜血吸血、瘟疫尸爆等），永久叠加强化本局战力`,
     ),
     entry(
       'army',

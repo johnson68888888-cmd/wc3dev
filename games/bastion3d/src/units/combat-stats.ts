@@ -1,7 +1,6 @@
 // WC3 combat stats of soldiers: crits on shots, evasion of zombie blows (armor: units.ts uDamage). Seeded, no DOM.
 
 import { STAT_CAP } from '../data/affixes.ts';
-import { BOON_VAL } from '../data/boons.ts';
 import type { AtkType } from '../data/damage.ts';
 import { PERK_VAL, SKILL } from '../data/skills.ts';
 import { SOLDIER, type UnitDef } from '../data/units.ts';
@@ -9,16 +8,15 @@ import { weaponBonus } from '../gear/gems.ts';
 import { skillGear } from '../gear/skill-gear.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
-import { boonCount } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { shotDmg } from './stat-mods.ts';
 import { type Soldier, uDamage } from './units.ts';
 
-/** Crit odds of a soldier's shots: own (base, items, talents), hero passives, auraCrit perk and critFeast boon. */
+/** Crit odds of a soldier's shots: own (base, items, talents), hero passives, auraCrit perk. */
 export function critChance(d: UnitDef, s?: Soldier): number {
-  let c = (d.crit ?? 0) + BOON_VAL.critFeast.crit * boonCount('critFeast');
+  let c = d.crit ?? 0;
   if (d.hero) {
     const iLv = G.hero.skills.instinct;
     if (iLv) c += SKILL.instinct.chance[iLv - 1] + skillGear('instinct');
@@ -32,9 +30,9 @@ export function critChance(d: UnitDef, s?: Soldier): number {
 /** One rolled shot; reused, read it before the next roll. */
 export const shot = { dmg: 0, crit: false };
 
-/** Crit multiplier for soldier s (adds hero critstrike and critFeast boon; defaults to 2 when s has crit odds). */
+/** Crit multiplier for soldier s (adds hero critstrike; defaults to 2 when s has crit odds). */
 export function critMulOf(s: Soldier, c: number): number {
-  const base = (s.def.critMul ?? (c > 0 ? 2 : 1)) + BOON_VAL.critFeast.critMul * boonCount('critFeast');
+  const base = s.def.critMul ?? (c > 0 ? 2 : 1);
   const lv = s.def.hero ? G.hero.skills.critstrike : 0;
   return lv ? base + SKILL.critstrike.mul[lv - 1] : base;
 }

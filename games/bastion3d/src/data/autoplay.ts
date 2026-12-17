@@ -6,19 +6,17 @@ import type { SkillKey } from './skills.ts';
 
 /** Build plan in order: [building, how many in total], or ['upgrade', 0] to upgrade every weapon building first. */
 export const BOT_PLAN: readonly (readonly [BuildingKey | 'upgrade', number])[] = [
-  ['house', 2],
+  ['house', 4],
   ['saw', 2],
   ['tower', 2],
   ['barracks', 1],
-  ['house', 3],
   ['altar', 1],
   ['saw', 3],
+  ['house', 8],
+  ['ballista', 2],
   ['tower', 4],
-  ['house', 5],
   ['tower', 6],
-  ['ballista', 1],
   ['upgrade', 0],
-  ['house', 7],
   ['barracks', 2],
   ['saw', 4],
   ['tower', 9],

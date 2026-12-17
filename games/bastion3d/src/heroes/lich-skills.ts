@@ -87,7 +87,7 @@ function castWyrm(s: Soldier, lv: number): void {
   w.tz = s.z;
   w.lv = lv;
   heroStatusAdd('frostwyrm', dur);
-  heroArea(s.x, s.z, W.r, W.dmg[lv - 1] * 0.5 * talentAmp('frostwyrm'), 0, W.slow, W.atkType, 0, -1, false, true);
+  heroArea(s.x, s.z, W.r, W.dmg[lv - 1] * 0.5 * talentAmp('frostwyrm'), 0, W.slow, W.atkType, 0, -1, true);
   castEvent('frostwyrm', s.x, s.z, lv);
 }
 
@@ -95,7 +95,7 @@ const fb = { zi: -1, r: 0, slow: 0, dmg: 0 };
 function frostBiteVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > fb.r) return;
   zStatusAdd(i, 'slow', fb.slow);
-  if (i !== fb.zi && fb.dmg > 0) heroHit(i, fb.dmg, SKILL.frostmourne.atkType, true);
+  if (i !== fb.zi && fb.dmg > 0) heroHit(i, fb.dmg, SKILL.frostmourne.atkType);
 }
 
 /**
@@ -128,7 +128,7 @@ export function frostmourneProc(s: Soldier, zi: number): void {
 export function frostArmorHit(s: Soldier, zi: number): void {
   if (!s.def.hero || !hasPerk('frostArmor') || Z.state[zi] === ZSTATE.dying) return;
   zStatusAdd(zi, 'slow', PERK_VAL.frostArmor.slow);
-  heroHit(zi, PERK_VAL.frostArmor.dmg, SPELL_ATK, true);
+  heroHit(zi, PERK_VAL.frostArmor.dmg, SPELL_ATK);
 }
 
 /** Death Aura movement speed multiplier for soldier s (1 outside the living frost knight's aura). */
@@ -198,7 +198,7 @@ function wyrmBreathAt(zi: number, lv: number): void {
   const tz = Z.z[zi];
   const b = breathDmg(lv);
   const stun = W.stun + (hasPerk('wyrmStorm') ? PERK_VAL.wyrmStorm.stunAdd : 0);
-  heroArea(tx, tz, W.r, b.dmg, stun, W.slow, W.atkType, 0, -1, false, true);
+  heroArea(tx, tz, W.r, b.dmg, stun, W.slow, W.atkType, 0, -1, true);
   soulGain(area.killed);
   if (legendOn('drake')) relicZone('drake', tx, tz, W.r);
   G.hero.wyrm.tx = tx;
