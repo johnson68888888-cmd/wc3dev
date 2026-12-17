@@ -26,7 +26,6 @@ const FORGE_NAME = {
   salvage: '分解',
   gearUp: '强化',
   reroll: '铭刻',
-  smith: '打造',
   blood: '血铸',
   promote: '升品',
   socket: '镶嵌',
@@ -47,8 +46,6 @@ const forgeTip = (k: Forge): string => {
       return '蓝升紫花 1 颗升品石，紫升橙花 3 颗，选择传奇或刻印';
     case 'blood':
       return '紫橙装限一次，消耗 1 颗升品石。反噬可花 3 颗铭刻石洗去';
-    case 'smith':
-      return '选择部位和一颗碎宝石，用精铁打造精良装备';
     case 'reroll':
       return `花 ${matCostText(REROLL.cost)} 选择一条副词条，三选一或保留`;
     case 'socket':
@@ -73,7 +70,7 @@ export function renderForgeBar(): JSX.Element {
         const block = forgeBlock(k);
         const lines = (): string[] => [
           forgeTip(k),
-          k === 'smith' ? '确认后放入背包' : '选好后逐件点击装备，右键或 Esc 退出',
+          '选好后逐件点击装备，右键或 Esc 退出',
           block ? reasonText(block) : `材料：${matsText()}`,
         ];
         return (

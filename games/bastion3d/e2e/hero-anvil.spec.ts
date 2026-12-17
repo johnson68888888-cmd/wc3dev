@@ -51,7 +51,7 @@ async function capture(page: Page, name: string) {
   ).toBe(true);
   if (process.env.ANVIL_SHOTS) await page.screenshot({ path: `shots/forge-live-${name}.jpg`, quality: 93 });
 }
-test('equipment flyout: paid comparison, recipe, promotion and automation', async ({ page }) => {
+test('equipment flyout: paid comparison, promotion and automation', async ({ page }) => {
   const errors = await scene(page);
   await page.click('[data-forge="reroll"]');
   await page.locator('[data-inscribe="old"]').last().click();
@@ -63,12 +63,9 @@ test('equipment flyout: paid comparison, recipe, promotion and automation', asyn
   await page.click('[data-apply-ink]');
   expect(await ev(page, '__dbg.G.hero.items[0].aff[2]')).toEqual(wanted);
   expect(await ev(page, '__dbg.G.mats.dust')).toBe(7);
+  await expect(page.locator('[data-forge="smith"]')).toHaveCount(0);
   await page.click('[data-material="scrap"]');
-  await page.click('[data-plan="mail"]');
-  await page.click('[data-chip="1"]');
-  await capture(page, 'smith');
-  await page.click('[data-make]');
-  expect(await ev(page, '__dbg.G.hero.items[6].base')).toBe('mail');
+  await expect(page.locator('#inv .forge-on')).toHaveText('强化中');
   await page.click('[data-forge="promote"]');
   await page.locator('[data-legend]').last().click();
   await capture(page, 'promotion');
@@ -82,7 +79,7 @@ test('equipment flyout: paid comparison, recipe, promotion and automation', asyn
   await capture(page, 'settings');
   await page.click('[data-auto-save]');
   expect(await ev(page, '__dbg.G.loot.options')).toMatchObject({ reserve: 40, radius: 2, cap: 10 });
-  await page.click('[data-forge="smith"]');
+  await page.click('[data-forge="reroll"]');
   await page.keyboard.press('Escape');
   await expect(page.locator('.anvil')).toHaveCount(0);
   expect(errors).toEqual([]);

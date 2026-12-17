@@ -78,15 +78,6 @@ export const UPGRADE = {
 export const PROMOTE: Readonly<Record<number, number>> = { 2: 1, 3: 3 };
 export const REROLL = { cost: { dust: 1 } } as const satisfies { cost: MatCost };
 
-// Craftable bases (the hero chooses the matching weapon and offhand variant).
-export const BLUEPRINTS = { bow: 20, mail: 16, shield: 16, helm: 12, greaves: 12, amulet: 14, ring: 14 } as const;
-export type Plan = keyof typeof BLUEPRINTS;
-export const BIAS = [
-  { main: 'str', favor: ['hp', 'armor', 'splash'] },
-  { main: 'agi', favor: ['rate', 'crit', 'evade'] },
-  { main: 'int', favor: ['range', 'main'] },
-] as const;
-
 export type Jewel = (typeof JEWELS)[number][number];
 export const JEWEL_KEYS: readonly Jewel[] = JEWELS.flat();
 export const GEM_VALUES = {

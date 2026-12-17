@@ -91,8 +91,7 @@ export const aim = signal<Aim | null>(null);
 /** Open talent tier and optional unconfirmed choice, local to the selected hero. */
 export const pendingTalent = signal<{ tier: number; pick?: number } | null>(null);
 /** A forge action waiting for an inventory slot click (hero-card.ts forge buttons), or ''. */
-export type ForgeAct =
-  'autoGear' | '' | 'salvage' | 'gearUp' | 'blood' | 'smith' | 'promote' | 'reroll' | 'socket' | 'devour';
+export type ForgeAct = 'autoGear' | '' | 'salvage' | 'gearUp' | 'blood' | 'promote' | 'reroll' | 'socket' | 'devour';
 export const forgeMode = signal<ForgeAct>('');
 /** box select rectangle in screen px while dragging, else null */
 export const selBox = signal<{ x: number; y: number; w: number; h: number } | null>(null);

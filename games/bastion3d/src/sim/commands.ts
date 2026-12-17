@@ -39,7 +39,6 @@ import {
 } from '../gear/pickup.ts';
 import { type Promotion, promoteApply, promoteCheck } from '../gear/promote.ts';
 import { lootAutoApply, lootAutoCheck, reclaimApply, reclaimCheck } from '../gear/reclaim.ts';
-import { type SmithOrder, smithApply, smithCheck } from '../gear/smith.ts';
 import { type WishOrder, wishApply, wishCheck } from '../gear/wish.ts';
 import { heroUnit, moveItem, slotOk, useApply, useCheck } from '../heroes/hero.ts';
 import { autocastApply, autocastCheck } from '../heroes/hero-autocast.ts';
@@ -99,7 +98,6 @@ type CmdBody =
   | { t: 'blood'; slot: number; wash?: boolean }
   | { t: 'gearUp'; slot: number }
   | ({ t: 'promote' } & Promotion)
-  | ({ t: 'smith' } & SmithOrder)
   | { t: 'reroll'; slot: number; index?: number; pick?: number }
   | { t: 'socket'; slot: number; hole?: number; jewel?: Jewel | null }
   | { t: 'gearKeep'; slot: number }
@@ -254,7 +252,6 @@ const TABLE: CommandTable<World, Cmd> = {
   blood: { validate: (_w, c) => bloodCheck(c.slot, c.wash) || null, apply: (_w, c) => bloodApply(c.slot, c.wash) },
   gearUp: slotCmd(forge.upCheck, forge.upApply),
   promote: { validate: (_w, c) => promoteCheck(c) || null, apply: (_w, c) => promoteApply(c) },
-  smith: { validate: (_w, c) => smithCheck(c) || null, apply: (_w, c) => smithApply(c) },
   reroll: {
     validate: (_w, c) => forge.rerollCheck(c.slot, c.index, c.pick) || null,
     apply: (_w, c) => forge.rerollApply(c.slot, c.index, c.pick),

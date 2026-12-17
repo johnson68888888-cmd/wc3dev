@@ -96,10 +96,6 @@
     min-width: 0;
     padding: 5px 2px;
   }
-  & [data-plan] .ic {
-    width: 38px;
-    height: 38px;
-  }
   & .paths button {
     flex-direction: column;
     font-size: 12px;

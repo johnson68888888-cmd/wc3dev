@@ -57,7 +57,7 @@ export function switchForge(mode: ForgeAct): void {
   refresh();
 }
 const shortcuts = [
-  ['scrap', 'smith', '打造'],
+  ['scrap', 'gearUp', '强化'],
   ['dust', 'reroll', '铭刻'],
   ['essence', 'promote', '升品'],
 ] as const;

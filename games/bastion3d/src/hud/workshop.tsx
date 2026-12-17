@@ -7,7 +7,6 @@ import { BloodPanel } from './blood-panel.tsx';
 import { closeWorkshop, exitWorkshop, ForgePanel, forgeTarget } from './forge-panel.tsx';
 import { Inscribe } from './inscribe.tsx';
 import { Promote } from './promote.tsx';
-import { Smith } from './smith.tsx';
 import { SocketPicker } from './socket-picker.tsx';
 import { forgeMode, tick } from './state.ts';
 
@@ -29,7 +28,6 @@ export function Workshop(): JSX.Element | null {
   if (!mode) return null;
   tick.value;
   if (mode === 'autoGear') return <AutoGear />;
-  if (mode === 'smith') return <Smith />;
   const it = forgeTarget.value;
   if (!it || gearAt(it.slot) !== it.g) return empty(mode);
   const { slot, g } = it;
