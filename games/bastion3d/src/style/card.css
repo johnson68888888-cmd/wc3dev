@@ -97,6 +97,21 @@
     cursor: default;
     filter: grayscale(1) brightness(0.55);
   }
+  /* cooling down: the sweep alone says so, the icon keeps its colour under it */
+  &[data-state="cd"] {
+    filter: none;
+  }
+  /* short of mana: a blue wash over the icon, not grey (hotkey corner stays on top) */
+  &[data-state="mana"] {
+    filter: brightness(0.8);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgb(from var(--mana) r g b / 0.32);
+      pointer-events: none;
+    }
+  }
   /* WC3 autocast: glowing solid gold bevel ring over the cooldown sweep */
   &[data-auto="true"]::after {
     content: "";

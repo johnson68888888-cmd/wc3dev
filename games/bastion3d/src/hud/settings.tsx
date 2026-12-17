@@ -144,7 +144,6 @@ function GfxTab(): JSX.Element {
           now={SESSION.started ? G.loot.auto : PREFS.lootAuto}
           set={setAutoPref}
         />
-        <p class="note">悬停选项可查看说明，所有画面调整实时生效。</p>
       </section>
       <section class="set-card">
         <h4>

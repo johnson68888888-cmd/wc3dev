@@ -118,6 +118,24 @@ progress; do not fill it with text.
 - Hover: tooltip with name, kind · remaining time · stacks (kind coloured), effect in numbers, source and how to
   remove it.
 
+## Command buttons (new 2026-12-17; plan and choices: `games/bastion3d/design/ui-revamp.md`)
+
+- A button shows its icon, the hotkey cap (top-left) and small state marks only; names, costs and seconds-as-words
+  live in the tooltip. Nothing on a button may squeeze the icon or spill over its edge.
+- One state at a time over the icon: cooling down keeps the icon's colour under the sweep; short of mana adds a
+  `--mana` wash; short of gold or wood half-desaturates; any other refusal is the full grey.
+- Cooldown: a 60 % black sweep that recedes clockwise from 12 o'clock, whole seconds centred on the icon (none under
+  1 s); a single 350 ms inner-rim flash when it ends. Training and research use the sweep without seconds.
+- Autocast: able but off = four L corner marks in `--trim`; on = a thin rim plus two light segments running
+  clockwise round the edge once per 1.6 s. No glow or breathing, so it never reads as the chosen or aimed edge.
+  Reduced motion stops the segments where they are.
+- Hero skills keep fixed slots (row 3 = skills 1–4, row 4 = skill 5); levels are pips along the bottom edge.
+
+## Names
+
+- A name takes one line; a longer one ends in an ellipsis and shows in full in the tooltip. A name never pushes
+  numbers or buttons on its row out of place.
+
 ## Tooltips and hover notes
 
 - One frame, title in solid serif, optional key cap at the right, a rule with a small diamond, then body.

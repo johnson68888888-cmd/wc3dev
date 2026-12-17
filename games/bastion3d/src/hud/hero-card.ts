@@ -5,9 +5,9 @@ import { SOULBOX } from '../data/growth.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { craftCheck } from '../gear/artifact.ts';
 import { heroUnit } from '../heroes/hero.ts';
-import { castCheck, learnCheck, skillPoints, talentCheck } from '../heroes/hero-skills.ts';
+import { castCheck, cdOf, learnCheck, skillPoints, talentCheck } from '../heroes/hero-skills.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
-import { reasonText, why } from '../sim/reason.ts';
+import { reasonKey, reasonText, why } from '../sim/reason.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { artText, devourRule } from './gear-text.ts';
 import {
@@ -27,14 +27,22 @@ import { skillLive } from './skill-live.ts';
 import { autoTip, skillTip, talentTip } from './skill-text.ts';
 import { aim, forgeMode } from './state.ts';
 
-/** Cast button of active skill k: lit while aimed, ringed while autocast is on, greyed while it can't be cast (the tip
- *  says why); right click flips autocast. */
+/** The look of a cast button refused for `block`: swept while its cooldown runs, blue while short of mana, else greyed
+ *  (a bladestorm spin also reads skillCd but has no cooldown to sweep). */
+function castState(block: string, cd: number): CardCmd['state'] {
+  const key = reasonKey(block);
+  if (key === 'skillCd' && cd > 0) return 'cd';
+  return key === 'noMana' ? 'mana' : undefined;
+}
+
+/** Cast button of active skill k: lit while aimed, ringed while autocast is on, swept while cooling down (never seconds
+ *  in the name, which would push it out of the button), greyed while it can't be cast for another reason (the tip says
+ *  why); right click flips autocast. */
 function castCmd(k: SkillKey): CardCmd {
   const lv = G.hero.skills[k];
   const h = selHero();
   const block = h ? castCheck(k, h.x, h.z) : '';
   const cd = G.hero.cd[k];
-  const name = cd > 0 ? `${SKILL[k].name} ${Math.ceil(cd)}秒` : SKILL[k].name;
   const key = skillHotkey(heroKindDef().skills.indexOf(k));
   const pilot = h?.ai && heroPilot().on;
   const auto = pilot || G.hero.auto[k];
@@ -46,10 +54,12 @@ function castCmd(k: SkillKey): CardCmd {
   return {
     act: 'cast',
     icon: k,
-    name,
+    name: SKILL[k].name,
     key,
     tip,
     run,
+    sweep: cd > 0 ? { left: cd, total: Math.max(cd, cdOf(k, lv)) } : undefined,
+    state: castState(block, cd),
     on: aim.value === k,
     alt: () => toggleAutocast(k),
     auto,
