@@ -8,6 +8,7 @@ import { ZT, ZTYPE } from '../data/zombies.ts';
 import { healable } from '../gear/curses.ts';
 import { artOn, heroHit, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
+import { skillGear } from '../gear/skill-gear.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -34,7 +35,8 @@ export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
     const r = S.r[lv - 1] + (art ? FORGESHIELD.stompR : 0);
     const dmg = S.dmg[lv - 1] * talentAmp('stomp');
     const burn = art ? FORGESHIELD.burn : 0;
-    heroArea(s.x, s.z, r, dmg, S.stun[lv - 1], 0, S.atkType, burn);
+    const stun = S.stun[lv - 1] + skillGear('stomp');
+    heroArea(s.x, s.z, r, dmg, stun, 0, S.atkType, burn);
     questStun(area.stunned);
     if (hasPerk('aftershock')) {
       G.hero.echoes.push({
@@ -42,19 +44,19 @@ export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
         z: s.z,
         r,
         dmg: dmg * PERK_VAL.aftershock.pct,
-        stun: S.stun[lv - 1] * 0.5,
+        stun: stun * 0.5,
         burn,
         left: PERK_VAL.aftershock.delay,
       });
     }
   } else if (key === 'bulwark') {
-    heroStatusAdd('bulwark', SKILL.bulwark.dur[lv - 1]);
+    heroStatusAdd('bulwark', SKILL.bulwark.dur[lv - 1] + skillGear('bulwark'));
     G.hero.thornsNext = 0;
     bastionHeal(s);
     taunt(s, SKILL.bulwark.r, G.hero.st.bulwark);
   } else if (key === 'unbowed') {
     const art = artOn();
-    heroStatusAdd('unbowed', SKILL.unbowed.dur[lv - 1] + (art ? FORGESHIELD.unbowedDur : 0));
+    heroStatusAdd('unbowed', SKILL.unbowed.dur[lv - 1] + (art ? FORGESHIELD.unbowedDur : 0) + skillGear('unbowed'));
     G.hero.thornsNext = 0;
     taunt(s, SKILL.unbowed.r, G.hero.st.unbowed);
     if (art) mendBuildings(s.x, s.z, SKILL.unbowed.r, FORGESHIELD.mend);
@@ -95,7 +97,7 @@ function mendBuildings(x: number, z: number, r: number, amt: number): void {
 /** Hp per s the mending aura gives finished buildings inside it; 0 without the skill or a living hero. */
 export function mendHps(): number {
   const lv = G.hero.skills.mend;
-  return lv && heroUnit() ? SKILL.mend.hps[lv - 1] : 0;
+  return lv && heroUnit() ? SKILL.mend.hps[lv - 1] + skillGear('mend') : 0;
 }
 
 /** Hp per s the mending aura gives soldiers inside it (mendBoost talent). */
@@ -142,7 +144,7 @@ export function cleave(zi: number, dmg: number): void {
   const r = C.r + (hasPerk('cleaveLeech') ? PERK_VAL.cleaveLeech.r : 0);
   cl.i = zi;
   cl.r = r;
-  cl.dmg = bonus + (lv ? dmg * C.pct[lv - 1] * talentAmp('cleave') : 0);
+  cl.dmg = bonus + (lv ? dmg * (C.pct[lv - 1] + skillGear('cleave')) * talentAmp('cleave') : 0);
   zEach(Z.x[zi], Z.z[zi], r + MAX_RAD, cleaveVisit);
   EV.emit(frost ? E.frostBite : E.cleave, Z.x[zi], 0, Z.z[zi], r);
 }

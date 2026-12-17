@@ -23,6 +23,7 @@ import { Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { healable } from './curses.ts';
 import { awakened, growthDmg } from './gear.ts';
 import { questBoss } from './quests.ts';
+import { skillGear } from './skill-gear.ts';
 
 /** The hero carries an item with legend k. A plain loop: called per shot, allocates nothing. */
 export function legendOn(k: LegendKey): boolean {
@@ -92,7 +93,7 @@ export function heroSteal(dmg: number): void {
   if (!s?.alive || !healable(s)) return;
   let share = hasShopItem('vampMask') ? (IDEF.vampMask.lifesteal ?? 0) : 0;
   const bLv = G.hero.skills.bloodlust;
-  if (bLv) share += SKILL.bloodlust.steal[bLv - 1];
+  if (bLv) share += SKILL.bloodlust.steal[bLv - 1] + skillGear('bloodlust');
   if (hasPerk('cleaveLeech')) share += PERK_VAL.cleaveLeech.steal;
   for (let k = 0; k < HERO.slots; k++) {
     const g = items[k];

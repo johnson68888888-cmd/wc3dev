@@ -1,5 +1,6 @@
 // Hero skill and talent descriptions built from data/skills.ts (card tooltips, panel, DESIGN.md test).
 
+import { SKILL_AFFIX } from '../data/skill-affixes.ts';
 import {
   type AutoRule,
   PERK_VAL,
@@ -169,4 +170,11 @@ export function talentTip(t: TalentDef, aura: SkillKey = 'aura'): string {
   if (t.critMul) parts.push(`暴击伤害 +${pctOf(t.critMul)}`);
   if (t.perk) parts.push(PERK_TEXT[t.perk]);
   return parts.join('，');
+}
+
+/** Skill k's gear affix of value v (data/skill-affixes.ts), e.g. '穿刺箭：伤害 +15%'. */
+export function skillAffixText(k: SkillKey, v: number): string {
+  const a = SKILL_AFFIX[k];
+  const n = a.pct ? `${+(v * 100).toFixed(1)}%` : `${+v.toFixed(2)}${a.unit ?? ''}`;
+  return `${SKILL[k].name}：${a.label} ${v > 0 ? '+' : ''}${n}`;
 }
