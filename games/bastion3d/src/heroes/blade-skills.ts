@@ -10,6 +10,7 @@ import { ZTYPE } from '../data/zombies.ts';
 import { weaponBonus } from '../gear/gems.ts';
 import { artOn, heroHit, kindArt, legendOn } from '../gear/legend.ts';
 import { skillGear } from '../gear/skill-gear.ts';
+import { windBlade } from '../gear/wind.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -114,6 +115,7 @@ function windwalkBreak(zi: number, strikeDmg: number): void {
   const h = G.hero;
   h.st.windwalk = 0;
   h.stFull.windwalk = 0;
+  windBlade(heroUnit(), zi);
   if (legendOn('mirror')) relicZone('mirror', Z.x[zi], Z.z[zi], LEGEND.mirror.r, strikeDmg * LEGEND.mirror.pct);
   const W = SKILL.windwalk;
   const art = kindArt('blademaster');
@@ -167,10 +169,12 @@ function stormTick(s: Soldier, dt: number): void {
     pull.step = PERK_VAL.stormPull.spd * dt;
     zEach(s.x, s.z, PERK_VAL.stormPull.r, pullVisit);
   }
+  const first = h.stormNext === 0;
   h.stormNext -= dt;
   if (h.stormNext > 0) return;
   h.stormNext += B.tick;
   const r = stormRadius();
+  if (first) windBlade(s, -1, r);
   heroArea(s.x, s.z, r, B.dmg[lv - 1] * talentAmp('bladestorm'), 0, 0, B.atkType);
   EV.emit(E.cleave, s.x, 0, s.z, r);
 }

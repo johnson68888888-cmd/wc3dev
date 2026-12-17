@@ -52,6 +52,13 @@ function affixNum(k: AffixKey, v: number): string {
   return n === 0 ? '' : `${n > 0 ? '+' : ''}${n}${pct ? '%' : ''}`;
 }
 /** One rolled affix as text, e.g. '攻击 +9' or '暴击率 +4.5%'. */
+export const bloodLabel = {
+  temper: '淬火 · 一条词条升至 T1',
+  grow: '增生 · 新增一条词条',
+  wound: '反噬 · 受到伤害 +8%，可花 3 颗铭刻石洗去',
+  wither: '反噬 · 生命恢复 -50%，可花 3 颗铭刻石洗去',
+  washed: '已洗去反噬 · 保留增生',
+};
 export const affixText = (k: AffixKey, v: number): string => {
   const name = k === 'main' ? `主属性（${ATTR_NAME[heroPrimary()]}）` : AFFIX[k].name;
   return `${name} ${affixNum(k, v)}${k === 'splash' ? `（${SKILL.cleave.r} 米）` : ''}`;
@@ -60,6 +67,8 @@ export const affixText = (k: AffixKey, v: number): string => {
 const S = SETS;
 /** What each set gives at two and three distinct pieces, in words. */
 const SET_TEXT: Record<SetKey, readonly [string, string]> = {
+  wind: ['英雄攻速 +10%', '疾风步破隐或剑刃风暴首击，向目标 4 米内另一敌人追加一次 50% 普攻伤害的风刃'],
+  winter: ['召唤物受伤减少 15%', '召唤物命中后 2 秒内，该敌人受到骑士及其召唤物的伤害 +10%，刷新不叠加'],
   hunter: [
     `英雄暴击几率 +${pctOf(S.hunter.crit)}`,
     `英雄暴击时向目标 ${S.hunter.homingR} 米内另一个僵尸射出追踪箭，造成 ${pctOf(S.hunter.homing)} 伤害`,
@@ -160,6 +169,8 @@ function specialLines(g: Gear): TipLine[] {
         G.hero.skills[g.sk.k] > 0,
       ),
     );
+  if (g.blood)
+    out.push(line(g.blood === 'wound' || g.blood === 'wither' ? 'need' : 'legend', `血铸 · ${bloodLabel[g.blood]}`));
   if (g.leg) out.push(line('legend', `传奇：${legendText(g.leg)}`));
   if (g.set) out.push(...setLines(g.set));
   if (g.art) out.push(line('legend', `神器：${artText()}`));

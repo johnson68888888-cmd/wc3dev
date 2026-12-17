@@ -24,6 +24,7 @@ import type { SkillKey } from '../data/skills.ts';
 import type { UnitKey } from '../data/units.ts';
 import { type CheatCmd, cheatApply, cheatCheck } from '../dev/dev-cheats.ts';
 import { craftApply, craftCheck } from '../gear/artifact.ts';
+import { bloodApply, bloodCheck } from '../gear/blood.ts';
 import { devourApply, devourCheck } from '../gear/devour.ts';
 import * as forge from '../gear/forge.ts';
 import type { Gear } from '../gear/gear.ts';
@@ -90,13 +91,12 @@ type CmdBody =
   | { t: 'sortBag' }
   | { t: 'dropItem'; slot: number }
   | { t: 'pickup'; drop: DropId }
-  /** ground loot (reclaim.ts): the hero takes the drops around it of quality ≥ min; the dawn reclaim; auto-salvage */
   | { t: 'pickArea'; min: number }
   | { t: 'reclaim' }
   | { t: 'lootAuto'; q: number }
-  /** the forge on a slot's gear (gearKeep: locks it); salvageBag: the backpack's plain gear at once (SALVAGE_BAG) */
   | { t: 'salvage'; slot: number }
   | { t: 'salvageBag'; q: number }
+  | { t: 'blood'; slot: number; wash?: boolean }
   | { t: 'gearUp'; slot: number }
   | ({ t: 'promote' } & Promotion)
   | ({ t: 'smith' } & SmithOrder)
@@ -250,6 +250,7 @@ const TABLE: CommandTable<World, Cmd> = {
   salvage: slotCmd(forge.salvageCheck, forge.salvageApply),
   salvageBag: { validate: (_w, c) => forge.bagSalvageCheck(c.q) || null, apply: (_w, c) => forge.bagSalvageApply(c.q) },
   wish: { validate: (_w, c) => wishCheck(c) || null, apply: (_w, c) => wishApply(c) },
+  blood: { validate: (_w, c) => bloodCheck(c.slot, c.wash) || null, apply: (_w, c) => bloodApply(c.slot, c.wash) },
   gearUp: slotCmd(forge.upCheck, forge.upApply),
   promote: { validate: (_w, c) => promoteCheck(c) || null, apply: (_w, c) => promoteApply(c) },
   smith: { validate: (_w, c) => smithCheck(c) || null, apply: (_w, c) => smithApply(c) },

@@ -1,5 +1,6 @@
 // Gear sets: set pieces drop only from their sources, count by distinct pieces, and each bonus does what
 // data/sets.ts says (hunter crit and homing arrow, wall guard building damage and soldier armor).
+
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { bDamage, placeBuilding } from '../buildings/buildings.ts';
@@ -8,9 +9,10 @@ import { Q } from '../data/quality.ts';
 import { SET_KEYS, SETS, type SetKey } from '../data/sets.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { freeNearFp, freshGame, runSim, withHero } from '../dev/test-fixtures.ts';
+import { bladeCast, bladeStep, meleeHeroHit } from '../heroes/blade-skills.ts';
 import { heroDef, heroRefresh } from '../heroes/hero.ts';
 import { G } from '../sim/game-state.ts';
-import { P } from '../units/projectiles.ts';
+import { P, strike } from '../units/projectiles.ts';
 import { SOL, uDamage, uSpawn } from '../units/units.ts';
 import { Z, zIndex, zSpawn } from '../zombies/zombies.ts';
 import { type Gear, gearName, rollSetPiece } from './gear.ts';
@@ -125,4 +127,56 @@ test('hunter: a melee critical hit also shoots the second target', () => {
   expect(runSim(5, () => P.n > 0)).toBe(true);
   expect(P.n).toBe(1);
   expect(P.zi[0]).toBe(b);
+});
+
+test('wind: two pieces speed up attacks and the third adds one noncritical hit on another enemy', () => {
+  const { hero: s } = withHero('blademaster');
+  const rate = s.def.rate;
+  carry(piece('wind', 0), piece('wind', 1));
+  expect(s.def.rate).toBeCloseTo(rate / 1.1);
+  carry(piece('wind', 0), piece('wind', 1), piece('wind', 2));
+  const a = zSpawn(ZTYPE.walker, s.x + 2, s.z, true);
+  const b = zSpawn(ZTYPE.walker, s.x + 5.35, s.z, true);
+  const c = zSpawn(ZTYPE.walker, s.x + 5.75, s.z, true);
+  Z.hp[a] = Z.hp[b] = Z.hp[c] = 5000;
+  zIndex();
+  meleeHeroHit(a, 0, true);
+  expect(5000 - Z.hp[b]).toBeCloseTo(0.5 * s.def.dmg, 2);
+  expect(Z.hp[c]).toBe(5000);
+  const hp = Z.hp[b];
+  G.hero.skills.bladestorm = 1;
+  bladeCast('bladestorm', s, s.x, s.z, 1);
+  bladeStep(0.05);
+  expect(hp - Z.hp[b]).toBeCloseTo(0.5 * s.def.dmg, 2);
+  bladeStep(0.4);
+  expect(hp - Z.hp[b]).toBeCloseTo(0.5 * s.def.dmg, 2);
+});
+test('winter: reduced ghoul damage, refreshed two-second tag for the knight and no allied shot bonus', () => {
+  const { hero: s } = withHero('lichking');
+  const u = uSpawn('ghoul', s.x + 1, s.z);
+  const loss = () => {
+    const hp = u.hp;
+    uDamage(u, 10, 'normal');
+    return hp - u.hp;
+  };
+  const base = loss();
+  carry(piece('winter', 0), piece('winter', 1));
+  expect(loss()).toBeCloseTo(base * 0.85);
+  carry(piece('winter', 0), piece('winter', 1), piece('winter', 2));
+  const i = zSpawn(ZTYPE.walker, s.x + 1, s.z, true);
+  Z.hp[i] = 5000;
+  zIndex();
+  function hit(source: typeof s) {
+    const hp = Z.hp[i];
+    strike(i, 10, 'normal', false, source);
+    return hp - Z.hp[i];
+  }
+  const n = hit(u);
+  G.time += 1;
+  expect(hit(u)).toBeCloseTo(n * 1.1);
+  G.time += 1.1;
+  expect(hit(s)).toBeCloseTo(n * 1.1);
+  expect(hit(uSpawn('ranger', s.x, s.z))).toBeCloseTo(n);
+  G.time += 1;
+  expect(hit(s)).toBeCloseTo(n);
 });

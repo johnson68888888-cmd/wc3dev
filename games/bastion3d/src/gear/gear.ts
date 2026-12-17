@@ -32,6 +32,7 @@ export interface Gear {
   lv: number;
   aff: Affix[];
   leg?: LegendKey;
+  blood?: 'temper' | 'grow' | 'wound' | 'wither' | 'washed';
   /** A paid inscription stays on its item across saves and inventory moves. */
   ink?: { index: number; choices: Affix[] };
   /** a set piece: its set and piece index (data/sets.ts) */
@@ -62,6 +63,7 @@ export function gearVer(g: Gear): string {
   let v = `${g.q}.${g.lv}.${slotLevel(g)}.${sock}.${g.grow ?? ''}.${g.ate?.length ?? ''}`;
   v += `.${g.keep ? 1 : 0}.${g.leg ?? ''}.${g.sk?.k ?? ''}${g.sk?.v ?? ''}`;
   for (const a of g.aff) v += `.${a.k}${a.v}`;
+  if (g.blood) v += `.${g.blood}`;
   return g.ink ? v + JSON.stringify(g.ink) : v;
 }
 

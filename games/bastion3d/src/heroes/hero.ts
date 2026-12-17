@@ -8,6 +8,7 @@ import { IDEF, ITEM_CD_GROUPS, type ItemCdGroup, type ItemDef, type ItemKey, isC
 import { SETS } from '../data/sets.ts';
 import type { DmgSkill, TalentDef } from '../data/skills.ts';
 import { UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
+import { backlash } from '../gear/backlash.ts';
 import { type Gear, gearStats } from '../gear/gear.ts';
 import { moveJewels } from '../gear/gems.ts';
 import { fitEarlyGear } from '../gear/pools.ts';
@@ -94,6 +95,8 @@ export function heroDef(): UnitDef {
   }
   for (const t of pickedTalents()) addStats(d, t);
   if (setPieces('hunter') >= 2) d.crit = (d.crit ?? 0) + SETS.hunter.crit;
+  if (setPieces('wind') >= 2) d.rate /= 1 + SETS.wind.haste;
+  d.regen *= backlash('wither');
   d.crit = Math.min(d.crit ?? 0, STAT_CAP.crit);
   d.evade = Math.min(d.evade ?? 0, STAT_CAP.evade);
   return d;

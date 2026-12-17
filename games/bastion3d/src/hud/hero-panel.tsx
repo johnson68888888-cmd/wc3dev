@@ -149,6 +149,7 @@ function Slot({
       data-slot={i}
       data-item={k ? carriedIcon(k).name : ''}
       data-q={gear?.q}
+      data-blood={gear?.blood}
       aria-label={k ? carriedName(k) : emptyName(i)}
       onClick={(e) => slotClick(i, e)}
       onPointerDown={(e: PointerEvent) => slotPress(e, i, k)}
@@ -215,7 +216,7 @@ function Inventory(): JSX.Element {
       <div class="inv-act">{renderSlots(0, BAG0)}</div>
       <div class="inv-head bag-head">
         <span class="bag-name" {...tipHandlers(tipOf('背包', undefined, () => ['只存放装备，不提供属性和套装效果']))}>
-          背包 <small>无属性</small>
+          背包
         </span>
         <WishButton />
         {renderBagSalvage()}

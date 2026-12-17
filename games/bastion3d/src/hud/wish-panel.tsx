@@ -41,7 +41,7 @@ export function WishButton(): JSX.Element {
   return (
     <>
       <button type="button" class="sort" data-wish="" onClick={() => toggle(!open)}>
-        {wish ? `心愿 · ${LEGEND[wish].name}` : '设心愿'}
+        {wish ? '★ 心愿' : '设心愿'}
       </button>
       {open && (
         <div class="workshop wish">

@@ -87,7 +87,7 @@ function castWyrm(s: Soldier, lv: number): void {
   w.tz = s.z;
   w.lv = lv;
   heroStatusAdd('frostwyrm', dur);
-  heroArea(s.x, s.z, W.r, W.dmg[lv - 1] * 0.5 * talentAmp('frostwyrm'), 0, W.slow, W.atkType);
+  heroArea(s.x, s.z, W.r, W.dmg[lv - 1] * 0.5 * talentAmp('frostwyrm'), 0, W.slow, W.atkType, 0, -1, false, true);
   castEvent('frostwyrm', s.x, s.z, lv);
 }
 
@@ -198,7 +198,7 @@ function wyrmBreathAt(zi: number, lv: number): void {
   const tz = Z.z[zi];
   const b = breathDmg(lv);
   const stun = W.stun + (hasPerk('wyrmStorm') ? PERK_VAL.wyrmStorm.stunAdd : 0);
-  heroArea(tx, tz, W.r, b.dmg, stun, W.slow, W.atkType);
+  heroArea(tx, tz, W.r, b.dmg, stun, W.slow, W.atkType, 0, -1, false, true);
   soulGain(area.killed);
   if (legendOn('drake')) relicZone('drake', tx, tz, W.r);
   G.hero.wyrm.tx = tx;

@@ -7,6 +7,7 @@ import { type Affix, effectiveValue, type Gear, gearName, gearVer } from '../gea
 import { finalTier } from '../gear/upgrade.ts';
 import { command } from '../sim/commands.ts';
 import { report } from './actions.ts';
+import { BloodPanel } from './blood-panel.tsx';
 import { affixText } from './gear-text.ts';
 import { Promote } from './promote.tsx';
 import { SocketPicker } from './socket-picker.tsx';
@@ -35,13 +36,10 @@ export function closeWorkshop(): void {
 
 export function Workshop(): JSX.Element | null {
   const it = target.value;
-  if (
-    !it ||
-    (forgeMode.value !== 'reroll' && forgeMode.value !== 'promote' && forgeMode.value !== 'socket') ||
-    gearAt(it.slot) !== it.g
-  )
+  if (!it || !['blood', 'reroll', 'promote', 'socket'].includes(forgeMode.value) || gearAt(it.slot) !== it.g)
     return null;
   const { slot, g } = it;
+  if (forgeMode.value === 'blood') return <BloodPanel slot={slot} g={g} close={closeWorkshop} />;
   if (forgeMode.value === 'socket')
     return (
       <aside class="workshop">

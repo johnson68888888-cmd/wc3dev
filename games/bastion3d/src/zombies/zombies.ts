@@ -52,6 +52,7 @@ const Z_COLS = {
   wave: U8,
   /** s left of each status (data/status.ts Z_STATUS) and its full time (HUD sweep; read only while left > 0) */
   stun: F,
+  winter: F,
   slow: F,
   burn: F,
   stunFull: F,
@@ -122,6 +123,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.stun[i] = Z.slow[i] = Z.burn[i] = 0;
   Z.f[i] = FLOW_F;
   Z.camp[i] = 0;
+  Z.winter[i] = 0;
   Z.rank[i] = 0;
   Z.sq[i] = 0;
   setTint(i * 3, T, ZOMBIE.shadeMin + SR.zombies() * (ZOMBIE.shadeMax - ZOMBIE.shadeMin));

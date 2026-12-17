@@ -22,6 +22,7 @@ import { zDamage, zDamageArea } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { awakened, growthDmg } from './gear.ts';
 import { skillGear } from './skill-gear.ts';
+import { winterHit } from './winter.ts';
 
 /** The hero carries an item with legend k. A plain loop: called per shot, allocates nothing. */
 export function legendOn(k: LegendKey): boolean {
@@ -118,10 +119,10 @@ export function heroSkillMul(): number {
 }
 
 /** Damages zombie i for the hero by an atk hit (skills, lightning: no armor); a kill counts for it. */
-export function heroHit(i: number, dmg: number, atk: AtkType, noBoon = false, fire = false): void {
+export function heroHit(i: number, dmg: number, atk: AtkType, noBoon = false, fire = false, summon = false): void {
   setSrc(SRC.skill);
   const scaled = noBoon ? dmg : dmg * heroSkillMul();
-  if (zDamage(i, scaled, atk, false, true, fire)) heroKill(i);
+  if (zDamage(i, winterHit(i, scaled, summon), atk, false, true, fire)) heroKill(i);
 }
 
 // chain lightning scan: module-level visitor and scratch, no closure or array per shot

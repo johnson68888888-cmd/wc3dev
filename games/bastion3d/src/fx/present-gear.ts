@@ -9,7 +9,7 @@ import { QUALITY } from '../data/quality.ts';
 import { type Gear, gearLook, gearName, upTier } from '../gear/gear.ts';
 import { addYield, MELT } from '../gear/reclaim.ts';
 import { relicFx } from '../heroes/relic-fx.ts';
-import { matCostText, matsText } from '../hud/gear-text.ts';
+import { bloodLabel, matCostText, matsText } from '../hud/gear-text.ts';
 import { lootBanner, msg, SESSION } from '../hud/state.ts';
 import { codexSeen } from '../meta/codex.ts';
 import { E } from '../sim/events.ts';
@@ -126,6 +126,15 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
     () => {
       meltFlush();
       msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
+    },
+  ],
+  [
+    E.blood,
+    (_x, _y, _z, slot, bad) => {
+      if (bad) Snd.deny();
+      else Snd.forge(true);
+      const g = G.hero.items[slot];
+      if (g && typeof g === 'object' && g.blood) msg(`血铸 · ${bloodLabel[g.blood]}`);
     },
   ],
   [E.relic, relicFx],

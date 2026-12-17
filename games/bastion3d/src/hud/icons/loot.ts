@@ -47,6 +47,8 @@ const FLAG = 'M6 4 H21 L18 9 L21 14 H6 Z';
 
 /** Set pieces in data/sets.ts piece order. */
 export const SET_ICON = {
+  wind: [{ d: GREATHELM }, { d: FLAG }, { d: BOOT }],
+  winter: [{ d: FLAG }, { d: BOOT }, { d: o(13, 13, 9) }],
   hunter: [
     { d: `${BOW} ${o(17, 13, 3.5)} M17 7 V9 M17 17 V19 M11 13 H13 M21 13 H23`, f: BOW_FILL },
     {

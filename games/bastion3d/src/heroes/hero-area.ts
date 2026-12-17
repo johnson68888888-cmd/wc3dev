@@ -34,6 +34,7 @@ export const area = {
   stunned: 0,
   killed: 0,
   skip: -1,
+  summon: false,
   noBoon: false,
   atk: 'normal' as AtkType,
 };
@@ -49,7 +50,7 @@ function areaVisit(i: number, d2: number): void {
     zStatusAdd(i, 'stun', area.stun);
     area.stunned++;
   }
-  heroHit(i, area.dmg, area.atk, area.noBoon, area.burn > 0);
+  heroHit(i, area.dmg, area.atk, area.noBoon, area.burn > 0, area.summon);
   if (Z.state[i] === ZSTATE.dying) area.killed++;
   if (Z.state[i] === ZSTATE.dying || area.dmg <= 0 || area.slow > 0) return;
   const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, dist, area.r, rad);
@@ -73,6 +74,7 @@ export function heroArea(
   burn = 0,
   skip = -1,
   noBoon = false,
+  summon = false,
 ): void {
   area.x = x;
   area.z = z;
@@ -83,6 +85,7 @@ export function heroArea(
   area.slow = slow;
   area.burn = burn;
   area.skip = skip;
+  area.summon = summon;
   area.noBoon = noBoon;
   area.hits = 0;
   area.stunned = 0;

@@ -1,4 +1,5 @@
 // Painterly WebP sprite-atlas map for portraits (allies, monsters, buildings), items, stones, statuses, skills & stats.
+
 import forgeHd from '../../assets/icons/2x/forge.webp';
 import heirloomsHd from '../../assets/icons/2x/heirlooms.webp';
 import iconsCombatHd from '../../assets/icons/2x/icons-combat.webp';
@@ -11,6 +12,7 @@ import portraitsAlliesHd from '../../assets/icons/2x/portraits-allies.webp';
 import portraitsBuildingsHd from '../../assets/icons/2x/portraits-buildings.webp';
 import portraitsHordeHd from '../../assets/icons/2x/portraits-horde.webp';
 import portraitsMonstersHd from '../../assets/icons/2x/portraits-monsters.webp';
+import regaliaHd from '../../assets/icons/2x/regalia.webp';
 import relicsHd from '../../assets/icons/2x/relics.webp';
 import signaturesHd from '../../assets/icons/2x/signatures.webp';
 import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
@@ -28,6 +30,7 @@ import portraitsAllies from '../../assets/icons/portraits-allies.webp';
 import portraitsBuildings from '../../assets/icons/portraits-buildings.webp';
 import portraitsHorde from '../../assets/icons/portraits-horde.webp';
 import portraitsMonsters from '../../assets/icons/portraits-monsters.webp';
+import regalia from '../../assets/icons/regalia.webp';
 import relics from '../../assets/icons/relics.webp';
 import signatures from '../../assets/icons/signatures.webp';
 import swordmaster from '../../assets/icons/swordmaster.webp';
@@ -102,14 +105,7 @@ const ITEMS_BASIC = grid([itemsBasic, itemsBasicHd], 4, 4, [
   'blade',
   'cloak',
   'potion',
-  'gear:bow',
-  'gear:crossbow',
-  'gear:mail',
-  'gear:shield',
-  'gear:helm',
-  'gear:amulet',
-  'gear:ring',
-  'gear:boots',
+  ...'gear:bow gear:crossbow gear:mail gear:shield gear:helm gear:amulet gear:ring gear:boots'.split(' '),
 ]);
 const ITEMS_RARE = grid([itemsRare, itemsRareHd], 4, 4, [
   'leg:thunder',
@@ -120,9 +116,7 @@ const ITEMS_RARE = grid([itemsRare, itemsRareHd], 4, 4, [
   'leg:cloak',
   'art:watcher',
   'art:iron',
-  'set:hunter:0',
-  'set:hunter:1',
-  'set:hunter:2',
+  ...'set:hunter:0 set:hunter:1 set:hunter:2'.split(' '),
   'special:blade',
   'set:wall:0',
   'set:wall:1',
@@ -230,13 +224,19 @@ const ART: Readonly<Record<string, ArtTile>> = {
     3,
     'solar raven lion wing rampart dusk legate laurel dread'.split(' ').map((k) => `leg:${k}`),
   ),
-  ...grid([signatures, signaturesHd], 3, 2, [
-    'leg:rift',
-    'leg:resolve',
-    'leg:cyclone',
-    'leg:mirror',
-    'leg:marrow',
-    'leg:drake',
+  ...grid(
+    [signatures, signaturesHd],
+    3,
+    2,
+    'leg:rift leg:resolve leg:cyclone leg:mirror leg:marrow leg:drake'.split(' '),
+  ),
+  ...grid([regalia, regaliaHd], 3, 2, [
+    'set:wind:0',
+    'set:wind:1',
+    'set:wind:2',
+    'set:winter:0',
+    'set:winter:1',
+    'set:winter:2',
   ]),
   ...grid([relics, relicsHd], 5, 3, [
     'frostOrb',

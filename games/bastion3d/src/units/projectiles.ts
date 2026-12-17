@@ -1,4 +1,5 @@
 // Projectiles (arrows, ballista bolts, catapult stones): flight toward a zombie, hit or splash on arrival. Sim only.
+
 import { hypot, lerp } from '@wc3dev/core';
 import { BOON_VAL } from '../data/boons.ts';
 import { ATTACK_TYPES, type AtkType, highGroundMul, SPELL_ATK } from '../data/damage.ts';
@@ -6,6 +7,7 @@ import { FLIGHT } from '../data/game.ts';
 import { WIND_PROJ } from '../data/proj-wind.ts';
 import { ZOMBIE } from '../data/zombies.ts';
 import { arc, heroKill, heroShotLanded, heroSteal } from '../gear/legend.ts';
+import { winterHit } from '../gear/winter.ts';
 import { SRC, setSrc } from '../meta/run-stats.ts';
 import { boonCount } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
@@ -206,7 +208,8 @@ function buildingHit(zi: number): void {
 /** Soldier s's atk shot or blow hits zombie zi: a kill counts for s; applies boons and hero legend effects. */
 export function strike(zi: number, dmg: number, atk: AtkType, crit: boolean, s: Soldier | undefined): void {
   if (s) setSrc(s.def.hero ? SRC.hero : SRC.soldier);
-  const kill = zDamage(zi, dmg, atk, crit);
+  const hit = s?.def.hero || s?.def.summon ? winterHit(zi, dmg, s.def.summon) : dmg;
+  const kill = zDamage(zi, hit, atk, crit);
   if (!kill && boonCount('frostArrows') > 0) zStatusAdd(zi, 'slow', BOON_VAL.frostArrows.dur);
   if (!s) {
     buildingHit(zi);

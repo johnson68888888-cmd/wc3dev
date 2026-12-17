@@ -108,3 +108,6 @@ export const GEM_SKILLS = {
   blademaster: ['dash', 'windwalk', 'bladestorm'],
   lichking: ['frostnova', 'raiseghoul', 'frostwyrm'],
 } as const;
+
+/** One blood forge per item. A backlash stays until cleansed. */
+export const BLOOD = { cost: 1, wash: 3, quench: 0.45, grow: 0.25, wound: 1.08, wither: 0.5 } as const;

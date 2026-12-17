@@ -125,7 +125,7 @@ export function ghoulClaw(zi: number): void {
 function ghoulBurst(s: Soldier): void {
   const dmg = R.burst[lvIdx(s.summonLv)] * summonPow() * (1 + weaponBonus('raiseghoul'));
   const nova = legendOn('marrow');
-  heroArea(s.x, s.z, R.burstR, dmg, nova ? LEGEND.marrow.dur : 0, R.burstSlow, SPELL_ATK);
+  heroArea(s.x, s.z, R.burstR, dmg, nova ? LEGEND.marrow.dur : 0, R.burstSlow, SPELL_ATK, 0, -1, false, true);
   soulGain(area.killed);
   if (nova) EV.emit(E.relic, s.x, 0, s.z, R.burstR, 3);
   else EV.emit(E.ghoulBurst, s.x, 0, s.z, R.burstR);

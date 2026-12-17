@@ -40,6 +40,28 @@ const SET_TABLE = {
     armorR: 12,
     armor: 3,
   },
+  wind: {
+    name: '踏风者',
+    pieces: [
+      { name: '踏风面甲', base: 'helm' },
+      { name: '踏风战衣', base: 'mail' },
+      { name: '踏风护腿', base: 'greaves' },
+    ],
+    haste: 0.1,
+    r: 4,
+    hit: 0.5,
+  },
+  winter: {
+    name: '永冬军势',
+    pieces: [
+      { name: '永冬胸铠', base: 'mail' },
+      { name: '永冬胫甲', base: 'greaves' },
+      { name: '永冬骨盾', base: 'shield' },
+    ],
+    take: 0.85,
+    mul: 1.1,
+    dur: 2,
+  },
 } as const satisfies Record<string, SetDef & Record<string, unknown>>;
 export type SetKey = keyof typeof SET_TABLE;
 export const SETS: typeof SET_TABLE = SET_TABLE;

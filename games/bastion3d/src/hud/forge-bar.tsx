@@ -27,6 +27,7 @@ const FORGE_NAME = {
   gearUp: '强化',
   reroll: '铭刻',
   smith: '打造',
+  blood: '血铸',
   promote: '升品',
   socket: '镶嵌',
   devour: '吞噬',
@@ -44,6 +45,8 @@ const forgeTip = (k: Forge): string => {
       return `所有词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}（100% 成功）`;
     case 'promote':
       return '蓝升紫花 1 颗升品石，紫升橙花 3 颗，选择传奇或刻印';
+    case 'blood':
+      return '紫橙装限一次，消耗 1 颗升品石。反噬可花 3 颗铭刻石洗去';
     case 'smith':
       return '选择部位和一颗碎宝石，用精铁打造精良装备';
     case 'reroll':

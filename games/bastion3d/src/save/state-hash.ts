@@ -258,6 +258,7 @@ export function stateHash(): string {
   crushHash(h);
   regrowHash(h);
   h.num(Z.n);
+  for (let i = 0; i < Z.n; i++) if (Z.winter[i] > G.time) h.str('winter').num(i).num(Z.winter[i]);
   for (const c of Z_COLS) h.arr(Z[c], Z.n);
   soldiersHash(h);
   buildingsHash(h);

@@ -12,7 +12,9 @@ import { FEED } from '../data/mutations.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
+import { backlash } from '../gear/backlash.ts';
 import { weaponBonus } from '../gear/gems.ts';
+import { setLive } from '../gear/sets.ts';
 import { runTaken } from '../meta/run-stats.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
@@ -233,13 +235,17 @@ function bulwarkTake(s: Soldier): number {
     : 1;
 }
 
+function summonTake(s: Soldier): number {
+  return s.def.summon && setLive('winter') >= 2 ? SETS.winter.take : 1;
+}
 /** Damages soldier s by an atk hit of dmg, scaled by its armor type and cut by its armor. */
 export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1): void {
   if (!s.alive || DEV.god) return;
   const h = G.hero;
   if (s.def.hero && (h.st.unbowed > 0 || h.st.bladestorm > 0)) return;
+  const wound = s.def.hero ? backlash('wound') : summonTake(s);
   const was = s.hp;
-  s.hp -= dmg * dmgMul(atk, s.def.armorType) * armorCut(soldierArmor(s)) * wardTake(s) * bulwarkTake(s);
+  s.hp -= wound * dmg * dmgMul(atk, s.def.armorType) * armorCut(soldierArmor(s)) * wardTake(s) * bulwarkTake(s);
   s.hitT = G.time;
   if (s.def.hero) runTaken(was - Math.max(0, s.hp));
   EV.emit(E.soldierHit, s.x, 0, s.z);
