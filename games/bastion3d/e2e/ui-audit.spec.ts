@@ -2,7 +2,7 @@
 // nothing / soldiers / hero / tower / shop selected, game menu, its settings tabs, message log) every visible control
 // is checked for overlap with another, being cut off, text cut off and hover feedback; every chooser (a fieldset,
 // nav, tab list or group of aria-pressed / aria-selected buttons) is clicked to see the chosen mark move and look
-// chosen; the command card's icons keep clear of the button's top edge and hotkey cap; inset bars end inside their
+// chosen; the command card's icons and badges stay inside their own buttons; inset bars end inside their
 // box. Findings go to shots/ui-audit/report.json (CI uploads shots/) with a shot per screen; the checks below fail on
 // any of them.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -51,11 +51,13 @@ async function launcher(page: Page): Promise<void> {
 
 /** The top bar: each speed chosen in turn, a hovered speed beside the chosen one, then the bar's controls. */
 async function topBar(page: Page): Promise<void> {
-  const speed = (s: string) => page.locator('#top .speed button', { hasText: s });
+  const speed = (s: string) => page.locator('#top .speed').getByRole('button', { name: s, exact: true });
   for (const s of ['暂停', '0.5×', '1×', '2×', '3×']) {
     await speed(s).click();
     await nextFrames(page, 2);
-    const on = await page.locator('#top .speed [aria-pressed="true"]').allTextContents();
+    const on = await page
+      .locator('#top .speed [aria-pressed="true"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? el.textContent));
     if (on.join() !== s)
       add('top-bar', 'speed', `clicked ${s}: chosen ${on.join()}, speed ${await ev(page, '__dbg.SESSION.speed')}`);
   }
@@ -92,7 +94,7 @@ async function inGame(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(page.locator('#game-menu[open]')).toHaveCount(0);
-  await page.locator('#top button', { hasText: '消息' }).click();
+  await page.getByRole('button', { name: '消息记录', exact: true }).click();
   await audit(page, 'msg-log', '#top', false);
 }
 

@@ -20,9 +20,14 @@
   align-items: flex-start;
   gap: 7px;
 }
-/* clear of the hero portraits (style/idle-dock.css #hero-dock: left 12px, 64px wide plus padding) */
+:root {
+  --ctl-size: 28px;
+  --ctl-glyph: 20px;
+  --pilot-size: 24px;
+  --hero-width: 172px;
+}
 #decrees {
-  padding-left: 96px;
+  padding-left: calc(var(--hero-width) + var(--pilot-size) + var(--ctl-size));
 }
 .strip {
   display: flex;
@@ -238,5 +243,17 @@
   }
   &.night::before {
     content: "☾ ";
+  }
+}
+#top .ctl-icon,
+#hero-dock .ctl-icon {
+  width: var(--ctl-size);
+  height: var(--ctl-size);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  & .ic {
+    width: var(--ctl-glyph);
+    height: var(--ctl-glyph);
   }
 }

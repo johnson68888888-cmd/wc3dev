@@ -5,6 +5,7 @@ import { camFocus } from '../render/camera.ts';
 import { focusGame } from './actions.ts';
 import { mmss } from './format.ts';
 import { hotkey } from './hotkeys.ts';
+import { Icon } from './icons/icon.tsx';
 import { logAt, type Msg, msgLogOpen, msgLogSize, msgLogVersion, pressed } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -58,7 +59,8 @@ export function MsgLogButton(): JSX.Element {
   return (
     <button
       type="button"
-      class="tbtn bev"
+      class="tbtn bev ctl-icon"
+      aria-label="消息记录"
       {...tipHandlers(() => ({ rich: { title: '消息记录', hotkey: hotkey('msgLog') } }))}
       aria-pressed={pressed(msgLogOpen.value)}
       onClick={() => {
@@ -67,7 +69,7 @@ export function MsgLogButton(): JSX.Element {
         focusGame();
       }}
     >
-      消息
+      <Icon name="control:messages" />
     </button>
   );
 }

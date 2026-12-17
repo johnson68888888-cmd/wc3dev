@@ -1,5 +1,5 @@
 // Warcraft III–style top-left F1 hero portrait dock: shows the hero's icon, F1 keycap, level, skill-point alert,
-// live HP & XP bars; click selects the hero, double-click jumps the camera to it (fallen: jumps to the altar).
+// live HP, mana and XP bars; click selects the hero, double-click jumps the camera to it (fallen: jumps to the altar).
 import type { JSX } from 'preact';
 import { heroPilot, playerDeputy } from '../ai/control-state.ts';
 import { HERO } from '../data/hero.ts';
@@ -38,6 +38,7 @@ function dockLines(h: ReturnType<typeof heroUnit>, pts: number): () => string[] 
     h
       ? [
           `生命 ${Math.ceil(h.hp)} / ${Math.ceil(h.def.hp)}`,
+          `魔法 ${Math.floor(G.hero.mp)} / ${h.def.mana}`,
           ...(pts > 0 ? [`可分配技能点 +${pts}（按 ${hotkey('learnMenu')} 学习）`] : []),
           '左键选中 · 双击跳转镜头',
         ]
@@ -73,14 +74,15 @@ function pilotSwitch(): JSX.Element {
   return (
     <button
       type="button"
-      class="bev"
+      class="bev ctl-icon"
+      aria-label="英雄托管"
       data-act="heroPilot"
       disabled={!!playerDeputy().army}
       aria-pressed={pressed(pilot.on)}
       onClick={togglePilot}
       {...tipHandlers(tip)}
     >
-      英雄托管
+      <Icon name="control:pilot" />
     </button>
   );
 }
@@ -91,6 +93,7 @@ function portrait(h: ReturnType<typeof heroUnit>): JSX.Element {
   const active = !!h && sel.units.has(h);
   const pts = h ? skillPoints() : 0;
   const hpF = h ? Math.max(0, Math.min(1, h.hp / h.def.hp)) : 0;
+  const mpF = h?.def.mana ? Math.min(1, Math.max(0, G.hero.mp / h.def.mana)) : 0;
   const cls = active ? 'hero-btn frame active' : h ? 'hero-btn frame' : 'hero-btn frame dead';
   return (
     <button
@@ -108,13 +111,17 @@ function portrait(h: ReturnType<typeof heroUnit>): JSX.Element {
         {pts > 0 && <span class="hd-pts">+{pts}</span>}
         <span class="hd-lv">{G.hero.level}</span>
         {!h && <span class="hd-dead">阵亡</span>}
+        <div class="hd-bar hd-xp">
+          <i class="xp" style={{ width: `${(xpRatio() * 100).toFixed(0)}%` }} />
+        </div>
       </div>
       <div class="hd-bars">
+        <span class="hud-name">{def.name}</span>
         <div class="hd-bar">
           <i class={`hp ${hpTone(hpF)}`} style={{ width: `${(hpF * 100).toFixed(0)}%` }} />
         </div>
-        <div class="hd-bar">
-          <i class="xp" style={{ width: `${(xpRatio() * 100).toFixed(0)}%` }} />
+        <div class="hd-bar hd-mp">
+          <i style={{ width: `${(mpF * 100).toFixed(0)}%` }} />
         </div>
       </div>
     </button>

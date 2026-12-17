@@ -73,25 +73,29 @@
   }
 }
 /* Warcraft III–style top-left F1 hero portrait dock */
+:root {
+  --dock-name: 13px;
+  --dock-health: 6px;
+  --dock-mana: 4px;
+  --dock-xp: 2px;
+}
 #hero-dock {
   position: fixed;
   left: 12px;
   top: 60px;
   z-index: 4;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
-  & [data-act="heroPilot"] {
-    width: 64px;
-    padding: 6px 0;
-    font-size: 12px;
+  & .ctl-icon[data-act="heroPilot"] {
+    --ctl-size: var(--pilot-size);
   }
   & .hero-btn {
-    width: 64px;
+    width: var(--hero-width);
     padding: 4px;
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    align-items: center;
+    gap: 8px;
     border: 1px solid rgb(from var(--trim) r g b / 0.55);
     border-radius: 6px;
     background: linear-gradient(180deg, rgb(32 27 22 / 0.92), rgb(12 10 9 / 0.96));
@@ -182,11 +186,28 @@
     color: var(--blood);
   }
   & .hd-bars {
+    min-width: 0;
+    flex: 1;
     display: grid;
-    gap: 2px;
+    gap: var(--dock-mana);
+    text-align: left;
+    font: 900 var(--dock-name) var(--f-title);
+    color: var(--title);
   }
   & .hd-bar {
-    height: 5px;
+    height: var(--dock-health);
+    &:where(.hd-mp) {
+      height: var(--dock-mana);
+      & i {
+        background: linear-gradient(90deg, var(--mp-a), var(--mp-b));
+      }
+    }
+    &.hd-xp {
+      position: absolute;
+      bottom: 0;
+      inset-inline: 0;
+      height: var(--dock-xp);
+    }
     border-radius: 2px;
     background: rgb(0 0 0 / 0.78);
     overflow: hidden;
@@ -194,7 +215,7 @@
       display: block;
       height: 100%;
       &.hp.high {
-        background: var(--hp-high);
+        background: linear-gradient(90deg, var(--hp-a), var(--hp-b));
       }
       &.hp.mid {
         background: var(--hp-mid);
@@ -203,7 +224,7 @@
         background: var(--hp-low);
       }
       &.xp {
-        background: var(--xp);
+        background: linear-gradient(90deg, var(--xp-a), var(--xp-b));
       }
     }
   }
