@@ -26,5 +26,7 @@
 - [尸潮建筑（已实现）](design/horde-buildings.md)：噩梦和地狱的尸巢、骨刺塔、孵化池、腐土、尸能与变异。
 - [我方全托管与接管（已实现）](design/autopilot.md)：我方像电脑 AI 一样自己发展打仗，下命令即接管、闲置交还。
 - [魔兽 3 开源 AI 对比与借鉴](design/ai-research.md)：原版和 AMAI 怎么做、我们借鉴了什么、哪里做得更好。
+- [内容扩充（规划）](design/content-expansion.md)：新建筑、科技、兵种和尸潮单位、建筑、变异，分攻防闭环、推巢、机制三包，
+  取舍待定。
 - [AI 底层框架评估](design/ai-framework-review.md)：现有框架和效用 AI、行为树、HTN、影响图等主流做法的对比，
   短板和按优先级的补强建议。
