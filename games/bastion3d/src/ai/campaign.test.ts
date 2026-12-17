@@ -1,6 +1,7 @@
 // Full delegation spends the recruiting purse independently of construction and keeps production running.
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from '../buildings/buildings.ts';
+import { trainApply } from '../buildings/train.ts';
 import { CITY, DEPUTY, DEPUTY_STYLE, type DeputyStyle } from '../data/ai.ts';
 import { ARMY, PHASE, QUOTAS } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
@@ -185,8 +186,8 @@ test('an idle second barracks researches while the first trains when wood income
   const second = placeBuilding('barracks', 8, 8, true);
   G.tech.fort = TECH_MAX;
   G.income[HUMAN].wood = ARMY.wood;
+  trainApply(first, 'ranger');
   commandArmy(a);
-  decide();
   decide();
   expect(first.queue).toEqual(['ranger']);
   expect(second.queue).toEqual([]);

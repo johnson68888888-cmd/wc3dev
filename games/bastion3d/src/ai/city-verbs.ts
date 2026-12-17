@@ -16,7 +16,7 @@ import { playerDeputy } from './control-state.ts';
 import { available } from './deputy-recruit.ts';
 import { bestSite } from './deputy-sites.ts';
 import { issue } from './issue.ts';
-import { ownAffords } from './own-view.ts';
+import { OWN, ownAffords } from './own-view.ts';
 
 /** Our finished-or-rising buildings by kind (the command centre and dry wells aside), counted once per think. */
 export const counts = Object.fromEntries(BUILD_ORDER.map((k) => [k, 0])) as Record<BuildingKey, number>;
@@ -36,6 +36,8 @@ export function countBuildings(full: boolean): void {
     }
     counts[b.def.key]++;
   }
+  deferred.key = null;
+  deferred.reason = '';
   if (counts.wall) quoted.fill(0);
 }
 
@@ -52,15 +54,33 @@ export function woodStarved(): boolean {
   return G.income[HUMAN].wood < ARMY.wood || (w.gold >= ARMY.surplus.gold && w.wood < ARMY.surplus.wood);
 }
 
-export function build(key: BuildingKey, n: number = CITY.sector): boolean {
+/** Scratch for the current plan traversal only. Retries advance with the saved site cursor. */
+export const deferred = { key: null as BuildingKey | null, reason: '' as '' | 'money' | 'tech' | 'site' };
+
+function skip(key: BuildingKey, reason: typeof deferred.reason, priority: boolean): false {
+  if (priority) {
+    deferred.key = key;
+    deferred.reason = reason;
+    if (reason === 'money') {
+      OWN.gold = Math.max(0, OWN.gold - BDEF[key].gold);
+      OWN.wood = Math.max(0, OWN.wood - BDEF[key].wood);
+    }
+  }
+  return false;
+}
+export function build(key: BuildingKey, n: number = CITY.sector, priority = false): boolean {
   const def = BDEF[key];
-  if (!ownAffords(def.gold, def.wood) || reqMissing(HUMAN, def)) return false;
+  if (deferred.key === key) return false;
+  if (reqMissing(HUMAN, def)) return skip(key, 'tech', priority);
+  if (!ownAffords(def.gold, def.wood)) return skip(key, 'money', priority);
   const d = playerDeputy();
   let fp = bestSite(key, n, d.cursor);
-  // A narrow plateau can miss every standard ring. Spend only the remaining site budget.
-  if (!fp && d.army && G.wave > 0 && ((key === 'barracks' && !counts.barracks) || (key === 'ballista' && surplus())))
-    fp = bestSite(key, CITY.slice, d.cursor, true);
-  return !!fp && !issue({ t: 'build', key, x: fp.cx, z: fp.cz, f: HUMAN });
+  // Rotate the secondary sweep. Leave at least one sector for later steps after a priority miss.
+  const sweep = G.map.relief === 'flat' ? CITY.sector * 2 : CITY.slice - n - CITY.sector;
+  if (!fp && d.army && (priority || (key === 'ballista' && surplus() && G.wave > 0)))
+    fp = bestSite(key, priority ? sweep : CITY.slice, d.cursor, true);
+  if (!fp) return skip(key, 'site', priority);
+  return !issue({ t: 'build', key, x: fp.cx, z: fp.cz, f: HUMAN });
 }
 
 const quoted = new Uint8Array(MAP_SIZES.giant ** 2);

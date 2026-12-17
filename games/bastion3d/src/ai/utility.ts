@@ -2,7 +2,7 @@
 // ranked best first; ties keep the order candidates were added in, so a decision is deterministic. No game rules.
 
 /** How an input maps to 0..1: as is, reversed, or 1 from `at` up (0 below). */
-type Curve = 'linear' | 'inverse' | 'step';
+type Curve = 'linear' | 'inverse' | 'step' | 'power' | 'sigmoid' | 'offset';
 
 /** One consideration: which input, its curve and weight 0..1 (0: ignored, 1: the curve alone scales the score). */
 export interface Consideration {
@@ -10,6 +10,8 @@ export interface Consideration {
   readonly curve: Curve;
   readonly w: number;
   readonly at?: number;
+  /** Exponent, sigmoid steepness or signed shift. */
+  readonly amount?: number;
 }
 
 /** A preallocated candidate list: the action and target of each row, `width` inputs per row, its score. */
@@ -55,7 +57,15 @@ export function setInput(c: Candidates, row: number, input: number, v: number): 
 function curveOf(cons: Consideration, x: number): number {
   if (cons.curve === 'inverse') return 1 - x;
   if (cons.curve === 'step') return x >= (cons.at ?? 0.5) ? 1 : 0;
+  if (cons.curve === 'power') return x ** (cons.amount ?? 2);
+  if (cons.curve === 'sigmoid') return 1 / (1 + Math.exp(-(cons.amount ?? 10) * (x - (cons.at ?? 0.5))));
+  if (cons.curve === 'offset') return Math.max(0, Math.min(1, x + (cons.amount ?? 0)));
   return x;
+}
+
+/** Effective multiplier shown in #ai, including the consideration weight. */
+export function factorOf(c: Candidates, row: number, q: Consideration): number {
+  return 1 - q.w + q.w * curveOf(q, c.input[row * c.width + q.in] as number);
 }
 
 /** Score of a row: base times, per consideration, 1 - w + w * curve(input). */
@@ -63,7 +73,7 @@ export function scoreRow(c: Candidates, row: number, base: number, cons: readonl
   let s = base;
   for (let k = 0; k < cons.length; k++) {
     const q = cons[k] as Consideration;
-    s *= 1 - q.w + q.w * curveOf(q, c.input[row * c.width + q.in] as number);
+    s *= factorOf(c, row, q);
   }
   return s;
 }

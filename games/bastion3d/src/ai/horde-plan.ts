@@ -2,12 +2,15 @@
 
 import { finalBossDown } from '../boss/hell.ts';
 import { RAISE } from '../data/horde-buildings.ts';
-import { HORDE_PLAN, type HordeAct, type HordeCheck, type HordePhase } from '../data/horde-plan.ts';
+import type { HordeAct, HordeCheck, HordePhase } from '../data/horde-plan.ts';
 import { MUTATION_KEYS } from '../data/mutations.ts';
+import { choosePlan, enemyPlans } from '../data/plan-book.ts';
 import { G } from '../sim/game-state.ts';
+import { playerDeputy } from './control-state.ts';
 import type { Horde } from './faction-state.ts';
 import { horde } from './horde-state.ts';
 
+const campaign = () => choosePlan(enemyPlans, playerDeputy().style, G.diff);
 const CHECKS: Record<HordeCheck, (h: Horde) => boolean> = {
   poolWave: () => G.wave >= RAISE.poolWave,
   bred: (h) => h.mutations.length + h.research.length >= MUTATION_KEYS.length,
@@ -17,8 +20,9 @@ const CHECKS: Record<HordeCheck, (h: Horde) => boolean> = {
 
 /** The last phase whose checks all hold. */
 export function hordePhase(h: Horde): number {
+  const phases = campaign();
   let k = 0;
-  for (let i = 1; i < HORDE_PLAN.length; i++) if (HORDE_PLAN[i].from.every((c) => CHECKS[c](h))) k = i;
+  for (let i = 1; i < phases.length; i++) if (phases[i].from.every((c) => CHECKS[c](h))) k = i;
   return k;
 }
 
@@ -28,6 +32,6 @@ export function sensePlan(h: Horde): void {
 }
 
 /** The phase the horde is in (the first one when it has no plan). */
-export const planRow = (): HordePhase => HORDE_PLAN[horde()?.stage ?? 0];
+export const planRow = (): HordePhase => campaign()[horde()?.stage ?? 0];
 /** Whether the current phase lets the horde do `a`. */
 export const hordeMay = (a: HordeAct): boolean => planRow().acts.includes(a);

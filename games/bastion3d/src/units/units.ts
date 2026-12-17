@@ -89,8 +89,21 @@ export const UNIT_KEYS = Object.keys(UDEF) as UnitKey[];
 export const SOL: Soldier[] = []; // slots are reused; zombies keep slot indices as targets
 export const SOL_IDS = { next: 1 }; // next soldier id
 
+// Only live ids are indexed. Group commands still iterate by slot, preserving order and deduplicating ids.
+const slots = new Map<SoldierId, number>();
+export function releaseSoldier(s: Soldier): void {
+  slots.delete(s.id);
+  s.alive = false;
+}
+
+export function indexSoldiers(): void {
+  slots.clear();
+  for (const s of SOL) if (s.alive) slots.set(s.id, s.slot);
+}
+
 /** Removes every soldier and restarts ids (new game). */
 export function uClear(): void {
+  slots.clear();
   SOL.length = 0;
   SOL_IDS.next = 1;
 }
@@ -144,7 +157,9 @@ export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielde
     pyaw: Math.PI,
     pph: ph,
   };
+  if (k >= 0) slots.delete(SOL[k].id);
   SOL[s.slot] = s;
+  slots.set(s.id, s.slot);
   return s;
 }
 
@@ -162,6 +177,13 @@ export function uKeepPrev(): void {
 // Order validation and execution consume this list synchronously. Avoid an array and predicate per squad order.
 const ordered: Soldier[] = [];
 export function orderedSoldiers(ids: readonly SoldierId[], f: FactionId = HUMAN): Soldier[] {
+  if (ids.length === 1) {
+    const slot = slots.get(ids[0]);
+    const s = slot === undefined ? undefined : SOL[slot];
+    ordered.length = 0;
+    if (s?.alive && s.id === ids[0] && s.f === f) ordered[0] = s;
+    return ordered;
+  }
   let n = 0;
   for (let i = 0; i < SOL.length; i++) {
     const s = SOL[i];
@@ -219,7 +241,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1): voi
   if (s.def.hero) runTaken(was - Math.max(0, s.hp));
   EV.emit(E.soldierHit, s.x, 0, s.z);
   if (s.hp > 0) return;
-  s.alive = false;
+  releaseSoldier(s);
   s.dying = true;
   s.mt = 0;
   s.mode = ANIM.die;

@@ -113,6 +113,21 @@ function withdrawing(a: ArmyState, s: Soldier): boolean {
   return s.hp < s.def.hp * A.wound || (recalling(a) && a.breach < 0 && s.enter < 0);
 }
 
+/** Unengaged reserves can leave a screened flank before taking a garrison slot. */
+export function mobileSupport(a: ArmyState, side: number, rank: number): boolean {
+  const lead = a.sides[a.front];
+  const local = a.sides[side];
+  return (
+    a.phase === PHASE.defend &&
+    a.breach < 0 &&
+    side !== a.front &&
+    rank >= 1 &&
+    lead.pressure > 0 &&
+    lead.threat > local.threat * A.reinforceRatio
+  );
+}
+
+const canEnter = (s: Soldier) => s.def.key === 'ranger' || s.def.key === 'sniper';
 function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, offset: number, k: number): boolean {
   const side = q === A.sortie ? a.front : q;
   if (withdrawing(a, s)) {
@@ -120,8 +135,12 @@ function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, of
     return false;
   }
   if (s.enter >= 0 || marchOut(a, s, q, k) || searchRemnants(s)) return false;
+  if (s.tid === -1 && mobileSupport(a, side, k)) {
+    defend(a, s, a.front, false, offset);
+    return false;
+  }
   if (!b && engaged(a, s, q)) return false;
-  if (b && (s.def.key === 'ranger' || s.def.key === 'sniper')) {
+  if (b && canEnter(s)) {
     enter.id = b.id;
     enter.ids[0] = s.id;
     if (!issue(enter)) return true;

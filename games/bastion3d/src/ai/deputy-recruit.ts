@@ -55,25 +55,46 @@ function payer(budget: Cost, u: Cost): Cost | undefined {
   return soldiers() < ARMY.floor + ARMY.floorPerWave * G.wave || underArmed() || rich() ? undefined : budget;
 }
 
-/** Queues one soldier at an idle barracks: L3 up to the style's standing soldiers, L4 from the recruiting purse. */
+const enough = (funds: Cost | undefined, u: Cost, gold: number, wood: number): boolean =>
+  funds ? funds.gold >= u.gold && funds.wood >= u.wood : gold >= u.gold && wood >= u.wood;
+function roomFor(room: number, reserve: number, pop: number, cap: number, full: boolean): boolean {
+  const used = G.popCap[HUMAN] - room;
+  return room >= pop + reserve && (full ? used + pop <= cap : used < cap);
+}
+function preferred(budget: Cost | undefined, unit: (typeof DEPUTY_STYLE)[keyof typeof DEPUTY_STYLE]['recruit']) {
+  return budget && budget.wood < UDEF[unit].wood ? 'ranger' : unit;
+}
+
+const heroReserve = () => (heroPilot().on && !heroUnit() ? UDEF.hero.pop : 0);
+const idle = (b: Building) => b.def.key === 'barracks' && available(b);
+
+/** L3 places a single order. L4 spends its purse across idle barracks, with emergency city funding as before. */
 export function recruit(): boolean {
   const d = playerDeputy();
   const budget = d.army?.recruit;
   const style = DEPUTY_STYLE[d.style];
-  const unit = budget && budget.wood < UDEF[style.recruit].wood ? 'ranger' : style.recruit;
-  const u = UDEF[unit];
-  const used = G.popCap[HUMAN] - OWN.popFree;
-  const cap = grown(ARMY.population[d.style], 'pop');
-  if (budget ? used + u.pop > cap : used >= style.soldiers) return false;
-  // Leave room for the hero the pilot is about to summon or revive.
-  const room = heroPilot().on && !heroUnit() ? UDEF.hero.pop : 0;
-  const purse = budget && payer(budget, u);
-  const funds = purse ?? OWN;
-  if (OWN.popFree < u.pop + room || funds.gold < u.gold || funds.wood < u.wood) return false;
+  let queued = false;
+  let room = OWN.popFree;
+  let gold = OWN.gold;
+  let wood = OWN.wood;
+  const reserve = heroReserve();
+  const cap = budget ? grown(ARMY.population[d.style], 'pop') : style.soldiers;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (b.def.key === 'barracks' && available(b) && !issue({ t: 'train', id: b.id, unit, f: HUMAN }, purse))
-      return true;
+    if (!idle(b)) continue;
+    const unit = preferred(budget, style.recruit);
+    const u = UDEF[unit];
+    if (!roomFor(room, reserve, u.pop, cap, !!budget)) break;
+    const purse = budget && payer(budget, u);
+    if (!enough(purse, u, gold, wood)) break;
+    if (issue({ t: 'train', id: b.id, unit, f: HUMAN }, purse)) continue;
+    queued = true;
+    if (!budget) break;
+    if (!purse) {
+      gold -= u.gold;
+      wood -= u.wood;
+    }
+    room -= u.pop;
   }
-  return false;
+  return queued;
 }

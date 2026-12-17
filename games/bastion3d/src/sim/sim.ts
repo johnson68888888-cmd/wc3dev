@@ -64,7 +64,7 @@ WAVE_HOOK.mains = planMains;
 export const SIM_HZ = 20;
 
 /** One fixed simulation step. Emits events into EV; the caller presents or clears them. */
-export function simStep(dt: number): void {
+export function simStep(dt: number, runAI: typeof aiStep = aiStep): void {
   G.step++;
   G.time += dt;
   runStepStart();
@@ -81,7 +81,7 @@ export function simStep(dt: number): void {
   bUpdate(dt);
   mutationStep(dt);
   researchStep(dt);
-  aiStep(dt); // after buildings: repairs and rebuilds see this step's damage
+  runAI(dt); // after buildings: repairs and rebuilds see this step's damage
   runSettle();
   solIndex(); // soldiers moved by commands / spawned in bUpdate
   uUpdate(dt);

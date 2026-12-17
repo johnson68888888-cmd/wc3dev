@@ -1,13 +1,24 @@
 // Runs the construction plan (data/city-plan.ts): guards and targets by name, the first doable step wins.
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { researching } from '../buildings/research-state.ts';
-import { CITY } from '../data/ai.ts';
+import { CITY, HORDE } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { type CapName, CITY_PLAN, type CityPlan, type GuardName, type Step } from '../data/city-plan.ts';
+import { choosePlan, townPlans } from '../data/plan-book.ts';
 import { TECH_DEF } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
 import { G } from '../sim/game-state.ts';
-import { city, counts, research, style, surplus, upgrade, build as wants, woodStarved } from './city-verbs.ts';
+import {
+  city,
+  counts,
+  deferred,
+  research,
+  style,
+  surplus,
+  upgrade,
+  build as wants,
+  woodStarved,
+} from './city-verbs.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
 import { available, grown, recruit, woodGlut } from './deputy-recruit.ts';
 import { underArmed } from './forecast.ts';
@@ -19,6 +30,7 @@ const readyBarracks = (b: Building): boolean => b.def.key === 'barracks' && avai
 const weaponWait = (): boolean => !city.prepare && !G.tech.weapon && !researching('weapon') && BLD.some(readyBarracks);
 
 const GUARDS: Record<GuardName, () => boolean> = {
+  expedition: () => G.diff >= HORDE.fullFrom && heroPilot().on,
   training: () => city.training && counts.barracks >= ARMY.barracks && !city.recover,
   scarce: woodStarved,
   heroUp: () => !!counts.altar || G.hero.summoned,
@@ -72,7 +84,7 @@ const owned = (s: Step): number => (s.key === 'wall' ? counts.wall + counts.swal
 const target = (s: Step): number => (typeof s.upTo === 'string' ? CAPS[s.upTo]() : (s.upTo ?? 0));
 const short = (s: Step): boolean => owned(s) < target(s);
 const sites = (s: Step): number => (s.sites === 'slice' ? CITY.slice : CITY.sector * (s.sites ?? 1));
-const heroHouse = (s: Step): boolean => heroPilot().on && wants(s.key ?? 'altar', sites(s));
+const heroHouse = (s: Step): boolean => heroPilot().on && wants(s.key ?? 'altar', sites(s), s.prioritySite);
 
 /** One step: undefined to fall through, otherwise the think's result. */
 function act(s: Step): boolean | undefined {
@@ -84,7 +96,7 @@ function act(s: Step): boolean | undefined {
     case 'build':
     case 'hero':
       if (!short(s)) return undefined;
-      r = s.do === 'hero' ? heroHouse(s) : wants(s.key ?? 'house', sites(s));
+      r = s.do === 'hero' ? heroHouse(s) : wants(s.key ?? 'house', sites(s), s.prioritySite);
       break;
     case 'upgrade':
       r = upgrade(s.key ?? 'tower');
@@ -113,7 +125,8 @@ function open(s: Step): boolean {
   return (s.do === 'build' || heroPilot().on) && holds(s) && short(s);
 }
 
-const planOf = (): CityPlan => (playerDeputy().army ? CITY_PLAN.l4 : CITY_PLAN.l3);
+const planOf = (): CityPlan =>
+  playerDeputy().army ? choosePlan(townPlans, playerDeputy().style, G.diff) : CITY_PLAN.l3;
 
 /** The first phase with an open goal (the last once all are met). */
 export function cityPhase(plan: CityPlan = planOf()): number {
@@ -126,6 +139,18 @@ export function cityPhase(plan: CityPlan = planOf()): number {
 export const stageName = (): string => planOf().phases[playerDeputy().stage]?.name ?? '';
 
 export function runPlan(): boolean {
+  deferred.key = null;
+  deferred.reason = '';
+  const gold = OWN.gold;
+  const wood = OWN.wood;
+  try {
+    return executePlan();
+  } finally {
+    OWN.gold = gold;
+    OWN.wood = wood;
+  }
+}
+function executePlan(): boolean {
   const plan = planOf();
   const r = walk(plan.always);
   if (r !== undefined) return r;

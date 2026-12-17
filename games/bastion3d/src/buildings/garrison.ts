@@ -15,7 +15,7 @@ import { releaseAt } from '../units/release.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from '../units/shot-los.ts';
 import { rankedDef, rankOf, rankSync } from '../units/soldier-rank.ts';
 import { uOrder } from '../units/unit-orders.ts';
-import { SOL, type Soldier, UNIT_KEYS, uSpawn } from '../units/units.ts';
+import { releaseSoldier, SOL, type Soldier, UNIT_KEYS, uSpawn } from '../units/units.ts';
 import { nearestFree } from '../world/flow.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
@@ -89,7 +89,7 @@ function enter(s: Soldier, b: Building): void {
   b.garHp[i] = s.hp;
   b.garKills[i] = s.kills;
   b.garCd[i] = 0;
-  s.alive = false;
+  releaseSoldier(s);
   s.dying = false;
   s.path = null;
   s.enter = -1;

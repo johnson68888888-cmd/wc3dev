@@ -6,6 +6,7 @@ import type { BuildingKey } from './buildings.ts';
 
 /** Named conditions (ai/city-plan.ts GUARDS); a leading `!` negates. A step applies only when all hold. */
 export type GuardName =
+  | 'expedition'
   | 'training'
   | 'scarce'
   | 'heroUp'
@@ -53,6 +54,8 @@ export type Step = {
   readonly sites?: number | 'slice';
   readonly if?: readonly Guard[];
   readonly halt?: true;
+  /** Protect this step's budget, but let other work proceed if a site or prerequisite is missing. */
+  readonly prioritySite?: true;
 };
 type Phase = { readonly name: string; readonly steps: readonly Step[] };
 export type CityPlan = { readonly always: readonly Step[]; readonly phases: readonly Phase[] };
@@ -122,7 +125,9 @@ const L4 = {
     { do: 'research', if: ['training'] },
     { do: 'build', key: 'saw', upTo: 1, sites: 2 },
     { do: 'upgrade', key: 'saw', if: ['scarce'] },
-    { do: 'build', key: 'barracks', upTo: 1, sites: 2, if: ['heroUp'], halt: true },
+    // Restore gold income after the earlier altar before starting the barracks.
+    { do: 'build', key: 'house', upTo: 'houses', if: ['expedition', 'heroUp', '!wave'] },
+    { do: 'build', key: 'barracks', upTo: 1, sites: 2, if: ['heroUp'], prioritySite: true },
     { do: 'build', key: 'saw', upTo: 'grownSaws', if: ['scarce', 'tower'] },
     // A wave closes ordinary construction; production and existing defenses keep running.
     { do: 'upgrade', key: 'tower', if: ['wave'] },
@@ -136,10 +141,13 @@ const L4 = {
         // Houses pay for the altar and its first summon through their gold income.
         { do: 'build', key: 'house', upTo: 1 },
         { do: 'build', key: 'tower', upTo: 1 },
+        // With nests on the field, get the hero out for the first daylight window.
+        { do: 'build', key: 'house', upTo: 4, if: ['expedition'] },
+        { do: 'hero', key: 'altar', upTo: 1, if: ['expedition'], prioritySite: true },
         // The next wave would outlast our fire: the opening towers go up before the rest of the houses.
         { do: 'build', key: 'tower', upTo: 'openingTowers', if: ['underArmed'] },
         { do: 'build', key: 'house', upTo: 'houses' },
-        { do: 'hero', key: 'altar', upTo: 1, halt: true },
+        { do: 'hero', key: 'altar', upTo: 1, if: ['!expedition'], prioritySite: true },
         { do: 'stop', if: ['!tower'] },
       ],
     },

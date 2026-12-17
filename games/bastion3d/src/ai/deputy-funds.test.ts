@@ -6,6 +6,7 @@ import { repairCost } from '../buildings/repair.ts';
 import { DEPUTY } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
+import { UDEF } from '../data/units.ts';
 import { findSpot, freeNearFp, freshGame } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -15,6 +16,8 @@ import { think } from './brain.ts';
 import { commandArmy } from './commander.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
 import { DEPUTY_BRAIN } from './deputy.ts';
+import { recruit } from './deputy-recruit.ts';
+import { OWN } from './own-view.ts';
 
 function decide(): void {
   expect(DEPUTY_BRAIN.sense()).toBe(true);
@@ -103,4 +106,23 @@ test.each([0, 60, 61])('recruiting still runs with %i rebuild candidates', (n) =
   const acts = new Set(Array.from(c.act.subarray(0, c.n)));
   expect([...acts].sort()).toEqual([1, 2, 3, 4, 5].slice(n ? 0 : 1));
   expect(barracks.queue.length).toBeGreaterThan(0);
+});
+
+test.each([
+  [3, 3, 3],
+  [1, 3, 1],
+  [3, 2, 2],
+])('L4 has funds for %i, room for %i and trains %i', (cash, room, n) => {
+  freshGame(true);
+  expect(command({ t: 'deputy', level: 4 })).toBe('');
+  const a = playerDeputy().army;
+  if (!a) throw Error('missing army');
+  const bars = [-8, 0, 8].map((x) => placeBuilding('barracks', x, -8, true));
+  a.recruit.gold = cash * UDEF.ranger.gold;
+  G.popCap[HUMAN] = room * UDEF.ranger.pop + UDEF.hero.pop;
+  OWN.popFree = G.popCap[HUMAN];
+  OWN.gold = 0;
+  expect(recruit()).toBe(true);
+  expect(bars.filter((b) => b.queue.length === 1)).toHaveLength(n);
+  expect(a.recruit.gold).toBe((cash - n) * UDEF.ranger.gold);
 });

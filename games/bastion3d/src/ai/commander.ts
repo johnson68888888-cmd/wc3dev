@@ -1,6 +1,6 @@
 // Public wave announcements and live sight only. The commander publishes a plan, never issues orders.
 import { BLD } from '../buildings/buildings.ts';
-import { DEPUTY } from '../data/ai.ts';
+import { DEPUTY, HORDE } from '../data/ai.ts';
 import { ARMY as A, PHASE, QUOTAS } from '../data/army.ts';
 import type { FactionId } from '../data/factions.ts';
 import { HERO_AI } from '../data/hero-ai.ts';
@@ -93,10 +93,11 @@ function situation(a: ArmyState): number {
   return a.phase === PHASE.defend ? PHASE.dawn : PHASE.grow;
 }
 
-function idleBarracks(): boolean {
+function idleBarracks(): number {
+  let n = 0;
   for (const b of BLD)
-    if (b.def.key === 'barracks' && b.f === HUMAN && b.ai && b.alive && b.done && !b.queue.length) return true;
-  return false;
+    if (b.def.key === 'barracks' && b.f === HUMAN && b.ai && b.alive && b.done && !b.queue.length) n++;
+  return n;
 }
 
 function allocate(a: ArmyState, k: 'gold' | 'wood'): void {
@@ -109,16 +110,14 @@ function allocate(a: ArmyState, k: 'gold' | 'wood'): void {
   a.hero[k] = Math.min(funds, Math.max(reserve, Math.floor(funds * split[1])));
   const rest = Math.max(0, funds - Math.max(keep, a.hero[k]));
   a.recruit[k] = Math.floor(rest * split[0]);
-  // Fund one idle barracks during expansion, without taking anything from the hero or the general reserve.
-  if (
-    G.wave > 0 &&
-    a.phase === PHASE.grow &&
-    k === 'gold' &&
-    rest >= UDEF.ranger.gold &&
-    a.recruit[k] < UDEF.ranger.gold &&
-    idleBarracks()
-  )
-    a.recruit[k] = UDEF.ranger.gold;
+  // Earmark one hire per open training queue out of the unreserved funds.
+  // A mature enemy economy requires wood and gold for rebuilding outside the expansion window.
+  const siege = G.diff >= HORDE.fullFrom && G.wave >= A.nestDefenseWave;
+  if (G.wave > 0 && (!siege || a.phase === PHASE.grow) && k === 'gold') {
+    const cost = UDEF.ranger.gold;
+    const hires = Math.min(idleBarracks(), Math.floor(rest / cost));
+    a.recruit[k] = Math.max(a.recruit[k], cost * hires);
+  }
   a.city[k] = rest - a.recruit[k];
 }
 

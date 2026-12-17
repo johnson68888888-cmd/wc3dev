@@ -19,7 +19,7 @@ import { rngStates, setRngStates } from '../sim/sim-rng.ts';
 import { regrowLoad, regrowSave } from '../trees/tree-regrow.ts';
 import { P, type ProjSave } from '../units/projectiles.ts';
 import { rankedDef, rankOf } from '../units/soldier-rank.ts';
-import { SOL, SOL_IDS, type Soldier } from '../units/units.ts';
+import { indexSoldiers, SOL, SOL_IDS, type Soldier } from '../units/units.ts';
 import {
   CAMP,
   CELL,
@@ -176,6 +176,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
     SOL.push({ ...u, def });
   }
   SOL_IDS.next = s.sol.next;
+  indexSoldiers();
   BLD.length = 0;
   for (const b of s.bld) BLD.push({ ...b, def: BDEF[b.def], st: levelStats(b.def, b.lv) });
   P.load(s.projs);

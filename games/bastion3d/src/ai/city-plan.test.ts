@@ -1,14 +1,18 @@
 // The city plan (data/city-plan.ts): phases of goals, the current phase and its hold through losses.
 import { expect, test } from 'vitest';
+import { BLD } from '../buildings/buildings.ts';
 import { CITY } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
 import { CITY_PLAN, type CityPlan } from '../data/city-plan.ts';
-import { freshGame } from '../dev/test-fixtures.ts';
+import { LOBBY_DEFAULT_MAP } from '../data/map.ts';
+import { freshGame, runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
+import { newGame } from '../sim/game.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
+import { findRecommendedBase } from '../world/found-base.ts';
 import { cityPhase, stageName } from './city-plan.ts';
-import { counts, style } from './city-verbs.ts';
+import { counts, deferred, style } from './city-verbs.ts';
 import { playerDeputy } from './control-state.ts';
 
 const plans: [string, CityPlan][] = Object.entries(CITY_PLAN);
@@ -54,3 +58,13 @@ test('a phase once reached holds when its earlier goals are open again (razed or
   expect(cityPhase()).toBe(0);
   expect(d.stage).toBe(2);
 });
+
+test('boxed in on the plateau, the planner records a barracks miss and finds room for smaller projects', () => {
+  newGame(1, 7, { ...LOBBY_DEFAULT_MAP, seed: 7 });
+  const [x, z] = findRecommendedBase();
+  expect(command({ t: 'foundBase', x, z })).toBe('');
+  expect(command({ t: 'deputy', level: 4, style: 'balanced' })).toBe('');
+  expect(runSim(150, () => deferred.key === 'barracks' && deferred.reason === 'site')).toBe(true);
+  const next = BLD.length;
+  expect(runSim(100, () => BLD.slice(next).some((b) => ['tower', 'saw', 'house'].includes(b.def.key)))).toBe(true);
+}, 30000);

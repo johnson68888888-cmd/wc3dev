@@ -15,6 +15,10 @@ export const freshMemory = (): BrainMemory => ({ thinks: 0, lastAct: -1, lastTar
 
 /** One kind of decision: lists candidates (target + inputs), weighs them, carries the chosen one out. */
 export interface BrainAction {
+  /** Extra score fraction on the previous winner with the same target. */
+  readonly inertia?: number;
+  /** Skip this many following thoughts. A brain opting in owns the ready times in its saved state. */
+  readonly cooldown?: number;
   readonly base: () => number;
   readonly cons: () => readonly Consideration[];
   /** adds candidates for action index `act` (addCandidate / setInput) */
@@ -43,10 +47,26 @@ export interface Brain {
   readonly draw: () => number;
   /** the candidate buffer it thinks in */
   readonly cands: Candidates;
+  readonly readyAt?: () => Int32Array;
 }
 
 /** True on the steps brain slot `slot` thinks: every `period` steps, slots staggered. */
 export const due = (step: number, period: number, slot: number): boolean => (step + slot) % period === 0;
+
+/** Optional development recorder. Only installed in the diagnostic view or a test. */
+let recorder: ((brain: Brain, row: number) => void) | undefined;
+export function observeDecisions(record?: typeof recorder): void {
+  recorder = record;
+}
+
+function score(b: Brain, mem: BrainMemory, i: number): void {
+  const c = b.cands;
+  const act = c.act[i] as number;
+  const a = b.actions[act] as BrainAction;
+  let s = scoreRow(c, i, a.base(), a.cons());
+  if (a.inertia && mem.lastAct === act && mem.lastTarget === c.target[i]) s *= 1 + a.inertia;
+  c.score[i] = b.jitter > 0 ? s * (1 + (b.draw() - 0.5) * b.jitter) : s;
+}
 
 /** One think: candidates from every action, scored and ranked; runs the best up to `acts` that succeed. */
 export function think(b: Brain): number {
@@ -54,21 +74,30 @@ export function think(b: Brain): number {
   const mem = b.memory();
   mem.thinks++;
   c.n = 0;
-  for (let a = 0; a < b.actions.length; a++) (b.actions[a] as BrainAction).gather(c, a);
-  for (let i = 0; i < c.n; i++) {
-    const a = b.actions[c.act[i] as number] as BrainAction;
-    const s = scoreRow(c, i, a.base(), a.cons());
-    c.score[i] = b.jitter > 0 ? s * (1 + (b.draw() - 0.5) * b.jitter) : s;
+  const ready = b.readyAt?.();
+  for (let a = 0; a < b.actions.length; a++) {
+    if (ready && ready[a] > mem.thinks) continue;
+    (b.actions[a] as BrainAction).gather(c, a);
   }
+  for (let i = 0; i < c.n; i++) score(b, mem, i);
   rank(c);
+  return execute(b, mem, ready);
+}
+
+function execute(b: Brain, mem: BrainMemory, ready: Int32Array | undefined): number {
+  const c = b.cands;
   let done = 0;
   let ran = 0;
   for (let k = 0; k < c.n && done < b.acts; k++) {
     const i = c.order[k] as number;
     const act = c.act[i] as number;
     const target = c.target[i] as number;
+    if (ready && ready[act] > mem.thinks) continue;
     if (b.once && ran & (1 << act)) continue;
     if (!(b.actions[act] as BrainAction).run(target)) continue;
+    const cooldown = b.actions[act]?.cooldown;
+    if (cooldown && ready) ready[act] = mem.thinks + cooldown + 1;
+    recorder?.(b, i);
     ran |= 1 << act;
     b.after?.();
     mem.lastAct = act;

@@ -67,7 +67,7 @@ test('wave repairs come first but leave room in the same think for a tower upgra
   expect(a.city.gold).toBeLessThan(before);
 });
 
-test('wave repairs no longer hold up recruitment, one recruit per think', () => {
+test('wave repairs no longer hold up recruitment, one recruit per idle barracks', () => {
   const a = start();
   placeBuilding('saw', -14, -6, true);
   G.income[HUMAN].wood = ARMY.wood;
@@ -82,7 +82,7 @@ test('wave repairs no longer hold up recruitment, one recruit per think', () => 
   decide();
   expect(tower.rep).toBeGreaterThan(0);
   expect(first.queue).toEqual(['ranger']);
-  expect(second.queue).toEqual([]);
+  expect(second.queue).toEqual(['ranger']);
 });
 
 test('the player blueprint is built while a rich army keeps to its own purse', () => {

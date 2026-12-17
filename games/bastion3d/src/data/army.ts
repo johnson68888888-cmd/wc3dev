@@ -19,6 +19,8 @@ export const ARMY = {
   warning: 30,
   nestPower: 1600,
   garrison: 2,
+  nestDefenseWave: 5,
+  reinforceRatio: 1.5,
   line: 4,
   tech: ['fort', 'weapon', 'armor'],
   population: { balanced: 64, army: 80, turtle: 48 },
