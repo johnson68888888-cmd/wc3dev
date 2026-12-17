@@ -1,13 +1,11 @@
-// WC3 command card: 4 × 4+ icon buttons for the current page (orders, building actions, build menu) with hotkey,
-// name and cost; hover shows the description. A point order being aimed shows a hint above the card.
+// Fixed command slots with icons and state badges. Full descriptions and costs live in hover tips.
 import type { JSX } from 'preact';
 import { SKILL, type SkillKey } from '../data/skills.ts';
-import { costText } from '../sim/cost-text.ts';
 import { focusGame } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage } from './card-pages.ts';
 import { CooldownSweep } from './cooldown.tsx';
-import { hotkey } from './hotkeys.ts';
+import { ORDER_KEYS } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { Act } from './parts.tsx';
 import { aim, pressed, refresh, tick } from './state.ts';
@@ -19,7 +17,18 @@ const CMD_FRAME: Readonly<Record<string, 'building' | 'unit' | undefined>> = { p
 function cmdTip(c: CardCmd): TipContent {
   if (c.liveTip) return { live: c.liveTip };
   if (c.item) return { item: c.item };
-  return { rich: { title: c.name, hotkey: c.key, cost: c.cost, need: c.need, lines: c.tip ? [c.tip] : [] } };
+  return {
+    rich: {
+      title: c.name,
+      hotkey: c.key,
+      cost: c.cost,
+      poor: c.poor,
+      need: c.need,
+      lines: c.tip ? [c.tip] : [],
+      ...c.detail,
+      statsFirst: !!c.detail,
+    },
+  };
 }
 
 function CardButton({ c }: { c: CardCmd }): JSX.Element {
@@ -35,9 +44,8 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
       act={c.act}
       {...c.data}
       data-key={c.act === 'place' ? c.icon : undefined}
-      class={c.poor ? 'poor' : undefined}
       aria-disabled={c.disabled ? 'true' : undefined}
-      data-state={c.state}
+      data-state={c.state ?? (c.poor && !c.need ? 'poor' : undefined)}
       aria-pressed={c.on === undefined ? undefined : pressed(c.on)}
       aria-label={c.name}
       data-auto={c.auto === undefined ? undefined : pressed(c.auto)}
@@ -52,24 +60,52 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
     >
       {c.key && <span class="k">{c.key}</span>}
       <Icon name={c.icon} frame={CMD_FRAME[c.act]} />
-      <span class="nm">{c.name}</span>
-      {c.cost && <span class="cost">{costText(c.cost)}</span>}
-      {c.sweep && <CooldownSweep {...c.sweep} />}
+      {(c.sweep || c.act === 'cast') && (
+        <CooldownSweep key={c.icon} left={c.sweep?.left ?? 0} total={c.sweep?.total ?? 0} skill={c.act === 'cast'} />
+      )}
+      <Marks c={c} />
     </Act>
+  );
+}
+
+function Marks({ c }: { c: CardCmd }): JSX.Element {
+  const r = c.rank;
+  return (
+    <>
+      {c.act === 'passive' && <span class="badge">被动</span>}
+      {!!c.points && c.points > 0 && <span class="badge">+{c.points}</span>}
+      {!!c.queued && c.queued > 1 && <span class="badge queue-size">{c.queued}</span>}
+      {r && (
+        <span class="pips" aria-hidden="true">
+          {Array.from({ length: r.max }, (_, i) => (
+            // Each pip is a permanent position, from rank one to the maximum.
+            <i key={i} class={i < r.level ? 'lit' : undefined} />
+          ))}
+        </span>
+      )}
+      {c.auto !== undefined && (
+        <svg class="auto-border" aria-hidden="true">
+          {c.auto && (
+            <>
+              <rect class="rim" width="100%" height="100%" />
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <rect key={i} class="trail" width="100%" height="100%" pathLength="100" style={{ '--step': i }} />
+              ))}
+            </>
+          )}
+        </svg>
+      )}
+    </>
   );
 }
 
 function AimHint(): JSX.Element | null {
   const kind = aim.value;
   if (!kind) return null;
-  const what = kind in SKILL ? `施放「${SKILL[kind as SkillKey].name}」` : '下令';
-  const where = kind === 'attack' ? '地面或僵尸' : '地面';
-  const cancel = `，右键 / ${hotkey('cancel')} 取消`;
+  const label = kind in SKILL ? SKILL[kind as SkillKey].name : ORDER_KEYS.find(([k]) => k === kind)?.[1];
   return (
     <div class="aim-hint">
-      点击{where}
-      {what}
-      {cancel}
+      {label} <kbd class="cap">右键</kbd>
     </div>
   );
 }

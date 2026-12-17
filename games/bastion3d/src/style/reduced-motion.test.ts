@@ -25,3 +25,11 @@ test('the wave banner keeps its fade under reduced motion', () => {
   expect(read('banner.css')).toMatch(/prefers-reduced-motion[\s\S]*animation-name:\s*banner-fade/);
   expect(read('base.css')).toContain(':not(#wave-banner)');
 });
+
+test('reduced motion retains stationary autocast segments and suppresses the ready flash', () => {
+  for (const f of ['card.css', 'cooldown.css']) {
+    const css = read(f);
+    expect(css).toMatch(REDUCE);
+    expect(css.slice(css.search(REDUCE))).toMatch(/animation:\s*none/);
+  }
+});

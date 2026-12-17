@@ -11,7 +11,11 @@ export type CardCmd = {
   name: string;
   /** hotkey label ('' when none) */
   key: string;
-  tip: string;
+  tip?: string;
+  detail?: Pick<RichTip, 'sub' | 'lines' | 'rows' | 'foot'>;
+  rank?: { level: number; max: number };
+  points?: number;
+  queued?: number;
   liveTip?: () => RichTip;
   /** an item's structured tip, shown instead of name and tip */
   item?: ItemTip;
@@ -23,7 +27,7 @@ export type CardCmd = {
   need?: string;
   disabled?: boolean;
   /** why a disabled button can't be used, when the player only waits or needs mana: shown as its own look */
-  state?: 'cd' | 'mana';
+  state?: 'cd' | 'mana' | 'locked' | 'poor';
   /** progress or cooldown still to run, and its full length (seconds); shown as a sweep over the button */
   sweep?: { left: number; total: number };
   /** lit: the order being aimed, the building being placed */

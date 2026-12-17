@@ -229,32 +229,21 @@ export async function choosers(page: Page, screen: string, root: string): Promis
   }
 }
 
-/** The command card: each icon clears the button's top edge by 4 px and stays off the hotkey cap. */
+/** The icon and all state marks, including key caps, must stay within the command button. */
 export async function cardSpacing(page: Page, screen: string): Promise<void> {
-  const r = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('#card button')].map((b) => {
-      const rb = b.getBoundingClientRect();
-      const ic = b.querySelector('.ic')?.getBoundingClientRect();
-      const k = b.querySelector('.k')?.getBoundingClientRect();
-      const last = [...b.querySelectorAll('.nm, .cost')].at(-1)?.getBoundingClientRect();
-      const meet = (a?: DOMRect, c?: DOMRect): boolean =>
-        !!a &&
-        !!c &&
-        Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 &&
-        Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1;
-      return {
-        name: b.getAttribute('aria-label') ?? '',
-        top: ic ? ic.top - rb.top : 99,
-        bottom: last ? rb.bottom - last.bottom : 99,
-        cap: meet(ic, k),
-      };
+  const issues = await page.evaluate(() =>
+    [...document.querySelectorAll('#card button')].flatMap((b) => {
+      const r = b.getBoundingClientRect();
+      const name = b.getAttribute('aria-label') ?? '';
+      if (!b.querySelector('.ic')) return [`${name} missing icon`];
+      return [...b.querySelectorAll('.ic,.k,.badge,.pips,.cd b,.auto-border')].flatMap((el) => {
+        const a = el.getBoundingClientRect();
+        const gap = Math.min(a.left - r.left, a.top - r.top, r.right - a.right, r.bottom - a.bottom);
+        return gap < -0.5 || !a.width || !a.height ? [`${name} ${el.getAttribute('class')} outside button`] : [];
+      });
     }),
   );
-  for (const c of r) {
-    if (c.top < 4) add(screen, 'card-top', `${c.name} icon ${c.top.toFixed(1)} px from the top`);
-    if (c.bottom < 3) add(screen, 'card-bottom', `${c.name} text ${c.bottom.toFixed(1)} px from the bottom`);
-    if (c.cap) add(screen, 'card-cap', `${c.name} icon under the hotkey cap`);
-  }
+  for (const issue of issues) add(screen, 'card-bounds', issue);
 }
 
 /** Inset bars (unit health strips, the training queue's progress) end inside their box at full: as far from the

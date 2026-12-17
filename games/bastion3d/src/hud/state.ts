@@ -172,6 +172,8 @@ export interface RichTip {
   hotkey?: string;
   sub?: { text: string; tone?: 'buff' | 'debuff' | 'aura' };
   cost?: Cost;
+  poor?: boolean;
+  statsFirst?: boolean;
   need?: string;
   lines?: readonly string[];
   rows?: readonly { k: string; v: string; good?: boolean; bad?: boolean }[];

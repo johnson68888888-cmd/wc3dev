@@ -104,7 +104,7 @@ async function panels(page: Page, shot: Shot): Promise<void> {
   await hover(page, '#inv [data-slot="0"]');
   await shot('6-items');
   await select(page, "__dbg.BLD.filter((b) => b.alive && b.def.key === 'shop')", true);
-  await hover(page, '#card button:has(.cost)');
+  await hover(page, '#card button[data-act="buy"]');
   await shot('6-shop');
   await select(page, '[__dbg.heroUnit()]');
   await hover(page, '#sel .st');

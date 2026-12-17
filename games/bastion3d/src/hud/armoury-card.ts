@@ -17,7 +17,7 @@ import {
 import { command } from '../sim/commands.ts';
 import { costText } from '../sim/cost-text.ts';
 import { G } from '../sim/game-state.ts';
-import { reasonText } from '../sim/reason.ts';
+import { reasonKey, reasonText } from '../sim/reason.ts';
 import { report } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { pctOf } from './format.ts';
@@ -36,9 +36,11 @@ function study(b: Building, key: TechKey, pick?: Branch): CardCmd {
   const lv = G.tech[key];
   const cost = techCost(key);
   const cmd = { t: 'research', key, id: b.id, pick } as const;
-  const need = cost ? reasonText(techCheck(cmd)) : '已满级';
+  const block = cost ? techCheck(cmd) : '';
+  const poor = reasonKey(block) === 'noRes';
+  const need = cost ? reasonText(block) : '已满级';
   const branch = pick ?? G.spec[key];
-  const name = branch === undefined ? `${d.name.slice(0, 2)} ${lv}/${TECH_MAX}` : SPECIALTY[key][branch];
+  const name = branch === undefined ? `${d.name} ${lv}/${TECH_MAX}` : SPECIALTY[key][branch];
   const level = cost ? lv + 1 : lv;
   const tip = `${d.name} ${level} 级 · ${effect(key, level, branch)}`;
   const choice = pick === undefined ? '' : `，放弃${SPECIALTY[key][pick === 0 ? 1 : 0]}`;
@@ -50,6 +52,8 @@ function study(b: Building, key: TechKey, pick?: Branch): CardCmd {
     tip: cost ? `${tip}。研发 ${TECH_TIME} 秒${choice}` : tip,
     run: () => report(command(cmd)),
     cost: cost ?? undefined,
+    poor,
+    state: poor ? 'poor' : undefined,
     disabled: !!need,
     need,
     data: { 'data-tech': key },

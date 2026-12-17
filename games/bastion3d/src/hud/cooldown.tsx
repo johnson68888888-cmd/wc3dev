@@ -1,5 +1,6 @@
 // CooldownSweep: a radial shade over a button for the share of a cooldown / progress still to run, plus the seconds.
 import type { JSX } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 /** Share 0..1 of `total` still to run; 0 (nothing shown) when idle or total is not positive. */
 export function sweepFraction(left: number, total: number): number {
@@ -9,12 +10,28 @@ export function sweepFraction(left: number, total: number): number {
 
 /** Overlay for a positioned button: the angle comes from --cd (CSS conic-gradient), so a tick only repaints. A paused
  *  game does not change `left`, so the sweep stands still. */
-export function CooldownSweep({ left, total }: { left: number; total: number }): JSX.Element | null {
+export function CooldownSweep({
+  left,
+  total,
+  skill,
+}: {
+  left: number;
+  total: number;
+  skill?: boolean;
+}): JSX.Element | null {
   const f = sweepFraction(left, total);
-  if (f === 0) return null;
+  const shade = useRef<HTMLElement>(null);
+  const cooling = !!skill && f > 0;
+  const wasCooling = useRef(false);
+  useLayoutEffect(() => {
+    if (cooling) shade.current?.classList.remove('ready');
+    else if (wasCooling.current && skill) shade.current?.classList.add('ready');
+    wasCooling.current = cooling;
+  }, [cooling, skill]);
+  if (!skill && !f) return null;
   return (
-    <i class="cd" style={`--cd:${f.toFixed(2)}`}>
-      <b>{Math.ceil(left)}</b>
+    <i ref={shade} class="cd" style={`--cd:${f.toFixed(4)}`}>
+      {(skill === undefined || (skill && left >= 1)) && <b>{Math.ceil(left)}</b>}
     </i>
   );
 }

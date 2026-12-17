@@ -1,5 +1,16 @@
-/* Command card: 4 × 4 bevelled icon buttons filling the console height (a longer page shrinks its rows, never
-   spills), hotkey corner, name, cost; aiming hint above. */
+/* Command grid and marks. The autocast track runs above the sweep and below the corner badges. */
+:root {
+  --cmd-inset: 3px;
+  --cmd-pip: 4px;
+  --cmd-gap: 2px;
+  --cmd-label: 9px;
+  --auto-corner: 7px;
+  --auto-line: 1.5px;
+  --auto-cycle: 1.6s;
+  --auto-dim: rgb(from var(--trim) r g b / 0.7);
+  --cmd-wash: rgb(from var(--mana) r g b / 0.32);
+  --cmd-back: rgb(0 0 0 / 0.82);
+}
 .card-wrap {
   position: relative;
 }
@@ -19,119 +30,132 @@
 }
 #card button {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  /* the top gap keeps the icon off the button's edge and its hotkey corner; a button with a cost line shrinks the
-     icon to fit the row (it never spills over the edges) */
-  padding: 5px 2px 3px;
+  container-type: size;
   overflow: hidden;
-  font-size: 12.5px;
+  padding: 0;
   line-height: 1;
   & .ic {
-    flex: 0 1 28px;
-    min-height: 18px;
-    width: auto;
-    aspect-ratio: 1;
+    position: absolute;
+    inset: var(--cmd-inset);
+    width: calc(100% - 2 * var(--cmd-inset));
+    height: calc(100% - 2 * var(--cmd-inset));
     color: var(--accent);
     filter: drop-shadow(0 1px 2px #000);
-    &.painted {
-      flex-basis: 36px;
-      filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.8));
-    }
   }
-  & .k {
+  & .k,
+  & .badge {
     position: absolute;
-    left: 2px;
-    top: 2px;
+    top: var(--cmd-inset);
     z-index: 1;
     padding: 1px 3px;
+    border-radius: var(--cmd-gap);
+    background: var(--cmd-back);
+    font: 700 var(--cmd-label) / 1.1 var(--f-num);
+    color: var(--ember);
+  }
+  & .k {
+    left: var(--cmd-inset);
     border: 1px solid rgb(from var(--trim) r g b / 0.35);
-    border-radius: 2px;
-    background: rgb(0 0 0 / 0.72);
-    font: 700 9px / 1 var(--f-num);
     color: var(--bone);
   }
-  & .nm {
-    white-space: nowrap;
+  & .badge {
+    right: var(--cmd-inset);
   }
-  /* two-resource costs ("140金 120木") fit inside the 84px button */
-  & .cost {
-    font: 700 11px / 1 var(--f-num);
-    color: var(--bone-dim);
-    white-space: nowrap;
+  & .queue-size {
+    top: auto;
+    bottom: var(--cmd-inset);
   }
-  /* the countdown sits in the free top-right corner, off the icon and name */
-  & .cd b {
+  & .pips {
     position: absolute;
-    right: 3px;
-    top: 2px;
-    padding: 0 2px;
-    border-radius: 2px;
-    background: rgb(0 0 0 / 0.72);
-    font-size: 10px;
-    line-height: 1.2;
-  }
-  &.poor .cost {
-    color: var(--blood);
-  }
-  /* a learned passive: shown, never pressed */
-  &[data-act="passive"] {
-    cursor: default;
-    &::before {
-      content: "被动";
-      position: absolute;
-      right: 2px;
-      top: 2px;
-      padding: 1px 3px;
-      border-radius: 2px;
-      background: rgb(0 0 0 / 0.72);
-      font-size: 9px;
-      line-height: 1;
-      color: var(--accent);
+    bottom: var(--cmd-inset);
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    padding: 1px var(--cmd-gap);
+    gap: var(--cmd-gap);
+    background: var(--cmd-back);
+    & i {
+      box-sizing: border-box;
+      width: var(--cmd-pip);
+      height: var(--cmd-pip);
+      border: 1px solid rgb(from var(--trim) r g b / 0.4);
+    }
+    & .lit {
+      background: var(--ember);
     }
   }
+  &[data-act="passive"],
   &[aria-disabled="true"] {
     cursor: default;
+  }
+  &:where([aria-disabled="true"]:not([data-state])) .ic {
     filter: grayscale(1) brightness(0.55);
   }
-  /* cooling down: the sweep alone says so, the icon keeps its colour under it */
-  &[data-state="cd"] {
-    filter: none;
+  &[data-state="locked"] .ic {
+    filter: grayscale(1);
+    opacity: 0.25;
   }
-  /* short of mana: a blue wash over the icon, not grey (hotkey corner stays on top) */
+  &[data-state="poor"] .ic {
+    filter: grayscale(0.5);
+  }
   &[data-state="mana"] {
-    filter: brightness(0.8);
-    &::before {
+    & .ic {
+      filter: brightness(0.8);
+    }
+    &::after {
       content: "";
       position: absolute;
-      inset: 0;
-      background: rgb(from var(--mana) r g b / 0.32);
+      inset: var(--cmd-inset);
+      background: var(--cmd-wash);
       pointer-events: none;
     }
   }
-  /* WC3 autocast: glowing solid gold bevel ring over the cooldown sweep */
-  &[data-auto="true"]::after {
-    content: "";
-    position: absolute;
-    inset: 1px;
-    border: 1.5px solid var(--gold);
-    border-radius: 4px;
-    box-shadow:
-      inset 0 0 9px rgb(from var(--gold) r g b / 0.42),
-      0 0 6px rgb(from var(--gold) r g b / 0.35);
-    pointer-events: none;
-    animation: auto-glow 1.1s ease-in-out infinite alternate;
+}
+.auto-border {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+  --arm: linear-gradient(var(--auto-dim) 0 0);
+  background:
+    var(--arm) top left,
+    var(--arm) top right,
+    var(--arm) bottom left,
+    var(--arm) bottom right,
+    var(--arm) left top,
+    var(--arm) right top,
+    var(--arm) left bottom,
+    var(--arm) right bottom;
+  --wide: var(--auto-corner) var(--auto-line);
+  --tall: var(--auto-line) var(--auto-corner);
+  background-size:
+    var(--wide), var(--wide), var(--wide), var(--wide), var(--tall), var(--tall), var(--tall), var(--tall);
+  background-repeat: no-repeat;
+  & .rim {
+    stroke: rgb(from var(--trim) r g b / 0.55);
+    stroke-width: 1;
+  }
+  & .trail {
+    stroke: var(--accent-lt);
+    stroke-width: 2;
+    stroke-dasharray: 4 46;
+    opacity: calc((var(--step) + 1) / 6);
+    --offset: calc(-3.6 * var(--step));
+    stroke-dashoffset: var(--offset);
+    animation: auto-track var(--auto-cycle) linear infinite;
   }
 }
-@keyframes auto-glow {
+@keyframes auto-track {
   to {
-    border-color: var(--ember);
-    box-shadow:
-      inset 0 0 12px rgb(from var(--ember) r g b / 0.55),
-      0 0 9px rgb(from var(--ember) r g b / 0.45);
+    stroke-dashoffset: calc(var(--offset) - 100);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auto-border .trail {
+    animation: none;
   }
 }
 .aim-hint {
