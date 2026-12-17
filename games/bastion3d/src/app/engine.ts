@@ -55,6 +55,7 @@ import { controlsUiUpdate } from '../input/controls.ts';
 import { gameBindings } from '../input/keymap.ts';
 import { sel, selCenter } from '../input/selection.ts';
 import { loadLegacy } from '../meta/legacy.ts';
+import { drawPortrait, warmPortraits } from '../render/portrait-studio.ts';
 import { GU } from '../render/uniforms.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { offerContinue } from '../save/save-store.ts';
@@ -74,7 +75,14 @@ import { worldBuilding, worldView } from '../world/world.ts';
 import { loadZombieModels, zRender } from '../zombies/zombie-view.ts';
 import { Z, ZS, zSpawn } from '../zombies/zombies.ts';
 import { simSpeed } from './boon-hold.ts';
-import { type EngineApi, loadTick, registerEngineHooks, setLoadedEngine } from './engine-bridge.ts';
+import {
+  type EngineApi,
+  type EngineBootOpts,
+  type GalleryMod,
+  loadTick,
+  registerEngineHooks,
+  setLoadedEngine,
+} from './engine-bridge.ts';
 import { initFocusPause } from './focus-pause.ts';
 import { hintsStep } from './hints.ts';
 import { PREFS } from './prefs.ts';
@@ -86,19 +94,6 @@ declare global {
     /** console / e2e debugging handle */
     __dbg: Record<string, unknown>;
   }
-}
-
-interface GalleryMod {
-  showcaseStep(dt: number): boolean;
-  startShowcase(): void;
-}
-
-export interface EngineBootOpts {
-  /** Eager mode (#test, #units, #webgl): builds default map and warms immediately behind #loading. */
-  eager: boolean;
-  loadPathDebug?: () => Promise<{ frame(): void } | null>;
-  loadGallery?: () => Promise<GalleryMod>;
-  onTestStart?: () => void;
 }
 
 let booted: EngineApi | null = null;
@@ -120,6 +115,7 @@ async function warmOnce(): Promise<void> {
   await loadTick(90, '编译着色器…');
   await models;
   warmUp(scene, () => post.renderAll());
+  warmPortraits();
   warmed = true;
 }
 
@@ -172,7 +168,10 @@ function renderFrame(rdt: number, hs = 1): void {
   floatsUpdate(rdt);
   frameDomEnd();
   renderer.info.reset();
-  if (!NO_DRAW) post.render();
+  if (!NO_DRAW) {
+    post.render();
+    drawPortrait(rdt);
+  }
 }
 
 function frame(rdt: number): void {
@@ -285,6 +284,7 @@ export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   await models;
   if (opts.eager && !NO_DRAW) {
     warmUp(scene, () => post.renderAll());
+    warmPortraits();
     warmed = true;
   }
   runFrames(renderer, frame, {
