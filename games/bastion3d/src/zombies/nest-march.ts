@@ -1,5 +1,6 @@
 // Door groups stand together, intercept attackers, then approach the city from the commander's chosen side.
 import { DIRS4, each4 } from '@wc3dev/rts/sim';
+import { planRow } from '../ai/horde-plan.ts';
 import { horde } from '../ai/horde-state.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { TROOPS as T } from '../data/horde-buildings.ts';
@@ -77,7 +78,9 @@ export function marchNest(i: number, st: Float64Array): boolean {
     Z.tgt[i] = campIntruder(i, b, T.defendR);
     if (Z.tgt[i] >= 0) return false;
   }
-  if (!s.hold && s.t >= 0 && G.time - s.t > T.march) {
+  // Once the horde goes all in (the King is down) a group no nest needs takes the short way: no flank march.
+  const late = planRow().allIn && !(b.alive && G.time - b.hitT < T.defendT);
+  if (!s.hold && s.t >= 0 && (late || G.time - s.t > T.march)) {
     Z.sq[i] = 0;
     return false;
   }

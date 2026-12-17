@@ -4,6 +4,7 @@ import { BLD, bDamage, bDestroy } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
 import { WAVE_DEF } from '../data/game.ts';
 import { NESTS, TROOPS as T } from '../data/horde-buildings.ts';
+import { HORDE_PLAN } from '../data/horde-plan.ts';
 import { MAX_WAVES } from '../data/rules.ts';
 import { freeNear, runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
@@ -65,6 +66,21 @@ test('a group still on its way long after it left drops its march and goes by pl
   runSim(0.2);
   expect(Z.sq[Z.id.indexOf(id)]).toBe(0);
 });
+
+test.each([false, true])(
+  'once the horde is all in, a group drops its march at once unless its nest is under attack (%s)',
+  (hit) => {
+    const { s, i, h, nest } = muster();
+    const id = Z.id[i];
+    expect(runSim(T.wait, () => !s.hold)).toBe(true);
+    G.nextWave = 1e6;
+    G.spawnQ.length = 0;
+    h.stage = HORDE_PLAN.findIndex((p) => 'allIn' in p);
+    if (hit) nest.hitT = G.time;
+    runSim(0.2);
+    expect(Z.sq[Z.id.indexOf(id)] === 0).toBe(!hit);
+  },
+);
 
 test('a short group waits from the first birth, then leaves on timeout', () => {
   const { s } = muster();
