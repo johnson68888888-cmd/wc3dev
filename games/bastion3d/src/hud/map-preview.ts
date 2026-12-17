@@ -51,7 +51,7 @@ export function previewMap(map: MapSpec, draw: (img: ImageData, campX: number, c
   worker.onmessage = (e: MessageEvent<PreviewMap>) => {
     const p = e.data;
     if (p.id !== asked) return;
-    const img = terrainImage(p.block, p.level, p.n, map.biome === 'snow');
+    const img = terrainImage(p.block, p.level, p.n, map, p.campX, p.campZ);
     cached = { key, img, cx: p.campX, cz: p.campZ };
     draw(img, p.campX, p.campZ);
   };

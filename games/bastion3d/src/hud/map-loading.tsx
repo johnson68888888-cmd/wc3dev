@@ -2,7 +2,7 @@
 // shaders: the castle painting, map title and one tip (a featured map's features instead) at the left, the brief
 // (map, facts, horde) at the right, progress.
 import type { JSX } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { type LoadScreenState, loadScreen } from '../app/engine-bridge.ts';
 import { BLOAT } from '../data/bloat.ts';
 import { DIFFICULTIES, HELL } from '../data/game.ts';
@@ -30,7 +30,7 @@ function diffNameOf(diff: number): string {
 /** The map preview in the brief, its north marked; the emblem when loading a save (no map spec). */
 function MapPreviewPlaque({ map }: { map?: MapSpec }): JSX.Element {
   const cvRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!map) return;
     const freePick = map.spawn === 'pick';
     const hit = getCachedPreview(map);
