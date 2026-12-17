@@ -7,7 +7,7 @@ import { uiZoom } from './ui-zoom.ts';
 const GAP = 12;
 const MARGIN = 150;
 /** The console's crest plate rides this far above its top edge (bottom.css #console::before). */
-const CREST = 15;
+const CREST = 41;
 
 export function Hint(): JSX.Element | null {
   const h = hintShown.value;

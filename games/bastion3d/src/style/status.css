@@ -7,6 +7,7 @@
 }
 .st {
   position: relative;
+  --timer-h: 8px;
   width: 28px;
   height: 28px;
   box-sizing: border-box;
@@ -27,21 +28,25 @@
       0 0 0 1px #000,
       0 0 6px rgb(from var(--trim) r g b / 0.45);
   }
+  &:has(.sec) .ic {
+    height: calc(100% - var(--timer-h) / 2);
+  }
   & .sweep {
     position: absolute;
     inset: 0;
-    background: conic-gradient(rgb(0 0 0 / 0.62) var(--gone), transparent 0);
+    background: conic-gradient(rgb(0 0 0 / 0.5) var(--gone), transparent 0);
   }
   & .sec {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    font-size: 8.5px;
-    line-height: 10px;
+    font-size: 9px;
+    line-height: var(--timer-h);
+    text-shadow: 0 1px 1px #000;
     text-align: center;
     color: var(--bone);
-    background: rgb(0 0 0 / 0.72);
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.86) 30%);
   }
   & .stk {
     position: absolute;

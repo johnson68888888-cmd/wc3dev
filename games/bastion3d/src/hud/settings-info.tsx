@@ -149,7 +149,6 @@ export function HelpTab(): JSX.Element {
           </section>
         ))}
       </div>
-      <p class="note">所有快捷键均实时跟随「按键」页自定义结果；悬停带高亮行可查看进阶用法。</p>
     </div>
   );
 }
@@ -179,7 +178,6 @@ export function RulesTab(): JSX.Element {
           </section>
         ))}
       </div>
-      <p class="note">悬停任意词条查看完整规则公式与判定条件（所有数值均来自战局实时规则表）。</p>
     </div>
   );
 }

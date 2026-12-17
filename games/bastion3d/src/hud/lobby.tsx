@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { DIFFICULTIES, HELL, WAVE_DEF } from '../data/game.ts';
 import { LOBBY_DEFAULT_MAP, MAP_CHOICES, MAP_SIZES, type MapField, type MapSpec } from '../data/map.ts';
+import { mapInk } from '../data/map-ink.ts';
 import { findMapPreset, MAP_PRESETS, type MapPreset } from '../data/map-presets.ts';
 import { LOBBY } from '../data/view.ts';
 import { Icon } from './icons/icon.tsx';
@@ -36,11 +37,12 @@ const DIFF_TIPS: Record<number, string> = {
 };
 
 const LEGEND_ITEMS = [
-  { cls: 'sw-camp', label: '出生点' },
-  { cls: 'sw-tree', label: '森林' },
-  { cls: 'sw-open', label: '空地' },
-  { cls: 'sw-water', label: '水域' },
-  { cls: 'sw-high', label: '高地' },
+  { key: 'camp', label: '出生点' },
+  { key: 'tree', label: '森林' },
+  { key: 'open', label: '空地' },
+  { key: 'water', label: '水域' },
+  { key: 'cliff', label: '高地' },
+  { key: 'road', label: '道路' },
 ] as const;
 
 const pick = (patch: Partial<MapSpec>): void => setMapChoice({ ...mapChoice.value, ...patch });
@@ -84,6 +86,7 @@ function Choice({ field }: { field: MapField }): JSX.Element {
 function Preview(): JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null);
   const m = mapChoice.value;
+  const ink = mapInk(m.biome);
   useEffect(() => {
     const freePick = m.spawn === 'pick';
     const hit = getCachedPreview(m);
@@ -102,12 +105,18 @@ function Preview(): JSX.Element {
     <div class="preview-wrap well">
       <canvas ref={ref} id="map-preview" class="preview" aria-label="地图预览" />
       <div class="preview-legend">
-        {LEGEND_ITEMS.map((item) => (
-          <span key={item.cls} class="pleg">
-            <i class={`sw ${item.cls}`} />
-            {item.label}
-          </span>
-        ))}
+        {LEGEND_ITEMS.map(
+          ({ key, label }) =>
+            (m.spawn !== 'pick' || (key !== 'camp' && key !== 'road')) && (
+              <span key={key} class="pleg">
+                <i
+                  class="sw"
+                  style={{ backgroundColor: key === 'camp' ? 'var(--ember)' : `rgb(${ink[key].join(' ')})` }}
+                />
+                {label}
+              </span>
+            ),
+        )}
       </div>
     </div>
   );

@@ -87,6 +87,7 @@ async function mouseGroups(page: Page): Promise<void> {
   await page.keyboard.press('Digit1');
   expect(await ev(page, '__dbg.sel.units.size')).toBe(all);
 
+  await expect(page.locator('#sel .grp h3')).toHaveText('编队 1');
   const [s0x, s0y] = (await soldierPoints(page))[0];
   await page.mouse.dblclick(s0x, s0y);
   const kind = '__dbg.SOL.filter((s) => s.alive && s.def === __dbg.SOL.find((t) => t.alive).def).length';

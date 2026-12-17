@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { expectRealGPU, matchStarted, nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
-import { DEFAULT_MAP } from '../src/data/map.ts';
+import { DEFAULT_MAP, MAP_SIZES } from '../src/data/map.ts';
 import { DEFAULT_RULES } from '../src/data/rules.ts';
 import { select, stage, waveWarning } from './ui-scenes.ts';
 import { classicMap, ev } from './view.ts';
@@ -60,8 +60,26 @@ async function heroPanelFits(page: Page): Promise<void> {
   expect(await ev<number>(page, cut)).toBeLessThanOrEqual(1);
 }
 
+async function expectSquare(page: Page, selector: string): Promise<void> {
+  const map = page.locator(selector);
+  await expect(map).toHaveAttribute('data-n', String(MAP_SIZES[DEFAULT_MAP.size]));
+  const { width, height } = await map.evaluate((el) => ({ width: el.clientWidth, height: el.clientHeight }));
+  expect(Math.abs(width - height)).toBeLessThan(1);
+  await expect(map).toHaveCSS('object-fit', 'contain');
+  const colours = await map.evaluate((canvas: HTMLCanvasElement) => {
+    const { width, height } = canvas;
+    const ctx = canvas.getContext('2d');
+    return new Set(new Uint32Array(ctx?.getImageData(0, 0, width, height).data.buffer ?? new ArrayBuffer(0))).size;
+  });
+  expect(colours).toBeGreaterThan(2);
+}
+
 async function panels(page: Page, shot: Shot): Promise<void> {
   await select(page, '__dbg.SOL.filter((s) => s.alive && !s.def.hero && !s.inside).slice(-12)');
+  const group = page.locator('#sel .grp header');
+  await expect(group).not.toContainText('已选');
+  await expect(group.locator('small')).toHaveCount(0);
+  await expect(group.locator('.tab .num')).toHaveText(['6', '3', '2', '1']);
   await waveWarning(page);
   await shot('3-ops-wave');
   await page.locator('#wave-banner').waitFor({ state: 'detached', timeout: 10_000 });
@@ -70,6 +88,13 @@ async function panels(page: Page, shot: Shot): Promise<void> {
   await select(page, '[__dbg.heroUnit()]');
   await expect(page.locator('#sel .xp')).toHaveCount(1);
   await heroPanelFits(page);
+  for (const pseudo of ['::before', '::after']) {
+    const frame = await page.locator('#console').evaluate((e, part) => {
+      const s = getComputedStyle(e, part);
+      return [s.pointerEvents, s.animationName, s.content];
+    }, pseudo);
+    expect(frame).toEqual(['none', 'none', '""']);
+  }
   await hover(page, '#sel .attr.main');
   await shot('4-hero');
   await select(page, "__dbg.BLD.filter((b) => b.alive && b.def.key === 'tower')", true);
@@ -90,6 +115,7 @@ for (const size of SIZES) {
   test(`ui shots ${size}: launcher tabs and the loading screen`, async ({ browser }) => {
     const { ctx, page, shot, errors } = await openAt(browser, size);
     await page.waitForTimeout(600);
+    await expectSquare(page, '#map-preview');
     for (const tab of TABS) {
       await page.click(`#menu [data-tab="${tab}"]`);
       await shot(`1-launcher-${tab}`);
@@ -100,6 +126,7 @@ for (const size of SIZES) {
       await page.click('#b-start');
     } else await page.evaluate((s) => window.__showLoad?.(s), { ...state, rules: DEFAULT_RULES });
     await expect(page.locator('#map-load')).toBeVisible();
+    await expectSquare(page, '.wload-preview');
     await page.waitForTimeout(GPU ? 180 : 700);
     await shot('2-loading');
     await ctx.close();

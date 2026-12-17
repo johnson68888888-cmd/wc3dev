@@ -14,7 +14,7 @@ import { menuOpen, msg } from '../hud/state.ts';
 import { uiZoom } from '../hud/ui-zoom.ts';
 import { CAM, camFocus, groundAt } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
-import { gBlock, gLevel, MAP, N } from '../world/grid.ts';
+import { CAMP, gBlock, gLevel, HALF, MAP, N } from '../world/grid.ts';
 import { terrainImage } from '../world/terrain-image.ts';
 import { drawCamps, drawSites } from './minimap-camps.ts';
 import {
@@ -77,7 +77,7 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
 export function minimapBase(): void {
   base.width = base.height = N;
   const c = base.getContext('2d') as CanvasRenderingContext2D;
-  c.putImageData(terrainImage(gBlock, gLevel, N, MAP.biome === 'snow'), 0, 0);
+  c.putImageData(terrainImage(gBlock, gLevel, N, MAP, CAMP.x + HALF, CAMP.z + HALF), 0, 0);
   territoryForget(territory);
   fogForget(fog);
 }

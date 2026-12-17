@@ -157,3 +157,12 @@ describe('icons', () => {
     expect(new Set(strokes).size).toBe(3);
   });
 });
+
+it('dawn protection has independent artwork at both densities', () => {
+  const ward = artOf(STATUS.ward.icon);
+  for (const key of ['sheet', 'hd'] as const) {
+    expect(ward?.[key]).toBeTruthy();
+    expect(ward?.[key]).not.toBe(artOf(STATUS.bulwark.icon)?.[key]);
+    expect(ward?.[key]).not.toBe(artOf('leg:dawnplate')?.[key]);
+  }
+});

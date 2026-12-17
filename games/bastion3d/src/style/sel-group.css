@@ -1,4 +1,4 @@
-/* A group in the selection panel (hud/unit-panel.tsx GroupPanel): title, count and kind tabs over the unit grid,
+/* A group in the selection panel (hud/unit-panel.tsx GroupPanel): group number and kind counts over the unit grid,
    the active kind's table at the right; cell rank stars and health; a building's training queue. */
 #sel .grp {
   flex: 1;
@@ -11,11 +11,6 @@
     align-items: baseline;
     gap: 10px;
     margin-bottom: 10px;
-    & small {
-      margin-right: 8px;
-      font-size: 12px;
-      color: var(--bone-dim);
-    }
   }
   & .stats {
     padding-top: 44px;

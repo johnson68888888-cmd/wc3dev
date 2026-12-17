@@ -230,13 +230,6 @@ export const PLACE_VIEW = {
  *  snow biome); marker colours and sizes in minimap pixels; the camera view outline clamps to ± `viewClamp` m. */
 export const MINIMAP = {
   redraw: 0.25,
-  tree: [16, 40, 22],
-  open: [34, 30, 24],
-  water: [22, 44, 62],
-  cliff: [62, 58, 52],
-  snowOpen: [120, 124, 134],
-  snowTree: [36, 54, 48],
-  perLevel: 0.35,
   territory: 'rgba(255,170,80,0.10)',
   /** an enemy faction's spread ground (the horde's rot), where explored */
   rot: 'rgba(110,20,24,0.32)',
