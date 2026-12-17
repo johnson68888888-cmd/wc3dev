@@ -3,7 +3,7 @@
 import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR, SLOT_NAME } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
-import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
+import { MAT_KEYS, MATS, type MatCost, type MatKey, UPGRADE } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import type { HeroKind } from '../data/hero.ts';
 import { type ItemDef, isConsumable } from '../data/items.ts';
@@ -201,14 +201,44 @@ function specialLines(g: Gear): TipLine[] {
   return out;
 }
 
+/** Materials for every upgrade from g's level to the top. */
+function costToTop(g: Gear): MatCost {
+  const sum: Partial<Record<MatKey, number>> = {};
+  for (let u = g.up ?? 0; u < UPGRADE.max; u++)
+    for (const k of MAT_KEYS) sum[k] = (sum[k] ?? 0) + ((UPGRADE.cost[u] as MatCost)[k] ?? 0);
+  return sum;
+}
+
+/** Affix i of g as text; with `next`, also what it becomes after one more upgrade ('攻击 +9 → +10'). */
+function affixLine(g: Gear, i: number, next: boolean): TipLine {
+  const a = g.aff[i];
+  const m = affixMul(g);
+  const up = g.up ?? 0;
+  let text = affixText(a.k, a.v * m);
+  if (next) text += ` → ${affixNum(a.k, (a.v * m * (1 + UPGRADE.step * (up + 1))) / (1 + UPGRADE.step * up))}`;
+  return line(i ? 'affix' : 'stat', text);
+}
+
+/** A cost line: plain when the materials are there, red (need) when not. */
+const costLine = (label: string, c: MatCost): TipLine =>
+  line(MAT_KEYS.every((k) => G.mats[k] >= (c[k] ?? 0)) ? 'cost' : 'need', `${label}：${matCostText(c)}`);
+
+/** Upgrade mode's lines: the next level's cost and the cost to the top, or that g is at the top. */
+function upCosts(g: Gear): TipLine[] {
+  const up = g.up ?? 0;
+  if (up >= UPGRADE.max) return [line('flavour', `已经强化到最高级 +${UPGRADE.max}`)];
+  return [costLine(`强化到 +${up + 1}`, UPGRADE.cost[up]), costLine(`强化到 +${UPGRADE.max} 共需`, costToTop(g))];
+}
+
 /** g's tip: title, quality, base, slot and item level, affixes at their effective value (the main one as the base
  *  stat), special lines, price and `hint` (controls). In play (`play`): its power, and against the gear its slot
- *  holds now unless g is that gear. */
-export function gearTip(g: Gear, hint = '', play = false): ItemTip {
+ *  holds now unless g is that gear. `upgrading` (upgrade mode): each affix after the next level and the costs. */
+export function gearTip(g: Gear, hint = '', play = false, upgrading = false): ItemTip {
+  const next = upgrading && (g.up ?? 0) < UPGRADE.max;
   const lines = [
-    ...g.aff.map((a, i) => line(i ? 'affix' : 'stat', affixText(a.k, a.v * affixMul(g)))),
+    ...g.aff.map((_, i) => affixLine(g, i, next)),
     ...specialLines(g),
-    line('flavour', g.curse ? '穿上即生效' : `穿上即生效 · 出售 ${gearSell(g)} 金`),
+    ...(upgrading ? upCosts(g) : [line('flavour', g.curse ? '穿上即生效' : `穿上即生效 · 出售 ${gearSell(g)} 金`)]),
   ];
   if (hint) lines.push(line('flavour', hint));
   const base = GEAR[g.base];

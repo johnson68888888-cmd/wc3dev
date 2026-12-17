@@ -139,7 +139,8 @@ export function msg(text: string, cls = '', at?: { x: number; z: number }): void
 
 /** What a tip line says, for its colour: base stat, affix, set (on: piece carried / bonus active), legendary or
  *  special effect, socket, curse, flavour (how it works, price, controls). */
-export type TipLineKind = 'stat' | 'affix' | 'set' | 'legend' | 'socket' | 'curse' | 'flavour';
+/** cost / need: a cost the hero can pay / can't pay yet (red). */
+export type TipLineKind = 'stat' | 'affix' | 'set' | 'legend' | 'socket' | 'curse' | 'cost' | 'need' | 'flavour';
 export interface TipLine {
   kind: TipLineKind;
   text: string;
@@ -178,5 +179,12 @@ export interface RichTip {
 }
 /** rich or item: what it shows; anchor: show by this rect; null: the caller moves it with moveTip every frame.
  *  Shown and placed by hud/tooltip.tsx. */
-export type TipState = { live?: () => RichTip; rich?: RichTip; item?: ItemTip; anchor: DOMRect | null };
+/** live / liveItem: read again on every HUD refresh while shown (liveItem null hides the tip). */
+export type TipState = {
+  live?: () => RichTip;
+  rich?: RichTip;
+  item?: ItemTip;
+  liveItem?: () => ItemTip | null;
+  anchor: DOMRect | null;
+};
 export const tip = signal<TipState | null>(null);

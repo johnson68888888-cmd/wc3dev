@@ -28,6 +28,8 @@ import { devourApply, devourCheck } from '../gear/devour.ts';
 import {
   bagSalvageApply,
   bagSalvageCheck,
+  keepApply,
+  keepCheck,
   rerollApply,
   rerollCheck,
   salvageApply,
@@ -103,16 +105,15 @@ type CmdBody =
   | { t: 'pickArea'; min: number }
   | { t: 'reclaim' }
   | { t: 'lootAuto'; q: number }
-  /** the forge at a shop nearby: salvage, upgrade or reroll the gear in a slot */
+  /** the forge on a slot's gear (gearKeep: locks it); salvageBag: the backpack's plain gear at once (SALVAGE_BAG) */
   | { t: 'salvage'; slot: number }
-  /** salvages the backpack's plain gear at once (SALVAGE_BAG) */
   | { t: 'salvageBag'; q: number }
   | { t: 'gearUp'; slot: number }
   | { t: 'reroll'; slot: number }
   | { t: 'socket'; slot: number }
-  /** crafts the hero's artifact at an altar nearby */
+  | { t: 'gearKeep'; slot: number }
+  /** at an altar nearby: craft the hero's artifact; devour feeds a slot's gear to the soul box carried */
   | { t: 'craft' }
-  /** feeds the gear in a slot to the soul box carried, at an altar nearby */
   | { t: 'devour'; slot: number }
   /** lifts a curse at a shop nearby, for gold */
   | { t: 'purify'; slot: number }
@@ -265,6 +266,7 @@ const TABLE: CommandTable<World, Cmd> = {
   craft: { validate: () => craftCheck() || null, apply: craftApply },
   devour: slotCmd(devourCheck, devourApply),
   socket: slotCmd(socketCheck, socketApply),
+  gearKeep: slotCmd(keepCheck, keepApply),
   legacy: {
     validate: (_w, c) => legacyCheck(c.gear, c.tree, c.trial) || null,
     apply: (_w, c) => legacyApply(c.gear, c.tree, c.trial),

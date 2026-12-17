@@ -68,6 +68,7 @@ export function buyApply(key: ItemKey): void {
 export function sellCheck(slot: number): string {
   const it = itemAt(slot);
   if (!it) return why('emptySlot');
+  if (typeof it === 'object' && it.keep) return why('keptGear');
   return typeof it === 'object' && it.curse ? why('cursedSell') : tradeCheck();
 }
 
