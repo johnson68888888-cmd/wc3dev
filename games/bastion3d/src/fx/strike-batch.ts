@@ -5,6 +5,9 @@ import { scene } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
 
 export type Ink = readonly [number, number, number];
+// A forged edge can have a dark core or a sharp facet instead of the usual soft white centre.
+type Stop = readonly [offset: number, r: number, g: number, b: number, opacity: number];
+export type StrokeInk = Ink | readonly [Stop, Stop, Stop, Stop, Stop];
 const max = 7168;
 const pos = new T.BufferAttribute(new Float32Array(max * 5 * 3), 3).setUsage(T.DynamicDrawUsage);
 const rgb = new T.BufferAttribute(new Float32Array(max * 5 * 4), 4).setUsage(T.DynamicDrawUsage);
@@ -33,6 +36,7 @@ scene.add(mesh);
 let rows = 0;
 let used = 0;
 const sides = [-1, -0.25, 0, 0.25, 1];
+const intensity = [0, 0.79, 1, 0.79, 0];
 
 export function ribbonPoint(
   first: boolean,
@@ -42,23 +46,22 @@ export function ribbonPoint(
   dx: number,
   dy: number,
   dz: number,
-  c: Ink,
+  c: StrokeInk,
   alpha: number,
 ): void {
   if (rows >= max) return;
   const base = rows++ * 5;
   for (let j = 0; j < 5; j++) {
     const v = base + j;
-    const f = sides[j];
+    const f = c.length === 5 ? c[j][0] : sides[j];
     pos.setXYZ(v, x + dx * f, y + dy * f, z + dz * f);
-    const hot = j === 2 ? 1 : 0;
-    rgb.setXYZW(
-      v,
-      c[0] + hot * 1.55,
-      c[1] + hot * 1.15,
-      c[2] + hot * 0.85,
-      Math.min(1, alpha * (hot ? 1 : j === 0 || j === 4 ? 0 : 0.79)),
-    );
+    if (c.length === 5) {
+      const band = c[j];
+      rgb.setXYZW(v, band[1], band[2], band[3], Math.min(1, alpha * band[4]));
+    } else {
+      const hot = j === 2 ? 1 : 0;
+      rgb.setXYZW(v, c[0] + hot * 1.55, c[1] + hot * 1.15, c[2] + hot * 0.85, Math.min(1, alpha * intensity[j]));
+    }
     if (first || j === 4) continue;
     indices.setXYZ(used, v - 5, v, v + 1);
     indices.setXYZ(used + 3, v + 1, v - 4, v - 5);

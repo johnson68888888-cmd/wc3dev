@@ -19,6 +19,8 @@ import {
   pow,
   sin,
   uniform,
+  vec3,
+  vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { WET_UNIT } from '../data/weather.ts';
@@ -139,22 +141,26 @@ export function forgeSurface(
   mesh: THREE.Mesh,
   color: THREE.Color,
   weapon: boolean,
-): { m: THREE.MeshStandardMaterial; light: THREE.Vector3; head: THREE.Vector3 } {
+): { m: THREE.MeshStandardMaterial; light: THREE.Vector3; visor: THREE.Matrix4 } {
   const original = mesh.material as THREE.MeshStandardMaterial;
   const m = new THREE.MeshStandardNodeMaterial();
   THREE.MeshStandardMaterial.prototype.copy.call(m, original);
   const light = uniform(new THREE.Vector3());
-  const head = uniform(new THREE.Vector3());
+  const visor = uniform(new THREE.Matrix4());
   const rim = pow(dot(normalView, positionViewDirection).abs().oneMinus(), 2);
-  const p = positionWorld.sub(head);
-  const eyes = p.y.abs().smoothstep(0.012, 0.048).oneMinus().mul(p.xz.length().smoothstep(0.09, 0.19).oneMinus());
+  const p = visor.mul(vec4(positionWorld, 1)).xyz;
+  const d = vec3(p.x.abs().sub(0.038), p.y.mul(2.85), p.z.mul(0.92)).length();
+  const eyes = d.smoothstep(0.008, 0.036).oneMinus();
   const shimmer = sin(positionGeometry.y.mul(12).sub(GU.uTime.mul(5)))
     .mul(0.5)
     .add(0.5)
     .pow(5);
-  const edge = light.x.mul(rim.mul(0.72).add(0.09)).mul(shimmer.mul(light.z).add(1));
-  const armor = rim.mul(light.y).mul(p.y.smoothstep(-0.25, -0.09).oneMinus()).add(eyes.mul(light.z));
+  const edge = light.x.mul(rim.mul(0.68).add(0.052)).mul(shimmer.mul(light.z).add(1));
+  const armor = rim
+    .mul(light.y)
+    .mul(positionWorld.y.sub(light.x).smoothstep(-0.23, -0.1).oneMinus())
+    .add(eyes.mul(light.z));
   m.emissiveNode = materialEmissive.add(uniform(color).mul(weapon ? edge : armor));
   mesh.material = m;
-  return { m: m as unknown as THREE.MeshStandardMaterial, light: light.value, head: head.value };
+  return { m: m as unknown as THREE.MeshStandardMaterial, light: light.value, visor: visor.value };
 }

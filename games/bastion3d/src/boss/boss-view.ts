@@ -12,6 +12,7 @@ import { BOSS_DEF } from '../data/zombies.ts';
 import { fxShock } from '../fx/fx.ts';
 import { FX, fxDust, R } from '../fx/particles.ts';
 import { shapeClips } from '../heroes/clip-motion.ts';
+import { forgeSurface } from '../heroes/hero-mat.ts';
 import { padRig } from '../heroes/rig-pad.ts';
 import { updateBossMeter } from '../hud/boss-meter.ts';
 import { camShake } from '../render/camera.ts';
@@ -79,7 +80,7 @@ class PlagueKingView {
       m.castShadow = true;
       m.receiveShadow = true;
       m.frustumCulled = false;
-      const mat = m.material as THREE.MeshStandardMaterial;
+      const mat = forgeSurface(m, new THREE.Color(0), false).m;
       mat.side = THREE.DoubleSide;
       mat.emissiveIntensity = BOSS_GLB.glow;
       this.mats.push(mat);

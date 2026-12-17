@@ -12,6 +12,7 @@ import {
   openGame,
   watchErrors,
 } from '../../../e2e-utils.ts';
+import { UPGRADE } from '../src/data/forge.ts';
 import { ZSTATE } from '../src/zombies/zombies.ts';
 import { select } from './ui-scenes.ts';
 import { classicMap, ev } from './view.ts';
@@ -55,7 +56,7 @@ test.describe('budget', () => {
 /** New game: 60 buildings in rings around the keep, 30 soldiers and an iron guard, 300 zombies and the boss closing
  *  in (~120 calls). */
 function buildSiege(page: Page): Promise<number> {
-  return page.evaluate(() => {
+  return page.evaluate((rank) => {
     const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;
     D.startGame(1);
     const keys = ['tower', 'house', 'ballista', 'tower', 'house', 'wall', 'wall', 'wall'];
@@ -72,13 +73,15 @@ function buildSiege(page: Page): Promise<number> {
     D.uSpawn('hero', -2, 4);
     D.uSpawn('blademaster', -1, 4);
     D.uSpawn('lichking', 2, 4);
+    // Stress all four cosmetic loadouts together without adding an extra render pass per hero.
+    for (const levels of Object.values(D.G.hero.upgrades)) levels.fill(rank);
     D.uSpawn('ghoul', 3, 4);
     D.uSpawn('ghoul', 3.8, 4.5);
     for (let i = 0; i < 300; i++) D.zSpawn(i % 3, Math.cos(i) * 30, Math.sin(i) * 30, true);
     // the boss shows when bossId names a live zombie; its eye light, in the scene while hidden, recompiles nothing
     D.G.bossId = D.Z.id[D.zSpawn(3, 24, 6, true)] ?? -1;
     return D.BLD.length;
-  });
+  }, UPGRADE.max);
 }
 
 /** The siege's iron guard is the live hero and its ward dome and aura show (they ease in over a few frames); all
@@ -119,7 +122,7 @@ interface SiegeDbg {
   glbHeroState(key: string): { shown: boolean; count: number } | null;
   zSpawn(type: number, x: number, z: number, active: boolean): number;
   BLD: unknown[];
-  G: { bossId: number; hero: { st: { bulwark: number; unbowed: number } } };
+  G: { bossId: number; hero: { upgrades: Record<string, number[]>; st: { bulwark: number; unbowed: number } } };
   Z: { n: number; id: Int32Array };
 }
 

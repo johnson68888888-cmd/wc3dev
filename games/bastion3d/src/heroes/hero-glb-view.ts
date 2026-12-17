@@ -130,19 +130,19 @@ async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
     if (!bone) throw new Error(`${spec.name} GLB has no ${pSpec.bone} bone`);
     const grip = mountProp(propGltfs[i].scene, pSpec);
     if (key === 'blademaster' || key === 'lichking') grip.name = 'sword-edge';
-    if (!grip.name) grip.name = 'forge-edge';
+    else grip.name = i === 0 ? 'forge-edge' : 'forge-shield';
     bone.add(grip);
     props.push({ mats, glow: pSpec.glow });
   }
   base.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(base);
   const n = spec.pool ?? 1;
+  const forge = forgeLook(key, base, body, props[0]?.mats, props[1]?.mats);
   const slots: LoadedSlot[] = [];
   for (let i = 0; i < n; i++) {
     const model = i === 0 ? base : cloneSkinned(base);
     slots.push(makeSlot(model, bodyGltf.animations, spec, i));
   }
-  const forge = forgeLook(key, base, body, props[0]?.mats);
   H[key] = { forge, spec, body, props, restH: box.max.y - box.min.y, slots };
 }
 /** Loads all skinned GLB heroes/summons and their props before warmUp so pipelines compile up front. */
@@ -249,7 +249,8 @@ function visibleFlare(p: LoadedPool): number {
 function endPool(p: LoadedPool, glowDelta: number): void {
   const flare = visibleFlare(p);
   if (flare < 0) return;
-  p.forge(gdt, flare);
+  const anim = p.slots[0].anim;
+  p.forge(gdt, flare, anim.cur !== anim.idx.Die);
   const wind = p.spec.stealth ? bladeWind : 0;
   if (p.spec.stealth) {
     applyStealth(p.body, wind);
