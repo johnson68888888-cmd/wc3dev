@@ -100,7 +100,7 @@ export const STATUS = {
     tip: `受到的伤害降低 ${pct(LEGEND.dawnplate.take)}`,
     kind: 'buff',
     from: LEGEND.dawnplate.name,
-    icon: 'leg:dawnplate',
+    icon: 'status:ward',
     on: 'hero',
     stack: 'set',
     tick: 'late',
