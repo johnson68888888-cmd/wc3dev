@@ -2,9 +2,6 @@
 .gar .slot.empty {
   opacity: 0.6;
 }
-.gar-unit {
-  padding: 3px 3px 8px;
-}
 .gar-out {
   display: inline-flex;
   align-items: center;

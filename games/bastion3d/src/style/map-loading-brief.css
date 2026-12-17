@@ -99,13 +99,16 @@
   font-size: 13px;
   color: var(--faint);
   & span:first-child {
+    flex: none;
     margin-right: 6px;
   }
 }
 .wload-foe {
   display: grid;
   width: 52px;
-  height: 52px;
+  min-width: 0;
+  aspect-ratio: 1;
+  grid-template-columns: minmax(0, 1fr);
   box-sizing: border-box;
   border: 1px solid rgb(from var(--trim) r g b / 0.55);
   background: var(--well);

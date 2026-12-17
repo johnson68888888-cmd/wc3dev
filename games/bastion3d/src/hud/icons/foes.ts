@@ -8,7 +8,9 @@ export const FOE_ICON = {
   walker: { d: `${SKULL} M11 22 V19.5 M15 22 V19.5 ${o(10, 12.5, 1.6)} ${o(16, 12.5, 1.6)}`, f: SKULL, c: 'blood' },
   runner: { d: `${SKULL} M4 9 L8 12 M22 9 L18 12 ${o(10, 13, 1.8)} ${o(16, 13, 1.8)}`, f: SKULL, c: 'blood' },
   fat: { d: `${o(13, 14, 9)} ${o(9, 11, 2)} ${o(17, 11, 2)} M9 18 Q13 15 17 18`, f: o(13, 14, 9), c: 'wood' },
-  boss: {
+  coat: { d: `${SKULL} M3 9 H23 M6 9 L7 2 H19 L20 9`, f: SKULL, c: 'bone' },
+  father: { d: `${SKULL} M4 2 L7 8 M22 2 L19 8 M4 9 L1 18 M22 9 L25 18`, f: SKULL, c: 'blood' },
+  king: {
     d: `${SKULL} M5 8 L2 2 L9 6 M21 8 L24 2 L17 6 M10 5 L13 2 L16 5`,
     f: SKULL,
     c: 'ember',

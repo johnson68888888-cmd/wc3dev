@@ -228,7 +228,7 @@ function hordeEntries(): RuleEntry[] {
     ),
     entry(
       'horde',
-      'foe:boss',
+      'foe:king',
       '尸王三阶段',
       `${Math.round(BOSS_PHASE.p2Hp * 100)}% 召唤冲锋 · ${Math.round(BOSS_PHASE.p3Hp * 100)}% 狂暴新星`,
       `尸王血量降至 ${Math.round(BOSS_PHASE.p2Hp * 100)}% 进入二阶段召唤 ${BOSS_PHASE.p2Guards} 只暗夜精锐并解锁裂地冲锋；` +

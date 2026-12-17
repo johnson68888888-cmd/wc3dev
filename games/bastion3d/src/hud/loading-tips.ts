@@ -70,7 +70,7 @@ const LOADING_TIPS: readonly LoadingTip[] = [
     body: '重甲卫士手持盾剑抵挡前排撕咬，配合后排游侠、狙击手与火盆视野，可在黑夜尸潮中稳如磐石。',
   },
   {
-    icon: 'foe:boss',
+    icon: 'foe:king',
     title: '终局之战 · 尸潮总攻',
     body: '最终波会唤醒全图沉睡的亡灵。地狱难度第 9 波迎战尸王，第 12 波迎战哀恸天父。提前修好城墙，备足消耗品。',
   },

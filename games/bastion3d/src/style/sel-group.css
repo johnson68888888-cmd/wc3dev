@@ -46,7 +46,7 @@
 }
 .ugrid .u {
   position: relative;
-  padding: 3px 3px 8px;
+  padding: 1px;
   border: 1px solid rgb(from var(--trim) r g b / 0.35);
   background: var(--well);
   /* the cell's own ground and edge outrank .bev's hover: it brightens its edge instead */

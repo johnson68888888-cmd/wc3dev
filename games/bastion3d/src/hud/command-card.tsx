@@ -56,7 +56,7 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
       {...tipHandlers(() => cmdTip(c))}
     >
       {c.key && <span class="k">{c.key}</span>}
-      <Icon name={c.icon} frame={c.act === 'train' ? 'unit' : undefined} />
+      <Icon name={c.icon} />
       {(c.sweep || c.act === 'cast') && (
         <CooldownSweep key={c.icon} left={c.sweep?.left ?? 0} total={c.sweep?.total ?? 0} skill={c.act === 'cast'} />
       )}

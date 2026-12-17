@@ -22,7 +22,8 @@ export function crowdVariant(type: number, rank: number, roll: number): number {
   return named >= 0 ? named : ZVAR_COMMON[type] > 1 && roll > 0.5 ? 1 : 0;
 }
 
-export function foeModel(type: number, rank: number, roll: number): string {
+type FoeModel = (typeof CROWD_LOOKS)[number][number] | 'king' | 'father';
+export function foeModel(type: number, rank: number, roll: number): FoeModel {
   if (type === ZTYPE.boss) return 'king';
   if (rank === ZRANK.father) return 'father';
   return CROWD_LOOKS[type][crowdVariant(type, rank, roll)];

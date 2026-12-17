@@ -48,8 +48,8 @@ rules gets changed. Detail rules (read the ones the change touches):
 ### Bastion3d artwork
 
 Use Tripo first for new game images. Choose the best suitable settings for visual quality, even when they cost
-more credits. For portraits of existing buildings, use the approved Tripo designs and keep the command icon and
-portrait in sync.
+more credits. For static portraits, use the original approved images that went into the models. Keep each
+portrait consistent across selection, groups, recruitment, queues, garrisons, hero shortcuts and boss bars.
 
 ### Bastion3d character generation
 

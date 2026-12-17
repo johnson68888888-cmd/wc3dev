@@ -9,7 +9,7 @@ import { FATHER } from '../data/father.ts';
 import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { RANKS, type UnitDef } from '../data/units.ts';
-import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { ZRANK, ZT } from '../data/zombies.ts';
 import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../input/selection.ts';
 import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
@@ -257,27 +257,15 @@ function zombieName(i: number): string {
   return `${t}${r === ZRANK.leader ? '首领' : ''}（${CAMPS.tiers[c.tier].name}）`;
 }
 
-/** Distinct monster portrait icon by zombie type and rank. */
-function zombiePortrait(type: number, rank: number): IconName {
-  if (type === ZTYPE.boss) return 'foe:boss';
-  if (rank === ZRANK.father || rank === ZRANK.champion) return 'foe:champion';
-  if (rank === ZRANK.elite) return 'foe:elite';
-  if (rank === ZRANK.bloat) return 'foe:bloat';
-  if (rank === ZRANK.ram) return 'foe:ram';
-  if (rank === ZRANK.leader) return 'foe:leader';
-  if (type === ZTYPE.runner) return 'foe:runner';
-  if (type === ZTYPE.fat) return 'foe:fat';
-  return 'foe:walker';
-}
-
 /** A selected zombie: looked at only, it takes no orders. */
 function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const i = selZombieRow(r);
   if (i < 0) return null;
+  const model = foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
   return (
     <SelCard
-      icon={zombiePortrait(Z.type[i], Z.rank[i])}
-      model={foeModel(Z.type[i], Z.rank[i], Z.vr[i])}
+      icon={`foe:${model}`}
+      model={model}
       foe
       name={zombieName(i)}
       main={

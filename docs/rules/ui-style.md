@@ -120,7 +120,8 @@ progress; do not fill it with text.
 
 ## Command buttons (new 2026-12-17; plan and choices: `games/bastion3d/design/ui-revamp.md`)
 
-- Use a square 4 × 4 grid. Painted skills and buildings fill each socket to the inner rim, with no second frame.
+- Use a square 4 × 4 grid. Painted skills, buildings and unit portraits fill each socket to the inner rim.
+- Use the approved model reference art for static portraits. If missing, use the same model as the live portrait.
 - No visible scrollbars in the game. Wrap descriptions within the panel. Long lists keep wheel and keyboard access.
 - A button shows its icon, the hotkey cap (top-left) and small state marks only; names, costs and seconds-as-words
   live in the tooltip. Nothing on a button may squeeze the icon or spill over its edge.

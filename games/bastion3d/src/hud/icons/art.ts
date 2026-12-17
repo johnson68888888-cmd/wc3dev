@@ -8,9 +8,8 @@ import iconsSkillsExtraHd from '../../assets/icons/2x/icons-skills-extra.webp';
 import iconsStonesStatusHd from '../../assets/icons/2x/icons-stones-status.webp';
 import itemsBasicHd from '../../assets/icons/2x/items-basic.webp';
 import itemsRareHd from '../../assets/icons/2x/items-rare.webp';
-import portraitsAlliesHd from '../../assets/icons/2x/portraits-allies.webp';
 import portraitsBuildingsHd from '../../assets/icons/2x/portraits-buildings.webp';
-import portraitsMonstersHd from '../../assets/icons/2x/portraits-monsters.webp';
+import portraitsUnitsHd from '../../assets/icons/2x/portraits-units.webp';
 import regaliaHd from '../../assets/icons/2x/regalia.webp';
 import relicsHd from '../../assets/icons/2x/relics.webp';
 import signaturesHd from '../../assets/icons/2x/signatures.webp';
@@ -25,9 +24,8 @@ import iconsSkillsExtra from '../../assets/icons/icons-skills-extra.webp';
 import iconsStonesStatus from '../../assets/icons/icons-stones-status.webp';
 import itemsBasic from '../../assets/icons/items-basic.webp';
 import itemsRare from '../../assets/icons/items-rare.webp';
-import portraitsAllies from '../../assets/icons/portraits-allies.webp';
 import portraitsBuildings from '../../assets/icons/portraits-buildings.webp';
-import portraitsMonsters from '../../assets/icons/portraits-monsters.webp';
+import portraitsUnits from '../../assets/icons/portraits-units.webp';
 import regalia from '../../assets/icons/regalia.webp';
 import relics from '../../assets/icons/relics.webp';
 import signatures from '../../assets/icons/signatures.webp';
@@ -60,24 +58,11 @@ const grid = (
   }
   return out;
 };
-const ALLIES = grid([portraitsAllies, portraitsAlliesHd], 3, 2, [
-  'hero',
-  'iron',
-  'ranger',
-  'sniper',
-  'guardsman',
-  'firebearer',
-]);
-const MONSTERS = grid([portraitsMonsters, portraitsMonstersHd], 3, 3, [
-  'foe:walker',
-  'foe:runner',
-  'foe:fat',
-  'foe:boss',
-  'foe:elite',
-  'foe:champion',
-  'foe:bloat',
-  'foe:ram',
-  'foe:leader',
+const UNITS = grid([portraitsUnits, portraitsUnitsHd], 5, 4, [
+  ...'hero iron blademaster lichking ranger'.split(' '),
+  ...'sniper guardsman firebearer ghoul foe:walker'.split(' '),
+  ...'foe:coat foe:runner foe:fat foe:bloat foe:ram'.split(' '),
+  ...'foe:elite foe:champion foe:leader foe:father foe:king'.split(' '),
 ]);
 const BUILDINGS = grid([portraitsBuildings, portraitsBuildingsHd], 7, 3, [
   ...'cc house saw wall swall tower ballista'.split(' '),
@@ -166,8 +151,8 @@ const SKILLS_EXTRA = grid([iconsSkillsExtra, iconsSkillsExtraHd], 4, 4, [
   'stat:garrison',
 ]);
 const LICH = grid([iconsLich, iconsLichHd], 3, 3, [
-  'lichking',
-  'ghoul',
+  '', // portraits now come from the same GLBs as the selection panel
+  '',
   'frostnova',
   'raiseghoul',
   'frostmourne',
@@ -177,9 +162,8 @@ const LICH = grid([iconsLich, iconsLichHd], 3, 3, [
   'art:lichking',
 ]);
 const ART: Readonly<Record<string, ArtTile>> = {
-  ...ALLIES,
-  ...MONSTERS,
-  zombie: MONSTERS['foe:walker'],
+  ...UNITS,
+  zombie: UNITS['foe:walker'],
   ...BUILDINGS,
   ...ITEMS_BASIC,
   ...ITEMS_RARE,
@@ -202,7 +186,7 @@ const ART: Readonly<Record<string, ArtTile>> = {
     'critstrike',
     'bloodlust',
     'bladestorm',
-    'blademaster',
+    '',
     'art:blademaster',
     'status:haste',
   ]),

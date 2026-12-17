@@ -5,6 +5,7 @@ import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { type LoadScreenState, loadScreen } from '../app/engine-bridge.ts';
 import { BLOAT } from '../data/bloat.ts';
+import { FATHER } from '../data/father.ts';
 import { DIFFICULTIES, HELL } from '../data/game.ts';
 import { MAP_CHOICES, MAP_SIZES, type MapSpec } from '../data/map.ts';
 import { findMapPreset } from '../data/map-presets.ts';
@@ -56,7 +57,7 @@ function MapPreviewPlaque({ map }: { map?: MapSpec }): JSX.Element {
 }
 
 /** The zombie kinds a match of `waves` waves meets, in the order they show up. */
-function hordeOf(waves: number): { icon: IconName; name: string }[] {
+function hordeOf(waves: number, hell: boolean): { icon: IconName; name: string }[] {
   const out: { icon: IconName; name: string }[] = [
     { icon: 'foe:walker', name: ZT[ZTYPE.walker].name },
     { icon: 'foe:runner', name: ZT[ZTYPE.runner].name },
@@ -64,16 +65,17 @@ function hordeOf(waves: number): { icon: IconName; name: string }[] {
   ];
   if (waves >= BLOAT.from) out.push({ icon: 'foe:bloat', name: BLOAT.name });
   if (waves >= RAM.from) out.push({ icon: 'foe:ram', name: RAM.name });
-  out.push({ icon: 'foe:boss', name: ZT[ZTYPE.boss].name });
+  out.push({ icon: 'foe:king', name: ZT[ZTYPE.boss].name });
+  if (hell) out.push({ icon: 'foe:father', name: FATHER.name });
   return out;
 }
 
-function Horde({ rules }: { rules?: GameRules }): JSX.Element | null {
+function Horde({ rules, diff }: { rules?: GameRules; diff?: number }): JSX.Element | null {
   if (!rules) return null;
   return (
     <div class="wload-horde">
       <span>本图尸群</span>
-      {hordeOf(rules.waves).map((h) => (
+      {hordeOf(rules.waves, diff === HELL.v).map((h) => (
         <span key={h.icon} class="wload-foe" {...tipHandlers(tipOf(h.name))}>
           <Icon name={h.icon} />
         </span>
@@ -183,7 +185,7 @@ export function MapLoadingScreen(): JSX.Element | null {
           </header>
           <MapPreviewPlaque map={state.map} />
           <BriefFacts map={state.map} diff={state.diff} rules={state.rules} />
-          <Horde rules={state.rules} />
+          <Horde rules={state.rules} diff={state.diff} />
         </aside>
         <LoadingBar progress={state.progress} stage={state.stage} />
       </div>

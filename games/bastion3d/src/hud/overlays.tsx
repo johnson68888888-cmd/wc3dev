@@ -34,7 +34,7 @@ export function BossBar(): JSX.Element {
         </div>
       )}
       <div class="boss-head">
-        <Icon name="foe:boss" frame="enemy" />
+        <Icon name={fatherShown.value ? 'foe:father' : 'foe:king'} frame="enemy" />
         <div class="name">{bossLabel()}</div>
       </div>
       <div class="bar">

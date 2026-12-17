@@ -9,6 +9,7 @@ import { JEWEL_KEYS } from '../../data/forge.ts';
 import { HEROES } from '../../data/hero.ts';
 import { SHOP_ORDER } from '../../data/items.ts';
 import { LEGEND_KEYS } from '../../data/legend.ts';
+import { PORTRAITS } from '../../data/portraits.ts';
 import { SET_KEYS } from '../../data/sets.ts';
 import { SKILL_KEYS } from '../../data/skills.ts';
 import { STATUS, STATUS_KEYS } from '../../data/status.ts';
@@ -63,6 +64,16 @@ function render(p: IconProps): VNode[] {
   expand(Icon(p), out);
   return out;
 }
+
+it('maps every live model to its own static bust in both portrait sheets', () => {
+  const tiles = Object.keys(PORTRAITS).map((model) => artOf(Object.hasOwn(UDEF, model) ? model : `foe:${model}`));
+  for (const res of ['sheet', 'hd'] as const) {
+    const sheet = tiles[0]?.[res];
+    expect(sheet).toBeTruthy();
+    expect(tiles.every((tile) => tile?.[res] === sheet)).toBe(true);
+    expect(new Set(tiles.map((tile) => `${tile?.row}/${tile?.col}`)).size).toBe(tiles.length);
+  }
+});
 
 it('each building owns a unique portrait in both atlas resolutions', () => {
   for (const name of Object.keys(BDEF)) {
