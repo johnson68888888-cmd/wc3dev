@@ -1,0 +1,58 @@
+/* Dawn actions, backpack alert and the gear improvement mark. */
+.inv .prepare {
+  font: inherit;
+  color: var(--gold);
+  cursor: pointer;
+  padding: 0;
+}
+.prepare.lit {
+  animation: day-glow 1.35s ease-in-out infinite alternate;
+}
+@keyframes day-glow {
+  from {
+    text-shadow: 0 0 3px #efad32;
+  }
+  to {
+    color: white;
+    text-shadow: 0 0 9px #ffbb44;
+    box-shadow: 0 0 10px #ffbd60;
+  }
+}
+.workshop.ready-row {
+  width: min(665px, 88vw);
+  grid-template-columns: auto repeat(4, auto);
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  & strong {
+    margin-right: 3px;
+  }
+  & small {
+    display: block;
+    color: var(--bone-dim);
+    margin-top: 3px;
+  }
+  & button:disabled {
+    opacity: 0.62;
+  }
+}
+.slot .upgrade-arrow {
+  position: absolute;
+  right: 0;
+  top: 0;
+  color: #a3ff76;
+  font: bold 16px / 1 var(--f-body);
+  background: #142314e8;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+  z-index: 2;
+}
+@media (max-width: 850px) {
+  .workshop.ready-row {
+    grid-template-columns: 1fr 1fr;
+    width: min(360px, 80vw);
+  }
+  .ready-row strong {
+    grid-column: 1 / -1;
+  }
+}

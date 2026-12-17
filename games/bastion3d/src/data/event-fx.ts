@@ -190,7 +190,7 @@ export const LOOT_FX = [
   { thump: 0.06 },
   { thump: 0.08, sparks: [0.3, 6, 1.5] },
   { thump: 0.1, sparks: [0.5, 14, 2.5], flash: [1, 12] },
-  { thump: 0.25, sparks: [0.8, 26, 4], flash: [1.5, 30], shock: [1.4, true] },
+  { sound: 'bell', thump: 0.25, sparks: [0.8, 26, 4], flash: [1.5, 30], shock: [1.4, true] },
   { sparks: [1, 60, 7], flash: [2, 80], shock: [2.4, true], sound: 'horn', shake: 0.25 },
 ] as const satisfies readonly FxRecipe[];
 /** Drops of quality `from` (data/quality.ts) and better, and set pieces, get a banner across the screen and a flash in

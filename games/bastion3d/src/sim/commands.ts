@@ -88,7 +88,7 @@ type CmdBody =
   | { t: 'use'; slot: number }
   | { t: 'moveItem'; from: number; to: number }
   | ({ t: 'wish' } & WishOrder)
-  | { t: 'sortBag' }
+  | { t: 'sortBag'; gain?: boolean }
   | { t: 'dropItem'; slot: number }
   | { t: 'pickup'; drop: DropId }
   | { t: 'pickArea'; min: number }
@@ -240,7 +240,7 @@ const TABLE: CommandTable<World, Cmd> = {
   },
   sortBag: {
     validate: () => (heroUnit() ? null : why('noHero')),
-    apply: () => sortBag(G.hero.items, G.hero.counts),
+    apply: (_w, c) => sortBag(G.hero.items, G.hero.counts, c.gain),
   },
   dropItem: slotCmd(dropCheck, dropApply),
   pickup: { validate: (_w, c) => pickupCheck(c.drop) || null, apply: (_w, c) => pickupApply(c.drop) },

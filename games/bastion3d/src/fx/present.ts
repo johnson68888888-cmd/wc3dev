@@ -15,6 +15,7 @@ import { HELL } from '../data/game.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { ELITE } from '../data/night.ts';
+import { Q } from '../data/quality.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
@@ -149,6 +150,7 @@ ON[E.itemPick] = (x, _y, z, _q, slot) => {
   play(EVENT_FX.lootPick, x, 0, z);
   const it = G.hero.items[slot];
   if (typeof it !== 'object' || !it) return;
+  if (it.q === Q.orange) lootAnnounce(it);
   const set = it.set ? `（${SETS[it.set].name} ${setPieces(it.set)}/${SETS[it.set].pieces.length}）` : '';
   msg(`拾取了${gearName(it)}${set}`, set ? 'good' : '');
   if (!SESSION.replay) for (const page of codexSeen()) msg(`图鉴「${page}」集齐！传承碎片 +${CODEX.reward}`, 'good');

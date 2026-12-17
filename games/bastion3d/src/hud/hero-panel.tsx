@@ -9,7 +9,7 @@ import { JEWEL_KEYS, MAT_KEYS, MATS } from '../data/forge.ts';
 import { BAG0, HERO, POT0 } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
-import { gearName, gearVer, upTier } from '../gear/gear.ts';
+import { gearName, gearVer } from '../gear/gear.ts';
 import { equipTarget } from '../gear/pickup.ts';
 import { effective, track } from '../gear/upgrade.ts';
 import { activeGhouls } from '../heroes/ghouls.ts';
@@ -17,7 +17,7 @@ import type { Carried } from '../heroes/hero.ts';
 import { shopAt } from '../input/picking.ts';
 import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
-import { heroPower } from '../units/power.ts';
+import { gearGain, heroPower } from '../units/power.ts';
 import { regenBreakdown } from '../units/stat-breakdown.ts';
 import type { Soldier } from '../units/units.ts';
 import { dropItem, moveItemTo, sellItem, sortHeroBag, useItem } from './actions.ts';
@@ -32,13 +32,14 @@ import { Icon } from './icons/icon.tsx';
 import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-drag.ts';
 import { MaterialShelf } from './material-shelf.tsx';
 import { Act, HpLine, ManaLine } from './parts.tsx';
+import { ReadyButton, UpLabel } from './ready-panel.tsx';
 import { CombatCol, SelCard, type StatRow } from './sel-card.tsx';
 import { soldierCombat } from './sel-stats.ts';
 import { forgeClick, holdStart, holdStop, holdSwallow, keepItem, slotHover, wearBetter } from './slot-quick.ts';
 import { Smith } from './smith.tsx';
 import { forgeMode, heldItem } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
-import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
+import { hideTip } from './tooltip.tsx';
 import { WishButton } from './wish-panel.tsx';
 import { Workshop } from './workshop.tsx';
 
@@ -125,6 +126,7 @@ function slotCls(i: number, k: Carried | null): string {
 // n, left and ver are props, not all read inside: Slot reads signals, so @preact/signals skips it when its props are
 // unchanged; ver (gearVer) changes with every in-place change to the gear (upgrade, reroll, gem, lock)
 function Slot({
+  better,
   k,
   i,
   n,
@@ -136,6 +138,7 @@ function Slot({
   n: number;
   left: number;
   total: number;
+  better: boolean;
   ver: string;
 }): JSX.Element {
   const cls = slotCls(i, k);
@@ -169,20 +172,15 @@ function Slot({
       {k ? <Icon {...carriedIcon(k, n)} /> : i < BAG0 && <span class="ph">{SLOT_NAME[GEAR_SLOTS[i]]}</span>}
       {gear && !bag && <span class="ilv num">{gear.lv}</span>}
       {i < BAG0 && track()[i] > 0 ? <UpLabel up={track()[i]} active={gear ? effective(gear) : track()[i]} /> : null}
+      {better && (
+        <b class="upgrade-arrow" title="可提升">
+          ↑
+        </b>
+      )}
       {gear?.keep && <i class="lock" />}
       {hk && <kbd class="hk">{hk}</kbd>}
       <CooldownSweep left={left} total={total} />
     </Act>
-  );
-}
-
-/** A gear's forge upgrade, bottom left of its slot, coloured and glowing by upTier; it pops when the level rises. */
-function UpLabel({ up, active }: { up: number; active: number }): JSX.Element {
-  return (
-    <span key={up} class="upl num" data-t={upTier(up)}>
-      +{active}
-      {active < up && <small>/{up}</small>}
-    </span>
   );
 }
 
@@ -192,7 +190,18 @@ function renderSlots(from: number, to: number): JSX.Element[] {
     const k = G.hero.items[i] ?? null;
     const [left, total] = itemCd(k);
     const ver = typeof k === 'object' && k ? gearVer(k) : String(track()[i] ?? 0);
-    out.push(<Slot key={i} k={k} i={i} n={G.hero.counts[i] ?? 0} left={left} total={total} ver={ver} />);
+    out.push(
+      <Slot
+        better={i >= BAG0 && !!k && typeof k === 'object' && gearGain(k) > 0}
+        key={i}
+        k={k}
+        i={i}
+        n={G.hero.counts[i] ?? 0}
+        left={left}
+        total={total}
+        ver={ver}
+      />,
+    );
   }
   return out;
 }
@@ -215,9 +224,7 @@ function Inventory(): JSX.Element {
       {renderForgeBar()}
       <div class="inv-act">{renderSlots(0, BAG0)}</div>
       <div class="inv-head bag-head">
-        <span class="bag-name" {...tipHandlers(tipOf('背包', undefined, () => ['只存放装备，不提供属性和套装效果']))}>
-          背包
-        </span>
+        <ReadyButton />
         <WishButton />
         {renderBagSalvage()}
       </div>

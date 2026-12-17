@@ -3,9 +3,15 @@
 
 import { BAG0, POT0 } from '../data/hero.ts';
 import type { Gear } from '../gear/gear.ts';
+import { gearGain } from '../units/power.ts';
 import { type Carried, ITEM_KEYS, stackOf } from './hero.ts';
 
-function sortRange(items: Array<Carried | null>, counts: number[], start: number, end: number): void {
+function orderGear(gear: Array<[Gear, number]>, gain: boolean): void {
+  const score = new Map<Gear, number>();
+  if (gain) for (const [g] of gear) score.set(g, gearGain(g));
+  gear.sort((a, b) => (score.get(b[0]) ?? 0) - (score.get(a[0]) ?? 0) || b[0].q - a[0].q || b[0].lv - a[0].lv);
+}
+function sortRange(items: Array<Carried | null>, counts: number[], start: number, end: number, gain = false): void {
   const total = new Map<string, number>();
   const gear: Array<[Gear, number]> = [];
   for (let s = start; s < end; s++) {
@@ -14,7 +20,7 @@ function sortRange(items: Array<Carried | null>, counts: number[], start: number
     if (typeof it === 'string') total.set(it, (total.get(it) ?? 0) + counts[s]);
     else gear.push([it, counts[s]]);
   }
-  gear.sort((a, b) => b[0].q - a[0].q || b[0].lv - a[0].lv);
+  orderGear(gear, gain);
   const out: Array<[Carried, number]> = [];
   for (const k of ITEM_KEYS) {
     let left = total.get(k) ?? 0;
@@ -33,7 +39,7 @@ function sortRange(items: Array<Carried | null>, counts: number[], start: number
 }
 
 /** Rearranges the backpack and the consumable bar in place; nothing crosses between them or into equipment. */
-export function sortBag(items: Array<Carried | null>, counts: number[]): void {
-  sortRange(items, counts, BAG0, POT0);
+export function sortBag(items: Array<Carried | null>, counts: number[], gain = false): void {
+  sortRange(items, counts, BAG0, POT0, gain);
   sortRange(items, counts, POT0, items.length);
 }
