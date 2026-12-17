@@ -4,7 +4,7 @@ import { REDUCED } from '../app/env.ts';
 import { clockAt } from '../audio/sound-at.ts';
 import { KNELL, TIME_BREAK as T } from '../data/father.ts';
 import { camera } from '../render/render.ts';
-import { timeClip, timeGround, timeLens } from '../render/time-grade.ts';
+import { timeClip, timeEye, timeLens, timeOrigin } from '../render/time-grade.ts';
 import { groundY } from '../world/heights.ts';
 import { inSight } from '../world/vision.ts';
 import { RITE } from './ritual-batch.ts';
@@ -37,7 +37,8 @@ function focus(x: number, y: number, z: number, age: number): void {
   const drain = clamp((age + T.lock + 0.33) / 0.33) * clamp(1 - age / T.return);
   const snap = age < 0 ? 0 : clamp(1 - age / T.split) ** 2;
   timeLens.value.set(x, z, drain, snap);
-  timeGround.value = y;
+  timeOrigin.value.set(0.5 + 0.5 * point.x, 0.5 - 0.5 * point.y, y);
+  timeEye.value.set(camera.position.x, camera.position.y, camera.position.z, age + T.lock);
   timeClip.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
 }
 // Each chip follows a distinct orbit. At lock all trajectories become constant until the fracture.
@@ -70,22 +71,48 @@ function glass(x: number, y: number, z: number, turn: number, age: number, k: nu
     if (i % 5 === 0) RITE.star.face(px, py, pz, w * 3, 0.78 * k, TONE.sun);
   }
 }
-function spires(x: number, z: number, yaw: number, age: number, k: number): void {
-  const crash = clamp((age + 0.093) * 10.8) ** 2;
-  const collapse = clamp(age * 1.48);
-  const fade = 1 - collapse ** 2;
+// Torn strips of the escapement rise along the dome, hang motionless and burst out on the toll.
+function escapement(x: number, y: number, z: number, yaw: number, turn: number, age: number, k: number): void {
+  const flight = clamp(age / 0.54);
+  const burst = 1 - (1 - flight) ** 3;
+  const fade = k * (1 - flight) ** 2;
+  const glint = clamp(1 - Math.abs(age + T.lock) * 7);
+  const spin = yaw + turn * 1.87 - burst * 0.53;
   for (let j = 0; j < 12; j++) {
-    const angle = yaw + (j * Math.PI) / 6;
-    const step = clamp((age + 1.39 - j * 0.037) * 2.3);
-    const scale = step * fade;
-    const rad = reach * (0.96 - 0.33 * crash);
-    const px = x + Math.sin(angle) * rad;
-    const pz = z + Math.cos(angle) * rad;
-    const g = groundY(px, pz);
-    const h = (j % 3 === 0 ? 3.66 : 1.75 + 0.51 * Math.sin(j * 1.9)) * scale;
-    RITE.fang.stand(px, g - 0.115, pz, 0.37 * scale, h, k, TONE.ichor, angle, 0.19 - 0.83 * crash, 0.1);
-    RITE.fang.stand(px, g, pz, 0.17 * scale, h * 0.86, scale, TONE.gilt, angle, 0.31 - 0.91 * crash, -0.18);
-    RITE.star.face(px, g + 0.19, pz, 0.43 * scale, k, TONE.ichor);
+    const phase = j * 2.39996;
+    const a = spin + (j * Math.PI) / 6;
+    const len = 0.36 + 0.28 * Math.sin(phase) ** 2;
+    const lift = (0.61 + 0.53 * Math.cos(phase)) * (0.3 + k * 0.7);
+    for (let i = 0; i <= 12; i++) {
+      const u = i / 12;
+      const t = a - u * len;
+      const arc = lift * (1 - 0.88 * u);
+      const r = reach * (Math.cos(arc) + 0.83 * burst) * (0.79 + 0.21 * k);
+      const px = x + Math.sin(t) * r;
+      const pz = z + Math.cos(t) * r;
+      const py = y + 0.1 + reach * Math.sin(arc) + burst * (lift + 0.42);
+      const w = (0.017 + 0.032 * (j % 3) + glint * 0.03) * (1 - u) ** 0.7;
+      ribbonPoint(i === 0, px, py, pz, Math.sin(t) * w, w * 0.8, Math.cos(t) * w, j % 4 ? CHAR.gold : white, fade);
+      if (i === 0) RITE.star.face(px, py, pz, 0.25 + 0.37 * glint, fade, TONE.sun);
+    }
+  }
+}
+function ticks(x: number, z: number, yaw: number, turn: number, age: number, k: number): void {
+  const split = clamp(age * 4);
+  const fade = k * (1 - split);
+  for (let j = 0; j < 60; j++) {
+    const a = yaw + (j * Math.PI) / 30 + turn * 1.87;
+    const r = reach * (0.985 + 0.36 * split);
+    const s = Math.sin(a);
+    const c = Math.cos(a);
+    const px = x + s * r;
+    const pz = z + c * r;
+    const y = groundY(px, pz) + 0.136 + split;
+    const big = j % 5 === 0;
+    const h = (big ? 0.43 : 0.144) * fade;
+    const w = (big ? 0.066 : 0.033) * fade;
+    ribbonPoint(true, px, y, pz, c * w, 0, -s * w, white, fade);
+    ribbonPoint(false, px - s * h, y + h * 0.27, pz - c * h, c * w * 0.52, 0, -s * w * 0.52, CHAR.gold, fade);
   }
 }
 function incisions(x: number, y: number, z: number, age: number): void {
@@ -143,15 +170,16 @@ export function midnight(x: number, z: number, yaw: number, age: number): void {
   const fracture = clamp(Math.max(0, age) / 0.28);
   const dial = k * (1 - fracture) ** 2;
   if (dial > 0.002) {
-    const size = 3.26 * (0.34 + 0.66 * k) * (1 + fracture * 0.68);
+    const size = 2.96 * (0.34 + 0.66 * k) * (1 + fracture * 0.68);
     // When orbiting close to the caster, the separate target dial can pass directly through the lens.
-    const top = y + 2.54 + 2.12 * k;
+    const top = y + 2.54 + 2.68 * k;
     const depth = -point.set(x, top, z).applyMatrix4(camera.matrixWorldInverse).z;
     const clear = clamp((depth / size - 0.78) * 0.86);
     RITE.veil.face(x, top, z, size, 0.84 * dial * clear, 0.001 + turn * 10.7);
   }
   glass(x, y, z, turn * 3.65, age, k);
-  if (age < 0.68) spires(x, z, yaw, age, k);
+  if (age < 0.54) escapement(x, y, z, yaw, turn, age, k);
+  if (age < 0.25) ticks(x, z, yaw, turn, age, k);
   if (age >= -0.31) incisions(x, y, z, age);
   if (age >= 0) toll(x, y, z, age);
 }

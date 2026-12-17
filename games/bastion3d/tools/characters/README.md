@@ -167,4 +167,6 @@ and inputs.json in its parent. Install the reviewed bodies including horde-hero.
 Rebuild the preview to include the installed heroes. Verify the four crowd clips, skills, pause and contact,
 then rerun step 7. For 19C the normal Attack is the first spell. Ribs, Harvest and Knell occupy three extra
 animation slots after the four base poses. Run zombies/father.test.ts to check release times and compare
-hand, chest and wing positions with the shipped rig. Keep the original plague king installed separately.
+hand, chest and wing positions with the shipped rig. For Harvest, sample the skinned claws at keys and between
+keys. Each claw should stay on its own side of the ruby and clear the breastplate. Check the gather and
+return from the front and side. Keep the original plague king installed separately.

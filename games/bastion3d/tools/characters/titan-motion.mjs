@@ -124,21 +124,25 @@ function armHeight(ribs, knell, lead, charge, drive) {
     ? (0.43 + 1.22 * lead) * charge + (0.67 - 0.45 * lead) * drive
     : knell
       ? 1.75 * charge + 1.02 * drive
-      : 0.86 * charge + 0.32 * drive;
+      : 0.86 * charge + 0.08 * drive;
 
   return height;
 }
 function mantleCast(turn, side, s, { charge, drive, spread, ribs, knell, harvest, sway }) {
   const lead = s < 0 ? 1 : 0;
   const height = armHeight(ribs, knell, lead, charge, drive);
-  const open = ribs ? 0.31 * charge : knell ? 0.65 * charge + 0.11 * drive : 0.42 * charge - 0.25 * drive;
-  const fold = harvest ? 0.79 * drive : knell ? 0.4 * drive : 0.13 * drive;
+  const open = ribs ? 0.31 * charge : knell ? 0.65 * charge + 0.11 * drive : 0.42 * charge + 0.16 * drive;
+  // Harvest folds both joints together. Let the claws cup the ruby without crossing the chest.
+  const fold = harvest ? 0.235 * drive : knell ? 0.4 * drive : 0.13 * drive;
   turn(`${side}Arm`, mq(-0.12 - height, -s * fold, s * (0.11 + 0.072 * sway + open)));
   turn(
     `${side}ForeArm`,
-    mq(-0.45 - 0.46 * charge + (harvest ? -0.66 : 0.23) * drive, -s * (0.31 + fold), -s * (0.09 + 0.35 * charge)),
+    mq(-0.45 - 0.46 * charge + (harvest ? -0.59 : 0.23) * drive, -s * (0.31 + fold), -s * (0.09 + 0.35 * charge)),
   );
-  turn(`${side}Hand`, mq(0.21 - 0.42 * charge + 0.48 * drive, s * (0.28 - 0.4 * drive), s * (0.13 + 0.25 * spread)));
+  turn(
+    `${side}Hand`,
+    mq(0.21 - 0.42 * charge + (harvest ? -0.32 : 0.48) * drive, s * (0.28 - 0.4 * drive), s * (0.13 + 0.25 * spread)),
+  );
   turn(
     `Wing${side[0]}`,
     mq(

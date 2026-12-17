@@ -205,3 +205,52 @@ test('each spell samples the hands, wings and ruby from its own shipped clip', a
   expect(poses.size).toBe(4);
   tex.dispose();
 });
+
+function handVertices(mesh: SkinnedMesh, left: boolean): number[] {
+  const { skinIndex, skinWeight } = mesh.geometry.attributes;
+  const names = left ? ['WristL', 'LeftHandIndex1'] : ['WristR', 'RightHandIndex1'];
+  const hand: number[] = [];
+  for (let i = 0; i < skinIndex.count; i++) {
+    let influence = 0;
+    for (let j = 0; j < 4; j++) {
+      const joint = mesh.skeleton.bones[skinIndex.getComponent(i, j)];
+      if (names.includes(joint.name)) influence += skinWeight.getComponent(i, j);
+    }
+    if (influence > 0.55) hand.push(i);
+  }
+  return hand;
+}
+
+test('Harvest keeps both claws apart in front of the ruby through the gather and return', async () => {
+  const { scene, animations } = await loadTestRig('horde-hero');
+  const mesh = scene.children[0];
+  const clip = animations.find((c) => c.name === 'Harvest');
+  if (!(mesh instanceof SkinnedMesh) || !clip) throw Error('Missing Harvest skin or clip');
+  const hands = [handVertices(mesh, false), handVertices(mesh, true)];
+  const mixer = new AnimationMixer(scene);
+  mixer.clipAction(clip).play();
+  const p = new Vector3();
+  const frames = 2 * (Math.max(...clip.tracks.map((track) => track.times.length)) - 1);
+  expect(frames).toBeGreaterThanOrEqual(40);
+  for (const [side, indices] of hands.entries()) {
+    expect(indices.length).toBeGreaterThan(300);
+    let gap = Number.POSITIVE_INFINITY;
+    let clearance = Number.POSITIVE_INFINITY;
+    let nearest = Number.POSITIVE_INFINITY;
+    for (let i = 0; i <= frames; i++) {
+      mixer.setTime((clip.duration * i) / frames);
+      scene.updateMatrixWorld(true);
+      const ruby = rubyOnMesh(mesh);
+      for (const id of indices) {
+        p.fromBufferAttribute(mesh.geometry.getAttribute('position'), id);
+        mesh.applyBoneTransform(id, p).applyMatrix4(mesh.matrixWorld).sub(ruby);
+        gap = Math.min(gap, p.x * (2 * side - 1));
+        if (Math.abs(p.x) < 0.22) clearance = Math.min(clearance, p.z);
+        nearest = Math.min(nearest, p.length());
+      }
+    }
+    expect(gap).toBeGreaterThan(0.05);
+    expect(clearance).toBeGreaterThan(0.04);
+    expect(nearest).toBeLessThan(0.3);
+  }
+});
