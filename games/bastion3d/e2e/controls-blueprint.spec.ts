@@ -4,7 +4,8 @@ import { ev, frames, open, project } from './view.ts';
 
 const deputy = '__dbg.G.factions.find(f => f.deputy).deputy';
 const plans = (page: Page) => ev<number>(page, `${deputy}.plans.length`);
-const button = (page: Page, act: string) => page.locator(`#card [data-act="${act}"]`);
+const button = (page: Page, act: string) => page.locator(`#card [data-act="${act}"], .deputy-bar [data-act="${act}"]`);
+const level = (page: Page, n: number) => page.locator(`.deputy-bar [data-level="${n}"]`);
 
 async function burst(page: Page, act: string, times: number) {
   const b = button(page, act);
@@ -21,8 +22,11 @@ async function setup(page: Page) {
   const errors = await open(page, (s) => page.click(s));
   await ev(page, '__dbg.sel.units.clear(); __dbg.sel.bs.add(__dbg.BLD[0]); void 0');
   await frames(page);
-  await button(page, 'back').click();
-  await burst(page, 'deputyLevel', 1);
+  await expect(level(page, 3)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#card button')).toHaveCount(1);
+  await expect(button(page, 'research')).toHaveText('升级城防');
+  await level(page, 2).click();
+  await button(page, 'deputyOptions').click();
   return errors;
 }
 test('repeat recommendations then hand the preview to full control', async ({ page }) => {
@@ -32,7 +36,7 @@ test('repeat recommendations then hand the preview to full control', async ({ pa
   expect(n).toBeGreaterThan(0);
   await burst(page, 'recommend', 6);
   expect(await plans(page)).toBe(n);
-  await burst(page, 'deputyLevel', 2);
+  await level(page, 4).click();
   expect(await ev(page, `${deputy}.level`)).toBe(4);
   expect(await plans(page)).toBe(n);
   expect(await ev(page, `${deputy}.reviewing`)).toBe(false);
@@ -56,13 +60,16 @@ test('edit a preview, click confirm repeatedly and cycle deputy settings without
   await frames(page);
   expect(await plans(page)).toBe(n - 1);
   await button(page, 'back').click();
+  await button(page, 'deputyOptions').click();
   await burst(page, 'planAccept', 6);
   expect(await ev(page, `${deputy}.on`)).toBe(true);
   expect(await ev(page, `${deputy}.reviewing`)).toBe(false);
   expect(await plans(page)).toBe(n - 1);
-  await burst(page, 'deputy', 4);
+  await level(page, 0).click();
+  expect(await ev(page, `${deputy}.on`)).toBe(false);
+  await level(page, 3).click();
   expect(await ev(page, `${deputy}.on`)).toBe(true);
-  await burst(page, 'deputyLevel', 1);
+  await expect(level(page, 3)).toHaveAttribute('aria-pressed', 'true');
   for (const [act, name] of [
     ['deputyKeep', 'keep'],
     ['deputyStyle', 'style'],
@@ -75,7 +82,7 @@ test('edit a preview, click confirm repeatedly and cycle deputy settings without
     expect(await ev(page, key)).not.toEqual(before);
     await burst(page, act, 2);
   }
-  await burst(page, 'deputyLevel', 4);
+  for (const n of [1, 2, 4, 3]) await level(page, n).click();
   expect(await ev(page, `${deputy}.level`)).toBe(3);
   expect(await plans(page)).toBe(n - 1);
   expect(errors).toEqual([]);
@@ -96,7 +103,7 @@ test('rapid clicks without waiting for a render do not stack, spend or lose a pa
   await rapid('planAccept', 12);
   expect(await plans(page)).toBe(n);
   expect(await ev(page, `${deputy}.reviewing`)).toBe(false);
-  await rapid('deputyLevel', 2);
+  await level(page, 4).dblclick();
   expect(await ev(page, `${deputy}.level`)).toBe(4);
   await ev(page, 'Object.assign(__dbg.G.wallet.find(w=>w.gold),{gold:0,wood:0}); __dbg.setSpeed(3)');
   await expect.poll(() => ev<number>(page, '__dbg.G.time')).toBeGreaterThan(5);

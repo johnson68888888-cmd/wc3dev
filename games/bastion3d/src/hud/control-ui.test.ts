@@ -16,7 +16,7 @@ import { CMD, command } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
 import { SOL } from '../units/units.ts';
 import { controlKey } from './control-ui.tsx';
-import { deputyCmds } from './deputy-card.ts';
+import { deputyCmds, setDeputy } from './deputy-card.ts';
 import { HeroDock } from './hero-dock.tsx';
 import { SelPanel } from './sel-panel.tsx';
 import { KeyList } from './settings-keys.tsx';
@@ -47,10 +47,7 @@ afterEach(() => {
 test('switching from L3 to L4 hands soldiers to the deputy and marks the portrait', () => {
   freshGame();
   command({ t: 'deputy', level: 3 });
-  deputyCmds()
-    .find((c) => c.act === 'deputyLevel')
-    ?.run();
-  expect(deputyCmds().find((c) => c.act === 'deputyLevel')?.name).toBe('全托管');
+  setDeputy(4);
   sel.units.add(SOL[0]);
   show();
   expect(badges()).toHaveLength(1);

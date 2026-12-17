@@ -5,14 +5,17 @@ import { ev, frames, open, type Pt, settle, soldierPoints } from './view.ts';
 const buildings = (page: Page, filter = 'true') =>
   ev<number>(page, `__dbg.BLD.filter((b) => b.alive && ${filter}).length`);
 
-/** Selects the town hall: the build menu is only offered with it selected. */
+/** Open construction explicitly when the town hall is showing its fortification card. */
 async function selectHall(page: Page): Promise<void> {
   await ev(
     page,
     `__dbg.sel.units.clear(), __dbg.sel.bs.clear(),
     __dbg.sel.bs.add(__dbg.BLD.find((b) => b.alive && b.def.key === 'cc'))`,
   );
-  await frames(page); // the next frame opens the town hall's build page
+  await frames(page);
+  await expect(page.locator('#card [data-act="research"]')).toBeVisible();
+  await page.keyboard.press('KeyB');
+  await expect(page.locator('#card [data-key="tower"]')).toBeVisible();
 }
 
 /** Moves the placement preview over a grid of screen points until the placement is valid. */
@@ -105,7 +108,6 @@ async function hallBuildPage(page: Page): Promise<void> {
   expect(await ev(page, '__dbg.place.key')).toBe('tower');
   await page.keyboard.press('Escape');
   await selectHall(page);
-  await expect(page.locator('#card [data-act="place"]').first()).toBeVisible();
 }
 /** Builds with `key` by dragging `px` from a valid spot; expects more than one new building matching `filter`. */
 async function dragBuild(page: Page, key: string, filter: string, px: number): Promise<void> {
@@ -141,6 +143,8 @@ async function mouseBuild(page: Page): Promise<void> {
 
 test('mouse and keyboard: select, box select, order, groups, camera, build', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));
+  // Keep the initial building budget available throughout the manual build exercise.
+  await page.locator('.deputy-bar [data-level="0"]').click();
   await mouseSelect(page);
   await mouseGroups(page);
   await mouseCamera(page);

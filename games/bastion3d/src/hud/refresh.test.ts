@@ -20,6 +20,7 @@ import { G, wallet } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage as slotsOfPage } from './card-pages.ts';
+import { deputyCmds, setDeputy } from './deputy-card.ts';
 import { pctOf } from './format.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
 import { hudSignature } from './signature.ts';
@@ -152,15 +153,16 @@ test('the settings pane renders only while the settings page is open', async () 
   expect(renders.SettingsPane ?? 0).toBe(0);
 });
 
-test('the CC card cycles levels, changes L3 settings and opens the free blueprint grid', () => {
+test('the toolbar selects levels directly, changes L3 settings and opens the free blueprint grid', () => {
   freshGame();
   sel.bs.add(BLD[0]);
-  const button = (act: string) => cardPage().find((c) => c?.act === act);
+  expect(cardPage().map((c) => c?.act)).toEqual(['research']);
+  const button = (act: string) => deputyCmds().find((c) => c?.act === act);
   expect(button('plan')).toBeUndefined();
   const original = hudSignature();
-  button('deputyLevel')?.run();
+  setDeputy(2);
   expect(hudSignature()).not.toBe(original);
-  expect(button('deputyLevel')?.name).toBe('L2');
+  expect(playerDeputy()).toMatchObject({ on: true, level: 2 });
   expect(button('privateGold')).toBeUndefined();
   button('recommend')?.run();
   expect(button('recommend')?.disabled).toBe(true);
@@ -173,15 +175,17 @@ test('the CC card cycles levels, changes L3 settings and opens the free blueprin
   const slots = cardPage().filter((c) => c?.act === 'place');
   expect(slots).toHaveLength(BUILD_ORDER.length);
   expect(slots.every((c) => !c?.cost && !c?.disabled)).toBe(true);
-  button('back')?.run();
-  button('deputyLevel')?.run();
+  cardPage()
+    .find((c) => c?.act === 'back')
+    ?.run();
+  setDeputy(3);
   expect(playerDeputy().level).toBe(3);
   button('deputyStyle')?.run();
   button('privateGold')?.run();
   expect(playerDeputy()).toMatchObject({ style: 'turtle', reserve: PRIVATE_GOLD[1] });
-  button('deputyLevel')?.run();
+  setDeputy(4);
   expect(playerDeputy()).toMatchObject({ level: 4, on: true });
-  button('deputyLevel')?.run();
+  setDeputy(1);
   expect(playerDeputy().level).toBe(1);
   selClear();
 });
@@ -194,7 +198,7 @@ test('dragging walls through the blueprint menu leaves editable ghosts after exi
   SESSION.started = true;
   const draw = vi.spyOn(PlacementGhost.prototype, 'inst');
   try {
-    cardPage()
+    deputyCmds()
       .find((c) => c?.act === 'plan')
       ?.run();
     cardPage()

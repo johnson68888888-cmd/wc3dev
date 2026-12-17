@@ -22,7 +22,7 @@ import { report } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { pctOf } from './format.ts';
 
-function effect(key: TechKey, level: number, pick?: Branch): string {
+export function studyEffect(key: TechKey, level: number, pick?: Branch): string {
   const a = branchLevel(level, pick, 0);
   const b = branchLevel(level, pick, 1);
   if (key === 'weapon')
@@ -42,7 +42,7 @@ function study(b: Building, key: TechKey, pick?: Branch): CardCmd {
   const branch = pick ?? G.spec[key];
   const name = branch === undefined ? `${d.name} ${lv}/${TECH_MAX}` : SPECIALTY[key][branch];
   const level = cost ? lv + 1 : lv;
-  const tip = `${d.name} ${level} 级 · ${effect(key, level, branch)}`;
+  const tip = `${d.name} ${level} 级 · ${studyEffect(key, level, branch)}`;
   const choice = pick === undefined ? '' : `，放弃${SPECIALTY[key][pick === 0 ? 1 : 0]}`;
   return {
     act: 'research',
@@ -68,6 +68,7 @@ export function studies(b: Building, key: TechKey): CardCmd[] {
   return [
     {
       act: 'cancelResearch',
+      data: { 'data-tech': key },
       icon: d.icon,
       name: '取消研发',
       key: '',

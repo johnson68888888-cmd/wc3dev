@@ -231,18 +231,30 @@ export async function choosers(page: Page, screen: string, root: string): Promis
 
 /** The icon and all state marks, including key caps, must stay within the command button. */
 export async function cardSpacing(page: Page, screen: string): Promise<void> {
-  const issues = await page.evaluate(() =>
-    [...document.querySelectorAll('#card button')].flatMap((b) => {
-      const r = b.getBoundingClientRect();
-      const name = b.getAttribute('aria-label') ?? '';
-      if (!b.querySelector('.ic')) return [`${name} missing icon`];
-      return [...b.querySelectorAll('.ic,.k,.badge,.pips,.cd b,.auto-border')].flatMap((el) => {
+  const issues = await page.evaluate(() => {
+    const mark = (b: Element) => {
+      if (b.matches('[data-act="talentOpen"]')) return '.talent-plus';
+      if (b.matches('[data-state="locked"] [data-act="talentInfo"]')) return '.talent-lock';
+      return '.ic';
+    };
+    return [...document.querySelectorAll('#card button')].flatMap((b) => {
+      const name = b.getAttribute('aria-label');
+      // Fort actions share one illustration. A skill upgrade shares its cast icon and adds a text plus.
+      const fort = b.closest('.fort-card');
+      const learn = b.matches('[data-act="learn"]');
+      if (fort && !b.textContent?.trim()) return ['missing fort action label'];
+      if (learn && b.textContent?.trim() !== '+') return [`${name} missing plus`];
+      const host = (learn ? b.closest('.skill-slot') : fort) ?? b;
+      const icon = mark(b);
+      if (!host.querySelector(icon)) return [`${name} missing icon`];
+      const r = host.getBoundingClientRect();
+      return [...host.querySelectorAll(`${icon},.k,.badge,.pips,.cd b,.auto-border`)].flatMap((el) => {
         const a = el.getBoundingClientRect();
         const gap = Math.min(a.left - r.left, a.top - r.top, r.right - a.right, r.bottom - a.bottom);
         return gap < -0.5 || !a.width || !a.height ? [`${name} ${el.getAttribute('class')} outside button`] : [];
       });
-    }),
-  );
+    });
+  });
   for (const issue of issues) add(screen, 'card-bounds', issue);
 }
 

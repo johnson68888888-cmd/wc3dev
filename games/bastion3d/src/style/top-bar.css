@@ -131,12 +131,14 @@
   gap: 5px;
   padding: 5px 14px 6px;
 }
+.deputy-levels button,
 .speed button,
 .tbtn {
   padding: 5px 8px;
   font-size: 13px;
   white-space: nowrap;
 }
+.deputy-levels,
 .speed {
   display: flex;
   gap: 0;

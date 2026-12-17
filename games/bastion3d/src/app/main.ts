@@ -5,6 +5,7 @@ import '../style/fonts.css';
 import '../style/base.css';
 import '../style/chooser.css';
 import '../style/top-bar.css';
+import '../style/deputy.css';
 import '../style/bottom.css';
 import '../style/tooltip.css';
 import '../style/go.css';

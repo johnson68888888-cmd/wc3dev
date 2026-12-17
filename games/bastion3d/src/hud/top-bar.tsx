@@ -17,6 +17,7 @@ import { ZS } from '../zombies/zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
 import { DecreeBar } from './decree-bar.tsx';
 import { resFlash } from './deny.ts';
+import { DeputyBar } from './deputy-bar.tsx';
 import { mmss } from './format.ts';
 import { fullscreenOn, toggleFullscreen } from './fullscreen.ts';
 import { openGameMenu } from './game-menu.tsx';
@@ -242,7 +243,10 @@ export function TopBar(): JSX.Element {
         <DecreeBar />
       </div>
       <WavePlaque />
-      <Controls />
+      <div class="top-right">
+        {G.founded && <DeputyBar />}
+        <Controls />
+      </div>
     </div>
   );
 }

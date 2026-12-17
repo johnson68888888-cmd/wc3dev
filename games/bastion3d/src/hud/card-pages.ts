@@ -12,7 +12,7 @@ import { SHOP_ORDER } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
 import { shopDef } from '../gear/pools.ts';
 import { buyCheck } from '../heroes/hero-shop.ts';
-import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../input/selection.ts';
+import { mainBuilding, sameKindBuildings, sel } from '../input/selection.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, heroKindDef, wallet } from '../sim/game-state.ts';
 import { reasonText } from '../sim/reason.ts';
@@ -23,7 +23,6 @@ import {
   closeBuildMenu,
   demolishSelected,
   giveOrder,
-  openBuildMenu,
   repairList,
   repairSelected,
   trainSelected,
@@ -31,7 +30,6 @@ import {
 } from './actions.ts';
 import { legionCard, studies } from './armoury-card.ts';
 import { type CardCmd, type CardPage, cardSlots, packCard } from './card-cmd.ts';
-import { deputyCmds } from './deputy-card.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
 import { unloadCmd } from './garrison-actions.ts';
 import { shopTip } from './gear-text.ts';
@@ -43,22 +41,13 @@ import { aim, buildMenu } from './state.ts';
 const noop = (): void => {};
 const short = (c: Cost): boolean => wallet(HUMAN).gold < c.gold || wallet(HUMAN).wood < c.wood;
 
-const BUILD: CardCmd = {
-  act: 'build',
-  icon: 'build',
-  name: '建造',
-  key: hotkey('buildMenu'),
-  tip: '打开建造菜单',
-  run: openBuildMenu,
-};
 const BACK: CardCmd = { act: 'back', icon: 'back', name: '返回', key: hotkey('cancel'), tip: '', run: closeBuildMenu };
 
-/** `cmds` from the first slot on, `last` in the bottom-right slot (WC3 keeps build / back there); the build
- *  button is available on the hero and town hall pages. */
+/** Fixed grid, with an optional return action in the last slot. */
 function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd | null): CardPage {
   const n = cardSlots(cmds.length);
   const out: (CardCmd | null)[] = Array.from({ length: n }, (_, i) => cmds[i] || null);
-  out[n - 1] = last && (last !== BUILD || ccSelected()) ? last : null;
+  out[n - 1] = last;
   return out;
 }
 
@@ -86,7 +75,7 @@ function buildPage(withBack: boolean): CardPage {
   return page(cmds, plan ? { ...BACK, name: '退出蓝图' } : withBack ? BACK : null);
 }
 
-/** The hero uses all four rows. Other soldiers keep the build shortcut. */
+/** The hero uses all four rows. Other soldiers retain just their orders. */
 function orderPage(): CardPage {
   const cmds = ORDER_KEYS.map(([kind, name]): CardCmd => {
     const run = (): void => giveOrder(kind);
@@ -102,7 +91,7 @@ function orderPage(): CardPage {
       data,
     };
   });
-  if (!selHero()) return page(cmds, BUILD);
+  if (!selHero()) return page(cmds, null);
   return [...cmds, ...heroCmds()];
 }
 
@@ -195,11 +184,11 @@ function buildingTop(b: Building, train: CardCmd[]): (CardCmd | null)[] {
   if (b.def.shop) return shopCmds();
   if (b.def.key === 'altar') return [...train, craftCmd(), devourCmd()];
   if (b.def.key === 'barracks') return [...train, ...studies(b, 'weapon'), ...studies(b, 'armor'), ...legionCard(b)];
-  if (b.def.key === 'cc') return [...studies(b, 'fort'), ...deputyCmds()];
   return [...train];
 }
 
 function buildingPage(b: Building): CardPage {
+  if (b.done && b.def.key === 'cc') return studies(b, 'fort');
   const n = sameKindBuildings().length;
   const many = n > 1 ? `（选中的 ${n} 座同时执行）` : '';
   const repair = repairList();
@@ -226,7 +215,7 @@ function buildingPage(b: Building): CardPage {
     tip: `${b.done ? '拆除建筑，返还一半造价' : '取消施工，返还全部造价'}${sel.bs.size > 1 ? `（选中的 ${sel.bs.size} 座）` : ''}`,
     run: demolishSelected,
   };
-  return page(packCard(buildingTop(b, train), [fix, upgrade, unloadCmd(b), demolish]), BUILD);
+  return page(packCard(buildingTop(b, train), [fix, upgrade, unloadCmd(b), demolish]), null);
 }
 
 function anyAlive(units: ReadonlySet<Soldier>): boolean {
@@ -266,6 +255,6 @@ export function cardPage(): CardPage {
   const b = mainBuilding();
   if (b) return b.f === HUMAN ? buildingPage(b) : page([], null);
   if (anyAlive(sel.units)) return orderPage();
-  if (sel.z) return page([], BUILD);
+  if (sel.z) return page([], null);
   return buildPage(false);
 }

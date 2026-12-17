@@ -1,0 +1,118 @@
+/* Stay next to the speed strip when both fit to the right of the centred wave plaque. */
+#top {
+  container-type: inline-size;
+}
+.top-right {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.deputy-bar {
+  position: relative;
+  padding: 0 10px;
+  gap: 8px;
+  white-space: nowrap;
+  & strong {
+    color: var(--accent-lt);
+    font: 700 15px var(--f-title);
+  }
+  & [data-level] {
+    width: 36px;
+    font: 700 14px var(--f-num);
+  }
+  & [data-act="deputyOptions"] {
+    width: var(--ctl-size);
+    height: var(--ctl-size);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    & i {
+      width: 7px;
+      height: 7px;
+      border: solid currentColor;
+      border-width: 0 1px 1px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    &[aria-expanded="true"] i {
+      transform: translateY(2px) rotate(225deg);
+    }
+  }
+}
+@container (width < 1550px) {
+  .top-right {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 5px;
+    pointer-events: none;
+    & > * {
+      pointer-events: auto;
+    }
+  }
+}
+.deputy-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 285px;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  font-size: 14px;
+  background: linear-gradient(var(--btn-b), var(--well));
+  & strong {
+    display: block;
+    padding-bottom: 9px;
+    border-bottom: 1px solid rgb(from var(--trim) r g b / 0.4);
+  }
+  & div {
+    display: grid;
+    grid-template-columns: 1fr 128px;
+    align-items: center;
+    margin-top: 7px;
+  }
+  & button {
+    padding: 5px;
+    font-size: inherit;
+  }
+}
+.fort-card {
+  grid-area: 1 / 1 / -1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqh;
+  font-size: 5.4cqh;
+  background: radial-gradient(ellipse at 50% 32%, rgb(from var(--trim) r g b / 0.1), transparent 70%);
+  & strong {
+    color: var(--accent-lt);
+    font: 700 7cqh var(--f-title);
+  }
+  & .ic {
+    width: 32cqh;
+    height: 32cqh;
+    border: 1px solid var(--trim);
+  }
+  & progress {
+    width: 66%;
+    height: 3cqh;
+    accent-color: var(--trim);
+  }
+  & div {
+    display: flex;
+    gap: 8px;
+  }
+  & small {
+    font-size: 5cqh;
+  }
+  & [data-state="poor"] {
+    color: var(--blood);
+  }
+}
+#card:has(.fort-card) {
+  container-type: size;
+}
+#card .fort-card button {
+  container-type: normal;
+  font-size: 5.6cqh;
+  padding: 3cqh 6cqh;
+}

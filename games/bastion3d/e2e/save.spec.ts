@@ -8,14 +8,21 @@ test('K saves, L loads; the menu offers to continue; no storage: K says so', asy
   await openGame(page, 'bastion3d', '#nodraw');
   await page.click('#b-start');
   await matchStarted(page);
+  if (!(await page.evaluate('__dbg.G.founded'))) await page.locator('#card [data-act="foundQuick"]').click();
   await page.evaluate(`__dbg.command({ t: 'build', key: 'tower', x: 7, z: 7 }); __dbg.SESSION.speed = 0;`);
+  const selected = page.locator('.deputy-bar [aria-pressed="true"]');
+  await expect(selected).toHaveText('L3');
+  await page.locator('.deputy-bar [data-level="2"]').click();
   const savedStep = (await page.evaluate('__dbg.G.step')) as number;
   await page.keyboard.press('KeyK');
   await expect(page.locator('#msgs')).toContainText('已存档', { timeout: 20_000 });
+  await page.locator('.deputy-bar [data-level="0"]').click();
+  await expect(selected).toHaveText('关');
   await page.evaluate('__dbg.SESSION.speed = 3');
   await page.waitForFunction(`__dbg.G.step > ${savedStep + 120}`);
   await page.keyboard.press('KeyL');
   await expect(page.locator('#msgs')).toContainText('已读档', { timeout: 20_000 });
+  await expect(selected).toHaveText('L2');
   // exact state equality is covered by save.test.ts; here: the game went back to the saved step
   expect(await page.evaluate('__dbg.G.step')).toBeLessThan(savedStep + 60);
   await page.reload();

@@ -10,13 +10,26 @@ import { escGameMenu, openGameMenu } from './game-menu.tsx';
 import { takeForge } from './hero-actions.ts';
 import { cancelDrag, dragging } from './inv-drag.ts';
 import { toggleMsgLog } from './msg-log.tsx';
-import { aim, buildMenu, endResult, forgeMode, gameMenu, menuOpen, msgLogOpen, pendingTalent } from './state.ts';
+import {
+  aim,
+  buildMenu,
+  deputyOpen,
+  endResult,
+  forgeMode,
+  gameMenu,
+  menuOpen,
+  msgLogOpen,
+  pendingTalent,
+} from './state.ts';
 
 const openPopover = (): HTMLElement | null => document.querySelector<HTMLElement>('[popover]:popover-open');
 
 const DO: Record<EscStep, () => unknown> = {
   closeMenu: escGameMenu,
-  popover: () => openPopover()?.hidePopover(),
+  popover: () => {
+    if (deputyOpen.value) deputyOpen.value = false;
+    else openPopover()?.hidePopover();
+  },
   none: () => undefined,
   drag: cancelDrag,
   place: cancelPlace,
@@ -37,7 +50,7 @@ const DO: Record<EscStep, () => unknown> = {
 export function escPress(): void {
   const step = escStep({
     gameMenu: gameMenu.value !== '',
-    popover: openPopover() !== null,
+    popover: deputyOpen.value || openPopover() !== null,
     screen: menuOpen.value || endResult.value !== null,
     drag: dragging(),
     place: !!place.key && G.founded,

@@ -1,7 +1,10 @@
 // Fixed command slots with icons and state badges. Full descriptions and costs live in hover tips.
 import type { JSX } from 'preact';
+import { TECH_DEF, TECH_MAX } from '../data/research.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
+import { G } from '../sim/game-state.ts';
 import { focusGame } from './actions.ts';
+import { studyEffect } from './armoury-card.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage } from './card-pages.ts';
 import { CooldownSweep } from './cooldown.tsx';
@@ -109,23 +112,75 @@ function AimHint(): JSX.Element | null {
   );
 }
 
+function FortCard({ actions }: { actions: CardCmd[] }): JSX.Element {
+  const first = actions[0];
+  const lv = G.tech.fort;
+  const busy = first.sweep;
+  const max = lv >= TECH_MAX;
+  const choice = actions.length > 1;
+  const label = busy ? '研发中' : max ? first.name : choice ? '选择专精' : '';
+  return (
+    <div class="fort-card">
+      <strong>
+        {TECH_DEF.fort.name}　{lv} / {TECH_MAX}
+      </strong>
+      <Icon name={first.icon} />
+      <span>{label || studyEffect('fort', lv + 1)}</span>
+      {busy && <progress max={busy.total} value={busy.total - busy.left} />}
+      {max ? (
+        <span>{studyEffect('fort', lv, G.spec.fort)}</span>
+      ) : (
+        <div>
+          {actions.map((c) => (
+            <Act
+              key={c.name}
+              act={c.act}
+              {...c.data}
+              aria-disabled={c.disabled}
+              {...tipHandlers(() => cmdTip(c))}
+              onClick={() => {
+                if (c.disabled) return;
+                hideTip();
+                c.run();
+                refresh();
+              }}
+            >
+              {busy ? '取消研发' : choice ? c.name : '升级城防'}
+            </Act>
+          ))}
+        </div>
+      )}
+      <small data-state={first.poor ? 'poor' : undefined}>
+        {busy ? `${Math.ceil(busy.left)} 秒` : first.cost ? `${first.cost.gold} 金　${first.cost.wood} 木` : '已满级'}
+      </small>
+    </div>
+  );
+}
+
 export function CommandCard(): JSX.Element {
   tick.value;
+  const page = cardPage();
+  const first = page[0];
+  const fort = first && !('tier' in first) && first.data?.['data-tech'] === 'fort';
   return (
     <div class="card-wrap">
       <AimHint />
       <div id="card" class="well" role="toolbar" aria-label="指令">
-        {cardPage().map((c, i) => {
-          if (!c) return <span key={i} class="slot" />;
-          if ('tier' in c) return <TalentSlot key={i} tier={c.tier} />;
-          if (!c.rank) return <CardButton key={i} c={c} />;
-          return (
-            <div key={i} class="skill-slot">
-              <CardButton c={c} />
-              {c.upgrade && <Upgrade skill={c.upgrade} />}
-            </div>
-          );
-        })}
+        {fort ? (
+          <FortCard actions={page.filter((c): c is CardCmd => !!c && !('tier' in c))} />
+        ) : (
+          page.map((c, i) => {
+            if (!c) return <span key={i} class="slot" />;
+            if ('tier' in c) return <TalentSlot key={i} tier={c.tier} />;
+            if (!c.rank) return <CardButton key={i} c={c} />;
+            return (
+              <div key={i} class="skill-slot">
+                <CardButton c={c} />
+                {c.upgrade && <Upgrade skill={c.upgrade} />}
+              </div>
+            );
+          })
+        )}
       </div>
     </div>
   );

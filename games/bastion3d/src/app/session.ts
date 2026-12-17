@@ -15,7 +15,17 @@ import { presentEvents, presentReset } from '../fx/present.ts';
 import { setSpeed } from '../hud/actions.ts';
 import { hotkey } from '../hud/hotkeys.ts';
 import { saveFaultText } from '../hud/save-fault.ts';
-import { buildMenu, endResult, endScore, menuOpen, msg, refresh, replayBar, SESSION } from '../hud/state.ts';
+import {
+  buildMenu,
+  deputyOpen,
+  endResult,
+  endScore,
+  menuOpen,
+  msg,
+  refresh,
+  replayBar,
+  SESSION,
+} from '../hud/state.ts';
 import { selectNone } from '../input/picking.ts';
 import { groupsClear } from '../input/selection.ts';
 import { legacyCmd, runEnd } from '../meta/legacy.ts';
@@ -71,6 +81,7 @@ function enter(): void {
   nightSnap();
   loop.reset();
   cancelPlace();
+  deputyOpen.value = false;
   buildMenu.value = false;
   groupsClear();
   camMarksClear();
@@ -91,8 +102,11 @@ export function startGame(
   map: MapSpec = DEFAULT_MAP,
   rules: GameRules = DEFAULT_RULES,
 ): Promise<void> | undefined {
+  endReplay();
   newGame(diff, (Math.random() * 2 ** 31) | 0, map, rules);
   runEnd.value = null;
+  // Record the new-match default at step zero. Saves and replays supply their own deputy state.
+  command({ t: 'deputy', on: true, level: 3 });
   const start = legacyCmd();
   if (start) command(start);
   if (PREFS.lootAuto !== G.loot.auto) command({ t: 'lootAuto', q: PREFS.lootAuto });

@@ -201,8 +201,7 @@ const keyIndex = (action: keyof typeof BINDINGS, g: Gesture): number =>
 
 let shownAim = false;
 let shownCc = false;
-/** Per frame: body.aim class, the cursor, and the build menu: selecting the town hall opens it (its card is the build
- *  page), deselecting it closes it. */
+/** Close a previous build page on entering or leaving the command centre. */
 export function controlsUiUpdate(): void {
   const aiming = !!aim.value;
   if (shownAim !== aiming) {
@@ -214,7 +213,8 @@ export function controlsUiUpdate(): void {
   if (shownCc !== cc) {
     if (place.key && buildMenu.value === 'blueprint') cancelPlace();
     shownCc = cc;
-    buildMenu.value = cc;
+    buildMenu.value = false;
+    refresh();
   }
 }
 

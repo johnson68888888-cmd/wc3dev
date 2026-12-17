@@ -75,6 +75,7 @@ const PICKS: readonly [string, string, boolean][] = [
   ['group', '__dbg.SOL.filter((s) => s.alive && !s.def.hero && !s.inside).slice(-12)', false],
   ['soldier', "__dbg.SOL.filter((s) => s.alive && s.def.key === 'sniper').slice(0, 1)", false],
   ['hero', '[__dbg.heroUnit()]', false],
+  ['cc', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'cc').slice(0, 1)", true],
   ['tower', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'tower')", true],
   ['shop', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'shop')", true],
   ['buildings', "__dbg.BLD.filter((b) => b.alive && (b.def.key === 'tower' || b.def.key === 'shop'))", true],

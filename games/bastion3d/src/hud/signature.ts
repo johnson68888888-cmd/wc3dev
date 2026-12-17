@@ -134,23 +134,25 @@ function mixProgress(): void {
   }
 }
 
-function mixSel(): void {
-  if (sel.bs.size) {
-    const d = playerDeputy();
-    mix(+d.on);
-    mix(d.keep);
-    mix(d.level);
-    mix(d.reserve);
-    mixText(d.style);
-    mix(+d.reviewing);
-    if (d.plans.length) {
-      mix(+(G.dawnAt > 0 || G.finalSpawned));
-      mix(d.army?.city.gold ?? 0);
-      mix(d.army?.city.wood ?? 0);
-    }
-    mix(d.plans.length);
-    mix(RETURN_TIMES.indexOf(d.delay));
+function mixDeputy(): void {
+  const d = playerDeputy();
+  mix(+d.on);
+  mix(d.keep);
+  mix(d.level);
+  mix(d.reserve);
+  mixText(d.style);
+  mix(+d.reviewing);
+  if (d.plans.length) {
+    mix(+(G.dawnAt > 0 || G.finalSpawned));
+    mix(d.army?.city.gold ?? 0);
+    mix(d.army?.city.wood ?? 0);
   }
+  mix(d.plans.length);
+  mix(RETURN_TIMES.indexOf(d.delay));
+}
+
+function mixSel(): void {
+  mixDeputy();
   mix(sel.units.size);
   mix(sel.bs.size);
   sel.units.forEach(mixSoldier);

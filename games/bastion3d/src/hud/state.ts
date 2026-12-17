@@ -105,6 +105,7 @@ let msgId = 0;
 const ring: Msg[] = [];
 let ringHead = 0;
 export const msgLogVersion = signal(0);
+export const deputyOpen = signal(false);
 export const msgLogOpen = signal(false);
 
 export function msgLogSize(): number {
