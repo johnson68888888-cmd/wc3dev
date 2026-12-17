@@ -197,7 +197,7 @@ function UiTab(): JSX.Element {
           <label class="toggle-row">
             <span class="toggle-copy">
               <b>托管时替我选</b>
-              <small>本局代选英雄和天赋</small>
+              <small>代选天赋，L4 可代选英雄</small>
             </span>
             <input
               type="checkbox"

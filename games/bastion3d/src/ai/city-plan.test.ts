@@ -9,6 +9,7 @@ import { LOBBY_DEFAULT_MAP } from '../data/map.ts';
 import { freshGame, runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { newGame } from '../sim/game.ts';
+import { G } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
 import { findRecommendedBase } from '../world/found-base.ts';
 import { cityPhase, stageName } from './city-plan.ts';
@@ -59,19 +60,35 @@ test('a phase once reached holds when its earlier goals are open again (razed or
   expect(d.stage).toBe(2);
 });
 
+test('early fire on the plateau interrupts but does not cancel the three mill opening', () => {
+  newGame(1, 1, { ...LOBBY_DEFAULT_MAP, seed: 1 });
+  const [x, z] = findRecommendedBase();
+  expect(command({ t: 'foundBase', x, z })).toBe('');
+  expect(command({ t: 'deputy', level: 4, style: 'balanced' })).toBe('');
+  const productive = () =>
+    BLD.filter((b) => b.alive && b.done && b.def.key === 'saw' && b.woodRate >= CITY.sawYield).length;
+  expect(runSim(100, () => BLD.some((b) => b.def.key === 'tower'))).toBe(true);
+  expect(BLD.some((b) => b.hitT >= 0)).toBe(true);
+  expect(productive()).toBeLessThan(CITY.saws);
+  expect(runSim(100, () => productive() >= CITY.saws)).toBe(true);
+}, 30000);
+
 test('boxed in on the plateau, the planner records a barracks miss and finds room for smaller projects', () => {
   newGame(1, 7, { ...LOBBY_DEFAULT_MAP, seed: 7 });
   const [x, z] = findRecommendedBase();
   expect(command({ t: 'foundBase', x, z })).toBe('');
   expect(command({ t: 'deputy', level: 4, style: 'balanced' })).toBe('');
+  // Isolate site fallback from the wave's construction freeze.
+  G.nextWave = 300;
   expect(runSim(150, () => deferred.key === 'barracks' && deferred.reason === 'site')).toBe(true);
   const next = BLD.length;
   expect(runSim(100, () => BLD.slice(next).some((b) => ['tower', 'saw', 'house'].includes(b.def.key)))).toBe(true);
 }, 30000);
 
-test('Nightmare works on the second tower before saving for the altar', () => {
+test('Nightmare restores a lost altar after the second tower', () => {
   const steps: readonly Step[] = CITY_PLAN.l4.phases[0].steps;
-  const altar = steps.findIndex((s) => s.key === 'altar' && s.if?.includes('expedition'));
+  const altar = steps.findIndex((s) => s.key === 'altar');
+  expect(altar).toBeGreaterThan(0);
   const goals = steps.slice(0, altar).filter((s) => s.if?.includes('nightmare'));
   expect(goals.map((s) => [s.key, s.upTo])).toEqual([
     ['house', 'houses'],

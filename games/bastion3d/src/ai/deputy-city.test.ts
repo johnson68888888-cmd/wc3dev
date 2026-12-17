@@ -25,7 +25,7 @@ test('the level, style and independent reserve change the hash and are player co
     hashes.add(stateHash());
   }
   expect(hashes.size).toBe(5);
-  expect(command({ t: 'deputy', reserve: 0 })).toBe('badKeep');
+  expect(command({ t: 'deputy', reserve: -1 })).toBe('badKeep');
   expect(command({ t: 'deputy', level: 5 as 1 })).toBe('badLevel');
 });
 
@@ -43,13 +43,23 @@ test.each([1, 2] as const)('L%i neither develops, recruits, upgrades nor researc
 
 test.each(Object.keys(DEPUTY_STYLE) as DeputyStyle[])('%s opens with its own tower count before barracks', (style) => {
   enable(style);
-  expect(runSim(30, () => BLD.some((b) => b.def.key === 'barracks'))).toBe(true);
+  expect(runSim(60, () => BLD.some((b) => b.def.key === 'barracks'))).toBe(true);
   expect(BLD.filter((b) => b.def.key === 'tower')).toHaveLength(DEPUTY_STYLE[style].openingTowers);
+});
+
+test.each([3, 4] as const)('L%i opens with the altar and finishes three productive mills before defense', (level) => {
+  expect(command({ t: 'deputy', level, on: true })).toBe('');
+  expect(runSim(65, () => BLD.some((b) => b.def.range || b.def.wall))).toBe(true);
+  expect(BLD[1].def.key).toBe('altar');
+  expect(BLD.filter((b) => b.def.key === 'saw' && b.done && b.woodRate >= CITY.sawYield).length).toBeGreaterThanOrEqual(
+    CITY.saws,
+  );
+  expect(G.hero.summoned).toBe(level === 4);
 });
 
 test('L3 produces income, invests in saws and defenses, researches and recruits without summoning', () => {
   enable();
-  runSim(80);
+  runSim(115);
   expect(BLD.some((b) => b.def.key === 'house')).toBe(true);
   expect(BLD.some((b) => b.def.key === 'saw' && b.lv > 1 && b.woodRate > 0)).toBe(true);
   expect(BLD.some((b) => b.def.key === 'tower' && b.lv > 1)).toBe(true);
@@ -60,13 +70,20 @@ test('L3 produces income, invests in saws and defenses, researches and recruits 
   expect(CMD.log).toHaveLength(1);
 });
 
-test('with the hero delegated too, L3 raises the altar and the hero brain summons', () => {
+test('L3 builds an altar and waits for a player selection even with the pilot on', () => {
   enable();
   expect(command({ t: 'heroPilot', on: true, choose: true })).toBe('');
-  expect(runSim(120, () => G.hero.summoned)).toBe(true);
+  runSim(60);
+  const altar = BLD.find((b) => b.def.key === 'altar' && b.done);
+  if (!altar) throw Error('no altar');
+  expect(G.hero.summoned).toBe(false);
+  expect(altar.queue).toEqual([]);
+  expect(command({ t: 'train', id: altar.id, unit: 'iron' })).toBe('');
+  expect(runSim(10, () => G.hero.summoned)).toBe(true);
+  expect(G.hero.kind).toBe('iron');
 });
 
-test('in one think L3 places the player plan, repairs before dusk and builds a defense', () => {
+test('in one think L3 places the player plan, repairs before dusk and opens with an altar', () => {
   enable();
   G.nextWave = CITY.prepare;
   const b = BLD[0];
@@ -74,11 +91,11 @@ test('in one think L3 places the player plan, repairs before dusk and builds a d
   expect(command({ t: 'blueprint', op: 'add', key: 'house', x: 7, z: 7 })).toBe('');
   const before = BLD.length;
   think();
-  expect(BLD.slice(before).map((n) => n.def.key)).toEqual(['house', 'tower']);
+  expect(BLD.slice(before).map((n) => n.def.key)).toEqual(['house', 'altar']);
   expect(b.rep).toBeGreaterThan(0);
 });
 
-test('during a wave L3 only repairs, even with a paid-for plan and a fallen tower', () => {
+test('under attack L3 repairs and raises emergency towers during a wave, leaving plans alone', () => {
   enable();
   const b = placeBuilding('tower', -7, -7, true);
   bDamage(b, 1e6, 'chaos');
@@ -88,7 +105,7 @@ test('during a wave L3 only repairs, even with a paid-for plan and a fallen towe
   runSim(DEPUTY.rebuildDelay + DEPUTY.think);
   expect(playerDeputy().sides).toBeGreaterThan(0);
   expect(BLD[0].hp).toBeGreaterThan(BLD[0].mhp / 2);
-  expect(BLD).toHaveLength(2);
+  expect(BLD.slice(2).map((b) => b.def.key)).toEqual(Array(DEPUTY_STYLE.balanced.openingTowers).fill('tower'));
   expect(G.tech.fort).toBe(0);
   expect(playerDeputy().plans).toHaveLength(1);
 });
@@ -148,6 +165,7 @@ test('a player-held wall prevents conversion of that run, the next run can still
 
 test('a tower refused level three for lack of barracks does not prevent the next tower upgrade', () => {
   enable();
+  placeBuilding('wall', 7, -7, true);
   G.nextWave = CITY.prepare;
   const first = placeBuilding('tower', -7, -7, true);
   expect(command({ t: 'upgrade', id: first.id })).toBe('');

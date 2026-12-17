@@ -44,7 +44,7 @@ export const DEPUTY = {
     { gold: 200, wood: 100 },
     { gold: 400, wood: 200 },
   ],
-  keepDefault: 1,
+  keepDefault: 0,
 } as const;
 
 /** Maintenance weights shared across levels. */
@@ -75,7 +75,7 @@ export const MAINTENANCE = {
 
 export const DEPUTY_LEVELS = [1, 2, 3, 4] as const;
 export type DeputyLevel = (typeof DEPUTY_LEVELS)[number];
-export const PRIVATE_GOLD = [150, 200, 250, 300] as const;
+export const PRIVATE_GOLD = [0, 150, 200, 250, 300] as const;
 /** L2 / L3 siting and development numbers; rings and offsets are m from the command centre. */
 export const CITY = {
   reserve: PRIVATE_GOLD[0],
@@ -98,7 +98,15 @@ export const CITY = {
   coverage: 5,
   probe: 3,
   sector: 8,
-  saws: 2,
+  saws: 3,
+  sawYield: 8,
+  millRing: [15, 13, 17, 11, 19, 21, 23],
+  millStride: 3,
+  millSpread: 5,
+  millSectors: 4,
+  millRetry: 4,
+  starterHouses: 4,
+  alarm: 8,
   houses: 5,
   docks: 2,
   engines: 3,

@@ -51,6 +51,7 @@ test('a thin army recruits from the city share while its own purse is short', ()
 
 test('wave repairs come first but leave room in the same think for a tower upgrade, then research', () => {
   const a = start();
+  placeBuilding('wall', 7, -7, true);
   const tower = placeBuilding('tower', 8, 8, true);
   placeBuilding('saw', 14, -6, true);
   G.income[HUMAN].wood = ARMY.wood;

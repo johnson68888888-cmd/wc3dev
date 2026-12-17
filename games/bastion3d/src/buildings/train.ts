@@ -24,10 +24,9 @@ const heroFallen = (): boolean => G.hero.summoned && !heroUnit();
 /** True only for the hero kind already summoned that is currently dead (never other unchosen hero kinds). */
 export const heroRevives = (def: UnitDef): boolean => !!def.hero && heroFallen() && def.key === heroKindDef().unit;
 
-/** What a unit costs now: a fallen hero's revival costs HERO.revive of its summon (only for the summoned kind). */
+/** The first hero is free. Revival charges and refunds use the same fixed price. */
 export function trainCost(def: UnitDef): Cost {
-  if (!heroRevives(def)) return def;
-  return { gold: Math.round(def.gold * HERO.revive), wood: Math.round(def.wood * HERO.revive) };
+  return heroRevives(def) ? HERO.revive : def;
 }
 
 /** The hero is alive or on its way out of an altar, or `def` is another kind than the one summoned. */

@@ -69,7 +69,7 @@ function pilotSwitch(): JSX.Element {
   const pilot = heroPilot();
   const tip = tipOf('英雄托管', undefined, () => [
     '自动复活、加点、配装、刷野与回防，下令即接管',
-    pilot.choose ? '代选英雄和天赋，可在设置中关闭' : '英雄和天赋由你选择',
+    pilot.choose ? '代选天赋，只有 L4 可代选英雄' : '英雄和天赋由你选择',
   ]);
   return (
     <button

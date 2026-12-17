@@ -166,11 +166,17 @@ export function fixedSite(def: BuildingDef, x: number, z: number, plan = false):
 const firstRing = C.economyRing[0];
 const ringCount = C.economyRing[C.economyRing.length - 1] - firstRing + 1;
 
-function sample(def: BuildingDef, i: number, phase: number, sweep: boolean): void {
+function rings(def: BuildingDef, opening: boolean): readonly number[] {
+  if (def.range) return C.towerRing;
+  if (opening) return C.millRing;
+  return def.water || def.key === 'saw' ? C.resourceRing : C.economyRing;
+}
+
+function sample(def: BuildingDef, i: number, phase: number, sweep: boolean, opening: boolean): void {
   const side = i % 4;
   const pair = (i >> 2) % 2 === 0 ? 1 : -1;
   const group = Math.floor(i / C.sector);
-  const ring = def.range ? C.towerRing : def.water || def.key === 'saw' ? C.resourceRing : C.economyRing;
+  const ring = rings(def, opening);
   const d = sweep
     ? firstRing + ((phase + group) % ringCount)
     : def.wall
@@ -178,7 +184,12 @@ function sample(def: BuildingDef, i: number, phase: number, sweep: boolean): voi
       : ring[(phase + group) % ring.length];
   const k = Math.floor(phase / ring.length) + group;
   const lateral = def.wall ? Math.ceil(C.gap / 2) + ((group + phase) % C.wallLength) : C.offsets[k % C.offsets.length];
-  const along = (sweep ? (Math.floor(phase / ringCount) + group) % d : Math.min(lateral, d - 1)) * pair;
+  const along =
+    (opening
+      ? (C.offsets[0] + Math.floor(phase / ring.length) * C.millStride + group * C.millSpread) % d
+      : sweep
+        ? (Math.floor(phase / ringCount) + group) % d
+        : Math.min(lateral, d - 1)) * pair;
   const dir = DIRS4[side];
   const x = hx + dir[0] * d + dir[1] * along;
   const z = hz + dir[1] * d - dir[0] * along;
@@ -189,14 +200,21 @@ function sample(def: BuildingDef, i: number, phase: number, sweep: boolean): voi
 }
 
 /** Best remaining legal site in the slice, checking connectivity in score order. */
-export function bestSite(key: BuildingKey, count: number, phase: number, sweep = false): Footprint | null {
+export function bestSite(
+  key: BuildingKey,
+  count: number,
+  phase: number,
+  sweep = false,
+  minTrees = 0,
+): Footprint | null {
   const def: BuildingDef = BDEF[key];
   const start = used;
   const stop = Math.min(C.slice, start + count);
-  for (; used < stop; used++) sample(def, used - start, phase, sweep);
+  for (; used < stop; used++) sample(def, used - start, phase, sweep, minTrees > 0);
   while (true) {
     let best = -1;
-    for (let i = start; i < used; i++) if (score[i] > 0 && (best < 0 || score[i] > score[best])) best = i;
+    for (let i = start; i < used; i++)
+      if (score[i] > 0 && score[i] >= minTrees && (best < 0 || score[i] > score[best])) best = i;
     if (best < 0) return null;
     if (keepsRoutes(def, points[best])) return points[best];
     score[best] = 0;

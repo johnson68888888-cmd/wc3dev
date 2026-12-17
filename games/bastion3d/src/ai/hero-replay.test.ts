@@ -1,6 +1,7 @@
 // Hero delegation leaves ordinary games unchanged and recomputes its orders on replay.
-// Save 88 hashes gear automation instead of dawn offers.
+// Save 89 starts with zero reserves and a timber-first opening.
 import { expect, test } from 'vitest';
+import { BLD } from '../buildings/buildings.ts';
 import { findSpot } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -13,7 +14,7 @@ import { heroPilot } from './control-state.ts';
 
 test('ordinary game keeps its state hash', () => {
   replayGame(1, 5, [], 500);
-  expect(stateHash()).toBe('45478f3f');
+  expect(stateHash()).toBe('57392dca');
 });
 
 function until(step: number): void {
@@ -33,6 +34,8 @@ test('mid-trip save and player-only replay restore decisions, ownership and the 
   const [x, z] = findSpot('altar');
   expect(command({ t: 'build', key: 'altar', x, z })).toBe('');
   command({ t: 'heroPilot', on: true });
+  until(8 * SIM_HZ);
+  expect(command({ t: 'train', id: BLD[1].id, unit: 'hero' })).toBe('');
   until(20 * SIM_HZ);
   expect(heroPilot().camp).toBeGreaterThanOrEqual(0);
   command({ t: 'heroPilot', choose: false });
@@ -43,7 +46,7 @@ test('mid-trip save and player-only replay restore decisions, ownership and the 
   until(end);
   const hash = stateHash();
   const log = [...CMD.log];
-  expect(log.every((r) => r.cmd.t === 'build' || r.cmd.t === 'heroPilot')).toBe(true);
+  expect(log.every((r) => r.cmd.t === 'build' || r.cmd.t === 'train' || r.cmd.t === 'heroPilot')).toBe(true);
   newGame(2, 9);
   loadGame(save);
   expect(heroPilot().choose).toBe(false);

@@ -67,9 +67,9 @@ Allocation: a siege step with 3000 zombies allocates ≈ 1 KB (`npm run alloc:si
 three legends ≈ 8 KB, shots in flight (Node 22); the bench fails over 12 KB. Per frame (`npm run alloc -- <game>`,
 software GL, 3000-zombie horde) ≈ 0.3 MB, mostly three's render. Software GL draws about one frame a second, so these
 are upper bounds; steady state needs a real GPU.
-Balance after removing dawn decrees (`npm run playtest`, seeds 1–8, 32 games): the scripted player
-wins 8/8 on 简单 and 0/8 on 普通, 困难 and 噩梦. All 普通 losses are on wave 9. 困难 losses span waves 5–9
-and 噩梦 losses span waves 5–7. This script builds houses and ballistas earlier and plays separately
+Balance after free first summons and the new opening (`npm run playtest`, seeds 1–8, 32 games): the scripted player
+wins 8/8 on 简单 and 0/8 on 普通, 困难 and 噩梦. All 普通 losses are on wave 9. 困难 losses span waves 6–9
+and 噩梦 losses span waves 6–7. This script builds houses and ballistas earlier and plays separately
 from the in-game deputy. The balanced L4 deputy wins 7/8 on 普通 and 0/8 on 噩梦 with the same seeds.
 Melee soldiers on a walking order acquire zombies within
 `SOLDIER.meleeAcquire` and close in.

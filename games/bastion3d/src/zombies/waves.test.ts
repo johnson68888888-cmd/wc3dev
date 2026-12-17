@@ -187,9 +187,9 @@ test('a seeded game with waves called every 400 steps never has a non-finite zom
 // Camp tier and refill time are hashed. Five more guards find free cells on the large map.
 test('dormant spawn: pinned zombie count and state hash (default map, large map), large map within budget', () => {
   newGame(1);
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([632, 7, '4a934c55']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([632, 7, 'db92a790']);
   newGame(1, 1, { ...DEFAULT_MAP, size: 'large' });
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([1464, 17, '5414cb4e']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([1464, 17, '87c0a013']);
   let best = Number.POSITIVE_INFINITY;
   for (let k = 0; k < 5; k++) {
     zClear();
@@ -222,7 +222,7 @@ test('a seeded night: queue draining keeps the state hash after 400 steps', () =
   newGame(0.6, 7);
   command({ t: 'callWave' });
   for (let s = 0; s < 400; s++) simStep(1 / SIM_HZ);
-  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 586, 'dad119c0']);
+  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 586, '5cd28079']);
 });
 
 test('no sleeper starts on a cell the flow field cannot reach (it would never wake or move)', () => {

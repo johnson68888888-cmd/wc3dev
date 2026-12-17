@@ -26,7 +26,7 @@ const summon: BrainAction = {
   base: () => P.summon,
   cons: () => none,
   gather(c, a) {
-    if (heroUnit() || (!G.hero.summoned && !heroPilot().choose)) return;
+    if (heroUnit() || (!G.hero.summoned && (!playerDeputy().army || !heroPilot().choose))) return;
     let altar = -1;
     for (let i = 0; i < BLD.length; i++) {
       const b = BLD[i];

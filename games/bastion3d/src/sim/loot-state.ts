@@ -28,5 +28,5 @@ export const freshLoot = (): LootState => ({
   dry: 0,
   orange: false,
   auto: -1,
-  options: { radius: 0, cap: 0, reserve: 10, priority: 0 },
+  options: { radius: 0, cap: 0, reserve: 0, priority: 0 },
 });

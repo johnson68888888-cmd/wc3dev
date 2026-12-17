@@ -98,6 +98,9 @@ test.each(['army', 'balanced', 'turtle'] as const)(
     freshGame();
     const a = enable();
     command({ t: 'deputy', style, keep: 0 });
+    commandArmy(a);
+    expect([a.hero.gold, a.hero.wood]).toEqual([0, 0]);
+    G.hero.summoned = true;
     for (const phase of [PHASE.grow, PHASE.defend]) {
       G.dawnAt = phase === PHASE.defend ? 1 : 0;
       commandArmy(a);
@@ -121,7 +124,7 @@ test.each(['army', 'balanced', 'turtle'] as const)(
   },
 );
 
-test('hero and recruiters cannot borrow city funds, then charge only their respective shares', () => {
+test('free hero needs no budget and recruiters cannot borrow city funds', () => {
   freshGame(true);
   const a = enable();
   const altar = placeBuilding('altar', 8, 0, true);
@@ -131,15 +134,14 @@ test('hero and recruiters cannot borrow city funds, then charge only their respe
   placeBuilding('tower', 6, -8, true);
   placeBuilding('saw', 12, 8, true);
   commandArmy(a);
-  a.hero.gold = UDEF.hero.gold - 1;
+  a.hero.gold = a.hero.wood = 0;
   a.recruit.gold = UDEF.ranger.gold - 1;
   think(HERO_BRAIN);
-  expect(altar.queue).toHaveLength(0);
+  expect(altar.queue).toEqual(['hero']);
   a.city.gold = 0;
   DEPUTY_BRAIN.sense();
   think(DEPUTY_BRAIN);
   expect(barracks.queue).toHaveLength(0);
-  a.hero.gold++;
   a.recruit.gold++;
   think(HERO_BRAIN);
   expect(altar.queue).toEqual(['hero']);

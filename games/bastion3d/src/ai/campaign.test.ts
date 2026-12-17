@@ -94,6 +94,7 @@ test('recruitment respects the missing hero slot, ongoing research and player co
 
 test('low wood income puts a saw upgrade ahead of expanding the town and upgrading towers', () => {
   const a = start();
+  placeBuilding('wall', 7, -7, true);
   const saw = placeBuilding('saw', 14, 6, true);
   const tower = placeBuilding('tower', -8, -8, true);
   G.income[HUMAN].wood = ARMY.wood - 1;
@@ -156,12 +157,13 @@ test('a taken-over barracks is left alone and does not count towards AI producti
 test('after losing both altar and barracks the city saves for the barracks first', () => {
   const a = start();
   placeBuilding('saw', 14, 6, true);
+  bDestroy(placeBuilding('barracks', -7, 7, true));
   G.hero.summoned = true;
   G.income[HUMAN].wood = ARMY.wood;
   commandArmy(a);
   a.city.wood = BDEF.barracks.wood - 1;
   decide();
-  expect(BLD).toHaveLength(2);
+  expect(BLD).toHaveLength(3);
   a.city.wood++;
   decide();
   expect(BLD.at(-1)?.def.key).toBe('barracks');
@@ -197,6 +199,7 @@ test('an idle second barracks researches while the first trains when wood income
 test('a wave allows production to recover but keeps ordinary construction on hold', () => {
   const a = start();
   placeBuilding('altar', -8, 8, true);
+  placeBuilding('wall', 7, 7, true);
   bDestroy(placeBuilding('saw', 14, 6, true));
   expect(playerDeputy().ruins).toEqual([]);
   G.dawnAt = G.rules.waveGap;
@@ -222,13 +225,14 @@ test('a mature city invests surplus in ballistas without taking the army or hero
   expect(a.recruit.gold).toBeGreaterThan(0);
 });
 
-test('the opening grows gold income before the altar, then pairs barracks for research and training', () => {
+test('the opening prioritizes the altar before defenses, then pairs barracks for research and training', () => {
   start();
   expect(
     runSim(BDEF.barracks.bt * CITY.houses, () => BLD.filter((b) => b.def.key === 'barracks').length >= ARMY.barracks),
   ).toBe(true);
   const altar = BLD.findIndex((b) => b.def.key === 'altar');
   expect(altar).toBeGreaterThan(0);
-  expect(BLD.slice(0, altar).filter((b) => b.def.key === 'house')).toHaveLength(CITY.houses);
-  expect(BLD.slice(0, altar).some((b) => b.def.key === 'tower')).toBe(true);
+  const tower = BLD.findIndex((b) => b.def.key === 'tower');
+  expect(tower).toBeGreaterThan(altar);
+  expect(BLD.slice(0, tower).filter((b) => b.def.key === 'saw').length).toBeGreaterThanOrEqual(CITY.saws);
 });

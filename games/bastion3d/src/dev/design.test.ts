@@ -167,7 +167,7 @@ test('DESIGN.md hero rules and item table match HERO / IDEF', () => {
     expect(row(table('英雄与物品'), it.name).slice(1)).toEqual([`${it.gold} 金`, itemTip(it)]);
   const H = HERO;
   expect(md).toContain(`尸体 ${H.bodyT} 秒后消失`);
-  expect(md).toContain(`召唤费用的 ${pct(H.revive)} 复活`);
+  expect(md).toContain(`${H.revive.gold} 金、${H.revive.wood} 木复活`);
   expect(md).toContain(`英雄 ${H.xpRange} 米内有僵尸死亡`);
   expect(md).toContain(`经验 = ${H.xpPerHp} × 该僵尸满血；最高 ${H.maxLevel} 级`);
   expect(md).toContain(`背包 ${H.bagSlots} 格：英雄在商店 ${H.shopR} 米内`);

@@ -22,19 +22,46 @@ import { OWN, ownAffords } from './own-view.ts';
 export const counts = Object.fromEntries(BUILD_ORDER.map((k) => [k, 0])) as Record<BuildingKey, number>;
 export const style = (): (typeof DEPUTY_STYLE)[DeputyStyle] => DEPUTY_STYLE[playerDeputy().style];
 
-export const city = { wave: false, prepare: false, saving: false, recover: false, training: false };
+export const city = {
+  wave: false,
+  prepare: false,
+  saving: false,
+  recover: false,
+  training: false,
+  mills: 0,
+  buildingMill: false,
+  attacked: false,
+  established: false,
+};
+
+function countMill(b: Building): void {
+  if (!b.done) city.buildingMill = true;
+  else if (b.woodRate >= CITY.sawYield) city.mills++;
+}
+
+function countBuilding(b: Building, full: boolean): void {
+  if (b.f !== HUMAN) return;
+  if (b.def.wall || b.def.key === 'barracks') city.established = true;
+  if (G.time - b.hitT < CITY.alarm) city.attacked = true;
+  if (!b.alive || b.def.key === 'cc' || b.dry) return;
+  if (b.def.key === 'saw') countMill(b);
+  if (full && b.def.key === 'barracks') {
+    if (!b.ai) return;
+    if (b.queue.length) city.training = true;
+  }
+  counts[b.def.key]++;
+}
 
 export function countBuildings(full: boolean): void {
   city.training = false;
+  city.mills = 0;
+  city.buildingMill = false;
+  city.attacked = false;
+  city.established = false;
   for (let i = 0; i < BUILD_ORDER.length; i++) counts[BUILD_ORDER[i]] = 0;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (!b.alive || b.f !== HUMAN || b.def.key === 'cc' || b.dry) continue;
-    if (full && b.def.key === 'barracks') {
-      if (!b.ai) continue;
-      if (b.queue.length) city.training = true;
-    }
-    counts[b.def.key]++;
+    countBuilding(b, full);
   }
   deferred.key = null;
   deferred.reason = '';
@@ -68,13 +95,13 @@ function skip(key: BuildingKey, reason: typeof deferred.reason, priority: boolea
   }
   return false;
 }
-export function build(key: BuildingKey, n: number = CITY.sector, priority = false): boolean {
+export function build(key: BuildingKey, n: number = CITY.sector, priority = false, minTrees = 0): boolean {
   const def = BDEF[key];
-  if (deferred.key === key) return false;
+  if (deferred.key === key || (key === 'saw' && city.buildingMill)) return false;
   if (reqMissing(HUMAN, def)) return skip(key, 'tech', priority);
   if (!ownAffords(def.gold, def.wood)) return skip(key, 'money', priority);
   const d = playerDeputy();
-  let fp = bestSite(key, n, d.cursor);
+  let fp = bestSite(key, n, d.cursor, false, minTrees);
   // Rotate the secondary sweep. Leave at least one sector for later steps after a priority miss.
   const sweep = G.map.relief === 'flat' ? CITY.sector * 2 : CITY.slice - n - CITY.sector;
   if (!fp && d.army && (priority || (key === 'ballista' && surplus() && G.wave > 0)))
@@ -94,10 +121,10 @@ function affordableRun(b: Building): boolean {
   return ownAffords(WALL_UP.gold * run.length, WALL_UP.wood * run.length) && run.every(available);
 }
 
-export function upgrade(key: BuildingKey): boolean {
+export function upgrade(key: BuildingKey, belowYield = false): boolean {
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (b.def.key !== key || !available(b) || b.dry) continue;
+    if (b.def.key !== key || !available(b) || b.dry || (belowYield && b.woodRate >= CITY.sawYield)) continue;
     const cost = key === 'wall' ? WALL_UP : UPG[key]?.[b.lv - 1];
     if (!cost || !ownAffords(cost.gold, cost.wood)) continue;
     if (key === 'wall' && !affordableRun(b)) continue;

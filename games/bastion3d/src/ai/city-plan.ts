@@ -3,6 +3,8 @@ import { BLD, type Building } from '../buildings/buildings.ts';
 import { researching } from '../buildings/research-state.ts';
 import { CITY, HORDE } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
+import { BLD_RULES } from '../data/building-rules.ts';
+import { BDEF } from '../data/buildings.ts';
 import { type CapName, CITY_PLAN, type CityPlan, type GuardName, type Step } from '../data/city-plan.ts';
 import { choosePlan, townPlans } from '../data/plan-book.ts';
 import { TECH_DEF } from '../data/research.ts';
@@ -151,7 +153,37 @@ export function runPlan(): boolean {
     OWN.wood = wood;
   }
 }
+
+function growTimber(): boolean {
+  const retry = counts.lookout && playerDeputy().cursor % CITY.millRetry === 0;
+  const trees = (retry ? 1 : CITY.sawYield) * BLD_RULES.treesPerWood;
+  if (counts.saw < CITY.saws && wants('saw', CITY.sector * CITY.millSectors, false, trees)) return true;
+  if (!counts.lookout && wants('lookout')) return true;
+  if (counts.saw > city.mills && upgrade('saw', true)) return true;
+  return (
+    counts.saw >= CITY.saws &&
+    counts.saw < ARMY.saws &&
+    wants('saw', CITY.sector * CITY.millSectors, false, CITY.sawYield * BLD_RULES.treesPerWood)
+  );
+}
+
+// Let a new mill claim its trees before choosing the next site. Houses and the altar can rise in parallel.
+function startTown(): boolean | undefined {
+  if (!city.established && city.attacked && counts.tower < style().openingTowers && wants('tower', CITY.sector))
+    return true;
+  if (city.wave && !playerDeputy().army) return false;
+  if (city.established) return undefined;
+  if (!counts.altar && wants('altar', CITY.sector * 2)) return true;
+  if (city.mills >= CITY.saws && counts.altar) return undefined;
+  if (city.mills < CITY.saws && !city.buildingMill && growTimber()) return true;
+  const pending = Math.max(0, CITY.saws - counts.saw);
+  const wood = pending * BDEF.saw.wood + (counts.altar ? 0 : BDEF.altar.wood);
+  return counts.house < CITY.starterHouses && OWN.wood >= wood + BDEF.house.wood && wants('house');
+}
+
 function executePlan(): boolean {
+  const opening = startTown();
+  if (opening !== undefined) return opening;
   const plan = planOf();
   const r = walk(plan.always);
   if (r !== undefined) return r;

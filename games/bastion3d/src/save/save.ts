@@ -89,7 +89,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 76: the horde plan phase (horde.stage)
 // 87: pending weapon wave targets and the source of awakened arrows.
 // 88: equipment automation settings, no dawn decrees or decree income.
-export const SAVE_VERSION = 88;
+// 89: free hero choice, new lumber and altar opening, no crafting orders.
+export const SAVE_VERSION = 89;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

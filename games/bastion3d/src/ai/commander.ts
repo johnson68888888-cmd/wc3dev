@@ -3,6 +3,7 @@ import { BLD } from '../buildings/buildings.ts';
 import { DEPUTY, HORDE } from '../data/ai.ts';
 import { ARMY as A, PHASE, QUOTAS } from '../data/army.ts';
 import type { FactionId } from '../data/factions.ts';
+import { HERO } from '../data/hero.ts';
 import { HERO_AI } from '../data/hero-ai.ts';
 import { UDEF } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
@@ -106,8 +107,9 @@ function allocate(a: ArmyState, k: 'gold' | 'wood'): void {
   const funds = wallet(HUMAN)[k];
   const split = QUOTAS[d.style][a.phase];
   // As at L3, the general floor and hero purse overlap. Only the hero may draw on its private reserve.
-  const reserve = k === 'gold' ? d.reserve : heroUnit() ? 0 : UDEF.hero.wood;
-  a.hero[k] = Math.min(funds, Math.max(reserve, Math.floor(funds * split[1])));
+  const revive = G.hero.summoned && !heroUnit() ? HERO.revive[k] : 0;
+  const reserve = k === 'gold' ? Math.max(d.reserve, revive) : revive;
+  a.hero[k] = Math.min(funds, Math.max(reserve, G.hero.summoned ? Math.floor(funds * split[1]) : 0));
   const rest = Math.max(0, funds - Math.max(keep, a.hero[k]));
   a.recruit[k] = Math.floor(rest * split[0]);
   // Earmark one hire per open training queue out of the unreserved funds.

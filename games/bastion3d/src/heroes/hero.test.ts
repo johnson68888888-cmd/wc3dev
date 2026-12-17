@@ -1,4 +1,4 @@
-// Hero rules: the altar summons one hero at a time, revives it cheaper with level and items kept; kills nearby
+// Hero rules: the altar summons one hero at a time, revives it with level and items kept; kills nearby
 // level it up; gear bought near a shop is worn in its slot, potions heal and are used up, selling refunds part;
 // stackable items share a slot up to their stack, are sold and drunk one at a time, and their group cools down.
 import { expect, test } from 'vitest';
@@ -45,7 +45,18 @@ test('the altar trains one hero per kind; the summon fixes the kind, whose unit 
   expect(G.hero.talents).toHaveLength(HEROES[G.hero.kind].talents.length);
 });
 
-test('a fallen hero leaves no walker; the altar revives it for less, keeping level and items', () => {
+test.each(HERO_KINDS)('%s can be picked with no resources and cancelling earns nothing', (kind) => {
+  freshGame();
+  const altar = placeBuilding('altar', ...findSpot('altar'), true);
+  const w = wallet(HUMAN);
+  w.gold = w.wood = 0;
+  expect(command({ t: 'train', id: altar.id, unit: HEROES[kind].unit })).toBe('');
+  expect([w.gold, w.wood]).toEqual([0, 0]);
+  expect(command({ t: 'cancelTrain', id: altar.id, index: 0 })).toBe('');
+  expect([w.gold, w.wood]).toEqual([0, 0]);
+});
+
+test('a fallen hero leaves no walker; the altar charges a fixed revival fee, keeping level and items', () => {
   const { altar, hero } = withHero();
   command({ t: 'buy', item: 'armor' });
   G.hero.xp = HERO.xpTo[0];
@@ -57,7 +68,7 @@ test('a fallen hero leaves no walker; the altar revives it for less, keeping lev
   runSim(HERO.bodyT + 1);
   expect(G.infected).toBe(zombies);
   expect(SOL.some((s) => (s.dying || s.alive ? s.def.hero : false))).toBe(false);
-  // Only the summoned hero kind may revive at a discount; unchosen hero kinds never turn into "revive".
+  // Only the summoned hero kind may revive; unchosen hero kinds never turn into "revive".
   expect(heroRevives(UDEF.hero)).toBe(true);
   expect(heroRevives(UDEF.iron)).toBe(false);
   expect(heroRevives(UDEF.blademaster)).toBe(false);
@@ -65,8 +76,10 @@ test('a fallen hero leaves no walker; the altar revives it for less, keeping lev
   expect(trainCost(UDEF.blademaster).gold).toBe(UDEF.blademaster.gold);
   expect(command({ t: 'train', id: altar.id, unit: 'blademaster' })).toBe('heroOne');
   const g0 = wallet(HUMAN).gold;
+  const wood0 = wallet(HUMAN).wood;
   expect(command({ t: 'train', id: altar.id, unit: 'hero' })).toBe('');
-  expect(g0 - wallet(HUMAN).gold).toBe(Math.round(UDEF.hero.gold * HERO.revive));
+  expect(g0 - wallet(HUMAN).gold).toBe(HERO.revive.gold);
+  expect(wood0 - wallet(HUMAN).wood).toBe(HERO.revive.wood);
   runSim(UDEF.hero.bt + 0.5);
   const back = heroUnit();
   expect(G.hero.upgrades[G.hero.kind][0]).toBe(7);

@@ -1,5 +1,5 @@
 // Fire spread (fire-spread.ts): burning ground lights adjacent trees, lit trees spread and are felled, weather slows
-// Save 88 hashes gear automation instead of dawn offers.
+// Save 89 starts with zero reserves and a timber-first opening.
 // it.
 import { beforeEach, expect, test } from 'vitest';
 import { FIRE } from '../data/fire.ts';
@@ -163,10 +163,10 @@ test('every map size has a cell count divisible by 4 (fire scan reads gFire as 3
  *  camp band, when the non-default rules hash began covering the horde mode, when rubble was removed, and when
  *  camp tier and refill time joined the hash. */
 const GOLD = [
-  '0/0/7/7/9b6dd01c',
-  '15/3/2973072993/18421348/b58dd4b3',
-  '23/0/2351909512/7/27b96fef',
-  '15/1/2851089562/36120/f9a5f1ac',
+  '0/0/7/7/a60fa73d',
+  '15/3/2973072993/18421348/1ccdc2ca',
+  '23/0/2351909512/7/dba11fe6',
+  '15/1/2851089562/36120/b92e0545',
 ];
 
 test('burning cells at word edges, row ends and the last cells spread and fell as pinned', () => {

@@ -36,7 +36,13 @@ test('hero: the altar summons one hero, the shop sells items; the inventory uses
   );
   await frames(page);
   await m.click(...(await buildingPoint(page, 'altar')));
+  await page.locator('[data-train="hero"]').hover();
+  await frames(page);
+  await expect(page.getByText('免费', { exact: true }).first()).toBeVisible();
+  const funds = '__dbg.G.wallet[0]';
+  const before = await ev(page, funds);
   await page.keyboard.press('KeyZ');
+  expect(await ev(page, funds)).toEqual(before);
   await page.keyboard.press('KeyZ'); // the second hero is refused: one at a time
   expect(await ev(page, "__dbg.BLD.find((b) => b.def.key === 'altar').queue")).toEqual(['hero']);
 

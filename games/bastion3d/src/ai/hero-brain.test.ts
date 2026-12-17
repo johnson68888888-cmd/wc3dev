@@ -38,7 +38,7 @@ test('each altar hero covers all learnable skills and talent tiers', () => {
   expect(SUMMON_STYLE).toMatchObject({ turtle: 'iron', army: 'blademaster' });
 });
 
-test('altar waits for choice, control and money, then trains once and announces the style pick', () => {
+test('altar waits for L4, choice and control, then trains once and announces the style pick', () => {
   freshGame();
   const b = placeBuilding('altar', ...findSpot('altar'), true);
   const kind = SUMMON_STYLE[playerDeputy().style];
@@ -51,10 +51,10 @@ test('altar waits for choice, control and money, then trains once and announces 
   act();
   expect(b.queue).toEqual([]);
   command({ t: 'ctl', ids: 'all', ai: true });
-  wallet(HUMAN).gold = UDEF[unit].gold - 1;
+  wallet(HUMAN).gold = wallet(HUMAN).wood = 0;
   act();
   expect(b.queue).toEqual([]);
-  wallet(HUMAN).gold++;
+  command({ t: 'deputy', level: 4 });
   act();
   act();
   expect(b.queue).toEqual([unit]);

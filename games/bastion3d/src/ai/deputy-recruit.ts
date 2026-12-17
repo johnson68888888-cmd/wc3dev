@@ -65,7 +65,8 @@ function preferred(budget: Cost | undefined, unit: (typeof DEPUTY_STYLE)[keyof t
   return budget && budget.wood < UDEF[unit].wood ? 'ranger' : unit;
 }
 
-const heroReserve = () => (heroPilot().on && !heroUnit() ? UDEF.hero.pop : 0);
+const heroReserve = () =>
+  (heroPilot().on || (playerDeputy().level === 3 && !G.hero.summoned)) && !heroUnit() ? UDEF.hero.pop : 0;
 const idle = (b: Building) => b.def.key === 'barracks' && available(b);
 
 /** L3 places a single order. L4 spends its purse across idle barracks, with emergency city funding as before. */

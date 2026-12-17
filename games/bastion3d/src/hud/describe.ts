@@ -85,7 +85,8 @@ export const ORDER_TIP = {
 /** Command card tooltip of a trainable soldier or the hero. */
 export const trainTip = (d: UnitDef): string =>
   d.hero
-    ? `英雄，只能有一位。${statLine(d)}。召唤 ${d.bt} 秒，占 ${d.pop} 人口。阵亡后可在祭坛复活（${HERO.revive * 100}% 价格），保留等级和物品。`
+    ? `英雄，只能有一位。${statLine(d)}。召唤 ${d.bt} 秒，占 ${d.pop} 人口。` +
+      `阵亡后可在祭坛复活（${HERO.revive.gold} 金、${HERO.revive.wood} 木），保留等级和物品。`
     : d.summon
       ? `召唤单位（存在 ${SKILL.raiseghoul.dur} 秒，不占人口）。${statLine(d)}。`
       : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;

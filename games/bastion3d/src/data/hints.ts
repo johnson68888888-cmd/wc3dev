@@ -51,7 +51,7 @@ export const HINTS = [
     on: 'heroFell',
     side: 'above',
     target: '#card',
-    text: `英雄倒下了：回祭坛花召唤费用的 ${Math.round(HERO.revive * 100)}% 就能复活，等级和装备都保留。`,
+    text: `英雄倒下了：回祭坛花 ${HERO.revive.gold} 金、${HERO.revive.wood} 木 就能复活，等级和装备都保留。`,
   },
   {
     id: 'popFull',

@@ -33,11 +33,12 @@ export function senseCity(): void {
   waveMode();
   city.saving = false;
   city.recover = false;
-  if (d.level === 1 || (city.wave && !d.army)) return;
+  if (d.level === 1) return;
   if (d.level === 2 && OWN.trains && OWN.popFree < DEPUTY.popSlack) d.cursor++;
   if (d.level >= 3) {
     countBuildings(!!d.army);
-    city.recover = !!d.army && (!counts.saw || !counts.barracks || G.income[HUMAN].wood < ARMY.wood);
+    city.recover =
+      !!d.army && (!city.established || !counts.saw || !counts.barracks || G.income[HUMAN].wood < ARMY.wood);
     // A phase once reached holds: earlier goals lost in a wave are rebuilt from the plan, not a reason to regress.
     d.stage = Math.max(d.stage, cityPhase());
   }
@@ -85,8 +86,8 @@ export const cityAction: BrainAction = {
   cons: none,
   gather(c, act) {
     const d = playerDeputy();
-    if (d.level < 3 || (city.wave && !d.army) || city.saving || d.reviewing) return;
-    if (!city.wave || city.recover) d.cursor++;
+    if (d.level < 3 || (city.wave && !d.army && !city.attacked) || city.saving || d.reviewing) return;
+    if (!city.wave || city.recover || city.attacked) d.cursor++;
     addCandidate(c, act, 0);
   },
   run: runPlan,

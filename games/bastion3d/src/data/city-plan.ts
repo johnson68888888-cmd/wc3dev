@@ -99,12 +99,11 @@ const L3 = {
       name: '开局',
       steps: [
         { do: 'build', key: 'tower', upTo: 1 },
-        // Establish income before committing all wood to tower upgrades.
+        { do: 'build', key: 'altar', upTo: 1 },
         { do: 'build', key: 'house', upTo: 4 },
-        { do: 'build', key: 'saw', upTo: 1, sites: 3 },
+        { do: 'build', key: 'saw', upTo: 'saws', sites: 3 },
         { do: 'upgrade', key: 'saw' },
         { do: 'build', key: 'tower', upTo: 'openingTowers' },
-        { do: 'hero', key: 'altar', upTo: 1 },
       ],
     },
     {
@@ -141,19 +140,15 @@ const L4 = {
     {
       name: '开局',
       steps: [
-        // Houses pay for the altar and its first summon through their gold income.
         { do: 'build', key: 'house', upTo: 1 },
         { do: 'build', key: 'tower', upTo: 1 },
-        // Give the Nightmare city its fifth income source and second tower before reserving altar funds.
         { do: 'build', key: 'house', upTo: 'houses', if: ['nightmare'] },
         { do: 'build', key: 'tower', upTo: 'firstTowers', if: ['nightmare'] },
-        // With nests on the field, get the hero out for the first daylight window.
         { do: 'build', key: 'house', upTo: 4, if: ['expedition', '!nightmare'] },
-        { do: 'hero', key: 'altar', upTo: 1, if: ['expedition'], prioritySite: true },
         // The next wave would outlast our fire: the opening towers go up before the rest of the houses.
+        { do: 'build', key: 'altar', upTo: 1, prioritySite: true },
         { do: 'build', key: 'tower', upTo: 'openingTowers', if: ['underArmed'] },
         { do: 'build', key: 'house', upTo: 'houses' },
-        { do: 'hero', key: 'altar', upTo: 1, if: ['!expedition'], prioritySite: true },
         { do: 'stop', if: ['!tower'] },
       ],
     },
