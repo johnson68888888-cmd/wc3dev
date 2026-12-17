@@ -64,6 +64,14 @@ export function heroKill(i: number): void {
       if (!('ult' in SKILL[sk]) && cd[sk] > 0) cd[sk] = Math.max(0, cd[sk] - PERK_VAL.killReset);
     }
   }
+  const h = G.hero;
+  if (h.st.bladestorm > 0 && legendOn('cyclone') && h.stormBonus < LEGEND.cyclone.max) {
+    const next = Math.min(LEGEND.cyclone.max, Math.round((h.stormBonus + LEGEND.cyclone.step) * 100) / 100);
+    h.st.bladestorm += next - h.stormBonus;
+    h.stFull.bladestorm += next - h.stormBonus;
+    h.stormBonus = next;
+    EV.emit(E.relic, h.x, 0, h.z, 0, 5);
+  }
   growKill();
   if (legendOn('corpse') && SR.hero() < LEGEND.corpse.chance) bursts.push(Z.x[i], Z.z[i]);
 }
@@ -171,7 +179,8 @@ export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkTy
 }
 
 /** Soldier s fired inside the hero's aura: a watchman's cloak heals it. */
-export function auraShot(s: Soldier): void {
+export function auraShot(s: Soldier, inside = true): void {
+  if (!inside && (G.hero.slot < 0 || (s.x - G.hero.x) ** 2 + (s.z - G.hero.z) ** 2 > SKILL.aura.r ** 2)) return;
   if (legendOn('cloak')) s.hp = Math.min(s.def.hp, s.hp + LEGEND.cloak.heal);
 }
 

@@ -7,6 +7,7 @@ import { KNELL, verseAt } from '../data/father.ts';
 import { SKILL } from '../data/skills.ts';
 import { guardOffset, guardReach, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
+import { fieldSpeed } from '../heroes/relic-fields.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -91,7 +92,6 @@ function dormantStep(i: number, dt: number): void {
   if (Z.think[i] > 0) return;
   rethink(i, true);
   const c = cellIdx(Z.x[i], Z.z[i]);
-  // Only the horde marches on buildings. A neutral guard has no reason to wake for one.
   if ((!Z.camp[i] && c >= 0 && fDist[c] < ZOMBIE.wakeFlow) || soldierNear(i)) zWake(i);
 }
 
@@ -292,7 +292,7 @@ function walk(i: number, dt: number, T: ZombieType): void {
   zombieSlope(i, ST);
   const sp = steer.idle
     ? 0
-    : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2] * RANK_SPD[Z.rank[i]] * pileSpeed(i);
+    : T.spd * fieldSpeed(Z.x[i], Z.z[i], Z.slow[i] > 0 ? SLOW : 1) * spdK * ST[2] * RANK_SPD[Z.rank[i]] * pileSpeed(i);
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (ST[0] * sp - Z.vx[i]) * a;
   Z.vz[i] += (ST[1] * sp - Z.vz[i]) * a;

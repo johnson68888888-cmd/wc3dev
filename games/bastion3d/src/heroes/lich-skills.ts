@@ -23,6 +23,7 @@ import { castGhouls, ghoulStep, summonPow } from './ghouls.ts';
 import { heroDef, heroUnit, talentAmp } from './hero.ts';
 import { area, auraRadius, castEvent, healSoldiers, heroArea } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
+import { relicZone } from './relic-fields.ts';
 import { soulGain } from './summon-souls.ts';
 
 const WYRM_SPD = 8.5;
@@ -199,6 +200,7 @@ function wyrmBreathAt(zi: number, lv: number): void {
   const stun = W.stun + (hasPerk('wyrmStorm') ? PERK_VAL.wyrmStorm.stunAdd : 0);
   heroArea(tx, tz, W.r, b.dmg, stun, W.slow, W.atkType);
   soulGain(area.killed);
+  if (legendOn('drake')) relicZone('drake', tx, tz, W.r);
   G.hero.wyrm.tx = tx;
   G.hero.wyrm.tz = tz;
   EV.emit(E.wyrmBreath, tx, WYRM_H, tz, W.r, b.crit ? 1 : 0);

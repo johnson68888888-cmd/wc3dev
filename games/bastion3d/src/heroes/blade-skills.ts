@@ -22,6 +22,7 @@ import { MAX_RAD, Z, ZSTATE, zEach, zGather, zHits } from '../zombies/zombies.ts
 import { heroUnit, talentAmp } from './hero.ts';
 import { aimYaw, castEvent, heroArea, sweep, sweepT } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
+import { relicZone } from './relic-fields.ts';
 
 /** Casts one of the blademaster's active skills at level lv (castApply has set the cooldown). */
 export function bladeCast(key: SkillKey, s: Soldier, x: number, z: number, lv: number): void {
@@ -34,6 +35,7 @@ export function bladeCast(key: SkillKey, s: Soldier, x: number, z: number, lv: n
   } else if (key === 'bladestorm') {
     const dur = SKILL.bladestorm.dur[lv - 1] + (artOn() ? FLAMEBLADE.stormDur : 0) + skillGear('bladestorm');
     heroStatusAdd('bladestorm', dur);
+    G.hero.stormBonus = 0;
     G.hero.stormNext = 0;
     castEvent('bladestorm', s.x, s.z, lv);
   }
@@ -112,6 +114,7 @@ function windwalkBreak(zi: number, strikeDmg: number): void {
   const h = G.hero;
   h.st.windwalk = 0;
   h.stFull.windwalk = 0;
+  if (legendOn('mirror')) relicZone('mirror', Z.x[zi], Z.z[zi], LEGEND.mirror.r, strikeDmg * LEGEND.mirror.pct);
   const W = SKILL.windwalk;
   const art = kindArt('blademaster');
   const r = Math.max(W.r + (hasPerk('windNova') ? PERK_VAL.windNova.r : 0), art ? FLAMEBLADE.novaR : 0);

@@ -1,7 +1,9 @@
 // Drops (data/loot.ts): kills roll gear on the loot stream and put it on the ground (pickup.ts takes it). No DOM.
-import { clamp } from '@wc3dev/core';
+
+import { clamp, rng } from '@wc3dev/core';
 import { MAT_KEYS, type MatCost } from '../data/forge.ts';
 import { GROWTH } from '../data/growth.ts';
+import { type LegendKey, SIGNATURE } from '../data/legend.ts';
 import { LOOT, LOOT_SRC, type LootSource, type LootSourceKey } from '../data/loot.ts';
 import { Q } from '../data/quality.ts';
 import { SET_DROP } from '../data/sets.ts';
@@ -96,6 +98,22 @@ function stock(c: MatCost | undefined): void {
   if (c) for (const k of MAT_KEYS) G.mats[k] += c[k] ?? 0;
 }
 
+function offerLegend(lv: number, x: number, z: number): void {
+  const pool: LegendKey[] = SIGNATURE[G.hero.kind].slice();
+  const seed = SR.loot.state;
+  const random = rng(seed);
+  const { wish } = G.loot;
+  const keys: LegendKey[] = [];
+  if (wish) keys.push(...pool.splice(pool.indexOf(wish), 1));
+  while (keys.length < 3) keys.push(...pool.splice(Math.floor(random() * pool.length), 1));
+  G.loot.offers.push({ id: G.loot.next++, keys, seed, lv, x, z, wish });
+}
+function isChoice(g: Gear, key: LootSourceKey, last: boolean): boolean {
+  return !!g.leg && G.hero.summoned && (key === 'midBoss' || (key === 'king' && last));
+}
+function bonusCount(rate: number, eff: number): number {
+  return rate > 1 && eff > 1 ? Math.floor(eff - 1) + (SR.loot() < eff - Math.floor(eff) ? 1 : 0) : 0;
+}
 /** A kill of source `key` at (x, z): rolls whether and what it drops (scaled by G.rules.lootRate). */
 export function lootRoll(key: LootSourceKey, x: number, z: number): void {
   const src = LOOT_SRC[key];
@@ -109,12 +127,13 @@ export function lootRoll(key: LootSourceKey, x: number, z: number): void {
   }
   for (let j = 0; j < (src.gems ?? 0); j++) grantJewel();
   const lv = lootLevel(src);
-  const extra = rate > 1 && eff > 1 ? Math.floor(eff - 1) + (SR.loot() < eff - Math.floor(eff) ? 1 : 0) : 0;
+  const extra = bonusCount(rate, eff);
   const count = src.n + extra;
   for (let i = 0; i < count; i++) {
     const g = rollItem(key, nextQuality(key, lv, i === count - 1), lv);
     const [dx, dz] = scatterAt(x, z, i, count);
-    if (autoMelts(g)) melt(g, dx, dz, MELT.auto);
+    if (isChoice(g, key, i === count - 1)) offerLegend(lv, dx, dz);
+    else if (autoMelts(g)) melt(g, dx, dz, MELT.auto);
     else dropGear(g, dx, dz);
     runItem(g.q);
   }

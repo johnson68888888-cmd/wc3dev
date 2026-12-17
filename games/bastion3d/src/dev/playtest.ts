@@ -78,7 +78,13 @@ function close(r: WaveReport, kills0: number, deaths0: number): void {
 }
 
 /** Plays one game with the scripted player and hero kind `hero` until it ends or PLAYTEST.maxTime s pass. */
-export function playGame(seed: number, diff: number, hero = 'watcher', map: MapSpec = DEFAULT_MAP): GameReport {
+export function playGame(
+  seed: number,
+  diff: number,
+  hero = 'watcher',
+  map: MapSpec = DEFAULT_MAP,
+  after?: () => void,
+): GameReport {
   if (!HERO_KINDS.includes(hero as HeroKind)) throw new Error(`no hero kind ${hero}; one of ${HERO_KINDS}`);
   newGame(diff, seed, map);
   const per = Math.round(BOT.think * SIM_HZ);
@@ -90,6 +96,7 @@ export function playGame(seed: number, diff: number, hero = 'watcher', map: MapS
     if (i % per === 0) botThink(hero as HeroKind);
     const gone = destroyed();
     simStep(1 / SIM_HZ);
+    after?.();
     EV.clear();
     if (G.wave !== cur.wave) {
       close(cur, k0, d0);

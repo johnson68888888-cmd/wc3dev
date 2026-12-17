@@ -12,6 +12,7 @@ import portraitsBuildingsHd from '../../assets/icons/2x/portraits-buildings.webp
 import portraitsHordeHd from '../../assets/icons/2x/portraits-horde.webp';
 import portraitsMonstersHd from '../../assets/icons/2x/portraits-monsters.webp';
 import relicsHd from '../../assets/icons/2x/relics.webp';
+import signaturesHd from '../../assets/icons/2x/signatures.webp';
 import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
 import talentsHd from '../../assets/icons/2x/talents.webp';
 import wardHd from '../../assets/icons/2x/ward.webp';
@@ -28,6 +29,7 @@ import portraitsBuildings from '../../assets/icons/portraits-buildings.webp';
 import portraitsHorde from '../../assets/icons/portraits-horde.webp';
 import portraitsMonsters from '../../assets/icons/portraits-monsters.webp';
 import relics from '../../assets/icons/relics.webp';
+import signatures from '../../assets/icons/signatures.webp';
 import swordmaster from '../../assets/icons/swordmaster.webp';
 import talents from '../../assets/icons/talents.webp';
 import ward from '../../assets/icons/ward.webp';
@@ -228,6 +230,14 @@ const ART: Readonly<Record<string, ArtTile>> = {
     3,
     'solar raven lion wing rampart dusk legate laurel dread'.split(' ').map((k) => `leg:${k}`),
   ),
+  ...grid([signatures, signaturesHd], 3, 2, [
+    'leg:rift',
+    'leg:resolve',
+    'leg:cyclone',
+    'leg:mirror',
+    'leg:marrow',
+    'leg:drake',
+  ]),
   ...grid([relics, relicsHd], 5, 3, [
     'frostOrb',
     'vampMask',

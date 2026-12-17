@@ -6,7 +6,7 @@ import { type Jewel, UPGRADE } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import { type ArtifactDef, HERO } from '../data/hero.ts';
 import { IDEF, type ItemKey, SHOP_BASE, SHOP_LV_GOLD } from '../data/items.ts';
-import { LEGEND, LEGEND_POOL, type LegendKey } from '../data/legend.ts';
+import { LEGEND, LEGEND_POOL, type LegendKey, WISH_WEIGHT } from '../data/legend.ts';
 import { LOOT, LOOT_STREAM } from '../data/loot.ts';
 import { Q, QUALITY } from '../data/quality.ts';
 import { SET_KEYS, SETS, type SetKey } from '../data/sets.ts';
@@ -79,10 +79,18 @@ function pick<T>(list: readonly T[], r: Rng): T {
   return list[Math.floor(r() * list.length)] as T;
 }
 
+function rollLegend(r: Rng): LegendKey {
+  if (!G.hero.summoned) return pick<LegendKey>(['corpse'], r);
+  const pool = LEGEND_POOL[G.hero.kind];
+  const wish = G.loot.wish;
+  if (!wish) return pick(pool, r);
+  const i = Math.floor(r() * (pool.length + WISH_WEIGHT - 1));
+  return pool[i] ?? wish;
+}
 /** Rolls an item of quality q and level lv from stream r: a base (an orange item: a legend and its base), its main
  *  affix, then distinct random ones. */
-export function rollGear(q: number, lv: number, r: Rng): Gear {
-  const leg = q === Q.orange ? pick<LegendKey>(G.hero.summoned ? LEGEND_POOL[G.hero.kind] : ['corpse'], r) : undefined;
+export function rollGear(q: number, lv: number, r: Rng, forced?: LegendKey): Gear {
+  const leg = q === Q.orange ? (forced ?? rollLegend(r)) : undefined;
   const g = rollOn(leg ? LEGEND[leg].base : pick(dropBases(), r), q, lv, r);
   if (leg) g.leg = leg;
   ensureHoles(g);

@@ -179,3 +179,35 @@
     transform: translateY(0);
   }
 }
+
+.workshop.boss-choice {
+  right: 16px;
+  top: 14%;
+  bottom: auto;
+  width: min(350px, 88vw);
+  pointer-events: auto;
+  max-height: 54vh;
+}
+.workshop .legend-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.4;
+  & b {
+    display: block;
+    color: var(--gold);
+  }
+  & .ic {
+    flex: none;
+    width: 38px;
+    height: 38px;
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--gold);
+    background: linear-gradient(110deg, #593916, #241b12);
+  }
+}
+.inv-head .sort[data-wish] {
+  color: var(--gold);
+  margin: 0 4px;
+}

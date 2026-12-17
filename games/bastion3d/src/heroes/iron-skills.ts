@@ -18,6 +18,7 @@ import { MAX_RAD, Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { heroUnit, talentAmp } from './hero.ts';
 import { auraRadius, castEvent, healSoldiers, heroArea } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
+import { relicZone } from './relic-fields.ts';
 
 function bastionHeal(s: Soldier): void {
   if (!legendOn('bastion')) return;
@@ -26,27 +27,31 @@ function bastionHeal(s: Soldier): void {
   EV.emit(E.heroHeal, s.x, 0, s.z, heal);
 }
 
+function stomp(s: Soldier, lv: number): void {
+  const S = SKILL.stomp;
+  const art = artOn();
+  const r = S.r[lv - 1] + (art ? FORGESHIELD.stompR : 0);
+  const dmg = S.dmg[lv - 1] * talentAmp('stomp') * (1 + weaponBonus('stomp'));
+  const burn = art ? FORGESHIELD.burn : 0;
+  const stun = S.stun[lv - 1] + skillGear('stomp');
+  heroArea(s.x, s.z, r, dmg, stun, 0, S.atkType, burn);
+  if (legendOn('rift')) relicZone('rift', s.x, s.z, r);
+  if (hasPerk('aftershock')) {
+    G.hero.echoes.push({
+      x: s.x,
+      z: s.z,
+      r,
+      dmg: dmg * PERK_VAL.aftershock.pct,
+      stun: stun * 0.5,
+      burn,
+      left: PERK_VAL.aftershock.delay,
+    });
+  }
+}
 /** Casts one of the iron guard's active skills at level lv (castApply has set the cooldown). */
 export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
   if (key === 'stomp') {
-    const S = SKILL.stomp;
-    const art = artOn();
-    const r = S.r[lv - 1] + (art ? FORGESHIELD.stompR : 0);
-    const dmg = S.dmg[lv - 1] * talentAmp('stomp') * (1 + weaponBonus('stomp'));
-    const burn = art ? FORGESHIELD.burn : 0;
-    const stun = S.stun[lv - 1] + skillGear('stomp');
-    heroArea(s.x, s.z, r, dmg, stun, 0, S.atkType, burn);
-    if (hasPerk('aftershock')) {
-      G.hero.echoes.push({
-        x: s.x,
-        z: s.z,
-        r,
-        dmg: dmg * PERK_VAL.aftershock.pct,
-        stun: stun * 0.5,
-        burn,
-        left: PERK_VAL.aftershock.delay,
-      });
-    }
+    stomp(s, lv);
   } else if (key === 'bulwark') {
     heroStatusAdd('bulwark', SKILL.bulwark.dur[lv - 1] + skillGear('bulwark'));
     G.hero.thornsNext = 0;
@@ -113,7 +118,16 @@ export function inMendAura(x: number, z: number): boolean {
 /** Per step: early hero statuses run down; mending aura heals buildings (and allies with mendBoost). */
 export function ironStep(dt: number): void {
   const h = G.hero;
+  const ending = h.st.unbowed > 0 && h.st.unbowed <= dt;
   heroStatusStep('early', dt);
+  if (ending && legendOn('resolve')) {
+    const s = heroUnit();
+    if (s?.alive) {
+      const lv = Math.max(LEGEND.resolve.minLv, h.skills.stomp);
+      ironCast('stomp', s, lv);
+      EV.emit(E.relic, s.x, 0, s.z, SKILL.stomp.r[lv - 1], 4);
+    }
+  }
   const hps = mendHps();
   if (!hps) return;
   const r = auraRadius(SKILL.mend.r);

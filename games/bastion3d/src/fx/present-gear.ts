@@ -8,6 +8,7 @@ import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
 import { type Gear, gearLook, gearName, upTier } from '../gear/gear.ts';
 import { addYield, MELT } from '../gear/reclaim.ts';
+import { relicFx } from '../heroes/relic-fx.ts';
 import { matCostText, matsText } from '../hud/gear-text.ts';
 import { lootBanner, msg, SESSION } from '../hud/state.ts';
 import { codexSeen } from '../meta/codex.ts';
@@ -127,6 +128,7 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
       msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
     },
   ],
+  [E.relic, relicFx],
   [E.gearUp, gearUp],
   [E.gearReroll, reroll],
   [E.stoneGot, stoneGot],

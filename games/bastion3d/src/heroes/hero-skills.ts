@@ -25,6 +25,7 @@ import { manaCost } from './hero-attrs.ts';
 import { hasPerk } from './hero-perks.ts';
 import { ironCast, ironStep } from './iron-skills.ts';
 import { lichCast, lichStep } from './lich-skills.ts';
+import { fieldStep } from './relic-fields.ts';
 
 const isSkill = (k: string): k is SkillKey => k in SKILL;
 /** k is one of the hero's kind's skills. */
@@ -234,6 +235,7 @@ export function skillStep(dt: number): void {
   }
   for (let k = h.zones.length - 1; k >= 0; k--) burn(h.zones, k, dt);
   for (let k = h.embers.length - 1; k >= 0; k--) burn(h.embers, k, dt);
+  fieldStep(dt);
   if (!frozen) ironStep(dt);
   bladeStep(dt, frozen);
   lichStep(dt);

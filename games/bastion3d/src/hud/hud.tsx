@@ -25,6 +25,7 @@ import { Tooltip } from './tooltip.tsx';
 import { sampleIncome, TopBar } from './top-bar.tsx';
 import { watchZoom } from './ui-zoom.ts';
 import { WaveBanner } from './wave-banner.tsx';
+import { BossChoice } from './wish-panel.tsx';
 
 function Hud(): JSX.Element {
   return (
@@ -37,6 +38,7 @@ function Hud(): JSX.Element {
       <StreakBadge />
       <BoonModal />
       <LootBanner />
+      <BossChoice />
       <Toasts />
       <MsgLog />
       <WaveBanner />

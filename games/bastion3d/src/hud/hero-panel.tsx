@@ -39,6 +39,7 @@ import { Smith } from './smith.tsx';
 import { forgeMode, heldItem } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
+import { WishButton } from './wish-panel.tsx';
 import { Workshop } from './workshop.tsx';
 
 const carriedName = (it: Carried): string => (typeof it === 'string' ? IDEF[it].name : gearName(it));
@@ -216,6 +217,7 @@ function Inventory(): JSX.Element {
         <span class="bag-name" {...tipHandlers(tipOf('背包', undefined, () => ['只存放装备，不提供属性和套装效果']))}>
           背包 <small>无属性</small>
         </span>
+        <WishButton />
         {renderBagSalvage()}
       </div>
       <div class="inv-bag">{renderSlots(BAG0, POT0)}</div>

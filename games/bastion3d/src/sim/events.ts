@@ -202,6 +202,8 @@ export const E = {
   fatherRise: 100,
   fatherFury: 101,
   fatherFall: 102,
+  /** Legendary cast at x,z with radius v, effect id. */
+  relic: 103,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

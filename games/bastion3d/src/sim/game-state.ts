@@ -20,11 +20,13 @@ import { HERO_STATUS, type HeroStatusKey } from '../data/status.ts';
 import { TRIAL_RULES, type TrialRule } from '../data/trials.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import type { Gear } from '../gear/gear.ts';
+import type { RelicZone } from '../heroes/relic-fields.ts';
 import { freshScn, WX } from '../scenario/scn-state.ts';
 import type { ZType } from '../zombies/zombies.ts';
 import { E, EV } from './events.ts';
 import { HUMAN, SUPPORT_F } from './faction.ts';
 import type { BuildingId, DropId, ZombieId } from './ids.ts';
+import { freshLoot } from './loot-state.ts';
 
 /** A queued wave zombie: map side 0..3, type, spawn time, rank (ELITE or a purchased ram, 0: none), its wave; `sq`
  *  the horde commander's squad slot + 1, `at` the nest (building id) it comes out of instead of a side. */
@@ -116,13 +118,12 @@ function freshHero() {
     auto: Object.fromEntries(SKILL_KEYS.map((k) => [k, false])) as Record<SkillKey, boolean>,
     /** the pick per talent tier of the kind (data/hero.ts HEROES), -1 while not picked */
     talents: HEROES[kind].talents.map(() => -1),
-    /** burning patches of the flare skill */
     zones: [] as FlareZone[],
-    /** burning ground a flare patch leaves (legend ember), same shape: starts burning when `next` runs out */
     embers: [] as FlareZone[],
-    /** delayed aftershock stomps (aftershock talent perk) */
     echoes: [] as EchoStomp[],
     /** s until next bladestorm spin tick / thorns pulse / death-decay pulse */
+    fields: [] as RelicZone[],
+    stormBonus: 0,
     stormNext: 0,
     thornsNext: 0,
     decayNext: 0,
@@ -156,8 +157,7 @@ const freshProgress = (rules: GameRules, diff: number) => ({
   /** AI state per faction: brain memory, the player's build deputy, the horde commander (ai/faction-state.ts) */
   factions: freshFactions(rules, diff),
 });
-/** loot.ts: drops on the ground, next id, purple pity, orange seen; `auto`: the auto-salvage choice (reclaim.ts) */
-const freshLoot = () => ({ drops: [] as Drop[], next: 1, dry: 0, orange: false, auto: -1 });
+
 const freshWave = () => ({
   spawnQ: [] as Spawn[],
   sideCells: [] as number[][],

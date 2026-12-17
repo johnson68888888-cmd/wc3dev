@@ -170,7 +170,7 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   beginAttack(s);
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   s.cd = rearm(s.cd, soldierRate(s), dt);
-  if (auraRate(s) < 1) auraShot(s);
+  auraShot(s, auraRate(s) < 1);
   s.shotT = 0;
   if (s.def.melee) {
     blow(s, zi);

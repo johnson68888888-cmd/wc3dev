@@ -35,14 +35,27 @@ const LEGEND_TABLE = {
   legate: { name: '元帅战盔', base: 'helm', one: 'main', v: 7, two: 'hp', w: 120, desc: '主属性 +7，生命 +120' },
   laurel: { name: '翡翠月桂', base: 'helm', one: 'int', v: 8, two: 'rate', w: 0.07, desc: '智力 +8，攻速 +7%' },
   dread: { name: '夜魇面甲', base: 'helm', one: 'critMul', v: 0.45, two: 'dmg', w: 9, desc: '暴击伤害 +45%，攻击 +9' },
+  rift: { name: '裂地战靴', base: 'boots', dur: 3, slow: 0.4 },
+  resolve: { name: '不屈之冠', base: 'helm', minLv: 1 },
+  cyclone: { name: '风暴之心', base: 'amulet', step: 0.2, max: 2 },
+  mirror: { name: '镜刃', base: 'longsword', pct: 0.6, delay: 0.23, r: 1.8 },
+  marrow: { name: '霜骨之冠', base: 'helm', dur: 0.6 },
+  drake: { name: '龙息护符', base: 'amulet', dur: 4, slow: 0.5 },
 } as const satisfies Record<string, LegendDef & Record<string, number | string>>;
 export type LegendKey = keyof typeof LEGEND_TABLE;
 export const LEGEND: typeof LEGEND_TABLE = LEGEND_TABLE;
-export const LEGEND_POOL = {
-  watcher: ['thunder', 'split', 'ember', 'corpse', 'dawnplate', 'cloak', ...COMMON],
-  iron: ['quake', 'bastion', 'corpse', ...COMMON],
-  blademaster: ['tempest', 'gale', 'corpse', ...COMMON],
-  lichking: ['rime', 'glacier', 'corpse', ...COMMON],
+export const WISH_WEIGHT = 3;
+export const SIGNATURE = {
+  watcher: ['thunder', 'split', 'ember', 'dawnplate'],
+  iron: ['quake', 'bastion', 'rift', 'resolve'],
+  blademaster: ['tempest', 'gale', 'cyclone', 'mirror'],
+  lichking: ['rime', 'glacier', 'marrow', 'drake'],
 } as const satisfies Record<string, readonly LegendKey[]>;
-
+const pool = (kind: keyof typeof SIGNATURE): readonly LegendKey[] => [...SIGNATURE[kind], 'corpse', 'cloak', ...COMMON];
+export const LEGEND_POOL = {
+  watcher: pool('watcher'),
+  iron: pool('iron'),
+  blademaster: pool('blademaster'),
+  lichking: pool('lichking'),
+};
 export const LEGEND_KEYS = Object.keys(LEGEND_TABLE) as LegendKey[];

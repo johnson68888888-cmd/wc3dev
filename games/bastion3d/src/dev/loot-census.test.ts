@@ -1,19 +1,39 @@
 // Normal campaign loot census: count generated items, including automatic salvage, before the next game resets RUN.
+
 import { expect, test } from 'vitest';
 import { SALVAGE } from '../data/forge.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import type { HeroKind } from '../data/hero.ts';
 import { HERO } from '../data/hero.ts';
+import { SIGNATURE } from '../data/legend.ts';
 import { Q, QUALITY } from '../data/quality.ts';
 import { RS, RUN } from '../meta/run-stats.ts';
+import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { playGame } from './playtest.ts';
 
 const heroes = ['watcher', 'iron', 'blademaster'] as const satisfies readonly HeroKind[];
 const seeds = [1, 2, 4, 5];
 
+function collect(hero: HeroKind, withWish: boolean, claimed: boolean): void {
+  const offer = G.loot.offers[0];
+  if (!offer) return;
+  const key = SIGNATURE[hero][0];
+  const pick = withWish && offer.keys.includes(key) ? key : offer.keys[0];
+  if (command({ t: 'wish', key: pick, offer: offer.id }) || !withWish || claimed || pick !== key) return;
+  const d = G.loot.drops.at(-1);
+  if (d) command({ t: 'pickup', drop: d.id });
+}
 function census(hero: HeroKind, seed: number) {
-  const { end } = playGame(seed, DIFFICULTIES[1].v, hero);
+  let claimed = false;
+  const key = SIGNATURE[hero][0];
+  const withWish = process.env.LOOT_WISH === '1';
+  const { end } = playGame(seed, DIFFICULTIES[1].v, hero, undefined, () => {
+    if (!G.hero.summoned) return;
+    if (withWish && !G.loot.wish) command({ t: 'wish', key });
+    collect(hero, withWish, claimed);
+    if (withWish && !claimed) claimed = G.hero.items.some((x) => x && typeof x === 'object' && x.leg === key);
+  });
   const counts = QUALITY.map((_, i) => RUN[RS.item + i]);
   const total = counts.reduce((sum, count) => sum + count, 0);
   // The scripted player neither forges nor spends materials, so the final stock is the collected total.
@@ -37,6 +57,7 @@ function census(hero: HeroKind, seed: number) {
     purple: counts[Q.purple],
     orange: counts[Q.orange],
     ...G.mats,
+    claimed,
   };
 }
 

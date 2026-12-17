@@ -89,6 +89,8 @@ function heroHash(h: Hasher): void {
   for (const t of g.talents) h.num(t);
   for (const zn of g.zones) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
   for (const zn of g.embers) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
+  if (g.stormBonus) h.str('extension').num(g.stormBonus);
+  for (const f of g.fields) h.str(f.kind).num(f.r).num(f.left).num(f.x).num(f.z).num(f.dmg);
   for (const e of g.echoes) h.num(e.x).num(e.z).num(e.left);
   h.num(g.stormNext)
     .num(g.thornsNext)
@@ -128,6 +130,15 @@ function heroItemsHash(h: Hasher): void {
 
 /** Items on the ground. */
 function lootHash(h: Hasher): void {
+  if (G.loot.wish) h.str(G.loot.wish);
+  for (const row of G.loot.offers)
+    h.num(row.id)
+      .num(row.seed)
+      .num(row.x)
+      .num(row.z)
+      .num(row.lv)
+      .str(row.wish ?? '')
+      .str(row.keys.join(':'));
   h.num(G.loot.next)
     .num(G.loot.dry)
     .num(G.loot.orange ? 1 : 0)

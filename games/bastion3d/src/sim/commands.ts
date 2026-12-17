@@ -20,7 +20,6 @@ import type { FactionId } from '../data/factions.ts';
 import type { Jewel } from '../data/forge.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
-
 import type { SkillKey } from '../data/skills.ts';
 import type { UnitKey } from '../data/units.ts';
 import { type CheatCmd, cheatApply, cheatCheck } from '../dev/dev-cheats.ts';
@@ -40,6 +39,7 @@ import {
 import { type Promotion, promoteApply, promoteCheck } from '../gear/promote.ts';
 import { lootAutoApply, lootAutoCheck, reclaimApply, reclaimCheck } from '../gear/reclaim.ts';
 import { type SmithOrder, smithApply, smithCheck } from '../gear/smith.ts';
+import { type WishOrder, wishApply, wishCheck } from '../gear/wish.ts';
 import { heroUnit, moveItem, slotOk, useApply, useCheck } from '../heroes/hero.ts';
 import { autocastApply, autocastCheck } from '../heroes/hero-autocast.ts';
 import { buyApply, buyCheck, sellApply, sellCheck } from '../heroes/hero-shop.ts';
@@ -86,10 +86,9 @@ type CmdBody =
   | { t: 'sell'; slot: number }
   | { t: 'use'; slot: number }
   | { t: 'moveItem'; from: number; to: number }
+  | ({ t: 'wish' } & WishOrder)
   | { t: 'sortBag' }
-  /** the hero puts dropped gear down where it stands */
   | { t: 'dropItem'; slot: number }
-  /** the hero walks to an item on the ground and takes it */
   | { t: 'pickup'; drop: DropId }
   /** ground loot (reclaim.ts): the hero takes the drops around it of quality ≥ min; the dawn reclaim; auto-salvage */
   | { t: 'pickArea'; min: number }
@@ -250,6 +249,7 @@ const TABLE: CommandTable<World, Cmd> = {
   lootAuto: { validate: (_w, c) => lootAutoCheck(c.q) || null, apply: (_w, c) => lootAutoApply(c.q) },
   salvage: slotCmd(forge.salvageCheck, forge.salvageApply),
   salvageBag: { validate: (_w, c) => forge.bagSalvageCheck(c.q) || null, apply: (_w, c) => forge.bagSalvageApply(c.q) },
+  wish: { validate: (_w, c) => wishCheck(c) || null, apply: (_w, c) => wishApply(c) },
   gearUp: slotCmd(forge.upCheck, forge.upApply),
   promote: { validate: (_w, c) => promoteCheck(c) || null, apply: (_w, c) => promoteApply(c) },
   smith: { validate: (_w, c) => smithCheck(c) || null, apply: (_w, c) => smithApply(c) },

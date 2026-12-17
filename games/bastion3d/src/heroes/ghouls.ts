@@ -7,12 +7,13 @@ import { setOrder } from '@wc3dev/rts/sim';
 import { FROSTCROWN } from '../data/artifact.ts';
 import { SPELL_ATK } from '../data/damage.ts';
 import { unitDef } from '../data/def-shape.ts';
+import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL } from '../data/skills.ts';
 import { SUMMON_GROWTH } from '../data/summon-growth.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
 import { HERO_ATTRS } from '../data/vitals.ts';
 import { weaponBonus } from '../gear/gems.ts';
-import { kindArt } from '../gear/legend.ts';
+import { kindArt, legendOn } from '../gear/legend.ts';
 import { skillGear } from '../gear/skill-gear.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
@@ -123,9 +124,11 @@ export function ghoulClaw(zi: number): void {
 
 function ghoulBurst(s: Soldier): void {
   const dmg = R.burst[lvIdx(s.summonLv)] * summonPow() * (1 + weaponBonus('raiseghoul'));
-  heroArea(s.x, s.z, R.burstR, dmg, 0, R.burstSlow, SPELL_ATK);
+  const nova = legendOn('marrow');
+  heroArea(s.x, s.z, R.burstR, dmg, nova ? LEGEND.marrow.dur : 0, R.burstSlow, SPELL_ATK);
   soulGain(area.killed);
-  EV.emit(E.ghoulBurst, s.x, 0, s.z, R.burstR);
+  if (nova) EV.emit(E.relic, s.x, 0, s.z, R.burstR, 3);
+  else EV.emit(E.ghoulBurst, s.x, 0, s.z, R.burstR);
 }
 
 /** Per step: a summon whose time runs out falls; one that fell or ran out bursts in frost. */
