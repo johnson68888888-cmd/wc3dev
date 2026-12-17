@@ -28,3 +28,12 @@ export function PortraitImage({ icon, model = icon }: { icon: IconName; model?: 
     </>
   );
 }
+
+export function GroupPortrait({ icon }: { icon: IconName }): JSX.Element | null {
+  if (!Object.hasOwn(PORTRAITS, icon)) return null;
+  return (
+    <div class="portrait well">
+      <PortraitImage icon={icon} />
+    </div>
+  );
+}

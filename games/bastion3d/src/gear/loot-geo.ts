@@ -1,13 +1,15 @@
 // Procedural 3D geometries and GPU TSL materials for ARPG ground loot: mythic relic crystal, starburst flare,
-// swirling sky pillars with HDR cores and rotating ground rune circles.
+// swirling sky pillars with tinted cores and rotating ground rune circles.
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   abs,
   atan,
   cos,
   exp,
+  Fn,
   float,
   fract,
+  If,
   instancedBufferAttribute,
   length,
   max,
@@ -17,8 +19,8 @@ import {
   pow,
   sin,
   smoothstep,
+  uniform,
   uv,
-  vec2,
   vec3,
   vec4,
 } from 'three/tsl';
@@ -44,7 +46,6 @@ export const LOOT_STYLE = {
 } as const;
 
 type Attr = THREE.InstancedBufferAttribute;
-const meta2 = (a: Attr) => vec2(instancedBufferAttribute(a, 'vec2') as unknown as THREE.Vector2);
 const meta3 = (a: Attr) => vec3(instancedBufferAttribute(a, 'vec3') as unknown as THREE.Vector3);
 const safePow = (x: THREE.Node<'float'>, e: number) => pow(max(float(1e-4), x), float(e));
 
@@ -97,9 +98,7 @@ function additiveMat(): THREE.MeshBasicNodeMaterial {
 const beamGain = smoothstep(float(22), float(43), length(positionView)).mul(0.945).add(0.055);
 
 /** Outer flared energy pillar: dual helical rising ribbons + shimmering upward motes. */
-export function lootBeamMat(meta: Attr): THREE.MeshBasicNodeMaterial {
-  const m = additiveMat();
-  const info = meta2(meta);
+function shadeBeam(info: THREE.Node<'vec3'>): THREE.Node<'float'> {
   const ph = info.x;
   const tier = info.y;
   const u = uv();
@@ -119,14 +118,11 @@ export function lootBeamMat(meta: Attr): THREE.MeshBasicNodeMaterial {
     .mul(V.beamAlpha)
     .mul(beamGain)
     .mul(float(0.75).add(tier.mul(1.15)));
-  m.colorNode = vec4(k, k, k, 1);
-  return m;
+  return k;
 }
 
 /** Keep the centre tinted even when several additive pillars overlap. */
-export function lootCoreMat(meta: Attr): THREE.MeshBasicNodeMaterial {
-  const m = additiveMat();
-  const info = meta2(meta);
+function shadeCore(info: THREE.Node<'vec3'>): THREE.Node<'float'> {
   const u = uv();
   const streak = float(0.78).add(sin(u.y.mul(18).sub(GU.uTime.mul(6.5)).add(info.x)).mul(0.22));
   const k = safePow(u.y.oneMinus(), 2.1)
@@ -134,14 +130,11 @@ export function lootCoreMat(meta: Attr): THREE.MeshBasicNodeMaterial {
     .mul(LOOT_STYLE.coreAlpha)
     .mul(beamGain)
     .mul(float(0.9).add(info.y.mul(1.6)));
-  m.colorNode = vec4(k, k, k, 1);
-  return m;
+  return k;
 }
 
 /** Rotating ground arcane magic circle: light pool, notched spinning rune rings, cross glint and expanding pulse. */
-export function lootRingMat(meta: Attr): THREE.MeshBasicNodeMaterial {
-  const m = additiveMat();
-  const info = meta2(meta);
+function shadeRing(info: THREE.Node<'vec3'>): THREE.Node<'float'> {
   const ph = info.x;
   const tier = info.y;
   const p = uv().mul(2).sub(1);
@@ -172,8 +165,7 @@ export function lootRingMat(meta: Attr): THREE.MeshBasicNodeMaterial {
     .mul(edge)
     .mul(LOOT_STYLE.ringGain)
     .mul(float(0.8).add(tier.mul(1.2)));
-  m.colorNode = vec4(lit, lit, lit, 1);
-  return m;
+  return lit;
 }
 
 /** Mythic relic crystal + orbiting ring: spins around its own instance centre (`meta` = phase, tier, scale) & bobs. */
@@ -200,17 +192,13 @@ export function lootGemMat(meta: Attr): THREE.MeshBasicNodeMaterial {
 }
 
 /** Starburst cross-glint pulsing at the floating crystal's heart. */
-export function lootFlareMat(meta: Attr): THREE.MeshBasicNodeMaterial {
-  const m = additiveMat();
-  const info = meta3(meta);
+function shadeFlare(info: THREE.Node<'vec3'>): THREE.Node<'float'> {
   const ph = info.x;
   const p = uv().mul(2).sub(1);
   const starX = exp(abs(p.y).mul(-12)).mul(exp(abs(p.x).mul(-2.2)));
   const starY = exp(abs(p.x).mul(-12)).mul(exp(abs(p.y).mul(-2.2)));
   const dot = exp(length(p).mul(-5.5));
   const tw = float(0.75).add(sin(GU.uTime.mul(4.2).add(ph)).mul(0.25));
-  const bob = sin(GU.uTime.mul(2.4).add(ph)).mul(V.bob);
-  m.positionNode = vec3(positionLocal.x, positionLocal.y.add(bob), positionLocal.z);
   const k = starX
     .add(starY)
     .mul(0.75)
@@ -218,6 +206,32 @@ export function lootFlareMat(meta: Attr): THREE.MeshBasicNodeMaterial {
     .mul(tw)
     .mul(LOOT_STYLE.glintGain)
     .mul(float(0.65).add(info.y.mul(1.25)));
-  m.colorNode = vec4(k, k, k, 1);
+  return k;
+}
+
+// Identical vertex layouts and uniform branches let all four additive layers share one GPU pipeline.
+const layerId = { beam: 0, core: 1, ring: 2, flare: 3 } as const;
+export function lootLightMat(meta: Attr, layer: keyof typeof layerId): THREE.MeshBasicNodeMaterial {
+  const m = additiveMat();
+  const info = meta3(meta);
+  const id = uniform(layerId[layer]);
+  const bob = sin(GU.uTime.mul(2.4).add(info.x)).mul(V.bob);
+  m.positionNode = positionLocal.add(vec3(0, id.equal(layerId.flare).select(bob, 0), 0));
+  m.colorNode = Fn(() => {
+    const gain = float(0).toVar();
+    If(id.equal(layerId.beam), () => {
+      gain.assign(shadeBeam(info));
+    })
+      .ElseIf(id.equal(layerId.core), () => {
+        gain.assign(shadeCore(info));
+      })
+      .ElseIf(id.equal(layerId.ring), () => {
+        gain.assign(shadeRing(info));
+      })
+      .Else(() => {
+        gain.assign(shadeFlare(info));
+      });
+    return vec4(gain, gain, gain, 1);
+  })();
   return m;
 }

@@ -14,16 +14,7 @@ import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { type Drop, G, type Rune } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
-import {
-  lootBeamMat,
-  lootCoreMat,
-  lootFlareGeo,
-  lootFlareMat,
-  lootGemMat,
-  lootRelicGeo,
-  lootRingMat,
-  LOOT_STYLE as S,
-} from './loot-geo.ts';
+import { lootFlareGeo, lootGemMat, lootLightMat, lootRelicGeo, LOOT_STYLE as S } from './loot-geo.ts';
 
 /** Instance rows: every shown drop plus every rune (runes get their own rows, so a full floor never hides them). */
 const ROWS = V.max + RUNE_RULE.max;
@@ -38,25 +29,24 @@ function colored(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.Instance
   return im;
 }
 
-const attr2 = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(ROWS * 2), 2);
 const attr3 = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(ROWS * 3), 3);
 const TIER = [0, 0.3, 0.55, 0.85, 1] as const;
 
 /** The drop id under the mouse (loot-hover.ts), -1 when none. */
 export const LOOT_SHOW = { hover: -1 };
 
-const beamMeta = attr2();
-const coreMeta = attr2();
-const ringMeta = attr2();
+const beamMeta = attr3();
+const coreMeta = attr3();
+const ringMeta = attr3();
 const gemMeta = attr3();
 const beamGeo = new THREE.CylinderGeometry(V.beamR * 0.72, V.beamR * 2.1, 1, 16, 1, true).translate(0, 0.5, 0);
 const coreGeo = new THREE.CylinderGeometry(V.beamR * 0.22, V.beamR * 0.52, 1, 10, 1, true).translate(0, 0.5, 0);
 const ringGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-const beams = colored(beamGeo, lootBeamMat(beamMeta));
+const beams = colored(beamGeo, lootLightMat(beamMeta, 'beam'));
 const gems = colored(lootRelicGeo(V.gem), lootGemMat(gemMeta));
-const cores = colored(coreGeo, lootCoreMat(coreMeta));
-const rings = colored(ringGeo, lootRingMat(ringMeta));
-const flares = colored(lootFlareGeo(S.flare), lootFlareMat(gemMeta));
+const cores = colored(coreGeo, lootLightMat(coreMeta, 'core'));
+const rings = colored(ringGeo, lootLightMat(ringMeta, 'ring'));
+const flares = colored(lootFlareGeo(S.flare), lootLightMat(gemMeta, 'flare'));
 
 const SIG = { len: -1, last: 0, hover: 0, min: 0, all: false, x: 0, z: 0, palette: '', rLen: -1, rLast: 0 };
 const counts = { ng: 0, nb: 0, nc: 0 };

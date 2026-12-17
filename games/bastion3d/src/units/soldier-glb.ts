@@ -11,9 +11,9 @@ import { installFigure } from '../render/figure-glb.ts';
 export async function loadSoldierFigures(crowds: Record<CrowdKey, Crowd>): Promise<void> {
   const look = { rim: SOLDIER_LOOK.rim };
   await Promise.all([
-    installFigure(crowds.ranger, ranger, look),
-    installFigure(crowds.sniper, sniper, look),
-    installFigure(crowds.firebearer, fire, look),
-    installFigure(crowds.guardsman, guard, look),
+    installFigure(crowds.ranger, 'ranger', ranger, look),
+    installFigure(crowds.sniper, 'sniper', sniper, look),
+    installFigure(crowds.firebearer, 'firebearer', fire, look),
+    installFigure(crowds.guardsman, 'guardsman', guard, look),
   ]);
 }

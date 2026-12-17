@@ -1,5 +1,7 @@
 // Selection portrait framing in native rig units, relative to the idle head joint.
-import type { GlbHeroKey } from './hero-glb.ts';
+
+import type { CROWD_LOOKS } from './crowd-variants.ts';
+import type { UnitKey } from './units.ts';
 
 export const STUDIO = {
   pixels: 288,
@@ -25,6 +27,21 @@ export const PORTRAITS = {
   blademaster: [0.64, 0.002, -0.41, 0.022, 3.1, 0x65d5ff],
   lichking: [1.025, -0.016, 0.32, 0.015, 3.5, 0x50caff],
   ghoul: [0.625, 0.018, -0.21, -0.1, 3.7, 0x85eebe],
-} as const satisfies Record<GlbHeroKey, Frame>;
+  ranger: [0.59, 0.015, -0.24, 0.18, 4, 0x79c5ff],
+  sniper: [0.81, -0.02, 0.36, -0.18, 4.2, 0xff9961],
+  guardsman: [0.89, -0.01, 0.18, -0.15, 3.5, 0x88d2ff],
+  firebearer: [0.66, 0.01, -0.35, -0.02, 3.4, 0xff9948],
+  walker: [0.65, 0.015, -0.46, -0.09, 3.8, 0xb7df9b],
+  coat: [0.8, 0.012, -0.3, -0.1, 3.8, 0x8fbdb0],
+  runner: [0.63, 0.036, 0.35, -0.15, 4, 0xff6547],
+  fat: [0.83, 0.035, -0.22, -0.08, 3.7, 0xe69446],
+  bloat: [0.82, 0.014, 0.36, -0.08, 3.4, 0x8cdf52],
+  ram: [0.68, 0.07, -0.3, -0.06, 3.4, 0xea8a62],
+  elite: [0.69, 0.025, 0.24, 0.02, 3.6, 0xff6174],
+  champion: [1.06, 0.02, -0.3, -0.04, 3.6, 0xffaa57],
+  leader: [1.05, 0.012, 0.3, -0.02, 3.6, 0xc27ffd],
+  father: [1.02, 0.016, -0.31, 0.015, 3.3, 0xb48afe],
+  king: [0.8, 0.095, -0.12, -0.54, 3.8, 0xff7145],
+} as const satisfies Record<UnitKey | (typeof CROWD_LOOKS)[number][number] | 'father' | 'king', Frame>;
 
 export type PortraitKey = keyof typeof PORTRAITS;

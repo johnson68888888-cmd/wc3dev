@@ -5,6 +5,7 @@ import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
 import type * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { drawRemains } from '../buildings/remains-view.ts';
+import { crowdVariant } from '../data/crowd-variants.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
@@ -30,7 +31,7 @@ import { groundY } from '../world/heights.ts';
 import { zFogFrame, zHiddenByFogFast } from '../world/vision.ts';
 import { loadCrowdModels } from './crowd-glb.ts';
 import { crowdMat } from './crowd-mat.ts';
-import { ZGEO, ZVAR_COMMON, ZVAR_RANK } from './crowd-models.ts';
+import { ZGEO } from './crowd-models.ts';
 import { farCapacity, spareCrowd } from './crowd-size.ts';
 import { poseFather } from './father-view.ts';
 import { FPIV } from './fatty-model.ts';
@@ -171,12 +172,6 @@ function pickCrowd(type: number, v: number, d2: number): Crowd {
   return spareCrowd(pick, lo, mid, far, zCrowdsLo3[type][0]);
 }
 
-/** Model variant of row i: its rank's own look, else one of the common two by its random draw. */
-function zVariant(type: number, i: number): number {
-  const rv = ZVAR_RANK[type][Z.rank[i]] ?? -1;
-  return rv >= 0 ? rv : ZVAR_COMMON[type] > 1 && Z.vr[i] > 0.5 ? 1 : 0;
-}
-
 function armed(rank: number): boolean {
   return rank !== ZRANK.none && rank !== ZRANK.bloat;
 }
@@ -214,7 +209,7 @@ function zDraw(i: number): void {
   const g = groundY(x, z);
   const y = g - (dead && type === ZTYPE.fat ? Math.max(0, mt - SINK_AFTER) * SINK : 0);
   const d2 = (x - fv.cx) ** 2 + fv.cy2 + (z - fv.cz) ** 2;
-  const variant = zVariant(type, i);
+  const variant = crowdVariant(type, Z.rank[i], Z.vr[i]);
   const track = Z_TRACK_ID[type][variant];
   const father = Z.rank[i] === ZRANK.father;
   const cr = father ? winged : pickCrowd(type, variant, d2);

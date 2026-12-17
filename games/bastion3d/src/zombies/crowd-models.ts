@@ -131,12 +131,4 @@ export const ZGEO: {
     lo3: figureGeo(b, { lod: 3, lump: 0.08 }),
   })),
 );
-/** Common variants per type. */
-export const ZVAR_COMMON = [2, 1, 1] as const;
-/** Variant of each type per Z.rank (data/zombies.ts ZRANK: none, elite, champion, leader, bloat, ram); -1
- *  or absent: a common one. */
-export const ZVAR_RANK: readonly (readonly number[])[] = [
-  [-1, -1, -1, 2, 3, 4],
-  [-1, 1, -1, -1],
-  [-1, -1, 2, 1],
-];
+export { ZVAR_COMMON, ZVAR_RANK } from '../data/crowd-variants.ts';

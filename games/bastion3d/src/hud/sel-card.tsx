@@ -80,6 +80,7 @@ export function CombatCol(p: { atk?: BigStat; arm?: BigStat; rows: readonly Stat
 
 export interface SelCardProps {
   icon: IconName;
+  model?: string;
   foe?: boolean;
   managed?: 'building' | 'soldier' | 'hero';
   /** shown only on the portrait badge */
@@ -110,7 +111,7 @@ function Portrait(p: SelCardProps): JSX.Element {
   const cls = `${p.foe ? 'portrait well foe' : 'portrait well'}${p.onPortrait ? ' go' : ''}`;
   const inner = (
     <>
-      <PortraitImage icon={p.icon} />
+      <PortraitImage icon={p.icon} model={p.model} />
       {p.managed && <ControlBadge kind={p.managed} />}
       {p.level !== undefined && <b class="lvb num">{p.level}</b>}
     </>

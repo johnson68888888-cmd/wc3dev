@@ -12,7 +12,9 @@ import {
   openGame,
   watchErrors,
 } from '../../../e2e-utils.ts';
-import { classicMap } from './view.ts';
+import { ZSTATE } from '../src/zombies/zombies.ts';
+import { select } from './ui-scenes.ts';
+import { classicMap, ev } from './view.ts';
 
 type TestResult = { pass: number; fail: number; results: { name: string; ok: boolean; info: string }[] };
 
@@ -38,6 +40,11 @@ test.describe('budget', () => {
     await expectInBudget(page, LOW_BUDGET);
     expect(await addHorde(page, 3200)).toBeGreaterThan(3400);
     await expectInBudget(page, LOW_BUDGET);
+    if (process.env.PERF) {
+      await select(page, '[d.heroUnit()]');
+      await expect(page.locator('#sel .portrait canvas')).toBeVisible();
+      await expectInBudget(page, LOW_BUDGET);
+    }
     // warmUp compiled everything the siege shows: nothing compiles (stutters) during play
     await noNewPipelines();
     await expectSampledTextures(page);
@@ -140,4 +147,36 @@ test('in-browser view checks pass (#test-quick)', async ({ page }) => {
 test('performance checks pass (#test) @perf', async ({ page }) => {
   const r = await inPageTests(page, '#test', async () => console.log(`perf adapter: ${await expectRealGPU(page)}`));
   expect(r.results.filter((t) => !t.ok)).toEqual([]);
+});
+
+test('only the active living selection renders a portrait @perf', async ({ page }) => {
+  const errors = await watchErrors(page);
+  await classicMap(page);
+  await openGame(page, 'bastion3d', '#perf');
+  await expectRealGPU(page);
+  await page.click('#b-start');
+  await matchStarted(page);
+  await ev(page, '__dbg.setSpeed(0)');
+  await expectInBudget(page); // Wait for the first rendered battlefield frame before switching selection.
+  const noNewPipelines = await expectPipelines(page);
+  const face = page.locator('#sel .portrait canvas');
+  await select(page, "[d.uSpawn('hero', 1, 5)]");
+  await expect(face).toBeVisible();
+  await expect(page.locator('#sel .portrait .lvb')).toBeVisible();
+  await select(page, "[d.uSpawn('ranger', 2, 5), d.uSpawn('sniper', 3, 5)]");
+  await expect(face).toHaveCount(1);
+  await expectInBudget(page);
+  await select(page, '[]');
+  await expect(face).toHaveCount(0);
+  await ev(page, `{const d = __dbg, i = d.zSpawn(0, 0, 8, true); d.sel.z = {row:i, id:d.Z.id[i]};}`);
+  await expect(face).toBeVisible();
+  await ev(page, `__dbg.Z.state[__dbg.sel.z.row] = ${ZSTATE.dying}`);
+  await expect(face).toHaveCount(0);
+  await select(page, "[d.uSpawn('guardsman', 4, 5)]");
+  await expect(face).toBeVisible();
+  await select(page, 'd.BLD.filter(b => b.alive).slice(0,1)', true);
+  await expect(page.locator('#sel .portrait')).toBeVisible();
+  await expect(face).toHaveCount(0);
+  await noNewPipelines();
+  expect(errors).toEqual([]);
 });

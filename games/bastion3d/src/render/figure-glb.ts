@@ -22,12 +22,14 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { FATHER_TRACK } from '../data/father.ts';
+import type { PortraitKey } from '../data/portraits.ts';
 import { SOL_STYLE } from '../data/pose.ts';
 import { ZOMBIE_VIEW } from '../data/view.ts';
 import { WET_UNIT } from '../data/weather.ts';
 import { ZOMBIE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { fatherFinish } from './father-finish.ts';
+import { registerPortrait } from './portrait-studio.ts';
 import { bakeSkin, skinPosition } from './skin-palette.ts';
 import { GU } from './uniforms.ts';
 
@@ -135,13 +137,14 @@ function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> 
     .mul(pulse.add(strike.mul(1.9)));
 }
 
-export async function installFigure(crowd: Crowd, url: string, look: FigureLook): Promise<void> {
+export async function installFigure(crowd: Crowd, key: PortraitKey, url: string, look: FigureLook): Promise<void> {
   const { scene, animations } = await new GLTFLoader().loadAsync(url);
   const mesh = scene.children[0] as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   const source = mesh.geometry;
   const { map, metalnessMap } = mesh.material;
   if (!map || !metalnessMap || !source.index || !source.hasAttribute('_part') || !mesh.isSkinnedMesh)
     throw Error(`Incomplete figure ${mesh.name}`);
+  registerPortrait(key, scene, animations);
   const geo = crowd.geo;
   geo.deleteAttribute('aSkin');
   geo.deleteAttribute('color');
