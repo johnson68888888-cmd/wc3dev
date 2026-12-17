@@ -33,6 +33,10 @@ const worth = (gold: number, wood: number): number => (gold + wood) / DEPUTY.val
 const price = { gold: 0, wood: 0 };
 const invested = { gold: 0, wood: 0 };
 const NO_WEIGHTS = [] as const;
+
+/** Rows kept free for the actions after maintenance (house, plan, city, and recruiting at L4). */
+const spare = (): number => (playerDeputy().army ? 4 : 3);
+const crowded = (c: Candidates): boolean => playerDeputy().level > 1 && c.n >= c.cap - spare();
 const repair: BrainAction = {
   base: () => (playerDeputy().level === 1 ? MAINTENANCE.repair.base : CITY.priority.repair),
   cons: () => (city.prepare || city.wave ? NO_WEIGHTS : MAINTENANCE.repair.cons),
@@ -43,7 +47,7 @@ const repair: BrainAction = {
       if (!b.ai || b.hp >= b.mhp * below || !needsRepair(b) || touchedId(P, b.id)) continue;
       const cost = repairCost(b, price);
       if (!cost || !ownAffords(cost.gold, cost.wood)) continue;
-      if (playerDeputy().level > 1 && c.n >= c.cap - 3) return;
+      if (crowded(c)) return;
       const row = addCandidate(c, act, b.id);
       if (row < 0) return;
       const inv = investedCost(b, invested);
@@ -52,7 +56,12 @@ const repair: BrainAction = {
       setInput(c, row, CHEAP, cheapness(cost.gold, cost.wood));
     }
   },
-  run: (id) => issue({ t: 'repair', ids: [id as BuildingId], f: P }) === '',
+  run(id) {
+    // An earlier action this think may have spent the money: price again against the refreshed funds.
+    const cost = repairCost(BLD[id] as Building, price);
+    if (!cost || !ownAffords(cost.gold, cost.wood)) return false;
+    return issue({ t: 'repair', ids: [id as BuildingId], f: P }) === '';
+  },
 };
 
 /** Reasons a rebuild may still work later: the ruin is kept and tried again. */
@@ -73,7 +82,7 @@ const rebuild: BrainAction = {
       const def = BLD[r.id].def;
       if (G.time - r.t < DEPUTY.rebuildDelay || !ownAffords(def.gold, def.wood)) continue;
       if (city.prepare && !def.wall && !def.range) continue;
-      if (playerDeputy().level > 1 && c.n >= c.cap - 3) return;
+      if (crowded(c)) return;
       const row = addCandidate(c, act, r.id);
       if (row < 0) return;
       setInput(c, row, VALUE, worth(def.gold, def.wood));
@@ -82,6 +91,7 @@ const rebuild: BrainAction = {
   },
   run(id) {
     const b = BLD[id] as Building;
+    if (!ownAffords(b.def.gold, b.def.wood)) return false; // keep the ruin for a later think
     if (playerDeputy().level > 1 && !fixedSite(b.def, b.x, b.z)) return false;
     const why = issue({ t: 'build', key: b.def.key, x: b.x, z: b.z, f: P });
     if (!why || !WAIT.has(reasonKey(why))) dropRuin(id);
@@ -130,7 +140,11 @@ const house: BrainAction = {
   },
   run() {
     if (playerDeputy().level > 1) return settleHouse();
-    return houseSpot() && issue({ t: 'build', key: 'house', x: FP.cx, z: FP.cz, f: P }) === '';
+    return (
+      ownAffords(BDEF.house.gold, BDEF.house.wood) &&
+      houseSpot() &&
+      issue({ t: 'build', key: 'house', x: FP.cx, z: FP.cz, f: P }) === ''
+    );
   },
 };
 

@@ -163,7 +163,8 @@ export const TROOPS = {
   guardPer: 1.5,
   guardMax: 16,
   /** a charged door group steers itself to the flank at most `march` s after it first came out; then it goes by the
-   *  ordinary chase like the wave (a jam behind a wall gap ends) */
+   *  ordinary chase like the wave (a jam behind a wall gap ends). Once the horde is all in (残局), a group whose nest
+   *  is not under attack chases at once */
   march: 240,
   flank: 30,
   approach: 5,
