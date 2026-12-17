@@ -1,0 +1,74 @@
+// TEMP probe (not committed): headless L4 balanced runs. SEEDS=1,2 DIFFS=2,3 npx vitest run src/dev/ai-probe.test.ts --silent=false
+import { test } from 'vitest';
+import { playerDeputy } from '../ai/control-state.ts';
+import { BLD } from '../buildings/buildings.ts';
+import { heroUnit } from '../heroes/hero.ts';
+import { ANIM } from '../sim/anim-mode.ts';
+import { command } from '../sim/commands.ts';
+import { E, EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { newGame } from '../sim/game.ts';
+import { G, wallet } from '../sim/game-state.ts';
+import { SIM_HZ, simStep } from '../sim/sim.ts';
+import { SOL } from '../units/units.ts';
+import { zNearest } from '../units/z-nearest.ts';
+
+const seeds = (process.env.SEEDS ?? '1,2,3,4').split(',').map(Number);
+const diffs = (process.env.DIFFS ?? '0,1,2,3').split(',').map(Number);
+const style = process.env.STYLE ?? 'balanced';
+
+test('probe', () => {
+  const rows = [];
+  for (const d of diffs)
+    for (const seed of seeds) {
+      newGame(d, seed);
+      command({ t: 'deputy', level: 4, style: style as 'balanced' });
+      const solAlive = new Set<number>();
+      const bldAlive = new Set<number>();
+      let solLost = 0, bldLost = 0, kills = 0, gold = 0, goldN = 0, day = 0, heroIdle = 0, nightSol = 0, idleNear = 0, peak = 0;
+      let t = 0;
+      let pushT = 0;
+      for (; t < 2400 && !G.over; t++) {
+        for (let k = 0; k < SIM_HZ; k++) {
+          simStep(1 / SIM_HZ);
+          for (let e = 0; e < EV.n; e++) if (EV.kind[e] === E.zombieDie) kills++;
+        }
+        let n = 0;
+        for (const s of SOL) {
+          if (s.f !== HUMAN || s.def.hero) continue;
+          if (s.alive) {
+            n++;
+            solAlive.add(s.id);
+            if (G.night && s.ai) {
+              nightSol++;
+              if (s.mode !== ANIM.attack && !s.path && zNearest(s.x, s.z, 14) >= 0) idleNear++;
+            }
+          } else if (solAlive.delete(s.id)) solLost++;
+        }
+        peak = Math.max(peak, n);
+        for (const b of BLD) {
+          if (b.f !== HUMAN) continue;
+          if (b.alive) bldAlive.add(b.id);
+          else if (bldAlive.delete(b.id)) bldLost++;
+        }
+        if (t > 600) {
+          gold += wallet(HUMAN).gold;
+          goldN++;
+        }
+        const h = heroUnit();
+        if (playerDeputy().army?.push) pushT++;
+        if (!G.night && h?.alive) {
+          day++;
+          if (h.mode !== ANIM.attack && !h.path) heroIdle++;
+        }
+      }
+      rows.push({
+        diff: d, seed, end: G.over ? (G.won ? 'won' : 'lost') : 'timeout', wave: G.wave, t,
+        kills, solLost, peak, bldLost, lateGold: Math.round(gold / Math.max(1, goldN)),
+        heroIdleDay: Math.round((100 * heroIdle) / Math.max(1, day)),
+        idleNearPct: Math.round((100 * idleNear) / Math.max(1, nightSol)),
+        pushT,
+      });
+    }
+  console.table(rows);
+}, 3_600_000);

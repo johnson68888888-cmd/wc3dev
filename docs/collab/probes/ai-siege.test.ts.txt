@@ -1,0 +1,75 @@
+// TEMP probe (not committed): a player army storms the nest nearest the city. N=16 ESS=600 npx vitest run src/dev/ai-siege.test.ts --silent=false
+import { test } from 'vitest';
+import { HORDE_F } from '../ai/horde-state.ts';
+import { BLD } from '../buildings/buildings.ts';
+import { command } from '../sim/commands.ts';
+import { EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { newGame } from '../sim/game.ts';
+import { G, wallet } from '../sim/game-state.ts';
+import { SIM_HZ, simStep } from '../sim/sim.ts';
+import { SOL, uSpawn } from '../units/units.ts';
+import { CAMP } from '../world/grid.ts';
+import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { SQUADS } from '../zombies/squads.ts';
+
+const seeds = (process.env.SEEDS ?? '1,2,3,4,5,6').split(',').map(Number);
+const sizes = (process.env.N ?? '10,16,24').split(',').map(Number);
+
+test('siege', () => {
+  for (const n of sizes)
+    for (const seed of seeds) {
+      newGame(3, seed);
+      G.nextWave = 1e9;
+      G.wave = 5;
+      wallet(HORDE_F).essence = Number(process.env.ESS ?? 600);
+      const nest = BLD.filter((b) => b.alive && b.f === HORDE_F && b.def.key === 'nest').sort(
+        (a, b) => Math.hypot(a.x - CAMP.x, a.z - CAMP.z) - Math.hypot(b.x - CAMP.x, b.z - CAMP.z),
+      )[0];
+      nest.seen = true;
+      const d = Math.hypot(nest.x - CAMP.x, nest.z - CAMP.z);
+      const sx = nest.x + ((CAMP.x - nest.x) / d) * Number(process.env.R ?? 14);
+      const sz = nest.z + ((CAMP.z - nest.z) / d) * Number(process.env.R ?? 14);
+      G.popCap[HUMAN] += n * 2;
+      const ids = [];
+      for (let i = 0; i < n; i++) ids.push(uSpawn('ranger', sx + (i % 4), sz + Math.floor(i / 4)).id);
+      command({ t: 'order', ids, kind: 'attack', x: nest.x, z: nest.z });
+      const z0 = Z.n;
+      let killT = -1;
+      const seen = new WeakSet<object>();
+      let bought = 0;
+      let maxZ = 0;
+      const hp: string[] = [];
+      for (let t = 0; t < 150; t++) {
+        if (process.env.LOG && t % 10 === 0) {
+          let near = 0;
+          let all = 0;
+          for (let i = 0; i < Z.n; i++)
+            if (Z.sq[i] > SQUADS && Z.state[i] === ZSTATE.active) {
+              all++;
+              if (Math.hypot(Z.x[i] - nest.x, Z.z[i] - nest.z) < 18) near++;
+            }
+          console.log(`  t${t} hp ${Math.round(nest.hp)} ess ${Math.round(wallet(HORDE_F).essence)} sqNear ${near} sqAll ${all} hitAgo ${(G.time - nest.hitT).toFixed(1)}`);
+        }
+        if (t % 30 === 0) hp.push(nest.alive ? `${Math.round((100 * nest.hp) / nest.mhp)}` : 'x');
+        for (let k = 0; k < SIM_HZ; k++) {
+          simStep(1 / SIM_HZ);
+          EV.clear();
+          for (const q of G.spawnQ)
+            if (q.at !== undefined && !seen.has(q)) {
+              seen.add(q);
+              bought++;
+            }
+        }
+        let zs = 0;
+        for (let i = 0; i < Z.n; i++) if (Z.f[i] === HORDE_F && Z.state[i] === ZSTATE.active) zs++;
+        maxZ = Math.max(maxZ, zs);
+        if (!nest.alive && killT < 0) killT = t;
+      }
+      const alive = SOL.filter((s) => s.alive && ids.includes(s.id)).length;
+      console.log(
+        `N ${n} seed ${seed} nest ${nest.alive ? Math.round((100 * nest.hp) / nest.mhp) + '%' : 'down@' + killT} ` +
+          `rangers ${alive}/${n} hp ${hp.join('/')} ess ${Math.round(wallet(HORDE_F).essence)} activeZ ${maxZ} bought ${bought} z0 ${z0}`,
+      );
+    }
+}, 3_600_000);
