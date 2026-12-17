@@ -54,11 +54,11 @@ const BUILD: CardCmd = {
 const BACK: CardCmd = { act: 'back', icon: 'back', name: '返回', key: hotkey('cancel'), tip: '', run: closeBuildMenu };
 
 /** `cmds` from the first slot on, `last` in the bottom-right slot (WC3 keeps build / back there); the build
- *  button only shows with the town hall selected. */
+ *  button is available on the hero and town hall pages. */
 function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd | null): CardPage {
   const n = cardSlots(cmds.length);
   const out: (CardCmd | null)[] = Array.from({ length: n }, (_, i) => cmds[i] || null);
-  out[n - 1] = last && (last !== BUILD || ccSelected()) ? last : null;
+  out[n - 1] = last && (last !== BUILD || ccSelected() || selHero()) ? last : null;
   return out;
 }
 
@@ -131,14 +131,30 @@ function trainCmds(b: Building, n: number): CardCmd[] {
       const rev = heroRevives(d);
       const name = rev ? `复活${d.name}` : d.name;
       // the head of the queue shows its training progress
+      const queued = b.queue.reduce((count, unit) => count + Number(unit === k), 0);
       const sweep = b.queue[0] === k ? { left: d.bt - b.qt, total: d.bt } : undefined;
       const need =
         (n === 1 && researchAt(b.id) ? reasonText('techBusy') : '') ||
         needLine(d) ||
         (d.hero && heroTaken(d) ? reasonText('heroOne') : '');
-      return { act: 'train', icon: k, name, key: trainKey(i), tip: trainTip(d) + many, run, cost, data, sweep, need };
+      return {
+        act: 'train',
+        icon: k,
+        name,
+        key: trainKey(i),
+        tip: trainTip(d) + many,
+        run,
+        cost,
+        data,
+        sweep,
+        queued,
+        need,
+      };
     })
-    .map((c) => ({ ...c, disabled: !!c.need || (!!c.cost && short(c.cost)) }));
+    .map((c) => {
+      const poor = !!c.cost && short(c.cost);
+      return { ...c, poor, disabled: !!c.need || poor };
+    });
 }
 
 /** The shop's card: one button per item; it says why the hero can't buy it now. */
@@ -209,6 +225,7 @@ function buildingPage(b: Building): CardPage {
     tip: `${up.label}：${up.tip}${up.run ? '（价格按段计）' : ''}${many}`,
     run: upgradeSelected,
     cost: up,
+    poor: short(up),
     need: reasonText(up.need),
     disabled: !!up.need || short(up),
   };

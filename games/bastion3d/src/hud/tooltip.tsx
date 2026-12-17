@@ -147,16 +147,17 @@ function TipHead({ title, cap, look }: { title: string; cap?: string; look?: str
 }
 
 function RichCard({ r }: { r: RichTip }): JSX.Element {
+  const lines = r.lines?.map((l, i) => (
+    // lines never reorder while shown
+    <div key={i}>{l}</div>
+  ));
   return (
     <>
       <TipHead title={r.title} cap={r.hotkey} />
       {r.sub && <div class={r.sub.tone ? `sub ${r.sub.tone}` : 'sub'}>{r.sub.text}</div>}
-      {r.cost && <div class="cost">{costText(r.cost, true)}</div>}
+      {r.cost && <div class={r.poor ? 'need' : 'cost'}>{costText(r.cost, true)}</div>}
       {r.need && <div class="need">{r.need}</div>}
-      {r.lines?.map((l, i) => (
-        // lines never reorder while shown
-        <div key={i}>{l}</div>
-      ))}
+      {!r.statsFirst && lines}
       {r.rows && (
         <dl class="tgrid">
           {r.rows.map((x) => (
@@ -167,6 +168,7 @@ function RichCard({ r }: { r: RichTip }): JSX.Element {
           ))}
         </dl>
       )}
+      {r.statsFirst && lines}
       {r.foot && <footer>{r.foot}</footer>}
     </>
   );

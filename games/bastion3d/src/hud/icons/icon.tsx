@@ -5,6 +5,7 @@ import { QUALITY } from '../../data/quality.ts';
 import type { SetKey } from '../../data/sets.ts';
 import { hiDpi } from '../ui-zoom.ts';
 import { type ArtTile, artOf } from './art.ts';
+import { CONTROL_ICON } from './controls.ts';
 import { FOE_ICON } from './foes.ts';
 import type { Glyph } from './glyph.ts';
 import { CURSE_ICON, GEAR_ICON, ITEM_ICON, STONE_ICON } from './items.ts';
@@ -17,6 +18,7 @@ import { WORLD_ICON } from './world.ts';
 const FLAT = { ...WORLD_ICON, ...ITEM_ICON, ...SKILL_ICON };
 /** Tables whose names carry a group prefix (keys clash across groups: the legend cloak, the stone iron). */
 const GROUP = {
+  control: CONTROL_ICON,
   gear: GEAR_ICON,
   leg: LEGEND_ICON,
   stone: STONE_ICON,

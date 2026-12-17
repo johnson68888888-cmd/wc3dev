@@ -1,4 +1,4 @@
-// Status effect icons (data/status.ts) of the selected zombie, soldier or hero: a sweep shades the time gone, the tip
+// Status effect icons (data/status.ts) of the selected zombie, soldier or hero: a sweep shades the time left, the tip
 // names the effect and the seconds left.
 import { Fragment, type JSX } from 'preact';
 import { poolJob } from '../ai/horde-research.ts';

@@ -21,8 +21,18 @@
     row-gap: 10px;
   }
 }
+.grp header > :not(.tab) {
+  flex: none;
+}
 .tab {
-  padding: 3px 10px;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  gap: var(--cmd-gap);
+  & .num {
+    flex: none;
+  }
+  padding: 3px 6px;
   font-size: 12px;
   color: var(--unchosen);
 }

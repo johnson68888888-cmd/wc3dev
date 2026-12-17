@@ -140,8 +140,8 @@ export function SelCard(p: SelCardProps): JSX.Element {
     <div class={p.slots ? 'selc with-slots' : 'selc'}>
       <Portrait {...p} />
       <div class="main">
-        <h3 class={p.foe ? 'foe' : undefined}>
-          {p.name}
+        <h3 {...tipHandlers(tipOf(p.name))} class={p.foe ? 'foe' : undefined}>
+          <span class="hud-name">{p.name}</span>
           {p.kind && <small class="kind">{p.kind}</small>}
         </h3>
         {p.main}

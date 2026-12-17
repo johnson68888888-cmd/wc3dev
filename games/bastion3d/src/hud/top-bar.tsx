@@ -163,12 +163,13 @@ function Controls(): JSX.Element {
       <fieldset class="speed" aria-label="速度">
         <button
           type="button"
-          class="bev"
+          class="bev ctl-icon"
+          aria-label="暂停"
           {...tipHandlers(tipOf('暂停', hotkey('pause')))}
           aria-pressed={pressed(SESSION.speed === 0)}
           onClick={then(() => setSpeed(0))}
         >
-          暂停
+          <Icon name="control:pause" />
         </button>
         {(playerDeputy().army ? FULL_SPEEDS : GAME_SPEEDS).map((s) => (
           <button
@@ -188,26 +189,35 @@ function Controls(): JSX.Element {
       </fieldset>
       <button
         type="button"
-        class="tbtn bev"
+        class="tbtn bev ctl-icon"
+        aria-label="观战镜头"
         data-act="spectate"
         aria-pressed={pressed(spectating.value)}
         {...tipHandlers(tipOf('观战镜头', hotkey('spectate'), () => ['自动转向战况激烈处，移动镜头退出']))}
         onClick={then(watchToggle)}
       >
-        观战
-      </button>
-      <button type="button" class="tbtn bev" aria-pressed={pressed(Snd.on)} onClick={then(toggleSound)}>
-        声音：{Snd.on ? '开' : '关'}
+        <Icon name="control:watch" />
       </button>
       <button
         type="button"
-        class="tbtn bev"
+        class="tbtn bev ctl-icon"
+        aria-label="声音"
+        {...tipHandlers(tipOf(Snd.on ? '关闭声音' : '开启声音'))}
+        aria-pressed={pressed(Snd.on)}
+        onClick={then(toggleSound)}
+      >
+        <Icon name={Snd.on ? 'control:sound' : 'control:mute'} />
+      </button>
+      <button
+        type="button"
+        class="tbtn bev ctl-icon"
+        aria-label={fullscreenOn.value ? '退出全屏' : '全屏显示'}
         id="b-fullscreen"
         aria-pressed={pressed(fullscreenOn.value)}
         {...tipHandlers(tipOf(fullscreenOn.value ? '退出全屏' : '全屏显示', 'F11 / Alt+Enter'))}
         onClick={then(() => void toggleFullscreen())}
       >
-        {fullscreenOn.value ? '退出全屏' : '全屏'}
+        <Icon name="control:full" />
       </button>
       <MsgLogButton />
       <button

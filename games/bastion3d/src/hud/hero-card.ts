@@ -24,7 +24,7 @@ import { hotkey, skillHotkey } from './hotkeys.ts';
 import { artIcon } from './icons/carried.ts';
 import type { TalentName } from './icons/skills.ts';
 import { skillLive } from './skill-live.ts';
-import { autoTip, skillTip, talentTip } from './skill-text.ts';
+import { autoTip, talentTip } from './skill-text.ts';
 import { aim, forgeMode } from './state.ts';
 
 /** The look of a cast button refused for `block`: swept while its cooldown runs, blue while short of mana, else greyed
@@ -47,16 +47,15 @@ function castCmd(k: SkillKey): CardCmd {
   const pilot = h?.ai && heroPilot().on;
   const auto = pilot || G.hero.auto[k];
   const autoLine = `自动施放（右键 / Shift+${key || '技能键'}）：${pilot ? '托管中' : auto ? '开' : '关'}，${autoTip(k)}`;
-  const live = skillLive(k);
-  const blockLine = block ? `。${reasonText(block)}` : '';
-  const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}。${live ? `${live}。` : ''}${autoLine}${blockLine}`;
   const run = (): void => castSkill(k);
   return {
     act: 'cast',
     icon: k,
     name: SKILL[k].name,
     key,
-    tip,
+    rank: rank(k),
+    detail: { ...skillLive(k), foot: autoLine },
+    need: block ? reasonText(block) : undefined,
     run,
     sweep: cd > 0 ? { left: cd, total: Math.max(cd, cdOf(k, lv)) } : undefined,
     state: castState(block, cd),
@@ -68,51 +67,55 @@ function castCmd(k: SkillKey): CardCmd {
   };
 }
 
-/** Learned passive skill k: shown for its level and live numbers, it does nothing when clicked. */
-function passiveCmd(k: SkillKey): CardCmd {
-  const lv = G.hero.skills[k];
-  const live = skillLive(k);
+function rank(k: SkillKey): NonNullable<CardCmd['rank']> {
+  return { level: G.hero.skills[k], max: SKILL[k].learnAt.length };
+}
+
+function skillSlot(k: SkillKey, i: number): CardCmd {
+  const locked = !G.hero.skills[k];
+  const d = SKILL[k];
+  if (!locked && d.use !== 'passive') return castCmd(k);
+  const how = 'ult' in d ? '自动领悟' : '可用 1 点技能点学习';
   return {
-    act: 'passive',
+    act: locked ? 'locked' : 'passive',
     icon: k,
-    name: `${SKILL[k].name} ${lv}`,
-    key: '',
-    tip: `被动 · ${lv} 级：${skillTip(k)}${live ? `。${live}` : ''}`,
+    name: d.name,
+    key: skillHotkey(i),
+    detail: skillLive(k),
+    rank: rank(k),
+    disabled: locked,
+    state: locked ? 'locked' : undefined,
+    need: locked ? `英雄 ${d.learnAt[0]} 级${how}` : undefined,
     run: () => {},
     data: { 'data-skill': k },
   };
 }
 
-/** The hero's extra buttons for the order page: the learn page opener, the learned actives, then the learned
- *  passives. */
+/** The learn opener and five slots in hotkey order, including unlearned skills. */
 export function heroCmds(): [CardCmd, ...CardCmd[]] {
   const n = skillPoints();
   const learn: CardCmd = {
     act: 'learnMenu',
     icon: 'learn',
-    name: n > 0 ? `学习 +${n}` : '技能',
+    name: '学习技能',
     key: hotkey('learnMenu'),
     tip: `学习技能（剩余 ${n} 点），选择天赋`,
     run: toggleLearnMenu,
-    on: n > 0,
+    points: n,
   };
-  const learned = heroKindDef().skills.filter((k) => G.hero.skills[k] > 0);
-  const active = learned.filter((k) => SKILL[k].use !== 'passive');
-  const passive = learned.filter((k) => SKILL[k].use === 'passive');
-  return [learn, ...active.map(castCmd), ...passive.map(passiveCmd)];
+  return [learn, ...heroKindDef().skills.map(skillSlot)];
 }
 
 function learnCmd(k: SkillKey): CardCmd {
-  const lv = G.hero.skills[k];
   const block = learnCheck(k);
-  const max = SKILL[k].learnAt.length;
   return {
     act: 'learn',
     icon: k,
-    // two characters fit beside the level on a card button; the tip has the full name
-    name: `${SKILL[k].name.slice(0, 2)} ${lv}/${max}`,
+    name: SKILL[k].name,
+    rank: rank(k),
     key: skillHotkey(heroKindDef().skills.indexOf(k)),
-    tip: `${SKILL[k].name}：${skillTip(k)}${block ? `。${reasonText(block)}` : ''}`,
+    detail: skillLive(k),
+    need: block ? reasonText(block) : undefined,
     run: () => learnSkill(k),
     disabled: !!block,
     data: { 'data-skill': k },
@@ -163,7 +166,7 @@ export function craftCmd(): CardCmd | null {
   return {
     act: 'craft',
     icon,
-    name: M.name.slice(0, 2),
+    name: M.name,
     key: '',
     tip: `合成${M.name}（${M.essence} 传奇精华 + ${M.gold} 金，英雄 ${M.heroLv} 级）：${artText()}${refusal}`,
     run: craftArtifact,

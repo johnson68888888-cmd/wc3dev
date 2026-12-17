@@ -4,10 +4,13 @@ import { type DmgSkill, SKILL, type SkillKey } from '../data/skills.ts';
 import { heroSkillMul } from '../gear/legend.ts';
 import { ghoulDef, summonPow } from '../heroes/ghouls.ts';
 import { talentAmp } from '../heroes/hero.ts';
+import { manaCost } from '../heroes/hero-attrs.ts';
 import { cdOf } from '../heroes/hero-skills.ts';
 import { wyrmBreathBase } from '../heroes/lich-skills.ts';
 import { G } from '../sim/game-state.ts';
+import type { CardCmd } from './card-cmd.ts';
 import { pctOf } from './format.ts';
+import { skillTip } from './skill-text.ts';
 
 /** Which table holds each damage skill's per-level number, and how the tooltip names it. */
 const DMG: Record<DmgSkill, { per: readonly number[]; label: string }> = {
@@ -33,21 +36,52 @@ export function skillDmgNow(k: DmgSkill, lv: number): number {
   return k === 'cleave' ? base : base * heroSkillMul();
 }
 
-/** '当前：冷却 9.6 秒，伤害 168' for the learned skill k, '' before it is learned. */
-export function skillLive(k: SkillKey): string {
-  const lv = G.hero.skills[k];
-  if (!lv) return '';
-  const parts: string[] = [];
-  const cd = cdOf(k, lv);
-  if (cd > 0) parts.push(`冷却 ${num(cd)} 秒`);
+function atRank(value: number | readonly number[], lv: number): number {
+  return typeof value === 'number' ? value : value[lv - 1];
+}
+
+/** Rank-specific bonuses for passives and defensive spells. */
+function bonuses(k: SkillKey, lv: number): { k: string; v: string }[] {
+  const d = SKILL[k];
+  const rows: { k: string; v: string }[] = [];
+  if ('chance' in d) rows.push({ k: k === 'frostmourne' ? '触发几率' : '暴击几率', v: pctOf(d.chance[lv - 1]) });
+  if ('hps' in d) rows.push({ k: '每秒恢复', v: String(d.hps[lv - 1]) });
+  if ('take' in d) rows.push({ k: '减伤', v: pctOf(1 - d.take[lv - 1]) });
+  if ('rate' in d && typeof d.rate !== 'number') rows.push({ k: '攻击间隔缩短', v: pctOf(1 - d.rate[lv - 1]) });
+  if ('steal' in d) rows.push({ k: '近战吸血', v: pctOf(d.steal[lv - 1]) });
+  if ('mul' in d) rows.push({ k: k === 'windwalk' ? '重击倍率' : '暴击倍率加成', v: `${d.mul[lv - 1]} 倍` });
+  return rows;
+}
+
+/** Actual numbers for this rank, or the first rank when previewing a locked skill. */
+export function skillLive(k: SkillKey): NonNullable<CardCmd['detail']> {
+  const d = SKILL[k];
+  const level = G.hero.skills[k];
+  const lv = level || 1;
+  const passive = d.use === 'passive';
+  const facts = [passive ? '被动' : '主动', `${level}/${d.learnAt.length} 级`];
+  if (!passive) facts.push(`冷却 ${num(cdOf(k, lv))} 秒`, `魔法 ${manaCost(k)}`);
+  const rows: { k: string; v: string }[] = [];
   if (isDmg(k)) {
     const v = skillDmgNow(k, lv);
-    parts.push(`${DMG[k].label} ${k === 'cleave' ? pctOf(v) : num(v)}`);
+    rows.push({ k: DMG[k].label, v: k === 'cleave' ? pctOf(v) : num(v) });
   }
+  if ('len' in d) rows.push({ k: '距离', v: `${d.len} 米` });
+  if ('range' in d) rows.push({ k: '施法距离', v: `${d.range} 米` });
+  if ('r' in d) rows.push({ k: '范围', v: `${atRank(d.r, lv)} 米` });
+  if ('dur' in d) rows.push({ k: '持续', v: `${atRank(d.dur, lv)} 秒` });
   if (k === 'raiseghoul') {
-    const d = ghoulDef(lv);
+    const ghoul = ghoulDef(lv);
     const burst = SKILL.raiseghoul.burst[lv - 1] * summonPow();
-    parts.push(`食尸鬼生命 ${d.hp}，攻击 ${d.dmg}，霜爆 ${num(burst)}`);
+    rows.push(
+      { k: '食尸鬼生命', v: String(ghoul.hp) },
+      { k: '攻击', v: String(ghoul.dmg) },
+      { k: '霜爆', v: num(burst) },
+    );
   }
-  return parts.length ? `当前：${parts.join('，')}` : '';
+  rows.push(...bonuses(k, lv));
+  const text = skillTip(k)
+    .replace(/^被动：/, '')
+    .replace(/。冷却 .* 秒$/, '');
+  return { sub: { text: facts.join(' · ') }, rows: rows.length ? rows : undefined, lines: [text] };
 }

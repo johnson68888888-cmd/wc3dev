@@ -169,9 +169,10 @@ export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[]
         key={d.key}
         act="kind"
         class={d.key === key && kindCount.size > 1 ? 'tab chosen' : 'tab'}
+        {...tipHandlers(tipOf(d.name))}
         onClick={() => selectKind(d)}
       >
-        {d.name} <span class="num">{k}</span>
+        <span class="hud-name">{d.name}</span> <span class="num">{k}</span>
       </Act>,
     );
   return (

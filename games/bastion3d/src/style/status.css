@@ -1,5 +1,5 @@
 /* Status row (hud/status-row.tsx): 28 px icons in a 2 px frame, green buff, red debuff, gold aura with a soft glow;
-   a dark conic sweep for the time gone, seconds in a strip at the bottom, stacks in a red corner badge. */
+   a dark conic sweep for the time remaining, seconds in a strip at the bottom, stacks in a red corner badge. */
 .status {
   display: flex;
   align-items: center;
@@ -34,7 +34,7 @@
   & .sweep {
     position: absolute;
     inset: 0;
-    background: conic-gradient(rgb(0 0 0 / 0.5) var(--gone), transparent 0);
+    background: conic-gradient(transparent var(--gone), var(--sweep-shade) 0);
   }
   & .sec {
     position: absolute;
