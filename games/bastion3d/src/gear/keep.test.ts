@@ -63,11 +63,9 @@ test('gearVer changes with every in-place change the slot must redraw', () => {
   const g = bow();
   const seen = new Set([gearVer(g)]);
   const steps: ((x: Gear) => void)[] = [
-    (x) => (x.up = 1),
-    (x) => (x.up = 2),
     (x) => (x.aff[1] = { k: 'hp', v: 30 }),
-    (x) => (x.sock = null),
-    (x) => (x.sock = 'fire'),
+    (x) => (x.holes = [null]),
+    (x) => (x.holes = ['ruby']),
     (x) => (x.keep = true),
     (x) => (x.lv = 4),
   ];

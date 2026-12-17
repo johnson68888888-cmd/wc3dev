@@ -56,13 +56,19 @@ export type ForgeTrack = 'dmg' | 'speed';
  *  glow of an upgraded slot step up at each of `tiers` (style/inventory.css .upl). */
 export const UPGRADE = {
   max: 10,
-  step: 0.08,
+  step: 0.06,
+  main: 0.1,
+  gem: 0.25,
+  caps: [0, 4, 7, 10, 10],
   cost: [2, 3, 4, 5, 7, 9, 12, 15, 19, 24].map((scrap) => ({ scrap })),
   odds: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   tiers: [1, 4, 7, 10],
 } as const satisfies {
   max: number;
   step: number;
+  main: number;
+  gem: number;
+  caps: readonly number[];
   cost: readonly MatCost[];
   odds: readonly number[];
   tiers: readonly number[];
@@ -80,3 +86,25 @@ export const BIAS = [
   { main: 'agi', favor: ['rate', 'crit', 'evade'] },
   { main: 'int', favor: ['range', 'main'] },
 ] as const;
+
+export type Jewel = (typeof JEWELS)[number][number];
+export const JEWEL_KEYS: readonly Jewel[] = JEWELS.flat();
+export const GEM_VALUES = {
+  weapon: [
+    [0.1, 0.2, 0.35],
+    [0.1, 0.2, 0.35],
+    [0.08, 0.15, 0.25],
+  ],
+  armor: [3, 6, 10],
+  trinket: [
+    [80, 160, 280],
+    [0.04, 0.08, 0.14],
+    [0.02, 0.04, 0.07],
+  ],
+} as const;
+export const GEM_SKILLS = {
+  watcher: ['pierce', 'flare', 'dawn'],
+  iron: ['stomp', 'bulwark', 'unbowed'],
+  blademaster: ['dash', 'windwalk', 'bladestorm'],
+  lichking: ['frostnova', 'raiseghoul', 'frostwyrm'],
+} as const;

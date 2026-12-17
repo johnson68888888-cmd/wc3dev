@@ -1,4 +1,5 @@
 // Baseline hashes of the undelegated game, deterministic restart, and no-input survival at normal difficulty.
+// Save 81 hashes six upgrade levels per hero kind instead of the old stone stock.
 import { expect, test } from 'vitest';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -21,7 +22,7 @@ test('off and L1 keep their state hashes', () => {
     newGame(1, 5);
     if (on) command({ t: 'deputy', on });
     until(2400);
-    expect(stateHash()).toBe(on ? '27a58cae' : 'fe00f9b0');
+    expect(stateHash()).toBe(on ? '78be4bae' : '510c00b0');
   }
 });
 

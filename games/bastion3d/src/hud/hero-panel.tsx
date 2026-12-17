@@ -2,15 +2,16 @@
 // slots (one per gear slot), the backpack and the consumable bar. Click wears backpack gear (takes worn gear off) or
 // uses a consumable, Shift+click sells at a shop nearby (purifies cursed gear), Ctrl+click puts it down, right click
 // picks it up and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
+
 import type { JSX } from 'preact';
 import { GEAR_SLOTS, SLOT_NAME } from '../data/affixes.ts';
-import { MAT_KEYS } from '../data/forge.ts';
+import { JEWEL_KEYS, MAT_KEYS, MATS } from '../data/forge.ts';
 import { BAG0, HERO, POT0 } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
-import { STONE_KEYS } from '../data/stones.ts';
 import { gearName, gearVer, upTier } from '../gear/gear.ts';
 import { equipTarget } from '../gear/pickup.ts';
+import { effective, track } from '../gear/upgrade.ts';
 import { activeGhouls } from '../heroes/ghouls.ts';
 import type { Carried } from '../heroes/hero.ts';
 import { shopAt } from '../input/picking.ts';
@@ -23,7 +24,7 @@ import { dropItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from
 import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';
 import { InvTitle, renderBagSalvage, renderForgeBar } from './forge-bar.tsx';
-import { matsText, stonesText } from './gear-text.ts';
+import { matsText } from './gear-text.ts';
 import { takeForge } from './hero-actions.ts';
 import { itemKey } from './hotkeys.ts';
 import { carriedIcon } from './icons/carried.ts';
@@ -167,7 +168,7 @@ function Slot({
     >
       {k ? <Icon {...carriedIcon(k, n)} /> : i < BAG0 && <span class="ph">{SLOT_NAME[GEAR_SLOTS[i]]}</span>}
       {gear && !bag && <span class="ilv num">{gear.lv}</span>}
-      {gear?.up ? <UpLabel up={gear.up} /> : null}
+      {i < BAG0 && track()[i] > 0 ? <UpLabel up={track()[i]} active={gear ? effective(gear) : track()[i]} /> : null}
       {gear?.keep && <i class="lock" />}
       {hk && <kbd class="hk">{hk}</kbd>}
       <CooldownSweep left={left} total={total} />
@@ -176,10 +177,11 @@ function Slot({
 }
 
 /** A gear's forge upgrade, bottom left of its slot, coloured and glowing by upTier; it pops when the level rises. */
-function UpLabel({ up }: { up: number }): JSX.Element {
+function UpLabel({ up, active }: { up: number; active: number }): JSX.Element {
   return (
     <span key={up} class="upl num" data-t={upTier(up)}>
-      +{up}
+      +{active}
+      {active < up && <small>/{up}</small>}
     </span>
   );
 }
@@ -189,7 +191,7 @@ function renderSlots(from: number, to: number): JSX.Element[] {
   for (let i = from; i < to; i++) {
     const k = G.hero.items[i] ?? null;
     const [left, total] = itemCd(k);
-    const ver = typeof k === 'object' && k ? gearVer(k) : '';
+    const ver = typeof k === 'object' && k ? gearVer(k) : String(track()[i] ?? 0);
     out.push(<Slot key={i} k={k} i={i} n={G.hero.counts[i] ?? 0} left={left} total={total} ver={ver} />);
   }
   return out;
@@ -226,10 +228,18 @@ function Inventory(): JSX.Element {
 
 /** Soul stones, forge materials and (frost knight) living ghouls: the hero's extra table rows. */
 function heroRows(): StatRow[] {
-  const stones = STONE_KEYS.reduce((n, k) => n + G.stones[k], 0);
-  const mats = MAT_KEYS.reduce((n, k) => n + G.mats[k], 0);
+  const stones = JEWEL_KEYS.reduce((n, k) => n + G.mats[k], 0);
+  const mats = MAT_KEYS.slice(0, 3).reduce((n, k) => n + G.mats[k], 0);
   const rows: StatRow[] = [
-    { label: '魂石', value: String(stones), tip: () => [stonesText()] },
+    {
+      label: '宝石',
+      value: String(stones),
+      tip: () => [
+        JEWEL_KEYS.filter((k) => G.mats[k])
+          .map((k) => `${MATS[k]} ×${G.mats[k]}`)
+          .join(' · ') || '无',
+      ],
+    },
     { label: '材料', value: String(mats), tip: () => [matsText()] },
   ];
   const ghouls = G.hero.kind === 'lichking' ? activeGhouls() : 0;

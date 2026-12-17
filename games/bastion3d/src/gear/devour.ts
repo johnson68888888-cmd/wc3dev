@@ -9,6 +9,7 @@ import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { nearAltar } from './artifact.ts';
 import { awakened, type Gear } from './gear.ts';
+import { emptyHoles } from './gems.ts';
 
 /** The inventory slot of a soul box that can still devour, or -1. */
 function hungryBox(): number {
@@ -44,7 +45,7 @@ export function devourApply(slot: number): void {
   const v = a ? a.v * (SOULBOX.share[g.q] ?? 1) : 0;
   const ate = box.ate as Gear['aff'];
   if (a) ate.push({ k: a.k, v: Math.round(v / AFFIX[a.k].step) * AFFIX[a.k].step || AFFIX[a.k].step });
-  if (g.sock) G.stones[g.sock]++;
+  emptyHoles(g);
   G.hero.items[slot] = null;
   if (awakened(box)) box.lock = strongest(ate);
   heroRefresh();

@@ -12,6 +12,7 @@ import { FEED } from '../data/mutations.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
+import { weaponBonus } from '../gear/gems.ts';
 import { runTaken } from '../meta/run-stats.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
@@ -227,7 +228,9 @@ const wardTake = (s: Soldier): number => (s.def.hero && G.hero.st.ward > 0 ? LEG
 /** The hero's taken-damage factor from shield wall; 1 for anyone else. */
 function bulwarkTake(s: Soldier): number {
   const h = G.hero;
-  return s.def.hero && h.st.bulwark > 0 ? SKILL.bulwark.take[h.skills.bulwark - 1] : 1;
+  return s.def.hero && h.st.bulwark > 0
+    ? Math.max(0, 1 - (1 - SKILL.bulwark.take[h.skills.bulwark - 1]) * (1 + weaponBonus('bulwark')))
+    : 1;
 }
 
 /** Damages soldier s by an atk hit of dmg, scaled by its armor type and cut by its armor. */

@@ -94,9 +94,9 @@ export const E = {
   gearUp: 47,
   /** x, z = the hero, v = the gear's quality: an affix rerolled */
   gearReroll: 48,
-  /** x, z = where, id = stone index in STONE_KEYS: a soul stone went into the stock */
+  /** x, z = where, id = stone index in JEWEL_KEYS: a jewel went into the stock */
   stoneGot: 49,
-  /** x, z = the hero, id = stone index in STONE_KEYS (-1: socket emptied): a socket turned */
+  /** x, z = the hero, id = stone index in JEWEL_KEYS (-1: socket emptied): a socket turned */
   socketed: 50,
   /** x, z = the hero, v = quality: cursed gear purified */
   purified: 51,

@@ -50,6 +50,7 @@ const grid = (
 ): Record<string, ArtTile> => {
   const out: Record<string, ArtTile> = {};
   for (let i = 0; i < names.length; i++) {
+    if (!names[i]) continue;
     out[names[i]] = { sheet, hd, cols, rows, col: i % cols, row: Math.floor(i / cols) };
   }
   return out;
@@ -153,11 +154,11 @@ const COMBAT = grid([iconsCombat, iconsCombatHd], 4, 4, [
 ]);
 
 const STONES_STATUS = grid([iconsStonesStatus, iconsStonesStatusHd], 4, 4, [
-  'stone:fire',
-  'stone:life',
-  'stone:iron',
-  'stone:swift',
-  'stone:hawk',
+  '',
+  '',
+  '',
+  '',
+  '', // retired soul stones share this atlas with status icons
   'status:stun',
   'status:slow',
   'status:burn',

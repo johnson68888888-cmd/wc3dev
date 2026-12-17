@@ -168,7 +168,7 @@ function armyEntries(): RuleEntry[] {
       'status:dmg2x',
       '野外神符',
       `开局 ${RUNE_RULE.startCount} 枚 · 清营 / 天亮刷新（上限 ${RUNE_RULE.max}）`,
-      `英雄走近 ${RUNE_RULE.pickR} 米自动拾取：双倍伤害、极速狂暴（${RUNE_RULE.buffDur} 秒）、全军满血重置技能冷却、藏宝资源魂石`,
+      `英雄走近 ${RUNE_RULE.pickR} 米自动拾取：双倍伤害、极速狂暴（${RUNE_RULE.buffDur} 秒）、全军满血重置技能冷却、藏宝资源宝石`,
     ),
     entry(
       'army',

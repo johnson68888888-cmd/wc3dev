@@ -1,4 +1,5 @@
 // Hero delegation leaves ordinary games unchanged and recomputes its orders on replay.
+// Save 81 hashes six upgrade levels per hero kind instead of the old stone stock.
 import { expect, test } from 'vitest';
 import { findSpot } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -12,7 +13,7 @@ import { heroPilot } from './control-state.ts';
 
 test('ordinary game keeps its state hash', () => {
   replayGame(1, 5, [], 500);
-  expect(stateHash()).toBe('a10ee426');
+  expect(stateHash()).toBe('6f796fe6');
 });
 
 function until(step: number): void {

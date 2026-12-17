@@ -21,9 +21,8 @@ export function gearHash(h: Hasher, g: Gear): void {
     .str(g.leg ?? '')
     .str(g.set ?? '')
     .num(g.piece ?? -1)
-    .num(g.up ?? 0)
     .num(g.heir ?? 0)
-    .str(g.sock === undefined ? '-' : (g.sock ?? ''))
+    .str(g.holes?.map((j) => j ?? '0').join(',') ?? '-')
     .str(g.curse ?? '')
     .num(g.grow ?? -1)
     .str(JSON.stringify([g.art, g.ate, g.lock, g.quest, g.qn, g.woke, g.sk])); // the rarer fields

@@ -8,7 +8,9 @@ import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import type { HeroKind } from '../data/hero.ts';
 import { type ItemDef, isConsumable } from '../data/items.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
+import { jewelText } from '../gear/gems.ts';
 import { socketCount } from '../gear/jewels.ts';
+import { finalTier, slotLevel } from '../gear/upgrade.ts';
 import { legendText } from './legend-text.ts';
 
 export { legendText } from './legend-text.ts';
@@ -17,12 +19,11 @@ import { QUALITY } from '../data/quality.ts';
 import { QUEST, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
-import { STONE, STONE_KEYS, type StoneDef, type StoneKey } from '../data/stones.ts';
 import { ATTR_NAME } from '../data/vitals.ts';
 import { purifyGold } from '../gear/curses.ts';
 import {
-  affixMul,
   awakened,
+  effectiveValue,
   type Gear,
   type GearStats,
   gearLook,
@@ -35,6 +36,7 @@ import {
 } from '../gear/gear.ts';
 import { shopDef } from '../gear/pools.ts';
 import { setMask, setPieces } from '../gear/sets.ts';
+import { wornSkill } from '../gear/skill-gear.ts';
 import { heroDef } from '../heroes/hero.ts';
 import { heroPrimary } from '../heroes/hero-attrs.ts';
 import { G } from '../sim/game-state.ts';
@@ -89,19 +91,6 @@ export function artText(kind: HeroKind = G.hero.kind): string {
   const M = MORNINGSTAR;
   const chain = `击中线上第一只僵尸后再跳 ${M.jumps} 次（${M.r} 米内），每次造成穿刺箭伤害`;
   return `穿刺箭变成连锁闪电：${chain}；破晓眩晕 +${M.stun} 秒`;
-}
-
-/** Soul stones in stock, e.g. '火魂石 1 · 铁魂石 2', or '无'. */
-export const stonesText = (): string =>
-  STONE_KEYS.flatMap((k) => (G.stones[k] ? [`${STONE[k].name} ${G.stones[k]}`] : [])).join(' · ') || '无';
-/** What stone kind k gives while socketed. */
-export function stoneText(k: StoneKey): string {
-  const s: StoneDef = STONE[k];
-  if (s.dmg) return `攻击 +${s.dmg}`;
-  if (s.hp) return `生命 +${s.hp}`;
-  if (s.armor) return `护甲 +${s.armor}`;
-  if (s.rate) return `攻速 +${pctOf(1 / s.rate - 1)}`;
-  return `暴击率 +${pctOf(s.crit ?? 0)}`;
 }
 
 /** Growth gear: what it gained and what is next. */
@@ -181,7 +170,14 @@ function setLines(k: SetKey): TipLine[] {
 function specialLines(g: Gear): TipLine[] {
   const out: TipLine[] = [];
   if (g.shop) for (const text of itemStats(shopDef(g.shop))) out.push(line('stat', text));
-  if (g.sk) out.push(line('affix', `${skillAffixText(g.sk.k, g.sk.v)} · T${g.sk.t}`, G.hero.skills[g.sk.k] > 0));
+  if (g.sk)
+    out.push(
+      line(
+        'affix',
+        `${skillAffixText(g.sk.k, wornSkill(g, g.sk))} · T${finalTier(g, g.sk)}`,
+        G.hero.skills[g.sk.k] > 0,
+      ),
+    );
   if (g.leg) out.push(line('legend', `传奇：${legendText(g.leg)}`));
   if (g.set) out.push(...setLines(g.set));
   if (g.art) out.push(line('legend', `神器：${artText()}`));
@@ -194,9 +190,10 @@ function specialLines(g: Gear): TipLine[] {
 /** The socket, curse and heirloom lines of g. */
 function lowerLines(g: Gear): TipLine[] {
   const out: TipLine[] = [];
-  if (socketCount(g)) out.push(line('socket', `宝石孔 × ${socketCount(g)}（未开放）`));
-  if (g.sock !== undefined)
-    out.push(line('socket', g.sock ? `镶嵌：${STONE[g.sock].name}（${stoneText(g.sock)}）` : '镶嵌孔：空'));
+  for (let i = 0; i < socketCount(g); i++) {
+    const j = g.holes?.[i];
+    out.push(line('socket', `宝石孔 ${i + 1} · ${j ? jewelText(g, j) : '空'}`));
+  }
   if (g.curse) {
     out.push(line('curse', `诅咒「${CURSE[g.curse].name}」：${curseText(g.curse)}`));
     out.push(line('curse', `不能出售、丢下或分解，Shift+点击 在商店花 ${purifyGold(g)} 金净化`));
@@ -208,7 +205,7 @@ function lowerLines(g: Gear): TipLine[] {
 /** Materials for every upgrade from g's level to the top. */
 function costToTop(g: Gear): MatCost {
   const sum: Partial<Record<MatKey, number>> = {};
-  for (let u = g.up ?? 0; u < UPGRADE.max; u++)
+  for (let u = slotLevel(g); u < UPGRADE.max; u++)
     for (const k of MAT_KEYS) sum[k] = (sum[k] ?? 0) + ((UPGRADE.cost[u] as MatCost)[k] ?? 0);
   return sum;
 }
@@ -216,11 +213,10 @@ function costToTop(g: Gear): MatCost {
 /** Affix i of g as text; with `next`, also what it becomes after one more upgrade ('攻击 +9 → +10'). */
 function affixLine(g: Gear, i: number, next: boolean, play: boolean): TipLine {
   const a = g.aff[i];
-  const m = affixMul(g);
-  const up = g.up ?? 0;
-  let text = affixText(a.k, a.v * m);
-  if (next) text += ` → ${affixNum(a.k, (a.v * m * (1 + UPGRADE.step * (up + 1))) / (1 + UPGRADE.step * up))}`;
-  if (a.t) text += ` · T${a.t}`;
+  const up = slotLevel(g);
+  let text = affixText(a.k, effectiveValue(g, a, i));
+  if (next) text += ` → ${affixNum(a.k, effectiveValue(g, a, i, up + 1))}`;
+  if (a.t) text += ` · T${finalTier(g, a)}`;
   const capped = play && (a.k === 'crit' || a.k === 'evade') && (heroDef()[a.k] ?? 0) >= STAT_CAP[a.k];
   return capped ? line('need', `${text}（英雄已到上限）`) : line(i ? 'affix' : 'stat', text);
 }
@@ -231,7 +227,7 @@ const costLine = (label: string, c: MatCost): TipLine =>
 
 /** Upgrade mode's lines: the next level's cost and the cost to the top, or that g is at the top. */
 function upCosts(g: Gear): TipLine[] {
-  const up = g.up ?? 0;
+  const up = slotLevel(g);
   if (up >= UPGRADE.max) return [line('flavour', `已经强化到最高级 +${UPGRADE.max}`)];
   return [costLine(`强化到 +${up + 1}`, UPGRADE.cost[up]), costLine(`强化到 +${UPGRADE.max} 共需`, costToTop(g))];
 }
@@ -240,12 +236,13 @@ function upCosts(g: Gear): TipLine[] {
  *  stat), special lines, price and `hint` (controls). In play (`play`): its power, and against the gear its slot
  *  holds now unless g is that gear. `upgrading` (upgrade mode): each affix after the next level and the costs. */
 export function gearTip(g: Gear, hint = '', play = false, upgrading = false): ItemTip {
-  const next = upgrading && (g.up ?? 0) < UPGRADE.max;
+  const next = upgrading && slotLevel(g) < UPGRADE.max;
   const lines = [
     ...g.aff.map((_, i) => affixLine(g, i, next, play)),
     ...specialLines(g),
     ...(upgrading ? upCosts(g) : [line('flavour', g.curse ? '穿上即生效' : `穿上即生效 · 出售 ${gearSell(g)} 金`)]),
   ];
+  if (play && !g.shop) lines.push(line('flavour', `部位 +${slotLevel(g)}，本件上限 +${UPGRADE.caps[g.q]}`));
   if (hint) lines.push(line('flavour', hint));
   const base = GEAR[g.base];
   const sub = `${g.set ? '套装' : QUALITY[g.q].grade}${base.name} · ${SLOT_NAME[base.slot]} · 物品等级 ${g.lv}`;

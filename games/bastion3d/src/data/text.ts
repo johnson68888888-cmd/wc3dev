@@ -59,7 +59,7 @@ export const REASON = {
   noAffix: '没有可以铭刻的词条',
   noOtherAffix: '没有别的词条可换',
   noSocket: '这件装备没有镶嵌孔',
-  noStone: '没有魂石',
+  noStone: '没有宝石',
   noRepair: '没有需要修理的建筑',
   cantRepair: '无法修理',
   wrongSlot: '放不进这一格',

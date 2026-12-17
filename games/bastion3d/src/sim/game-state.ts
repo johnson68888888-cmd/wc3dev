@@ -17,7 +17,6 @@ import { campaignRules, DEFAULT_RULES, type GameRules } from '../data/rules.ts';
 import type { RuneKey } from '../data/runes.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
 import { HERO_STATUS, type HeroStatusKey } from '../data/status.ts';
-import { STONE_KEYS, type StoneKey } from '../data/stones.ts';
 import { TRIAL_RULES, type TrialRule } from '../data/trials.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import type { Gear } from '../gear/gear.ts';
@@ -81,6 +80,8 @@ export interface Drop {
   lock: boolean;
 }
 
+const freshUpgrades = (): Record<HeroKind, number[]> =>
+  Object.fromEntries(HERO_KINDS.map((k) => [k, Array<number>(HERO.slots).fill(0)])) as Record<HeroKind, number[]>;
 const heroStatus = () => Object.fromEntries(HERO_STATUS.map((k) => [k, 0])) as Record<HeroStatusKey, number>;
 
 /** The hero across lives (hero.ts): kind, level, xp and items stay when it falls; `slot` is its SOL index while
@@ -94,6 +95,7 @@ function freshHero() {
     xp: 0,
     /** mana now (max: the hero's def.mana; regen.ts, hero-skills.ts) */
     mp: 0,
+    upgrades: freshUpgrades(),
     items: Array<ItemKey | Gear | null>(HERO_TOTAL_SLOTS).fill(null),
     /** how many of the shop item in each slot (0 for gear and empty slots) */
     counts: Array<number>(HERO_TOTAL_SLOTS).fill(0),
@@ -235,8 +237,6 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
     trial: 0,
     /** forge materials (forge.ts, data/forge.ts) */
     mats: Object.fromEntries(MAT_KEYS.map((k) => [k, 0])) as Record<MatKey, number>,
-    /** soul stones in stock (stones.ts) */
-    stones: Object.fromEntries(STONE_KEYS.map((k) => [k, 0])) as Record<StoneKey, number>,
     /** army-wide timed buffs from scrolls and field runes (item-use.ts, runes.ts) */
     buffs: freshBuffs(),
     ...freshProgress(rules, diff),

@@ -51,6 +51,7 @@ test('a fallen hero leaves no walker; the altar revives it for less, keeping lev
   G.hero.xp = HERO.xpTo[0];
   runSim(0.1);
   const lv = G.hero.level;
+  G.hero.upgrades[G.hero.kind][0] = 7;
   const zombies = G.infected;
   uDamage(hero, 1e6, 'chaos');
   runSim(HERO.bodyT + 1);
@@ -68,6 +69,7 @@ test('a fallen hero leaves no walker; the altar revives it for less, keeping lev
   expect(g0 - wallet(HUMAN).gold).toBe(Math.round(UDEF.hero.gold * HERO.revive));
   runSim(UDEF.hero.bt + 0.5);
   const back = heroUnit();
+  expect(G.hero.upgrades[G.hero.kind][0]).toBe(7);
   expect(G.hero.level).toBe(lv);
   const W = HERO_ATTRS.watcher;
   expect(back?.def.hp).toBeCloseTo(UDEF.hero.hp + W.gain.str * PER_POINT.hp + (IDEF.armor.hp ?? 0), 6);

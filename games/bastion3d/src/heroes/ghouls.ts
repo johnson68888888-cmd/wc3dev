@@ -1,6 +1,7 @@
 // The frost knight's Ghouls: their stats (Raise Ghouls level, 统御 from the knight, its intelligence and 魂火 stacks;
 // data/summon-growth.ts), raising them, their chilling claws, the frost burst when one falls or runs out, and keeping
 // their stats current at the end of each step.
+
 import { TAU } from '@wc3dev/core';
 import { setOrder } from '@wc3dev/rts/sim';
 import { FROSTCROWN } from '../data/artifact.ts';
@@ -10,6 +11,7 @@ import { PERK_VAL, SKILL } from '../data/skills.ts';
 import { SUMMON_GROWTH } from '../data/summon-growth.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
 import { HERO_ATTRS } from '../data/vitals.ts';
+import { weaponBonus } from '../gear/gems.ts';
 import { kindArt } from '../gear/legend.ts';
 import { skillGear } from '../gear/skill-gear.ts';
 import { E, EV } from '../sim/events.ts';
@@ -120,7 +122,7 @@ export function ghoulClaw(zi: number): void {
 }
 
 function ghoulBurst(s: Soldier): void {
-  const dmg = R.burst[lvIdx(s.summonLv)] * summonPow();
+  const dmg = R.burst[lvIdx(s.summonLv)] * summonPow() * (1 + weaponBonus('raiseghoul'));
   heroArea(s.x, s.z, R.burstR, dmg, 0, R.burstSlow, SPELL_ATK);
   soulGain(area.killed);
   EV.emit(E.ghoulBurst, s.x, 0, s.z, R.burstR);

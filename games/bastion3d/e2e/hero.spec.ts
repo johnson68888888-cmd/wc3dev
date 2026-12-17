@@ -170,11 +170,11 @@ test('forge: the inventory toolbar salvages and upgrades gear clicked until righ
   await expect(page.locator('#inv .forge-on')).toHaveCount(0);
   await page.locator('#inv [data-forge="gearUp"]').click();
   await slots.nth(7).click();
-  expect(await ev(page, '__dbg.G.hero.items[7].up')).toBe(1);
+  expect(await ev(page, '__dbg.G.hero.upgrades[__dbg.G.hero.kind][0]')).toBe(1);
   expect(await ev(page, '__dbg.G.mats.scrap')).toBe(6);
   await page.keyboard.press('Escape');
   await expect(page.locator('#inv .forge-on')).toHaveCount(0);
-  expect(await ev(page, '__dbg.G.hero.items[7].up')).toBe(1);
+  expect(await ev(page, '__dbg.G.hero.upgrades[__dbg.G.hero.kind][0]')).toBe(1);
   // 一键分解: the backpack's gear up to blue breaks, the purple piece stays
   await ev(page, `__dbg.G.hero.items[9] = ${bow(0)}; __dbg.G.hero.items[10] = ${bow(3)};`);
   await frames(page);

@@ -13,14 +13,13 @@ import { LOOT_SRC, RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
 import { SET_KEYS, SETS } from '../data/sets.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { STATUS, STATUS_KEYS } from '../data/status.ts';
-import { STONE, STONE_KEYS } from '../data/stones.ts';
 import { UDEF } from '../data/units.ts';
 import { UPG } from '../data/upgrades.ts';
 import { ZRANK, ZT } from '../data/zombies.ts';
 import { buildingInfo, itemTip, trainTip } from '../hud/describe.ts';
-import { curseText, legendText, setText, stoneText } from '../hud/gear-text.ts';
+import { curseText, legendText, setText } from '../hud/gear-text.ts';
 import { buildKey, skillHotkey, trainKey } from '../hud/hotkeys.ts';
-import { CURSE_ICON, GEAR_ICON, ITEM_ICON, STONE_ICON } from '../hud/icons/items.ts';
+import { CURSE_ICON, GEAR_ICON, ITEM_ICON } from '../hud/icons/items.ts';
 import { ART_ICON, LEGEND_ICON, SET_ICON } from '../hud/icons/loot.ts';
 import { SKILL_ICON, TALENT_ICON } from '../hud/icons/skills.ts';
 import { STAT_ICON } from '../hud/icons/stats.ts';
@@ -77,7 +76,6 @@ function checkGearNames(): void {
     named('set', k, SETS[k].name, '套装');
     for (const p of SETS[k].pieces) named('set-piece', `${k}/${p.base}`, p.name, '套装');
   }
-  for (const k of STONE_KEYS) named('stone', k, STONE[k].name, '魂石镶嵌');
   for (const k of CURSE_KEYS) named('curse', k, CURSE[k].name, '诅咒装备');
   for (const k of HERO_KINDS) {
     const a = (HEROES[k] as HeroKindDef).artifact;
@@ -97,7 +95,6 @@ function checkDescs(): void {
   for (const { t, aura } of talents) empty(`talent:${t.name}`, talentTip(t, aura));
   for (const k of LEGEND_KEYS) empty(`legend:${k}`, legendText(k));
   for (const k of SET_KEYS) empty(`set:${k}`, setText(k).join(''));
-  for (const k of STONE_KEYS) empty(`stone:${k}`, stoneText(k));
   for (const k of CURSE_KEYS) empty(`curse:${k}`, curseText(k));
 }
 
@@ -124,7 +121,6 @@ function iconExists(name: string): boolean {
   if (!name.includes(':')) return g in flat;
   if (g === 'leg') return k in LEGEND_ICON;
   if (g === 'status') return k in STATUS_ICON;
-  if (g === 'stone') return k in STONE_ICON;
   if (g === 'curse') return k in CURSE_ICON;
   if (g === 'stat') return k in STAT_ICON;
   return g === 'set' && k in SET_ICON && Number(i) < SET_ICON[k as keyof typeof SET_ICON].length;
@@ -140,7 +136,6 @@ function checkIcons(): void {
   sameKeys('skill icon', SKILL_ICON, SKILL_KEYS);
   sameKeys('gear icon', GEAR_ICON, GEAR_KEYS);
   sameKeys('legend icon', LEGEND_ICON, LEGEND_KEYS);
-  sameKeys('stone icon', STONE_ICON, STONE_KEYS);
   sameKeys('curse icon', CURSE_ICON, CURSE_KEYS);
   sameKeys(
     'talent icon',

@@ -1,8 +1,9 @@
 // Gear instances (data/affixes.ts, data/quality.ts): rolling a dropped item, its stats, its name and price. No DOM.
+
 import type { Rng } from '@wc3dev/core';
 import { type AffixKey, GEAR, type GearKey, slotOf } from '../data/affixes.ts';
 import type { CurseKey } from '../data/curses.ts';
-import { UPGRADE } from '../data/forge.ts';
+import { type Jewel, UPGRADE } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import { type ArtifactDef, HERO } from '../data/hero.ts';
 import { IDEF, type ItemKey, SHOP_BASE, SHOP_LV_GOLD } from '../data/items.ts';
@@ -11,12 +12,13 @@ import { LOOT } from '../data/loot.ts';
 import { Q, QUALITY } from '../data/quality.ts';
 import { QUEST_KEYS, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SET_KEYS, SETS, type SetKey } from '../data/sets.ts';
-import { STONES, type StoneKey } from '../data/stones.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { pickAffix, rollAffix } from './affix-roll.ts';
 import { curseRoll } from './curse-roll.ts';
+import { ensureHoles, jewelStats } from './gems.ts';
 import { affixPool, dropBases, heroBase, shopDef } from './pools.ts';
 import { type SkillAffix, skillRoll } from './skill-gear.ts';
+import { effective, slotLevel, tierValue } from './upgrade.ts';
 
 /** A rolled affix: its key, value (rate: fraction off the seconds per shot) and tier (1 best, AFFIX_TIERS; absent on
  *  affixes that do not roll by tier: devoured, cursed or legacy ones). */
@@ -38,12 +40,9 @@ export interface Gear {
   /** a set piece: its set and piece index (data/sets.ts) */
   set?: SetKey;
   piece?: number;
-  /** forge upgrade level, 1 to UPGRADE.max (data/forge.ts) */
-  up?: number;
   /** a vault heirloom: the item level it grows back to (legacy-gear.ts) */
   heir?: number;
-  /** a socket (null: empty) and the soul stone in it (stones.ts); undefined: no socket */
-  sock?: StoneKey | null;
+  holes?: (Jewel | null)[];
   /** a curse (curses.ts): stronger affixes, a price, stuck until purified */
   curse?: CurseKey;
   /** growth gear (data/growth.ts): hero kills while carried */
@@ -68,8 +67,8 @@ export interface Gear {
 /** Everything about g a slot or a tip shows, as one string: the HUD redraws a slot when it changes (forge actions
  *  change the same object in place, so the reference alone does not). */
 export function gearVer(g: Gear): string {
-  const sock = g.sock === undefined ? '' : (g.sock ?? '-');
-  let v = `${g.q}.${g.lv}.${g.up ?? 0}.${sock}.${g.curse ?? ''}.${g.grow ?? ''}.${g.ate?.length ?? ''}`;
+  const sock = g.holes?.map((j) => j ?? '-').join(',') ?? '';
+  let v = `${g.q}.${g.lv}.${slotLevel(g)}.${sock}.${g.curse ?? ''}.${g.grow ?? ''}.${g.ate?.length ?? ''}`;
   v += `.${g.woke ? 1 : 0}.${g.keep ? 1 : 0}.${g.qn ?? ''}.${g.leg ?? ''}.${g.sk?.k ?? ''}${g.sk?.v ?? ''}`;
   for (const a of g.aff) v += `.${a.k}${a.v}`;
   return g.ink ? v + JSON.stringify(g.ink) : v;
@@ -95,7 +94,7 @@ export function rollGear(q: number, lv: number, r: Rng): Gear {
   const leg = q === Q.orange ? pick<LegendKey>(G.hero.summoned ? LEGEND_POOL[G.hero.kind] : ['corpse'], r) : undefined;
   const g = rollOn(leg ? LEGEND[leg].base : pick(dropBases(), r), q, lv, r);
   if (leg) g.leg = leg;
-  socketRoll(g, r);
+  ensureHoles(g);
   skillRoll(g, r);
   curseRoll(g, r);
   if (q === Q.purple && !g.curse && r() < QUESTS.chance) g.quest = pick(QUEST_KEYS, r);
@@ -109,7 +108,7 @@ export function rollSetPiece(lv: number, r: Rng): Gear {
   const g = rollOn(SETS[set].pieces[piece].base, Q.purple, lv, r);
   g.set = set;
   g.piece = piece;
-  socketRoll(g, r);
+  ensureHoles(g);
   return g;
 }
 
@@ -142,11 +141,6 @@ export const growthDmg = (g: Gear): number => Math.min(BLOODBLADE.cap, Math.floo
 /** A growth item at its cap: awakened. */
 export const awakened = (g: Gear): boolean =>
   g.ate ? g.ate.length >= SOULBOX.max : g.grow !== undefined && growthDmg(g) >= BLOODBLADE.cap;
-
-/** Orange gear has a socket; purple gear has one with its odds (one draw for purple). */
-function socketRoll(g: Gear, r: Rng): void {
-  if (g.q === Q.orange || (g.q === Q.purple && r() < STONES.purpleSocket)) g.sock = null;
-}
 
 /** An item on `base`: its main affix (one tier better), then distinct random ones. */
 function rollOn(key: GearKey, q: number, lv: number, r: Rng): Gear {
@@ -188,8 +182,8 @@ function addAffix(b: GearStats, k: AffixKey, v: number): void {
 export const upTier = (lv: number): number => UPGRADE.tiers.filter((t) => lv >= t).length - 1;
 
 /** What scales g's affixes: forge upgrades and an awakened quest item, all of them alike. */
-export function affixMul(g: Gear): number {
-  return (1 + UPGRADE.step * (g.up ?? 0)) * (g.woke ? QUESTS.mult : 1);
+function affixMul(g: Gear, level = slotLevel(g)): number {
+  return (1 + UPGRADE.step * effective(g, level)) * (g.woke ? QUESTS.mult : 1);
 }
 
 /** Adds shop item k's stats to b. */
@@ -225,10 +219,10 @@ export function gearStats(g: Gear): GearStats {
     agi: 0,
     int: 0,
   };
+  jewelStats(g, b);
   b.dmg += growthDmg(g);
   if (g.shop) addShop(b, g.shop);
-  const mul = affixMul(g);
-  for (const a of g.aff) addAffix(b, a.k, a.v * mul);
+  for (const [i, a] of g.aff.entries()) addAffix(b, a.k, effectiveValue(g, a, i));
   g.ate?.forEach((a, i) => {
     addAffix(b, a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v);
   });
@@ -254,8 +248,13 @@ function ownName(g: Gear): string {
 
 /** Shown name without the level: curse mark, own name, forge upgrade. */
 export const gearTitle = (g: Gear): string =>
-  `${g.curse ? '诅咒·' : g.woke ? '觉醒·' : ''}${ownName(g)}${g.up ? ` +${g.up}` : ''}`;
+  `${g.curse ? '诅咒·' : g.woke ? '觉醒·' : ''}${ownName(g)}${effective(g) ? ` +${effective(g)}` : ''}`;
 /** g's look class: 'set' or 'q<quality>' (the --q palette colours). */
 export const gearLook = (g: Gear): string => (g.set ? 'set' : `q${g.q}`);
 /** Shown name: title and item level. */
 export const gearName = (g: Gear): string => `${gearTitle(g)}（${g.lv} 级）`;
+
+export function effectiveValue(g: Gear, a: Affix, index: number, level = slotLevel(g)): number {
+  const extra = index === 0 && effective(g, level) >= UPGRADE.tiers[1] ? 1 + UPGRADE.main : 1;
+  return tierValue(g, a, level) * affixMul(g, level) * extra;
+}

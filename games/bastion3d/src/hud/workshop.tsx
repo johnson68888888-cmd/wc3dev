@@ -3,11 +3,13 @@
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { forgeCheck, gearAt } from '../gear/forge.ts';
-import { type Affix, affixMul, type Gear, gearName, gearVer } from '../gear/gear.ts';
+import { type Affix, effectiveValue, type Gear, gearName, gearVer } from '../gear/gear.ts';
+import { finalTier } from '../gear/upgrade.ts';
 import { command } from '../sim/commands.ts';
 import { report } from './actions.ts';
 import { affixText } from './gear-text.ts';
 import { Promote } from './promote.tsx';
+import { SocketPicker } from './socket-picker.tsx';
 import { forgeMode, refresh } from './state.ts';
 import { hideTip } from './tooltip.tsx';
 
@@ -33,8 +35,22 @@ export function closeWorkshop(): void {
 
 export function Workshop(): JSX.Element | null {
   const it = target.value;
-  if (!it || (forgeMode.value !== 'reroll' && forgeMode.value !== 'promote') || gearAt(it.slot) !== it.g) return null;
+  if (
+    !it ||
+    (forgeMode.value !== 'reroll' && forgeMode.value !== 'promote' && forgeMode.value !== 'socket') ||
+    gearAt(it.slot) !== it.g
+  )
+    return null;
   const { slot, g } = it;
+  if (forgeMode.value === 'socket')
+    return (
+      <aside class="workshop">
+        <button type="button" class="dismiss" onClick={closeWorkshop}>
+          关闭
+        </button>
+        <SocketPicker key={slot} slot={slot} g={g} />
+      </aside>
+    );
   if (forgeMode.value === 'promote')
     return (
       <aside class="workshop">
@@ -45,7 +61,7 @@ export function Workshop(): JSX.Element | null {
       </aside>
     );
   const ink = g.ink;
-  const label = (a: Affix) => affixText(a.k, a.v * affixMul(g)) + (a.t ? ` · T${a.t}` : '');
+  const label = (a: Affix) => affixText(a.k, effectiveValue(g, a, 1)) + (a.t ? ` · T${finalTier(g, a)}` : '');
   const act = (index?: number, pick?: number) => {
     const reason = command({ t: 'reroll', slot, index, pick });
     if (reason) report(reason);

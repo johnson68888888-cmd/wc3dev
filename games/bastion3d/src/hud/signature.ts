@@ -12,7 +12,6 @@ import { repairSlowed } from '../buildings/repair.ts';
 import { RETURN_TIMES } from '../data/ai.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
-import { STONE_KEYS } from '../data/stones.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
@@ -105,8 +104,8 @@ function mixHero(): void {
   }
   for (const k of HERO_STATUS) mix(tenths(o.st[k]));
   for (const k of o.talents) mix(k);
+  for (const level of o.upgrades[o.kind]) mix(level);
   for (const k of MAT_KEYS) mix(G.mats[k]);
-  for (const k of STONE_KEYS) mix(G.stones[k]);
   mix(tenths(G.buffs.haste));
   mix(tenths(G.buffs.dmg2x));
   mix(G.boonOffer.length);

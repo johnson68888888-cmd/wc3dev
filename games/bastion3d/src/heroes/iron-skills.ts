@@ -6,6 +6,7 @@ import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { healable } from '../gear/curses.ts';
+import { weaponBonus } from '../gear/gems.ts';
 import { artOn, heroHit, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
 import { skillGear } from '../gear/skill-gear.ts';
@@ -33,7 +34,7 @@ export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
     const S = SKILL.stomp;
     const art = artOn();
     const r = S.r[lv - 1] + (art ? FORGESHIELD.stompR : 0);
-    const dmg = S.dmg[lv - 1] * talentAmp('stomp');
+    const dmg = S.dmg[lv - 1] * talentAmp('stomp') * (1 + weaponBonus('stomp'));
     const burn = art ? FORGESHIELD.burn : 0;
     const stun = S.stun[lv - 1] + skillGear('stomp');
     heroArea(s.x, s.z, r, dmg, stun, 0, S.atkType, burn);

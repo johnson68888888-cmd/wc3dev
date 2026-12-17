@@ -1,13 +1,15 @@
 // Strict check of a gear object read from a backup file (vault items): known keys and values only, else null.
+
 import { AFFIX, AFFIX_TIERS, type AffixKey, GEAR_KEYS, type GearKey } from '../data/affixes.ts';
 import { CURSE_KEYS, type CurseKey } from '../data/curses.ts';
+import { JEWEL_KEYS } from '../data/forge.ts';
 import { LEGEND_KEYS, type LegendKey } from '../data/legend.ts';
 import { QUALITY } from '../data/quality.ts';
 import { QUEST_KEYS, type QuestKey } from '../data/quests.ts';
 import { SET_KEYS, type SetKey } from '../data/sets.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
-import { STONE_KEYS, type StoneKey } from '../data/stones.ts';
 import type { Gear } from '../gear/gear.ts';
+import { socketCount } from '../gear/jewels.ts';
 
 const MAX_LV = 99;
 const MAX_AFFIX = 12;
@@ -44,9 +46,8 @@ const OPTIONAL: Record<string, (v: unknown) => boolean> = {
   leg: (v) => key<LegendKey>(LEGEND_KEYS, v),
   set: (v) => key<SetKey>(SET_KEYS, v),
   piece: (v) => intIn(v, 0, 2),
-  up: (v) => intIn(v, 1, 20),
   heir: (v) => intIn(v, 1, MAX_LV),
-  sock: (v) => v === null || key<StoneKey>(STONE_KEYS, v),
+  holes: (v) => Array.isArray(v) && v.length <= 2 && v.every((j) => j === null || key(JEWEL_KEYS, j)),
   curse: (v) => key<CurseKey>(CURSE_KEYS, v),
   ate: (v) => affixes(v) !== null,
   grow: (v) => intIn(v, 0, 1e6),
@@ -82,6 +83,7 @@ export function parseGear(v: unknown): Gear | null {
     return null;
   const g: Gear = { base: v.base, q: v.q, lv: v.lv, aff };
   if (!copyOptional(v, g)) return null;
+  if (g.holes && g.holes.length !== socketCount(g)) return null;
   if (g.ink) {
     const keys = g.ink.choices.map((a) => a.k);
     if (!aff[g.ink.index] || new Set(keys).size !== 3 || aff.some((a) => keys.includes(a.k))) return null;

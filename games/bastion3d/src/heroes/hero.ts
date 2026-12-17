@@ -1,5 +1,6 @@
 // Hero (data/hero.ts): stats from level and worn gear, level-ups, the inventory (equipment, backpack, consumable bar
 // stacks and use cooldowns). Shopping: hero-shop.ts.
+
 import { STAT_CAP } from '../data/affixes.ts';
 import { unitDef } from '../data/def-shape.ts';
 import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind } from '../data/hero.ts';
@@ -9,9 +10,9 @@ import type { DmgSkill, TalentDef } from '../data/skills.ts';
 import { UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
 import { healable } from '../gear/curses.ts';
 import { type Gear, gearStats } from '../gear/gear.ts';
+import { moveJewels } from '../gear/gems.ts';
 import { fitEarlyGear } from '../gear/pools.ts';
 import { setPieces } from '../gear/sets.ts';
-import { socketedBonus } from '../gear/stones.ts';
 import { treeBonus } from '../meta/tree.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
@@ -93,7 +94,6 @@ export function heroDef(): UnitDef {
     if (it) addStats(d, carriedStats(it));
   }
   for (const t of pickedTalents()) addStats(d, t);
-  for (const b of socketedBonus()) addStats(d, b);
   if (setPieces('hunter') >= 2) d.crit = (d.crit ?? 0) + SETS.hunter.crit;
   d.crit = Math.min(d.crit ?? 0, STAT_CAP.crit);
   d.evade = Math.min(d.evade ?? 0, STAT_CAP.evade);
@@ -215,6 +215,8 @@ export function moveItem(from: number, to: number): void {
     if (from < HERO.slots || to < HERO.slots) heroRefresh();
     return;
   }
+  if (to < HERO.slots) moveJewels(it[to], it[from]);
+  else if (from < HERO.slots) moveJewels(it[from], it[to]);
   [it[from], it[to]] = [it[to], it[from]];
   [n[from], n[to]] = [n[to], n[from]];
   if (from < HERO.slots || to < HERO.slots) heroRefresh();

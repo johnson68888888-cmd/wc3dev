@@ -28,6 +28,10 @@ export function carriedIcon(it: Carried, n = 0): IconProps {
     name: it.shop ?? gearGlyph(it),
     frame: it.set ? 'set' : it.q,
     tl: it.curse && `curse:${it.curse}`,
-    tr: it.sock === undefined ? undefined : it.sock ? `stone:${it.sock}` : 'socket',
+    tr: it.holes?.length
+      ? it.holes.find(Boolean)
+        ? (`mat:${it.holes.find(Boolean)}` as IconName)
+        : 'socket'
+      : undefined,
   };
 }

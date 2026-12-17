@@ -2,7 +2,6 @@
 import type { GearKey } from '../../data/affixes.ts';
 import type { CurseKey } from '../../data/curses.ts';
 import type { ItemKey } from '../../data/items.ts';
-import type { StoneKey } from '../../data/stones.ts';
 import { BOOT, BOW, BOW_FILL, CLOAK, type Glyph, o } from './glyph.ts';
 
 const ARMOR = 'M8 4 L13 7 L18 4 L22 8 L19 11 V22 H7 V11 L4 8 Z';
@@ -55,18 +54,6 @@ export const GEAR_ICON = {
   quiver: { d: `${QUIVER} M11 9 L9 3 M13 9 V2 M15 9 L17 3 M10 14 H16`, f: QUIVER },
   greaves: { d: `${GREAVES} M5 9 H11 M15 9 H21`, f: GREAVES },
 } as const satisfies Record<GearKey, Glyph>;
-
-const GEM = 'M8 5 H18 L22 10 L13 23 L4 10 Z';
-const gem = (c: Glyph['c']): Glyph => ({ d: `${GEM} M4 10 H22 M10 5 L9 10 L13 23 M16 5 L17 10 L13 23`, f: GEM, c });
-
-/** Soul stones: one cut, told apart by colour. */
-export const STONE_ICON = {
-  fire: gem('ember'),
-  life: gem('hp-high'),
-  iron: gem('bone'),
-  swift: gem('q2'),
-  hawk: gem('gold'),
-} as const satisfies Record<StoneKey, Glyph>;
 
 const DROP = 'M13 3 Q20 12 20 16 A7 7 0 0 1 6 16 Q6 12 13 3 Z';
 const DROPS = 'M10 3 Q15 9 15 13 A5 5 0 0 1 5 13 Q5 9 10 3 Z M18 11 Q22 16 22 18 A4 4 0 0 1 14 18 Q14 16 18 11 Z';

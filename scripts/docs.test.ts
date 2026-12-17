@@ -54,11 +54,19 @@ test('lines fit in 120 characters (Biome wraps code, not comments, strings or Ma
   expect(long, 'wrap by hand, or run npm run fix to re-flow comments and Markdown').toEqual([]);
 });
 
+// Incoming work orders are immutable. Check the live successor of each retired module they refer to.
+const retired: Record<string, string> = {
+  'data/stones.ts': 'data/forge.ts',
+  'gear/stones.ts': 'gear/gems.ts',
+};
 test('docs name only source files that exist', () => {
   const tracked = new Set(files.flatMap((f) => [f, f.split('/').at(-1) as string]));
   const stale = markdown.flatMap((d) =>
     [...readFileSync(d, 'utf8').matchAll(/`([\w./-]+\.tsx?)`/g)]
       .map((m) => m[1].replace(/^\.\//, ''))
+      .map((f) =>
+        d === 'docs/collab/to-codex.md' && Object.hasOwn(retired, f) ? `games/bastion3d/src/${retired[f]}` : f,
+      )
       .filter((f) => !f.startsWith('.') && !tracked.has(f) && ![...tracked].some((t) => t.endsWith(`/${f}`)))
       .map((f) => `${d}: ${f}`),
   );

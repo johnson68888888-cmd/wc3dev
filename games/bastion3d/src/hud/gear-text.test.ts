@@ -82,7 +82,7 @@ test('a legendary tip: orange title, base stat, affixes, legend effect, socket, 
       { k: 'crit', v: 0.05 },
     ],
     leg: 'thunder',
-    sock: 'fire',
+    holes: ['rubyChip', null],
   };
   const t = gearTip(g, 'hint');
   expect(t.look).toBe('q4');
@@ -90,7 +90,7 @@ test('a legendary tip: orange title, base stat, affixes, legend effect, socket, 
   expect(of(t.lines, 'stat')).toEqual(['攻击 +20']);
   expect(of(t.lines, 'affix')).toEqual(['暴击率 +5%']);
   expect(of(t.lines, 'legend')).toEqual([expect.stringMatching(/^传奇：/)]);
-  expect(of(t.lines, 'socket')).toEqual(['宝石孔 × 2（未开放）', expect.stringMatching(/^镶嵌：/)]);
+  expect(of(t.lines, 'socket')).toEqual(['宝石孔 1 · 碎红玉 · 一技能伤害 +10%', '宝石孔 2 · 空']);
   expect(of(t.lines, 'flavour')).toEqual([expect.stringMatching(/出售 \d+ 金$/), 'hint']);
   expect(t.vs).toBe(null);
 });

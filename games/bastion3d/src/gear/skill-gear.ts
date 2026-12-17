@@ -2,6 +2,7 @@
 // the worn ones add to a learnt skill (each skill's code adds skillGear(k) where its number is read). No DOM.
 import type { Rng } from '@wc3dev/core';
 import { AFFIX_TIERS, GEAR } from '../data/affixes.ts';
+import { UPGRADE } from '../data/forge.ts';
 import { HERO } from '../data/hero.ts';
 import { Q } from '../data/quality.ts';
 import { SKILL_AFFIX, SKILL_AFFIX_ROLL } from '../data/skill-affixes.ts';
@@ -9,6 +10,7 @@ import type { SkillKey } from '../data/skills.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { rollTier } from './affix-roll.ts';
 import type { Gear } from './gear.ts';
+import { effective } from './upgrade.ts';
 
 /** A rolled skill affix: its skill, value (data/skill-affixes.ts units) and tier (1 best). */
 export interface SkillAffix {
@@ -45,7 +47,17 @@ export function skillGear(k: SkillKey): number {
   let n = 0;
   for (let s = 0; s < HERO.slots; s++) {
     const it = G.hero.items[s];
-    if (it && typeof it !== 'string' && it.sk?.k === k) n += it.sk.v;
+    if (it && typeof it !== 'string' && it.sk?.k === k) n += wornSkill(it, it.sk);
   }
   return n;
+}
+
+export function wornSkill(g: Gear, a: SkillAffix): number {
+  const lv = effective(g);
+  if (!lv) return a.v;
+  const tier = AFFIX_TIERS[a.t - 1];
+  const spec = SKILL_AFFIX[a.k];
+  const roll = ((a.v * SKILL_AFFIX_ROLL.t3Mid) / spec.v - tier.lo) / (tier.hi - tier.lo);
+  const v = lv === UPGRADE.max && a.t > 1 ? skillAffixValue(a.k, a.t - 1, Math.min(1, Math.max(0, roll))) : a.v;
+  return Math.round((v * (1 + UPGRADE.step * lv)) / spec.step) * spec.step;
 }

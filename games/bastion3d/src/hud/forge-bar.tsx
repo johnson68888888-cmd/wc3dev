@@ -13,7 +13,7 @@ import { bagSalvageCheck, bagSalvageSlots, forgeHere } from '../gear/forge.ts';
 import { reasonText } from '../sim/reason.ts';
 import { salvageBag, stepSalvageQ } from './actions.ts';
 import { pctOf } from './format.ts';
-import { devourRule, matCostText, matsText, stonesText } from './gear-text.ts';
+import { devourRule, matCostText, matsText } from './gear-text.ts';
 import { pickForge } from './hero-actions.ts';
 import { type ForgeAct, forgeMode } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
@@ -49,7 +49,7 @@ const forgeTip = (k: Forge): string => {
     case 'reroll':
       return `花 ${matCostText(REROLL.cost)} 选择一条副词条，三选一或保留`;
     case 'socket':
-      return `轮换有孔装备镶嵌的魂石（同类魂石不叠加）。魂石：${stonesText()}`;
+      return '点装备，选择孔和库存宝石，取下免费';
     case 'devour':
       return devourRule();
   }

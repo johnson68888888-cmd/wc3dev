@@ -2,9 +2,8 @@
 // a shop. No DOM.
 
 import { type AffixKey, GEAR } from '../data/affixes.ts';
-import { MAT_KEYS, type MatCost, REROLL, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
+import { JEWEL_KEYS, type Jewel, MAT_KEYS, type MatCost, REROLL, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
 import { BAG0, POT0 } from '../data/hero.ts';
-import { STONE_KEYS } from '../data/stones.ts';
 import { heroRefresh, heroUnit } from '../heroes/hero.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
@@ -13,9 +12,12 @@ import { SR } from '../sim/sim-rng.ts';
 import { heroPower } from '../units/power.ts';
 import { pickAffix, rollAffix } from './affix-roll.ts';
 import type { Gear } from './gear.ts';
+import { gearSlot } from './gear.ts';
+import { ensureHoles, refund } from './gems.ts';
+import { socketCount } from './jewels.ts';
 import { affixPool } from './pools.ts';
 import { meltGear, spared } from './reclaim.ts';
-import { nextStone, socketTurn } from './stones.ts';
+import { slotLevel, track } from './upgrade.ts';
 
 /** The gear in `slot`, if it holds gear. */
 export function gearAt(slot: number): Gear | undefined {
@@ -57,7 +59,7 @@ export function bagSalvageSlots(q: number): number[] {
   const out: number[] = [];
   for (let i = BAG0; i < POT0; i++) {
     const g = gearAt(i);
-    if (!g || g.shop || g.q > q || spared(g) || g.up || g.ate !== undefined || g.art) continue;
+    if (!g || g.shop || g.q > q || spared(g) || g.ink || g.ate !== undefined || g.art) continue;
     out.push(i);
   }
   return out;
@@ -80,7 +82,7 @@ export function bagSalvageApply(q: number): void {
 export function upCheck(slot: number): string {
   const block = forgeCheck(slot);
   if (block) return block;
-  const up = gearAt(slot)?.up ?? 0;
+  const up = slotLevel(gearAt(slot) as Gear);
   if (up >= UPGRADE.max) return why('maxUp');
   return afford(UPGRADE.cost[up]) ? '' : why('noMats');
 }
@@ -89,13 +91,13 @@ export function upCheck(slot: number): string {
 export function upApply(slot: number): void {
   const g = gearAt(slot);
   if (!g) return;
-  const up = g.up ?? 0;
+  const up = slotLevel(g);
   const was = heroPower();
   pay(UPGRADE.cost[up], -1);
   const ok = SR.loot() < UPGRADE.odds[up];
-  if (ok) g.up = up + 1;
+  if (ok) track()[gearSlot(g)] = up + 1;
   heroRefresh();
-  EV.emit(E.gearUp, G.hero.x, 0, G.hero.z, g.up ?? 0, ok ? 1 + Math.max(0, heroPower() - was) : 0);
+  EV.emit(E.gearUp, G.hero.x, 0, G.hero.z, slotLevel(g), ok ? 1 + Math.max(0, heroPower() - was) : 0);
 }
 
 /** Affix kinds the gear could reroll into: its slot's pool less what it has. */
@@ -137,22 +139,27 @@ export function rerollApply(slot: number, index?: number, pick?: number): void {
   }
 }
 
-/** Why the socket of the gear in `slot` can't turn now, or ''. */
-export function socketCheck(slot: number): string {
+export function socketCheck(slot: number, hole?: number, jewel?: Jewel | null): string {
   const block = forgeCheck(slot);
   if (block) return block;
   const g = gearAt(slot) as Gear;
-  if (g.sock === undefined) return why('noSocket');
-  return g.sock || nextStone(g) ? '' : why('noStone');
+  if (hole === undefined || !Number.isInteger(hole) || hole < 0 || hole >= socketCount(g)) return why('noSocket');
+  const old = g.holes?.[hole] ?? null;
+  if (old === jewel) return why('noChoice');
+  if (jewel === null) return '';
+  return jewel && JEWEL_KEYS.includes(jewel) && G.mats[jewel] ? '' : why('noStone');
 }
-
-/** Turns the socket of the gear in `slot` to the next stone in stock (or empties it). */
-export function socketApply(slot: number): void {
+export function socketApply(slot: number, hole?: number, jewel?: Jewel | null): void {
   const g = gearAt(slot);
-  if (!g) return;
-  socketTurn(g);
+  if (!g || hole === undefined || jewel === undefined || socketCheck(slot, hole, jewel)) return;
+  ensureHoles(g);
+  if (!g.holes) return;
+  const old = g.holes[hole];
+  if (jewel) G.mats[jewel]--;
+  if (old) refund(old);
+  g.holes[hole] = jewel;
   heroRefresh();
-  EV.emit(E.socketed, G.hero.x, 0, G.hero.z, 0, g.sock ? STONE_KEYS.indexOf(g.sock) : -1);
+  EV.emit(E.socketed, G.hero.x, 0, G.hero.z, 0, jewel ? JEWEL_KEYS.indexOf(jewel) : -1);
 }
 
 /** Why the gear in `slot` can't be locked or unlocked now, or '' (any gear the hero carries, worn or not). */

@@ -1,11 +1,12 @@
 // DESIGN.md's legend, set and forge sections match data/legend.ts, data/sets.ts, data/forge.ts and the game's texts.
+
 import { expect, test } from 'vitest';
 import { AFFIX_ROLL, AFFIX_TIERS, ATTR_ROLL, GEAR, STAT_CAP } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
 import { CODEX } from '../data/codex.ts';
 import { CURSE, CURSE_KEYS, CURSED } from '../data/curses.ts';
 import { LOOT_CEREMONY } from '../data/event-fx.ts';
-import { type MatCost, REROLL, SALVAGE, SALVAGE_BONUS, UPGRADE } from '../data/forge.ts';
+import { GEM_VALUES, JEWELS, MATS, type MatCost, REROLL, SALVAGE, SALVAGE_BONUS, UPGRADE } from '../data/forge.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { BLOODBLADE, GROWTH, SOULBOX } from '../data/growth.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
@@ -16,7 +17,6 @@ import { Q, QUALITY } from '../data/quality.ts';
 import { QUEST, QUEST_KEYS, QUESTS } from '../data/quests.ts';
 import { SET_DROP, SET_KEYS, SETS } from '../data/sets.ts';
 import { SKILL_AFFIX, SKILL_AFFIX_ROLL } from '../data/skill-affixes.ts';
-import { STONE, STONE_KEYS, STONES } from '../data/stones.ts';
 import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from '../data/trials.ts';
 import { UDEF } from '../data/units.ts';
 import { pctOf } from '../hud/format.ts';
@@ -28,7 +28,6 @@ import {
   legendText,
   matCostText,
   setText,
-  stoneText,
   treeStep,
 } from '../hud/gear-text.ts';
 import { skillAffixText } from '../hud/skill-text.ts';
@@ -121,13 +120,16 @@ test('DESIGN.md loot ceremony matches LOOT_CEREMONY', () => {
   expect(md).toContain(`（${LOOT_CEREMONY.flashGap} 秒内只闪一次`);
 });
 
-test('DESIGN.md soul stone rules and table match STONE / STONES', () => {
-  expect(table('魂石镶嵌')).toEqual(STONE_KEYS.map((k) => [STONE[k].name, stoneText(k)]));
-  const D = STONES.drop;
-  expect(md).toContain(`史诗装备（含套装件）${pctOf(STONES.purpleSocket)} 带孔`);
-  expect(md).toContain(`营地首领 ${pctOf(D.chief)}、腐化巨尸 ${pctOf(D.midBoss)}、尸王必定`);
-  expect(D.king).toBe(1);
-  expect(md).toContain('碎宝石 3 颗合成完整宝石');
+test('jewel effect table covers every grade and slot group', () => {
+  const pct = (v: readonly number[]) => `${v.map((x) => Math.round(x * 100)).join('/')}%`;
+  expect(table('宝石镶嵌')).toEqual(
+    JEWELS.map((row, i) => [
+      MATS[row[1]],
+      ['一技能伤害 +', '二技能效果 +', '大招冷却 -'][i] + pct(GEM_VALUES.weapon[i]),
+      ['力量 +', '敏捷 +', '智力 +'][i] + GEM_VALUES.armor.join('/'),
+      ['生命 +', '攻速 +', '暴击 +'][i] + (i ? pct(GEM_VALUES.trinket[i]) : GEM_VALUES.trinket[i].join('/')),
+    ]),
+  );
 });
 
 test('DESIGN.md cursed gear rules and table match CURSE / CURSED', () => {

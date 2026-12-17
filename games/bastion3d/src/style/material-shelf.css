@@ -98,6 +98,18 @@
     padding: 4px 6px;
   }
 }
+.workshop [data-jewel] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  font-size: 13px;
+}
+.workshop [data-jewel] .ic {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
 .workshop .plans {
   display: flex;
   flex-wrap: wrap;
@@ -117,5 +129,53 @@
     border-color: var(--gold);
     color: var(--gold);
     background: #483621;
+  }
+}
+
+/* A new badge mounts once per level. Carry its brief light over the whole slot. */
+.inv .upl small {
+  color: #beb9b0;
+  font-size: 9px;
+}
+.inv .upl::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  left: -3px;
+  bottom: -2px;
+  width: 44px;
+  height: 44px;
+  opacity: 0;
+  background: radial-gradient(ellipse, currentColor, transparent 72%);
+  animation: forge-flash 0.32s ease-out;
+}
+.inv [data-slot]:has(.upl[data-t="1"]) {
+  border-color: var(--q2);
+}
+.inv [data-slot]:has(.upl[data-t="2"]) {
+  border-color: var(--q3);
+}
+.inv [data-slot]:has(.upl[data-t="3"]) {
+  border-color: var(--q4);
+}
+#tip .tl.stat,
+#tip .tl.affix {
+  animation: forge-roll 0.16s ease-out;
+}
+@keyframes forge-flash {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes forge-roll {
+  from {
+    transform: translateY(4px);
+    filter: brightness(1.7);
+  }
+  to {
+    transform: translateY(0);
   }
 }

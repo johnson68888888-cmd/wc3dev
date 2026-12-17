@@ -1,5 +1,6 @@
 // Ground loot recycling (design/gear.md 地面装备回收): auto-salvage as gear falls, the salvage of what dropCap pushes
 // out, the dawn reclaim of low gear on the ground. All pay the forge's salvage yield (data/forge.ts SALVAGE). No DOM.
+
 import { MAT_KEYS, type MatCost, type MatKey, SALVAGE, SALVAGE_BONUS } from '../data/forge.ts';
 import { LOOT } from '../data/loot.ts';
 import { E, EV } from '../sim/events.ts';
@@ -7,6 +8,7 @@ import { type Drop, G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { type Gear, isGrowth } from './gear.ts';
+import { emptyHoles } from './gems.ts';
 
 /** How gear was melted (E.lootMelt id): auto-salvaged as it fell, pushed out by dropCap, or the dawn reclaim. */
 export const MELT = { auto: 0, evict: 1, reclaim: 2 } as const;
@@ -23,7 +25,7 @@ export function meltGear(g: Gear): void {
   addYield(G.mats, g.q);
   const bonus = SALVAGE_BONUS[g.q];
   if (bonus && SR.loot() < bonus.odds) G.mats[bonus.mat]++;
-  if (g.sock) G.stones[g.sock]++;
+  emptyHoles(g);
 }
 
 /** Melts g lying (or about to lie) at (x, z) and tells the view how. */

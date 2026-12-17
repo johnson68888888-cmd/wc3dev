@@ -2,10 +2,9 @@
 
 import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from '../data/event-fx.ts';
 import { FLOAT_TEXT } from '../data/float-text.ts';
-import { type MatCost, UPGRADE } from '../data/forge.ts';
+import { JEWEL_KEYS, MATS, type MatCost, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
-import { STONE, STONE_KEYS, type StoneKey } from '../data/stones.ts';
 import { type Gear, gearLook, gearName, upTier } from '../gear/gear.ts';
 import { addYield, MELT } from '../gear/reclaim.ts';
 import { matCostText, matsText } from '../hud/gear-text.ts';
@@ -92,14 +91,14 @@ export function lootAnnounce(g: Gear): void {
   lootBanner.value = { id: bannerId++, name: gearName(g), look: gearLook(g), flash };
 }
 
-const stoneName = (k: number): string => STONE[STONE_KEYS[k] as StoneKey]?.name ?? '魂石';
+const stoneName = (k: number): string => MATS[JEWEL_KEYS[k]] ?? '宝石';
 const stoneGot: OnEvent = (x, y, z, _v, k) => {
   play(EVENT_FX.forgeUp, x, y, z);
   msg(`获得${stoneName(k)}`, 'good');
 };
 const socketed: OnEvent = (x, y, z, _v, k) => {
   play(EVENT_FX.forge, x, y, z);
-  msg(k < 0 ? '取下了魂石' : `镶嵌了${stoneName(k)}`);
+  msg(k < 0 ? '取下了宝石' : `镶嵌了${stoneName(k)}`);
 };
 
 /** Gear in inventory slot `slot` became something great: the orange banner, a flash and a message. */

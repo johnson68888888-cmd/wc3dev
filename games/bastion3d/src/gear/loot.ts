@@ -14,7 +14,6 @@ import { SR } from '../sim/sim-rng.ts';
 import { type Gear, rollGear, rollGrowth, rollSetPiece, rollSoulbox } from './gear.ts';
 import { grantJewel } from './jewels.ts';
 import { autoMelts, kept, MELT, melt } from './reclaim.ts';
-import { stoneRoll } from './stones.ts';
 
 /** Item level of a source's drop now: the night plus its bonus and the trial level (a trial lifts the cap). */
 export function lootLevel(src: LootSource): number {
@@ -109,7 +108,6 @@ export function lootRoll(key: LootSourceKey, x: number, z: number): void {
     return;
   }
   for (let j = 0; j < (src.gems ?? 0); j++) grantJewel();
-  stoneRoll(key, x, z);
   const lv = lootLevel(src);
   const extra = rate > 1 && eff > 1 ? Math.floor(eff - 1) + (SR.loot() < eff - Math.floor(eff) ? 1 : 0) : 0;
   const count = src.n + extra;

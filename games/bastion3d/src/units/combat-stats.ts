@@ -1,9 +1,11 @@
 // WC3 combat stats of soldiers: crits on shots, evasion of zombie blows (armor: units.ts uDamage). Seeded, no DOM.
+
 import { STAT_CAP } from '../data/affixes.ts';
 import { BOON_VAL } from '../data/boons.ts';
 import type { AtkType } from '../data/damage.ts';
 import { PERK_VAL, SKILL } from '../data/skills.ts';
 import { SOLDIER, type UnitDef } from '../data/units.ts';
+import { weaponBonus } from '../gear/gems.ts';
 import { skillGear } from '../gear/skill-gear.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
@@ -42,7 +44,10 @@ export function rollShot(s: Soldier): typeof shot {
   const h = G.hero;
   if (s.def.hero && h.st.windwalk > 0) {
     shot.crit = true;
-    shot.dmg = s.def.dmg * (SKILL.windwalk.mul[Math.max(1, h.skills.windwalk) - 1] + skillGear('windwalk'));
+    shot.dmg =
+      s.def.dmg *
+      (SKILL.windwalk.mul[Math.max(1, h.skills.windwalk) - 1] + skillGear('windwalk')) *
+      (1 + weaponBonus('windwalk'));
   } else {
     const c = critChance(s.def, s);
     shot.crit = c > 0 && (s.def.hero ? SR.hero() : SR.units()) < c;

@@ -16,7 +16,7 @@ const gear: Gear = {
   q: QUALITY.length - 1,
   lv: 3,
   heir: 7,
-  sock: null,
+  holes: [null, 'jade'],
   aff: [
     { k: 'dmg', v: 20 },
     { k: 'hp', v: 300 },
@@ -102,7 +102,7 @@ test('vault gear: unknown fields, keys and out-of-range values are refused; extr
     { aff: 'x' },
     { art: true },
     { extra: 1 },
-    { sock: 'nope' },
+    { holes: ['nope'] },
     { constructor: 1 },
     { leg: 'nope' },
     { woke: 'yes' },

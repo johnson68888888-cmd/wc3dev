@@ -1,4 +1,5 @@
 // Blademaster active skills (windwalk, dash, bladestorm) plus timed talent perks (aftershock echoes, thorns).
+
 import { hypot } from '@wc3dev/core';
 import { FLAMEBLADE } from '../data/artifact.ts';
 import { SPELL_ATK } from '../data/damage.ts';
@@ -6,6 +7,7 @@ import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
+import { weaponBonus } from '../gear/gems.ts';
 import { artOn, heroHit, kindArt, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
 import { skillGear } from '../gear/skill-gear.ts';
@@ -90,7 +92,7 @@ function dashSlash(s: Soldier, x: number, z: number, lv: number): void {
   sweep.dz = uz;
   sweep.len = Math.max(len, 1.5);
   sweep.w = D.width / 2;
-  ds.dmg = D.dmg[lv - 1] * talentAmp('dash');
+  ds.dmg = D.dmg[lv - 1] * talentAmp('dash') * (1 + weaponBonus('dash'));
   ds.kills = 0;
   zEach((ox + nx) * 0.5, (oz + nz) * 0.5, sweep.len * 0.5 + D.width + MAX_RAD, dashVisit);
   if (ds.kills > 0) {

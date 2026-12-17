@@ -17,6 +17,7 @@ import { upgradeApply, upgradeCheck } from '../buildings/upgrade.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import type { FactionId } from '../data/factions.ts';
+import type { Jewel } from '../data/forge.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
 
@@ -101,7 +102,7 @@ type CmdBody =
   | ({ t: 'promote' } & Promotion)
   | ({ t: 'smith' } & SmithOrder)
   | { t: 'reroll'; slot: number; index?: number; pick?: number }
-  | { t: 'socket'; slot: number }
+  | { t: 'socket'; slot: number; hole?: number; jewel?: Jewel | null }
   | { t: 'gearKeep'; slot: number }
   /** at an altar nearby: craft the hero's artifact; devour feeds a slot's gear to the soul box carried */
   | { t: 'craft' }
@@ -261,7 +262,10 @@ const TABLE: CommandTable<World, Cmd> = {
   purify: slotCmd(purifyCheck, purifyApply),
   craft: { validate: () => craftCheck() || null, apply: craftApply },
   devour: slotCmd(devourCheck, devourApply),
-  socket: slotCmd(forge.socketCheck, forge.socketApply),
+  socket: {
+    validate: (_w, c) => forge.socketCheck(c.slot, c.hole, c.jewel) || null,
+    apply: (_w, c) => forge.socketApply(c.slot, c.hole, c.jewel),
+  },
   gearKeep: slotCmd(forge.keepCheck, forge.keepApply),
   legacy: {
     validate: (_w, c) => legacyCheck(c.gear, c.tree, c.trial) || null,

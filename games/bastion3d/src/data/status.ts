@@ -244,7 +244,7 @@ export const STATUS = {
     kind: 'buff',
     from: '重伤撤回建筑',
     cure: `生命回到 ${Math.round(SOLDIER.restUntil * 100)}% 后返回岗位`,
-    icon: 'stone:life',
+    icon: 'mend',
     on: 'soldier',
   },
   streak: {

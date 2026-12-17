@@ -85,12 +85,14 @@ test('an upgrade click shows the new level and the open tip values at once, with
   slot(0).dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
   await new Promise((r) => setTimeout(r, HUD.tipDelayMs + 50));
   const tipText = (): string => document.querySelector('#tip')?.textContent ?? '';
-  expect(tipText()).toContain(`+10 → +${10 * (1 + UPGRADE.step)}`);
+  expect(tipText()).toContain(`+10 → +${(10 * (1 + UPGRADE.step)).toFixed(1)}`);
   slot(0).click();
   await settle();
-  expect(g.up).toBe(1);
+  expect(G.hero.upgrades[G.hero.kind][0]).toBe(1);
   expect(upText(0)).toBe('+1');
-  expect(tipText()).toContain(`+${10 * (1 + UPGRADE.step)} → +${10 * (1 + 2 * UPGRADE.step)}`);
+  expect(tipText()).toContain(
+    `+${(10 * (1 + UPGRADE.step)).toFixed(1)} → +${(10 * (1 + 2 * UPGRADE.step)).toFixed(1)}`,
+  );
   slot(0).click();
   await settle();
   expect(upText(0)).toBe('+2');
@@ -101,8 +103,8 @@ test('Shift+click upgrades to the top; middle button locks', async () => {
   await ready(g);
   slot(0).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
   await settle();
-  expect(g.up).toBe(UPGRADE.max);
-  expect(upText(0)).toBe(`+${UPGRADE.max}`);
+  expect(G.hero.upgrades[G.hero.kind][0]).toBe(UPGRADE.max);
+  expect(upText(0)).toBe('+7/10');
   forgeMode.value = '';
   slot(0).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 1 }));
   await settle();

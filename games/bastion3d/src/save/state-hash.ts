@@ -1,4 +1,5 @@
 // Hash of the whole simulation state: replay / determinism / save tests compare it.
+
 import { createHasher, type Hasher } from '@wc3dev/core';
 import type { UnitOrder } from '@wc3dev/rts/sim';
 import { BOSS } from '../boss/boss-state.ts';
@@ -6,13 +7,12 @@ import { crushHash } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { BOON_KEYS } from '../data/boons.ts';
 import { WAVES } from '../data/game.ts';
-import { HERO } from '../data/hero.ts';
+import { HERO, HERO_KINDS } from '../data/hero.ts';
 import { ITEM_CD_GROUPS } from '../data/items.ts';
 import { TREE_KEYS } from '../data/legacy.ts';
 import { TECH_KEYS } from '../data/research.ts';
 import { isDefaultRules } from '../data/rules.ts';
 import { SKILL_KEYS } from '../data/skills.ts';
-import { STONE_KEYS } from '../data/stones.ts';
 import type { Gear } from '../gear/gear.ts';
 import { RS, RUN } from '../meta/run-stats.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -80,6 +80,7 @@ const G_NUMS = [
  *  timers, items with their counts and use cooldowns. */
 function heroHash(h: Hasher): void {
   const g = G.hero;
+  for (const k of HERO_KINDS) for (const u of g.upgrades[k]) h.num(u);
   h.num(g.level).num(g.xp);
   for (const k of SKILL_KEYS)
     h.num(g.skills[k])
@@ -180,7 +181,6 @@ function metaHash(h: Hasher): void {
       .str(r.horde);
   }
   materialHash(h);
-  for (const k of STONE_KEYS) h.num(G.stones[k]);
   h.num(G.legacy ? 1 : 0).num(G.trial);
   for (const k of TREE_KEYS) h.num(G.tree[k] ?? 0);
   for (const k of BOON_KEYS) h.num(G.boons[k] ?? 0);

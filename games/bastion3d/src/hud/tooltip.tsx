@@ -106,7 +106,7 @@ function ItemCard({ m }: { m: ItemTip }): JSX.Element {
       )}
       {body.map((l, i) => (
         // lines never reorder while shown
-        <div key={i} class={lineCls(l)}>
+        <div key={l.text.includes('→') ? i + l.text : i} class={lineCls(l)}>
           {l.text}
         </div>
       ))}

@@ -1,0 +1,50 @@
+// Each kind owns six upgrade tracks. Moving gear is independent of the upgrade purse.
+import { expect, test } from 'vitest';
+import { withHero } from '../dev/test-fixtures.ts';
+import { moveItem } from '../heroes/hero.ts';
+import { G } from '../sim/game-state.ts';
+import { type Gear, gearStats } from './gear.ts';
+import { weaponBonus } from './gems.ts';
+import { effective, finalTier, track } from './upgrade.ts';
+
+const bow = (q: number): Gear => ({ base: 'bow', q, lv: 9, aff: [{ k: 'dmg', v: 12, t: 3 }] });
+test('a slot keeps its upgrades on swap, applies the quality cap and carries spare gems home', () => {
+  withHero();
+  track()[0] = 10;
+  const src = bow(4);
+  const dst = bow(3);
+  src.holes = ['ruby', 'jade'];
+  dst.holes = [null];
+  G.hero.items[0] = src;
+  G.hero.items[6] = dst;
+  moveItem(6, 0);
+  expect(track()[0]).toBe(10);
+  expect(dst.holes).toEqual(['ruby']);
+  expect(src.holes).toEqual([null, null]);
+  expect(G.mats.jade).toBe(1);
+  expect(weaponBonus('pierce')).toBeCloseTo(0.25);
+  expect(finalTier(dst, dst.aff[0])).toBe(2);
+  const blue = bow(2);
+  G.hero.items[7] = blue;
+  moveItem(7, 0);
+  expect(effective(blue)).toBe(7);
+  expect(track()[0]).toBe(10);
+  expect(G.mats.ruby).toBe(1);
+  expect(gearStats(blue).dmg).toBeCloseTo(12 * 1.42 * 1.1);
+  expect(finalTier(blue, blue.aff[0])).toBe(3);
+  G.hero.kind = 'iron';
+  expect(track()[0]).toBe(0);
+  G.hero.kind = 'watcher';
+  expect(track()[0]).toBe(10);
+});
+test('main stat and gem thresholds scale separately', () => {
+  withHero();
+  const g = bow(3);
+  g.holes = ['rubyChip'];
+  G.hero.items[0] = g;
+  track()[0] = 4;
+  expect(gearStats(g).dmg).toBeCloseTo(12 * 1.24 * 1.1);
+  expect(weaponBonus('pierce')).toBeCloseTo(0.1);
+  track()[0] = 7;
+  expect(weaponBonus('pierce')).toBeCloseTo(0.125);
+});

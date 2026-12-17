@@ -8,6 +8,7 @@ import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, SKILL_KEYS, type SkillDef, type SkillKey } from '../data/skills.ts';
 import { BURN } from '../data/status.ts';
 import { healable } from '../gear/curses.ts';
+import { isUltimateGem, weaponBonus } from '../gear/gems.ts';
 import { arc, artOn, heroHit, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
 import { skillGear } from '../gear/skill-gear.ts';
@@ -78,7 +79,10 @@ export const cdOf = (key: SkillKey, lv: number): number => {
   const d: SkillDef = SKILL[key];
   const cut = key === 'dawn' && legendOn('dawnplate') ? LEGEND.dawnplate.cd : 0;
   const boon = heroPowerCdMul();
-  return Math.max(0, (d.cd?.[lv - 1] ?? 0) * talentCdMul() * boon - cut + (key === 'dawn' ? skillGear('dawn') : 0));
+  return (
+    Math.max(0, (d.cd?.[lv - 1] ?? 0) * talentCdMul() * boon - cut + (key === 'dawn' ? skillGear('dawn') : 0)) *
+    (1 - weaponBonus(key) * (isUltimateGem(key) ? 1 : 0))
+  );
 };
 
 /** Why the hero can't cast `key` at (x, z) now, or ''. */
@@ -168,7 +172,7 @@ function arrow(s: Soldier, a: number, dmg: number): void {
 function pierce(s: Soldier, x: number, z: number, lv: number): void {
   const P = SKILL.pierce;
   const a = aimYaw(s, x, z);
-  const dmg = P.dmg[lv - 1] * talentAmp('pierce') * (1 + skillGear('pierce'));
+  const dmg = P.dmg[lv - 1] * talentAmp('pierce') * (1 + weaponBonus('pierce')) * (1 + skillGear('pierce'));
   s.yaw = a;
   arrow(s, a, dmg);
   let total = line.hits;
@@ -193,7 +197,7 @@ function pierce(s: Soldier, x: number, z: number, lv: number): void {
 /** Flare: a burning patch; meteor perk smashes on impact; ember heart leaves burning ground once it ends. */
 function flare(x: number, z: number, lv: number): void {
   const F = SKILL.flare;
-  const dmg = F.dps[lv - 1] * F.tick * talentAmp('flare');
+  const dmg = F.dps[lv - 1] * F.tick * talentAmp('flare') * (1 + weaponBonus('flare'));
   const r = F.r[lv - 1] + skillGear('flare');
   if (hasPerk('meteor')) {
     heroArea(x, z, r, PERK_VAL.meteor.dmg, PERK_VAL.meteor.stun, 0, F.atkType, BURN.dur);

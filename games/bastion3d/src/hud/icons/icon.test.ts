@@ -1,10 +1,12 @@
 // Every icon name built from the data tables renders an svg with painted WebP atlas artwork or drawn vector paths.
+
 import type { VNode } from 'preact';
 import { describe, expect, it } from 'vitest';
 import { GEAR_KEYS } from '../../data/affixes.ts';
 import { BDEF } from '../../data/buildings.ts';
 import { CURSE_KEYS } from '../../data/curses.ts';
 import { ARMOR_TYPES, ATTACK_TYPES } from '../../data/damage.ts';
+import { JEWEL_KEYS } from '../../data/forge.ts';
 import { HEROES } from '../../data/hero.ts';
 import { HORDE_KEYS } from '../../data/horde-art.ts';
 import { SHOP_ORDER } from '../../data/items.ts';
@@ -12,7 +14,6 @@ import { LEGEND_KEYS } from '../../data/legend.ts';
 import { SET_KEYS } from '../../data/sets.ts';
 import { SKILL_KEYS } from '../../data/skills.ts';
 import { STATUS, STATUS_KEYS } from '../../data/status.ts';
-import { STONE_KEYS } from '../../data/stones.ts';
 import { UDEF } from '../../data/units.ts';
 import { artOf } from './art.ts';
 import { FOE_ICON } from './foes.ts';
@@ -33,7 +34,7 @@ function allNames(): IconName[] {
     ...GEAR_KEYS.map((k) => `gear:${k}`),
     ...LEGEND_KEYS.map((k) => `leg:${k}`),
     ...SET_KEYS.flatMap((k) => [0, 1, 2].map((i) => `set:${k}:${i}`)),
-    ...STONE_KEYS.map((k) => `stone:${k}`),
+    ...JEWEL_KEYS.map((k) => `mat:${k}`),
     ...CURSE_KEYS.map((k) => `curse:${k}`),
     ...heroes.flatMap((h) => h.talents.flatMap((t) => t.picks.map((p) => `talent:${p.name}`))),
     ...Object.entries(HEROES).flatMap(([k, h]) => ('artifact' in h ? [`art:${k}`] : [])),
@@ -125,7 +126,7 @@ describe('icons', () => {
       ...GEAR_KEYS.map((k) => `gear:${k}`),
       ...LEGEND_KEYS.map((k) => `leg:${k}`),
       ...SET_KEYS.flatMap((k) => [0, 1, 2].map((i) => `set:${k}:${i}`)),
-      ...STONE_KEYS.map((k) => `stone:${k}`),
+      ...JEWEL_KEYS.map((k) => `mat:${k}`),
       ...CURSE_KEYS.map((k) => `curse:${k}`),
       ...ATTACK_TYPES.map((k) => `atk:${k}`),
       ...ARMOR_TYPES.map((k) => `arm:${k}`),

@@ -1,5 +1,6 @@
 // frost knight skills (data/skills.ts): Frost Nova, Raise Ghouls, the runeblade passive freeze, Death Aura and Frost
 // Wyrm.
+
 import { hypot, lerpAngle } from '@wc3dev/core';
 import { STAT_CAP } from '../data/affixes.ts';
 import { FROSTCROWN } from '../data/artifact.ts';
@@ -9,6 +10,7 @@ import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
 import { SUMMON_GROWTH } from '../data/summon-growth.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { healable } from '../gear/curses.ts';
+import { weaponBonus } from '../gear/gems.ts';
 import { heroHit, kindArt, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
 import { skillGear } from '../gear/skill-gear.ts';
@@ -56,7 +58,7 @@ function castNova(x: number, z: number, lv: number): void {
   nv.x = x;
   nv.z = z;
   nv.r = N.r[lv - 1] + (art ? FROSTCROWN.novaR : 0) + skillGear('frostnova');
-  nv.dmg = N.dmg[lv - 1] * talentAmp('frostnova');
+  nv.dmg = N.dmg[lv - 1] * talentAmp('frostnova') * (1 + weaponBonus('frostnova'));
   nv.stun = N.stun[lv - 1] + (art ? FROSTCROWN.freezeAdd : 0);
   nv.slow = N.slow;
   nv.shatter = hasPerk('novaShatter');

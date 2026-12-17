@@ -1,4 +1,5 @@
 // A normal promotion preserves the chosen base. An imprint consumes a second item only after confirmation.
+
 import { GEAR } from '../data/affixes.ts';
 import { PROMOTE } from '../data/forge.ts';
 import { LEGEND, LEGEND_KEYS, LEGEND_POOL, type LegendKey } from '../data/legend.ts';
@@ -10,6 +11,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { affixValue, bestTier, pickAffix, rollAffix } from './affix-roll.ts';
 import { forgeCheck, gearAt } from './forge.ts';
 import { type Gear, isGrowth } from './gear.ts';
+import { emptyHoles, ensureHoles } from './gems.ts';
 import { affixPool } from './pools.ts';
 import { skillAffixValue, skillRoll } from './skill-gear.ts';
 
@@ -65,9 +67,10 @@ export function promoteApply(c: Promotion): void {
   if (pool.length) g.aff.push(rollAffix(pickAffix(pool, SR.loot), g.q, g.lv, SR.loot));
   if (!g.sk) skillRoll(g, SR.loot);
   lift(g);
+  ensureHoles(g);
   if (c.sacrifice !== undefined) {
     const other = gearAt(c.sacrifice);
-    if (other?.sock) G.stones[other.sock]++;
+    if (other) emptyHoles(other);
     G.hero.items[c.sacrifice] = null;
   }
   if (c.legend) g.leg = c.legend;

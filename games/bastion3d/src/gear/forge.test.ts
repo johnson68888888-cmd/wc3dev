@@ -59,11 +59,12 @@ test('upgrades: costs, every affix rises by step per level, up to max; failures 
   G.mats.dust = 1000;
   G.mats.essence = 1000;
   let tries = 0;
-  while ((g.up ?? 0) < UPGRADE.max && tries++ < 100) expect(command({ t: 'gearUp', slot: 0 })).toBe('');
-  expect(g.up).toBe(UPGRADE.max);
-  expect(gearStats(g).dmg).toBeCloseTo(10 * (1 + UPGRADE.step * UPGRADE.max));
-  expect(gearStats(g).crit).toBeCloseTo(0.03 * (1 + UPGRADE.step * UPGRADE.max));
-  expect(gearName(g)).toContain(`+${UPGRADE.max}`);
+  while ((G.hero.upgrades[G.hero.kind][0] ?? 0) < UPGRADE.max && tries++ < 100)
+    expect(command({ t: 'gearUp', slot: 0 })).toBe('');
+  expect(G.hero.upgrades[G.hero.kind][0]).toBe(UPGRADE.max);
+  expect(gearStats(g).dmg).toBeCloseTo(10 * (1 + UPGRADE.step * 7) * (1 + UPGRADE.main));
+  expect(gearStats(g).crit).toBeCloseTo(0.03 * (1 + UPGRADE.step * 7));
+  expect(gearName(g)).toContain('+7');
   expect(command({ t: 'gearUp', slot: 0 })).toBe('maxUp');
   const spent = UPGRADE.cost.reduce((n, c) => n + c.scrap, 0);
   expect(1000 - G.mats.scrap).toBeGreaterThanOrEqual(spent);
@@ -73,12 +74,13 @@ test('upgrades past +3 succeed reliably at 100% odds without wasting materials',
   withHero();
   G.mats.scrap = 1000;
   G.mats.dust = 1000;
-  const g = { ...sword(Q.blue), up: 3 };
+  const g = sword(Q.blue);
+  G.hero.upgrades[G.hero.kind][0] = 3;
   give(g);
   expect(command({ t: 'gearUp', slot: 0 })).toBe('');
-  expect(g.up).toBe(4);
+  expect(G.hero.upgrades[G.hero.kind][0]).toBe(4);
   expect(command({ t: 'gearUp', slot: 0 })).toBe('');
-  expect(g.up).toBe(5);
+  expect(G.hero.upgrades[G.hero.kind][0]).toBe(5);
   expect(1000 - G.mats.scrap).toBe(UPGRADE.cost[3].scrap + UPGRADE.cost[4].scrap);
   expect(G.mats.dust).toBe(1000);
 });
@@ -129,7 +131,8 @@ test('inscription pays once, protects the main affix and keeps its offer over a 
 
 test('saves keep materials and upgrades', () => {
   withHero();
-  give({ ...sword(Q.purple), up: 3 });
+  give(sword(Q.purple));
+  G.hero.upgrades[G.hero.kind][0] = 3;
   G.mats.essence = 2;
   const h = stateHash();
   loadGame(structuredClone(saveGame()));
@@ -137,7 +140,7 @@ test('saves keep materials and upgrades', () => {
   expect(G.mats.essence).toBe(2);
 });
 
-test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, quest, upgraded, soul stay', () => {
+test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, quest, locked, soul stay', () => {
   withHero();
   const bag = HERO.slots;
   const keep = {
@@ -145,7 +148,7 @@ test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, 
     purple: sword(Q.purple),
     quest: { ...sword(Q.green), quest: QUEST_KEYS[0] },
     cursed: { ...sword(Q.green), curse: 'bleed' } as Gear,
-    upgraded: { ...sword(Q.blue), up: 1 },
+    locked: { ...sword(Q.blue), keep: true },
     box: { ...sword(Q.blue), ate: [] },
   };
   G.hero.items[0] = keep.worn;
@@ -153,12 +156,12 @@ test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, 
   G.hero.items[bag + 1] = sword(Q.blue);
   G.hero.items[bag + 2] = keep.quest;
   G.hero.items[bag + 3] = keep.cursed;
-  G.hero.items[bag + 4] = keep.upgraded;
+  G.hero.items[bag + 4] = keep.locked;
   G.hero.items[bag + 5] = keep.box;
   heroRefresh();
   const before = { ...G.mats };
   expect(command({ t: 'salvageBag', q: SALVAGE_BAG.maxQ })).toBe('');
-  expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, keep.quest, keep.cursed, keep.upgraded, keep.box]);
+  expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, keep.quest, keep.cursed, keep.locked, keep.box]);
   expect(G.hero.items[0]).toBe(keep.worn);
   expect(G.mats.scrap - before.scrap).toBe(SALVAGE[Q.white].scrap + SALVAGE[Q.blue].scrap);
   expect([0, 1]).toContain(G.mats.dust - before.dust);
