@@ -76,8 +76,8 @@ export function vents(p: ForgePen, side: number, k: number): void {
   }
 }
 
-// Drag mist off the hem and let fine ice fall beneath the gauntlets, leaving the pauldrons clear.
-export function rime(p: ForgePen, side: number, k: number): void {
+// Keep a trace of frost at the boots, independent of the moving cloak.
+export function groundMist(p: ForgePen, side: number, k: number): void {
   for (let j = 0; j < 3; j++) {
     const phase = p.time * (2.24 + j * 0.37) + side * 1.37 + j * 2.31;
     for (let i = 0; i <= 14; i++) {

@@ -137,6 +137,18 @@ function emissive(glow: F, eye: F, metal: F, look: HeroLook): THREE.Node<'vec3'>
     .add(baseRim);
 }
 
+// The knight's cape lies on the negative Z side of the quantized bind pose. Fire climbs with the folds.
+function frozenHem(): F {
+  const pos = positionGeometry;
+  const y = pos.y.add(0.72);
+  const wave = sin(pos.x.mul(19).add(y.mul(8)).sub(GU.uTime.mul(3.4)));
+  const ice = sin(pos.x.mul(42).sub(y.mul(5.7)).add(GU.uTime.mul(2.83)).add(wave.mul(1.82)));
+  const fabric = pos.z.negate().smoothstep(0.105, 0.187).mul(pos.x.add(0.09).abs().smoothstep(0.38, 0.54).oneMinus());
+  const burn = y.add(wave.mul(0.13)).add(ice.mul(0.084)).sub(pos.x.add(0.09).abs().mul(0.83));
+  const frost = burn.smoothstep(0, 0.62).oneMinus();
+  return fabric.mul(frost).mul(ice.mul(0.31).add(0.47)).mul(frost);
+}
+
 // The skinned meshes use their original PBR maps. Add only the light from the forge, keeping one pass.
 export function forgeSurface(
   mesh: THREE.Mesh,
@@ -157,7 +169,7 @@ export function forgeSurface(
     .add(0.5)
     .pow(5);
   const edge = light.x.mul(rim.mul(0.68).add(0.052)).mul(shimmer.mul(light.z).add(1));
-  // A travelling glint catches the knight's existing bevels and etched runes, without tinting the cloth.
+  // A travelling glint catches the knight's metal bevels and etched runes above the glowing hem.
   const pass = sin(positionGeometry.y.mul(5.1).add(positionGeometry.x.mul(1.3)).sub(GU.uTime.mul(2.75))).smoothstep(
     0.72,
     1,
@@ -166,6 +178,7 @@ export function forgeSurface(
     .mul(rim.mul(0.62).add(0.029))
     .add(materialEmissive.b.mul(0.4))
     .mul(pass.mul(0.85).add(0.33))
+    .add(frozenHem())
     .mul(light.w);
   const armor = rim
     .mul(light.y)

@@ -20,6 +20,7 @@ function gild(t: number): StrokeInk {
 function vane(shape: Plume, j: number, primary: boolean) {
   const [x0, y0, x1, y1, z1, arch, w] = shape;
   const n = primary ? 16 : 10;
+  const width = w * (primary ? 0.78 : 0.65);
   const xSpan = x1 - x0;
   const z0 = -0.075 - x0 * (primary ? 0.53 : 0.63);
   const profile: { x: number; y: number; z: number; dx: number; dy: number; dz: number; ink: StrokeInk }[] = [];
@@ -30,7 +31,7 @@ function vane(shape: Plume, j: number, primary: boolean) {
     const y = y0 + (y1 - y0) * u + 4 * arch * v;
     const z = z0 + (z1 - z0) * u - 0.147 * v;
     const tangent = y1 - y0 + 4 * arch * (1 - 2 * u);
-    const r = w * Math.sin(Math.PI * u ** 0.81) ** (primary ? 1.05 : 0.78);
+    const r = width * Math.sin(Math.PI * u ** 0.81) ** (primary ? 1.05 : 0.78);
     const span = r / Math.hypot(tangent, xSpan);
     const dx = -span * tangent;
     const dy = span * xSpan;
@@ -55,18 +56,58 @@ const plumes = [
   ...GOLD_WING.coverts.map((s, i) => vane(s, i, false)),
 ];
 
+// One loose, tumbling feather per side, with a tapered ivory rachis and a split vane.
+function down(p: ForgePen, side: number, k: number): void {
+  const t = (p.time * 0.73 + (side > 0 ? 0.36 : 0.86)) % 1;
+  const spin = 6.4 * t + side * 1.5;
+  const x = side * (0.87 + 0.17 * t + 0.12 * Math.sin(spin));
+  const y = -0.117 - 0.84 * t + 0.043 * Math.sin(t * 12.6);
+  const z = -0.55 - 0.33 * t + 0.16 * Math.cos(spin);
+  const ca = Math.cos(spin);
+  const sa = Math.sin(spin);
+  const fade = k * Math.sin(Math.PI * t);
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 8;
+    const b = Math.sin(u * Math.PI);
+    const d = (u - 0.5) * 0.165;
+    const w = (i === 5 ? 0.011 : 0.024) * b;
+    p.row(
+      !i,
+      x + ca * d + sa * b * 0.027,
+      y + sa * d - ca * b * 0.027,
+      z + 0.032 * b,
+      -sa * w,
+      ca * w,
+      w * 0.63,
+      INK.ivory,
+      fade,
+    );
+  }
+}
+
 function shaft(p: ForgePen, profile: ReturnType<typeof vane>, light: number): void {
   for (let i = 0; i < profile.length; i += 2) {
     const a = profile[i];
     const f = i / (profile.length - 1);
-    const w = 0.107 * (1 - f * f);
-    p.row(!i, a.x, a.y, a.z, a.dx * w, a.dy * w, a.dz * w, INK.sun, light * (0.37 + 0.48 * p.hit));
+    const w = 0.136 * (1 - f * f);
+    p.row(
+      !i,
+      a.x,
+      a.y,
+      a.z,
+      a.dx * w,
+      a.dy * w,
+      a.dz * w,
+      INK.thread,
+      light * (0.39 + 0.22 * Math.sin(3 * p.time - f * 6) + 0.39 * p.hit),
+    );
   }
 }
 
 // Pivot about the shoulder blades. A delayed beat in the flight feathers keeps the inner coverts together.
 const hinge = new Matrix4();
 export function pinions(p: ForgePen, side: number, k: number): void {
+  down(p, side, k);
   const shedding = (Math.floor(p.time * 19) + (side > 0 ? 4 : 0)) % GOLD_WING.flight.length;
   for (let j = 0; j < plumes.length; j++) {
     const profile = plumes[j];
@@ -77,15 +118,15 @@ export function pinions(p: ForgePen, side: number, k: number): void {
       wingPose(hinge, side, j, phase, p.hit);
       p.pose(hinge);
     }
-    const light = k * (0.954 + 0.044 * Math.sin(phase - j) + p.hit * 0.16);
+    const light = k * (0.735 + 0.103 * Math.sin(phase - j) + p.hit * 0.23);
     for (let i = 0; i < profile.length; i++) {
       const a = profile[i];
-      p.row(!i, a.x, a.y, a.z, a.dx, a.dy, a.dz, a.ink, light);
+      p.row(!i, a.x, a.y, a.z, a.dx, a.dy, a.dz, a.ink, light * (0.55 + (0.45 * i) / (profile.length - 1)));
     }
     if (!flight) continue;
     shaft(p, profile, light);
     const tip = profile[profile.length - 1];
-    if (j % 3 === 1) p.glint(tip.x, tip.y, tip.z, 0.047, INK.sun, k * (0.5 + 0.5 * Math.sin(phase * 1.67 - j)) ** 4);
+    if (j % 3 === 1) p.glint(tip.x, tip.y, tip.z, 0.04, INK.thread, k * (0.5 + 0.5 * Math.sin(phase * 1.67 - j)) ** 4);
     if (p.tick && shedding === j) {
       p.mote(FX.embers, tip.x, tip.y, tip.z, -0.39, 0.54, k * 0.035);
     }

@@ -79,7 +79,21 @@ function crimsonEdge(p: ForgePen, k: number): void {
   }
   p.mote(FX.wisps, 0.099, 1.29, 0, 0.41, 0.21, 0.18 * k);
 }
+// Catch both cutting edges, keeping a dark strip down the middle so the engraved metal reads.
+function coldSteel(p: ForgePen, side: number, k: number): void {
+  for (let i = 0; i <= 26; i++) {
+    const t = i / 26;
+    const x = (0.058 + 0.046 * (1 - t) ** 9) * (1 - t ** 17);
+    const chill = Math.sin(11 * t - 4.2 * p.time + side);
+    const r = 0.012 + 0.007 * chill + 0.018 * p.hit;
+    p.row(!i, x * side, 0.306 + 1.035 * t, 0, side * r, 0, r * 0.83, INK.frostfire, k * (0.87 + 0.12 * chill));
+  }
+  const t = (p.time * 0.76 + side * 0.16 + 1) % 1;
+  p.glint(side * 0.064, 0.33 + 0.93 * t, 0, 0.054 + 0.065 * p.hit, INK.frost, k * Math.sin(Math.PI * t));
+}
 function frostEdge(p: ForgePen, k: number): void {
+  coldSteel(p, 1, k);
+  coldSteel(p, -1, k);
   for (let j = 0; j < 3; j++) {
     const phase = p.time * (1.85 + j * 0.6) + j * 2.39;
     for (let i = 0; i <= 24; i++) {
@@ -88,13 +102,13 @@ function frostEdge(p: ForgePen, k: number): void {
       const f = Math.sin(Math.PI * t);
       const x = -0.04 - 0.017 * j + Math.sin(a) * f * (0.036 + 0.05 * j);
       const z = 0.092 * f * Math.cos(a);
-      const r = (0.024 + j * 0.022) * f;
+      const r = (0.031 + j * 0.023) * f;
       p.row(!i, x, 0.26 + t * 1.09, z, r, 0, r * 0.48, INK.veil, k * (0.7 + 0.26 * Math.sin(a)));
     }
     const t = (p.time * 0.75 + j / 3) % 1;
     p.mote(FX.souls, 0.029 * Math.sin(phase), 0.26 + 1.06 * t, 0, 0.32, 0.23, k * 0.145);
   }
-  p.glint(0, 1.339, 0, 0.084, INK.frost, k);
+  p.glint(0, 1.339, 0, 0.108, INK.frost, k);
 }
 
 export const forgeWeapon = { watcher: bowLight, iron: hammerLight, blademaster: crimsonEdge, lichking: frostEdge };

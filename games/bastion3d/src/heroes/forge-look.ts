@@ -7,17 +7,19 @@ import type { GlbHeroKey } from '../data/hero-glb.ts';
 import { FX } from '../fx/particles.ts';
 import { camera } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
-import { bloodSwords, rime, vents } from './forge-mantle.ts';
+import { frostArc, soulMantle } from './forge-frost.ts';
+import { bloodSwords, groundMist, vents } from './forge-mantle.ts';
 import { ForgePen } from './forge-pen.ts';
 import { ForgePower, signature } from './forge-power.ts';
 import { forgeWeapon, shieldLight } from './forge-weapon.ts';
 import { pinions } from './forge-wings.ts';
+import { FrostTrace } from './frost-trace.ts';
 import { forgeSurface } from './hero-mat.ts';
 import { sunlight } from './sun-brush.ts';
 
 type Channel = ReturnType<typeof forgeSurface>;
 type Tick = (dt: number, flare: number, alive: boolean) => void;
-const mantle = { watcher: pinions, iron: vents, blademaster: bloodSwords, lichking: rime };
+const mantle = { watcher: pinions, iron: vents, blademaster: bloodSwords, lichking: soulMantle };
 
 function channel(
   root: THREE.Object3D,
@@ -82,23 +84,25 @@ function surfaces(
   }
 }
 
-function origin(k: HeroKind, root: THREE.Object3D, s: Sockets): THREE.Object3D {
-  if (k === 'iron') return s.left;
-  return k === 'lichking' ? root : s.neck;
+function cloak(p: ForgePen, k: HeroKind, root: THREE.Object3D, s: Sockets, glow: number): void {
+  if (k === 'lichking') {
+    p.place(root);
+    groundMist(p, 1, glow);
+    groundMist(p, -1, glow);
+  }
+  p.place(k === 'iron' ? s.left : s.neck, root);
+  mantle[k](p, 1, glow);
+  if (k === 'iron') p.place(s.right, root);
+  mantle[k](p, -1, glow);
+  if (s.shield) {
+    p.place(s.shield);
+    shieldLight(p, glow);
+  }
 }
 
 function armour(p: ForgePen, k: HeroKind, root: THREE.Object3D, s: Sockets, b: number): void {
   const glow = signature(b);
-  if (glow > 0) {
-    p.place(origin(k, root, s), root);
-    mantle[k](p, 1, glow);
-    if (k === 'iron') p.place(s.right, root);
-    mantle[k](p, -1, glow);
-    if (s.shield) {
-      p.place(s.shield);
-      shieldLight(p, glow);
-    }
-  }
+  if (glow > 0) cloak(p, k, root, s, glow);
   if (!p.tick) return;
   p.place(root);
   const a = p.time * 43.71;
@@ -135,6 +139,7 @@ export function forgeLook(
   const guard = shield ? channel(root, shield, color, true) : [];
   const power = new ForgePower();
   const p = new ForgePen();
+  const trace = k === 'lichking' ? new FrostTrace() : null;
   let beat = 0;
   return (dt, flare, alive) => {
     power.update(G.hero.upgrades[k], PREFS.gearGlow && alive, dt);
@@ -145,11 +150,18 @@ export function forgeLook(
     if (p.tick) beat %= FORGE_LIGHT.period;
     surfaces(k, s.head, suit, blade, power, p);
     for (const g of guard) g.light.set(signature(power.suit) * (0.085 + 0.14 * flare), 0, 1.4, 0);
-    // The bow and plumage share a transparent batch. Paint the farther accent first.
+    // The weapon and mantle share a transparent batch. Paint the farther accent first.
     const e = root.matrixWorld.elements;
-    const behind = k === 'watcher' && (camera.position.x - e[12]) * e[8] + (camera.position.z - e[14]) * e[10] < 0;
+    const behind =
+      (k === 'watcher' || k === 'lichking') &&
+      (camera.position.x - e[12]) * e[8] + (camera.position.z - e[14]) * e[10] < 0;
     if (behind) weaponLight(p, k, s, power.weapon);
     if (power.suit > 0) armour(p, k, root, s, power.suit);
     if (!behind) weaponLight(p, k, s, power.weapon);
+    if (trace) {
+      const force = signature(power.weapon) * flare;
+      trace.sample(s.grip.matrixWorld, p.time, force > 0);
+      frostArc(trace, p, force);
+    }
   };
 }
