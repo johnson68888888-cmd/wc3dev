@@ -7,19 +7,20 @@ import type { GlbHeroKey } from '../data/hero-glb.ts';
 import { FX } from '../fx/particles.ts';
 import { camera } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
-import { frostArc, soulMantle } from './forge-frost.ts';
+import { frostArc } from './forge-frost.ts';
 import { bloodSwords, groundMist, vents } from './forge-mantle.ts';
 import { ForgePen } from './forge-pen.ts';
 import { ForgePower, signature } from './forge-power.ts';
 import { forgeWeapon, shieldLight } from './forge-weapon.ts';
 import { pinions } from './forge-wings.ts';
+import { guardian } from './frost-guardian.ts';
 import { FrostTrace } from './frost-trace.ts';
 import { forgeSurface } from './hero-mat.ts';
 import { sunlight } from './sun-brush.ts';
 
 type Channel = ReturnType<typeof forgeSurface>;
 type Tick = (dt: number, flare: number, alive: boolean) => void;
-const mantle = { watcher: pinions, iron: vents, blademaster: bloodSwords, lichking: soulMantle };
+const mantle = { watcher: pinions, iron: vents, blademaster: bloodSwords };
 
 function channel(
   root: THREE.Object3D,
@@ -89,6 +90,8 @@ function cloak(p: ForgePen, k: HeroKind, root: THREE.Object3D, s: Sockets, glow:
     p.place(root);
     groundMist(p, 1, glow);
     groundMist(p, -1, glow);
+    guardian(p, root, glow);
+    return;
   }
   p.place(k === 'iron' ? s.left : s.neck, root);
   mantle[k](p, 1, glow);

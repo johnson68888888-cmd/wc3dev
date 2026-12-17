@@ -3,6 +3,7 @@ import { emit } from '@wc3dev/render';
 import { type Object3D, Vector3 } from 'three/webgpu';
 import type { GlbHeroSpec } from '../data/hero-glb.ts';
 import { FX } from '../fx/particles.ts';
+import { frostSweep } from './frost-sweep.ts';
 import type { HeroGlbAnim } from './hero-glb-anim.ts';
 import { sunTrail } from './sun-sweep.ts';
 
@@ -37,10 +38,13 @@ export function bladeTrail(model: Object3D, spec: GlbHeroSpec): (anim: HeroGlbAn
   const tip = 1.317;
   const last = new Vector3();
   const base = new Vector3();
+  const ring =
+    spec.name === 'frost-knight' && socket && model.parent ? frostSweep(model.parent, socket, spec.attack.hit) : null;
   let tracing = false;
   let lit = false;
   return (anim: HeroGlbAnim, dt: number): void => {
     if (!socket || dt <= 0) return;
+    ring?.(anim);
     const delta = anim.t[anim.cur] - spec.attack.hit;
     if (anim.cur !== anim.idx.Attack || delta < -0.125 || delta > 0.136) {
       tracing = false;

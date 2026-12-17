@@ -4,28 +4,40 @@ import * as T from 'three/webgpu';
 import { scene } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
 
+import { lightSpirit, strokeMaterial } from './spirit-ink.ts';
+
+export { strokeMaterial };
 export type Ink = readonly [number, number, number];
 // A forged edge can have a dark core or a sharp facet instead of the usual soft white centre.
 type Stop = readonly [offset: number, r: number, g: number, b: number, opacity: number];
 export type StrokeInk = Ink | readonly [Stop, Stop, Stop, Stop, Stop];
 const max = 7168;
-const pos = new T.BufferAttribute(new Float32Array(max * 5 * 3), 3).setUsage(T.DynamicDrawUsage);
-const rgb = new T.BufferAttribute(new Float32Array(max * 5 * 4), 4).setUsage(T.DynamicDrawUsage);
-const indices = new T.BufferAttribute(new Uint16Array(max * 24), 1).setUsage(T.DynamicDrawUsage);
+let pos = new T.BufferAttribute(new Float32Array(max * 5 * 3), 3).setUsage(T.DynamicDrawUsage);
+let rgb = new T.BufferAttribute(new Float32Array(max * 5 * 4), 4).setUsage(T.DynamicDrawUsage);
+let indices = new T.BufferAttribute(new Uint16Array(max * 24), 1).setUsage(T.DynamicDrawUsage);
 const geo = new T.BufferGeometry();
 geo.setAttribute('position', pos);
 geo.setAttribute('color', rgb);
 geo.setIndex(indices);
-export function strokeMaterial(): T.MeshBasicNodeMaterial {
-  const mat = new T.MeshBasicNodeMaterial({
-    vertexColors: true,
-    transparent: true,
-    side: T.DoubleSide,
-    depthWrite: false,
-    fog: false,
-  });
-  mat.forceSinglePass = true;
-  return mat;
+let fixed = 0;
+let show = false;
+// Static vertices follow dynamic ones. Static indices precede dynamic ones, so either draw starts at a single offset.
+export function installSpirit(xyz: Float32Array, rgba: Float32Array, faces: number[]): void {
+  const base = max * 5;
+  fixed = faces.length;
+  pos = new T.BufferAttribute(new Float32Array(base * 3 + xyz.length), 3).setUsage(T.DynamicDrawUsage);
+  rgb = new T.BufferAttribute(new Float32Array(base * 4 + rgba.length), 4).setUsage(T.DynamicDrawUsage);
+  indices = new T.BufferAttribute(new Uint32Array(fixed + max * 24), 1).setUsage(T.DynamicDrawUsage);
+  pos.array.set(xyz, base * 3);
+  rgb.array.set(rgba, base * 4);
+  for (let i = 0; i < fixed; i++) indices.setX(i, faces[i] + base);
+  geo.setAttribute('position', pos);
+  geo.setAttribute('color', rgb);
+  geo.setIndex(indices);
+}
+export function showSpirit(matrix: T.Matrix4, strength: number, time: number): void {
+  lightSpirit(matrix, strength, time);
+  show = true;
 }
 const mesh = new T.Mesh(geo, strokeMaterial());
 mesh.frustumCulled = false;
@@ -63,18 +75,22 @@ export function ribbonPoint(
       rgb.setXYZW(v, c[0] + hot * 1.55, c[1] + hot * 1.15, c[2] + hot * 0.85, Math.min(1, alpha * intensity[j]));
     }
     if (first || j === 4) continue;
-    indices.setXYZ(used, v - 5, v, v + 1);
-    indices.setXYZ(used + 3, v + 1, v - 4, v - 5);
+    indices.setXYZ(fixed + used, v - 5, v, v + 1);
+    indices.setXYZ(fixed + used + 3, v + 1, v - 4, v - 5);
     used += 6;
   }
 }
 export function flushStrikes(): void {
-  mesh.visible = used > 0;
-  if (!used) return;
-  geo.setDrawRange(0, used);
+  const count = show ? fixed : 0;
+  show = false;
+  mesh.visible = used + count > 0;
+  if (!mesh.visible) return;
+  geo.setDrawRange(fixed - count, used + count);
   uploadFirst(pos, rows * 15);
   uploadFirst(rgb, rows * 20);
-  uploadFirst(indices, used);
+  indices.clearUpdateRanges();
+  indices.addUpdateRange(fixed, used);
+  indices.needsUpdate = true;
   rows = used = 0;
 }
 

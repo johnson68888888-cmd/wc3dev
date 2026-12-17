@@ -17,6 +17,7 @@ import type { Soldier } from '../units/units.ts';
 import { bladeTrail } from './blade-trail.ts';
 import { finishHeroSurface, heroFlare, mountProp, shapeClips } from './clip-motion.ts';
 import { forgeLook } from './forge-look.ts';
+import { prepareGuardian } from './frost-guardian.ts';
 import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-anim.ts';
 import { GLB_HERO_URLS } from './hero-glb-urls.ts';
 import { hasPerk } from './hero-perks.ts';
@@ -117,6 +118,7 @@ async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
   ]);
   shapeClips(bodyGltf.animations, key);
   const base = bodyGltf.scene;
+  prepareGuardian(key, base, bodyGltf.animations);
   registerPortrait(key, base, bodyGltf.animations);
   const body: THREE.MeshStandardMaterial[] = [];
   dress(base, spec.bodyGlow, body);

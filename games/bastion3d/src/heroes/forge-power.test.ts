@@ -1,10 +1,33 @@
 // Verify the three independent equipment channels and the timing of the max-rank reveal without a renderer.
 import { expect, test } from 'vitest';
 import { UPGRADE } from '../data/forge.ts';
-import { FORGE_LIGHT as L } from '../data/forge-art.ts';
-import { ForgePower, signature } from './forge-power.ts';
+import { FROST_CUT, FORGE_LIGHT as L } from '../data/forge-art.ts';
+import { cutPhase, ForgePower, signature } from './forge-power.ts';
 
 const [, low, mid, high] = UPGRADE.tiers;
+
+test('a single maxed chest or leg slot grants the guardian, never the weapon sweep', () => {
+  for (const i of [3, 4]) {
+    const slots = [0, 0, 0, 0, 0, 0];
+    slots[i] = high;
+    const p = new ForgePower();
+    p.update(slots, true, L.rise);
+    expect(signature(p.suit)).toBe(1);
+    expect(cutPhase(slots[0], true, 0)).toBe(-1);
+  }
+});
+
+test('a maxed blade alone sweeps only around the contact frame and honours the effects switch', () => {
+  const p = new ForgePower();
+  p.update([high, 0, 0, 0, 0, 0], true, L.rise);
+  expect(signature(p.suit)).toBe(0);
+  expect(cutPhase(high, true, -FROST_CUT.lead)).toBe(0);
+  expect(cutPhase(high, true, 0)).toBeGreaterThan(0);
+  expect(cutPhase(high, true, FROST_CUT.life)).toBe(-1);
+  expect(cutPhase(high, true, -FROST_CUT.lead - 0.01)).toBe(-1);
+  expect(cutPhase(high, false, 0)).toBe(-1);
+  expect(cutPhase(high - 1, true, 0)).toBe(-1);
+});
 
 test('weapon gleam unlocks first, the higher armour piece and the visor advance separately', () => {
   const p = new ForgePower();
