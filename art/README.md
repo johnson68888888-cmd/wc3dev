@@ -1,0 +1,26 @@
+# Portable game artwork
+
+Each manifest entry owns a glTF 2.0 source.glb, the available reference, and the material tiles used for
+runtime packing. Import source.glb directly into a glTF viewer. Its embedded images are PNG or JPEG.
+For older assets this is a decode of the shipped topology. Decoding cannot recover discarded vertex precision.
+The external maps retain their original encoding. Buildings carry ambient visibility in vertex colours.
+Separate occlusion and emission textures exist only when authored. Shader-only masks do not transfer to glTF.
+Clips use the runtime names, including the dragon's Hover, Fly and Breath. A carried prop is also baked into its
+actor. Rebind it with the character tools to change sockets. The manifest's game path points to that actor.
+
+From the repository root with the offline glTF tools in games/bastion3d/tools/characters/README.md installed:
+
+```powershell
+$env:GLTF_TOOLS = Join-Path (npm root -g) '@gltf-transform/cli'
+node games/bastion3d/tools/pack-art.mjs shots/repack priest cc
+```
+
+Omit the names to build all standalone assets. Output paths are relative to the specified directory.
+Building LODs are rebuilt from the exported vertex order. Review before copying to games/bastion3d/src/assets.
+For changes, update geometry and embedded materials in source.glb, the matching numbered map files,
+manifest sizes, clips and triangle counts together. The game reads the packed outputs only.
+The original Tripo downloads stay outside Git. Raw paths are relative to D:\w3cdev-art. Use the task id
+to identify the source, including previously text-generated props with no image. Legacy assets without a
+verified Tripo task are recorded separately. Unknown history is left empty.
+
+`D:\w3cdev-art` 只在这台电脑上，请另备份一份到网盘或移动硬盘。

@@ -1,0 +1,94 @@
+// Rebuild a runtime asset from its portable glTF and matching PBR tiles. See art/README.md.
+import fs from 'node:fs';
+import path from 'node:path';
+import { req } from './characters/deps.mjs';
+
+const { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } = req('meshoptimizer');
+const { NodeIO } = req('@gltf-transform/core');
+const { ALL_EXTENSIONS, EXTTextureWebP } = req('@gltf-transform/extensions');
+const { meshopt } = req('@gltf-transform/functions');
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
+  'meshopt.encoder': MeshoptEncoder,
+  'meshopt.decoder': MeshoptDecoder,
+});
+function elements(attr) {
+  const stride = attr.getElementSize();
+  const data = new Float32Array(stride * attr.getCount());
+  const v = [];
+  for (let i = 0; i < attr.getCount(); i++) data.set(attr.getElement(i, v), i * stride);
+  return data;
+}
+function levels(mesh) {
+  const p = mesh.listPrimitives()[0];
+  const pos = elements(p.getAttribute('POSITION'));
+  const uv = elements(p.getAttribute('TEXCOORD_0'));
+  const ix = Uint32Array.from(p.getIndices().getArray());
+  const flags = ['Permissive', 'Prune'];
+  const [lo] = MeshoptSimplifier.simplifyWithAttributes(
+    ix,
+    pos,
+    3,
+    uv,
+    2,
+    [0.07, 0.07],
+    null,
+    3 * Math.floor((ix.length * 0.16) / 3),
+    0.13,
+    flags,
+  );
+  const [sh] = MeshoptSimplifier.simplify(ix, pos, 3, 3 * Math.floor((ix.length * 0.045) / 3), 0.07, flags);
+  const a = MeshoptEncoder.encodeIndexBuffer(lo, lo.length, 4);
+  const b = MeshoptEncoder.encodeIndexBuffer(sh, sh.length, 4);
+  const header = Buffer.alloc(12);
+  header.writeUInt32LE(lo.length);
+  header.writeUInt32LE(a.length, 4);
+  header.writeUInt32LE(sh.length, 8);
+  return Buffer.concat([header, a, b]);
+}
+async function pack(row, out) {
+  const doc = await io.read(path.join(row.dir, 'source.glb'));
+  for (const [i, t] of doc.getRoot().listTextures().entries()) {
+    const file = row.maps[i];
+    t.setImage(fs.readFileSync(path.join(row.dir, file))).setMimeType(`image/${file.split('.').at(-1)}`);
+  }
+  if (row.maps.some((file) => file.endsWith('.webp'))) doc.createExtension(EXTTextureWebP).setRequired(true);
+  if (row.format.includes('EXT_meshopt_compression')) {
+    await doc.transform(
+      meshopt({
+        encoder: MeshoptEncoder,
+        level: 'medium',
+        quantizeTexcoord: 14,
+        quantizePosition: 16,
+        quantizeNormal: 12,
+      }),
+    );
+  }
+  if (!row.format.includes('EXT_meshopt_compression')) {
+    for (const m of doc.getRoot().listMeshes())
+      for (const p of m.listPrimitives()) {
+        const weights = p.getAttribute('WEIGHTS_0');
+        if (weights)
+          weights.setArray(Uint16Array.from(weights.getArray(), (v) => Math.round(v * 65535))).setNormalized(true);
+      }
+  }
+  const bytes = await io.writeBinary(doc);
+  const result = (await io.readBinary(bytes)).getRoot();
+  const triangles = result
+    .listMeshes()
+    .flatMap((m) => m.listPrimitives())
+    .reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
+  if (triangles !== row.triangles) throw Error(`Topology changed: ${row.name}`);
+  const file = path.join(out, row.game);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, bytes);
+  if (row.lodBytes) fs.writeFileSync(file.replace(/\.glb$/, '.lod'), levels(result.listMeshes()[0]));
+  console.log(row.game, triangles, bytes.length);
+}
+const [out, ...names] = process.argv.slice(2);
+if (!out) throw Error('Provide the output directory, then optional asset names');
+const { assets } = JSON.parse(fs.readFileSync('art/manifest.json'));
+const selected = assets.filter((a) => !a.attachment && (!names.length || names.includes(a.name)));
+if (names.some((n) => !selected.some((a) => a.name === n)))
+  throw Error(`Unknown asset or embedded prop: ${names.join(', ')}`);
+for (const row of selected) await pack(row, out);
