@@ -4,7 +4,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 
-const files = import.meta.glob<string>('../assets/ground/*.glb', { eager: true, query: '?url', import: 'default' });
+const files = import.meta.glob<string>(['../assets/ground/*.glb', '../assets/missiles/*.glb'], {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 type Piece = { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial };
 async function unpack(url: string): Promise<Piece> {

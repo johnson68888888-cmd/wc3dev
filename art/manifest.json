@@ -2089,6 +2089,126 @@
       "gameBytes": 34956,
       "lodBytes": 0,
       "attachment": false
+    },
+    {
+      "name": "fieldArrow",
+      "task": "01a2889c-7a91-77ae-adf1-ae19142bd1a3",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "fieldArrow.glb",
+        "bytes": 23770980,
+        "triangles": 2926520,
+        "path": "tripo/01a2889c-7a91-77ae-adf1-ae19142bd1a3/fieldArrow.glb"
+      },
+      "seconds": 127,
+      "game": "missiles/fieldArrow.glb",
+      "settings": "B8-text",
+      "dir": "art/missiles/fieldArrow",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 122,
+      "bytes": 436860,
+      "gameBytes": 62460,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "siegeBolt",
+      "task": "01a2889c-7d6e-7943-9211-976f58a07bb6",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "siegeBolt.glb",
+        "bytes": 26147552,
+        "triangles": 3915942,
+        "path": "tripo/01a2889c-7d6e-7943-9211-976f58a07bb6/siegeBolt.glb"
+      },
+      "seconds": 169,
+      "game": "missiles/siegeBolt.glb",
+      "settings": "B8-text",
+      "dir": "art/missiles/siegeBolt",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 154,
+      "bytes": 404076,
+      "gameBytes": 51452,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "siegeStone",
+      "task": "01a2889c-829f-7345-9908-cafb97b28d01",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "siegeStone.glb",
+        "bytes": 36171476,
+        "triangles": 4923802,
+        "path": "tripo/01a2889c-829f-7345-9908-cafb97b28d01/siegeStone.glb"
+      },
+      "seconds": 322,
+      "game": "missiles/siegeStone.glb",
+      "settings": "B8-text",
+      "dir": "art/missiles/siegeStone",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 96,
+      "bytes": 239396,
+      "gameBytes": 31880,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "acidGlob",
+      "task": "01a2889c-854c-7283-bed1-70dcfae3b9dc",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "acidGlob.glb",
+        "bytes": 33007580,
+        "triangles": 4986624,
+        "path": "tripo/01a2889c-854c-7283-bed1-70dcfae3b9dc/acidGlob.glb"
+      },
+      "seconds": 279,
+      "game": "missiles/acidGlob.glb",
+      "settings": "B8-text",
+      "dir": "art/missiles/acidGlob",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 110,
+      "bytes": 140788,
+      "gameBytes": 15756,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "frostDart",
+      "task": "01a2889c-8824-74e1-af74-8259c27515e8",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "frostDart.glb",
+        "bytes": 38534284,
+        "triangles": 4955658,
+        "path": "tripo/01a2889c-8824-74e1-af74-8259c27515e8/frostDart.glb"
+      },
+      "seconds": 213,
+      "game": "missiles/frostDart.glb",
+      "settings": "B8-text",
+      "dir": "art/missiles/frostDart",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 102,
+      "bytes": 493104,
+      "gameBytes": 82644,
+      "lodBytes": 0,
+      "attachment": false
     }
   ]
 }

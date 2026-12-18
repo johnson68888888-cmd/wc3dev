@@ -1,13 +1,16 @@
 // Per-frame instanced overlays: projectile arrows and stones, unit health bars (camera-facing) and soft blob shadows.
-import { instancedGeo, merge, xf } from '@wc3dev/procgeo';
+
+import { instancedGeo } from '@wc3dev/procgeo';
 import { aimMatrix, setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import { attribute, length, mix, positionGeometry, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { ATTACK_TYPES } from '../data/damage.ts';
 import { FLIGHT } from '../data/game.ts';
 import type { PaletteDef } from '../data/palette.ts';
+import { SHOTS } from '../data/shots.ts';
 import { OVERLAYS } from '../data/view.ts';
 import { hexRgb, pal } from '../render/palette.ts';
+import { prop } from '../render/prop.ts';
 import { camera, scene } from '../render/render.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { inKnell, stasis } from '../sim/stasis.ts';
@@ -22,42 +25,27 @@ import { TONE } from './ritual-mats.ts';
 import { drawShortShots } from './short-shots.ts';
 import { beginTraces, trace } from './tracers.ts';
 
-/** Scratch transform for building instance matrices. */
+const isBolt = (i: number): boolean => P.scale[i] === Math.fround(SHOTS.bolt.scale) && P.spd[i] === SHOTS.bolt.spd;
 
-const arrowGeo = merge([
-  xf(new THREE.CylinderGeometry(0.018, 0.018, 0.75, 5), [0, 0, 0], [Math.PI / 2, 0, 0]),
-  xf(new THREE.ConeGeometry(0.04, 0.12, 5), [0, 0, 0.42], [Math.PI / 2, 0, 0]),
-  xf(new THREE.BoxGeometry(0.1, 0.005, 0.14), [0, 0, -0.3]),
-]);
-const arrowMat = new THREE.MeshStandardNodeMaterial({
-  color: new THREE.Color(0.25, 0.17, 0.09),
-  roughness: 0.7,
-  emissive: new THREE.Color(0.25, 0.12, 0.04),
-});
-const arrowMesh = new THREE.InstancedMesh(arrowGeo, arrowMat, PROJ_MAX);
-arrowMesh.frustumCulled = false;
-showInstances(arrowMesh, 0);
-scene.add(arrowMesh);
-
-// Silver body and two vanes share a single draw for every ranger.
-const steelArrow = new THREE.InstancedMesh(
-  merge([
-    xf(new THREE.CylinderGeometry(0.021, 0.017, 0.69, 6), [0, 0, -0.05], [Math.PI / 2, 0, 0]),
-    xf(new THREE.ConeGeometry(0.061, 0.21, 4), [0, 0, 0.375], [Math.PI / 2, 0, 0]),
-    xf(new THREE.BoxGeometry(0.134, 0.008, 0.143), [0, 0, -0.31]),
-    xf(new THREE.BoxGeometry(0.008, 0.134, 0.143), [0, 0, -0.31]),
-  ]),
-  new THREE.MeshStandardNodeMaterial({
-    color: 0xd7e9fc,
-    roughness: 0.24,
-    metalness: 0.78,
-    emissive: new THREE.Color(0.3, 0.42, 0.54),
-  }),
-  PROJ_MAX,
-);
-steelArrow.frustumCulled = false;
-showInstances(steelArrow, 0);
-scene.add(steelArrow);
+/** The source arrow points down, the heavy bolt up and the frost dart diagonally. Aim matrices point along +Z. */
+function missile(name: string, size: number, angle: number, glow: THREE.Color, metalness = 0): THREE.InstancedMesh {
+  const { geo, mat } = prop(name, size);
+  geo.rotateX(angle);
+  const finish = new THREE.MeshStandardNodeMaterial({
+    map: mat.map,
+    roughness: metalness ? 0.32 : 0.82,
+    metalness,
+    emissive: glow,
+  });
+  const mesh = new THREE.InstancedMesh(geo, finish, PROJ_MAX);
+  mesh.frustumCulled = false;
+  showInstances(mesh, 0);
+  scene.add(mesh);
+  return mesh;
+}
+const arrowMesh = missile('fieldArrow', 0.91, -Math.PI / 2, new THREE.Color(0.16, 0.075, 0.018));
+const steelArrow = missile('fieldArrow', 0.91, -Math.PI / 2, new THREE.Color(0.32, 0.46, 0.63), 0.7);
+const boltMesh = missile('siegeBolt', 0.91, Math.PI / 2, new THREE.Color(0.1, 0.075, 0.05), 0.65);
 
 const MAGIC_ATK = ATTACK_TYPES.indexOf('magic');
 const ROCK_R = 0.1;
@@ -65,32 +53,8 @@ const ROCK_R = 0.1;
 import { SOL } from '../units/units.ts';
 import { drawAcid, flushAcid } from './acid.ts';
 
-const rockMesh = new THREE.InstancedMesh(
-  new THREE.IcosahedronGeometry(ROCK_R, 1),
-  new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0.32, 0.3, 0.28), roughness: 0.95, flatShading: true }),
-  PROJ_MAX,
-);
-rockMesh.frustumCulled = false;
-showInstances(rockMesh, 0);
-scene.add(rockMesh);
-
-const firePotGeo = merge([
-  new THREE.IcosahedronGeometry(ROCK_R * 1.15, 1),
-  xf(new THREE.ConeGeometry(ROCK_R * 0.75, ROCK_R * 1.6, 5), [0, ROCK_R * 1.25, 0]),
-]);
-const firePotMesh = new THREE.InstancedMesh(
-  firePotGeo,
-  new THREE.MeshStandardNodeMaterial({
-    color: new THREE.Color(0.65, 0.26, 0.08),
-    emissive: new THREE.Color(1.4, 0.55, 0.08),
-    roughness: 0.6,
-  }),
-  PROJ_MAX,
-);
-firePotMesh.frustumCulled = false;
-showInstances(firePotMesh, 0);
-scene.add(firePotMesh);
-
+const rockMesh = missile('siegeStone', ROCK_R * 2, 0, new THREE.Color(0));
+const firePotMesh = missile('siegeStone', ROCK_R * 2.3, 0, new THREE.Color(1.4, 0.55, 0.08));
 const tip = { x: 0, y: 0, z: 0, t: 0 };
 function locate(i: number, dx: number, dy: number, dz: number, a: number, held: boolean): void {
   if (held) {
@@ -109,21 +73,22 @@ function locate(i: number, dx: number, dy: number, dz: number, a: number, held: 
   tip.t = t;
 }
 
-const icicles = new THREE.InstancedMesh(
-  new THREE.OctahedronGeometry(1).scale(0.09, 0.09, 0.52),
-  new THREE.MeshStandardNodeMaterial({ color: 0xacebff, emissive: new THREE.Color(0.23, 1.6, 3.5) }),
-  PROJ_MAX,
-);
-icicles.frustumCulled = false;
-showInstances(icicles, 0);
-scene.add(icicles);
+const icicles = missile('frostDart', 0.75, -Math.atan(0.97), new THREE.Color(0.16, 0.96, 1.84));
 const burning = (i: number): boolean =>
   P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && (P.atk[i] === MAGIC_ATK || P.ember[i] === 1));
+function specialFlight(i: number, dx: number, dy: number, dz: number): boolean {
+  if (sunFlight(i, tip.t, dx, dy, dz)) return true;
+  if (!fluidBolt(i)) return false;
+  drawAcid(i, tip.x, tip.y, tip.z, tip.t);
+  return true;
+}
 /** Draws every projectile along its last step (arrows), as a tumbling boulder (catapult) or a burning pot (firebearer),
  *  extrapolated by `a` (loop alpha) so it lands on time. */
 export function projView(a: number): void {
   const out = arrowMesh.instanceMatrix.array as Float32Array;
   let na = 0;
+  let nb = 0;
+  const bolts = boltMesh.instanceMatrix.array as Float32Array;
   let ns = 0;
   let nr = 0;
   let nf = 0;
@@ -138,11 +103,7 @@ export function projView(a: number): void {
     const dz = P.tz[i] - P.sz[i];
     locate(i, dx, dy, dz, a, inKnell(field, P.x[i], P.z[i]));
     const { t, x, y, z } = tip;
-    if (sunFlight(i, t, dx, dy, dz)) continue;
-    if (fluidBolt(i)) {
-      drawAcid(i, x, y, z, t);
-      continue;
-    }
+    if (specialFlight(i, dx, dy, dz)) continue;
     if (isFrostShot(i)) {
       drawIceShot(i, ni++, dx, dy, dz);
       continue;
@@ -153,6 +114,7 @@ export function projView(a: number): void {
     else if (P.rock[i] === 1) setInstance(rockMesh, nr++, x, y, z, t * 12, P.scale[i]);
     else if (shotKind(i) === RAY.steel)
       aimMatrix(steelArrow.instanceMatrix.array as Float32Array, ns++ * 16, x, y, z, dx, dy, dz, P.scale[i]);
+    else if (isBolt(i)) aimMatrix(bolts, nb++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, false), dz, P.scale[i]);
     else if (shotKind(i) !== RAY.sniper)
       aimMatrix(out, na++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, directFlight(i)), dz, P.scale[i]);
   }
@@ -161,6 +123,7 @@ export function projView(a: number): void {
   showInstances(icicles, ni);
   showInstances(arrowMesh, na);
   showInstances(steelArrow, ns);
+  showInstances(boltMesh, nb);
   showInstances(rockMesh, nr);
   showInstances(firePotMesh, nf);
 }

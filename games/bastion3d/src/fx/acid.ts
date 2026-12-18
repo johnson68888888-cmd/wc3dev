@@ -3,14 +3,15 @@
 import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { SPITTER } from '../data/zombies.ts';
+import { prop } from '../render/prop.ts';
 import { scene } from '../render/render.ts';
 import { P } from '../units/proj-store.ts';
 
-const drop = new THREE.IcosahedronGeometry(0.136, 1);
+const drop = prop('acidGlob', 0.272);
 function trail(color: number, emissive: THREE.Color, capacity: number): THREE.InstancedMesh {
   const mesh = new THREE.InstancedMesh(
-    drop,
-    new THREE.MeshStandardNodeMaterial({ color, emissive, roughness: 0.22 }),
+    drop.geo,
+    new THREE.MeshStandardNodeMaterial({ map: drop.mat.map, color, emissive, roughness: 0.22 }),
     capacity * 3,
   );
   mesh.frustumCulled = false;
@@ -19,7 +20,7 @@ function trail(color: number, emissive: THREE.Color, capacity: number): THREE.In
   return mesh;
 }
 const holy = trail(0xffdb89, new THREE.Color(2.3, 1.42, 0.34), 128);
-const acid = trail(0x814118, new THREE.Color(0x663301), SPITTER.max);
+const acid = trail(0xbaf265, new THREE.Color(0x568a0d), SPITTER.max);
 let light = 0;
 let venom = 0;
 export function flushAcid(): void {
