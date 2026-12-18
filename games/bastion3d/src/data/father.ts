@@ -1,5 +1,5 @@
 // The mourning father defends the hive. Consecutive casts share the packed attack clock.
-export const FATHER_TRACK = 9;
+export const FATHER_TRACK = 10;
 export const CANTICLE = { bolt: 0, ribs: 1, harvest: 2, knell: 3 } as const;
 export const FATHER = {
   name: '哀恸天父',

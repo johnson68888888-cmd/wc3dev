@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import { atlas, file, read } from './atlas.mjs';
 import { req } from './deps.mjs';
+import { priestRig } from './priest-rig.mjs';
 import { figures, props, triangles } from './profiles.mjs';
 import { bind } from './rig.mjs';
 import { skin } from './skeleton.mjs';
@@ -67,7 +68,9 @@ async function pack(id) {
   scene.addChild(node);
   skin(doc, buf, scene, node, prim, id, data, bank);
   const target = file('packed', `${name}.glb`);
-  await new NodeIO().registerExtensions([EXTTextureWebP]).write(target, doc);
+  const io = new NodeIO().registerExtensions([EXTTextureWebP]);
+  if (id === 'priest') await priestRig(io, doc);
+  await io.write(target, doc);
   console.log(keys.join('+'), name, indices.length / 3, data._PART.length, fs.statSync(target).size);
 }
 fs.mkdirSync(file('packed', ''), { recursive: true });

@@ -11,6 +11,7 @@ import { rallyFlags } from '../buildings/rally-view.ts';
 import type { CrowdKey } from '../data/hero-glb.ts';
 import { GLB_HEROES } from '../data/hero-glb.ts';
 import { POSE_BLEND, SOL_FLINCH, SOL_STYLE } from '../data/pose.ts';
+import { MINISTRY } from '../data/priest.ts';
 import { SUMMON_FX } from '../data/summon-fx.ts';
 import type { UnitKey } from '../data/units.ts';
 import { UNIT_VIEW } from '../data/view-units.ts';
@@ -63,7 +64,7 @@ export const loadSoldierModels = (): Promise<void> => loadSoldierFigures(solCrow
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
 const STYLE_BY_KEY: Record<UnitKey, number> = {
-  priest: SOL_STYLE.crossbow,
+  priest: SOL_STYLE.priest,
   ranger: SOL_STYLE.crossbow,
   sniper: SOL_STYLE.rifle,
   hero: SOL_STYLE.hero,
@@ -161,7 +162,6 @@ const RINGS = { own: ringMesh, ai: dashedRing, enemy: enemyRing };
 const ringKind = (o: Building | Soldier): keyof typeof RINGS =>
   !isAlly(HUMAN, o.f) ? 'enemy' : o.f !== HUMAN || o.ai ? 'ai' : 'own';
 const ringN = { own: 0, ai: 0, enemy: 0 };
-/** Selection ring of radius scale `r` at (x, z), while its pool has room. */
 function ring(x: number, z: number, r: number, kind: keyof typeof RINGS): void {
   if (ringN[kind] >= RING_MAX) return;
   setInstance(RINGS[kind], ringN[kind]++, x, groundY(x, z) + RING.y, z, 0, r);
@@ -226,7 +226,6 @@ function riseDepth(age: number): number {
 }
 /** Where the hero was last drawn (effects that stay on the hero). */
 export const HERO_AT = { x: 0, z: 0 };
-/** Pushes soldier `s` into its crowd at (x, y, z), interpolated by `a`. */
 function crowdDraw(
   s: Soldier,
   cr: Crowd,
@@ -257,6 +256,15 @@ function crowdDraw(
   m.b = t[2];
   m.b0 = bWalk[s.slot];
   m.b1 = bAtk[s.slot];
+  if (s.def.key === 'priest' && s.alive && s.healReady > 0) {
+    const age = G.time - lag + MINISTRY.interval - s.healReady;
+    if (age >= 0 && age < 0.75 && elapsed > age) {
+      m.mode = ANIM.attack;
+      m.mt = 0.26 + age * 0.96;
+      m.b1 = Math.min(1, age * 12, (0.75 - age) * 8);
+      m.b0 *= 1 - m.b1;
+    }
+  }
   m.b2 = attackBlend(s, elapsed, recoil);
   const hit = s.alive && !frozen ? Math.max(0, 1 - (G.time - lag - s.hitT) / SOL_FLINCH.time) : 0;
   m.b3 = STYLE_BY_KEY[s.def.key] + Math.min(hit, 0.999) * SOL_FLINCH.encode;

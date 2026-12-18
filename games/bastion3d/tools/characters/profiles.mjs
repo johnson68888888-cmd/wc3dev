@@ -1,5 +1,9 @@
 // Rest-space landmarks per selected image. X is the character's left, Y up, Z forward.
 export const triangles = {
+  priest: 8910,
+  E9: 2440,
+  breaker: 6440,
+  spitter: 5940,
   '02C': 6500,
   E4A: 2050,
   E3B: 1410,
@@ -26,6 +30,9 @@ export const triangles = {
 };
 export const figures = {
   // filename, actor height, shoulder X, elbow X, palm X/Y/Z, torso Z, leg spacing, attached props
+  priest: ['priest', 1.85, 0.124, 0.209, 0.252, 0.515, 0.088, 0.01, 0.1, 'E9'],
+  breaker: ['breaker', 2.3, 0.2, 0.286, 0.323, 0.4, 0.055, 0.005, 0.15],
+  spitter: ['spitter', 1.82, 0.138, 0.227, 0.277, 0.49, 0.044, -0.01, 0.093],
   '00C': ['ranger-unit', 1.83, 0.111, 0.168, 0.212, 0.521, 0.027, 0.013, 0.101, 'E1B'],
   '01A': ['sniper', 1.88, 0.12, 0.165, 0.205, 0.465, 0.052, 0.026, 0.096, 'E2A'],
   '02C': ['guardsman', 1.83, 0.146, 0.209, 0.241, 0.486, 0.063, 0.022, 0.118, 'E3B', 'E4A'],
@@ -46,6 +53,7 @@ export const sizeFor = (id) => (id.startsWith('E') ? 768 : id === '09B' || trian
 export const ornaments = { '16C': 'E7', '17B': 'E8' };
 export const props = {
   // part, uniform scale, translation, rotation XYZ (quarter turns), source centre Y
+  E9: [6, 1.82, [-0.24, 0.8, 0.035], [0, 0, 0], 0.405],
   E1B: [6, 0.79, [-0.24, 0.65, 0.097], [1, 0, 0], 0.155],
   E2A: [6, 1.26, [-0.24, 0.462, 0.076], [0, 1, -1], 0.132],
   E3B: [6, 0.86, [-0.2625, 0.511, 0.035], [0, 1, 2], 0.5],

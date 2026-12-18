@@ -1,6 +1,7 @@
 // Textured near appearances in ZGEO type/variant order. Both camp tiers share the spider matriarch.
 import type { Crowd } from '@wc3dev/figure';
 import bloat from '../assets/models/bloat.glb?url';
+import breaker from '../assets/models/breaker.glb?url';
 import leader from '../assets/models/camp-leader.glb?url';
 import champion from '../assets/models/champion.glb?url';
 import elite from '../assets/models/elite.glb?url';
@@ -8,6 +9,7 @@ import fatty from '../assets/models/fatty.glb?url';
 import father from '../assets/models/horde-hero.glb?url';
 import ram from '../assets/models/ram.glb?url';
 import runner from '../assets/models/runner.glb?url';
+import spitter from '../assets/models/spitter.glb?url';
 import walker from '../assets/models/walker-a.glb?url';
 import coat from '../assets/models/walker-b.glb?url';
 import { CROWD_LOOKS } from '../data/crowd-variants.ts';
@@ -15,7 +17,7 @@ import { Z_TRACK_ID } from '../data/motion/tracks.ts';
 import { ZT } from '../data/zombies.ts';
 import { installFigure } from '../render/figure-glb.ts';
 
-const models = { walker, coat, leader, bloat, ram, runner, elite, fat: fatty, champion };
+const models = { walker, coat, leader, bloat, ram, runner, elite, fat: fatty, champion, spitter, breaker };
 const rims = [
   [0.06, 0.1, 0.045],
   [0.1, 0.065, 0.04],

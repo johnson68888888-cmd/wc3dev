@@ -5,12 +5,12 @@ import { FPIV } from '../../src/zombies/fatty-model.ts';
 
 export const sides = ['L', 'R'];
 export const digits = ['Little', 'Ring', 'Middle', 'Index', 'Thumb'];
-const draped = new Set(['01A', '02C', '11A', '17B', '19C']);
+const draped = new Set(['priest', '01A', '02C', '11A', '17B', '19C']);
 export function ease(a, b, v) {
   const x = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return x * x * (3 - 2 * x);
 }
-const heavy = new Set(['13A', '17B', '18C', '19C']);
+const heavy = new Set(['breaker', '13A', '17B', '18C', '19C']);
 export const pivots = (id) => (heavy.has(id) ? FPIV : id === '02C' ? GUARD_RIG.piv : FIG_PIV);
 // Measure narrow or offset hands on each side independently. Glove fingers share the nearest two bands.
 function palm(data, i) {
@@ -81,7 +81,8 @@ export function body(add, id, data) {
   add('Root', null, [0, 0, 0]);
   add('Pelvis', 'Root', [0, p[4][1], 0]);
   add('Spine', 'Pelvis', p[0]);
-  add('Chest', 'Spine', [0, p[0][1] + 0.19, 0]);
+  if (id === 'priest') add('Spine1', 'Spine', [0, p[0][1] + 0.09, 0]);
+  add('Chest', id === 'priest' ? 'Spine1' : 'Spine', [0, p[0][1] + 0.19, 0]);
   add('Neck', 'Chest', p[1]);
   add('Head', 'Neck', [0, p[1][1] + 0.085, p[1][2]]);
   if (id[0] === '1') add('Jaw', 'Head', [0, ...chins[id]]);

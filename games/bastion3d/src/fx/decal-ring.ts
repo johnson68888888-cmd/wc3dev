@@ -1,5 +1,6 @@
 // Every ground decal kind (scorch, blood, footprints, craters) in one InstancedMesh with one material, so they cost one
 // pipeline: each kind owns a packed slot range (later ranges draw on top) and a colour node picked by instance index.
+
 import { setInstance, uploadItem } from '@wc3dev/render';
 import { attribute, Fn, float, fract, If, instanceIndex, uniform, varying, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
@@ -7,11 +8,18 @@ import { CRATER } from '../data/crater.ts';
 import { FOOTPRINT } from '../data/footstep.ts';
 import { IMPACT } from '../data/fx.ts';
 import { SCORCH } from '../data/scorch.ts';
+import { SPITTER } from '../data/zombies.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 
 /** Slots per kind, in draw order. */
-const SLOTS = { scorch: SCORCH.max, blood: IMPACT.decal.max, footprint: FOOTPRINT.max, crater: CRATER.max } as const;
+const SLOTS = {
+  scorch: SCORCH.max,
+  blood: IMPACT.decal.max,
+  acid: SPITTER.stains,
+  footprint: FOOTPRINT.max,
+  crater: CRATER.max,
+} as const;
 export type DecalKind = keyof typeof SLOTS;
 const KINDS = Object.keys(SLOTS) as DecalKind[];
 const BASE = {} as Record<DecalKind, number>;
@@ -59,7 +67,7 @@ for (const k of KINDS) used[k] = 0;
 const index = varying(float(instanceIndex));
 const age = GU.uTime.sub(attribute<'float'>('aBorn', 'float'));
 
-const starts = { scorch: uniform(0), blood: uniform(0), footprint: uniform(0), crater: uniform(0) };
+const starts = { scorch: uniform(0), blood: uniform(0), acid: uniform(0), footprint: uniform(0), crater: uniform(0) };
 
 /** Keep implicit texture derivatives outside divergent control flow. Only craters need the Voronoi loop. */
 function buildColor(): void {

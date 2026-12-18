@@ -209,6 +209,7 @@ export const E = {
   /** Adjacent launch and impact records preserve even point-blank arrows. */
   sunOrigin: 107,
   sunImpact: 108,
+  acidLand: 109,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

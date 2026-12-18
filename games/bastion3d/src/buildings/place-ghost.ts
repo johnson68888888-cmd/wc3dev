@@ -20,7 +20,7 @@ import { WALL_MAT, wallGeos } from './wall-models.ts';
 
 const ghost = new PlacementGhost(scene, { time: GU.uTime, ground: groundY, maxCells: CITY.maxPlans + 400 });
 const ghostModel = (key: BuildingKey): THREE.Object3D => {
-  const g = modelFor(key === 'frost' ? 'tower' : key);
+  const g = modelFor(key);
   if (key === 'ballista') {
     const t = modelFor('ballistaTop');
     t.position.y = BUILDING_FX.turret.y;
@@ -74,10 +74,10 @@ export function beginGhosts(): void {
     key = p.key;
     const def: BuildingDef = BDEF[key];
     if (key === 'gate') {
-      for (let j = -1; j <= 1; j++) {
-        ghost.inst('swall', wallGeos.swall, WALL_MAT.swall, p.x + j, p.z, true);
-        ghost.cell(p.x + j, p.z, 1, true);
-      }
+      const n = totals[key] ?? 0;
+      ghost.model(rowKey(key, n), makeGhost, p.x, p.z, true);
+      totals[key] = n + 1;
+      for (let j = -1; j <= 1; j++) ghost.cell(p.x + j, p.z, 1, true);
       continue;
     }
     if (def.wall) {
@@ -98,7 +98,7 @@ export function endGhosts(): void {
 export function ghostAt(def: BuildingDef, fp: Footprint & { ok: boolean }, i: number, plan: boolean): void {
   key = def.key;
   if (key === 'gate') {
-    gatePreview(def, fp);
+    ghost.model(rowKey(key, (totals[key] ?? 0) + i), makeGhost, fp.cx, fp.cz, fp.ok, def.w === 1 ? Math.PI / 2 : 0);
   } else if (def.wall) {
     const wall = key as keyof typeof wallGeos;
     ghost.inst(key, wallGeos[wall], WALL_MAT[wall], fp.cx, fp.cz, fp.ok);
@@ -109,16 +109,4 @@ export function ghostAt(def: BuildingDef, fp: Footprint & { ok: boolean }, i: nu
     const cellOk = plan || cellFree(gBlock[c], holds(terrData, c, HUMAN), key);
     ghost.cell((c % N) - HALF + 0.5, Math.floor(c / N) - HALF + 0.5, 1, cellOk && fp.ok);
   }
-}
-
-function gatePreview(def: BuildingDef, fp: Footprint & { ok: boolean }): void {
-  for (let j = -1; j <= 1; j++)
-    ghost.inst(
-      'swall',
-      wallGeos.swall,
-      WALL_MAT.swall,
-      fp.cx + (def.w > 1 ? j : 0),
-      fp.cz + (def.w > 1 ? 0 : j),
-      fp.ok,
-    );
 }

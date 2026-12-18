@@ -12,6 +12,7 @@ import {
   fract,
   mix,
   normalView,
+  positionGeometry,
   positionViewDirection,
   pow,
   sin,
@@ -108,6 +109,7 @@ function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> 
       .mul(ice)
       .add(vec3(1, 0.21, 0.015).mul(ember))
       .mul(prop.select(pulse.add(blend.y), 0))
+      .add(staffLight(anim, blend))
       .mul(live);
   }
   const phase = fract(anim.z.div(uniform(look.rate ?? 1)).add(anim.w));
@@ -131,7 +133,9 @@ function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> 
             .select(vec3(0.39, 1, 0.07).mul(green), key.equal(7).select(vec3(1, 0.045, 0.008).mul(red), vec3(0))),
         ),
     );
+  const sac = key.equal(9).select(gold.mul(smoothstep(1.04, 1.24, positionGeometry.y)), 0);
   return stain
+    .add(vec3(0.87, 0.32, 0.032).mul(sac))
     .mul(live)
     .mul(prop.select(1.5, 0.68))
     .mul(pulse.add(strike.mul(1.9)));
@@ -161,4 +165,14 @@ export async function installFigure(crowd: Crowd, key: PortraitKey, url: string,
   geo.computeBoundingSphere();
   crowd.mesh.material = painted(bakeSkin(scene, mesh.skeleton, animations, look.spider), map, metalnessMap, look);
   mesh.material.dispose();
+}
+
+function staffLight(anim: THREE.Node<'vec4'>, blend: THREE.Node<'vec4'>): THREE.Node<'vec3'> {
+  const disc = blend.w
+    .floor()
+    .equal(SOL_STYLE.priest)
+    .and(attribute<'float'>('aPart', 'float').equal(6))
+    .select(smoothstep(1.5, 1.75, positionGeometry.y), 0);
+  const cast = abs(anim.z.sub(0.55)).mul(4).oneMinus().max(0).mul(blend.y);
+  return vec3(1.6, 0.91, 0.32).mul(disc).mul(cast.mul(2.55).add(0.24));
 }

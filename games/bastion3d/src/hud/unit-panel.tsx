@@ -267,7 +267,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const model = foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
   return (
     <SelCard
-      icon={Z.rank[i] === ZRANK.spitter ? 'foe:spitter' : Z.rank[i] === ZRANK.breaker ? 'foe:breaker' : `foe:${model}`}
+      icon={`foe:${model}`}
       model={model}
       foe
       name={zombieName(i)}

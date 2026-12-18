@@ -9,6 +9,18 @@ import { UPG } from '../data/upgrades.ts';
 import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
 
+// Cut a wider passage inside the original end piers without changing the wall contacts.
+function arch(geo: THREE.BufferGeometry): void {
+  const p = geo.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const y = p.getY(i);
+    const d = Math.abs(x);
+    const inner = Math.min(1, Math.max(0, (1.46 - d) / 0.92));
+    p.setX(i, x + Math.sign(x) * 0.27 * Math.min(inner, d / 0.54));
+    p.setY(i, y + 0.34 * inner * Math.max(0, Math.min(1, y / 1.07, (2.22 - y) / 0.85)));
+  }
+}
 function geometry(mesh: THREE.Mesh): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   for (const name of ['position', 'normal', 'uv', 'color', 'tangent']) {
@@ -51,6 +63,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
       if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial))
         throw new Error(`Bad model ${key}`);
       const geo = geometry(mesh);
+      if (key === 'gate') arch(geo);
       if (key === 'cc') geo.scale(CITY_SCALE, CITY_SCALE, CITY_SCALE);
       const mat = buildingFinish(key, mesh.material);
       const full = buildingGeometry(geo, lod);
@@ -61,10 +74,6 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
         fixed = buildingGeometry(geo, lod, false);
       }
       models.set(key, [{ ...fixed, mat }]);
-      if (key === 'tower') {
-        models.set('frost', [{ ...fixed, mat: buildingFinish(key, mesh.material, 1, true) }]);
-        models.set('frost2', [{ ...fixed, mat: buildingFinish(key, mesh.material, 1, true) }]);
-      }
       for (const [i, row] of (UPG[key] ?? []).entries())
         models.set(row.model, [{ ...fixed, mat: buildingFinish(key, mesh.material, i + 1) }]);
     }),

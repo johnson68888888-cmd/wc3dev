@@ -8,13 +8,13 @@ export const ZVAR_COMMON = [2, 1, 1] as const;
 export const ZVAR_RANK: readonly (readonly number[])[] = [
   [-1, -1, -1, 2, 3, 4, -1, -1, 5],
   [-1, 1, -1, -1],
-  [-1, -1, 2, 1],
+  [-1, -1, 2, 1, -1, -1, -1, 3],
 ];
 
 export const CROWD_LOOKS = [
-  ['walker', 'coat', 'leader', 'bloat', 'ram', 'walker'],
+  ['walker', 'coat', 'leader', 'bloat', 'ram', 'spitter'],
   ['runner', 'elite'],
-  ['fat', 'leader', 'champion'],
+  ['fat', 'leader', 'champion', 'breaker'],
 ] as const;
 
 export function crowdVariant(type: number, rank: number, roll: number): number {

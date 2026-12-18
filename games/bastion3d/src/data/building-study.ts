@@ -10,10 +10,7 @@ export const CITY_SCALE = CITY_WIDTH / 7;
 export const STUDY_SLOT = BUILDING_STUDY ? 'bastion3d.buildings' : 'bastion3d';
 
 // Local colour cues for stone, timber, bronze, cloth, ice, living tissue and luminous areas.
-export const BUILDING_STANDINS = { gate: 'swall', frost: 'tower' } as const satisfies Partial<
-  Record<BuildingKey, BuildingKey>
->;
-export type StudyKey = Exclude<BuildingKey, keyof typeof BUILDING_STANDINS>;
+export type StudyKey = BuildingKey;
 export const BUILDING_SURFACES = {
   cc: ['snow', 'none'],
   altar: ['bronze', 'sun'],
@@ -23,6 +20,8 @@ export const BUILDING_SURFACES = {
   barracks: ['snow', 'none'],
   shop: ['cloth', 'windows'],
   well: ['stone', 'water'],
+  gate: ['stone', 'none'],
+  frost: ['stone', 'ice'],
   tower: ['stone', 'none'],
   lookout: ['brass', 'none'],
   wall: ['wood', 'none'],
@@ -65,6 +64,8 @@ export const STUDY_CAMP = [
   ['oil', -8, 5],
   ['saw', -10, -4],
   ['dock', 12, -4],
+  ['gate', 2, -9],
+  ['frost', -4, -8],
   ['tower', -6.5, -3.5],
   ['lookout', 6.5, -3.5],
   ['ballista', -9, 9],
@@ -139,6 +140,8 @@ export const STUDY_CAMERAS: Partial<Record<BuildingKey, readonly [number, number
   altar: [7.65, -0.52],
   pool: [8.4, 0.15],
   ballista: [6.8, 0.06],
+  gate: [8.9, -0.42],
+  frost: [13.3, -0.78],
   tower: [10.8, -0.68],
   spike: [7.8, -0.15],
   lookout: [11.7, -0.86],

@@ -5,7 +5,6 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { expect, test } from 'vitest';
 import { BASINS, FOUNTAIN, STUDY_GEMS } from '../data/building-flow.ts';
 import {
-  BUILDING_STANDINS,
   BUILDING_SURFACES,
   type StudyKey as BuildingKey,
   STUDY_CAMERAS,
@@ -25,6 +24,8 @@ const triangles = {
   barracks: 24000,
   shop: 25000,
   well: 12500,
+  gate: 9000,
+  frost: 16000,
   tower: 15500,
   lookout: 18500,
   wall: 5000,
@@ -47,10 +48,7 @@ interface PackedStudy {
   bufferViews: { byteOffset: number; byteLength: number }[];
 }
 test('the study includes both factions and every footprint', () => {
-  const keys = Object.keys(BDEF)
-    .filter((k) => !(k in BUILDING_STANDINS))
-    .sort();
-  for (const model of Object.values(BUILDING_STANDINS)) expect(keys).toContain(model);
+  const keys = Object.keys(BDEF).sort();
   expect(Object.keys(BUILDING_SURFACES).sort()).toEqual(keys);
   expect(['cc', 'wall', 'swall', ...STUDY_CAMP.map(([k]) => k)].sort()).toEqual(keys);
 });

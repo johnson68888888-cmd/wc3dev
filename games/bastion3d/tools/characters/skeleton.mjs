@@ -31,7 +31,8 @@ function vertices(prim, data, indices, access, weight) {
   const used = new Set();
   for (const [k, w] of weights.entries()) if (w > 0) used.add(joints[k]);
   for (const [key, index] of indices) {
-    if (!used.has(index) && !['Root', 'Mouth', 'GripL', 'GripR'].includes(key)) throw Error(`Unweighted joint ${key}`);
+    if (!used.has(index) && !['Root', 'Spine1', 'Mouth', 'GripL', 'GripR'].includes(key))
+      throw Error(`Unweighted joint ${key}`);
   }
   prim.setAttribute('JOINTS_0', access('VEC4', joints));
   prim.setAttribute('WEIGHTS_0', access('VEC4', weights).setNormalized(true));
@@ -114,6 +115,9 @@ export function skin(doc, buf, scene, node, prim, id, data, bank) {
     const plant = support(data, bones, inv, prim);
     for (const [key, sec, sample] of performanceFor(id, bank))
       animation(doc, access, bones, key, sec, (u) => (key === 'Die' ? sample(u) : plant(sample(u))));
+  }
+  if (['priest', 'breaker', 'spitter'].includes(id)) {
+    while (bones.size < 65) add(`Pad${bones.size}`, 'Root', [0, 0, 0]);
   }
   rig.setInverseBindMatrices(access('MAT4', new Float32Array(inv)));
 }

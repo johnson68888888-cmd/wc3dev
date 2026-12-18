@@ -3,6 +3,7 @@ import {
   abs,
   attribute,
   clamp,
+  cos,
   dot,
   Fn,
   float,
@@ -121,6 +122,10 @@ function glow(key: BuildingKey, c: Channels) {
   const { mr, base, gold, green, aqua } = c;
   const y = positionGeometry.y;
   switch (BUILDING_SURFACES[key][1]) {
+    case 'ice':
+      return vec3(0.09, 0.51, 1.26)
+        .mul(smoothstep(0.035, 0.22, base.b.sub(base.r)))
+        .mul(mr.r.add(0.32));
     case 'sun':
       return mix(vec3(...F.magic), vec3(...F.sun), smoothstep(1.5, 2.1, y))
         .mul(mr.r.pow(2))
@@ -215,7 +220,6 @@ export function buildingFinish(
   key: BuildingKey,
   source: THREE.MeshStandardMaterial,
   tier = 0,
-  frost = false,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   const c = channels(source);
@@ -233,16 +237,26 @@ export function buildingFinish(
     .mul(smoothstep(0.65, 1.3, positionGeometry.y))
     .mul(rank.min(1));
   const alloy = mix(vec3(0.84, 1.16, 1.55), vec3(1.78, 1.14, 0.41), rank.sub(1).max(0));
-  const tint = uniform(frost ? new THREE.Color(0.44, 1.28, 2.36) : new THREE.Color(1, 1, 1));
-  mat.colorNode = mix(c.pigment, c.pigment.mul(alloy), trim).mul(tint);
+  mat.colorNode = mix(c.pigment, c.pigment.mul(alloy), trim);
   const surface = clamp(rough, 0.18, 0.94);
   mat.roughnessNode = surface;
   mat.metalnessNode = clamp(metal.add(trim.mul(0.37)), 0, 0.92);
   const polish = highlights(c, clamp(metal, 0, 1), clamp(rough, 0.18, 0.94));
   const radiance = c.pigment.mul(0.045).add(polish).add(emission);
-  mat.emissiveNode = radiance;
-  mat.positionNode = id.equal(designs.indexOf('tower')).select(bannerPosition(), positionLocal);
+  const cold = id.equal(designs.indexOf('frost'));
+  mat.emissiveNode = cold.select(radiance.add(emission.mul(rank.mul(0.7))), radiance);
+  const flags = id.equal(designs.indexOf('tower')).select(bannerPosition(), positionLocal);
+  mat.positionNode = cold.select(floatingIce(rank), flags);
   if ((key === 'well' || key === 'altar' || key === 'pool') && source.normalMap)
     buildingWater(key, mat, source.normalMap, c.pigment, c.base.rgb, surface, radiance);
   return mat;
+}
+
+// The crown is isolated above the three dark prongs. Both tiers use the same program.
+function floatingIce(tier: THREE.Node<'float'>) {
+  const p = positionLocal;
+  const crown = p.y.greaterThan(3.48).and(p.xz.length().lessThan(0.4));
+  const a = GU.uTime.mul(0.58);
+  const r = vec3(p.x.mul(cos(a)).add(p.z.mul(sin(a))), p.y.sub(4), p.z.mul(cos(a)).sub(p.x.mul(sin(a))));
+  return crown.select(r.mul(tier.mul(0.15).add(1)).add(vec3(0, 4.05, 0)), p);
 }

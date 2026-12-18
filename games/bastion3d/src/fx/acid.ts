@@ -1,4 +1,4 @@
-// Three instanced fluid drops per visible spit.
+// Shared instanced trail for acid and holy bolts.
 
 import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
@@ -6,22 +6,39 @@ import { SPITTER } from '../data/zombies.ts';
 import { scene } from '../render/render.ts';
 import { P } from '../units/proj-store.ts';
 
-const acidMesh = new THREE.InstancedMesh(
-  new THREE.IcosahedronGeometry(0.136, 1),
-  new THREE.MeshStandardNodeMaterial({ color: 0x59370e, emissive: 0x663301, roughness: 0.22 }),
-  SPITTER.max * 3,
-);
-acidMesh.frustumCulled = false;
-showInstances(acidMesh, 0);
-scene.add(acidMesh);
-export function flushAcid(n: number): void {
-  showInstances(acidMesh, n);
+const drop = new THREE.IcosahedronGeometry(0.136, 1);
+function trail(color: number, emissive: THREE.Color, capacity: number): THREE.InstancedMesh {
+  const mesh = new THREE.InstancedMesh(
+    drop,
+    new THREE.MeshStandardNodeMaterial({ color, emissive, roughness: 0.22 }),
+    capacity * 3,
+  );
+  mesh.frustumCulled = false;
+  showInstances(mesh, 0);
+  scene.add(mesh);
+  return mesh;
 }
-export function drawAcid(i: number, drops: number, x: number, y: number, z: number, t: number): number {
+const holy = trail(0xffdb89, new THREE.Color(2.3, 1.42, 0.34), 128);
+const acid = trail(0x814118, new THREE.Color(0x663301), SPITTER.max);
+let light = 0;
+let venom = 0;
+export function flushAcid(): void {
+  showInstances(holy, light);
+  showInstances(acid, venom);
+  light = 0;
+  venom = 0;
+}
+export function drawAcid(i: number, x: number, y: number, z: number, t: number): void {
+  const friendly = P.own[i] >= 0;
+  const mesh = friendly ? holy : acid;
+  const drops = friendly ? light : venom;
+  if (drops + 3 > mesh.instanceMatrix.count) return;
+  if (friendly) light += 3;
+  else venom += 3;
   for (let j = 0; j < 3; j++) {
     const s = 1 - j * 0.36;
     setInstance(
-      acidMesh,
+      mesh,
       drops + j,
       x - j * 0.32 * (P.x[i] - P.ox[i]),
       y - j * 0.32 * (P.y[i] - P.oy[i]),
@@ -32,5 +49,4 @@ export function drawAcid(i: number, drops: number, x: number, y: number, z: numb
       s,
     );
   }
-  return drops + 3;
 }

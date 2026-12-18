@@ -122,7 +122,7 @@ export const ZGEO: {
 }[][] = [
   [walkerA, walkerB, walkerLeader, walkerBloat, walkerRam, walkerA],
   [runnerB, runnerElite],
-  [fattyB, fattyLeader, fattyChampion],
+  [fattyB, fattyLeader, fattyChampion, fattyB],
 ].map((vs) =>
   vs.map((b) => ({
     hi: figureGeo(b, { lump: 0.08 }),

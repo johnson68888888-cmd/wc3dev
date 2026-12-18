@@ -1,7 +1,9 @@
 // Decal batch: every kind shares one mesh and material; stamp writes the kind's slot range, grows the drawn count and
 // shows the mesh; reset clears only its own kind.
+
 import { vec4 } from 'three/tsl';
 import { describe, expect, it, vi } from 'vitest';
+import { SPITTER } from '../data/zombies.ts';
 
 vi.mock('../render/render.ts', async () => {
   const T = await import('three/webgpu');
@@ -17,7 +19,7 @@ const { FOOTPRINT } = await import('../data/footstep.ts');
 const { SCORCH } = await import('../data/scorch.ts');
 
 const { mesh, born, base } = DECALS;
-const total = SCORCH.max + IMPACT.decal.max + FOOTPRINT.max + CRATER.max;
+const total = SCORCH.max + SPITTER.stains + IMPACT.decal.max + FOOTPRINT.max + CRATER.max;
 const flat = () => vec4(1);
 
 describe('decal batch', () => {

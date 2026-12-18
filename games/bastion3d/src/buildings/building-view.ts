@@ -83,6 +83,7 @@ function create(b: Building): BuildingView {
     placed: false,
   };
   v.group.position.set(b.x, v.y, b.z);
+  if (b.def.key === 'gate' && b.def.w === 1) v.group.rotation.y = Math.PI / 2;
   scene.add(v.group);
   if (b.def.key === 'ballista') {
     v.top = new THREE.Group();
@@ -202,7 +203,7 @@ export function bView(dt: number): void {
   for (const b of BLD) {
     drawDefense(b, dt);
     if (!b.alive || !b.seen) continue; // an enemy building shows once scouted
-    if (b.def.wall) {
+    if (wallSegment(b)) {
       wallSparks(b, dt);
       continue;
     }
@@ -291,4 +292,8 @@ export function bRenderBars(): void {
 /** View of a building (tests): model group, turret and fire, or undefined. */
 export function bldView(b: Building): BuildingView | undefined {
   return views.get(b);
+}
+
+function wallSegment(b: Building): boolean {
+  return !!b.def.wall && b.def.key !== 'gate';
 }

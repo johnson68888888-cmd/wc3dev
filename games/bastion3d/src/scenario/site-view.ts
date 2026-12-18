@@ -1,8 +1,11 @@
 // Landmarks of a hand-made map in 3D: their models (site-models.ts), rebuilt with the map, and a ground ring per
 // landmark that fills toward our colour as it is captured (gold for an unopened treasure); zone tints follow.
+
+import { ModelInstances, type ModelSlot, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { modelFor } from '../buildings/building-models.ts';
+import { modelParts } from '../buildings/building-models.ts';
 import { MAP_LOOK, type MapLayer } from '../data/map-layer.ts';
+import { CAMP_LOOK } from '../data/view.ts';
 import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
 import { LAYOUT } from '../world/grid.ts';
@@ -14,11 +17,18 @@ import { zoneTexUpdate } from './zone-tex.ts';
 
 const R = MAP_LOOK.ring;
 const ringGeo = new THREE.RingGeometry(R.r0, R.r1, 40).rotateX(-Math.PI / 2);
+// Attach all variants before warmUp. A close camera can reveal an off-screen map objective mid-battle.
+const catalog = new Map(
+  Object.entries(SITE_MODELS).map(([key, build]) => [key, modelParts(`site:${key}`, build)] as const),
+);
+const models = new ModelInstances(catalog, { capacity: CAMP_LOOK.capacity, shadowLayer: SHADOW_LAYER });
+scene.add(models.group);
 const root = new THREE.Group();
 scene.add(root);
 
 interface Shown {
-  ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicNodeMaterial>;
+  slot: ModelSlot;
+  ring: THREE.InstancedMesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   cache: boolean;
 }
 let shown: Shown[] = [];
@@ -29,24 +39,25 @@ let builtDoc: MapLayer | null = null;
 function rebuild(): void {
   builtVer = LAYOUT.mapVer;
   builtDoc = LAYER.doc;
-  for (const s of shown) s.ring.material.dispose();
+  for (const s of shown) {
+    models.remove(s.slot);
+    s.ring.material.dispose();
+    s.ring.dispose();
+  }
   root.clear();
   shown = [];
   const doc = LAYER.doc;
-  if (!doc) return;
-  doc.sites.forEach((d, k) => {
+  doc?.sites.forEach((d, k) => {
     const p = LAYER.sites[k];
     const y = groundY(p.x, p.z);
-    const g = modelFor(`site:${d.kind}`, SITE_MODELS[d.kind]);
-    g.position.set(p.x, y, p.z);
-    g.rotation.y = (k * 2.39996) % (Math.PI * 2);
-    root.add(g);
-    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-    const ring = new THREE.Mesh(ringGeo, mat);
+    const slot = models.add(d.kind);
+    models.set(slot, new THREE.Matrix4().makeRotationY((k * 2.39996) % (Math.PI * 2)).setPosition(p.x, y, p.z));
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const ring = new THREE.InstancedMesh(ringGeo, mat, 1);
     ring.position.set(p.x, y + R.y, p.z);
     ring.renderOrder = 1;
     root.add(ring);
-    shown.push({ ring, cache: d.kind === 'cache' });
+    shown.push({ slot, ring, cache: d.kind === 'cache' });
   });
 }
 
@@ -73,6 +84,7 @@ function paint(s: Shown, k: number): void {
 export function mapView(): void {
   if (builtVer !== LAYOUT.mapVer || builtDoc !== LAYER.doc) rebuild();
   for (let k = 0; k < shown.length; k++) paint(shown[k], k);
+  models.update();
   campView();
   zoneTexUpdate();
 }

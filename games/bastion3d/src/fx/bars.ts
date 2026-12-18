@@ -62,6 +62,7 @@ scene.add(steelArrow);
 const MAGIC_ATK = ATTACK_TYPES.indexOf('magic');
 const ROCK_R = 0.1;
 
+import { SOL } from '../units/units.ts';
 import { drawAcid, flushAcid } from './acid.ts';
 
 const rockMesh = new THREE.InstancedMesh(
@@ -127,7 +128,7 @@ export function projView(a: number): void {
   let nr = 0;
   let nf = 0;
   let ni = 0;
-  let drops = 0;
+
   const field = stasis();
   beginTraces();
   drawShortShots();
@@ -138,8 +139,8 @@ export function projView(a: number): void {
     locate(i, dx, dy, dz, a, inKnell(field, P.x[i], P.z[i]));
     const { t, x, y, z } = tip;
     if (sunFlight(i, t, dx, dy, dz)) continue;
-    if (P.own[i] === PERCH_SOURCE.acid) {
-      drops = drawAcid(i, drops, x, y, z, t);
+    if (fluidBolt(i)) {
+      drawAcid(i, x, y, z, t);
       continue;
     }
     if (isFrostShot(i)) {
@@ -156,7 +157,7 @@ export function projView(a: number): void {
       aimMatrix(out, na++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, directFlight(i)), dz, P.scale[i]);
   }
   drawLines(a);
-  flushAcid(drops);
+  flushAcid();
   showInstances(icicles, ni);
   showInstances(arrowMesh, na);
   showInstances(steelArrow, ns);
@@ -278,4 +279,11 @@ function drawIceShot(i: number, ni: number, dx: number, dy: number, dz: number):
 function traceShot(i: number, dy: number, fire: boolean): void {
   const { t, x, y, z } = tip;
   if (fire || !P.rock[i]) trace(i, t, x, y, z, dy, fire);
+}
+
+function fluidBolt(i: number): boolean {
+  if (P.own[i] === PERCH_SOURCE.acid) return true;
+  if (P.own[i] < 0 || P.atk[i] !== MAGIC_ATK || P.rock[i]) return false;
+  const owner = SOL[P.own[i]];
+  return owner?.id === P.oid[i] && owner.def.key === 'priest';
 }

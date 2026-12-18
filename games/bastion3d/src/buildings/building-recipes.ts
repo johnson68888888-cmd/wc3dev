@@ -64,6 +64,10 @@ export const MODELS: Record<string, (k: Kit) => void> = {
   dock3(k: Kit): void {
     dockModel(k, 3);
   },
+  gate(k: Kit): void {
+    for (const x of [-1.15, 1.15]) k.box('rock', 0.7, 2.3, 1, [x, 1.15, 0], [0, 0, 0], 0.04);
+    k.box('rock', 1.6, 0.48, 0.86, [0, 1.78, 0], [0, 0, 0], 0.03);
+  },
   frost(k: Kit): void {
     towerModel(k, 1);
   },

@@ -43,6 +43,7 @@ export interface FlameMount {
 /** Flames per building key, on the braziers its models carry. */
 export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = studyModels.size
   ? {
+      gate: [-1, 1].map((s) => ({ x: s * 1.15, y: 1.11, z: 0.49, s: 0.24, lit: true })),
       cc: [-1, 1].map((s) => ({
         x: s * 0.88 * CITY_SCALE,
         y: 1.06 * CITY_SCALE,
@@ -83,6 +84,13 @@ export function modelParts(key: string, build = MODELS[key]): ModelPart[] {
     parts = living
       ? mergeLayers(k.merged(), TISSUE_LAYER, HORDE_MAT, LAYER_ATTR)
       : mergeLayers(k.merged(), SURF_LAYER, SURF_MAT, LAYER_ATTR);
+    MODEL_CACHE.set(key, parts);
+  }
+  if (key === 'gate' && !MODEL_CACHE.has('gatePennants')) {
+    const flags = modelParts('gatePennants', (k) => {
+      for (const x of [-1.13, 1.13]) k.banner({ p: [x, 2.09, 0], h: 0.75, w: 0.28, len: 0.38, ry: Math.PI * 0.78 });
+    });
+    parts = [...parts, ...flags];
     MODEL_CACHE.set(key, parts);
   }
   return parts;

@@ -2,7 +2,8 @@
 
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
 import { ATTACK_TYPES, type AtkType } from '../data/damage.ts';
-import { launch, P, type ProjOpts, TK } from './proj-store.ts';
+import { E, EV } from '../sim/events.ts';
+import { launch, P, PERCH_SOURCE, type ProjOpts, TK } from './proj-store.ts';
 import { SOL, uDamage } from './units.ts';
 
 /** Fires at building b's middle (see fireProj for the arguments). */
@@ -62,6 +63,7 @@ export function foeTrack(i: number): void {
 
 /** Projectile i reached its building or soldier. */
 export function foeLand(i: number): void {
+  if (P.own[i] === PERCH_SOURCE.acid) EV.emit(E.acidLand, P.tx[i], 0, P.tz[i]);
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
   if (P.tk[i] === TK.bld) {
     const b = BLD[P.ti[i]];

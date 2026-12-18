@@ -262,3 +262,32 @@ function checkRotations(count: number, value: (i: number, k: number) => number):
   // A turn greater than 45 degrees in one palette interval reads as a pop at normal speed.
   expect(minDot).toBeGreaterThan(Math.cos(Math.PI / 8));
 }
+
+test.each([
+  ['priest', 11500],
+  ['breaker', 6500],
+  ['spitter', 6000],
+] as const)('%s siege rig has four motions within budget', (key, cap) => {
+  const file = `${key}.glb`;
+  const model = readModel(file);
+  expect(model.index.count).toBeLessThanOrEqual(3 * cap);
+  expect(model.glb.images).toHaveLength(2);
+  const skin = model.glb.skins[0];
+  expect(skin.joints).toHaveLength(65);
+  const used = verifyWeights(file);
+  for (const name of ['Head', 'Chest', 'FootR', 'FootL', 'WristL', 'WristR']) expect(used.has(name), name).toBe(true);
+  if (key === 'priest') {
+    const ranger = readModel('ranger-unit.glb').glb;
+    const keys = skin.joints.map((j) => model.glb.nodes[j].name);
+    for (const j of ranger.skins[0].joints) expect(keys).toContain(ranger.nodes[j].name);
+    expect(used.has('GripR')).toBe(true);
+  }
+  expect(model.glb.animations.map((a) => a.name)).toEqual(['Idle', 'Walk', 'Attack', 'Die']);
+  for (const clip of model.glb.animations) {
+    checkLoop(model, clip);
+    for (const channel of clip.channels) {
+      expect(skin.joints).toContain(channel.target.node);
+      expect(model.glb.accessors[clip.samplers[channel.sampler].output].count).toBe(41);
+    }
+  }
+});

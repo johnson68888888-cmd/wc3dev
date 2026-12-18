@@ -14,7 +14,7 @@ export const PRIEST = {
   rate: 1.8,
   spd: 3.4,
   bt: 10,
-  tint: [1.3, 1.16, 0.82],
+  tint: [1, 1, 1],
   sc: 1.15,
   armor: 0,
 } as const;

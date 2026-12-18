@@ -43,7 +43,7 @@ import { UNIT_KEYS } from '../units/units.ts';
 import { eliteCount, hasChampion } from '../weather/night.ts';
 import { cellX, cellZ } from '../world/grid.ts';
 import { clearAwakening } from './awakening-view.ts';
-import { fxDecal } from './blood-view.ts';
+import { acidMark, fxDecal } from './blood-view.ts';
 import { clearVerses, keepVerse } from './father-rites.ts';
 import { clearImpacts } from './fx.ts';
 import { type OnEvent, play } from './fx-play.ts';
@@ -82,7 +82,6 @@ import { clearStrikes, strikeFx } from './siege-strokes.ts';
 
 let lastRiseMsg = -99;
 let wallDust = 0;
-/** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 const ON: OnEvent[] = [];
 for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...WC3_ON, ...RANK_ON, ...HIT_ON, ...MAP_ON, ...BUILDING_ON]) ON[k] = fn;
 ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && groanAt(x, z);
@@ -132,6 +131,7 @@ ON[E.heroFell] = (x, y, z) => {
   play(EVENT_FX.heroFell, x, y, z);
   msg(`${UDEF[heroKindDef().unit].name}阵亡了，可在英雄祭坛复活`, 'bad');
 };
+ON[E.acidLand] = (x, _y, z) => acidMark(x, z);
 ON[E.heroHeal] = (x, y, z) => play(EVENT_FX.heroHeal, x, y, z);
 ON[E.itemTrade] = (x, y, z, item, bought) => {
   play(EVENT_FX.itemTrade, x, y, z);

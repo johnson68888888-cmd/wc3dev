@@ -57,6 +57,7 @@ export const SPITTER = {
   from: 5,
   share: 0.04,
   think: 0.5,
+  stains: 80,
   flight: { spd: 15, arc: 2.4, sound: false },
 } as const;
 /** Shared by walkers and the boss: greyish skin rolling toward green. */

@@ -1,7 +1,7 @@
 // Skeletal animation tables for soldiers: gait curves, idle breathing, two-handed weapon poses, recoil, blend rates.
 
 /** Soldier weapon style id passed in CrowdMember.b3 (`aBlend.w`) so all soldiers share one shader program. */
-export const SOL_STYLE = { crossbow: 0, rifle: 1, hero: 2, firebearer: 3, guardsman: 4 } as const;
+export const SOL_STYLE = { crossbow: 0, rifle: 1, hero: 2, firebearer: 3, guardsman: 4, priest: 5 } as const;
 
 /** View-side pose transition rates (1/s) and shot recoil envelope (s). */
 export const POSE_BLEND = {

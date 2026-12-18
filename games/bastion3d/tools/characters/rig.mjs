@@ -5,11 +5,11 @@ import { figures, props } from './profiles.mjs';
 
 const sat = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => sat(x) ** 2 * (3 - 2 * sat(x));
-const heavy = (id) => ['13A', '17B', '18C', '19C'].includes(id);
+const heavy = (id) => ['breaker', '13A', '17B', '18C', '19C'].includes(id);
 function armMask(id, [x, y, z]) {
   const [, , sx, ex, hx, hy] = figures[id];
   const axis = ex + (y > 0.625 ? (sx - ex) * sat((y - 0.625) / 0.154) : (hx - ex) * sat((0.625 - y) / (0.625 - hy)));
-  const margin = { '13A': 0.064, '15B': 0.064, '02C': 0.051, '17B': 0.05 }[id] ?? 0.041;
+  const margin = { breaker: 0.068, '13A': 0.064, '15B': 0.064, '02C': 0.051, '17B': 0.05 }[id] ?? 0.041;
   if (y < hy - 0.14 || y > 0.848 || Math.abs(x) < axis - margin) return 0;
   if ((id === '18C' || id === '19C') && (z < -0.008 || Math.abs(x) > hx + 0.05)) return 0;
   if (id === '02C' && z < -0.042) return 0;
@@ -25,14 +25,16 @@ function component(pool) {
 }
 function seedHands(id, unique) {
   const [, , , , hx, hy, hz] = figures[id];
-  const pool = new Set([...unique.values()].filter((n) => n.p[1] < 0.625));
+  const pool = new Set(
+    [...unique.values()].filter((n) => n.p[1] < 0.625 && (id !== 'breaker' || Math.abs(n.p[0]) > 0.238)),
+  );
   let hands = 0;
   while (pool.size) {
     const part = component(pool);
     if (id === '19C' && part.some((n) => Math.abs(n.p[0]) > 0.35)) for (const n of part) n.wing = true;
     const hand =
       part.some(({ p: [x, y, z] }) => Math.hypot(Math.abs(x) - hx, y - hy, z - hz) < 0.072) &&
-      !part.some((n) => n.p[1] < 0.3);
+      !part.some((n) => n.p[1] < (id === 'breaker' ? 0.22 : 0.3));
     if (hand) hands++;
     for (const n of part) n.mask = Number(hand);
   }
@@ -112,7 +114,7 @@ function pose(id, [x, y, z], arm) {
   let w = 0;
   if (arm < 0) return [[px, py, pz], 11, 11, 0];
   if (y < 0.559) {
-    const drape = (['01A', '02C', '11A', '17B', '19C'].includes(id) && z < depth - 0.05) || a < 0.019;
+    const drape = (['priest', '01A', '02C', '11A', '17B', '19C'].includes(id) && z < depth - 0.05) || a < 0.019;
     let thigh = ease((0.559 - y) / 0.15) * ease((a + 0.003) / 0.065);
     if (drape) thigh *= 0.25 + 0.75 * ease((0.372 - y) / 0.18);
     const narrow = big ? 0.205 : 0.105;

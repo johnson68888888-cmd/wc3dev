@@ -35,7 +35,6 @@ import { farCapacity, spareCrowd } from './crowd-size.ts';
 import { poseFather } from './father-view.ts';
 import { FPIV } from './fatty-model.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
-import { drawSacs, flushSacs, resetSacs } from './sac-view.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
@@ -108,7 +107,6 @@ const allCrowds = [winged, zCrowds, zCrowdsLo, zCrowdsLo2, zCrowdsLo3].flat(2);
 const fv = { fog: false, a: 1, lag: 0, near2: 0, far2: 0, far3: 0, cx: 0, cy2: 0, cz: 0 };
 /** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
 export function zRender(a: number): void {
-  resetSacs();
   timeLens.value.z = timeLens.value.w = 0;
   fv.a = a;
   fv.fog = zFogFrame();
@@ -125,7 +123,6 @@ export function zRender(a: number): void {
   drawRemains(zCrowdsLo[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
   silk.end();
-  flushSacs();
   drawVerses(a);
   hordeDust();
 }
@@ -222,7 +219,6 @@ function zDraw(i: number): void {
   m.z = z;
   m.yaw = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
   m.s = Z.sc[i];
-  drawSacs(i, m, dead);
   m.ph = lerp(Z.pph[i], Z.ph[i], a);
   m.mode = Z.mode[i];
   m.mt = Z.mode[i] === ANIM.idle ? 1 / Z_TRACKS[track].seconds : mt;
