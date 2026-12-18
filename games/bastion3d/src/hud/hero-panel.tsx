@@ -33,10 +33,10 @@ import { Icon } from './icons/icon.tsx';
 import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-drag.ts';
 import { MaterialShelf } from './material-shelf.tsx';
 import { Act, HpLine, ManaLine } from './parts.tsx';
-import { ReadyButton, UpLabel } from './ready-panel.tsx';
+import { ReadyButton, UpLabel, WearBetterButton } from './ready-panel.tsx';
 import { CombatCol, SelCard, type StatRow } from './sel-card.tsx';
 import { soldierCombat } from './sel-stats.ts';
-import { forgeClick, holdStart, holdStop, holdSwallow, keepItem, slotHover, wearBetter } from './slot-quick.ts';
+import { forgeClick, holdStart, holdStop, holdSwallow, keepItem, slotHover } from './slot-quick.ts';
 import { forgeMode, heldItem } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
 import { hideTip } from './tooltip.tsx';
@@ -213,9 +213,7 @@ function Inventory(): JSX.Element {
         <InvTitle />
         <AutoButton />
         <MaterialShelf />
-        <button type="button" class="sort" onClick={wearBetter}>
-          换上更好的
-        </button>
+        <WearBetterButton />
         <button type="button" class="sort" onClick={sortHeroBag}>
           整理
         </button>

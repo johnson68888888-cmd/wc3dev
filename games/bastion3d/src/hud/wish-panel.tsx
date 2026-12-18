@@ -5,9 +5,11 @@ import { LEGEND, type LegendKey, SIGNATURE } from '../data/legend.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { report } from './actions.ts';
+import { closeHeroDrawer, toggleHeroDrawer } from './forge-panel.tsx';
 import { Icon } from './icons/icon.tsx';
 import { legendText } from './legend-text.ts';
-import { tick } from './state.ts';
+import { heroDrawer, tick } from './state.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 function options(keys: readonly LegendKey[], wish: LegendKey | null, choose: (k: LegendKey) => void): JSX.Element[] {
   return keys.map((k) => (
@@ -32,15 +34,26 @@ function options(keys: readonly LegendKey[], wish: LegendKey | null, choose: (k:
 }
 export function WishButton(): JSX.Element {
   tick.value;
-  const [open, toggle] = useState(false);
+  const open = heroDrawer.value === 'wish';
   const wish = G.loot.wish;
   const select = (k: LegendKey) => {
     report(command({ t: 'wish', key: k === wish ? null : k }));
-    toggle(false);
+    closeHeroDrawer();
   };
   return (
     <>
-      <button type="button" class="sort" data-wish="" onClick={() => toggle(!open)}>
+      <button
+        type="button"
+        class="sort"
+        data-wish=""
+        aria-expanded={open}
+        onClick={() => toggleHeroDrawer('wish')}
+        {...tipHandlers(
+          tipOf(wish ? '本命心愿（已设）' : '设心愿', undefined, () => [
+            '选择心仪传奇装备，橙装掉落权重 ×3 且首领奖励必入选（Esc 关闭）',
+          ]),
+        )}
+      >
         {wish ? '★ 心愿' : '设心愿'}
       </button>
       {open && (
@@ -48,7 +61,7 @@ export function WishButton(): JSX.Element {
           <strong>本命心愿 · 橙装权重 ×3</strong>
           <small>选择一件，首领奖励必入选。再点取消。</small>
           {options(SIGNATURE[G.hero.kind], wish, select)}
-          <button type="button" onClick={() => toggle(false)}>
+          <button type="button" onClick={closeHeroDrawer}>
             收起
           </button>
         </div>

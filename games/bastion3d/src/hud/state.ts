@@ -103,6 +103,9 @@ export const pendingTalent = signal<{ tier: number; pick?: number } | null>(null
 /** A forge action waiting for an inventory slot click (hero-card.ts forge buttons), or ''. */
 export type ForgeAct = 'autoGear' | '' | 'salvage' | 'gearUp' | 'blood' | 'promote' | 'reroll' | 'socket' | 'devour';
 export const forgeMode = signal<ForgeAct>('');
+/** Which non-modal inventory drawer is open above #inv (mutually exclusive with forgeMode and with each other). */
+export type HeroDrawer = '' | 'ready' | 'materials' | 'wish';
+export const heroDrawer = signal<HeroDrawer>('');
 /** box select rectangle in screen px while dragging, else null */
 export const selBox = signal<{ x: number; y: number; w: number; h: number } | null>(null);
 

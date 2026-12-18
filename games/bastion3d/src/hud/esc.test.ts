@@ -10,6 +10,7 @@ const idle: EscState = {
   place: false,
   aim: false,
   forge: false,
+  drawer: false,
   msgLog: false,
   talent: false,
   buildMenu: false,
@@ -20,7 +21,8 @@ const idle: EscState = {
 test('Esc cancels placement, then aim, then the selection, and opens the game menu only when nothing is left', () => {
   expect(escStep({ ...idle, place: true, aim: true, selected: true })).toBe('place');
   expect(escStep({ ...idle, aim: true, selected: true })).toBe('aim');
-  expect(escStep({ ...idle, forge: true, talent: true, selected: true })).toBe('forge');
+  expect(escStep({ ...idle, forge: true, drawer: true, talent: true, selected: true })).toBe('forge');
+  expect(escStep({ ...idle, drawer: true, msgLog: true, selected: true })).toBe('drawer');
   expect(escStep({ ...idle, selected: true })).toBe('select');
   expect(escStep(idle)).toBe('openMenu');
 });

@@ -6,6 +6,7 @@ import { sel } from '../input/selection.ts';
 import { G } from '../sim/game-state.ts';
 import { cancelLastQueued, closeBuildMenu, hasQueued, takeAim } from './actions.ts';
 import { type EscStep, escStep } from './esc.ts';
+import { closeHeroDrawer } from './forge-panel.tsx';
 import { escGameMenu, openGameMenu } from './game-menu.tsx';
 import { takeForge } from './hero-actions.ts';
 import { cancelDrag, dragging } from './inv-drag.ts';
@@ -17,6 +18,7 @@ import {
   endResult,
   forgeMode,
   gameMenu,
+  heroDrawer,
   menuOpen,
   msgLogOpen,
   pendingTalent,
@@ -35,6 +37,7 @@ const DO: Record<EscStep, () => unknown> = {
   place: cancelPlace,
   aim: takeAim,
   forge: takeForge,
+  drawer: closeHeroDrawer,
   msgLog: toggleMsgLog,
   talent: () => {
     pendingTalent.value = null;
@@ -54,6 +57,7 @@ export function escPress(): void {
     place: !!place.key && G.founded,
     aim: !!aim.value,
     forge: forgeMode.value !== '',
+    drawer: heroDrawer.value !== '',
     msgLog: msgLogOpen.value,
     talent: pendingTalent.value !== null,
     buildMenu: !!buildMenu.value,

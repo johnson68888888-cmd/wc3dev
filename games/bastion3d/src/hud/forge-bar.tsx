@@ -12,7 +12,7 @@ import { devourGate } from '../gear/devour.ts';
 import { bagSalvageCheck, bagSalvageSlots, forgeHere } from '../gear/forge.ts';
 import { reasonText } from '../sim/reason.ts';
 import { salvageBag, stepSalvageQ } from './actions.ts';
-import { closeWorkshop } from './forge-panel.tsx';
+import { closeHeroDrawer, closeWorkshop } from './forge-panel.tsx';
 import { pctOf } from './format.ts';
 import { devourRule, matCostText, matsText } from './gear-text.ts';
 import { pickForge } from './hero-actions.ts';
@@ -102,8 +102,8 @@ export function renderBagSalvage(): JSX.Element {
   const block = bagSalvageCheck(q);
   const n = bagSalvageSlots(q).length;
   const lines = (): string[] => [
-    `分解背包里${QUALITY[q].name}及以下的装备，共 ${n} 件`,
-    `不含锁定、铭刻中、成长装备和${SOULBOX.name}`,
+    `按右侧品质档位分解背包所有${QUALITY[q].name}及以下装备，共 ${n} 件`,
+    `保护锁定、铭刻中、成长装备和${SOULBOX.name}；若只分解无提升蓝装请用「整备 → 分解多余」`,
     block ? reasonText(block) : `材料：${matsText()}`,
   ];
   return (
@@ -158,6 +158,7 @@ export function InvTitle(): JSX.Element {
   useEffect(
     () => () => {
       closeWorkshop();
+      closeHeroDrawer();
       forgeMode.value = '';
     },
     [],

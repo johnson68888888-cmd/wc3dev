@@ -11,6 +11,8 @@ export interface EscState {
   aim: boolean;
   /** a forge mode is on (hero inventory clicks forge) */
   forge: boolean;
+  /** an inventory drawer (materials, ready tools, wish) is open */
+  drawer: boolean;
   msgLog: boolean;
   talent: boolean;
   buildMenu: boolean;
@@ -25,6 +27,7 @@ export type EscStep =
   | 'place'
   | 'aim'
   | 'forge'
+  | 'drawer'
   | 'msgLog'
   | 'talent'
   | 'buildMenu'
@@ -42,6 +45,7 @@ export function escStep(s: EscState): EscStep {
   if (s.place) return 'place';
   if (s.aim) return 'aim';
   if (s.forge) return 'forge';
+  if (s.drawer) return 'drawer';
   if (s.msgLog) return 'msgLog';
   if (s.talent) return 'talent';
   if (s.buildMenu) return 'buildMenu';

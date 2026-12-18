@@ -1,9 +1,10 @@
 // Inventory popover. Counts come from the material stock, not a second view of the hero bag.
 import type { JSX } from 'preact';
-import { useState } from 'preact/hooks';
 import { MAT_KEYS, MATS, type MatKey } from '../data/forge.ts';
 import { G } from '../sim/game-state.ts';
+import { toggleHeroDrawer } from './forge-panel.tsx';
 import { Icon } from './icons/icon.tsx';
+import { heroDrawer, tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
 function describe(k: MatKey): string {
@@ -15,10 +16,18 @@ function describe(k: MatKey): string {
 }
 
 export function MaterialShelf(): JSX.Element {
-  const [open, toggle] = useState(false);
+  tick.value;
+  const open = heroDrawer.value === 'materials';
   return (
     <>
-      <button class="sort" type="button" aria-expanded={open} data-materials="" onClick={() => toggle(!open)}>
+      <button
+        class="sort"
+        type="button"
+        aria-expanded={open}
+        data-materials=""
+        onClick={() => toggleHeroDrawer('materials')}
+        {...tipHandlers(tipOf('锻造材料', undefined, () => ['查看精铁、铭刻石、升品石与宝石库存（Esc 关闭）']))}
+      >
         材料
       </button>
       {open && (

@@ -19,8 +19,8 @@
   }
 }
 .workshop.ready-row {
-  width: min(665px, 88vw);
-  grid-template-columns: auto repeat(4, auto);
+  width: min(520px, 88vw);
+  grid-template-columns: auto repeat(3, 1fr);
   align-items: center;
   gap: 6px;
   padding: 10px;

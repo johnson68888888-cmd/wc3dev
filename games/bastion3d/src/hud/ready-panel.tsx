@@ -9,9 +9,10 @@ import { track } from '../gear/upgrade.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { report } from './actions.ts';
+import { toggleHeroDrawer } from './forge-panel.tsx';
 import { advice, betterCount, spares } from './ready-actions.ts';
 import { wearBetter } from './slot-quick.ts';
-import { tick } from './state.ts';
+import { heroDrawer, tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
 function ReadyBtn(p: {
@@ -38,11 +39,33 @@ function ReadyBtn(p: {
   );
 }
 
+/** One-click equip-better button in the inventory header (kept in one place, not duplicated inside 整备). */
+export function WearBetterButton(): JSX.Element {
+  tick.value;
+  const n = betterCount();
+  return (
+    <button
+      type="button"
+      class={n ? 'sort has-better' : 'sort'}
+      aria-disabled={n ? undefined : 'true'}
+      onClick={() => {
+        if (n) wearBetter();
+      }}
+      {...tipHandlers(
+        tipOf('换上更好的', undefined, () => [
+          n ? `换上背包中 ${n} 件战力更高的装备，旧装放入背包` : '背包里没有比身上战力更高的装备',
+        ]),
+      )}
+    >
+      换上更好的
+    </button>
+  );
+}
+
 function ReadyRow(): JSX.Element {
   tick.value;
   const up = advice();
   const slots = spares();
-  const n = betterCount();
   const melt = () => {
     const current = spares();
     if (current.join() !== slots.join()) return;
@@ -60,21 +83,14 @@ function ReadyRow(): JSX.Element {
     <aside class="workshop ready-row">
       <strong>整备</strong>
       <ReadyBtn
-        title="换上更好的"
-        sub={`${n} 件可提升 · 旧装入包`}
-        off={!n}
-        tip={n ? `换上背包中 ${n} 件战力更高的装备，旧装放入背包` : '背包里没有比身上战力更高的装备'}
-        onClick={wearBetter}
-      />
-      <ReadyBtn
         title="分解多余"
         sub={`${slots.length} 件无提升蓝装及以下`}
         attr={{ 'data-spares': '' }}
         off={!slots.length}
         tip={
           slots.length
-            ? `分解 ${slots.length} 件无提升的蓝装及以下装备（保护锁定、铭刻中与特殊装备）`
-            : '背包里没有可分解的多余蓝装及以下装备'
+            ? `仅分解 ${slots.length} 件无战力提升的蓝装及以下装备（保护锁定、铭刻中与带宝石/血铸装备）`
+            : '背包里没有无提升的多余蓝装及以下装备'
         }
         onClick={melt}
       />
@@ -102,7 +118,7 @@ function ReadyRow(): JSX.Element {
 }
 export function ReadyButton(): JSX.Element {
   tick.value;
-  const [open, toggle] = useState(false);
+  const open = heroDrawer.value === 'ready';
   const [read, seen] = useState(0);
   const dawn = G.wave > 0 && !G.night && read !== G.wave;
   return (
@@ -113,11 +129,12 @@ export function ReadyButton(): JSX.Element {
         class={dawn ? 'prepare lit' : 'prepare'}
         aria-expanded={open}
         onClick={() => {
-          toggle(!open);
+          toggleHeroDrawer('ready');
           seen(G.wave);
         }}
+        {...tipHandlers(tipOf('整备', undefined, () => ['分解多余低品质装、一键强化建议与按提升排序（Esc 关闭）']))}
       >
-        背包
+        整备
       </button>
       {open && <ReadyRow />}
     </>

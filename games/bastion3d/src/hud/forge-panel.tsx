@@ -9,7 +9,7 @@ import { type Gear, isGrowth } from '../gear/gear.ts';
 import { G } from '../sim/game-state.ts';
 import { report } from './actions.ts';
 import { Icon } from './icons/icon.tsx';
-import { type ForgeAct, forgeMode, refresh, tick } from './state.ts';
+import { type ForgeAct, forgeMode, type HeroDrawer, heroDrawer, refresh, tick } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
 export const forgeTarget = signal<{ slot: number; g: Gear } | null>(null);
@@ -42,10 +42,26 @@ function eligible(g: Gear, mode: ForgeAct): boolean {
   if (mode === 'reroll') return g.aff.length > 1;
   return (g.q === Q.blue || g.q === Q.purple) && !g.art && !g.set && !g.ink && !isGrowth(g);
 }
+export function closeHeroDrawer(): void {
+  if (!heroDrawer.value) return;
+  hideTip();
+  heroDrawer.value = '';
+}
+export function toggleHeroDrawer(next: Exclude<HeroDrawer, ''>): void {
+  hideTip();
+  const opening = heroDrawer.value !== next;
+  if (opening) {
+    closeWorkshop();
+    forgeMode.value = '';
+  }
+  heroDrawer.value = opening ? next : '';
+  refresh();
+}
 export function switchForge(mode: ForgeAct): void {
   const old = forgeTarget.peek();
   hideTip();
   closeWorkshop();
+  if (mode) heroDrawer.value = '';
   forgeMode.value = mode;
   if (mode === 'promote' || mode === 'reroll') {
     const slot =
