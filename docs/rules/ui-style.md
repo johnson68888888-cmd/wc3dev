@@ -118,7 +118,7 @@ progress; do not fill it with text.
 - Hover: tooltip with name, kind · remaining time · stacks (kind coloured), effect in numbers, source and how to
   remove it.
 
-## Command buttons (new 2026-12-17; plan and choices: `games/bastion3d/design/ui-revamp.md`)
+## Command buttons (2026-12-17; plan: `games/bastion3d/design/ui-revamp.md`, review: `design/ui-review.md`)
 
 - Use a square 4 × 4 grid. Painted skills, buildings and unit portraits fill each socket to the inner rim.
 - Use the approved model reference art for static portraits. If missing, use the same model as the live portrait.
@@ -132,7 +132,11 @@ progress; do not fill it with text.
 - Autocast: able but off = four L corner marks in `--trim`; on = a thin rim plus two light segments running
   clockwise round the edge once per 1.6 s. No glow or breathing, so it never reads as the chosen or aimed edge.
   Reduced motion stops the segments where they are.
-- Hero skills keep fixed slots (row 3 = skills 1–4, row 4 = skill 5); levels are pips along the bottom edge.
+- Hero card (user-approved, R-070): row 2 = patrol and the ultimate beside it, row 3 = the four other skills, row 4 =
+  the four talent tiers. Slots never move. Learning is the + at the skill's top-right; levels are pips along the
+  bottom edge.
+- A greyed button still shows its tooltip with the reason: use `aria-disabled` and block the click in code, never
+  `disabled` with `pointer-events: none`.
 
 ## Names
 

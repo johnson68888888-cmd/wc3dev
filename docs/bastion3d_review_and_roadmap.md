@@ -378,9 +378,9 @@ PR 的截图命令直接拿到 WebGPU。
    已完成。后续做求援标点和其他人类对手。
 6. **装备重构**（规划，2026-12-17）：见 [`design/gear-rework.md`](../games/bastion3d/design/gear-rework.md) 第 12 节，
    第 1 步实时刷新和快捷操作可以马上做，其余等第 13 节的取舍定了再做。
-7. **界面改版**（规划，2026-12-17）：见 [`design/ui-revamp.md`](../games/bastion3d/design/ui-revamp.md)。技能冷却扫光和
-   缺蓝状态已做；指令按钮、自动施放转圈、固定技能位置、右上角图标条、英雄头像栏发给 Codex（信箱 C-010 到 C-014），
-   第 7 节的取舍按推荐写进了指令，改主意再发新指令。
+7. **界面改版**（2026-12-17）：见 [`design/ui-revamp.md`](../games/bastion3d/design/ui-revamp.md)，C-010 到 C-014 已完成。
+   12-18 的顺手度复查见 [`design/ui-review.md`](../games/bastion3d/design/ui-review.md)：灰按钮悬停看原因、危险操作确认、
+   Boss 血条让位、登录器存档管理等，等用户挑了再发信箱。
 8. **内容扩充**（规划，2026-12-17）：见 [`design/content-expansion.md`](../games/bastion3d/design/content-expansion.md)。
    我方城门、寒霜塔、牧师、主城升级、燃烧迫击炮和机制科技，尸潮裂石爆尸、喷吐者、图腾、尸坑、骨巫和变异上限，
    分三包按顺序做，每包两边 AI 都会用、探针不变差再做下一包。取舍 2026-12-18 全部按推荐定，已拆成信箱指令 C-045 起。
