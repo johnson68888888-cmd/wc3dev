@@ -6,9 +6,10 @@ import { useEffect } from 'preact/hooks';
 import { rebindInputLive } from '../app/engine-bridge.ts';
 import { slotId } from '../app/prefs.ts';
 import { KEY_GROUPS, KEY_SLOTS, type KeyGroup, type KeySlot } from '../data/settings.ts';
-import { bindingLabel, rebindKey, resetKeys } from '../input/keymap.ts';
+import { bindingLabel, defaultLabel, isKeyDefault, rebindKey, resetKey, resetKeys } from '../input/keymap.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { refresh, tick } from './state.ts';
+import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
 const GROUP_ICON: Record<KeyGroup, IconName> = {
   unit: 'atk:normal',
@@ -57,6 +58,61 @@ function bind(s: KeySlot, code: string): void {
   changed();
 }
 
+function restoreOne(s: KeySlot): void {
+  wait(null);
+  hideTip();
+  const r = resetKey(s);
+  if (r === 'fixed') {
+    note.value = `无法单独恢复 ${s.name}：默认键 ${defaultLabel(s)} 正被组合键占用，请先调整或点「恢复默认」`;
+    return;
+  }
+  note.value = r
+    ? `已恢复 ${s.name} 为默认 ${label(s)}（${r.name} 换回 ${label(r)}）`
+    : `已恢复 ${s.name} 为默认 ${label(s)}`;
+  changed();
+}
+
+function KeyRow({ s }: { s: KeySlot }): JSX.Element {
+  // reading waiting (a signal) lets @preact/signals skip this row on parent re-renders unless it also reads tick
+  void tick.value;
+  const dirty = !isKeyDefault(s);
+  return (
+    <div class="key-row">
+      <label>
+        <span>{s.name}</span>
+        <button
+          type="button"
+          class="bev key"
+          data-key={slotId(s)}
+          data-changed={dirty ? 'true' : undefined}
+          aria-pressed={waiting.value === s ? 'true' : 'false'}
+          onClick={() => wait(waiting.value === s ? null : s)}
+        >
+          {waiting.value !== s
+            ? label(s)
+            : s.action === 'ctlAll' || s.action === 'spectate'
+              ? 'Shift + …'
+              : '按下新按键…'}
+        </button>
+      </label>
+      {dirty && (
+        <button
+          type="button"
+          class="bev key-one-reset"
+          data-reset-key={slotId(s)}
+          aria-label={`恢复${s.name}默认按键`}
+          {...tipHandlers(
+            tipOf(`恢复「${s.name}」默认按键`, undefined, () => [`恢复为 ${defaultLabel(s)}（若被占用会自动交换）`]),
+          )}
+          onClick={() => restoreOne(s)}
+        >
+          ↺
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function KeyList(): JSX.Element {
   tick.value;
   useEffect(() => () => wait(null), []);
@@ -71,37 +127,23 @@ export function KeyList(): JSX.Element {
             </h4>
             <div class="key-grid">
               {KEY_SLOTS.filter((s) => s.group === g.key).map((s) => (
-                <label key={slotId(s)}>
-                  <span>{s.name}</span>
-                  <button
-                    type="button"
-                    class="bev key"
-                    data-key={slotId(s)}
-                    aria-pressed={waiting.value === s ? 'true' : 'false'}
-                    onClick={() => wait(waiting.value === s ? null : s)}
-                  >
-                    {waiting.value !== s
-                      ? label(s)
-                      : s.action === 'ctlAll' || s.action === 'spectate'
-                        ? 'Shift + …'
-                        : '按下新按键…'}
-                  </button>
-                </label>
+                <KeyRow key={slotId(s)} s={s} />
               ))}
             </div>
           </section>
         ))}
       </div>
       <p class="note" aria-live="polite">
-        {note.value || '点击按键后按下新键，Esc 取消；按到已占用的键会自动交换。'}
+        {note.value || '点击按键后按下新键，Esc 取消；按到已占用的键会自动交换，改动过的键可点 ↺ 单项恢复。'}
       </p>
       <button
         type="button"
         class="bev key-reset"
         data-act="reset-keys"
         onClick={() => {
+          wait(null);
           resetKeys();
-          note.value = '已恢复默认按键';
+          note.value = '已恢复全部默认按键';
           changed();
         }}
       >

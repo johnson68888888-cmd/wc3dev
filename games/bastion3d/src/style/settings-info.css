@@ -128,7 +128,15 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 2px 12px;
+      & .key-row {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        min-width: 0;
+      }
       & label {
+        flex: 1;
+        min-width: 0;
         line-height: 1.25;
         display: flex;
         align-items: center;
@@ -146,6 +154,17 @@
         padding: 1px 5px;
         font-size: 11px;
         line-height: 1.25;
+        &[data-changed="true"] {
+          color: var(--gold);
+          border-color: var(--trim);
+        }
+      }
+      & .key-one-reset {
+        flex: none;
+        padding: 1px 4px;
+        font-size: 11px;
+        line-height: 1.25;
+        color: var(--gold);
       }
       & .key[aria-pressed="true"] {
         outline: 1px solid var(--accent-lt);

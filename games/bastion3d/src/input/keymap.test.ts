@@ -3,7 +3,18 @@ import { afterEach, expect, test } from 'vitest';
 import { PREFS } from '../app/prefs.ts';
 import { KEY_SLOTS, type KeySlot } from '../data/settings.ts';
 import { hotkey } from '../hud/hotkeys.ts';
-import { applyKeys, BINDINGS, gameBindings, keyOwner, rebindKey, resetKeys, slotCode } from './keymap.ts';
+import {
+  applyKeys,
+  BINDINGS,
+  defaultLabel,
+  gameBindings,
+  isKeyDefault,
+  keyOwner,
+  rebindKey,
+  resetKey,
+  resetKeys,
+  slotCode,
+} from './keymap.ts';
 
 const slot = (action: string, n = 0): KeySlot => KEY_SLOTS.find((s) => s.action === action && s.n === n) as KeySlot;
 afterEach(resetKeys);
@@ -118,4 +129,20 @@ test('default Enter on msgLog is no clash in applyKeys; a stored msgLog key appl
   resetKeys();
   applyKeys({ 'msgLog.0': 'Comma' });
   expect(BINDINGS.msgLog).toEqual(['key:Comma']);
+});
+
+test('resetKey restores a single binding (free or swapped) without disturbing unrelated bindings', () => {
+  const atk = slot('attack');
+  const rot = slot('camRotRight');
+  const mv = slot('move');
+  expect(isKeyDefault(atk)).toBe(true);
+  expect(defaultLabel(atk)).toBe('A');
+  expect(defaultLabel(slot('ctlAll'))).toBe('Shift+J');
+  rebindKey(mv, 'Comma');
+  rebindKey(atk, slotCode(rot));
+  expect([isKeyDefault(atk), isKeyDefault(rot), isKeyDefault(mv)]).toEqual([false, false, false]);
+  expect(resetKey(atk)).toBe(rot);
+  expect([isKeyDefault(atk), isKeyDefault(rot), isKeyDefault(mv)]).toEqual([true, true, false]);
+  expect(resetKey(mv)).toBe(null);
+  expect(isKeyDefault(mv)).toBe(true);
 });

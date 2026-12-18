@@ -86,6 +86,24 @@ export function resetKeys(): void {
   storeKeys();
 }
 
+/** True when slot `s` currently holds its factory default key. */
+export function isKeyDefault(s: KeySlot): boolean {
+  return slotCode(s) === defaultCode(s);
+}
+
+/** Factory default display label for slot `s` (e.g. 'A', 'Shift+J'). */
+export function defaultLabel(s: KeySlot): string {
+  const plain = defaultCode(s).replace(/^Shift\+/, '');
+  const label = keyLabel({ k: [`key:${plain}` as Trigger] }, 'k');
+  return shifted(s.action) ? `Shift+${label}` : label;
+}
+
+/** Restores a single slot to its factory default key (swapping with any current holder). */
+export function resetKey(s: KeySlot): KeySlot | 'fixed' | null {
+  if (isKeyDefault(s)) return null;
+  return rebindKey(s, defaultCode(s).replace(/^Shift\+/, ''));
+}
+
 function defaultCode(s: KeySlot): string {
   let n = -1;
   const t = BINDING_DEFAULTS[s.action].find((k) => k.startsWith('key:') && !k.startsWith('key:Ctrl+') && ++n === s.n);
