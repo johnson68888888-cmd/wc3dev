@@ -3,12 +3,13 @@ import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { setLevel } from '../buildings/upgrade.ts';
 import type { MapLayer } from '../data/map-layer.ts';
 import { EXHIBITS, type Exhibit } from '../data/model-lab.ts';
+import { UDEF } from '../data/units.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { dropGear } from '../gear/loot.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { mapReset } from '../scenario/triggers.ts';
 import { G } from '../sim/game-state.ts';
-import { uClear, uSpawn } from '../units/units.ts';
+import { UNIT_KEYS, uClear, uSpawn } from '../units/units.ts';
 import { makeWitch } from '../zombies/witch.ts';
 import { makeElite } from '../zombies/zombie-power.ts';
 import { Z, ZSTATE, zClear, zIndex, zSpawn } from '../zombies/zombies.ts';
@@ -22,15 +23,27 @@ function spawnEnemy(a: Extract<Exhibit, { enemy: string }>) {
   else if (a.rank) makeElite(i, ZRANK[a.rank]);
   Z.yaw[i] = Z.pyaw[i] = 0;
 }
+function spawnBuilding(a: Extract<Exhibit, { building: string }>) {
+  const { x, z } = a;
+  // Odd footprints snap to half cells. Reuse the preplaced keep even if the catalogue order changes.
+  const existing = BLD.find((b) => b.def.key === a.building && Math.abs(b.x - x) <= 0.5 && Math.abs(b.z - z) <= 0.5);
+  if (a.building === 'tower') G.doctrines.merlon = true;
+  const b = existing ?? placeBuilding(a.building, x, z, a.progress === undefined);
+  if (a.progress !== undefined) b.prog = a.progress;
+  if (a.level) setLevel(b, a.level);
+  if (a.building === 'tower') {
+    b.garN = b.st.garrison ?? 0;
+    for (let i = 0; i < b.garN; i++) {
+      b.garU[i] = UNIT_KEYS.indexOf('ranger');
+      b.garHp[i] = UDEF.ranger.hp;
+    }
+  }
+  b.seen = true;
+}
 function spawn(a: Exhibit) {
   const { x, z } = a;
   if ('building' in a) {
-    // Odd footprints snap to half cells. Reuse the preplaced keep even if the catalogue order changes.
-    const existing = BLD.find((b) => b.def.key === a.building && Math.abs(b.x - x) <= 0.5 && Math.abs(b.z - z) <= 0.5);
-    const b = existing ?? placeBuilding(a.building, x, z, a.progress === undefined);
-    if (a.progress !== undefined) b.prog = a.progress;
-    if (a.level) setLevel(b, a.level);
-    b.seen = true;
+    spawnBuilding(a);
   } else if ('unit' in a) {
     const s = uSpawn(a.unit, x, z);
     s.ai = false;
@@ -44,7 +57,7 @@ function landmarks() {
   LAYER.sites = [];
   for (const a of EXHIBITS)
     if ('site' in a) {
-      sites.push({ id: String(sites.length), kind: a.site, at: [0, 0] });
+      sites.push({ id: String(sites.length), kind: a.site, appearance: a.appearance, name: a.name, at: [0, 0] });
       LAYER.sites.push({ x: a.x, z: a.z });
     }
   LAYER.doc = { sites, camps: [], zones: [], triggers: [], features: [] };
@@ -53,7 +66,7 @@ function landmarks() {
 /** Isolated lab fixture only. Never change a running match's income or trigger state. */
 export function toggleLabSite(item: Exhibit): void {
   if (!('site' in item)) return;
-  const k = LAYER.doc?.sites.findIndex((s) => s.kind === item.site) ?? -1;
+  const k = LAYER.doc?.sites.findIndex((s) => s.kind === item.site && s.appearance === item.appearance) ?? -1;
   if (k < 0) return;
   G.scn.own[k] = +!G.scn.own[k];
   G.scn.prog[k] = G.scn.own[k];
@@ -88,7 +101,12 @@ export function placeExhibits(siege?: number): void {
   uClear();
   if (siege !== undefined) {
     for (const item of EXHIBITS)
-      if ('building' in item && item.building === 'catapult' && item.x === siege) spawn(item);
+      if (
+        'building' in item &&
+        (item.building === 'catapult' || item.building === 'dock' || item.building === 'tower') &&
+        item.x === siege
+      )
+        spawn(item);
     return;
   }
   for (const item of EXHIBITS) spawn(item);

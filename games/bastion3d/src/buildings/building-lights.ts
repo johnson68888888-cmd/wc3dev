@@ -16,6 +16,7 @@ import {
 import type * as THREE from 'three/webgpu';
 import { STUDY_GEMS as G } from '../data/building-flow.ts';
 import type { BuildingKey } from '../data/buildings.ts';
+import { TOWER_COURSE } from '../data/shots.ts';
 import { GU } from '../render/uniforms.ts';
 
 const t = GU.uTime;
@@ -69,9 +70,9 @@ function venom(base: RGB) {
     );
 }
 
-function windows() {
+function windows(rank: THREE.Node<'float'>) {
   const slit = smoothstep(0.027, 0.044, abs(p.x.add(0.01))).oneMinus();
-  const y = abs(p.y.sub(2.075));
+  const y = abs(p.y.sub(rank.mul(TOWER_COURSE)).sub(2.075));
   const frame = smoothstep(0.122, 0.173, abs(y.sub(0.375))).oneMinus();
   const recessed = smoothstep(0.49, 0.52, p.z).mul(smoothstep(0.56, 0.61, p.z).oneMinus());
   const fire = sin(t.mul(4.2).add(p.y.mul(5)))
@@ -85,10 +86,10 @@ function windows() {
 }
 
 /** Keep the deep blue banners dark. Pick out only the crystal, glass and lamps. */
-export function buildingLamps(key: BuildingKey, base: RGB): RGB {
+export function buildingLamps(key: BuildingKey, base: RGB, rank: THREE.Node<'float'>): RGB {
   if (key === 'ballista') return sapphire(base);
   if (key === 'spike') return venom(base);
-  if (key === 'tower') return windows();
+  if (key === 'tower') return windows(rank);
   if (key === 'lookout') {
     const lens = smoothstep(0.07, 0.16, length(p.sub(vec3(...G.lens)))).oneMinus();
     return vec3(...G.glass)
@@ -110,12 +111,13 @@ export function buildingLamps(key: BuildingKey, base: RGB): RGB {
 }
 
 /** Only loose ends move. Anchor the cloth at the top and exclude the stones behind it. */
-export function bannerPosition(): THREE.Node<'vec3'> {
+export function bannerPosition(rank: THREE.Node<'float'>): THREE.Node<'vec3'> {
   const x = abs(p.x);
   const cloth = smoothstep(0.83, 0.88, p.z)
     .mul(smoothstep(0.37, 0.44, x))
     .mul(smoothstep(0.76, 0.82, x).oneMinus());
-  const free = cloth.mul(smoothstep(1.58, 3.19, p.y).oneMinus()).mul(smoothstep(1.33, 1.48, p.y));
+  const y = p.y.sub(rank.mul(TOWER_COURSE));
+  const free = cloth.mul(smoothstep(1.58, 3.19, y).oneMinus()).mul(smoothstep(1.33, 1.48, y));
   const phase = t.mul(2.7).add(p.y.mul(4.4)).add(p.x.mul(2.9));
   const wind = GU.uWindAmp.mul(0.46).add(0.72);
   const flap = sin(phase)

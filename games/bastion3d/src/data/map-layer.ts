@@ -16,6 +16,8 @@ export type ZoneKind = 'swamp' | 'sanctum' | 'flood';
 interface SiteDoc {
   readonly id: string;
   readonly kind: SiteKind;
+  /** The visual variant is independent of capture, healing and rewards. */
+  readonly appearance?: 'campfire' | 'wreck';
   readonly at: Anchor;
   /** shown name (default: the kind's name) */
   readonly name?: string;

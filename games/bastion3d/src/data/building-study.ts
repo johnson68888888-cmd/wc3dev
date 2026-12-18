@@ -18,6 +18,7 @@ export const STUDY_SLOT = BUILDING_STUDY ? 'bastion3d.buildings' : 'bastion3d';
 export type StudyKey = BuildingKey;
 /** Landmarks reuse the matching building finish and index LOD. Only the mine and lumber camp have ground props. */
 export const LANDMARK_FINISH = {
+  wreck: 'saw',
   mine: 'lookout',
   lumber: 'saw',
   ruin: 'swall',
@@ -120,6 +121,11 @@ export type StudyEmitter = readonly [
   kind?: 'spray' | 'smoke' | 'bubble',
 ];
 const { well, altar, pool, pit } = BASINS;
+const flue: StudyEmitter = [0.54, 2.68, -0.45, G.smoke, 0, 0.16, 1.75, 23, 'smoke'];
+export const MILL_VENTS: readonly (readonly StudyEmitter[])[] = [
+  [flue],
+  [flue, [-0.32, 2.94, -0.71, G.smoke, 0, 0.13, 1.55, 16, 'smoke']],
+];
 const wick = (x: number, y: number, z: number): StudyEmitter => [x, y, z, G.glass, 0.245, 0, 0, 0];
 export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>> = {
   altar: [

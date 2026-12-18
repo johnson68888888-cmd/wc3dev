@@ -4,8 +4,9 @@ import { simAllocBytes } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { BDEF } from '../data/buildings.ts';
 import { LEGION } from '../data/forge.ts';
+import { garrisonPerch } from '../data/garrison-slots.ts';
 import { TECH_BONUS, TECH_MAX } from '../data/research.ts';
-import { SHOTS } from '../data/shots.ts';
+import { SHOTS, towerLift } from '../data/shots.ts';
 import { GARRISON, RANKS, SOLDIER, UDEF } from '../data/units.ts';
 import { garrisoned, STEP_ALLOC_BUDGET, siegeStep } from '../dev/siege-fixture.ts';
 import { dummy, freeNear, freeNearFp, freshGame, openGround, runSim, withHero } from '../dev/test-fixtures.ts';
@@ -20,6 +21,7 @@ import { P } from '../units/projectiles.ts';
 import { rankedDef } from '../units/soldier-rank.ts';
 import { popUsed, SOL, type Soldier, uSpawn } from '../units/units.ts';
 import { BLD, type Building, bDamage, bDestroy, placeBuilding } from './buildings.ts';
+import { setLevel } from './upgrade.ts';
 
 /** A finished tower at a free spot near (12, 0) and `n` rangers standing a few metres from it. */
 function towerWith(n: number): { b: Building; list: Soldier[] } {
@@ -87,6 +89,30 @@ test('unload with a slot releases only that soldier and preserves the rest', () 
   const out = SOL.filter((s) => s.alive && s.def.key === 'ranger');
   expect(out.length).toBe(1);
   expect(out[0]?.hp).toBe(hp0);
+});
+
+test('an occupied tower raises the deck, guards and both sources of fire together', () => {
+  const { b, list } = towerWith(3);
+  G.doctrines.merlon = true;
+  setLevel(b, 1);
+  walkIn(b, list);
+  dummy(b.x + 9, b.z);
+  for (const level of [1, 2, 3]) {
+    setLevel(b, level);
+    expect(b.garN).toBe(3);
+    const deck = 3.49 + towerLift(level);
+    const posts = list.map((_, i) => garrisonPerch('tower', i, level));
+    expect(new Set(posts.map((p) => p.x)).size).toBe(3);
+    for (const p of posts) expect(p.y).toBeCloseTo(deck);
+    P.n = 0;
+    b.cd = 0;
+    b.garCd.fill(0);
+    runSim(0.05);
+    expect(P.n).toBe(4);
+    for (let i = 0; i < P.n; i++) expect(P.sy[i]).toBeGreaterThan(deck);
+  }
+  expect(command({ t: 'unload', id: b.id })).toBe('');
+  expect(b.garN).toBe(0);
 });
 
 test('a garrison adds range, damage and armor to the building', () => {

@@ -113,8 +113,25 @@ export const IRON_CANYON = {
 export const HARBOR_BASTION = {
   sites: [
     { id: 'lighthouse', kind: 'beacon', at: [0.72, 0], name: '海角灯塔' },
-    { id: 'wreck_n', kind: 'cache', at: [0.76, -0.72], name: '北滩沉船', gold: 150, loot: 'chief' },
-    { id: 'wreck_s', kind: 'cache', at: [0.76, 0.72], name: '南滩沉船', gold: 150, loot: 'chief', guard: 'reef' },
+    {
+      id: 'wreck_n',
+      kind: 'cache',
+      appearance: 'wreck',
+      at: [0.76, -0.72],
+      name: '北滩沉船',
+      gold: 150,
+      loot: 'chief',
+    },
+    {
+      id: 'wreck_s',
+      kind: 'cache',
+      appearance: 'wreck',
+      at: [0.76, 0.72],
+      name: '南滩沉船',
+      gold: 150,
+      loot: 'chief',
+      guard: 'reef',
+    },
     { id: 'mine', kind: 'mine', at: [-0.55, -0.45], name: '山中金矿' },
   ],
   camps: [
@@ -161,9 +178,9 @@ export const HARBOR_BASTION = {
 /** 霜脊雪堡: blizzards every third night, campfires that heal, a frozen hoard behind an altar camp. */
 export const FROST_CITADEL = {
   sites: [
-    { id: 'fire_nw', kind: 'shrine', at: [-0.64, -0.6], name: '西北营火' },
-    { id: 'fire_sw', kind: 'shrine', at: [-0.6, 0.6], name: '西南营火' },
-    { id: 'fire_se', kind: 'shrine', at: [0.56, 0.6], name: '东南营火' },
+    { id: 'fire_nw', kind: 'shrine', appearance: 'campfire', at: [-0.64, -0.6], name: '西北营火' },
+    { id: 'fire_sw', kind: 'shrine', appearance: 'campfire', at: [-0.6, 0.6], name: '西南营火' },
+    { id: 'fire_se', kind: 'shrine', appearance: 'campfire', at: [0.56, 0.6], name: '东南营火' },
     { id: 'hoard', kind: 'cache', at: [0.56, -0.6], name: '冰封宝库', gold: 250, loot: 'elite', guard: 'frost' },
   ],
   camps: [{ id: 'frost', at: [0.46, -0.5], tier: 2 }],

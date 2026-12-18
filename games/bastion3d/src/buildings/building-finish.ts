@@ -120,7 +120,7 @@ function heartbeat(c: Channels) {
     .mul(sin(phase).mul(0.38).add(0.87));
 }
 
-function glow(key: BuildingKey, c: Channels) {
+function glow(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>) {
   const { mr, base, gold, green, aqua } = c;
   const y = positionGeometry.y;
   switch (BUILDING_SURFACES[key][1]) {
@@ -142,7 +142,7 @@ function glow(key: BuildingKey, c: Channels) {
             .mul(0.08)
             .add(1),
         )
-        .add(buildingLamps(key, base.rgb));
+        .add(buildingLamps(key, base.rgb, rank));
     case 'beacon':
       return vec3(...F.flame)
         .mul(gold)
@@ -170,7 +170,7 @@ function glow(key: BuildingKey, c: Channels) {
             .add(0.92),
         );
     case 'none':
-      return buildingLamps(key, base.rgb);
+      return buildingLamps(key, base.rgb, rank);
   }
 }
 
@@ -217,7 +217,7 @@ function shade(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>) {
                 .mul(smoothstep(0.42, 0.85, c.base.r))
                 .mul(smoothstep(1.3, 2, positionGeometry.y))
                 .mul(rank)
-            : glow(k, c),
+            : glow(k, c, rank),
         );
       });
     return result;
@@ -247,6 +247,7 @@ export function buildingFinish(
   // Upgrade trim changes from the original finish to silver and then gold.
   const trim = smoothstep(0.1, 0.36, c.luma)
     .mul(smoothstep(0.65, 1.3, positionGeometry.y))
+    .mul(smoothstep(0.16, 0.58, c.mr.b))
     .mul(rank.min(1));
   const alloy = mix(vec3(0.84, 1.16, 1.55), vec3(1.78, 1.14, 0.41), rank.sub(1).max(0));
   const tint = mix(c.pigment, c.pigment.mul(alloy), trim);
@@ -259,7 +260,7 @@ export function buildingFinish(
   const radiance = c.pigment.mul(0.045).add(polish).add(emission);
   const cold = id.equal(designs.indexOf('frost'));
   mat.emissiveNode = cold.select(radiance.add(emission.mul(rank.mul(0.7))), radiance);
-  const flags = id.equal(designs.indexOf('tower')).select(bannerPosition(), positionLocal);
+  const flags = id.equal(designs.indexOf('tower')).select(bannerPosition(rank), positionLocal);
   mat.positionNode = cold.select(floatingIce(rank), flags);
   if (basin && source.normalMap) buildingWater(basin, mat, source.normalMap, c.pigment, c.base.rgb, surface, radiance);
   return mat;

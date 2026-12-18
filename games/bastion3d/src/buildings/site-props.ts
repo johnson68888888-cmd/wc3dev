@@ -65,6 +65,7 @@ export interface BuildingView {
   slot: ModelSlot;
   top: THREE.Group | null;
   engine?: { load: ModelSlot | null; arm: ModelSlot; frame: ModelSlot; yaw: number };
+  flashedAt?: number;
   topSlot: ModelSlot | null;
   fire: Flame | null;
   site: SiteView | null;

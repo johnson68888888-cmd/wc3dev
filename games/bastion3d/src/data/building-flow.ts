@@ -26,5 +26,6 @@ export const STUDY_GEMS = {
   smoke: [0.135, 0.14, 0.16],
 } as const;
 export const SHRINE_FALL = { lip: 2.71, depth: -0.068, halfWidth: 0.109, spray: 0.169, range: 0.304 };
+export const CAMPFIRE = { height: 0.92, size: 0.93, spread: 0.38 };
 export const BEACON_FIRE = { height: 3.72, size: 1.62, spread: 0.287 };
 export const PIT_RIM = { inner: 0.69, outer: 0.96 };

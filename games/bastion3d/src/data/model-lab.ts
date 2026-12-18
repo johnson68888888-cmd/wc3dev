@@ -11,7 +11,7 @@ export type Exhibit = {
 } & (
   | { building: BuildingKey; level?: number; progress?: number }
   | { unit: UnitKey }
-  | { site: SiteKind }
+  | { site: SiteKind; appearance?: 'campfire' | 'wreck' }
   | { enemy: Exclude<keyof typeof ZTYPE, 'boss'>; rank?: Exclude<keyof typeof ZRANK, 'father' | 'none'> }
   | { overview: 'all' | 'city' | 'duel' | 'detail' }
 );
@@ -46,6 +46,8 @@ export const EXHIBITS: readonly Exhibit[] = [
   { name: '嚎叫图腾', building: 'totem', x: -10, z: 9, frame: [7.6, 1.77, 0.34, 0.26] },
   { name: '尸坑', building: 'pit', x: 7, z: 9, frame: [6.5, 0.22, 0.43, 0.78] },
   { name: '交锋', overview: 'duel', x: 1, z: 11, frame: [13, 1, 0.13, 0.43] },
+  { name: '营火', site: 'shrine', appearance: 'campfire', x: 7.5, z: -26, frame: [7.4, 1.45, 0.2, 0.38] },
+  { name: '沉船', site: 'cache', appearance: 'wreck', x: 13.5, z: -26, frame: [10, 1.88, 0.16, 0.42] },
   ...RIM.kinds.map(
     (site, i): Exhibit => ({
       name: MAP_SITE[site].name,
@@ -72,11 +74,14 @@ export const EXHIBITS: readonly Exhibit[] = [
   { name: '生长肉茧', building: 'nest', progress: 0.71, x: 12, z: -7, frame: [6.4, 1, 0.38, 0.29] },
   ...LAB_ROWS.map(({ name, x, z }): Exhibit => ({ name, x, z, overview: 'detail', frame: [7, 0.83, 0.08, 0.33] })),
   { name: '掉落物', overview: 'detail', x: 0, z: 7, frame: [8, 0.75, 0.06, 0.3] },
-  { name: '觉醒对照', overview: 'detail', x: 0, z: 20, frame: [12.3, 1.7, 0.04, 0.27] },
-  { name: '金羽', unit: 'hero', x: -4, z: 20, frame: [5.4, 1.24, 2.95, 0.17] },
-  { name: '血刃', unit: 'blademaster', x: 0, z: 20, frame: [5.5, 1.2, 2.94, 0.17] },
-  { name: '幽魂锁链', unit: 'lichking', x: 4, z: 20, frame: [7.8, 1.9, 0.42, 0.29] },
+  { name: '觉醒对照', overview: 'detail', x: 0, z: 20, frame: [15.6, 1.7, 0.04, 0.56] },
+  { name: '金羽', unit: 'hero', x: -6, z: 20, frame: [5.4, 1.24, 2.95, 0.17] },
+  { name: '血刃', unit: 'blademaster', x: -2, z: 20, frame: [5.5, 1.2, 2.94, 0.17] },
+  { name: '幽魂锁链', unit: 'lichking', x: 2, z: 20, frame: [7.8, 1.9, 0.42, 0.29] },
+  { name: '铸铁守卫', unit: 'iron', x: 6, z: 20, frame: [6.2, 1.3, 0.45, 0.24] },
   { name: '石砌宅邸', building: 'house', level: 2, x: -11, z: 16, frame: [6.8, 1.2, 0.39, 0.4] },
   { name: '燃烧投石', building: 'catapult', level: 2, x: 11, z: 16, frame: [9, 1.45, -1.26, 0.36] },
+  { name: '满员箭塔', building: 'tower', level: 3, x: -22, z: 15, frame: [12.7, 3.67, 0, 0.62] },
+  { name: '岸防重炮', building: 'dock', level: 3, x: 18, z: 15, frame: [9.2, 1.65, 0.38, 0.39] },
   { name: '林间草地', overview: 'detail', x: 0, z: 20, frame: [31, 1.7, -2.54, 0.56] },
 ];

@@ -1,5 +1,17 @@
 {
   "settings": {
+    "HD16K-text": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "face_limit": 16000,
+      "quad": false,
+      "texture": true,
+      "texture_quality": "standard",
+      "pbr": true,
+      "delight": true,
+      "source": "text"
+    },
     "legacy": {
       "source": "Hunyuan"
     },
@@ -2496,6 +2508,131 @@
       "bytes": 335176,
       "gameBytes": 43232,
       "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "wreck",
+      "task": "01a289c4-b135-7714-ba69-e6434aa83daf",
+      "reference": null,
+      "prompt": "A single wrecked medieval sailing ship, beached broken shipwreck prop for dark fantasy RTS, detailed hand crafted realistic PBR, a half wooden galleon torn open amidships, jagged splintered ribs, dramatically tilted snapped mast with a single tattered dark red sail and dangling rope, weathered oak black iron nails, carved aged gold trim and a small pile of glinting gold treasure in the hull. Broadside view showing exposed open deck, readable bold silhouette, sits flat, no ocean, no ground, no water, no scenery, no people, no text.",
+      "raw": {
+        "file": "wreck.glb",
+        "bytes": 2848804,
+        "triangles": 15410,
+        "path": "tripo/01a289c4-b135-7714-ba69-e6434aa83daf/wreck.glb"
+      },
+      "seconds": 109,
+      "game": "buildings/wreck.glb",
+      "settings": "HD16K-text",
+      "dir": "art/terrain/wreck",
+      "maps": ["Normal-0.webp", "BaseColor-1.webp", "MetallicRoughness-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 15410,
+      "bytes": 3493660,
+      "gameBytes": 1438264,
+      "lodBytes": 12566,
+      "attachment": false
+    },
+    {
+      "name": "gun",
+      "task": "01a289c4-b408-7ed6-b9ab-84c282709a72",
+      "reference": null,
+      "prompt": "One heavy medieval naval cannon turret on a low circular rotating iron base. A single long thick blackened cast iron cannon barrel with heavy aged brass bands, gilded lion relief, open dark muzzle at front, pointing forward slightly upwards, mounted on a low dark oak carriage with steel trunnion brackets, compact base, no wheels, no ground, no surroundings, no people, no text, dark fantasy realistic PBR strategy game prop.",
+      "raw": {
+        "file": "gun.glb",
+        "bytes": 2067080,
+        "triangles": 15423,
+        "path": "tripo/01a289c4-b408-7ed6-b9ab-84c282709a72/gun.glb"
+      },
+      "seconds": 129,
+      "game": "buildings/gun.glb",
+      "settings": "HD16K-text",
+      "dir": "art/terrain/gun",
+      "maps": ["Normal-0.webp", "BaseColor-1.webp", "MetallicRoughness-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 15423,
+      "bytes": 2599900,
+      "gameBytes": 967272,
+      "lodBytes": 9477,
+      "attachment": false
+    },
+    {
+      "name": "quay",
+      "task": "01a289d3-ca43-79f3-9b08-8e8f682054a3",
+      "reference": null,
+      "prompt": "Single low squat square wooden coastal cannon pedestal, only the supporting structure. Solid flat level EMPTY horizontal square deck of thick dark worn oak planks, heavy forged iron corner straps and rivets, crossed oak X braces between 4 vertical piles on all sides, coiled rope. Tapered wooden nautical dock piling caisson 1.5 m wide by 1.5 m deep by 1.3 m tall. Dark medieval fishing port. Realistic game asset, centered, grounded, no scenery, no gun, no tower, no railings, no roof or doors, nothing above flat deck.",
+      "raw": {
+        "file": "quay.glb",
+        "bytes": 1876656,
+        "triangles": 14990,
+        "path": "tripo/01a289d3-ca43-79f3-9b08-8e8f682054a3/quay.glb"
+      },
+      "seconds": 200,
+      "game": "buildings/quay.glb",
+      "settings": "HD16K-text",
+      "dir": "art/terrain/quay",
+      "maps": ["Normal-0.webp", "BaseColor-1.webp", "MetallicRoughness-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 14990,
+      "bytes": 2446212,
+      "gameBytes": 899192,
+      "lodBytes": 9773,
+      "attachment": false
+    },
+    {
+      "name": "mast",
+      "task": "01a289d3-ccef-73b9-8bcb-e38ac61745ee",
+      "reference": null,
+      "prompt": "One isolated tall thin maritime harbor signal mast, upright oak pole in small iron foot socket, metal bands, single short upper crossbar with rigging ropes fastened to pole near base, a triangular weathered red cloth pennant flying sideways near the top and a smaller ivory pennant below it. A narrow nautical port signal post, height 3m, overall width with flag 1m. Realistic medieval dark fantasy fishing harbour asset. One vertical mast only, without ship, dock, ground or background.",
+      "raw": {
+        "file": "mast.glb",
+        "bytes": 1925028,
+        "triangles": 15690,
+        "path": "tripo/01a289d3-ccef-73b9-8bcb-e38ac61745ee/mast.glb"
+      },
+      "seconds": 71,
+      "game": "buildings/mast.glb",
+      "settings": "HD16K-text",
+      "dir": "art/terrain/mast",
+      "maps": ["Normal-0.webp", "BaseColor-1.webp", "MetallicRoughness-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 15690,
+      "bytes": 2468280,
+      "gameBytes": 878600,
+      "lodBytes": 9429,
+      "attachment": false
+    },
+    {
+      "name": "corbel",
+      "task": "01a289d3-cfaa-7934-9f19-961cbf87e053",
+      "reference": null,
+      "prompt": "A single square medieval fortress machicolation support belt, a thick stepped horizontal course of weathered grey granite stone masonry. Square solid block, 2 m wide and deep, only 0.85 m high. Four prominent symmetrical rows of massive carved stone corbels on the outside faces supporting the overhanging flat square upper slab, antique forged dark iron straps with bronze studs. Dark realistic fantasy castle architecture detail. Flat top and flat base, standalone solid plinth, no parapets above, no roof, no spires, no windows, no door, no ground.",
+      "raw": {
+        "file": "corbel.glb",
+        "bytes": 1779344,
+        "triangles": 15667,
+        "path": "tripo/01a289d3-cfaa-7934-9f19-961cbf87e053/corbel.glb"
+      },
+      "seconds": 199,
+      "game": "buildings/corbel.glb",
+      "settings": "HD16K-text",
+      "dir": "art/terrain/corbel",
+      "maps": ["Normal-0.webp", "BaseColor-1.webp", "MetallicRoughness-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 15667,
+      "bytes": 2274680,
+      "gameBytes": 803124,
+      "lodBytes": 8629,
       "attachment": false
     }
   ]

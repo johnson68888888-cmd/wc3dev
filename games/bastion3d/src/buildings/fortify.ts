@@ -4,7 +4,18 @@ import * as THREE from 'three/webgpu';
 import { CITY_PARTS, CITY_WIDTH } from '../data/building-study.ts';
 import { buildingGeometry, type DetailLevels } from './building-lod.ts';
 
-type Mount = (typeof CITY_PARTS)[keyof typeof CITY_PARTS];
+type Mount = {
+  x: number;
+  z: number;
+  radius: number;
+  cut: number;
+  scale: number;
+  out: number;
+  base: number;
+  offset: number;
+  single?: boolean;
+  ceiling?: number;
+};
 
 function mount(source: THREE.BufferGeometry, vertices: number[], spec: Mount): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
@@ -17,7 +28,7 @@ function mount(source: THREE.BufferGeometry, vertices: number[], spec: Mount): T
   }
   const p = geo.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
-    const side = Math.sign(p.getX(i));
+    const side = spec.single ? 1 : Math.sign(p.getX(i));
     p.setXYZ(
       i,
       (p.getX(i) - side * spec.x) * spec.scale + side * spec.out,
@@ -25,6 +36,9 @@ function mount(source: THREE.BufferGeometry, vertices: number[], spec: Mount): T
       (p.getZ(i) - spec.z) * spec.scale + spec.offset,
     );
   }
+  return geo;
+}
+function cityScale(geo: THREE.BufferGeometry) {
   const k = CITY_WIDTH / 5;
   return geo.scale(k, k, k);
 }
@@ -35,12 +49,26 @@ export function cityPart(
   lod: DetailLevels,
 ): ReturnType<typeof buildingGeometry> {
   const spec = key === 'cc2' ? CITY_PARTS.towers : CITY_PARTS.crown;
+  return upgradeSection(source, lod, spec, true);
+}
+export function upgradeSection(
+  source: THREE.BufferGeometry,
+  lod: DetailLevels,
+  spec: Mount,
+  city = false,
+): ReturnType<typeof buildingGeometry> {
   const p = source.getAttribute('position');
   const selected = new Uint8Array(p.count);
   for (let i = 0; i < p.count; i++) {
-    const dx = Math.abs(p.getX(i)) - spec.x;
+    const dx = (spec.single ? p.getX(i) : Math.abs(p.getX(i))) - spec.x;
     const dz = p.getZ(i) - spec.z;
-    if (p.getY(i) >= spec.cut && Math.abs(dx) <= spec.radius && Math.abs(dz) <= spec.radius) selected[i] = 1;
+    if (
+      p.getY(i) >= spec.cut &&
+      p.getY(i) <= (spec.ceiling ?? Number.POSITIVE_INFINITY) &&
+      Math.abs(dx) <= spec.radius &&
+      Math.abs(dz) <= spec.radius
+    )
+      selected[i] = 1;
   }
   const vertices: number[] = [];
   const remap = new Int32Array(p.count).fill(-1);
@@ -60,6 +88,7 @@ export function cityPart(
   const low = cut(lod.low);
   const shadow = cut(lod.shadow);
   const geo = mount(source, vertices, spec);
+  if (city) cityScale(geo);
   geo.setIndex(new THREE.BufferAttribute(high, 1));
   return buildingGeometry(geo, { low, shadow });
 }

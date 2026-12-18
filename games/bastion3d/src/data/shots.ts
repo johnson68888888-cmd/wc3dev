@@ -15,13 +15,30 @@ export const SHOTS = {
   boltY: 2.1,
   boltOut: 1.3,
   stone: { spd: 20, scale: 3.2, arc: 7, noise: 1.5, rock: true },
+  shoreArc: 1.65,
   stoneY: 2.8,
   idleScan: 0.15,
 } as const;
 
-// Seconds from acquiring the bearing until the throwing cup releases its load.
+// Mount offsets from the centre of the footprint, in metres. Draw time is part of the attack interval.
+// Fit the rotating carriage inside the beacon rail even at the end of recoil.
+const gunScale = 0.86;
+export const COAST_GUN = {
+  x: 0.76,
+  z: 0.21,
+  deck: 2.16,
+  scale: gunScale,
+  out: 0.98 * gunScale,
+  bore: 1.16 * gunScale,
+  draw: 0.32,
+  kick: 0.075,
+};
+export const TOWER_COURSE = 0.65;
+export const towerLift = (level: number): number => Math.min(2, Math.max(0, level - 1)) * TOWER_COURSE;
+export const BOLT_LIFT = 0.48;
+export const FIRE_SCALE = 1.21;
 export const CATAPULT_DRAW = 0.64;
 export const catapultMount = (burning: boolean): { y: number; z: number; angle: number; length: number } =>
   burning ? burningMount : timberMount;
-const burningMount = { y: 1.12, z: -0.27, angle: 0.83, length: 1.41 };
+const burningMount = { y: 1.12 * FIRE_SCALE, z: -0.27 * FIRE_SCALE, angle: 0.83, length: 1.41 * FIRE_SCALE };
 const timberMount = { y: 2.47, z: 0.4, angle: 1.36, length: 1.52 };

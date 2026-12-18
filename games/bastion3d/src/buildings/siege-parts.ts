@@ -1,7 +1,7 @@
 // Split the Tripo meshes in their local axle frames, preserving detail indices and the shadow proxy.
 import type { ModelPart } from '@wc3dev/render';
 import type { BufferGeometry } from 'three/webgpu';
-import { catapultMount } from '../data/shots.ts';
+import { catapultMount, FIRE_SCALE } from '../data/shots.ts';
 import { buildingGeometry, type DetailLevels } from './building-lod.ts';
 
 export const siegeKeys = ['catapult', 'catapult2'].flatMap((k) => [`${k}Bed`, `${k}Frame`, `${k}Arm`, `${k}Load`]);
@@ -42,6 +42,7 @@ export function splitEngine(
   for (const [i, name] of ['Bed', 'Frame', 'Arm', 'Load'].entries()) {
     if (!hi[i].length) continue;
     const geo = g.clone().setIndex(Array.from(hi[i]));
+    if (fire) geo.scale(FIRE_SCALE, FIRE_SCALE, FIRE_SCALE);
     if (i >= 2) geo.translate(0, -mount.y, -mount.z);
     models.set(key + name, [{ ...buildingGeometry(geo, { low: low[i], shadow: shadow[i] }), mat }]);
   }

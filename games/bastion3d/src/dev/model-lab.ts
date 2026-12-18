@@ -15,6 +15,7 @@ import { groundY } from '../world/heights.ts';
 import { engage, placeExhibits } from './model-lab-fixture.ts';
 import { labControls } from './model-lab-view.ts';
 
+const samples: Mesh[] = [];
 async function reset(siege?: number) {
   await startGame(1, { ...DEFAULT_MAP, trees: 'sparse', fog: 'off' });
   command({ t: 'deputy', on: false });
@@ -23,11 +24,14 @@ async function reset(siege?: number) {
   sel.bs.clear();
   sel.z = null;
   placeExhibits(siege);
+  for (const sample of samples) sample.visible = siege === undefined;
   // The lab inserts sites after map generation, so clear their sightlines in the preview only.
-  if (siege === undefined)
-    for (const t of standing.values())
-      if (EXHIBITS.some((a) => 'site' in a && Math.hypot(t.x - a.x, t.z - a.z) < 4.6))
-        for (const cell of t.cells) hideInstance(cell, t.id);
+  for (const t of standing.values())
+    if (
+      (Math.abs(t.x) < 26 && t.z > 10 && t.z < 36) ||
+      EXHIBITS.some((a) => 'site' in a && Math.hypot(t.x - a.x, t.z - a.z) < 4.6)
+    )
+      for (const cell of t.cells) hideInstance(cell, t.id);
 }
 export async function openLab(): Promise<void> {
   PREFS.hints = false;
@@ -43,6 +47,7 @@ export async function openLab(): Promise<void> {
       const mesh = new Mesh(geo, mat);
       mesh.rotation.y = -Math.PI / 2;
       mesh.position.set(x, groundY(x, row.z), row.z);
+      samples.push(mesh);
       scene.add(mesh);
     });
   // Let the live scene instantiate the landmarks before exposing the controls.

@@ -20,8 +20,15 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { FOUNTAIN } from '../data/building-flow.ts';
-import { BUILDING_ASSETS, STUDY_SPARKS as S, STUDY_LIGHTS, type StudyEmitter } from '../data/building-study.ts';
+import {
+  BUILDING_ASSETS,
+  MILL_VENTS,
+  STUDY_SPARKS as S,
+  STUDY_LIGHTS,
+  type StudyEmitter,
+} from '../data/building-study.ts';
 import { CAMP_LIGHTS, LANDMARK_LIGHTS } from '../data/landmark-fx.ts';
+import { towerLift } from '../data/shots.ts';
 import { inView } from '../render/in-view.ts';
 import { camera, scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
@@ -150,13 +157,16 @@ function moved(at: THREE.InstancedBufferAttribute, n: number, x: number, y: numb
 
 function emitters(building: Building) {
   return building.alive && building.done && building.seen && inView(building.x, building.z, building.def.w + 4)
-    ? STUDY_LIGHTS[building.def.key]
+    ? building.def.key === 'saw' && building.lv > 1
+      ? MILL_VENTS[building.lv - 2]
+      : STUDY_LIGHTS[building.def.key]
     : undefined;
 }
 
 type ViewOf = (b: Building) => { top: THREE.Group | null } | undefined;
 const shift = new THREE.Vector3();
 function anchorOffset(building: Building, f: StudyEmitter, view: ViewOf): THREE.Vector3 {
+  if (building.def.key === 'tower') return shift.set(0, towerLift(building.lv), 0);
   if (f !== STUDY_LIGHTS.ballista?.[0]) return shift.set(0, 0, 0);
   const top = view(building)?.top;
   if (!top) return shift.set(0, 0, 0);
@@ -175,7 +185,7 @@ function landmarks(b: ReturnType<typeof batch>): void {
   const sites = LAYER.doc?.sites;
   if (!sites) return;
   for (let i = 0; i < sites.length; i++) {
-    const key = sites[i].kind;
+    const key = sites[i].appearance ?? sites[i].kind;
     if (key !== 'shrine' && key !== 'beacon' && key !== 'cache') continue;
     if (key === 'cache' && G.scn.own[i]) continue;
     const { x, z } = LAYER.sites[i];

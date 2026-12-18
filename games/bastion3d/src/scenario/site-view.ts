@@ -3,7 +3,7 @@
 import { ModelInstances, type ModelSlot, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { modelParts, modelTop } from '../buildings/building-models.ts';
-import { BEACON_FIRE } from '../data/building-flow.ts';
+import { BEACON_FIRE, CAMPFIRE } from '../data/building-flow.ts';
 import { LANDMARK_FINISH } from '../data/building-study.ts';
 import { MAP_LOOK, MAP_SITE, type MapLayer } from '../data/map-layer.ts';
 import { CAMP_LOOK } from '../data/view.ts';
@@ -25,7 +25,7 @@ const L = MAP_LOOK.label;
 const sample = new SiteLabel(MAP_SITE.mine.name);
 scene.add(sample);
 // Attach all variants before warmUp. A close camera can reveal an off-screen map objective mid-battle.
-const catalog = new Map(Object.keys(LANDMARK_FINISH).map((key) => [key, modelParts(key)] as const));
+const catalog = new Map([...Object.keys(LANDMARK_FINISH), 'brazier'].map((key) => [key, modelParts(key)] as const));
 const models = new ModelInstances(catalog, { capacity: CAMP_LOOK.capacity, shadowLayer: SHADOW_LAYER });
 scene.add(models.group);
 const root = new THREE.Group();
@@ -42,6 +42,10 @@ let shown: Shown[] = [];
 let builtVer = -1;
 let builtDoc: MapLayer | null = null;
 
+function appearance(d: MapLayer['sites'][number]) {
+  if (d.appearance === 'campfire') return 'brazier';
+  return d.appearance ?? (d.kind === 'tower' ? 'ruin' : d.kind);
+}
 /** Drops the old landmarks and places the current map's. */
 function rebuild(): void {
   builtVer = LAYOUT.mapVer;
@@ -58,7 +62,8 @@ function rebuild(): void {
   doc?.sites.forEach((d, k) => {
     const p = LAYER.sites[k];
     const y = groundY(p.x, p.z);
-    const key = d.kind === 'tower' ? 'ruin' : d.kind;
+    const fire = d.appearance === 'campfire';
+    const key = appearance(d);
     const slot = models.add(key);
     const pose = new THREE.Matrix4().setPosition(p.x, y, p.z);
     models.set(slot, pose);
@@ -66,9 +71,10 @@ function rebuild(): void {
     const label = new SiteLabel(siteName(k));
     label.position.set(p.x, y, p.z);
     root.add(label);
-    const flame = d.kind === 'beacon' ? addFlame(root, p.x, y + BEACON_FIRE.height, p.z, BEACON_FIRE.size) : undefined;
-    if (flame) flame.spread = BEACON_FIRE.spread;
-    const top = y + Math.max(modelTop(key), flame ? BEACON_FIRE.height + L.flame : 0);
+    const mount = fire ? CAMPFIRE : d.kind === 'beacon' ? BEACON_FIRE : undefined;
+    const flame = mount ? addFlame(root, p.x, y + mount.height, p.z, mount.size) : undefined;
+    if (flame && mount) flame.spread = mount.spread;
+    const top = y + Math.max(modelTop(key), mount ? mount.height + L.flame : 0);
     shown.push({ slot, label, top, cache: d.kind === 'cache', flame });
   });
 }

@@ -29,10 +29,10 @@ export function decodeLevels(bytes: ArrayBuffer): DetailLevels {
 }
 
 // Give both halves of the turret a narrow overlapping skirt. Retain UVs and local coordinates for the sapphire.
-function section(geo: THREE.BufferGeometry, indices: Uint32Array, top: boolean) {
+function section(geo: THREE.BufferGeometry, indices: Uint32Array, top: boolean, y: number) {
   const pos = geo.getAttribute('position');
   const result: number[] = [];
-  const y = BUILDING_FX.turret.split;
+
   for (let i = 0; i < indices.length; i += 3) {
     const a = pos.getY(indices[i]);
     const b = pos.getY(indices[i + 1]);
@@ -48,9 +48,11 @@ export function buildingGeometry(
   source: THREE.BufferGeometry,
   lod: DetailLevels,
   top?: boolean,
+  y: number = BUILDING_FX.turret.split,
 ): { geo: THREE.BufferGeometry; shadow: THREE.BufferGeometry } {
   const geo = top === undefined ? source : source.clone();
-  const index = (ids: Uint32Array) => new THREE.BufferAttribute(top === undefined ? ids : section(source, ids, top), 1);
+  const index = (ids: Uint32Array) =>
+    new THREE.BufferAttribute(top === undefined ? ids : section(source, ids, top, y), 1);
   const high = index(Uint32Array.from(source.getIndex()?.array ?? []));
   const low = index(lod.low);
   const shadow = new THREE.BufferGeometry()
@@ -58,7 +60,6 @@ export function buildingGeometry(
     .setIndex(index(lod.shadow));
   if (top !== undefined) {
     const pos = geo.getAttribute('position');
-    const y = BUILDING_FX.turret.split;
     for (let i = 0; i < pos.count; i++)
       pos.setY(i, top ? Math.max(pos.getY(i), y - 0.03) : Math.min(pos.getY(i), y + 0.03));
   }

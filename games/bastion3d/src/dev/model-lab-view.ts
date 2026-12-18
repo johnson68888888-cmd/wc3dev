@@ -103,7 +103,10 @@ export function labControls(reset: (siege?: number) => Promise<void>, engage: (s
   button(tools, '半速', () => speed(0.5));
   function stage(fight: boolean) {
     const current = EXHIBITS[orbit.index];
-    const siege = fight && 'building' in current && current.building === 'catapult';
+    const siege =
+      fight &&
+      'building' in current &&
+      (current.building === 'catapult' || current.building === 'dock' || current.building === 'tower');
     const duel = EXHIBITS.findIndex((a) => 'overview' in a && a.overview === 'duel');
     return { site: siege ? current.x : undefined, index: fight && !siege && duel >= 0 ? duel : orbit.index };
   }

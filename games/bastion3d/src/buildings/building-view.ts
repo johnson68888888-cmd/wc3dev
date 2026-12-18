@@ -1,12 +1,14 @@
 // Building view: one model per live building, following sim state (construction, turret, fire, repairs).
-import { angDiff, lerpAngle } from '@wc3dev/core';
+
 import { jet, ModelInstances, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
+import { garrisonPerch, perchScale } from '../data/garrison-slots.ts';
 import { HORDE_ART } from '../data/horde-art.ts';
 import { BUILDING_FX, DAMAGE_FX } from '../data/view.ts';
+import { UNIT_VIEW } from '../data/view-units.ts';
 import { addFlame, removeFlame } from '../fire/flames.ts';
 import { hpPush } from '../fx/bars.ts';
 import { FX, fxDust, fxSparks, R } from '../fx/particles.ts';
@@ -27,6 +29,7 @@ import { bedKey, detachEngine, placeEngine } from './siege-view.ts';
 import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
 import { type BuildingView, placePod, siteProp, waveFlags } from './site-props.ts';
 import { fortSite, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
+import { aimTurret, installTurret, turretHeight, turretRest } from './turret-view.ts';
 import { wallsView } from './wall-models.ts';
 
 const views = new Map<Building, BuildingView>();
@@ -49,7 +52,7 @@ if (BUILDING_ASSETS) onDetail(buildingDetail);
 const _m = new THREE.Matrix4();
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const seen = { ver: -1, terrVer: -1, mapVer: -1 };
-const { turret: TURRET, repairSparks: SPARKS } = BUILDING_FX;
+const { repairSparks: SPARKS } = BUILDING_FX;
 const modelKey = (b: Building): string => b.st.model ?? b.def.key;
 function addFlames(v: BuildingView, key: string): void {
   for (const f of FLAME_MOUNTS[key] ?? []) addFlame(v.group, f.x, f.y, f.z, f.s, f.lit);
@@ -76,12 +79,7 @@ function create(b: Building): BuildingView {
   v.group.position.set(b.x, v.y, b.z);
   if (b.def.key === 'gate' && b.def.w === 1) v.group.rotation.y = Math.PI / 2;
   scene.add(v.group);
-  if (b.def.key === 'ballista') {
-    v.top = new THREE.Group();
-    v.top.position.y = TURRET.y;
-    v.group.add(v.top);
-    v.topSlot = models.add('ballistaTop');
-  }
+  installTurret(v);
   if (b.done) addFlames(v, b.def.key);
   views.set(b, v);
   return v;
@@ -96,6 +94,7 @@ function swapModel(b: Building, v: BuildingView): void {
     c.removeFromParent();
     release(c); // flames' per-mesh GPU state
   }
+  installTurret(v);
   v.fire = null;
   v.placed = false;
   addFlames(v, b.def.key);
@@ -158,9 +157,7 @@ function reground(): void {
 function idle(b: Building, v: BuildingView): boolean {
   if (v.site || v.fire || b.rep > 0 || b.hp < b.mhp * BLD_RULES.ignite) return false;
   if (v.engine) return b.castAt === undefined && G.time - b.shotT > 1.4;
-  if (!v.top) return true;
-  if (G.time - b.shotT < 1 / TURRET.recoilBack) return false;
-  return v.top.position.y === TURRET.y && Math.abs(angDiff(v.top.rotation.y, b.aimYaw)) < TURRET.still;
+  return turretRest(b, v);
 }
 function growOrVent(b: Building, v: BuildingView, dt: number): boolean {
   if (v.growing) {
@@ -240,10 +237,7 @@ function viewOne(b: Building, v: BuildingView, dt: number): void {
     if (R() < dt * d.rate) fxDust(b.x + (R() - 0.5) * def.w, b.z + (R() - 0.5) * def.w, 1, d.spd, d.size);
     return;
   }
-  if (v.top) {
-    v.top.rotation.y = lerpAngle(v.top.rotation.y, b.aimYaw, Math.min(1, dt * TURRET.aim));
-    v.top.position.y = TURRET.y - TURRET.recoil * Math.max(0, 1 - (G.time - b.shotT) * TURRET.recoilBack);
-  }
+  aimTurret(b, v, dt);
   const f = b.hp / b.mhp;
   if (v.fire && f > DAMAGE_FX.douse) {
     removeFlame(v.fire);
@@ -278,7 +272,12 @@ function barBase(b: Building): number {
   if (!b.done && isHordeModel(b.def.key)) return g + b.def.w * 0.68 * cocoonScale(b.prog);
   if (!b.done) return siteCut(modelTop(b.def.key), g, b.prog) + BUILDING_FX.site.above;
   const top = modelTop(modelKey(b));
-  return g + (b.def.key === 'ballista' ? Math.max(top, TURRET.y + modelTop('ballistaTop')) : top);
+  let height = turretHeight(b, top);
+  for (let i = 0; i < b.garN; i++) {
+    const p = garrisonPerch(b.def.key, i, b.lv);
+    height = Math.max(height, p.y + UNIT_VIEW.barY * perchScale(b.def.key));
+  }
+  return g + height;
 }
 export function bRenderBars(): void {
   const bar = BUILDING_FX.bar;

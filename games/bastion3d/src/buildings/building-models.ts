@@ -5,6 +5,7 @@ import { type ModelPart, mergeLayers } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { CITY_SCALE } from '../data/building-study.ts';
 import { type TISSUE, TISSUE_NAMES } from '../data/horde-art.ts';
+import { FIRE_SCALE } from '../data/shots.ts';
 import { HORDE_MAT, M, SURF_LAYER, SURF_MAT } from '../render/materials.ts';
 import { LAYER_ATTR } from '../render/tri-mat.ts';
 import { ALTAR_BRAZIER } from './altar-model.ts';
@@ -71,7 +72,7 @@ const MODEL_CACHE = new Map(studyModels);
 /** Every model key: building keys, level models and the ballista turret. */
 export const MODEL_KEYS: readonly string[] = [
   ...Object.keys(MODELS),
-  ...['cc2', 'cc3', 'house2', 'catapult2', ...siegeKeys].filter((k) => studyModels.has(k)),
+  ...['gun', 'cc2', 'cc3', 'house2', 'catapult2', ...siegeKeys].filter((k) => studyModels.has(k)),
 ];
 /** Merged parts of model `key`, built once (shared geometry); every triplanar surface is one part (`SURF_MAT`).
  *  `build`: a recipe from outside MODELS (map landmarks), cached under its own key. */
@@ -106,6 +107,7 @@ export function modelTop(key: string): number {
       geo.computeBoundingBox();
       top = Math.max(top, (geo.boundingBox as THREE.Box3).max.y);
     }
+    if (key === 'catapult2' && studyModels.size) top *= FIRE_SCALE;
     TOP_CACHE.set(key, top);
   }
   return top;

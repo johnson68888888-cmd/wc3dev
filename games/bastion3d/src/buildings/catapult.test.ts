@@ -1,15 +1,17 @@
 // Catapult: long-range splash stones, no shots at zombies inside its minimum range, built by command.
 import { expect, test } from 'vitest';
 import { BDEF } from '../data/buildings.ts';
-import { CATAPULT_DRAW, catapultMount } from '../data/shots.ts';
+import { CATAPULT_DRAW, catapultMount, COAST_GUN as gun, SHOTS } from '../data/shots.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { findSpot, freeNear, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, sight, wallet } from '../sim/game-state.ts';
 import { P } from '../units/projectiles.ts';
+import { groundY } from '../world/heights.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { BLD, placeBuilding } from './buildings.ts';
+import { setLevel } from './upgrade.ts';
 
 const C = BDEF.catapult;
 const full = ZT[ZTYPE.walker].hp;
@@ -70,4 +72,26 @@ test('catapult aims before releasing one stone from the raised arm', () => {
   const m = catapultMount(false);
   expect(P.sx[0]).toBeCloseTo(b.x + Math.sin(b.aimYaw) * m.z);
   expect(P.sz[0]).toBeCloseTo(b.z + Math.cos(b.aimYaw) * m.z);
+});
+
+test('coastal battery traverses before firing from the elevated muzzle, then damages its target', () => {
+  freshGame(true);
+  const b = placeBuilding('dock', 0, AT, true);
+  setLevel(b, 2);
+  const i = walkerAt(6, 8);
+  expect(runSim(0.5, () => P.n > 0)).toBe(false);
+  setLevel(b, 3);
+  expect(runSim(1, () => b.castAt !== undefined)).toBe(true);
+  const release = b.castAt ?? 0;
+  expect(P.n).toBe(0);
+  expect(runSim(1, () => P.n === 1)).toBe(true);
+  expect(b.shotT).toBeCloseTo(release, 1);
+  expect(P.arc[0]).toBeCloseTo(SHOTS.shoreArc);
+  const yaw = Math.atan2(Z.x[i] - b.x - gun.x, Z.z[i] - b.z - gun.z);
+  expect(b.aimYaw).toBeCloseTo(yaw);
+  expect(P.sx[0]).toBeCloseTo(b.x + gun.x + gun.out * Math.sin(yaw));
+  expect(P.sz[0]).toBeCloseTo(b.z + gun.z + gun.out * Math.cos(yaw));
+  expect(P.sy[0]).toBeCloseTo(groundY(P.sx[0], P.sz[0]) + gun.deck + gun.bore);
+  expect(Z.hp[i]).toBe(full);
+  expect(runSim(2, () => Z.hp[i] < full)).toBe(true);
 });
