@@ -15,7 +15,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { popUsed } from '../units/units.ts';
 import { ZS } from '../zombies/zombies.ts';
-import { focusGame, setSpeed, toggleSound } from './actions.ts';
+import { callWave, focusGame, setSpeed, toggleSound } from './actions.ts';
 import { resFlash } from './deny.ts';
 import { DeputyBar } from './deputy-bar.tsx';
 import { mmss } from './format.ts';
@@ -152,6 +152,27 @@ function WavePlaque(): JSX.Element {
   );
 }
 
+/** Always-available early-wave trigger hanging cleanly below the central wave plaque. */
+function CallWaveTab(): JSX.Element | null {
+  if (!G.founded || G.over || SESSION.replay || G.wave >= G.rules.waves) return null;
+  const left = Math.max(0, G.nextWave - G.time);
+  return (
+    <button
+      type="button"
+      id="b-call-wave"
+      class="bev call-wave-tab"
+      data-act="callWave"
+      onClick={then(callWave)}
+      {...tipHandlers(
+        tipOf('提前来袭', hotkey('callWave'), () => [`立即召唤下一波尸潮（剩余 ${mmss(Math.ceil(left))}）`]),
+      )}
+    >
+      <Icon name="callWave" />
+      <span>提前来袭</span>
+    </button>
+  );
+}
+
 function Controls(): JSX.Element {
   // reading a signal (fullscreenOn) makes @preact/signals skip this component when only its parent re-renders; the
   // speed and sound marks read plain state, so it follows the HUD refresh itself
@@ -239,6 +260,7 @@ export function TopBar(): JSX.Element {
         <Resources />
       </div>
       <WavePlaque />
+      <CallWaveTab />
       <div class="top-right">
         {G.founded && <DeputyBar />}
         <Controls />

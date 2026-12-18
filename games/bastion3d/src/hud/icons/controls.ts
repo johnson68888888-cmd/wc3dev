@@ -3,6 +3,7 @@ import { type Glyph, o } from './glyph.ts';
 
 const speaker = 'M3 10 H7 L13 5 V21 L7 16 H3 Z';
 export const CONTROL_ICON = {
+  alert: { d: `M12 4 H14 L13.5 15 H12.5 Z ${o(13, 20, 1.4)}`, f: `M12 4 H14 L13.5 15 H12.5 Z ${o(13, 20, 1.4)}` },
   pause: { d: 'M8 5 H10 V21 H8 Z M16 5 H18 V21 H16 Z', f: 'M9 5 V21 M17 5 V21' },
   watch: { d: `M2 13 Q13 -2 24 13 Q13 28 2 13 Z ${o(13, 13, 4)}`, f: o(13, 13, 4) },
   sound: { d: `${speaker} M17 9 Q21 13 17 17 M20 6 Q27 13 20 20`, f: speaker },

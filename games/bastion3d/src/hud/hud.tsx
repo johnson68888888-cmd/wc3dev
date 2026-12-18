@@ -11,6 +11,7 @@ import { GameMenu } from './game-menu.tsx';
 import { HeroDock } from './hero-dock.tsx';
 import { Hint } from './hint.tsx';
 import { MapLoadingScreen } from './map-loading.tsx';
+import { MiniOps } from './mini-ops.tsx';
 import { MsgLog } from './msg-log.tsx';
 import { BossBar, FoundBaseBanner, LootBanner, SelBox, StreakBadge } from './overlays.tsx';
 import { ReclaimButton } from './reclaim-button.tsx';
@@ -47,6 +48,7 @@ function Hud(): JSX.Element {
       <ReclaimButton />
       <div id="console" class="hud frame">
         <div class="mini-wrap well">
+          <MiniOps />
           <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />
         </div>
         <SelPanel />

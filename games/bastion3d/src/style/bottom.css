@@ -10,11 +10,20 @@
   pointer-events: none;
   width: min(640px, 90vw);
 }
+#hud:has(#b-call-wave) #msgs {
+  top: 184px;
+}
 #hud:has(#bossbar:not([hidden])) #msgs {
   top: 244px;
 }
 #hud:has(#bossbar .other-boss) #msgs {
   top: 278px;
+}
+#hud:has(#b-call-wave):has(#bossbar:not([hidden])) #msgs {
+  top: 266px;
+}
+#hud:has(#b-call-wave):has(#bossbar .other-boss) #msgs {
+  top: 300px;
 }
 .msg {
   padding: 5px 24px;
@@ -203,6 +212,37 @@
   /* below 1 so Chromium does not promote the canvas to an underlay plane, which punched a y-flipped hole of its
      size into the WebGL battlefield */
   opacity: 0.99;
+}
+#mini-ops {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 16px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#mini-ops .mops-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  font: 600 11.5px / 1 var(--f-num);
+  & .ic {
+    width: 17px;
+    height: 17px;
+  }
+  &.poor {
+    color: var(--blood);
+  }
+}
+#mini-ops .mops-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--line);
 }
 #groups {
   position: absolute;

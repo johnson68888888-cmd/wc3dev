@@ -108,6 +108,25 @@
     animation: pulse 1s infinite;
   }
 }
+#b-call-wave {
+  position: absolute;
+  left: 50%;
+  top: 150px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 11px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  border-radius: 12px;
+  & .ic {
+    width: 14px;
+    height: 14px;
+  }
+}
 @keyframes pulse {
   50% {
     box-shadow:
@@ -165,6 +184,9 @@
     inset 0 1px 0 rgb(255 180 160 / 0.14);
   backdrop-filter: blur(8px);
   text-align: center;
+}
+#hud:has(#b-call-wave) #bossbar {
+  top: 184px;
 }
 #bossbar .other-boss {
   display: grid;
