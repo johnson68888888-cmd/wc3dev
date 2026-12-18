@@ -44,6 +44,30 @@ level is recognizable in silhouette with trim, glow and team tint hidden. Avoid 
 Compare all levels together, with identical camera, lighting and scale. Check high and low meshes, shadows,
 construction, garrison mounts, weapon pivots, damage and rebuild. Keep the base fixed when moving parts turn.
 
+### Function and fit
+
+Before generating an upgrade, mark the load-bearing faces, entrances, walkways, work areas, crew positions
+and swept volume of moving parts on the base model. Specify the attachment's dimensions, contact plane,
+material and purpose in the Tripo prompt. Generate the missing part alone. Reject a whole unrelated building
+used as a prop, including any stray doors, flags, roofs or duplicate foundations. Extra height must come
+from a useful structure. Check the joints from above, from water level and from both sides.
+
+For example, support a fishing port's gun on a braced quay with space for the crew. Keep the landing and
+beacon readable. Sweep the barrel through a full turn and check recoil, smoke, release and the projectile
+against the lamp, rigging, deck and nearby buildings. Check that the unarmed level still reads as a port.
+
+### Occupied buildings
+
+Reserve the full playable deck before adding decoration. On arrow towers keep the roof open and reinforce
+the shaft below the platform. No roof, spire or ornament may occupy a soldier's standing or aiming space.
+Derive feet, idle and attack poses, weapon origins and building shots from the same per-level deck height.
+Keep the ground entrance fixed. A unit must remain visible as itself when it enters a slot.
+
+At every level capture the empty and fully occupied building from the same camera. Include bonus slots.
+Check the rear row, feet, muzzle clearance over the parapet and aim to every side. Exercise entry, fire,
+upgrade while occupied and release. Check for clipping, hovering and stray effects at both mesh details.
+Reject any upgrade that hides a usable slot or relies on hiding the occupant to make room.
+
 ## 4. Material response
 
 Turn the camera under the same daylight and night lighting. Check dry and wet surfaces where applicable.
@@ -85,6 +109,7 @@ Record the following in the task report. Mark inapplicable items explicitly. Fla
       Include gems, flames, streams, spray, ripples, joints, weapons, doors, turrets and garrison points.
 - [ ] Check orientation, scale, grounding, materials, clipping, motion and contact under the game lights.
 - [ ] Compare base and upgraded silhouettes, attachments, name clearance, fog and ownership where applicable.
+- [ ] Compare empty and full garrisons per level. Check all posts and the complete weapon sweep.
 - [ ] Inspect named variants on their actual maps. Match the displayed name, model, effects and used state.
       A healing campfire needs a visible fire even when it shares a shrine's gameplay. Check unlocks too.
       A new ranged attack needs a visible weapon, a working pivot and a matching launch point.
