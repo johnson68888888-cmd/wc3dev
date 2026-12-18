@@ -1,6 +1,6 @@
 // 3D garrison perch mounts per building key (building-local metres + idle watch yaw), shared by garrison.ts
 // (projectile muzzle origin) and garrison-view.ts (rendering visible soldiers integrated on the building).
-import { CITY_SCALE, CITY_WIDTH, UPPER_KEEP } from './building-study.ts';
+import { CITY_SCALE } from './building-study.ts';
 import type { BuildingKey } from './buildings.ts';
 import { GARRISON } from './units.ts';
 
@@ -35,28 +35,15 @@ const GARRISON_PERCHES: Partial<Record<BuildingKey, readonly GarrisonPerch[]>> =
   ],
 };
 
-// The inner keep faces the rear. Its four watch posts follow the same half-turn and uniform scale.
-const decks = (['cc2', 'cc3'] as const).map((key) => {
-  const { width, base, z } = UPPER_KEEP[key];
-  const scale = width / CITY_WIDTH;
-  const inner = (GARRISON_PERCHES.cc ?? []).map((p) => ({
-    x: -p.x * scale,
-    y: base + p.y * scale,
-    z: z - p.z * scale,
-    yaw: p.yaw + Math.PI,
-  }));
-  const front = [-1, 1].map((sign) => ({
-    x: sign * (key === 'cc2' ? 0.5 : 0.41),
-    y: key === 'cc2' ? 1.78 : 1.91,
-    z: key === 'cc2' ? 1.5 : 1.46,
-    yaw: sign * 0.2,
-  }));
-  const sides = [-1, 1].map((sign) => ({ x: sign * 1.7, y: 1.55, z: 0, yaw: (sign * Math.PI) / 2 }));
-  return [...inner, ...front, ...sides];
-});
+// Upgrades open two gatehouse posts and then the rear walk. Keep the corner guards in place.
+const decks = [
+  ...(GARRISON_PERCHES.cc ?? []),
+  ...[-1, 1].map((sign) => ({ x: sign * 0.5, y: 2.36, z: 1.55, yaw: sign * 0.25 })),
+  ...[-1, 1].map((sign) => ({ x: sign * 0.53, y: 2.36, z: -1.74, yaw: sign * 2.9 })),
+];
 /** Soldier perch `slot` on building `key` (falls back cleanly if a custom building adds more slots). */
 export function garrisonPerch(key: BuildingKey, slot: number, level = 1): GarrisonPerch {
-  if (key === 'cc' && level > 1) return decks[level - 2]?.[slot] ?? DEFAULT_PERCH;
+  if (key === 'cc' && level > 1) return decks[slot] ?? DEFAULT_PERCH;
   const list = GARRISON_PERCHES[key];
   return list?.[slot] ?? list?.[0] ?? DEFAULT_PERCH;
 }

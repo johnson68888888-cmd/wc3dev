@@ -1,41 +1,76 @@
-// Reuse the Tripo keep and the citadel's central spire, with the same geometry in game and in the lab.
+// Cut the twin turrets and spire out of the existing Tripo assets once, before instancing.
 import type { ModelPart } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { CITY_WIDTH, UPPER_KEEP } from '../data/building-study.ts';
-import { buildingGeometry, reducedIndices } from './building-lod.ts';
+import { CITY_PARTS, CITY_WIDTH } from '../data/building-study.ts';
+import { buildingGeometry, type DetailLevels } from './building-lod.ts';
 
-function spire(source: THREE.BufferGeometry, indices: ArrayLike<number>): Uint32Array {
-  const p = source.getAttribute('position');
-  const { cut, radius } = UPPER_KEEP.crown;
-  const ids: number[] = [];
-  const inside = (i: number) => p.getY(i) > cut && Math.abs(p.getX(i)) < radius && Math.abs(p.getZ(i)) < radius;
-  for (let i = 0; i < indices.length; i += 3) {
-    const a = indices[i];
-    const b = indices[i + 1];
-    const c = indices[i + 2];
-    if (inside(a) || inside(b) || inside(c)) ids.push(a, b, c);
+type Mount = (typeof CITY_PARTS)[keyof typeof CITY_PARTS];
+
+function mount(source: THREE.BufferGeometry, vertices: number[], spec: Mount): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry();
+  for (const name of Object.keys(source.attributes)) {
+    const attr = source.getAttribute(name);
+    const buf = new THREE.BufferAttribute(new Float32Array(vertices.length * attr.itemSize), attr.itemSize);
+    for (let i = 0; i < vertices.length; i++)
+      for (let j = 0; j < attr.itemSize; j++) buf.setComponent(i, j, attr.getComponent(vertices[i], j));
+    geo.setAttribute(name, buf);
   }
-  return Uint32Array.from(ids);
+  const p = geo.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const side = Math.sign(p.getX(i));
+    p.setXYZ(
+      i,
+      (p.getX(i) - side * spec.x) * spec.scale + side * spec.out,
+      (p.getY(i) - spec.cut) * spec.scale + spec.base,
+      (p.getZ(i) - spec.z) * spec.scale + spec.offset,
+    );
+  }
+  const k = CITY_WIDTH / 5;
+  return geo.scale(k, k, k);
 }
 
-export function fortify(models: Map<string, ModelPart[]>): void {
-  const keep = models.get('cc')?.[0];
-  const citadel = models.get('cc3')?.[0];
-  if (!keep?.shadow || !citadel?.shadow) return;
-  for (const key of ['cc2', 'cc3'] as const) {
-    const { width, base, z } = UPPER_KEEP[key];
-    const scale = width / CITY_WIDTH;
-    const geo = keep.geo.clone().scale(scale, scale, scale).rotateY(Math.PI).translate(0, base, z);
-    const low = reducedIndices(keep.geo);
-    const shadow = Uint32Array.from(keep.shadow.index?.array ?? []);
-
-    models.get(key)?.push({ ...buildingGeometry(geo, { low, shadow }), mat: keep.mat });
+export function cityPart(
+  key: 'cc2' | 'cc3',
+  source: THREE.BufferGeometry,
+  lod: DetailLevels,
+): ReturnType<typeof buildingGeometry> {
+  const spec = key === 'cc2' ? CITY_PARTS.towers : CITY_PARTS.crown;
+  const p = source.getAttribute('position');
+  const selected = new Uint8Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    const dx = Math.abs(p.getX(i)) - spec.x;
+    const dz = p.getZ(i) - spec.z;
+    if (p.getY(i) >= spec.cut && Math.abs(dx) <= spec.radius && Math.abs(dz) <= spec.radius) selected[i] = 1;
   }
-  const { scale, lift } = UPPER_KEEP.crown;
-  const src = citadel.geo;
-  const top = src.clone().scale(scale, scale, scale).translate(0, lift, UPPER_KEEP.cc3.z);
-  top.setIndex(new THREE.BufferAttribute(spire(src, src.index?.array ?? []), 1));
-  const low = spire(src, reducedIndices(src));
-  const shadow = spire(src, citadel.shadow.index?.array ?? []);
-  models.get('cc3')?.push({ ...buildingGeometry(top, { low, shadow }), mat: citadel.mat });
+  const vertices: number[] = [];
+  const remap = new Int32Array(p.count).fill(-1);
+  const cut = (ids: ArrayLike<number>) => {
+    const kept: number[] = [];
+    for (let i = 0; i < ids.length; i += 3) {
+      if (!(selected[ids[i]] && selected[ids[i + 1]] && selected[ids[i + 2]])) continue;
+      for (let j = i; j < i + 3; j++) {
+        const v = ids[j];
+        if (remap[v] < 0) remap[v] = vertices.push(v) - 1;
+        kept.push(remap[v]);
+      }
+    }
+    return Uint32Array.from(kept);
+  };
+  const high = cut(source.index?.array ?? []);
+  const low = cut(lod.low);
+  const shadow = cut(lod.shadow);
+  const geo = mount(source, vertices, spec);
+  geo.setIndex(new THREE.BufferAttribute(high, 1));
+  return buildingGeometry(geo, { low, shadow });
+}
+
+// Share the complete command centre (including LOD, shadows and material) at every tier.
+export function assembleCity(models: Map<string, ModelPart[]>): void {
+  const base = models.get('cc');
+  const towers = models.get('cc2');
+  const crown = models.get('cc3');
+  if (!base || !towers || !crown) throw Error('Incomplete command centre assets');
+  const keep = [...base, ...towers];
+  models.set('cc2', keep);
+  models.set('cc3', [...keep, ...crown]);
 }

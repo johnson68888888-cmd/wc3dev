@@ -10,13 +10,7 @@ export function buildingDetail({ lod }: { lod: number }): void {
   for (const [geo, pair] of levels) geo.setIndex(pair[lod < 0.75 ? 1 : 0]);
 }
 
-export function reducedIndices(geo: THREE.BufferGeometry): Uint32Array {
-  const low = levels.get(geo)?.[1];
-  if (!low) throw Error('Expected an indexed building');
-  return low.array as Uint32Array;
-}
-
-interface DetailLevels {
+export interface DetailLevels {
   low: Uint32Array;
   shadow: Uint32Array;
 }

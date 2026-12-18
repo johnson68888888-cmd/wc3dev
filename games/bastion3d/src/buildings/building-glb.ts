@@ -14,7 +14,7 @@ import {
 import { UPG } from '../data/upgrades.ts';
 import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
-import { fortify } from './fortify.ts';
+import { assembleCity, cityPart } from './fortify.ts';
 
 // Cut a wider passage inside the original end piers without changing the wall contacts.
 function arch(geo: THREE.BufferGeometry): void {
@@ -43,8 +43,18 @@ function geometry(mesh: THREE.Mesh): THREE.BufferGeometry {
   return geo;
 }
 
+function isUpgrade(model: string): model is 'cc2' | 'cc3' {
+  return model === 'cc2' || model === 'cc3';
+}
+
+function component(model: string, mesh: THREE.Mesh, lod: ReturnType<typeof decodeLevels>) {
+  const geo = geometry(mesh);
+  if (model === 'gate') arch(geo);
+  if (model === 'cc') geo.scale(CITY_SCALE, CITY_SCALE, CITY_SCALE);
+  return isUpgrade(model) ? cityPart(model, geo, lod) : buildingGeometry(geo, lod);
+}
 function finishKey(model: string): BuildingKey {
-  if (model === 'cc2' || model === 'cc3') return 'cc';
+  if (isUpgrade(model)) return 'cc';
   return LANDMARK_FINISH[model as keyof typeof LANDMARK_FINISH] ?? (model as BuildingKey);
 }
 async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
@@ -75,11 +85,9 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
       const mesh = root.getObjectByProperty('isMesh', true);
       if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial))
         throw new Error(`Bad model ${key}`);
-      const geo = geometry(mesh);
-      if (model === 'gate') arch(geo);
-      if (model === 'cc') geo.scale(CITY_SCALE, CITY_SCALE, CITY_SCALE);
       const mat = buildingFinish(key, mesh.material, 0, model === 'tuft');
-      const full = buildingGeometry(geo, lod);
+      const full = component(model, mesh, lod);
+      const { geo } = full;
       let fixed = full;
       if (key === 'ballista') {
         models.set('ballistaFull', [{ ...full, mat }]);
@@ -92,7 +100,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
         models.set(row.model, [{ ...fixed, mat: buildingFinish(key, mesh.material, i + 1) }]);
     }),
   );
-  fortify(models);
+  assembleCity(models);
   return models;
 }
 export const studyModels = BUILDING_ASSETS ? await loadBuildings() : new Map<string, ModelPart[]>();
