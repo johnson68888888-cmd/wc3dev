@@ -6,7 +6,6 @@ import { MAP_CHOICES, type MapSpec } from '../data/map.ts';
 import {
   customRuleCount,
   DEFAULT_RULES,
-  estMatchMinutes,
   type GameRules,
   RULE_OPTIONS,
   RULE_PRESETS,
@@ -174,7 +173,6 @@ export function RulesPane(): JSX.Element {
       <div class="rules-top">
         <PresetStrip />
         <div class="rules-meta">
-          <span class="est-chip num">预计局时 ~{estMatchMinutes(r)} 分</span>
           <button
             type="button"
             class="bev reset-btn"
@@ -242,10 +240,6 @@ export function RulesPane(): JSX.Element {
           />
         </Card>
       </div>
-
-      <p class="rules-foot-note">
-        所有自定义规则自动保存至本机并随存档 / 回放记录；悬停左侧带虚线标签可查看每项规则的详细生效说明。
-      </p>
     </div>
   );
 }
