@@ -2209,6 +2209,78 @@
       "gameBytes": 82644,
       "lodBytes": 0,
       "attachment": false
+    },
+    {
+      "name": "campfire",
+      "task": "01a2889c-8ace-75aa-ac5d-55ef1818f139",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "campfire.glb",
+        "bytes": 34725928,
+        "triangles": 4891166,
+        "path": "tripo/01a2889c-8ace-75aa-ac5d-55ef1818f139/campfire.glb"
+      },
+      "seconds": 284,
+      "game": "camps/campfire.glb",
+      "settings": "B8-text",
+      "dir": "art/camps/campfire",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 1650,
+      "bytes": 825616,
+      "gameBytes": 97780,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "campTotem",
+      "task": "01a2889c-8ec8-7e19-ada3-ad5217f4953a",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "campTotem.glb",
+        "bytes": 35886044,
+        "triangles": 4998834,
+        "path": "tripo/01a2889c-8ec8-7e19-ada3-ad5217f4953a/campTotem.glb"
+      },
+      "seconds": 213,
+      "game": "camps/campTotem.glb",
+      "settings": "B8-text",
+      "dir": "art/camps/campTotem",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 2200,
+      "bytes": 1102128,
+      "gameBytes": 127372,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "campAltar",
+      "task": "01a2889c-9264-712e-830c-9771f237607a",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "campAltar.glb",
+        "bytes": 33796536,
+        "triangles": 4923638,
+        "path": "tripo/01a2889c-9264-712e-830c-9771f237607a/campAltar.glb"
+      },
+      "seconds": 268,
+      "game": "camps/campAltar.glb",
+      "settings": "B8-text",
+      "dir": "art/camps/campAltar",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 3098,
+      "bytes": 838340,
+      "gameBytes": 108988,
+      "lodBytes": 0,
+      "attachment": false
     }
   ]
 }

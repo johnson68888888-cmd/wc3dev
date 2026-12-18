@@ -4,11 +4,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 
-const files = import.meta.glob<string>(['../assets/ground/*.glb', '../assets/missiles/*.glb'], {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+const files = import.meta.glob<string>(
+  ['../assets/ground/*.glb', '../assets/missiles/*.glb', '../assets/camps/*.glb'],
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 type Piece = { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial };
 async function unpack(url: string): Promise<Piece> {
@@ -44,7 +47,9 @@ export function prop(name: string, size: number, grounded = false): Piece {
   const src = parts.get(name);
   if (!src) {
     if (BUILDING_ASSETS) throw Error(`Missing prop ${name}`);
-    return { geo: new THREE.BufferGeometry(), mat: new THREE.MeshStandardMaterial() };
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+    return { geo, mat: new THREE.MeshStandardMaterial() };
   }
   const geo = src.geo.clone();
   geo.computeBoundingBox();

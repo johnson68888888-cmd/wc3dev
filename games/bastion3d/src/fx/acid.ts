@@ -14,6 +14,7 @@ function trail(color: number, emissive: THREE.Color, capacity: number): THREE.In
     new THREE.MeshStandardNodeMaterial({ map: drop.mat.map, color, emissive, roughness: 0.22 }),
     capacity * 3,
   );
+  mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   showInstances(mesh, 0);
   scene.add(mesh);

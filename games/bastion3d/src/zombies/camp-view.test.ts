@@ -1,4 +1,4 @@
-// Real Kit camp recipes and instance swaps with a stub scene and empty texture arrays.
+// Real camp instances with geometry stand-ins. The archive tests verify the production GLBs.
 import { ModelInstances } from '@wc3dev/render';
 import { expect, test, vi } from 'vitest';
 import { CAMPS } from '../data/camps.ts';
@@ -11,36 +11,26 @@ vi.mock('../render/render.ts', async () => ({
   scene: new (await import('three/webgpu')).Scene(),
   stage: { fogLook: { factor: (await import('three/tsl')).float(0) } },
 }));
-vi.mock('../render/bake.ts', async () => {
-  const T = await import('three/webgpu');
+vi.mock('../render/prop.ts', async () => {
+  const { BoxGeometry, MeshStandardMaterial } = await import('three/webgpu');
   return {
-    SURF_NAMES: ['rock', 'timber', 'bark', 'planks', 'bricks', 'plaster', 'thatch', 'shingles', 'cloth'],
-    SURF: { alb: new T.DataArrayTexture(), nrm: new T.DataArrayTexture() },
+    prop: (name: string) => {
+      const geo = new BoxGeometry();
+      geo.name = name;
+      return { geo, mat: new MeshStandardMaterial() };
+    },
   };
 });
-
-const { modelParts } = await import('../buildings/building-models.ts');
-const { LAYER_ATTR } = await import('../render/tri-mat.ts');
-const { M, SURF_LAYER, SURF_MAT } = await import('../render/materials.ts');
 const { campView } = await import('./camp-view.ts');
 
-test('each tier has one building-layout part, only the live variant has emissive vertices', () => {
-  const layout = Object.keys(modelParts('cc')[0].geo.attributes).sort();
+test('camp tiers load distinct meshes and extinguish without duplicating geometry', () => {
   expect(CAMP_MODELS).toHaveLength(CAMPS.tiers.length);
-  const counts = new Set<number>();
-  for (const model of CAMP_MODELS) {
-    for (const v of [model.dark, model.lit]) {
-      const parts = modelParts(v.key, v.recipe);
-      expect(parts).toHaveLength(1);
-      const { mat, geo } = parts[0];
-      expect(mat).toBe(SURF_MAT);
-      expect(Object.keys(geo.attributes).sort()).toEqual(layout);
-      const layers = geo.getAttribute(LAYER_ATTR);
-      expect(layers.array.includes(SURF_LAYER.get(M.window) ?? -1)).toBe(v === model.lit);
-      if (v === model.lit) counts.add(layers.count);
-    }
+  expect(CAMP_MODELS.map((m) => m.lit.parts[0].geo.name)).toEqual(['campfire', 'campTotem', 'campAltar']);
+  for (const { lit, dark } of CAMP_MODELS) {
+    expect(lit.parts[0].geo).toBe(dark.parts[0].geo);
+    expect(lit.parts[0].mat.emissive.getHex()).not.toBe(0);
+    expect(dark.parts[0].mat.emissive.getHex()).toBe(0);
   }
-  expect(counts.size).toBe(CAMPS.tiers.length);
 });
 
 test('camp instances change only on clear, refill or a replaced map and never occupy cells', () => {

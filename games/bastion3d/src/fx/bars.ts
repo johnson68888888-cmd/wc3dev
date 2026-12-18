@@ -38,6 +38,7 @@ function missile(name: string, size: number, angle: number, glow: THREE.Color, m
     emissive: glow,
   });
   const mesh = new THREE.InstancedMesh(geo, finish, PROJ_MAX);
+  mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   showInstances(mesh, 0);
   scene.add(mesh);

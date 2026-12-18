@@ -1,7 +1,6 @@
 // Neutral landmarks share the instanced building pipeline. Only changed or newly visible camps need a new slot.
 import { ModelInstances, type ModelSlot, SHADOW_LAYER } from '@wc3dev/render';
 import { Matrix4, Object3D } from 'three/webgpu';
-import { modelParts } from '../buildings/building-models.ts';
 import { CAMP_LOOK } from '../data/view.ts';
 import { addFlame, type Flame, removeFlame } from '../fire/flames.ts';
 import { inView } from '../render/in-view.ts';
@@ -11,7 +10,7 @@ import { groundY } from '../world/heights.ts';
 import { CAMP_MODELS } from './camp-models.ts';
 
 const variants = CAMP_MODELS.flatMap((m) => [m.lit, m.dark]);
-const models = new ModelInstances(new Map(variants.map((v) => [v.key, modelParts(v.key, v.recipe)])), {
+const models = new ModelInstances(new Map(variants.map((v) => [v.key, v.parts])), {
   capacity: CAMP_LOOK.capacity,
   shadowLayer: SHADOW_LAYER,
 });
