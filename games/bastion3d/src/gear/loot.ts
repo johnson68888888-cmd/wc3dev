@@ -1,6 +1,6 @@
 // Drops (data/loot.ts): kills roll gear on the loot stream and put it on the ground (pickup.ts takes it). No DOM.
 
-import { clamp, rng } from '@wc3dev/core';
+import { clamp, rng, simCos, simSin } from '@wc3dev/core';
 import { MAT_KEYS, type MatCost } from '../data/forge.ts';
 import { GROWTH } from '../data/growth.ts';
 import { type LegendKey, SIGNATURE } from '../data/legend.ts';
@@ -79,7 +79,7 @@ export function dropGear(g: Gear, x: number, z: number, lock = false): void {
 function scatterAt(x: number, z: number, i: number, n: number): [number, number] {
   const a = n > 1 ? (i / n) * Math.PI * 2 + SR.loot() : SR.loot() * Math.PI * 2;
   const d = n > 1 ? LOOT.scatter : SR.loot() * LOOT.scatter;
-  return [x + Math.cos(a) * d, z + Math.sin(a) * d];
+  return [x + simCos(a) * d, z + simSin(a) * d];
 }
 
 /** An item of quality q from source `key`: a non-orange one may be a set piece (one draw where sets drop). */

@@ -1,6 +1,7 @@
 // Unit orders: group orders in formation, stop / hold, attack one zombie, each soldier's Shift order queue, and the
 // guard post of a stop / hold soldier (leash back after a chase, WC3 flee to a building and rest when hurt).
 
+import { hypot } from '@wc3dev/core';
 import {
   type HaltOrder,
   ORDER_RULES,
@@ -263,9 +264,10 @@ export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: 
   }
   mx /= n;
   mz /= n;
-  const a = Math.atan2(x - mx, z - mz);
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
+  // Normalize directly. atan2 followed by sin/cos drifts across V8 versions and changes order hashes.
+  const d = hypot(x - mx, z - mz);
+  const ca = d ? (z - mz) / d : 1;
+  const sa = d ? (x - mx) / d : 0;
   // sort soldiers by their lateral position so paths cross less
   list.sort((p, q) => (fx(p) - mx) * ca - (fz(p) - mz) * sa - ((fx(q) - mx) * ca - (fz(q) - mz) * sa));
   const slots = formationSlots(

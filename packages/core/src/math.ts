@@ -8,6 +8,18 @@ export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 /** Length of (x, y): Math.hypot for two numbers without its overflow guard, about 5× faster in V8 (sim hot paths). */
 export const hypot = (x: number, y: number): number => Math.sqrt(x * x + y * y);
 
+/** Deterministic sine for small simulation angles (radians). Fold to ±π/2, then evaluate the
+ * degree-19 Taylor polynomial using only IEEE arithmetic. No engine-specific transcendental calls. */
+export function simSin(angle: number): number {
+  const a = angle - TAU * Math.round(angle / TAU);
+  const t = a > Math.PI / 2 ? Math.PI - a : a < -Math.PI / 2 ? -Math.PI - a : a;
+  const q = t * t;
+  let p = 1;
+  for (let i = 19; i >= 3; i -= 2) p = 1 - (q * p) / (i * (i - 1));
+  return t * p;
+}
+export const simCos = (angle: number): number => simSin(Math.PI / 2 - angle);
+
 /** Smoothstep of x between edges a and b. */
 export const smooth = (a: number, b: number, x: number): number => {
   const t = clamp((x - a) / (b - a), 0, 1);

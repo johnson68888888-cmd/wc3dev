@@ -185,11 +185,12 @@ test('a seeded game with waves called every 400 steps never has a non-finite zom
 // Repinned again when camp tiers spread over the camp band (CAMPS.tiers upTo as a band share).
 // Repinned when four hero upgrade tracks replaced the five stone counters.
 // Camp tier and refill time are hashed. Five more guards find free cells on the large map.
+// Rune positions now use deterministic trigonometry. The counts and budgets stay unchanged.
 test('dormant spawn: pinned zombie count and state hash (default map, large map), large map within budget', () => {
   newGame(1);
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([632, 7, 'db92a790']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([632, 7, '4bb8997c']);
   newGame(1, 1, { ...DEFAULT_MAP, size: 'large' });
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([1464, 17, '87c0a013']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([1464, 17, '67592e07']);
   let best = Number.POSITIVE_INFINITY;
   for (let k = 0; k < 5; k++) {
     zClear();
@@ -222,7 +223,7 @@ test('a seeded night: queue draining keeps the state hash after 400 steps', () =
   newGame(0.6, 7);
   command({ t: 'callWave' });
   for (let s = 0; s < 400; s++) simStep(1 / SIM_HZ);
-  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 586, 'e3b02eb5']);
+  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 586, '3512647b']);
 });
 
 test('no sleeper starts on a cell the flow field cannot reach (it would never wake or move)', () => {

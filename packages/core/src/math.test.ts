@@ -1,8 +1,30 @@
 // Tests: math helpers and seeded rng.
 import { describe, expect, it } from 'vitest';
-import { angDiff, clamp, crossed, hypot, lerp, lerpAngle, rearm, rng, rngStream, smooth, TAU } from './math.ts';
+import {
+  angDiff,
+  clamp,
+  crossed,
+  hypot,
+  lerp,
+  lerpAngle,
+  rearm,
+  rng,
+  rngStream,
+  simCos,
+  simSin,
+  smooth,
+  TAU,
+} from './math.ts';
 
 describe('math', () => {
+  it('simulation trig is independent of native sin/cos across all quadrants', () => {
+    for (let k = -80; k <= 80; k++) {
+      const a = k * 0.11;
+      expect(simSin(a)).toBeCloseTo(Math.sin(a), 13);
+      expect(simCos(a)).toBeCloseTo(Math.cos(a), 13);
+    }
+    expect(simCos(-0.5623911136222611)).toBe(0.8459825636125696);
+  });
   it('clamp / lerp / smooth', () => {
     expect(clamp(5, 0, 1)).toBe(1);
     expect(clamp(-5, 0, 1)).toBe(0);

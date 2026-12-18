@@ -59,12 +59,15 @@ function land(f: Fall): void {
   for (const s of SOL) if (s.alive && segDist(f, s.x, s.z) <= D.crushW) uDamage(s, D.crushDmg, 'chaos', f.source);
 }
 
-/** Fells the tree on cell c falling along `yaw`, and starts its crush timer. */
-function topple(c: number, tx: number, tz: number, yaw: number, source: number): void {
+/** Fells the tree on cell c falling along (dx, dz), and starts its crush timer. */
+function topple(c: number, tx: number, tz: number, dx: number, dz: number, source: number): void {
+  const dist = hypot(dx, dz);
+  if (dist > D.trampleR) return;
   let s = 1;
   for (const t of trees) if (t.c === c) s = t.s;
-  fellTree(c, yaw);
-  falls.push({ x: tx, z: tz, dx: Math.cos(yaw), dz: Math.sin(yaw), len: FELL.reach * s, t: 0, source });
+  // Only the visual event uses an angle. Save the unit vector directly for deterministic crushing.
+  fellTree(c, Math.atan2(dz, dx));
+  falls.push({ x: tx, z: tz, dx: dist ? dx / dist : 1, dz: dist ? dz / dist : 0, len: FELL.reach * s, t: 0, source });
 }
 
 /** Fells every tree whose cell centre is within trampleR of (x, z), falling away from that point. */
@@ -78,7 +81,7 @@ export function trampleTrees(x: number, z: number, source = -1): void {
       if (!inMap(ix + dx, iz + dz) || gBlock[c] !== CELL.tree) continue;
       const tx = cellX(c);
       const tz = cellZ(c);
-      if (hypot(tx - x, tz - z) <= D.trampleR) topple(c, tx, tz, Math.atan2(tz - z, tx - x), source);
+      topple(c, tx, tz, tx - x, tz - z, source);
     }
   }
 }

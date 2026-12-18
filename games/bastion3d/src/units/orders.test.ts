@@ -25,6 +25,18 @@ function squad(n: number): SoldierId[] {
   return live().map((s) => s.id);
 }
 
+test('order: a lateral offset uses the normalized direction on a diagonal', () => {
+  const ids = squad(2);
+  const [x, z] = freeNear(8, -12);
+  for (const s of live()) {
+    s.x = x - 3;
+    s.z = z - 4;
+  }
+  expect(command({ t: 'order', kind: 'move', ids, x, z })).toBe('');
+  expect(live()[0].order.x).toBe(x - 0.65 * 0.8);
+  expect(live()[0].order.z).toBe(z + 0.65 * 0.6);
+});
+
 test('order: a squad walks to the point and stands in formation, not on one spot', () => {
   const ids = squad(6);
   const [x, z] = freeNear(12, -10);

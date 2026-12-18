@@ -13,7 +13,21 @@ export type { Id } from './id.ts';
 export type { Keyed } from './keyed.ts';
 export { withKeys } from './keyed.ts';
 export type { Rng } from './math.ts';
-export { angDiff, clamp, crossed, hypot, lerp, lerpAngle, rearm, rng, rngStream, smooth, TAU } from './math.ts';
+export {
+  angDiff,
+  clamp,
+  crossed,
+  hypot,
+  lerp,
+  lerpAngle,
+  rearm,
+  rng,
+  rngStream,
+  simCos,
+  simSin,
+  smooth,
+  TAU,
+} from './math.ts';
 export type { MinHeap } from './min-heap.ts';
 export { createMinHeap } from './min-heap.ts';
 export { fbm3, noise3 } from './noise.ts';

@@ -1,6 +1,6 @@
 // Field runes (data/runes.ts): spawning on the wild map / cleared camps and automatic pickup by the living hero.
 
-import { hypot, TAU } from '@wc3dev/core';
+import { hypot, simCos, simSin, TAU } from '@wc3dev/core';
 import { JEWEL_KEYS, JEWELS } from '../data/forge.ts';
 import { RUNE_KEYS, RUNE_RULE, type RuneKey } from '../data/runes.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
@@ -37,8 +37,8 @@ export function spawnWildRunes(count: number): void {
     for (let tries = 0; tries < 24; tries++) {
       const a = SR.runes() * TAU;
       const d = RUNE_RULE.minDist + SR.runes() * (RUNE_RULE.maxDist - RUNE_RULE.minDist);
-      const x = CAMP.x + Math.cos(a) * d;
-      const z = CAMP.z + Math.sin(a) * d;
+      const x = CAMP.x + simCos(a) * d;
+      const z = CAMP.z + simSin(a) * d;
       if (Math.abs(x) > limit || Math.abs(z) > limit || blockedAt(x, z)) continue;
       spawnRuneAt(x, z);
       break;

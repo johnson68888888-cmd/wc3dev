@@ -10,7 +10,7 @@ import { uSpawn } from '../units/units.ts';
 import { CELL, cellX, cellZ, fellTree, gBlock, type Tree, trees } from '../world/grid.ts';
 import { Z, zId, zIndex, zSpawn } from '../zombies/zombies.ts';
 import { BOSS, bossSpawned } from './boss-state.ts';
-import { crushStep, trampleTrees } from './tree-crush.ts';
+import { crushSave, crushStep, trampleTrees } from './tree-crush.ts';
 
 beforeEach(() => {
   freshGame(true);
@@ -31,6 +31,13 @@ const fellEvents = (): number[] => {
   for (let k = 0; k < EV.n; k++) if (EV.kind[k] === E.treeFelled) out.push(k);
   return out;
 };
+
+test('tree crush stores the direction without an angle round trip', () => {
+  const t = cellOf(trees[trees.length >> 1]);
+  clearAround(t);
+  trampleTrees(t.x - 0.75, t.z - 1);
+  expect(crushSave()[0]).toMatchObject({ dx: 0.6, dz: 0.8 });
+});
 
 test('trampleTrees: trees within trampleR fall away from the boss, trees beyond stay', () => {
   const t = cellOf(trees[trees.length >> 1]);

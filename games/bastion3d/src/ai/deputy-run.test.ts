@@ -23,7 +23,7 @@ test('off and L1 keep their state hashes', () => {
     newGame(1, 5);
     if (on) command({ t: 'deputy', on });
     until(2400);
-    expect(stateHash()).toBe(on ? '74a61f64' : 'b166b2f6');
+    expect(stateHash()).toBe(on ? '299b79cc' : 'd45f841e');
   }
 });
 
