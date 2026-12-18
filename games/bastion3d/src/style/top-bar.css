@@ -278,3 +278,22 @@
     height: var(--ctl-glyph);
   }
 }
+.res-warn :is(.ic, b) {
+  color: var(--ember);
+}
+.res-btn {
+  padding: 3px 6px;
+  margin: 0 -6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  &:hover {
+    background: rgb(from var(--trim) r g b / 0.14);
+    border-color: rgb(from var(--trim) r g b / 0.45);
+  }
+}
+.res-btn:hover b {
+  color: var(--gold);
+}

@@ -4,50 +4,23 @@ import { playerDeputy } from '../ai/control-state.ts';
 import { speedFlash } from '../app/speed.ts';
 import { Snd } from '../audio/sound.ts';
 import { finalBossDown, inHell } from '../boss/hell.ts';
-import { BLD } from '../buildings/buildings.ts';
-import { ECO_TICK, WAVE_DEF } from '../data/game.ts';
+import { WAVE_DEF } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { FULL_SPEEDS, GAME_SPEEDS, WATCH } from '../data/settings.ts';
-import { IN_COUNT, ledgerSpan, RS, RUN, recentFlow } from '../meta/run-stats.ts';
 import { spectating, watchToggle } from '../render/spectator.ts';
-import { siteIncome } from '../scenario/sites.ts';
-import { HUMAN } from '../sim/faction.ts';
-import { G, wallet } from '../sim/game-state.ts';
-import { popUsed } from '../units/units.ts';
-import { ZS } from '../zombies/zombies.ts';
+import { G } from '../sim/game-state.ts';
 import { callWave, focusGame, setSpeed, toggleSound } from './actions.ts';
-import { resFlash } from './deny.ts';
 import { DeputyBar } from './deputy-bar.tsx';
 import { mmss } from './format.ts';
 import { fullscreenOn, toggleFullscreen } from './fullscreen.ts';
 import { openGameMenu } from './game-menu.tsx';
 import { hotkey } from './hotkeys.ts';
-import { Icon, type IconName } from './icons/icon.tsx';
-import { breakdown, earnedLines, type IncomeSource, incomeLines } from './income.ts';
+import { Icon } from './icons/icon.tsx';
 import { MsgLogButton } from './msg-log.tsx';
+import { Resources } from './res-bar.tsx';
 import { pressed, SESSION, tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 import { waveTipLines } from './wave-tip.ts';
-import { WeatherBadge } from './weather-badge.tsx';
-
-/** Tip lines of the gold / wood chip: income by building kind, total, last-minute actual. */
-function incomeTip(res: 'gold' | 'wood'): string[] {
-  const sources: IncomeSource[] = BLD.filter((b) => b.f === HUMAN && b.alive && b.done).map((b) => ({
-    key: b.def.key,
-    name: b.def.name,
-    gold: b.st.ig ?? b.def.ig ?? 0,
-    wood: (b.st.iw ?? b.def.iw ?? 0) + (b.def.key === 'saw' ? b.woodRate : 0),
-  }));
-  sources.push({ key: 'site', name: '据点', ...siteIncome() });
-  const by = breakdown(sources, ECO_TICK);
-  for (const row of by.rows) row[res] *= G.rules.incomeMul;
-  by[res] = (G.income[HUMAN][res] * 60) / ECO_TICK;
-  const at = res === 'gold' ? RS.goldBy : RS.woodBy;
-  return [
-    ...incomeLines(by, res, ledgerSpan(), recentFlow(res, 'in'), recentFlow(res, 'out')),
-    ...earnedLines(res, RUN.subarray(at, at + IN_COUNT)),
-  ];
-}
 
 /** Label, value and alarm state of the wave plaque. */
 function waveChip(): { label: string; value: string; alarm: boolean } {
@@ -73,60 +46,6 @@ const then = (f: () => void) => () => {
   f();
   focusGame();
 };
-
-/** One resource on the strip: icon, amount, income. */
-function Res(p: {
-  id?: string;
-  icon: IconName;
-  label: string;
-  value: string | number;
-  inc?: number;
-  flash?: number;
-  lines?: () => readonly string[];
-}): JSX.Element {
-  // a new key remounts the counter, which replays the blink
-  return (
-    <div
-      key={p.flash}
-      class={p.flash ? 'res res-short' : 'res'}
-      id={p.id}
-      {...tipHandlers(tipOf(p.label, undefined, p.lines))}
-    >
-      <Icon name={p.icon} />
-      <b class="num">{p.value}</b>
-      {p.inc !== undefined && <small class="num">+{p.inc}</small>}
-    </div>
-  );
-}
-
-function Resources(): JSX.Element {
-  return (
-    <div class="strip frame resbar">
-      <Res
-        id="c-gold"
-        icon="gold"
-        label={`金币 · 每 ${ECO_TICK} 秒`}
-        value={Math.floor(wallet(HUMAN).gold)}
-        inc={G.income[HUMAN].gold}
-        flash={resFlash.gold}
-        lines={() => incomeTip('gold')}
-      />
-      <Res
-        id="c-wood"
-        icon="wood"
-        label={`木材 · 每 ${ECO_TICK} 秒`}
-        value={Math.floor(wallet(HUMAN).wood)}
-        inc={G.income[HUMAN].wood}
-        flash={resFlash.wood}
-        lines={() => incomeTip('wood')}
-      />
-      <Res id="c-pop" icon="pop" label="人口 / 上限" value={`${popUsed(HUMAN)}/${G.popCap[HUMAN]}`} />
-      <Res icon="zombie" label="存活僵尸" value={ZS.live} />
-      <Res icon="kills" label="击杀" value={G.kills} />
-      <WeatherBadge />
-    </div>
-  );
-}
 
 const PHASE_TIP = `夜晚僵尸移速 ×${NIGHT.spd}、伤害 ×${NIGHT.dmg}，士兵和塔的索敌范围 ×${NIGHT.sight}`;
 
