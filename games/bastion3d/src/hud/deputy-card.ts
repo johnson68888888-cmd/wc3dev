@@ -12,7 +12,7 @@ import { reasonText } from '../sim/reason.ts';
 import { report } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { returnHint } from './control-ui.tsx';
-import { buildMenu, buildTab, msg } from './state.ts';
+import { buildMenu, msg } from './state.ts';
 
 const keepText = (k: number): string => {
   const { gold, wood } = DEPUTY.keeps[k] ?? DEPUTY.keeps[DEPUTY.keepDefault];
@@ -93,7 +93,6 @@ function planButtons(): CardCmd[] {
       tip: info.lines[0],
       run: () => {
         buildMenu.value = 'blueprint';
-        buildTab.value = '常用';
       },
     },
     {

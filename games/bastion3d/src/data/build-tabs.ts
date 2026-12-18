@@ -17,6 +17,12 @@ export const BUILD_TABS: readonly BuildTab[] = [
 export const BUILD_LIMIT = 15;
 export const DEFAULT_FAVORITES = [...BUILD_ORDER.slice(0, 10), 'frost', 'gate'] as const;
 
+/** Next or previous build category tab, wrapping around BUILD_TABS. */
+export function nextBuildTab(cur: BuildTab, dir: -1 | 1): BuildTab {
+  const i = BUILD_TABS.indexOf(cur);
+  return BUILD_TABS[(i + dir + BUILD_TABS.length) % BUILD_TABS.length];
+}
+
 export function validFavorites(value: unknown): value is readonly BuildChoice[] {
   return (
     Array.isArray(value) &&

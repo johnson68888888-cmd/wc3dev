@@ -1,6 +1,13 @@
 // Command card slots: the build menu fits every build-bar building plus back, and building pages pack rows cleanly.
 import { expect, test } from 'vitest';
-import { BUILD_GROUPS, BUILD_LIMIT, BUILD_TABS, DEFAULT_FAVORITES, validFavorites } from '../data/build-tabs.ts';
+import {
+  BUILD_GROUPS,
+  BUILD_LIMIT,
+  BUILD_TABS,
+  DEFAULT_FAVORITES,
+  nextBuildTab,
+  validFavorites,
+} from '../data/build-tabs.ts';
 import { BDEF, BUILD_ORDER } from '../data/buildings.ts';
 import { type CardCmd, cardSlots, packCard } from './card-cmd.ts';
 
@@ -44,4 +51,11 @@ test('packCard: five barracks units use two rows, non-training start at slot 0',
   expect(tower.map((c) => c?.act)).toEqual(['upgrade', 'demolish']);
   const partial = packCard([cmd('a'), cmd('b')], [cmd('demolish')]);
   expect(partial.map((c) => c?.act ?? null)).toEqual(['a', 'b', null, null, 'demolish']);
+});
+
+test('nextBuildTab cycles forward and backward across BUILD_TABS', () => {
+  expect(nextBuildTab('常用', 1)).toBe('经济');
+  expect(nextBuildTab('经济', 1)).toBe('军事');
+  expect(nextBuildTab('军事', -1)).toBe('经济');
+  expect(nextBuildTab('经济', -1)).toBe('常用');
 });

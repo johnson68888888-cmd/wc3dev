@@ -11,11 +11,11 @@ import type { CardCmd } from './card-cmd.ts';
 import { cardPage, showingBuildGrid } from './card-pages.ts';
 import { CooldownSweep } from './cooldown.tsx';
 import { TalentSlot, Upgrade } from './hero-slots.tsx';
-import { ORDER_KEYS } from './hotkeys.ts';
+import { hotkey, ORDER_KEYS } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { Act } from './parts.tsx';
 import { aim, buildMenu, buildTab, pendingTalent, pressed, refresh, tick } from './state.ts';
-import { hideTip, type TipContent, tipHandlers } from './tooltip.tsx';
+import { hideTip, type TipContent, tipHandlers, tipOf } from './tooltip.tsx';
 
 function cmdTip(c: CardCmd): TipContent {
   if (c.liveTip) return { live: c.liveTip };
@@ -195,6 +195,7 @@ function FortCard({ actions }: { actions: CardCmd[] }): JSX.Element {
 }
 
 function BuildTabs(): JSX.Element {
+  const key = hotkey('subgroup');
   return (
     <nav class="build-tabs" aria-label="建筑分类">
       {BUILD_TABS.map((tab) => (
@@ -202,12 +203,19 @@ function BuildTabs(): JSX.Element {
           key={tab}
           act="buildTab"
           aria-pressed={pressed(buildTab.value === tab)}
+          {...tipHandlers(
+            tipOf(`${tab}建筑`, key, () => [`点击切换分类，或按 ${key} / Shift+${key} 循环切页（会记住上次分类）`]),
+          )}
           onClick={() => {
-            if (tab === buildTab.value && (buildMenu.value || place.key)) return;
+            if (tab === buildTab.value && (buildMenu.value || place.key)) {
+              focusGame();
+              return;
+            }
             if (place.key) cancelPlace();
             hideTip();
             if (!buildMenu.value) buildMenu.value = true;
             buildTab.value = tab;
+            focusGame();
           }}
         >
           {tab}

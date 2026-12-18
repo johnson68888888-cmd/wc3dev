@@ -25,14 +25,15 @@ import { toggleMsgLog } from '../hud/msg-log.tsx';
 import {
   aim,
   buildMenu,
-  buildTab,
   gameMenu,
   menuOpen,
   refresh,
   SESSION,
   selBox,
+  stepBuildTab,
   visibleBuildings,
 } from '../hud/state.ts';
+import { hideTip } from '../hud/tooltip.tsx';
 import { CAM, camWheel, groundAt, input, pointerOnWorld } from '../render/camera.ts';
 import { canvas } from '../render/render.ts';
 import { watchToggle } from '../render/spectator.ts';
@@ -192,7 +193,14 @@ input.on({
   }),
   msgLog: live(toggleMsgLog),
   focusSelection: live((g) => focusKey(g.shift)),
-  subgroup: live((g) => act.cycleSubgroup(g.shift)),
+  subgroup: live((g) => {
+    if (G.founded && (buildMenu.value || place.key || isIdle())) {
+      if (place.key) cancelPlace();
+      hideTip();
+      stepBuildTab(g.shift ? -1 : 1);
+      refresh();
+    } else act.cycleSubgroup(g.shift);
+  }),
   selectHero: live(act.selectHero),
   selectArmy: live(act.selectAllSoldiers),
   selectIdle: live(act.selectIdle),
@@ -222,7 +230,6 @@ export function controlsUiUpdate(): void {
   if (shownCc !== cc) {
     if (place.key && buildMenu.value === 'blueprint') cancelPlace();
     shownCc = cc;
-    if (!place.key) buildTab.value = '常用';
     buildMenu.value = false;
     refresh();
   }
