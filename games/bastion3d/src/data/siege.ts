@@ -51,6 +51,8 @@ export const CREW = {
 } as const;
 
 interface SiegeState {
+  /** Nest id to the stable zombie id of its last hatchling. Absent in older saves. */
+  brood?: Record<number, number>;
   history: Record<number, { times: number[]; watch: number }>;
   meals: Record<number, number[]>;
   raised: number;

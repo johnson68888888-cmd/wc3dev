@@ -3,17 +3,17 @@
 import { finalBossDown } from '../boss/hell.ts';
 import { RAISE } from '../data/horde-buildings.ts';
 import type { HordeAct, HordeCheck, HordePhase } from '../data/horde-plan.ts';
-import { MUTATION_KEYS } from '../data/mutations.ts';
 import { choosePlan, enemyPlans } from '../data/plan-book.ts';
 import { G } from '../sim/game-state.ts';
 import { playerDeputy } from './control-state.ts';
 import type { Horde } from './faction-state.ts';
+import { mutationFull } from './horde-economy.ts';
 import { horde } from './horde-state.ts';
 
 const campaign = () => choosePlan(enemyPlans, playerDeputy().style, G.diff);
 const CHECKS: Record<HordeCheck, (h: Horde) => boolean> = {
   poolWave: () => G.wave >= RAISE.poolWave,
-  bred: (h) => h.mutations.length + h.research.length >= MUTATION_KEYS.length,
+  bred: mutationFull,
   final: () => G.wave >= G.rules.waves,
   kingDown: finalBossDown,
 };

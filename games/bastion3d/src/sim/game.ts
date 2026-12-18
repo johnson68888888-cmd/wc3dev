@@ -1,6 +1,6 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
 
-import { refreshMutations } from '../ai/horde-economy.ts';
+import { nestGrowth, refreshMutations } from '../ai/horde-economy.ts';
 import { lairFell } from '../boss/boss-lair.ts';
 import { bossReset } from '../boss/boss-state.ts';
 import { crushReset } from '../boss/tree-crush.ts';
@@ -80,7 +80,7 @@ function addEco(b: Building): void {
   const inc = G.income[b.f];
   inc.gold += b.st.ig ?? b.def.ig ?? 0;
   inc.wood += b.st.iw ?? b.def.iw ?? 0;
-  inc.essence += b.def.ie ?? 0;
+  inc.essence += (b.def.ie ?? 0) * (b.def.key === 'nest' ? nestGrowth() : 1);
   G.popCap[b.f] += b.st.pop ?? b.def.pop ?? 0;
   if (b.def.key === 'saw') inc.wood += b.woodRate;
 }

@@ -5,6 +5,7 @@
 
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import type { Lane } from '../ai/faction-state.ts';
+import { nestGrowth } from '../ai/horde-economy.ts';
 import { horde } from '../ai/horde-state.ts';
 import { BDEF } from '../data/buildings.ts';
 import { FACTION_COUNT, FACTIONS } from '../data/factions.ts';
@@ -24,7 +25,7 @@ const spreads = (b: Building): boolean => SPREADS[b.f] === 1 && b.def.terr > 0;
 function grow(b: Building, t: number): boolean {
   const was = b.claim;
   const max = b.def.terr;
-  b.claim = b.alive ? Math.min(max, was + ROT.grow * t) : Math.max(0, was - (max / ROT.recede) * t);
+  b.claim = b.alive ? Math.min(max, was + ROT.grow * t * nestGrowth()) : Math.max(0, was - (max / ROT.recede) * t);
   return was > 0 || b.claim > 0;
 }
 
@@ -98,7 +99,7 @@ function growLane(t: number): boolean {
     return false;
   }
   if (l.len >= l.d) return false;
-  l.len = Math.min(l.d, l.len + ROT.grow * t);
+  l.len = Math.min(l.d, l.len + ROT.grow * t * nestGrowth());
   return true;
 }
 

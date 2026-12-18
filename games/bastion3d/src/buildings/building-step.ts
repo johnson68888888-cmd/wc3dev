@@ -1,6 +1,8 @@
 // Building step: construction, repair, wells dousing fire, fire damage, oil barrel fuses, tower, ballista and catapult
 // shots, deferred flow-field refresh after wall damage.
+
 import { rearm } from '@wc3dev/core';
+import { spikeShots } from '../ai/horde-economy.ts';
 import type { AtkType } from '../data/damage.ts';
 import { SHOTS } from '../data/shots.ts';
 import { FLOW_DEF } from '../data/zombies.ts';
@@ -102,37 +104,37 @@ function weaponStep(b: Building, dt: number): void {
   b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z);
   const out = SHOTS.boltOut;
   bolt.splash = splash;
-  fireProj(
-    b.x + Math.sin(b.aimYaw) * out,
-    SHOTS.boltY,
-    b.z + Math.cos(b.aimYaw) * out,
-    zi,
-    dmg,
-    atk,
-    bolt,
-    -1,
-    false,
-    b.f,
-  );
+  for (let shot = 0; shot < spikeShots(b.def.key); shot++)
+    fireProj(
+      b.x + shot * SHOTS.arrow2 + Math.sin(b.aimYaw) * out,
+      SHOTS.boltY,
+      b.z + Math.cos(b.aimYaw) * out,
+      zi,
+      dmg,
+      atk,
+      bolt,
+      -1,
+      false,
+      b.f,
+    );
 }
 
 /** No zombie in range: the nearest enemy soldier, else enemy building, in range takes the shot; false if none. */
 function foeShot(b: Building, range: number, dmg: number, atk: AtkType): boolean {
-  const o = b.def.key === 'catapult' || b.def.key === 'dock' ? stone : b.def.key === 'tower' ? SHOTS.arrow : bolt;
-  if (o === stone) {
-    stone.ember = b.st.model === 'catapult2' ? 'stone' : false;
-    stone.splash = bldSplash(b);
-  }
+  const o = foeRound(b);
   const y = o === stone ? SHOTS.stoneY : o === bolt ? SHOTS.boltY : SHOTS.arrowY;
+
   const k = foeSol(b.x, b.z, range, b.f);
   if (k >= 0) {
-    fireAtSol(b.x, y, b.z, k, dmg, atk, o, b.f);
+    for (let shot = 0; shot < spikeShots(b.def.key); shot++)
+      fireAtSol(b.x + shot * SHOTS.arrow2, y, b.z, k, dmg, atk, o, b.f);
     return true;
   }
   const id = foeBld(b.x, b.z, range, b.f);
   if (id < 0 || id === b.id) return false;
   b.shotT = G.time;
-  fireAtBld(b.x, y, b.z, BLD[id] as Building, dmg, atk, o, -1, b.f);
+  for (let shot = 0; shot < spikeShots(b.def.key); shot++)
+    fireAtBld(b.x + shot * SHOTS.arrow2, y, b.z, BLD[id] as Building, dmg, atk, o, -1, b.f);
   return true;
 }
 
@@ -159,4 +161,13 @@ function fireFrost(b: Building, zi: number, dmg: number, atk: AtkType): void {
     b.f,
   );
   return;
+}
+
+function foeRound(b: Building) {
+  const o = b.def.key === 'catapult' || b.def.key === 'dock' ? stone : b.def.key === 'tower' ? SHOTS.arrow : bolt;
+  if (o === stone) {
+    stone.ember = b.st.model === 'catapult2' ? 'stone' : false;
+    stone.splash = bldSplash(b);
+  }
+  return o;
 }

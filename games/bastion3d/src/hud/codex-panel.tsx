@@ -3,6 +3,7 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { CODEX } from '../data/codex.ts';
+import { MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { legacy } from '../meta/legacy.ts';
 import { Icon } from './icons/icon.tsx';
@@ -10,6 +11,7 @@ import { tipHandlers, tipOf } from './tooltip.tsx';
 
 export function CodexPanel(): JSX.Element {
   const [siege, setSiege] = useState(false);
+  const [mutations, setMutations] = useState(false);
   const rec = legacy.value;
   const seen = new Set(rec.codex);
   const all = CODEX_PAGES.reduce((n, p) => n + p.entries.length, 0);
@@ -18,19 +20,46 @@ export function CodexPanel(): JSX.Element {
     <section class="lcard well codex">
       <header class="lcard-head">
         <Icon name="stat:sight" />
-        <h3>{siege ? '攻城图鉴' : '装备图鉴'}</h3>
+        <h3>{mutations ? '变异图鉴' : siege ? '攻城图鉴' : '装备图鉴'}</h3>
         <button
           type="button"
           class="bev codex-toggle"
-          onClick={() => setSiege(!siege)}
+          onClick={() => {
+            setMutations(false);
+            setSiege(!siege);
+          }}
           {...tipHandlers(tipOf(siege ? '切回装备图鉴' : '查看攻城与城防图鉴'))}
         >
           {siege ? '装备' : '攻城'}
         </button>
-        <span class="lcard-sub num">{siege ? '' : `${got}/${all}`}</span>
+        <button
+          type="button"
+          class="bev codex-toggle"
+          onClick={() => {
+            setSiege(false);
+            setMutations(!mutations);
+          }}
+        >
+          {mutations ? '装备' : '变异'}
+        </button>
+        <span class="lcard-sub num">{siege || mutations ? '' : `${got}/${all}`}</span>
       </header>
       <div class="codex-pages">
-        {siege ? (
+        {mutations ? (
+          <div class="page">
+            <b>噩梦 4 项 · 地狱 5 项</b>
+            <div class="codex-list">
+              {MUTATION_KEYS.map((k) => {
+                const d = MUTATIONS[k];
+                return (
+                  <span class="lit" key={k} {...tipHandlers(tipOf(`${d.essence} 尸能 · ${d.time} 秒 · ${d.tip}`))}>
+                    {d.name}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        ) : siege ? (
           <div class="page">
             <b>城防与破城</b>
             <div class="codex-list">

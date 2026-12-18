@@ -2,6 +2,7 @@
 // Wyrm.
 
 import { hypot, lerpAngle } from '@wc3dev/core';
+import { chillScale } from '../ai/horde-economy.ts';
 import { STAT_CAP } from '../data/affixes.ts';
 import { FROSTCROWN } from '../data/artifact.ts';
 import { SPELL_ATK } from '../data/damage.ts';
@@ -45,7 +46,7 @@ function novaVisit(i: number, d2: number): void {
   const mul = nv.shatter && chilled ? 1 + PERK_VAL.novaShatter : 1;
   zStatusAdd(i, 'slow', nv.slow);
   if (Z.type[i] !== ZTYPE.boss) {
-    zStatusAdd(i, 'stun', nv.stun);
+    zStatusAdd(i, 'stun', nv.stun * chillScale(Z.f[i]));
     nv.stunned++;
   }
   heroHit(i, nv.dmg * mul, SKILL.frostnova.atkType);
@@ -111,7 +112,7 @@ export function frostmourneProc(s: Soldier, zi: number): void {
   const harvest = hasPerk('soulHarvest');
   const r = harvest ? PERK_VAL.soulHarvest.r : F.r;
   if (Z.type[zi] !== ZTYPE.boss) {
-    zStatusAdd(zi, 'stun', F.dur[lv - 1]);
+    zStatusAdd(zi, 'stun', F.dur[lv - 1] * chillScale(Z.f[zi]));
   }
   zStatusAdd(zi, 'slow', F.slow);
   heroHit(zi, dmg, F.atkType);

@@ -210,6 +210,7 @@ export const E = {
   sunOrigin: 107,
   sunImpact: 108,
   acidLand: 109,
+  mutationStart: 110,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

@@ -11,6 +11,7 @@ import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
 import { underArmed } from './forecast.ts';
+import { horde } from './horde-state.ts';
 import { issue } from './issue.ts';
 import { OWN } from './own-view.ts';
 import { touchedId } from './touch.ts';
@@ -128,5 +129,11 @@ function selectRecruit(
   room: number,
   kind: Parameters<typeof preferred>[1],
 ) {
-  return buyMortar(budget, gold, wood, room) ? 'mortar' : preferred(budget, kind);
+  if (buyMortar(budget, gold, wood, room)) return 'mortar';
+  const base = preferred(budget, kind);
+  const done = horde()?.mutations;
+  if (!done?.includes('hide') || base !== 'ranger') return base;
+  const counter = done.includes('fireproof') || done.includes('coldbone') ? 'guardsman' : 'firebearer';
+  const u = UDEF[counter];
+  return room >= u.pop && enough(budget, u, gold, wood) ? counter : base;
 }

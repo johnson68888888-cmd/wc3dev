@@ -2,6 +2,7 @@
 // it was last set to), the hero's in G.hero.st / stFull. Adding and running down follow the table's stack, tick and
 // hold. No three / DOM; nothing allocated per step.
 
+import { chillScale } from '../ai/horde-economy.ts';
 import { SKILL } from '../data/skills.ts';
 import { HERO_STATUS, type HeroStatusKey, STATUS, Z_STATUS, type ZStatusKey } from '../data/status.ts';
 import { G } from '../sim/game-state.ts';
@@ -20,7 +21,8 @@ const Z_COL = Object.fromEntries(Z_STATUS.map((k, s) => [k, s])) as Record<ZStat
 const stacked = (rule: 'max' | 'set', left: number, dur: number): number => (rule === 'max' && left > dur ? left : dur);
 
 /** Puts status key on zombie row i for dur s (stacking by the table). */
-export function zStatusAdd(i: number, key: ZStatusKey, dur: number, speed = Number(SKILL.flare.slow)): void {
+export function zStatusAdd(i: number, key: ZStatusKey, duration: number, speed = Number(SKILL.flare.slow)): void {
+  const dur = key === 'slow' ? duration * chillScale(Z.f[i]) : duration;
   if (key === 'slow' && dur >= Z.slow[i]) Z.slowK[i] = speed;
   const s = Z_COL[key];
   const L = Z_LEFT[s];

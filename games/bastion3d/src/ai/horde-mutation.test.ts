@@ -1,6 +1,7 @@
 // Research commands, competing counters, sight, and reserves of the full horde.
+
 import { expect, test } from 'vitest';
-import { type Building, bDestroy, placeBuilding } from '../buildings/buildings.ts';
+import { BLD, type Building, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import { HORDE_MUTATE as M } from '../data/ai.ts';
 import { BDEF } from '../data/buildings.ts';
 import { FACTION } from '../data/factions.ts';
@@ -8,20 +9,27 @@ import { TROOPS } from '../data/horde-buildings.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
 import { MUTATIONS as D, MUTATION_KEYS, type MutationKey } from '../data/mutations.ts';
 import { DEFAULT_RULES } from '../data/rules.ts';
-import { ZTYPE } from '../data/zombies.ts';
+import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { freeNearFp } from '../dev/test-fixtures.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { CMD } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { uClear, uSpawn } from '../units/units.ts';
+import { vVisible } from '../world/vision.ts';
+import { zStatusAdd } from '../zombies/status.ts';
+import { spawnFromQueue } from '../zombies/waves.ts';
+import { zKill } from '../zombies/zombie-damage.ts';
 import { Z, zClear, zIndex, zSpawn } from '../zombies/zombies.ts';
 import { think } from './brain.ts';
 import { HORDE_BRAIN } from './horde.ts';
+import { mutationTake, nestGrowth, refreshMutations, spikeShots } from './horde-economy.ts';
 import { mutationStep, poolJob } from './horde-research.ts';
 import { horde } from './horde-state.ts';
+import { raid } from './horde-troops.ts';
 
 const H = FACTION.horde;
 const fund = () => wallet(H);
@@ -182,4 +190,102 @@ test('the reserve holds even when expansion opens a lane during this think', () 
   fund().essence += BDEF.nest.essence;
   expect(decide()).toBe('siege');
   expect(fund().essence).toBe(TROOPS.keep + BDEF.nest.essence);
+});
+
+test.each([
+  [2.2, 4],
+  [2.5, 5],
+])('difficulty %s counts pending research against the %i slots', (diff, cap) => {
+  const pool = setup(diff);
+  const h = horde();
+  if (!h) throw Error();
+  h.mutations = MUTATION_KEYS.slice(0, cap - 1);
+  expect(start(pool, 'hatch')).toBe('');
+  expect(start(placeBuilding('pool', 20, 20, true), 'coldbone')).toBeTruthy();
+  bDestroy(pool);
+  expect(start(placeBuilding('pool', 15, 15, true), 'coldbone')).toBe('');
+});
+
+test.each(['lichking', 'priest', 'guardsman'] as const)('visible %s favors the matching defense', (unit) => {
+  setup();
+  for (let j = 0; j < 3; j++) uSpawn(unit, 8, 8);
+  zSpawn(ZTYPE.walker, 8, 8);
+  expect(decide()).toBe(unit === 'guardsman' ? 'rotblood' : 'coldbone');
+});
+
+test('cold bone, rot blood and giant nests are scoped to the horde', () => {
+  setup();
+  const h = horde();
+  if (!h) throw Error();
+  h.mutations = ['coldbone', 'rotblood', 'giantnest'];
+  refreshMutations();
+  const i = zSpawn(ZTYPE.walker, 10, 10);
+  zStatusAdd(i, 'slow', 6);
+  expect(Z.slow[i]).toBe(3);
+  expect(mutationTake(H, 'normal', false)).toBe(0.8);
+  expect(mutationTake(H, 'magic', false)).toBe(0.75);
+  expect(mutationTake(FACTION.neutral, 'magic', false)).toBe(1);
+  expect(nestGrowth()).toBe(1.5);
+  expect(spikeShots('spike')).toBe(2);
+  expect(spikeShots('tower')).toBe(1);
+});
+
+test.each([ZRANK.leader, ZRANK.champion])('nest hatchling %i reserves its slot and only pays gold', (rank) => {
+  setup();
+  const h = horde();
+  if (!h) throw Error();
+  h.mutations = ['hatch'];
+  const nest = BLD.find((b) => b.alive && b.done && b.def.key === 'nest') ?? placeBuilding('nest', 25, 25, true);
+  G.wave = 2 + ((nest.id + (rank === ZRANK.leader ? 0 : 1)) % 2);
+  G.spawnQ.length = 0;
+  fund().essence = D.hatch.cost;
+  raid(0);
+  expect(fund().essence).toBe(0);
+  expect(G.spawnQ[0]).toMatchObject({ elite: rank, at: nest.id });
+  fund().essence = D.hatch.cost;
+  raid(0);
+  const owned = () => G.spawnQ.filter((q) => q.at === nest.id && q.elite === rank);
+  expect(owned()).toHaveLength(1);
+  spawnFromQueue();
+  expect(Z.rank[0]).toBe(rank);
+  expect(Z.camp[0]).toBe(0);
+  fund().essence = D.hatch.cost;
+  raid(0);
+  expect(owned()).toHaveLength(0);
+  const gold = wallet(HUMAN).gold;
+  const xp = G.hero.xp;
+  const gear = G.loot.drops.length;
+  zKill(0);
+  expect(wallet(HUMAN).gold).toBeGreaterThan(gold);
+  expect(G.loot.drops).toHaveLength(gear);
+  expect(G.hero.xp).toBe(xp);
+  fund().essence = D.hatch.cost;
+  raid(0);
+  expect(owned()).toHaveLength(1);
+});
+
+test('only a visible research start emits one warning', () => {
+  const pool = setup();
+  vVisible.fill(0);
+  EV.clear();
+  expect(start(pool, 'hide')).toBe('');
+  expect(EV.n).toBe(0);
+  const second = placeBuilding('pool', 15, 15, true);
+  vVisible.fill(1);
+  EV.clear();
+  expect(start(second, 'coldbone')).toBe('');
+  expect(start(second, 'rotblood')).toBeTruthy();
+  expect(EV.n).toBe(1);
+  expect(EV.kind[0]).toBe(E.mutationStart);
+  expect(MUTATION_KEYS[EV.id[0]]).toBe('coldbone');
+});
+
+test('late nests choose a giant nest without surplus and hatch when they can pay for both', () => {
+  setup();
+  G.wave = 8;
+  fund().essence = TROOPS.keep + D.giantnest.essence;
+  expect(decide()).toBe('giantnest');
+  setup();
+  G.wave = 1;
+  expect(decide()).toBe('hatch');
 });

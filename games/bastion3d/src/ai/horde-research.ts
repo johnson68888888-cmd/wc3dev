@@ -1,12 +1,14 @@
 // Spawning pool jobs in the horde's saved state: payment on start, cancellation at destruction, permanent on finish.
+
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { MUTATION_KEYS, MUTATIONS, type MutationKey } from '../data/mutations.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import type { BuildingId } from '../sim/ids.ts';
 import { why } from '../sim/reason.ts';
+import { inSight } from '../world/vision.ts';
 import type { Horde } from './faction-state.ts';
-import { refreshMutations } from './horde-economy.ts';
+import { mutationFull, refreshMutations } from './horde-economy.ts';
 import { HORDE_F, horde } from './horde-state.ts';
 
 export function poolJob(pool: BuildingId): Horde['research'][number] | undefined {
@@ -20,7 +22,7 @@ export function idlePool(b: Building | undefined): b is Building {
 }
 
 export function newMutation(h: Horde, key: MutationKey): boolean {
-  if (h.mutations.includes(key)) return false;
+  if (mutationFull(h) || h.mutations.includes(key)) return false;
   for (const job of h.research) if (job.key === key) return false;
   return true;
 }
@@ -36,6 +38,8 @@ export function mutationApply(pool: BuildingId, key: MutationKey): void {
   const h = horde();
   if (!h) return;
   const d = MUTATIONS[key];
+  const b = BLD[pool];
+  if (inSight(b.x, b.z)) EV.emit(E.mutationStart, b.x, 0, b.z, 0, MUTATION_KEYS.indexOf(key));
   wallet(HORDE_F).essence -= d.essence;
   h.research.push({ pool, key, end: G.time + d.time });
 }
@@ -50,6 +54,7 @@ export function mutationStep(dt: number): void {
     if (job.end - G.time > dt / 2) h.research[n++] = job;
     else {
       h.mutations.push(job.key);
+      if (job.key === 'giantnest') G.dirtyEco = true;
       EV.emit(E.mutated, 0, 0, 0, 0, MUTATION_KEYS.indexOf(job.key));
     }
   }

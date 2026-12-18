@@ -29,6 +29,7 @@ export const MAP_ON: readonly [number, OnEvent][] = [
       alertHit(x, z, G.time);
     },
   ],
+  [E.mutationStart, (_x, _y, _z, _v, id) => msg(`尸潮开始研究${MUTATIONS[MUTATION_KEYS[id]].name}`, 'warn')],
   [
     E.mutated,
     (_x, _y, _z, _v, id) => {

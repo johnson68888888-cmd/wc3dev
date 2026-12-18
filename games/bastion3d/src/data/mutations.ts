@@ -1,6 +1,7 @@
 // The full horde's kill income and spawning pool research. The same factors drive combat, status tips and news.
 import { RAM } from './ram.ts';
 
+export const MUTATION_CAP = { nightmare: 4, hell: 5 } as const;
 export const FEED = { perPop: 6, house: 30 } as const;
 
 const status = { kind: 'buff', on: 'mutation', from: '尸潮孵化池' } as const;
@@ -52,6 +53,44 @@ export const MUTATIONS = {
     get tip() {
       return `杀兵、破民居所得尸能×${this.factor}`;
     },
+  },
+  coldbone: {
+    ...status,
+    name: '寒骨',
+    icon: 'frostwyrm',
+    essence: 140,
+    time: 60,
+    factor: 0.75,
+    chill: 0.5,
+    tip: '魔法伤害降低25%，减速、冰冻时间减半',
+  },
+  rotblood: {
+    ...status,
+    name: '腐血',
+    icon: 'deathaura',
+    essence: 140,
+    time: 60,
+    factor: 0.8,
+    tip: '普通攻击伤害降低20%',
+  },
+  giantnest: {
+    ...status,
+    name: '巨巢',
+    icon: 'status:ward',
+    essence: 200,
+    time: 60,
+    factor: 1.5,
+    shots: 2,
+    tip: '尸巢产能和腐土蔓延速度提高50%，骨刺塔双发',
+  },
+  hatch: {
+    ...status,
+    name: '精英孵化',
+    icon: 'unbowed',
+    essence: 180,
+    time: 60,
+    cost: 120,
+    tip: '每座尸巢可花120尸能孵化一只蜘蛛首领或剥日祭司',
   },
 } as const;
 

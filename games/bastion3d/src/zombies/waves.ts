@@ -268,7 +268,7 @@ function spawnSoldier(q: (typeof G.spawnQ)[number]): void {
   if (q.sq) joinSquad(i, q.sq);
   zEmpower(i, waveHp(q.wave), 1, false);
   if (q.elite === ZRANK.witch) makeWitch(i);
-  else if (q.elite) makeElite(i, q.elite);
+  else if (q.elite) makeElite(i, q.elite, q.at);
   else if (G.diff >= 1 && q.type === ZTYPE.fat && q.at === undefined) tryBreaker(i, q.wave);
   else if (q.at === undefined && trySpitter(i, q.wave)) return;
   else if (bloatRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.bloat;

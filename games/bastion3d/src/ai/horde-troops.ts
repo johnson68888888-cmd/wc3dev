@@ -12,6 +12,7 @@ import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { cellIdx } from '../world/grid.ts';
+import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { hordeReserve, sendsRams } from './horde-economy.ts';
 import { hordeMay, planRow } from './horde-plan.ts';
 import { HORDE_F, horde } from './horde-state.ts';
@@ -62,11 +63,24 @@ function buy(nest: Building, pool: boolean, wave: number, t: number, keep: numbe
 
 const slots: number[] = [];
 
+function hatch(n: Building, wave: number, keep: number): void {
+  const h = horde();
+  const cost = MUTATIONS.hatch.cost;
+  if (n.def.key !== 'nest' || !h?.mutations.includes('hatch') || wallet(H).essence < keep + cost) return;
+  const i = zRowOf(G.siege.brood?.[n.id] ?? 0, -1);
+  if (i >= 0 && Z.state[i] !== ZSTATE.dying) return;
+  if (G.spawnQ.some((q) => q.at === n.id && (q.elite === ZRANK.leader || q.elite === ZRANK.champion))) return;
+  wallet(H).essence -= cost;
+  const elite = (wave + n.id) % 2 === 0 ? ZRANK.leader : ZRANK.champion;
+  G.spawnQ.push({ side: h.picks[0] ?? 0, type: ZTYPE.fat, t: G.time, elite, wave, at: n.id });
+}
+
 /** Each grown nest in turn buys a troop while essence lasts above `keep`, up to TROOPS.max a nest; they are
  *  queued to come out of its door. */
 function buyRounds(k: number, keep: number): void {
   const nests = BLD.filter(grownNest).slice(0, NESTS.max);
   const pools = nests.map(hasPool);
+  for (const n of nests) hatch(n, k, keep);
   for (let round = 0; round < TROOPS.max; round++) {
     if (round % TROOPS.group === 0) slots.length = 0;
     const t = G.time + (round / TROOPS.max) * TROOPS.spread;

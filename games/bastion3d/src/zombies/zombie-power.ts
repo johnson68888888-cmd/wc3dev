@@ -29,6 +29,7 @@ export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): vo
 
 /** Hit multiplier of zombie i: its elite kind (rank) or camp tier, then night. */
 export function zPow(i: number): number {
+  if (!Z.camp[i] && Z.rank[i] === ZRANK.leader) return CAMPS.tiers[2].pow * (G.night ? NIGHT.dmg : 1);
   const e = ELITE[Z.rank[i]];
   const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
   const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : Z.rank[i] === ZRANK.father ? fatherPower(i) : 1;
@@ -69,7 +70,17 @@ export function waveHp(k: number): number {
 }
 
 /** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
-export function makeElite(i: number, e: number): void {
+export function makeElite(i: number, e: number, nest?: number): void {
+  if (nest !== undefined && (e === ZRANK.leader || e === ZRANK.champion)) {
+    G.siege.brood ??= {};
+    G.siege.brood[nest] = Z.id[i];
+  }
+  if (e === ZRANK.leader) {
+    const tier = CAMPS.tiers[2];
+    Z.rank[i] = e;
+    zEmpower(i, tier.hpMul * tier.leaderHp, tier.leaderSc, true);
+    return;
+  }
   if (e === ZRANK.ram) {
     Z.rank[i] = e;
     zEmpower(i, RAM.hp, RAM.sc, false);
@@ -79,5 +90,5 @@ export function makeElite(i: number, e: number): void {
   if (!d) return;
   Z.rank[i] = e;
   zEmpower(i, d.hp, d.sc, true);
-  if (e === ZRANK.champion) EV.emit(E.champion, Z.x[i], 0, Z.z[i]);
+  if (e === ZRANK.champion && nest === undefined) EV.emit(E.champion, Z.x[i], 0, Z.z[i]);
 }

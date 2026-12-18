@@ -52,7 +52,7 @@ export function zDamage(
     (warded(Z.f[i], Z.x[i], Z.z[i]) ? OUTPOST.ward : 1) *
     dmgMul(atk, Z.rank[i] === ZRANK.spitter || Z.rank[i] === ZRANK.witch ? 'light' : ZT[type].armorType) *
     (spell ? 1 : Z_TAKE[type]) *
-    mutationTake(Z.f[i], atk === 'pierce', fire);
+    mutationTake(Z.f[i], atk, fire);
   const before = Z.hp[i];
   Z.hp[i] -= dmg;
   runDealt(dmg);
@@ -127,8 +127,16 @@ export function zKill(i: number, fire = false): void {
   Z.mt[i] = Z.hp[i] = 0;
   if (Z.type[i] !== ZTYPE.boss && casualty(Z.x[i], Z.z[i], fire || Z.burn[i] > 0)) Z.mt[i] = ZOMBIE.corpseT + 1;
   runKill();
+  settleKill(i);
+}
+
+function settleKill(i: number): void {
   const camp = Z.camp[i];
   const rank = Z.rank[i];
+  if (fromNest(i, rank)) {
+    eliteDied(ZRANK.champion, Z.x[i], Z.z[i]);
+    return;
+  }
   const baseHp = ZT[Z.type[i]].hp;
   const xpHp = Z.type[i] === ZTYPE.boss ? baseHp : camp || rank ? Math.min(Z.mhp[i], baseHp * 4) : baseHp;
   const repeat = camp && G.camps[camp - 1]?.refilledAt;
@@ -146,4 +154,11 @@ function dropSpoils(i: number, rank: number, camp: boolean): void {
   const final = rank === ZRANK.father && inHell();
   if (final) EV.emit(E.fatherFall, Z.x[i], 0, Z.z[i]);
   lootRoll(final ? 'king' : (RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType])), Z.x[i], Z.z[i]);
+}
+
+function fromNest(i: number, rank: number): boolean {
+  if (rank !== ZRANK.champion && rank !== ZRANK.leader) return false;
+  const brood = G.siege.brood;
+  if (brood) for (const nest in brood) if (brood[nest] === Z.id[i]) return true;
+  return false;
 }

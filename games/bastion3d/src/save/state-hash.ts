@@ -221,6 +221,8 @@ function waveHash(h: Hasher): void {
     .num(G.bossDead ? 1 : 0)
     .num(G.finalSpawned ? 1 : 0)
     .num(G.spawnQ.length);
+  const brood = G.siege.brood;
+  if (brood) for (const id in brood) h.num(Number(id)).num(brood[id]);
   for (const q of G.spawnQ) {
     h.num(q.side).num(q.type).num(q.t).num(q.elite).num(q.wave);
     if (q.sq) h.num(q.sq);
