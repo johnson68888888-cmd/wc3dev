@@ -25,9 +25,13 @@ export function ReplayLoad(): JSX.Element {
     <>
       <label class="bev replay-load" id="b-replay">
         载入回放
-        <input type="file" accept=".json,application/json" hidden onChange={open} />
+        <input class="sr-input" type="file" accept=".json,application/json" onChange={open} />
       </label>
-      {loadErr.value ? <div class="replay-err">{loadErr.value}</div> : null}
+      {loadErr.value ? (
+        <div class="replay-err" role="alert">
+          {loadErr.value}
+        </div>
+      ) : null}
     </>
   );
 }
