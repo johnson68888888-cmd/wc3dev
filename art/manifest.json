@@ -1,5 +1,8 @@
 {
   "settings": {
+    "legacy": {
+      "source": "Hunyuan"
+    },
     "B8": {
       "family": "hd",
       "model_version": "v3.5-20261108",
@@ -22,9 +25,6 @@
       "pbr": true,
       "delight": true,
       "source": "text"
-    },
-    "legacy": {
-      "source": "Hunyuan"
     }
   },
   "assets": [
@@ -1440,6 +1440,222 @@
       "bytes": 5669516,
       "gameBytes": 994924,
       "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "mine",
+      "task": "01a287e3-f68a-7322-8e97-fb5209d44e7a",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "mine.glb",
+        "bytes": 38346908,
+        "triangles": 4995238,
+        "path": "tripo/01a287e3-f68a-7322-8e97-fb5209d44e7a/mine.glb"
+      },
+      "seconds": 308,
+      "game": "buildings/mine.glb",
+      "settings": "B8",
+      "dir": "art/terrain/mine",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 16596,
+      "bytes": 12120660,
+      "gameBytes": 1478644,
+      "lodBytes": 11561,
+      "attachment": false
+    },
+    {
+      "name": "lumber",
+      "task": "01a287e4-3ddc-793c-885e-495406cde2bc",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "lumber.glb",
+        "bytes": 39291500,
+        "triangles": 4851514,
+        "path": "tripo/01a287e4-3ddc-793c-885e-495406cde2bc/lumber.glb"
+      },
+      "seconds": 466,
+      "game": "buildings/lumber.glb",
+      "settings": "B8",
+      "dir": "art/terrain/lumber",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 25668,
+      "bytes": 16103200,
+      "gameBytes": 1857884,
+      "lodBytes": 23698,
+      "attachment": false
+    },
+    {
+      "name": "ruin",
+      "task": "01a287ed-8de9-77f5-9a51-3709773b2cd9",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "ruin.glb",
+        "bytes": 39622768,
+        "triangles": 4849132,
+        "path": "tripo/01a287ed-8de9-77f5-9a51-3709773b2cd9/ruin.glb"
+      },
+      "seconds": 371,
+      "game": "buildings/ruin.glb",
+      "settings": "B8",
+      "dir": "art/terrain/ruin",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 16762,
+      "bytes": 15711608,
+      "gameBytes": 1876704,
+      "lodBytes": 14965,
+      "attachment": false
+    },
+    {
+      "name": "beacon",
+      "task": "01a287ed-a3fa-7eff-b025-f82df3afbf87",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "beacon.glb",
+        "bytes": 39201396,
+        "triangles": 4955880,
+        "path": "tripo/01a287ed-a3fa-7eff-b025-f82df3afbf87/beacon.glb"
+      },
+      "seconds": 335,
+      "game": "buildings/beacon.glb",
+      "settings": "B8",
+      "dir": "art/terrain/beacon",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 9390,
+      "bytes": 16164704,
+      "gameBytes": 1721368,
+      "lodBytes": 7226,
+      "attachment": false
+    },
+    {
+      "name": "shrine",
+      "task": "01a287ef-402e-75a8-80b1-75a6f0bda110",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "shrine.glb",
+        "bytes": 37550432,
+        "triangles": 4933318,
+        "path": "tripo/01a287ef-402e-75a8-80b1-75a6f0bda110/shrine.glb"
+      },
+      "seconds": 300,
+      "game": "buildings/shrine.glb",
+      "settings": "B8",
+      "dir": "art/terrain/shrine",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 15890,
+      "bytes": 17152388,
+      "gameBytes": 1813056,
+      "lodBytes": 9770,
+      "attachment": false
+    },
+    {
+      "name": "trap",
+      "task": "01a287f0-7b36-7b69-9caa-13221da41e89",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "trap.glb",
+        "bytes": 39589096,
+        "triangles": 4821628,
+        "path": "tripo/01a287f0-7b36-7b69-9caa-13221da41e89/trap.glb"
+      },
+      "seconds": 396,
+      "game": "buildings/trap.glb",
+      "settings": "B8",
+      "dir": "art/terrain/trap",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 12554,
+      "bytes": 14782816,
+      "gameBytes": 1817584,
+      "lodBytes": 10860,
+      "attachment": false
+    },
+    {
+      "name": "cache",
+      "task": "01a287f0-914f-77c1-a94a-ad0481adc9e7",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "cache.glb",
+        "bytes": 37915396,
+        "triangles": 4994186,
+        "path": "tripo/01a287f0-914f-77c1-a94a-ad0481adc9e7/cache.glb"
+      },
+      "seconds": 303,
+      "game": "buildings/cache.glb",
+      "settings": "B8",
+      "dir": "art/terrain/cache",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 8578,
+      "bytes": 16787400,
+      "gameBytes": 1606336,
+      "lodBytes": 7032,
+      "attachment": false
+    },
+    {
+      "name": "ruts",
+      "task": "01a287e4-4d40-7646-ae3b-6e0d170309dd",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "ruts.glb",
+        "bytes": 39154476,
+        "triangles": 4948078,
+        "path": "tripo/01a287e4-4d40-7646-ae3b-6e0d170309dd/ruts.glb"
+      },
+      "seconds": 234,
+      "game": "buildings/ruts.glb",
+      "settings": "B8",
+      "dir": "art/terrain/ruts",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 2200,
+      "bytes": 15969808,
+      "gameBytes": 1609380,
+      "lodBytes": 1989,
+      "attachment": false
+    },
+    {
+      "name": "tuft",
+      "task": "01a287e4-5bf4-7409-b36d-37380469d7be",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "tuft.glb",
+        "bytes": 37324628,
+        "triangles": 4840902,
+        "path": "tripo/01a287e4-5bf4-7409-b36d-37380469d7be/tuft.glb"
+      },
+      "seconds": 373,
+      "game": "buildings/tuft.glb",
+      "settings": "B8",
+      "dir": "art/terrain/tuft",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 584,
+      "bytes": 8855792,
+      "gameBytes": 556224,
+      "lodBytes": 524,
       "attachment": false
     }
   ]

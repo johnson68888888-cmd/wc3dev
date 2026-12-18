@@ -4,7 +4,13 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import type { StudyKey as BuildingKey } from '../data/building-study.ts';
-import { BUILDING_ASSETS, BUILDING_SURFACES, CITY_SCALE, STUDY_FINISH } from '../data/building-study.ts';
+import {
+  BUILDING_ASSETS,
+  BUILDING_SURFACES,
+  CITY_SCALE,
+  LANDMARK_FINISH,
+  STUDY_FINISH,
+} from '../data/building-study.ts';
 import { UPG } from '../data/upgrades.ts';
 import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
@@ -36,6 +42,9 @@ function geometry(mesh: THREE.Mesh): THREE.BufferGeometry {
   return geo;
 }
 
+function finishKey(model: string): BuildingKey {
+  return LANDMARK_FINISH[model as keyof typeof LANDMARK_FINISH] ?? (model as BuildingKey);
+}
 async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
   const assets = import.meta.glob<string>('../assets/buildings/*.glb', {
     eager: true,
@@ -49,10 +58,12 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
   });
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const models = new Map<string, ModelPart[]>();
-  const keys = Object.keys(BUILDING_SURFACES) as BuildingKey[];
+  const keys = { ...BUILDING_SURFACES, ...LANDMARK_FINISH };
   await Promise.all(
-    keys.map(async (key) => {
-      const path = `../assets/buildings/${key}`;
+    Object.keys(keys).map(async (model) => {
+      const site = Object.hasOwn(LANDMARK_FINISH, model);
+      const key = finishKey(model);
+      const path = `../assets/buildings/${model}`;
       const [{ scene: root }, bytes] = await Promise.all([
         loader.loadAsync(assets[`${path}.glb`]),
         fetch(levels[`${path}.lod`]).then((r) => r.arrayBuffer()),
@@ -63,9 +74,9 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
       if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial))
         throw new Error(`Bad model ${key}`);
       const geo = geometry(mesh);
-      if (key === 'gate') arch(geo);
+      if (model === 'gate') arch(geo);
       if (key === 'cc') geo.scale(CITY_SCALE, CITY_SCALE, CITY_SCALE);
-      const mat = buildingFinish(key, mesh.material);
+      const mat = buildingFinish(key, mesh.material, 0, model === 'tuft');
       const full = buildingGeometry(geo, lod);
       let fixed = full;
       if (key === 'ballista') {
@@ -73,7 +84,8 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
         models.set('ballistaTop', [{ ...buildingGeometry(geo, lod, true), mat }]);
         fixed = buildingGeometry(geo, lod, false);
       }
-      models.set(key, [{ ...fixed, mat }]);
+      models.set(model, [{ ...fixed, mat }]);
+      if (site) return;
       for (const [i, row] of (UPG[key] ?? []).entries())
         models.set(row.model, [{ ...fixed, mat: buildingFinish(key, mesh.material, i + 1) }]);
     }),

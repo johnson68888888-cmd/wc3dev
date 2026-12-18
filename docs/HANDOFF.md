@@ -51,7 +51,7 @@
 | 系统 | 规则 / 模拟 | 数据 | 表现 / UI | 说明 |
 |---|---|---|---|---|
 | 地图生成 | `map-gen.ts` `wide-paths.ts` `relief.ts` `ramps.ts` | `data/map.ts` `data/terrain.ts` | `world.ts` `ground.ts` `water-view.ts` | 种子 + 大小 + 水域 + 地势；大厅预览在 `preview-worker.ts` 后台生成 |
-| 精选地图图层 | `scenario/layer-gen.ts` `sites.ts` `triggers.ts` `map-spawn.ts` | `data/map-layer.ts` `data/map-layers-a.ts` `data/map-layers-b.ts` | `scenario/site-view.ts` `site-models.ts` `zone-tex.ts` `fx/present-map.ts` | 每张精选地图一份纯数据图层：地标占领、固定营地 / 首领、地面区域、夜间事件；格式见 `design/maps.md` |
+| 精选地图图层 | `scenario/layer-gen.ts` `sites.ts` `triggers.ts` `map-spawn.ts` | `data/map-layer.ts` `data/map-layers-a.ts` `data/map-layers-b.ts` | `scenario/site-view.ts` `site-props.ts` `zone-tex.ts` `fx/present-map.ts` | 每张精选地图一份纯数据图层：地标占领、固定营地 / 首领、地面区域、夜间事件；格式见 `design/maps.md` |
 | 经济 / 建造 | `buildings.ts` `site.ts` `upgrade.ts` `repair.ts` | `data/buildings.ts` `data/upgrades.ts` | `building-view.ts` `site-view.ts` `place.ts` | 选中指挥中心才出建造页；拖动成排建造；工地是脚手架 + 淡色轮廓，实体逐渐显现 |
 | 商店 / 物品 | `hero-shop.ts` `hero.ts`（6 格装备、6 格背包、3 格消耗品；`units/power.ts` 战力） | `data/items.ts` | `hud/hero-card.ts` | 商店附近买卖、净化；锻造随地可用 |
 | 士兵 / 指令 | `unit-step.ts` `train.ts` `projectiles.ts` | `data/units.ts` | `unit-view.ts` `order-marker.ts` `rally-view.ts` | 魔兽式 M/A/S/H/P 指令（`packages/rts` 的 orders） |

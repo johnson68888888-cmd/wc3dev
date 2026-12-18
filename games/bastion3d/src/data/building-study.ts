@@ -11,6 +11,28 @@ export const STUDY_SLOT = BUILDING_STUDY ? 'bastion3d.buildings' : 'bastion3d';
 
 // Local colour cues for stone, timber, bronze, cloth, ice, living tissue and luminous areas.
 export type StudyKey = BuildingKey;
+/** Landmarks reuse the matching building finish and index LOD. Only the mine and lumber camp have ground props. */
+export const LANDMARK_FINISH = {
+  mine: 'lookout',
+  lumber: 'saw',
+  ruin: 'swall',
+  beacon: 'dock',
+  shrine: 'barracks',
+  trap: 'wall',
+  cache: 'lookout',
+  ruts: 'gate',
+  tuft: 'saw',
+} as const satisfies Record<string, BuildingKey>;
+export const SITE_PROPS = {
+  ruts: [0, 2.36],
+  tuft: [
+    [-1.86, 1.12],
+    [-1.5, 1.7],
+    [1.73, 1.54],
+    [2, 0.8],
+  ],
+  height: 0.62,
+} as const;
 export const BUILDING_SURFACES = {
   cc: ['snow', 'none'],
   altar: ['bronze', 'sun'],

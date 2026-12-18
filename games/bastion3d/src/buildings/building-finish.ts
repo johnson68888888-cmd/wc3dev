@@ -26,6 +26,7 @@ import {
 import * as THREE from 'three/webgpu';
 import type { StudyKey as BuildingKey } from '../data/building-study.ts';
 import { BUILDING_SURFACES, CITY_SCALE, STUDY_FINISH as F } from '../data/building-study.ts';
+import { SNOW_LOOK } from '../data/weather.ts';
 import { GU } from '../render/uniforms.ts';
 import { bannerPosition, buildingLamps } from './building-lights.ts';
 import { buildingWater } from './building-water.ts';
@@ -220,6 +221,7 @@ export function buildingFinish(
   key: BuildingKey,
   source: THREE.MeshStandardMaterial,
   tier = 0,
+  grass = false,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   const c = channels(source);
@@ -237,7 +239,9 @@ export function buildingFinish(
     .mul(smoothstep(0.65, 1.3, positionGeometry.y))
     .mul(rank.min(1));
   const alloy = mix(vec3(0.84, 1.16, 1.55), vec3(1.78, 1.14, 0.41), rank.sub(1).max(0));
-  mat.colorNode = mix(c.pigment, c.pigment.mul(alloy), trim);
+  const tint = mix(c.pigment, c.pigment.mul(alloy), trim);
+  const snow = GU.uSnow.mul(uniform(grass ? SNOW_LOOK.grass : 0)).mul(smoothstep(0, 0.55, positionGeometry.y));
+  mat.colorNode = mix(tint, vec3(...SNOW_LOOK.frost), snow);
   const surface = clamp(rough, 0.18, 0.94);
   mat.roughnessNode = surface;
   mat.metalnessNode = clamp(metal.add(trim.mul(0.37)), 0, 0.92);
