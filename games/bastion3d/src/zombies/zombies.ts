@@ -54,6 +54,7 @@ const Z_COLS = {
   stun: F,
   winter: F,
   slow: F,
+  slowK: F,
   burn: F,
   stunFull: F,
   slowFull: F,
@@ -120,6 +121,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.jam[i] = 0;
   Z.hitT[i] = -99;
   Z.wave[i] = wave;
+  Z.slowK[i] = 0;
   Z.stun[i] = Z.slow[i] = Z.burn[i] = 0;
   Z.f[i] = FLOW_F;
   Z.camp[i] = 0;

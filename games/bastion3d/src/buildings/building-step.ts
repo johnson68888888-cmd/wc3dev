@@ -7,9 +7,11 @@ import { FLOW_DEF } from '../data/zombies.ts';
 import { buildingFireStep } from '../fire/building-fire.ts';
 import { oilStep } from '../fire/oil.ts';
 import { wellStep } from '../fire/well.ts';
+import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { foeBld, foeIndex, foeSol } from '../units/foe-target.ts';
 import { fireAtBld, fireAtSol } from '../units/proj-foe.ts';
+import { PERCH_SOURCE } from '../units/proj-store.ts';
 import { fireProj, type ProjOpts } from '../units/projectiles.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from '../units/shot-los.ts';
 import { FLOW } from '../world/grid.ts';
@@ -17,6 +19,7 @@ import { Z } from '../zombies/zombies.ts';
 import { bldDmg, bldRange, bldRate, bldSplash, towerExtra } from './bld-mods.ts';
 import { BLD, type Building, constructStep } from './buildings.ts';
 import { repairStep } from './repair.ts';
+import { setLevel } from './upgrade.ts';
 
 export function bUpdate(dt: number): void {
   foeIndex();
@@ -29,6 +32,7 @@ export function bUpdate(dt: number): void {
       constructStep(b, dt);
       continue;
     }
+    if (b.winter > 0) winterStep(b, dt);
     if (b.rep > 0) repairStep(b, dt);
     if (b.st.range) weaponStep(b, dt);
   }
@@ -41,6 +45,7 @@ export function bUpdate(dt: number): void {
 }
 
 /** Ballista / catapult shot options; splash set per shot from the building's level (no object per shot). */
+const frost: ProjOpts = { ...SHOTS.frost, splash: 0 };
 const bolt: ProjOpts = { ...SHOTS.bolt, splash: 0 };
 const stone: ProjOpts = { ...SHOTS.stone, splash: 0 };
 
@@ -82,6 +87,10 @@ function weaponStep(b: Building, dt: number): void {
   }
   b.shotT = G.time;
   const splash = bldSplash(b);
+  if (b.def.key === 'frost') {
+    fireFrost(b, zi, dmg, atk);
+    return;
+  }
   if (b.def.key === 'catapult' || b.def.key === 'dock') {
     stone.splash = splash;
     fireProj(b.x, SHOTS.stoneY, b.z, zi, dmg, atk, stone, -1, false, b.f);
@@ -118,4 +127,29 @@ function foeShot(b: Building, range: number, dmg: number, atk: AtkType): boolean
   b.shotT = G.time;
   fireAtBld(b.x, y, b.z, BLD[id] as Building, dmg, atk, o, -1, b.f);
   return true;
+}
+
+function winterStep(b: Building, dt: number): void {
+  b.winter = Math.max(0, b.winter - dt * G.rules.buildSpeed);
+  if (b.winter < 1e-8) {
+    b.winter = 0;
+    setLevel(b, 2);
+    EV.emit(E.upgraded, b.x, 0, b.z, 0, b.id);
+  }
+}
+function fireFrost(b: Building, zi: number, dmg: number, atk: AtkType): void {
+  frost.splash = bldSplash(b);
+  fireProj(
+    b.x,
+    SHOTS.arrowY,
+    b.z,
+    zi,
+    dmg,
+    atk,
+    frost,
+    b.lv === 1 ? PERCH_SOURCE.frost : PERCH_SOURCE.winter,
+    false,
+    b.f,
+  );
+  return;
 }

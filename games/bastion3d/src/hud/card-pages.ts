@@ -201,7 +201,7 @@ function buildingPage(b: Building): CardPage {
   const upgrade: CardCmd | null = up && {
     act: 'upgrade',
     icon: 'upgrade',
-    name: '升级',
+    name: b.def.key === 'swall' ? '改城门' : b.def.key === 'frost' ? '凛冬' : '升级',
     key: hotkey('upgrade'),
     tip: `${up.label}：${up.tip}${up.run ? '（价格按段计）' : ''}${many}`,
     run: upgradeSelected,

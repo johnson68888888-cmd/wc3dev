@@ -165,7 +165,7 @@ function wallsRebuild(): void {
   rowOf.fill(-1);
   for (const b of slots.keys()) clearJoint(b);
   for (const b of BLD) {
-    if (!b.alive || !b.def.wall) continue;
+    if (!b.alive || !b.def.wall || b.def.key === 'gate') continue;
     const key = b.def.key as WallKey;
     const i = cnt[key]++;
     rowOf[b.id] = i;
@@ -270,7 +270,7 @@ export function wallsView(): void {
   }
   for (; seen.touched < t.n; seen.touched++) {
     const b = BLD[t.ids[seen.touched % t.ids.length]];
-    if (b?.def.wall) wallSync(b);
+    if (b?.def.wall && b.def.key !== 'gate') wallSync(b);
   }
   joints.update();
 }

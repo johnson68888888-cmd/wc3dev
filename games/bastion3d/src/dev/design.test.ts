@@ -47,7 +47,7 @@ const weapon = (w: WeaponStats): string =>
 
 function checkBuilding(d: BuildingDef): void {
   const [, size, cost, income, other] = row(table('经济'), d.name);
-  expect(size).toBe(`${d.w}×${d.w}`);
+  expect(size).toBe(`${d.w}×${d.depth ?? d.w}`);
   expect(cost).toBe(d.gold || d.wood ? costText(d, true) : '—');
   if (d.ig) expect(income).toContain(`+${d.ig} 金`);
   if (d.iw) expect(income).toContain(`+${d.iw} 木`);

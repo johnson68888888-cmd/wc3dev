@@ -65,6 +65,8 @@ export const FACTIONS: readonly FactionDef[] = [
       'dock',
       'wall',
       'swall',
+      'gate',
+      'frost',
       'tower',
       'ballista',
       'catapult',

@@ -1,5 +1,4 @@
 // Soldier view: instanced crowds (with LOD 1 shadow proxies), smooth view-side pose blending, selection rings.
-
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd } from '@wc3dev/figure';
 import { setInstance, showInstances } from '@wc3dev/render';
@@ -62,7 +61,6 @@ const solCrowds: Record<CrowdKey, Crowd> = {
 export const loadSoldierModels = (): Promise<void> => loadSoldierFigures(solCrowds);
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
-
 const STYLE_BY_KEY: Record<UnitKey, number> = {
   ranger: SOL_STYLE.crossbow,
   sniper: SOL_STYLE.rifle,
@@ -74,13 +72,11 @@ const STYLE_BY_KEY: Record<UnitKey, number> = {
   guardsman: SOL_STYLE.guardsman,
   firebearer: SOL_STYLE.firebearer,
 };
-
 // Preallocated per-slot view blend state (zero per-frame heap allocation; sim state stays untouched)
 let blendCap = 64;
 let bId = new Int32Array(blendCap);
 let bWalk = new Float32Array(blendCap);
 let bAtk = new Float32Array(blendCap);
-
 function ensureBlend(slot: number): void {
   if (slot < blendCap) return;
   while (blendCap <= slot) blendCap *= 2;
@@ -94,7 +90,6 @@ function ensureBlend(slot: number): void {
   bWalk = nWalk;
   bAtk = nAtk;
 }
-
 /** Updates smooth walk / attack blend weights for `s` and computes its shot and recovery weights. */
 function updateBlend(s: Soldier, dt: number, lag: number): number {
   const k = s.slot;
@@ -117,7 +112,6 @@ function updateBlend(s: Soldier, dt: number, lag: number): number {
   }
   return shotEnvelope(Math.max(0, s.shotT - lag), s.def.key === 'sniper');
 }
-
 const RING_MAX = RING.max;
 const ringMesh = new THREE.InstancedMesh(
   selectionRing(false),
@@ -170,13 +164,25 @@ function ring(x: number, z: number, r: number, kind: keyof typeof RINGS): void {
   if (ringN[kind] >= RING_MAX) return;
   setInstance(RINGS[kind], ringN[kind]++, x, groundY(x, z) + RING.y, z, 0, r);
 }
-
 function buildingRing(b: Building): void {
-  if (b.alive) ring(b.x, b.z, b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad, ringKind(b));
+  if (!b.alive) return;
+  const kind = ringKind(b);
+  const r = b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad;
+  if (!b.def.depth) ring(b.x, b.z, r, kind);
+  else if (ringN[kind] < RING_MAX)
+    setInstance(
+      RINGS[kind],
+      ringN[kind]++,
+      b.x,
+      groundY(b.x, b.z) + RING.y,
+      b.z,
+      0,
+      r,
+      1,
+      b.def.depth * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad,
+    );
 }
-
 let stoppedAt = 0;
-
 /** Per display frame (dt real seconds, gdt game seconds, a = loop.alpha): soldier crowds, rings, markers. */
 export function uRender(dt: number, gdt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
@@ -207,21 +213,17 @@ export function uRender(dt: number, gdt: number, a: number): void {
   for (const c of allSolCrowds) c.end();
   glbHeroesEnd();
 }
-
 function attackBlend(s: Soldier, st: number, recoil: number): number {
   if (s.def.melee) return guardSwing(st, s.cd);
   return s.def.key === 'firebearer' ? fireThrowPhase(st, s.cd) : recoil;
 }
-
 /** How deep in the ground a ghoul `age` s after its raising still stands (view only). */
 function riseDepth(age: number): number {
   const k = Math.min(1, Math.max(0, (age - RISE.from) / RISE.time));
   return RISE.depth * (1 - k) ** 2 * (1 + 0.6 * k);
 }
-
 /** Where the hero was last drawn (effects that stay on the hero). */
 export const HERO_AT = { x: 0, z: 0 };
-
 /** Pushes soldier `s` into its crowd at (x, y, z), interpolated by `a`. */
 function crowdDraw(
   s: Soldier,
@@ -258,7 +260,6 @@ function crowdDraw(
   m.b3 = STYLE_BY_KEY[s.def.key] + Math.min(hit, 0.999) * SOL_FLINCH.encode;
   cr.add();
 }
-
 function barHeight(s: Soldier): number {
   const key = s.def.key;
   return key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking'

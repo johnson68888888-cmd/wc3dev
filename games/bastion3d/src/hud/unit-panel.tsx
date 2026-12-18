@@ -2,6 +2,7 @@
 // looked-at zombie.
 import { Component, type JSX } from 'preact';
 import { BLOAT } from '../data/bloat.ts';
+import { BREAKER } from '../data/breaker.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { foeModel } from '../data/crowd-variants.ts';
@@ -250,6 +251,7 @@ function zombieName(i: number): string {
   const e = ELITE[r];
   if (e) return r === ZRANK.champion ? e.name : `${e.name}${t}`;
   if (r === ZRANK.father) return FATHER.name;
+  if (r === ZRANK.breaker) return BREAKER.name;
   if (r === ZRANK.bloat) return BLOAT.name;
   if (r === ZRANK.ram) return RAM.name;
   const c = G.camps[Z.camp[i] - 1];

@@ -1,10 +1,11 @@
 // Zombie view: instanced crowds (near / far / distant / farthest LOD), blob shadows and health bars.
-
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
-import type * as THREE from 'three/webgpu';
+import { setInstance, showInstances } from '@wc3dev/render';
+import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { drawRemains } from '../buildings/remains-view.ts';
+import { BREAKER } from '../data/breaker.ts';
 import { crowdVariant } from '../data/crowd-variants.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
@@ -106,9 +107,17 @@ const zCrowdsLo3 = lo('lo3');
 const allCrowds = [winged, zCrowds, zCrowdsLo, zCrowdsLo2, zCrowdsLo3].flat(2);
 /** Per-frame view numbers shared by the per-zombie draw (no closure per frame). */
 const fv = { fog: false, a: 1, lag: 0, near2: 0, far2: 0, far3: 0, cx: 0, cy2: 0, cz: 0 };
-
 /** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
+const sacs = new THREE.InstancedMesh(
+  new THREE.IcosahedronGeometry(1, 1),
+  new THREE.MeshStandardNodeMaterial({ color: 0x751626, emissive: 0x921608, roughness: 0.35, flatShading: true }),
+  BREAKER.max * 3,
+);
+sacs.frustumCulled = false;
+scene.add(sacs);
+let sacCount = 0;
 export function zRender(a: number): void {
+  sacCount = 0;
   timeLens.value.z = timeLens.value.w = 0;
   fv.a = a;
   fv.fog = zFogFrame();
@@ -125,10 +134,10 @@ export function zRender(a: number): void {
   drawRemains(zCrowdsLo[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
   silk.end();
+  showInstances(sacs, sacCount);
   drawVerses(a);
   hordeDust();
 }
-
 const HD = HORDE_DUST;
 let dustFrom = 0;
 let dustClock = 0;
@@ -140,7 +149,6 @@ function dustCandidate(i: number): boolean {
   const cz = Z.z[i] - fv.cz;
   return cx * cx + cz * cz <= HD.range * HD.range && inView(Z.x[i], Z.z[i], SEEN);
 }
-
 /** Dust under up to `cap` awake, moving zombies near the camera; the start index rotates so all get a turn. */
 function hordeDust(): void {
   const now = performance.now();
@@ -160,7 +168,6 @@ function hordeDust(): void {
   }
   dustFrom = i;
 }
-
 /** Near crowd while it has room, then far, distant and farthest, by (height-weighted) distance to the camera. */
 function pickCrowd(type: number, v: number, d2: number): Crowd {
   const near = zCrowds[type][v];
@@ -171,9 +178,8 @@ function pickCrowd(type: number, v: number, d2: number): Crowd {
   const pick = d2 > fv.far3 ? far : d2 > fv.far2 ? mid : lo;
   return spareCrowd(pick, lo, mid, far, zCrowdsLo3[type][0]);
 }
-
 function armed(rank: number): boolean {
-  return rank !== ZRANK.none && rank !== ZRANK.bloat;
+  return rank !== ZRANK.none && rank !== ZRANK.bloat && rank !== ZRANK.breaker;
 }
 /** Motion style (ZSTYLE) packed into aBlend.y so each zombie archetype walks and attacks distinctly. */
 function zombieStyle(type: number, rank: number): number {
@@ -183,12 +189,14 @@ function zombieStyle(type: number, rank: number): number {
   if (type === ZTYPE.runner) return ZSTYLE.runner;
   return ZSTYLE.walker;
 }
-
 function zResponse(i: number, dead: boolean, m: Crowd['next']): void {
   const age = G.time - Z.hitT[i];
   const waiting = age < 0.01 && awaitingRound(Z.id[i], fv.a);
   m.b0 = dead || waiting ? 0 : impactWeight(Z.rank[i], (age - fv.lag) / ZV.flashT, m.mode === ANIM.attack);
   m.b2 = dead ? 0 : statusPose(Z.rank[i], Z.burn[i] > 0, Z.stun[i] > 0);
+  tint(i, dead, m);
+}
+function tint(i: number, dead: boolean, m: Crowd['next']): void {
   const k = i * 3;
   const frozen = !dead && Z.stun[i] > 0 && Z.slow[i] > 0;
   const chilled = !dead && !frozen && Z.slow[i] > 0;
@@ -196,7 +204,6 @@ function zResponse(i: number, dead: boolean, m: Crowd['next']): void {
   m.g = Z.tint[k + 1] * (frozen ? 1.22 : chilled ? 0.98 : 1);
   m.b = Z.tint[k + 2] * (frozen ? 1.95 : chilled ? 1.32 : 1);
 }
-
 function zDraw(i: number): void {
   const a = fv.a;
   const type = Z.type[i];
@@ -220,6 +227,7 @@ function zDraw(i: number): void {
   m.z = z;
   m.yaw = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
   m.s = Z.sc[i];
+  drawSacs(i, m, dead);
   m.ph = lerp(Z.pph[i], Z.ph[i], a);
   m.mode = Z.mode[i];
   m.mt = Z.mode[i] === ANIM.idle ? 1 / Z_TRACKS[track].seconds : mt;
@@ -238,7 +246,6 @@ function zDraw(i: number): void {
     hpPush(x, top, z, barW[type], Z.hp[i] / Z.mhp[i]);
   }
 }
-
 function renderSpecial(i: number, m: Crowd['next'], d2: number, track: number, father: boolean): void {
   if (father) {
     m.b0 *= 0.29;
@@ -262,9 +269,27 @@ function ranged(i: number, x: number, y: number, z: number, yaw: number, mt: num
   silk.cast(phase, x, y, z, yaw, Z.sc[i], tx, groundY(tx, tz) + target.def.sc, tz, type.atk);
   if (silk.tip.t > 0 && silk.tip.t < 1) venomBolt(silk.tip, yaw, Z.sc[i]);
 }
-
 /** Health bar setting: all zombies, recently hit hurt ones, or none (hero only). */
 function barShown(i: number): boolean {
   if (PREFS.hpBars === 'always') return true;
   return PREFS.hpBars === 'hurt' && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < BAR_T;
+}
+function drawSacs(i: number, m: Crowd['next'], dead: boolean): void {
+  const { x, y, z } = m;
+  if (Z.rank[i] === ZRANK.breaker && !dead && sacCount + 3 <= sacs.instanceMatrix.count) {
+    for (let k = -1; k <= 1; k++) {
+      const t = m.yaw + Math.PI + k * 0.98;
+      setInstance(
+        sacs,
+        sacCount++,
+        x + 0.54 * Math.sin(t),
+        y + 1.77 - Math.abs(k) * 0.16,
+        z + 0.54 * Math.cos(t),
+        t,
+        k ? 0.15 : 0.24,
+        k ? 0.21 : 0.3,
+        k ? 0.14 : 0.19,
+      );
+    }
+  }
 }

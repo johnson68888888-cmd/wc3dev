@@ -13,6 +13,8 @@ export const CELL = { free: 0, tree: 1, building: 2, water: 3, cliff: 4 } as con
 /** CELL per cell */
 export let gBlock = new Uint8Array(0);
 /** building id on the cell, -1 if none */
+/** Only allied movement ignores these otherwise solid building cells. */
+export let gGate = new Uint8Array(0);
 export let gBld = new Int32Array(0);
 /** tree cell claimed by sawmill id, -1 if none */
 export let gClaim = new Int32Array(0);
@@ -82,6 +84,10 @@ export const blockedAt = (x: number, z: number): boolean => {
   const c = cellIdx(x, z);
   return c < 0 || gBlock[c] !== FREE;
 };
+export function bodyBlocked(x: number, z: number, ally: boolean): boolean {
+  const c = cellIdx(x, z);
+  return c < 0 || (gBlock[c] !== FREE && (!ally || !gGate[c]));
+}
 /** slideBody's input [x, z, mx, mz, r] and output [x, z]: a typed array, so no double crosses the call (a call V8
  *  does not inline boxes them; docs/rules/performance.md). zombie-step.ts inlines the same slide by hand. */
 export const SLIDE = new Float64Array(5);
@@ -90,7 +96,7 @@ export const SLIDE_SIDE = 0.7;
 /** Moves a body of radius r at (x, z) by (mx, mz), one axis at a time, cancelling an axis that would run it into a
  *  blocked cell (its sides probed at r * SLIDE_SIDE); stays put if it would end blocked from a free start (a
  *  building was placed on it). Reads and writes SLIDE. */
-export function slideBody(): void {
+export function slideBody(ally = false): void {
   const x = SLIDE[0];
   const z = SLIDE[1];
   const mx = SLIDE[2];
@@ -99,11 +105,11 @@ export function slideBody(): void {
   const side = r * SLIDE_SIDE;
   let nx = x + mx;
   const ex = nx + Math.sign(mx) * r;
-  if (blockedAt(ex, z + side) || blockedAt(ex, z - side)) nx = x;
+  if (bodyBlocked(ex, z + side, ally) || bodyBlocked(ex, z - side, ally)) nx = x;
   let nz = z + mz;
   const ez = nz + Math.sign(mz) * r;
-  if (blockedAt(nx + side, ez) || blockedAt(nx - side, ez)) nz = z;
-  if (blockedAt(nx, nz) && !blockedAt(x, z)) {
+  if (bodyBlocked(nx + side, ez, ally) || bodyBlocked(nx - side, ez, ally)) nz = z;
+  if (bodyBlocked(nx, nz, ally) && !bodyBlocked(x, z, ally)) {
     nx = x;
     nz = z;
   }
@@ -197,6 +203,7 @@ export function allocGrid(m: MapSpec): void {
   HALF = N / 2;
   NN = N * N;
   gBlock = new Uint8Array(NN);
+  gGate = new Uint8Array(NN);
   gBld = new Int32Array(NN).fill(-1);
   gClaim = new Int32Array(NN).fill(-1);
   gCut = new Uint16Array(NN);

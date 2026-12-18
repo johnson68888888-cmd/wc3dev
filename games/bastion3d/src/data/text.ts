@@ -10,6 +10,7 @@ export const REASON = {
   heroOne: '英雄只能有一位',
   cantTrain: '无法训练',
   cantCancel: '无法取消',
+  gateWalls: '请选择三段同向完好石墙的中间一段',
   cantUpgrade: '无法升级',
   cantDemolish: '无法拆除',
   notYours: '不是你的',

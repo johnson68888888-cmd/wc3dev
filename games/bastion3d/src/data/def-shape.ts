@@ -23,6 +23,7 @@ export interface BuildingDef extends Cost, WeaponStats {
   name: string;
   sight: number;
   w: number;
+  depth?: number;
   hp: number;
   bt: number;
   pop?: number;
@@ -106,6 +107,7 @@ export function buildingDef(d: BuildingDef): BuildingDef {
     wood: d.wood,
     sight: d.sight,
     w: d.w,
+    depth: d.depth,
     hp: d.hp,
     bt: d.bt,
     pop: d.pop,

@@ -10,6 +10,10 @@ export const CITY_SCALE = CITY_WIDTH / 7;
 export const STUDY_SLOT = BUILDING_STUDY ? 'bastion3d.buildings' : 'bastion3d';
 
 // Local colour cues for stone, timber, bronze, cloth, ice, living tissue and luminous areas.
+export const BUILDING_STANDINS = { gate: 'swall', frost: 'tower' } as const satisfies Partial<
+  Record<BuildingKey, BuildingKey>
+>;
+export type StudyKey = Exclude<BuildingKey, keyof typeof BUILDING_STANDINS>;
 export const BUILDING_SURFACES = {
   cc: ['snow', 'none'],
   altar: ['bronze', 'sun'],
@@ -31,7 +35,7 @@ export const BUILDING_SURFACES = {
   nest: ['tissue', 'throat'],
   spike: ['shell', 'none'],
   pool: ['tissue', 'acid'],
-} as const satisfies Record<BuildingKey, readonly [string, string]>;
+} as const satisfies Record<StudyKey, readonly [string, string]>;
 
 export const STUDY_FINISH = {
   bury: -0.035,

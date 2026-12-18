@@ -4,8 +4,16 @@ import { resolve } from 'node:path';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { expect, test } from 'vitest';
 import { BASINS, FOUNTAIN, STUDY_GEMS } from '../data/building-flow.ts';
-import { BUILDING_SURFACES, STUDY_CAMERAS, STUDY_CAMP, STUDY_LIGHTS, STUDY_SPARKS } from '../data/building-study.ts';
-import { BDEF, type BuildingKey } from '../data/buildings.ts';
+import {
+  BUILDING_STANDINS,
+  BUILDING_SURFACES,
+  type StudyKey as BuildingKey,
+  STUDY_CAMERAS,
+  STUDY_CAMP,
+  STUDY_LIGHTS,
+  STUDY_SPARKS,
+} from '../data/building-study.ts';
+import { BDEF } from '../data/buildings.ts';
 import { decodeLevels } from './building-lod.ts';
 
 const triangles = {
@@ -39,7 +47,10 @@ interface PackedStudy {
   bufferViews: { byteOffset: number; byteLength: number }[];
 }
 test('the study includes both factions and every footprint', () => {
-  const keys = Object.keys(BDEF).sort();
+  const keys = Object.keys(BDEF)
+    .filter((k) => !(k in BUILDING_STANDINS))
+    .sort();
+  for (const model of Object.values(BUILDING_STANDINS)) expect(keys).toContain(model);
   expect(Object.keys(BUILDING_SURFACES).sort()).toEqual(keys);
   expect(['cc', 'wall', 'swall', ...STUDY_CAMP.map(([k]) => k)].sort()).toEqual(keys);
 });

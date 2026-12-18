@@ -15,8 +15,9 @@ import { buildCheck, foundBaseCheck } from '../buildings/tech.ts';
 import { trainApply, trainCancel, trainCancelCheck, trainCheck } from '../buildings/train.ts';
 import { upgradeApply, upgradeCheck } from '../buildings/upgrade.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
-import { BDEF, type BuildingKey } from '../data/buildings.ts';
+import type { BuildingKey } from '../data/buildings.ts';
 import type { FactionId } from '../data/factions.ts';
+import { oriented } from '../data/footprint.ts';
 import type { Jewel } from '../data/forge.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
@@ -62,7 +63,7 @@ import { pay } from './wallet.ts';
 
 type CmdBody =
   | { t: 'foundBase'; x: number; z: number }
-  | { t: 'build'; key: BuildingKey; x: number; z: number }
+  | { t: 'build'; key: BuildingKey; x: number; z: number; vertical?: boolean }
   | { t: 'demolish'; id: BuildingId }
   /** WC3 orders (packages/rts ORDER_RULES): to a point, stand, or attack one zombie; `queued` (Shift): after the
    *  orders each soldier already has, not instead of them */
@@ -154,13 +155,16 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => foundBaseAt(c.x, c.z, true),
   },
   build: {
-    validate: (_w, c) => buildCheck(c.f ?? HUMAN, BDEF[c.key], footprint(BDEF[c.key], c.x, c.z)) || null,
+    validate: (_w, c) => {
+      const def = oriented(c.key, c.vertical);
+      return buildCheck(c.f ?? HUMAN, def, footprint(def, c.x, c.z)) || null;
+    },
     apply: (_w, c) => {
-      const def = BDEF[c.key];
+      const def = oriented(c.key, c.vertical);
       const fp = footprint(def, c.x, c.z);
       const f = c.f ?? HUMAN;
       pay(f, def);
-      placeBuilding(c.key, fp.cx, fp.cz, false, f);
+      placeBuilding(c.key, fp.cx, fp.cz, false, f, c.vertical);
     },
   },
   demolish: {

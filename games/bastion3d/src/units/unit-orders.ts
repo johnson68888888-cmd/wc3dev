@@ -143,7 +143,7 @@ const GROUP_R2 = 12 * 12;
 
 /** Reuses a cluster leader's A* path (or direct LOS line) so 40-unit group orders run ~1 A* instead of 40. */
 function sharePath(s: Soldier, tx: number, tz: number, leaders: readonly GroupPath[]): boolean {
-  if (losFree(s.x, s.z, tx, tz)) {
+  if (losFree(s.x, s.z, tx, tz, s.f)) {
     s.path = [[tx, tz]];
     s.pi = 0;
     s.stuck = 0;
@@ -155,7 +155,7 @@ function sharePath(s: Soldier, tx: number, tz: number, leaders: readonly GroupPa
     const p = L.path;
     const w0 = p[0] as [number, number];
     const prev = p[p.length - 2] as [number, number];
-    if (!losFree(s.x, s.z, w0[0], w0[1]) || !losFree(prev[0], prev[1], tx, tz)) continue;
+    if (!losFree(s.x, s.z, w0[0], w0[1], s.f) || !losFree(prev[0], prev[1], tx, tz, s.f)) continue;
     const copy = p.slice();
     copy[copy.length - 1] = [tx, tz];
     s.path = copy;

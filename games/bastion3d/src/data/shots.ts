@@ -4,6 +4,10 @@
  *  height / offset m, re-scan delay s while nothing is in range.
  *  A tower's second arrow (level 3) leaves `arrow2` m off the first along x and -z. */
 export const SHOTS = {
+  frost: { spd: 31, arc: 1.2, noise: 1 },
+  frostTime: 2,
+  frostSpeed: 0.7,
+  winterSpeed: 0.6,
   arrow: { spd: 40, noise: 1 },
   arrowY: 3.66,
   arrow2: 0.3,

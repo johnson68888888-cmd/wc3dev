@@ -1,7 +1,7 @@
 // Command card slots: the build menu fits every build-bar building plus back, and building pages pack rows cleanly.
 import { expect, test } from 'vitest';
 import { BUILD_GROUPS, BUILD_LIMIT, BUILD_TABS, DEFAULT_FAVORITES, validFavorites } from '../data/build-tabs.ts';
-import { BDEF } from '../data/buildings.ts';
+import { BDEF, BUILD_ORDER } from '../data/buildings.ts';
 import { type CardCmd, cardSlots, packCard } from './card-cmd.ts';
 
 const cmd = (act: string): CardCmd => ({ act, icon: 'build', name: act, key: '', tip: '', run: () => {} });
@@ -16,6 +16,9 @@ test('cardSlots: at least 4 × 4, grows by rows so every command plus the last s
 
 test('build tabs omit empty categories and favorites reject malformed saves', () => {
   expect(BUILD_TABS).toEqual(['经济', '军事', '防御', '辅助', '常用']);
+  expect(Object.values(BUILD_GROUPS).flat().sort()).toEqual([...BUILD_ORDER].sort());
+  expect(BUILD_GROUPS.防御).toEqual(['wall', 'swall', 'tower', 'ballista', 'catapult', 'lookout', 'frost', 'gate']);
+  expect(DEFAULT_FAVORITES).toEqual([...BUILD_ORDER.slice(0, 10), 'frost', 'gate']);
   expect(validFavorites(DEFAULT_FAVORITES)).toBe(true);
   expect(validFavorites([])).toBe(true);
   expect(validFavorites(['cc'])).toBe(false);

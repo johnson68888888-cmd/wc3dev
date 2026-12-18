@@ -2,7 +2,7 @@
 
 import { takeControl } from '../ai/control-state.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
-import type { Cost } from '../data/buildings.ts';
+import { BDEF, type Cost } from '../data/buildings.ts';
 import { REPAIR_BASE, UPG } from '../data/upgrades.ts';
 import { costText } from '../sim/cost-text.ts';
 import { E, EV } from '../sim/events.ts';
@@ -47,8 +47,12 @@ export function needsRepair(b: Building | undefined): boolean {
 
 /** Repair price of b into SCR; call only when needsRepair(b). */
 function priceInto(b: Building): void {
-  const miss = 1 - b.hp / b.mhp;
-  invested(b);
+  let miss = 1 - b.hp / b.mhp;
+  if (b.def.key === 'gate') {
+    miss = (b.mhp - b.hp) / BDEF.swall.hp;
+    SCR.gold = BDEF.swall.gold;
+    SCR.wood = BDEF.swall.wood;
+  } else invested(b);
   const gold = Math.ceil(SCR.gold * BLD_RULES.repairCost * miss);
   const wood = Math.ceil(SCR.wood * BLD_RULES.repairCost * miss);
   SCR.gold = gold;

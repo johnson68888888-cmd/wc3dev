@@ -131,13 +131,14 @@ export function buildingAt(x: number, y: number): Building | null {
 
 function buildingScreenHit(b: Building, x: number, y: number): boolean {
   const hw = b.def.w / 2;
+  const hz = (b.def.depth ?? b.def.w) / 2;
   let x0 = Number.POSITIVE_INFINITY;
   let y0 = Number.POSITIVE_INFINITY;
   let x1 = Number.NEGATIVE_INFINITY;
   let y1 = Number.NEGATIVE_INFINITY;
   let visible = false;
   for (let c = 0; c < 8; c++) {
-    const [px, py, pz] = toScreen(b.x + (c & 1 ? hw : -hw), c & 4 ? b.def.h : 0, b.z + (c & 2 ? hw : -hw));
+    const [px, py, pz] = toScreen(b.x + (c & 1 ? hw : -hw), c & 4 ? b.def.h : 0, b.z + (c & 2 ? hz : -hz));
     visible = visible || pz <= 1;
     x0 = Math.min(x0, px);
     x1 = Math.max(x1, px);

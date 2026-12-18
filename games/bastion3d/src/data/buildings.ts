@@ -3,6 +3,7 @@
 import { withKeys } from '@wc3dev/core';
 import { CITY_SCALE, CITY_WIDTH } from './building-study.ts';
 import { type BuildingDef, buildingDef, type Cost, type WeaponStats } from './def-shape.ts';
+import { DEFENSE_TABLE } from './defense-buildings.ts';
 import { HERO_KINDS, HEROES } from './hero.ts';
 import { HORDE_TABLE } from './horde-buildings.ts';
 import { OIL } from './oil.ts';
@@ -100,6 +101,7 @@ const TABLE = {
     h: 0.94,
     note: '更坚固的墙，可拖拽成排建造。',
   },
+  ...DEFENSE_TABLE,
   tower: {
     name: '箭塔',
     flammable: 0.5,
@@ -276,4 +278,6 @@ export const BUILD_ORDER = [
   'well',
   'oil',
   'dock',
+  'frost',
+  'gate',
 ] as const satisfies readonly BuildingKey[];

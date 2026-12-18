@@ -1,4 +1,5 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
+
 import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
 import { Snd } from '../audio/sound.ts';
@@ -24,7 +25,7 @@ import { gearName } from '../gear/gear.ts';
 import { setPieces } from '../gear/sets.ts';
 import { ITEM_KEYS } from '../heroes/hero.ts';
 import { heroCastReset } from '../heroes/hero-view.ts';
-import { lichFxReset } from '../heroes/lich-fx.ts';
+import { lichFxReset, towerFrostHit } from '../heroes/lich-fx.ts';
 import { skillFxReset } from '../heroes/skill-fx.ts';
 import { bossShown, endResult, msg, msgLogClear, SESSION } from '../hud/state.ts';
 import { showBanner } from '../hud/wave-banner.tsx';
@@ -181,6 +182,7 @@ ON[E.talentPick] = (x, ai, z, pick, tier) => {
   msg(`${ai ? '托管选择' : '获得'}天赋「${heroKindDef().talents[tier]?.picks[pick]?.name}」`, 'good');
 };
 ON[E.splash] = (x, _y, z, r, pot) => {
+  if (pot === 2) return towerFrostHit(x, z, r);
   play(EVENT_FX.splash, x, 0, z, r);
   if (pot) strikeFx(E.splash, x, z, 0, r);
 };

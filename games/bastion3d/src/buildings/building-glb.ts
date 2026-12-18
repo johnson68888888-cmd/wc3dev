@@ -3,8 +3,8 @@ import type { ModelPart } from '@wc3dev/render';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
+import type { StudyKey as BuildingKey } from '../data/building-study.ts';
 import { BUILDING_ASSETS, BUILDING_SURFACES, CITY_SCALE, STUDY_FINISH } from '../data/building-study.ts';
-import type { BuildingKey } from '../data/buildings.ts';
 import { UPG } from '../data/upgrades.ts';
 import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
@@ -61,6 +61,10 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
         fixed = buildingGeometry(geo, lod, false);
       }
       models.set(key, [{ ...fixed, mat }]);
+      if (key === 'tower') {
+        models.set('frost', [{ ...fixed, mat: buildingFinish(key, mesh.material, 1, true) }]);
+        models.set('frost2', [{ ...fixed, mat: buildingFinish(key, mesh.material, 1, true) }]);
+      }
       for (const [i, row] of (UPG[key] ?? []).entries())
         models.set(row.model, [{ ...fixed, mat: buildingFinish(key, mesh.material, i + 1) }]);
     }),

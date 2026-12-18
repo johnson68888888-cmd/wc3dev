@@ -17,7 +17,7 @@ export function ramContact(i: number, b: Building): void {
 
 export function rankBurst(i: number, target: Soldier, dmg: number, atk: AtkType): void {
   const rank = Z.rank[i];
-  if (rank === ZRANK.bloat) return;
+  if (rank === ZRANK.bloat || rank === ZRANK.breaker) return;
   const { x, z } = target;
   EV.emit(E.rankStrike, x, Z.yaw[i], z, Z.sc[i], rank);
   const spec = rank === ZRANK.leader ? RANK_BURST.silk : rank === ZRANK.champion ? RANK_BURST.seal : null;

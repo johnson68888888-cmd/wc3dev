@@ -18,7 +18,7 @@ export function foeIndex(): void {
 /** Distance from (x, z) to building b's footprint edge (0 inside it). */
 export function edgeDist(b: Building, x: number, z: number): number {
   const h = b.def.w / 2;
-  return hypot(Math.max(0, Math.abs(x - b.x) - h), Math.max(0, Math.abs(z - b.z) - h));
+  return hypot(Math.max(0, Math.abs(x - b.x) - h), Math.max(0, Math.abs(z - b.z) - (b.def.depth ?? b.def.w) / 2));
 }
 
 /** The player's side only knows the enemy buildings it has scouted (b.seen); other factions know them all. */

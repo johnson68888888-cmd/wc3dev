@@ -13,7 +13,7 @@ import { SOL } from './units.ts';
 
 export const PROJ_MAX = 600;
 /** Negative owners stay building shots for rewards. Distinguish perch releases without a live soldier slot. */
-export const PERCH_SOURCE = { arrow: -2, sniper: -3, firebearer: -4 } as const;
+export const PERCH_SOURCE = { arrow: -2, sniper: -3, firebearer: -4, frost: -5, winter: -6 } as const;
 /** What a projectile flies at: a zombie (P.zi), a building (P.ti = id), a soldier (P.ti = slot, P.tid = id), or
  *  nothing any more (its building fell, its soldier died: it lands where it was aimed and hits nothing). */
 export const TK = { zombie: 0, bld: 1, sol: 2, gone: 3 } as const;
@@ -62,6 +62,9 @@ const P_COLS = {
 } as const satisfies PackedSchema;
 export type ProjSave = PackedSave<typeof P_COLS>;
 /** Projectiles in flight: packed rows 0..P.n-1. */
+export function isFrostShot(i: number): boolean {
+  return P.own[i] === PERCH_SOURCE.frost || P.own[i] === PERCH_SOURCE.winter;
+}
 export const P: Packed<typeof P_COLS> = createPacked(P_COLS, PROJ_MAX);
 
 /** Only personal arrows and tracers use the shallow exit curve. */

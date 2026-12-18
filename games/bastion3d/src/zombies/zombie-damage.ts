@@ -7,6 +7,7 @@ import { fatherEnraged, inHell } from '../boss/hell.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
 import { HELL_FATHER } from '../data/father.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
+import { SHOTS } from '../data/shots.ts';
 import { ARMOR_K } from '../data/units.ts';
 import { type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { lootRoll } from '../gear/loot.ts';
@@ -19,6 +20,7 @@ import { G, heroXp } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { blockedCell, HALF } from '../world/grid.ts';
 import { queueBurst } from './bloat-state.ts';
+import { zStatusAdd } from './status.ts';
 import { knockShove, SHOVE } from './zombie-knock.ts';
 import { MAX_RAD, Z, ZSTATE, type ZType, zEach, zWake } from './zombies.ts';
 
@@ -61,12 +63,16 @@ export function zDamage(
 }
 
 const KNOCK_STEP = 0.5;
-const area = { r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType, row: -1, fire: false };
+const area = { slow: 0, r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType, row: -1, fire: false };
 function areaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying || (area.row >= 0 && CAN_HIT[area.row + Z.f[i]] === 0)) return;
   if (Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
   zDamage(i, area.dmg, area.atk, false, false, area.fire);
   area.k++;
+  if (area.slow) {
+    if (Z.state[i] !== ZSTATE.dying) zStatusAdd(i, 'slow', SHOTS.frostTime, area.slow);
+    return;
+  }
   if (Z.state[i] === ZSTATE.dying) return;
   const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, Math.sqrt(d2), area.r, ZT[Z.type[i]].rad);
   if (!len) return;
@@ -86,7 +92,17 @@ function areaVisit(i: number, d2: number): void {
 }
 /** Damages every living zombie whose body is within r of (x, z) by an atk hit (only those faction f may attack; -1:
  *  all); returns how many were hit. */
-export function zDamageArea(x: number, z: number, r: number, dmg: number, atk: AtkType, f = -1, fire = false): number {
+export function zDamageArea(
+  x: number,
+  z: number,
+  r: number,
+  dmg: number,
+  atk: AtkType,
+  f = -1,
+  fire = false,
+  slow = 0,
+): number {
+  area.slow = slow;
   area.fire = fire;
   area.row = f < 0 ? -1 : hitRow(f);
   area.x = x;
@@ -113,6 +129,7 @@ export function zKill(i: number): void {
   if (camp) guardDied(camp - 1);
   if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
+  if (rank === ZRANK.breaker) queueBurst(Z.x[i], Z.z[i], false, Z.f[i], true);
   if (rank === ZRANK.bloat) queueBurst(Z.x[i], Z.z[i], Z.burn[i] > 0, Z.f[i]);
   killExtras(Z.x[i], Z.z[i]);
   if (!repeat) dropSpoils(i, rank, !!camp);

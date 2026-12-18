@@ -3,6 +3,7 @@
 
 import { mutationBuilding } from '../ai/horde-economy.ts';
 import { fatherPower, inHell } from '../boss/hell.ts';
+import { BREAKER } from '../data/breaker.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
@@ -10,7 +11,7 @@ import { WAVE_DEF } from '../data/game.ts';
 import { BLD_MATERIAL } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
-import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
 import { Z } from './zombies.ts';
@@ -47,7 +48,13 @@ export function zBldPow(i: number, key?: BuildingKey): number {
 
 /** Walk speed factors for rams and the hive hero. */
 export const ZRANK_SPD = Float64Array.from(Object.values(ZRANK), (r) =>
-  r === ZRANK.father ? FATHER.pace : r === ZRANK.ram ? RAM.spd : 1,
+  r === ZRANK.breaker
+    ? BREAKER.speed / ZT[ZTYPE.fat].spd
+    : r === ZRANK.father
+      ? FATHER.pace
+      : r === ZRANK.ram
+        ? RAM.spd
+        : 1,
 );
 
 /** Hp factor of wave k's zombies. */

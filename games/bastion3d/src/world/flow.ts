@@ -4,8 +4,22 @@ import { createFlowField, createGridAStar, createGridRegions, nearestOpen } from
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { SOLDIER } from '../data/units.ts';
 import { FLOW_DEF } from '../data/zombies.ts';
-import { FLOW_F, isEnemy } from '../sim/faction.ts';
-import { blockedAt, CELL, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, gWide, LAYOUT, N, TREE_FELLS } from './grid.ts';
+import { FLOW_F, HUMAN, isAlly, isEnemy } from '../sim/faction.ts';
+import {
+  bodyBlocked,
+  CELL,
+  cellIdx,
+  cellX,
+  cellZ,
+  FLOW,
+  gBld,
+  gBlock,
+  gGate,
+  gWide,
+  LAYOUT,
+  N,
+  TREE_FELLS,
+} from './grid.ts';
 
 // module constants for the per-cell rules (docs/rules/performance.md)
 const { building: BUILDING, free: FREE } = CELL;
@@ -29,13 +43,22 @@ const open = (c: number): boolean => gBlock[c] === FREE || (gBlock[c] === BUILDI
 // sized for the map: rebuilt by flowInit when its size changes (live bindings)
 let grid = { n: 0, solid };
 let field = createFlowField({ ...grid, enter: flowEnter, open });
-let search = createGridAStar(grid);
-let regions = createGridRegions(grid);
+function alliedSolid(c: number): boolean {
+  return solid(c) && !gGate[c];
+}
+function navigation(n: number, blocked: (c: number) => boolean) {
+  const map = { n, solid: blocked };
+  return { map, search: createGridAStar(map), regions: createGridRegions(map), ver: -1 };
+}
+type Nav = ReturnType<typeof navigation>;
+let outside = navigation(0, solid);
+let allied = navigation(0, alliedSolid);
+
 /** Flow field cost to the nearest player building, and the next cell toward it, per cell. */
 export let fDist = field.dist;
 export let fNext = field.next;
 /** Layout version the regions were labelled at; map version the field last read every cell at. */
-const seen = { ver: -1, map: -1 };
+const seen = { map: -1 };
 
 /** Sizes the flow field, A* and regions for the map on the grid (after genMap). */
 export function flowInit(): void {
@@ -43,9 +66,8 @@ export function flowInit(): void {
     grid = { n: N, solid };
     field.free();
     field = createFlowField({ ...grid, enter: flowEnter, open });
-    search = createGridAStar(grid);
-    regions = createGridRegions(grid);
-    seen.ver = -1;
+    outside = navigation(N, solid);
+    allied = navigation(N, alliedSolid);
     seen.map = -1;
   }
   // map generation's kernels may have grown the wasm memory, which replaces the field's arrays
@@ -110,7 +132,8 @@ const cells: number[] = [];
 
 /** First hop only, reusing the search buffer for rare detours beyond a local guard field. */
 export function pathHop(s: number, goal: number): number {
-  const t = reachableGoal(s, goal);
+  const { search } = outside;
+  const t = reachableGoal(s, goal, outside);
   if (t < 0 || t === s || !search.search(s, t, N * N)) return -1;
   return search.cells(s, t, cells)[0];
 }
@@ -118,42 +141,48 @@ export function pathHop(s: number, goal: number): number {
  * Soldier path from (sx, sz) to (tx, tz), or null. A target that is blocked or cut off from the start moves to the
  * nearest cell the start can reach: no search ever runs to maxIter looking for an unreachable cell.
  */
-export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 40000): Path | null {
+export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 40000, f: number = HUMAN): Path | null {
   const s = cellIdx(sx, sz);
   const t0 = cellIdx(tx, tz);
   if (s < 0 || t0 < 0) return null;
-  const t = reachableGoal(s, t0);
+  const nav = isAlly(HUMAN, f) ? allied : outside;
+  const { search } = nav;
+  const t = reachableGoal(s, t0, nav);
   if (t < 0 || !search.search(s, t, maxIter)) return null;
   const path = search.cells(s, t, cells);
-  return t === t0 ? stringPull(path, sx, sz, tx, tz) : stringPull(path, sx, sz, cellX(t), cellZ(t));
+  return t === t0 ? stringPull(path, sx, sz, tx, tz, f) : stringPull(path, sx, sz, cellX(t), cellZ(t), f);
 }
 /** Ground component of an open cell, shared by pathfinding and objective placement. */
-export function groundRegion(c: number): number {
-  if (seen.ver !== LAYOUT.ver) {
-    regions.update();
-    seen.ver = LAYOUT.ver;
+export function groundRegion(c: number, f: number = HUMAN): number {
+  return regionOf(c, isAlly(HUMAN, f) ? allied : outside);
+}
+function regionOf(c: number, nav: Nav): number {
+  if (nav.ver !== LAYOUT.ver) {
+    nav.regions.update();
+    nav.ver = LAYOUT.ver;
   }
-  return regions.id[c];
+  return nav.regions.id[c];
 }
 
 /** t, or the nearest free cell within 11 rings that s can reach, or -1. */
-function reachableGoal(s: number, t: number): number {
+function reachableGoal(s: number, t: number, nav: Nav): number {
+  const { regions, map } = nav;
   // a soldier on a blocked cell gets pushed out to the nearest free one: plan from that one's region
-  const from = gBlock[s] === FREE ? s : nearestFree(s);
+  const from = !map.solid(s) ? s : nearestOpen(map, s, SOLDIER.searchRings);
   if (from < 0) return -1;
-  const home = groundRegion(from);
+  const home = regionOf(from, nav);
   if (regions.id[t] === home) return t;
-  return nearestOpen(grid, t, SOLDIER.searchRings, (c) => regions.id[c] === home);
+  return nearestOpen(map, t, SOLDIER.searchRings, (c) => regions.id[c] === home);
 }
 /** Waypoints along the found cells, dropping those visible from the previous kept one; ends at (tx, tz). */
-function stringPull(path: readonly number[], sx: number, sz: number, tx: number, tz: number): Path {
+function stringPull(path: readonly number[], sx: number, sz: number, tx: number, tz: number, f: number): Path {
   const out: Path = [];
   let px = sx;
   let pz = sz;
   for (let i = 0; i < path.length; i++) {
     const c = path[i];
     const nxt = path[i + 1];
-    if (nxt !== undefined && losFree(px, pz, cellX(nxt), cellZ(nxt))) continue;
+    if (nxt !== undefined && losFree(px, pz, cellX(nxt), cellZ(nxt), f)) continue;
     const wx = cellX(c);
     const wz = cellZ(c);
     out.push([wx, wz]);
@@ -163,7 +192,8 @@ function stringPull(path: readonly number[], sx: number, sz: number, tx: number,
   if (out.length) out[out.length - 1] = [tx, tz];
   return out;
 }
-export function losFree(x0: number, z0: number, x1: number, z1: number): boolean {
+export function losFree(x0: number, z0: number, x1: number, z1: number, f: number = HUMAN): boolean {
+  const ally = isAlly(HUMAN, f);
   const d = hypot(x1 - x0, z1 - z0);
   const n = Math.ceil(d / SOLDIER.pathProbe);
   const r = SOLDIER.pathClear;
@@ -171,8 +201,8 @@ export function losFree(x0: number, z0: number, x1: number, z1: number): boolean
     const t = i / n;
     const x = x0 + (x1 - x0) * t;
     const z = z0 + (z1 - z0) * t;
-    if (blockedAt(x + r, z + r) || blockedAt(x - r, z + r)) return false;
-    if (blockedAt(x + r, z - r) || blockedAt(x - r, z - r)) return false;
+    if (bodyBlocked(x + r, z + r, ally) || bodyBlocked(x - r, z + r, ally)) return false;
+    if (bodyBlocked(x + r, z - r, ally) || bodyBlocked(x - r, z - r, ally)) return false;
   }
   return true;
 }

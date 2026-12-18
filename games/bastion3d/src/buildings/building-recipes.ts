@@ -64,6 +64,12 @@ export const MODELS: Record<string, (k: Kit) => void> = {
   dock3(k: Kit): void {
     dockModel(k, 3);
   },
+  frost(k: Kit): void {
+    towerModel(k, 1);
+  },
+  frost2(k: Kit): void {
+    towerModel(k, 2);
+  },
   tower(k: Kit): void {
     towerModel(k, 1);
   },

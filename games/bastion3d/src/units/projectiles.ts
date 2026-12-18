@@ -5,6 +5,7 @@ import { SUN_ARROW } from '../data/awakening.ts';
 import { ATTACK_TYPES, type AtkType, highGroundMul } from '../data/damage.ts';
 import { FLIGHT } from '../data/game.ts';
 import { WIND_PROJ } from '../data/proj-wind.ts';
+import { SHOTS } from '../data/shots.ts';
 import { ZOMBIE } from '../data/zombies.ts';
 import { heroKill, heroShotLanded, heroSteal } from '../gear/legend.ts';
 import { winterHit } from '../gear/winter.ts';
@@ -21,7 +22,18 @@ import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { firePotBurst } from './firebearer.ts';
 import { flightHeight, flightProgress } from './flight.ts';
 import { foeLand, foeTrack } from './proj-foe.ts';
-import { directFlight, drift, launch, P, type ProjOpts, RAY, shotKind, TK } from './proj-store.ts';
+import {
+  directFlight,
+  drift,
+  isFrostShot,
+  launch,
+  P,
+  PERCH_SOURCE,
+  type ProjOpts,
+  RAY,
+  shotKind,
+  TK,
+} from './proj-store.ts';
 import { rankPromote } from './soldier-rank.ts';
 import { SOL, type Soldier } from './units.ts';
 
@@ -136,7 +148,9 @@ function explode(i: number, x: number, z: number, splash: number): boolean {
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
   const pot = s?.id === P.oid[i] && s.def.key === 'firebearer';
-  zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i], pot);
+  const slow =
+    P.own[i] === PERCH_SOURCE.frost ? SHOTS.frostSpeed : P.own[i] === PERCH_SOURCE.winter ? SHOTS.winterSpeed : 0;
+  zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i], pot, slow);
   if (P.tk[i] !== TK.zombie) foeLand(i);
   if (pot) firePotBurst(x, z);
   return pot;
@@ -173,9 +187,7 @@ export function stepProjs(dt: number): void {
     shortFlight(i);
     setSrc(P.own[i] >= 0 ? SRC.soldier : splash > 0 ? SRC.siege : SRC.tower);
     if (splash > 0) {
-      const pot = explode(i, x, z, splash);
-      EV.emit(E.splash, x, 0, z, splash, Number(pot));
-      noiseAt(x, z, ZOMBIE.noiseImpact);
+      splashAt(i, x, z, splash);
     } else if (!stopped) land(i);
     P.remove(i);
   }
@@ -232,4 +244,10 @@ export function strike(
   if (kill) heroKill(zi);
   heroSteal(dmg);
   heroShotLanded(zi, crit, dmg);
+}
+
+function splashAt(i: number, x: number, z: number, splash: number): void {
+  const pot = explode(i, x, z, splash);
+  EV.emit(E.splash, x, 0, z, splash, isFrostShot(i) ? 2 : Number(pot));
+  noiseAt(x, z, ZOMBIE.noiseImpact);
 }

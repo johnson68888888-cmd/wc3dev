@@ -23,25 +23,25 @@ function separate(i: number, T: ZombieType): void {
   const x = Z.x[i];
   const z = Z.z[i];
   const rad = T.rad;
-  let px = 0;
-  let pz = 0;
+  SEP[0] = 0;
+  SEP[1] = 0;
   const n = zGather(x, z, rad + SEP_R);
-  const hits = zHits();
-  const hd2 = zHitD2();
-  for (let k = 0; k < n; k++) {
-    const j = hits[k];
-    if (j === i || Z.state[j] === DYING) continue;
-    const rr = rad + ZT[Z.type[j]].rad;
-    const d2 = hd2[k];
-    if (d2 >= rr * rr) continue;
-    const d = Math.sqrt(d2) + 1e-4;
-    if (Z.state[j] === DORMANT && shoveSleeper(j, x, z, (rr - d) / d)) continue;
-    const push = ((rr - d) / d) * (Z.type[j] === BOSS ? 1 : 0.5);
-    px += (x - Z.x[j]) * push;
-    pz += (z - Z.z[j]) * push;
-  }
-  SEP[0] = px;
-  SEP[1] = pz;
+  for (let k = 0; k < n; k++) addPush(i, k);
+}
+// Isolate each overlap from loop-carried doubles. The combined loop boxed about 27 KB per siege step.
+function addPush(i: number, k: number): void {
+  const j = zHits()[k];
+  if (j === i || Z.state[j] === DYING) return;
+  const rr = ZT[Z.type[i]].rad + ZT[Z.type[j]].rad;
+  const d2 = zHitD2()[k];
+  if (d2 >= rr * rr) return;
+  const d = Math.sqrt(d2) + 1e-4;
+  const x = Z.x[i];
+  const z = Z.z[i];
+  if (Z.state[j] === DORMANT && shoveSleeper(j, x, z, (rr - d) / d)) return;
+  const push = ((rr - d) / d) * (Z.type[j] === BOSS ? 1 : 0.5);
+  SEP[0] += (x - Z.x[j]) * push;
+  SEP[1] += (z - Z.z[j]) * push;
 }
 
 /** Moves sleeper j out by `s` × its offset from (x, z) unless that lands on a blocked cell; whether it moved. */

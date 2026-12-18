@@ -6,7 +6,7 @@ import { takeControl } from '../ai/control-state.ts';
 import { BDEF, type BuildingKey, type WeaponStats } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { MAP_SIZES } from '../data/map.ts';
-import { type LevelDef, UPG, WALL_UP } from '../data/upgrades.ts';
+import { GATE_CONVERT, type LevelDef, UPG, WALL_UP, WINTER_TIME } from '../data/upgrades.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { costText } from '../sim/cost-text.ts';
 import { E, EV } from '../sim/events.ts';
@@ -15,6 +15,7 @@ import { why } from '../sim/reason.ts';
 import { canPay, pay } from '../sim/wallet.ts';
 import { FLOW, gBld, inMap, LAYOUT, N } from '../world/grid.ts';
 import { BLD, type Building, type Stats } from './buildings.ts';
+import { convertGate, gateRun } from './gate.ts';
 import { sawClaim } from './sawmill.ts';
 import { reqMissing } from './tech.ts';
 
@@ -65,6 +66,16 @@ function upgradeTip(key: BuildingKey, lv: number, nx: LevelDef): string {
 
 export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
   if (!b?.alive || !b.done) return null;
+  if (b.def.key === 'swall') {
+    return {
+      ...GATE_CONVERT,
+      run: null,
+      label: '改城门',
+      tip: '将中间与两侧完好石墙改成一座城门，耗时 10 秒。我方可过，敌人当墙。',
+      need: reqMissing(b.f, BDEF.gate) || (gateRun(b) ? '' : why('gateWalls')),
+    };
+  }
+  if (b.winter > 0) return null;
   if (b.def.key === 'wall') {
     const run = wallRun(b, (w) => w.def.key === 'wall' && w.done);
     const n = run.length;
@@ -86,7 +97,7 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
     gold: nx.gold,
     wood: nx.wood,
     need: reqMissing(b.f, nx),
-    label: `升到 ${b.lv + 1} 级`,
+    label: key === 'frost' ? '凛冬（12 秒，减速 40%）' : `升到 ${b.lv + 1} 级`,
     tip: upgradeTip(key, b.lv + 1, nx),
   };
 }
@@ -108,8 +119,19 @@ export function upgradeApply(b: Building): void {
     upgradeWalls(u.run, u);
     return;
   }
+  if (b.def.key === 'swall') {
+    const run = gateRun(b);
+    if (!run || u.need) return;
+    pay(b.f, u);
+    takeControl(convertGate(run));
+    return;
+  }
   pay(b.f, u);
   takeControl(b);
+  if (b.def.key === 'frost') {
+    b.winter = WINTER_TIME;
+    return;
+  }
   setLevel(b, b.lv + 1);
   if (b.def.key === 'saw') {
     sawClaim(b);
@@ -174,13 +196,14 @@ export function wallRun(b: Building, pred: (w: Building) => boolean, cap = 400, 
   for (let h = 0; h < tail && n < cap; h++) {
     const w = BLD[wallQueue[h]];
     if (pred(w)) out[n++] = w;
-    const c = w.cells[0];
-    for (let k = 0; k < DIRS4.length; k++) {
-      const dir = DIRS4[k];
-      const o = wallAt((c % N) + dir[0], ((c / N) | 0) + dir[1]);
-      if (!o || visited[o.cells[0]]) continue;
-      visited[o.cells[0]] = 1;
-      wallQueue[tail++] = o.id;
+    for (const c of w.cells) {
+      for (let k = 0; k < DIRS4.length; k++) {
+        const dir = DIRS4[k];
+        const o = wallAt((c % N) + dir[0], ((c / N) | 0) + dir[1]);
+        if (!o || visited[o.cells[0]]) continue;
+        visited[o.cells[0]] = 1;
+        wallQueue[tail++] = o.id;
+      }
     }
   }
   for (let i = 0; i < tail; i++) visited[BLD[wallQueue[i]].cells[0]] = 0;

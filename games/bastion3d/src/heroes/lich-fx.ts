@@ -23,6 +23,12 @@ frostNovas.mesh.renderOrder = 2;
 scene.add(frostNovas.mesh);
 
 /** Crystalline Frost Nova burst at (x, z) with radius `r`: fracture disc + 3D ice spire ring + tumbling ice shards. */
+export function towerFrostHit(x: number, z: number, r: number): void {
+  const y = groundY(x, z);
+  frostNovas.fire({ x, y: y + 0.08, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 0.5, sz: r, life: 0.6 });
+  fxIceShards(x, y + 0.3, z, 6, 2.3, 1.4);
+}
+
 export function fxFrostNova(x: number, z: number, r: number): void {
   const y = groundY(x, z);
   frostNovas.fire({ x, y: y + 0.14, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life: 1.15 });

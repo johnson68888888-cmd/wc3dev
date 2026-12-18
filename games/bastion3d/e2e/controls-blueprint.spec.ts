@@ -7,6 +7,23 @@ const plans = (page: Page) => ev<number>(page, `${deputy}.plans.length`);
 const button = (page: Page, act: string) => page.locator(`#card [data-act="${act}"], .deputy-bar [data-act="${act}"]`);
 const level = (page: Page, n: number) => page.locator(`.deputy-bar [data-level="${n}"]`);
 
+test('defence and favourites select the same frost tower and gate', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await ev(page, "__dbg.placeBuilding('barracks',-7,-7,true); void 0");
+  await page.keyboard.press('b');
+  for (const [tab, first, last] of [
+    ['防御', 'Digit7', 'Digit8'],
+    ['常用', 'BracketLeft', 'BracketRight'],
+  ]) {
+    await page.locator('.build-tabs').getByText(tab).click();
+    await page.keyboard.press(first);
+    expect(await ev(page, '__dbg.place.key')).toBe('frost');
+    await page.keyboard.press(last);
+    expect(await ev(page, '__dbg.place.key')).toBe('gate');
+  }
+  expect(errors).toEqual([]);
+});
+
 async function burst(page: Page, act: string, times: number) {
   const b = button(page, act);
   await expect(b).toBeVisible();

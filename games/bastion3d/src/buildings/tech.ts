@@ -16,12 +16,12 @@ import { flatCells } from '../world/heights.ts';
 import { Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { BLD, type Footprint, footprint } from './buildings.ts';
 
-const onSpot = { blocked: false, x: 0, z: 0, half: 0 };
+const onSpot = { blocked: false, x: 0, z: 0, half: 0, depth: 0 };
 function zombieOnSpot(i: number): void {
   if (
     Z.state[i] !== ZSTATE.dying &&
     Math.abs(Z.x[i] - onSpot.x) < onSpot.half &&
-    Math.abs(Z.z[i] - onSpot.z) < onSpot.half
+    Math.abs(Z.z[i] - onSpot.z) < onSpot.depth
   )
     onSpot.blocked = true;
 }
@@ -72,8 +72,8 @@ export function placeCheck(f: number, def: BuildingDef, fp: Footprint, ignoreCos
   onSpot.x = fp.cx;
   onSpot.z = fp.cz;
   onSpot.half = def.w / 2 + BLD_RULES.zombieClear;
-  // the circle around the square's corners
-  zEach(fp.cx, fp.cz, onSpot.half * Math.SQRT2, zombieOnSpot);
+  onSpot.depth = (def.depth ?? def.w) / 2 + BLD_RULES.zombieClear;
+  zEach(fp.cx, fp.cz, Math.max(onSpot.half, onSpot.depth) * Math.SQRT2, zombieOnSpot);
   if (onSpot.blocked) return why('zombieNear');
   if (!ignoreCost && !canPay(f, def)) return why('noRes');
   return '';
@@ -140,7 +140,8 @@ function foeNear(f: number, def: BuildingDef, fp: Footprint): string {
     (b) =>
       b.alive &&
       isEnemy(f, b.f) &&
-      Math.max(Math.abs(b.x - fp.cx), Math.abs(b.z - fp.cz)) < gap + (b.def.w + def.w) / 2,
+      Math.abs(b.x - fp.cx) < gap + (b.def.w + def.w) / 2 &&
+      Math.abs(b.z - fp.cz) < gap + ((b.def.depth ?? b.def.w) + (def.depth ?? def.w)) / 2,
   );
   return near ? why('foeNear') : '';
 }

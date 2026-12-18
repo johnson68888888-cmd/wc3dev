@@ -1,5 +1,4 @@
 // Building view: one model per live building, following sim state (construction, turret, fire, repairs).
-
 import { angDiff, lerpAngle } from '@wc3dev/core';
 import { jet, ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
@@ -22,6 +21,7 @@ import { buildingDetail } from './building-lod.ts';
 import { FLAME_MOUNTS, MODEL_KEYS, modelParts, modelTop } from './building-models.ts';
 import { studyEffects } from './building-study-fx.ts';
 import { BLD, type Building } from './buildings.ts';
+import { defensesBegin, defensesEnd, drawDefense } from './defense-view.ts';
 import { researchAt, researchProgress } from './research-state.ts';
 import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
 import { type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
@@ -59,7 +59,6 @@ const _m = new THREE.Matrix4();
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const seen = { ver: -1, terrVer: -1, mapVer: -1 };
 const { turret: TURRET, repairSparks: SPARKS } = BUILDING_FX;
-
 function modelKey(b: Building): string {
   return b.st.model ?? b.def.key;
 }
@@ -167,7 +166,6 @@ function idle(b: Building, v: BuildingView): boolean {
   if (G.time - b.shotT < 1 / TURRET.recoilBack) return false;
   return v.top.position.y === TURRET.y && Math.abs(angDiff(v.top.rotation.y, b.aimYaw)) < TURRET.still;
 }
-
 /** A growing cocoon occupies the same slot as the adult. Completed nests vent even when otherwise idle. */
 function growOrVent(b: Building, v: BuildingView, dt: number): boolean {
   if (v.growing) {
@@ -181,7 +179,6 @@ function growOrVent(b: Building, v: BuildingView, dt: number): boolean {
   }
   return false;
 }
-
 function updateLayout(dt: number): void {
   if (seen.ver !== LAYOUT.ver) {
     seen.ver = LAYOUT.ver;
@@ -198,11 +195,12 @@ function updateLayout(dt: number): void {
     terrUpdate();
   }
 }
-
 export function bView(dt: number): void {
   updateLayout(dt);
   wallsView();
+  defensesBegin();
   for (const b of BLD) {
+    drawDefense(b, dt);
     if (!b.alive || !b.seen) continue; // an enemy building shows once scouted
     if (b.def.wall) {
       wallSparks(b, dt);
@@ -215,6 +213,7 @@ export function bView(dt: number): void {
     viewOne(b, v, dt);
     place(v);
   }
+  defensesEnd();
   studyEffects(bldView);
   models.update();
   living.update();
@@ -254,7 +253,6 @@ function viewOne(b: Building, v: BuildingView, dt: number): void {
     v.fire = addFlame(v.group, (R() - 0.5) * a, def.h * y, (R() - 0.5) * a, size + perW * def.w);
   }
 }
-
 function wallSparks(b: Building, dt: number): void {
   if (b.rep <= 0 || R() >= dt * SPARKS.wallRate || !inView(b.x, b.z, 1)) return;
   const a = SPARKS.area;

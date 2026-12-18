@@ -8,12 +8,12 @@ import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
 import { ELITE, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
-import { SKILL } from '../data/skills.ts';
 import { STATUS } from '../data/status.ts';
 import { type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
 import { defPower } from '../units/power.ts';
 import { StatAcc, type StatBreakdown, weatherLabel } from '../units/stat-breakdown.ts';
+import { slowSpeed } from './status.ts';
 import { ZRANK_SPD, zShownPow, zWalkK } from './zombie-power.ts';
 import { Z } from './zombies.ts';
 
@@ -43,12 +43,12 @@ export function zSpdBreakdown(i: number): StatBreakdown {
   const t = ZT[Z.type[i]];
   const a = new StatAcc(t.spd);
   if (Z.type[i] === ZTYPE.boss) return a.mul('第三阶段 狂暴', bossPace()).done(t.spd * bossPace());
-  if (Z.slow[i] > 0) a.mul(STATUS.slow.name, SKILL.flare.slow);
+  if (Z.slow[i] > 0) a.mul(STATUS.slow.name, slowSpeed(i));
   if (G.night) a.mul('夜晚', NIGHT.spd);
   a.mul(weatherLabel(), zombieSpd());
   if (Z.rank[i] === ZRANK.father) a.mul(FATHER.name, FATHER.pace);
   if (Z.rank[i] === ZRANK.ram) a.mul(RAM.name, RAM.spd);
-  return a.done((Z.slow[i] > 0 ? t.spd * SKILL.flare.slow : t.spd) * zWalkK() * ZRANK_SPD[Z.rank[i]]);
+  return a.done((Z.slow[i] > 0 ? t.spd * slowSpeed(i) : t.spd) * zWalkK() * ZRANK_SPD[Z.rank[i]]);
 }
 
 /** Zombie i's 战力 (units/power.ts) from its live hit, full health, armour, evasion and pace; melee. */

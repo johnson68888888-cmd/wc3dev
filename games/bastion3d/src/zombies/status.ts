@@ -1,6 +1,8 @@
 // Status effects in play (data/status.ts): zombie ones in packed Z columns (`<key>`: s left, `<key>Full`: the time
 // it was last set to), the hero's in G.hero.st / stFull. Adding and running down follow the table's stack, tick and
 // hold. No three / DOM; nothing allocated per step.
+
+import { SKILL } from '../data/skills.ts';
 import { HERO_STATUS, type HeroStatusKey, STATUS, Z_STATUS, type ZStatusKey } from '../data/status.ts';
 import { G } from '../sim/game-state.ts';
 import { Z } from './zombies.ts';
@@ -18,13 +20,18 @@ const Z_COL = Object.fromEntries(Z_STATUS.map((k, s) => [k, s])) as Record<ZStat
 const stacked = (rule: 'max' | 'set', left: number, dur: number): number => (rule === 'max' && left > dur ? left : dur);
 
 /** Puts status key on zombie row i for dur s (stacking by the table). */
-export function zStatusAdd(i: number, key: ZStatusKey, dur: number): void {
+export function zStatusAdd(i: number, key: ZStatusKey, dur: number, speed = Number(SKILL.flare.slow)): void {
+  if (key === 'slow' && dur >= Z.slow[i]) Z.slowK[i] = speed;
   const s = Z_COL[key];
   const L = Z_LEFT[s];
   const t = stacked(STATUS[key].stack, L[i], dur);
   if (t === L[i]) return;
   L[i] = t;
   Z_FULL[s][i] = t;
+}
+
+export function slowSpeed(i: number): number {
+  return Z.slowK[i] || SKILL.flare.slow;
 }
 
 /** Runs down zombie row i's statuses by dt (an awake zombie's step). A held one waits while its holder runs;

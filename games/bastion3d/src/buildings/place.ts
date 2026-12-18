@@ -6,6 +6,7 @@ import { planCheck } from '../ai/blueprint.ts';
 import { Snd } from '../audio/sound.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
+import { oriented } from '../data/footprint.ts';
 import { PLACE_VIEW } from '../data/view.ts';
 import { refuse } from '../hud/deny.ts';
 import { showPlaceTip } from '../hud/place-tip.tsx';
@@ -25,6 +26,7 @@ import { findRecommendedBase } from '../world/found-base.ts';
 import { HALF, LAYOUT } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { BLD, type Footprint, footprint } from './buildings.ts';
+import { gateAxis } from './gate.ts';
 import { beginGhosts, endGhosts, ghostAt, ghostsChanged } from './place-ghost.ts';
 import {
   commitOutcome,
@@ -134,6 +136,12 @@ const ghostFootprint = (fp: PlaceFootprint, i: number): void =>
 function placeCells(def: BuildingDef, hit: boolean): void {
   place.fps.length = 0;
   current = def;
+  if (hit && def.depth) {
+    const vertical = buildMenu.value !== 'blueprint' && gateAxis(_gp.x, _gp.z, place.drag);
+    current = oriented(def.key, vertical);
+    addFootprint(current, _gp.x, _gp.z);
+    return;
+  }
   groundCentres(hit, def, _gp.x, _gp.z, def.key === 'cc' ? null : place.drag, HALF, emitFootprint);
 }
 /** Per frame: fades the ground's territory overlay in while placing a building, out otherwise. */
@@ -169,7 +177,7 @@ export function placeUpdate(): void {
     lastKey = curKey;
     curKey = t;
     placeCells(def, !!hit);
-    judge(def);
+    judge(current);
     previewInfo(def);
   }
   // every frame: the tip follows the pointer even while the verdict stands
@@ -263,11 +271,11 @@ function placeCommit(): void {
     command(
       buildMenu.value === 'blueprint'
         ? { t: 'blueprint', op: 'add', key, x: fp.cx, z: fp.cz }
-        : { t: 'build', key, x: fp.cx, z: fp.cz },
+        : { t: 'build', key, x: fp.cx, z: fp.cz, vertical: !!current.depth && current.w < current.depth },
     ),
   );
   const { built, why } = commitOutcome(results);
   if (!built && why) refuse(why);
   else if (built) Snd.thump(PLACE_VIEW.thump);
-  if (endsPlacement(built, !!def.wall, input.held('multi'))) cancelPlace();
+  if (endsPlacement(built, !!def.wall && !def.depth, input.held('multi'))) cancelPlace();
 }

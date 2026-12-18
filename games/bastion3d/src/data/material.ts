@@ -19,6 +19,8 @@ export const BLD_MATERIAL = {
   dock: 'wood',
   cc: 'stone',
   swall: 'stone',
+  gate: 'stone',
+  frost: 'stone',
   tower: 'stone',
   altar: 'stone',
   brazier: 'stone',

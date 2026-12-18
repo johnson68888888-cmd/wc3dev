@@ -5,7 +5,8 @@ import { BOSS } from '../boss/boss-state.ts';
 import { crushLoad, crushSave, type Fall } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { levelStats } from '../buildings/upgrade.ts';
-import { BDEF, type BuildingKey } from '../data/buildings.ts';
+import type { BuildingKey } from '../data/buildings.ts';
+import { oriented } from '../data/footprint.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
 import { ghoulDef } from '../heroes/ghouls.ts';
 import { heroDef } from '../heroes/hero.ts';
@@ -91,7 +92,7 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 88: equipment automation settings, no dawn decrees or decree income.
 // 89: free hero choice, new lumber and altar opening, no crafting orders.
 // 90: rolling income, spending and refunds used by city planning.
-export const SAVE_VERSION = 90;
+export const SAVE_VERSION = 91;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -182,7 +183,10 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   SOL_IDS.next = s.sol.next;
   indexSoldiers();
   BLD.length = 0;
-  for (const b of s.bld) BLD.push({ ...b, def: BDEF[b.def], st: levelStats(b.def, b.lv) });
+  for (const b of s.bld) {
+    const def = oriented(b.def, b.cells.length > 1 && b.cells[1] !== b.cells[0] + 1);
+    BLD.push({ ...b, def, st: b.lv === 1 ? def : levelStats(b.def, b.lv) });
+  }
   P.load(s.projs);
   Object.assign(BOSS, s.boss);
   runReset(s.run);

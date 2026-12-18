@@ -19,11 +19,12 @@ import { auraRate, skillStep } from '../heroes/hero-skills.ts';
 import { cleave } from '../heroes/iron-skills.ts';
 import { frostmourneProc } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { inStasis, stasis } from '../sim/stasis.ts';
 import { nearestFree } from '../world/flow.ts';
-import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from '../world/grid.ts';
+import { bodyBlocked, cellIdx, cellX, cellZ, SLIDE, slideBody } from '../world/grid.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { zDodges } from '../zombies/zombie-damage.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zRowOf } from '../zombies/zombies.ts';
@@ -242,17 +243,17 @@ function zombiePush(s: Soldier): void {
     if (d2 >= rr * rr || d2 <= 1e-6) continue;
     const d = Math.sqrt(d2);
     const p = ((rr - d) / d) * 0.5;
-    push.px += (x - Z.x[j]) * p;
-    push.pz += (z - Z.z[j]) * p;
+    push[0] += (x - Z.x[j]) * p;
+    push[1] += (z - Z.z[j]) * p;
   }
 }
 
 // push accumulator (module scratch: no allocation per soldier)
-const push = { px: 0, pz: 0 };
+const push = new Float64Array(2);
 /** Separation from other soldiers, zombies push soldiers a little (no walking through crowds), then move. */
 function pushApart(s: Soldier, dt: number): void {
-  push.px = 0;
-  push.pz = 0;
+  push[0] = 0;
+  push[1] = 0;
   const gap = SOLDIER.spacing;
   const m = solNear(s.slot);
   const near = solNearSlots();
@@ -262,31 +263,36 @@ function pushApart(s: Soldier, dt: number): void {
     const dz = s.z - o.z;
     const d = Math.sqrt(dx * dx + dz * dz);
     const p = ((gap - d) / d) * 0.5;
-    push.px += dx * p;
-    push.pz += dz * p;
+    push[0] += dx * p;
+    push[1] += dz * p;
   }
   zombiePush(s);
-  const pl = hypot(push.px, push.pz);
+  const pl = hypot(push[0], push[1]);
   const pm = SOLDIER.pushSpeed * dt + SOLDIER.pushMin;
   const k = pl > pm ? pm / pl : 1;
-  slide(s, s.vx * dt + push.px * k, s.vz * dt + push.pz * k);
+  SLIDE[2] = s.vx * dt + push[0] * k;
+  SLIDE[3] = s.vz * dt + push[1] * k;
+  slide(s);
   solMoved(s.slot);
 }
 
 /** Moves by (mx, mz) with sliding collision; never ends inside a blocked cell. */
-function slide(s: Soldier, mx: number, mz: number): void {
+function slide(s: Soldier): void {
   SLIDE[0] = s.x;
   SLIDE[1] = s.z;
-  SLIDE[2] = mx;
-  SLIDE[3] = mz;
   SLIDE[4] = SOLDIER.rad;
-  slideBody();
-  let nx = SLIDE[0];
-  let nz = SLIDE[1];
-  if (blockedAt(nx, nz)) {
+  const ally = isAlly(HUMAN, s.f);
+  slideBody(ally);
+  const nx = SLIDE[0];
+  const nz = SLIDE[1];
+  if (bodyBlocked(nx, nz, ally)) {
     const c = cellIdx(nx, nz);
     const f = c >= 0 ? nearestFree(c) : -1;
-    if (f >= 0) [nx, nz] = [cellX(f), cellZ(f)];
+    if (f >= 0) {
+      s.x = cellX(f);
+      s.z = cellZ(f);
+      return;
+    }
   }
   s.x = nx;
   s.z = nz;

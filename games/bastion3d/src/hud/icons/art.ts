@@ -12,6 +12,7 @@ import portraitsBuildingsHd from '../../assets/icons/2x/portraits-buildings.webp
 import portraitsUnitsHd from '../../assets/icons/2x/portraits-units.webp';
 import regaliaHd from '../../assets/icons/2x/regalia.webp';
 import relicsHd from '../../assets/icons/2x/relics.webp';
+import siegeHd from '../../assets/icons/2x/siege.webp';
 import signaturesHd from '../../assets/icons/2x/signatures.webp';
 import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
 import talentsHd from '../../assets/icons/2x/talents.webp';
@@ -28,6 +29,7 @@ import portraitsBuildings from '../../assets/icons/portraits-buildings.webp';
 import portraitsUnits from '../../assets/icons/portraits-units.webp';
 import regalia from '../../assets/icons/regalia.webp';
 import relics from '../../assets/icons/relics.webp';
+import siege from '../../assets/icons/siege.webp';
 import signatures from '../../assets/icons/signatures.webp';
 import swordmaster from '../../assets/icons/swordmaster.webp';
 import talents from '../../assets/icons/talents.webp';
@@ -165,6 +167,7 @@ const ART: Readonly<Record<string, ArtTile>> = {
   ...UNITS,
   zombie: UNITS['foe:walker'],
   ...BUILDINGS,
+  ...grid([siege, siegeHd], 2, 1, ['frost', 'gate']),
   ...ITEMS_BASIC,
   ...ITEMS_RARE,
   ...COMBAT,

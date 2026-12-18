@@ -1,7 +1,8 @@
 // Rebuild the flow that was in use at the save boundary, including deferred tree edits and stale wall costs.
 import { BLD } from '../buildings/buildings.ts';
+import { HUMAN, isAlly } from '../sim/faction.ts';
 import { computeFlow, flowGridEdited, flowSignatures } from '../world/flow.ts';
-import { CELL, FLOW, gBld, gBlock, gClaim, TREE_FELLS } from '../world/grid.ts';
+import { CELL, FLOW, gBld, gBlock, gClaim, gGate, TREE_FELLS } from '../world/grid.ts';
 
 interface Inputs {
   state: typeof FLOW;
@@ -19,11 +20,13 @@ export function saveGridInputs(): Inputs {
 
 function indexBuildings(): void {
   gBld.fill(-1);
+  gGate.fill(0);
   for (const b of BLD)
     if (b.alive)
       for (const c of b.cells) {
         gBlock[c] = CELL.building;
         gBld[c] = b.id;
+        if (b.def.key === 'gate' && isAlly(HUMAN, b.f)) gGate[c] = 1;
       }
 }
 

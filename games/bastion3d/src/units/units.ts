@@ -263,7 +263,7 @@ export const uGo = (s: Soldier): void => uPath(s, s.order.x, s.order.z);
 
 /** Sends a soldier on a new path to (x, z). */
 export function uPath(s: Soldier, x: number, z: number): void {
-  s.path = astar(s.x, s.z, x, z);
+  s.path = astar(s.x, s.z, x, z, undefined, s.f);
   s.pi = 0;
   s.stuck = 0;
 }

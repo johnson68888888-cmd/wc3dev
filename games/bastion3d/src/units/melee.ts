@@ -37,7 +37,7 @@ const open = (i: number): boolean => meleeOpen(asking, i);
 
 /** Melee unit `s` can hit zombie row i from here, or walk straight up to it. */
 export const meleeOpen = (s: Soldier, i: number): boolean =>
-  meleeContact(s, i, soldierRange(s)) || losFree(s.x, s.z, Z.x[i], Z.z[i]);
+  meleeContact(s, i, soldierRange(s)) || losFree(s.x, s.z, Z.x[i], Z.z[i], s.f);
 
 /** Nearest zombie within `r` that melee unit `s` can walk straight at, or -1. */
 export function meleeNearest(s: Soldier, r: number): number {

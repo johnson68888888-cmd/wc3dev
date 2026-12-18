@@ -5,7 +5,7 @@ export type BuildChoice = (typeof BUILD_ORDER)[number];
 export const BUILD_GROUPS = {
   经济: ['house', 'saw', 'well', 'dock'],
   军事: ['barracks', 'altar'],
-  防御: ['wall', 'swall', 'tower', 'ballista', 'catapult', 'lookout'],
+  防御: ['wall', 'swall', 'tower', 'ballista', 'catapult', 'lookout', 'frost', 'gate'],
   辅助: ['shop', 'brazier', 'oil'],
   奇迹: [],
 } as const satisfies Record<string, readonly BuildChoice[]>;
@@ -15,7 +15,7 @@ export const BUILD_TABS: readonly BuildTab[] = [
   '常用',
 ];
 export const BUILD_LIMIT = 15;
-export const DEFAULT_FAVORITES = BUILD_ORDER.slice(0, 10);
+export const DEFAULT_FAVORITES = [...BUILD_ORDER.slice(0, 10), 'frost', 'gate'] as const;
 
 export function validFavorites(value: unknown): value is readonly BuildChoice[] {
   return (

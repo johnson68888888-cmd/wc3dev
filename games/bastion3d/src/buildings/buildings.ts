@@ -3,9 +3,10 @@
 import { inControlScope } from '../ai/control-state.ts';
 import { feedHorde, losePool } from '../ai/horde-economy.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
-import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
+import type { BuildingDef, BuildingKey } from '../data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
 import type { FactionId } from '../data/factions.ts';
+import { edgeDistance, oriented } from '../data/footprint.ts';
 import { materialMul } from '../data/material.ts';
 import { FEED } from '../data/mutations.ts';
 import { BUILD_NOISE } from '../data/noise-carry.ts';
@@ -18,7 +19,7 @@ import { E, EV } from '../sim/events.ts';
 import { builderOf, HUMAN, isAlly } from '../sim/faction.ts';
 import { DEV, G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
-import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, wallTouched } from '../world/grid.ts';
+import { CELL, FLOW, gBld, gBlock, gClaim, gGate, HALF, inMap, LAYOUT, N, wallTouched } from '../world/grid.ts';
 import { noiseAt } from '../zombies/noise.ts';
 import { garrisonTake, wallSetTake } from './bld-mods.ts';
 import { sawClaim } from './sawmill.ts';
@@ -45,6 +46,8 @@ export interface Building {
   alive: boolean;
   done: boolean;
   prog: number;
+  buildTime: number;
+  winter: number;
   cd: number;
   hitT: number;
   trees: number[];
@@ -87,24 +90,23 @@ export function nearBuilding(
   reach: number,
   match: (b: Building) => boolean,
 ): Building | undefined {
-  return BLD.find(
-    (b) => b.alive && b.done && match(b) && Math.max(Math.abs(x - b.x), Math.abs(z - b.z)) <= b.def.w / 2 + reach,
-  );
+  return BLD.find((b) => b.alive && b.done && match(b) && edgeDistance(x, z, b) <= reach);
 }
 
 // ---------------------------------------------------------------- placement
 /** Footprint of `def` centred near (x, z), written into `out` (reused by the per-frame placement preview). */
 export function footprint(def: BuildingDef, x: number, z: number, out: Footprint = emptyFootprint()): Footprint {
   const w = def.w;
+  const depth = def.depth ?? w;
   const ix0 = Math.round(x + HALF - w / 2);
-  const iz0 = Math.round(z + HALF - w / 2);
-  out.cells.length = w * w;
-  for (let dz = 0; dz < w; dz++)
+  const iz0 = Math.round(z + HALF - depth / 2);
+  out.cells.length = w * depth;
+  for (let dz = 0; dz < depth; dz++)
     for (let dx = 0; dx < w; dx++) out.cells[dz * w + dx] = inMap(ix0 + dx, iz0 + dz) ? (iz0 + dz) * N + ix0 + dx : -1;
   out.ix0 = ix0;
   out.iz0 = iz0;
   out.cx = ix0 - HALF + w / 2;
-  out.cz = iz0 - HALF + w / 2;
+  out.cz = iz0 - HALF + depth / 2;
   return out;
 }
 const emptyFootprint = (): Footprint => ({ ix0: 0, iz0: 0, cells: [], cx: 0, cz: 0 });
@@ -117,8 +119,9 @@ export function placeBuilding(
   z: number,
   instant = false,
   f: FactionId = builderOf(key),
+  vertical = false,
 ): Building {
-  const def: BuildingDef = BDEF[key];
+  const def = oriented(key, vertical);
   const fp = footprint(def, x, z);
   const mhp = Math.round(def.hp * (isAlly(HUMAN, f) ? bldHpMul() : 1));
   const b: Building = {
@@ -137,6 +140,8 @@ export function placeBuilding(
     alive: true,
     done: instant,
     prog: instant ? 1 : 0,
+    buildTime: def.bt,
+    winter: 0,
     cd: 0,
     hitT: -99,
     trees: [],
@@ -172,6 +177,7 @@ function occupy(b: Building): void {
   for (const c of b.cells) {
     gBlock[c] = CELL.building;
     gBld[c] = b.id;
+    if (b.def.key === 'gate' && isAlly(HUMAN, b.f)) gGate[c] = 1;
   }
   LAYOUT.ver++;
   if (b.def.wall) wallTouched(b.id);
@@ -194,9 +200,9 @@ export function constructStep(b: Building, dt: number): void {
   const mine = isAlly(HUMAN, b.f);
   const eff = dt * (mine ? G.rules.buildSpeed : 1);
   const before = Math.floor(b.prog * BUILD_NOISE.steps);
-  b.prog = Math.min(1, b.prog + eff / b.def.bt);
+  b.prog = Math.min(1, b.prog + eff / b.buildTime);
   if (mine && G.night && Math.floor(b.prog * BUILD_NOISE.steps) !== before) noiseAt(b.x, b.z, BUILD_NOISE.loud);
-  b.hp = Math.min(b.mhp, b.hp + (b.mhp * (1 - (b.def.siteHp ?? BLD_RULES.siteHp)) * eff) / b.def.bt);
+  b.hp = Math.min(b.mhp, b.hp + (b.mhp * (1 - (b.def.siteHp ?? BLD_RULES.siteHp)) * eff) / b.buildTime);
   if (b.def.wall) wallTouched(b.id);
   if (b.prog < 1) return;
   b.hpAtDone = b.hp / b.mhp;
@@ -228,6 +234,7 @@ function vacate(b: Building): void {
   for (const c of b.cells) {
     gBlock[c] = CELL.free;
     gBld[c] = -1;
+    gGate[c] = 0;
   }
   LAYOUT.ver++;
   if (b.def.wall) wallTouched(b.id);

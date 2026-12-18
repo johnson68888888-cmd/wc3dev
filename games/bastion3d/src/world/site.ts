@@ -81,20 +81,22 @@ function blurRect(src: Float32Array, dst: Float32Array, r: number, o: Rect): voi
 function ringRect(b: Pick<Building, 'x' | 'z' | 'def'>): Rect {
   const r = b.def.wall ? 0 : SITE.ring;
   const w = b.def.w;
+  const d = b.def.depth ?? w;
   const x0 = Math.floor(b.x + HALF - w / 2) - r;
-  const z0 = Math.floor(b.z + HALF - w / 2) - r;
-  return { x0, z0, x1: x0 + w + 2 * r, z1: z0 + w + 2 * r };
+  const z0 = Math.floor(b.z + HALF - d / 2) - r;
+  return { x0, z0, x1: x0 + w + 2 * r, z1: z0 + d + 2 * r };
 }
 
 /** Stamps building cells at 1 and a ring around non-wall buildings at SITE.ringWear into `trampSrc`, inside `o`. */
 function stamp(b: Building, o: Rect): void {
   const r = b.def.wall ? 0 : SITE.ring;
   const w = b.def.w;
+  const d = b.def.depth ?? w;
   const ix0 = Math.floor(b.x + HALF - w / 2);
-  const iz0 = Math.floor(b.z + HALF - w / 2);
-  for (let z = Math.max(o.z0, iz0 - r); z < Math.min(o.z1, iz0 + w + r); z++)
+  const iz0 = Math.floor(b.z + HALF - d / 2);
+  for (let z = Math.max(o.z0, iz0 - r); z < Math.min(o.z1, iz0 + d + r); z++)
     for (let x = Math.max(o.x0, ix0 - r); x < Math.min(o.x1, ix0 + w + r); x++) {
-      const v = x >= ix0 && z >= iz0 && x < ix0 + w && z < iz0 + w ? 1 : SITE.ringWear;
+      const v = x >= ix0 && z >= iz0 && x < ix0 + w && z < iz0 + d ? 1 : SITE.ringWear;
       trampSrc[z * N + x] = Math.max(trampSrc[z * N + x], v);
     }
 }

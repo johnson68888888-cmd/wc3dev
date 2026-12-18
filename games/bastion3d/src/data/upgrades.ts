@@ -41,6 +41,9 @@ export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
       model: 'dock3',
     },
   ],
+  frost: [
+    { gold: 120, wood: 60, hp: 850, range: 18, dmg: 34, rate: 1.6, splash: 1.5, requires: ['altar'], model: 'frost2' },
+  ],
   tower: [
     { gold: 70, wood: 40, hp: 650, range: 17, dmg: 20, rate: 0.62, model: 'tower2' },
     { gold: 120, wood: 60, requires: ['barracks'], hp: 850, range: 19, dmg: 26, rate: 0.5, multi: 2, model: 'tower3' },
@@ -51,3 +54,5 @@ export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
 export const REPAIR_BASE: Partial<Record<BuildingKey, Cost>> = { cc: { gold: 150, wood: 100 } };
 /** Cost of upgrading one palisade segment to stone wall. */
 export const WALL_UP: Cost = { gold: BDEF.swall.gold - BDEF.wall.gold, wood: BDEF.swall.wood - BDEF.wall.wood };
+export const GATE_CONVERT = { gold: 70, wood: 40, bt: 10 } as const;
+export const WINTER_TIME = 12;

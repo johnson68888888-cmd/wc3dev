@@ -12,7 +12,7 @@ import { camera, scene } from '../render/render.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { inKnell, stasis } from '../sim/stasis.ts';
 import { flightHeight, flightProgress, flightSlope, shownProgress } from '../units/flight.ts';
-import { directFlight, PERCH_SOURCE, RAY, shotKind } from '../units/proj-store.ts';
+import { directFlight, isFrostShot, PERCH_SOURCE, RAY, shotKind } from '../units/proj-store.ts';
 import { P, PROJ_MAX } from '../units/projectiles.ts';
 import { groundY } from '../world/heights.ts';
 import { sunFlight } from './awakening-arrows.ts';
@@ -105,6 +105,14 @@ function locate(i: number, dx: number, dy: number, dz: number, a: number, held: 
   tip.t = t;
 }
 
+const icicles = new THREE.InstancedMesh(
+  new THREE.OctahedronGeometry(1).scale(0.09, 0.09, 0.52),
+  new THREE.MeshStandardNodeMaterial({ color: 0xacebff, emissive: new THREE.Color(0.23, 1.6, 3.5) }),
+  PROJ_MAX,
+);
+icicles.frustumCulled = false;
+showInstances(icicles, 0);
+scene.add(icicles);
 const burning = (i: number): boolean =>
   P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && P.atk[i] === MAGIC_ATK);
 /** Draws every projectile along its last step (arrows), as a tumbling boulder (catapult) or a burning pot (firebearer),
@@ -115,6 +123,7 @@ export function projView(a: number): void {
   let ns = 0;
   let nr = 0;
   let nf = 0;
+  let ni = 0;
   const field = stasis();
   beginTraces();
   drawShortShots();
@@ -125,8 +134,12 @@ export function projView(a: number): void {
     locate(i, dx, dy, dz, a, inKnell(field, P.x[i], P.z[i]));
     const { t, x, y, z } = tip;
     if (sunFlight(i, t, dx, dy, dz)) continue;
+    if (isFrostShot(i)) {
+      drawIceShot(i, ni++, dx, dy, dz);
+      continue;
+    }
     const fire = burning(i);
-    if (fire || !P.rock[i]) trace(i, t, x, y, z, dy, fire);
+    traceShot(i, dy, fire);
     if (fire) setInstance(firePotMesh, nf++, x, y, z, t * 14, P.scale[i]);
     else if (P.rock[i] === 1) setInstance(rockMesh, nr++, x, y, z, t * 12, P.scale[i]);
     else if (shotKind(i) === RAY.steel)
@@ -135,6 +148,7 @@ export function projView(a: number): void {
       aimMatrix(out, na++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, directFlight(i)), dz, P.scale[i]);
   }
   drawLines(a);
+  showInstances(icicles, ni);
   showInstances(arrowMesh, na);
   showInstances(steelArrow, ns);
   showInstances(rockMesh, nr);
@@ -235,4 +249,24 @@ export function blobPush(x: number, gy: number, z: number, r: number): void {
 }
 export function blobEnd(): void {
   showInstances(blobMesh, blobN);
+}
+
+function drawIceShot(i: number, ni: number, dx: number, dy: number, dz: number): void {
+  const { x, y, z, t } = tip;
+  aimMatrix(
+    icicles.instanceMatrix.array as Float32Array,
+    ni * 16,
+    x,
+    y,
+    z,
+    dx,
+    flightSlope(t, P.arc[i], dy, false),
+    dz,
+    1,
+  );
+}
+
+function traceShot(i: number, dy: number, fire: boolean): void {
+  const { t, x, y, z } = tip;
+  if (fire || !P.rock[i]) trace(i, t, x, y, z, dy, fire);
 }

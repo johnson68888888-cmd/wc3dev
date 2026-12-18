@@ -1,5 +1,4 @@
 // Hash of the whole simulation state: replay / determinism / save tests compare it.
-
 import { createHasher, type Hasher } from '@wc3dev/core';
 import type { UnitOrder } from '@wc3dev/rts/sim';
 import { BOSS } from '../boss/boss-state.ts';
@@ -74,7 +73,6 @@ const G_NUMS = [
   'ecoT',
   'time',
 ] as const;
-
 /** The hero's progress: level, xp, skills, cooldowns, autocast toggles, talents, flare patches, embers, ward, iron
  *  timers, items with their counts and use cooldowns. */
 function heroHash(h: Hasher): void {
@@ -110,12 +108,10 @@ function heroHash(h: Hasher): void {
   for (const k of ITEM_CD_GROUPS) h.num(g.itemCd[k]);
   h.num(G.buffs.haste).num(G.buffs.dmg2x);
 }
-
 function slotHash(h: Hasher, it: Gear | string | null): void {
   if (typeof it === 'object' && it) gearHash(h, it);
   else h.str(it ?? '');
 }
-
 function heroItemsHash(h: Hasher): void {
   const g = G.hero;
   for (let s = 0; s < HERO.slots; s++) slotHash(h, g.items[s]);
@@ -126,7 +122,6 @@ function heroItemsHash(h: Hasher): void {
     slotHash(h, g.items[s]);
   }
 }
-
 /** Items on the ground. */
 function lootHash(h: Hasher): void {
   if (G.loot.wish) h.str(G.loot.wish);
@@ -156,7 +151,6 @@ function lootHash(h: Hasher): void {
     gearHash(h, d.gear);
   }
 }
-
 /** Night, camps left, the map layer's landmarks, triggers and sky. */
 function campHash(h: Hasher): void {
   h.num(G.night ? 1 : 0).num(G.dawnAt);
@@ -171,7 +165,6 @@ function campHash(h: Hasher): void {
   for (const f of sc.fired) h.num(f ? 1 : 0);
   h.num(sc.zones).num(sc.surge).num(sc.wx).num(sc.stormT);
 }
-
 /** Forge materials, custom rules (only when non-default) and what the legacy start command brought. */
 function metaHash(h: Hasher): void {
   const r = G.rules;
@@ -208,7 +201,6 @@ function metaHash(h: Hasher): void {
       .num(G.campX)
       .num(G.campZ);
 }
-
 function progressHash(h: Hasher): void {
   for (const k of TECH_KEYS) if (G.spec[k] !== undefined) h.str(k).num(G.spec[k]);
   for (const j of G.research)
@@ -220,11 +212,9 @@ function progressHash(h: Hasher): void {
   const { points, dmg, speed } = G.legion;
   if (points || dmg || speed) h.str('legion').num(points).num(dmg).num(speed);
 }
-
 const orderHash = (h: Hasher, o: UnitOrder): void => {
   h.str(o.kind).num(o.x).num(o.z).num(o.x2).num(o.z2).num(o.target);
 };
-
 /** Wave flags and the pending spawn queue. */
 function waveHash(h: Hasher): void {
   h.num(G.warned ? 1 : 0)
@@ -237,7 +227,6 @@ function waveHash(h: Hasher): void {
     if (q.at !== undefined) h.num(q.at + 1);
   }
 }
-
 export function stateHash(): string {
   const h = createHasher();
   h.num(G.step).num(wallet(HUMAN).gold).num(wallet(HUMAN).wood);
@@ -259,13 +248,15 @@ export function stateHash(): string {
   crushHash(h);
   regrowHash(h);
   h.num(Z.n);
-  for (let i = 0; i < Z.n; i++) if (Z.winter[i] > G.time) h.str('winter').num(i).num(Z.winter[i]);
+  for (let i = 0; i < Z.n; i++) {
+    if (Z.winter[i] > G.time) h.str('winter').num(i).num(Z.winter[i]);
+    if (Z.slow[i] > 0 && Z.slowK[i] > 0) h.num(i).num(Z.slowK[i]);
+  }
   for (const c of Z_COLS) h.arr(Z[c], Z.n);
   soldiersHash(h);
   buildingsHash(h);
   return h.hex();
 }
-
 /** Soldiers with their orders and queues. */
 function soldiersHash(h: Hasher): void {
   for (const s of SOL) {
@@ -276,20 +267,23 @@ function soldiersHash(h: Hasher): void {
     for (let i = 0; i < s.qn; i++) orderHash(h, s.queue[i] as UnitOrder);
   }
 }
-
 /** Buildings with their garrison slots. */
 function buildingsHash(h: Hasher): void {
   for (const b of BLD) {
     h.num(b.alive ? 1 : 0).num(b.queue.length);
     for (const k of BLD_NUMS) h.num(b[k]);
+    defenseHash(h, b);
     treesHash(h, b);
     h.num(b.rally ? b.rally[0] : -1).num(b.rally ? b.rally[1] : -1);
     for (const k of GAR_COLS) for (let i = 0; i < b.garN; i++) h.num(b[k][i] as number);
   }
 }
-
 /** The tree cells a sawmill has claimed. */
 function treesHash(h: Hasher, b: Building): void {
   h.num(b.trees.length);
   for (const c of b.trees) h.num(c);
+}
+function defenseHash(h: Hasher, b: Building): void {
+  if (b.def.key === 'gate') h.str('gate').num(b.def.w).num(b.buildTime);
+  if (b.def.key === 'frost') h.str('frost').num(b.winter);
 }

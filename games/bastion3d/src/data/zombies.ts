@@ -35,7 +35,7 @@ export interface ZombieType {
 export const ZTYPE = { walker: 0, runner: 1, fat: 2, boss: 3 } as const;
 /** Z.rank values: a plain zombie, a night elite, a champion, a camp's leader, a bursting bloater (data/bloat.ts),
  *  a wall-breaking ram (data/ram.ts) or the hive hero (data/father.ts). */
-export const ZRANK = { none: 0, elite: 1, champion: 2, leader: 3, bloat: 4, ram: 5, father: 6 } as const;
+export const ZRANK = { none: 0, elite: 1, champion: 2, leader: 3, bloat: 4, ram: 5, father: 6, breaker: 7 } as const;
 /** Shared by walkers and the boss: greyish skin rolling toward green. */
 const PALE = { tint: [0.95, 1, 0.95], tintVary: [0.075, 0.05, -0.075] } as const;
 /** Zombie types by ZTYPE index. hp / dmg per hit, bdmg vs buildings, atk = attack period s. */

@@ -1,5 +1,7 @@
 // Launcher codex card: every legend, set piece and special item, lit once the hero has carried it (codex.ts).
+
 import type { JSX } from 'preact';
+import { useState } from 'preact/hooks';
 import { CODEX } from '../data/codex.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { legacy } from '../meta/legacy.ts';
@@ -7,6 +9,7 @@ import { Icon } from './icons/icon.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
 export function CodexPanel(): JSX.Element {
+  const [siege, setSiege] = useState(false);
   const rec = legacy.value;
   const seen = new Set(rec.codex);
   const all = CODEX_PAGES.reduce((n, p) => n + p.entries.length, 0);
@@ -15,27 +18,39 @@ export function CodexPanel(): JSX.Element {
     <section class="lcard well codex">
       <header class="lcard-head">
         <Icon name="stat:sight" />
-        <h3>装备图鉴</h3>
-        <span class="lcard-sub num">
-          {got}/{all}
-        </span>
+        <h3>{siege ? '攻城图鉴' : '装备图鉴'}</h3>
+        <button type="button" onClick={() => setSiege(!siege)}>
+          {siege ? '装备' : '攻城'}
+        </button>
+        <span class="lcard-sub num">{siege ? '' : `${got}/${all}`}</span>
       </header>
       <div class="codex-pages">
-        {CODEX_PAGES.map((p) => (
-          <div class="page" key={p.key} {...tipHandlers(tipOf(`集齐一页得 ${CODEX.reward} 传承碎片`))}>
-            <b>
-              {p.name}
-              {rec.paid.includes(p.key) ? ' ✓' : ''}
-            </b>
+        {siege ? (
+          <div class="page">
+            <b>城防与破城</b>
             <div class="codex-list">
-              {p.entries.map((e) => (
-                <span key={e.id} class={seen.has(e.id) ? 'lit' : 'dim'} data-codex={e.id}>
-                  {seen.has(e.id) ? e.name : '？？？'}
-                </span>
-              ))}
+              <span class="lit">城门 · 三格石门，我方可过，敌人当墙。三段完好石墙可改造。</span>
+              <span class="lit">寒霜塔 · 魔法溅射，减速 30%，升级凛冬后减速 40%。</span>
+              <span class="lit">裂石爆尸 · 接触建筑或死亡时炸伤 2.5 米内的建筑和士兵。</span>
             </div>
           </div>
-        ))}
+        ) : (
+          CODEX_PAGES.map((p) => (
+            <div class="page" key={p.key} {...tipHandlers(tipOf(`集齐一页得 ${CODEX.reward} 传承碎片`))}>
+              <b>
+                {p.name}
+                {rec.paid.includes(p.key) ? ' ✓' : ''}
+              </b>
+              <div class="codex-list">
+                {p.entries.map((e) => (
+                  <span key={e.id} class={seen.has(e.id) ? 'lit' : 'dim'} data-codex={e.id}>
+                    {seen.has(e.id) ? e.name : '？？？'}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </section>
   );
