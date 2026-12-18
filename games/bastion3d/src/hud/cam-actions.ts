@@ -5,7 +5,7 @@ import { HUD } from '../data/view.ts';
 import { selCenter } from '../input/selection.ts';
 import { doubleTap } from '../input/selection-quick.ts';
 import { newestAlert } from '../minimap/alerts.ts';
-import { CAM, camFocus } from '../render/camera.ts';
+import { CAM, camFocus, camZoomTo } from '../render/camera.ts';
 import { camMarkRecall, camMarkSave } from '../render/camera-bookmarks.ts';
 import { following, followToggle } from '../render/camera-follow.ts';
 import { spectating } from '../render/spectator.ts';
@@ -17,8 +17,10 @@ export function camBookmark(n: number, save: boolean): void {
   if (save) {
     camMarkSave(n, CAM);
     msg(`镜头位置 ${n + 1} 已记录`);
-  } else if (camMarkRecall(n, CAM)) spectating.value = false;
-  else msg(`镜头位置 ${n + 1} 为空`, 'warn');
+  } else if (camMarkRecall(n, CAM)) {
+    camZoomTo(CAM.tdist);
+    spectating.value = false;
+  } else msg(`镜头位置 ${n + 1} 为空`, 'warn');
 }
 
 /** Camera to the newest alert, else to the command center. */

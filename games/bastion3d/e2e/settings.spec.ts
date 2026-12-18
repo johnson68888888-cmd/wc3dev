@@ -96,6 +96,42 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   expect(errors).toEqual([]);
 });
 
+test('camera heights preview, limit wheel and bookmarks, survive reload and reset together', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  const distance = (): Promise<number> => ev(page, '__dbg.CAM.tdist');
+  const max = page.locator('#game-menu [data-pref="camMax"]');
+  const start = page.locator('#game-menu [data-pref="camDefault"]');
+  await tab(page, 'ui');
+  await max.fill('170');
+  await start.fill('150');
+  await expect.poll(distance).toBe(150);
+  await closeMenu(page);
+  await page.keyboard.press('Shift+F5');
+  await tab(page, 'ui');
+  await max.fill('72');
+  await expect(start).toHaveValue('72');
+  await expect.poll(distance).toBe(72);
+  await start.fill('55');
+  await closeMenu(page);
+  await page.keyboard.press('F5');
+  await expect.poll(distance).toBe(72);
+  await page.mouse.move(640, 300);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(distance).toBeLessThan(72);
+  await page.mouse.wheel(0, 500);
+  await expect.poll(distance).toBe(72);
+  await page.reload();
+  await page.click('#b-start');
+  await matchStarted(page);
+  expect(await distance()).toBe(55);
+  await tab(page, 'ui');
+  await expect(max).toHaveValue('72');
+  await page.click('#game-menu [data-act="reset-camera"]');
+  expect(await stored(page)).toMatchObject({ camDefault: 42, camMax: 130 });
+  await expect.poll(distance).toBe(42);
+  expect(errors).toEqual([]);
+});
+
 test('HUD scale multiplies the height zoom; camera speed scales the wheel zoom step', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));
   const zoom = (): Promise<string> => ev(page, "getComputedStyle(document.getElementById('hud')).zoom");

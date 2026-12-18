@@ -151,7 +151,10 @@ export const SOUND_SPATIAL = { range: 80 } as const;
 export const CAMERA = {
   /** distance to the look-at point, m; pitch eases from near to far across [zoomNear, zoomFar] */
   minDist: BUILDING_STUDY ? 4 : 14,
-  maxDist: 130,
+  defaultMaxDist: 130,
+  maxDist: 180,
+  /** Keep ground haze at this viewing distance when zooming farther out. */
+  fogDist: 60,
   pitchNear: 0.72,
   pitchFar: 1.08,
   zoomNear: 14,

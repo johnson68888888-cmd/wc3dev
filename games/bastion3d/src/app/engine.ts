@@ -11,6 +11,7 @@ import {
   CAM,
   camFocus,
   camUpdate,
+  camZoomTo,
   frameDomBegin,
   frameDomEnd,
   frustumUpdate,
@@ -128,7 +129,7 @@ function renderFrame(rdt: number, hs = 1): void {
   lockUpdate();
   weatherStep(rdt);
   musicView();
-  nightView(gdt);
+  nightView(gdt, CAM.dist);
   camera.updateMatrixWorld();
   frustumUpdate();
   treesView(gdt);
@@ -252,7 +253,11 @@ export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
     () => undefined,
   );
   void loadImage(ARMOR_DETAIL, armorDetailUrl);
-  registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(gameBindings()) });
+  registerEngineHooks({
+    applyGfx: setGfx,
+    applyZoomTarget: (distance = CAM.tdist) => camZoomTo(distance),
+    rebindInput: () => input.rebind(gameBindings()),
+  });
   mountHud(document.getElementById('hud') as HTMLElement);
   initFocusPause({
     state: () => ({ pref: PREFS.pauseOnBlur, started: SESSION.started, replay: SESSION.replay, speed: SESSION.speed }),

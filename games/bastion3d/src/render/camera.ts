@@ -106,8 +106,8 @@ function camPan(dx: number, dz: number): void {
   panBy(CAM, dx, dz);
 }
 /** Sets the zoom target, kept within the zoom range. */
-function camZoomTo(dist: number): void {
-  CAM.tdist = clamp(dist, CAMERA.minDist, CAMERA.maxDist);
+export function camZoomTo(dist: number): void {
+  CAM.tdist = clamp(dist, CAMERA.minDist, PREFS.camMax);
 }
 /** Wheel zoom by `delta` (wheel units, 100 = one notch), scaled by the 镜头速度 pref. */
 export function camWheel(delta: number): void {
@@ -117,7 +117,7 @@ export function camWheel(delta: number): void {
 /** The pose a new game starts from (centred on the map's camp spawn). */
 export function camStart(): void {
   camFocus(CAMP.x + CAMERA.startX, CAMP.z + CAMERA.startZ);
-  CAM.tdist = CAMERA.startDist;
+  camZoomTo(PREFS.camDefault);
   CAM.tyaw = CAMERA.startYaw;
 }
 

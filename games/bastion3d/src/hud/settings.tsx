@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { heroPilot } from '../ai/control-state.ts';
-import { applyGfxLive } from '../app/engine-bridge.ts';
+import { applyGfxLive, applyZoomTarget } from '../app/engine-bridge.ts';
 import { hintsReset } from '../app/hints.ts';
 import { PREFS, type Prefs, setPref } from '../app/prefs.ts';
 import { Snd } from '../audio/sound.ts';
@@ -16,6 +16,7 @@ import { G } from '../sim/game-state.ts';
 import { fullscreenOn, toggleFullscreen } from './fullscreen.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { BackupButtons } from './settings-backup.tsx';
+import { CameraHeights } from './settings-camera.tsx';
 import { HelpTab, RulesTab } from './settings-info.tsx';
 import { KeyList, stopKeyWait } from './settings-keys.tsx';
 import { SoundTab } from './settings-sound.tsx';
@@ -72,6 +73,7 @@ function applyImported(): void {
   applyZoom();
   applyPalette();
   applyGfxLive(PREFS.gfx);
+  applyZoomTarget(PREFS.camDefault);
   for (const v of VOLUMES) Snd.setVolume(v.bus, PREFS[v.pref]);
   refresh();
 }
@@ -186,6 +188,7 @@ function UiTab(): JSX.Element {
           now={PREFS.mouseSens}
           set={(v) => setPref('mouseSens', v)}
         />
+        <CameraHeights />
         <SwitchList rows={UI_SWITCHES} />
       </section>
       <section class="set-card">

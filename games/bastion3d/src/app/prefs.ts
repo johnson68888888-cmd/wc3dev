@@ -26,6 +26,7 @@ import {
   WEATHER_DENSITY,
   type WeatherDensity,
 } from '../data/settings.ts';
+import { CAMERA } from '../data/view.ts';
 
 export interface Prefs {
   buildFavorites: readonly BuildChoice[];
@@ -50,6 +51,8 @@ export interface Prefs {
   uiScale: UiScale;
   /** Camera pan / wheel zoom sensitivity (data/settings.ts CAM_SPEEDS), read by camera.ts. */
   camSpeed: CamSpeed;
+  camDefault: number;
+  camMax: number;
   /** Pointer-lock virtual cursor & drag-rotation sensitivity (data/settings.ts MOUSE_SENS), read by camera/controls. */
   mouseSens: MouseSens;
   /** Lowest loot grade (data/quality.ts) whose drops show at all (lootShown). */
@@ -93,6 +96,8 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   palette: 'off',
   uiScale: 1,
   camSpeed: 1,
+  camDefault: CAMERA.startDist,
+  camMax: CAMERA.defaultMaxDist,
   mouseSens: 1,
   lootMin: 0,
   pickupSalvage: -1,
@@ -172,6 +177,8 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   palette: oneOf(PALETTE_MODES),
   uiScale: oneOf(UI_SCALES),
   camSpeed: oneOf(CAM_SPEEDS),
+  camDefault: intIn(CAMERA.minDist, CAMERA.maxDist),
+  camMax: intIn(CAMERA.minDist, CAMERA.maxDist),
   mouseSens: oneOf(MOUSE_SENS),
   lootMin: intIn(0, QUALITY.length - 1),
   pickupSalvage: intIn(-1, LOOT.autoMax),
@@ -200,6 +207,7 @@ export function normalizePrefs(o: unknown): Prefs {
     else if (k === 'lobbyMap') p.lobbyMap = normalizeLobbyMap(v);
     else if (VALID[k](v)) (p as unknown as Record<string, unknown>)[k] = v;
   }
+  p.camDefault = Math.min(p.camDefault, p.camMax);
   return p;
 }
 
@@ -226,6 +234,7 @@ export const PREFS: Prefs = parsePrefs(storage()?.getItem(KEY) ?? null);
 
 export function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]): void {
   PREFS[k] = v;
+  if (k === 'camMax' || k === 'camDefault') PREFS.camDefault = Math.min(PREFS.camDefault, PREFS.camMax);
   storage()?.setItem(KEY, JSON.stringify(PREFS));
 }
 

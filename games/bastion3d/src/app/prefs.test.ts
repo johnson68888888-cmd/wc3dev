@@ -4,6 +4,7 @@ import { DEFAULT_MAP } from '../data/map.ts';
 import { PALETTE_MODES } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, UI_SCALES, WEATHER_DENSITY } from '../data/settings.ts';
+import { CAMERA } from '../data/view.ts';
 import { bestKey, bestScore, lootShown, PREF_DEFAULTS, PREFS, parsePrefs, recordBest, setPref } from './prefs.ts';
 
 test('prefs parse over the defaults and survive broken storage', () => {
@@ -13,6 +14,16 @@ test('prefs parse over the defaults and survive broken storage', () => {
   expect(parsePrefs('{"dmgText":false,"critText":"no","x":1}')).toEqual({ ...PREF_DEFAULTS, dmgText: false });
   expect(parsePrefs('{"shake":false}').shake).toBe(false);
   expect(PREF_DEFAULTS.lockMouse).toBe(false);
+});
+
+test('camera defaults respect the zoom limit in storage and on edits', () => {
+  const low = CAMERA.minDist + 1;
+  expect(parsePrefs(JSON.stringify({ camDefault: CAMERA.maxDist, camMax: low })).camDefault).toBe(low);
+  expect(parsePrefs(JSON.stringify({ camDefault: low + 0.5, camMax: CAMERA.maxDist + 1 }))).toEqual(PREF_DEFAULTS);
+  setPref('camMax', low);
+  expect(PREFS.camDefault).toBe(low);
+  setPref('camMax', PREF_DEFAULTS.camMax);
+  setPref('camDefault', PREF_DEFAULTS.camDefault);
 });
 
 test('prefs keep only valid choices; the loot beam filter compares grades', () => {

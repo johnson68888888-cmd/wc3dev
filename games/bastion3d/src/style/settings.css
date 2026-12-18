@@ -108,6 +108,34 @@
   & .pick legend {
     width: 5.2em;
   }
+  & .cam-heights {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px 12px;
+    font-size: 13px;
+    & label {
+      display: grid;
+      grid-template-columns: auto 1fr 3ch;
+      align-items: center;
+      gap: 8px;
+    }
+    & input {
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+      accent-color: var(--trim);
+      cursor: pointer;
+    }
+    & b {
+      color: var(--trim);
+      text-align: right;
+    }
+    & button {
+      grid-area: 1 / 2 / 3;
+      padding: 6px 10px;
+    }
+  }
   & .note {
     margin: 0;
     color: var(--bone-dim);

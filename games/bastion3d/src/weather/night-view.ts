@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { lootShown } from '../app/prefs.ts';
 import { NIGHT } from '../data/night.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
-import { FAR_LIGHT, STAGE } from '../data/view.ts';
+import { CAMERA, FAR_LIGHT, STAGE } from '../data/view.ts';
 import { DAY_LOOK as D, NIGHT_LOOK as L, WEATHER_LOOK } from '../data/weather.ts';
 import { lightPoolLook } from '../fire/light-pool.ts';
 import { fxSparks } from '../fx/particles.ts';
@@ -32,12 +32,15 @@ export const nightLook = (): number => k;
 let glint = 0;
 
 /** Per frame (game time dt): eases the look toward day or night, sparks over items on the ground. */
-export function nightView(dt: number): void {
+export function nightView(dt: number, distance: number): void {
   const want = G.night ? 1 : 0;
   if (k !== want) {
     k = Math.abs(want - k) < 1e-3 ? want : k + (want - k) * Math.min(1, dt * L.rate);
     applyLook();
   }
+  // Exponential fog depends on density times distance. Preserve weather contrast even at strategic zoom.
+  const density = STAGE.fog.density * WEATHER_LOOK[MAP.weather].fog * lerp(1, L.fog, k);
+  stage.fogLook.density.value = density * Math.min(1, CAMERA.fogDist / distance);
   sunStep();
   glint -= dt;
   if (glint > 0 || !G.loot.drops.length) return;
@@ -101,7 +104,6 @@ function applyLook(): void {
       .multiplyScalar(FAR_LIGHT.diffuse);
   }
   const w = WEATHER_LOOK[MAP.weather];
-  stage.fogLook.density.value = STAGE.fog.density * w.fog * lerp(1, L.fog, k);
   stage.fogLook.falloff.value = STAGE.fog.falloff * w.fogFalloff;
   stage.fog.copy(fogC).lerp(nightC, k);
   if (scene.background instanceof THREE.Color) scene.background.copy(stage.fog);

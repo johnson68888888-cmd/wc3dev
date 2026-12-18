@@ -116,7 +116,6 @@ export function startGame(
     enter();
     camStart();
     if (!G.founded) {
-      CAM.tdist = Math.max(CAM.tdist, 56);
       startPlace('cc');
       msg('自由浏览地形（含高地悬崖），左键在任意平地建造指挥中心开局', 'good');
       return;

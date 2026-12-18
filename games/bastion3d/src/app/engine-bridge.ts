@@ -29,6 +29,7 @@ export interface EngineApi {
 
 export interface EngineHooks {
   applyGfx(v: GfxKey): void;
+  applyZoomTarget(distance?: number): void;
   rebindInput(): void;
 }
 
@@ -82,6 +83,11 @@ export function setLoadedEngine(api: EngineApi): void {
 /** Applies a graphics preset immediately when the 3D engine is already running (otherwise applied at boot). */
 export function applyGfxLive(v: GfxKey): void {
   hooks?.applyGfx(v);
+}
+
+/** Apply the new start distance, or just enforce a changed zoom limit on the current view. */
+export function applyZoomTarget(distance?: number): void {
+  hooks?.applyZoomTarget(distance);
 }
 
 /** Rebinds live input keys when the 3D engine is already running (otherwise read at boot). */
