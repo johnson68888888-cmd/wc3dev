@@ -13,11 +13,12 @@ import {
   LANDMARK_FINISH,
   STUDY_FINISH,
 } from '../data/building-study.ts';
-import { COAST_GUN as gun, towerLift } from '../data/shots.ts';
+import { towerLift } from '../data/shots.ts';
 import { UPGRADE_PARTS } from '../data/upgrade-parts.ts';
 import { UPG } from '../data/upgrades.ts';
 import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
+import { fitPort } from './dock-fit.ts';
 import { assembleCity, cityPart, upgradeSection } from './fortify.ts';
 import { splitEngine } from './siege-parts.ts';
 import { seatSaw, separateWork } from './work-parts.ts';
@@ -78,7 +79,7 @@ function addSections(
   }
 }
 function component(model: string, geo: THREE.BufferGeometry, lod: ReturnType<typeof decodeLevels>) {
-  if (model === 'gun') geo.scale(gun.scale, gun.scale, gun.scale);
+  fitPort(model, geo);
   if (model === 'pit') seatPit(geo);
   if (model === 'gate') arch(geo);
   if (model === 'cc') geo.scale(CITY_SCALE, CITY_SCALE, CITY_SCALE);

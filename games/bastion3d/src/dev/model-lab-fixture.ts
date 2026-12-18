@@ -87,8 +87,18 @@ export function toggleLabNight(): void {
 }
 function targets(siege: number): void {
   zClear();
+  const a = EXHIBITS[siege];
+  if ('building' in a && a.building === 'cc') {
+    const i = zSpawn(ZTYPE.fat, a.x + 12, a.z);
+    if (i >= 0) {
+      makeElite(i, ZRANK.champion);
+      Z.hp[i] = Z.mhp[i] = 10000;
+    }
+    zIndex();
+    return;
+  }
   for (const dx of [-4, 3, 1]) {
-    const i = zSpawn(ZTYPE.fat, siege - (dx === 1 ? 10 : 13) * Math.sign(siege), 14 + dx, false);
+    const i = zSpawn(ZTYPE.fat, a.x - (dx === 1 ? 10 : 13) * Math.sign(a.x), a.z - 1 + dx, false);
     if (i >= 0) Z.hp[i] = Z.mhp[i] = 65;
   }
   zIndex();
@@ -114,13 +124,7 @@ export function placeExhibits(siege?: number): void {
   zClear();
   uClear();
   if (siege !== undefined) {
-    for (const item of EXHIBITS)
-      if (
-        'building' in item &&
-        (item.building === 'catapult' || item.building === 'dock' || item.building === 'tower') &&
-        item.x === siege
-      )
-        spawn(item);
+    spawn(EXHIBITS[siege]);
     return;
   }
   for (const item of EXHIBITS) spawn(item);

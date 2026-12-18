@@ -45,7 +45,7 @@ const Z_COLS = {
   sc: F,
   tint: [F, 3],
   id: I32,
-  tgt: I32,
+  tgt: I32, // soldier slot, -1 when idle, or -2 minus the building id for a ranged siege cast
   think: F,
   wakeT: F,
   hitT: F,

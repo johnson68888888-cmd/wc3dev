@@ -1,6 +1,7 @@
 // Aim in simulation time. Only scan on acquisition and release, never every frame of the draw.
 import { CATAPULT_DRAW, catapultMount, COAST_GUN as gun } from '../data/shots.ts';
 import { G } from '../sim/game-state.ts';
+import { groundY } from '../world/heights.ts';
 import type { Building } from './buildings.ts';
 
 export function traverseTime(b: Building): number {
@@ -29,6 +30,11 @@ export function winding(b: Building, x: number, z: number): boolean {
   b.castAt = undefined;
   b.shotT = G.time;
   return false;
+}
+// The projectile store adds terrain height at the muzzle. The pier stands on the building's foundation.
+export function launchHeight(b: Building): number {
+  const h = stoneHeight(b);
+  return b.def.key === 'dock' ? h + groundY(b.x, b.z) - groundY(launchX(b), launchZ(b)) : h;
 }
 export function stoneHeight(b: Building): number {
   if (b.def.key === 'dock') return gun.deck + gun.bore;

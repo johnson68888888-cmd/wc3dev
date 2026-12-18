@@ -26,7 +26,7 @@ beforeEach(() => {
 
 test.each([
   ['blademaster', ZTYPE.runner, ZRANK.elite, 1.27],
-  ['lichking', ZTYPE.fat, ZRANK.champion, 2.04],
+  ['lichking', ZTYPE.fat, ZRANK.elite, 1.4],
 ] as const)(
   '%s plants before striking, and the opposing guard connects at its scaled reach',
   (key, type, rank, scale) => {

@@ -21,17 +21,18 @@ export const SHOTS = {
 } as const;
 
 // Mount offsets from the centre of the footprint, in metres. Draw time is part of the attack interval.
-// Fit the rotating carriage inside the beacon rail even at the end of recoil.
-const gunScale = 0.86;
+// One waterfront for every tier. Leave the rear starboard corner clear for the battery, including recoil.
+export const PORT = { scale: 0.74, x: -0.37, z: 0.41, quay: 0.8, lift: 0.28, mast: 0.65 } as const;
+const gunScale = 0.54;
 export const COAST_GUN = {
-  x: 0.76,
-  z: 0.21,
-  deck: 2.16,
+  x: 0.86,
+  z: -0.86,
+  deck: 1.435 + PORT.lift,
   scale: gunScale,
   out: 0.98 * gunScale,
   bore: 1.16 * gunScale,
   draw: 0.32,
-  kick: 0.075,
+  kick: 0.047,
 };
 export const TOWER_COURSE = 0.65;
 export const towerLift = (level: number): number => Math.min(2, Math.max(0, level - 1)) * TOWER_COURSE;

@@ -188,20 +188,26 @@ export const ZOMBIE = {
 /** Secondary damage only hits other hostile units. */
 export const RANK_BURST = {
   silk: { speed: 14, range: 6.25, radius: 1.55, share: 0.35 },
-  seal: { radius: 2.35, share: 0.38 },
+  seal: { range: 7, radius: 2.35, share: 0.38 },
 } as const;
-/** Forward reach at the baked contact pose (metres before instance scaling). */
+/** Spell range is measured from the caster to the victim or the nearest face of its building. */
+export function siegeRange(rank: number): number {
+  if (rank === ZRANK.champion) return RANK_BURST.seal.range;
+  if (rank === ZRANK.leader) return RANK_BURST.silk.range;
+  return rank === ZRANK.father ? FATHER.range : 0;
+}
+/** Only physical contact scales with the rig. */
 export function guardReach(rank: number, scale: number, rad: number): number {
   if (rank === ZRANK.witch) return 6;
   if (rank === ZRANK.spitter) return SPITTER.range + 0.000002;
-  if (rank === ZRANK.father) return FATHER.range;
-  if (rank === ZRANK.leader) return RANK_BURST.silk.range;
+  const range = siegeRange(rank);
+  if (range) return range;
   if (rank === ZRANK.elite) return 1.64 * scale + 0.32;
-  if (rank === ZRANK.champion) return 1.28 * scale + 0.35;
   return rad + ZOMBIE.reachSoldier;
 }
 /** Give ranked attacks a full windup. Bias past the tick boundary to cover float32 timer rounding. */
 export function guardOffset(rank: number, variation: number): number {
+  if (rank === ZRANK.father) return 0;
   if (rank === ZRANK.elite || rank === ZRANK.leader || rank === ZRANK.ram) return 0.05001;
   if (rank === ZRANK.champion) return 0.15001;
   return variation;

@@ -35,6 +35,7 @@ import { farCapacity, spareCrowd } from './crowd-size.ts';
 import { poseFather } from './father-view.ts';
 import { FPIV } from './fatty-model.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
+import { faceX, faceZ, siegeMark } from './siege-cast.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
@@ -260,14 +261,15 @@ function ranged(i: number, x: number, y: number, z: number, yaw: number, mt: num
   const phase = (mt / type.atk + guardOffset(Z.rank[i], Z.vr[i])) % 1;
   const reach = guardReach(Z.rank[i], Z.sc[i], type.rad);
   const close = target?.alive && (target.x - x) ** 2 + (target.z - z) ** 2 < (reach + 0.2) ** 2;
-  if (!close) return;
-  const tx = lerp(target.px, target.x, fv.a);
-  const tz = lerp(target.pz, target.z, fv.a);
+  const b = siegeMark(i);
+  if (!close && !b?.alive) return;
+  const tx = b ? faceX(i, b) : lerp(target.px, target.x, fv.a);
+  const tz = b ? faceZ(i, b) : lerp(target.pz, target.z, fv.a);
   if (Z.rank[i] === ZRANK.champion) {
-    if (phase < ZOMBIE.hitAt) sunfall(tx, tz, phase);
+    if (phase < ZOMBIE.hitAt) sunfall(tx, tz, phase, Math.atan2(tx - x, tz - z));
     return;
   }
-  silk.cast(phase, x, y, z, yaw, Z.sc[i], tx, groundY(tx, tz) + target.def.sc, tz, type.atk);
+  silk.cast(phase, x, y, z, yaw, Z.sc[i], tx, groundY(tx, tz) + (b ? 1 : target.def.sc), tz, type.atk);
   if (silk.tip.t > 0 && silk.tip.t < 1) venomBolt(silk.tip, yaw, Z.sc[i]);
 }
 /** Health bar setting: all zombies, recently hit hurt ones, or none (hero only). */

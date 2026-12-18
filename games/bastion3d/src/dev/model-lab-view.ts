@@ -12,8 +12,10 @@ const orbit = { siege: false, yaw: 0, pitch: 0.3, r: 10, index: 0 };
 function frame() {
   const { x: home, z: base, frame: f } = EXHIBITS[orbit.index];
   const { yaw, pitch, r } = orbit;
-  const x = orbit.siege ? home - 6 * Math.sign(home) : home;
-  const z = orbit.siege ? 15 : base;
+  const a = EXHIBITS[orbit.index];
+  const direction = 'building' in a && a.building === 'cc' ? 1 : -Math.sign(home);
+  const x = orbit.siege ? home + 6 * direction : home;
+  const z = base;
   const y = groundY(x, z) + (orbit.siege ? 4.2 : f[1]);
   const d = r * Math.cos(pitch);
   CAM.fix = { pos: [x + d * Math.sin(yaw), y + r * Math.sin(pitch), z + d * Math.cos(yaw)], at: [x, y, z] };
@@ -91,9 +93,10 @@ function stage(fight: boolean) {
     'building' in current &&
     (current.building === 'catapult' ||
       (current.building === 'dock' && current.level === 3) ||
-      current.building === 'tower');
+      current.building === 'tower' ||
+      (current.building === 'cc' && current.level === 3));
   const duel = EXHIBITS.findIndex((a) => 'overview' in a && a.overview === 'duel');
-  return { site: siege ? current.x : undefined, index: fight && !siege && duel >= 0 ? duel : orbit.index };
+  return { site: siege ? orbit.index : undefined, index: fight && !siege && duel >= 0 ? duel : orbit.index };
 }
 export function labControls(reset: (siege?: number) => Promise<void>, engage: (siege?: number) => void): void {
   const root = document.createElement('section');

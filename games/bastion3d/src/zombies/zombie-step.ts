@@ -2,8 +2,7 @@
 import { hypot, lerpAngle } from '@wc3dev/core';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
-import { KNELL, verseAt } from '../data/father.ts';
-import { guardOffset, guardReach, SPITTER, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { guardOffset, guardReach, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { fieldSpeed } from '../heroes/relic-fields.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -16,13 +15,14 @@ import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../wo
 import { zombieSlope } from '../world/slope-speed.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { engageFather } from './father.ts';
-import { GUARD, guardLeash, nearestSoldier } from './guard.ts';
+import { GUARD, guardLeash } from './guard.ts';
 import { marchNest } from './nest-march.ts';
-import { ramContact, rankBurst } from './rank-burst.ts';
+import { rankBurst, structureContact } from './rank-burst.ts';
+import { faceX, faceZ, inCast, siegeMark } from './siege-cast.ts';
 import { spit } from './spitter.ts';
 import { HOLD, SQUADS } from './squads.ts';
 import { slowSpeed } from './status.ts';
-import { dormantStep, rethink } from './wake-step.ts';
+import { dormantStep, pickTarget } from './wake-step.ts';
 import { casting } from './witch.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { zKill } from './zombie-damage.ts';
@@ -109,20 +109,6 @@ function resolveAttack(i: number, dt: number, T: ZombieType, stunned: boolean): 
   } else walk(i, dt, T);
   zombieMove(i, dt, T);
 }
-function pickTarget(i: number, dt: number): void {
-  Z.think[i] -= dt;
-  const father = Z.rank[i] === ZRANK.father;
-  const lost = father && Z.tgt[i] >= 0 && !SOL[Z.tgt[i]]?.alive;
-  if (Z.think[i] > 0 && !lost) return;
-  // Keep the announced target through windup. If it dies, never move a pending Knell to a bystander.
-  if (father && Z.mode[i] === ATTACK && Z.tgt[i] >= 0 && Z.mt[i] < verseAt(Z.mt[i]).hit) {
-    if (!lost) return;
-    if (Z.mt[i] >= KNELL.start) Z.mt[i] = 0;
-  }
-  if (Z.rank[i] === ZRANK.spitter) Z.think[i] = SPITTER.think;
-  else rethink(i, false);
-  Z.tgt[i] = nearestSoldier(i);
-}
 /** Chase a soldier or follow the flow field toward a building. */
 function seek(i: number, dt: number, T: ZombieType): void {
   pickTarget(i, dt);
@@ -131,6 +117,15 @@ function seek(i: number, dt: number, T: ZombieType): void {
     return;
   }
   if (Z.camp[i] > 0 && !G.finalSpawned && guardHome(i)) return;
+  if (Z.tgt[i] < -1) {
+    const b = siegeMark(i);
+    if (b && inCast(i, b, siegeRange(Z.rank[i]))) {
+      steer.atkB = b;
+      turnTo(i, dt, faceX(i, b) - Z.x[i], faceZ(i, b) - Z.z[i], ZOMBIE.aimTurn);
+      return;
+    }
+    Z.think[i] = 0;
+  }
   const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;
   if (!tg?.alive || (tg.def.hero && G.hero.st.windwalk > 0) || !chaseSoldier(i, dt, T, tg)) {
     Z.tgt[i] = -1;
@@ -161,7 +156,7 @@ function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolea
   const d = hypot(ex, ez) + 1e-6;
   if (
     d < guardReach(Z.rank[i], Z.sc[i], T.rad) &&
-    ((Z.rank[i] !== ZRANK.leader && Z.rank[i] !== ZRANK.father) || losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]))
+    (!siegeRange(Z.rank[i]) || losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]))
   )
     steer.atkU = tg;
   else {
@@ -266,7 +261,7 @@ function attack(i: number, dt: number, T: ZombieType): void {
       blowOn(steer.atkU, damage, T.atkType, Z.f[i]);
       frostArmorHit(steer.atkU, i);
     } else if (steer.atkB?.alive) {
-      ramContact(i, steer.atkB);
+      structureContact(i, steer.atkB);
       bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key, steer.atkB.lv), T.atkType, Z.f[i]);
     }
   }

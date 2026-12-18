@@ -1,6 +1,8 @@
 // The isolated art review uses simulation footprints and its own save slots, never the player's campaign.
+
 import { BASINS, FOUNTAIN, STUDY_GEMS as G } from './building-flow.ts';
 import type { BuildingKey } from './buildings.ts';
+import { PORT } from './shots.ts';
 
 const env = (import.meta as { env?: { MODE: string; SSR: boolean } }).env;
 export const BUILDING_STUDY = env?.MODE === 'buildings';
@@ -171,7 +173,18 @@ export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>>
     [pool.centre[0], pool.height + 0.045, pool.centre[1], STUDY_FINISH.venom, 1.95, 0.72, 0.87, 13],
     [pool.centre[0], pool.height, pool.centre[1], STUDY_FINISH.venom, 0, 0.75, 0.077, 24, 'bubble'],
   ],
-  dock: [[-0.69, 2.33, 0.27, STUDY_FINISH.flame, 0.74, 0.09, 0.28, 5]],
+  dock: [
+    [
+      PORT.x - 0.69 * PORT.scale,
+      2.33 * PORT.scale,
+      PORT.z + 0.27 * PORT.scale,
+      STUDY_FINISH.flame,
+      0.74 * PORT.scale,
+      0.09 * PORT.scale,
+      0.28 * PORT.scale,
+      5,
+    ],
+  ],
 };
 export const STUDY_SPARKS = { capacity: 4096, diameter: 0.063, fade: 0.28, rate: 0.34 } as const;
 

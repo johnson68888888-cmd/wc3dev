@@ -27,6 +27,7 @@ import * as THREE from 'three/webgpu';
 import type { BasinKey } from '../data/building-flow.ts';
 import type { StudyKey as BuildingKey } from '../data/building-study.ts';
 import { BUILDING_SURFACES, CITY_SCALE, STUDY_FINISH as F } from '../data/building-study.ts';
+import { PORT } from '../data/shots.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { GU } from '../render/uniforms.ts';
 import { bannerPosition, buildingLamps, harbourMotion, standardMotion } from './building-lights.ts';
@@ -120,7 +121,7 @@ function heartbeat(c: Channels) {
     .mul(sin(phase).mul(0.38).add(0.87));
 }
 
-function glow(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>) {
+function glow(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>, portScale: THREE.Node<'float'>) {
   const { mr, base, gold, green, aqua } = c;
   const y = positionGeometry.y;
   switch (BUILDING_SURFACES[key][1]) {
@@ -146,7 +147,7 @@ function glow(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>) {
     case 'beacon':
       return vec3(...F.flame)
         .mul(gold)
-        .mul(smoothstep(1.85, 2.2, y))
+        .mul(smoothstep(1.85, 2.2, y.div(portScale)))
         .mul(1.4);
     case 'water':
       return vec3(...F.magic)
@@ -192,7 +193,7 @@ function highlights(c: Channels, metal: THREE.Node<'float'>, rough: THREE.Node<'
 // One program across building instances. The draw's uniform selects the material and local sources.
 const designs = Object.keys(BUILDING_SURFACES) as BuildingKey[];
 const finishes = Map.groupBy(designs, (k) => (k === 'cc' ? k : BUILDING_SURFACES[k][0]));
-function shade(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>) {
+function shade(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>, portScale: THREE.Node<'float'>) {
   const id = uniform(designs.indexOf(key));
   const response = Fn(() => {
     const result = vec2(0).toVar();
@@ -217,7 +218,7 @@ function shade(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>) {
                 .mul(smoothstep(0.42, 0.85, c.base.r))
                 .mul(smoothstep(1.3, 2, positionGeometry.y))
                 .mul(rank)
-            : glow(k, c, rank),
+            : glow(k, c, rank, portScale),
         );
       });
     return result;
@@ -237,7 +238,7 @@ export function buildingFinish(
   const mat = new THREE.MeshStandardNodeMaterial();
   const c = channels(source);
   const rank = uniform(tier);
-  const { metal, rough, emission, id } = shade(key, c, rank);
+  const { metal, rough, emission, id } = shade(key, c, rank, uniform(model === 'dock' ? PORT.scale : 1));
   mat.name = `Tripo ${key}`;
   mat.map = source.map;
   mat.roughnessMap = source.roughnessMap;

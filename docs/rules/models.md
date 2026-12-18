@@ -15,6 +15,9 @@ Review front, side and back at normal and half speed. Follow both palms, support
 wing hinges through transitions. Check the first attack, repeats and return to idle. Measure reach with the
 equipped model at game scale. Compare contact, hit effect and first HP change on the same simulation step.
 For ranged attacks check the muzzle or bow, release pose, travel and impact separately.
+Test approach from beyond range against both troops and a wide building. A caster must stop within its
+listed range of the nearest visible face. Match the aiming point, animation, projectile and damage tick.
+Check all sides so trails do not pass through a tower. Test loss of sight, target death and reacquisition.
 
 ## 2. Detail by encounter tier
 
@@ -55,6 +58,9 @@ from a useful structure. Check the joints from above, from water level and from 
 For example, support a fishing port's gun on a braced quay with space for the crew. Keep the landing and
 beacon readable. Sweep the barrel through a full turn and check recoil, smoke, release and the projectile
 against the lamp, rigging, deck and nearby buildings. Check that the unarmed level still reads as a port.
+Inspect each support from deck to ground in plan and side views. Keep piles and braces clear of rails,
+boats baked into the harbour mesh and moving boats at the berth. Check the entire recoil envelope inside
+the plot. On a shore or a slope, measure the muzzle height from the foundation, even over water.
 
 ### Occupied buildings
 

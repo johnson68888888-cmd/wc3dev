@@ -22,7 +22,7 @@ import { FLOW } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
 import { bldDmg, bldRange, bldRate, bldSplash, towerExtra } from './bld-mods.ts';
 import { BLD, type Building, constructStep } from './buildings.ts';
-import { launchX, launchZ, stoneHeight, traverseTime, winding } from './catapult.ts';
+import { launchHeight, launchX, launchZ, traverseTime, winding } from './catapult.ts';
 import { repairStep } from './repair.ts';
 import { setLevel } from './upgrade.ts';
 
@@ -150,21 +150,21 @@ function prepareStone(b: Building, splash: number): void {
 function fireStone(b: Building, zi: number, dmg: number, atk: AtkType, splash: number): void {
   prepareStone(b, splash);
 
-  fireProj(launchX(b), stoneHeight(b), launchZ(b), zi, dmg, atk, stone, -1, false, b.f);
+  fireProj(launchX(b), launchHeight(b), launchZ(b), zi, dmg, atk, stone, -1, false, b.f);
 }
 function shotY(b: Building, o: ProjOpts): number {
-  if (o === stone) return stoneHeight(b);
+  if (o === stone) return launchHeight(b);
   return o === bolt ? SHOTS.boltY + (b.def.key === 'ballista' && b.lv > 1 ? BOLT_LIFT : 0) : arrowHeight(b);
 }
 /** No zombie in range: the nearest enemy soldier, else enemy building, in range takes the shot; false if none. */
 function foeShot(b: Building, range: number, dmg: number, atk: AtkType): boolean {
   const o = foeRound(b);
   const siege = o === stone;
-  const y = shotY(b, o);
 
   const k = foeSol(b.x, b.z, range, b.f);
   if (k >= 0) {
     if (siege && winding(b, SOL[k].x, SOL[k].z)) return false;
+    const y = shotY(b, o);
     for (let shot = 0; shot < spikeShots(b.def.key); shot++)
       fireAtSol(siege ? launchX(b) : b.x + shot * SHOTS.arrow2, y, siege ? launchZ(b) : b.z, k, dmg, atk, o, b.f);
     return true;
@@ -173,10 +173,10 @@ function foeShot(b: Building, range: number, dmg: number, atk: AtkType): boolean
 }
 function hitEnemyBuilding(b: Building, range: number, dmg: number, atk: AtkType, o: ProjOpts): boolean {
   const siege = o === stone;
-  const y = shotY(b, o);
   const id = foeBld(b.x, b.z, range, b.f);
   if (id < 0 || id === b.id) return false;
   if (siege && winding(b, BLD[id].x, BLD[id].z)) return false;
+  const y = shotY(b, o);
   b.shotT = G.time;
   for (let shot = 0; shot < spikeShots(b.def.key); shot++)
     fireAtBld(

@@ -16,7 +16,7 @@ import {
 import type * as THREE from 'three/webgpu';
 import { STUDY_GEMS as G } from '../data/building-flow.ts';
 import type { BuildingKey } from '../data/buildings.ts';
-import { TOWER_COURSE } from '../data/shots.ts';
+import { PORT, TOWER_COURSE } from '../data/shots.ts';
 import { GU } from '../render/uniforms.ts';
 
 const t = GU.uTime;
@@ -148,11 +148,15 @@ function watchLights(key: 'cc' | 'barracks', base: RGB) {
 
 /** Keep masts, battlements and the crane beam rigid. Measure wave amplitude from the tie point. */
 export function harbourMotion(): RGB {
-  const rope = smoothstep(1.24, 1.38, p.x.negate()).mul(smoothstep(0.69, 0.79, p.z));
-  const slack = smoothstep(1.19, 1.77, p.y)
+  const local = p.sub(vec3(PORT.x, 0, PORT.z)).div(PORT.scale);
+  const rope = smoothstep(1.24, 1.38, local.x.negate()).mul(smoothstep(0.69, 0.79, local.z));
+  const slack = smoothstep(1.19, 1.77, local.y)
     .oneMinus()
-    .mul(smoothstep(1.12, 1.2, p.y));
-  const swing = sin(t.mul(1.74)).mul(0.038).mul(rope).mul(slack);
+    .mul(smoothstep(1.12, 1.2, local.y));
+  const swing = sin(t.mul(1.74))
+    .mul(0.038 * PORT.scale)
+    .mul(rope)
+    .mul(slack);
   return positionLocal.add(vec3(swing, 0, swing.mul(0.45)));
 }
 export function standardMotion(city: THREE.Node<'bool'>): RGB {

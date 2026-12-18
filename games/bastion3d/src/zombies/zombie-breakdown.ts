@@ -9,7 +9,7 @@ import { FATHER } from '../data/father.ts';
 import { ELITE, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { STATUS } from '../data/status.ts';
-import { SPITTER, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
 import { defPower } from '../units/power.ts';
 import { StatAcc, type StatBreakdown, weatherLabel } from '../units/stat-breakdown.ts';
@@ -60,7 +60,7 @@ export function zombiePower(i: number): number {
   const d = {
     dmg: zAtkBreakdown(i).final,
     rate: Z.rank[i] === ZRANK.spitter ? SPITTER.atk : t.atk,
-    range: Z.rank[i] === ZRANK.spitter ? SPITTER.range : 0,
+    range: Z.rank[i] === ZRANK.spitter ? SPITTER.range : siegeRange(Z.rank[i]),
     hp: Z.mhp[i],
     spd: zSpdBreakdown(i).final,
   };

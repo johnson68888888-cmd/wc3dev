@@ -91,7 +91,7 @@ test('coastal battery traverses before firing from the elevated muzzle, then dam
   expect(b.aimYaw).toBeCloseTo(yaw);
   expect(P.sx[0]).toBeCloseTo(b.x + gun.x + gun.out * Math.sin(yaw));
   expect(P.sz[0]).toBeCloseTo(b.z + gun.z + gun.out * Math.cos(yaw));
-  expect(P.sy[0]).toBeCloseTo(groundY(P.sx[0], P.sz[0]) + gun.deck + gun.bore);
+  expect(P.sy[0]).toBeCloseTo(groundY(b.x, b.z) + gun.deck + gun.bore);
   expect(Z.hp[i]).toBe(full);
   expect(runSim(2, () => Z.hp[i] < full)).toBe(true);
 });

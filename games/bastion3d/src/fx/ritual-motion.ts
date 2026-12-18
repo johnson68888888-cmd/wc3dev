@@ -164,28 +164,30 @@ export function rupture(x: number, z: number, r: number, t: number, hue: number,
 }
 
 /** The priest pulls incandescent fragments into a descending mass. Only the leading shard reaches the ground. */
-export function sunfall(x: number, z: number, phase: number): void {
+export function sunfall(x: number, z: number, phase: number, yaw: number): void {
   const t = 1 - (ZOMBIE.hitAt - phase) / 0.38;
   if (t <= 0) return;
   const y = groundY(x, z);
   const d = descent(phase);
   const k = Math.min(1, t * 3.4);
   const h = y + d * 6.29 + 0.28;
-  const px = x - 2.84 * d;
-  const pz = z - 0.97 * d;
+  const dx = Math.sin(yaw);
+  const dz = Math.cos(yaw);
+  const px = x - 3 * dx * d;
+  const pz = z - 3 * dz * d;
   const r = RANK_BURST.seal.radius;
   RITE.star.face(x, y + 0.15, z, 1.53, 0.38 * t, TONE.sun);
-  RITE.rock.stand(px, h, pz, 0.62 * k, 1.36 * k, 1.16, TONE.magma, -1.9, 0.46);
-  RITE.wind.stand(px, h - 0.12, pz, 0.41 * k, 1.26 + 2.74 * t, 0.64 * k, TONE.magma, -1.9, 0.46);
+  RITE.rock.stand(px, h, pz, 0.62 * k, 1.36 * k, 1.16, TONE.magma, yaw - Math.PI, 0.46);
+  RITE.wind.stand(px, h - 0.12, pz, 0.41 * k, 1.26 + 2.74 * t, 0.64 * k, TONE.magma, yaw - Math.PI, 0.46);
   RITE.star.face(px, h, pz, 1.32 * k, 0.69 * k, TONE.sun);
   for (let j = 0; j < 9; j++) {
     const a = j * 2.4 + t * 1.6;
     const len = 0.5 + ((j * 0.73) % 1) * 2.3;
     const u = (1.42 - 0.48 * t) * (0.48 + 0.25 * Math.sin(j * 27));
-    const bx = px + Math.sin(a) * u - len * 0.24;
-    const bz = pz + Math.cos(a) * u - len * 0.08;
+    const bx = px + Math.sin(a) * u - len * 0.25 * dx;
+    const bz = pz + Math.cos(a) * u - len * 0.25 * dz;
     const by = h + len * 0.56;
-    RITE.column.link(bx, by, bz, bx - len * 0.46, by + len, bz - len * 0.14, 0.17 * k, 0.46 * k, TONE.magma);
+    RITE.column.link(bx, by, bz, bx - len * 0.48 * dx, by + len, bz - len * 0.48 * dz, 0.17 * k, 0.46 * k, TONE.magma);
     const w = k * (0.08 + 0.11 * Math.sin(j * 6.67) ** 2);
     RITE.rock.stand(bx, by, bz, w, w * 1.29, k, TONE.magma, a, j + t * 6.8);
     RITE.star.face(bx, by, bz, 0.23 * k, k, TONE.wind);
