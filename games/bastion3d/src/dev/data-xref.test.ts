@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { AFFIX, AFFIX_KEYS, GEAR, GEAR_KEYS, SLOT_POOL } from '../data/affixes.ts';
+import { BUILD_GROUPS, BUILD_LIMIT } from '../data/build-tabs.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { HERO_KINDS, HEROES, type HeroKindDef } from '../data/hero.ts';
 import { HINTS } from '../data/hints.ts';
@@ -157,7 +158,14 @@ function checkHotkeys(): void {
   for (const k of Object.keys(BDEF).filter((b) => b !== 'cc' && MINE(b))) {
     gap(`building:${k} is not in BUILD_ORDER (no build key)`, (BUILD_ORDER as readonly string[]).includes(k));
   }
-  for (const k of BUILD_ORDER) gap(`build key for ${k} is empty`, buildKey(k) !== '');
+  for (const k of BUILD_ORDER)
+    gap(
+      `building:${k} needs one category`,
+      Object.values(BUILD_GROUPS)
+        .flat()
+        .filter((x) => x === k).length === 1,
+    );
+  for (let i = 0; i < BUILD_LIMIT; i++) gap(`build key for slot ${i} is empty`, buildKey(i) !== '');
   for (const d of BLDS) {
     for (const [n, u] of (d.trains ?? []).entries()) {
       gap(`building:${d.key} trains unknown unit ${u}`, u in UDEF);

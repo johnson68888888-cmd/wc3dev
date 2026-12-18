@@ -38,7 +38,9 @@ export function Hint(): JSX.Element | null {
   const s = uiZoom();
   // a bubble above a target inside the console must clear the console band (and its crest), not just the target
   const top = Math.min(r.top, (document.querySelector('#console')?.getBoundingClientRect().top ?? r.top) - CREST * s);
-  const center = Math.min(Math.max(r.left + r.width / 2, MARGIN * s), innerWidth - MARGIN * s);
+  // Reserve the outer third of the card for the category rail even if selection changes while the hint is open.
+  const anchor = h.target === '#card' ? r.left + r.width / 6 : r.left + r.width / 2;
+  const center = Math.min(Math.max(anchor, MARGIN * s), innerWidth - MARGIN * s);
   const { x, y } = h.side === 'above' ? { x: center, y: 0 } : below(center, r.bottom + GAP * s, s);
   const pos =
     h.side === 'above'

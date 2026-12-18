@@ -7,7 +7,7 @@ import { repairQuote } from '../buildings/repair.ts';
 import { researchAt } from '../buildings/research-state.ts';
 import { heroRevives, heroTaken, trainCost } from '../buildings/train.ts';
 import { upgradeInfo } from '../buildings/upgrade.ts';
-import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
+import { BDEF, type Cost } from '../data/buildings.ts';
 import { SHOP_ORDER } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
 import { shopDef } from '../gear/pools.ts';
@@ -29,6 +29,7 @@ import {
   upgradeSelected,
 } from './actions.ts';
 import { legionCard, studies } from './armoury-card.ts';
+import { favoriteHint, toggleFavorite } from './build-favorites.ts';
 import { type CardCmd, type CardPage, cardSlots, packCard } from './card-cmd.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
 import { unloadCmd } from './garrison-actions.ts';
@@ -36,7 +37,7 @@ import { shopTip } from './gear-text.ts';
 import { selHero } from './hero-actions.ts';
 import { craftCmd, devourCmd, heroCmds } from './hero-card.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
-import { aim, buildMenu } from './state.ts';
+import { aim, buildMenu, visibleBuildings } from './state.ts';
 
 const noop = (): void => {};
 const short = (c: Cost): boolean => wallet(HUMAN).gold < c.gold || wallet(HUMAN).wood < c.wood;
@@ -53,7 +54,7 @@ function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd | null): 
 
 function buildPage(withBack: boolean): CardPage {
   const plan = buildMenu.value === 'blueprint';
-  const cmds = BUILD_ORDER.map((k): CardCmd => {
+  const cmds = visibleBuildings().map((k, i): CardCmd => {
     const d = BDEF[k];
     const tip = buildingInfo(d);
     const run = (): void => startPlace(k);
@@ -62,8 +63,10 @@ function buildPage(withBack: boolean): CardPage {
       act: 'place',
       icon: k,
       name: d.name,
-      key: buildKey(k),
-      tip: plan ? `蓝图免费，右键移除。${tip}` : tip,
+      key: buildKey(i),
+      alt: () => toggleFavorite(k),
+      detail: { foot: favoriteHint(k) },
+      tip: plan ? `蓝图免费，右键地图上的蓝图可移除。${tip}` : tip,
       run,
       cost: plan ? undefined : d,
       poor: !plan && !canPay(HUMAN, d),
@@ -248,13 +251,16 @@ function foundBasePage(): CardPage {
   );
 }
 
+export function showingBuildGrid(): boolean {
+  return G.founded && (!!buildMenu.value || !!place.key || (!mainBuilding() && !anyAlive(sel.units) && !sel.z));
+}
+
 /** The card for the current selection; idle defaults directly to the building grid (global actions sit in IdleDock). */
-export function cardPage(): CardPage {
+export function cardPage(building: boolean = showingBuildGrid()): CardPage {
   if (!G.founded) return foundBasePage();
-  if (buildMenu.value || place.key) return buildPage(true);
+  if (building) return buildPage(!!buildMenu.value || !!place.key);
   const b = mainBuilding();
   if (b) return b.f === HUMAN ? buildingPage(b) : page([], null);
   if (anyAlive(sel.units)) return orderPage();
-  if (sel.z) return page([], null);
-  return buildPage(false);
+  return page([], null);
 }

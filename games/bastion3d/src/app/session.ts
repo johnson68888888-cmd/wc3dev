@@ -17,6 +17,7 @@ import { hotkey } from '../hud/hotkeys.ts';
 import { saveFaultText } from '../hud/save-fault.ts';
 import {
   buildMenu,
+  buildTab,
   deputyOpen,
   endResult,
   endScore,
@@ -83,6 +84,7 @@ function enter(): void {
   cancelPlace();
   deputyOpen.value = false;
   buildMenu.value = false;
+  buildTab.value = '常用';
   groupsClear();
   camMarksClear();
   selectNone();

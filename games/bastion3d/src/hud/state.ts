@@ -3,6 +3,7 @@ import { computed, signal } from '@preact/signals';
 import type { PointOrder } from '@wc3dev/rts/sim';
 import { TEST } from '../app/env.ts';
 import { PREFS, setPref } from '../app/prefs.ts';
+import { BUILD_GROUPS, type BuildChoice, type BuildTab } from '../data/build-tabs.ts';
 import type { Cost } from '../data/buildings.ts';
 import { HELL } from '../data/game.ts';
 import type { MapSpec } from '../data/map.ts';
@@ -82,6 +83,11 @@ export function setRulesChoice(next: GameRules): void {
 export const starting = signal(false);
 /** the build menu is open: the build keys pick a building instead of recalling a control group */
 export const buildMenu = signal<boolean | 'blueprint'>(false);
+export const buildTab = signal<BuildTab>('常用');
+export function visibleBuildings(): readonly BuildChoice[] {
+  const tab = buildTab.value;
+  return tab === '常用' ? PREFS.buildFavorites : BUILD_GROUPS[tab];
+}
 /** The hero's inventory slot picked up to move (right click), or -1. */
 export const heldItem = signal(-1);
 /** What waits for a target click: a point order, or a hero skill aimed at a point. */

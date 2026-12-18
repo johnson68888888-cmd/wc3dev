@@ -26,7 +26,7 @@ export const BINDING_DEFAULTS = {
   queueMod: SHIFT,
   /** Held: names of the items on the ground (WC3 Alt). */
   names: ['key:AltLeft', 'key:AltRight'],
-  // commands; the build menu key opens the menu, then the nth build key builds BUILD_ORDER[n] (the build handler
+  // commands; the nth build key selects slot n on the visible page (the build handler
   // runs before the group handler, which ignores the digits while the menu is open or a building is being placed)
   buildMenu: ['key:KeyB'],
   build: [

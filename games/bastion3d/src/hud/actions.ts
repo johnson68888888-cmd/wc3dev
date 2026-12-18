@@ -28,7 +28,7 @@ import type { Soldier } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
 import { focusSelection } from './cam-actions.ts';
 import { refuse } from './deny.ts';
-import { type Aim, aim, buildMenu, type ForgeAct, msg, refresh, SESSION } from './state.ts';
+import { type Aim, aim, buildMenu, buildTab, type ForgeAct, msg, refresh, SESSION } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */
 export function focusGame(): void {
@@ -197,6 +197,7 @@ export function takeAim(): Aim | null {
 export function openBuildMenu(): void {
   if (place.key) cancelPlace();
   buildMenu.value = true;
+  buildTab.value = '常用';
   refresh();
 }
 
@@ -204,6 +205,7 @@ export function openBuildMenu(): void {
 export function closeBuildMenu(): void {
   if (place.key) cancelPlace();
   buildMenu.value = false;
+  buildTab.value = '常用';
   refresh();
 }
 

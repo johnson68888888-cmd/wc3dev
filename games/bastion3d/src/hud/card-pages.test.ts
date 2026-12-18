@@ -1,6 +1,7 @@
 // Command card slots: the build menu fits every build-bar building plus back, and building pages pack rows cleanly.
 import { expect, test } from 'vitest';
-import { BDEF, BUILD_ORDER } from '../data/buildings.ts';
+import { BUILD_GROUPS, BUILD_LIMIT, BUILD_TABS, DEFAULT_FAVORITES, validFavorites } from '../data/build-tabs.ts';
+import { BDEF } from '../data/buildings.ts';
 import { type CardCmd, cardSlots, packCard } from './card-cmd.ts';
 
 const cmd = (act: string): CardCmd => ({ act, icon: 'build', name: act, key: '', tip: '', run: () => {} });
@@ -9,9 +10,16 @@ test('cardSlots: at least 4 × 4, grows by rows so every command plus the last s
   expect(cardSlots(0)).toBe(16);
   expect(cardSlots(15)).toBe(16);
   expect(cardSlots(16)).toBe(20);
-  const n = cardSlots(BUILD_ORDER.length);
-  expect(n % 4).toBe(0);
-  expect(n).toBeGreaterThan(BUILD_ORDER.length);
+  expect(cardSlots(BUILD_LIMIT)).toBe(16);
+  for (const page of Object.values(BUILD_GROUPS)) expect(page.length).toBeLessThanOrEqual(BUILD_LIMIT);
+});
+
+test('build tabs omit empty categories and favorites reject malformed saves', () => {
+  expect(BUILD_TABS).toEqual(['经济', '军事', '防御', '辅助', '常用']);
+  expect(validFavorites(DEFAULT_FAVORITES)).toBe(true);
+  expect(validFavorites([])).toBe(true);
+  expect(validFavorites(['cc'])).toBe(false);
+  expect(validFavorites(['wall', 'wall'])).toBe(false);
 });
 
 test('packCard: training buildings fill row 1 (all 4 barracks units), non-training start at slot 0', () => {

@@ -29,6 +29,24 @@ async function setup(page: Page) {
   await button(page, 'deputyOptions').click();
   return errors;
 }
+test('blueprints use the same tabs without giving a construction order', async ({ page }) => {
+  const errors = await setup(page);
+  const n = await plans(page);
+  await button(page, 'plan').click();
+  await page.locator('.build-tabs').getByText('防御').click();
+  await page.keyboard.press('Digit1');
+  expect(await ev(page, '__dbg.place.key')).toBe('wall');
+  await page.locator('.build-tabs').getByText('军事').click();
+  expect(await ev(page, '__dbg.place.key')).toBeNull();
+  await expect(button(page, 'back')).toHaveAttribute('aria-label', '退出蓝图');
+  await page.keyboard.press('Digit2');
+  expect(await ev(page, '__dbg.place.key')).toBe('altar');
+  await button(page, 'back').click();
+  await expect(page.locator('.build-tabs')).toHaveCount(0);
+  expect(await plans(page)).toBe(n);
+  expect(errors).toEqual([]);
+});
+
 test('repeat recommendations then hand the preview to full control', async ({ page }) => {
   const errors = await setup(page);
   await burst(page, 'recommend', 1);

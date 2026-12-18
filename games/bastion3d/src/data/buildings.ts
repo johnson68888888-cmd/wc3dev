@@ -259,7 +259,7 @@ const KEYED = withKeys(TABLE);
 for (const k of Object.keys(KEYED) as BuildingKey[])
   (KEYED as Record<BuildingKey, BuildingDef>)[k] = buildingDef(KEYED[k]);
 export const BDEF: typeof KEYED = KEYED;
-/** Build bar order; the nth `build` key builds BUILD_ORDER[n]. */
+/** All player-buildable types, including those outside the default quick slots. */
 export const BUILD_ORDER = [
   'house',
   'saw',

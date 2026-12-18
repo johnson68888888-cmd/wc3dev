@@ -14,6 +14,30 @@
 .card-wrap {
   position: relative;
 }
+.build-tabs {
+  position: absolute;
+  bottom: calc(100% + 26px);
+  right: 4px;
+  display: grid;
+  gap: 5px;
+  pointer-events: none;
+}
+.build-tabs .bev {
+  width: 72px;
+  height: 42px;
+  font: 900 17px / 1 var(--f-title);
+  pointer-events: auto;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+}
+.build-empty {
+  position: absolute;
+  inset: 44% 0 auto;
+  text-align: center;
+  font-size: 14px;
+  color: var(--bone);
+  pointer-events: none;
+}
 #card {
   box-sizing: border-box;
   width: var(--console-h);

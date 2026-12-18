@@ -1,18 +1,20 @@
 // Fixed command slots with icons and state badges. Full descriptions and costs live in hover tips.
 import type { JSX } from 'preact';
+import { cancelPlace, place } from '../buildings/place.ts';
+import { BUILD_TABS } from '../data/build-tabs.ts';
 import { TECH_DEF, TECH_MAX } from '../data/research.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { G } from '../sim/game-state.ts';
 import { focusGame } from './actions.ts';
 import { studyEffect } from './armoury-card.ts';
 import type { CardCmd } from './card-cmd.ts';
-import { cardPage } from './card-pages.ts';
+import { cardPage, showingBuildGrid } from './card-pages.ts';
 import { CooldownSweep } from './cooldown.tsx';
 import { TalentSlot, Upgrade } from './hero-slots.tsx';
 import { ORDER_KEYS } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { Act } from './parts.tsx';
-import { aim, pendingTalent, pressed, refresh, tick } from './state.ts';
+import { aim, buildMenu, buildTab, pendingTalent, pressed, refresh, tick } from './state.ts';
 import { hideTip, type TipContent, tipHandlers } from './tooltip.tsx';
 
 function cmdTip(c: CardCmd): TipContent {
@@ -157,14 +159,40 @@ function FortCard({ actions }: { actions: CardCmd[] }): JSX.Element {
   );
 }
 
+function BuildTabs(): JSX.Element {
+  return (
+    <nav class="build-tabs" aria-label="建筑分类">
+      {BUILD_TABS.map((tab) => (
+        <Act
+          key={tab}
+          act="buildTab"
+          aria-pressed={pressed(buildTab.value === tab)}
+          onClick={() => {
+            if (tab === buildTab.value && (buildMenu.value || place.key)) return;
+            if (place.key) cancelPlace();
+            hideTip();
+            if (!buildMenu.value) buildMenu.value = true;
+            buildTab.value = tab;
+          }}
+        >
+          {tab}
+        </Act>
+      ))}
+    </nav>
+  );
+}
+
 export function CommandCard(): JSX.Element {
   tick.value;
-  const page = cardPage();
+  const building = showingBuildGrid();
+  const page = cardPage(building);
   const first = page[0];
   const fort = first && !('tier' in first) && first.data?.['data-tech'] === 'fort';
   return (
     <div class="card-wrap">
       <AimHint />
+      {building && <BuildTabs />}
+      {building && !first && <span class="build-empty">右键其他分类的建筑加入常用</span>}
       <div id="card" class="well" role="toolbar" aria-label="指令">
         {fort ? (
           <FortCard actions={page.filter((c): c is CardCmd => !!c && !('tier' in c))} />

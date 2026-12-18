@@ -6,7 +6,7 @@ import { SKILL } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
 import { BINDINGS } from '../input/keymap.ts';
 import { heroKindDef } from '../sim/game-state.ts';
-import { groupKey, hotkey, skillHotkey, trainKey } from './hotkeys.ts';
+import { buildKeys, groupKey, hotkey, skillHotkey, trainKey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { RULE_GROUPS, rulesHelpEntries } from './rules-help.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
@@ -82,9 +82,9 @@ function buildAndHeroGroups(): HelpGroup[] {
       icon: 'build',
       rows: [
         {
-          keys: [hotkey('buildMenu'), '1–0 [ ] \\ ;'],
-          desc: '快速建造 / 打开建造菜单',
-          tip: `未选中目标时直接按 1–0、[、]、\\、; 快速放置；任意状态按 ${hotkey('buildMenu')} 打开建造菜单，右键或 ${hotkey('cancel')} 取消`,
+          keys: [hotkey('buildMenu'), buildKeys],
+          desc: '按当前分类的格子建造',
+          tip: `按 ${hotkey('buildMenu')} 打开常用。点击分类后每页从 1 开始，右键建筑加入或移出常用。未打开菜单时已编队的数字优先选择编队。`,
         },
         {
           keys: ['按住拖动'],

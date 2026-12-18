@@ -1,6 +1,6 @@
 // Hotkey hints for the HUD, read from the action map so a rebinding updates every label.
 import { keyLabel } from '@wc3dev/input';
-import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
+import { BDEF } from '../data/buildings.ts';
 import { SKILL } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
 import { BINDINGS, bindingLabel } from '../input/keymap.ts';
@@ -8,8 +8,7 @@ import { heroKindDef } from '../sim/game-state.ts';
 
 /** Key-cap name of an action's first key ('' when it has none). */
 export const hotkey = (action: keyof typeof BINDINGS): string => bindingLabel(action);
-export const buildKey = (k: BuildingKey): string =>
-  keyLabel(BINDINGS, 'build', (BUILD_ORDER as readonly BuildingKey[]).indexOf(k));
+export const buildKey = (slot: number): string => keyLabel(BINDINGS, 'build', slot);
 /** Key of the nth unit a building trains. */
 export const trainKey = (n: number): string => keyLabel(BINDINGS, 'train', n);
 /** Key of hero skill n (the hero kind's skills order). */
@@ -19,9 +18,9 @@ export const itemKey = (n: number): string => keyLabel(BINDINGS, 'item', n);
 /** Key of control group n (0-based). */
 export const groupKey = (n: number): string => keyLabel(BINDINGS, 'group', n);
 /** The build keys, as '1–0、[': the digit row as a range, keys past it listed (fixed keys). */
-const buildKeys = [
-  `${buildKey(BUILD_ORDER[0])}–${buildKey(BUILD_ORDER[9])}`,
-  ...BUILD_ORDER.slice(10).map(buildKey),
+export const buildKeys = [
+  `${buildKey(0)}–${buildKey(9)}`,
+  ...BINDINGS.build.slice(10).map((_, i) => buildKey(i + 10)),
 ].join('、');
 /** Range of the group keys, as '1–9'. */
 const groupKeys = `${groupKey(0)}–${groupKey(BINDINGS.group.length - 1)}`;

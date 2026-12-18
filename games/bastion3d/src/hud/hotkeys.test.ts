@@ -1,7 +1,7 @@
 // Vitest: buildings, soldiers and groups have hotkeys, the menu help names the bound keys, UI text hard-codes no key.
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { BDEF, BUILD_ORDER } from '../data/buildings.ts';
+import { BDEF } from '../data/buildings.ts';
 import { HERO } from '../data/hero.ts';
 import { BINDINGS } from '../input/keymap.ts';
 import {
@@ -25,8 +25,8 @@ test('every consumable bar slot has a key cap', () => {
   expect(new Set(BINDINGS.item).size).toBe(HERO.potSlots);
 });
 
-test('one key per build-bar building and per trainable soldier', () => {
-  expect(BUILD_ORDER.map(buildKey)).toEqual([
+test('one key per build slot and per trainable soldier', () => {
+  expect(BINDINGS.build.map((_, i) => buildKey(i))).toEqual([
     '1',
     '2',
     '3',

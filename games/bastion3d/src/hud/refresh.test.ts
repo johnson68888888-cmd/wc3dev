@@ -8,7 +8,7 @@ import { playerDeputy } from '../ai/control-state.ts';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { cancelPlace, commitPlace, place, placeUpdate } from '../buildings/place.ts';
 import { PRIVATE_GOLD } from '../data/ai.ts';
-import { BUILD_ORDER } from '../data/buildings.ts';
+import { DEFAULT_FAVORITES } from '../data/build-tabs.ts';
 import { LEGION } from '../data/forge.ts';
 import { TECH_MAX, TECH_TIME } from '../data/research.ts';
 import { HUD } from '../data/view.ts';
@@ -165,7 +165,7 @@ test('the toolbar selects levels directly, changes L3 settings and opens the fre
   button('plan')?.run();
   expect(buildMenu.value).toBe('blueprint');
   const slots = cardPage().filter((c) => c?.act === 'place');
-  expect(slots).toHaveLength(BUILD_ORDER.length);
+  expect(slots).toHaveLength(DEFAULT_FAVORITES.length);
   expect(slots.every((c) => !c?.cost && !c?.disabled)).toBe(true);
   cardPage()
     .find((c) => c?.act === 'back')

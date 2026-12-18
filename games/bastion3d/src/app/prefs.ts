@@ -1,4 +1,6 @@
 // Player preferences kept in localStorage across visits (view only: never saved with a game, hashed or replayed).
+
+import { type BuildChoice, DEFAULT_FAVORITES, validFavorites } from '../data/build-tabs.ts';
 import { STUDY_SLOT } from '../data/building-study.ts';
 import { SALVAGE_BAG } from '../data/forge.ts';
 import { DIFFICULTIES } from '../data/game.ts';
@@ -26,6 +28,7 @@ import {
 } from '../data/settings.ts';
 
 export interface Prefs {
+  buildFavorites: readonly BuildChoice[];
   /** Floating combat text: white numbers for ordinary hits (and 闪避 on a dodge), big red ones for crits. */
   dmgText: boolean;
   critText: boolean;
@@ -76,6 +79,7 @@ export interface Prefs {
   lobbyDiff: number;
 }
 export const PREF_DEFAULTS: Readonly<Prefs> = {
+  buildFavorites: DEFAULT_FAVORITES,
   dmgText: true,
   critText: true,
   // opt-in: pointer lock freezes the OS cursor at the lock point, so clicking HUD menus unlocks back there
@@ -155,6 +159,7 @@ function normalizeLobbyMap(v: unknown): MapSpec {
 
 /** Validity check per pref: a stored value that fails it falls back to the default. */
 const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
+  buildFavorites: validFavorites,
   dmgText: isBool,
   critText: isBool,
   lockMouse: isBool,

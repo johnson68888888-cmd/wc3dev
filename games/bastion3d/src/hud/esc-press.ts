@@ -4,7 +4,7 @@ import { cancelPlace, place } from '../buildings/place.ts';
 import { selectNone } from '../input/picking.ts';
 import { sel } from '../input/selection.ts';
 import { G } from '../sim/game-state.ts';
-import { cancelLastQueued, hasQueued, takeAim } from './actions.ts';
+import { cancelLastQueued, closeBuildMenu, hasQueued, takeAim } from './actions.ts';
 import { type EscStep, escStep } from './esc.ts';
 import { escGameMenu, openGameMenu } from './game-menu.tsx';
 import { takeForge } from './hero-actions.ts';
@@ -39,9 +39,7 @@ const DO: Record<EscStep, () => unknown> = {
   talent: () => {
     pendingTalent.value = null;
   },
-  buildMenu: () => {
-    buildMenu.value = false;
-  },
+  buildMenu: closeBuildMenu,
   queue: cancelLastQueued,
   select: selectNone,
   openMenu: openGameMenu,

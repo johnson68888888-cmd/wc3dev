@@ -68,6 +68,12 @@ async function topBar(page: Page): Promise<void> {
   await page.locator('#top .ctl').screenshot({ path: path.join(OUT, 'top-speed.png') });
   await ev(page, '__dbg.setSpeed(0)');
   await audit(page, 'top-bar', '#top', false);
+  const callout = page.locator('#hint[data-hint="skillPoints"]');
+  if (await callout.isVisible()) {
+    const hint = await callout.boundingBox();
+    const tabs = await page.locator('.build-tabs').boundingBox();
+    if (hint && tabs) expect(hint.x + hint.width).toBeLessThanOrEqual(tabs.x);
+  }
 }
 
 const PICKS: readonly [string, string, boolean][] = [

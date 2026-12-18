@@ -10,7 +10,6 @@ import { quickLoad, quickSave } from '../app/session.ts';
 import { stepSpeed } from '../app/speed.ts';
 import { muteBuildingHover } from '../buildings/building-hover.ts';
 import { _gp, cancelPlace, commitPlace, place, startPlace } from '../buildings/place.ts';
-import { BUILD_ORDER } from '../data/buildings.ts';
 import { POT0 } from '../data/hero.ts';
 import { SKILL } from '../data/skills.ts';
 import { CAMERA } from '../data/view.ts';
@@ -23,7 +22,17 @@ import { escPress } from '../hud/esc-press.ts';
 import { pickAround, selHeroAny, skillKey, takeForge } from '../hud/hero-actions.ts';
 import { dragging } from '../hud/inv-drag.ts';
 import { toggleMsgLog } from '../hud/msg-log.tsx';
-import { aim, buildMenu, gameMenu, menuOpen, refresh, SESSION, selBox } from '../hud/state.ts';
+import {
+  aim,
+  buildMenu,
+  buildTab,
+  gameMenu,
+  menuOpen,
+  refresh,
+  SESSION,
+  selBox,
+  visibleBuildings,
+} from '../hud/state.ts';
 import { CAM, camWheel, groundAt, input, pointerOnWorld } from '../render/camera.ts';
 import { canvas } from '../render/render.ts';
 import { watchToggle } from '../render/spectator.ts';
@@ -145,7 +154,7 @@ input.on({
   build: live((g) => {
     if (!G.founded) return;
     const n = keyIndex('build', g);
-    const key = BUILD_ORDER[n];
+    const key = visibleBuildings()[n];
     if (!g.shift && key && wantsBuildKey(n)) startPlace(key);
   }),
   group: live(group),
@@ -213,6 +222,7 @@ export function controlsUiUpdate(): void {
   if (shownCc !== cc) {
     if (place.key && buildMenu.value === 'blueprint') cancelPlace();
     shownCc = cc;
+    if (!place.key) buildTab.value = '常用';
     buildMenu.value = false;
     refresh();
   }
