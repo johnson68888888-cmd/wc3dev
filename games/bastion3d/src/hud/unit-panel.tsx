@@ -10,7 +10,7 @@ import { FATHER } from '../data/father.ts';
 import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { RANKS, type UnitDef } from '../data/units.ts';
-import { ZRANK, ZT } from '../data/zombies.ts';
+import { SPITTER, ZRANK, ZT } from '../data/zombies.ts';
 import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../input/selection.ts';
 import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
@@ -251,6 +251,7 @@ function zombieName(i: number): string {
   const e = ELITE[r];
   if (e) return r === ZRANK.champion ? e.name : `${e.name}${t}`;
   if (r === ZRANK.father) return FATHER.name;
+  if (r === ZRANK.spitter) return SPITTER.name;
   if (r === ZRANK.breaker) return BREAKER.name;
   if (r === ZRANK.bloat) return BLOAT.name;
   if (r === ZRANK.ram) return RAM.name;
@@ -266,7 +267,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const model = foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
   return (
     <SelCard
-      icon={`foe:${model}`}
+      icon={Z.rank[i] === ZRANK.spitter ? 'foe:spitter' : Z.rank[i] === ZRANK.breaker ? 'foe:breaker' : `foe:${model}`}
       model={model}
       foe
       name={zombieName(i)}

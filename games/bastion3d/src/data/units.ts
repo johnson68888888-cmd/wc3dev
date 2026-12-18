@@ -2,6 +2,7 @@
 import { withKeys } from '@wc3dev/core';
 import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
+import { PRIEST } from './priest.ts';
 import { VITALS, type Vitals } from './vitals.ts';
 export interface UnitDef extends Vitals {
   key: UnitKey;
@@ -67,6 +68,7 @@ const TABLE = {
     armor: 1,
     flee: 0.3,
   },
+  priest: PRIEST,
   sniper: {
     name: '狙击手',
     atkType: 'pierce',
@@ -289,9 +291,7 @@ export const GARRISON = {
   out: 0.8,
   spread: 0.9,
 } as const satisfies Record<string, number>;
-/** Soldier ranks (soldier-rank.ts): reaching `kills` zombies killed promotes a soldier one step; each step adds its
- *  bonuses to the ones before. dmg / hp are shares of the base; crit is added odds (RANK_CRIT_MUL where a kind has no
- *  critMul). */
+/** Promotion bonuses stack. Damage and hp are shares of the base; critical odds add. */
 export const RANKS = [
   { name: '老兵', kills: 10, dmg: 0.1, hp: 0.1, crit: 0.02 },
   { name: '精锐', kills: 30, dmg: 0.1, hp: 0.1, crit: 0.03 },

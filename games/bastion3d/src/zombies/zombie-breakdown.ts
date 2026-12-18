@@ -9,7 +9,7 @@ import { FATHER } from '../data/father.ts';
 import { ELITE, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { STATUS } from '../data/status.ts';
-import { type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { SPITTER, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
 import { defPower } from '../units/power.ts';
 import { StatAcc, type StatBreakdown, weatherLabel } from '../units/stat-breakdown.ts';
@@ -29,13 +29,14 @@ function rankPow(i: number): [string, number] {
 /** Damage of one hit on a soldier (the boss: its plain slam). */
 export function zAtkBreakdown(i: number): StatBreakdown {
   const t = ZT[Z.type[i]];
-  const a = new StatAcc(t.dmg);
+  const base = Z.rank[i] === ZRANK.spitter ? SPITTER.dmg : t.dmg;
+  const a = new StatAcc(base);
   if (Z.type[i] !== ZTYPE.boss) {
     const [label, p] = rankPow(i);
     a.mul(label, p);
     if (G.night) a.mul('夜晚', NIGHT.dmg);
   }
-  return a.done(t.dmg * zShownPow(i));
+  return a.done(base * zShownPow(i));
 }
 
 /** Walking speed on flat ground: slowed, night and weather, a ram's pace; the boss only enrages (boss.ts walk). */
@@ -47,6 +48,7 @@ export function zSpdBreakdown(i: number): StatBreakdown {
   if (G.night) a.mul('夜晚', NIGHT.spd);
   a.mul(weatherLabel(), zombieSpd());
   if (Z.rank[i] === ZRANK.father) a.mul(FATHER.name, FATHER.pace);
+  if (Z.rank[i] === ZRANK.spitter) a.mul(SPITTER.name, ZRANK_SPD[ZRANK.spitter]);
   if (Z.rank[i] === ZRANK.ram) a.mul(RAM.name, RAM.spd);
   return a.done((Z.slow[i] > 0 ? t.spd * slowSpeed(i) : t.spd) * zWalkK() * ZRANK_SPD[Z.rank[i]]);
 }
@@ -54,6 +56,12 @@ export function zSpdBreakdown(i: number): StatBreakdown {
 /** Zombie i's 战力 (units/power.ts) from its live hit, full health, armour, evasion and pace; melee. */
 export function zombiePower(i: number): number {
   const t: ZombieType = ZT[Z.type[i]];
-  const d = { dmg: zAtkBreakdown(i).final, rate: t.atk, range: 0, hp: Z.mhp[i], spd: zSpdBreakdown(i).final };
+  const d = {
+    dmg: zAtkBreakdown(i).final,
+    rate: Z.rank[i] === ZRANK.spitter ? SPITTER.atk : t.atk,
+    range: Z.rank[i] === ZRANK.spitter ? SPITTER.range : 0,
+    hp: Z.mhp[i],
+    spd: zSpdBreakdown(i).final,
+  };
   return Math.round(defPower({ ...d, armor: t.armor, evade: t.evade }));
 }

@@ -3,7 +3,7 @@ import { hypot, lerpAngle } from '@wc3dev/core';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
 import { KNELL, verseAt } from '../data/father.ts';
-import { guardOffset, guardReach, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { guardOffset, guardReach, SPITTER, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { fieldSpeed } from '../heroes/relic-fields.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -19,6 +19,7 @@ import { engageFather } from './father.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { marchNest } from './nest-march.ts';
 import { ramContact, rankBurst } from './rank-burst.ts';
+import { spit } from './spitter.ts';
 import { HOLD, SQUADS } from './squads.ts';
 import { slowSpeed } from './status.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
@@ -100,13 +101,19 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
   if (stunned) steer.idle = true;
   else seek(i, dt, T);
   if (Z.burn[i] > 0 && !stunned) zPanic(i, ST);
+  if (steer.atkB && Z.rank[i] === ZRANK.spitter) {
+    steer.atkB = null;
+    steer.idle = true;
+  }
   if (steer.atkB && Z.rank[i] === ZRANK.breaker) {
     Z.hp[i] = 0;
     zKill(i);
     return;
   }
-  if (!stunned && (steer.atkB || steer.atkU)) attack(i, dt, T);
-  else walk(i, dt, T);
+  if (!stunned && (steer.atkB || steer.atkU)) {
+    if (Z.rank[i] === ZRANK.spitter) spit(i, dt);
+    else attack(i, dt, T);
+  } else walk(i, dt, T);
   zombieMove(i, dt, T);
 }
 function pickTarget(i: number, dt: number): void {
@@ -119,7 +126,8 @@ function pickTarget(i: number, dt: number): void {
     if (!lost) return;
     if (Z.mt[i] >= KNELL.start) Z.mt[i] = 0;
   }
-  rethink(i, false);
+  if (Z.rank[i] === ZRANK.spitter) Z.think[i] = SPITTER.think;
+  else rethink(i, false);
   Z.tgt[i] = nearestSoldier(i);
 }
 /** Chase a soldier or follow the flow field toward a building. */
@@ -245,6 +253,7 @@ function aimAt(x: number, z: number, nx: number): void {
 /** Hits at ZOMBIE.hitAt of each attack cycle. */
 function attack(i: number, dt: number, T: ZombieType): void {
   const rank = Z.rank[i];
+
   if (rank === ZRANK.father && steer.atkU) {
     engageFather(i, dt, steer.atkU);
     return;

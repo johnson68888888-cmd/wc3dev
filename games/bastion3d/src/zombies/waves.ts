@@ -23,6 +23,7 @@ import { queueElites } from '../weather/night.ts';
 import { fDist } from '../world/flow.ts';
 import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP, N, NN } from '../world/grid.ts';
 import { tryBreaker } from './breaker.ts';
+import { trySpitter } from './spitter.ts';
 import { WAVE_HOOK } from './squads.ts';
 import { computeSideCells, spawnable } from './wave-sides.ts';
 import { makeElite, waveHp, zEmpower } from './zombie-power.ts';
@@ -265,6 +266,7 @@ function spawnSoldier(q: (typeof G.spawnQ)[number]): void {
   zEmpower(i, waveHp(q.wave), 1, false);
   if (q.elite) makeElite(i, q.elite);
   else if (G.diff >= 1 && q.type === ZTYPE.fat && q.at === undefined) tryBreaker(i, q.wave);
+  else if (q.at === undefined && trySpitter(i, q.wave)) return;
   else if (bloatRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.bloat;
   else if (ramRoll(q.type, q.wave, Z.id[i], q.at)) makeElite(i, ZRANK.ram);
 }

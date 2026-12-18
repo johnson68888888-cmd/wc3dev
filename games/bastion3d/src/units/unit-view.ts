@@ -53,6 +53,7 @@ const HM = heroMats({
   guard: { pose: guardPose, piv: GUARD_RIG.piv },
 });
 const solCrowds: Record<CrowdKey, Crowd> = {
+  priest: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
   guardsman: new Crowd(guardsmanGeo, HM.guard, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
@@ -62,6 +63,7 @@ export const loadSoldierModels = (): Promise<void> => loadSoldierFigures(solCrow
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
 const STYLE_BY_KEY: Record<UnitKey, number> = {
+  priest: SOL_STYLE.crossbow,
   ranger: SOL_STYLE.crossbow,
   sniper: SOL_STYLE.rifle,
   hero: SOL_STYLE.hero,

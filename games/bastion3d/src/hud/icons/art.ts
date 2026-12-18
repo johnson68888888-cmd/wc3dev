@@ -60,11 +60,14 @@ const grid = (
   }
   return out;
 };
-const UNITS = grid([portraitsUnits, portraitsUnitsHd], 5, 4, [
+const UNITS = grid([portraitsUnits, portraitsUnitsHd], 5, 5, [
   ...'hero iron blademaster lichking ranger'.split(' '),
   ...'sniper guardsman firebearer ghoul foe:walker'.split(' '),
   ...'foe:coat foe:runner foe:fat foe:bloat foe:ram'.split(' '),
   ...'foe:elite foe:champion foe:leader foe:father foe:king'.split(' '),
+  'priest',
+  'foe:spitter',
+  'foe:breaker',
 ]);
 const BUILDINGS = grid([portraitsBuildings, portraitsBuildingsHd], 7, 3, [
   ...'cc house saw wall swall tower ballista'.split(' '),

@@ -10,7 +10,7 @@ import { heroKindDef } from '../sim/game-state.ts';
 export const hotkey = (action: keyof typeof BINDINGS): string => bindingLabel(action);
 export const buildKey = (slot: number): string => keyLabel(BINDINGS, 'build', slot);
 /** Key of the nth unit a building trains. */
-export const trainKey = (n: number): string => keyLabel(BINDINGS, 'train', n);
+export const trainKey = (n: number): string => keyLabel(BINDINGS, 'train', n).replace('Shift+Key', 'Shift+');
 /** Key of hero skill n (the hero kind's skills order). */
 export const skillHotkey = (n: number): string => keyLabel(BINDINGS, 'skill', n);
 /** Key of carried item slot n. */

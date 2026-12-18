@@ -35,6 +35,7 @@ export function fireAtSol(
   atk: AtkType,
   o: ProjOpts,
   f: number,
+  own = -1,
 ): void {
   const s = SOL[k];
   const i = s ? P.add() : -1;
@@ -43,7 +44,7 @@ export function fireAtSol(
   P.tk[i] = TK.sol;
   P.ti[i] = k;
   P.tid[i] = s.id;
-  launch(i, sx, sy, sz, s.x, s.z, dmg, atk, o, -1, false, f);
+  launch(i, sx, sy, sz, s.x, s.z, dmg, atk, o, own, false, f);
 }
 
 /** Projectile i follows its soldier; a fallen building or a dead soldier leaves it flying to where it aimed. */

@@ -1,4 +1,4 @@
-// The four soldier appearances; their attached props follow the same GPU pose as the matching shadow.
+// The soldier appearances; their attached props follow the same GPU pose as the matching shadow.
 import type { Crowd } from '@wc3dev/figure';
 import fire from '../assets/models/firebearer.glb?url';
 import guard from '../assets/models/guardsman.glb?url';
@@ -11,6 +11,7 @@ import { installFigure } from '../render/figure-glb.ts';
 export async function loadSoldierFigures(crowds: Record<CrowdKey, Crowd>): Promise<void> {
   const look = { rim: SOLDIER_LOOK.rim };
   await Promise.all([
+    installFigure(crowds.priest, 'priest', ranger, look),
     installFigure(crowds.ranger, 'ranger', ranger, look),
     installFigure(crowds.sniper, 'sniper', sniper, look),
     installFigure(crowds.firebearer, 'firebearer', fire, look),

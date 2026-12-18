@@ -17,7 +17,7 @@ import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } fr
 import { FATHER, verseAt } from '../data/father.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { GARRISON, RANKS } from '../data/units.ts';
-import { type ZombieType, ZRANK, ZT } from '../data/zombies.ts';
+import { SPITTER, type ZombieType, ZRANK, ZT } from '../data/zombies.ts';
 import { hasPowerSplash } from '../gear/upgrade.ts';
 import { critMulOf } from '../units/combat-stats.ts';
 import { rankOf } from '../units/soldier-rank.ts';
@@ -145,13 +145,21 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
 
 /** Zombie i's columns: its hit and pace as night, rank and slows change them. */
 export function zombieCombat(i: number): Combat {
-  const t: ZombieType = ZT[Z.type[i]];
+  const acid = Z.rank[i] === ZRANK.spitter;
+  const t: ZombieType = acid
+    ? { ...ZT[Z.type[i]], ...SPITTER, atkType: 'magic', armorType: 'light', bdmg: 0 }
+    : ZT[Z.type[i]];
   const asleep = Z.state[i] === ZSTATE.dormant;
   const attack = zAtkBreakdown(i);
   const building = t.bdmg * zBldPow(i);
-  const extra = building !== attack.final ? [`对建筑攻击 ${Math.round(building)}`] : [];
+  const extra = acid
+    ? ['只攻击士兵和英雄，可越墙']
+    : building !== attack.final
+      ? [`对建筑攻击 ${Math.round(building)}`]
+      : [];
   const rows: StatRow[] = [{ label: '攻速', value: `${t.atk}s` }, row('移速', zSpdBreakdown(i), F_SPD)];
   const father = Z.rank[i] === ZRANK.father;
+  if (acid) rows.push({ label: '射程', value: `${SPITTER.range} 米` });
   if (father) {
     const v = verseAt(asleep ? 0 : Z.mt[i]);
     rows[0] = {

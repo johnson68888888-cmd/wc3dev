@@ -105,6 +105,7 @@ export const WORLD_ICON = {
     f: o(13, 6, 2.2),
     c: 'q2',
   },
+  priest: { d: 'M13 3 V23 M7 10 H19 M9 23 H17' },
   ranger: { d: 'M8 4 Q19 13 8 22 M8 4 V22 M4 13 H21 M18 10 L21 13 L18 16', f: 'M8 4 Q19 13 8 22 Z' },
   sniper: { d: `${o(13, 13, 6.5)} M13 3 V9 M13 17 V23 M3 13 H9 M17 13 H23` },
   // 守夜人: a hooded archer, bow on the back

@@ -258,9 +258,14 @@ export function stateHash(): string {
   return h.hex();
 }
 /** Soldiers with their orders and queues. */
+function ministryHash(h: Hasher, s: (typeof SOL)[number]): void {
+  if (s.def.key === 'priest') h.num(Number(s.autoHeal)).num(s.healReady);
+  if (s.dying) h.num(Number(s.sanctified));
+}
 function soldiersHash(h: Hasher): void {
   for (const s of SOL) {
     h.num(s.alive ? 1 : 0).num(s.dying ? 1 : 0);
+    ministryHash(h, s);
     for (const k of SOL_NUMS) h.num(s[k]);
     orderHash(h, s.order);
     h.num(s.qn);

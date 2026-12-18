@@ -158,6 +158,9 @@ export function saveGame(): Save {
 /** Replaces the running game with `save`. Throws on a save from another version. The game takes over the save's
  *  objects (log, entity rows), so a caller that keeps or reuses `save` leaves `owned` unset and pays a clone; data
  *  just deserialized from IndexedDB passes `owned: true`. */
+function medicDefaults() {
+  return { autoHeal: true, sanctified: false, healReady: 0 };
+}
 export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}): void {
   if (save.v !== SAVE_VERSION) throw new Error(`save version ${save.v}, expected ${SAVE_VERSION}`);
   const s = owned ? save : structuredClone(save);
@@ -178,7 +181,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   for (const u of s.sol.list) {
     const raw = UDEF[u.def];
     const def = raw.hero ? heroDef() : raw.summon ? ghoulDef(u.summonLv || 1) : rankedDef(raw, rankOf(u.kills));
-    SOL.push({ ...u, def });
+    SOL.push({ ...medicDefaults(), ...u, def });
   }
   SOL_IDS.next = s.sol.next;
   indexSoldiers();

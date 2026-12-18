@@ -9,6 +9,7 @@ import { type AtkType, dmgMul } from '../data/damage.ts';
 import type { FactionId } from '../data/factions.ts';
 import { LEGEND } from '../data/legend.ts';
 import { FEED } from '../data/mutations.ts';
+import { MINISTRY } from '../data/priest.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
@@ -40,6 +41,9 @@ export interface Soldier {
   alive: boolean;
   /** dead, body on the ground until it rises as a zombie */
   dying: boolean;
+  sanctified: boolean;
+  autoHeal: boolean;
+  healReady: number;
   path: Path | null;
   /** next waypoint in path */
   pi: number;
@@ -111,6 +115,7 @@ export function uClear(): void {
   SOL_IDS.next = 1;
 }
 
+const INITIAL_MINISTRY = { dying: false, sanctified: false, autoHeal: true, healReady: 0 };
 /** Adds a soldier of faction f (default: the faction that fields `key`) in the first free slot. */
 export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielderOf(key)): Soldier {
   const k = SOL.findIndex((s) => !s.alive && !s.dying);
@@ -129,7 +134,7 @@ export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielde
     yaw: Math.PI,
     hp: def.hp,
     alive: true,
-    dying: false,
+    ...INITIAL_MINISTRY,
     path: null,
     pi: 0,
     cd,
@@ -251,6 +256,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1): voi
   EV.emit(E.soldierHit, s.x, 0, s.z);
   if (s.hp > 0) return;
   releaseSoldier(s);
+  s.sanctified = !s.def.hero && !s.def.summon && consecrated(s);
   s.dying = true;
   s.mt = 0;
   s.mode = ANIM.die;
@@ -258,6 +264,13 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1): voi
   if (!s.def.hero) feedHorde(source, s.f, s.def.pop * FEED.perPop, s.x, s.z);
 }
 
+/** Snapshot the aura on death. A priest walking away cannot undo it later. */
+function consecrated(s: Soldier): boolean {
+  for (const p of SOL)
+    if (p.alive && p.f === s.f && p.def.key === 'priest' && (p.x - s.x) ** 2 + (p.z - s.z) ** 2 <= MINISTRY.radius ** 2)
+      return true;
+  return false;
+}
 /** Sends a soldier on a new path to its order point (also its goal when re-pathing after getting stuck). */
 export const uGo = (s: Soldier): void => uPath(s, s.order.x, s.order.z);
 

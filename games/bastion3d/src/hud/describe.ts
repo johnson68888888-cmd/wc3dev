@@ -84,12 +84,14 @@ export const ORDER_TIP = {
 
 /** Command card tooltip of a trainable soldier or the hero. */
 export const trainTip = (d: UnitDef): string =>
-  d.hero
-    ? `英雄，只能有一位。${statLine(d)}。召唤 ${d.bt} 秒，占 ${d.pop} 人口。` +
-      `阵亡后可在祭坛复活（${HERO.revive.gold} 金、${HERO.revive.wood} 木），保留等级和物品。`
-    : d.summon
-      ? `召唤单位（存在 ${SKILL.raiseghoul.dur} 秒，不占人口）。${statLine(d)}。`
-      : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
+  d.key === 'priest'
+    ? `每 2 秒治疗 8 米内生命比例最低的己方单位 25 点，英雄减半。范围内阵亡的士兵不会尸变。训练 ${d.bt} 秒，占 ${d.pop} 人口。`
+    : d.hero
+      ? `英雄，只能有一位。${statLine(d)}。召唤 ${d.bt} 秒，占 ${d.pop} 人口。` +
+        `阵亡后可在祭坛复活（${HERO.revive.gold} 金、${HERO.revive.wood} 木），保留等级和物品。`
+      : d.summon
+        ? `召唤单位（存在 ${SKILL.raiseghoul.dur} 秒，不占人口）。${statLine(d)}。`
+        : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
 
 const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速', armor: '护甲' } as const;
 /** How an item works: shop gear '穿在护甲栏'（its slot）, a consumable '用完即消失', its stack and use cooldown. */

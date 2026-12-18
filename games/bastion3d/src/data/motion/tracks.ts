@@ -28,10 +28,26 @@ export const Z_TRACKS: readonly Routine[] = [
   NIGHT_ACT,
   CHAMPION_ACT,
   MATRIARCH_ACT,
+  {
+    seconds: 3.6,
+    rest: { lean: 0.31, armLz: 0.17, armRz: -0.23, headX: -0.19, elbowR: -0.43, elbowL: -0.53 },
+    idle: [
+      [0.23, { lean: 0.37, headY: 0.13 }],
+      [0.55, { lean: 0.25, headX: -0.26 }],
+      [0.78, { roll: 0.08, headY: -0.22 }],
+    ],
+    attack: [
+      [0.2, { lean: 0.42, headX: 0.15, elbowR: -1.1, elbowL: -1.1 }],
+      [0.43, { lean: -0.18, headX: -0.5, armRz: -0.65, armLz: 0.65 }],
+      [0.55, { lean: 0.68, headX: -0.46, armR: 0.42, armL: 0.47, hipY: -0.14 }],
+      [0.63, { lean: 0.72, headX: -0.17, hipY: -0.13 }],
+      [0.83, { lean: 0.38, headY: -0.08 }],
+    ],
+  },
 ];
 // Indices follow ZGEO rows. Both ranks of camp leader use the same gestures.
 export const Z_TRACK_ID = [
-  [0, 1, 8, 4, 5],
+  [0, 1, 8, 4, 5, 9],
   [2, 6],
   [3, 8, 7],
 ] as const;

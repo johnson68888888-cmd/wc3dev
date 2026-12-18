@@ -46,7 +46,10 @@ export function zDamage(
   if (i < 0 || i >= Z.n || Z.state[i] === ZSTATE.dying) return false;
   const type = Z.type[i];
   const dmg =
-    raw * dmgMul(atk, ZT[type].armorType) * (spell ? 1 : Z_TAKE[type]) * mutationTake(Z.f[i], atk === 'pierce', fire);
+    raw *
+    dmgMul(atk, Z.rank[i] === ZRANK.spitter ? 'light' : ZT[type].armorType) *
+    (spell ? 1 : Z_TAKE[type]) *
+    mutationTake(Z.f[i], atk === 'pierce', fire);
   const before = Z.hp[i];
   Z.hp[i] -= dmg;
   runDealt(dmg);

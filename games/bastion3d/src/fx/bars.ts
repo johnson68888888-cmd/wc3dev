@@ -61,6 +61,9 @@ scene.add(steelArrow);
 
 const MAGIC_ATK = ATTACK_TYPES.indexOf('magic');
 const ROCK_R = 0.1;
+
+import { drawAcid, flushAcid } from './acid.ts';
+
 const rockMesh = new THREE.InstancedMesh(
   new THREE.IcosahedronGeometry(ROCK_R, 1),
   new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0.32, 0.3, 0.28), roughness: 0.95, flatShading: true }),
@@ -124,6 +127,7 @@ export function projView(a: number): void {
   let nr = 0;
   let nf = 0;
   let ni = 0;
+  let drops = 0;
   const field = stasis();
   beginTraces();
   drawShortShots();
@@ -134,6 +138,10 @@ export function projView(a: number): void {
     locate(i, dx, dy, dz, a, inKnell(field, P.x[i], P.z[i]));
     const { t, x, y, z } = tip;
     if (sunFlight(i, t, dx, dy, dz)) continue;
+    if (P.own[i] === PERCH_SOURCE.acid) {
+      drops = drawAcid(i, drops, x, y, z, t);
+      continue;
+    }
     if (isFrostShot(i)) {
       drawIceShot(i, ni++, dx, dy, dz);
       continue;
@@ -148,6 +156,7 @@ export function projView(a: number): void {
       aimMatrix(out, na++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, directFlight(i)), dz, P.scale[i]);
   }
   drawLines(a);
+  flushAcid(drops);
   showInstances(icicles, ni);
   showInstances(arrowMesh, na);
   showInstances(steelArrow, ns);

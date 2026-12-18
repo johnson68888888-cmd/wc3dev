@@ -60,7 +60,7 @@ export const BINDING_DEFAULTS = {
   ctlAll: ['key:Shift+KeyJ'],
   cancel: ['key:Escape'],
   demolish: ['key:Delete', 'key:Backspace'],
-  train: ['key:KeyZ', 'key:KeyX', 'key:KeyG', 'key:KeyY'],
+  train: ['key:KeyZ', 'key:KeyX', 'key:KeyG', 'key:KeyY', 'key:Shift+KeyY'],
   repair: ['key:KeyT'],
   upgrade: ['key:KeyU'],
   callWave: ['key:KeyN'],

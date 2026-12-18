@@ -5,6 +5,8 @@ const SKULL = 'M6 13 A7 7 0 1 1 20 13 V17 L17 18 V22 H9 V18 L6 17 Z';
 
 /** Per-monster portrait icons for the selection panel and boss bar. */
 export const FOE_ICON = {
+  spitter: { d: SKULL, f: SKULL, c: 'blood' },
+  breaker: { d: SKULL, f: SKULL, c: 'blood' },
   walker: { d: `${SKULL} M11 22 V19.5 M15 22 V19.5 ${o(10, 12.5, 1.6)} ${o(16, 12.5, 1.6)}`, f: SKULL, c: 'blood' },
   runner: { d: `${SKULL} M4 9 L8 12 M22 9 L18 12 ${o(10, 13, 1.8)} ${o(16, 13, 1.8)}`, f: SKULL, c: 'blood' },
   fat: { d: `${o(13, 14, 9)} ${o(9, 11, 2)} ${o(17, 11, 2)} M9 18 Q13 15 17 18`, f: o(13, 14, 9), c: 'wood' },

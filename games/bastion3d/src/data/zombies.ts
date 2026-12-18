@@ -35,7 +35,30 @@ export interface ZombieType {
 export const ZTYPE = { walker: 0, runner: 1, fat: 2, boss: 3 } as const;
 /** Z.rank values: a plain zombie, a night elite, a champion, a camp's leader, a bursting bloater (data/bloat.ts),
  *  a wall-breaking ram (data/ram.ts) or the hive hero (data/father.ts). */
-export const ZRANK = { none: 0, elite: 1, champion: 2, leader: 3, bloat: 4, ram: 5, father: 6, breaker: 7 } as const;
+export const ZRANK = {
+  none: 0,
+  elite: 1,
+  champion: 2,
+  leader: 3,
+  bloat: 4,
+  ram: 5,
+  father: 6,
+  breaker: 7,
+  spitter: 8,
+} as const;
+export const SPITTER = {
+  name: '腐液喷吐者',
+  hp: 90,
+  spd: 1.6,
+  dmg: 14,
+  atk: 2,
+  range: 10,
+  max: 40,
+  from: 5,
+  share: 0.04,
+  think: 0.5,
+  flight: { spd: 15, arc: 2.4, sound: false },
+} as const;
 /** Shared by walkers and the boss: greyish skin rolling toward green. */
 const PALE = { tint: [0.95, 1, 0.95], tintVary: [0.075, 0.05, -0.075] } as const;
 /** Zombie types by ZTYPE index. hp / dmg per hit, bdmg vs buildings, atk = attack period s. */
@@ -167,6 +190,7 @@ export const RANK_BURST = {
 } as const;
 /** Forward reach at the baked contact pose (metres before instance scaling). */
 export function guardReach(rank: number, scale: number, rad: number): number {
+  if (rank === ZRANK.spitter) return SPITTER.range + 0.000002;
   if (rank === ZRANK.father) return FATHER.range;
   if (rank === ZRANK.leader) return RANK_BURST.silk.range;
   if (rank === ZRANK.elite) return 1.64 * scale + 0.32;

@@ -67,7 +67,7 @@ test('a key another slot holds swaps the two; the nth key of a multi-key action 
   expect([slotCode(slot('move')), slotCode(slot('attack'))]).toEqual([a, m]);
   const second = slotCode(slot('train', 1));
   expect(rebindKey(slot('train', 0), second)).toBe(slot('train', 1));
-  expect(BINDINGS.train).toHaveLength(4);
+  expect(BINDINGS.train).toHaveLength(5);
 });
 
 test('fixed keys (digits, Esc, modifiers, keys outside the slots) are refused', () => {

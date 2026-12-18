@@ -41,7 +41,7 @@ import {
 import { type Promotion, promoteApply, promoteCheck } from '../gear/promote.ts';
 import { lootAutoApply, lootAutoCheck, reclaimApply, reclaimCheck } from '../gear/reclaim.ts';
 import { type WishOrder, wishApply, wishCheck } from '../gear/wish.ts';
-import { heroUnit, moveItem, slotOk, useApply, useCheck } from '../heroes/hero.ts';
+import { heroUnit, moveItem, useApply, useCheck } from '../heroes/hero.ts';
 import { autocastApply, autocastCheck } from '../heroes/hero-autocast.ts';
 import { buyApply, buyCheck, sellApply, sellCheck } from '../heroes/hero-shop.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from '../heroes/hero-skills.ts';
@@ -59,6 +59,7 @@ import { callWaveNow, G } from './game-state.ts';
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import type { GearOptions } from './loot-state.ts';
 import { why } from './reason.ts';
+import { slotCmd } from './slot-cmd.ts';
 import { pay } from './wallet.ts';
 
 type CmdBody =
@@ -68,6 +69,7 @@ type CmdBody =
   /** WC3 orders (packages/rts ORDER_RULES): to a point, stand, or attack one zombie; `queued` (Shift): after the
    *  orders each soldier already has, not instead of them */
   | { t: 'order'; ids: SoldierId[]; kind: PointOrder; x: number; z: number; queued?: true }
+  | { t: 'priestHeal'; ids: SoldierId[]; on: boolean }
   | { t: 'halt'; ids: SoldierId[]; kind: HaltOrder }
   | { t: 'attack'; ids: SoldierId[]; zid: ZombieId; queued?: true }
   | { t: 'rally'; id: BuildingId; x: number; z: number; unit?: SoldierId }
@@ -137,18 +139,6 @@ const zombieCheck = (id: ZombieId): string => {
   return i < 0 || Z.state[i] === ZSTATE.dying ? why('targetGone') : '';
 };
 
-/** Command entry for an inventory-slot action: checks `slotOk` before calling `check` / `apply`. */
-const slotCmd = (
-  check: (slot: number) => string,
-  apply: (slot: number) => void,
-): {
-  validate: (_w: World, c: { slot: number }) => string | null;
-  apply: (_w: World, c: { slot: number }) => void;
-} => ({
-  validate: (_w, c) => (slotOk(c.slot) ? check(c.slot) || null : why('noSlot')),
-  apply: (_w, c) => apply(c.slot),
-});
-
 const TABLE: CommandTable<World, Cmd> = {
   foundBase: {
     validate: (_w, c) => foundBaseCheck(c.x, c.z) || null,
@@ -184,6 +174,12 @@ const TABLE: CommandTable<World, Cmd> = {
   order: {
     validate: (_w, c) => (soldiers(c.ids, c.f).length ? null : why('noSoldier')),
     apply: (_w, c) => uOrder(soldiers(c.ids, c.f), c.kind, c.x, c.z, c.queued),
+  },
+  priestHeal: {
+    validate: (_w, c) => (soldiers(c.ids).some((s) => s.def.key === 'priest') ? null : why('noSoldier')),
+    apply: (_w, c) => {
+      for (const s of soldiers(c.ids)) if (s.def.key === 'priest') s.autoHeal = c.on;
+    },
   },
   halt: {
     validate: (_w, c) => (soldiers(c.ids).length ? null : why('noSoldier')),

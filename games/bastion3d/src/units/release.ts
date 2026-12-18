@@ -11,7 +11,10 @@ import type { Soldier } from './units.ts';
 const origin = { x: 0, y: 0, z: 0 };
 /** Borrowed until the next call. Projectile simulation takes its Y relative to the ground at the launch point. */
 export function releaseAt(key: UnitKey, x: number, y: number, z: number, yaw: number, scale: number): typeof origin {
-  const p = key === 'ranger' || key === 'sniper' || key === 'firebearer' || key === 'hero' ? points[key] : points.perch;
+  const p =
+    key === 'priest' || key === 'ranger' || key === 'sniper' || key === 'firebearer' || key === 'hero'
+      ? points[key]
+      : points.perch;
   const c = Math.cos(yaw);
   const s = Math.sin(yaw);
   origin.x = x + scale * (c * p[0] + s * p[2]);

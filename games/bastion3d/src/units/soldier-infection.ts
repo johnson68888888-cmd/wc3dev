@@ -17,6 +17,7 @@ export function dyingStep(s: Soldier, dt: number): void {
   }
   if (s.mt <= SOLDIER.riseT) return;
   s.dying = false;
+  if (s.sanctified) return;
   zSpawn(ZTYPE.walker, s.x, s.z, true);
   G.infected++;
   EV.emit(E.soldierRise, s.x, 0, s.z);

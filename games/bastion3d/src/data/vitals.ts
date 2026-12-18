@@ -15,6 +15,7 @@ export interface Vitals {
 const NONE = { mana: 0, manaRegen: 0 } as const;
 /** Per unit kind; a hero's numbers are its level-1 ones and match its attributes (vitals.test.ts). */
 export const VITALS = {
+  priest: { regen: 0.25, ...NONE },
   ranger: { regen: 0.25, ...NONE },
   sniper: { regen: 0.25, ...NONE },
   hero: { regen: 1.05, mana: 225, manaRegen: 1.1 },

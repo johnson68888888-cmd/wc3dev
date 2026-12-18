@@ -32,6 +32,7 @@ import { bldAttackStep } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
 import { beginAttack, closeIn, meleeContact, meleeNearest, meleeOpen } from './melee.ts';
+import { priestHeal } from './priest.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { fieldRelease, fieldShot } from './release.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
@@ -42,9 +43,7 @@ import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from
 import { SOL, type Soldier, uGo } from './units.ts';
 import { zFocus, zNearestExcept } from './z-nearest.ts';
 
-// module constant for the per-zombie loops (docs/rules/performance.md)
 const { dying: DYING } = ZSTATE;
-
 /** Advances every soldier by dt, then the hero's bookkeeping and training. */
 export function uUpdate(dt: number): void {
   const field = stasis();
@@ -62,6 +61,7 @@ export function uUpdate(dt: number): void {
 }
 
 function soldierStep(s: Soldier, dt: number): void {
+  if (s.def.key === 'priest') priestHeal(s);
   if (s.qn && s.order.kind === 'stop') uNext(s); // halt clears the queue: stop with orders queued is an ended order
   s.cd -= dt;
   s.shotT += dt;

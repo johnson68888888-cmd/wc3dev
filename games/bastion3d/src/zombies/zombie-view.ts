@@ -1,17 +1,15 @@
 // Zombie view: instanced crowds (near / far / distant / farthest LOD), blob shadows and health bars.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
-import { setInstance, showInstances } from '@wc3dev/render';
-import * as THREE from 'three/webgpu';
+import type * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { drawRemains } from '../buildings/remains-view.ts';
-import { BREAKER } from '../data/breaker.ts';
 import { crowdVariant } from '../data/crowd-variants.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
 import { impactWeight, statusPose, ZSTYLE } from '../data/zombie-pose.ts';
-import { guardOffset, guardReach, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { guardOffset, guardReach, SPITTER, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { drawVerses } from '../fx/father-rites.ts';
 import { awaitingRound } from '../fx/line-impact.ts';
@@ -37,6 +35,7 @@ import { farCapacity, spareCrowd } from './crowd-size.ts';
 import { poseFather } from './father-view.ts';
 import { FPIV } from './fatty-model.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
+import { drawSacs, flushSacs, resetSacs } from './sac-view.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
@@ -108,16 +107,8 @@ const allCrowds = [winged, zCrowds, zCrowdsLo, zCrowdsLo2, zCrowdsLo3].flat(2);
 /** Per-frame view numbers shared by the per-zombie draw (no closure per frame). */
 const fv = { fog: false, a: 1, lag: 0, near2: 0, far2: 0, far3: 0, cx: 0, cy2: 0, cz: 0 };
 /** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
-const sacs = new THREE.InstancedMesh(
-  new THREE.IcosahedronGeometry(1, 1),
-  new THREE.MeshStandardNodeMaterial({ color: 0x751626, emissive: 0x921608, roughness: 0.35, flatShading: true }),
-  BREAKER.max * 3,
-);
-sacs.frustumCulled = false;
-scene.add(sacs);
-let sacCount = 0;
 export function zRender(a: number): void {
-  sacCount = 0;
+  resetSacs();
   timeLens.value.z = timeLens.value.w = 0;
   fv.a = a;
   fv.fog = zFogFrame();
@@ -134,7 +125,7 @@ export function zRender(a: number): void {
   drawRemains(zCrowdsLo[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
   silk.end();
-  showInstances(sacs, sacCount);
+  flushSacs();
   drawVerses(a);
   hordeDust();
 }
@@ -190,6 +181,10 @@ function zombieStyle(type: number, rank: number): number {
   return ZSTYLE.walker;
 }
 function zResponse(i: number, dead: boolean, m: Crowd['next']): void {
+  if (Z.rank[i] === ZRANK.spitter && m.mode === ANIM.attack) {
+    m.mt *= ZT[Z.type[i]].atk / SPITTER.atk;
+    m.vr = 0;
+  }
   const age = G.time - Z.hitT[i];
   const waiting = age < 0.01 && awaitingRound(Z.id[i], fv.a);
   m.b0 = dead || waiting ? 0 : impactWeight(Z.rank[i], (age - fv.lag) / ZV.flashT, m.mode === ANIM.attack);
@@ -237,6 +232,7 @@ function zDraw(i: number): void {
     m.mt = Z.mt[i] + fv.a / SIM_HZ;
     m.vr = guardOffset(Z.rank[i], m.vr);
   }
+
   zResponse(i, dead, m);
   m.b1 = zombieStyle(type, Z.rank[i]);
   renderSpecial(i, m, d2, track, father);
@@ -273,23 +269,4 @@ function ranged(i: number, x: number, y: number, z: number, yaw: number, mt: num
 function barShown(i: number): boolean {
   if (PREFS.hpBars === 'always') return true;
   return PREFS.hpBars === 'hurt' && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < BAR_T;
-}
-function drawSacs(i: number, m: Crowd['next'], dead: boolean): void {
-  const { x, y, z } = m;
-  if (Z.rank[i] === ZRANK.breaker && !dead && sacCount + 3 <= sacs.instanceMatrix.count) {
-    for (let k = -1; k <= 1; k++) {
-      const t = m.yaw + Math.PI + k * 0.98;
-      setInstance(
-        sacs,
-        sacCount++,
-        x + 0.54 * Math.sin(t),
-        y + 1.77 - Math.abs(k) * 0.16,
-        z + 0.54 * Math.cos(t),
-        t,
-        k ? 0.15 : 0.24,
-        k ? 0.21 : 0.3,
-        k ? 0.14 : 0.19,
-      );
-    }
-  }
 }

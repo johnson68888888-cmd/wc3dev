@@ -13,6 +13,7 @@ import { UDEF } from '../data/units.ts';
 import { shopDef } from '../gear/pools.ts';
 import { buyCheck } from '../heroes/hero-shop.ts';
 import { mainBuilding, sameKindBuildings, sel } from '../input/selection.ts';
+import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, heroKindDef, wallet } from '../sim/game-state.ts';
 import { reasonText } from '../sim/reason.ts';
@@ -94,7 +95,24 @@ function orderPage(): CardPage {
       data,
     };
   });
-  if (!selHero()) return page(cmds, null);
+  if (!selHero()) {
+    const medics = Array.from(sel.units).filter((s) => s.alive && s.def.key === 'priest');
+    if (medics.length) {
+      const on = medics.every((s) => s.autoHeal);
+      cmds.push({
+        act: 'priestHeal',
+        key: '',
+        icon: 'priest',
+        name: on ? '自动治疗 · 开' : '自动治疗 · 关',
+        tip: '点击切换。每 2 秒治疗 8 米内生命比例最低者 25 点，英雄减半。圣化遗体始终生效。',
+        on,
+        run: () => {
+          command({ t: 'priestHeal', ids: medics.map((s) => s.id), on: !on });
+        },
+      });
+    }
+    return page(cmds, null);
+  }
   return [...cmds, ...heroCmds()];
 }
 
