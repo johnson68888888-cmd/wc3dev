@@ -9,10 +9,11 @@ import { offerContinue } from '../save/save-store.ts';
 import { G } from '../sim/game-state.ts';
 import { focusGame, setSpeed } from './actions.ts';
 import { CAN_QUIT, quitGame } from './fullscreen.ts';
+import { VaultDropConfirm } from './legacy-panel.tsx';
 import { SaveSlotList } from './save-slots.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
-import { SettingsSheet, SheetFoot, SheetHead } from './sheet.tsx';
-import { gameMenu, menuOpen, msg, SESSION } from './state.ts';
+import { ConfirmSheet, SettingsSheet, SheetFoot, SheetHead } from './sheet.tsx';
+import { gameMenu, menuOpen, msg, pendingVaultDrop, SESSION } from './state.ts';
 import { hideTip } from './tooltip.tsx';
 
 /** the sim speed the menu found (0 if the player had paused), restored by 继续 */
@@ -30,6 +31,7 @@ export function openGameMenu(): void {
 function closeGameMenu(resume: boolean): void {
   stopKeyWait();
   hideTip();
+  pendingVaultDrop.value = -1;
   gameMenu.value = '';
   if (resume) setSpeed(resumeSpeed);
   focusGame();
@@ -83,10 +85,10 @@ function MainPage(): JSX.Element {
         <button type="button" class="bev" data-act="screenshot" onClick={() => void takeScreenshot()}>
           截图
         </button>
-        <button type="button" class="bev" data-act="restart" onClick={restart}>
+        <button type="button" class="bev" data-act="restart" onClick={() => (gameMenu.value = 'restart')}>
           重新开始
         </button>
-        <button type="button" class="bev" data-act="quit" onClick={toMainMenu}>
+        <button type="button" class="bev" data-act="quit" onClick={() => (gameMenu.value = 'quit')}>
           返回主菜单
         </button>
         {CAN_QUIT && (
@@ -99,21 +101,54 @@ function MainPage(): JSX.Element {
   );
 }
 
-function ExitPage(): JSX.Element {
-  return (
-    <>
-      <h1>退出游戏？</h1>
-      <div class="tag">未保存的进度将丢失</div>
-      <div class="menu-grid">
-        <button type="button" class="bev" data-act="cancel-exit" onClick={escGameMenu}>
-          取消
-        </button>
-        <button type="button" class="bev" data-act="confirm-exit" onClick={quitGame}>
-          确认退出
-        </button>
-      </div>
-    </>
-  );
+function MenuPage({ page }: { page: typeof gameMenu.value }): JSX.Element {
+  switch (page) {
+    case 'exit':
+    case 'exit-settings':
+      return (
+        <ConfirmSheet
+          title="退出游戏？"
+          tag="未保存的进度将丢失"
+          cancelAct="cancel-exit"
+          confirmAct="confirm-exit"
+          confirmLabel="确认退出"
+          onCancel={escGameMenu}
+          onConfirm={quitGame}
+        />
+      );
+    case 'restart':
+      return (
+        <ConfirmSheet
+          title="重新开始？"
+          tag="当前未保存的进度将丢失"
+          cancelAct="cancel-restart"
+          confirmAct="confirm-restart"
+          confirmLabel="确认重开"
+          onCancel={escGameMenu}
+          onConfirm={restart}
+        />
+      );
+    case 'quit':
+      return (
+        <ConfirmSheet
+          title="返回主菜单？"
+          tag="当前未保存的进度将丢失"
+          cancelAct="cancel-quit"
+          confirmAct="confirm-quit"
+          confirmLabel="确认返回"
+          onCancel={escGameMenu}
+          onConfirm={toMainMenu}
+        />
+      );
+    case 'drop-vault':
+      return <VaultDropConfirm onClose={escGameMenu} />;
+    case 'settings':
+      return <SettingsPage />;
+    case 'slots':
+      return <SlotsPage />;
+    default:
+      return <MainPage />;
+  }
 }
 
 function SettingsPage(): JSX.Element {
@@ -138,15 +173,7 @@ export function GameMenu(): JSX.Element {
   return (
     <dialog id="game-menu" class="ov" open={page !== ''}>
       <div class={fixed ? 'sheet frame fixed-sheet' : 'sheet frame'}>
-        {page === 'exit' || page === 'exit-settings' ? (
-          <ExitPage />
-        ) : page === 'settings' ? (
-          <SettingsPage />
-        ) : page === 'slots' ? (
-          <SlotsPage />
-        ) : (
-          <MainPage />
-        )}
+        <MenuPage page={page} />
       </div>
     </dialog>
   );

@@ -17,7 +17,8 @@ import {
 import { G } from '../sim/game-state.ts';
 import { gearTip, treeStep } from './gear-text.ts';
 import { Icon } from './icons/icon.tsx';
-import { pressed } from './state.ts';
+import { ConfirmSheet } from './sheet.tsx';
+import { gameMenu, pendingVaultDrop, pressed } from './state.ts';
 import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
 import { trialText } from './trial-panel.tsx';
 
@@ -52,13 +53,43 @@ export function VaultPanel(): JSX.Element {
             >
               {gearName(g)}
             </button>
-            <button type="button" class="bev x" {...tipHandlers(tipOf('丢弃'))} onClick={() => dropVault(i)}>
+            <button
+              type="button"
+              class="bev x"
+              {...tipHandlers(tipOf('丢弃'))}
+              onClick={() => {
+                hideTip();
+                pendingVaultDrop.value = i;
+                gameMenu.value = 'drop-vault';
+              }}
+            >
               ×
             </button>
           </span>
         ))}
       </div>
     </section>
+  );
+}
+
+/** Two-step confirmation before permanently discarding an heirloom from the vault. */
+export function VaultDropConfirm({ onClose }: { onClose: () => void }): JSX.Element {
+  const i = pendingVaultDrop.value;
+  const g = legacy.value.vault[i];
+  const tag = g ? `将永久丢弃「${gearName(g)}」，无法找回` : '丢弃后无法找回';
+  return (
+    <ConfirmSheet
+      title="丢弃装备？"
+      tag={tag}
+      cancelAct="cancel-drop"
+      confirmAct="confirm-drop"
+      confirmLabel="确认丢弃"
+      onCancel={onClose}
+      onConfirm={() => {
+        if (i >= 0) dropVault(i);
+        onClose();
+      }}
+    />
   );
 }
 

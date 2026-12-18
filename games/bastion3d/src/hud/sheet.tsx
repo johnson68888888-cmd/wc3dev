@@ -33,6 +33,40 @@ export function SheetFoot({ hint, onBack }: { hint: string; onBack: () => void }
   );
 }
 
+/** Two-step confirmation page matching the exit prompt: title, warning tag, cancel + confirm button pair. */
+export function ConfirmSheet({
+  title,
+  tag,
+  cancelAct,
+  confirmAct,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  tag: string;
+  cancelAct: string;
+  confirmAct: string;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}): JSX.Element {
+  return (
+    <>
+      <h1>{title}</h1>
+      <div class="tag">{tag}</div>
+      <div class="menu-grid">
+        <button type="button" class="bev" data-act={cancelAct} onClick={onCancel}>
+          取消
+        </button>
+        <button type="button" class="bev" data-act={confirmAct} onClick={onConfirm}>
+          {confirmLabel}
+        </button>
+      </div>
+    </>
+  );
+}
+
 /** The settings sheet's content, in the game menu and in the launcher. */
 export function SettingsSheet({ hint, onBack }: { hint: string; onBack: () => void }): JSX.Element {
   return (

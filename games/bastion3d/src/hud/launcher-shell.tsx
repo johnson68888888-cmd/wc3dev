@@ -2,37 +2,45 @@
 import { interceptKeys } from '@wc3dev/input';
 import { type JSX, render } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { VaultDropConfirm } from './legacy-panel.tsx';
 import { MapLoadingScreen } from './map-loading.tsx';
 import { Menu } from './screens.tsx';
 import { applyPalette } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
 import { SettingsSheet } from './sheet.tsx';
-import { gameMenu } from './state.ts';
+import { gameMenu, pendingVaultDrop } from './state.ts';
 import { Toasts } from './toast.tsx';
 import { hideTip, Tooltip } from './tooltip.tsx';
 import { watchZoom } from './ui-zoom.ts';
 
-function closeLauncherSettings(): void {
+function closeLauncherMenu(): void {
   stopKeyWait();
   hideTip();
+  pendingVaultDrop.value = -1;
   gameMenu.value = '';
 }
 
-function LauncherSettings(): JSX.Element {
-  const open = gameMenu.value === 'settings';
+function LauncherMenu(): JSX.Element {
+  const page = gameMenu.value;
+  const open = page === 'settings' || page === 'drop-vault';
+  const fixed = page === 'settings';
   useEffect(
     () =>
       interceptKeys((e) => {
         if (e.code !== 'Escape' || gameMenu.value === '') return false;
-        closeLauncherSettings();
+        closeLauncherMenu();
         return true;
       }),
     [],
   );
   return (
     <dialog id="game-menu" class="ov" open={open}>
-      <div class="sheet frame fixed-sheet">
-        <SettingsSheet hint="返回登录器" onBack={closeLauncherSettings} />
+      <div class={fixed ? 'sheet frame fixed-sheet' : 'sheet frame'}>
+        {page === 'drop-vault' ? (
+          <VaultDropConfirm onClose={closeLauncherMenu} />
+        ) : (
+          <SettingsSheet hint="返回登录器" onBack={closeLauncherMenu} />
+        )}
       </div>
     </dialog>
   );
@@ -44,7 +52,7 @@ function LauncherShell(): JSX.Element {
       <Toasts />
       <Tooltip />
       <Menu />
-      <LauncherSettings />
+      <LauncherMenu />
       <MapLoadingScreen />
     </>
   );

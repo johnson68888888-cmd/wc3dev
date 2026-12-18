@@ -37,8 +37,12 @@ export const replayBar = signal<{
 } | null>(null);
 
 export const menuOpen = signal(true);
-/** In-game menu (Esc): closed, its main page, its settings page or the save slot list. */
-export const gameMenu = signal<'' | 'main' | 'settings' | 'slots' | 'exit' | 'exit-settings'>('');
+/** In-game menu (Esc): closed, its main page, settings, save slots, or a confirmation page. */
+export const gameMenu = signal<
+  '' | 'main' | 'settings' | 'slots' | 'exit' | 'exit-settings' | 'restart' | 'quit' | 'drop-vault'
+>('');
+/** Vault index awaiting drop confirmation, or -1. */
+export const pendingVaultDrop = signal(-1);
 /** a save exists in some slot: the menu offers to continue */
 export const canContinue = signal(false);
 /** Meta of slots 0..SAVE_SLOTS (undefined: empty), kept fresh by session.ts. */
