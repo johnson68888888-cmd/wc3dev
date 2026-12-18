@@ -21,7 +21,7 @@ import { HelpTab, RulesTab } from './settings-info.tsx';
 import { KeyList, stopKeyWait } from './settings-keys.tsx';
 import { SoundTab } from './settings-sound.tsx';
 import { Pick, type SwitchItem, SwitchList } from './settings-widgets.tsx';
-import { pressed, refresh, SESSION, tick } from './state.ts';
+import { gameMenu, pressed, refresh, SESSION, tick } from './state.ts';
 import { applyZoom } from './ui-zoom.ts';
 
 const TABS: readonly [Tab, string, IconName][] = [
@@ -34,6 +34,13 @@ const TABS: readonly [Tab, string, IconName][] = [
 ];
 type Tab = 'gfx' | 'ui' | 'sound' | 'keys' | 'help' | 'rules';
 const tab = signal<Tab>('gfx');
+
+/** Opens the settings sheet directly on a specific tab (e.g. 'keys' from the launcher guide). */
+export function openSettingsTab(next: Tab): void {
+  stopKeyWait();
+  tab.value = next;
+  gameMenu.value = 'settings';
+}
 
 const GFX_SWITCHES: readonly SwitchItem[] = [
   { key: 'gearGlow', label: '装备光效', sub: '强化武器、铠甲与头盔的光效' },

@@ -3,7 +3,7 @@ import type { JSX } from 'preact';
 import { heroKindDef } from '../sim/game-state.ts';
 import { hotkey, skillHotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
-import { gameMenu } from './state.ts';
+import { openSettingsTab } from './settings.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
 interface Pillar {
@@ -147,13 +147,7 @@ export function LauncherGuide(): JSX.Element {
 
       <div class="guide-foot">
         <span class="guide-note">悬停上方卡片可查看进阶说明。</span>
-        <button
-          type="button"
-          class="link-btn"
-          onClick={() => {
-            gameMenu.value = 'settings';
-          }}
-        >
+        <button type="button" class="link-btn" onClick={() => openSettingsTab('keys')}>
           打开设置自定义按键与查看完整机制 →
         </button>
       </div>
