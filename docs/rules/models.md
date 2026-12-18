@@ -1,0 +1,94 @@
+# Bastion3d model review
+
+Use these checks alongside the Tripo settings and neutral landmark rules in [CLAUDE.md](../../CLAUDE.md).
+Use the [character workflow](../../games/bastion3d/tools/characters/README.md) and
+[building workflow](../../games/bastion3d/src/assets/buildings/README.md) for production.
+
+## 1. Motion by role
+
+Compare idle, travel and attack side by side with the nearest similar unit, with effects hidden first.
+Give each role a readable stance, stride, windup, contact and recovery. Adapt shared motion to the actor's
+build, temperament and weapon. A living marksman should brace deliberately. A heavy striker should transfer
+weight through the legs and torso. Reserve the shambling gait for creatures that call for it.
+
+Review front, side and back at normal and half speed. Follow both palms, support foot, weapon, cloth and
+wing hinges through transitions. Check the first attack, repeats and return to idle. Measure reach with the
+equipped model at game scale. Compare contact, hit effect and first HP change on the same simulation step.
+For ranged attacks check the muzzle or bow, release pose, travel and impact separately.
+
+## 2. Detail by encounter tier
+
+Before baking, record the expected peak visible count, triangle and texture budgets per actor and prop,
+and simultaneous effects allowed. Compare actual packed counts with the budget on the target battle scene.
+Use [profiles.mjs](../../games/bastion3d/tools/characters/profiles.mjs) for existing character budgets.
+Treat the Tripo generation limit as a source setting. Use the [frame budgets](performance.md) for delivery.
+
+| Tier | Geometry and material priorities | Combat read |
+|---|---|---|
+| Common | Keep the outline, weapon and broad surface differences at crowd scale | Clear contact in a group |
+| Elite | Add a recognizable silhouette feature and distinct material accent | A tell visible among common units |
+| Hero | Reserve detail for face, equipment, grip and weapon edges | Distinct style with and without +10 effects |
+| Boss | Prioritize large shapes, armor joints and animated skill sources | Readable windup, danger area and recovery |
+| Final boss | Budget focal materials, moving parts and phases separately | Distinct climax with clear safe areas |
+
+Review each tier at gameplay zoom and in close-up. A larger budget needs a visible benefit and a passing
+crowd test. Preserve the intended proportions and limit hit flinch so a boss keeps its stance.
+
+## 3. Building upgrades
+
+Use the same ground footprint, foundation, entrance and facing. Add fitted structural parts to the approved
+base. Each upgrade must be taller and have a stronger silhouette at battle zoom. Measure the assembled solid
+structure from the same ground plane, excluding particles, labels and temporary motion. Check that each new
+level is recognizable in silhouette with trim, glow and team tint hidden. Avoid stretching any axis.
+
+Compare all levels together, with identical camera, lighting and scale. Check high and low meshes, shadows,
+construction, garrison mounts, weapon pivots, damage and rebuild. Keep the base fixed when moving parts turn.
+
+## 4. Material response
+
+Turn the camera under the same daylight and night lighting. Check dry and wet surfaces where applicable.
+
+| Surface | What to look for |
+|---|---|
+| Metal | Moving reflections, varied roughness and readable edges without whitening the whole armor |
+| Leather | Broad, subdued highlights following worn folds and seams |
+| Cloth | Matte weave and folds that retain color beside metal |
+| Bone | Porous ivory, cavities and restrained edge highlights |
+| Stone and wood | Local relief, contact shadows, grain or chips, and a dry finish away from water |
+| Gem, liquid and flame | Local emission, refraction or flow matched to the actual source and its shape |
+
+Review the albedo, normals, roughness, metalness, occlusion and emission masks used by the asset. Keep
+reflective and matte regions distinct. Verify that bloom and team colors leave surface detail visible.
+
+## 5. Ultra continuity
+
+In the Ultra main view keep the approved GLB appearance through zoom, crowd saturation and quality changes.
+Allow reduced indices that retain the same shape, skin, materials and attachments. Keep simplified shadow
+casters out of the main view. Never swap a visible GLB for a procedural stand-in when a distance or slot
+threshold is crossed. Zoom out and back, alternate quality presets, then repeat in a full horde.
+
+## 6. Effect identity
+
+Give each role a distinct effect shape, direction, rhythm and material. Compare effects side by side without
+relying on hue. Reserve circles for meaningful boundaries. Avoid repeated flashes, identical ground runes
+and particle layers that obscure hands, silhouettes or danger areas. Keep time-stop visuals inside the
+affected area. Check that each projectile, trail, impact and lingering effect follows the combat timing.
+Cap simultaneous effects, batch repeated elements and reduce distant detail.
+
+## 7. Delivery checklist
+
+Record the following in the task report. Mark inapplicable items explicitly. Flag anything still unverified.
+
+- [ ] Identify the reference, Tripo task, portable source, textures, animation clips and runtime files.
+- [ ] Record the tier, triangle and texture budgets, actual counts and expected number on screen.
+- [ ] List every luminous, movable and interactive part. For each, check its anchor, activation and reset.
+      Include gems, flames, streams, spray, ripples, joints, weapons, doors, turrets and garrison points.
+- [ ] Check orientation, scale, grounding, materials, clipping, motion and contact under the game lights.
+- [ ] Compare base and upgraded silhouettes, attachments, name clearance, fog and ownership where applicable.
+- [ ] Inspect named variants on their actual maps. Match the displayed name, model, effects and used state.
+      A healing campfire needs a visible fire even when it shares a shrine's gameplay. Check unlocks too.
+      A new ranged attack needs a visible weapon, a working pivot and a matching launch point.
+- [ ] Add the exhibit to the [shared lab](../../games/bastion3d/tools/model-lab.md). Capture matching views on
+      real WebGPU hardware and check the actual fight. Include close, battle and far views plus Ultra transitions.
+- [ ] Record frame time, draws and triangles on the same GPU and viewport before and after a model change.
+      Run the applicable tests, full checks and build. Rebuild the offline client for game changes.

@@ -4,6 +4,7 @@ AI writes all code here; sessions should read little, edit precisely, verify fas
 rules gets changed. Detail rules (read the ones the change touches):
 - Sim / state / commands / save / workers: `docs/rules/architecture.md`
 - Rendering / hot paths / performance: `docs/rules/performance.md`
+- Bastion3d models, animation, materials, effects and delivery checklist: `docs/rules/models.md`
 - Any code or docs edit (size, naming, types, verifying, coding, doc upkeep): `docs/rules/ai-writing.md`
 - Tests, commits, build output: `docs/rules/testing.md`
 - UI look and layout (HUD, panels, launcher, loading, tooltips; read before any UI change): `docs/rules/ui-style.md`
@@ -14,6 +15,9 @@ rules gets changed. Detail rules (read the ones the change touches):
 
 ## Bastion3d visual acceptance
 
+- Apply [the model rules](docs/rules/models.md) to new assets and revisions. Give each role distinct motion,
+  set its detail budget by encounter tier, and preserve the base while adding height and structure on upgrades.
+  Check surface response, Ultra zoom continuity, signature effects and every working part before delivery.
 - Use Tripo Studio's web image generator (GPT Image 2.5, square, 4K) for new icons. Prefer the selected source
   portrait when an asset already exists. Check both atlas sizes in the HUD, including multi-select and recruitment.
 - Add new exhibits to the shared model lab. Inspect the game camera and close views on a real GPU. Check facing,
