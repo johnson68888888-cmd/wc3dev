@@ -18,13 +18,7 @@ const dimInk: StrokeInk = [
   [0.47, 0.55, 0.89, 2.61, 0.8],
   [1, 0.18, 0.06, 0.93, 0],
 ];
-const sealInk: StrokeInk = [
-  [-1, 0.025, 0.02, 0.12, 0],
-  [-0.73, 0.24, 0.066, 0.6, 0.68],
-  [-0.12, 0.3, 0.008, 1.42, 0.87],
-  [0.48, 0.65, 0.15, 2.5, 0.9],
-  [1, 0.13, 0.042, 0.67, 0],
-];
+
 const cordA = new T.Vector3();
 const cordB = new T.Vector3();
 const hub = new T.Vector3();
@@ -75,16 +69,7 @@ function crystal(p: ForgePen, point: T.Vector3, dir: number, k: number, t: numbe
   const x = point.x;
   const y = point.y;
   const z = point.z;
-  const tip = 0.132;
-  const lean = 0.022 * dir * Math.sin(t);
-  p.row(true, x + lean, y + tip, z, 0, 0, 0, sealInk, 0);
-  p.row(false, x, y, z, 0.072, 0.003, -0.022, sealInk, k);
-  p.row(false, x - lean, y - tip, z, 0, 0, 0, sealInk, 0);
-  for (let side = -1; side <= 1; side += 2) {
-    p.row(true, x + lean, y + tip, z, 0.008, 0, 0.006, linkInk, k);
-    p.row(false, x + side * 0.079, y, z, 0.021, 0.01, 0.009, linkInk, k);
-    p.row(false, x - lean, y - tip, z, 0.008, 0, 0.006, linkInk, k);
-  }
+  p.relic('seal', x, y, z, 0.26 * Math.min(1, k * 2), -0.16 * dir * Math.sin(t));
 }
 export function tethers(p: ForgePen, root: T.Object3D, k: number, mask: T.Object3D, n: T.Object3D): void {
   invRoot.copy(root.matrixWorld).invert();

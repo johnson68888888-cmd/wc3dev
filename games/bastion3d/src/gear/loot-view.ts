@@ -10,11 +10,12 @@ import { LOOT_VIEW as V } from '../data/view.ts';
 import { fxEmbers } from '../fx/particles.ts';
 import { input } from '../render/camera.ts';
 import { gradeColour, SET_GRADE } from '../render/palette.ts';
+import { prop } from '../render/prop.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { type Drop, G, type Rune } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
-import { lootFlareGeo, lootGemMat, lootLightMat, lootRelicGeo, LOOT_STYLE as S } from './loot-geo.ts';
+import { lootFlareGeo, lootGemMat, lootLightMat, LOOT_STYLE as S } from './loot-geo.ts';
 
 /** Instance rows: every shown drop plus every rune (runes get their own rows, so a full floor never hides them). */
 const ROWS = V.max + RUNE_RULE.max;
@@ -43,7 +44,18 @@ const beamGeo = new THREE.CylinderGeometry(V.beamR * 0.72, V.beamR * 2.1, 1, 16,
 const coreGeo = new THREE.CylinderGeometry(V.beamR * 0.22, V.beamR * 0.52, 1, 10, 1, true).translate(0, 0.5, 0);
 const ringGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const beams = colored(beamGeo, lootLightMat(beamMeta, 'beam'));
-const gems = colored(lootRelicGeo(V.gem), lootGemMat(gemMeta));
+const stone = prop('soulStone', V.gem * 2);
+const gems = colored(stone.geo, lootGemMat(gemMeta, stone.mat.map));
+const box = prop('lootChest', V.gem * 1.64, true);
+const chests = new THREE.InstancedMesh(
+  box.geo.rotateY(-Math.PI / 2),
+  new THREE.MeshStandardNodeMaterial({ map: box.mat.map, metalness: 0.28, roughness: 0.58 }),
+  V.max,
+);
+chests.receiveShadow = true;
+chests.frustumCulled = false;
+showInstances(chests, 0);
+scene.add(chests);
 const cores = colored(coreGeo, lootLightMat(coreMeta, 'core'));
 const rings = colored(ringGeo, lootLightMat(ringMeta, 'ring'));
 const flares = colored(lootFlareGeo(S.flare), lootLightMat(gemMeta, 'flare'));
@@ -84,8 +96,8 @@ function writeDrop(d: Drop): void {
   const hov = isHov ? V.hoverScale : 1;
   const ng = counts.ng++;
   const gScale = (0.9 + tier * 0.45) * hov;
-  setInstance(gems, ng, d.x, y + V.gemY, d.z, 0, gScale);
-  setInstance(flares, ng, d.x, y + V.gemY, d.z, 0, (0.75 + tier * 0.85) * hov);
+  setInstance(gems, ng, d.x, y + V.gemY + 0.38, d.z, 0, gScale);
+  setInstance(flares, ng, d.x, y + V.gemY + 0.38, d.z, 0, (0.75 + tier * 0.85) * hov);
   gemMeta.setXYZ(ng, d.id, tier, gScale);
   const gain = 1 + hov * 0.25;
   gems.instanceColor?.setXYZ(ng, c[0] * gain, c[1] * gain, c[2] * gain);
@@ -113,8 +125,11 @@ function syncInstances(): void {
   const drops = G.loot.drops;
   for (let i = 0; i < drops.length && counts.ng < V.max; i++) {
     const d = drops[i] as Drop;
-    if (lootShown(d.gear.q)) writeDrop(d);
+    if (!lootShown(d.gear.q)) continue;
+    setInstance(chests, counts.ng, d.x, groundY(d.x, d.z), d.z, 0, 0.77 + d.gear.q * 0.062);
+    writeDrop(d);
   }
+  showInstances(chests, counts.ng);
   const runes = G.runes;
   for (let i = 0; i < runes.length && counts.ng < ROWS; i++) writeRune(runes[i] as Rune);
   showInstances(gems, counts.ng);

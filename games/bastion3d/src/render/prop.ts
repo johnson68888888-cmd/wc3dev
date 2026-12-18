@@ -5,7 +5,13 @@ import * as THREE from 'three/webgpu';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 
 const files = import.meta.glob<string>(
-  ['../assets/ground/*.glb', '../assets/missiles/*.glb', '../assets/camps/*.glb', '../assets/sites/*.glb'],
+  [
+    '../assets/ground/*.glb',
+    '../assets/missiles/*.glb',
+    '../assets/camps/*.glb',
+    '../assets/sites/*.glb',
+    '../assets/relics/*.glb',
+  ],
   {
     eager: true,
     query: '?url',

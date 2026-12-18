@@ -14,31 +14,16 @@ export function bloodSwords(p: ForgePen, side: number, k: number): void {
     const y = 0.29 - j * 0.32 + 0.073 * Math.cos(phase);
     const z = -0.33 + j * 0.071;
     const len = 1.18 - j * 0.29;
-    const w = 0.047 - j * 0.011;
-    for (let i = 0; i <= 14; i++) {
-      const u = i / 14;
-      const b = u * len;
-      const r = w * (u < 0.13 ? 1.18 : u < 0.74 ? 1 - u * 0.36 : (1 - u) * 2.87);
-      p.row(
-        !i,
-        side * (x - s * b + 0.052 * u ** 4),
-        y - c * b,
-        z - 0.16 * u,
-        side * r * c,
-        -r * s,
-        r * (0.19 + Math.sin(phase) * 0.52),
-        INK.steel,
-        k,
-      );
-    }
-    for (let d = -1; d <= 1; d += 2) {
-      const h = d * side;
-      p.row(true, side * x, y, z, 0.009, 0.025, 0, INK.steel, k);
-      p.row(false, side * x + 0.077 * h, y - 0.077 * d * s, z, 0.012, 0.021, 0, INK.steel, k);
-      p.row(false, side * x + 0.133 * h, y - 0.065 - 0.133 * d * s, z, 0, 0, 0, INK.steel, k);
-    }
-    p.row(true, side * x, y, z, 0.016, 0, 0.014, INK.steel, k);
-    p.row(false, side * (x + s * 0.22), y + c * 0.22, z, 0.009, 0, 0.011, INK.steel, k);
+    const centre = len * 0.5 - 0.11;
+    p.relic(
+      'blade',
+      side * (x - s * centre),
+      y - c * centre,
+      z - (0.16 * centre) / len,
+      (len + 0.22) * Math.min(1, k * 3),
+      -side * a,
+      Math.atan2(0.16, len),
+    );
     p.glint(side * x, y, z + 0.01, 0.093, INK.blood, k);
     for (let i = 0; i <= 14; i++) {
       const u = i / 14;

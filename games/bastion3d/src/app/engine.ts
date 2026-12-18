@@ -6,6 +6,7 @@ import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from '../fx/bars.ts';
 import { stepFx } from '../fx/fx.ts';
 import { finishRites } from '../fx/ritual-batch.ts';
 import { flushStrikes } from '../fx/strike-batch.ts';
+import { flushRelics } from '../heroes/forge-relics.ts';
 import { guardFx } from '../heroes/guard-fx.ts';
 import {
   CAM,
@@ -146,6 +147,7 @@ function renderFrame(rdt: number, hs = 1): void {
   bView(gdt);
   projView(a);
   drawAwakening(a / SIM_HZ);
+  flushRelics();
   finishRites();
   flushStrikes();
   hpEnd();

@@ -1,4 +1,4 @@
-// Procedural 3D geometries and GPU TSL materials for ARPG ground loot: mythic relic crystal, starburst flare,
+// GPU TSL materials for ARPG ground loot: mythic relic crystal, starburst flare,
 // swirling sky pillars with tinted cores and rotating ground rune circles.
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
@@ -19,6 +19,7 @@ import {
   pow,
   sin,
   smoothstep,
+  texture,
   uniform,
   uv,
   vec3,
@@ -48,26 +49,6 @@ export const LOOT_STYLE = {
 type Attr = THREE.InstancedBufferAttribute;
 const meta3 = (a: Attr) => vec3(instancedBufferAttribute(a, 'vec3') as unknown as THREE.Vector3);
 const safePow = (x: THREE.Node<'float'>, e: number) => pow(max(float(1e-4), x), float(e));
-
-function strip(g: THREE.BufferGeometry): THREE.BufferGeometry {
-  const out = g.index ? g.toNonIndexed() : g.clone();
-  for (const k of Object.keys(out.attributes)) if (k !== 'position' && k !== 'normal') out.deleteAttribute(k);
-  if (!out.attributes.normal) out.computeVertexNormals();
-  return out;
-}
-
-/** Faceted mythic crystal encircled by a tilted halo ring, centred at the origin (`size` m across). */
-export function lootRelicGeo(size: number): THREE.BufferGeometry {
-  const crystal = new THREE.OctahedronGeometry(size * 0.58, 0);
-  crystal.scale(0.78, 1.48, 0.78);
-  const ring = new THREE.TorusGeometry(size * 0.78, size * 0.085, 6, 18);
-  ring.rotateX(Math.PI * 0.36);
-  ring.rotateZ(Math.PI * 0.18);
-  const merged = mergeGeometries([strip(crystal), strip(ring)], false);
-  crystal.dispose();
-  ring.dispose();
-  return merged;
-}
 
 /** Three crossed quads centred at the origin so a glowing starburst flare reads from every camera angle. */
 export function lootFlareGeo(size: number): THREE.BufferGeometry {
@@ -168,8 +149,8 @@ function shadeRing(info: THREE.Node<'vec3'>): THREE.Node<'float'> {
   return lit;
 }
 
-/** Mythic relic crystal + orbiting ring: spins around its own instance centre (`meta` = phase, tier, scale) & bobs. */
-export function lootGemMat(meta: Attr): THREE.MeshBasicNodeMaterial {
+/** The soul stone spins around its instance centre and bobs. Metadata holds phase, tier and scale. */
+export function lootGemMat(meta: Attr, map: THREE.Texture | null): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial();
   const info = meta3(meta);
   const ph = info.x;
@@ -187,7 +168,8 @@ export function lootGemMat(meta: Attr): THREE.MeshBasicNodeMaterial {
     .add(smoothstep(float(-0.2), float(0.35), positionGeometry.y).mul(0.95))
     .add(tier.mul(0.85))
     .mul(LOOT_STYLE.gemGain);
-  m.colorNode = vec4(sheen, sheen, sheen, 1);
+  const albedo = map ? texture(map, uv()).rgb.mul(0.96).add(0.34) : vec3(1);
+  m.colorNode = vec4(albedo.mul(sheen), 1);
   return m;
 }
 

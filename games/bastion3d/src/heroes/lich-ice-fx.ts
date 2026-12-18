@@ -7,6 +7,7 @@ import { ZT } from '../data/zombies.ts';
 import { GLOW } from '../fx/glows.ts';
 import { R } from '../fx/particles.ts';
 import { inView } from '../render/in-view.ts';
+import { prop } from '../render/prop.ts';
 import { scene } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
 import { zFogFrame, zHiddenByFogFast } from '../world/vision.ts';
@@ -31,8 +32,7 @@ const iceSpires = new FxInstances(spireClusterGeo(), spireMat, 72, spireShape);
 iceSpires.mesh.renderOrder = 2;
 scene.add(iceSpires.mesh);
 
-const shardGeo = new THREE.OctahedronGeometry(0.11, 0);
-shardGeo.scale(0.68, 1.5, 0.68);
+const shardGeo = prop('iceShard', 0.33).geo;
 const iceShards = new FxInstances(shardGeo, GLOW.shard, 220, shardShape);
 iceShards.mesh.renderOrder = 3;
 scene.add(iceShards.mesh);

@@ -56,33 +56,14 @@ const plumes = [
   ...GOLD_WING.coverts.map((s, i) => vane(s, i, false)),
 ];
 
-// One loose, tumbling feather per side, with a tapered ivory rachis and a split vane.
+// One loose tumbling gold feather per side.
 function down(p: ForgePen, side: number, k: number): void {
   const t = (p.time * 0.73 + (side > 0 ? 0.36 : 0.86)) % 1;
   const spin = 6.4 * t + side * 1.5;
   const x = side * (0.87 + 0.17 * t + 0.12 * Math.sin(spin));
   const y = -0.117 - 0.84 * t + 0.043 * Math.sin(t * 12.6);
   const z = -0.55 - 0.33 * t + 0.16 * Math.cos(spin);
-  const ca = Math.cos(spin);
-  const sa = Math.sin(spin);
-  const fade = k * Math.sin(Math.PI * t);
-  for (let i = 0; i <= 8; i++) {
-    const u = i / 8;
-    const b = Math.sin(u * Math.PI);
-    const d = (u - 0.5) * 0.165;
-    const w = (i === 5 ? 0.011 : 0.024) * b;
-    p.row(
-      !i,
-      x + ca * d + sa * b * 0.027,
-      y + sa * d - ca * b * 0.027,
-      z + 0.032 * b,
-      -sa * w,
-      ca * w,
-      w * 0.63,
-      INK.ivory,
-      fade,
-    );
-  }
+  p.relic('plume', x, y, z, 0.217 * Math.sqrt(k * Math.sin(Math.PI * t)), spin - Math.PI / 2, spin * 0.36);
 }
 
 function shaft(p: ForgePen, profile: ReturnType<typeof vane>, light: number): void {

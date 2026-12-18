@@ -5,6 +5,8 @@ import { INK } from '../data/forge-art.ts';
 import type { FX } from '../fx/particles.ts';
 import { ribbonPoint, type StrokeInk } from '../fx/strike-batch.ts';
 
+import { placeRelic, type Relic } from './forge-relics.ts';
+
 const p = new Vector3();
 export class ForgePen {
   private readonly anchor = new Matrix4();
@@ -22,6 +24,9 @@ export class ForgePen {
   // Each local pose is relative to the socket, never to the preceding stroke.
   pose(turn: Matrix4): void {
     this.matrix = this.posed.multiplyMatrices(this.anchor, turn);
+  }
+  relic(key: Relic, x: number, y: number, z: number, length: number, twist: number, lean = 0): void {
+    placeRelic(key, this.matrix, x, y, z, length, twist, lean);
   }
   row(
     start: boolean,
