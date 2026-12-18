@@ -3,11 +3,25 @@
 // them).
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { dot, mix, normalLocal, positionWorld, smoothstep, texture, uv, vec3 } from 'three/tsl';
+import {
+  dot,
+  max,
+  mix,
+  normalLocal,
+  positionGeometry,
+  positionLocal,
+  positionWorld,
+  smoothstep,
+  texture,
+  uv,
+  vec3,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import firUrl from '../assets/models/fir.glb?url';
+import { WIND } from '../data/terrain.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { GU } from '../render/uniforms.ts';
+import { windSway } from '../weather/wind.ts';
 import { fogLight } from '../world/fog-tex.ts';
 
 /** Footprint widening over the model's own (Hunyuan's fir is slimmer than the game's pines). */
@@ -25,15 +39,22 @@ const SNOW_UP = [0.55, 0.95] as const;
 /** Grade of the painted colours toward the game's darker, muted forest: saturation kept, brightness gain. */
 const GRADE = { sat: 0.7, gain: 0.55 } as const;
 
+/** Branches sway above WIND.treeFrom m (after instancing, so the phase also varies over the tree). */
+export const sway = (): THREE.Node<'vec3'> => {
+  const p = positionLocal;
+  const h = max(positionGeometry.y.sub(WIND.treeFrom), 0);
+  return p.add(windSway(p.x, p.z, h, WIND.tree));
+};
+
 /** Painted bark and needles (graded), snow frost on up-facing surfaces, fog of war; `position` sways with the wind. */
-export function firMat(position: THREE.Node<'vec3'>): THREE.MeshStandardNodeMaterial {
+export function firMat(albedo = map): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0 });
   const frost = GU.uSnow.mul(SNOW_LOOK.trees).mul(smoothstep(SNOW_UP[0], SNOW_UP[1], normalLocal.y));
-  const tex = texture(map, uv()).rgb;
+  const tex = texture(albedo, uv()).rgb;
   const graded = mix(vec3(dot(tex, vec3(0.3, 0.59, 0.11))), tex, GRADE.sat).mul(GRADE.gain);
   const rgb = mix(graded, vec3(...SNOW_LOOK.frost), frost);
   m.colorNode = rgb.mul(fogLight(positionWorld.xz));
-  m.positionNode = position;
+  m.positionNode = sway();
   return m;
 }
 

@@ -1,31 +1,37 @@
-// Decorative rocks per map, off the roads and away from the camp: one instanced mesh plus a coarse shadow caster.
+// Decorative rocks per map, off the roads and away from the camp: four shared instanced stone meshes.
 import { hypot, rng } from '@wc3dev/core';
-import { blobGeo, lumpy } from '@wc3dev/procgeo';
 import { SHADOW_LAYER, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { ROCKS } from '../data/terrain.ts';
 import { M } from '../render/materials.ts';
+import { prop } from '../render/prop.ts';
 import { scene } from '../render/render.ts';
-import { foggedMat } from './fog-tex.ts';
+import { firMat } from '../trees/fir-glb.ts';
 import { CAMP, CELL, cellIdx, gBlock, HALF, MAP } from './grid.ts';
 import { groundY } from './heights.ts';
 import { splatAt } from './splat.ts';
 
 const _dummy = new THREE.Object3D();
-const rockShape = lumpy(1, 0.6, 0.9, 0.35, 1.3, 3);
-const rockMesh = new THREE.InstancedMesh(blobGeo(rockShape, 12, 8), foggedMat(M.rock), ROCKS.max);
-rockMesh.receiveShadow = true;
-scene.add(rockMesh);
-/** Shadow-only copy on SHADOW_LAYER: a coarser blob (the outline is what counts) sharing the matrices. */
-const rockProxy = new THREE.InstancedMesh(blobGeo(rockShape, 7, 5), M.rock, ROCKS.max);
-rockProxy.instanceMatrix = rockMesh.instanceMatrix;
-rockProxy.castShadow = true;
-rockProxy.layers.set(SHADOW_LAYER);
-scene.add(rockProxy);
+const rocks = ['scree', 'pebble', 'granite', 'schist'].map((name) => {
+  const { geo, mat } = prop(name, 2);
+  const surface = firMat(mat.map ?? undefined);
+  const mesh = new THREE.InstancedMesh(geo, surface, ROCKS.max);
+  // Match the forest instance layout so both use the same pipeline.
+  mesh.setColorAt(0, new THREE.Color(1, 1, 1));
+  mesh.receiveShadow = true;
+  const shadow = new THREE.InstancedMesh(geo, M.rock, ROCKS.max);
+  shadow.instanceMatrix = mesh.instanceMatrix;
+  shadow.castShadow = true;
+  shadow.layers.set(SHADOW_LAYER);
+  scene.add(shadow);
+  scene.add(mesh);
+  return { mesh, shadow };
+});
+const count = new Uint16Array(rocks.length);
 /** Decorative rocks off the roads. */
 export function rocksBuild(): void {
   const r = rng(MAP.seed + 5);
-  const im = rockMesh;
+  count.fill(0);
   const span = 2 * (HALF - ROCKS.edge);
   let n = 0;
   for (let i = 0; i < ROCKS.tries && n < ROCKS.max; i++) {
@@ -38,10 +44,13 @@ export function rocksBuild(): void {
     _dummy.rotation.set(r(), r() * 6, r());
     _dummy.scale.setScalar(s);
     _dummy.updateMatrix();
-    im.setMatrixAt(n++, _dummy.matrix);
+    const kind = (s > 0.44 ? 2 : 0) + (n++ % 2);
+    rocks[kind].mesh.setMatrixAt(count[kind]++, _dummy.matrix);
   }
-  showInstances(im, n);
-  im.computeBoundingSphere();
-  showInstances(rockProxy, n);
-  rockProxy.computeBoundingSphere();
+  for (let i = 0; i < rocks.length; i++) {
+    for (const im of [rocks[i].mesh, rocks[i].shadow]) {
+      showInstances(im, count[i]);
+      im.computeBoundingSphere();
+    }
+  }
 }

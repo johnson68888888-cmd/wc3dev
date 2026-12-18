@@ -1,38 +1,11 @@
-// Alpha-card patterns (TSL, h = alpha): fir branch needles, grass blades, blood splat.
+// Alpha-card patterns (TSL, h = alpha): fir branch needles, blood splat.
 
 import { type Pattern, tileFbm, tileHash, tileVoronoi } from '@wc3dev/render';
-import {
-  abs,
-  clamp,
-  dot,
-  Fn,
-  float,
-  floor,
-  fract,
-  If,
-  length,
-  max,
-  mix,
-  sign,
-  smoothstep,
-  step,
-  vec2,
-  vec3,
-} from 'three/tsl';
+import { abs, clamp, dot, float, floor, fract, length, max, mix, sign, smoothstep, step, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 
 type F = Node<'float'>;
 type V2 = Node<'vec2'>;
-
-/** CPU copy of hash1 for build-time constants (blade layout). */
-function hash1Js(x: number, y: number): number {
-  let px = (((x * 123.34) % 1) + 1) % 1;
-  let py = (((y * 456.21) % 1) + 1) % 1;
-  const d = px * (px + 45.32) + py * (py + 45.32);
-  px += d;
-  py += d;
-  return (px * py) % 1;
-}
 
 /** One row of needles at angle `ang`, spacing `sp`; returns [alpha, tip shade]. */
 function needleRow(u: F, s: F, width: F, k: number): [F, F] {
@@ -84,30 +57,6 @@ const needles: Pattern = (uv: V2) => {
   return { alb, h: max(a.mul(taper), max(stem, tw)), r: float(0.8) };
 };
 
-const bladesFn = Fn(([uv]: [V2]) => {
-  const a = float(0).toVar();
-  const tip = float(0).toVar();
-  for (let k = 0; k < 14; k++) {
-    const x0 = 0.06 + 0.88 * hash1Js(k, 1);
-    const hgt = 0.45 + 0.55 * hash1Js(k, 2);
-    const lean = (hash1Js(k, 3) - 0.5) * 0.35;
-    const t = uv.y.div(hgt);
-    const w = t.oneMinus().mul(0.022).add(1e-5);
-    const d = abs(uv.x.sub(t.mul(t).mul(lean).add(x0)));
-    const m = smoothstep(w.mul(0.7), w, d).oneMinus().mul(step(t, 1));
-    If(m.greaterThan(a), () => {
-      a.assign(m);
-      tip.assign(t);
-    });
-  }
-  return vec2(a, tip);
-});
-
-const blades: Pattern = (uv: V2) => {
-  const at = bladesFn(uv);
-  return { alb: mix(vec3(0.03, 0.045, 0.015), vec3(0.2, 0.22, 0.08), at.y), h: at.x, r: float(0.9) };
-};
-
 const blood: Pattern = (uv: V2) => {
   const d = length(uv.sub(0.5));
   const n = tileFbm(uv.mul(6), 6, 4);
@@ -120,4 +69,4 @@ const blood: Pattern = (uv: V2) => {
   return { alb: vec3(0.12, 0.02, 0.012).mul(n.mul(0.5).add(0.7)), h: max(body, drops), r: float(0.3) };
 };
 
-export const ALPHA_PATTERNS = { needles, blades, blood } as const;
+export const ALPHA_PATTERNS = { needles, blood } as const;

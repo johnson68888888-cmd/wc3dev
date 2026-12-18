@@ -45,7 +45,6 @@ const SURF_NSTR: Record<SurfName, number> = {
 /** Texture size and normal strength per pattern. */
 const SPEC: Record<TexName, readonly [number, number]> = {
   needles: [512, 1],
-  blades: [256, 1],
   blood: [256, 1],
 };
 

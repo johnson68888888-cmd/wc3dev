@@ -1,4 +1,4 @@
-// Grass tufts per map: up to 60k instanced alpha cards that sway and vanish where buildings trample the ground.
+// Instanced Tripo plants with crossed cards at a distance, swaying in wind and flattened by construction.
 import { rng, TAU } from '@wc3dev/core';
 import { InstanceCells, yawMatrix } from '@wc3dev/render';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -15,15 +15,19 @@ import {
   smoothstep,
   step,
   texture,
+  uniform,
   uv,
+  vec2,
   vec3,
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import sheet from '../assets/ground/grass.webp?url';
+import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { GRASS, WIND } from '../data/terrain.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
-import { TX } from '../render/bake.ts';
 import { viewFrustum } from '../render/camera.ts';
+import { prop } from '../render/prop.ts';
 import { camera, detail, onDetail, scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { windSway } from '../weather/wind.ts';
@@ -48,6 +52,7 @@ function tuftGeo(): THREE.BufferGeometry {
 /** Per tuft: aAt = (x, z, scale, yaw), aCol = (r, g, b, height scale), aY = ground height; room for GRASS.max. */
 const aAt = new Float32Array(GRASS.max * 4);
 const aCol = new Float32Array(GRASS.max * 4);
+const variants: number[] = [];
 const aY = new Float32Array(GRASS.max);
 /** Tufts of the map on the grid, in random order; returns their cell matrices (position, yaw and size for the
  *  cell boxes; the material places each tuft from the attributes). */
@@ -74,6 +79,8 @@ function tufts(seed: number): THREE.Matrix4[] {
     const n = out.length;
     const y = groundY(x, z);
     const sy = 0.8 + 0.4 * ((a * 5.3) % 1);
+    const edge = gBlock[cc + 1] === CELL.tree || gBlock[cc - 1] === CELL.tree;
+    variants[n] = (edge ? 2 : 0) + Number(a > Math.PI);
     aAt.set([x, z, s, a], n * 4);
     aY[n] = y;
     aCol.set([v * 1.05, v, v * 0.8, sy], n * 4);
@@ -90,7 +97,7 @@ function grassPosition(): THREE.Node<'vec3'> {
   const st = texture(siteTex, mapUV(at.xy)).level(float(0));
   const keep = smoothstep(...GRASS.trample, st.r).oneMinus();
   const p = positionGeometry;
-  const h = uv().y.mul(uv().y);
+  const h = p.y.div(GRASS.cardH).clamp().pow(2);
   const w = windSway(at.x, at.y, h, WIND.grass);
   const flat = step(0.01, keep);
   const q = vec3(p.x.mul(flat).add(w.x), p.y.mul(keep), p.z.mul(flat).add(w.z)).mul(vec3(at.z, at.z.mul(sy), at.z));
@@ -100,16 +107,16 @@ function grassPosition(): THREE.Node<'vec3'> {
   return vec3(c.mul(q.x).add(s.mul(q.z)).add(at.x), y, s.negate().mul(q.x).add(c.mul(q.z)).add(at.y));
 }
 
-function grassMat(): THREE.MeshStandardNodeMaterial {
+function grassMat(map: THREE.Texture, card: boolean): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.9, alphaTest: 0.45 });
   m.alphaToCoverage = true;
-  const tc = texture(TX.blades.alb, uv());
+  const idx = attribute<'float'>('kind', 'float');
+  const coord = mix(uv(), vec2(idx.add(uv().x).mul(0.25), uv().y.oneMinus()), uniform(Number(card)));
+  const tc = texture(map, coord);
+  const tip = positionGeometry.y.div(GRASS.cardH).clamp();
   const tint = attribute<'vec4'>('aCol', 'vec4').rgb;
-  const blade = tc.rgb
-    .mul(tc.rgb)
-    .mul(tint)
-    .mul(mix(0.45, 1, uv().y));
-  const frost = GU.uSnow.mul(SNOW_LOOK.grass).mul(uv().y);
+  const blade = tc.rgb.mul(tint).mul(mix(0.45, 1.25, tip));
+  const frost = GU.uSnow.mul(SNOW_LOOK.grass).mul(tip);
   m.colorNode = vec4(mix(blade, vec3(...SNOW_LOOK.frost), frost).mul(fogLight(positionWorld.xz)), tc.a);
   m.positionNode = grassPosition();
   // lit like the ground under it
@@ -118,7 +125,14 @@ function grassMat(): THREE.MeshStandardNodeMaterial {
 }
 
 const tuft = tuftGeo();
-const mat = grassMat();
+const atlas = BUILDING_ASSETS ? await new THREE.TextureLoader().loadAsync(sheet) : new THREE.Texture();
+atlas.flipY = false;
+atlas.colorSpace = THREE.SRGBColorSpace;
+const mat = grassMat(atlas, true);
+const plants = ['sedge', 'meadow', 'fern', 'briar'].map((name, variant) => {
+  const piece = prop(name, GRASS.cardH * 0.84, true);
+  return { variant, geo: piece.geo, mat: grassMat(piece.mat.map ?? atlas, false) };
+});
 let cells: InstanceCells | null = null;
 let thin = 1;
 onDetail((d) => {
@@ -128,11 +142,21 @@ onDetail((d) => {
 /** Grows the grass of the map on the grid (after genMap and the splat bake). */
 export function grassBuild(seed: number): void {
   cells?.dispose();
-  const levels = GRASS.levels.map(({ until, share }) => ({ parts: [{ geo: tuft, mat }], until, share }));
-  cells = new InstanceCells(levels, tufts(seed), null, {
+  const levels = [
+    { parts: plants, until: 14, share: 1 },
+    ...GRASS.levels.map(({ until, share }) => ({ parts: [{ geo: tuft, mat }], until, share })),
+  ];
+  const at = tufts(seed);
+  cells = new InstanceCells(levels, at, null, {
+    variants,
     size: GRASS.cell,
     receiveShadow: true,
-    attributes: { aAt: { size: 4, data: aAt }, aCol: { size: 4, data: aCol }, aY: { size: 1, data: aY } },
+    attributes: {
+      kind: { size: 1, data: Float32Array.from(variants) },
+      aAt: { size: 4, data: aAt },
+      aCol: { size: 4, data: aCol },
+      aY: { size: 1, data: aY },
+    },
   });
   cells.setThin(thin);
   scene.add(cells.group);

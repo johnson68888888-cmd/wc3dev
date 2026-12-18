@@ -1,22 +1,8 @@
 // Forest per map: instanced Hunyuan firs (fir-glb.ts) / dead trees, alpha-card pines far away and in the distant ring.
 import { type Baked, type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
-import {
-  clamp,
-  fwidth,
-  log2,
-  max,
-  mix,
-  positionGeometry,
-  positionLocal,
-  positionWorld,
-  smoothstep,
-  texture,
-  uv,
-  vec3,
-  vec4,
-} from 'three/tsl';
+import { clamp, fwidth, log2, max, mix, positionWorld, smoothstep, texture, uv, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { FOREST_CELLS, WIND } from '../data/terrain.ts';
+import { FOREST_CELLS } from '../data/terrain.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { fireViewReset } from '../fire/tree-fire-view.ts';
 import { TX } from '../render/bake.ts';
@@ -25,24 +11,16 @@ import { M } from '../render/materials.ts';
 import { camera, detail, scene, stage } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { footprintReset } from '../units/footprint-view.ts';
-import { windSway } from '../weather/wind.ts';
 import { foggedMat, fogLight } from '../world/fog-tex.ts';
 import { type Tree, trees } from '../world/grid.ts';
 import { groundH } from '../world/ground.ts';
 import { rocksBuild } from '../world/rocks-view.ts';
-import { firFar, firMat, firNear } from './fir-glb.ts';
+import { firFar, firMat, firNear, sway } from './fir-glb.ts';
 import { farRing, type TreeAt } from './forest-ring.ts';
 import { createFall, fallReset, fallStep, standing } from './tree-fall.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
 import { regrowing } from './tree-regrow.ts';
 import { regrowViewReset, regrowViewStep } from './tree-regrow-view.ts';
-
-/** Branches sway above WIND.treeFrom m (after instancing, so the phase also varies over the tree). */
-const sway = (): THREE.Node<'vec3'> => {
-  const p = positionLocal;
-  const h = max(positionGeometry.y.sub(WIND.treeFrom), 0);
-  return p.add(windSway(p.x, p.z, h, WIND.tree));
-};
 
 /** Leaf colour: darkens toward the stem, adds snow frost on outer branch tips and applies fog of war. */
 function leafColor(rgb: THREE.Node<'vec3'>, u: THREE.Node<'float'>): THREE.Node<'vec3'> {
@@ -139,7 +117,7 @@ const ringPine = pineGeos(RING_PINE.seed, RING_PINE.whorls, 1);
 const folMat = foliageMat(TX.needles);
 /** Pine height: the fir GLB is baked to it (fir-glb.ts loadFir) so one instance matrix fits both. */
 export const PINE_H = far.H;
-const firM = firMat(sway());
+const firM = firMat();
 createFall([[{ geo: firNear, mat: firM, tinted: true }], [{ geo: DEAD[0], mat: barkFog, tinted: false }]]);
 
 function pineForest(list: readonly Tree[], fol: THREE.Material): void {
