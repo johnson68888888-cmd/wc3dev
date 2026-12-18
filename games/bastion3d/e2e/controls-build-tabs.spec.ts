@@ -1,6 +1,52 @@
 // Page-local building keys, cancellation and favorite edits on the actual command card.
 import { expect, test } from '@playwright/test';
-import { ev, open } from './view.ts';
+import { ev, frames, open } from './view.ts';
+
+test('build categories use the spare console margin across fullscreen, HUD zoom and window changes', async ({
+  page,
+}) => {
+  const errors = await open(page, (s) => page.click(s));
+  await page.keyboard.press('KeyB');
+  const tabs = page.locator('.build-tabs');
+  await tabs.getByText('防御').click();
+  await page.locator('#top [aria-label="全屏显示"]').click();
+  await expect(page.locator('#top [aria-label="退出全屏"]')).toBeVisible();
+  for (const [width, height, docked] of [
+    [3840, 2160, true],
+    [3840, 2000, true],
+    [3440, 1440, true],
+    [1920, 1080, true],
+    [1280, 720, true],
+    [1280, 800, false],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await frames(page);
+    const card = await page.locator('#card').boundingBox();
+    const rail = await tabs.boundingBox();
+    if (!card || !rail) throw new Error('missing build grid');
+    if (docked) {
+      expect(rail.x).toBeGreaterThan(card.x + card.width);
+      expect(rail.y).toBeGreaterThanOrEqual(card.y);
+      expect(rail.y + rail.height).toBeLessThanOrEqual(card.y + card.height);
+    } else expect(rail.y + rail.height).toBeLessThan(card.y);
+    await expect(tabs.getByText('防御')).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      await tabs
+        .locator('button')
+        .evaluateAll((buttons) =>
+          buttons.every((b) => b.getBoundingClientRect().right < innerWidth && b.scrollWidth <= b.clientWidth),
+        ),
+    ).toBe(true);
+  }
+  await page.locator('#top [aria-label="退出全屏"]').click();
+  await expect(page.locator('#top [aria-label="全屏显示"]')).toBeVisible();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await frames(page);
+  await tabs.getByText('经济').click();
+  await page.keyboard.press('Digit2');
+  expect(await ev(page, '__dbg.place.key')).toBe('saw');
+  expect(errors).toEqual([]);
+});
 
 test('each build category starts at 1 and ignores empty slots', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));

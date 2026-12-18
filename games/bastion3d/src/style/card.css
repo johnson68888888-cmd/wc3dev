@@ -30,6 +30,21 @@
   letter-spacing: 0.1em;
   text-indent: 0.1em;
 }
+/* At least 68 HUD px on each side of the 1780 px console. Keep the card in place when switching selections. */
+@container hud (width >= 1916px) {
+  .build-tabs {
+    inset: 5px auto 5px calc(100% + 6px);
+    width: min(88px, calc((100cqi - var(--console-max)) / 2 - 18px));
+    grid-auto-rows: 1fr;
+    gap: 6px;
+  }
+  .build-tabs .bev {
+    width: 100%;
+    height: auto;
+    padding-inline: 0;
+    white-space: nowrap;
+  }
+}
 .build-empty {
   position: absolute;
   inset: 44% 0 auto;

@@ -74,6 +74,10 @@
 .ml.jump:hover {
   text-decoration: underline;
 }
+/* Measure the scaled HUD before the console replaces surplus width with padding. */
+#hud {
+  container: hud / inline-size;
+}
 /* WC3-style fixed grid: the iron band spans the
    screen, minimap | selection | command card fill one row of --console-h whatever is selected (no height jumps). */
 #console {
