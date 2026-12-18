@@ -16,10 +16,16 @@ export interface LevelDef extends Cost, WeaponStats {
   ig?: number;
   iw?: number;
   pop?: number;
+  terr?: number;
+  garrison?: number;
 }
 
 /** Levels 2.. of each upgradable building; the cost is what that step costs. */
 export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
+  cc: [
+    { gold: 300, wood: 200, hp: 4000, ig: 14, iw: 7, pop: 15, terr: 26, garrison: 6, model: 'cc2' },
+    { gold: 600, wood: 400, hp: 6000, ig: 18, iw: 9, pop: 20, terr: 26, garrison: 8, model: 'cc3' },
+  ],
   saw: [
     { gold: 80, wood: 40, hp: 550, sawReach: 13, sawTrees: 48, treesPerWood: 3, sawWood: 16, model: 'saw2' },
     { gold: 150, wood: 80, hp: 750, sawReach: 17, sawTrees: 72, treesPerWood: 2.5, sawWood: 28, model: 'saw3' },

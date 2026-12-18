@@ -122,10 +122,18 @@ function affordableRun(b: Building): boolean {
   return ownAffords(WALL_UP.gold * run.length, WALL_UP.wood * run.length) && run.every(available);
 }
 
+function keepReady(b: Building): boolean {
+  const cost = UPG.cc?.[0];
+  return b.lv === 1 && !!cost && ownAffords(cost.gold + BDEF.house.gold, cost.wood + BDEF.house.wood);
+}
+function candidate(b: Building, key: BuildingKey, belowYield: boolean): boolean {
+  if (key === 'cc' && !keepReady(b)) return false;
+  return b.def.key === key && available(b) && !b.dry && (!belowYield || b.woodRate < CITY.sawYield);
+}
 export function upgrade(key: BuildingKey, belowYield = false): boolean {
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (b.def.key !== key || !available(b) || b.dry || (belowYield && b.woodRate >= CITY.sawYield)) continue;
+    if (!candidate(b, key, belowYield)) continue;
     const cost = key === 'wall' ? WALL_UP : UPG[key]?.[b.lv - 1];
     if (!cost || !ownAffords(cost.gold, cost.wood)) continue;
     if (key === 'wall' && !affordableRun(b)) continue;

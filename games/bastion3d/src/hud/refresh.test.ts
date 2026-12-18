@@ -148,7 +148,7 @@ test('the settings pane renders only while the settings page is open', async () 
 test('the toolbar selects levels directly, changes L3 settings and opens the free blueprint grid', () => {
   freshGame();
   sel.bs.add(BLD[0]);
-  expect(cardPage().map((c) => c?.act)).toEqual(['research']);
+  expect(cardPage().map((c) => c?.act)).toEqual(['upgrade', 'research']);
   const button = (act: string) => deputyCmds().find((c) => c?.act === act);
   expect(button('plan')).toBeUndefined();
   const original = hudSignature();

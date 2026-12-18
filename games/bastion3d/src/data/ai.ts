@@ -127,9 +127,36 @@ export const CITY_ECON = {
 
 /** Standing targets per style. */
 export const DEPUTY_STYLE = {
-  balanced: { name: '均衡守望', towers: 8, walls: 24, soldiers: 16, openingTowers: 3, barracks: 1, recruit: 'ranger' },
-  turtle: { name: '铁壁塔防', towers: 12, walls: 48, soldiers: 8, openingTowers: 5, barracks: 1, recruit: 'sniper' },
-  army: { name: '军团推进', towers: 5, walls: 12, soldiers: 32, openingTowers: 1, barracks: 2, recruit: 'ranger' },
+  balanced: {
+    name: '均衡守望',
+    keepTowers: 2,
+    towers: 8,
+    walls: 24,
+    soldiers: 16,
+    openingTowers: 3,
+    barracks: 1,
+    recruit: 'ranger',
+  },
+  turtle: {
+    name: '铁壁塔防',
+    keepTowers: 1,
+    towers: 12,
+    walls: 48,
+    soldiers: 8,
+    openingTowers: 5,
+    barracks: 1,
+    recruit: 'sniper',
+  },
+  army: {
+    name: '军团推进',
+    keepTowers: 3,
+    towers: 5,
+    walls: 12,
+    soldiers: 32,
+    openingTowers: 1,
+    barracks: 2,
+    recruit: 'ranger',
+  },
 } as const;
 export type DeputyStyle = keyof typeof DEPUTY_STYLE;
 

@@ -9,8 +9,25 @@ import { M } from '../render/materials.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { modelParts, modelTop } from './building-models.ts';
+import type { Building } from './buildings.ts';
+import { researchAt } from './research-state.ts';
 import { isHordeModel, POLES, poleBox, SITE_KEYS, siteCut } from './site-logic.ts';
 
+/** The base shell stands behind scaffolding until the shared research job ends or is cancelled. */
+export function fortSite(b: Building, v: { site: SiteView | null; y: number; placed: boolean }): boolean {
+  if (b.def.key !== 'cc' || !b.done) return false;
+  if (researchAt(b.id)?.key === 'cc') {
+    v.site ??= siteTake('cc');
+    siteSet(v.site, b.x, v.y, b.z, 1);
+    return true;
+  }
+  if (v.site) {
+    siteGive(v.site);
+    v.site = null;
+    v.placed = false;
+  }
+  return false;
+}
 const LOOK = BUILDING_FX.site;
 /** Per-instance world height of the cut. */
 const CUT = 'siteCut';

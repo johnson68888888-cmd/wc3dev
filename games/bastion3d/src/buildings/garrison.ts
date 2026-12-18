@@ -23,12 +23,12 @@ import { Z } from '../zombies/zombies.ts';
 import { BLD, type Building } from './buildings.ts';
 
 /** Room left in b (0 when it can't hold soldiers now: unfinished, fallen or burning). */
-const room = (b: Building): number => (b.alive && b.done && !bBurning(b) ? (b.def.garrison ?? 0) - b.garN : 0);
+const room = (b: Building): number => (b.alive && b.done && !bBurning(b) ? (b.st.garrison ?? 0) - b.garN : 0);
 
 /** Why `list` (live soldiers named by the command) can't garrison b, or ''. Heroes don't garrison. */
 export function garrisonCheck(list: readonly Soldier[], b: Building | undefined): string {
   if (!list.some((s) => !s.def.hero)) return why('noSoldier');
-  if (!b?.alive || !b.done || !b.def.garrison) return why('cantGarrison');
+  if (!b?.alive || !b.done || !b.st.garrison) return why('cantGarrison');
   if (bBurning(b)) return why('garrisonBurning');
   return room(b) > 0 ? '' : why('garrisonFull');
 }
@@ -131,7 +131,7 @@ function garrisonFire(b: Building, dt: number): void {
       continue;
     }
     b.garCd[i] = rearm(cd, d.rate * legionRate() * techRateMul(), dt);
-    const p = garrisonPerch(b.def.key, i);
+    const p = garrisonPerch(b.def.key, i, b.lv);
     const x = b.x + p.x;
     const z = b.z + p.z;
     const start = releaseAt(

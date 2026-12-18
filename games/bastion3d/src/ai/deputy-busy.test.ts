@@ -134,5 +134,7 @@ test('after its first towers and second barracks the city raises the shop that s
   commandArmy(a);
   const before = BLD.length;
   decide();
+  expect(G.research.some((job) => job.key === 'cc')).toBe(true);
+  decide();
   expect(keys(before)).toContain('shop');
 });

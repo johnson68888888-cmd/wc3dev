@@ -6,6 +6,7 @@ import { takeControl } from '../ai/control-state.ts';
 import { BDEF, type BuildingKey, type WeaponStats } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { MAP_SIZES } from '../data/map.ts';
+import { TECH_TIME } from '../data/research.ts';
 import { GATE_CONVERT, type LevelDef, UPG, WALL_UP, WINTER_TIME } from '../data/upgrades.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { costText } from '../sim/cost-text.ts';
@@ -16,6 +17,7 @@ import { canPay, pay } from '../sim/wallet.ts';
 import { FLOW, gBld, inMap, LAYOUT, N } from '../world/grid.ts';
 import { BLD, type Building, type Stats } from './buildings.ts';
 import { convertGate, gateRun } from './gate.ts';
+import { researchAt } from './research-state.ts';
 import { sawClaim } from './sawmill.ts';
 import { reqMissing } from './tech.ts';
 
@@ -96,7 +98,7 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
     run: null,
     gold: nx.gold,
     wood: nx.wood,
-    need: reqMissing(b.f, nx),
+    need: key === 'cc' && researchAt(b.id) ? why('mainBusy') : reqMissing(b.f, nx),
     label: key === 'frost' ? '凛冬（12 秒，减速 40%）' : `升到 ${b.lv + 1} 级`,
     tip: upgradeTip(key, b.lv + 1, nx),
   };
@@ -128,6 +130,10 @@ export function upgradeApply(b: Building): void {
   }
   pay(b.f, u);
   takeControl(b);
+  if (b.def.key === 'cc') {
+    G.research.push({ id: b.id, key: 'cc', end: G.time + TECH_TIME });
+    return;
+  }
   if (b.def.key === 'frost') {
     b.winter = WINTER_TIME;
     return;

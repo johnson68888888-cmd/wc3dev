@@ -27,6 +27,7 @@ vi.mock('../fx/particles.ts', () => ({ FX: { embers: {} }, R: () => 0.5, fxDust:
 vi.mock('../weather/night-view.ts', () => ({ nightLook: () => 1 }));
 vi.mock('../render/in-view.ts', () => ({ inView: () => false }));
 vi.mock('../buildings/site-view.ts', () => ({
+  fortSite: () => false,
   siteTake: () => ({}),
   siteGive: () => {},
   siteSet: () => {},

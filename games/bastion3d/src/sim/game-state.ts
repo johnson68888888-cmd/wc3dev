@@ -148,7 +148,7 @@ const freshProgress = (rules: GameRules, diff: number) => ({
   runeNext: 1,
   tech: { weapon: 0, armor: 0, fort: 0 } as Record<TechKey, number>,
   spec: {} as Partial<Record<TechKey, Branch>>,
-  research: [] as { id: BuildingId; key: TechKey; pick?: Branch; end: number }[],
+  research: [] as { id: BuildingId; key: TechKey | 'cc'; pick?: Branch; end: number }[],
   legion: { points: 0, dmg: 0, speed: 0 },
   streak: 0,
   streakT: 0,

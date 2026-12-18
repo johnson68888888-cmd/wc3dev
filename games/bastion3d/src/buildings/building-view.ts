@@ -24,7 +24,7 @@ import { BLD, type Building } from './buildings.ts';
 import { defensesBegin, defensesEnd, drawDefense } from './defense-view.ts';
 import { researchAt, researchProgress } from './research-state.ts';
 import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
-import { type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
+import { fortSite, type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
 import { wallsView } from './wall-models.ts';
 
 interface BuildingView {
@@ -59,9 +59,7 @@ const _m = new THREE.Matrix4();
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const seen = { ver: -1, terrVer: -1, mapVer: -1 };
 const { turret: TURRET, repairSparks: SPARKS } = BUILDING_FX;
-function modelKey(b: Building): string {
-  return b.st.model ?? b.def.key;
-}
+const modelKey = (b: Building): string => b.st.model ?? b.def.key;
 function addFlames(v: BuildingView, key: string): void {
   for (const f of FLAME_MOUNTS[key] ?? []) addFlame(v.group, f.x, f.y, f.z, f.s, f.lit);
 }
@@ -203,22 +201,28 @@ export function bView(dt: number): void {
   for (const b of BLD) {
     drawDefense(b, dt);
     if (!b.alive || !b.seen) continue; // an enemy building shows once scouted
-    if (wallSegment(b)) {
+    if (b.def.wall && b.def.key !== 'gate') {
       wallSparks(b, dt);
       continue;
     }
     const v = views.get(b) ?? create(b);
-    if (v.key !== modelKey(b)) swapModel(b, v);
-    if (v.batch === living && growOrVent(b, v, dt)) continue;
-    if (v.placed && idle(b, v)) continue;
-    viewOne(b, v, dt);
-    place(v);
+    updateModel(b, v, dt);
   }
   defensesEnd();
   studyEffects(bldView);
   models.update();
   living.update();
   siteFrame();
+}
+function updateModel(b: Building, v: BuildingView, dt: number): void {
+  if (fortSite(b, v)) {
+    place(v);
+    return;
+  }
+  if (v.key !== modelKey(b)) swapModel(b, v);
+  if ((v.batch === living && growOrVent(b, v, dt)) || (v.placed && idle(b, v))) return;
+  viewOne(b, v, dt);
+  place(v);
 }
 function viewOne(b: Building, v: BuildingView, dt: number): void {
   const def = b.def;
@@ -292,8 +296,4 @@ export function bRenderBars(): void {
 /** View of a building (tests): model group, turret and fire, or undefined. */
 export function bldView(b: Building): BuildingView | undefined {
   return views.get(b);
-}
-
-function wallSegment(b: Building): boolean {
-  return !!b.def.wall && b.def.key !== 'gate';
 }

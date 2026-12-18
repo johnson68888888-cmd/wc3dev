@@ -29,8 +29,23 @@ const GARRISON_PERCHES: Partial<Record<BuildingKey, readonly GarrisonPerch[]>> =
   ],
 };
 
+// Keep the original corner coordinates. The Tripo parapets have different roof heights.
+const balconies = [
+  [-2, 2.41, 1.45, -1.9, -1.8],
+  [2, 2.45, 1.45, -1.9, 1.8],
+  [-2, 2.26, 1.97, 1.635, -0.3],
+  [2, 2.24, 2.03, 1.635, 0.3],
+  [-2.62, 1.77, 1.72, 0, -1.57],
+  [2.62, 1.77, 1.74, 0, 1.57],
+  [-0.7, 1.82, 1.92, 2.31, -0.2],
+  [0.7, 1.83, 1.9, 2.31, 0.2],
+];
+const decks = [1, 2].map((k) =>
+  balconies.map((row) => ({ x: row[0] * CITY_SCALE, y: row[k], z: row[3] * CITY_SCALE, yaw: row[4] })),
+);
 /** Soldier perch `slot` on building `key` (falls back cleanly if a custom building adds more slots). */
-export function garrisonPerch(key: BuildingKey, slot: number): GarrisonPerch {
+export function garrisonPerch(key: BuildingKey, slot: number, level = 1): GarrisonPerch {
+  if (key === 'cc' && level > 1) return decks[level - 2]?.[slot] ?? DEFAULT_PERCH;
   const list = GARRISON_PERCHES[key];
   return list?.[slot] ?? list?.[0] ?? DEFAULT_PERCH;
 }

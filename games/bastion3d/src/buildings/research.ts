@@ -1,7 +1,8 @@
 // WC3 army and fortification research (data/research.ts): weapon, armor and fort upgrades (levels 1-3).
 
 import type { Cost } from '../data/buildings.ts';
-import { TECH_DEF, TECH_KEYS, TECH_MAX, TECH_TIME, type TechKey } from '../data/research.ts';
+import { type Branch, TECH_DEF, TECH_KEYS, TECH_MAX, TECH_TIME, type TechKey } from '../data/research.ts';
+import { UPG } from '../data/upgrades.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
@@ -16,6 +17,8 @@ import { wallHpChanged } from '../world/grid.ts';
 import type { StudyCmd } from './armoury.ts';
 import { BLD, type Building } from './buildings.ts';
 import { finalStudy, researchAt, researching } from './research-state.ts';
+import { territoryUpdate } from './territory.ts';
+import { setLevel } from './upgrade.ts';
 
 /** Next level cost of tech `key`, or null when maxed. */
 export function techCost(key: TechKey): Cost | null {
@@ -24,6 +27,8 @@ export function techCost(key: TechKey): Cost | null {
 }
 
 /** A single job per building and per technology. Only the final level accepts a choice. */
+const invalidPick = (key: TechKey, pick?: Branch): boolean =>
+  finalStudy(key) ? pick !== 0 && pick !== 1 : pick !== undefined;
 export function techCheck({ id, key, pick }: StudyCmd): string {
   if (!TECH_KEYS.includes(key)) return why('noTech');
   const d = TECH_DEF[key];
@@ -33,8 +38,8 @@ export function techCheck({ id, key, pick }: StudyCmd): string {
   const c = techCost(key);
   if (!c) return why('techMax');
   if (b.queue.length) return why('training');
-  if (researchAt(id) || researching(key)) return why('techBusy');
-  if (finalStudy(key) ? pick !== 0 && pick !== 1 : pick !== undefined) return why('noChoice');
+  if (researchAt(id) || researching(key)) return why(b.def.key === 'cc' ? 'mainBusy' : 'techBusy');
+  if (invalidPick(key, pick)) return why('noChoice');
   return canPay(HUMAN, c) ? '' : why('noRes');
 }
 
@@ -46,7 +51,8 @@ export function techApply({ id, key, pick }: StudyCmd): void {
 export function cancelStudy(id: BuildingId): void {
   const index = G.research.findIndex((j) => j.id === id);
   const key = G.research[index].key;
-  const c = TECH_DEF[key].cost[G.tech[key]];
+  const c = key === 'cc' ? UPG.cc?.[BLD[id].lv - 1] : TECH_DEF[key].cost[G.tech[key]];
+  if (!c) return;
   pay(HUMAN, c, -1);
   runGain(IN.refund, c.gold, c.wood);
   G.research.splice(index, 1);
@@ -63,6 +69,13 @@ export function researchStep(dt: number): void {
     if (!b?.alive) continue;
     if (j.end - G.time > dt / 2) {
       jobs[n++] = j;
+      continue;
+    }
+    if (j.key === 'cc') {
+      setLevel(b, b.lv + 1);
+      G.dirtyEco = true;
+      territoryUpdate(BLD);
+      EV.emit(E.upgraded, b.x, 0, b.z, 0, b.id);
       continue;
     }
     if (j.pick !== undefined) G.spec[j.key] = j.pick;

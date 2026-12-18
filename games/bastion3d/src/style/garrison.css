@@ -15,6 +15,15 @@
   }
 }
 
+.gar-slots:has(> :nth-child(5)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  & .slot {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
 /* The fort card and minimap keep their square footprints. On narrow consoles fit the four defenders in two rows. */
 #sel:has(.gar) {
   container: garrison / inline-size;

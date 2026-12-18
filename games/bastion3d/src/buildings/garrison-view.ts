@@ -123,7 +123,7 @@ function drawSlot(
   // heroes never garrison (garrison.ts), so every garrisoned unit is a crowd figure
   const k = UNIT_KEYS[b.garU[i] as number] as CrowdKey;
   const def = UDEF[k];
-  const p = garrisonPerch(b.def.key, i);
+  const p = garrisonPerch(b.def.key, i, b.lv);
   const wx = b.x + p.x;
   const wz = b.z + p.z;
   const idx = b.id * MAX_SLOTS + i;

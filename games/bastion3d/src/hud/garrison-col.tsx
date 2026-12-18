@@ -43,7 +43,7 @@ function Inside({ b, i }: { b: Building; i: number }): JSX.Element {
 }
 
 export function GarrisonRoster({ b }: { b: Building }): JSX.Element {
-  const max = b.def.garrison ?? 0;
+  const max = b.st.garrison ?? 0;
   const cells: JSX.Element[] = [];
   for (let i = 0; i < max; i++)
     cells.push(i < b.garN ? <Inside key={i} b={b} i={i} /> : <span key={i} class="slot empty" />);

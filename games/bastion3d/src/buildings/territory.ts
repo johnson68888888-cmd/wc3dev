@@ -21,9 +21,9 @@ export function territoryUpdate(blds: readonly Building[]): void {
     return;
   }
   for (const b of blds) {
-    if (!b.alive || !b.done || !b.def.terr || FACTIONS[b.f].terr !== 'ring') continue;
+    if (!b.alive || !b.done || !b.st.terr || FACTIONS[b.f].terr !== 'ring') continue;
     claimBit = terrBit(b.f);
-    eachDiscCell(N, Math.floor(b.x + HALF), Math.floor(b.z + HALF), b.def.terr * mul + b.def.w / 2, claimTerritory);
+    eachDiscCell(N, Math.floor(b.x + HALF), Math.floor(b.z + HALF), b.st.terr * mul + b.def.w / 2, claimTerritory);
   }
   LAYOUT.terrVer++;
 }

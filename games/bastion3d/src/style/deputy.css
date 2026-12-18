@@ -75,21 +75,27 @@
   }
 }
 .fort-card {
-  grid-area: 1 / 1 / -1 / -1;
+  grid-column: 1 / -1;
+  grid-row: span 2;
+  position: relative;
+  padding-left: 29%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4cqh;
-  font-size: 5.4cqh;
+  gap: 1.25cqh;
+  font-size: 4.2cqh;
   background: radial-gradient(ellipse at 50% 32%, rgb(from var(--trim) r g b / 0.1), transparent 70%);
   & strong {
     color: var(--accent-lt);
-    font: 700 7cqh var(--f-title);
+    font: 700 5.6cqh var(--f-title);
   }
   & .ic {
-    width: 32cqh;
-    height: 32cqh;
+    position: absolute;
+    left: 3%;
+    top: 20%;
+    width: 26cqh;
+    height: 26cqh;
     border: 1px solid var(--trim);
   }
   & progress {
@@ -113,6 +119,9 @@
 }
 #card .fort-card button {
   container-type: normal;
-  font-size: 5.6cqh;
-  padding: 3cqh 6cqh;
+  font-size: 4.6cqh;
+  padding: 1.4cqh 3cqh;
+  &[aria-disabled="true"] {
+    opacity: 0.45;
+  }
 }

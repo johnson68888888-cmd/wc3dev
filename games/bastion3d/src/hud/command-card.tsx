@@ -114,6 +114,41 @@ function AimHint(): JSX.Element | null {
   );
 }
 
+function KeepBlock({ cmd: c }: { cmd: CardCmd }): JSX.Element {
+  const busy = c.sweep;
+  const full = !busy && !c.cost;
+  return (
+    <div class="fort-card">
+      <strong>{c.name}</strong>
+      <Icon name={c.icon} />
+      <span>{full ? '堡垒 · 驻军 8' : c.icon === 'cc' ? '要塞 · 驻军 6 · 解锁迫击炮' : '堡垒 · 驻军 8'}</span>
+      {busy && <progress max={busy.total} value={busy.total - busy.left} />}
+      {!full && (
+        <div>
+          <Act
+            act={c.act}
+            {...c.data}
+            aria-disabled={c.disabled}
+            {...tipHandlers(() => cmdTip(c))}
+            onClick={() => {
+              if (!c.disabled) {
+                hideTip();
+                c.run();
+                refresh();
+              }
+            }}
+          >
+            {busy ? '取消研发' : `升级主城 ${c.key}`}
+          </Act>
+        </div>
+      )}
+      <small data-state={c.poor ? 'poor' : undefined}>
+        {busy ? `${Math.ceil(busy.left)} 秒` : c.cost ? `${c.cost.gold} 金　${c.cost.wood} 木` : '已满级'}
+      </small>
+    </div>
+  );
+}
+
 function FortCard({ actions }: { actions: CardCmd[] }): JSX.Element {
   const first = actions[0];
   const lv = G.tech.fort;
@@ -187,7 +222,7 @@ export function CommandCard(): JSX.Element {
   const building = showingBuildGrid();
   const page = cardPage(building);
   const first = page[0];
-  const fort = first && !('tier' in first) && first.data?.['data-tech'] === 'fort';
+  const fort = first && !('tier' in first) && first.data?.['data-tech'] === 'cc';
   return (
     <div class="card-wrap">
       <AimHint />
@@ -195,7 +230,10 @@ export function CommandCard(): JSX.Element {
       {building && !first && <span class="build-empty">右键其他分类的建筑加入常用</span>}
       <div id="card" class="well" role="toolbar" aria-label="指令">
         {fort ? (
-          <FortCard actions={page.filter((c): c is CardCmd => !!c && !('tier' in c))} />
+          <>
+            <KeepBlock cmd={first} />
+            <FortCard actions={page.slice(1).filter((c): c is CardCmd => !!c && !('tier' in c))} />
+          </>
         ) : (
           page.map((c, i) => {
             if (!c) return <span key={i} class="slot" />;

@@ -1657,6 +1657,54 @@
       "gameBytes": 556224,
       "lodBytes": 524,
       "attachment": false
+    },
+    {
+      "name": "cc2",
+      "task": "01a287e4-6c97-7a50-8bd8-41afbb3d3798",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "keep.glb",
+        "bytes": 39701696,
+        "triangles": 4821612,
+        "path": "tripo/01a287e4-6c97-7a50-8bd8-41afbb3d3798/keep.glb"
+      },
+      "seconds": 431,
+      "game": "buildings/cc2.glb",
+      "settings": "B8",
+      "dir": "art/buildings/cc2",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 98954,
+      "bytes": 20874364,
+      "gameBytes": 3194020,
+      "lodBytes": 64338,
+      "attachment": false
+    },
+    {
+      "name": "cc3",
+      "task": "01a287e4-83b8-7e45-9be9-40c794964db1",
+      "reference": "reference.jpeg",
+      "raw": {
+        "file": "citadel.glb",
+        "bytes": 40557660,
+        "triangles": 4974830,
+        "path": "tripo/01a287e4-83b8-7e45-9be9-40c794964db1/citadel.glb"
+      },
+      "seconds": 409,
+      "game": "buildings/cc3.glb",
+      "settings": "B8",
+      "dir": "art/buildings/cc3",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 112970,
+      "bytes": 21731976,
+      "gameBytes": 3283768,
+      "lodBytes": 71682,
+      "attachment": false
     }
   ]
 }

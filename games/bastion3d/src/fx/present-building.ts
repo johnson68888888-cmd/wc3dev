@@ -26,6 +26,9 @@ function releaseBolt(x: number, _y: number, z: number, scale: number): void {
   play(HORDE_ART.flash, x + dx, h, z + dz);
 }
 
+export function upgradeDust(x: number, z: number): void {
+  play(EVENT_FX.wallUpgraded, x, 0, z);
+}
 function ruin(x: number, _y: number, z: number, _v: number, id: number): void {
   const b = BLD[id];
   const def = b.def;

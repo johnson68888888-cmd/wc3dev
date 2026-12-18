@@ -50,7 +50,7 @@ import { type OnEvent, play } from './fx-play.ts';
 import { hitstopReset } from './hitstop.ts';
 import { clearLines, lineEnd, lineStart } from './line-impact.ts';
 import { R } from './particles.ts';
-import { BUILDING_ON, buildingHit } from './present-building.ts';
+import { BUILDING_ON, buildingHit, upgradeDust } from './present-building.ts';
 import { GEAR_ON, lootAnnounce, meltFlush, meltReset } from './present-gear.ts';
 import { heroCast } from './present-hero.ts';
 import { HIT_ON } from './present-hit.ts';
@@ -192,9 +192,9 @@ ON[E.bldHit] = (x, _y, z, dmg, id) => {
 };
 ON[E.demolished] = (x, _y, z) => play(EVENT_FX.demolished, x, 0, z);
 ON[E.upgraded] = (x, _y, z, _v, id) => {
-  const def = BLD[id].def;
-  if (!def.wall) play(EVENT_FX.upgraded, x, def.h * EVENT_PICK.upgradeH, z);
-  else if (wallDustDue(wallDust++, inView(x, z, PRESENT.wallSeenR))) play(EVENT_FX.wallUpgraded, x, 0, z);
+  const { key, wall, h } = BLD[id].def;
+  if (key !== 'cc' && !wall) play(EVENT_FX.upgraded, x, h * EVENT_PICK.upgradeH, z);
+  else if (key === 'cc' || wallDustDue(wallDust++, inView(x, z, PRESENT.wallSeenR))) upgradeDust(x, z);
 };
 ON[E.wallsUpgraded] = (_x, _y, _z, n, asked) => {
   play(EVENT_FX.wallsUpgraded, 0, 0, 0);

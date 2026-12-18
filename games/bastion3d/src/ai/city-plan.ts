@@ -9,6 +9,7 @@ import { type CapName, CITY_PLAN, type CityPlan, type GuardName, type Step } fro
 import { choosePlan, townPlans } from '../data/plan-book.ts';
 import { TECH_DEF } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { balanceCity, needsTimber } from './city-economy.ts';
 import {
@@ -184,10 +185,24 @@ function startTown(): boolean | undefined {
   return counts.house < CITY.starterHouses && OWN.wood >= wood + BDEF.house.wood && wants('house');
 }
 
+/** The keep consumes only surplus once the completed defence line can hold. */
+function readyForKeep(): boolean {
+  const towers = style().keepTowers;
+  if (!counts.barracks || counts.tower < towers) return false;
+  let barracks = false;
+  let ready = 0;
+  for (const b of BLD) {
+    if (!b.alive || !b.done || b.f !== HUMAN) continue;
+    if (b.def.key === 'barracks') barracks = true;
+    if (b.def.key === 'tower') ready++;
+  }
+  return barracks && ready >= towers;
+}
 function executePlan(): boolean {
   const opening = startTown();
   if (opening !== undefined) return opening;
   if (balanceCity()) return true;
+  if (readyForKeep() && upgrade('cc')) return true;
   const plan = planOf();
   const r = walk(plan.always);
   if (r !== undefined) return r;

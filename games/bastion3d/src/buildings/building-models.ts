@@ -70,7 +70,10 @@ export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = stu
 
 const MODEL_CACHE = new Map(studyModels);
 /** Every model key: building keys, level models and the ballista turret. */
-export const MODEL_KEYS: readonly string[] = Object.keys(MODELS);
+export const MODEL_KEYS: readonly string[] = [
+  ...Object.keys(MODELS),
+  ...['cc2', 'cc3'].filter((k) => studyModels.has(k)),
+];
 /** Merged parts of model `key`, built once (shared geometry); every triplanar surface is one part (`SURF_MAT`).
  *  `build`: a recipe from outside MODELS (map landmarks), cached under its own key. */
 export function modelParts(key: string, build = MODELS[key]): ModelPart[] {

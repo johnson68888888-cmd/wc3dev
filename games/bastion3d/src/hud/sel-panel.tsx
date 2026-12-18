@@ -74,7 +74,7 @@ function Progress({ b }: { b: Building }): JSX.Element | null {
   if (job) {
     const pct = Math.floor(researchProgress(job) * 100);
     return (
-      <div class="prog" {...tipHandlers(tipOf(`${TECH_DEF[job.key].name} · ${pct}%`))}>
+      <div class="prog" {...tipHandlers(tipOf(`${job.key === 'cc' ? '主城' : TECH_DEF[job.key].name} · ${pct}%`))}>
         <i style={{ width: `${pct}%` }} />
       </div>
     );
@@ -82,12 +82,15 @@ function Progress({ b }: { b: Building }): JSX.Element | null {
   return <Queue b={b} />;
 }
 
+function buildingIcon(b: Building) {
+  return b.def.key === 'cc' && b.lv > 1 ? (b.lv === 2 ? 'cc2' : 'cc3') : b.def.key;
+}
 function BuildingPanel({ b }: { b: Building }): JSX.Element {
   const top = maxLevel(b.def.key);
   return (
     <SelCard
       managed={b.ai ? 'building' : undefined}
-      icon={b.def.key}
+      icon={buildingIcon(b)}
       level={top > 1 ? b.lv : undefined}
       name={b.f === SUPPORT_F ? `盟军 · ${b.def.name}` : b.def.name}
       kind={buildingKind(b.def)}
@@ -123,16 +126,16 @@ function buildingCell(b: Building): Cell {
     c = {
       id: b.id,
       def: b.def,
-      icon: b.def.key,
+      icon: buildingIcon(b),
       name: b.def.name,
       f: 1,
       pick: (drop) => selectBuilding(b, drop),
     };
     buildingCells.set(b, c);
   }
-  if (c.def !== b.def) {
+  if (c.def !== b.def || c.icon !== buildingIcon(b)) {
     c.def = b.def;
-    c.icon = b.def.key;
+    c.icon = buildingIcon(b);
     c.name = b.def.name;
   }
   c.f = b.hp / b.mhp;

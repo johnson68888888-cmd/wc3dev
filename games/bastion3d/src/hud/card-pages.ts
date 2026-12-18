@@ -29,7 +29,7 @@ import {
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
-import { legionCard, studies } from './armoury-card.ts';
+import { keepStudy, legionCard, studies } from './armoury-card.ts';
 import { favoriteHint, toggleFavorite } from './build-favorites.ts';
 import { type CardCmd, type CardPage, cardSlots, packCard } from './card-cmd.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
@@ -209,7 +209,7 @@ function buildingTop(b: Building, train: CardCmd[]): (CardCmd | null)[] {
 }
 
 function buildingPage(b: Building): CardPage {
-  if (b.done && b.def.key === 'cc') return studies(b, 'fort');
+  if (b.done && b.def.key === 'cc') return [keepStudy(b), ...studies(b, 'fort')];
   const n = sameKindBuildings().length;
   const many = n > 1 ? `（选中的 ${n} 座同时执行）` : '';
   const repair = repairList();

@@ -1,8 +1,10 @@
 // Research, cancellation and legion smelting on the existing barracks and command centre cards.
+
 import { legionCheck } from '../buildings/armoury.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { techCheck, techCost } from '../buildings/research.ts';
 import { finalStudy, researchAt } from '../buildings/research-state.ts';
+import { upgradeCheck, upgradeInfo } from '../buildings/upgrade.ts';
 import { type ForgeTrack, LEGION, MATS } from '../data/forge.ts';
 import {
   TECH_BONUS as B,
@@ -21,6 +23,7 @@ import { reasonKey, reasonText } from '../sim/reason.ts';
 import { report } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { pctOf } from './format.ts';
+import { hotkey } from './hotkeys.ts';
 
 export function studyEffect(key: TechKey, level: number, pick?: Branch): string {
   const a = branchLevel(level, pick, 0);
@@ -77,6 +80,30 @@ export function studies(b: Building, key: TechKey): CardCmd[] {
       run: () => report(command({ t: 'cancelResearch', id: b.id })),
     },
   ];
+}
+
+const fortIcon = (lv: number) => (lv === 1 ? 'cc' : lv === 2 ? 'cc2' : 'cc3');
+export function keepStudy(b: Building): CardCmd {
+  const j = researchAt(b.id);
+  const info = upgradeInfo(b);
+  const busy = j?.key === 'cc';
+  const poor = !!info && !busy && reasonKey(upgradeCheck(b)) === 'noRes';
+  const need = busy ? '' : !info ? '已满级' : reasonText(info.need);
+  const key = fortIcon(b.lv);
+  return {
+    act: busy ? 'cancelResearch' : 'upgrade',
+    data: { 'data-tech': 'cc' },
+    icon: key,
+    name: `主城 ${b.lv} / 3`,
+    key: busy ? '' : hotkey('upgrade'),
+    tip: busy ? '取消返还全部资源' : info ? `${info.tip}，研发 ${TECH_TIME} 秒` : '堡垒',
+    disabled: !!need || poor,
+    need,
+    poor,
+    cost: busy ? undefined : (info ?? undefined),
+    sweep: busy ? { left: j.end - G.time, total: TECH_TIME } : undefined,
+    run: () => report(command({ t: busy ? 'cancelResearch' : 'upgrade', id: b.id })),
+  };
 }
 
 function smelt(b: Building, mat: keyof typeof LEGION.batch): CardCmd {

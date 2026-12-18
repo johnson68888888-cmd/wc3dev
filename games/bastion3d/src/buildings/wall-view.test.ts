@@ -30,7 +30,13 @@ vi.mock('./building-models.ts', async () => {
 vi.mock('../fx/particles.ts', () => ({ FX: {}, R: () => 0.999, fxDust: () => {}, fxSparks: () => {} }));
 vi.mock('../weather/night-view.ts', () => ({ nightLook: () => 0 }));
 vi.mock('../render/in-view.ts', () => ({ inView: () => false }));
-vi.mock('./site-view.ts', () => ({ siteTake: () => ({}), siteGive: () => {}, siteSet: () => {}, siteFrame: () => {} }));
+vi.mock('./site-view.ts', () => ({
+  fortSite: () => false,
+  siteTake: () => ({}),
+  siteGive: () => {},
+  siteSet: () => {},
+  siteFrame: () => {},
+}));
 vi.mock('../world/site.ts', () => ({ siteUpdate: () => {}, terrUpdate: () => {} }));
 
 const THREE = await import('three/webgpu');
