@@ -1,8 +1,9 @@
 // Legacy UI: launcher vault (shards, kept gear, heirloom bring-in), talent tree, achievements, and end-screen store.
+import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey } from '../data/legacy.ts';
-import { gearName } from '../gear/gear.ts';
+import { type Gear, gearName } from '../gear/gear.ts';
 import {
   carryPick,
   dropVault,
@@ -182,6 +183,65 @@ export function AchievementPanel(): JSX.Element {
   );
 }
 
+function EndStore({ gear }: { gear: { g: Gear; slot: number }[] }): JSX.Element {
+  const vault = legacy.value.vault;
+  const full = vault.length >= LEGACY.vaultSlots;
+  const pick = useSignal(-1);
+  const replaceIdx = full ? pick.value : undefined;
+  return (
+    <div class="store">
+      {full ? (
+        <>
+          <small>
+            传承仓库已满（{vault.length}/{LEGACY.vaultSlots}），点选要替换的旧装备：
+          </small>
+          {vault.map((v, i) => (
+            <button
+              type="button"
+              class="bev"
+              key={`v-${i}`}
+              data-replace={i}
+              aria-pressed={pressed(pick.value === i)}
+              onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(v, '点击选中以替换此装备') }, e)}
+              onPointerLeave={hideTip}
+              onClick={() => {
+                pick.value = pick.value === i ? -1 : i;
+              }}
+            >
+              替换：{gearName(v)}
+            </button>
+          ))}
+          <small>再选一件本局装备存入（物品等级降到 {LEGACY.vaultLv}，下局随夜晚长回来）：</small>
+        </>
+      ) : (
+        <small>选一件装备存入传承仓库（物品等级降到 {LEGACY.vaultLv}，下局随夜晚长回来）：</small>
+      )}
+      {gear.map(({ g, slot }) => {
+        const why = storeCheck(slot, replaceIdx);
+        return (
+          <button
+            type="button"
+            class="bev"
+            key={slot}
+            data-store={slot}
+            aria-disabled={why ? 'true' : undefined}
+            onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, why) }, e)}
+            onPointerLeave={hideTip}
+            onClick={() => {
+              if (!why) {
+                hideTip();
+                storeGear(slot, replaceIdx);
+              }
+            }}
+          >
+            {gearName(g)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** End screen: shards earned, and the hero's gear to store (one per game). */
 export function EndLegacy(): JSX.Element | null {
   const end = runEnd.value;
@@ -197,34 +257,7 @@ export function EndLegacy(): JSX.Element | null {
           解锁试炼 {end.unlocked}：{trialText(end.unlocked)}
         </p>
       )}
-      {end.stored ? (
-        <p>已存入传承仓库</p>
-      ) : (
-        gear.length > 0 && (
-          <div class="store">
-            <small>选一件装备存入传承仓库（物品等级降到 {LEGACY.vaultLv}，下局随夜晚长回来）：</small>
-            {gear.map(({ g, slot }) => {
-              const why = storeCheck(slot);
-              return (
-                <button
-                  type="button"
-                  class="bev"
-                  key={slot}
-                  data-store={slot}
-                  aria-disabled={why ? 'true' : undefined}
-                  onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, why) }, e)}
-                  onPointerLeave={hideTip}
-                  onClick={() => {
-                    if (!why) storeGear(slot);
-                  }}
-                >
-                  {gearName(g)}
-                </button>
-              );
-            })}
-          </div>
-        )
-      )}
+      {end.stored ? <p>已存入传承仓库</p> : gear.length > 0 && <EndStore gear={gear} />}
     </div>
   );
 }

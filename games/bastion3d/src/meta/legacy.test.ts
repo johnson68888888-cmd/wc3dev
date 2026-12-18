@@ -141,3 +141,27 @@ test('the hero artifact can not be stored in the vault', () => {
   expect(legacy.value.vault).toEqual([]);
   expect(runEnd.value?.stored).toBe(false);
 });
+
+test('a full vault accepts a replacement index and clears carryPick if the replaced slot was picked', () => {
+  freshGame();
+  legacy.value = {
+    v: 1,
+    shards: 0,
+    vault: [bow(1), bow(2), bow(3)],
+    tree: {},
+    trial: 0,
+    codex: [],
+    paid: [],
+    ach: [],
+  };
+  carryPick.value = 1;
+  G.hero.items[0] = bow(9);
+  settleRun(false);
+  expect(storeCheck(0)).toBe('传承仓库已满');
+  expect(storeCheck(0, -1)).toBe('请先选择要替换的旧传承装备');
+  expect(storeCheck(0, 1)).toBe('');
+  storeGear(0, 1);
+  expect(legacy.value.vault.map((g) => g.heir ?? g.lv)).toEqual([1, 9, 3]);
+  expect(carryPick.value).toBe(-1);
+  expect(runEnd.value?.stored).toBe(true);
+});

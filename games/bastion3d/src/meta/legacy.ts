@@ -75,22 +75,31 @@ export function settleRun(win: boolean): void {
   for (const id of ach) toast(`成就解锁：${achName(id)}`, 'good');
 }
 
-/** Why the gear in hero slot `slot` can't go to the vault now, or ''. */
-export function storeCheck(slot: number): string {
+/** Why the gear in hero slot `slot` can't go to the vault now, or ''. Pass `replaceIdx` to swap into a full vault. */
+export function storeCheck(slot: number, replaceIdx?: number): string {
   if (!runEnd.value) return '对局结束后才能存入';
   if (runEnd.value.stored) return '每局只能存入一件';
-  if (legacy.value.vault.length >= LEGACY.vaultSlots) return '传承仓库已满';
+  const vault = legacy.value.vault;
+  if (vault.length >= LEGACY.vaultSlots) {
+    if (replaceIdx === undefined) return '传承仓库已满';
+    if (replaceIdx < 0 || replaceIdx >= vault.length) return '请先选择要替换的旧传承装备';
+  }
   const it = G.hero.items[slot];
   if (typeof it !== 'object' || !it) return '只能存入装备';
   return it.art ? '神器不能存入传承仓库' : '';
 }
 
-/** Stores the gear in hero slot `slot` as a vault heirloom. */
-export function storeGear(slot: number): void {
+/** Stores the gear in hero slot `slot` as a vault heirloom, replacing `replaceIdx` when the vault is full. */
+export function storeGear(slot: number, replaceIdx?: number): void {
   const it = G.hero.items[slot];
-  if (storeCheck(slot) || typeof it !== 'object' || !it) return;
+  if (storeCheck(slot, replaceIdx) || typeof it !== 'object' || !it) return;
+  const next = heirloom(it);
+  const old = legacy.value.vault;
+  const replacing = replaceIdx !== undefined && replaceIdx >= 0 && replaceIdx < old.length;
+  const vault = replacing ? old.map((g, i) => (i === replaceIdx ? next : g)) : [...old, next];
+  if (replacing && carryPick.value === replaceIdx) carryPick.value = -1;
   runEnd.value = { shards: runEnd.value?.shards ?? 0, stored: true, unlocked: runEnd.value?.unlocked ?? 0 };
-  saveLegacy({ ...legacy.value, vault: [...legacy.value.vault, heirloom(it)] });
+  saveLegacy({ ...legacy.value, vault });
 }
 
 /** Throws vault item i away. */
