@@ -4,7 +4,7 @@ import { techCost } from '../buildings/research.ts';
 import { researching, studyPick } from '../buildings/research-state.ts';
 import { reqMissing } from '../buildings/tech.ts';
 import { wallRun } from '../buildings/upgrade.ts';
-import { CITY, DEPUTY_STYLE, type DeputyStyle } from '../data/ai.ts';
+import { CITY, CITY_ECON, DEPUTY_STYLE, type DeputyStyle } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
 import { MAP_SIZES } from '../data/map.ts';
@@ -77,6 +77,7 @@ export function surplus(): boolean {
 /** Wood binds: too little comes in, or gold piles up over an empty woodpile (a sawmill going up will soon help). */
 export function woodStarved(): boolean {
   const w = wallet(HUMAN);
+  if (w.wood >= CITY_ECON.timberCeiling) return false;
   if (BLD.some((b) => b.alive && b.f === HUMAN && b.def.key === 'saw' && !b.done)) return false;
   return G.income[HUMAN].wood < ARMY.wood || (w.gold >= ARMY.surplus.gold && w.wood < ARMY.surplus.wood);
 }

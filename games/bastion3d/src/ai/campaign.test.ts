@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import { trainApply } from '../buildings/train.ts';
-import { CITY, DEPUTY, DEPUTY_STYLE, type DeputyStyle } from '../data/ai.ts';
+import { CITY, CITY_ECON, DEPUTY, DEPUTY_STYLE, type DeputyStyle } from '../data/ai.ts';
 import { ARMY, PHASE, QUOTAS } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
 import { TECH_MAX } from '../data/research.ts';
@@ -97,6 +97,7 @@ test('low wood income puts a saw upgrade ahead of expanding the town and upgradi
   placeBuilding('wall', 7, -7, true);
   const saw = placeBuilding('saw', 14, 6, true);
   const tower = placeBuilding('tower', -8, -8, true);
+  wallet(HUMAN).wood = CITY_ECON.timberCeiling - 1;
   G.income[HUMAN].wood = ARMY.wood - 1;
   commandArmy(a);
   decide();
@@ -126,6 +127,7 @@ test('an expensive rebuild waits for wood income even when already affordable', 
   const engine = placeBuilding('catapult', -8, -8, true);
   bDestroy(engine);
   G.time += DEPUTY.rebuildDelay;
+  wallet(HUMAN).wood = CITY_ECON.timberCeiling - 1;
   G.income[HUMAN].wood = ARMY.wood - 1;
   standingArmy();
   commandArmy(a);
@@ -173,6 +175,7 @@ test('a full town restores wood production before the automatic population house
   const a = start();
   const saw = placeBuilding('saw', 14, 6, true);
   placeBuilding('barracks', -8, -8, true);
+  wallet(HUMAN).wood = CITY_ECON.timberCeiling - 1;
   G.income[HUMAN].wood = ARMY.wood - 1;
   G.popCap[HUMAN] = popUsed(HUMAN);
   commandArmy(a);

@@ -1,5 +1,5 @@
 // Hero delegation leaves ordinary games unchanged and recomputes its orders on replay.
-// Save 89 starts with zero reserves and a timber-first opening.
+// Save 90 includes the rolling resource ledger in the simulation hash.
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { findSpot } from '../dev/test-fixtures.ts';
@@ -14,7 +14,7 @@ import { heroPilot } from './control-state.ts';
 
 test('ordinary game keeps its state hash', () => {
   replayGame(1, 5, [], 500);
-  expect(stateHash()).toBe('57392dca');
+  expect(stateHash()).toBe('061bd4e3');
 });
 
 function until(step: number): void {

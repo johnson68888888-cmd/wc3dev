@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { researching } from '../buildings/research-state.ts';
-import { CITY } from '../data/ai.ts';
+import { CITY, CITY_ECON } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { UDEF } from '../data/units.ts';
 import { UPG } from '../data/upgrades.ts';
@@ -107,6 +107,7 @@ test('starved of wood the city adds sawmills up to the army cap once the existin
   placeBuilding('tower', 8, 8, true);
   const saws = Array.from({ length: ARMY.saws - 1 }, (_, i) => placeBuilding('saw', -14 + 9 * i, -14, true));
   for (const saw of saws) saw.lv = (UPG.saw?.length ?? 0) + 1;
+  wallet(HUMAN).wood = CITY_ECON.timberCeiling - 1;
   G.income[HUMAN].wood = ARMY.wood - 1;
   standingArmy();
   commandArmy(a);

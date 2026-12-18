@@ -1,5 +1,5 @@
 // Full delegation is driven by one logged command. Keep both a checkpoint and a whole-match regression.
-// Save 89 starts with zero reserves and a timber-first opening.
+// Save 90 includes the rolling resource ledger in the simulation hash.
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { DEPUTY_STYLE } from '../data/ai.ts';
@@ -41,9 +41,9 @@ function start(seed = 5) {
 
 test('pre-L4 city and independent hero keep their seed 5 hashes at step 2400', () => {
   for (const [level, pilot, hash] of [
-    [2, false, '65d00235'],
-    [3, false, '68e31599'],
-    [3, true, '848025a8'],
+    [2, false, '9e7ba9c7'],
+    [3, false, 'c3131acf'],
+    [3, true, '6d4570a2'],
   ] as const) {
     newGame(1, 5);
     command({ t: 'deputy', level, on: true });

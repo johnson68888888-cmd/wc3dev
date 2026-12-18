@@ -1,5 +1,5 @@
 // Fire spread (fire-spread.ts): burning ground lights adjacent trees, lit trees spread and are felled, weather slows
-// Save 89 starts with zero reserves and a timber-first opening.
+// Save 90 includes the rolling resource ledger in the simulation hash.
 // it.
 import { beforeEach, expect, test } from 'vitest';
 import { FIRE } from '../data/fire.ts';
@@ -163,10 +163,10 @@ test('every map size has a cell count divisible by 4 (fire scan reads gFire as 3
  *  camp band, when the non-default rules hash began covering the horde mode, when rubble was removed, and when
  *  camp tier and refill time joined the hash. */
 const GOLD = [
-  '0/0/7/7/a60fa73d',
-  '15/3/2973072993/18421348/1ccdc2ca',
-  '23/0/2351909512/7/dba11fe6',
-  '15/1/2851089562/36120/b92e0545',
+  '0/0/7/7/9c70400c',
+  '15/3/2973072993/18421348/67eb77c3',
+  '23/0/2351909512/7/6123f97b',
+  '15/1/2851089562/36120/1f5210f8',
 ];
 
 test('burning cells at word edges, row ends and the last cells spread and fell as pinned', () => {

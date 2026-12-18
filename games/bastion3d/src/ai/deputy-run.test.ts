@@ -1,5 +1,5 @@
 // Baseline hashes of the undelegated game, deterministic restart, and no-input survival at normal difficulty.
-// Save 89 starts with zero reserves and a timber-first opening.
+// Save 90 includes the rolling resource ledger in the simulation hash.
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -23,7 +23,7 @@ test('off and L1 keep their state hashes', () => {
     newGame(1, 5);
     if (on) command({ t: 'deputy', on });
     until(2400);
-    expect(stateHash()).toBe(on ? 'd106a7ae' : 'ef663714');
+    expect(stateHash()).toBe(on ? '74a61f64' : 'b166b2f6');
   }
 });
 

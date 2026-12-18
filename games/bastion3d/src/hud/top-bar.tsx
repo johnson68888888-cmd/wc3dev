@@ -8,8 +8,9 @@ import { BLD } from '../buildings/buildings.ts';
 import { ECO_TICK, WAVE_DEF } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { FULL_SPEEDS, GAME_SPEEDS, WATCH } from '../data/settings.ts';
-import { IN_COUNT, RS, RUN } from '../meta/run-stats.ts';
+import { IN_COUNT, ledgerSpan, RS, RUN, recentFlow } from '../meta/run-stats.ts';
 import { spectating, watchToggle } from '../render/spectator.ts';
+import { siteIncome } from '../scenario/sites.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { popUsed } from '../units/units.ts';
@@ -22,31 +23,28 @@ import { fullscreenOn, toggleFullscreen } from './fullscreen.ts';
 import { openGameMenu } from './game-menu.tsx';
 import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
-import { breakdown, earnedLines, IncomeLog, incomeLines } from './income.ts';
+import { breakdown, earnedLines, type IncomeSource, incomeLines } from './income.ts';
 import { MsgLogButton } from './msg-log.tsx';
 import { pressed, SESSION, tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 import { waveTipLines } from './wave-tip.ts';
 import { WeatherBadge } from './weather-badge.tsx';
 
-const incomeLog = new IncomeLog();
-
-/** Feeds the last-minute actual of the income tip; called with the HUD refresh timer. */
-export function sampleIncome(): void {
-  incomeLog.add(G.time, RUN[RS.goldIn], RUN[RS.woodIn]);
-}
-
 /** Tip lines of the gold / wood chip: income by building kind, total, last-minute actual. */
 function incomeTip(res: 'gold' | 'wood'): string[] {
-  const sources = BLD.filter((b) => b.alive && b.done).map((b) => ({
+  const sources: IncomeSource[] = BLD.filter((b) => b.f === HUMAN && b.alive && b.done).map((b) => ({
     key: b.def.key,
     name: b.def.name,
     gold: b.st.ig ?? b.def.ig ?? 0,
     wood: (b.st.iw ?? b.def.iw ?? 0) + (b.def.key === 'saw' ? b.woodRate : 0),
   }));
+  sources.push({ key: 'site', name: '据点', ...siteIncome() });
+  const by = breakdown(sources, ECO_TICK);
+  for (const row of by.rows) row[res] *= G.rules.incomeMul;
+  by[res] = (G.income[HUMAN][res] * 60) / ECO_TICK;
   const at = res === 'gold' ? RS.goldBy : RS.woodBy;
   return [
-    ...incomeLines(breakdown(sources, ECO_TICK), res, incomeLog.last()),
+    ...incomeLines(by, res, ledgerSpan(), recentFlow(res, 'in'), recentFlow(res, 'out')),
     ...earnedLines(res, RUN.subarray(at, at + IN_COUNT)),
   ];
 }
@@ -107,7 +105,7 @@ function Resources(): JSX.Element {
       <Res
         id="c-gold"
         icon="gold"
-        label="金币（每轮收入）"
+        label={`金币 · 每 ${ECO_TICK} 秒`}
         value={Math.floor(wallet(HUMAN).gold)}
         inc={G.income[HUMAN].gold}
         flash={resFlash.gold}
@@ -116,7 +114,7 @@ function Resources(): JSX.Element {
       <Res
         id="c-wood"
         icon="wood"
-        label="木材（每轮收入）"
+        label={`木材 · 每 ${ECO_TICK} 秒`}
         value={Math.floor(wallet(HUMAN).wood)}
         inc={G.income[HUMAN].wood}
         flash={resFlash.wood}

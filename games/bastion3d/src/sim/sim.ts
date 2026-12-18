@@ -25,7 +25,7 @@ import { runeStep } from '../gear/runes.ts';
 import { setStep } from '../gear/set-step.ts';
 import { ghoulRefresh } from '../heroes/ghouls.ts';
 import { itemStep } from '../heroes/hero.ts';
-import { RUN_PERIOD, runPop, runSettle, runStepStart } from '../meta/run-stats.ts';
+import { RUN_PERIOD, runSample, runSettle, runStepStart } from '../meta/run-stats.ts';
 import { streakStep } from '../meta/tech-bonuses.ts';
 import { mapStep } from '../scenario/triggers.ts';
 import { regrowStep } from '../trees/tree-regrow.ts';
@@ -114,7 +114,7 @@ export function simStep(dt: number, runAI: typeof aiStep = aiStep): void {
   scoutStep();
   controlStep(SIM_HZ);
   ghoulRefresh(); // last: Ghoul stats follow this step's knight, as a save taken now would rebuild them
-  if (G.step % RUN_PERIOD === 0) runPop(popUsed(HUMAN));
+  if (G.step % RUN_PERIOD === 0) runSample(popUsed(HUMAN));
 }
 
 /** Starts a new game on `map` and re-applies `log` (from CMD.log) for `steps` steps. Events are dropped. */

@@ -51,7 +51,7 @@ export function senseOwn(keepGold: number, keepWood: number): void {
   OWN.houseSites = 0;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (!b.alive) continue;
+    if (!b.alive || b.f !== HUMAN) continue;
     if (!b.done && b.def.key === 'house') OWN.houseSites++;
     if (b.done && !OWN.trains) OWN.trains = trainsSoldiers(b.def.trains);
   }

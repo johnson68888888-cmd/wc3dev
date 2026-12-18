@@ -10,6 +10,7 @@ import { choosePlan, townPlans } from '../data/plan-book.ts';
 import { TECH_DEF } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
 import { G } from '../sim/game-state.ts';
+import { balanceCity, needsTimber } from './city-economy.ts';
 import {
   city,
   counts,
@@ -92,6 +93,8 @@ const heroHouse = (s: Step): boolean => heroPilot().on && wants(s.key ?? 'altar'
 /** One step: undefined to fall through, otherwise the think's result. */
 function act(s: Step): boolean | undefined {
   if (!holds(s)) return undefined;
+  if (s.key === 'saw' && (s.do === 'upgrade' || counts.saw >= CITY.saws) && !s.if?.includes('scarce') && !needsTimber())
+    return undefined;
   let r: boolean;
   switch (s.do) {
     case 'stop':
@@ -184,6 +187,7 @@ function startTown(): boolean | undefined {
 function executePlan(): boolean {
   const opening = startTown();
   if (opening !== undefined) return opening;
+  if (balanceCity()) return true;
   const plan = planOf();
   const r = walk(plan.always);
   if (r !== undefined) return r;

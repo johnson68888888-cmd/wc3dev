@@ -39,7 +39,11 @@ export const RS = {
   /** extra leak slots for custom wave counts beyond classic WAVES (waves WAVES+1..MAX_WAVES) */
   extraLeak: SRC_COUNT + 10 + QUALITY.length + WAVES + IN_COUNT * 2,
 } as const;
-const RUN_SIZE = RS.extraLeak + (MAX_WAVES - WAVES);
+export const LEDGER_START = RS.extraLeak + (MAX_WAVES - WAVES);
+export const LEDGER_SECONDS = 60;
+const columns = [RS.goldIn, RS.goldOut, RS.woodIn, RS.woodOut, RS.goldBy + IN.refund, RS.woodBy + IN.refund];
+const sampledAt = LEDGER_START + columns.length * (LEDGER_SECONDS + 1);
+const RUN_SIZE = sampledAt + 1;
 
 /** Leak counter index in RUN for wave w (0..MAX_WAVES). */
 export const leakSlot = (w: number): number => (w <= WAVES ? RS.leak + w : RS.extraLeak + (w - WAVES - 1));
@@ -129,9 +133,6 @@ export function runSettle(): void {
 export function runStepStart(): void {
   src = SRC.other;
 }
-export function runPop(used: number): void {
-  if (used > RUN[RS.peakPop]) RUN[RS.peakPop] = used;
-}
 
 /** New game (after G is reset) or a loaded one (`saved`: its counters). */
 export function runReset(saved?: Float64Array): void {
@@ -161,3 +162,26 @@ export function runScore(won: boolean): number {
 /** Letter grade of a score (data/game.ts GRADES, highest first). */
 export const gradeOf = (score: number): string =>
   (GRADES.find((g) => score >= g.min) ?? GRADES[GRADES.length - 1]).grade;
+
+/** Completed simulation seconds, including the boundary just before the last minute. */
+function row(second: number): number {
+  return LEDGER_START + (second % (LEDGER_SECONDS + 1)) * columns.length;
+}
+
+export function runSample(used: number): void {
+  if (used > RUN[RS.peakPop]) RUN[RS.peakPop] = used;
+  RUN[sampledAt] = Math.floor(G.step / RUN_PERIOD);
+  const at = row(RUN[sampledAt]);
+  for (let i = 0; i < columns.length; i++) RUN[at + i] = RUN[columns[i]];
+}
+
+export function ledgerSpan(): number {
+  return Math.min(LEDGER_SECONDS, RUN[sampledAt]);
+}
+
+export function recentFlow(res: 'gold' | 'wood', kind: 'in' | 'out' | 'refund'): number {
+  const second = RUN[sampledAt];
+  const col = res === 'gold' ? 0 : 1;
+  const i = kind === 'refund' ? 4 + col : col * 2 + Number(kind === 'out');
+  return RUN[row(second) + i] - RUN[row(second - ledgerSpan()) + i];
+}

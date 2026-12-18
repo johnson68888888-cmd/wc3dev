@@ -114,6 +114,17 @@ export const CITY = {
   priority: { plan: 10, repair: 8, city: 2, rebuild: 3, pop: 4, army: 1 },
   budget: 0.2,
 } as const;
+/** A short forecast for the next round of building and recruitment. Never a spending floor. */
+export const CITY_ECON = {
+  warmup: 30,
+  horizon: 30,
+  maxHouses: 16,
+  goldBuffer: 180,
+  woodBuffer: 80,
+  timberCeiling: 320,
+  millStep: 1,
+} as const;
+
 /** Standing targets per style. */
 export const DEPUTY_STYLE = {
   balanced: { name: '均衡守望', towers: 8, walls: 24, soldiers: 16, openingTowers: 3, barracks: 1, recruit: 'ranger' },

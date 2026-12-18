@@ -9,7 +9,7 @@ import { IN, IN_COUNT, RS, RUN, runGain, runReset, runSettle } from '../meta/run
 import { HUMAN } from '../sim/faction.ts';
 import { ecoRecalc } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
-import { ACTUAL_SPAN, breakdown, earnedLines, IncomeLog, type IncomeSource, incomeLines } from './income.ts';
+import { breakdown, earnedLines, type IncomeSource, incomeLines } from './income.ts';
 
 function liveSources(): IncomeSource[] {
   return BLD.filter((b) => b.alive && b.done).map((b) => ({
@@ -47,23 +47,13 @@ test('breakdown: sources without income make no row; richest row first', () => {
   expect(b.gold).toBe(72);
 });
 
-test('income log: actual covers the last minute only; a clock reset starts over', () => {
-  const log = new IncomeLog();
-  for (let t = 0; t <= 100; t += 10) log.add(t, t * 2, t);
-  const a = log.last();
-  expect(a.span).toBeGreaterThanOrEqual(ACTUAL_SPAN);
-  expect(a.span).toBeLessThan(ACTUAL_SPAN + 10 + 1);
-  expect(a.gold).toBe(a.span * 2);
-  log.add(3, 0, 0);
-  expect(log.last().span).toBe(0);
-});
-
 test('lines: a row per source, the total, then the actual', () => {
   const b = breakdown([{ key: 'cc', name: '营', gold: 10, wood: 0 }], ECO_TICK);
-  const lines = incomeLines(b, 'gold', { gold: 100, wood: 0, span: 60 });
-  expect(lines).toHaveLength(3);
+  const lines = incomeLines(b, 'gold', 60, 100, 120);
+  expect(lines[2]).toContain('支出 120');
+  expect(lines[3]).toContain('20');
   expect(lines[1]).toContain(`+${b.gold}`);
-  expect(incomeLines(b, 'gold', { gold: 0, wood: 0, span: 0 })[2]).toContain('统计中');
+  expect(incomeLines(b, 'gold', 0, 0, 0)[2]).toContain('统计中');
 });
 
 test('earned rows by source sum to the run goldIn / woodIn through settles', () => {

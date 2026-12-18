@@ -13,7 +13,7 @@ import { TECH_KEYS } from '../data/research.ts';
 import { isDefaultRules } from '../data/rules.ts';
 import { SKILL_KEYS } from '../data/skills.ts';
 import type { Gear } from '../gear/gear.ts';
-import { RS, RUN } from '../meta/run-stats.ts';
+import { LEDGER_START, RS, RUN, RUN_PERIOD } from '../meta/run-stats.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { rngStates } from '../sim/sim-rng.ts';
@@ -245,7 +245,8 @@ export function stateHash(): string {
   waveHash(h);
   metaHash(h);
   h.arr(RUN, RS.extraLeak);
-  if (G.rules.waves > WAVES) h.arr(RUN.subarray(RS.extraLeak));
+  if (G.rules.waves > WAVES) h.arr(RUN.subarray(RS.extraLeak, LEDGER_START));
+  if (G.step >= RUN_PERIOD) h.arr(RUN.subarray(LEDGER_START));
   for (const s of rngStates()) h.num(s);
   heroHash(h);
   factionsHash(h);
