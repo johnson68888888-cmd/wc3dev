@@ -42,6 +42,7 @@ import {
   selectedRange,
   territoryFadeStep,
 } from './place-logic.ts';
+import { RangeBand } from './range-band.ts';
 import { sawPreview, sawPreviewWood } from './sawmill.ts';
 import { buildCheck, reqMissing } from './tech.ts';
 
@@ -58,9 +59,10 @@ export const place = {
 };
 const freePlan = { gold: 0, wood: 0 };
 const RANGE = PLACE_VIEW.range;
+const band = new RangeBand(RANGE.width);
 // one-instance InstancedMesh: shares the unit selection rings' shader (no pipeline of its own)
 const rangeRing = new THREE.InstancedMesh(
-  new THREE.RingGeometry(RANGE.inner, 1, 128).rotateX(-Math.PI / 2),
+  band.geo,
   new THREE.MeshBasicMaterial({
     color: new THREE.Color(...RANGE.color),
     transparent: true,
@@ -72,6 +74,12 @@ const rangeRing = new THREE.InstancedMesh(
 rangeRing.visible = false;
 rangeRing.renderOrder = 4;
 scene.add(rangeRing);
+function showRange(x: number, z: number, r: number): void {
+  band.lay(x, z, r);
+  rangeRing.visible = true;
+  rangeRing.position.set(x, groundY(x, z) + RANGE.y, z);
+  rangeRing.scale.set(r, 1, r);
+}
 export const _gp = new V3();
 
 export function startPlace(key: BuildingKey): void {
@@ -187,11 +195,8 @@ export function placeUpdate(): void {
 function previewInfo(def: BuildingDef): void {
   const fp = place.fps[0];
   const reach = placeRange(def);
-  if (fp && reach) {
-    rangeRing.visible = true;
-    rangeRing.position.set(fp.cx, groundY(fp.cx, fp.cz) + RANGE.y, fp.cz);
-    rangeRing.scale.setScalar(reach);
-  } else rangeRing.visible = false;
+  if (fp && reach) showRange(fp.cx, fp.cz, reach);
+  else rangeRing.visible = false;
   tipTrees =
     buildMenu.value !== 'blueprint' && def.key === 'saw' && fp
       ? Math.min(sawPreview(fp.cx, fp.cz), BLD_RULES.sawTrees)
@@ -203,10 +208,8 @@ function previewInfo(def: BuildingDef): void {
 function showSelectedRange(): void {
   const b = mainBuilding();
   const r = selectedRange(b);
-  rangeRing.visible = r > 0;
-  if (!b || r <= 0) return;
-  rangeRing.position.set(b.x, groundY(b.x, b.z) + RANGE.y, b.z);
-  rangeRing.scale.setScalar(r);
+  if (b && r > 0) showRange(b.x, b.z, r);
+  else rangeRing.visible = false;
 }
 
 /** Checks each footprint (cost adds up along a dragged line or row), sets place.ok / reason and draws the ghosts. */

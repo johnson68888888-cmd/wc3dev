@@ -19,7 +19,7 @@ import { clearGroundProps, siteGroundProps, updateTufts } from './site-props.ts'
 import { zoneTexUpdate } from './zone-tex.ts';
 
 const R = MAP_LOOK.ring;
-const ringGeo = new THREE.RingGeometry(R.r0, R.r1, 40).rotateX(-Math.PI / 2);
+const ringGeo = new THREE.RingGeometry(R.r0, R.r1, 80).rotateX(-Math.PI / 2);
 // Attach all variants before warmUp. A close camera can reveal an off-screen map objective mid-battle.
 const catalog = new Map(Object.keys(LANDMARK_FINISH).map((key) => [key, modelParts(key)] as const));
 const models = new ModelInstances(catalog, { capacity: CAMP_LOOK.capacity, shadowLayer: SHADOW_LAYER });
@@ -85,7 +85,7 @@ function paint(s: Shown, k: number): void {
     R.idle[1] + (R.ours[1] - R.idle[1]) * t,
     R.idle[2] + (R.ours[2] - R.idle[2]) * t,
   );
-  m.opacity = 0.35 + 0.5 * t;
+  m.opacity = 0.42 + 0.43 * t;
 }
 
 /** Per frame: rebuilds with the map, repaints the rings, refreshes the zone tint. */

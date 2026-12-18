@@ -179,7 +179,7 @@ export const ZONE_SAY = {
 /** Landmark and zone look (scenario/site-view.ts, zone-tex.ts): capture ring radii (m) and colours, zone ground
  *  tints (rgb, how strongly it covers the ground). */
 export const MAP_LOOK = {
-  ring: { r0: 2.3, r1: 2.7, y: 0.08, idle: [0.55, 0.55, 0.55], ours: [0.3, 0.75, 1.2], cache: [1.3, 0.95, 0.35] },
+  ring: { r0: 2.375, r1: 2.44, y: 0.075, idle: [0.57, 0.53, 0.44], ours: [0.3, 0.75, 1.2], cache: [1.12, 0.73, 0.26] },
   zone: {
     swamp: [0.12, 0.15, 0.06, 0.7],
     sanctum: [1.0, 0.85, 0.45, 0.3],

@@ -18,7 +18,7 @@ export const CAMP_LOOK = {
   altarZ: -1.65,
 } as const;
 
-/** Zombie drawing, per type (walker, runner, fat). Crowd capacity of the near and far LODs (far walkers: every
+/** Zombie drawing, per type (walker, runner, fat). Non-Ultra limits for near and far LODs (far walkers: every
  * zombie); distance to the camera weighs its height by `camY`. Drawn when within `seen` m of the view; a blob shadow
  * of `blob` × body radius (gone once the corpse sinks). The health bar shows `barT` s after a hit, `barY` m up
  * (× scale), `barW` m wide. */
@@ -216,12 +216,12 @@ export const HUD = {
 export const LOBBY = { previewWait: 120, campDot: 0.02 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 25_000;
-/** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m), the thump
+/** Building placement: the range ring (width inside the reach in m, colour, opacity, y m), the thump
  *  volume when something was built, how near (px) a click must land to pick a soldier, the territory overlay's fade
  *  rate (1/s) while placing, and the longest
  *  dragged row of non-wall buildings. */
 export const PLACE_VIEW = {
-  range: { inner: 0.985, color: [1.6, 0.9, 0.3], opacity: 0.7, y: 0.07 },
+  range: { width: 0.058, color: [1.08, 0.65, 0.22], opacity: 0.62, y: 0.095 },
   /** glow gain applied to the palette's placeOk / placeBad colours (additive overlay is brighter than 1) */
   okGain: 1.5,
   badGain: 1.8,

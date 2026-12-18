@@ -1,5 +1,6 @@
 // A mesh that clings to the terrain: each vertex rides at its own height over the ground under it.
 import type * as THREE from 'three/webgpu';
+import { LAYOUT } from './grid.ts';
 import { groundY } from './heights.ts';
 
 /** Geometry in units of its horizontal scale (xz) and metres (y), re-laid where it stands. */
@@ -10,6 +11,7 @@ export class Drape {
   private x = Number.NaN;
   private z = 0;
   private r = 0;
+  private version = -1;
 
   constructor(geo: THREE.BufferGeometry) {
     this.geo = geo;
@@ -19,7 +21,8 @@ export class Drape {
 
   /** Lays it round (x, z), drawn at that point's ground height with xz scale `r`. */
   lay(x: number, z: number, r: number): void {
-    if (x === this.x && z === this.z && r === this.r) return;
+    if (x === this.x && z === this.z && r === this.r && this.version === LAYOUT.mapVer) return;
+    this.version = LAYOUT.mapVer;
     this.x = x;
     this.z = z;
     this.r = r;
