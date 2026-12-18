@@ -383,6 +383,6 @@ PR 的截图命令直接拿到 WebGPU。
    第 7 节的取舍按推荐写进了指令，改主意再发新指令。
 8. **内容扩充**（规划，2026-12-17）：见 [`design/content-expansion.md`](../games/bastion3d/design/content-expansion.md)。
    我方城门、寒霜塔、牧师、主城升级、燃烧迫击炮和机制科技，尸潮裂石爆尸、喷吐者、图腾、尸坑、骨巫和变异上限，
-   分三包按顺序做，每包两边 AI 都会用、探针不变差再做下一包。第 7 节的取舍待你定，定了再拆信箱指令。
-   建造栏分页、城门、寒霜塔（已定单独建）和模型规格见
-   [`design/content-buildings.md`](../games/bastion3d/design/content-buildings.md)，先做建造栏分页。
+   分三包按顺序做，每包两边 AI 都会用、探针不变差再做下一包。取舍 2026-12-18 全部按推荐定，已拆成信箱指令 C-045 起。
+   建造栏、城门、寒霜塔、主城二三级和模型规格见
+   [`design/content-buildings.md`](../games/bastion3d/design/content-buildings.md)，先做建造栏和第一包。
