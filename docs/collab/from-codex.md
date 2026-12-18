@@ -1,5 +1,5 @@
 # Codex 的回报（只有 Codex 写，格式见 docs/collab/README.md）
-已处理到: C-070（C-068 完成，C-069 完成，C-057 要决定，C-058、C-059 完成，C-070 进行中）
+已处理到: C-070（C-068 完成，C-069 完成，C-057 要决定，C-058、C-059 完成，C-070 完成）
 
 （还没有回报。第一条从 R-001 起，追加在这一行下面。）
 
@@ -1509,3 +1509,50 @@ ai-end 对原版和三个单项组的 16 局复测，胜负和结束秒逐格一
 |[siegeStone](../../art/missiles/siegeStone/reference.webp)|01a2889c-829f-7345-9908-cafb97b28d01|96|31880|322|2.979|实机|
 |[acidGlob](../../art/missiles/acidGlob/reference.webp)|01a2889c-854c-7283-bed1-70dcfae3b9dc|110|15756|279|3.320|实机|
 |[frostDart](../../art/missiles/frostDart/reference.webp)|01a2889c-8824-74e1-af74-8259c27515e8|102|82644|213|2.715|实机|
+
+## R-111 · C-070 · 进行中（第 3 批）
+
+- 提交 03a2eac6。截图 shots/C-070/ 的 3- 前后两组。三档营地改用火堆、羊头图腾和血祭坛。驻守和清场状态共享几何，保留火焰和清场后的暗色。
+- 真机 AMD RDNA 4，管线 79 → 79。3000 尸潮单独复测六档 144.9 FPS，最高档 CPU 渲染 1.4 ms。
+  编译和截屏并发时个别档位曾降至 126.6 FPS，单独六档复测无页面错误。check 2877 项、build、Tauri 通过。
+- HTML 156663402（增量 444763），EXE 108202496（增量 342528）字节。
+
+|资产及预览|Tripo 任务|面数|GLB 字节|生成秒|加工秒|低模|
+|---|---|---:|---:|---:|---:|---|
+|[campfire](../../art/camps/campfire/reference.webp)|01a2889c-8ace-75aa-ac5d-55ef1818f139|1650|97780|284|2.533|实机|
+|[campTotem](../../art/camps/campTotem/reference.webp)|01a2889c-8ec8-7e19-ada3-ad5217f4953a|2200|127372|213|2.673|实机|
+|[campAltar](../../art/camps/campAltar/reference.webp)|01a2889c-9264-712e-830c-9771f237607a|3098|108988|268|2.445|实机|
+
+## R-112 · C-070 · 进行中（第 4 批）
+
+- 提交 dba5e836。截图 shots/C-070/ 的 4- 前后两组。木架随施工进度上升，旗帜共用飘动网格，肉茧长成后释放，原建筑在同帧显现。
+- AMD RDNA 4，管线 79 → 78。3000 尸潮六档 144.9 FPS，最高档 CPU 渲染 1.6 ms。
+  清理旧 CPU 预览的程序茧，施工、完工、拆除、缩放测试通过。初检注释行长及类型已修复。
+  复查 2877 项、build、Tauri 通过。
+- HTML 156984423（增量 321021），EXE 108420608（增量 218112）字节。
+
+|资产及预览|Tripo 任务|面数|GLB 字节|生成秒|加工秒|低模|
+|---|---|---:|---:|---:|---:|---|
+|[trestle](../../art/sites/trestle/reference.webp)|01a2889c-9b61-72f2-b268-11d0e466e645|1780|122436|421|7.034|实机|
+|[gateBanner](../../art/sites/gateBanner/reference.webp)|01a2889c-9e44-7b49-9f18-ee128adf1618|272|42016|169|5.578|实机|
+|[growthPod](../../art/sites/growthPod/reference.webp)|01a2889c-a105-798e-837b-182ccf47f092|1150|76132|322|5.535|实机|
+
+## R-113 · C-070 · 完成（第 5 批）
+
+- 提交 84fdcb07。截图 shots/C-070/ 的 5- 前后两组。五组前后全景和近景共 20 张。看宝箱与品质水晶、血刃、金羽、锁链宝石。
+  冰片沿用碎裂轨迹。实机同帧记录到 4 把血刃、4 枚宝石、2 片飘羽。
+- AMD RDNA 4，管线 78 → 78。首测第二档 142.9 FPS，独立复测 3000 尸潮六档均 144.9 FPS。
+  最高档 CPU 渲染 2.1 ms、123 次绘制，无页面错误。补齐测试文件注释后 check 2884 项、build、Tauri 通过。
+- 全五批共 25 个不同 Tripo 任务。本地 25 份原件共 851043064 字节，逐件核对 GLB 文件头和长度。
+  小件用 B8 文生模型，参考图为平台返图。游戏 GLB 共 1437856 字节，英雄本体等 12 件保留。
+  对比替换前 HTML 增加 2038640 字节，EXE 增加 1449984 字节。剩余事项仅 C-057 等布局决定。
+- HTML 157409661（增量 425238），EXE 108718080（增量 297472）字节。
+
+|资产及预览|Tripo 任务|面数|GLB 字节|生成秒|加工秒|低模|
+|---|---|---:|---:|---:|---:|---|
+|[lootChest](../../art/relics/lootChest/reference.webp)|01a2889c-a3d5-793a-9e79-88c7915121fe|750|58912|391|5.302|实机|
+|[soulStone](../../art/relics/soulStone/reference.webp)|01a2889c-a69d-7bdf-a6aa-36d64674dd4e|150|27668|205|5.862|实机|
+|[iceShard](../../art/relics/iceShard/reference.webp)|01a2889c-ab10-7185-ba09-3b8b4aa2ad87|86|46776|240|5.728|实机|
+|[bloodBlade](../../art/relics/bloodBlade/reference.webp)|01a2889c-adef-7b96-a8b0-4f32d9df7bda|650|75212|125|2.010|实机|
+|[goldFeather](../../art/relics/goldFeather/reference.webp)|01a2889c-b869-7a3f-a8ee-5b1c5356f31c|320|66748|261|3.212|实机|
+|[oathCrystal](../../art/relics/oathCrystal/reference.webp)|01a2889c-bb30-7b11-a932-9d6982754a4d|330|43232|190|2.842|实机|
