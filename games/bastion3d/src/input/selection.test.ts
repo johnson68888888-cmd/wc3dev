@@ -19,6 +19,7 @@ import {
   selCenter,
   selClear,
   selPrune,
+  setSubgroup,
   subCycle,
   subKeys,
 } from './selection.ts';
@@ -177,6 +178,17 @@ describe('active subgroup (Tab)', () => {
     expect(mainBuilding()).toBe(x);
     subCycle(1);
     expect([mainBuilding(), sameKindBuildings()]).toEqual([y, [y]]);
+  });
+
+  test('setSubgroup switches directly to any selected kind without dropping others', () => {
+    select(a1, b1, c1);
+    expect(activeKey()).toBe('a');
+    expect(setSubgroup('c')).toBe(true);
+    expect([activeKey(), sel.units.size]).toEqual(['c', 3]);
+    expect(setSubgroup('c')).toBe(false);
+    expect(setSubgroup('missing')).toBe(false);
+    expect(setSubgroup('b')).toBe(true);
+    expect([activeKey(), sel.units.size]).toEqual(['b', 3]);
   });
 });
 

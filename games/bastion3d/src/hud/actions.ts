@@ -16,7 +16,7 @@ import { HUD } from '../data/view.ts';
 import { fxMarker } from '../fx/order-marker.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { selectNone } from '../input/picking.ts';
-import { groupRecall, groupStore, sameKindBuildings, sel, subCycle } from '../input/selection.ts';
+import { groupRecall, groupStore, sameKindBuildings, sel, setSubgroup, subCycle } from '../input/selection.ts';
 import { armySoldiers, doubleTap, nextIdle } from '../input/selection-quick.ts';
 import { camFocus } from '../render/camera.ts';
 import { canvas } from '../render/render.ts';
@@ -219,6 +219,10 @@ export function selectKind(def: UnitDef | BuildingDef): void {
   for (const b of sel.bs) if (b.def !== def) sel.bs.delete(b);
   refresh();
 }
+/** Switches the active subgroup to one kind without dropping the rest of the selection. */
+export const focusKind = (def: UnitDef | BuildingDef): void => {
+  if (setSubgroup(def.key)) refresh();
+};
 
 /** Grid click on one selected building: keep only it, or (`drop`) take it out of the selection. */
 export function selectBuilding(b: Building, drop: boolean): void {

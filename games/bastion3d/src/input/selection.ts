@@ -136,6 +136,14 @@ export function subCycle(dir: 1 | -1): boolean {
   return true;
 }
 
+/** Kind tab click: makes `key` the active subgroup while keeping every selected unit or building. */
+export function setSubgroup(key: string): boolean {
+  const keys = subKeys();
+  if (!keys.includes(key) || activeKey() === key) return false;
+  sub.key = key;
+  return true;
+}
+
 /** Whether a soldier or building of this kind belongs to the active subgroup. */
 export const inSubgroup = (def: { key: string }): boolean => activeKey() === def.key;
 

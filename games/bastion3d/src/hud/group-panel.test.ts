@@ -15,7 +15,12 @@ vi.mock('./icons/icon.tsx', () => ({
   },
 }));
 
-vi.mock('./actions.ts', () => ({ selectKind: () => {}, selectUnit: () => {}, focusGame: () => {} }));
+vi.mock('./actions.ts', () => ({
+  focusKind: () => {},
+  selectKind: () => {},
+  selectUnit: () => {},
+  focusGame: () => {},
+}));
 vi.mock('./garrison-actions.ts', () => ({ unloadOne: () => {}, unloadAll: () => {} }));
 vi.mock('./hero-panel.tsx', () => ({ HeroPanel: () => null }));
 vi.mock('../render/camera.ts', () => ({ input: { pointer: {} } }));

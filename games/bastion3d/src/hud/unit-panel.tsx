@@ -20,7 +20,7 @@ import { regenBreakdown } from '../units/stat-breakdown.ts';
 import type { Soldier } from '../units/units.ts';
 import { zombiePower } from '../zombies/zombie-breakdown.ts';
 import { Z } from '../zombies/zombies.ts';
-import { selectKind, selectUnit } from './actions.ts';
+import { focusKind, selectKind, selectUnit } from './actions.ts';
 import { ControlBadge, ControlButton } from './control-ui.tsx';
 import { HeroPanel } from './hero-panel.tsx';
 import { groupKey } from './hotkeys.ts';
@@ -164,14 +164,20 @@ export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[]
   const g = selGroup();
   const lead = p.cells.find((c) => c.def.key === key);
   const kinds: JSX.Element[] = [];
+  const multi = kindCount.size > 1;
   for (const [d, k] of kindCount)
     kinds.push(
       <Act
         key={d.key}
         act="kind"
-        class={d.key === key && kindCount.size > 1 ? 'tab chosen' : 'tab'}
-        {...tipHandlers(tipOf(d.name))}
-        onClick={() => selectKind(d)}
+        class={d.key === key && multi ? 'tab chosen' : 'tab'}
+        {...tipHandlers(
+          tipOf(d.name, undefined, multi ? () => ['点击：切换子组（保留全部）', 'Ctrl 点击：只保留此类'] : undefined),
+        )}
+        onClick={(e) => {
+          if (e.ctrlKey || e.metaKey) selectKind(d);
+          else focusKind(d);
+        }}
       >
         <span class="hud-name">{d.name}</span> <span class="num">{k}</span>
       </Act>,
