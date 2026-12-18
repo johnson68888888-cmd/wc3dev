@@ -15,6 +15,70 @@ import { Icon } from './icons/icon.tsx';
 import { refresh, tick } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
+function entryTip(right: boolean, ink: boolean): () => string[] {
+  return () => [
+    !right && ink
+      ? '已揭晓候选词条，请先点击「替换」或「保留」'
+      : right
+        ? '选中后点击「替换」写入装备'
+        : '选择要重铸的副词条',
+  ];
+}
+
+function InscribeFoot({
+  ink,
+  at,
+  pick,
+  g,
+  reason,
+  label,
+  commit,
+}: {
+  ink: Gear['ink'];
+  at: number;
+  pick: number;
+  g: Gear;
+  reason: string;
+  label: (a: Affix) => string;
+  commit: (choice?: number) => void;
+}): JSX.Element {
+  if (ink) {
+    return (
+      <>
+        <div class="anvil-flow">
+          <del>{label(g.aff[at])}</del>→<ins>{label(ink.choices[pick])}</ins>
+        </div>
+        <div class="anvil-row">
+          <small>已支付</small>
+          <button type="button" data-keep-ink="" onClick={() => commit(-1)}>
+            保留
+          </button>
+          <button type="button" data-apply-ink="" onClick={() => commit(pick)}>
+            替换
+          </button>
+        </div>
+      </>
+    );
+  }
+  const tip = () => [reason ? reasonText(reason) : '随机揭晓三条，可保留原词条。保留不退石。'];
+  return (
+    <div class="anvil-row">
+      <small>揭晓即扣费</small>
+      <button
+        type="button"
+        data-roll=""
+        aria-disabled={reason ? 'true' : undefined}
+        onClick={() => {
+          if (!reason) commit();
+        }}
+        {...tipHandlers(tipOf('铭刻', undefined, tip))}
+      >
+        {reason ? reasonText(reason) : '揭晓'}
+      </button>
+    </div>
+  );
+}
+
 export function Inscribe({ g, slot }: { g: Gear; slot: number }): JSX.Element {
   tick.value;
   const [index, select] = useState(g.ink?.index ?? 1);
@@ -24,16 +88,21 @@ export function Inscribe({ g, slot }: { g: Gear; slot: number }): JSX.Element {
   const reason = ink ? '' : rerollCheck(slot, at);
   const label = (a: Affix) => affixText(a.k, effectiveValue(g, a, at));
   const entry = (a: Affix, i: number, right: boolean) => {
-    const on = right ? i === pick : i === at;
+    const locked = !right && !!ink;
     return (
       <button
         type="button"
         key={i}
         class="bev"
         data-inscribe={right ? 'new' : 'old'}
-        aria-pressed={on}
-        disabled={!right && !!ink}
-        onClick={() => (right ? choose(i) : select(i))}
+        aria-pressed={right ? i === pick : i === at}
+        aria-disabled={locked ? 'true' : undefined}
+        onClick={() => {
+          if (locked) return;
+          if (right) choose(i);
+          else select(i);
+        }}
+        {...tipHandlers(tipOf(right ? '候选词条' : '原副词条', undefined, entryTip(right, !!ink)))}
       >
         {label(a)}
         <small>{a.t ? `T${finalTier(g, a)}` : ''}</small>
@@ -60,35 +129,7 @@ export function Inscribe({ g, slot }: { g: Gear; slot: number }): JSX.Element {
           {ink ? ink.choices.map((a, i) => entry(a, i, true)) : <Mat id="dust" n={REROLL.cost.dust} />}
         </fieldset>
       </div>
-      {ink ? (
-        <>
-          <div class="anvil-flow">
-            <del>{label(g.aff[at])}</del>→<ins>{label(ink.choices[pick])}</ins>
-          </div>
-          <div class="anvil-row">
-            <small>已支付</small>
-            <button type="button" data-keep-ink="" onClick={() => commit(-1)}>
-              保留
-            </button>
-            <button type="button" data-apply-ink="" onClick={() => commit(pick)}>
-              替换
-            </button>
-          </div>
-        </>
-      ) : (
-        <div class="anvil-row">
-          <small>揭晓即扣费</small>
-          <button
-            type="button"
-            data-roll=""
-            disabled={!!reason}
-            onClick={() => commit()}
-            {...tipHandlers(tipOf('铭刻', undefined, () => ['随机揭晓三条，可保留原词条。保留不退石。']))}
-          >
-            {reason ? reasonText(reason) : '揭晓'}
-          </button>
-        </div>
-      )}
+      <InscribeFoot ink={ink} at={at} pick={pick} g={g} reason={reason} label={label} commit={commit} />
     </>
   );
 }

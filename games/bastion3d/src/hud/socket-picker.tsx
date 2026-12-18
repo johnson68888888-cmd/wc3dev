@@ -10,6 +10,7 @@ import { G } from '../sim/game-state.ts';
 import { report } from './actions.ts';
 import { Icon } from './icons/icon.tsx';
 import { tick } from './state.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 export function SocketPicker({ slot, g }: { slot: number; g: Gear }): JSX.Element {
   const [hole, setHole] = useState(0);
   tick.value;
@@ -40,12 +41,28 @@ export function SocketPicker({ slot, g }: { slot: number; g: Gear }): JSX.Elemen
             </button>
           )}
           <small>{stock.length ? '库存 · 点击镶嵌，替换时退回原宝石' : '库存没有宝石'}</small>
-          {stock.map((k) => (
-            <button type="button" key={k} data-jewel={k} disabled={current === k} onClick={() => choose(k)}>
-              <Icon name={`mat:${k}`} />
-              {jewelText(g, k)} ×{G.mats[k]}
-            </button>
-          ))}
+          {stock.map((k) => {
+            const same = current === k;
+            return (
+              <button
+                type="button"
+                key={k}
+                data-jewel={k}
+                aria-disabled={same ? 'true' : undefined}
+                onClick={() => {
+                  if (!same) choose(k);
+                }}
+                {...tipHandlers(
+                  tipOf(MATS[k], undefined, () => [
+                    same ? '当前宝石孔已镶嵌此宝石' : `${jewelText(g, k)} · 点击镶嵌（替换免费退回原宝石）`,
+                  ]),
+                )}
+              >
+                <Icon name={`mat:${k}`} />
+                {jewelText(g, k)} ×{G.mats[k]}
+              </button>
+            );
+          })}
         </>
       )}
     </>

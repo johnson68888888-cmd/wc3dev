@@ -12,6 +12,31 @@ import { report } from './actions.ts';
 import { advice, betterCount, spares } from './ready-actions.ts';
 import { wearBetter } from './slot-quick.ts';
 import { tick } from './state.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
+
+function ReadyBtn(p: {
+  title: string;
+  sub: string;
+  tip: string;
+  off?: boolean;
+  attr?: Record<string, string>;
+  onClick: () => void;
+}): JSX.Element {
+  return (
+    <button
+      type="button"
+      {...p.attr}
+      aria-disabled={p.off ? 'true' : undefined}
+      onClick={() => {
+        if (!p.off) p.onClick();
+      }}
+      {...tipHandlers(tipOf(p.title, undefined, () => [p.tip]))}
+    >
+      {p.title}
+      <small>{p.sub}</small>
+    </button>
+  );
+}
 
 function ReadyRow(): JSX.Element {
   tick.value;
@@ -30,24 +55,48 @@ function ReadyRow(): JSX.Element {
   const upgrade = () => {
     if (advice() === up) report(command({ t: 'gearUp', slot: up }));
   };
+  const upSub = up < 0 ? '暂无可强化部位' : `${SLOT_NAME[GEAR_SLOTS[up]]} +1 · ${UPGRADE.cost[track()[up]].scrap} 精铁`;
   return (
     <aside class="workshop ready-row">
       <strong>整备</strong>
-      <button type="button" onClick={wearBetter} disabled={!n}>
-        换上更好的<small>{n} 件可提升 · 旧装入包</small>
-      </button>
-      <button type="button" data-spares="" onClick={melt} disabled={!slots.length}>
-        分解多余<small>{slots.length} 件无提升蓝装及以下</small>
-      </button>
-      <button type="button" data-advice="" onClick={upgrade} disabled={up < 0}>
-        强化建议
-        <small>
-          {up < 0 ? '暂无可强化部位' : `${SLOT_NAME[GEAR_SLOTS[up]]} +1 · ${UPGRADE.cost[track()[up]].scrap} 精铁`}
-        </small>
-      </button>
-      <button type="button" data-gain="" onClick={() => report(command({ t: 'sortBag', gain: true }))}>
-        按提升排序<small>高 → 低</small>
-      </button>
+      <ReadyBtn
+        title="换上更好的"
+        sub={`${n} 件可提升 · 旧装入包`}
+        off={!n}
+        tip={n ? `换上背包中 ${n} 件战力更高的装备，旧装放入背包` : '背包里没有比身上战力更高的装备'}
+        onClick={wearBetter}
+      />
+      <ReadyBtn
+        title="分解多余"
+        sub={`${slots.length} 件无提升蓝装及以下`}
+        attr={{ 'data-spares': '' }}
+        off={!slots.length}
+        tip={
+          slots.length
+            ? `分解 ${slots.length} 件无提升的蓝装及以下装备（保护锁定、铭刻中与特殊装备）`
+            : '背包里没有可分解的多余蓝装及以下装备'
+        }
+        onClick={melt}
+      />
+      <ReadyBtn
+        title="强化建议"
+        sub={upSub}
+        attr={{ 'data-advice': '' }}
+        off={up < 0}
+        tip={
+          up < 0
+            ? '精铁不足或所有穿戴部位均已满级'
+            : `将${SLOT_NAME[GEAR_SLOTS[up]]}强化 +1，消耗 ${UPGRADE.cost[track()[up]].scrap} 精铁`
+        }
+        onClick={upgrade}
+      />
+      <ReadyBtn
+        title="按提升排序"
+        sub="高 → 低"
+        attr={{ 'data-gain': '' }}
+        tip="按相对当前穿戴的战力提升从高到低整理背包"
+        onClick={() => report(command({ t: 'sortBag', gain: true }))}
+      />
     </aside>
   );
 }

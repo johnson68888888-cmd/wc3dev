@@ -32,8 +32,9 @@
     color: var(--bone-dim);
     margin-top: 3px;
   }
-  & button:disabled {
+  & button:is(:disabled, [aria-disabled="true"]) {
     opacity: 0.62;
+    cursor: default;
   }
 }
 .slot .upgrade-arrow {

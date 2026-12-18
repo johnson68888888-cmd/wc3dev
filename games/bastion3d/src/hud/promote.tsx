@@ -116,6 +116,44 @@ function blocked(g: Gear): boolean {
 function activeDonor(item: Gear | null): Gear | undefined {
   return item && G.hero.items.includes(item) && canOffer(item) ? item : undefined;
 }
+function promoteTip(offer: boolean, cost: number, lack: boolean, noLeg: boolean): string {
+  if (lack) return `需要 ${cost} 颗升品石，当前仅有 ${G.mats.essence} 颗`;
+  if (noLeg) return offer ? '请先选择一件未锁定的橙装作为祭品' : '请先选择一项传奇效果';
+  return offer ? '消耗选中的橙装祭品转移传奇效果并升品' : `消耗 ${cost} 颗升品石提升装备品质`;
+}
+function PromoteConfirm({
+  cost,
+  offer,
+  needLeg,
+  confirm,
+}: {
+  cost: number;
+  offer: boolean;
+  needLeg: boolean;
+  confirm: () => void;
+}): JSX.Element {
+  const lack = G.mats.essence < cost;
+  const off = lack || needLeg;
+  const title = offer ? '确认献祭' : '确认升品';
+  const tip = () => [promoteTip(offer, cost, lack, needLeg)];
+  return (
+    <div class="anvil-row">
+      <Mat id="essence" n={cost} />
+      <button
+        type="button"
+        data-rise=""
+        data-sacrifice={offer ? '' : undefined}
+        onClick={() => {
+          if (!off) confirm();
+        }}
+        aria-disabled={off ? 'true' : undefined}
+        {...tipHandlers(tipOf(title, undefined, tip))}
+      >
+        {lack ? '升品石不足' : title}
+      </button>
+    </div>
+  );
+}
 export function Promote({ slot, g, close }: Props): JSX.Element {
   tick.value;
   const pool = candidates(g);
@@ -124,37 +162,26 @@ export function Promote({ slot, g, close }: Props): JSX.Element {
   const cost = PROMOTE[g.q];
   const orange = g.q === Q.purple;
   if (blocked(g)) return <small>{g.ink ? '请先完成铭刻' : '仅限普通蓝装、紫装'}</small>;
-  const donor = path === 'offer' ? activeDonor(item) : undefined;
-  const legend = orange ? (path === 'offer' ? donor?.leg : path) : undefined;
-
-  const confirm = () => perform({ slot, g, close }, legend, donor);
   const offer = path === 'offer';
+  const donor = offer ? activeDonor(item) : undefined;
+  const legend = orange ? (offer ? donor?.leg : path) : undefined;
+  const donors = G.hero.items.filter((x): x is Gear => !!x && typeof x === 'object' && canOffer(x));
   return (
     <>
       <Result g={g} legend={legend} />
       {orange &&
         (offer
-          ? offerings(
-              G.hero.items.filter((x): x is Gear => !!x && typeof x === 'object' && canOffer(x)),
-              donor,
-              (x) => {
-                choose(x);
-                if (!x) pick(pool[0]);
-              },
-            )
+          ? offerings(donors, donor, (x) => {
+              choose(x);
+              if (!x) pick(pool[0]);
+            })
           : routes(pool, legend, pick, () => pick('offer')))}
-      <div class="anvil-row">
-        <Mat id="essence" n={cost} />
-        <button
-          type="button"
-          data-rise=""
-          data-sacrifice={offer ? '' : undefined}
-          onClick={confirm}
-          disabled={G.mats.essence < cost || (orange && !legend)}
-        >
-          {G.mats.essence < cost ? '升品石不足' : offer ? '确认献祭' : '确认升品'}
-        </button>
-      </div>
+      <PromoteConfirm
+        cost={cost}
+        offer={offer}
+        needLeg={orange && !legend}
+        confirm={() => perform({ slot, g, close }, legend, donor)}
+      />
     </>
   );
 }

@@ -153,7 +153,7 @@ export async function hovers(page: Page, screen: string, cs: readonly Ctl[]): Pr
     const mode = await el.evaluate(
       (e) => {
         const dis = (e as HTMLButtonElement).disabled || e.getAttribute('aria-disabled') === 'true';
-        if (dis) return (e as HTMLButtonElement).disabled && e.closest('#inv') ? 'skip' : 'disabled';
+        if (dis) return 'disabled';
         const skip =
           e.matches('[aria-pressed="true"], [aria-selected="true"], .chosen') ||
           e.tagName === 'SELECT' ||

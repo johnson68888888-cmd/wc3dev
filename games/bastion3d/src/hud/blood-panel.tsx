@@ -8,15 +8,21 @@ import { reasonText } from '../sim/reason.ts';
 import { report } from './actions.ts';
 import { bloodLabel } from './gear-text.ts';
 import { tick } from './state.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 export function BloodPanel({ g, slot, close }: { g: Gear; slot: number; close: () => void }): JSX.Element {
   tick.value;
   const wash = g.blood === 'wither' || g.blood === 'wound';
   const block = bloodCheck(slot, wash);
   const act = () => {
+    if (block) return;
     const err = command({ t: 'blood', slot, wash });
     report(err);
     if (!err) close();
   };
+  const why = block ? (g.blood && !wash ? '此装备已血铸' : reasonText(block)) : '';
+  const tip = tipOf(wash ? '洗去反噬' : '确认血铸', undefined, () => [
+    why || (wash ? '消耗 3 颗铭刻石洗去反噬，保留增生词条' : '消耗 1 颗升品石进行血铸'),
+  ]);
   return (
     <aside class="workshop">
       <strong>血铸 · {gearName(g)}</strong>
@@ -34,8 +40,14 @@ export function BloodPanel({ g, slot, close }: { g: Gear; slot: number; close: (
           <small>花 3 颗铭刻石可洗去反噬，保留增生。</small>
         </>
       )}
-      {block && <small>{g.blood && !wash ? '此装备已血铸' : reasonText(block)}</small>}
-      <button type="button" data-blood-confirm="" disabled={!!block} onClick={act}>
+      {block && <small>{why}</small>}
+      <button
+        type="button"
+        data-blood-confirm=""
+        aria-disabled={block ? 'true' : undefined}
+        onClick={act}
+        {...tipHandlers(tip)}
+      >
         {wash ? '洗去反噬 · 3 颗铭刻石' : '确认血铸 · 1 颗升品石'}
       </button>
     </aside>

@@ -80,8 +80,11 @@ export function renderForgeBar(): JSX.Element {
             class="bev"
             data-forge={k}
             aria-pressed={on === k}
-            disabled={!!block && on !== k}
-            onClick={() => pickForge(k)}
+            aria-disabled={block && on !== k ? 'true' : undefined}
+            onClick={() => {
+              if (block && on !== k) return;
+              pickForge(k);
+            }}
             {...tipHandlers(tipOf(FORGE_NAME[k], undefined, lines))}
           >
             {FORGE_NAME[k]}
@@ -110,8 +113,10 @@ export function renderBagSalvage(): JSX.Element {
         type="button"
         class="sort"
         data-salvage-bag=""
-        disabled={!!block}
-        onClick={salvageBag}
+        aria-disabled={block ? 'true' : undefined}
+        onClick={() => {
+          if (!block) salvageBag();
+        }}
         {...tipHandlers(tipOf('一键分解', undefined, lines))}
       >
         一键分解

@@ -268,7 +268,7 @@
     filter: brightness(1.35);
   }
 }
-.bag-head .sort:disabled {
+.bag-head .sort:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.42;
   cursor: default;
 }
