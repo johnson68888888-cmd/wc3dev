@@ -10,7 +10,7 @@ describe('Flames', () => {
   it('draws the flames pushed since the last end, facing the eye', () => {
     const f = new Flames(uniform(0), 2, 1, 2);
     f.push(1, 2, 3, 0.5, 7, eye);
-    f.push(4, 0, 0, 1, 9, eye);
+    f.push(4, 0, 0, 1, 9, eye, 0.3);
     f.push(9, 9, 9, 1, 1, eye);
     f.end();
     expect(f.mesh.count).toBe(2);
@@ -21,6 +21,8 @@ describe('Flames', () => {
     expect(p.length()).toBeCloseTo(0.5);
     expect(p.x).toBeCloseTo((0.5 * (0 - 1)) / Math.hypot(1, 7));
     expect(f.mesh.geometry.getAttribute('aSeed').getX(1)).toBe(9);
+    expect(f.mesh.geometry.getAttribute('aSeed').getY(0)).toBe(1);
+    expect(f.mesh.geometry.getAttribute('aSeed').getY(1)).toBeCloseTo(0.3);
     f.end();
     expect(f.mesh.count).toBe(0);
   });

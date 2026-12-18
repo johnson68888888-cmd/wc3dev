@@ -20,6 +20,8 @@ export interface Flame {
   anchor: THREE.Object3D;
   /** Lights the ground (light-pool.ts); gets a pool light when it is among the nearest lit flames. */
   lit: boolean;
+  /** Half-width in metres for broad hearths sharing a single light and ember stream. */
+  spread?: number;
   s: number;
   seed: number;
   /** Set by removeFlame / release (dispose event): dropped on the next stepFlames. */
@@ -192,11 +194,15 @@ export function stepFlames(): void {
     const y = wpos[w * 3 + 1];
     const z = wpos[w * 3 + 2];
     _wp.set(x, y, z);
-    batch.push(x, y, z, f.s, f.seed, cam);
+    batch.push(x, y, z, f.s, f.seed, cam, f.spread ? 0.31 : 1);
     embers(f.s);
     if (f.lit) {
       const d = (x - cam.x) ** 2 + (y - cam.y) ** 2 + (z - cam.z) ** 2;
       consider(w, d);
+      if (f.spread && d < FLAMES.hearthRange ** 2) {
+        batch.push(x - f.spread, y, z + f.spread * 0.36, f.s * 0.61, f.seed + 1.1, cam, 0.04);
+        batch.push(x + f.spread, y, z - f.spread * 0.36, f.s * 0.73, f.seed + 3.2, cam, 0.08);
+      }
     }
     w++;
   }

@@ -4,6 +4,7 @@ import type { ModelPart } from '@wc3dev/render';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
+import { BASINS, type BasinKey, PIT_RIM } from '../data/building-flow.ts';
 import type { StudyKey as BuildingKey } from '../data/building-study.ts';
 import {
   BUILDING_ASSETS,
@@ -49,8 +50,19 @@ function isUpgrade(model: string): model is 'cc2' | 'cc3' {
   return model === 'cc2' || model === 'cc3';
 }
 
+// The authored blood surface sits below the terrain. Lift its centre and blend back underneath the anchored ribs.
+export function seatPit(geo: THREE.BufferGeometry): void {
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const r = Math.hypot(pos.getX(i), pos.getZ(i));
+    const y = pos.getY(i);
+    const blend = 1 - THREE.MathUtils.smoothstep(r, PIT_RIM.inner, PIT_RIM.outer);
+    pos.setY(i, y + blend * Math.max(0, BASINS.pit.height - y) * 0.97);
+  }
+}
 function component(model: string, mesh: THREE.Mesh, lod: ReturnType<typeof decodeLevels>) {
   const geo = geometry(mesh);
+  if (model === 'pit') seatPit(geo);
   if (model === 'gate') arch(geo);
   if (model === 'cc') geo.scale(CITY_SCALE, CITY_SCALE, CITY_SCALE);
   return isUpgrade(model) ? cityPart(model, geo, lod) : buildingGeometry(geo, lod);
@@ -60,6 +72,15 @@ function finishKey(model: string): BuildingKey {
   if (model === 'house2') return 'house';
   if (model === 'catapult2') return 'catapult';
   return LANDMARK_FINISH[model as keyof typeof LANDMARK_FINISH] ?? (model as BuildingKey);
+}
+function finishModel(
+  model: string,
+  key: BuildingKey,
+  source: THREE.MeshStandardMaterial,
+  level = model === 'catapult2' ? 1 : 0,
+) {
+  const basin = Object.hasOwn(BASINS, model) ? (model as BasinKey) : undefined;
+  return buildingFinish(key, source, level, model === 'tuft', basin);
 }
 async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
   const assets = import.meta.glob<string>('../assets/buildings/*.glb', {
@@ -89,7 +110,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
       const mesh = root.getObjectByProperty('isMesh', true);
       if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial))
         throw new Error(`Bad model ${key}`);
-      const mat = buildingFinish(key, mesh.material, model === 'catapult2' ? 1 : 0, model === 'tuft');
+      const mat = finishModel(model, key, mesh.material);
       const full = component(model, mesh, lod);
       const { geo } = full;
       let fixed = full;
@@ -102,7 +123,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
       models.set(model, [{ ...fixed, mat }]);
       if (site || key === 'cc' || key === 'catapult' || key === 'house') return;
       for (const [i, row] of (UPG[key] ?? []).entries())
-        models.set(row.model, [{ ...fixed, mat: buildingFinish(key, mesh.material, i + 1) }]);
+        models.set(row.model, [{ ...fixed, mat: finishModel(model, key, mesh.material, i + 1) }]);
     }),
   );
   assembleCity(models);

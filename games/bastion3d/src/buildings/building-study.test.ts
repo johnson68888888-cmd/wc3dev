@@ -2,8 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { BASINS, FOUNTAIN, STUDY_GEMS } from '../data/building-flow.ts';
+import { BASINS, FOUNTAIN, SHRINE_FALL, STUDY_GEMS } from '../data/building-flow.ts';
 import {
   BUILDING_SURFACES,
   type StudyKey as BuildingKey,
@@ -13,6 +14,8 @@ import {
   STUDY_SPARKS,
 } from '../data/building-study.ts';
 import { BDEF } from '../data/buildings.ts';
+import { CAMP_LIGHTS, LANDMARK_LIGHTS } from '../data/landmark-fx.ts';
+import { seatPit } from './building-glb.ts';
 import { decodeLevels } from './building-lod.ts';
 
 const triangles = {
@@ -57,7 +60,8 @@ test('the study includes both factions and every footprint', () => {
 test('the preview fits its lights and motes into one batch with separate altar sources', () => {
   expect(STUDY_LIGHTS.altar?.filter((e) => e[7] > 0)).toHaveLength(2);
   let count = 0;
-  for (const emitters of Object.values(STUDY_LIGHTS)) for (const emitter of emitters) count += 1 + emitter[7];
+  for (const emitters of [...Object.values(STUDY_LIGHTS), ...Object.values(LANDMARK_LIGHTS), ...CAMP_LIGHTS])
+    for (const emitter of emitters) count += 1 + emitter[7];
   expect(count).toBeLessThanOrEqual(STUDY_SPARKS.capacity);
 });
 test('splash and vortex start at the measured water centres and stay within their rims', () => {
@@ -68,6 +72,22 @@ test('splash and vortex start at the measured water centres and stay within thei
     expect(e?.[5]).toBeLessThan(basin.radius);
   }
   expect(BASINS.well.height + FOUNTAIN.spray).toBeLessThan(FOUNTAIN.lip);
+});
+test('the shrine spray lands within the moving surface, below the lip', () => {
+  const [x, y, z, , , r, h, , kind] = LANDMARK_LIGHTS.shrine[0];
+  expect(kind).toBe('spray');
+  expect([x, z]).toEqual(BASINS.shrine.centre);
+  expect(y).toBeGreaterThanOrEqual(BASINS.shrine.height);
+  expect(y + h).toBeLessThan(SHRINE_FALL.lip);
+  expect(r).toBeLessThan(BASINS.shrine.radius);
+});
+test('blood clears the terrain while the pit rim and raised ribs stay seated', () => {
+  const pos = new Float32BufferAttribute([0, -0.19, 0, 1, -0.11, 0, 0.3, 0.4, 0], 3);
+  seatPit(new BufferGeometry().setAttribute('position', pos));
+  expect(pos.getY(0)).toBeGreaterThan(0);
+  expect(pos.getY(0)).toBeCloseTo(BASINS.pit.height, 1);
+  expect(pos.getY(1)).toBeCloseTo(-0.11);
+  expect(pos.getY(2)).toBeCloseTo(0.4);
 });
 test('crystal halo is in front of its facet and camera presets point at placed buildings', () => {
   const glow = STUDY_LIGHTS.ballista?.[0];

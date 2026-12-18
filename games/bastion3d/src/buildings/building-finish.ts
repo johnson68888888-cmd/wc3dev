@@ -24,6 +24,7 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import type { BasinKey } from '../data/building-flow.ts';
 import type { StudyKey as BuildingKey } from '../data/building-study.ts';
 import { BUILDING_SURFACES, CITY_SCALE, STUDY_FINISH as F } from '../data/building-study.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
@@ -230,6 +231,7 @@ export function buildingFinish(
   source: THREE.MeshStandardMaterial,
   tier = 0,
   grass = false,
+  basin?: BasinKey,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   const c = channels(source);
@@ -259,8 +261,7 @@ export function buildingFinish(
   mat.emissiveNode = cold.select(radiance.add(emission.mul(rank.mul(0.7))), radiance);
   const flags = id.equal(designs.indexOf('tower')).select(bannerPosition(), positionLocal);
   mat.positionNode = cold.select(floatingIce(rank), flags);
-  if ((key === 'well' || key === 'altar' || key === 'pool') && source.normalMap)
-    buildingWater(key, mat, source.normalMap, c.pigment, c.base.rgb, surface, radiance);
+  if (basin && source.normalMap) buildingWater(basin, mat, source.normalMap, c.pigment, c.base.rgb, surface, radiance);
   return mat;
 }
 

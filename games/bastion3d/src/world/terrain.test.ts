@@ -5,6 +5,7 @@ import { footprint } from '../buildings/buildings.ts';
 import { placeCheck } from '../buildings/tech.ts';
 import { BDEF } from '../data/buildings.ts';
 import { DEFAULT_MAP, type MapSpec, RELIEF } from '../data/map.ts';
+import { meadowCover } from '../data/terrain.ts';
 import { runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN, TERR_RING } from '../sim/faction.ts';
@@ -12,8 +13,17 @@ import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { Z } from '../zombies/zombies.ts';
 import { astar, computeFlow, fDist } from './flow.ts';
+
 import { CELL, cellIdx, cellX, cellZ, gBlock, gHeight, gLevel, NN, terrData } from './grid.ts';
 import { flatCells, groundY } from './heights.ts';
+
+test('meadow patches vary across the field and stay continuous across cell boundaries', () => {
+  const cover = Array.from({ length: 161 }, (_, i) => meadowCover(i - 80, i * 0.37));
+  expect(Math.min(...cover)).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...cover)).toBeLessThanOrEqual(1);
+  expect(Math.max(...cover) - Math.min(...cover)).toBeGreaterThan(0.8);
+  expect(meadowCover(39.999, 0)).toBeCloseTo(meadowCover(40.001, 0), 2);
+});
 
 const HIGH: MapSpec = { ...DEFAULT_MAP, seed: 7, size: 'small', water: 'lakes', relief: 'highland' };
 const COAST: MapSpec = { ...DEFAULT_MAP, seed: 9, size: 'small', water: 'sea' };

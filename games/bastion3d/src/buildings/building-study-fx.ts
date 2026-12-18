@@ -21,8 +21,12 @@ import {
 import * as THREE from 'three/webgpu';
 import { FOUNTAIN } from '../data/building-flow.ts';
 import { BUILDING_ASSETS, STUDY_SPARKS as S, STUDY_LIGHTS, type StudyEmitter } from '../data/building-study.ts';
+import { CAMP_LIGHTS, LANDMARK_LIGHTS } from '../data/landmark-fx.ts';
+import { inView } from '../render/in-view.ts';
 import { camera, scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
+import { LAYER } from '../scenario/layer-gen.ts';
+import { G } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
 import { BLD, type Building } from './buildings.ts';
 
@@ -109,7 +113,7 @@ function batch() {
   mesh.frustumCulled = false;
   geo.instanceCount = 0;
   scene.add(mesh);
-  return { geo, mesh, at, colour, path, right, up, forward };
+  return { geo, mesh, at, colour, path, right, up, forward, n: 0, dirty: false };
 }
 const lights = BUILDING_ASSETS ? batch() : null;
 
@@ -145,7 +149,9 @@ function moved(at: THREE.InstancedBufferAttribute, n: number, x: number, y: numb
 }
 
 function emitters(building: Building) {
-  return building.alive && building.done && building.seen ? STUDY_LIGHTS[building.def.key] : undefined;
+  return building.alive && building.done && building.seen && inView(building.x, building.z, building.def.w + 4)
+    ? STUDY_LIGHTS[building.def.key]
+    : undefined;
 }
 
 type ViewOf = (b: Building) => { top: THREE.Group | null } | undefined;
@@ -158,28 +164,54 @@ function anchorOffset(building: Building, f: StudyEmitter, view: ViewOf): THREE.
   return shift.set(shift.x - f[0], shift.y - f[1], shift.z - f[2]);
 }
 
+function append(b: ReturnType<typeof batch>, x: number, y: number, z: number, f: StudyEmitter): void {
+  if (b.n + f[7] >= S.capacity) return;
+  if (moved(b.at, b.n, x, y, z, f)) {
+    b.n = emit(b, b.n, x, y, z, f);
+    b.dirty = true;
+  } else b.n += 1 + f[7];
+}
+function landmarks(b: ReturnType<typeof batch>): void {
+  const sites = LAYER.doc?.sites;
+  if (!sites) return;
+  for (let i = 0; i < sites.length; i++) {
+    const key = sites[i].kind;
+    if (key !== 'shrine' && key !== 'beacon' && key !== 'cache') continue;
+    if (key === 'cache' && G.scn.own[i]) continue;
+    const { x, z } = LAYER.sites[i];
+    if (!inView(x, z, 6)) continue;
+    const y = groundY(x, z);
+    for (const f of LANDMARK_LIGHTS[key]) append(b, x, y, z, f);
+  }
+}
+function camps(b: ReturnType<typeof batch>): void {
+  for (const camp of G.camps) {
+    if (!camp.left || !inView(camp.x, camp.z, 4)) continue;
+    const y = groundY(camp.x, camp.z);
+    for (const f of CAMP_LIGHTS[camp.tier]) append(b, camp.x, y, camp.z, f);
+  }
+}
+
 /** Static anchors only need uploading when the visible emitter list changes. */
 export function studyEffects(view: ViewOf): void {
   if (!lights) return;
   const b = lights;
   camera.matrixWorld.extractBasis(b.right.value, b.up.value, b.forward);
-  let n = 0;
-  let dirty = false;
+  b.n = 0;
+  b.dirty = false;
+  landmarks(b);
+  camps(b);
   for (const building of BLD) {
     const list = emitters(building);
     if (!list) continue;
     const x = building.x;
     const y = groundY(x, building.z);
     for (const f of list) {
-      if (n + f[7] >= S.capacity) break;
       const { x: dx, y: dy, z: dz } = anchorOffset(building, f, view);
-      if (moved(b.at, n, x + dx, y + dy, building.z + dz, f)) {
-        n = emit(b, n, x + dx, y + dy, building.z + dz, f);
-        dirty = true;
-      } else n += 1 + f[7];
+      append(b, x + dx, y + dy, building.z + dz, f);
     }
   }
-  showLights(b, n, dirty);
+  showLights(b, b.n, b.dirty);
 }
 
 function showLights(b: ReturnType<typeof batch>, n: number, dirty: boolean) {

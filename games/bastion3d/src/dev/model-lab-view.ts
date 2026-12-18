@@ -46,7 +46,7 @@ function button(host: HTMLElement, text: string, run: () => void) {
 function catalog(root: HTMLElement, restore: () => void) {
   const nav = document.createElement('nav');
   root.append(nav);
-  const page = 19;
+  const page = 20;
   function choose(i: number) {
     const restart = orbit.siege && i !== orbit.index;
     orbit.index = (i + EXHIBITS.length) % EXHIBITS.length;

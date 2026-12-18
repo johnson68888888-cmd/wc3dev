@@ -79,4 +79,5 @@ export const EXHIBITS: readonly Exhibit[] = [
   { name: '幽魂锁链', unit: 'lichking', x: 4, z: 20, frame: [7.8, 1.9, 0.42, 0.29] },
   { name: '石砌宅邸', building: 'house', level: 2, x: -11, z: 16, frame: [6.8, 1.2, 0.39, 0.4] },
   { name: '燃烧投石', building: 'catapult', level: 2, x: 11, z: 16, frame: [9, 1.45, -1.26, 0.36] },
+  { name: '林间草地', overview: 'detail', x: 0, z: 20, frame: [31, 1.7, -2.54, 0.56] },
 ];

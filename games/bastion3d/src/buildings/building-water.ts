@@ -20,7 +20,7 @@ import {
   vec3,
 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
-import { BASINS, type BasinKey, FOUNTAIN as J } from '../data/building-flow.ts';
+import { BASINS, type BasinKey, FOUNTAIN, SHRINE_FALL } from '../data/building-flow.ts';
 import { GU } from '../render/uniforms.ts';
 
 type Scalar = THREE.Node<'float'>;
@@ -32,6 +32,7 @@ function basinMask(key: BasinKey, base: RGB, radius: Scalar) {
   const acid = key === 'pool';
   const height = smoothstep(acid ? 0.055 : 0.023, acid ? 0.115 : 0.051, abs(p.y.sub(spec.height))).oneMinus();
   const inside = smoothstep(spec.radius * 0.94, spec.radius, radius).oneMinus();
+  if (key === 'pit') return height.mul(inside).mul(smoothstep(0.002, 0.022, base.r.sub(base.g)));
   const liquid = acid ? base.g.sub(base.b) : base.g.sub(base.r);
   return height.mul(inside).mul(smoothstep(0.018, 0.105, liquid));
 }
@@ -48,7 +49,7 @@ function waves(key: BasinKey, q: THREE.Node<'vec2'>, r: Scalar) {
   const phase = radial.sub(drive).add(ripple);
   const crest = sin(phase);
   const gradient = vec2(cos(a), cos(b)).mul(0.37);
-  if (key === 'pool') {
+  if (key === 'pool' || key === 'pit') {
     const orbit = vec2(unit.x.mul(unit.x).sub(unit.y.mul(unit.y)), unit.x.mul(unit.y).mul(2));
     const angle = radial
       .add(drive)
@@ -57,13 +58,14 @@ function waves(key: BasinKey, q: THREE.Node<'vec2'>, r: Scalar) {
     const twist = sin(angle).mul(orbit.x).add(cos(angle).mul(orbit.y));
     return { wave: twist, slope: unit.mul(twist).add(gradient), detail: ripple };
   }
-  const weight = key === 'well' ? r.mul(1.95).add(1).reciprocal() : float(0.75);
+  const weight = key === 'altar' ? float(0.75) : r.mul(1.95).add(1).reciprocal();
   const cross = key === 'altar' ? sin(radial.mul(0.66).add(drive.mul(0.54))).mul(0.37) : float(0);
   return { wave: crest.add(cross).mul(weight), slope: unit.mul(cos(phase)).mul(weight).add(gradient), detail: ripple };
 }
 
 function litRipples(key: BasinKey, radius: Scalar, wave: Scalar, detail: Scalar) {
   const fizz = smoothstep(0.53, 1.05, wave.add(detail.mul(0.64))).pow(2);
+  if (key === 'pit') return vec3(0.36, 0.008, 0.016).mul(fizz.mul(0.45).add(wave.mul(0.055).add(0.064)));
   if (key === 'pool') {
     const eddy = smoothstep(0.01, 0.21, radius).oneMinus();
     return vec3(0.64, 1, 0.048).mul(fizz.mul(0.285).add(eddy.mul(0.27)));
@@ -87,11 +89,12 @@ function caustics(q: THREE.Node<'vec2'>) {
 }
 
 // A stream accelerates over the fall. Its landing point also defines the origin of the spray and ripples.
-function jet() {
-  const well = BASINS.well;
+function jet(key: 'well' | 'shrine') {
+  const well = BASINS[key];
+  const J = key === 'well' ? FOUNTAIN : SHRINE_FALL;
   const d = clamp(float(J.lip).sub(p.y), 0, J.lip - well.height);
   const flight = d
-    .mul(2 / J.gravity)
+    .mul(2 / FOUNTAIN.gravity)
     .add(0.0036)
     .sqrt();
   const z = float(well.centre[1]).sub(
@@ -102,9 +105,10 @@ function jet() {
   );
   const x = p.x.sub(well.centre[0]);
   const width = smoothstep(J.halfWidth * 0.78, J.halfWidth * 1.12, abs(x)).oneMinus();
+  const side = key === 'well' ? 0.074 : 0.149;
   const mask = width
-    .mul(smoothstep(0.026, 0.074, abs(p.z.sub(z))).oneMinus())
-    .mul(smoothstep(0.882, 0.91, p.y))
+    .mul(smoothstep(side * 0.43, side, abs(p.z.sub(z))).oneMinus())
+    .mul(smoothstep(well.height + 0.002, well.height + 0.03, p.y))
     .mul(smoothstep(J.lip - 0.018, J.lip + 0.015, p.y).oneMinus());
   const streak = sin(flight.sub(t).mul(43).add(x.mul(81))).add(sin(x.mul(227).sub(t.mul(5))).mul(0.62));
   const light = smoothstep(-0.75, 1.53, streak).pow(2);
@@ -119,7 +123,8 @@ function liquidAt(key: BasinKey, pigment: RGB, base: RGB, light: RGB) {
   const grad = slope.mul(BASINS[key].slope);
   const n = vec3(grad.x, 1, grad.y).transformDirection(cameraViewMatrix);
   const rough = float(key === 'pool' ? 0.16 : 0.095);
-  const tint = key === 'pool' ? vec3(0.065, 0.16, 0.002) : vec3(0.009, 0.102, 0.14);
+  const tint =
+    key === 'pit' ? vec3(0.074, 0.001, 0.004) : key === 'pool' ? vec3(0.065, 0.16, 0.002) : vec3(0.009, 0.102, 0.14);
   const liquid = pigment
     .mul(key === 'altar' ? 0.8 : 0.59)
     .add(tint)
@@ -128,10 +133,11 @@ function liquidAt(key: BasinKey, pigment: RGB, base: RGB, light: RGB) {
   const shine = light
     .mul(mask.mul(key === 'pool' ? -0.53 : -0.26).add(1))
     .add(litRipples(key, r, wave, detail).mul(mask));
-  if (key === 'well') {
-    const flow = jet();
+  if (key === 'well' || key === 'shrine') {
+    const flow = jet(key);
     const rays = vec3(0.27, 0.78, 0.91)
       .mul(caustics(q.add(grad.mul(0.21))))
+      .mul(key === 'shrine' ? 0.42 : 1)
       .mul(mask);
     const color = mix(surface, vec3(0.11, 0.37, 0.47).mul(flow.light.add(0.41)), flow.mask);
     const glow = shine.add(rays).add(vec3(0.49, 0.89, 1).mul(flow.mask).mul(flow.light.mul(0.78).add(0.07)));

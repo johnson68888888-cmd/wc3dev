@@ -1,14 +1,16 @@
 // Runs only in the model-lab build. Keep previews in the normal match renderer.
+import { hideInstance } from '@wc3dev/render';
 import { Mesh } from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { startGame } from '../app/session.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
-import { LAB_ROWS } from '../data/model-lab.ts';
+import { EXHIBITS, LAB_ROWS } from '../data/model-lab.ts';
 import { SESSION } from '../hud/state.ts';
 import { sel } from '../input/selection.ts';
 import { prop } from '../render/prop.ts';
 import { scale, scene } from '../render/render.ts';
 import { command } from '../sim/commands.ts';
+import { standing } from '../trees/tree-fall.ts';
 import { groundY } from '../world/heights.ts';
 import { engage, placeExhibits } from './model-lab-fixture.ts';
 import { labControls } from './model-lab-view.ts';
@@ -21,6 +23,11 @@ async function reset(siege?: number) {
   sel.bs.clear();
   sel.z = null;
   placeExhibits(siege);
+  // The lab inserts sites after map generation, so clear their sightlines in the preview only.
+  if (siege === undefined)
+    for (const t of standing.values())
+      if (EXHIBITS.some((a) => 'site' in a && Math.hypot(t.x - a.x, t.z - a.z) < 4.6))
+        for (const cell of t.cells) hideInstance(cell, t.id);
 }
 export async function openLab(): Promise<void> {
   PREFS.hints = false;

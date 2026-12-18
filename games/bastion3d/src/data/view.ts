@@ -10,7 +10,13 @@ export const CROWD_LOD = { zombieNear: 34, zombieFar: 50, zombieFarthest: 80 } a
 export const FAR_LIGHT = { moon: 0.5, diffuse: 0.16 } as const;
 /** Neutral landmarks: initial instance capacity per variant, culling radius (m), and the flame on the camps of `tier`
  *  while guards live (offset in m, size `s`). */
-export const CAMP_LOOK = { capacity: 16, radius: 4, flame: { tier: 0, y: 0.3, z: 0.8, s: 1.9 } } as const;
+export const CAMP_LOOK = {
+  capacity: 16,
+  radius: 4,
+  flame: { tier: 0, y: 0.23, z: 0.8, s: 1.04, spread: 0.161 },
+  totemZ: -0.95,
+  altarZ: -1.65,
+} as const;
 
 /** Zombie drawing, per type (walker, runner, fat). Crowd capacity of the near and far LODs (far walkers: every
  * zombie); distance to the camera weighs its height by `camY`. Drawn when within `seen` m of the view; a blob shadow
@@ -90,6 +96,7 @@ export const OVERLAYS = {
 /** Building flames: a fixed pool of flickering point lights goes to the lit flames nearest the camera (a constant
  *  light count, so lit shaders never recompile when a tower is built or a building catches fire). */
 export const FLAMES = {
+  hearthRange: 35,
   /** Flames drawn at most (torches, braziers, burning buildings). */
   max: 256,
   /** Billboard quad width and height, m. */

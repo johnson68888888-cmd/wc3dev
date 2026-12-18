@@ -35,7 +35,9 @@ function kindle(i: number, x: number, z: number): void {
   const f = CAMP_LOOK.flame;
   const at = new Object3D();
   at.position.set(x, groundY(x, z), z);
-  fires[i] = addFlame(at, 0, f.y, f.z, f.s);
+  const fire = addFlame(at, 0, f.y, f.z, f.s);
+  fire.spread = f.spread;
+  fires[i] = fire;
 }
 
 /** Puts up the live or cleared variant when camp i shows the other one or none. */

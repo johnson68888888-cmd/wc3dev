@@ -24,7 +24,7 @@ import {
 import * as THREE from 'three/webgpu';
 import sheet from '../assets/ground/grass.webp?url';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
-import { GRASS, WIND } from '../data/terrain.ts';
+import { GRASS, meadowCover, WIND } from '../data/terrain.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { viewFrustum } from '../render/camera.ts';
 import { prop } from '../render/prop.ts';
@@ -37,13 +37,14 @@ import { groundY } from './heights.ts';
 import { mapUV, siteTex } from './site.ts';
 import { splatAt } from './splat.ts';
 
-/** Three crossed cards. */
+/** Stagger the two silhouettes to break up radial rosettes at gameplay distance. */
 function tuftGeo(): THREE.BufferGeometry {
   const q: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < 3; k++) {
-    const g = new THREE.PlaneGeometry(GRASS.cardW, GRASS.cardH);
-    g.translate(0, GRASS.cardH / 2, 0);
-    g.rotateY((k * Math.PI) / 3);
+  for (let k = 0; k < 2; k++) {
+    const height = GRASS.cardH * (k ? 0.78 : 1);
+    const g = new THREE.PlaneGeometry(GRASS.cardW, height);
+    g.translate(0, height / 2, k ? 0.11 : -0.06);
+    g.rotateY((k * Math.PI) / 2);
     q.push(g);
   }
   return mergeGeometries(q);
@@ -73,17 +74,18 @@ function tufts(seed: number): THREE.Matrix4[] {
       splatAt(x, z, 2) > GRASS.maxCobble
     )
       continue;
-    const s = GRASS.scale + r() * GRASS.scaleRange * g;
+    const cover = meadowCover(x, z);
+    const s = (GRASS.scale + r() * GRASS.scaleRange * g) * (0.63 + 0.36 * cover);
     const a = r() * TAU;
-    const v = 0.75 + 0.5 * ((a * 3.1) % 1);
+    const v = 0.84 + 0.12 * cover + 0.12 * ((a * 3.1) % 1);
     const n = out.length;
     const y = groundY(x, z);
-    const sy = 0.8 + 0.4 * ((a * 5.3) % 1);
     const edge = gBlock[cc + 1] === CELL.tree || gBlock[cc - 1] === CELL.tree;
+    const sy = (edge ? 0.88 : 0.48 + 0.36 * cover * g) * (0.82 + 0.36 * ((a * 5.3) % 1));
     variants[n] = (edge ? 2 : 0) + Number(a > Math.PI);
     aAt.set([x, z, s, a], n * 4);
     aY[n] = y;
-    aCol.set([v * 1.05, v, v * 0.8, sy], n * 4);
+    aCol.set([v, v, v, sy], n * 4);
     out.push(new THREE.Matrix4());
     yawMatrix(out[n].elements, 0, x, y, z, a, s, s * sy, s);
   }
@@ -98,7 +100,7 @@ function grassPosition(): THREE.Node<'vec3'> {
   const keep = smoothstep(...GRASS.trample, st.r).oneMinus();
   const p = positionGeometry;
   const h = p.y.div(GRASS.cardH).clamp().pow(2);
-  const w = windSway(at.x, at.y, h, WIND.grass);
+  const w = windSway(at.x, at.y, h.mul(sy).mul(keep), WIND.grass);
   const flat = step(0.01, keep);
   const q = vec3(p.x.mul(flat).add(w.x), p.y.mul(keep), p.z.mul(flat).add(w.z)).mul(vec3(at.z, at.z.mul(sy), at.z));
   const c = cos(at.w);
@@ -115,7 +117,11 @@ function grassMat(map: THREE.Texture, card: boolean): THREE.MeshStandardNodeMate
   const tc = texture(map, coord);
   const tip = positionGeometry.y.div(GRASS.cardH).clamp();
   const tint = attribute<'vec4'>('aCol', 'vec4').rgb;
-  const blade = tc.rgb.mul(tint).mul(mix(0.45, 1.25, tip));
+  const value = tc.rgb.dot(vec3(0.25, 0.62, 0.13));
+  const leaf = mix(tc.rgb.mul(vec3(0.6, 0.78, 0.92)), vec3(0.58, 0.76, 0.38).mul(value), 0.55);
+  // Keep dark roots and atlas mip edges close to the ground tone at grazing and overhead angles.
+  const undergrowth = vec3(0.104, 0.135, 0.052);
+  const blade = mix(undergrowth, leaf, mix(0.28, 0.74, tip)).mul(tint);
   const frost = GU.uSnow.mul(SNOW_LOOK.grass).mul(tip);
   m.colorNode = vec4(mix(blade, vec3(...SNOW_LOOK.frost), frost).mul(fogLight(positionWorld.xz)), tc.a);
   m.positionNode = grassPosition();

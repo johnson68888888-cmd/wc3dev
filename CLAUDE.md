@@ -23,6 +23,9 @@ rules gets changed. Detail rules (read the ones the change touches):
 - Use procedural effects where the material and action call for them. Fire stones carry a hot core, flame trail
   and sparks into the impact and ground fire. Check sockets, projectile clock, hits, splash and damage together.
   Avoid idle flashes and repeated decorative circles. Batch and cap effects, cull distant detail and check horde cost.
+- Inspect new models for gems, liquid and fire. Anchor light to each visible stone, animate flow from the source
+  to the pool with spray and ripples, and keep surfaces clear of terrain. Check grass colour and repeated
+  silhouettes at battle zoom as well as close up.
 
 ## 1. Principles
 

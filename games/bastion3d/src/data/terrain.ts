@@ -82,7 +82,13 @@ export const WIND = {
   gain: 2,
 } as const satisfies { tree: WindLook; treeFrom: number; grass: WindLook; calm: number; gain: number };
 
-/** Grass tufts (three crossed `cardW` × `cardH` m cards): up to `max` (a draw budget, any map size) from `tries`
+/** Coherent pockets of taller grass, sampled once during map generation. */
+export function meadowCover(x: number, z: number): number {
+  const drift = 1.5 * Math.sin(z * 0.43);
+  return 0.5 + 0.31 * Math.sin(x * 0.64 + z * 0.25 + drift) + 0.19 * Math.cos(z * 1.24 - x * 0.52);
+}
+
+/** Grass tufts (two offset `cardW` × `cardH` m cards): up to `max` (a draw budget, any map size) from `tries`
  *  spots per 100 m² inside the map (`edge` m in from its edge), kept where the splat's grass exceeds `minGrass` +
  *  [0, grassRange) and its cobble stays under `maxCobble`; scale `scale` + [0, scaleRange) × grass. Building sites
  *  flatten them between `trample` (site texture red). */

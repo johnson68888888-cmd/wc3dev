@@ -4,9 +4,11 @@
 import { ModelInstances, type ModelSlot, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { modelParts } from '../buildings/building-models.ts';
+import { BEACON_FIRE } from '../data/building-flow.ts';
 import { LANDMARK_FINISH } from '../data/building-study.ts';
 import { MAP_LOOK, type MapLayer } from '../data/map-layer.ts';
 import { CAMP_LOOK } from '../data/view.ts';
+import { addFlame, type Flame, removeFlame } from '../fire/flames.ts';
 import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
 import { LAYOUT } from '../world/grid.ts';
@@ -26,6 +28,7 @@ const root = new THREE.Group();
 scene.add(root);
 
 interface Shown {
+  flame?: Flame;
   slot: ModelSlot;
   ring: THREE.InstancedMesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   cache: boolean;
@@ -39,6 +42,7 @@ function rebuild(): void {
   builtVer = LAYOUT.mapVer;
   builtDoc = LAYER.doc;
   for (const s of shown) {
+    if (s.flame) removeFlame(s.flame);
     models.remove(s.slot);
     s.ring.material.dispose();
     s.ring.dispose();
@@ -59,7 +63,9 @@ function rebuild(): void {
     ring.position.set(p.x, y + R.y, p.z);
     ring.renderOrder = 1;
     root.add(ring);
-    shown.push({ slot, ring, cache: d.kind === 'cache' });
+    const flame = d.kind === 'beacon' ? addFlame(ring, 0, BEACON_FIRE.height - R.y, 0, BEACON_FIRE.size) : undefined;
+    if (flame) flame.spread = BEACON_FIRE.spread;
+    shown.push({ slot, ring, cache: d.kind === 'cache', flame });
   });
 }
 

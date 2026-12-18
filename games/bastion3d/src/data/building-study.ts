@@ -119,7 +119,7 @@ export type StudyEmitter = readonly [
   count: number,
   kind?: 'spray' | 'smoke' | 'bubble',
 ];
-const { well, altar, pool } = BASINS;
+const { well, altar, pool, pit } = BASINS;
 const wick = (x: number, y: number, z: number): StudyEmitter => [x, y, z, G.glass, 0.245, 0, 0, 0];
 export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>> = {
   altar: [
@@ -156,6 +156,10 @@ export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>>
     [-0.37, 0.74, 1.09, G.violet, 0.28, 0, 0, 0],
   ],
   hive: [[0, 1.78, 1.08, STUDY_FINISH.blood, 3.7, 1.5, 2.54, 52]],
+  pit: [
+    [0, pit.height + 0.008, 0, [1.1, 0.08, 0.105], 0, 0.64, 0.067, 19, 'bubble'],
+    [0, pit.height + 0.03, 0, [0.39, 0.015, 0.035], 0.95, 0.49, 0.4, 7, 'smoke'],
+  ],
   nest: [[0, 0.78, 0.88, STUDY_FINISH.blood, 2.15, 1.1, 1.72, 23]],
   pool: [
     [pool.centre[0], pool.height + 0.045, pool.centre[1], STUDY_FINISH.venom, 1.95, 0.72, 0.87, 13],
