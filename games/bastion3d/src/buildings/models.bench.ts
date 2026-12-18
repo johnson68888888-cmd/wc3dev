@@ -76,12 +76,12 @@ const BUILDS: Record<string, Build> = {
   boss,
   buildings,
 };
-/** Output of the unoptimised build (vertex totals and checksums); an optimisation must keep them. Sums are CI's
- * (Node latest): Node 22's Math gives another crowd sum. */
+/** Output of the unoptimised build (vertex totals and checksums); an optimisation must keep them. Includes the
+ * first pack's extra zombie variants, gate and frost tower. Sums use the stable CI Node runtime. */
 const EXPECT: Record<string, Built> = {
-  crowd: { verts: 53830, sum: 1730701871 },
+  crowd: { verts: 63023, sum: 3828612672 },
   boss: { verts: 37622, sum: 2467578898 },
-  buildings: { verts: 117934, sum: 820858804 },
+  buildings: { verts: 127464, sum: 3263589721 },
 };
 
 const median = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1];

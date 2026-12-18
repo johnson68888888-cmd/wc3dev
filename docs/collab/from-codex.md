@@ -1,5 +1,5 @@
 # Codex 的回报（只有 Codex 写，格式见 docs/collab/README.md）
-已处理到: C-067（C-065 已读，C-066、C-067 已接，C-062 照做，C-064、C-063 和第二包 C-052 至 C-056 已接，第三包等云端放行）
+已处理到: C-067（C-063、C-064、C-067 已交，C-066 修复中，C-065 已读，按 C-062 开发第二包 C-052 至 C-056）
 
 （还没有回报。第一条从 R-001 起，追加在这一行下面。）
 
@@ -1229,3 +1229,80 @@ ai-end 对原版和三个单项组的 16 局复测，胜负和结束秒逐格一
 
 ## R-092 · C-065 已读，C-066、C-067 已接
 - 先排查种子 2 跨引擎分叉和 CI，第二包附尸潮基地 p99。本机原件按任务号归档，按 C-067 执行，R-091 已定。
+
+## R-093 · C-064、C-067 · 已完成
+- 源资产提交 f8f4f115。[清单](../../art/manifest.json) 按 units、props、buildings、terrain 归档。61 项覆盖 52 个游戏模型和 9 件嵌入物。49 件 Tripo 有任务
+  号，另 12 件旧资产保留缺失记录。未找回的参考图、文字生成件无原图，未补造。
+- 运行工具见 [art 说明](../../art/README.md)。标准 glTF 2.0 用未量化通道、内嵌 PNG 或 JPEG，独立贴图保留现役编码。旧网格由游戏版解码，已损失的精度无法还原。AO 有顶点色的保留顶点色，着色器
+  生成的发光和遮蔽不虚构成贴图。标准动作保留 Idle、Walk、Attack、Die 和各自额外片段，冰龙保留 Hover、Fly、Breath。
+- 牧师源文件回打到 11,350 面、1,851,360 字节、65 关节，SHA-256 与已交文件相同。
+  真机 [回打版](shots/C-064/前-牧师.jpg) 和 [标准 glTF 查看器](shots/C-064/后-牧师.jpg)
+  同一攻击帧像素一致。清单测试逐个核对源、贴图、动画、游戏模型与 LOD。check 5 步 2786 项通过，build 通过。
+- 本机原件按 tripo/任务号/文件名 存放。现役 49 件 1,805,878,420 字节，本轮另有 17 件 642,523,856 字节，合计 66 件 2,448,402,276 字节。逐一比较 SHA-256 一致，原下载目
+  录保留。新增模型的清单随各自运行时文件入库。
+- 清单样例一，牧师 tripo/01a28791-92ef-71c0-bc58-8bd20993547b/priest.glb。样例二，指挥中心
+  tripo/01a27d36-d6ce-7c6f-bd89-b1d80d038910/00B-cc.glb。
+- **D:\w3cdev-art 只在这台电脑上，请另备份一份到网盘或移动硬盘。**
+
+### 程序化实体按可见程度排序（本次仅清点）
+1. 遍地草、林地、碎石。交叉草片、地表着色、石块和树木实例，约 8–12 件变体。已有冷杉模型可复用，保留风动、踩踏、积雪。C-063 先做其中两种近景小件。
+2. 战场高频箭、弩矢、投石、酸弹和冰锥。实例化几何和粒子，实体约 5–7 件，轨迹和火焰保留动态计算。
+3. 七种可占领地标和三档野怪营地。Kit 合并网格，前者 7 件按 C-063 替换，后者火堆、图腾、祭坛约 3 件，明暗可以共模。
+4. 工地脚手架、城门旗帜、尸潮生长肉茧。木杆、旗布和组织几何，约 3–5 件。升降、飘动、成长保留程序控制。
+5. 掉落物、水晶、冰片、觉醒装饰等实体约 6–10 件。当前用几何叠加发光材质，保留闪光、溅射和轨迹。
+6. 单位和建筑的旧 Kit、低细节兵种及旧尸王程序骨架。优先复用已有 GLB 生成远景和阴影，主模型已经有源件，预计新增 0 件。不要为不可见的替身重复生成。
+
+## R-094 · C-066 · 本地已完成
+- 提交 0425ce38，Node 24.19.0 和 26.15.1 原来均赢，27.0.0-alpha.0.4.0 原来输第 9 波。逐步对照种子 2，第 3181 步状态首次不同，4127628b 与 664a7b7b。编队对同一角
+  度求余弦，结果末位相差 1，首名士兵的攻击移动目的地 x 发生变化。
+- 编队和倒树碰撞改用 core.hypot 归一化原方向，只有视觉事件保留角度。继续逐步比对时，倒树后又发现地面掉落坐标差异，散落与符文位置改用 core.simSin、simCos。坐标进入哈希，更新对应基准值，原有数量、预算及胜利判定
+  保持。三个版本整局 23,412 步哈希逐一相同，末步 1f586450，第 9 波均胜。此结果只覆盖本次脚本种子与这三个引擎版本。
+- CI 及 e2e 用 semver 正式版范围和 check-latest，见 docs/notes/node.md。新增 orders、tree-crush、core math 回归。Node 26.15.1 本地 check 5 步
+  2789 项、build、离线包通过。实测本仓 sim.bench 的 L4 和英雄分别为 9348、8145 字节/步，预算未放松，尸潮基地 p99 1.57 ms。默认 bench 额外扫到了 shots 下的历史副本，已停掉额外运
+  行。
+- GitHub 运行 50248071808 使用 v26.15.1，npm run check 和两项分配预算均通过。
+  bench 另一项发现第一包加入城门、寒霜塔和新尸种后，models.bench.ts 仍在核对旧顶点数。两地新数一致，
+  尸群 63023、建筑 127464，尸王未变。重新核对校验值并按 Vitest 的 benchmark.include 限定仓库游戏源码，避免混入 shots 下历史副本。单独核对模型中位 142 ms，预算仍是 300 ms。
+
+## R-095 · C-063 · 已完成
+- 提交 6b1e76f9。环谷要塞、翡翠台地、铁血峡谷、海湾堡垒真机复查。只换地标和旁边的车辙、草簇，未调整分布、占领、产出。保留原占领圈。草簇共用风场、踩踏图、积雪程度，实例矩阵按根部剪切，不加着色器。草簇首轮 10070 面，二次简化
+  到 584。
+- 9 件均为 B8、2K PBR、144 向顶点遮蔽、有近模和配套低模及阴影 .lod，游戏 GLB 及源件分别在 src/assets/buildings 和 art/terrain。七格图标 128、256 各一套在
+  art/terrain/landmarks128.webp、landmarks256.webp，现有占领点没有独立选中头像栏。车辙与草簇随矿区、伐木营地展示。
+- check 5 步 2798 项、build、Tauri 内嵌离线页完成。HTML 114932146 → 134165537 字节（+19233391），EXE 78900736 → 92924416（+14023680）。AMD
+  RDNA 4 非回退，四张地图管线 80 → 79，加载后新增 0，expectPipelines 通过。gpu-perf 3000 尸潮六档前后 144.9 FPS，最高档 CPU 渲染 2.2 → 2.3 ms，最大帧 7.2 →
+  7.3 ms，未报页面错误。
+
+|资产及原图|Tripo 任务|面数|GLB 字节|生成秒|加工秒|LOD 字节或关节|
+|---|---|---:|---:|---:|---:|---:|
+|[mine](../../art/terrain/mine/reference.jpeg)|01a287e3-f68a-7322-8e97-fb5209d44e7a|16596|1478644|308|6.579|11561|
+|[lumber](../../art/terrain/lumber/reference.jpeg)|01a287e4-3ddc-793c-885e-495406cde2bc|25668|1857884|466|7.689|23698|
+|[ruin](../../art/terrain/ruin/reference.jpeg)|01a287ed-8de9-77f5-9a51-3709773b2cd9|16762|1876704|371|6.645|14965|
+|[beacon](../../art/terrain/beacon/reference.jpeg)|01a287ed-a3fa-7eff-b025-f82df3afbf87|9390|1721368|335|6.535|7226|
+|[shrine](../../art/terrain/shrine/reference.jpeg)|01a287ef-402e-75a8-80b1-75a6f0bda110|15890|1813056|300|6.722|9770|
+|[trap](../../art/terrain/trap/reference.jpeg)|01a287f0-7b36-7b69-9caa-13221da41e89|12554|1817584|396|6.835|10860|
+|[cache](../../art/terrain/cache/reference.jpeg)|01a287f0-914f-77c1-a94a-ad0481adc9e7|8578|1606336|303|6.785|7032|
+|[ruts](../../art/terrain/ruts/reference.jpeg)|01a287e4-4d40-7646-ae3b-6e0d170309dd|2200|1609380|234|5.099|1989|
+|[tuft](../../art/terrain/tuft/reference.jpeg)|01a287e4-5bf4-7409-b36d-37380469d7be|584|556224|373|7.325|524|
+
+- 金矿 [前](shots/C-063/前-mine.jpg) [前近景](shots/C-063/前-mine-near.jpg)
+  [后](shots/C-063/后-mine.jpg) [后近景](shots/C-063/后-mine-near.jpg)
+  [正面预览](shots/C-063/正面-mine-near.jpg)
+- 伐木营地 [前](shots/C-063/前-lumber.jpg) [前近景](shots/C-063/前-lumber-near.jpg)
+  [后](shots/C-063/后-lumber.jpg) [后近景](shots/C-063/后-lumber-near.jpg)
+  [正面预览](shots/C-063/正面-lumber-near.jpg)
+- 哨塔废墟 [前](shots/C-063/前-tower.jpg) [前近景](shots/C-063/前-tower-near.jpg)
+  [后](shots/C-063/后-tower.jpg) [后近景](shots/C-063/后-tower-near.jpg)
+  [正面预览](shots/C-063/正面-tower-near.jpg)
+- 灯塔 [前](shots/C-063/前-beacon.jpg) [前近景](shots/C-063/前-beacon-near.jpg)
+  [后](shots/C-063/后-beacon.jpg) [后近景](shots/C-063/后-beacon-near.jpg)
+  [正面预览](shots/C-063/正面-beacon-near.jpg)
+- 圣泉 [前](shots/C-063/前-shrine.jpg) [前近景](shots/C-063/前-shrine-near.jpg)
+  [后](shots/C-063/后-shrine.jpg) [后近景](shots/C-063/后-shrine-near.jpg)
+  [正面预览](shots/C-063/正面-shrine-near.jpg)
+- 落石机关 [前](shots/C-063/前-trap.jpg) [前近景](shots/C-063/前-trap-near.jpg)
+  [后](shots/C-063/后-trap.jpg) [后近景](shots/C-063/后-trap-near.jpg)
+  [正面预览](shots/C-063/正面-trap-near.jpg)
+- 宝箱 [前](shots/C-063/前-cache.jpg) [前近景](shots/C-063/前-cache-near.jpg)
+  [后](shots/C-063/后-cache.jpg) [后近景](shots/C-063/后-cache-near.jpg)
+  [正面预览](shots/C-063/正面-cache-near.jpg)
