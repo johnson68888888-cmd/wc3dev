@@ -107,7 +107,13 @@ if (NO_DRAW)
 if (!ALLOW_WEBGL && !(await hasWebGPU())) {
   window.__noWebGPU = true;
   loading.textContent = NO_WEBGPU_TEXT;
-} else if (TEST || SHOWCASE || ALLOW_WEBGL || import.meta.env.MODE === 'buildings') {
+} else if (
+  TEST ||
+  SHOWCASE ||
+  ALLOW_WEBGL ||
+  import.meta.env.MODE === 'buildings' ||
+  import.meta.env.MODE === 'model-lab'
+) {
   await import('./engine.ts').then((m) =>
     m.bootEngine({ eager: true, loadPathDebug, loadGallery, onTestStart: startTests }),
   );

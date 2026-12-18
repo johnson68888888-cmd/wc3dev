@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --logLevel warn",
+    "build:lab": "vite build --mode model-lab --outDir ../../dist/model-lab --logLevel warn",
     "build:buildings": "vite build --mode buildings --outDir ../../dist/buildings --logLevel warn",
     "preview": "vite preview"
   },

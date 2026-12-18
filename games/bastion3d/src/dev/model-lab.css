@@ -1,0 +1,74 @@
+/* The model lab overlays only its own orbit surface and two compact control strips. */
+body:has(#model-lab) #hud {
+  visibility: hidden;
+}
+#model-lab {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  color: #ddd0b5;
+  font:
+    500 clamp(13px, 1vw, 17px) / 1.4 "Microsoft YaHei",
+    sans-serif;
+  pointer-events: auto;
+}
+#model-lab .lab-stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#model-lab .lab-stage:active {
+  cursor: grabbing;
+}
+#model-lab nav,
+#model-lab footer {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  background: #100e0bee;
+  border: 1px solid #947448;
+  box-shadow: 0 3px 20px rgb(0 0 0 / 58%);
+  width: max-content;
+  max-width: 96vw;
+}
+#model-lab nav {
+  top: 2vh;
+}
+#model-lab footer {
+  bottom: 2.5vh;
+}
+#model-lab span {
+  padding: 0 15px;
+  color: #baa98d;
+  font-size: 0.85em;
+}
+#model-lab button {
+  background: linear-gradient(#302920, #191611);
+  border: 1px solid #514431;
+  cursor: pointer;
+  padding: 0.46em 0.66em;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+#model-lab button:hover,
+#model-lab button[aria-pressed="true"] {
+  color: #ffe0a3;
+  border-color: #ebbb63;
+  background: #49351d;
+}
+#model-lab footer button:last-child {
+  background: #774320;
+  border-color: #dc9c4a;
+  color: #fff0c3;
+}
+#model-lab.clean :is(nav, footer) {
+  display: none;
+}
