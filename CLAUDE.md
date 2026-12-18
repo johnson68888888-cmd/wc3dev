@@ -51,6 +51,13 @@ Use Tripo first for new game images. Choose the best suitable settings for visua
 more credits. For static portraits, use the original approved images that went into the models. Keep each
 portrait consistent across selection, groups, recruitment, queues, garrisons, hero shortcuts and boss bars.
 
+All new art (models, props, ground pieces, portraits, icons) comes from Tripo. Do not build final art from
+procedural code; a stand-in is temporary and is replaced by a Tripo asset. Keep every asset portable to another
+engine (the user may move to Godot): store the approved reference image, a plain glTF 2.0 `.glb` without meshopt or
+quantization, separate PBR texture files and baked animation clips, plus a manifest entry with the Tripo task id,
+settings, triangles, bytes and where the asset is used. The game's meshopt `.glb` is a build output of that
+source. Layout and storage of raw Tripo originals: `docs/collab/to-codex.md` C-064.
+
 ### Bastion3d character generation
 
 Use Walker B8 settings for new Tripo characters. Prepare a detailed front view of each full character in a relaxed
