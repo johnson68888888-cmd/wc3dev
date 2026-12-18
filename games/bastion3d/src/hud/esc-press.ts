@@ -4,7 +4,7 @@ import { cancelPlace, place } from '../buildings/place.ts';
 import { selectNone } from '../input/picking.ts';
 import { sel } from '../input/selection.ts';
 import { G } from '../sim/game-state.ts';
-import { cancelLastQueued, closeBuildMenu, hasQueued, takeAim } from './actions.ts';
+import { closeBuildMenu, takeAim } from './actions.ts';
 import { type EscStep, escStep } from './esc.ts';
 import { closeHeroDrawer } from './forge-panel.tsx';
 import { escGameMenu, openGameMenu } from './game-menu.tsx';
@@ -43,7 +43,6 @@ const DO: Record<EscStep, () => unknown> = {
     pendingTalent.value = null;
   },
   buildMenu: closeBuildMenu,
-  queue: cancelLastQueued,
   select: selectNone,
   openMenu: openGameMenu,
 };
@@ -61,7 +60,6 @@ export function escPress(): void {
     msgLog: msgLogOpen.value,
     talent: pendingTalent.value !== null,
     buildMenu: !!buildMenu.value,
-    queued: hasQueued(),
     selected: sel.units.size > 0 || sel.bs.size > 0 || sel.z !== null,
   });
   DO[step]();

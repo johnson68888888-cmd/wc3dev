@@ -14,7 +14,6 @@ const idle: EscState = {
   msgLog: false,
   talent: false,
   buildMenu: false,
-  queued: false,
   selected: false,
 };
 
@@ -33,11 +32,10 @@ test('Esc closes the game menu or a popover first, and does nothing over the sta
   expect(escStep({ ...idle, popover: true })).toBe('popover');
 });
 
-test('panels and a training queue go before the selection', () => {
+test('panels go before the selection', () => {
   expect(escStep({ ...idle, msgLog: true, talent: true, selected: true })).toBe('msgLog');
   expect(escStep({ ...idle, talent: true, selected: true })).toBe('talent');
-  expect(escStep({ ...idle, buildMenu: true, queued: true, selected: true })).toBe('buildMenu');
-  expect(escStep({ ...idle, queued: true, selected: true })).toBe('queue');
+  expect(escStep({ ...idle, buildMenu: true, selected: true })).toBe('buildMenu');
 });
 
 test('hotkeys (pause, speed) are blocked while a menu is open; Esc still closes the game menu', () => {

@@ -43,7 +43,10 @@ function Queue({ b }: { b: Building }): JSX.Element | null {
           class="well"
           data-queue={i}
           {...tipHandlers(
-            tipOf(`取消${UDEF[k].name}`, undefined, () => [`返还 ${costText(trainCost(UDEF[k]), true)}`]),
+            tipOf(`取消${UDEF[k].name}`, undefined, () => [
+              `返还 ${costText(trainCost(UDEF[k]), true)}`,
+              'Backspace 退最后一个',
+            ]),
           )}
           onClick={() => cancelTrainAt(b, i)}
           onContextMenu={(e) => {

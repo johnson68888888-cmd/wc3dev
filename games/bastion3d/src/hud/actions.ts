@@ -109,9 +109,7 @@ export function cancelTrainAt(b: Building, index: number): void {
 
 const queuedSelected = (): Building[] =>
   [...sel.bs].filter((b) => b.alive && (b.queue.length > 0 || !!researchAt(b.id)));
-/** A selected building is training something: Esc trims its queue. */
-export const hasQueued = (): boolean => queuedSelected().length > 0;
-/** Esc / Backspace: cancels the last queue entry of each selected training building; false when none has one. */
+/** Backspace: cancels the last queue entry of each selected training building; false when none has one. */
 export function cancelLastQueued(): boolean {
   const qs = queuedSelected();
   for (const b of qs) {

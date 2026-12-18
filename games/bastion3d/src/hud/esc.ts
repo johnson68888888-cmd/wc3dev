@@ -16,7 +16,6 @@ export interface EscState {
   msgLog: boolean;
   talent: boolean;
   buildMenu: boolean;
-  queued: boolean;
   selected: boolean;
 }
 export type EscStep =
@@ -31,12 +30,11 @@ export type EscStep =
   | 'msgLog'
   | 'talent'
   | 'buildMenu'
-  | 'queue'
   | 'select'
   | 'openMenu';
 
-/** Closes the topmost overlay first; then cancels what is in hand (placement before aim), closes panels, trims a
- *  training queue, deselects; only with nothing left to cancel does Esc open the game menu. */
+/** Closes the topmost overlay first; then cancels what is in hand (placement before aim), closes panels, deselects;
+ *  only with nothing left does Esc open the game menu. Training queues are cancelled via Backspace or click. */
 export function escStep(s: EscState): EscStep {
   if (s.gameMenu) return 'closeMenu';
   if (s.popover) return 'popover';
@@ -49,7 +47,6 @@ export function escStep(s: EscState): EscStep {
   if (s.msgLog) return 'msgLog';
   if (s.talent) return 'talent';
   if (s.buildMenu) return 'buildMenu';
-  if (s.queued) return 'queue';
   if (s.selected) return 'select';
   return 'openMenu';
 }
