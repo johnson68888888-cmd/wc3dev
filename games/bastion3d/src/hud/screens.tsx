@@ -5,10 +5,11 @@ import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { bootStage, launchLoadNewest, launchStartGame } from '../app/engine-bridge.ts';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
+import { MAP_CHOICES } from '../data/map.ts';
 import { customRuleCount, estMatchMinutes } from '../data/rules.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { legacy } from '../meta/legacy.ts';
-import { newestSlot, type SaveMeta } from '../save/save-meta.ts';
+import { difficultyName, newestSlot, type SaveMeta } from '../save/save-meta.ts';
 import { offerContinue } from '../save/save-store.ts';
 import { CastleBg } from './castle-bg.tsx';
 import { CodexPanel } from './codex-panel.tsx';
@@ -94,13 +95,20 @@ function saveTipLines(meta: SaveMeta): string[] {
   return [`${meta.map} · ${meta.difficulty}难度 · 英雄 Lv${meta.heroLevel}`, `保存于 ${when}`];
 }
 
-/** The left column's summary of the match the settings make: waves, expected length, the best result here. */
+/** The left column's summary of the match the settings make: map & difficulty, waves, length, best result. */
 function Summary(): JSX.Element {
+  const m = mapChoice.value;
   const r = rulesChoice.value;
-  const best = bestRev.value >= 0 ? bestLabel(mapChoice.value, difficulty.value) : null;
+  const best = bestRev.value >= 0 ? bestLabel(m, difficulty.value) : null;
+  const map = `${MAP_CHOICES.size.options[m.size]}图·${MAP_CHOICES.relief.options[m.relief]}`;
+  const setup = `${map} · ${difficultyName(difficulty.value)}`;
   return (
     <div class="lsum">
       <div class="lsum-title">本局</div>
+      <div class="lsum-row" id="map-setup">
+        <span>地图 · 难度</span>
+        <b>{setup}</b>
+      </div>
       <div class="lsum-row">
         <span>尸潮</span>
         <b>{r.waves} 波</b>

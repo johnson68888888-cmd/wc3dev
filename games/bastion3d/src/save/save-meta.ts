@@ -25,7 +25,7 @@ export const LEGACY_KEY = 'quick';
 function mapLabel(map: MapSpec): string {
   return `${MAP_CHOICES.size.options[map.size]}图·${MAP_CHOICES.biome.options[map.biome]}`;
 }
-function difficultyName(diff: number): string {
+export function difficultyName(diff: number): string {
   return DIFFICULTIES.find((d) => d.v === diff)?.name ?? `×${diff}`;
 }
 export function slotMeta(save: Save, time: number): SaveMeta {
