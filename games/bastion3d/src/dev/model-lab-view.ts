@@ -48,9 +48,8 @@ function catalog(root: HTMLElement) {
   function choose(i: number) {
     orbit.index = (i + EXHIBITS.length) % EXHIBITS.length;
     const a = EXHIBITS[orbit.index];
-    const offset = 'site' in a ? EXHIBITS.slice(0, orbit.index).filter((e) => 'site' in e).length * 2.39996 : 0;
     orbit.r = a.frame[0];
-    orbit.yaw = a.frame[2] + offset;
+    orbit.yaw = a.frame[2];
     orbit.pitch = a.frame[3];
     buttons.forEach((b, k) => {
       b.hidden = Math.floor(k / page) !== Math.floor(orbit.index / page);

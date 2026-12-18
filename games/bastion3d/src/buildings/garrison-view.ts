@@ -4,11 +4,12 @@
 import { lerpAngle } from '@wc3dev/core';
 import type { Crowd } from '@wc3dev/figure';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
-import { garrisonPerch } from '../data/garrison-slots.ts';
+import { garrisonPerch, perchScale } from '../data/garrison-slots.ts';
 import type { CrowdKey } from '../data/hero-glb.ts';
 import { POSE_BLEND } from '../data/pose.ts';
 import { SHOTS } from '../data/shots.ts';
 import { GARRISON, UDEF, type UnitKey } from '../data/units.ts';
+import { UPG } from '../data/upgrades.ts';
 import { GARRISON_VIEW as GV, UNIT_VIEW } from '../data/view-units.ts';
 import { inView } from '../render/in-view.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -24,7 +25,12 @@ import { BLD, type Building } from './buildings.ts';
 import { garrisonAim } from './garrison-aim.ts';
 
 /** Most soldiers any building holds: view state is indexed `b.id * MAX_SLOTS + slot`. */
-const MAX_SLOTS = Math.max(...Object.values(BDEF).map((d: BuildingDef) => d.garrison ?? 0));
+const MAX_SLOTS = Math.max(
+  ...Object.values(BDEF).map((d: BuildingDef) => d.garrison ?? 0),
+  ...Object.values(UPG)
+    .flat()
+    .map((d) => d.garrison ?? 0),
+);
 /** Only cooldown jumps above `idleScan` count as a real shot (idle re-scan resets cd to SHOTS.idleScan). */
 const REAL_SHOT_CD = SHOTS.idleScan + GV.shotCdJump;
 
@@ -136,7 +142,7 @@ function drawSlot(
   m.y = by + p.y;
   m.z = wz;
   m.yaw = vYaw[idx];
-  m.s = def.sc * GARRISON.perchScale;
+  m.s = def.sc * perchScale(b.def.key);
   m.ph = 0;
   m.mode = wantAtk ? ANIM.attack : ANIM.idle;
   m.mt = strikePhase(vShotAge[idx], b.garCd[i] as number);

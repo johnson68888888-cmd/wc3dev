@@ -51,7 +51,7 @@ function rebuild(): void {
     const p = LAYER.sites[k];
     const y = groundY(p.x, p.z);
     const slot = models.add(d.kind === 'tower' ? 'ruin' : d.kind);
-    const pose = new THREE.Matrix4().makeRotationY((k * 2.39996) % (Math.PI * 2)).setPosition(p.x, y, p.z);
+    const pose = new THREE.Matrix4().setPosition(p.x, y, p.z);
     models.set(slot, pose);
     siteGroundProps(models, d.kind, pose);
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });

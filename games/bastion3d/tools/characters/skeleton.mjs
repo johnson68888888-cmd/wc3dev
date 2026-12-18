@@ -5,6 +5,7 @@ import { body } from './anatomy.mjs';
 import { dragon, flight, scaleWeights } from './dragon.mjs';
 import { support } from './ground.mjs';
 import { performanceFor } from './performance.mjs';
+import { siegeGrip } from './siege-grip.mjs';
 
 function vertices(prim, data, indices, access, weight) {
   const joints = new Uint8Array(data._PART.length * 4);
@@ -37,7 +38,7 @@ function vertices(prim, data, indices, access, weight) {
   prim.setAttribute('JOINTS_0', access('VEC4', joints));
   prim.setAttribute('WEIGHTS_0', access('VEC4', weights).setNormalized(true));
 }
-function animation(doc, access, bones, name, seconds, sample) {
+function animation(doc, access, bones, name, seconds, sample, locked = false) {
   const clip = doc.createAnimation(name);
   const times = Float32Array.from({ length: 41 }, (_, i) => (i * seconds) / 40);
   const frames = Array.from(times, (_, i) => sample(i / 40));
@@ -48,7 +49,7 @@ function animation(doc, access, bones, name, seconds, sample) {
         bone,
         path,
         frames.map((frame) => frame[key]),
-        name,
+        locked ? null : name,
       );
       if (!values) continue;
       const output = access(path === 'rotation' ? 'VEC4' : 'VEC3', new Float32Array(values));
@@ -84,7 +85,7 @@ function track(bone, path, poses, clip) {
     last.copy(q);
     return q.toArray();
   });
-  return !translate && /^(UpperArm|Forearm)[LR]$/.test(bone.getName()) ? arms(values, clip) : values;
+  return clip && !translate && /^(UpperArm|Forearm)[LR]$/.test(bone.getName()) ? arms(values, clip) : values;
 }
 export function skin(doc, buf, scene, node, prim, id, data, bank) {
   const access = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buf);
@@ -113,8 +114,22 @@ export function skin(doc, buf, scene, node, prim, id, data, bank) {
     const weights = body(add, id, data);
     vertices(prim, data, indices, access, weights);
     const plant = support(data, bones, inv, prim);
-    for (const [key, sec, sample] of performanceFor(id, bank))
-      animation(doc, access, bones, key, sec, (u) => (key === 'Die' ? sample(u) : plant(sample(u))));
+    const locked = id === 'mortar' || id === 'witch';
+    for (const [key, sec, sample] of performanceFor(id, bank)) {
+      animation(
+        doc,
+        access,
+        bones,
+        key,
+        sec,
+        (u) => {
+          const frame = sample(u);
+          if (locked) siegeGrip(id, rest, frame, key, u);
+          return key === 'Die' ? frame : plant(frame);
+        },
+        locked,
+      );
+    }
   }
   if (['priest', 'breaker', 'spitter', 'mortar', 'witch'].includes(id)) {
     while (bones.size < 65) add(`Pad${bones.size}`, 'Root', [0, 0, 0]);

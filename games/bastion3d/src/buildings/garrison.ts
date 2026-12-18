@@ -2,7 +2,7 @@
 // inside adds range / damage / armor to the building (building-step.ts, buildings.ts bDamage) and shoots its own
 // weapon from it. They come out on unload, when the building falls or when it catches fire. Zero allocation per step.
 import { rearm } from '@wc3dev/core';
-import { garrisonPerch } from '../data/garrison-slots.ts';
+import { garrisonPerch, perchScale } from '../data/garrison-slots.ts';
 import { SHOTS } from '../data/shots.ts';
 import { MORTAR } from '../data/siege.ts';
 import { GARRISON, SOLDIER, UDEF, type UnitKey } from '../data/units.ts';
@@ -142,7 +142,7 @@ function garrisonFire(b: Building, dt: number): void {
       groundY(b.x, b.z) + p.y,
       z,
       Math.atan2(Z.x[zi] - x, Z.z[zi] - z),
-      d.sc * GARRISON.perchScale,
+      d.sc * perchScale(b.def.key),
     );
     fireProj(
       start.x,

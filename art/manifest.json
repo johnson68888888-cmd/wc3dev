@@ -1725,8 +1725,8 @@
       "joints": [65],
       "format": ["EXT_texture_webp"],
       "triangles": 11290,
-      "bytes": 7730824,
-      "gameBytes": 1761856,
+      "bytes": 7730828,
+      "gameBytes": 1761860,
       "lodBytes": 0,
       "attachment": false
     },
@@ -1750,7 +1750,7 @@
       "format": [],
       "triangles": 2390,
       "bytes": 1635336,
-      "gameBytes": 1761856,
+      "gameBytes": 1761860,
       "lodBytes": 0,
       "attachment": true
     },

@@ -23,7 +23,9 @@ function spawnEnemy(a: Extract<Exhibit, { enemy: string }>) {
 function spawn(a: Exhibit) {
   const { x, z } = a;
   if ('building' in a) {
-    const b = a.building === 'cc' && a.level === 1 ? BLD[0] : placeBuilding(a.building, x, z, true);
+    // Odd footprints snap to half cells. Reuse the preplaced keep even if the catalogue order changes.
+    const existing = BLD.find((b) => b.def.key === a.building && Math.abs(b.x - x) <= 0.5 && Math.abs(b.z - z) <= 0.5);
+    const b = existing ?? placeBuilding(a.building, x, z, true);
     if (a.level) setLevel(b, a.level);
     b.seen = true;
   } else if ('unit' in a) {

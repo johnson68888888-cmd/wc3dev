@@ -7,6 +7,12 @@ export const BUILDING_STUDY = env?.MODE === 'buildings';
 export const BUILDING_ASSETS = env?.SSR === false && env.MODE !== 'test';
 export const CITY_WIDTH = BUILDING_STUDY ? 7 : 5;
 export const CITY_SCALE = CITY_WIDTH / 7;
+// A smaller stone keep fits between the original corner turrets. Leave the gate and the garrison deck clear.
+export const UPPER_KEEP = {
+  cc2: { width: 3.32, base: 1.76, z: -0.34 },
+  cc3: { width: 3.22, base: 1.68, z: -0.35 },
+  crown: { scale: 1.04, lift: 1.96, radius: 1.18, cut: 1.44 },
+};
 export const STUDY_SLOT = BUILDING_STUDY ? 'bastion3d.buildings' : 'bastion3d';
 
 // Local colour cues for stone, timber, bronze, cloth, ice, living tissue and luminous areas.

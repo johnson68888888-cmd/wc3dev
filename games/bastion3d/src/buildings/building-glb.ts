@@ -14,6 +14,7 @@ import {
 import { UPG } from '../data/upgrades.ts';
 import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
+import { fortify } from './fortify.ts';
 
 // Cut a wider passage inside the original end piers without changing the wall contacts.
 function arch(geo: THREE.BufferGeometry): void {
@@ -91,6 +92,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
         models.set(row.model, [{ ...fixed, mat: buildingFinish(key, mesh.material, i + 1) }]);
     }),
   );
+  fortify(models);
   return models;
 }
 export const studyModels = BUILDING_ASSETS ? await loadBuildings() : new Map<string, ModelPart[]>();
