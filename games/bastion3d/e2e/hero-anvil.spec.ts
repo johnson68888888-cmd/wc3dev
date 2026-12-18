@@ -6,7 +6,8 @@ import { classicMap, ev, frames, project, settle } from './view.ts';
 async function scene(page: Page) {
   const errors = await watchErrors(page);
   await classicMap(page);
-  await openGame(page, 'bastion3d');
+  // Without WebGPU the production launcher stops at its compatibility notice.
+  await openGame(page, 'bastion3d', process.env.ANVIL_SHOTS ? '' : '#nodraw');
   await page.click('#b-start');
   await matchStarted(page);
   if (process.env.ANVIL_SHOTS) console.log(await expectRealGPU(page));

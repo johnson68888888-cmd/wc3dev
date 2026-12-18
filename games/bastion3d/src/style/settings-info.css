@@ -146,10 +146,14 @@
         color: var(--bone);
         cursor: pointer;
         & span {
-          white-space: nowrap;
+          min-width: 0;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          text-wrap: balance;
         }
       }
       & .key {
+        flex: none;
         min-width: 3.6em;
         padding: 1px 5px;
         font-size: 11px;

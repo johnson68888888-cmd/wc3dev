@@ -40,7 +40,8 @@ async function setup(page: Page) {
   await ev(page, '__dbg.sel.units.clear(); __dbg.sel.bs.add(__dbg.BLD[0]); void 0');
   await frames(page);
   await expect(level(page, 3)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#card button')).toHaveCount(1);
+  await expect(page.locator('#card button')).toHaveCount(2);
+  await expect(button(page, 'upgrade')).toHaveText('升级主城 U');
   await expect(button(page, 'research')).toHaveText('升级城防');
   await level(page, 2).click();
   await button(page, 'deputyOptions').click();

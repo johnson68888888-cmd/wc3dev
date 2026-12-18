@@ -6,7 +6,8 @@ import { classicMap, ev, frames, settle } from './view.ts';
 test('city ledger: minute income, spending and net fit the resource tip', async ({ page }) => {
   const errors = await watchErrors(page);
   await classicMap(page);
-  await openGame(page, 'bastion3d');
+  // Without WebGPU the production launcher stops at its compatibility notice.
+  await openGame(page, 'bastion3d', process.env.LEDGER_SHOTS ? '' : '#nodraw');
   await page.click('#b-start');
   await matchStarted(page);
   await ev(page, '__dbg.setSpeed(0); __dbg.camFocus(0, 6); __dbg.CAM.tdist = 40');

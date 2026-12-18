@@ -9,8 +9,6 @@ test('build categories use the spare console margin across fullscreen, HUD zoom 
   await page.keyboard.press('KeyB');
   const tabs = page.locator('.build-tabs');
   await tabs.getByText('防御').click();
-  await page.locator('#top [aria-label="全屏显示"]').click();
-  await expect(page.locator('#top [aria-label="退出全屏"]')).toBeVisible();
   for (const [width, height, docked] of [
     [3840, 2160, true],
     [3840, 2000, true],
@@ -20,6 +18,9 @@ test('build categories use the spare console margin across fullscreen, HUD zoom 
     [1280, 800, false],
   ] as const) {
     await page.setViewportSize({ width, height });
+    // Chromium headless shell cannot resize a window while it is in fullscreen.
+    await page.locator('#top [aria-label="全屏显示"]').click();
+    await expect(page.locator('#top [aria-label="退出全屏"]')).toBeVisible();
     await frames(page);
     const card = await page.locator('#card').boundingBox();
     const rail = await tabs.boundingBox();
@@ -37,9 +38,10 @@ test('build categories use the spare console margin across fullscreen, HUD zoom 
           buttons.every((b) => b.getBoundingClientRect().right < innerWidth && b.scrollWidth <= b.clientWidth),
         ),
     ).toBe(true);
+    await page.locator('#top [aria-label="退出全屏"]').click();
+    await expect(page.locator('#top [aria-label="全屏显示"]')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => !document.fullscreenElement)).toBe(true);
   }
-  await page.locator('#top [aria-label="退出全屏"]').click();
-  await expect(page.locator('#top [aria-label="全屏显示"]')).toBeVisible();
   await page.setViewportSize({ width: 1920, height: 1080 });
   await frames(page);
   await tabs.getByText('经济').click();
@@ -68,8 +70,9 @@ test('each build category starts at 1 and ignores empty slots', async ({ page })
   await page.locator('#card [data-key=well]').click({ button: 'right' });
   await tabs.last().click();
   const added = page.locator('#card [data-key=well]');
-  await expect(added.locator('.k')).toHaveText('[');
-  await page.keyboard.press('BracketLeft');
+  // Frost tower and gate already occupy both brackets.
+  await expect(added.locator('.k')).toHaveText('\\');
+  await page.keyboard.press('Backslash');
   expect(await key()).toBe('well');
   await added.click({ button: 'right' });
   await expect(added).toHaveCount(0);
