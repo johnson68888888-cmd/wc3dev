@@ -73,14 +73,17 @@ function TreeButton({ k }: { k: TreeKey }): JSX.Element {
       type="button"
       class="bev"
       data-tree={k}
-      disabled={!!why}
-      {...tipHandlers(
-        tipOf(`${n.branch}：${n.name}`, undefined, () => [
-          `每级 ${treeStep(k)}`,
-          cost === undefined ? '已满级' : `下一级 ${cost} 碎片`,
-        ]),
-      )}
-      onClick={() => treeBuy(k)}
+      aria-disabled={why ? 'true' : undefined}
+      {...tipHandlers(() => ({
+        rich: {
+          title: `${n.branch}：${n.name}`,
+          need: why || undefined,
+          lines: cost === undefined ? [`每级 ${treeStep(k)}`] : [`每级 ${treeStep(k)}`, `下一级 ${cost} 碎片`],
+        },
+      }))}
+      onClick={() => {
+        if (!why) treeBuy(k);
+      }}
     >
       <b>
         {n.name} {lv}/{n.cost.length}
@@ -177,10 +180,12 @@ export function EndLegacy(): JSX.Element | null {
                   class="bev"
                   key={slot}
                   data-store={slot}
-                  disabled={!!why}
+                  aria-disabled={why ? 'true' : undefined}
                   onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, why) }, e)}
                   onPointerLeave={hideTip}
-                  onClick={() => storeGear(slot)}
+                  onClick={() => {
+                    if (!why) storeGear(slot);
+                  }}
                 >
                   {gearName(g)}
                 </button>

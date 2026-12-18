@@ -62,10 +62,21 @@ function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; ti
             type="button"
             class="bev"
             key={String(o.v)}
-            disabled={fixed}
+            aria-disabled={fixed ? 'true' : undefined}
             data-rule={`${k}:${String(o.v)}`}
             aria-pressed={pressed(now === o.v)}
-            onClick={() => setRule(k, o.v)}
+            {...(fixed
+              ? tipHandlers(() => ({
+                  rich: {
+                    title: label,
+                    need: '地狱难度固定 12 波',
+                    lines: ['第 9 波迎战尸王，第 12 波迎战哀恸天父'],
+                  },
+                }))
+              : {})}
+            onClick={() => {
+              if (!fixed) setRule(k, o.v);
+            }}
           >
             {o.label}
           </button>
@@ -168,8 +179,16 @@ export function RulesPane(): JSX.Element {
             type="button"
             class="bev reset-btn"
             id="b-rules-reset"
-            disabled={count === 0}
+            aria-disabled={count === 0 ? 'true' : undefined}
+            {...tipHandlers(() => ({
+              rich: {
+                title: '恢复默认规则',
+                need: count === 0 ? '当前所有规则均为默认值' : undefined,
+                lines: count > 0 ? [`重置 ${count} 项自定义规则`] : [],
+              },
+            }))}
             onClick={() => {
+              if (!count) return;
               setRulesChoice({ ...DEFAULT_RULES });
               setMapChoice({ ...mapChoice.value, trees: 'normal' });
             }}

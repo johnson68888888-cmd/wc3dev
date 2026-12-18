@@ -42,7 +42,7 @@ nav .bev[aria-pressed="true"] {
    keeps its ink): dim text, ink under the mouse */
 :is(fieldset, nav, [role="tablist"], [role="group"]) .bev:is([aria-pressed="false"], [aria-selected="false"]) {
   color: var(--unchosen);
-  &:hover {
+  &:hover:not(:disabled, [aria-disabled="true"]) {
     color: var(--bone);
   }
 }

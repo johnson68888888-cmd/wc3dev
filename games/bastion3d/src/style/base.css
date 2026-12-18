@@ -228,28 +228,27 @@ button:focus-visible {
     background 0.12s,
     color 0.12s,
     transform 0.12s;
+  &:focus-visible {
+    outline: 1px solid rgb(from var(--trim) r g b / 0.8);
+    outline-offset: 1px;
+  }
+  &:is(:disabled, [aria-disabled="true"]) {
+    cursor: default;
+    opacity: 0.42;
+    filter: grayscale(0.75);
+  }
   /* hover stays below the chosen edge, so a hovered option never reads as the chosen one */
-  &:hover {
+  &:hover:not(:disabled, [aria-disabled="true"]) {
     background: linear-gradient(180deg, var(--btn-hover), var(--btn-b));
     box-shadow:
       inset 0 0 0 1px rgb(from var(--trim) r g b / 0.45),
       inset 0 1px 0 rgb(255 226 170 / 0.14),
       0 1px 2px rgb(0 0 0 / 0.5);
   }
-  &:active {
+  &:active:not(:disabled, [aria-disabled="true"]) {
     box-shadow:
       inset 0 0 0 1px rgb(from var(--trim) r g b / 0.45),
       inset 0 2px 5px rgb(0 0 0 / 0.85);
-  }
-  &:focus-visible {
-    outline: 1px solid rgb(from var(--trim) r g b / 0.8);
-    outline-offset: 1px;
-  }
-  &:disabled {
-    cursor: default;
-    opacity: 0.42;
-    filter: grayscale(0.75);
-    pointer-events: none;
   }
 }
 /* key cap on buttons and tips */

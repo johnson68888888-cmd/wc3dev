@@ -5,6 +5,7 @@ import { deleteSlot, loadSlot, saveSlot } from '../app/session.ts';
 import { SAVE_SLOTS } from '../data/view.ts';
 import type { SaveMeta } from '../save/save-meta.ts';
 import { slotList } from './state.ts';
+import { hideTip, tipHandlers } from './tooltip.tsx';
 
 const slotName = (n: number): string => (n ? `存档位 ${n}` : '快速存档');
 const when = (t: number): string => (t ? new Date(t).toLocaleString('zh-CN', { hour12: false }) : '较早的存档');
@@ -51,15 +52,41 @@ function Row(p: { n: number; meta: SaveMeta | undefined; onLoad: () => void }): 
             type="button"
             class="bev"
             data-act="load"
-            disabled={!meta}
+            aria-disabled={!meta ? 'true' : undefined}
+            {...tipHandlers(() => ({
+              rich: {
+                title: '读档',
+                need: !meta ? '该存档位为空' : undefined,
+                lines: meta ? ['读取此存档并替换当前进度'] : [],
+              },
+            }))}
             onClick={() => {
+              if (!meta) return;
+              hideTip();
               p.onLoad();
               void loadSlot(n);
             }}
           >
             读档
           </button>
-          <button type="button" class="bev" data-act="delete" disabled={!meta} onClick={() => confirm('delete')}>
+          <button
+            type="button"
+            class="bev"
+            data-act="delete"
+            aria-disabled={!meta ? 'true' : undefined}
+            {...tipHandlers(() => ({
+              rich: {
+                title: '删除存档',
+                need: !meta ? '该存档位为空' : undefined,
+                lines: meta ? ['删除此槽位中的存档'] : [],
+              },
+            }))}
+            onClick={() => {
+              if (!meta) return;
+              hideTip();
+              confirm('delete');
+            }}
+          >
             删除
           </button>
         </>

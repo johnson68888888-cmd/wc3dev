@@ -46,6 +46,7 @@ function dockLines(h: ReturnType<typeof heroUnit>, pts: number): () => string[] 
 }
 
 function togglePilot(): void {
+  if (playerDeputy().army) return;
   hideTip();
   report(command({ t: 'heroPilot', on: !heroPilot().on }));
   focusGame();
@@ -67,20 +68,26 @@ export function HeroDock(): JSX.Element | null {
 
 function pilotSwitch(): JSX.Element {
   const pilot = heroPilot();
-  const tip = tipOf('英雄托管', undefined, () => [
-    '自动复活、加点、配装、刷野与回防，下令即接管',
-    pilot.choose ? '代选天赋，只有 L4 可代选英雄' : '英雄和天赋由你选择',
-  ]);
+  const locked = !!playerDeputy().army;
   return (
     <button
       type="button"
       class="bev ctl-icon"
       aria-label="英雄托管"
       data-act="heroPilot"
-      disabled={!!playerDeputy().army}
+      aria-disabled={locked ? 'true' : undefined}
       aria-pressed={pressed(pilot.on)}
       onClick={togglePilot}
-      {...tipHandlers(tip)}
+      {...tipHandlers(() => ({
+        rich: {
+          title: '英雄托管',
+          need: locked ? '副官 L4 已全权托管全军与英雄' : undefined,
+          lines: [
+            '自动复活、加点、配装、刷野与回防，下令即接管',
+            pilot.choose ? '代选天赋，只有 L4 可代选英雄' : '英雄和天赋由你选择',
+          ],
+        },
+      }))}
     >
       <Icon name="control:pilot" />
     </button>

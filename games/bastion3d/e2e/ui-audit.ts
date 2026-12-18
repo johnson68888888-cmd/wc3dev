@@ -124,27 +124,53 @@ const look = (page: Page, i: number): Promise<string> =>
     [i, LOOK] as const,
   );
 
-/** Each enabled button-like control marked by `layout` changes its look under the mouse (transitions are off). */
+type Pt = { x: number; y: number };
+const hasTip = (): boolean => {
+  const t = document.getElementById('tip');
+  return !!t && !t.hidden && !!t.textContent?.trim();
+};
+
+/** A disabled control still explains why in #tip under the mouse (docs/rules/ui-style.md). */
+async function disabledTip(page: Page, screen: string, c: Ctl, park: Pt, at: Pt): Promise<void> {
+  await page.mouse.move(park.x, park.y);
+  await page
+    .waitForFunction(() => document.getElementById('tip')?.hidden !== false, null, { timeout: 500 })
+    .catch(() => {});
+  await page.mouse.move(at.x, at.y);
+  const shown = await page
+    .waitForFunction(hasTip, null, { timeout: 600 })
+    .then(() => true)
+    .catch(() => false);
+  if (!shown) add(screen, 'disabled-no-tip', c.name);
+}
+
+/** Each enabled control changes its look under the mouse; disabled controls show why in #tip. */
 export async function hovers(page: Page, screen: string, cs: readonly Ctl[]): Promise<void> {
   const park = { x: 2, y: (page.viewportSize()?.height ?? 800) / 2 };
   for (const [i, c] of cs.entries()) {
     const el = page.locator(`[data-audit="${i}"]`);
-    // fields and sliders show the system's own hover; a disabled control has none on purpose
-    // a chosen option keeps its chosen look under the mouse on purpose (style/chooser.css)
-    const skip = await el.evaluate(
-      (e) =>
-        (e as HTMLButtonElement).disabled ||
-        e.getAttribute('aria-disabled') === 'true' ||
-        e.matches('[aria-pressed="true"], [aria-selected="true"], .chosen') ||
-        e.tagName === 'SELECT' ||
-        (e.tagName === 'INPUT' && (e as HTMLInputElement).type !== 'button'),
+    // fields and sliders show the system's own hover; chosen options keep their chosen look (style/chooser.css)
+    const mode = await el.evaluate(
+      (e) => {
+        const dis = (e as HTMLButtonElement).disabled || e.getAttribute('aria-disabled') === 'true';
+        if (dis) return (e as HTMLButtonElement).disabled && e.closest('#inv') ? 'skip' : 'disabled';
+        const skip =
+          e.matches('[aria-pressed="true"], [aria-selected="true"], .chosen') ||
+          e.tagName === 'SELECT' ||
+          (e.tagName === 'INPUT' && (e as HTMLInputElement).type !== 'button');
+        return skip ? 'skip' : 'enabled';
+      },
       undefined,
       GONE,
     );
-    if (skip) continue;
+    if (mode === 'skip') continue;
+    const at = { x: (c.box.l + c.box.r) / 2, y: (c.box.t + c.box.b) / 2 };
+    if (mode === 'disabled') {
+      await disabledTip(page, screen, c, park, at);
+      continue;
+    }
     await page.mouse.move(park.x, park.y);
     const before = await look(page, i);
-    const at = { x: (c.box.l + c.box.r) / 2, y: (c.box.t + c.box.b) / 2 };
     await page.mouse.move(at.x, at.y);
     if ((await look(page, i)) !== before) continue;
     const over = await el.evaluate(
@@ -170,7 +196,7 @@ const markChoosers = (page: Page, root: string): Promise<number[]> =>
       for (const b of scope.querySelectorAll<HTMLButtonElement>(
         `${chooser} .bev:is([aria-pressed], [aria-selected])`,
       )) {
-        if (!b.checkVisibility() || b.disabled) continue;
+        if (!b.checkVisibility() || b.disabled || b.getAttribute('aria-disabled') === 'true') continue;
         const g = b.closest(chooser) as Element;
         sets.set(g, [...(sets.get(g) ?? []), b]);
       }
