@@ -1,26 +1,85 @@
-// Save slot list (game menu): each slot's meta with save / load / delete; overwriting or deleting asks first.
+// Save slot list (game menu & launcher): each slot's meta with optional save, load and delete; destructive actions ask
+// first.
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
-import { deleteSlot, loadSlot, saveSlot } from '../app/session.ts';
 import { SAVE_SLOTS } from '../data/view.ts';
 import type { SaveMeta } from '../save/save-meta.ts';
-import { slotList } from './state.ts';
+import { removeSlot } from '../save/save-store.ts';
+import { slotList, starting } from './state.ts';
 import { hideTip, tipHandlers } from './tooltip.tsx';
 
 const slotName = (n: number): string => (n ? `存档位 ${n}` : '快速存档');
 const when = (t: number): string => (t ? new Date(t).toLocaleString('zh-CN', { hour12: false }) : '较早的存档');
 
-function Row(p: { n: number; meta: SaveMeta | undefined; onLoad: () => void }): JSX.Element {
-  const { n, meta } = p;
+interface RowProps {
+  n: number;
+  meta: SaveMeta | undefined;
+  onLoad: (n: number, meta: SaveMeta) => void;
+  onSave?: (n: number) => Promise<void>;
+}
+
+function SlotActions(p: RowProps & { onAsk: (what: 'save' | 'delete') => void }): JSX.Element {
+  const { n, meta, onLoad, onSave, onAsk } = p;
+  const loadBlocked = !meta || starting.value;
+  return (
+    <>
+      {onSave && (
+        <button type="button" class="bev" data-act="save" onClick={() => (meta ? onAsk('save') : void onSave(n))}>
+          存档
+        </button>
+      )}
+      <button
+        type="button"
+        class="bev"
+        data-act="load"
+        aria-disabled={loadBlocked ? 'true' : undefined}
+        {...tipHandlers(() => ({
+          rich: {
+            title: '读档',
+            need: !meta ? '该存档位为空' : starting.value ? '正在载入战局…' : undefined,
+            lines: meta && !starting.value ? [onSave ? '读取此存档并替换当前进度' : '从此存档继续战役'] : [],
+          },
+        }))}
+        onClick={() => {
+          if (!meta || starting.value) return;
+          hideTip();
+          onLoad(n, meta);
+        }}
+      >
+        读档
+      </button>
+      <button
+        type="button"
+        class="bev"
+        data-act="delete"
+        aria-disabled={!meta ? 'true' : undefined}
+        {...tipHandlers(() => ({
+          rich: {
+            title: '删除存档',
+            need: !meta ? '该存档位为空' : undefined,
+            lines: meta ? ['删除此槽位中的存档'] : [],
+          },
+        }))}
+        onClick={() => {
+          if (!meta) return;
+          hideTip();
+          onAsk('delete');
+        }}
+      >
+        删除
+      </button>
+    </>
+  );
+}
+
+function Row(p: RowProps): JSX.Element {
+  const { n, meta, onSave } = p;
   const ask = useSignal<'' | 'save' | 'delete'>('');
-  const confirm = (what: 'save' | 'delete'): void => {
-    ask.value = what;
-  };
   const run = async (): Promise<void> => {
     const what = ask.value;
     ask.value = '';
-    if (what === 'save') await saveSlot(n);
-    else await deleteSlot(n);
+    if (what === 'save' && onSave) await onSave(n);
+    else if (what === 'delete') await removeSlot(n);
   };
   return (
     <div class="slot" data-slot={n}>
@@ -44,63 +103,21 @@ function Row(p: { n: number; meta: SaveMeta | undefined; onLoad: () => void }): 
           </button>
         </>
       ) : (
-        <>
-          <button type="button" class="bev" data-act="save" onClick={() => (meta ? confirm('save') : void saveSlot(n))}>
-            存档
-          </button>
-          <button
-            type="button"
-            class="bev"
-            data-act="load"
-            aria-disabled={!meta ? 'true' : undefined}
-            {...tipHandlers(() => ({
-              rich: {
-                title: '读档',
-                need: !meta ? '该存档位为空' : undefined,
-                lines: meta ? ['读取此存档并替换当前进度'] : [],
-              },
-            }))}
-            onClick={() => {
-              if (!meta) return;
-              hideTip();
-              p.onLoad();
-              void loadSlot(n);
-            }}
-          >
-            读档
-          </button>
-          <button
-            type="button"
-            class="bev"
-            data-act="delete"
-            aria-disabled={!meta ? 'true' : undefined}
-            {...tipHandlers(() => ({
-              rich: {
-                title: '删除存档',
-                need: !meta ? '该存档位为空' : undefined,
-                lines: meta ? ['删除此槽位中的存档'] : [],
-              },
-            }))}
-            onClick={() => {
-              if (!meta) return;
-              hideTip();
-              confirm('delete');
-            }}
-          >
-            删除
-          </button>
-        </>
+        <SlotActions {...p} onAsk={(what) => (ask.value = what)} />
       )}
     </div>
   );
 }
 
-export function SaveSlotList(p: { onLoad: () => void }): JSX.Element {
+export function SaveSlotList(p: {
+  onLoad: (n: number, meta: SaveMeta) => void;
+  onSave?: (n: number) => Promise<void>;
+}): JSX.Element {
   const metas = slotList.value;
   return (
     <div class="slots">
       {Array.from({ length: SAVE_SLOTS + 1 }, (_, n) => (
-        <Row key={n} n={n} meta={metas[n]} onLoad={p.onLoad} />
+        <Row key={n} n={n} meta={metas[n]} onLoad={p.onLoad} onSave={p.onSave} />
       ))}
     </div>
   );

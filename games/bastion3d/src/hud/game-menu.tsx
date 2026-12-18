@@ -2,7 +2,7 @@
 // screenshot, restart, main menu) + fixed-size settings (including 操作/机制 tabs) and save-slot sheets.
 import type { JSX } from 'preact';
 import { screenshot, screenshotName } from '../app/capture.ts';
-import { saveReplay, startGame } from '../app/session.ts';
+import { loadSlot, saveReplay, saveSlot, startGame } from '../app/session.ts';
 import { input } from '../render/camera.ts';
 import { canvas, post } from '../render/render.ts';
 import { offerContinue } from '../save/save-store.ts';
@@ -10,9 +10,8 @@ import { G } from '../sim/game-state.ts';
 import { focusGame, setSpeed } from './actions.ts';
 import { CAN_QUIT, quitGame } from './fullscreen.ts';
 import { VaultDropConfirm } from './legacy-panel.tsx';
-import { SaveSlotList } from './save-slots.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
-import { ConfirmSheet, SettingsSheet, SheetFoot, SheetHead } from './sheet.tsx';
+import { ConfirmSheet, loadSlotFromLauncher, SettingsSheet, SlotsSheet } from './sheet.tsx';
 import { gameMenu, menuOpen, msg, pendingVaultDrop, SESSION } from './state.ts';
 import { hideTip } from './tooltip.tsx';
 
@@ -156,14 +155,20 @@ function SettingsPage(): JSX.Element {
 }
 
 function SlotsPage(): JSX.Element {
+  const inLauncher = menuOpen.value;
   return (
-    <>
-      <SheetHead title="存档 / 读档" sub="快速存档与 6 个手动存档位" />
-      <div class="sheet-body">
-        <SaveSlotList onLoad={loaded} />
-      </div>
-      <SheetFoot hint={menuOpen.value ? '返回登录器' : '返回菜单'} onBack={() => escGameMenu()} />
-    </>
+    <SlotsSheet
+      hint={inLauncher ? '返回登录器' : '返回菜单'}
+      onBack={() => escGameMenu()}
+      onSave={inLauncher ? undefined : saveSlot}
+      onLoad={(n, meta) => {
+        if (inLauncher) void loadSlotFromLauncher(n, meta, () => closeGameMenu(false));
+        else {
+          loaded();
+          void loadSlot(n);
+        }
+      }}
+    />
   );
 }
 

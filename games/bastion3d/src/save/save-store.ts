@@ -7,7 +7,7 @@ import { BUILDING_STUDY, STUDY_SLOT } from '../data/building-study.ts';
 import { SAVE_SLOTS } from '../data/view.ts';
 import { canContinue, slotList } from '../hud/state.ts';
 import { SAVE_VERSION, type Save } from './save.ts';
-import { metaKey, migrateLegacy, newestSlot, type SaveMeta } from './save-meta.ts';
+import { clearSlot, metaKey, migrateLegacy, newestSlot, type SaveMeta } from './save-meta.ts';
 import { createTauriSlots } from './tauri-slots.ts';
 
 function pickSlots<T extends { v: number }>(name: string, version: number): SaveSlots<T> {
@@ -26,6 +26,12 @@ export async function refreshSlots(): Promise<void> {
   const list = await readMetas();
   slotList.value = list;
   canContinue.value = newestSlot(list) >= 0;
+}
+
+/** Deletes slot `n` and refreshes the live slot list and continue button state. */
+export async function removeSlot(n: number): Promise<void> {
+  await clearSlot(saves, metas, n);
+  await refreshSlots();
 }
 
 let migrated = false;

@@ -36,7 +36,7 @@ import { camMarksClear } from '../render/camera-bookmarks.ts';
 import { canvas } from '../render/render.ts';
 import { createReplayPlayer, parseReplay, type ReplayPlayer, replayFile } from '../save/replay-play.ts';
 import { loadGame, saveGame } from '../save/save.ts';
-import { clearSlot, newestSlot, slotKey, writeSlot } from '../save/save-meta.ts';
+import { newestSlot, slotKey, writeSlot } from '../save/save-meta.ts';
 import { metas, readMetas, refreshSlots, saves } from '../save/save-store.ts';
 import { command, lockCommands } from '../sim/commands.ts';
 import { newGame } from '../sim/game.ts';
@@ -147,13 +147,9 @@ export async function loadSlot(n: number): Promise<void> {
 }
 export const quickLoad = (): Promise<void> => loadSlot(0);
 /** The lobby's continue button: the newest slot. */
-export async function loadNewest(): Promise<void> {
+async function loadNewest(): Promise<void> {
   const n = newestSlot(await readMetas());
   if (n >= 0) await loadSlot(n);
-}
-export async function deleteSlot(n: number): Promise<void> {
-  await clearSlot(saves, metas, n);
-  await refreshSlots();
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'hidden') return focusBack();
@@ -179,7 +175,7 @@ export function saveReplay(): void {
   setTimeout(() => URL.revokeObjectURL(url));
 }
 /** Plays a replay file's text read-only from its start: '' once it plays, else why it can't. */
-export async function playReplay(text: string): Promise<string> {
+async function playReplay(text: string): Promise<string> {
   const f = parseReplay(text);
   if (typeof f === 'string') return f;
   let p: ReplayPlayer;
@@ -256,3 +252,6 @@ function replaySync(): void {
     b.desync === desync;
   if (!same) replayBar.value = { step, steps: p.file.steps, speed: SESSION.speed, seeking, desync };
 }
+
+/** Launcher-facing session entry points exposed through EngineApi. */
+export const SESSION_API = { startGame, loadNewest, loadSlot, playReplay, saveReplay };

@@ -1,29 +1,27 @@
-// Game Launcher start screen (left sidebar nav + right stage + persistent launch bar) and the end screen.
+// Game Launcher start screen (left sidebar nav + right stage + persistent launch bar).
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
-import { bootStage, launchLoadNewest, launchSaveReplay, launchStartGame } from '../app/engine-bridge.ts';
-import { inHell } from '../boss/hell.ts';
+import { bootStage, launchLoadNewest, launchStartGame } from '../app/engine-bridge.ts';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { customRuleCount, estMatchMinutes } from '../data/rules.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { legacy } from '../meta/legacy.ts';
 import { newestSlot, type SaveMeta } from '../save/save-meta.ts';
-import { G } from '../sim/game-state.ts';
+import { offerContinue } from '../save/save-store.ts';
 import { CastleBg } from './castle-bg.tsx';
 import { CodexPanel } from './codex-panel.tsx';
 import { CAN_QUIT, fullscreenOn, quitGame, toggleFullscreen } from './fullscreen.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { LauncherGuide } from './launcher-guide.tsx';
-import { AchievementPanel, EndLegacy, TreePanel, VaultPanel } from './legacy-panel.tsx';
+import { AchievementPanel, TreePanel, VaultPanel } from './legacy-panel.tsx';
 import { PlayPane } from './lobby.tsx';
 import { ReplayLoad } from './replay-load.tsx';
 import { RulesPane } from './rules-panel.tsx';
-import { bestLabel, RunTable } from './run-table.tsx';
+import { bestLabel } from './run-table.tsx';
 import {
   bestRev,
   canContinue,
   difficulty,
-  endResult,
   gameMenu,
   mapChoice,
   menuOpen,
@@ -67,10 +65,6 @@ async function continueGame(): Promise<void> {
 }
 
 const startLabel = (idle: string): string => (starting.value ? bootStage.value || '准备中…' : idle);
-const otherMap = (): void => {
-  endResult.value = null;
-  menuOpen.value = true;
-};
 
 function navBadge(key: LauncherTab): string | null {
   if (key === 'rules') {
@@ -176,6 +170,18 @@ function Sidebar(): JSX.Element {
         >
           {latest ? `继续存档 · 第 ${latest.wave} 波` : '继续存档'}
         </button>
+        <button
+          type="button"
+          class="bev"
+          id="b-saves"
+          {...tipHandlers(tipOf('存档管理', undefined, () => ['查看快速存档与 6 个手动存档位，可读取或删除']))}
+          onClick={() => {
+            void offerContinue();
+            gameMenu.value = 'slots';
+          }}
+        >
+          存档管理
+        </button>
         <ReplayLoad />
         <button
           type="button"
@@ -260,39 +266,6 @@ export function Menu(): JSX.Element {
             </button>
           </footer>
         </div>
-      </div>
-    </dialog>
-  );
-}
-
-function endText(win: boolean): string {
-  const m = Math.floor(G.time / 60);
-  const s = Math.floor(G.time % 60);
-  if (win && inHell()) return `你击败了尸王与哀恸天父，赢得地狱之战。用时 ${m} 分 ${s} 秒，击杀 ${G.kills} 只僵尸。`;
-  return win
-    ? `你击败了尸王，撑过了全部 ${G.rules.waves} 波尸潮。用时 ${m} 分 ${s} 秒，击杀 ${G.kills} 只僵尸。`
-    : `指挥中心被摧毁。你撑到了第 ${G.wave} / ${G.rules.waves} 波，用时 ${m} 分 ${s} 秒，击杀 ${G.kills} 只僵尸。`;
-}
-
-export function EndScreen(): JSX.Element {
-  const win = endResult.value;
-  return (
-    <dialog id="end" class="ov" open={win !== null}>
-      <div class="sheet frame">
-        <h1>{win ? '胜利' : '失败'}</h1>
-        <div class="tag">{win ? '孤城屹立' : '孤城陷落'}</div>
-        <p>{win === null ? '' : endText(win)}</p>
-        <RunTable />
-        <EndLegacy />
-        <button type="button" class="go" id="b-again" disabled={starting.value} onClick={start}>
-          {startLabel('再来一局')}
-        </button>
-        <button type="button" class="bev wide" id="b-other" onClick={otherMap}>
-          返回登录器
-        </button>
-        <button type="button" class="bev wide" id="b-save-replay" onClick={launchSaveReplay}>
-          保存回放
-        </button>
       </div>
     </dialog>
   );

@@ -23,6 +23,7 @@ export interface EngineBootOpts {
 export interface EngineApi {
   startGame(diff: number, map: MapSpec, rules: GameRules): Promise<void> | undefined;
   loadNewest(): Promise<void>;
+  loadSlot(n: number): Promise<void>;
   playReplay(text: string): Promise<string>;
   saveReplay(): void;
 }
@@ -173,10 +174,9 @@ export async function launchStartGame(diff: number, map: MapSpec, rules: GameRul
   }
 }
 
-/** Loads the newest save slot from the launcher (booting the 3D engine first if needed). */
-export async function launchLoadNewest(meta?: { wave: number; map: string; difficulty: string }): Promise<void> {
-  const title = meta ? `继续战役 · 第 ${meta.wave} 波` : '载入战局存档';
-  const sub = meta ? `${meta.map} · ${meta.difficulty}难度` : '';
+type LoadBrief = { wave: number; map: string; difficulty: string };
+
+async function runLoad(title: string, sub: string, loadFn: (api: EngineApi) => Promise<void>): Promise<void> {
   openLoad({
     mode: 'load',
     progress: 12,
@@ -189,13 +189,28 @@ export async function launchLoadNewest(meta?: { wave: number; map: string; diffi
     if (!loaded) await loadTick(24, '载入渲染模块…');
     const api = await ensureEngine();
     await loadTick(48, '还原地图与建筑…');
-    await api.loadNewest();
+    await loadFn(api);
     await finishLoad('就绪');
   } catch (err) {
     loadScreen.value = null;
     bootStage.value = '';
     throw err;
   }
+}
+
+/** Loads the newest save slot from the launcher (booting the 3D engine first if needed). */
+export function launchLoadNewest(meta?: LoadBrief): Promise<void> {
+  const title = meta ? `继续战役 · 第 ${meta.wave} 波` : '载入战局存档';
+  const sub = meta ? `${meta.map} · ${meta.difficulty}难度` : '';
+  return runLoad(title, sub, (api) => api.loadNewest());
+}
+
+/** Loads a specific save slot from the launcher (booting the 3D engine first if needed). */
+export function launchLoadSlot(n: number, meta?: LoadBrief): Promise<void> {
+  const name = n ? `存档位 ${n}` : '快速存档';
+  const title = meta ? `${name} · 第 ${meta.wave} 波` : `载入${name}`;
+  const sub = meta ? `${meta.map} · ${meta.difficulty}难度` : '';
+  return runLoad(title, sub, (api) => api.loadSlot(n));
 }
 
 /** Plays a replay file from the launcher (booting the 3D engine first if needed). */

@@ -87,7 +87,7 @@ import {
 import { initFocusPause } from './focus-pause.ts';
 import { hintsStep } from './hints.ts';
 import { PREFS } from './prefs.ts';
-import { loadNewest, loop, playReplay, replayFrame, saveReplay, setBeforeEnter, startGame } from './session.ts';
+import { loop, replayFrame, SESSION_API, setBeforeEnter, startGame } from './session.ts';
 import { limitSpeed } from './speed.ts';
 
 declare global {
@@ -288,7 +288,7 @@ export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
     first: firstCallback(opts),
   });
   exposeDebug();
-  booted = { startGame, loadNewest, playReplay, saveReplay };
+  booted = SESSION_API;
   setLoadedEngine(booted);
   return booted;
 }

@@ -7,7 +7,7 @@ import { MapLoadingScreen } from './map-loading.tsx';
 import { Menu } from './screens.tsx';
 import { applyPalette } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
-import { SettingsSheet } from './sheet.tsx';
+import { loadSlotFromLauncher, SettingsSheet, SlotsSheet } from './sheet.tsx';
 import { gameMenu, pendingVaultDrop } from './state.ts';
 import { Toasts } from './toast.tsx';
 import { hideTip, Tooltip } from './tooltip.tsx';
@@ -22,8 +22,8 @@ function closeLauncherMenu(): void {
 
 function LauncherMenu(): JSX.Element {
   const page = gameMenu.value;
-  const open = page === 'settings' || page === 'drop-vault';
-  const fixed = page === 'settings';
+  const open = page === 'settings' || page === 'slots' || page === 'drop-vault';
+  const fixed = page === 'settings' || page === 'slots';
   useEffect(
     () =>
       interceptKeys((e) => {
@@ -38,6 +38,12 @@ function LauncherMenu(): JSX.Element {
       <div class={fixed ? 'sheet frame fixed-sheet' : 'sheet frame'}>
         {page === 'drop-vault' ? (
           <VaultDropConfirm onClose={closeLauncherMenu} />
+        ) : page === 'slots' ? (
+          <SlotsSheet
+            hint="返回登录器"
+            onBack={closeLauncherMenu}
+            onLoad={(n, meta) => void loadSlotFromLauncher(n, meta, closeLauncherMenu)}
+          />
         ) : (
           <SettingsSheet hint="返回登录器" onBack={closeLauncherMenu} />
         )}
