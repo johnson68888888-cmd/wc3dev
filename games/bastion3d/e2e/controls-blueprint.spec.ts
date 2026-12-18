@@ -113,9 +113,12 @@ test('edit a preview, click confirm repeatedly and cycle deputy settings without
   ]) {
     const key = `${deputy}.${name}`;
     const before = await ev(page, key);
-    await burst(page, act, 1);
+    const pick = page.locator(`.deputy-bar [data-act="${act}"][aria-pressed="false"]`);
+    await pick.first().click();
+    await frames(page);
     expect(await ev(page, key)).not.toEqual(before);
-    await burst(page, act, 2);
+    await pick.last().click();
+    await frames(page);
   }
   for (const n of [1, 2, 4, 3]) await level(page, n).click();
   expect(await ev(page, `${deputy}.level`)).toBe(3);

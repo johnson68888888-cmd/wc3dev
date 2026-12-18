@@ -3,7 +3,15 @@
 import { controlOn, playerDeputy, returnSeconds } from '../ai/control-state.ts';
 import { siteBlock } from '../ai/deputy-sites.ts';
 import { footprint } from '../buildings/buildings.ts';
-import { DEPUTY, DEPUTY_STYLE, type DeputyLevel, type DeputyStyle, PRIVATE_GOLD, RETURN_TIMES } from '../data/ai.ts';
+import {
+  DEPUTY,
+  DEPUTY_STYLE,
+  type DeputyLevel,
+  type DeputyStyle,
+  PRIVATE_GOLD,
+  RETURN_TIMES,
+  type ReturnTime,
+} from '../data/ai.ts';
 import { BDEF } from '../data/buildings.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -31,14 +39,24 @@ function nextDelay(): void {
   report(command({ t: 'deputy', delay }));
 }
 
+const delayLabel = (delay: ReturnTime): string =>
+  delay === 'default' ? '默认交还' : delay === 'never' ? '不自动还' : delay ? `${delay} 秒交还` : '立即交还';
+
+const delayShort = (delay: ReturnTime): string =>
+  delay === 'default' ? '默认' : delay === 'never' ? '不还' : delay ? `${delay}s` : '立即';
+
+const STYLE_TIP: Record<DeputyStyle, string> = {
+  balanced: '均衡守望：箭塔、城墙与兵力均衡发展',
+  turtle: '铁壁塔防：侧重箭塔、城墙与狙击手防御',
+  army: '军团推进：侧重双兵营与大批步兵推进',
+};
+
 function delayButton(): CardCmd {
   const { delay } = playerDeputy();
-  const label =
-    delay === 'default' ? '默认交还' : delay === 'never' ? '不自动还' : delay ? `${delay} 秒交还` : '立即交还';
   return {
     act: 'deputyDelay',
     icon: 'returnTime',
-    name: label,
+    name: delayLabel(delay),
     key: '',
     tip: `自动交还（点击切换） · 士兵和建筑${returnHint(returnSeconds('building'))} · 英雄${returnHint(returnSeconds('hero'))}`,
     run: nextDelay,
@@ -54,7 +72,7 @@ export function setDeputy(level: DeputyLevel | 0): void {
   report(why);
 }
 
-function planStatus(): string {
+export function planStatus(): string {
   const d = playerDeputy();
   const p = d.plans[0];
   if (!p) return '暂无蓝图';
@@ -80,7 +98,7 @@ function planInfo() {
   return { title: n ? `蓝图 ${n}` : '绘制蓝图', lines: [`${planStatus()}。左键绘制，拖动成排，右键移除。蓝图免费`] };
 }
 
-function planButtons(): CardCmd[] {
+export function planButtons(): CardCmd[] {
   const d = playerDeputy();
   const info = planInfo();
   return [
@@ -151,6 +169,81 @@ function cityButtons(): CardCmd[] {
       run: () => report(command({ t: 'deputy', reserve: reserve() })),
     },
   ];
+}
+
+interface DeputyOption {
+  val: string;
+  label: string;
+  on: boolean;
+  tip: string;
+  run: () => void;
+}
+export interface DeputyGroup {
+  act: string;
+  label: string;
+  options: readonly DeputyOption[];
+}
+
+/** Direct-pick segmented setting groups for the deputy dropdown (replaces hidden cycle clicks). */
+export function deputyOptionGroups(): DeputyGroup[] {
+  const d = playerDeputy();
+  const groups: DeputyGroup[] = [];
+  if (d.level >= 3) {
+    groups.push({
+      act: 'deputyStyle',
+      label: '发展风格',
+      options: styles.map((s) => ({
+        val: s,
+        label: DEPUTY_STYLE[s].name,
+        on: d.style === s,
+        tip: STYLE_TIP[s],
+        run: () => report(command({ t: 'deputy', style: s })),
+      })),
+    });
+  }
+  groups.push({
+    act: 'deputyKeep',
+    label: '资源保留',
+    options: DEPUTY.keeps.map((k, i) => ({
+      val: String(i),
+      label: k.gold + k.wood ? `${k.gold}/${k.wood}` : '不留',
+      on: d.keep === i,
+      tip: `副官动用金木时留下的底数：${keepText(i)}`,
+      run: () => {
+        const why = command({ t: 'deputy', keep: i });
+        if (!why) msg(`副官保留线：${keepText(i)}`);
+        report(why);
+      },
+    })),
+  });
+  if (d.level >= 3) {
+    groups.push({
+      act: 'privateGold',
+      label: '英雄私房钱',
+      options: PRIVATE_GOLD.map((v) => ({
+        val: String(v),
+        label: String(v),
+        on: d.reserve === v,
+        tip: `英雄私房钱 ${v} 金 · 与保留线取较高值`,
+        run: () => report(command({ t: 'deputy', reserve: v })),
+      })),
+    });
+  }
+  if (controlOn()) {
+    const scope = `士兵和建筑${returnHint(returnSeconds('building'))} · 英雄${returnHint(returnSeconds('hero'))}`;
+    groups.push({
+      act: 'deputyDelay',
+      label: '闲置交还',
+      options: RETURN_TIMES.map((v) => ({
+        val: String(v),
+        label: delayShort(v),
+        on: d.delay === v,
+        tip: `闲置交还：${delayLabel(v)} · ${scope}`,
+        run: () => report(command({ t: 'deputy', delay: v })),
+      })),
+    });
+  }
+  return groups;
 }
 
 export function deputyCmds(): CardCmd[] {

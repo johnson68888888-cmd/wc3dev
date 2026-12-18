@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { playerDeputy } from '../ai/control-state.ts';
 import { DEPUTY_LEVELS } from '../data/ai.ts';
 import { closeBuildMenu } from './actions.ts';
-import { deputyCmds, setDeputy } from './deputy-card.ts';
+import { type DeputyGroup, deputyOptionGroups, planButtons, setDeputy } from './deputy-card.ts';
 import { Act } from './parts.tsx';
 import { buildMenu, deputyOpen, pressed, refresh, tick } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
@@ -18,32 +18,44 @@ const hints = [
   '自动发展经济、布防、研究和募兵。你指挥部队，英雄托管可单独开启。',
   '城建、军队和英雄全部托管。全托管超过半局，不计成就和最佳成绩。',
 ];
-const labels: Record<string, string> = {
-  deputyStyle: '发展风格',
-  deputyKeep: '资源保留',
-  privateGold: '英雄私房钱',
-  deputyDelay: '闲置交还',
-  plan: '蓝图',
-  recommend: '防线',
-  planAccept: '施工',
-};
-
-function Settings(): JSX.Element {
-  tick.value;
-  const d = playerDeputy();
+function OptionRow({ g }: { g: DeputyGroup }): JSX.Element {
   return (
-    <div class="frame deputy-options" id="deputy-options">
-      <strong>
-        {titles[d.level]}
-        {!d.on && ' · 已关闭'}
-      </strong>
-      {deputyCmds().map((c) => (
-        <div key={c.act}>
-          <span>{labels[c.act]}</span>
+    <div class="deputy-group">
+      <span>{g.label}</span>
+      <fieldset class="deputy-seg" aria-label={g.label}>
+        {g.options.map((o) => (
           <Act
+            key={o.val}
+            act={g.act}
+            data-val={o.val}
+            aria-pressed={pressed(o.on)}
+            {...tipHandlers(tipOf(g.label, undefined, () => [o.tip]))}
+            onClick={() => {
+              if (o.on) return;
+              hideTip();
+              o.run();
+              refresh();
+            }}
+          >
+            {o.label}
+          </Act>
+        ))}
+      </fieldset>
+    </div>
+  );
+}
+
+function PlanRow(): JSX.Element {
+  return (
+    <div class="deputy-group">
+      <span>蓝图施工</span>
+      <div class="deputy-plans">
+        {planButtons().map((c) => (
+          <Act
+            key={c.act}
             act={c.act}
-            aria-disabled={c.disabled}
-            aria-pressed={c.on}
+            aria-disabled={c.disabled ? 'true' : undefined}
+            aria-pressed={c.on ? 'true' : undefined}
             {...tipHandlers(c.liveTip ? () => ({ live: c.liveTip }) : tipOf(c.name, undefined, () => [c.tip ?? '']))}
             onClick={() => {
               if (c.disabled) return;
@@ -58,8 +70,25 @@ function Settings(): JSX.Element {
           >
             {c.name}
           </Act>
-        </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Settings(): JSX.Element {
+  tick.value;
+  const d = playerDeputy();
+  return (
+    <div class="frame deputy-options" id="deputy-options">
+      <strong>
+        {titles[d.level]}
+        {!d.on && ' · 已关闭'}
+      </strong>
+      {deputyOptionGroups().map((g) => (
+        <OptionRow key={g.act} g={g} />
       ))}
+      {d.level >= 2 && <PlanRow />}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { studyEffect } from './armoury-card.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage, showingBuildGrid } from './card-pages.ts';
 import { CooldownSweep } from './cooldown.tsx';
+import { planButtons, planStatus } from './deputy-card.ts';
 import { TalentSlot, Upgrade } from './hero-slots.tsx';
 import { hotkey, ORDER_KEYS } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
@@ -225,6 +226,39 @@ function BuildTabs(): JSX.Element {
   );
 }
 
+function BlueprintBar(): JSX.Element | null {
+  if (buildMenu.value !== 'blueprint') return null;
+  const [, rec, acc] = planButtons();
+  const acts = [rec, acc] as const;
+  return (
+    <section class="frame blueprint-bar" aria-label="蓝图操作">
+      <div class="bp-status">{planStatus()}</div>
+      <div class="bp-acts">
+        {acts.map((c) => (
+          <button
+            key={c.act}
+            type="button"
+            class="bev"
+            data-bp={c.act}
+            aria-disabled={c.disabled ? 'true' : undefined}
+            aria-pressed={c.on ? 'true' : undefined}
+            {...tipHandlers(tipOf(c.name, undefined, () => [c.tip ?? '']))}
+            onClick={() => {
+              if (c.disabled) return;
+              hideTip();
+              c.run();
+              focusGame();
+              refresh();
+            }}
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function CommandCard(): JSX.Element {
   tick.value;
   const building = showingBuildGrid();
@@ -234,6 +268,7 @@ export function CommandCard(): JSX.Element {
   return (
     <div class="card-wrap">
       <AimHint />
+      <BlueprintBar />
       {building && <BuildTabs />}
       {building && !first && <span class="build-empty">右键其他分类的建筑加入常用</span>}
       <div id="card" class="well" role="toolbar" aria-label="指令">
