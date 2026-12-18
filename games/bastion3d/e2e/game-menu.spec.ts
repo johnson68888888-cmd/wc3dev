@@ -10,6 +10,7 @@ test('Esc game menu: pause, resume, settings page, save, back to the start menu'
 
   await page.keyboard.press('Escape');
   await expect(menu).toBeVisible();
+  await expect(menu.locator('[data-act="exit"]')).toHaveCount(0);
   expect(await ev(page, '__dbg.SESSION.speed')).toBe(0);
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
@@ -35,5 +36,32 @@ test('Esc game menu: pause, resume, settings page, save, back to the start menu'
   await expect(page.locator('#menu')).toBeVisible();
   await expect(page.locator('#b-load')).toBeVisible();
   expect(await ev(page, '__dbg.SESSION.speed')).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('desktop exit requires confirmation and cancel returns to the invoking menu', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, {
+      __TAURI_INTERNALS__: {
+        invoke: async (cmd: string) => {
+          if (cmd === 'quit_app') sessionStorage.setItem('quit', 'yes');
+          return false;
+        },
+      },
+    });
+  });
+  const errors = await open(page, (s) => page.click(s));
+  const act = (key: string) => page.locator(`#game-menu [data-act="${key}"]`);
+  await page.click('#top [data-act="menu"]');
+  await act('exit').click();
+  await act('cancel-exit').click();
+  await act('settings').click();
+  await act('exit').click();
+  await page.keyboard.press('Escape');
+  await expect(act('back')).toBeVisible();
+  expect(await ev(page, 'sessionStorage.getItem("quit")')).toBeNull();
+  await act('exit').click();
+  await act('confirm-exit').click();
+  expect(await ev(page, 'sessionStorage.getItem("quit")')).toBe('yes');
   expect(errors).toEqual([]);
 });

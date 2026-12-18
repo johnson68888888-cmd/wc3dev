@@ -8,6 +8,7 @@ import { canvas, post } from '../render/render.ts';
 import { offerContinue } from '../save/save-store.ts';
 import { G } from '../sim/game-state.ts';
 import { focusGame, setSpeed } from './actions.ts';
+import { CAN_QUIT, quitGame } from './fullscreen.ts';
 import { SaveSlotList } from './save-slots.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
 import { SettingsSheet, SheetFoot, SheetHead } from './sheet.tsx';
@@ -36,6 +37,7 @@ function closeGameMenu(resume: boolean): void {
 /** Esc inside: when opened from the launcher, closes back to the launcher; in-game returns to main then closes. */
 export function escGameMenu(): void {
   if (menuOpen.value) closeGameMenu(false);
+  else if (gameMenu.value === 'exit-settings') gameMenu.value = 'settings';
   else if (gameMenu.value !== 'main') {
     stopKeyWait();
     hideTip();
@@ -87,6 +89,28 @@ function MainPage(): JSX.Element {
         <button type="button" class="bev" data-act="quit" onClick={toMainMenu}>
           返回主菜单
         </button>
+        {CAN_QUIT && (
+          <button type="button" class="bev" data-act="exit" onClick={() => (gameMenu.value = 'exit')}>
+            退出游戏
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+function ExitPage(): JSX.Element {
+  return (
+    <>
+      <h1>退出游戏？</h1>
+      <div class="tag">未保存的进度将丢失</div>
+      <div class="menu-grid">
+        <button type="button" class="bev" data-act="cancel-exit" onClick={escGameMenu}>
+          取消
+        </button>
+        <button type="button" class="bev" data-act="confirm-exit" onClick={quitGame}>
+          确认退出
+        </button>
       </div>
     </>
   );
@@ -114,7 +138,15 @@ export function GameMenu(): JSX.Element {
   return (
     <dialog id="game-menu" class="ov" open={page !== ''}>
       <div class={fixed ? 'sheet frame fixed-sheet' : 'sheet frame'}>
-        {page === 'settings' ? <SettingsPage /> : page === 'slots' ? <SlotsPage /> : <MainPage />}
+        {page === 'exit' || page === 'exit-settings' ? (
+          <ExitPage />
+        ) : page === 'settings' ? (
+          <SettingsPage />
+        ) : page === 'slots' ? (
+          <SlotsPage />
+        ) : (
+          <MainPage />
+        )}
       </div>
     </dialog>
   );

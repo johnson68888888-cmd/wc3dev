@@ -1,6 +1,8 @@
 // Parts of the menu sheets (game menu pages, launcher settings): title row, Esc / 返回 footer, settings sheet.
 import type { JSX } from 'preact';
+import { CAN_QUIT } from './fullscreen.ts';
 import { SettingsPane } from './settings.tsx';
+import { gameMenu, menuOpen } from './state.ts';
 
 /** Title row of a sheet: the title and a one-line list of what is in it. */
 export function SheetHead({ title, sub }: { title: string; sub: string }): JSX.Element {
@@ -19,6 +21,11 @@ export function SheetFoot({ hint, onBack }: { hint: string; onBack: () => void }
       <span class="foot-hint">
         <kbd>Esc</kbd> {hint}
       </span>
+      {CAN_QUIT && !menuOpen.value && gameMenu.value === 'settings' && (
+        <button type="button" class="bev" data-act="exit" onClick={() => (gameMenu.value = 'exit-settings')}>
+          退出游戏
+        </button>
+      )}
       <button type="button" class="bev" data-act="back" onClick={onBack}>
         返回
       </button>
