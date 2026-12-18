@@ -50,6 +50,14 @@ function landmarks() {
   LAYER.doc = { sites, camps: [], zones: [], triggers: [], features: [] };
   mapReset();
 }
+/** Isolated lab fixture only. Never change a running match's income or trigger state. */
+export function toggleLabSite(item: Exhibit): void {
+  if (!('site' in item)) return;
+  const k = LAYER.doc?.sites.findIndex((s) => s.kind === item.site) ?? -1;
+  if (k < 0) return;
+  G.scn.own[k] = +!G.scn.own[k];
+  G.scn.prog[k] = G.scn.own[k];
+}
 function targets(siege: number): void {
   zClear();
   for (const dx of [-4, 3, 1]) {

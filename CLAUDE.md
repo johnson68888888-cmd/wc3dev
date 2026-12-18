@@ -27,6 +27,17 @@ rules gets changed. Detail rules (read the ones the change touches):
   to the pool with spray and ripples, and keep surfaces clear of terrain. Check grass colour and repeated
   silhouettes at battle zoom as well as close up.
 
+### Bastion3d neutral landmarks
+
+- Use the shared landmark renderer and the map's display name for each new neutral building. Show only
+  camera-facing 3D Ma Shan Zheng lettering (the wave warning face) above its roof and effects. No permanent
+  ground ring, plaque or decorative frame. Include every new name in the outline subset (see docs/notes/fonts.md).
+- Keep unexplored names hidden. Unclaimed names stay antique silver (#D4D4CE) until capture completes.
+  Held names use the player's chosen gold (#FFDD00). Loss restores silver. Hide opened treasure names.
+- Add each type to the shared model lab. Check capture, loss, fog, high angles and battle zoom on a real GPU.
+  Inspect long names together with nearby labels, tree cover, gems, flames and water. Keep effects anchored to
+  the building when the camera turns. See games/bastion3d/tools/model-lab.md for the lab controls.
+
 ## 1. Principles
 
 1. **No compatibility, PC only.** Latest desktop Chrome / Edge / Safari / Firefox only; no phone or touch code

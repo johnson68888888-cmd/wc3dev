@@ -1,0 +1,39 @@
+# Extract Ma Shan Zheng brush outlines for 3D landmark names. Run with the original OFL TTF and fontTools.
+import json
+import re
+import sys
+from pathlib import Path
+
+from fontTools.pens.basePen import BasePen
+from fontTools.ttLib import TTFont
+
+
+class Outline(BasePen):
+    def __init__(self):
+        super().__init__(glyphs)
+        self.strokes = []
+
+    def _moveTo(self, p):
+        self.strokes.append([list(p)])
+
+    def _lineTo(self, p):
+        self.strokes[-1].append(list(p))
+
+    def _qCurveToOne(self, control, end):
+        self.strokes[-1].append([*control, *end])
+
+
+src = Path(__file__).resolve().parents[1] / 'src'
+font = TTFont(sys.argv[1])
+glyphs = font.getGlyphSet()
+names = set()
+for path in (src / 'data').glob('map-layer*.ts'):
+    text = path.read_text(encoding='utf8').split('export const ZONE =')[0]
+    names.update(re.findall(r"name: '([^']+)'", text))
+outlines = {}
+for char in sorted(set(''.join(names))):
+    pen = Outline()
+    glyphs[font.getBestCmap()[ord(char)]].draw(pen)
+    outlines[char] = [[[round(x / font['head'].unitsPerEm, 4) for x in pts] for pts in s] for s in pen.strokes]
+dest = src / 'assets/fonts/landmarks.txt'
+dest.write_text(json.dumps(outlines, ensure_ascii=False, separators=(',', ':')), encoding='utf8')

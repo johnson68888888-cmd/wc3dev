@@ -26,6 +26,13 @@ pyftsubset Cinzel-Bold.ttf --unicodes=U+0020-007E,U+00B7,U+00D7 --flavor=woff2 -
 `han.txt`: every distinct character in U+3400–9FFF found in `games/bastion3d/src/**/*.{ts,tsx}`. Re-run it when new
 text adds a character, and add any new brush text to `brush-chars.txt` before regenerating the brush subset.
 
+## Landmark lettering
+
+The 3D labels use the same OFL brush face. Run `python games/bastion3d/tools/landmark-font.py MaShanZheng-Regular.ttf`
+with fontTools after adding names in the map data. Commit the generated `src/assets/fonts/landmarks.txt` with the
+change. It stores contours in em units. Each contour starts with a point, followed by endpoints for straight
+lines or control and end points for quadratic curves. The landmark test checks coverage of all maps.
+
 ## Fallbacks
 
 Shipped faces fall back to the body face only (`--f-display`, `--f-title`, `--f-num` in `src/style/base.css`): the

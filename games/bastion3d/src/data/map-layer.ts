@@ -176,13 +176,28 @@ export const ZONE_SAY = {
   sanctum: ['圣地显现了：其中的部队持续恢复生命', '圣地的光芒消散了'],
   flood: ['涨潮了：海岸被潮水淹没，在水中行动缓慢', '退潮了'],
 } as const satisfies Record<ZoneKind, readonly [string, string]>;
-/** Landmark and zone look (scenario/site-view.ts, zone-tex.ts): capture ring radii (m) and colours, zone ground
- *  tints (rgb, how strongly it covers the ground). */
+/** Landmark lettering in em, clearance above the roof in metres, zone ground tints in linear RGBA. */
 export const MAP_LOOK = {
-  ring: { r0: 2.375, r1: 2.44, y: 0.075, idle: [0.57, 0.53, 0.44], ours: [0.3, 0.75, 1.2], cache: [1.12, 0.73, 0.26] },
+  label: {
+    silver: 0xd4d4ce,
+    gold: 0xffdd00,
+    gap: 0.08,
+    depth: 0.055,
+    segments: 2,
+    shadow: 0.043,
+    minSize: 0.48,
+    maxSize: 1.22,
+    distanceScale: 0.032,
+    clearance: 0.28,
+    flame: 1.24,
+    base: 0.52,
+    middle: 0.43,
+    highlight: 0.34,
+    side: 0.026,
+  },
   zone: {
     swamp: [0.12, 0.15, 0.06, 0.7],
     sanctum: [1.0, 0.85, 0.45, 0.3],
     flood: [0.08, 0.2, 0.32, 0.7],
   },
-} as const satisfies { zone: Record<ZoneKind, readonly number[]>; ring: object };
+} as const satisfies { zone: Record<ZoneKind, readonly number[]>; label: object };

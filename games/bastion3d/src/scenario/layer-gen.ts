@@ -158,3 +158,9 @@ export function eachSiteSight(fn: (x: number, z: number, r: number) => void): vo
     fn(LAYER.sites[k].x, LAYER.sites[k].z, r);
   }
 }
+
+// Keep the model and its capture notifications on the same map-specific name.
+export function siteName(k: number): string {
+  const d = LAYER.doc?.sites[k];
+  return d ? (d.name ?? MAP_SITE[d.kind].name) : '地标';
+}

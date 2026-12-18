@@ -5,6 +5,7 @@ import { EXHIBITS } from '../data/model-lab.ts';
 import { SESSION } from '../hud/state.ts';
 import { CAM } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
+import { toggleLabSite } from './model-lab-fixture.ts';
 
 const orbit = { siege: false, yaw: 0, pitch: 0.3, r: 10, index: 0 };
 function frame() {
@@ -129,11 +130,12 @@ export function labControls(reset: (siege?: number) => Promise<void>, engage: (s
   button(tools, '重置', () => void restart(false));
   button(tools, '实战演示', () => void restart(true));
   interceptKeys((e) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Space', 'KeyH'].includes(e.code)) return false;
-    if (e.code === 'KeyH') root.classList.toggle('clean');
+    if (!['ArrowLeft', 'ArrowRight', 'Space', 'KeyH', 'KeyC'].includes(e.code)) return false;
+    if (e.code === 'KeyC') toggleLabSite(EXHIBITS[orbit.index]);
+    else if (e.code === 'KeyH') root.classList.toggle('clean');
     else if (e.code === 'Space') play.click();
     else choose(orbit.index + (e.code === 'ArrowLeft' ? -1 : 1));
     return true;
   });
-  tip.textContent += '　H 隐藏';
+  tip.textContent += '　C 地标归属　H 隐藏';
 }

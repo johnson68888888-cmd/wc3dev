@@ -1,6 +1,6 @@
 // One row per exhibit. x,z are world metres. Frame = distance, aim height, yaw offset and elevation in radians.
 import type { BuildingKey } from './buildings.ts';
-import { MAP_SITE, type SiteKind } from './map-layer.ts';
+import { MAP_SITE, RIM, type SiteKind } from './map-layer.ts';
 import type { UnitKey } from './units.ts';
 import type { ZRANK, ZTYPE } from './zombies.ts';
 export type Exhibit = {
@@ -35,7 +35,6 @@ export const LAB_ROWS = [
     size: 1.48,
   },
 ] as const;
-const sites: SiteKind[] = ['mine', 'lumber', 'tower', 'beacon', 'shrine', 'trap', 'cache'];
 export const EXHIBITS: readonly Exhibit[] = [
   { name: '全景', overview: 'all', x: 0, z: -6, frame: [62, 0, 0.05, 0.86] },
   { name: '主城对照', overview: 'city', x: 0.5, z: 0.5, frame: [20, 2.7, 0, 0.5] },
@@ -47,7 +46,7 @@ export const EXHIBITS: readonly Exhibit[] = [
   { name: '嚎叫图腾', building: 'totem', x: -10, z: 9, frame: [7.6, 1.77, 0.34, 0.26] },
   { name: '尸坑', building: 'pit', x: 7, z: 9, frame: [6.5, 0.22, 0.43, 0.78] },
   { name: '交锋', overview: 'duel', x: 1, z: 11, frame: [13, 1, 0.13, 0.43] },
-  ...sites.map(
+  ...RIM.kinds.map(
     (site, i): Exhibit => ({
       name: MAP_SITE[site].name,
       site,
@@ -55,10 +54,10 @@ export const EXHIBITS: readonly Exhibit[] = [
       z: -19 - Math.floor(i / 4) * 7,
       frame:
         site === 'cache'
-          ? [4, 0.6, 0.3, 0.4]
+          ? [5.7, 0.95, 0.3, 0.4]
           : site === 'tower' || site === 'beacon' || site === 'shrine'
-            ? [12.4, 2.28, 0.3, 0.34]
-            : [9, 1.35, 0.32, 0.45],
+            ? [14, 2.86, 0.3, 0.34]
+            : [10.8, 1.85, 0.32, 0.45],
     }),
   ),
   { name: '投石机', building: 'catapult', x: -17, z: 15, frame: [8, 1.45, 1.25, 0.32] },

@@ -1,10 +1,10 @@
 // Presentation of a hand-made map's events (scenario/): landmarks taken and lost, tower bolts, rockfalls, caches,
 // map messages, zones and the sky; the horde commander's charges and its rot spreading toward a new nest.
-import { MAP_FX, MAP_SITE, ZONE_SAY } from '../data/map-layer.ts';
+import { MAP_FX, ZONE_SAY } from '../data/map-layer.ts';
 import { MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
 import { msg } from '../hud/state.ts';
 import { alertHit } from '../minimap/alerts.ts';
-import { LAYER } from '../scenario/layer-gen.ts';
+import { LAYER, siteName } from '../scenario/layer-gen.ts';
 import { E } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { CAMP } from '../world/grid.ts';
@@ -13,12 +13,6 @@ import { hordeChargeMsg, rotSpreadMsg } from './present-logic.ts';
 
 /** m from the command center the rot warning points at, toward the new nest. */
 const ROT_WARN_R = 40;
-
-/** The landmark's own name, or its kind's. */
-function siteName(k: number): string {
-  const d = LAYER.doc?.sites[k];
-  return d ? (d.name ?? MAP_SITE[d.kind].name) : '地标';
-}
 
 /** Merged into present.ts's table. */
 export const MAP_ON: readonly [number, OnEvent][] = [

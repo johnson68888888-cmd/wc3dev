@@ -45,6 +45,6 @@ export async function openLab(): Promise<void> {
       mesh.position.set(x, groundY(x, row.z), row.z);
       scene.add(mesh);
     });
-  // Let the live scene instantiate its capture rings before exposing the controls.
+  // Let the live scene instantiate the landmarks before exposing the controls.
   requestAnimationFrame(() => requestAnimationFrame(() => labControls(reset, engage)));
 }
