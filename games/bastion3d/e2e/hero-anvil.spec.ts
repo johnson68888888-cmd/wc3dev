@@ -77,7 +77,6 @@ test('equipment flyout: paid comparison, promotion and automation', async ({ pag
   await page.check('[data-auto="up"]');
   await page.selectOption('[aria-label="精铁保留"]', '40');
   await capture(page, 'settings');
-  await page.click('[data-auto-save]');
   expect(await ev(page, '__dbg.G.loot.options')).toMatchObject({ reserve: 40, radius: 2, cap: 10 });
   await page.click('[data-forge="reroll"]');
   await page.keyboard.press('Escape');

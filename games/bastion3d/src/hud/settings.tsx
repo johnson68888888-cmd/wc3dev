@@ -148,7 +148,7 @@ function GfxTab(): JSX.Element {
         <Pick
           name="pickupSalvage"
           label="拾取即分解"
-          tip="手动或自动拾取时，分解所选品质及以下的装备。保护锁定、铭刻中和特殊装备。本局立即生效，新开局沿用"
+          tip="手动或自动拾取时，分解所选品质及以下的装备。保护锁定、铭刻中和特殊装备。与英雄自动设置同步，新开局沿用"
           rows={AUTO}
           now={SESSION.started ? G.loot.auto : PREFS.pickupSalvage}
           set={setAutoPref}
