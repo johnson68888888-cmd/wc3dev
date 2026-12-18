@@ -191,7 +191,7 @@ function highlights(c: Channels, metal: THREE.Node<'float'>, rough: THREE.Node<'
 // One program across building instances. The draw's uniform selects the material and local sources.
 const designs = Object.keys(BUILDING_SURFACES) as BuildingKey[];
 const finishes = Map.groupBy(designs, (k) => (k === 'cc' ? k : BUILDING_SURFACES[k][0]));
-function shade(key: BuildingKey, c: Channels) {
+function shade(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>) {
   const id = uniform(designs.indexOf(key));
   const response = Fn(() => {
     const result = vec2(0).toVar();
@@ -209,7 +209,15 @@ function shade(key: BuildingKey, c: Channels) {
     const result = vec3(0).toVar();
     for (const k of designs)
       If(id.equal(designs.indexOf(k)), () => {
-        result.assign(glow(k, c));
+        result.assign(
+          k === 'catapult'
+            ? vec3(...F.flame)
+                .mul(smoothstep(0.22, 0.6, c.base.r.sub(c.base.b)))
+                .mul(smoothstep(0.42, 0.85, c.base.r))
+                .mul(smoothstep(1.3, 2, positionGeometry.y))
+                .mul(rank)
+            : glow(k, c),
+        );
       });
     return result;
   })();
@@ -225,7 +233,8 @@ export function buildingFinish(
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   const c = channels(source);
-  const { metal, rough, emission, id } = shade(key, c);
+  const rank = uniform(tier);
+  const { metal, rough, emission, id } = shade(key, c, rank);
   mat.name = `Tripo ${key}`;
   mat.map = source.map;
   mat.roughnessMap = source.roughnessMap;
@@ -234,7 +243,6 @@ export function buildingFinish(
   for (const map of [mat.map, mat.normalMap, mat.roughnessMap]) if (map) map.anisotropy = F.anisotropy;
   mat.normalScale.copy(source.normalScale).multiplyScalar(F.normal);
   // Upgrade trim changes from the original finish to silver and then gold.
-  const rank = uniform(tier);
   const trim = smoothstep(0.1, 0.36, c.luma)
     .mul(smoothstep(0.65, 1.3, positionGeometry.y))
     .mul(rank.min(1));

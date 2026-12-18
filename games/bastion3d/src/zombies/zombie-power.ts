@@ -8,7 +8,7 @@ import type { BuildingKey } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
 import { WAVE_DEF } from '../data/game.ts';
-import { BLD_MATERIAL } from '../data/material.ts';
+import { materialAt } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { WITCH } from '../data/siege.ts';
@@ -42,9 +42,9 @@ export const zWalkK = (): number => (G.night ? NIGHT.spd : 1) * zombieSpd();
 export const zShownPow = (i: number): number => (Z.type[i] === ZTYPE.boss ? 1 : zPow(i));
 
 /** Hit multiplier of zombie i on a building of this key: a ram hits wood RAM.woodMul times harder (data/ram.ts). */
-export function zBldPow(i: number, key?: BuildingKey): number {
+export function zBldPow(i: number, key?: BuildingKey, lv = 1): number {
   const p = zShownPow(i) * mutationBuilding(Z.f[i]);
-  return Z.rank[i] === ZRANK.ram && key && BLD_MATERIAL[key] === 'wood' ? p * RAM.woodMul : p;
+  return Z.rank[i] === ZRANK.ram && key && materialAt(key, lv) === 'wood' ? p * RAM.woodMul : p;
 }
 
 /** Walk speed factors for rams and the hive hero. */

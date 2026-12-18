@@ -48,6 +48,7 @@ const GUARDS: Record<GuardName, () => boolean> = {
   fort: () => !!G.tech.fort,
   fortOpen: () => G.tech.fort < TECH_DEF.fort.cost.length,
   surplus,
+  housed: () => counts.house >= CITY.houses,
   settled: () => counts.tower >= style().towers && counts.house >= CITY.houses,
   foothold: () => counts.tower >= Math.min(style().openingTowers, CITY.firstTowers),
   twoLabs: () => style().barracks > 1,

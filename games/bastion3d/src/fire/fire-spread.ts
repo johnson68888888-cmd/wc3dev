@@ -61,7 +61,7 @@ const seedPatch = (p: BurningPatch): void => lightGround(p.x, p.z, p.r);
 const seedGround = (): void => eachBurningPatch(seedPatch);
 
 /** Every free cell whose centre lies within r m of (x, z) burns at least GROUND_TICKS more fire ticks. */
-export function lightGround(x: number, z: number, r: number): void {
+export function lightGround(x: number, z: number, r: number, ticks = GROUND_TICKS): void {
   const half = N / 2;
   const x0 = Math.max(0, Math.floor(x + half - r));
   const x1 = Math.min(N - 1, Math.floor(x + half + r));
@@ -73,7 +73,7 @@ export function lightGround(x: number, z: number, r: number): void {
       const c = iz * N + ix;
       const dx = ix - half + 0.5 - x;
       const dz = iz - half + 0.5 - z;
-      if (gBlock[c] === FREE && dx * dx + dz * dz <= rr && gFire[c] < GROUND_TICKS) gFire[c] = GROUND_TICKS;
+      if (gBlock[c] === FREE && dx * dx + dz * dz <= rr && gFire[c] < ticks) gFire[c] = ticks;
     }
   }
 }

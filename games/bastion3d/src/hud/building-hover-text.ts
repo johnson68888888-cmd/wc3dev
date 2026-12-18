@@ -3,7 +3,7 @@
 
 import type { Building } from '../buildings/buildings.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
-import { BLD_MATERIAL, type Material } from '../data/material.ts';
+import { type Material, materialAt } from '../data/material.ts';
 import { SUPPORT_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { RichTip } from './state.ts';
@@ -25,15 +25,15 @@ export function buildText(
 
 /** Tip for building b; `burning` is bBurning(b) (kept out so this stays free of the grid). */
 export function buildingHoverText(b: Building, burning: boolean): RichTip {
-  const flam = b.def.flammable ?? 0;
+  const flam = b.st.flammable ?? 0;
   const lines = b.done ? [] : [buildText(b, G.rules.buildSpeed)];
   if (b.winter > 0) lines.push(`凛冬升级中（剩余 ${(b.winter / G.rules.buildSpeed).toFixed(1)} 秒）`);
   if (b.def.key === 'gate') lines.push('我方可过，敌人当墙');
-  lines.push(`生命 ${Math.ceil(b.hp)} / ${b.mhp}`, `材质 ${MATERIAL_NAME[BLD_MATERIAL[b.def.key]]}`);
+  lines.push(`生命 ${Math.ceil(b.hp)} / ${b.mhp}`, `材质 ${MATERIAL_NAME[materialAt(b.def.key, b.lv)]}`);
   if (flam <= 0) lines.push('不可燃');
   else {
     lines.push(burning ? '火情 燃烧中' : `火情 受热 ${pct(Math.min(1, b.heat / BLD_RULES.igniteHeat))}%`);
     lines.push(`易燃度 ${pct(flam)}%`);
   }
-  return { title: b.f === SUPPORT_F ? `盟军 · ${b.def.name}` : b.def.name, lines };
+  return { title: b.f === SUPPORT_F ? `盟军 · ${b.st.name}` : b.st.name, lines };
 }

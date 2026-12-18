@@ -21,7 +21,7 @@ function burnVisit(i: number, d2: number): void {
 /** Footprint centres are blocked ground. Ignite the structure directly on a hit. */
 export function mortarBurst(x: number, z: number): void {
   lightGround(x, z, MORTAR.fire);
-  for (const b of BLD) if (b.alive && b.def.flammable && edgeDist(b, x, z) <= MORTAR.fire) igniteBuilding(b);
+  for (const b of BLD) if (b.alive && b.st.flammable && edgeDist(b, x, z) <= MORTAR.fire) igniteBuilding(b);
   zEach(x, z, MORTAR.fire + MAX_RAD, burnMortar);
 }
 function burnMortar(i: number, d2: number): void {

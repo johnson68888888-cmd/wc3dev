@@ -137,4 +137,8 @@ test('after its first towers and second barracks the city raises the shop that s
   expect(G.research.some((job) => job.key === 'cc')).toBe(true);
   decide();
   expect(keys(before)).toContain('shop');
+  const stone = () => BLD.filter((b) => b.def.key === 'house' && b.lv === 2);
+  expect(stone()).toHaveLength(0);
+  decide();
+  expect(stone()).toHaveLength(1);
 });

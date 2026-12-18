@@ -9,6 +9,7 @@ import iconsStonesStatusHd from '../../assets/icons/2x/icons-stones-status.webp'
 import itemsBasicHd from '../../assets/icons/2x/items-basic.webp';
 import itemsRareHd from '../../assets/icons/2x/items-rare.webp';
 import keepsHd from '../../assets/icons/2x/keeps.webp';
+import masonryHd from '../../assets/icons/2x/masonry.webp';
 import portraitsBuildingsHd from '../../assets/icons/2x/portraits-buildings.webp';
 import portraitsUnitsHd from '../../assets/icons/2x/portraits-units.webp';
 import regaliaHd from '../../assets/icons/2x/regalia.webp';
@@ -28,6 +29,7 @@ import iconsStonesStatus from '../../assets/icons/icons-stones-status.webp';
 import itemsBasic from '../../assets/icons/items-basic.webp';
 import itemsRare from '../../assets/icons/items-rare.webp';
 import keeps from '../../assets/icons/keeps.webp';
+import masonry from '../../assets/icons/masonry.webp';
 import portraitsBuildings from '../../assets/icons/portraits-buildings.webp';
 import portraitsUnits from '../../assets/icons/portraits-units.webp';
 import regalia from '../../assets/icons/regalia.webp';
@@ -175,6 +177,7 @@ const ART: Readonly<Record<string, ArtTile>> = {
   zombie: UNITS['foe:walker'],
   ...BUILDINGS,
   ...grid([siege2, siege2Hd], 4, 1, ['mortar', 'foe:witch', 'totem', 'pit']),
+  ...grid([masonry, masonryHd], 2, 1, ['house2', 'catapult2']),
   ...grid([keeps, keepsHd], 2, 1, ['cc2', 'cc3']),
   ...grid([siege, siegeHd], 2, 1, ['frost', 'gate']),
   ...ITEMS_BASIC,

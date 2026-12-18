@@ -14,7 +14,7 @@ import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { canPay, pay } from '../sim/wallet.ts';
-import { FLOW, gBld, inMap, LAYOUT, N } from '../world/grid.ts';
+import { FLOW, gBld, gFire, inMap, LAYOUT, N } from '../world/grid.ts';
 import { BLD, type Building, type Stats } from './buildings.ts';
 import { convertGate, gateRun } from './gate.ts';
 import { researchAt } from './research-state.ts';
@@ -63,7 +63,9 @@ function upgradeTip(key: BuildingKey, lv: number, nx: LevelDef): string {
   }
   if (st.range) parts.push(statLine(st));
   parts.push(`血量 ${nx.hp}`);
-  return `${BDEF[key].name} ${lv} 级：${parts.join('，')}`;
+  if (key === 'house') parts.push('石质防火，攻破时涌出两只行尸');
+  if (key === 'catapult') parts.push('落点留下半径 2 米的地火，持续 4 秒');
+  return `${nx.name ?? BDEF[key].name} ${lv} 级：${parts.join('，')}`;
 }
 
 export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
@@ -171,6 +173,10 @@ export function setLevel(b: Building, lv: number): void {
   const nx = levelStats(b.def.key, lv);
   b.lv = lv;
   b.st = nx;
+  if (nx.model === 'house2') {
+    b.heat = 0;
+    for (const c of b.cells) gFire[c] = 0;
+  }
   setMaxHp(b, Math.round(nx.hp * bldHpMul()));
 }
 

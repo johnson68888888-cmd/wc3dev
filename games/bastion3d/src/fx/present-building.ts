@@ -32,7 +32,7 @@ export function upgradeDust(x: number, z: number): void {
 function ruin(x: number, _y: number, z: number, _v: number, id: number): void {
   const b = BLD[id];
   const def = b.def;
-  const { big, say } = ruinPlan(def, BLD_RULES.houseZombies);
+  const { big, say } = ruinPlan(def, b.lv > 1 ? BLD_RULES.manorZombies : BLD_RULES.houseZombies);
   if (BLD_MATERIAL[def.key] === 'flesh') {
     if (b.seen) {
       play(EVENT_FX.fleshRuin, x, 0, z, def.w);

@@ -86,6 +86,7 @@ function Progress({ b }: { b: Building }): JSX.Element | null {
 }
 
 function buildingIcon(b: Building) {
+  if (b.st.model === 'house2' || b.st.model === 'catapult2') return b.st.model;
   return b.def.key === 'cc' && b.lv > 1 ? (b.lv === 2 ? 'cc2' : 'cc3') : b.def.key;
 }
 function BuildingPanel({ b }: { b: Building }): JSX.Element {
@@ -95,7 +96,7 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
       managed={b.ai ? 'building' : undefined}
       icon={buildingIcon(b)}
       level={top > 1 ? b.lv : undefined}
-      name={b.f === SUPPORT_F ? `盟军 · ${b.def.name}` : b.def.name}
+      name={b.f === SUPPORT_F ? `盟军 · ${b.st.name}` : b.st.name}
       kind={buildingKind(b.def)}
       main={
         <>
@@ -130,7 +131,7 @@ function buildingCell(b: Building): Cell {
       id: b.id,
       def: b.def,
       icon: buildingIcon(b),
-      name: b.def.name,
+      name: b.st.name,
       f: 1,
       pick: (drop) => selectBuilding(b, drop),
     };
@@ -139,7 +140,7 @@ function buildingCell(b: Building): Cell {
   if (c.def !== b.def || c.icon !== buildingIcon(b)) {
     c.def = b.def;
     c.icon = buildingIcon(b);
-    c.name = b.def.name;
+    c.name = b.st.name;
   }
   c.f = b.hp / b.mhp;
   c.managed = b.ai ? 'building' : undefined;

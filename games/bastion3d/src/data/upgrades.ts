@@ -5,6 +5,8 @@ export interface LevelDef extends Cost, WeaponStats {
   /** finished buildings that must stand to upgrade to this level */
   requires?: readonly string[];
   hp: number;
+  name?: string;
+  flammable?: number;
   /** model key of this level */
   model: string;
   /** sawmill level stats (reach m, max claimed trees, trees per +1 wood, max wood/tick) */
@@ -22,6 +24,8 @@ export interface LevelDef extends Cost, WeaponStats {
 
 /** Levels 2.. of each upgradable building; the cost is what that step costs. */
 export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
+  house: [{ gold: 60, wood: 40, hp: 700, ig: 6, pop: 9, flammable: 0, name: '石砌宅邸', model: 'house2' }],
+  catapult: [{ gold: 180, wood: 120, hp: 750, dmg: 60, rate: 3.2, splash: 5, atkType: 'siege', model: 'catapult2' }],
   cc: [
     { gold: 300, wood: 200, hp: 4000, ig: 14, iw: 7, pop: 15, terr: 26, garrison: 6, model: 'cc2' },
     { gold: 600, wood: 400, hp: 6000, ig: 18, iw: 9, pop: 20, terr: 26, garrison: 8, model: 'cc3' },
@@ -62,3 +66,5 @@ export const REPAIR_BASE: Partial<Record<BuildingKey, Cost>> = { cc: { gold: 150
 export const WALL_UP: Cost = { gold: BDEF.swall.gold - BDEF.wall.gold, wood: BDEF.swall.wood - BDEF.wall.wood };
 export const GATE_CONVERT = { gold: 70, wood: 40, bt: 10 } as const;
 export const WINTER_TIME = 12;
+
+export const FIRE_STONE = { radius: 2, duration: 4 } as const;

@@ -38,6 +38,8 @@ type Group = keyof typeof GROUP;
  *  `set:<set>:<piece>`. */
 export type IconName =
   | `mat:${MatKey}`
+  | 'house2'
+  | 'catapult2'
   | 'cc2'
   | 'cc3'
   | keyof typeof FLAT
@@ -47,6 +49,8 @@ export type IconName =
 /** The fallback vector glyph of an icon name. */
 function glyphOf(name: IconName): Glyph {
   const [g, k, i] = name.split(':');
+  if (name === 'house2') return FLAT.house;
+  if (name === 'catapult2') return FLAT.catapult;
   if (name === 'cc2' || name === 'cc3') return FLAT.cc;
   if (k === undefined) return FLAT[name as keyof typeof FLAT];
   if (g === 'mat') return STAT_ICON.mats;

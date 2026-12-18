@@ -36,6 +36,7 @@ export const BLD_RULES = {
   zombieClear: 0.3,
   /** a destroyed house releases this many walkers, scattered over a houseSpread m square */
   houseZombies: 4,
+  manorZombies: 2,
   houseSpread: 2.4,
   /** a trained soldier steps out doorOut m in front of the barracks and, without a rally point, walks to a spot
    * rallyAhead..rallyAhead + rallyDepth m in front, within ± rallySpread / 2 m sideways */

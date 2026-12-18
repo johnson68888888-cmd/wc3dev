@@ -94,6 +94,7 @@ function weaponStep(b: Building, dt: number): void {
     return;
   }
   if (b.def.key === 'catapult' || b.def.key === 'dock') {
+    stone.ember = b.st.model === 'catapult2' ? 'stone' : false;
     stone.splash = splash;
     fireProj(b.x, SHOTS.stoneY, b.z, zi, dmg, atk, stone, -1, false, b.f);
     return;
@@ -118,6 +119,10 @@ function weaponStep(b: Building, dt: number): void {
 /** No zombie in range: the nearest enemy soldier, else enemy building, in range takes the shot; false if none. */
 function foeShot(b: Building, range: number, dmg: number, atk: AtkType): boolean {
   const o = b.def.key === 'catapult' || b.def.key === 'dock' ? stone : b.def.key === 'tower' ? SHOTS.arrow : bolt;
+  if (o === stone) {
+    stone.ember = b.st.model === 'catapult2' ? 'stone' : false;
+    stone.splash = bldSplash(b);
+  }
   const y = o === stone ? SHOTS.stoneY : o === bolt ? SHOTS.boltY : SHOTS.arrowY;
   const k = foeSol(b.x, b.z, range, b.f);
   if (k >= 0) {

@@ -20,6 +20,7 @@ export type GuardName =
   | 'fort'
   | 'fortOpen'
   | 'surplus'
+  | 'housed'
   | 'settled'
   | 'foothold'
   | 'twoLabs'
@@ -114,6 +115,7 @@ const L3 = {
         { do: 'build', key: 'house', upTo: 1 },
         // Keep the next income for an absent barracks, without blocking dusk defenses.
         { do: 'stop', if: ['!barracks', '!prepare'] },
+        { do: 'upgrade', key: 'house', if: ['housed'] },
       ],
     },
     { name: '扩张', steps: expand },
@@ -159,6 +161,7 @@ const L4 = {
         // Production first: the second barracks, then the shop (potions), before upgrades.
         { do: 'build', key: 'barracks', upTo: 'armyBarracks' },
         { do: 'hero', key: 'shop', upTo: 1 },
+        { do: 'upgrade', key: 'house', if: ['housed'] },
         { do: 'upgrade', key: 'saw', if: ['!glut'] },
         { do: 'research', if: ['!fort'] },
         { do: 'upgrade', key: 'tower' },

@@ -52,7 +52,7 @@ function buildingsAround(w: Building, dHeat: number): void {
     const dx = b.x - w.x;
     const dz = b.z - w.z;
     if (dx * dx + dz * dz > RR) continue;
-    if (b.done && (b.def.flammable ?? 0) > 0 && bBurning(b)) quench(b);
+    if (b.done && (b.st.flammable ?? 0) > 0 && bBurning(b)) quench(b);
     if (b.heat > 0) b.heat = Math.max(0, b.heat - dHeat);
   }
 }

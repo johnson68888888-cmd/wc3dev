@@ -1,5 +1,4 @@
-// Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
-
+// Presentation of simulation events: effects, sounds, camera shake and messages.
 import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
 import { Snd } from '../audio/sound.ts';
@@ -193,8 +192,9 @@ ON[E.bldHit] = (x, _y, z, dmg, id) => {
 ON[E.demolished] = (x, _y, z) => play(EVENT_FX.demolished, x, 0, z);
 ON[E.upgraded] = (x, _y, z, _v, id) => {
   const { key, wall, h } = BLD[id].def;
-  if (key !== 'cc' && !wall) play(EVENT_FX.upgraded, x, h * EVENT_PICK.upgradeH, z);
-  else if (key === 'cc' || wallDustDue(wallDust++, inView(x, z, PRESENT.wallSeenR))) upgradeDust(x, z);
+  if (wall && !wallDustDue(wallDust++, inView(x, z, PRESENT.wallSeenR))) return;
+  if (wall || key === 'house' || key === 'catapult' || key === 'cc') upgradeDust(x, z);
+  else play(EVENT_FX.upgraded, x, h * EVENT_PICK.upgradeH, z);
 };
 ON[E.wallsUpgraded] = (_x, _y, _z, n, asked) => {
   play(EVENT_FX.wallsUpgraded, 0, 0, 0);

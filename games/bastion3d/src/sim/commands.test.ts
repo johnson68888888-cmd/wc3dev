@@ -51,6 +51,7 @@ test('demolish, rally, upgrade: only where they apply', () => {
   command({ t: 'upgrade', id: tw.id });
   expect(refused({ t: 'upgrade', id: tw.id })).toBe('cantUpgrade');
   const house = placeBuilding('house', ...findSpot('house'), true);
+  expect(command({ t: 'upgrade', id: house.id })).toBe('');
   expect(refused({ t: 'upgrade', id: house.id })).toBe('cantUpgrade');
   command({ t: 'demolish', id: tw.id });
   expect(refused({ t: 'demolish', id: tw.id })).toBe('cantDemolish');

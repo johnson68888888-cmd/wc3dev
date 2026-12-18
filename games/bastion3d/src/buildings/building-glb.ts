@@ -55,6 +55,8 @@ function component(model: string, mesh: THREE.Mesh, lod: ReturnType<typeof decod
 }
 function finishKey(model: string): BuildingKey {
   if (isUpgrade(model)) return 'cc';
+  if (model === 'house2') return 'house';
+  if (model === 'catapult2') return 'catapult';
   return LANDMARK_FINISH[model as keyof typeof LANDMARK_FINISH] ?? (model as BuildingKey);
 }
 async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
@@ -70,7 +72,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
   });
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const models = new Map<string, ModelPart[]>();
-  const keys = { ...BUILDING_SURFACES, ...LANDMARK_FINISH, cc2: true, cc3: true };
+  const keys = { ...BUILDING_SURFACES, ...LANDMARK_FINISH, cc2: true, cc3: true, house2: true, catapult2: true };
   await Promise.all(
     Object.keys(keys).map(async (model) => {
       const site = Object.hasOwn(LANDMARK_FINISH, model);
@@ -85,7 +87,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
       const mesh = root.getObjectByProperty('isMesh', true);
       if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial))
         throw new Error(`Bad model ${key}`);
-      const mat = buildingFinish(key, mesh.material, 0, model === 'tuft');
+      const mat = buildingFinish(key, mesh.material, model === 'catapult2' ? 1 : 0, model === 'tuft');
       const full = component(model, mesh, lod);
       const { geo } = full;
       let fixed = full;
@@ -95,7 +97,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
         fixed = buildingGeometry(geo, lod, false);
       }
       models.set(model, [{ ...fixed, mat }]);
-      if (site || key === 'cc') return;
+      if (site || key === 'cc' || key === 'catapult' || key === 'house') return;
       for (const [i, row] of (UPG[key] ?? []).entries())
         models.set(row.model, [{ ...fixed, mat: buildingFinish(key, mesh.material, i + 1) }]);
     }),

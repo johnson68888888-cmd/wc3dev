@@ -80,7 +80,7 @@ export interface ProjOpts {
   arc?: number;
   splash?: number;
   scale?: number;
-  ember?: boolean;
+  ember?: boolean | 'stone';
   rock?: boolean;
   sound?: boolean;
   /** loudness: multiplies ZOMBIE.noiseR (1 when absent); a silent shot (`sound: false`) makes none */
@@ -144,7 +144,7 @@ export function launch(
   P.crit[i] = crit ? 1 : 0;
   P.splash[i] = o.splash ?? 0;
   P.scale[i] = scale;
-  P.ember[i] = o.ember ? 1 : 0;
+  P.ember[i] = o.ember === 'stone' ? 2 : o.ember ? 1 : 0;
   P.rock[i] = o.rock ? 1 : 0;
   P.own[i] = own;
   P.oid[i] = own >= 0 ? SOL[own].id : 0;

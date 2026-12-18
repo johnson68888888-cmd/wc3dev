@@ -3,7 +3,7 @@
 import { hypot } from '@wc3dev/core';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { FACTIONS } from '../data/factions.ts';
-import { BLD_MATERIAL } from '../data/material.ts';
+import { materialAt } from '../data/material.ts';
 import { MORTAR } from '../data/siege.ts';
 import { canHit, HUMAN, isAlly } from '../sim/faction.ts';
 import { SOL } from './units.ts';
@@ -29,7 +29,7 @@ const known = (f: number, b: Building): boolean => b.seen || !isAlly(HUMAN, f);
 /** AI avoids igniting friendly wood, even if a zombie wanders close to it between shots. */
 export function fireSafe(f: number, x: number, z: number): boolean {
   for (const b of BLD)
-    if (b.alive && isAlly(f, b.f) && BLD_MATERIAL[b.def.key] === 'wood' && edgeDist(b, x, z) <= MORTAR.clearance)
+    if (b.alive && isAlly(f, b.f) && materialAt(b.def.key, b.lv) === 'wood' && edgeDist(b, x, z) <= MORTAR.clearance)
       return false;
   return true;
 }

@@ -212,7 +212,8 @@ export function constructStep(b: Building, dt: number): void {
 // ---------------------------------------------------------------- damage / destruction
 /** Damage multiplier of an atk hit on b: its armor type and value (data/units.ts ARMOR_K), and its material. */
 const bTakeMul = (b: Building, atk: AtkType): number =>
-  (dmgMul(atk, b.def.armorType ?? BUILDING_ARMOR) * materialMul(b.def.key, atk)) / (1 + (b.def.armor ?? 0) * ARMOR_K);
+  (dmgMul(atk, b.def.armorType ?? BUILDING_ARMOR) * materialMul(b.def.key, atk, b.lv)) /
+  (1 + (b.def.armor ?? 0) * ARMOR_K);
 
 /** Damages building b by an atk hit of dmg, scaled by its armor and material. */
 export function bDamage(b: Building, dmg: number, atk: AtkType, source = -1): void {
@@ -270,7 +271,7 @@ export function bDestroy(b: Building, quiet = false): void {
   BLD_HOOK.fell(b);
   if (b.f === HUMAN) runLost(!!b.def.wall);
   if (b.def.key === 'house') {
-    const n = BLD_RULES.houseZombies;
+    const n = b.lv > 1 ? BLD_RULES.manorZombies : BLD_RULES.houseZombies;
     BLD_HOOK.release(b, n, BLD_RULES.houseSpread);
     G.infected += n;
   }

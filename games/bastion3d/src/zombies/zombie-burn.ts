@@ -71,7 +71,7 @@ let nSeen = 0;
 /** Adds `heat` (× flammable) to the building on cell nc once per tick; it burns at igniteHeat. */
 function heatBuilding(nc: number, heat: number): void {
   const b = BLD[gBld[nc]];
-  const f = b?.def.flammable ?? 0;
+  const f = b?.st.flammable ?? 0;
   if (!b?.alive || !b.done || f <= 0 || bBurning(b)) return;
   for (let k = 0; k < nSeen; k++) if (seen[k] === b.id) return;
   seen[nSeen++] = b.id;

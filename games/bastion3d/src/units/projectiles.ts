@@ -3,10 +3,13 @@
 import { hypot, lerp } from '@wc3dev/core';
 import { SUN_ARROW } from '../data/awakening.ts';
 import { ATTACK_TYPES, type AtkType, highGroundMul } from '../data/damage.ts';
+import { FIRE } from '../data/fire.ts';
 import { FLIGHT } from '../data/game.ts';
 import { WIND_PROJ } from '../data/proj-wind.ts';
 import { SHOTS } from '../data/shots.ts';
+import { FIRE_STONE } from '../data/upgrades.ts';
 import { ZOMBIE } from '../data/zombies.ts';
+import { lightGround } from '../fire/fire-spread.ts';
 import { heroKill, heroShotLanded, heroSteal } from '../gear/legend.ts';
 import { winterHit } from '../gear/winter.ts';
 import { SRC, setSrc } from '../meta/run-stats.ts';
@@ -153,7 +156,8 @@ function explode(i: number, x: number, z: number, splash: number): boolean {
   zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i], pot || !!P.ember[i], slow);
   if (P.tk[i] !== TK.zombie && (!P.ember[i] || P.t[i] >= 1)) foeLand(i);
   if (P.ember[i]) {
-    mortarBurst(x, z);
+    if (P.ember[i] === 2) lightGround(x, z, FIRE_STONE.radius, Math.round(FIRE_STONE.duration / FIRE.tick));
+    else mortarBurst(x, z);
     return true;
   }
   if (pot) firePotBurst(x, z);

@@ -7,7 +7,7 @@ import { BLD_MATERIAL } from '../data/material.ts';
 import { buildingHoverText, buildText, MATERIAL_NAME } from './building-hover-text.ts';
 
 const bld = (key: keyof typeof BDEF, hp: number, heat = 0): Building =>
-  ({ def: BDEF[key], hp, mhp: 500, heat, done: true, prog: 1 }) as unknown as Building;
+  ({ def: BDEF[key], st: BDEF[key], lv: 1, hp, mhp: 500, heat, done: true, prog: 1 }) as unknown as Building;
 const lines = (b: Building, burning = false): string[] => [...(buildingHoverText(b, burning).lines ?? [])];
 
 describe('buildingHoverText', () => {

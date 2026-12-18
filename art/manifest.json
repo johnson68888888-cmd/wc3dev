@@ -1849,6 +1849,54 @@
       "gameBytes": 1147084,
       "lodBytes": 8880,
       "attachment": false
+    },
+    {
+      "name": "house2",
+      "task": "01a28884-42ed-7b50-93b0-0d8f3cdabefd",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "house2.glb",
+        "bytes": 38734524,
+        "triangles": 4935256,
+        "path": "tripo/01a28884-42ed-7b50-93b0-0d8f3cdabefd/house2.glb"
+      },
+      "seconds": 389,
+      "game": "buildings/house2.glb",
+      "settings": "B8-text",
+      "dir": "art/buildings/house2",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 14346,
+      "bytes": 14223408,
+      "gameBytes": 1505852,
+      "lodBytes": 9390,
+      "attachment": false
+    },
+    {
+      "name": "catapult2",
+      "task": "01a28884-52db-7004-8efc-95ec6bdf50a5",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "catapult2.glb",
+        "bytes": 38208584,
+        "triangles": 4991760,
+        "path": "tripo/01a28884-52db-7004-8efc-95ec6bdf50a5/catapult2.glb"
+      },
+      "seconds": 347,
+      "game": "buildings/catapult2.glb",
+      "settings": "B8-text",
+      "dir": "art/buildings/catapult2",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 20266,
+      "bytes": 15362348,
+      "gameBytes": 1454932,
+      "lodBytes": 13713,
+      "attachment": false
     }
   ]
 }

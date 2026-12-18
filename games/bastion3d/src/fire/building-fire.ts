@@ -5,7 +5,7 @@
 import { BLD, type Building, bDestroy } from '../buildings/buildings.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { FIRE, FIRE_THROUGH } from '../data/fire.ts';
-import { BLD_MATERIAL } from '../data/material.ts';
+import { materialAt } from '../data/material.ts';
 import { FIRE_SPREAD_MUL } from '../data/rules.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import { WET_RULE } from '../data/wetness.ts';
@@ -15,14 +15,14 @@ import { DEV, G } from '../sim/game-state.ts';
 import { gFire, N, wallHpChanged } from '../world/grid.ts';
 import { crossesFireTick, GROUND_TICKS } from './fire-spread.ts';
 
-const flammable = (b: Building): number => b.def.flammable ?? 0;
+const flammable = (b: Building): number => b.st.flammable ?? 0;
 
 /** Flesh's own burn per s, on top of the fire's (a share of max hp, any hp). */
 const fleshDps = (b: Building): number => (b.def.burnPct ?? 0) * b.mhp;
 
 /** Burn-through dps of b below the hp floor; 0 for buildings that never fall to fire (stone, wood not listed). */
 const throughDps = (b: Building): number =>
-  BLD_MATERIAL[b.def.key] === 'wood'
+  materialAt(b.def.key, b.lv) === 'wood'
     ? ((FIRE_THROUGH as Partial<Record<string, { dps: number }>>)[b.def.key]?.dps ?? 0)
     : fleshDps(b);
 
@@ -63,6 +63,7 @@ function burn(b: Building): void {
 
 /** Sets b alight (zombie fire, or heat from the ring): its cells burn from the next fire tick on. */
 export function igniteBuilding(b: Building): void {
+  if (!flammable(b)) return;
   b.heat = 0;
   burn(b);
 }

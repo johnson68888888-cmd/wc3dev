@@ -42,4 +42,6 @@ export const MATERIAL_TAKE = {
 
 const TAKE: Record<Material, Partial<Record<AtkType, number>>> = MATERIAL_TAKE;
 
-export const materialMul = (key: BuildingKey, atk: AtkType): number => TAKE[BLD_MATERIAL[key]][atk] ?? 1;
+export const materialAt = (key: BuildingKey, lv: number): Material =>
+  key === 'house' && lv > 1 ? 'stone' : BLD_MATERIAL[key];
+export const materialMul = (key: BuildingKey, atk: AtkType, lv = 1): number => TAKE[materialAt(key, lv)][atk] ?? 1;

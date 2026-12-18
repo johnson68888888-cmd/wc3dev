@@ -19,7 +19,7 @@ const RR = OIL.r * OIL.r;
 function igniteAround(x: number, z: number): void {
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (!b.alive || !b.done || (b.def.flammable ?? 0) <= 0 || bBurning(b)) continue;
+    if (!b.alive || !b.done || (b.st.flammable ?? 0) <= 0 || bBurning(b)) continue;
     const dx = b.x - x;
     const dz = b.z - z;
     if (dx * dx + dz * dz <= RR) igniteBuilding(b);

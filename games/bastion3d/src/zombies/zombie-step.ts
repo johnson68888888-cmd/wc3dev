@@ -267,7 +267,7 @@ function attack(i: number, dt: number, T: ZombieType): void {
       frostArmorHit(steer.atkU, i);
     } else if (steer.atkB?.alive) {
       ramContact(i, steer.atkB);
-      bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key), T.atkType, Z.f[i]);
+      bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key, steer.atkB.lv), T.atkType, Z.f[i]);
     }
   }
   const brake = rank && rank !== ZRANK.bloat ? 0 : ZOMBIE.atkBrake;
