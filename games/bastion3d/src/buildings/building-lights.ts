@@ -87,6 +87,7 @@ function windows(rank: THREE.Node<'float'>) {
 
 /** Keep the deep blue banners dark. Pick out only the crystal, glass and lamps. */
 export function buildingLamps(key: BuildingKey, base: RGB, rank: THREE.Node<'float'>): RGB {
+  if (key === 'cc' || key === 'barracks') return watchLights(key, base);
   if (key === 'ballista') return sapphire(base);
   if (key === 'spike') return venom(base);
   if (key === 'tower') return windows(rank);
@@ -124,4 +125,44 @@ export function bannerPosition(rank: THREE.Node<'float'>): THREE.Node<'vec3'> {
     .mul(0.061)
     .add(sin(phase.mul(1.64)).mul(0.02));
   return positionLocal.add(vec3(flap.mul(0.68), float(0), flap.add(0.045)).mul(free).mul(wind));
+}
+
+function watchLights(key: 'cc' | 'barracks', base: RGB) {
+  const x = abs(p.x);
+  const window =
+    key === 'cc'
+      ? abs(x.sub(0.303))
+          .mul(27)
+          .max(abs(p.y.sub(2.91)).mul(12))
+      : abs(x.sub(1.305))
+          .mul(15)
+          .max(abs(p.y.sub(2.77)).mul(23));
+  const cut = smoothstep(0.64, 1.12, window)
+    .oneMinus()
+    .mul(smoothstep(0.39, 0.5, p.z));
+  const pane = smoothstep(0.012, 0.18, base.r.sub(base.b)).mul(smoothstep(0.055, 0.5, base.r));
+  return vec3(...G.lamp)
+    .mul(cut.add(pane.mul(cut).mul(0.65)))
+    .mul(GU.uNight);
+}
+
+/** Keep masts, battlements and the crane beam rigid. Measure wave amplitude from the tie point. */
+export function harbourMotion(): RGB {
+  const rope = smoothstep(1.24, 1.38, p.x.negate()).mul(smoothstep(0.69, 0.79, p.z));
+  const slack = smoothstep(1.19, 1.77, p.y)
+    .oneMinus()
+    .mul(smoothstep(1.12, 1.2, p.y));
+  const swing = sin(t.mul(1.74)).mul(0.038).mul(rope).mul(slack);
+  return positionLocal.add(vec3(swing, 0, swing.mul(0.45)));
+}
+export function standardMotion(city: THREE.Node<'bool'>): RGB {
+  const outer = smoothstep(1.14, 1.24, abs(p.x));
+  const high = smoothstep(city.select(3.12, 2.96), city.select(3.25, 3.09), p.y);
+  const free = city.select(smoothstep(0.03, 0.36, abs(abs(p.z).sub(1.08))), smoothstep(0.04, 0.41, abs(p.x.add(1.34))));
+  const phase = t.mul(3.03).add(p.z.mul(8)).add(p.x.mul(6)).add(p.y.mul(2.9));
+  const wave = sin(phase)
+    .mul(0.062)
+    .add(cos(phase.mul(1.67)).mul(0.019));
+  const flap = wave.mul(outer).mul(high).mul(free).mul(GU.uWindAmp.mul(0.56).add(0.54));
+  return positionLocal.add(city.select(vec3(flap, 0, 0), vec3(0, 0, flap)));
 }

@@ -34,6 +34,7 @@ import { inStasis, stasis } from '../sim/stasis.ts';
 import { nightLook } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
 import { Z } from '../zombies/zombies.ts';
+import { emerging } from './exit-view.ts';
 import { firebearerGeo, firebearerLo } from './firebearer-model.ts';
 import { fireThrowPhase } from './firebearer-pose.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
@@ -278,7 +279,7 @@ function barHeight(s: Soldier): number {
 function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean): void {
   const recoil = updateBlend(s, dt, lag);
   const x = lerp(s.px, s.x, a);
-  const z = lerp(s.pz, s.z, a);
+  const z = lerp(s.pz, s.z, a) - emerging(s);
   if (s.def.hero) {
     HERO_AT.x = x;
     HERO_AT.z = z;

@@ -72,7 +72,9 @@ const MODEL_CACHE = new Map(studyModels);
 /** Every model key: building keys, level models and the ballista turret. */
 export const MODEL_KEYS: readonly string[] = [
   ...Object.keys(MODELS),
-  ...['gun', 'cc2', 'cc3', 'house2', 'catapult2', ...siegeKeys].filter((k) => studyModels.has(k)),
+  ...['blade', 'skiff', 'portcullis', 'gun', 'cc2', 'cc3', 'house2', 'catapult2', ...siegeKeys].filter((k) =>
+    studyModels.has(k),
+  ),
 ];
 /** Merged parts of model `key`, built once (shared geometry); every triplanar surface is one part (`SURF_MAT`).
  *  `build`: a recipe from outside MODELS (map landmarks), cached under its own key. */

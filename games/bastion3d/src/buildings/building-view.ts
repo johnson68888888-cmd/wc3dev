@@ -1,5 +1,4 @@
 // Building view: one model per live building, following sim state (construction, turret, fire, repairs).
-
 import { jet, ModelInstances, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
@@ -31,6 +30,7 @@ import { type BuildingView, placePod, siteProp, waveFlags } from './site-props.t
 import { fortSite, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
 import { aimTurret, installTurret, turretHeight, turretRest } from './turret-view.ts';
 import { wallsView } from './wall-models.ts';
+import { detachWork, updateWork } from './work-view.ts';
 
 const views = new Map<Building, BuildingView>();
 const parts = (key: string) => [key, modelParts(key)] as const;
@@ -84,9 +84,13 @@ function create(b: Building): BuildingView {
   views.set(b, v);
   return v;
 }
-function swapModel(b: Building, v: BuildingView): void {
+function releaseModel(v: BuildingView) {
   detachEngine(v);
+  detachWork(v);
   v.batch.remove(v.slot);
+}
+function swapModel(b: Building, v: BuildingView): void {
+  releaseModel(v);
   v.key = modelKey(b);
   v.slot = v.batch.add(bedKey(v.key));
   for (const c of [...v.group.children]) {
@@ -118,8 +122,7 @@ function drop(b: Building, v: BuildingView): void {
   scene.remove(v.group);
   release(v.group);
   if (v.pod !== null) living.remove(v.pod);
-  detachEngine(v);
-  v.batch.remove(v.slot);
+  releaseModel(v);
   if (v.topSlot !== null) models.remove(v.topSlot);
   if (v.site) siteGive(v.site);
   views.delete(b);
@@ -205,6 +208,7 @@ export function bView(dt: number): void {
     }
     const v = views.get(b) ?? create(b);
     updateModel(b, v, dt);
+    updateWork(b, v, dt);
   }
   defensesEnd();
   studyEffects(bldView);
@@ -293,6 +297,4 @@ export function bRenderBars(): void {
     if (!b.done) hpPush(b.x, y - bar.buildGap, b.z, w, b.prog, true);
   }
 }
-export function bldView(b: Building): BuildingView | undefined {
-  return views.get(b);
-}
+export const bldView = (b: Building): BuildingView | undefined => views.get(b);

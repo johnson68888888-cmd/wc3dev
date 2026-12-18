@@ -8,7 +8,7 @@ import { SOL } from '../units/units.ts';
 import { gBld } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import type { Building } from './buildings.ts';
-import { WALL_MAT, wallGeos } from './wall-models.ts';
+import { wallGeos, wallMeshes } from './wall-models.ts';
 
 function batch(geo: THREE.BufferGeometry, mat: THREE.Material, n: number): THREE.InstancedMesh {
   const m = new THREE.InstancedMesh(geo, mat, n);
@@ -17,7 +17,7 @@ function batch(geo: THREE.BufferGeometry, mat: THREE.Material, n: number): THREE
   scene.add(m);
   return m;
 }
-const stones = batch(wallGeos.swall, WALL_MAT.swall, 4096);
+const stones = batch(wallGeos.swall, wallMeshes.swall.material as THREE.Material, 4096);
 // Match the wall instance layout so rubble can reuse its pipeline.
 stones.instanceColor = new THREE.InstancedBufferAttribute(
   new Float32Array(stones.instanceMatrix.count * 3).fill(0.63),

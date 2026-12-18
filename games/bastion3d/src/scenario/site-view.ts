@@ -3,6 +3,7 @@
 import { ModelInstances, type ModelSlot, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { modelParts, modelTop } from '../buildings/building-models.ts';
+import { cartTravel } from '../buildings/work-state.ts';
 import { BEACON_FIRE, CAMPFIRE } from '../data/building-flow.ts';
 import { LANDMARK_FINISH } from '../data/building-study.ts';
 import { MAP_LOOK, MAP_SITE, type MapLayer } from '../data/map-layer.ts';
@@ -25,7 +26,9 @@ const L = MAP_LOOK.label;
 const sample = new SiteLabel(MAP_SITE.mine.name);
 scene.add(sample);
 // Attach all variants before warmUp. A close camera can reveal an off-screen map objective mid-battle.
-const catalog = new Map([...Object.keys(LANDMARK_FINISH), 'brazier'].map((key) => [key, modelParts(key)] as const));
+const catalog = new Map(
+  [...Object.keys(LANDMARK_FINISH), 'brazier', 'oreCart'].map((key) => [key, modelParts(key)] as const),
+);
 const models = new ModelInstances(catalog, { capacity: CAMP_LOOK.capacity, shadowLayer: SHADOW_LAYER });
 scene.add(models.group);
 const root = new THREE.Group();
@@ -37,6 +40,7 @@ interface Shown {
   label: SiteLabel;
   top: number;
   cache: boolean;
+  wagon?: { slot: ModelSlot; pose: THREE.Matrix4; z: number };
 }
 let shown: Shown[] = [];
 let builtVer = -1;
@@ -52,6 +56,7 @@ function rebuild(): void {
   builtDoc = LAYER.doc;
   for (const s of shown) {
     if (s.flame) removeFlame(s.flame);
+    if (s.wagon) models.remove(s.wagon.slot);
     models.remove(s.slot);
     s.label.geometry.dispose();
   }
@@ -75,11 +80,19 @@ function rebuild(): void {
     const flame = mount ? addFlame(root, p.x, y + mount.height, p.z, mount.size) : undefined;
     if (flame && mount) flame.spread = mount.spread;
     const top = y + Math.max(modelTop(key), mount ? mount.height + L.flame : 0);
-    shown.push({ slot, label, top, cache: d.kind === 'cache', flame });
+    const wagon = key === 'mine' ? { slot: models.add('oreCart'), pose, z: p.z } : undefined;
+    shown.push({ slot, label, top, cache: d.kind === 'cache', flame, wagon });
   });
 }
 
 function paint(s: Shown, k: number): void {
+  if (s.wagon) {
+    const { slot, pose, z } = s.wagon;
+    const offset = cartTravel(!!G.scn.own[k], G.ecoT);
+    pose.elements[14] = z + offset;
+    pose.elements[12] = LAYER.sites[k].x + offset * 0.18;
+    models.set(slot, pose);
+  }
   const label = s.label;
   const p = LAYER.sites[k];
   label.paint(siteInk(explored(p.x, p.z), s.cache, !!G.scn.own[k]));

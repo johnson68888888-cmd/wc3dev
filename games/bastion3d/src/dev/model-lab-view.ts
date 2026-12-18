@@ -4,8 +4,9 @@ import { createInput, interceptKeys } from '@wc3dev/input';
 import { EXHIBITS } from '../data/model-lab.ts';
 import { SESSION } from '../hud/state.ts';
 import { CAM } from '../render/camera.ts';
+import { nightSnap } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
-import { toggleLabSite } from './model-lab-fixture.ts';
+import { toggleLabNight, toggleLabSite } from './model-lab-fixture.ts';
 
 const orbit = { siege: false, yaw: 0, pitch: 0.3, r: 10, index: 0 };
 function frame() {
@@ -83,6 +84,17 @@ function catalog(root: HTMLElement, restore: () => void) {
   );
   return choose;
 }
+function stage(fight: boolean) {
+  const current = EXHIBITS[orbit.index];
+  const siege =
+    fight &&
+    'building' in current &&
+    (current.building === 'catapult' ||
+      (current.building === 'dock' && current.level === 3) ||
+      current.building === 'tower');
+  const duel = EXHIBITS.findIndex((a) => 'overview' in a && a.overview === 'duel');
+  return { site: siege ? current.x : undefined, index: fight && !siege && duel >= 0 ? duel : orbit.index };
+}
 export function labControls(reset: (siege?: number) => Promise<void>, engage: (siege?: number) => void): void {
   const root = document.createElement('section');
   root.id = 'model-lab';
@@ -101,15 +113,10 @@ export function labControls(reset: (siege?: number) => Promise<void>, engage: (s
   }
   const play = button(tools, '播放', () => speed(SESSION.speed ? 0 : 1));
   button(tools, '半速', () => speed(0.5));
-  function stage(fight: boolean) {
-    const current = EXHIBITS[orbit.index];
-    const siege =
-      fight &&
-      'building' in current &&
-      (current.building === 'catapult' || current.building === 'dock' || current.building === 'tower');
-    const duel = EXHIBITS.findIndex((a) => 'overview' in a && a.overview === 'duel');
-    return { site: siege ? current.x : undefined, index: fight && !siege && duel >= 0 ? duel : orbit.index };
-  }
+  button(tools, '昼夜', () => {
+    toggleLabNight();
+    nightSnap();
+  });
   async function restart(fight: boolean) {
     if (busy) return;
     busy = true;

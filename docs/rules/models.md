@@ -68,6 +68,25 @@ Check the rear row, feet, muzzle clearance over the parapet and aim to every sid
 upgrade while occupied and release. Check for clipping, hovering and stray effects at both mesh details.
 Reject any upgrade that hides a usable slot or relies on hiding the occupant to make room.
 
+### Working buildings
+
+Identify the real trigger, moving part, pivot, contact point and rest pose before making an effect.
+Check the complete motion from both sides. Remove duplicate moving surfaces, close cut edges and check
+the shadow at both detail levels. Tie flags and lines to fixed supports and light only the window panes.
+
+- Drive machinery, chips and smoke from production. Stop when output stops. Align an opening door with
+  the queue and the actual recruit. Cancellation must leave no phantom unit.
+- Park carts when ownership is lost. Match trips to the payout cycle. Check the rails at both ends.
+- Fit the whole hull to navigable water at the actual waterline. Reserve room for other boats and roll.
+  Skip the boat and its ripple if there is no safe berth. Release reservations on removal or map reset.
+- Keep sentries at their assigned posts. Check idle scan, target acquisition, weapon clearance and recovery.
+- Derive wall damage from remaining health. Verify intact, chipped, split, repaired and destroyed states.
+  Keep impact debris bounded and reuse the wall material where the instance layout matches.
+
+Add repeatable cases to the shared model lab. Check pause, resume, loss of production, upgrade and reset.
+Use the simulation clock for work and the environment clock for wind and waves. Keep visuals out of the
+simulation. Compare actual GPU captures and horde budgets, including pipeline count and shadow cost.
+
 ## 4. Material response
 
 Turn the camera under the same daylight and night lighting. Check dry and wet surfaces where applicable.

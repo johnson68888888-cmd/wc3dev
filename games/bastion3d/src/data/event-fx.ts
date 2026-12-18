@@ -36,6 +36,7 @@ export const EVENT_FX = {
   placed: { dust: [14, 1.2, 0.9] },
   wallPlaced: { dust: [3, 1.2, 0.5] },
   bldHitDust: { dust: [2, 1, 0.5] },
+  wallChip: { debris: [3, 2.3, 0.085], dust: [2, 0.68, 0.23] },
   bldHitHard: { debris: [2, 3, 0.1], thump: 0.25 },
   fleshRuin: { blood: [0.9, 26, 3.1], shock: [1.2, false], sound: 'slam', shake: 0.15, seenR: 4 },
   ruin: {

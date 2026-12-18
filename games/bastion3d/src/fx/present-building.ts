@@ -7,14 +7,17 @@ import { EVENT_FX, EVENT_PICK } from '../data/event-fx.ts';
 import { HORDE_ART } from '../data/horde-art.ts';
 import { BLD_MATERIAL } from '../data/material.ts';
 import { SHOTS } from '../data/shots.ts';
+import { UDEF } from '../data/units.ts';
 import { scorchAt } from '../fire/scorch-view.ts';
 import { msg } from '../hud/state.ts';
 import { inView } from '../render/in-view.ts';
 import { E } from '../sim/events.ts';
+import { exitDoor } from '../units/exit-view.ts';
+import { UNIT_KEYS } from '../units/units.ts';
 import { cellIdx, gBld } from '../world/grid.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { R } from './particles.ts';
-import { ruinPlan } from './present-logic.ts';
+import { ruinPlan, trainedMsg } from './present-logic.ts';
 
 /** The launch event covers both soldier and building targets (shotT only covers the latter). */
 function releaseBolt(x: number, _y: number, z: number, scale: number): void {
@@ -50,10 +53,19 @@ export function buildingHit(x: number, z: number, dmg: number, id: number): void
     return;
   }
   const w = def.w;
+  if (def.wall && seen && BLD[id].hp < BLD[id].mhp * 0.65 && R() < 0.22) play(EVENT_FX.wallChip, x, 0.62, z);
   if (R() < EVENT_PICK.bldDust) play(EVENT_FX.bldHitDust, x + (R() - 0.5) * w, 0, z + (R() - 0.5) * w);
   if (dmg >= EVENT_PICK.bldHardHit) play(EVENT_FX.bldHitHard, x, 0, z);
 }
 export const BUILDING_ON: readonly [number, OnEvent][] = [
+  [
+    E.trained,
+    (x, _y, z, _v, kind) => {
+      const d = UDEF[UNIT_KEYS[kind]];
+      if (!d.hero) exitDoor(x, z);
+      msg(trainedMsg(d.name, !!d.hero), 'good');
+    },
+  ],
   [E.projFired, releaseBolt],
   [E.bldDestroyed, ruin],
   [

@@ -12,6 +12,7 @@ import { gBld, LAYOUT, N, WALL_TOUCHED } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { studyModels } from './building-glb.ts';
 import { BLD, type Building } from './buildings.ts';
+import { wornWall } from './wall-damage.ts';
 
 const WALL_MAX = 2000;
 /** Depth an unbuilt segment sinks, m (rises with construction progress). */
@@ -83,7 +84,7 @@ for (const key of WALL_KEYS) {
     WALL_MAT[key] = part.mat;
     wallProxyGeos[key] = new THREE.BoxGeometry(1, 0.9, key === 'wall' ? 0.22 : 0.37).translate(0, 0.45, 0);
   }
-  const im = new THREE.InstancedMesh(wallGeos[key], WALL_MAT[key], WALL_MAX);
+  const im = new THREE.InstancedMesh(wallGeos[key], wornWall(WALL_MAT[key]), WALL_MAX);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WALL_MAX * 3).fill(1), 3);
   im.receiveShadow = true;
   showInstances(im, 0);
@@ -147,8 +148,9 @@ function wallAngle(b: Building, y: number): number {
  */
 function wallSet(im: THREE.InstancedMesh, i: number, b: Building): void {
   const prog = b.done ? 1 : b.prog;
-  const f = b.hp / b.mhp;
-  const y = groundY(b.x, b.z) - (1 - prog) * SINK;
+  const f = b.done ? b.hp / b.mhp : 1;
+  const lost = f < 0.35 ? 0.23 : f < 0.65 ? 0.072 : 0;
+  const y = groundY(b.x, b.z) - (1 - prog) * SINK - lost;
   setInstance(im, i, b.x, y, b.z, studyModels.size ? wallAngle(b, y) : ((b.cells[0] % 4) * Math.PI) / 2);
   const dk = (0.45 + 0.55 * f) * (studyModels.size ? 1 : b.def.key === 'wall' ? 1.7 : 1.1);
   im.instanceColor?.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));

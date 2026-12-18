@@ -38,7 +38,6 @@ import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { treeFelled } from '../trees/tree-fall.ts';
 import { treeRegrow } from '../trees/tree-regrow-view.ts';
-import { UNIT_KEYS } from '../units/units.ts';
 import { eliteCount, hasChampion } from '../weather/night.ts';
 import { cellX, cellZ } from '../world/grid.ts';
 import { clearAwakening } from './awakening-view.ts';
@@ -66,7 +65,6 @@ import {
   shortfallMsg,
   sideNames,
   tradeMsg,
-  trainedMsg,
   wallDustDue,
   waveStartMsg,
   waveWarnMsg,
@@ -117,10 +115,6 @@ ON[E.shortShot] = queueShortShot;
 ON[E.sniperShot] = (x, y, z) => {
   play(EVENT_FX.sniperShot, x, y, z);
   crackAt(x, z);
-};
-ON[E.trained] = (_x, _y, _z, _v, kind) => {
-  const d = UDEF[UNIT_KEYS[kind]];
-  msg(trainedMsg(d.name, !!d.hero), 'good');
 };
 ON[E.heroLevel] = (x, y, z, lv) => {
   play(EVENT_FX.heroLevel, x, y, z);

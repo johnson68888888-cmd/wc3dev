@@ -31,7 +31,18 @@ function spawnBuilding(a: Extract<Exhibit, { building: string }>) {
   const b = existing ?? placeBuilding(a.building, x, z, a.progress === undefined);
   if (a.progress !== undefined) b.prog = a.progress;
   if (a.level) setLevel(b, a.level);
-  if (a.building === 'tower') {
+  if (a.building === 'saw') b.woodRate = 8;
+  if (a.building === 'barracks' && b.done) {
+    b.queue.push('ranger', 'ranger');
+    b.qt = UDEF.ranger.bt - 1.2;
+  }
+  if (a.building === 'swall') {
+    b.hp = b.mhp * 0.29;
+    const scarred = placeBuilding('swall', x - 1, z, true);
+    scarred.hp = scarred.mhp * 0.62;
+    placeBuilding('swall', x + 1, z, true);
+  }
+  if (a.building === 'tower' || a.building === 'cc') {
     b.garN = b.st.garrison ?? 0;
     for (let i = 0; i < b.garN; i++) {
       b.garU[i] = UNIT_KEYS.indexOf('ranger');
@@ -70,6 +81,9 @@ export function toggleLabSite(item: Exhibit): void {
   if (k < 0) return;
   G.scn.own[k] = +!G.scn.own[k];
   G.scn.prog[k] = G.scn.own[k];
+}
+export function toggleLabNight(): void {
+  G.night = !G.night;
 }
 function targets(siege: number): void {
   zClear();

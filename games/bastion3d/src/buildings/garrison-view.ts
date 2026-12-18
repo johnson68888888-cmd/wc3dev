@@ -13,7 +13,7 @@ import { UPG } from '../data/upgrades.ts';
 import { GARRISON_VIEW as GV, UNIT_VIEW } from '../data/view-units.ts';
 import { inView } from '../render/in-view.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { sight } from '../sim/game-state.ts';
+import { G, sight } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { fireThrowPhase } from '../units/firebearer-pose.ts';
 import { guardSwing } from '../units/guard-pose.ts';
@@ -135,7 +135,18 @@ function drawSlot(
   const idx = b.id * MAX_SLOTS + i;
   ensureCap(idx);
   const zi = pickTarget(idx, b.x, b.z, (def.range + GARRISON.shotRange) * sh);
-  const wantAtk = stepSlot(idx, b.id * 10 + (b.garU[i] as number) + 1, b.garCd[i] as number, p.yaw, wx, wz, zi, dt);
+  // Sentries scan different arcs from their own posts. Leave the feet and firing mounts fixed.
+  const watch = p.yaw + Math.sin(G.time * (0.61 + 0.07 * i) + idx * 2.37) * 0.43;
+  const wantAtk = stepSlot(
+    idx,
+    b.id * UNIT_KEYS.length + (b.garU[i] as number) + 1,
+    b.garCd[i] as number,
+    watch,
+    wx,
+    wz,
+    zi,
+    dt,
+  );
   const cr = crowds[k];
   const m = cr.next;
   m.x = wx;

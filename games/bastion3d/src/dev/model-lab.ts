@@ -17,7 +17,15 @@ import { labControls } from './model-lab-view.ts';
 
 const samples: Mesh[] = [];
 async function reset(siege?: number) {
-  await startGame(1, { ...DEFAULT_MAP, trees: 'sparse', fog: 'off' });
+  await startGame(1, {
+    ...DEFAULT_MAP,
+    seed: 21,
+    size: 'small',
+    water: 'sea',
+    relief: 'flat',
+    trees: 'sparse',
+    fog: 'off',
+  });
   command({ t: 'deputy', on: false });
   SESSION.speed = 0;
   sel.units.clear();
@@ -29,7 +37,7 @@ async function reset(siege?: number) {
   for (const t of standing.values())
     if (
       (Math.abs(t.x) < 26 && t.z > 10 && t.z < 36) ||
-      EXHIBITS.some((a) => 'site' in a && Math.hypot(t.x - a.x, t.z - a.z) < 4.6)
+      EXHIBITS.some((a) => ('site' in a || 'building' in a) && Math.hypot(t.x - a.x, t.z - a.z) < 4.6)
     )
       for (const cell of t.cells) hideInstance(cell, t.id);
 }

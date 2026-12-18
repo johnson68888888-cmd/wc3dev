@@ -20,6 +20,7 @@ import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
 import { assembleCity, cityPart, upgradeSection } from './fortify.ts';
 import { splitEngine } from './siege-parts.ts';
+import { seatSaw, separateWork } from './work-parts.ts';
 
 // Cut a wider passage inside the original end piers without changing the wall contacts.
 function arch(geo: THREE.BufferGeometry): void {
@@ -94,7 +95,7 @@ function raisedTower(raw: THREE.BufferGeometry, lod: ReturnType<typeof decodeLev
   }
   return buildingGeometry(geo, lod);
 }
-const fittings = { quay: 'saw', mast: 'saw', corbel: 'gate' } as const;
+const fittings = { skiff: 'saw', blade: 'swall', quay: 'saw', mast: 'saw', corbel: 'gate' } as const;
 function finishKey(model: string): BuildingKey {
   if (isUpgrade(model)) return 'cc';
   if (Object.hasOwn(fittings, model)) return fittings[model as keyof typeof fittings];
@@ -110,7 +111,7 @@ function finishModel(
   level = model === 'catapult2' ? 1 : 0,
 ) {
   const basin = Object.hasOwn(BASINS, model) ? (model as BasinKey) : undefined;
-  return buildingFinish(key, source, level, model === 'tuft', basin);
+  return buildingFinish(key, source, level, model === 'tuft', basin, model);
 }
 const keys = {
   ...BUILDING_SURFACES,
@@ -141,9 +142,11 @@ function registerModel(
     return;
   }
   addSections(model, raw, lod, mat, attachments);
+  if (model === 'saw') seatSaw(raw);
   const full = component(model, raw, lod);
   const { geo } = full;
   let fixed = full;
+  if (model === 'mine' || model === 'barracks') fixed = separateWork(model, geo, lod, mat, models);
   if (key === 'catapult') splitEngine(models, model, geo, lod, mat);
   if (model === 'ballista') {
     models.set('ballistaFull', [{ ...full, mat }]);

@@ -65,6 +65,8 @@ export interface BuildingView {
   slot: ModelSlot;
   top: THREE.Group | null;
   engine?: { load: ModelSlot | null; arm: ModelSlot; frame: ModelSlot; yaw: number };
+  checkedBerth?: boolean;
+  work?: { slot: ModelSlot; amount: number; berth?: import('./work-state.ts').Berth };
   flashedAt?: number;
   topSlot: ModelSlot | null;
   fire: Flame | null;

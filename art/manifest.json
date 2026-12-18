@@ -2634,6 +2634,56 @@
       "gameBytes": 803124,
       "lodBytes": 8629,
       "attachment": false
+    },
+    {
+      "name": "skiff",
+      "task": "01a289e9-5e2a-71bb-a014-3d258ab57f63",
+      "reference": null,
+      "prompt": "Single medieval fisherman rowing skiff, realistic dark fantasy RTS prop. Low slender clinker-built weathered brown oak hull with a shallow keel, narrow faded dark blue painted stripe on outer rim with ochre gold edging. A pair of oars stowed INSIDE lengthwise, one coiled rope, a folded flax fishing net and a small wicker creel. Pointed prow and flat stern, two transverse seating benches. Length 3 times beam. Empty, no people, no sails, no mast, no water, no scenery. Whole isolated wooden rowboat. PBR.",
+      "raw": {
+        "file": "skiff.glb",
+        "bytes": 2178920,
+        "triangles": 15702,
+        "path": "tripo/01a289e9-5e2a-71bb-a014-3d258ab57f63/skiff.glb"
+      },
+      "seconds": 90,
+      "game": "buildings/skiff.glb",
+      "settings": "HD16K-text",
+      "dir": "art/terrain/skiff",
+      "maps": ["Normal-0.webp", "BaseColor-1.webp", "MetallicRoughness-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 15702,
+      "bytes": 2664536,
+      "gameBytes": 1003692,
+      "lodBytes": 8167,
+      "attachment": false
+    },
+    {
+      "name": "blade",
+      "task": "01a289ef-30e5-7641-91b9-4b4c832b6ef8",
+      "reference": null,
+      "prompt": "Isolated single thin industrial circular saw blade disk for a medieval timber sawmill. Full round silver-grey steel flat circular saw with around 36 distinct evenly spaced triangular sharp teeth along the entire outer edge, slight brushed metal radial scoring, a tiny centered round hole for an axle. Cold forged steel ring sheen, some fine believable scratches and patina. Perfect circle. Thin edge only 1/35 of diameter. The disk stands vertical facing the viewer. Standalone PBR game prop, no wooden base, no handle, no machinery, no background.",
+      "raw": {
+        "file": "blade.glb",
+        "bytes": 1854456,
+        "triangles": 14204,
+        "path": "tripo/01a289ef-30e5-7641-91b9-4b4c832b6ef8/blade.glb"
+      },
+      "seconds": 155,
+      "game": "buildings/blade.glb",
+      "settings": "HD16K-text",
+      "dir": "art/terrain/blade",
+      "maps": ["Normal-0.webp", "BaseColor-1.webp", "MetallicRoughness-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 3310,
+      "bytes": 1876256,
+      "gameBytes": 762508,
+      "lodBytes": 1978,
+      "attachment": false
     }
   ]
 }

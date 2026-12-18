@@ -29,7 +29,7 @@ import type { StudyKey as BuildingKey } from '../data/building-study.ts';
 import { BUILDING_SURFACES, CITY_SCALE, STUDY_FINISH as F } from '../data/building-study.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { GU } from '../render/uniforms.ts';
-import { bannerPosition, buildingLamps } from './building-lights.ts';
+import { bannerPosition, buildingLamps, harbourMotion, standardMotion } from './building-lights.ts';
 import { buildingWater } from './building-water.ts';
 
 function channels(source: THREE.MeshStandardMaterial) {
@@ -232,6 +232,7 @@ export function buildingFinish(
   tier = 0,
   grass = false,
   basin?: BasinKey,
+  model: string = key,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   const c = channels(source);
@@ -252,16 +253,27 @@ export function buildingFinish(
   const alloy = mix(vec3(0.84, 1.16, 1.55), vec3(1.78, 1.14, 0.41), rank.sub(1).max(0));
   const tint = mix(c.pigment, c.pigment.mul(alloy), trim);
   const snow = GU.uSnow.mul(uniform(grass ? SNOW_LOOK.grass : 0)).mul(smoothstep(0, 0.55, positionGeometry.y));
-  mat.colorNode = mix(tint, vec3(...SNOW_LOOK.frost), snow);
+  const recess = uniform(model === 'barracks' ? 1 : 0).mul(smoothstep(0.02, 0.12, c.ao).oneMinus());
+  mat.colorNode = mix(tint, vec3(...SNOW_LOOK.frost), snow).mul(recess.mul(0.94).oneMinus());
   const surface = clamp(rough, 0.18, 0.94);
   mat.roughnessNode = surface;
   mat.metalnessNode = clamp(metal.add(trim.mul(0.37)), 0, 0.92);
   const polish = highlights(c, clamp(metal, 0, 1), clamp(rough, 0.18, 0.94));
-  const radiance = c.pigment.mul(0.045).add(polish).add(emission);
+  const active = uniform(model === key ? 1 : model === 'mine' ? 2 : 0);
+  const reflected = vec3(1, 0.58, 0.15)
+    .mul(c.gold)
+    .mul(smoothstep(0.13, 0.41, c.base.r))
+    .mul(0.36);
+  const lit = active.equal(2).select(reflected, emission);
+  const radiance = c.pigment.mul(0.045).add(polish).add(lit);
   const cold = id.equal(designs.indexOf('frost'));
   mat.emissiveNode = cold.select(radiance.add(emission.mul(rank.mul(0.7))), radiance);
   const flags = id.equal(designs.indexOf('tower')).select(bannerPosition(rank), positionLocal);
-  mat.positionNode = cold.select(floatingIce(rank), flags);
+  const city = id.equal(designs.indexOf('cc'));
+  const cloth = city.or(id.equal(designs.indexOf('barracks'))).and(active.equal(1));
+  const pier = id.equal(designs.indexOf('dock')).and(active.equal(1));
+  const drift = cloth.select(standardMotion(city), pier.select(harbourMotion(), flags));
+  mat.positionNode = cold.select(floatingIce(rank), drift);
   if (basin && source.normalMap) buildingWater(basin, mat, source.normalMap, c.pigment, c.base.rgb, surface, radiance);
   return mat;
 }
