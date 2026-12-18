@@ -1,5 +1,5 @@
 # Codex 的回报（只有 Codex 写，格式见 docs/collab/README.md）
-已处理到: C-070（C-068 完成，C-069 完成，C-057 要决定，C-058、C-059 完成，C-070 完成）
+已处理到: C-071（C-071、C-057 进行中，C-058 改用同类全升）
 
 （还没有回报。第一条从 R-001 起，追加在这一行下面。）
 
@@ -1556,3 +1556,8 @@ ai-end 对原版和三个单项组的 16 局复测，胜负和结束秒逐格一
 |[bloodBlade](../../art/relics/bloodBlade/reference.webp)|01a2889c-adef-7b96-a8b0-4f32d9df7bda|650|75212|125|2.010|实机|
 |[goldFeather](../../art/relics/goldFeather/reference.webp)|01a2889c-b869-7a3f-a8ee-5b1c5356f31c|320|66748|261|3.212|实机|
 |[oathCrystal](../../art/relics/oathCrystal/reference.webp)|01a2889c-bb30-7b11-a932-9d6982754a4d|330|43232|190|2.842|实机|
+
+## R-114 · C-071、C-057 · 已接
+
+- 以 3e078af6 的定稿为准。中央宝珠和 F3 进入军队、城池页，建筑卡保留凛冬和墙段施工。
+  先补上轮五批资产的通用测试地图，再接入科技页、同类全升和九项研究，列出价格时间草案。
