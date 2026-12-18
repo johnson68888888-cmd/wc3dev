@@ -40,15 +40,18 @@ const dirt: Pattern = (uv: V2) => {
 
 const grass: Pattern = (uv: V2) => {
   const n = tileFbm(uv.mul(5), 5, 5);
-  const b1 = tileNoise(uv.mul(vec2(140, 46)), vec2(140, 46));
-  const b2 = tileNoise(uv.mul(vec2(46, 140)).add(3), vec2(46, 140));
+  // Bend the fine grain with the slope of the patch instead of laying two straight combs over the soil.
+  const drift = tileNoise(uv.mul(13), vec2(13)).mul(0.013);
+  const q = uv.add(vec2(drift, n.mul(0.016)));
+  const b1 = tileNoise(q.mul(vec2(352, 81)), vec2(352, 81));
+  const b2 = tileNoise(vec2(q.x.add(q.y), q.y.sub(q.x)).mul(vec2(238, 69)), vec2(238, 69));
   const blades = max(b1, b2).mul(0.5).add(0.5);
   const soil = smoothstep(0.15, 0.45, tileFbm(uv.mul(9).add(2), 9, 4));
-  let g = mix(vec3(0.07, 0.1, 0.035), vec3(0.17, 0.19, 0.07), blades).mul(n.mul(0.4).add(0.8));
-  g = mix(g, vec3(0.2, 0.18, 0.09), smoothstep(0.2, 0.6, n).mul(0.45));
+  let g = mix(vec3(0.026, 0.052, 0.017), vec3(0.15, 0.212, 0.069), blades).mul(n.mul(0.45).add(0.84));
+  g = mix(g, vec3(0.18, 0.16, 0.071), smoothstep(0.13, 0.54, n).mul(0.5));
   return {
     alb: mix(g, vec3(0.16, 0.12, 0.08), soil.mul(0.55)),
-    h: blades.mul(soil.oneMinus()).mul(0.35).add(n.mul(0.1)).add(0.4),
+    h: blades.mul(soil.oneMinus()).mul(0.18).add(n.mul(0.1)).add(0.46),
     r: float(0.9),
   };
 };

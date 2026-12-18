@@ -26,7 +26,7 @@ export const post = gradedPipeline(renderer, scene, camera, {
 });
 
 /** View settings of the current detail level; the forest and crowds read `lod` per frame. */
-export const detail = { level: 0, lod: 1 };
+export const detail = { level: 0, lod: 1, ultra: false };
 const detailHooks: ((d: (typeof DETAIL)[number]) => void)[] = [];
 /** Calls `fn` with the detail level's numbers now and on every change. */
 export function onDetail(fn: (d: (typeof DETAIL)[number]) => void): void {
@@ -65,6 +65,8 @@ export const scale = autoQuality(ratioTarget, {
 /** Graphics preset (settings): `auto` adapts, the others hold their ladder step. */
 export function setGfx(key: GfxKey): void {
   const p = GFX.find((g) => g.key === key) ?? GFX[0];
+  // The same ladder step can also be reached by auto. The model policy follows the preset itself.
+  detail.ultra = p.key === 'ultra';
   if ('step' in p) scale.pinStep(p.step);
   else scale.pin(null);
 }

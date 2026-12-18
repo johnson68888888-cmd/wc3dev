@@ -81,6 +81,7 @@ export class InstanceCells {
 
   private readonly levels: readonly CellLevel[];
   private thin = 1;
+  private lastLimit = -1;
   /** Inputs of the last update(): eye, lod, frustum flag, then 6 planes x (normal, constant). */
   private readonly lastKey = new Float64Array(5 + 24);
   private readonly key = new Float64Array(5 + 24);
@@ -113,16 +114,18 @@ export class InstanceCells {
   }
 
   /**
+   * Caps the distance choice at maxLevel (e.g. keep the original model instead of a billboard).
    * Picks each cell's level from the eye distance; `lod` < 1 pulls every switch distance in. With `frustum`, cells
    * whose box lies outside it are hidden: pass the camera of the only pass that draws these meshes (the main camera
    * for cells that cast no shadow, the light's shadow camera for SHADOW_LAYER casters). Returns at once when eye,
    * lod and frustum are exactly those of the last call. No allocation.
    */
-  update(eye: Eye, lod = 1, frustum?: Frustum): void {
-    if (this.unchanged(eye, lod, frustum)) return;
+  update(eye: Eye, lod = 1, frustum?: Frustum, maxLevel = this.levels.length - 1): void {
+    if (this.unchanged(eye, lod, frustum) && maxLevel === this.lastLimit) return;
+    this.lastLimit = maxLevel;
     for (const c of this.cells) {
       let lv = -1;
-      if (!frustum || frustum.intersectsBox(c.box)) lv = this.level(c, eye, lod);
+      if (!frustum || frustum.intersectsBox(c.box)) lv = Math.min(maxLevel, this.level(c, eye, lod));
       if (lv === c.shown) continue;
       for (const m of c.meshes[c.shown] ?? NONE) m.visible = false;
       for (const m of c.meshes[lv] ?? NONE) m.visible = true;
@@ -198,12 +201,16 @@ export class InstanceCells {
     const box = this.bounds(ids, matrices);
     const sphere = box.getBoundingSphere(new Sphere());
     const extra = o.attributes ? this.attributesOf(ids, o.attributes) : null;
+    const attrsFor = (own: readonly number[]) =>
+      own.length !== ids.length && o.attributes ? this.attributesOf(own, o.attributes) : extra;
     let shared: InstancedMesh | null = null;
     const mesh = (p: CellPart, lv: CellLevel, shown: boolean): InstancedMesh[] => {
       const own = p.variant === undefined ? ids : variantIds(ids, o.variants, p.variant);
       if (own.length === 0) return [];
-      const im = new InstancedMesh(extra ? this.track(cellGeometry(p.geo, extra)) : p.geo, p.mat, own.length);
       const whole = own.length === ids.length;
+      // A filtered draw uses a compacted matrix buffer. Its vertex attributes must follow the same ids.
+      const attrs = attrsFor(own);
+      const im = new InstancedMesh(attrs ? this.track(cellGeometry(p.geo, attrs)) : p.geo, p.mat, own.length);
       if (shared && whole) {
         // every level of a cell draws the same instances: one matrix / colour buffer
         im.instanceMatrix = shared.instanceMatrix;

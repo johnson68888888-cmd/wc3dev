@@ -18,12 +18,10 @@ const geo = new BoxGeometry();
 const mat = new MeshBasicMaterial();
 const at = (x: number, z: number): Matrix4 => new Matrix4().makeTranslation(x, 0, z);
 const meshes = (c: InstanceCells): InstancedMesh[] => c.group.children as InstancedMesh[];
-
 const levels = [
   { parts: [{ geo, mat }], until: 30, castShadow: true },
   { parts: [{ geo, mat }], until: Number.POSITIVE_INFINITY },
 ];
-
 describe('InstanceCells', () => {
   it('groups instances by cell, one mesh per level and part', () => {
     const m = [at(1, 1), at(2, 3), at(25, 1), at(-5, -5)];
@@ -42,6 +40,8 @@ describe('InstanceCells', () => {
     expect(vis()).toEqual([1, 0, 0, 1]);
     c.update({ x: 100, y: 5, z: 0 });
     expect(vis()).toEqual([0, 1, 1, 0]);
+    c.update({ x: 100, y: 5, z: 0 }, 1, undefined, 0);
+    expect(vis()).toEqual([1, 0, 1, 0]);
   });
 
   it('pulls switch distances in with a lod factor below 1', () => {
@@ -77,7 +77,6 @@ describe('InstanceCells', () => {
     expect(out.equals(red)).toBe(true);
   });
 });
-
 it('InstanceCells draws a prefix share per level (scaled by setThin) from one shared matrix buffer', () => {
   const lv = [
     { parts: [{ geo, mat }], until: 30 },
@@ -116,7 +115,13 @@ it('draws variant parts for their own instances only, shared parts for all, and 
     { parts: near, until: 30 },
     { parts: [{ geo, mat }], until: Number.POSITIVE_INFINITY },
   ];
-  const c = new InstanceCells(lv, [at(0, 0), at(1, 0), at(2, 0)], null, { size: 10, variants: [0, 1, 0] });
+  const c = new InstanceCells(lv, [at(0, 0), at(1, 0), at(2, 0)], null, {
+    size: 10,
+    variants: [0, 1, 0],
+    attributes: { root: { size: 2, data: [0, 1, 2, 3, 4, 5] } },
+  });
+  const roots = meshes(c).map((m) => Array.from(m.geometry.getAttribute('root').array).join());
+  expect(roots).toEqual(['0,1,4,5', '2,3', '0,1,2,3,4,5']);
   expect(meshes(c).map((x) => x.count)).toEqual([2, 1, 3]);
   c.update({ x: 100, y: 0, z: 0 });
   expect(meshes(c).map((x) => x.visible)).toEqual([false, false, true]);

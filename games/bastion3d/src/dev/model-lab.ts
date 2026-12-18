@@ -8,7 +8,7 @@ import { EXHIBITS, LAB_ROWS } from '../data/model-lab.ts';
 import { SESSION } from '../hud/state.ts';
 import { sel } from '../input/selection.ts';
 import { prop } from '../render/prop.ts';
-import { scale, scene } from '../render/render.ts';
+import { scene, setGfx } from '../render/render.ts';
 import { command } from '../sim/commands.ts';
 import { standing } from '../trees/tree-fall.ts';
 import { groundY } from '../world/heights.ts';
@@ -33,7 +33,7 @@ export async function openLab(): Promise<void> {
   PREFS.hints = false;
   PREFS.gearGlow = true;
   PREFS.lootMin = 0;
-  scale.pinStep({ ratio: 1, detail: 0 });
+  setGfx('ultra');
   await reset();
   for (const row of LAB_ROWS)
     row.items.forEach((key, i) => {

@@ -85,7 +85,7 @@ function cliffRock(acc: [V4, V4]): [V4, V4] {
 function layers(): [V4, V4] {
   const rot = (x: number, y: number, s: number, o: number): V2 => vec2(dotXZ(x, y), dotXZ(-y, x)).mul(s).add(o);
   let acc = twoScale('dirt', xz.mul(0.27), rot(0.8, 0.6, 0.083, 0.31));
-  const g = twoScale('grass', xz.mul(0.21), rot(0.6, -0.8, 0.071, 0.7));
+  const g = twoScale('grass', xz.mul(0.19), rot(0.6, -0.8, 0.125, 0.7));
   acc = layer(acc, g[0], g[1], sp.r.mul(wear.oneMinus()).mul(forestW.mul(-0.7).add(1)));
   const f = tex('forest', xz.mul(0.23));
   acc = layer(acc, f[0], f[1], smoothstep(0.15, 0.6, forestW).mul(wear.oneMinus()));

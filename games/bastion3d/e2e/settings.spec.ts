@@ -96,6 +96,42 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   expect(errors).toEqual([]);
 });
 
+test('Ultra keeps painted zombies across zoom and live preset changes at the same detail level', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await ev(page, 'for(let i=0;i<9;i++) __dbg.zSpawn(i%3,i-4,6,true)');
+  const counts = () =>
+    ev<number[]>(
+      page,
+      `(()=>{
+    let painted=0, proxies=0;
+    __dbg.scene.traverseVisible(m=>{
+      const g=m.geometry;
+      if(m.layers.mask!==1 || !g?.hasAttribute('aBlend')) return;
+      if(g.hasAttribute('skinWeight')) painted+=g.instanceCount;
+      else proxies+=g.instanceCount;
+    });
+    return [painted,proxies];
+  })()`,
+    );
+  await tab(page, 'gfx');
+  await ev(page, '__dbg.CAM.dist=__dbg.CAM.tdist=65');
+  await page.click('#game-menu [data-pref="gfx:high"]');
+  await expect.poll(async () => (await counts())[1]).toBeGreaterThanOrEqual(9);
+  await page.click('#game-menu [data-pref="gfx:ultra"]');
+  for (const distance of [65, 16, 65]) {
+    await ev(page, `__dbg.CAM.dist=__dbg.CAM.tdist=${distance}`);
+    await page.evaluate(
+      () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+    );
+    const [painted, proxies] = await counts();
+    expect(painted).toBeGreaterThanOrEqual(9);
+    expect(proxies).toBe(0);
+  }
+  await page.click('#game-menu [data-pref="gfx:high"]');
+  await expect.poll(async () => (await counts())[1]).toBeGreaterThanOrEqual(9);
+  expect(errors).toEqual([]);
+});
+
 test('camera heights preview, limit wheel and bookmarks, survive reload and reset together', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));
   const distance = (): Promise<number> => ev(page, '__dbg.CAM.tdist');

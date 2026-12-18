@@ -28,14 +28,14 @@ import { SOL } from '../units/units.ts';
 import { MAP } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { zFogFrame, zHiddenByFogFast } from '../world/vision.ts';
-import { loadCrowdModels } from './crowd-glb.ts';
+import { distantFigures, loadCrowdModels } from './crowd-glb.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { ZGEO } from './crowd-models.ts';
 import { farCapacity, spareCrowd } from './crowd-size.ts';
 import { poseFather } from './father-view.ts';
 import { FPIV } from './fatty-model.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
-import { Z, ZSTATE } from './zombies.ts';
+import { MAXZ, Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
 const silk = new Silk();
@@ -90,10 +90,18 @@ const crowd = (
   scene.add(c.group);
   return c;
 };
-// near zombies cast shadows with the far LOD geometry
-const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, ZV.near[t], { shadow: v.lo })));
+// A visible variant can fill the whole horde in Ultra. Other presets keep their original near budgets.
+const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, MAXZ, { shadow: v.lo })));
 const winged = crowd(ZGEO[ZTYPE.fat][0].hi, ZTYPE.fat, 1, { shadow: ZGEO[ZTYPE.fat][0].lo });
-export const loadZombieModels = (): Promise<void> => loadCrowdModels(zCrowds, winged);
+let distant: Crowd[][] = [];
+export async function loadZombieModels(): Promise<void> {
+  await loadCrowdModels(zCrowds, winged);
+  distant = await distantFigures(zCrowds);
+  for (const c of distant.flat()) {
+    allCrowds.push(c);
+    scene.add(c.group);
+  }
+}
 // far, distant and farthest LODs: low-poly, no shadow casting
 const lo = (key: 'lo' | 'lo2' | 'lo3'): Crowd[][] =>
   ZGEO.map((vs, t) =>
@@ -156,10 +164,11 @@ function hordeDust(): void {
   }
   dustFrom = i;
 }
-/** Near crowd while it has room, then far, distant and farthest, by (height-weighted) distance to the camera. */
+/** Ultra uses only the GLB, with lighter indices for distant common enemies. Other presets allow proxies. */
 function pickCrowd(type: number, v: number, d2: number): Crowd {
   const near = zCrowds[type][v];
-  if (d2 <= fv.near2 && near.n < near.max) return near;
+  if (detail.ultra) return d2 <= fv.near2 ? near : (distant[type]?.[v] ?? near);
+  if (d2 <= fv.near2 && near.n < ZV.near[type]) return near;
   const lo = zCrowdsLo[type][v];
   const mid = zCrowdsLo2[type][v];
   const far = zCrowdsLo3[type][v];
@@ -242,7 +251,7 @@ function renderSpecial(i: number, m: Crowd['next'], d2: number, track: number, f
   if (father) {
     m.b0 *= 0.29;
     poseFather(i, m, fv.a);
-  } else if (m.mode === ANIM.attack && d2 < fv.far2) ranged(i, m.x, m.y, m.z, m.yaw, m.mt, track);
+  } else if (m.mode === ANIM.attack && (detail.ultra || d2 < fv.far2)) ranged(i, m.x, m.y, m.z, m.yaw, m.mt, track);
 }
 function ranged(i: number, x: number, y: number, z: number, yaw: number, mt: number, track: number): void {
   if (track !== 8 && Z.rank[i] !== ZRANK.champion) return;

@@ -183,7 +183,7 @@ export function forestBuild(): void {
 export function treesView(gdt: number): void {
   fallStep(gdt);
   regrowViewStep(gdt);
-  for (const c of mainCells) c.update(camera.position, detail.lod, viewFrustum);
+  for (const c of mainCells) c.update(camera.position, detail.lod, viewFrustum, detail.ultra ? 1 : undefined);
   const sf = stage.shadowFrustum();
   for (const c of shadowOnly) c.update(camera.position, detail.lod, sf);
 }

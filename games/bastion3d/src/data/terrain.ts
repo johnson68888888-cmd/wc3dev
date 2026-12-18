@@ -35,7 +35,7 @@ export const FOG_LIGHT = { none: 1, dim: 0.5, dark: 0.04 } as const;
 
 export const FOREST_CELLS = {
   /** Cell edge, m: each cell is culled on its own in the main and shadow passes. */
-  cell: 40,
+  cell: 26,
   /** Cell edge for the coarse shadow-only casters (the shadow box is up to 160 m wide), m. */
   shadowCell: 80,
   /** The same for the sparse dead trees (a few per cell would cost a shadow draw call each), m. */
@@ -88,7 +88,7 @@ export function meadowCover(x: number, z: number): number {
   return 0.5 + 0.31 * Math.sin(x * 0.64 + z * 0.25 + drift) + 0.19 * Math.cos(z * 1.24 - x * 0.52);
 }
 
-/** Grass tufts (two offset `cardW` × `cardH` m cards): up to `max` (a draw budget, any map size) from `tries`
+/** Grass patches (Tripo sedge strips and occasional larger plants): up to `max` per map from `tries`
  *  spots per 100 m² inside the map (`edge` m in from its edge), kept where the splat's grass exceeds `minGrass` +
  *  [0, grassRange) and its cobble stays under `maxCobble`; scale `scale` + [0, scaleRange) × grass. Building sites
  *  flatten them between `trample` (site texture red). */
@@ -99,18 +99,21 @@ export const GRASS = {
   minGrass: 0.3,
   grassRange: 0.5,
   maxCobble: 0.2,
-  scale: 0.6,
-  scaleRange: 0.8,
-  cardW: 0.75,
-  cardH: 0.55,
+  scale: 0.86,
+  scaleRange: 0.4,
+  cardW: 0.178,
+  cardH: 0.32,
+  radius: 0.369,
+  near: 14,
+  strips: 13,
   trample: [0.25, 0.55],
   /** Cell edge, m: each cell is culled on its own. */
   cell: 40,
   /** Per cell, by eye distance to it: tufts drawn (share of the cell's tufts) until the distance, m. */
   levels: [
-    { until: 50, share: 1 },
-    { until: 90, share: 0.5 },
-    { until: 1e9, share: 0.25 },
+    { until: 43, share: 1, strips: 7 },
+    { until: 82, share: 0.58, strips: 4 },
+    { until: 1e9, share: 0.26, strips: 2 },
   ],
 } as const;
 
