@@ -43,6 +43,7 @@ export function venomBolt(tip: Tip, yaw: number, scale: number): void {
 }
 
 const pot = { tint: CHAR.fire, hue: TONE.magma, span: 2.2, size: 0.82, width: 0.19, steps: 12 };
+const stone = { ...pot, span: 3.55, size: 1.42, width: 0.34, steps: 16 };
 const dart = { tint: CHAR.gold, hue: TONE.wind, span: 1.75, size: 0.21, width: 0.052, steps: 5 };
 const budget = 72;
 let drawn = 0;
@@ -62,10 +63,13 @@ export function trace(i: number, t: number, x: number, y: number, z: number, dy:
     streak(kind, x, y, z, P.sx[i], P.sy[i], P.sz[i]);
     return;
   }
+  trail(i, t, x, y, z, dy, fire);
+}
+function trail(i: number, t: number, x: number, y: number, z: number, dy: number, fire: boolean): void {
   const dx = P.tx[i] - P.sx[i];
   const dz = P.tz[i] - P.sz[i];
   const d = Math.max(1, Math.hypot(dx, dz));
-  const style = fire ? pot : dart;
+  const style = P.ember[i] === 2 ? stone : fire ? pot : dart;
   const { tint, hue, steps: n, size } = style;
   const direct = directFlight(i);
   const span = Math.min(t, style.span / d);
@@ -78,6 +82,7 @@ export function trace(i: number, t: number, x: number, y: number, z: number, dy:
     const py = P.sy[i] + flightHeight(f, P.arc[i], dy, direct);
     const w = style.width * (1 - u);
     ribbonPoint(k === 0, px, py, pz, (w * dz) / d, w, (-w * dx) / d, tint, (1 - u) * 0.94);
+    if (style === stone) stoneCinders(k, u, px, py, pz, f);
     if (fire && k % 3 === 1)
       RITE.star.face(
         px + 0.12 * Math.sin(36 * f),
@@ -88,4 +93,20 @@ export function trace(i: number, t: number, x: number, y: number, z: number, dy:
         TONE.magma,
       );
   }
+}
+
+// Sample the same arc as the rock. Progress seeds the curls so paused or frozen shots stay still.
+function stoneCinders(k: number, u: number, x: number, y: number, z: number, f: number): void {
+  const heat = 1 - u;
+  const a = f * 39 + k * 2.4;
+  const r = 0.28 + u * 0.36;
+  if (k % 4 === 0) RITE.wind.stand(x, y - 0.31, z, 0.38 * heat, 0.87 * heat, 0.78 * heat, TONE.magma);
+  RITE.star.face(
+    x + r * Math.cos(a),
+    y + 0.48 * u + 0.19 * Math.sin(a),
+    z + r * Math.sin(a),
+    0.27 * heat + 0.05,
+    heat,
+    k % 2 ? TONE.magma : TONE.sun,
+  );
 }

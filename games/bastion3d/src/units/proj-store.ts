@@ -5,6 +5,7 @@ import { FLIGHT } from '../data/game.ts';
 import { WIND_PROJ } from '../data/proj-wind.ts';
 import { SOLDIER } from '../data/units.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { windAt } from '../weather/wind-sim.ts';
 import { groundY } from '../world/heights.ts';
@@ -151,5 +152,8 @@ export function launch(
   if (o.sound === false) return;
   if (shotKind(i) === RAY.sniper) EV.emit(E.sniperShot, sx, sy, sz, Math.atan2(tx - sx, tz - sz));
   else EV.emit(E.projFired, sx, sy, sz, scale);
-  noiseAt(sx, sz, o.noise ?? 1);
+  noiseAt(sx, sz, (o.noise ?? 1) * shotNoise(f));
+}
+export function shotNoise(f: number): number {
+  return G.doctrines.quiet && f === HUMAN ? 0.6 : 1;
 }

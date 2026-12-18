@@ -38,6 +38,7 @@ type Group = keyof typeof GROUP;
  *  `set:<set>:<piece>`. */
 export type IconName =
   | `mat:${MatKey}`
+  | `study:${string}`
   | 'house2'
   | 'catapult2'
   | 'cc2'
@@ -53,6 +54,7 @@ function glyphOf(name: IconName): Glyph {
   if (name === 'catapult2') return FLAT.catapult;
   if (name === 'cc2' || name === 'cc3') return FLAT.cc;
   if (k === undefined) return FLAT[name as keyof typeof FLAT];
+  if (g === 'study') return FLAT.sword;
   if (g === 'mat') return STAT_ICON.mats;
   if (g === 'set') return SET_ICON[k as SetKey][Number(i)];
   return (GROUP[g as Group] as Readonly<Record<string, Glyph>>)[k];

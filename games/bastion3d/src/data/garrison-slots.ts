@@ -28,10 +28,12 @@ const GARRISON_PERCHES: Partial<Record<BuildingKey, readonly GarrisonPerch[]>> =
   tower: [
     { x: -0.39, y: 3.49, z: 0.34, yaw: -0.5 },
     { x: 0.37, y: 3.49, z: -0.32, yaw: 1.05 },
+    { x: 0.34, y: 3.49, z: 0.36, yaw: 0.4 },
   ],
   lookout: [
     { x: -0.37, y: 3.4, z: 0.255, yaw: -0.45 },
     { x: 0.32, y: 3.4, z: -0.379, yaw: 1.1 },
+    { x: 0.33, y: 3.4, z: 0.31, yaw: 0.32 },
   ],
 };
 

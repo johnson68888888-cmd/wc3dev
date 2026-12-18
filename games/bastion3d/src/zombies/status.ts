@@ -23,6 +23,7 @@ const stacked = (rule: 'max' | 'set', left: number, dur: number): number => (rul
 /** Puts status key on zombie row i for dur s (stacking by the table). */
 export function zStatusAdd(i: number, key: ZStatusKey, duration: number, speed = Number(SKILL.flare.slow)): void {
   const dur = key === 'slow' ? duration * chillScale(Z.f[i]) : duration;
+  if (key === 'slow' && Z.slowK[i] === 0.85 && speed < 0.85) Z.slow[i] = 0;
   if (key === 'slow' && dur >= Z.slow[i]) Z.slowK[i] = speed;
   const s = Z_COL[key];
   const L = Z_LEFT[s];

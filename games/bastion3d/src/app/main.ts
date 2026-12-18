@@ -7,6 +7,8 @@ import '../style/chooser.css';
 import '../style/top-bar.css';
 import '../style/deputy.css';
 import '../style/bottom.css';
+import '../style/technology.css';
+import '../style/study-grid.css';
 import '../style/tooltip.css';
 import '../style/go.css';
 import '../style/sel-panel.css';

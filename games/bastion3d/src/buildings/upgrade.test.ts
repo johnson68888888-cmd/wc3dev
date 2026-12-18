@@ -7,7 +7,7 @@ import { FIRE } from '../data/fire.ts';
 import { materialAt } from '../data/material.ts';
 import { FIRE_STONE, type LevelDef, UPG, WALL_UP } from '../data/upgrades.ts';
 import { ZTYPE } from '../data/zombies.ts';
-import { freeNear, freeNearFp, freshGame, openGround, runSim } from '../dev/test-fixtures.ts';
+import { completeStudy, freeNear, freeNearFp, freshGame, openGround, runSim } from '../dev/test-fixtures.ts';
 import { bBurning, igniteBuilding } from '../fire/building-fire.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -24,7 +24,8 @@ test('tower: level 2 costs its upgrade price and takes its stats', () => {
   const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
   const [g0, w0] = [wallet(HUMAN).gold, wallet(HUMAN).wood];
   expect(command({ t: 'upgrade', id: tw.id })).toBe('');
-  expect([tw.lv, g0 - wallet(HUMAN).gold, w0 - wallet(HUMAN).wood]).toEqual([2, L2.gold, L2.wood]);
+  completeStudy('tower');
+  expect([tw.lv, g0 - wallet(HUMAN).gold, w0 - wallet(HUMAN).wood]).toEqual([2, 210, 120]);
   expect([tw.st.dmg, tw.st.range, tw.mhp, tw.hp, tw.st.model]).toEqual([L2.dmg, L2.range, L2.hp, L2.hp, L2.model]);
 });
 
@@ -33,6 +34,7 @@ test('tower: an upgrade keeps the damage fraction', () => {
   const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
   bDamage(tw, tw.mhp / 2, 'chaos');
   expect(command({ t: 'upgrade', id: tw.id })).toBe('');
+  completeStudy('tower');
   expect([tw.mhp, tw.hp]).toEqual([L2.hp, L2.hp / 2]);
 });
 
@@ -41,7 +43,9 @@ test('tower: level 3 hits two targets and is the max level', () => {
   const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
   placeBuilding('barracks', ...freeNearFp('barracks', -8, 6), true);
   command({ t: 'upgrade', id: tw.id });
+  completeStudy('tower');
   expect(command({ t: 'upgrade', id: tw.id })).toBe('');
+  completeStudy('tower');
   expect([tw.lv, tw.st.multi]).toEqual([3, L3.multi]);
   expect(command({ t: 'upgrade', id: tw.id })).not.toBe('');
   expect(upgradeInfo(tw)).toBeNull();
@@ -52,16 +56,18 @@ test('tower: level 3 hits two targets and is the max level', () => {
   expect(G.kills - k0).toBe(2);
 });
 
-test('demolish: refunds a share of build plus upgrade cost', () => {
+test('demolish: refunds only the construction share after shared research', () => {
   freshGame();
   const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
   placeBuilding('barracks', ...freeNearFp('barracks', -8, 6), true);
   command({ t: 'upgrade', id: tw.id });
+  completeStudy('tower');
   command({ t: 'upgrade', id: tw.id });
+  completeStudy('tower');
   wallet(HUMAN).gold = 5000;
   wallet(HUMAN).wood = 5000;
   expect(command({ t: 'demolish', id: tw.id })).toBe('');
-  const paid = (k: 'gold' | 'wood'): number => Math.floor((BDEF.tower[k] + L2[k] + L3[k]) * BLD_RULES.refund);
+  const paid = (k: 'gold' | 'wood'): number => Math.floor(BDEF.tower[k] * BLD_RULES.refund);
   expect([wallet(HUMAN).gold - 5000, wallet(HUMAN).wood - 5000]).toEqual([paid('gold'), paid('wood')]);
   expect(tw.alive).toBe(false);
 });
@@ -110,6 +116,7 @@ test('stone manors replace the timber, extinguish fire and release fewer walkers
   igniteBuilding(b);
   expect(bBurning(b)).toBe(true);
   expect(command({ t: 'upgrade', id: b.id })).toBe('');
+  completeStudy('house');
   expect([b.st.pop, b.st.ig, b.mhp]).toEqual([level.pop, level.ig, level.hp]);
   expect(materialAt(b.def.key, b.lv)).toBe('stone');
   expect(bBurning(b)).toBe(false);
@@ -125,6 +132,7 @@ test('an upgraded catapult lights a two metre patch for four seconds on impact',
   const b = placeBuilding('catapult', 10, 16, true);
   const level = UPG.catapult?.[0] as LevelDef;
   expect(command({ t: 'upgrade', id: b.id })).toBe('');
+  completeStudy('catapult');
   expect([b.st.dmg, b.st.rate, b.st.splash, b.mhp]).toEqual([level.dmg, level.rate, level.splash, level.hp]);
   const i = zSpawn(ZTYPE.fat, 26.5, 16.5);
   Z.hp[i] = Z.mhp[i] = 1e4;

@@ -1,7 +1,9 @@
 // The barracks armoury spends materials, then legion points. No inventory operations.
+
 import type { CommandTable } from '@wc3dev/core';
 import { type ForgeTrack, LEGION } from '../data/forge.ts';
 import type { Branch, TechKey } from '../data/research.ts';
+import type { Doctrine, ResearchKey } from '../data/studies.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { BuildingId } from '../sim/ids.ts';
@@ -10,10 +12,10 @@ import { BLD } from './buildings.ts';
 import { cancelStudy, techApply, techCheck } from './research.ts';
 import { researchAt } from './research-state.ts';
 
-export type StudyCmd = { t: 'research'; id: BuildingId; key: TechKey; pick?: Branch };
+export type StudyCmd = { t: 'research'; id: BuildingId; key: TechKey | Doctrine; pick?: Branch };
 type SmeltCmd = { t: 'smelt'; id: BuildingId; mat: keyof typeof LEGION.batch };
 type BoostCmd = { t: 'legion'; id: BuildingId; track: ForgeTrack };
-export type ArmouryCmd = StudyCmd | { t: 'cancelResearch'; id: BuildingId } | SmeltCmd | BoostCmd;
+export type ArmouryCmd = StudyCmd | { t: 'cancelResearch'; id: BuildingId; key?: ResearchKey } | SmeltCmd | BoostCmd;
 
 function armoryReady(id: BuildingId): boolean {
   const b = BLD[id];
@@ -44,10 +46,10 @@ export const ARMOURY_COMMANDS: CommandTable<typeof G, ArmouryCmd> = {
   research: { validate: (_w, c) => techCheck(c) || null, apply: (_w, c) => techApply(c) },
   cancelResearch: {
     validate: (_w, c) =>
-      Number.isInteger(c.id) && BLD[c.id]?.alive && BLD[c.id].f === HUMAN && researchAt(c.id)
+      Number.isInteger(c.id) && BLD[c.id]?.alive && BLD[c.id].f === HUMAN && researchAt(c.id, c.key)
         ? null
         : why('cantCancel'),
-    apply: (_w, c) => cancelStudy(c.id),
+    apply: (_w, c) => cancelStudy(c.id, c.key),
   },
   smelt: {
     validate: (_w, c) => legionCheck(c) || null,

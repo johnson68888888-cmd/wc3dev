@@ -61,7 +61,7 @@ const seedPatch = (p: BurningPatch): void => lightGround(p.x, p.z, p.r);
 const seedGround = (): void => eachBurningPatch(seedPatch);
 
 /** Every free cell whose centre lies within r m of (x, z) burns at least GROUND_TICKS more fire ticks. */
-export function lightGround(x: number, z: number, r: number, ticks = GROUND_TICKS): void {
+export function lightGround(x: number, z: number, r: number, ticks = GROUND_TICKS, controlled = false): void {
   const half = N / 2;
   const x0 = Math.max(0, Math.floor(x + half - r));
   const x1 = Math.min(N - 1, Math.floor(x + half + r));
@@ -73,7 +73,10 @@ export function lightGround(x: number, z: number, r: number, ticks = GROUND_TICK
       const c = iz * N + ix;
       const dx = ix - half + 0.5 - x;
       const dz = iz - half + 0.5 - z;
-      if (gBlock[c] === FREE && dx * dx + dz * dz <= rr && gFire[c] < ticks) gFire[c] = ticks;
+      if (gBlock[c] !== FREE || dx * dx + dz * dz > rr) continue;
+      if (!controlled) delete G.contained[c];
+      else if (!gFire[c]) G.contained[c] = true;
+      gFire[c] = Math.max(gFire[c], ticks);
     }
   }
 }
@@ -131,6 +134,7 @@ function burnDown(c: number): boolean {
   const tree = gBlock[c] === TREE;
   const dec = !tree && waterAround(c % N, (c / N) | 0) > 0 ? 2 : 1;
   gFire[c] = Math.max(0, gFire[c] - dec);
+  if (!gFire[c] && G.contained[c]) delete G.contained[c];
   return tree && gFire[c] === 0;
 }
 
@@ -147,7 +151,7 @@ function scanBurning(odds: number, ticks: number): void {
     if (gFireWords[w] === 0) continue;
     for (let c = w << 2; c < (w << 2) + 4; c++) {
       if (gFire[c] === 0 || fresh[c] === 1) continue;
-      nLit = spreadFrom(c, odds, ticks, nLit);
+      if (!G.contained[c]) nLit = spreadFrom(c, odds, ticks, nLit);
       if (burnDown(c)) out[nOut++] = c;
     }
   }

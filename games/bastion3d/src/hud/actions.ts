@@ -7,7 +7,6 @@ import { Snd } from '../audio/sound.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { cancelPlace, place } from '../buildings/place.ts';
 import { damagedBuildings, repairTargets } from '../buildings/repair.ts';
-import { researchAt } from '../buildings/research-state.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { SALVAGE_BAG } from '../data/forge.ts';
 import type { ItemKey } from '../data/items.ts';
@@ -107,14 +106,12 @@ export function cancelTrainAt(b: Building, index: number): void {
   focusGame();
 }
 
-const queuedSelected = (): Building[] =>
-  [...sel.bs].filter((b) => b.alive && (b.queue.length > 0 || !!researchAt(b.id)));
+const queuedSelected = (): Building[] => [...sel.bs].filter((b) => b.alive && b.queue.length > 0);
 /** Backspace: cancels the last queue entry of each selected training building; false when none has one. */
 export function cancelLastQueued(): boolean {
   const qs = queuedSelected();
   for (const b of qs) {
-    if (b.queue.length) report(command({ t: 'cancelTrain', id: b.id, index: b.queue.length - 1 }));
-    else report(command({ t: 'cancelResearch', id: b.id }));
+    report(command({ t: 'cancelTrain', id: b.id, index: b.queue.length - 1 }));
   }
   return qs.length > 0;
 }
@@ -206,7 +203,8 @@ export function closeBuildMenu(): void {
 }
 
 export function upgradeSelected(): void {
-  eachBuilding(sameKindBuildings(), (b) => command({ t: 'upgrade', id: b.id }));
+  const local = sameKindBuildings().filter((b) => b.def.wall || b.def.key === 'frost');
+  eachBuilding(local, (b) => command({ t: 'upgrade', id: b.id }));
 }
 
 export function demolishSelected(): void {

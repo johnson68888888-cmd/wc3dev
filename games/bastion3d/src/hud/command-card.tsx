@@ -2,11 +2,11 @@
 import type { JSX } from 'preact';
 import { cancelPlace, place } from '../buildings/place.ts';
 import { BUILD_TABS } from '../data/build-tabs.ts';
-import { TECH_DEF, TECH_MAX } from '../data/research.ts';
+
 import { SKILL, type SkillKey } from '../data/skills.ts';
-import { G } from '../sim/game-state.ts';
+
 import { focusGame } from './actions.ts';
-import { studyEffect } from './armoury-card.ts';
+
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage, showingBuildGrid } from './card-pages.ts';
 import { CooldownSweep } from './cooldown.tsx';
@@ -115,86 +115,6 @@ function AimHint(): JSX.Element | null {
   );
 }
 
-function KeepBlock({ cmd: c }: { cmd: CardCmd }): JSX.Element {
-  const busy = c.sweep;
-  const full = !busy && !c.cost;
-  return (
-    <div class="fort-card">
-      <strong>{c.name}</strong>
-      <Icon name={c.icon} />
-      <span>{full ? '堡垒 · 驻军 8' : c.icon === 'cc' ? '要塞 · 驻军 6 · 解锁迫击炮' : '堡垒 · 驻军 8'}</span>
-      {busy && <progress max={busy.total} value={busy.total - busy.left} />}
-      {!full && (
-        <div>
-          <Act
-            act={c.act}
-            {...c.data}
-            aria-disabled={c.disabled}
-            {...tipHandlers(() => cmdTip(c))}
-            onClick={() => {
-              if (!c.disabled) {
-                hideTip();
-                c.run();
-                refresh();
-              }
-            }}
-          >
-            {busy ? '取消研发' : `升级主城 ${c.key}`}
-          </Act>
-        </div>
-      )}
-      <small data-state={c.poor ? 'poor' : undefined}>
-        {busy ? `${Math.ceil(busy.left)} 秒` : c.cost ? `${c.cost.gold} 金　${c.cost.wood} 木` : '已满级'}
-      </small>
-    </div>
-  );
-}
-
-function FortCard({ actions }: { actions: CardCmd[] }): JSX.Element {
-  const first = actions[0];
-  const lv = G.tech.fort;
-  const busy = first.sweep;
-  const max = lv >= TECH_MAX;
-  const choice = actions.length > 1;
-  const label = busy ? '研发中' : max ? first.name : choice ? '选择专精' : '';
-  return (
-    <div class="fort-card">
-      <strong>
-        {TECH_DEF.fort.name}　{lv} / {TECH_MAX}
-      </strong>
-      <Icon name={first.icon} />
-      <span>{label || studyEffect('fort', lv + 1)}</span>
-      {busy && <progress max={busy.total} value={busy.total - busy.left} />}
-      {max ? (
-        <span>{studyEffect('fort', lv, G.spec.fort)}</span>
-      ) : (
-        <div>
-          {actions.map((c) => (
-            <Act
-              key={c.name}
-              act={c.act}
-              {...c.data}
-              aria-disabled={c.disabled}
-              {...tipHandlers(() => cmdTip(c))}
-              onClick={() => {
-                if (c.disabled) return;
-                hideTip();
-                c.run();
-                refresh();
-              }}
-            >
-              {busy ? '取消研发' : choice ? c.name : '升级城防'}
-            </Act>
-          ))}
-        </div>
-      )}
-      <small data-state={first.poor ? 'poor' : undefined}>
-        {busy ? `${Math.ceil(busy.left)} 秒` : first.cost ? `${first.cost.gold} 金　${first.cost.wood} 木` : '已满级'}
-      </small>
-    </div>
-  );
-}
-
 function BuildTabs(): JSX.Element {
   const key = hotkey('subgroup');
   return (
@@ -264,7 +184,7 @@ export function CommandCard(): JSX.Element {
   const building = showingBuildGrid();
   const page = cardPage(building);
   const first = page[0];
-  const fort = first && !('tier' in first) && first.data?.['data-tech'] === 'cc';
+
   return (
     <div class="card-wrap">
       <AimHint />
@@ -272,24 +192,17 @@ export function CommandCard(): JSX.Element {
       {building && <BuildTabs />}
       {building && !first && <span class="build-empty">右键其他分类的建筑加入常用</span>}
       <div id="card" class="well" role="toolbar" aria-label="指令">
-        {fort ? (
-          <>
-            <KeepBlock cmd={first} />
-            <FortCard actions={page.slice(1).filter((c): c is CardCmd => !!c && !('tier' in c))} />
-          </>
-        ) : (
-          page.map((c, i) => {
-            if (!c) return <span key={i} class="slot" />;
-            if ('tier' in c) return <TalentSlot key={i} tier={c.tier} />;
-            if (!c.rank) return <CardButton key={i} c={c} />;
-            return (
-              <div key={i} class="skill-slot">
-                <CardButton c={c} />
-                {c.upgrade && <Upgrade skill={c.upgrade} />}
-              </div>
-            );
-          })
-        )}
+        {page.map((c, i) => {
+          if (!c) return <span key={i} class="slot" />;
+          if ('tier' in c) return <TalentSlot key={i} tier={c.tier} />;
+          if (!c.rank) return <CardButton key={i} c={c} />;
+          return (
+            <div key={i} class="skill-slot">
+              <CardButton c={c} />
+              {c.upgrade && <Upgrade skill={c.upgrade} />}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

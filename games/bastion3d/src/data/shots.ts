@@ -18,3 +18,10 @@ export const SHOTS = {
   stoneY: 2.8,
   idleScan: 0.15,
 } as const;
+
+// Seconds from acquiring the bearing until the throwing cup releases its load.
+export const CATAPULT_DRAW = 0.64;
+export const catapultMount = (burning: boolean): { y: number; z: number; angle: number; length: number } =>
+  burning ? burningMount : timberMount;
+const burningMount = { y: 1.12, z: -0.27, angle: 0.83, length: 1.41 };
+const timberMount = { y: 2.47, z: 0.4, angle: 1.36, length: 1.52 };

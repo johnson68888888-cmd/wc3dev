@@ -13,7 +13,7 @@ async function selectHall(page: Page): Promise<void> {
     __dbg.sel.bs.add(__dbg.BLD.find((b) => b.alive && b.def.key === 'cc'))`,
   );
   await frames(page);
-  await expect(page.locator('#card [data-act="research"]')).toBeVisible();
+  await expect(page.locator('#technology')).toBeVisible();
   await page.keyboard.press('KeyB');
   await expect(page.locator('#card [data-key="tower"]')).toBeVisible();
 }

@@ -32,6 +32,7 @@ export const bBurning = (b: Building): boolean => gFire[b.cells[0]] > 0;
 /** Burning cells in the ring of cells around b's footprint. */
 function burningRing(b: Building): number {
   const w = b.def.w;
+  const lit = (x: number, z: number) => litCell(x, z, b.f === HUMAN);
   const x0 = (b.cells[0] % N) - 1;
   const z0 = Math.floor(b.cells[0] / N) - 1;
   let n = 0;
@@ -42,7 +43,8 @@ function burningRing(b: Building): number {
   return n;
 }
 
-const lit = (x: number, z: number): number => +(x >= 0 && z >= 0 && x < N && z < N && gFire[z * N + x] > 0);
+const litCell = (x: number, z: number, mine: boolean): number =>
+  +(x >= 0 && z >= 0 && x < N && z < N && gFire[z * N + x] > 0 && (!mine || !G.contained[z * N + x]));
 
 function burn(b: Building): void {
   for (let i = 0; i < b.cells.length; i++) gFire[b.cells[i]] = GROUND_TICKS;

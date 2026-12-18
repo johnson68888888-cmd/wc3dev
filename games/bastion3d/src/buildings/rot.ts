@@ -110,7 +110,7 @@ function burnBack(): boolean {
     if (gFireWords[w] === 0) continue;
     for (let c = w * 4; c < w * 4 + 4; c++) {
       if (gFire[c] === 0 || (terrData[c] & TERR_SPREAD) === 0) continue;
-      gRotBlock[c] = G.time + ROT.burnBlock;
+      gRotBlock[c] = G.time + (G.doctrines.alchemy ? 25 : ROT.burnBlock);
       any = true;
     }
   }

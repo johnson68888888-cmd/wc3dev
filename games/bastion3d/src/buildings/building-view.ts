@@ -23,6 +23,7 @@ import { studyEffects } from './building-study-fx.ts';
 import { BLD, type Building } from './buildings.ts';
 import { defensesBegin, defensesEnd, drawDefense } from './defense-view.ts';
 import { researchAt, researchProgress } from './research-state.ts';
+import { bedKey, detachEngine, placeEngine } from './siege-view.ts';
 import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
 import { type BuildingView, placePod, siteProp, waveFlags } from './site-props.ts';
 import { fortSite, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
@@ -64,7 +65,7 @@ function create(b: Building): BuildingView {
     width: b.def.w,
     key,
     group: new THREE.Group(),
-    slot: batch.add(key),
+    slot: batch.add(bedKey(key)),
     top: null,
     topSlot: null,
     fire: null,
@@ -85,11 +86,11 @@ function create(b: Building): BuildingView {
   views.set(b, v);
   return v;
 }
-/** Upgrades swap the model and keep the turret; flames are rebuilt. */
 function swapModel(b: Building, v: BuildingView): void {
+  detachEngine(v);
   v.batch.remove(v.slot);
   v.key = modelKey(b);
-  v.slot = v.batch.add(v.key);
+  v.slot = v.batch.add(bedKey(v.key));
   for (const c of [...v.group.children]) {
     if (c === v.top) continue;
     c.removeFromParent();
@@ -118,6 +119,7 @@ function drop(b: Building, v: BuildingView): void {
   scene.remove(v.group);
   release(v.group);
   if (v.pod !== null) living.remove(v.pod);
+  detachEngine(v);
   v.batch.remove(v.slot);
   if (v.topSlot !== null) models.remove(v.topSlot);
   if (v.site) siteGive(v.site);
@@ -155,11 +157,11 @@ function reground(): void {
 }
 function idle(b: Building, v: BuildingView): boolean {
   if (v.site || v.fire || b.rep > 0 || b.hp < b.mhp * BLD_RULES.ignite) return false;
+  if (v.engine) return b.castAt === undefined && G.time - b.shotT > 1.4;
   if (!v.top) return true;
   if (G.time - b.shotT < 1 / TURRET.recoilBack) return false;
   return v.top.position.y === TURRET.y && Math.abs(angDiff(v.top.rotation.y, b.aimYaw)) < TURRET.still;
 }
-/** Release the pod and reveal the reserved adult slot on the same tick. */
 function growOrVent(b: Building, v: BuildingView, dt: number): boolean {
   if (v.growing) {
     v.growing = !b.done;
@@ -222,6 +224,7 @@ function updateModel(b: Building, v: BuildingView, dt: number): void {
   if ((v.batch === living && growOrVent(b, v, dt)) || (v.placed && idle(b, v))) return;
   viewOne(b, v, dt);
   place(v);
+  placeEngine(v, b, dt);
 }
 function viewOne(b: Building, v: BuildingView, dt: number): void {
   const def = b.def;
@@ -268,7 +271,6 @@ function barShown(b: Building): boolean {
   if (sel.bs.has(b) || PREFS.hpBars === 'always') return true;
   return PREFS.hpBars === 'hurt' && b.hp < b.mhp && (G.time - b.hitT < BUILDING_FX.bar.hitT || !b.done || b.rep > 0);
 }
-/** Place the bar above the visible scaffold, model, turret or wall. */
 function barBase(b: Building): number {
   const v = views.get(b);
   const g = v?.y ?? groundY(b.x, b.z);
@@ -292,7 +294,6 @@ export function bRenderBars(): void {
     if (!b.done) hpPush(b.x, y - bar.buildGap, b.z, w, b.prog, true);
   }
 }
-/** View of a building (tests): model group, turret and fire, or undefined. */
 export function bldView(b: Building): BuildingView | undefined {
   return views.get(b);
 }

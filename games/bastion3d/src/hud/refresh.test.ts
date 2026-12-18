@@ -21,10 +21,10 @@ import { HALF } from '../world/grid.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage as slotsOfPage } from './card-pages.ts';
 import { deputyCmds, setDeputy } from './deputy-card.ts';
-import { pctOf } from './format.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
 import { hudSignature } from './signature.ts';
 import { buildMenu, gameMenu, refresh, SESSION } from './state.ts';
+import { military, treeRows } from './study-tree.ts';
 
 vi.mock('../minimap/minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
 vi.mock('./map-preview.ts', () => ({ previewMap: () => {}, getCachedPreview: () => null, paintMapPreview: () => {} }));
@@ -148,7 +148,7 @@ test('the settings pane renders only while the settings page is open', async () 
 test('the toolbar selects levels directly, changes L3 settings and opens the free blueprint grid', () => {
   freshGame();
   sel.bs.add(BLD[0]);
-  expect(cardPage().map((c) => c?.act)).toEqual(['upgrade', 'research']);
+  expect(cardPage().map((c) => c?.act)).toEqual([]);
   const button = (act: string) => deputyCmds().find((c) => c?.act === act);
   expect(button('plan')).toBeUndefined();
   const original = hudSignature();
@@ -252,22 +252,15 @@ test('armoury previews each increment and the two final choices become a cancell
   const lab = placeBuilding('barracks', ...findSpot('barracks'), true);
   sel.bs.add(lab);
   G.tech.weapon = TECH_MAX - 1;
-  const buttons = cardPage();
-  const picks = buttons.filter((c) => c?.data?.['data-tech'] === 'weapon');
-  expect(picks).toHaveLength(2);
-  const forge = buttons.filter((c) => c?.act === 'legion');
-  for (const [i, track] of (['dmg', 'speed'] as const).entries())
-    expect(forge[i]?.tip).toContain(`+0% → +${pctOf(LEGION[track])}`);
-  expect(buttons.filter((c) => c?.act === 'smelt')).toHaveLength(1);
-  expect(buttons.find((c) => c?.act === 'smelt')?.tip).not.toContain('→');
-  G.mats.scrap = LEGION.batch.scrap;
-  expect(cardPage().find((c) => c?.act === 'smelt')?.tip).toContain('军团锻造值 0 → 1');
-  const sig = hudSignature();
-  picks[1]?.run();
-  expect(hudSignature()).not.toBe(sig);
-  const cancel = cardPage().find((c) => c?.act === 'cancelResearch');
-  expect(cancel?.sweep?.total).toBe(TECH_TIME);
-  cancel?.run();
+  for (const c of cardPage()) expect(['research', 'upgrade', 'smelt', 'legion']).not.toContain(c?.act);
+  const rows = treeRows(false);
+  expect(rows[3][0].effect).toContain(String(LEGION.costs[0]));
+  const node = military('weapon', 3, 1);
+  expect(node.icon).not.toBe(military('weapon', 3, 0).icon);
+  if (!node.cmd) throw Error('missing command');
+  expect(command(node.cmd)).toBe('');
+  expect(military('weapon', 3, 1).job?.end).toBe(G.time + TECH_TIME);
+  expect(command({ t: 'cancelResearch', id: lab.id })).toBe('');
   expect(G.research).toHaveLength(0);
   selClear();
 });
@@ -289,4 +282,15 @@ test('the top bar offers spectator mode and reserves 5x for full delegation', as
   await settle();
   expect(speeds()?.endsWith('3×')).toBe(true);
   SESSION.started = false;
+});
+test('only gates, wall runs and winter stay on the selected building card', () => {
+  freshGame();
+  for (const key of ['tower', 'house', 'catapult', 'wall', 'swall', 'frost'] as const) {
+    selClear();
+    const b = placeBuilding(key, ...findSpot(key), true);
+    sel.bs.add(b);
+    const actions = cardPage().map((c) => c?.act);
+    expect(actions.includes('upgrade'), key).toBe(['wall', 'swall', 'frost'].includes(key));
+  }
+  selClear();
 });

@@ -88,7 +88,7 @@ export const weatherLabel = (): string => WEATHER_LABEL[G.map.weather];
 export function sightParts(a: StatAcc): StatAcc {
   a.mul(weatherLabel(), WEATHER_SIM[G.map.weather].sight);
   if (!G.night) return a;
-  a.mul('夜晚', NIGHT.sight);
+  a.mul(G.doctrines.beacon ? '夜晚 · 哨火' : '夜晚', G.doctrines.beacon ? 0.9 : NIGHT.sight);
   return ruleOn('dark') ? a.mul('试炼 更暗的夜', TRIAL_RULES.dark.mul) : a;
 }
 

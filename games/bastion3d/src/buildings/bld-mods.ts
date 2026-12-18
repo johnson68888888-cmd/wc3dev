@@ -10,7 +10,7 @@ import type { Building } from './buildings.ts';
 
 /** Building b's weapon reach now: own range, its garrison and fort tech, × the sight factor. */
 export const bldRange = (b: Building): number =>
-  ((b.st.range ?? 0) + GARRISON.range * b.garN + (b.f === HUMAN ? techBldRange() : 0)) * sight();
+  ((b.st.range ?? 0) + GARRISON.range * b.garN + (b.f === HUMAN ? techBldRange() : 0)) * sight(b.f);
 
 /** Building b's shot damage now: own damage and its garrison's, × weapon tech. */
 export const bldDmg = (b: Building): number =>

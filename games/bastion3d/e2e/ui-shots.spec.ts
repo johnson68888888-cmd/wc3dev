@@ -74,6 +74,18 @@ async function expectSquare(page: Page, selector: string): Promise<void> {
   expect(colours).toBeGreaterThan(2);
 }
 
+async function studyLabels(page: Page) {
+  const misplaced = await page.locator('#tech-page [data-study]').evaluateAll((nodes) =>
+    nodes.flatMap((node) => {
+      const tile = node.children[0].getBoundingClientRect();
+      const label = node.children[1].getBoundingClientRect();
+      const offset = Math.abs(tile.left + tile.width / 2 - label.left - label.width / 2);
+      return label.top >= tile.bottom && offset < 1 ? [] : [node.textContent];
+    }),
+  );
+  expect(misplaced).toEqual([]);
+}
+
 async function panels(page: Page, shot: Shot): Promise<void> {
   await select(page, '__dbg.SOL.filter((s) => s.alive && !s.def.hero && !s.inside).slice(-12)');
   const group = page.locator('#sel .grp header');
@@ -88,17 +100,29 @@ async function panels(page: Page, shot: Shot): Promise<void> {
   await select(page, '[__dbg.heroUnit()]');
   await expect(page.locator('#sel .xp')).toHaveCount(1);
   await heroPanelFits(page);
-  for (const pseudo of ['::before', '::after']) {
+  await expect(page.locator('#technology')).toHaveCSS('pointer-events', 'auto');
+  {
     const frame = await page.locator('#console').evaluate((e, part) => {
       const s = getComputedStyle(e, part);
       return [s.pointerEvents, s.animationName, s.content];
-    }, pseudo);
+    }, '::before');
     expect(frame).toEqual(['none', 'none', '""']);
   }
   await hover(page, '#sel .attr.main');
   await shot('4-hero');
   await select(page, "__dbg.BLD.filter((b) => b.alive && b.def.key === 'tower')", true);
-  await hover(page, '#card [data-act="upgrade"], #card button');
+  await hover(page, '#technology');
+  await shot('5-tech-entry');
+  await page.click('#technology');
+  // A visible title can still be covered by the F1 hero dock.
+  await page.locator('#tech-page header strong').click({ trial: true, timeout: 5000 });
+  await page.locator('#army-tab').click({ trial: true, timeout: 5000 });
+  await studyLabels(page);
+  await shot('5-tech-army');
+  await page.click('#city-tab');
+  await studyLabels(page);
+  await shot('5-tech-city');
+  await page.keyboard.press('Escape');
   await shot('5-building');
   await select(page, '[__dbg.heroUnit()]');
   await hover(page, '#inv [data-slot="0"]');

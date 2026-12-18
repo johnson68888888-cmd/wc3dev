@@ -1,0 +1,152 @@
+/* Central technology socket and the two live, viewport-sized research trees. */
+#technology {
+  position: absolute;
+  top: -51px;
+  left: 50%;
+  translate: -50% 0;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--trim);
+  background: conic-gradient(var(--accent-lt) var(--study), var(--well) 0);
+  box-shadow:
+    0 0 0 2px var(--well),
+    0 0 0 3px var(--trim-dim),
+    0 4px 14px #000;
+  & .ic {
+    width: 100%;
+    height: auto;
+    border-radius: 50%;
+    background: black;
+    border: 1px solid var(--trim);
+    padding: 4px;
+  }
+  &:hover {
+    border-color: var(--accent-lt);
+    box-shadow: 0 0 15px var(--trim);
+  }
+}
+#tech-page {
+  position: fixed;
+  inset: 2.6% 1.6%;
+  z-index: 6;
+  display: grid;
+  container-type: size;
+  grid-template-columns: minmax(0, 1fr) 24%;
+  grid-template-rows: 7% minmax(0, 1fr);
+  gap: 1.4%;
+  padding: 1.4%;
+  padding-top: .5%;
+  color: var(--bone);
+  background: radial-gradient(ellipse at top left, var(--frame-a), transparent 66%), var(--well);
+  box-shadow:
+    0 0 0 100vmax rgb(0 0 0 / 0.77),
+    inset 0 0 0 3px var(--well),
+    inset 0 0 0 4px var(--trim-dim);
+  & header {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 1.4cqw;
+    align-items: center;
+    border-bottom: 1px solid var(--trim-dim);
+  }
+  & strong {
+    font: 700 min(2.75cqh, 2cqw) var(--f-title);
+    color: var(--accent-lt);
+  }
+  & header strong {
+    font-size: 3.7cqh;
+  }
+  & :where(header) .tech-price {
+    margin-left: auto;
+  }
+  & button {
+    color: var(--bone);
+    font-size: min(2cqh, 1.35cqw);
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 0.5cqh 1.2cqw;
+  }
+  & .btn,
+  & header [aria-pressed="true"],
+  & header :where(button):hover {
+    border-color: var(--trim);
+    background: var(--well);
+    color: var(--accent-lt);
+  }
+  & .btn:where(:hover:enabled) {
+    border-color: var(--accent-lt);
+  }
+  & button:disabled {
+    color: var(--bone-dim);
+    cursor: default;
+    border-color: var(--trim-dim);
+  }
+  & aside {
+    display: flex;
+    flex-direction: column;
+    gap: 2cqh;
+    padding: 1.45cqw;
+    font-size: min(2cqh, 1.22cqw);
+  }
+  & footer {
+    display: grid;
+    margin-top: auto;
+    gap: 2cqh;
+  }
+  & footer .btn {
+    width: 100%;
+    padding: 1.4cqh 0.3cqw;
+  }
+  & :where(footer) small {
+    text-align: center;
+  }
+  & small {
+    display: block;
+    color: var(--bone-dim);
+    margin-top: 1cqh;
+  }
+  & progress {
+    width: 100%;
+    accent-color: var(--trim);
+  }
+  & .study-heading {
+    display: flex;
+    align-items: center;
+    gap: 1.3cqw;
+    padding-bottom: 2.4cqh;
+    border-bottom: 1px solid var(--trim-dim);
+  }
+  & .study-heading .ic {
+    width: 5.3cqw;
+    height: 5.3cqw;
+    border: 1px solid var(--trim);
+  }
+  & .study-effect {
+    line-height: 1.55;
+  }
+  & .study-effect p {
+    margin: 0.6cqh 0;
+  }
+  & .tech-price {
+    display: inline-flex;
+    gap: 1.6cqw;
+    font-size: min(2cqh, 1.4cqw);
+    font-variant-numeric: tabular-nums;
+  }
+  & .tech-price span {
+    display: flex;
+    gap: 0.35em;
+    align-items: center;
+  }
+  & .tech-price .ic {
+    width: 1.32em;
+    height: 1.32em;
+  }
+  & .short {
+    color: var(--blood);
+  }
+}

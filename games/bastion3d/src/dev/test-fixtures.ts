@@ -1,10 +1,13 @@
 // Helpers for the Node rule tests: a quiet fresh game, stepping, free spots near a point, wall rings.
+
 import { TAU } from '@wc3dev/core';
 import { type Building, footprint, placeBuilding } from '../buildings/buildings.ts';
+import { researchStep } from '../buildings/research.ts';
 import { placeCheck } from '../buildings/tech.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { HERO } from '../data/hero.ts';
+import type { ResearchKey } from '../data/studies.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { heroUnit } from '../heroes/hero.ts';
@@ -159,4 +162,12 @@ export function standingArmy(): void {
   const n = ARMY.floor + ARMY.floorPerWave * G.wave;
   G.popCap[HUMAN] += n * UDEF.ranger.pop;
   for (let i = 0; i < n; i++) uSpawn('ranger', 0, 6);
+}
+
+// Advance only the research clock for tests that isolate construction and economy from combat.
+export function completeStudy(key: ResearchKey): void {
+  const j = G.research.find((j) => j.key === key);
+  if (!j) throw Error(`Missing research job ${key}`);
+  G.time = j.end;
+  researchStep(0);
 }

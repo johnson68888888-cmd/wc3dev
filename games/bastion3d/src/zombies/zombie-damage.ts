@@ -27,6 +27,7 @@ import { knockShove, SHOVE } from './zombie-knock.ts';
 import { MAX_RAD, Z, ZSTATE, type ZType, zEach, zWake } from './zombies.ts';
 
 const Z_TAKE = ZT.map((t: ZombieType) => 1 / (1 + (t.armor ?? 0) * ARMOR_K));
+const PIERCED = ZT.map((t: ZombieType) => 1 / (1 + Math.max(0, (t.armor ?? 0) - 5) * ARMOR_K));
 const Z_EVADE = ZT.map((t: ZombieType) => t.evade ?? 0);
 /** A single-target shot at zombie i misses by its evasion odds (the zombies stream); a miss shows as 闪避. */
 export function zDodges(i: number): boolean {
@@ -44,6 +45,8 @@ export function zDamage(
   spell = false,
   fire = false,
   side = false,
+  pierce = false,
+  tower = false,
 ): boolean {
   if (i < 0 || i >= Z.n || Z.state[i] === ZSTATE.dying) return false;
   const type = Z.type[i];
@@ -51,7 +54,7 @@ export function zDamage(
     raw *
     (warded(Z.f[i], Z.x[i], Z.z[i]) ? OUTPOST.ward : 1) *
     dmgMul(atk, Z.rank[i] === ZRANK.spitter || Z.rank[i] === ZRANK.witch ? 'light' : ZT[type].armorType) *
-    (spell ? 1 : Z_TAKE[type]) *
+    (spell ? 1 : pierce ? PIERCED[type] : Z_TAKE[type]) *
     mutationTake(Z.f[i], atk, fire);
   const before = Z.hp[i];
   Z.hp[i] -= dmg;
@@ -64,16 +67,16 @@ export function zDamage(
       EV.emit(E.fatherFury, Z.x[i], 0, Z.z[i]);
     return false;
   }
-  zKill(i, fire);
+  zKill(i, fire, tower);
   return true;
 }
 
 const KNOCK_STEP = 0.5;
-const area = { slow: 0, r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType, row: -1, fire: false };
+const area = { slow: 0, r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType, row: -1, fire: false, tower: false };
 function areaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying || (area.row >= 0 && CAN_HIT[area.row + Z.f[i]] === 0)) return;
   if (Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
-  zDamage(i, area.dmg, area.atk, false, false, area.fire);
+  zDamage(i, area.dmg, area.atk, false, false, area.fire, false, false, area.tower);
   area.k++;
   if (area.slow) {
     if (Z.state[i] !== ZSTATE.dying) zStatusAdd(i, 'slow', SHOTS.frostTime, area.slow);
@@ -107,8 +110,10 @@ export function zDamageArea(
   f = -1,
   fire = false,
   slow = 0,
+  tower = false,
 ): number {
   area.slow = slow;
+  area.tower = tower;
   area.fire = fire;
   area.row = f < 0 ? -1 : hitRow(f);
   area.x = x;
@@ -120,12 +125,16 @@ export function zDamageArea(
   zEach(x, z, r + MAX_RAD, areaVisit);
   return area.k;
 }
-export function zKill(i: number, fire = false): void {
+export function zKill(i: number, fire = false, tower = false): void {
   EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
   Z.state[i] = ZSTATE.dying;
   Z.mode[i] = ANIM.die;
   Z.mt[i] = Z.hp[i] = 0;
-  if (Z.type[i] !== ZTYPE.boss && casualty(Z.x[i], Z.z[i], fire || Z.burn[i] > 0)) Z.mt[i] = ZOMBIE.corpseT + 1;
+  if (
+    Z.type[i] !== ZTYPE.boss &&
+    ((G.doctrines.oil && (fire || tower || Z.burn[i] > 0)) || casualty(Z.x[i], Z.z[i], fire || Z.burn[i] > 0))
+  )
+    Z.mt[i] = ZOMBIE.corpseT + 1;
   runKill();
   settleKill(i);
 }

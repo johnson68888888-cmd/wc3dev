@@ -25,7 +25,7 @@ import { SOL, uDamage, uSpawn } from '../units/units.ts';
 import { computeFlow } from '../world/flow.ts';
 import { zDamage } from '../zombies/zombie-damage.ts';
 import { Z, zId, zSpawn } from '../zombies/zombies.ts';
-import { freeNear, freeNearFp, freshGame, runSim as stepSim, wallRing } from './test-fixtures.ts';
+import { completeStudy, freeNear, freeNearFp, freshGame, runSim as stepSim, wallRing } from './test-fixtures.ts';
 
 interface TestResult {
   name: string;
@@ -59,6 +59,8 @@ function viewChecks(): void {
   const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
   check('模型：箭塔建成显示', modelShown(tw, 'tower'));
   command({ t: 'upgrade', id: tw.id });
+  check('模型：研发中保留 1 级箭塔', modelShown(tw, 'tower'));
+  completeStudy('tower');
   check('模型：升级后换成 2 级箭塔', modelShown(tw, 'tower2'));
   command({ t: 'demolish', id: tw.id });
   bView(0);

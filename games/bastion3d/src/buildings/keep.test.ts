@@ -1,4 +1,4 @@
-// Headquarters levels share fort research capacity and keep existing damage, income and garrisons.
+// Headquarters levels run separately from fort research and keep existing damage, income and garrisons.
 import { expect, test } from 'vitest';
 import { TECH_TIME } from '../data/research.ts';
 import { freshGame, runSim } from '../dev/test-fixtures.ts';
@@ -17,19 +17,22 @@ function base() {
   b.hp *= 0.8;
   return b;
 }
-test('keep: one queue, both directions blocked and cancellation refunds the exact price', () => {
+test('keep: independent queues with exact cancellation refunds', () => {
   const { id } = base();
   const w = wallet(HUMAN);
   const build = { t: 'upgrade', id } as const;
   const study = { t: 'research', id, key: 'fort' } as const;
   expect(command(build)).toBe('');
   expect([w.gold, w.wood]).toEqual([4700, 4800]);
-  expect(command(study)).toBe('mainBusy');
+  expect(command(study)).toBe('');
   expect(command(build)).toBe('mainBusy');
+  expect(command(study)).toBe('mainBusy');
+  expect(command({ t: 'cancelResearch', id, key: 'cc' })).toBe('');
+  expect(G.research.map((j) => j.key)).toEqual(['fort']);
   expect(command({ t: 'cancelResearch', id })).toBe('');
   expect([w.gold, w.wood]).toEqual([5000, 5000]);
   expect(command(study)).toBe('');
-  expect(command(build)).toBe('mainBusy');
+  expect(command(build)).toBe('');
 });
 test('keep: jobs survive load, retain damage fraction, increase revenue and open two more slots per tier', () => {
   const { id } = base();

@@ -26,6 +26,7 @@ import {
   refresh,
   replayBar,
   SESSION,
+  technology,
 } from '../hud/state.ts';
 import { selectNone } from '../input/picking.ts';
 import { groupsClear } from '../input/selection.ts';
@@ -90,6 +91,7 @@ function enter(): void {
   selectNone();
   SESSION.started = true;
   CAM.orbit = false;
+  technology.value = false;
   menuOpen.value = false;
   endResult.value = null;
   endScore.value = null;
@@ -201,6 +203,7 @@ async function playReplay(text: string): Promise<string> {
 export function quitReplay(): void {
   endReplay();
   SESSION.started = false;
+  technology.value = false;
   menuOpen.value = true;
 }
 /** The bar's seek to step `to`. */

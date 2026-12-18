@@ -1,4 +1,5 @@
 // Decode the selected study meshes once, keeping meshopt vertex order for the baked occlusion channel.
+
 import type { ModelPart } from '@wc3dev/render';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -15,6 +16,7 @@ import { UPG } from '../data/upgrades.ts';
 import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
 import { assembleCity, cityPart } from './fortify.ts';
+import { splitEngine } from './siege-parts.ts';
 
 // Cut a wider passage inside the original end piers without changing the wall contacts.
 function arch(geo: THREE.BufferGeometry): void {
@@ -91,6 +93,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
       const full = component(model, mesh, lod);
       const { geo } = full;
       let fixed = full;
+      if (key === 'catapult') splitEngine(models, model, geo, lod, mat);
       if (key === 'ballista') {
         models.set('ballistaFull', [{ ...full, mat }]);
         models.set('ballistaTop', [{ ...buildingGeometry(geo, lod, true), mat }]);

@@ -93,7 +93,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 89: free hero choice, new lumber and altar opening, no crafting orders.
 // 90: rolling income, spending and refunds used by city planning.
 // 93: siege support history and necromancer casting clock.
-export const SAVE_VERSION = 93;
+// 94: shared building levels, doctrine queues and catapult wind-up.
+export const SAVE_VERSION = 94;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -189,7 +190,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   BLD.length = 0;
   for (const b of s.bld) {
     const def = oriented(b.def, b.cells.length > 1 && b.cells[1] !== b.cells[0] + 1);
-    BLD.push({ ...b, def, st: b.lv === 1 ? def : levelStats(b.def, b.lv) });
+    BLD.push({ ...b, def, st: levelStats(b.def, b.lv, b.f, def) });
   }
   P.load(s.projs);
   Object.assign(BOSS, s.boss);

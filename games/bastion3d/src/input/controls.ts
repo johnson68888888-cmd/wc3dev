@@ -31,6 +31,7 @@ import {
   SESSION,
   selBox,
   stepBuildTab,
+  technology,
   visibleBuildings,
 } from '../hud/state.ts';
 import { hideTip } from '../hud/tooltip.tsx';
@@ -51,7 +52,7 @@ const _ta = new V3();
 const live =
   (f: (g: Gesture) => void) =>
   (g: Gesture): void => {
-    if (!SESSION.started || hotkeysBlocked(gameMenu.value, menuOpen.value)) return;
+    if (technology.value || !SESSION.started || hotkeysBlocked(gameMenu.value, menuOpen.value)) return;
     muteBuildingHover();
     f(g);
   };
@@ -160,7 +161,18 @@ input.on({
   }),
   group: live(group),
   groupSet: live((g) => act.storeGroup(keyIndex('groupSet', g), false)),
-  cancel: liveEsc(escPress),
+  technology: liveEsc(() => {
+    if (SESSION.started && !hotkeysBlocked(gameMenu.value, menuOpen.value)) {
+      hideTip();
+      technology.value = !technology.value;
+    }
+  }),
+  cancel: liveEsc(() => {
+    if (technology.value) {
+      hideTip();
+      technology.value = false;
+    } else escPress();
+  }),
   demolish: live((g) => {
     if (g.trigger === 'key:Backspace' && act.cancelLastQueued()) return;
     act.demolishSelected();

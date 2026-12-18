@@ -202,6 +202,10 @@ function metaHash(h: Hasher): void {
       .num(G.campZ);
 }
 function progressHash(h: Hasher): void {
+  for (const c of Object.keys(G.contained)) h.str('contained').str(c);
+  for (const key of Object.keys(G.doctrines).sort()) h.str(key);
+  for (const [key, lv] of Object.entries(G.projects).sort()) h.str(key).num(lv);
+  for (const b of BLD) if (b.alive && b.castAt !== undefined) h.num(b.id).num(b.castAt).num(b.aimYaw);
   for (const k of TECH_KEYS) if (G.spec[k] !== undefined) h.str(k).num(G.spec[k]);
   for (const j of G.research)
     h.str('research')

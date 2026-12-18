@@ -9,9 +9,11 @@ import { ARMY } from '../data/army.ts';
 import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
 import { MAP_SIZES } from '../data/map.ts';
 import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
+import { BUILD_PLANS, DOCTRINE_PLAN, DOCTRINES, isProject, PROJECTS } from '../data/studies.ts';
 import { UPG, WALL_UP } from '../data/upgrades.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
+import { SOL } from '../units/units.ts';
 import { playerDeputy } from './control-state.ts';
 import { available } from './deputy-recruit.ts';
 import { bestSite } from './deputy-sites.ts';
@@ -134,15 +136,49 @@ export function upgrade(key: BuildingKey, belowYield = false): boolean {
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
     if (!candidate(b, key, belowYield)) continue;
-    const cost = key === 'wall' ? WALL_UP : UPG[key]?.[b.lv - 1];
-    if (!cost || !ownAffords(cost.gold, cost.wood)) continue;
-    if (key === 'wall' && !affordableRun(b)) continue;
+    if (!canUpgrade(b)) continue;
     if (!issue({ t: 'upgrade', id: b.id, f: HUMAN })) return true;
   }
   return false;
 }
 
+function canUpgrade(b: Building): boolean {
+  const key = b.def.key;
+  if (key === 'wall') return affordableRun(b);
+  const cost = UPG[key]?.[b.lv - 1];
+  if (!cost || researchingProject(b)) return false;
+  const [gold, wood] = isProject(key) ? PROJECTS[key][b.lv - 1] : [cost.gold, cost.wood];
+  return ownAffords(gold, wood);
+}
+function researchingProject(b: Building): boolean {
+  return isProject(b.def.key) && researching(b.def.key);
+}
+function doctrine(): boolean {
+  for (const key of DOCTRINE_PLAN[playerDeputy().style]) {
+    const d = DOCTRINES[key];
+    if (G.doctrines[key] || researching(key) || !ownAffords(d.gold, d.wood)) continue;
+    for (const b of BLD)
+      if (
+        b.def.key === d.building &&
+        available(b) &&
+        (!d.keep || b.lv >= 2) &&
+        !issue({ t: 'research', id: b.id, key, f: HUMAN })
+      )
+        return true;
+  }
+  return false;
+}
 export function research(): boolean {
+  if (G.tech.weapon && !playerDeputy().army && !SOL.some((s) => s.alive && s.f === HUMAN && !s.def.hero)) return false;
+  if (!G.tech.weapon || !G.tech.armor || !G.tech.fort) return basicResearch();
+  if (doctrine()) return true;
+  for (const key of BUILD_PLANS[playerDeputy().style]) {
+    if (key === 'saw' && !woodStarved()) continue;
+    if (upgrade(key)) return true;
+  }
+  return basicResearch();
+}
+function basicResearch(): boolean {
   const keys = playerDeputy().army ? ARMY.tech : TECH_KEYS;
   for (const key of keys) {
     const cost = techCost(key);

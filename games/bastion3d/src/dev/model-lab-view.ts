@@ -6,11 +6,13 @@ import { SESSION } from '../hud/state.ts';
 import { CAM } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 
-const orbit = { yaw: 0, pitch: 0.3, r: 10, index: 0 };
+const orbit = { siege: false, yaw: 0, pitch: 0.3, r: 10, index: 0 };
 function frame() {
-  const { x, z, frame: f } = EXHIBITS[orbit.index];
+  const { x: home, z: base, frame: f } = EXHIBITS[orbit.index];
   const { yaw, pitch, r } = orbit;
-  const y = groundY(x, z) + f[1];
+  const x = orbit.siege ? home - 6 * Math.sign(home) : home;
+  const z = orbit.siege ? 15 : base;
+  const y = groundY(x, z) + (orbit.siege ? 4.2 : f[1]);
   const d = r * Math.cos(pitch);
   CAM.fix = { pos: [x + d * Math.sin(yaw), y + r * Math.sin(pitch), z + d * Math.cos(yaw)], at: [x, y, z] };
 }
@@ -41,11 +43,12 @@ function button(host: HTMLElement, text: string, run: () => void) {
   host.append(b);
   return b;
 }
-function catalog(root: HTMLElement) {
+function catalog(root: HTMLElement, restore: () => void) {
   const nav = document.createElement('nav');
   root.append(nav);
-  const page = 18;
+  const page = 19;
   function choose(i: number) {
+    const restart = orbit.siege && i !== orbit.index;
     orbit.index = (i + EXHIBITS.length) % EXHIBITS.length;
     const a = EXHIBITS[orbit.index];
     orbit.r = a.frame[0];
@@ -55,9 +58,13 @@ function catalog(root: HTMLElement) {
       b.hidden = Math.floor(k / page) !== Math.floor(orbit.index / page);
       b.setAttribute('aria-pressed', String(k === orbit.index));
     });
-    frame();
+    if (restart) restore();
+    else frame();
   }
-  if (EXHIBITS.length > page) button(nav, '上一组', () => choose(Math.floor(orbit.index / page) * page - 1));
+  if (EXHIBITS.length > page)
+    button(nav, '上一组', () =>
+      choose(orbit.index < page ? EXHIBITS.length - 1 : Math.floor(orbit.index / page) * page - page),
+    );
   const buttons = EXHIBITS.map((a, i) => button(nav, a.name, () => choose(i)));
   if (EXHIBITS.length > page)
     button(nav, '下一组', () =>
@@ -75,12 +82,12 @@ function catalog(root: HTMLElement) {
   );
   return choose;
 }
-export function labControls(reset: () => Promise<void>, engage: () => void): void {
+export function labControls(reset: (siege?: number) => Promise<void>, engage: (siege?: number) => void): void {
   const root = document.createElement('section');
   root.id = 'model-lab';
   document.body.append(root);
   navigate(root);
-  const choose = catalog(root);
+  const choose = catalog(root, () => void restart(false));
   const tools = document.createElement('footer');
   root.append(tools);
   const tip = document.createElement('span');
@@ -93,14 +100,27 @@ export function labControls(reset: () => Promise<void>, engage: () => void): voi
   }
   const play = button(tools, '播放', () => speed(SESSION.speed ? 0 : 1));
   button(tools, '半速', () => speed(0.5));
+  function stage(fight: boolean) {
+    const current = EXHIBITS[orbit.index];
+    const siege = fight && 'building' in current && current.building === 'catapult';
+    const duel = EXHIBITS.findIndex((a) => 'overview' in a && a.overview === 'duel');
+    return { site: siege ? current.x : undefined, index: fight && !siege && duel >= 0 ? duel : orbit.index };
+  }
   async function restart(fight: boolean) {
     if (busy) return;
     busy = true;
     try {
-      await reset();
-      const duel = EXHIBITS.findIndex((a) => 'overview' in a && a.overview === 'duel');
-      choose(fight && duel >= 0 ? duel : orbit.index);
-      if (fight) engage();
+      const { site, index } = stage(fight);
+      await reset(site);
+      orbit.siege = site !== undefined;
+      choose(index);
+      if (orbit.siege) {
+        orbit.r = 20;
+        orbit.yaw = -0.22;
+        orbit.pitch = 0.27;
+        frame();
+      }
+      if (fight) engage(site);
       speed(fight ? 1 : 0);
     } finally {
       busy = false;

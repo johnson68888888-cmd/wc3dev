@@ -4,8 +4,10 @@ import { setLevel } from '../buildings/upgrade.ts';
 import type { MapLayer } from '../data/map-layer.ts';
 import { EXHIBITS, type Exhibit } from '../data/model-lab.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import { dropGear } from '../gear/loot.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { mapReset } from '../scenario/triggers.ts';
+import { G } from '../sim/game-state.ts';
 import { uClear, uSpawn } from '../units/units.ts';
 import { makeWitch } from '../zombies/witch.ts';
 import { makeElite } from '../zombies/zombie-power.ts';
@@ -25,7 +27,8 @@ function spawn(a: Exhibit) {
   if ('building' in a) {
     // Odd footprints snap to half cells. Reuse the preplaced keep even if the catalogue order changes.
     const existing = BLD.find((b) => b.def.key === a.building && Math.abs(b.x - x) <= 0.5 && Math.abs(b.z - z) <= 0.5);
-    const b = existing ?? placeBuilding(a.building, x, z, true);
+    const b = existing ?? placeBuilding(a.building, x, z, a.progress === undefined);
+    if (a.progress !== undefined) b.prog = a.progress;
     if (a.level) setLevel(b, a.level);
     b.seen = true;
   } else if ('unit' in a) {
@@ -47,7 +50,19 @@ function landmarks() {
   LAYER.doc = { sites, camps: [], zones: [], triggers: [], features: [] };
   mapReset();
 }
-export function engage(): void {
+function targets(siege: number): void {
+  zClear();
+  for (const dx of [-4, 3, 1]) {
+    const i = zSpawn(ZTYPE.fat, siege - (dx === 1 ? 10 : 13) * Math.sign(siege), 14 + dx, false);
+    if (i >= 0) Z.hp[i] = Z.mhp[i] = 65;
+  }
+  zIndex();
+}
+export function engage(siege?: number): void {
+  if (siege !== undefined) {
+    targets(siege);
+    return;
+  }
   const count = Z.n;
   for (let i = 0; i < count; i++) {
     if (Z.rank[i] !== ZRANK.witch) continue;
@@ -60,10 +75,18 @@ export function engage(): void {
   zIndex();
 }
 
-export function placeExhibits(): void {
+export function placeExhibits(siege?: number): void {
   zClear();
   uClear();
+  if (siege !== undefined) {
+    for (const item of EXHIBITS)
+      if ('building' in item && item.building === 'catapult' && item.x === siege) spawn(item);
+    return;
+  }
   for (const item of EXHIBITS) spawn(item);
   landmarks();
+  G.camps = [0, 1, 2].map((tier) => ({ tier, x: -11 + 4 * tier, z: -7, left: 1, refilledAt: 0 }));
+  for (const levels of Object.values(G.hero.upgrades)) levels.fill(10);
+  for (const q of [0, 1, 2, 3, 4] as const) dropGear({ base: 'bow', q, lv: 1, aff: [] }, (q - 2) * 1.54, 7);
   zIndex();
 }

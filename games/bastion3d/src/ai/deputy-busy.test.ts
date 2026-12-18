@@ -1,5 +1,6 @@
 // Full delegation starts up to DEPUTY.acts different actions per think: repairs no longer starve recruiting, a thin
 // army may draw on the city share, and wood or the shop are not forgotten.
+
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { researching } from '../buildings/research-state.ts';
@@ -7,7 +8,7 @@ import { CITY, CITY_ECON } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { UDEF } from '../data/units.ts';
 import { UPG } from '../data/upgrades.ts';
-import { freshGame, standingArmy } from '../dev/test-fixtures.ts';
+import { completeStudy, freshGame, standingArmy } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
@@ -62,7 +63,7 @@ test('wave repairs come first but leave room in the same think for a tower upgra
   const before = a.city.gold;
   decide();
   expect(tower.rep).toBeGreaterThan(0);
-  expect(tower.lv).toBe(2);
+  expect(researching('tower')).toBe(true);
   decide();
   expect(researching('fort')).toBe(true);
   expect(a.city.gold).toBeLessThan(before);
@@ -134,11 +135,13 @@ test('after its first towers and second barracks the city raises the shop that s
   commandArmy(a);
   const before = BLD.length;
   decide();
-  expect(G.research.some((job) => job.key === 'cc')).toBe(true);
+  expect(researching('cc')).toBe(true);
+  decide();
   decide();
   expect(keys(before)).toContain('shop');
   const stone = () => BLD.filter((b) => b.def.key === 'house' && b.lv === 2);
   expect(stone()).toHaveLength(0);
   decide();
-  expect(stone()).toHaveLength(1);
+  completeStudy('house');
+  expect(stone()).toHaveLength(CITY.houses);
 });

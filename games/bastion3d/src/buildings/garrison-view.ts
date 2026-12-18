@@ -159,11 +159,11 @@ function drawSlot(
 
 /** Pushes all visible garrisoned soldiers into unit-view's active Crowd buffers. */
 export function garrisonRender(crowds: Record<CrowdKey, Crowd>, styles: Record<UnitKey, number>, dt: number): void {
-  const sh = sight();
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k] as Building;
     if (!b.alive || !b.done || !b.garN) continue;
     if (!inView(b.x, b.z, UNIT_VIEW.seen + 4)) continue;
+    const sh = sight(b.f);
     const by = groundY(b.x, b.z);
     for (let i = 0; i < b.garN; i++) drawSlot(b, i, by, crowds, styles, dt, sh);
   }

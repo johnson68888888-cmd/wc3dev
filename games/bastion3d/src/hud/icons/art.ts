@@ -17,6 +17,7 @@ import relicsHd from '../../assets/icons/2x/relics.webp';
 import siegeHd from '../../assets/icons/2x/siege.webp';
 import siege2Hd from '../../assets/icons/2x/siege2.webp';
 import signaturesHd from '../../assets/icons/2x/signatures.webp';
+import studiesHd from '../../assets/icons/2x/studies.webp';
 import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
 import talentsHd from '../../assets/icons/2x/talents.webp';
 import wardHd from '../../assets/icons/2x/ward.webp';
@@ -37,6 +38,7 @@ import relics from '../../assets/icons/relics.webp';
 import siege from '../../assets/icons/siege.webp';
 import siege2 from '../../assets/icons/siege2.webp';
 import signatures from '../../assets/icons/signatures.webp';
+import studies from '../../assets/icons/studies.webp';
 import swordmaster from '../../assets/icons/swordmaster.webp';
 import talents from '../../assets/icons/talents.webp';
 import ward from '../../assets/icons/ward.webp';
@@ -173,6 +175,14 @@ const LICH = grid([iconsLich, iconsLichHd], 3, 3, [
   'art:lichking',
 ]);
 const ART: Readonly<Record<string, ArtTile>> = {
+  ...grid(
+    [studies, studiesHd],
+    4,
+    4,
+    'orb shield alchemy quiet pierce barb beacon militia merlon oil armor0 armor1 weapon0 weapon1 fort0 fort1'
+      .split(' ')
+      .map((k) => `study:${k}`),
+  ),
   ...UNITS,
   zombie: UNITS['foe:walker'],
   ...BUILDINGS,

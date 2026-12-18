@@ -59,8 +59,8 @@ function perch(a: ArmyState, side: number): Building | undefined {
   let score = -1;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (!b.ai || !b.alive || !b.done || !b.def.garrison || b.def.key === 'cc') continue;
-    if (b.garN >= b.def.garrison || bBurning(b)) continue;
+    if (!b.ai || !b.alive || !b.done || !b.st.garrison || b.def.key === 'cc') continue;
+    if (b.garN >= b.st.garrison || bBurning(b)) continue;
     const q = sideOf(b.x, b.z);
     if (q !== side && q !== a.front) continue;
     const value = a.sides[q].threat / (1 + b.garN);

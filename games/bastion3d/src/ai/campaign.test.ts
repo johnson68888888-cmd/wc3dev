@@ -1,4 +1,5 @@
 // Full delegation spends the recruiting purse independently of construction and keeps production running.
+
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import { trainApply } from '../buildings/train.ts';
@@ -7,7 +8,7 @@ import { ARMY, PHASE, QUOTAS } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
 import { TECH_MAX } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
-import { freshGame, runSim, standingArmy } from '../dev/test-fixtures.ts';
+import { completeStudy, freshGame, runSim, standingArmy } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
@@ -101,6 +102,7 @@ test('low wood income puts a saw upgrade ahead of expanding the town and upgradi
   G.income[HUMAN].wood = ARMY.wood - 1;
   commandArmy(a);
   decide();
+  completeStudy('saw');
   expect(saw.lv).toBe(2);
   expect(tower.lv).toBe(1);
   expect(BLD.at(-1)).toBe(tower);
@@ -133,6 +135,7 @@ test('an expensive rebuild waits for wood income even when already affordable', 
   commandArmy(a);
   a.recruit.gold = 0;
   decide();
+  completeStudy('saw');
   expect(saw.lv).toBe(2);
   expect(playerDeputy().ruins).toHaveLength(1);
   G.income[HUMAN].wood = ARMY.wood;
@@ -180,6 +183,7 @@ test('a full town restores wood production before the automatic population house
   G.popCap[HUMAN] = popUsed(HUMAN);
   commandArmy(a);
   decide();
+  completeStudy('saw');
   expect(saw.lv).toBe(2);
   expect(BLD.some((b) => b.def.key === 'house')).toBe(false);
 });

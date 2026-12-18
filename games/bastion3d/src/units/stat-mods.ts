@@ -36,4 +36,4 @@ export const soldierRate = (s: Soldier): number =>
   s.def.rate * auraRate(s) * deathAuraRate(s) * runeRateMul() * techRateMul() * forgedRate(s);
 
 /** Soldier s's reach now: its own range × the sight factor (night, weather, the dark trial). */
-export const soldierRange = (s: Soldier): number => s.def.range * sight();
+export const soldierRange = (s: Soldier): number => s.def.range * sight(s.f);

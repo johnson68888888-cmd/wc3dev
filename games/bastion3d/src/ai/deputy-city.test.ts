@@ -1,10 +1,11 @@
 // City priorities, money boundaries, level isolation, ownership and fallback after refusal.
+
 import { beforeEach, expect, test } from 'vitest';
 import { BLD, bDamage, placeBuilding } from '../buildings/buildings.ts';
 import { CITY, DEPUTY, DEPUTY_STYLE, type DeputyStyle, PRIVATE_GOLD } from '../data/ai.ts';
 import { BDEF } from '../data/buildings.ts';
 import { WALL_UP } from '../data/upgrades.ts';
-import { freshGame, runSim } from '../dev/test-fixtures.ts';
+import { completeStudy, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { CMD, command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -173,6 +174,7 @@ test('a tower refused level three for lack of barracks does not prevent the next
   const second = placeBuilding('tower', 7, 7, true);
   for (let i = 2; i < DEPUTY_STYLE.balanced.towers; i++) placeBuilding('tower', -9 + i * 2, 12, true);
   think();
+  completeStudy('tower');
   expect(first.lv).toBe(2);
   expect(second.lv).toBe(2);
 });

@@ -160,12 +160,14 @@ export function runPlan(): boolean {
 }
 
 function growTimber(): boolean {
+  if (researching('saw')) return false;
   const retry = counts.lookout && playerDeputy().cursor % CITY.millRetry === 0;
   const trees = (retry ? 1 : CITY.sawYield) * BLD_RULES.treesPerWood;
   if (counts.saw < CITY.saws && wants('saw', CITY.sector * CITY.millSectors, false, trees)) return true;
   if (!counts.lookout && wants('lookout')) return true;
   if (counts.saw > city.mills && upgrade('saw', true)) return true;
   return (
+    (G.projects.saw ?? 1) >= 2 &&
     counts.saw >= CITY.saws &&
     counts.saw < ARMY.saws &&
     wants('saw', CITY.sector * CITY.millSectors, false, CITY.sawYield * BLD_RULES.treesPerWood)
@@ -202,6 +204,7 @@ function readyForKeep(): boolean {
 function executePlan(): boolean {
   const opening = startTown();
   if (opening !== undefined) return opening;
+  if (playerDeputy().army && !counts.barracks && counts.altar && wants('barracks', CITY.sector * 2, true)) return true;
   if (balanceCity()) return true;
   if (readyForKeep() && upgrade('cc')) return true;
   const plan = planOf();

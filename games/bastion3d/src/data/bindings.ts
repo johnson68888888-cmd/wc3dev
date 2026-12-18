@@ -76,6 +76,7 @@ export const BINDING_DEFAULTS = {
   focusSelection: ['key:KeyF'],
   /** WC3 quick select: the hero (F1; twice: camera goes there), every soldier (F2 / Ctrl+A), the next idle one. */
   selectHero: ['key:F1'],
+  technology: ['key:F3'],
   selectArmy: ['key:F2', 'key:Ctrl+KeyA'],
   selectIdle: ['key:Period'],
   /** Camera bookmarks: F5–F8 go back to the stored view, Shift+F5–F8 store it (session only). */

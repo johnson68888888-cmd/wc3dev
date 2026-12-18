@@ -6,18 +6,19 @@ import { takeControl } from '../ai/control-state.ts';
 import { BDEF, type BuildingKey, type WeaponStats } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { MAP_SIZES } from '../data/map.ts';
-import { TECH_TIME } from '../data/research.ts';
+import { isProject, PROJECTS } from '../data/studies.ts';
 import { GATE_CONVERT, type LevelDef, UPG, WALL_UP, WINTER_TIME } from '../data/upgrades.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { costText } from '../sim/cost-text.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { canPay, pay } from '../sim/wallet.ts';
 import { FLOW, gBld, gFire, inMap, LAYOUT, N } from '../world/grid.ts';
-import { BLD, type Building, type Stats } from './buildings.ts';
+import { BLD, type Building, levelStats } from './buildings.ts';
 import { convertGate, gateRun } from './gate.ts';
-import { researchAt } from './research-state.ts';
+import { researching } from './research-state.ts';
 import { sawClaim } from './sawmill.ts';
 import { reqMissing } from './tech.ts';
 
@@ -25,12 +26,7 @@ export function maxLevel(key: BuildingKey): number {
   return 1 + (UPG[key]?.length ?? 0);
 }
 
-/** Stats of `key` at level `lv` (BDEF merged with its upgrade row). */
-export function levelStats(key: BuildingKey, lv: number): Stats {
-  const d = BDEF[key];
-  return lv <= 1 ? d : { ...d, ...UPG[key]?.[lv - 2] };
-}
-
+export { levelStats };
 export function statLine(st: WeaponStats): string {
   const multi = (st.multi ?? 1) > 1 ? ` ×${st.multi} 目标` : '';
   const splash = st.splash ? `，溅射 ${st.splash} 米` : '';
@@ -49,7 +45,7 @@ export interface UpgradeInfo {
   run: Building[] | null;
 }
 
-function upgradeTip(key: BuildingKey, lv: number, nx: LevelDef): string {
+export function upgradeTip(key: BuildingKey, lv: number, nx: LevelDef): string {
   const st = levelStats(key, lv);
   const parts: string[] = [];
   if (nx.sawReach) {
@@ -92,15 +88,21 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
       tip: `相连的 ${n} 段木栅栏升级为石墙，每段 ${costText(WALL_UP, true)}；血量 ${BDEF.wall.hp} → ${BDEF.swall.hp}`,
     };
   }
+  return nextUpgrade(b);
+}
+
+function nextUpgrade(b: Building): UpgradeInfo | null {
   const key = b.def.key;
   const L = UPG[key];
   if (!L || b.lv >= maxLevel(key)) return null;
   const nx = L[b.lv - 1];
+  const project = b.f === HUMAN && isProject(key);
+  const [gold, wood] = project ? PROJECTS[key][b.lv - 1] : [nx.gold, nx.wood];
   return {
     run: null,
-    gold: nx.gold,
-    wood: nx.wood,
-    need: key === 'cc' && researchAt(b.id) ? why('mainBusy') : reqMissing(b.f, nx),
+    gold,
+    wood,
+    need: project && researching(key) ? why(key === 'cc' ? 'mainBusy' : 'techBusy') : reqMissing(b.f, nx),
     label: key === 'frost' ? '凛冬（12 秒，减速 40%）' : `升到 ${b.lv + 1} 级`,
     tip: upgradeTip(key, b.lv + 1, nx),
   };
@@ -132,15 +134,21 @@ export function upgradeApply(b: Building): void {
   }
   pay(b.f, u);
   takeControl(b);
-  if (b.def.key === 'cc') {
-    G.research.push({ id: b.id, key: 'cc', end: G.time + TECH_TIME });
+  if (b.f === HUMAN && isProject(b.def.key)) {
+    const key = b.def.key;
+    const seconds = PROJECTS[key][b.lv - 1][2];
+    G.research.push({ id: b.id, key, seconds, end: G.time + seconds });
     return;
   }
   if (b.def.key === 'frost') {
     b.winter = WINTER_TIME;
     return;
   }
-  setLevel(b, b.lv + 1);
+  finishUpgrade(b, b.lv + 1);
+}
+export function finishUpgrade(b: Building, level: number): void {
+  setLevel(b, level);
+  if (!b.done) return;
   if (b.def.key === 'saw') {
     sawClaim(b);
     b.dry = b.woodRate === 0;
@@ -170,9 +178,12 @@ function upgradeWalls(run: Building[], cost: UpgradeInfo): void {
 
 /** Sets b's level and the stats and max hp that go with it. */
 export function setLevel(b: Building, lv: number): void {
-  const nx = levelStats(b.def.key, lv);
+  const nx = levelStats(b.def.key, lv, b.f, b.def);
   b.lv = lv;
   b.st = nx;
+  for (const slots of [b.garU, b.garHp, b.garKills, b.garCd]) {
+    while (slots.length < (nx.garrison ?? 0)) slots.push(0);
+  }
   if (nx.model === 'house2') {
     b.heat = 0;
     for (const c of b.cells) gFire[c] = 0;

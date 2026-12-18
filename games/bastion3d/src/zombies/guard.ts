@@ -7,7 +7,7 @@ import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
 import { SPITTER, ZOMBIE, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { CAN_HIT, hitRow } from '../sim/faction.ts';
+import { CAN_HIT, HUMAN, hitRow } from '../sim/faction.ts';
 import { G, zombieSee } from '../sim/game-state.ts';
 import { SQ, solGather, solHits } from '../units/soldier-grid.ts';
 import { SOL, type Soldier } from '../units/units.ts';
@@ -56,7 +56,7 @@ export function campIntruder(i: number, c: { readonly x: number; readonly z: num
   const cz = c.z;
   SQ[0] = cx;
   SQ[1] = cz;
-  SQ[2] = r;
+  SQ[2] = G.doctrines.shield ? Math.max(r, 8) : r;
   const n = solGather();
   const hits = solHits();
   let best = -1;
@@ -105,6 +105,9 @@ export function nearestSoldier(i: number): number {
   }
   return nearbySoldier(i);
 }
+export function tauntRange(s: Soldier): number {
+  return G.doctrines.shield && s.f === HUMAN && s.def.key === 'guardsman' ? 8 : (s.def.taunt ?? 0);
+}
 function nearbySoldier(i: number): number {
   const x = Z.x[i];
   const z = Z.z[i];
@@ -114,7 +117,7 @@ function nearbySoldier(i: number): number {
     Z.rank[i] === ZRANK.spitter
       ? SPITTER.range + 0.001
       : (Z.rank[i] === ZRANK.father ? FATHER.sight : ZOMBIE.solRange) * zombieSee();
-  SQ[2] = r;
+  SQ[2] = G.doctrines.shield ? Math.max(8, r) : r;
   const n = solGather();
   const hits = solHits();
   let best = -1;
@@ -127,8 +130,8 @@ function nearbySoldier(i: number): number {
     if (!s.alive || CAN_HIT[row + s.f] === 0 || (s.def.hero && G.hero.st.windwalk > 0)) continue;
     let d = (s.x - x) ** 2 + (s.z - z) ** 2;
     // a taunter in reach ranks before every other soldier (its score drops below 0)
-    const tr = s.def.taunt ?? 0;
-    if (d <= tr * tr) d -= rr;
+    const tr = tauntRange(s);
+    if (d <= tr * tr) d -= Math.max(rr, tr * tr);
     if (d < bd || (d === bd && k < best)) {
       bd = d;
       best = k;

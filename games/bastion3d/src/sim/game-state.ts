@@ -17,6 +17,7 @@ import type { RuneKey } from '../data/runes.ts';
 import { freshSiege } from '../data/siege.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
 import { HERO_STATUS, type HeroStatusKey } from '../data/status.ts';
+import type { Doctrine, Project, ResearchKey } from '../data/studies.ts';
 import { TRIAL_RULES, type TrialRule } from '../data/trials.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import type { Gear } from '../gear/gear.ts';
@@ -149,7 +150,10 @@ const freshProgress = (rules: GameRules, diff: number) => ({
   runeNext: 1,
   tech: { weapon: 0, armor: 0, fort: 0 } as Record<TechKey, number>,
   spec: {} as Partial<Record<TechKey, Branch>>,
-  research: [] as { id: BuildingId; key: TechKey | 'cc'; pick?: Branch; end: number }[],
+  contained: {} as Record<number, boolean>,
+  doctrines: {} as Partial<Record<Doctrine, true>>,
+  projects: {} as Partial<Record<Project, number>>,
+  research: [] as { id: BuildingId; key: ResearchKey; seconds?: number; pick?: Branch; end: number }[],
   legion: { points: 0, dmg: 0, speed: 0 },
   streak: 0,
   streakT: 0,
@@ -272,13 +276,13 @@ export function heroXp(x: number, z: number, hp: number): void {
   h.xp += Math.round(hp * HERO.xpPerHp * G.rules.heroXpMul);
 }
 
-/** Trial rule k holds in this game (data/trials.ts). */
 export const ruleOn = (k: TrialRule): boolean => G.trial >= TRIAL_RULES[k].at;
 
 /** Soldiers' and towers' target range factor: sight shrinks in rain and fog and at night, more on a dark trial. */
-export function sight(): number {
+export function sight(faction: number = HUMAN): number {
   const w = WEATHER_SIM[G.map.weather].sight * (G.scn.wx === WX.blizzard ? LAYER_RULE.blizSight : 1);
-  return G.night ? w * NIGHT.sight * (ruleOn('dark') ? TRIAL_RULES.dark.mul : 1) : w;
+  const night = faction === HUMAN && G.doctrines.beacon ? 0.9 : NIGHT.sight;
+  return G.night ? w * night * (ruleOn('dark') ? TRIAL_RULES.dark.mul : 1) : w;
 }
 /** Zombies' walking speed factor (rain, snow, a map's blood moon and blizzard). */
 export const zombieSpd = (): number =>

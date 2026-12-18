@@ -64,6 +64,7 @@ export interface BuildingView {
   fall: number;
   slot: ModelSlot;
   top: THREE.Group | null;
+  engine?: { load: ModelSlot | null; arm: ModelSlot; frame: ModelSlot; yaw: number };
   topSlot: ModelSlot | null;
   fire: Flame | null;
   site: SiteView | null;

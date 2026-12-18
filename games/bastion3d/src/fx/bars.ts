@@ -75,8 +75,9 @@ function locate(i: number, dx: number, dy: number, dz: number, a: number, held: 
 }
 
 const icicles = missile('frostDart', 0.75, -Math.atan(0.97), new THREE.Color(0.16, 0.96, 1.84));
+const isPot = (i: number, fire: boolean): boolean => fire && P.ember[i] !== 2;
 const burning = (i: number): boolean =>
-  P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && (P.atk[i] === MAGIC_ATK || P.ember[i] === 1));
+  P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && (P.atk[i] === MAGIC_ATK || P.ember[i] !== 0));
 function specialFlight(i: number, dx: number, dy: number, dz: number): boolean {
   if (sunFlight(i, tip.t, dx, dy, dz)) return true;
   if (!fluidBolt(i)) return false;
@@ -111,7 +112,7 @@ export function projView(a: number): void {
     }
     const fire = burning(i);
     traceShot(i, dy, fire);
-    if (fire) setInstance(firePotMesh, nf++, x, y, z, t * 14, P.scale[i]);
+    if (isPot(i, fire)) setInstance(firePotMesh, nf++, x, y, z, t * 14, P.scale[i]);
     else if (P.rock[i] === 1) setInstance(rockMesh, nr++, x, y, z, t * 12, P.scale[i]);
     else if (shotKind(i) === RAY.steel)
       aimMatrix(steelArrow.instanceMatrix.array as Float32Array, ns++ * 16, x, y, z, dx, dy, dz, P.scale[i]);

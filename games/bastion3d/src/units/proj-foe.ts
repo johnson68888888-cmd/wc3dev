@@ -3,6 +3,8 @@
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
 import { ATTACK_TYPES, type AtkType } from '../data/damage.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G } from '../sim/game-state.ts';
 import { launch, P, PERCH_SOURCE, type ProjOpts, TK } from './proj-store.ts';
 import { SOL, uDamage } from './units.ts';
 
@@ -71,5 +73,8 @@ export function foeLand(i: number): void {
     return;
   }
   const s = P.tk[i] === TK.sol ? SOL[P.ti[i]] : undefined;
-  if (s && s.id === P.tid[i]) uDamage(s, P.dmg[i], atk, P.f[i]);
+  if (s && s.id === P.tid[i]) {
+    const shield = s.f === HUMAN && s.def.key === 'guardsman' && G.doctrines.shield;
+    uDamage(s, P.dmg[i] * (shield ? 0.6 : 1), atk, P.f[i]);
+  }
 }

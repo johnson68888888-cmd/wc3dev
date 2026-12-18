@@ -36,6 +36,7 @@ export const replayBar = signal<{
   desync: boolean | null;
 } | null>(null);
 
+export const technology = signal(false);
 export const menuOpen = signal(true);
 /** In-game menu (Esc): closed, its main page, settings, save slots, or a confirmation page. */
 export const gameMenu = signal<

@@ -1,19 +1,26 @@
 // Research lookups shared by production, control, simulation and the command card.
+
 import type { DeputyStyle } from '../data/ai.ts';
-import { type Branch, TECH_MAX, TECH_PLAN, TECH_TIME, type TechKey } from '../data/research.ts';
+import { BDEF } from '../data/buildings.ts';
+import { type Branch, SPECIALTY, TECH_DEF, TECH_MAX, TECH_PLAN, TECH_TIME, type TechKey } from '../data/research.ts';
+import { DOCTRINES, isDoctrine, isProject, type ResearchKey } from '../data/studies.ts';
 import { G } from '../sim/game-state.ts';
 import type { BuildingId } from '../sim/ids.ts';
 
 type Job = (typeof G.research)[number];
 
-export const researchProgress = (j: Job): number => Math.max(0, Math.min(1, 1 - (j.end - G.time) / TECH_TIME));
+export const researchProgress = (j: Job): number =>
+  Math.max(0, Math.min(1, 1 - (j.end - G.time) / (j.seconds ?? TECH_TIME)));
 
-export function researchAt(id: BuildingId): Job | undefined {
-  for (let i = 0; i < G.research.length; i++) if (G.research[i].id === id) return G.research[i];
+export function researchAt(id: BuildingId, key?: ResearchKey): Job | undefined {
+  for (let i = 0; i < G.research.length; i++) {
+    const j = G.research[i];
+    if (j.id === id && (key === undefined ? !isProject(j.key) : j.key === key)) return j;
+  }
   return undefined;
 }
 
-export function researching(key: TechKey): boolean {
+export function researching(key: ResearchKey): boolean {
   for (let i = 0; i < G.research.length; i++) if (G.research[i].key === key) return true;
   return false;
 }
@@ -21,3 +28,10 @@ export function researching(key: TechKey): boolean {
 export const finalStudy = (key: TechKey): boolean => G.tech[key] === TECH_MAX - 1;
 export const studyPick = (key: TechKey, style: DeputyStyle): Branch | undefined =>
   finalStudy(key) ? TECH_PLAN[style][key] : undefined;
+
+export function jobName(j: Job): string {
+  const k = j.key;
+  if (isDoctrine(k)) return DOCTRINES[k].name;
+  if (isProject(k)) return `${BDEF[k].name} ${(G.projects[k] ?? 1) + 1} 级`;
+  return j.pick === undefined ? TECH_DEF[k].name : SPECIALTY[k][j.pick];
+}

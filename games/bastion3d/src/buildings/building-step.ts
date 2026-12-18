@@ -4,7 +4,7 @@
 import { rearm } from '@wc3dev/core';
 import { spikeShots } from '../ai/horde-economy.ts';
 import type { AtkType } from '../data/damage.ts';
-import { SHOTS } from '../data/shots.ts';
+import { CATAPULT_DRAW, catapultMount, SHOTS } from '../data/shots.ts';
 import { FLOW_DEF } from '../data/zombies.ts';
 import { buildingFireStep } from '../fire/building-fire.ts';
 import { oilStep } from '../fire/oil.ts';
@@ -16,11 +16,13 @@ import { fireAtBld, fireAtSol } from '../units/proj-foe.ts';
 import { PERCH_SOURCE } from '../units/proj-store.ts';
 import { fireProj, type ProjOpts } from '../units/projectiles.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from '../units/shot-los.ts';
+import { SOL } from '../units/units.ts';
 import { zFocus } from '../units/z-nearest.ts';
 import { FLOW } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
 import { bldDmg, bldRange, bldRate, bldSplash, towerExtra } from './bld-mods.ts';
 import { BLD, type Building, constructStep } from './buildings.ts';
+import { stoneHeight, winding } from './catapult.ts';
 import { repairStep } from './repair.ts';
 import { setLevel } from './upgrade.ts';
 
@@ -72,6 +74,7 @@ function weaponStep(b: Building, dt: number): void {
   const range = bldRange(b);
   const dmg = bldDmg(b);
   const atk = st.atkType ?? b.def.atkType ?? 'normal';
+  const interval = bldRate(b) - (b.def.key === 'catapult' ? CATAPULT_DRAW : 0);
   b.cd -= dt;
   if (b.cd > 0) return;
   SHOT[SHOT_X] = b.x;
@@ -81,10 +84,15 @@ function weaponStep(b: Building, dt: number): void {
   zFocus(true, true);
   const zi = zNearestClear(-1, b.id, b.f);
   if (zi < 0) {
-    b.cd = foeShot(b, range, dmg, atk) ? rearm(b.cd, bldRate(b), dt) : SHOTS.idleScan;
+    if (foeShot(b, range, dmg, atk)) b.cd = rearm(b.cd, interval, dt);
+    else if (b.cd <= 0) {
+      b.castAt = undefined;
+      b.cd = SHOTS.idleScan;
+    }
     return;
   }
-  b.cd = rearm(b.cd, bldRate(b), dt);
+  if (b.def.key === 'catapult' && winding(b, Z.x[zi], Z.z[zi])) return;
+  b.cd = rearm(b.cd, interval, dt);
   if (b.def.key === 'tower') {
     fireTower(b, zi, dmg, atk);
     return;
@@ -96,11 +104,12 @@ function weaponStep(b: Building, dt: number): void {
     return;
   }
   if (b.def.key === 'catapult' || b.def.key === 'dock') {
-    stone.ember = b.st.model === 'catapult2' ? 'stone' : false;
-    stone.splash = splash;
-    fireProj(b.x, SHOTS.stoneY, b.z, zi, dmg, atk, stone, -1, false, b.f);
+    fireStone(b, zi, dmg, atk, splash);
     return;
   }
+  fireBolt(b, zi, dmg, atk, splash);
+}
+function fireBolt(b: Building, zi: number, dmg: number, atk: AtkType, splash: number): void {
   b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z);
   const out = SHOTS.boltOut;
   bolt.splash = splash;
@@ -119,22 +128,68 @@ function weaponStep(b: Building, dt: number): void {
     );
 }
 
+function fireStone(b: Building, zi: number, dmg: number, atk: AtkType, splash: number): void {
+  stone.ember = b.st.model === 'catapult2' ? 'stone' : false;
+  stone.splash = splash;
+  const cat = b.def.key === 'catapult';
+  const offset = cat ? catapultMount(b.lv > 1).z : 0;
+  fireProj(
+    b.x + offset * Math.sin(b.aimYaw),
+    cat ? stoneHeight(b) : SHOTS.stoneY,
+    b.z + offset * Math.cos(b.aimYaw),
+    zi,
+    dmg,
+    atk,
+    stone,
+    -1,
+    false,
+    b.f,
+  );
+}
+function shotY(b: Building, o: ProjOpts): number {
+  if (b.def.key === 'catapult') return stoneHeight(b);
+  if (o === stone) return SHOTS.stoneY;
+  return o === bolt ? SHOTS.boltY : SHOTS.arrowY;
+}
 /** No zombie in range: the nearest enemy soldier, else enemy building, in range takes the shot; false if none. */
 function foeShot(b: Building, range: number, dmg: number, atk: AtkType): boolean {
   const o = foeRound(b);
-  const y = o === stone ? SHOTS.stoneY : o === bolt ? SHOTS.boltY : SHOTS.arrowY;
+  const cat = b.def.key === 'catapult';
+  const y = shotY(b, o);
+  const offset = cat ? catapultMount(b.lv > 1).z : 0;
 
   const k = foeSol(b.x, b.z, range, b.f);
   if (k >= 0) {
+    if (cat && winding(b, SOL[k].x, SOL[k].z)) return false;
     for (let shot = 0; shot < spikeShots(b.def.key); shot++)
-      fireAtSol(b.x + shot * SHOTS.arrow2, y, b.z, k, dmg, atk, o, b.f);
+      fireAtSol(
+        b.x + shot * SHOTS.arrow2 + offset * Math.sin(b.aimYaw),
+        y,
+        b.z + offset * Math.cos(b.aimYaw),
+        k,
+        dmg,
+        atk,
+        o,
+        b.f,
+      );
     return true;
   }
   const id = foeBld(b.x, b.z, range, b.f);
   if (id < 0 || id === b.id) return false;
+  if (cat && winding(b, BLD[id].x, BLD[id].z)) return false;
   b.shotT = G.time;
   for (let shot = 0; shot < spikeShots(b.def.key); shot++)
-    fireAtBld(b.x + shot * SHOTS.arrow2, y, b.z, BLD[id] as Building, dmg, atk, o, -1, b.f);
+    fireAtBld(
+      b.x + shot * SHOTS.arrow2 + offset * Math.sin(b.aimYaw),
+      y,
+      b.z + offset * Math.cos(b.aimYaw),
+      BLD[id] as Building,
+      dmg,
+      atk,
+      o,
+      -1,
+      b.f,
+    );
   return true;
 }
 

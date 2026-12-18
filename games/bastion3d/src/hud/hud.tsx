@@ -21,6 +21,7 @@ import { SelPanel } from './sel-panel.tsx';
 import { applyPalette } from './settings.tsx';
 import { hudSignature } from './signature.ts';
 import { refresh, tick } from './state.ts';
+import { Technology, TechnologyOverlay } from './technology.tsx';
 import { Toasts } from './toast.tsx';
 import { Tooltip } from './tooltip.tsx';
 import { TopBar } from './top-bar.tsx';
@@ -51,10 +52,12 @@ function Hud(): JSX.Element {
           <MiniOps />
           <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />
         </div>
+        <Technology />
         <SelPanel />
         <CommandCard />
       </div>
       <SelBox />
+      <TechnologyOverlay />
       <Tooltip />
       <Menu />
       <EndScreen />

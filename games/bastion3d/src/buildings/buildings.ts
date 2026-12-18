@@ -3,15 +3,17 @@
 import { inControlScope } from '../ai/control-state.ts';
 import { feedHorde, losePool } from '../ai/horde-economy.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
-import type { BuildingDef, BuildingKey } from '../data/buildings.ts';
+import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
 import type { FactionId } from '../data/factions.ts';
 import { edgeDistance, oriented } from '../data/footprint.ts';
 import { materialMul } from '../data/material.ts';
 import { FEED } from '../data/mutations.ts';
 import { BUILD_NOISE } from '../data/noise-carry.ts';
+import { isProject } from '../data/studies.ts';
 import { ARMOR_K, type UnitKey } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
+import { UPG } from '../data/upgrades.ts';
 import { ZOMBIE } from '../data/zombies.ts';
 import { runBuilt, runLost } from '../meta/run-stats.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
@@ -57,6 +59,7 @@ export interface Building {
   qt: number;
   rally: [number, number] | null;
   rallyUnit: SoldierId | null;
+  castAt?: number;
   aimYaw: number;
   shotT: number;
   hpAtDone: number;
@@ -111,6 +114,13 @@ export function footprint(def: BuildingDef, x: number, z: number, out: Footprint
 }
 const emptyFootprint = (): Footprint => ({ ix0: 0, iz0: 0, cells: [], cx: 0, cz: 0 });
 
+export function levelStats(key: BuildingKey, lv: number, f = HUMAN, base: BuildingDef = BDEF[key]): Stats {
+  const st = lv <= 1 ? base : { ...base, ...UPG[key]?.[lv - 2] };
+  return f === HUMAN && G.doctrines.merlon && (key === 'tower' || key === 'lookout')
+    ? { ...st, garrison: (st.garrison ?? 0) + 1 }
+    : st;
+}
+
 /** Places a building of faction f (no checks; default: the faction that builds `key`); `instant` skips
  *  construction. */
 export function placeBuilding(
@@ -123,7 +133,9 @@ export function placeBuilding(
 ): Building {
   const def = oriented(key, vertical);
   const fp = footprint(def, x, z);
-  const mhp = Math.round(def.hp * (isAlly(HUMAN, f) ? bldHpMul() : 1));
+  const lv = f === HUMAN && isProject(key) ? (G.projects[key] ?? 1) : 1;
+  const st = levelStats(key, lv, f, def);
+  const mhp = Math.round(st.hp * (isAlly(HUMAN, f) ? bldHpMul() : 1));
   const b: Building = {
     id: BLD.length as BuildingId,
     ai: inControlScope(f, def),
@@ -134,8 +146,8 @@ export function placeBuilding(
     cells: fp.cells,
     hp: instant ? mhp : Math.max(1, mhp * (def.siteHp ?? BLD_RULES.siteHp)),
     mhp,
-    lv: 1,
-    st: def,
+    lv,
+    st,
     rep: 0,
     alive: true,
     done: instant,
@@ -156,10 +168,10 @@ export function placeBuilding(
     hpAtDone: 1,
     heat: 0,
     garN: 0,
-    garU: garCol(def),
-    garHp: garCol(def),
-    garKills: garCol(def),
-    garCd: garCol(def),
+    garU: garCol(st),
+    garHp: garCol(st),
+    garKills: garCol(st),
+    garCd: garCol(st),
     claim: 0,
     seen: isAlly(HUMAN, f),
   };
@@ -271,7 +283,7 @@ export function bDestroy(b: Building, quiet = false): void {
   BLD_HOOK.fell(b);
   if (b.f === HUMAN) runLost(!!b.def.wall);
   if (b.def.key === 'house') {
-    const n = b.lv > 1 ? BLD_RULES.manorZombies : BLD_RULES.houseZombies;
+    const n = b.lv > 1 || (G.doctrines.militia && b.f === HUMAN) ? BLD_RULES.manorZombies : BLD_RULES.houseZombies;
     BLD_HOOK.release(b, n, BLD_RULES.houseSpread);
     G.infected += n;
   }

@@ -1,10 +1,11 @@
 // Player-chosen base founding (highland plateaus), upgradable sawmills (Lv1–3), coastal docks (Lv1–3) & sea size.
+
 import { expect, test } from 'vitest';
 import { BDEF } from '../data/buildings.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { UPG } from '../data/upgrades.ts';
 import { ZTYPE } from '../data/zombies.ts';
-import { freeNear, freeNearFp, freshGame, runSim } from '../dev/test-fixtures.ts';
+import { completeStudy, freeNear, freeNearFp, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { command } from '../sim/commands.ts';
@@ -21,7 +22,7 @@ import { BLD, placeBuilding } from './buildings.ts';
 import { sawStats } from './sawmill.ts';
 import { upgradeInfo } from './upgrade.ts';
 
-test('sawmill upgrades to level 2 and 3, expanding reach, tree cap and wood income immediately', () => {
+test('sawmill upgrades to level 2 and 3, expanding reach, tree cap and wood income on completion', () => {
   freshGame();
   const gx = Math.cos(0.6) * 25 * 0.68;
   const gz = Math.sin(0.6) * 25 * 0.68;
@@ -34,6 +35,7 @@ test('sawmill upgrades to level 2 and 3, expanding reach, tree cap and wood inco
   wallet(HUMAN).gold = 1000;
   wallet(HUMAN).wood = 1000;
   expect(command({ t: 'upgrade', id: saw.id })).toBe('');
+  completeStudy('saw');
   expect(saw.lv).toBe(2);
   expect(saw.st.model).toBe('saw2');
   expect(sawStats(saw).reach).toBe(13);
@@ -43,6 +45,7 @@ test('sawmill upgrades to level 2 and 3, expanding reach, tree cap and wood inco
   const inc2 = G.income[HUMAN].wood;
 
   expect(command({ t: 'upgrade', id: saw.id })).toBe('');
+  completeStudy('saw');
   expect(saw.lv).toBe(3);
   expect(saw.st.model).toBe('saw3');
   expect(sawStats(saw).reach).toBe(17);
@@ -62,14 +65,7 @@ test('coastal dock requires nearby water, scales economy across Lv1–3 and fire
   expect(reasonKey(command({ t: 'build', key: 'dock', x: inX, z: inZ }))).toBe('needWater');
 
   // find a valid flat land spot next to sea water
-  let shore: [number, number] | null = null;
-  for (let c = 0; c < NN && !shore; c++) {
-    if (gBlock[c] !== CELL.free) continue;
-    const x = cellX(c);
-    const z = cellZ(c);
-    if (command({ t: 'build', key: 'dock', x, z }) === '') shore = [x, z];
-  }
-  expect(shore).not.toBeNull();
+  expect(placeDock()).toBe(true);
   const dock = BLD.find((b) => b.alive && b.def.key === 'dock');
   expect(dock).toBeDefined();
   if (!dock) return;
@@ -81,6 +77,7 @@ test('coastal dock requires nearby water, scales economy across Lv1–3 and fire
   const p1 = G.popCap[HUMAN];
 
   expect(command({ t: 'upgrade', id: dock.id })).toBe('');
+  completeStudy('dock');
   ecoRecalc();
   expect(dock.lv).toBe(2);
   expect(dock.st.model).toBe('dock2');
@@ -88,6 +85,7 @@ test('coastal dock requires nearby water, scales economy across Lv1–3 and fire
   expect(G.popCap[HUMAN]).toBeGreaterThan(p1);
 
   expect(command({ t: 'upgrade', id: dock.id })).toBe('');
+  completeStudy('dock');
   ecoRecalc();
   expect(dock.lv).toBe(3);
   expect(dock.st.model).toBe('dock3');
@@ -152,3 +150,8 @@ test('spawn pick starts revealed with waves frozen, founds base on highland plat
   expect([CAMP.x, CAMP.z, G.founded]).toEqual([cx, cz, true]);
   expect(stateHash()).toBe(h);
 });
+function placeDock(): boolean {
+  for (let c = 0; c < NN; c++)
+    if (gBlock[c] === CELL.free && command({ t: 'build', key: 'dock', x: cellX(c), z: cellZ(c) }) === '') return true;
+  return false;
+}

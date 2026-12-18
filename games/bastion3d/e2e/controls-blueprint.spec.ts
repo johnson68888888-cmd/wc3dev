@@ -40,9 +40,9 @@ async function setup(page: Page) {
   await ev(page, '__dbg.sel.units.clear(); __dbg.sel.bs.add(__dbg.BLD[0]); void 0');
   await frames(page);
   await expect(level(page, 3)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#card button')).toHaveCount(2);
-  await expect(button(page, 'upgrade')).toHaveText('升级主城 U');
-  await expect(button(page, 'research')).toHaveText('升级城防');
+  await expect(button(page, 'upgrade')).toHaveCount(0);
+  await expect(button(page, 'research')).toHaveCount(0);
+  await expect(page.locator('#technology')).toBeVisible();
   await level(page, 2).click();
   await button(page, 'deputyOptions').click();
   return errors;
@@ -152,5 +152,21 @@ test('rapid clicks without waiting for a render do not stack, spend or lose a pa
     'Object.assign(__dbg.G.wallet[__dbg.G.factions.findIndex(f=>f.deputy)],{gold:1000,wood:1000}); void 0',
   );
   await expect.poll(() => plans(page)).toBeLessThan(n);
+  expect(errors).toEqual([]);
+});
+test('technology socket, both trees, research and shortcuts', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await page.keyboard.press('F3');
+  await expect(page.locator('#army-tab')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('#city-tab');
+  await page.click('[data-study="beacon"]');
+  await page.click('#study-start');
+  await expect(page.locator('[data-study="beacon"]')).toHaveAttribute('data-look', 'working');
+  await page.click('#army-tab');
+  await page.keyboard.press('F3');
+  await expect(page.locator('#tech-page')).toHaveCount(0);
+  await page.click('#technology');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#tech-page')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

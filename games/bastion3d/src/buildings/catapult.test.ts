@@ -1,11 +1,12 @@
 // Catapult: long-range splash stones, no shots at zombies inside its minimum range, built by command.
 import { expect, test } from 'vitest';
 import { BDEF } from '../data/buildings.ts';
+import { CATAPULT_DRAW, catapultMount } from '../data/shots.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { findSpot, freeNear, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { sight, wallet } from '../sim/game-state.ts';
+import { G, sight, wallet } from '../sim/game-state.ts';
 import { P } from '../units/projectiles.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { BLD, placeBuilding } from './buildings.ts';
@@ -53,4 +54,20 @@ test('catapult: its stone is flagged to draw as a rock, a ballista bolt is not',
   walkerAt(0, C.minRange + C.splash * 2);
   expect(runSim(C.rate + 5, () => P.n > 0)).toBe(true);
   expect(P.rock[0]).toBe(1);
+});
+test('catapult aims before releasing one stone from the raised arm', () => {
+  freshGame(true);
+  const b = placeBuilding('catapult', 0, AT, true);
+  const i = walkerAt(6, 10);
+  expect(runSim(0.5, () => b.castAt !== undefined)).toBe(true);
+  expect(P.n).toBe(0);
+  const release = b.castAt ?? 0;
+  expect(release - G.time).toBeGreaterThan(CATAPULT_DRAW - 0.1);
+  expect(b.aimYaw).toBeCloseTo(Math.atan2(Z.x[i] - b.x, Z.z[i] - b.z));
+  expect(runSim(1, () => P.n === 1)).toBe(true);
+  expect(b.shotT).toBeCloseTo(release, 1);
+  expect(b.castAt).toBeUndefined();
+  const m = catapultMount(false);
+  expect(P.sx[0]).toBeCloseTo(b.x + Math.sin(b.aimYaw) * m.z);
+  expect(P.sz[0]).toBeCloseTo(b.z + Math.cos(b.aimYaw) * m.z);
 });

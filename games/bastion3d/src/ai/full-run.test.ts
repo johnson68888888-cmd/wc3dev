@@ -1,5 +1,5 @@
 // Full delegation is driven by one logged command. Keep both a checkpoint and a whole-match regression.
-// Save 90 includes the rolling resource ledger in the simulation hash.
+// Save 94 includes shared projects and queued doctrine choices.
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { DEPUTY_STYLE } from '../data/ai.ts';
@@ -27,7 +27,8 @@ test('L4 establishes training on the recommended highland start by the second wa
   expect(command({ t: 'foundBase', x, z })).toBe('');
   expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
   const training = () => BLD.some((b) => b.alive && b.def.key === 'barracks' && b.queue.length > 0);
-  expect(runSim(G.rules.waveGap * 2, training)).toBe(true);
+  const result = runSim(G.rules.waveGap * 2, training);
+  expect(result).toBe(true);
 }, 90000);
 
 function start(seed = 5) {
@@ -42,8 +43,8 @@ function start(seed = 5) {
 test('pre-L4 city and independent hero keep their seed 5 hashes at step 2400', () => {
   for (const [level, pilot, hash] of [
     [2, false, '4f7406ef'],
-    [3, false, '1af80e3f'],
-    [3, true, '6cb2c9d2'],
+    [3, false, '971b7e62'],
+    [3, true, '096e019d'],
   ] as const) {
     newGame(1, 5);
     command({ t: 'deputy', level, on: true });

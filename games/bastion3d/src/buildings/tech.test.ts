@@ -1,9 +1,10 @@
 // Tech requirements: a missing building blocks build / train / upgrade with its name; finishing it unblocks.
+
 import { expect, test } from 'vitest';
 import { BDEF } from '../data/buildings.ts';
 import { UDEF } from '../data/units.ts';
 import { UPG } from '../data/upgrades.ts';
-import { findSpot, freshGame, runSim } from '../dev/test-fixtures.ts';
+import { completeStudy, findSpot, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { needLine } from '../hud/describe.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -56,11 +57,13 @@ test('upgrade: a level whose requirement is missing is refused, then upgrades', 
   wallet(HUMAN).gold = wallet(HUMAN).wood = 9999;
   const tw = placeBuilding('tower', ...findSpot('tower'), true);
   expect(command({ t: 'upgrade', id: tw.id })).toBe('');
+  completeStudy('tower');
   expect(UPG.tower?.[1].requires).toEqual(['barracks']);
   expect(command({ t: 'upgrade', id: tw.id })).toBe(need('barracks'));
   expect(tw.lv).toBe(2);
   placeBuilding('barracks', ...findSpot('barracks'), true);
   expect(command({ t: 'upgrade', id: tw.id })).toBe('');
+  completeStudy('tower');
   expect(tw.lv).toBe(3);
 });
 

@@ -155,3 +155,16 @@ progress; do not fill it with text.
 - One selection-panel component, one status-row component, one tooltip component, one stat-table component; screens
   pass data, never restyle them.
 - Colours, sizes and spacing come from `:root` variables; a new colour is a new variable used everywhere it applies.
+
+## Bastion3d technology
+
+- Put a single F3 button in the centre jewel of the bottom console. Its thin old-gold rim shows the most advanced
+  job. Hover lists current work and percentages, with identical idle queues grouped by count.
+- F3 toggles the screen over the battle. Esc closes it first. Keep army and city tabs by the title, with dark fill,
+  a fine aged-gold outline and warm type on the active tab. Keep the entire tree visible without scrolling.
+- Start each group with its building portrait. Connect the square nodes and branch the mutually exclusive choices.
+  Put every label under its icon, centred. Show each exclusive pair side by side with 或 between the choices.
+  Dim unavailable nodes, lock prerequisites, sweep the tile while working and mark completion. Explain the lock
+  on hover and in the right pane. The selected node drives its effect, price, duration and start or cancel action.
+- Keep ordinary research, legion forging and shared level upgrades out of the command card. Local wall work and
+  the frost tower's active skill stay there. Use distinct Tripo art at both atlas densities.

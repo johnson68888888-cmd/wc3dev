@@ -117,7 +117,7 @@ export function garrisonStep(dt: number): void {
 const perchSniper = { ...SOLDIER.sniperShot, noise: SHOTS.arrow.noise };
 /** Each soldier inside b fires its own weapon (+ shotRange m) at the nearest zombie, from its perch. */
 function garrisonFire(b: Building, dt: number): void {
-  const sh = sight();
+  const sh = sight(b.f);
   for (let i = 0; i < b.garN; i++) {
     const cd = (b.garCd[i] as number) - dt;
     b.garCd[i] = cd;

@@ -11,6 +11,7 @@ import { ALTAR_BRAZIER } from './altar-model.ts';
 import { studyModels } from './building-glb.ts';
 import { BRAZIER_FLAME, BRAZIER_POST, CC_BRAZIER, MODELS } from './building-recipes.ts';
 import { DOCK_BRAZIER } from './saw-dock-models.ts';
+import { siegeKeys } from './siege-parts.ts';
 import { isHordeModel } from './site-logic.ts';
 import { gateFlags } from './site-props.ts';
 import { TOWER_BRAZIER } from './tower-model.ts';
@@ -70,7 +71,7 @@ const MODEL_CACHE = new Map(studyModels);
 /** Every model key: building keys, level models and the ballista turret. */
 export const MODEL_KEYS: readonly string[] = [
   ...Object.keys(MODELS),
-  ...['cc2', 'cc3', 'house2', 'catapult2'].filter((k) => studyModels.has(k)),
+  ...['cc2', 'cc3', 'house2', 'catapult2', ...siegeKeys].filter((k) => studyModels.has(k)),
 ];
 /** Merged parts of model `key`, built once (shared geometry); every triplanar surface is one part (`SURF_MAT`).
  *  `build`: a recipe from outside MODELS (map landmarks), cached under its own key. */

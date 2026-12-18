@@ -15,11 +15,13 @@ import { winterHit } from '../gear/winter.ts';
 import { SRC, setSrc } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
+import { G } from '../sim/game-state.ts';
 import { entry, inKnell, stasis } from '../sim/stasis.ts';
 import { CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { shotCellBlocked } from '../world/vision.ts';
 import { noiseAt } from '../zombies/noise.ts';
+import { zStatusAdd } from '../zombies/status.ts';
 import { zDamage, zDamageArea, zDodges } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { firePotBurst, mortarBurst } from './firebearer.ts';
@@ -153,14 +155,14 @@ function explode(i: number, x: number, z: number, splash: number): boolean {
   const pot = s?.id === P.oid[i] && s.def.key === 'firebearer';
   const slow =
     P.own[i] === PERCH_SOURCE.frost ? SHOTS.frostSpeed : P.own[i] === PERCH_SOURCE.winter ? SHOTS.winterSpeed : 0;
-  zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i], pot || !!P.ember[i], slow);
+  zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i], pot || !!P.ember[i], slow, P.f[i] === HUMAN && isFrostShot(i));
   if (P.tk[i] !== TK.zombie && (!P.ember[i] || P.t[i] >= 1)) foeLand(i);
   if (P.ember[i]) {
     if (P.ember[i] === 2) lightGround(x, z, FIRE_STONE.radius, Math.round(FIRE_STONE.duration / FIRE.tick));
-    else mortarBurst(x, z);
+    else mortarBurst(x, z, P.f[i]);
     return true;
   }
-  if (pot) firePotBurst(x, z);
+  if (pot) firePotBurst(x, z, P.f[i]);
   return pot;
 }
 
@@ -210,7 +212,11 @@ function land(i: number): void {
     foeLand(i);
     return;
   }
-  if (target(i) < 0 || zDodges(P.zi[i])) return;
+  const mine = P.f[i] === HUMAN;
+  const pierce = mine && !!G.doctrines.pierce && shotKind(i) === RAY.sniper;
+  if (target(i) < 0 || (!pierce && zDodges(P.zi[i]))) return;
+  if (mine && G.doctrines.barb && shotKind(i) === RAY.steel && (!Z.slow[P.zi[i]] || Z.slowK[P.zi[i]] >= 0.85))
+    zStatusAdd(P.zi[i], 'slow', 1.5, 0.85);
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
   const sun = P.sun[i];
   if (sun) {
@@ -224,6 +230,8 @@ function land(i: number): void {
     P.crit[i] === 1,
     s?.id === P.oid[i] ? s : undefined,
     sun > SUN_ARROW.main,
+    pierce,
+    mine && P.own[i] === -1,
   );
 }
 
@@ -235,10 +243,12 @@ export function strike(
   crit: boolean,
   s: Soldier | undefined,
   side = false,
+  pierce = false,
+  tower = false,
 ): void {
   if (s) setSrc(s.def.hero ? SRC.hero : SRC.soldier);
   const hit = s?.def.hero || s?.def.summon ? winterHit(zi, dmg, s.def.summon) : dmg;
-  const kill = zDamage(zi, hit, atk, crit, false, false, side);
+  const kill = zDamage(zi, hit, atk, crit, false, false, side, pierce, tower);
   if (!s) {
     return;
   }
@@ -257,5 +267,5 @@ export function strike(
 function splashAt(i: number, x: number, z: number, splash: number): void {
   const pot = explode(i, x, z, splash);
   EV.emit(E.splash, x, 0, z, splash, isFrostShot(i) ? 2 : Number(pot));
-  noiseAt(x, z, ZOMBIE.noiseImpact);
+  noiseAt(x, z, ZOMBIE.noiseImpact * (G.doctrines.quiet && P.f[i] === HUMAN ? 0.6 : 1));
 }

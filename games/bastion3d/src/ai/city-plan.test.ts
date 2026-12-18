@@ -70,7 +70,8 @@ test('early fire on the plateau interrupts but does not cancel the three mill op
   expect(runSim(100, () => BLD.some((b) => b.def.key === 'tower'))).toBe(true);
   expect(BLD.some((b) => b.hitT >= 0)).toBe(true);
   expect(productive()).toBeLessThan(CITY.saws);
-  expect(runSim(100, () => productive() >= CITY.saws)).toBe(true);
+  const ok = runSim(100, () => productive() >= CITY.saws);
+  expect(ok).toBe(true);
 }, 30000);
 
 test('boxed in on the plateau, the planner records a barracks miss and finds room for smaller projects', () => {

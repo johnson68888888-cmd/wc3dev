@@ -22,6 +22,7 @@ import type { Jewel } from '../data/forge.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
 import type { SkillKey } from '../data/skills.ts';
+import { isProject } from '../data/studies.ts';
 import type { UnitKey } from '../data/units.ts';
 import { type CheatCmd, cheatApply, cheatCheck } from '../dev/dev-cheats.ts';
 import { craftApply, craftCheck } from '../gear/artifact.ts';
@@ -161,7 +162,7 @@ const TABLE: CommandTable<World, Cmd> = {
     validate: (_w, c) => (alive(c.id) && alive(c.id)?.def.key !== 'cc' ? null : why('cantDemolish')),
     apply: (_w, c) => {
       const b = BLD[c.id];
-      const refund = investedCost(b);
+      const refund = b.f === HUMAN && isProject(b.def.key) ? b.def : investedCost(b);
       const rate = b.done ? BLD_RULES.refund : BLD_RULES.cancelRefund;
       const rg = Math.floor(refund.gold * rate);
       const rw = Math.floor(refund.wood * rate);
