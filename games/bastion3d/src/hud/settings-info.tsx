@@ -92,7 +92,7 @@ function buildAndHeroGroups(): HelpGroup[] {
           tip: '按住 Shift 放置完毕后保持建造状态，最多连续 20 座',
         },
         { keys: [hotkey('repair'), hotkey('upgrade'), hotkey('demolish')], desc: '修理 / 升级 / 拆除' },
-        { keys: BDEF.barracks.trains.map((_, i) => trainKey(i)), desc: '兵营训练五种士兵', tip: trains },
+        { keys: BDEF.barracks.trains.map((_, i) => trainKey(i)), desc: '兵营训练六种士兵', tip: trains },
       ],
     },
     {

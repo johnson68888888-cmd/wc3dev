@@ -20,7 +20,7 @@ export const ZOMBIE_VIEW = {
   near: [1000, 800, 400],
   far: [2000, 800],
   // Ranked variants after the common ones in ZGEO. Extra instances spill to the next available LOD.
-  ranked: [[128, 640, 640, 40], [640], [128, 64, 12]],
+  ranked: [[128, 640, 640, 40, 24], [640], [128, 64, 12]],
   camY: 0.25,
   seen: 2.5,
   blob: 1.5,

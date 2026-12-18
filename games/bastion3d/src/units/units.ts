@@ -5,6 +5,7 @@ import { newOrder, type UnitOrder } from '@wc3dev/rts/sim';
 import { inControlScope } from '../ai/control-state.ts';
 import { feedHorde } from '../ai/horde-economy.ts';
 import { BLD } from '../buildings/buildings.ts';
+import { casualty } from '../buildings/outposts.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
 import type { FactionId } from '../data/factions.ts';
 import { LEGEND } from '../data/legend.ts';
@@ -255,6 +256,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1): voi
   if (s.def.hero) runTaken(was - Math.max(0, s.hp));
   EV.emit(E.soldierHit, s.x, 0, s.z);
   if (s.hp > 0) return;
+  if (!s.def.summon) casualty(s.x, s.z, false);
   releaseSoldier(s);
   s.sanctified = !s.def.hero && !s.def.summon && consecrated(s);
   s.dying = true;

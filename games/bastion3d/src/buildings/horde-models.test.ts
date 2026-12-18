@@ -63,7 +63,7 @@ test.each(HORDE_KEYS)('%s fits its footprint, height and triangle budget in a si
   if (key === 'spike') expect(body.max.y).toBeCloseTo(HORDE_TABLE.spike.h);
 });
 
-test('four distinct meshes share one material and only the pool has bubbles', () => {
+test('six distinct meshes share one material and only the pool has bubbles', () => {
   const parts = HORDE_KEYS.map((k) => modelParts(k)[0]);
   expect(new Set(parts.map((p) => p.mat)).size).toBe(1);
   expect(new Set(parts.map((p) => triCount(p.geo))).size).toBe(HORDE_KEYS.length);

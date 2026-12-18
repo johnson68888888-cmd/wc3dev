@@ -15,6 +15,7 @@ import { CELL, gBlock, inMap, N, terrData } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
 import { Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { BLD, type Footprint, footprint } from './buildings.ts';
+import { canRaise } from './outposts.ts';
 
 const onSpot = { blocked: false, x: 0, z: 0, half: 0, depth: 0 };
 function zombieOnSpot(i: number): void {
@@ -127,6 +128,7 @@ export const buildCheck = (
   ignoreCost = false,
   anyGround = false,
 ): string => {
+  if ((def.key === 'pit' || def.key === 'totem') && !canRaise(f, def.key, fp.cx, fp.cz)) return why('needNest');
   if (!FACTIONS[f].builds.includes(def.key)) return why('notBuilder');
   if (!G.founded) return def.key === 'cc' ? foundBaseCheck(fp.cx, fp.cz) : why('needBase');
   return reqMissing(f, def) || foeNear(f, def, fp) || placeCheck(f, def, fp, ignoreCost, anyGround);

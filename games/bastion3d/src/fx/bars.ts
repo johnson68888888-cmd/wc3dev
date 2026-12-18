@@ -118,7 +118,7 @@ icicles.frustumCulled = false;
 showInstances(icicles, 0);
 scene.add(icicles);
 const burning = (i: number): boolean =>
-  P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && P.atk[i] === MAGIC_ATK);
+  P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && (P.atk[i] === MAGIC_ATK || P.ember[i] === 1));
 /** Draws every projectile along its last step (arrows), as a tumbling boulder (catapult) or a burning pot (firebearer),
  *  extrapolated by `a` (loop alpha) so it lands on time. */
 export function projView(a: number): void {

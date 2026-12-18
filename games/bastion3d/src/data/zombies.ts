@@ -45,6 +45,7 @@ export const ZRANK = {
   father: 6,
   breaker: 7,
   spitter: 8,
+  witch: 9,
 } as const;
 export const SPITTER = {
   name: '腐液喷吐者',
@@ -191,6 +192,7 @@ export const RANK_BURST = {
 } as const;
 /** Forward reach at the baked contact pose (metres before instance scaling). */
 export function guardReach(rank: number, scale: number, rad: number): number {
+  if (rank === ZRANK.witch) return 6;
   if (rank === ZRANK.spitter) return SPITTER.range + 0.000002;
   if (rank === ZRANK.father) return FATHER.range;
   if (rank === ZRANK.leader) return RANK_BURST.silk.range;

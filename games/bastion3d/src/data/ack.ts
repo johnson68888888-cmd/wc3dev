@@ -3,6 +3,7 @@ import type { AckVoice } from '@wc3dev/sfx';
 import type { UnitKey } from './units.ts';
 
 export const ACK = {
+  mortar: { hz: 260, glide: 0.85, blips: 2, len: 0.12, wave: 'triangle', cut: 1400 },
   priest: { hz: 480, glide: 1.24, blips: 2, len: 0.11, wave: 'sine', cut: 2100 },
   ranger: { hz: 520, glide: 1.15, blips: 2, len: 0.09, wave: 'triangle', cut: 2400 },
   sniper: { hz: 330, glide: 0.9, blips: 2, len: 0.12, wave: 'sine', cut: 1800 },

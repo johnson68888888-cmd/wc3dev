@@ -29,7 +29,7 @@ function rankPow(i: number): [string, number] {
 /** Damage of one hit on a soldier (the boss: its plain slam). */
 export function zAtkBreakdown(i: number): StatBreakdown {
   const t = ZT[Z.type[i]];
-  const base = Z.rank[i] === ZRANK.spitter ? SPITTER.dmg : t.dmg;
+  const base = Z.rank[i] === ZRANK.witch ? 0 : Z.rank[i] === ZRANK.spitter ? SPITTER.dmg : t.dmg;
   const a = new StatAcc(base);
   if (Z.type[i] !== ZTYPE.boss) {
     const [label, p] = rankPow(i);
@@ -48,6 +48,7 @@ export function zSpdBreakdown(i: number): StatBreakdown {
   if (G.night) a.mul('夜晚', NIGHT.spd);
   a.mul(weatherLabel(), zombieSpd());
   if (Z.rank[i] === ZRANK.father) a.mul(FATHER.name, FATHER.pace);
+  if (Z.rank[i] === ZRANK.witch) a.mul('唤尸骨巫', ZRANK_SPD[ZRANK.witch]);
   if (Z.rank[i] === ZRANK.spitter) a.mul(SPITTER.name, ZRANK_SPD[ZRANK.spitter]);
   if (Z.rank[i] === ZRANK.ram) a.mul(RAM.name, RAM.spd);
   return a.done((Z.slow[i] > 0 ? t.spd * slowSpeed(i) : t.spd) * zWalkK() * ZRANK_SPD[Z.rank[i]]);

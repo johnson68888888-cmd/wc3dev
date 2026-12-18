@@ -263,6 +263,28 @@ export function cocoon(k: Kit, key: HordeKey): void {
 export const HORDE_MODELS = {
   hive: (k: Kit) => mound(k, true),
   nest: (k: Kit) => mound(k, false),
+  // Construction stand-ins only. Finished outposts use the Tripo models.
+  totem(k: Kit) {
+    bulb(k, 'rot', [0, 0.33, 0], 0.92, 0.38, 0.91);
+    hook(
+      k,
+      [
+        [0, 0.25, 0],
+        [0, 1.8, 0],
+        [0, 3.58, 0],
+      ],
+      0.42,
+    );
+    skull(k, 0, 2.8, 0.1, 0.42);
+  },
+  pit(k: Kit) {
+    const rim = Array.from({ length: 20 }, (_, i) => polar((i * TAU) / 20, 1.12, 0.32));
+    strand(k, 'flesh', rim, 0.31, true);
+    for (let i = 0; i < 10; i++) {
+      const a = (TAU * i) / 10;
+      hook(k, [polar(a, 1.19, 0.22), polar(a, 1.2, 0.99), polar(a, 0.9, 1.58)], 0.17);
+    }
+  },
   spike,
   pool,
 } satisfies Record<HordeKey, (k: Kit) => void>;

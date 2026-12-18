@@ -14,6 +14,7 @@ import { NIGHT } from '../data/night.ts';
 import type { Branch, TechKey } from '../data/research.ts';
 import { campaignRules, DEFAULT_RULES, type GameRules } from '../data/rules.ts';
 import type { RuneKey } from '../data/runes.ts';
+import { freshSiege } from '../data/siege.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
 import { HERO_STATUS, type HeroStatusKey } from '../data/status.ts';
 import { TRIAL_RULES, type TrialRule } from '../data/trials.ts';
@@ -158,6 +159,7 @@ const freshProgress = (rules: GameRules, diff: number) => ({
 });
 
 const freshWave = () => ({
+  siege: freshSiege(),
   spawnQ: [] as Spawn[],
   sideCells: [] as number[][],
   bossId: -1 as ZombieId | -1,

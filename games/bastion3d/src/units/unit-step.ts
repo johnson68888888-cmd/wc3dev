@@ -6,6 +6,7 @@ import { targetable } from '../buildings/detect.ts';
 import { trainStep } from '../buildings/train.ts';
 import { SUN_ARROW } from '../data/awakening.ts';
 import { SETS } from '../data/sets.ts';
+import { MORTAR } from '../data/siege.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
 import { auraShot } from '../gear/legend.ts';
@@ -19,18 +20,18 @@ import { auraRate, skillStep } from '../heroes/hero-skills.ts';
 import { cleave } from '../heroes/iron-skills.ts';
 import { frostmourneProc } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { inStasis, stasis } from '../sim/stasis.ts';
-import { nearestFree } from '../world/flow.ts';
-import { bodyBlocked, cellIdx, cellX, cellZ, SLIDE, slideBody } from '../world/grid.ts';
+
+import { SLIDE } from '../world/grid.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { zDodges } from '../zombies/zombie-damage.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zRowOf } from '../zombies/zombies.ts';
 import { bldAttackStep } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
+import { fireSafe } from './foe-target.ts';
 import { beginAttack, closeIn, meleeContact, meleeNearest, meleeOpen } from './melee.ts';
 import { priestHeal } from './priest.ts';
 import { fireProj, strike } from './projectiles.ts';
@@ -38,6 +39,7 @@ import { fieldRelease, fieldShot } from './release.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
+import { slide } from './soldier-slide.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
@@ -67,13 +69,7 @@ function soldierStep(s: Soldier, dt: number): void {
   s.shotT += dt;
   const walk = ORDER_RULES[s.order.kind].walk;
   if (!walk) uGuard(s, dt);
-  const zi = aim(s);
-  const moving = (walk || uHeading(s)) && !!s.path && s.pi < s.path.length;
-  if (zi >= 0 && !inRange(s, zi)) closeIn(s, zi);
-  else if (zi >= 0) shoot(s, dt, zi);
-  else if (bldAttackStep(s, dt, acquireR(s))) s.stuck = 0;
-  else if (moving) followPath(s, dt);
-  else stand(s);
+  const moving = orders(s, dt, walk);
   const ox = s.x;
   const oz = s.z;
   pushApart(s, dt);
@@ -128,6 +124,10 @@ function chase(s: Soldier): number {
     return -1;
   }
   s.tid = o.target as ZombieId;
+  if (!allowed(s, i)) {
+    s.path = null;
+    return -1;
+  }
   const clear = inRange(s, i) && (s.def.melee || zShotClear(s.x, s.z, i));
   if (clear) return i;
   // in range without a clear line (trees, cliffs): walks closer until the shot is free
@@ -147,6 +147,7 @@ function pickTarget(s: Soldier): number {
     if (i < 0) s.tid = -1;
     else if (
       targetable(i) &&
+      allowed(s, i) &&
       reaches(s, i, acquireR(s)) &&
       (s.def.melee ? meleeOpen(s, i) : s.cd > 0 || zShotClear(s.x, s.z, i))
     )
@@ -158,15 +159,22 @@ function pickTarget(s: Soldier): number {
   s.tzi = zi;
   return zi;
 }
+function allowed(s: Soldier, i: number): boolean {
+  return (
+    s.def.key !== 'mortar' ||
+    (hypot(s.x - Z.x[i], s.z - Z.z[i]) >= MORTAR.min + ZT[Z.type[i]].rad && (!s.ai || fireSafe(s.f, Z.x[i], Z.z[i])))
+  );
+}
 /** A shooter's new target with a clear line. AI-run shooters focus fire; the player's keep the nearest (they micro by
  *  hand). */
 function shotPick(s: Soldier): number {
   SHOT[SHOT_X] = s.x;
   SHOT[SHOT_Z] = s.z;
   SHOT[SHOT_RANGE] = acquireR(s);
-  SHOT[SHOT_MIN] = 0;
-  zFocus(s.ai && !s.def.hero);
-  return zNearestClear(-1, -2, s.f);
+  SHOT[SHOT_MIN] = s.def.key === 'mortar' ? MORTAR.min : 0;
+  zFocus(s.ai, !!s.def.hero);
+  const i = zNearestClear(-1, -2, s.f);
+  return i >= 0 && allowed(s, i) ? i : -1;
 }
 function shoot(s: Soldier, dt: number, zi: number): void {
   const want = Math.atan2(Z.x[zi] - s.x, Z.z[zi] - s.z);
@@ -276,24 +284,16 @@ function pushApart(s: Soldier, dt: number): void {
   solMoved(s.slot);
 }
 
-/** Moves by (mx, mz) with sliding collision; never ends inside a blocked cell. */
-function slide(s: Soldier): void {
-  SLIDE[0] = s.x;
-  SLIDE[1] = s.z;
-  SLIDE[4] = SOLDIER.rad;
-  const ally = isAlly(HUMAN, s.f);
-  slideBody(ally);
-  const nx = SLIDE[0];
-  const nz = SLIDE[1];
-  if (bodyBlocked(nx, nz, ally)) {
-    const c = cellIdx(nx, nz);
-    const f = c >= 0 ? nearestFree(c) : -1;
-    if (f >= 0) {
-      s.x = cellX(f);
-      s.z = cellZ(f);
-      return;
-    }
-  }
-  s.x = nx;
-  s.z = nz;
+function orders(s: Soldier, dt: number, walk: boolean): boolean {
+  const siege = (s.def.key === 'mortar' || (s.def.key === 'firebearer' && s.ai)) && s.order.kind !== 'target';
+  const engaged = siege && bldAttackStep(s, dt, acquireR(s));
+  const zi = engaged ? -1 : aim(s);
+  const moving = (walk || uHeading(s)) && !!s.path && s.pi < s.path.length;
+  if (engaged) s.stuck = 0;
+  else if (zi >= 0 && !inRange(s, zi)) closeIn(s, zi);
+  else if (zi >= 0) shoot(s, dt, zi);
+  else if (!siege && bldAttackStep(s, dt, acquireR(s))) s.stuck = 0;
+  else if (moving) followPath(s, dt);
+  else stand(s);
+  return moving;
 }

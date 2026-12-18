@@ -4,8 +4,10 @@
 
 import { nestDoor } from '../boss/boss-lair.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { nearPost } from '../buildings/outposts.ts';
 import { NESTS, TROOPS } from '../data/horde-buildings.ts';
 import { MUTATIONS } from '../data/mutations.ts';
+import { WITCH } from '../data/siege.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -21,6 +23,21 @@ const hasPool = (n: Building): boolean =>
     (b) => b.alive && b.done && b.f === H && b.def.key === 'pool' && Math.hypot(b.x - n.x, b.z - n.z) <= n.def.terr + 3,
   );
 
+/** Attach one caster behind a departing squad. A pit has first claim on local bodies. */
+function escort(n: Building, k: number, t: number, keep: number): void {
+  const sq = slots[n.id];
+  const h = horde();
+  if (!sq || !h || G.diff < 1.5 || k < WITCH.from || nearPost(n, 'pit')) return;
+  const s = G.siege;
+  if (s.boughtWave !== k) {
+    s.boughtWave = k;
+    s.bought = 0;
+  }
+  if (s.bought >= (G.diff >= 2.2 ? WITCH.max : 1) || wallet(H).essence < keep + WITCH.price) return;
+  wallet(H).essence -= WITCH.price;
+  s.bought++;
+  G.spawnQ.push({ side: h.picks[0] ?? 0, type: ZTYPE.walker, t: t + 0.2, elite: ZRANK.witch, wave: k, at: n.id, sq });
+}
 /** One roll, with rams taking a share of the walkers only. */
 function buy(nest: Building, pool: boolean, wave: number, t: number, keep: number): boolean {
   const u = SR.ai();
@@ -53,7 +70,10 @@ function buyRounds(k: number, keep: number): void {
   for (let round = 0; round < TROOPS.max; round++) {
     if (round % TROOPS.group === 0) slots.length = 0;
     const t = G.time + (round / TROOPS.max) * TROOPS.spread;
-    for (let n = 0; n < nests.length; n++) if (!buy(nests[n], pools[n], k, t, keep)) return;
+    for (let n = 0; n < nests.length; n++) {
+      if (!buy(nests[n], pools[n], k, t, keep)) return;
+      if ((round + 1) % TROOPS.group === 0 || round === TROOPS.max - 1) escort(nests[n], k, t, keep);
+    }
   }
 }
 

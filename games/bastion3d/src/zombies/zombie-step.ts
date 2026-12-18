@@ -16,17 +16,19 @@ import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../wo
 import { zombieSlope } from '../world/slope-speed.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { engageFather } from './father.ts';
-import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
+import { GUARD, guardLeash, nearestSoldier } from './guard.ts';
 import { marchNest } from './nest-march.ts';
 import { ramContact, rankBurst } from './rank-burst.ts';
 import { spit } from './spitter.ts';
 import { HOLD, SQUADS } from './squads.ts';
 import { slowSpeed } from './status.ts';
+import { dormantStep, rethink } from './wake-step.ts';
+import { casting } from './witch.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { zKill } from './zombie-damage.ts';
 import { zombieMove } from './zombie-move.ts';
 import { ZRANK_SPD, zBldPow, zPow, zWalkK } from './zombie-power.ts';
-import { distToCell, Z, ZS, ZSTATE, zWake } from './zombies.ts';
+import { distToCell, Z, ZS, ZSTATE } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
 const { attack: ATTACK, idle: IDLE, move: MOVE } = ANIM;
@@ -68,27 +70,6 @@ function stepStart(dt: number): void {
   ZS.byType.fill(0);
   spdK = zWalkK();
 }
-/** Next think of zombie i in base × [1, 2), base by state, hashed from (i, step) rather than drawn from a stream.
- *  No double crosses a call (a returned draw or a passed base): V8 boxes those when it doesn't inline, ~5 KB a step. */
-function rethink(i: number, dormant: boolean): void {
-  const base = dormant ? ZOMBIE.think : ZOMBIE.retarget;
-  const h = Math.imul((i + 1) ^ Math.imul(G.step, 0x9e3779b1), 0x85ebca6b);
-  Z.think[i] = base + base * (((h ^ (h >>> 13)) >>> 0) / 4294967296);
-}
-/** Dormant: count down a staggered alarm, else now and then check for the flow field or soldiers nearby. */
-function dormantStep(i: number, dt: number): void {
-  Z.mt[i] += dt;
-  if (Z.wakeT[i] > 0) {
-    Z.wakeT[i] -= dt;
-    if (Z.wakeT[i] <= 0) zWake(i, !Z.camp[i]);
-    return;
-  }
-  Z.think[i] -= dt;
-  if (Z.think[i] > 0) return;
-  rethink(i, true);
-  const c = cellIdx(Z.x[i], Z.z[i]);
-  if ((!Z.camp[i] && c >= 0 && fDist[c] < ZOMBIE.wakeFlow) || soldierNear(i)) zWake(i);
-}
 // one call site of move (a stunned zombie goes through walk / move too): a second makes V8 less likely to inline it
 function activeStep(i: number, dt: number, T: ZombieType): void {
   ST.fill(0);
@@ -101,6 +82,18 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
   if (stunned) steer.idle = true;
   else seek(i, dt, T);
   if (Z.burn[i] > 0 && !stunned) zPanic(i, ST);
+  if (Z.rank[i] === ZRANK.witch) {
+    if (!stunned && casting(i, dt)) return;
+    holdBack();
+  }
+  resolveAttack(i, dt, T, stunned);
+}
+function holdBack(): void {
+  if (steer.atkB || steer.atkU) steer.idle = true;
+  steer.atkB = null;
+  steer.atkU = null;
+}
+function resolveAttack(i: number, dt: number, T: ZombieType, stunned: boolean): void {
   if (steer.atkB && Z.rank[i] === ZRANK.spitter) {
     steer.atkB = null;
     steer.idle = true;

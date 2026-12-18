@@ -32,9 +32,9 @@ test('build tabs omit empty categories and favorites reject malformed saves', ()
   expect(validFavorites(['wall', 'wall'])).toBe(false);
 });
 
-test('packCard: five barracks units use two rows, non-training start at slot 0', () => {
+test('packCard: six barracks units use two rows, non-training start at slot 0', () => {
   const train = BDEF.barracks.trains.map((k) => cmd(k));
-  expect(train).toHaveLength(5);
+  expect(train).toHaveLength(6);
   const barracks = packCard(train, [false, null, cmd('demolish')]);
   expect(barracks.map((c) => c?.act)).toEqual([
     'ranger',
@@ -42,7 +42,7 @@ test('packCard: five barracks units use two rows, non-training start at slot 0',
     'guardsman',
     'firebearer',
     'priest',
-    undefined,
+    'mortar',
     undefined,
     undefined,
     'demolish',

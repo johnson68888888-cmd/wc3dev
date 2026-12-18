@@ -5,10 +5,12 @@
 
 import { hypot } from '@wc3dev/core';
 import { BLD, type Building, footprint } from '../buildings/buildings.ts';
+import { fedNest, nearPost, watched } from '../buildings/outposts.ts';
 import { buildCheck } from '../buildings/tech.ts';
 import { HORDE_RAISE, RAISE_IN } from '../data/ai.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { NESTS, RAISE } from '../data/horde-buildings.ts';
+import { OUTPOST } from '../data/siege.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -109,6 +111,18 @@ function perNest(
   }
 }
 
+function support(key: 'pit' | 'totem'): BrainAction {
+  return {
+    base: () => HORDE_RAISE.pool.base,
+    cons: () => HORDE_RAISE.pool.cons,
+    gather: (c, act) => perNest(c, act, key, (n) => wantsPost(n, key) && !nearPost(n, key)),
+    run: (id) => raiseBy(id, key, RAISE.spikeR, true),
+  };
+}
+function wantsPost(n: Building, key: 'pit' | 'totem'): boolean {
+  if (key === 'totem') return watched(n, foeSol(n.x, n.z, OUTPOST.watch, H) >= 0);
+  return fedNest(n);
+}
 const spike: BrainAction = {
   base: () => HORDE_RAISE.spike.base,
   cons: () => HORDE_RAISE.spike.cons,
@@ -161,4 +175,4 @@ const root: BrainAction = {
 };
 
 /** The horde brain's building actions (ai/horde.ts). They wait while a wave is being planned. */
-export const RAISE_ACTS: readonly BrainAction[] = [spike, pool, lane, root];
+export const RAISE_ACTS: readonly BrainAction[] = [spike, pool, lane, root, support('totem'), support('pit')];

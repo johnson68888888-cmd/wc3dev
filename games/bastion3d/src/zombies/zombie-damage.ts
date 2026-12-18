@@ -4,12 +4,14 @@
 import { mutationTake } from '../ai/horde-economy.ts';
 import { bossDied } from '../boss/boss-state.ts';
 import { fatherEnraged, inHell } from '../boss/hell.ts';
+import { casualty, warded } from '../buildings/outposts.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
 import { HELL_FATHER } from '../data/father.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
 import { SHOTS } from '../data/shots.ts';
+import { OUTPOST } from '../data/siege.ts';
 import { ARMOR_K } from '../data/units.ts';
-import { type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { lootRoll } from '../gear/loot.ts';
 import { eliteDied, guardDied, killExtras } from '../meta/rewards.ts';
 import { runDealt, runKill } from '../meta/run-stats.ts';
@@ -47,7 +49,8 @@ export function zDamage(
   const type = Z.type[i];
   const dmg =
     raw *
-    dmgMul(atk, Z.rank[i] === ZRANK.spitter ? 'light' : ZT[type].armorType) *
+    (warded(Z.f[i], Z.x[i], Z.z[i]) ? OUTPOST.ward : 1) *
+    dmgMul(atk, Z.rank[i] === ZRANK.spitter || Z.rank[i] === ZRANK.witch ? 'light' : ZT[type].armorType) *
     (spell ? 1 : Z_TAKE[type]) *
     mutationTake(Z.f[i], atk === 'pierce', fire);
   const before = Z.hp[i];
@@ -61,7 +64,7 @@ export function zDamage(
       EV.emit(E.fatherFury, Z.x[i], 0, Z.z[i]);
     return false;
   }
-  zKill(i);
+  zKill(i, fire);
   return true;
 }
 
@@ -117,11 +120,12 @@ export function zDamageArea(
   zEach(x, z, r + MAX_RAD, areaVisit);
   return area.k;
 }
-export function zKill(i: number): void {
+export function zKill(i: number, fire = false): void {
   EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
   Z.state[i] = ZSTATE.dying;
   Z.mode[i] = ANIM.die;
   Z.mt[i] = Z.hp[i] = 0;
+  if (Z.type[i] !== ZTYPE.boss && casualty(Z.x[i], Z.z[i], fire || Z.burn[i] > 0)) Z.mt[i] = ZOMBIE.corpseT + 1;
   runKill();
   const camp = Z.camp[i];
   const rank = Z.rank[i];

@@ -16,6 +16,7 @@ import { WAVE } from '../data/awakening.ts';
 import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } from '../data/damage.ts';
 import { FATHER, verseAt } from '../data/father.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { WITCH } from '../data/siege.ts';
 import { GARRISON, RANKS } from '../data/units.ts';
 import { SPITTER, type ZombieType, ZRANK, ZT } from '../data/zombies.ts';
 import { hasPowerSplash } from '../gear/upgrade.ts';
@@ -146,17 +147,18 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
 /** Zombie i's columns: its hit and pace as night, rank and slows change them. */
 export function zombieCombat(i: number): Combat {
   const acid = Z.rank[i] === ZRANK.spitter;
-  const t: ZombieType = acid
-    ? { ...ZT[Z.type[i]], ...SPITTER, atkType: 'magic', armorType: 'light', bdmg: 0 }
-    : ZT[Z.type[i]];
+  const witch = Z.rank[i] === ZRANK.witch;
+  const t = enemyType(i, witch, acid);
   const asleep = Z.state[i] === ZSTATE.dormant;
   const attack = zAtkBreakdown(i);
   const building = t.bdmg * zBldPow(i);
-  const extra = acid
-    ? ['只攻击士兵和英雄，可越墙']
-    : building !== attack.final
-      ? [`对建筑攻击 ${Math.round(building)}`]
-      : [];
+  const extra = witch
+    ? ['每 8 秒复活 6 米内至多 3 具尸体，每波上限 30']
+    : acid
+      ? ['只攻击士兵和英雄，可越墙']
+      : building !== attack.final
+        ? [`对建筑攻击 ${Math.round(building)}`]
+        : [];
   const rows: StatRow[] = [{ label: '攻速', value: `${t.atk}s` }, row('移速', zSpdBreakdown(i), F_SPD)];
   const father = Z.rank[i] === ZRANK.father;
   if (acid) rows.push({ label: '射程', value: `${SPITTER.range} 米` });
@@ -243,4 +245,12 @@ export function garrisonLines(b: Building): string[] {
     `驻军用自己的武器射击，射程 +${GARRISON.shotRange}`,
     '着火时自动撤出',
   ];
+}
+
+function enemyType(i: number, witch: boolean, acid: boolean): ZombieType {
+  return witch
+    ? { ...ZT[Z.type[i]], ...WITCH, armorType: 'light' }
+    : acid
+      ? { ...ZT[Z.type[i]], ...SPITTER, atkType: 'magic', armorType: 'light', bdmg: 0 }
+      : ZT[Z.type[i]];
 }

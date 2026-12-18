@@ -8,6 +8,8 @@ const soldiers = ['ranger', 'sniper', 'guardsman', 'firebearer'];
 const index = (id) => Number(id.slice(0, 2));
 const type = (i) => ZT[[12, 16].includes(i) ? 1 : [13, 17, 18, 19].includes(i) ? 2 : 0];
 export function tempo(id) {
+  if (id === 'witch') return { rate: 1.5, walk: ZT[0].stride / 1.5, span: ZT[0].stride / 1.12 };
+  if (id === 'mortar') return { rate: 3.2, walk: SOLDIER.stride / 3, span: SOLDIER.stride / 1.08 };
   if (id === 'priest') {
     const d = UDEF.priest;
     return { rate: d.rate, walk: SOLDIER.stride / d.spd, span: SOLDIER.stride / d.sc };
@@ -23,6 +25,8 @@ export function tempo(id) {
 }
 // Contact fraction, toe clearance, stance width, left foot lead and reach at contact.
 const steps = {
+  mortar: [0.56, 0.135, 0.097, 0.12, 0.085],
+  witch: [0.57, 0.09, 0.06, 0.095, 0.041],
   priest: [0.52, 0.122, 0.051, 0.074, 0.066],
   breaker: [0.61, 0.09, 0.142, 0.09, 0.16],
   spitter: [0.54, 0.103, 0.067, 0.08, 0.062],

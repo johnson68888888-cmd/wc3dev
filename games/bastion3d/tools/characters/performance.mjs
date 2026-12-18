@@ -14,6 +14,7 @@ import { motionKeys, sampleMotion } from '../../src/zombies/zombie-attack-pose.t
 import { digits, ease, sides } from './anatomy.mjs';
 import { footwork, tempo } from './footwork.mjs';
 import { lament } from './lament.mjs';
+import { ritual } from './ritual.mjs';
 import { direct } from './takes.mjs';
 
 const tau = 2 * Math.PI;
@@ -256,33 +257,16 @@ function collapse(i, u, rest) {
   p.headX += 0.17 * buckle - 0.24 * bell(u, 0.48, 0.65, 0.77);
   return articulate(p, i, 2, u);
 }
+
 export function performanceFor(id, bank) {
-  const i = { priest: 0, breaker: 13, spitter: 10 }[id] ?? Number(id.slice(0, 2));
+  const i = { mortar: 0, witch: 0, priest: 0, breaker: 13, spitter: 10 }[id] ?? Number(id.slice(0, 2));
   const actor = id === 'spitter' ? Z_TRACKS[9] : i === 19 ? lament : Z_TRACKS[i - 10];
   const { rate, walk } = tempo(id);
   const idle = actor ? motionKeys(actor.rest, actor.idle) : null;
   const attack = actor ? motionKeys(actor.rest, actor.attack) : null;
   const rest = () => (actor ? { ...actor.rest } : living(i, 0, false));
   const pose = (p, mode, u) => {
-    if (id === 'priest') {
-      const cast = mode === 1 ? bell(u, 0.18, 0.55, 0.94) : 0;
-      const rise = mode === 1 ? bell(u, 0.03, 0.33, 0.58) : 0;
-      Object.assign(p, {
-        lean: 0.025 + 0.12 * cast,
-        twist: -0.08 + 0.27 * rise - 0.31 * cast,
-        armR: -0.16 - 0.66 * rise - 1.03 * cast,
-        armRz: -0.22,
-        armRy: 0,
-        armL: -0.21 - 0.85 * cast,
-        armLz: 0.25 + 0.46 * rise,
-        elbowR: -0.28 - 0.68 * rise,
-        elbowL: -0.42 - 0.34 * cast,
-        wpnX: 0.43 + 0.78 * rise + 1.64 * cast,
-        wpnY: 0,
-        wpnZ: 0.22,
-        wpnRecoil: 0,
-      });
-    }
+    ritual(id, p, mode, u);
     const frame = mode === 2 ? collapse(i, u, p) : articulate(p, i, mode, u);
     if (bank) direct(bank, id, frame, mode, u);
     return mode === 2 ? frame : footwork(id, mode, u, frame);

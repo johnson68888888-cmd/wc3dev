@@ -92,7 +92,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 88: equipment automation settings, no dawn decrees or decree income.
 // 89: free hero choice, new lumber and altar opening, no crafting orders.
 // 90: rolling income, spending and refunds used by city planning.
-export const SAVE_VERSION = 92;
+// 93: siege support history and necromancer casting clock.
+export const SAVE_VERSION = 93;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

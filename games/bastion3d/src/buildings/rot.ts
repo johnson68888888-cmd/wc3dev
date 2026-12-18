@@ -14,6 +14,7 @@ import { G } from '../sim/game-state.ts';
 import { cellIdx, gFire, gFireWords, gRotBlock, HALF, LAYOUT, N, terrData } from '../world/grid.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { BLD, type Building, bDestroy } from './buildings.ts';
+import { warded } from './outposts.ts';
 
 /** [f]: 1 when faction f's ground spreads. */
 const SPREADS = Uint8Array.from({ length: FACTION_COUNT }, (_, f) => +(FACTIONS[f].terr === 'spread'));
@@ -120,7 +121,8 @@ function heal(t: number): void {
   for (let i = 0; i < Z.n; i++) {
     const f = Z.f[i];
     if (SPREADS[f] === 0 || Z.state[i] === ZSTATE.dying || Z.hp[i] >= Z.mhp[i]) continue;
-    if (holds(terrData, cellIdx(Z.x[i], Z.z[i]), f)) Z.hp[i] = Math.min(Z.mhp[i], Z.hp[i] + ROT.heal * Z.mhp[i] * t);
+    if (holds(terrData, cellIdx(Z.x[i], Z.z[i]), f))
+      Z.hp[i] = Math.min(Z.mhp[i], Z.hp[i] + ROT.heal * Z.mhp[i] * t * (warded(f, Z.x[i], Z.z[i]) ? 2 : 1));
   }
 }
 

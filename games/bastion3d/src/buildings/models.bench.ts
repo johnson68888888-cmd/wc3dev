@@ -79,9 +79,9 @@ const BUILDS: Record<string, Build> = {
 /** Output of the unoptimised build (vertex totals and checksums); an optimisation must keep them. Includes the
  * first pack's extra zombie variants, gate and frost tower. Sums use the stable CI Node runtime. */
 const EXPECT: Record<string, Built> = {
-  crowd: { verts: 63023, sum: 3828612672 },
+  crowd: { verts: 67952, sum: 973118677 },
   boss: { verts: 37622, sum: 2467578898 },
-  buildings: { verts: 127464, sum: 3263589721 },
+  buildings: { verts: 129038, sum: 2838254601 },
 };
 
 const median = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1];

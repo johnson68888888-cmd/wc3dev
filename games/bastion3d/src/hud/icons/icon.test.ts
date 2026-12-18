@@ -68,10 +68,15 @@ function render(p: IconProps): VNode[] {
 it('maps every live model to its own static bust in both portrait sheets', () => {
   const tiles = Object.keys(PORTRAITS).map((model) => artOf(Object.hasOwn(UDEF, model) ? model : `foe:${model}`));
   for (const res of ['sheet', 'hd'] as const) {
-    const sheet = tiles[0]?.[res];
-    expect(sheet).toBeTruthy();
-    expect(tiles.every((tile) => tile?.[res] === sheet)).toBe(true);
-    expect(new Set(tiles.map((tile) => `${tile?.row}/${tile?.col}`)).size).toBe(tiles.length);
+    const base = artOf('ranger')?.[res];
+    const siege = artOf('totem')?.[res];
+    expect(base).toBeTruthy();
+    expect(siege).toBeTruthy();
+    expect(siege).not.toBe(base);
+    Object.keys(PORTRAITS).forEach((model, i) => {
+      expect(tiles[i]?.[res]).toBe(model === 'witch' || model === 'mortar' ? siege : base);
+    });
+    expect(new Set(tiles.map((t) => `${t?.[res]}/${t?.row}/${t?.col}`)).size).toBe(tiles.length);
   }
 });
 

@@ -1,5 +1,9 @@
 // Rest-space landmarks per selected image. X is the character's left, Y up, Z forward.
 export const triangles = {
+  mortar: 8900,
+  cannon: 2390,
+  witch: 4940,
+  staff: 950,
   priest: 8910,
   E9: 2440,
   breaker: 6440,
@@ -30,6 +34,8 @@ export const triangles = {
 };
 export const figures = {
   // filename, actor height, shoulder X, elbow X, palm X/Y/Z, torso Z, leg spacing, attached props
+  mortar: ['mortar', 1.83, 0.161, 0.213, 0.25, 0.51, 0.05, 0, 0.104, 'cannon'],
+  witch: ['witch', 2, 0.122, 0.184, 0.235, 0.51, 0.022, 0, 0.096, 'staff'],
   priest: ['priest', 1.85, 0.124, 0.209, 0.252, 0.515, 0.088, 0.01, 0.1, 'E9'],
   breaker: ['breaker', 2.3, 0.2, 0.286, 0.323, 0.4, 0.055, 0.005, 0.15],
   spitter: ['spitter', 1.82, 0.138, 0.227, 0.277, 0.49, 0.044, -0.01, 0.093],
@@ -49,10 +55,13 @@ export const figures = {
   '19C': ['horde-hero', 2.24, 0.155, 0.205, 0.228, 0.43, 0.083, 0.063, 0.106],
   '09B': ['frost-wyrm'],
 };
-export const sizeFor = (id) => (id.startsWith('E') ? 768 : id === '09B' || triangles[id] > 10000 ? 2048 : 1536);
+export const sizeFor = (id) =>
+  id.startsWith('E') || id === 'staff' || id === 'cannon' ? 768 : id === '09B' || triangles[id] > 10000 ? 2048 : 1536;
 export const ornaments = { '16C': 'E7', '17B': 'E8' };
 export const props = {
   // part, uniform scale, translation, rotation XYZ (quarter turns), source centre Y
+  staff: [6, 2.04, [-0.225, 0.88, 0.055], [0, 0, 0], 0.4],
+  cannon: [6, 1.16, [-0.24, 0.86, 0.16], [0, 0, 0], 0.43],
   E9: [6, 1.82, [-0.24, 0.8, 0.035], [0, 0, 0], 0.405],
   E1B: [6, 0.79, [-0.24, 0.65, 0.097], [1, 0, 0], 0.155],
   E2A: [6, 1.26, [-0.24, 0.462, 0.076], [0, 1, -1], 0.132],

@@ -43,7 +43,7 @@ test('one key per build slot and per trainable soldier', () => {
     ';',
     "'",
   ]);
-  expect(BDEF.barracks.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X', 'G', 'Y', 'Shift+Y']);
+  expect(BDEF.barracks.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X', 'G', 'Y', 'Shift+Y', 'Shift+G']);
   expect(BDEF.altar.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X', 'G', 'Y']);
 });
 

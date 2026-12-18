@@ -8,6 +8,8 @@ export const REASON = {
   queueFull: '队列已满',
   popCap: '人口不足，请建造民居',
   heroOne: '英雄只能有一位',
+  needKeep: '需要二级主城（要塞）',
+  needNest: '需要 12 米内的成形尸巢，每巢同类限一座',
   cantTrain: '无法训练',
   cantCancel: '无法取消',
   gateWalls: '请选择三段同向完好石墙的中间一段',

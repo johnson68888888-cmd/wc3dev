@@ -3,6 +3,8 @@
 import { hypot } from '@wc3dev/core';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { FACTIONS } from '../data/factions.ts';
+import { BLD_MATERIAL } from '../data/material.ts';
+import { MORTAR } from '../data/siege.ts';
 import { canHit, HUMAN, isAlly } from '../sim/faction.ts';
 import { SOL } from './units.ts';
 
@@ -24,16 +26,31 @@ export function edgeDist(b: Building, x: number, z: number): number {
 /** The player's side only knows the enemy buildings it has scouted (b.seen); other factions know them all. */
 const known = (f: number, b: Building): boolean => b.seen || !isAlly(HUMAN, f);
 
+/** AI avoids igniting friendly wood, even if a zombie wanders close to it between shots. */
+export function fireSafe(f: number, x: number, z: number): boolean {
+  for (const b of BLD)
+    if (b.alive && isAlly(f, b.f) && BLD_MATERIAL[b.def.key] === 'wood' && edgeDist(b, x, z) <= MORTAR.clearance)
+      return false;
+  return true;
+}
+function priority(b: Building): number {
+  const key = b.def.key;
+  return key === 'spike' ? 4 : key === 'totem' ? 3 : key === 'pit' ? 2 : key === 'nest' || key === 'hive' ? 1 : 0;
+}
 /** Id of the nearest building faction f may attack within r of (x, z) (to its edge), or -1. */
-export function foeBld(x: number, z: number, r: number, f: number): number {
+export function foeBld(x: number, z: number, r: number, f: number, siege = false, ai = false): number {
   let best = -1;
+  let rank = -1;
   let bd = r;
   for (let g = 0; g < OF.length; g++) {
     if (!canHit(f, g)) continue;
     for (const id of OF[g] as number[]) {
       const b = BLD[id] as Building;
       const d = edgeDist(b, x, z);
-      if (d <= bd && known(f, b)) {
+      if (d > r || !eligible(f, b, siege, ai, d)) continue;
+      const p = ai ? priority(b) : 0;
+      if (better(p, rank, d, bd)) {
+        rank = p;
         bd = d;
         best = id;
       }
@@ -57,3 +74,9 @@ export function foeSol(x: number, z: number, r: number, f: number): number {
   }
   return best;
 }
+
+function eligible(f: number, b: Building, siege: boolean, ai: boolean, d: number): boolean {
+  return known(f, b) && (!siege || (d >= MORTAR.min && (!ai || fireSafe(f, b.x, b.z))));
+}
+
+const better = (p: number, rank: number, d: number, bd: number): boolean => p > rank || (p === rank && d <= bd);

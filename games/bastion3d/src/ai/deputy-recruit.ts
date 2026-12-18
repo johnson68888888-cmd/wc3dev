@@ -69,6 +69,27 @@ const heroReserve = () =>
   (heroPilot().on || (playerDeputy().level === 3 && !G.hero.summoned)) && !heroUnit() ? UDEF.hero.pop : 0;
 const idle = (b: Building) => b.def.key === 'barracks' && available(b);
 
+/** Buy a small sortie detachment only once the keep is finished. */
+function fieldMortars(): number {
+  let n = 0;
+  for (const s of SOL) if (s.alive && s.f === HUMAN && s.def.key === 'mortar') n++;
+  return n;
+}
+function buyMortar(budget: Cost | undefined, gold: number, wood: number, room: number): boolean {
+  return room >= UDEF.mortar.pop && enough(budget, UDEF.mortar, gold, wood) && wantsMortar();
+}
+const usesArtillery = () => playerDeputy().style === 'army' || G.diff >= 2.2;
+function wantsMortar(): boolean {
+  if (!usesArtillery()) return false;
+  let ready = false;
+  let n = 0;
+  for (const b of BLD) {
+    if (!b.alive || b.f !== HUMAN) continue;
+    if (b.done && b.def.key === 'cc' && b.lv >= 2) ready = true;
+    for (const key of b.queue) if (key === 'mortar') n++;
+  }
+  return ready && n + fieldMortars() < (playerDeputy().style === 'army' ? 3 : 2);
+}
 /** L3 places a single order. L4 spends its purse across idle barracks, with emergency city funding as before. */
 export function recruit(): boolean {
   const d = playerDeputy();
@@ -83,7 +104,7 @@ export function recruit(): boolean {
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
     if (!idle(b)) continue;
-    const unit = preferred(budget, style.recruit);
+    const unit = selectRecruit(budget, gold, wood, room - reserve, style.recruit);
     const u = UDEF[unit];
     if (!roomFor(room, reserve, u.pop, cap, !!budget)) break;
     const purse = budget && payer(budget, u);
@@ -98,4 +119,14 @@ export function recruit(): boolean {
     room -= u.pop;
   }
   return queued;
+}
+
+function selectRecruit(
+  budget: Cost | undefined,
+  gold: number,
+  wood: number,
+  room: number,
+  kind: Parameters<typeof preferred>[1],
+) {
+  return buyMortar(budget, gold, wood, room) ? 'mortar' : preferred(budget, kind);
 }

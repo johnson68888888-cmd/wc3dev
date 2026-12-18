@@ -114,7 +114,8 @@ function pose(id, [x, y, z], arm) {
   let w = 0;
   if (arm < 0) return [[px, py, pz], 11, 11, 0];
   if (y < 0.559) {
-    const drape = (['priest', '01A', '02C', '11A', '17B', '19C'].includes(id) && z < depth - 0.05) || a < 0.019;
+    const drape =
+      (['priest', 'witch', 'mortar', '01A', '02C', '11A', '17B', '19C'].includes(id) && z < depth - 0.05) || a < 0.019;
     let thigh = ease((0.559 - y) / 0.15) * ease((a + 0.003) / 0.065);
     if (drape) thigh *= 0.25 + 0.75 * ease((0.372 - y) / 0.18);
     const narrow = big ? 0.205 : 0.105;

@@ -264,6 +264,8 @@ function checkRotations(count: number, value: (i: number, k: number) => number):
 }
 
 test.each([
+  ['mortar', 12500],
+  ['witch', 6000],
   ['priest', 11500],
   ['breaker', 6500],
   ['spitter', 6000],

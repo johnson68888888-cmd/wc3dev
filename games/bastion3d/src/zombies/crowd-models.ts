@@ -120,7 +120,7 @@ export const ZGEO: {
   lo2: THREE.BufferGeometry;
   lo3: THREE.BufferGeometry;
 }[][] = [
-  [walkerA, walkerB, walkerLeader, walkerBloat, walkerRam, walkerA],
+  [walkerA, walkerB, walkerLeader, walkerBloat, walkerRam, walkerA, walkerA],
   [runnerB, runnerElite],
   [fattyB, fattyLeader, fattyChampion, fattyB],
 ].map((vs) =>

@@ -39,6 +39,8 @@ export function heroTaken(def: UnitDef): boolean {
 export function trainCheck(b: Building | undefined, key: string): string {
   const def: UnitDef | undefined = UDEF[key as UnitKey];
   if (!def || !b?.alive || !b.done || !b.def.trains?.includes(def.key)) return why('cantTrain');
+  if (key === 'mortar' && !BLD.some((k) => k.f === b.f && k.alive && k.done && k.def.key === 'cc' && k.lv >= 2))
+    return why('needKeep');
   if (researchAt(b.id)) return why('techBusy');
   const need = reqMissing(b.f, def);
   if (need) return need;

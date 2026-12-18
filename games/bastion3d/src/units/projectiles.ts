@@ -19,7 +19,7 @@ import { shotCellBlocked } from '../world/vision.ts';
 import { noiseAt } from '../zombies/noise.ts';
 import { zDamage, zDamageArea, zDodges } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
-import { firePotBurst } from './firebearer.ts';
+import { firePotBurst, mortarBurst } from './firebearer.ts';
 import { flightHeight, flightProgress } from './flight.ts';
 import { foeLand, foeTrack } from './proj-foe.ts';
 import {
@@ -150,8 +150,12 @@ function explode(i: number, x: number, z: number, splash: number): boolean {
   const pot = s?.id === P.oid[i] && s.def.key === 'firebearer';
   const slow =
     P.own[i] === PERCH_SOURCE.frost ? SHOTS.frostSpeed : P.own[i] === PERCH_SOURCE.winter ? SHOTS.winterSpeed : 0;
-  zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i], pot, slow);
-  if (P.tk[i] !== TK.zombie) foeLand(i);
+  zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i], pot || !!P.ember[i], slow);
+  if (P.tk[i] !== TK.zombie && (!P.ember[i] || P.t[i] >= 1)) foeLand(i);
+  if (P.ember[i]) {
+    mortarBurst(x, z);
+    return true;
+  }
   if (pot) firePotBurst(x, z);
   return pot;
 }

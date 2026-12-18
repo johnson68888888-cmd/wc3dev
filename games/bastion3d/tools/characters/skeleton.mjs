@@ -116,7 +116,7 @@ export function skin(doc, buf, scene, node, prim, id, data, bank) {
     for (const [key, sec, sample] of performanceFor(id, bank))
       animation(doc, access, bones, key, sec, (u) => (key === 'Die' ? sample(u) : plant(sample(u))));
   }
-  if (['priest', 'breaker', 'spitter'].includes(id)) {
+  if (['priest', 'breaker', 'spitter', 'mortar', 'witch'].includes(id)) {
     while (bones.size < 65) add(`Pad${bones.size}`, 'Root', [0, 0, 0]);
   }
   rig.setInverseBindMatrices(access('MAT4', new Float32Array(inv)));

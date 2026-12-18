@@ -2,7 +2,9 @@
 import { withKeys } from '@wc3dev/core';
 import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
+import { THROWER } from './firebearer.ts';
 import { PRIEST } from './priest.ts';
+import { CREW } from './siege.ts';
 import { VITALS, type Vitals } from './vitals.ts';
 export interface UnitDef extends Vitals {
   key: UnitKey;
@@ -218,24 +220,8 @@ const TABLE = {
     taunt: 6,
     armor: 4,
   },
-  firebearer: {
-    name: '纵火兵',
-    atkType: 'magic',
-    armorType: 'light',
-    gold: 60,
-    wood: 30,
-    pop: 1,
-    hp: 110,
-    range: 9,
-    sight: 13,
-    dmg: 6,
-    rate: 2.4,
-    spd: 3.5,
-    bt: 8,
-    tint: [1.15, 0.95, 0.85],
-    sc: 1,
-    flee: 0.3,
-  },
+  mortar: CREW,
+  firebearer: THROWER,
 } as const satisfies Record<string, Omit<UnitDef, 'key' | keyof Vitals>>;
 export type UnitKey = keyof typeof TABLE;
 const V: Record<UnitKey, Vitals> = VITALS;

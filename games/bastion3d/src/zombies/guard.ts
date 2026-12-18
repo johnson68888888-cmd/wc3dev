@@ -2,9 +2,10 @@
 // camp, else walk home and sleep. Every scan takes the zombie's index, not x / z / range: doubles passed to a call
 // are boxed when V8 does not inline it, and these run for hundreds of zombies a step.
 import { hypot } from '@wc3dev/core';
+import { runnerTarget } from '../buildings/outposts.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
-import { SPITTER, ZOMBIE, ZRANK } from '../data/zombies.ts';
+import { SPITTER, ZOMBIE, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G, zombieSee } from '../sim/game-state.ts';
@@ -98,6 +99,13 @@ export function soldierNear(i: number): boolean {
 /** Index in SOL of the nearest living soldier within ZOMBIE.solRange × zombieSee() of zombie i (lowest index on a
  *  tie), or -1. */
 export function nearestSoldier(i: number): number {
+  if (Z.type[i] === ZTYPE.runner) {
+    const target = runnerTarget(SOL, Z.f[i], Z.x[i], Z.z[i]);
+    if (target >= 0) return target;
+  }
+  return nearbySoldier(i);
+}
+function nearbySoldier(i: number): number {
   const x = Z.x[i];
   const z = Z.z[i];
   SQ[0] = x;

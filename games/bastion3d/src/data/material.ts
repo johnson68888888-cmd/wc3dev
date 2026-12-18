@@ -27,6 +27,8 @@ export const BLD_MATERIAL = {
   well: 'stone',
   hive: 'flesh',
   nest: 'flesh',
+  totem: 'flesh',
+  pit: 'flesh',
   spike: 'flesh',
   pool: 'flesh',
 } as const satisfies Record<BuildingKey, Material>;

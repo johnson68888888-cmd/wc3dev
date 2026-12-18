@@ -6,13 +6,13 @@ export const ZVAR_COMMON = [2, 1, 1] as const;
 /** Variant of each type per Z.rank (data/zombies.ts ZRANK: none, elite, champion, leader, bloat, ram); -1
  *  or absent: a common one. */
 export const ZVAR_RANK: readonly (readonly number[])[] = [
-  [-1, -1, -1, 2, 3, 4, -1, -1, 5],
+  [-1, -1, -1, 2, 3, 4, -1, -1, 5, 6],
   [-1, 1, -1, -1],
   [-1, -1, 2, 1, -1, -1, -1, 3],
 ];
 
 export const CROWD_LOOKS = [
-  ['walker', 'coat', 'leader', 'bloat', 'ram', 'spitter'],
+  ['walker', 'coat', 'leader', 'bloat', 'ram', 'spitter', 'witch'],
   ['runner', 'elite'],
   ['fat', 'leader', 'champion', 'breaker'],
 ] as const;

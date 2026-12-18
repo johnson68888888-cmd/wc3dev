@@ -54,6 +54,8 @@ export const BUILDING_SURFACES = {
   brazier: ['brass', 'fire'],
   hive: ['shell', 'heart'],
   nest: ['tissue', 'throat'],
+  totem: ['shell', 'none'],
+  pit: ['tissue', 'none'],
   spike: ['shell', 'none'],
   pool: ['tissue', 'acid'],
 } as const satisfies Record<StudyKey, readonly [string, string]>;
@@ -95,6 +97,8 @@ export const STUDY_CAMP = [
   ['hive', 0.5, 14.5],
   ['nest', -6, 14],
   ['pool', 6.5, 14.5],
+  ['totem', 14.5, 14.5],
+  ['pit', 19.5, 14.5],
   ['spike', 10.5, 14.5],
 ] as const satisfies readonly (readonly [BuildingKey, number, number])[];
 
@@ -165,6 +169,8 @@ export const STUDY_CAMERAS: Partial<Record<BuildingKey, readonly [number, number
   gate: [8.9, -0.42],
   frost: [13.3, -0.78],
   tower: [10.8, -0.68],
+  totem: [8.2, -0.15],
+  pit: [7, 0.15],
   spike: [7.8, -0.15],
   lookout: [11.7, -0.86],
   house: [10, -0.47],

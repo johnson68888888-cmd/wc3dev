@@ -45,7 +45,7 @@ function muster(a: ArmyState): void {
       a.squad.push(-1);
     }
     a.ids[i] = s.id;
-    a.squad[i] = emptiest(a);
+    a.squad[i] = s.def.key === 'mortar' ? A.sortie : emptiest(a);
     sizes[a.squad[i]]++;
   }
 }

@@ -53,6 +53,7 @@ const P_COLS = {
   splash: F,
   scale: F,
   /** 1: drawn as a round rock (catapult stone) instead of an arrow */
+  ember: Uint8Array,
   rock: Uint8Array,
   /** SOL slot and id for kill credit, or -1 for towers and PERCH_SOURCE for soldiers on a perch. */
   own: Int32Array,
@@ -79,6 +80,7 @@ export interface ProjOpts {
   arc?: number;
   splash?: number;
   scale?: number;
+  ember?: boolean;
   rock?: boolean;
   sound?: boolean;
   /** loudness: multiplies ZOMBIE.noiseR (1 when absent); a silent shot (`sound: false`) makes none */
@@ -142,6 +144,7 @@ export function launch(
   P.crit[i] = crit ? 1 : 0;
   P.splash[i] = o.splash ?? 0;
   P.scale[i] = scale;
+  P.ember[i] = o.ember ? 1 : 0;
   P.rock[i] = o.rock ? 1 : 0;
   P.own[i] = own;
   P.oid[i] = own >= 0 ? SOL[own].id : 0;

@@ -54,6 +54,7 @@ const HM = heroMats({
   guard: { pose: guardPose, piv: GUARD_RIG.piv },
 });
 const solCrowds: Record<CrowdKey, Crowd> = {
+  mortar: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
   priest: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
@@ -64,6 +65,7 @@ export const loadSoldierModels = (): Promise<void> => loadSoldierFigures(solCrow
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
 const STYLE_BY_KEY: Record<UnitKey, number> = {
+  mortar: SOL_STYLE.rifle,
   priest: SOL_STYLE.priest,
   ranger: SOL_STYLE.crossbow,
   sniper: SOL_STYLE.rifle,
@@ -271,10 +273,7 @@ function crowdDraw(
   cr.add();
 }
 function barHeight(s: Soldier): number {
-  const key = s.def.key;
-  return key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking'
-    ? GLB_HEROES[key].perSc * s.def.sc + 0.49
-    : UNIT_VIEW.barY;
+  return s.def.hero ? GLB_HEROES[s.def.key as keyof typeof GLB_HEROES].perSc * s.def.sc + 0.49 : UNIT_VIEW.barY;
 }
 function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean): void {
   const recoil = updateBlend(s, dt, lag);

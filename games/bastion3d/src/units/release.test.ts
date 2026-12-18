@@ -7,7 +7,7 @@ import { ZOMBIE } from '../data/zombies.ts';
 import { mountProp, shapeClips } from '../heroes/clip-motion.ts';
 import { loadTestRig } from './rig-fixture.ts';
 
-test.each(['ranger', 'sniper', 'firebearer'] as const)(
+test.each(['ranger', 'sniper', 'firebearer', 'mortar'] as const)(
   '%s release follows the rigid accessory at the strike key',
   async (key) => {
     const { scene, animations } = await loadTestRig(key === 'ranger' ? 'ranger-unit' : key);
@@ -23,6 +23,17 @@ test.each(['ranger', 'sniper', 'firebearer'] as const)(
     const points: Vector3[] = [];
     for (let i = 0; i < part.count; i++) if (part.getX(i) === 6) points.push(mesh.getVertexPosition(i, new Vector3()));
     const box = new Box3().setFromPoints(points);
+    // The mortar is pitched upwards. Sample the muzzle ring along its bind-pose axis.
+    if (key === 'mortar') {
+      const rim: Vector3[] = [];
+      const pos = mesh.geometry.attributes.position;
+      for (let i = 0; i < part.count; i++)
+        if (part.getX(i) === 6 && pos.getY(i) >= 1.507) rim.push(mesh.getVertexPosition(i, new Vector3()));
+      expect(rim.length).toBeGreaterThan(20);
+      const p = box.setFromPoints(rim).getCenter(new Vector3());
+      expect(p.distanceTo(new Vector3(...RELEASE_POINTS.mortar))).toBeLessThan(0.003);
+      return;
+    }
     const end = box.max.z;
     if (key !== 'firebearer') box.setFromPoints(points.filter((p) => p.z >= end - 0.03));
     const p = box.getCenter(new Vector3());

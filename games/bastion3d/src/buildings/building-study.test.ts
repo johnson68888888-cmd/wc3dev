@@ -36,6 +36,8 @@ const triangles = {
   brazier: 5000,
   hive: 86000,
   nest: 49000,
+  totem: 20000,
+  pit: 15000,
   spike: 18500,
   pool: 26000,
 } as const satisfies Record<BuildingKey, number>;

@@ -8,3 +8,22 @@ export const FIRE_POT = {
   r: R,
   shot: { spd: 12, scale: 1.6, arc: 3, noise: 1.2, rock: true, splash: R },
 } as const;
+
+export const THROWER = {
+  name: '纵火兵',
+  atkType: 'magic',
+  armorType: 'light',
+  gold: 60,
+  wood: 30,
+  pop: 1,
+  hp: 110,
+  range: 9,
+  sight: 13,
+  dmg: 6,
+  rate: 2.4,
+  spd: 3.5,
+  bt: 8,
+  tint: [1.15, 0.95, 0.85],
+  sc: 1,
+  flee: 0.3,
+} as const;

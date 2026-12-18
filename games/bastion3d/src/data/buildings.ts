@@ -207,7 +207,7 @@ const TABLE = {
     bt: 12,
     terr: 12,
     h: 3.62,
-    trains: ['ranger', 'sniper', 'guardsman', 'firebearer', 'priest'],
+    trains: ['ranger', 'sniper', 'guardsman', 'firebearer', 'priest', 'mortar'],
   },
   altar: {
     name: '英雄祭坛',
@@ -253,6 +253,8 @@ const TABLE = {
   },
   hive: { ...HORDE_TABLE.hive, h: 3.77 },
   nest: { ...HORDE_TABLE.nest, h: 2.44 },
+  totem: HORDE_TABLE.totem,
+  pit: HORDE_TABLE.pit,
   spike: { ...HORDE_TABLE.spike, h: 2.7 },
   pool: { ...HORDE_TABLE.pool, h: 2.23 },
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;

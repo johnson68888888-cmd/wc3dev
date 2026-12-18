@@ -9,6 +9,7 @@ import { foeModel } from '../data/crowd-variants.ts';
 import { FATHER } from '../data/father.ts';
 import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
+import { WITCH } from '../data/siege.ts';
 import { RANKS, type UnitDef } from '../data/units.ts';
 import { SPITTER, ZRANK, ZT } from '../data/zombies.ts';
 import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../input/selection.ts';
@@ -257,6 +258,7 @@ function zombieName(i: number): string {
   const e = ELITE[r];
   if (e) return r === ZRANK.champion ? e.name : `${e.name}${t}`;
   if (r === ZRANK.father) return FATHER.name;
+  if (r === ZRANK.witch) return WITCH.name;
   if (r === ZRANK.spitter) return SPITTER.name;
   if (r === ZRANK.breaker) return BREAKER.name;
   if (r === ZRANK.bloat) return BLOAT.name;

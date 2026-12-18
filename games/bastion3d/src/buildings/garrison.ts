@@ -4,11 +4,13 @@
 import { rearm } from '@wc3dev/core';
 import { garrisonPerch } from '../data/garrison-slots.ts';
 import { SHOTS } from '../data/shots.ts';
+import { MORTAR } from '../data/siege.ts';
 import { GARRISON, SOLDIER, UDEF, type UnitKey } from '../data/units.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { legionDmg, legionRate, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { sight } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { fireSafe } from '../units/foe-target.ts';
 import { PERCH_SOURCE } from '../units/proj-store.ts';
 import { fireProj } from '../units/projectiles.ts';
 import { releaseAt } from '../units/release.ts';
@@ -124,9 +126,9 @@ function garrisonFire(b: Building, dt: number): void {
     SHOT[SHOT_X] = b.x;
     SHOT[SHOT_Z] = b.z;
     SHOT[SHOT_RANGE] = (d.range + GARRISON.shotRange) * sh;
-    SHOT[SHOT_MIN] = 0;
+    SHOT[SHOT_MIN] = d.key === 'mortar' ? MORTAR.min : 0;
     const zi = zNearestClear(-1, b.id, b.f);
-    if (zi < 0) {
+    if (zi < 0 || (d.key === 'mortar' && b.ai && !fireSafe(b.f, Z.x[zi], Z.z[zi]))) {
       b.garCd[i] = SHOTS.idleScan;
       continue;
     }
@@ -149,10 +151,20 @@ function garrisonFire(b: Building, dt: number): void {
       zi,
       d.dmg * legionDmg() * techDmgMul(),
       d.atkType,
-      d.key === 'sniper' ? perchSniper : d.key === 'ranger' ? SOLDIER.rangerShot : SHOTS.arrow,
+      perchShot(d.key),
       d.key === 'sniper' || d.key === 'firebearer' ? PERCH_SOURCE[d.key] : PERCH_SOURCE.arrow,
       false,
       b.f,
     );
   }
+}
+
+function perchShot(key: UnitKey) {
+  return key === 'mortar'
+    ? MORTAR.shot
+    : key === 'sniper'
+      ? perchSniper
+      : key === 'ranger'
+        ? SOLDIER.rangerShot
+        : SHOTS.arrow;
 }
