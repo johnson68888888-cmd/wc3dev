@@ -172,7 +172,7 @@ function shotPick(s: Soldier): number {
   SHOT[SHOT_Z] = s.z;
   SHOT[SHOT_RANGE] = acquireR(s);
   SHOT[SHOT_MIN] = s.def.key === 'mortar' ? MORTAR.min : 0;
-  zFocus(s.ai, !!s.def.hero);
+  zFocus(s.ai, !!s.def.hero, s.def.key === 'sniper');
   const i = zNearestClear(-1, -2, s.f);
   return i >= 0 && allowed(s, i) ? i : -1;
 }

@@ -26,7 +26,7 @@ import { tryBreaker } from './breaker.ts';
 import { trySpitter } from './spitter.ts';
 import { WAVE_HOOK } from './squads.ts';
 import { computeSideCells, spawnable } from './wave-sides.ts';
-import { makeWitch } from './witch.ts';
+import { hardEscort, makeWitch } from './witch.ts';
 import { makeElite, waveHp, zEmpower } from './zombie-power.ts';
 import { MAXZ, Z, ZSTATE, zSpawn } from './zombies.ts';
 
@@ -166,7 +166,9 @@ function startWave(k: number): void {
   const plan = WAVE_HOOK.plan(k, final);
   const sides = plan ?? fixedSides(k, final);
   const spread = final ? W.spread.final : W.spread.base + k * W.spread.perWave;
+  const begin = G.spawnQ.length;
   queueWave(k, total, plan ? null : sides, spread);
+  hardEscort(k, begin);
   const from = G.spawnQ.length;
   queueElites(k, plan ? WAVE_HOOK.mains() : sides, spread);
   if (plan) WAVE_HOOK.seal(from);

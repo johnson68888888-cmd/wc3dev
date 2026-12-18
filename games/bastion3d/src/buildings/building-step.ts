@@ -14,6 +14,7 @@ import { fireAtBld, fireAtSol } from '../units/proj-foe.ts';
 import { PERCH_SOURCE } from '../units/proj-store.ts';
 import { fireProj, type ProjOpts } from '../units/projectiles.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from '../units/shot-los.ts';
+import { zFocus } from '../units/z-nearest.ts';
 import { FLOW } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
 import { bldDmg, bldRange, bldRate, bldSplash, towerExtra } from './bld-mods.ts';
@@ -75,6 +76,7 @@ function weaponStep(b: Building, dt: number): void {
   SHOT[SHOT_Z] = b.z;
   SHOT[SHOT_RANGE] = range;
   SHOT[SHOT_MIN] = st.minRange ?? 0;
+  zFocus(true, true);
   const zi = zNearestClear(-1, b.id, b.f);
   if (zi < 0) {
     b.cd = foeShot(b, range, dmg, atk) ? rearm(b.cd, bldRate(b), dt) : SHOTS.idleScan;

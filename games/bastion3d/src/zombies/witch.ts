@@ -51,3 +51,14 @@ export function casting(i: number, dt: number): boolean {
   Z.mt[i] += dt;
   return true;
 }
+
+/** Hard has no nest economy. Promote one queued walker without changing squad counts or RNG draws. */
+export function hardEscort(k: number, begin: number): void {
+  if (G.diff !== 1.5 || k < W.from) return;
+  for (let i = begin; i < G.spawnQ.length; i++) {
+    const q = G.spawnQ[i];
+    if (q.type !== ZTYPE.walker || q.elite || q.at !== undefined) continue;
+    q.elite = ZRANK.witch;
+    return;
+  }
+}

@@ -13,11 +13,15 @@ export const NQ_Z = 1;
 export const NQ_RANGE = 2;
 /** CAN_HIT row of the faction asking (an integer, so a plain module variable stays unboxed). */
 let askRow = hitRow(HUMAN);
-/** 1: the next zNearestScan ranks by focus (fewest seconds of health per damage per second) instead of distance. */
-let focus = 0;
-/** Sets how the next zNearestScan ranks: by distance (0) or focus (1); the scan resets it to distance. */
-export function zFocus(on: boolean, hero = false): void {
-  focus = on ? (hero ? 2 : 1) : 0;
+// Only marksmen, heroes and towers divert from the front line to intercept a breaker.
+let focus = false;
+let intercept = false;
+let hunt = false;
+/** Priorities apply only to the next scan. A hero or tower still uses distance for ordinary targets. */
+export function zFocus(on: boolean, byDistance = false, sniper = false): void {
+  focus = on && !byDistance;
+  intercept = on && (byDistance || sniper);
+  hunt = on;
 }
 /** Sets the faction the next zNearestScan asks for. */
 export function zAskFor(f: number): void {
@@ -66,7 +70,7 @@ export function zNearestScan(
     const d = Math.sqrt(hd2[k] as number) - ZT[Z.type[i]].rad;
     if (d > range) continue;
     const t = ZT[Z.type[i]];
-    const near = focus === 1 ? (Z.hp[i] * t.atk) / t.dmg + d * ARMY.focusNear : d;
+    const near = focus ? (Z.hp[i] * t.atk) / t.dmg + d * ARMY.focusNear : d;
     const s = score(i, near);
     // the filter runs only for a candidate that beats the best so far: at most one ray per zombie per scan
     if (s < bd && (reach === null || reach(i)) && (ok === null || ok(i))) {
@@ -74,14 +78,14 @@ export function zNearestScan(
       best = i;
     }
   }
-  focus = 0;
+  focus = intercept = hunt = false;
   return best;
 }
 
 function score(i: number, near: number): number {
-  return focus && Z.rank[i] === ZRANK.breaker
+  return intercept && Z.rank[i] === ZRANK.breaker
     ? -2
-    : focus && Z.rank[i] === ZRANK.witch
+    : hunt && Z.rank[i] === ZRANK.witch
       ? -1
       : Z.state[i] === ZSTATE.dormant
         ? near * ZOMBIE.dormantFar + ZOMBIE.dormantAdd

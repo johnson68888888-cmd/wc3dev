@@ -27,13 +27,13 @@ const hasPool = (n: Building): boolean =>
 function escort(n: Building, k: number, t: number, keep: number): void {
   const sq = slots[n.id];
   const h = horde();
-  if (!sq || !h || G.diff < 1.5 || k < WITCH.from || nearPost(n, 'pit')) return;
+  if (!sq || !h || G.diff < 2.2 || k < WITCH.from || nearPost(n, 'pit')) return;
   const s = G.siege;
   if (s.boughtWave !== k) {
     s.boughtWave = k;
     s.bought = 0;
   }
-  if (s.bought >= (G.diff >= 2.2 ? WITCH.max : 1) || wallet(H).essence < keep + WITCH.price) return;
+  if (s.bought >= WITCH.max || wallet(H).essence < keep + WITCH.price) return;
   wallet(H).essence -= WITCH.price;
   s.bought++;
   G.spawnQ.push({ side: h.picks[0] ?? 0, type: ZTYPE.walker, t: t + 0.2, elite: ZRANK.witch, wave: k, at: n.id, sq });
