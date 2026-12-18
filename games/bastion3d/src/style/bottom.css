@@ -55,6 +55,16 @@
 #hud:has(#streak-badge) #msglog {
   top: 144px;
 }
+/* When .top-right stacks deputy + controls into two rows (< 1550px HUD width), push right-side overlays below both. */
+@container hud (width < 1550px) {
+  #hud:has(.deputy-bar) #msglog,
+  #hud:has(.deputy-bar) #streak-badge {
+    top: 112px;
+  }
+  #hud:has(.deputy-bar):has(#streak-badge) #msglog {
+    top: 192px;
+  }
+}
 .ml {
   color: var(--bone);
 }
