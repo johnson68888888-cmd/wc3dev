@@ -1,6 +1,8 @@
 // Game Launcher start screen (left sidebar nav + right stage + persistent launch bar).
 import { signal } from '@preact/signals';
+import { interceptKeys } from '@wc3dev/input';
 import type { JSX } from 'preact';
+import { useEffect } from 'preact/hooks';
 import { bootStage, launchLoadNewest, launchStartGame } from '../app/engine-bridge.ts';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { customRuleCount, estMatchMinutes } from '../data/rules.ts';
@@ -130,7 +132,7 @@ function Sidebar(): JSX.Element {
       </div>
 
       <nav class="ltabs" aria-label="登录器导航">
-        {TABS.map((t) => {
+        {TABS.map((t, i) => {
           const badge = navBadge(t.key);
           return (
             <button
@@ -139,6 +141,7 @@ function Sidebar(): JSX.Element {
               class="ltab bev"
               data-tab={t.key}
               aria-pressed={pressed(tab.value === t.key)}
+              {...tipHandlers(tipOf(t.label, String(i + 1), () => [t.sub]))}
               onClick={() => {
                 tab.value = t.key;
               }}
@@ -241,7 +244,21 @@ function StageBody(): JSX.Element {
   }
 }
 
+function launcherKey(e: KeyboardEvent): boolean {
+  if (!menuOpen.value || gameMenu.value !== '' || starting.value) return false;
+  if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return false;
+  const el = e.target as HTMLElement | null;
+  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable))
+    return false;
+  const idx = e.code.startsWith('Digit') ? Number(e.code.slice(5)) - 1 : -1;
+  const pick = TABS[idx];
+  if (!pick) return false;
+  tab.value = pick.key;
+  return true;
+}
+
 export function Menu(): JSX.Element {
+  useEffect(() => interceptKeys(launcherKey), []);
   const cur = TABS.find((t) => t.key === tab.value) ?? TABS[0];
   const stageText = bootStage.value;
   return (
