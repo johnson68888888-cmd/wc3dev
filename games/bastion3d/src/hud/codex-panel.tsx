@@ -19,7 +19,12 @@ export function CodexPanel(): JSX.Element {
       <header class="lcard-head">
         <Icon name="stat:sight" />
         <h3>{siege ? '攻城图鉴' : '装备图鉴'}</h3>
-        <button type="button" onClick={() => setSiege(!siege)}>
+        <button
+          type="button"
+          class="bev codex-toggle"
+          onClick={() => setSiege(!siege)}
+          {...tipHandlers(tipOf(siege ? '切回装备图鉴' : '查看攻城与城防图鉴'))}
+        >
           {siege ? '装备' : '攻城'}
         </button>
         <span class="lcard-sub num">{siege ? '' : `${got}/${all}`}</span>

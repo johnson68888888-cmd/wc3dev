@@ -117,6 +117,10 @@
   gap: 9px;
 }
 .codex {
+  & .codex-toggle {
+    padding: 2px 9px;
+    font-size: 12px;
+  }
   & .page {
     display: grid;
     gap: 4px;
