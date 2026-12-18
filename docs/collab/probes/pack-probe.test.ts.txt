@@ -1,0 +1,142 @@
+// TEMP probe (copy to games/bastion3d/src/dev/pack-probe.test.ts, delete before commit): headless whole games for content pack acceptance.
+// SEEDS=1,2 DIFFS=2,3 PMODE=l4|idle INJECT=1 npx vitest run src/dev/pack-probe.test.ts --silent=false
+import { test } from 'vitest';
+import { BLD } from '../buildings/buildings.ts';
+import { upgradeCheck } from '../buildings/upgrade.ts';
+import { ZRANK } from '../data/zombies.ts';
+import { loadGame, saveGame } from '../save/save.ts';
+import { stateHash } from '../save/state-hash.ts';
+import { command } from '../sim/commands.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { newGame } from '../sim/game.ts';
+import { G, wallet } from '../sim/game-state.ts';
+import { SIM_HZ, simStep } from '../sim/sim.ts';
+import { SOL } from '../units/units.ts';
+import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { findSpot } from './test-fixtures.ts';
+
+const seeds = (process.env.SEEDS ?? '1,2,3,4').split(',').map(Number);
+const diffs = (process.env.DIFFS ?? '1,2,3').split(',').map(Number);
+const mode = process.env.PMODE ?? 'l4';
+const style = process.env.STYLE ?? 'balanced';
+const inject = process.env.INJECT === '1';
+const LIMIT = Number(process.env.LIMIT ?? 2400);
+const R = ZRANK as Record<string, number>;
+
+function injectStep(t: number): string {
+  if (t < 300 || t % 30) return '';
+  const w = wallet(HUMAN);
+  w.gold = Math.max(w.gold, 2000);
+  w.wood = Math.max(w.wood, 2000);
+  const notes: string[] = [];
+  let gates = BLD.filter((b) => b.alive && b.f === HUMAN && b.def.key === 'gate').length;
+  for (const b of BLD) {
+    if (gates >= 3) break;
+    if (!b.alive || b.f !== HUMAN || b.def.key !== 'swall' || upgradeCheck(b)) continue;
+    if (command({ t: 'upgrade', id: b.id }) === '') gates++;
+  }
+  const has = (k: string) => BLD.some((b) => b.alive && b.done && b.f === HUMAN && b.def.key === k);
+  if (!BLD.some((b) => b.alive && b.f === HUMAN && b.def.key === 'frost')) {
+    try {
+      const r = command({ t: 'build', key: 'frost', x: findSpot('frost', 8)[0], z: findSpot('frost', 8)[1] });
+      if (r) notes.push(`frost:${r}`);
+    } catch (e) {
+      notes.push(`frost:${(e as Error).message}`);
+    }
+  }
+  if (has('altar')) {
+    const br = BLD.find((b) => b.alive && b.done && b.f === HUMAN && b.def.key === 'barracks');
+    const priests = SOL.filter((s) => s.alive && s.f === HUMAN && s.def.key === 'priest').length;
+    if (br && priests < 6) {
+      const r = command({ t: 'train', id: br.id, unit: 'priest' });
+      if (r) notes.push(`priest:${r}`);
+    }
+  }
+  return notes.join(' ');
+}
+
+test('pack probe', () => {
+  const rows = [];
+  const notes = new Map<string, number>();
+  for (const d of diffs)
+    for (const seed of seeds) {
+      newGame(d, seed);
+      if (mode === 'l4') console.log('deputy', JSON.stringify(command({ t: 'deputy', level: 4, style: style as 'balanced' })), mode);
+      const solAlive = new Set<number>();
+      const bldAlive = new Set<number>();
+      const brk = new Set<number>();
+      const spt = new Set<number>();
+      const priests = new Set<number>();
+      let brkPeak = 0, brkOver = 0;
+      let solLost = 0, bldLost = 0, sptPeak = 0, maxMs = 0, gateLost = 0, gateHit = 0;
+      let t = 0;
+      let mid = '';
+      let midSave: ReturnType<typeof saveGame> | undefined;
+      const t0 = performance.now();
+      for (; t < LIMIT && !G.over; t++) {
+        if (inject) {
+          const n = injectStep(t);
+          for (const k of n.split(' ').filter(Boolean)) notes.set(k, (notes.get(k) ?? 0) + 1);
+        }
+        if (!inject && t === 600 && seed === seeds[0]) midSave = saveGame();
+        for (let k = 0; k < SIM_HZ; k++) {
+          const s0 = performance.now();
+          simStep(1 / SIM_HZ);
+          maxMs = Math.max(maxMs, performance.now() - s0);
+        }
+        if (t === 660 && seed === seeds[0]) mid = stateHash();
+        if (process.env.DBG && t % 25 === 0) console.log(t, G.wave, BLD.filter((b) => b.alive).map((b) => b.def.key + (b.done ? '' : '*')).join(','));
+        let live = 0;
+        let bl = 0;
+        let all = 0;
+        for (let i = 0; i < Z.n; i++) {
+          const up = Z.state[i] !== ZSTATE.dying;
+          if (up) all++;
+          if (Z.rank[i] === R.breaker) {
+            brk.add(Z.id[i]);
+            if (up) bl++;
+          } else if (Z.rank[i] === R.spitter) {
+            spt.add(Z.id[i]);
+            if (up) live++;
+          }
+        }
+        sptPeak = Math.max(sptPeak, live);
+        brkPeak = Math.max(brkPeak, bl);
+        if (bl > Math.max(1, Math.ceil(all * 0.01)) && bl > 1) brkOver++;
+        for (const s of SOL) {
+          if (s.f !== HUMAN || s.def.hero) continue;
+          if (s.alive) {
+            solAlive.add(s.id);
+            if (s.def.key === 'priest') priests.add(s.id);
+          } else if (solAlive.delete(s.id)) solLost++;
+        }
+        for (const b of BLD) {
+          if (b.f !== HUMAN) continue;
+          if (b.def.key === 'gate' && b.alive && b.done && b.hp < b.def.hp) gateHit++;
+          if (b.alive) bldAlive.add(b.id);
+          else if (bldAlive.delete(b.id)) {
+            bldLost++;
+            if (b.def.key === 'gate') gateLost++;
+          }
+        }
+      }
+      if (G.over) console.log('over', d, seed, t, JSON.stringify(G.out), BLD.filter((b) => b.f === HUMAN && b.alive).length);
+      const wall = Math.round((performance.now() - t0) / 1000);
+      const alive = (k: string) => BLD.filter((b) => b.alive && b.f === HUMAN && b.def.key === k).length;
+      const ends = { end: G.over ? (G.won ? 'won' : 'lost') : 'timeout', wave: G.wave, gates: alive('gate'), frost: alive('frost') };
+      let replay = '';
+      if (midSave && mid) {
+        loadGame(midSave);
+        for (let k = 0; k < 61 * SIM_HZ; k++) simStep(1 / SIM_HZ);
+        replay = stateHash() === mid ? 'same' : 'DIFF';
+      }
+      rows.push({
+        d, seed, end: ends.end, wave: ends.wave, t,
+        solLost, bldLost, brk: brk.size, brkPeak, brkOver, spt: spt.size, sptPeak,
+        priests: priests.size, gates: ends.gates, gateHit, gateLost, frost: ends.frost,
+        maxMs: Math.round(maxMs), wall, replay,
+      });
+    }
+  console.table(rows);
+  if (notes.size) console.log('inject notes', Object.fromEntries(notes));
+}, 7_200_000);
