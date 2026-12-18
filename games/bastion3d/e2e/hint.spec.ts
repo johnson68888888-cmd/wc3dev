@@ -39,3 +39,19 @@ test('a night hint clears the full wave plaque, including its phase label', asyn
   expect(bubble.y).toBeGreaterThanOrEqual(wave.y + wave.height);
   expect(errors).toEqual([]);
 });
+
+test('boss health bar clears the wave plaque and toasts sit below the boss bar', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await ev(page, '__dbg.cheat("wave " + __dbg.G.rules.waves); __dbg.setSpeed(3);');
+  const boss = page.locator('#bossbar');
+  await expect(boss).toBeVisible({ timeout: 20_000 });
+  await ev(page, '__dbg.setSpeed(0);');
+  await frames(page);
+  const wave = await page.locator('#c-wave').boundingBox();
+  const bar = await boss.boundingBox();
+  const msgs = await page.locator('#msgs').boundingBox();
+  if (!(wave && bar && msgs)) throw new Error('missing wave, bossbar, or msgs');
+  expect(bar.y).toBeGreaterThanOrEqual(wave.y + wave.height);
+  expect(msgs.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  expect(errors).toEqual([]);
+});

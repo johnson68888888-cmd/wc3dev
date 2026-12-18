@@ -154,7 +154,7 @@
 #bossbar {
   left: 50%;
   transform: translateX(-50%);
-  top: 82px;
+  top: 162px;
   width: min(540px, 80vw);
   padding: 6px 14px 10px;
   border-radius: 8px;
