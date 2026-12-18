@@ -1,13 +1,13 @@
 // Building view: one model per live building, following sim state (construction, turret, fire, repairs).
 import { angDiff, lerpAngle } from '@wc3dev/core';
-import { jet, ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
+import { jet, ModelInstances, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { HORDE_ART } from '../data/horde-art.ts';
 import { BUILDING_FX, DAMAGE_FX } from '../data/view.ts';
-import { addFlame, type Flame, removeFlame } from '../fire/flames.ts';
+import { addFlame, removeFlame } from '../fire/flames.ts';
 import { hpPush } from '../fx/bars.ts';
 import { FX, fxDust, fxSparks, R } from '../fx/particles.ts';
 import { sel } from '../input/selection.ts';
@@ -24,23 +24,10 @@ import { BLD, type Building } from './buildings.ts';
 import { defensesBegin, defensesEnd, drawDefense } from './defense-view.ts';
 import { researchAt, researchProgress } from './research-state.ts';
 import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
-import { fortSite, type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
+import { type BuildingView, placePod, siteProp, waveFlags } from './site-props.ts';
+import { fortSite, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
 import { wallsView } from './wall-models.ts';
 
-interface BuildingView {
-  key: string;
-  group: THREE.Group;
-  batch: ModelInstances;
-  growing: boolean;
-  fall: number;
-  slot: ModelSlot;
-  top: THREE.Group | null;
-  topSlot: ModelSlot | null;
-  fire: Flame | null;
-  site: SiteView | null;
-  y: number;
-  placed: boolean;
-}
 const views = new Map<Building, BuildingView>();
 const parts = (key: string) => [key, modelParts(key)] as const;
 const models = new ModelInstances(new Map(MODEL_KEYS.filter((key) => !isHordeModel(key)).map(parts)), {
@@ -48,7 +35,10 @@ const models = new ModelInstances(new Map(MODEL_KEYS.filter((key) => !isHordeMod
   shadowLayer: SHADOW_LAYER,
 });
 // Living models also scale the shadow proxy as a cocoon grows or a building falls.
-const living = new ModelInstances(new Map(MODEL_KEYS.filter(isHordeModel).map(parts)), {
+const POD = '#growthPod';
+const livingParts = new Map(MODEL_KEYS.filter(isHordeModel).map(parts));
+livingParts.set(POD, [siteProp('growthPod', 1)]);
+const living = new ModelInstances(livingParts, {
   capacity: 16,
   shadowLayer: SHADOW_LAYER,
   floats: BUILDING_ASSETS ? [] : [HORDE_ART.growth],
@@ -70,6 +60,8 @@ function create(b: Building): BuildingView {
     batch,
     fall: HORDE_ART.collapse,
     growing: batch === living && !b.done,
+    pod: batch === living && !b.done ? living.add(POD) : null,
+    width: b.def.w,
     key,
     group: new THREE.Group(),
     slot: batch.add(key),
@@ -110,7 +102,8 @@ function swapModel(b: Building, v: BuildingView): void {
 function place(v: BuildingView): void {
   v.placed = true;
   v.group.updateMatrix();
-  v.batch.set(v.slot, v.site ? HIDDEN : v.group.matrix);
+  v.batch.set(v.slot, v.site || v.pod !== null ? HIDDEN : v.group.matrix);
+  placePod(v, G.time);
   if (!v.top || v.topSlot === null) return;
   v.top.updateMatrix();
   models.set(v.topSlot, v.site ? HIDDEN : _m.multiplyMatrices(v.group.matrix, v.top.matrix));
@@ -124,6 +117,7 @@ function scaleLiving(v: BuildingView, s: number): void {
 function drop(b: Building, v: BuildingView): void {
   scene.remove(v.group);
   release(v.group);
+  if (v.pod !== null) living.remove(v.pod);
   v.batch.remove(v.slot);
   if (v.topSlot !== null) models.remove(v.topSlot);
   if (v.site) siteGive(v.site);
@@ -165,10 +159,14 @@ function idle(b: Building, v: BuildingView): boolean {
   if (G.time - b.shotT < 1 / TURRET.recoilBack) return false;
   return v.top.position.y === TURRET.y && Math.abs(angDiff(v.top.rotation.y, b.aimYaw)) < TURRET.still;
 }
-/** A growing cocoon occupies the same slot as the adult. Completed nests vent even when otherwise idle. */
+/** Release the pod and reveal the reserved adult slot on the same tick. */
 function growOrVent(b: Building, v: BuildingView, dt: number): boolean {
   if (v.growing) {
     v.growing = !b.done;
+    if (b.done && v.pod !== null) {
+      living.remove(v.pod);
+      v.pod = null;
+    }
     scaleLiving(v, b.done ? 0 : cocoonScale(b.prog));
     if (v.growing) return true;
   }
@@ -196,6 +194,7 @@ function updateLayout(dt: number): void {
 }
 export function bView(dt: number): void {
   updateLayout(dt);
+  waveFlags(G.time);
   wallsView();
   defensesBegin();
   for (const b of BLD) {
@@ -274,7 +273,7 @@ function barBase(b: Building): number {
   const v = views.get(b);
   const g = v?.y ?? groundY(b.x, b.z);
   if (b.def.wall) return g + b.def.h;
-  if (!b.done && isHordeModel(b.def.key)) return g + b.def.h * cocoonScale(b.prog);
+  if (!b.done && isHordeModel(b.def.key)) return g + b.def.w * 0.68 * cocoonScale(b.prog);
   if (!b.done) return siteCut(modelTop(b.def.key), g, b.prog) + BUILDING_FX.site.above;
   const top = modelTop(modelKey(b));
   return g + (b.def.key === 'ballista' ? Math.max(top, TURRET.y + modelTop('ballistaTop')) : top);

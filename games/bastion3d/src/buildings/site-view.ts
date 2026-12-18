@@ -5,13 +5,13 @@ import * as THREE from 'three/webgpu';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { BUILDING_FX } from '../data/view.ts';
-import { M } from '../render/materials.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { modelParts, modelTop } from './building-models.ts';
 import type { Building } from './buildings.ts';
 import { researchAt } from './research-state.ts';
-import { isHordeModel, POLES, poleBox, SITE_KEYS, siteCut } from './site-logic.ts';
+import { isHordeModel, SITE_KEYS, siteCut, trestleHeight, trestleWidth } from './site-logic.ts';
+import { siteProp } from './site-props.ts';
 
 /** The base shell stands behind scaffolding until the shared research job ends or is cancelled. */
 export function fortSite(b: Building, v: { site: SiteView | null; y: number; placed: boolean }): boolean {
@@ -31,8 +31,14 @@ export function fortSite(b: Building, v: { site: SiteView | null; y: number; pla
 const LOOK = BUILDING_FX.site;
 /** Per-instance world height of the cut. */
 const CUT = 'siteCut';
-/** Model key of the scaffold poles (a unit box scaled per pole; no building key starts with '#'). */
-const POLE_KEY = '#pole';
+const FRAME = '#trestle';
+const scaffold = siteProp('trestle', 1);
+if (BUILDING_ASSETS) {
+  const geo = scaffold.geo;
+  geo.computeBoundingBox();
+  const size = geo.boundingBox?.getSize(new THREE.Vector3());
+  if (size) geo.scale(1 / size.x, 1 / size.y, 1 / size.z);
+}
 
 /** Faint neutral fresnel outline with slow scan lines, see-through: unlike the green / red placement ghost it reads
  *  as the plan of the finished building; one program for every site. */
@@ -56,46 +62,41 @@ function siteParts(key: BuildingKey) {
   return cutModel(parts, SHELL, CUT);
 }
 
-/** Every site instanced per (model, part): the solid parts below the cut, one shell above it, one pole batch for
+/** Every site instanced per (model, part): the solid parts below the cut, one shell above it, one frame batch for
  *  all scaffolds; all meshes exist from load, so warmUp compiles them. */
 const sites = new ModelInstances(
   new Map([
     ...SITE_KEYS.filter((key) => !isHordeModel(key)).map((k) => [k, siteParts(k)] as const),
-    [POLE_KEY, [{ geo: new THREE.BoxGeometry(), mat: M.wood }]],
+    [FRAME, [scaffold]],
   ]),
   { castShadow: false, floats: [CUT] },
 );
 scene.add(sites.group);
 const _m = new THREE.Matrix4();
-const _box = new Float32Array(6);
 
-/** One site: its model copy (cut per instance) and its scaffold poles. */
+/** One site: its model copy (cut per instance) and its scaffold. */
 export interface SiteView {
   key: BuildingKey;
   slot: ModelSlot;
-  poles: ModelSlot[];
+  frame: ModelSlot;
 }
 
 /** A site view for building `key`. */
 export function siteTake(key: BuildingKey): SiteView {
-  const poles: ModelSlot[] = [];
-  for (let i = 0; i < POLES; i++) poles.push(sites.add(POLE_KEY));
-  return { key, slot: sites.add(key), poles };
+  return { key, slot: sites.add(key), frame: sites.add(FRAME) };
 }
 /** Removes the site's copies. */
 export function siteGive(v: SiteView): void {
   sites.remove(v.slot);
-  for (let i = 0; i < POLES; i++) sites.remove(v.poles[i]);
+  sites.remove(v.frame);
 }
 /** Puts the site at (x, ground y, z) with the cut at `prog` (0..1) of the model's height. */
 export function siteSet(v: SiteView, x: number, y: number, z: number, prog: number): void {
   const cut = siteCut(modelTop(v.key), y, prog);
   sites.set(v.slot, _m.makeTranslation(x, y, z));
   sites.setFloat(v.slot, CUT, cut);
-  for (let i = 0; i < POLES; i++) {
-    const b = poleBox(v.key, i, y, cut, _box);
-    sites.set(v.poles[i], _m.makeScale(b[3], b[4], b[5]).setPosition(x + b[0], b[1], z + b[2]));
-  }
+  const span = trestleWidth(v.key);
+  sites.set(v.frame, _m.makeScale(span, trestleHeight(y, cut), span).setPosition(x, y, z));
 }
 /** After this frame's `siteSet` calls: refits culling bounds. */
 export function siteFrame(): void {

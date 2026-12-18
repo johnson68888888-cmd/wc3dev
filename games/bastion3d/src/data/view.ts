@@ -117,8 +117,7 @@ export const DAMAGE_FX = { douse: 0.45 } as const satisfies Record<string, numbe
 export const BUILDING_FX = {
   /** a site: the model shows below a cut rising to its top with progress, a faint neutral outline (rgb;
    *  brightness rim × fresnel + scan × scan lines of freq per m moving speed m/s; alpha × brightness) above it, and
-   *  wooden scaffolding: corner posts (pole m thick) on a square of span × width reaching above m over the cut, with
-   *  beams ringing the cut; dust rises meanwhile */
+   *  hollow scaffold around the footprint, rising above the cut with dust */
   site: {
     rgb: [0.8, 0.78, 0.7],
     rim: 0.55,
@@ -127,7 +126,6 @@ export const BUILDING_FX = {
     scanSpeed: 1.5,
     alpha: 0.3,
     span: 1.08,
-    pole: 0.12,
     above: 0.5,
   },
   siteDust: { rate: 6, spd: 0.6, size: 0.6 },

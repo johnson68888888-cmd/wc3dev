@@ -10,9 +10,9 @@ import { LAYER_ATTR } from '../render/tri-mat.ts';
 import { ALTAR_BRAZIER } from './altar-model.ts';
 import { studyModels } from './building-glb.ts';
 import { BRAZIER_FLAME, BRAZIER_POST, CC_BRAZIER, MODELS } from './building-recipes.ts';
-import { cocoon } from './horde-models.ts';
 import { DOCK_BRAZIER } from './saw-dock-models.ts';
 import { isHordeModel } from './site-logic.ts';
+import { gateFlags } from './site-props.ts';
 import { TOWER_BRAZIER } from './tower-model.ts';
 
 /** Kit palette: every material of M under its own name, plus the names the models use for a few of them (Kit's
@@ -28,8 +28,6 @@ const ORGANIC = {
   egg: M.pus,
   blood: M.gem,
   bubble: M.eye,
-  membrane: M.cloth,
-  cord: M.burlap,
 } satisfies Record<keyof typeof TISSUE, THREE.Material>;
 const TISSUE_LAYER = new Map(TISSUE_NAMES.map((k, i) => [ORGANIC[k], i]));
 /** A flame on a building (any level), model space m: size `s`, `lit` casts light. */
@@ -83,16 +81,14 @@ export function modelParts(key: string, build = MODELS[key]): ModelPart[] {
     const living = isHordeModel(key);
     const k = new Kit(living ? ORGANIC : PAL);
     build(k);
-    if (living) cocoon(k, key);
     parts = living
       ? mergeLayers(k.merged(), TISSUE_LAYER, HORDE_MAT, LAYER_ATTR)
       : mergeLayers(k.merged(), SURF_LAYER, SURF_MAT, LAYER_ATTR);
     MODEL_CACHE.set(key, parts);
   }
   if (key === 'gate' && !MODEL_CACHE.has('gatePennants')) {
-    const flags = modelParts('gatePennants', (k) => {
-      for (const x of [-1.13, 1.13]) k.banner({ p: [x, 2.09, 0], h: 0.75, w: 0.28, len: 0.38, ry: Math.PI * 0.78 });
-    });
+    const flags = gateFlags();
+    MODEL_CACHE.set('gatePennants', flags);
     parts = [...parts, ...flags];
     MODEL_CACHE.set(key, parts);
   }

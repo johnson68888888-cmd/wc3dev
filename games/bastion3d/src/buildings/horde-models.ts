@@ -2,7 +2,7 @@
 import { TAU } from '@wc3dev/core';
 import type { Kit } from '@wc3dev/kit';
 import { blobGeo, lumpy, tubeGeo, type Vec3 } from '@wc3dev/procgeo';
-import { HORDE_ART, type HordeKey, type TISSUE } from '../data/horde-art.ts';
+import type { HordeKey, TISSUE } from '../data/horde-art.ts';
 import { HORDE_TABLE } from '../data/horde-buildings.ts';
 
 type Skin = keyof typeof TISSUE;
@@ -237,29 +237,6 @@ function pool(k: Kit): void {
   }
 }
 
-/** A closed pleated sac, with dark cords tracing its seams. The shader switches both layers as one. */
-export function cocoon(k: Kit, key: HordeKey): void {
-  const { w, h } = HORDE_TABLE[key];
-  const r = w * 0.384;
-  const height = h * HORDE_ART.cocoonHeight;
-  const surface = (a: number, t: number): Vec3 => {
-    const f = sin(t) * (1 + 0.18 * cos(t) + 0.065 * cos(7 * a));
-    return polar(a + 0.31 * sin(t * 2), f * r, ((1 - cos(t)) * height) / 2);
-  };
-  k.put(
-    'membrane',
-    blobGeo((v) => v.set(...surface(Math.atan2(v.x, v.z), Math.acos(-v.y))), 28, 14),
-  );
-  for (let i = 0; i < 7; i++) {
-    const a = (i * TAU) / 7;
-    strand(
-      k,
-      'cord',
-      Array.from({ length: 10 }, (_, j) => surface(a, 0.16 + j * 0.31)),
-      r * 0.059,
-    );
-  }
-}
 export const HORDE_MODELS = {
   hive: (k: Kit) => mound(k, true),
   nest: (k: Kit) => mound(k, false),

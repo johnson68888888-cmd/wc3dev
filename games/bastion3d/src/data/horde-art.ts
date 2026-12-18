@@ -13,19 +13,15 @@ export const TISSUE = {
   egg: [0.32, 0.092, 0.075],
   blood: [0.105, 0.007, 0.018],
   bubble: [0.25, 0.023, 0.041],
-  membrane: [0.143, 0.025, 0.041],
-  cord: [0.126, 0.018, 0.034],
 } as const;
 export const TISSUE_NAMES = Object.keys(TISSUE) as (keyof typeof TISSUE)[];
 
 export const HORDE_ART = {
   growth: 'cocoonScale',
   bud: 0.28,
-  cocoonHeight: 0.89,
   vent: [0.18, 3.23, 0.12],
   pulse: 4.8,
   swell: 0.045,
-  rim: [0.245, 0.084, 0.066],
   breath: 1.65,
   expand: 0.029,
   boil: 4.3,

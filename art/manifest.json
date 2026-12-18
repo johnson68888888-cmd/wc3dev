@@ -2281,6 +2281,78 @@
       "gameBytes": 108988,
       "lodBytes": 0,
       "attachment": false
+    },
+    {
+      "name": "trestle",
+      "task": "01a2889c-9b61-72f2-b268-11d0e466e645",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "trestle.glb",
+        "bytes": 37520056,
+        "triangles": 4995862,
+        "path": "tripo/01a2889c-9b61-72f2-b268-11d0e466e645/trestle.glb"
+      },
+      "seconds": 421,
+      "game": "sites/trestle.glb",
+      "settings": "B8-text",
+      "dir": "art/sites/trestle",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 1780,
+      "bytes": 1055476,
+      "gameBytes": 122436,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "gateBanner",
+      "task": "01a2889c-9e44-7b49-9f18-ee128adf1618",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "gateBanner.glb",
+        "bytes": 31593872,
+        "triangles": 4970472,
+        "path": "tripo/01a2889c-9e44-7b49-9f18-ee128adf1618/gateBanner.glb"
+      },
+      "seconds": 169,
+      "game": "sites/gateBanner.glb",
+      "settings": "B8-text",
+      "dir": "art/sites/gateBanner",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 272,
+      "bytes": 302036,
+      "gameBytes": 42016,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "growthPod",
+      "task": "01a2889c-a105-798e-837b-182ccf47f092",
+      "reference": "reference.webp",
+      "raw": {
+        "file": "growthPod.glb",
+        "bytes": 37298456,
+        "triangles": 4997470,
+        "path": "tripo/01a2889c-a105-798e-837b-182ccf47f092/growthPod.glb"
+      },
+      "seconds": 322,
+      "game": "sites/growthPod.glb",
+      "settings": "B8-text",
+      "dir": "art/sites/growthPod",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"],
+      "triangles": 1150,
+      "bytes": 698884,
+      "gameBytes": 76132,
+      "lodBytes": 0,
+      "attachment": false
     }
   ]
 }

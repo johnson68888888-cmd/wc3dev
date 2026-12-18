@@ -1,15 +1,5 @@
-// One opaque layered Kit material for both stages. A per-copy scale of zero selects the finished building.
-import {
-  abs,
-  attribute,
-  dot,
-  normalView,
-  positionGeometry,
-  positionLocal,
-  positionViewDirection,
-  sin,
-  vec3,
-} from 'three/tsl';
+// Animated Kit material for completed horde buildings.
+import { abs, attribute, positionGeometry, positionLocal, sin, vec3 } from 'three/tsl';
 import { HORDE_ART as A, TISSUE, TISSUE_NAMES } from '../data/horde-art.ts';
 import { SURF, SURF_NAMES } from './bake.ts';
 import { LAYER_ATTR, type TriLayer, triMat } from './tri-mat.ts';
@@ -40,7 +30,7 @@ export const HORDE_MAT = triMat(
   null,
 );
 
-/** Undo the instance scale to get the anchor. Positive for a cocoon, negative while collapsing, zero at rest. */
+/** Undo the instance scale to get the anchor. Negative while collapsing, zero at rest. */
 function livingPosition() {
   const p = positionGeometry;
   const size = attribute<'float'>(A.growth);
@@ -48,8 +38,6 @@ function livingPosition() {
   const scale = vec3(s, size.lessThan(0).select(s.mul(s), s), s);
   const base = positionLocal.sub(p.mul(scale));
   const t = GU.uTime.add(base.x.mul(0.19)).add(base.z.mul(0.11));
-  const pulse = sin(t.mul(A.pulse)).mul(A.swell);
-  const bud = p.mul(size.max(0)).mul(vec3(pulse.add(1), pulse.mul(-0.5).add(1), pulse.add(1)));
   const swell = sin(t.mul(A.breath))
     .sub(1)
     .mul(A.expand * 0.5);
@@ -59,9 +47,6 @@ function livingPosition() {
   const offset = is('bubble')
     .or(is('blood'))
     .select(boil, is('flesh').or(is('egg')).or(is('sinew')).select(breath, vec3(0)));
-  const adult = size.greaterThan(0).select(vec3(0), p.add(offset).mul(scale));
-  return base.add(is('membrane').or(is('cord')).select(bud, adult));
+  return base.add(p.add(offset).mul(scale));
 }
 HORDE_MAT.positionNode = livingPosition();
-const rim = abs(dot(normalView, positionViewDirection)).oneMinus().pow(2);
-HORDE_MAT.emissiveNode = is('membrane').select(vec3(...A.rim).mul(rim.add(0.13)), vec3(0));

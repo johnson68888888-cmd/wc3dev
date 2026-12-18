@@ -4,7 +4,7 @@ import { FIG_PIV, type PoseValues, zeroPose } from '@wc3dev/figure';
 import { Kit } from '@wc3dev/kit';
 import { merge, tag, type Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
-import { cocoon, HORDE_MODELS } from '../buildings/horde-models.ts';
+import { HORDE_MODELS } from '../buildings/horde-models.ts';
 import { FIRE_IDLE_POSE, FIRE_THROW_POSE } from '../data/firebearer-pose.ts';
 import { GUARD_IDLE_POSE } from '../data/hero-pose.ts';
 import { HORDE_KEYS, type HordeKey, TISSUE } from '../data/horde-art.ts';
@@ -27,7 +27,7 @@ export interface ShotModel {
 const toPose = (w: WeaponPose): PoseValues => zeroPose({ ...w, legLz: w.legSplay, legRz: -w.legSplay });
 
 /** Rigid geometry with the same linear palette as the building material, for the CPU rasterizer. */
-function hordeShot(key: HordeKey, site = false): ShotModel {
+function hordeShot(key: HordeKey): ShotModel {
   const palette = Object.fromEntries(
     Object.entries(TISSUE).map(([name, rgb]) => [
       name,
@@ -35,20 +35,18 @@ function hordeShot(key: HordeKey, site = false): ShotModel {
     ]),
   );
   const kit = new Kit(palette);
-  if (site) cocoon(kit, key);
-  else HORDE_MODELS[key](kit);
+  HORDE_MODELS[key](kit);
   const geo = merge(
     kit
       .merged()
       .map(({ geo, mat }) => tag(geo, 0, (mat as THREE.MeshBasicMaterial).color.toArray() as [number, number, number])),
   );
   const { w, h } = HORDE_TABLE[key];
-  return { name: site ? 'cocoon' : key, geo, piv: FIG_PIV, poses: { idle: zeroPose({}) }, span: Math.max(w, h) * 1.28 };
+  return { name: key, geo, piv: FIG_PIV, poses: { idle: zeroPose({}) }, span: Math.max(w, h) * 1.28 };
 }
 
 export const SHOT_MODELS: readonly ShotModel[] = [
   ...HORDE_KEYS.map((key) => hordeShot(key)),
-  hordeShot('nest', true),
   { name: 'guardsman', geo: guardsmanGeo, piv: GUARD_RIG.piv, poses: { idle: toPose(GUARD_IDLE_POSE) } },
   {
     name: 'firebearer',
