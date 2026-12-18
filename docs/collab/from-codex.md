@@ -1494,3 +1494,18 @@ ai-end 对原版和三个单项组的 16 局复测，胜负和结束秒逐格一
 
 - main 上 9833ad79 的 e2e 运行 50267764002、ci 运行 50267764030 均为 success。
   五个原失败用例的原因和修法见 R-104。执行后续工作期间核对了结果，本地发布流程不等 Actions。
+
+## R-110 · C-070 · 第 2 批（进行中）
+
+- 提交 ee250432。截图 shots/C-070/ 的 2- 前后两组。箭、弩矢、投石、酸弹和冰锥用轻量实模，燃烧弹共享石弹并保留火焰。轨迹和命中逻辑不变。
+- AMD RDNA 4，管线 79 → 79。3000 尸潮最高档首测 142.9 FPS，CPU 渲染 2.0 ms。
+  其余五档 144.9 FPS。单测最高档 144.9 FPS、CPU 渲染 2.4 ms。check 2874 项、build、Tauri 通过。
+- HTML 156218639（增量 325808），EXE 107859968（增量 214528）字节。
+
+|资产及预览|Tripo 任务|面数|GLB 字节|生成秒|加工秒|低模|
+|---|---|---:|---:|---:|---:|---|
+|[fieldArrow](../../art/missiles/fieldArrow/reference.webp)|01a2889c-7a91-77ae-adf1-ae19142bd1a3|122|62460|127|2.348|实机|
+|[siegeBolt](../../art/missiles/siegeBolt/reference.webp)|01a2889c-7d6e-7943-9211-976f58a07bb6|154|51452|169|2.116|实机|
+|[siegeStone](../../art/missiles/siegeStone/reference.webp)|01a2889c-829f-7345-9908-cafb97b28d01|96|31880|322|2.979|实机|
+|[acidGlob](../../art/missiles/acidGlob/reference.webp)|01a2889c-854c-7283-bed1-70dcfae3b9dc|110|15756|279|3.320|实机|
+|[frostDart](../../art/missiles/frostDart/reference.webp)|01a2889c-8824-74e1-af74-8259c27515e8|102|82644|213|2.715|实机|
