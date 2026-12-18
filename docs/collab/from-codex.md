@@ -1363,3 +1363,11 @@ ai-end 对原版和三个单项组的 16 局复测，胜负和结束秒逐格一
 |[staff](../../art/props/staff/reference.jpeg)|01a287ec-784e-7843-ae88-d2463ea70e18|950|并入骨巫|157|2.49||
 |[totem](../../art/buildings/totem/reference.jpeg)|01a287ea-4af1-74e3-8b12-37dadeb26e6d|15260|1691180|326|6.373|13711|
 |[pit](../../art/buildings/pit/reference.jpeg)|01a287eb-3eab-7599-9dbb-f93fe6dd8072|12990|1147084|262|5.939|8880|
+
+## R-099 · C-056 通用测试地图 · 完成
+- 用户追加要求。提交 2bd54f70，复用游戏场景和输入系统。[全景](shots/C-056/通用地图-全景.jpg) [实战](shots/C-056/通用地图-演示.jpg)
+- 运行 `npm run build:lab -w @wc3dev/bastion3d`，打开 `dist/model-lab/bastion3d.html`。
+  新条目追加到 [展示清单](../../games/bastion3d/src/data/model-lab.ts)，[用法](../../games/bastion3d/tools/model-lab.md)。
+- AMD RDNA 4 实测 17 个镜头，拖动、缩放、名称直达、切换、隐藏、重置通过。1280 至 3840 四档宽度按钮均在视口内。
+  实战布置 3 具尸体，骨巫首次施法提前到 1.5 秒，召唤 3 只行尸。79 条渲染管线，载入后新增 0。
+- 本地 check 2834 项、build、独立地图构建和离线 Tauri 打包通过。正式游戏无测试入口。无待决定事项。
