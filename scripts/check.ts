@@ -1,8 +1,9 @@
 // npm run check: Biome, tsc (project + each game's sim config), knip and Vitest in parallel; prints only failures.
 // npm run check:quick (`--quick`): the same static steps, but Vitest runs only the tests that import a file changed
-// since the merge base with origin/main (whole-game native runs left to the full check), plus the repo rule tests.
+// since the merge base with origin/main (the long whole-game runs left to the full check), plus every test that reads
+// files rather than importing them (CSS, design docs, models, the repo rules), which --changed never selects.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 type Step = { name: string; cmd: string; args: string[] };
@@ -24,16 +25,32 @@ function base(): string {
     return 'HEAD';
   }
 }
-/** Repo rule tests read files rather than import them, so --changed never selects them. */
-const RULES = ['scripts/docs.test.ts', 'scripts/rules.test.ts', 'scripts/wrap-long.test.ts'];
+/** Test files that read files with node:fs, themselves or through a module they import from their own folder or one
+ *  next to it: a change to what they read (CSS, Markdown, a model, any repo file) imports nothing. */
+const FS = /from 'node:fs/;
+const readsFiles = (f: string): boolean => {
+  const src = readFileSync(f, 'utf8');
+  if (FS.test(src)) return true;
+  return [...src.matchAll(/from '(\.{1,2}\/[^']+\.ts)'/g)].some((m) => {
+    const dep = path.join(path.dirname(f), m[1]);
+    return existsSync(dep) && FS.test(readFileSync(dep, 'utf8'));
+  });
+};
+const readers = (): string[] =>
+  [...['packages', 'games'].flatMap((d) => readdirSync(d).map((p) => `${d}/${p}/src`)), 'scripts']
+    .filter((dir) => existsSync(dir))
+    .flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((f) => path.join(dir, f)))
+    .filter((f) => f.endsWith('.test.ts') && readsFiles(f));
+/** check:quick leaves out the long project: the whole-game runs are minutes of the full check. */
+const QUICK = ['--project', 'vite', '--project', 'native'];
 const vitestSteps: Step[] = quick
   ? [
       {
         name: 'vitest (changed)',
         cmd: bin('vitest'),
-        args: ['run', '--reporter=dot', '--project', 'vite', '--changed', base(), '--passWithNoTests'],
+        args: ['run', '--reporter=dot', ...QUICK, '--changed', base(), '--passWithNoTests'],
       },
-      { name: 'vitest (rules)', cmd: bin('vitest'), args: ['run', '--reporter=dot', '--project', 'vite', ...RULES] },
+      { name: 'vitest (file readers)', cmd: bin('vitest'), args: ['run', '--reporter=dot', ...QUICK, ...readers()] },
     ]
   : [{ name: 'vitest', cmd: bin('vitest'), args: ['run', '--reporter=dot'] }];
 const STEPS: Step[] = [

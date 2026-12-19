@@ -57,10 +57,11 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
 ## Two levels of checks
 
 - **While working**: `npm run check:quick` (target under a minute): Biome, TypeScript, knip, the tests that import a
-  file changed since the merge base with `origin/main`, and the repo rule tests. The whole-game native runs and
-  browser tests are left out. A change to one system runs a handful of test files (≈ 15 s); a change to a shared data
-  table such as `data/zombies.ts` reaches most tests, and editing `package.json` or a Vite or Vitest config runs them
-  all.
+  file changed since the merge base with `origin/main`, and every test that reads files with `node:fs` (itself or
+  through a module beside it: repo rules, CSS, design docs, models), since a change to what they read imports
+  nothing. The long whole-game runs (`LONG` in `vitest.config.ts`) and browser tests are left out. A change to one
+  system runs a handful of test files (≈ 15 s); a change to a shared data table such as `data/zombies.ts` reaches most
+  tests, and editing `package.json` or a Vite or Vitest config runs them all.
 - **Before merging or pushing to `main`**: the full `npm run check` and `npm run build`, unchanged. CI runs the same
   check, the benchmarks, the build and the browser smoke tests on every PR and push. `check:quick` never replaces
   them.
