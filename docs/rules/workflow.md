@@ -64,4 +64,4 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
   tests, and editing `package.json` or a Vite or Vitest config runs them all.
 - **Before merging or pushing to `main`**: the full `npm run check` and `npm run build`, unchanged. CI runs the same
   check, the benchmarks, the build and the browser smoke tests on every PR and push. `check:quick` never replaces
-  them.
+  them. Add `-- --timings` to either check command to print wall time by stage; the stages still run in parallel.

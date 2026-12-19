@@ -14,6 +14,8 @@ const LONG = [
   'games/bastion3d/src/zombies/spawn-paths-huge.test.ts',
   'games/bastion3d/src/zombies/spawn-paths-giant.test.ts',
   'games/bastion3d/src/ai/deputy-run.test.ts',
+  'games/bastion3d/src/ai/deputy-city-survival.test.ts',
+  'games/bastion3d/src/ai/deputy-hero-survival.test.ts',
   'games/bastion3d/src/dev/playtest.test.ts',
   'games/bastion3d/src/ai/full-run.test.ts',
   'games/bastion3d/src/scenario/rim.test.ts',
