@@ -46,8 +46,10 @@ test('10k unchanged calls allocate < 4 KB', () => {
     const before = process.memoryUsage().heapUsed;
     let n = 0;
     for (let i = 0; i < calls; i++) if (g.changed()) n++;
+    // Matcher allocations (and any GC they trigger) are outside the measured loop.
+    const delta = process.memoryUsage().heapUsed - before;
     expect(n).toBe(0);
-    return process.memoryUsage().heapUsed - before;
+    return delta;
   };
   // V8's background compiler adds to some windows; an allocation per call would be in every one
   const least = (calls: number): number => Math.min(...Array.from({ length: 20 }, () => heap(calls)));
