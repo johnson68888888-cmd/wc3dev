@@ -4,6 +4,7 @@ import { TAU } from '@wc3dev/core';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { blockedCell, HALF, SLIDE_SIDE } from '../world/grid.ts';
+import { crowd, crowdRows, SEP_R } from './crowd.ts';
 import { Z, ZSTATE, zGather, zHitD2, zHits } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
@@ -13,33 +14,39 @@ const { boss: BOSS } = ZTYPE;
 
 // separation push from separate(): a typed array, as a double stored in an object field may allocate (Node 27)
 const SEP = new Float64Array(2);
-/** Largest small-zombie radius: every overlap with them lies within rad + SEP_R. The boss is left out (a wider
- *  query for every zombie would cost); it shoves small zombies aside itself (boss.ts walk). */
-const SEP_R = Math.max(ZT[ZTYPE.walker].rad, ZT[ZTYPE.runner].rad, ZT[ZTYPE.fat].rad);
+/** Depth of the overlap at hand when it is measured here, not by the crowd kernel. */
+const DEPTH = new Float64Array(1);
 /** Sums the push out of every overlapping living zombie; the boss pushes twice as hard. Sleepers in the way are
  *  shoved aside instead (they never move themselves: a sleeping group on a passage would wall the horde off). */
 // takes the index and def, not x / z / rad: doubles passed to a call that is not inlined are boxed (heap numbers)
 function separate(i: number, T: ZombieType): void {
-  const x = Z.x[i];
-  const z = Z.z[i];
-  const rad = T.rad;
   SEP[0] = 0;
   SEP[1] = 0;
-  const n = zGather(x, z, rad + SEP_R);
-  for (let k = 0; k < n; k++) addPush(i, k);
+  if (crowd.qx[i] === Z.x[i] && crowd.qz[i] === Z.z[i] && Z.n === crowdRows) {
+    const { hits, depth } = crowd;
+    const end = crowd.at[i + 1];
+    for (let k = crowd.at[i]; k < end; k++) addPush(i, hits[k], k, depth);
+    return;
+  }
+  // moved or woken since crowdBegin, or the rows changed
+  const n = zGather(Z.x[i], Z.z[i], T.rad + SEP_R);
+  for (let k = 0; k < n; k++) if (overlaps(i, zHits()[k], k)) addPush(i, zHits()[k], 0, DEPTH);
 }
-// Isolate each overlap from loop-carried doubles. The combined loop boxed about 27 KB per siege step.
-function addPush(i: number, k: number): void {
-  const j = zHits()[k];
-  if (j === i || Z.state[j] === DYING) return;
+/** Whether hit k of the last gather, zombie j, overlaps zombie i; writes DEPTH as the kernel does. */
+function overlaps(i: number, j: number, k: number): boolean {
   const rr = ZT[Z.type[i]].rad + ZT[Z.type[j]].rad;
   const d2 = zHitD2()[k];
-  if (d2 >= rr * rr) return;
   const d = Math.sqrt(d2) + 1e-4;
+  DEPTH[0] = (rr - d) / d;
+  return j !== i && d2 < rr * rr;
+}
+// Isolate each overlap from loop-carried doubles. The combined loop boxed about 27 KB per siege step.
+function addPush(i: number, j: number, k: number, depth: Float64Array): void {
+  if (Z.state[j] === DYING) return;
   const x = Z.x[i];
   const z = Z.z[i];
-  if (Z.state[j] === DORMANT && shoveSleeper(j, x, z, (rr - d) / d)) return;
-  const push = ((rr - d) / d) * (Z.type[j] === BOSS ? 1 : 0.5);
+  if (Z.state[j] === DORMANT && shoveSleeper(j, x, z, depth[k])) return;
+  const push = depth[k] * (Z.type[j] === BOSS ? 1 : 0.5);
   SEP[0] += (x - Z.x[j]) * push;
   SEP[1] += (z - Z.z[j]) * push;
 }

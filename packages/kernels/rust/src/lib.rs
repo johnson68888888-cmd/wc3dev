@@ -3,4 +3,5 @@ mod buckets;
 mod flow;
 mod mem;
 mod noise;
+mod overlap;
 mod wide;

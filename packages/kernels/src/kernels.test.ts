@@ -1,8 +1,8 @@
 // The Rust kernels through their TypeScript entry: flow distances and wide-passage felling on small hand-made grids,
-// noise over a map against the TypeScript one.
-import { fbm3 } from '@wc3dev/core';
+// noise over a map against the TypeScript one, crowd overlaps against GridHash gathers.
+import { createGridHash, fbm3, rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { createFlowKernel, fbmGrid, widePaths } from './index.ts';
+import { createFlowKernel, createOverlapKernel, fbmGrid, widePaths } from './index.ts';
 
 /** An n × n flow kernel with every cell open at cost 1, except `walls`. */
 function field(n: number, walls: number[] = []) {
@@ -88,4 +88,86 @@ test.each([
     return fbm3((x + ox) * freq, y, (z + oz) * freq, octaves);
   });
   expect(grid).toEqual(want);
+});
+
+const GRID = { cell: 2, minX: -20, minZ: -20, cols: 20, rows: 20 };
+const WIDE = 0.8;
+
+/** A crowd denser than any horde, partly off the grid: body 7 asks for nothing, every 9th has no body, 5 is wide. */
+function crowdOf(n: number, seed: number) {
+  const r = rng(seed);
+  const at = () => Float32Array.from({ length: n }, () => r() * 44 - 22);
+  const [xs, zs] = [at(), at()];
+  // two at the same spot
+  xs[1] = xs[0];
+  zs[1] = zs[0];
+  const rad = Float64Array.from({ length: n }, (_, i) => (i % 9 === 8 ? -1 : 0.3 + r() * 0.5));
+  rad[5] = 2.5;
+  const g = createGridHash(GRID);
+  g.build(n, xs, zs);
+  return { g, xs, zs, rad };
+}
+
+/** Body i's overlaps by a gather: the other body and the depth. */
+function gathered({ g, xs, zs, rad }: ReturnType<typeof crowdOf>, i: number): [number, number][] {
+  const out: [number, number][] = [];
+  const near = g.gather(xs[i], zs[i], rad[i] + WIDE);
+  for (let h = 0; h < near; h++) {
+    const j = g.hits[h];
+    const both = rad[i] + rad[j];
+    const d = Math.sqrt(g.hitD2[h]) + 1e-4;
+    if (j !== i && rad[j] >= 0 && g.hitD2[h] < both * both) out.push([j, (both - d) / d]);
+  }
+  return out;
+}
+
+test('overlaps are those of a hash gather, in its order, with the depth of each', () => {
+  const n = 1500;
+  const k = createOverlapKernel(GRID, n, WIDE);
+  for (const seed of [1, 2, 3]) {
+    const c = crowdOf(n, seed);
+    k.begin();
+    k.qx.set(c.xs);
+    k.qz.set(c.zs);
+    k.rad.set(c.rad);
+    k.qx[7] = Number.NaN;
+    expect(k.run(c.g, n, n)).toBe(n);
+    let found = 0;
+    for (let i = 0; i < n; i++) {
+      if (c.rad[i] < 0) continue;
+      const want = i === 7 ? [] : gathered(c, i);
+      const got = [...k.hits.subarray(k.at[i], k.at[i + 1])].map((j, h) => [j, k.depth[k.at[i] + h]]);
+      expect(got).toEqual(want);
+      found += want.length;
+    }
+    expect(found).toBeGreaterThan(n);
+  }
+  k.free();
+});
+
+test('a crowd with more overlaps than fit is answered up to the body that no longer does', () => {
+  const n = 40;
+  const spot = new Float32Array(n).fill(1);
+  const g = createGridHash(GRID);
+  g.build(n, spot, spot);
+  const k = createOverlapKernel(GRID, n, WIDE);
+  k.qx.set(spot);
+  k.qz.set(spot);
+  k.rad.fill(0.5);
+  const done = k.run(g, n, n);
+  expect(done).toBeGreaterThan(0);
+  expect(done).toBeLessThan(n);
+  for (let i = 0; i < done; i++) expect(k.at[i]).toBe(i * (n - 1));
+  k.free();
+});
+
+test('an overlap kernel renews its arrays after the wasm memory has grown', () => {
+  const k = createOverlapKernel(GRID, 8, WIDE);
+  const old = k.qx;
+  const big = createOverlapKernel({ ...GRID, cols: 1500, rows: 1500 }, 8, WIDE);
+  expect(old.length).toBe(0);
+  k.begin();
+  expect(k.qx.length).toBe(8);
+  big.free();
+  k.free();
 });

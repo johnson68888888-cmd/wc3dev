@@ -14,6 +14,7 @@ import { fDist, fNext, losFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
 import { zombieSlope } from '../world/slope-speed.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
+import { crowdBegin } from './crowd.ts';
 import { engageFather } from './father.ts';
 import { GUARD, guardLeash } from './guard.ts';
 import { marchNest } from './nest-march.ts';
@@ -61,9 +62,11 @@ export function zUpdate(dt: number): void {
     else activeStep(i, dt, ZT[type]);
   }
 }
-/** Ages corpses (corpse-pile.ts), clears the ZS counts and reads this step's speed factor. */
+/** Ages corpses (corpse-pile.ts), finds every zombie's overlaps (crowd.ts), clears the ZS counts and reads this
+ *  step's speed factor. */
 function stepStart(dt: number): void {
   pileBegin(dt);
+  crowdBegin();
   ZS.live = 0;
   ZS.active = 0;
   ZS.dormant = 0;

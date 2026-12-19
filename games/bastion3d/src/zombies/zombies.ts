@@ -3,6 +3,7 @@
 import {
   createGridHash,
   createPacked,
+  type GridHash,
   hypot,
   type Packed,
   type PackedSave,
@@ -206,6 +207,8 @@ export const MAX_RAD = Math.max(...ZT.map((t) => t.rad));
 const hashFor = (n: number) => createGridHash({ cell: 2, minX: -n / 2, minZ: -n / 2, cols: n / 2, rows: n / 2 });
 let grid = hashFor(N);
 let gridN = N;
+/** The hash itself, for the crowd kernel (crowd.ts); replaced when the map size changes. */
+export const zGrid = (): GridHash => grid;
 /** Sizes the hash for the map on the grid (after genMap). */
 export function zGridInit(): void {
   if (gridN === N) return;

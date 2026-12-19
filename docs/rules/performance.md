@@ -42,6 +42,12 @@ sieging the camp within budget; `smoke.spec.ts`).
   cells from `fellTree`; a missed cell strands zombies), and bind imported tables to locals first (each access to an
   imported binding is checked). Enum-like `as const` objects read per entity likewise: `const { dying: DYING } =
   ZSTATE` at module level (property loads cost bastion3d's zombie step ≈ 3 %).
+- Work a kernel can do for every entity at once goes to it in one call per step (`packages/kernels`; a call per entity
+  eats the gain: bastion3d's zombie overlaps, 0.67 → 0.49 ms a siege step). Create kernels only while a map loads:
+  it may grow the wasm memory, which empties every array taken from it (a kernel made mid-game emptied the flow
+  field). A changed sim step must leave `stateHash` the same over long runs.
+- A running sum over a large array keeps the sum in a local and skips stretches known to be empty (core spatial-hash
+  build: 50 → 20 µs on the largest map).
 
 ## Rendering
 

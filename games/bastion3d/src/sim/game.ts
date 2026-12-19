@@ -38,6 +38,7 @@ import {
 } from '../world/grid.ts';
 import { genMap } from '../world/map-gen.ts';
 import { visionReset, visionUpdate } from '../world/vision.ts';
+import { crowdInit } from '../zombies/crowd.ts';
 import { noiseClear } from '../zombies/noise.ts';
 import { spawnFromQueue, waveClock } from '../zombies/waves.ts';
 import { zClear, zGridInit } from '../zombies/zombies.ts';
@@ -147,8 +148,9 @@ export function gameUpdate(dt: number): void {
 export function useMap(m: MapSpec): void {
   if (N > 0 && isMap(m) && !TREE_FELLS.felled) return;
   genMap(m);
-  flowInit();
   zGridInit();
+  crowdInit();
+  flowInit();
 }
 
 /**
