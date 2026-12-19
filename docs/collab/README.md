@@ -13,9 +13,11 @@
 | `docs/collab/from-codex.md` | 只有 Codex | 回报，编号 R-001 起，新的追加在最下面；顶部一行「已处理到」 |
 | `docs/collab/shots/C-xxx/` | 只有 Codex | 某条指令的截图 |
 | `docs/collab/mockups/C-xxx/` | 只有 Claude | 某条指令附的效果图 |
+| `docs/collab/archive/<yyyy-mm>-to-codex.md`、`<yyyy-mm>-from-codex.md` | Claude 按月搬入（见「归档」） | 已做完的指令和回报，原样搬来，只读 |
 | `docs/collab/probes/` | 只有 Claude | AI 无界面整局探针（`.txt`，用时复制到 `games/bastion3d/src/dev/`，提交前删掉） |
 
-Codex 不改 `to-codex.md` 和本文件；Claude 不改 `from-codex.md` 和 `shots/`。对指令有疑问，写进回报，不要改指令。
+Codex 不改 `to-codex.md` 和本文件；Claude 不改 `from-codex.md` 和 `shots/` 的内容，只在归档时按「归档」一节搬走做完的
+条目、删掉验收过的「前」截图（用户 2026-12-19 定）。对指令有疑问，写进回报，不要改指令。
 
 ## 指令格式（to-codex.md）
 
@@ -53,6 +55,14 @@ Codex 不改 `to-codex.md` 和本文件；Claude 不改 `from-codex.md` 和 `sho
 - 放 `docs/collab/shots/C-xxx/`，文件名 `前-<内容>.webp`、`后-<内容>.webp`，一一对应便于对比。
 - 用 webp（或 jpg），宽不超过 1600，单张尽量不超过 400 KB，用真显卡、正常画质和缩放截。
 - 截图里说明不了的，在回报里补一句「看哪里」。
+- 用户验收一条指令后只留「后」截图：Claude 归档时删掉那条的「前-*」截图（git 历史里还有）。
+
+## 归档（每月一次，Claude 做）
+
+- 指令做完、用户也验收了，就把它和只涉及做完指令的回报原样搬到 `archive/<yyyy-mm>-to-codex.md` 和
+  `archive/<yyyy-mm>-from-codex.md`，一个字不改；还在做、暂停或等决定的留在原文件。两份原文件顶部写一行归档在哪。
+- 归档走 PR；Codex 下次 `git pull --rebase` 即可，`from-codex.md` 只在底部追加新回报，不会冲突。
+- 回报引用的旧截图路径在归档后可能没有「前」图了，以 git 历史为准。
 
 ## 每次开工的流程（Codex）
 

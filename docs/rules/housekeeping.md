@@ -39,10 +39,10 @@ obsolete; nobody comes back later. Checked parts run in `npm run check` (`script
 - Cloud sessions cannot delete branches: they list them, with the check that each is in `main`, for the user to
   delete locally.
 
-## Proposals not yet in force (the user decides)
+## Mailbox (decided by the user, 2026-12-19)
 
-- **Mailbox archive**: once a month, move instructions and reports whose work is finished from
-  `docs/collab/to-codex.md` and `from-codex.md` to `docs/collab/archive/<yyyy-mm>.md`; the live files keep the open
-  ones. Each side still moves only its own file.
-- **Screenshots**: after the user accepts an instruction, keep only the 后-* shots of `docs/collab/shots/C-xxx/` and
-  delete the rest; or move new Tripo originals and screenshots to Git LFS.
+- **Monthly archive**: once a month Claude moves finished instructions, and the reports that only concern finished
+  ones, verbatim from `docs/collab/to-codex.md` and `from-codex.md` to `docs/collab/archive/<yyyy-mm>-to-codex.md` and
+  `-from-codex.md`. Open, paused and undecided ones stay. Rules in `docs/collab/README.md` (「归档」).
+- **Screenshots**: once the user accepts an instruction, only its 后-* shots stay in `docs/collab/shots/C-xxx/`;
+  Claude deletes the 前-* ones when archiving. No Git LFS.
