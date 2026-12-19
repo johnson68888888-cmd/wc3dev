@@ -137,7 +137,7 @@ it('hides cells whose box is outside the frustum and shows them again inside it'
     new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
   );
   const vis = (): number[] => meshes(c).map((x) => (x.visible ? 1 : 0));
-  c.update({ x: 0, y: 5, z: 0 }, 1, f);
+  c.update({ x: 0, y: 5, z: 0 }, 1, [f]);
   expect(vis()).toEqual([1, 0, 0, 0]);
   c.update({ x: 0, y: 5, z: 0 });
   expect(vis()).toEqual([1, 0, 0, 1]);
@@ -186,19 +186,19 @@ it('skips the cull and LOD pass while eye, lod and frustum are unchanged', () =>
     return test(b);
   };
   const eye = { x: 0, y: 5, z: 0 };
-  c.update(eye, 1, f);
+  c.update(eye, 1, [f]);
   expect(calls).toBe(3);
-  c.update(eye, 1, f);
+  c.update(eye, 1, [f]);
   expect(calls).toBe(3);
-  c.update({ ...eye, x: 1 }, 1, f);
+  c.update({ ...eye, x: 1 }, 1, [f]);
   expect(calls).toBe(6);
-  c.update({ ...eye, x: 1 }, 0.5, f);
+  c.update({ ...eye, x: 1 }, 0.5, [f]);
   expect(calls).toBe(9);
   // the same eye turning the camera moves the plane normals, not only the constants
   cam.rotation.z += 0.3;
   cam.updateMatrixWorld();
   f.setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-  c.update({ ...eye, x: 1 }, 0.5, f);
+  c.update({ ...eye, x: 1 }, 0.5, [f]);
   expect(calls).toBe(12);
   // dropping the frustum is a change too
   c.update({ ...eye, x: 1 }, 0.5);
@@ -208,10 +208,7 @@ it('skips the cull and LOD pass while eye, lod and frustum are unchanged', () =>
 
 interface CellView {
   box: Box3;
-  x: number;
-  z: number;
-  hx: number;
-  hz: number;
+  rect: { x: number; z: number; hx: number; hz: number };
   meshes: InstancedMesh[][];
 }
 
@@ -255,7 +252,8 @@ it('builds the same cells, boxes and mesh counts as the string-key grouping (500
     expect(cell.box).toEqual(instancesBox(unit, ids, m));
     const xs = ids.map((id) => m[id].elements[12]);
     const zs = ids.map((id) => m[id].elements[14]);
-    expect([cell.x, cell.z, cell.hx, cell.hz]).toEqual([
+    const { x, z, hx, hz } = cell.rect;
+    expect([x, z, hx, hz]).toEqual([
       (Math.min(...xs) + Math.max(...xs)) / 2,
       (Math.min(...zs) + Math.max(...zs)) / 2,
       (Math.max(...xs) - Math.min(...xs)) / 2,

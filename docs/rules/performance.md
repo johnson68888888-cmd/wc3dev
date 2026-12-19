@@ -55,6 +55,9 @@ sieging the camp within budget; `smoke.spec.ts`).
   renderer start-up); three's own way writes the whole lighting code per light into every lit shader, lit or not
   (bastion3d: 1.3 of 5 ms a frame, a third of the WGSL). Give each a range, at most 32 lit in view, no shadow. Pool them
   and move them to where they matter (`FlashLights` for flashes; `flames.ts`: nearest flames).
+- Cull shadow casters twice: against the shadow box and against `casterFrustum` (what can shade the view), in cells of
+  ~27 m. The forest in 80 m cells, culled by the box alone, cost 0.8 of 3.8 ms a frame. `levelSize` keeps detail levels
+  switching in their old squares, so finer culling does not change the picture.
 - Every other light (directional, spot, hemisphere, shadowed) stays in the scene, dimmed to 0 when free: adding,
   removing, showing or hiding one recompiles every lit material.
 - Repeated objects: InstancedMesh / BatchedMesh. Merge static geometry. Share materials from the material library;

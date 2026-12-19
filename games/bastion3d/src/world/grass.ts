@@ -26,7 +26,7 @@ import sheet from '../assets/ground/grass.webp?url';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { GRASS, meadowCover, WIND } from '../data/terrain.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
-import { viewFrustum } from '../render/camera.ts';
+import { IN_VIEW } from '../render/camera.ts';
 import { prop } from '../render/prop.ts';
 import { camera, detail, onDetail, scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
@@ -183,5 +183,5 @@ export function grassBuild(seed: number): void {
 
 /** Per frame, after the camera moved: each cell thins out with its distance and hides outside the view. */
 export function grassView(): void {
-  cells?.update(camera.position, detail.lod, viewFrustum, detail.ultra ? 0 : undefined);
+  cells?.update(camera.position, detail.lod, IN_VIEW, detail.ultra ? 0 : undefined);
 }

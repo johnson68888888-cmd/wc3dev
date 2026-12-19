@@ -14,7 +14,7 @@ snoise(p), fbm(p): float // ±1, voronoiEdge(p: vec2); tileNoise, tileFbm, tileH
 bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer, [[pattern, nstr]], size): Baked
   // tiling { alb, nrm }, drawn by bakeQueued(renderer); raw: bakeTarget, bakePass(r, rt, node | bakeMaterial(node))
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, imp): vec4 → crackGlow(vec4): vec3
-sstep(a, b, x): float // a > b ok (WGSL); uRgb([r, g, b]): colour uniform; opaque(rgb): colorNode, constant alpha 1
+sstep(a, b, x): float; uRgb([r, g, b]): uniform; opaque(rgb): colorNode; casterFrustum(view, toLight, drop, out)
 surfMat(o, { uTime, uRage }): MeshPhysicalNodeMaterial; bumpNormal(h, scale): vec3; normalVariance(n): roughness AA
 imageTexture(), loadImage(tex, url): detail map; triplanar(tex, restPos, restNormal, scale): vec4 (no UVs)
 perMaterial(node, read), shareGraph(from, to) // one graph = one generated shader per kind; each draw reads its values

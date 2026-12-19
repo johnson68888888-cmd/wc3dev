@@ -36,10 +36,14 @@ export const FOG_LIGHT = { none: 1, dim: 0.5, dark: 0.04 } as const;
 export const FOREST_CELLS = {
   /** Cell edge, m: each cell is culled on its own in the main and shadow passes. */
   cell: 26,
-  /** Cell edge for the coarse shadow-only casters (the shadow box is up to 160 m wide), m. */
-  shadowCell: 80,
+  /** Cell edge for the coarse shadow-only casters, m: small, as trees whose shadow misses the view fill the shadow map
+   *  for nothing (opening view: 80 m 3.8 ms a frame, 27 m 2.9 ms; 16 m no faster, more draws). */
+  shadowCell: 80 / 3,
   /** The same for the sparse dead trees (a few per cell would cost a shadow draw call each), m. */
-  deadShadowCell: 120,
+  deadShadowCell: 60,
+  /** They pick their level in whole squares of this edge, m. */
+  shadowLevel: 80,
+  deadShadowLevel: 120,
   /** Cell edge for the distant ring outside the map (always coarse and unshadowed), m. */
   ringCell: 60,
   /** Eye distance (to the cell's bounds), m, beyond which trees use the coarse LOD. */

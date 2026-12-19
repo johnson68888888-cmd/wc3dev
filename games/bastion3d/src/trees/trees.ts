@@ -1,19 +1,29 @@
 // Forest per map: instanced Hunyuan firs (fir-glb.ts) / dead trees, alpha-card pines far away and in the distant ring.
-import { type Baked, type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
+import {
+  type Baked,
+  type CellLevel,
+  type CellPart,
+  casterFrustum,
+  InstanceCells,
+  SHADOW_LAYER,
+  yawMatrix,
+} from '@wc3dev/render';
 import { clamp, fwidth, log2, max, mix, positionWorld, smoothstep, texture, uv, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { FOREST } from '../data/map.ts';
 import { FOREST_CELLS } from '../data/terrain.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { fireViewReset } from '../fire/tree-fire-view.ts';
 import { TX } from '../render/bake.ts';
-import { viewFrustum } from '../render/camera.ts';
+import { IN_VIEW, viewFrustum } from '../render/camera.ts';
 import { M } from '../render/materials.ts';
-import { camera, detail, scene, stage } from '../render/render.ts';
+import { camera, detail, moon, scene, stage } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { footprintReset } from '../units/footprint-view.ts';
 import { foggedMat, fogLight } from '../world/fog-tex.ts';
 import { type Tree, trees } from '../world/grid.ts';
 import { groundH } from '../world/ground.ts';
+import { RELIEF_SPAN } from '../world/heights.ts';
 import { rocksBuild } from '../world/rocks-view.ts';
 import { firFar, firMat, firNear, sway } from './fir-glb.ts';
 import { farRing, type TreeAt } from './forest-ring.ts';
@@ -93,15 +103,23 @@ function visibleCells(m: THREE.Matrix4[], f: ForestSet): InstanceCells {
   return add(new InstanceCells(levels, m, f.tint ?? null, { size: f.size ?? FOREST_CELLS.cell, receiveShadow: true }));
 }
 /** Shadow-only casters: coarse parts on SHADOW_LAYER, on their own grid of `size` m cells; `distant` parts beyond
- *  FOREST_CELLS.farAt (scaled by the detail level's lod, like the visible trees). */
-function shadowCells(m: THREE.Matrix4[], parts: CellPart[], distant: CellPart[], size: number): InstanceCells {
+ *  FOREST_CELLS.farAt (scaled by the detail level's lod, like the visible trees), picked per `levelSize` m square. */
+function shadowCells(
+  m: THREE.Matrix4[],
+  parts: CellPart[],
+  distant: CellPart[],
+  { size, levelSize }: { size: number; levelSize: number },
+): InstanceCells {
   const levels = [
     { parts, until: FOREST_CELLS.farAt, castShadow: true },
     { parts: distant, until: FOREST_CELLS.shadowFarAt, castShadow: true },
     { parts: [], until: Number.POSITIVE_INFINITY },
   ];
-  return add(new InstanceCells(levels, m, null, { size, layer: SHADOW_LAYER }), shadowOnly);
+  return add(new InstanceCells(levels, m, null, { size, levelSize, layer: SHADOW_LAYER }), shadowOnly);
 }
+
+const PINE_SHADOWS = { size: FOREST_CELLS.shadowCell, levelSize: FOREST_CELLS.shadowLevel };
+const DEAD_SHADOWS = { size: FOREST_CELLS.deadShadowCell, levelSize: FOREST_CELLS.deadShadowLevel };
 
 /** The procedural pine drawn beyond FOREST_CELLS.farthestAt and as every pine's shadow; the Hunyuan fir (fir-glb.ts)
  *  is baked to its height and drawn nearer. */
@@ -130,7 +148,7 @@ function pineForest(list: readonly Tree[], fol: THREE.Material): void {
   ];
   const tints = list.map(tintOf);
   const cells = [add(new InstanceCells(fols, m, tints, opts))];
-  cells.push(shadowCells(m, [{ geo: far.fol, mat: fol }], [{ geo: distant.fol, mat: fol }], FOREST_CELLS.shadowCell));
+  cells.push(shadowCells(m, [{ geo: far.fol, mat: fol }], [{ geo: distant.fol, mat: fol }], PINE_SHADOWS));
   for (let id = 0; id < list.length; id++) {
     const t = list[id];
     standing.set(t.c, { cells, id, x: t.x, z: t.z, kind: 0, s: t.s, rot: t.rot, tint: tints[id] });
@@ -150,9 +168,7 @@ function forest(): void {
   };
   const deadCells = [visibleCells(dead, visible)];
   // shadow casters keep the plain material
-  deadCells.push(
-    shadowCells(dead, [{ geo: DEAD[1], mat: M.bark }], [{ geo: DEAD[2], mat: M.bark }], FOREST_CELLS.deadShadowCell),
-  );
+  deadCells.push(shadowCells(dead, [{ geo: DEAD[1], mat: M.bark }], [{ geo: DEAD[2], mat: M.bark }], DEAD_SHADOWS));
   const deadKind = 1;
   for (let id = 0; id < deadList.length; id++) {
     const t = deadList[id];
@@ -178,12 +194,22 @@ export function forestBuild(): void {
   rocksBuild();
 }
 
+function topOf(g: THREE.BufferGeometry): number {
+  g.computeBoundingBox();
+  return g.boundingBox?.max.y ?? 0;
+}
+/** Height of the tallest tree that can stand on a map, m. */
+const treeTop = Math.max(PINE_H, topOf(DEAD[0])) * (FOREST.minScale + FOREST.scaleRange);
+const castersInView = new THREE.Frustum();
+/** Only trees in the shadow box whose shadow can reach the view. */
+const CASTERS = [moon.shadow.getFrustum(), castersInView];
 /** Per frame, after the camera and the shadow box moved: each forest cell picks its LOD from the camera distance
  *  and is hidden when its box is outside the only pass that draws it. */
 export function treesView(gdt: number): void {
   fallStep(gdt);
   regrowViewStep(gdt);
-  for (const c of mainCells) c.update(camera.position, detail.lod, viewFrustum, detail.ultra ? 1 : undefined);
-  const sf = stage.shadowFrustum();
-  for (const c of shadowOnly) c.update(camera.position, detail.lod, sf);
+  for (const c of mainCells) c.update(camera.position, detail.lod, IN_VIEW, detail.ultra ? 1 : undefined);
+  stage.shadowFrustum();
+  casterFrustum(viewFrustum, stage.moonDir, RELIEF_SPAN.hi - RELIEF_SPAN.lo + treeTop, castersInView);
+  for (const c of shadowOnly) c.update(camera.position, detail.lod, CASTERS);
 }

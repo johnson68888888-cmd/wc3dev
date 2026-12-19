@@ -206,6 +206,8 @@ export function toScreen(x: number, dy: number, z: number): [number, number, num
 
 /** The camera's view frustum, updated once per frame after the camera moved. */
 export const viewFrustum = new THREE.Frustum();
+/** The view as `InstanceCells.update` takes it. */
+export const IN_VIEW: readonly THREE.Frustum[] = [viewFrustum];
 const _pm = new THREE.Matrix4();
 export function frustumUpdate(): void {
   viewFrustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));

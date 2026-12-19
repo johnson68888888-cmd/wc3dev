@@ -84,7 +84,9 @@ async function match(page: Page, gfx: string, map?: MapSpec): Promise<void> {
 }
 
 /** Runs `start`, which starts a new game, and waits until it has begun. Rebuilding the map's view waits for the GPU;
- *  no frame runs meanwhile, so how long that takes leaves no trace. The camera starts at rest: a glide left over from
+ *  no frame runs meanwhile, so how long that takes leaves no trace. The random numbers start over: each mesh built took
+ *  some for its id, so a map drawn with more meshes would move every later spark. The camera starts at rest: a glide
+ *  left over from
  *  the load changes which fires are in view and so how many random numbers their sparks take. */
 async function newGame(page: Page, start: () => Promise<unknown>): Promise<void> {
   await ev(
@@ -94,6 +96,7 @@ async function newGame(page: Page, start: () => Promise<unknown>): Promise<void>
   );
   await start();
   await page.evaluate('window.__begun');
+  await page.evaluate('window.__reseed()');
   await ev(page, '{ const C = __dbg.CAM; C.dist = C.tdist; C.yaw = C.tyaw; }');
 }
 

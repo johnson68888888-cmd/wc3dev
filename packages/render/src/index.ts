@@ -18,7 +18,7 @@ export { type GlowFn, glowFamily, type SpellFn, spellFamily } from './glow-famil
 export { type ModelLoader, modelLoader } from './gltf.ts';
 export { fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
 export { aimMatrix, setInstance, showInstances, uploadFirst, uploadItem, yawMatrix } from './instance.ts';
-export { opaque, sstep, uRgb } from './math.ts';
+export { casterFrustum, opaque, sstep, uRgb } from './math.ts';
 export { ModelInstances, type ModelInstancesOpts, type ModelPart, type ModelSlot } from './model-instances.ts';
 export { fbm, snoise, voronoiEdge } from './noise.ts';
 export {

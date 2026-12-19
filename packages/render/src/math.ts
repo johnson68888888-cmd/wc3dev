@@ -24,6 +24,22 @@ export function opaque(rgb: THREE.Node<'vec3'>): THREE.Node<'vec4'> {
   return c;
 }
 
+/** The room where something at most `drop` m above the ground can throw its shadow into `view`: the view's planes moved
+ *  out towards the light at `toLight` (unit vector). A box outside it casts nothing the view shows. No allocation. */
+export function casterFrustum(
+  view: THREE.Frustum,
+  toLight: THREE.Vector3,
+  drop: number,
+  out: THREE.Frustum,
+): THREE.Frustum {
+  const far = drop / Math.max(toLight.y, 1e-3);
+  for (let i = 0; i < 6; i++) {
+    const p = out.planes[i].copy(view.planes[i]);
+    p.constant += Math.max(0, -far * p.normal.dot(toLight));
+  }
+  return out;
+}
+
 /** World size of one texel of an orthographic shadow camera's live extent (games may resize it per frame). */
 export function shadowTexelSize(left: number, right: number, mapWidth: number): number {
   return (right - left) / mapWidth;
