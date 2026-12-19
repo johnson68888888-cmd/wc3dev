@@ -9,11 +9,17 @@ import { rustSourceHash } from './wasm-hash.ts';
 const DIR = path.resolve('packages/kernels/rust');
 const OUT = path.resolve('packages/kernels/src/wasm-bytes.ts');
 const target = 'wasm32-unknown-unknown';
+/** SIMD is in every browser the game supports; no build paths in the module, so its bytes depend on the sources and
+ *  the toolchain only. */
+const RUSTFLAGS = [
+  '-Ctarget-feature=+simd128',
+  `--remap-path-prefix=${DIR}=.`,
+  `--remap-path-prefix=${process.env.HOME}=~`,
+].join(' ');
 execFileSync('cargo', ['build', '--release', '--target', target], {
   cwd: DIR,
   stdio: 'inherit',
-  // no build paths in the module: the bytes depend on the sources and the toolchain only
-  env: { ...process.env, RUSTFLAGS: `--remap-path-prefix=${DIR}=. --remap-path-prefix=${process.env.HOME}=~` },
+  env: { ...process.env, RUSTFLAGS },
 });
 const wasm = readFileSync(path.join(DIR, 'target', target, 'release', 'wc3dev_kernels.wasm'));
 const b64 = wasm.toString('base64');

@@ -1,6 +1,8 @@
-// The Rust kernels through their TypeScript entry: flow distances and wide-passage felling on small hand-made grids.
+// The Rust kernels through their TypeScript entry: flow distances and wide-passage felling on small hand-made grids,
+// noise over a map against the TypeScript one.
+import { fbm3 } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { createFlowKernel, widePaths } from './index.ts';
+import { createFlowKernel, fbmGrid, widePaths } from './index.ts';
 
 /** An n × n flow kernel with every cell open at cost 1, except `walls`. */
 function field(n: number, walls: number[] = []) {
@@ -70,4 +72,20 @@ test('wide paths fell a corridor through a tree belt between the spawn side and 
   // the spawn side's ground is joined to the camp's
   expect(wide[3 * n + 20]).toBe(1);
   expect(wide[32 * n + 20]).toBe(1);
+});
+
+test.each([
+  [0, 0.042, 4],
+  [3, 0.15, 1],
+  [-9, 1.7, 3],
+])('map noise equals fbm3 bit for bit (y %f, frequency %f, %i octaves)', (y, freq, octaves) => {
+  const n = 96;
+  const [ox, oz] = [311.7, -52.9];
+  const grid = fbmGrid(n, ox, oz, y, freq, octaves);
+  const want = grid.map((_, c) => {
+    const x = (c % n) - n / 2 + 0.5;
+    const z = Math.floor(c / n) - n / 2 + 0.5;
+    return fbm3((x + ox) * freq, y, (z + oz) * freq, octaves);
+  });
+  expect(grid).toEqual(want);
 });

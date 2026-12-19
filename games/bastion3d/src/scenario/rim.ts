@@ -50,8 +50,8 @@ function choose(home: number, draw: () => number, pad: number): number {
     const x = cellX(c);
     const z = cellZ(c);
     const r = Math.max(Math.abs(x), Math.abs(z));
-    if (r < HALF * R.outer || r > HALF - R.edge || !clear(c, pad) || groundRegion(c) !== home) continue;
-    if (spaced(x, z) && draw() * ++n < 1) picked = c;
+    if (r < HALF * R.outer || r > HALF - R.edge) continue;
+    if (groundRegion(c) === home && spaced(x, z) && clear(c, pad) && draw() * ++n < 1) picked = c;
   }
   return picked;
 }

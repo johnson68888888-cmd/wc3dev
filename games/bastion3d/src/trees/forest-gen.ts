@@ -1,26 +1,28 @@
 // Forest layout of a new map (numbers: data/map.ts): seeded noise woods, lone trees, the solid edge, groves near
 // the camp; trails into open ground the trees cut off. Only free cells outside the kept-clear mask (ramps) grow
 // trees. No three / DOM.
-import { fbm3, hypot, noise3, rng, smooth, TAU } from '@wc3dev/core';
+import { hypot, rng, smooth, TAU } from '@wc3dev/core';
+import { fbmGrid } from '@wc3dev/kernels';
 import { each4, labelPatches } from '@wc3dev/rts/sim';
 import { FOREST, GROVES, TREE_DENSITY } from '../data/map.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, HALF, MAP, N, NN, trees } from '../world/grid.ts';
 
-/** Where the seed puts the map on the layout noise. */
-interface Patch {
-  readonly ox: number;
-  readonly oz: number;
+/** Layout noise of every cell for the seed's patch (ox, oz) of it. */
+function layoutNoise(ox: number, oz: number): Float64Array {
+  const F = FOREST;
+  const f = fbmGrid(N, ox, oz, 0, F.freq, F.octaves);
+  // one octave of fbm is half the noise itself
+  const detail = fbmGrid(N, ox, oz, 3, F.detailFreq, 1);
+  for (let c = 0; c < NN; c++) f[c] += F.detail * (2 * detail[c]);
+  return f;
 }
 
-/** Tree at (x, z)? Consumes `r` only for the lone-tree roll. */
-function forestAt(r: () => number, p: Patch, x: number, z: number): boolean {
+/** Tree at (x, z), where the layout noise is `f`? Consumes `r` only for the lone-tree roll. */
+function forestAt(r: () => number, f: number, x: number, z: number): boolean {
   const F = FOREST;
   const D = TREE_DENSITY[MAP.trees];
   const d = hypot(x - CAMP.x, z - CAMP.z);
   const e = Math.max(Math.abs(x), Math.abs(z));
-  const nx = x + p.ox;
-  const nz = z + p.oz;
-  const f = fbm3(nx * F.freq, 0, nz * F.freq, F.octaves) + F.detail * noise3(nx * F.detailFreq, 3, nz * F.detailFreq);
   const freePick = MAP.spawn === 'pick';
   let th = F.threshold + D.thShift - F.denser * (freePick ? 0.35 : smooth(F.denseFrom, F.denseTo, d));
   if (freePick) {
@@ -45,14 +47,14 @@ function addTree(r: () => number, c: number, x: number, z: number, pineOdds: num
 /** Grows the map's forest on free cells where `keep` is 0. */
 export function genForests(keep: Uint8Array): void {
   const r = rng(MAP.seed);
-  const p: Patch = { ox: r() * 512, oz: r() * 512 };
+  const f = layoutNoise(r() * 512, r() * 512);
   for (let iz = 0; iz < N; iz++) {
     for (let ix = 0; ix < N; ix++) {
       const c = iz * N + ix;
       if (gBlock[c] !== CELL.free || keep[c]) continue;
       const x = cellX(c);
       const z = cellZ(c);
-      if (forestAt(r, p, x, z)) addTree(r, c, x, z, FOREST.pineOdds, FOREST.scaleRange);
+      if (forestAt(r, f[c], x, z)) addTree(r, c, x, z, FOREST.pineOdds, FOREST.scaleRange);
     }
   }
   const D = TREE_DENSITY[MAP.trees];

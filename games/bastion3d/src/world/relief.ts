@@ -1,7 +1,8 @@
 // Highland relief of a new map (numbers: data/map.ts RELIEF): structured RTS mesas with gentle low-frequency warp,
 // morphological opening/closing (no skinny ridges or jagged slits), safe Lv2 inset, cliffs and stranded lowering.
 // No three / DOM.
-import { fbm3, hypot, rng } from '@wc3dev/core';
+import { hypot, rng } from '@wc3dev/core';
+import { fbmGrid } from '@wc3dev/kernels';
 import { each4, labelPatches, someAround } from '@wc3dev/rts/sim';
 import { RELIEF as R } from '../data/map.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gHeight, gLevel, HALF, MAP, N, NN } from './grid.ts';
@@ -54,6 +55,8 @@ function morphClose(mask: Uint8Array, forbid: Uint8Array, rad: number, dist: Uin
   for (let c = 0; c < NN; c++) mask[c] = dist[c] > rad ? 1 : 0;
 }
 
+const nearSea = (c: number, pad: number): boolean => MAP.water === 'sea' && inlandCell(c) < pad;
+
 /** Cells that must remain low ground (map border wave corridor, coastal beach, and non-pick lowland camp area). */
 function buildForbidMask(): Uint8Array {
   const forbid = new Uint8Array(NN);
@@ -66,7 +69,7 @@ function buildForbidMask(): Uint8Array {
   for (let iz = 0; iz < N; iz++) {
     for (let ix = 0; ix < N; ix++) {
       const c = iz * N + ix;
-      if (ix < pad || iz < pad || ix >= N - pad || iz >= N - pad || inlandCell(c) < sPad) {
+      if (ix < pad || iz < pad || ix >= N - pad || iz >= N - pad || nearSea(c, sPad)) {
         forbid[c] = 1;
         continue;
       }
@@ -89,14 +92,10 @@ function sampleMesas(mesas: readonly Mesa[], x: number, z: number, w: number): n
 /** Rasterises structured mesas with gentle low-frequency contour warp into gLevel. */
 function rasterizeMesas(mesas: readonly Mesa[], forbid: Uint8Array): void {
   const r = rng(MAP.seed + 0x9b31);
-  const ox = r() * 512;
-  const oz = r() * 512;
+  const warp = fbmGrid(N, r() * 512, r() * 512, 2, R.warpFreq, 2);
   const warpAmp = N <= 144 ? R.warpAmp * 0.75 : R.warpAmp;
   for (let c = 0; c < NN; c++) {
-    const x = cellX(c);
-    const z = cellZ(c);
-    const w = fbm3((x + ox) * R.warpFreq, 2, (z + oz) * R.warpFreq, 2) * warpAmp;
-    gLevel[c] = forbid[c] ? 0 : sampleMesas(mesas, x, z, w);
+    gLevel[c] = forbid[c] ? 0 : sampleMesas(mesas, cellX(c), cellZ(c), warp[c] * warpAmp);
   }
 }
 
@@ -143,20 +142,25 @@ export function genLevels(): void {
   for (let c = 0; c < NN; c++) if (forbid[c]) gLevel[c] = 0;
 }
 
+/** Level with the highest count in `sum` (four bits per level), `own` on a tie. */
+function mostCommon(sum: number, own: number): number {
+  let best = own;
+  for (let l = 0; l < 3; l++) if (((sum >> (4 * l)) & 15) > ((sum >> (4 * best)) & 15)) best = l;
+  return best;
+}
+
 /** Each cell takes the most common level of its 3 × 3 block on the map (its own on a tie). */
 function majority(): void {
-  const src = gLevel.slice();
-  const count = [0, 0, 0];
-  const tally = (o: number): boolean => {
-    count[src[o]]++;
-    return false;
-  };
-  for (let c = 0; c < NN; c++) {
-    count.fill(0);
-    someAround(N, c, tally);
-    let best = src[c];
-    for (let l = 0; l < 3; l++) if (count[l] > count[best]) best = l;
-    gLevel[c] = best;
+  // a level counts as 1 in its own four bits, so sums of cells count all levels at once
+  const bit = Uint16Array.from(gLevel, (l) => 1 << (4 * l));
+  const col = new Uint16Array(N + 2);
+  for (let iz = 0; iz < N; iz++) {
+    const row = iz * N;
+    for (let ix = 0; ix < N; ix++) {
+      const c = row + ix;
+      col[ix + 1] = bit[c] + (iz > 0 ? bit[c - N] : 0) + (iz < N - 1 ? bit[c + N] : 0);
+    }
+    for (let ix = 0; ix < N; ix++) gLevel[row + ix] = mostCommon(col[ix] + col[ix + 1] + col[ix + 2], gLevel[row + ix]);
   }
 }
 

@@ -18,6 +18,7 @@ interface Exports {
   flow_reset(f: number): void;
   flow_source(f: number, c: number): void;
   flow_spread(f: number): void;
+  fbm_grid(n: number, ox: number, oz: number, y: number, freq: number, octaves: number, out: number): void;
   wide_paths(
     n: number,
     block: number,
@@ -136,4 +137,15 @@ function widePaths(n: number, block: Uint8Array, wide: Uint8Array, r: WideRules)
   return felled;
 }
 
-export { createFlowKernel, widePaths };
+/** Fractal noise over a map of cells, equal to @wc3dev/core `fbm3((x + ox) * freq, y, (z + oz) * freq, octaves)` at
+ *  each cell centre (x, z) of an n × n map (n even, 1 m cells, centred on the origin). */
+function fbmGrid(n: number, ox: number, oz: number, y: number, freq: number, octaves: number): Float64Array {
+  const bytes = n * n * 8;
+  const p = K.mem_alloc(bytes);
+  K.fbm_grid(n, ox, oz, y, freq, octaves, p);
+  const out = new Float64Array(K.memory.buffer, p, n * n).slice();
+  K.mem_free(p, bytes);
+  return out;
+}
+
+export { createFlowKernel, fbmGrid, widePaths };

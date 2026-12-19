@@ -66,13 +66,13 @@ export function freeCellsInRing(near: number, far: number, skip?: Uint8Array): n
   const f2 = far * far;
   const centred = CAMP.x === 0 && CAMP.z === 0;
   for (let c = 0; c < NN; c++) {
-    if (skip !== undefined && skip[c] === 1) continue;
+    if (!spawnable(c) || (skip !== undefined && skip[c] === 1)) continue;
     const x = cellX(c);
     const z = cellZ(c);
     const dx = x - CAMP.x;
     const dz = z - CAMP.z;
     const inBound = centred ? x * x + z * z < f2 : Math.abs(x) < far && Math.abs(z) < far;
-    if (dx * dx + dz * dz > n2 && inBound && spawnable(c)) out.push(c);
+    if (dx * dx + dz * dz > n2 && inBound) out.push(c);
   }
   return out;
 }

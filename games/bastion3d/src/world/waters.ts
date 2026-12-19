@@ -1,6 +1,7 @@
 // Water of a new map (numbers: data/map.ts WATER_GEN): a sea along one seeded side or noise lakes on low ground,
 // and the bed sinking away from the shore. No three / DOM.
 import { fbm3, hypot, rng } from '@wc3dev/core';
+import { fbmGrid } from '@wc3dev/kernels';
 import { DIRS4, each4, labelPatches, some4, someAround } from '@wc3dev/rts/sim';
 import { WATER_GEN as W } from '../data/map.ts';
 import { CAMP, CELL, cellX, cellZ, gBlock, gHeight, gLevel, HALF, MAP, N, NN } from './grid.ts';
@@ -48,22 +49,21 @@ export function inland(x: number, z: number): number {
 
 /** Floods the sea and the lakes (low ground only), then sinks their beds. */
 export function genWater(): void {
-  for (let c = 0; c < NN; c++) if (inlandCell(c) < 0) gBlock[c] = CELL.water;
+  if (SEA.side >= 0) for (let c = 0; c < NN; c++) if (inlandCell(c) < 0) gBlock[c] = CELL.water;
   if (MAP.water === 'lakes') lakes();
   beds();
 }
 
 function lakes(): void {
   const r = rng(MAP.seed + 0x1a4e);
-  const ox = r() * 512;
-  const oz = r() * 512;
+  const f = fbmGrid(N, r() * 512, r() * 512, 9, W.lakeFreq, W.lakeOctaves);
   const edge = HALF - W.lakeClear / 4;
   for (let c = 0; c < NN; c++) {
     const x = cellX(c);
     const z = cellZ(c);
     if (hypot(x - CAMP.x, z - CAMP.z) < W.lakeClear || Math.max(Math.abs(x), Math.abs(z)) > edge || !lowAround(c))
       continue;
-    if (fbm3((x + ox) * W.lakeFreq, 9, (z + oz) * W.lakeFreq, W.lakeOctaves) > W.lakeT) gBlock[c] = CELL.water;
+    if (f[c] > W.lakeT) gBlock[c] = CELL.water;
   }
   const { id, size } = labelPatches(N, (c) => (gBlock[c] === CELL.water ? 0 : -1));
   for (let c = 0; c < NN; c++) if (id[c] >= 0 && size[id[c]] < W.minLake) gBlock[c] = CELL.free;

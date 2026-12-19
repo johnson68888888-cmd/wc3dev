@@ -21,43 +21,29 @@ pub struct Wide<'a> {
     band: [f64; 3],
     tree_cost: f32,
     pocket: i32,
+    /// per cell: a 3 × 3 block inside the map without water or cliff (felling never changes it)
+    clearable: Vec<bool>,
+    /// per cell: trees in its 3 × 3 block, for the clearable cells
+    trees: Vec<u8>,
 }
 
 impl Wide<'_> {
-    /// The 3 × 3 block around c, clamped to the grid, row by row.
-    fn any_around(&self, c: usize, pred: impl Fn(u8) -> bool) -> bool {
+    /// Fills `clearable`; border cells never are.
+    fn find_clearable(&mut self) {
+        let hard: Vec<u8> = self.block.iter().map(|&b| (b == WATER || b == CLIFF) as u8).collect();
+        let sums = block_sums(self.n, &hard);
         let n = self.n;
-        let (ix, iz) = (c % n, c / n);
-        for z in iz.saturating_sub(1)..=(iz + 1).min(n - 1) {
-            for x in ix.saturating_sub(1)..=(ix + 1).min(n - 1) {
-                if pred(self.block[z * n + x]) {
-                    return true;
-                }
-            }
+        for (c, v) in self.clearable.iter_mut().enumerate() {
+            let (ix, iz) = (c % n, c / n);
+            *v = sums[c] == 0 && ix >= 1 && iz >= 1 && ix < n - 1 && iz < n - 1;
         }
-        false
     }
-    fn clearable(&self, c: usize) -> bool {
-        let n = self.n;
-        let (ix, iz) = (c % n, c / n);
-        if ix < 1 || iz < 1 || ix > n - 2 || iz > n - 2 {
-            return false;
-        }
-        !self.any_around(c, |b| b == WATER || b == CLIFF)
+    fn count_trees(&mut self) {
+        let tree: Vec<u8> = self.block.iter().map(|&b| (b == TREE) as u8).collect();
+        self.trees = block_sums(self.n, &tree);
     }
     fn roomy(&self, c: usize) -> bool {
-        self.clearable(c) && !self.any_around(c, |b| b == TREE)
-    }
-    fn trees_around(&self, c: usize) -> u32 {
-        let n = self.n;
-        let (ix, iz) = (c % n, c / n);
-        let mut k = 0;
-        for z in iz.saturating_sub(1)..=(iz + 1).min(n - 1) {
-            for x in ix.saturating_sub(1)..=(ix + 1).min(n - 1) {
-                k += (self.block[z * n + x] == TREE) as u32;
-            }
-        }
-        k
+        self.clearable[c] && self.trees[c] == 0
     }
     /// 4-connected patches of roomy cells in scan order (-1 elsewhere) and each patch's size.
     fn roomy_patches(&self) -> (Vec<i32>, Vec<i32>) {
@@ -110,6 +96,7 @@ impl Wide<'_> {
         (id, size)
     }
     fn mark_wide(&mut self) {
+        self.count_trees();
         let (id, _) = self.roomy_patches();
         let home = id[self.camp];
         for (w, &i) in self.wide.iter_mut().zip(&id) {
@@ -187,10 +174,10 @@ impl Wide<'_> {
                 nb[3] = at + n;
             }
             for o in nb {
-                if o == usize::MAX || !self.clearable(o) {
+                if o == usize::MAX || !self.clearable[o] {
                     continue;
                 }
-                let d = dist[at] + 1.0 + self.tree_cost * self.trees_around(o) as f32;
+                let d = dist[at] + 1.0 + self.tree_cost * self.trees[o] as f32;
                 if d >= dist[o] {
                     continue;
                 }
@@ -204,6 +191,7 @@ impl Wide<'_> {
     /// Fells the trees around every cell from each target back to the wide ground; returns the felled cells, then
     /// marks the wide ground again.
     fn open(&mut self, felled: &mut [i32]) -> usize {
+        self.find_clearable();
         self.mark_wide();
         let group = self.targets();
         let (from, firsts) = self.search(&group);
@@ -229,6 +217,23 @@ impl Wide<'_> {
         self.mark_wide();
         count
     }
+}
+
+/// Sum of `v` over the 3 × 3 block around each inner cell of an n × n grid (border cells: 0).
+fn block_sums(n: usize, v: &[u8]) -> Vec<u8> {
+    let mut out = vec![0; n * n];
+    let mut col = vec![0u8; n];
+    for iz in 1..n - 1 {
+        let (a, b, c) = (&v[(iz - 1) * n..][..n], &v[iz * n..][..n], &v[(iz + 1) * n..][..n]);
+        for (s, ((a, b), c)) in col.iter_mut().zip(a.iter().zip(b).zip(c)) {
+            *s = a + b + c;
+        }
+        let row = &mut out[iz * n + 1..][..n - 2];
+        for (s, w) in row.iter_mut().zip(col.windows(3)) {
+            *s = w[0] + w[1] + w[2];
+        }
+    }
+    out
 }
 
 /// openWidePaths over an n × n map: fells trees in `block` (codes as bastion3d CELL), writes `wide` (0 / 1) and the
@@ -265,6 +270,8 @@ pub extern "C" fn wide_paths(
         band: [inner, outer, side],
         tree_cost,
         pocket,
+        clearable: vec![false; nn],
+        trees: Vec::new(),
     };
     w.open(felled)
 }
