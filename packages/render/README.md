@@ -1,7 +1,7 @@
 # @wc3dev/render
 WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
 ```ts
-rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl: WebGL 2 ok
+rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl ok; looped point lights
 modelLoader(Promise<renderer>, turn): { start(urls), load(url): Promise<GLTF>, done(): Promise } // one per page,
   // geometry first, textures land until `done`; floatAttribute(attr, size?), worldGeometry(mesh, sizes): fast copies
 groundPicker(camera, y = 0, relief?: Relief)(cx, cy, out) // ground at a client point; Relief { at(x, z), span }

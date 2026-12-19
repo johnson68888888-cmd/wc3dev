@@ -9,8 +9,8 @@ export interface FlashPool {
   readonly decay: number;
 }
 
-/** `fire` lights the pool's lights in turn, `step(dt)` fades them. Add `.group` to the scene. The lights never leave
- *  it: a changed light set recompiles every lit material (docs/rules/performance.md). */
+/** `fire` lights the pool's lights in turn, `step(dt)` fades them. Add `.group` to the scene. An unlit
+ *  one costs nothing (point-lights.ts). */
 export class FlashLights {
   readonly group = new THREE.Group();
   private readonly lights: THREE.PointLight[];

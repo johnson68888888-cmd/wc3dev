@@ -43,9 +43,9 @@ interface Start {
 type Case = 'first' | 'later' | 'rested';
 /** Seconds are for the user's PC (RX 9070 XT), about a third above the last result; the rest holds on any machine. */
 const LIMIT: Record<Case, Start> = {
-  first: { open: 1, load: 7, single: 15, shaders: 200, wgsl: 2600, late: 0, menu: 250 },
-  later: { open: 1, load: 4, single: 15, shaders: 200, wgsl: 2600, late: 0, menu: 250 },
-  rested: { open: 1, load: 0.5, single: 15, shaders: 200, wgsl: 2600, late: 0, menu: 250 },
+  first: { open: 1, load: 6.2, single: 15, shaders: 200, wgsl: 1750, late: 0, menu: 250 },
+  later: { open: 1, load: 3.6, single: 15, shaders: 200, wgsl: 1750, late: 0, menu: 250 },
+  rested: { open: 1, load: 0.5, single: 15, shaders: 200, wgsl: 1750, late: 0, menu: 250 },
 };
 
 interface Counts {

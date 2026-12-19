@@ -51,10 +51,12 @@ sieging the camp within budget; `smoke.spec.ts`).
 
 ## Rendering
 
-- Constant light set: adding, removing, showing or hiding a light (or its parent) recompiles every lit material
-  (bastion3d: 13 pipelines, an 8 s SwiftShader frame, when one building caught fire). Pool lights (always in the
-  scene, intensity 0 when free) and move them to where they matter (`FlashLights` for flashes; `flames.ts`: nearest
-  flames).
+- Point lights run in one shader loop over the lit ones in view (`packages/render/src/point-lights.ts`, set by the
+  renderer start-up); three's own way writes the whole lighting code per light into every lit shader, lit or not
+  (bastion3d: 1.3 of 5 ms a frame, a third of the WGSL). Give each a range, at most 32 lit in view, no shadow. Pool them
+  and move them to where they matter (`FlashLights` for flashes; `flames.ts`: nearest flames).
+- Every other light (directional, spot, hemisphere, shadowed) stays in the scene, dimmed to 0 when free: adding,
+  removing, showing or hiding one recompiles every lit material.
 - Repeated objects: InstancedMesh / BatchedMesh. Merge static geometry. Share materials from the material library;
   never clone per instance.
 - Large-scale animation and particles on the GPU (TSL compute + storage buffers); CPU uploads only what changed.
@@ -146,6 +148,8 @@ seconds at the menu. To keep it so:
   code can allocate 6 KB in one run and 90 KB in the next: compare over many runs, not once.
 - Real GPU: `PERF=1 npx playwright test -g 'performance checks pass'` and `npm run gpu-perf` use the `realGPU`
   launch preset (`scripts/browser.ts`; Vulkan, needs a served page, not about:blank); a fallback adapter fails the test.
+  `npm run gpu-perf -- --uncapped` shows what a frame costs instead of the display's 16.7 ms; `--zombies 0` the
+  opening view alone, `--off shadow,lights` a frame without them.
 - Load time: `npm run loadtime` (real GPU, ≈ 1.5 minutes, needs a build; exits with 1 over a limit). See "Loading".
 - Sim hot spots: every game has a `sim.bench.ts` (`npm run bench`, CI runs it) over a scenario module
   (exporting setup / step; bastion3d `siege-fixture.ts`: `siege` towers only, `army` with

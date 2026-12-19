@@ -61,9 +61,11 @@
 - WebGPU compiles the pipelines of a draw in the GPU process after the draw call returns: await
   `queue.onSubmittedWorkDone()` (`gpuIdle`) after `warmUp`, or the frames behind it freeze. On a cold shader cache
   (first launch after an update, every fresh browser profile) that was 18 s for bastion3d before `compileAhead`.
-- Every lit render object's cache key holds the scene's light set (light ids, `castShadow`). Showing or hiding a
-  light rebuilds each render object on its next draw: three releases the old pipeline and compiles a new one, so
-  `_pipelines.caches.size` stays flat; count `renderer.backend.createRenderPipeline` calls to see it (e2e-utils).
+- Every lit render object's cache key holds the scene's light set (light ids, `castShadow`), without the point lights
+  (`LoopedLighting`; three's own `DynamicLighting` addon computes every light for every pixel, in range or not). Showing
+  or hiding a light rebuilds each render object on its next draw: three releases the old pipeline and compiles a new
+  one, so `_pipelines.caches.size` stays flat; count `renderer.backend.createRenderPipeline` calls to see it
+  (e2e-utils).
 
 ## Compute and indirect draw on the WebGL 2 backend
 

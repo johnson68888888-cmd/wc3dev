@@ -1,5 +1,6 @@
 // WebGPU renderer start-up: adapter check, WebGL 2 backend only when a test asks for it, window fitting.
 import { type PerspectiveCamera, WebGPURenderer } from 'three/webgpu';
+import { LoopedLighting } from './point-lights.ts';
 
 type GpuNavigator = Navigator & { gpu?: { requestAdapter(): Promise<unknown> } };
 
@@ -26,6 +27,7 @@ async function createRenderer(
   const gpu = await hasWebGPU();
   if (!gpu && !allowWebGL) return null;
   const renderer = new WebGPURenderer({ canvas, antialias, forceWebGL: !gpu, powerPreference: 'high-performance' });
+  renderer.lighting = new LoopedLighting();
   await renderer.init();
   return renderer;
 }
