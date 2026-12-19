@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { startRecording, unchangedTests } from './test-cache.ts';
+import { planTests } from './test-cache.ts';
 
 const t0 = performance.now();
 type Step = { name: string; cmd: string; args: string[] };
@@ -13,15 +13,23 @@ type Result = { step: Step; code: number; out: string; ms: number };
 
 const win = process.platform === 'win32';
 const bin = (tool: string): string => path.join('node_modules', '.bin', `${tool}${win ? '.cmd' : ''}`);
+const quick = process.argv.includes('--quick');
+const ci = process.env.CI !== undefined;
+const all = process.argv.includes('--all') || ci;
+
+function types(project: string): Step {
+  const args = ['-p', project];
+  const id = project === '.' ? 'main' : `sim-${project.split('/')[1]}`;
+  if (!all) args.push('--incremental', '--tsBuildInfoFile', `node_modules/.cache/wc3dev/${id}.tsbuildinfo`);
+  return { name: project === '.' ? 'tsc' : `tsc ${project}`, cmd: bin('tsc'), args };
+}
 // a sim config type-checks the game's sim without DOM libs, so the sim provably runs in a Worker
 const simSteps: Step[] = readdirSync('games')
   .map((g) => `games/${g}/tsconfig.sim.json`)
   .filter((p) => existsSync(p))
-  .map((p) => ({ name: `tsc ${p}`, cmd: bin('tsc'), args: ['-p', p] }));
-const quick = process.argv.includes('--quick');
-const all = process.argv.includes('--all') || process.env.CI !== undefined;
-const unchanged = all ? [] : unchangedTests();
-const record = startRecording();
+  .map(types);
+const plan = ci ? undefined : planTests(all);
+const unchanged = plan?.unchanged ?? [];
 const tmp = mkdtempSync(path.join(tmpdir(), 'wc3dev-check-'));
 const SKIP_LIST = path.join(tmp, 'skip.json');
 const REPORT = path.join(tmp, 'report.json');
@@ -34,9 +42,9 @@ const vitest: Step = {
 if (quick) vitest.args.push('--project', '!long');
 const STEPS: Step[] = [
   { name: 'biome', cmd: bin('biome'), args: ['check', '--diagnostic-level=warn', '--error-on-warnings', '.'] },
-  { name: 'tsc', cmd: bin('tsc'), args: ['-p', '.'] },
+  types('.'),
   ...simSteps,
-  { name: 'knip', cmd: bin('knip'), args: ['--no-progress'] },
+  { name: 'knip', cmd: bin('knip'), args: all ? ['--no-progress'] : ['--no-progress', '--cache'] },
   vitest,
 ];
 
@@ -45,7 +53,11 @@ function run(step: Step): Promise<Result> {
   const start = performance.now();
   const chunks: Buffer[] = [];
   const [cmd, args] = win ? ['cmd.exe', ['/d', '/c', step.cmd, ...step.args]] : [step.cmd, step.args];
-  const p = spawn(cmd, args, { env: { ...process.env, NO_COLOR: '1', VITEST_SKIP_LIST: SKIP_LIST } });
+  const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1', VITEST_SKIP_LIST: SKIP_LIST };
+  // Reuse compiled modules across local forks. A one-off CI run only pays the cost of filling the cache.
+  if (!ci && step === vitest && Number.parseInt(process.versions.node, 10) >= 26)
+    env.NODE_COMPILE_CACHE ??= path.resolve('node_modules/.cache/wc3dev/compile');
+  const p = spawn(cmd, args, { env });
   p.stdout.on('data', (c: Buffer) => chunks.push(c));
   p.stderr.on('data', (c: Buffer) => chunks.push(c));
   p.on('error', (e) => chunks.push(Buffer.from(String(e))));
@@ -76,7 +88,7 @@ function finishTests(): string {
   if (!existsSync(REPORT)) return 'no tests';
   const report: Report = JSON.parse(readFileSync(REPORT, 'utf8'));
   const files = report.testResults;
-  record(files.filter((r) => r.status === 'passed').map((r) => path.relative('.', r.name).replaceAll('\\', '/')));
+  plan?.record(files.filter((r) => r.status === 'passed').map((r) => path.relative('.', r.name).replaceAll('\\', '/')));
   const skipped = unchanged.length ? ` (${unchanged.length} unchanged files passed before)` : '';
   return `${report.numPassedTests} tests in ${files.length} files${skipped}`;
 }

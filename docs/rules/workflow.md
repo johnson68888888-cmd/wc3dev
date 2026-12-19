@@ -59,9 +59,10 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
 
 - **Both commands leave out test files that cannot have changed**: `scripts/test-cache.ts` keeps, per test file, a hash
   of it, everything it imports, the installed packages and the Vitest setup; a file that passed in that state is not
-  run again. Tests that read files or start programs (repo rules, CSS, design docs, models) always run. Nothing
-  changed: ≈ 5 s; a HUD or render change: ≈ 7 s; a change to the sim reaches most tests: ≈ 35 s. `-- --all` runs
-  everything, and so does CI: use it after a change to the machine itself, or when a result looks wrong.
+  run again. Tests that read files or start programs (repo rules, CSS, design docs, models) always run. Local checks
+  reuse TypeScript and knip caches. With warm caches on the 16-thread PC, an unchanged run takes about 2–3 s.
+  `-- --all` and CI run every test and bypass the TypeScript and knip caches. Use this after a change to the machine
+  itself or when a result looks wrong.
 - **While working**: `npm run check:quick`: Biome, TypeScript, knip and the tests without the long whole-game runs
   (`LONG` in `vitest.config.ts`).
 - **Before merging or pushing to `main`**: the full `npm run check` and `npm run build`. CI runs every test, the

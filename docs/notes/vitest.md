@@ -34,5 +34,9 @@
 - Projects start in name order (`long`, `native`, `own`, `shared`), so the longest files start first; `maxWorkers` is
   every core (Vitest's default leaves one free: 241 s → 214 s on 4 cores).
 - `npm run check` skips test files unchanged since they passed (`scripts/test-cache.ts`, passed on to
-  `vitest.config.ts` as `VITEST_SKIP_LIST`): 36.7 s → 4.3 s with nothing changed. `npx vitest run` runs everything.
+  `vitest.config.ts` as `VITEST_SKIP_LIST`). The skip list and the check for edits during a run share their initial
+  snapshot. CI neither reads nor writes test results. `npx vitest run` runs everything.
+- On Node 26 and newer, local checks let Vitest's workers reuse Node's compiled modules across runs. Even
+  `npm run check -- --all` can reuse compiled code, but always runs every test. Set `NODE_DISABLE_COMPILE_CACHE=1`
+  to compare without it. CI leaves the compile cache off because the first run is slower.
 - Heap readings in a test: take the least of ≈ 20 windows. V8's background compiler adds hundreds of KB to some.

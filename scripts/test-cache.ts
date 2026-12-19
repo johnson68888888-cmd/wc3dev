@@ -60,6 +60,7 @@ function globbed(file: string, text: string): string | undefined {
 export function createKeys(read: Read = (f) => readFileSync(f)): (test: string) => string | undefined {
   const entries = packageEntries();
   const nodes = new Map<string, Node>();
+  const files = new Map<string, boolean>();
   const salt = sha(process.version + SALT.map((f) => sha(read(f))).join());
 
   /** The repo file an import names; undefined for an npm package, '' when there is no such file. */
@@ -67,7 +68,9 @@ export function createKeys(read: Read = (f) => readFileSync(f)): (test: string) 
     const own = spec.startsWith('@wc3dev/');
     if (!own && !spec.startsWith('.')) return undefined;
     const file = own ? entries.get(spec) : path.posix.join(path.posix.dirname(from), spec);
-    return file && existsSync(file) && statSync(file).isFile() ? file : '';
+    if (!file) return '';
+    if (!files.has(file)) files.set(file, statSync(file, { throwIfNoEntry: false })?.isFile() === true);
+    return files.get(file) ? file : '';
   }
   /** What a module loads: `paths` are models and the like it only knows by path (`?url`). */
   function links(file: string, text: string): { deps: string[]; paths: string[]; missing: boolean } {
@@ -125,22 +128,17 @@ function load(): Store {
 
 const testFiles = (): string[] => globSync(TESTS).map((f) => f.replaceAll('\\', '/'));
 
-/** Test files whose current state has passed before. */
-export function unchangedTests(): string[] {
-  const store = load();
-  const key = createKeys();
-  return testFiles().filter((t) => {
-    const passed = store[t];
-    const k = passed && key(t);
-    return k !== undefined && passed.includes(k);
-  });
-}
-
-/** Call before the tests run, and the result with the files that passed: a file edited meanwhile is not recorded. */
-export function startRecording(): (passed: readonly string[]) => void {
+/** Share one initial snapshot between deciding what to run and detecting edits made while tests run. */
+export function planTests(all: boolean): { unchanged: string[]; record: (passed: readonly string[]) => void } {
   const before = createKeys();
   const keys = new Map(testFiles().map((t) => [t, before(t)]));
-  return (passed) => {
+  const unchanged: string[] = [];
+  if (!all) {
+    const store = load();
+    for (const [t, k] of keys) if (k !== undefined && store[t]?.includes(k)) unchanged.push(t);
+  }
+  function record(passed: readonly string[]): void {
+    if (!passed.some((t) => keys.get(t) !== undefined)) return;
     const after = createKeys();
     const store = load();
     for (const t of passed) {
@@ -151,5 +149,6 @@ export function startRecording(): (passed: readonly string[]) => void {
     for (const t of Object.keys(store)) if (!existsSync(t)) delete store[t];
     mkdirSync(path.dirname(STORE), { recursive: true });
     writeFileSync(STORE, JSON.stringify(store));
-  };
+  }
+  return { unchanged, record };
 }

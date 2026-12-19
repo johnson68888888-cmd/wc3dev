@@ -100,9 +100,10 @@ const OWN_MARKS = [
   /globalThis|\b(window|document|localStorage|navigator)\./,
 ];
 const needsOwn = (src: string): boolean => OWN_MARKS.some((m) => m.test(src));
+const assigned = new Set([...LONG, ...NATIVE, ...SKIP]);
 const own = globSync(TESTS)
   .map((f) => f.replaceAll('\\', '/'))
-  .filter((f) => ![...LONG, ...NATIVE].includes(f) && needsOwn(readFileSync(f, 'utf8')));
+  .filter((f) => !assigned.has(f) && needsOwn(readFileSync(f, 'utf8')));
 /** Model files imported as `?url` give their path unread: Vitest's transform cache would read and hash all 160 MB of
  *  them as text on its main thread. */
 const modelUrls: Plugin = {

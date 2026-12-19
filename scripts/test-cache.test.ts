@@ -4,6 +4,7 @@ import { expect, test } from 'vitest';
 import { createKeys } from './test-cache.ts';
 
 const TEST = 'games/bastion3d/src/world/map.test.ts';
+const original = createKeys();
 /** The key of `test` with `extra` appended to `edited`. */
 const keyWith = (test: string, edited: string, extra: string): string | undefined =>
   createKeys((f) => (f === edited ? readFileSync(f, 'utf8') + extra : readFileSync(f)))(test);
@@ -21,13 +22,13 @@ test.each([
   ['the installed packages', 'node_modules/.package-lock.json'],
   ['the Vitest setup', 'vitest.config.ts'],
 ])('a change to %s gives a new key', (_, file) => {
-  expect(keyWith(TEST, file, '\n')).not.toBe(createKeys()(TEST));
+  expect(keyWith(TEST, file, '\n')).not.toBe(original(TEST));
 });
 
 test('a change to a file it does not import keeps the key', () => {
   const other = 'games/bastion3d/src/render/render.ts';
   expect(existsSync(other)).toBe(true);
-  expect(keyWith(TEST, other, '\n')).toBe(createKeys()(TEST));
+  expect(keyWith(TEST, other, '\n')).toBe(original(TEST));
 });
 
 test.each([
@@ -48,6 +49,6 @@ test('a glob of URLs changes the key by the files it names', () => {
 
 test('a module named to the allocation sampler counts as imported', () => {
   const garrison = 'games/bastion3d/src/buildings/garrison.test.ts';
-  expect(createKeys()(garrison)).toBeDefined();
-  expect(keyWith(garrison, 'scripts/sim-alloc.ts', '\n')).not.toBe(createKeys()(garrison));
+  expect(original(garrison)).toBeDefined();
+  expect(keyWith(garrison, 'scripts/sim-alloc.ts', '\n')).not.toBe(original(garrison));
 });
