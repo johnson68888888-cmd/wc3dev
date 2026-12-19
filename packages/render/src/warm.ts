@@ -13,7 +13,7 @@ function shownIn(o: Object3D, root: Object3D): boolean {
  * flags. Without it, the first wave or effect that appears compiles its shaders mid-game (a hitch per pipeline).
  * Lights stay as they are: the set of lights shown is part of every lit pipeline's key, so a hidden light lit for
  * the warm-up would leave every pipeline compiled for a light set play never uses (all recompiled when first drawn).
- * No `PassNode.compileAsync` before the draw: it hangs CI's software GPU on the boss page (docs/notes/three.md).
+ * Run it inside `compileAhead` first: a plain draw compiles its pipelines one after another.
  * Call before the frame loop starts; objects created later are not covered. Returns the number of hidden objects.
  */
 export function warmUp(root: Object3D, draw: () => void): number {
@@ -39,7 +39,8 @@ export function warmUp(root: Object3D, draw: () => void): number {
 }
 
 /** Resolves once the GPU has run everything submitted. The browser compiles a warm-up's shaders after its draw call
- *  returns (18 s on a first launch): await this before leaving the loading screen, or the first seconds of play freeze.
+ *  returns (seconds on a first launch): await this before leaving the loading screen, or the first seconds of play
+ *  freeze.
  *  Resolves at once on the WebGL backend. */
 export async function gpuIdle(renderer: WebGPURenderer): Promise<void> {
   await (renderer.backend as { device?: GPUDevice }).device?.queue.onSubmittedWorkDone();

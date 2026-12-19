@@ -57,6 +57,8 @@ let loading: Promise<EngineApi> | null = null;
 let hooks: EngineHooks | null = null;
 let tipSeq = 0;
 let loadOpenedAt = 0;
+/** A load the player waits for is under way (its stages show); false while the launcher prepares in the background. */
+let open = false;
 
 declare global {
   interface Window {
@@ -98,6 +100,8 @@ export function rebindInputLive(): void {
 
 /** Updates both the loading screen progress bar (monotonic) and the launcher status text. */
 function setLoadProgress(progress: number, stage: string): void {
+  if (!open) return;
+  if (bootStage.value === stage) return;
   bootStage.value = stage;
   window.__loadLog?.push([stage, Math.round(performance.now() - loadOpenedAt)]);
   const cur = loadScreen.value;
@@ -107,20 +111,28 @@ function setLoadProgress(progress: number, stage: string): void {
 /** Yields one animation frame so Preact paints the latest progress stage before heavy sync work runs. */
 const paintFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
-/** Yields a paint frame during interactive map loading so the progress bar steps smoothly. */
+/** Yields a paint frame between loading steps so the progress bar (or the launcher, before the engine is up) stays
+ *  smooth; a restart without a loading screen runs through. */
 export async function loadTick(progress: number, stage: string): Promise<void> {
   setLoadProgress(progress, stage);
-  if (!fastMode() && loadScreen.value) await paintFrame();
+  if (!fastMode() && (open || !loaded)) await paintFrame();
 }
 
 const pauseMs = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 function openLoad(init: Omit<LoadScreenState, 'tipSeed'>): void {
+  open = true;
   bootStage.value = init.stage;
   loadOpenedAt = performance.now();
   window.__loadLog = [[init.stage, 0]];
   if (fastMode()) return;
   loadScreen.value = { ...init, tipSeed: (init.map?.seed ?? 0) + ++tipSeq };
+}
+
+function closeLoad(): void {
+  open = false;
+  loadScreen.value = null;
+  bootStage.value = '';
 }
 
 async function finishLoad(doneStage: string): Promise<void> {
@@ -129,8 +141,7 @@ async function finishLoad(doneStage: string): Promise<void> {
     await paintFrame();
     await pauseMs(LOAD.doneHoldMs);
   } else window.__loadLog?.push([doneStage, Math.round(performance.now() - loadOpenedAt)]);
-  loadScreen.value = null;
-  bootStage.value = '';
+  closeLoad();
 }
 
 /** Loads and initializes the 3D engine once; concurrent callers share the same promise. */
@@ -168,8 +179,7 @@ export async function launchStartGame(diff: number, map: MapSpec, rules: GameRul
     await api.startGame(diff, map, rules);
     await finishLoad('就绪');
   } catch (err) {
-    loadScreen.value = null;
-    bootStage.value = '';
+    closeLoad();
     throw err;
   }
 }
@@ -192,8 +202,7 @@ async function runLoad(title: string, sub: string, loadFn: (api: EngineApi) => P
     await loadFn(api);
     await finishLoad('就绪');
   } catch (err) {
-    loadScreen.value = null;
-    bootStage.value = '';
+    closeLoad();
     throw err;
   }
 }
@@ -228,15 +237,13 @@ export async function launchPlayReplay(text: string): Promise<string> {
     await loadTick(48, '重建回放地图…');
     const err = await api.playReplay(text);
     if (err) {
-      loadScreen.value = null;
-      bootStage.value = '';
+      closeLoad();
       return err;
     }
     await finishLoad('就绪');
     return '';
   } catch (e) {
-    loadScreen.value = null;
-    bootStage.value = '';
+    closeLoad();
     throw e;
   }
 }

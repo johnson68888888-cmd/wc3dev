@@ -52,19 +52,13 @@ import { PREFS } from './prefs.ts';
 
 export const loop = createStepLoop(SIM_HZ, MAX_FRAME_STEPS);
 
-let beforeEnter: { needs: () => boolean; run: () => Promise<void> | void } | null = null;
-/** Registered by engine.ts to warm GPU pipelines once after the first map view finishes building. */
-export function setBeforeEnter(needs: () => boolean, run: () => Promise<void> | void): void {
-  beforeEnter = { needs, run };
-}
-
 function afterEnter(then: () => void): Promise<void> | undefined {
   const p = worldView();
-  if (!p && !beforeEnter?.needs()) {
+  if (!p) {
     then();
     return undefined;
   }
-  return (p ?? Promise.resolve()).then(() => beforeEnter?.run()).then(then);
+  return p.then(then);
 }
 
 /** Drops every ground decal / heap; useMap() skips forestBuild (their other caller) on a same-map restart. */

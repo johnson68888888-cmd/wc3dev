@@ -1,9 +1,13 @@
-// Loading numbers: when the launcher starts the engine early, and how long the full bar stays before the match shows.
+// Loading numbers: when and how gently the launcher readies the world, and how long the full bar stays.
 export const LOAD = {
-  /** ms after the launcher's first paint before the engine module is evaluated in idle time */
-  preloadMs: 1200,
+  /** ms after the launcher's first paint before the world is readied in the background */
+  prepareMs: 100,
   /** ms the idle callback may wait before it runs anyway */
-  preloadIdleMs: 3000,
+  prepareIdleMs: 500,
+  /** ms of shader work per frame behind the launcher */
+  sliceMs: 10,
+  /** the same at the loading screen, whose bar keeps moving */
+  rushMs: 150,
   /** ms the loading screen holds at 100% (one paint and its fade; there is no minimum showing time) */
   doneHoldMs: 140,
 } as const;

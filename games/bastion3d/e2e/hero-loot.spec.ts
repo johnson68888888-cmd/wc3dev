@@ -36,3 +36,29 @@ test('gear: picked up at the hero feet, quality on its slot, put down with Ctrl+
   expect(await ev(page, '__dbg.G.hero.items[5]')).toBe(null);
   expect(errors).toEqual([]);
 });
+
+test('a new match with as many runes as the last one moves their light pillars', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  // pillars, rings and gems standing at exactly (x, z)
+  const layersAt = (x: number, z: number) =>
+    ev<number>(
+      page,
+      `(()=>{
+    let n=0;
+    __dbg.scene.traverseVisible(m=>{
+      const a=m.isInstancedMesh && m.instanceMatrix.array;
+      if(a && a[12]===${x} && a[14]===${z}) n++;
+    });
+    return n;
+  })()`,
+    );
+  for (const [x, z] of [
+    [10.5, 12.5],
+    [-14.5, 9.5],
+  ] as const) {
+    await ev(page, `{ __dbg.setSpeed(0); __dbg.G.runes = [{ id: 1, kind: 'haste', x: ${x}, z: ${z} }]; }`);
+    await frames(page);
+    expect(await layersAt(x, z)).toBe(5);
+  }
+  expect(errors).toEqual([]);
+});

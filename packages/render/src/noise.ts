@@ -10,12 +10,12 @@ export function snoise(p: Node<'vec3'>): Node<'float'> {
 const fbmFn = Fn(([p0]: [Node<'vec3'>]) => {
   const p = p0.toVar();
   const s = float(0).toVar();
-  let a = 0.5;
-  for (let i = 0; i < 4; i++) {
+  const a = float(0.5).toVar();
+  Loop(4, () => {
     s.addAssign(snoise(p).mul(a));
     p.assign(p.mul(2.02).add(vec3(1.7, 9.2, 3.1)));
-    a *= 0.5;
-  }
+    a.mulAssign(0.5);
+  });
   return s;
 }).setLayout({ name: 'fbm4', type: 'float', inputs: [{ name: 'p', type: 'vec3' }] });
 

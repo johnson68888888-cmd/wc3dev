@@ -174,6 +174,11 @@ export function lootView(): void {
     sx += (drops[i] as Drop).x;
     sz += (drops[i] as Drop).z;
   }
+  // ids restart with each match: only the places tell a new match's runes from the last one's
+  for (let i = 0; i < G.runes.length; i++) {
+    sx += G.runes[i].x;
+    sz += G.runes[i].z;
+  }
   const last = n > 0 ? (drops[n - 1] as Drop).id : 0;
   const rLen = G.runes.length;
   const rLast = rLen > 0 ? G.runes[rLen - 1].id : 0;

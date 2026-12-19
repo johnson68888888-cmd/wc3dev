@@ -39,14 +39,28 @@
   first 1024 bytes and the page may decode as Latin-1.
 - Bundle: three is ~870 KB of bastion3d's 1.1 MB (webgpu 400, core 250, tsl 215; the WebGL 2 fallback backend is
   ~90 KB of that and is needed). Aliasing `three` / `three/webgpu` / `three/tsl` to `three/src/*` saves only ~21 KB.
+- A cold shader cache (first launch after an update) is mostly DXC time. A TSL function that repeats a heavy call in
+  JS (4 octaves of `fbm`) unrolls into the shader and DXC inlines every copy: write it as `Loop`. One change took
+  bastion3d's ground bake from 6.9 s to 0.9 s cold, frame rate unchanged.
+- A normal draw creates its pipelines one by one; `createRenderPipelineAsync` compiles them in parallel. three only
+  uses it when `pipelines.getForRender` gets a promise array. `compileAhead` (@wc3dev/render) passes one, for the
+  main, shadow and post passes, and spreads the WGSL generation (main thread, 1.8 s) over many frames.
+- A `PassNode` or shadow map draws once per node frame: call `renderer._nodes.nodeFrame.update()` before drawing the
+  same frame again outside the animation loop.
+- WebView2 caps its shader cache (`DawnWebGPUCache`) at about 10 MB and one build fills 9.5 MB. New shaders don't
+  displace an old build's, so every start recompiled; the client empties the cache once per new exe
+  (`shader_cache.rs`). `--gpu-disk-cache-size-kb` has no effect. wry's own arguments override
+  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`: use `additionalBrowserArgs` in `tauri.conf.json`.
+- The client's later starts stay 2 s behind Chrome's: WebView2's GPU sandbox keeps AMD's driver from writing its own
+  cache. Turning the sandbox off (`--disable-gpu-sandbox`) gains 1.3 s and is a security setting: not done.
 - `PassNode.compileAsync(renderer)` (scene pass) before `warmUp`'s frame: since the light set stays fixed, the frame
   reuses all of its pipelines (bastion3d: 31 async + 20 in the frame, 51 as before), ready 9 % sooner in SwiftShader
   (polling `__ready` every 50 ms; rAF polling showed a false 37 %). But the boss page then hangs CI's headless-shell
-  GPU process every time (frame loop stalls, browser needs SIGKILL), and a WebGPU-only precompile would be a path
-  no test runs. Not adopted.
+  GPU process every time (frame loop stalls, browser needs SIGKILL), and it skips the shadow and post passes.
+  `compileAhead` replaces it and does nothing on the WebGL backend CI draws with.
 - WebGPU compiles the pipelines of a draw in the GPU process after the draw call returns: await
   `queue.onSubmittedWorkDone()` (`gpuIdle`) after `warmUp`, or the frames behind it freeze. On a cold shader cache
-  (first launch after an update, every fresh browser profile) that is 18 s for bastion3d.
+  (first launch after an update, every fresh browser profile) that was 18 s for bastion3d before `compileAhead`.
 - Every lit render object's cache key holds the scene's light set (light ids, `castShadow`). Showing or hiding a
   light rebuilds each render object on its next draw: three releases the old pipeline and compiles a new one, so
   `_pipelines.caches.size` stays flat; count `renderer.backend.createRenderPipeline` calls to see it (e2e-utils).

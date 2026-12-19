@@ -69,7 +69,8 @@ sieging the camp within budget; `smoke.spec.ts`).
   whole ladder on every visit. A performance control, not a compatibility fallback.
 - `warmUp(scene, () => post.render())` (packages/render) before the frame loop: one frame with every object shown
   and unculled compiles all pipelines (main, shadow, post) behind the loading screen, so first appearances don't
-  stutter. No async precompile before it (`docs/notes/three.md`). `expectPipelines` (e2e-utils) counts
+  stutter. Wrap the same draw in `compileAhead` first: pipelines compile in parallel, in slices that
+  leave a menu smooth (bastion3d `app/prepare.ts`; `docs/notes/three.md`). `expectPipelines` (e2e-utils) counts
   pipelines compiled after load: none allowed (bastion3d: 19 late pipelines → 0; boss arrival 10 → 0).
 - Per-material numbers (colours, noise scale, bump, layer index) are uniforms (`uniform(x)`, `uRgb([r, g, b])`), not
   constants in the node graph: materials of one kind then share a shader program, so fewer compiles at load (boss

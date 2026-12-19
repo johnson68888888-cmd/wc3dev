@@ -1,6 +1,6 @@
 // Ground splat map (baked on the GPU per map, read back for prop placement): r grass, g mud, b cobble / road, a macro.
 import { clamp, rng, TAU } from '@wc3dev/core';
-import { bakeMaterial, bakePass, bakeTarget, fbm } from '@wc3dev/render';
+import { bakeMaterial, bakePass, bakeTarget, compileAhead, fbm } from '@wc3dev/render';
 import { abs, cos, dot, Fn, float, length, max, sin, smoothstep, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { MAP_SIZES } from '../data/map.ts';
@@ -75,7 +75,10 @@ export async function splatBake(seed: number): Promise<void> {
   uTurn.value = (r() * TAU) / 4;
   uShift.value.set((r() - 0.5) * 2000, (r() - 0.5) * 2000);
   uCamp.value.set(CAMP.x, CAMP.z);
-  bakePass(renderer, splatRT, splatMat);
+  const draw = (): void => bakePass(renderer, splatRT, splatMat);
+  // compiled beside the menu or loading screen instead of freezing it
+  await compileAhead(renderer, draw);
+  draw();
   splatCPU = (await renderer.readRenderTargetPixelsAsync(splatRT, 0, 0, SPLAT_N, SPLAT_N)) as Uint8Array;
 }
 

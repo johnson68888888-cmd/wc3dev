@@ -125,6 +125,8 @@ if (!ALLOW_WEBGL && !(await hasWebGPU())) {
   void loadLegacy();
   window.__ready = true;
   hideLoading(loading);
-  // while the player reads the launcher: device and pipelines ready before 开始 (LOAD.preloadMs after first paint)
-  setTimeout(() => requestIdleCallback(() => void importEngine(), { timeout: LOAD.preloadIdleMs }), LOAD.preloadMs);
+  // while the player reads the launcher: map, models and shaders ready before 开始. A failure here shows at 开始,
+  // which tries again.
+  const ready = (): void => void importEngine().then((m) => m.prepare().catch(() => {}));
+  setTimeout(() => requestIdleCallback(ready, { timeout: LOAD.prepareIdleMs }), LOAD.prepareMs);
 }

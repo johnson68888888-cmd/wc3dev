@@ -1,3 +1,5 @@
+mod shader_cache;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -56,10 +58,7 @@ fn slot_path(dir: &Path, slot: &str) -> Result<PathBuf, String> {
 }
 
 fn save_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let base = app
-        .path()
-        .app_local_data_dir()
-        .map_err(|e| e.to_string())?;
+    let base = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
     Ok(base.join("saves"))
 }
 
@@ -132,6 +131,8 @@ async fn delete_slot(app: AppHandle, slot: String) -> Result<(), String> {
 }
 
 pub fn run() {
+    let context = tauri::generate_context!();
+    shader_cache::clear_for_new_build(&context.config().identifier);
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             is_fullscreen,
@@ -143,7 +144,7 @@ pub fn run() {
             load_slot,
             delete_slot
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("failed to launch Bastion 3D Tauri desktop client");
 }
 
@@ -166,7 +167,10 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         assert!(read_slot_file(&dir, "slot0").unwrap().is_empty());
         write_atomic(&dir, "slot0", b"B3DS\x02\x00\x00\x00{}").unwrap();
-        assert_eq!(read_slot_file(&dir, "slot0").unwrap(), b"B3DS\x02\x00\x00\x00{}");
+        assert_eq!(
+            read_slot_file(&dir, "slot0").unwrap(),
+            b"B3DS\x02\x00\x00\x00{}"
+        );
         write_atomic(&dir, "slot0", b"B3DS-updated").unwrap();
         assert_eq!(read_slot_file(&dir, "slot0").unwrap(), b"B3DS-updated");
         remove_slot_file(&dir, "slot0").unwrap();

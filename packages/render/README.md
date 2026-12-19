@@ -4,7 +4,7 @@ WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / 
 rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl: WebGL 2 ok
 modelLoader(renderer): { load(url): Promise<GLTF>, done() } // one per page: meshopt + KTX2, uploaded as they land
 groundPicker(camera, y = 0, relief?: Relief)(cx, cy, out) // ground at a client point; Relief { at(x, z), span }
-warmUp(scene, () => post.render()); await gpuIdle(renderer) // before the loop: draw all unculled once, let it compile
+warmUp(scene, () => post.render()); await gpuIdle(renderer) // before the loop, after the same draw in compileAhead
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same);
   // aimMatrix(array, offset, x, y, z, dx, dy, dz, s?): +z toward (dx, dy, dz) like Object3D.lookAt (arrows)

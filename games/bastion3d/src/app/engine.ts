@@ -1,6 +1,6 @@
 // Lazily loaded 3D WebGPU engine: mounts full battlefield HUD, warms pipelines, runs sim + render loop, sets __dbg.
 import { devSnap, perfHud } from '@wc3dev/devtools';
-import { gpuIdle, runFrames, warmUp } from '@wc3dev/render';
+import { runFrames } from '@wc3dev/render';
 import { drawAwakening } from '../fx/awakening-view.ts';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from '../fx/bars.ts';
 import { stepFx } from '../fx/fx.ts';
@@ -21,14 +21,12 @@ import {
   lockUpdate,
 } from '../render/camera.ts';
 import { following } from '../render/camera-follow.ts';
-import { modelFiles } from '../render/gltf.ts';
 import { applyDetail, camera, post, renderer, scale, scene, setGfx } from '../render/render.ts';
 import { NO_DRAW, SHOWCASE, TEST } from './env.ts';
 import '../world/ground.ts';
 import { playerDeputy } from '../ai/control-state.ts';
 import { musicView } from '../audio/music-view.ts';
-import { boss, bossView, loadBossGlb } from '../boss/boss-view.ts';
-import { loadWyrm } from '../boss/wyrm-glb.ts';
+import { boss, bossView } from '../boss/boss-view.ts';
 import { buildingHoverUpdate } from '../buildings/building-hover.ts';
 import { bRenderBars, bView } from '../buildings/building-view.ts';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
@@ -43,7 +41,7 @@ import { lootHoverUpdate } from '../gear/loot-hover.ts';
 import { lootLabelsUpdate } from '../gear/loot-labels.ts';
 import { lootView } from '../gear/loot-view.ts';
 import { heroSpawned, heroUnit } from '../heroes/hero.ts';
-import { glbHeroState, loadGlbHeroes } from '../heroes/hero-glb-view.ts';
+import { glbHeroState } from '../heroes/hero-glb-view.ts';
 import { announceSpeed, setSpeed } from '../hud/actions.ts';
 import { hudUpdate, mountHud } from '../hud/hud.tsx';
 import { menuOpen, SESSION } from '../hud/state.ts';
@@ -52,7 +50,7 @@ import { controlsUiUpdate } from '../input/controls.ts';
 import { gameBindings } from '../input/keymap.ts';
 import { sel, selCenter } from '../input/selection.ts';
 import { loadLegacy } from '../meta/legacy.ts';
-import { drawPortrait, warmPortraits } from '../render/portrait-studio.ts';
+import { drawPortrait } from '../render/portrait-studio.ts';
 import { GU } from '../render/uniforms.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { offerContinue } from '../save/save-store.ts';
@@ -64,15 +62,15 @@ import { newGame } from '../sim/game.ts';
 import { G, gameOver } from '../sim/game-state.ts';
 import { replayGame, SIM_HZ, simStep } from '../sim/sim.ts';
 import { treesView } from '../trees/trees.ts';
-import { loadSoldierModels, uRender } from '../units/unit-view.ts';
+import { uRender } from '../units/unit-view.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { nightView } from '../weather/night-view.ts';
 import { weatherStep } from '../weather/weather-view.ts';
 import { wind } from '../weather/wind-state.ts';
 import { fogUpdate } from '../world/fog-tex.ts';
 import { grassView } from '../world/grass.ts';
-import { worldBuilding, worldView } from '../world/world.ts';
-import { loadZombieModels, zRender } from '../zombies/zombie-view.ts';
+import { worldBuilding } from '../world/world.ts';
+import { zRender } from '../zombies/zombie-view.ts';
 import { Z, ZS, zSpawn } from '../zombies/zombies.ts';
 import {
   type EngineApi,
@@ -85,7 +83,8 @@ import {
 import { initFocusPause } from './focus-pause.ts';
 import { hintsStep } from './hints.ts';
 import { PREFS } from './prefs.ts';
-import { loop, replayFrame, SESSION_API, setBeforeEnter, startGame } from './session.ts';
+import { rush } from './prepare.ts';
+import { loop, replayFrame, SESSION_API, startGame } from './session.ts';
 import { limitSpeed } from './speed.ts';
 
 declare global {
@@ -96,33 +95,14 @@ declare global {
 }
 
 let booted: EngineApi | null = null;
-let warmed = false;
 let galleryMod: GalleryMod | null = null;
 let pathDebug: { frame(): void } | null = null;
 let perf: ReturnType<typeof perfHud> = null;
-/** Skinned GLB heroes and frost wyrm; awaited before warmUp so pipelines compile up front. */
-let models: Promise<void> = Promise.resolve();
 
 function stepAndPresent(dt: number): void {
   simStep(dt);
   presentEvents();
   if (!TEST) hintsStep(dt);
-}
-
-/** Draws everything once; the models are on the GPU after it, so the texture workers can stop. */
-function warmAll(): void {
-  warmUp(scene, () => post.renderAll());
-  warmPortraits();
-  modelFiles.done();
-  warmed = true;
-}
-
-async function warmOnce(): Promise<void> {
-  if (warmed || NO_DRAW) return;
-  await loadTick(90, '编译着色器（更新后第一次约半分钟）…');
-  await models;
-  warmAll();
-  await gpuIdle(renderer);
 }
 
 function renderFrame(rdt: number, hs = 1): void {
@@ -253,28 +233,27 @@ function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
   return SHOWCASE ? () => galleryMod?.startShowcase() : undefined;
 }
 
+export { prepare } from './prepare.ts';
+
+// from the import on, so a setting changed at the launcher while the world is readied behind it counts too
+registerEngineHooks({
+  applyGfx: setGfx,
+  applyZoomTarget: (distance = CAM.tdist) => camZoomTo(distance),
+  rebindInput: () => input.rebind(gameBindings()),
+});
+
 /** Initializes the 3D WebGPU engine, mounts the full battlefield HUD, and starts the frame loop. */
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
   if (!opts.eager) await loadTick(32, '初始化显卡…');
-  models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb(), loadSoldierModels(), loadZombieModels()]).then(
-    () => undefined,
-  );
-  registerEngineHooks({
-    applyGfx: setGfx,
-    applyZoomTarget: (distance = CAM.tdist) => camZoomTo(distance),
-    rebindInput: () => input.rebind(gameBindings()),
-  });
+  await rush();
   mountHud(document.getElementById('hud') as HTMLElement);
   initFocusPause({
     state: () => ({ pref: PREFS.pauseOnBlur, started: SESSION.started, replay: SESSION.replay, speed: SESSION.speed }),
     pause: () => announceSpeed(0),
     remind: () => toast('已暂停'),
   });
-  setBeforeEnter(() => !warmed && !NO_DRAW, warmOnce);
   if (opts.eager) {
-    newGame(1);
-    await worldView();
     void offerContinue();
     void loadLegacy();
   }
@@ -282,8 +261,6 @@ export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (opts.loadPathDebug) pathDebug = await opts.loadPathDebug();
   if ((SHOWCASE || TEST || import.meta.env.DEV) && opts.loadGallery) galleryMod = await opts.loadGallery();
   renderer.info.autoReset = false;
-  await models;
-  if (opts.eager && !NO_DRAW) warmAll();
   runFrames(renderer, frame, {
     scale,
     perf,

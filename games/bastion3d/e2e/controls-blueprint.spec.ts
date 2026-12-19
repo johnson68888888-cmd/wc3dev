@@ -144,9 +144,14 @@ test('rapid clicks without waiting for a render do not stack, spend or lose a pa
   expect(await ev(page, `${deputy}.reviewing`)).toBe(false);
   await level(page, 4).dblclick();
   expect(await ev(page, `${deputy}.level`)).toBe(4);
-  await ev(page, 'Object.assign(__dbg.G.wallet.find(w=>w.gold),{gold:0,wood:0}); __dbg.setSpeed(3)');
-  await expect.poll(() => ev<number>(page, '__dbg.G.time')).toBeGreaterThan(5);
+  // five match seconds exactly: the income pays for the next plan in the sixth
+  await ev(
+    page,
+    `Object.assign(__dbg.G.wallet.find(w=>w.gold),{gold:0,wood:0}); __dbg.setSpeed(0);
+    while (__dbg.G.time < 5) __dbg.simStep(1 / __dbg.SIM_HZ);`,
+  );
   expect(await plans(page)).toBe(n);
+  await ev(page, '__dbg.setSpeed(3)');
   await ev(
     page,
     'Object.assign(__dbg.G.wallet[__dbg.G.factions.findIndex(f=>f.deputy)],{gold:1000,wood:1000}); void 0',

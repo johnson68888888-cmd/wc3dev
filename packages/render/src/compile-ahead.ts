@@ -1,0 +1,81 @@
+// Compiles the pipelines of a frame in parallel and in short slices, before the frame is drawn for real.
+import type { WebGPURenderer } from 'three/webgpu';
+
+/** three 0.187 internals used here; `_renderObjectDirect` runs once per object and pass (main, shadow, post). */
+interface Inner {
+  backend: { isWebGPUBackend?: boolean; draw: unknown };
+  _nodes: { nodeFrame: { update(): void }; updateBefore(object: object): void };
+  _objects: { get(...args: unknown[]): object };
+  _pipelines: { getForRender(object: unknown, promises?: Promise<void>[] | null): unknown };
+  _currentRenderContext: unknown;
+  _renderObjectDirect(...args: unknown[]): void;
+}
+
+/** How `compileAhead` shares the main thread. */
+interface Slices {
+  /** ms the next slice may take (an object already begun is finished) */
+  ms(): number;
+  /** awaited between slices: yield here */
+  pause(): Promise<void>;
+}
+
+const AT_ONCE: Slices = { ms: () => Number.POSITIVE_INFINITY, pause: () => Promise.resolve() };
+
+interface Work {
+  jobs: Promise<void>[];
+  built: WeakSet<object>;
+}
+
+/** Runs `draw` with nothing sent to the GPU, building the shaders of objects not in `w.built` until `end`.
+ *  True when every object it met is built. */
+function buildSlice(r: Inner, draw: () => void, w: Work, end: number): boolean {
+  const direct = r._renderObjectDirect;
+  const pipeline = r._pipelines.getForRender;
+  let fresh = 0;
+  let all = true;
+  r._renderObjectDirect = (...a) => {
+    const [object, material, scene, camera, lights, , clipping, pass] = a;
+    const o = r._objects.get(object, material, scene, camera, lights, r._currentRenderContext, clipping, pass);
+    if (w.built.has(o)) {
+      // what its materials depend on (shadow maps, the passes behind a post quad) may hold unbuilt objects
+      r._nodes.updateBefore(o);
+      return;
+    }
+    // at least one a slice, so a slow object can't stall the loop
+    if (fresh && performance.now() > end) {
+      all = false;
+      return;
+    }
+    fresh++;
+    direct.apply(r, a);
+    w.built.add(o);
+  };
+  r._pipelines.getForRender = (o, promises) => pipeline.call(r._pipelines, o, promises ?? w.jobs);
+  const submit = r.backend.draw;
+  r.backend.draw = () => {};
+  // passes and shadow maps draw once per node frame: each slice is its own
+  r._nodes.nodeFrame.update();
+  try {
+    draw();
+  } finally {
+    r._renderObjectDirect = direct;
+    r._pipelines.getForRender = pipeline;
+    r.backend.draw = submit;
+    r._nodes.nodeFrame.update();
+  }
+  return all;
+}
+
+/**
+ * Compiles every pipeline `draw` needs, resolving once all are ready: the browser works on them in parallel, where a
+ * plain draw compiles them one after another (bastion3d's first launch: 12.8 s -> 5.9 s). Generating the shader code
+ * takes the main thread (bastion3d: 1.8 s), so `slices` can spread it over many frames. Covers the main, shadow and
+ * post passes (`renderer.compileAsync` only the main one). Does nothing on the WebGL backend.
+ */
+export async function compileAhead(renderer: WebGPURenderer, draw: () => void, slices = AT_ONCE): Promise<void> {
+  const r = renderer as unknown as Inner;
+  if (!r.backend.isWebGPUBackend) return;
+  const w: Work = { jobs: [], built: new WeakSet() };
+  while (!buildSlice(r, draw, w, performance.now() + slices.ms())) await slices.pause();
+  await Promise.all(w.jobs);
+}
