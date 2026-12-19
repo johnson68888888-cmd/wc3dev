@@ -28,7 +28,8 @@ export interface NightSkyOpts {
   moonDir: THREE.Vector3;
   /** seconds, for twinkle and cloud drift */
   time: THREE.Node<'float'>;
-  radius?: number;
+  /** nothing farther away shows: the sky is drawn last */
+  radius: number;
 }
 
 function skyColor(fog: THREE.Color, moonDir: THREE.Vector3, time: THREE.Node<'float'>): THREE.Node<'vec3'> {
@@ -72,8 +73,8 @@ export function nightSky(o: NightSkyOpts): THREE.Mesh {
   const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
   mat.colorNode = Fn(() => skyColor(o.fog, o.moonDir, o.time))();
   mat.positionNode = positionLocal.add(cameraPosition);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(o.radius ?? 600, 64, 32), mat);
-  sky.renderOrder = -1;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(o.radius, 64, 32), mat);
+  sky.renderOrder = 2; // after everything solid, the ground too: only the pixels left over run its noise
   sky.frustumCulled = false;
   return sky;
 }

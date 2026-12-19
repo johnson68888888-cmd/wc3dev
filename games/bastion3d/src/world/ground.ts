@@ -145,6 +145,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
 // stands in with the same attributes until groundBuild, so the shader compiled for it stays in use
 const ground = new THREE.Mesh<THREE.BufferGeometry>(new THREE.PlaneGeometry().deleteAttribute('uv'), groundMat());
 ground.receiveShadow = true;
+ground.renderOrder = 1; // the dearest shader under everything: drawn last, the covered pixels cost nothing
 scene.add(ground);
 /** Shapes the terrain around the map on the grid (after genMap). */
 export function groundBuild(): void {

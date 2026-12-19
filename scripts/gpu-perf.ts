@@ -1,7 +1,7 @@
 // Frame cost of the bastion3d siege (≈ 3000 zombies) at every quality step, read from the #perf HUD on the real GPU.
 // Usage: npm run gpu-perf [-- --hash '#perf' | '#webgl#perf'] [--zombies 3000 (0: opening view only)] [--secs 6]
 //   [--dist <camera m>] [--steps 0,5] [--off shadow,lights] [--series 30] [--page <build>]
-//   [--uncapped] [--slow-cpu 4]   (needs a build)
+//   [--uncapped] [--slow-cpu 4] [--size 1920x1080]   (needs a build)
 // --uncapped: frames do not wait for the display, so frame ms is what a frame costs (CPU + GPU) instead of 16.7.
 // --slow-cpu N: the page's CPU runs N x slower, so with --uncapped frame ms shows script cost (draw calls) that a fast
 // CPU hides behind the GPU.
@@ -33,6 +33,7 @@ const { values: o } = parseArgs({
     page: { type: 'string', default: 'dist/bastion3d.html' },
     uncapped: { type: 'boolean', default: false },
     'slow-cpu': { type: 'string', default: '1' },
+    size: { type: 'string', default: '1280x800' },
   },
 });
 
@@ -79,7 +80,8 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 const ownPid = process.pid;
 if (Number(o.series) > 0) while (foreignGpuUsers(ownPid).length) await sleep(2000);
 const browser = await launchRealGPU(o.uncapped ? { args: ['--disable-frame-rate-limit', '--disable-gpu-vsync'] } : {});
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const [width = 0, height = 0] = o.size.split('x').map(Number);
+const page = await browser.newPage({ viewport: { width, height } });
 const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto((await pageUrl(o.page)) + o.hash);

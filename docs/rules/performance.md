@@ -60,6 +60,9 @@ sieging the camp within budget; `smoke.spec.ts`).
   switching in their old squares, so finer culling does not change the picture.
 - A draw call costs script time, not GPU time: ~40 µs each at a 4x slower CPU. Far cells draw together in `farSize`
   squares of `InstanceCells`; judge such work with `npm run gpu-perf -- --uncapped --slow-cpu 4`, a fast CPU hides it.
+- What covers the screen draws last: the ground has `renderOrder` 1, the sky 2 (its dome at the camera's far plane, so
+  no hill is behind it). Drawn first, both shaded every pixel that something else then covered: 2 of 7.6 ms of GPU time
+  at 4K. Judge pixel cost with `npm run gpu-perf -- --uncapped --size 3840x2160`.
 - Every other light (directional, spot, hemisphere, shadowed) stays in the scene, dimmed to 0 when free: adding,
   removing, showing or hiding one recompiles every lit material.
 - Repeated objects: InstancedMesh / BatchedMesh. Merge static geometry. Share materials from the material library;

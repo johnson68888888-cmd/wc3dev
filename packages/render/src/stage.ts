@@ -9,6 +9,9 @@ import { nightSky } from './sky.ts';
 
 type Rgb = readonly [number, number, number];
 
+/** The sky is drawn behind everything, so the dome sits just inside the camera's far plane. */
+const SKY_AT = 0.97;
+
 /** All numbers of a stage; games keep them in a data table. */
 export interface NightStageOpts {
   exposure: number;
@@ -23,7 +26,6 @@ export interface NightStageOpts {
   shadow: { map: number; half: number; far: number; bias: number; normalBias: number };
   /** Warm fill light (no shadow) at a fixed offset from the followed point. */
   key: { color: Rgb; intensity: number; offset: Rgb };
-  skyRadius?: number;
 }
 
 export interface NightStage {
@@ -119,7 +121,7 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
   const moon = moonLight(o);
   const key = new THREE.DirectionalLight(rgb(o.key.color), o.key.intensity);
   scene.add(moon, moon.target, key, key.target);
-  scene.add(nightSky({ fog, moonDir, time, radius: o.skyRadius }));
+  scene.add(nightSky({ fog, moonDir, time, radius: o.camera.far * SKY_AT }));
   const [kx, ky, kz] = o.key.offset;
   const snapIn = new THREE.Vector3();
   const snapOut = new THREE.Vector3();
