@@ -7,13 +7,17 @@ import { ev } from './view.ts';
 /** Longer than the HUD's redraw interval (HUD.refreshS): a fast GPU draws many frames between two redraws. */
 const HUD_REDRAW_MS = 400;
 
-/** Selects what `pick` (a JS expression of soldiers or buildings, run in the page) returns, and redraws the HUD. */
-export async function select(page: Page, pick: string, buildings = false): Promise<void> {
-  await ev(
+/** Selects what `pick` (a JS expression of soldiers or buildings, run in the page) returns. */
+export const pickOnly = (page: Page, pick: string, buildings = false): Promise<void> =>
+  ev(
     page,
     `{ const d = __dbg; d.sel.units.clear(); d.sel.bs.clear(); d.sel.z = null;
       for (const x of ${pick}) d.sel.${buildings ? 'bs' : 'units'}.add(x); }`,
   );
+
+/** Selects what `pick` returns (pickOnly) and redraws the HUD. */
+export async function select(page: Page, pick: string, buildings = false): Promise<void> {
+  await pickOnly(page, pick, buildings);
   const hint = page.locator('#hint button');
   if (await hint.isVisible()) await hint.click();
   // rest the pointer on the minimap: no hover tip, no edge scroll
@@ -23,9 +27,10 @@ export async function select(page: Page, pick: string, buildings = false): Promi
   await nextFrames(page, 6);
 }
 
-/** The camp scene: a mixed company, the hero with gear and statuses, a tower manned by a ranger, a shop beside it. */
-export async function stage(page: Page): Promise<void> {
-  await ev(
+/** The camp scene: a mixed company, the hero with gear and statuses, a tower manned by a ranger, a shop beside it.
+ *  Left running at speed 1. */
+export const camp = (page: Page): Promise<void> =>
+  ev(
     page,
     `{ const d = __dbg;
       d.camFocus(0, 6); d.CAM.tdist = 34; d.CAM.dist = 34;
@@ -48,6 +53,10 @@ export async function stage(page: Page): Promise<void> {
       d.command({ t: 'garrison', ids: [ranger.id], id: tower.id });
       d.setSpeed(1); }`,
   );
+
+/** The camp scene after 4 s, paused. */
+export async function stage(page: Page): Promise<void> {
+  await camp(page);
   await page.waitForTimeout(4000);
   await ev(page, '__dbg.setSpeed(0)');
 }

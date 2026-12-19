@@ -8,6 +8,7 @@ Read before writing tests or changing what a game builds.
 - Replay test (same seed + same commands → same state hash), save/load test, restart-without-leaks test.
 - Playwright: smoke (load, start a game, no console errors), mouse and keyboard interaction, key screenshots;
   performance tests carry the `@perf` tag and run only on machines with a GPU.
+- Screenshot comparison against the stored baselines: `npm run shots` (`docs/rules/workflow.md`, real GPU only).
 - Cloud environments have no GPU: run only logic tests and smoke tests.
 - Local runs with a GPU drive the real GPU, 6 browsers in parallel; `SOFT_GL=1` runs as CI does (SwiftShader, one
   browser).

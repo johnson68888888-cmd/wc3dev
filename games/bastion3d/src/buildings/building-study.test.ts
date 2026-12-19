@@ -120,7 +120,7 @@ test.each(Object.keys(BUILDING_SURFACES) as BuildingKey[])(
       Uint8Array.from(readFileSync(resolve(import.meta.dirname, '../assets/buildings', `${key}.lod`))).buffer,
     );
     expect(levels.shadow.length).toBeLessThan(levels.low.length);
-    expect(levels.low.length).toBeLessThan(j.accessors[mesh.indices].count / 4);
+    expect(levels.low.length).toBeLessThan(j.accessors[mesh.indices].count / 3);
     for (const indices of [levels.low, levels.shadow]) {
       expect(indices.length % 3).toBe(0);
       expect(indices.length).toBeGreaterThan(0);

@@ -85,7 +85,7 @@
       "triangles": 87938,
       "bytes": 22748348,
       "gameBytes": 3308016,
-      "lodBytes": 58499,
+      "lodBytes": 76729,
       "attachment": false
     },
     {
@@ -109,7 +109,7 @@
       "triangles": 62988,
       "bytes": 20810656,
       "gameBytes": 8103572,
-      "lodBytes": 38265,
+      "lodBytes": 51758,
       "attachment": false
     },
     {
@@ -133,7 +133,7 @@
       "triangles": 14496,
       "bytes": 14783072,
       "gameBytes": 1844852,
-      "lodBytes": 11403,
+      "lodBytes": 16023,
       "attachment": false
     },
     {
@@ -157,7 +157,7 @@
       "triangles": 26484,
       "bytes": 15781944,
       "gameBytes": 2191756,
-      "lodBytes": 21757,
+      "lodBytes": 30287,
       "attachment": false
     },
     {
@@ -181,7 +181,7 @@
       "triangles": 52324,
       "bytes": 14861684,
       "gameBytes": 2511232,
-      "lodBytes": 44582,
+      "lodBytes": 61941,
       "attachment": false
     },
     {
@@ -205,7 +205,7 @@
       "triangles": 24000,
       "bytes": 14499436,
       "gameBytes": 2107356,
-      "lodBytes": 18872,
+      "lodBytes": 27078,
       "attachment": false
     },
     {
@@ -229,7 +229,7 @@
       "triangles": 24982,
       "bytes": 15211448,
       "gameBytes": 2098812,
-      "lodBytes": 18615,
+      "lodBytes": 25275,
       "attachment": false
     },
     {
@@ -253,7 +253,7 @@
       "triangles": 12500,
       "bytes": 15177928,
       "gameBytes": 1881544,
-      "lodBytes": 8167,
+      "lodBytes": 10813,
       "attachment": false
     },
     {
@@ -277,7 +277,7 @@
       "triangles": 15484,
       "bytes": 14381764,
       "gameBytes": 1847884,
-      "lodBytes": 8844,
+      "lodBytes": 12286,
       "attachment": false
     },
     {
@@ -301,7 +301,7 @@
       "triangles": 18480,
       "bytes": 14258520,
       "gameBytes": 1974748,
-      "lodBytes": 14942,
+      "lodBytes": 20428,
       "attachment": false
     },
     {
@@ -325,7 +325,7 @@
       "triangles": 4760,
       "bytes": 13498144,
       "gameBytes": 1716608,
-      "lodBytes": 4190,
+      "lodBytes": 5911,
       "attachment": false
     },
     {
@@ -349,7 +349,7 @@
       "triangles": 1248,
       "bytes": 12799384,
       "gameBytes": 1617180,
-      "lodBytes": 1080,
+      "lodBytes": 1707,
       "attachment": false
     },
     {
@@ -373,7 +373,7 @@
       "triangles": 21494,
       "bytes": 13591316,
       "gameBytes": 1899640,
-      "lodBytes": 15471,
+      "lodBytes": 20863,
       "attachment": false
     },
     {
@@ -397,7 +397,7 @@
       "triangles": 20994,
       "bytes": 15057504,
       "gameBytes": 2030776,
-      "lodBytes": 16033,
+      "lodBytes": 20850,
       "attachment": false
     },
     {
@@ -421,7 +421,7 @@
       "triangles": 3398,
       "bytes": 13822640,
       "gameBytes": 1679232,
-      "lodBytes": 2567,
+      "lodBytes": 3441,
       "attachment": false
     },
     {
@@ -445,7 +445,7 @@
       "triangles": 5000,
       "bytes": 17882076,
       "gameBytes": 2092196,
-      "lodBytes": 4224,
+      "lodBytes": 5899,
       "attachment": false
     },
     {
@@ -469,7 +469,7 @@
       "triangles": 85992,
       "bytes": 21610172,
       "gameBytes": 3137276,
-      "lodBytes": 54899,
+      "lodBytes": 72057,
       "attachment": false
     },
     {
@@ -493,7 +493,7 @@
       "triangles": 49000,
       "bytes": 15326036,
       "gameBytes": 2212788,
-      "lodBytes": 28750,
+      "lodBytes": 39416,
       "attachment": false
     },
     {
@@ -517,7 +517,7 @@
       "triangles": 18498,
       "bytes": 16068792,
       "gameBytes": 2014356,
-      "lodBytes": 11786,
+      "lodBytes": 15475,
       "attachment": false
     },
     {
@@ -541,7 +541,7 @@
       "triangles": 25998,
       "bytes": 16715988,
       "gameBytes": 2183344,
-      "lodBytes": 15199,
+      "lodBytes": 20832,
       "attachment": false
     },
     {
@@ -1141,7 +1141,7 @@
       "triangles": 8848,
       "bytes": 15353820,
       "gameBytes": 2005476,
-      "lodBytes": 6645,
+      "lodBytes": 9282,
       "attachment": false
     },
     {
@@ -1165,7 +1165,7 @@
       "triangles": 15596,
       "bytes": 15704408,
       "gameBytes": 2058508,
-      "lodBytes": 9190,
+      "lodBytes": 12531,
       "attachment": false
     },
     {
@@ -1475,7 +1475,7 @@
       "triangles": 16596,
       "bytes": 12120660,
       "gameBytes": 1748784,
-      "lodBytes": 11561,
+      "lodBytes": 15643,
       "attachment": false
     },
     {
@@ -1499,7 +1499,7 @@
       "triangles": 25668,
       "bytes": 16103200,
       "gameBytes": 2287344,
-      "lodBytes": 23698,
+      "lodBytes": 32473,
       "attachment": false
     },
     {
@@ -1523,7 +1523,7 @@
       "triangles": 16762,
       "bytes": 15711608,
       "gameBytes": 2133272,
-      "lodBytes": 14965,
+      "lodBytes": 20466,
       "attachment": false
     },
     {
@@ -1547,7 +1547,7 @@
       "triangles": 9390,
       "bytes": 16164704,
       "gameBytes": 2008416,
-      "lodBytes": 7226,
+      "lodBytes": 9531,
       "attachment": false
     },
     {
@@ -1571,7 +1571,7 @@
       "triangles": 15890,
       "bytes": 17152388,
       "gameBytes": 2172532,
-      "lodBytes": 9770,
+      "lodBytes": 13002,
       "attachment": false
     },
     {
@@ -1595,7 +1595,7 @@
       "triangles": 12554,
       "bytes": 14782816,
       "gameBytes": 1992268,
-      "lodBytes": 10860,
+      "lodBytes": 15043,
       "attachment": false
     },
     {
@@ -1619,7 +1619,7 @@
       "triangles": 8578,
       "bytes": 16787400,
       "gameBytes": 2054844,
-      "lodBytes": 7032,
+      "lodBytes": 9483,
       "attachment": false
     },
     {
@@ -1643,7 +1643,7 @@
       "triangles": 2200,
       "bytes": 15969808,
       "gameBytes": 2003184,
-      "lodBytes": 1989,
+      "lodBytes": 2778,
       "attachment": false
     },
     {
@@ -1667,7 +1667,7 @@
       "triangles": 584,
       "bytes": 8855792,
       "gameBytes": 1151384,
-      "lodBytes": 524,
+      "lodBytes": 969,
       "attachment": false
     },
     {
@@ -1691,7 +1691,7 @@
       "triangles": 98954,
       "bytes": 20874364,
       "gameBytes": 6447692,
-      "lodBytes": 64338,
+      "lodBytes": 84546,
       "attachment": false
     },
     {
@@ -1715,7 +1715,7 @@
       "triangles": 112970,
       "bytes": 21731976,
       "gameBytes": 6589132,
-      "lodBytes": 71682,
+      "lodBytes": 94077,
       "attachment": false
     },
     {
@@ -1835,7 +1835,7 @@
       "triangles": 15260,
       "bytes": 17265736,
       "gameBytes": 2207284,
-      "lodBytes": 13711,
+      "lodBytes": 18503,
       "attachment": false
     },
     {
@@ -1859,7 +1859,7 @@
       "triangles": 12990,
       "bytes": 11791512,
       "gameBytes": 1628840,
-      "lodBytes": 8880,
+      "lodBytes": 11546,
       "attachment": false
     },
     {
@@ -1883,7 +1883,7 @@
       "triangles": 14346,
       "bytes": 14223408,
       "gameBytes": 1816688,
-      "lodBytes": 9390,
+      "lodBytes": 14064,
       "attachment": false
     },
     {
@@ -1907,7 +1907,7 @@
       "triangles": 20266,
       "bytes": 15362348,
       "gameBytes": 1982280,
-      "lodBytes": 13713,
+      "lodBytes": 20138,
       "attachment": false
     },
     {
@@ -2532,7 +2532,7 @@
       "triangles": 15410,
       "bytes": 3493660,
       "gameBytes": 2216696,
-      "lodBytes": 12566,
+      "lodBytes": 14842,
       "attachment": false
     },
     {
@@ -2557,7 +2557,7 @@
       "triangles": 15423,
       "bytes": 2599900,
       "gameBytes": 1699148,
-      "lodBytes": 9477,
+      "lodBytes": 12562,
       "attachment": false
     },
     {
@@ -2582,7 +2582,7 @@
       "triangles": 14990,
       "bytes": 2446212,
       "gameBytes": 1512088,
-      "lodBytes": 9773,
+      "lodBytes": 12244,
       "attachment": false
     },
     {
@@ -2607,7 +2607,7 @@
       "triangles": 15690,
       "bytes": 2468280,
       "gameBytes": 1731268,
-      "lodBytes": 9429,
+      "lodBytes": 12769,
       "attachment": false
     },
     {
@@ -2632,7 +2632,7 @@
       "triangles": 15667,
       "bytes": 2274680,
       "gameBytes": 1405440,
-      "lodBytes": 8629,
+      "lodBytes": 12098,
       "attachment": false
     },
     {
@@ -2657,7 +2657,7 @@
       "triangles": 15702,
       "bytes": 2664536,
       "gameBytes": 1783916,
-      "lodBytes": 8167,
+      "lodBytes": 11361,
       "attachment": false
     },
     {
@@ -2682,7 +2682,7 @@
       "triangles": 3310,
       "bytes": 1876256,
       "gameBytes": 1438804,
-      "lodBytes": 1978,
+      "lodBytes": 2624,
       "attachment": false
     }
   ]

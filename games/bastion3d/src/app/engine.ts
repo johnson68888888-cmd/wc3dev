@@ -25,9 +25,6 @@ import { modelFiles } from '../render/gltf.ts';
 import { applyDetail, camera, post, renderer, scale, scene, setGfx } from '../render/render.ts';
 import { NO_DRAW, SHOWCASE, TEST } from './env.ts';
 import '../world/ground.ts';
-import { treesView } from '../trees/trees.ts';
-import { grassView } from '../world/grass.ts';
-import '../world/grass.ts';
 import { playerDeputy } from '../ai/control-state.ts';
 import { musicView } from '../audio/music-view.ts';
 import { boss, bossView, loadBossGlb } from '../boss/boss-view.ts';
@@ -36,14 +33,12 @@ import { buildingHoverUpdate } from '../buildings/building-hover.ts';
 import { bRenderBars, bView } from '../buildings/building-view.ts';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { place, placeUpdate, startPlace, territoryFade } from '../buildings/place.ts';
-import { damagedBuildings } from '../buildings/repair.ts';
 import { setLevel } from '../buildings/upgrade.ts';
 import { devMode, runCheat } from '../dev/dev-cheats.ts';
 import { floatsUpdate } from '../fx/float-text.ts';
 import { hitstopScale } from '../fx/hitstop.ts';
 import { presentEvents } from '../fx/present.ts';
 import { lootAnnounce } from '../fx/present-gear.ts';
-import { lichChargeFx } from '../fx/present-wc3.ts';
 import { lootHoverUpdate } from '../gear/loot-hover.ts';
 import { lootLabelsUpdate } from '../gear/loot-labels.ts';
 import { lootView } from '../gear/loot-view.ts';
@@ -68,11 +63,14 @@ import { EV } from '../sim/events.ts';
 import { newGame } from '../sim/game.ts';
 import { G, gameOver } from '../sim/game-state.ts';
 import { replayGame, SIM_HZ, simStep } from '../sim/sim.ts';
+import { treesView } from '../trees/trees.ts';
 import { loadSoldierModels, uRender } from '../units/unit-view.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { nightView } from '../weather/night-view.ts';
 import { weatherStep } from '../weather/weather-view.ts';
+import { wind } from '../weather/wind-state.ts';
 import { fogUpdate } from '../world/fog-tex.ts';
+import { grassView } from '../world/grass.ts';
 import { worldBuilding, worldView } from '../world/world.ts';
 import { loadZombieModels, zRender } from '../zombies/zombie-view.ts';
 import { Z, ZS, zSpawn } from '../zombies/zombies.ts';
@@ -199,6 +197,8 @@ function frame(rdt: number): void {
 function exposeDebug(): void {
   window.__dbg = {
     G,
+    GU,
+    wind,
     SESSION,
     Z,
     ZS,
@@ -230,14 +230,13 @@ function exposeDebug(): void {
     heroSpawned,
     heroUnit,
     guardFx,
-    lichChargeFx,
+    hudUpdate,
     glbHeroState,
     placeBuilding,
     groundAt,
     boss,
     setSpeed,
     setLevel,
-    damagedBuildings,
     startPlace,
     place,
     input,

@@ -9,6 +9,7 @@
 npm install
 npm run dev      # bastion3d 开发服务器
 npm run check:quick  # 改动中随时跑：同样的静态检查，测试只跑受改动影响的，一分钟内
+npm run shots    # 改了界面或美术，合并前在真显卡上跑：固定场景截图和基准图逐张比
 npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + 全部 Vitest，全部通过只输出一行
 ```
 

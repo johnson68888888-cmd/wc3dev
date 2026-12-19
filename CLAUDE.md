@@ -14,8 +14,9 @@ rules gets changed. Detail rules (read the ones the change touches):
   priorities: `docs/bastion3d_review_and_roadmap.md`; state: `docs/STATUS.md` (update it only when a change makes it
   wrong)
 - When to ask the user, who does what (cloud Claude, the remote session on the user's PC, Codex, Neon), screenshot
-  acceptance and the two check levels: `docs/rules/workflow.md`. Reversible choices take the recommended option
-  and are reported afterwards; stop and ask only for money, what can't be undone, or gameplay direction.
+  acceptance (`npm run shots` before merging any UI or art change) and the two check levels: `docs/rules/workflow.md`.
+  Reversible choices take the recommended option and are reported afterwards; stop and ask only for money, what can't be
+  undone, or gameplay direction.
 - Cloud Claude ↔ local Codex mailbox (Codex only; Codex: check it at the start of every session):
   `docs/collab/README.md`
 

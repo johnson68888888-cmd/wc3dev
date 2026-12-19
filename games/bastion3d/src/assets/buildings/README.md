@@ -16,10 +16,11 @@ stores ambient visibility integrated from 144 directions on the final mesh. Keep
 re-exporting.
 
 Each .lod stores two meshopt index streams referencing the GLB vertices. Rebuild both after any topology
-change. Keep 16% of triangles for low detail (meshopt simplifyWithAttributes with UV weights 0.07,
-error 0.13), 4.5% for the shadow caster (simplify, error 0.07). Both use Permissive and Prune.
-Write the low index count, compressed byte length and shadow index count as little-endian u32s, then
-both encodeIndexBuffer streams using 32-bit indices. See building-lod.ts and building-study.test.ts.
+change, from the GLB that ships (repacking reorders its vertices). Keep 30% of triangles for low detail (meshopt
+simplifyWithAttributes with UV weights 3, error 0.13), 4.5% for the shadow caster (simplify, error 0.07). Both use
+Permissive and Prune. Permissive collapses across UV seams: with weights of 0.07 and 16% the atlas smeared over half the
+surface (houses 73%). Write the low index count, compressed byte length and shadow index count as little-endian u32s,
+then both encodeIndexBuffer streams using 32-bit indices. See building-lod.ts and building-study.test.ts.
 
 The models use building-specific TSL shading under the game's sky and lights.
 Rotation and a single scale preserve the original proportions on all axes. The 7-tile command centre is

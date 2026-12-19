@@ -32,9 +32,9 @@ function levels(mesh) {
     3,
     uv,
     2,
-    [0.07, 0.07],
+    [3, 3],
     null,
-    3 * Math.floor((ix.length * 0.16) / 3),
+    3 * Math.floor((ix.length * 0.3) / 3),
     0.13,
     flags,
   );

@@ -15,6 +15,7 @@ import { parseArgs } from 'node:util';
 import { matchStarted } from '../e2e-utils.ts';
 import { launchRealGPU } from './browser.ts';
 import { pageUrl } from './serve.ts';
+import { type SiegeDbg, siege } from './siege.ts';
 
 const { values: o } = parseArgs({
   options: {
@@ -29,13 +30,7 @@ const { values: o } = parseArgs({
   },
 });
 
-interface Dbg {
-  startGame(seed: number): void;
-  placeBuilding(key: string, x: number, z: number, free: boolean): void;
-  uSpawn(key: string, x: number, z: number): void;
-  zSpawn(kind: number, x: number, z: number, free: boolean): number;
-  Z: { n: number; id: number[] };
-  G: { bossId: number };
+interface Dbg extends SiegeDbg {
   scene: {
     traverse(
       f: (o: { isLight?: boolean; isPointLight?: boolean; castShadow: boolean; visible: boolean }) => void,
@@ -45,25 +40,6 @@ interface Dbg {
   scale: { pin(level: number): void; quality: { count: number; value: { ratio: number; detail: number } } };
 }
 type W = { __dbg: Dbg; __ready?: boolean };
-
-/** New game: 60 buildings, 30 soldiers, the boss and zombies up to `n` alive at 30–80 m (as the budget siege). */
-function siege([n, off]: [number, string[]]): number {
-  const D = (window as unknown as W).__dbg;
-  D.startGame(1);
-  const keys = ['tower', 'house', 'ballista', 'tower', 'house', 'wall', 'wall', 'wall'];
-  for (let i = 0; i < 60 && !off.includes('buildings'); i++) {
-    const [a, r] = [i * 2.4, 8 + (i % 6) * 3];
-    D.placeBuilding(keys[i % keys.length] ?? 'wall', Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r), true);
-  }
-  for (let i = 0; i < 30 && !off.includes('soldiers'); i++)
-    D.uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 6) - 3, 2 + Math.floor(i / 6));
-  if (!off.includes('boss')) D.G.bossId = D.Z.id[D.zSpawn(3, 24, 6, true)] ?? -1;
-  for (let i = 0; D.Z.n < n && i < 2 * n; i++) {
-    const r = 30 + ((i * 0.618) % 1) * 50;
-    D.zSpawn(i % 7 ? 0 : 1 + (i % 2), Math.cos(i * 2.4) * r, Math.sin(i * 2.4) * r, true);
-  }
-  return D.Z.n;
-}
 
 const median = (v: number[]): number => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0;
 /** HUD text: "N fps · X ms (max Y)\nsim a · cpu render b ms\nC calls · Tk tris · ×R". */

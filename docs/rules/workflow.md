@@ -36,7 +36,22 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
 - UI and art changes are accepted by fixed-scene screenshots compared against the previous version. The session
   with the GPU takes them, generates difference images and checks the changed ones itself; only shots with a real
   difference go to the user.
-- Until the comparison tool lands (roadmap 五), take before and after shots of the same scenes by hand.
+- **Every UI or art change**: run `npm run shots` on the PC with the GPU before merging (about 4 minutes with the
+  build). It shoots 14 fixed scenes (launcher, loading, ops console, unit / hero / building panels, tech pages, the
+  battlefield at low / mid / high / ultra, the 3000 horde) and compares each with `games/bastion3d/e2e/baselines/`.
+  Each line gives the changed share of the picture and of its worst 32 × 32 px square. A shot above either limit
+  (`LIMIT` in `scripts/shot-diff.ts`) is listed and the command exits with 1. Runs of the same build draw the same
+  pixels, so a difference is a real change, or a scene that carries something over from the load (fix the scene).
+- **Look at every listed shot**: `shots/compare/<name>-before.webp`, `-now.webp` and `-diff.webp` (changed pixels
+  red). A change you did not intend is a bug: fix it and run again. Show the user the before and now pictures of the
+  intended ones only.
+- **After an intended change**: `npm run shots:update`, and commit the new baselines with the change. Without names
+  it replaces the listed shots only; `npm run shots:update -- menu console` replaces those two whatever the size of
+  the change. Names work with `npm run shots` too, and `--no-build` reuses the last build.
+- A change merged without a GPU gets its run afterwards from the remote session, which commits the baselines.
+- Baselines come from the user's PC (RX 9070 XT). On another GPU, shoot your own from `main` first; do not commit them.
+- A new page or panel gets a shot: add it to `SCENE_SHOTS` and `SCENES` in `games/bastion3d/e2e/shot-scenes.ts`. The
+  page clock is held (`scripts/page-clock.ts`), so advance time with `stepFrames`, never with a timeout.
 
 ## Two levels of checks
 
