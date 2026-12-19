@@ -11,22 +11,28 @@ export interface GridHashOptions {
   rows: number;
 }
 
+/** Cells per block of `used`, as a power of two. */
+const BLOCK = 4;
+
 export class GridHash {
   /** Hits of the last `gather`: indices and squared distances (valid until the next gather or a growing build). */
   hits = new Int32Array(64);
   hitD2 = new Float64Array(64);
   /** The current query: x, z, r, limit (scan reads it) */
   private readonly query = new Float64Array(4);
-  private readonly o: GridHashOptions;
-  private readonly start: Int32Array;
+  readonly o: GridHashOptions;
+  /** The points in cell order: cell c (column + row × cols) holds start[c]..start[c + 1] of `list` (indices) and
+   *  `sx` / `sz` (positions copied in that order: scans read memory sequentially instead of xs[list[q]]) */
+  readonly start: Int32Array;
   private readonly fill: Int32Array;
-  private list = new Int32Array(64);
+  /** 1: the block of 1 << BLOCK cells has points */
+  private readonly used: Uint8Array;
+  list = new Int32Array(64);
+  sx = new Float64Array(64);
+  sz = new Float64Array(64);
   private key = new Int32Array(64);
-  // positions copied in list order: scans read memory sequentially instead of xs[list[q]]
-  private sx = new Float64Array(64);
-  private sz = new Float64Array(64);
   // points indexed by the last build; `each` hits, stacked for nested calls
-  private count = 0;
+  count = 0;
   private stackIdx = new Int32Array(64);
   private stackD2 = new Float64Array(64);
   private top = 0;
@@ -36,6 +42,7 @@ export class GridHash {
     this.start = new Int32Array(o.cols * o.rows + 1);
     // one spare entry so build() can memcpy all of start without a subarray view
     this.fill = new Int32Array(o.cols * o.rows + 1);
+    this.used = new Uint8Array(((o.cols * o.rows) >> BLOCK) + 1);
   }
 
   /** Index points 0..n-1 at (xs[i], zs[i]). Positions are copied: queries measure from where points were here. */
@@ -43,21 +50,43 @@ export class GridHash {
     if (this.list.length < n) this.grow(n * 2);
     this.count = n;
     this.top = 0;
-    const { start, fill, key, list, sx, sz } = this;
-    const cells = fill.length - 1;
+    const { start, fill, key, list, sx, sz, used } = this;
+    const { cols, rows, minX, minZ, cell } = this.o;
     start.fill(0);
+    used.fill(0);
     for (let i = 0; i < n; i++) {
-      const k = this.cx(xs[i]) + this.cz(zs[i]) * this.o.cols;
+      // NaN falls into cell 0: a NaN key would skip the count but still place the point, overwriting another cell's
+      const cx = Math.floor((xs[i] - minX) / cell);
+      const cz = Math.floor((zs[i] - minZ) / cell);
+      const k = (cx > 0 ? Math.min(cx, cols - 1) : 0) + (cz > 0 ? Math.min(cz, rows - 1) : 0) * cols;
       key[i] = k;
       start[k + 1]++;
+      used[(k + 1) >> BLOCK] = 1;
     }
-    for (let k = 1; k <= cells; k++) start[k] += start[k - 1];
+    this.sumCounts();
     fill.set(start);
     for (let i = 0; i < n; i++) {
       const q = fill[key[i]]++;
       list[q] = i;
       sx[q] = xs[i];
       sz[q] = zs[i];
+    }
+  }
+
+  /** Turns the counts in start into running sums, filling the stretches without points in one go. */
+  private sumCounts(): void {
+    const { start, used } = this;
+    let sum = 0;
+    for (let b = 0; b < used.length; ) {
+      let end = b;
+      while (end < used.length && used[end] === 0) end++;
+      if (end > b) start.fill(sum, b << BLOCK, end << BLOCK);
+      const to = Math.min((end + 1) << BLOCK, start.length);
+      for (let k = end << BLOCK; k < to; k++) {
+        sum += start[k];
+        start[k] = sum;
+      }
+      b = end + 1;
     }
   }
 
@@ -135,17 +164,6 @@ export class GridHash {
     this.sz = new Float64Array(cap);
     this.hits = new Int32Array(cap);
     this.hitD2 = new Float64Array(cap);
-  }
-
-  // NaN falls into cell 0: a NaN key would skip the count but still place the point, overwriting another cell's slot
-  private cx(x: number): number {
-    const c = Math.floor((x - this.o.minX) / this.o.cell);
-    return c > 0 ? Math.min(c, this.o.cols - 1) : 0;
-  }
-
-  private cz(z: number): number {
-    const c = Math.floor((z - this.o.minZ) / this.o.cell);
-    return c > 0 ? Math.min(c, this.o.rows - 1) : 0;
   }
 }
 

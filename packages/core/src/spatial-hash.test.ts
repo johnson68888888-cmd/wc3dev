@@ -29,6 +29,17 @@ it('matches brute force', () => {
   }
 });
 
+it('keeps cell order on a sparse grid, across stretches without points', () => {
+  const g = createGridHash({ cell: 1, minX: 0, minZ: 0, cols: 37, rows: 29 });
+  const xs = [36.5, 0.5, 20.5, 20.6, 3.5];
+  const zs = [28.5, 0.5, 14.5, 14.5, 14.5];
+  for (const n of [5, 2, 0]) {
+    g.build(n, xs, zs);
+    const cells = Array.from({ length: n }, (_, i) => Math.floor(xs[i]) + Math.floor(zs[i]) * 37);
+    for (let c = 0; c <= 37 * 29; c++) expect(g.start[c]).toBe(cells.filter((k) => k < c).length);
+  }
+});
+
 it('skips indices at or above the limit', () => {
   const g = createGridHash({ cell: 1, minX: 0, minZ: 0, cols: 4, rows: 4 });
   g.build(3, [1, 1, 1], [1, 1, 1]);
