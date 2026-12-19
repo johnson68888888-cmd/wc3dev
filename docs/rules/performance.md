@@ -160,6 +160,9 @@ seconds at the menu. To keep it so:
   launch preset (`scripts/browser.ts`; Vulkan, needs a served page, not about:blank); a fallback adapter fails the test.
   `npm run gpu-perf -- --uncapped` shows what a frame costs instead of the display's 16.7 ms; `--zombies 0` the
   opening view alone, `--off shadow,lights` a frame without them.
+  Use `npm run gpu-perf -- --uncapped --size 1920x1080,3840x2160 --steps 0` for two resolutions in one browser.
+  Each size starts a new match and waits for fresh HUD samples. Use separate invocations to compare cold starts.
+  A requested horde above the build's capacity fails the run.
 - Load time: `npm run loadtime` (real GPU, ≈ 1.5 minutes, needs a build; exits with 1 over a limit). See "Loading".
 - Sim hot spots: every game has a `sim.bench.ts` (`npm run bench`, CI runs it) over a scenario module
   (exporting setup / step; bastion3d `siege-fixture.ts`: `siege` towers only, `army` with

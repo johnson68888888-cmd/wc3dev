@@ -23,9 +23,9 @@ export function siege([n, off, map]: [number, string[], object?]): number {
   for (let i = 0; i < 30 && !off.includes('soldiers'); i++)
     D.uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 6) - 3, 2 + Math.floor(i / 6));
   if (!off.includes('boss')) D.G.bossId = D.Z.id[D.zSpawn(3, 24, 6, true)] ?? -1;
-  for (let i = 0; D.Z.n < n && i < 2 * n; i++) {
+  for (let i = 0; D.Z.n < n; i++) {
     const r = 30 + ((i * 0.618) % 1) * 50;
-    D.zSpawn(i % 7 ? 0 : 1 + (i % 2), Math.cos(i * 2.4) * r, Math.sin(i * 2.4) * r, true);
+    if (D.zSpawn(i % 7 ? 0 : 1 + (i % 2), Math.cos(i * 2.4) * r, Math.sin(i * 2.4) * r, true) < 0) break;
   }
   return D.Z.n;
 }

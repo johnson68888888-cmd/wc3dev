@@ -1,7 +1,7 @@
 // Frame cost of the bastion3d siege (≈ 3000 zombies) at every quality step, read from the #perf HUD on the real GPU.
 // Usage: npm run gpu-perf [-- --hash '#perf' | '#webgl#perf'] [--zombies 3000 (0: opening view only)] [--secs 6]
 //   [--dist <camera m>] [--steps 0,5] [--off shadow,lights] [--series 30] [--page <build>]
-//   [--uncapped] [--slow-cpu 4] [--size 1920x1080]   (needs a build)
+//   [--uncapped] [--slow-cpu 4] [--size 1920x1080,3840x2160]   (needs a build)
 // --uncapped: frames do not wait for the display, so frame ms is what a frame costs (CPU + GPU) instead of 16.7.
 // --slow-cpu N: the page's CPU runs N x slower, so with --uncapped frame ms shows script cost (draw calls) that a fast
 // CPU hides behind the GPU.
@@ -16,7 +16,7 @@
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { parseArgs } from 'node:util';
-import { matchStarted } from '../e2e-utils.ts';
+import { expectRealGPU, matchStarted } from '../e2e-utils.ts';
 import { launchRealGPU } from './browser.ts';
 import { pageUrl } from './serve.ts';
 import { type SiegeDbg, siege } from './siege.ts';
@@ -38,6 +38,7 @@ const { values: o } = parseArgs({
 });
 
 interface Dbg extends SiegeDbg {
+  G: SiegeDbg['G'] & { map: object };
   scene: {
     traverse(
       f: (o: { isLight?: boolean; isPointLight?: boolean; castShadow: boolean; visible: boolean }) => void,
@@ -78,82 +79,109 @@ function foreignGpuUsers(own: number): number[] {
 const only0 = (steps: string): string => steps.split(',')[0] || '5';
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const ownPid = process.pid;
+const sizes = o.size.split(',').map((size) => {
+  if (!/^[1-9]\d*x[1-9]\d*$/.test(size)) throw Error(`Expected WIDTHxHEIGHT, got "${size}"`);
+  const [width, height] = size.split('x').map(Number);
+  return { width, height };
+});
+const zombies = Number(o.zombies);
+if (!Number.isSafeInteger(zombies) || zombies < 0) throw Error('Expected a non-negative integer for --zombies');
 if (Number(o.series) > 0) while (foreignGpuUsers(ownPid).length) await sleep(2000);
 const browser = await launchRealGPU(o.uncapped ? { args: ['--disable-frame-rate-limit', '--disable-gpu-vsync'] } : {});
-const [width = 0, height = 0] = o.size.split('x').map(Number);
-const page = await browser.newPage({ viewport: { width, height } });
+const page = await browser.newPage({ viewport: sizes[0] });
 const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto((await pageUrl(o.page)) + o.hash);
-await page.waitForFunction(() => (window as unknown as W).__ready, null, { timeout: 180_000 });
-const adapter = await page.evaluate(async () => {
-  const a = await navigator.gpu?.requestAdapter();
-  return a ? `${a.info.vendor} ${a.info.architecture} fallback=${a.info.isFallbackAdapter}` : 'none';
-});
-await page.locator('#b-start').dispatchEvent('click');
-await matchStarted(page);
-const zn =
-  Number(o.zombies) > 0 ? await page.evaluate(siege, [Number(o.zombies), o.off.split(',')] as [number, string[]]) : 0;
-if (Number(o.dist) > 0) {
-  await page.evaluate((d) => {
-    const C = (window as unknown as W).__dbg.CAM;
-    C.tdist = C.dist = d;
-  }, Number(o.dist));
-}
-await page.evaluate((off) => {
-  (window as unknown as W).__dbg.scene.traverse((l) => {
-    if (off.includes('shadow') && l.isLight) l.castShadow = false;
-    if (off.includes('lights') && l.isPointLight) l.visible = false;
-  });
-}, o.off.split(','));
-const cdp = await page.context().newCDPSession(page);
-await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(o['slow-cpu']) });
-// A stale launcher sample can survive map setup and pipeline warmup for several seconds.
-await page.evaluate(
-  () =>
-    new Promise<void>((resolve, reject) => {
-      const hud = document.querySelector('#perf-hud');
-      if (!hud) {
-        reject(Error('Missing perf HUD'));
-        return;
-      }
-      let samples = 0;
-      const watcher = new MutationObserver(() => {
-        if (!Number(hud.getAttribute('data-calls')) || ++samples < 3) return;
-        watcher.disconnect();
-        clearTimeout(timeout);
-        resolve();
+try {
+  await page.goto((await pageUrl(o.page)) + o.hash);
+  await page.waitForFunction(() => (window as unknown as W).__ready, null, { timeout: 180_000 });
+  const adapter = o.hash.includes('webgl') ? 'WebGL' : await expectRealGPU(page);
+  await page.locator('#b-start').dispatchEvent('click');
+  await matchStarted(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(o['slow-cpu']) });
+  for (const [i, size] of sizes.entries()) {
+    if (i) {
+      await page.setViewportSize(size);
+      if (!zombies)
+        await page.evaluate(() => {
+          const d = (window as unknown as W).__dbg;
+          return d.startGame(1, d.G.map);
+        });
+    }
+    const zn = zombies ? await page.evaluate(siege, [zombies, o.off.split(',')] as [number, string[]]) : 0;
+    if (zn < zombies) throw Error(`Requested ${zombies} zombies but only ${zn} fit in this build`);
+    if (Number(o.dist) > 0) {
+      await page.evaluate((d) => {
+        const C = (window as unknown as W).__dbg.CAM;
+        C.tdist = C.dist = d;
+      }, Number(o.dist));
+    }
+    await page.evaluate((off) => {
+      (window as unknown as W).__dbg.scene.traverse((l) => {
+        if (off.includes('shadow') && l.isLight) l.castShadow = false;
+        if (off.includes('lights') && l.isPointLight) l.visible = false;
       });
-      const timeout = setTimeout(() => {
-        watcher.disconnect();
-        reject(Error('No match samples'));
-      }, 120000);
-      watcher.observe(hud, { childList: true });
-    }),
-);
-const steps = await page.evaluate(() => (window as unknown as W).__dbg.scale.quality.count);
-const load = loadavg().join(' ');
-console.log(
-  `hash ${o.hash} · off ${o.off || '-'} · adapter ${adapter} · ${zn} zombies · cam ${o.dist}` +
-    ` · ${steps} quality steps · load ${load}`,
-);
-console.log('step | ratio | detail | fps | frame ms | best ms | max ms | sim ms | cpu render ms | calls | k tris');
-if (Number(o.series) > 0) {
-  const s = Number(only0(o.steps));
-  await page.evaluate((s) => (window as unknown as W).__dbg.scale.pin(s), s);
-  const t0 = Date.now();
-  for (let k = 0; k < Number(o.series); k++) {
-    await page.waitForTimeout(1000);
-    const ms = parseHud((await page.locator('#perf-hud').textContent()) ?? '')[1] ?? 0;
-    const shared = foreignGpuUsers(ownPid).length ? ' shared' : '';
-    console.log(`t=${((Date.now() - t0) / 1000).toFixed(0)}s step ${s} ${ms.toFixed(1)} ms${shared}`);
+    }, o.off.split(','));
+    await waitForMatchSamples();
+    const steps = await page.evaluate(() => (window as unknown as W).__dbg.scale.quality.count);
+    const load = loadavg().join(' ');
+    console.log(
+      `${size.width}x${size.height} · hash ${o.hash} · off ${o.off || '-'} · adapter ${adapter}` +
+        ` · ${zn} zombies · cam ${o.dist}` +
+        ` · ${steps} quality steps · load ${load}`,
+    );
+    console.log('step | ratio | detail | fps | frame ms | best ms | max ms | sim ms | cpu render ms | calls | k tris');
+    if (Number(o.series) > 0) {
+      const s = Number(only0(o.steps));
+      await page.evaluate((s) => (window as unknown as W).__dbg.scale.pin(s), s);
+      const t0 = Date.now();
+      for (let k = 0; k < Number(o.series); k++) {
+        await page.waitForTimeout(1000);
+        const ms = parseHud((await page.locator('#perf-hud').textContent()) ?? '')[1] ?? 0;
+        const shared = foreignGpuUsers(ownPid).length ? ' shared' : '';
+        console.log(`t=${((Date.now() - t0) / 1000).toFixed(0)}s step ${s} ${ms.toFixed(1)} ms${shared}`);
+      }
+      continue;
+    }
+    const only = o.steps ? o.steps.split(',').map(Number) : null;
+    for (let s = 0; s < steps; s++) {
+      if (only && !only.includes(s)) continue;
+      await measureStep(s);
+    }
   }
+  if (errors.length) throw Error(`page errors: ${errors.join(' | ')}`);
+  console.log('no page errors');
+} finally {
   await browser.close();
-  process.exit(0);
 }
-const only = o.steps ? o.steps.split(',').map(Number) : null;
-for (let s = 0; s < steps; s++) {
-  if (only && !only.includes(s)) continue;
+
+async function waitForMatchSamples(): Promise<void> {
+  // A stale launcher sample can survive map setup and pipeline warmup for several seconds.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const hud = document.querySelector('#perf-hud');
+        if (!hud) {
+          reject(Error('Missing perf HUD'));
+          return;
+        }
+        let samples = 0;
+        const watcher = new MutationObserver(() => {
+          if (!Number(hud.getAttribute('data-calls')) || ++samples < 3) return;
+          watcher.disconnect();
+          clearTimeout(timeout);
+          resolve();
+        });
+        const timeout = setTimeout(() => {
+          watcher.disconnect();
+          reject(Error('No match samples'));
+        }, 120000);
+        watcher.observe(hud, { childList: true });
+      }),
+  );
+}
+
+async function measureStep(s: number): Promise<void> {
   const q = await page.evaluate((s) => {
     const D = (window as unknown as W).__dbg;
     D.scale.pin(s);
@@ -185,5 +213,3 @@ for (let s = 0; s < steps; s++) {
       ` | ${best.toFixed(1)} | ${cells}`,
   );
 }
-console.log(errors.length ? `page errors: ${errors.join(' | ')}` : 'no page errors');
-await browser.close();
