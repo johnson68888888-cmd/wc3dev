@@ -32,6 +32,7 @@ npm run build    # dist/<game>.html with its models in dist/models/
 npm run preview  # opens that build in a browser (it fetches its models, so not from disk)
 npm run desktop  # build, then the Windows exe dist/尸潮孤城-Tauri.exe (needs cargo)
 npm run check    # Biome + TypeScript + knip + Vitest in parallel; one line when everything passes
+npm run check:quick   # while working: the same static checks, only tests touched by your changes (under a minute)
 npm run fix      # Biome fixes and formatting, then re-flows comments and Markdown over 120 characters
 npm run test     # Vitest only (file names optional)
 npm run e2e      # Playwright smoke tests (build first)

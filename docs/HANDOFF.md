@@ -5,10 +5,12 @@
 
 ## 0. 分工
 
-- **用户**：定做什么、取舍和验收，平时玩 Tauri 桌面版 exe。
-- **云端 Claude**：分析、写设计和指令，能在云端做的代码改动走 PR，检查通过后合进 main；没有显卡。
-- **本机 Codex**：在用户电脑上用真显卡做画面、模型、性能和打包，照信箱 [`docs/collab/`](collab/README.md) 的指令
-  干活，直接推 main。
+- **用户**：定做什么和玩法方向，验收，平时玩 Tauri 桌面版 exe。能撤回的取舍由 AI 按推荐先做再汇报，只有花钱、
+  删不回来、改玩法方向才先问用户（[`rules/workflow.md`](rules/workflow.md)）。
+- **云端 Claude**：分析、写设计，能在云端做的代码改动走 PR，检查通过后合进 main；没有显卡。
+- **本机远程 Claude Code 会话**：在用户电脑上用真显卡看画面、截图对比、测帧数、打包 exe，云端直接发消息给它。
+- **本机 Codex**：有额度时接整块的新功能，照信箱 [`docs/collab/`](collab/README.md) 的指令干活，直接推 main。
+  信箱只给 Codex 用。
 - **Neon**：另一个 AI 工具，写分析，在自己的分支上试改给用户对比。
 - 大家都照 `CLAUDE.md`、`docs/rules/` 做事；待办只记在 [`bastion3d_review_and_roadmap.md`](bastion3d_review_and_roadmap.md)，
   清理规则见 [`rules/housekeeping.md`](rules/housekeeping.md)。提 PR 前的自查清单见 [`AUDIT.md`](AUDIT.md)。

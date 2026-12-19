@@ -13,7 +13,11 @@ rules gets changed. Detail rules (read the ones the change touches):
 - Flow / CI: `CONTRIBUTING.md`; systems: `docs/HANDOFF.md`; PR checklist: `docs/AUDIT.md`; open issues and
   priorities: `docs/bastion3d_review_and_roadmap.md`; state: `docs/STATUS.md` (update it only when a change makes it
   wrong)
-- Cloud Claude ↔ local Codex mailbox (Codex: check it at the start of every session): `docs/collab/README.md`
+- When to ask the user, who does what (cloud Claude, the remote session on the user's PC, Codex, Neon), screenshot
+  acceptance and the two check levels: `docs/rules/workflow.md`. Reversible choices take the recommended option
+  and are reported afterwards; stop and ask only for money, what can't be undone, or gameplay direction.
+- Cloud Claude ↔ local Codex mailbox (Codex only; Codex: check it at the start of every session):
+  `docs/collab/README.md`
 
 ## Bastion3d visual acceptance
 

@@ -8,7 +8,8 @@
 ```
 npm install
 npm run dev      # bastion3d 开发服务器
-npm run check    # 提交前必跑：Biome + tsc + knip + Vitest，全部通过只输出一行
+npm run check:quick  # 改动中随时跑：同样的静态检查，测试只跑受改动影响的，一分钟内
+npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + 全部 Vitest，全部通过只输出一行
 ```
 
 需要最新版 Node（CI 用 `node-version: latest`）。没有 WebGPU 的机器在地址后加 `#webgl`。

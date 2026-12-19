@@ -1,7 +1,8 @@
 # Claude ↔ Codex 信箱
 
-云端的 Claude 和用户电脑上的 Codex 靠这个文件夹互相留言。Claude 连不到用户电脑，Codex 有真显卡，能开游戏看画面、截图、
-打包 exe。Claude 出指令，Codex 照做并回报；用户随时可以读这两份文件看进度。这里的文件用中文，方便用户读；提交说明
+云端的 Claude 和用户电脑上的 Codex 靠这个文件夹互相留言。信箱只给 Codex 用：Codex 有额度时接整块的新功能；看画面、
+测帧数、打 exe 这类要真显卡的活直接发给用户电脑上的远程 Claude Code 会话，不走信箱（分工见
+`docs/rules/workflow.md`）。Claude 出指令，Codex 照做并回报；用户随时可以读这两份文件看进度。这里的文件用中文，方便用户读；提交说明
 照仓库规矩用英文。
 
 ## 文件和归属（各写各的，不改对方的文件，就不会冲突）
@@ -70,7 +71,8 @@ Codex 不改 `to-codex.md` 和本文件；Claude 不改 `from-codex.md` 和 `sho
 2. 读本文件、`to-codex.md`，找出比「已处理到」新的指令和还没做完的指令，按优先级和依赖排序。
 3. 先在 `from-codex.md` 写「已接」并推送，让 Claude 知道已经读到。
 4. 照指令做，遵守仓库 `CLAUDE.md` 和 `docs/rules/`（界面先读 `docs/rules/ui-style.md`）。
-5. 做完跑 `npm run check` 和 `npm run build`；改了游戏就按 `CLAUDE.md` 第 1 节第 7 条重新打包 exe。
+5. 改动中可以随时跑 `npm run check:quick`；做完跑完整的 `npm run check` 和 `npm run build`，改了游戏就按
+   `CLAUDE.md` 第 1 节第 7 条重新打包 exe。能撤回的取舍按推荐先做，回报里写清选了什么、怎么改回。
 6. 代码、截图、回报一起提交，`git pull --rebase origin main` 后推送到 `origin/main`。提交说明英文，开头写
    `collab C-xxx:`。
 7. 测试或检查不过就不推代码；回报写「受阻」，贴失败的输出，只推回报和截图。

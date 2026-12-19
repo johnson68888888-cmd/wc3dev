@@ -1,5 +1,7 @@
 // npm run check: Biome, tsc (project + each game's sim config), knip and Vitest in parallel; prints only failures.
-import { spawn } from 'node:child_process';
+// npm run check:quick (`--quick`): the same static steps, but Vitest runs only the tests that import a file changed
+// since the merge base with origin/main (whole-game native runs left to the full check), plus the repo rule tests.
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
@@ -13,12 +15,33 @@ const simSteps: Step[] = readdirSync('games')
   .map((g) => `games/${g}/tsconfig.sim.json`)
   .filter((p) => existsSync(p))
   .map((p) => ({ name: `tsc ${p}`, cmd: bin('tsc'), args: ['-p', p] }));
+const quick = process.argv.includes('--quick');
+/** The merge base with origin/main, or HEAD when there is no such ref (uncommitted changes only). */
+function base(): string {
+  try {
+    return execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { encoding: 'utf8' }).trim();
+  } catch {
+    return 'HEAD';
+  }
+}
+/** Repo rule tests read files rather than import them, so --changed never selects them. */
+const RULES = ['scripts/docs.test.ts', 'scripts/rules.test.ts', 'scripts/wrap-long.test.ts'];
+const vitestSteps: Step[] = quick
+  ? [
+      {
+        name: 'vitest (changed)',
+        cmd: bin('vitest'),
+        args: ['run', '--reporter=dot', '--project', 'vite', '--changed', base(), '--passWithNoTests'],
+      },
+      { name: 'vitest (rules)', cmd: bin('vitest'), args: ['run', '--reporter=dot', '--project', 'vite', ...RULES] },
+    ]
+  : [{ name: 'vitest', cmd: bin('vitest'), args: ['run', '--reporter=dot'] }];
 const STEPS: Step[] = [
   { name: 'biome', cmd: bin('biome'), args: ['check', '--diagnostic-level=warn', '--error-on-warnings', '.'] },
   { name: 'tsc', cmd: bin('tsc'), args: ['-p', '.'] },
   ...simSteps,
   { name: 'knip', cmd: bin('knip'), args: ['--no-progress'] },
-  { name: 'vitest', cmd: bin('vitest'), args: ['run', '--reporter=dot'] },
+  ...vitestSteps,
 ];
 
 function run(step: Step): Promise<Result> {
@@ -44,10 +67,12 @@ const brief = (out: string): string =>
     .join('\n')
     .trim();
 for (const r of failed) console.log(`✗ ${r.step.name} (exit ${r.code})\n${brief(r.out)}\n`);
-const tests = /Tests\s+(\d+) passed/.exec(results.at(-1)?.out ?? '')?.[1] ?? '?';
+const tests = results
+  .filter((r) => r.step.name.startsWith('vitest'))
+  .reduce((n, r) => n + Number(/Tests\s+(\d+) passed/.exec(r.out)?.[1] ?? 0), 0);
 const secs = ((performance.now() - t0) / 1000).toFixed(1);
 if (failed.length) {
   console.log(`check failed: ${failed.map((r) => r.step.name).join(', ')} (${secs} s)`);
   process.exit(1);
 }
-console.log(`check ok: ${STEPS.length} steps, ${tests} tests, ${secs} s`);
+console.log(`check${quick ? ':quick' : ''} ok: ${STEPS.length} steps, ${tests} tests, ${secs} s`);
