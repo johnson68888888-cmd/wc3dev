@@ -2,7 +2,7 @@
 WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
 ```ts
 rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl ok; looped point lights
-modelLoader(Promise<renderer>, turn): { start(urls), load(url): Promise<GLTF>, done(): Promise } // one per page,
+modelLoader(Promise<renderer>, turn, textures?): { start(urls), load(url): Promise<GLTF>, done(): Promise } // 1 a page,
   // geometry first, textures land until `done`; floatAttribute(attr, size?), worldGeometry(mesh, sizes): fast copies
 groundPicker(camera, y = 0, relief?: Relief)(cx, cy, out) // ground at a client point; Relief { at(x, z), span }
 warmUp(scene, () => post.render()); await gpuIdle(renderer) // before the loop, after the same draw in compileAhead

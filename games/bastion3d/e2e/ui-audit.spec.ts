@@ -3,15 +3,15 @@
 // is checked for overlap with another, being cut off, text cut off and hover feedback; every chooser (a fieldset,
 // nav, tab list or group of aria-pressed / aria-selected buttons) is clicked to see the chosen mark move and look
 // chosen; the command card's icons and badges stay inside their own buttons; inset bars end inside their
-// box. Findings go to shots/ui-audit/report.json (CI uploads shots/) with a shot per screen; the checks below fail on
-// any of them.
+// box. Findings go to shots/ui-audit/report-<test>.json (CI uploads shots/) with a shot per screen; the checks below
+// fail on any of them.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
-import { nextFrames } from '../../../e2e-utils.ts';
+import { nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
 import { add, bars, cardSpacing, choosers, findings, hovers, layout } from './ui-audit.ts';
 import { select, stage } from './ui-scenes.ts';
-import { ev, open } from './view.ts';
+import { classicMap, ev, open } from './view.ts';
 
 const OUT = path.join(import.meta.dirname, '..', '..', '..', 'shots', 'ui-audit');
 
@@ -105,22 +105,37 @@ async function inGame(page: Page): Promise<void> {
   await audit(page, 'msg-log', '#top', false);
 }
 
-test('ui audit: every screen, every control', async ({ page }) => {
+/** Writes the report of test `name` and fails on any finding. */
+function report(name: string): void {
+  writeFileSync(path.join(OUT, `report-${name}.json`), `${JSON.stringify(findings, null, 1)}\n`);
+  const lines = findings.map((f) => `${f.screen} ${f.kind}: ${f.what}`);
+  console.log(`ui audit ${name}: ${findings.length} findings\n${lines.join('\n')}`);
+  expect(lines).toEqual([]);
+}
+
+test.beforeEach(async ({ page }) => {
   test.setTimeout(600_000);
+  findings.length = 0;
   mkdirSync(OUT, { recursive: true });
   await page.setViewportSize({ width: 1600, height: 900 });
-  const errors = await open(page, async (startButton) => {
-    await noMotion(page);
-    await launcher(page);
-    await page.click(startButton);
-  });
+});
+
+test('ui audit: every launcher screen, every control', async ({ page }) => {
+  const errors = await watchErrors(page);
+  await classicMap(page);
+  await openGame(page, 'bastion3d', '#nodraw');
+  await noMotion(page);
+  await launcher(page);
+  report('launcher');
+  expect(errors).toEqual([]);
+});
+
+test('ui audit: every screen of a match, every control', async ({ page }) => {
+  const errors = await open(page, (startButton) => page.click(startButton));
   await noMotion(page);
   await stage(page);
   await topBar(page);
   await inGame(page);
-  writeFileSync(path.join(OUT, 'report.json'), `${JSON.stringify(findings, null, 1)}\n`);
-  const lines = findings.map((f) => `${f.screen} ${f.kind}: ${f.what}`);
-  console.log(`ui audit: ${findings.length} findings\n${lines.join('\n')}`);
-  expect(lines).toEqual([]);
+  report('match');
   expect(errors).toEqual([]);
 });

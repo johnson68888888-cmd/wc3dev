@@ -1,11 +1,12 @@
 // The game's shared model loader. It starts reading at once and waits for nothing, so it runs before the renderer.
 import { modelLoader } from '@wc3dev/render';
 import { menuTurn } from '../app/engine-bridge.ts';
+import { NO_DRAW } from '../app/env.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 
 const files = import.meta.glob<string>('../assets/*/*.glb', { eager: true, query: '?url', import: 'default' });
 
-export const modelFiles = modelLoader(() => import('./render.ts').then((m) => m.renderer), menuTurn);
+export const modelFiles = modelLoader(() => import('./render.ts').then((m) => m.renderer), menuTurn, !NO_DRAW);
 // every match needs them all, and the modules that use them run one after another
 if (BUILDING_ASSETS) modelFiles.start(Object.values(files));
 

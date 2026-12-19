@@ -52,13 +52,14 @@ interface Job {
 }
 
 /** The workers and the files each is reading. */
-function pool(size: number): { read(url: string, job: Job): void; stop(): void } {
+function pool(size: number, unpack: boolean): { read(url: string, job: Job): void; stop(): void } {
   const jobs = new Map<number, Job>();
   let next = 0;
   let reading = 0;
   const onmessage = ({ data }: MessageEvent<FromModelWorker>): void => {
     const job = jobs.get(data.id);
-    if (('model' in data || 'error' in data) && --reading === 0) for (const w of workers) post(w, { textures: true });
+    const last = ('model' in data || 'error' in data) && --reading === 0;
+    if (last && unpack) for (const w of workers) post(w, { textures: true });
     if ('model' in data) job?.open(data.model, data.sizes);
     else if ('levels' in data) void job?.fill(data.image, data.levels);
     else job?.fail(new Error(data.error));
@@ -104,8 +105,13 @@ export interface ModelLoader {
 }
 
 /** Create one per page (each owns a worker pool), before the renderer exists: the files are read while it starts.
- *  `turn` is awaited before each texture upload: yield there while something else must stay smooth. */
-export function modelLoader(renderer: () => Promise<WebGPURenderer>, turn: () => Promise<void>): ModelLoader {
+ *  `turn` is awaited before each texture upload: yield there while something else must stay smooth. A page that never
+ *  draws passes `textures` false: they stay empty and `done` never resolves. */
+export function modelLoader(
+  renderer: () => Promise<WebGPURenderer>,
+  turn: () => Promise<void>,
+  textures = true,
+): ModelLoader {
   let workers: ReturnType<typeof pool> | null = null;
   const opened = new Map<string, Promise<GLTF>>();
   const filled: Promise<void>[] = [];
@@ -113,21 +119,21 @@ export function modelLoader(renderer: () => Promise<WebGPURenderer>, turn: () =>
     const model = Promise.withResolvers<GLTF>();
     const full = Promise.withResolvers<void>();
     filled.push(full.promise);
-    let textures: CompressedTexture[] = [];
+    let empty: CompressedTexture[] = [];
     let missing = 0;
-    workers ??= pool(WORKERS);
+    workers ??= pool(WORKERS, textures);
     workers.read(url, {
       open(bytes, sizes) {
-        textures = sizes.map(emptyTexture);
+        empty = sizes.map(emptyTexture);
         missing = sizes.length;
         if (!missing) full.resolve();
-        model.resolve(parse(bytes, textures));
+        model.resolve(parse(bytes, empty));
       },
       // each uploads as it lands: hundreds of MB in one frame would hold the page for seconds
       async fill(image, levels) {
         const gpu = await renderer();
         await turn();
-        const tex = textures[image] as CompressedTexture;
+        const tex = empty[image] as CompressedTexture;
         for (const [i, level] of tex.mipmaps.entries()) level.data = levels[i] as Uint8Array<ArrayBuffer>;
         freeAfterUpload(tex);
         tex.source.dataReady = true;
