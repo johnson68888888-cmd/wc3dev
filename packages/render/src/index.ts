@@ -3,7 +3,7 @@ export { bumpNormal, normalVariance } from './bump.ts';
 export { type CellLevel, type CellOpts, type CellPart, type Eye, InstanceCells, SHADOW_LAYER } from './cells.ts';
 export { hideInstance, showInstance } from './cells-hide.ts';
 export { crackGlow, Impacts, impactCracks } from './cracks.ts';
-export { type CutSide, cutMat, cutModel } from './cut-model.ts';
+export { type CutSide, cutModel } from './cut-model.ts';
 export { EMBERS, SPARKS } from './data/fire.ts';
 export { DUST_RING, HOT_RING } from './data/rings.ts';
 export { Debris } from './debris.ts';
@@ -16,7 +16,6 @@ export { type GlowFn, glowFamily, type SpellFn, spellFamily } from './glow-famil
 export { fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
 export { aimMatrix, setInstance, showInstances, uploadFirst, uploadItem, yawMatrix } from './instance.ts';
 export { opaque, sstep, uRgb } from './math.ts';
-export { mergeLayers } from './merge-layers.ts';
 export { ModelInstances, type ModelInstancesOpts, type ModelPart, type ModelSlot } from './model-instances.ts';
 export { fbm, snoise, voronoiEdge } from './noise.ts';
 export {
@@ -45,7 +44,7 @@ export { release } from './release.ts';
 export { type RingLook, ShockRings } from './shock-rings.ts';
 export type { NightSkyOpts } from './sky.ts';
 export { type NightStage, type NightStageOpts, nightStage } from './stage.ts';
-export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat, surfNoise } from './surf-mat.ts';
+export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat } from './surf-mat.ts';
 export {
   type Baked,
   bakeLayers,

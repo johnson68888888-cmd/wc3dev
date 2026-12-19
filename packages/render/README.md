@@ -8,7 +8,7 @@ runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same);
   // aimMatrix(array, offset, x, y, z, dx, dy, dz, s?): +z toward (dx, dy, dz) like Object3D.lookAt (arrows)
 showInstances(mesh, n) // draw + upload first n, hidden at 0; uploadFirst(attr, n), uploadItem(attr, i); release(root)
-snoise(p), fbm(p): float // ±1, voronoiEdge(p: vec2); surfNoise; tileNoise, tileFbm, tileHash, tileVoronoi, varyByCell
+snoise(p), fbm(p): float // ±1, voronoiEdge(p: vec2); tileNoise, tileFbm, tileHash, tileVoronoi, varyByCell
 bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer, [[pattern, nstr]], size): Baked
   // { alb, nrm } tiling maps (bakeLayers: array texture); bakeTarget, bakePass(r, rt, node | bakeMaterial(node)): raw
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, imp): vec4 → crackGlow(vec4): vec3
@@ -25,7 +25,7 @@ new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end
 weatherFall(time): { sprite, centre, show(FallLook | null, 0..1) } // rain / snow (one pipeline) around `centre`
 new ModelInstances(Map<key, ModelPart[]>, { capacity?, castShadow?, shadowLayer?, floats? }) // {geo, mat, shadow?}
   // → slot, set(slot, m4), setFloat(slot, float, v), remove(slot), update(); cut*: below / above an instance float
-mergeLayers(parts, Map<mat, layer>, layeredMat, attr): one part; cutModel(parts, shell, float), cutMat(m, float, side)
+cutModel(parts, shell, float): below / above copies per material plus one merged shell
 pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl?, wind? } } },
   Relief?, WindVel? {x, z}) // → { pools, group, step(dt, t) }; emit(pools.k, x, y, z, vx, vy, vz, life, size): sprites
   // burst(pool, x, y, z, n, BurstShape, spd?, size?, life?): radial puff; jet(pool, x, y, z, dx, dy, dz, n, JetShape)

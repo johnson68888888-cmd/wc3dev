@@ -25,7 +25,7 @@ export function simAllocBytes(t: SimAllocTarget): { bytes: number; top: string }
 
 /** Median ms of `refWorkMs()` on the fastest GitHub-hosted runner kind (Xeon 6975P-C), where the step budgets hold
  *  (bastion3d's siege step + flow rebuild ≈ 3.2 ms there); `npm run bench` prints this machine's figure and CPU. */
-export const REF_WORK_MS = 2.6;
+const REF_WORK_MS = 2.6;
 const REF_N = 192;
 const REF_NN = REF_N * REF_N;
 /** A fixed grid for the reference: about one cell in five blocked, by a hash of the cell index. */
@@ -93,7 +93,7 @@ function refScatter(): void {
 /** Median ms of the reference workload (`refPass` + `refScatter`). Compares machines, not code: the two halves
  *  weigh CPU kinds differently (on CI's AMD EPYC 7763 the scatter is 2× slower than on Xeon 6975P, the search only
  *  1.2×) and their sum follows the siege bench across the runner kinds. */
-export function refWorkMs(): number {
+function refWorkMs(): number {
   const runs: number[] = [];
   // the first runs warm V8 up (interpreted, then optimized); the median of the rest is the figure
   for (let r = 0; r < 41; r++) {

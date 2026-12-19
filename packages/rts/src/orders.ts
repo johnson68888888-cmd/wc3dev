@@ -24,7 +24,7 @@ export const ORDER_RULES = {
 } as const satisfies Record<OrderKind, OrderRule>;
 
 /** Orders given at a ground point. */
-export const POINT_ORDERS = ['move', 'attack', 'patrol'] as const satisfies readonly OrderKind[];
+const POINT_ORDERS = ['move', 'attack', 'patrol'] as const satisfies readonly OrderKind[];
 export type PointOrder = (typeof POINT_ORDERS)[number];
 /** Orders that need no point: the unit stays where it is. */
 export type HaltOrder = 'stop' | 'hold';

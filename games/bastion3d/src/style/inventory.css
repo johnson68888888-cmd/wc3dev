@@ -88,9 +88,6 @@
 }
 .bag-head {
   margin-top: 10px;
-  & .bag-name {
-    cursor: help;
-  }
 }
 .inv-act,
 .gar-slots {

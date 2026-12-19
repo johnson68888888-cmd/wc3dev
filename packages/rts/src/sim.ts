@@ -12,7 +12,6 @@ export {
   type OrderRule,
   orderArrived,
   orderLostTarget,
-  POINT_ORDERS,
   type PointOrder,
   setOrder,
   setTarget,
