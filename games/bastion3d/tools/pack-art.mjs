@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { req } from './characters/deps.mjs';
+import { toKtx2 } from './ktx2.mjs';
 
 const { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } = req('meshoptimizer');
 const { NodeIO } = req('@gltf-transform/core');
@@ -72,13 +73,14 @@ async function pack(row, out) {
           weights.setArray(Uint16Array.from(weights.getArray(), (v) => Math.round(v * 65535))).setNormalized(true);
       }
   }
-  const bytes = await io.writeBinary(doc);
-  const result = (await io.readBinary(bytes)).getRoot();
+  const packed = await io.writeBinary(doc);
+  const result = (await io.readBinary(packed)).getRoot();
   const triangles = result
     .listMeshes()
     .flatMap((m) => m.listPrimitives())
     .reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
   if (triangles !== row.triangles) throw Error(`Topology changed: ${row.name}`);
+  const bytes = await toKtx2(Buffer.from(packed));
   const file = path.join(out, row.game);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, bytes);

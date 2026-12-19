@@ -2,6 +2,7 @@
 WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
 ```ts
 rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl: WebGL 2 ok
+modelLoader(renderer): { load(url): Promise<GLTF>, done() } // one per page: meshopt + KTX2, uploaded as they land
 groundPicker(camera, y = 0, relief?: Relief)(cx, cy, out) // ground at a client point; Relief { at(x, z), span }
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all but lights shown, unculled
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
@@ -34,7 +35,6 @@ autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, 
 new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow?, share? }[], matrices, colors, opts)
   // opts { size, layer?, variants?, attributes? }; .update(eye, lod?, frustum?) per frame: LOD + cell culling
   // variants[i]-only parts; share: prefix (.setThin); SHADOW_LAYER+castShadow: shadow-only; hideInstance/showInstance
-const renderer = await rendererOrStop(canvas, loadingEl);
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); fitWindow(renderer, camera); // follow(x, 0, z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime }); runFrames(renderer, () => post.render());
 ```

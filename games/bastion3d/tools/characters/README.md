@@ -40,7 +40,8 @@ node "$tools/preview.mjs" "$batch/Runtime"
    The appearance IDs in `src/data/motion/tracks.ts` follow ZGEO. Each key overrides rest. Set the strike key to
    ZOMBIE.hitAt and preserve the loop seam. Hero clip accents in `mocap.ts` leave skills, feet and timing intact.
 6. Copy only reviewed GLBs from `Runtime/packed/` to `games/bastion3d/src/assets/models/`.
-   Run the Mixamo pass below before installing the bipeds. Keep the named skill joints for 04–08 and 19.
+   Then run `node games/bastion3d/tools/ktx2.mjs <copied files>` (KTX_CLI: art/README.md). The steps before work on
+   WebP. Run the Mixamo pass below before installing the bipeds. Keep the named skill joints for 04–08 and 19.
    Update soldier-glb or crowd-glb and the pose preview for new types. Match ZGEO variant order and retain distant LODs
    and shadow proxies. Check the in-game lights, team tint, normal zoom, close-up and attack in addition to the studio.
 7. Run `npx vitest run games/bastion3d/src/zombies/crowd-glb.test.ts`, `npm run check` and `npm run build`.

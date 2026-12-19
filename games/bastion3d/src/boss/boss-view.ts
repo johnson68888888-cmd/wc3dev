@@ -1,8 +1,6 @@
 // Boss view: skinned Plague King GLB (65-joint rig sharing hero pipelines), synced mocap acts, footsteps, breath, fall.
 import { clamp, hypot, lerp, lerpAngle } from '@wc3dev/core';
 import { jet } from '@wc3dev/render';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import plagueKingUrl from '../assets/models/plague-king.glb?url';
 import { slamAt, thumpAt } from '../audio/sound-at.ts';
@@ -16,6 +14,7 @@ import { forgeSurface } from '../heroes/hero-mat.ts';
 import { padRig } from '../heroes/rig-pad.ts';
 import { updateBossMeter } from '../hud/boss-meter.ts';
 import { camShake } from '../render/camera.ts';
+import { modelFiles } from '../render/gltf.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { scene } from '../render/render.ts';
@@ -217,10 +216,7 @@ export const boss = new PlagueKingView();
 let loaded: Promise<void> | null = null;
 /** Loads the Plague King boss GLB once before warmUp so its skinned pipeline compiles with the heroes. */
 export function loadBossGlb(): Promise<void> {
-  loaded ??= new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(plagueKingUrl)
-    .then((gltf) => boss.mount(gltf));
+  loaded ??= modelFiles.load(plagueKingUrl).then((gltf) => boss.mount(gltf));
   return loaded;
 }
 

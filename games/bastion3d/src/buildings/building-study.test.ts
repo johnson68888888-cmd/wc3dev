@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { BASINS, FOUNTAIN, SHRINE_FALL, STUDY_GEMS } from '../data/building-flow.ts';
 import {
   BUILDING_SURFACES,
@@ -17,6 +17,8 @@ import { BDEF } from '../data/buildings.ts';
 import { CAMP_LIGHTS, LANDMARK_LIGHTS } from '../data/landmark-fx.ts';
 import { seatPit } from './building-glb.ts';
 import { decodeLevels } from './building-lod.ts';
+
+vi.mock('../render/gltf.ts', () => ({ modelFiles: {} }));
 
 const triangles = {
   cc: 88000,
@@ -128,10 +130,10 @@ test.each(Object.keys(BUILDING_SURFACES) as BuildingKey[])(
     for (const image of j.images) {
       const view = j.bufferViews[image.bufferView];
       const off = end + 8 + view.byteOffset;
-      expect(image.mimeType).toBe('image/webp');
+      expect(image.mimeType).toBe('image/ktx2');
       expect(off + view.byteLength).toBeLessThanOrEqual(buf.length);
-      expect(buf.toString('ascii', off + 12, off + 16)).toBe('VP8 ');
-      for (const offset of [26, 28]) expect(buf.readUInt16LE(off + offset) & 0x3fff).toBe(2048);
+      expect(buf.toString('latin1', off + 1, off + 7)).toBe('KTX 20');
+      for (const offset of [20, 24]) expect(buf.readUInt32LE(off + offset)).toBe(2048);
     }
   },
 );

@@ -1,6 +1,4 @@
 // Bring existing rigged characters into the same review scene with their in-game prop sockets and motion.
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as T from 'three/webgpu';
 import kingUrl from '../../src/assets/models/plague-king.glb?url';
 import { GLB_HEROES } from '../../src/data/hero-glb.ts';
@@ -8,6 +6,7 @@ import { UDEF } from '../../src/data/units.ts';
 import { BOSS_DEF } from '../../src/data/zombies.ts';
 import { finishHeroSurface, heroFlare, mountProp, shapeClips } from '../../src/heroes/clip-motion.ts';
 import { GLB_HERO_URLS } from '../../src/heroes/hero-glb-urls.ts';
+import { modelFiles } from '../../src/render/gltf.ts';
 
 export const cast = {
   '04': { key: 'hero', name: '守夜人', title: '巡望' },
@@ -18,10 +17,9 @@ export const cast = {
   19: { key: 'king', name: '原尸王', title: '重压' },
 };
 export async function rigged(key) {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const urls = key === 'king' ? { body: kingUrl, props: [] } : GLB_HERO_URLS[key];
   const spec = GLB_HEROES[key];
-  const { scene: group, animations } = await loader.loadAsync(urls.body);
+  const { scene: group, animations } = await modelFiles.load(urls.body);
   shapeClips(animations, key);
   const box = new T.Box3().setFromObject(group);
   const size = (spec?.perSc ?? 2.12) / (box.max.y - box.min.y);
@@ -30,7 +28,7 @@ export async function rigged(key) {
   const lights = new Map();
   for (const [i, url] of urls.props.entries()) {
     const socket = spec.props[i];
-    const { scene } = await loader.loadAsync(url);
+    const { scene } = await modelFiles.load(url);
     scene.traverse((o) => {
       if (o.isMesh) lights.set(o.material, [socket.glow, 2.3]);
     });

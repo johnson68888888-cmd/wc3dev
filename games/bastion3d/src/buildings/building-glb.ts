@@ -1,8 +1,6 @@
 // Decode the selected study meshes once, keeping meshopt vertex order for the baked occlusion channel.
 
 import type { ModelPart } from '@wc3dev/render';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import { BASINS, type BasinKey, PIT_RIM } from '../data/building-flow.ts';
 import type { StudyKey as BuildingKey } from '../data/building-study.ts';
@@ -16,6 +14,7 @@ import {
 import { towerLift } from '../data/shots.ts';
 import { UPGRADE_PARTS } from '../data/upgrade-parts.ts';
 import { UPG } from '../data/upgrades.ts';
+import { modelFiles } from '../render/gltf.ts';
 import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
 import { fitPort } from './dock-fit.ts';
@@ -175,7 +174,6 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
     query: '?url',
     import: 'default',
   });
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const models = new Map<string, ModelPart[]>();
   const attachments = new Map<string, ModelPart[]>();
   await Promise.all(
@@ -183,7 +181,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
       const key = finishKey(model);
       const path = `../assets/buildings/${model}`;
       const [{ scene: root }, bytes] = await Promise.all([
-        loader.loadAsync(assets[`${path}.glb`]),
+        modelFiles.load(assets[`${path}.glb`]),
         fetch(levels[`${path}.lod`]).then((r) => r.arrayBuffer()),
       ]);
       const lod = decodeLevels(bytes);

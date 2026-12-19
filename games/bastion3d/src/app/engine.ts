@@ -21,6 +21,7 @@ import {
   lockUpdate,
 } from '../render/camera.ts';
 import { following } from '../render/camera-follow.ts';
+import { modelFiles } from '../render/gltf.ts';
 import { applyDetail, camera, post, renderer, scale, scene, setGfx } from '../render/render.ts';
 import { NO_DRAW, SHOWCASE, TEST } from './env.ts';
 import '../world/ground.ts';
@@ -112,13 +113,19 @@ function stepAndPresent(dt: number): void {
   if (!TEST) hintsStep(dt);
 }
 
+/** Draws everything once; the models are on the GPU after it, so the texture workers can stop. */
+function warmAll(): void {
+  warmUp(scene, () => post.renderAll());
+  warmPortraits();
+  modelFiles.done();
+  warmed = true;
+}
+
 async function warmOnce(): Promise<void> {
   if (warmed || NO_DRAW) return;
   await loadTick(90, '编译着色器…');
   await models;
-  warmUp(scene, () => post.renderAll());
-  warmPortraits();
-  warmed = true;
+  warmAll();
 }
 
 function renderFrame(rdt: number, hs = 1): void {
@@ -279,11 +286,7 @@ export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if ((SHOWCASE || TEST || import.meta.env.DEV) && opts.loadGallery) galleryMod = await opts.loadGallery();
   renderer.info.autoReset = false;
   await models;
-  if (opts.eager && !NO_DRAW) {
-    warmUp(scene, () => post.renderAll());
-    warmPortraits();
-    warmed = true;
-  }
+  if (opts.eager && !NO_DRAW) warmAll();
   runFrames(renderer, frame, {
     scale,
     perf,

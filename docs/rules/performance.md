@@ -81,6 +81,8 @@ sieging the camp within budget; `smoke.spec.ts`).
 - At most 16 sampled textures per shader stage (WebGPU's default limit; shadow and environment maps count): a material
   over it does not draw on such devices. Many layers of one size go in one array texture (`bakeLayers`). The smoke
   test checks every material (`expectSampledTextures`); bastion3d's ground samples 13.
+- Model textures ship as KTX2 and load through `modelLoader` only: BC7 on the GPU (a 2K map with mips 5.6 MB, 22 MB as
+  RGBA8), the page's copy dropped after the upload. New GLBs go through `tools/ktx2.mjs` (`scripts/art.test.ts` checks).
 
 ## Measuring
 

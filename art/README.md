@@ -12,6 +12,7 @@ From the repository root with the offline glTF tools in games/bastion3d/tools/ch
 
 ```powershell
 $env:GLTF_TOOLS = Join-Path (npm root -g) '@gltf-transform/cli'
+$env:KTX_CLI = 'C:/Program Files/KTX-Software/bin/ktx.exe'
 node games/bastion3d/tools/pack-art.mjs shots/repack priest cc
 ```
 
@@ -19,6 +20,9 @@ Omit the names to build all standalone assets. Output paths are relative to the 
 Building LODs are rebuilt from the exported vertex order. Review before copying to games/bastion3d/src/assets.
 For changes, update geometry and embedded materials in source.glb, the matching numbered map files,
 manifest sizes, clips and triangle counts together. The game reads the packed outputs only.
+The packed GLBs carry KTX2 textures at the source resolution, with mips: `tools/ktx2.mjs` (KTX-Software 4.4) writes
+ETC1S and takes UASTC for a map whose error is too high for it (`ETC1S_FROM`). The GPU holds either as BC7.
+`node games/bastion3d/tools/ktx2.mjs <file.glb>...` converts a GLB packed by another tool in place.
 The original Tripo downloads stay outside Git. Raw paths are relative to D:\w3cdev-art. Use the task id
 to identify the source, including previously text-generated props with no image. Legacy assets without a
 verified Tripo task are recorded separately. Unknown history is left empty.

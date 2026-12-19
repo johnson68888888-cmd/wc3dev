@@ -1,8 +1,10 @@
 // The head uses an additive layer so a breath cannot reset the flight or the tail.
 import * as T from 'three/webgpu';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { strikePhase } from '../units/soldier-pose.ts';
 import { isolateBreath } from './wyrm-glb.ts';
+
+vi.mock('../render/gltf.ts', () => ({ modelFiles: {} }));
 
 test('a breath layers only head motion, relative to the first pose', () => {
   const pose = (a: number) => new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), a).toArray();

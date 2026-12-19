@@ -1,10 +1,10 @@
 // A single skinned dragon. Blend its beat with the breath clip, keeping the phase while the jaws open.
 import { uRgb } from '@wc3dev/render';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { abs, normalView, pow, smoothstep, texture, uniform, uv } from 'three/tsl';
 import * as T from 'three/webgpu';
 import wyrmUrl from '../assets/models/frost-wyrm.glb?url';
 import { padRig } from '../heroes/rig-pad.ts';
+import { modelFiles } from '../render/gltf.ts';
 
 const glow = uniform(1);
 export const wyrmBody = new T.Group();
@@ -26,7 +26,7 @@ function iceMaterial(map: T.Texture): T.MeshStandardNodeMaterial {
   return m;
 }
 export function loadWyrm(): Promise<void> {
-  loaded ??= new GLTFLoader().loadAsync(wyrmUrl).then(({ scene, animations }) => {
+  loaded ??= modelFiles.load(wyrmUrl).then(({ scene, animations }) => {
     const mesh = scene.getObjectByName('lod0') as T.SkinnedMesh<
       T.BufferGeometry,
       T.MeshStandardMaterial | T.MeshStandardNodeMaterial

@@ -1,4 +1,4 @@
-// Bundled Meshopt+WebP GLB asset URLs for skinned mocap heroes and summons (hero-glb-view.ts).
+// Bundled Meshopt + KTX2 GLB asset URLs for skinned mocap heroes and summons (hero-glb-view.ts).
 import bladeSwordUrl from '../assets/models/blade-sword.glb?url';
 import blademasterUrl from '../assets/models/blademaster.glb?url';
 import frostKnightUrl from '../assets/models/frost-knight.glb?url';

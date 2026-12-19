@@ -3,6 +3,7 @@
 import { expect, test, vi } from 'vitest';
 
 vi.mock('@wc3dev/render', async (orig) => ({ ...(await orig<typeof import('@wc3dev/render')>()), jet: () => {} }));
+vi.mock('../render/gltf.ts', () => ({ modelFiles: {} }));
 vi.mock('../render/render.ts', async () => {
   const T = await import('three/webgpu');
   const { float } = await import('three/tsl');

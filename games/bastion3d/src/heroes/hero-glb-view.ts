@@ -1,13 +1,12 @@
 // Skinned mocap GLB units (守夜人, 铸铁守卫, 烈刃剑圣, 霜誓骑士, 食尸鬼), pooled & posed by hero-glb-anim.ts.
 import { TAU } from '@wc3dev/core';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
 import { GLB_HERO_KEYS, GLB_HEROES, type GlbHeroSpec, type GlbHeroKey as Key } from '../data/hero-glb.ts';
 import { PERK_VAL } from '../data/skills.ts';
 import { SOUL_LOOK } from '../data/summon-growth.ts';
 import { HERO_VIEW } from '../data/view-units.ts';
+import { modelFiles } from '../render/gltf.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { scene } from '../render/render.ts';
 import { HERO_ANIM } from '../sim/anim-mode.ts';
@@ -108,13 +107,13 @@ function makeSlot(model: THREE.Object3D, clips: THREE.AnimationClip[], spec: Glb
   const trail = bladeTrail(model, spec);
   return { trail, anim, root, mixer, acts, drawn: false, wasDrawn: false, at: { x: 0, z: 0, speed: 0, id: -1 } };
 }
-async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
+async function loadOne(key: Key): Promise<void> {
   if (H[key]) return;
   const spec = GLB_HEROES[key];
   const u = GLB_HERO_URLS[key];
   const [bodyGltf, ...propGltfs] = await Promise.all([
-    loader.loadAsync(u.body),
-    ...u.props.map((p) => loader.loadAsync(p)),
+    modelFiles.load(u.body),
+    ...u.props.map((p) => modelFiles.load(p)),
   ]);
   shapeClips(bodyGltf.animations, key);
   const base = bodyGltf.scene;
@@ -150,8 +149,7 @@ async function loadOne(loader: GLTFLoader, key: Key): Promise<void> {
 }
 /** Loads all skinned GLB heroes/summons and their props before warmUp so pipelines compile up front. */
 export async function loadGlbHeroes(): Promise<void> {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  await Promise.all(GLB_HERO_KEYS.map((k) => loadOne(loader, k)));
+  await Promise.all(GLB_HERO_KEYS.map(loadOne));
 }
 let substep = 0;
 let ticks = 0;

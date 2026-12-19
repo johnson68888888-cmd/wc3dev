@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { scene } from '../render/render.ts';
 import { flushRelics, placeRelic } from './forge-relics.ts';
 
+vi.mock('../render/gltf.ts', () => ({ modelFiles: {} }));
 vi.mock('../render/render.ts', async () => ({ scene: new (await import('three/webgpu')).Scene() }));
 
 test('socket ornaments follow the posed frame, batch independently and clear on the next frame', () => {

@@ -9,7 +9,7 @@ import { skin } from './skeleton.mjs';
 import { readTakes } from './takes.mjs';
 
 const { Document, NodeIO } = req('@gltf-transform/core');
-const { EXTTextureWebP } = req('@gltf-transform/extensions');
+const { EXTTextureWebP, KHRTextureBasisu } = req('@gltf-transform/extensions');
 const bank = process.env.MOTION_REFERENCE ? await readTakes(process.env.MOTION_REFERENCE) : null;
 function geometry(keys, coords) {
   const data = { POSITION: [], NORMAL: [], TEXCOORD_0: [], _PART: [], _BLEND: [] };
@@ -68,7 +68,7 @@ async function pack(id) {
   scene.addChild(node);
   skin(doc, buf, scene, node, prim, id, data, bank);
   const target = file('packed', `${name}.glb`);
-  const io = new NodeIO().registerExtensions([EXTTextureWebP]);
+  const io = new NodeIO().registerExtensions([EXTTextureWebP, KHRTextureBasisu]);
   if (id === 'priest') await priestRig(io, doc);
   await io.write(target, doc);
   console.log(keys.join('+'), name, indices.length / 3, data._PART.length, fs.statSync(target).size);

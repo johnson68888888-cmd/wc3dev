@@ -1,8 +1,7 @@
 // Shared Tripo props: decode quantized attributes once, then fit each intact mesh at its scene anchor.
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
+import { modelFiles } from './gltf.ts';
 
 const files = import.meta.glob<string>(
   [
@@ -18,10 +17,9 @@ const files = import.meta.glob<string>(
     import: 'default',
   },
 );
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 type Piece = { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial };
 async function unpack(url: string): Promise<Piece> {
-  const { scene } = await loader.loadAsync(url);
+  const { scene } = await modelFiles.load(url);
   scene.updateMatrixWorld(true);
   const mesh = scene.getObjectByProperty('isMesh', true);
   if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial))

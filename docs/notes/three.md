@@ -69,9 +69,16 @@ Run in headless Chromium + SwiftShader with `new WebGPURenderer({ forceWebGL: tr
 
 ## Skinned GLB models (frost knight & iron guard, hero-glb-view.ts)
 
-- `GLTFLoader` and `MeshoptDecoder` import from `three/addons/...` and work with `WebGPURenderer`; the GLB uses
-  EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization and KHR_materials_emissive_strength. Re-compress
-  with `gltf-transform meshopt`.
+- All models load through `modelLoader` (packages/render `gltf.ts`): `GLTFLoader` + `MeshoptDecoder` + `KTX2Loader`.
+  The GLBs use EXT_meshopt_compression, KHR_texture_basisu, KHR_mesh_quantization and
+  KHR_materials_emissive_strength.
+- `KTX2Loader`: one per page (a worker pool each), `detectSupport` after `renderer.init()`. Its transcoder is inlined by
+  the build. ETC1S and UASTC both become BC7 (1 byte a texel, RGBA8 is 4), so the codec only changes file size and
+  error.
+- three uploads a compressed texture with `queue.writeTexture` at its first draw. 900 MB in the warm-up frame held the
+  main thread 3.6 s; `renderer.initTexture(tex)` as each model lands costs 0.14 s in total.
+- The page keeps the block data after the upload unless it is dropped: `tex.onUpdate` empties each mip level's `data`.
+  Never set `needsUpdate` on such a texture.
 - Load before `warmUp` and add to the scene hidden: warmUp shows it for one frame, so its skinning pipelines compile
   at load (e2e `expectPipelines`).
 - A two-layer mixer: per clip, one paused action of the upper-body tracks and one of the rest; set `action.time` and

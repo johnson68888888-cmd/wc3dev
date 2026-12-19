@@ -6,6 +6,7 @@ import { cocoonScale } from './site-logic.ts';
 
 const mist = vi.hoisted(() => vi.fn());
 vi.mock('@wc3dev/render', async (orig) => ({ ...(await orig<typeof import('@wc3dev/render')>()), jet: mist }));
+vi.mock('../render/gltf.ts', () => ({ modelFiles: {} }));
 vi.mock('../render/render.ts', async () => ({
   scene: new (await import('three/webgpu')).Scene(),
   stage: { fogLook: { factor: (await import('three/tsl')).float(0) } },

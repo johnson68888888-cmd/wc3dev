@@ -1,8 +1,6 @@
 // The Hunyuan fir: a painted low-poly GLB (lod0 near, lod1 far), baked to the coarse pine's height and footprint so
 // the shared instance matrices fit it. Geometries are filled in place once loaded (cells and the fall meshes hold
 // them).
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   dot,
   max,
@@ -20,6 +18,7 @@ import * as THREE from 'three/webgpu';
 import firUrl from '../assets/models/fir.glb?url';
 import { WIND } from '../data/terrain.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
+import { modelFiles } from '../render/gltf.ts';
 import { GU } from '../render/uniforms.ts';
 import { windSway } from '../weather/wind.ts';
 import { fogLight } from '../world/fog-tex.ts';
@@ -29,7 +28,8 @@ const WIDEN = 1.4;
 
 export const firNear = new THREE.BufferGeometry();
 export const firFar = new THREE.BufferGeometry();
-const map = new THREE.Texture();
+/** The fir's own map: an empty texture until `loadFir` points the node at the loaded one. */
+const bark = texture(new THREE.Texture(), uv());
 
 /**
  * Snow lies on faces whose normal's up component is past SNOW_UP[0], fully past SNOW_UP[1] (steep sides stay green).
@@ -47,10 +47,10 @@ export const sway = (): THREE.Node<'vec3'> => {
 };
 
 /** Painted bark and needles (graded), snow frost on up-facing surfaces, fog of war; `position` sways with the wind. */
-export function firMat(albedo = map): THREE.MeshStandardNodeMaterial {
+export function firMat(albedo?: THREE.Texture): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0 });
   const frost = GU.uSnow.mul(SNOW_LOOK.trees).mul(smoothstep(SNOW_UP[0], SNOW_UP[1], normalLocal.y));
-  const tex = texture(albedo, uv()).rgb;
+  const tex = (albedo ? texture(albedo, uv()) : bark).rgb;
   const graded = mix(vec3(dot(tex, vec3(0.3, 0.59, 0.11))), tex, GRADE.sat).mul(GRADE.gain);
   const rgb = mix(graded, vec3(...SNOW_LOOK.frost), frost);
   m.colorNode = rgb.mul(fogLight(positionWorld.xz));
@@ -84,18 +84,14 @@ function bake(src: THREE.Mesh, into: THREE.BufferGeometry, height: number): void
 let loaded: Promise<void> | null = null;
 /** Loads the fir once, baked to `height` m. */
 export function loadFir(height: number): Promise<void> {
-  loaded ??= new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(firUrl)
-    .then((gltf) => {
-      gltf.scene.updateMatrixWorld(true);
-      const mesh = (name: string): THREE.Mesh => gltf.scene.getObjectByName(name) as THREE.Mesh;
-      bake(mesh('lod0'), firNear, height);
-      bake(mesh('lod1'), firFar, height);
-      const src = (mesh('lod0').material as THREE.MeshStandardMaterial).map as THREE.Texture;
-      map.copy(src);
-      map.anisotropy = 4;
-      map.needsUpdate = true;
-    });
+  loaded ??= modelFiles.load(firUrl).then((gltf) => {
+    gltf.scene.updateMatrixWorld(true);
+    const mesh = (name: string): THREE.Mesh => gltf.scene.getObjectByName(name) as THREE.Mesh;
+    bake(mesh('lod0'), firNear, height);
+    bake(mesh('lod1'), firFar, height);
+    const src = (mesh('lod0').material as THREE.MeshStandardMaterial).map as THREE.Texture;
+    src.anisotropy = 4;
+    bark.value = src;
+  });
   return loaded;
 }

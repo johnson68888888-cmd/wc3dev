@@ -64,6 +64,7 @@ test.each(manifest.assets)('$name keeps portable geometry, PBR maps and animatio
   if (row.raw) expect(row.raw.path).toBe(`tripo/${row.task}/${row.raw.file}`);
   expect(manifest.settings[row.settings]).toBeDefined();
   const game = model(root + row.game, row.gameBytes);
+  expect(game.doc.images.every((i) => i.mimeType === 'image/ktx2')).toBe(true);
   if (!row.attachment) expect(game.triangles).toBe(triangles);
   if (row.lodBytes) expect(statSync(root + row.game.replace(/\.glb$/, '.lod')).size).toBe(row.lodBytes);
 });

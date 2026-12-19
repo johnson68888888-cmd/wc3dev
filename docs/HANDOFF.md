@@ -94,7 +94,7 @@
   武器/盾牌按正交基挂在 `hand_l` / `hand_r` / `forearm_l` 骨骼，由统一的 `hero-glb-view.ts`（URL 表 `hero-glb-urls.ts`）
   用 GLTFLoader + meshopt 在 `warmUp` 前载完（`engine.ts`）。动作选择、同步和两层淡入淡出在纯逻辑 `hero-glb-anim.ts`
   （`hero-glb-anim.test.ts`），数值全在 `data/hero-glb.ts`。
-- 森林的活松树是 Hunyuan3D 冷杉 GLB（`assets/models/fir.glb`，节点 `lod0` 1200 面 / `lod1` 300 面，512² webp）：
+- 森林的活松树是 Hunyuan3D 冷杉 GLB（`assets/models/fir.glb`，节点 `lod0` 1200 面 / `lod1` 300 面，512² KTX2）：
   `fir-glb.ts` 载入后烘焙到程序化松树的高度（`PINE_H`，同一实例矩阵），在 `world.ts` 种树前 await；45 m 内 lod0，
   80 m 内 lod1，再远、阴影和地图外一圈仍是 `tree-geo.ts` 的程序化松树。颜色经 `GRADE` 压暗，积雪按法线朝上程度
   （`SNOW_UP`）。源图、`tools/build.mjs`（减面、LOD、压缩）和 `tools/view.mjs`（多角度预览）在仓库外 `D:\hunyuan_tree`。

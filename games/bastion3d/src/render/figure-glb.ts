@@ -2,7 +2,6 @@
 
 import type { Crowd } from '@wc3dev/figure';
 import { opaque, uRgb } from '@wc3dev/render';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   abs,
   attribute,
@@ -30,6 +29,7 @@ import { WET_UNIT } from '../data/weather.ts';
 import { ZOMBIE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { fatherFinish } from './father-finish.ts';
+import { modelFiles } from './gltf.ts';
 import { registerPortrait } from './portrait-studio.ts';
 import { bakeSkin, skinPosition } from './skin-palette.ts';
 import { GU } from './uniforms.ts';
@@ -142,7 +142,7 @@ function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> 
 }
 
 export async function installFigure(crowd: Crowd, key: PortraitKey, url: string, look: FigureLook): Promise<void> {
-  const { scene, animations } = await new GLTFLoader().loadAsync(url);
+  const { scene, animations } = await modelFiles.load(url);
   const mesh = scene.children[0] as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   const source = mesh.geometry;
   const { map, metalnessMap } = mesh.material;

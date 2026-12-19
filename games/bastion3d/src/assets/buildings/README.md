@@ -10,10 +10,10 @@ while the match stays paused.
 
 The inputs are the selected Tripo HD 3.5 single-image models, including the earlier tower and A3 hive.
 Each GLB here contains one simplified mesh uniformly scaled to fit its grid footprint,
-a 2K WebP colour map, normal map and packed
-surface map. The surface map stores roughness in green and metalness in blue. On the altar, red encodes
-local light intensity for the sun and basin, distinguished by height. Vertex colour stores ambient visibility
-integrated from 144 directions on the final mesh. Keep vertex order and colours together when re-exporting.
+2K KTX2 colour, normal and packed surface maps (art/README.md). The surface map stores roughness in green and metalness
+in blue. On the altar, red encodes local light intensity for the sun and basin, distinguished by height. Vertex colour
+stores ambient visibility integrated from 144 directions on the final mesh. Keep vertex order and colours together when
+re-exporting.
 
 Each .lod stores two meshopt index streams referencing the GLB vertices. Rebuild both after any topology
 change. Keep 16% of triangles for low detail (meshopt simplifyWithAttributes with UV weights 0.07,
