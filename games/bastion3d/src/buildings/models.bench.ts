@@ -1,11 +1,9 @@
-// Model build cost at load (open to playable <= 3 s): zombie crowd LODs and building geometry
+// Model build cost at load (open to playable <= 3 s): the procedural zombie crowd LODs
 // built in Node (three geometry only), with a vertex checksum so an optimisation can't change the output.
 // Run: npm run bench -- models.bench.
 import { machineScale } from '@wc3dev/devtools/bench';
-import { Kit } from '@wc3dev/kit';
-import * as THREE from 'three/webgpu';
+import type * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { MODELS } from './building-recipes.ts';
 
 /** Budget for all models together (median of RUNS), ms, before machineScale. */
 const BUDGET_MS = 300;
@@ -46,26 +44,14 @@ const crowd: Build = async () => {
   const m = (await import(`../zombies/crowd-models.ts?r=${rep}`)) as { ZGEO: Record<string, THREE.BufferGeometry>[][] };
   return m.ZGEO.flatMap((vs) => vs.flatMap((v) => Object.values(v)));
 };
-const palette = new Proxy({} as Record<string, THREE.Material>, {
-  has: () => true,
-  get: (cache, k: string) => (cache[k] ??= new THREE.MeshBasicMaterial()),
-});
-const buildings: Build = async () =>
-  Object.values(MODELS).flatMap((recipe) => {
-    const k = new Kit(palette);
-    recipe(k);
-    return k.merged().map((p) => p.geo);
-  });
 
 const BUILDS: Record<string, Build> = {
   crowd,
-  buildings,
 };
 /** Output of the unoptimised build (vertex totals and checksums); an optimisation must keep them. Includes the
  * first pack's extra zombie variants, gate and frost tower. Sums use the stable CI Node runtime. */
 const EXPECT: Record<string, Built> = {
   crowd: { verts: 67952, sum: 973118677 },
-  buildings: { verts: 129038, sum: 2838254601 },
 };
 
 const median = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1];

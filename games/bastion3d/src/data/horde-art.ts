@@ -3,7 +3,7 @@ import { HORDE_TABLE } from './horde-buildings.ts';
 
 export type HordeKey = keyof typeof HORDE_TABLE;
 export const HORDE_KEYS = Object.keys(HORDE_TABLE) as HordeKey[];
-/** Kit names double as layer names. The last two layers only show during construction. */
+/** Horde surface tissues, one material layer each. The last two layers only show during construction. */
 export const TISSUE = {
   flesh: [0.112, 0.017, 0.025],
   sinew: [0.209, 0.039, 0.038],

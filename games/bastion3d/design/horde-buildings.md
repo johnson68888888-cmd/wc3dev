@@ -40,8 +40,8 @@
 开启系统的减少动态效果设置后，关闭变色、折射和画面碎裂，时停规则不变。
 
 ## 0. 已做到哪（2026-12-15，按代码核对）
-第一批已实现（数值在 `src/data/horde-buildings.ts`，代码在 `src/buildings/nests.ts`、`rot.ts`、`scout.ts`、
-`horde-models.ts`，`src/boss/boss-lair.ts`，`src/units/foe-target.ts`、`bld-attack.ts`、`proj-foe.ts`）：
+第一批已实现（数值在 `src/data/horde-buildings.ts`，代码在 `src/buildings/nests.ts`、`rot.ts`、`scout.ts`，
+`src/boss/boss-lair.ts`，`src/units/foe-target.ts`、`bld-attack.ts`、`proj-foe.ts`）：
 - **开关**：噩梦和地狱默认带上；世界规则「尸潮意志」多一档「完整阵营」，任何难度都能开。困难照旧只有指挥官。
 - **开局**：营地放完后放 1 座主巢（离指挥中心最远）和 2 座尸巢，每座旁睡一群守巢尸（4 走尸、2 疾尸、1 胖尸），
   离营地和地标 34 米、彼此 40 米。开局的巢一开始就看得见，标在小地图上。

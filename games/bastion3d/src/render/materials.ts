@@ -45,7 +45,7 @@ const SURFS = Object.fromEntries(
   Object.entries(SURF_OF).map(([k, n]) => [k, triMat(SURF, ALL_LAYERS, SURF_NAMES.indexOf(n))]),
 ) as Record<SurfKey, THREE.MeshStandardNodeMaterial>;
 
-/** Named materials shared by models (Kit palette, boss, walls). Full PBR bruteMats for the single centerpiece Boss. */
+/** Named materials shared by models (boss palette, walls). Full PBR bruteMats for the single centerpiece Boss. */
 export const M = {
   ...bruteMats(GU, false),
   ...SURFS,
@@ -53,11 +53,5 @@ export const M = {
   window: new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(2.4, 1.1, 0.35) }),
 } as const;
 
-/** Every triplanar surface in one material (per-vertex `LAYER_ATTR`) and the layer of each surface material. */
+/** Every triplanar surface in one material (per-vertex `LAYER_ATTR`). */
 export const SURF_MAT = triMat(SURF, ALL_LAYERS, null);
-export const SURF_LAYER: ReadonlyMap<THREE.Material, number> = new Map<THREE.Material, number>([
-  ...Object.entries(SURF_OF).map(([k, n]) => [SURFS[k as SurfKey], SURF_NAMES.indexOf(n)] as const),
-  [M.metalL, extraLayer('iron')],
-  [M.window, extraLayer('glow')],
-  [M.burlap, extraLayer('burlap')],
-]);

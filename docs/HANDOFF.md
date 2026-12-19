@@ -43,7 +43,7 @@
 - **数据和逻辑分离**：所有数值在 `games/bastion3d/src/data/*.ts`；`design.test.ts` 等测试核对设计文档（DESIGN.md 和
   `design/*.md`）里的数字与数据表一致，所以改数值要同时改设计文档。
 - 大量实体用 `core` 的 packed / SoA 存储（僵尸 `zombies.ts`），实体之间只用 branded 整数 id（`ids.ts`）。
-- 共享包在 `packages/`（core、input、render、procgeo、kit、figure、brute、sfx、rts、devtools），
+- 共享包在 `packages/`（core、input、render、procgeo、figure、brute、sfx、rts、devtools），
   每个包的 README ≤ 40 行写导出 API；游戏只写规则、数据、内容。文件索引：`npm run codemap` 生成 `docs/CODEMAP.md`。
 
 ## 3. 各系统速查（bastion3d，路径相对 `games/bastion3d/src/`）
@@ -77,7 +77,8 @@
   `tools/characters/takes.mjs` 保存每个角色的选段、命中帧和混合权重。重烘前按同目录 README 设置 MOTION_REFERENCE。
   `ensemble.mjs` 从旧骨架的原始 GLB 重做上身动作，禁止叠烘。
   `clip-motion.ts` 在载入时细调旧英雄、食尸鬼和原尸王的上身动作，保留技能和命中时序。
-- 建筑用 `packages/kit` 部件拼装（`building-models.ts`、`tower-model.ts`、`wall-models.ts`、`altar-model.ts`）。
+- 建筑都是 Tripo GLB（`building-glb.ts` 载入，`building-models.ts` 按名字取；Node 测试不载资源，用 1 米方块代替）。
+  城墙段用 `wall-models.ts` 拼装（木桩是 `packages/procgeo` 的 `stakeGeo`）。
 - 代理模型的部件编号：躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6（挂在右前臂下）、前臂 + 手 L/R 7/8、
   小腿 + 靴 L/R 9/10、披风 11。枢轴 `FIG_PIV`，关节 `JOINT`。姿态全在 TSL 顶点着色器里算
   （`crowdPosition(FIG_PIV, poseFn)`），逐实例数据 `CrowdAnim`：ph、mode、mt、vr、b0..b3。

@@ -10,6 +10,6 @@ export { instancedGeo, merge, tag, tagBy, triCount, twoSided, xf } from './mesh-
 export { smoothNormals } from './normals.ts';
 export { add, cone, joint, spike } from './rig.ts';
 export { bakeRigid } from './rigid-skin.ts';
-export { beamGeo, prismGeo, type RagOpts, ragGeo, roughBox } from './shapes.ts';
+export { beamGeo, prismGeo, type RagOpts, ragGeo, roughBox, stakeGeo } from './shapes.ts';
 export { type TubeOpts, tubeGeo } from './tube.ts';
 export type { Mat, Rgb, Scale, Vec3 } from './types.ts';

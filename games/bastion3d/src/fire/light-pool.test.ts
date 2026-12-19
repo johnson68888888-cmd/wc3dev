@@ -45,7 +45,7 @@ const { LIGHT_POOL } = await import('../data/light-pool.ts');
 const { scene } = await import('../render/render.ts');
 const T = await import('three/webgpu');
 
-test('one pool per lit flame: cc x2, altar, tower, brazier and a burning house; an intact house none', () => {
+test('one pool per lit flame: cc x2, brazier and a burning house; the altar, tower and an intact house none', () => {
   freshGame(true);
   expect(BLD.filter((b) => b.alive).map((b) => b.def.key)).toEqual(['cc']);
   const keys = ['altar', 'tower', 'brazier', 'house', 'house'] as const;
@@ -55,7 +55,7 @@ test('one pool per lit flame: cc x2, altar, tower, brazier and a burning house; 
   burning.hp = burning.mhp * BLD_RULES.ignite * 0.5;
   bView(1 / 60);
   stepFlames();
-  expect(lightPoolState().count).toBe(2 + 1 + 1 + 1 + 1);
+  expect(lightPoolState().count).toBe(2 + 1 + 1);
 });
 
 test('the pools are dark by day and glow at night', () => {

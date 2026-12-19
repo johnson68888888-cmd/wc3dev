@@ -1,9 +1,6 @@
-// Real Kit recipes, instancing and construction transitions, with the GPU texture bake and scene stubbed.
-import { triCount } from '@wc3dev/procgeo';
-import * as THREE from 'three/webgpu';
+// Horde building instancing and construction, growth and collapse transitions, with the GPU bake and scene stubbed.
 import { expect, test, vi } from 'vitest';
-import { HORDE_ART, HORDE_KEYS, TISSUE } from '../data/horde-art.ts';
-import { HORDE_TABLE } from '../data/horde-buildings.ts';
+import { HORDE_ART, HORDE_KEYS } from '../data/horde-art.ts';
 import { bDestroy, constructStep, placeBuilding } from './buildings.ts';
 import { cocoonScale } from './site-logic.ts';
 
@@ -25,41 +22,8 @@ vi.mock('../weather/night-view.ts', () => ({ nightLook: () => 0 }));
 vi.mock('../render/in-view.ts', () => ({ inView: () => true }));
 vi.mock('../world/site.ts', () => ({ siteUpdate: () => {}, terrUpdate: () => {} }));
 
-const { modelParts } = await import('./building-models.ts');
 const { bView, bldView } = await import('./building-view.ts');
 const { findSpot, freshGame, freeNearFp } = await import('../dev/test-fixtures.ts');
-const { LAYER_ATTR } = await import('../render/tri-mat.ts');
-
-// Per copy per pass, finished geometry only.
-const MAX_TRIANGLES = 15000;
-test.each(HORDE_KEYS)('%s fits its footprint, height and triangle budget in a single opaque animated part', (key) => {
-  const { w, h } = HORDE_TABLE[key];
-  const parts = modelParts(key);
-  expect(parts).toHaveLength(1);
-  const { geo, mat } = parts[0];
-  expect(mat.transparent).toBe(false);
-  expect((mat as THREE.MeshStandardNodeMaterial).positionNode).toBeTruthy();
-  expect(triCount(geo)).toBeLessThan(MAX_TRIANGLES);
-  const body = new THREE.Box3().setFromBufferAttribute(geo.getAttribute('position') as THREE.BufferAttribute);
-  expect(Math.max(-body.min.x, -body.min.z, body.max.x, body.max.z)).toBeLessThanOrEqual(w / 2);
-  expect(body.min.y).toBeGreaterThan(-0.1);
-  expect(body.min.y).toBeLessThanOrEqual(0.01);
-  expect(body.max.y).toBeLessThanOrEqual(h);
-  expect(body.max.y).toBeGreaterThan(h * 0.97);
-
-  expect(body.max.x - body.min.x).toBeGreaterThan(w * 0.85);
-  if (key === 'spike') expect(body.max.y).toBeCloseTo(HORDE_TABLE.spike.h);
-});
-
-test('six distinct meshes share one material and only the pool has bubbles', () => {
-  const parts = HORDE_KEYS.map((k) => modelParts(k)[0]);
-  expect(new Set(parts.map((p) => p.mat)).size).toBe(1);
-  expect(new Set(parts.map((p) => triCount(p.geo))).size).toBe(HORDE_KEYS.length);
-  const bubble = Object.keys(TISSUE).indexOf('bubble');
-  expect(HORDE_KEYS.filter((k) => modelParts(k)[0].geo.getAttribute(LAYER_ATTR).array.includes(bubble))).toEqual([
-    'pool',
-  ]);
-});
 
 test('player sites keep scaffolds', () => {
   freshGame(true);

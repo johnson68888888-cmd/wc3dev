@@ -14,7 +14,7 @@ Development rules: [`CLAUDE.md`](CLAUDE.md). Current state: [`docs/STATUS.md`](d
 | Folder | Contents |
 |---|---|
 | `games/bastion3d/` | 尸潮孤城 3D: colony survival + zombie tower defence, 3000 zombies on screen |
-| `packages/` | Shared packages, each with a README: core / input / render / procgeo / kit / figure / brute / sfx / rts / kernels (Rust → WebAssembly hot loops) / devtools |
+| `packages/` | Shared packages, each with a README: core / input / render / procgeo / figure / brute / sfx / rts / kernels (Rust → WebAssembly hot loops) / devtools |
 | `dist/` | `npm run build` output: single-file games (untracked) that open in a browser and are packed into the offline exe |
 
 ## Game features
