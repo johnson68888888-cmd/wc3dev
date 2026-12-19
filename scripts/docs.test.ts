@@ -1,7 +1,8 @@
 // Repository rules from CLAUDE.md and docs/rules: purpose line atop every source file (the generated CODEMAP lists
 // them), short package READMEs, docs name only files that exist, the stack table's versions are the installed ones,
 // performance.md budgets are the e2e and bench constants, source and Markdown lines fit in 120 characters, CLAUDE.md
-// names every package and game, README every package and npm script.
+// names every package and game, README every package and npm script, every design doc is linked from DESIGN.md and no
+// task handoff (HANDOFF_*.md) is committed (docs/rules/housekeeping.md).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -132,4 +133,19 @@ test('CLAUDE.md names every package and game; README every package and npm scrip
   expect(packages.filter((d) => !new RegExp(`[\\s/：、]${d}[\\s/、，]`).test(readme))).toEqual([]);
   const scripts = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).scripts as object);
   expect(scripts.filter((s) => !readme.includes(`npm run ${s} `))).toEqual([]);
+});
+
+test('every design doc is linked from its DESIGN.md, and no task handoff is committed', () => {
+  // committed files only: a local handoff that stays untracked is fine
+  const tracked = execFileSync('git', ['ls-files', '--cached'], { encoding: 'utf8' })
+    .split('\n')
+    .filter((f) => existsSync(f));
+  const orphans = tracked
+    .filter((f) => /^games\/[^/]+\/design\/[^/]+\.md$/.test(f))
+    .filter((f) => {
+      const [, game, name] = /^games\/([^/]+)\/design\/(.+)$/.exec(f) ?? [];
+      return !readFileSync(`games/${game}/DESIGN.md`, 'utf8').includes(`(design/${name})`);
+    });
+  expect(orphans, 'link it from DESIGN.md or delete it (docs/rules/housekeeping.md)').toEqual([]);
+  expect(tracked.filter((f) => /(^|\/)HANDOFF_[^/]*\.md$/.test(f))).toEqual([]);
 });

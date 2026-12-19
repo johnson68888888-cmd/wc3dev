@@ -8,6 +8,8 @@ rules gets changed. Detail rules (read the ones the change touches):
 - Any code or docs edit (size, naming, types, verifying, coding, doc upkeep): `docs/rules/ai-writing.md`
 - Tests, commits, build output: `docs/rules/testing.md`
 - UI look and layout (HUD, panels, launcher, loading, tooltips; read before any UI change): `docs/rules/ui-style.md`
+- Cleanup in the same change (finished plans and handoffs, the one to-do list, replaced code, branches):
+  `docs/rules/housekeeping.md`
 - Flow / CI: `CONTRIBUTING.md`; systems: `docs/HANDOFF.md`; PR checklist: `docs/AUDIT.md`; open issues and
   priorities: `docs/bastion3d_review_and_roadmap.md`; state: `docs/STATUS.md` (update it only when a change makes it
   wrong)

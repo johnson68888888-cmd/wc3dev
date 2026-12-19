@@ -11,17 +11,18 @@ untracked).
 Work now is optimisation and new content.
 
 - **Stack**: npm workspaces, Vite 8 single-file builds (`dist/<game>.html`), TypeScript 7 (native tsc), Biome 2,
-  Vitest 5, Playwright, knip, CI (PRs: check + bench, ≈ 1 min; `e2e.yml`: 4 e2e jobs on main after merges, daily
-  and on demand, a failure opens an `e2e-failure` issue, so run the e2e specs a change touches locally before
-  merging); `dist/` is not committed (players use the Tauri exe built from `dist/bastion3d.html`).
+  Vitest 5, Playwright, knip, CI (PRs and main: check + bench + build, several minutes; `e2e.yml`: 4 e2e jobs on main
+  after merges, daily and on demand, a failure opens an `e2e-failure` issue, so run the e2e specs a change touches
+  locally before merging); `dist/` is not committed (players use the Tauri exe built from `dist/bastion3d.html`).
   three 0.187 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show
   「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
-- **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
+- **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass (≈ 3 min on
+  4 cores; the long whole-game sim tests run without the Vite module runner, see `vitest.config.ts`).
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
   no import cycles, no parameter reassignment, no floating promises, sorted imports. The other CLAUDE.md rules are
   text scans in `scripts/docs.test.ts` (docs match the code) and `scripts/rules.test.ts` (code rules); each file's
   header lists what it checks.
-- **Packages**: `core`, `input`, `procgeo`, `kit`, `figure`, `brute`, `sfx`, `rts`, `render`, `devtools`, `kernels`
+- **Packages**: `core`, `input`, `procgeo`, `figure`, `brute`, `sfx`, `rts`, `render`, `devtools`, `kernels`
   (Rust → WebAssembly flow field and wide-path search; API in each README). No `ui` package yet (CLAUDE.md §3): extract
   one when a second game shares a HUD component.
 - **bastion3d**: sim is strict TS without DOM / three (`tsconfig.sim.json`, checked); every change goes through
@@ -41,7 +42,7 @@ Work now is optimisation and new content.
 - Near crowds share a filtered GPU matrix palette per appearance and one interleaved instance buffer.
   Zombies keep three LODs (`CROWD_LOD`). Distant figures and shadow proxies keep procedural joint poses.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
-  (local WebGPU): bastion3d 76. Material uniforms let buildings share programs.
+  (local WebGPU): bastion3d 80 (R-129). Material uniforms let buildings share programs.
 
 ## Numbers
 

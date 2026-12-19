@@ -5,7 +5,7 @@
 // a second with another process on the iGPU is marked `shared`).
 // --off switches parts off: shadow = moon shadow pass, lights = point lights (flames), buildings / soldiers / boss =
 // left out of the siege.
-// Page toggles in the hash (`#notrees`, `#msaa0`) exist only in throwaway patches, see render-quality.md.
+// Page toggles in the hash (`#notrees`, `#msaa0`) exist only in throwaway patches.
 
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { loadavg } from 'node:os';
