@@ -36,13 +36,14 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
 - UI and art changes are accepted by fixed-scene screenshots compared against the previous version. The session
   with the GPU takes them, generates difference images and checks the changed ones itself; only shots with a real
   difference go to the user.
-- **Every UI or art change**: run `npm run shots` on the PC with the GPU before merging (about 4 minutes with the
-  build). It shoots 21 fixed scenes (launcher, loading, ops console, unit / hero / building panels, tech pages, every
-  building, site and camp close up, each awakened hero's strike, the battlefield at low / mid / high / ultra, the 3000
-  horde) and compares each with `games/bastion3d/e2e/baselines/`. A new building or hero appears in these by itself.
-  Each line gives the changed share of the picture and of its worst 32 × 32 px square. A shot above either limit
-  (`LIMIT` in `scripts/shot-diff.ts`) is listed and the command exits with 1. Runs of the same build draw the same
-  pixels, so a difference is a real change, or a scene that carries something over from the load (fix the scene).
+- **Every UI or art change**: run `npm run shots` on the PC with the GPU before merging (half a minute, three
+  browsers at once). It shoots 21 fixed scenes (launcher, loading, ops console, unit / hero / building panels, tech
+  pages, every building, site and camp close up, each awakened hero's strike, the battlefield at low / mid / high /
+  ultra, the 3000 horde) and compares each with `games/bastion3d/e2e/baselines/`. A new building or hero appears in
+  these by itself. Each line gives the changed share of the picture and of its worst 32 × 32 px square. A shot above
+  either limit (`LIMIT` in `scripts/shot-diff.ts`) is listed and the command exits with 1. Runs of the same build draw
+  the same pixels, so a difference is a real change, or a scene that carries something over from the load (fix the
+  scene).
 - **Look at every listed shot**: `shots/compare/<name>-before.webp`, `-now.webp` and `-diff.webp` (changed pixels
   red). A change you did not intend is a bug: fix it and run again. Show the user the before and now pictures of the
   intended ones only.

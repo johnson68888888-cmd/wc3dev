@@ -38,7 +38,7 @@ export const SCENE_SHOTS = {
 } as const satisfies Record<string, string>;
 export type ShotName = keyof typeof SCENE_SHOTS;
 
-interface Scene {
+export interface Scene {
   shots: readonly ShotName[];
   /** Takes the scene's shots in order on a fresh page. */
   run(page: Page, take: (name: ShotName) => Promise<void>): Promise<void>;

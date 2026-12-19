@@ -9,18 +9,22 @@ import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import type { Browser, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expectRealGPU, watchErrors } from '../../../e2e-utils.ts';
 import { launchRealGPU } from '../../../scripts/browser.ts';
 import { installClock, lastFrameShown } from '../../../scripts/page-clock.ts';
 import { diffShots, isChanged, type Picture } from '../../../scripts/shot-diff.ts';
-import { SCENE_SHOTS, SCENES, type ShotName } from '../e2e/shot-scenes.ts';
+import { SCENE_SHOTS, SCENES, type Scene, type ShotName } from '../e2e/shot-scenes.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const BASE = path.join(import.meta.dirname, '../e2e/baselines');
 const OUT = path.join(ROOT, 'shots/compare');
 const SIZE = { width: 1600, height: 900 };
 const WEBP_QUALITY = 0.9;
+/** Scenes shot at the same time, each in its own browser; a fourth gains nothing. */
+const BROWSERS = 3;
+/** The held clock steps once per display frame: without the 60 Hz cap a step takes as long as its frame. */
+const UNCAPPED = ['--disable-frame-rate-limit', '--disable-gpu-vsync'];
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
@@ -81,10 +85,11 @@ async function judge(codec: Page, name: ShotName, png: Buffer): Promise<{ change
   return { changed, line: `${changed ? '有差异' : '一致  '}  ${numbers}  ${name}  ${SCENE_SHOTS[name]}` };
 }
 
-async function shootAll(browser: Browser): Promise<ShotName[]> {
-  const changed: ShotName[] = [];
+/** Shoots scenes off `queue` until it is empty. */
+async function shoot(queue: Scene[], changed: ShotName[]): Promise<void> {
+  const browser = await launchRealGPU({ args: UNCAPPED });
   const codec = await browser.newPage();
-  for (const scene of SCENES.filter((s) => s.shots.some(wanted))) {
+  for (let scene = queue.shift(); scene; scene = queue.shift()) {
     const context = await browser.newContext({ viewport: SIZE });
     const page = await context.newPage();
     const errors = await watchErrors(page);
@@ -100,15 +105,16 @@ async function shootAll(browser: Browser): Promise<ShotName[]> {
     if (errors.length) throw Error(`page errors in ${scene.shots[0]}: ${errors.join(' | ')}`);
     await context.close();
   }
-  return changed;
+  await browser.close();
 }
 
 if (!opt['no-build']) execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
 rmSync(OUT, { recursive: true, force: true });
 for (const dir of [OUT, BASE]) mkdirSync(dir, { recursive: true });
-const browser = await launchRealGPU();
-const changed = await shootAll(browser);
-await browser.close();
+const changed: ShotName[] = [];
+// the long scenes first, so that none is left to run alone at the end
+const queue = SCENES.filter((s) => s.shots.some(wanted)).sort((a, b) => b.shots.length - a.shots.length);
+await Promise.all(Array.from({ length: BROWSERS }, () => shoot(queue, changed)));
 if (!changed.length && !(opt.update && positionals.length)) console.log('没有差异');
 else if (opt.update) console.log(`基准图已更新：${(positionals.length ? positionals : changed).join(' ')}`);
 else console.log(`有差异 ${changed.length} 张，对比图在 shots/compare/：${changed.join(' ')}`);
