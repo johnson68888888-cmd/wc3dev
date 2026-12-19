@@ -1,9 +1,8 @@
 // The study uses baked mesh visibility and per-surface masks on the original 2K UV layout.
+import { shareGraph } from '@wc3dev/render';
 import {
   abs,
-  attribute,
   clamp,
-  cos,
   dot,
   Fn,
   float,
@@ -17,9 +16,6 @@ import {
   reflectVector,
   sin,
   smoothstep,
-  texture,
-  uniform,
-  uv,
   vec2,
   vec3,
 } from 'three/tsl';
@@ -30,31 +26,11 @@ import { BUILDING_SURFACES, CITY_SCALE, STUDY_FINISH as F } from '../data/buildi
 import { PORT } from '../data/shots.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { GU } from '../render/uniforms.ts';
-import { bannerPosition, buildingLamps, harbourMotion, standardMotion } from './building-lights.ts';
-import { buildingWater } from './building-water.ts';
+import { type Channels, channels, type Traits, trait } from './building-channels.ts';
+import { bannerPosition, buildingLamps, floatingIce, harbourMotion, standardMotion } from './building-lights.ts';
+import { basins, buildingWater } from './building-water.ts';
 
-function channels(source: THREE.MeshStandardMaterial) {
-  if (!source.map || !source.roughnessMap || !source.normalMap) throw new Error('Missing building PBR maps');
-  const base = texture(source.map, uv());
-  const mr = texture(source.roughnessMap, uv());
-  const ao = attribute('color', 'vec3').r;
-  const luma = dot(base.rgb, vec3(...F.luma));
-  const broad = dot(texture(source.map, uv()).bias(float(F.relief)).rgb, vec3(...F.luma));
-  const micro = clamp(luma.add(0.035).div(broad.add(0.035)), 0.76, 1.26);
-  const ground = smoothstep(0, F.ground, positionGeometry.y).mul(0.21).add(0.79);
-  const pigment = base.rgb
-    .mul(micro)
-    .mul(clamp(ao.mul(0.78).add(0.48), 0.48, 1.13))
-    .mul(ground);
-  const gold = smoothstep(0.026, 0.16, base.r.sub(base.b)).mul(smoothstep(0.002, 0.042, base.g.sub(base.b)));
-  const red = smoothstep(0.04, 0.36, base.r.sub(base.g.mul(1.45)));
-  const blue = smoothstep(0.01, 0.17, base.b.sub(base.r));
-  const green = smoothstep(0.035, 0.37, base.g.sub(max(base.r, base.b)));
-  const aqua = smoothstep(0.04, 0.26, base.g.sub(base.r));
-  return { base, mr, ao, luma, pigment, gold, red, blue, green, aqua };
-}
-type Channels = ReturnType<typeof channels>;
-
+type Mat = THREE.MeshStandardNodeMaterial;
 // Pick out the silver relief over the door, the roof flashing and the metal trim. Keep snow and cloth matte.
 function armour(key: BuildingKey, c: Channels) {
   const p = positionGeometry.div(CITY_SCALE);
@@ -190,11 +166,11 @@ function highlights(c: Channels, metal: THREE.Node<'float'>, rough: THREE.Node<'
   return cool.add(warm).mul(tint).mul(gloss.pow(2)).mul(metal).mul(c.ao).mul(GU.uNight.mul(-0.68).add(1));
 }
 
-// One program across building instances. The draw's uniform selects the material and local sources.
+// One program across buildings. The material's number selects the finish and local sources.
 const designs = Object.keys(BUILDING_SURFACES) as BuildingKey[];
 const finishes = Map.groupBy(designs, (k) => (k === 'cc' ? k : BUILDING_SURFACES[k][0]));
-function shade(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>, portScale: THREE.Node<'float'>) {
-  const id = uniform(designs.indexOf(key));
+function shade(c: Channels, rank: THREE.Node<'float'>, portScale: THREE.Node<'float'>) {
+  const id = trait('finish');
   const response = Fn(() => {
     const result = vec2(0).toVar();
     for (const [k, ...others] of finishes.values()) {
@@ -226,7 +202,10 @@ function shade(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>, portSca
   return { metal: response.x, rough: response.y, emission, id };
 }
 
-/** Instance materials share the game's light rig and sky. A sheen on polished surfaces follows the viewing angle. */
+/**
+ * Building materials share one node graph, the game's light rig and sky. A sheen on polished surfaces follows the
+ * viewing angle.
+ */
 export function buildingFinish(
   key: BuildingKey,
   source: THREE.MeshStandardMaterial,
@@ -236,9 +215,6 @@ export function buildingFinish(
   model: string = key,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
-  const c = channels(source);
-  const rank = uniform(tier);
-  const { metal, rough, emission, id } = shade(key, c, rank, uniform(model === 'dock' ? PORT.scale : 1));
   mat.name = `Tripo ${key}`;
   mat.map = source.map;
   mat.roughnessMap = source.roughnessMap;
@@ -246,6 +222,32 @@ export function buildingFinish(
   mat.normalMap = source.normalMap;
   for (const map of [mat.map, mat.normalMap, mat.roughnessMap]) if (map) map.anisotropy = F.anisotropy;
   mat.normalScale.copy(source.normalScale).multiplyScalar(F.normal);
+  mat.userData = {
+    finish: designs.indexOf(key),
+    rank: tier,
+    port: model === 'dock' ? PORT.scale : 1,
+    grass: grass ? SNOW_LOOK.grass : 0,
+    recess: model === 'barracks' ? 1 : 0,
+    active: model === key ? 1 : model === 'mine' ? 2 : 0,
+    basin: basin ? basins.indexOf(basin) : -1,
+  } satisfies Traits;
+  const wet = !!basin;
+  let graph = graphs.get(wet);
+  if (!graph) {
+    graph = surfaceGraph(mat, wet);
+    graphs.set(wet, graph);
+  }
+  shareGraph(graph, mat);
+  return mat;
+}
+
+/** The node graph of every building material, dry or with a basin; `first` gives the texture types. */
+const graphs = new Map<boolean, Mat>();
+function surfaceGraph(first: Mat, wet: boolean): Mat {
+  const mat = new THREE.MeshStandardNodeMaterial();
+  const c = channels(first);
+  const rank = trait('rank');
+  const { metal, rough, emission, id } = shade(c, rank, trait('port'));
   // Upgrade trim changes from the original finish to silver and then gold.
   const trim = smoothstep(0.1, 0.36, c.luma)
     .mul(smoothstep(0.65, 1.3, positionGeometry.y))
@@ -253,14 +255,14 @@ export function buildingFinish(
     .mul(rank.min(1));
   const alloy = mix(vec3(0.84, 1.16, 1.55), vec3(1.78, 1.14, 0.41), rank.sub(1).max(0));
   const tint = mix(c.pigment, c.pigment.mul(alloy), trim);
-  const snow = GU.uSnow.mul(uniform(grass ? SNOW_LOOK.grass : 0)).mul(smoothstep(0, 0.55, positionGeometry.y));
-  const recess = uniform(model === 'barracks' ? 1 : 0).mul(smoothstep(0.02, 0.12, c.ao).oneMinus());
+  const snow = GU.uSnow.mul(trait('grass')).mul(smoothstep(0, 0.55, positionGeometry.y));
+  const recess = trait('recess').mul(smoothstep(0.02, 0.12, c.ao).oneMinus());
   mat.colorNode = mix(tint, vec3(...SNOW_LOOK.frost), snow).mul(recess.mul(0.94).oneMinus());
   const surface = clamp(rough, 0.18, 0.94);
   mat.roughnessNode = surface;
   mat.metalnessNode = clamp(metal.add(trim.mul(0.37)), 0, 0.92);
   const polish = highlights(c, clamp(metal, 0, 1), clamp(rough, 0.18, 0.94));
-  const active = uniform(model === key ? 1 : model === 'mine' ? 2 : 0);
+  const active = trait('active');
   const reflected = vec3(1, 0.58, 0.15)
     .mul(c.gold)
     .mul(smoothstep(0.13, 0.41, c.base.r))
@@ -275,15 +277,6 @@ export function buildingFinish(
   const pier = id.equal(designs.indexOf('dock')).and(active.equal(1));
   const drift = cloth.select(standardMotion(city), pier.select(harbourMotion(), flags));
   mat.positionNode = cold.select(floatingIce(rank), drift);
-  if (basin && source.normalMap) buildingWater(basin, mat, source.normalMap, c.pigment, c.base.rgb, surface, radiance);
+  if (wet) buildingWater(mat, first, trait('basin'), c.pigment, c.base.rgb, surface, radiance);
   return mat;
-}
-
-// The crown is isolated above the three dark prongs. Both tiers use the same program.
-function floatingIce(tier: THREE.Node<'float'>) {
-  const p = positionLocal;
-  const crown = p.y.greaterThan(3.48).and(p.xz.length().lessThan(0.4));
-  const a = GU.uTime.mul(0.58);
-  const r = vec3(p.x.mul(cos(a)).add(p.z.mul(sin(a))), p.y.sub(4), p.z.mul(cos(a)).sub(p.x.mul(sin(a))));
-  return crown.select(r.mul(tier.mul(0.15).add(1)).add(vec3(0, 4.05, 0)), p);
 }

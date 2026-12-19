@@ -1,4 +1,5 @@
 // Surface waves, falling water and a draining vortex in building space. The rim and floor inlay stay fixed.
+import { perMaterial } from '@wc3dev/render';
 import {
   abs,
   cameraViewMatrix,
@@ -19,7 +20,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import type * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import { BASINS, type BasinKey, FOUNTAIN, SHRINE_FALL } from '../data/building-flow.ts';
 import { GU } from '../render/uniforms.ts';
 
@@ -146,24 +147,30 @@ function liquidAt(key: BasinKey, pigment: RGB, base: RGB, light: RGB) {
   return { color: surface, glow: shine, n, mask, rough };
 }
 
+/** The basins by the number a material carries. */
+export const basins = Object.keys(BASINS) as BasinKey[];
+
 /** One liquid program, with the basin selected once per draw. Keep texture derivatives outside branches. */
 export function buildingWater(
-  key: BasinKey,
   mat: THREE.MeshStandardNodeMaterial,
-  map: THREE.Texture,
+  first: THREE.MeshStandardNodeMaterial,
+  id: Scalar,
   pigment: RGB,
   base: RGB,
   rough: Scalar,
   light: RGB,
 ): void {
-  const keys = Object.keys(BASINS) as BasinKey[];
-  const id = uniform(keys.indexOf(key));
-  const original = normalMap(texture(map), vec2(mat.normalScale.x, mat.normalScale.y));
+  type Mat = typeof mat;
+  const relief = perMaterial(texture(first.normalMap as THREE.Texture), (m: Mat) => m.normalMap as THREE.Texture);
+  const original = normalMap(
+    relief,
+    perMaterial(uniform(new THREE.Vector2()), (m: Mat) => m.normalScale),
+  );
   const select = (pick: (sample: ReturnType<typeof liquidAt>) => RGB) =>
     Fn(() => {
       const value = vec3(0).toVar();
-      for (const k of keys)
-        If(id.equal(keys.indexOf(k)), () => {
+      for (const k of basins)
+        If(id.equal(basins.indexOf(k)), () => {
           value.assign(pick(liquidAt(k, pigment, base, light)));
         });
       return value;

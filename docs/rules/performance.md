@@ -75,6 +75,10 @@ sieging the camp within budget; `smoke.spec.ts`).
 - Per-material numbers (colours, noise scale, bump, layer index) are uniforms (`uniform(x)`, `uRgb([r, g, b])`), not
   constants in the node graph: materials of one kind then share a shader program, so fewer compiles at load (boss
   viewer: 52 → 43 pipelines). Constants only where they change the structure (`kind` branches, features).
+- **One node graph per kind of material.** three keys shaders by node identity: the same graph built again per material
+  generates the same shader again (10–30 ms each). Build it once, hand it to each material with `shareGraph`, and read
+  what differs (textures, numbers) with `perMaterial` (bastion3d: 267 builds → 106, loading 1.2 s shorter). Values
+  of materials that get `clone()`d are plain numbers in `userData`.
 - The joint count of a skinned model is in its shader: pad every GLB rig to `RIG_JOINTS` (bastion3d:
   `heroes/rig-pad.ts`), or each count costs its own colour and shadow pipeline (81 → 79 after load, limit 80).
 - A bake repeated per map keeps its material (`bakeMaterial`) and changes uniforms: a new material compiles its shader

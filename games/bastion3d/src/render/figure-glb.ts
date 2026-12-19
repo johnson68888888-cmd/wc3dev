@@ -1,7 +1,7 @@
 // Install one painted, skinned figure per crowd while retaining its existing shadow proxy and instance buffers.
 
 import type { Crowd } from '@wc3dev/figure';
-import { opaque, uRgb } from '@wc3dev/render';
+import { opaque, perMaterial, shareGraph, uRgb } from '@wc3dev/render';
 import {
   abs,
   attribute,
@@ -31,7 +31,7 @@ import { ANIM } from '../sim/anim-mode.ts';
 import { fatherFinish } from './father-finish.ts';
 import { modelFiles } from './gltf.ts';
 import { registerPortrait } from './portrait-studio.ts';
-import { bakeSkin, skinPosition } from './skin-palette.ts';
+import { bakeSkin, type SkinSource, skinPosition } from './skin-palette.ts';
 import { GU } from './uniforms.ts';
 
 interface FigureLook {
@@ -42,33 +42,49 @@ interface FigureLook {
   spider?: boolean;
 }
 
-function painted(
-  tex: THREE.DataTexture,
-  map: THREE.Texture,
-  surface: THREE.Texture,
-  look: FigureLook,
-): THREE.MeshStandardNodeMaterial {
+/** What differs between figures on one node graph. */
+interface Paint extends SkinSource {
+  map: THREE.Texture;
+  surface: THREE.Texture;
+  rim: THREE.Color;
+}
+const paintOf = (m: THREE.Material) => m.userData as Paint;
+
+/** Soldiers, zombies and relief zombies: one graph, so one generated shader, for each kind. */
+const graphs = new Map<string, THREE.MeshStandardNodeMaterial>();
+function painted(paint: Paint, look: FigureLook): THREE.MeshStandardNodeMaterial {
+  const kind = `${!!look.zombie}:${!!look.relief}`;
+  let graph = graphs.get(kind);
+  if (!graph) {
+    graph = paintGraph(paint, look);
+    graphs.set(kind, graph);
+  }
   const m = new THREE.MeshStandardNodeMaterial();
-  m.positionNode = skinPosition(tex, look.rate ?? 1, !!look.zombie);
+  shareGraph(graph, m);
+  m.userData = paint;
+  paint.map.anisotropy = 4;
+  if (look.relief) paint.surface.anisotropy = 4;
+  return m;
+}
+
+function paintGraph(first: Paint, look: FigureLook): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial();
+  m.positionNode = skinPosition(first, !!look.zombie);
   if (!look.zombie) {
     const blend = attribute<'vec4'>('aBlend', 'vec4');
     const pot = blend.w.floor().equal(SOL_STYLE.firebearer).and(attribute<'float'>('aPart', 'float').equal(6));
     // Hide the hand prop between release and the next pickup. The moving projectile has its own mesh.
     m.maskNode = pot.and(blend.z.greaterThanEqual(1)).and(blend.z.lessThan(2.82)).not();
   }
-  map.anisotropy = 4;
   const ornate = look.relief;
   const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
   // Preserve status tints. These large figures already carry their faction colours in the atlas.
   const dye = ornate ? mix(vec3(1), tint, 0.32) : tint;
-  const rgb = texture(map).rgb;
-  const mr = texture(surface);
+  const rgb = perMaterial(texture(first.map), (o) => paintOf(o).map).rgb;
+  const mr = perMaterial(texture(first.surface), (o) => paintOf(o).surface);
   // Use the existing instance tag so the Father and the camp bosses still share one pipeline.
   const active = attribute<'vec4'>('aBlend', 'vec4').w.floor().equal(FATHER_TRACK);
-  if (ornate) {
-    surface.anisotropy = 4;
-    m.normalNode = bumpMap(mr.r, look.zombie ? active.select(0.0018, 0.006) : uniform(0.006));
-  }
+  if (ornate) m.normalNode = bumpMap(mr.r, look.zombie ? active.select(0.0018, 0.006) : uniform(0.006));
   const father = look.zombie && ornate ? fatherFinish(rgb, mr.rgb) : null;
   const base = ornate ? pow(rgb, vec3(0.87)).mul(1.08) : rgb;
   const color = father ? active.select(father.pigment, base) : base;
@@ -80,7 +96,9 @@ function painted(
   const flash = look.zombie
     ? uRgb(ZOMBIE_VIEW.flash).mul(attribute<'vec4'>('aBlend', 'vec4').x).mul(rim.mul(2).add(0.5))
     : vec3(0);
-  const edge = ornate ? vec3(0.082, 0.074, 0.067).mul(mix(0.34, 1.18, metal)) : uRgb(look.rim);
+  const edge = ornate
+    ? vec3(0.082, 0.074, 0.067).mul(mix(0.34, 1.18, metal))
+    : perMaterial(uRgb(look.rim), (o) => paintOf(o).rim);
   const glow = edge.mul(rim).add(flash).add(accents(rgb, look));
   const emission = ornate ? glow.add(color.mul(0.12)) : glow;
   if (father) {
@@ -112,7 +130,7 @@ function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> 
       .add(staffLight(anim, blend))
       .mul(live);
   }
-  const phase = fract(anim.z.div(uniform(look.rate ?? 1)).add(anim.w));
+  const phase = fract(anim.z.div(perMaterial(uniform(1), (o) => paintOf(o).rate)).add(anim.w));
   const strike = anim.y
     .equal(ANIM.attack)
     .or(anim.y.greaterThan(ANIM.idle))
@@ -163,7 +181,9 @@ export async function installFigure(crowd: Crowd, key: PortraitKey, url: string,
   }
   geo.setIndex(source.index);
   geo.computeBoundingSphere();
-  crowd.mesh.material = painted(bakeSkin(scene, mesh.skeleton, animations, look.spider), map, metalnessMap, look);
+  const tex = bakeSkin(scene, mesh.skeleton, animations, look.spider);
+  const rim = new THREE.Color(...look.rim);
+  crowd.mesh.material = painted({ tex, map, surface: metalnessMap, rim, rate: look.rate ?? 1 }, look);
   mesh.material.dispose();
 }
 

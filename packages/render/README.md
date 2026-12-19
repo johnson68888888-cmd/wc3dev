@@ -15,7 +15,8 @@ bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, imp): vec4 → crackGlow(vec4): vec3
 sstep(a, b, x): float // a > b ok (WGSL); uRgb([r, g, b]): colour uniform; opaque(rgb): colorNode, constant alpha 1
 surfMat(o, { uTime, uRage }): MeshPhysicalNodeMaterial; bumpNormal(h, scale): vec3; normalVariance(n): roughness AA
-imageTexture(), loadImage(tex, url): image detail map; triplanar(tex, restPos, restNormal, scale): vec4 (no UVs)
+imageTexture(), loadImage(tex, url): detail map; triplanar(tex, restPos, restNormal, scale): vec4 (no UVs)
+perMaterial(node, read), shareGraph(from, to) // one graph = one generated shader per kind; each draw reads its values
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, fogLook, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog (fogLook uniforms), env, hemi, shadowed moon, key light, sky; skipHiddenMatrices(scene)
 gradedPipeline(renderer, scene, camera, { time, bloom?, variants?, finish?(rgb, src) }): { set, render, renderAll }
@@ -35,6 +36,5 @@ autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, 
 new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow?, share? }[], matrices, colors, opts)
   // opts { size, layer?, variants?, attributes? }; .update(eye, lod?, frustum?) per frame: LOD + cell culling
   // variants[i]-only parts; share: prefix (.setThin); SHADOW_LAYER+castShadow: shadow-only; hideInstance/showInstance
-const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); fitWindow(renderer, camera); // follow(x, 0, z)
-const post = gradedPipeline(renderer, scene, camera, { time: uTime }); runFrames(renderer, () => post.render());
+const { scene, camera } = nightStage(renderer, uTime, STAGE); fitWindow(renderer, camera); // gradedPipeline, runFrames
 ```

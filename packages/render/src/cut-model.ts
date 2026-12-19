@@ -22,6 +22,19 @@ function cloneMat(mat: THREE.NodeMaterial): THREE.NodeMaterial {
   }
 }
 
+/** One mask graph per (attr, side): materials that share their graph then share the cut program too. */
+const masks = new Map<string, THREE.Node<'bool'>>();
+function mask(attr: string, side: CutSide): THREE.Node<'bool'> {
+  const key = `${attr}:${side}`;
+  let keep = masks.get(key);
+  if (!keep) {
+    const cut = attribute<'float'>(attr, 'float');
+    keep = side === 'below' ? positionWorld.y.lessThanEqual(cut) : positionWorld.y.greaterThan(cut);
+    masks.set(key, keep);
+  }
+  return keep;
+}
+
 /**
  * `mat` keeping only fragments below (or above) the world height in the per-instance float attribute `attr`
  * (`ModelInstances` `floats`). One copy per (material, attr, side): models sharing a material share its program.
@@ -38,9 +51,7 @@ export function cutMat(mat: THREE.Material, attr: string, side: CutSide): THREE.
   let m = bySide.get(key);
   if (!m) {
     m = cloneMat(mat);
-    const cut = attribute<'float'>(attr, 'float');
-    const keep = side === 'below' ? positionWorld.y.lessThanEqual(cut) : positionWorld.y.greaterThan(cut);
-    m.maskNode = keep;
+    m.maskNode = mask(attr, side);
     bySide.set(key, m);
   }
   return m;

@@ -1,7 +1,7 @@
 // Frame-local pools. Every spell surface has an instance energy and colour key, without a material per actor.
 
 import { type FxIn, showInstances, uploadFirst } from '@wc3dev/render';
-import { instancedDynamicBufferAttribute } from 'three/tsl';
+import { attribute } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { discGeo, pillarGeo, streakGeo } from '../heroes/skill-mats.ts';
 import { camera, scene } from '../render/render.ts';
@@ -20,14 +20,22 @@ const front = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.P
 const rayDir = new T.Vector3();
 const unitZ = new T.Vector3(0, 0, 1);
 const pools: Batch[] = [];
+/** One material per look: every batch reads its instances from its own geometry. */
+const rite = attribute<'vec2'>('aRite', 'vec2');
+const made = new Map<(input: FxIn) => T.Material, T.Material>();
 class Batch {
   private readonly mesh: T.InstancedMesh;
   private readonly data: T.InstancedBufferAttribute;
   private count = 0;
   constructor(name: string, g: T.BufferGeometry, material: (input: FxIn) => T.Material, n: number, order: number) {
-    this.data = new T.InstancedBufferAttribute(new Float32Array(n * 2), 2);
-    const a = instancedDynamicBufferAttribute<'vec2'>(this.data, 'vec2');
-    this.mesh = new T.InstancedMesh(g, material({ t: a.x, seed: a.y }), n);
+    this.data = new T.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(T.DynamicDrawUsage);
+    const own = g.clone().setAttribute('aRite', this.data);
+    let mat = made.get(material);
+    if (!mat) {
+      mat = material({ t: rite.x, seed: rite.y });
+      made.set(material, mat);
+    }
+    this.mesh = new T.InstancedMesh(own, mat, n);
     this.mesh.name = name;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = order;

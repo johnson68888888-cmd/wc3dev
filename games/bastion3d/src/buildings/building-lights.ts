@@ -1,4 +1,4 @@
-// Local cuts for gemstone facets, recessed windows and the two wind-blown cloth panels on the stone tower.
+// Local cuts for gemstone facets and recessed windows, the stone tower's two cloth panels and the floating ice crown.
 import {
   abs,
   cos,
@@ -169,4 +169,13 @@ export function standardMotion(city: THREE.Node<'bool'>): RGB {
     .add(cos(phase.mul(1.67)).mul(0.019));
   const flap = wave.mul(outer).mul(high).mul(free).mul(GU.uWindAmp.mul(0.56).add(0.54));
   return positionLocal.add(city.select(vec3(flap, 0, 0), vec3(0, 0, flap)));
+}
+
+// The crown is isolated above the three dark prongs. Both tiers use the same program.
+export function floatingIce(tier: THREE.Node<'float'>): THREE.Node<'vec3'> {
+  const p = positionLocal;
+  const crown = p.y.greaterThan(3.48).and(p.xz.length().lessThan(0.4));
+  const a = GU.uTime.mul(0.58);
+  const r = vec3(p.x.mul(cos(a)).add(p.z.mul(sin(a))), p.y.sub(4), p.z.mul(cos(a)).sub(p.x.mul(sin(a))));
+  return crown.select(r.mul(tier.mul(0.15).add(1)).add(vec3(0, 4.05, 0)), p);
 }

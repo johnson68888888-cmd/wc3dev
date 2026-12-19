@@ -5,8 +5,10 @@ import type { Page } from '@playwright/test';
 import { matchStarted, openGame } from '../../../e2e-utils.ts';
 import { holdClock, stepFrames } from '../../../scripts/page-clock.ts';
 import { siege } from '../../../scripts/siege.ts';
+import { MELEE_WEAPON } from '../src/data/items.ts';
 import { DEFAULT_MAP, type MapSpec } from '../src/data/map.ts';
 import { DEFAULT_RULES } from '../src/data/rules.ts';
+import { awakenedStrike, everyBuilding, sitesAndCamps, wornBuildings } from './shot-stages.ts';
 import { camp, pickOnly } from './ui-scenes.ts';
 import { ev } from './view.ts';
 
@@ -21,6 +23,13 @@ export const SCENE_SHOTS = {
   'panel-shop': '建筑面板（商店）',
   'tech-army': '科技页：军队',
   'tech-city': '科技页：城市',
+  buildings: '全部建筑的每个等级',
+  sites: '工地和野外营地',
+  worn: '残血建筑',
+  'awakened-hero': '觉醒一击：游侠',
+  'awakened-iron': '觉醒一击：铁卫',
+  'awakened-blademaster': '觉醒一击：剑圣',
+  'awakened-lichking': '觉醒一击：霜誓骑士',
   'view-low': '战场远景：低画质',
   'view-mid': '战场远景：中画质',
   'view-high': '战场远景：高画质',
@@ -40,8 +49,15 @@ const SETTLE = 90;
 /** Match seconds a battle runs before its shot: the horde has reached the walls, shots and fire are in the air. */
 const BATTLE_S = 5;
 
+/** The awakened heroes and the weapon each strikes with. */
+const HERO_WEAPONS = { hero: 'bow', ...MELEE_WEAPON } as const;
+/** Frames until the first awakened strikes are in the picture. */
+const STRIKE_FRAMES = 100;
+
 /** The battles' map: no fog of war, so the whole horde is in the picture. */
 const FIELD: MapSpec = { ...DEFAULT_MAP, fog: 'off' };
+/** The close-ups': few trees in front of what is judged. */
+const CLEARING: MapSpec = { ...FIELD, trees: 'sparse' };
 
 /** Opens the launcher with preset `gfx` on `map`, its preview and pictures loaded. */
 async function launcher(page: Page, gfx: string, map = DEFAULT_MAP, hash = ''): Promise<void> {
@@ -82,8 +98,12 @@ async function newGame(page: Page, start: () => Promise<unknown>): Promise<void>
 }
 
 /** Pauses, puts the camera `dist` m from (x, z) and lets the picture settle. */
-async function frameOn(page: Page, x: number, z: number, dist: number): Promise<void> {
-  await ev(page, `{ const C = __dbg.CAM; __dbg.setSpeed(0); __dbg.camFocus(${x}, ${z}); C.tdist = C.dist = ${dist}; }`);
+async function frameOn(page: Page, x: number, z: number, dist: number, yaw = 'C.yaw'): Promise<void> {
+  await ev(
+    page,
+    `{ const C = __dbg.CAM; __dbg.setSpeed(0); __dbg.camFocus(${x}, ${z});
+      C.tyaw = C.yaw = ${yaw}; C.tdist = C.dist = ${dist}; }`,
+  );
   await stepFrames(page, SETTLE);
 }
 
@@ -126,6 +146,29 @@ async function battle(page: Page, n: number): Promise<void> {
   await dismissHint(page);
 }
 
+/** Buildings, sites and heroes from near enough to judge their materials. */
+async function closeUps(page: Page, take: (name: ShotName) => Promise<void>): Promise<void> {
+  await match(page, 'ultra', CLEARING);
+  const still = async (name: ShotName, stage: (page: Page) => Promise<void>): Promise<void> => {
+    await newGame(page, () => ev(page, `__dbg.startGame(1, ${JSON.stringify(CLEARING)}); __dbg.setSpeed(0)`));
+    await stage(page);
+    await frameOn(page, 0, 18, 44, '0');
+    await dismissHint(page);
+    await take(name);
+  };
+  await still('buildings', everyBuilding);
+  await still('sites', sitesAndCamps);
+  await still('worn', wornBuildings);
+  for (const [kind, weapon] of Object.entries(HERO_WEAPONS)) {
+    await newGame(page, () => ev(page, `__dbg.startGame(1, ${JSON.stringify(CLEARING)})`));
+    await awakenedStrike(page, kind, weapon);
+    await stepFrames(page, STRIKE_FRAMES);
+    await frameOn(page, 0, 9, 22, '0');
+    await dismissHint(page);
+    await take(`awakened-${kind as keyof typeof HERO_WEAPONS}`);
+  }
+}
+
 const view = (gfx: 'low' | 'mid' | 'high'): Scene => ({
   shots: [`view-${gfx}`],
   async run(page, take) {
@@ -165,6 +208,18 @@ export const SCENES: readonly Scene[] = [
   {
     shots: ['console', 'panel-soldier', 'panel-hero', 'panel-shop', 'panel-building', 'tech-army', 'tech-city'],
     run: panels,
+  },
+  {
+    shots: [
+      'buildings',
+      'sites',
+      'worn',
+      'awakened-hero',
+      'awakened-iron',
+      'awakened-blademaster',
+      'awakened-lichking',
+    ],
+    run: closeUps,
   },
   view('low'),
   view('mid'),

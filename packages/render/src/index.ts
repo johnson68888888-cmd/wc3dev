@@ -31,6 +31,7 @@ export {
   type Relief,
   type WindVel,
 } from './particles.ts';
+export { perMaterial, shareGraph } from './per-material.ts';
 export { type GroundPick, groundPicker } from './pick.ts';
 export { type PointPools, type PoolDef, pointPools } from './pools.ts';
 export { type GradedPost, type GradeOpts, gradedPipeline, type PostFlags } from './post.ts';

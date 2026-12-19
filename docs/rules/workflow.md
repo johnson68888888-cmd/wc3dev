@@ -37,8 +37,9 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
   with the GPU takes them, generates difference images and checks the changed ones itself; only shots with a real
   difference go to the user.
 - **Every UI or art change**: run `npm run shots` on the PC with the GPU before merging (about 4 minutes with the
-  build). It shoots 14 fixed scenes (launcher, loading, ops console, unit / hero / building panels, tech pages, the
-  battlefield at low / mid / high / ultra, the 3000 horde) and compares each with `games/bastion3d/e2e/baselines/`.
+  build). It shoots 21 fixed scenes (launcher, loading, ops console, unit / hero / building panels, tech pages, every
+  building, site and camp close up, each awakened hero's strike, the battlefield at low / mid / high / ultra, the 3000
+  horde) and compares each with `games/bastion3d/e2e/baselines/`. A new building or hero appears in these by itself.
   Each line gives the changed share of the picture and of its worst 32 × 32 px square. A shot above either limit
   (`LIMIT` in `scripts/shot-diff.ts`) is listed and the command exits with 1. Runs of the same build draw the same
   pixels, so a difference is a real change, or a scene that carries something over from the load (fix the scene).

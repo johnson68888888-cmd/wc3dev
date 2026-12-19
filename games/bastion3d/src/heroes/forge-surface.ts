@@ -1,4 +1,5 @@
 // Forge light on the skinned hero and boss meshes: their own PBR maps plus moonlit rim, visor eyes and ember veins.
+import { perMaterial } from '@wc3dev/render';
 import {
   dot,
   materialEmissive,
@@ -47,8 +48,26 @@ export function forgeSurface(
   const original = mesh.material as THREE.MeshStandardMaterial;
   const m = new THREE.MeshStandardNodeMaterial();
   THREE.MeshStandardMaterial.prototype.copy.call(m, original);
-  const light = uniform(new THREE.Vector4(0, 0, 0, 0));
-  const visor = uniform(new THREE.Matrix4());
+  const lamp: Lamp = { light: new THREE.Vector4(0, 0, 0, 0), visor: new THREE.Matrix4(), color };
+  m.userData = lamp;
+  m.emissiveNode = weapon ? weaponLight : bodyLight;
+  mesh.material = m;
+  return { m: m as unknown as THREE.MeshStandardMaterial, light: lamp.light, visor: lamp.visor };
+}
+
+/** The light one surface carries in `userData`; heroes and bosses share the node graphs below. */
+interface Lamp {
+  light: THREE.Vector4;
+  visor: THREE.Matrix4;
+  color: THREE.Color;
+}
+const lampOf = (m: THREE.Material) => m.userData as Lamp;
+const weaponLight = forgeLight(true);
+const bodyLight = forgeLight(false);
+function forgeLight(weapon: boolean): THREE.Node<'vec3'> {
+  const light = perMaterial(uniform(new THREE.Vector4()), (m) => lampOf(m).light);
+  const visor = perMaterial(uniform(new THREE.Matrix4()), (m) => lampOf(m).visor);
+  const color = perMaterial(uniform(new THREE.Color()), (m) => lampOf(m).color);
   const rim = pow(dot(normalView, positionViewDirection).abs().oneMinus(), 2);
   const p = visor.mul(vec4(positionWorld, 1)).xyz;
   const d = vec3(p.x.abs().sub(0.038), p.y.mul(2.85), p.z.mul(0.92)).length();
@@ -72,7 +91,5 @@ export function forgeSurface(
     .mul(light.w)
     .mul(0.82)
     .mul(vec3(0.4, 0.082, 1.55));
-  m.emissiveNode = materialEmissive.add(uniform(color).mul(weapon ? edge : armor)).add(weapon ? vec3(0) : embers);
-  mesh.material = m;
-  return { m: m as unknown as THREE.MeshStandardMaterial, light: light.value, visor: visor.value };
+  return materialEmissive.add(color.mul(weapon ? edge : armor)).add(weapon ? vec3(0) : embers);
 }

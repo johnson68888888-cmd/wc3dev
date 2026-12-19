@@ -24,6 +24,8 @@ const PLAY_MS = 3000;
 
 /** What one start measures; `LIMIT` holds the highest allowed median of each. */
 interface Start {
+  /** s from opening the page until the launcher takes clicks */
+  open: number;
   /** s from the click until the match is on the screen */
   load: number;
   /** pipelines compiled one by one (the GPU waits for each) instead of through `compileAhead` */
@@ -38,9 +40,9 @@ interface Start {
 type Case = 'first' | 'later' | 'rested';
 /** Seconds are for the user's PC (RX 9070 XT), about a third above the last result; the rest holds on any machine. */
 const LIMIT: Record<Case, Start> = {
-  first: { load: 10, single: 35, wgsl: 2600, late: 0, menu: 250 },
-  later: { load: 6, single: 35, wgsl: 2600, late: 0, menu: 250 },
-  rested: { load: 1, single: 35, wgsl: 2600, late: 0, menu: 250 },
+  first: { open: 1.5, load: 8, single: 35, wgsl: 2600, late: 0, menu: 250 },
+  later: { open: 1.5, load: 4, single: 35, wgsl: 2600, late: 0, menu: 250 },
+  rested: { open: 1.5, load: 1, single: 35, wgsl: 2600, late: 0, menu: 250 },
 };
 
 interface Counts {
@@ -91,6 +93,7 @@ async function start(url: string, profile: string, rest: number): Promise<Start>
   await page.addInitScript(watch);
   await page.goto(url);
   await page.waitForFunction(() => (window as unknown as W).__ready);
+  const opened = await page.evaluate(() => performance.now());
   await page.waitForTimeout(rest);
   const [t0, menu] = await page.evaluate(() => {
     document.querySelector<HTMLElement>('#b-start')?.click();
@@ -107,6 +110,7 @@ async function start(url: string, profile: string, rest: number): Promise<Start>
   const end = await page.evaluate(() => (window as unknown as W).__counts);
   await context.close();
   return {
+    open: opened / 1000,
     load: (t1 - t0) / 1000,
     single: loaded.single,
     wgsl: loaded.wgsl,
@@ -134,7 +138,7 @@ for (const file of files) {
       const v = median(runs[name].map((r) => r[k]));
       const bad = v > LIMIT[name][k];
       if (bad) over++;
-      return `${k} ${v.toFixed(k === 'load' ? 2 : 0)}${bad ? ` OVER ${LIMIT[name][k]}` : ''}`;
+      return `${k} ${v.toFixed(k === 'open' || k === 'load' ? 2 : 0)}${bad ? ` OVER ${LIMIT[name][k]}` : ''}`;
     });
     console.log(`  ${name.padEnd(6)}  ${cells.join(' · ')}`);
   }

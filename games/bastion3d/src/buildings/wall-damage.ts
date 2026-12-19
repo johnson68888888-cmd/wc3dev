@@ -5,6 +5,18 @@ import { type Material, MeshStandardNodeMaterial, type Node } from 'three/webgpu
 export function wornWall(source: Material): Material {
   if (!(source instanceof MeshStandardNodeMaterial) || !source.colorNode) return source;
   const m = source.clone();
+  let color = worn.get(source.colorNode);
+  if (!color) {
+    color = cracks(source.colorNode as Node<'vec3'>);
+    worn.set(source.colorNode, color);
+  }
+  m.colorNode = color;
+  return m;
+}
+
+/** Kept per base graph: walls sharing it share the cracked one. */
+const worn = new WeakMap<Node, Node<'vec3'>>();
+function cracks(base: Node<'vec3'>): Node<'vec3'> {
   const wear = instanceColor.r.oneMinus().div(0.55);
   const fracture = smoothstep(0.31, 0.37, wear);
   const split = smoothstep(0.61, 0.67, wear);
@@ -19,6 +31,5 @@ export function wornWall(source: Material): Material {
   const length = smoothstep(0.88, 0.98, p.y.add(wear));
   const shadow = smoothstep(0.003, 0.017, line).oneMinus().mul(length).mul(fracture);
   const edge = smoothstep(0.011, 0.024, line).oneMinus().mul(length).mul(fracture);
-  m.colorNode = (source.colorNode as Node<'vec3'>).add(edge.mul(0.16)).mul(shadow.mul(0.97).oneMinus());
-  return m;
+  return base.add(edge.mul(0.16)).mul(shadow.mul(0.97).oneMinus());
 }
