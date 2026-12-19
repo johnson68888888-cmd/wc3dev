@@ -1,7 +1,7 @@
 // warmUp: every object drawn once (shown, unculled), hidden lights kept dark, flags restored even when the draw throws.
-import { Group, Mesh, PointLight } from 'three/webgpu';
+import { Group, Mesh, PointLight, type WebGPURenderer } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { warmUp } from './warm.ts';
+import { gpuIdle, warmUp } from './warm.ts';
 
 function tree(): { root: Group; shown: Mesh; hidden: Mesh; inHidden: Mesh; free: Mesh } {
   const root = new Group();
@@ -61,5 +61,20 @@ describe('warmUp', () => {
     ).toThrow('lost');
     expect(t.hidden.visible).toBe(false);
     expect(t.shown.frustumCulled).toBe(true);
+  });
+});
+
+describe('gpuIdle', () => {
+  it('waits for the WebGPU queue and passes on a backend without one', async () => {
+    let done = (): void => {};
+    const queue = { onSubmittedWorkDone: () => new Promise<void>((r) => (done = r)) };
+    let idle = false;
+    const wait = gpuIdle({ backend: { device: { queue } } } as unknown as WebGPURenderer).then(() => (idle = true));
+    await Promise.resolve();
+    expect(idle).toBe(false);
+    done();
+    await wait;
+    expect(idle).toBe(true);
+    await gpuIdle({ backend: {} } as unknown as WebGPURenderer);
   });
 });

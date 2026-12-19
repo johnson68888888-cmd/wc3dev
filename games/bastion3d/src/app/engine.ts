@@ -1,6 +1,6 @@
 // Lazily loaded 3D WebGPU engine: mounts full battlefield HUD, warms pipelines, runs sim + render loop, sets __dbg.
 import { devSnap, perfHud } from '@wc3dev/devtools';
-import { runFrames, warmUp } from '@wc3dev/render';
+import { gpuIdle, runFrames, warmUp } from '@wc3dev/render';
 import { drawAwakening } from '../fx/awakening-view.ts';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from '../fx/bars.ts';
 import { stepFx } from '../fx/fx.ts';
@@ -121,9 +121,10 @@ function warmAll(): void {
 
 async function warmOnce(): Promise<void> {
   if (warmed || NO_DRAW) return;
-  await loadTick(90, '编译着色器…');
+  await loadTick(90, '编译着色器（更新后第一次约半分钟）…');
   await models;
   warmAll();
+  await gpuIdle(renderer);
 }
 
 function renderFrame(rdt: number, hs = 1): void {

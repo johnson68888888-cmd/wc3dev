@@ -64,6 +64,9 @@
    给用户看（`docs/rules/workflow.md`）。要真显卡，交给用户电脑上的远程会话做。
 2. **真机遗留**：G2 头部、胸部特写裁掉角尖（`e2e/shots.spec.ts` 的 `CLOSE`）；G6 预算测试只在 `BUDGET_LOG=1` 时
    打印管线数。G1、G3、G5 是当初程序化骑士的问题，骑士已换成 glb，真机截图确认不在了就删掉这一条。
+3. **第一次开局的着色器编译**：新 exe 第一次开局要在加载界面等约 35 秒（RX 9070 XT，WebView2），以后约 10 秒。
+   显卡进程逐个编译管线，可试 `createRenderPipelineAsync` 并行预编译；以前试过的 `compileAsync` 和没采用的原因见
+   `docs/notes/three.md`。
 
 ## 六、旧交接文档里的未做项（2026-12-19 从 `docs/HANDOFF.md` 移来，未复核）
 

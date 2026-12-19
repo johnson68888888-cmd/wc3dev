@@ -1,5 +1,5 @@
 // Pipeline warm-up: one frame with every object shown and unculled, so shaders compile behind the loading screen.
-import type { Object3D } from 'three/webgpu';
+import type { Object3D, WebGPURenderer } from 'three/webgpu';
 
 /** Whether `o` is drawn: it and every ancestor up to `root` are visible. */
 function shownIn(o: Object3D, root: Object3D): boolean {
@@ -36,4 +36,11 @@ export function warmUp(root: Object3D, draw: () => void): number {
     for (const o of culled) o.frustumCulled = true;
   }
   return hidden.length;
+}
+
+/** Resolves once the GPU has run everything submitted. The browser compiles a warm-up's shaders after its draw call
+ *  returns (18 s on a first launch): await this before leaving the loading screen, or the first seconds of play freeze.
+ *  Resolves at once on the WebGL backend. */
+export async function gpuIdle(renderer: WebGPURenderer): Promise<void> {
+  await (renderer.backend as { device?: GPUDevice }).device?.queue.onSubmittedWorkDone();
 }

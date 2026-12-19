@@ -44,6 +44,9 @@
   (polling `__ready` every 50 ms; rAF polling showed a false 37 %). But the boss page then hangs CI's headless-shell
   GPU process every time (frame loop stalls, browser needs SIGKILL), and a WebGPU-only precompile would be a path
   no test runs. Not adopted.
+- WebGPU compiles the pipelines of a draw in the GPU process after the draw call returns: await
+  `queue.onSubmittedWorkDone()` (`gpuIdle`) after `warmUp`, or the frames behind it freeze. On a cold shader cache
+  (first launch after an update, every fresh browser profile) that is 18 s for bastion3d.
 - Every lit render object's cache key holds the scene's light set (light ids, `castShadow`). Showing or hiding a
   light rebuilds each render object on its next draw: three releases the old pipeline and compiles a new one, so
   `_pipelines.caches.size` stays flat; count `renderer.backend.createRenderPipeline` calls to see it (e2e-utils).
