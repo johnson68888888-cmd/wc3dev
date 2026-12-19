@@ -11,7 +11,7 @@ const hasGPU = process.platform !== 'linux' || existsSync('/dev/dri/renderD128')
 /** A real GPU: always for PERF=1, and for local runs that have one unless SOFT_GL=1. */
 const gpu = !!process.env.PERF || (!process.env.CI && !process.env.SOFT_GL && hasGPU);
 
-const LONG = 'games/*/e2e/{ui-shots,ui-audit,hero-stats,save,sites}.spec.ts';
+const LONG = 'games/*/e2e/{ui-shots,ui-audit,hero-stats,save,sites,smoke,leak,lobby}.spec.ts';
 
 export default defineConfig({
   // the longest tests start first: started last, one of them alone keeps the run going

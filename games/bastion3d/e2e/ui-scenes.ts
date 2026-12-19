@@ -2,10 +2,8 @@
 // the shop and the wave warning, staged through __dbg on a running match.
 import type { Page } from '@playwright/test';
 import { nextFrames } from '../../../e2e-utils.ts';
+import { HUD } from '../src/data/view.ts';
 import { ev } from './view.ts';
-
-/** Longer than the HUD's redraw interval (HUD.refreshS): a fast GPU draws many frames between two redraws. */
-const HUD_REDRAW_MS = 400;
 
 /** Selects what `pick` (a JS expression of soldiers or buildings, run in the page) returns. */
 export const pickOnly = (page: Page, pick: string, buildings = false): Promise<void> =>
@@ -23,8 +21,8 @@ export async function select(page: Page, pick: string, buildings = false): Promi
   // rest the pointer on the minimap: no hover tip, no edge scroll
   const mini = await page.locator('#mini').boundingBox();
   if (mini) await page.mouse.move(mini.x + mini.width / 2, mini.y + mini.height / 2);
-  await page.waitForTimeout(HUD_REDRAW_MS);
-  await nextFrames(page, 6);
+  await ev(page, `__dbg.hudUpdate(${HUD.refreshS})`);
+  await nextFrames(page, 2);
 }
 
 /** The camp scene: a mixed company, the hero with gear and statuses, a tower manned by a ranger, a shop beside it.
@@ -54,10 +52,11 @@ export const camp = (page: Page): Promise<void> =>
       d.setSpeed(1); }`,
   );
 
-/** The camp scene after 4 s, paused. */
+/** Pause after four seconds of simulated time, even on a slow browser. */
 export async function stage(page: Page): Promise<void> {
   await camp(page);
-  await page.waitForTimeout(4000);
+  const until = await ev<number>(page, '__dbg.setSpeed(3); __dbg.G.time + 4');
+  await page.waitForFunction(`__dbg.G.time >= ${until}`, null, { timeout: 30_000 });
   await ev(page, '__dbg.setSpeed(0)');
 }
 

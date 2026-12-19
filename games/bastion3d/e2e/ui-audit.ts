@@ -110,18 +110,25 @@ const LOOK = [
   'opacity',
   'transform',
   'textDecorationLine',
-];
+].map((key) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
 /** A control that a redraw took away fails the test soon instead of using up its whole time. */
 const GONE = { timeout: 5000 };
-const look = (page: Page, i: number): Promise<string> =>
+/** Read all resting controls together, then just the hovered control after each mouse move. */
+const looks = (page: Page, indices: number[]) =>
   page.evaluate(
-    ([i, keys]) => {
-      const e = document.querySelector(`[data-audit="${i}"]`);
-      if (!e) return '';
-      const s = getComputedStyle(e);
-      return keys.map((k) => s.getPropertyValue(k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`))).join('|');
-    },
-    [i, LOOK] as const,
+    ([indices, keys]) =>
+      indices.map((i) => {
+        const e = document.querySelector<HTMLButtonElement>(`[data-audit="${i}"]`);
+        if (!e) throw new Error(`Control ${i} disappeared during hover audit`);
+        const disabled = e.disabled || e.getAttribute('aria-disabled') === 'true';
+        // Fields have system hover feedback and chosen options keep their chosen look.
+        const skip = e.matches(
+          '[aria-pressed="true"], [aria-selected="true"], .chosen, select, input:not([type=button])',
+        );
+        const s = getComputedStyle(e);
+        return { disabled, skip, look: keys.map((k) => s.getPropertyValue(k)).join('|') };
+      }),
+    [indices, LOOK] as const,
   );
 
 type Pt = { x: number; y: number };
@@ -147,32 +154,19 @@ async function disabledTip(page: Page, screen: string, c: Ctl, park: Pt, at: Pt)
 /** Each enabled control changes its look under the mouse; disabled controls show why in #tip. */
 export async function hovers(page: Page, screen: string, cs: readonly Ctl[]): Promise<void> {
   const park = { x: 2, y: (page.viewportSize()?.height ?? 800) / 2 };
+  await page.mouse.move(park.x, park.y);
+  const rest = await looks(page, [...cs.keys()]);
   for (const [i, c] of cs.entries()) {
-    const el = page.locator(`[data-audit="${i}"]`);
-    // fields and sliders show the system's own hover; chosen options keep their chosen look (style/chooser.css)
-    const mode = await el.evaluate(
-      (e) => {
-        const dis = (e as HTMLButtonElement).disabled || e.getAttribute('aria-disabled') === 'true';
-        if (dis) return 'disabled';
-        const skip =
-          e.matches('[aria-pressed="true"], [aria-selected="true"], .chosen') ||
-          e.tagName === 'SELECT' ||
-          (e.tagName === 'INPUT' && (e as HTMLInputElement).type !== 'button');
-        return skip ? 'skip' : 'enabled';
-      },
-      undefined,
-      GONE,
-    );
-    if (mode === 'skip') continue;
+    const before = rest[i];
     const at = { x: (c.box.l + c.box.r) / 2, y: (c.box.t + c.box.b) / 2 };
-    if (mode === 'disabled') {
+    if (before.disabled) {
       await disabledTip(page, screen, c, park, at);
       continue;
     }
-    await page.mouse.move(park.x, park.y);
-    const before = await look(page, i);
+    if (before.skip) continue;
     await page.mouse.move(at.x, at.y);
-    if ((await look(page, i)) !== before) continue;
+    if ((await looks(page, [i]))[0].look !== before.look) continue;
+    const el = page.locator(`[data-audit="${i}"]`);
     const over = await el.evaluate(
       (e, p) => {
         const top = document.elementFromPoint(p.x, p.y);
@@ -244,8 +238,9 @@ function checkGroup(screen: string, looks: readonly OptLook[], key: string): voi
 export async function choosers(page: Page, screen: string, root: string): Promise<void> {
   const sizes = await markChoosers(page, root);
   for (const g of sizes.keys()) {
-    const was = (await groupLooks(page, g)).find((l) => l.on)?.key;
-    const target = (await groupLooks(page, g)).findLast((l) => !l.on)?.key;
+    const looks = await groupLooks(page, g);
+    const was = looks.find((l) => l.on)?.key;
+    const target = looks.findLast((l) => !l.on)?.key;
     if (!target) continue;
     await page.locator(`[data-chooser="${target}"]`).click();
     await page.mouse.move(2, 400);

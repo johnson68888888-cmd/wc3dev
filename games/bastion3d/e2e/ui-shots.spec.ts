@@ -50,7 +50,7 @@ async function hover(page: Page, sel: string): Promise<void> {
   const v = page.viewportSize() ?? { width: 0, height: 0 };
   await page.mouse.move(v.width / 2, v.height * 0.8);
   await page.locator(sel).first().hover();
-  await page.waitForTimeout(700);
+  await expect(page.locator('#tip')).toBeVisible();
   await nextFrames(page, 4);
 }
 
