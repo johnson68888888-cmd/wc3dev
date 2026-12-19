@@ -135,8 +135,8 @@ const HPB_MAX = BAR.max;
 /** Added to a construction bar's fill (fills are 0..1, so anything past 1.5 marks it). */
 const BUILD_FILL = 2;
 const BAR_H = BAR.h;
-const hpAt = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX * 4), 4).setUsage(THREE.DynamicDrawUsage);
-const hpFill = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX), 1).setUsage(THREE.DynamicDrawUsage);
+const hpAt = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX * 4), 4);
+const hpFill = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX), 1);
 const uRight = uniform(new THREE.Vector3(1, 0, 0));
 const uUp = uniform(new THREE.Vector3(0, 1, 0));
 const uLow = uniform(new THREE.Vector3());

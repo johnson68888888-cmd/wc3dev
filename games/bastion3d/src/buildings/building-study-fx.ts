@@ -124,7 +124,7 @@ function basis() {
 function batch() {
   const geo = instancedGeo(new THREE.PlaneGeometry(1, 1));
   const channel = (key: string) => {
-    const a = new THREE.InstancedBufferAttribute(new Float32Array(4 * S.capacity), 4).setUsage(THREE.DynamicDrawUsage);
+    const a = new THREE.InstancedBufferAttribute(new Float32Array(4 * S.capacity), 4);
     geo.setAttribute(key, a);
     return a;
   };
@@ -140,7 +140,7 @@ function batch() {
   mesh.frustumCulled = false;
   geo.instanceCount = 0;
   scene.add(mesh);
-  return { geo, mesh, at, colour, path, right, up, forward, n: 0, dirty: false };
+  return { geo, mesh, at, colour, path, right, up, forward, n: 0, written: 0, dirty: false };
 }
 const lights = BUILDING_ASSETS ? batch() : null;
 
@@ -280,7 +280,9 @@ function showLights(b: ReturnType<typeof batch>, n: number, dirty: boolean) {
   b.geo.instanceCount = n;
   b.mesh.visible = n > 0;
   if (!dirty) return;
-  uploadFirst(b.at, 4 * n);
-  uploadFirst(b.colour, 4 * n);
-  uploadFirst(b.path, 4 * n);
+  // every row ever written: a longer list later may reuse the rows past n without changing them
+  b.written = Math.max(b.written, n);
+  uploadFirst(b.at, 4 * b.written);
+  uploadFirst(b.colour, 4 * b.written);
+  uploadFirst(b.path, 4 * b.written);
 }

@@ -23,7 +23,6 @@ const ROWS = V.max + RUNE_RULE.max;
 function colored(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.InstancedMesh {
   const im = new THREE.InstancedMesh(geo, mat, ROWS);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ROWS * 3).fill(1), 3);
-  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.frustumCulled = false;
   showInstances(im, 0);
   scene.add(im);

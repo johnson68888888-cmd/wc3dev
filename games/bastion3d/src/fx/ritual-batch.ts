@@ -28,7 +28,7 @@ class Batch {
   private readonly data: T.InstancedBufferAttribute;
   private count = 0;
   constructor(name: string, g: T.BufferGeometry, material: (input: FxIn) => T.Material, n: number, order: number) {
-    this.data = new T.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(T.DynamicDrawUsage);
+    this.data = new T.InstancedBufferAttribute(new Float32Array(n * 2), 2);
     const own = g.clone().setAttribute('aRite', this.data);
     let mat = made.get(material);
     if (!mat) {

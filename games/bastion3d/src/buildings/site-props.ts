@@ -34,7 +34,6 @@ export function gateFlags(): ModelPart[] {
     ),
   );
   const pos = flags.getAttribute('position') as THREE.BufferAttribute;
-  pos.setUsage(THREE.DynamicDrawUsage);
   const rest = pos.clone();
   let last = -1;
   flutter = (time) => {

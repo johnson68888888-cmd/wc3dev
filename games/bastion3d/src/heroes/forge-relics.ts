@@ -15,7 +15,6 @@ function ornament(key: string, emissive: number) {
   mesh.name = key;
   mesh.frustumCulled = false;
   mesh.receiveShadow = true;
-  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   showInstances(mesh, 0);
   scene.add(mesh);
   return { mesh, count: 0 };

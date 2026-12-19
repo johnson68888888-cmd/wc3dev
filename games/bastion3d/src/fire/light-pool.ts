@@ -18,7 +18,6 @@ const ROWS = FLAMES.max + TORCH.max;
 const uLight = uniform(0);
 /** Per row: centre x, z, radius, strength. */
 const aPool = new THREE.InstancedBufferAttribute(new Float32Array(ROWS * 4), 4);
-aPool.setUsage(THREE.DynamicDrawUsage);
 
 function poolMat(): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });

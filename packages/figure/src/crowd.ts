@@ -71,7 +71,6 @@ export class Crowd {
     // one interleaved buffer for all 4 vec4 instance attributes: 6 total vertex buffers (WebGPU limit = 8), 1 upload
     this.data = new Float32Array(max * STRIDE);
     this.buf = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1);
-    this.buf.setUsage(THREE.DynamicDrawUsage);
     attachInterleaved(this.geo, this.buf);
     this.mesh = crowdMesh(this.group, this.geo, mat, shadow);
     this.max = max;

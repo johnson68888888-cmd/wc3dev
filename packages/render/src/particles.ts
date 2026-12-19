@@ -1,5 +1,5 @@
 // CPU-stepped particle pools drawn as instanced camera-facing sprites (soft discs); no per-frame allocation.
-import { instancedDynamicBufferAttribute, length, uniform, uv, vec4 } from 'three/tsl';
+import { instancedBufferAttribute, length, uniform, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { uploadFirst } from './instance.ts';
 import { sstep } from './math.ts';
@@ -58,10 +58,10 @@ export const CALM: WindVel = { x: 0, z: 0 };
 export function makePoints(n: number, color: THREE.Color, blending: THREE.Blending): Points {
   const xyzs = new Float32Array(n * 4);
   const alpha = new Float32Array(n);
-  const a1 = new THREE.InstancedBufferAttribute(xyzs, 4).setUsage(THREE.DynamicDrawUsage);
-  const a2 = new THREE.InstancedBufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage);
-  const p = instancedDynamicBufferAttribute<'vec4'>(a1, 'vec4');
-  const al = instancedDynamicBufferAttribute<'float'>(a2, 'float');
+  const a1 = new THREE.InstancedBufferAttribute(xyzs, 4);
+  const a2 = new THREE.InstancedBufferAttribute(alpha, 1);
+  const p = instancedBufferAttribute<'vec4'>(a1, 'vec4');
+  const al = instancedBufferAttribute<'float'>(a2, 'float');
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending });
   m.positionNode = p.xyz;
   m.scaleNode = p.w;

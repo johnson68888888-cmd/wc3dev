@@ -21,8 +21,8 @@ const bands = [
 ] as const;
 const n = bands.length;
 const capacity = limit * (steps + 1) * n;
-const xyz = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage);
-const rgba = new THREE.BufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage);
+const xyz = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3);
+const rgba = new THREE.BufferAttribute(new Float32Array(capacity * 4), 4);
 const geometry = new THREE.BufferGeometry();
 geometry.setAttribute('position', xyz);
 // Keep the shared stroke pipeline's layout. These ribbons have no joint influences.

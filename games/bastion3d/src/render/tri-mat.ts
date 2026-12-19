@@ -13,6 +13,7 @@ import {
   normalWorldGeometry,
   positionWorld,
   pow,
+  renderGroup,
   texture,
   uniform,
   uniformArray,
@@ -55,7 +56,7 @@ function axisNormal(t: V4, nstr: F, wn2: THREE.Node<'vec2'>, wz: F): V3 {
 
 /**
  * Per-layer numbers as uniform arrays: (scale, rough0, rough1, nstr), (tint, ao), (glow, metal), texture layer, day
- * glow.
+ * glow. Uploaded once per render (renderGroup): an array in the default group is sent again for every object.
  */
 function layerParams(
   layers: readonly TriLayer[],
@@ -67,7 +68,7 @@ function layerParams(
   const t = layers.map((l, i) => l.tex ?? i);
   const d = layers.map((l) => l.dayGlow ?? 1);
   const at = <T extends 'vec4' | 'float'>(v: (T extends 'vec4' ? THREE.Vector4 : number)[], type: T) =>
-    uniformArray<T>(v, type).element(li);
+    uniformArray<T>(v, type).setGroup(renderGroup).element(li);
   return [at(a, 'vec4'), at(b, 'vec4'), at(c, 'vec4'), at(t, 'float').toInt(), at(d, 'float')];
 }
 
