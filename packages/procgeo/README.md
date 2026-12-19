@@ -8,6 +8,7 @@ points / rotations are `Vec3 = readonly [x, y, z]`, scales `number | Vec3`.
   and end the tube inside another part); `closed`: a seamless loop (don't repeat the first point).
 - `deform(geo, fn(v))` moves every vertex in place + smooth normals; `blobGeo(fn, w, h)` deformed sphere;
   `lumpy(sx, sy, sz, amt, freq, seed)` ready-made deform.
+- `stakeGeo(h, r, seed, tip?)` sharpened stake, base at y = 0 (palisades).
 - `roughBox(w, h, d, amt, seg, seed)` noisy box; `prismGeo(w, h, d, over)` solid gable prism;
   `beamGeo(a, b, w, h, amt)` box stretched between two points;
   `ragGeo(r0, r1, h, {jag, open, sz, flare, folds, foldAmp, seed})` two-sided hanging shell (skirts, coat tails, torn

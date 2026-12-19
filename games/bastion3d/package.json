@@ -12,7 +12,6 @@
   "dependencies": {
     "@wc3dev/core": "*",
     "@wc3dev/procgeo": "*",
-    "@wc3dev/kit": "*",
     "@wc3dev/figure": "*",
     "@wc3dev/rts": "*",
     "@wc3dev/devtools": "*",

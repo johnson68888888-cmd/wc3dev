@@ -1,10 +1,10 @@
-// Building shapes: rough boxes, gable prisms, beams between two points, hanging rag shells.
+// Building shapes: rough boxes, gable prisms, beams between two points, hanging rag shells, sharpened stakes.
 import { lerp, noise3, rng, TAU } from '@wc3dev/core';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import { deform } from './blob.ts';
 import { gridIndex, smoothGeo } from './grid-mesh.ts';
-import { twoSided } from './mesh-ops.ts';
+import { merge, twoSided, xf } from './mesh-ops.ts';
 import type { Vec3 } from './types.ts';
 
 /** Box with noisy, slightly irregular vertices (stone blocks, planks). */
@@ -108,4 +108,13 @@ function ragPositions(
     }
   }
   return pos;
+}
+
+/** Sharpened stake geometry (palisades), base at y = 0; seed turns it around y. */
+export function stakeGeo(h: number, r: number, seed: number, tip = 0.35): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(r * 0.9, r, h, 7, 2);
+  g.translate(0, h / 2, 0);
+  const t = new THREE.ConeGeometry(r * 0.9, tip, 7);
+  t.translate(0, h + tip / 2, 0);
+  return merge([xf(g, [0, 0, 0], [0, seed, 0]), xf(t, [0, 0, 0], [0, seed, 0])]);
 }

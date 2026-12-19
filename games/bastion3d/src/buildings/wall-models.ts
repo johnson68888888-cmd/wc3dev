@@ -2,8 +2,7 @@
 // upgrade, else only touched walls are rewritten, added or dropped.
 
 import { rng } from '@wc3dev/core';
-import { stakeGeo } from '@wc3dev/kit';
-import { beamGeo, merge, roughBox, xf } from '@wc3dev/procgeo';
+import { beamGeo, merge, roughBox, stakeGeo, xf } from '@wc3dev/procgeo';
 import { ModelInstances, type ModelSlot, SHADOW_LAYER, setInstance, showInstances, uploadItem } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { M } from '../render/materials.ts';

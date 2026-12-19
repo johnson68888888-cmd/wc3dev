@@ -1,7 +1,20 @@
 // Shape builders and mesh ops: sizes, placement, seams, two-sided shells, transformed copies, merging.
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { beamGeo, blobGeo, deform, lumpy, merge, prismGeo, ragGeo, roughBox, triCount, twoSided, xf } from './index.ts';
+import {
+  beamGeo,
+  blobGeo,
+  deform,
+  lumpy,
+  merge,
+  prismGeo,
+  ragGeo,
+  roughBox,
+  stakeGeo,
+  triCount,
+  twoSided,
+  xf,
+} from './index.ts';
 
 const box = (g: THREE.BufferGeometry): THREE.Box3 => {
   g.computeBoundingBox();
@@ -100,5 +113,13 @@ describe('mesh ops', () => {
     const g = merge([new THREE.BoxGeometry(), new THREE.BoxGeometry().toNonIndexed()]);
     expect(triCount(g)).toBe(24);
     expect(g.getAttribute('uv')).toBeUndefined();
+  });
+});
+
+describe('stakeGeo', () => {
+  it('stands on y = 0 and ends in a tip', () => {
+    const b = box(stakeGeo(1.6, 0.12, 0, 0.35));
+    expect(b.min.y).toBeCloseTo(0);
+    expect(b.max.y).toBeCloseTo(1.95);
   });
 });
