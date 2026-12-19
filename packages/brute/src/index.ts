@@ -1,7 +1,3 @@
-// @wc3dev/brute: the procedural 尸王 boss (model, materials, poses, rig) used by bastion3d.
-export { trophySkull } from './body.ts';
+// @wc3dev/brute: the 尸王 boss's shared surface materials and breath particle pool (the model is a GLB in the game).
 export { BREATH_POOL } from './data/breath.ts';
-export { BRUTE_SURF } from './data/mats.ts';
 export { type BruteMats, bruteMats } from './mats.ts';
-export { B_STRIDE } from './poses.ts';
-export { type BossEvents, type BruteAct, BruteRig, type BruteRigOpts } from './rig.ts';

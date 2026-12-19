@@ -165,7 +165,7 @@ Availability checked in `node_modules/three` (0.187.0). "In use" = found in the 
 | Fog / atmosphere | FogExp2 → done: height fog (`fog.ts`, `stage.ts`) | Height fog (TSL `scene.fogNode`: density × height falloff, moon in-scatter tint) pools mist in valleys and over water and blends the horizon into the sky: ALU only, no draws. Godrays: a full-screen march, later. |
 | LOD | forest and crowds have LODs (crowds 3: near ≤ 34 m, far ≤ 70 m, distant) | The phone horde sits at 2.83 M of 3 M tris. A 4th crowd LOD (≈ 150–200 tris) beyond ≈ 110 m frees ≈ 0.5–1 M tris (est.) for quality elsewhere. Animated impostors: much more work (bake per variant × gait frames), later. |
 | Terrain detail | 1 m grid inside, splat 1024² (≈ 0.53 m/texel), 12 sampled textures | Parallax / POM: over the texture budget and per-pixel cost on the full-screen ground. Detail comes cheaper from AO + IBL. |
-| Procedural model detail | brute `seg(n)` at build (BOSS_DETAIL 0.5), figure LOD 0/1/2 | Desktop has tris headroom: the boss at detail 0.75 on DETAIL 0 costs ≈ 60k tris per pass (est.), only while shown. Needs a rebuild per detail change; low value now. |
+| Procedural model detail | figure LOD 0/1/2 (the boss is a GLB now) | Low value now: imported models carry their own LOD. |
 | Particles / VFX | CPU-stepped sprite pools, 1 draw each; weather on the GPU from `instanceIndex` | Already 1 draw per pool. GPU compute particles only pay off at tens of thousands of live sprites. |
 | Lights | 7 point lights in every lit fragment | Flashes could become emissive + bloom + a ground light-splat decal, freeing 3 lights from every pixel. Measure on a GPU first. |
 

@@ -28,10 +28,6 @@ Rig parts (`PART`): 0 torso (pelvis below the waist pivot leans less), 1 head, 2
   `weapon('crossbow'|'rifle'|'club', {ornate, glow})` at `J.hand(-1)` (`WEAPON_ANCHOR`).
 - Joints: `figureGeo(fn, { blend: true })` gives joint vertices a second part (`aPart2`) so they bend as one skin and
   skirts follow the thighs; `figureRig(build)` rescales bones, chest, hands, pauldrons (`FigureBuild`) with its `piv`.
-- Plate kit `armorKit` (bevelled layered shells painted by a `KitLook`; `CuirassKit`, `PauldronKit`, `HelmKit`,
-  `SwordKit`, `Paint3`): `chestPlate`, `neckGuard`, `skullBelt`, `skull`, `thighLames`, `tabard`, `spikedPauldron`,
-  `rerebrace`, `vambrace`, `cuisse`, `kneeCop`, `greave`, `sabaton`, `greatHelm`, `greatsword`, `plate`, `boneSpike`,
-  `horn`; `shellGeo(ShellOpts)` -> `Shell` (profile × azimuth patch, outline, ridge, bump, bevelled rim, `lite`).
 - FK for pose tests (matches `crowdPosition`): `evalPosePoint(zeroPose(angles), FIG_PIV, part, p)`, `evalBlendedPoint`,
   `armClash` (m an upper arm sinks into the chest); `previewFigure(geo, piv, pose, view)`: CPU RGBA (`npm run shots`).
 

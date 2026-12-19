@@ -41,9 +41,6 @@ export const ZOMBIE_VIEW = {
  *  `fat` m/s. The sim removes them later (ZOMBIE.corpseT). */
 export const CORPSE_SINK = { after: 2.4, crowd: 0.6, fat: 0.3 } as const;
 
-/** Boss model segment detail (`BruteRig` detail): seen from RTS distance, a quarter of the full-detail triangles. */
-export const BOSS_DETAIL = 0.5;
-
 /** Bloom strength, radius, threshold: softer than the render default so rune glyphs and eyes glow without haze. */
 export const BLOOM = [0.34, 0.42, 1.0] as const satisfies readonly [number, number, number];
 

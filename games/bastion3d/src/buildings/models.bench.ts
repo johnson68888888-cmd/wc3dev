@@ -1,13 +1,10 @@
-// Model build cost at load (open to playable <= 3 s): zombie crowd LODs, hero, guard, boss and building geometry
+// Model build cost at load (open to playable <= 3 s): zombie crowd LODs and building geometry
 // built in Node (three geometry only), with a vertex checksum so an optimisation can't change the output.
 // Run: npm run bench -- models.bench.
-import { BruteRig, bruteMats } from '@wc3dev/brute';
 import { machineScale } from '@wc3dev/devtools/bench';
 import { Kit } from '@wc3dev/kit';
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { BOSS_DETAIL } from '../data/view.ts';
-import { GU } from '../render/uniforms.ts';
 import { MODELS } from './building-recipes.ts';
 
 /** Budget for all models together (median of RUNS), ms, before machineScale. */
@@ -49,17 +46,6 @@ const crowd: Build = async () => {
   const m = (await import(`../zombies/crowd-models.ts?r=${rep}`)) as { ZGEO: Record<string, THREE.BufferGeometry>[][] };
   return m.ZGEO.flatMap((vs) => vs.flatMap((v) => Object.values(v)));
 };
-const boss: Build = async () => {
-  const rig = new BruteRig(
-    { step() {}, breath() {} },
-    { mats: bruteMats(GU), uTime: GU.uTime, uRage: GU.uRage, detail: BOSS_DETAIL },
-  );
-  const out: THREE.BufferGeometry[] = [];
-  rig.root.traverse((o) => {
-    if (o instanceof THREE.Mesh) out.push(o.geometry);
-  });
-  return out;
-};
 const palette = new Proxy({} as Record<string, THREE.Material>, {
   has: () => true,
   get: (cache, k: string) => (cache[k] ??= new THREE.MeshBasicMaterial()),
@@ -73,14 +59,12 @@ const buildings: Build = async () =>
 
 const BUILDS: Record<string, Build> = {
   crowd,
-  boss,
   buildings,
 };
 /** Output of the unoptimised build (vertex totals and checksums); an optimisation must keep them. Includes the
  * first pack's extra zombie variants, gate and frost tower. Sums use the stable CI Node runtime. */
 const EXPECT: Record<string, Built> = {
   crowd: { verts: 67952, sum: 973118677 },
-  boss: { verts: 37622, sum: 2467578898 },
   buildings: { verts: 129038, sum: 2838254601 },
 };
 
