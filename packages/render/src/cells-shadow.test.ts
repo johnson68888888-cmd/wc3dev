@@ -1,4 +1,5 @@
-// Shadow casters: cells culled finer than their levels switch, and the frustum of everything that can shade the view.
+// Cells and squares of other sizes: shadow casters culled finer than their levels switch, the frustum of everything
+// that can shade the view, and far cells drawn together.
 import {
   Box3,
   BoxGeometry,
@@ -32,6 +33,34 @@ it('culls small cells on their own while whole squares switch level together', (
   expect(shown(-1000)).toEqual([false, true, false, true]);
   // a camera at 1 m looking down sees only the first cell
   expect(shown(1, [lookingDown(1)])).toEqual([true, false, false, false]);
+});
+
+it('draws far neighbours as one mesh, only while all of them in view are at the last level', () => {
+  const levels = [
+    { parts, until: 30 },
+    { parts, until: Number.POSITIVE_INFINITY, share: 0.5 },
+  ];
+  const m = [1, 2, 3, 4, 11, 12, 13, 14, 95].map(at);
+  const c = new InstanceCells(levels, m, null, { size: 10, farSize: 40 });
+  // instances per visible mesh
+  const drawn = (x: number, frusta?: Frustum[], maxLevel?: number): number[] => {
+    c.update({ x, y: 0, z: 0 }, 1, frusta, maxLevel);
+    return (c.group.children as InstancedMesh[]).filter((k) => k.visible).map((k) => k.count);
+  };
+  // near: both cells in full, the lone one at 95 m at its last level (half an instance rounds to 1)
+  expect(drawn(1)).toEqual([4, 4, 1]);
+  // one near, one far cell: nothing merged
+  expect(drawn(-25)).toEqual([4, 2, 1]);
+  expect(drawn(-1000)).toEqual([4, 1]);
+  expect(drawn(-1000, undefined, 0)).toEqual([4, 4, 1]);
+  expect(drawn(-1000, [lookingDown(200)])).toEqual([]);
+  // the merged half is half of each cell
+  drawn(-1000);
+  const far = (c.group.children as InstancedMesh[]).find((k) => k.visible) as InstancedMesh;
+  const xs = [0, 1, 2, 3].map((i) => far.instanceMatrix.array[i * 16 + 12]);
+  expect(xs.sort((a, b) => a - b)).toEqual([1, 2, 11, 12]);
+  c.setThin(0.5);
+  expect(far.count).toBe(2);
 });
 
 function lookingDown(x: number): Frustum {

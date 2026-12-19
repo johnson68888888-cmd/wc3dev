@@ -1,24 +1,29 @@
 // Instances split into spatial cells: each cell is frustum-culled on its own (main and shadow passes) and picks a LOD.
 import {
-  type Box3,
+  Box3,
   type BufferGeometry,
   type Color,
   type Frustum,
   Group,
-  InstancedBufferAttribute,
+  type InstancedBufferAttribute,
   InstancedMesh,
   type Material,
   type Matrix4,
   Sphere,
 } from 'three/webgpu';
 import {
+  type Cell,
   type CellRect,
   cellGeometry,
   cellRect,
   fill,
   groupCells,
+  instanceAttributes,
   instancesBox,
   partsBox,
+  type Square,
+  showSquare,
+  spread,
   variantIds,
 } from './cell-instances.ts';
 
@@ -46,6 +51,9 @@ export interface CellOpts {
   /** Levels are picked for whole squares of this edge, m (default `size`): a finer `size` then culls more without
    *  changing which instances switch level together. */
   levelSize?: number;
+  /** Edge of the squares drawn as one mesh per part while every cell of theirs in view is at the last level, m: the
+   *  same instances in far fewer draw calls. Omitted: cells are always drawn on their own. */
+  farSize?: number;
   receiveShadow?: boolean;
   /** Put every mesh on this layer only. SHADOW_LAYER + a castShadow level = coarse shadow-only casters (on their
    *  own, usually larger grid), so the shadow pass never draws the detailed level. */
@@ -55,9 +63,6 @@ export interface CellOpts {
   /** Extra per-instance vertex attributes for custom materials: `data` holds `size` numbers per instance id. */
   attributes?: Readonly<Record<string, { size: number; data: ArrayLike<number> }>>;
 }
-
-/** Meshes of the hidden state (shown = -1); shared so update() allocates nothing. */
-const NONE: readonly InstancedMesh[] = [];
 
 /** Layer seen only by shadow cameras that enable it (main cameras see layer 0). */
 export const SHADOW_LAYER = 1;
@@ -76,20 +81,10 @@ export interface Eye {
   z: number;
 }
 
-interface Cell {
-  /** World bounds of every part of every instance (tighter than three's per-mesh bounding sphere). */
-  box: Box3;
-  /** The eye's distance to it picks the level. */
-  rect: CellRect;
-  /** Meshes per level. */
-  meshes: InstancedMesh[][];
-  /** Shown level, -1 = hidden (outside the frustum). */
-  shown: number;
-}
-
 export class InstanceCells {
   readonly group = new Group();
   private readonly cells: Cell[] = [];
+  private readonly squares: Square[] = [];
 
   private readonly levels: readonly CellLevel[];
   private thin = 1;
@@ -111,14 +106,38 @@ export class InstanceCells {
     this.levels = levels;
     const part = partsBox(levels);
     const all = Array.from(matrices.keys());
-    for (const square of groupCells(all, matrices, o.levelSize ?? o.size)) {
-      const whole = instancesBox(part, square, matrices);
-      const rect = cellRect(square, matrices, whole);
-      for (const ids of o.levelSize ? groupCells(square, matrices, o.size) : [square]) {
-        const box = ids === square ? whole : instancesBox(part, ids, matrices);
-        this.cells.push({ box, rect, meshes: this.build(ids, box, matrices, colors, o), shown: 0 });
-      }
+    const cell = (ids: readonly number[], square: readonly number[] = ids): Cell => {
+      const box = instancesBox(part, ids, matrices);
+      const rect = cellRect(square, matrices, square === ids ? box : instancesBox(part, square, matrices));
+      return { box, rect, meshes: this.build(ids, box, matrices, colors, o, 0), shown: 0, want: 0 };
+    };
+    const split = (square: number[]): number[][] => (o.levelSize ? groupCells(square, matrices, o.size) : [square]);
+    for (const wide of o.farSize ? groupCells(all, matrices, o.farSize) : [all]) {
+      const groups: number[][] = [];
+      const cells: Cell[] = [];
+      for (const square of groupCells(wide, matrices, o.levelSize ?? o.size))
+        for (const ids of split(square)) {
+          groups.push(ids);
+          cells.push(cell(ids, square));
+        }
+      const box = cells.reduce((sum, c) => sum.union(c.box), new Box3());
+      const far = o.farSize && cells.length > 1 ? this.farMeshes(groups, box, matrices, colors, o) : null;
+      this.squares.push({ box, cells, far, farShown: false });
+      this.cells.push(...cells);
     }
+  }
+
+  /** One mesh per part of the last level for all `groups`, hidden. */
+  private farMeshes(
+    groups: readonly (readonly number[])[],
+    box: Box3,
+    matrices: readonly Matrix4[],
+    colors: readonly Color[] | null,
+    o: CellOpts,
+  ): InstancedMesh[] {
+    const meshes = this.build(spread(groups), box, matrices, colors, o, this.levels.length - 1).flat();
+    for (const m of meshes) m.visible = false;
+    return meshes;
   }
 
   /** Number of cells (draw calls per part per visible cell). */
@@ -136,13 +155,11 @@ export class InstanceCells {
   update(eye: Eye, lod = 1, frusta = ANYWHERE, maxLevel = this.levels.length - 1): void {
     if (this.unchanged(eye, lod, frusta) && maxLevel === this.lastLimit) return;
     this.lastLimit = maxLevel;
-    for (const c of this.cells) {
-      let lv = -1;
-      if (inAll(frusta, c.box)) lv = Math.min(maxLevel, this.level(c.rect, eye, lod));
-      if (lv === c.shown) continue;
-      for (const m of c.meshes[c.shown] ?? NONE) m.visible = false;
-      for (const m of c.meshes[lv] ?? NONE) m.visible = true;
-      c.shown = lv;
+    for (const q of this.squares) {
+      const inView = q.far === null || inAll(frusta, q.box);
+      for (const c of q.cells)
+        c.want = inView && inAll(frusta, c.box) ? Math.min(maxLevel, this.level(c.rect, eye, lod)) : -1;
+      showSquare(q, this.levels.length - 1);
     }
   }
 
@@ -179,6 +196,7 @@ export class InstanceCells {
   setThin(t: number): void {
     this.thin = t;
     for (const c of this.cells) for (let k = 0; k < c.meshes.length; k++) this.apply(c.meshes[k], k);
+    for (const q of this.squares) if (q.far) this.apply(q.far, this.levels.length - 1);
   }
 
   /** Takes the cells out of the scene and frees their instance buffers and per-cell geometries; the parts' shared
@@ -188,6 +206,7 @@ export class InstanceCells {
     for (const m of this.group.children as InstancedMesh[]) m.dispose();
     this.group.clear();
     this.cells.length = 0;
+    this.squares.length = 0;
     for (const a of this.extra) a.dispose();
     this.extra.length = 0;
     for (const g of this.geos) g.dispose();
@@ -208,13 +227,14 @@ export class InstanceCells {
     return lv;
   }
 
-  /** The cell's meshes per level, the first level shown. */
+  /** The cell's meshes per level (none below level `from`), level 0 shown. */
   private build(
     ids: readonly number[],
     box: Box3,
     matrices: readonly Matrix4[],
     colors: readonly Color[] | null,
     o: CellOpts,
+    from: number,
   ): InstancedMesh[][] {
     const sphere = box.getBoundingSphere(new Sphere());
     const extra = o.attributes ? this.attributesOf(ids, o.attributes) : null;
@@ -243,7 +263,7 @@ export class InstanceCells {
       this.group.add(im);
       return [im];
     };
-    const meshes = this.levels.map((lv, k) => lv.parts.flatMap((p) => mesh(p, lv, k === 0)));
+    const meshes = this.levels.map((lv, k) => (k < from ? [] : lv.parts.flatMap((p) => mesh(p, lv, k === 0))));
     for (let k = 0; k < meshes.length; k++) this.apply(meshes[k], k);
     return meshes;
   }
@@ -257,17 +277,8 @@ export class InstanceCells {
     ids: readonly number[],
     attrs: NonNullable<CellOpts['attributes']>,
   ): Record<string, InstancedBufferAttribute> {
-    const out: Record<string, InstancedBufferAttribute> = {};
-    for (const [name, { size, data }] of Object.entries(attrs)) {
-      const a = new InstancedBufferAttribute(new Float32Array(ids.length * size), size);
-      const dst = a.array;
-      for (let i = 0; i < ids.length; i++) {
-        const src = ids[i] * size;
-        for (let k = 0; k < size; k++) dst[i * size + k] = data[src + k];
-      }
-      out[name] = a;
-      this.extra.push(a);
-    }
+    const out = instanceAttributes(ids, attrs);
+    this.extra.push(...Object.values(out));
     return out;
   }
 }

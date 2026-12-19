@@ -35,6 +35,6 @@ pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, f
 autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, levels? }) → { quality, frame(ms),
   pin, pinStep }: adaptive scale + detail; pin(null) resumes; pinStep({ ratio, detail }): best step that cheap
 new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow?, share? }[], matrices, colors, opts)
-  // opts { size, layer?, variants?, attributes? }; .update(eye, lod?, frustum?) per frame: LOD + cell culling
+  // opts { size, levelSize?, farSize?, layer?, variants?, attributes? }; .update(eye, lod?, frusta?): LOD, culling
   // variants[i]-only parts; share: prefix (.setThin); SHADOW_LAYER+castShadow: shadow-only; hideInstance/showInstance
 ```

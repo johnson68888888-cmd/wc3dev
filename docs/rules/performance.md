@@ -58,6 +58,8 @@ sieging the camp within budget; `smoke.spec.ts`).
 - Cull shadow casters twice: against the shadow box and against `casterFrustum` (what can shade the view), in cells of
   ~27 m. The forest in 80 m cells, culled by the box alone, cost 0.8 of 3.8 ms a frame. `levelSize` keeps detail levels
   switching in their old squares, so finer culling does not change the picture.
+- A draw call costs script time, not GPU time: ~40 µs each at a 4x slower CPU. Far cells draw together in `farSize`
+  squares of `InstanceCells`; judge such work with `npm run gpu-perf -- --uncapped --slow-cpu 4`, a fast CPU hides it.
 - Every other light (directional, spot, hemisphere, shadowed) stays in the scene, dimmed to 0 when free: adding,
   removing, showing or hiding one recompiles every lit material.
 - Repeated objects: InstancedMesh / BatchedMesh. Merge static geometry. Share materials from the material library;
@@ -67,6 +69,8 @@ sieging the camp within budget; `smoke.spec.ts`).
   uploads only the first n (`uploadFirst` for other instanced attributes); no scratch Object3D + `setMatrixAt`.
   It hides the mesh at n = 0: three still issues a draw (and shadow draw) for `count = 0`, so start empty meshes with
   `showInstances(mesh, 0)`, not `mesh.count = 0`.
+- Never `setUsage(DynamicDrawUsage)`: three then uploads the whole attribute in every frame it is drawn, changed or not.
+  Give constant `uniformArray` tables `.setGroup(renderGroup)`: in the default group they are sent again per object.
 - Pools of short-lived items (particles, debris, shock rings) keep live rows packed at the front (a dead row takes
   the last one) and draw / upload only those; slots written now and then (decals, a moved building) upload one item
   each (`uploadItem`), not the whole buffer.

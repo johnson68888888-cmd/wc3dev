@@ -36,6 +36,8 @@ export const FOG_LIGHT = { none: 1, dim: 0.5, dark: 0.04 } as const;
 export const FOREST_CELLS = {
   /** Cell edge, m: each cell is culled on its own in the main and shadow passes. */
   cell: 26,
+  /** Cells beyond farthestAt are drawn together in squares of this edge, m (a multiple of `cell`). */
+  farCell: 104,
   /** Cell edge for the coarse shadow-only casters, m: small, as trees whose shadow misses the view fill the shadow map
    *  for nothing (opening view: 80 m 3.8 ms a frame, 27 m 2.9 ms; 16 m no faster, more draws). */
   shadowCell: 80 / 3,
@@ -113,6 +115,8 @@ export const GRASS = {
   trample: [0.25, 0.55],
   /** Cell edge, m: each cell is culled on its own. */
   cell: 40,
+  /** Cells at the last level are drawn together in squares of this edge, m (a multiple of `cell`). */
+  farCell: 120,
   /** Per cell, by eye distance to it: tufts drawn (share of the cell's tufts) until the distance, m. */
   levels: [
     { until: 43, share: 1, strips: 7 },

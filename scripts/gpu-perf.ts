@@ -1,8 +1,10 @@
 // Frame cost of the bastion3d siege (≈ 3000 zombies) at every quality step, read from the #perf HUD on the real GPU.
 // Usage: npm run gpu-perf [-- --hash '#perf' | '#webgl#perf'] [--zombies 3000 (0: opening view only)] [--secs 6]
 //   [--dist <camera m>] [--steps 0,5] [--off shadow,lights] [--series 30] [--page <build>]
-//   [--uncapped]   (needs a build)
+//   [--uncapped] [--slow-cpu 4]   (needs a build)
 // --uncapped: frames do not wait for the display, so frame ms is what a frame costs (CPU + GPU) instead of 16.7.
+// --slow-cpu N: the page's CPU runs N x slower, so with --uncapped frame ms shows script cost (draw calls) that a fast
+// CPU hides behind the GPU.
 // Single runs of the cpu render column differ by up to 1 ms on the same build: compare two builds with `--page`,
 // alternating, three runs each.
 // --series N: instead of the table, print the frame ms of each second for N s after the siege starts (growth over time;
@@ -30,6 +32,7 @@ const { values: o } = parseArgs({
     series: { type: 'string', default: '0' },
     page: { type: 'string', default: 'dist/bastion3d.html' },
     uncapped: { type: 'boolean', default: false },
+    'slow-cpu': { type: 'string', default: '1' },
   },
 });
 
@@ -101,6 +104,8 @@ await page.evaluate((off) => {
     if (off.includes('lights') && l.isPointLight) l.visible = false;
   });
 }, o.off.split(','));
+const cdp = await page.context().newCDPSession(page);
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(o['slow-cpu']) });
 // A stale launcher sample can survive map setup and pipeline warmup for several seconds.
 await page.evaluate(
   () =>

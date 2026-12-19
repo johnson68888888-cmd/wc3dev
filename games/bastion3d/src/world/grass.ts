@@ -169,6 +169,7 @@ export function grassBuild(seed: number): void {
   cells = new InstanceCells(levels, at, null, {
     variants,
     size: GRASS.cell,
+    farSize: GRASS.farCell,
     receiveShadow: true,
     attributes: {
       kind: { size: 1, data: species },

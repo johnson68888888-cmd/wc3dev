@@ -3,7 +3,7 @@ import {
   Box3,
   BufferGeometry,
   type Color,
-  type InstancedBufferAttribute,
+  InstancedBufferAttribute,
   type InstancedMesh,
   type Matrix4,
   Vector3,
@@ -26,6 +26,24 @@ export function fill(
 export function variantIds(ids: readonly number[], variants: readonly number[] | undefined, variant: number): number[] {
   const out: number[] = [];
   for (let i = 0; i < ids.length; i++) if (variants?.[ids[i]] === variant) out.push(ids[i]);
+  return out;
+}
+
+/** The `attrs` values of `ids`, one attribute each. */
+export function instanceAttributes(
+  ids: readonly number[],
+  attrs: Readonly<Record<string, { size: number; data: ArrayLike<number> }>>,
+): Record<string, InstancedBufferAttribute> {
+  const out: Record<string, InstancedBufferAttribute> = {};
+  for (const [name, { size, data }] of Object.entries(attrs)) {
+    const a = new InstancedBufferAttribute(new Float32Array(ids.length * size), size);
+    const dst = a.array;
+    for (let i = 0; i < ids.length; i++) {
+      const src = ids[i] * size;
+      for (let k = 0; k < size; k++) dst[i * size + k] = data[src + k];
+    }
+    out[name] = a;
+  }
   return out;
 }
 
@@ -52,6 +70,12 @@ export function groupCells(ids: readonly number[], matrices: readonly Matrix4[],
     else groups.set(key, [i]);
   }
   return [...groups.values()];
+}
+
+/** The ids of several groups as one list whose every prefix holds the same share of each group. */
+export function spread(groups: readonly (readonly number[])[]): number[] {
+  const rows = groups.flatMap((g) => g.map((id, i) => ({ id, at: (i + 0.5) / g.length })));
+  return rows.sort((a, b) => a.at - b.at).map((r) => r.id);
 }
 
 /** Ground rectangle of the instance positions (centre + half extents) and the centre height of their `box`. */
@@ -106,4 +130,52 @@ export function instancesBox(part: Box3, ids: readonly number[], matrices: reado
     }
   }
   return new Box3(new Vector3().fromArray(lo), new Vector3().fromArray(hi));
+}
+
+/** Meshes of the hidden state (shown = -1); shared so update() allocates nothing. */
+const NONE: readonly InstancedMesh[] = [];
+
+export interface Cell {
+  /** World bounds of every part of every instance (tighter than three's per-mesh bounding sphere). */
+  box: Box3;
+  /** The eye's distance to it picks the level. */
+  rect: CellRect;
+  /** Meshes per level. */
+  meshes: InstancedMesh[][];
+  /** Shown level, -1 = hidden (outside the frustum). */
+  shown: number;
+  /** Level to show, unless `Square.far` stands in. */
+  want: number;
+}
+
+/** Cells next to each other that one mesh per part can stand in for. */
+export interface Square {
+  box: Box3;
+  cells: Cell[];
+  /** All instances of the cells at the last level. */
+  far: InstancedMesh[] | null;
+  farShown: boolean;
+}
+
+/** Shows the meshes of `level` (-1: none) instead of those shown now. */
+function show(c: Cell, level: number): void {
+  if (level === c.shown) return;
+  for (const m of c.meshes[c.shown] ?? NONE) m.visible = false;
+  for (const m of c.meshes[level] ?? NONE) m.visible = true;
+  c.shown = level;
+}
+
+/** Shows each cell at its `want`, or `far` alone if every cell in view (two or more) wants the last level. */
+export function showSquare(q: Square, last: number): void {
+  let seen = 0;
+  let distant = 0;
+  for (const c of q.cells) {
+    if (c.want >= 0) seen++;
+    if (c.want === last) distant++;
+  }
+  const merged = q.far !== null && seen > 1 && distant === seen;
+  for (const c of q.cells) show(c, merged ? -1 : c.want);
+  if (merged === q.farShown) return;
+  q.farShown = merged;
+  for (const m of q.far ?? NONE) m.visible = merged;
 }

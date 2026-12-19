@@ -100,7 +100,8 @@ function visibleCells(m: THREE.Matrix4[], f: ForestSet): InstanceCells {
   };
   const tail = f.farthest ? [far, { parts: [f.farthest], until: Number.POSITIVE_INFINITY }] : [far];
   const levels = f.near ? [{ parts: [f.near], until: FOREST_CELLS.farAt }, ...tail] : tail;
-  return add(new InstanceCells(levels, m, f.tint ?? null, { size: f.size ?? FOREST_CELLS.cell, receiveShadow: true }));
+  const grid = f.size ? { size: f.size } : { size: FOREST_CELLS.cell, farSize: FOREST_CELLS.farCell };
+  return add(new InstanceCells(levels, m, f.tint ?? null, { ...grid, receiveShadow: true }));
 }
 /** Shadow-only casters: coarse parts on SHADOW_LAYER, on their own grid of `size` m cells; `distant` parts beyond
  *  FOREST_CELLS.farAt (scaled by the detail level's lod, like the visible trees), picked per `levelSize` m square. */
@@ -140,7 +141,7 @@ createFall([[{ geo: firNear, mat: firM, tinted: true }], [{ geo: DEAD[0], mat: b
 
 function pineForest(list: readonly Tree[], fol: THREE.Material): void {
   const m = list.map(matrixOf);
-  const opts = { size: FOREST_CELLS.cell, receiveShadow: true };
+  const opts = { size: FOREST_CELLS.cell, farSize: FOREST_CELLS.farCell, receiveShadow: true };
   const fols = [
     { parts: [{ geo: firNear, mat: firM }], until: FOREST_CELLS.farAt },
     { parts: [{ geo: firFar, mat: firM }], until: FOREST_CELLS.farthestAt },
