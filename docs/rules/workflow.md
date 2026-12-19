@@ -22,7 +22,7 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
 | Who | Does |
 |---|---|
 | Cloud Claude | Code, docs, data, logic and smoke tests (no GPU), PRs merged into `main` |
-| Remote Claude Code session on the user's PC | Everything that needs the real GPU: looking at the game, screenshots, frame time (`npm run gpu-perf`, `@perf` tests), building and checking the exe (`npm run desktop`) |
+| Remote Claude Code session on the user's PC | Everything that needs the real GPU: looking at the game, screenshots, frame time (`npm run gpu-perf`, `@perf` tests), load time (`npm run loadtime`), building and checking the exe (`npm run desktop`) |
 | Codex (when it has credits) | Whole new features, through the mailbox `docs/collab/` |
 | Neon | Analyses, trial changes on its own branch |
 

@@ -15,7 +15,7 @@ still play.
 | Draw calls | ≤ 300 | ≤ 150 |
 | Triangles per frame (all passes) | ≤ 10 M | ≤ 3 M |
 | JS allocation per frame | ≈ 0 (no periodic GC in the profile) | same |
-| Open to playable | ≤ 3 s | — |
+| Click start to playing (user's PC): at once / after 8 s at the menu | ≤ 6 s (first start 10 s) / ≤ 1 s | — |
 
 A game with a scale target states it in its design doc and has a matching `@perf` test (bastion3d: 3000 zombies
 sieging the camp within budget; `smoke.spec.ts`).
@@ -85,6 +85,21 @@ sieging the camp within budget; `smoke.spec.ts`).
 - Model textures ship as KTX2 and load through `modelLoader` only: BC7 on the GPU (a 2K map with mips 5.6 MB, 22 MB as
   RGBA8), the page's copy dropped after the upload. New GLBs go through `tools/ktx2.mjs` (`scripts/art.test.ts` checks).
 
+## Loading
+
+The launcher readies the world in the background (bastion3d `app/prepare.ts`), so a match starts at once after a few
+seconds at the menu. To keep it so:
+
+- **Run `npm run loadtime` before merging** a change to shaders, materials, models, lights, startup code or the three /
+  Vite version. Over a limit is a bug: fix it. Raise `LIMIT` (`scripts/loadtime.ts`) only for content that needs it,
+  with before / after numbers in the commit. Keep the PC idle meanwhile: builds and tests slow it down.
+- A new model or effect a match can show is loaded and in the scene before `compileAhead` in `prepare.ts`. One added
+  later compiles in play (`late`) and stutters.
+- `single` over the limit: pipelines skip the parallel path. `wgsl` over the limit: a TSL helper repeats a heavy call
+  (write it as `Loop`, `docs/notes/three.md`) or a material has constants where uniforms belong.
+- `menu` over the limit: long work behind the launcher. Split it with `loadTick`, which yields only while loading.
+- Keep models out of the HTML (`?url`): the page is parsed on every start.
+
 ## Measuring
 
 - `devtools` perf HUD (`#perf` in the URL hash): fps, frame time (max), named spans (sim / cpu render), draw calls,
@@ -107,9 +122,7 @@ sieging the camp within budget; `smoke.spec.ts`).
   code can allocate 6 KB in one run and 90 KB in the next: compare over many runs, not once.
 - Real GPU: `PERF=1 npx playwright test -g 'performance checks pass'` and `npm run gpu-perf` use the `realGPU`
   launch preset (`scripts/browser.ts`; Vulkan, needs a served page, not about:blank); a fallback adapter fails the test.
-- Load time: `npm run loadtime -- <page.html>... [--runs 3]` (a fresh browser per run, median; for an A/B, build
-  the old commit in a `git worktree` outside the repo). Poll `__ready` on a timer, not per frame:
-  per-frame polling waits on the page's slow first frames and once showed a 37 % gain that was 9 %.
+- Load time: `npm run loadtime` (real GPU, ≈ 1.5 minutes, needs a build; exits with 1 over a limit). See "Loading".
 - Sim hot spots: every game has a `sim.bench.ts` (`npm run bench`, CI runs it) over a scenario module
   (exporting setup / step; bastion3d `siege-fixture.ts`: `siege` towers only, `army` with
   soldiers and a geared hero) that fails over the step-time budget and

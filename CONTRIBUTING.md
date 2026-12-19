@@ -9,6 +9,7 @@
 npm install
 npm run dev      # bastion3d 开发服务器
 npm run check:quick  # 改动中随时跑：同样的静态检查，测试只跑受改动影响的，一分钟内
+npm run loadtime # 改了着色器、材质、模型或启动代码，合并前在真显卡上跑：量加载时间，超过上限报错
 npm run shots    # 改了界面或美术，合并前在真显卡上跑：固定场景截图和基准图逐张比
 npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + 全部 Vitest，全部通过只输出一行
 ```
@@ -94,5 +95,5 @@ finally { Remove-Item Env:LOOT_CENSUS }
 - 地址 hash：`#perf` 性能面板、`#webgl` WebGL 2 后端、`#nodraw` 只跑逻辑、
   `#debug=path` 寻路调试层（格子、流场箭头、士兵路径、悬停格代价）、`#test` / `#test-quick` 浏览器内自测。
 - 控制台：`__gallery()` 全部模型、`__zshow()` 僵尸近景、`__view(x, z, 距离)` 固定镜头、`await __shot("名字")` 截图。
-- 性能：`npm run alloc -- bastion3d`（每帧分配）、`npm run alloc:sim`（每步分配）、`npm run loadtime -- dist/bastion3d.html`。
+- 性能：`npm run alloc -- bastion3d`（每帧分配）、`npm run alloc:sim`（每步分配）、`npm run loadtime`（真显卡，点开始到进图的时间，超限报错）。
 - 复现 bug：同种子 + 命令记录可以回放到同一状态（`stateHash()`）。

@@ -1,60 +1,143 @@
-// Load time of built pages: a fresh browser per run, ms to __ready and to 3 more frames, pipelines at ready.
-// Usage: npm run loadtime -- <page.html>... [--hash '#webgl'] [--runs 3]   (A/B: build the old commit in a worktree)
+// Load check of a built bastion3d page on the real GPU: seconds from clicking start to a drawn match, for the first
+// start (empty shader cache), later starts and a start after a rest at the menu, and what makes loads slow whatever
+// the machine: shaders compiled one by one, shader code, pipelines compiled in play. Exit code 1 over a limit.
+// Usage: npm run loadtime [-- <page.html>...] [--runs 3]   (needs a build; two builds: name both pages)
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { launchSoftGL } from './browser.ts';
+import { chromium } from '@playwright/test';
+import { matchStarted } from '../e2e-utils.ts';
+import { realGPU } from './browser.ts';
 import { pageUrl } from './serve.ts';
 
-const { values: o, positionals: files } = parseArgs({
+const { values: o, positionals } = parseArgs({
   allowPositionals: true,
-  options: { hash: { type: 'string', default: '#webgl' }, runs: { type: 'string', default: '3' } },
+  options: { runs: { type: 'string', default: '3' } },
 });
-if (!files.length) throw new Error("usage: npm run loadtime -- <page.html>... [--hash '#webgl'] [--runs 3]");
+const files = positionals.length ? positionals : ['dist/bastion3d.html'];
 
-/** What one run measures. */
-interface Run {
-  ready: number;
-  frames3: number;
-  pipelines: number;
+/** ms at the launcher before the click of the rested start: the background preparation must be done by then. */
+const REST_MS = 8000;
+/** ms of play watched for pipelines the load missed. */
+const PLAY_MS = 3000;
+
+/** What one start measures; `LIMIT` holds the highest allowed median of each. */
+interface Start {
+  /** s from the click until the match is on the screen */
+  load: number;
+  /** pipelines compiled one by one (the GPU waits for each) instead of through `compileAhead` */
+  single: number;
+  /** KB of WGSL handed to the compiler: a helper that repeats a heavy call grows it */
+  wgsl: number;
+  /** pipelines compiled in play: each one is a stutter */
+  late: number;
+  /** longest frame at the launcher, ms */
+  menu: number;
 }
-/** The page globals read here. */
-interface PageGlobals {
+type Case = 'first' | 'later' | 'rested';
+/** Seconds are for the user's PC (RX 9070 XT), about a third above the last result; the rest holds on any machine. */
+const LIMIT: Record<Case, Start> = {
+  first: { load: 10, single: 35, wgsl: 2600, late: 0, menu: 250 },
+  later: { load: 6, single: 35, wgsl: 2600, late: 0, menu: 250 },
+  rested: { load: 1, single: 35, wgsl: 2600, late: 0, menu: 250 },
+};
+
+interface Counts {
+  single: number;
+  async: number;
+  wgsl: number;
+  menu: number;
+}
+type W = Window & {
+  __counts: Counts;
   __ready?: boolean;
-  __dbg?: { renderer: { info: { frame: number }; _pipelines: { caches: Map<unknown, unknown> } } };
+  __dbg: { renderer: { backend: { device: GPUDevice } } };
+};
+
+/** Runs in the page before its scripts: counts what the page asks of the GPU and times the launcher's frames. */
+function watch(): void {
+  const n: Counts = { single: 0, async: 0, wgsl: 0, menu: 0 };
+  (window as unknown as W).__counts = n;
+  const gpu = GPUDevice.prototype;
+  const { createRenderPipeline, createRenderPipelineAsync, createShaderModule } = gpu;
+  gpu.createRenderPipeline = function (d) {
+    n.single++;
+    return createRenderPipeline.call(this, d);
+  };
+  gpu.createRenderPipelineAsync = function (d) {
+    n.async++;
+    return createRenderPipelineAsync.call(this, d);
+  };
+  gpu.createShaderModule = function (d) {
+    n.wgsl += d.code.length / 1024;
+    return createShaderModule.call(this, d);
+  };
+  let last = 0;
+  const frame = (t: number): void => {
+    if (last) n.menu = Math.max(n.menu, t - last);
+    last = t;
+    requestAnimationFrame(frame);
+  };
+  addEventListener('load', () => requestAnimationFrame(frame));
 }
 
-// polled every 50 ms, not per frame: per-frame polling waits on the page's own slow frames and skews the numbers
-const POLL = { timeout: 300_000, polling: 50 };
-
-async function run(file: string): Promise<Run> {
-  const url = await pageUrl(file);
-  const browser = await launchSoftGL();
-  const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
-  const t0 = Date.now();
-  await page.goto(`${url}${o.hash}`);
-  await page.waitForFunction(() => (window as unknown as PageGlobals).__ready, null, POLL);
-  const ready = Date.now() - t0;
-  const [f0, pipelines] = await page.evaluate(() => {
-    const r = (window as unknown as PageGlobals).__dbg?.renderer;
-    return [r?.info.frame ?? 0, r?._pipelines.caches.size ?? 0];
+async function start(url: string, profile: string, rest: number): Promise<Start> {
+  const context = await chromium.launchPersistentContext(profile, {
+    ...realGPU,
+    viewport: { width: 1600, height: 900 },
   });
-  await page.waitForFunction(
-    (n) => ((window as unknown as PageGlobals).__dbg?.renderer.info.frame ?? n) >= n,
-    f0 + 3,
-    POLL,
-  );
-  const frames3 = Date.now() - t0;
-  await browser.close();
-  return { ready, frames3, pipelines };
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.addInitScript(watch);
+  await page.goto(url);
+  await page.waitForFunction(() => (window as unknown as W).__ready);
+  await page.waitForTimeout(rest);
+  const [t0, menu] = await page.evaluate(() => {
+    document.querySelector<HTMLElement>('#b-start')?.click();
+    return [performance.now(), (window as unknown as W).__counts.menu] as const;
+  });
+  await matchStarted(page);
+  const [t1, loaded] = await page.evaluate(async () => {
+    const w = window as unknown as W;
+    // a picture frozen behind shaders still compiling is not a started match
+    await w.__dbg.renderer.backend.device.queue.onSubmittedWorkDone();
+    return [performance.now(), { ...w.__counts }] as const;
+  });
+  await page.waitForTimeout(PLAY_MS);
+  const end = await page.evaluate(() => (window as unknown as W).__counts);
+  await context.close();
+  return {
+    load: (t1 - t0) / 1000,
+    single: loaded.single,
+    wgsl: loaded.wgsl,
+    late: end.single + end.async - loaded.single - loaded.async,
+    menu,
+  };
 }
 
 const median = (v: number[]): number => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0;
 
+let over = 0;
 for (const file of files) {
-  const runs: Run[] = [];
-  // interleaving files would be fairer under drift, but one browser per run already keeps runs independent
-  for (let i = 0; i < Number(o.runs); i++) runs.push(await run(file));
-  const ready = median(runs.map((r) => r.ready));
-  const frames3 = median(runs.map((r) => r.frames3));
-  const all = runs.map((r) => r.ready).join(' ');
-  console.log(`${file}: ready ${ready} ms (${all}), +3 frames ${frames3} ms, pipelines ${runs[0]?.pipelines}`);
+  const url = await pageUrl(file);
+  const runs: Record<Case, Start[]> = { first: [], later: [], rested: [] };
+  for (let i = 0; i < Number(o.runs); i++) {
+    const profile = mkdtempSync(path.join(tmpdir(), 'loadtime-'));
+    runs.first.push(await start(url, profile, 0));
+    runs.later.push(await start(url, profile, 0));
+    runs.rested.push(await start(url, profile, REST_MS));
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+  console.log(file);
+  for (const name of Object.keys(runs) as Case[]) {
+    const cells = (Object.keys(LIMIT[name]) as (keyof Start)[]).map((k) => {
+      const v = median(runs[name].map((r) => r[k]));
+      const bad = v > LIMIT[name][k];
+      if (bad) over++;
+      return `${k} ${v.toFixed(k === 'load' ? 2 : 0)}${bad ? ` OVER ${LIMIT[name][k]}` : ''}`;
+    });
+    console.log(`  ${name.padEnd(6)}  ${cells.join(' · ')}`);
+  }
 }
+console.log(over ? `${over} over the limit (LIMIT in scripts/loadtime.ts)` : 'within the limits');
+process.exitCode = over ? 1 : 0;
