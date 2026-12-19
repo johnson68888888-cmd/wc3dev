@@ -80,6 +80,7 @@ export class Crowd {
    *  shares the instance data. */
   shadowFrom(index: THREE.BufferAttribute): void {
     const g = new THREE.InstancedBufferGeometry();
+    g.instanceCount = this.geo.instanceCount; // the default, Infinity, makes a WebGPU draw throw during warm-up
     for (const [name, a] of Object.entries(this.geo.attributes)) g.setAttribute(name, a);
     g.setIndex(index);
     this.proxy = crowdMesh(this.group, g, this.mesh.material as THREE.Material, true);

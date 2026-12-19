@@ -36,6 +36,8 @@ describe('Crowd', () => {
     expect(proxy.geometry.getAttribute('aAnim')).toBe(c.geo.getAttribute('aAnim'));
     expect(proxy.geometry.getAttribute('position')).toBe(c.geo.getAttribute('position'));
     expect(proxy.geometry.index?.count).toBe(3);
+    // drawn by the warm-up before the first end(): WebGPU rejects an infinite count
+    expect((proxy.geometry as THREE.InstancedBufferGeometry).instanceCount).toBe(0);
     c.begin();
     push(c, 0);
     c.end();
