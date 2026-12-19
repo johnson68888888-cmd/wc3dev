@@ -19,9 +19,17 @@ jobs:
         with: { node-version: "*", check-latest: true, cache: npm }
       - run: npm ci
       - run: npm run check
-      - run: npm run bench
       # dist/ is not committed: the build only has to succeed
       - run: npm run build
+  # the benchmarks on their own machine, beside check: the gate takes the longer of the two, not their sum
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "*", check-latest: true, cache: npm }
+      - run: npm ci
+      - run: npm run bench
   # packages/kernels: the Rust sources are formatted and their unit tests pass (scripts/wasm.test.ts in `check`
   # already fails when the committed WebAssembly is older than them)
   kernels:

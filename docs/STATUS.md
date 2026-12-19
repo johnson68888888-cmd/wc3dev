@@ -11,7 +11,7 @@ untracked).
 Work now is optimisation and new content.
 
 - **Stack**: npm workspaces, Vite 8 builds (`dist/<game>.html`, models in `dist/models/`), TypeScript 7 (native tsc),
-  Biome 2, Vitest 5, Playwright, knip, CI (PRs and main: check + bench + build, several minutes; `e2e.yml`: 4 e2e jobs
+  Biome 2, Vitest 5, Playwright, knip, CI (PRs and main: check + bench + build, several minutes; `e2e.yml`: 7 e2e jobs
   on main after merges, daily and on demand, a failure opens an `e2e-failure` issue, so run the e2e specs a change
   touches locally before merging); `dist/` is not committed (players use the Tauri exe, `npm run desktop`).
   three 0.187 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show

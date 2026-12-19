@@ -32,8 +32,8 @@ npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + 全部 Vit
 
 | 工作流 | 何时跑 | 内容 | 耗时 |
 |---|---|---|---|
-| `.github/workflows/ci.yml` | 每个 PR、main 推送 | `npm run check` + `npm run bench` + `npm run build` | ≈ 1 分钟，**合并门槛** |
-| `.github/workflows/e2e.yml` | 合并到 main 后、每天、手动 | Playwright 浏览器测试，按 spec 分 4 组并行 | ≈ 6–7 分钟 |
+| `.github/workflows/ci.yml` | 每个 PR、main 推送 | `npm run check` + `npm run build`；`npm run bench` 另开一台机器同时跑 | ≈ 5 分钟，**合并门槛** |
+| `.github/workflows/e2e.yml` | 合并到 main 后、每天、手动 | Playwright 浏览器测试，按 spec 分 7 组并行 | ≈ 10 分钟 |
 
 - **PR 上看不到 e2e 结果**。e2e 在 main 上失败会自动开一个 `e2e-failure` issue，下次通过自动关闭。
   看到这个 issue 优先修。改动碰到界面、操作、存档、加载、渲染时，合并前在本地先跑相关的 spec：
