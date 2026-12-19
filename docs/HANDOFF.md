@@ -1,21 +1,24 @@
-# 交接文档（2026-12-08）
+# 交接文档（系统地图）
 
-给接手主导开发的同学（人工）：先读本文和 [`CONTRIBUTING.md`](../CONTRIBUTING.md)，再按需读下面链接的细则。
+给新接手的会话或同学：先读本文和 [`CONTRIBUTING.md`](../CONTRIBUTING.md)，再按需读下面链接的细则。
 本文是「地图」，细节以代码、`docs/STATUS.md`（英文，当前状态）和 `games/bastion3d/DESIGN.md`（中文，玩法和数值的目录，正文按系统分在 `design/` 下）为准。
 
 ## 0. 分工
 
-- **主导开发**：新同学（人工，走 PR 流程）。决定做什么功能、怎么做。
-- **AI 会话**：和人工一样走 PR 流程（见 `CONTRIBUTING.md` §2），检查通过后合并进 main。AI 自动加载 `CLAUDE.md`，
-  本文和 `CONTRIBUTING.md` 是给人读的，AI 不必先读。
-- **代码质量和性能**：云端审计已停用（2026-12-13）；提 PR 前的自查清单见 [`AUDIT.md`](AUDIT.md)，待修问题和排期见
-  [`bastion3d_review_and_roadmap.md`](bastion3d_review_and_roadmap.md)。
+- **用户**：定做什么、取舍和验收，平时玩 Tauri 桌面版 exe。
+- **云端 Claude**：分析、写设计和指令，能在云端做的代码改动走 PR，检查通过后合进 main；没有显卡。
+- **本机 Codex**：在用户电脑上用真显卡做画面、模型、性能和打包，照信箱 [`docs/collab/`](collab/README.md) 的指令
+  干活，直接推 main。
+- **Neon**：另一个 AI 工具，写分析，在自己的分支上试改给用户对比。
+- 大家都照 `CLAUDE.md`、`docs/rules/` 做事；待办只记在 [`bastion3d_review_and_roadmap.md`](bastion3d_review_and_roadmap.md)，
+  清理规则见 [`rules/housekeeping.md`](rules/housekeeping.md)。提 PR 前的自查清单见 [`AUDIT.md`](AUDIT.md)。
 
 ## 1. 项目是什么
 
-- 浏览器 3D 游戏合集（单仓库，npm workspaces）。主力是 `games/bastion3d`：**尸潮孤城 3D**，魔兽争霸 3 风格的
+- 单仓库（npm workspaces），唯一的游戏是 `games/bastion3d`：**尸潮孤城 3D**，魔兽争霸 3 风格的
   殖民地生存 + 尸潮塔防，3000 只僵尸同屏。
-- 模型既有代码拼装的几何体，也有随游戏打包的 GLB。贴图可以随模型加载，也可以在启动时由 GPU 烘焙。
+- 角色、建筑、地标和道具是随游戏打包的 GLB，新美术一律用 Tripo 生成；地面、树林远景、低画质人群代理和特效由代码生成，
+  地面等贴图在启动时由 GPU 烘焙。
   音乐和音效由 Web Audio 实时合成。
 - 只支持电脑上的最新版浏览器（不做手机和触屏），渲染用 three 0.187 **WebGPURenderer + TSL**（不写 GLSL）；没有 WebGPU 的
   浏览器显示「需要最新版浏览器」，`#webgl` 用 WebGL 2 后端（云端测试都走它）。
@@ -55,8 +58,8 @@
 | 经济 / 建造 | `buildings.ts` `site.ts` `upgrade.ts` `repair.ts` | `data/buildings.ts` `data/upgrades.ts` | `building-view.ts` `site-view.ts` `place.ts` | 选中指挥中心才出建造页；拖动成排建造；工地是脚手架 + 淡色轮廓，实体逐渐显现 |
 | 商店 / 物品 | `hero-shop.ts` `hero.ts`（6 格装备、6 格背包、3 格消耗品；`units/power.ts` 战力） | `data/items.ts` | `hud/hero-card.ts` | 商店附近买卖、净化；锻造随地可用 |
 | 士兵 / 指令 | `unit-step.ts` `train.ts` `projectiles.ts` | `data/units.ts` | `unit-view.ts` `order-marker.ts` `rally-view.ts` | 魔兽式 M/A/S/H/P 指令（`packages/rts` 的 orders） |
-| 英雄 | `hero.ts`（等级、背包、`heroDef` 汇总属性；`G.hero.kind` 查 `HEROES` 得单位、技能、天赋、神器） | `data/hero.ts` | `hero-view.ts` `hud/hero-panel.tsx` | 目前一种英雄「守夜人」，祭坛按种类列出，首次召唤定下种类，死亡可复活 |
-| 技能 / 天赋 | `hero-skills.ts` | `data/skills.ts` | `skill-fx.ts` `skill-mats.ts` `hud/skill-text.ts` | 穿刺箭 W、火雨 D、光环、本能、终极破晓 T；天赋 3/5/7/9 级二选一；只有冷却没有法力 |
+| 英雄 | `hero.ts`（等级、背包、`heroDef` 汇总属性；`G.hero.kind` 查 `HEROES` 得单位、技能、天赋、神器） | `data/hero.ts` | `hero-view.ts` `hud/hero-panel.tsx` | 四位英雄（守夜人、铸铁守卫、烈刃剑圣、霜誓骑士），祭坛按种类列出，首次召唤定下种类，死亡可复活 |
+| 技能 / 天赋 | `hero-skills.ts` | `data/skills.ts` | `skill-fx.ts` `skill-mats.ts` `hud/skill-text.ts` | 每位英雄五个技能（热键 Q W E D R）和四档天赋，数值和规则见 `design/heroes.md` |
 | 战斗属性 | `combat-stats.ts` | 各单位表 | `float-text.ts` | 护甲、暴击、闪避；伤害飘字可在设置里关 |
 | 僵尸 / 波次 | `zombie-step.ts` `waves.ts` `flow.ts` | `data/zombies.ts` `data/game.ts` | `zombie-view.ts` `crowd-*.ts` | 流场寻路；第 k 波血量 × (1 + 0.25(k−1))；第 9 波尸王 + 全图苏醒总攻 |
 | 营地 / 尸潮夜晚 | `camps.ts` `guard.ts` `night.ts` `rewards.ts` | `data/camps.ts` `data/night.ts` | `night-view.ts` `hud/wave-banner.tsx` | 中立营地守卫有拴绳；波前入夜，僵尸更强、视野变小；精英和腐化巨尸领队 |
@@ -118,31 +121,9 @@
 - 其他：受击闪白、倒塌冒烟火星（`data/event-fx.ts`）、移动指令标记、波次横幅、镜头震动（可关）。
 - 所有管线在开局前 `warmUp` 预编译，游戏中不允许再编译着色器（e2e 预算测试检查）。
 
-## 4. 平衡
+## 4. 平衡、已知问题和没做的
 
-- `npm run playtest -- --seeds 1-8`：脚本玩家（`autoplay.ts`，建造计划 `data/autoplay.ts`）按四个难度整局对战，
-  输出每难度每波的统计表。4 核约 40 秒跑 32 局。
-  `--variant iron` 换成铸铁守卫（默认守夜人）；铸铁守卫目前偏弱，困难 4/8（见 STATUS.md）。
-- 当前结果（16 个种子）：简单 / 普通 / 困难全胜，噩梦 5/16。第 3、6 波（腐化巨尸领队）是中期难点。
-- 局限：脚本玩家不造墙、不打营地、不用装备和物品，结果偏保守（真人玩家更强）。
-- **改了波次、僵尸、塔、经济之后必须重跑**，并把新结果写进 `docs/STATUS.md` 的 Numbers 一节。
-
-## 5. 已知问题
-
-- 英雄学习页 12 格已用满，再加锻造类按钮要换位置或分页。
-- 传承记录的版本号仍是 1，新字段靠读取时合并默认值补上；结构再改大一点就该升版本。
-- 「挤过树」机制会让卡住的胖尸短时间和树模型重叠。
-- `leak.spec.ts` 切换地图的超时偶发过一次，重跑通过。
-- 真实 GPU 上的性能还没测：云端只有软件渲染（SwiftShader），目前判断是 GPU 瓶颈、每帧 JS 只占几毫秒。
-  需要在真机上开 `#perf` 截图确认，并在低配电脑上调 `DETAIL` 画质档位。
-- 其余底层注意点（V8 隐藏类、热路径装箱等）见 `docs/STATUS.md` 的 Known issues 一节。
-
-## 6. 设计稿里还没做的
-
-- **更多英雄**（目前只有守夜人）及其专属神器。
-- 局外解锁：新英雄、掉落池、建筑蓝图。
-- 大件掉落的慢动作 + 镜头拉近，以及设置里的关闭开关。
-- 图鉴的外观奖励（头像框、光柱颜色），现在只给碎片。
-- 觉醒装备的新外观和特效，现在只有横幅、改名和数值。
-- 与设计稿的差异：噬魂匣吞满后设计是玩家选一条词条锁定，现在自动锁最强的；试炼规则设计是每级一条，现在每两级一条。
-- 技术方向（`docs/STATUS.md` Next）：模拟搬进 Worker、僵尸群改 TSL compute，都等到单步超预算再做。
+- 平衡：`npm run playtest -- --seeds 1-8` 让脚本玩家（`autoplay.ts`）按四个难度整局对战，最新结果写在
+  `docs/STATUS.md` 的 Numbers 一节；改了波次、僵尸、塔、英雄或经济之后要重跑并更新那里。
+- 已知问题和还没做的事都在 [`bastion3d_review_and_roadmap.md`](bastion3d_review_and_roadmap.md)，底层注意点（V8 隐藏类、
+  热路径装箱等）见 `docs/STATUS.md` 的 Known issues 一节。

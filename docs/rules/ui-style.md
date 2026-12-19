@@ -118,7 +118,7 @@ progress; do not fill it with text.
 - Hover: tooltip with name, kind · remaining time · stacks (kind coloured), effect in numbers, source and how to
   remove it.
 
-## Command buttons (2026-12-17; plan: `games/bastion3d/design/ui-revamp.md`, review: `design/ui-review.md`)
+## Command buttons (2026-12-17; review: `games/bastion3d/design/ui-review.md`)
 
 - Use a square 4 × 4 grid. Painted skills, buildings and unit portraits fill each socket to the inner rim.
 - Use the approved model reference art for static portraits. If missing, use the same model as the live portrait.
@@ -138,10 +138,17 @@ progress; do not fill it with text.
 - A greyed button still shows its tooltip with the reason: use `aria-disabled` and block the click in code, never
   `disabled` with `pointer-events: none`.
 
-## Names
+## Names and small HUD parts
 
 - A name takes one line; a longer one ends in an ellipsis and shows in full in the tooltip. A name never pushes
   numbers or buttons on its row out of place.
+- Top-right bar: the speed steps (0.5× 1× 2× 3×) and 「菜单」 stay text; pause, spectate, sound (slashed when off),
+  fullscreen and messages are 28 × 28 line icons in the `hud/icons/` style. Tooltips give the name and hotkey;
+  on / off uses the selected style.
+- Hero shortcut (top-left): beside the portrait the name (13 px serif), a 6 px health bar and a 4 px mana bar; a
+  2 px experience line along the portrait's bottom edge; hero autopilot is a 24 × 24 icon toggle beside it.
+- Aiming: one small tag with the skill name and a `右键` key cap (right-click cancels), no sentence.
+- Tooltips and hint bubbles never cover the wave plate or the boss bar; they move to the other side instead.
 
 ## Tooltips and hover notes
 

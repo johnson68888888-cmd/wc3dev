@@ -1,5 +1,5 @@
 name: ci
-# the gate for merging: fast checks only (type, lint, knip, unit tests, bench, the build succeeds), ≈ 1 min.
+# the gate for merging: type, lint, knip, unit tests, bench and a build that succeeds (several minutes).
 # A branch pushed without a PR gets no run: open the PR to get one. The browser e2e suite is e2e.yml.
 on:
   pull_request:
