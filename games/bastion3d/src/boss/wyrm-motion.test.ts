@@ -1,7 +1,7 @@
 // The head uses an additive layer so a breath cannot reset the flight or the tail.
 import * as T from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
-import { strikePhase } from '../units/soldier-pose.ts';
+import { strikePhase } from '../units/soldier-clock.ts';
 import { isolateBreath } from './wyrm-glb.ts';
 
 vi.mock('../render/gltf.ts', () => ({ modelFiles: {} }));

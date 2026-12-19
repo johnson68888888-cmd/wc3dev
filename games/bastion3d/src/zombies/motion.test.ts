@@ -1,13 +1,12 @@
 // Validate the motion table against every crowd row and the exact damage phase used in zombie-step.
-import { DataUtils } from 'three/webgpu';
 import { expect, test } from 'vitest';
+import { CROWD_LOOKS } from '../data/crowd-variants.ts';
 import { type Stance, Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { ZOMBIE } from '../data/zombies.ts';
-import { ZGEO } from './crowd-models.ts';
-import { hordeAtlas, motionKeys, sampleMotion } from './zombie-attack-pose.ts';
+import { motionKeys, sampleMotion } from './zombie-motion.ts';
 
 test('every appearance has its own track and both matriarchs share one', () => {
-  expect(Z_TRACK_ID.map((row) => row.length)).toEqual(ZGEO.map((row) => row.length));
+  expect(Z_TRACK_ID.map((row) => row.length)).toEqual(CROWD_LOOKS.map((row) => row.length));
   expect(Z_TRACK_ID[0][2]).toBe(Z_TRACK_ID[2][1]);
   expect([...new Set(Z_TRACK_ID.flat())].sort((a, b) => a - b)).toEqual(Z_TRACKS.map((_, i) => i));
   for (const kind of ['idle', 'attack'] as const) {
@@ -46,17 +45,3 @@ function checkCurve(keys: ReturnType<typeof motionKeys>, i: number): void {
     }
   }
 }
-
-test('the packed half float attack rows land on the damage key', () => {
-  const { width, height, data } = hordeAtlas.image;
-  if (!data) throw Error('Missing motion data');
-  const rows = height / Z_TRACKS.length;
-  const x = width * ZOMBIE.hitAt;
-  expect(x).toBe(Math.round(x));
-  for (const [i, r] of Z_TRACKS.entries()) {
-    const p = sampleMotion(motionKeys(r.rest, r.attack), ZOMBIE.hitAt);
-    const base = ((i + 0.5) * rows * width + x) * 4;
-    expect(DataUtils.fromHalfFloat(data[base])).toBeCloseTo(p.armL ?? 0, 2);
-    expect(DataUtils.fromHalfFloat(data[base + width * 4])).toBeCloseTo(p.armR ?? 0, 2);
-  }
-});

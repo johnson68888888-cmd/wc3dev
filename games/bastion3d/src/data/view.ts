@@ -2,9 +2,9 @@
 import type { NightStageOpts } from '@wc3dev/render';
 import { BUILDING_STUDY } from './building-study.ts';
 
-/** Crowd LOD, m from the eye (× the detail level's lod): detailed, shadow-casting zombies within `zombieNear`, the
- *  distant geometry beyond `zombieFar`, the minimal silhouette beyond `zombieFarthest`. */
-export const CROWD_LOD = { zombieNear: 34, zombieFar: 50, zombieFarthest: 80 } as const;
+/** Crowd LOD, m from the eye (× the detail level's lod): full shadow-casting zombies within `zombieNear`, their coarse
+ *  Tripo twins beyond. */
+export const CROWD_LOD = { zombieNear: 34 } as const;
 /** Light on the unlit farthest zombies: ambient = (hemisphere side-on + moon × `moon`) × `diffuse` (≈ 1/π, the Lambert
  *  albedo factor); a flat stand-in for what the lit LODs get from the lights. */
 export const FAR_LIGHT = { moon: 0.5, diffuse: 0.16 } as const;
@@ -18,15 +18,11 @@ export const CAMP_LOOK = {
   altarZ: -1.65,
 } as const;
 
-/** Zombie drawing, per type (walker, runner, fat). Non-Ultra limits for near and far LODs (far walkers: every
- * zombie); distance to the camera weighs its height by `camY`. Drawn when within `seen` m of the view; a blob shadow
- * of `blob` × body radius (gone once the corpse sinks). The health bar shows `barT` s after a hit, `barY` m up
+/** Zombie drawing, per type (walker, runner, fat). Distance to the camera weighs its height by `camY`. Drawn when
+ * within `seen` m of the view; a blob shadow of `blob` × body radius (gone once the corpse sinks). The health bar shows
+ * `barT` s after a hit, `barY` m up
  * (× scale), `barW` m wide. */
 export const ZOMBIE_VIEW = {
-  near: [1000, 800, 400],
-  far: [2000, 800],
-  // Ranked variants after the common ones in ZGEO. Extra instances spill to the next available LOD.
-  ranked: [[128, 640, 640, 40, 24], [640], [128, 64, 12]],
   camY: 0.25,
   seen: 2.5,
   blob: 1.5,

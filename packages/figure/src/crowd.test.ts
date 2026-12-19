@@ -1,4 +1,4 @@
-// Crowd: per-frame fill, capacity, visibility, and a shadow proxy that shares the instance data.
+// Crowd: per-frame fill, capacity, visibility, and a coarse shadow caster that shares the vertex and instance data.
 import { SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
@@ -27,12 +27,15 @@ describe('Crowd', () => {
     expect(c.mesh.visible).toBe(false);
   });
 
-  it('casts through a shadow-layer proxy sharing the instance attributes', () => {
-    const c = new Crowd(geo(), mat, 4, { shadow: geo() });
+  it('casts through a coarse shadow-layer proxy sharing the vertex and instance attributes', () => {
+    const c = new Crowd(geo(), mat, 4);
+    c.shadowFrom(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1));
     const proxy = c.group.children.find((o) => o !== c.mesh) as THREE.Mesh;
     expect(c.mesh.castShadow).toBe(false);
     expect(proxy.layers.mask).toBe(1 << SHADOW_LAYER);
     expect(proxy.geometry.getAttribute('aAnim')).toBe(c.geo.getAttribute('aAnim'));
+    expect(proxy.geometry.getAttribute('position')).toBe(c.geo.getAttribute('position'));
+    expect(proxy.geometry.index?.count).toBe(3);
     c.begin();
     push(c, 0);
     c.end();

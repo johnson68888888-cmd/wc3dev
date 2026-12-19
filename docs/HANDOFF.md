@@ -17,7 +17,7 @@
 
 - 单仓库（npm workspaces），唯一的游戏是 `games/bastion3d`：**尸潮孤城 3D**，魔兽争霸 3 风格的
   殖民地生存 + 尸潮塔防，3000 只僵尸同屏。
-- 角色、建筑、地标和道具是随游戏打包的 GLB，新美术一律用 Tripo 生成；地面、树林远景、低画质人群代理和特效由代码生成，
+- 角色、建筑、地标和道具是随游戏打包的 GLB，新美术一律用 Tripo 生成；地面、树林远景和特效由代码生成，
   地面等贴图在启动时由 GPU 烘焙。
   音乐和音效由 Web Audio 实时合成。
 - 只支持电脑上的最新版浏览器（不做手机和触屏），渲染用 three 0.187 **WebGPURenderer + TSL**（不写 GLSL）；没有 WebGPU 的
@@ -45,7 +45,7 @@
   `heroes/`、`gear/` 等 20 个目录，每个放什么见 [`src/README.md`](../games/bastion3d/src/README.md)。下文只写文件名。
 - **数据和逻辑分离**：所有数值在 `games/bastion3d/src/data/*.ts`；`design.test.ts` 等测试核对设计文档（DESIGN.md 和
   `design/*.md`）里的数字与数据表一致，所以改数值要同时改设计文档。
-- 大量实体用 `core` 的 packed / SoA 存储（僵尸 `zombies.ts`），实体之间只用 branded 整数 id（`ids.ts`）。
+- 大量实体用 `core` 的 packed 存储（僵尸 `zombies.ts`），实体之间只用 branded 整数 id（`ids.ts`）。
 - 共享包在 `packages/`（core、input、render、procgeo、figure、brute、sfx、rts、devtools），
   每个包的 README ≤ 40 行写导出 API；游戏只写规则、数据、内容。文件索引：`npm run codemap` 生成 `docs/CODEMAP.md`。
 
@@ -74,20 +74,18 @@
 
 ### 模型、骨骼、动画
 
-- 近景 4 种士兵和 9 种尸潮外观使用标准 glTF 蒙皮。工具和流程在 `games/bastion3d/tools/characters/README.md`。
+- 士兵和尸潮外观全部是标准 glTF 蒙皮，所有画质都用同一套 Tripo 模型。工具和流程在 `games/bastion3d/tools/characters/README.md`。
   `figure-glb.ts` 加载模型，`skin-palette.ts` 把四段动作转为半精度矩阵贴图，同款角色实例化绘制。
-  远景与阴影代理沿用 `packages/figure`、`soldier-pose.ts`、`zombie-pose.ts`。19C 哀恸天父仅供独立预览。
+  每个模型旁有约 1250 面的 `.lod` 索引（`tools/characters/crowd-indices.mjs` 生成），远处的僵尸和所有阴影用它画，
+  顶点、蒙皮和材质与近景共用（`figure-lod.ts`）。19C 哀恸天父仅供独立预览。
   `tools/characters/takes.mjs` 保存每个角色的选段、命中帧和混合权重。重烘前按同目录 README 设置 MOTION_REFERENCE。
   `ensemble.mjs` 从旧骨架的原始 GLB 重做上身动作，禁止叠烘。
   `clip-motion.ts` 在载入时细调旧英雄、食尸鬼和原尸王的上身动作，保留技能和命中时序。
 - 建筑都是 Tripo GLB（`building-glb.ts` 载入，`building-models.ts` 按名字取；Node 测试不载资源，用 1 米方块代替）。
   城墙段用 `wall-models.ts` 拼装（木桩是 `packages/procgeo` 的 `stakeGeo`）。
-- 代理模型的部件编号：躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6（挂在右前臂下）、前臂 + 手 L/R 7/8、
-  小腿 + 靴 L/R 9/10、披风 11。枢轴 `FIG_PIV`，关节 `JOINT`。姿态全在 TSL 顶点着色器里算
-  （`crowdPosition(FIG_PIV, poseFn)`），逐实例数据 `CrowdAnim`：ph、mode、mt、vr、b0..b3。
-- 盾卫的代理模型沿用 `figureRig` 和 `guard-pose.ts`，近景盾牌单独绑定到左前臂。
-- 盔甲表面细节是 `ARMOR_DETAIL` 三平面贴图（钢 / 布 / 皮 + 符文遮罩，`assets/textures/armor-detail.webp`，
-  `hero-mat.ts`）。旧的程序化板甲 `armorKit` 已删除（英雄都换成了 GLB）。
+- 角色烘焙沿用 `packages/figure` 的骨架：部件编号躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6、前臂 + 手 L/R 7/8、
+  小腿 + 靴 L/R 9/10，枢轴 `FIG_PIV`（胖子 `FPIV`、盾卫 `GUARD_RIG`，在 `data/rig-pivots.ts`）。动作源表在
+  `data/pose.ts`、`data/firebearer-pose.ts`、`data/hero-pose.ts` 和 `data/motion/`，由 `performance.mjs` 烘成片段。
 - 蒙皮 GLB 英雄与召唤物（守夜人 `hero`、铸铁守卫 `iron`、烈刃剑圣 `blademaster`、霜誓骑士 `lichking`、食尸鬼 `ghoul`）
   不走人群：均是 Hunyuan3D + Mixamo 蒙皮 GLB（`ranger.glb` + `ranger-bow.glb`、`iron-guard.glb` + `iron-hammer.glb` +
   `iron-shield.glb`、`blademaster.glb` + `blade-sword.glb`、`frost-knight.glb` + `frost-sword.glb`、`ghoul.glb`），
@@ -102,14 +100,12 @@
   `wyrm-motion.ts` 用下颌的 Mouth 挂点同步吐息起点。模型和动作由 `dragon.mjs` 制作。
 - 管线：加性实例特效统一走 `glowFamily`（`glows.ts`，一个程序，按 uniform 选分支），`surfMat` 的种类和参数
   都是 uniform（首领全身一个程序）。新加特效先放进 `GLOW`，不要再单独建材质。
-- 看模型不用浏览器：`npm run shots` 用 `previewFigure` 在 CPU 上画 `shot-list.ts` 里每个模型的四面和各姿势。
 - 通道约定：士兵 b0 行走、b1 攻击、b2 后坐，b3 = 风格 id（弩 0、步枪 1、英雄 2）+ 受击 × 0.4（两个值打包在
   一个通道，比较脆弱，新增风格或通道前先改编码）；僵尸 b0 是受击闪白。实例顶点缓冲已用 6 个，上限 8。
-- 姿态测试走 CPU：`packages/figure/src/fk.ts` 的 `evalPosePoint` / `zeroPose` 复刻 GPU 的 FK，用来断言握持、
-  落脚、倒地。**改了 `crowd-pose.ts` 必须同步改 `fk.ts`**。LOD 1、2 档跳过 `F.fine` 细节，三角形预算由
-  `pose.test.ts` 和 `crowd-variants.test.ts` 检查，阴影用 LOD 2 代理。
+- 动作源表的检查走 CPU：`packages/figure/src/fk.ts` 的 `evalPosePoint` / `zeroPose` / `armClash` 断言握持和手臂不穿胸
+  （`pose.test.ts`）；模型的面数上限和 `.lod` 由 `crowd-glb.test.ts` 检查。
 - 调试：控制台 `__gallery()` 摆出全部模型，`__showcase` / `__zshow()` / `__heroCast` / `__view`（都在 `gallery.ts`），
-  `#units` 看阴影代理。规则测试只允许文件名带 gallery / fixture / selftest 的视图文件写模拟状态。
+  `#units` 看单位。规则测试只允许文件名带 gallery / fixture / selftest 的视图文件写模拟状态。
 - 只有英雄有会动的披风，士兵没有；胖子首领的砍刀绑在左前臂上，截图里不太清楚，未处理。
 
 ### 特效与光照

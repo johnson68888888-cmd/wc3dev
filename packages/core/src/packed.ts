@@ -1,5 +1,7 @@
 // Packed structure-of-arrays: rows 0..n-1 are all live, removal moves the last row into the gap; fixed capacity.
-import type { TypedCtor } from './soa.ts';
+import type { Typed } from './grow.ts';
+
+type TypedCtor = { new (n: number): Typed; BYTES_PER_ELEMENT: number };
 
 /** Column → TypedArray constructor, or [constructor, values per row] (e.g. an RGB tint is [Float32Array, 3]). */
 export type PackedSchema = Record<string, TypedCtor | readonly [TypedCtor, number]>;

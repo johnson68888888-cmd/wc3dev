@@ -95,23 +95,6 @@ export const SOL_IDLE_POSE = {
   },
 } as const satisfies Record<'crossbow' | 'rifle', WeaponPose>;
 
-/** Idle breathing, slow weight shift and vigilant head-scan motion layered onto SOL_IDLE_POSE. */
-export const SOL_IDLE_MOTION = {
-  breathHz: 1.55,
-  breathLean: 0.022,
-  breathHipY: 0.008,
-  breathArm: 0.025,
-  shiftHz: 0.55,
-  shiftRoll: 0.032,
-  shiftTwist: 0.04,
-  shiftKnee: 0.045,
-  scanHz: 0.42,
-  scanHeadY: 0.22,
-  scanHeadX: 0.052,
-  watchTurn: 0.115,
-  sightLift: 0.09,
-} as const satisfies Record<string, number>;
-
 /** Two-handed bladed aiming poses: muzzle straight along +z, buttstock in right shoulder, left hand under forend. */
 export const SOL_AIM_POSE = {
   crossbow: {
@@ -175,97 +158,6 @@ export const SOL_RECOIL = {
   leanBack: -0.081,
   headNod: -0.08,
 } as const satisfies Record<string, number>;
-
-/** Leg gait curve parameters (gait.ts): hip swing harmonics, swing-phase knee flex, pelvis bob keeping feet planted. */
-export interface GaitTable {
-  readonly legAmp: number;
-  readonly legHarm2: number;
-  readonly legBias: number;
-  readonly kneeBase: number;
-  readonly kneeAmp1: number;
-  readonly kneePhase1: number;
-  readonly kneeAmp2: number;
-  readonly kneePhase2: number;
-  readonly kneeMin: number;
-  readonly hipBobBase: number;
-  readonly hipBobAmp: number;
-}
-
-/** Soldier walk cycle: leg swing, knee flex / heel strike, hip sway & bob, counter-swinging arm, weapon carry. */
-export const SOL_WALK = {
-  legAmp: -0.46,
-  legHarm2: 0.04,
-  legBias: -0.03,
-  kneeBase: 0.38,
-  kneeAmp1: 0.48,
-  kneePhase1: 0.32,
-  kneeAmp2: 0.14,
-  kneePhase2: 0.5,
-  kneeMin: 0.06,
-  hipBobBase: -0.055,
-  hipBobAmp: 0.059,
-  hipSway: 0.022,
-  leanBase: 0.1,
-  leanBob: 0.022,
-  rollAmp: 0.035,
-  twistAmp: 0.14,
-  headCounter: 0.72,
-  armLAmp: 0.52,
-  armLBias: -0.06,
-  armLz: 0.08,
-  elbowLBase: -0.5,
-  elbowLSwing: -0.42,
-  armRBase: -0.18,
-  armRAmp: -0.18,
-  armRy: 0.05,
-  armRz: -0.14,
-  elbowRBase: -0.82,
-  elbowRAmp: -0.1,
-  wpnX: -0.268,
-  wpnY: -0.119,
-  wpnZ: -0.096,
-} as const satisfies Record<string, number>;
-
-/** Death fall timing and angles (death-fall.ts): buckle, tip over, limbs and head as the body lands. */
-export interface FallTable {
-  readonly buckleT: number;
-  readonly tipStart: number;
-  readonly tipEnd: number;
-  readonly tip: number;
-  readonly knee: number;
-  readonly hipY: number;
-  readonly lean: number;
-  readonly armBack: number;
-  readonly armFwd: number;
-  readonly elbow: number;
-  readonly headBack: number;
-  readonly headFwd: number;
-}
-
-/** Left/right limb ratios shared by every death fall (death-fall.ts): kneeR, legL/R vs knee, armR, elbowR. */
-export const FALL_SIDE = {
-  kneeR: 0.8,
-  legL: -0.4,
-  legR: -0.3,
-  armR: 0.85,
-  elbowR: 1.2,
-} as const satisfies Record<string, number>;
-
-/** Soldier death: knees give, a stagger forward, then the soldier falls on his back, arms thrown out. */
-export const SOL_FALL = {
-  buckleT: 0.25,
-  tipStart: 0.12,
-  tipEnd: 0.6,
-  tip: 1.5,
-  knee: 0.7,
-  hipY: -0.1,
-  lean: 0.3,
-  armBack: -2.1,
-  armFwd: -2.8,
-  elbow: -0.5,
-  headBack: -0.35,
-  headFwd: 0.35,
-} as const satisfies FallTable;
 
 /** Hit flinch of a soldier: torso and head snap back, knees give (arms follow the torso, so the grip holds). The view
  *  packs the 0..1 flinch into aBlend.w beside the style id: w = style + flinch × encode. */

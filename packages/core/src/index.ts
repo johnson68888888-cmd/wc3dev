@@ -1,4 +1,4 @@
-// @wc3dev/core public API: math, seeded random, noise, fixed-step loop, commands, events, SoA / packed stores,
+// @wc3dev/core public API: math, seeded random, noise, fixed-step loop, commands, events, packed stores,
 // heaps, hashing, save slots, keyed data tables, branded ids.
 // No three.js, no DOM.
 
@@ -37,8 +37,6 @@ export type { SaveFault, SaveProblem, SaveSlots } from './save-slots.ts';
 export { createSaveSlots, savedOr, saveFault } from './save-slots.ts';
 export type { Shake } from './shake.ts';
 export { createShake } from './shake.ts';
-export type { Columns, Schema, SoA, SoASave } from './soa.ts';
-export { createSoA } from './soa.ts';
 export { createGridHash, type GridHash, type GridHashOptions } from './spatial-hash.ts';
 export type { StepLoop } from './step-loop.ts';
 export { createStepLoop } from './step-loop.ts';

@@ -27,10 +27,9 @@ function crowdMesh(
   return m;
 }
 
-/** Crowd options: `shadow` false: casts no shadow; a geometry: casts with that (coarser) geometry from a
- *  shadow-only mesh on SHADOW_LAYER that shares the instance data. */
+/** Crowd options: `shadow` false casts no shadow (shadowFrom() can add a coarse caster later). */
 export interface CrowdOpts {
-  shadow?: THREE.BufferGeometry | boolean;
+  shadow?: boolean;
 }
 
 /** One crowd member: position, yaw, scale, anim phase / mode / mode time / variation, tint, and 4 blend floats. */
@@ -56,7 +55,7 @@ export interface CrowdMember {
 /**
  * One crowd mesh (add `group` to the scene); each frame, fill `next` and add() per visible member between begin() and
  * end().
- * Its material places the instances: `crowdPosition` for `positionNode`.
+ * Its material places the instances from the `aXf`, `aAnim`, `aTint` and `aBlend` instance attributes.
  */
 export class Crowd {
   readonly group = new THREE.Group();
@@ -66,7 +65,7 @@ export class Crowd {
   n = 0;
   private readonly buf: THREE.InstancedInterleavedBuffer;
   private readonly data: Float32Array;
-  private readonly proxy: THREE.Mesh | null = null;
+  private proxy: THREE.Mesh | null = null;
   constructor(geo: THREE.BufferGeometry, mat: THREE.Material, max: number, { shadow = true }: CrowdOpts = {}) {
     this.geo = instancedGeo(geo);
     // one interleaved buffer for all 4 vec4 instance attributes: 6 total vertex buffers (WebGPU limit = 8), 1 upload
@@ -74,13 +73,18 @@ export class Crowd {
     this.buf = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1);
     this.buf.setUsage(THREE.DynamicDrawUsage);
     attachInterleaved(this.geo, this.buf);
-    this.mesh = crowdMesh(this.group, this.geo, mat, shadow === true);
+    this.mesh = crowdMesh(this.group, this.geo, mat, shadow);
     this.max = max;
-    if (typeof shadow === 'boolean') return;
-    const pg = instancedGeo(shadow);
-    for (const a of ATTRS) pg.setAttribute(a, this.geo.getAttribute(a));
-    this.proxy = crowdMesh(this.group, pg, mat, true);
+  }
+  /** Casts shadows from a shadow-only mesh on SHADOW_LAYER that draws `index` with the current material and
+   *  shares the instance data. */
+  shadowFrom(index: THREE.BufferAttribute): void {
+    const g = new THREE.InstancedBufferGeometry();
+    for (const [name, a] of Object.entries(this.geo.attributes)) g.setAttribute(name, a);
+    g.setIndex(index);
+    this.proxy = crowdMesh(this.group, g, this.mesh.material as THREE.Material, true);
     this.proxy.layers.set(SHADOW_LAYER);
+    this.mesh.castShadow = false;
   }
   begin(): void {
     this.n = 0;

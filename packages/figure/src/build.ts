@@ -54,7 +54,7 @@ function bone(piv: Vec3, end: Vec3): Bone {
 
 /** Standard bone per part (cape and weapon: a short dummy bone, they only scale uniformly; shoulder plates: the
  *  upper arm's). */
-export const BONES: readonly Bone[] = [
+const BONES: readonly Bone[] = [
   bone(FIG_PIV[0], FIG_PIV[1]),
   bone(FIG_PIV[1], [0, 1.8, 0.02]),
   bone(FIG_PIV[2], JOINT.el(1)),

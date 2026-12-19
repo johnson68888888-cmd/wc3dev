@@ -10,7 +10,7 @@ import { BOSS_DEF } from '../data/zombies.ts';
 import { fxShock } from '../fx/fx.ts';
 import { FX, fxDust, R } from '../fx/particles.ts';
 import { shapeClips } from '../heroes/clip-motion.ts';
-import { forgeSurface } from '../heroes/hero-mat.ts';
+import { forgeSurface } from '../heroes/forge-surface.ts';
 import { padRig } from '../heroes/rig-pad.ts';
 import { updateBossMeter } from '../hud/boss-meter.ts';
 import { camShake } from '../render/camera.ts';

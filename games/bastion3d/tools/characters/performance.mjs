@@ -10,7 +10,7 @@ import {
 import { GUARD_IDLE_POSE, GUARD_READY_POSE } from '../../src/data/hero-pose.ts';
 import { Z_TRACKS } from '../../src/data/motion/tracks.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, SOL_RECOIL } from '../../src/data/pose.ts';
-import { motionKeys, sampleMotion } from '../../src/zombies/zombie-attack-pose.ts';
+import { motionKeys, sampleMotion } from '../../src/zombies/zombie-motion.ts';
 import { digits, ease, sides } from './anatomy.mjs';
 import { footwork, tempo } from './footwork.mjs';
 import { lament } from './lament.mjs';

@@ -40,7 +40,8 @@ Work now is optimisation and new content.
   LOD distance, grass) at budget × 1.2 (two steps above × 2), probes back up after 4 windows; the next visit starts
   at the level saved in localStorage. `#perf` shows the perf HUD.
 - Near crowds share a filtered GPU matrix palette per appearance and one interleaved instance buffer.
-  Zombies keep three LODs (`CROWD_LOD`). Distant figures and shadow proxies keep procedural joint poses.
+  Every preset draws the Tripo models: zombies past `CROWD_LOD.zombieNear` and every shadow use a 1250-triangle
+  index over the same vertices.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
   (local WebGPU): bastion3d 80 (R-129). Material uniforms let buildings share programs.
 

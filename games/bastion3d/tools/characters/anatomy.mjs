@@ -1,7 +1,6 @@
 // The old topology masks seed the skin. A branch can never leak onto a neighbouring prop.
 import { FIG_PIV } from '@wc3dev/figure';
-import { GUARD_RIG } from '../../src/units/guardsman-model.ts';
-import { FPIV } from '../../src/zombies/fatty-model.ts';
+import { FPIV, GUARD_RIG } from '../../src/data/rig-pivots.ts';
 
 export const sides = ['L', 'R'];
 export const digits = ['Little', 'Ring', 'Middle', 'Index', 'Thumb'];
