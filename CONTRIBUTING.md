@@ -8,10 +8,10 @@
 ```
 npm install
 npm run dev      # bastion3d 开发服务器
-npm run check:quick  # 改动中随时跑：同样的静态检查，测试只跑受改动影响的，一分钟内
+npm run check:quick  # 改动中随时跑：同 check，但不跑整局长测试
 npm run loadtime # 改了着色器、材质、模型或启动代码，合并前在真显卡上跑：量加载时间，超过上限报错
 npm run shots    # 改了界面或美术，合并前在真显卡上跑：固定场景截图和基准图逐张比
-npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + 全部 Vitest，全部通过只输出一行
+npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + Vitest，全部通过只输出一行；上次通过后没变的测试自动跳过，-- --all 全跑
 ```
 
 需要最新版 Node（CI 用 `node-version: latest`）。没有 WebGPU 的机器在地址后加 `#webgl`。

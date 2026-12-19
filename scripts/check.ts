@@ -1,11 +1,13 @@
 // npm run check: Biome, tsc (project + each game's sim config), knip and Vitest in parallel; prints only failures.
-// npm run check:quick (`--quick`): the same static steps, but Vitest runs only the tests that import a file changed
-// since the merge base with origin/main (the long whole-game runs left to the full check), plus every test that reads
-// files rather than importing them (CSS, design docs, models, the repo rules), which --changed never selects.
-import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+// Test files that passed before and import nothing changed since are left out (scripts/test-cache.ts); `--all` and CI
+// run every one. npm run check:quick (`--quick`): the same, without the long whole-game runs.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { startRecording, unchangedTests } from './test-cache.ts';
 
+const t0 = performance.now();
 type Step = { name: string; cmd: string; args: string[] };
 type Result = { step: Step; code: number; out: string; ms: number };
 
@@ -17,48 +19,25 @@ const simSteps: Step[] = readdirSync('games')
   .filter((p) => existsSync(p))
   .map((p) => ({ name: `tsc ${p}`, cmd: bin('tsc'), args: ['-p', p] }));
 const quick = process.argv.includes('--quick');
-/** The merge base with origin/main, or HEAD when there is no such ref (uncommitted changes only). */
-function base(): string {
-  try {
-    return execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { encoding: 'utf8' }).trim();
-  } catch {
-    return 'HEAD';
-  }
-}
-/** Test files that read files with node:fs, themselves or through a module they import from their own folder or one
- *  next to it: a change to what they read (CSS, Markdown, a model, any repo file) imports nothing. */
-const FS = /from 'node:fs/;
-const readsFiles = (f: string): boolean => {
-  const src = readFileSync(f, 'utf8');
-  if (FS.test(src)) return true;
-  return [...src.matchAll(/from '(\.{1,2}\/[^']+\.ts)'/g)].some((m) => {
-    const dep = path.join(path.dirname(f), m[1]);
-    return existsSync(dep) && FS.test(readFileSync(dep, 'utf8'));
-  });
+const all = process.argv.includes('--all') || process.env.CI !== undefined;
+const unchanged = all ? [] : unchangedTests();
+const record = startRecording();
+const tmp = mkdtempSync(path.join(tmpdir(), 'wc3dev-check-'));
+const SKIP_LIST = path.join(tmp, 'skip.json');
+const REPORT = path.join(tmp, 'report.json');
+writeFileSync(SKIP_LIST, JSON.stringify(unchanged));
+const vitest: Step = {
+  name: 'vitest',
+  cmd: bin('vitest'),
+  args: ['run', '--reporter=dot', '--reporter=json', `--outputFile.json=${REPORT}`, '--passWithNoTests'],
 };
-const readers = (): string[] =>
-  [...['packages', 'games'].flatMap((d) => readdirSync(d).map((p) => `${d}/${p}/src`)), 'scripts']
-    .filter((dir) => existsSync(dir))
-    .flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((f) => path.join(dir, f)))
-    .filter((f) => f.endsWith('.test.ts') && readsFiles(f));
-/** check:quick leaves out the long project: the whole-game runs are minutes of the full check. */
-const QUICK = ['--project', '!long'];
-const vitestSteps: Step[] = quick
-  ? [
-      {
-        name: 'vitest (changed)',
-        cmd: bin('vitest'),
-        args: ['run', '--reporter=dot', ...QUICK, '--changed', base(), '--passWithNoTests'],
-      },
-      { name: 'vitest (file readers)', cmd: bin('vitest'), args: ['run', '--reporter=dot', ...QUICK, ...readers()] },
-    ]
-  : [{ name: 'vitest', cmd: bin('vitest'), args: ['run', '--reporter=dot'] }];
+if (quick) vitest.args.push('--project', '!long');
 const STEPS: Step[] = [
   { name: 'biome', cmd: bin('biome'), args: ['check', '--diagnostic-level=warn', '--error-on-warnings', '.'] },
   { name: 'tsc', cmd: bin('tsc'), args: ['-p', '.'] },
   ...simSteps,
   { name: 'knip', cmd: bin('knip'), args: ['--no-progress'] },
-  ...vitestSteps,
+  vitest,
 ];
 
 function run(step: Step): Promise<Result> {
@@ -66,7 +45,7 @@ function run(step: Step): Promise<Result> {
   const start = performance.now();
   const chunks: Buffer[] = [];
   const [cmd, args] = win ? ['cmd.exe', ['/d', '/c', step.cmd, ...step.args]] : [step.cmd, step.args];
-  const p = spawn(cmd, args, { env: { ...process.env, NO_COLOR: '1' } });
+  const p = spawn(cmd, args, { env: { ...process.env, NO_COLOR: '1', VITEST_SKIP_LIST: SKIP_LIST } });
   p.stdout.on('data', (c: Buffer) => chunks.push(c));
   p.stderr.on('data', (c: Buffer) => chunks.push(c));
   p.on('error', (e) => chunks.push(Buffer.from(String(e))));
@@ -76,7 +55,6 @@ function run(step: Step): Promise<Result> {
   return promise;
 }
 
-const t0 = performance.now();
 const results = await Promise.all(STEPS.map(run));
 if (process.argv.includes('--timings'))
   for (const r of results.toSorted((a, b) => b.ms - a.ms)) console.log(`${(r.ms / 1000).toFixed(1)} s  ${r.step.name}`);
@@ -89,12 +67,24 @@ const brief = (out: string): string =>
     .join('\n')
     .trim();
 for (const r of failed) console.log(`✗ ${r.step.name} (exit ${r.code})\n${brief(r.out)}\n`);
-const tests = results
-  .filter((r) => r.step.name.startsWith('vitest'))
-  .reduce((n, r) => n + Number(/Tests\s+(\d+) passed/.exec(r.out)?.[1] ?? 0), 0);
+interface Report {
+  numPassedTests: number;
+  testResults: { name: string; status: string }[];
+}
+/** Remembers the test files that passed; how many tests and files ran. */
+function finishTests(): string {
+  if (!existsSync(REPORT)) return 'no tests';
+  const report: Report = JSON.parse(readFileSync(REPORT, 'utf8'));
+  const files = report.testResults;
+  record(files.filter((r) => r.status === 'passed').map((r) => path.relative('.', r.name).replaceAll('\\', '/')));
+  const skipped = unchanged.length ? ` (${unchanged.length} unchanged files passed before)` : '';
+  return `${report.numPassedTests} tests in ${files.length} files${skipped}`;
+}
+const tests = finishTests();
+rmSync(tmp, { recursive: true });
 const secs = ((performance.now() - t0) / 1000).toFixed(1);
 if (failed.length) {
   console.log(`check failed: ${failed.map((r) => r.step.name).join(', ')} (${secs} s)`);
   process.exit(1);
 }
-console.log(`check${quick ? ':quick' : ''} ok: ${STEPS.length} steps, ${tests} tests, ${secs} s`);
+console.log(`check${quick ? ':quick' : ''} ok: ${STEPS.length} steps, ${tests}, ${secs} s`);

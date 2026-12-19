@@ -56,12 +56,13 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
 
 ## Two levels of checks
 
-- **While working**: `npm run check:quick` (target under a minute): Biome, TypeScript, knip, the tests that import a
-  file changed since the merge base with `origin/main`, and every test that reads files with `node:fs` (itself or
-  through a module beside it: repo rules, CSS, design docs, models), since a change to what they read imports
-  nothing. The long whole-game runs (`LONG` in `vitest.config.ts`) and browser tests are left out. A change to one
-  system runs a handful of test files (≈ 15 s); a change to a shared data table such as `data/zombies.ts` reaches most
-  tests, and editing `package.json` or a Vite or Vitest config runs them all.
-- **Before merging or pushing to `main`**: the full `npm run check` and `npm run build`, unchanged. CI runs the same
-  check, the benchmarks, the build and the browser smoke tests on every PR and push. `check:quick` never replaces
+- **Both commands leave out test files that cannot have changed**: `scripts/test-cache.ts` keeps, per test file, a hash
+  of it, everything it imports, the installed packages and the Vitest setup; a file that passed in that state is not
+  run again. Tests that read files or start programs (repo rules, CSS, design docs, models) always run. Nothing
+  changed: ≈ 5 s; a HUD or render change: ≈ 7 s; a change to the sim reaches most tests: ≈ 35 s. `-- --all` runs
+  everything, and so does CI: use it after a change to the machine itself, or when a result looks wrong.
+- **While working**: `npm run check:quick`: Biome, TypeScript, knip and the tests without the long whole-game runs
+  (`LONG` in `vitest.config.ts`).
+- **Before merging or pushing to `main`**: the full `npm run check` and `npm run build`. CI runs every test, the
+  benchmarks, the build and the browser smoke tests on every PR and push. `check:quick` never replaces
   them. Add `-- --timings` to either check command to print wall time by stage; the stages still run in parallel.

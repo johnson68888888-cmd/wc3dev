@@ -49,10 +49,12 @@ test('10k unchanged calls allocate < 4 KB', () => {
     expect(n).toBe(0);
     return process.memoryUsage().heapUsed - before;
   };
-  heap(10000);
+  // V8's background compiler adds to some windows; an allocation per call would be in every one
+  const least = (calls: number): number => Math.min(...Array.from({ length: 20 }, () => heap(calls)));
+  least(10000);
   // the empty run measures what the two heap readings themselves cost
-  const idle = Math.min(heap(0), heap(0), heap(0));
-  const busy = Math.min(heap(10000), heap(10000), heap(10000));
+  const idle = least(0);
+  const busy = least(10000);
   expect(busy - idle).toBeLessThan(4096);
 });
 

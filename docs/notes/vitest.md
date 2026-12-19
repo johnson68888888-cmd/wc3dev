@@ -29,6 +29,10 @@
   on 16 threads.
 - `?url` imports of models go through the `modelUrls` plugin: Vitest's transform cache otherwise reads and hashes
   every imported file, 160 MB of `.glb`, as text on its main thread (`own` alone: 9.8 s → 6.2 s).
-- Whole suite on 16 threads with the three changes: 44.4 s → 38.4 s, 690 → 569 CPU seconds (2867 tests).
+- Whole suite on 16 threads with the three changes: 44.4 s → 38.4 s, 690 → 569 CPU seconds (2867 tests); 35 s after
+  the shorter soak siege and the faster map generation.
 - Projects start in name order (`long`, `native`, `own`, `shared`), so the longest files start first; `maxWorkers` is
   every core (Vitest's default leaves one free: 241 s → 214 s on 4 cores).
+- `npm run check` skips test files unchanged since they passed (`scripts/test-cache.ts`, passed on to
+  `vitest.config.ts` as `VITEST_SKIP_LIST`): 36.7 s → 4.3 s with nothing changed. `npx vitest run` runs everything.
+- Heap readings in a test: take the least of ≈ 20 windows. V8's background compiler adds hundreds of KB to some.

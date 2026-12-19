@@ -4,9 +4,13 @@ import { existsSync, globSync, readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
+import { TESTS } from './scripts/test-cache.ts';
 
+/** Test files scripts/check.ts leaves out: unchanged since they passed (scripts/test-cache.ts). */
+const SKIP: string[] = process.env.VITEST_SKIP_LIST
+  ? JSON.parse(readFileSync(process.env.VITEST_SKIP_LIST, 'utf8'))
+  : [];
 const PAGE = 'scripts/vitest-page.ts';
-const ALL = ['packages/*/src/**/*.test.{ts,js}', 'games/*/src/**/*.test.{ts,js}', 'scripts/*.test.ts'];
 /** Long whole-game sim runs (left out of check:quick): Node imports them natively (no Vite module runner, whose export
  *  getters cost the hot sim loop 2–3×; docs/notes/vitest.md). Only for tests whose imports need no Vite (no .tsx,
  *  `?url`, `import.meta.glob`, asset files): a file that needs one fails here with "Unknown file extension" or "glob
@@ -96,7 +100,7 @@ const OWN_MARKS = [
   /globalThis|\b(window|document|localStorage|navigator)\./,
 ];
 const needsOwn = (src: string): boolean => OWN_MARKS.some((m) => m.test(src));
-const own = globSync(ALL)
+const own = globSync(TESTS)
   .map((f) => f.replaceAll('\\', '/'))
   .filter((f) => ![...LONG, ...NATIVE].includes(f) && needsOwn(readFileSync(f, 'utf8')));
 /** Model files imported as `?url` give their path unread: Vitest's transform cache would read and hash all 160 MB of
@@ -121,6 +125,7 @@ export default defineConfig({
     maxWorkers: availableParallelism(),
     // whole-suite parallel runs on a loaded gate host stretch 1 s sim tests past the 5 s default
     testTimeout: 30_000,
+    exclude: SKIP,
     projects: [
       // projects start in name order: the longest files (long) first, so none of them is left running alone at the end
       { extends: true, test: { name: 'long', include: LONG, experimental: { viteModuleRunner: false } } },
@@ -128,7 +133,13 @@ export default defineConfig({
       { extends: true, test: { name: 'own', include: own, setupFiles: PAGE } },
       {
         extends: true,
-        test: { name: 'shared', include: ALL, exclude: [...LONG, ...NATIVE, ...own], isolate: false, setupFiles: PAGE },
+        test: {
+          name: 'shared',
+          include: TESTS,
+          exclude: [...LONG, ...NATIVE, ...own],
+          isolate: false,
+          setupFiles: PAGE,
+        },
       },
     ],
   },
