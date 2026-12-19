@@ -141,14 +141,18 @@ function burnDown(c: number): boolean {
 /** Cells lit / burnt out by the last scan. */
 let scanLit = 0;
 let scanOut = 0;
+/** Whether the last scan met any fire. */
+let scanFire = false;
 
 /** Visits the burning cells in index order, skipping 4-cell words that are all zero. Cells lit during the scan are
  *  `fresh` and skipped, so a word read as zero never needs a revisit. */
 function scanBurning(odds: number, ticks: number): void {
   let nLit = 0;
   let nOut = 0;
+  scanFire = false;
   for (let w = 0; w < gFireWords.length; w++) {
     if (gFireWords[w] === 0) continue;
+    scanFire = true;
     for (let c = w << 2; c < (w << 2) + 4; c++) {
       if (gFire[c] === 0 || fresh[c] === 1) continue;
       if (!G.contained[c]) nLit = spreadFrom(c, odds, ticks, nLit);
@@ -201,7 +205,7 @@ function fireTick(): void {
   scanBurning(odds, ticks);
   for (let i = 0; i < scanLit; i++) fresh[lit[i]] = 0;
   for (let i = 0; i < scanOut; i++) fellTree(out[i], (out[i] * 2.399963) % (Math.PI * 2), true);
-  fireNoise();
+  if (scanFire) fireNoise();
 }
 
 /** Whether this step crosses a multiple of FIRE.tick. */

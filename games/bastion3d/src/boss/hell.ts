@@ -7,10 +7,10 @@ import { Z, ZSTATE } from '../zombies/zombies.ts';
 
 export const inHell = (): boolean => G.diff === HELL.v;
 
-/** A packed row can move on every corpse removal. Ignore the stale tail of the rank column. */
+/** A packed row can move on every corpse removal. Searches the live rows only: the rank column's tail is stale. */
 export function livingFather(): number {
-  const i = Z.rank.indexOf(ZRANK.father);
-  return i >= 0 && i < Z.n && Z.state[i] === ZSTATE.active ? i : -1;
+  const i = Z.n > 0 ? Z.rank.lastIndexOf(ZRANK.father, Z.n - 1) : -1;
+  return i >= 0 && Z.state[i] === ZSTATE.active ? i : -1;
 }
 
 export function queuedFather(): (typeof G.spawnQ)[number] | undefined {
