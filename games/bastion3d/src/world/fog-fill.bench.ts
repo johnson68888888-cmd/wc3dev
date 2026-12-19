@@ -1,8 +1,8 @@
 // fogFill on the largest map's texture (FOG_N²) with a random explored / visible grid, against a per-texel budget.
-// Run: npm run bench -- fog-tex.
+// Run: npm run bench -- fog-fill.
 import { machineScale } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
-import { FOG_N, fogFill } from './fog-tex.ts';
+import { FOG_N, fogFill } from './fog-fill.ts';
 
 /** Desktop budget per refill, ms: ≈ 3× the time measured on the reference machine (0.006 ms). */
 const FILL_BUDGET_MS = 0.02;

@@ -31,7 +31,8 @@ export function bUpdate(dt: number): void {
   wellStep(dt);
   buildingFireStep(dt);
   oilStep(dt);
-  for (const b of BLD) {
+  for (let i = 0; i < BLD.length; i++) {
+    const b = BLD[i];
     if (!b.alive) continue;
     if (!b.done) {
       constructStep(b, dt);

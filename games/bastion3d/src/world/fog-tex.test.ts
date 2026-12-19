@@ -3,7 +3,8 @@
 import { expect, test } from 'vitest';
 import { FOG_LIGHT } from '../data/terrain.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
-import { FOG_N, fogFill, fogTex, fogUpdate } from './fog-tex.ts';
+import { FOG_N, fogFill } from './fog-fill.ts';
+import { fogTex, fogUpdate } from './fog-tex.ts';
 import { VN, visionUpdate, visionVer, vVisible } from './vision.ts';
 
 const byte = (l: number): number => Math.round(l * 255);

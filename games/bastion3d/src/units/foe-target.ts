@@ -10,11 +10,18 @@ import { SOL } from './units.ts';
 
 /** Living building ids of each faction (index = faction id). */
 const OF: number[][] = FACTIONS.map(() => []);
+/** foeIndex: ids written into each OF list so far. */
+const ofN = new Uint32Array(FACTIONS.length);
 
 /** Rebuilds the per-faction lists; once per step before buildings and soldiers act. */
 export function foeIndex(): void {
-  for (const l of OF) l.length = 0;
-  for (const b of BLD) if (b.alive) OF[b.f]?.push(b.id);
+  // written over and cut to length: emptying a list first would drop its store and allocate it again every step
+  ofN.fill(0);
+  for (let i = 0; i < BLD.length; i++) {
+    const b = BLD[i];
+    if (b.alive && b.f < OF.length) OF[b.f][ofN[b.f]++] = b.id;
+  }
+  for (let f = 0; f < OF.length; f++) OF[f].length = ofN[f];
 }
 
 /** Distance from (x, z) to building b's footprint edge (0 inside it). */

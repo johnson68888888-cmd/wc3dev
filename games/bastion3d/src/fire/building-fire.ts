@@ -95,5 +95,8 @@ export function buildingFireStep(dt: number): void {
   if (!crossesFireTick(dt)) return;
   const heatMul =
     WEATHER_SIM[G.map.weather].fireHeat * (1 - WET_RULE.heat * G.wet) * FIRE_SPREAD_MUL[G.rules.fireSpread];
-  for (const b of BLD) if (b.alive && b.done && flammable(b) > 0) tickBuilding(b, heatMul);
+  for (let i = 0; i < BLD.length; i++) {
+    const b = BLD[i];
+    if (b.alive && b.done && flammable(b) > 0) tickBuilding(b, heatMul);
+  }
 }

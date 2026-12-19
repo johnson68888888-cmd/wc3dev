@@ -16,7 +16,10 @@ import { gZone, LAYER, layerIdx } from './layer-gen.ts';
 function soldiersNear(x: number, z: number, r: number): number {
   let n = 0;
   const r2 = r * r;
-  for (const s of SOL) if (s.alive && (s.x - x) ** 2 + (s.z - z) ** 2 <= r2) n++;
+  for (let i = 0; i < SOL.length; i++) {
+    const s = SOL[i];
+    if (s.alive && (s.x - x) ** 2 + (s.z - z) ** 2 <= r2) n++;
+  }
   return n;
 }
 
