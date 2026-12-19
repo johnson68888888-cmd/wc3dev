@@ -80,8 +80,6 @@ export const JOINT = {
 
 /** Rig part ids on side sx (+1 left, -1 right). */
 export const armPart = (sx: number): number => (sx > 0 ? PART.armL : PART.armR);
-/** Shoulder-plate part on side sx (half follows the arm, see PAD_FOLLOW). */
-export const padPart = (sx: number): number => (sx > 0 ? PART.padL : PART.padR);
 export const forearmPart = (sx: number): number => (sx > 0 ? PART.forearmL : PART.forearmR);
 export const legPart = (sx: number): number => (sx > 0 ? PART.legL : PART.legR);
 export const shinPart = (sx: number): number => (sx > 0 ? PART.shinL : PART.shinR);

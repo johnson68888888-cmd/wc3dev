@@ -6,8 +6,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@wc3dev/core": "*",
-    "@wc3dev/procgeo": "*",
     "@wc3dev/render": "*",
     "three": "*"
   }

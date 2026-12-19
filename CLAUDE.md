@@ -117,7 +117,7 @@ uses 87,938 triangles at full detail. Rebuild the paired `.lod` after mesh chang
 
 ```
 packages/  core (no three / DOM: math, seeded random, loop, commands / events, SoA / packed storage, spatial hash, save)
-           render  procgeo  kit  figure  brute (lich boss)  sfx (synth sfx)  input  rts (sim / view entries)  devtools
+           render  procgeo  kit  figure  brute (boss mats)  sfx (synth sfx)  input  rts (sim / view entries)  devtools
            kernels (Rust -> WebAssembly hot loops: flow field, wide paths; `npm run wasm` after editing the Rust)
            (`ui`: create when a 2nd game shares HUD components)
 games/     bastion3d (src split by system, one folder per system: games/bastion3d/src/README.md)

@@ -82,9 +82,8 @@
   小腿 + 靴 L/R 9/10、披风 11。枢轴 `FIG_PIV`，关节 `JOINT`。姿态全在 TSL 顶点着色器里算
   （`crowdPosition(FIG_PIV, poseFn)`），逐实例数据 `CrowdAnim`：ph、mode、mt、vr、b0..b3。
 - 盾卫的代理模型沿用 `figureRig` 和 `guard-pose.ts`，近景盾牌单独绑定到左前臂。
-- 板甲用 `armorKit`（`packages/figure/src/kit*.ts`）：带倒角和厚度的分层壳 `shellGeo`，肩甲、头盔、胸甲、
-  护腿、大剑等按参数复用；颜色和类别来自 `KitLook`。表面细节是 `ARMOR_DETAIL` 三平面贴图（钢 / 布 / 皮 + 符文遮罩，
-  `assets/textures/armor-detail.webp`）。
+- 盔甲表面细节是 `ARMOR_DETAIL` 三平面贴图（钢 / 布 / 皮 + 符文遮罩，`assets/textures/armor-detail.webp`，
+  `hero-mat.ts`）。旧的程序化板甲 `armorKit` 已删除（英雄都换成了 GLB）。
 - 蒙皮 GLB 英雄与召唤物（守夜人 `hero`、铸铁守卫 `iron`、烈刃剑圣 `blademaster`、霜誓骑士 `lichking`、食尸鬼 `ghoul`）
   不走人群：均是 Hunyuan3D + Mixamo 蒙皮 GLB（`ranger.glb` + `ranger-bow.glb`、`iron-guard.glb` + `iron-hammer.glb` +
   `iron-shield.glb`、`blademaster.glb` + `blade-sword.glb`、`frost-knight.glb` + `frost-sword.glb`、`ghoul.glb`），
