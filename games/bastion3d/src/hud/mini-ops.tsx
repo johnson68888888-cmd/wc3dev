@@ -2,7 +2,6 @@
 // select-all-soldiers and global repair-all quick actions that stay reachable regardless of current selection.
 import type { JSX } from 'preact';
 import { controlOn } from '../ai/control-state.ts';
-import { BLD } from '../buildings/buildings.ts';
 import { damagedBuildings, repairQuote } from '../buildings/repair.ts';
 import { selCenter } from '../input/selection.ts';
 import { armySoldiers } from '../input/selection-quick.ts';
@@ -10,33 +9,20 @@ import { newestAlert } from '../minimap/alerts.ts';
 import { following } from '../render/camera-follow.ts';
 import { command } from '../sim/commands.ts';
 import { costText } from '../sim/cost-text.ts';
-import { HUMAN } from '../sim/faction.ts';
-import { G, wallet } from '../sim/game-state.ts';
+import { G } from '../sim/game-state.ts';
 import { focusGame, report, selectAllSoldiers } from './actions.ts';
 import { camHome, focusKey } from './cam-actions.ts';
 import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
+import { armyTip, cannotPay, garrisonTotal, quickAct as run } from './quick-ops.ts';
 import { pressed, SESSION, tick } from './state.ts';
 import { hideTip, tipHandlers } from './tooltip.tsx';
-
-function garrisonTotal(): number {
-  let n = 0;
-  for (let i = 0; i < BLD.length; i++) if (BLD[i].alive) n += BLD[i].garN;
-  return n;
-}
 
 function repairAllDamaged(): void {
   const ids = damagedBuildings().map((b) => b.id);
   const all = controlOn();
   report(command(all ? { t: 'repair', ids, all } : { t: 'repair', ids }));
 }
-
-const run = (disabled: boolean, fn: () => void) => (): void => {
-  if (disabled) return;
-  hideTip();
-  fn();
-  focusGame();
-};
 
 function CamOps({ hasSel }: { hasSel: boolean }): JSX.Element {
   const follow = following.value;
@@ -90,7 +76,7 @@ function QuickOps(): JSX.Element {
   const armyN = armySoldiers().length;
   const garN = garrisonTotal();
   const q = repairQuote(damagedBuildings());
-  const poor = q.n > 0 && (wallet(HUMAN).gold < q.gold || wallet(HUMAN).wood < q.wood);
+  const poor = cannotPay(q);
   return (
     <>
       <span class="mops-sep" aria-hidden="true" />
@@ -101,14 +87,7 @@ function QuickOps(): JSX.Element {
         aria-label="全选士兵"
         aria-disabled={armyN === 0 ? 'true' : undefined}
         onClick={run(armyN === 0, selectAllSoldiers)}
-        {...tipHandlers(() => ({
-          rich: {
-            title: '全选士兵',
-            hotkey: hotkey('selectArmy'),
-            need: armyN === 0 ? (garN > 0 ? '所有士兵均在建筑内驻守' : '暂无存活士兵') : undefined,
-            lines: [garN > 0 ? `选中地图上全部野外士兵（另有 ${garN} 名在建筑内驻守）` : '选中地图上全部存活的士兵'],
-          },
-        }))}
+        {...tipHandlers(() => armyTip(armyN, garN))}
       >
         <Icon name="allsol" />
         {armyN > 0 && <span class="num">{armyN}</span>}

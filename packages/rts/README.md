@@ -31,9 +31,9 @@ each4(n, c, fn), some4(n, c, pred), someAround(n, c, pred) // on-grid 4-neighbou
 
 Unit orders (WC3): `ORDER_RULES[kind]`: picks enemies itself (`acquire`), walks (`walk`), ends (`ends`: queue next).
 ```ts
-import { newOrder, ORDER_RULES, orderArrived, orderLostTarget, POINT_ORDERS } from '@wc3dev/rts/sim';
+import { newOrder, ORDER_RULES, orderArrived, orderLostTarget } from '@wc3dev/rts/sim';
 import { type HaltOrder, type PointOrder, setOrder, setTarget } from '@wc3dev/rts/sim';
-const o = newOrder(x, z); // stop; kinds: stop move attack target hold patrol (POINT_ORDERS: given at a point)
+const o = newOrder(x, z); // stop; kinds: stop move attack target hold patrol (move / attack / patrol: at a point)
 setOrder(o, 'patrol', tx, tz, x, z); setTarget(o, enemyId);
 if (atEnd && orderArrived(o)) walkTo(o.x, o.z); // patrol turned around; move / attack became stop
 if (targetGone) orderLostTarget(o);

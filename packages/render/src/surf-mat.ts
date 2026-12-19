@@ -62,7 +62,7 @@ const v3 = uRgb;
 const v1 = (x: number): F => uniform(x);
 
 /** Three noise octaves at `P` (broad, medium, fine), crevices where the medium one dips, and a bump height. */
-export function surfNoise(P: THREE.Node<'vec3'>, lite = false): { n1: F; n2: F; n3: F; crev: F; h: F } {
+function surfNoise(P: THREE.Node<'vec3'>, lite = false): { n1: F; n2: F; n3: F; crev: F; h: F } {
   const n1 = fbm(P);
   const n2 = lite ? snoise(P.mul(3.1).add(7.3)) : fbm(P.mul(3.1).add(7.3));
   const n3: F = lite ? float(0) : snoise(P.mul(9).add(3.1));
