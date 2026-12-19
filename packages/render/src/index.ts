@@ -42,6 +42,7 @@ export {
 } from './quality.ts';
 export { release } from './release.ts';
 export { type RingLook, ShockRings } from './shock-rings.ts';
+export { skipHiddenMatrices } from './shown-matrices.ts';
 export type { NightSkyOpts } from './sky.ts';
 export { type NightStage, type NightStageOpts, nightStage } from './stage.ts';
 export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat } from './surf-mat.ts';

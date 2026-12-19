@@ -3,6 +3,7 @@ import { float } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { type HeightFog, heightFog } from './fog.ts';
 import { shadowTexelSize, snapToShadowTexels } from './math.ts';
+import { skipHiddenMatrices } from './shown-matrices.ts';
 import { nightSky } from './sky.ts';
 
 type Rgb = readonly [number, number, number];
@@ -82,6 +83,7 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
+  skipHiddenMatrices(scene);
   const fog = rgb(o.fog.color);
   scene.background = fog.clone();
   scene.environmentIntensity = o.envIntensity;

@@ -59,6 +59,9 @@ sieging the camp within budget; `smoke.spec.ts`).
 - Pools of short-lived items (particles, debris, shock rings) keep live rows packed at the front (a dead row takes
   the last one) and draw / upload only those; slots written now and then (decals, a moved building) upload one item
   each (`uploadItem`), not the whole buffer.
+- Pools of models kept ready (hero slots, rigs, instanced kinds with no copies) stay hidden (`visible = false`): the
+  stage's matrix pass skips hidden subtrees (`skipHiddenMatrices`). Before reading a hidden object's `matrixWorld`,
+  call `updateWorldMatrix` on it.
 - Frustum culling + LOD; lower animation update rate for distant units.
 - Adaptive quality: `autoQuality` (packages/render) steps along one ladder from the median frame interval: pixel
   ratios above 1 first, then game detail levels (`DETAIL` in data: shadow map size, LOD distance) alternating with

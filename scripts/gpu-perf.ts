@@ -1,6 +1,8 @@
 // Frame cost of the bastion3d siege (≈ 3000 zombies) at every quality step, read from the #perf HUD on the real GPU.
 // Usage: npm run gpu-perf [-- --hash '#perf' | '#webgl#perf'] [--zombies 3000 (0: opening view only)] [--secs 6]
-//   [--dist <camera m>] [--steps 0,5] [--off shadow,lights] [--series 30]   (needs `npm run build`)
+//   [--dist <camera m>] [--steps 0,5] [--off shadow,lights] [--series 30] [--page <build>]   (needs a build)
+// Single runs of the cpu render column differ by up to 1 ms on the same build: compare two builds with `--page`,
+// alternating, three runs each.
 // --series N: instead of the table, print the frame ms of each second for N s after the siege starts (growth over time;
 // a second with another process on the iGPU is marked `shared`).
 // --off switches parts off: shadow = moon shadow pass, lights = point lights (flames), buildings / soldiers / boss =
@@ -23,6 +25,7 @@ const { values: o } = parseArgs({
     steps: { type: 'string', default: '' },
     off: { type: 'string', default: '' },
     series: { type: 'string', default: '0' },
+    page: { type: 'string', default: 'dist/bastion3d.html' },
   },
 });
 
@@ -97,7 +100,7 @@ const browser = await launchRealGPU();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`file://${path.resolve('dist/bastion3d.html')}${o.hash}`);
+await page.goto(`file://${path.resolve(o.page)}${o.hash}`);
 await page.waitForFunction(() => (window as unknown as W).__ready, null, { timeout: 180_000 });
 const adapter = await page.evaluate(async () => {
   const a = await navigator.gpu?.requestAdapter();
