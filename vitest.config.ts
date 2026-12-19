@@ -1,13 +1,16 @@
-// Vitest: logic tests of every package and game, in Node; sim-heavy tests import natively (see LONG and NATIVE).
-import { existsSync } from 'node:fs';
+// Vitest: logic tests of every package and game, in Node; sim-heavy tests import natively (see LONG and NATIVE), the
+// rest share worker processes unless a test could leave something behind for the next file (see OWN_MARKS).
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { defineConfig } from 'vitest/config';
+import path from 'node:path';
+import { defineConfig, type Plugin } from 'vitest/config';
 
+const PAGE = 'scripts/vitest-page.ts';
 const ALL = ['packages/*/src/**/*.test.{ts,js}', 'games/*/src/**/*.test.{ts,js}', 'scripts/*.test.ts'];
 /** Long whole-game sim runs (left out of check:quick): Node imports them natively (no Vite module runner, whose export
- * getters cost the hot sim
- *  loop 2–3×; docs/notes/vitest.md). Only for tests whose imports need no Vite (no .tsx, `?url`, `import.meta.glob`,
- *  asset files): a file that needs one fails here with "Unknown file extension" or "glob is not a function". */
+ *  getters cost the hot sim loop 2–3×; docs/notes/vitest.md). Only for tests whose imports need no Vite (no .tsx,
+ *  `?url`, `import.meta.glob`, asset files): a file that needs one fails here with "Unknown file extension" or "glob
+ *  is not a function". */
 const LONG = [
   'games/bastion3d/src/sim/soak.test.ts',
   'games/bastion3d/src/zombies/spawn-paths.test.ts',
@@ -86,10 +89,33 @@ const NATIVE = [
 ];
 const missing = [...LONG, ...NATIVE].filter((f) => !existsSync(f));
 if (missing.length) throw new Error(`vitest.config.ts LONG / NATIVE list missing files: ${missing.join(', ')}`);
+/** Marks of a test that could leak into the next file of a shared process (page globals, mocks, fake clocks) or
+ *  that a shared heap disturbs (memory readings): such files keep a process of their own. */
+const OWN_MARKS = [
+  /vi\.(mock|doMock|stubGlobal|useFakeTimers)|@vitest-environment|setTimeout|memoryUsage/,
+  /globalThis|\b(window|document|localStorage|navigator)\./,
+];
+const needsOwn = (src: string): boolean => OWN_MARKS.some((m) => m.test(src));
+const own = globSync(ALL)
+  .map((f) => f.replaceAll('\\', '/'))
+  .filter((f) => ![...LONG, ...NATIVE].includes(f) && needsOwn(readFileSync(f, 'utf8')));
+/** Model files imported as `?url` give their path unread: Vitest's transform cache would read and hash all 160 MB of
+ *  them as text on its main thread. */
+const modelUrls: Plugin = {
+  name: 'model-urls',
+  enforce: 'pre',
+  resolveId(id, importer) {
+    if (!/^[./].*\.(glb|lod)\?url$/.test(id)) return;
+    const file = id.startsWith('/') ? id : path.posix.join(path.posix.dirname(importer ?? ''), id);
+    return `\0model:${file.slice(0, -4)}`;
+  },
+  load: (id) => (id.startsWith('\0model:') ? `export default ${JSON.stringify(id.slice(7))}` : undefined),
+};
 
 export default defineConfig({
+  plugins: [modelUrls],
   test: {
-    // game modules keep module-level state: one fresh worker per file (explicit, which also silences the hint)
+    // game modules keep module-level state: one fresh worker per file, fresh modules in the shared project
     isolate: true,
     // every core: the static check steps beside Vitest finish within its first seconds
     maxWorkers: availableParallelism(),
@@ -99,9 +125,10 @@ export default defineConfig({
       // projects start in name order: the longest files (long) first, so none of them is left running alone at the end
       { extends: true, test: { name: 'long', include: LONG, experimental: { viteModuleRunner: false } } },
       { extends: true, test: { name: 'native', include: NATIVE, experimental: { viteModuleRunner: false } } },
+      { extends: true, test: { name: 'own', include: own, setupFiles: PAGE } },
       {
         extends: true,
-        test: { name: 'vite', include: ALL, exclude: [...LONG, ...NATIVE], setupFiles: 'scripts/vitest-page.ts' },
+        test: { name: 'shared', include: ALL, exclude: [...LONG, ...NATIVE, ...own], isolate: false, setupFiles: PAGE },
       },
     ],
   },

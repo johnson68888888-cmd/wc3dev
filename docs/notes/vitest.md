@@ -22,5 +22,13 @@
   Running every file natively was no faster than running none; the 54 files with the largest gain took the full
   suite from ≈ 208 s to ≈ 186 s (4 workers, mean of two runs each, 2026-12-19). `pool: 'threads'` (+ 8 %) and
   `pool: 'vmForks'` (slower, and some tests fail) lost to the default forks.
-- Projects start in name order (`long`, `native`, `vite`), so the longest files start first; `maxWorkers` is every
-  core (Vitest's default leaves one free: 241 s → 214 s on 4 cores).
+- Every other file runs in `shared` (`isolate: false`: worker processes take file after file and keep node_modules
+  loaded; `scripts/vitest-page.ts` resets the module registry, so each file still gets fresh game modules) or, when
+  its text matches `OWN_MARKS` (mocks, fake clocks, page globals, memory readings), in `own` with a process per file.
+  A file that only fails in the full run leaks or sees leaked state: widen `OWN_MARKS`. 20.6 s → 14 s for these files
+  on 16 threads.
+- `?url` imports of models go through the `modelUrls` plugin: Vitest's transform cache otherwise reads and hashes
+  every imported file, 160 MB of `.glb`, as text on its main thread (`own` alone: 9.8 s → 6.2 s).
+- Whole suite on 16 threads with the three changes: 44.4 s → 38.4 s, 690 → 569 CPU seconds (2867 tests).
+- Projects start in name order (`long`, `native`, `own`, `shared`), so the longest files start first; `maxWorkers` is
+  every core (Vitest's default leaves one free: 241 s → 214 s on 4 cores).

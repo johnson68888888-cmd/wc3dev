@@ -42,7 +42,7 @@ const readers = (): string[] =>
     .flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((f) => path.join(dir, f)))
     .filter((f) => f.endsWith('.test.ts') && readsFiles(f));
 /** check:quick leaves out the long project: the whole-game runs are minutes of the full check. */
-const QUICK = ['--project', 'vite', '--project', 'native'];
+const QUICK = ['--project', '!long'];
 const vitestSteps: Step[] = quick
   ? [
       {
