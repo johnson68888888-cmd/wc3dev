@@ -1,10 +1,22 @@
-// The page's one model loader: meshopt geometry and KTX2 textures, transcoded by workers straight to a GPU block
-// format.
+// The page's one model loader: workers read the files, unpack the KTX2 textures to BC7 and send the geometry first. A
+// model is handed over before its textures are ready: geometry, materials and shaders need their sizes only.
+import transcoderUrl from 'three/addons/libs/basis/basis_transcoder.wasm?url';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-import { type CompressedTexture, Mesh, Texture, type WebGPURenderer } from 'three/webgpu';
+import {
+  CompressedTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RepeatWrapping,
+  RGBA_BPTC_Format,
+  type WebGPURenderer,
+} from 'three/webgpu';
+import type { FromModelWorker, TextureSize, ToModelWorker } from './gltf-worker.ts';
+import ModelWorker from './gltf-worker.ts?worker&inline';
 
+const BASISU = 'KHR_texture_basisu';
+/** More would take the cores from the shaders compiling meanwhile and slow the load down (measured 2 to 14). */
+const WORKERS = 4;
 const FREED = new Uint8Array(0);
 
 /** The GPU holds the blocks once uploaded: drop the page's copy, keep the level sizes three counts mips from. */
@@ -15,34 +27,134 @@ export function freeAfterUpload(tex: CompressedTexture): void {
   };
 }
 
-/** Uploaded as each model lands: hundreds of MB in one frame would hold the page for seconds. */
-function upload(renderer: WebGPURenderer, { scene }: GLTF): void {
-  scene.traverse((o) => {
-    if (!(o instanceof Mesh)) return;
-    for (const tex of Object.values(o.material))
-      if (tex instanceof Texture && 'isCompressedTexture' in tex) {
-        freeAfterUpload(tex as CompressedTexture);
-        renderer.initTexture(tex);
-      }
-  });
+/** A texture of this size with its blocks still missing: three makes the GPU texture and skips the upload. */
+export function emptyTexture({ width, height, levels }: TextureSize): CompressedTexture {
+  const mips = Array.from({ length: levels }, (_, i) => ({
+    data: FREED,
+    width: Math.max(1, width >> i),
+    height: Math.max(1, height >> i),
+  }));
+  const tex = new CompressedTexture(mips, width, height, RGBA_BPTC_Format);
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.magFilter = LinearFilter;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.generateMipmaps = false;
+  tex.source.dataReady = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** One file on its way through a worker. */
+interface Job {
+  open(model: ArrayBuffer, sizes: TextureSize[]): void;
+  fill(image: number, levels: Uint8Array<ArrayBuffer>[]): Promise<void>;
+  fail(error: Error): void;
+}
+
+/** The workers and the files each is reading. */
+function pool(size: number): { read(url: string, job: Job): void; stop(): void } {
+  const jobs = new Map<number, Job>();
+  let next = 0;
+  let reading = 0;
+  const onmessage = ({ data }: MessageEvent<FromModelWorker>): void => {
+    const job = jobs.get(data.id);
+    if (('model' in data || 'error' in data) && --reading === 0) for (const w of workers) post(w, { textures: true });
+    if ('model' in data) job?.open(data.model, data.sizes);
+    else if ('levels' in data) void job?.fill(data.image, data.levels);
+    else job?.fail(new Error(data.error));
+  };
+  const workers = Array.from({ length: size }, () => Object.assign(new ModelWorker(), { onmessage }));
+  const post = (worker: Worker | undefined, message: ToModelWorker): void => worker?.postMessage(message);
+  void fetch(transcoderUrl)
+    .then((r) => r.arrayBuffer())
+    .then((bytes) => WebAssembly.compile(bytes))
+    .then((wasm) => {
+      for (const worker of workers) post(worker, { wasm });
+    });
+  return {
+    read(url, job) {
+      const id = next++;
+      reading++;
+      jobs.set(id, job);
+      post(workers[id % size], { id, url: new URL(url, location.href).href });
+    },
+    stop() {
+      for (const worker of workers) worker.terminate();
+      jobs.clear();
+    },
+  };
+}
+
+function parse(model: ArrayBuffer, textures: CompressedTexture[]): Promise<GLTF> {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(({ json }) => ({
+    name: BASISU,
+    loadTexture: (i) => Promise.resolve(textures[json.textures[i].extensions[BASISU].source] as CompressedTexture),
+  }));
+  return loader.parseAsync(model, '');
 }
 
 export interface ModelLoader {
+  /** Resolves with the textures still empty: draw for the player only after `done`. One file gives one model: every
+   *  caller gets the same objects. */
   load(url: string): Promise<GLTF>;
-  /** Stops the transcoder workers; nothing loads after it. */
-  done(): void;
+  /** Reads these ahead of the code that asks for them, all at once: each `load` then gets the one under way. */
+  start(urls: readonly string[]): void;
+  /** Waits for every texture to be on the GPU, then stops the workers; nothing loads after it. */
+  done(): Promise<void>;
 }
 
-/** Create one per page (each owns a worker pool); `renderer` must be initialised, it picks the block format. */
-export function modelLoader(renderer: WebGPURenderer): ModelLoader {
-  const ktx = new KTX2Loader().setWorkerLimit(Math.max(2, navigator.hardwareConcurrency >> 1)).detectSupport(renderer);
-  const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx);
+/** Create one per page (each owns a worker pool), before the renderer exists: the files are read while it starts.
+ *  `turn` is awaited before each texture upload: yield there while something else must stay smooth. */
+export function modelLoader(renderer: () => Promise<WebGPURenderer>, turn: () => Promise<void>): ModelLoader {
+  let workers: ReturnType<typeof pool> | null = null;
+  const opened = new Map<string, Promise<GLTF>>();
+  const filled: Promise<void>[] = [];
+  const open = (url: string): Promise<GLTF> => {
+    const model = Promise.withResolvers<GLTF>();
+    const full = Promise.withResolvers<void>();
+    filled.push(full.promise);
+    let textures: CompressedTexture[] = [];
+    let missing = 0;
+    workers ??= pool(WORKERS);
+    workers.read(url, {
+      open(bytes, sizes) {
+        textures = sizes.map(emptyTexture);
+        missing = sizes.length;
+        if (!missing) full.resolve();
+        model.resolve(parse(bytes, textures));
+      },
+      // each uploads as it lands: hundreds of MB in one frame would hold the page for seconds
+      async fill(image, levels) {
+        const gpu = await renderer();
+        await turn();
+        const tex = textures[image] as CompressedTexture;
+        for (const [i, level] of tex.mipmaps.entries()) level.data = levels[i] as Uint8Array<ArrayBuffer>;
+        freeAfterUpload(tex);
+        tex.source.dataReady = true;
+        tex.needsUpdate = true;
+        gpu.initTexture(tex);
+        if (--missing === 0) full.resolve();
+      },
+      fail(error) {
+        model.reject(error);
+        full.reject(error);
+      },
+    });
+    return model.promise;
+  };
+  const load = (url: string): Promise<GLTF> => {
+    const model = opened.get(url) ?? open(url);
+    opened.set(url, model);
+    return model;
+  };
   return {
-    async load(url) {
-      const model = await gltf.loadAsync(url);
-      upload(renderer, model);
-      return model;
+    load,
+    start(urls) {
+      for (const url of urls) void load(url);
     },
-    done: () => void ktx.dispose(),
+    async done() {
+      await Promise.all(filled);
+      workers?.stop();
+    },
   };
 }

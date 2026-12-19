@@ -1,5 +1,5 @@
 // The game's baked texture set: which patterns, at what size and normal strength (baking: @wc3dev/render).
-import { type Baked, bakeLayers, bakeTexture } from '@wc3dev/render';
+import { type Baked, bakeLayers, bakeQueued, bakeTexture } from '@wc3dev/render';
 import { ALPHA_PATTERNS } from './bake-alpha.ts';
 import { BUILD_PATTERNS } from './bake-build.ts';
 import { GROUND_PATTERNS } from './bake-ground.ts';
@@ -69,6 +69,8 @@ const GROUND_BAKED = Object.fromEntries(
     ),
   ]),
 ) as Record<GroundSet, Baked>;
+/** Settles once all of them are drawn; materials can be built before. */
+export const baked: Promise<void> = bakeQueued(renderer);
 /** A ground layer: its array texture pair and layer index (sample with `.depth(layer)`). */
 export function groundLayer(name: GroundName): { tx: Baked; layer: number } {
   for (const [k, set] of Object.entries(GROUND_SETS)) {

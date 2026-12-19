@@ -1,5 +1,7 @@
 // Shared Tripo props: decode quantized attributes once, then fit each intact mesh at its scene anchor.
+import { worldGeometry } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
+import { menuTurn } from '../app/engine-bridge.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { modelFiles } from './gltf.ts';
 
@@ -20,20 +22,12 @@ const files = import.meta.glob<string>(
 type Piece = { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial };
 async function unpack(url: string): Promise<Piece> {
   const { scene } = await modelFiles.load(url);
+  await menuTurn();
   scene.updateMatrixWorld(true);
   const mesh = scene.getObjectByProperty('isMesh', true);
   if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial))
     throw Error('Invalid prop mesh');
-  const geo = new THREE.BufferGeometry();
-  for (const key of ['position', 'normal', 'uv']) {
-    const a = mesh.geometry.getAttribute(key);
-    const row = new Float32Array(a.count * a.itemSize);
-    for (let i = 0; i < a.count; i++)
-      for (let j = 0; j < a.itemSize; j++) row[i * a.itemSize + j] = a.getComponent(i, j);
-    geo.setAttribute(key, new THREE.BufferAttribute(row, a.itemSize));
-  }
-  geo.setIndex(mesh.geometry.index);
-  geo.applyMatrix4(mesh.matrixWorld);
+  const geo = worldGeometry(mesh, { position: 3, normal: 3, uv: 2 });
   geo.center();
   return { geo, mat: mesh.material };
 }

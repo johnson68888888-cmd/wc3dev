@@ -1,6 +1,7 @@
 // Moonlit night stage: tone mapping, fog, sky-dome environment, hemisphere fill, shadowed moon, key light, sky dome.
 import { float } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { compileAhead } from './compile-ahead.ts';
 import { type HeightFog, heightFog } from './fog.ts';
 import { shadowTexelSize, snapToShadowTexels } from './math.ts';
 import { skipHiddenMatrices } from './shown-matrices.ts';
@@ -34,6 +35,8 @@ export interface NightStage {
   /** Live fog uniforms (density, falloff); the weather and night looks drive them. */
   fogLook: HeightFog;
   moonDir: THREE.Vector3;
+  /** Settles once the sky's reflections are drawn: wait for it before the player sees a frame. */
+  drawn: Promise<void>;
   /** Re-aims the moon / sun light (and the sky and fog glow that share `moonDir`); `follow` uses it from then on. */
   setMoonDir(x: number, y: number, z: number): void;
   /** Moves the moon (and its shadow box) and the key light onto a point. No allocation. */
@@ -63,17 +66,36 @@ function moonLight(o: NightStageOpts): THREE.DirectionalLight {
   return moon;
 }
 
-/** Prefiltered night sky (one static snapshot of the dome); the generator and the dome are freed with it. */
-function skyEnvironment(renderer: THREE.WebGPURenderer, fog: THREE.Color, moonDir: THREE.Vector3): THREE.Texture {
+interface SkyEnvironment {
+  texture: THREE.Texture;
+  drawn: Promise<void>;
+}
+
+/**
+ * Prefiltered night sky: one static snapshot of the dome, its shaders compiled in parallel first (the filter's alone
+ * holds the GPU process 550 ms when drawn at once, and the menu with it). `drawn` settles once the texture is filled.
+ */
+function skyEnvironment(renderer: THREE.WebGPURenderer, fog: THREE.Color, moonDir: THREE.Vector3): SkyEnvironment {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const scene = new THREE.Scene();
-  const sky = nightSky({ fog, moonDir, time: float(0), radius: 50 });
+  const sky = nightSky({ fog: fog.clone(), moonDir: moonDir.clone(), time: float(0), radius: 50 });
   scene.add(sky);
-  const tex = pmrem.fromScene(scene, 0.04).texture;
-  sky.geometry.dispose();
-  (sky.material as THREE.Material).dispose();
-  pmrem.dispose();
-  return tex;
+  let target: THREE.CubeRenderTarget | null = null;
+  const draw = (): THREE.CubeRenderTarget => {
+    target = pmrem.fromScene(scene, 0.04, 0.1, 100, { renderTarget: target });
+    return target;
+  };
+  const compiled = compileAhead(renderer, draw);
+  // the WebGL backend compiles nothing ahead: `draw` hasn't run and fills the texture now
+  const ahead = target !== null;
+  const { texture } = target ?? draw();
+  const drawn = compiled.then(() => {
+    if (ahead) draw();
+    sky.geometry.dispose();
+    (sky.material as THREE.Material).dispose();
+    pmrem.dispose();
+  });
+  return { texture, drawn };
 }
 
 /** Sets up the renderer's tone mapping and shadows and builds the scene; the caller fits the camera to the window. */
@@ -92,7 +114,8 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
   const moonDir = new THREE.Vector3(...o.moon.dir).normalize();
   const fogLook = heightFog({ ...o.fog, color: fog, moonDir, moonTint: rgb(o.fog.moonTint) });
   scene.fogNode = fogLook.node;
-  scene.environment = skyEnvironment(renderer, fog, moonDir);
+  const sky = skyEnvironment(renderer, fog, moonDir);
+  scene.environment = sky.texture;
   const moon = moonLight(o);
   const key = new THREE.DirectionalLight(rgb(o.key.color), o.key.intensity);
   scene.add(moon, moon.target, key, key.target);
@@ -121,5 +144,5 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
     moon.shadow.updateMatrices(moon);
     return moon.shadow.getFrustum();
   };
-  return { scene, camera, moon, key, fog, fogLook, moonDir, setMoonDir, follow, shadowFrustum };
+  return { scene, camera, moon, key, fog, fogLook, moonDir, drawn: sky.drawn, setMoonDir, follow, shadowFrustum };
 }

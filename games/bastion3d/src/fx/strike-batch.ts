@@ -18,6 +18,8 @@ let indices = new T.BufferAttribute(new Uint16Array(max * 24), 1).setUsage(T.Dyn
 const geo = new T.BufferGeometry();
 geo.setAttribute('position', pos);
 geo.setAttribute('color', rgb);
+// for installSpirit: a later attribute would compile the shader again
+geo.setAttribute('joints', new T.BufferAttribute(new Float32Array(max * 5 * 4), 4));
 geo.setIndex(indices);
 let fixed = 0;
 let show = false;

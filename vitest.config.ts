@@ -76,7 +76,6 @@ const NATIVE = [
   'games/bastion3d/src/world/map.test.ts',
   'games/bastion3d/src/world/pathing.test.ts',
   'games/bastion3d/src/world/relief-presets.test.ts',
-  'games/bastion3d/src/world/site.test.ts',
   'games/bastion3d/src/world/slope-speed.test.ts',
   'games/bastion3d/src/world/vision.test.ts',
   'games/bastion3d/src/zombies/bloat.test.ts',
@@ -100,7 +99,10 @@ export default defineConfig({
       // projects start in name order: the longest files (long) first, so none of them is left running alone at the end
       { extends: true, test: { name: 'long', include: LONG, experimental: { viteModuleRunner: false } } },
       { extends: true, test: { name: 'native', include: NATIVE, experimental: { viteModuleRunner: false } } },
-      { extends: true, test: { name: 'vite', include: ALL, exclude: [...LONG, ...NATIVE] } },
+      {
+        extends: true,
+        test: { name: 'vite', include: ALL, exclude: [...LONG, ...NATIVE], setupFiles: 'scripts/vitest-page.ts' },
+      },
     ],
   },
 });

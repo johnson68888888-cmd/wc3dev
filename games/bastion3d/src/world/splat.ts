@@ -69,15 +69,17 @@ let splatCPU: Uint8Array = new Uint8Array(SPLAT_N * SPLAT_N * 4);
 // WebGPU reads rows top-down (row 0 = uv.y 0), WebGL bottom-up
 const flipRows = !(renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend;
 
+const draw = (): void => bakePass(renderer, splatRT, splatMat);
+/** Asked for while the models load: the driver takes 0.4 s for this shader alone. */
+const compiled = compileAhead(renderer, draw);
+
 /** Bakes the splat map for a map seed (GU.uMapHalf set) and reads it back for splatAt. */
 export async function splatBake(seed: number): Promise<void> {
   const r = rng(seed);
   uTurn.value = (r() * TAU) / 4;
   uShift.value.set((r() - 0.5) * 2000, (r() - 0.5) * 2000);
   uCamp.value.set(CAMP.x, CAMP.z);
-  const draw = (): void => bakePass(renderer, splatRT, splatMat);
-  // compiled beside the menu or loading screen instead of freezing it
-  await compileAhead(renderer, draw);
+  await compiled;
   draw();
   splatCPU = (await renderer.readRenderTargetPixelsAsync(splatRT, 0, 0, SPLAT_N, SPLAT_N)) as Uint8Array;
 }

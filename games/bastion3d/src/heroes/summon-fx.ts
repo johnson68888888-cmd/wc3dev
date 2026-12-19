@@ -1,52 +1,23 @@
 // The frost knight's summoning effects: the rune circle turning under the knight's feet and round every rising ghoul,
-// and the sky gate the Frost Wyrm comes out of, with lightning. Meshes join `scene` at load so warmUp() compiles them.
+// and the sky gate the Frost Wyrm comes out of, with lightning. Meshes: summon-pools.ts.
 import { TAU } from '@wc3dev/core';
-import { burst, FxInstances } from '@wc3dev/render';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as THREE from 'three/webgpu';
+import { burst } from '@wc3dev/render';
 import { BURSTS } from '../data/fx.ts';
 import { FROST_LIGHT, GATE_FX, SUMMON_FX } from '../data/summon-fx.ts';
 import { fxFlash, onFxStep } from '../fx/fx.ts';
 import { FX, fxDust, R, randIn } from '../fx/particles.ts';
-import { camera, scene } from '../render/render.ts';
+import { camera } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
 import { fxIceShards } from './lich-ice-fx.ts';
-import { discGeo, pillarGeo } from './skill-mats.ts';
-import { SPELL } from './spell-mats.ts';
-
-const easeOut = (k: number): number => 1 - (1 - Math.min(1, k)) ** 3;
-
-const spread = (t: number, k: Float32Array): void => {
-  k[0] = k[2] = 0.3 + 0.7 * easeOut(t / 0.14);
-};
-const tear = (t: number, k: Float32Array): void => {
-  const open = easeOut(t / 0.13);
-  const shut = Math.min(1, (1 - t) / 0.16);
-  k[0] = k[2] = Math.max(0.01, open * shut * shut);
-};
-
-/** Sideways offsets of a lightning bolt along its length. */
-const ZIG = [0, 0.16, -0.2, 0.07, 0.24, -0.13, -0.05, 0.18, -0.1, 0.04, 0];
-/** One ribbon of a bolt along +z (0..1); u runs across it. */
-function ribbon(): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(0.24, 1, 1, ZIG.length - 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
-  const p = g.getAttribute('position');
-  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + ZIG[i >> 1]);
-  return g;
-}
-const boltGeo = (): THREE.BufferGeometry => mergeGeometries([ribbon(), ribbon().rotateZ(Math.PI / 2)]);
-
-const circles = new FxInstances(discGeo(), SPELL.circle, 16, spread);
-const walls = new FxInstances(pillarGeo(), SPELL.wall, 24);
-const gates = new FxInstances(discGeo(), SPELL.gate, 2, tear);
-const beams = new FxInstances(pillarGeo(), SPELL.beam, 12);
-const bolts = new FxInstances(boltGeo(), SPELL.bolt, 16);
-const frosts = new FxInstances(discGeo(), SPELL.frost, 48);
-const pools = [frosts, circles, walls, gates, beams, bolts];
-for (let i = 0; i < pools.length; i++) {
-  pools[i].mesh.renderOrder = 2 + i * 0.1;
-  scene.add(pools[i].mesh);
-}
+import {
+  summonBeams,
+  summonBolts,
+  summonCircles,
+  summonFrosts,
+  summonGates,
+  summonPools,
+  summonWalls,
+} from './summon-pools.ts';
 
 /** Where the latest sky gate hangs, and the way (unit, level) from it toward the camera. */
 export const GATE = { x: 0, y: 0, z: 0, cx: 0, cz: 1 };
@@ -63,18 +34,18 @@ let footZ = 0;
 function fxFrostPatch(x: number, z: number, r: number, life: number): void {
   const a = R() * TAU;
   const dx = Math.sin(a);
-  frosts.fire({ x, y: groundY(x, z) + 0.06, z, dx, dy: 0, dz: Math.cos(a), sx: r, sy: 1, sz: r, life });
+  summonFrosts.fire({ x, y: groundY(x, z) + 0.06, z, dx, dy: 0, dz: Math.cos(a), sx: r, sy: 1, sz: r, life });
 }
 
 function circle(x: number, z: number, r: number, life: number): void {
-  circles.fire({ x, y: groundY(x, z) + SUMMON_FX.y, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life });
+  summonCircles.fire({ x, y: groundY(x, z) + SUMMON_FX.y, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life });
 }
 function wall(x: number, z: number, r: number, h: number, vy: number, life: number, seed: number): void {
-  walls.fire({ x, y: groundY(x, z) + 0.05, z, dx: 0, dy: 0, dz: 1, sx: r, sy: h, sz: r, vy, life }, seed);
+  summonWalls.fire({ x, y: groundY(x, z) + 0.05, z, dx: 0, dy: 0, dz: 1, sx: r, sy: h, sz: r, vy, life }, seed);
 }
 
 function beam(x: number, z: number, r: number, h: number, life: number): void {
-  beams.fire({ x, y: groundY(x, z), z, dx: 0, dy: 0, dz: 1, sx: r, sy: h, sz: r, life });
+  summonBeams.fire({ x, y: groundY(x, z), z, dx: 0, dy: 0, dz: 1, sx: r, sy: h, sz: r, life });
 }
 
 /** Raise Ghouls is being cast at (x, z): the circle opens under the knight's feet (once per cast). */
@@ -121,7 +92,7 @@ export function fxGateCharge(x: number, z: number): void {
   GATE.y = gy + Math.min(GATE_FX.hMax, Math.max(GATE_FX.hMin, dist * GATE_FX.h));
   // the disc's axis leans half way from straight up to the camera
   const { x: px, y, z: pz, cx, cz } = GATE;
-  gates.fire({ x: px, y, z: pz, dx: cx, dy: -1, dz: cz, sx: r, sy: 1, sz: r, life: GATE_FX.life });
+  summonGates.fire({ x: px, y, z: pz, dx: cx, dy: -1, dz: cz, sx: r, sy: 1, sz: r, life: GATE_FX.life });
   circle(x, z, GATE_FX.ground, SUMMON_FX.life);
   footX = x;
   footZ = z;
@@ -152,7 +123,18 @@ function strikeGround(): void {
   const dz = z - GATE.z;
   const len = Math.hypot(dx, dy, dz);
   const sx = R() < 0.5 ? B.w : -B.w;
-  bolts.fire({ x: GATE.x, y: GATE.y, z: GATE.z, dx, dy, dz, sx, sy: B.w, sz: len, life: B.life * (0.8 + R() * 0.5) });
+  summonBolts.fire({
+    x: GATE.x,
+    y: GATE.y,
+    z: GATE.z,
+    dx,
+    dy,
+    dz,
+    sx,
+    sy: B.w,
+    sz: len,
+    life: B.life * (0.8 + R() * 0.5),
+  });
   fxFrostPatch(x, z, B.frost, 2.4);
   fxIceShards(x, y + 0.1, z, B.shards, 2.6, 2.6);
   fxDust(x, z, 3, 1.2, 0.5, 0.7);
@@ -160,7 +142,7 @@ function strikeGround(): void {
 
 /** New game: nothing left. */
 export function summonFxReset(): void {
-  for (const p of pools) p.clear();
+  for (const p of summonPools) p.clear();
   boltsLeft = 0;
   circleAt = gateAt = -99;
 }
@@ -175,5 +157,5 @@ onFxStep((dt) => {
       strikeGround();
     }
   }
-  for (let i = 0; i < pools.length; i++) pools[i].step(dt);
+  for (let i = 0; i < summonPools.length; i++) summonPools[i].step(dt);
 });

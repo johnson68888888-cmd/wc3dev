@@ -11,6 +11,7 @@ export { Debris } from './debris.ts';
 export { imageTexture, loadImage, triplanar } from './detail-map.ts';
 export { Flames } from './flames.ts';
 export { FlashLights, type FlashPool } from './flash-lights.ts';
+export { floatAttribute, worldGeometry } from './float-attribute.ts';
 export { type FrameOpts, runFrames } from './frames.ts';
 export { type FxIn, FxInstances, type FxShape, type FxShot } from './fx-instances.ts';
 export { type GlowFn, glowFamily, type SpellFn, spellFamily } from './glow-family.ts';
@@ -54,6 +55,7 @@ export {
   bakeLayers,
   bakeMaterial,
   bakePass,
+  bakeQueued,
   bakeTarget,
   bakeTexture,
   type Pattern,

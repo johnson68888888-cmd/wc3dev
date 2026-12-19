@@ -1,5 +1,16 @@
-// The game's shared model loader. Importing it waits for the renderer, which picks the texture block format.
+// The game's shared model loader. It starts reading at once and waits for nothing, so it runs before the renderer.
 import { modelLoader } from '@wc3dev/render';
-import { renderer } from './render.ts';
+import { menuTurn } from '../app/engine-bridge.ts';
+import { BUILDING_ASSETS } from '../data/building-study.ts';
 
-export const modelFiles = modelLoader(renderer);
+const files = import.meta.glob<string>('../assets/*/*.glb', { eager: true, query: '?url', import: 'default' });
+
+export const modelFiles = modelLoader(() => import('./render.ts').then((m) => m.renderer), menuTurn);
+// every match needs them all, and the modules that use them run one after another
+if (BUILDING_ASSETS) modelFiles.start(Object.values(files));
+
+const lods = import.meta.glob<string>('../assets/*/*.lod', { eager: true, query: '?url', import: 'default' });
+const read = (url: string): Promise<ArrayBuffer> => fetch(url).then((r) => r.arrayBuffer());
+const lodFiles = new Map(BUILDING_ASSETS ? Object.values(lods).map((url) => [url, read(url)]) : []);
+/** The bytes of a model's `.lod` file. */
+export const lodFile = (url: string): Promise<ArrayBuffer> => lodFiles.get(url) ?? read(url);

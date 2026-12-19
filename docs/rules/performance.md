@@ -86,8 +86,9 @@ sieging the camp within budget; `smoke.spec.ts`).
 - At most 16 sampled textures per shader stage (WebGPU's default limit; shadow and environment maps count): a material
   over it does not draw on such devices. Many layers of one size go in one array texture (`bakeLayers`). The smoke
   test checks every material (`expectSampledTextures`); bastion3d's ground samples 13.
-- Model textures ship as KTX2 and load through `modelLoader` only: BC7 on the GPU (a 2K map with mips 5.6 MB, 22 MB as
-  RGBA8), the page's copy dropped after the upload. New GLBs go through `tools/ktx2.mjs` (`scripts/art.test.ts` checks).
+- Model textures ship as KTX2 and load through `modelLoader` only (its workers unpack them): BC7 on the GPU (a 2K map
+  with mips 5.6 MB, 22 MB as RGBA8), the page's copy dropped after the upload. New GLBs go through `tools/ktx2.mjs`
+  (`scripts/art.test.ts` checks).
 
 ## Loading
 
@@ -99,9 +100,22 @@ seconds at the menu. To keep it so:
   with before / after numbers in the commit. Keep the PC idle meanwhile: builds and tests slow it down.
 - A new model or effect a match can show is loaded and in the scene before `compileAhead` in `prepare.ts`. One added
   later compiles in play (`late`) and stutters.
-- `single` over the limit: pipelines skip the parallel path. `wgsl` over the limit: a TSL helper repeats a heavy call
-  (write it as `Loop`, `docs/notes/three.md`) or a material has constants where uniforms belong.
-- `menu` over the limit: long work behind the launcher. Split it with `loadTick`, which yields only while loading.
+- `shaders` over the limit: materials of one kind each build their own graph (`shareGraph`), or something compiles
+  twice. A stand-in mesh needs its final attributes and a material its final nodes before the first compile.
+- `single` over the limit: pipelines skip the parallel path. Each holds the GPU process, the menu and every request
+  behind it (the sky's reflection filter alone: 550 ms); bakes and one-off passes go through `compileAhead` too. `wgsl`
+  over the limit: a TSL helper repeats a heavy call (write it as `Loop`, `docs/notes/three.md`) or a material has
+  constants where uniforms belong.
+- `menu` over the limit: long work behind the launcher. Split it with `loadTick`, which yields only while loading;
+  many pieces of a few ms (one per model) each await `menuTurn` first.
+- Order: the model workers and every model file start first, before the renderer (a worker only starts once the main
+  thread is free). Geometry of all files comes before any texture; shaders that need no model compile meanwhile
+  (`app/shaders-early.ts`), the slowest of the rest first. Nothing waits for a texture to build a material.
+- On the main thread: no fetch or parse of model files, no `getX` / `applyMatrix4` per vertex (`worldGeometry`,
+  `floatAttribute`), no await of one model after another at module level.
+- Compare two builds run in turn (`npm run loadtime -- <old.html> <new.html>`): the PC's speed drifts 10–20 % within
+  minutes. Keep the browser's sandbox on: without it the driver uses a shader cache no player has.
+- Measured, no gain: more than 4 texture workers (they take cores from the shaders), uploads held until the end.
 - Keep models out of the HTML (`?url`): the page is parsed on every start.
 
 ## Measuring

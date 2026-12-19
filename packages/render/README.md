@@ -2,23 +2,24 @@
 WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
 ```ts
 rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl: WebGL 2 ok
-modelLoader(renderer): { load(url): Promise<GLTF>, done() } // one per page: meshopt + KTX2, uploaded as they land
+modelLoader(Promise<renderer>, turn): { start(urls), load(url): Promise<GLTF>, done(): Promise } // one per page,
+  // geometry first, textures land until `done`; floatAttribute(attr, size?), worldGeometry(mesh, sizes): fast copies
 groundPicker(camera, y = 0, relief?: Relief)(cx, cy, out) // ground at a client point; Relief { at(x, z), span }
 warmUp(scene, () => post.render()); await gpuIdle(renderer) // before the loop, after the same draw in compileAhead
-runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
+runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // fitWindow(renderer, camera)
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same);
   // aimMatrix(array, offset, x, y, z, dx, dy, dz, s?): +z toward (dx, dy, dz) like Object3D.lookAt (arrows)
 showInstances(mesh, n) // draw + upload first n, hidden at 0; uploadFirst(attr, n), uploadItem(attr, i); release(root)
 snoise(p), fbm(p): float // ±1, voronoiEdge(p: vec2); tileNoise, tileFbm, tileHash, tileVoronoi, varyByCell
 bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer, [[pattern, nstr]], size): Baked
-  // { alb, nrm } tiling maps (bakeLayers: array texture); bakeTarget, bakePass(r, rt, node | bakeMaterial(node)): raw
+  // tiling { alb, nrm }, drawn by bakeQueued(renderer); raw: bakeTarget, bakePass(r, rt, node | bakeMaterial(node))
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, imp): vec4 → crackGlow(vec4): vec3
 sstep(a, b, x): float // a > b ok (WGSL); uRgb([r, g, b]): colour uniform; opaque(rgb): colorNode, constant alpha 1
 surfMat(o, { uTime, uRage }): MeshPhysicalNodeMaterial; bumpNormal(h, scale): vec3; normalVariance(n): roughness AA
 imageTexture(), loadImage(tex, url): detail map; triplanar(tex, restPos, restNormal, scale): vec4 (no UVs)
 perMaterial(node, read), shareGraph(from, to) // one graph = one generated shader per kind; each draw reads its values
-nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, fogLook, moonDir, follow(x, y, z), shadowFrustum() }
-  // tone mapping, fog (fogLook uniforms), env, hemi, shadowed moon, key light, sky; skipHiddenMatrices(scene)
+nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, fogLook, moonDir, drawn, follow(x, y, z),
+  // shadowFrustum() }; tone mapping, fog (fogLook uniforms), env, hemi, moon, key light, sky; skipHiddenMatrices(scene)
 gradedPipeline(renderer, scene, camera, { time, bloom?, variants?, finish?(rgb, src) }): { set, render, renderAll }
 new ShockRings(n, HOT_RING | DUST_RING, segs?).mesh, new FlashLights({ n, color, range, decay }).group: fire(color?)
 new Debris(geo, mat, n, rng, grav?, ground?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
@@ -36,5 +37,4 @@ autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, 
 new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow?, share? }[], matrices, colors, opts)
   // opts { size, layer?, variants?, attributes? }; .update(eye, lod?, frustum?) per frame: LOD + cell culling
   // variants[i]-only parts; share: prefix (.setThin); SHADOW_LAYER+castShadow: shadow-only; hideInstance/showInstance
-const { scene, camera } = nightStage(renderer, uTime, STAGE); fitWindow(renderer, camera); // gradedPipeline, runFrames
 ```

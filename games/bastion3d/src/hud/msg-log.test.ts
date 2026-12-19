@@ -4,9 +4,6 @@ import { BINDING_DEFAULTS } from '../data/bindings.ts';
 import { HUD } from '../data/view.ts';
 import { G } from '../sim/game-state.ts';
 
-// env.ts reads location.hash and matchMedia (Node has neither)
-vi.stubGlobal('location', { hash: '' });
-vi.stubGlobal('matchMedia', () => ({ matches: false }));
 const { mmss } = await import('./format.ts');
 const { logAt, msg, msgLogClear, msgLogSize } = await import('./state.ts');
 const { toastClear, toasts } = await import('./toast.ts');

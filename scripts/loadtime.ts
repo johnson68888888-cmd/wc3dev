@@ -1,7 +1,8 @@
 // Load check of a built bastion3d page on the real GPU: seconds from clicking start to a drawn match, for the first
 // start (empty shader cache), later starts and a start after a rest at the menu, and what makes loads slow whatever
 // the machine: shaders compiled one by one, shader code, pipelines compiled in play. Exit code 1 over a limit.
-// Usage: npm run loadtime [-- <page.html>...] [--runs 3]   (needs a build; two builds: name both pages)
+// Usage: npm run loadtime [-- <page.html>...] [--runs 3]   (needs a build; two builds: name both pages, they run in
+// turn)
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -30,6 +31,8 @@ interface Start {
   load: number;
   /** pipelines compiled one by one (the GPU waits for each) instead of through `compileAhead` */
   single: number;
+  /** shaders generated: materials of one kind share theirs (`shareGraph`), nothing is built twice */
+  shaders: number;
   /** KB of WGSL handed to the compiler: a helper that repeats a heavy call grows it */
   wgsl: number;
   /** pipelines compiled in play: each one is a stutter */
@@ -40,14 +43,15 @@ interface Start {
 type Case = 'first' | 'later' | 'rested';
 /** Seconds are for the user's PC (RX 9070 XT), about a third above the last result; the rest holds on any machine. */
 const LIMIT: Record<Case, Start> = {
-  first: { open: 1.5, load: 8, single: 35, wgsl: 2600, late: 0, menu: 250 },
-  later: { open: 1.5, load: 4, single: 35, wgsl: 2600, late: 0, menu: 250 },
-  rested: { open: 1.5, load: 1, single: 35, wgsl: 2600, late: 0, menu: 250 },
+  first: { open: 1, load: 7, single: 15, shaders: 200, wgsl: 2600, late: 0, menu: 250 },
+  later: { open: 1, load: 4, single: 15, shaders: 200, wgsl: 2600, late: 0, menu: 250 },
+  rested: { open: 1, load: 0.5, single: 15, shaders: 200, wgsl: 2600, late: 0, menu: 250 },
 };
 
 interface Counts {
   single: number;
   async: number;
+  shaders: number;
   wgsl: number;
   menu: number;
 }
@@ -59,7 +63,7 @@ type W = Window & {
 
 /** Runs in the page before its scripts: counts what the page asks of the GPU and times the launcher's frames. */
 function watch(): void {
-  const n: Counts = { single: 0, async: 0, wgsl: 0, menu: 0 };
+  const n: Counts = { single: 0, async: 0, shaders: 0, wgsl: 0, menu: 0 };
   (window as unknown as W).__counts = n;
   const gpu = GPUDevice.prototype;
   const { createRenderPipeline, createRenderPipelineAsync, createShaderModule } = gpu;
@@ -72,6 +76,7 @@ function watch(): void {
     return createRenderPipelineAsync.call(this, d);
   };
   gpu.createShaderModule = function (d) {
+    n.shaders++;
     n.wgsl += d.code.length / 1024;
     return createShaderModule.call(this, d);
   };
@@ -87,6 +92,8 @@ function watch(): void {
 async function start(url: string, profile: string, rest: number): Promise<Start> {
   const context = await chromium.launchPersistentContext(profile, {
     ...realGPU,
+    // Playwright's default of no sandbox lets the driver use its own shader cache, which no player's browser does
+    chromiumSandbox: true,
     viewport: { width: 1600, height: 900 },
   });
   const page = context.pages()[0] ?? (await context.newPage());
@@ -113,6 +120,7 @@ async function start(url: string, profile: string, rest: number): Promise<Start>
     open: opened / 1000,
     load: (t1 - t0) / 1000,
     single: loaded.single,
+    shaders: loaded.shaders,
     wgsl: loaded.wgsl,
     late: end.single + end.async - loaded.single - loaded.async,
     menu,
@@ -121,17 +129,23 @@ async function start(url: string, profile: string, rest: number): Promise<Start>
 
 const median = (v: number[]): number => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0;
 
-let over = 0;
+const builds: { file: string; url: string; runs: Record<Case, Start[]> }[] = [];
 for (const file of files) {
-  const url = await pageUrl(file);
-  const runs: Record<Case, Start[]> = { first: [], later: [], rested: [] };
-  for (let i = 0; i < Number(o.runs); i++) {
+  builds.push({ file, url: await pageUrl(file), runs: { first: [], later: [], rested: [] } });
+}
+// in turn: the machine's speed drifts over minutes
+for (let i = 0; i < Number(o.runs); i++) {
+  for (const { url, runs } of builds) {
     const profile = mkdtempSync(path.join(tmpdir(), 'loadtime-'));
     runs.first.push(await start(url, profile, 0));
     runs.later.push(await start(url, profile, 0));
     runs.rested.push(await start(url, profile, REST_MS));
     rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
+}
+
+let over = 0;
+for (const { file, runs } of builds) {
   console.log(file);
   for (const name of Object.keys(runs) as Case[]) {
     const cells = (Object.keys(LIMIT[name]) as (keyof Start)[]).map((k) => {

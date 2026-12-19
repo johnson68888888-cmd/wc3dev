@@ -86,11 +86,12 @@ Run in headless Chromium + SwiftShader with `new WebGPURenderer({ forceWebGL: tr
 
 ## Skinned GLB models (frost knight & iron guard, hero-glb-view.ts)
 
-- All models load through `modelLoader` (packages/render `gltf.ts`): `GLTFLoader` + `MeshoptDecoder` + `KTX2Loader`.
+- All models load through `modelLoader` (packages/render `gltf.ts`): `GLTFLoader` + `MeshoptDecoder`, textures by our
+  own workers (`gltf-worker.ts`, three's Basis transcoder), since `KTX2Loader` makes a model wait for its textures.
   The GLBs use EXT_meshopt_compression, KHR_texture_basisu, KHR_mesh_quantization and
   KHR_materials_emissive_strength.
-- `KTX2Loader`: one per page (a worker pool each), `detectSupport` after `renderer.init()`. Its transcoder is inlined by
-  the build. ETC1S and UASTC both become BC7 (1 byte a texel, RGBA8 is 4), so the codec only changes file size and
+- `texture.source.dataReady = false` creates the GPU texture and skips the upload: shaders compile before the data is
+  there. ETC1S and UASTC both become BC7 (1 byte a texel, RGBA8 is 4), so the codec only changes file size and
   error.
 - three uploads a compressed texture with `queue.writeTexture` at its first draw. 900 MB in the warm-up frame held the
   main thread 3.6 s; `renderer.initTexture(tex)` as each model lands costs 0.14 s in total.

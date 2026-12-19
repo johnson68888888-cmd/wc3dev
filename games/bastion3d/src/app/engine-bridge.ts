@@ -59,6 +59,7 @@ let tipSeq = 0;
 let loadOpenedAt = 0;
 /** A load the player waits for is under way (its stages show); false while the launcher prepares in the background. */
 let open = false;
+export const playerWaits = (): boolean => open;
 
 declare global {
   interface Window {
@@ -118,6 +119,19 @@ export async function loadTick(progress: number, stage: string): Promise<void> {
   if (!fastMode() && (open || !loaded)) await paintFrame();
 }
 
+let turn: Promise<void> = Promise.resolve();
+let sliceFrom = 0;
+/** Await before each piece of work of a few ms (a model made ready): behind the launcher the pieces share out over
+ *  frames, however many are waiting; for a player who waits they run through. */
+export function menuTurn(): Promise<void> {
+  turn = turn.then(async () => {
+    if (open || loaded || fastMode() || performance.now() - sliceFrom < LOAD.sliceMs) return;
+    await paintFrame();
+    sliceFrom = performance.now();
+  });
+  return turn;
+}
+
 const pauseMs = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 function openLoad(init: Omit<LoadScreenState, 'tipSeed'>): void {
@@ -139,7 +153,8 @@ async function finishLoad(doneStage: string): Promise<void> {
   if (loadScreen.value) {
     setLoadProgress(100, doneStage);
     await paintFrame();
-    await pauseMs(LOAD.doneHoldMs);
+    const left = LOAD.showMs - (performance.now() - loadOpenedAt);
+    if (left > 0) await pauseMs(left);
   } else window.__loadLog?.push([doneStage, Math.round(performance.now() - loadOpenedAt)]);
   closeLoad();
 }

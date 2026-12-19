@@ -1,7 +1,7 @@
 // Install one painted, skinned figure per crowd while retaining its existing shadow proxy and instance buffers.
 
 import type { Crowd } from '@wc3dev/figure';
-import { opaque, perMaterial, shareGraph, uRgb } from '@wc3dev/render';
+import { floatAttribute, opaque, perMaterial, shareGraph, uRgb } from '@wc3dev/render';
 import {
   abs,
   attribute,
@@ -21,6 +21,7 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { menuTurn } from '../app/engine-bridge.ts';
 import { FATHER_TRACK } from '../data/father.ts';
 import type { PortraitKey } from '../data/portraits.ts';
 import { SOL_STYLE } from '../data/pose.ts';
@@ -161,6 +162,7 @@ function accents(rgb: THREE.Node<'vec3'>, look: FigureLook): THREE.Node<'vec3'> 
 
 export async function installFigure(crowd: Crowd, key: PortraitKey, url: string, look: FigureLook): Promise<void> {
   const { scene, animations } = await modelFiles.load(url);
+  await menuTurn();
   const mesh = scene.children[0] as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   const source = mesh.geometry;
   const { map, metalnessMap } = mesh.material;
@@ -174,10 +176,7 @@ export async function installFigure(crowd: Crowd, key: PortraitKey, url: string,
   geo.setAttribute('aPart', source.getAttribute('_part'));
   geo.deleteAttribute('aPart2');
   for (const key of ['skinIndex', 'skinWeight']) {
-    const a = source.getAttribute(key);
-    const flat = new Float32Array(4 * a.count);
-    for (let i = 0; i < a.count; i++) for (let j = 0; j < 4; j++) flat[4 * i + j] = a.getComponent(i, j);
-    geo.setAttribute(key, new THREE.BufferAttribute(flat, 4));
+    geo.setAttribute(key, floatAttribute(source.getAttribute(key), 4));
   }
   geo.setIndex(source.index);
   geo.computeBoundingSphere();

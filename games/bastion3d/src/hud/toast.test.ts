@@ -2,9 +2,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { HUD } from '../data/view.ts';
 
-// env.ts reads location.hash and matchMedia (Node has neither)
-vi.stubGlobal('location', { hash: '' });
-vi.stubGlobal('matchMedia', () => ({ matches: false }));
 const { addToast, isFading, nextChangeMs, pruneToasts, toast, toastClear, toasts, ttlMs } = await import('./toast.ts');
 const { logAt, msg, msgLogClear, msgLogSize } = await import('./state.ts');
 const { REASON } = await import('../data/text.ts');

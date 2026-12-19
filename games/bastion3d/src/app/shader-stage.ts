@@ -1,0 +1,39 @@
+// Compiles the shaders of everything in the scene: at full speed for a waiting player, in short slices behind the menu.
+import { compileAhead, warmUp } from '@wc3dev/render';
+import type { Light, Object3D } from 'three/webgpu';
+import { LOAD } from '../data/load.ts';
+import { post, renderer, scene } from '../render/render.ts';
+import { loadTick, playerWaits } from './engine-bridge.ts';
+
+/** Draws every object there is, shown or not, through the game's own passes. */
+export const drawScene = (): void => void warmUp(scene, () => post.renderAll());
+
+/** Draws only what hangs below `root` by now, under the scene's lights: modules still loading add stand-ins that wait
+ *  for their models. */
+export function drawOnly(root: Object3D): () => void {
+  const keep = new Set<Object3D>();
+  root.traverse((o) => keep.add(o));
+  return () => drawKept(keep);
+}
+function drawKept(keep: ReadonlySet<Object3D>): void {
+  const masks = new Map<Object3D, number>();
+  scene.traverse((o) => {
+    if (!keep.has(o) && !(o as Partial<Light>).isLight) masks.set(o, o.layers.mask);
+  });
+  for (const o of masks.keys()) o.layers.mask = 0;
+  drawScene();
+  for (const [o, mask] of masks) o.layers.mask = mask;
+}
+
+export const shaderStage = (): Promise<void> => loadTick(90, '编译着色器…');
+
+let rushing = false;
+/** From now on without regard for the menu's frame rate. */
+export function rushShaders(): void {
+  rushing = true;
+}
+
+/** Compiles what `draw` needs and isn't compiled yet. */
+export function compileShaders(draw: () => void, pause: () => Promise<void> = shaderStage): Promise<void> {
+  return compileAhead(renderer, draw, { ms: () => (rushing || playerWaits() ? LOAD.rushMs : LOAD.sliceMs), pause });
+}

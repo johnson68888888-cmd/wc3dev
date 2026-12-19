@@ -12,7 +12,10 @@ export function modelSphere(parts: readonly DrawPart[]): THREE.Sphere {
   const box = new THREE.Box3();
   for (const p of parts) {
     if (!p.geo.boundingBox) p.geo.computeBoundingBox();
-    box.union(p.geo.boundingBox as THREE.Box3);
+    const own = p.geo.boundingBox as THREE.Box3;
+    // three sorts by its centre and would measure every vertex again for it; culling uses the batch's sphere
+    p.geo.boundingSphere ??= own.getBoundingSphere(new THREE.Sphere());
+    box.union(own);
   }
   return box.getBoundingSphere(new THREE.Sphere());
 }

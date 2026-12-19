@@ -1,7 +1,8 @@
 // Decode the selected study meshes once, keeping meshopt vertex order for the baked occlusion channel.
 
-import type { ModelPart } from '@wc3dev/render';
+import { type ModelPart, worldGeometry } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
+import { menuTurn } from '../app/engine-bridge.ts';
 import { BASINS, type BasinKey, PIT_RIM } from '../data/building-flow.ts';
 import type { StudyKey as BuildingKey } from '../data/building-study.ts';
 import {
@@ -14,7 +15,7 @@ import {
 import { towerLift } from '../data/shots.ts';
 import { UPGRADE_PARTS } from '../data/upgrade-parts.ts';
 import { UPG } from '../data/upgrades.ts';
-import { modelFiles } from '../render/gltf.ts';
+import { lodFile, modelFiles } from '../render/gltf.ts';
 import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
 import { fitPort } from './dock-fit.ts';
@@ -35,19 +36,9 @@ function arch(geo: THREE.BufferGeometry): void {
   }
 }
 function geometry(mesh: THREE.Mesh): THREE.BufferGeometry {
-  const geo = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'uv', 'color', 'tangent']) {
-    const attr = mesh.geometry.getAttribute(name);
-    // Imported AO may be RGB or RGBA. Only RGB is sampled, so share the same vertex layout.
-    const size = name === 'color' ? 3 : attr.itemSize;
-    const arr = new Float32Array(attr.count * size);
-    for (let i = 0; i < attr.count; i++) for (let j = 0; j < size; j++) arr[i * size + j] = attr.getComponent(i, j);
-    geo.setAttribute(name, new THREE.BufferAttribute(arr, size));
-  }
-  geo.setIndex(mesh.geometry.index);
-  geo.applyMatrix4(mesh.matrixWorld);
-  geo.translate(0, STUDY_FINISH.bury, 0);
-  return geo;
+  mesh.matrixWorld.premultiply(new THREE.Matrix4().makeTranslation(0, STUDY_FINISH.bury, 0));
+  // Imported AO may be RGB or RGBA. Only RGB is sampled, so share the same vertex layout.
+  return worldGeometry(mesh, { position: 3, normal: 3, uv: 2, color: 3, tangent: 4 });
 }
 
 function isUpgrade(model: string): model is 'cc2' | 'cc3' {
@@ -182,8 +173,9 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
       const path = `../assets/buildings/${model}`;
       const [{ scene: root }, bytes] = await Promise.all([
         modelFiles.load(assets[`${path}.glb`]),
-        fetch(levels[`${path}.lod`]).then((r) => r.arrayBuffer()),
+        lodFile(levels[`${path}.lod`]),
       ]);
+      await menuTurn();
       const lod = decodeLevels(bytes);
       root.updateMatrixWorld(true);
       const mesh = root.getObjectByProperty('isMesh', true);

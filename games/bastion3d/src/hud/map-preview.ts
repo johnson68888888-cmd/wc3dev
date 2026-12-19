@@ -25,7 +25,8 @@ export function getCachedPreview(map: MapSpec): CachedPreview | null {
 export function paintMapPreview(cv: HTMLCanvasElement | null, img: ImageData, campX: number, campZ: number): void {
   if (!cv) return;
   cv.width = cv.height = img.width;
-  const c = cv.getContext('2d') as CanvasRenderingContext2D;
+  // kept in main memory: a canvas on the GPU makes the page wait for it while the game loads (160 ms)
+  const c = cv.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   c.putImageData(img, 0, 0);
   if (campX >= 0 && campZ >= 0) {
     const r = Math.max(3, LOBBY.campDot * img.width);

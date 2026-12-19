@@ -2,11 +2,12 @@
 import { Crowd } from '@wc3dev/figure';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as THREE from 'three/webgpu';
+import { lodFile } from './gltf.ts';
 
 /** Decodes one `.lod` file: a little-endian index count, then a meshopt-encoded 16-bit triangle list. */
 export async function loadLod(url: string): Promise<THREE.BufferAttribute> {
   await MeshoptDecoder.ready;
-  const data = await (await fetch(url)).arrayBuffer();
+  const data = await lodFile(url);
   const count = new DataView(data).getUint32(0, true);
   const index = new Uint16Array(count);
   MeshoptDecoder.decodeIndexBuffer(new Uint8Array(index.buffer), count, 2, new Uint8Array(data, 4));

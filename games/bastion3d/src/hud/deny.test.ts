@@ -1,14 +1,11 @@
 // Vitest: a deny sound repeats a reason only after HUD.errSoundMs; refusals flash short counters; codes read as text.
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { hintDismiss, hintShown, hintsNewGame, hintsReset } from '../app/hints.ts';
 import { PREFS, setPref } from '../app/prefs.ts';
 import { REASON } from '../data/text.ts';
 import { HUD } from '../data/view.ts';
 import { reasonKey, reasonText, why } from '../sim/reason.ts';
 
-// env.ts reads location.hash and matchMedia (Node has neither)
-vi.stubGlobal('location', { hash: '' });
-vi.stubGlobal('matchMedia', () => ({ matches: false }));
 const { denyDue, refuse, resFlash } = await import('./deny.ts');
 
 test('denyDue: the same key is suppressed within the window and allowed after; other keys are independent', () => {

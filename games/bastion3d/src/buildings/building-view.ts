@@ -48,9 +48,9 @@ const living = new ModelInstances(livingParts, {
   floats: BUILDING_ASSETS ? [] : [HORDE_ART.growth],
 });
 scene.add(models.group, living.group);
+export const buildingMeshes: THREE.Object3D = models.group;
 if (BUILDING_ASSETS) onDetail(buildingDetail);
-const _m = new THREE.Matrix4();
-const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+const [_m, HIDDEN] = [new THREE.Matrix4(), new THREE.Matrix4().makeScale(0, 0, 0)];
 const seen = { ver: -1, terrVer: -1, mapVer: -1 };
 const { repairSparks: SPARKS } = BUILDING_FX;
 const modelKey = (b: Building): string => b.st.model ?? b.def.key;

@@ -1,4 +1,10 @@
 // Lazily loaded 3D WebGPU engine: mounts full battlefield HUD, warms pipelines, runs sim + render loop, sets __dbg.
+// First: these start the model files and the bake shaders, which then run while the modules below wait for models.
+import '../render/gltf.ts';
+import '../render/bake.ts';
+import '../world/splat.ts';
+import './shaders-early.ts';
+
 import { devSnap, perfHud } from '@wc3dev/devtools';
 import { runFrames } from '@wc3dev/render';
 import { drawAwakening } from '../fx/awakening-view.ts';

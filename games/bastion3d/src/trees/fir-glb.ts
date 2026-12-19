@@ -1,6 +1,8 @@
 // The Hunyuan fir: a painted low-poly GLB (lod0 near, lod1 far), baked to the coarse pine's height and footprint so
 // the shared instance matrices fit it. Geometries are filled in place once loaded (cells and the fall meshes hold
 // them).
+
+import { worldGeometry } from '@wc3dev/render';
 import {
   dot,
   max,
@@ -58,18 +60,8 @@ export function firMat(albedo?: THREE.Texture): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-const floats = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.BufferAttribute => {
-  const out = new Float32Array(a.count * a.itemSize);
-  for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k);
-  return new THREE.BufferAttribute(out, a.itemSize);
-};
-
 function bake(src: THREE.Mesh, into: THREE.BufferGeometry, height: number): void {
-  const g = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'uv'] as const)
-    g.setAttribute(name, floats(src.geometry.getAttribute(name)));
-  g.setIndex(src.geometry.index);
-  g.applyMatrix4(src.matrixWorld);
+  const g = worldGeometry(src, { position: 3, normal: 3, uv: 2 });
   g.computeBoundingBox();
   const b = g.boundingBox as THREE.Box3;
   const k = height / (b.max.y - b.min.y);

@@ -2,6 +2,7 @@
 import { TAU } from '@wc3dev/core';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
+import { menuTurn } from '../app/engine-bridge.ts';
 import { GLB_HERO_KEYS, GLB_HEROES, type GlbHeroSpec, type GlbHeroKey as Key } from '../data/hero-glb.ts';
 import { PERK_VAL } from '../data/skills.ts';
 import { SOUL_LOOK } from '../data/summon-growth.ts';
@@ -115,6 +116,7 @@ async function loadOne(key: Key): Promise<void> {
     modelFiles.load(u.body),
     ...u.props.map((p) => modelFiles.load(p)),
   ]);
+  await menuTurn();
   shapeClips(bodyGltf.animations, key);
   const base = bodyGltf.scene;
   registerPortrait(key, base, bodyGltf.animations);

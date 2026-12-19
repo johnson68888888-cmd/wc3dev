@@ -74,6 +74,16 @@ function buildId(): string {
   }
 }
 
+/** Workers only: three's texture transcoder asks for Node's fs and path in a branch no browser takes. */
+function noNodeModules(): Plugin {
+  return {
+    name: 'wc3dev-no-node',
+    enforce: 'pre',
+    resolveId: (id) => (id === 'fs' || id === 'path' ? '\0none' : undefined),
+    load: (id) => (id === '\0none' ? 'export {}' : undefined),
+  };
+}
+
 /** Vite config for the game in `dir` (pass import.meta.dirname); `beside`: assets the page fetches from dist/models. */
 export function gameConfig(dir: string, beside?: RegExp): UserConfig {
   const name = path.basename(dir);
@@ -87,6 +97,7 @@ export function gameConfig(dir: string, beside?: RegExp): UserConfig {
     ],
     build: { outDir: path.join(ROOT, 'dist'), emptyOutDir: false, target: 'esnext', reportCompressedSize: false },
     define: { __BUILD_ID__: JSON.stringify(buildId()) },
+    worker: { plugins: () => [noNodeModules()] },
     server: { port: 5173 },
     preview: { open: `${name}.html` },
   };
