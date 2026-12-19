@@ -11,10 +11,10 @@
 
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { loadavg } from 'node:os';
-import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { matchStarted } from '../e2e-utils.ts';
 import { launchRealGPU } from './browser.ts';
+import { pageUrl } from './serve.ts';
 
 const { values: o } = parseArgs({
   options: {
@@ -100,7 +100,7 @@ const browser = await launchRealGPU();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`file://${path.resolve(o.page)}${o.hash}`);
+await page.goto((await pageUrl(o.page)) + o.hash);
 await page.waitForFunction(() => (window as unknown as W).__ready, null, { timeout: 180_000 });
 const adapter = await page.evaluate(async () => {
   const a = await navigator.gpu?.requestAdapter();

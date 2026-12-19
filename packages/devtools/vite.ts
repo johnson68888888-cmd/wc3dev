@@ -1,4 +1,4 @@
-// Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
+// Shared Vite config for games: one HTML at <repo>/dist/<name>.html, models beside it on request, snapshot endpoint.
 
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -43,6 +43,26 @@ function rename(name: string): Plugin {
   };
 }
 
+/**
+ * Keeps the files matching `files` out of the HTML: they go to <outDir>/models; older builds' files there are removed.
+ */
+function modelsBeside(files: RegExp): Plugin {
+  return {
+    name: 'wc3dev-models',
+    enforce: 'post',
+    apply: 'build',
+    config: () => ({ build: { assetsInlineLimit: (file) => !files.test(file) } }),
+    outputOptions: (out) => ({ ...out, assetFileNames: 'models/[name]-[hash][extname]' }),
+    writeBundle: {
+      order: 'pre',
+      handler({ dir }, bundle) {
+        const models = path.join(dir ?? '', 'models');
+        for (const f of fs.readdirSync(models)) if (!bundle[`models/${f}`]) fs.rmSync(path.join(models, f));
+      },
+    },
+  };
+}
+
 /** Short commit hash of the build (the crash report's build id), 'dev' outside a git checkout. */
 function buildId(): string {
   try {
@@ -54,14 +74,20 @@ function buildId(): string {
   }
 }
 
-/** Vite config for the game in `dir` (pass import.meta.dirname). */
-export function gameConfig(dir: string): UserConfig {
+/** Vite config for the game in `dir` (pass import.meta.dirname); `beside`: assets the page fetches from dist/models. */
+export function gameConfig(dir: string, beside?: RegExp): UserConfig {
   const name = path.basename(dir);
   return {
     root: dir,
-    plugins: [viteSingleFile({ removeViteModuleLoader: true }), rename(name), snapEndpoint()],
+    plugins: [
+      viteSingleFile({ removeViteModuleLoader: true }),
+      ...(beside ? [modelsBeside(beside)] : []),
+      rename(name),
+      snapEndpoint(),
+    ],
     build: { outDir: path.join(ROOT, 'dist'), emptyOutDir: false, target: 'esnext', reportCompressedSize: false },
     define: { __BUILD_ID__: JSON.stringify(buildId()) },
     server: { port: 5173 },
+    preview: { open: `${name}.html` },
   };
 }

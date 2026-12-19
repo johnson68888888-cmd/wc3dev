@@ -1,15 +1,15 @@
 // Shared Playwright helpers for game smoke tests.
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { expect, type Page } from '@playwright/test';
+import { pageUrl } from './scripts/serve.ts';
 
-/** file:// URL of a built game page in <repo>/dist. */
-export const distUrl = (name: string, hash = ''): string =>
-  pathToFileURL(path.join(import.meta.dirname, 'dist', `${name}.html`)).href + hash;
+/** URL of a built game page in <repo>/dist, served by this process. */
+export const distUrl = async (name: string, hash = ''): Promise<string> =>
+  (await pageUrl(path.join(import.meta.dirname, 'dist', `${name}.html`))) + hash;
 
 /** Opens a built game and waits for its first frame (`runFrames` sets `window.__ready`). */
 export async function openGame(page: Page, name: string, hash = ''): Promise<void> {
-  await page.goto(distUrl(name, hash));
+  await page.goto(await distUrl(name, hash));
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
 }
 
@@ -34,7 +34,7 @@ export async function expectRealGPU(page: Page): Promise<string> {
   });
   expect(
     a,
-    'no WebGPU adapter: is the realGPU launch preset (scripts/browser.ts) in use on a file:// page?',
+    'no WebGPU adapter: is the realGPU launch preset (scripts/browser.ts) in use on a served page?',
   ).not.toBeNull();
   expect(a?.fallback, `fallback (software) WebGPU adapter: ${JSON.stringify(a)}`).toBe(false);
   const name = `${a?.vendor} ${a?.arch}`;
@@ -66,7 +66,7 @@ export async function watchErrors(page: Page): Promise<string[]> {
 export async function expectNoWebGPUMessage(page: Page, name: string): Promise<void> {
   const errors = await watchErrors(page);
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
-  await page.goto(distUrl(name));
+  await page.goto(await distUrl(name));
   await expect(page.locator('#loading')).toContainText('需要最新版浏览器');
   // a little longer: no load-timeout or late error may follow the message
   await page.waitForTimeout(500);

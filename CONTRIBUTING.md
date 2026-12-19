@@ -43,15 +43,15 @@ npm run check    # 提交前必跑：Biome + tsc + knip + Vitest，全部通过�
 
 ## 4. dist 不提交
 
-- `dist/` 在 `.gitignore` 里。本地 `npm run build` 出的 `dist/bastion3d.html` 用来自测和打包 exe。
+- `dist/` 在 `.gitignore` 里。本地 `npm run build` 出的 `dist/bastion3d.html` 和 `dist/models/`（模型）用来自测和打包 exe。
+  网页要读旁边的模型，双击打开不行，用 `npm run preview` 在浏览器里看。
 - 老分支如果还带着 dist 改动，合 main 时冲突用 `git rm -r --cached dist` 解决。
 
 ### 离线桌面客户端（Tauri，Windows）
 
 `games/bastion3d` 改动后在用户的 Windows 机器上重建 `dist/尸潮孤城-Tauri.exe`（云端没有 Windows 工具链，只编译测试
-Rust）：`npm run build`，把 `dist/bastion3d.html` 复制成 `games/bastion3d/src-tauri/web/index.html`，在
-`games/bastion3d/src-tauri` 运行 `cargo build --release --features tauri/custom-protocol`（必须带这个 feature，exe 才会内嵌
-离线页面而不是连 `localhost:5173`），再把 `target/release/bastion3d-desktop.exe` 复制成 `dist/尸潮孤城-Tauri.exe`。
+Rust）：`npm run desktop`（`scripts/desktop.ts`）。它先 build，清空 `src-tauri/web/` 后放进网页和模型，再编译 exe；
+网页和模型都打进 exe，发给玩家的仍是一个文件。
 
 ## 5. 平衡验证
 

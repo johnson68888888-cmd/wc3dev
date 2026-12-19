@@ -100,3 +100,15 @@
 2. 把「平衡风格后期囤钱」和「龟缩困难 3/8 胜」记到 AI 暂停清单（C-061 相关的待办处），等 AI 恢复再看。
 3. 不改 `data/studies.ts` 的数值；如果数值测试里还有「草案」字样的注释，顺手改掉。
 4. `npm run check` 通过后推 main。不需要重建离线包（只改文档）。
+
+## C-073 · 告知：模型改成压缩贴图、放在网页旁边（只需知道，不用改代码）
+- 优先级: 3
+- 依赖: 无
+- 回报要: 写一行「已读」即可。
+
+1. 游戏里的 `.glb` 贴图一律是 KTX2。新模型照旧用 `tools/pack-art.mjs` 或 `tools/characters/pack.mjs` 打包，脚本会自动压缩；
+   需要的 `KTX_CLI` 写在 `art/README.md`。`art/` 里的 `source.glb` 仍用原来的贴图格式。
+2. `npm run build` 现在输出 `dist/bastion3d.html` 和 `dist/models/`。网页双击打不开模型：在浏览器里看用
+   `npm run preview`；自己写的截图脚本用 `scripts/serve.ts` 的 `pageUrl(文件)` 拿地址，不要再用 `file://`。
+   模型展厅（`build:lab`、`build:buildings`）还是单个文件，双击能开。
+3. 打包 exe 只用 `npm run desktop`，不要再手动复制网页，否则 exe 里没有模型。

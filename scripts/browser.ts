@@ -14,8 +14,8 @@ export function launchSoftGL(extra: LaunchOptions = {}): Promise<Browser> {
 
 /** Real GPU (WebGPU adapter). Linux: through Vulkan (needs mesa-vulkan-drivers and rw on /dev/dri/renderD128).
  *  Windows / macOS: full Chromium in new headless mode on its native backend (D3D12 / Metal); the headless shell and
- *  the Vulkan flags get no adapter there. Pages must be file:// ones: about:blank gets no adapter. Used by PERF=1
- *  and the GPU measuring scripts. */
+ *  the Vulkan flags get no adapter there. Pages come from serve.ts: about:blank gets no adapter. Used by PERF=1 and
+ *  the GPU measuring scripts. */
 export const realGPU: LaunchOptions =
   process.platform === 'linux'
     ? {

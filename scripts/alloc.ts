@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import type { Page } from '@playwright/test';
 import { launchSoftGL } from './browser.ts';
 import { type CpuProfile, cpuSites, heapSites, type ProfileNode } from './profile-sites.ts';
+import { pageUrl } from './serve.ts';
 
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
@@ -78,7 +79,7 @@ async function profile(file: string): Promise<Profiled> {
     };
     requestAnimationFrame(allocProbe);
   });
-  await page.goto(`file://${file}${o.hash.includes('#perf') ? o.hash : `${o.hash}#perf`}`);
+  await page.goto((await pageUrl(file)) + (o.hash.includes('#perf') ? o.hash : `${o.hash}#perf`));
   await page.locator('#perf-hud[data-calls]').waitFor({ timeout: 180_000 });
   if (o.setup) await page.evaluate(o.setup);
   await page.waitForTimeout(Number(o.warm) * 1000);

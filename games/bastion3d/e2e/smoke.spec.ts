@@ -151,7 +151,7 @@ test('asks for a newer browser when WebGPU is missing', ({ page }) => expectNoWe
 
 /** Opens the page with an in-browser test hash and returns the report it publishes as `window.__TEST`. */
 async function inPageTests(page: Page, hash: string, afterGoto?: () => Promise<void>): Promise<TestResult> {
-  await page.goto(distUrl('bastion3d', hash));
+  await page.goto(await distUrl('bastion3d', hash));
   await afterGoto?.();
   const r = await page.waitForFunction(() => (window as { __TEST?: TestResult }).__TEST, null, {
     timeout: 540_000,

@@ -57,8 +57,8 @@ rules gets changed. Detail rules (read the ones the change touches):
 6. **Tests are the only safety net.** No human review: every rule has an automated test; no commit unless
    `npm run check` passes.
 7. **Always deliver end-to-end.** Pass `npm run check` and `npm run build` on every task. When `bastion3d` changes,
-   rebuild the offline Tauri client from `games/bastion3d/src-tauri` with `--features tauri/custom-protocol`
-   to produce `dist/尸潮孤城-Tauri.exe` (`CONTRIBUTING.md` §4). Commit and push to `origin/main`.
+   rebuild the offline Tauri client `dist/尸潮孤城-Tauri.exe` with `npm run desktop` (`CONTRIBUTING.md` §4). Commit and push
+   to `origin/main`.
 8. **Local GPU workflow.** When the local machine has a real GPU, run the relevant tests locally before pushing.
    Use the real GPU for rendering and performance tests. Once local checks, tests and builds pass, a successful
    push to `origin/main` completes the task. GitHub Actions runs automatically in the background. Do not wait for it.
@@ -67,10 +67,10 @@ rules gets changed. Detail rules (read the ones the change touches):
 
 | Use | Choice |
 |---|---|
-| Build | Vite 8 + vite-plugin-singlefile (single-file HTML, deps inlined; workers `?worker&inline`) |
+| Build | Vite 8 + vite-plugin-singlefile (one HTML, deps inlined, models beside it; workers `?worker&inline`) |
 | Language | TypeScript 7 `strict`; data tables `as const satisfies` |
 | 3D | three 0.187 **WebGPURenderer + TSL** (no WebGLRenderer, no GLSL) |
-| Imported models | three GLTFLoader + meshopt decoder (`.glb` via `?url`, inlined by the single-file build) |
+| Imported models | three GLTFLoader + meshopt decoder (`.glb` via `?url`, built to `dist/models/`) |
 | UI | Preact 11 + @preact/signals (no innerHTML) |
 | Tests | Vitest 5 (logic + `bench`, in Node); Playwright (smoke, interaction, screenshots, perf) |
 | Lint | Biome 2; knip (dead code / unused deps, in `npm run check`) |

@@ -21,7 +21,7 @@ test('panels: soldier stats, unit grid, a clicked zombie', async ({ page }) => {
   await page.locator('#sel .ugrid .u').first().click();
   expect(await ev(page, '__dbg.sel.units.size')).toBe(1);
 
-  await m.click(...(await sleeper(page, 3, 12)));
+  await m.click(...(await sleeper(page, 3, 9)));
   expect(await ev(page, '[__dbg.sel.units.size, __dbg.sel.z !== null]')).toEqual([0, true]);
   await expect(page.locator('#sel h3.foe')).toHaveText('行尸');
   await expect(page.locator('#sel .stats')).toContainText('沉睡');
@@ -61,7 +61,7 @@ test('orders: hotkeys aim then click, stop / hold at once, card buttons, right c
   await m.click(...ground, { button: 'right' });
   expect(new Set(await kinds(page))).toEqual(new Set(['move']));
 
-  await m.click(...(await sleeper(page, 3, 12)), { button: 'right' });
+  await m.click(...(await sleeper(page, 3, 9)), { button: 'right' });
   expect(new Set(await kinds(page))).toEqual(new Set(['target']));
   await page.keyboard.press('KeyS');
   expect(new Set(await kinds(page))).toEqual(new Set(['stop']));

@@ -1,4 +1,4 @@
-// Tests open the built single-file pages (run `npm run build` first). No GPU in CI / cloud: WebGL runs on SwiftShader,
+// Tests open the built pages (run `npm run build` first). No GPU in CI / cloud: WebGL runs on SwiftShader,
 // one browser at a time. A local machine with a GPU runs several real-GPU browsers in parallel; SOFT_GL=1 runs it as CI
 // does.
 // PW_CHROMIUM: optional path to a preinstalled Chromium. Performance tests are tagged @perf and only run with PERF=1.

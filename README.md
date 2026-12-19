@@ -1,7 +1,7 @@
 # wc3dev: 尸潮孤城 3D (Three.js WebGPU)
 
 An original Warcraft III–style 3D colony survival game for PC: build a camp by day, hold it against zombie waves by
-night, and defeat the 尸王 in the last wave. Players use the offline Tauri exe; the single-file HTML build also runs in
+night, and defeat the 尸王 in the last wave. Players use the offline Tauri exe; the web build also runs in
 the latest desktop browsers. Most models and terrain are generated in code; the frost knight, frost wyrm and near firs
 are glb models, plus a few icons, textures and fonts.
 
@@ -15,7 +15,7 @@ Development rules: [`CLAUDE.md`](CLAUDE.md). Current state: [`docs/STATUS.md`](d
 |---|---|
 | `games/bastion3d/` | 尸潮孤城 3D: colony survival + zombie tower defence, 3000 zombies on screen |
 | `packages/` | Shared packages, each with a README: core / input / render / procgeo / figure / brute / sfx / rts / kernels (Rust → WebAssembly hot loops) / devtools |
-| `dist/` | `npm run build` output: single-file games (untracked) that open in a browser and are packed into the offline exe |
+| `dist/` | `npm run build` output (untracked): the page and its models, packed into the offline exe |
 
 ## Game features
 
@@ -28,7 +28,9 @@ The full feature list, rules and numbers are in the design docs (Chinese):
 ```
 npm install
 npm run dev      # bastion3d dev server (hot reload); open the address the terminal prints
-npm run build    # each game builds to a single file, dist/<game>.html
+npm run build    # dist/<game>.html with its models in dist/models/
+npm run preview  # opens that build in a browser (it fetches its models, so not from disk)
+npm run desktop  # build, then the Windows exe dist/尸潮孤城-Tauri.exe (needs cargo)
 npm run check    # Biome + TypeScript + knip + Vitest in parallel; one line when everything passes
 npm run fix      # Biome fixes and formatting, then re-flows comments and Markdown over 120 characters
 npm run test     # Vitest only (file names optional)

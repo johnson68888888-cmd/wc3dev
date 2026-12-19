@@ -13,6 +13,7 @@
     "fix": "biome check --write . && node scripts/wrap-long.ts",
     "test": "vitest run",
     "bench": "vitest bench --run --config vitest.bench.config.ts --reporter=verbose",
+    "desktop": "node scripts/desktop.ts",
     "e2e": "playwright test",
     "codemap": "node scripts/codemap.ts",
     "alloc": "node scripts/alloc.ts",
@@ -20,6 +21,7 @@
     "alloc:sim": "node scripts/sim-alloc.ts",
     "loadtime": "node scripts/loadtime.ts",
     "shots": "node scripts/model-shots.ts",
+    "preview": "npm run preview -w @wc3dev/bastion3d",
     "playtest": "node scripts/playtest.ts",
     "wasm": "node scripts/wasm.ts"
   },

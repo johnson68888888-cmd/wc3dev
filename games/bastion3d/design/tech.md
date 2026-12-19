@@ -4,8 +4,8 @@
 
 ## 技术
 - Vite 构建：`index.html` 加载 `src/app/main.ts`，各文件用 ES module 显式 import，共享包在 `packages/`。
-  `npm run dev` 开发服务器，`npm run build` 输出单文件 `dist/bastion3d.html`（three 等依赖、模型和图片全部内联）。
-  桌面版：`games/bastion3d/src-tauri` 把这个单文件打包成离线 exe（`dist/尸潮孤城-Tauri.exe`）；桌面版的存档由 Rust 写成本机文件，
+  `npm run dev` 开发服务器，`npm run build` 输出 `dist/bastion3d.html`（three 等依赖和图片内联）和 `dist/models/`（模型）。
+  桌面版：`npm run desktop` 把网页和模型打包成一个离线 exe（`dist/尸潮孤城-Tauri.exe`）；桌面版的存档由 Rust 写成本机文件，
   全屏和鼠标锁定也交给 Rust（把真鼠标限制在窗口内），浏览器里存档用 IndexedDB。
 - 地图按「种子 + 大小 + 出生 + 森林 + 水域 + 地势」生成（`data/map.ts`、`src/world/map-gen.ts`）：小 144 / 中 192 / 大 256 /
   超大 320 / 巨型 384 格，1 格 = 1 米，中心 (0,0)。出生：开局自选（开局时自己在地图上放指挥中心）/ 随机 / 边角 / 中央；

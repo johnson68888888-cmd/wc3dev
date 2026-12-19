@@ -13,8 +13,8 @@
   `<pre id="err">`. `context(): string` (seed, commands…) is appended under the errors with a 复制报告 button.
 - `gameConfig` defines `__BUILD_ID__` (short git hash, `dev` outside git) for the crash report.
 - Node: `import { gameConfig } from '@wc3dev/devtools/vite'`; a game's `vite.config.ts` is
-  `export default gameConfig(import.meta.dirname)` → single-file build to `<repo>/dist/<game>.html`, dev snapshot
-  endpoint.
+  `export default gameConfig(import.meta.dirname)` → build to `<repo>/dist/<game>.html`, dev snapshot
+  endpoint. A second argument (`/\.glb$/`) names the assets kept out of the HTML, in `dist/models/`.
 - Node: `simAllocBytes({ module, setup, step, warm? })` from `@wc3dev/devtools/bench` → `{ bytes, top }`:
   sampled bytes per sim step, and the heaviest sites as text (assertion message)
   (`npm run alloc:sim` in a child process on a Vite bundle); `*.bench.ts` assert it under a budget.

@@ -11,8 +11,9 @@ Read before writing tests or changing what a game builds.
 - Cloud environments have no GPU: run only logic tests and smoke tests.
 - Local runs with a GPU drive the real GPU, 6 browsers in parallel; `SOFT_GL=1` runs as CI does (SwiftShader, one
   browser).
-- `npm run build` outputs one single-file `dist/<game>.html` per game, which opens directly or publishes as a Claude
-  Artifact.
+- `npm run build` outputs `dist/<game>.html` (code, styles, icons and fonts inlined) and the models it fetches in
+  `dist/models/`. Browser tests and measuring scripts open it through `pageUrl` (`scripts/serve.ts`), never `file://`.
+  The model lab builds (`build:lab`, `build:buildings`) stay one file each and open from disk.
 - One commit does one thing; its message says what changed and why (later sessions learn the history from `git log`).
 - For Codex's own commits, set the Git author and committer to `Codex <noreply@openai.com>` for that command.
   Use the selected model label shown in Codex for the `Co-Authored-By` name, for example

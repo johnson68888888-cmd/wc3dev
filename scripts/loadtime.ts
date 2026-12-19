@@ -1,8 +1,8 @@
 // Load time of built pages: a fresh browser per run, ms to __ready and to 3 more frames, pipelines at ready.
 // Usage: npm run loadtime -- <page.html>... [--hash '#webgl'] [--runs 3]   (A/B: build the old commit in a worktree)
-import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { launchSoftGL } from './browser.ts';
+import { pageUrl } from './serve.ts';
 
 const { values: o, positionals: files } = parseArgs({
   allowPositionals: true,
@@ -26,10 +26,11 @@ interface PageGlobals {
 const POLL = { timeout: 300_000, polling: 50 };
 
 async function run(file: string): Promise<Run> {
+  const url = await pageUrl(file);
   const browser = await launchSoftGL();
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
   const t0 = Date.now();
-  await page.goto(`file://${path.resolve(file)}${o.hash}`);
+  await page.goto(`${url}${o.hash}`);
   await page.waitForFunction(() => (window as unknown as PageGlobals).__ready, null, POLL);
   const ready = Date.now() - t0;
   const [f0, pipelines] = await page.evaluate(() => {
