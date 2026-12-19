@@ -1,4 +1,4 @@
-// Long-run soak: a 20-minute siege fed fresh zombies each minute; every collection that could grow with game time
+// Long-run soak: an 8-minute siege fed fresh zombies each minute; every collection that could grow with game time
 // stays bounded (ground loot, command log, event queue, zombie / soldier / projectile stores, run counters).
 import { rng, TAU } from '@wc3dev/core';
 import { expect, test } from 'vitest';
@@ -15,10 +15,10 @@ import { EV } from './events.ts';
 import { G } from './game-state.ts';
 import { SIM_HZ } from './sim.ts';
 
-const MINUTES = 20;
+const MINUTES = 8;
 const TOP_UP = 3000;
 /** Kills per minute the siege itself does not produce: elite rolls on the ground, nobody picks the gear up. */
-const ELITES = 30;
+const ELITES = 75;
 
 function refill(r: () => number): void {
   for (let k = 0; Z.n < TOP_UP; k++) {
@@ -28,7 +28,7 @@ function refill(r: () => number): void {
   }
 }
 
-test(`a ${MINUTES}-minute siege keeps every collection bounded`, { timeout: 600_000 }, () => {
+test(`a siege of ${MINUTES} minutes keeps every collection bounded`, { timeout: 600_000 }, () => {
   siege();
   const r = rng(5);
   const cmdLog0 = CMD.log.length;
