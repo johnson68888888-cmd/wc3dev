@@ -15,6 +15,7 @@ import { uSpawn } from '../units/units.ts';
 import { placeCamps } from '../zombies/camps.ts';
 import { prepareMarch } from '../zombies/nest-march.ts';
 import { spawnDormant } from '../zombies/waves.ts';
+import { zCount } from '../zombies/zombies.ts';
 import { computeFlow, fDist, flowGridEdited } from './flow.ts';
 import { foundAlly } from './found-ally.ts';
 import {
@@ -201,6 +202,7 @@ export function foundBaseAt(x: number, z: number, clearTrees = true): void {
   spawnWildRunes(RUNE_RULE.startCount);
   spawnDormant(G.diff);
   placeRim();
+  zCount();
   const mul = G.rules.incomeMul;
   const g0 = BDEF.cc.ig ?? 0;
   const w0 = BDEF.cc.iw ?? 0;

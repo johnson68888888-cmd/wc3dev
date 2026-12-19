@@ -82,7 +82,7 @@ export const Z: Packed<typeof Z_COLS> = createPacked(Z_COLS, MAXZ);
 export const Z_IDS = { next: 1 };
 /** Row of each zombie id, kept by zSpawn / zRemove / zReindexIds; stale for dead ids, so zRowOf checks Z.id. */
 let rowById = new Int32Array(8192);
-/** Counts, refreshed by zUpdate every step. */
+/** Counts, refreshed by zUpdate every step and by zCount when a game starts or loads. */
 export const ZS = { live: 0, active: 0, dormant: 0, byType: [0, 0, 0, 0] };
 
 /** Removes every zombie and restarts ids (new game). */
@@ -91,6 +91,23 @@ export function zClear(): void {
   Z_IDS.next = 1;
   BURST.n = 0;
   zIndex();
+  zCount();
+}
+
+/** Counts the horde now: a game that starts or loads paused shows its own count, not the last game's. */
+export function zCount(): void {
+  ZS.live = 0;
+  ZS.active = 0;
+  ZS.dormant = 0;
+  ZS.byType.fill(0);
+  for (let i = 0; i < Z.n; i++) {
+    const st = Z.state[i];
+    if (st === ZSTATE.dying) continue;
+    ZS.live++;
+    ZS.byType[Z.type[i]]++;
+    if (st === ZSTATE.dormant) ZS.dormant++;
+    else ZS.active++;
+  }
 }
 
 /** Adds a zombie; returns its index, or -1 when the store is full. */

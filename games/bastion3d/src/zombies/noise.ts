@@ -58,7 +58,7 @@ export function noiseClear(): void {
 /** Alarms the dormant zombies within reach of each noise made since the last call, then forgets the noises. */
 export function noiseWake(): void {
   if (!n) return;
-  // ZS is a step old before zUpdate and may miss a returning guard or a freshly loaded game.
+  // ZS is a step old before zUpdate and may miss a returning guard.
   const first = Z.state.indexOf(DORMANT);
   if (first < 0 || first >= Z.n) {
     noiseClear();

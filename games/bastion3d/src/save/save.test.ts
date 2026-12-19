@@ -11,7 +11,7 @@ import { G } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
 import { P } from '../units/projectiles.ts';
 import { SOL, uSpawn } from '../units/units.ts';
-import { Z, type ZType, zSpawn } from '../zombies/zombies.ts';
+import { Z, ZS, type ZType, zSpawn } from '../zombies/zombies.ts';
 import { loadGame, type Save, saveGame } from './save.ts';
 import {
   clearSlot,
@@ -56,6 +56,21 @@ function stepTo(end: number, save?: (s: Save) => void): void {
     }
   }
 }
+
+test('a new or loaded game counts its own zombies before its first step', () => {
+  newGame(1, 5);
+  simStep(1 / SIM_HZ);
+  const first = { ...ZS, byType: [...ZS.byType] };
+  const save = saveGame();
+  for (let k = 0; k < 12; k++) zSpawn(ZTYPE.walker, 18 + k * 0.7, 12, true);
+  simStep(1 / SIM_HZ);
+  expect(ZS.live).toBe(first.live + 12);
+  loadGame(save);
+  expect(ZS).toEqual(first);
+  ZS.live = -1;
+  newGame(1, 5);
+  expect(ZS).toEqual(first);
+});
 
 test('a loaded save continues exactly like the uninterrupted game', () => {
   let save: Save | undefined;
