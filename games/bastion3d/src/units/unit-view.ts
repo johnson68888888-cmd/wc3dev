@@ -1,4 +1,4 @@
-// Soldier view: instanced crowds (with LOD 1 shadow proxies), smooth view-side pose blending, selection rings.
+// Soldier view: instanced Tripo crowds (coarse shadow casters), smooth view-side pose blending, selection rings.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd } from '@wc3dev/figure';
 import { setInstance, showInstances } from '@wc3dev/render';
@@ -19,8 +19,7 @@ import { ZT } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { markerStep, queueLines } from '../fx/order-marker.ts';
 import { glbHeroDraw, glbHeroesBegin, glbHeroesEnd } from '../heroes/hero-glb-view.ts';
-import { heroGlowU, heroMats } from '../heroes/hero-mat.ts';
-import { heroCastStep, heroGlow } from '../heroes/hero-view.ts';
+import { heroCastStep } from '../heroes/hero-view.ts';
 import { sel, selZombieRow } from '../input/selection.ts';
 import { CAM } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
@@ -35,32 +34,25 @@ import { nightLook } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
 import { Z } from '../zombies/zombies.ts';
 import { emerging } from './exit-view.ts';
-import { firebearerGeo, firebearerLo } from './firebearer-model.ts';
-import { fireThrowPhase } from './firebearer-pose.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
-import { guardPose, guardSwing } from './guard-pose.ts';
-import { GUARD_RIG, guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { selectionRing } from './selection-ring.ts';
+import { fireThrowPhase, guardSwing, shotEnvelope, strikePhase } from './soldier-clock.ts';
 import { loadSoldierFigures } from './soldier-glb.ts';
-import { soldierMat } from './soldier-mat.ts';
-import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
-import { shotEnvelope, strikePhase } from './soldier-pose.ts';
 import { torchFrame } from './soldier-torch.ts';
 import { SOL, type Soldier } from './units.ts';
 
 const { ring: RING } = UNIT_VIEW;
 const { rise: RISE } = SUMMON_FX;
-const solMat = soldierMat();
-const HM = heroMats({
-  guard: { pose: guardPose, piv: GUARD_RIG.piv },
-});
+// The installed figures replace this placeholder geometry and material before the first frame.
+const soldiers = (): Crowd =>
+  new Crowd(new THREE.BufferGeometry(), new THREE.MeshStandardNodeMaterial(), UNIT_VIEW.crowd, { shadow: false });
 const solCrowds: Record<CrowdKey, Crowd> = {
-  mortar: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
-  priest: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
-  ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
-  sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
-  guardsman: new Crowd(guardsmanGeo, HM.guard, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
-  firebearer: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
+  mortar: soldiers(),
+  priest: soldiers(),
+  ranger: soldiers(),
+  sniper: soldiers(),
+  guardsman: soldiers(),
+  firebearer: soldiers(),
 };
 export const loadSoldierModels = (): Promise<void> => loadSoldierFigures(solCrowds);
 const allSolCrowds = Object.values(solCrowds);
@@ -195,7 +187,6 @@ export function uRender(dt: number, gdt: number, a: number): void {
   const field = stasis();
   if (!field) stoppedAt = GU.uTime.value;
   heroCastStep(inStasis(field, SOL[G.hero.slot]) ? 0 : dt);
-  heroGlowU.value = heroGlow();
   for (const c of allSolCrowds) c.begin();
   glbHeroesBegin(gdt, a, SIM_HZ);
   ringN.own = ringN.ai = ringN.enemy = 0;

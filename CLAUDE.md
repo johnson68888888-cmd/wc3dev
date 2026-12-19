@@ -118,7 +118,7 @@ uses 87,938 triangles at full detail. Rebuild the paired `.lod` after mesh chang
 ## 3. Layout
 
 ```
-packages/  core (no three / DOM: math, seeded random, loop, commands / events, SoA / packed storage, spatial hash, save)
+packages/  core (no three / DOM: math, seeded random, loop, commands / events, packed storage, spatial hash, save)
            render  procgeo  figure  brute (boss mats)  sfx (synth sfx)  input  rts (sim / view entries)  devtools
            kernels (Rust -> WebAssembly hot loops: flow field, wide paths; `npm run wasm` after editing the Rust)
            (`ui`: create when a 2nd game shares HUD components)

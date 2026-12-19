@@ -11,8 +11,6 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
   restore(log) }`; `exec(world, cmd)` validates and applies unlogged (in-step AI deciders a replay recomputes); table
   entry `{ validate?(w, c) → string | null, apply(w, c) }`; `replayer(log)(step, push)` re-feeds a log.
 - `createEvents(cap)` → `{ kind, x, y, z, v, id, n, emit(kind, x, y, z, v, id), clear() }` numeric columns.
-- `createSoA(schema, cap)` → `{ cols, alive, end, count, alloc(), free(i), clear(), save(), load(s) }` (schema: column →
-  TypedArray ctor); `save()` → `SoASave` plain copy of the used slots + free list, `load` keeps the alloc order.
 - `createPacked(schema, cap)` → columns as properties + `{ n, cap, add() → i | -1, remove(i), clear(), save(),
   load(s) }`; rows 0..n-1 live, remove moves the last row in; schema value: ctor or `[ctor, perRow]`.
 - `createSaveSlots<T extends { v }>(db, version)` → `{ put(slot, save) → SaveFault | null, read(slot) → { save } |

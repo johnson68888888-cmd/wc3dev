@@ -1,6 +1,14 @@
-// Vitest: soldier aim / idle and crowd poses hold weapons cleanly; LOD triangle budgets.
-import { evalPosePoint, FIG_PIV, JOINT, PART, type PoseValues, WEAPON_ANCHOR, zeroPose } from '@wc3dev/figure';
-import { triCount } from '@wc3dev/procgeo';
+// Vitest: the motion source tables the character bake uses hold weapons cleanly; the attack clocks stay in step.
+import {
+  armClash,
+  evalPosePoint,
+  FIG_PIV,
+  JOINT,
+  PART,
+  type PoseValues,
+  WEAPON_ANCHOR,
+  zeroPose,
+} from '@wc3dev/figure';
 import { describe, expect, it } from 'vitest';
 import {
   FIRE_IDLE_POSE,
@@ -11,17 +19,9 @@ import {
   FOOTMAN_WIND_POSE,
 } from '../data/firebearer-pose.ts';
 import { GUARD_IDLE_POSE, GUARD_MOTION } from '../data/hero-pose.ts';
-import { RAM_ACT } from '../data/motion/ram.ts';
 import { POSE_BLEND, SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from '../data/pose.ts';
-import { ZOMBIE_RAM_WALK } from '../data/zombie-pose.ts';
-import { ZOMBIE } from '../data/zombies.ts';
-import { firebearerGeo, firebearerLo } from '../units/firebearer-model.ts';
-import { fireThrowPhase } from '../units/firebearer-pose.ts';
-import { guardSwing } from '../units/guard-pose.ts';
-import { GUARDSMAN_SHIELD, guardsmanGeo, guardsmanLo } from '../units/guardsman-model.ts';
-import { rangerGeo, rangerLo, sniperGeo, sniperLo } from '../units/soldier-models.ts';
-import { shotEnvelope } from '../units/soldier-pose.ts';
-import { ZGEO, ZVAR_COMMON } from '../zombies/crowd-models.ts';
+import { GUARD_RIG, GUARDSMAN_SHIELD } from '../data/rig-pivots.ts';
+import { fireThrowPhase, guardSwing, shotEnvelope } from '../units/soldier-clock.ts';
 
 const toPose = (w: WeaponPose): PoseValues => zeroPose({ ...w, legLz: w.legSplay, legRz: -w.legSplay });
 
@@ -89,41 +89,8 @@ describe('role-distinct attack poses', () => {
     expect(guardSwing(M.strikeT + M.recoverT / 2, 1)).toBeCloseTo(2.5);
     expect(guardSwing(M.strikeT + M.recoverT + 0.01, 1)).toBe(0);
   });
-
-  it('ram aims the battering log straight ahead while marching and drives it forward on thrust', () => {
-    const g = JOINT.hand(-1);
-    const tip: readonly [number, number, number] = [g[0] + 0.06, g[1] - 0.95, g[2] + 0.08];
-    const march = evalPosePoint(zeroPose(ZOMBIE_RAM_WALK), FIG_PIV, PART.weapon, tip);
-    const at = (i: number) =>
-      evalPosePoint(zeroPose({ ...RAM_ACT.rest, ...RAM_ACT.attack[i][1] }), FIG_PIV, PART.weapon, tip);
-    const impact = RAM_ACT.attack.findIndex(([t]) => t === ZOMBIE.hitAt);
-    const wind = at(impact - 1);
-    const hit = at(impact);
-    expect(march[2]).toBeGreaterThan(0.8);
-    expect(hit[2] - wind[2]).toBeGreaterThan(0.75);
-  });
 });
 
-describe('LOD budgets', () => {
-  it('keeps soldier LOD 1 shadow proxies and common zombie LOD 1 / 2 / 3 cheap (ranked: crowd-variants.test)', () => {
-    for (const [hi, lo] of [
-      [rangerGeo, rangerLo],
-      [sniperGeo, sniperLo],
-      [guardsmanGeo, guardsmanLo],
-      [firebearerGeo, firebearerLo],
-    ]) {
-      expect(triCount(lo)).toBeLessThan(triCount(hi) * 0.35);
-      expect(triCount(lo)).toBeLessThan(1800);
-    }
-    for (const [type, vs] of ZGEO.entries()) {
-      for (const v of vs.slice(0, ZVAR_COMMON[type])) {
-        expect(triCount(v.lo)).toBeLessThan(1600);
-        expect(triCount(v.lo2)).toBeLessThan(850);
-        expect(triCount(v.lo3)).toBeLessThan(260);
-      }
-    }
-  });
-});
 it('the ranger settles before the sniper, both return to aim before the next cycle', () => {
   const p = POSE_BLEND;
   for (const rifle of [true, false]) {
@@ -134,4 +101,18 @@ it('the ranger settles before the sniper, both return to aim before the next cyc
     expect(shotEnvelope(end, rifle)).toBe(0);
   }
   expect(shotEnvelope(p.settleCrossbow, true)).toBeLessThan(0);
+});
+
+it.each([
+  ['ranger idle', SOL_IDLE_POSE.crossbow, FIG_PIV],
+  ['ranger aim', SOL_AIM_POSE.crossbow, FIG_PIV],
+  ['sniper idle', SOL_IDLE_POSE.rifle, FIG_PIV],
+  ['sniper aim', SOL_AIM_POSE.rifle, FIG_PIV],
+  ['firebearer idle', FIRE_IDLE_POSE, FIG_PIV],
+  ['firebearer throw', FIRE_THROW_POSE, FIG_PIV],
+  ['guardsman idle', GUARD_IDLE_POSE, GUARD_RIG.piv],
+] as const)('%s keeps both upper arms out of the chest', (_, table, piv) => {
+  const p = toPose(table);
+  expect(armClash(p, piv, 1)).toBeLessThan(0.02);
+  expect(armClash(p, piv, -1)).toBeLessThan(0.02);
 });

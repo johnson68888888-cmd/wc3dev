@@ -3,12 +3,14 @@
 import { fbm, sstep, uRgb } from '@wc3dev/render';
 import { abs, atan, mix, normalView, positionGeometry, pow, sin, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { LCOL } from '../heroes/hero-look.ts';
 import { GU } from '../render/uniforms.ts';
+
+/** The soul-core's cyan glow (linear RGB). */
+const FROST = [0.3, 0.92, 1.38] as const;
 
 export const coreMat = new THREE.MeshBasicNodeMaterial({ fog: false });
 const corePulse = sin(GU.uTime.mul(5.5)).mul(0.22).add(0.96);
-coreMat.colorNode = vec4(uRgb(LCOL.frost).mul(2.15).mul(corePulse), 1);
+coreMat.colorNode = vec4(uRgb(FROST).mul(2.15).mul(corePulse), 1);
 
 function breathAdditive(): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({

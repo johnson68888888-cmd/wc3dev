@@ -1,6 +1,6 @@
 // Lazily loaded 3D WebGPU engine: mounts full battlefield HUD, warms pipelines, runs sim + render loop, sets __dbg.
 import { devSnap, perfHud } from '@wc3dev/devtools';
-import { loadImage, runFrames, warmUp } from '@wc3dev/render';
+import { runFrames, warmUp } from '@wc3dev/render';
 import { drawAwakening } from '../fx/awakening-view.ts';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from '../fx/bars.ts';
 import { stepFx } from '../fx/fx.ts';
@@ -29,7 +29,6 @@ import { treesView } from '../trees/trees.ts';
 import { grassView } from '../world/grass.ts';
 import '../world/grass.ts';
 import { playerDeputy } from '../ai/control-state.ts';
-import armorDetailUrl from '../assets/textures/armor-detail.webp';
 import { musicView } from '../audio/music-view.ts';
 import { boss, bossView, loadBossGlb } from '../boss/boss-view.ts';
 import { loadWyrm } from '../boss/wyrm-glb.ts';
@@ -50,7 +49,6 @@ import { lootLabelsUpdate } from '../gear/loot-labels.ts';
 import { lootView } from '../gear/loot-view.ts';
 import { heroSpawned, heroUnit } from '../heroes/hero.ts';
 import { glbHeroState, loadGlbHeroes } from '../heroes/hero-glb-view.ts';
-import { ARMOR_DETAIL } from '../heroes/hero-mat.ts';
 import { announceSpeed, setSpeed } from '../hud/actions.ts';
 import { hudUpdate, mountHud } from '../hud/hud.tsx';
 import { menuOpen, SESSION } from '../hud/state.ts';
@@ -262,7 +260,6 @@ export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb(), loadSoldierModels(), loadZombieModels()]).then(
     () => undefined,
   );
-  void loadImage(ARMOR_DETAIL, armorDetailUrl);
   registerEngineHooks({
     applyGfx: setGfx,
     applyZoomTarget: (distance = CAM.tdist) => camZoomTo(distance),

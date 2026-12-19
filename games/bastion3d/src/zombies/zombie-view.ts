@@ -1,10 +1,10 @@
-// Zombie view: instanced crowds (near / far / distant / farthest LOD), blob shadows and health bars.
+// Zombie view: instanced Tripo crowds (near and coarse distant), blob shadows and health bars.
 import { lerp, lerpAngle } from '@wc3dev/core';
-import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
-import type * as THREE from 'three/webgpu';
+import { Crowd } from '@wc3dev/figure';
+import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { drawRemains } from '../buildings/remains-view.ts';
-import { crowdVariant } from '../data/crowd-variants.ts';
+import { CROWD_LOOKS, crowdVariant } from '../data/crowd-variants.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
@@ -28,12 +28,8 @@ import { SOL } from '../units/units.ts';
 import { MAP } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { zFogFrame, zHiddenByFogFast } from '../world/vision.ts';
-import { distantFigures, loadCrowdModels } from './crowd-glb.ts';
-import { crowdMat } from './crowd-mat.ts';
-import { ZGEO } from './crowd-models.ts';
-import { farCapacity, spareCrowd } from './crowd-size.ts';
+import { loadCrowdModels } from './crowd-glb.ts';
 import { poseFather } from './father-view.ts';
-import { FPIV } from './fatty-model.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
 import { faceX, faceZ, siegeMark } from './siege-cast.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
@@ -43,77 +39,26 @@ const silk = new Silk();
 scene.add(silk.mesh);
 const { camY: CAM_Y, seen: SEEN, blob: BLOB, barT: BAR_T, barY, barW } = ZV;
 const { after: SINK_AFTER, fat: SINK } = CORPSE_SINK;
-/** Per type (walker, runner, fat): the full material, the flat one of the far LODs, the unlit one of the farthest. */
-const zombieMats = (flat: boolean, unlit: boolean): THREE.MeshStandardNodeMaterial[] => [
-  crowdMat({
-    kind: 'zombie',
-    piv: FIG_PIV,
-    atk: ZT[ZTYPE.walker].atk,
-    ns: 7,
-    bump: 0.008,
-    rim: [0.06, 0.1, 0.045],
-    flash: ZV.flash,
-    flat,
-    unlit,
-  }),
-  crowdMat({
-    kind: 'runner',
-    piv: FIG_PIV,
-    atk: ZT[ZTYPE.runner].atk,
-    ns: 7,
-    bump: 0.008,
-    rim: [0.1, 0.065, 0.04],
-    flash: ZV.flash,
-    flat,
-    unlit,
-  }),
-  crowdMat({
-    kind: 'zombie',
-    piv: FPIV,
-    atk: ZT[ZTYPE.fat].atk,
-    ns: 4,
-    bump: 0.012,
-    rim: [0.06, 0.11, 0.04],
-    flash: ZV.flash,
-    flat,
-    unlit,
-  }),
-];
-const zMats = { full: zombieMats(false, false), flat: zombieMats(true, false), unlit: zombieMats(true, true) };
-const crowd = (
-  geo: THREE.BufferGeometry,
-  t: number,
-  max: number,
-  opts: CrowdOpts,
-  look: keyof typeof zMats = 'full',
-): Crowd => {
-  const c = new Crowd(geo, zMats[look][t], max, opts);
+// The installed figures replace this placeholder geometry and material before the first frame.
+const crowd = (max: number): Crowd => {
+  const c = new Crowd(new THREE.BufferGeometry(), new THREE.MeshStandardNodeMaterial(), max, { shadow: false });
   scene.add(c.group);
   return c;
 };
-// A visible variant can fill the whole horde in Ultra. Other presets keep their original near budgets.
-const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, MAXZ, { shadow: v.lo })));
-const winged = crowd(ZGEO[ZTYPE.fat][0].hi, ZTYPE.fat, 1, { shadow: ZGEO[ZTYPE.fat][0].lo });
+// Any visible variant can fill the whole horde.
+const zCrowds = CROWD_LOOKS.map((row) => row.map(() => crowd(MAXZ)));
+const winged = crowd(1);
 let distant: Crowd[][] = [];
+const allCrowds = [winged, ...zCrowds.flat()];
 export async function loadZombieModels(): Promise<void> {
-  await loadCrowdModels(zCrowds, winged);
-  distant = await distantFigures(zCrowds);
+  distant = await loadCrowdModels(zCrowds, winged);
   for (const c of distant.flat()) {
     allCrowds.push(c);
     scene.add(c.group);
   }
 }
-// far, distant and farthest LODs: low-poly, no shadow casting
-const lo = (key: 'lo' | 'lo2' | 'lo3'): Crowd[][] =>
-  ZGEO.map((vs, t) =>
-    vs.map((v, i) => crowd(v[key], t, farCapacity(t, i), { shadow: false }, key === 'lo3' ? 'unlit' : 'flat')),
-  );
-const zCrowdsLo = lo('lo');
-const zCrowdsLo2 = lo('lo2');
-const zCrowdsLo3 = lo('lo3');
-const allCrowds = [winged, zCrowds, zCrowdsLo, zCrowdsLo2, zCrowdsLo3].flat(2);
 /** Per-frame view numbers shared by the per-zombie draw (no closure per frame). */
-const fv = { fog: false, a: 1, lag: 0, near2: 0, far2: 0, far3: 0, cx: 0, cy2: 0, cz: 0 };
+const fv = { fog: false, a: 1, lag: 0, near2: 0, cx: 0, cy2: 0, cz: 0 };
 /** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
 export function zRender(a: number): void {
   timeLens.value.z = timeLens.value.w = 0;
@@ -122,14 +67,12 @@ export function zRender(a: number): void {
   fv.lag = (1 - a) / SIM_HZ;
   // LOD radii shrink with the detail level, like the forest LOD
   fv.near2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
-  fv.far2 = (CROWD_LOD.zombieFar * detail.lod) ** 2;
-  fv.far3 = (CROWD_LOD.zombieFarthest * detail.lod) ** 2;
   fv.cx = camera.position.x;
   fv.cy2 = camera.position.y ** 2 * CAM_Y;
   fv.cz = camera.position.z;
   for (const c of allCrowds) c.begin();
   for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss) zDraw(i);
-  drawRemains(zCrowdsLo[ZTYPE.walker][0]);
+  if (distant.length) drawRemains(distant[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
   silk.end();
   drawVerses(a);
@@ -165,16 +108,9 @@ function hordeDust(): void {
   }
   dustFrom = i;
 }
-/** Ultra uses only the GLB, with lighter indices for distant common enemies. Other presets allow proxies. */
+/** The full model near the camera, its coarse twin further out (the radius shrinks with the detail level). */
 function pickCrowd(type: number, v: number, d2: number): Crowd {
-  const near = zCrowds[type][v];
-  if (detail.ultra) return d2 <= fv.near2 ? near : (distant[type]?.[v] ?? near);
-  if (d2 <= fv.near2 && near.n < ZV.near[type]) return near;
-  const lo = zCrowdsLo[type][v];
-  const mid = zCrowdsLo2[type][v];
-  const far = zCrowdsLo3[type][v];
-  const pick = d2 > fv.far3 ? far : d2 > fv.far2 ? mid : lo;
-  return spareCrowd(pick, lo, mid, far, zCrowdsLo3[type][0]);
+  return d2 <= fv.near2 ? zCrowds[type][v] : distant[type][v];
 }
 function armed(rank: number): boolean {
   return rank !== ZRANK.none && rank !== ZRANK.bloat && rank !== ZRANK.breaker;
@@ -241,18 +177,18 @@ function zDraw(i: number): void {
 
   zResponse(i, dead, m);
   m.b1 = zombieStyle(type, Z.rank[i]);
-  renderSpecial(i, m, d2, track, father);
+  renderSpecial(i, m, track, father);
   cr.add();
   if (!dead && barShown(i)) {
     const top = father ? FATHER_SOCKETS[2].y + 1.38 * m.s : g + barY[type] * m.s;
     hpPush(x, top, z, barW[type], Z.hp[i] / Z.mhp[i]);
   }
 }
-function renderSpecial(i: number, m: Crowd['next'], d2: number, track: number, father: boolean): void {
+function renderSpecial(i: number, m: Crowd['next'], track: number, father: boolean): void {
   if (father) {
     m.b0 *= 0.29;
     poseFather(i, m, fv.a);
-  } else if (m.mode === ANIM.attack && (detail.ultra || d2 < fv.far2)) ranged(i, m.x, m.y, m.z, m.yaw, m.mt, track);
+  } else if (m.mode === ANIM.attack) ranged(i, m.x, m.y, m.z, m.yaw, m.mt, track);
 }
 function ranged(i: number, x: number, y: number, z: number, yaw: number, mt: number, track: number): void {
   if (track !== 8 && Z.rank[i] !== ZRANK.champion) return;

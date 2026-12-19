@@ -12,13 +12,12 @@ import { frostArc } from './forge-frost.ts';
 import { bloodSwords, groundMist, vents } from './forge-mantle.ts';
 import { ForgePen } from './forge-pen.ts';
 import { ForgePower, signature } from './forge-power.ts';
+import { forgeSurface } from './forge-surface.ts';
 import { forgeWeapon, shieldLight } from './forge-weapon.ts';
 import { pinions } from './forge-wings.ts';
 import { guardian } from './frost-guardian.ts';
 import { FrostTrace } from './frost-trace.ts';
-
 import type { HeroGlbAnim } from './hero-glb-anim.ts';
-import { forgeSurface } from './hero-mat.ts';
 import { sunlight } from './sun-brush.ts';
 
 type Channel = ReturnType<typeof forgeSurface>;

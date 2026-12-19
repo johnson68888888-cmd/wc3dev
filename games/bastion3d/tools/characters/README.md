@@ -42,8 +42,9 @@ node "$tools/preview.mjs" "$batch/Runtime"
 6. Copy only reviewed GLBs from `Runtime/packed/` to `games/bastion3d/src/assets/models/`.
    Then run `node games/bastion3d/tools/ktx2.mjs <copied files>` (KTX_CLI: art/README.md). The steps before work on
    WebP. Run the Mixamo pass below before installing the bipeds. Keep the named skill joints for 04–08 and 19.
-   Update soldier-glb or crowd-glb and the pose preview for new types. Match ZGEO variant order and retain distant LODs
-   and shadow proxies. Check the in-game lights, team tint, normal zoom, close-up and attack in addition to the studio.
+   Update soldier-glb or crowd-glb and the pose preview for new types. Match CROWD_LOOKS variant order and run
+   `crowd-indices.mjs` for the coarse `.lod` (distant crowds and shadows). Check the in-game lights, team tint, normal
+   zoom, close-up and attack in addition to the studio.
 7. Run `npx vitest run games/bastion3d/src/zombies/crowd-glb.test.ts`, `npm run check` and `npm run build`.
    `$env:PERF='1'` then `npx playwright test games/bastion3d/e2e/smoke.spec.ts games/bastion3d/e2e/shots.spec.ts`.
    Compare `npm run gpu-perf -- --zombies 3500 --steps 0,5 --secs 8` before and after at the same viewport and GPU.
@@ -138,7 +139,7 @@ the toes and ankles. For 00C, plantRanger fixes both feet to the first idle samp
 Repack with `node "$tools/mixamo-pack.mjs" $rt 00C`. Check the blend back to idle as well as
 the last stride and contact. Run soldier-grip.test.ts on the installed assets. Keep the mesh and pelvis at scene
 level in metres. Fold FBX parent transforms into the skeleton before baking. Each appearance uses one shared
-41-sample palette for Idle, Walk, Attack and Die. Keep the runtime instance buffers, proxy shadows and distant LODs.
+41-sample palette for Idle, Walk, Attack and Die. Keep the runtime instance buffers and the coarse `.lod` indices.
 
 For 04–08 and the original king, transfer weights by bind position and joint name to the skill skeleton in Cast.
 Blend the selected rotations within the joint limits in mixamo-cast. Preserve socket names and all skill events.

@@ -1,4 +1,5 @@
-// After repacking a common zombie GLB, refresh its distant index buffer. All vertex channels stay in the GLB.
+// After repacking a crowd or soldier GLB, refresh its coarse index buffer (distant LOD and shadow caster).
+// All vertex channels stay in the GLB.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { req } from './deps.mjs';
@@ -8,7 +9,9 @@ const { NodeIO } = req('@gltf-transform/core');
 const { ALL_EXTENSIONS } = req('@gltf-transform/extensions');
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
-for (const name of ['walker-a', 'walker-b', 'runner', 'fatty']) {
+const ZOMBIES = ['walker-a', 'walker-b', 'camp-leader', 'bloat', 'ram', 'spitter', 'witch', 'runner', 'elite'];
+const SOLDIERS = ['firebearer', 'guardsman', 'mortar', 'priest', 'ranger-unit', 'sniper'];
+for (const name of [...ZOMBIES, 'fatty', 'champion', 'breaker', ...SOLDIERS]) {
   const base = fileURLToPath(new URL(`../../src/assets/models/${name}`, import.meta.url));
   const doc = await io.read(`${base}.glb`);
   const p = doc.getRoot().listMeshes()[0].listPrimitives()[0];

@@ -1,5 +1,5 @@
 // Per-appearance idle and strike tracks. Each beat overrides the rest pose at a fraction of the loop.
-import type { PoseKey } from '../../render/pose-kit.ts';
+import type { PoseValues } from '@wc3dev/figure';
 import { BUTCHER_ACT } from './butcher.ts';
 import { CHAMPION_ACT } from './champion.ts';
 import { MATRIARCH_ACT } from './matriarch.ts';
@@ -9,7 +9,7 @@ import { RAM_ACT } from './ram.ts';
 import { SPORE_ACT } from './spore.ts';
 import { SPRINTER_ACT } from './sprinter.ts';
 import { WALKER_ACT } from './walker.ts';
-export type Stance = Partial<Record<PoseKey, number>>;
+export type Stance = Partial<PoseValues>;
 export type Beat = readonly [phase: number, changes: Stance];
 export interface Routine {
   seconds: number;

@@ -1,15 +1,11 @@
-// Check the shipped interleaved Tripo mesh against the binding masks and the old near triangle budget.
+// Check the shipped interleaved Tripo meshes against the binding masks, the near triangle budget and their coarse
+// twins.
 import { readFileSync } from 'node:fs';
-import { evalBlendedPoint, FIG_PIV, zeroPose } from '@wc3dev/figure';
-import type { Vec3 } from '@wc3dev/procgeo';
 import { describe, expect, test } from 'vitest';
 
-import { ZTYPE } from '../data/zombies.ts';
-import { firebearerGeo } from '../units/firebearer-model.ts';
-import { guardsmanGeo } from '../units/guardsman-model.ts';
-import { rangerGeo, sniperGeo } from '../units/soldier-models.ts';
-import { ZGEO } from './crowd-models.ts';
-import { FPIV } from './fatty-model.ts';
+/** Most triangles one crowd or soldier figure may draw near the camera, and in its coarse `.lod` twin. */
+const NEAR_TRIS = 12_000;
+const COARSE_TRIS = 1_250;
 
 function readModel(file: string) {
   const bytes = readFileSync(new URL(`../assets/models/${file}`, import.meta.url));
@@ -49,17 +45,11 @@ function readModel(file: string) {
   return { glb, index, count, floats, bytes, end };
 }
 
-// Extreme symmetric lift independent of the animation chosen for each variant.
-const heavyLift = { armUp: -2.85, elbowUp: -0.45, leanUp: -0.34 };
-const swipeLift = { armUp: -2.5, elbowUp: -1.4, leanUp: -0.25 };
-describe.each([
-  { file: 'fatty.glb', type: ZTYPE.fat, piv: FPIV, attack: heavyLift },
-  { file: 'walker-a.glb', type: ZTYPE.walker, piv: FIG_PIV, attack: swipeLift },
-])('$file', ({ file, type, piv, attack: H }) => {
-  const { glb, index, count, floats, bytes, end } = readModel(file);
-  test('one textured near mesh fits the previous near budget', () => {
+describe.each(['fatty.glb', 'walker-a.glb'])('%s', (file) => {
+  const { glb, index, floats, bytes, end } = readModel(file);
+  test('one textured near mesh fits the near budget', () => {
     expect(glb.images).toHaveLength(2);
-    expect(index.count).toBeLessThanOrEqual(ZGEO[type][0].hi.getIndex()?.count ?? 0);
+    expect(index.count).toBeLessThanOrEqual(3 * NEAR_TRIS);
     for (const key of ['NORMAL', 'TEXCOORD_0']) floats(key);
   });
 
@@ -77,48 +67,32 @@ describe.each([
     }
     expect(largest).toBeLessThan(0.01);
   });
-
-  test('raising the arms cannot stretch a triangle from the belly to the hands', () => {
-    const pose = zeroPose({ armL: H.armUp, armR: H.armUp, elbowL: H.elbowUp, elbowR: H.elbowUp, lean: H.leanUp });
-    const p = floats('POSITION');
-    const a = floats('_PART');
-    const b = floats('_BLEND');
-    const points: Vec3[] = [];
-    for (let i = 0; i < count; i++) {
-      points.push(evalBlendedPoint(pose, piv, a(i), b(i), b(i, 1), [p(i), p(i, 1), p(i, 2)]));
-    }
-    expect(index.componentType).toBe(5123);
-    const offset = end + 8 + (glb.bufferViews[index.bufferView].byteOffset ?? 0) + (index.byteOffset ?? 0);
-    const at = (i: number) => points[bytes.readUInt16LE(offset + 2 * i)];
-    let longest = 0;
-    for (let i = 0; i < index.count; i++) {
-      const u = at(i);
-      const v = at(i % 3 === 2 ? i - 2 : i + 1);
-      longest = Math.max(longest, Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]));
-    }
-    expect(longest).toBeLessThan(piv[2][0]);
-  });
 });
 
 const actors = [
-  ['ranger-unit', rangerGeo],
-  ['sniper', sniperGeo],
-  ['guardsman', guardsmanGeo],
-  ['firebearer', firebearerGeo],
-  ['walker-b', ZGEO[0][1].hi],
-  ['camp-leader', ZGEO[0][2].hi],
-  ['bloat', ZGEO[0][3].hi],
-  ['ram', ZGEO[0][4].hi],
-  ['runner', ZGEO[1][0].hi],
-  ['elite', ZGEO[1][1].hi],
-  ['camp-leader', ZGEO[2][1].hi],
-  ['champion', ZGEO[2][2].hi],
+  'ranger-unit',
+  'sniper',
+  'guardsman',
+  'firebearer',
+  'walker-b',
+  'camp-leader',
+  'bloat',
+  'ram',
+  'runner',
+  'elite',
+  'champion',
 ] as const;
-test.each(actors)('%s keeps its near budget, rig and rigid attachments', (name, geo) => {
-  const { glb, index, count, floats } = readModel(`${name}.glb`);
+const crowdFigures = [...actors, 'walker-a', 'fatty', 'mortar', 'priest', 'spitter', 'witch', 'breaker'];
+test.each(crowdFigures)('%s has a coarse twin for distance and shadow', (name) => {
+  const { index } = readModel(`${name}.glb`);
+  expect(index.count).toBeLessThanOrEqual(3 * NEAR_TRIS);
+  const coarse = readFileSync(new URL(`../assets/models/${name}.lod`, import.meta.url));
+  expect(coarse.readUInt32LE(0) / 3).toBeLessThanOrEqual(COARSE_TRIS);
+});
+test.each(actors)('%s keeps its rig and rigid attachments', (name) => {
+  const { glb, count, floats } = readModel(`${name}.glb`);
   expect(glb.images).toHaveLength(2);
   expect(glb.meshes[0].primitives).toHaveLength(1);
-  expect(index.count).toBeLessThanOrEqual(geo.getIndex()?.count ?? 0);
   const part = floats('_PART');
   const blend = floats('_BLEND');
   const rigid = new Set<number>();
@@ -183,7 +157,7 @@ function verifyWeights(file: string) {
   expect(bad).toBe(0);
   return used;
 }
-const shipped = [...new Set([...actors.map(([name]) => name), 'walker-a', 'fatty', 'frost-wyrm'])];
+const shipped = [...actors, 'walker-a', 'fatty', 'frost-wyrm'];
 test.each(shipped.filter((name) => name !== 'frost-wyrm'))('%s binds directly in palette space', (name) => {
   const { glb } = readModel(`${name}.glb`);
   const joints = glb.skins[0].joints;

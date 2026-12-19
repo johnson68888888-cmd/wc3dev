@@ -1,4 +1,4 @@
-// Pure-TS forward kinematics matching crowd-pose.ts (for pose verification tests and two-handed grip alignment).
+// Pure-TS forward kinematics of the figure rig (pose table checks and two-handed grip alignment).
 import type { Vec3 } from '@wc3dev/procgeo';
 import { PAD_FOLLOW, PART, WAIST_BAND } from './rig.ts';
 import { vAdd, vRotX, vRotY, vRotZ, vSub } from './vec3.ts';
@@ -105,7 +105,7 @@ function waistShare(waist: number, y: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Evaluates a rest-space point on `part` through the exact same skeletal hierarchy as `crowdPosition`. */
+/** Evaluates a rest-space point on `part` through the skeletal hierarchy the pose tables are authored for. */
 export function evalPosePoint(A: PoseValues, piv: readonly Vec3[], part: number, p0: Vec3): Vec3 {
   let p = p0;
   if (part === PART.weapon) {
@@ -120,21 +120,6 @@ export function evalPosePoint(A: PoseValues, piv: readonly Vec3[], part: number,
   p = [p[0] + A.hipX, p[1] + A.hipY, p[2]];
   p = vRotX(p, A.fall);
   return [p[0], p[1] - A.sink, p[2]];
-}
-
-/** A `blendJoints` vertex (part, second part, its weight) posed as the blended crowd shader does. */
-export function evalBlendedPoint(
-  A: PoseValues,
-  piv: readonly Vec3[],
-  part: number,
-  part2: number,
-  w: number,
-  p0: Vec3,
-): Vec3 {
-  const a = evalPosePoint(A, piv, part, p0);
-  if (w <= 0) return a;
-  const b = evalPosePoint(A, piv, part2, p0);
-  return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
 }
 
 /** Torso half extents for `armClash` (m): width as a share of the shoulder pivot's distance from the middle, depth. */
