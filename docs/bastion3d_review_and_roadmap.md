@@ -16,8 +16,6 @@
 |---|---|---|
 | 装备重构 | [`design/gear-rework.md`](../games/bastion3d/design/gear-rework.md) 第 12、13 节 | 第 13 节的取舍；第 1 步（实时刷新和快捷操作）不等取舍可以先做 |
 | 界面顺手度复查 | [`design/ui-review.md`](../games/bastion3d/design/ui-review.md) | 挑先做哪几条，再发信箱；装备区重排、Esc 不再退队等五条要用户表态 |
-| 仓库体积 | 本文第四节 | 新的 Tripo 原件和截图要不要改用 Git LFS |
-| 信箱归档 | `docs/rules/housekeeping.md` 末尾的提议 | 已完成的指令和回报要不要按月移到归档文件 |
 
 ## 二、玩法与内容
 
@@ -49,7 +47,8 @@
    2K 分辨率不变；要真显卡核对画质。
 3. **单文件 167 MB**：模型以 base64 内嵌，多三分之一体积，启动时整段解码。离线版可以改成模型单独存放（exe 体积变化
    不大，启动更快、内存更少）。
-4. **仓库 1.37 GB**：每件 Tripo 原件 15–20 MB 直接进 git，截图约 170 MB。新文件改走 Git LFS 可以止住增长（不改历史）。
+4. **仓库 1.37 GB**：每件 Tripo 原件 15–20 MB 直接进 git。用户 2026-12-19 定不用 LFS，截图验收后只留「后」图
+   （`docs/rules/housekeeping.md`）。
 5. **显存细项**：`zombie-view.ts` 稀有怪种不必按 `MAXZ × 3 LOD` 预分配；`grass.ts` 没用的 `instanceMatrix`；最低画质关 MSAA。
 6. **大图**：`giant` 图的 `ground.ts` 是一整块网格，可分块做视锥剔除；`sim.bench.ts` 补默认地图和 `giant` 场景。
 7. **存档**：派生网格（`fDist` / `fNext` / `gBld` / `gClaim`）读档时重算不必保存；`save-pack.ts` 补切片越界校验。

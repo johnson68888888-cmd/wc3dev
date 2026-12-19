@@ -14,7 +14,10 @@ const SOURCE = /\.(ts|tsx|mjs|js|css)$/;
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\n')
   .filter((f) => SOURCE.test(f) && !f.startsWith('dist/') && existsSync(f));
-const markdown = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+// the mailbox archive is history: the files it names may have been renamed or deleted since
+const markdown = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' })
+  .split('\n')
+  .filter((f) => f && !f.startsWith('docs/collab/archive/'));
 
 test('every source file starts with a one-line purpose comment', () => {
   const bare = files.filter((f) => !/^(\/\/|\/\*)/.test(readFileSync(f, 'utf8')));
