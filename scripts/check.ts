@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 type Step = { name: string; cmd: string; args: string[] };
-type Result = { step: Step; code: number; out: string };
+type Result = { step: Step; code: number; out: string; ms: number };
 
 const win = process.platform === 'win32';
 const bin = (tool: string): string => path.join('node_modules', '.bin', `${tool}${win ? '.cmd' : ''}`);
@@ -63,18 +63,23 @@ const STEPS: Step[] = [
 
 function run(step: Step): Promise<Result> {
   const { promise, resolve } = Promise.withResolvers<Result>();
+  const start = performance.now();
   const chunks: Buffer[] = [];
   const [cmd, args] = win ? ['cmd.exe', ['/d', '/c', step.cmd, ...step.args]] : [step.cmd, step.args];
   const p = spawn(cmd, args, { env: { ...process.env, NO_COLOR: '1' } });
   p.stdout.on('data', (c: Buffer) => chunks.push(c));
   p.stderr.on('data', (c: Buffer) => chunks.push(c));
   p.on('error', (e) => chunks.push(Buffer.from(String(e))));
-  p.on('close', (code) => resolve({ step, code: code ?? 1, out: Buffer.concat(chunks).toString() }));
+  p.on('close', (code) =>
+    resolve({ step, code: code ?? 1, out: Buffer.concat(chunks).toString(), ms: performance.now() - start }),
+  );
   return promise;
 }
 
 const t0 = performance.now();
 const results = await Promise.all(STEPS.map(run));
+if (process.argv.includes('--timings'))
+  for (const r of results.toSorted((a, b) => b.ms - a.ms)) console.log(`${(r.ms / 1000).toFixed(1)} s  ${r.step.name}`);
 const failed = results.filter((r) => r.code !== 0);
 // the dot reporter's progress row says nothing the failure report below it doesn't
 const brief = (out: string): string =>

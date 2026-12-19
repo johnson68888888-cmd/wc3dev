@@ -36,13 +36,20 @@ export function firstWave(m: MapSpec): void {
   EV.clear();
 }
 
-/** Cells on the flow route from c that are neither wide nor the camp's buildings (0: the whole route is wide). */
-function narrowOnRoute(c: number): number {
-  let bad = 0;
-  for (let at = c, k = 0; fDist[at] > 0 && k < 100000; at = fNext[at], k++)
-    if (at < 0) return Number.POSITIVE_INFINITY;
-    else if (!gWide[at] && gBlock[at] !== CELL.building) bad++;
-  return bad;
+/** Spawn routes merge near the camp. Classify each shared suffix once, including cycles as invalid routes. */
+function isWideRoute(start: number, marks: Uint8Array): boolean {
+  let at = start;
+  while (at >= 0 && at < marks.length && fDist[at] > 0 && marks[at] === 0) {
+    if (!gWide[at] && gBlock[at] !== CELL.building) {
+      marks[at] = 3;
+      break;
+    }
+    marks[at] = 1;
+    at = fNext[at];
+  }
+  const wide = at >= 0 && at < marks.length && (marks[at] === 2 || fDist[at] === 0);
+  for (let c = start; marks[c] === 1; c = fNext[c]) marks[c] = wide ? 2 : 3;
+  return wide;
 }
 
 /** The first wave on spec: how many sides spawn, how many of them have no cells, and every spawn cell whose route to
@@ -50,6 +57,7 @@ function narrowOnRoute(c: number): number {
 export function spawnRoutes(spec: MapSpec): { sides: number; empty: number; narrow: number[] } {
   firstWave(spec);
   const narrow: number[] = [];
-  for (const cells of G.sideCells) for (const c of cells) if (narrowOnRoute(c) !== 0) narrow.push(c);
+  const marks = new Uint8Array(fDist.length);
+  for (const cells of G.sideCells) for (const c of cells) if (!isWideRoute(c, marks)) narrow.push(c);
   return { sides: G.sideCells.length, empty: G.sideCells.filter((cells) => !cells.length).length, narrow };
 }
