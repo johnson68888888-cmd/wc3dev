@@ -53,8 +53,9 @@ npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + Vitest，�
 ### 离线桌面客户端（Tauri，Windows）
 
 `games/bastion3d` 改动后在用户的 Windows 机器上重建 `dist/尸潮孤城-Tauri.exe`（云端没有 Windows 工具链，只编译测试
-Rust）：`npm run desktop`（`scripts/desktop.ts`）。它先 build，清空 `src-tauri/web/` 后放进网页和模型，再编译 exe；
-网页和模型都打进 exe，发给玩家的仍是一个文件。
+Rust）：`npm run desktop`（`scripts/desktop.ts`）。它先 build，把变了的网页和模型放进
+`src-tauri/web/`，再编译 exe；网页和模型都打进 exe，发给玩家的仍是一个文件。改了游戏约 14 秒；什么都没变约 2 秒，
+exe 原样不动，玩家的着色器缓存也就不作废。
 
 ## 5. 平衡验证
 
