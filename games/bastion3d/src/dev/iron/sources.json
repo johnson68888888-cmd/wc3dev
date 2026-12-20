@@ -59,8 +59,8 @@
     "key": "bear",
     "tripo": "01a291f7-7aac-739c-af6a-0d861a303e34",
     "input": "motion.glb",
-    "source": "294efea8765d0e922ab2f848826eea4a52cfae7160498dd9e29bf75e2e1c7c55",
-    "packed": "dfc7a77faafbb6d8c0d41f562cd16bfe648b9eb3da5edc9ae706002cb5927aa3"
+    "source": "01e2dbc02c77a8c1154089f17665f538f3b3c5385b9912ffdf636bd185142bc4",
+    "packed": "ec095a8059a35ce48f1a97f772ab5ec47ed1ac07093e0f9a17fd67feca099019"
   },
   {
     "key": "iron-mine",
@@ -138,5 +138,12 @@
     "input": "preview.glb",
     "source": "590c3348bf8b342dfa2e07d21a03a59485e29acf835d5acf36edaecace251d1b",
     "packed": "f3d696e9fee0f81b4383d83005a398057a3afd9a439eb7977dcdb674fa76adce"
+  },
+  {
+    "key": "caldera",
+    "tripo": "01a292ab-fae9-7b13-80fb-d6f8be7cf15e",
+    "input": "motion.glb",
+    "source": "fd3961b097ca4e6ed38bc269cc34d26b470ad5f3f1385291b6ac96d85182de7d",
+    "packed": "5931b6553a070b2f80f5d96b4a02c9d3210ff8ed0fa84dd470c4e05c576885e0"
   }
 ]

@@ -25,7 +25,7 @@ const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 async function pack(row, source) {
   const doc = await io.readBinary(source);
   for (const t of doc.getRoot().listTextures()) {
-    const size = row.motion ? 1536 : 1024;
+    const size = row.key === 'caldera' ? 2048 : row.motion ? 1536 : 1024;
     const tex = await sharp(t.getImage()).resize(size, size, { withoutEnlargement: true }).png().toBuffer();
     t.setImage(tex).setMimeType('image/png');
   }
@@ -42,6 +42,11 @@ async function pack(row, source) {
 }
 
 const records = [];
+const manifest = path.join(folder, 'sources.json');
+// Only opt in for an asset-only change. A full repack also picks up encoder and texture budget changes.
+const prior =
+  process.argv.includes('--changed') && fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, 'utf8')) : [];
+const cached = new Map(prior.map((row) => [row.key, row]));
 for (const row of rows) {
   const input = row.motion || row.preview;
   const bytes = fs.readFileSync(path.join(root, row.key, input));
@@ -49,9 +54,14 @@ for (const row of rows) {
   const expected = row.motion ? row.animatedSha256 : row.previewGlbSha256;
   if (source !== expected) throw Error(`Unexpected source for ${row.key}`);
   const target = path.join(folder, `${row.key}.glb`);
+  const last = cached.get(row.key);
+  if (last?.source === source && fs.existsSync(target) && sha(fs.readFileSync(target)) === last.packed) {
+    records.push({ key: row.key, tripo: row.taskId, input, source, packed: last.packed });
+    continue;
+  }
   fs.writeFileSync(target, await pack(row, bytes));
   const packed = fs.readFileSync(target);
   records.push({ key: row.key, tripo: row.taskId, input, source, packed: sha(packed) });
   console.log(row.key, packed.length);
 }
-fs.writeFileSync(path.join(folder, 'sources.json'), `${JSON.stringify(records, null, 2)}\n`);
+fs.writeFileSync(manifest, `${JSON.stringify(records, null, 2)}\n`);

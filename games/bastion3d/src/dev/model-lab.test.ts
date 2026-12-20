@@ -27,13 +27,13 @@ test('the lab can address each model by name and has a usable orbit frame', () =
 
 test('Iron Canyon is a separate page with a unique rig or model per stand', () => {
   expect(EXHIBITS.slice(EXHIBITS.indexOf(CANYON_VIEW) + 1)).toEqual(CANYON_MODELS);
-  expect(new Set(CANYON_MODELS.map((x) => x.model)).size).toBe(20);
+  expect(new Set(CANYON_MODELS.map((x) => x.model)).size).toBe(21);
   const glyphs: Record<string, number[][][]> = JSON.parse(outlines);
   const names = CANYON_MODELS.filter((x) => 'landmark' in x).map((x) => x.name);
   expect(names).toHaveLength(5);
   for (const char of names.join('')) expect(glyphs[char]?.length, char).toBeGreaterThan(0);
   const actors = CANYON_MODELS.filter((x) => 'actor' in x);
-  expect(actors).toHaveLength(8);
+  expect(actors).toHaveLength(9);
   for (const a of actors) {
     expect(a.actor.stride).toBeGreaterThan(0);
     expect(a.actor.contact[2] * a.scale).toBeGreaterThan(a.actor.shot ? 6 : 1);

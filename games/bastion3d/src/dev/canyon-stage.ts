@@ -1,16 +1,18 @@
 // Review the portable Iron Canyon rigs in world space, without enrolling preview-only actors in the match.
 import * as T from 'three/webgpu';
+import { CALDERA, isSpell, type Spell } from '../data/caldera.ts';
 import { CANYON_MODELS, type CanyonModel, STRIKE_PHASE } from '../data/canyon-lab.ts';
 import type { Exhibit } from '../data/model-lab.ts';
 import { camera, scene } from '../render/render.ts';
 import { siteInk } from '../scenario/site-ink.ts';
 import { SiteLabel } from '../scenario/site-label.ts';
 import { groundY } from '../world/heights.ts';
+import { CalderaShow } from './caldera-show.ts';
 import { canyonFile } from './canyon-files.ts';
 import { Practice } from './canyon-hit.ts';
 import { finishCanyon, pulseCanyon } from './canyon-surface.ts';
 
-export type Motion = 'Idle' | 'Walk' | 'Attack' | 'Spar';
+export type Motion = 'Idle' | 'Walk' | 'Attack' | 'Spar' | Spell;
 type Stand = {
   item: CanyonModel;
   root: T.Group;
@@ -75,6 +77,7 @@ export class CanyonStage {
   readonly group = new T.Group();
   readonly practice = new Practice();
   private current?: Stand;
+  private readonly spells = new CalderaShow();
   private time = 0;
   private distance = 0;
   motion: Motion = 'Attack';
@@ -98,16 +101,21 @@ export class CanyonStage {
     this.current = this.stands.find((s) => s.item === a);
     for (const s of this.stands) s.root.visible = !this.current || s === this.current || !('actor' in s.item);
     this.group.visible = !!this.current || ('overview' in a && a.overview === 'canyon');
-    this.play(this.current && 'actor' in this.current.item ? this.motion : 'Idle');
+    const actor = this.current && 'actor' in this.current.item;
+    const boss = this.current?.item.model === CALDERA;
+    if (actor && !boss && isSpell(this.motion)) this.play('Attack');
+    else this.play(actor ? this.motion : 'Idle');
   }
 
   play(motion: Motion): void {
+    this.spells.detach();
     this.practice.group.visible = false;
     this.distance = 0;
     const s = this.current;
     if (!s || !('actor' in s.item)) return;
     this.motion = motion;
     pose(s, motion);
+    if (s.item.model === CALDERA) this.spells.attach(s.root, isSpell(motion) ? motion : undefined);
     if (motion === 'Spar' || motion === 'Attack') {
       this.practice.attach(s.root, s.item.actor, motion === 'Spar');
       this.practice.update(0, 1);
@@ -148,6 +156,7 @@ export class CanyonStage {
   aim(): T.Vector3 | undefined {
     const s = this.current;
     if (!s || !('actor' in s.item)) return;
+    if (isSpell(this.motion)) return s.root.localToWorld(look.set(0, 0, 0.52));
     const offset = this.motion === 'Spar' ? s.item.actor.contact[2] * 0.52 : 0.13;
     return s.root.localToWorld(look.set(0, 0, offset));
   }
@@ -175,7 +184,9 @@ export class CanyonStage {
         this.distance += (delta * s.item.scale * s.item.actor.stride) / duration;
         walk(s, this.distance);
       }
-      this.practice.update(s.action.time / duration, duration);
+      const phase = s.action.time / duration;
+      this.practice.update(phase, duration);
+      if (s.item.model === CALDERA) this.spells.update(phase, duration);
     }
   }
 }

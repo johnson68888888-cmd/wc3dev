@@ -1,6 +1,7 @@
 // Preserve the Tripo PBR maps. Select only the warm fissures, turquoise veins and blue inlays for emission.
 import { smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
+import { CALDERA } from '../data/caldera.ts';
 
 function lightMask(mat: T.MeshStandardMaterial, key: string) {
   if (!mat.map) return mat;
@@ -15,7 +16,10 @@ function lightMask(mat: T.MeshStandardMaterial, key: string) {
   m.side = mat.side;
   m.color.copy(mat.color);
   const { r, g, b } = texture(mat.map);
-  if (key === 'magma-colossus') {
+  if (key === CALDERA) {
+    const ember = smoothstep(0.39, 0.9, r).mul(smoothstep(0.14, 0.48, r.sub(g.mul(1.32))));
+    m.emissiveNode = vec3(1.0, 0.12, 0.007).mul(ember).mul(coreHeat);
+  } else if (key === 'magma-colossus') {
     const mask = smoothstep(0.16, 0.74, r).mul(smoothstep(0.045, 0.22, r.sub(g.mul(1.6))));
     m.emissiveNode = vec3(1, 0.155, 0.014).mul(mask).mul(heat);
   } else if (key === 'gem-mine') {
@@ -28,6 +32,7 @@ function lightMask(mat: T.MeshStandardMaterial, key: string) {
   return m;
 }
 
+export const coreHeat = uniform(1.65);
 const heat = uniform(1.55);
 const glimmer = uniform(0.88);
 export function pulseCanyon(time: number): void {
@@ -71,7 +76,7 @@ function vortex(): T.Mesh {
 }
 
 export function finishCanyon(root: T.Group, key: string): T.Mesh | undefined {
-  const emissive = ['magma-colossus', 'gem-mine', 'gate'].includes(key);
+  const emissive = [CALDERA, 'magma-colossus', 'gem-mine', 'gate'].includes(key);
   root.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;
     o.castShadow = o.receiveShadow = true;

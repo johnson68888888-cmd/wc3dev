@@ -37,7 +37,7 @@ async function reset(siege?: number, canyon = false) {
   // The lab inserts sites after map generation, so clear their sightlines in the preview only.
   for (const t of standing.values())
     if (
-      (canyon && t.x > -49 && t.x < 26 && t.z > 24 && t.z < 64) ||
+      (canyon && t.x > -56 && t.x < 26 && t.z > 24 && t.z < 64) ||
       (Math.abs(t.x) < 26 && t.z > 10 && t.z < 36) ||
       (siege !== undefined && Math.abs(t.z - EXHIBITS[siege].z) < 6 && Math.abs(t.x - EXHIBITS[siege].x) < 16) ||
       EXHIBITS.some((a) => ('site' in a || 'building' in a) && Math.hypot(t.x - a.x, t.z - a.z) < 4.6)

@@ -1,6 +1,7 @@
 // Shared catalogue, orbit camera and playback controls. Input is scoped to the preview surface.
 import './model-lab.css';
 import { createInput, interceptKeys } from '@wc3dev/input';
+import { CALDERA, isSpell, SPELLS } from '../data/caldera.ts';
 import { CANYON_VIEW } from '../data/canyon-lab.ts';
 import { EXHIBITS } from '../data/model-lab.ts';
 import { SESSION } from '../hud/state.ts';
@@ -11,6 +12,14 @@ import type { CanyonStage, Motion } from './canyon-stage.ts';
 import { toggleLabNight, toggleLabSite } from './model-lab-fixture.ts';
 
 const orbit = { siege: false, yaw: 0, pitch: 0.3, r: 10, index: 0 };
+function framing(motion: Motion) {
+  const a = EXHIBITS[orbit.index];
+  if ('actor' in a) {
+    if (isSpell(motion)) return a.actor.spellView ?? a.frame;
+    if (motion === 'Attack' || motion === 'Spar') return a.actor.strikeView ?? a.frame;
+  }
+  return a.frame;
+}
 function frame(canyon: CanyonStage) {
   const a = EXHIBITS[orbit.index];
   const { yaw, pitch, r } = orbit;
@@ -18,7 +27,7 @@ function frame(canyon: CanyonStage) {
   const aim = canyon.aim();
   const x = aim?.x ?? (orbit.siege ? a.x + 6 * direction : a.x);
   const z = aim?.z ?? a.z;
-  const y = groundY(x, z) + (orbit.siege ? 4.2 : a.frame[1]);
+  const y = groundY(x, z) + (orbit.siege ? 4.2 : framing(canyon.motion)[1]);
   const d = r * Math.cos(pitch);
   CAM.fix = { pos: [x + d * Math.sin(yaw), y + r * Math.sin(pitch), z + d * Math.cos(yaw)], at: [x, y, z] };
 }
@@ -52,9 +61,8 @@ function button(host: HTMLElement, text: string, run: () => void) {
 function setPose(canyon: CanyonStage) {
   const a = EXHIBITS[orbit.index];
   const spar = 'actor' in a && canyon.motion === 'Spar';
-  orbit.r = a.frame[0];
-  orbit.yaw = a.frame[2];
-  orbit.pitch = a.frame[3];
+  const [r, , yaw, pitch] = framing(canyon.motion);
+  Object.assign(orbit, { r, yaw, pitch });
   if (spar) {
     orbit.yaw = (orbit.yaw < 0 ? -1 : 1) * 1.24;
     orbit.r = Math.max(orbit.r * 1.14, a.actor.contact[2] * a.scale * 1.32);
@@ -70,7 +78,8 @@ function catalog(root: HTMLElement, select: () => void) {
   const pages: number[][] = [];
   for (const [i] of EXHIBITS.entries()) {
     if (i === boundary) continue;
-    if (!pages.length || pages.at(-1)?.length === 20 || i === boundary + 1) pages.push([]);
+    const pageSize = i < boundary ? 20 : 21;
+    if (!pages.length || pages.at(-1)?.length === pageSize || i === boundary + 1) pages.push([]);
     pages[pages.length - 1].push(i);
   }
   let page = 0;
@@ -154,10 +163,13 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
     ['Walk', '行走'],
     ['Attack', '攻击'],
     ['Spar', '试打'],
+    ['Fissure', SPELLS.Fissure],
+    ['Barrage', SPELLS.Barrage],
+    ['Eruption', SPELLS.Eruption],
   ];
   const buttons = choices.map(([key, label]) =>
     button(host, label, () => {
-      const reframe = key === 'Spar' || canyon.motion === 'Spar';
+      const reframe = key === 'Spar' || canyon.motion === 'Spar' || framing(key)[0] !== framing(canyon.motion)[0];
       canyon.play(key);
       speed(canyon.rate || 1);
       if (reframe) setPose(canyon);
@@ -178,7 +190,8 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
   function show(on: boolean) {
     slider.hidden = !on;
     buttons.forEach((b, i) => {
-      b.hidden = !on;
+      const a = EXHIBITS[orbit.index];
+      b.hidden = !on || (isSpell(choices[i][0]) && !('model' in a && a.model === CALDERA));
       b.setAttribute('aria-pressed', String(choices[i][0] === canyon.motion));
     });
   }
@@ -244,6 +257,8 @@ export function labControls(reset: Reset, engage: Engage, canyon: CanyonStage): 
     }
   }
   keys(root, canyon, tools.play, choose);
+  const first = EXHIBITS[initialExhibit];
+  if ('actor' in first && first.actor.opening) canyon.motion = first.actor.opening;
   choose(initialExhibit);
   return tools.tick;
 }

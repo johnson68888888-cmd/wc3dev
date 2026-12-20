@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AnimationMixer, Box3, Mesh, Texture, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
+import { CALDERA, RIFT, SPELLS } from '../data/caldera.ts';
 import { CANYON_MODELS, STRIKE_PHASE } from '../data/canyon-lab.ts';
 
 const dir = new URL('./iron/', import.meta.url);
@@ -34,6 +35,53 @@ async function decode(key: string) {
   return loader.parseAsync(Uint8Array.from(bytes).buffer, '');
 }
 
+test('the walking bear faces travel through both footfalls, even with a turned reference mesh', async () => {
+  const { scene, animations } = await decode('bear');
+  const mixer = new AnimationMixer(scene);
+  const clip = animations.find((a) => a.name === 'Walk');
+  if (!clip) throw Error('Missing bear walk');
+  const walk = mixer.clipAction(clip).play();
+  const skull = scene.getObjectByName('tripoHead_4');
+  const skin = scene.getObjectByProperty('isSkinnedMesh', true);
+  if (!skull || !(skin instanceof Mesh)) throw Error('Missing bear head or skin');
+  const p = new Vector3();
+  const nose = new Vector3();
+  const pivot = new Vector3();
+  for (let i = 0; i < 8; i++) {
+    mixer.setTime((i * walk.getClip().duration) / 8);
+    scene.updateMatrixWorld(true);
+    skull.getWorldPosition(pivot);
+    nose.copy(pivot);
+    for (let j = 0; j < skin.geometry.attributes.position.count; j += 3) {
+      skin.getVertexPosition(j, p).applyMatrix4(skin.matrixWorld);
+      if (p.y > pivot.y - 0.18 && p.z > nose.z) nose.copy(p);
+    }
+    expect(nose.z - pivot.z).toBeGreaterThan(0.17);
+    expect(Math.abs(nose.x - pivot.x)).toBeLessThan(0.03);
+  }
+});
+
+test('the siege fist reaches the start of the fissure while the feet stay on the ground', async () => {
+  const { scene, animations } = await decode(CALDERA);
+  const mixer = new AnimationMixer(scene);
+  const slam = animations.find((c) => c.name === 'Fissure');
+  if (!slam) throw Error('Missing Fissure');
+  mixer.clipAction(slam).play();
+  mixer.setTime(slam.duration * RIFT.start);
+  scene.updateMatrixWorld(true);
+  const p = new Vector3();
+  const hits = [new Vector3(RIFT.x, 0, RIFT.z), new Vector3(-0.21, 0, -0.13), new Vector3(0.21, 0, 0.017)];
+  const gaps = hits.map(() => Number.POSITIVE_INFINITY);
+  scene.traverse((mesh) => {
+    if (!(mesh instanceof Mesh)) return;
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld);
+      for (const [j, at] of hits.entries()) gaps[j] = Math.min(gaps[j], p.distanceTo(at));
+    }
+  });
+  expect(Math.max(...gaps)).toBeLessThan(0.025);
+});
+
 test.each(CANYON_MODELS)('$name loads at ground level and plays its authored clips at either speed', async (item) => {
   const { scene, animations } = await decode(item.model);
   expect(scene.getObjectByProperty('isMesh', true)).toBeInstanceOf(Mesh);
@@ -42,7 +90,8 @@ test.each(CANYON_MODELS)('$name loads at ground level and plays its authored cli
     expect(Math.abs(new Box3().setFromObject(scene).min.y)).toBeLessThan(0.01);
     return;
   }
-  expect(animations.map((a) => a.name).sort()).toEqual(['Attack', 'Idle', 'Walk']);
+  const skills = item.model === CALDERA ? Object.keys(SPELLS) : [];
+  expect(animations.map((a) => a.name).sort()).toEqual(['Attack', 'Idle', 'Walk', ...skills].sort());
   if (item.actor.shot || item.model === 'ogre' || item.model === 'hammer-guard')
     expect(scene.getObjectByName('Weapon')).toBeDefined();
   const mixer = new AnimationMixer(scene);

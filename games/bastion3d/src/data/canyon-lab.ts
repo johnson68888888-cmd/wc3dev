@@ -1,4 +1,6 @@
 // Iron Canyon preview poses are Y-up, animated facing +Z, static facing +X. Scale is in metres per source unit.
+import { CALDERA } from './caldera.ts';
+
 type View = readonly [distance: number, height: number, yaw: number, pitch: number];
 type Subject = {
   name: string;
@@ -12,6 +14,9 @@ type Subject = {
 };
 type Action = {
   stride: number;
+  strikeView?: View;
+  spellView?: View;
+  opening?: 'Walk' | 'Idle';
   contact: readonly [x: number, height: number, reach: number];
   dust: readonly (readonly [phase: number, x: number, z: number])[];
   shot?: 'rifle' | 'mortar';
@@ -19,6 +24,21 @@ type Action = {
 export type CanyonModel = Subject & ({ actor: Action } | { landmark: true } | { scenery: true });
 
 const cast: readonly CanyonModel[] = [
+  {
+    name: '焚山之主',
+    model: CALDERA,
+    x: -41.5,
+    z: 47,
+    scale: 7.8,
+    frame: [17.5, 3.68, -0.41, 0.24],
+    actor: {
+      opening: 'Idle',
+      spellView: [26.8, 2.46, -0.57, 0.52],
+      stride: 0.58,
+      contact: [0.015, 0.556, 0.763],
+      dust: [[0.46, 0.171, 0.242]],
+    },
+  },
   {
     name: '野狼',
     model: 'wolf',
@@ -46,6 +66,8 @@ const cast: readonly CanyonModel[] = [
     frame: [5.98, 1.18, -0.82, 0.23],
     actor: {
       stride: 0.515,
+      opening: 'Walk',
+      strikeView: [8.03, 1.58, -0.82, 0.21],
       contact: [0.275, 0.247, 0.587],
       dust: [
         [0.615, -0.2, 0.43],
