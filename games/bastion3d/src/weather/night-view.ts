@@ -4,6 +4,7 @@ import { lerp } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
 import { lootShown } from '../app/prefs.ts';
 import { NIGHT } from '../data/night.ts';
+import { cycleSeconds } from '../data/rules.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { CAMERA, FAR_LIGHT, STAGE } from '../data/view.ts';
 import { DAY_LOOK as D, NIGHT_LOOK as L, WEATHER_LOOK } from '../data/weather.ts';
@@ -55,6 +56,11 @@ const nightDir = new THREE.Vector3(...STAGE.moon.dir).normalize();
  * Day progress 0..1: dawn (game start, or `NIGHT.len * nightLen` s into the last wave's gap) to the next wave's dusk.
  */
 function dayT(): number {
+  const cycle = G.rules.dayCycle;
+  if (cycle) {
+    const dawn = G.wave === 0 ? 0 : G.nextWave - cycleSeconds(cycle) + cycle.night;
+    return (G.time - dawn) / cycle.day;
+  }
   const gap = G.rules.waveGap * (ruleOn('rush') ? TRIAL_RULES.rush.mul : 1);
   const dawn = G.wave === 0 ? 0 : G.nextWave - gap + NIGHT.len * G.rules.nightLen;
   const span = G.nextWave - NIGHT.dusk - dawn;

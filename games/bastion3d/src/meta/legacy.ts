@@ -65,6 +65,7 @@ export async function loadLegacy(): Promise<void> {
 /** The game ended: its shards go to the record, new achievements unlock (toast); a win at the highest trial unlocked
  *  (on a hard enough difficulty) unlocks the next. */
 export function settleRun(win: boolean): void {
+  if (G.rules.dayCycle) return;
   const shards = runShards(win);
   const rec = legacy.value;
   const up = win && G.diff >= TRIALS.fromDiff && G.trial === rec.trial && rec.trial < TRIALS.max;

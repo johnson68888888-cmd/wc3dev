@@ -188,6 +188,7 @@ function metaHash(h: Hasher): void {
       .num(r.zombieHp)
       .num(r.lootRate)
       .str(r.horde);
+    if (r.dayCycle) h.str('dayCycle').num(r.dayCycle.day).num(r.dayCycle.night);
   }
   materialHash(h);
   h.num(G.legacy ? 1 : 0).num(G.trial);

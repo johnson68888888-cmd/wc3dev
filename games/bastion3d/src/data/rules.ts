@@ -1,6 +1,7 @@
 // Customizable ARK-style world & match rules: wave count/duration, resources, tree yield, territory expansion,
 // build speed, zombie health and loot rate. Plain serializable values (saved, replayed, hashed).
 import { FIRST_WAVE, HELL, START, START_RANGERS, WAVE_GAP, WAVES } from './game.ts';
+import { NIGHT } from './night.ts';
 
 /** Forest and building fire spread policy: off (no spread), low (slowed), or normal. */
 export type FireSpreadMode = 'off' | 'low' | 'normal';
@@ -8,7 +9,17 @@ export type FireSpreadMode = 'off' | 'low' | 'normal';
  *  commander, or the whole faction (the commander and its nests, design/horde-buildings.md). */
 export type HordeMode = 'auto' | 'off' | 'commander' | 'full';
 
+/** Opt-in sandbox clock. Seconds of daylight and darkness, independent of campaign wave intervals. */
+export interface DayCycle {
+  readonly day: number;
+  readonly night: number;
+}
+
+export const DEFAULT_DAY_CYCLE: DayCycle = { day: 180, night: 60 };
+export const DAY_CYCLE_LIMITS = { min: 30, max: 600 } as const;
+
 export interface GameRules {
+  readonly dayCycle?: DayCycle;
   /** Total waves including the final boss assault (5..15). */
   readonly waves: number;
   /** Seconds before wave 1 arrives (prep time). */
@@ -112,9 +123,9 @@ export const RULE_OPTIONS = {
     opt<HordeMode>('commander', '指挥官'),
     opt<HordeMode>('full', '完整阵营'),
   ],
-} as const satisfies { [K in keyof GameRules]: readonly RuleOption<GameRules[K]>[] };
+} as const satisfies { [K in RuleKey]: readonly RuleOption<GameRules[K]>[] };
 
-export type RuleKey = keyof GameRules;
+export type RuleKey = Exclude<keyof GameRules, 'dayCycle'>;
 
 export interface RulePreset {
   readonly key: string;
@@ -204,12 +215,27 @@ export function normalizeRules(o: unknown): GameRules {
     const v = (o as Record<string, unknown>)[k];
     if ((RULE_OPTIONS[k] as readonly RuleOption<unknown>[]).some((opt) => opt.v === v)) out[k] = v;
   }
+  const cycle = (o as { dayCycle?: unknown }).dayCycle;
+  if (typeof cycle === 'object' && cycle !== null) {
+    const { day, night } = cycle as Partial<DayCycle>;
+    if (validCycleSeconds(day) && validCycleSeconds(night)) out.dayCycle = { day, night };
+  }
   return out as unknown as GameRules;
 }
 
+export function validCycleSeconds(n: unknown): n is number {
+  return typeof n === 'number' && Number.isInteger(n) && n >= DAY_CYCLE_LIMITS.min && n <= DAY_CYCLE_LIMITS.max;
+}
+
+export const firstWaveSeconds = (r: GameRules): number => r.dayCycle?.day ?? r.firstWave;
+export const cycleSeconds = (c: DayCycle): number => c.day + c.night;
+export const waveIntervalSeconds = (r: GameRules, wave: number): number =>
+  wave === 0 ? firstWaveSeconds(r) : r.dayCycle ? cycleSeconds(r.dayCycle) : r.waveGap;
+export const nightSeconds = (r: GameRules): number => r.dayCycle?.night ?? NIGHT.len * r.nightLen;
+
 /** True when every field of `r` equals `DEFAULT_RULES`. */
 export const isDefaultRules = (r: GameRules): boolean =>
-  (Object.keys(DEFAULT_RULES) as RuleKey[]).every((k) => r[k] === DEFAULT_RULES[k]);
+  !r.dayCycle && (Object.keys(DEFAULT_RULES) as RuleKey[]).every((k) => r[k] === DEFAULT_RULES[k]);
 
 /** Hell has a fixed campaign. Keep other difficulties' custom wave count in the launcher preferences. */
 export const campaignRules = (r: GameRules, diff: number): GameRules =>
@@ -220,8 +246,10 @@ export const customRuleCount = (r: GameRules, trees = 'normal', diff = 1): numbe
   (Object.keys(DEFAULT_RULES) as RuleKey[]).reduce(
     (n, k) => n + (r[k] === DEFAULT_RULES[k] || (diff === HELL.v && k === 'waves') ? 0 : 1),
     0,
-  ) + (trees === 'normal' ? 0 : 1);
+  ) +
+  (trees === 'normal' ? 0 : 1) +
+  (r.dayCycle ? 1 : 0);
 
 /** Estimated total match length in minutes (prep + waves + final fight margin). */
 export const estMatchMinutes = (r: GameRules): number =>
-  Math.round((r.firstWave + (r.waves - 1) * r.waveGap + 90) / 60);
+  Math.round((firstWaveSeconds(r) + (r.waves - 1) * (r.dayCycle ? cycleSeconds(r.dayCycle) : r.waveGap) + 90) / 60);
