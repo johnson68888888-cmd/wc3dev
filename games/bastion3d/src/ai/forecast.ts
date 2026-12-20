@@ -6,8 +6,8 @@ import { ZT, ZTYPE } from '../data/zombies.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
+import { waveHp } from '../zombies/wave-growth.ts';
 import { waveSize } from '../zombies/waves.ts';
-import { waveHp } from '../zombies/zombie-power.ts';
 
 /** Our sustained damage per second: finished guns and every living soldier, the hero included. */
 export function ownFire(): number {

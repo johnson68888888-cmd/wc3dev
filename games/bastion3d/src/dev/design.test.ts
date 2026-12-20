@@ -210,12 +210,16 @@ test('DESIGN.md wave rules match the wave tables', () => {
   expect(md).toContain(`难度：${DIFFICULTIES.map((d) => `${d.name} ${d.v.toFixed(1)}`).join(' / ')}。`);
   expect(md).toContain(`第 1 波 ${FIRST_WAVE / 60} 分钟，之后每 ${WAVE_GAP} 秒一波`);
   expect(md).toContain(
-    `\`(${W.size.base} + ${W.size.perWave}k) × 难度\`，第 k 波僵尸血量 × \`1 + ${W.hpPerWave}(k − 1)\``,
+    `\`(${W.size.base} + ${W.size.perWave}k) × 难度\`，第 k 波僵尸血量 × \`1 + ${W.hpPerWave}(k − 1)\`，` +
+      `打士兵和英雄的攻击 × \`1 + ${W.dmgPerWave}(k − 1)\`，打建筑 × \`1 + ${W.bldDmgPerWave}(k − 1)\`，` +
+      `护甲 + \`${W.armorPerWave}(k − 1)\``,
   );
   expect(md).toContain(
     `第 ${WAVES} 波四面同时来袭约 \`${W.size.final} × 难度\` 只 + 尸王。来袭前 ${W.warnBefore} 秒预警`,
   );
-  expect(md).toContain(`地狱的波次兵改用 \`1 + ${W.hellHpPerWave}(k − 1)\` 倍生命`);
+  expect(md).toContain(
+    `地狱的波次兵改用 \`1 + ${W.hellHpPerWave}(k − 1)\` 倍生命、\`1 + ${W.hellDmgPerWave}(k − 1)\` 倍攻击`,
+  );
   expect(md).toContain(`撑过 ${WAVES} 波尸潮，第 ${WAVES} 波首领`);
 });
 

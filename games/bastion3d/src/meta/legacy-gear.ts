@@ -26,8 +26,13 @@ export function runShards(win: boolean): number {
 const lvFactor = (lv: number): number => AFFIX_ROLL.lvBase + AFFIX_ROLL.lvStep * lv;
 /** g's affix values moved to item level lv (rounded to each affix's step); its level becomes lv. */
 function relevel(g: Gear, lv: number): void {
-  const f = lvFactor(lv) / lvFactor(g.lv);
-  for (const a of g.aff) a.v = Math.max(AFFIX[a.k].step, Math.round((a.v * f) / AFFIX[a.k].step) * AFFIX[a.k].step);
+  // An heirloom scales from its own values at its own level, so rounding never drifts across nights.
+  const from = g.heirV && g.heir ? g.heir : g.lv;
+  const f = lvFactor(lv) / lvFactor(from);
+  g.aff.forEach((a, i) => {
+    const v = (g.heirV?.[i] ?? a.v) * f;
+    a.v = Math.max(AFFIX[a.k].step, Math.round(v / AFFIX[a.k].step) * AFFIX[a.k].step);
+  });
   g.lv = lv;
 }
 
@@ -35,6 +40,7 @@ function relevel(g: Gear, lv: number): void {
 export function heirloom(g: Gear): Gear {
   const h: Gear = structuredClone(g);
   h.heir = Math.max(g.heir ?? 0, g.lv);
+  if (!h.heirV && g.lv === h.heir) h.heirV = g.aff.map((a) => a.v);
   if (h.lv > LEGACY.vaultLv) relevel(h, LEGACY.vaultLv);
   return h;
 }

@@ -11,6 +11,7 @@ import { inKnell } from '../sim/stasis.ts';
 import { blowOn } from '../units/combat-stats.ts';
 import { SOL, type Soldier, uDamage } from '../units/units.ts';
 import { losFree } from '../world/flow.ts';
+import { waveHp } from './wave-growth.ts';
 import { zPow } from './zombie-power.ts';
 import { Z, zSpawn } from './zombies.ts';
 
@@ -19,7 +20,9 @@ export function spawnFather(x: number, z: number, final = false): number {
   const i = zSpawn(ZTYPE.fat, x, z, final, final ? G.rules.waves : 0);
   if (i < 0) return i;
   Z.rank[i] = ZRANK.father;
-  Z.hp[i] = Z.mhp[i] *= stats.health;
+  // The hive hero keeps its own numbers: no wave growth.
+  Z.hp[i] = Z.mhp[i] = (Z.mhp[i] / waveHp(Z.lvl[i])) * stats.health;
+  Z.lvl[i] = 0;
   Z.sc[i] = stats.scale;
   Z.tint.fill(1, 3 * i, 3 * i + 3);
   return i;

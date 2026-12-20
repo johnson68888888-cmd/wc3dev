@@ -56,7 +56,7 @@ export type ForgeTrack = 'dmg' | 'speed';
  *  glow of an upgraded slot step up at each of `tiers` (style/inventory.css .upl). */
 export const UPGRADE = {
   max: 10,
-  step: 0.06,
+  step: 0.04,
   main: 0.1,
   gem: 0.25,
   caps: [0, 4, 7, 10, 10],

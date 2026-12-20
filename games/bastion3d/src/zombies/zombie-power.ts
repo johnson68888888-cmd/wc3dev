@@ -2,19 +2,19 @@
 // wave's hp factor and the elite ranks.
 
 import { mutationBuilding } from '../ai/horde-economy.ts';
-import { fatherPower, inHell } from '../boss/hell.ts';
+import { fatherPower } from '../boss/hell.ts';
 import { BREAKER } from '../data/breaker.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
-import { WAVE_DEF } from '../data/game.ts';
 import { materialAt } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { WITCH } from '../data/siege.ts';
-import { SPITTER, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { SPITTER, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
+import { waveArmor, waveDmg } from './wave-growth.ts';
 import { Z } from './zombies.ts';
 
 /** Makes zombie i tougher: hp × hpMul (full health), drawn × sc; elites are tinted toward red. */
@@ -27,24 +27,30 @@ export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): vo
   Z.tint[i * 3 + 2] *= ELITE_TINT[2];
 }
 
-/** Hit multiplier of zombie i: its elite kind (rank) or camp tier, then night. */
-export function zPow(i: number): number {
-  if (!Z.camp[i] && Z.rank[i] === ZRANK.leader) return CAMPS.tiers[2].pow * (G.night ? NIGHT.dmg : 1);
+/** Zombie i's armor: its type's plus its wave growth (wave-growth.ts). */
+export const zArmor = (i: number): number => ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
+
+/** Hit multiplier of zombie i on soldiers (on buildings with `bld`): its elite kind (rank) or camp tier, night and
+ *  wave growth. */
+export function zPow(i: number, bld = false): number {
+  const father = Z.rank[i] === ZRANK.father;
+  const grow = father ? 1 : waveDmg(Z.lvl[i], bld);
+  if (!Z.camp[i] && Z.rank[i] === ZRANK.leader) return CAMPS.tiers[2].pow * (G.night ? NIGHT.dmg : 1) * grow;
   const e = ELITE[Z.rank[i]];
   const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
-  const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : Z.rank[i] === ZRANK.father ? fatherPower(i) : 1;
-  return G.night ? p * NIGHT.dmg : p;
+  const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : father ? fatherPower(i) : 1;
+  return (G.night ? p * NIGHT.dmg : p) * grow;
 }
 
 /** Zombies' walking factor this step: night and the weather's. */
 export const zWalkK = (): number => (G.night ? NIGHT.spd : 1) * zombieSpd();
 
 /** The multiplier zombie i's panel shows: the boss slams for its plain damage day and night (boss.ts, not zPow). */
-export const zShownPow = (i: number): number => (Z.type[i] === ZTYPE.boss ? 1 : zPow(i));
+export const zShownPow = (i: number, bld = false): number => (Z.type[i] === ZTYPE.boss ? 1 : zPow(i, bld));
 
 /** Hit multiplier of zombie i on a building of this key: a ram hits wood RAM.woodMul times harder (data/ram.ts). */
 export function zBldPow(i: number, key?: BuildingKey, lv = 1): number {
-  const p = zShownPow(i) * mutationBuilding(Z.f[i]);
+  const p = zShownPow(i, true) * mutationBuilding(Z.f[i]);
   return Z.rank[i] === ZRANK.ram && key && materialAt(key, lv) === 'wood' ? p * RAM.woodMul : p;
 }
 
@@ -62,12 +68,6 @@ export const ZRANK_SPD = Float64Array.from(Object.values(ZRANK), (r) =>
             ? RAM.spd
             : 1,
 );
-
-/** Hp factor of wave k's zombies. */
-export function waveHp(k: number): number {
-  const gain = inHell() ? WAVE_DEF.hellHpPerWave : WAVE_DEF.hpPerWave;
-  return 1 + gain * (k - 1);
-}
 
 /** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
 export function makeElite(i: number, e: number, nest?: number): void {

@@ -29,7 +29,7 @@ export const AFFIX: Readonly<Record<AffixKey, AffixDef>> = AFFIX_TABLE;
 export const AFFIX_KEYS = Object.keys(AFFIX_TABLE) as AffixKey[];
 
 /** value = base × (lvBase + lvStep × item level) × a multiplier rolled within the affix's tier (AFFIX_TIERS) */
-export const AFFIX_ROLL = { lvBase: 0.6, lvStep: 0.1 } as const;
+export const AFFIX_ROLL = { lvBase: 0.6, lvStep: 0.07 } as const;
 /** Affix tiers T1 (best) to T5, by index tier - 1: the multiplier range and the item level a tier needs. An item
  *  rolls each affix uniformly between its quality's worst tier (QUALITY tier) and the best its level allows; the
  *  main affix one tier better (within the level's best). */

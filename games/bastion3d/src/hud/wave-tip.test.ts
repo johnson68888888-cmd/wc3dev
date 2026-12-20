@@ -5,8 +5,8 @@ import { HELL, WAVE_DEF as W, WAVES } from '../data/game.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { waveStartMsg } from '../fx/present-logic.ts';
 import { newGame } from '../sim/game.ts';
+import { waveHp } from '../zombies/wave-growth.ts';
 import { fatShare, runnerShare, waveSize } from '../zombies/waves.ts';
-import { waveHp } from '../zombies/zombie-power.ts';
 import { waveTipLines } from './wave-tip.ts';
 
 const pct = (x: number): string => `${Math.round(x * 100)}%`;

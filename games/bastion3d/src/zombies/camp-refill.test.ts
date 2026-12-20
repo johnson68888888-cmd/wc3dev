@@ -16,6 +16,7 @@ import { nightStep } from '../weather/night.ts';
 import { foundBaseAt } from '../world/found-base.ts';
 import { blockedAt, CAMP, CELL, cellIdx, gBlock, terrData } from '../world/grid.ts';
 import { fillCamp } from './camp-guards.ts';
+import { waveHp } from './wave-growth.ts';
 import { zKill } from './zombie-damage.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
 
@@ -68,7 +69,8 @@ test('a hidden random camp steps up at even dawn, stays at the last tier and nev
   const guards = rows(k);
   expect(guards.map((i) => Z.type[i])).toEqual([T.leader, ...T.guards]);
   expect(Z.rank[guards[0]]).toBe(ZRANK.leader);
-  expect(Z.mhp[guards[0]]).toBe(ZT[T.leader].hp * T.leaderHp * T.hpMul);
+  // A refilled camp grows with the wave under way, like every hostile unit (wave-growth.ts).
+  expect(Z.mhp[guards[0]]).toBeCloseTo(ZT[T.leader].hp * T.leaderHp * T.hpMul * waveHp(G.wave));
   for (const i of guards) {
     expect(Z.state[i]).toBe(ZSTATE.dormant);
     expect(Z.f[i]).toBe(CAMP_F);

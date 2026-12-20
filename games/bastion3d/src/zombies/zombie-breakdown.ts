@@ -14,7 +14,7 @@ import { G, zombieSpd } from '../sim/game-state.ts';
 import { defPower } from '../units/power.ts';
 import { StatAcc, type StatBreakdown, weatherLabel } from '../units/stat-breakdown.ts';
 import { slowSpeed } from './status.ts';
-import { ZRANK_SPD, zShownPow, zWalkK } from './zombie-power.ts';
+import { ZRANK_SPD, zArmor, zShownPow, zWalkK } from './zombie-power.ts';
 import { Z } from './zombies.ts';
 
 /** Elite kind or camp tier of zombie i, and its hit factor (1: neither). */
@@ -64,5 +64,5 @@ export function zombiePower(i: number): number {
     hp: Z.mhp[i],
     spd: zSpdBreakdown(i).final,
   };
-  return Math.round(defPower({ ...d, armor: t.armor, evade: t.evade }));
+  return Math.round(defPower({ ...d, armor: zArmor(i), evade: t.evade }));
 }

@@ -47,8 +47,15 @@ export interface UnitDef extends Vitals {
   /** WC3 flee: below this share of hp, a soldier on stop walks to the nearest building and rests there */
   flee?: number;
 }
-/** Armor's damage cut per point (WC3), for soldiers and zombies alike. */
+/** Armor's damage cut per point (WC3), for soldiers, buildings and zombies alike. */
 export const ARMOR_K = 0.06;
+/** Armor past `at` points counts `rate` of a point each (one rule for every unit and building). */
+export const ARMOR_SOFT = { at: 15, rate: 0.5 } as const;
+/** Share of damage that `armor` points let through: 1 / (1 + effective armor × ARMOR_K). */
+export function armorShare(armor: number): number {
+  const a = armor <= ARMOR_SOFT.at ? armor : ARMOR_SOFT.at + (armor - ARMOR_SOFT.at) * ARMOR_SOFT.rate;
+  return 1 / (1 + a * ARMOR_K);
+}
 /** Trainable soldiers and the hero. rate = seconds per shot, bt = train time s. */
 const TABLE = {
   ranger: {

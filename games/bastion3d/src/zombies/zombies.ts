@@ -20,6 +20,7 @@ import type { ZombieId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { cellX, cellZ, N } from '../world/grid.ts';
 import { BURST } from './bloat-state.ts';
+import { waveHp } from './wave-growth.ts';
 
 export const MAXZ = 6400;
 /** Zombie type index into ZT (ZTYPE). */
@@ -51,6 +52,8 @@ const Z_COLS = {
   wakeT: F,
   hitT: F,
   wave: U8,
+  /** wave growth level (zombies/wave-growth.ts): its wave, else the wave under way when it appeared; 0 for the king */
+  lvl: U8,
   /** s left of each status (data/status.ts Z_STATUS) and its full time (HUD sweep; read only while left > 0) */
   stun: F,
   winter: F,
@@ -123,7 +126,9 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.yaw[i] = SR.zombies() * TAU;
   Z.type[i] = type;
   const boss = type === ZTYPE.boss ? G.diff * (ruleOn('king') ? TRIAL_RULES.king.mul : 1) : 1;
-  Z.mhp[i] = Z.hp[i] = T.hp * boss * (1 + TRIALS.hp * G.trial) * G.rules.zombieHp;
+  const lvl = type === ZTYPE.boss ? 0 : wave > 0 ? wave : G.wave;
+  Z.lvl[i] = lvl;
+  Z.mhp[i] = Z.hp[i] = T.hp * boss * waveHp(lvl) * (1 + TRIALS.hp * G.trial) * G.rules.zombieHp;
   Z.state[i] = active ? ZSTATE.active : ZSTATE.dormant;
   Z.mode[i] = active ? ANIM.move : ANIM.idle;
   Z.ph[i] = SR.zombies() * TAU;
