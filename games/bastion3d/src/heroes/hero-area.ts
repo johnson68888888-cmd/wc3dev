@@ -9,6 +9,7 @@ import { heroHit } from '../gear/legend.ts';
 import { E, EV } from '../sim/events.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { blockedCell, HALF } from '../world/grid.ts';
+import { provokeDecay } from '../zombies/guard.ts';
 import { noiseAt } from '../zombies/noise.ts';
 import { zStatusAdd } from '../zombies/status.ts';
 import { knockShove, SHOVE } from '../zombies/zombie-knock.ts';
@@ -22,6 +23,7 @@ export function castEvent(key: SkillKey, x: number, z: number, lv: number): void
 }
 
 // area query scratch: a module-level visitor, no closure per cast; stunned / killed count the last call's stuns / kills
+type AreaSource = 'hero' | 'summon' | 'decay';
 export const area = {
   x: 0,
   z: 0,
@@ -34,7 +36,7 @@ export const area = {
   stunned: 0,
   killed: 0,
   skip: -1,
-  summon: false,
+  source: 'hero' as AreaSource,
   atk: 'normal' as AtkType,
 };
 function areaVisit(i: number, d2: number): void {
@@ -49,8 +51,10 @@ function areaVisit(i: number, d2: number): void {
     zStatusAdd(i, 'stun', area.stun);
     area.stunned++;
   }
-  heroHit(i, area.dmg, area.atk, area.burn > 0, area.summon);
+  const before = Z.hp[i];
+  heroHit(i, area.dmg, area.atk, area.burn > 0, area.source === 'summon');
   if (Z.state[i] === ZSTATE.dying) area.killed++;
+  else if (area.source === 'decay' && Z.hp[i] < before) provokeDecay(i, area.slow);
   if (Z.state[i] === ZSTATE.dying || area.dmg <= 0 || area.slow > 0) return;
   const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, dist, area.r, rad);
   if (!len) return;
@@ -72,7 +76,7 @@ export function heroArea(
   atk: AtkType,
   burn = 0,
   skip = -1,
-  summon = false,
+  source: AreaSource = 'hero',
 ): void {
   area.x = x;
   area.z = z;
@@ -83,7 +87,7 @@ export function heroArea(
   area.slow = slow;
   area.burn = burn;
   area.skip = skip;
-  area.summon = summon;
+  area.source = source;
   area.hits = 0;
   area.stunned = 0;
   area.killed = 0;

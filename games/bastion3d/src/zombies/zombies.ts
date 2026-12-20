@@ -11,7 +11,7 @@ import {
   TAU,
 } from '@wc3dev/core';
 import { TRIAL_RULES, TRIALS } from '../data/trials.ts';
-import { ZOMBIE, type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
+import { ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
 import { FLOW_F } from '../sim/faction.ts';
@@ -51,6 +51,7 @@ const Z_COLS = {
   think: F,
   wakeT: F,
   hitT: F,
+  decayUntil: F, // recent Death Aura hit, even outside the usual sight radius
   wave: U8,
   /** wave growth level (zombies/wave-growth.ts): its wave, else the wave under way when it appeared; 0 for the king */
   lvl: U8,
@@ -82,6 +83,9 @@ const Z_COLS = {
 export type ZSave = PackedSave<typeof Z_COLS>;
 /** The horde: packed rows 0..Z.n-1. Add nothing to Z after its columns: V8 made it a dictionary (siege step 2×). */
 export const Z: Packed<typeof Z_COLS> = createPacked(Z_COLS, MAXZ);
+/** The King, the Father and the mountain lord have their own boss mechanics. */
+export const zBoss = (i: number): boolean =>
+  Z.type[i] === ZTYPE.boss || Z.rank[i] === ZRANK.father || Z.rank[i] === ZRANK.caldera;
 /** The next zombie id (ids are never reused). */
 export const Z_IDS = { next: 1 };
 /** Row of each zombie id, kept by zSpawn / zRemove / zReindexIds; stale for dead ids, so zRowOf checks Z.id. */
@@ -144,6 +148,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.wakeT[i] = 0;
   Z.jam[i] = 0;
   Z.hitT[i] = -99;
+  Z.decayUntil[i] = 0;
   Z.wave[i] = wave;
   Z.slowK[i] = 0;
   Z.stun[i] = Z.slow[i] = Z.burn[i] = 0;

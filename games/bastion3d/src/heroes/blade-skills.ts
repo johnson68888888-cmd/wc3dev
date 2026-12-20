@@ -122,7 +122,7 @@ function windwalkBreak(zi: number, strikeDmg: number): void {
   const r = Math.max(W.r + (hasPerk('windNova') ? PERK_VAL.windNova.r : 0), art ? FLAMEBLADE.novaR : 0);
   const stun = hasPerk('windNova') ? PERK_VAL.windNova.stun : 0;
   const burn = art ? FLAMEBLADE.burn : 0;
-  heroArea(Z.x[zi], Z.z[zi], r, strikeDmg * W.splash, stun, 0, W.atkType, burn, zi, true);
+  heroArea(Z.x[zi], Z.z[zi], r, strikeDmg * W.splash, stun, 0, W.atkType, burn, zi, 'summon');
   EV.emit(E.cleave, Z.x[zi], 0, Z.z[zi], r);
 }
 

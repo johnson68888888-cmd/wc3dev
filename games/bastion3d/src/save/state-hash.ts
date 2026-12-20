@@ -256,6 +256,7 @@ export function stateHash(): string {
   regrowHash(h);
   h.num(Z.n);
   for (let i = 0; i < Z.n; i++) {
+    if (Z.decayUntil[i] > G.time) h.str('decay').num(i).num(Z.decayUntil[i]);
     if (Z.winter[i] > G.time) h.str('winter').num(i).num(Z.winter[i]);
     if (Z.slow[i] > 0 && Z.slowK[i] > 0) h.num(i).num(Z.slowK[i]);
   }

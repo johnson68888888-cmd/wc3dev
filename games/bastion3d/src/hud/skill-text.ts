@@ -149,7 +149,7 @@ const PERK_TEXT: Record<TalentPerk, string> = {
   ghoulFrenzy: `食尸鬼生命 +${pctOf(P.ghoulFrenzy.hpMul - 1)}、攻速 +${pctOf(1 - P.ghoulFrenzy.rateMul)}`,
   novaShatter: `霜冻新星对减速或冰冻僵尸额外造成 ${pctOf(P.novaShatter)} 碎冰伤害`,
   soulHarvest: `霜誓符剑冰冻时恢复 ${P.soulHarvest.heal} 生命并向 ${P.soulHarvest.r} 米内溅射 ${pctOf(P.soulHarvest.pct)} 寒冰伤害`,
-  deathDecay: `死亡光环同时每秒对范围内僵尸造成 ${P.deathDecay.dps} 魔法伤害并减速`,
+  deathDecay: `死亡光环同时每秒对范围内僵尸造成 ${P.deathDecay.dps} 魔法伤害并减速，行军中的僵尸受击后会追击骑士`,
   runeBlade: `霜誓符剑触发冰冻几率 +${pctOf(P.runeBlade)}`,
   wyrmStorm: `冰霜巨龙吐息冰冻时间 +${P.wyrmStorm.stunAdd} 秒，且每次同时吐息 ${P.wyrmStorm.targets} 个目标`,
 };

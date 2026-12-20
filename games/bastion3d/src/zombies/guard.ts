@@ -13,7 +13,7 @@ import { SQ, solGather, solHits } from '../units/soldier-grid.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { cellX, cellZ } from '../world/grid.ts';
 import { guardNext } from './guard-flow.ts';
-import { Z, ZSTATE } from './zombies.ts';
+import { Z, ZSTATE, zBoss } from './zombies.ts';
 
 /** guardLeash results, and the unit direction home it writes (module scratch: no allocation). */
 export const GUARD = { chase: 0, slept: 1, home: 2, dx: 0, dz: 0 };
@@ -96,14 +96,23 @@ export function soldierNear(i: number): boolean {
   return false;
 }
 
-/** Index in SOL of the nearest living soldier within ZOMBIE.solRange × zombieSee() of zombie i (lowest index on a
- *  tie), or -1. */
+/** Remember the actual pulse, never a generic hit or some other slow. Keep scripted boss attacks intact. */
+export function provokeDecay(i: number, duration: number): void {
+  if (zBoss(i)) return;
+  if (Z.decayUntil[i] <= G.time && Z.tgt[i] === -1) Z.think[i] = 0;
+  Z.decayUntil[i] = G.time + duration;
+}
+
+/** A nearby soldier (including taunts) takes precedence. A marching Decay victim can also track the knight. */
 export function nearestSoldier(i: number): number {
   if (Z.type[i] === ZTYPE.runner) {
     const target = runnerTarget(SOL, Z.f[i], Z.x[i], Z.z[i]);
     if (target >= 0) return target;
   }
-  return nearbySoldier(i);
+  const slot = nearbySoldier(i);
+  if (slot >= 0 || Z.decayUntil[i] <= G.time) return slot;
+  const hero = SOL[G.hero.slot];
+  return hero?.alive && hero.def.hero && !unseen(hero) && CAN_HIT[hitRow(Z.f[i]) + hero.f] ? hero.slot : -1;
 }
 export function tauntRange(s: Soldier): number {
   return G.doctrines.shield && s.f === HUMAN && s.def.key === 'guardsman' ? 8 : (s.def.taunt ?? 0);

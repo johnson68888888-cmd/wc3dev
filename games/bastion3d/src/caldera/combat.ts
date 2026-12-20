@@ -12,7 +12,7 @@ import {
   strikeAt,
   VOLLEY,
 } from '../data/caldera.ts';
-import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import { ZRANK } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -21,7 +21,7 @@ import { SQ, solGather, solHits } from '../units/soldier-grid.ts';
 import { SOL, uDamage } from '../units/units.ts';
 import { losFree } from '../world/flow.ts';
 import { applyWound, zDamage } from '../zombies/zombie-damage.ts';
-import { Z, ZSTATE, zGather, zHits, zRowOf } from '../zombies/zombies.ts';
+import { Z, ZSTATE, zBoss, zGather, zHits, zRowOf } from '../zombies/zombies.ts';
 import type { FurnaceState } from './state.ts';
 
 export function openCast(x: number, z: number, tx: number, tz: number): boolean {
@@ -80,7 +80,7 @@ function intruders(c: FurnaceState, i: number): void {
 
 // The king, the Father and fixed-map bosses ignore the passive, but can be hit by active spells.
 function auraImmune(i: number): boolean {
-  if (Z.type[i] === ZTYPE.boss || Z.rank[i] === ZRANK.father || Z.rank[i] === ZRANK.caldera) return true;
+  if (zBoss(i)) return true;
   if (Z.rank[i] !== ZRANK.leader || !Z.camp[i]) return false;
   const k = G.scn.camp.indexOf(Z.camp[i] - 1);
   return k >= 0 && !!LAYER.doc?.camps[k].boss;

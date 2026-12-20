@@ -96,7 +96,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 94: shared building levels, doctrine queues and catapult wind-up.
 // 95: optional Iron Canyon guardian, per-target aura exposure and the barracks contract.
 // 96: cap all presets and custom games at 768 cells per side.
-export const SAVE_VERSION = 96;
+// 97: remaining pursuit window for each zombie hit by Decay.
+export const SAVE_VERSION = 97;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
