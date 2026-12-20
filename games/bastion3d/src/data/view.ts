@@ -226,7 +226,7 @@ export const PLACE_VIEW = {
   rowMax: 20,
 } as const;
 /** Minimap: redrawn every `redraw` s; terrain RGB per cell (open ground × (1 + `perLevel` × level); snow*: the
- *  snow biome); marker colours and sizes in minimap pixels; the camera view outline clamps to ± `viewClamp` m. */
+ *  snow biome); marker colours and sizes in minimap pixels. */
 export const MINIMAP = {
   redraw: 0.25,
   territory: 'rgba(255,170,80,0.10)',
@@ -260,7 +260,6 @@ export const MINIMAP = {
   view: 'rgba(236,227,208,0.88)',
   viewShade: 'rgba(0,0,0,0.6)',
   viewShadeW: 2.5,
-  viewClamp: 220,
   /** dark edge around buildings, soldiers and the boss, so a marker reads on any ground */
   outline: 'rgba(0,0,0,0.7)',
   /** fog of war: never-seen ground (the console well's warm near-black), and explored ground out of sight */

@@ -1,6 +1,5 @@
-// Minimap decisions without DOM: pixel <-> world mapping, marker colours and sizes, the camera outline clamp,
+// Minimap decisions without DOM: pixel <-> world mapping, marker colours and sizes, camera outline clipping,
 // fog of war shades, player pings (cooldown, lifetime).
-import { clamp } from '@wc3dev/core';
 import { PLAYER_PING } from '../data/event-fx.ts';
 import { MINIMAP as MM } from '../data/view.ts';
 
@@ -44,17 +43,17 @@ export function campVisible(left: number): boolean {
   return left > 0;
 }
 
-/** Camera outline corner (world coordinate) kept inside the map margin. */
-export function viewCorner(w: number): number {
-  return clamp(w, -MM.viewClamp, MM.viewClamp);
-}
-
-/** The camera outline on the minimap: the ground the camera sees (corners `xs` / `ys`, minimap px, in order) clipped
- *  to the square `inset` px inside a `side` px map, so near an edge it runs along the edge instead of being cut off.
- *  Returns the outline's corners as x, y pairs (empty when the view is off the map). */
-export function viewOutline(xs: readonly number[], ys: readonly number[], side: number, inset: number): number[] {
+/** Project the four ground hits before clipping the polygon. Clamping individual world coordinates
+ *  distorts the slanted edges and can collapse a distant view to a line or point. */
+export function viewOutline(
+  corners: readonly { x: number; z: number }[],
+  n: number,
+  side: number,
+  inset: number,
+): number[] {
+  const scale = side / n;
   let pts: number[] = [];
-  for (let k = 0; k < xs.length; k++) pts.push(xs[k], ys[k]);
+  for (const p of corners) pts.push(worldToMini(p.x, n, scale), worldToMini(p.z, n, scale));
   for (const axis of [0, 1] as const) {
     pts = clipEdge(pts, axis, inset, 1);
     pts = clipEdge(pts, axis, side - inset, -1);

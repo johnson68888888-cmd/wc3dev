@@ -29,7 +29,7 @@ import {
   territoryCache,
   territoryForget,
 } from './minimap-draw.ts';
-import { cornerX, cornerY, miniToWorld, pingPlace, viewCorner, viewOutline, worldToMini } from './minimap-logic.ts';
+import { cornerX, cornerY, miniToWorld, pingPlace, viewOutline } from './minimap-logic.ts';
 
 const newCanvas = (): HTMLCanvasElement => document.createElement('canvas');
 const base = document.createElement('canvas');
@@ -37,11 +37,7 @@ const territory = territoryCache();
 const fog = fogCache();
 let mini: HTMLCanvasElement;
 let ctx: CanvasRenderingContext2D;
-/** minimap HUD px per world unit (marker sizes and line widths are in HUD px; the canvas transform maps them) */
-let scale = 1;
 let wait = 0;
-/** World x or z to minimap HUD px. */
-const px = (w: number): number => worldToMini(w, N, scale);
 
 /** Hooks the minimap canvas (rendered by the HUD) to drawing and input. */
 export function minimapInit(canvas: HTMLCanvasElement): void {
@@ -85,6 +81,7 @@ export function minimapBase(): void {
 /** Forces the next minimapUpdate() to redraw at once (entering a game or loading a save). */
 export function minimapDirty(): void {
   wait = 0;
+  seen.tx = Number.NaN; // The same pose on a different map can intersect different terrain.
 }
 
 export function minimapUpdate(dt: number): void {
@@ -94,7 +91,7 @@ export function minimapUpdate(dt: number): void {
   wait = MM.redraw;
   const side = HUD.miniPx;
   const k = backingScale(side);
-  scale = side / N;
+  const scale = side / N;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -144,17 +141,11 @@ function castCorners(): boolean {
   }
   return cornersOk;
 }
-const xs = [0, 0, 0, 0];
-const ys = [0, 0, 0, 0];
 /** Outline of the ground the camera sees, bone over a dark line, kept inside the map (skipped when a screen corner
  *  looks above the horizon). */
 function drawView(): void {
   if (!castCorners()) return;
-  for (let k = 0; k < 4; k++) {
-    xs[k] = px(viewCorner(corners[k].x));
-    ys[k] = px(viewCorner(corners[k].z));
-  }
-  const pts = viewOutline(xs, ys, HUD.miniPx, MM.viewShadeW / 2);
+  const pts = viewOutline(corners, N, HUD.miniPx, MM.viewShadeW / 2);
   if (!pts.length) return;
   ctx.beginPath();
   ctx.moveTo(pts[0], pts[1]);

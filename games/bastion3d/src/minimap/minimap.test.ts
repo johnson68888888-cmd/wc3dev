@@ -39,7 +39,7 @@ const ctx = new Proxy({} as Record<string, unknown>, {
   },
 });
 
-const { minimapInit, minimapUpdate } = await import('./minimap.ts');
+const { minimapDirty, minimapInit, minimapUpdate } = await import('./minimap.ts');
 
 describe('minimap redraw skip', () => {
   beforeEach(() => {
@@ -67,6 +67,14 @@ describe('minimap redraw skip', () => {
     G.over = true;
     due();
     expect(calls).toEqual([]);
+  });
+
+  it('recasts against the new terrain after a map switch with the same camera pose', () => {
+    due();
+    groundAt.mockClear();
+    minimapDirty();
+    minimapUpdate(0);
+    expect(groundAt).toHaveBeenCalledTimes(4);
   });
 
   it('re-casts the view corners only when the camera moved, and passes one stable canvas factory', () => {

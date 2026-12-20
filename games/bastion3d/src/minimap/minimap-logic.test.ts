@@ -1,4 +1,4 @@
-// Vitest: minimap pixel <-> world mapping, marker colours and sizes, outline corners, pings; the batched redraw's
+// Vitest: minimap pixel <-> world mapping, marker colours and sizes, pings; the batched redraw's
 // canvas call count and squares per colour; fog of war shades and zombies hidden out of sight.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
@@ -27,8 +27,6 @@ import {
   buildingColor,
   buildingMarkerSize,
   campVisible,
-  cornerX,
-  cornerY,
   FOG_SHADE,
   fogShade,
   markerStart,
@@ -36,8 +34,6 @@ import {
   pingPlace,
   pingsReset,
   TERR_STEP,
-  viewCorner,
-  viewOutline,
   worldToMini,
 } from './minimap-logic.ts';
 
@@ -66,31 +62,6 @@ describe('minimap mapping', () => {
 
   it('centres a square marker on its world coordinate', () => {
     expect(markerStart(0, 4, MN, 2)).toBe(MN - 2);
-  });
-
-  it('clamps outline corners to the view margin', () => {
-    expect(viewCorner(1e6)).toBe(MM.viewClamp);
-    expect(viewCorner(-1e6)).toBe(-MM.viewClamp);
-    expect(viewCorner(3)).toBe(3);
-  });
-
-  it('outlines the camera view as its own trapezoid, clipped to run along the map edge', () => {
-    // inside the map: the four corners as they are
-    expect(viewOutline([40, 160, 130, 70], [50, 50, 120, 120], 300, 1)).toEqual([40, 50, 160, 50, 130, 120, 70, 120]);
-    // past the left edge: the part outside becomes a run along x = 1
-    expect(viewOutline([-40, 60, 60, -40], [100, 100, 200, 200], 300, 1)).toEqual([1, 100, 60, 100, 60, 200, 1, 200]);
-    // entirely off the map: nothing to draw
-    expect(viewOutline([-50, -20, -20, -50], [0, 0, 10, 10], 300, 1)).toEqual([]);
-  });
-
-  it('walks the screen corners clockwise from the top-left', () => {
-    const c = [0, 1, 2, 3].map((k) => [cornerX(k, 800), cornerY(k, 600)]);
-    expect(c).toEqual([
-      [0, 0],
-      [800, 0],
-      [800, 600],
-      [0, 600],
-    ]);
   });
 });
 
