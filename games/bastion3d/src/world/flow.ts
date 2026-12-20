@@ -207,15 +207,26 @@ function stringPull(path: readonly number[], sx: number, sz: number, tx: number,
   if (out.length) out[out.length - 1] = [tx, tz];
   return out;
 }
-export function losFree(x0: number, z0: number, x1: number, z1: number, f: number = HUMAN): boolean {
+/** Walking needs shoulder room. A melee strike only needs its centre line. */
+export function losFree(
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  f: number = HUMAN,
+  r: number = SOLDIER.pathClear,
+): boolean {
   const ally = isAlly(HUMAN, f);
   const d = hypot(x1 - x0, z1 - z0);
   const n = Math.ceil(d / SOLDIER.pathProbe);
-  const r = SOLDIER.pathClear;
   for (let i = 1; i <= n; i++) {
     const t = i / n;
     const x = x0 + (x1 - x0) * t;
     const z = z0 + (z1 - z0) * t;
+    if (!r) {
+      if (bodyBlocked(x, z, ally)) return false;
+      continue;
+    }
     if (bodyBlocked(x + r, z + r, ally) || bodyBlocked(x - r, z + r, ally)) return false;
     if (bodyBlocked(x + r, z - r, ally) || bodyBlocked(x - r, z - r, ally)) return false;
   }

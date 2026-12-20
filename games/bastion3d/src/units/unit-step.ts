@@ -25,6 +25,7 @@ import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { inStasis, stasis } from '../sim/stasis.ts';
+import { losFree } from '../world/flow.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { zDodges } from '../zombies/zombie-damage.ts';
 import { Z, zId, zRowOf } from '../zombies/zombies.ts';
@@ -111,8 +112,7 @@ function acquireR(s: Soldier): number {
   return s.def.melee && roam ? Math.max(r, SOLDIER.meleeAcquire) : r;
 }
 
-/** Attacking one zombie: its row once in range with a clear line; until then walks toward it, re-pathing when it
- *  moved away. */
+/** Track the live row directly on open ground. Only distant or obstructed targets need a path. */
 function chase(s: Soldier): number {
   const o = s.order;
   const i = zRowOf(o.target as ZombieId, s.tzi);
@@ -129,12 +129,26 @@ function chase(s: Soldier): number {
     s.path = null;
     return -1;
   }
-  const clear = inRange(s, i) && (s.def.melee || zShotClear(s.x, s.z, i));
-  if (clear) return i;
-  // in range without a clear line (trees, cliffs): walks closer until the shot is free
-  if (hypot(Z.x[i] - o.x, Z.z[i] - o.z) > SOLDIER.chaseRepath || (!s.path && inRange(s, i))) {
-    o.x = Z.x[i];
-    o.z = Z.z[i];
+  const x = Z.x[i];
+  const z = Z.z[i];
+  const direct = inRange(s, i)
+    ? s.def.melee
+      ? losFree(s.x, s.z, x, z, s.f, 0)
+      : zShotClear(s.x, s.z, i)
+    : hypot(x - s.x, z - s.z) <= SOLDIER.chase.direct && losFree(s.x, s.z, x, z, s.f);
+  if (direct) {
+    o.x = x;
+    o.z = z;
+    s.path = null;
+    s.stuck = 0;
+    return i;
+  }
+  // A detour ends as soon as the way opens. Rebuild it if the victim ducks behind cover again.
+  const shifted = hypot(x - o.x, z - o.z);
+  const ended = s.path ? s.pi >= s.path.length && shifted > SOLDIER.arrive : s.mode !== ANIM.idle;
+  if (ended || shifted > SOLDIER.chase.repath) {
+    o.x = x;
+    o.z = z;
     uGo(s);
   }
   return -1;
@@ -247,7 +261,7 @@ function orders(s: Soldier, dt: number, walk: boolean): boolean {
   const moving = (walk || uHeading(s)) && !!s.path && s.pi < s.path.length;
   if (attemptCast(s, zi)) return false;
   if (engaged) s.stuck = 0;
-  else if (zi >= 0 && !inRange(s, zi)) closeIn(s, zi);
+  else if (zi >= 0 && !inRange(s, zi)) closeIn(s, zi, dt);
   else if (zi >= 0) shoot(s, dt, zi);
   else if (!siege && bldAttackStep(s, dt, acquireR(s))) s.stuck = 0;
   else if (moving) followPath(s, dt);

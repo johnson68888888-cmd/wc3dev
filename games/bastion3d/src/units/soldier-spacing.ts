@@ -2,18 +2,31 @@
 import { hypot } from '@wc3dev/core';
 import { isGiant, MOUNTAIN_LORD } from '../data/caldera.ts';
 import { SOLDIER } from '../data/units.ts';
-import { ZT } from '../data/zombies.ts';
+import { ZOMBIE, ZRANK, ZT } from '../data/zombies.ts';
+import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
-import { SLIDE } from '../world/grid.ts';
-import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
+import { SLIDE, slideBody } from '../world/grid.ts';
+import { MAX_RAD, Z, ZSTATE, zBoss, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { slide } from './soldier-slide.ts';
 import { SOL, type Soldier } from './units.ts';
 
 const { dying: DYING } = ZSTATE;
+/** A directed hero can shoulder past lesser enemies. Keep the marked victim and bosses solid. */
+function focusedMelee(s: Soldier): boolean {
+  return (
+    !!s.def.hero &&
+    !!s.def.melee &&
+    (s.mode === ANIM.move || s.mode === ANIM.attack) &&
+    s.order.kind === 'target' &&
+    s.order.target > 0
+  );
+}
+
 /** Push out of overlapping living zombies (an inline loop over gathered hits: a visitor's d2 argument is boxed). */
-function zombiePush(s: Soldier): void {
+function zombiePush(s: Soldier, dt: number): void {
   const radius = isGiant(s.def.key) ? s.def.sc * 0.21 : SOLDIER.rad;
+  const focus = focusedMelee(s);
   const x = s.x;
   const z = s.z;
   const n = zGather(x, z, radius + MAX_RAD);
@@ -26,10 +39,31 @@ function zombiePush(s: Soldier): void {
     const d2 = hd2[k];
     if (d2 >= rr * rr || d2 <= 1e-6) continue;
     const d = Math.sqrt(d2);
-    const p = ((rr - d) / d) * 0.5;
+    const press = focus && Z.id[j] !== s.order.target && !zBoss(j) && Z.rank[j] !== ZRANK.leader;
+    if (press) {
+      makeRoom(s, j, rr - d, dt);
+      if (s.mode === ANIM.attack) continue; // a bystander must not reset every windup
+    }
+    const p = ((rr - d) / d) * 0.5 * (press ? SOLDIER.chase.focusPush : 1);
     push[0] += (x - Z.x[j]) * p;
     push[1] += (z - Z.z[j]) * p;
   }
+}
+
+/** Split the pack sideways at its usual separation speed. Never push a blocker through terrain. */
+function makeRoom(s: Soldier, j: number, depth: number, dt: number): void {
+  const nx = Math.cos(s.yaw);
+  const nz = -Math.sin(s.yaw);
+  const side = (Z.x[j] - s.x) * nx + (Z.z[j] - s.z) * nz;
+  const shift = (side < 0 ? -1 : 1) * Math.min(depth, dt * ZOMBIE.pushSpeed);
+  SLIDE[0] = Z.x[j];
+  SLIDE[1] = Z.z[j];
+  SLIDE[2] = nx * shift;
+  SLIDE[3] = nz * shift;
+  SLIDE[4] = ZT[Z.type[j]].rad;
+  slideBody();
+  Z.x[j] = SLIDE[0];
+  Z.z[j] = SLIDE[1];
 }
 
 // The two giants can share an exit or rally point. Keep space for their shoulders when walking together.
@@ -62,7 +96,7 @@ export function pushApart(s: Soldier, dt: number): void {
     push[0] += dx * p;
     push[1] += dz * p;
   }
-  zombiePush(s);
+  zombiePush(s, dt);
   const pl = hypot(push[0], push[1]);
   const pm = SOLDIER.pushSpeed * dt + SOLDIER.pushMin;
   const k = pl > pm ? pm / pl : 1;

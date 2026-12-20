@@ -45,14 +45,14 @@ export function meleeNearest(s: Soldier, r: number): number {
   return zNearestExcept(s.x, s.z, r, -1, open, s.f);
 }
 
-/** Melee: walks straight at an acquired zombie not yet in reach. */
-export function closeIn(s: Soldier, zi: number): void {
+/** Walk straight towards the current position of a target not yet in reach. */
+export function closeIn(s: Soldier, zi: number, dt: number): void {
   const dx = Z.x[zi] - s.x;
   const dz = Z.z[zi] - s.z;
   const d = hypot(dx, dz);
   s.mode = ANIM.move;
   const sp = soldierSpeed(s, dx / d, dz / d);
-  s.vx += ((dx / d) * sp - s.vx) * Math.min(1, SOLDIER.accel / 20);
-  s.vz += ((dz / d) * sp - s.vz) * Math.min(1, SOLDIER.accel / 20);
-  s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, SOLDIER.turn / 20));
+  s.vx += ((dx / d) * sp - s.vx) * Math.min(1, SOLDIER.accel * dt);
+  s.vz += ((dz / d) * sp - s.vz) * Math.min(1, SOLDIER.accel * dt);
+  s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, SOLDIER.turn * dt));
 }

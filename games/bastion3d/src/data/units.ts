@@ -276,7 +276,7 @@ export const SOLDIER = {
   stuckFrac: 0.15,
   idleBrake: 0.5,
   aimBrake: 0.6,
-  chaseRepath: 2,
+  chase: { repath: 2, direct: 24, focusPush: 0.22 },
   aimTol: 0.35,
 } as const;
 /** Garrison (garrison.ts): reach m, per-soldier bonuses, roof shot height/range & exit spacing. */
