@@ -15,6 +15,7 @@
 | 事项 | 在哪 | 要定什么 |
 |---|---|---|
 | 装备重构 | [`design/gear-rework.md`](../games/bastion3d/design/gear-rework.md) 第 12、13 节 | 第 13 节的取舍；第 1 步（实时刷新和快捷操作）不等取舍可以先做 |
+| 兵种与怪物技能补全 | [`design/unit-skills.md`](../games/bastion3d/design/unit-skills.md) 第 9 节 | 精英技能怎么解锁、尸潮新技能从哪个难度起、敌方范围技能伤不伤建筑；定了按第 8 节分四步实现 |
 | 界面顺手度复查 | [`design/ui-review.md`](../games/bastion3d/design/ui-review.md) | 挑先做哪几条，再发信箱；装备区重排、Esc 不再退队等五条要用户表态 |
 
 ## 二、玩法与内容
@@ -60,7 +61,6 @@
    打印管线数。G1、G3、G5 是当初程序化骑士的问题，骑士已换成 glb，真机截图确认不在了就删掉这一条。
 2. **更新后第一次开局**：新 exe 第一次启动后马上点开始要等约 11 秒（RX 9070 XT，WebView2），以后约 7 秒；在主菜单
    停留几秒则基本不用等。剩下的是着色器编译和载入渲染模块，已试过和没采用的办法见 `docs/notes/three.md`。
-
 3. **铁血峡谷中立建筑的光**（2026-12-20 查出）：宝石矿的青色晶体和灯笼、传送门拱顶的蓝宝石、铁矿的灯笼只有贴图自发光，
    没有光晕（`buildings/building-study-fx.ts` 的 `landmarks()` 只认 shrine、beacon、cache、mine，按 `appearance ?? kind`
    查，所以这几座都查不到；占领后的矿石火星也不出）。要先在真显卡上量出锚点位置和建筑朝向再加 `LANDMARK_LIGHTS`。
