@@ -5,8 +5,20 @@ import { BLD, type Building } from '../buildings/buildings.ts';
 import { FACTIONS } from '../data/factions.ts';
 import { materialAt } from '../data/material.ts';
 import { MORTAR } from '../data/siege.ts';
-import { canHit, HUMAN, isAlly } from '../sim/faction.ts';
+import { canHit, HUMAN, isAlly, isEnemy } from '../sim/faction.ts';
+import { why } from '../sim/reason.ts';
+import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { SOL } from './units.ts';
+
+/** Focus orders reserve -1 for no target, and encode building ids below it. */
+export function targetCheck(id: number): string | null {
+  if (id < -1) {
+    const b = BLD[-2 - id];
+    return b?.alive && b.seen && isEnemy(HUMAN, b.f) ? null : why('targetGone');
+  }
+  const i = zRowOf(id, -1);
+  return i < 0 || Z.state[i] === ZSTATE.dying ? why('targetGone') : null;
+}
 
 /** Living building ids of each faction (index = faction id). */
 const OF: number[][] = FACTIONS.map(() => []);

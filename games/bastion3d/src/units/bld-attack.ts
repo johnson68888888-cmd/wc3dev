@@ -2,11 +2,15 @@
 // ranged shoots (a firebearer's pot sets it alight). Only orders that acquire targets do this; a stop or hold soldier
 // strikes only what is already in reach, a walking order (attack-move, patrol) goes over to it.
 import { angDiff, hypot, lerpAngle, rearm } from '@wc3dev/core';
-import { ORDER_RULES } from '@wc3dev/rts/sim';
+import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
+import { MORTAR } from '../data/siege.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { groundRegion, nearestFree } from '../world/flow.ts';
+import { cellIdx, cellX, cellZ } from '../world/grid.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { clearLine } from '../world/vision.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -17,8 +21,57 @@ import { fireGround, pitBody } from './pit-shot.ts';
 import { fireAtBld } from './proj-foe.ts';
 import { fieldRelease, fieldShot } from './release.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
-import { uHeading } from './unit-orders.ts';
-import type { Soldier } from './units.ts';
+import { uHeading, uSettle } from './unit-orders.ts';
+import { type Soldier, uGo } from './units.ts';
+
+/** Find an accessible firing position on the near side, outside a mortar's blind spot.
+ * The walker checks range along the way and stops as soon as it can hit. */
+function approach(s: Soldier, b: Building, min: number, reach: number): boolean {
+  const region = groundRegion(cellIdx(s.x, s.z), s.f);
+  const dx = s.x - b.x;
+  const dz = s.z - b.z;
+  const scale = (b.def.w / 2 + min + 0.6) / (hypot(dx, dz) || 1);
+  const c = nearestFree(cellIdx(b.x + dx * scale, b.z + dz * scale), (j) => {
+    const x = cellX(j);
+    const z = cellZ(j);
+    const d = edgeDist(b, x, z);
+    return (
+      d >= min + SOLDIER.arrive &&
+      d <= reach - SOLDIER.arrive &&
+      groundRegion(j, s.f) === region &&
+      clearLine(x, z, b.x, b.z, b.id)
+    );
+  });
+  if (c < 0) return false;
+  s.order.x = cellX(c);
+  s.order.z = cellZ(c);
+  uGo(s);
+  return !!s.path?.length;
+}
+
+/** A manual focus order ignores nearby units. Return true only while walking the prepared path. */
+export function focusBuilding(s: Soldier, dt: number): boolean {
+  const b = BLD[-2 - s.order.target];
+  if (b?.alive && isEnemy(s.f, b.f)) {
+    const d = edgeDist(b, s.x, s.z);
+    const min = s.def.key === 'mortar' ? MORTAR.min : 0;
+    const reach = soldierRange(s) + (s.def.melee ? SOLDIER.rad : 0);
+    if (d >= min && d <= reach && clearLine(s.x, s.z, b.x, b.z, b.id)) {
+      s.path = null;
+      s.stuck = 0;
+      attack(s, b, dt);
+      return false;
+    }
+    if (s.path && s.pi < s.path.length) return true;
+    if (approach(s, b, min, reach)) return true;
+  }
+  orderLostTarget(s.order);
+  s.path = null;
+  uSettle(s);
+  s.mode = ANIM.idle;
+  s.vx = s.vz = 0;
+  return false;
+}
 
 /** Soldier s's step against an enemy building (acq: its acquire radius); false when there is none to attack. */
 export function bldAttackStep(s: Soldier, dt: number, acq: number): boolean {

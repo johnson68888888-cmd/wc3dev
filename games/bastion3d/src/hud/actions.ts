@@ -21,10 +21,9 @@ import { camFocus } from '../render/camera.ts';
 import { canvas } from '../render/render.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
-import type { SoldierId, ZombieId } from '../sim/ids.ts';
+import type { SoldierId } from '../sim/ids.ts';
 import { ackSelected } from '../units/unit-ack.ts';
 import type { Soldier } from '../units/units.ts';
-import { Z } from '../zombies/zombies.ts';
 import { focusSelection } from './cam-actions.ts';
 import { refuse } from './deny.ts';
 import { type Aim, aim, buildMenu, type ForgeAct, msg, refresh, SESSION } from './state.ts';
@@ -157,17 +156,6 @@ export function rallyOnUnit(s: Soldier): boolean {
   const rally = sameKindBuildings().filter((b) => b.def.trains);
   if (!rally.length) return false;
   eachBuilding(rally, (b) => command({ t: 'rally', id: b.id, x: s.x, z: s.z, unit: s.id }));
-  return true;
-}
-
-/** The selected soldiers attack zombie `zid` (`queued`: after their queued orders). False when none is selected. */
-export function attackSelected(zid: ZombieId, queued = false): boolean {
-  if (!sel.units.size) return false;
-  const reason = command({ t: 'attack', ids: selIds(), zid, ...(queued && { queued: true as const }) });
-  report(reason);
-  const i = Z.id.indexOf(zid);
-  if (!reason) ackSelected('order');
-  if (!reason && i >= 0) fxMarker(Z.x[i], Z.z[i], true);
   return true;
 }
 

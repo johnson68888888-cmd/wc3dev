@@ -49,10 +49,10 @@ import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck 
 import { sortBag } from '../heroes/hero-sort.ts';
 import { legacyApply, legacyCheck } from '../meta/legacy-gear.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
+import { targetCheck } from '../units/foe-target.ts';
 import { uAttack, uHalt, uOrder } from '../units/unit-orders.ts';
 import { orderedSoldiers as soldiers } from '../units/units.ts';
 import { foundBaseAt } from '../world/found-base.ts';
-import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { guardCommands } from './command-guard.ts';
 import { E, EV } from './events.ts';
 import { HUMAN } from './faction.ts';
@@ -67,12 +67,13 @@ type CmdBody =
   | { t: 'foundBase'; x: number; z: number }
   | { t: 'build'; key: BuildingKey; x: number; z: number; vertical?: boolean }
   | { t: 'demolish'; id: BuildingId }
-  /** WC3 orders (packages/rts ORDER_RULES): to a point, stand, or attack one zombie; `queued` (Shift): after the
+  /** WC3 orders (packages/rts ORDER_RULES): to a point, stand, or focus one enemy; `queued` (Shift): after the
    *  orders each soldier already has, not instead of them */
   | { t: 'order'; ids: SoldierId[]; kind: PointOrder; x: number; z: number; queued?: true }
   | { t: 'priestHeal'; ids: SoldierId[]; on: boolean }
   | { t: 'halt'; ids: SoldierId[]; kind: HaltOrder }
   | { t: 'attack'; ids: SoldierId[]; zid: ZombieId; queued?: true }
+  | { t: 'attackBuilding'; ids: SoldierId[]; id: BuildingId; queued?: true }
   | { t: 'rally'; id: BuildingId; x: number; z: number; unit?: SoldierId }
   /** soldiers walk into a building with garrison slots; unload lets everyone inside out (garrison.ts) */
   | { t: 'garrison'; ids: SoldierId[]; id: BuildingId }
@@ -134,11 +135,6 @@ const bld = (id: BuildingId, f: FactionId = HUMAN): Building | undefined => (BLD
 const alive = (id: BuildingId): Building | undefined => (bld(id)?.alive ? bld(id) : undefined);
 const buildings = (ids: readonly BuildingId[], f: FactionId = HUMAN): Building[] =>
   ids.map((id) => bld(id, f)).filter((b) => b !== undefined);
-/** Why zombie `id` can't be ordered attacked: gone or dying; '' when it can. */
-const zombieCheck = (id: ZombieId): string => {
-  const i = zRowOf(id, -1);
-  return i < 0 || Z.state[i] === ZSTATE.dying ? why('targetGone') : '';
-};
 
 const TABLE: CommandTable<World, Cmd> = {
   foundBase: {
@@ -187,8 +183,12 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => uHalt(soldiers(c.ids), c.kind),
   },
   attack: {
-    validate: (_w, c) => (!soldiers(c.ids).length ? why('noSoldier') : zombieCheck(c.zid) || null),
+    validate: (_w, c) => (!soldiers(c.ids).length ? why('noSoldier') : targetCheck(c.zid)),
     apply: (_w, c) => uAttack(soldiers(c.ids), c.zid, c.queued),
+  },
+  attackBuilding: {
+    validate: (_w, c) => (!soldiers(c.ids).length ? why('noSoldier') : targetCheck(-2 - c.id)),
+    apply: (_w, c) => uAttack(soldiers(c.ids), -2 - c.id, c.queued),
   },
   rally: {
     validate: (_w, c) => {

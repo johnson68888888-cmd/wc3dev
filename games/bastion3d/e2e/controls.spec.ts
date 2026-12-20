@@ -1,6 +1,6 @@
 // Playwright interaction tests: real mouse and keyboard input drive selection, orders, camera and building.
 import { expect, type Page, test } from '@playwright/test';
-import { ev, frames, open, type Pt, settle, soldierPoints } from './view.ts';
+import { ev, frames, open, type Pt, project, settle, soldierPoints } from './view.ts';
 
 const buildings = (page: Page, filter = 'true') =>
   ev<number>(page, `__dbg.BLD.filter((b) => b.alive && ${filter}).length`);
@@ -149,5 +149,34 @@ test('mouse and keyboard: select, box select, order, groups, camera, build', asy
   await mouseGroups(page);
   await mouseCamera(page);
   await mouseBuild(page);
+  expect(errors).toEqual([]);
+});
+
+test('hostile tower shows attack cursor and accepts both right-click and aimed attack', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await page.locator('.deputy-bar [data-level="0"]').click();
+  const id = await ev<number>(
+    page,
+    `(() => {
+    const d=__dbg;
+    d.setSpeed(0);
+    const b=d.placeBuilding('spike',7,6,true);
+    b.seen=true;
+    d.sel.bs.clear();
+    d.sel.units.add(d.SOL[0]);
+    return b.id;
+  })()`,
+  );
+  const [point] = await project(page, `[[__dbg.BLD[${id}].x,1.9,__dbg.BLD[${id}].z]]`);
+  await page.mouse.move(...point);
+  await expect(page.locator('#vcursor')).toHaveAttribute('data-cur', 'attack');
+  await page.mouse.click(...point, { button: 'right' });
+  const order = '__dbg.SOL[0].order.target';
+  expect(await ev(page, order)).toBe(-2 - id);
+  await page.keyboard.press('KeyS');
+  expect(await ev(page, order)).not.toBe(-2 - id);
+  await page.keyboard.press('KeyA');
+  await page.mouse.click(...point);
+  expect(await ev(page, order)).toBe(-2 - id);
   expect(errors).toEqual([]);
 });

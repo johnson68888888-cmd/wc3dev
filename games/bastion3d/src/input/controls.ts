@@ -39,6 +39,7 @@ import { CAM, camWheel, groundAt, input, pointerOnWorld } from '../render/camera
 import { canvas } from '../render/render.ts';
 import { watchToggle } from '../render/spectator.ts';
 import { command } from '../sim/commands.ts';
+import { HUMAN, isEnemy } from '../sim/faction.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
 import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
@@ -251,7 +252,10 @@ function cursorHit(x: number, y: number): CursorHit {
   if (soldierAt(x, y)) return 'own';
   if (zombieHover(x, y) >= 0) return sel.units.size > 0 ? 'enemy' : 'none';
   if (dropAt(x, y) >= 0 && selHeroAny()) return 'drop';
-  return buildingAt(x, y) ? 'own' : 'none';
+  const b = buildingAt(x, y);
+  if (!b) return 'none';
+  if (isEnemy(HUMAN, b.f)) return sel.units.size ? 'enemy' : 'none';
+  return 'own';
 }
 function cursorMode(x: number, y: number): CursorMode {
   if (place.key) return place.ok ? 'place' : 'placeBlocked';

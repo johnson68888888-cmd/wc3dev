@@ -68,6 +68,7 @@ export function controlTargets(c: Cmd): boolean {
     case 'order':
     case 'halt':
     case 'attack':
+    case 'attackBuilding':
       return acceptOrder(c.ids);
     case 'garrison':
       return acceptOrder(c.ids, true) && accept(BLD[c.id]);

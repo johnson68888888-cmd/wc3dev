@@ -7,7 +7,7 @@ import { LOOT_VIEW } from '../data/view.ts';
 import { ZT } from '../data/zombies.ts';
 import { refresh } from '../hud/state.ts';
 import { groundAt, toScreen } from '../render/camera.ts';
-import { HUMAN } from '../sim/faction.ts';
+import { HUMAN, isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { ackSelected } from '../units/unit-ack.ts';
@@ -126,7 +126,12 @@ export function dropAt(x: number, y: number): number {
 export function buildingAt(x: number, y: number): Building | null {
   const c = groundAt(x, y, _p) ? cellIdx(_p.x, _p.z) : -1;
   const b = c >= 0 && gBlock[c] === CELL.building ? BLD[gBld[c]] : undefined;
-  return b?.seen ? b : null;
+  if (b?.seen && b.alive) return b;
+  // A tall enemy's roof can project well beyond its ground cells. Match clicks to the hover target.
+  for (const foe of BLD) {
+    if (foe.alive && foe.seen && isEnemy(HUMAN, foe.f) && buildingScreenHit(foe, x, y)) return foe;
+  }
+  return null;
 }
 
 function buildingScreenHit(b: Building, x: number, y: number): boolean {

@@ -23,12 +23,11 @@ import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { inStasis, stasis } from '../sim/stasis.ts';
-
 import { SLIDE } from '../world/grid.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { zDodges } from '../zombies/zombie-damage.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zRowOf } from '../zombies/zombies.ts';
-import { bldAttackStep } from './bld-attack.ts';
+import { bldAttackStep, focusBuilding } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
 import { fireSafe } from './foe-target.ts';
@@ -69,7 +68,9 @@ function soldierStep(s: Soldier, dt: number): void {
   s.shotT += dt;
   const walk = ORDER_RULES[s.order.kind].walk;
   if (!walk) uGuard(s, dt);
-  const moving = orders(s, dt, walk);
+  const focused = s.order.kind === 'target' && s.order.target < -1;
+  const moving = focused ? focusBuilding(s, dt) : orders(s, dt, walk);
+  if (focused && moving) followPath(s, dt);
   const ox = s.x;
   const oz = s.z;
   pushApart(s, dt);
