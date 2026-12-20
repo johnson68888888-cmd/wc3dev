@@ -6,6 +6,7 @@ import { CANYON_MODELS, CANYON_VIEW, STRIKE_PHASE } from '../data/canyon-lab.ts'
 import { garrisonPerch } from '../data/garrison-slots.ts';
 import { EXHIBITS } from '../data/model-lab.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
+import { G } from '../sim/game-state.ts';
 import { placeExhibits } from './model-lab-fixture.ts';
 import { freshGame } from './test-fixtures.ts';
 
@@ -46,6 +47,7 @@ test('the canyon scene and original site labels never share a view', () => {
   freshGame();
   placeExhibits(undefined, true);
   expect(LAYER.sites).toHaveLength(0);
+  expect(G.runes).toHaveLength(0);
   placeExhibits();
   expect(LAYER.sites.length).toBeGreaterThan(0);
 });

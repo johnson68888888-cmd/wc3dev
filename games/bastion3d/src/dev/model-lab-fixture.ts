@@ -125,6 +125,7 @@ export function placeExhibits(siege?: number, canyon = false): void {
   uClear();
   if (canyon) {
     G.camps = [];
+    G.runes.length = 0;
     landmarks([]);
     zIndex();
     return;

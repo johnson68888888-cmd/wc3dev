@@ -30,10 +30,11 @@ const cast: readonly CanyonModel[] = [
     x: -41.5,
     z: 47,
     scale: 7.8,
-    frame: [17.5, 3.68, -0.41, 0.24],
+    frame: [20.2, 3.64, -0.36, 0.31],
     actor: {
       opening: 'Idle',
-      spellView: [26.8, 2.46, -0.57, 0.52],
+      spellView: [28.6, 2.46, -0.57, 0.53],
+      strikeView: [20, 3.65, -0.61, 0.28],
       stride: 0.58,
       contact: [0.015, 0.556, 0.763],
       dust: [[0.46, 0.171, 0.242]],
@@ -175,5 +176,11 @@ const scenery: readonly CanyonModel[] = [
   { name: '营地装饰', model: 'supplies', scenery: true, x: -15.65, z: 34, scale: 2.43, frame: [5.1, 1.07, 0.26, 0.27] },
 ];
 export const CANYON_MODELS: readonly CanyonModel[] = [...cast, ...landmarks, ...scenery];
-export const CANYON_VIEW = { name: '铁血峡谷', overview: 'canyon', x: -15, z: 38.9, frame: [51, 1, 0, 0.74] } as const;
+export const CANYON_VIEW = {
+  name: '铁血峡谷',
+  overview: 'canyon',
+  x: -16.9,
+  z: 41.8,
+  frame: [55, 1, 0, 0.61],
+} as const;
 export const STRIKE_PHASE = 0.56;

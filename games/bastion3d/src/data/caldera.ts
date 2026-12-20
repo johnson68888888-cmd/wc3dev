@@ -1,5 +1,33 @@
 // Normalised to the height of the review rig. Phase and distance are shared by animation, prop hits and VFX.
 export const CALDERA = 'caldera';
+export const FLAME_AURA = { name: '火焰光环', radius: 6, interval: 1, flat: 10, fraction: 0.003 } as const;
+export type AuraTarget = {
+  enemy: boolean;
+  boss: boolean;
+  health: number;
+  maxHealth: number;
+  exposure: number;
+};
+
+export function inFlameAura(victim: AuraTarget, distanceSq: number): boolean {
+  return victim.enemy && !victim.boss && victim.health > 0 && distanceSq <= FLAME_AURA.radius ** 2;
+}
+
+// Resolve a whole contact interval at once. Leaving the fire clears partial ticks but never heals the damage.
+export function burnInAura(victim: AuraTarget, distanceSq: number, seconds: number): number {
+  const { interval, flat, fraction } = FLAME_AURA;
+  if (!inFlameAura(victim, distanceSq)) {
+    victim.exposure = 0;
+    return 0;
+  }
+  victim.exposure += seconds;
+  const ticks = Math.floor((victim.exposure + 1e-9) / interval);
+  if (!ticks) return 0;
+  const damage = Math.min(victim.health, ticks * (flat + victim.maxHealth * fraction));
+  victim.health -= damage;
+  victim.exposure = victim.health ? Math.max(0, victim.exposure - ticks * interval) : 0;
+  return damage;
+}
 export const SPELLS = {
   Fissure: '裂地重击',
   Barrage: '陨火齐落',

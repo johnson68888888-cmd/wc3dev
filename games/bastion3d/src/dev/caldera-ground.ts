@@ -1,6 +1,23 @@
 // Draw the fracture once. Reveal it from the contact point without stretching the cracks as the shock travels.
+import { fbm, sstep, voronoiEdge } from '@wc3dev/render';
+import { positionGeometry, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { BOLIDE, NOVA, RIFT } from '../data/caldera.ts';
+
+// Keep the Tripo stone's real normals and silhouette. Only the cracks are hot.
+export function meteorSkin(src: T.MeshStandardMaterial): T.MeshStandardNodeMaterial {
+  const mat = new T.MeshStandardNodeMaterial();
+  mat.map = src.map;
+  mat.normalMap = src.normalMap;
+  mat.color.setHex(0x712a14);
+  const p = positionGeometry.mul(31);
+  const seam = voronoiEdge(p.xy.add(p.z.mul(0.51)).add(fbm(p.mul(2)).mul(0.32)));
+  const k = sstep(0.148, 0, seam);
+  mat.emissiveNode = vec3(2.6, 0.16, 0.002)
+    .mul(k)
+    .add(vec3(2.1, 1.05, 0.09).mul(k.pow(4)));
+  return mat;
+}
 
 function molten(c: CanvasRenderingContext2D, width: number) {
   c.lineJoin = 'round';
@@ -76,25 +93,46 @@ function feather(c: CanvasRenderingContext2D, x: number, y: number) {
   c.fillRect(0, 0, 512, 512);
 }
 
-function crater(c: CanvasRenderingContext2D) {
-  const g = c.createRadialGradient(256, 256, 10, 256, 256, 253);
-  g.addColorStop(0, '#f3511670');
-  g.addColorStop(0.76, '#e6350c45');
-  g.addColorStop(0.92, '#e72a0b88');
+function crater(c: CanvasRenderingContext2D, nova = false) {
+  const g = c.createRadialGradient(256, 256, 0, 256, 256, 256);
+  g.addColorStop(0, nova ? '#55110526' : '#ff803e9b');
+  g.addColorStop(0.44, '#74110637');
+  g.addColorStop(0.9, '#97140588');
+  g.addColorStop(0.99, '#fa4b0cb6');
   g.addColorStop(1, '#ff601000');
   c.fillStyle = g;
   c.fillRect(0, 0, 512, 512);
   c.translate(256, 256);
   c.beginPath();
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6;
-    c.moveTo(245 * Math.cos(a), 245 * Math.sin(a));
-    c.arc(0, 0, 245, a, a + 0.485);
-    c.moveTo(236 * Math.cos(a), 236 * Math.sin(a));
-    c.lineTo(204 * Math.cos(a + 0.05), 204 * Math.sin(a + 0.05));
-    c.lineTo(153 * Math.cos(a), 153 * Math.sin(a));
+  c.arc(0, 0, 250, 0, Math.PI * 2);
+  molten(c, nova ? 2 : 7);
+  const count = nova ? 16 : 6;
+  for (let i = 0; i < count; i++) {
+    c.rotate((Math.PI * 2) / count);
+    c.beginPath();
+    c.moveTo(235, 0);
+    c.arc(0, 0, 235, 0, (Math.PI * 1.64) / count);
+    c.lineTo(222 * Math.cos((Math.PI * 1.69) / count), 222 * Math.sin((Math.PI * 1.69) / count));
+    c.arc(0, 0, 222, (Math.PI * 1.69) / count, (Math.PI * 0.17) / count, true);
+    c.lineTo(nova ? 190 : 157, 3);
+    c.closePath();
+    c.fillStyle = '#451003aa';
+    c.fill();
+    molten(c, nova ? 2.5 : 6);
+    c.beginPath();
+    c.moveTo(230, -5);
+    c.lineTo(205, -17);
+    c.lineTo(178, -7);
+    c.lineTo(202, 0);
+    c.closePath();
+    molten(c, nova ? 2 : 4);
+    if (!nova) {
+      c.beginPath();
+      c.moveTo(2, 0);
+      for (let j = 1; j <= 11; j++) c.lineTo(j * 16, Math.sin(i * 34 + j * 71) * (1 + j));
+      molten(c, 3);
+    }
   }
-  molten(c, 11);
 }
 
 function decal(paint: (ctx: CanvasRenderingContext2D) => void) {
@@ -114,14 +152,16 @@ function decal(paint: (ctx: CanvasRenderingContext2D) => void) {
 
 export function calderaRift(): T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial> {
   const mesh = decal(cleft);
+  mesh.renderOrder = 2;
   mesh.position.set(RIFT.x, 0.012, RIFT.z + RIFT.length / 2);
   mesh.scale.set(2 * RIFT.halfWidth, RIFT.length, 1);
   return mesh;
 }
 
 export function dangerZone(x: number, z: number, nova = false): T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial> {
-  const mesh = decal(crater);
+  const mesh = decal((c) => crater(c, nova));
   mesh.position.set(x, 0.009, z);
+  mesh.renderOrder = 2;
   mesh.scale.setScalar(2 * (nova ? NOVA.radius : BOLIDE.radius));
   return mesh;
 }

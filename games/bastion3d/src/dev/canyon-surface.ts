@@ -1,5 +1,5 @@
 // Preserve the Tripo PBR maps. Select only the warm fissures, turquoise veins and blue inlays for emission.
-import { smoothstep, texture, uniform, vec3 } from 'three/tsl';
+import { sin, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { CALDERA } from '../data/caldera.ts';
 
@@ -18,7 +18,14 @@ function lightMask(mat: T.MeshStandardMaterial, key: string) {
   const { r, g, b } = texture(mat.map);
   if (key === CALDERA) {
     const ember = smoothstep(0.39, 0.9, r).mul(smoothstep(0.14, 0.48, r.sub(g.mul(1.32))));
-    m.emissiveNode = vec3(1.0, 0.12, 0.007).mul(ember).mul(coreHeat);
+    const pulse = sin(uv().y.mul(52).add(uv().x.mul(37)).sub(corePhase.mul(4.6)))
+      .mul(0.31)
+      .add(1.12);
+    const cracks = smoothstep(0.18, 0.53, r).mul(smoothstep(0.08, 0.35, r.sub(g.mul(1.73))));
+    m.emissiveNode = vec3(1.0, 0.138, 0.008)
+      .mul(ember.add(cracks.mul(0.42)))
+      .mul(coreHeat)
+      .mul(pulse);
   } else if (key === 'magma-colossus') {
     const mask = smoothstep(0.16, 0.74, r).mul(smoothstep(0.045, 0.22, r.sub(g.mul(1.6))));
     m.emissiveNode = vec3(1, 0.155, 0.014).mul(mask).mul(heat);
@@ -33,9 +40,11 @@ function lightMask(mat: T.MeshStandardMaterial, key: string) {
 }
 
 export const coreHeat = uniform(1.65);
+const corePhase = uniform(0);
 const heat = uniform(1.55);
 const glimmer = uniform(0.88);
 export function pulseCanyon(time: number): void {
+  corePhase.value = time;
   heat.value = 1.48 + 0.3 * Math.sin(time * 2.8) + 0.09 * Math.sin(time * 6.03);
   glimmer.value = 0.76 + 0.26 * Math.sin(time * 2.13);
 }
