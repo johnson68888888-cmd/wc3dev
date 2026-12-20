@@ -1,8 +1,10 @@
 // Rebuild the flow that was in use at the save boundary, including deferred tree edits and stale wall costs.
 import { BLD } from '../buildings/buildings.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
-import { computeFlow, flowGridEdited, flowSignatures } from '../world/flow.ts';
-import { CELL, FLOW, gBld, gBlock, gClaim, gGate, TREE_FELLS } from '../world/grid.ts';
+import { SOL } from '../units/units.ts';
+import { computeFlow, flowGridEdited, flowSignatures, nearestFree } from '../world/flow.ts';
+import { CELL, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, gClaim, gGate, TREE_FELLS } from '../world/grid.ts';
+import { Z } from '../zombies/zombies.ts';
 
 interface Inputs {
   state: typeof FLOW;
@@ -52,6 +54,27 @@ export function restoreGrids(flow: Inputs, block: Uint8Array): void {
   gBlock.set(block);
   for (const c of changed) TREE_FELLS.cells.push(c);
   Object.assign(FLOW, flow.state);
+  clearSiteInteriors();
+}
+
+/** Saves made before landmarks were solid can have units standing inside them. */
+function clearSiteInteriors(): void {
+  for (const s of SOL) {
+    const c = cellIdx(s.x, s.z);
+    if (!s.alive || gBlock[c] !== CELL.site) continue;
+    const j = nearestFree(c);
+    if (j < 0) continue;
+    s.x = s.px = s.postX = cellX(j);
+    s.z = s.pz = s.postZ = cellZ(j);
+  }
+  for (let i = 0; i < Z.n; i++) {
+    const c = cellIdx(Z.x[i], Z.z[i]);
+    if (gBlock[c] !== CELL.site) continue;
+    const j = nearestFree(c);
+    if (j < 0) continue;
+    Z.x[i] = Z.px[i] = cellX(j);
+    Z.z[i] = Z.pz[i] = cellZ(j);
+  }
 }
 
 function restoreClaims(released: number[]): void {

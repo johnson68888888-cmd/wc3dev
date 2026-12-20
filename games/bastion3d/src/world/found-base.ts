@@ -198,10 +198,11 @@ export function foundBaseAt(x: number, z: number, clearTrees = true): void {
   FLOW.softT = 0;
   placeCamps();
   placeNests();
-  prepareMarch();
   spawnWildRunes(RUNE_RULE.startCount);
   spawnDormant(G.diff);
   placeRim();
+  if (G.scn.rim.length) computeFlow();
+  prepareMarch();
   zCount();
   const mul = G.rules.incomeMul;
   const g0 = BDEF.cc.ig ?? 0;

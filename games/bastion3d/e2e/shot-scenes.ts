@@ -152,8 +152,13 @@ async function battle(page: Page, n: number): Promise<void> {
 /** Buildings, sites and heroes from near enough to judge their materials. */
 async function closeUps(page: Page, take: (name: ShotName) => Promise<void>): Promise<void> {
   await match(page, 'ultra', CLEARING);
+  // Each match draws its simulation seed before the view resets. A different landmark in the previous
+  // picture must not change the next hero's attack timing.
+  const reset = () =>
+    newGame(page, () => ev(page, `window.__reseed(); __dbg.startGame(1, ${JSON.stringify(CLEARING)})`));
   const still = async (name: ShotName, stage: (page: Page) => Promise<void>): Promise<void> => {
-    await newGame(page, () => ev(page, `__dbg.startGame(1, ${JSON.stringify(CLEARING)}); __dbg.setSpeed(0)`));
+    await reset();
+    await ev(page, '__dbg.setSpeed(0)');
     await stage(page);
     await frameOn(page, 0, 18, 44, '0');
     await dismissHint(page);
@@ -163,7 +168,7 @@ async function closeUps(page: Page, take: (name: ShotName) => Promise<void>): Pr
   await still('sites', sitesAndCamps);
   await still('worn', wornBuildings);
   for (const [kind, weapon] of Object.entries(HERO_WEAPONS)) {
-    await newGame(page, () => ev(page, `__dbg.startGame(1, ${JSON.stringify(CLEARING)})`));
+    await reset();
     await awakenedStrike(page, kind, weapon);
     await stepFrames(page, STRIKE_FRAMES);
     await frameOn(page, 0, 9, 22, '0');

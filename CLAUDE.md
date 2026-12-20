@@ -40,6 +40,9 @@ rules gets changed. Detail rules (read the ones the change touches):
 
 ### Bastion3d neutral landmarks
 
+- Match each solid base and visual variant to its navigation footprint. Verify approach, collection and horde
+  detours using the [neutral collision checklist](docs/rules/models.md#neutral-landmark-collision).
+
 - Use the shared landmark renderer and the map's display name for each new neutral building. Show only
   camera-facing 3D Ma Shan Zheng lettering (the wave warning face) above its roof and effects. No permanent
   ground ring, plaque or decorative frame. Include every new name in the outline subset (see docs/notes/fonts.md).

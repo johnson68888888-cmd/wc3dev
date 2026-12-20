@@ -35,6 +35,7 @@ const root = new THREE.Group();
 scene.add(root);
 
 interface Shown {
+  collected?: boolean;
   flame?: Flame;
   slot: ModelSlot;
   label: SiteLabel;
@@ -86,6 +87,13 @@ function rebuild(): void {
 }
 
 function paint(s: Shown, k: number): void {
+  if (s.cache && !!G.scn.own[k] !== !!s.collected) {
+    s.collected = !!G.scn.own[k];
+    const p = LAYER.sites[k];
+    const pose = new THREE.Matrix4().setPosition(p.x, groundY(p.x, p.z), p.z);
+    if (s.collected) pose.makeScale(0, 0, 0);
+    models.set(s.slot, pose);
+  }
   if (s.wagon) {
     const { slot, pose, z } = s.wagon;
     const offset = cartTravel(!!G.scn.own[k], G.ecoT);

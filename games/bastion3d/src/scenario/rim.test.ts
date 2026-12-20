@@ -48,9 +48,14 @@ function check(map: MapSpec): void {
     expect(Math.hypot(x - G.campX, z - G.campZ), why).toBeGreaterThanOrEqual(R.walk);
     for (const c of G.camps) expect(Math.hypot(x - c.x, z - c.z), why).toBeGreaterThanOrEqual(R.campGap);
     if (k) expect(Math.hypot(x - LAYER.sites[0].x, z - LAYER.sites[0].z), why).toBeGreaterThanOrEqual(R.apart);
-    expect(gBlock[cellIdx(x, z)], why).toBe(CELL.free);
+    const kind = G.scn.rim[k].kind;
+    expect(gBlock[cellIdx(x, z)], why).toBe(kind === 'trap' ? CELL.free : CELL.site);
     expect(gSite[cellIdx(x, z)]).toBe(k + 1);
-    expect(astar(s.x, s.z, x, z, N * N)?.at(-1), why).toEqual([x, z]);
+    const end = astar(s.x, s.z, x, z, N * N)?.at(-1);
+    expect(end, why).toBeDefined();
+    if (!end) continue;
+    expect(gBlock[cellIdx(...end)]).toBe(CELL.free);
+    expect(Math.hypot(end[0] - x, end[1] - z), why).toBeLessThan(kind === 'cache' ? MAP_SITE.cache.r : MAP_SITE.r);
   }
 }
 

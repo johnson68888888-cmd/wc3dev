@@ -13,11 +13,11 @@ import {
 } from '@wc3dev/rts/sim';
 import { BLD } from '../buildings/buildings.ts';
 import { SOLDIER } from '../data/units.ts';
+import { siteApproach } from '../scenario/site-approach.ts';
 import { isAlly } from '../sim/faction.ts';
 import { G, soldierSpd } from '../sim/game-state.ts';
-import type { ZombieId } from '../sim/ids.ts';
 import { losFree, nearestFree, type Path } from '../world/flow.ts';
-import { blockedAt, cellIdx, cellX, cellZ } from '../world/grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock } from '../world/grid.ts';
 import { formationSlots } from './formation-slots.ts';
 import { type Soldier, TASK, uGo, uPath } from './units.ts';
 
@@ -180,9 +180,10 @@ function goTo(s: Soldier, kind: OrderKind, tx: number, tz: number, leaders?: Gro
   if (s.def.hero) G.hero.pickId = 0;
 }
 
-/** Soldier s attacks one zombie; no point yet: the first step paths toward it (later only once it moved away). */
-function aimAt(s: Soldier, target: ZombieId): void {
+/** One enemy. Positive ids identify zombies, -1 is empty, -2 minus a building id identifies a structure. */
+function aimAt(s: Soldier, target: number): void {
   setTarget(s.order, target);
+  s.tid = -1;
   s.order.x = s.order.z = Number.POSITIVE_INFINITY;
   s.path = null;
   s.task = POST;
@@ -221,15 +222,15 @@ function enqueue(s: Soldier, kind: OrderKind, x: number, z: number, target: numb
 export function uNext(s: Soldier): void {
   const q = s.queue;
   const head = q[0] as UnitOrder;
-  if (head.kind === 'target') aimAt(s, head.target as ZombieId);
+  if (head.kind === 'target') aimAt(s, head.target);
   else goTo(s, head.kind, head.x, head.z);
   for (let i = 1; i < s.qn; i++) q[i - 1] = q[i] as UnitOrder;
   q[s.qn - 1] = head;
   s.qn = head.kind === 'patrol' ? 0 : s.qn - 1;
 }
 
-/** Attack one zombie (its id): each soldier walks into range and fires at it alone; `queued`: after its queue. */
-export function uAttack(units: Iterable<Soldier>, target: ZombieId, queued = false): void {
+/** Attack a single target, starting immediately or after the queued orders. */
+export function uAttack(units: Iterable<Soldier>, target: number, queued = false): void {
   for (const s of units) {
     if (!s.alive || (queued && enqueue(s, 'target', Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, target)))
       continue;
@@ -278,7 +279,7 @@ export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: 
   for (const [i, s] of list.entries()) {
     const ox = slots[i].col * sp;
     const oz = -slots[i].row * sp;
-    const [tx, tz] = freeGoal(x + ox * ca + oz * sa, z - ox * sa + oz * ca, x, z);
+    const [tx, tz] = freeGoal(x + ox * ca + oz * sa, z - ox * sa + oz * ca, x, z, s, queued);
     if (queued && enqueue(s, kind, tx, tz, -1)) continue;
     goTo(s, kind, tx, tz, leaders);
     s.qn = 0;
@@ -286,9 +287,13 @@ export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: 
 }
 
 /** (tx, tz), or the nearest free cell when it is blocked, or the fallback when none is near. */
-function freeGoal(tx: number, tz: number, fx: number, fz: number): [number, number] {
+function freeGoal(tx: number, tz: number, fx: number, fz: number, s: Soldier, queued: boolean): [number, number] {
   if (!blockedAt(tx, tz)) return [tx, tz];
   const c = cellIdx(tx, tz);
+  if (gBlock[c] === CELL.site) {
+    const j = siteApproach(c, queued ? endX(s) : s.x, queued ? endZ(s) : s.z, s.f);
+    if (j >= 0) return [cellX(j), cellZ(j)];
+  }
   const f = c >= 0 ? nearestFree(c) : -1;
   return f >= 0 ? [cellX(f), cellZ(f)] : [fx, fz];
 }

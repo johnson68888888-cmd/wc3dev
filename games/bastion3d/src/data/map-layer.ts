@@ -122,6 +122,20 @@ export const MAP_SITE = {
   cache: { name: '宝藏', r: 3.5 },
 } as const;
 
+/** Solid base half-extents in 1 m cells either side of the centre, after the GLB facade rotation.
+ *  The mine includes the moving cart. A ground trap has no solid cells. */
+export const SITE_BODY = {
+  mine: [1, 2],
+  lumber: [2, 2],
+  tower: [1, 1],
+  beacon: [1, 1],
+  shrine: [1, 1],
+  trap: null,
+  cache: [1, 1],
+  campfire: [0, 0],
+  wreck: [2, 1],
+} as const satisfies Record<SiteKind | NonNullable<SiteDoc['appearance']>, readonly [number, number] | null>;
+
 /** Random maps choose from existing objectives, once the actual base and camps are known. */
 export const RIM = {
   kinds: ['mine', 'lumber', 'tower', 'beacon', 'shrine', 'trap', 'cache'] as const satisfies readonly SiteKind[],

@@ -13,6 +13,7 @@ import { SOL, type Soldier } from '../units/units.ts';
 import { fDist, fNext, losFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
 import { zombieSlope } from '../world/slope-speed.ts';
+import { chaseHop } from './chase-path.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { crowdBegin } from './crowd.ts';
 import { engageFather } from './father.ts';
@@ -151,9 +152,17 @@ function guardHome(i: number): boolean {
 function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): void {
   Z.yaw[i] = lerpAngle(Z.yaw[i], Math.atan2(dx, dz), Math.min(1, dt * rate));
 }
-/** Walks straight at soldier tg, sliding along what stands between, and hits it in reach. Where no slide is left, an
- *  enemy building is hit; false for trees, a cliff, water or the horde's own building: the flow field leads around. */
+/** Chase the soldier around terrain. The siege field remains the fallback for a cut-off target. */
 function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolean {
+  const next = chaseHop(cellIdx(Z.x[i], Z.z[i]), cellIdx(tg.x, tg.z));
+  if (next >= 0) {
+    const dx = cellX(next) - Z.x[i];
+    const dz = cellZ(next) - Z.z[i];
+    const len = hypot(dx, dz) + 1e-6;
+    ST[0] = dx / len;
+    ST[1] = dz / len;
+    return true;
+  }
   const ex = tg.x - Z.x[i];
   const ez = tg.z - Z.z[i];
   const d = hypot(ex, ez) + 1e-6;

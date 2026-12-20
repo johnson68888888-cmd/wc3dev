@@ -19,6 +19,10 @@ Test approach from beyond range against both troops and a wide building. A caste
 listed range of the nearest visible face. Match the aiming point, animation, projectile and damage tick.
 Check all sides so trails do not pass through a tower. Test loss of sight, target death and reacquisition.
 
+For flying units, measure the lowest animated point at maximum size and banking angle. Allow room for
+the full wing stroke and tail above trees on slopes. Climb before the canopy and descend smoothly.
+Check the summon gate, mouth or muzzle, ground shadow and impact together from the side and at battle zoom.
+
 ## 2. Detail by encounter tier
 
 Before baking, record the expected peak visible count, triangle and texture budgets per actor and prop,
@@ -61,6 +65,19 @@ against the lamp, rigging, deck and nearby buildings. Check that the unarmed lev
 Inspect each support from deck to ground in plan and side views. Keep piles and braces clear of rails,
 boats baked into the harbour mesh and moving boats at the berth. Check the entire recoil envelope inside
 the plot. On a shore or a slope, measure the muzzle height from the foundation, even over water.
+
+### Neutral landmark collision
+
+Measure the solid base in metres after the final rotation and scale. Include moving parts such as the ore
+cart. Record each kind and appearance in `SITE_BODY` and check it from all four sides in the game. Keep the
+construction reservation separate from the movement grid. Mine, saw camp, tower, beacon, shrine and campfire
+bases block soldiers and zombies, regardless of ownership. Ground traps remain walkable. A closed chest or
+wreck blocks movement until collection, when its model and collision disappear together.
+
+Right-click the centre from each side. Units should stop on reachable ground within the 7 m capture radius
+or 3.5 m collection radius. Check capture, loss, collection, restart and save/load on preset and random maps.
+Test a chase around water and a narrow bend beside the landmark. Both sides must route around solid cells
+without walking through the model, getting stuck or attacking through the obstacle.
 
 ### Occupied buildings
 

@@ -7,10 +7,11 @@ import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
-import { cellIdx } from '../world/grid.ts';
+import { flowGridEdited } from '../world/flow.ts';
+import { cellIdx, FLOW, LAYOUT } from '../world/grid.ts';
 import { zDamage, zDamageArea } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
-import { gZone, LAYER, layerIdx } from './layer-gen.ts';
+import { gZone, LAYER, layerIdx, siteBody } from './layer-gen.ts';
 
 /** Our living soldiers within r of (x, z). */
 function soldiersNear(x: number, z: number, r: number): number {
@@ -77,6 +78,10 @@ function openCache(k: number): void {
   if (!unguarded(k) || !soldiersNear(p.x, p.z, MAP_SITE.cache.r)) return;
   const d = (LAYER.doc as NonNullable<typeof LAYER.doc>).sites[k];
   G.scn.own[k] = 1;
+  siteBody(k, false);
+  LAYOUT.ver++;
+  FLOW.dirty = true;
+  flowGridEdited();
   const gold = d.gold ?? 0;
   wallet(HUMAN).gold += gold;
   runGain(IN.camp, gold, 0);

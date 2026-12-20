@@ -163,10 +163,10 @@ test('every map size has a cell count divisible by 4 (fire scan reads gFire as 3
  *  camp band, when the non-default rules hash began covering the horde mode, when rubble was removed, and when
  *  camp tier and refill time joined the hash. */
 const GOLD = [
-  '0/0/7/7/71a8456c',
-  '15/3/2973072993/18421348/d802d0a3',
-  '23/0/2351909512/7/13b224db',
-  '15/1/2851089562/36120/3ea48158',
+  '0/0/7/7/4b929f01',
+  '15/3/2973072993/18421348/21595c2a',
+  '23/0/2351909512/7/6689865e',
+  '15/1/2851089562/36120/18d00779',
 ];
 
 test('burning cells at word edges, row ends and the last cells spread and fell as pinned', () => {

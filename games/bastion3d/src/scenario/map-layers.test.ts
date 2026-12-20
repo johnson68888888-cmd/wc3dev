@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import type { MapAct, MapLayer, Trigger } from '../data/map-layer.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
 import { newGame } from '../sim/game.ts';
-import { computeFlow, fDist } from '../world/flow.ts';
+import { computeFlow, fDist, nearestFree } from '../world/flow.ts';
 import { foundBaseAt } from '../world/found-base.ts';
 import { CAMP, CELL, cellIdx, gBlock, HALF } from '../world/grid.ts';
 import { LAYER } from './layer-gen.ts';
@@ -44,20 +44,21 @@ test('every layer: unique ids, references resolve, features listed, at most 8 zo
   }
 });
 
-test('every landmark and fixed camp lands near its anchor, on open ground reachable from the base', () => {
+test('every landmark and fixed camp has a walkable approach near its anchor', () => {
   for (const p of MAP_PRESETS) {
     newGame(1, 1, p.map);
     foundBaseAt(CAMP.x, CAMP.z, false);
     computeFlow();
-    const check = (at: readonly [number, number], s: { x: number; z: number }, what: string): void => {
+    const check = (at: readonly [number, number], s: { x: number; z: number }, what: string, solid = false): void => {
       const c = cellIdx(s.x, s.z);
       const off = Math.hypot(s.x - at[0] * HALF, s.z - at[1] * HALF);
       expect.soft(off, `${p.id} ${what} moved ${off.toFixed(1)} m`).toBeLessThan(20);
-      expect.soft(gBlock[c], `${p.id} ${what} on blocked ground`).toBe(CELL.free);
-      expect.soft(fDist[c], `${p.id} ${what} unreachable`).toBeLessThan(Number.POSITIVE_INFINITY);
+      expect.soft(gBlock[c], `${p.id} ${what} footprint`).toBe(solid ? CELL.site : CELL.free);
+      const approach = solid ? nearestFree(c, (i) => Number.isFinite(fDist[i])) : c;
+      expect.soft(fDist[approach], `${p.id} ${what} unreachable`).toBeLessThan(Number.POSITIVE_INFINITY);
     };
     p.layer.sites.forEach((s, k) => {
-      check(s.at, LAYER.sites[k], s.id);
+      check(s.at, LAYER.sites[k], s.id, s.kind !== 'trap');
     });
     p.layer.camps.forEach((c, k) => {
       check(c.at, LAYER.camps[k], c.id ?? `camp ${k}`);

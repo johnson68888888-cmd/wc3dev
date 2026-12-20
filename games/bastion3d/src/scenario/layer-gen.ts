@@ -2,7 +2,7 @@
 // camp anchor to the nearest open flat ground, clears trees around them, and fills the zone and landmark cell masks.
 // No three / DOM; no randomness (a map always resolves the same).
 import type { Anchor, MapLayer } from '../data/map-layer.ts';
-import { LAYER_RULE, MAP_SITE, ZONE } from '../data/map-layer.ts';
+import { LAYER_RULE, MAP_SITE, SITE_BODY, ZONE } from '../data/map-layer.ts';
 import { findMapPreset } from '../data/map-presets.ts';
 import { G } from '../sim/game-state.ts';
 import { CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
@@ -91,6 +91,22 @@ export function reserveSite(p: Spot, k: number): void {
   disc(p.x, p.z, SITE_FOOT, (c) => {
     gSite[c] = k + 1;
   });
+}
+
+/** Only replace open ground. A collected cache releases its own body, never water, trees or player buildings. */
+export function siteBody(k: number, solid: boolean, block: Uint8Array = gBlock): void {
+  const site = LAYER.doc?.sites[k];
+  if (!site) return;
+  const size = SITE_BODY[site.appearance ?? site.kind];
+  if (!size) return;
+  const prev = solid ? CELL.free : CELL.site;
+  const next = solid ? CELL.site : CELL.free;
+  const p = LAYER.sites[k];
+  for (let dz = -size[1]; dz <= size[1]; dz++)
+    for (let dx = -size[0]; dx <= size[0]; dx++) {
+      const c = cellIdx(p.x + dx, p.z + dz);
+      if (gSite[c] === k + 1 && block[c] === prev) block[c] = next;
+    }
 }
 
 /** Resolves the current map's layer onto the freshly generated grid (map-gen.ts, after the forests and paths). */

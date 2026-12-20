@@ -168,7 +168,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   const s = owned ? save : structuredClone(save);
   useMap(s.g.map);
   Object.assign(G, s.g);
-  restoreRim();
+  restoreRim(s.grid.block);
   refreshMutations();
   CAMP.x = G.campX;
   CAMP.z = G.campZ;
