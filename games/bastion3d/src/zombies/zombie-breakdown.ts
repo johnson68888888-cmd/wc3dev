@@ -5,7 +5,7 @@
 import { bossPace } from '../boss/boss-state.ts';
 import { fatherEnraged, fatherPower, inHell } from '../boss/hell.ts';
 import { MOUNTAIN_LORD } from '../data/caldera.ts';
-import { CAMPS } from '../data/camps.ts';
+import { CAMPS, campTitle } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
 import { ELITE, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
@@ -24,7 +24,7 @@ function rankPow(i: number): [string, number] {
   const e = ELITE[Z.rank[i]];
   if (e) return [e.name, e.pow];
   const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
-  return c ? [CAMPS.tiers[c.tier].name, CAMPS.tiers[c.tier].pow] : ['', 1];
+  return c ? [campTitle(c), CAMPS.tiers[c.tier].pow] : ['', 1];
 }
 
 /** Damage of one hit on a soldier (the boss: its plain slam). */

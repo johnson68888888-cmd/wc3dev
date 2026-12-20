@@ -7,6 +7,7 @@ import { trainStep } from '../buildings/train.ts';
 import { openCast } from '../caldera/combat.ts';
 import { SUN_ARROW } from '../data/awakening.ts';
 import { CALDERA, FURNACE } from '../data/caldera.ts';
+import { isMortar } from '../data/frontier.ts';
 import { SETS } from '../data/sets.ts';
 import { MORTAR } from '../data/siege.ts';
 import { SOLDIER } from '../data/units.ts';
@@ -176,7 +177,7 @@ function pickTarget(s: Soldier): number {
 }
 function allowed(s: Soldier, i: number): boolean {
   return (
-    s.def.key !== 'mortar' ||
+    !isMortar(s.def.key) ||
     (hypot(s.x - Z.x[i], s.z - Z.z[i]) >= MORTAR.min + ZT[Z.type[i]].rad && (!s.ai || fireSafe(s.f, Z.x[i], Z.z[i])))
   );
 }
@@ -186,7 +187,7 @@ function shotPick(s: Soldier): number {
   SHOT[SHOT_X] = s.x;
   SHOT[SHOT_Z] = s.z;
   SHOT[SHOT_RANGE] = acquireR(s);
-  SHOT[SHOT_MIN] = s.def.key === 'mortar' ? MORTAR.min : 0;
+  SHOT[SHOT_MIN] = isMortar(s.def.key) ? MORTAR.min : 0;
   zFocus(s.ai, !!s.def.hero, s.def.key === 'sniper');
   const i = zNearestClear(-1, -2, s.f);
   return i >= 0 && allowed(s, i) ? i : -1;
@@ -252,7 +253,7 @@ function followPath(s: Soldier, dt: number): void {
 }
 
 function sieging(s: Soldier): boolean {
-  return (s.def.key === 'mortar' || (s.def.key === 'firebearer' && s.ai)) && s.order.kind !== 'target';
+  return (isMortar(s.def.key) || (s.def.key === 'firebearer' && s.ai)) && s.order.kind !== 'target';
 }
 function orders(s: Soldier, dt: number, walk: boolean): boolean {
   const siege = sieging(s);

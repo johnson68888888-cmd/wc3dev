@@ -25,15 +25,17 @@ export function restoreRim(block: Uint8Array = gBlock): void {
 
 function rebuildRim(): void {
   gSite.fill(0);
-  LAYER.sites = [];
-  const sites: MapLayer['sites'][number][] = [];
+  const doc = LAYER.doc;
+  if (!doc) return;
+  LAYER.sites.length = LAYER.fixed;
+  const sites: MapLayer['sites'][number][] = doc.sites.slice(0, LAYER.fixed);
   for (const { cell, kind } of G.scn.rim) {
     const p = { x: cellX(cell), z: cellZ(cell) };
-    reserveSite(p, sites.length);
     LAYER.sites.push(p);
     sites.push({ id: `rim${sites.length}`, kind, at: [p.x / HALF, p.z / HALF], ...(kind === 'cache' ? R.cache : {}) });
   }
-  LAYER.doc = sites.length ? { sites, camps: [], zones: [], triggers: [], features: [] } : null;
+  LAYER.doc = { ...doc, sites };
+  LAYER.sites.forEach(reserveSite);
 }
 
 function clear(c: number, pad: number, occupied: Uint8Array): boolean {
@@ -47,6 +49,7 @@ function clear(c: number, pad: number, occupied: Uint8Array): boolean {
 
 function spaced(x: number, z: number): boolean {
   if ((x - CAMP.x) ** 2 + (z - CAMP.z) ** 2 < R.walk ** 2) return false;
+  for (const p of LAYER.sites) if ((x - p.x) ** 2 + (z - p.z) ** 2 < R.campGap ** 2) return false;
   for (const p of G.camps) if ((x - p.x) ** 2 + (z - p.z) ** 2 < R.campGap ** 2) return false;
   for (const b of BLD) if ((x - b.x) ** 2 + (z - b.z) ** 2 < R.campGap ** 2) return false;
   for (const { cell } of G.scn.rim) if ((x - cellX(cell)) ** 2 + (z - cellZ(cell)) ** 2 < R.apart ** 2) return false;
@@ -69,7 +72,7 @@ function choose(home: number, draw: () => number, pad: number, occupied: Uint8Ar
 }
 
 export function placeRim(): void {
-  if (LAYER.doc) return;
+  if (findMapPreset(MAP)) return;
   const draw = rng(MAP.seed);
   const home = groundRegion(cellIdx(SOL[0].x, SOL[0].z));
   const kinds = [...R.kinds];

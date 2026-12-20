@@ -4,6 +4,8 @@ import { gpuIdle } from '@wc3dev/render';
 import { loadBossGlb } from '../boss/boss-view.ts';
 import { loadWyrm } from '../boss/wyrm-glb.ts';
 import { buildingMeshes } from '../buildings/building-view.ts';
+import { loadField } from '../caldera/field-view.ts';
+import { loadCanyonFiles } from '../caldera/files.ts';
 import { loadGuardians, needsGuardians } from '../caldera/view.ts';
 import { loadGlbHeroes } from '../heroes/hero-glb-view.ts';
 import { difficulty, mapChoice, rulesChoice } from '../hud/state.ts';
@@ -28,7 +30,7 @@ const drawAll = (): void => {
 };
 
 async function run(): Promise<void> {
-  if (import.meta.env.MODE === 'model-lab') (await import('../dev/canyon-files.ts')).loadCanyonFiles();
+  if (import.meta.env.MODE === 'model-lab') loadCanyonFiles();
   // the slowest shader of all, so it goes first
   const buildings = NO_DRAW ? null : compileShaders(drawOnly(buildingMeshes));
   const models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb(), loadSoldierModels(), loadZombieModels()]);
@@ -36,7 +38,7 @@ async function run(): Promise<void> {
   // a match on this map then needs no rebuild; test pages keep the default map
   if (ALLOW_WEBGL) newGame(1);
   else newGame(difficulty.value, 1, mapChoice.value, rulesChoice.value);
-  await Promise.all([worldView(), models, needsGuardians() && loadGuardians()]);
+  await Promise.all([worldView(), models, loadField(), needsGuardians() && loadGuardians()]);
   if (NO_DRAW) return;
   await shaderStage();
   await compileShaders(drawAll);
@@ -45,22 +47,24 @@ async function run(): Promise<void> {
   await gpuIdle(renderer);
 }
 
-let addingGuardians = false;
-export const preparingMatch = (): boolean => addingGuardians || worldBuilding();
+let addingActors = false;
+export const preparingMatch = (): boolean => addingActors || worldBuilding();
 
 /** Starting, loading or replaying a different map can introduce the canyon for the first time. */
 export function matchView(): Promise<void> | null {
   const world = worldView();
-  if (!needsGuardians()) return world;
-  addingGuardians = true;
-  return Promise.all([world, loadGuardians()])
+  const field = loadField();
+  const giants = needsGuardians();
+  if (!giants && !field) return world;
+  addingActors = true;
+  return Promise.all([world, field, giants && loadGuardians()])
     .then(async () => {
       await compileShaders(drawAll);
       drawAll();
       await gpuIdle(renderer);
     })
     .finally(() => {
-      addingGuardians = false;
+      addingActors = false;
     });
 }
 

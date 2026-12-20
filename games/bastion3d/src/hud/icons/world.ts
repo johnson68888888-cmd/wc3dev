@@ -131,6 +131,13 @@ export const WORLD_ICON = {
     c: 'frost',
   },
   // 食尸鬼: frosted feral undead claw
+  'hammer-guard': { d: 'M3 10L10 3L20 13L13 20Z M9 15L3 22 M6 7L16 17' },
+  'dwarf-gunner': { d: 'M3 18L12 12L14 13L22 5 M3 18L6 22L14 13 M18 6L22 10' },
+  'dwarf-mortar': { d: 'M3 22H23 M6 17L11 9L17 14L13 20 M10 9L14 4L21 10L17 15' },
+  wolf: { d: 'M3 3L10 8H16L23 3L20 15L13 23L6 15Z M8 12L11 14 M18 12L15 14' },
+  bear: { d: 'M4 9Q0 0 9 5H17Q26 0 22 9Q25 23 13 23Q1 23 4 9 M10 17L13 19L16 17' },
+  ogre: { d: 'M4 10Q13 -3 22 10L20 20L13 23L6 20Z M8 17L7 11 M18 17L19 11' },
+  'stone-warden': { d: 'M4 10L9 3H17L22 10L19 20L13 23L7 20Z M8 12L13 18L18 12' },
   caldera: { d: 'M2 4L8 8L13 3L18 8L24 4L20 16L13 23L6 16Z M9 13L12 15 M17 13L14 15' },
   colossus: { d: 'M4 10L9 3H17L22 10L19 20L13 23L7 20Z M8 12L13 18L18 12' },
   ghoul: {

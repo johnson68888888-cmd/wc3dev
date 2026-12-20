@@ -6,10 +6,12 @@ import { furnaceState } from '../caldera/state.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { Cost } from '../data/buildings.ts';
 import { CALDERA, isGiant, PACT } from '../data/caldera.ts';
+import { HIRES } from '../data/frontier.ts';
 import { HERO } from '../data/hero.ts';
 import { UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
 import { heroSpawned, heroUnit } from '../heroes/hero.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
+import { LAYER } from '../scenario/layer-gen.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
@@ -41,7 +43,7 @@ export function heroTaken(def: UnitDef): boolean {
 /** The contract is shared by all human barracks, with one living or queued unit per kind. */
 function pactOpen(b: Building): boolean {
   const fire = G.furnace;
-  return !!fire && b.f === HUMAN && b.def.key === 'barracks' && G.camps[fire.camp].left === 0;
+  return !!fire && b.f === HUMAN && b.def.key === 'barracks' && G.camps[fire.camp]?.left === 0;
 }
 export function pactLimit(key: UnitKey): string {
   if (!isGiant(key)) return '';
@@ -50,14 +52,16 @@ export function pactLimit(key: UnitKey): string {
 }
 export function trainingList(b: Building): readonly UnitKey[] {
   const units = b.def.trains ?? [];
-  return pactOpen(b) ? [...units, ...PACT] : units;
+  if (b.f !== HUMAN || b.def.key !== 'barracks') return units;
+  const hall = LAYER.doc?.sites.some((s, k) => s.appearance === 'mercenary-hall' && G.scn.own[k]);
+  const offered = hall ? [...units, ...HIRES] : units;
+  return pactOpen(b) ? [...offered, ...PACT] : offered;
 }
 
 /** Why building b can't train a `key` unit now, or ''. */
 export function trainCheck(b: Building | undefined, key: string): string {
   const def: UnitDef | undefined = UDEF[key as UnitKey];
-  if (!def || !b?.alive || !b.done || !(b.def.trains?.includes(def.key) || (isGiant(key) && pactOpen(b))))
-    return why('cantTrain');
+  if (!def || !b?.alive || !b.done || !trainingList(b).includes(def.key)) return why('cantTrain');
   if (key === 'mortar' && !BLD.some((k) => k.f === b.f && k.alive && k.done && k.def.key === 'cc' && k.lv >= 2))
     return why('needKeep');
   const limit = pactLimit(def.key);

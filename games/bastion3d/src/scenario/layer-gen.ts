@@ -3,6 +3,7 @@
 // No three / DOM; no randomness (a map always resolves the same).
 
 import { CALDERA, FURNACE } from '../data/caldera.ts';
+import { frontierSite, SITE_PARTS } from '../data/frontier.ts';
 import { battleFront } from '../data/fronts.ts';
 import type { Anchor, MapLayer } from '../data/map-layer.ts';
 import { LAYER_RULE, MAP_SITE, SITE_BODY, ZONE } from '../data/map-layer.ts';
@@ -10,6 +11,7 @@ import { findMapPreset } from '../data/map-presets.ts';
 import { G } from '../sim/game-state.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
+import { Clearing, openLayer, populate, siteRadius } from './frontier.ts';
 
 export interface Spot {
   x: number;
@@ -17,11 +19,12 @@ export interface Spot {
 }
 
 /**
- * The current map's layer (null before placing random landmarks) and its resolved positions, indexed like the doc's
+ * The current map's layer (null before generation) and its resolved positions, indexed like the doc's
  * lists.
  */
 export const LAYER = {
   doc: null as MapLayer | null,
+  fixed: 0,
   sites: [] as Spot[],
   camps: [] as Spot[],
   zones: [] as Spot[],
@@ -67,10 +70,9 @@ function claimed(taken: readonly Spot[], x: number, z: number, pad: number): boo
 }
 /** The open flat cell nearest the anchor within LAYER_RULE.snapR, away from `taken` spots (the anchor's own cell
  *  when none qualifies, so a broken anchor still shows where it was meant to be). */
-function snap(at: Anchor, taken: readonly Spot[], pad: number = PAD): Spot {
+function snap(pick: Clearing, at: Anchor, taken: readonly Spot[], pad: number = PAD, r = snapRange()): Spot {
   const ax = at[0] * HALF;
   const az = at[1] * HALF;
-  const r = snapRange();
   let best = -1;
   let bestD = r * r;
   for (let dz = -r; dz <= r; dz++)
@@ -80,11 +82,13 @@ function snap(at: Anchor, taken: readonly Spot[], pad: number = PAD): Spot {
       const x = cellX(c);
       const z = cellZ(c);
       const d = (x - ax) ** 2 + (z - az) ** 2;
-      if (d >= bestD || !flatOpen(c % N, (c / N) | 0, pad) || claimed(taken, x, z, pad)) continue;
+      if (d >= bestD || pick.isolatedAnchor(c) || !flatOpen(c % N, (c / N) | 0, pad) || claimed(taken, x, z, pad))
+        continue;
       best = c;
       bestD = d;
     }
-  if (best < 0 && pad > PAD) return snap(at, taken, Math.max(PAD, pad - 3));
+  if (best < 0 && pad > PAD) return snap(pick, at, taken, Math.max(PAD, pad - 3));
+  if (best < 0 && MAP.size === 'vast' && r < N) return snap(pick, at, taken, pad, r * 2);
   if (best < 0) return { x: ax, z: az };
   return { x: cellX(best), z: cellZ(best) };
 }
@@ -99,34 +103,44 @@ function disc(x: number, z: number, r: number, fn: (c: number) => void): void {
     }
 }
 
-/** Reserve the same footprint for a curated or generated landmark. */
+function box(p: Spot, w: number, h: number, visit: (cell: number) => void): void {
+  for (let dz = -h; dz <= h; dz++)
+    for (let dx = -w; dx <= w; dx++) {
+      const c = cellIdx(p.x + dx, p.z + dz);
+      if (c >= 0) visit(c);
+    }
+}
+function bodyCells(p: Spot, k: number, visit: (c: number) => void): void {
+  const site = LAYER.doc?.sites[k];
+  if (!site) return;
+  const size = SITE_BODY[site.appearance ?? site.kind];
+  if (size) box(p, size[0], size[1], visit);
+  const type = frontierSite(site);
+  if (!type) return;
+  for (const [, x, z, w, h] of SITE_PARTS[type]) box({ x: p.x + Math.round(x), z: p.z + Math.round(z) }, w, h, visit);
+}
+
 export function reserveSite(p: Spot, k: number): void {
-  disc(p.x, p.z, SITE_FOOT, (c) => {
+  const mark = (c: number): void => {
     gSite[c] = k + 1;
-  });
+  };
+  disc(p.x, p.z, SITE_FOOT, mark);
+  bodyCells(p, k, mark);
 }
 
 /** Only replace open ground. A collected cache releases its own body, never water, trees or player buildings. */
 export function siteBody(k: number, solid: boolean, block: Uint8Array = gBlock): void {
-  const site = LAYER.doc?.sites[k];
-  if (!site) return;
-  const size = SITE_BODY[site.appearance ?? site.kind];
-  if (!size) return;
   const prev = solid ? CELL.free : CELL.site;
   const next = solid ? CELL.site : CELL.free;
-  const p = LAYER.sites[k];
-  for (let dz = -size[1]; dz <= size[1]; dz++)
-    for (let dx = -size[0]; dx <= size[0]; dx++) {
-      const c = cellIdx(p.x + dx, p.z + dz);
-      if (gSite[c] === k + 1 && block[c] === prev) block[c] = next;
-    }
+  bodyCells(LAYER.sites[k], k, (c) => {
+    if (gSite[c] === k + 1 && block[c] === prev) block[c] = next;
+  });
 }
 
 /** Resolves the current map's layer onto the freshly generated grid (map-gen.ts, after the forests and paths). */
 export function layerGen(): void {
-  const doc = findMapPreset(MAP)?.layer ?? null;
+  const original = findMapPreset(MAP)?.layer ?? openLayer;
   const f = battleFront(MAP);
-  LAYER.doc = doc && f ? { ...doc, waveSides: [...new Set(f.lanes.map((l) => l.side))] } : doc;
   LAYER.sites = [];
   LAYER.camps = [];
   LAYER.zones = [];
@@ -134,17 +148,21 @@ export function layerGen(): void {
   LAYER.sSpd = [];
   gZone = new Uint8Array(NN);
   gSite = new Uint8Array(NN);
-  if (!doc) return;
   const felled = new Set<number>();
   const clear = (c: number): void => {
     if (gBlock[c] !== CELL.tree) return;
     gBlock[c] = CELL.free;
     felled.add(c);
   };
-  for (const s of doc.sites) LAYER.sites.push(snap(s.at, LAYER.sites));
-  for (const c of doc.camps) LAYER.camps.push(snap(c.at, LAYER.sites, c.id === CALDERA ? FURNACE.arena : PAD));
+  const pick = new Clearing();
+  for (const s of original.sites) LAYER.sites.push(snap(pick, s.at, LAYER.sites));
+  for (const c of original.camps)
+    LAYER.camps.push(snap(pick, c.at, LAYER.sites, c.id === CALDERA ? FURNACE.arena : PAD));
+  const doc = populate(original, LAYER.sites, LAYER.camps, pick);
+  LAYER.fixed = doc.sites.length;
+  LAYER.doc = f ? { ...doc, waveSides: [...new Set(f.lanes.map((l) => l.side))] } : doc;
   LAYER.sites.forEach((p, k) => {
-    disc(p.x, p.z, LAYER_RULE.clearR, clear);
+    disc(p.x, p.z, siteRadius(doc.sites[k]), clear);
     reserveSite(p, k);
   });
   for (const [i, p] of LAYER.camps.entries())

@@ -10,7 +10,7 @@ import { G, wallet, zombieSpd } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { foundBaseAt } from '../world/found-base.ts';
 import { CAMP } from '../world/grid.ts';
-import { Z, ZSTATE, zIndex, zSpawn } from '../zombies/zombies.ts';
+import { Z, ZSTATE, zClear, zIndex, zSpawn } from '../zombies/zombies.ts';
 import { LAYER, layerIdx } from './layer-gen.ts';
 import { WX } from './scn-state.ts';
 import { siteStep } from './sites.ts';
@@ -54,6 +54,8 @@ function horde(k: number, n: number): number[] {
 
 test('a mine is taken by soldiers alone, pays every economy tick, and falls back to the horde', () => {
   start('ring_fortress');
+  // The mine may have sleeping guards. Start the uncontested capture after clearing them.
+  zClear();
   const k = LAYER.doc?.sites.findIndex((s) => s.kind === 'mine') ?? -1;
   expect(k).toBeGreaterThanOrEqual(0);
   ecoRecalc();

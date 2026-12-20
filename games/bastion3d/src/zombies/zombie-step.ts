@@ -3,7 +3,7 @@ import { hypot, lerpAngle } from '@wc3dev/core';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { openCast } from '../caldera/combat.ts';
-import { guardReach, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { fieldRank, guardReach, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { fieldSpeed } from '../heroes/relic-fields.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
@@ -141,7 +141,7 @@ function seek(i: number, dt: number, T: ZombieType): void {
 /** A camp guard with no intruder to chase heads home, or (there) has just fallen asleep (guard.ts); returns whether
  *  it is handled this step. */
 function guardHome(i: number): boolean {
-  if (G.finalSpawned && Z.rank[i] !== ZRANK.caldera) return false;
+  if (G.finalSpawned && !fieldRank(Z.rank[i])) return false;
   const g = guardLeash(i);
   if (g === GUARD.chase) return false;
   if (g === GUARD.slept) steer.idle = true;

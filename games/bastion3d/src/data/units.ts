@@ -4,8 +4,9 @@ import { GIANT_WINDUP, MAGMA_ELITE, MOUNTAIN_LORD } from './caldera.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
 import { THROWER } from './firebearer.ts';
+import { CONTRACTS, HIRE_WINDUP } from './hires.ts';
 import { PRIEST } from './priest.ts';
-import { CREW } from './siege.ts';
+import { CREW, SHIELD_GUARD } from './siege.ts';
 import { VITALS, type Vitals } from './vitals.ts';
 export interface UnitDef extends Vitals {
   key: UnitKey;
@@ -208,30 +209,12 @@ const TABLE = {
     melee: true,
     armor: 3,
   },
-  guardsman: {
-    name: '盾卫',
-    atkType: 'normal',
-    armorType: 'heavy',
-    gold: 70,
-    wood: 20,
-    pop: 1,
-    hp: 360,
-    range: 1.5,
-    sight: 12,
-    dmg: 12,
-    rate: 1.1,
-    spd: 3.4,
-    bt: 9,
-    tint: [1, 1, 1],
-    sc: 1.1,
-    melee: true,
-    taunt: 6,
-    armor: 4,
-  },
+  guardsman: SHIELD_GUARD,
   mortar: CREW,
   firebearer: THROWER,
   caldera: MOUNTAIN_LORD,
   colossus: MAGMA_ELITE,
+  ...CONTRACTS,
 } as const satisfies Record<string, Omit<UnitDef, 'key' | keyof Vitals>>;
 export type UnitKey = keyof typeof TABLE;
 const V: Record<UnitKey, Vitals> = VITALS;
@@ -241,6 +224,7 @@ export const WINDUP: Partial<Record<UnitKey, number>> = {
   blademaster: 0.398,
   lichking: 0.4667,
   ...GIANT_WINDUP,
+  ...HIRE_WINDUP,
 };
 export const UDEF: Readonly<Record<UnitKey, UnitDef>> = KEYED;
 /** Behaviour every soldier shares (body radius, path clearance, melee acquire, guard post, motion feel & shots). */

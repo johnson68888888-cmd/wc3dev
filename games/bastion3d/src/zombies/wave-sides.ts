@@ -5,8 +5,9 @@ import { DIRS4 } from '@wc3dev/rts/sim';
 import { battleFront, FRONT_RULE, frontPoint } from '../data/fronts.ts';
 import { WAVE_DEF as W } from '../data/game.ts';
 import { BASE_SIZE } from '../data/map.ts';
+import { FLOW_DEF } from '../data/zombies.ts';
 import { G } from '../sim/game-state.ts';
-import { fDist } from '../world/flow.ts';
+import { fDist, fNext } from '../world/flow.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gWide, HALF, MAP, NN } from '../world/grid.ts';
 import { inSideBand } from '../world/wide-paths.ts';
 
@@ -62,6 +63,23 @@ function fixedEntries(): boolean {
   }
   return false;
 }
+// Nests and outer objectives can close a passage after gWide is built. On an unstaged
+// side prefer cells with an intact route. Only a route costing at least one narrow
+// step needs inspection, and adjacent starts share most of their path.
+function wideStarts(edge: number[]): number[] {
+  if (!edge.some((c) => fDist[c] >= FLOW_DEF.narrow)) return edge;
+  const seen = new Uint8Array(NN);
+  return edge.filter((c) => {
+    let i = c;
+    while (i >= 0 && fDist[i] > 0 && !seen[i] && (gWide[i] || gBlock[i] === CELL.building)) {
+      seen[i] = 1;
+      i = fNext[i];
+    }
+    const ok = i >= 0 && (fDist[i] === 0 || seen[i] === 2);
+    for (let j = c; seen[j] === 1; j = fNext[j]) seen[j] = ok ? 2 : 3;
+    return ok;
+  });
+}
 /** Fixes G.sideCells when a wave starts: staged per-side ring on large/off-centre maps, else classic edge band. */
 export function computeSideCells(): void {
   if (fixedEntries()) return;
@@ -72,5 +90,11 @@ export function computeSideCells(): void {
   const stagedAny: number[] = [];
   for (let c = 0; c < NN; c++) if (spawnable(c)) collectCell(c, stage, edge, staged, far, stagedAny);
   const fallback = stagedAny.length ? stagedAny : far;
-  G.sideCells = DIRS4.map((_, k) => (staged[k].length ? staged[k] : edge[k].length ? edge[k] : [...fallback]));
+  G.sideCells = DIRS4.map((_, k) => {
+    if (staged[k].length) return staged[k];
+    const wide = wideStarts(edge[k]);
+    if (wide.length) return wide;
+    if (stagedAny.length) return [...stagedAny];
+    return edge[k].length ? edge[k] : [...fallback];
+  });
 }

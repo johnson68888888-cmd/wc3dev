@@ -1,4 +1,4 @@
-// Build the optional model-lab fixtures from the approved, portable Iron Canyon previews.
+// Build the shared game and model-lab pack from the approved, portable Iron Canyon previews.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 });
 const root = process.argv[2];
 if (!root) throw Error('Pass the portable Iron Canyon directory containing manifest.json');
-const folder = fileURLToPath(new URL('../src/dev/iron/', import.meta.url));
+const folder = fileURLToPath(new URL('../src/assets/canyon/', import.meta.url));
 fs.mkdirSync(folder, { recursive: true });
 const rows = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8').replace(/^\uFEFF/, ''));
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -69,8 +69,6 @@ async function pack(row, source) {
   return toKtx2(Buffer.from(await io.writeBinary(doc)));
 }
 
-const deployed = fileURLToPath(new URL('../src/assets/canyon/', import.meta.url));
-fs.mkdirSync(deployed, { recursive: true });
 const records = [];
 const manifest = path.join(folder, 'sources.json');
 // Only opt in for an asset-only change. A full repack also picks up encoder and texture budget changes.
@@ -83,7 +81,7 @@ for (const row of rows) {
   const source = sha(bytes);
   const expected = row.motion ? row.animatedSha256 : row.previewGlbSha256;
   if (source !== expected) throw Error(`Unexpected source for ${row.key}`);
-  const target = path.join(guardian(row.key) ? deployed : folder, `${row.key}.glb`);
+  const target = path.join(folder, `${row.key}.glb`);
   const last = cached.get(row.key);
   if (last?.source === source && fs.existsSync(target) && sha(fs.readFileSync(target)) === last.packed) {
     records.push({ key: row.key, tripo: row.taskId, input, source, packed: last.packed });

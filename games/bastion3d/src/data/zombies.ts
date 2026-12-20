@@ -3,6 +3,7 @@
 import { MOUNTAIN_LORD } from './caldera.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { FATHER } from './father.ts';
+import { WILDLIFE, wildKind } from './frontier.ts';
 
 export interface ZombieType {
   name: string;
@@ -48,7 +49,12 @@ export const ZRANK = {
   spitter: 8,
   witch: 9,
   caldera: 10,
+  wolf: WILDLIFE.wolf.rank,
+  bear: WILDLIFE.bear.rank,
+  ogre: WILDLIFE.ogre.rank,
+  stone: WILDLIFE['stone-warden'].rank,
 } as const;
+export const fieldRank = (rank: number): boolean => rank === ZRANK.caldera || wildKind(rank) !== undefined;
 export const SPITTER = {
   name: '腐液喷吐者',
   hp: 90,
@@ -200,6 +206,8 @@ export function siegeRange(rank: number): number {
 }
 /** Only physical contact scales with the rig. */
 export function guardReach(rank: number, scale: number, rad: number): number {
+  const wild = wildKind(rank);
+  if (wild) return WILDLIFE[wild].range;
   if (rank === ZRANK.caldera) return MOUNTAIN_LORD.range;
   if (rank === ZRANK.witch) return 6;
   if (rank === ZRANK.spitter) return SPITTER.range + 0.000002;
@@ -210,13 +218,12 @@ export function guardReach(rank: number, scale: number, rad: number): number {
 }
 /** Give ranked attacks a full windup. Bias past the tick boundary to cover float32 timer rounding. */
 export function guardOffset(rank: number, variation: number): number {
-  if (rank === ZRANK.caldera || rank === ZRANK.father) return 0;
+  if (rank === ZRANK.caldera || rank === ZRANK.father || wildKind(rank)) return 0;
   if (rank === ZRANK.elite || rank === ZRANK.leader || rank === ZRANK.ram) return 0.05001;
   if (rank === ZRANK.champion) return 0.15001;
   return variation;
 }
-/** Boss behaviour. Timings match the boss animation (boss-poses.ts, data/boss-anim.ts): the view plays what the sim
- *  decides. */
+/** Attack and roar clocks match boss-poses.ts. */
 export const BOSS_DEF = {
   /** model scale; the sim uses it for nothing but the view's step length */
   scale: 1.35,
@@ -279,9 +286,7 @@ export const BOSS_PHASE = {
  *  its top landing `reach` m (× tree scale) from the base. */
 export const FELL = { dur: 0.8, ease: 2, max: 16, reach: 6 } as const;
 
-/** Horde flow field: rebuilt at most every `minGap` s after the layout changes, `wallHpGap` s after wall hp changes;
- * entering a wall costs wallBase + hp / wallHpPer (≈ the time to break it, so weak walls attract the horde); a free
- * cell off the wide passages (grid.ts gWide) costs `narrow`, so the horde keeps to ground fat zombies fit through. */
+/** Narrow ground is a last resort. Wall cost accounts for time spent breaking through. */
 export const FLOW_DEF = {
   minGap: 0.4,
   wallHpGap: 2,

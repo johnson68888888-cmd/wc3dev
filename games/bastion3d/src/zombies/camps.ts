@@ -3,6 +3,7 @@ import { hypot, rng } from '@wc3dev/core';
 import { furnaceState } from '../caldera/state.ts';
 import { CALDERA, MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
+import { WILDLIFE, type Wildlife } from '../data/frontier.ts';
 import { BASE_SIZE, MAP_SIZES } from '../data/map.ts';
 import { LAYER_RULE } from '../data/map-layer.ts';
 import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
@@ -10,7 +11,7 @@ import { LAYER } from '../scenario/layer-gen.ts';
 import { CAMP_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { fDist, nearestFree } from '../world/flow.ts';
-import { CAMP, cellIdx, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
+import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, MAP, N } from '../world/grid.ts';
 import { fillCamp } from './camp-guards.ts';
 import { prepareGuardRoutes } from './guard-flow.ts';
 import { freeCellsInRing } from './waves.ts';
@@ -64,14 +65,40 @@ export function placeCamps(): void {
   prepareGuardRoutes();
 }
 
+// A manually founded capital may cover a promised encounter. Move its camp, keeping
+// the authored anchor immutable across restarts and leaving the forest intact.
+function alternateCamp(required: boolean): { x: number; z: number } | undefined {
+  if (!required || MAP.size !== 'vast') return;
+  const candidates = freeCellsInRing(CAMPS.near, HALF - CAMPS.edge);
+  for (const c of candidates) {
+    const x = cellX(c);
+    const z = cellZ(c);
+    const close = (p: { x: number; z: number }) => hypot(p.x - x, p.z - z) < CAMPS.spacing;
+    if (G.camps.some(close) || LAYER.camps.some(close) || LAYER.sites.some(close)) continue;
+    if (cleared(c)) return { x, z };
+  }
+  return;
+}
+function cleared(c: number): boolean {
+  for (let dz = -3; dz <= 3; dz++)
+    for (let dx = -3; dx <= 3; dx++) {
+      const p = c + dz * N + dx;
+      if (gBlock[p] !== CELL.free || gLevel[p] !== gLevel[c]) return false;
+    }
+  return true;
+}
+
 /** The hand-made map's fixed camps (G.scn.camp: their G.camps rows, -1 for one too close to the command centre);
  *  a boss camp's leader is a lot tougher. */
 function fixedCamps(r: () => number): void {
   const doc = LAYER.doc;
   if (!doc) return;
   G.scn.camp = doc.camps.map((d, k) => {
-    const p = LAYER.camps[k];
-    if (hypot(p.x - CAMP.x, p.z - CAMP.z) < LAYER_RULE.campNear) return -1;
+    const anchor = LAYER.camps[k];
+    const tooClose = hypot(anchor.x - CAMP.x, anchor.z - CAMP.z) < LAYER_RULE.campNear;
+    const p = tooClose ? alternateCamp(!!d.wild || d.id === CALDERA) : anchor;
+    if (!p) return -1;
+    if (d.wild) return placeWild(p.x, p.z, d.wild);
     if (d.id === CALDERA) return placeGuardian(p.x, p.z, d.tier);
     const lead = spawnCamp(r, p.x, p.z, d.tier);
     if (d.boss && lead >= 0) zEmpower(lead, LAYER_RULE.bossHp, LAYER_RULE.bossSc, false);
@@ -104,5 +131,29 @@ function placeGuardian(cx: number, cz: number, tier: number): number {
   Z.yaw[i] = Z.pyaw[i] = Math.atan2(CAMP.x - x, CAMP.z - z);
   zEmpower(i, MOUNTAIN_LORD.hp / ZT[ZTYPE.fat].hp, 1, false);
   G.furnace = furnaceState(k, zId(i));
+  return k;
+}
+
+// One pack shares its wake, leash, loot and clear counter. The wolves form a triangle around the den.
+function placeWild(x: number, z: number, wild: Wildlife): number {
+  const def = WILDLIFE[wild];
+  const k = G.camps.length;
+  const type = wild === 'wolf' ? ZTYPE.runner : ZTYPE.fat;
+  const camp = { x, z, wild, tier: def.tier, left: 0, refilledAt: 0 };
+  for (let member = 0; member < def.count; member++) {
+    const angle = (member * 2 * Math.PI) / def.count;
+    const r = def.count === 1 ? 0 : 1.65;
+    const i = zSpawn(type, x + r * Math.cos(angle), z + r * Math.sin(angle), false);
+    if (i < 0) break;
+    camp.left++;
+    Z.rank[i] = def.rank;
+    Z.camp[i] = k + 1;
+    Z.f[i] = CAMP_F;
+    Z.hp[i] = Z.mhp[i] = def.hp;
+    Z.sc[i] = (def.height * 0.58) / ZT[type].hitY;
+    Z.yaw[i] = Z.pyaw[i] = Math.atan2(CAMP.x - x, CAMP.z - z);
+  }
+  if (!camp.left) return -1;
+  G.camps.push(camp);
   return k;
 }

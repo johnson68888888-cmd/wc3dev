@@ -13,6 +13,7 @@ import { padRig } from '../heroes/rig-pad.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { renderer, scene } from '../render/render.ts';
+import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
@@ -22,8 +23,8 @@ import { groundY } from '../world/heights.ts';
 import { zHiddenByFog } from '../world/vision.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { type BurnTargets, CalderaShow } from './caldera-show.ts';
-import { finishCanyon, pulseCanyon } from './canyon-surface.ts';
-import { giantFiles } from './files.ts';
+import { finishCanyon } from './canyon-surface.ts';
+import { canyonUrl } from './files.ts';
 
 type Role = 'caldera' | 'colossus';
 const local = new T.Vector3();
@@ -61,21 +62,21 @@ function intruder(id: number): Soldier | undefined {
 function motion(mode: number): string {
   return mode === ANIM.move ? 'Walk' : mode === ANIM.attack ? 'Attack' : 'Idle';
 }
-class Giant {
+export class FieldRig {
   readonly mixer: T.AnimationMixer;
   readonly actions = new Map<string, T.AnimationAction>();
   readonly show?: CalderaShow;
   private active?: T.AnimationAction;
   private lastTime = 0;
   readonly root: T.Group;
-  constructor(root: T.Group, clips: T.AnimationClip[], role: Role) {
+  constructor(root: T.Group, clips: T.AnimationClip[], scale: number, boss = false) {
     this.root = root;
     this.mixer = new T.AnimationMixer(root);
     for (const clip of clips) this.actions.set(clip.name, this.mixer.clipAction(clip));
-    root.scale.setScalar(role === CALDERA ? MOUNTAIN_LORD.sc : MAGMA_ELITE.sc);
+    root.scale.setScalar(scale);
     root.visible = false;
     scene.add(root);
-    if (role === CALDERA) {
+    if (boss) {
       this.show = new CalderaShow();
       this.show.attach(root);
     }
@@ -102,19 +103,19 @@ class Giant {
     this.show?.update(phase, length, t, burning);
   }
 }
-let lord: Giant | undefined;
-let elite: Giant | undefined;
-async function load(files: ReturnType<typeof modelLoader>, role: Role): Promise<Giant> {
+let lord: FieldRig | undefined;
+let elite: FieldRig | undefined;
+async function load(files: ReturnType<typeof modelLoader>, role: Role): Promise<FieldRig> {
   const key = role === CALDERA ? role : 'magma-colossus';
-  const { scene: root, animations } = await files.load(giantFiles[key]);
+  const { scene: root, animations } = await files.load(canyonUrl(key));
   padRig(root);
   finishCanyon(root, key);
   registerPortrait(role, root, animations);
-  return new Giant(root, animations, role);
+  return new FieldRig(root, animations, role === CALDERA ? MOUNTAIN_LORD.sc : MAGMA_ELITE.sc, role === CALDERA);
 }
-/** Other maps never need these meshes, textures or shaders. Reuse the pool's results across canyon restarts. */
+/** A custom base can be founded later, after initial shader warmup. */
 export function needsGuardians(): boolean {
-  return !!G.furnace && !lord && !NO_DRAW && import.meta.env.MODE !== 'model-lab';
+  return !!LAYER.doc?.camps.some((c) => c.id === CALDERA) && !lord && !NO_DRAW && import.meta.env.MODE !== 'model-lab';
 }
 export async function loadGuardians(): Promise<void> {
   const files = modelLoader(async () => renderer, menuTurn);
@@ -131,7 +132,6 @@ export function drawGuardian(a: number): void {
   lord.show?.rest(G.time - lag);
   const c = G.furnace;
   if (!c) return;
-  pulseCanyon(G.time - lag);
   if (!G.camps[c.camp].left) return;
   const i = zRowOf(c.wild, -1);
   if (i < 0 || zHiddenByFog(i)) return;

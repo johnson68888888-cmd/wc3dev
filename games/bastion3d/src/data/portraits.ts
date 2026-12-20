@@ -27,6 +27,13 @@ export const PORTRAITS = {
   blademaster: [0.64, 0.002, -0.41, 0.022, 3.1, 0x65d5ff],
   lichking: [1.025, -0.016, 0.32, 0.015, 3.5, 0x50caff],
   caldera: [0.39, 0.05, -0.24, 0.04, 3.9, 0xff6f28],
+  'hammer-guard': [0.42, 0.04, 0.26, 0.06, 3.7, 0xffb76b],
+  'dwarf-gunner': [0.45, 0.02, -0.24, 0.05, 3.8, 0xffda82],
+  'dwarf-mortar': [0.43, 0.04, 0.24, 0.04, 3.8, 0xffbf71],
+  wolf: [0.52, 0, -0.5, 0.07, 3.9, 0xbce4ff],
+  bear: [0.49, 0, -0.52, 0.1, 3.9, 0xffc67f],
+  ogre: [0.43, 0.05, -0.24, 0.04, 3.8, 0xff9a65],
+  'stone-warden': [0.45, 0.05, 0.3, 0.07, 4, 0xb7e9ff],
   colossus: [0.43, 0.05, 0.26, 0.06, 4, 0xff933a],
   ghoul: [0.625, 0.018, -0.21, -0.1, 3.7, 0x85eebe],
   mortar: [0.7, 0.015, 0.34, 0.07, 3.5, 0xffac56],
@@ -49,6 +56,9 @@ export const PORTRAITS = {
   leader: [1.05, 0.012, 0.3, -0.02, 3.6, 0xc27ffd],
   father: [1.02, 0.016, -0.31, 0.015, 3.3, 0xb48afe],
   king: [0.8, 0.095, -0.12, -0.54, 3.8, 0xff7145],
-} as const satisfies Record<UnitKey | (typeof CROWD_LOOKS)[number][number] | 'father' | 'king', Frame>;
+} as const satisfies Record<
+  import('./frontier.ts').Wildlife | UnitKey | (typeof CROWD_LOOKS)[number][number] | 'father' | 'king',
+  Frame
+>;
 
 export type PortraitKey = keyof typeof PORTRAITS;

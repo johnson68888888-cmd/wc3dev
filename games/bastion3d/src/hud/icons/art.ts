@@ -1,6 +1,7 @@
 // Painterly WebP sprite-atlas map for portraits (allies, monsters, buildings), items, stones, statuses, skills & stats.
 
 import forgeHd from '../../assets/icons/2x/forge.webp';
+import frontierHd from '../../assets/icons/2x/frontier.webp';
 import heirloomsHd from '../../assets/icons/2x/heirlooms.webp';
 import iconsCombatHd from '../../assets/icons/2x/icons-combat.webp';
 import iconsLichHd from '../../assets/icons/2x/icons-lich.webp';
@@ -23,6 +24,7 @@ import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
 import talentsHd from '../../assets/icons/2x/talents.webp';
 import wardHd from '../../assets/icons/2x/ward.webp';
 import forge from '../../assets/icons/forge.webp';
+import frontier from '../../assets/icons/frontier.webp';
 import heirlooms from '../../assets/icons/heirlooms.webp';
 import iconsCombat from '../../assets/icons/icons-combat.webp';
 import iconsLich from '../../assets/icons/icons-lich.webp';
@@ -186,6 +188,12 @@ const ART: Readonly<Record<string, ArtTile>> = {
       .map((k) => `study:${k}`),
   ),
   ...UNITS,
+  ...grid(
+    [frontier, frontierHd],
+    7,
+    1,
+    'hammer-guard dwarf-gunner dwarf-mortar wolf bear ogre stone-warden'.split(' '),
+  ),
   ...grid([pact, pactHd], 2, 1, ['caldera', 'colossus']),
   zombie: UNITS['foe:walker'],
   ...BUILDINGS,
@@ -255,40 +263,14 @@ const ART: Readonly<Record<string, ArtTile>> = {
     'leg:rime',
     'leg:glacier',
   ]),
-  ...grid([talents, talentsHd], 8, 4, [
-    'talent:坚韧',
-    'talent:远射',
-    'talent:贯穿',
-    'talent:余烬',
-    'talent:广域',
-    'talent:速射',
-    'talent:沉着',
-    'talent:致命',
-    'talent:铁壁',
-    'talent:重铠',
-    'talent:余震',
-    'talent:裂甲',
-    'talent:匠心',
-    'talent:迅击',
-    'talent:坚守',
-    'talent:重锤',
-    'talent:疾影',
-    'talent:血战',
-    'talent:连斩',
-    'talent:剑气',
-    'talent:嗜血',
-    'talent:无双',
-    'talent:残影',
-    'talent:剑神',
-    'talent:冰甲',
-    'talent:死灵潮',
-    'talent:极寒',
-    'talent:噬魂',
-    'talent:凋零',
-    'talent:符文速',
-    'talent:永冬',
-    'talent:冰龙王',
-  ]),
+  ...grid(
+    [talents, talentsHd],
+    8,
+    4,
+    '坚韧 远射 贯穿 余烬 广域 速射 沉着 致命 铁壁 重铠 余震 裂甲 匠心 迅击 坚守 重锤 疾影 血战 连斩 剑气 嗜血 无双 残影 剑神 冰甲 死灵潮 极寒 噬魂 凋零 符文速 永冬 冰龙王'
+      .split(' ')
+      .map((k) => `talent:${k}`),
+  ),
 };
 /** Returns the painterly WebP atlas tile for `name`, or undefined for pure vector UI icons. */
 export function artOf(name: string): ArtTile | undefined {

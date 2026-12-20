@@ -1,6 +1,7 @@
 // Landmarks of a map (data/map-layer.ts MAP_SITE): capture and loss, mine / lumber income, tower bolts,
 // shrine and sanctum healing, trap rockfalls, treasure caches. No three / DOM.
 import { MAP_SITE, type SiteKind, ZONE } from '../data/map-layer.ts';
+import { grantJewel } from '../gear/jewels.ts';
 import { lootRoll } from '../gear/loot.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
@@ -157,6 +158,18 @@ export function siteStep(dt: number): void {
   if (check && sc.zones) sanctums(span);
 }
 
+// A lost vein keeps its cooldown, so repeated captures cannot mint a second reward.
+function mineYield(k: number): void {
+  const mine = LAYER.doc?.sites[k].appearance;
+  if (mine === 'iron-mine') {
+    G.mats.scrap += 2;
+    G.scn.cd[k] = 30;
+  } else if (mine === 'gem-mine') {
+    grantJewel();
+    G.scn.cd[k] = 60;
+  }
+}
+
 /** Landmark k's periodic check: a treasure opens, the rest are captured or lost, then a held trap or shrine acts. */
 function siteCheck(k: number, kind: SiteKind, span: number): void {
   const sc = G.scn;
@@ -167,6 +180,7 @@ function siteCheck(k: number, kind: SiteKind, span: number): void {
   capture(k, span);
   if (!sc.own[k]) return;
   const p = LAYER.sites[k];
+  if (kind === 'mine' && sc.cd[k] === 0) mineYield(k);
   if (kind === 'trap' && sc.cd[k] <= 0) rockfall(k);
   if (kind === 'shrine') healNear(p.x, p.z, MAP_SITE.shrine.r, MAP_SITE.shrine.heal, span);
 }

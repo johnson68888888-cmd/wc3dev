@@ -13,6 +13,7 @@ import {
 } from '@wc3dev/rts/sim';
 import { BLD } from '../buildings/buildings.ts';
 import { SOLDIER } from '../data/units.ts';
+import { gateAt, travelGate } from '../scenario/gates.ts';
 import { siteApproach } from '../scenario/site-approach.ts';
 import { isAlly } from '../sim/faction.ts';
 import { G, soldierSpd } from '../sim/game-state.ts';
@@ -21,7 +22,6 @@ import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock } from '../world/grid.ts
 import { formationSlots } from './formation-slots.ts';
 import { type Soldier, TASK, uGo, uPath } from './units.ts';
 
-// module constants for the per-soldier step (docs/rules/performance.md)
 const { post: POST, fight: FIGHT, back: BACK, flee: FLEE, rest: REST } = TASK;
 
 /** Stop or hold position: stand where they are, drop the path, the target and the queue. */
@@ -117,6 +117,7 @@ function rest(s: Soldier, dt: number): void {
 
 /** s walked its path to the end: back at its post, at its refuge (rests), or at its order point. */
 export function uArrived(s: Soldier): void {
+  if (s.task === POST && s.order.kind === 'move' && s.order.target >= 0) travelGate(s);
   if (s.task === FLEE) s.task = REST;
   else if (s.task !== BACK && orderArrived(s.order)) uGo(s);
   else uSettle(s);
@@ -195,17 +196,12 @@ function aimAt(s: Soldier, target: number): void {
 const lastOrder = (s: Soldier): UnitOrder | null =>
   s.qn ? (s.queue[s.qn - 1] as UnitOrder) : ORDER_RULES[s.order.kind].ends ? s.order : null;
 /** Where s will stand when its queue runs out (a target order's point is unknown: where s stands now). */
-const endX = (s: Soldier): number => {
-  const o = lastOrder(s);
-  return o && Number.isFinite(o.x) ? o.x : s.x;
-};
-const endZ = (s: Soldier): number => {
-  const o = lastOrder(s);
-  return o && Number.isFinite(o.z) ? o.z : s.z;
-};
+function end(s: Soldier, axis: 'x' | 'z'): number {
+  const v = lastOrder(s)?.[axis];
+  return v !== undefined && Number.isFinite(v) ? v : s[axis];
+}
 
-/** Appends an order to s's queue; false when s has nothing that ends (it stands, holds or patrols), so the order
- *  should start now instead. A full queue drops it. */
+/** False starts the order now. A full queue drops it. */
 function enqueue(s: Soldier, kind: OrderKind, x: number, z: number, target: number): boolean {
   if (!lastOrder(s)) return false;
   if (s.qn >= s.queue.length) return true;
@@ -223,7 +219,10 @@ export function uNext(s: Soldier): void {
   const q = s.queue;
   const head = q[0] as UnitOrder;
   if (head.kind === 'target') aimAt(s, head.target);
-  else goTo(s, head.kind, head.x, head.z);
+  else {
+    goTo(s, head.kind, head.x, head.z);
+    s.order.target = head.target;
+  }
   for (let i = 1; i < s.qn; i++) q[i - 1] = q[i] as UnitOrder;
   q[s.qn - 1] = head;
   s.qn = head.kind === 'patrol' ? 0 : s.qn - 1;
@@ -242,7 +241,6 @@ export function uAttack(units: Iterable<Soldier>, target: number, queued = false
 /** Orders a group to (x, z) in a loose grid formation facing it: move, attack-move or patrol. `queued`: each soldier
  *  appends it to its queue, the formation laid out from where the group stands once the queue has run. */
 export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: number, queued = false): void {
-  // The brains send point orders one soldier at a time. A single slot has no formation offset.
   if (Array.isArray(units) && units.length === 1 && !queued && !blockedAt(x, z)) {
     const s: Soldier = units[0];
     if (s.alive) {
@@ -255,8 +253,8 @@ export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: 
   if (!list.length) return;
   const n = list.length;
   const sp = SOLDIER.formation;
-  const fx = (s: Soldier): number => (queued ? endX(s) : s.x);
-  const fz = (s: Soldier): number => (queued ? endZ(s) : s.z);
+  const fx = (s: Soldier): number => (queued ? end(s, 'x') : s.x);
+  const fz = (s: Soldier): number => (queued ? end(s, 'z') : s.z);
   let mx = 0;
   let mz = 0;
   for (const s of list) {
@@ -275,13 +273,15 @@ export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: 
     n,
     list.map((s) => s.def.melee === true),
   );
+  const gate = kind === 'move' ? gateAt(x, z) : -1;
   const leaders: GroupPath[] | undefined = n > 1 ? [] : undefined;
   for (const [i, s] of list.entries()) {
     const ox = slots[i].col * sp;
     const oz = -slots[i].row * sp;
     const [tx, tz] = freeGoal(x + ox * ca + oz * sa, z - ox * sa + oz * ca, x, z, s, queued);
-    if (queued && enqueue(s, kind, tx, tz, -1)) continue;
+    if (queued && enqueue(s, kind, tx, tz, gate)) continue;
     goTo(s, kind, tx, tz, leaders);
+    s.order.target = gate;
     s.qn = 0;
   }
 }
@@ -291,7 +291,7 @@ function freeGoal(tx: number, tz: number, fx: number, fz: number, s: Soldier, qu
   if (!blockedAt(tx, tz)) return [tx, tz];
   const c = cellIdx(tx, tz);
   if (gBlock[c] === CELL.site) {
-    const j = siteApproach(c, queued ? endX(s) : s.x, queued ? endZ(s) : s.z, s.f);
+    const j = siteApproach(c, queued ? end(s, 'x') : s.x, queued ? end(s, 'z') : s.z, s.f);
     if (j >= 0) return [cellX(j), cellZ(j)];
   }
   const f = c >= 0 ? nearestFree(c) : -1;

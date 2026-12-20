@@ -70,3 +70,24 @@ export const freshSiege = (): SiegeState => ({
   bought: 0,
   boughtWave: -1,
 });
+
+export const SHIELD_GUARD = {
+  name: '盾卫',
+  atkType: 'normal',
+  armorType: 'heavy',
+  gold: 70,
+  wood: 20,
+  pop: 1,
+  hp: 360,
+  range: 1.5,
+  sight: 12,
+  dmg: 12,
+  rate: 1.1,
+  spd: 3.4,
+  bt: 9,
+  tint: [1, 1, 1],
+  sc: 1.1,
+  melee: true,
+  taunt: 6,
+  armor: 4,
+} as const;

@@ -4,6 +4,7 @@
 import { angDiff, hypot, lerpAngle, rearm } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
+import { isMortar } from '../data/frontier.ts';
 import { MORTAR } from '../data/siege.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -54,7 +55,7 @@ export function focusBuilding(s: Soldier, dt: number): boolean {
   const b = BLD[-2 - s.order.target];
   if (b?.alive && isEnemy(s.f, b.f)) {
     const d = edgeDist(b, s.x, s.z);
-    const min = s.def.key === 'mortar' ? MORTAR.min : 0;
+    const min = isMortar(s.def.key) ? MORTAR.min : 0;
     const reach = soldierRange(s) + (s.def.melee ? SOLDIER.rad : 0);
     if (d >= min && d <= reach && clearLine(s.x, s.z, b.x, b.z, b.id)) {
       s.path = null;
@@ -78,7 +79,7 @@ export function bldAttackStep(s: Soldier, dt: number, acq: number): boolean {
   const rule = ORDER_RULES[s.order.kind];
   if (!rule.acquire || uHeading(s) || (s.def.hero && G.hero.st.bladestorm > 0)) return false;
   const reach = soldierRange(s) + (s.def.melee ? SOLDIER.rad : 0);
-  const id = foeBld(s.x, s.z, rule.walk ? Math.max(acq, reach) : reach, s.f, s.def.key === 'mortar', s.ai);
+  const id = foeBld(s.x, s.z, rule.walk ? Math.max(acq, reach) : reach, s.f, isMortar(s.def.key), s.ai);
   if (id < 0) return false;
   const b = BLD[id] as Building;
   const clear = s.def.melee || clearLine(s.x, s.z, b.x, b.z, b.id);

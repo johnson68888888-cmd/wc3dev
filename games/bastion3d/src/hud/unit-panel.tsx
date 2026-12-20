@@ -8,6 +8,7 @@ import { CALDERA, MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
 import { foeModel } from '../data/crowd-variants.ts';
 import { FATHER } from '../data/father.ts';
+import { fieldModel, wildKind } from '../data/frontier.ts';
 import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { WITCH } from '../data/siege.ts';
@@ -239,6 +240,8 @@ export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Elemen
 }
 /** Name of zombie i: a champion, an elite, a camp's leader or guard, or just its type. */
 function zombieName(i: number): string {
+  const wild = wildKind(Z.rank[i]);
+  if (wild) return fieldModel(wild).name;
   const t = ZT[Z.type[i]].name;
   const r = Z.rank[i];
   if (r === ZRANK.caldera) return MOUNTAIN_LORD.name;
@@ -259,12 +262,13 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const i = selZombieRow(r);
   if (i < 0) return null;
   const boss = Z.rank[i] === ZRANK.caldera;
-  const model = foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
+  const wild = wildKind(Z.rank[i]);
+  const model = wild ?? foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
   return (
     <SelCard
-      icon={boss ? CALDERA : `foe:${model}`}
+      icon={boss ? CALDERA : (wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`)}
       model={boss ? CALDERA : model}
-      kind={boss ? '世界首领' : undefined}
+      kind={boss ? '世界首领' : wild ? '中立野怪' : undefined}
       foe
       name={zombieName(i)}
       main={

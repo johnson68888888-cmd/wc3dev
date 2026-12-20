@@ -5,7 +5,8 @@ import { widePaths } from '@wc3dev/kernels';
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { WAVE_DEF } from '../data/game.ts';
 import { FOREST, WIDE } from '../data/map.ts';
-import { CAMP, cellIdx, cellX, cellZ, dropTrees, gBlock, gWide, HALF, N } from './grid.ts';
+import { LAYER, siteBody } from '../scenario/layer-gen.ts';
+import { CAMP, CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gWide, HALF, N } from './grid.ts';
 
 /** Map side k's wave spawn band (waves.ts) holds cell c. */
 export function inSideBand(k: number, c: number): boolean {
@@ -22,7 +23,14 @@ export function inSideBand(k: number, c: number): boolean {
  *  3 × 3 block) back to the wide ground. */
 export function openWidePaths(): void {
   const e = WAVE_DEF.edge;
-  const felled = widePaths(N, gBlock, gWide, {
+  // The path kernel treats cliffs and water as permanent blockers. Give it the actual
+  // footprint before joining clearings, without baking owners or opened caches into terrain.
+  const terrain = LAYER.fixed ? gBlock.slice() : gBlock;
+  if (LAYER.fixed) {
+    for (let k = 0; k < LAYER.fixed; k++) siteBody(k, true, terrain);
+    for (let c = 0; c < terrain.length; c++) if (terrain[c] === CELL.site) terrain[c] = CELL.cliff;
+  }
+  const felled = widePaths(N, terrain, gWide, {
     camp: cellIdx(CAMP.x, CAMP.z),
     half: HALF,
     band: [e.inner, e.outer, e.side],

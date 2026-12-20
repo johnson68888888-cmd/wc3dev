@@ -2,7 +2,9 @@
 // wave sides and data-only triggers), plus the numbers of each landmark and zone kind. Pure data: the sim reads it
 // (scenario/), it never runs code from a map. Anchors are [u, v] in -1..1 of the map's half-size (x = u·HALF,
 // z = v·HALF; -v is north); generation snaps each to the nearest open ground (scenario/layer-gen.ts).
+
 import type { FxRecipe } from './event-fx.ts';
+import type { FrontierSite, Wildlife } from './frontier.ts';
 import type { LootSourceKey } from './loot.ts';
 
 /** [u, v]: -1..1 across the map, x then z. */
@@ -17,7 +19,7 @@ interface SiteDoc {
   readonly id: string;
   readonly kind: SiteKind;
   /** The visual variant is independent of capture, healing and rewards. */
-  readonly appearance?: 'campfire' | 'wreck';
+  readonly appearance?: 'campfire' | 'wreck' | FrontierSite;
   readonly at: Anchor;
   /** shown name (default: the kind's name) */
   readonly name?: string;
@@ -29,6 +31,7 @@ interface SiteDoc {
   readonly rolls?: number;
 }
 interface CampDoc {
+  readonly wild?: Wildlife;
   readonly id?: string;
   readonly at: Anchor;
   /** CAMPS.tiers index: 0 游荡者营地, 1 腐尸巢穴, 2 尸巫祭坛 */
@@ -134,6 +137,11 @@ export const SITE_BODY = {
   cache: [1, 1],
   campfire: [0, 0],
   wreck: [2, 1],
+  'iron-mine': [2, 2],
+  'gem-mine': [2, 2],
+  'mercenary-hall': [3, 2],
+  'lost-fort': [3, 3],
+  gate: [2, 1],
 } as const satisfies Record<SiteKind | NonNullable<SiteDoc['appearance']>, readonly [number, number] | null>;
 
 /** Random maps choose from existing objectives, once the actual base and camps are known. */

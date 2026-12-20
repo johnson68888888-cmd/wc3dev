@@ -61,7 +61,7 @@ test('a phase once reached holds when its earlier goals are open again (razed or
 });
 
 test('early fire on the plateau interrupts but does not cancel the three mill opening', () => {
-  newGame(1, 1, { ...LOBBY_DEFAULT_MAP, seed: 1 });
+  newGame(1, 1, { ...LOBBY_DEFAULT_MAP, seed: 7 });
   const [x, z] = findRecommendedBase();
   expect(command({ t: 'foundBase', x, z })).toBe('');
   expect(command({ t: 'deputy', level: 4, style: 'balanced' })).toBe('');

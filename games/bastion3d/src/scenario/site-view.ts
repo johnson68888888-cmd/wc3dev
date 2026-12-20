@@ -4,8 +4,10 @@ import { ModelInstances, type ModelSlot, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { modelParts, modelTop } from '../buildings/building-models.ts';
 import { cartTravel } from '../buildings/work-state.ts';
+import { fieldBuilding } from '../caldera/field-view.ts';
 import { BEACON_FIRE, CAMPFIRE } from '../data/building-flow.ts';
 import { LANDMARK_FINISH } from '../data/building-study.ts';
+import { type FrontierSite, frontierSite } from '../data/frontier.ts';
 import { MAP_LOOK, MAP_SITE, type MapLayer } from '../data/map-layer.ts';
 import { CAMP_LOOK } from '../data/view.ts';
 import { addFlame, type Flame, removeFlame } from '../fire/flames.ts';
@@ -37,7 +39,10 @@ scene.add(root);
 interface Shown {
   collected?: boolean;
   flame?: Flame;
-  slot: ModelSlot;
+  slot?: ModelSlot;
+  vortex?: THREE.Object3D;
+  cart?: THREE.Object3D;
+  field?: THREE.Group;
   label: SiteLabel;
   top: number;
   cache: boolean;
@@ -47,9 +52,28 @@ let shown: Shown[] = [];
 let builtVer = -1;
 let builtDoc: MapLayer | null = null;
 
+function fireMount(d: MapLayer['sites'][number]) {
+  return d.appearance === 'campfire' ? CAMPFIRE : d.kind === 'beacon' ? BEACON_FIRE : undefined;
+}
 function appearance(d: MapLayer['sites'][number]) {
   if (d.appearance === 'campfire') return 'brazier';
   return d.appearance ?? (d.kind === 'tower' ? 'ruin' : d.kind);
+}
+function addField(k: number, type: FrontierSite, y: number): void {
+  const p = LAYER.sites[k];
+  const field = fieldBuilding(type, p.x, y, p.z);
+  const label = new SiteLabel(siteName(k));
+  const top =
+    new THREE.Box3().setFromObject(field).max.y + (type === 'mercenary-hall' || type === 'lost-fort' ? 1.15 : 0.45);
+  root.add(label, field);
+  shown.push({
+    label,
+    top,
+    cache: false,
+    field,
+    vortex: field.getObjectByName('Vortex'),
+    cart: field.getObjectByName('cart'),
+  });
 }
 /** Drops the old landmarks and places the current map's. */
 function rebuild(): void {
@@ -58,7 +82,7 @@ function rebuild(): void {
   for (const s of shown) {
     if (s.flame) removeFlame(s.flame);
     if (s.wagon) models.remove(s.wagon.slot);
-    models.remove(s.slot);
+    if (s.slot) models.remove(s.slot);
     s.label.geometry.dispose();
   }
   clearGroundProps(models);
@@ -68,7 +92,11 @@ function rebuild(): void {
   doc?.sites.forEach((d, k) => {
     const p = LAYER.sites[k];
     const y = groundY(p.x, p.z);
-    const fire = d.appearance === 'campfire';
+    const type = frontierSite(d);
+    if (type) {
+      addField(k, type, y);
+      return;
+    }
     const key = appearance(d);
     const slot = models.add(key);
     const pose = new THREE.Matrix4().setPosition(p.x, y, p.z);
@@ -77,7 +105,7 @@ function rebuild(): void {
     const label = new SiteLabel(siteName(k));
     label.position.set(p.x, y, p.z);
     root.add(label);
-    const mount = fire ? CAMPFIRE : d.kind === 'beacon' ? BEACON_FIRE : undefined;
+    const mount = fireMount(d);
     const flame = mount ? addFlame(root, p.x, y + mount.height, p.z, mount.size) : undefined;
     if (flame && mount) flame.spread = mount.spread;
     const top = y + Math.max(modelTop(key), mount ? mount.height + L.flame : 0);
@@ -86,8 +114,17 @@ function rebuild(): void {
   });
 }
 
+function displayField(s: Shown, k: number): void {
+  if (s.field) {
+    const point = LAYER.sites[k];
+    s.field.visible = explored(point.x, point.z);
+    if (s.vortex) s.vortex.rotation.z = G.time * 0.48;
+    if (s.cart) s.cart.position.z = 5.32 + cartTravel(!!G.scn.own[k], G.ecoT) * 0.45;
+  }
+}
 function paint(s: Shown, k: number): void {
-  if (s.cache && !!G.scn.own[k] !== !!s.collected) {
+  displayField(s, k);
+  if (s.cache && s.slot && !!G.scn.own[k] !== !!s.collected) {
     s.collected = !!G.scn.own[k];
     const p = LAYER.sites[k];
     const pose = new THREE.Matrix4().setPosition(p.x, groundY(p.x, p.z), p.z);

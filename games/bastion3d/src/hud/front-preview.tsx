@@ -85,6 +85,7 @@ export function BattleGallery(): JSX.Element {
           <canvas width={360} height={360} />
           <CardPins f={FRONTS[p.map.seed]} />
           <b>{p.name}</b>
+          {FRONTS[p.map.seed].size === 'vast' && <small>全中立</small>}
         </button>
       ))}
     </fieldset>

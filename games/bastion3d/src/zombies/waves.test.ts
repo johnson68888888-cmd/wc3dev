@@ -190,7 +190,7 @@ test('dormant spawn: pinned zombie count and state hash (default map, large map)
   newGame(1);
   expect([Z.n, G.camps.length, stateHash()]).toEqual([632, 7, '68e1db25']);
   newGame(1, 1, { ...DEFAULT_MAP, size: 'large' });
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([1464, 17, 'ebe7e92f']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([1405, 19, 'dcf21e8d']);
   let best = Number.POSITIVE_INFINITY;
   for (let k = 0; k < 5; k++) {
     zClear();

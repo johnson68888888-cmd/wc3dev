@@ -93,8 +93,16 @@ export function finishCanyon(root: T.Group, key: string): T.Mesh | undefined {
     if (o instanceof T.SkinnedMesh) o.frustumCulled = false;
     if (emissive && o.material instanceof T.MeshStandardMaterial) o.material = lightMask(o.material, key);
   });
+  if (key === 'rails') {
+    const extension = root.clone();
+    extension.rotation.set(0, 0, 0);
+    extension.scale.setScalar(1);
+    extension.position.set(-0.975, 0, 0);
+    root.add(extension);
+  }
   if (key !== 'gate') return;
   const disk = vortex();
+  disk.name = 'Vortex';
   root.add(disk);
   return disk;
 }

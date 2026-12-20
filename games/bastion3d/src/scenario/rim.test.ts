@@ -1,5 +1,6 @@
 // Ground reachability, spacing, reproducibility and ownership on seeded random maps.
 import { expect, test } from 'vitest';
+import { OUTPOSTS, WILDLIFE } from '../data/frontier.ts';
 import { DEFAULT_MAP, MAP_SIZES, type MapSize, type MapSpec } from '../data/map.ts';
 import { MAP_SITE, RIM as R } from '../data/map-layer.ts';
 import { runSim } from '../dev/test-fixtures.ts';
@@ -34,21 +35,37 @@ test('placing landmarks consumes no simulation draws and changes no terrain or o
 function found(map: MapSpec): void {
   newGame(1, 3, map);
   if (G.founded) return;
-  expect(LAYER.doc).toBeNull();
+  expect(LAYER.sites).toHaveLength(LAYER.fixed);
   const [x, z] = findRecommendedBase();
   expect(command({ t: 'foundBase', x, z })).toBe('');
 }
 function check(map: MapSpec): void {
   const why = JSON.stringify(map);
-  expect(LAYER.sites, why).toHaveLength(R.count[map.size]);
+  expect(LAYER.sites, why).toHaveLength(LAYER.fixed + R.count[map.size]);
+  if (map.size === 'vast') {
+    const present = LAYER.doc?.sites.map((d) => d.appearance ?? d.kind);
+    expect(present, why).toEqual(expect.arrayContaining([...R.kinds, 'campfire', 'wreck', ...Object.keys(OUTPOSTS)]));
+    expect(G.furnace, why).not.toBeNull();
+    expect(
+      G.camps
+        .filter((c) => c.wild)
+        .map((c) => c.wild)
+        .sort(),
+      why,
+    ).toEqual(Object.keys(WILDLIFE).sort());
+  }
   const s = SOL[0];
-  for (const [k, p] of LAYER.sites.entries()) {
+  for (const [j, p] of LAYER.sites.slice(LAYER.fixed).entries()) {
+    const k = j + LAYER.fixed;
     const { x, z } = p;
     expect(Math.max(Math.abs(x), Math.abs(z)), why).toBeGreaterThanOrEqual(HALF * R.outer);
     expect(Math.hypot(x - G.campX, z - G.campZ), why).toBeGreaterThanOrEqual(R.walk);
     for (const c of G.camps) expect(Math.hypot(x - c.x, z - c.z), why).toBeGreaterThanOrEqual(R.campGap);
-    if (k) expect(Math.hypot(x - LAYER.sites[0].x, z - LAYER.sites[0].z), why).toBeGreaterThanOrEqual(R.apart);
-    const kind = G.scn.rim[k].kind;
+    if (j)
+      expect(Math.hypot(x - LAYER.sites[LAYER.fixed].x, z - LAYER.sites[LAYER.fixed].z), why).toBeGreaterThanOrEqual(
+        R.apart,
+      );
+    const kind = G.scn.rim[j].kind;
     expect(gBlock[cellIdx(x, z)], why).toBe(kind === 'trap' ? CELL.free : CELL.site);
     expect(gSite[cellIdx(x, z)]).toBe(k + 1);
     const end = astar(s.x, s.z, x, z, N * N)?.at(-1);
@@ -101,5 +118,5 @@ test('restart and load restore the same markers and capture state', () => {
   expect(stateHash()).toBe(hash);
   expect(LAYER.sites).toEqual(sites);
   expect(LAYER.doc).toEqual(doc);
-  expect(gSite[G.scn.rim[k].cell]).toBe(k + 1);
+  expect(gSite[G.scn.rim[0].cell]).toBe(LAYER.fixed + 1);
 });

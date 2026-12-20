@@ -4,9 +4,11 @@ import type { UnitKey } from './units.ts';
 
 export const ACK = {
   mortar: { hz: 260, glide: 0.85, blips: 2, len: 0.12, wave: 'triangle', cut: 1400 },
+  'dwarf-mortar': { hz: 260, glide: 0.85, blips: 2, len: 0.12, wave: 'triangle', cut: 1400 },
   priest: { hz: 480, glide: 1.24, blips: 2, len: 0.11, wave: 'sine', cut: 2100 },
   ranger: { hz: 520, glide: 1.15, blips: 2, len: 0.09, wave: 'triangle', cut: 2400 },
   sniper: { hz: 330, glide: 0.9, blips: 2, len: 0.12, wave: 'sine', cut: 1800 },
+  'dwarf-gunner': { hz: 330, glide: 0.9, blips: 2, len: 0.12, wave: 'sine', cut: 1800 },
   hero: { hz: 260, glide: 1.2, blips: 3, len: 0.1, wave: 'sawtooth', cut: 1400 },
   iron: { hz: 140, glide: 0.8, blips: 2, len: 0.14, wave: 'square', cut: 900 },
   blademaster: { hz: 310, glide: 1.35, blips: 3, len: 0.08, wave: 'sawtooth', cut: 1900 },
@@ -15,5 +17,6 @@ export const ACK = {
   colossus: { hz: 110, glide: 0.65, blips: 2, len: 0.14, wave: 'square', cut: 540 },
   ghoul: { hz: 220, glide: 0.65, blips: 2, len: 0.07, wave: 'sawtooth', cut: 1200 },
   guardsman: { hz: 180, glide: 0.85, blips: 2, len: 0.12, wave: 'square', cut: 1100 },
+  'hammer-guard': { hz: 180, glide: 0.85, blips: 2, len: 0.12, wave: 'square', cut: 1100 },
   firebearer: { hz: 410, glide: 1.25, blips: 3, len: 0.08, wave: 'sawtooth', cut: 2000 },
 } as const satisfies Record<UnitKey, AckVoice>;

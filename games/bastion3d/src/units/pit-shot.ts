@@ -1,5 +1,6 @@
 // On a sortie, incendiary crews can deny a pit's remaining stock. A ground shot has no homing target.
 import type { Building } from '../buildings/buildings.ts';
+import { isMortar } from '../data/frontier.ts';
 import { MORTAR, OUTPOST } from '../data/siege.ts';
 import { ZOMBIE, ZTYPE } from '../data/zombies.ts';
 import { cellIdx, gFire } from '../world/grid.ts';
@@ -13,8 +14,8 @@ import type { Soldier } from './units.ts';
 
 export function pitBody(s: Soldier, pit: Building): number {
   if (!s.ai || pit.def.key !== 'pit' || s.cd > 0) return -1;
-  if (s.def.key !== 'firebearer' && s.def.key !== 'mortar') return -1;
-  const min = s.def.key === 'mortar' ? MORTAR.min : 0;
+  if (s.def.key !== 'firebearer' && !isMortar(s.def.key)) return -1;
+  const min = isMortar(s.def.key) ? MORTAR.min : 0;
   let best = -1;
   let radius = OUTPOST.aura ** 2;
   const range = soldierRange(s) ** 2;

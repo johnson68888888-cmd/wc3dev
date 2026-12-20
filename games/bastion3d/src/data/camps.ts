@@ -1,4 +1,5 @@
 // Neutral camps: guarded clearings out on the map where the hero earns xp, gold and items. Balance changes go here.
+import { fieldModel, type Wildlife } from './frontier.ts';
 import { ZTYPE } from './zombies.ts';
 
 /** Zombie type id (data/zombies.ts ZTYPE). */
@@ -87,3 +88,8 @@ export const CAMPS = {
   tiers: readonly CampTier[];
   [k: string]: unknown;
 };
+
+export function campTitle(c?: { wild?: Wildlife; tier: number }): string {
+  if (c?.wild) return c.wild === 'wolf' ? '狼群' : fieldModel(c.wild).name;
+  return CAMPS.tiers[c?.tier ?? 0].name;
+}

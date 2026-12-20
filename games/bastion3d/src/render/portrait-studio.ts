@@ -33,7 +33,7 @@ export function registerPortrait(key: PortraitKey, source: T.Object3D, clips: T.
   padRig(model);
   const mixer = new T.AnimationMixer(model);
   const idle = T.AnimationClip.findByName(clips, 'Idle');
-  const head = model.getObjectByName('head') ?? model.getObjectByName('Head');
+  const head = model.getObjectByName('head') ?? model.getObjectByName('Head') ?? model.getObjectByName('tripoHead_0');
   if (!idle || !head) throw new Error(`Missing portrait rig: ${key}`);
   model.traverse((obj) => {
     if (!(obj instanceof T.SkinnedMesh)) return;

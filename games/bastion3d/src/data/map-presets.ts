@@ -95,9 +95,9 @@ export const MAP_PRESETS: readonly MapPreset[] = [
   {
     id: 'endless_plains',
     name: '无尽原野',
-    tag: '自由建城',
-    desc: '零悬崖阻隔的开阔湖畔大平原，随心圈地规划对称钢铁城邦，畅享纯粹大兵团火力对决。',
-    map: spec({ seed: 11808, relief: 'flat', water: 'lakes' }),
+    tag: '全面地图',
+    desc: '512 米湖畔平原，探索全部中立地标、雇佣兵营、野怪和世界首领。',
+    map: spec({ seed: 11808, size: 'vast', relief: 'flat', water: 'lakes' }),
     layer: ENDLESS_PLAINS,
   },
 ];

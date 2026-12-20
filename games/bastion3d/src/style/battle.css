@@ -80,6 +80,14 @@
 .battle-gallery button[aria-pressed="true"] {
   border: 2px solid var(--trim);
 }
+.battle-gallery small {
+  position: absolute;
+  inset: 0 auto auto 0;
+  padding: 2px 5px;
+  background: var(--well);
+  color: var(--gold);
+  font: 700 13px var(--f-title);
+}
 .battle-gallery b {
   position: absolute;
   inset: auto 0 0;

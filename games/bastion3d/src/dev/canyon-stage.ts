@@ -2,6 +2,7 @@
 import * as T from 'three/webgpu';
 import { CalderaShow } from '../caldera/caldera-show.ts';
 import { finishCanyon, pulseCanyon } from '../caldera/canyon-surface.ts';
+import { canyonFile } from '../caldera/files.ts';
 import { CALDERA, isSpell, type Spell } from '../data/caldera.ts';
 import { circuit, LAP } from '../data/canyon-drill.ts';
 import { CANYON_MODELS, type CanyonModel, STRIKE_PHASE } from '../data/canyon-lab.ts';
@@ -12,7 +13,6 @@ import { SiteLabel } from '../scenario/site-label.ts';
 import { groundY } from '../world/heights.ts';
 import { CalderaDrill } from './caldera-drill.ts';
 import { CalderaGuests } from './caldera-guests.ts';
-import { canyonFile } from './canyon-files.ts';
 import { Practice } from './canyon-hit.ts';
 
 export type Motion = 'Idle' | 'Walk' | 'Attack' | 'Spar' | 'Aura' | Spell;
@@ -34,14 +34,6 @@ async function mount(item: CanyonModel): Promise<Stand> {
   root.scale.setScalar(item.scale);
   root.rotation.y = item.yaw ?? ('actor' in item ? 0 : -Math.PI / 2);
   const gate = finishCanyon(root, item.model);
-  // Bridge the gap between the standalone rail section and the mine's built-in rails.
-  if (item.model === 'rails') {
-    const extension = root.clone();
-    extension.rotation.set(0, 0, 0);
-    extension.scale.setScalar(1);
-    extension.position.set(-0.975, 0, 0);
-    root.add(extension);
-  }
   const label = 'landmark' in item ? new SiteLabel(item.name) : undefined;
   const top = label ? new T.Box3().setFromObject(root).max.y : 0;
   return { item, root, top, owned: false, label, gate, mixer: new T.AnimationMixer(root), clips };

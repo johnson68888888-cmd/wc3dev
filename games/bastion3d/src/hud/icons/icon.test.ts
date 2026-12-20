@@ -6,6 +6,7 @@ import { GEAR_KEYS } from '../../data/affixes.ts';
 import { BDEF } from '../../data/buildings.ts';
 import { ARMOR_TYPES, ATTACK_TYPES } from '../../data/damage.ts';
 import { JEWEL_KEYS } from '../../data/forge.ts';
+import { isHire, WILDLIFE } from '../../data/frontier.ts';
 import { HEROES } from '../../data/hero.ts';
 import { SHOP_ORDER } from '../../data/items.ts';
 import { LEGEND_KEYS } from '../../data/legend.ts';
@@ -66,7 +67,9 @@ function render(p: IconProps): VNode[] {
 }
 
 it('maps every live model to its own static bust in both portrait sheets', () => {
-  const tiles = Object.keys(PORTRAITS).map((model) => artOf(Object.hasOwn(UDEF, model) ? model : `foe:${model}`));
+  const tiles = Object.keys(PORTRAITS).map((model) =>
+    artOf(Object.hasOwn(UDEF, model) || Object.hasOwn(WILDLIFE, model) ? model : `foe:${model}`),
+  );
   for (const res of ['sheet', 'hd'] as const) {
     const base = artOf('ranger')?.[res];
     const siege = artOf('totem')?.[res];
@@ -75,11 +78,13 @@ it('maps every live model to its own static bust in both portrait sheets', () =>
     expect(siege).not.toBe(base);
     Object.keys(PORTRAITS).forEach((model, i) => {
       const sheet =
-        model === 'caldera' || model === 'colossus'
-          ? artOf('caldera')?.[res]
-          : model === 'witch' || model === 'mortar'
-            ? siege
-            : base;
+        isHire(model) || Object.hasOwn(WILDLIFE, model)
+          ? artOf('hammer-guard')?.[res]
+          : model === 'caldera' || model === 'colossus'
+            ? artOf('caldera')?.[res]
+            : model === 'witch' || model === 'mortar'
+              ? siege
+              : base;
       expect(tiles[i]?.[res]).toBe(sheet);
     });
     expect(new Set(tiles.map((t) => `${t?.[res]}/${t?.row}/${t?.col}`)).size).toBe(tiles.length);

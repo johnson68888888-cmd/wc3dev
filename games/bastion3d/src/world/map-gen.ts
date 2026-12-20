@@ -95,7 +95,7 @@ export function genMap(m: MapSpec): void {
   cornerHeights();
   genForests(keep);
   openPockets();
-  openWidePaths();
   layerGen();
+  openWidePaths();
   LAYOUT.mapVer++;
 }

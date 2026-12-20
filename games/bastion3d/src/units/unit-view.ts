@@ -8,8 +8,10 @@ import { wyrmRender } from '../boss/wyrm-view.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { garrisonRender } from '../buildings/garrison-view.ts';
 import { rallyFlags } from '../buildings/rally-view.ts';
+import { drawHire } from '../caldera/field-view.ts';
 import { drawGiant } from '../caldera/view.ts';
 import { isGiant } from '../data/caldera.ts';
+import { isHire } from '../data/frontier.ts';
 import type { CrowdKey } from '../data/hero-glb.ts';
 import { GLB_HEROES } from '../data/hero-glb.ts';
 import { POSE_BLEND, SOL_FLINCH } from '../data/pose.ts';
@@ -260,6 +262,9 @@ function crowdDraw(
 function barHeight(s: Soldier): number {
   return s.def.hero ? GLB_HEROES[s.def.key as keyof typeof GLB_HEROES].perSc * s.def.sc + 0.49 : UNIT_VIEW.barY;
 }
+function showHealth(s: Soldier) {
+  return PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp);
+}
 function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean): void {
   const key = s.def.key;
   if (isGiant(key)) {
@@ -279,11 +284,11 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob);
   if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
     glbHeroDraw(key, s, x, y - sunk, z, lerpAngle(s.pyaw, s.yaw, a), frozen);
+  else if (isHire(key)) drawHire(key, s, x, y, z, a, lag, frozen);
   else crowdDraw(s, solCrowds[key], x, y - sunk, z, a, lag, recoil, frozen);
   if (!s.alive || sunk) return;
   footstep(s, x, z);
-  if (PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp))
-    hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);
+  if (showHealth(s)) hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);
   if (sel.units.has(s)) ring(x, z, 1, ringKind(s));
 }
 function deployed(s: Soldier, a: number, lag: number, frozen: boolean): void {

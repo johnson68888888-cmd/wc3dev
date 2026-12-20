@@ -4,8 +4,10 @@ import { Crowd } from '@wc3dev/figure';
 import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { drawRemains } from '../buildings/remains-view.ts';
+import { beginField, drawWild } from '../caldera/field-view.ts';
 import { drawGuardian } from '../caldera/view.ts';
 import { CROWD_LOOKS, crowdVariant } from '../data/crowd-variants.ts';
+import { wildKind } from '../data/frontier.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
@@ -73,7 +75,13 @@ export function zRender(a: number): void {
   fv.cz = camera.position.z;
   for (const c of allCrowds) c.begin();
   drawGuardian(a);
-  for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss && Z.rank[i] !== ZRANK.caldera) zDraw(i);
+  beginField(fv.lag);
+  for (let i = 0; i < Z.n; i++) {
+    if (Z.type[i] === ZTYPE.boss || Z.rank[i] === ZRANK.caldera) continue;
+    const wild = wildKind(Z.rank[i]);
+    if (wild) drawWild(wild, i, a);
+    else zDraw(i);
+  }
   if (distant.length) drawRemains(distant[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
   silk.end();

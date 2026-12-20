@@ -28,17 +28,17 @@ const fnv = (a: ArrayBufferView): number => {
 
 const SEEDS = [1, 7, 42];
 const SIZES = Object.keys(MAP_SIZES) as MapSize[];
-/** gBlock / gLevel / gHeight checksums of sea highland maps, captured before the per-line shore table. */
+/** gBlock / gLevel / gHeight checksums of sea highland maps, including the new forest clearings on large maps. */
 const SUMS: Record<string, [number, number, number]> = {
   '1-small': [4004631628, 2744414450, 3375364454],
   '1-medium': [643965585, 1218625184, 4178660613],
-  '1-large': [3658607243, 3206149513, 1277505413],
+  '1-large': [2108959665, 3206149513, 1277505413],
   '7-small': [2279086820, 1755870978, 19863773],
   '7-medium': [2333070915, 3239006921, 1204638922],
-  '7-large': [2383089987, 2104650348, 44308261],
+  '7-large': [886504068, 2104650348, 44308261],
   '42-small': [360716356, 1325076252, 1838229678],
   '42-medium': [4245996384, 1020764903, 7996241],
-  '42-large': [1922163031, 2303961639, 1408547938],
+  '42-large': [1956076599, 2303961639, 1408547938],
 };
 
 test.each(SEEDS.flatMap((seed) => SIZES.map((size) => [seed, size] as const)))(

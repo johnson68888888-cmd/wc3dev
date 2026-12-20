@@ -16,6 +16,7 @@ import {
   BUILDING_ARMOR,
   dmgMul,
 } from '../data/damage.ts';
+import { isMortar } from '../data/frontier.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
@@ -75,6 +76,12 @@ export const ORDER_NAME = {
   patrol: '巡逻',
 } as const satisfies Record<OrderKind, string>;
 
+function mortarTip(d: UnitDef): string {
+  return d.key === 'dwarf-mortar'
+    ? `雇佣兵。射程 ${MORTAR.min}–${d.range} 米，溅射半径 ${MORTAR.shot.splash} 米，落点起火。${statLine(d)}。招募 ${d.bt} 秒，占 ${d.pop} 人口。`
+    : `需要要塞。射程 ${MORTAR.min}–${d.range} 米，攻城伤害 ${d.dmg}，每 ${d.rate} 秒一发。` +
+        `溅射半径 ${MORTAR.shot.splash} 米，落点起火。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
+}
 /** Command card tooltip of each order. */
 export const ORDER_TIP = {
   move: '走到目标点，路上不还手',
@@ -95,9 +102,8 @@ function pactTip(d: UnitDef): string {
 export const trainTip = (d: UnitDef): string =>
   isGiant(d.key)
     ? pactTip(d)
-    : d.key === 'mortar'
-      ? `需要要塞。射程 ${MORTAR.min}–${d.range} 米，攻城伤害 ${d.dmg}，每 ${d.rate} 秒一发。` +
-        `溅射半径 ${MORTAR.shot.splash} 米，落点起火。训练 ${d.bt} 秒，占 ${d.pop} 人口。`
+    : isMortar(d.key)
+      ? mortarTip(d)
       : d.key === 'priest'
         ? `每 2 秒治疗 8 米内生命比例最低的己方单位 25 点，英雄减半。范围内阵亡的士兵不会尸变。训练 ${d.bt} 秒，占 ${d.pop} 人口。`
         : d.hero

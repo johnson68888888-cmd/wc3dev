@@ -21,6 +21,15 @@ import { zSpawn } from '../zombies/zombies.ts';
 import { footprint, placeBuilding } from './buildings.ts';
 import { buildCheck } from './tech.ts';
 
+function legalNest(x: number, z: number, out: { x: number; z: number }[]): boolean {
+  const near = (x: number, z: number) => (o: { x: number; z: number }) => hypot(o.x - x, o.z - z) < NESTS.campGap;
+  if (G.camps.some(near(x, z)) || LAYER.sites.some(near(x, z))) return false;
+  if (out.some((o) => hypot(o.x - x, o.z - z) < NESTS.spacing)) return false;
+  const fp = footprint(BDEF.hive, x, z);
+  if (fp.cells.some(frontReserved)) return false;
+  if (buildCheck(builderOf('nest'), BDEF.nest, fp, true, true)) return false;
+  return true;
+}
 /** Spots tried for the start nests (fixed per map, like the camps), farthest first. */
 function nestSpots(r: () => number): { x: number; z: number }[] {
   const far = HALF - NESTS.edge;
@@ -31,17 +40,15 @@ function nestSpots(r: () => number): { x: number; z: number }[] {
     const [x, z] = frontPoint(MAP, front.hive);
     out.push({ x, z });
   }
-  const near = (x: number, z: number) => (o: { x: number; z: number }) => hypot(o.x - x, o.z - z) < NESTS.campGap;
-  for (let k = 0; k < NESTS.tries && out.length < NESTS.start + 1; k++) {
-    const c = cand[Math.floor(r() * cand.length)];
+  // On a crowded front the last free clearings can be rare. Finish with an exhaustive
+  // pass without relaxing landmark spacing or crossing the protected approach.
+  const extra = LAYER.fixed ? cand.length : 0;
+  for (let k = 0; k < NESTS.tries + extra && out.length < NESTS.start + 1; k++) {
+    const c = cand[k < NESTS.tries ? Math.floor(r() * cand.length) : k - NESTS.tries];
     if (c === undefined) break;
     const x = cellX(c);
     const z = cellZ(c);
-    if (G.camps.some(near(x, z)) || LAYER.sites.some(near(x, z))) continue;
-    if (out.some((o) => hypot(o.x - x, o.z - z) < NESTS.spacing)) continue;
-    const fp = footprint(BDEF.hive, x, z);
-    if (fp.cells.some(frontReserved)) continue;
-    if (buildCheck(builderOf('nest'), BDEF.nest, fp, true, true)) continue;
+    if (!legalNest(x, z, out)) continue;
     out.push({ x, z });
   }
   if (front) return out;

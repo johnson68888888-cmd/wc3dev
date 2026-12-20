@@ -10,7 +10,7 @@ import { HELL, WAVE_DEF as W } from '../data/game.ts';
 import { RAM } from '../data/ram.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { waveTheme } from '../data/wave-themes.ts';
-import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import { fieldRank, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
@@ -165,7 +165,7 @@ export function ramRoll(type: number, wave: number, id: number, nest?: number): 
 function finalAssault(k: number): void {
   let n = 0;
   for (let i = 0; i < Z.n; i++) {
-    if (Z.state[i] !== ZSTATE.dormant || Z.rank[i] === ZRANK.caldera) continue;
+    if (Z.state[i] !== ZSTATE.dormant || fieldRank(Z.rank[i])) continue;
     Z.state[i] = ZSTATE.active;
     Z.wave[i] = k; // joins the final wave: the game is won only once these are dead too
     Z.mode[i] = ANIM.move;

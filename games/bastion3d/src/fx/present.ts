@@ -6,7 +6,7 @@ import { crackAt, groanAt } from '../audio/sound-at.ts';
 import { inHell } from '../boss/hell.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { PHASE, PHASE_NAMES } from '../data/army.ts';
-import { CAMPS } from '../data/camps.ts';
+import { CAMPS, campTitle } from '../data/camps.ts';
 import { CODEX } from '../data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from '../data/event-fx.ts';
 import { CANTICLE, HELL_FATHER } from '../data/father.ts';
@@ -233,7 +233,7 @@ ON[E.campCleared] = (x, _y, z, gold, k) => {
   play(EVENT_FX.campCleared, x, 0, z);
   if (k === G.furnace?.camp) return msg(`焚山之主已倒下！+${gold} 金币，兵营解锁熔岩巨像和焚山之主`, 'good');
   const T = CAMPS.tiers[G.camps[k]?.tier ?? 0];
-  msg(campClearedMsg(T.name, gold, G.camps[k]?.refilledAt ? 0 : T.xp), 'good');
+  msg(campClearedMsg(campTitle(G.camps[k]), gold, G.camps[k]?.refilledAt ? 0 : T.xp), 'good');
 };
 ON[E.eliteDie] = (x, _y, z, gold, e) => {
   if (e !== 2) return;
@@ -264,7 +264,7 @@ ON[E.finalAssault] = (_x, _y, _z, n) => {
 };
 ON[E.noiseWake] = (x, _y, z, _n, k) => {
   watchAt('camp', x, z);
-  alertAt(x, z, `枪声惊醒了${CAMPS.tiers[G.camps[k]?.tier ?? 0].name}的守卫！`);
+  alertAt(x, z, `枪声惊醒了${campTitle(G.camps[k])}${G.camps[k]?.wild ? '' : '的守卫'}！`);
 };
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
 export function presentEvents(): void {

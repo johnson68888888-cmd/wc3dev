@@ -1,7 +1,7 @@
 // The attack clock owns both the contact tick and the building hit.
 import { type Building, bDamage } from '../buildings/buildings.ts';
 import { FURNACE, MOUNTAIN_LORD } from '../data/caldera.ts';
-import { guardOffset, ZOMBIE, type ZombieType, ZRANK } from '../data/zombies.ts';
+import { fieldRank, guardOffset, ZOMBIE, type ZombieType, ZRANK } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { blowOn } from '../units/combat-stats.ts';
@@ -47,7 +47,7 @@ function contactTick(i: number, dt: number, T: ZombieType, rank: number): boolea
   }
   const phase = guardOffset(rank, Z.vr[i]);
   const rate = rank === ZRANK.caldera ? MOUNTAIN_LORD.rate : T.atk;
-  const contact = rank === ZRANK.caldera ? FURNACE.contact : ZOMBIE.hitAt;
+  const contact = fieldRank(rank) ? FURNACE.contact : ZOMBIE.hitAt;
   const u0 = (Z.mt[i] / rate + phase) % 1;
   Z.mt[i] += dt;
   const u1 = (Z.mt[i] / rate + phase) % 1;
@@ -55,7 +55,7 @@ function contactTick(i: number, dt: number, T: ZombieType, rank: number): boolea
 }
 
 function burstRank(rank: number): boolean {
-  return rank !== 0 && rank !== ZRANK.caldera;
+  return rank !== 0 && !fieldRank(rank);
 }
 function brakeRate(rank: number): number {
   return rank && rank !== ZRANK.bloat ? 0 : ZOMBIE.atkBrake;

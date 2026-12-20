@@ -6,6 +6,10 @@ test('choose a campaign base, preview dense forest, deploy and return to custom 
   const errors = await watchErrors(page);
   await page.setViewportSize({ width: 1366, height: 768 });
   await openGame(page, 'bastion3d', '#nodraw');
+  await page.click('[data-preset="endless_plains"]');
+  await expect(page.locator('[data-map="size:vast"]')).toHaveText('512');
+  await expect(page.locator('#map-preview')).toHaveAttribute('data-n', '512', { timeout: 60000 });
+  await expect(page.locator('.battle-preview header')).toContainText('全中立');
   await page.click('[data-preset="iron_canyon"]');
   await expect(page.locator('.map-board .front-pin.mouth')).toHaveCount(2);
   await expect(page.locator('.map-board .front-pin.lair')).toHaveCount(0);
@@ -17,7 +21,7 @@ test('choose a campaign base, preview dense forest, deploy and return to custom 
   await page.click('[data-map="weather:rain"]');
   await expect(page.locator('.map-board .front-pin.lair')).toHaveCount(1);
   await expect(page.locator('.ally-flag')).toHaveCount(1);
-  await expect(page.locator('#map-preview')).toHaveAttribute('data-n', '768', { timeout: 60000 });
+  await expect(page.locator('#map-preview')).toHaveAttribute('data-n', '512', { timeout: 60000 });
   expect(await page.locator('.battle-layout').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
   await page.click('#b-start');
   await expect(page.locator('#menu')).not.toHaveAttribute('open', '', { timeout: 120000 });

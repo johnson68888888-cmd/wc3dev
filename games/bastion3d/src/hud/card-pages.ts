@@ -143,7 +143,7 @@ function trainCmds(b: Building, n: number): CardCmd[] {
         act: 'train',
         icon: k,
         name,
-        key: isGiant(k) ? '' : trainKey(i),
+        key: i >= 6 || isGiant(k) ? '' : trainKey(i),
         tip: trainTip(d) + many,
         run,
         cost,

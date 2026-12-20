@@ -129,8 +129,8 @@ export const FRONTS: Readonly<Record<number, Front>> = {
     lanes: [lane(3, [44, 12], [36, 29]), lane(0, [89, 55], [70, 62])],
   },
   11808: {
-    tag: '四方旷野',
-    desc: '湖泊分隔四条来路，东北主巢和四个刷怪口始终固定。',
+    tag: '四向夹击',
+    desc: '湖畔四路来敌，东北主巢。推荐 512 米，探索全部中立地标、野怪和世界首领。',
     size: 'vast',
     bases: [
       [50, 55, '原心'],

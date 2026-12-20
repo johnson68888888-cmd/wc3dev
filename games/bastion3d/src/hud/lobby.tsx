@@ -64,7 +64,7 @@ export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Elem
       <div class="battle-preview">
         <header class="lcard-head">
           <h3>{activePreset?.name ?? '自定义地图'}</h3>
-          <small>{f?.tag ?? MAP_CHOICES.relief.options[m.relief]}</small>
+          <small>{m.size === 'vast' ? '全中立' : (f?.tag ?? MAP_CHOICES.relief.options[m.relief])}</small>
           <small class="lcard-sub">
             {MAP_SIZES[m.size]} × {MAP_SIZES[m.size]} 米
           </small>

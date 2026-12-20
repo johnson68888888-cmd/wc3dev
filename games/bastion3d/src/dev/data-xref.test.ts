@@ -7,6 +7,7 @@ import { AFFIX, AFFIX_KEYS, GEAR, GEAR_KEYS, SLOT_POOL } from '../data/affixes.t
 import { BUILD_GROUPS, BUILD_LIMIT } from '../data/build-tabs.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { PACT } from '../data/caldera.ts';
+import { HIRES } from '../data/frontier.ts';
 import { HERO_KINDS, HEROES, type HeroKindDef } from '../data/hero.ts';
 import { HINTS } from '../data/hints.ts';
 import { IDEF } from '../data/items.ts';
@@ -174,7 +175,7 @@ function checkHotkeys(): void {
       gap(`train key ${n} of ${d.key} is empty`, trainKey(n) !== '');
     }
   }
-  const trained = new Set([...BLDS.flatMap((d) => d.trains ?? []), ...PACT]);
+  const trained = new Set([...BLDS.flatMap((d) => d.trains ?? []), ...PACT, ...HIRES]);
   for (const k of Object.keys(UDEF))
     if (!UDEF[k as keyof typeof UDEF].summon)
       gap(`unit:${k} is trained by no building`, trained.has(k as keyof typeof UDEF));

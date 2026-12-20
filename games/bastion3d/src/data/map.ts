@@ -9,7 +9,7 @@ export const MAP_SIZES = {
   large: 256,
   huge: 320,
   giant: 384,
-  vast: 768,
+  vast: 512,
 } as const satisfies Record<string, number>;
 export const MAX_MAP_EDGE = Math.max(...Object.values(MAP_SIZES));
 export type MapSize = keyof typeof MAP_SIZES;

@@ -61,6 +61,7 @@ import { GU } from '../render/uniforms.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { offerContinue } from '../save/save-store.ts';
 import { stateHash } from '../save/state-hash.ts';
+import { LAYER } from '../scenario/layer-gen.ts';
 import { mapView } from '../scenario/site-view.ts';
 import { CMD, command } from '../sim/commands.ts';
 import { EV } from '../sim/events.ts';
@@ -184,6 +185,7 @@ function frame(rdt: number): void {
 function exposeDebug(): void {
   window.__dbg = {
     G,
+    LAYER,
     GU,
     wind,
     SESSION,

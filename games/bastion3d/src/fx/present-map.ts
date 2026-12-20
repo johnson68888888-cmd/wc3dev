@@ -1,5 +1,6 @@
 // Presentation of a hand-made map's events (scenario/): landmarks taken and lost, tower bolts, rockfalls, caches,
 // map messages, zones and the sky; the horde commander's charges and its rot spreading toward a new nest.
+import { type FrontierSite, frontierSite } from '../data/frontier.ts';
 import { MAP_FX, ZONE_SAY } from '../data/map-layer.ts';
 import { MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
 import { msg } from '../hud/state.ts';
@@ -10,6 +11,14 @@ import { G } from '../sim/game-state.ts';
 import { CAMP } from '../world/grid.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hordeChargeMsg, rotSpreadMsg } from './present-logic.ts';
+
+const bonuses: Record<FrontierSite, string> = {
+  'iron-mine': '每 30 秒获得 2 份精铁',
+  'gem-mine': '每 60 秒获得 1 枚宝石碎片',
+  'mercenary-hall': '兵营可招募铁锤卫士、火枪手和迫击炮手',
+  'lost-fort': '自动射击附近的敌人',
+  gate: '占领两座后，右键点门传送部队',
+};
 
 /** m from the command center the rot warning points at, toward the new nest. */
 const ROT_WARN_R = 40;
@@ -45,7 +54,9 @@ export const MAP_ON: readonly [number, OnEvent][] = [
     E.siteTaken,
     (x, y, z, _v, k) => {
       play(MAP_FX.siteTaken, x, y, z);
-      msg(`占领了${siteName(k)}`, 'good', { x, z });
+      const site = LAYER.doc?.sites[k];
+      const type = site && frontierSite(site);
+      msg(`占领了${siteName(k)}${type ? `，${bonuses[type]}` : ''}`, 'good', { x, z });
     },
   ],
   [

@@ -54,6 +54,7 @@ interface EchoStomp {
 }
 /** A neutral camp (camps.ts): centre, tier index in CAMPS.tiers, guards still alive (0: cleared). */
 interface Camp {
+  wild?: import('../data/frontier.ts').Wildlife;
   x: number;
   z: number;
   tier: number;
