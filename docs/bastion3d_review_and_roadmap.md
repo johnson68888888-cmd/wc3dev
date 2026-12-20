@@ -15,7 +15,6 @@
 | 事项 | 在哪 | 要定什么 |
 |---|---|---|
 | 装备重构 | [`design/gear-rework.md`](../games/bastion3d/design/gear-rework.md) 第 12、13 节 | 第 13 节的取舍；第 1 步（实时刷新和快捷操作）不等取舍可以先做 |
-| 兵种与怪物技能补全 | [`design/unit-skills.md`](../games/bastion3d/design/unit-skills.md) 第 9 节 | 精英技能怎么解锁、尸潮新技能从哪个难度起、敌方范围技能伤不伤建筑；定了按第 8 节分四步实现 |
 | 界面顺手度复查 | [`design/ui-review.md`](../games/bastion3d/design/ui-review.md) | 挑先做哪几条，再发信箱；装备区重排、Esc 不再退队等五条要用户表态 |
 
 ## 二、玩法与内容
@@ -27,6 +26,8 @@
 4. **求援标点和其他人类对手**：见 `design/faction-ai.md`。人类对手要先做第三节第 1 条里的统一阵营视图和阵营无关的
    城建和军队。
 5. **纯视觉天气开关**（可选）：天气只换画面不改数值。
+6. **兵种与怪物技能补全**（方案已定，用户 2026-12-20 说先不开工）：[`design/unit-skills.md`](../games/bastion3d/design/unit-skills.md)。
+   等用户说开工，按第 8 节分四步实现，每步单独合并。
 
 ## 三、AI
 
