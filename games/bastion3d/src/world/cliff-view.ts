@@ -7,9 +7,15 @@ import { NO_DRAW } from '../app/env.ts';
 import { canyonUrl } from '../caldera/files.ts';
 import { renderer, scene } from '../render/render.ts';
 import { type CliffPlacement, canyonCliffPlacement } from './canyon-cliff.ts';
+import { recessCliffEnds } from './cliff-seam.ts';
 import { fogLight } from './fog-tex.ts';
 
-async function openCliff(): Promise<T.Group> {
+interface CliffArt {
+  root: T.Group;
+  bounds: T.Box3;
+}
+
+async function openCliff(): Promise<CliffArt> {
   const files = modelLoader(async () => renderer, menuTurn);
   const [{ scene: root }] = await Promise.all([files.load(canyonUrl('cliff')), files.done()]);
   root.traverse((obj) => {
@@ -20,12 +26,14 @@ async function openCliff(): Promise<T.Group> {
     obj.material = mat;
     obj.castShadow = obj.receiveShadow = true;
   });
-  return root;
+  const bounds = new T.Box3().setFromObject(root);
+  recessCliffEnds(root, bounds);
+  return { root, bounds };
 }
 
 const mount = new T.Group();
 mount.name = 'Iron Canyon terrain cliff';
-let rock: Promise<T.Group> | undefined;
+let rock: Promise<CliffArt> | undefined;
 
 export async function cliffBuild(): Promise<void> {
   mount.removeFromParent();
@@ -36,17 +44,14 @@ export async function cliffBuild(): Promise<void> {
     rock = undefined;
     throw error;
   });
-  const root = await rock;
+  const { root, bounds } = await rock;
   root.removeFromParent();
-  fitCliff(root, face);
+  fitCliff(root, bounds, face);
   mount.add(root);
   scene.add(mount);
 }
 
-function fitCliff(root: T.Group, face: CliffPlacement): void {
-  root.position.set(0, 0, 0);
-  root.scale.setScalar(1);
-  const box = new T.Box3().setFromObject(root);
+function fitCliff(root: T.Group, box: T.Box3, face: CliffPlacement): void {
   const center = box.getCenter(new T.Vector3());
   const size = box.getSize(new T.Vector3());
   root.scale.set(face.depth / size.x, face.rise / size.y, face.width / size.z);
