@@ -147,7 +147,20 @@ export const FRONTS: Readonly<Record<number, Front>> = {
     ],
   },
 };
-export const FRONT_RULE = { pass: 8, road: 5, base: 11, gate: 7, spawn: 4, hive: 10, ally: 8, spacing: 32 };
+export const FRONT_RULE = {
+  pass: 8,
+  road: 5,
+  shoulder: 5,
+  throat: 14,
+  flare: 40,
+  nestBuffer: 14,
+  base: 11,
+  gate: 7,
+  spawn: 4,
+  hive: 10,
+  ally: 8,
+  spacing: 32,
+};
 export function battleFront(m: MapSpec): Front | undefined {
   if (m.start === undefined) return;
   const front = FRONTS[m.seed];

@@ -279,4 +279,14 @@ export const FELL = { dur: 0.8, ease: 2, max: 16, reach: 6 } as const;
 /** Horde flow field: rebuilt at most every `minGap` s after the layout changes, `wallHpGap` s after wall hp changes;
  * entering a wall costs wallBase + hp / wallHpPer (≈ the time to break it, so weak walls attract the horde); a free
  * cell off the wide passages (grid.ts gWide) costs `narrow`, so the horde keeps to ground fat zombies fit through. */
-export const FLOW_DEF = { minGap: 0.4, wallHpGap: 2, wallBase: 6, wallHpPer: 45, narrow: 1000 } as const;
+export const FLOW_DEF = {
+  minGap: 0.4,
+  wallHpGap: 2,
+  wallBase: 6,
+  wallHpPer: 45,
+  narrow: 1000,
+  localSearch: 512,
+} as const;
+
+/** Forced march on long approaches only. Return to combat pace well outside tower range. */
+export const MARCH = { normal: 48, full: 90, spread: 72, release: 16, vast: 2, epic: 3, cap: 7 } as const;

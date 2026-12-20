@@ -17,6 +17,7 @@ import { chaseHop } from './chase-path.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { crowdBegin } from './crowd.ts';
 import { engageFather } from './father.ts';
+import { aimAt, marchFactor, marchHop } from './front-march.ts';
 import { GUARD, guardLeash } from './guard.ts';
 import { marchNest } from './nest-march.ts';
 import { rankBurst, structureContact } from './rank-burst.ts';
@@ -40,8 +41,8 @@ const { building: BUILDING, free: FREE } = CELL;
 const RANK_SPD = ZRANK_SPD;
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
 const steer = { atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
-// steer dx, dz and the slope factor in a typed array: doubles in object fields or call arguments are boxed (Node 27)
-const ST = new Float64Array(3);
+// Steer dx, dz, slope and march factors in a typed array to avoid boxing doubles in the hot loop.
+const ST = new Float64Array(4);
 /** Walking speed factor this step (night, weather), read once per step rather than per zombie. */
 let spdK = 1;
 /** Advances every zombie by dt; refreshes ZS counts and removes finished corpses. */
@@ -77,6 +78,7 @@ function stepStart(dt: number): void {
 // one call site of move (a stunned zombie goes through walk / move too): a second makes V8 less likely to inline it
 function activeStep(i: number, dt: number, T: ZombieType): void {
   ST.fill(0);
+  ST[3] = 1;
   steer.atkB = null;
   steer.atkU = null;
   steer.idle = false;
@@ -226,29 +228,17 @@ function followFlow(i: number, T: ZombieType): void {
   const nx = fNext[c];
   if (nx < 0) steer.idle = true;
   else if (gBlock[nx] === BUILDING && distToCell(x, z, nx) < T.rad + ZOMBIE.reachBuilding) hitBuilding(i, gBld[nx]);
-  else aimAt(x, z, nx);
+  else if (Z.wave[i] && !Z.burn[i] && !Z.slow[i] && !Z.camp[i] && gBlock[nx] === FREE) {
+    ST[3] = marchFactor(fDist[c], T.spd);
+    const hop = marchHop(c, nx, Z.id[i]);
+    aimAt(ST, x, z, hop, hop === nx);
+  } else aimAt(ST, x, z, nx, true);
 }
 /** Zombie i goes for building id in its way, or stands when its faction may not attack it (sim/faction.ts). */
 function hitBuilding(i: number, id: number): void {
   const b = BLD[id];
   if (CAN_HIT[hitRow(Z.f[i]) + b.f] === 1) steer.atkB = b;
   else steer.idle = true;
-}
-/** Unit steer direction from (x, z) to flow cell nx, or halfway to the cell after it across open ground. */
-function aimAt(x: number, z: number, nx: number): void {
-  let tx = cellX(nx);
-  let tz = cellZ(nx);
-  const n2 = fNext[nx];
-  if (gBlock[nx] !== BUILDING && n2 >= 0 && gBlock[n2] === FREE) {
-    // look one more step ahead to cut zig-zags in open ground
-    tx = (tx + cellX(n2)) * 0.5;
-    tz = (tz + cellZ(n2)) * 0.5;
-  }
-  const dx = tx - x;
-  const dz = tz - z;
-  const d = hypot(dx, dz);
-  ST[0] = d > 1e-6 ? dx / d : dx;
-  ST[1] = d > 1e-6 ? dz / d : dz;
 }
 /** Hits at ZOMBIE.hitAt of each attack cycle. */
 function attack(i: number, dt: number, T: ZombieType): void {
@@ -291,6 +281,7 @@ function walk(i: number, dt: number, T: ZombieType): void {
       fieldSpeed(Z.x[i], Z.z[i], Z.slow[i] > 0 ? slowSpeed(i) : 1) *
       spdK *
       ST[2] *
+      ST[3] *
       RANK_SPD[Z.rank[i]] *
       pileSpeed(i);
   const a = Math.min(1, dt * ZOMBIE.accel);

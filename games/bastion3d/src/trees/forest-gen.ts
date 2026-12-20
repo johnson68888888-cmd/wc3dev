@@ -44,6 +44,24 @@ function addTree(r: () => number, c: number, x: number, z: number, pineOdds: num
     rot: r() * TAU,
   });
 }
+// Same footprints, seed and draw order. Young trees line clearings, older crowns cluster in the interior.
+function varyCanopy(): void {
+  for (const t of trees) {
+    if (t.dead) continue;
+    const c = t.c;
+    const shade = Math.sin(t.x * 0.26 + t.z * 0.17) + Math.cos(t.z * 0.36 - t.x * 0.11);
+    const edge =
+      gBlock[c - 1] === CELL.free ||
+      gBlock[c + 1] === CELL.free ||
+      gBlock[c - N] === CELL.free ||
+      gBlock[c + N] === CELL.free;
+    const height = t.s + shade * FOREST.groveShift;
+    t.s = Math.max(
+      FOREST.minScale * FOREST.fringeScale,
+      Math.min(FOREST.minScale + FOREST.scaleRange, height) * (edge ? FOREST.fringeScale : 1),
+    );
+  }
+}
 /** Grows the map's forest on free cells where `keep` is 0. */
 export function genForests(keep: Uint8Array): void {
   const r = rng(MAP.seed);
@@ -62,6 +80,7 @@ export function genForests(keep: Uint8Array): void {
     const a = (k * TAU) / D.groves + GROVES.angle;
     grove(r, keep, CAMP.x + Math.cos(a) * GROVES.r, CAMP.z + Math.sin(a) * GROVES.r, D.r2Mul);
   }
+  varyCanopy();
 }
 /** A roughly round clump of trees around (gx, gz) on the open cells. */
 function grove(r: () => number, keep: Uint8Array, gx: number, gz: number, r2Mul: number): void {

@@ -3,10 +3,11 @@ import { DIRS4, each4 } from '@wc3dev/rts/sim';
 import { planRow } from '../ai/horde-plan.ts';
 import { horde } from '../ai/horde-state.ts';
 import { BLD } from '../buildings/buildings.ts';
+import { battleFront } from '../data/fronts.ts';
 import { TROOPS as T } from '../data/horde-buildings.ts';
 import { G } from '../sim/game-state.ts';
 import { nearestFree } from '../world/flow.ts';
-import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, LAYOUT, N, NN } from '../world/grid.ts';
+import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, LAYOUT, MAP, N, NN } from '../world/grid.ts';
 import { campIntruder } from './guard.ts';
 import { Z } from './zombies.ts';
 
@@ -69,17 +70,22 @@ function approach(i: number, side: number, st: Float64Array): boolean {
   return true;
 }
 
+function directMarch(defending: boolean): boolean {
+  return !defending && (!!battleFront(MAP)?.pass || !!planRow().allIn);
+}
 /** True if the group supplies this step's steering. Otherwise use ordinary chase or siege. */
 export function marchNest(i: number, st: Float64Array): boolean {
   const s = horde()?.sq[Z.sq[i] - 1];
   if (!s || s.nest === undefined) return false;
   const b = BLD[s.nest];
-  if (b.alive && G.time - b.hitT < T.defendT && (Z.x[i] - b.x) ** 2 + (Z.z[i] - b.z) ** 2 < T.defendR ** 2) {
+  const defending = b.alive && G.time - b.hitT < T.defendT;
+  if (defending && (Z.x[i] - b.x) ** 2 + (Z.z[i] - b.z) ** 2 < T.defendR ** 2) {
     Z.tgt[i] = campIntruder(i, b, T.defendR);
     if (Z.tgt[i] >= 0) return false;
   }
   // Once the horde goes all in (the King is down) a group no nest needs takes the short way: no flank march.
-  const late = planRow().allIn && !(b.alive && G.time - b.hitT < T.defendT);
+  // A single pass has no alternative flank. Released reinforcements share the same siege field and march pace.
+  const late = directMarch(defending);
   if (!s.hold && s.t >= 0 && (late || G.time - s.t > T.march)) {
     Z.sq[i] = 0;
     return false;

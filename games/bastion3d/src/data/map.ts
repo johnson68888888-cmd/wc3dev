@@ -103,6 +103,8 @@ export const FOREST = {
   pocket: 30,
   /** a tree is a pine at these odds (else bare and dead), scaled minScale + 0..scaleRange */
   pineOdds: 0.82,
+  fringeScale: 0.66,
+  groveShift: 0.15,
   minScale: 0.62,
   scaleRange: 0.48,
 } as const satisfies Record<string, number>;

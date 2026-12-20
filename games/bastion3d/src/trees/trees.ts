@@ -68,8 +68,9 @@ const matrixOf = (t: TreeAt): THREE.Matrix4 => {
   return m;
 };
 const tintOf = (t: TreeAt): THREE.Color => {
-  const v = 0.8 + 0.4 * ((t.rot * 7.31) % 1);
-  return new THREE.Color(v * (0.9 + 0.25 * ((t.rot * 3.7) % 1)), v, v * 0.9);
+  const warm = 0.5 + 0.25 * Math.sin(t.x * 0.19 - t.z * 0.29) + 0.25 * Math.cos(t.x * 0.31 + t.z * 0.09);
+  const v = 0.76 + 0.38 * ((t.rot * 7.31) % 1) + 0.28 * (1 - t.s);
+  return new THREE.Color(v * (0.72 + warm * 0.73), v, v * (1.21 - warm * 0.58));
 };
 
 interface ForestSet {

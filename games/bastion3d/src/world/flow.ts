@@ -130,11 +130,26 @@ export function computeFlow(): void {
 
 const cells: number[] = [];
 
+// After a layout edit a short successful A* already proves reachability. Relabel the whole map only
+// for blocked endpoints, a long detour or a disconnected goal. Keep the same search and tie order.
+function findGoal(s: number, goal: number, nav: Nav, limit: number): number {
+  const { search, map } = nav;
+  if (
+    nav.ver !== LAYOUT.ver &&
+    !map.solid(s) &&
+    !map.solid(goal) &&
+    search.search(s, goal, Math.min(limit, FLOW_DEF.localSearch))
+  )
+    return goal;
+  const t = reachableGoal(s, goal, nav);
+  return t >= 0 && search.search(s, t, limit) ? t : -1;
+}
+
 /** First hop only, reusing the search buffer for rare detours beyond a local guard field. */
 export function pathHop(s: number, goal: number): number {
   const { search } = outside;
-  const t = reachableGoal(s, goal, outside);
-  if (t < 0 || t === s || !search.search(s, t, N * N)) return -1;
+  const t = findGoal(s, goal, outside, N * N);
+  if (t < 0 || t === s) return -1;
   return search.cells(s, t, cells)[0];
 }
 /**
@@ -147,8 +162,8 @@ export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 
   if (s < 0 || t0 < 0) return null;
   const nav = isAlly(HUMAN, f) ? allied : outside;
   const { search } = nav;
-  const t = reachableGoal(s, t0, nav);
-  if (t < 0 || !search.search(s, t, maxIter)) return null;
+  const t = findGoal(s, t0, nav, maxIter);
+  if (t < 0) return null;
   const path = search.cells(s, t, cells);
   return t === t0 ? stringPull(path, sx, sz, tx, tz, f) : stringPull(path, sx, sz, cellX(t), cellZ(t), f);
 }
