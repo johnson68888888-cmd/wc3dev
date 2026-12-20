@@ -2,7 +2,8 @@
 // looping and dragging backwards agree; what it does to the ground is left in the heat field and cools there.
 import * as T from 'three/webgpu';
 import { BOLIDE, CAST_TIME, landing, MOUNTAIN_LORD, NOVA, RIFT, type Spell, TARGETS } from '../data/caldera.ts';
-import { type CalderaFire, dice } from './caldera-fire.ts';
+import { dice } from '../fx/cards.ts';
+import type { CalderaFire } from './caldera-fire.ts';
 import { BLAST_REACH, CRATER_REACH, RIFT_AREA } from './caldera-marks.ts';
 
 const S = MOUNTAIN_LORD.sc;

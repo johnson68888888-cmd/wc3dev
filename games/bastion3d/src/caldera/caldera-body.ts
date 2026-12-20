@@ -3,7 +3,8 @@
 import * as T from 'three/webgpu';
 import { MOUNTAIN_LORD, NOVA, RIFT, type Spell } from '../data/caldera.ts';
 import { borrowFirelight } from '../fire/flames.ts';
-import { type CalderaFire, dice } from './caldera-fire.ts';
+import { dice } from '../fx/cards.ts';
+import type { CalderaFire } from './caldera-fire.ts';
 import { coreHeat } from './canyon-surface.ts';
 
 const S = MOUNTAIN_LORD.sc;

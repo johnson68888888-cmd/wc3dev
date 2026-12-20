@@ -2,7 +2,8 @@
 // them turns deep orange instead of burning out to white, and their tips break off into soot.
 import { fbm, snoise, spellFamily, sstep } from '@wc3dev/render';
 import { attribute, float, mix, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
-import * as T from 'three/webgpu';
+import type * as T from 'three/webgpu';
+import { CardPool } from '../fx/cards.ts';
 import { GU } from '../render/uniforms.ts';
 
 type F = T.Node<'float'>;
@@ -120,7 +121,7 @@ function plume(time: F) {
 
 export type Layer = 'flame' | 'hearth' | 'smoke' | 'spark' | 'plume';
 
-/** The layers on one clock. `pool` makes an instanced billboard mesh of one of them. */
+/** The layers on one clock. `pool` makes a capped pool of one of them. */
 export class FurnaceInk {
   private readonly layers;
 
@@ -134,17 +135,10 @@ export class FurnaceInk {
     });
   }
 
-  pool(kind: Layer, max: number, order: number): T.InstancedMesh {
-    const geo = new T.PlaneGeometry();
-    if (kind !== 'smoke' && kind !== 'spark') geo.translate(0, 0.5, 0);
-    geo.setAttribute('aSeed', new T.InstancedBufferAttribute(new Float32Array(max * 2), 2));
-    geo.setAttribute('aTint', new T.InstancedBufferAttribute(new Float32Array(max * 3), 3));
+  pool(kind: Layer, max: number, order: number): CardPool {
     const data = attribute<'vec2'>('aSeed', 'vec2');
     const mat = this.layers[kind]({ t: data.y, seed: data.x });
     mat.polygonOffset = false;
-    const mesh = new T.InstancedMesh(geo, mat, max);
-    mesh.frustumCulled = false;
-    mesh.renderOrder = order;
-    return mesh;
+    return new CardPool(mat, max, order, kind !== 'smoke' && kind !== 'spark');
   }
 }

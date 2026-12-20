@@ -1,25 +1,35 @@
-// Canyon rock thrown up by the spells: Tripo schist in one instanced draw. Each piece carries its own heat, so slabs
-// glow in their seams when they break through and go dark as they cool; a falling bolide burns on its leading face.
+// Rock thrown up by boss spells: Tripo schist in one instanced draw. Each piece carries its own heat, so slabs glow in
+// their seams when they break through and go dark as they cool; a falling bolide burns on its leading face.
 import { fbm, showInstances, sstep, uploadFirst, voronoiEdge } from '@wc3dev/render';
 import { attribute, max, mix, normalWorld, positionGeometry, smoothstep, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { prop } from '../render/prop.ts';
-import { blaze } from './caldera-ink.ts';
 
-const MAX = 260;
+type F = T.Node<'float'>;
+/** `glow` colours the seams by heat 0..1; `tinted` glow reads `aTint`; `shade` darkens the stone. */
+type RockLook = { max: number; shade: number; tinted: boolean; glow: (k: F) => T.Node<'vec3'> };
 
-export class CalderaRock {
+export class HotRock {
   readonly mesh: T.InstancedMesh;
   /** Where the bolides are falling, unit world vector. */
   readonly fall = uniform(new T.Vector3(0, -1, 0));
-  private readonly heat = new T.InstancedBufferAttribute(new Float32Array(MAX), 1);
+  private readonly look: RockLook;
+  private readonly heat: T.InstancedBufferAttribute;
+  private readonly tints: T.InstancedBufferAttribute | null = null;
+  private readonly hue = new T.Color(0);
   private readonly piece = new T.Object3D();
   private n = 0;
 
-  constructor() {
+  constructor(look: RockLook) {
     const { geo, mat } = prop('schist', 1);
+    this.look = look;
+    this.heat = new T.InstancedBufferAttribute(new Float32Array(look.max), 1);
     geo.setAttribute('aHeat', this.heat);
-    this.mesh = new T.InstancedMesh(geo, this.skin(mat), MAX);
+    if (look.tinted) {
+      this.tints = new T.InstancedBufferAttribute(new Float32Array(look.max * 3), 3);
+      geo.setAttribute('aTint', this.tints);
+    }
+    this.mesh = new T.InstancedMesh(geo, this.skin(mat), look.max);
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.piece.rotation.order = 'YXZ';
@@ -31,7 +41,7 @@ export class CalderaRock {
     mat.normalMap = src.normalMap;
     mat.roughness = 0.94;
     mat.flatShading = true; // fresh breaks have hard edges
-    mat.color.copy(src.color).multiplyScalar(0.62);
+    mat.color.copy(src.color).multiplyScalar(this.look.shade);
     const heat = attribute<'float'>('aHeat', 'float');
     const p = positionGeometry.mul(2.1);
     const rough = fbm(p.mul(2.1));
@@ -43,10 +53,16 @@ export class CalderaRock {
     // the melt under a slab lights whatever faces down to it
     const under = smoothstep(0.35, -0.7, normalWorld.y).mul(heat.min(1)).mul(0.3);
     const k = mix(max(crack.mul(heat.min(1)).mul(0.85), under), rough.mul(0.35).add(0.78), face);
-    mat.emissiveNode = blaze(k)
+    mat.emissiveNode = this.look
+      .glow(k)
       .mul(smoothstep(0.02, 0.25, k))
       .mul(1.5);
     return mat;
+  }
+
+  /** Glow colour of the pieces pushed next, for a `tinted` look. */
+  tint([r, g, b]: readonly [number, number, number]): void {
+    this.hue.setRGB(r, g, b);
   }
 
   /** A piece at world (x, y, z): size along its own axes, turned, pitched and rolled; `heat` 0..1, up to 2 burning. */
@@ -62,19 +78,21 @@ export class CalderaRock {
     roll: number,
     heat: number,
   ): void {
-    if (this.n >= MAX || sx <= 0.01) return;
+    if (this.n >= this.look.max || sx <= 0.01) return;
     const { piece } = this;
     piece.position.set(x, y, z);
     piece.scale.set(sx, sy, sz);
     piece.rotation.set(pitch, yaw, roll);
     piece.updateMatrix();
     piece.matrix.toArray(this.mesh.instanceMatrix.array, this.n * 16);
+    this.tints?.setXYZ(this.n, this.hue.r, this.hue.g, this.hue.b);
     this.heat.setX(this.n++, heat);
   }
 
   end(): void {
     showInstances(this.mesh, this.n);
     uploadFirst(this.heat, this.n);
+    if (this.tints) uploadFirst(this.tints, this.n * 3);
     this.n = 0;
   }
 }

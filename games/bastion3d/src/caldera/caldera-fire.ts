@@ -1,13 +1,12 @@
 // Everything that burns in the air round the mountain lord, in world metres: tongues, sparks, smoke, dust columns and
 // rock. Ground fire stands on fixed spots of the canyon floor and lives off the heat field, so it never slides.
-import { showInstances, uploadFirst } from '@wc3dev/render';
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { camera } from '../render/render.ts';
+import { type CardPool, dice, faceCamera } from '../fx/cards.ts';
+import { HeatField } from '../fx/heat-field.ts';
+import { HotRock } from '../fx/hot-rock.ts';
 import { groundY } from '../world/heights.ts';
-import { FurnaceInk } from './caldera-ink.ts';
-import { CalderaRock } from './caldera-rock.ts';
-import { HeatField } from './heat-field.ts';
+import { blaze, FurnaceInk } from './caldera-ink.ts';
 import { Scorch } from './scorch.ts';
 
 /** Metres between the spots ground fire can stand on, and how far out they are looked for. */
@@ -16,71 +15,30 @@ const REACH = 17;
 /** Ground colder than this carries no flame. */
 const CATCH = 0.5;
 
-/** A fixed pseudo-random number in [0, 1) for item `i` of kind `k`. */
-export function dice(i: number, k: number): number {
-  let h = Math.imul(i | 0, 374761393) ^ Math.imul(k | 0, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-class Pool {
-  readonly mesh: T.InstancedMesh;
-  private readonly seeds: T.InstancedBufferAttribute;
-  private readonly tints: T.InstancedBufferAttribute;
-  private n = 0;
-
-  constructor(mesh: T.InstancedMesh) {
-    this.mesh = mesh;
-    this.seeds = mesh.geometry.getAttribute('aSeed') as T.InstancedBufferAttribute;
-    this.tints = mesh.geometry.getAttribute('aTint') as T.InstancedBufferAttribute;
-    showInstances(mesh, 0);
-  }
-
-  /** Next matrix offset, or -1 when the pool is full. */
-  next(seed: number, age: number, r = 0, g = 0, b = 0): number {
-    if (this.n >= this.seeds.count) return -1;
-    this.seeds.setXY(this.n, seed, age);
-    this.tints.setXYZ(this.n, r, g, b);
-    return this.n++ * 16;
-  }
-
-  end(): void {
-    showInstances(this.mesh, this.n);
-    uploadFirst(this.seeds, this.n * 2);
-    uploadFirst(this.tints, this.n * 3);
-    this.n = 0;
-  }
-}
-
-const right = new T.Vector3();
-const up = new T.Vector3();
-const axis = new T.Vector3();
-const view = new T.Vector3();
-
 export class CalderaFire {
   readonly time = uniform(0);
   readonly field = new HeatField();
-  readonly rock = new CalderaRock();
+  readonly rock = new HotRock({ max: 260, shade: 0.62, tinted: false, glow: blaze });
   readonly group = new T.Group();
   readonly scorch: Scorch;
   /** The last point `at` found. */
   readonly spot = new T.Vector3();
   yaw = 0;
-  private readonly flames: Pool;
-  private readonly hearths: Pool;
-  private readonly smokes: Pool;
-  private readonly sparks: Pool;
-  private readonly plumes: Pool;
+  private readonly flames: CardPool;
+  private readonly hearths: CardPool;
+  private readonly smokes: CardPool;
+  private readonly sparks: CardPool;
+  private readonly plumes: CardPool;
   private readonly home = new T.Vector3();
 
   constructor() {
     const ink = new FurnaceInk(this.time);
     this.scorch = new Scorch(this.field, this.time);
-    this.plumes = new Pool(ink.pool('plume', 72, 3));
-    this.smokes = new Pool(ink.pool('smoke', 120, 4));
-    this.hearths = new Pool(ink.pool('hearth', 360, 5));
-    this.flames = new Pool(ink.pool('flame', 300, 5));
-    this.sparks = new Pool(ink.pool('spark', 420, 6));
+    this.plumes = ink.pool('plume', 72, 3);
+    this.smokes = ink.pool('smoke', 120, 4);
+    this.hearths = ink.pool('hearth', 360, 5);
+    this.flames = ink.pool('flame', 300, 5);
+    this.sparks = ink.pool('spark', 420, 6);
     this.group.add(this.scorch.mesh, this.rock.mesh);
     for (const p of [this.plumes, this.smokes, this.hearths, this.flames, this.sparks]) this.group.add(p.mesh);
   }
@@ -89,8 +47,7 @@ export class CalderaFire {
     this.home.copy(home);
     this.yaw = yaw;
     this.time.value = t;
-    right.setFromMatrixColumn(camera.matrixWorld, 0);
-    up.setFromMatrixColumn(camera.matrixWorld, 1);
+    faceCamera();
   }
 
   /** The ground `x` metres to the lord's left and `z` ahead of him, in `spot`. */
@@ -105,49 +62,29 @@ export class CalderaFire {
   /** A tongue from (x, y, z), `h` tall and `w` wide; it leans into view a little, or streams along `along`. */
   flame(x: number, y: number, z: number, h: number, w: number, seed: number, heat: number, along?: T.Vector3): void {
     if (h < 0.06) return;
-    const o = this.flames.next(seed, heat);
-    if (o < 0) return;
-    if (along) axis.copy(along);
-    else axis.set(up.x * 0.42, 1 + up.y * 0.42, up.z * 0.42).normalize();
-    this.card(this.flames.mesh, o, x, y, z, w, h);
+    if (along) this.flames.along(x, y, z, w, h, along, seed, heat);
+    else this.flames.stand(x, y, z, w, h, 0.42, seed, heat);
   }
 
   /** A low bed of flame `w` wide with many tongues, up to `h` tall. */
   hearth(x: number, y: number, z: number, h: number, w: number, seed: number, heat: number): void {
-    if (h < 0.08) return;
-    const o = this.hearths.next(seed, heat);
-    if (o < 0) return;
-    axis.set(up.x * 0.42, 1 + up.y * 0.42, up.z * 0.42).normalize();
-    this.card(this.hearths.mesh, o, x, y, z, w, h);
+    if (h >= 0.08) this.hearths.stand(x, y, z, w, h, 0.42, seed, heat);
   }
 
   /** A dust column standing on the ground; `u` 0..1 is its age. */
   plume(x: number, y: number, z: number, h: number, w: number, seed: number, u: number): void {
-    if (u <= 0 || u >= 1) return;
-    const o = this.plumes.next(seed, u);
-    if (o < 0) return;
-    axis.set(up.x * 0.5, 1 + up.y * 0.5, up.z * 0.5).normalize();
-    this.card(this.plumes.mesh, o, x, y, z, w, h);
-  }
-
-  /** Card standing on (x, y, z) along `axis`, turned about it to face the camera. */
-  private card(mesh: T.InstancedMesh, o: number, x: number, y: number, z: number, w: number, h: number): void {
-    view.set(camera.position.x - x, camera.position.y - y, camera.position.z - z);
-    view.crossVectors(axis, view).normalize();
-    write(mesh.instanceMatrix.array, o, x, y, z, view, w, axis, h);
+    if (u > 0 && u < 1) this.plumes.stand(x, y, z, w, h, 0.5, seed, u);
   }
 
   smoke(x: number, y: number, z: number, size: number, seed: number, u: number): void {
-    if (u <= 0 || u >= 1) return;
-    const o = this.smokes.next(seed, u);
-    if (o >= 0) write(this.smokes.mesh.instanceMatrix.array, o, x, y, z, right, size, up, size);
+    if (u > 0 && u < 1) this.smokes.face(x, y, z, size, size, seed, u);
   }
 
   /** A spark or soft light of `size` metres; `hot` 0..1 runs from deep red to gold, `long` stretches it upright. */
   spark(x: number, y: number, z: number, size: number, power: number, hot: number, long = 1): void {
     if (power <= 0.01) return;
-    const o = this.sparks.next(0, 0, power * 1.5, power * (0.16 + 0.62 * hot), power * (0.012 + 0.2 * hot * hot));
-    if (o >= 0) write(this.sparks.mesh.instanceMatrix.array, o, x, y, z, right, size, up, size * long);
+    this.sparks.tint(power * 1.5, power * (0.16 + 0.62 * hot), power * (0.012 + 0.2 * hot * hot));
+    this.sparks.face(x, y, z, size, size * long, 0, 0);
   }
 
   /** Flames on every spot hot enough to carry one. They grow, gutter and go out where they stand. */
@@ -205,29 +142,4 @@ export class CalderaFire {
     for (const p of [this.hearths, this.flames, this.smokes, this.sparks, this.plumes]) p.end();
     this.rock.end();
   }
-}
-
-/** Column-major card: x axis `a` × w, y axis `b` × h, at (x, y, z). */
-function write(
-  m: T.TypedArray,
-  o: number,
-  x: number,
-  y: number,
-  z: number,
-  a: T.Vector3,
-  w: number,
-  b: T.Vector3,
-  h: number,
-): void {
-  m[o] = a.x * w;
-  m[o + 1] = a.y * w;
-  m[o + 2] = a.z * w;
-  m[o + 4] = b.x * h;
-  m[o + 5] = b.y * h;
-  m[o + 6] = b.z * h;
-  m[o + 10] = 1;
-  m[o + 12] = x;
-  m[o + 13] = y;
-  m[o + 14] = z;
-  m[o + 15] = 1;
 }

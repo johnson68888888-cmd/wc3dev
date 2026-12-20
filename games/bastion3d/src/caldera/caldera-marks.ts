@@ -1,6 +1,7 @@
 // Where the three casts strike, in metres round the mountain lord, and what they leave in the ground's heat.
 import { BOLIDE, CAST_TIME, landing, MOUNTAIN_LORD, NOVA, RIFT, type Spell, TARGETS } from '../data/caldera.ts';
-import { type CalderaFire, dice } from './caldera-fire.ts';
+import { dice } from '../fx/cards.ts';
+import type { CalderaFire } from './caldera-fire.ts';
 
 const S = MOUNTAIN_LORD.sc;
 export const RIFT_AREA = { x: RIFT.x * S, z: RIFT.z * S, half: RIFT.halfWidth * S, long: RIFT.length * S };

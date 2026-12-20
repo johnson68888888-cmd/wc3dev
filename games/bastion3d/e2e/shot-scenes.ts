@@ -142,8 +142,10 @@ async function panels(page: Page, take: (name: ShotName) => Promise<void>): Prom
   }
 }
 
-/** New game with `n` zombies around the base, fought for BATTLE_S. */
+/** New game with `n` zombies around the base, fought for BATTLE_S. The match seed is drawn from the page's random
+ *  numbers: they start over first, or the effects of the battle before would decide which match this one is. */
 async function battle(page: Page, n: number): Promise<void> {
+  await ev(page, 'window.__reseed()');
   await newGame(page, () => page.evaluate(siege, [n, [], FIELD] as [number, string[], MapSpec]));
   await ev(page, '__dbg.setSpeed(1)');
   await stepFrames(page, BATTLE_S * 60);

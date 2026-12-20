@@ -28,6 +28,7 @@ import {
 } from '../render/camera.ts';
 import { following } from '../render/camera-follow.ts';
 import { applyDetail, camera, post, renderer, scale, scene, setGfx } from '../render/render.ts';
+import { flushScars } from '../scar/stage.ts';
 import { NO_DRAW, SHOWCASE, TEST } from './env.ts';
 import '../world/ground.ts';
 import { playerDeputy } from '../ai/control-state.ts';
@@ -141,6 +142,7 @@ function renderFrame(rdt: number, hs = 1): void {
   flushRelics();
   finishRites();
   flushStrikes();
+  flushScars();
   hpEnd();
   blobEnd();
   bossView(gdt, a);

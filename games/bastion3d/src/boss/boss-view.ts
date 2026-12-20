@@ -1,14 +1,13 @@
 // Boss view: skinned Plague King GLB (65-joint rig sharing hero pipelines), synced mocap acts, footsteps, breath, fall.
 import { clamp, hypot, lerp, lerpAngle } from '@wc3dev/core';
-import { jet } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import plagueKingUrl from '../assets/models/plague-king.glb?url';
 import { slamAt, thumpAt } from '../audio/sound-at.ts';
 import { BOSS_GLB } from '../data/boss-glb.ts';
-import { BOSS_FX, BREATH } from '../data/fx.ts';
+import { BOSS_FX } from '../data/fx.ts';
 import { BOSS_DEF } from '../data/zombies.ts';
 import { fxShock } from '../fx/fx.ts';
-import { FX, fxDust, R } from '../fx/particles.ts';
+import { fxDust, R } from '../fx/particles.ts';
 import { shapeClips } from '../heroes/clip-motion.ts';
 import { forgeSurface } from '../heroes/forge-surface.ts';
 import { padRig } from '../heroes/rig-pad.ts';
@@ -19,6 +18,7 @@ import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
+import { kingReek } from '../scar/reek.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { groundY } from '../world/heights.ts';
@@ -192,7 +192,7 @@ class PlagueKingView {
 
   private emitBreath(): void {
     const br = BOSS_GLB.breath;
-    if (this.actT < br.from || this.actT > br.until || R() >= BREATH.odds) return;
+    if (this.actT < br.from || this.actT > br.until) return;
     const yaw = this.root.rotation.y;
     _fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
     if (this.headBone) {
@@ -207,7 +207,7 @@ class PlagueKingView {
         this.root.position.z + _fwd.z * br.fallbackFwd,
       );
     }
-    jet(FX.breath, _p.x, _p.y, _p.z, _fwd.x, 0, _fwd.z, 1, BREATH.jet);
+    kingReek(_p.x, _p.y, _p.z, _fwd.x, _fwd.z);
   }
 }
 

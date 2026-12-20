@@ -20,6 +20,11 @@ export class HeatField {
   private cz = 0;
   /** Any cell still warm or charred. */
   alive = false;
+  private readonly fade: readonly [number, number, number];
+
+  constructor(fade: readonly [number, number, number] = COOL) {
+    this.fade = fade;
+  }
 
   clear(): void {
     this.heat.fill(0);
@@ -51,10 +56,10 @@ export class HeatField {
   }
 
   cool(dt: number): void {
-    const { heat, char, melt, bytes } = this;
-    const a = Math.exp(-dt / COOL[0]);
-    const b = Math.exp(-dt / COOL[1]);
-    const c = Math.exp(-dt / COOL[2]);
+    const { heat, char, melt, bytes, fade } = this;
+    const a = Math.exp(-dt / fade[0]);
+    const b = Math.exp(-dt / fade[1]);
+    const c = Math.exp(-dt / fade[2]);
     let top = 0;
     for (let i = 0, k = 0; i < heat.length; i++, k += 4) {
       heat[i] *= a;

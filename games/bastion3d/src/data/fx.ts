@@ -1,5 +1,4 @@
 // Effect numbers: particle pools, bursts and jets, embers, impacts (rings, flash, debris, decals), boss feel.
-import { BREATH_POOL } from '@wc3dev/brute';
 import { type BurstShape, EMBERS, type JetShape, type PoolDef, SPARKS } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 
@@ -19,7 +18,6 @@ export const POOLS = {
   },
   sparks: { ...SPARKS, n: 1200 },
   embers: { ...EMBERS, n: 700, motion: { ...EMBERS.motion, wind: 0.3 } },
-  breath: BREATH_POOL,
   /** blood mist and wisps of the frost knight's aura (lich-aura.ts), soul lights of the summons (summon-fx.ts) */
   mist: {
     n: 320,
@@ -54,11 +52,6 @@ export const BURSTS = {
   motes: { speed: [0.02, 0.15], up: [0.2, 0.6], life: [0.8, 1.6], size: [0.05, 0.11], spread: 0.6, rise: 0.8 },
   souls: { speed: [0.3, 1.5], up: [0.7, 2.6], life: [0.7, 1.5], size: [0.1, 0.24], spread: 0.6, rise: 0.4 },
 } as const satisfies Record<string, BurstShape>;
-/** The roaring boss breathes a puff on `odds` of its breath frames, level along its heading. */
-export const BREATH = {
-  odds: 0.6,
-  jet: { speed: [3, 3], jitter: 1, up: [-0.6, -0.1], life: [1, 1.6], size: [0.35, 0.65] },
-} as const satisfies { odds: number; jet: JetShape };
 /** A flame of scale s sheds an ember on `odds` of frames, from y × s + lift above it, within ± area / 2. */
 export const EMBER = {
   odds: 0.08,

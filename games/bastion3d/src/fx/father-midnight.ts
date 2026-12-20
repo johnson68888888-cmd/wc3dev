@@ -8,7 +8,7 @@ import { groundY } from '../world/heights.ts';
 import { inSight } from '../world/vision.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
-import { CHAR, fork, rupture } from './ritual-motion.ts';
+import { CHAR, fork } from './ritual-motion.ts';
 import { ribbonPoint } from './strike-batch.ts';
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -126,12 +126,6 @@ function incisions(x: number, y: number, z: number, age: number): void {
 }
 function toll(x: number, y: number, z: number, age: number): void {
   const heat = clamp(1 - age / 0.41);
-  const crown = clamp(1 - age / 0.79);
-  RITE.column.link(x, y, z, x, y + 12, z, 2.42 * heat, heat, TONE.sun);
-  RITE.column.link(x, y, z, x, y + 14, z, 5.38 * heat, heat * 0.58, TONE.ichor);
-  RITE.star.face(x, y + 1.1, z, 4.83 * heat, heat, TONE.sun);
-  RITE.faults.stand(x, y + 0.09, z, reach, 1, crown, TONE.ichor);
-  if (crown > 0) rupture(x, z, reach, age / 0.8, TONE.ichor);
   if (heat > 0)
     for (let j = 0; j < 6; j++) {
       const a = j * 2.41;

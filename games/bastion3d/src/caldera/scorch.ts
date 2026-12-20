@@ -2,28 +2,13 @@
 // cracks glow, crust over and turn to ash where they are. Only the thin burn line at the aura's reach follows him, and
 // it eats into noise fixed to the world. Spell warnings heat the same rock from inside their exact outline.
 import { fbm, snoise, sstep, voronoiEdge } from '@wc3dev/render';
-import {
-  Fn,
-  float,
-  If,
-  length,
-  max,
-  min,
-  mix,
-  positionGeometry,
-  smoothstep,
-  texture,
-  uniform,
-  vec2,
-  vec3,
-  vec4,
-} from 'three/tsl';
+import { Fn, float, If, length, max, min, mix, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { FLAME_AURA } from '../data/caldera.ts';
+import { fieldAt, fieldMap, groundSheet } from '../fx/ground-sheet.ts';
+import type { HeatField } from '../fx/heat-field.ts';
 import { GU } from '../render/uniforms.ts';
-import { cornerHeight } from '../world/corner-tex.ts';
 import { blaze } from './caldera-ink.ts';
-import { HEAT_CELL, HEAT_EDGE, type HeatField } from './heat-field.ts';
 
 type F = T.Node<'float'>;
 type V2 = T.Node<'vec2'>;
@@ -56,13 +41,8 @@ export class Scorch {
 
   constructor(field: HeatField, time: F) {
     this.time = time;
-    this.map = new T.DataTexture(field.bytes, HEAT_EDGE, HEAT_EDGE, T.RGBAFormat);
-    this.map.wrapS = this.map.wrapT = T.RepeatWrapping;
-    this.map.magFilter = this.map.minFilter = T.LinearFilter;
-    const geo = new T.PlaneGeometry(SPAN, SPAN, SPAN, SPAN).rotateX(-Math.PI / 2);
-    this.mesh = new T.Mesh(geo, this.material());
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 1;
+    this.map = fieldMap(field);
+    this.mesh = groundSheet(SPAN, this.corner, (p) => this.surface(p));
   }
 
   /** The lord stands at (x, z) facing `yaw`; `aura` 0..1 is how strongly his circle burns. */
@@ -74,26 +54,13 @@ export class Scorch {
     this.map.needsUpdate = true;
   }
 
-  private material(): T.MeshBasicNodeMaterial {
-    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-    m.blending = T.CustomBlending;
-    m.blendSrc = T.OneFactor;
-    m.blendDst = T.OneMinusSrcAlphaFactor;
-    m.polygonOffset = true;
-    m.polygonOffsetFactor = -3;
-    const at = positionGeometry.xz.add(this.corner);
-    m.positionNode = vec3(at.x, cornerHeight(at).add(0.035), at.y);
-    m.colorNode = this.surface(at.toVarying());
-    return m;
-  }
-
   private surface(p: V2): T.Node<'vec4'> {
     return Fn(() => {
       const out = vec4(0).toVar();
       const rough = fbm(vec3(p.mul(0.62), 0));
       const grit = snoise(vec3(p.mul(3.4), 4));
       const q = p.add(vec2(rough.mul(0.75), rough.mul(-0.6)).add(grit.mul(0.07)));
-      const burnt = texture(this.map, q.div(HEAT_EDGE * HEAT_CELL)).level(float(0));
+      const burnt = fieldAt(this.map, q);
       const zone = this.warnings(p, rough, grit).toVar();
       // the line where fresh ground catches: the aura's reach, frayed by noise that stays in the world
       const gap = length(p.sub(this.lord)).sub(FLAME_AURA.radius).add(rough.mul(0.8)).add(grit.mul(0.16));
