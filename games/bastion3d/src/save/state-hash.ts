@@ -221,10 +221,9 @@ const orderHash = (h: Hasher, o: UnitOrder): void => {
 };
 /** Wave flags and the pending spawn queue. */
 function waveHash(h: Hasher): void {
-  h.num(G.warned ? 1 : 0)
-    .num(G.bossDead ? 1 : 0)
-    .num(G.finalSpawned ? 1 : 0)
-    .num(G.spawnQ.length);
+  h.num(G.warned ? 1 : 0).num(G.bossDead ? 1 : 0);
+  h.num(G.finalSpawned ? 1 : 0).num(G.spawnQ.length);
+  if (G.siege.ruin !== undefined) h.str('hellRuin').num(G.siege.ruin);
   const brood = G.siege.brood;
   if (brood) for (const id in brood) h.num(Number(id)).num(brood[id]);
   for (const q of G.spawnQ) {

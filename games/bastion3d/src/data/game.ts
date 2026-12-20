@@ -13,7 +13,7 @@ export const ECO_TICK = 5;
 
 /** Number of waves; the last one (wave WAVES) is the final assault with the boss. */
 export const WAVES = 9;
-export const HELL = { v: 2.5, name: '地狱', kingWave: 9, waves: 12 } as const;
+export const HELL = { v: 2.5, name: '地狱', kingWave: 9, waves: 12, breachPerStep: 128 } as const;
 /** Menu difficulty choices: v multiplies wave and sleeping-group sizes. */
 export const DIFFICULTIES = [
   { v: 0.6, name: '简单' },

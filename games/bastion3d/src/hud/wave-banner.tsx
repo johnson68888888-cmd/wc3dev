@@ -19,6 +19,11 @@ export function showBanner(t: BannerText): void {
   banner.value = { ...t, id: ++ids };
 }
 
+/** Cancel an obsolete warning when the fight has already started at the hive. */
+export function clearBanner(): void {
+  banner.value = null;
+}
+
 export function WaveBanner(): JSX.Element | null {
   const b = banner.value;
   if (!b) return null;

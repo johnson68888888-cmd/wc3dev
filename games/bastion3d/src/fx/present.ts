@@ -27,7 +27,7 @@ import { heroCastReset } from '../heroes/hero-view.ts';
 import { lichFxReset, towerFrostHit } from '../heroes/lich-fx.ts';
 import { skillFxReset } from '../heroes/skill-fx.ts';
 import { bossShown, endResult, msg, msgLogClear, SESSION } from '../hud/state.ts';
-import { showBanner } from '../hud/wave-banner.tsx';
+import { clearBanner, showBanner } from '../hud/wave-banner.tsx';
 import { codexSeen } from '../meta/codex.ts';
 import { finishRun } from '../meta/finish-run.ts';
 import { alertHit, alertsReset, sawDryText } from '../minimap/alerts.ts';
@@ -203,20 +203,22 @@ ON[E.repairsStarted] = (_x, _y, _z, n, asked) => {
 ON[E.waveStart] = (total, _y, _z, k, sides) => {
   const waves = G.rules.waves;
   watchWave(sides);
-  const hell = k >= waves && inHell();
-  msg(
-    hell
-      ? `地狱终战！${total} 只僵尸来袭，哀恸天父将在 ${HELL_FATHER.delay} 秒后降临！`
-      : waveStartMsg(k, total, sides, waves, inHell()),
-    'warn',
-  );
+  if (G.siege.ruin !== undefined) {
+    if (k !== waves) return;
+    clearBanner();
+    msg('地狱终战！主巢已毁，剩余尸潮全面进攻！', 'warn');
+  } else if (k >= waves && inHell())
+    msg(`地狱终战！${total} 只僵尸来袭，哀恸天父将在 ${HELL_FATHER.delay} 秒后降临！`, 'warn');
+  else msg(waveStartMsg(k, total, sides, waves, inHell()), 'warn');
   play(EVENT_FX.waveStart, 0, 0, 0);
   for (let s = 0; s < 4; s++) {
     const cells = sides & (1 << s) ? G.sideCells[s] : null;
     if (cells?.length) alertHit(cellX(cells[cells.length >> 1]), cellZ(cells[cells.length >> 1]), G.time);
   }
 };
-ON[E.waveWarn] = (_x, _y, _z, k) => msg(waveWarnMsg(k, G.rules.waves), 'warn');
+ON[E.waveWarn] = (_x, _y, _z, k) => {
+  if (G.siege.ruin === undefined) msg(waveWarnMsg(k, G.rules.waves), 'warn');
+};
 ON[E.gameOver] = (_x, _y, _z, won) => {
   const win = won === 1;
   // a replay's end stays on the replay bar and reaches none of the player's records
@@ -242,6 +244,7 @@ ON[E.champion] = (x, _y, z) => {
 };
 ON[E.nightFall] = (_x, _y, _z, k) => {
   meltFlush();
+  if (G.siege.ruin !== undefined) return;
   msg(nightFallMsg(k, eliteCount(k), G.rules.waves), 'warn');
   const banner = nightWarning(k, eliteCount(k), hasChampion(k), G.rules.waves);
   if (inHell() && k === HELL.kingWave) banner.elites = ['尸王', ...banner.elites];

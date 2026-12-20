@@ -79,6 +79,13 @@ test('low gold hints after it stays low long enough, not when it recovers', () =
   expect(hintShown.value?.id).toBe('lowGold');
 });
 
+test('the assault dismisses an old countdown without losing the next hint', () => {
+  emit(E.waveWarn);
+  emit(E.placed);
+  emit(E.waveStart);
+  expect(hintShown.value?.id).toBe('placed');
+});
+
 test('one callout at a time: others wait; a callout times out on its own', () => {
   emit(E.placed);
   emit(E.waveWarn);

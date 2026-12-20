@@ -84,32 +84,23 @@ test('Hell fixes the campaign length without changing other custom rules or othe
   expect(hasChampion(HELL.kingWave)).toBe(false);
 });
 
-test('destroying the hive cannot pull either boss forward or win before both scheduled encounters', () => {
+test('razing all nests before the first wave releases both bosses and still requires clearing the assault', () => {
   newGame(HELL.v, 3);
-  expect(Z.rank.subarray(0, Z.n)).not.toContain(ZRANK.father);
-  const nests = BLD.filter((b) => b.alive && (b.def.key === 'nest' || b.def.key === 'hive'));
-  expect(nests.some((b) => b.def.key === 'hive')).toBe(true);
-  for (const b of nests) bDestroy(b);
-  expect(kings()).toBe(-1);
-  expect(G.over).toBe(false);
-  kill(spawnKing());
-  for (let k = HELL.kingWave + 1; k < HELL.waves; k++) {
-    wave(k);
-    G.time += H.delay;
-    spawnFromQueue();
-    outcomeStep();
-    expect(livingFather()).toBe(-1);
-    expect(G.over).toBe(false);
-    expect(G.finalSpawned).toBe(false);
-  }
-  wave(HELL.waves);
+  expect(livingFather()).toBe(-1);
+  for (const b of BLD) if (b.def.key === 'nest' || b.def.lair) bDestroy(b);
+  expect(G.wave).toBe(HELL.waves);
   expect(G.finalSpawned).toBe(true);
+  expect(G.spawnQ.some((q) => q.wave === 1)).toBe(true);
+  expect(kill(kings())).toBe(true);
+  expect(kill(livingFather())).toBe(true);
   outcomeStep();
   expect(G.over).toBe(false);
-  const i = rise();
+  zClear();
+  spawnFromQueue();
+  G.spawnQ.length = 0;
   outcomeStep();
   expect(G.over).toBe(false);
-  expect(kill(i)).toBe(true);
+  zClear();
   outcomeStep();
   expect(G.won).toBe(true);
 });

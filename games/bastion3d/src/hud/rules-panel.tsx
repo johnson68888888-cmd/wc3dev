@@ -49,9 +49,7 @@ function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; ti
     <div class="rrow">
       <span
         class="rlbl has-tip"
-        {...tipHandlers(
-          tipOf(label, undefined, () => [fixed ? '地狱固定 12 波，第 9 波尸王，第 12 波哀恸天父。' : tip]),
-        )}
+        {...tipHandlers(tipOf(label, undefined, () => [fixed ? '地狱固定 12 波。摧毁主巢会立即引发决战。' : tip]))}
       >
         {label}
       </span>
@@ -69,7 +67,7 @@ function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; ti
                   rich: {
                     title: label,
                     need: '地狱难度固定 12 波',
-                    lines: ['第 9 波迎战尸王，第 12 波迎战哀恸天父'],
+                    lines: ['第 9 波尸王，第 12 波哀恸天父', '拆毁主巢，双首领和剩余尸潮立即出战'],
                   },
                 }))
               : {})}

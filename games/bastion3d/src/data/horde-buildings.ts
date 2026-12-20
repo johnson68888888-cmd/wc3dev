@@ -22,7 +22,7 @@ export const HORDE_TABLE = {
     flammable: 0.6,
     burnPct: 0.01,
     lair: true,
-    note: '尸王的巢。每 5 秒产 4 尸能，周围长腐土。被摧毁时尸王立刻出巢冲锋。',
+    note: '每 5 秒产 4 尸能，周围长腐土。拆巢引出尸王，地狱下天父和剩余尸潮也会立即出战。',
   },
   nest: {
     name: '尸巢',

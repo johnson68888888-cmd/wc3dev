@@ -28,8 +28,8 @@ function knockOut(f: number): void {
   settle();
 }
 
-/** Hell also holds a raze victory while a full crowd delays the king's arrival. */
-const bossUp = (): boolean => (G.bossId >= 0 || inHell()) && !finalBossDown();
+/** After a Hell breach only wavesSpent can end the siege, even if both bosses die first. */
+const razeBlocked = (): boolean => G.siege.ruin !== undefined || ((G.bossId >= 0 || inHell()) && !finalBossDown());
 
 /** Building b fell (bDestroy, not a quiet removal): its faction is out if b was the last of a 'fallen' rule's keys
  *  (with `boss`, once the boss is also down). */
@@ -37,7 +37,7 @@ export function buildingLost(b: Building): void {
   for (const r of FACTIONS[b.f].lose) {
     if (r.kind !== 'fallen' || !r.keys.includes(b.def.key)) continue;
     if (BLD.some((o) => o.alive && o.f === b.f && r.keys.includes(o.def.key))) continue;
-    if (r.boss && bossUp()) G.fellAll[b.f] = true;
+    if (r.boss && razeBlocked()) G.fellAll[b.f] = true;
     else knockOut(b.f);
   }
 }
@@ -63,7 +63,7 @@ function wavesSpent(): boolean {
 export function outcomeStep(): void {
   if (G.over) return;
   for (let f = 0; f < FACTION_COUNT && !G.over; f++) {
-    if (G.fellAll[f] && !bossUp()) knockOut(f);
+    if (G.fellAll[f] && !razeBlocked()) knockOut(f);
     for (const r of FACTIONS[f].lose) if (r.kind === 'waves' && !G.out[f] && wavesSpent()) knockOut(f);
   }
 }

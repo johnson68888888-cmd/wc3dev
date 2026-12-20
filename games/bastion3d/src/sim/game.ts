@@ -3,6 +3,7 @@
 import { nestGrowth, refreshMutations } from '../ai/horde-economy.ts';
 import { lairFell } from '../boss/boss-lair.ts';
 import { bossReset } from '../boss/boss-state.ts';
+import { inHell } from '../boss/hell.ts';
 import { crushReset } from '../boss/tree-crush.ts';
 import { BLD, BLD_HOOK, type Building } from '../buildings/buildings.ts';
 import { sawClaim } from '../buildings/sawmill.ts';
@@ -40,7 +41,7 @@ import { genMap } from '../world/map-gen.ts';
 import { visionReset, visionUpdate } from '../world/vision.ts';
 import { crowdInit } from '../zombies/crowd.ts';
 import { noiseClear } from '../zombies/noise.ts';
-import { spawnFromQueue, waveClock } from '../zombies/waves.ts';
+import { hellBreach, spawnFromQueue, waveClock } from '../zombies/waves.ts';
 import { zClear, zGridInit } from '../zombies/zombies.ts';
 import { CMD } from './commands.ts';
 import { E, EV } from './events.ts';
@@ -50,7 +51,8 @@ import { buildingLost, outcomeStep } from './outcome.ts';
 import { seedSim } from './sim-rng.ts';
 
 BLD_HOOK.lost = (b) => {
-  lairFell(b);
+  if (b.def.lair && inHell()) hellBreach(b.id);
+  else lairFell(b);
   buildingLost(b);
 };
 

@@ -1,15 +1,12 @@
 // Waves: sleeping groups at start, the wave clock, queued wave spawns from the map edges, boss arrival.
 
-import { hypot, rng, TAU } from '@wc3dev/core';
 import { playerDeputy } from '../ai/control-state.ts';
 import { horde } from '../ai/horde-state.ts';
 import { nestDoor } from '../boss/boss-lair.ts';
-import { arriveFather, scheduleBoss, spawnBoss } from '../boss/boss-waves.ts';
+import { arriveFather, releaseRuinBosses, scheduleBoss, spawnBoss } from '../boss/boss-waves.ts';
 import { inHell } from '../boss/hell.ts';
 import { BLOAT } from '../data/bloat.ts';
-import { CAMPS } from '../data/camps.ts';
-import { DORMANT, WAVE_DEF as W } from '../data/game.ts';
-import { BASE_SIZE } from '../data/map.ts';
+import { HELL, WAVE_DEF as W } from '../data/game.ts';
 import { RAM } from '../data/ram.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { waveTheme } from '../data/wave-themes.ts';
@@ -19,9 +16,8 @@ import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, ruleOn } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
-import { queueElites } from '../weather/night.ts';
-import { fDist } from '../world/flow.ts';
-import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP, N, NN } from '../world/grid.ts';
+import { nightStep, queueElites } from '../weather/night.ts';
+import { cellX, cellZ } from '../world/grid.ts';
 import { tryBreaker } from './breaker.ts';
 import { trySpitter } from './spitter.ts';
 import { WAVE_HOOK } from './squads.ts';
@@ -35,99 +31,7 @@ export function waveSize(k: number): number {
   return Math.round((k >= G.rules.waves ? W.size.final : W.size.base + W.size.perWave * k) * G.diff);
 }
 
-let discMask = new Uint8Array(0);
-
-/** Marks (1) the cells whose centre lies within r of a camp centre; returns the module-scratch mask. */
-function campDiscMask(r: number): Uint8Array {
-  if (discMask.length < NN) discMask = new Uint8Array(NN);
-  const m = discMask;
-  m.fill(0, 0, NN);
-  const rr = r * r;
-  const k = Math.ceil(r) + 1;
-  for (const camp of G.camps) {
-    const cx = Math.floor(camp.x + HALF);
-    const cz = Math.floor(camp.z + HALF);
-    for (let iz = Math.max(0, cz - k); iz <= Math.min(N - 1, cz + k); iz++) {
-      const dz = iz - HALF + 0.5 - camp.z;
-      for (let ix = Math.max(0, cx - k); ix <= Math.min(N - 1, cx + k); ix++) {
-        const dx = ix - HALF + 0.5 - camp.x;
-        if (dx * dx + dz * dz < rr) m[iz * N + ix] = 1;
-      }
-    }
-  }
-  return m;
-}
-
-/** Spawnable cells whose centre is more than `near` m from the camp and within `far` of the map centre (square bound
- *  for off-centre spawns so far corners populate too), not marked in `skip`. */
-export function freeCellsInRing(near: number, far: number, skip?: Uint8Array): number[] {
-  const out: number[] = [];
-  const n2 = near * near;
-  const f2 = far * far;
-  const centred = CAMP.x === 0 && CAMP.z === 0;
-  for (let c = 0; c < NN; c++) {
-    if (!spawnable(c) || (skip !== undefined && skip[c] === 1)) continue;
-    const x = cellX(c);
-    const z = cellZ(c);
-    const dx = x - CAMP.x;
-    const dz = z - CAMP.z;
-    const inBound = centred ? x * x + z * z < f2 : Math.abs(x) < far && Math.abs(z) < far;
-    if (dx * dx + dz * dz > n2 && inBound) out.push(c);
-  }
-  return out;
-}
-
-/** Sleeping groups on a map of half-size `half`: DORMANT.groups scaled by the ring's area. */
-export function dormantGroups(half: number): number {
-  const ring = (h: number): number => (h - DORMANT.edge) ** 2 - DORMANT.near ** 2;
-  return Math.round((DORMANT.groups * ring(half)) / ring(BASE_SIZE / 2));
-}
-
-/** Places the sleeping groups of a new game (fixed per map and difficulty, independent of the sim seed). */
-export function spawnDormant(diff: number): number {
-  const r = rng(MAP.seed + Math.floor(diff * 10));
-  const r1 = HALF - DORMANT.edge;
-  const cand = freeCellsInRing(DORMANT.near, r1, campDiscMask(CAMPS.clear));
-  const centers: [number, number][] = [];
-  const groups = dormantGroups(HALF);
-  for (let k = 0; k < DORMANT.tries && centers.length < groups; k++) {
-    const c = cand[Math.floor(r() * cand.length)];
-    if (c === undefined) break;
-    const x = cellX(c);
-    const z = cellZ(c);
-    if (centers.some(([a, b]) => hypot(a - x, b - z) < DORMANT.spacing)) continue;
-    centers.push([x, z]);
-  }
-  let n = 0;
-  for (const [x, z] of centers) {
-    if (Z.n >= DORMANT.cap) break;
-    n += spawnGroup(r, x, z);
-  }
-  return n;
-}
-
-function spawnGroup(r: () => number, x: number, z: number): number {
-  const S = DORMANT.size;
-  const d = hypot(x - CAMP.x, z - CAMP.z);
-  const cnt = Math.round((S.base + r() * S.rand + d * S.perMetre) * Math.sqrt(G.diff));
-  let n = 0;
-  for (let i = 0; i < cnt && Z.n < DORMANT.cap; i++) {
-    const a = r() * TAU;
-    const rr = Math.sqrt(r()) * DORMANT.radius;
-    const px = x + Math.cos(a) * rr;
-    const pz = z + Math.sin(a) * rr;
-    if (blockedAt(px, pz) || fDist[cellIdx(px, pz)] === Number.POSITIVE_INFINITY) continue;
-    const type =
-      d > DORMANT.fatFrom && r() < DORMANT.fatChance
-        ? ZTYPE.fat
-        : r() < DORMANT.runnerChance
-          ? ZTYPE.runner
-          : ZTYPE.walker;
-    zSpawn(type, px, pz, false);
-    n++;
-  }
-  return n;
-}
+export { dormantGroups, freeCellsInRing, spawnDormant } from './dormant.ts';
 
 /** Warns before the next wave and starts it on time. */
 export function waveClock(): void {
@@ -178,10 +82,49 @@ function startWave(k: number): void {
   }
   scheduleBoss(k, plan ? (WAVE_HOOK.mains()[0] ?? -1) : -1, sides);
   G.spawnQ.sort((a, b) => a.t - b.t);
+  announceWave(k, total, sides);
+}
+
+function announceWave(k: number, total: number, sides: readonly number[]): void {
   const mask = sides.reduce((m, s) => m | (1 << s), 0);
   const d = playerDeputy();
   if (d.on && d.level > 1) d.sides = mask;
   EV.emit(E.waveStart, total, 0, 0, k, mask);
+}
+
+/** The current wave already exists in the field and queue. Add each unstarted wave exactly once.
+ *  Sort by progress within each wave so even the first batch includes the final wave's strongest troops. */
+export function hellBreach(id: number): void {
+  if (G.siege.ruin !== undefined) return;
+  G.siege.ruin = id;
+  G.bossSpawnT = 0;
+  G.warned = false;
+  const first = G.wave + 1;
+  G.wave = HELL.waves;
+  computeSideCells();
+  const sides = fixedSides(G.wave, true);
+  for (const s of horde()?.sq ?? []) s.hold = false;
+  const queue = G.spawnQ;
+  for (let i = 0; i < queue.length; i++) {
+    const q = queue[i];
+    if (q.at === id) delete q.at;
+    q.t = G.time + i / queue.length;
+  }
+  for (let k = first; k <= G.wave; k++) {
+    queueWave(k, waveSize(k), sides, 1);
+    queueElites(k, sides, 1);
+  }
+  if (!G.finalSpawned) {
+    finalAssault(G.wave);
+    G.finalSpawned = true;
+    scheduleBoss(G.wave, sides[0], sides);
+  }
+  for (const q of queue) if (q.elite === ZRANK.father) q.t = G.time - 1;
+  queue.sort((a, b) => a.t - b.t);
+  for (const q of queue) q.t = G.time;
+  nightStep();
+  announceWave(G.wave, queue.length, sides);
+  releaseRuinBosses();
 }
 
 /** Fixed waves: every open side on the final wave, two random ones from W.twoSidesFrom, else one. */
@@ -246,9 +189,11 @@ function pickSides(n: number, open: readonly number[]): number[] {
 /** Spawns queued wave zombies whose time has come, then the boss when due; while the horde store is full they wait
  * (a dropped boss would make the game unwinnable: 噩梦 waves add up to more than MAXZ). */
 export function spawnFromQueue(): void {
+  if (!releaseRuinBosses()) return;
   const queue = G.spawnQ;
+  const limit = G.siege.ruin === undefined ? queue.length : Math.min(queue.length, HELL.breachPerStep);
   let used = 0;
-  while (used < queue.length && queue[used].t <= G.time && Z.n < MAXZ) {
+  while (used < limit && queue[used].t <= G.time && Z.n < MAXZ) {
     const q = queue[used];
     if (q.elite === ZRANK.father) {
       if (!arriveFather(q.side)) break;

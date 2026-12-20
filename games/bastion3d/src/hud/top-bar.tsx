@@ -35,6 +35,10 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
     };
   }
   if (inHell() && G.bossDead && !finalBossDown()) return { label: '最终首领', value: '天父', alarm: true };
+  if (G.siege.ruin !== undefined) {
+    if (!G.bossDead) return { label: `第 ${waves} 波`, value: '总攻', alarm: true };
+    if (G.spawnQ.length) return { label: '待入场', value: String(G.spawnQ.length), alarm: true };
+  }
   return {
     label: G.bossDead ? '残余尸潮' : '最终波',
     value: G.bossDead ? String(G.waveLeft || 0) : '尸王',

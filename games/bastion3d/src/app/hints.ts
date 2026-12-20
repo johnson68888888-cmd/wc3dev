@@ -4,7 +4,7 @@ import { HINT_TUNE, HINTS, type HintDef, type HintTrigger } from '../data/hints.
 import { skillPoints } from '../heroes/hero-skills.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { wallet } from '../sim/game-state.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { PREFS, setPref } from './prefs.ts';
 
 /** The callout on screen (null: none). */
@@ -59,11 +59,17 @@ export function hintsScan(): void {
       case E.waveWarn:
         hintFire('waveWarn');
         break;
+      case E.waveStart: {
+        const stale = (h: HintDef) => h.on === 'waveWarn' || (G.siege.ruin !== undefined && h.on === 'night');
+        waiting = waiting.filter((h) => !stale(h));
+        if (hintShown.value && stale(hintShown.value)) hintDismiss();
+        break;
+      }
       case E.itemDrop:
         hintFire('itemDrop');
         break;
       case E.nightFall:
-        hintFire('night');
+        if (G.siege.ruin === undefined) hintFire('night');
         break;
       case E.heroFell:
         hintFire('heroFell');

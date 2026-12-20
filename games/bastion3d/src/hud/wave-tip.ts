@@ -11,6 +11,8 @@ import { pctOf } from './format.ts';
 /** Preview lines of wave k; once the final wave has started there is nothing left to preview. */
 export function waveTipLines(k: number): string[] {
   const waves = G.rules.waves;
+  if (G.siege.ruin !== undefined)
+    return ['主巢已毁，剩余波次一齐进攻', `待入场 ${G.spawnQ.length} 只，击败双首领并清完尸潮获胜。`];
   if (k > waves)
     return inHell()
       ? ['最终波已来袭', `永夜葬钟会定住目标周围 ${KNELL.skill.radius} 米的敌军 ${TIME_BREAK.lock} 秒，注意分散。`]

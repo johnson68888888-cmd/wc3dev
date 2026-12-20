@@ -14,7 +14,10 @@ export function livingFather(): number {
 }
 
 export function queuedFather(): (typeof G.spawnQ)[number] | undefined {
-  return inHell() && G.finalSpawned ? G.spawnQ.find(isFather) : undefined;
+  if (!inHell() || !G.finalSpawned) return;
+  if (G.siege.ruin === undefined) return G.spawnQ.find(isFather);
+  const first = G.spawnQ[0];
+  return first && isFather(first) ? first : undefined;
 }
 const isFather = (q: (typeof G.spawnQ)[number]): boolean => q.elite === ZRANK.father;
 export function finalBossDown(): boolean {
