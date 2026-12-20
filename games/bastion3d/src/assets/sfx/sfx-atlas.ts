@@ -1,6 +1,6 @@
-// Auto-generated sample-accurate slice manifest for sfx-atlas.mp3 (V6: CC0 Foley + VSCO-2-CE Orchestra + Chinese
-// Voices).
+// Auto-generated slice manifest for sfx-atlas.mp3 (V7: CC0 Foley + VSCO-2-CE + 20 Unit Voices).
 import type { SfxAtlas } from '@wc3dev/sfx';
+import { SFX_VOICES } from './sfx-voices.ts';
 
 export const SFX_ATLAS = {
   slash: [
@@ -134,96 +134,9 @@ export const SFX_ATLAS = {
     [106.7609, 0.626],
     [107.5609, 0.626],
   ],
-  'ack:iron:select': [
-    [108.3609, 2.8893],
-    [111.4243, 1.5746],
-  ],
-  'ack:iron:order': [
-    [113.1729, 1.4595],
-    [114.8063, 1.4287],
-  ],
-  'ack:guardsman:select': [
-    [116.409, 1.7924],
-    [118.3754, 1.1586],
-  ],
-  'ack:guardsman:order': [
-    [119.7081, 1.1373],
-    [121.0193, 1.6451],
-  ],
-  'ack:hero:select': [
-    [122.8385, 2.6803],
-    [125.6928, 2.4038],
-  ],
-  'ack:hero:order': [
-    [128.2705, 2.1655],
-    [130.61, 2.568],
-  ],
-  'ack:blademaster:select': [
-    [133.352, 1.9594],
-    [135.4855, 1.1077],
-  ],
-  'ack:blademaster:order': [
-    [136.7671, 0.9766],
-    [137.9177, 1.6371],
-  ],
-  'ack:ranger:select': [
-    [139.7289, 2.2184],
-    [142.1212, 1.3214],
-  ],
-  'ack:ranger:order': [
-    [143.6166, 1.3248],
-    [145.1155, 2.2149],
-  ],
-  'ack:mortar:select': [
-    [147.5044, 2.446],
-    [150.1243, 2.0601],
-  ],
-  'ack:mortar:order': [
-    [152.3585, 1.9808],
-    [154.5132, 1.9726],
-  ],
-  'ack:sniper:select': [
-    [156.6599, 1.3292],
-    [158.1631, 2.2419],
-  ],
-  'ack:sniper:order': [
-    [160.579, 1.0671],
-    [161.8201, 0.9018],
-  ],
-  'ack:priest:select': [
-    [162.8958, 2.1731],
-    [165.243, 1.9026],
-  ],
-  'ack:priest:order': [
-    [167.3196, 2.368],
-    [169.8615, 1.96],
-  ],
-  'ack:firebearer:select': [
-    [171.9955, 2.0217],
-    [174.1912, 1.9889],
-  ],
-  'ack:firebearer:order': [
-    [176.3541, 1.5172],
-    [178.0453, 2.2955],
-  ],
-  'ack:lichking:select': [
-    [180.5148, 3.122],
-    [183.8108, 2.671],
-  ],
-  'ack:lichking:order': [
-    [186.6558, 2.712],
-    [189.5418, 2.4913],
-  ],
-  'ack:ghoul:select': [
-    [192.2071, 1.8366],
-    [194.2176, 2.061],
-  ],
-  'ack:ghoul:order': [
-    [196.4526, 1.18],
-    [197.8066, 1.1566],
-  ],
   'music:calm': [[199.53921, 20.0]],
   'music:dark': [[220.51921, 16.0]],
   'music:tense': [[237.49921, 17.77777]],
   'music:battle': [[256.25698, 14.11765]],
+  ...SFX_VOICES,
 } as const satisfies SfxAtlas;
