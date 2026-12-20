@@ -153,6 +153,14 @@ export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>>
     [0, 2.45, 0.63, G.lamp, 0.35, 0, 0, 0],
   ],
   lookout: [[...G.lens, G.glass, 0.63, 0, 0, 0]],
+  // The crown glows past its facets and sheds a few slow motes; the four set gems sit on the front and back faces.
+  frost: [
+    [...G.crown, G.ice, 1.9, 0.46, 0.55, 8],
+    ...[-1, 1].flatMap((s): StudyEmitter[] => [
+      [0, 0.94, s * 0.77, G.ice, 0.34, 0, 0, 0],
+      [0, 2.9, s * 0.44, G.ice, 0.3, 0, 0, 0],
+    ]),
+  ],
   spike: [
     [G.venom[0], G.venom[1], 0.07, STUDY_FINISH.venom, 0.78, 0, 0, 0],
     [0, 0.226, 0.48, G.violet, 0.43, 0, 0, 0],

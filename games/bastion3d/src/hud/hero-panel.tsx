@@ -36,7 +36,7 @@ import { Act, HpLine, ManaLine } from './parts.tsx';
 import { ReadyButton, UpLabel, WearBetterButton } from './ready-panel.tsx';
 import { CombatCol, SelCard, type StatRow } from './sel-card.tsx';
 import { soldierCombat } from './sel-stats.ts';
-import { forgeClick, holdStart, holdStop, holdSwallow, keepItem, slotHover } from './slot-quick.ts';
+import { emptyName, forgeClick, holdStart, holdStop, holdSwallow, keepItem, slotHover } from './slot-quick.ts';
 import { forgeMode, heldItem } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
 import { hideTip } from './tooltip.tsx';
@@ -114,8 +114,6 @@ function itemCd(k: Carried | null): [number, number] {
 }
 
 /** What an empty slot i is: its gear slot's name, the backpack or the consumable bar. */
-const emptyName = (i: number): string =>
-  i < BAG0 ? `${SLOT_NAME[GEAR_SLOTS[i]]}栏` : i < POT0 ? '背包空位' : '消耗品空位';
 
 /** Slot i's classes: its block's size, then held (picked up) or forge-marked. */
 function slotCls(i: number, k: Carried | null): string {
@@ -173,7 +171,7 @@ function Slot({
       {gear && !bag && <span class="ilv num">{gear.lv}</span>}
       {i < BAG0 && track()[i] > 0 ? <UpLabel up={track()[i]} active={gear ? effective(gear) : track()[i]} /> : null}
       {better && (
-        <b class="upgrade-arrow" title="可提升">
+        <b class="upgrade-arrow" aria-hidden="true">
           ↑
         </b>
       )}

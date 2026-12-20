@@ -24,6 +24,9 @@ export const STUDY_GEMS = {
   glass: [0.19, 1.28, 1.52],
   lamp: [1.74, 0.72, 0.165],
   smoke: [0.135, 0.14, 0.16],
+  /** frost tower: the floating crown's centre (it turns about this axis) and its cold light */
+  crown: [0.03, 3.95, 0],
+  ice: [0.22, 0.95, 2.3],
 } as const;
 export const SHRINE_FALL = { lip: 2.71, depth: -0.068, halfWidth: 0.109, spray: 0.169, range: 0.304 };
 export const CAMPFIRE = { height: 0.92, size: 0.93, spread: 0.38 };

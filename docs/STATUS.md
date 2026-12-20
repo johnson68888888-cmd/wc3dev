@@ -29,10 +29,10 @@ Work now is optimisation and new content.
   `command()`, the sim emits events that `present.ts` turns into fx / sound / UI (`data/event-fx.ts`); numbers in
   `data/*.ts`; seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load
   (IndexedDB in the browser, Rust-written files in the Tauri exe, `save-store.ts`). TSL shades procedural meshes
-  and GLBs in `src/assets/models/` and `src/assets/buildings/`. All 20 buildings use 2K PBR textures and separate
-  low-detail and shadow indices. The game keeps the 5 × 5 keep footprint and scales the mesh uniformly.
-  Systems: `docs/HANDOFF.md` §3, rules and numbers: `DESIGN.md` and `design/`. `#nodraw` runs the game without
-  rendering.
+  and GLBs in `src/assets/models/`, `src/assets/buildings/` and `src/assets/canyon/` (Iron Canyon cast and sites). All
+  20 buildings use 2K PBR textures and separate low-detail and shadow indices. The game keeps the 5 × 5 keep footprint
+  and scales the mesh uniformly. Systems: `docs/HANDOFF.md` §3, rules and numbers: `DESIGN.md` and `design/`. `#nodraw`
+  runs the game without rendering.
 
 ## Rendering facts (bastion3d unless noted)
 

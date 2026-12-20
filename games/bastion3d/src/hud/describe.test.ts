@@ -3,10 +3,11 @@ import { expect, test } from 'vitest';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF } from '../data/buildings.ts';
 import { ARMOR_NAME, BUILDING_ARMOR, MATRIX } from '../data/damage.ts';
+import { HIRES } from '../data/frontier.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { IDEF } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
-import { atkMatrixLines, atkText, buildingInfo, itemTip, ORDER_NAME } from './describe.ts';
+import { atkMatrixLines, atkText, buildingInfo, itemTip, ORDER_NAME, trainTip } from './describe.ts';
 import { trainKey } from './hotkeys.ts';
 
 test('building texts are built from the data tables', () => {
@@ -43,4 +44,18 @@ test('item tips come from the item table', () => {
   expect(itemTip(IDEF.sword)).toBe(`攻击 +${IDEF.sword.dmg}（穿在武器栏）`);
   expect(itemTip(IDEF.gloves)).toContain(`攻速 +${Math.round((1 / (IDEF.gloves.rate ?? 1) - 1) * 100)}%`);
   expect(itemTip(IDEF.potion)).toContain(`恢复 ${IDEF.potion.heal} 生命`);
+});
+
+test('the mercenaries say where they come from, what sets them apart and take the keys after the barracks six', () => {
+  const guard = trainTip(UDEF['hammer-guard']);
+  expect(guard).toContain('矮人雇佣兵营');
+  expect(guard).toContain(`吸引 ${UDEF['hammer-guard'].taunt} 米内`);
+  expect(guard).toContain('重甲');
+  const gunner = trainTip(UDEF['dwarf-gunner']);
+  expect(gunner).toContain('15% 几率造成 ×2 暴击');
+  expect(gunner).toContain('穿刺攻击');
+  expect(trainTip(UDEF.sniper)).toContain('暴击');
+  const keys = HIRES.map((_, i) => trainKey(BDEF.barracks.trains.length + i));
+  expect(keys).toEqual(['Shift+Z', 'Shift+X', 'Shift+C']);
+  expect(trainKey(BDEF.barracks.trains.length + HIRES.length)).toBe('');
 });

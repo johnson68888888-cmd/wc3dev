@@ -58,6 +58,15 @@ export function trainingList(b: Building): readonly UnitKey[] {
   return pactOpen(b) ? [...offered, ...PACT] : offered;
 }
 
+/** What b's card offers: once a hero is summoned the altar only offers that hero (never unchosen kinds as revivals). */
+export function offeredTrains(b: Building): readonly UnitKey[] {
+  return trainingList(b).filter((k) => !UDEF[k].hero || !G.hero.summoned || k === heroKindDef().unit);
+}
+/** The units that take the train keys in order: everything offered but the unique pact giants. */
+export function keyedTrains(b: Building): readonly UnitKey[] {
+  return offeredTrains(b).filter((k) => !isGiant(k));
+}
+
 /** Why building b can't train a `key` unit now, or ''. */
 export function trainCheck(b: Building | undefined, key: string): string {
   const def: UnitDef | undefined = UDEF[key as UnitKey];

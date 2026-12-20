@@ -77,10 +77,10 @@
     background: var(--well);
     color: var(--accent-lt);
   }
-  & .btn:where(:hover:enabled) {
+  & .btn:where(:hover:enabled:not([aria-disabled="true"])) {
     border-color: var(--accent-lt);
   }
-  & button:disabled {
+  & button:is(:disabled, [aria-disabled="true"]) {
     color: var(--bone-dim);
     cursor: default;
     border-color: var(--trim-dim);

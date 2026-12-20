@@ -135,7 +135,7 @@ export function Resources(): JSX.Element {
         onClick={jumpThreat}
         lines={() => [ZS.live ? '点击定位离基地最近的威胁僵尸' : '当前场上无存活僵尸']}
       />
-      <Res icon="kills" label="击杀" value={G.kills} />
+      <Res icon="kills" label="击杀" value={G.kills} lines={() => ['本局我方击杀的敌人总数']} />
       {damagedChip()}
       <WeatherBadge />
     </div>

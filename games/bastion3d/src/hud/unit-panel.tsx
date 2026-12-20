@@ -26,14 +26,14 @@ import { Z } from '../zombies/zombies.ts';
 import { focusKind, selectKind, selectUnit } from './actions.ts';
 import { ControlBadge, ControlButton } from './control-ui.tsx';
 import { HeroPanel } from './hero-panel.tsx';
-import { groupKey } from './hotkeys.ts';
+import { groupKey, hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { Act, HpLine, hpTone } from './parts.tsx';
 import { GroupPortrait } from './portrait-image.tsx';
 import { CombatCol, SelCard, type StatRow, StatTable } from './sel-card.tsx';
 import { fmt, soldierCombat, zombieCombat } from './sel-stats.ts';
 import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
-import { tipHandlers, tipOf } from './tooltip.tsx';
+import { type TipContent, tipHandlers, tipOf } from './tooltip.tsx';
 
 /** The rank's name of a soldier with `kills` kills (data/units.ts RANKS), '' below the first rank. */
 function rankName(kills: number): string {
@@ -187,12 +187,18 @@ export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[]
       </div>
       <div class="col-rule" />
       <div class="stats">
-        {lead && <GroupPortrait icon={lead.icon} />}
+        {lead && <GroupPortrait icon={lead.icon} tip={groupTip(lead.name, p.cells)} />}
         <StatTable rows={p.rows} />
       </div>
     </div>
   );
 }
+/** The group portrait's note: the highlighted kind, how many of it are selected, how to switch kinds. */
+const groupTip = (name: string, cells: readonly Cell[]): (() => TipContent) =>
+  tipOf(name, undefined, () => [
+    `选中 ${cells.filter((c) => c.name === name).length} 名，共 ${cells.length} 个单位`,
+    `${hotkey('subgroup')} 切换高亮的一类，指令卡和技能键跟着它`,
+  ]);
 const soldierCells = new WeakMap<Soldier, Cell>();
 const cellList: Cell[] = [];
 /** The soldier's grid cell: built once per soldier (so `pick` is one closure), its health and def are refreshed. */
@@ -225,11 +231,13 @@ function groupRows(units: readonly Soldier[]): StatRow[] {
   const d = (units.find((u) => u.def.key === key) ?? units[0]).def;
   let kills = 0;
   for (const u of units) kills += u.kills;
+  const n = units.filter((u) => u.def.key === d.key).length;
+  const of = `${d.name}（选中 ${n} 名）`;
   return [
-    { label: '射程', value: fmt(d.range) },
-    { label: '攻速', value: `${fmt(d.rate, 2)}s` },
-    { label: '移速', value: fmt(d.spd, 2) },
-    { label: '击杀', value: String(kills) },
+    { label: '射程', value: fmt(d.range), tip: () => [`${of}攻击的最远距离，米`] },
+    { label: '攻速', value: `${fmt(d.rate, 2)}s`, tip: () => [`${of}每 ${fmt(d.rate, 2)} 秒攻击一次`] },
+    { label: '移速', value: fmt(d.spd, 2), tip: () => [`${of}每秒走这么多米，上坡更慢`] },
+    { label: '击杀', value: String(kills), tip: () => [`选中的 ${units.length} 名一共击杀的敌人`] },
   ];
 }
 export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {

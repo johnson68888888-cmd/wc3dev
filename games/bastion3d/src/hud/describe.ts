@@ -16,7 +16,7 @@ import {
   BUILDING_ARMOR,
   dmgMul,
 } from '../data/damage.ts';
-import { isMortar } from '../data/frontier.ts';
+import { isHire, isMortar } from '../data/frontier.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
@@ -98,6 +98,16 @@ function pactTip(d: UnitDef): string {
       : '重拳近战，擅长攻城。';
   return `${ability}${statLine(d)}。招募 ${d.bt} 秒，占 ${d.pop} 人口。限一名，不可驻军。`;
 }
+/** What sets a soldier apart, from its data: mercenary contract, attack and armour type, taunt, critical hits. */
+function traits(d: UnitDef): string {
+  const hire = isHire(d.key) ? '雇佣兵，需占领矮人雇佣兵营。' : '';
+  const kind = `${ATK_NAME[d.atkType ?? 'normal']}攻击，${ARMOR_NAME[d.armorType]}`;
+  const taunt = d.taunt ? `，吸引 ${d.taunt} 米内的僵尸攻击自己` : '';
+  const crit = d.crit ? `，${pctOf(d.crit)} 几率造成 ×${d.critMul ?? 2} 暴击` : '';
+  return `${hire}${kind}${taunt}${crit}。`;
+}
+const soldierTip = (d: UnitDef): string =>
+  `${traits(d)}${statLine(d)}。${isHire(d.key) ? '招募' : '训练'} ${d.bt} 秒，占 ${d.pop} 人口。`;
 /** Command card tooltip of a trainable soldier or the hero. */
 export const trainTip = (d: UnitDef): string =>
   isGiant(d.key)
@@ -111,7 +121,7 @@ export const trainTip = (d: UnitDef): string =>
             `阵亡后可在祭坛复活（${HERO.revive.gold} 金、${HERO.revive.wood} 木），保留等级和物品。`
           : d.summon
             ? `召唤单位（存在 ${SKILL.raiseghoul.dur} 秒，不占人口）。${statLine(d)}。`
-            : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
+            : soldierTip(d);
 
 const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速', armor: '护甲' } as const;
 /** How an item works: shop gear '穿在护甲栏'（its slot）, a consumable '用完即消失', its stack and use cooldown. */

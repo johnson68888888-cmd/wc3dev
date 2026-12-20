@@ -5,7 +5,7 @@ import type { Building } from '../buildings/buildings.ts';
 import { place, quickFoundBase, startPlace } from '../buildings/place.ts';
 import { repairQuote } from '../buildings/repair.ts';
 import { researchAt } from '../buildings/research-state.ts';
-import { heroRevives, heroTaken, pactLimit, trainCost, trainingList } from '../buildings/train.ts';
+import { heroRevives, heroTaken, keyedTrains, offeredTrains, pactLimit, trainCost } from '../buildings/train.ts';
 import { upgradeInfo } from '../buildings/upgrade.ts';
 import { BDEF, type Cost } from '../data/buildings.ts';
 import { isGiant } from '../data/caldera.ts';
@@ -16,7 +16,7 @@ import { buyCheck } from '../heroes/hero-shop.ts';
 import { mainBuilding, sameKindBuildings, sel } from '../input/selection.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { G, heroKindDef, wallet } from '../sim/game-state.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { reasonText } from '../sim/reason.ts';
 import { canPay } from '../sim/wallet.ts';
 import type { Soldier } from '../units/units.ts';
@@ -124,10 +124,9 @@ function trainNeed(b: Building, n: number, k: keyof typeof UDEF): string {
 }
 function trainCmds(b: Building, n: number): CardCmd[] {
   if (!b.def.trains || !b.done) return [];
-  // Once a hero has been summoned for the match, the altar only offers that hero (never unchosen kinds as "复活XXX").
-  const list = trainingList(b).filter((k) => !UDEF[k].hero || !G.hero.summoned || k === heroKindDef().unit);
-  return list
-    .map((k, i): CardCmd => {
+  const keyed = keyedTrains(b);
+  return offeredTrains(b)
+    .map((k): CardCmd => {
       const d = UDEF[k];
       const run = (): void => trainSelected(k);
       const data = { 'data-train': k };
@@ -143,7 +142,7 @@ function trainCmds(b: Building, n: number): CardCmd[] {
         act: 'train',
         icon: k,
         name,
-        key: i >= 6 || isGiant(k) ? '' : trainKey(i),
+        key: trainKey(keyed.indexOf(k)),
         tip: trainTip(d) + many,
         run,
         cost,
