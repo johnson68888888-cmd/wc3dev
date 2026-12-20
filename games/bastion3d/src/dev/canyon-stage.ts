@@ -10,6 +10,7 @@ import { camera, scene } from '../render/render.ts';
 import { siteInk } from '../scenario/site-ink.ts';
 import { SiteLabel } from '../scenario/site-label.ts';
 import { groundY } from '../world/heights.ts';
+import { CalderaDrill } from './caldera-drill.ts';
 import { CalderaGuests } from './caldera-guests.ts';
 import { canyonFile } from './canyon-files.ts';
 import { Practice } from './canyon-hit.ts';
@@ -74,10 +75,12 @@ export class CanyonStage {
   readonly practice = new Practice();
   private current?: Stand;
   private readonly spells = new CalderaShow(true);
+  private readonly drill = new CalderaDrill();
   private readonly guests: CalderaGuests;
   private time = 0;
   private elapsed = 0;
   private cast = 0;
+  private spell?: Spell;
   private overview = false;
   private distance = 0;
   motion: Motion = 'Attack';
@@ -115,7 +118,7 @@ export class CanyonStage {
       if (!('actor' in s.item)) continue;
       if (s.item.model === CALDERA) {
         pose(s, routine[0]);
-        this.spells.attach(s.root, routine[0]);
+        this.cue(s.root, routine[0]);
       } else pose(s, 'Walk');
     }
   }
@@ -149,7 +152,7 @@ export class CanyonStage {
         visitor.root.visible = true;
         pose(visitor, mobile ? 'Walk' : 'Idle');
       });
-    if (s.item.model === CALDERA) this.spells.attach(s.root, isSpell(motion) ? motion : undefined);
+    if (s.item.model === CALDERA) this.cue(s.root, motion);
     if (motion === 'Spar' || motion === 'Attack') {
       this.practice.attach(s.root, s.item.actor, motion === 'Spar');
       this.practice.update(0, 1);
@@ -220,11 +223,11 @@ export class CanyonStage {
       this.cast = (this.cast + 1) % routine.length;
       const next = routine[this.cast];
       pose(s, next);
-      this.spells.attach(s.root, isSpell(next) ? next : undefined);
+      this.cue(s.root, next);
       duration = s.action.getClip().duration;
     }
     s.mixer.setTime(this.elapsed);
-    this.spells.update(this.elapsed / duration, duration, this.time);
+    this.burn(this.elapsed / duration, duration, this.time);
   }
 
   step(dt: number): void {
@@ -257,8 +260,18 @@ export class CanyonStage {
     }
     const phase = s.action.time / duration;
     this.practice.update(phase, duration);
-    if (s.item.model === CALDERA)
-      this.spells.update(phase, duration, this.elapsed, this.guests.group.visible ? this.guests : undefined);
+    if (s.item.model === CALDERA) this.burn(phase, duration, this.elapsed);
+  }
+
+  private cue(root: T.Group, motion: Motion): void {
+    this.spell = isSpell(motion) ? motion : undefined;
+    this.spells.attach(root, this.spell);
+    this.drill.attach(root, this.spell);
+  }
+
+  private burn(phase: number, duration: number, t: number): void {
+    if (this.spell) this.drill.update(this.spell, phase, duration);
+    this.spells.update(phase, duration, t, this.guests.group.visible ? this.guests : undefined);
   }
 }
 const look = new T.Vector3();

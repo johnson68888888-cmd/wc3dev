@@ -21,15 +21,14 @@ import { SOL, type Soldier } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
 import { zHiddenByFog } from '../world/vision.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
-import type { CalderaFire } from './caldera-fire.ts';
-import { CalderaShow } from './caldera-show.ts';
+import { type BurnTargets, CalderaShow } from './caldera-show.ts';
 import { finishCanyon, pulseCanyon } from './canyon-surface.ts';
 import { giantFiles } from './files.ts';
 
 type Role = 'caldera' | 'colossus';
 const local = new T.Vector3();
-const burning = {
-  update(host: T.Group, t: number, fire: CalderaFire): void {
+const burning: BurnTargets = {
+  update(_host, t, fire): void {
     const c = G.furnace;
     if (!c) return;
     let count = 0;
@@ -37,8 +36,7 @@ const burning = {
       const r = c.contacts[key];
       if (!r.inside || r.seen !== G.step) continue;
       if (!locate(c.ally >= 0, +key)) continue;
-      host.worldToLocal(local);
-      fire.burn(local.x, local.z, 1.9 / host.scale.x, t, r.exposure);
+      fire.burn(local.x, local.z, 1.9, t, r.exposure);
       if (++count === 8) break;
     }
   },
@@ -129,9 +127,10 @@ export async function loadGuardians(): Promise<void> {
 export function drawGuardian(a: number): void {
   if (!lord || !elite) return;
   lord.root.visible = elite.root.visible = false;
+  const lag = (1 - a) / SIM_HZ;
+  lord.show?.rest(G.time - lag);
   const c = G.furnace;
   if (!c) return;
-  const lag = (1 - a) / SIM_HZ;
   pulseCanyon(G.time - lag);
   if (!G.camps[c.camp].left) return;
   const i = zRowOf(c.wild, -1);

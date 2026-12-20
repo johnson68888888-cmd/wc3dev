@@ -69,7 +69,6 @@ export class CalderaGuests {
     }
   }
   update(host: T.Group, time: number, fire: CalderaFire): void {
-    const size = host.scale.x;
     for (const u of this.units) {
       const { run, rig, bar } = u;
       run.at(time);
@@ -81,9 +80,8 @@ export class CalderaGuests {
       mixer.setTime(time * rate);
       bar.sprite.position.copy(root.position);
       bar.sprite.position.y += item.scale + 0.48;
-      const height = item.scale / size;
       if (inFlameAura(run, x * x + z * z)) {
-        fire.burn(x / size, z / size, height, time, time - run.lastHit);
+        fire.burn(root.position.x, root.position.z, item.scale, time, time - run.lastHit);
       }
       this.readout(u, time);
     }

@@ -1,238 +1,233 @@
-// One additive batch for pinned embers, travelling flame fronts, meteor wakes and radial sparks.
-import { Flames, showInstances, uploadFirst } from '@wc3dev/render';
+// Everything that burns in the air round the mountain lord, in world metres: tongues, sparks, smoke, dust columns and
+// rock. Ground fire stands on fixed spots of the canyon floor and lives off the heat field, so it never slides.
+import { showInstances, uploadFirst } from '@wc3dev/render';
+import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { FLAME_AURA } from '../data/caldera.ts';
 import { camera } from '../render/render.ts';
-import { CalderaEjecta } from './caldera-ejecta.ts';
-import type { FurnaceInk } from './caldera-ink.ts';
+import { groundY } from '../world/heights.ts';
+import { FurnaceInk } from './caldera-ink.ts';
+import { CalderaRock } from './caldera-rock.ts';
+import { HeatField } from './heat-field.ts';
+import { Scorch } from './scorch.ts';
 
-const tau = Math.PI * 2;
-const budget = 950;
-const gold = 0xffbf4c;
-const red = 0xff490a;
+/** Metres between the spots ground fire can stand on, and how far out they are looked for. */
+const GRID = 1.05;
+const REACH = 17;
+/** Ground colder than this carries no flame. */
+const CATCH = 0.5;
 
-export class CalderaFire {
+/** A fixed pseudo-random number in [0, 1) for item `i` of kind `k`. */
+export function dice(i: number, k: number): number {
+  let h = Math.imul(i | 0, 374761393) ^ Math.imul(k | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+class Pool {
   readonly mesh: T.InstancedMesh;
-  readonly jets: Flames;
-  readonly ejecta: CalderaEjecta;
-  private readonly colors: T.InstancedBufferAttribute;
-  private readonly eye = new T.Vector3();
-  private readonly pin = new T.Object3D();
-  private readonly tint = new T.Color();
-  private readonly facing = new T.Quaternion();
-  private readonly flat = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
-  private count = 0;
+  private readonly seeds: T.InstancedBufferAttribute;
+  private readonly tints: T.InstancedBufferAttribute;
+  private n = 0;
 
-  constructor(ink: FurnaceInk) {
-    this.mesh = ink.surface(new T.PlaneGeometry(), 'glow', budget);
-    this.colors = this.mesh.geometry.getAttribute('aTint') as T.InstancedBufferAttribute;
-    this.jets = new Flames(ink.time, 156, 0.91, 1);
-    this.ejecta = new CalderaEjecta(ink);
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 6;
-    this.jets.mesh.material = ink.material(this.jets.mesh.geometry, this.jets.mesh.instanceMatrix.count, 'jet');
-    this.jets.mesh.renderOrder = 5;
+  constructor(mesh: T.InstancedMesh) {
+    this.mesh = mesh;
+    this.seeds = mesh.geometry.getAttribute('aSeed') as T.InstancedBufferAttribute;
+    this.tints = mesh.geometry.getAttribute('aTint') as T.InstancedBufferAttribute;
+    showInstances(mesh, 0);
   }
 
-  begin(root: T.Object3D): void {
-    root.worldToLocal(this.eye.copy(camera.position));
-    this.count = 0;
-    root.getWorldQuaternion(this.facing).invert().multiply(camera.quaternion);
-    this.ejecta.begin(this.facing);
+  /** Next matrix offset, or -1 when the pool is full. */
+  next(seed: number, age: number, r = 0, g = 0, b = 0): number {
+    if (this.n >= this.seeds.count) return -1;
+    this.seeds.setXY(this.n, seed, age);
+    this.tints.setXYZ(this.n, r, g, b);
+    return this.n++ * 16;
   }
 
   end(): void {
-    this.jets.end();
-    this.ejecta.end();
-    showInstances(this.mesh, this.count);
-    uploadFirst(this.colors, this.count * 3);
+    showInstances(this.mesh, this.n);
+    uploadFirst(this.seeds, this.n * 2);
+    uploadFirst(this.tints, this.n * 3);
+    this.n = 0;
+  }
+}
+
+const right = new T.Vector3();
+const up = new T.Vector3();
+const axis = new T.Vector3();
+const view = new T.Vector3();
+
+export class CalderaFire {
+  readonly time = uniform(0);
+  readonly field = new HeatField();
+  readonly rock = new CalderaRock();
+  readonly group = new T.Group();
+  readonly scorch: Scorch;
+  /** The last point `at` found. */
+  readonly spot = new T.Vector3();
+  yaw = 0;
+  private readonly flames: Pool;
+  private readonly hearths: Pool;
+  private readonly smokes: Pool;
+  private readonly sparks: Pool;
+  private readonly plumes: Pool;
+  private readonly home = new T.Vector3();
+
+  constructor() {
+    const ink = new FurnaceInk(this.time);
+    this.scorch = new Scorch(this.field, this.time);
+    this.plumes = new Pool(ink.pool('plume', 72, 3));
+    this.smokes = new Pool(ink.pool('smoke', 120, 4));
+    this.hearths = new Pool(ink.pool('hearth', 360, 5));
+    this.flames = new Pool(ink.pool('flame', 300, 5));
+    this.sparks = new Pool(ink.pool('spark', 420, 6));
+    this.group.add(this.scorch.mesh, this.rock.mesh);
+    for (const p of [this.plumes, this.smokes, this.hearths, this.flames, this.sparks]) this.group.add(p.mesh);
   }
 
-  glow(x: number, y: number, z: number, size: number, intensity: number, color = red, stretch = 1): void {
-    if (intensity <= 0 || this.count >= budget) return;
-    // A halo near the floor is a pool of light. Upright embers stay above the floor even at a low camera angle.
-    const pool = y < size * 0.36 && size > 0.28 && stretch === 1;
-    const height = pool ? size : Math.min(size * stretch, 2 * y + 0.06);
-    this.pin.position.set(x, pool ? 0.014 : Math.max(y, height * 0.46), z);
-    this.pin.quaternion.copy(pool ? this.flat : this.facing);
-    this.pin.scale.set(size, height, 1);
-    this.pin.updateMatrix();
-    this.mesh.setMatrixAt(this.count, this.pin.matrix);
-    this.tint.setHex(color).multiplyScalar(intensity);
-    this.colors.setXYZ(this.count++, this.tint.r, this.tint.g, this.tint.b);
+  begin(home: T.Vector3, yaw: number, t: number): void {
+    this.home.copy(home);
+    this.yaw = yaw;
+    this.time.value = t;
+    right.setFromMatrixColumn(camera.matrixWorld, 0);
+    up.setFromMatrixColumn(camera.matrixWorld, 1);
   }
 
-  jet(x: number, y: number, z: number, size: number, seed: number, heat = 0.6): void {
-    if (size < 0.005) return;
-    this.jets.push(x, y, z, size, seed, this.eye, heat);
+  /** The ground `x` metres to the lord's left and `z` ahead of him, in `spot`. */
+  at(x: number, z: number): T.Vector3 {
+    const c = Math.cos(this.yaw);
+    const s = Math.sin(this.yaw);
+    const wx = this.home.x + x * c + z * s;
+    const wz = this.home.z + z * c - x * s;
+    return this.spot.set(wx, groundY(wx, wz), wz);
   }
 
+  /** A tongue from (x, y, z), `h` tall and `w` wide; it leans into view a little, or streams along `along`. */
+  flame(x: number, y: number, z: number, h: number, w: number, seed: number, heat: number, along?: T.Vector3): void {
+    if (h < 0.06) return;
+    const o = this.flames.next(seed, heat);
+    if (o < 0) return;
+    if (along) axis.copy(along);
+    else axis.set(up.x * 0.42, 1 + up.y * 0.42, up.z * 0.42).normalize();
+    this.card(this.flames.mesh, o, x, y, z, w, h);
+  }
+
+  /** A low bed of flame `w` wide with many tongues, up to `h` tall. */
+  hearth(x: number, y: number, z: number, h: number, w: number, seed: number, heat: number): void {
+    if (h < 0.08) return;
+    const o = this.hearths.next(seed, heat);
+    if (o < 0) return;
+    axis.set(up.x * 0.42, 1 + up.y * 0.42, up.z * 0.42).normalize();
+    this.card(this.hearths.mesh, o, x, y, z, w, h);
+  }
+
+  /** A dust column standing on the ground; `u` 0..1 is its age. */
+  plume(x: number, y: number, z: number, h: number, w: number, seed: number, u: number): void {
+    if (u <= 0 || u >= 1) return;
+    const o = this.plumes.next(seed, u);
+    if (o < 0) return;
+    axis.set(up.x * 0.5, 1 + up.y * 0.5, up.z * 0.5).normalize();
+    this.card(this.plumes.mesh, o, x, y, z, w, h);
+  }
+
+  /** Card standing on (x, y, z) along `axis`, turned about it to face the camera. */
+  private card(mesh: T.InstancedMesh, o: number, x: number, y: number, z: number, w: number, h: number): void {
+    view.set(camera.position.x - x, camera.position.y - y, camera.position.z - z);
+    view.crossVectors(axis, view).normalize();
+    write(mesh.instanceMatrix.array, o, x, y, z, view, w, axis, h);
+  }
+
+  smoke(x: number, y: number, z: number, size: number, seed: number, u: number): void {
+    if (u <= 0 || u >= 1) return;
+    const o = this.smokes.next(seed, u);
+    if (o >= 0) write(this.smokes.mesh.instanceMatrix.array, o, x, y, z, right, size, up, size);
+  }
+
+  /** A spark or soft light of `size` metres; `hot` 0..1 runs from deep red to gold, `long` stretches it upright. */
+  spark(x: number, y: number, z: number, size: number, power: number, hot: number, long = 1): void {
+    if (power <= 0.01) return;
+    const o = this.sparks.next(0, 0, power * 1.5, power * (0.16 + 0.62 * hot), power * (0.012 + 0.2 * hot * hot));
+    if (o >= 0) write(this.sparks.mesh.instanceMatrix.array, o, x, y, z, right, size, up, size * long);
+  }
+
+  /** Flames on every spot hot enough to carry one. They grow, gutter and go out where they stand. */
+  groundFire(t: number): void {
+    const { field, home } = this;
+    const n = Math.ceil(REACH / GRID);
+    const cx = Math.round(home.x / GRID);
+    const cz = Math.round(home.z / GRID);
+    for (let iz = cz - n; iz <= cz + n; iz++)
+      for (let ix = cx - n; ix <= cx + n; ix++) {
+        const k = ix * 911 + iz * 3571;
+        const pick = dice(k, 1);
+        if (pick > 0.8) continue;
+        const x = (ix + (dice(k, 2) - 0.5) * 0.9) * GRID;
+        const z = (iz + (dice(k, 3) - 0.5) * 0.9) * GRID;
+        const heat = (field.at(x, z) - CATCH) / (1 - CATCH);
+        if (heat <= 0.03) continue;
+        const gust = 0.78 + 0.22 * Math.sin(t * (3.1 + pick * 2.3) + k);
+        // it burns in drifting clumps, never as an even hedge
+        const clump = 0.5 + 0.5 * Math.sin(x * 0.9 + t * 0.5) * Math.sin(z * 0.8 - t * 0.37);
+        const h = heat * (0.7 + 1.9 * dice(k, 4) ** 2) * (0.3 + clump) * gust;
+        const y = groundY(x, z);
+        this.hearth(x, y - 0.2, z, 0.2 + h * 1.5, 0.9 + h * 0.75, dice(k, 5) * 40, 0.15 + 0.4 * heat);
+        if (pick < 0.24) this.mote(x, y, z, t, k, heat);
+      }
+  }
+
+  /** One spark rising again and again from a ground flame. */
+  private mote(x: number, y: number, z: number, t: number, k: number, heat: number): void {
+    const u = (t * (0.5 + 0.4 * dice(k, 6)) + dice(k, 7)) % 1;
+    const a = k + u * 2.6;
+    const r = 0.14 + 0.3 * u;
+    this.spark(x + r * Math.cos(a), y + 0.3 + u * 1.9, z + r * Math.sin(a), 0.07, 2.4 * heat * (1 - u), 0.6, 1.7);
+  }
+
+  /** Fire clinging to a body `size` metres tall at world (x, z); `age` is the time since it last took damage. */
   burn(x: number, z: number, size: number, t: number, age: number): void {
     const spike = Math.max(0, 1 - age * 3.6);
-    this.glow(x, size * 0.37, z, size * 1.46, 0.39 + spike * 0.77);
-    for (let i = 0; i < 15; i++) {
+    const y = groundY(x, z);
+    for (let i = 0; i < 6; i++) {
+      const a = i * 2.4;
+      const r = size * 0.2;
+      const h = size * (0.42 + 0.16 * Math.sin(t * 6 + i * 2) + spike * 0.24);
+      this.flame(x + r * Math.cos(a), y + (i % 3) * size * 0.2, z + r * Math.sin(a), h, h * 0.62, i * 4.27 + x, 0.5);
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = (t * 1.3 + i * 0.27) % 1;
       const a = i * 2.4 + t;
-      const dx = x + Math.cos(a) * (0.23 + 0.05 * Math.cos(i * 7)) * size;
-      const dz = z + Math.sin(a) * 0.25 * size;
-      const u = (t * 1.66 + i * 0.43) % 1;
-      if (i < 8)
-        this.jet(
-          dx,
-          0.005 + size * (i % 3) * 0.17,
-          dz,
-          size * (0.63 + 0.22 * Math.sin(a) + spike * 0.37),
-          i * 4.27,
-          0.3,
-        );
-      this.glow(dx, u * 1.13 * size, dz, 0.011, (1 - u) * 3, gold, 2.6);
+      const r = size * 0.22;
+      this.spark(x + r * Math.cos(a), y + u * 1.3 * size, z + r * Math.sin(a), 0.07, (1 - u) * 2.4, 0.7, 1.8);
     }
   }
 
-  sparks(scale: number, t: number, brightness: number): void {
-    const radius = FLAME_AURA.radius / scale;
-    const count = this.eye.lengthSq() > 29 ? 36 : 92;
-    for (let i = 0; i < count; i++) {
-      const u = (i * 0.173 + t * (0.72 + (i % 7) * 0.13)) % 1;
-      const a = i * 2.4 + u * (0.41 + (i % 3) * 0.17) + t * 0.16;
-      const d = radius * (0.99 - 0.051 * Math.sin(i * 3.1) ** 2 - 0.14 * u * u);
-      this.glow(
-        d * Math.cos(a),
-        0.015 + u * (0.065 + 0.27 * Math.sin(i) ** 4),
-        d * Math.sin(a),
-        i % 4 ? 0.008 : 0.014,
-        brightness * (1 - u) * 2.33,
-        i % 3 ? gold : red,
-        1.9,
-      );
-    }
+  end(): void {
+    for (const p of [this.hearths, this.flames, this.smokes, this.sparks, this.plumes]) p.end();
+    this.rock.end();
   }
+}
 
-  vent(p: T.Vector3, t: number, power: number, phase: number): void {
-    const { x, y, z } = p;
-    this.glow(x, y + 0.052, z, 0.328, 0.63 + power);
-    for (let i = 0; i < 31; i++) {
-      const a = i * 2.4 + phase;
-      const u = (t * 1.58 + i * 0.281) % 1;
-      const r = 0.024 + u * 0.085;
-      if (i < 5) {
-        const s = (0.222 + 0.048 * Math.sin(a * 3 + t * 9) + power * 0.087) * (i === 0 ? 1.48 : 0.96);
-        this.jet(x + 0.041 * Math.cos(a), y - 0.026, z + 0.034 * Math.sin(a), s, a, 0.31);
-        const f = (0.94 * t + i * 0.2) % 1;
-        this.ejecta.plume(
-          x + 0.064 * Math.sin(a) * f,
-          y + 0.117 + 0.296 * f,
-          z - 0.17 * f,
-          0.102 + 0.21 * f,
-          f * 0.55 + 0.45,
-          a,
-        );
-      }
-      this.glow(
-        x + r * Math.sin(a),
-        y + u * (0.16 + 0.21 * Math.cos(a) ** 2 + power * 0.08),
-        z + r * Math.cos(a) - u * 0.078,
-        i % 3 ? 0.009 : 0.015,
-        2.73 * (1 - u),
-        i % 3 ? gold : red,
-        2.56,
-      );
-    }
-  }
-
-  hand(p: T.Vector3, t: number, power: number, heavy: boolean): void {
-    const { x, y, z } = p;
-    const r = heavy ? 0.084 : 0.06;
-    this.glow(x, y, z, r * 3.86, 0.4 + 1.43 * power);
-    for (let i = 0; i < 13; i++) {
-      const a = i * 2.4;
-      const u = (t * 2.2 + i * 0.319) % 1;
-      const dx = x + r * Math.cos(a);
-      const dz = z + r * Math.sin(a);
-      if (i < 4)
-        this.jet(
-          x + 0.62 * r * Math.cos(a),
-          y - 0.039,
-          z + 0.58 * r * Math.sin(a),
-          r * (1.76 + 0.55 * Math.sin(t * 7 + i) + power * 1.98),
-          a,
-          0.27,
-        );
-      this.glow(dx, y + u * r * (1.35 + power), dz, r * 0.087, (1 - u) * 2.2, gold, 2);
-    }
-  }
-
-  burst(x: number, z: number, age: number, size: number): void {
-    this.ejecta.impact(x, z, age, size);
-    if (age < 0 || age >= 0.92) return;
-    for (let i = 0; i < 11; i++) {
-      const d = size * (0.28 + Math.sin(i) ** 2 * 0.57);
-      const height = size * (0.6 + 1.5 * Math.cos(i * 7) ** 2) * (1 - age / 0.92) ** 2;
-      this.jet(x + d * Math.sin(2.4 * i), 0, z + d * Math.cos(2.4 * i), height, i + z, 0.47);
-    }
-    this.glow(x, 0.06, z, size * 1.75, 2.15 * (1 - age * 3.9), gold);
-    this.glow(x, 0.04, z, size * 3, 0.99 * (1 - age / 0.92));
-    for (let i = 0; i < 62; i++) {
-      const a = i * 2.4;
-      const u = age * (1.16 + (i % 9) * 0.172);
-      if (u >= 1) continue;
-      const sparks = i % 3 !== 0;
-      const r = size * (sparks ? 2.35 : 0.81) * u * (0.58 + 0.47 * Math.sin(17 * a));
-      const h = size * u * (1 - u) * (2.68 + (i % 7) * 1.13);
-      this.glow(
-        x + r * Math.cos(a),
-        0.012 + h,
-        z + r * Math.sin(a),
-        sparks ? 0.015 : size * (1 - u) * 0.73,
-        (sparks ? 3.25 : 1.53) * (1 - u),
-        sparks ? gold : red,
-        1.65,
-      );
-    }
-  }
-
-  front(x: number, z: number, width: number, phase: number, brightness: number): void {
-    for (let i = 0; i < 42; i++) {
-      const u = (i * 0.24 + phase * 9) % 1;
-      const h = u * (0.14 + (i % 7) * 0.051);
-      const side = Math.sin(i * 2.4) * width;
-      if (i < 7) this.jet(x + side, 0.003, z - u * 0.085, (0.21 + 0.38 * u) * brightness, i + 2, 0.62);
-      this.glow(
-        x + side,
-        0.02 + h,
-        z - u * 0.23,
-        i % 3 ? 0.096 * (1 - u) : 0.014,
-        brightness * (1 - u) * 1.74,
-        i % 3 ? red : gold,
-        2.35,
-      );
-    }
-  }
-
-  wave(radius: number, t: number, brightness: number): void {
-    for (let i = 0; i < 175; i++) {
-      const a = (i * tau) / 175;
-      const r = radius * (1 - 0.03 * Math.sin(12 * a) ** 2);
-      const x = r * Math.cos(a);
-      if (i % 3 === 0) {
-        const release = Math.sin(i * 41.3);
-        const at = r * (0.99 + 0.13 * Math.cos(i * 21.7));
-        const loft = Math.max(0, Math.sin((Math.PI * radius) / 1.54 + release * 0.65));
-        const size = 0.055 * brightness * loft * (0.19 + Math.cos(i * 7.4) ** 4);
-        this.ejecta.shard(
-          at * Math.cos(a),
-          0.006 + 0.29 * loft * release ** 4,
-          at * Math.sin(a),
-          size,
-          a * 6,
-          t * 10 + i,
-          1.64,
-        );
-      }
-      const z = r * Math.sin(a);
-      this.glow(x, 0.034, z, 0.117, brightness * 0.82, i % 4 ? red : gold);
-      const u = (i * 0.271 + t * 7) % 1;
-      const y = u * (0.116 + 0.189 * Math.sin(i * 2.8) ** 2);
-      this.glow(x, 0.042 + y, z, i % 3 ? 0.072 * (1 - u) : 0.016, 2 * (1 - u) * brightness, i % 3 ? red : gold, 3);
-    }
-  }
+/** Column-major card: x axis `a` × w, y axis `b` × h, at (x, y, z). */
+function write(
+  m: T.TypedArray,
+  o: number,
+  x: number,
+  y: number,
+  z: number,
+  a: T.Vector3,
+  w: number,
+  b: T.Vector3,
+  h: number,
+): void {
+  m[o] = a.x * w;
+  m[o + 1] = a.y * w;
+  m[o + 2] = a.z * w;
+  m[o + 4] = b.x * h;
+  m[o + 5] = b.y * h;
+  m[o + 6] = b.z * h;
+  m[o + 10] = 1;
+  m[o + 12] = x;
+  m[o + 13] = y;
+  m[o + 14] = z;
+  m[o + 15] = 1;
 }
