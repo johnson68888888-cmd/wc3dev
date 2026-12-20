@@ -2,11 +2,13 @@
 // and the sky gate the Frost Wyrm comes out of, with lightning. Meshes: summon-pools.ts.
 import { TAU } from '@wc3dev/core';
 import { burst } from '@wc3dev/render';
+import { flightFloor } from '../boss/wyrm-clearance.ts';
 import { BURSTS } from '../data/fx.ts';
 import { FROST_LIGHT, GATE_FX, SUMMON_FX } from '../data/summon-fx.ts';
 import { fxFlash, onFxStep } from '../fx/fx.ts';
 import { FX, fxDust, R, randIn } from '../fx/particles.ts';
 import { camera } from '../render/render.ts';
+import { treeTop } from '../trees/trees.ts';
 import { groundY } from '../world/heights.ts';
 import { fxIceShards } from './lich-ice-fx.ts';
 import {
@@ -89,7 +91,10 @@ export function fxGateCharge(x: number, z: number): void {
   GATE.cz = vz / level;
   GATE.x = x - GATE.cx * r * GATE_FX.back;
   GATE.z = z - GATE.cz * r * GATE_FX.back;
-  GATE.y = gy + Math.min(GATE_FX.hMax, Math.max(GATE_FX.hMin, dist * GATE_FX.h));
+  GATE.y = Math.max(
+    flightFloor(x, z, gy, treeTop) + 1.5,
+    gy + Math.min(GATE_FX.hMax, Math.max(GATE_FX.hMin, dist * GATE_FX.h)),
+  );
   // the disc's axis leans half way from straight up to the camera
   const { x: px, y, z: pz, cx, cz } = GATE;
   summonGates.fire({ x: px, y, z: pz, dx: cx, dy: -1, dz: cz, sx: r, sy: 1, sz: r, life: GATE_FX.life });

@@ -14,10 +14,12 @@ import { soulStacks } from '../heroes/summon-souls.ts';
 import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
+import { treeTop } from '../trees/trees.ts';
 import { groundY } from '../world/heights.ts';
+import { flightFloor } from './wyrm-clearance.ts';
 import { aimBreath, flapWyrm, flightLift, makeWyrmRig, strokeDuration } from './wyrm-motion.ts';
 
-const CRUISE_H = 4.6;
+let altitude = 0;
 const rig = makeWyrmRig();
 rig.root.visible = false;
 scene.add(rig.root, ...rig.beams);
@@ -38,6 +40,7 @@ export function wyrmRender(dt: number, a: number): void {
   const w = G.hero.wyrm;
   if (w.left <= 0) {
     hover = bank = beat = 0;
+    altitude = 0;
     rig.root.visible = false;
     for (const b of rig.beams) b.visible = false;
     return;
@@ -56,7 +59,9 @@ export function wyrmRender(dt: number, a: number): void {
   const env = arrive * depart;
   const flapPh = advanceFlight(dt, Math.hypot(w.x - w.px, w.z - w.pz), turn);
   const bob = flightLift(flapPh);
-  const y = lerp(gy + CRUISE_H + (1 - depart) * 6.5 + bob, GATE.y, away);
+  const floor = flightFloor(x, z, gy, treeTop);
+  altitude = Math.max(floor, altitude - dt * 3);
+  const y = lerp(altitude + (1 - depart) * 6.5 + bob, GATE.y, away);
   // arriving: flies out of the sky gate toward the camera, nose down, then turns the way the sim heads
   rig.root.position.set(lerp(x, GATE.x, away), y, lerp(z, GATE.z, away));
   const turned = Math.min(1, Math.max(0, age - SKILL.frostwyrm.arrive) / GATE_FX.turn);

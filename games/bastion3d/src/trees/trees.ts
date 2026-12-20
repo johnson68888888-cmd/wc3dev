@@ -200,7 +200,7 @@ function topOf(g: THREE.BufferGeometry): number {
   return g.boundingBox?.max.y ?? 0;
 }
 /** Height of the tallest tree that can stand on a map, m. */
-const treeTop = Math.max(PINE_H, topOf(DEAD[0])) * (FOREST.minScale + FOREST.scaleRange);
+export const treeTop = Math.max(PINE_H, topOf(DEAD[0])) * (FOREST.minScale + FOREST.scaleRange);
 const castersInView = new THREE.Frustum();
 /** Only trees in the shadow box whose shadow can reach the view. */
 const CASTERS = [moon.shadow.getFrustum(), castersInView];
