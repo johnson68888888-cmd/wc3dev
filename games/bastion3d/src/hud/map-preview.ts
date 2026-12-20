@@ -27,7 +27,7 @@ export function paintMapPreview(
   img: ImageData,
   campX: number,
   campZ: number,
-  n = img.width,
+  n: number,
 ): void {
   if (!cv) return;
   cv.width = cv.height = img.width;

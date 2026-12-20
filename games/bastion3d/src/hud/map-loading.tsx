@@ -36,10 +36,12 @@ function MapPreviewPlaque({ map }: { map?: MapSpec }): JSX.Element {
     const freePick = map.spawn === 'pick';
     const hit = getCachedPreview(map);
     if (hit) {
-      paintMapPreview(cvRef.current, hit.img, freePick ? -1 : hit.cx, freePick ? -1 : hit.cz);
+      paintMapPreview(cvRef.current, hit.img, freePick ? -1 : hit.cx, freePick ? -1 : hit.cz, MAP_SIZES[map.size]);
       return;
     }
-    previewMap(map, (img, cx, cz) => paintMapPreview(cvRef.current, img, freePick ? -1 : cx, freePick ? -1 : cz));
+    previewMap(map, (img, cx, cz) =>
+      paintMapPreview(cvRef.current, img, freePick ? -1 : cx, freePick ? -1 : cz, MAP_SIZES[map.size]),
+    );
   }, [map]);
   if (!map)
     return (
