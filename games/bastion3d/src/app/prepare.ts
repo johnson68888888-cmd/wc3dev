@@ -15,6 +15,7 @@ import { warmPortraits } from '../render/portrait-studio.ts';
 import { renderer, stage } from '../render/render.ts';
 import { newGame } from '../sim/game.ts';
 import { loadSoldierModels } from '../units/unit-view.ts';
+import { canyonCliffPlacement } from '../world/canyon-cliff.ts';
 import { worldBuilding, worldView } from '../world/world.ts';
 import { loadZombieModels } from '../zombies/zombie-view.ts';
 import { menuTurn } from './engine-bridge.ts';
@@ -55,7 +56,7 @@ export function matchView(): Promise<void> | null {
   const world = worldView();
   const field = loadField();
   const giants = needsGuardians();
-  if (!giants && !field) return world;
+  if (!giants && !field && !(!NO_DRAW && world && canyonCliffPlacement())) return world;
   addingActors = true;
   return Promise.all([world, field, giants && loadGuardians()])
     .then(async () => {

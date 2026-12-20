@@ -1,6 +1,7 @@
 // The launcher shows exactly the selected start, ally and difficulty-dependent hive.
 import { expect, test } from '@playwright/test';
-import { openGame, watchErrors } from '../../../e2e-utils.ts';
+import { expectRealGPU, nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
+import { MAP_PRESETS } from '../src/data/map-presets.ts';
 
 test('choose a campaign base, preview dense forest, deploy and return to custom terrain', async ({ page }) => {
   const errors = await watchErrors(page);
@@ -33,5 +34,41 @@ test('choose a campaign base, preview dense forest, deploy and return to custom 
   await expect(page.locator('[data-base="1"]')).toHaveAttribute('aria-pressed', 'true');
   await page.click('#b-custom');
   await expect(page.locator('#map-seed')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Iron Canyon draws its rock face on the generated cliff @perf', async ({ page }, info) => {
+  const errors = await watchErrors(page);
+  const canyon = MAP_PRESETS.find((p) => p.id === 'iron_canyon');
+  if (!canyon) throw Error('Missing Iron Canyon preset');
+  await page.setViewportSize({ width: 960, height: 640 });
+  await page.addInitScript(
+    (map) => localStorage.setItem('bastion3d.prefs', JSON.stringify({ lobbyMap: map, gfx: 'low' })),
+    {
+      ...canyon.map,
+      spawn: 'center',
+      start: 1,
+      fog: 'off',
+    },
+  );
+  await openGame(page, 'bastion3d');
+  await expectRealGPU(page);
+  await page.click('#b-start');
+  await expect(page.locator('#menu')).not.toHaveAttribute('open', '', { timeout: 120_000 });
+  const face = await page.evaluate(`(() => {
+    const D = __dbg;
+    D.setSpeed(0);
+    const face = D.scene.getObjectByName('Iron Canyon terrain cliff');
+    if (!face) return null;
+    const { x, y, z } = face.position;
+    D.CAM.fix = { pos: [x + 6, y + 6.5, z + 12], at: [x, y + 1, z] };
+    return [x, z, face.children.length];
+  })()`);
+  expect(face).toEqual([-68.5, -28.5, 1]);
+  await nextFrames(page, 4);
+  await page.screenshot({ path: info.outputPath('iron-canyon-cliff-after.png') });
+  await page.evaluate("__dbg.scene.getObjectByName('Iron Canyon terrain cliff').visible = false");
+  await nextFrames(page, 4);
+  await page.screenshot({ path: info.outputPath('iron-canyon-cliff-before.png') });
   expect(errors).toEqual([]);
 });
