@@ -1,38 +1,26 @@
 // Coarse basalt and airborne soot carry the weight of a strike after the bright flash has passed.
-import { fbm, sstep } from '@wc3dev/render';
-import { attribute, mix, smoothstep, uv, vec3, vec4 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { prop } from '../render/prop.ts';
-import { lavaInk } from './caldera-aura.ts';
+import { meteorSkin } from './caldera-ground.ts';
+import type { FurnaceInk } from './caldera-ink.ts';
 
-function smoke() {
-  const s = attribute<'vec2'>('ashLife');
-  const p = uv().mul(2).sub(1);
-  const n = fbm(vec3(p.mul(1.6), s.x.add(s.y.mul(1.6))));
-  const body = sstep(0.91, 0.2, p.length().add(n.mul(0.37))).mul(sstep(1, 0.86, p.length()));
-  const ember = sstep(0.34, 0, s.y).mul(smoothstep(-0.6, 0.5, n));
-  const color = mix(vec3(0.035, 0.026, 0.024).mul(n.add(1.13)), vec3(0.44, 0.065, 0.01), ember);
-  const mat = lavaInk(vec4(color, body.mul(s.y.oneMinus()).mul(0.76)));
-  return new T.InstancedMesh(new T.PlaneGeometry(), mat, 96);
-}
 function basalt() {
   const { geo, mat } = prop('schist', 1);
-  const rock = mat.clone();
-  rock.color.multiplyScalar(0.24);
-  rock.emissive.setHex(0x401008);
+  const rock = meteorSkin(mat, false);
   return new T.InstancedMesh(geo, rock, 190);
 }
 
 export class CalderaEjecta {
   readonly group = new T.Group();
-  private readonly ash = smoke();
+  private readonly ash: T.InstancedMesh;
   private readonly bits = basalt();
-  private readonly life = new T.InstancedBufferAttribute(new Float32Array(this.ash.count * 2), 2);
+  private readonly life: T.InstancedBufferAttribute;
   private readonly piece = new T.Object3D();
   private readonly facing = new T.Quaternion();
 
-  constructor() {
-    this.ash.geometry.setAttribute('ashLife', this.life);
+  constructor(ink: FurnaceInk) {
+    this.ash = ink.surface(new T.PlaneGeometry(), 'smoke', 96);
+    this.life = this.ash.geometry.getAttribute('aSeed') as T.InstancedBufferAttribute;
     this.ash.renderOrder = 3;
     for (const pool of [this.ash, this.bits]) {
       pool.frustumCulled = false;

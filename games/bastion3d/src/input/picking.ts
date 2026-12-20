@@ -3,8 +3,9 @@
 import { V3 } from '@wc3dev/procgeo';
 import { lootShown } from '../app/prefs.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { isGiant, MOUNTAIN_LORD } from '../data/caldera.ts';
 import { LOOT_VIEW } from '../data/view.ts';
-import { ZT } from '../data/zombies.ts';
+import { ZRANK, ZT } from '../data/zombies.ts';
 import { refresh } from '../hud/state.ts';
 import { groundAt, toScreen } from '../render/camera.ts';
 import { HUMAN, isEnemy } from '../sim/faction.ts';
@@ -14,7 +15,7 @@ import { ackSelected } from '../units/unit-ack.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
 import { zInSight } from '../world/vision.ts';
-import { MAX_RAD, Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
+import { MAX_RAD, Z, ZSTATE, zGather, zHits, zRowOf } from '../zombies/zombies.ts';
 import {
   boxSelect,
   clickClears,
@@ -38,6 +39,18 @@ export function selectNone(): void {
   refresh();
 }
 
+/** Project the vertical body, keeping a small click target even at the highest camera. */
+function giantRatio(wx: number, wz: number, height: number, x: number, y: number): number {
+  const [bx, by, bz] = toScreen(wx, height * 0.2, wz);
+  const [tx, ty, tz] = toScreen(wx, height * 0.82, wz);
+  if (bz > 1 && tz > 1) return Number.POSITIVE_INFINITY;
+  const dx = tx - bx;
+  const dy = ty - by;
+  const span = dx * dx + dy * dy;
+  const p = Math.max(0, Math.min(1, ((x - bx) * dx + (y - by) * dy) / Math.max(span, 1)));
+  return pickRatio(bx + p * dx, by + p * dy, x, y, Math.max(Math.sqrt(soldierPickD2()), Math.sqrt(span) * 0.37));
+}
+
 /** Live soldier drawn nearest to screen point (x, y), within `PLACE_VIEW.pickPx`. */
 export function soldierAt(x: number, y: number): Soldier | null {
   let best: Soldier | null = null;
@@ -45,7 +58,9 @@ export function soldierAt(x: number, y: number): Soldier | null {
   for (const s of SOL) {
     if (!s.alive || s.f !== HUMAN) continue;
     const [sx, sy, sz] = toScreen(s.x, 1, s.z);
-    const d = (sx - x) ** 2 + (sy - y) ** 2;
+    const d = isGiant(s.def.key)
+      ? giantRatio(s.x, s.z, s.def.sc, x, y) * soldierPickD2()
+      : (sx - x) ** 2 + (sy - y) ** 2;
     if (sz <= 1 && d < bd) {
       bd = d;
       best = s;
@@ -58,6 +73,7 @@ export function soldierAt(x: number, y: number): Soldier | null {
  *  (fog of war) or behind the camera. */
 function zombieRatio(i: number, x: number, y: number): number {
   if (Z.state[i] === ZSTATE.dying || !zInSight(i)) return Number.POSITIVE_INFINITY;
+  if (Z.rank[i] === ZRANK.caldera) return giantRatio(Z.x[i], Z.z[i], MOUNTAIN_LORD.sc, x, y);
   const T = ZT[Z.type[i]];
   const [sx, sy, sz] = toScreen(Z.x[i], zombieAimY(T.hitY, Z.sc[i]), Z.z[i]);
   return sz > 1 ? Number.POSITIVE_INFINITY : pickRatio(sx, sy, x, y, zombiePickR(T.rad));
@@ -91,8 +107,10 @@ export function zombieHover(x: number, y: number): number {
   r = Math.max(r, Math.hypot(_q.x - gx, _q.z - gz)) + HOVER_AIM_M;
   const n = zGather(gx, gz, r);
   const hits = zHits();
-  let best = -1;
-  let bd = 1;
+  const c = G.furnace;
+  const lord = c && c.ally < 0 ? zRowOf(c.wild, -1) : -1;
+  let bd = lord < 0 ? 1 : Math.min(1, zombieRatio(lord, x, y));
+  let best = bd < 1 ? lord : -1;
   for (let k = 0; k < n; k++) {
     const d = zombieRatio(hits[k], x, y);
     if (d < bd) {

@@ -1,9 +1,9 @@
 // World-space readouts for the aura exercise. Update text only at damage ticks. Reuse the live canyon rigs.
 import * as T from 'three/webgpu';
+import type { CalderaFire } from '../caldera/caldera-fire.ts';
 import { inFlameAura } from '../data/caldera.ts';
 import { AuraRun, LAP_SPEED, RING_TEST } from '../data/canyon-drill.ts';
 import type { CanyonModel } from '../data/canyon-lab.ts';
-import type { CalderaFire } from './caldera-fire.ts';
 
 function badge(width: number, height: number) {
   const canvas = document.createElement('canvas');

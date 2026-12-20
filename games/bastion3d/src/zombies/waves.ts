@@ -165,7 +165,7 @@ export function ramRoll(type: number, wave: number, id: number, nest?: number): 
 function finalAssault(k: number): void {
   let n = 0;
   for (let i = 0; i < Z.n; i++) {
-    if (Z.state[i] !== ZSTATE.dormant) continue;
+    if (Z.state[i] !== ZSTATE.dormant || Z.rank[i] === ZRANK.caldera) continue;
     Z.state[i] = ZSTATE.active;
     Z.wave[i] = k; // joins the final wave: the game is won only once these are dead too
     Z.mode[i] = ANIM.move;

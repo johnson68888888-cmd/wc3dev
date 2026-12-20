@@ -1,0 +1,73 @@
+// Short-range separation before applying the terrain slide.
+import { hypot } from '@wc3dev/core';
+import { isGiant, MOUNTAIN_LORD } from '../data/caldera.ts';
+import { SOLDIER } from '../data/units.ts';
+import { ZT } from '../data/zombies.ts';
+import { G } from '../sim/game-state.ts';
+import { SLIDE } from '../world/grid.ts';
+import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
+import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
+import { slide } from './soldier-slide.ts';
+import { SOL, type Soldier } from './units.ts';
+
+const { dying: DYING } = ZSTATE;
+/** Push out of overlapping living zombies (an inline loop over gathered hits: a visitor's d2 argument is boxed). */
+function zombiePush(s: Soldier): void {
+  const radius = isGiant(s.def.key) ? s.def.sc * 0.21 : SOLDIER.rad;
+  const x = s.x;
+  const z = s.z;
+  const n = zGather(x, z, radius + MAX_RAD);
+  const hits = zHits();
+  const hd2 = zHitD2();
+  for (let k = 0; k < n; k++) {
+    const j = hits[k];
+    if (Z.state[j] === DYING) continue;
+    const rr = radius + ZT[Z.type[j]].rad;
+    const d2 = hd2[k];
+    if (d2 >= rr * rr || d2 <= 1e-6) continue;
+    const d = Math.sqrt(d2);
+    const p = ((rr - d) / d) * 0.5;
+    push[0] += (x - Z.x[j]) * p;
+    push[1] += (z - Z.z[j]) * p;
+  }
+}
+
+// The two giants can share an exit or rally point. Keep space for their shoulders when walking together.
+function spacingRadius(s: Soldier): number {
+  return isGiant(s.def.key) ? s.def.sc * 0.32 : SOLDIER.spacing * 0.5;
+}
+function largestNeighbor(): number {
+  const c = G.furnace;
+  if (!c || c.ally < 0 || !SOL[c.slot]?.alive) return SOLDIER.spacing * 0.5;
+  return MOUNTAIN_LORD.sc * 0.32;
+}
+// push accumulator (module scratch: no allocation per soldier)
+const push = new Float64Array(2);
+/** Separation from other soldiers, zombies push soldiers a little (no walking through crowds), then move. */
+export function pushApart(s: Soldier, dt: number): void {
+  push[0] = 0;
+  push[1] = 0;
+  const radius = spacingRadius(s);
+  const reach = radius + largestNeighbor();
+  const m = solNear(s.slot, reach);
+  const near = solNearSlots();
+  for (let q = 0; q < m; q++) {
+    const o = SOL[near[q]];
+    const dx = s.x - o.x;
+    const dz = s.z - o.z;
+    const d = Math.sqrt(dx * dx + dz * dz);
+    const gap = radius + spacingRadius(o);
+    if (d >= gap) continue;
+    const p = ((gap - d) / d) * 0.5;
+    push[0] += dx * p;
+    push[1] += dz * p;
+  }
+  zombiePush(s);
+  const pl = hypot(push[0], push[1]);
+  const pm = SOLDIER.pushSpeed * dt + SOLDIER.pushMin;
+  const k = pl > pm ? pm / pl : 1;
+  SLIDE[2] = s.vx * dt + push[0] * k;
+  SLIDE[3] = s.vz * dt + push[1] * k;
+  slide(s);
+  solMoved(s.slot);
+}

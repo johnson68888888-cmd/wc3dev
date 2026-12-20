@@ -4,6 +4,7 @@ import { gpuIdle } from '@wc3dev/render';
 import { loadBossGlb } from '../boss/boss-view.ts';
 import { loadWyrm } from '../boss/wyrm-glb.ts';
 import { buildingMeshes } from '../buildings/building-view.ts';
+import { loadGuardians, needsGuardians } from '../caldera/view.ts';
 import { loadGlbHeroes } from '../heroes/hero-glb-view.ts';
 import { difficulty, mapChoice, rulesChoice } from '../hud/state.ts';
 import { baked } from '../render/bake.ts';
@@ -12,7 +13,7 @@ import { warmPortraits } from '../render/portrait-studio.ts';
 import { renderer, stage } from '../render/render.ts';
 import { newGame } from '../sim/game.ts';
 import { loadSoldierModels } from '../units/unit-view.ts';
-import { worldView } from '../world/world.ts';
+import { worldBuilding, worldView } from '../world/world.ts';
 import { loadZombieModels } from '../zombies/zombie-view.ts';
 import { menuTurn } from './engine-bridge.ts';
 import { ALLOW_WEBGL, NO_DRAW } from './env.ts';
@@ -35,14 +36,32 @@ async function run(): Promise<void> {
   // a match on this map then needs no rebuild; test pages keep the default map
   if (ALLOW_WEBGL) newGame(1);
   else newGame(difficulty.value, 1, mapChoice.value, rulesChoice.value);
-  await worldView();
-  await models;
+  await Promise.all([worldView(), models, needsGuardians() && loadGuardians()]);
   if (NO_DRAW) return;
   await shaderStage();
   await compileShaders(drawAll);
   await Promise.all([buildings, earlyShaders, modelFiles.done(), baked, stage.drawn]);
   drawAll();
   await gpuIdle(renderer);
+}
+
+let addingGuardians = false;
+export const preparingMatch = (): boolean => addingGuardians || worldBuilding();
+
+/** Starting, loading or replaying a different map can introduce the canyon for the first time. */
+export function matchView(): Promise<void> | null {
+  const world = worldView();
+  if (!needsGuardians()) return world;
+  addingGuardians = true;
+  return Promise.all([world, loadGuardians()])
+    .then(async () => {
+      await compileShaders(drawAll);
+      drawAll();
+      await gpuIdle(renderer);
+    })
+    .finally(() => {
+      addingGuardians = false;
+    });
 }
 
 /** Readies everything a match draws (once; a failed try can be repeated). */

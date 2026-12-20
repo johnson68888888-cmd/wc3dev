@@ -46,14 +46,14 @@ import { SIM_HZ } from '../sim/sim.ts';
 import { footprintReset } from '../units/footprint-view.ts';
 import { nightSnap } from '../weather/night-view.ts';
 import { CAMP } from '../world/grid.ts';
-import { worldView } from '../world/world.ts';
 import { focusBack, focusLost } from './focus-pause.ts';
 import { PREFS } from './prefs.ts';
+import { matchView } from './prepare.ts';
 
 export const loop = createStepLoop(SIM_HZ, MAX_FRAME_STEPS);
 
 function afterEnter(then: () => void): Promise<void> | undefined {
-  const p = worldView();
+  const p = matchView();
   if (!p) {
     then();
     return undefined;

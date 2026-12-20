@@ -6,6 +6,7 @@ import { statLine } from '../buildings/upgrade.ts';
 import { SLOT_NAME } from '../data/affixes.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { BuildingDef } from '../data/buildings.ts';
+import { CALDERA, FLAME_AURA, isGiant, SPELLS } from '../data/caldera.ts';
 import {
   ARMOR_NAME,
   ARMOR_TYPES,
@@ -83,19 +84,28 @@ export const ORDER_TIP = {
   patrol: '在当前位置和目标点之间来回，遇敌开火',
 } as const satisfies Record<PointOrder | HaltOrder, string>;
 
+function pactTip(d: UnitDef): string {
+  const ability =
+    d.key === CALDERA
+      ? `自动施放${Object.values(SPELLS).join('、')}。火焰光环对 ${FLAME_AURA.radius} 米内敌军每秒造成 10 加最大生命 0.3% 的伤害，首领免疫。`
+      : '重拳近战，擅长攻城。';
+  return `${ability}${statLine(d)}。招募 ${d.bt} 秒，占 ${d.pop} 人口。限一名，不可驻军。`;
+}
 /** Command card tooltip of a trainable soldier or the hero. */
 export const trainTip = (d: UnitDef): string =>
-  d.key === 'mortar'
-    ? `需要要塞。射程 ${MORTAR.min}–${d.range} 米，攻城伤害 ${d.dmg}，每 ${d.rate} 秒一发。` +
-      `溅射半径 ${MORTAR.shot.splash} 米，落点起火。训练 ${d.bt} 秒，占 ${d.pop} 人口。`
-    : d.key === 'priest'
-      ? `每 2 秒治疗 8 米内生命比例最低的己方单位 25 点，英雄减半。范围内阵亡的士兵不会尸变。训练 ${d.bt} 秒，占 ${d.pop} 人口。`
-      : d.hero
-        ? `英雄，只能有一位。${statLine(d)}。召唤 ${d.bt} 秒，占 ${d.pop} 人口。` +
-          `阵亡后可在祭坛复活（${HERO.revive.gold} 金、${HERO.revive.wood} 木），保留等级和物品。`
-        : d.summon
-          ? `召唤单位（存在 ${SKILL.raiseghoul.dur} 秒，不占人口）。${statLine(d)}。`
-          : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
+  isGiant(d.key)
+    ? pactTip(d)
+    : d.key === 'mortar'
+      ? `需要要塞。射程 ${MORTAR.min}–${d.range} 米，攻城伤害 ${d.dmg}，每 ${d.rate} 秒一发。` +
+        `溅射半径 ${MORTAR.shot.splash} 米，落点起火。训练 ${d.bt} 秒，占 ${d.pop} 人口。`
+      : d.key === 'priest'
+        ? `每 2 秒治疗 8 米内生命比例最低的己方单位 25 点，英雄减半。范围内阵亡的士兵不会尸变。训练 ${d.bt} 秒，占 ${d.pop} 人口。`
+        : d.hero
+          ? `英雄，只能有一位。${statLine(d)}。召唤 ${d.bt} 秒，占 ${d.pop} 人口。` +
+            `阵亡后可在祭坛复活（${HERO.revive.gold} 金、${HERO.revive.wood} 木），保留等级和物品。`
+          : d.summon
+            ? `召唤单位（存在 ${SKILL.raiseghoul.dur} 秒，不占人口）。${statLine(d)}。`
+            : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
 
 const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速', armor: '护甲' } as const;
 /** How an item works: shop gear '穿在护甲栏'（its slot）, a consumable '用完即消失', its stack and use cooldown. */

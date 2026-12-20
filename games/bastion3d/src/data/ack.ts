@@ -11,6 +11,8 @@ export const ACK = {
   iron: { hz: 140, glide: 0.8, blips: 2, len: 0.14, wave: 'square', cut: 900 },
   blademaster: { hz: 310, glide: 1.35, blips: 3, len: 0.08, wave: 'sawtooth', cut: 1900 },
   lichking: { hz: 118, glide: 0.72, blips: 3, len: 0.14, wave: 'sawtooth', cut: 820 },
+  caldera: { hz: 80, glide: 0.57, blips: 2, len: 0.18, wave: 'sawtooth', cut: 420 },
+  colossus: { hz: 110, glide: 0.65, blips: 2, len: 0.14, wave: 'square', cut: 540 },
   ghoul: { hz: 220, glide: 0.65, blips: 2, len: 0.07, wave: 'sawtooth', cut: 1200 },
   guardsman: { hz: 180, glide: 0.85, blips: 2, len: 0.12, wave: 'square', cut: 1100 },
   firebearer: { hz: 410, glide: 1.25, blips: 3, len: 0.08, wave: 'sawtooth', cut: 2000 },

@@ -231,6 +231,7 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
 };
 ON[E.campCleared] = (x, _y, z, gold, k) => {
   play(EVENT_FX.campCleared, x, 0, z);
+  if (k === G.furnace?.camp) return msg(`焚山之主已倒下！+${gold} 金币，兵营解锁熔岩巨像和焚山之主`, 'good');
   const T = CAMPS.tiers[G.camps[k]?.tier ?? 0];
   msg(campClearedMsg(T.name, gold, G.camps[k]?.refilledAt ? 0 : T.xp), 'good');
 };

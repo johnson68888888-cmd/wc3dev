@@ -2,13 +2,16 @@
 // then only that kind's revival), units walking to the rally point.
 
 import { setOrder } from '@wc3dev/rts/sim';
+import { furnaceState } from '../caldera/state.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { Cost } from '../data/buildings.ts';
+import { CALDERA, isGiant, PACT } from '../data/caldera.ts';
 import { HERO } from '../data/hero.ts';
 import { UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
 import { heroSpawned, heroUnit } from '../heroes/hero.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -35,12 +38,30 @@ export function heroTaken(def: UnitDef): boolean {
   return !!heroUnit() || BLD.some((b) => b.alive && b.queue.some((k) => UDEF[k].hero));
 }
 
+/** The contract is shared by all human barracks, with one living or queued unit per kind. */
+function pactOpen(b: Building): boolean {
+  const fire = G.furnace;
+  return !!fire && b.f === HUMAN && b.def.key === 'barracks' && G.camps[fire.camp].left === 0;
+}
+export function pactLimit(key: UnitKey): string {
+  if (!isGiant(key)) return '';
+  const taken = SOL.some((s) => s.alive && s.def.key === key) || BLD.some((b) => b.alive && b.queue.includes(key));
+  return taken ? why('uniqueGiant', UDEF[key].name) : '';
+}
+export function trainingList(b: Building): readonly UnitKey[] {
+  const units = b.def.trains ?? [];
+  return pactOpen(b) ? [...units, ...PACT] : units;
+}
+
 /** Why building b can't train a `key` unit now, or ''. */
 export function trainCheck(b: Building | undefined, key: string): string {
   const def: UnitDef | undefined = UDEF[key as UnitKey];
-  if (!def || !b?.alive || !b.done || !b.def.trains?.includes(def.key)) return why('cantTrain');
+  if (!def || !b?.alive || !b.done || !(b.def.trains?.includes(def.key) || (isGiant(key) && pactOpen(b))))
+    return why('cantTrain');
   if (key === 'mortar' && !BLD.some((k) => k.f === b.f && k.alive && k.done && k.def.key === 'cc' && k.lv >= 2))
     return why('needKeep');
+  const limit = pactLimit(def.key);
+  if (limit) return limit;
   if (researchAt(b.id)) return why('techBusy');
   const need = reqMissing(b.f, def);
   if (need) return need;
@@ -104,11 +125,25 @@ export function trainStep(dt: number): void {
     const front = b.z + b.def.w / 2;
     const s = uSpawn(def.key, b.x, front + BLD_RULES.doorOut, b.f);
     if (def.hero) heroSpawned(s);
+    bindPact(s);
     const t = rallyTarget(b);
-    const rx = t ? t[0] : b.x + (SR.units() - 0.5) * BLD_RULES.rallySpread;
+    const rx = t ? t[0] : exitLane(s, b);
     const rz = t ? t[1] : front + BLD_RULES.rallyAhead + SR.units() * BLD_RULES.rallyDepth;
     setOrder(s.order, 'attack', rx, rz, s.x, s.z);
     uGo(s);
     EV.emit(E.trained, s.x, 0, s.z, 0, UNIT_KEYS.indexOf(def.key));
   }
+}
+
+function exitLane(s: Soldier, b: Building): number {
+  if (s.def.key === CALDERA) return b.x + 2.2;
+  if (s.def.key === 'colossus') return b.x - 2.2;
+  return b.x + (SR.units() - 0.5) * BLD_RULES.rallySpread;
+}
+function bindPact(s: Soldier): void {
+  if (s.def.key !== CALDERA || !G.furnace) return;
+  const c = furnaceState(G.furnace.camp, G.furnace.wild);
+  c.ally = s.id;
+  c.slot = s.slot;
+  G.furnace = c;
 }

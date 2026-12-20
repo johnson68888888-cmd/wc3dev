@@ -1,26 +1,10 @@
 // One additive batch for pinned embers, travelling flame fronts, meteor wakes and radial sparks.
-import { Flames } from '@wc3dev/render';
-import { uniform } from 'three/tsl';
+import { Flames, showInstances, uploadFirst } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { FLAME_AURA } from '../data/caldera.ts';
 import { camera } from '../render/render.ts';
-import { lavaJet } from './caldera-aura.ts';
 import { CalderaEjecta } from './caldera-ejecta.ts';
-
-function falloff() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 96;
-  const c = canvas.getContext('2d');
-  if (!c) throw Error('Fire sprites need Canvas 2D');
-  const fade = c.createRadialGradient(48, 48, 0, 48, 48, 48);
-  fade.addColorStop(0, '#fff');
-  fade.addColorStop(0.19, '#ffffffa0');
-  fade.addColorStop(0.53, '#ffffff38');
-  fade.addColorStop(1, '#ffffff00');
-  c.fillStyle = fade;
-  c.fillRect(0, 0, 96, 96);
-  return new T.CanvasTexture(canvas);
-}
+import type { FurnaceInk } from './caldera-ink.ts';
 
 const tau = Math.PI * 2;
 const budget = 950;
@@ -28,19 +12,10 @@ const gold = 0xffbf4c;
 const red = 0xff490a;
 
 export class CalderaFire {
-  readonly mesh = new T.InstancedMesh(
-    new T.PlaneGeometry(),
-    new T.MeshBasicMaterial({
-      transparent: true,
-      map: falloff(),
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }),
-    budget,
-  );
-  private readonly time = uniform(0);
-  readonly jets = new Flames(this.time, 156, 0.91, 1);
-  readonly ejecta = new CalderaEjecta();
+  readonly mesh: T.InstancedMesh;
+  readonly jets: Flames;
+  readonly ejecta: CalderaEjecta;
+  private readonly colors: T.InstancedBufferAttribute;
   private readonly eye = new T.Vector3();
   private readonly pin = new T.Object3D();
   private readonly tint = new T.Color();
@@ -48,16 +23,18 @@ export class CalderaFire {
   private readonly flat = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
   private count = 0;
 
-  constructor() {
+  constructor(ink: FurnaceInk) {
+    this.mesh = ink.surface(new T.PlaneGeometry(), 'glow', budget);
+    this.colors = this.mesh.geometry.getAttribute('aTint') as T.InstancedBufferAttribute;
+    this.jets = new Flames(ink.time, 156, 0.91, 1);
+    this.ejecta = new CalderaEjecta(ink);
     this.mesh.frustumCulled = false;
-    this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.renderOrder = 6;
-    this.jets.mesh.material = lavaJet(this.time);
+    this.jets.mesh.material = ink.material(this.jets.mesh.geometry, this.jets.mesh.instanceMatrix.count, 'jet');
     this.jets.mesh.renderOrder = 5;
   }
 
-  begin(root: T.Object3D, t: number): void {
-    this.time.value = t;
+  begin(root: T.Object3D): void {
     root.worldToLocal(this.eye.copy(camera.position));
     this.count = 0;
     root.getWorldQuaternion(this.facing).invert().multiply(camera.quaternion);
@@ -67,9 +44,8 @@ export class CalderaFire {
   end(): void {
     this.jets.end();
     this.ejecta.end();
-    this.mesh.count = this.count;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    showInstances(this.mesh, this.count);
+    uploadFirst(this.colors, this.count * 3);
   }
 
   glow(x: number, y: number, z: number, size: number, intensity: number, color = red, stretch = 1): void {
@@ -82,7 +58,8 @@ export class CalderaFire {
     this.pin.scale.set(size, height, 1);
     this.pin.updateMatrix();
     this.mesh.setMatrixAt(this.count, this.pin.matrix);
-    this.mesh.setColorAt(this.count++, this.tint.setHex(color).multiplyScalar(intensity));
+    this.tint.setHex(color).multiplyScalar(intensity);
+    this.colors.setXYZ(this.count++, this.tint.r, this.tint.g, this.tint.b);
   }
 
   jet(x: number, y: number, z: number, size: number, seed: number, heat = 0.6): void {

@@ -7,6 +7,7 @@ export const REASON = {
   noMats: '材料不足',
   queueFull: '队列已满',
   popCap: '人口不足，请建造民居',
+  uniqueGiant: '已有{0}在场或正在招募',
   heroOne: '英雄只能有一位',
   needKeep: '需要二级主城（要塞）',
   needNest: '需要 12 米内的成形尸巢，每巢同类限一座',

@@ -4,6 +4,7 @@ import type { UnitOrder } from '@wc3dev/rts/sim';
 import { BOSS } from '../boss/boss-state.ts';
 import { crushHash } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { furnaceHash } from '../caldera/state.ts';
 import { WAVES } from '../data/game.ts';
 import { HERO, HERO_KINDS } from '../data/hero.ts';
 import { ITEM_CD_GROUPS } from '../data/items.ts';
@@ -155,6 +156,7 @@ function lootHash(h: Hasher): void {
 function campHash(h: Hasher): void {
   h.num(G.night ? 1 : 0).num(G.dawnAt);
   for (const c of G.camps) h.num(c.left).num(c.tier).num(c.refilledAt);
+  furnaceHash(h, G.furnace);
   const sc = G.scn;
   for (let k = 0; k < sc.own.length; k++) {
     // Like terrain, untouched seeded sites need no hash contribution on fixed waves.
@@ -282,18 +284,15 @@ function buildingsHash(h: Hasher): void {
   for (const b of BLD) {
     h.num(b.alive ? 1 : 0).num(b.queue.length);
     for (const k of BLD_NUMS) h.num(b[k]);
-    defenseHash(h, b);
-    treesHash(h, b);
+    structureHash(h, b);
     h.num(b.rally ? b.rally[0] : -1).num(b.rally ? b.rally[1] : -1);
     for (const k of GAR_COLS) for (let i = 0; i < b.garN; i++) h.num(b[k][i] as number);
   }
 }
-/** The tree cells a sawmill has claimed. */
-function treesHash(h: Hasher, b: Building): void {
-  h.num(b.trees.length);
-  for (const c of b.trees) h.num(c);
-}
-function defenseHash(h: Hasher, b: Building): void {
+/** Defense-specific state and the tree cells claimed by sawmills. */
+function structureHash(h: Hasher, b: Building): void {
   if (b.def.key === 'gate') h.str('gate').num(b.def.w).num(b.buildTime);
   if (b.def.key === 'frost') h.str('frost').num(b.winter);
+  h.num(b.trees.length);
+  for (const c of b.trees) h.num(c);
 }

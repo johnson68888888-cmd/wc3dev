@@ -1,5 +1,5 @@
 // Preserve the Tripo PBR maps. Select only the warm fissures, turquoise veins and blue inlays for emission.
-import { sin, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
+import { mix, sin, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { CALDERA } from '../data/caldera.ts';
 
@@ -16,19 +16,20 @@ function lightMask(mat: T.MeshStandardMaterial, key: string) {
   m.side = mat.side;
   m.color.copy(mat.color);
   const { r, g, b } = texture(mat.map);
-  if (key === CALDERA) {
+  if (key === CALDERA || key === 'magma-colossus') {
+    m.shadowSide = T.DoubleSide;
+    const boss = uniform(key === CALDERA ? 1 : 0);
     const ember = smoothstep(0.39, 0.9, r).mul(smoothstep(0.14, 0.48, r.sub(g.mul(1.32))));
     const pulse = sin(uv().y.mul(52).add(uv().x.mul(37)).sub(corePhase.mul(4.6)))
       .mul(0.31)
       .add(1.12);
     const cracks = smoothstep(0.18, 0.53, r).mul(smoothstep(0.08, 0.35, r.sub(g.mul(1.73))));
-    m.emissiveNode = vec3(1.0, 0.138, 0.008)
+    const molten = vec3(1.0, 0.138, 0.008)
       .mul(ember.add(cracks.mul(0.42)))
       .mul(coreHeat)
       .mul(pulse);
-  } else if (key === 'magma-colossus') {
     const mask = smoothstep(0.16, 0.74, r).mul(smoothstep(0.045, 0.22, r.sub(g.mul(1.6))));
-    m.emissiveNode = vec3(1, 0.155, 0.014).mul(mask).mul(heat);
+    m.emissiveNode = mix(vec3(1, 0.155, 0.014).mul(mask).mul(heat), molten, boss);
   } else if (key === 'gem-mine') {
     const mask = smoothstep(0.015, 0.17, g.sub(r)).mul(smoothstep(0.01, 0.125, b.sub(r)));
     m.emissiveNode = vec3(0.05, 0.9, 0.84).mul(mask).mul(glimmer);

@@ -5,9 +5,10 @@ import type { Building } from '../buildings/buildings.ts';
 import { place, quickFoundBase, startPlace } from '../buildings/place.ts';
 import { repairQuote } from '../buildings/repair.ts';
 import { researchAt } from '../buildings/research-state.ts';
-import { heroRevives, heroTaken, trainCost } from '../buildings/train.ts';
+import { heroRevives, heroTaken, pactLimit, trainCost, trainingList } from '../buildings/train.ts';
 import { upgradeInfo } from '../buildings/upgrade.ts';
 import { BDEF, type Cost } from '../data/buildings.ts';
+import { isGiant } from '../data/caldera.ts';
 import { SHOP_ORDER } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
 import { shopDef } from '../gear/pools.ts';
@@ -116,31 +117,33 @@ function orderPage(): CardPage {
   return [...cmds, ...heroCmds()];
 }
 
+function trainNeed(b: Building, n: number, k: keyof typeof UDEF): string {
+  if (n === 1 && researchAt(b.id)) return reasonText('techBusy');
+  const d = UDEF[k];
+  return pactLimit(k) || needLine(d) || (d.hero && heroTaken(d) ? reasonText('heroOne') : '');
+}
 function trainCmds(b: Building, n: number): CardCmd[] {
   if (!b.def.trains || !b.done) return [];
   // Once a hero has been summoned for the match, the altar only offers that hero (never unchosen kinds as "复活XXX").
-  const list = b.def.trains.filter((k) => !UDEF[k].hero || !G.hero.summoned || k === heroKindDef().unit);
+  const list = trainingList(b).filter((k) => !UDEF[k].hero || !G.hero.summoned || k === heroKindDef().unit);
   return list
     .map((k, i): CardCmd => {
       const d = UDEF[k];
       const run = (): void => trainSelected(k);
       const data = { 'data-train': k };
-      const many = n > 1 ? `选中的 ${n} 座${b.def.name}各训练一名。` : '';
+      const many = n > 1 && !isGiant(k) ? `选中的 ${n} 座${b.def.name}各训练一名。` : '';
       const cost = trainCost(d);
       const rev = heroRevives(d);
       const name = rev ? `复活${d.name}` : d.name;
       // the head of the queue shows its training progress
       const queued = b.queue.reduce((count, unit) => count + Number(unit === k), 0);
       const sweep = b.queue[0] === k ? { left: d.bt - b.qt, total: d.bt } : undefined;
-      const need =
-        (n === 1 && researchAt(b.id) ? reasonText('techBusy') : '') ||
-        needLine(d) ||
-        (d.hero && heroTaken(d) ? reasonText('heroOne') : '');
+      const need = trainNeed(b, n, k);
       return {
         act: 'train',
         icon: k,
         name,
-        key: trainKey(i),
+        key: isGiant(k) ? '' : trainKey(i),
         tip: trainTip(d) + many,
         run,
         cost,

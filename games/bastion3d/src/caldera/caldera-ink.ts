@@ -1,7 +1,22 @@
 // A fixed damage boundary under moving ash, lava and flame. Use the clip clock, including in pause and scrubbing.
 import { TAU } from '@wc3dev/core';
-import { fbm, snoise, sstep, voronoiEdge } from '@wc3dev/render';
-import { abs, attribute, cos, fract, mix, sin, smoothstep, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { fbm, snoise, spellFamily, sstep, voronoiEdge } from '@wc3dev/render';
+import {
+  abs,
+  attribute,
+  cos,
+  fract,
+  materialOpacity,
+  mix,
+  sin,
+  smoothstep,
+  texture,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import * as T from 'three/webgpu';
 import { FLAME_AURA } from '../data/caldera.ts';
 import { glowLine, runeRing, turnOf } from '../heroes/spell-ink.ts';
@@ -12,16 +27,8 @@ const cinder = (k: F) =>
     vec3(1.3, 1.09, 0.46).mul(smoothstep(0.64, 1.38, k)),
   );
 
-export function lavaInk(layer: T.Node<'vec4'>, additive = false): T.MeshBasicNodeMaterial {
-  const mat = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: T.DoubleSide });
-  mat.forceSinglePass = true;
-  if (additive) mat.blending = T.AdditiveBlending;
-  mat.colorNode = layer;
-  return mat;
-}
-
 // Shear and erode both edges of each tongue. Keep dark red tips and a compact, hot base even when jets overlap.
-export function lavaJet(time: F): T.MeshBasicNodeMaterial {
+function lavaJet(time: F) {
   const { x: seed, y: heat } = attribute<'vec2'>('aSeed');
   const y = uv().y;
   const x = uv().x.sub(0.5).mul(2);
@@ -37,7 +44,7 @@ export function lavaJet(time: F): T.MeshBasicNodeMaterial {
     .mul(smoothstep(0, 0.21, y));
   const glow = body.mul(0.89).add(heat.mul(0.25));
   const intensity = smoothstep(0.04, 0.64, body).mul(fade).mul(0.65);
-  return lavaInk(vec4(cinder(glow).mul(body.add(0.32)), intensity), true);
+  return vec4(cinder(glow).mul(body.add(0.32)).mul(intensity), 0);
 }
 
 // The underpainting is translucent soot. Light moves through the cracks and concentrates along the outer lip.
@@ -79,7 +86,7 @@ function calderaSeal(time: F, heat: F) {
 }
 
 // A seamless cylinder. Erode twice, first for the heaving body, then for the fine tongues breaking loose.
-export function flameCrown(time: F, heat: F, violent = false): T.Mesh<T.CylinderGeometry, T.MeshBasicNodeMaterial> {
+function crown(time: F, heat: F, violent: boolean) {
   const v = uv().y;
   const a = uv()
     .x.mul(TAU)
@@ -97,34 +104,76 @@ export function flameCrown(time: F, heat: F, violent = false): T.Mesh<T.Cylinder
   const alpha = smoothstep(0.015, 0.34, k)
     .mul(sstep(1, 0.62, v))
     .mul(heat);
-  const mat = lavaInk(vec4(cinder(k).mul(k.add(0.36)), alpha), true);
-  const geo = new T.CylinderGeometry(violent ? 1.08 : 0.925, 1, 1, 128, 1, true).translate(0, 0.5, 0);
-  const mesh = new T.Mesh(geo, mat);
-  mesh.renderOrder = 4;
-  return mesh;
+  return vec4(cinder(k).mul(k.add(0.36)).mul(alpha), 0);
 }
 
-export class CalderaAura {
-  readonly root = new T.Group();
-  readonly time = uniform(0);
-  private readonly heat = uniform(1);
-  private readonly flames = flameCrown(this.time, this.heat);
-  private readonly seal = new T.Mesh(new T.PlaneGeometry(), lavaInk(calderaSeal(this.time, this.heat)));
-  private radius = 1;
+function smoke() {
+  const s = attribute<'vec2'>('aSeed');
+  const p = uv().mul(2).sub(1);
+  const n = fbm(vec3(p.mul(1.6), s.x.add(s.y.mul(1.6))));
+  const body = sstep(0.91, 0.2, p.length().add(n.mul(0.37))).mul(sstep(1, 0.86, p.length()));
+  const ember = sstep(0.34, 0, s.y).mul(smoothstep(-0.6, 0.5, n));
+  const color = mix(vec3(0.035, 0.026, 0.024).mul(n.add(1.13)), vec3(0.44, 0.065, 0.01), ember);
+  return vec4(color, body.mul(s.y.oneMinus()).mul(0.76));
+}
 
-  constructor() {
-    this.seal.rotation.x = -Math.PI / 2;
-    this.seal.position.y = 0.006;
-    this.seal.renderOrder = 1;
-    this.root.add(this.seal, this.flames);
+function falloff() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 96;
+  const c = canvas.getContext('2d');
+  if (!c) throw Error('Fire sprites need Canvas 2D');
+  const fade = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+  fade.addColorStop(0, '#fff');
+  fade.addColorStop(0.19, '#ffffffa0');
+  fade.addColorStop(0.53, '#ffffff38');
+  fade.addColorStop(1, '#ffffff00');
+  c.fillStyle = fade;
+  c.fillRect(0, 0, 96, 96);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
+}
+
+function shade(layer: T.Node<'vec4'>) {
+  return vec4(layer.rgb.mul(layer.a), layer.a);
+}
+
+type Layer = 'seal' | 'flame' | 'crest' | 'jet' | 'smoke' | 'glow' | 'ground';
+
+/** One premultiplied pipeline. Smoke and ground cover the scene, flame and sparks add light without occlusion. */
+export class FurnaceInk {
+  readonly time = uniform(0);
+  readonly heat = uniform(1);
+  readonly crestHeat = uniform(1);
+  private readonly soft = falloff();
+  private readonly layers = this.family(this.soft);
+
+  private family(map: T.Texture) {
+    return spellFamily({
+      seal: () => shade(calderaSeal(this.time, this.heat)),
+      flame: () => crown(this.time, this.heat, false),
+      crest: () => crown(this.time, this.crestHeat, true),
+      jet: () => lavaJet(this.time),
+      smoke: () => shade(smoke()),
+      glow: () => vec4(attribute<'vec3'>('aTint').mul(texture(map).a), 0),
+      ground: () => {
+        const mark = texture(map);
+        return vec4(mark.rgb.mul(mark.a).mul(materialOpacity), mark.a);
+      },
+    });
   }
-  fit(scale: number): void {
-    this.radius = FLAME_AURA.radius / scale;
-    this.seal.scale.setScalar(2.32 * this.radius);
+
+  material(geo: T.BufferGeometry, count: number, kind: Layer, map?: T.Texture): T.MeshBasicNodeMaterial {
+    if (!geo.hasAttribute('aSeed'))
+      geo.setAttribute('aSeed', new T.InstancedBufferAttribute(new Float32Array(count * 2), 2));
+    geo.setAttribute('aTint', new T.InstancedBufferAttribute(new Float32Array(count * 3), 3));
+    const data = attribute<'vec2'>('aSeed', 'vec2');
+    const mat = (map ? this.family(map) : this.layers)[kind]({ t: data.y, seed: data.x });
+    mat.polygonOffset = false;
+    return mat;
   }
-  update(t: number, emphasis: number): void {
-    this.time.value = t;
-    this.heat.value = emphasis * (0.84 + 0.16 * Math.cos((TAU * t) / FLAME_AURA.interval));
-    this.flames.scale.set(this.radius, 0.174 * emphasis, this.radius);
+
+  surface(geo: T.BufferGeometry, kind: Layer, count = 1, map?: T.Texture) {
+    return new T.InstancedMesh(geo, this.material(geo, count, kind, map), count);
   }
 }

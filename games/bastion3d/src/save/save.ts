@@ -94,7 +94,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 90: rolling income, spending and refunds used by city planning.
 // 93: siege support history and necromancer casting clock.
 // 94: shared building levels, doctrine queues and catapult wind-up.
-export const SAVE_VERSION = 94;
+// 95: optional Iron Canyon guardian, per-target aura exposure and the barracks contract.
+export const SAVE_VERSION = 95;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

@@ -75,7 +75,6 @@ import { weatherStep } from '../weather/weather-view.ts';
 import { wind } from '../weather/wind-state.ts';
 import { fogUpdate } from '../world/fog-tex.ts';
 import { grassView } from '../world/grass.ts';
-import { worldBuilding } from '../world/world.ts';
 import { zRender } from '../zombies/zombie-view.ts';
 import { Z, ZS, zSpawn } from '../zombies/zombies.ts';
 import {
@@ -89,7 +88,7 @@ import {
 import { initFocusPause } from './focus-pause.ts';
 import { hintsStep } from './hints.ts';
 import { PREFS } from './prefs.ts';
-import { rush } from './prepare.ts';
+import { preparingMatch, rush } from './prepare.ts';
 import { loop, replayFrame, SESSION_API, startGame } from './session.ts';
 import { limitSpeed } from './speed.ts';
 
@@ -162,7 +161,7 @@ function renderFrame(rdt: number, hs = 1): void {
 }
 function frame(rdt: number): void {
   if (!SESSION.started && menuOpen.value && !SHOWCASE && !TEST) return;
-  if (worldBuilding()) return;
+  if (preparingMatch()) return;
   const hs = !SESSION.started || SESSION.replay || !SESSION.speed ? 1 : hitstopScale(rdt);
   GU.uTime.value += rdt * hs;
   const t0 = performance.now();

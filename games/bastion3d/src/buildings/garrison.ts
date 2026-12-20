@@ -2,6 +2,7 @@
 // inside adds range / damage / armor to the building (building-step.ts, buildings.ts bDamage) and shoots its own
 // weapon from it. They come out on unload, when the building falls or when it catches fire. Zero allocation per step.
 import { rearm } from '@wc3dev/core';
+import { isGiant } from '../data/caldera.ts';
 import { garrisonPerch, perchScale } from '../data/garrison-slots.ts';
 import { SHOTS } from '../data/shots.ts';
 import { MORTAR } from '../data/siege.ts';
@@ -27,9 +28,10 @@ import { BLD, type Building } from './buildings.ts';
 /** Room left in b (0 when it can't hold soldiers now: unfinished, fallen or burning). */
 const room = (b: Building): number => (b.alive && b.done && !bBurning(b) ? (b.st.garrison ?? 0) - b.garN : 0);
 
+const fits = (s: Soldier): boolean => !s.def.hero && !isGiant(s.def.key);
 /** Why `list` (live soldiers named by the command) can't garrison b, or ''. Heroes don't garrison. */
 export function garrisonCheck(list: readonly Soldier[], b: Building | undefined): string {
-  if (!list.some((s) => !s.def.hero)) return why('noSoldier');
+  if (!list.some(fits)) return why('noSoldier');
   if (!b?.alive || !b.done || !b.st.garrison) return why('cantGarrison');
   if (bBurning(b)) return why('garrisonBurning');
   return room(b) > 0 ? '' : why('garrisonFull');
@@ -37,7 +39,7 @@ export function garrisonCheck(list: readonly Soldier[], b: Building | undefined)
 
 /** The soldiers of `list` walk to b and enter it once close (garrisonStep). */
 export function garrisonApply(list: readonly Soldier[], b: Building): void {
-  const go = list.length === 1 && !list[0].def.hero ? list : list.filter((s) => !s.def.hero);
+  const go = list.length === 1 && fits(list[0]) ? list : list.filter(fits);
   uOrder(go, 'move', b.x, b.z);
   for (const s of go) s.enter = b.id;
 }

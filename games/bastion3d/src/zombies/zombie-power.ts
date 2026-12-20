@@ -5,6 +5,7 @@ import { mutationBuilding } from '../ai/horde-economy.ts';
 import { fatherPower } from '../boss/hell.ts';
 import { BREAKER } from '../data/breaker.ts';
 import type { BuildingKey } from '../data/buildings.ts';
+import { MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
 import { materialAt } from '../data/material.ts';
@@ -28,11 +29,17 @@ export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): vo
 }
 
 /** Zombie i's armor: its type's plus its wave growth (wave-growth.ts). */
-export const zArmor = (i: number): number => ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
+export const zArmor = (i: number): number =>
+  Z.rank[i] === ZRANK.caldera ? MOUNTAIN_LORD.armor : ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
 
+function giantPower(bld: boolean): number {
+  const t = ZT[ZTYPE.fat];
+  return MOUNTAIN_LORD.dmg / (bld ? t.bdmg : t.dmg);
+}
 /** Hit multiplier of zombie i on soldiers (on buildings with `bld`): its elite kind (rank) or camp tier, night and
  *  wave growth. */
 export function zPow(i: number, bld = false): number {
+  if (Z.rank[i] === ZRANK.caldera) return giantPower(bld);
   const father = Z.rank[i] === ZRANK.father;
   const grow = father ? 1 : waveDmg(Z.lvl[i], bld);
   if (!Z.camp[i] && Z.rank[i] === ZRANK.leader) return CAMPS.tiers[2].pow * (G.night ? NIGHT.dmg : 1) * grow;
@@ -55,19 +62,13 @@ export function zBldPow(i: number, key?: BuildingKey, lv = 1): number {
 }
 
 /** Walk speed factors for rams and the hive hero. */
-export const ZRANK_SPD = Float64Array.from(Object.values(ZRANK), (r) =>
-  r === ZRANK.witch
-    ? WITCH.spd / ZT[ZTYPE.walker].spd
-    : r === ZRANK.spitter
-      ? SPITTER.spd / ZT[ZTYPE.walker].spd
-      : r === ZRANK.breaker
-        ? BREAKER.speed / ZT[ZTYPE.fat].spd
-        : r === ZRANK.father
-          ? FATHER.pace
-          : r === ZRANK.ram
-            ? RAM.spd
-            : 1,
-);
+export const ZRANK_SPD = new Float64Array(Object.keys(ZRANK).length).fill(1);
+ZRANK_SPD[ZRANK.caldera] = MOUNTAIN_LORD.spd / ZT[ZTYPE.fat].spd;
+ZRANK_SPD[ZRANK.witch] = WITCH.spd / ZT[ZTYPE.walker].spd;
+ZRANK_SPD[ZRANK.spitter] = SPITTER.spd / ZT[ZTYPE.walker].spd;
+ZRANK_SPD[ZRANK.breaker] = BREAKER.speed / ZT[ZTYPE.fat].spd;
+ZRANK_SPD[ZRANK.father] = FATHER.pace;
+ZRANK_SPD[ZRANK.ram] = RAM.spd;
 
 /** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
 export function makeElite(i: number, e: number, nest?: number): void {

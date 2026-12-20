@@ -1,5 +1,6 @@
 // Zombie type numbers: hp, speed, damage, attack period, size. Balance changes go here.
 
+import { MOUNTAIN_LORD } from './caldera.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { FATHER } from './father.ts';
 
@@ -46,6 +47,7 @@ export const ZRANK = {
   breaker: 7,
   spitter: 8,
   witch: 9,
+  caldera: 10,
 } as const;
 export const SPITTER = {
   name: '腐液喷吐者',
@@ -198,6 +200,7 @@ export function siegeRange(rank: number): number {
 }
 /** Only physical contact scales with the rig. */
 export function guardReach(rank: number, scale: number, rad: number): number {
+  if (rank === ZRANK.caldera) return MOUNTAIN_LORD.range;
   if (rank === ZRANK.witch) return 6;
   if (rank === ZRANK.spitter) return SPITTER.range + 0.000002;
   const range = siegeRange(rank);
@@ -207,7 +210,7 @@ export function guardReach(rank: number, scale: number, rad: number): number {
 }
 /** Give ranked attacks a full windup. Bias past the tick boundary to cover float32 timer rounding. */
 export function guardOffset(rank: number, variation: number): number {
-  if (rank === ZRANK.father) return 0;
+  if (rank === ZRANK.caldera || rank === ZRANK.father) return 0;
   if (rank === ZRANK.elite || rank === ZRANK.leader || rank === ZRANK.ram) return 0.05001;
   if (rank === ZRANK.champion) return 0.15001;
   return variation;

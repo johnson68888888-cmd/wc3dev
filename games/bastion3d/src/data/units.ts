@@ -1,5 +1,6 @@
 // Soldier numbers: cost, hp, weapon, training time. Balance changes go here.
 import { withKeys } from '@wc3dev/core';
+import { GIANT_WINDUP, MAGMA_ELITE, MOUNTAIN_LORD } from './caldera.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
 import { THROWER } from './firebearer.ts';
@@ -229,12 +230,18 @@ const TABLE = {
   },
   mortar: CREW,
   firebearer: THROWER,
+  caldera: MOUNTAIN_LORD,
+  colossus: MAGMA_ELITE,
 } as const satisfies Record<string, Omit<UnitDef, 'key' | keyof Vitals>>;
 export type UnitKey = keyof typeof TABLE;
 const V: Record<UnitKey, Vitals> = VITALS;
 const KEYED = withKeys(TABLE) as Record<UnitKey, Omit<UnitDef, keyof Vitals>> as Record<UnitKey, UnitDef>;
 for (const k of Object.keys(KEYED) as UnitKey[]) KEYED[k] = unitDef({ ...KEYED[k], ...V[k] });
-export const WINDUP: Partial<Record<UnitKey, number>> = { blademaster: 0.398, lichking: 0.4667 };
+export const WINDUP: Partial<Record<UnitKey, number>> = {
+  blademaster: 0.398,
+  lichking: 0.4667,
+  ...GIANT_WINDUP,
+};
 export const UDEF: Readonly<Record<UnitKey, UnitDef>> = KEYED;
 /** Behaviour every soldier shares (body radius, path clearance, melee acquire, guard post, motion feel & shots). */
 export const SOLDIER = {

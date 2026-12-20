@@ -1,5 +1,5 @@
 // Iron Canyon preview poses are Y-up, animated facing +Z, static facing +X. Scale is in metres per source unit.
-import { CALDERA } from './caldera.ts';
+import { CALDERA, FURNACE, MAGMA_ELITE, MOUNTAIN_LORD } from './caldera.ts';
 
 type View = readonly [distance: number, height: number, yaw: number, pitch: number];
 type Subject = {
@@ -29,13 +29,13 @@ const cast: readonly CanyonModel[] = [
     model: CALDERA,
     x: -41.5,
     z: 47,
-    scale: 7.8,
+    scale: MOUNTAIN_LORD.sc,
     frame: [20.2, 3.64, -0.36, 0.31],
     actor: {
       opening: 'Idle',
       spellView: [28.6, 2.46, -0.57, 0.53],
       strikeView: [20, 3.65, -0.61, 0.28],
-      stride: 0.58,
+      stride: FURNACE.stride,
       contact: [0.015, 0.556, 0.763],
       dust: [[0.46, 0.171, 0.242]],
     },
@@ -81,9 +81,9 @@ const cast: readonly CanyonModel[] = [
     model: 'magma-colossus',
     x: -35,
     z: 46,
-    scale: 4.22,
+    scale: MAGMA_ELITE.sc,
     frame: [9.6, 2.06, -0.49, 0.19],
-    actor: { stride: 0.764, contact: [-0.02, 0.58, 0.76], dust: [[0.46, 0.171, 0.242]] },
+    actor: { stride: FURNACE.eliteStride, contact: [-0.02, 0.58, 0.76], dust: [[0.46, 0.171, 0.242]] },
   },
   {
     name: '岩石怪',
@@ -183,4 +183,4 @@ export const CANYON_VIEW = {
   z: 41.8,
   frame: [55, 1, 0, 0.61],
 } as const;
-export const STRIKE_PHASE = 0.56;
+export const STRIKE_PHASE = FURNACE.contact;

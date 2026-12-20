@@ -9,6 +9,7 @@ import { CALDERA, RIFT, SPELLS } from '../data/caldera.ts';
 import { CANYON_MODELS, STRIKE_PHASE } from '../data/canyon-lab.ts';
 
 const dir = new URL('./iron/', import.meta.url);
+const live = new URL('../assets/canyon/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('sources.json', dir), 'utf8')) as {
   key: string;
   source: string;
@@ -19,15 +20,13 @@ const manifest = JSON.parse(readFileSync(new URL('sources.json', dir), 'utf8')) 
 test('each model in the optional pack is reachable from the shared lab', () => {
   const keys = CANYON_MODELS.map((x) => x.model).sort();
   expect(manifest.map((x) => x.key).sort()).toEqual(keys);
-  expect(
-    readdirSync(dir)
-      .filter((f) => f.endsWith('.glb'))
-      .sort(),
-  ).toEqual(keys.map((k) => `${k}.glb`));
+  expect([...readdirSync(dir), ...readdirSync(live)].filter((f) => f.endsWith('.glb')).sort()).toEqual(
+    keys.map((k) => `${k}.glb`),
+  );
 });
 
 async function decode(key: string) {
-  const bytes = readFileSync(new URL(`${key}.glb`, dir));
+  const bytes = readFileSync(new URL(`${key}.glb`, key === CALDERA || key === 'magma-colossus' ? live : dir));
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(manifest.find((m) => m.key === key)?.packed);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // WebGPU fills the KTX2 textures in the game. Geometry and skeleton evaluation need no GPU.

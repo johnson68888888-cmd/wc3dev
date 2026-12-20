@@ -1,4 +1,4 @@
-// Normalised to the height of the review rig. Phase and distance are shared by animation, prop hits and VFX.
+// Caldera combat and rig data. Spells use the same local coordinates and clip phases in the field and the lab.
 export const CALDERA = 'caldera';
 export const FLAME_AURA = { name: '火焰光环', radius: 6, interval: 1, flat: 10, fraction: 0.003 } as const;
 export type AuraTarget = {
@@ -65,3 +65,48 @@ export function strikeAt(spell: Spell, x: number, z: number): number {
   }
   return Number.POSITIVE_INFINITY;
 }
+
+// One of each can be deployed, including the time in training.
+const molten = {
+  atkType: 'siege',
+  armorType: 'heavy',
+  tint: [1, 1, 1],
+  melee: true,
+  wood: 0,
+  sight: 18,
+} as const;
+export const MOUNTAIN_LORD = {
+  ...molten,
+  name: '焚山之主',
+  gold: 800,
+  pop: 8,
+  hp: 6000,
+  armor: 6,
+  dmg: 81,
+  range: 5.8,
+  rate: 2.16,
+  spd: 2.34,
+  bt: 24,
+  sc: 7.8,
+} as const;
+export const MAGMA_ELITE = {
+  ...molten,
+  name: '熔岩巨像',
+  gold: 320,
+  pop: 4,
+  hp: 1800,
+  armor: 4,
+  dmg: 56,
+  range: 3.1,
+  rate: 1.91,
+  spd: 2.4,
+  bt: 14,
+  sc: 4.22,
+} as const;
+export const PACT = ['colossus', CALDERA] as const;
+export const isGiant = (key: string): key is (typeof PACT)[number] => key === CALDERA || key === 'colossus';
+export const VOLLEY: readonly Spell[] = ['Fissure', 'Barrage', 'Eruption'];
+export const CAST_TIME = { Fissure: 3.49, Barrage: 4.6, Eruption: 3.84 };
+export const FURNACE = { stride: 0.58, eliteStride: 0.764, recover: 3.2, contact: 0.56, arena: 13, reach: 10.8 };
+
+export const GIANT_WINDUP = { caldera: FURNACE.contact, colossus: FURNACE.contact };

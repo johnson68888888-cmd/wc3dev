@@ -13,6 +13,7 @@ import { garrisonStep } from '../buildings/garrison.ts';
 import { researchStep } from '../buildings/research.ts';
 import { rotStep } from '../buildings/rot.ts';
 import { scoutStep } from '../buildings/scout.ts';
+import { furnaceStep } from '../caldera/combat.ts';
 import { GEAR_AUTO } from '../data/loot.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
@@ -90,6 +91,7 @@ export function simStep(dt: number, runAI: typeof aiStep = aiStep): void {
   runSettle();
   solIndex(); // soldiers moved and trained in uUpdate, garrisoned or let out
   noiseWake(); // shots and casts since the last step reach sleepers before they think
+  if (G.furnace) furnaceStep(G.furnace, dt);
   zUpdate(dt);
   crushStep(dt);
   wetStep(dt);

@@ -5,9 +5,11 @@ import { poolJob } from '../ai/horde-research.ts';
 import { HORDE_F, horde } from '../ai/horde-state.ts';
 import { wallSetTake } from '../buildings/bld-mods.ts';
 import type { Building } from '../buildings/buildings.ts';
+import { CALDERA } from '../data/caldera.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
 import { STREAK_WINDOW } from '../data/streak.ts';
+import { ZRANK } from '../data/zombies.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
@@ -48,9 +50,19 @@ function statusTip({ k, left, n }: Shown): TipContent {
 /** Reused by both builders: one status row shows at a time and reads the list in the same render pass. */
 const shown: Shown[] = [];
 
+function heatStatus(id: number, boss: boolean, soldier: boolean): void {
+  const c = G.furnace;
+  if (!c) return;
+  const contact = c.contacts[id];
+  if (boss) shown.push({ k: 'furnace', left: -1, share: 1, n: 1 });
+  else if (soldier === c.ally < 0 && contact?.seen === G.step && contact.inside)
+    shown.push({ k: 'scorched', left: -1, share: 1, n: 1 });
+}
+
 /** Statuses on zombie row i. */
 export function zombieStatus(i: number): Shown[] {
   shown.length = 0;
+  heatStatus(Z.id[i], Z.rank[i] === ZRANK.caldera, false);
   const done = horde()?.mutations;
   if (done && Z.f[i] === HORDE_F) for (const k of done) shown.push({ k, left: -1, share: 1, n: 1 });
   for (const k of Z_STATUS) {
@@ -113,6 +125,7 @@ export function soldierStatus(s: Soldier): Shown[] {
       if (st[k] > 0) out.push({ k, left: st[k], share: stFull[k] > 0 ? Math.min(1, st[k] / stFull[k]) : 1, n: 1 });
     }
   }
+  heatStatus(s.id, s.def.key === CALDERA, true);
   derivedStatus(s, out);
   return out;
 }

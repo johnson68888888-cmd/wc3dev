@@ -1,14 +1,13 @@
 // Zombie step: dormant waking, target choice, flow-field steering, attacks; movement in zombie-move.ts.
 import { hypot, lerpAngle } from '@wc3dev/core';
 import { bossStep } from '../boss/boss.ts';
-import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
-import { guardOffset, guardReach, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
-import { frostArmorHit } from '../heroes/lich-skills.ts';
+import { BLD, type Building } from '../buildings/buildings.ts';
+import { openCast } from '../caldera/combat.ts';
+import { guardReach, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { fieldSpeed } from '../heroes/relic-fields.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
-import { blowOn } from '../units/combat-stats.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { fDist, fNext, losFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
@@ -16,21 +15,20 @@ import { zombieSlope } from '../world/slope-speed.ts';
 import { chaseHop } from './chase-path.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { crowdBegin } from './crowd.ts';
-import { engageFather } from './father.ts';
 import { aimAt, marchFactor, marchHop } from './front-march.ts';
 import { GUARD, guardLeash } from './guard.ts';
 import { marchNest } from './nest-march.ts';
-import { rankBurst, structureContact } from './rank-burst.ts';
 import { faceX, faceZ, inCast, siegeMark } from './siege-cast.ts';
 import { spit } from './spitter.ts';
 import { HOLD, SQUADS } from './squads.ts';
 import { slowSpeed } from './status.ts';
 import { dormantStep, pickTarget } from './wake-step.ts';
 import { casting } from './witch.ts';
+import { zombieAttack } from './zombie-attack.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { zKill } from './zombie-damage.ts';
 import { zombieMove } from './zombie-move.ts';
-import { ZRANK_SPD, zBldPow, zPow, zWalkK } from './zombie-power.ts';
+import { ZRANK_SPD, zWalkK } from './zombie-power.ts';
 import { distToCell, Z, ZS, ZSTATE } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
@@ -84,6 +82,7 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
   steer.idle = false;
   const stunned = Z.stun[i] > 0;
   zStatusRun(i, dt);
+  if (Z.rank[i] === ZRANK.caldera && G.furnace?.spell) return;
   // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
   if (stunned) steer.idle = true;
   else seek(i, dt, T);
@@ -111,7 +110,7 @@ function resolveAttack(i: number, dt: number, T: ZombieType, stunned: boolean): 
   }
   if (!stunned && (steer.atkB || steer.atkU)) {
     if (Z.rank[i] === ZRANK.spitter) spit(i, dt);
-    else attack(i, dt, T);
+    else zombieAttack(i, dt, T, steer);
   } else walk(i, dt, T);
   zombieMove(i, dt, T);
 }
@@ -122,7 +121,7 @@ function seek(i: number, dt: number, T: ZombieType): void {
     steer.idle = ST[0] === 0 && ST[1] === 0;
     return;
   }
-  if (Z.camp[i] > 0 && !G.finalSpawned && guardHome(i)) return;
+  if (Z.camp[i] > 0 && guardHome(i)) return;
   if (Z.tgt[i] < -1) {
     const b = siegeMark(i);
     if (b && inCast(i, b, siegeRange(Z.rank[i]))) {
@@ -142,6 +141,7 @@ function seek(i: number, dt: number, T: ZombieType): void {
 /** A camp guard with no intruder to chase heads home, or (there) has just fallen asleep (guard.ts); returns whether
  *  it is handled this step. */
 function guardHome(i: number): boolean {
+  if (G.finalSpawned && Z.rank[i] !== ZRANK.caldera) return false;
   const g = guardLeash(i);
   if (g === GUARD.chase) return false;
   if (g === GUARD.slept) steer.idle = true;
@@ -154,8 +154,17 @@ function guardHome(i: number): boolean {
 function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): void {
   Z.yaw[i] = lerpAngle(Z.yaw[i], Math.atan2(dx, dz), Math.min(1, dt * rate));
 }
+function startsCast(i: number, tg: Soldier): boolean {
+  if (Z.rank[i] !== ZRANK.caldera || !openCast(Z.x[i], Z.z[i], tg.x, tg.z)) return false;
+  Z.yaw[i] = G.furnace?.yaw ?? Z.yaw[i];
+  Z.mode[i] = IDLE;
+  Z.mt[i] = Z.vx[i] = Z.vz[i] = 0;
+  steer.idle = true;
+  return true;
+}
 /** Chase the soldier around terrain. The siege field remains the fallback for a cut-off target. */
 function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolean {
+  if (startsCast(i, tg)) return true;
   const next = chaseHop(cellIdx(Z.x[i], Z.z[i]), cellIdx(tg.x, tg.z));
   if (next >= 0) {
     const dx = cellX(next) - Z.x[i];
@@ -239,37 +248,6 @@ function hitBuilding(i: number, id: number): void {
   const b = BLD[id];
   if (CAN_HIT[hitRow(Z.f[i]) + b.f] === 1) steer.atkB = b;
   else steer.idle = true;
-}
-/** Hits at ZOMBIE.hitAt of each attack cycle. */
-function attack(i: number, dt: number, T: ZombieType): void {
-  const rank = Z.rank[i];
-
-  if (rank === ZRANK.father && steer.atkU) {
-    engageFather(i, dt, steer.atkU);
-    return;
-  }
-  if (Z.mode[i] !== ATTACK) {
-    Z.mode[i] = ATTACK;
-    Z.mt[i] = 0;
-  }
-  const phase = guardOffset(rank, Z.vr[i]);
-  const u0 = (Z.mt[i] / T.atk + phase) % 1;
-  Z.mt[i] += dt;
-  const u1 = (Z.mt[i] / T.atk + phase) % 1;
-  if (u0 < ZOMBIE.hitAt && (u1 >= ZOMBIE.hitAt || u1 < u0)) {
-    if (steer.atkU) {
-      const damage = T.dmg * zPow(i);
-      if (rank) rankBurst(i, steer.atkU, damage, T.atkType);
-      blowOn(steer.atkU, damage, T.atkType, Z.f[i]);
-      frostArmorHit(steer.atkU, i);
-    } else if (steer.atkB?.alive) {
-      structureContact(i, steer.atkB);
-      bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key, steer.atkB.lv), T.atkType, Z.f[i]);
-    }
-  }
-  const brake = rank && rank !== ZRANK.bloat ? 0 : ZOMBIE.atkBrake;
-  Z.vx[i] *= brake;
-  Z.vz[i] *= brake;
 }
 function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;

@@ -59,6 +59,12 @@ export function zDamage(
     dmgMul(atk, Z.rank[i] === ZRANK.spitter || Z.rank[i] === ZRANK.witch ? 'light' : ZT[type].armorType) *
     (spell ? 1 : zTake(i, pierce)) *
     mutationTake(Z.f[i], atk, fire);
+  return applyWound(i, dmg, crit, fire, side, tower);
+}
+
+/** Direct loss (fire aura) still wakes, credits and kills through the normal combat pipeline. */
+export function applyWound(i: number, dmg: number, crit = false, fire = false, side = false, tower = false): boolean {
+  const type = Z.type[i];
   const before = Z.hp[i];
   Z.hp[i] -= dmg;
   runDealt(dmg);
@@ -85,7 +91,7 @@ function areaVisit(i: number, d2: number): void {
     if (Z.state[i] !== ZSTATE.dying) zStatusAdd(i, 'slow', SHOTS.frostTime, area.slow);
     return;
   }
-  if (Z.state[i] === ZSTATE.dying) return;
+  if (Z.state[i] === ZSTATE.dying || Z.rank[i] === ZRANK.caldera) return;
   const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, Math.sqrt(d2), area.r, ZT[Z.type[i]].rad);
   if (!len) return;
   // Walk the shove in <= KNOCK_STEP increments so a one-cell wall between start and end stops it.

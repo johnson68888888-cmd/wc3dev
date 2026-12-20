@@ -8,14 +8,16 @@ import { wyrmRender } from '../boss/wyrm-view.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { garrisonRender } from '../buildings/garrison-view.ts';
 import { rallyFlags } from '../buildings/rally-view.ts';
+import { drawGiant } from '../caldera/view.ts';
+import { isGiant } from '../data/caldera.ts';
 import type { CrowdKey } from '../data/hero-glb.ts';
 import { GLB_HEROES } from '../data/hero-glb.ts';
-import { POSE_BLEND, SOL_FLINCH, SOL_STYLE } from '../data/pose.ts';
+import { POSE_BLEND, SOL_FLINCH } from '../data/pose.ts';
 import { MINISTRY } from '../data/priest.ts';
 import { SUMMON_FX } from '../data/summon-fx.ts';
-import type { UnitKey } from '../data/units.ts';
+
 import { UNIT_VIEW } from '../data/view-units.ts';
-import { ZT } from '../data/zombies.ts';
+import { ZRANK, ZT } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { markerStep, queueLines } from '../fx/order-marker.ts';
 import { glbHeroDraw, glbHeroesBegin, glbHeroesEnd } from '../heroes/hero-glb-view.ts';
@@ -57,19 +59,9 @@ const solCrowds: Record<CrowdKey, Crowd> = {
 export const loadSoldierModels = (): Promise<void> => loadSoldierFigures(solCrowds);
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
-const STYLE_BY_KEY: Record<UnitKey, number> = {
-  mortar: SOL_STYLE.rifle,
-  priest: SOL_STYLE.priest,
-  ranger: SOL_STYLE.crossbow,
-  sniper: SOL_STYLE.rifle,
-  hero: SOL_STYLE.hero,
-  iron: SOL_STYLE.hero,
-  blademaster: SOL_STYLE.hero,
-  lichking: SOL_STYLE.hero,
-  ghoul: SOL_STYLE.guardsman,
-  guardsman: SOL_STYLE.guardsman,
-  firebearer: SOL_STYLE.firebearer,
-};
+
+import { STYLE_BY_KEY } from './soldier-style.ts';
+
 // Preallocated per-slot view blend state (zero per-frame heap allocation; sim state stays untouched)
 let blendCap = 64;
 let bId = new Int32Array(blendCap);
@@ -151,7 +143,8 @@ function zombieRing(a: number): void {
   if (i < 0) return;
   const x = lerp(Z.px[i], Z.x[i], a);
   const z = lerp(Z.pz[i], Z.z[i], a);
-  ring(x, z, ZT[Z.type[i]].rad * Z.sc[i] * UNIT_VIEW.enemyRing.perRad, 'enemy');
+  const size = Z.rank[i] === ZRANK.caldera ? 3.1 : ZT[Z.type[i]].rad * Z.sc[i] * UNIT_VIEW.enemyRing.perRad;
+  ring(x, z, size, 'enemy');
 }
 const RINGS = { own: ringMesh, ai: dashedRing, enemy: enemyRing };
 const ringKind = (o: Building | Soldier): keyof typeof RINGS =>
@@ -268,8 +261,13 @@ function barHeight(s: Soldier): number {
   return s.def.hero ? GLB_HEROES[s.def.key as keyof typeof GLB_HEROES].perSc * s.def.sc + 0.49 : UNIT_VIEW.barY;
 }
 function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean): void {
-  const recoil = updateBlend(s, dt, lag);
+  const key = s.def.key;
+  if (isGiant(key)) {
+    deployed(s, a, lag, frozen);
+    return;
+  }
   const x = lerp(s.px, s.x, a);
+  const recoil = updateBlend(s, dt, lag);
   const z = lerp(s.pz, s.z, a) - emerging(s);
   if (s.def.hero) {
     HERO_AT.x = x;
@@ -279,7 +277,6 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   const y = groundY(x, z);
   const sunk = s.ttlMax > 0 ? riseDepth(s.ttlMax - s.ttl - lag) : 0;
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob);
-  const key = s.def.key;
   if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
     glbHeroDraw(key, s, x, y - sunk, z, lerpAngle(s.pyaw, s.yaw, a), frozen);
   else crowdDraw(s, solCrowds[key], x, y - sunk, z, a, lag, recoil, frozen);
@@ -288,4 +285,9 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   if (PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp))
     hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);
   if (sel.units.has(s)) ring(x, z, 1, ringKind(s));
+}
+function deployed(s: Soldier, a: number, lag: number, frozen: boolean): void {
+  const x = lerp(s.px, s.x, a);
+  const z = lerp(s.pz, s.z, a);
+  if (drawGiant(s, x, groundY(x, z), z, a, lag, frozen) && sel.units.has(s)) ring(x, z, s.def.sc * 0.4, ringKind(s));
 }

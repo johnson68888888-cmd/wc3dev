@@ -1,21 +1,24 @@
 // Draw the fracture once. Reveal it from the contact point without stretching the cracks as the shock travels.
 import { fbm, sstep, voronoiEdge } from '@wc3dev/render';
-import { positionGeometry, vec3 } from 'three/tsl';
+import { mix, positionGeometry, uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { BOLIDE, NOVA, RIFT } from '../data/caldera.ts';
+import type { FurnaceInk } from './caldera-ink.ts';
 
 // Keep the Tripo stone's real normals and silhouette. Only the cracks are hot.
-export function meteorSkin(src: T.MeshStandardMaterial): T.MeshStandardNodeMaterial {
+export function meteorSkin(src: T.MeshStandardMaterial, hot: boolean): T.MeshStandardNodeMaterial {
   const mat = new T.MeshStandardNodeMaterial();
   mat.map = src.map;
   mat.normalMap = src.normalMap;
-  mat.color.setHex(0x712a14);
+  if (hot) mat.color.setHex(0x712a14);
+  else mat.color.copy(src.color).multiplyScalar(0.24);
   const p = positionGeometry.mul(31);
   const seam = voronoiEdge(p.xy.add(p.z.mul(0.51)).add(fbm(p.mul(2)).mul(0.32)));
   const k = sstep(0.148, 0, seam);
-  mat.emissiveNode = vec3(2.6, 0.16, 0.002)
+  const lava = vec3(2.6, 0.16, 0.002)
     .mul(k)
     .add(vec3(2.1, 1.05, 0.09).mul(k.pow(4)));
+  mat.emissiveNode = mix(vec3(0.051, 0.0052, 0.0024), lava, uniform(hot ? 1 : 0));
   return mat;
 }
 
@@ -135,7 +138,7 @@ function crater(c: CanvasRenderingContext2D, nova = false) {
   }
 }
 
-function decal(paint: (ctx: CanvasRenderingContext2D) => void) {
+function decal(ink: FurnaceInk, paint: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = paint === cleft ? 1536 : 512;
@@ -144,22 +147,21 @@ function decal(paint: (ctx: CanvasRenderingContext2D) => void) {
   paint(c);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  const mat = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
-  const mesh = new T.Mesh(new T.PlaneGeometry(1, 1, 1, 128), mat);
+  const mesh = ink.surface(new T.PlaneGeometry(1, 1, 1, 128), 'ground', 1, map);
   mesh.rotation.x = -Math.PI / 2;
   return mesh;
 }
 
-export function calderaRift(): T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial> {
-  const mesh = decal(cleft);
+export function calderaRift(ink: FurnaceInk): ReturnType<typeof decal> {
+  const mesh = decal(ink, cleft);
   mesh.renderOrder = 2;
   mesh.position.set(RIFT.x, 0.012, RIFT.z + RIFT.length / 2);
   mesh.scale.set(2 * RIFT.halfWidth, RIFT.length, 1);
   return mesh;
 }
 
-export function dangerZone(x: number, z: number, nova = false): T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial> {
-  const mesh = decal((c) => crater(c, nova));
+export function dangerZone(ink: FurnaceInk, x: number, z: number, nova = false): ReturnType<typeof decal> {
+  const mesh = decal(ink, (c) => crater(c, nova));
   mesh.position.set(x, 0.009, z);
   mesh.renderOrder = 2;
   mesh.scale.setScalar(2 * (nova ? NOVA.radius : BOLIDE.radius));

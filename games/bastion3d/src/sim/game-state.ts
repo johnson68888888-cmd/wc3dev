@@ -1,7 +1,7 @@
 // Game state shared by every sim module: resources, wave clock, win / lose flags; no sim imports (a leaf).
-
 import { hypot } from '@wc3dev/core';
 import { freshFactions } from '../ai/faction-state.ts';
+import type { FurnaceState } from '../caldera/state.ts';
 import { FACTIONS, RES_KEYS, type ResKey } from '../data/factions.ts';
 import { MAT_KEYS, type MatKey } from '../data/forge.ts';
 import { ECO_TICK, START } from '../data/game.ts';
@@ -33,7 +33,6 @@ import { freshFronts } from './weapon-fronts.ts';
 /** A queued wave zombie: map side 0..3, type, spawn time, rank (ELITE or a purchased ram, 0: none), its wave; `sq`
  *  the horde commander's squad slot + 1, `at` the nest (building id) it comes out of instead of a side. */
 type Spawn = { side: number; type: ZType; t: number; elite: number; wave: number; sq?: number; at?: number };
-
 /** A burning patch: center, radius, damage per tick, s left, s to the next tick. */
 interface FlareZone {
   x: number;
@@ -43,7 +42,6 @@ interface FlareZone {
   left: number;
   next: number;
 }
-
 /** A delayed aftershock stomp echo (iron guard perk). */
 interface EchoStomp {
   x: number;
@@ -54,7 +52,6 @@ interface EchoStomp {
   burn: number;
   left: number;
 }
-
 /** A neutral camp (camps.ts): centre, tier index in CAMPS.tiers, guards still alive (0: cleared). */
 interface Camp {
   x: number;
@@ -64,7 +61,6 @@ interface Camp {
   /** Sim time of the last refill (0 until the original guards are replaced). */
   refilledAt: number;
 }
-
 /** A glowing WC3 field rune on the map (runes.ts). */
 export interface Rune {
   id: number;
@@ -72,7 +68,6 @@ export interface Rune {
   x: number;
   z: number;
 }
-
 /** An item on the ground (loot.ts): id, place, when it fell or last flew, the gear; `lock` when the hero put it
  *  down (safe from eviction for LOOT.lockT s after `t`). */
 export interface Drop {
@@ -83,11 +78,9 @@ export interface Drop {
   gear: Gear;
   lock: boolean;
 }
-
 const freshUpgrades = (): Record<HeroKind, number[]> =>
   Object.fromEntries(HERO_KINDS.map((k) => [k, Array<number>(HERO.slots).fill(0)])) as Record<HeroKind, number[]>;
 const heroStatus = () => Object.fromEntries(HERO_STATUS.map((k) => [k, 0])) as Record<HeroStatusKey, number>;
-
 /** The hero across lives (hero.ts): kind, level, xp and items stay when it falls; `slot` is its SOL index while
  *  alive. */
 function freshHero() {
@@ -141,7 +134,6 @@ function freshHero() {
     guard: false,
   };
 }
-
 /** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
 const freshNight = () => ({ night: false, dawnAt: 0, nightWave: 0 });
 const freshBuffs = () => ({ haste: 0, hasteFull: 0, dmg2x: 0, dmg2xFull: 0 });
@@ -161,7 +153,6 @@ const freshProgress = (rules: GameRules, diff: number) => ({
   /** AI state per faction: brain memory, the player's build deputy, the horde commander (ai/faction-state.ts) */
   factions: freshFactions(rules, diff),
 });
-
 const freshWave = () => ({
   siege: freshSiege(),
   spawnQ: [] as Spawn[],
@@ -173,13 +164,11 @@ const freshWave = () => ({
   bossSide: 0,
   waveLeft: 0,
 });
-
 /** Neutral camps, and the hand-made map's layer state: landmarks, events, the night's blood moon and weather
  *  (scenario/). */
 function freshWild() {
-  return { camps: [] as Camp[], scn: freshScn() };
+  return { camps: [] as Camp[], scn: freshScn(), furnace: null as FurnaceState | null };
 }
-
 /** A faction's resources (every key; its registry row says which it uses). */
 export type Wallet = Record<ResKey, number>;
 const emptyWallet = (): Wallet => Object.fromEntries(RES_KEYS.map((k) => [k, 0])) as Wallet;
@@ -199,7 +188,6 @@ function freshSides(rules: GameRules) {
     popCap: FACTIONS.map(() => 0),
   };
 }
-
 /** Everything a new game resets. */
 export function freshState(diff: number, seed: number, map: MapSpec, rules: GameRules = DEFAULT_RULES) {
   return {
@@ -248,36 +236,28 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
     ...freshNight(),
   };
 }
-
 /** The game's own state (saved, hashed, reset by newGame); freshState's literal is the type. */
 export type Game = ReturnType<typeof freshState>;
 export const G: Game = freshState(1, 1, DEFAULT_MAP);
-
 /** Faction f's wallet. */
 export const wallet = (f: number): Wallet => G.wallet[f];
-
 /** Dev cheat `god` (dev-cheats.ts): soldiers and buildings take no damage. Not saved; newGame clears it. */
 export const DEV = { god: false };
-
 /** Starts the next wave now (the warning is skipped). */
 export function callWaveNow(): void {
   if (G.wave >= G.rules.waves || G.over) return;
   G.nextWave = G.time;
   G.warned = true;
 }
-
 /** The hero's kind: its unit, skills, talents, artifact (data/hero.ts). */
 export const heroKindDef = (): HeroKindDef => HEROES[G.hero.kind];
-
 /** A zombie of full health `hp` died at (x, z): the living hero within xpRange earns xp from it. */
 export function heroXp(x: number, z: number, hp: number): void {
   const h = G.hero;
   if (h.slot < 0 || h.level >= HERO.maxLevel || hypot(x - h.x, z - h.z) > HERO.xpRange) return;
   h.xp += Math.round(hp * HERO.xpPerHp * G.rules.heroXpMul);
 }
-
 export const ruleOn = (k: TrialRule): boolean => G.trial >= TRIAL_RULES[k].at;
-
 /** Soldiers' and towers' target range factor: sight shrinks in rain and fog and at night, more on a dark trial. */
 export function sight(faction: number = HUMAN): number {
   const w = WEATHER_SIM[G.map.weather].sight * (G.scn.wx === WX.blizzard ? LAYER_RULE.blizSight : 1);
@@ -291,7 +271,6 @@ export const zombieSpd = (): number =>
 export const zombieSee = (): number => WEATHER_SIM[G.map.weather].zSee;
 /** Soldiers' walking speed factor (snow). */
 export const soldierSpd = (): number => WEATHER_SIM[G.map.weather].sSpd;
-
 export function gameOver(win: boolean): void {
   if (G.over) return;
   G.over = true;

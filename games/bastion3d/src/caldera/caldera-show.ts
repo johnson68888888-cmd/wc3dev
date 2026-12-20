@@ -1,14 +1,19 @@
-// Optional world-boss rehearsal. Resolve each target from the baked cast clock, including during reverse scrubbing.
-import { uniform } from 'three/tsl';
+// Shared world-boss effects. Resolve each target from the baked cast clock, including during reverse scrubbing.
+
 import * as T from 'three/webgpu';
 import { BOLIDE, CALDERA_DAMAGE, landing, NOVA, RIFT, type Spell, strikeAt, TARGETS } from '../data/caldera.ts';
+import { borrowFirelight } from '../fire/flames.ts';
 import { prop } from '../render/prop.ts';
 import { camera } from '../render/render.ts';
-import { CalderaAura, flameCrown } from './caldera-aura.ts';
+import { CalderaAura } from './caldera-aura.ts';
 import { CalderaFire } from './caldera-fire.ts';
 import { calderaRift, dangerZone, meteorSkin } from './caldera-ground.ts';
-import type { CalderaGuests } from './caldera-guests.ts';
+import type { FurnaceInk } from './caldera-ink.ts';
 import { coreHeat } from './canyon-surface.ts';
+
+interface BurnTargets {
+  update(host: T.Group, t: number, fire: CalderaFire): void;
+}
 
 const clamp = (t: number) => T.MathUtils.clamp(t, 0, 1);
 function anchor(root: T.Object3D, name: string, x: number, y: number, z: number) {
@@ -29,7 +34,7 @@ function sockets(root: T.Object3D) {
   };
 }
 
-function targetAt({ x, z }: (typeof TARGETS)[number]) {
+function targetAt(ink: FurnaceInk, { x, z }: (typeof TARGETS)[number]) {
   const post = prop('campTotem', 0.314, true);
   const target = new T.Mesh(post.geo, post.mat);
   target.position.set(x, 0, z);
@@ -40,9 +45,9 @@ function targetAt({ x, z }: (typeof TARGETS)[number]) {
   bar.position.set(x, 0.348, z);
   hp.position.z = 0.002;
   bar.add(hp);
-  const zone = dangerZone(x, z);
+  const zone = dangerZone(ink, x, z);
   const rock = prop('siegeStone', 0.158);
-  const stone = new T.Mesh(rock.geo, meteorSkin(rock.mat));
+  const stone = new T.InstancedMesh(rock.geo, meteorSkin(rock.mat, true), 1);
   return { x, z, target, bar, hp, zone, stone };
 }
 
@@ -61,28 +66,31 @@ function recoil(mark: Mark, spell: Spell, phase: number, duration: number) {
 export class CalderaShow {
   private readonly group = new T.Group();
   private readonly field = new T.Group();
-  private readonly fire = new CalderaFire();
   private readonly aura = new CalderaAura();
+  private readonly fire = new CalderaFire(this.aura.ink);
   private readonly heartLight = new T.PointLight(0xff8730, 0, 8, 1.65);
   private readonly reflected = new T.PointLight(0xff681b, 0, 10, 1.65);
-  private readonly crestHeat = uniform(1);
-  private readonly crest = flameCrown(this.aura.time, this.crestHeat, true);
-  private readonly rift = calderaRift();
+  private readonly crestHeat = this.aura.ink.crestHeat;
+  private readonly crest = this.aura.crest;
+  private readonly rift = calderaRift(this.aura.ink);
   private readonly warning = this.rift.clone();
-  private readonly nova = dangerZone(0, 0, true);
-  private readonly marks = TARGETS.map(targetAt);
+  private readonly nova = dangerZone(this.aura.ink, 0, 0, true);
+  private readonly marks = TARGETS.map((p) => targetAt(this.aura.ink, p));
   private spell?: Spell;
   private mounts?: ReturnType<typeof sockets>;
 
-  constructor() {
-    this.group.add(this.heartLight, this.reflected);
+  constructor(drill = false) {
+    if (drill) this.group.add(this.heartLight, this.reflected);
     this.group.add(this.aura.root, this.fire.mesh, this.fire.jets.mesh, this.fire.ejecta.group, this.field);
     this.field.add(this.crest);
     this.warning.material = this.rift.material.clone();
     this.warning.geometry = this.rift.geometry.clone();
     this.warning.position.y -= 0.004;
     this.field.add(this.rift, this.nova, this.warning);
-    for (const m of this.marks) this.field.add(m.target, m.bar, m.zone, m.stone);
+    for (const m of this.marks) {
+      this.field.add(m.zone, m.stone);
+      if (drill) this.field.add(m.target, m.bar);
+    }
   }
 
   detach(): void {
@@ -102,13 +110,13 @@ export class CalderaShow {
     root.add(this.group);
   }
 
-  update(phase: number, duration: number, t: number, guests?: CalderaGuests): void {
+  update(phase: number, duration: number, t: number, guests?: BurnTargets): void {
     if (!this.mounts) return;
     const spell = this.spell;
     const host = this.group.parent as T.Group;
     const emphasis = spell ? 0.49 : 1;
     this.aura.update(t, emphasis);
-    this.fire.begin(this.group, t);
+    this.fire.begin(this.group);
     this.fire.sparks(host.scale.x, t, emphasis);
     guests?.update(host, t, this.fire);
     const release = spell === 'Barrage' ? 0.29 : spell === 'Eruption' ? NOVA.start : RIFT.start;
@@ -116,10 +124,16 @@ export class CalderaShow {
     this.furnace(this.mounts, t, power);
     if (spell) this.strike(spell, phase, duration);
     this.fire.end();
+    if (!this.heartLight.parent) {
+      host.localToWorld(this.heartLight.position);
+      host.localToWorld(this.reflected.position);
+      borrowFirelight(this.heartLight, 0);
+      borrowFirelight(this.reflected, 1);
+    }
   }
 
   private strike(spell: Spell, phase: number, duration: number) {
-    for (const mark of this.marks) recoil(mark, spell, phase, duration);
+    if (this.marks[0].bar.parent) for (const mark of this.marks) recoil(mark, spell, phase, duration);
     if (spell === 'Fissure') this.slam(phase, duration);
     else if (spell === 'Eruption') this.explode(phase, duration);
     else for (let i = 0; i < this.marks.length; i++) this.meteor(this.marks[i], phase - landing(i), duration);

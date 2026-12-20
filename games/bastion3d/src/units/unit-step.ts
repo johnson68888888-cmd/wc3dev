@@ -4,7 +4,9 @@ import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { targetable } from '../buildings/detect.ts';
 import { trainStep } from '../buildings/train.ts';
+import { openCast } from '../caldera/combat.ts';
 import { SUN_ARROW } from '../data/awakening.ts';
+import { CALDERA, FURNACE } from '../data/caldera.ts';
 import { SETS } from '../data/sets.ts';
 import { MORTAR } from '../data/siege.ts';
 import { SOLDIER } from '../data/units.ts';
@@ -23,10 +25,9 @@ import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { inStasis, stasis } from '../sim/stasis.ts';
-import { SLIDE } from '../world/grid.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { zDodges } from '../zombies/zombie-damage.ts';
-import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zRowOf } from '../zombies/zombies.ts';
+import { Z, zId, zRowOf } from '../zombies/zombies.ts';
 import { bldAttackStep, focusBuilding } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
@@ -36,15 +37,12 @@ import { priestHeal } from './priest.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { fieldRelease, fieldShot } from './release.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
-import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
-import { slide } from './soldier-slide.ts';
+import { pushApart } from './soldier-spacing.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
 import { zFocus, zNearestExcept } from './z-nearest.ts';
-
-const { dying: DYING } = ZSTATE;
 /** Advances every soldier by dt, then the hero's bookkeeping and training. */
 export function uUpdate(dt: number): void {
   const field = stasis();
@@ -66,6 +64,7 @@ function soldierStep(s: Soldier, dt: number): void {
   if (s.qn && s.order.kind === 'stop') uNext(s); // halt clears the queue: stop with orders queued is an ended order
   s.cd -= dt;
   s.shotT += dt;
+  if (s.def.key === CALDERA && G.furnace?.spell) return;
   const walk = ORDER_RULES[s.order.kind].walk;
   if (!walk) uGuard(s, dt);
   const focused = s.order.kind === 'target' && s.order.target < -1;
@@ -108,6 +107,7 @@ function acquireR(s: Soldier): number {
   const r = soldierRange(s);
   const k = s.order.kind;
   const roam = ORDER_RULES[k].walk || (k === 'stop' && uOnPost(s));
+  if (s.def.key === CALDERA && !G.furnace?.wait) return FURNACE.reach;
   return s.def.melee && roam ? Math.max(r, SOLDIER.meleeAcquire) : r;
 }
 
@@ -237,59 +237,15 @@ function followPath(s: Soldier, dt: number): void {
   s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, dt * SOLDIER.turn));
 }
 
-/** Push out of overlapping living zombies (an inline loop over gathered hits: a visitor's d2 argument is boxed). */
-function zombiePush(s: Soldier): void {
-  const x = s.x;
-  const z = s.z;
-  const n = zGather(x, z, SOLDIER.rad + MAX_RAD);
-  const hits = zHits();
-  const hd2 = zHitD2();
-  for (let k = 0; k < n; k++) {
-    const j = hits[k];
-    if (Z.state[j] === DYING) continue;
-    const rr = SOLDIER.rad + ZT[Z.type[j]].rad;
-    const d2 = hd2[k];
-    if (d2 >= rr * rr || d2 <= 1e-6) continue;
-    const d = Math.sqrt(d2);
-    const p = ((rr - d) / d) * 0.5;
-    push[0] += (x - Z.x[j]) * p;
-    push[1] += (z - Z.z[j]) * p;
-  }
+function sieging(s: Soldier): boolean {
+  return (s.def.key === 'mortar' || (s.def.key === 'firebearer' && s.ai)) && s.order.kind !== 'target';
 }
-
-// push accumulator (module scratch: no allocation per soldier)
-const push = new Float64Array(2);
-/** Separation from other soldiers, zombies push soldiers a little (no walking through crowds), then move. */
-function pushApart(s: Soldier, dt: number): void {
-  push[0] = 0;
-  push[1] = 0;
-  const gap = SOLDIER.spacing;
-  const m = solNear(s.slot);
-  const near = solNearSlots();
-  for (let q = 0; q < m; q++) {
-    const o = SOL[near[q]];
-    const dx = s.x - o.x;
-    const dz = s.z - o.z;
-    const d = Math.sqrt(dx * dx + dz * dz);
-    const p = ((gap - d) / d) * 0.5;
-    push[0] += dx * p;
-    push[1] += dz * p;
-  }
-  zombiePush(s);
-  const pl = hypot(push[0], push[1]);
-  const pm = SOLDIER.pushSpeed * dt + SOLDIER.pushMin;
-  const k = pl > pm ? pm / pl : 1;
-  SLIDE[2] = s.vx * dt + push[0] * k;
-  SLIDE[3] = s.vz * dt + push[1] * k;
-  slide(s);
-  solMoved(s.slot);
-}
-
 function orders(s: Soldier, dt: number, walk: boolean): boolean {
-  const siege = (s.def.key === 'mortar' || (s.def.key === 'firebearer' && s.ai)) && s.order.kind !== 'target';
+  const siege = sieging(s);
   const engaged = siege && bldAttackStep(s, dt, acquireR(s));
   const zi = engaged ? -1 : aim(s);
   const moving = (walk || uHeading(s)) && !!s.path && s.pi < s.path.length;
+  if (attemptCast(s, zi)) return false;
   if (engaged) s.stuck = 0;
   else if (zi >= 0 && !inRange(s, zi)) closeIn(s, zi);
   else if (zi >= 0) shoot(s, dt, zi);
@@ -297,4 +253,12 @@ function orders(s: Soldier, dt: number, walk: boolean): boolean {
   else if (moving) followPath(s, dt);
   else stand(s);
   return moving;
+}
+
+function attemptCast(s: Soldier, zi: number): boolean {
+  if (zi < 0 || s.def.key !== CALDERA || !openCast(s.x, s.z, Z.x[zi], Z.z[zi])) return false;
+  s.yaw = G.furnace?.yaw ?? s.yaw;
+  s.vx = s.vz = 0;
+  s.mode = ANIM.idle;
+  return true;
 }

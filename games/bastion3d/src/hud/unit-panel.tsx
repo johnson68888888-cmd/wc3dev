@@ -4,6 +4,7 @@ import { Component, type JSX } from 'preact';
 import { BLOAT } from '../data/bloat.ts';
 import { BREAKER } from '../data/breaker.ts';
 import type { BuildingDef } from '../data/buildings.ts';
+import { CALDERA, MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
 import { foeModel } from '../data/crowd-variants.ts';
 import { FATHER } from '../data/father.ts';
@@ -38,7 +39,6 @@ function rankName(kills: number): string {
   const r = rankOf(kills);
   return r ? RANKS[r - 1].name : '';
 }
-
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
   const c = soldierCombat(s, s.order.kind);
   return (
@@ -64,7 +64,6 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
     />
   );
 }
-
 /** One cell of a group grid: icon and health; click keeps only it, Shift-click drops it from the selection, Ctrl-click
  *  keeps every one of its kind. */
 export type Cell = {
@@ -79,11 +78,9 @@ export type Cell = {
   stars?: number;
   pick: (drop: boolean) => void;
 };
-
 /** Health bar steps: cells whose bar moves less than one step skip re-rendering. */
 const F_STEPS = 50;
 const quantF = (f: number): number => Math.round(Math.min(1, Math.max(0, f)) * F_STEPS);
-
 type CellProps = {
   c: Cell;
   managed: Cell['managed'];
@@ -93,7 +90,6 @@ type CellProps = {
   badge: number;
   stars: number;
 };
-
 /** One grid button; re-renders only when its icon, health step, badge or active-kind highlight changes. */
 class CellButton extends Component<CellProps> {
   override shouldComponentUpdate(n: CellProps): boolean {
@@ -108,13 +104,11 @@ class CellButton extends Component<CellProps> {
       n.stars !== p.stars
     );
   }
-
   private readonly click = (e: MouseEvent): void => {
     const { c } = this.props;
     if (e.ctrlKey || e.metaKey) selectKind(c.def);
     else c.pick(e.shiftKey);
   };
-
   render({ c, q, on, badge, stars }: CellProps): JSX.Element {
     return (
       <Act
@@ -133,7 +127,6 @@ class CellButton extends Component<CellProps> {
     );
   }
 }
-
 function CellGrid({ cells }: { cells: readonly Cell[] }): JSX.Element {
   const key = activeKey();
   return (
@@ -153,9 +146,7 @@ function CellGrid({ cells }: { cells: readonly Cell[] }): JSX.Element {
     </div>
   );
 }
-
 const kindCount = new Map<UnitDef | BuildingDef, number>();
-
 /** Several soldiers or buildings: title and count, one tab per kind (the active one chosen), the cell grid, and the
  *  active kind's stat table. */
 export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[] }): JSX.Element {
@@ -201,10 +192,8 @@ export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[]
     </div>
   );
 }
-
 const soldierCells = new WeakMap<Soldier, Cell>();
 const cellList: Cell[] = [];
-
 /** The soldier's grid cell: built once per soldier (so `pick` is one closure), its health and def are refreshed. */
 function soldierCell(s: Soldier): Cell {
   let c = soldierCells.get(s);
@@ -229,7 +218,6 @@ function soldierCell(s: Soldier): Cell {
   c.stars = rankOf(s.kills);
   return c;
 }
-
 /** The active kind's (else the first soldier's) range, rate and speed, and the group's kills. */
 function groupRows(units: readonly Soldier[]): StatRow[] {
   const key = activeKey();
@@ -243,18 +231,17 @@ function groupRows(units: readonly Soldier[]): StatRow[] {
     { label: '击杀', value: String(kills) },
   ];
 }
-
 export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
   if (units.length === 1) return units[0].def.hero ? <HeroPanel s={units[0]} /> : <SoldierPanel s={units[0]} />;
   cellList.length = 0;
   for (const s of units) cellList.push(soldierCell(s));
   return <GroupPanel cells={cellList} rows={groupRows(units)} />;
 }
-
 /** Name of zombie i: a champion, an elite, a camp's leader or guard, or just its type. */
 function zombieName(i: number): string {
   const t = ZT[Z.type[i]].name;
   const r = Z.rank[i];
+  if (r === ZRANK.caldera) return MOUNTAIN_LORD.name;
   const e = ELITE[r];
   if (e) return r === ZRANK.champion ? e.name : `${e.name}${t}`;
   if (r === ZRANK.father) return FATHER.name;
@@ -267,16 +254,17 @@ function zombieName(i: number): string {
   if (!c) return t;
   return `${t}${r === ZRANK.leader ? '首领' : ''}（${CAMPS.tiers[c.tier].name}）`;
 }
-
 /** A selected zombie: looked at only, it takes no orders. */
 function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const i = selZombieRow(r);
   if (i < 0) return null;
+  const boss = Z.rank[i] === ZRANK.caldera;
   const model = foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
   return (
     <SelCard
-      icon={`foe:${model}`}
-      model={model}
+      icon={boss ? CALDERA : `foe:${model}`}
+      model={boss ? CALDERA : model}
+      kind={boss ? '世界首领' : undefined}
       foe
       name={zombieName(i)}
       main={
@@ -290,7 +278,6 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
     />
   );
 }
-
 /** The selected zombie's panel, or null when none is selected (or it just died). */
 export function selectedZombie(): JSX.Element | null {
   return sel.z && selZombieRow(sel.z) >= 0 ? <ZombiePanel r={sel.z} /> : null;

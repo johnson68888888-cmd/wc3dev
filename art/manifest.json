@@ -37,6 +37,17 @@
       "pbr": true,
       "delight": true,
       "source": "text"
+    },
+    "B8-detailed": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "face_limit": 5000000,
+      "quad": false,
+      "texture": true,
+      "texture_quality": "detailed",
+      "pbr": true,
+      "delight": true
     }
   },
   "assets": [
@@ -2683,6 +2694,62 @@
       "bytes": 1876256,
       "gameBytes": 1438804,
       "lodBytes": 2624,
+      "attachment": false
+    },
+    {
+      "name": "caldera",
+      "reference": "reference.jpeg",
+      "task": "01a292ab-fae9-7b13-80fb-d6f8be7cf15e",
+      "raw": {
+        "file": "caldera.glb",
+        "bytes": 41713176,
+        "triangles": 4907818,
+        "path": "tripo/01a292ab-fae9-7b13-80fb-d6f8be7cf15e/caldera.glb"
+      },
+      "seconds": 387,
+      "game": "canyon/caldera.glb",
+      "settings": "B8",
+      "dir": "art/units/caldera",
+      "maps": [
+        "NormalGL_01a292ab-fae9-7b13-80fb-d6f8be7cf15e-0.jpeg",
+        "Color_01a292ab-fae9-7b13-80fb-d6f8be7cf15e-1.jpeg",
+        "ORM_01a292ab-fae9-7b13-80fb-d6f8be7cf15e-2.jpeg"
+      ],
+      "clips": ["Idle", "Walk", "Attack", "Fissure", "Barrage", "Eruption"],
+      "joints": [78],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 147786,
+      "bytes": 11359132,
+      "gameBytes": 3891912,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "magma-colossus",
+      "reference": "reference.webp",
+      "task": "01a291eb-9b36-7901-8642-5e5be234bd92",
+      "raw": {
+        "file": "magma-colossus.glb",
+        "bytes": 32145164,
+        "triangles": 4938448,
+        "path": "tripo/01a291eb-9b36-7901-8642-5e5be234bd92/magma-colossus.glb"
+      },
+      "seconds": 250,
+      "game": "canyon/magma-colossus.glb",
+      "settings": "B8-detailed",
+      "dir": "art/units/magma-colossus",
+      "maps": [
+        "magma-colossus-rig_normal-0.jpeg",
+        "magma-colossus-rig_basecolor-1.jpeg",
+        "magma-colossus-rig_rm-2.jpeg"
+      ],
+      "clips": ["Idle", "Walk", "Attack"],
+      "joints": [78],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 129818,
+      "bytes": 8633280,
+      "gameBytes": 2371516,
+      "lodBytes": 0,
       "attachment": false
     }
   ]

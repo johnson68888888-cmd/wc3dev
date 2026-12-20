@@ -1,0 +1,19 @@
+// Pose families for soldier crowds, including units drawn separately.
+
+import { SOL_STYLE } from '../data/pose.ts';
+import type { UnitKey } from '../data/units.ts';
+export const STYLE_BY_KEY: Record<UnitKey, number> = {
+  mortar: SOL_STYLE.rifle,
+  priest: SOL_STYLE.priest,
+  ranger: SOL_STYLE.crossbow,
+  sniper: SOL_STYLE.rifle,
+  hero: SOL_STYLE.hero,
+  iron: SOL_STYLE.hero,
+  blademaster: SOL_STYLE.hero,
+  lichking: SOL_STYLE.hero,
+  ghoul: SOL_STYLE.guardsman,
+  caldera: SOL_STYLE.hero,
+  colossus: SOL_STYLE.hero,
+  guardsman: SOL_STYLE.guardsman,
+  firebearer: SOL_STYLE.firebearer,
+};

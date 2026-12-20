@@ -4,6 +4,7 @@
 
 import { bossPace } from '../boss/boss-state.ts';
 import { fatherEnraged, fatherPower, inHell } from '../boss/hell.ts';
+import { MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
 import { ELITE, NIGHT } from '../data/night.ts';
@@ -30,6 +31,7 @@ function rankPow(i: number): [string, number] {
 export function zAtkBreakdown(i: number): StatBreakdown {
   const t = ZT[Z.type[i]];
   const base = Z.rank[i] === ZRANK.witch ? 0 : Z.rank[i] === ZRANK.spitter ? SPITTER.dmg : t.dmg;
+  if (Z.rank[i] === ZRANK.caldera) return new StatAcc(MOUNTAIN_LORD.dmg).done(MOUNTAIN_LORD.dmg);
   const a = new StatAcc(base);
   if (Z.type[i] !== ZTYPE.boss) {
     const [label, p] = rankPow(i);
@@ -42,7 +44,7 @@ export function zAtkBreakdown(i: number): StatBreakdown {
 /** Walking speed on flat ground: slowed, night and weather, a ram's pace; the boss only enrages (boss.ts walk). */
 export function zSpdBreakdown(i: number): StatBreakdown {
   const t = ZT[Z.type[i]];
-  const a = new StatAcc(t.spd);
+  const a = new StatAcc(Z.rank[i] === ZRANK.caldera ? MOUNTAIN_LORD.spd : t.spd);
   if (Z.type[i] === ZTYPE.boss) return a.mul('第三阶段 狂暴', bossPace()).done(t.spd * bossPace());
   if (Z.slow[i] > 0) a.mul(STATUS.slow.name, slowSpeed(i));
   if (G.night) a.mul('夜晚', NIGHT.spd);
@@ -64,5 +66,9 @@ export function zombiePower(i: number): number {
     hp: Z.mhp[i],
     spd: zSpdBreakdown(i).final,
   };
+  if (Z.rank[i] === ZRANK.caldera) {
+    d.rate = MOUNTAIN_LORD.rate;
+    d.range = MOUNTAIN_LORD.range;
+  }
   return Math.round(defPower({ ...d, armor: zArmor(i), evade: t.evade }));
 }

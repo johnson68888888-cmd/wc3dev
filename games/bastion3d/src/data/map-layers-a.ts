@@ -81,6 +81,7 @@ export const IRON_CANYON = {
   camps: [
     { at: [-0.6, -0.38], tier: 1 },
     { at: [0.52, 0.56], tier: 1 },
+    { id: 'caldera', at: [0.37, -0.62], tier: 2, boss: true },
   ],
   randomCamps: 0.6,
   zones: [],
@@ -104,7 +105,7 @@ export const IRON_CANYON = {
   features: [
     '尸潮沿中央峡谷进攻',
     '谷底四处落石机关：占领后，僵尸扎堆经过时自动落石，重创并眩晕',
-    '南北山岭各有一座哨塔废墟',
+    '东北的焚山之主被击败后，兵营可招募熔岩巨像和焚山之主',
     '第 5、8 夜冠军巨尸冲谷',
   ],
 } as const satisfies MapLayer;

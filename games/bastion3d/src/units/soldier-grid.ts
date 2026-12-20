@@ -70,11 +70,10 @@ export const solHits = (): Int32Array => hits;
 
 // solNear output (module scratch)
 let near = new Int32Array(16);
-/** Slots of the living soldiers other than slot k closer than SOLDIER.spacing to it (and not on top of it), in slot
+/** Slots of the living soldiers other than slot k closer than r to it (and not on top of it), in slot
  *  order (float sums over them then match a scan of SOL), into solNearSlots(); returns the count. */
-export function solNear(k: number): number {
+export function solNear(k: number, r: number = SOLDIER.spacing): number {
   const s = SOL[k];
-  const r = SOLDIER.spacing;
   SQ[0] = s.x;
   SQ[1] = s.z;
   SQ[2] = r;

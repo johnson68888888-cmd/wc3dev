@@ -10,6 +10,7 @@ import itemsBasicHd from '../../assets/icons/2x/items-basic.webp';
 import itemsRareHd from '../../assets/icons/2x/items-rare.webp';
 import keepsHd from '../../assets/icons/2x/keeps.webp';
 import masonryHd from '../../assets/icons/2x/masonry.webp';
+import pactHd from '../../assets/icons/2x/pact.webp';
 import portraitsBuildingsHd from '../../assets/icons/2x/portraits-buildings.webp';
 import portraitsUnitsHd from '../../assets/icons/2x/portraits-units.webp';
 import regaliaHd from '../../assets/icons/2x/regalia.webp';
@@ -31,6 +32,7 @@ import itemsBasic from '../../assets/icons/items-basic.webp';
 import itemsRare from '../../assets/icons/items-rare.webp';
 import keeps from '../../assets/icons/keeps.webp';
 import masonry from '../../assets/icons/masonry.webp';
+import pact from '../../assets/icons/pact.webp';
 import portraitsBuildings from '../../assets/icons/portraits-buildings.webp';
 import portraitsUnits from '../../assets/icons/portraits-units.webp';
 import regalia from '../../assets/icons/regalia.webp';
@@ -184,6 +186,7 @@ const ART: Readonly<Record<string, ArtTile>> = {
       .map((k) => `study:${k}`),
   ),
   ...UNITS,
+  ...grid([pact, pactHd], 2, 1, ['caldera', 'colossus']),
   zombie: UNITS['foe:walker'],
   ...BUILDINGS,
   ...grid([siege2, siege2Hd], 4, 1, ['mortar', 'foe:witch', 'totem', 'pit']),

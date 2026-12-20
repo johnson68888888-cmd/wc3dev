@@ -23,6 +23,8 @@ export const VITALS = {
   iron: { regen: 1.45, mana: 225, manaRegen: 1.1 },
   blademaster: { regen: 1.2, mana: 240, manaRegen: 1.15 },
   lichking: { regen: 1.4, mana: 270, manaRegen: 1.25 },
+  caldera: { regen: 1, ...NONE },
+  colossus: { regen: 0.5, ...NONE },
   ghoul: { regen: 0.5, ...NONE },
   guardsman: { regen: 0.5, ...NONE },
   firebearer: { regen: 0.25, ...NONE },

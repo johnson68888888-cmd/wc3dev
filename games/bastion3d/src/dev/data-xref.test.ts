@@ -1,10 +1,12 @@
 // Cross-references every data table: each key has a Chinese name, a description, an icon glyph, a hotkey where it has
 // one and a DESIGN.md mention; requires / loot / hint references resolve; no icon key is orphaned. One report.
+
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { AFFIX, AFFIX_KEYS, GEAR, GEAR_KEYS, SLOT_POOL } from '../data/affixes.ts';
 import { BUILD_GROUPS, BUILD_LIMIT } from '../data/build-tabs.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
+import { PACT } from '../data/caldera.ts';
 import { HERO_KINDS, HEROES, type HeroKindDef } from '../data/hero.ts';
 import { HINTS } from '../data/hints.ts';
 import { IDEF } from '../data/items.ts';
@@ -172,7 +174,7 @@ function checkHotkeys(): void {
       gap(`train key ${n} of ${d.key} is empty`, trainKey(n) !== '');
     }
   }
-  const trained = new Set(BLDS.flatMap((d) => d.trains ?? []));
+  const trained = new Set([...BLDS.flatMap((d) => d.trains ?? []), ...PACT]);
   for (const k of Object.keys(UDEF))
     if (!UDEF[k as keyof typeof UDEF].summon)
       gap(`unit:${k} is trained by no building`, trained.has(k as keyof typeof UDEF));

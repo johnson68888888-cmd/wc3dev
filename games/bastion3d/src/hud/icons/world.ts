@@ -131,6 +131,8 @@ export const WORLD_ICON = {
     c: 'frost',
   },
   // 食尸鬼: frosted feral undead claw
+  caldera: { d: 'M2 4L8 8L13 3L18 8L24 4L20 16L13 23L6 16Z M9 13L12 15 M17 13L14 15' },
+  colossus: { d: 'M4 10L9 3H17L22 10L19 20L13 23L7 20Z M8 12L13 18L18 12' },
   ghoul: {
     d: 'M6 22 Q5 14 9 9 L7 4 M11 10 L13 3 M15 10 L19 4 M17 12 L22 9 M6 22 H18 Q20 17 17 12',
     f: 'M6 22 Q5 14 9 9 H17 Q20 17 18 22 Z',

@@ -1,0 +1,62 @@
+// The attack clock owns both the contact tick and the building hit.
+import { type Building, bDamage } from '../buildings/buildings.ts';
+import { FURNACE, MOUNTAIN_LORD } from '../data/caldera.ts';
+import { guardOffset, ZOMBIE, type ZombieType, ZRANK } from '../data/zombies.ts';
+import { frostArmorHit } from '../heroes/lich-skills.ts';
+import { ANIM } from '../sim/anim-mode.ts';
+import { blowOn } from '../units/combat-stats.ts';
+import type { Soldier } from '../units/units.ts';
+import { engageFather } from './father.ts';
+import { rankBurst, structureContact } from './rank-burst.ts';
+import { zBldPow, zPow } from './zombie-power.ts';
+import { Z } from './zombies.ts';
+
+/** Hits at ZOMBIE.hitAt of each attack cycle. */
+export function zombieAttack(
+  i: number,
+  dt: number,
+  T: ZombieType,
+  steer: { atkB: Building | null; atkU: Soldier | null },
+): void {
+  const rank = Z.rank[i];
+
+  if (rank === ZRANK.father && steer.atkU) {
+    engageFather(i, dt, steer.atkU);
+    return;
+  }
+  if (contactTick(i, dt, T, rank)) {
+    if (steer.atkU) {
+      const damage = T.dmg * zPow(i);
+      if (burstRank(rank)) rankBurst(i, steer.atkU, damage, T.atkType);
+      blowOn(steer.atkU, damage, T.atkType, Z.f[i]);
+      frostArmorHit(steer.atkU, i);
+    } else if (steer.atkB?.alive) {
+      if (rank !== ZRANK.caldera) structureContact(i, steer.atkB);
+      bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key, steer.atkB.lv), T.atkType, Z.f[i]);
+    }
+  }
+  const brake = brakeRate(rank);
+  Z.vx[i] *= brake;
+  Z.vz[i] *= brake;
+}
+
+function contactTick(i: number, dt: number, T: ZombieType, rank: number): boolean {
+  if (Z.mode[i] !== ANIM.attack) {
+    Z.mode[i] = ANIM.attack;
+    Z.mt[i] = 0;
+  }
+  const phase = guardOffset(rank, Z.vr[i]);
+  const rate = rank === ZRANK.caldera ? MOUNTAIN_LORD.rate : T.atk;
+  const contact = rank === ZRANK.caldera ? FURNACE.contact : ZOMBIE.hitAt;
+  const u0 = (Z.mt[i] / rate + phase) % 1;
+  Z.mt[i] += dt;
+  const u1 = (Z.mt[i] / rate + phase) % 1;
+  return u0 < contact && (u1 >= contact || u1 < u0);
+}
+
+function burstRank(rank: number): boolean {
+  return rank !== 0 && rank !== ZRANK.caldera;
+}
+function brakeRate(rank: number): number {
+  return rank && rank !== ZRANK.bloat ? 0 : ZOMBIE.atkBrake;
+}

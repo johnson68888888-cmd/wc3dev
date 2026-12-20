@@ -145,6 +145,16 @@ function spaced(): number {
   return n;
 }
 
+/** Lend the most distant slots for one frame without changing the light count or recompiling the scene. */
+export function borrowFirelight(source: THREE.PointLight, slot: number): void {
+  const light = lights[lights.length - 1 - slot];
+  light.position.copy(source.position);
+  light.color.copy(source.color);
+  light.distance = source.distance;
+  light.intensity = source.intensity;
+  light.decay = source.decay;
+}
+
 /** Gives each pool light to one of the nearest spaced-out lit flames (single pass over the cached positions). */
 function placeLights(t: number): void {
   const tod = FLAMES.dayScale + (1 - FLAMES.dayScale) * nightLook();
@@ -155,6 +165,8 @@ function placeLights(t: number): void {
       L.intensity = 0;
       continue;
     }
+    L.color.setHex(FLAMES.color);
+    L.decay = 1.5;
     const i = pick[lit[k]];
     const f = flames[i];
     L.position.set(wpos[i * 3], wpos[i * 3 + 1] + FLAMES.lightY * f.s, wpos[i * 3 + 2]);

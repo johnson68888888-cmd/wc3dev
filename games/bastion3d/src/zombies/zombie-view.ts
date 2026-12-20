@@ -4,6 +4,7 @@ import { Crowd } from '@wc3dev/figure';
 import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { drawRemains } from '../buildings/remains-view.ts';
+import { drawGuardian } from '../caldera/view.ts';
 import { CROWD_LOOKS, crowdVariant } from '../data/crowd-variants.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
@@ -71,7 +72,8 @@ export function zRender(a: number): void {
   fv.cy2 = camera.position.y ** 2 * CAM_Y;
   fv.cz = camera.position.z;
   for (const c of allCrowds) c.begin();
-  for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss) zDraw(i);
+  drawGuardian(a);
+  for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss && Z.rank[i] !== ZRANK.caldera) zDraw(i);
   if (distant.length) drawRemains(distant[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
   silk.end();

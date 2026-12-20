@@ -74,7 +74,13 @@ it('maps every live model to its own static bust in both portrait sheets', () =>
     expect(siege).toBeTruthy();
     expect(siege).not.toBe(base);
     Object.keys(PORTRAITS).forEach((model, i) => {
-      expect(tiles[i]?.[res]).toBe(model === 'witch' || model === 'mortar' ? siege : base);
+      const sheet =
+        model === 'caldera' || model === 'colossus'
+          ? artOf('caldera')?.[res]
+          : model === 'witch' || model === 'mortar'
+            ? siege
+            : base;
+      expect(tiles[i]?.[res]).toBe(sheet);
     });
     expect(new Set(tiles.map((t) => `${t?.[res]}/${t?.row}/${t?.col}`)).size).toBe(tiles.length);
   }

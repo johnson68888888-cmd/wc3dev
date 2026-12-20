@@ -22,8 +22,36 @@ fs.mkdirSync(folder, { recursive: true });
 const rows = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8').replace(/^\uFEFF/, ''));
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+const guardian = (key) => ['caldera', 'magma-colossus'].includes(key);
+
+// Keep all animation nodes. Only weighted joints need a shader matrix, so both Tripo rigs fit the hero palette.
+function compactPalette(doc) {
+  const root = doc.getRoot();
+  const [skin] = root.listSkins();
+  const [mesh] = root.listMeshes();
+  if (root.listSkins().length !== 1 || root.listMeshes().length !== 1 || mesh.listPrimitives().length !== 1)
+    throw Error('Expected a single guardian skin and mesh');
+  const [part] = mesh.listPrimitives();
+  const ids = part.getAttribute('JOINTS_0').getArray();
+  const weights = part.getAttribute('WEIGHTS_0').getArray();
+  const used = new Set(ids.filter((_, i) => weights[i] > 0));
+  const bind = skin.getInverseBindMatrices();
+  const matrices = bind.getArray();
+  const remap = new Map();
+  for (const [i, joint] of skin.listJoints().entries()) {
+    if (!used.has(i)) skin.removeJoint(joint);
+    else {
+      matrices.copyWithin(remap.size * 16, i * 16, i * 16 + 16);
+      remap.set(i, remap.size);
+    }
+  }
+  bind.setArray(matrices.slice(0, remap.size * 16));
+  for (let i = 0; i < ids.length; i++) ids[i] = remap.get(ids[i]) ?? 0;
+}
+
 async function pack(row, source) {
   const doc = await io.readBinary(source);
+  if (guardian(row.key)) compactPalette(doc);
   for (const t of doc.getRoot().listTextures()) {
     const size = row.key === 'caldera' ? 2048 : row.motion ? 1536 : 1024;
     const tex = await sharp(t.getImage()).resize(size, size, { withoutEnlargement: true }).png().toBuffer();
@@ -35,12 +63,14 @@ async function pack(row, source) {
       level: 'medium',
       quantizeTexcoord: 14,
       quantizePosition: 16,
-      quantizeNormal: 12,
+      quantizeNormal: guardian(row.key) ? 8 : 12,
     }),
   );
   return toKtx2(Buffer.from(await io.writeBinary(doc)));
 }
 
+const deployed = fileURLToPath(new URL('../src/assets/canyon/', import.meta.url));
+fs.mkdirSync(deployed, { recursive: true });
 const records = [];
 const manifest = path.join(folder, 'sources.json');
 // Only opt in for an asset-only change. A full repack also picks up encoder and texture budget changes.
@@ -53,7 +83,7 @@ for (const row of rows) {
   const source = sha(bytes);
   const expected = row.motion ? row.animatedSha256 : row.previewGlbSha256;
   if (source !== expected) throw Error(`Unexpected source for ${row.key}`);
-  const target = path.join(folder, `${row.key}.glb`);
+  const target = path.join(guardian(row.key) ? deployed : folder, `${row.key}.glb`);
   const last = cached.get(row.key);
   if (last?.source === source && fs.existsSync(target) && sha(fs.readFileSync(target)) === last.packed) {
     records.push({ key: row.key, tripo: row.taskId, input, source, packed: last.packed });

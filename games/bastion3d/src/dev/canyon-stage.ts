@@ -1,5 +1,7 @@
 // Review the portable Iron Canyon rigs in world space, without enrolling preview-only actors in the match.
 import * as T from 'three/webgpu';
+import { CalderaShow } from '../caldera/caldera-show.ts';
+import { finishCanyon, pulseCanyon } from '../caldera/canyon-surface.ts';
 import { CALDERA, isSpell, type Spell } from '../data/caldera.ts';
 import { circuit, LAP } from '../data/canyon-drill.ts';
 import { CANYON_MODELS, type CanyonModel, STRIKE_PHASE } from '../data/canyon-lab.ts';
@@ -9,10 +11,8 @@ import { siteInk } from '../scenario/site-ink.ts';
 import { SiteLabel } from '../scenario/site-label.ts';
 import { groundY } from '../world/heights.ts';
 import { CalderaGuests } from './caldera-guests.ts';
-import { CalderaShow } from './caldera-show.ts';
 import { canyonFile } from './canyon-files.ts';
 import { Practice } from './canyon-hit.ts';
-import { finishCanyon, pulseCanyon } from './canyon-surface.ts';
 
 export type Motion = 'Idle' | 'Walk' | 'Attack' | 'Spar' | 'Aura' | Spell;
 type Stand = {
@@ -73,7 +73,7 @@ export class CanyonStage {
   readonly group = new T.Group();
   readonly practice = new Practice();
   private current?: Stand;
-  private readonly spells = new CalderaShow();
+  private readonly spells = new CalderaShow(true);
   private readonly guests: CalderaGuests;
   private time = 0;
   private elapsed = 0;

@@ -86,6 +86,8 @@ export const FACTIONS: readonly FactionDef[] = [
       'blademaster',
       'lichking',
       'ghoul',
+      'caldera',
+      'colossus',
       'guardsman',
       'firebearer',
       'mortar',

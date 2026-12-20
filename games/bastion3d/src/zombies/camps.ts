@@ -1,15 +1,21 @@
 // Neutral camps (data/camps.ts): placed on a new map with their sleeping guards (gear: loot.ts, pickup.ts).
 import { hypot, rng } from '@wc3dev/core';
+import { furnaceState } from '../caldera/state.ts';
+import { CALDERA, MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
 import { BASE_SIZE, MAP_SIZES } from '../data/map.ts';
 import { LAYER_RULE } from '../data/map-layer.ts';
+import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
+import { CAMP_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
-import { CAMP, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
+import { fDist, nearestFree } from '../world/flow.ts';
+import { CAMP, cellIdx, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
 import { fillCamp } from './camp-guards.ts';
 import { prepareGuardRoutes } from './guard-flow.ts';
 import { freeCellsInRing } from './waves.ts';
 import { zEmpower } from './zombie-power.ts';
+import { Z, zId, zSpawn } from './zombies.ts';
 
 /**
  * Camps on a map of half-size `half`: CAMPS.count scaled by the ring's area, tapering beyond 384 m to bound guard and
@@ -66,6 +72,7 @@ function fixedCamps(r: () => number): void {
   G.scn.camp = doc.camps.map((d, k) => {
     const p = LAYER.camps[k];
     if (hypot(p.x - CAMP.x, p.z - CAMP.z) < LAYER_RULE.campNear) return -1;
+    if (d.id === CALDERA) return placeGuardian(p.x, p.z, d.tier);
     const lead = spawnCamp(r, p.x, p.z, d.tier);
     if (d.boss && lead >= 0) zEmpower(lead, LAYER_RULE.bossHp, LAYER_RULE.bossSc, false);
     return G.camps.length - 1;
@@ -78,4 +85,24 @@ function spawnCamp(r: () => number, x: number, z: number, tier: number): number 
   const k = G.camps.length;
   G.camps.push({ x, z, tier, left: 0, refilledAt: 0 });
   return fillCamp(k, tier, r, false);
+}
+
+// Keep the arena reachable even on a dense, customised front. No generic guard, camp mesh or wave membership.
+function placeGuardian(cx: number, cz: number, tier: number): number {
+  const cell = nearestFree(cellIdx(cx, cz), (c) => Number.isFinite(fDist[c]));
+  if (cell < 0) return -1;
+  const x = cellX(cell);
+  const z = cellZ(cell);
+  const i = zSpawn(ZTYPE.fat, x, z, false);
+  if (i < 0) return -1;
+  const k = G.camps.length;
+  G.camps.push({ x, z, tier, left: 1, refilledAt: 0 });
+  Z.rank[i] = ZRANK.caldera;
+  Z.camp[i] = k + 1;
+  Z.f[i] = CAMP_F;
+  Z.sc[i] = (MOUNTAIN_LORD.sc * 0.56) / ZT[ZTYPE.fat].hitY;
+  Z.yaw[i] = Z.pyaw[i] = Math.atan2(CAMP.x - x, CAMP.z - z);
+  zEmpower(i, MOUNTAIN_LORD.hp / ZT[ZTYPE.fat].hp, 1, false);
+  G.furnace = furnaceState(k, zId(i));
+  return k;
 }

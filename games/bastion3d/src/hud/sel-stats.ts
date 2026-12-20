@@ -1,7 +1,5 @@
 // Combat columns of the selection panel (sel-card.tsx): 攻击 / 护甲 and the stat table of a soldier or hero, a
 
-// zombie and a building. Every number comes from a stat breakdown (the sim's own modifier functions), so the white
-// value, the green or red change and the hover's source rows never need a second formula here.
 import type { OrderKind } from '@wc3dev/rts/sim';
 import {
   bldArrowsBreakdown,
@@ -13,6 +11,9 @@ import {
 } from '../buildings/bld-breakdown.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { WAVE } from '../data/awakening.ts';
+// zombie and a building. Every number comes from a stat breakdown (the sim's own modifier functions), so the white
+// value, the green or red change and the hover's source rows never need a second formula here.
+import { MOUNTAIN_LORD, SPELLS } from '../data/caldera.ts';
 import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } from '../data/damage.ts';
 import { verseAt } from '../data/father.ts';
 import { ECO_TICK } from '../data/game.ts';
@@ -20,6 +21,7 @@ import { WITCH } from '../data/siege.ts';
 import { GARRISON, RANKS } from '../data/units.ts';
 import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT } from '../data/zombies.ts';
 import { hasPowerSplash } from '../gear/upgrade.ts';
+import { G } from '../sim/game-state.ts';
 import { critMulOf } from '../units/combat-stats.ts';
 import { rankOf } from '../units/soldier-rank.ts';
 import {
@@ -149,16 +151,11 @@ export function zombieCombat(i: number): Combat {
   const acid = Z.rank[i] === ZRANK.spitter;
   const witch = Z.rank[i] === ZRANK.witch;
   const t = enemyType(i, witch, acid);
+  const giant = Z.rank[i] === ZRANK.caldera;
   const asleep = Z.state[i] === ZSTATE.dormant;
   const attack = zAtkBreakdown(i);
   const building = t.bdmg * zBldPow(i);
-  const extra = witch
-    ? ['每 8 秒复活 6 米内至多 3 具尸体，每波上限 30']
-    : acid
-      ? ['只攻击士兵和英雄，可越墙']
-      : building !== attack.final
-        ? [`对建筑攻击 ${Math.round(building)}`]
-        : [];
+  const extra = attackNotes(witch, acid, building, attack.final);
   const rows: StatRow[] = [{ label: '攻速', value: `${t.atk}s` }, row('移速', zSpdBreakdown(i), F_SPD)];
   const father = Z.rank[i] === ZRANK.father;
   const range = enemyRange(i);
@@ -171,13 +168,27 @@ export function zombieCombat(i: number): Combat {
       tip: () => ['泣血 · 单体直击', '棘骨长廊 · 沿线骨刺', '引魂归心 · 汲取生命', '永夜葬钟 · 范围重击'],
     };
   }
+  if (giant) {
+    const spell = G.furnace?.spell;
+    rows[0] = {
+      label: '招式',
+      value: spell ? SPELLS[spell] : '重拳',
+      tip: () => [
+        '裂地重击 · 沿直线震裂地面',
+        '陨火齐落 · 三处依次坠落',
+        '熔核爆发 · 火墙向外扩散',
+        '击败后可在兵营招募',
+      ],
+    };
+  }
   if (t.evade) rows.push({ label: '闪避', value: pctOf(t.evade) });
   rows.push({
     label: '状态',
     value: asleep ? '沉睡' : '进攻',
     tip: () => [asleep ? '听到枪声、火声或有人靠近会惊醒' : '正在进攻'],
   });
-  const arm = { base: t.armor ?? 0, final: t.armor ?? 0, parts: [] };
+  const armour = giant ? MOUNTAIN_LORD.armor : (t.armor ?? 0);
+  const arm = { base: armour, final: armour, parts: [] };
   return { atk: atkStat(attack, father ? 'magic' : t.atkType, extra), arm: armStat(arm, t.armorType), rows };
 }
 
@@ -248,6 +259,7 @@ export function garrisonLines(b: Building): string[] {
 }
 
 function enemyRange(i: number): number {
+  if (Z.rank[i] === ZRANK.caldera) return MOUNTAIN_LORD.range;
   return Z.rank[i] === ZRANK.spitter ? SPITTER.range : siegeRange(Z.rank[i]);
 }
 function enemyClock(i: number): number {
@@ -259,4 +271,10 @@ function enemyType(i: number, witch: boolean, acid: boolean): ZombieType {
     : acid
       ? { ...ZT[Z.type[i]], ...SPITTER, atkType: 'magic', armorType: 'light', bdmg: 0 }
       : ZT[Z.type[i]];
+}
+
+function attackNotes(witch: boolean, acid: boolean, building: number, final: number): string[] {
+  if (witch) return ['每 8 秒复活 6 米内至多 3 具尸体，每波上限 30'];
+  if (acid) return ['只攻击士兵和英雄，可越墙'];
+  return building !== final ? [`对建筑攻击 ${Math.round(building)}`] : [];
 }

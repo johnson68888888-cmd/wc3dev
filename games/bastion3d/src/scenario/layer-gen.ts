@@ -2,6 +2,7 @@
 // camp anchor to the nearest open flat ground, clears trees around them, and fills the zone and landmark cell masks.
 // No three / DOM; no randomness (a map always resolves the same).
 
+import { CALDERA, FURNACE } from '../data/caldera.ts';
 import { battleFront } from '../data/fronts.ts';
 import type { Anchor, MapLayer } from '../data/map-layer.ts';
 import { LAYER_RULE, MAP_SITE, SITE_BODY, ZONE } from '../data/map-layer.ts';
@@ -44,23 +45,32 @@ const APART = 8;
 const open = (c: number): boolean => gBlock[c] === CELL.free || gBlock[c] === CELL.tree;
 
 /** Whether the square of PAD cells around (ix, iz) is open ground on one level. */
-function flatOpen(ix: number, iz: number): boolean {
-  if (ix < PAD || iz < PAD || ix >= N - PAD || iz >= N - PAD) return false;
+function flatOpen(ix: number, iz: number, pad: number): boolean {
+  if (ix < pad || iz < pad || ix >= N - pad || iz >= N - pad) return false;
   const lv = gLevel[iz * N + ix];
-  for (let dz = -PAD; dz <= PAD; dz++)
-    for (let dx = -PAD; dx <= PAD; dx++) {
+  for (let dz = -pad; dz <= pad; dz++)
+    for (let dx = -pad; dx <= pad; dx++) {
+      if (pad > PAD && dx * dx + dz * dz > pad * pad) continue;
       const c = (iz + dz) * N + ix + dx;
-      if (frontReserved(c) || !open(c) || gLevel[c] !== lv) return false;
+      if ((Math.abs(dx) <= PAD && Math.abs(dz) <= PAD && frontReserved(c)) || !open(c) || gLevel[c] !== lv)
+        return false;
     }
   return true;
 }
 
+function snapRange(): number {
+  return MAP.start === undefined ? LAYER_RULE.snapR : Math.max(36, LAYER_RULE.snapR);
+}
+function claimed(taken: readonly Spot[], x: number, z: number, pad: number): boolean {
+  const d2 = Math.max(APART, pad + SITE_FOOT) ** 2;
+  return taken.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < d2);
+}
 /** The open flat cell nearest the anchor within LAYER_RULE.snapR, away from `taken` spots (the anchor's own cell
  *  when none qualifies, so a broken anchor still shows where it was meant to be). */
-function snap(at: Anchor, taken: readonly Spot[]): Spot {
+function snap(at: Anchor, taken: readonly Spot[], pad: number = PAD): Spot {
   const ax = at[0] * HALF;
   const az = at[1] * HALF;
-  const r = MAP.start === undefined ? LAYER_RULE.snapR : Math.max(36, LAYER_RULE.snapR);
+  const r = snapRange();
   let best = -1;
   let bestD = r * r;
   for (let dz = -r; dz <= r; dz++)
@@ -70,11 +80,11 @@ function snap(at: Anchor, taken: readonly Spot[]): Spot {
       const x = cellX(c);
       const z = cellZ(c);
       const d = (x - ax) ** 2 + (z - az) ** 2;
-      if (d >= bestD || !flatOpen(c % N, (c / N) | 0)) continue;
-      if (taken.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < APART * APART)) continue;
+      if (d >= bestD || !flatOpen(c % N, (c / N) | 0, pad) || claimed(taken, x, z, pad)) continue;
       best = c;
       bestD = d;
     }
+  if (best < 0 && pad > PAD) return snap(at, taken, Math.max(PAD, pad - 3));
   if (best < 0) return { x: ax, z: az };
   return { x: cellX(best), z: cellZ(best) };
 }
@@ -132,12 +142,13 @@ export function layerGen(): void {
     felled.add(c);
   };
   for (const s of doc.sites) LAYER.sites.push(snap(s.at, LAYER.sites));
-  for (const c of doc.camps) LAYER.camps.push(snap(c.at, LAYER.sites));
+  for (const c of doc.camps) LAYER.camps.push(snap(c.at, LAYER.sites, c.id === CALDERA ? FURNACE.arena : PAD));
   LAYER.sites.forEach((p, k) => {
     disc(p.x, p.z, LAYER_RULE.clearR, clear);
     reserveSite(p, k);
   });
-  for (const p of LAYER.camps) disc(p.x, p.z, LAYER_RULE.clearR, clear);
+  for (const [i, p] of LAYER.camps.entries())
+    disc(p.x, p.z, doc.camps[i].id === CALDERA ? FURNACE.arena : LAYER_RULE.clearR, clear);
   doc.zones.forEach((zn, k) => {
     const p = { x: zn.at[0] * HALF, z: zn.at[1] * HALF };
     LAYER.zones.push(p);

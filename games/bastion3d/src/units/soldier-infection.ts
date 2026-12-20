@@ -1,5 +1,6 @@
 // A fallen soldier's body: it rises as a walker after SOLDIER.riseT; the hero's body just vanishes (the altar revives
 // it).
+import { isGiant } from '../data/caldera.ts';
 import { HERO } from '../data/hero.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
@@ -11,7 +12,7 @@ import type { Soldier } from './units.ts';
 /** Advances a dying soldier's body by dt. */
 export function dyingStep(s: Soldier, dt: number): void {
   s.mt += dt;
-  if (s.def.hero || s.def.summon) {
+  if (s.def.hero || s.def.summon || isGiant(s.def.key)) {
     if (s.mt > (s.def.summon ? 1 : HERO.bodyT)) s.dying = false;
     return;
   }

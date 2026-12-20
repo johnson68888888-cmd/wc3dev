@@ -270,8 +270,9 @@ describe('blademaster hero clip choice', () => {
 });
 
 it('RIG_JOINTS is the joint count of the largest shipped rig', () => {
-  const joints = ['ranger', 'iron-guard', 'blademaster', 'frost-knight', 'ghoul'].map((name) => {
-    const b = readFileSync(new URL(`../assets/models/${name}.glb`, import.meta.url));
+  const models = ['ranger', 'iron-guard', 'blademaster', 'frost-knight', 'ghoul'].map((k) => `models/${k}`);
+  const joints = [...models, 'canyon/caldera', 'canyon/magma-colossus'].map((name) => {
+    const b = readFileSync(new URL(`../assets/${name}.glb`, import.meta.url));
     const gltf = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { skins: { joints: number[] }[] };
     return gltf.skins[0].joints.length;
   });

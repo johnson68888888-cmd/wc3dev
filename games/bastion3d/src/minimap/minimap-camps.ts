@@ -12,16 +12,22 @@ type Ctx = CanvasRenderingContext2D;
 /** Uncleared neutral camps as rings coloured by tier (one stroke per tier), over the fog like WC3 creep camps. */
 export function drawCamps(ctx: Ctx, scale: number): void {
   const px = (w: number): number => worldToMini(w, N, scale);
+  const bossCamp = guardian();
   for (let t = 0; t < MM.camp.length; t++) {
     const rings = new Path2D();
     let any = false;
     for (const c of G.camps) {
       if (!campVisible(c.left) || Math.min(c.tier, MM.camp.length - 1) !== t) continue;
-      const age = G.time - c.refilledAt;
-      const pulse = MM.campPulse;
-      const extra =
-        c.refilledAt && age < pulse.seconds ? (pulse.grow * (1 - Math.cos((TAU * age) / pulse.period))) / 2 : 0;
-      const r = MM.campR + extra;
+      const extra = refillPulse(c.refilledAt);
+      const guardian = c === bossCamp;
+      const r = MM.campR * (guardian ? 1.8 : 1) + extra;
+      if (guardian) {
+        rings.moveTo(px(c.x), px(c.z) - r);
+        rings.lineTo(px(c.x) + r, px(c.z));
+        rings.lineTo(px(c.x), px(c.z) + r);
+        rings.lineTo(px(c.x) - r, px(c.z));
+        rings.closePath();
+      }
       rings.moveTo(px(c.x) + r, px(c.z));
       rings.arc(px(c.x), px(c.z), r, 0, TAU);
       any = true;
@@ -56,4 +62,14 @@ export function drawSites(ctx: Ctx, scale: number): void {
     ctx.fill();
     ctx.stroke();
   });
+}
+
+function refillPulse(at: number): number {
+  const pulse = MM.campPulse;
+  const age = G.time - at;
+  return at && age < pulse.seconds ? (pulse.grow * (1 - Math.cos((TAU * age) / pulse.period))) / 2 : 0;
+}
+
+function guardian() {
+  return G.furnace ? G.camps[G.furnace.camp] : undefined;
 }
