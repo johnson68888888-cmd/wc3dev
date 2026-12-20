@@ -2,14 +2,14 @@
 // refilled when a zone switches; ground.ts mixes the zone colours in.
 import { mix, texture, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { MAP_SIZES } from '../data/map.ts';
+import { MAX_MAP_EDGE } from '../data/map.ts';
 import { MAP_LOOK } from '../data/map-layer.ts';
 import { G } from '../sim/game-state.ts';
 import { LAYOUT, N, NN } from '../world/grid.ts';
 import { mapUV } from '../world/site.ts';
 import { gZone, LAYER } from './layer-gen.ts';
 
-const TEX_N = Math.max(...Object.values(MAP_SIZES));
+const TEX_N = MAX_MAP_EDGE;
 const data = new Uint8Array(TEX_N * TEX_N * 4);
 const tex = new THREE.DataTexture(data, TEX_N, TEX_N, THREE.RGBAFormat, THREE.UnsignedByteType);
 tex.magFilter = tex.minFilter = THREE.LinearFilter;

@@ -6,7 +6,7 @@ import { buildCheck, SHORE_REACH } from '../buildings/tech.ts';
 import { CITY as C } from '../data/ai.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
-import { MAP_SIZES, RELIEF } from '../data/map.ts';
+import { MAX_MAP_EDGE, RELIEF } from '../data/map.ts';
 import { HUMAN, holds } from '../sim/faction.ts';
 import { why } from '../sim/reason.ts';
 import { fDist } from '../world/flow.ts';
@@ -30,7 +30,7 @@ import { keepsRoutes } from './deputy-routes.ts';
 import { OWN } from './own-view.ts';
 import { touchedCells } from './touch.ts';
 
-const SIZE = MAP_SIZES.epic ** 2;
+const SIZE = MAX_MAP_EDGE ** 2;
 const stamp = new Uint32Array(SIZE);
 const terrain = new Float32Array(SIZE);
 let epoch = 0;

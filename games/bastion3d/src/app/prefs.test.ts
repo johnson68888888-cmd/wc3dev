@@ -106,6 +106,8 @@ test('launcher map and difficulty prefs persist valid values and reject unknown 
     water: 'sea',
     fog: 'off',
   });
+  const capped = parsePrefs(JSON.stringify({ lobbyMap: { seed: 11808, size: 'epic', trees: 'lush' } }));
+  expect(capped.lobbyMap).toMatchObject({ seed: 11808, size: 'vast', trees: 'lush' });
   const bad = parsePrefs(JSON.stringify({ lobbyDiff: 99, lobbyMap: { seed: -5, size: 'mega', spawn: 'sky' } }));
   expect(bad.lobbyDiff).toBe(PREF_DEFAULTS.lobbyDiff);
   expect(bad.lobbyMap).toEqual(PREF_DEFAULTS.lobbyMap);

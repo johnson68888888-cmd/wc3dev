@@ -10,8 +10,8 @@ export const MAP_SIZES = {
   huge: 320,
   giant: 384,
   vast: 768,
-  epic: 1152,
 } as const satisfies Record<string, number>;
+export const MAX_MAP_EDGE = Math.max(...Object.values(MAP_SIZES));
 export type MapSize = keyof typeof MAP_SIZES;
 type Choices<K extends string> = { label: string; options: Record<K, string> };
 /** Lobby choices per map setting: label and option names (the option keys are the spec values). Spawn: random
@@ -21,7 +21,7 @@ type Choices<K extends string> = { label: string; options: Record<K, string> };
 export const MAP_CHOICES = {
   size: {
     label: '大小',
-    options: { small: '小', medium: '中', large: '大', huge: '超大', giant: '巨型', vast: '辽阔', epic: '广袤' },
+    options: { small: '小', medium: '中', large: '大', huge: '超大', giant: '巨型', vast: '辽阔' },
   },
   spawn: { label: '出生', options: { pick: '开局自选', random: '随机', edge: '边角', center: '中央' } },
   trees: { label: '森林', options: { sparse: '稀疏', normal: '标准', dense: '茂密', lush: '密林' } },

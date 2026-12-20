@@ -1,11 +1,11 @@
 // The bytes of the fog-of-war texture (fog-tex.ts) from the vision grid: no three, so the benchmark imports it in Node.
 import { VISION } from '../data/game.ts';
-import { MAP_SIZES } from '../data/map.ts';
+import { MAX_MAP_EDGE } from '../data/map.ts';
 import { FOG_LIGHT } from '../data/terrain.ts';
 import { FOG_SHADE, fogShade } from '../minimap/minimap-logic.ts';
 
 /** Texels per texture edge: the vision cells of the largest map. */
-export const FOG_N = Math.ceil(Math.max(...Object.values(MAP_SIZES)) / VISION.cell);
+export const FOG_N = Math.ceil(MAX_MAP_EDGE / VISION.cell);
 
 /** Texel byte by FOG_SHADE. */
 const LIGHT_BYTE = new Uint8Array(3);

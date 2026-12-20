@@ -7,7 +7,7 @@ import { CELL, cellX, cellZ, gBlock, gWide, MAP, N } from '../world/grid.ts';
 
 export function marchFactor(cost: number, speed: number): number {
   if (cost <= MARCH.normal || !Number.isFinite(cost)) return 1;
-  const gain = MAP.size === 'epic' ? MARCH.epic : MAP.size === 'vast' ? MARCH.vast : 1;
+  const gain = MAP.size === 'vast' ? MARCH.vast : 1;
   const fraction = Math.min(1, (cost - MARCH.normal) / (MARCH.full - MARCH.normal));
   return 1 + fraction * Math.max(0, Math.min(gain, MARCH.cap / speed) - 1);
 }

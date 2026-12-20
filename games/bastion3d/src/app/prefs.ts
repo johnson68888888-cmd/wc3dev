@@ -156,6 +156,7 @@ function normalizeLobbyMap(v: unknown): MapSpec {
   if (typeof v !== 'object' || !v) return out as unknown as MapSpec;
   const o = v as Record<string, unknown>;
   if (typeof o.seed === 'number' && Number.isInteger(o.seed) && o.seed >= 0 && o.seed <= SEED_MAX) out.seed = o.seed;
+  if (o.size === 'epic') out.size = 'vast';
   if (typeof o.start === 'number' && Number.isInteger(o.start) && FRONTS[Number(out.seed)]?.bases[o.start])
     out.start = o.start;
   for (const f of MAP_FIELDS) {

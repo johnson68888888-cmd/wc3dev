@@ -131,7 +131,7 @@ export const FRONTS: Readonly<Record<number, Front>> = {
   11808: {
     tag: '四方旷野',
     desc: '湖泊分隔四条来路，东北主巢和四个刷怪口始终固定。',
-    size: 'epic',
+    size: 'vast',
     bases: [
       [50, 55, '原心'],
       [30, 33, '西北'],

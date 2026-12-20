@@ -59,7 +59,7 @@ function check(map: MapSpec): void {
   }
 }
 
-// Give each generated world its own timeout. Sixteen 1152 m worlds in one case can exceed 30 s.
+// Give each generated world its own timeout. Sixteen large worlds in one case can exceed 30 s.
 const samples = (Object.keys(MAP_SIZES) as MapSize[]).flatMap((size) =>
   Array.from({ length: 16 }, (_, i) => ({ size, i })),
 );

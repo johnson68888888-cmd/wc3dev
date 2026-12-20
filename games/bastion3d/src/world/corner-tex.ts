@@ -2,13 +2,13 @@
 // depth over the bed, light pools hugging the ground). Linear filtering matches groundY's bilinear corners.
 import { float, texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { MAP_SIZES } from '../data/map.ts';
+import { MAX_MAP_EDGE } from '../data/map.ts';
 import { GU } from '../render/uniforms.ts';
 import { N } from './grid.ts';
 import { gCorner } from './heights.ts';
 
 // sized for the largest map's corners, so the materials sampling it never change
-const TN = Math.max(...Object.values(MAP_SIZES)) + 1;
+const TN = MAX_MAP_EDGE + 1;
 const data = new Uint16Array(TN * TN);
 const tex = new THREE.DataTexture(data, TN, TN, THREE.RedFormat, THREE.HalfFloatType);
 tex.magFilter = THREE.LinearFilter;

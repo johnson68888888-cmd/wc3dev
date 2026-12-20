@@ -69,7 +69,7 @@ test.each(MAP_PRESETS)('fixed fronts $name keep every start connected in dense f
   for (const [start] of FRONTS[map.seed].bases.entries())
     verify({ ...map, spawn: 'center', start, size: 'small', weather: 'rain', trees: 'lush' });
 });
-test.each(['huge', 'vast', 'epic'] as const)(
+test.each(['huge', 'vast'] as const)(
   'large map %s keeps both fixed mouths',
   (size) => {
     verify({ ...MAP_PRESETS[2].map, spawn: 'center', start: 0, size, trees: 'lush' });
@@ -78,14 +78,14 @@ test.each(['huge', 'vast', 'epic'] as const)(
     expect(marchFactor(MARCH.normal, sp)).toBe(1);
     expect(marchFactor(MARCH.full, ZT[ZTYPE.runner].spd) * ZT[ZTYPE.runner].spd).toBeLessThanOrEqual(MARCH.cap);
     expect(trees.some((t) => !t.dead && t.s < FOREST.minScale)).toBe(true);
-    if (size === 'epic') expect(BLD.filter((b) => b.def.key === 'nest')).toHaveLength(NESTS.start);
+    if (size === 'vast') expect(BLD.filter((b) => b.def.key === 'nest')).toHaveLength(NESTS.start);
   },
   30000,
 );
 test('an army can march from the west slope through the snow pass on the largest map', () => {
   const p = MAP_PRESETS.find((p) => p.map.seed === 6188);
   if (!p) throw Error('Missing snow pass');
-  verify({ ...p.map, spawn: 'center', start: 1, size: 'epic', trees: 'lush' });
+  verify({ ...p.map, spawn: 'center', start: 1, size: 'vast', trees: 'lush' });
 }, 30000);
 test('reloading a campaign restores the selected site after a custom map', () => {
   verify({ ...MAP_PRESETS[0].map, spawn: 'center', start: 3 });

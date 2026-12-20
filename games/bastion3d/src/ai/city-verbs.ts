@@ -7,7 +7,7 @@ import { wallRun } from '../buildings/upgrade.ts';
 import { CITY, CITY_ECON, DEPUTY_STYLE, type DeputyStyle } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
-import { MAP_SIZES } from '../data/map.ts';
+import { MAX_MAP_EDGE } from '../data/map.ts';
 import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
 import { BUILD_PLANS, DOCTRINE_PLAN, DOCTRINES, isProject, PROJECTS } from '../data/studies.ts';
 import { UPG, WALL_UP } from '../data/upgrades.ts';
@@ -113,7 +113,7 @@ export function build(key: BuildingKey, n: number = CITY.sector, priority = fals
   return !issue({ t: 'build', key, x: fp.cx, z: fp.cz, f: HUMAN });
 }
 
-const quoted = new Uint8Array(MAP_SIZES.epic ** 2);
+const quoted = new Uint8Array(MAX_MAP_EDGE ** 2);
 const segments: Building[] = [];
 const wooden = (b: Building): boolean => b.done && b.def.key === 'wall';
 

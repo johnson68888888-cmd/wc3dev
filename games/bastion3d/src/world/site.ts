@@ -3,7 +3,7 @@ import { clamp } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
 import type { Building } from '../buildings/buildings.ts';
 import type { BuildingDef } from '../data/buildings.ts';
-import { MAP_SIZES } from '../data/map.ts';
+import { MAX_MAP_EDGE } from '../data/map.ts';
 import { SITE } from '../data/terrain.ts';
 import { GU } from '../render/uniforms.ts';
 import { HUMAN, terrBit } from '../sim/faction.ts';
@@ -11,7 +11,7 @@ import type { BuildingId } from '../sim/ids.ts';
 import { CELL, gBlock, HALF, N, NN, terrData } from './grid.ts';
 
 /** Texels per texture edge: the largest map's cells; a smaller map uses the top-left N × N texels. */
-const TEX_N = Math.max(...Object.values(MAP_SIZES));
+const TEX_N = MAX_MAP_EDGE;
 const TEX_NN = TEX_N * TEX_N;
 
 function dataTex(data: Uint8Array, format: THREE.PixelFormat): THREE.DataTexture {

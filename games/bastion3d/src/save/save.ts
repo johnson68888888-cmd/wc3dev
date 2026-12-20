@@ -95,7 +95,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 93: siege support history and necromancer casting clock.
 // 94: shared building levels, doctrine queues and catapult wind-up.
 // 95: optional Iron Canyon guardian, per-target aura exposure and the barracks contract.
-export const SAVE_VERSION = 95;
+// 96: cap all presets and custom games at 768 cells per side.
+export const SAVE_VERSION = 96;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

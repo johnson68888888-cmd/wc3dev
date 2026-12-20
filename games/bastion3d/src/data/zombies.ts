@@ -292,4 +292,4 @@ export const FLOW_DEF = {
 } as const;
 
 /** Forced march on long approaches only. Return to combat pace well outside tower range. */
-export const MARCH = { normal: 48, full: 90, spread: 72, release: 16, vast: 2, epic: 3, cap: 7 } as const;
+export const MARCH = { normal: 48, full: 90, spread: 72, release: 16, vast: 2, cap: 7 } as const;
