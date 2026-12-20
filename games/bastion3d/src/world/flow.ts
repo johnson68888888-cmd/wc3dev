@@ -141,7 +141,7 @@ export function pathHop(s: number, goal: number): number {
  * Soldier path from (sx, sz) to (tx, tz), or null. A target that is blocked or cut off from the start moves to the
  * nearest cell the start can reach: no search ever runs to maxIter looking for an unreachable cell.
  */
-export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 40000, f: number = HUMAN): Path | null {
+export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = N * N, f: number = HUMAN): Path | null {
   const s = cellIdx(sx, sz);
   const t0 = cellIdx(tx, tz);
   if (s < 0 || t0 < 0) return null;

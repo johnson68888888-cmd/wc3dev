@@ -1,10 +1,13 @@
 // Map generation step for a hand-made map's layer (data/map-layer.ts): finds its doc, snaps every landmark and fixed
 // camp anchor to the nearest open flat ground, clears trees around them, and fills the zone and landmark cell masks.
 // No three / DOM; no randomness (a map always resolves the same).
+
+import { battleFront } from '../data/fronts.ts';
 import type { Anchor, MapLayer } from '../data/map-layer.ts';
 import { LAYER_RULE, MAP_SITE, SITE_BODY, ZONE } from '../data/map-layer.ts';
 import { findMapPreset } from '../data/map-presets.ts';
 import { G } from '../sim/game-state.ts';
+import { frontReserved } from '../world/front-grid.ts';
 import { CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
 
 export interface Spot {
@@ -47,7 +50,7 @@ function flatOpen(ix: number, iz: number): boolean {
   for (let dz = -PAD; dz <= PAD; dz++)
     for (let dx = -PAD; dx <= PAD; dx++) {
       const c = (iz + dz) * N + ix + dx;
-      if (!open(c) || gLevel[c] !== lv) return false;
+      if (frontReserved(c) || !open(c) || gLevel[c] !== lv) return false;
     }
   return true;
 }
@@ -57,7 +60,7 @@ function flatOpen(ix: number, iz: number): boolean {
 function snap(at: Anchor, taken: readonly Spot[]): Spot {
   const ax = at[0] * HALF;
   const az = at[1] * HALF;
-  const r = LAYER_RULE.snapR;
+  const r = MAP.start === undefined ? LAYER_RULE.snapR : Math.max(36, LAYER_RULE.snapR);
   let best = -1;
   let bestD = r * r;
   for (let dz = -r; dz <= r; dz++)
@@ -112,7 +115,8 @@ export function siteBody(k: number, solid: boolean, block: Uint8Array = gBlock):
 /** Resolves the current map's layer onto the freshly generated grid (map-gen.ts, after the forests and paths). */
 export function layerGen(): void {
   const doc = findMapPreset(MAP)?.layer ?? null;
-  LAYER.doc = doc;
+  const f = battleFront(MAP);
+  LAYER.doc = doc && f ? { ...doc, waveSides: [...new Set(f.lanes.map((l) => l.side))] } : doc;
   LAYER.sites = [];
   LAYER.camps = [];
   LAYER.zones = [];

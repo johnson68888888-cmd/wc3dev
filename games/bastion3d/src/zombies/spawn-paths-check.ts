@@ -17,6 +17,7 @@ export const SIZES_BY_FILE = {
   'spawn-paths': ['small', 'medium', 'large'],
   'spawn-paths-huge': ['huge'],
   'spawn-paths-giant': ['giant'],
+  'spawn-paths-extra': ['vast', 'epic'],
 } as const satisfies Record<string, readonly MapSize[]>;
 
 /** Every water × relief × seed spec of the given map sizes. */

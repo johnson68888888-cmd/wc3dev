@@ -113,7 +113,7 @@ export function build(key: BuildingKey, n: number = CITY.sector, priority = fals
   return !issue({ t: 'build', key, x: fp.cx, z: fp.cz, f: HUMAN });
 }
 
-const quoted = new Uint8Array(MAP_SIZES.giant ** 2);
+const quoted = new Uint8Array(MAP_SIZES.epic ** 2);
 const segments: Building[] = [];
 const wooden = (b: Building): boolean => b.done && b.def.key === 'wall';
 

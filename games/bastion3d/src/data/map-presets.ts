@@ -1,4 +1,5 @@
 // 10 curated Warcraft III-style battleground presets with structured highland/citadel/ridge layouts and verified seeds.
+import { battleFront } from './fronts.ts';
 import { DEFAULT_MAP, type MapSpec } from './map.ts';
 import type { MapLayer } from './map-layer.ts';
 import { CITADEL_THRONE, FROST_CITADEL, HARBOR_BASTION, IRON_CANYON, RING_FORTRESS } from './map-layers-a.ts';
@@ -104,6 +105,7 @@ export const MAP_PRESETS: readonly MapPreset[] = [
 /** Returns the curated preset matching every field of `m` but the fog of war (with the fog off it is still that map,
  *  its layer included), or undefined when customised. */
 export function findMapPreset(m: MapSpec): MapPreset | undefined {
+  if (battleFront(m)) return MAP_PRESETS.find((p) => p.map.seed === m.seed);
   return MAP_PRESETS.find(
     (p) =>
       p.map.seed === m.seed &&

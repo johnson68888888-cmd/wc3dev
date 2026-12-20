@@ -1,7 +1,7 @@
 // Neutral camps (data/camps.ts): placed on a new map with their sleeping guards (gear: loot.ts, pickup.ts).
 import { hypot, rng } from '@wc3dev/core';
 import { CAMPS } from '../data/camps.ts';
-import { BASE_SIZE } from '../data/map.ts';
+import { BASE_SIZE, MAP_SIZES } from '../data/map.ts';
 import { LAYER_RULE } from '../data/map-layer.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { G } from '../sim/game-state.ts';
@@ -11,10 +11,15 @@ import { prepareGuardRoutes } from './guard-flow.ts';
 import { freeCellsInRing } from './waves.ts';
 import { zEmpower } from './zombie-power.ts';
 
-/** Camps on a map of half-size `half`: CAMPS.count scaled by the ring's area. */
+/**
+ * Camps on a map of half-size `half`: CAMPS.count scaled by the ring's area, tapering beyond 384 m to bound guard and
+ * minimap load.
+ */
 export function campCount(half: number): number {
   const ring = (h: number): number => (h - CAMPS.edge) ** 2 - CAMPS.near ** 2;
-  return Math.max(0, Math.round((CAMPS.count * ring(half)) / ring(BASE_SIZE / 2)));
+  const giant = MAP_SIZES.giant / 2;
+  const area = half > giant ? ring(giant) * Math.sqrt(half / giant) : ring(half);
+  return Math.max(0, Math.round((CAMPS.count * area) / ring(BASE_SIZE / 2)));
 }
 
 /** Tier index of a camp centred `d` m from the command centre, the camp band reaching `far` m: tiers split the

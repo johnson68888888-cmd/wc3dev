@@ -32,7 +32,7 @@ import { fogLight } from './fog-tex.ts';
 import { HALF } from './grid.ts';
 import { groundY } from './heights.ts';
 import { mapUV, siteTex, terrTex } from './site.ts';
-import { SPLAT_W, splatTex } from './splat.ts';
+import { splatTex, splatWidth } from './splat.ts';
 import { inland } from './waters.ts';
 
 type F = THREE.Node<'float'>;
@@ -51,7 +51,7 @@ export function groundH(x: number, z: number): number {
 }
 
 const xz = positionWorld.xz;
-const sp = texture(splatTex, xz.add(SPLAT_W / 2).div(SPLAT_W));
+const sp = texture(splatTex, xz.add(splatWidth.mul(0.5)).div(splatWidth));
 const st = texture(siteTex, mapUV(xz));
 const inMapE = smoothstep(GU.uMapHalf.sub(2), GU.uMapHalf.add(2), max(abs(xz.x), abs(xz.y))).oneMinus();
 const forestW = mix(1, st.b, inMapE);

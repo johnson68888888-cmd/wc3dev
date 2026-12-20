@@ -1,21 +1,7 @@
 /* Launcher Play pane: live map preview, terrain legend, seed bar, quick presets, map grid & difficulty. */
-.play-pane {
-  display: grid;
-  grid-template-columns: 420px minmax(0, 1fr);
-  gap: 36px;
-  align-items: start;
-}
-.play-left,
 .play-right {
   display: grid;
-  gap: 18px;
   min-width: 0;
-}
-.play-right {
-  gap: 12px;
-  & .lcard {
-    gap: 7px;
-  }
 }
 .preview-wrap {
   padding: 0;
@@ -172,30 +158,5 @@
       font: 900 18px var(--f-title);
       letter-spacing: 0.1em;
     }
-  }
-}
-.preset-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.lbody .preset-grid .mp-btn {
-  display: grid;
-  gap: 1px;
-  padding: 6px 12px;
-  text-align: left;
-  & b {
-    font: 900 15px var(--f-title);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  & small {
-    font-size: 11.5px;
-    color: var(--faint);
-    white-space: nowrap;
   }
 }

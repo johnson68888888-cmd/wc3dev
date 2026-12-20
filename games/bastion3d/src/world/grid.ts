@@ -192,10 +192,12 @@ export function fellTree(c: number, yaw = 0, burnt = false, regrow = true): void
 }
 
 /** Same spec as the map on the grid now? */
-export const isMap = (m: MapSpec): boolean => (Object.keys(MAP) as (keyof MapSpec)[]).every((k) => m[k] === MAP[k]);
+export const isMap = (m: MapSpec): boolean =>
+  m.start === MAP.start && (Object.keys(MAP) as (keyof MapSpec)[]).every((k) => m[k] === MAP[k]);
 
 /** Sizes the grid for `m` with every cell free and level, no trees (map-gen.ts lays the map out). */
 export function allocGrid(m: MapSpec): void {
+  if (m.start === undefined) delete MAP.start;
   Object.assign(MAP, m);
   CAMP.x = 0;
   CAMP.z = 0;

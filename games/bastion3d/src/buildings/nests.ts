@@ -6,12 +6,14 @@ import { hordeFull } from '../ai/horde-state.ts';
 import { inHell } from '../boss/hell.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { FATHER } from '../data/father.ts';
+import { battleFront, frontPoint } from '../data/fronts.ts';
 import { NESTS } from '../data/horde-buildings.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { builderOf } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { nearestFree } from '../world/flow.ts';
+import { frontReserved } from '../world/front-grid.ts';
 import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
 import { spawnFather } from '../zombies/father.ts';
 import { freeCellsInRing } from '../zombies/waves.ts';
@@ -24,6 +26,11 @@ function nestSpots(r: () => number): { x: number; z: number }[] {
   const far = HALF - NESTS.edge;
   const cand = freeCellsInRing(far * NESTS.near, far);
   const out: { x: number; z: number }[] = [];
+  const front = battleFront(MAP);
+  if (front) {
+    const [x, z] = frontPoint(MAP, front.hive);
+    out.push({ x, z });
+  }
   const near = (x: number, z: number) => (o: { x: number; z: number }) => hypot(o.x - x, o.z - z) < NESTS.campGap;
   for (let k = 0; k < NESTS.tries && out.length < NESTS.start + 1; k++) {
     const c = cand[Math.floor(r() * cand.length)];
@@ -32,9 +39,12 @@ function nestSpots(r: () => number): { x: number; z: number }[] {
     const z = cellZ(c);
     if (G.camps.some(near(x, z)) || LAYER.sites.some(near(x, z))) continue;
     if (out.some((o) => hypot(o.x - x, o.z - z) < NESTS.spacing)) continue;
-    if (buildCheck(builderOf('nest'), BDEF.nest, footprint(BDEF.hive, x, z), true, true)) continue;
+    const fp = footprint(BDEF.hive, x, z);
+    if (fp.cells.some(frontReserved)) continue;
+    if (buildCheck(builderOf('nest'), BDEF.nest, fp, true, true)) continue;
     out.push({ x, z });
   }
+  if (front) return out;
   return out.sort((a, b) => hypot(b.x - CAMP.x, b.z - CAMP.z) - hypot(a.x - CAMP.x, a.z - CAMP.z));
 }
 

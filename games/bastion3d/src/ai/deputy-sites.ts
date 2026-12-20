@@ -30,7 +30,7 @@ import { keepsRoutes } from './deputy-routes.ts';
 import { OWN } from './own-view.ts';
 import { touchedCells } from './touch.ts';
 
-const SIZE = MAP_SIZES.giant ** 2;
+const SIZE = MAP_SIZES.epic ** 2;
 const stamp = new Uint32Array(SIZE);
 const terrain = new Float32Array(SIZE);
 let epoch = 0;

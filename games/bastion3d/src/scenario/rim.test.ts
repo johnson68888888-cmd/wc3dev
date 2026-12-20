@@ -59,22 +59,24 @@ function check(map: MapSpec): void {
   }
 }
 
-test.each(Object.keys(MAP_SIZES) as MapSize[])(
-  'seeded outer objectives on %s',
-  (size) => {
-    for (let i = 0; i < 16; i++) {
-      const map: MapSpec = {
-        ...DEFAULT_MAP,
-        size,
-        seed: 123 + i,
-        trees: i % 2 ? 'lush' : 'normal',
-        water: (['none', 'lakes', 'sea'] as const)[i % 3],
-        relief: (['flat', 'ridge', 'highland', 'citadel'] as const)[(i + (i >> 2)) % 4],
-        spawn: (['pick', 'random', 'center', 'edge'] as const)[i % 4],
-      };
-      found(map);
-      check(map);
-    }
+// Give each generated world its own timeout. Sixteen 1152 m worlds in one case can exceed 30 s.
+const samples = (Object.keys(MAP_SIZES) as MapSize[]).flatMap((size) =>
+  Array.from({ length: 16 }, (_, i) => ({ size, i })),
+);
+test.each(samples)(
+  'seeded outer objectives on $size sample $i',
+  ({ size, i }) => {
+    const map: MapSpec = {
+      ...DEFAULT_MAP,
+      size,
+      seed: 123 + i,
+      trees: i % 2 ? 'lush' : 'normal',
+      water: (['none', 'lakes', 'sea'] as const)[i % 3],
+      relief: (['flat', 'ridge', 'highland', 'citadel'] as const)[(i + (i >> 2)) % 4],
+      spawn: (['pick', 'random', 'center', 'edge'] as const)[i % 4],
+    };
+    found(map);
+    check(map);
   },
   30000,
 );

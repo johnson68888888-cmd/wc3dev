@@ -54,7 +54,7 @@ test('incremental update matches a full recompute over 300 random place / remove
     const inc = texels();
     siteMap();
     siteUpdate(blds);
-    expect(texels()).toEqual(inc);
+    expect(Buffer.compare(texels(), inc), `site texture at step ${step}`).toBe(0);
   }
   expect(blds.length).toBeGreaterThan(50);
 });

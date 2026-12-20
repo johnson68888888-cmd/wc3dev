@@ -6,7 +6,7 @@ import { ROADS as R } from '../data/terrain.ts';
 import { CELL } from './grid.ts';
 
 // Trace the battlefield splat's centre lines without the GPU-only noise on the dirt shoulders.
-function roadMask(n: number, seed: number, cx: number, cz: number): Uint8Array {
+export function roadMask(n: number, seed: number, cx: number, cz: number): Uint8Array {
   const roads = new Uint8Array(n * n);
   const turn = (rng(seed)() * TAU) / 4 + R.angle;
   for (let k = 0; k < R.n; k++) {
@@ -40,7 +40,7 @@ export function terrainImage(
     [CELL.water]: ink.water,
     [CELL.cliff]: ink.cliff,
   };
-  const roads = map.spawn === 'pick' ? null : roadMask(n, map.seed, cx, cz);
+  const roads = map.start !== undefined || map.spawn === 'pick' ? null : roadMask(n, map.seed, cx, cz);
   for (let i = 0; i < n * n; i++) {
     const k = i * 4;
     const rgb = cell[block[i]] ?? (roads?.[i] && block[i] === CELL.free ? ink.road : null);

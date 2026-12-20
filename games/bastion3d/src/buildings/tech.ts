@@ -11,6 +11,7 @@ import { FOE_TERR, holds, isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { canPay } from '../sim/wallet.ts';
+import { waveMouth } from '../world/front-grid.ts';
 import { CELL, gBlock, inMap, N, terrData } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
 import { Z, ZSTATE, zEach } from '../zombies/zombies.ts';
@@ -55,7 +56,7 @@ function nearWater(fp: Footprint, w: number): boolean {
 function cellWhy(f: number, def: BuildingDef, c: number, anyGround: boolean): string {
   if (c < 0) return why('offMap');
   if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
-  if (gSite[c]) return why('siteHere');
+  if (gSite[c] || waveMouth(c)) return why('siteHere');
   if (terrData[c] & FOE_TERR[f]) return why('foeTerr');
   if (!def.seed && !anyGround && FACTIONS[f].terr !== 'none' && !holds(terrData, c, f)) return why('outTerr');
   return '';
@@ -114,7 +115,7 @@ export function foundBaseCheck(x: number, z: number): string {
     const iz = (c / N) | 0;
     if (ix < FOUND_EDGE || iz < FOUND_EDGE || ix >= N - FOUND_EDGE || iz >= N - FOUND_EDGE) return why('nearEdge');
     if (gBlock[c] !== CELL.free && gBlock[c] !== CELL.tree) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
-    if (gSite[c]) return why('siteHere');
+    if (gSite[c] || waveMouth(c)) return why('siteHere');
   }
   if (!flatCells(fp.cells)) return why('notFlat');
   return '';

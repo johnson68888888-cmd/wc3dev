@@ -9,6 +9,8 @@ export const MAP_SIZES = {
   large: 256,
   huge: 320,
   giant: 384,
+  vast: 768,
+  epic: 1152,
 } as const satisfies Record<string, number>;
 export type MapSize = keyof typeof MAP_SIZES;
 type Choices<K extends string> = { label: string; options: Record<K, string> };
@@ -17,7 +19,10 @@ type Choices<K extends string> = { label: string; options: Record<K, string> };
  *  side. Relief: flat, or highland plateaus (two cliff levels) reached by ramps. Biome: temperate or snow and weather
  *  (look: data/weather.ts; speed and sight: data/weather-sim.ts). Fog of war: vision.ts (off: all in sight). */
 export const MAP_CHOICES = {
-  size: { label: '大小', options: { small: '小', medium: '中', large: '大', huge: '超大', giant: '巨型' } },
+  size: {
+    label: '大小',
+    options: { small: '小', medium: '中', large: '大', huge: '超大', giant: '巨型', vast: '辽阔', epic: '广袤' },
+  },
   spawn: { label: '出生', options: { pick: '开局自选', random: '随机', edge: '边角', center: '中央' } },
   trees: { label: '森林', options: { sparse: '稀疏', normal: '标准', dense: '茂密', lush: '密林' } },
   water: { label: '水域', options: { none: '无', lakes: '湖泊', sea: '海' } },
@@ -30,7 +35,7 @@ export type MapField = keyof typeof MAP_CHOICES;
 type Option<K extends MapField> = keyof (typeof MAP_CHOICES)[K]['options'];
 /** What the player picks for a game: the map seed (forest, relief, water, sleeping groups, rocks) and the settings
  *  above. */
-export type MapSpec = { readonly seed: number } & { readonly [K in MapField]: Option<K> };
+export type MapSpec = { readonly seed: number; readonly start?: number } & { readonly [K in MapField]: Option<K> };
 /** Sim / test default map (keeps camp at centre for deterministic test baselines). */
 export const DEFAULT_MAP: MapSpec = {
   seed: 2026,

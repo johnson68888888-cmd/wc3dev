@@ -22,7 +22,13 @@ export function getCachedPreview(map: MapSpec): CachedPreview | null {
 }
 
 /** Paints `img` and the glowing camp beacon onto `cv` and stamps `data-n` with its grid size. */
-export function paintMapPreview(cv: HTMLCanvasElement | null, img: ImageData, campX: number, campZ: number): void {
+export function paintMapPreview(
+  cv: HTMLCanvasElement | null,
+  img: ImageData,
+  campX: number,
+  campZ: number,
+  n = img.width,
+): void {
   if (!cv) return;
   cv.width = cv.height = img.width;
   // kept in main memory: a canvas on the GPU makes the page wait for it while the game loads (160 ms)
@@ -37,7 +43,7 @@ export function paintMapPreview(cv: HTMLCanvasElement | null, img: ImageData, ca
     c.fillStyle = cs.getPropertyValue('--ember');
     c.fillRect(campX - r, campZ - r, r * 2, r * 2);
   }
-  cv.dataset.n = String(img.width);
+  cv.dataset.n = String(n);
 }
 
 /** Lays `map` out in the worker, caches it, then calls `draw` with its picture and camp cell (latest ask wins). */
@@ -47,14 +53,17 @@ export function previewMap(map: MapSpec, draw: (img: ImageData, campX: number, c
     draw(cached.img, cached.cx, cached.cz);
     return;
   }
-  worker ??= new PreviewWorker();
+  if (worker && !cached) worker.terminate();
+  if (!cached || !worker) worker = new PreviewWorker();
+  cached = null;
   const id = ++asked;
   worker.onmessage = (e: MessageEvent<PreviewMap>) => {
     const p = e.data;
     if (p.id !== asked) return;
-    const img = terrainImage(p.block, p.level, p.n, map, p.campX, p.campZ);
-    cached = { key, img, cx: p.campX, cz: p.campZ };
-    draw(img, p.campX, p.campZ);
+    const img = p.art ?? terrainImage(p.block, p.level, p.n, map, p.campX, p.campZ);
+    const scale = img.width / p.n;
+    cached = { key, img, cx: p.campX * scale, cz: p.campZ * scale };
+    draw(img, cached.cx, cached.cz);
   };
   const ask: PreviewAsk = { id, map };
   worker.postMessage(ask);

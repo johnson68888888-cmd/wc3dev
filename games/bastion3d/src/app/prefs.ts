@@ -3,6 +3,7 @@
 import { type BuildChoice, DEFAULT_FAVORITES, validFavorites } from '../data/build-tabs.ts';
 import { STUDY_SLOT } from '../data/building-study.ts';
 import { SALVAGE_BAG } from '../data/forge.ts';
+import { FRONTS } from '../data/fronts.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { HINTS } from '../data/hints.ts';
 import { LOOT } from '../data/loot.ts';
@@ -155,6 +156,8 @@ function normalizeLobbyMap(v: unknown): MapSpec {
   if (typeof v !== 'object' || !v) return out as unknown as MapSpec;
   const o = v as Record<string, unknown>;
   if (typeof o.seed === 'number' && Number.isInteger(o.seed) && o.seed >= 0 && o.seed <= SEED_MAX) out.seed = o.seed;
+  if (typeof o.start === 'number' && Number.isInteger(o.start) && FRONTS[Number(out.seed)]?.bases[o.start])
+    out.start = o.start;
   for (const f of MAP_FIELDS) {
     const pick = o[f];
     if (typeof pick === 'string' && Object.hasOwn(MAP_CHOICES[f].options, pick)) out[f] = pick;
@@ -247,7 +250,7 @@ export const lootShown = (quality: number, all = LOOT_PEEK.all): boolean => all 
 
 /** Key of a map + difficulty in `Prefs.best` (weather only dresses the map, so it is left out). */
 export const bestKey = (m: MapSpec, diff: number): string =>
-  `${m.seed}.${m.size}.${m.water}.${m.relief}.${m.biome}.${diff}`;
+  `${m.seed}.${m.size}.${m.water}.${m.relief}.${m.biome}.${diff}${m.start === undefined ? '' : `.${m.start}`}`;
 
 /** Best score stored for this map + difficulty, or -1 when never finished. */
 export const bestScore = (m: MapSpec, diff: number): number => PREFS.best[bestKey(m, diff)] ?? -1;

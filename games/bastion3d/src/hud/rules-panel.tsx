@@ -41,7 +41,7 @@ function activePresetKey(): string {
   return '';
 }
 
-function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; tip: string }): JSX.Element {
+export function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; tip: string }): JSX.Element {
   const now = rulesChoice.value[k];
   const fixed = k === 'waves' && difficulty.value === HELL.v;
   const opts = RULE_OPTIONS[k] as unknown as readonly RuleOption<GameRules[K]>[];

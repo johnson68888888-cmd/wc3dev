@@ -5,6 +5,7 @@ import { labelPatches, someAround } from '@wc3dev/rts/sim';
 import { type MapSpec, SPAWN_ZONE } from '../data/map.ts';
 import { layerGen } from '../scenario/layer-gen.ts';
 import { genForests, openPockets } from '../trees/forest-gen.ts';
+import { clearFront, keepFront, planFront } from './front-grid.ts';
 import { allocGrid, CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, LAYOUT, MAP, N, NN } from './grid.ts';
 import { cornerHeights } from './heights.ts';
 import { genRamps } from './ramps.ts';
@@ -78,9 +79,10 @@ function snapCampToLowland(): void {
 export function genMap(m: MapSpec): void {
   allocGrid(m);
   seaPlan();
-  planCamp();
+  if (!planFront()) planCamp();
   genLevels();
   genWater();
+  clearFront();
   genCliffs();
   snapCampToLowland();
   let keep = genRamps();
@@ -89,6 +91,7 @@ export function genMap(m: MapSpec): void {
     snapCampToLowland();
     keep = genRamps();
   }
+  keepFront(keep);
   cornerHeights();
   genForests(keep);
   openPockets();

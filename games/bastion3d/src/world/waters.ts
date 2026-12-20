@@ -19,7 +19,7 @@ export function seaPlan(): void {
   SEA.side = -1;
   if (MAP.water !== 'sea') return;
   const r = rng(MAP.seed + 0x5ea);
-  SEA.side = Math.floor(r() * 4);
+  SEA.side = MAP.start === undefined ? Math.floor(r() * 4) : 0;
   SEA.o = r() * 512;
   const d = DIRS4[SEA.side];
   SEA.shore = new Float64Array(N);

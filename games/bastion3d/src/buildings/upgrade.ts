@@ -207,7 +207,7 @@ function wallAt(x: number, z: number): Building | null {
 }
 
 // Scratch is shared by quotes and the command, never part of a returned run.
-const wallQueue = new Int32Array(MAP_SIZES.giant ** 2);
+const wallQueue = new Int32Array(MAP_SIZES.epic ** 2);
 const visited = new Uint8Array(wallQueue.length);
 
 /** Connected (4-neighbour) wall segments starting at b, breadth first, filtered by pred. */

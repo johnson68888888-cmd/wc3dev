@@ -140,7 +140,7 @@ export const SITE_BODY = {
 export const RIM = {
   kinds: ['mine', 'lumber', 'tower', 'beacon', 'shrine', 'trap', 'cache'] as const satisfies readonly SiteKind[],
   cache: { gold: 150, loot: 'chief' },
-  count: { small: 1, medium: 1, large: 2, huge: 2, giant: 2 },
+  count: { small: 1, medium: 1, large: 2, huge: 2, giant: 2, vast: 3, epic: 4 },
   outer: 0.7,
   walk: 45,
   campGap: 14,

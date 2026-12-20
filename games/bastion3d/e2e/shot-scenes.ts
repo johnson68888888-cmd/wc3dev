@@ -117,7 +117,8 @@ async function dismissHint(page: Page): Promise<void> {
 
 async function panels(page: Page, take: (name: ShotName) => Promise<void>): Promise<void> {
   await match(page, 'ultra');
-  await newGame(page, () => ev(page, '__dbg.startGame(1)'));
+  // Gallery work and GPU texture allocation can consume random numbers before this fixture chooses its landmarks.
+  await newGame(page, () => ev(page, 'window.__reseed(); __dbg.startGame(1)'));
   await camp(page);
   await stepFrames(page, 240);
   await frameOn(page, 0, 6, 34);
@@ -192,6 +193,7 @@ export const SCENES: readonly Scene[] = [
     shots: ['menu'],
     async run(page, take) {
       await launcher(page, 'ultra');
+      await page.locator('.battle-gallery[data-ready]').waitFor();
       await take('menu');
     },
   },

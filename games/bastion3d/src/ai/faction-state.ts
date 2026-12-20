@@ -150,7 +150,7 @@ export const freshHorde = (full = false): Horde => ({
 const hordeOn = (r: GameRules, diff: number): boolean =>
   r.horde === 'commander' || hordeFullOn(r, diff) || (r.horde === 'auto' && diff >= HORDE.autoFrom);
 /** Whether the horde also raises its nests (design/horde-buildings.md): the whole faction. */
-const hordeFullOn = (r: GameRules, diff: number): boolean =>
+export const hordeFullOn = (r: GameRules, diff: number): boolean =>
   r.horde === 'full' || (r.horde === 'auto' && diff >= HORDE.fullFrom);
 
 export function freshFactions(rules: GameRules, diff: number): FactionState[] {

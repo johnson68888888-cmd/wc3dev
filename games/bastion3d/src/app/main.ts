@@ -32,6 +32,7 @@ import '../style/legacy.css';
 import '../style/launcher-nav.css';
 import '../style/lobby.css';
 import '../style/launcher-play.css';
+import '../style/battle.css';
 import '../style/launcher-rules.css';
 import '../style/save-slots.css';
 import '../style/follow.css';
