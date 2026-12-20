@@ -7,7 +7,7 @@ import { NO_DRAW } from '../app/env.ts';
 import { canyonUrl } from '../caldera/files.ts';
 import { renderer, scene } from '../render/render.ts';
 import { type CliffPlacement, canyonCliffPlacement } from './canyon-cliff.ts';
-import { recessCliffEnds } from './cliff-seam.ts';
+import { fitCliffSurface } from './cliff-seam.ts';
 import { fogLight } from './fog-tex.ts';
 
 interface CliffArt {
@@ -27,7 +27,6 @@ async function openCliff(): Promise<CliffArt> {
     obj.castShadow = obj.receiveShadow = true;
   });
   const bounds = new T.Box3().setFromObject(root);
-  recessCliffEnds(root, bounds);
   return { root, bounds };
 }
 
@@ -37,6 +36,10 @@ let rock: Promise<CliffArt> | undefined;
 
 export async function cliffBuild(): Promise<void> {
   mount.removeFromParent();
+  mount.traverse((obj) => {
+    if (obj instanceof T.Mesh) obj.geometry.dispose();
+  });
+  mount.clear();
   if (NO_DRAW) return;
   const face = canyonCliffPlacement();
   if (!face) return;
@@ -44,8 +47,9 @@ export async function cliffBuild(): Promise<void> {
     rock = undefined;
     throw error;
   });
-  const { root, bounds } = await rock;
-  root.removeFromParent();
+  const { root: source, bounds } = await rock;
+  const root = source.clone(true);
+  fitCliffSurface(root, bounds, face);
   fitCliff(root, bounds, face);
   mount.add(root);
   scene.add(mount);

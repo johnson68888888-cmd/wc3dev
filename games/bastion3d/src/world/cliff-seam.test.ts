@@ -1,29 +1,34 @@
-// The visual seam recess cannot move the middle rock face or squeeze the width of the model.
+// Verify the cliff lip and foot track the same profile instead of stretching one block over the slope.
 import { Box3, BoxGeometry, Group, Mesh } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { cliffEndRecess, recessCliffEnds } from './cliff-seam.ts';
+import { cliffEndRecess, cliffProfileZ, fitCliffSurface } from './cliff-seam.ts';
 
-test('only the ends recede, symmetrically and smoothly', () => {
-  expect(cliffEndRecess(0.5)).toBe(0);
-  expect(cliffEndRecess(0.8)).toBeGreaterThan(0);
+const FACE = { x: 0, y: -0.12, z: 0, depth: 0.92, rise: 2.52, width: 6.85, profile: [{ foot: 0.5, lip: -0.5 }] };
+
+test('shell front follows the generated toe, face and lip with the same overlap', () => {
+  expect(cliffProfileZ(FACE.profile[0].foot, FACE.profile[0].lip, 0)).toBeCloseTo(0.62);
+  expect(cliffProfileZ(FACE.profile[0].foot, FACE.profile[0].lip, 0.5)).toBeCloseTo(0.12);
+  expect(cliffProfileZ(FACE.profile[0].foot, FACE.profile[0].lip, 1)).toBeCloseTo(-0.38);
   expect(cliffEndRecess(-0.8)).toBe(cliffEndRecess(0.8));
-  expect(cliffEndRecess(1)).toBe(1.2);
+  expect(cliffEndRecess(0)).toBe(0);
 });
 
-test('recessing the asset preserves its source bounds and does not mutate shared geometry', () => {
+test('central shell vertices reach the true front profile without changing source geometry', () => {
   const base = new BoxGeometry(2, 4, 8, 1, 1, 4);
   const mesh = new Mesh(base);
   const root = new Group().add(mesh);
   const bounds = new Box3().setFromObject(root);
   const before = base.getAttribute('position').array.slice();
-  recessCliffEnds(root, bounds);
+  fitCliffSurface(root, bounds, FACE);
   const after = mesh.geometry.getAttribute('position');
   expect(base.getAttribute('position').array).toEqual(before);
-  expect(bounds.min.x).toBe(-1);
   for (let i = 0; i < after.count; i++) {
-    const recess = cliffEndRecess(after.getZ(i) / 4);
-    expect(after.getY(i)).toBeCloseTo(before[3 * i + 1] - 4 * 0.6 * recess);
     expect(after.getZ(i)).toBeCloseTo(before[3 * i + 2]);
-    expect(after.getX(i)).toBeCloseTo(before[3 * i] + 2 * recess);
+    if (before[3 * i] === -1 && Math.abs(after.getZ(i)) < 0.01) {
+      const height = (after.getY(i) - bounds.min.y) / 4;
+      expect((-after.getX(i) * FACE.depth) / 2).toBeCloseTo(
+        cliffProfileZ(FACE.profile[0].foot, FACE.profile[0].lip, height) + FACE.depth * 0.25,
+      );
+    }
   }
 });

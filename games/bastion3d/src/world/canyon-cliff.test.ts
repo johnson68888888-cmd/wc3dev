@@ -8,6 +8,7 @@ import { newGame } from '../sim/game.ts';
 import { canyonCliffPlacement } from './canyon-cliff.ts';
 import { astar } from './flow.ts';
 import { blockedAt, CELL, cellIdx, gBlock, gLevel } from './grid.ts';
+import { groundY } from './heights.ts';
 
 const canyon = MAP_PRESETS.find((p) => p.id === 'iron_canyon')?.map;
 if (!canyon) throw Error('Missing Iron Canyon preset');
@@ -23,6 +24,11 @@ test.each([undefined, 0, 1, 2])('the cliff is fitted only to existing hard terra
   for (let dx = -Math.floor(width / 2); dx <= Math.floor(width / 2); dx++) {
     expect(gBlock[cellIdx(x + dx, z)]).toBe(CELL.cliff);
   }
+  face.profile.forEach(({ foot, lip }, i) => {
+    const at = x + width * (i / (face.profile.length - 1) - 0.5);
+    expect(Math.abs(groundY(at, z + lip) - face.y - face.rise)).toBeLessThan(0.032);
+    expect(Math.abs(groundY(at, z + foot) - face.y - 0.12)).toBeLessThan(0.032);
+  });
   expect(blockedAt(x, z)).toBe(true);
   expect(blockedAt(x, z + 1)).toBe(false);
   expect(gLevel[cellIdx(x, z - 1)]).toBeGreaterThan(gLevel[cellIdx(x, z + 1)]);
