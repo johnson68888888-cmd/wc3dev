@@ -9,6 +9,8 @@ import { Act } from './parts.tsx';
 import { buildMenu, deputyOpen, pressed, refresh, tick } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
+const OPTIONS_TIP = tipHandlers(tipOf('副官设置', undefined, () => ['发展风格、资源保留、英雄私房钱、闲置交还等细项']));
+
 const modes = [0, ...DEPUTY_LEVELS] as const;
 const titles = ['关闭副官', 'L1　勤务官', 'L2　蓝图规划师', 'L3　城建副官', 'L4　全托管'];
 const hints = [
@@ -132,6 +134,7 @@ export function DeputyBar(): JSX.Element {
         act="deputyOptions"
         aria-label="副官设置"
         aria-expanded={open}
+        {...OPTIONS_TIP}
         onClick={() => {
           deputyOpen.value = !open;
         }}

@@ -60,7 +60,11 @@ export const BINDING_DEFAULTS = {
   ctlAll: ['key:Shift+KeyJ'],
   cancel: ['key:Escape'],
   demolish: ['key:Delete', 'key:Backspace'],
-  train: ['key:KeyZ', 'key:KeyX', 'key:KeyG', 'key:KeyY', 'key:Shift+KeyY', 'key:Shift+KeyG'],
+  /** the trainable units in card order (pact giants have none): the barracks' six, then the three hires */
+  train: [
+    ...['key:KeyZ', 'key:KeyX', 'key:KeyG', 'key:KeyY', 'key:Shift+KeyY', 'key:Shift+KeyG'],
+    ...['key:Shift+KeyZ', 'key:Shift+KeyX', 'key:Shift+KeyC'],
+  ],
   repair: ['key:KeyT'],
   upgrade: ['key:KeyU'],
   callWave: ['key:KeyN'],

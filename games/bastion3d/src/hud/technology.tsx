@@ -12,6 +12,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { reasonText } from '../sim/reason.ts';
 import { report } from './actions.ts';
+import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { pressed, SESSION, technology, tick } from './state.ts';
 import { lab, type NodeQuote, treeRows } from './study-tree.ts';
@@ -52,11 +53,11 @@ export function Technology(): JSX.Element | null {
     <button
       type="button"
       id="technology"
-      aria-label="科技 F3"
+      aria-label={`科技 ${hotkey('technology')}`}
       aria-expanded={technology.value}
       style={{ '--study': `${fraction}turn` }}
       onClick={toggle}
-      {...tipHandlers(tipOf('科技', 'F3', progress))}
+      {...tipHandlers(tipOf('科技', hotkey('technology'), progress))}
     >
       <Icon name="study:orb" />
     </button>
@@ -104,12 +105,17 @@ function Node({ n, chosen, pick }: { n: NodeQuote; chosen: boolean; pick: (id: s
     </button>
   );
 }
+const RES_NAME = { gold: '金币', wood: '木材' } as const;
 function Price({ cost }: { cost: Cost }) {
   const have = wallet(HUMAN);
   return (
     <span class="tech-price">
       {(['gold', 'wood'] as const).map((k) => (
-        <span key={k} class={have[k] < cost[k] ? 'short' : ''}>
+        <span
+          key={k}
+          class={have[k] < cost[k] ? 'short' : ''}
+          {...tipHandlers(tipOf(RES_NAME[k], undefined, () => [`现有 ${Math.floor(have[k])}`]))}
+        >
           <Icon name={k} />
           {cost[k]}
         </span>
@@ -149,8 +155,8 @@ function Details({ n }: { n: NodeQuote }) {
           type="button"
           id="study-start"
           class="btn"
-          disabled={!!block}
-          onClick={() => cmd && report(command(cmd))}
+          aria-disabled={block ? 'true' : undefined}
+          onClick={() => !block && cmd && report(command(cmd))}
         >
           {job ? '取消研发' : block ? state(n) : n.cmd?.t === 'legion' ? '锻造' : '研发'}
         </button>
@@ -169,8 +175,8 @@ function Smelt() {
       <button
         type="button"
         class="btn"
-        disabled={!cmd || !!legionCheck(cmd)}
-        onClick={() => cmd && report(command(cmd))}
+        aria-disabled={!cmd || legionCheck(cmd) ? 'true' : undefined}
+        onClick={() => cmd && !legionCheck(cmd) && report(command(cmd))}
         {...tipHandlers(
           tipOf('熔炼', undefined, () => [`铁料 ${G.mats.scrap}，每 ${LEGION.batch.scrap} 份换 1 点锻造值`]),
         )}
@@ -184,7 +190,10 @@ function Origin({ source, i, city }: { source: NodeQuote['source']; i: number; c
   if (!city && i === 3) return <Smelt />;
   if (i === 0 || (city && i >= 2))
     return (
-      <div class="study-origin">
+      <div
+        class="study-origin"
+        {...tipHandlers(tipOf(BDEF[source].name, undefined, () => ['这一行的科技在这座建筑里研发，需要它已建成']))}
+      >
         <Icon name={source} />
         {BDEF[source].name}
       </div>

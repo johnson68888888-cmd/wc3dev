@@ -171,6 +171,22 @@ export function standardMotion(city: THREE.Node<'bool'>): RGB {
   return positionLocal.add(city.select(vec3(flap, 0, 0), vec3(0, 0, flap)));
 }
 
+/** The frost tower's light: only the clear blue crystal glows (the blue-grey stone stays dark); the floating crown
+ *  is brightest, breathes slowly and a sheen runs over its facets. */
+export function crownIce(base: RGB): RGB {
+  const crystal = smoothstep(0.16, 0.34, base.b.sub(base.r));
+  const crown = smoothstep(3.3, 3.5, p.y);
+  const sweep = sin(p.y.mul(9).add(p.x.mul(13)).sub(t.mul(1.9)))
+    .mul(0.5)
+    .add(0.5)
+    .pow(6);
+  const pulse = sin(t.mul(1.6)).mul(0.14).add(1);
+  return vec3(...G.ice)
+    .mul(crown.mul(0.45).add(0.55))
+    .mul(pulse.add(sweep.mul(crown).mul(0.6)))
+    .mul(crystal);
+}
+
 // The crown is isolated above the three dark prongs. Both tiers use the same program.
 export function floatingIce(tier: THREE.Node<'float'>): THREE.Node<'vec3'> {
   const p = positionLocal;

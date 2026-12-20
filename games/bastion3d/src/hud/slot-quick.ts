@@ -1,12 +1,14 @@
 // Inventory slot tips (live while shown) and quick actions: hold or Shift+click to keep upgrading, middle click to
 // lock gear, and wearing every backpack piece that raises the hero's power (换上更好的).
 
+import { GEAR_SLOTS, SLOT_NAME } from '../data/affixes.ts';
 import { BAG0, POT0 } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { HUD } from '../data/view.ts';
 import { upCheck } from '../gear/forge.ts';
 import { gearSlot } from '../gear/gear.ts';
 import { moveCheck } from '../gear/pickup.ts';
+import { track } from '../gear/upgrade.ts';
 import type { Carried } from '../heroes/hero.ts';
 import { itemSell } from '../heroes/hero-shop.ts';
 import { command } from '../sim/commands.ts';
@@ -43,6 +45,20 @@ function slotTip(i: number): ItemTip | null {
 /** Hover: the slot's tip, rebuilt on every HUD refresh so an upgrade shows at once. */
 export function slotHover(i: number, e: PointerEvent): void {
   if (slotTip(i)) showTip({ liveItem: () => slotTip(i) }, e);
+  else showTip({ rich: { title: emptyName(i), lines: emptyLines(i) } }, e);
+}
+
+/** An empty slot's name: the worn slot (武器栏), a backpack or a consumable place. */
+export const emptyName = (i: number): string =>
+  i < BAG0 ? `${SLOT_NAME[GEAR_SLOTS[i]]}栏` : i < POT0 ? '背包空位' : '消耗品空位';
+/** What an empty slot is for, and a worn slot's upgrade level that any gear worn there gets. */
+function emptyLines(i: number): string[] {
+  if (i >= POT0) return ['在商店买的药水和卷轴放在这里，点击或按键使用'];
+  if (i >= BAG0) return ['捡到的装备先放在这里，点击穿上'];
+  const up = track()[i];
+  const lines = [`穿上${SLOT_NAME[GEAR_SLOTS[i]]}装备`];
+  if (up > 0) lines.push(`部位强化 +${up}：穿在这里的装备按 +${up} 计，不超过装备品质的上限`);
+  return lines;
 }
 
 /** The running hold-to-upgrade: its timer, slot, and whether it upgraded (the click that ends it is swallowed). */

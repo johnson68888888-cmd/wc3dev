@@ -10,6 +10,7 @@ import { quickLoad, quickSave } from '../app/session.ts';
 import { stepSpeed } from '../app/speed.ts';
 import { muteBuildingHover } from '../buildings/building-hover.ts';
 import { _gp, cancelPlace, commitPlace, place, startPlace } from '../buildings/place.ts';
+import { keyedTrains } from '../buildings/train.ts';
 import { POT0 } from '../data/hero.ts';
 import { SKILL } from '../data/skills.ts';
 import { CAMERA } from '../data/view.ts';
@@ -179,7 +180,8 @@ input.on({
     act.demolishSelected();
   }),
   train: live((g) => {
-    const kind = mainBuilding()?.def.trains?.[keyIndex('train', g)];
+    const b = mainBuilding();
+    const kind = b && keyedTrains(b)[keyIndex('train', g)];
     if (kind) act.trainSelected(kind);
   }),
   skill: live((g) => {

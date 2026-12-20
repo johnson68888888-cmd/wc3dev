@@ -27,7 +27,14 @@ import { PORT } from '../data/shots.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { GU } from '../render/uniforms.ts';
 import { type Channels, channels, type Traits, trait } from './building-channels.ts';
-import { bannerPosition, buildingLamps, floatingIce, harbourMotion, standardMotion } from './building-lights.ts';
+import {
+  bannerPosition,
+  buildingLamps,
+  crownIce,
+  floatingIce,
+  harbourMotion,
+  standardMotion,
+} from './building-lights.ts';
 import { basins, buildingWater } from './building-water.ts';
 
 type Mat = THREE.MeshStandardNodeMaterial;
@@ -102,9 +109,7 @@ function glow(key: BuildingKey, c: Channels, rank: THREE.Node<'float'>, portScal
   const y = positionGeometry.y;
   switch (BUILDING_SURFACES[key][1]) {
     case 'ice':
-      return vec3(0.09, 0.51, 1.26)
-        .mul(smoothstep(0.035, 0.22, base.b.sub(base.r)))
-        .mul(mr.r.add(0.32));
+      return crownIce(base.rgb);
     case 'sun':
       return mix(vec3(...F.magic), vec3(...F.sun), smoothstep(1.5, 2.1, y))
         .mul(mr.r.pow(2))

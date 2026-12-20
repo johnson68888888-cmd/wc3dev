@@ -42,11 +42,15 @@ function Inside({ b, i }: { b: Building; i: number }): JSX.Element {
   );
 }
 
+const EMPTY_TIP = tipHandlers(
+  tipOf('空驻军位', undefined, () => ['选中士兵后右键这座建筑，让他们进驻', '驻军受到保护，并从建筑里射击']),
+);
+
 export function GarrisonRoster({ b }: { b: Building }): JSX.Element {
   const max = b.st.garrison ?? 0;
   const cells: JSX.Element[] = [];
   for (let i = 0; i < max; i++)
-    cells.push(i < b.garN ? <Inside key={i} b={b} i={i} /> : <span key={i} class="slot empty" />);
+    cells.push(i < b.garN ? <Inside key={i} b={b} i={i} /> : <span key={i} class="slot empty" {...EMPTY_TIP} />);
   return (
     <div class="gar">
       <div class="inv-head" {...tipHandlers(tipOf('驻军', undefined, () => garrisonLines(b)))}>

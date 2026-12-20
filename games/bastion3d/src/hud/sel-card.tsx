@@ -107,6 +107,14 @@ const POWER_TIP = tipOf('战力', undefined, () => [
   '英雄另计已学技能等级与装备特效',
 ]);
 
+/** The portrait's hover note: kind, level and unspent points (shown only as badges on it), what a click does. */
+function portraitLines(p: SelCardProps): string[] {
+  const lines = [p.kind ?? '', p.level !== undefined ? `等级 ${p.level}` : ''];
+  if (p.points) lines.push(`${p.points} 点技能点未分配`);
+  if (p.onPortrait) lines.push('点击：镜头移到这里');
+  return lines.filter(Boolean);
+}
+
 /** The portrait with the level badge, clickable when onPortrait is set, and the power line under it. */
 function Portrait(p: SelCardProps): JSX.Element {
   const cls = `${p.foe ? 'portrait well foe' : 'portrait well'}${p.onPortrait ? ' go' : ''}`;
@@ -118,14 +126,17 @@ function Portrait(p: SelCardProps): JSX.Element {
       {!!p.points && <b class="skill-points num">+{p.points}</b>}
     </>
   );
+  const tips = tipHandlers(() => ({ rich: { title: p.name, lines: portraitLines(p) } }));
   return (
     <div class="pcol">
       {p.onPortrait ? (
-        <button type="button" class={cls} aria-label={`镜头移到${p.name}`} onClick={p.onPortrait}>
+        <button type="button" class={cls} aria-label={`镜头移到${p.name}`} onClick={p.onPortrait} {...tips}>
           {inner}
         </button>
       ) : (
-        <div class={cls}>{inner}</div>
+        <div class={cls} {...tips}>
+          {inner}
+        </div>
       )}
       {!p.foe && <ControlButton />}
       {p.power !== undefined && (

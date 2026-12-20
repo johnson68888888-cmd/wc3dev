@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { PORTRAITS, type PortraitKey } from '../data/portraits.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
+import { type TipContent, tipHandlers } from './tooltip.tsx';
 
 export const portraitSlot: { host: HTMLSpanElement | null; key: PortraitKey | null } = { host: null, key: null };
 
@@ -29,10 +30,10 @@ export function PortraitImage({ icon, model = icon }: { icon: IconName; model?: 
   );
 }
 
-export function GroupPortrait({ icon }: { icon: IconName }): JSX.Element | null {
+export function GroupPortrait({ icon, tip }: { icon: IconName; tip?: () => TipContent }): JSX.Element | null {
   if (!Object.hasOwn(PORTRAITS, icon)) return null;
   return (
-    <div class="portrait well">
+    <div class="portrait well" {...(tip ? tipHandlers(tip) : {})}>
       <PortraitImage icon={icon} />
     </div>
   );

@@ -97,6 +97,15 @@ test('crystal halo is in front of its facet and camera presets point at placed b
   expect(glow?.[2]).toBeGreaterThan(STUDY_GEMS.crystal[2]);
   for (const key of Object.keys(STUDY_CAMERAS)) expect(STUDY_CAMP.some(([k]) => k === key)).toBe(true);
 });
+test('the frost tower lights its floating crown and the gems set in its faces', () => {
+  const [crown, ...gems] = STUDY_LIGHTS.frost ?? [];
+  expect(crown?.slice(0, 3)).toEqual(STUDY_GEMS.crown);
+  // the crown turns above 3.48 m (floatingIce), so its halo stays on the crystal while it spins
+  expect(crown?.[1]).toBeGreaterThan(3.48);
+  expect(crown?.[4]).toBeGreaterThan(1);
+  expect(gems).toHaveLength(4);
+  for (const g of gems) expect(Math.abs(g[2])).toBeGreaterThan(0.4);
+});
 test.each(Object.keys(BUILDING_SURFACES) as BuildingKey[])(
   '%s study has matched vertex AO and a full set of 2K maps',
   async (key) => {
