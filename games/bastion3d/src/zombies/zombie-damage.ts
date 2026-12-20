@@ -10,7 +10,7 @@ import { HELL_FATHER } from '../data/father.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
 import { SHOTS } from '../data/shots.ts';
 import { OUTPOST } from '../data/siege.ts';
-import { ARMOR_K } from '../data/units.ts';
+import { armorShare } from '../data/units.ts';
 import { ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { lootRoll } from '../gear/loot.ts';
 import { eliteDied, guardDied, killExtras } from '../meta/rewards.ts';
@@ -24,10 +24,13 @@ import { blockedCell, HALF } from '../world/grid.ts';
 import { queueBurst } from './bloat-state.ts';
 import { zStatusAdd } from './status.ts';
 import { knockShove, SHOVE } from './zombie-knock.ts';
+import { zArmor } from './zombie-power.ts';
 import { MAX_RAD, Z, ZSTATE, type ZType, zEach, zWake } from './zombies.ts';
 
-const Z_TAKE = ZT.map((t: ZombieType) => 1 / (1 + (t.armor ?? 0) * ARMOR_K));
-const PIERCED = ZT.map((t: ZombieType) => 1 / (1 + Math.max(0, (t.armor ?? 0) - 5) * ARMOR_K));
+/** Share of a hit zombie i takes through its armor (a piercing shot ignores PIERCE_IGNORE points). */
+const zTake = (i: number, pierce: boolean): number =>
+  armorShare(pierce ? Math.max(0, zArmor(i) - PIERCE_IGNORE) : zArmor(i));
+const PIERCE_IGNORE = 5;
 const Z_EVADE = ZT.map((t: ZombieType) => t.evade ?? 0);
 /** A single-target shot at zombie i misses by its evasion odds (the zombies stream); a miss shows as 闪避. */
 export function zDodges(i: number): boolean {
@@ -54,7 +57,7 @@ export function zDamage(
     raw *
     (warded(Z.f[i], Z.x[i], Z.z[i]) ? OUTPOST.ward : 1) *
     dmgMul(atk, Z.rank[i] === ZRANK.spitter || Z.rank[i] === ZRANK.witch ? 'light' : ZT[type].armorType) *
-    (spell ? 1 : pierce ? PIERCED[type] : Z_TAKE[type]) *
+    (spell ? 1 : zTake(i, pierce)) *
     mutationTake(Z.f[i], atk, fire);
   const before = Z.hp[i];
   Z.hp[i] -= dmg;

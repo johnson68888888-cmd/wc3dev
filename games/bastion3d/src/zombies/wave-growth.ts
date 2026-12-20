@@ -17,3 +17,6 @@ export function waveDmg(k: number, bld = false): number {
   const gain = hell() ? (bld ? W.hellBldDmgPerWave : W.hellDmgPerWave) : bld ? W.bldDmgPerWave : W.dmgPerWave;
   return 1 + gain * Math.max(0, k - 1);
 }
+
+/** Armor points a unit of wave k gains (k ≤ 1: 0). */
+export const waveArmor = (k: number): number => WAVE_DEF.armorPerWave * Math.max(0, k - 1);

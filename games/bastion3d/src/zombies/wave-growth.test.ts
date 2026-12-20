@@ -1,12 +1,14 @@
 // Wave growth: one curve for every hostile unit, by the wave it belongs to (data/game.ts WAVE_DEF).
 import { expect, test } from 'vitest';
 import { WAVE_DEF } from '../data/game.ts';
+import { armorShare } from '../data/units.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { G } from '../sim/game-state.ts';
 import { spawnFather } from './father.ts';
-import { waveDmg, waveHp } from './wave-growth.ts';
-import { zBldPow, zPow } from './zombie-power.ts';
+import { waveArmor, waveDmg, waveHp } from './wave-growth.ts';
+import { zDamage } from './zombie-damage.ts';
+import { zArmor, zBldPow, zPow } from './zombie-power.ts';
 import { Z, zSpawn } from './zombies.ts';
 
 test('the curve starts at 1 on wave 1 and grows by the per-wave rates', () => {
@@ -46,4 +48,14 @@ test('the king and the hive hero keep their own numbers', () => {
   const early = spawnFather(24, 20);
   expect(Z.mhp[late]).toBeCloseTo(Z.mhp[early]);
   expect(Z.lvl[late]).toBe(0);
+});
+
+test('a zombie gains armor by its wave, which every hit but a spell meets', () => {
+  freshGame();
+  const w = zSpawn(ZTYPE.fat, 10, 10, true, 7);
+  expect(zArmor(w)).toBeCloseTo((ZT[ZTYPE.fat].armor ?? 0) + waveArmor(7));
+  expect(waveArmor(1)).toBe(0);
+  const hp = Z.hp[w];
+  zDamage(w, 100, 'chaos');
+  expect(hp - Z.hp[w]).toBeCloseTo(100 * armorShare(zArmor(w)));
 });

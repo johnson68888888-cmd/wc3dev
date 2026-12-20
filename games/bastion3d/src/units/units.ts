@@ -13,7 +13,7 @@ import { FEED } from '../data/mutations.ts';
 import { MINISTRY } from '../data/priest.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
-import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
+import { armorShare, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
 import { backlash } from '../gear/backlash.ts';
 import { weaponBonus } from '../gear/gems.ts';
 import { setLive } from '../gear/sets.ts';
@@ -215,8 +215,8 @@ export function popUsed(f: number): number {
   return n;
 }
 
-/** Share of damage that `armor` lets through (WC3: 1 / (1 + armor × ARMOR_K)). */
-export const armorCut = (armor: number): number => 1 / (1 + armor * ARMOR_K);
+/** Share of damage that `armor` lets through (data/units.ts armorShare). */
+export const armorCut = (armor: number): number => armorShare(armor);
 
 /** Share of damage that a def's armor lets through. */
 export const armorTake = (d: Pick<UnitDef, 'armor'>): number => armorCut(d.armor ?? 0);

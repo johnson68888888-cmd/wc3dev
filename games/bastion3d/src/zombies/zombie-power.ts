@@ -11,10 +11,10 @@ import { materialAt } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { WITCH } from '../data/siege.ts';
-import { SPITTER, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { SPITTER, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
-import { waveDmg } from './wave-growth.ts';
+import { waveArmor, waveDmg } from './wave-growth.ts';
 import { Z } from './zombies.ts';
 
 /** Makes zombie i tougher: hp × hpMul (full health), drawn × sc; elites are tinted toward red. */
@@ -26,6 +26,9 @@ export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): vo
   Z.tint[i * 3 + 1] *= ELITE_TINT[1];
   Z.tint[i * 3 + 2] *= ELITE_TINT[2];
 }
+
+/** Zombie i's armor: its type's plus its wave growth (wave-growth.ts). */
+export const zArmor = (i: number): number => ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
 
 /** Hit multiplier of zombie i on soldiers (on buildings with `bld`): its elite kind (rank) or camp tier, night and
  *  wave growth. */

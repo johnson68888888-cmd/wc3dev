@@ -11,7 +11,7 @@ import { materialMul } from '../data/material.ts';
 import { FEED } from '../data/mutations.ts';
 import { BUILD_NOISE } from '../data/noise-carry.ts';
 import { isProject } from '../data/studies.ts';
-import { ARMOR_K, type UnitKey } from '../data/units.ts';
+import { armorShare, type UnitKey } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
 import { UPG } from '../data/upgrades.ts';
 import { ZOMBIE } from '../data/zombies.ts';
@@ -224,8 +224,7 @@ export function constructStep(b: Building, dt: number): void {
 // ---------------------------------------------------------------- damage / destruction
 /** Damage multiplier of an atk hit on b: its armor type and value (data/units.ts ARMOR_K), and its material. */
 const bTakeMul = (b: Building, atk: AtkType): number =>
-  (dmgMul(atk, b.def.armorType ?? BUILDING_ARMOR) * materialMul(b.def.key, atk, b.lv)) /
-  (1 + (b.def.armor ?? 0) * ARMOR_K);
+  dmgMul(atk, b.def.armorType ?? BUILDING_ARMOR) * materialMul(b.def.key, atk, b.lv) * armorShare(b.def.armor ?? 0);
 
 /** Damages building b by an atk hit of dmg, scaled by its armor and material. */
 export function bDamage(b: Building, dmg: number, atk: AtkType, source = -1): void {
