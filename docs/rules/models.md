@@ -23,6 +23,18 @@ For flying units, measure the lowest animated point at maximum size and banking 
 the full wing stroke and tail above trees on slopes. Climb before the canopy and descend smoothly.
 Check the summon gate, mouth or muzzle, ground shadow and impact together from the side and at battle zoom.
 
+### Separate equipment
+
+Check the front, sides and back of the reference before spending credits on a mesh. Both hands must be visible
+and empty. Reject a weapon or shield in a hand, on a belt, on the back or fused to a limb. Correct the reference
+first. Repeat the check on the mesh before binding. The oak guardian fights bare-handed with two exposed root
+hands. Do not give it a shield, a shield-shaped growth or any separate weapon.
+
+Build each weapon and shield as a separate model with its own reference, export and grip point. Keep the
+unarmed body usable on its own. Attach the equipment after rigging, place the support hand on its grip and
+check the full motion, including the return to idle. Verify the striking edge or projectile origin against
+the equipped model. Hide the equipment to confirm the body has no duplicate or residual parts.
+
 ## 2. Detail by encounter tier
 
 Before baking, record the expected peak visible count, triangle and texture budgets per actor and prop,
