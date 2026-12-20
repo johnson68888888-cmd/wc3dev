@@ -4,7 +4,8 @@ AI writes all code here; sessions should read little, edit precisely, verify fas
 rules gets changed. Detail rules (read the ones the change touches):
 - Sim / state / commands / save / workers: `docs/rules/architecture.md`
 - Rendering / hot paths / performance: `docs/rules/performance.md`
-- Bastion3d models, animation, materials, effects and delivery checklist: `docs/rules/models.md`
+- Bastion3d models, animation, materials and delivery checklist: `docs/rules/models.md`
+- Bastion3d skill, aura and boss effects (read before making or changing one): `docs/rules/effects.md`
 - Any code or docs edit (size, naming, types, verifying, coding, doc upkeep): `docs/rules/ai-writing.md`
 - Tests, commits, build output: `docs/rules/testing.md`
 - UI look and layout (HUD, panels, launcher, loading, tooltips; read before any UI change): `docs/rules/ui-style.md`
@@ -31,9 +32,11 @@ rules gets changed. Detail rules (read the ones the change touches):
   proportions, ground contact, readable materials, LOD and upgrade silhouettes. Test fullscreen without scrollbars.
 - Review idle, movement and attack at normal and half speed. Check both hands, grip direction, planted feet,
   joints and cloth. Siege machinery aims, winds up, releases its load and recovers. Keep its footprint fixed.
-- Use procedural effects where the material and action call for them. Fire stones carry a hot core, flame trail
-  and sparks into the impact and ground fire. Check sockets, projectile clock, hits, splash and damage together.
-  Avoid idle flashes and repeated decorative circles. Batch and cap effects, cull distant detail and check horde cost.
+- Use procedural effects where the material and action call for them, built by [the effect
+  rules](docs/rules/effects.md). Area effects stay in the world and never slide along with a unit. Fire stones carry a
+  hot core, flame trail and sparks into the impact and ground fire. Check sockets, projectile clock, hits, splash and
+  damage together. Avoid idle flashes and repeated decorative circles. Batch and cap effects, cull distant detail and
+  check horde cost.
 - Inspect new models for gems, liquid and fire. Anchor light to each visible stone, animate flow from the source
   to the pool with spray and ripples, and keep surfaces clear of terrain. Check grass colour and repeated
   silhouettes at battle zoom as well as close up.
