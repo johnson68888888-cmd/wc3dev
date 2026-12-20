@@ -63,10 +63,10 @@ function spawn(a: Exhibit) {
     spawnEnemy(a);
   }
 }
-function landmarks() {
+function landmarks(items: readonly Exhibit[]) {
   const sites: MapLayer['sites'][number][] = [];
   LAYER.sites = [];
-  for (const a of EXHIBITS)
+  for (const a of items)
     if ('site' in a) {
       sites.push({ id: String(sites.length), kind: a.site, appearance: a.appearance, name: a.name, at: [0, 0] });
       LAYER.sites.push({ x: a.x, z: a.z });
@@ -120,15 +120,21 @@ export function engage(siege?: number): void {
   zIndex();
 }
 
-export function placeExhibits(siege?: number): void {
+export function placeExhibits(siege?: number, canyon = false): void {
   zClear();
   uClear();
+  if (canyon) {
+    G.camps = [];
+    landmarks([]);
+    zIndex();
+    return;
+  }
   if (siege !== undefined) {
     spawn(EXHIBITS[siege]);
     return;
   }
   for (const item of EXHIBITS) spawn(item);
-  landmarks();
+  landmarks(EXHIBITS);
   G.camps = [0, 1, 2].map((tier) => ({ tier, x: -11 + 4 * tier, z: -7, left: 1, refilledAt: 0 }));
   for (const levels of Object.values(G.hero.upgrades)) levels.fill(10);
   for (const q of [0, 1, 2, 3, 4] as const) dropGear({ base: 'bow', q, lv: 1, aff: [] }, (q - 2) * 1.54, 7);

@@ -111,6 +111,7 @@ function stepAndPresent(dt: number): void {
   if (!TEST) hintsStep(dt);
 }
 
+let labStep: ((dt: number) => void) | undefined;
 function renderFrame(rdt: number, hs = 1): void {
   frameDomBegin();
   const a = SESSION.started ? loop.alpha : 1;
@@ -148,6 +149,7 @@ function renderFrame(rdt: number, hs = 1): void {
   controlsUiUpdate();
   lootView();
   mapView();
+  if (import.meta.env.MODE === 'model-lab') labStep?.(rdt);
   lootLabelsUpdate(rdt);
   hudUpdate(rdt);
   floatsUpdate(rdt);
@@ -232,7 +234,11 @@ function exposeDebug(): void {
 }
 function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
   if (!opts.eager) return undefined;
-  if (import.meta.env.MODE === 'model-lab') return () => void import('../dev/model-lab.ts').then((m) => m.openLab());
+  if (import.meta.env.MODE === 'model-lab')
+    return () =>
+      void import('../dev/model-lab.ts').then(async (m) => {
+        labStep = await m.openLab();
+      });
   if (import.meta.env.MODE === 'buildings')
     return () => void import('../dev/building-camp.ts').then((m) => m.previewCamp());
   if (TEST) return opts.onTestStart;

@@ -1,0 +1,85 @@
+// Preserve the Tripo PBR maps. Select only the warm fissures, turquoise veins and blue inlays for emission.
+import { smoothstep, texture, uniform, vec3 } from 'three/tsl';
+import * as T from 'three/webgpu';
+
+function lightMask(mat: T.MeshStandardMaterial, key: string) {
+  if (!mat.map) return mat;
+  const m = new T.MeshStandardNodeMaterial();
+  m.map = mat.map;
+  m.normalMap = mat.normalMap;
+  m.normalScale.copy(mat.normalScale);
+  m.roughnessMap = mat.roughnessMap;
+  m.metalnessMap = mat.metalnessMap;
+  m.roughness = mat.roughness;
+  m.metalness = mat.metalness;
+  m.side = mat.side;
+  m.color.copy(mat.color);
+  const { r, g, b } = texture(mat.map);
+  if (key === 'magma-colossus') {
+    const mask = smoothstep(0.16, 0.74, r).mul(smoothstep(0.045, 0.22, r.sub(g.mul(1.6))));
+    m.emissiveNode = vec3(1, 0.155, 0.014).mul(mask).mul(heat);
+  } else if (key === 'gem-mine') {
+    const mask = smoothstep(0.015, 0.17, g.sub(r)).mul(smoothstep(0.01, 0.125, b.sub(r)));
+    m.emissiveNode = vec3(0.05, 0.9, 0.84).mul(mask).mul(glimmer);
+  } else {
+    const mask = smoothstep(0.016, 0.08, b.sub(r)).mul(smoothstep(0.018, 0.105, b.sub(g)));
+    m.emissiveNode = vec3(0.055, 0.29, 0.95).mul(mask).mul(glimmer);
+  }
+  return m;
+}
+
+const heat = uniform(1.55);
+const glimmer = uniform(0.88);
+export function pulseCanyon(time: number): void {
+  heat.value = 1.48 + 0.3 * Math.sin(time * 2.8) + 0.09 * Math.sin(time * 6.03);
+  glimmer.value = 0.76 + 0.26 * Math.sin(time * 2.13);
+}
+
+function vortex(): T.Mesh {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const c = canvas.getContext('2d');
+  if (!c) throw Error('Portal texture needs a 2D context');
+  const gradient = c.createRadialGradient(256, 256, 0, 256, 256, 256);
+  gradient.addColorStop(0, '#0b112d');
+  gradient.addColorStop(0.54, '#0a2855');
+  gradient.addColorStop(0.83, '#125cc9');
+  gradient.addColorStop(0.95, '#58d5fa');
+  gradient.addColorStop(1, '#2073b2');
+  c.fillStyle = gradient;
+  c.fillRect(0, 0, 512, 512);
+  c.translate(256, 256);
+  for (let i = 1; i <= 260; i++) {
+    const r = 249 * Math.sqrt(i / 260);
+    const a = i * 2.4;
+    c.beginPath();
+    c.moveTo(r * Math.cos(a), r * Math.sin(a));
+    for (let j = 1; j <= 14; j++) {
+      const d = r * (1 - j * 0.023);
+      c.lineTo(d * Math.cos(a + 0.07 * j), d * Math.sin(a + 0.07 * j));
+    }
+    c.strokeStyle = i % 7 ? '#70d9ff26' : '#d6ffff73';
+    c.lineWidth = (i % 3) + 0.5;
+    c.stroke();
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  const mesh = new T.Mesh(new T.CircleGeometry(0.251, 80), new T.MeshBasicMaterial({ map, side: T.DoubleSide }));
+  mesh.position.set(-0.124, 0.466, 0);
+  mesh.rotation.y = Math.PI / 2;
+  return mesh;
+}
+
+export function finishCanyon(root: T.Group, key: string): T.Mesh | undefined {
+  const emissive = ['magma-colossus', 'gem-mine', 'gate'].includes(key);
+  root.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    o.castShadow = o.receiveShadow = true;
+    if (o instanceof T.SkinnedMesh) o.frustumCulled = false;
+    if (emissive && o.material instanceof T.MeshStandardMaterial) o.material = lightMask(o.material, key);
+  });
+  if (key !== 'gate') return;
+  const disk = vortex();
+  root.add(disk);
+  return disk;
+}

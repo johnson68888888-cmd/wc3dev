@@ -105,12 +105,7 @@ function paint(s: Shown, k: number): void {
   const p = LAYER.sites[k];
   label.paint(siteInk(explored(p.x, p.z), s.cache, !!G.scn.own[k]));
   if (!label.visible) return;
-  const anchor = label.position.set(p.x, s.top, p.z);
-  const size = THREE.MathUtils.clamp(camera.position.distanceTo(anchor) * L.distanceScale, L.minSize, L.maxSize);
-  label.scale.setScalar(size);
-  label.quaternion.copy(camera.quaternion);
-  // Keep a screen-up gap even when the camera looks straight down.
-  label.translateY(L.clearance + size / 2);
+  label.anchor(camera, p.x, s.top, p.z);
 }
 
 export function mapView(): void {

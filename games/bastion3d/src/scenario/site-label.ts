@@ -57,6 +57,19 @@ export class SiteLabel extends THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicM
     this.visible = false;
   }
 
+  /** Place a screen-facing name with a constant screen-up gap, including in overhead views. */
+  anchor(camera: THREE.Camera, x: number, top: number, z: number): void {
+    this.position.set(x, top, z);
+    const size = THREE.MathUtils.clamp(
+      camera.position.distanceTo(this.position) * L.distanceScale,
+      L.minSize,
+      L.maxSize,
+    );
+    this.scale.setScalar(size);
+    this.quaternion.copy(camera.quaternion);
+    this.translateY(L.clearance + size / 2);
+  }
+
   paint(color: number): void {
     this.visible = !!color;
     if (!color || this.last === color) return;

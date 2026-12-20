@@ -1,5 +1,6 @@
 // One row per exhibit. x,z are world metres. Frame = distance, aim height, yaw offset and elevation in radians.
 import type { BuildingKey } from './buildings.ts';
+import { CANYON_MODELS, CANYON_VIEW, type CanyonModel } from './canyon-lab.ts';
 import { MAP_SITE, RIM, type SiteKind } from './map-layer.ts';
 import type { UnitKey } from './units.ts';
 import type { ZRANK, ZTYPE } from './zombies.ts';
@@ -13,7 +14,8 @@ export type Exhibit = {
   | { unit: UnitKey }
   | { site: SiteKind; appearance?: 'campfire' | 'wreck' }
   | { enemy: Exclude<keyof typeof ZTYPE, 'boss'>; rank?: Exclude<keyof typeof ZRANK, 'father' | 'none'> }
-  | { overview: 'all' | 'city' | 'duel' | 'detail' }
+  | CanyonModel
+  | { overview: 'canyon' | 'all' | 'city' | 'duel' | 'detail' }
 );
 export const LAB_ROWS = [
   { name: '草木', x: -11, z: -13, items: ['sedge', 'meadow', 'fern', 'briar'], spacing: 1.26, size: 1.15 },
@@ -88,4 +90,6 @@ export const EXHIBITS: readonly Exhibit[] = [
   { name: '城墙破损', building: 'swall', x: 28.5, z: 8.5, frame: [5.1, 0.49, 0.22, 0.38] },
   { name: '渔港泊位', building: 'dock', x: 55.5, z: 5.5, frame: [11, 1.06, 0.24, 0.47] },
   { name: '林间草地', overview: 'detail', x: 0, z: 20, frame: [31, 1.7, -2.54, 0.56] },
+  CANYON_VIEW,
+  ...CANYON_MODELS,
 ];

@@ -1,26 +1,28 @@
 // Shared catalogue, orbit camera and playback controls. Input is scoped to the preview surface.
 import './model-lab.css';
 import { createInput, interceptKeys } from '@wc3dev/input';
+import { CANYON_VIEW } from '../data/canyon-lab.ts';
 import { EXHIBITS } from '../data/model-lab.ts';
 import { SESSION } from '../hud/state.ts';
 import { CAM } from '../render/camera.ts';
 import { nightSnap } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
+import type { CanyonStage, Motion } from './canyon-stage.ts';
 import { toggleLabNight, toggleLabSite } from './model-lab-fixture.ts';
 
 const orbit = { siege: false, yaw: 0, pitch: 0.3, r: 10, index: 0 };
-function frame() {
-  const { x: home, z: base, frame: f } = EXHIBITS[orbit.index];
-  const { yaw, pitch, r } = orbit;
+function frame(canyon: CanyonStage) {
   const a = EXHIBITS[orbit.index];
-  const direction = 'building' in a && a.building === 'cc' ? 1 : -Math.sign(home);
-  const x = orbit.siege ? home + 6 * direction : home;
-  const z = base;
-  const y = groundY(x, z) + (orbit.siege ? 4.2 : f[1]);
+  const { yaw, pitch, r } = orbit;
+  const direction = 'building' in a && a.building === 'cc' ? 1 : -Math.sign(a.x);
+  const aim = canyon.aim();
+  const x = aim?.x ?? (orbit.siege ? a.x + 6 * direction : a.x);
+  const z = aim?.z ?? a.z;
+  const y = groundY(x, z) + (orbit.siege ? 4.2 : a.frame[1]);
   const d = r * Math.cos(pitch);
   CAM.fix = { pos: [x + d * Math.sin(yaw), y + r * Math.sin(pitch), z + d * Math.cos(yaw)], at: [x, y, z] };
 }
-function navigate(root: HTMLElement) {
+function navigate(root: HTMLElement, canyon: CanyonStage) {
   const stage = document.createElement('div');
   stage.className = 'lab-stage';
   root.append(stage);
@@ -28,11 +30,11 @@ function navigate(root: HTMLElement) {
     orbit: (g) => {
       orbit.yaw -= (g.x - g.px) * 0.006;
       orbit.pitch = Math.min(1.52, Math.max(0.02, orbit.pitch + (g.y - g.py) * 0.005));
-      frame();
+      frame(canyon);
     },
     zoom: (g) => {
       orbit.r = Math.min(65, Math.max(1.1, orbit.r * Math.exp(g.wheel * 0.001)));
-      frame();
+      frame(canyon);
     },
   });
 }
@@ -47,45 +49,48 @@ function button(host: HTMLElement, text: string, run: () => void) {
   host.append(b);
   return b;
 }
-function catalog(root: HTMLElement, restore: () => void) {
+function setPose(canyon: CanyonStage) {
+  const a = EXHIBITS[orbit.index];
+  const spar = 'actor' in a && canyon.motion === 'Spar';
+  orbit.r = a.frame[0];
+  orbit.yaw = a.frame[2];
+  orbit.pitch = a.frame[3];
+  if (spar) {
+    orbit.yaw = (orbit.yaw < 0 ? -1 : 1) * 1.24;
+    orbit.r = Math.max(orbit.r * 1.14, a.actor.contact[2] * a.scale * 1.32);
+    orbit.pitch = 0.31;
+  }
+  frame(canyon);
+}
+
+function catalog(root: HTMLElement, select: () => void) {
   const nav = document.createElement('nav');
   root.append(nav);
-  const page = 20;
+  const boundary = EXHIBITS.indexOf(CANYON_VIEW);
+  const pages: number[][] = [];
+  for (const [i] of EXHIBITS.entries()) {
+    if (i === boundary) continue;
+    if (!pages.length || pages.at(-1)?.length === 20 || i === boundary + 1) pages.push([]);
+    pages[pages.length - 1].push(i);
+  }
+  let page = 0;
   function choose(i: number) {
-    const restart = orbit.siege && i !== orbit.index;
     orbit.index = (i + EXHIBITS.length) % EXHIBITS.length;
-    const a = EXHIBITS[orbit.index];
-    orbit.r = a.frame[0];
-    orbit.yaw = a.frame[2];
-    orbit.pitch = a.frame[3];
+    page = pages.findIndex((p) => p.includes(orbit.index === boundary ? boundary + 1 : orbit.index));
     buttons.forEach((b, k) => {
-      b.hidden = Math.floor(k / page) !== Math.floor(orbit.index / page);
+      b.hidden = k !== boundary && !pages[page].includes(k);
       b.setAttribute('aria-pressed', String(k === orbit.index));
     });
-    if (restart) restore();
-    else frame();
+    select();
   }
-  if (EXHIBITS.length > page)
-    button(nav, '上一组', () =>
-      choose(orbit.index < page ? EXHIBITS.length - 1 : Math.floor(orbit.index / page) * page - page),
-    );
+  button(nav, '上一组', () => choose(pages[(page + pages.length - 1) % pages.length][0]));
   const buttons = EXHIBITS.map((a, i) => button(nav, a.name, () => choose(i)));
-  if (EXHIBITS.length > page)
-    button(nav, '下一组', () =>
-      choose(
-        (Math.floor(orbit.index / page) + 1) * page >= EXHIBITS.length
-          ? 0
-          : (Math.floor(orbit.index / page) + 1) * page,
-      ),
-    );
-  choose(
-    Math.max(
-      0,
-      EXHIBITS.findIndex((a) => encodeURIComponent(a.name) === location.hash.slice(1)),
-    ),
-  );
+  buttons[boundary].className = 'lab-canyon';
+  nav.insertBefore(buttons[boundary], buttons[0]);
+  button(nav, '下一组', () => choose(pages[(page + 1) % pages.length][0]));
   return choose;
 }
+
 function stage(fight: boolean) {
   const current = EXHIBITS[orbit.index];
   const siege =
@@ -98,57 +103,147 @@ function stage(fight: boolean) {
   const duel = EXHIBITS.findIndex((a) => 'overview' in a && a.overview === 'duel');
   return { site: siege ? orbit.index : undefined, index: fight && !siege && duel >= 0 ? duel : orbit.index };
 }
-export function labControls(reset: (siege?: number) => Promise<void>, engage: (siege?: number) => void): void {
-  const root = document.createElement('section');
-  root.id = 'model-lab';
-  document.body.append(root);
-  navigate(root);
-  const choose = catalog(root, () => void restart(false));
+export const initialExhibit = Math.max(
+  0,
+  EXHIBITS.findIndex((a) => encodeURIComponent(a.name) === location.hash.slice(1)),
+);
+export function inCanyon(index: number): boolean {
+  const a = EXHIBITS[index];
+  return a === CANYON_VIEW || 'model' in a;
+}
+type Reset = (siege?: number, canyon?: boolean) => Promise<void>;
+type Engage = (siege?: number) => void;
+
+function playback(root: HTMLElement, canyon: CanyonStage, restart: (fight: boolean) => void) {
   const tools = document.createElement('footer');
   root.append(tools);
   const tip = document.createElement('span');
-  tip.textContent = '拖动旋转　滚轮缩放　← → 切换';
+  tip.textContent = '拖动旋转　滚轮缩放　← → 切换　C 地标归属　H 隐藏';
   tools.append(tip);
-  let busy = false;
+  const rate = () => (canyon.group.visible ? canyon.rate : SESSION.speed);
   function speed(s: number) {
-    SESSION.speed = s;
+    if (canyon.group.visible) canyon.rate = s;
+    else SESSION.speed = s;
     play.textContent = s ? '暂停' : '播放';
+    half.setAttribute('aria-pressed', String(s === 0.5));
   }
-  const play = button(tools, '播放', () => speed(SESSION.speed ? 0 : 1));
-  button(tools, '半速', () => speed(0.5));
+  const actor = motionBar(tools, canyon, speed);
+  const play = button(tools, '播放', () => speed(rate() ? 0 : 1));
+  const half = button(tools, '半速', () => speed(rate() === 0.5 ? 1 : 0.5));
   button(tools, '昼夜', () => {
     toggleLabNight();
     nightSnap();
   });
+  button(tools, '重置', () => restart(false));
+  const capture = button(tools, '切换归属', () => canyon.toggle());
+  const fight = button(tools, '实战演示', () => restart(true));
+  function sync() {
+    const a = EXHIBITS[orbit.index];
+    tip.hidden = 'actor' in a;
+    actor.show('actor' in a);
+    fight.hidden = canyon.group.visible;
+    capture.hidden = !('landmark' in a);
+    speed(rate());
+  }
+  return { play, speed, sync, tick: actor.tick };
+}
+
+function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) => void) {
+  const choices: readonly [Motion, string][] = [
+    ['Idle', '待机'],
+    ['Walk', '行走'],
+    ['Attack', '攻击'],
+    ['Spar', '试打'],
+  ];
+  const buttons = choices.map(([key, label]) =>
+    button(host, label, () => {
+      const reframe = key === 'Spar' || canyon.motion === 'Spar';
+      canyon.play(key);
+      speed(canyon.rate || 1);
+      if (reframe) setPose(canyon);
+      else frame(canyon);
+      show(true);
+    }),
+  );
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = '1000';
+  slider.setAttribute('aria-label', '动作进度');
+  slider.oninput = () => {
+    speed(0);
+    canyon.seek(slider.valueAsNumber / 1000);
+  };
+  host.append(slider);
+  function show(on: boolean) {
+    slider.hidden = !on;
+    buttons.forEach((b, i) => {
+      b.hidden = !on;
+      b.setAttribute('aria-pressed', String(choices[i][0] === canyon.motion));
+    });
+  }
+  function tick(dt: number) {
+    canyon.step(dt);
+    if (slider.hidden) return;
+    slider.valueAsNumber = Math.round(canyon.fraction * 1000);
+    if (canyon.motion === 'Walk') frame(canyon);
+  }
+  return { show, tick };
+}
+
+function keys(root: HTMLElement, canyon: CanyonStage, play: HTMLButtonElement, choose: (index: number) => void) {
+  interceptKeys((e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Space', 'KeyH', 'KeyC'].includes(e.code)) return false;
+    if (e.code === 'KeyC') {
+      if (canyon.group.visible) canyon.toggle();
+      else toggleLabSite(EXHIBITS[orbit.index]);
+    } else if (e.code === 'KeyH') root.classList.toggle('clean');
+    else if (e.code === 'Space') play.click();
+    else choose(orbit.index + (e.code === 'ArrowLeft' ? -1 : 1));
+    return true;
+  });
+}
+
+export function labControls(reset: Reset, engage: Engage, canyon: CanyonStage): (dt: number) => void {
+  const root = document.createElement('section');
+  root.id = 'model-lab';
+  document.body.append(root);
+  navigate(root, canyon);
+  let busy = false;
+  let inZone = inCanyon(initialExhibit);
+  const tools = playback(root, canyon, (fight) => void restart(fight));
+  function focus() {
+    if ((orbit.siege || inZone !== inCanyon(orbit.index)) && !busy) return void restart(false);
+    canyon.focus(EXHIBITS[orbit.index]);
+    tools.sync();
+    setPose(canyon);
+  }
+  const choose = catalog(root, focus);
   async function restart(fight: boolean) {
     if (busy) return;
     busy = true;
     try {
       const { site, index } = stage(fight);
-      await reset(site);
+      inZone = inCanyon(index);
+      root.inert = true;
+      await reset(site, inZone);
+      canyon.reset();
       orbit.siege = site !== undefined;
       choose(index);
       if (orbit.siege) {
         orbit.r = 20;
         orbit.yaw = -0.22;
         orbit.pitch = 0.27;
-        frame();
+        frame(canyon);
       }
       if (fight) engage(site);
-      speed(fight ? 1 : 0);
+      if (!canyon.group.visible) tools.speed(fight ? 1 : 0);
     } finally {
       busy = false;
+      root.inert = false;
     }
   }
-  button(tools, '重置', () => void restart(false));
-  button(tools, '实战演示', () => void restart(true));
-  interceptKeys((e) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Space', 'KeyH', 'KeyC'].includes(e.code)) return false;
-    if (e.code === 'KeyC') toggleLabSite(EXHIBITS[orbit.index]);
-    else if (e.code === 'KeyH') root.classList.toggle('clean');
-    else if (e.code === 'Space') play.click();
-    else choose(orbit.index + (e.code === 'ArrowLeft' ? -1 : 1));
-    return true;
-  });
-  tip.textContent += '　C 地标归属　H 隐藏';
+  keys(root, canyon, tools.play, choose);
+  choose(initialExhibit);
+  return tools.tick;
 }

@@ -6,6 +6,18 @@
 运行 `npm run build:lab -w @wc3dev/bastion3d`，用支持 WebGPU 的浏览器打开 `dist/model-lab/bastion3d.html`。
 加上 `#唤尸骨巫` 可直接进入对应镜头。这个入口只在 model-lab 模式加载，普通构建保留正式对局。
 
+## 铁血峡谷
+
+- 选「铁血峡谷」看 20 件模型全景，文件地址末尾加 `#野狼` 可以直接看扑咬。点单个角色时收起同排其他角色，避免遮挡。
+- 8 个角色共用待机、行走、攻击、试打四个按钮。行走按各自步幅在场地上绕行。试打使用羊头图腾，远程角色在炮弹或子弹到达后触发反馈。
+  拖进度条暂停并逐帧查看，半速可切回常速。试打用来检查动作与命中时序，图腾不结算生命值和伤害。
+- 选择 5 个地标中的任意一个，按 C 或点「切换归属」查看银色与金色，返回全景对照。这里只预览外观，尚未开启招募、采矿、传送或占领结算。
+- 资源在 `src/dev/iron/`，仅测试构建加载。源文件见美术工作区 `neutral/portable/manifest.json`，按 `tools/pack-art.mjs` 配置
+  GLTF_TOOLS 与 KTX_CLI 后，从游戏目录运行 `node tools/pack-canyon.mjs <portable目录>`。该命令验证源文件哈希并刷新模型和来源清单。
+  在 `src/data/canyon-lab.ts` 添加展位，新增地标字形后按 `docs/notes/fonts.md` 重新生成字库。
+
+## 通用展位
+
 - 在 `src/data/model-lab.ts` 的 EXHIBITS 中追加一行。名称唯一，x、z 用世界坐标，frame 依次为距离、目标离地高度、水平偏角和俯角。角度用弧度。
 - 建筑填 building 和可选的 level，士兵填 unit，普通尸群填 enemy 和可选的 rank。
   中立地标展位从 `src/data/map-layer.ts` 的 `RIM.kinds` 自动生成。仅在测试地图展示的类型可在 EXHIBITS 中单独配置 site。

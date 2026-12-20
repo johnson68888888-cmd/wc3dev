@@ -1,8 +1,11 @@
 // Validate the catalogue used by both direct links and the camera controls.
 import { expect, test } from 'vitest';
+import outlines from '../assets/fonts/landmarks.txt?raw';
 import { BLD } from '../buildings/buildings.ts';
+import { CANYON_MODELS, CANYON_VIEW, STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { garrisonPerch } from '../data/garrison-slots.ts';
 import { EXHIBITS } from '../data/model-lab.ts';
+import { LAYER } from '../scenario/layer-gen.ts';
 import { placeExhibits } from './model-lab-fixture.ts';
 import { freshGame } from './test-fixtures.ts';
 
@@ -20,6 +23,31 @@ test('the lab can address each model by name and has a usable orbit frame', () =
     expect(slots.has(key), a.name).toBe(false);
     slots.add(key);
   }
+});
+
+test('Iron Canyon is a separate page with a unique rig or model per stand', () => {
+  expect(EXHIBITS.slice(EXHIBITS.indexOf(CANYON_VIEW) + 1)).toEqual(CANYON_MODELS);
+  expect(new Set(CANYON_MODELS.map((x) => x.model)).size).toBe(20);
+  const glyphs: Record<string, number[][][]> = JSON.parse(outlines);
+  const names = CANYON_MODELS.filter((x) => 'landmark' in x).map((x) => x.name);
+  expect(names).toHaveLength(5);
+  for (const char of names.join('')) expect(glyphs[char]?.length, char).toBeGreaterThan(0);
+  const actors = CANYON_MODELS.filter((x) => 'actor' in x);
+  expect(actors).toHaveLength(8);
+  for (const a of actors) {
+    expect(a.actor.stride).toBeGreaterThan(0);
+    expect(a.actor.contact[2] * a.scale).toBeGreaterThan(a.actor.shot ? 6 : 1);
+    for (const [phase] of a.actor.dust) expect(phase).toBeGreaterThan(0);
+  }
+  expect(STRIKE_PHASE).toBeCloseTo(0.56);
+});
+
+test('the canyon scene and original site labels never share a view', () => {
+  freshGame();
+  placeExhibits(undefined, true);
+  expect(LAYER.sites).toHaveLength(0);
+  placeExhibits();
+  expect(LAYER.sites.length).toBeGreaterThan(0);
 });
 
 test('city comparison reuses the snapped starting HQ and has distinct posts for every level', () => {

@@ -30,6 +30,8 @@ names = set()
 for path in (src / 'data').glob('map-layer*.ts'):
     text = path.read_text(encoding='utf8').split('export const ZONE =')[0]
     names.update(re.findall(r"name: '([^']+)'", text))
+lab = (src / 'data/canyon-lab.ts').read_text(encoding='utf8')
+names.update(re.findall(r"name:\s*'([^']+)'[^{}]*?landmark:\s*true", lab))
 outlines = {}
 for char in sorted(set(''.join(names))):
     pen = Outline()

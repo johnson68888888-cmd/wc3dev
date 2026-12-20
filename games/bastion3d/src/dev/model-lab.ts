@@ -12,11 +12,12 @@ import { scene, setGfx } from '../render/render.ts';
 import { command } from '../sim/commands.ts';
 import { standing } from '../trees/tree-fall.ts';
 import { groundY } from '../world/heights.ts';
+import { canyonStage } from './canyon-stage.ts';
 import { engage, placeExhibits } from './model-lab-fixture.ts';
-import { labControls } from './model-lab-view.ts';
+import { inCanyon, initialExhibit, labControls } from './model-lab-view.ts';
 
 const samples: Mesh[] = [];
-async function reset(siege?: number) {
+async function reset(siege?: number, canyon = false) {
   await startGame(1, {
     ...DEFAULT_MAP,
     seed: 21,
@@ -31,23 +32,25 @@ async function reset(siege?: number) {
   sel.units.clear();
   sel.bs.clear();
   sel.z = null;
-  placeExhibits(siege);
-  for (const sample of samples) sample.visible = siege === undefined;
+  placeExhibits(siege, canyon);
+  for (const sample of samples) sample.visible = siege === undefined && !canyon;
   // The lab inserts sites after map generation, so clear their sightlines in the preview only.
   for (const t of standing.values())
     if (
+      (canyon && t.x > -49 && t.x < 26 && t.z > 24 && t.z < 64) ||
       (Math.abs(t.x) < 26 && t.z > 10 && t.z < 36) ||
       (siege !== undefined && Math.abs(t.z - EXHIBITS[siege].z) < 6 && Math.abs(t.x - EXHIBITS[siege].x) < 16) ||
       EXHIBITS.some((a) => ('site' in a || 'building' in a) && Math.hypot(t.x - a.x, t.z - a.z) < 4.6)
     )
       for (const cell of t.cells) hideInstance(cell, t.id);
 }
-export async function openLab(): Promise<void> {
+export async function openLab(): Promise<(dt: number) => void> {
   PREFS.hints = false;
   PREFS.gearGlow = true;
   PREFS.lootMin = 0;
   setGfx('ultra');
-  await reset();
+  const canyon = inCanyon(initialExhibit);
+  await reset(undefined, canyon);
   for (const row of LAB_ROWS)
     row.items.forEach((key, i) => {
       const x = row.x + (i - (row.items.length - 1) / 2) * row.spacing;
@@ -56,9 +59,12 @@ export async function openLab(): Promise<void> {
       const mesh = new Mesh(geo, mat);
       mesh.rotation.y = -Math.PI / 2;
       mesh.position.set(x, groundY(x, row.z), row.z);
+      mesh.visible = !canyon;
       samples.push(mesh);
       scene.add(mesh);
     });
   // Let the live scene instantiate the landmarks before exposing the controls.
-  requestAnimationFrame(() => requestAnimationFrame(() => labControls(reset, engage)));
+  const stage = await canyonStage();
+  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  return labControls(reset, engage, stage);
 }

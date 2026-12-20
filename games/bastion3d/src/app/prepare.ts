@@ -27,6 +27,7 @@ const drawAll = (): void => {
 };
 
 async function run(): Promise<void> {
+  if (import.meta.env.MODE === 'model-lab') (await import('../dev/canyon-files.ts')).loadCanyonFiles();
   // the slowest shader of all, so it goes first
   const buildings = NO_DRAW ? null : compileShaders(drawOnly(buildingMeshes));
   const models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb(), loadSoldierModels(), loadZombieModels()]);

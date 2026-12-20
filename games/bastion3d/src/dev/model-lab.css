@@ -64,11 +64,22 @@ body:has(#model-lab) #hud {
   border-color: #ebbb63;
   background: #49351d;
 }
+#model-lab input[type="range"] {
+  width: clamp(108px, 14vw, 250px);
+  accent-color: #dfb25c;
+  cursor: ew-resize;
+  margin-inline: 10px;
+}
+#model-lab .lab-canyon,
 #model-lab footer button:last-child {
   background: #774320;
   border-color: #dc9c4a;
   color: #fff0c3;
 }
+#model-lab .lab-canyon[aria-pressed="true"] {
+  box-shadow: inset 0 -3px currentColor;
+}
+#model-lab [hidden],
 #model-lab.clean :is(nav, footer) {
   display: none;
 }
