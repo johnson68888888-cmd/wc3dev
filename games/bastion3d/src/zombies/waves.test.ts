@@ -15,9 +15,9 @@ import { G } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
 import { fDist } from '../world/flow.ts';
 import { CAMP, cellIdx } from '../world/grid.ts';
+import { waveHp } from './wave-growth.ts';
 import { spawnDormant, spawnFromQueue, waveClock, waveSize } from './waves.ts';
 import { zDamage, zKill } from './zombie-damage.ts';
-import { waveHp } from './zombie-power.ts';
 import { MAXZ, Z, ZSTATE, zClear, zRemove, zSpawn } from './zombies.ts';
 
 const DORMANT_BUDGET_MS = 50;

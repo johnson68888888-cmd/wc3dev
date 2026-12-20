@@ -40,6 +40,8 @@ export interface Gear {
   piece?: number;
   /** a vault heirloom: the item level it grows back to (legacy-gear.ts) */
   heir?: number;
+  /** a vault heirloom: its affix values at its own level (heir) */
+  heirV?: number[];
   holes?: (Jewel | null)[];
   /** growth gear (data/growth.ts): hero kills while carried */
   grow?: number;

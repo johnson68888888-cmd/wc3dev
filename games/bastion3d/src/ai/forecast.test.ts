@@ -5,8 +5,8 @@ import { ZT, ZTYPE } from '../data/zombies.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { G } from '../sim/game-state.ts';
 import { uSpawn } from '../units/units.ts';
+import { waveHp } from '../zombies/wave-growth.ts';
 import { waveSize } from '../zombies/waves.ts';
-import { waveHp } from '../zombies/zombie-power.ts';
 import { killSeconds, ownFire, underArmed } from './forecast.ts';
 
 test('kill time is the next wave of walkers over our damage per second; soldiers add their fire', () => {

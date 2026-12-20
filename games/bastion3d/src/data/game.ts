@@ -42,9 +42,16 @@ export const WAVE_DEF = {
   size: { base: 40, perWave: 60, final: 1200 },
   runners: { from: 2, base: 0.12, perWave: 0.02 },
   fats: { from: 4, base: 0.04, perWave: 0.012 },
-  /** wave k's zombies have hp × (1 + hpPerWave × (k - 1)) (elites on top) */
+  /** Growth of every hostile unit by the wave it belongs to (a wave's own; any other: the wave under way when it
+   *  appeared): hp × (1 + hpPerWave × (k - 1)), hits on soldiers and the hero × (1 + dmgPerWave × (k - 1)), hits on
+   *  buildings × (1 + bldDmgPerWave × (k - 1)); elites and camps on top; in Hell the hell* rates. The king and the
+   *  hive hero keep their own numbers. */
   hpPerWave: 0.25,
+  dmgPerWave: 0.2,
+  bldDmgPerWave: 0,
   hellHpPerWave: 0.35,
+  hellDmgPerWave: 0.25,
+  hellBldDmgPerWave: 0,
   /** seconds over which a wave's zombies arrive */
   spread: { base: 12, perWave: 1.5, final: 35 },
   /** waves from this one attack from two sides */

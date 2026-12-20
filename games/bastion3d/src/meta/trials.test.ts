@@ -9,6 +9,7 @@ import { lootLevel } from '../gear/loot.ts';
 import { command } from '../sim/commands.ts';
 import { G, ruleOn, sight } from '../sim/game-state.ts';
 import { eliteCount } from '../weather/night.ts';
+import { waveHp } from '../zombies/wave-growth.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { legacy, legacyCmd, pureRun, runEnd, settleRun, trialPick } from './legacy.ts';
 import { runShards } from './legacy-gear.ts';
@@ -61,7 +62,7 @@ test('a trial game: zombie hp, shards and drop levels grow with the level', () =
   const lv = lootLevel(LOOT_SRC.walker);
   G.trial = 4;
   const i = zSpawn(ZTYPE.walker, 30, 30, true);
-  expect(Z.mhp[i]).toBeCloseTo(ZT[ZTYPE.walker].hp * (1 + TRIALS.hp * 4));
+  expect(Z.mhp[i]).toBeCloseTo(ZT[ZTYPE.walker].hp * waveHp(G.wave) * (1 + TRIALS.hp * 4));
   expect(runShards(false)).toBe(Math.round(shards * (1 + TRIALS.shards * 4)));
   expect(lootLevel(LOOT_SRC.walker)).toBe(lv + 4);
   G.wave = 9;

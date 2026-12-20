@@ -23,7 +23,7 @@ import { trySpitter } from './spitter.ts';
 import { WAVE_HOOK } from './squads.ts';
 import { computeSideCells, spawnable } from './wave-sides.ts';
 import { hardEscort, makeWitch } from './witch.ts';
-import { makeElite, waveHp, zEmpower } from './zombie-power.ts';
+import { makeElite } from './zombie-power.ts';
 import { MAXZ, Z, ZSTATE, zSpawn } from './zombies.ts';
 
 /** Zombies in wave k (difficulty applied). */
@@ -211,7 +211,6 @@ function spawnSoldier(q: (typeof G.spawnQ)[number]): void {
   const i = zSpawn(q.type, at.x + (SR.waves() - 0.5) * j, at.z + (SR.waves() - 0.5) * j, true, q.wave);
   if (i < 0) return;
   if (q.sq) joinSquad(i, q.sq);
-  zEmpower(i, waveHp(q.wave), 1, false);
   if (q.elite === ZRANK.witch) makeWitch(i);
   else if (q.elite) makeElite(i, q.elite, q.at);
   else if (G.diff >= 1 && q.type === ZTYPE.fat && q.at === undefined) tryBreaker(i, q.wave);

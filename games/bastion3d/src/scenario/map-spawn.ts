@@ -7,7 +7,7 @@ import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { blockedAt, cellX, cellZ } from '../world/grid.ts';
 import { computeSideCells } from '../zombies/wave-sides.ts';
-import { makeElite, waveHp, zEmpower } from '../zombies/zombie-power.ts';
+import { makeElite } from '../zombies/zombie-power.ts';
 import { type ZType, zSpawn } from '../zombies/zombies.ts';
 import { LAYER, layerIdx, type Spot } from './layer-gen.ts';
 import { raidSite } from './sites.ts';
@@ -29,7 +29,6 @@ function one(a: SpawnAct, x: number, z: number, wave: number): void {
     if (blockedAt(px, pz)) continue;
     const i = zSpawn(TYPE[a.spawn], px, pz, true, wave);
     if (i < 0) return;
-    zEmpower(i, waveHp(wave), 1, false);
     if (a.rank) makeElite(i, RANK[a.rank]);
     return;
   }

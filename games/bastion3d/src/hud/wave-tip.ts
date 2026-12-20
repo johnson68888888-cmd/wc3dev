@@ -4,8 +4,8 @@ import { inHell } from '../boss/hell.ts';
 import { HELL_FATHER, KNELL, TIME_BREAK } from '../data/father.ts';
 import { HELL, WAVE_DEF as W } from '../data/game.ts';
 import { G } from '../sim/game-state.ts';
+import { waveDmg, waveHp } from '../zombies/wave-growth.ts';
 import { fatShare, runnerShare, waveSize } from '../zombies/waves.ts';
-import { waveHp } from '../zombies/zombie-power.ts';
 import { pctOf } from './format.ts';
 
 /** Preview lines of wave k; once the final wave has started there is nothing left to preview. */
@@ -20,7 +20,8 @@ export function waveTipLines(k: number): string[] {
   const final = k >= waves;
   const runners = runnerShare(k);
   const fats = fatShare(k);
-  const lines = [`僵尸 ${waveSize(k)} 只，生命 ×${(waveHp(k) * G.rules.zombieHp).toFixed(2)}`];
+  const hp = (waveHp(k) * G.rules.zombieHp).toFixed(2);
+  const lines = [`僵尸 ${waveSize(k)} 只，生命 ×${hp}，攻击 ×${waveDmg(k).toFixed(2)}`];
   lines.push(`快跑者 ${pctOf(runners)}，胖子 ${pctOf(fats)}`);
   lines.push(final ? '四面围攻' : k >= W.twoSidesFrom ? '两个方向来袭' : '单个方向来袭');
   if (inHell() && k === HELL.kingWave) lines.push(`尸王出战，哀恸天父将在第 ${HELL.waves} 波降临`);

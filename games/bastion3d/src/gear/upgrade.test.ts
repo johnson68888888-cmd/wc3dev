@@ -1,5 +1,6 @@
 // Each kind owns six upgrade tracks. Moving gear is independent of the upgrade purse.
 import { expect, test } from 'vitest';
+import { UPGRADE } from '../data/forge.ts';
 import { withHero } from '../dev/test-fixtures.ts';
 import { moveItem } from '../heroes/hero.ts';
 import { G } from '../sim/game-state.ts';
@@ -30,7 +31,7 @@ test('a slot keeps its upgrades on swap, applies the quality cap and carries spa
   expect(effective(blue)).toBe(7);
   expect(track()[0]).toBe(10);
   expect(G.mats.ruby).toBe(1);
-  expect(gearStats(blue).dmg).toBeCloseTo(12 * 1.42 * 1.1);
+  expect(gearStats(blue).dmg).toBeCloseTo(12 * (1 + 7 * UPGRADE.step) * (1 + UPGRADE.main));
   expect(finalTier(blue, blue.aff[0])).toBe(3);
   G.hero.kind = 'iron';
   expect(track()[0]).toBe(0);
@@ -43,7 +44,7 @@ test('main stat and gem thresholds scale separately', () => {
   g.holes = ['rubyChip'];
   G.hero.items[0] = g;
   track()[0] = 4;
-  expect(gearStats(g).dmg).toBeCloseTo(12 * 1.24 * 1.1);
+  expect(gearStats(g).dmg).toBeCloseTo(12 * (1 + 4 * UPGRADE.step) * (1 + UPGRADE.main));
   expect(weaponBonus('pierce')).toBeCloseTo(0.1);
   track()[0] = 7;
   expect(weaponBonus('pierce')).toBeCloseTo(0.125);
