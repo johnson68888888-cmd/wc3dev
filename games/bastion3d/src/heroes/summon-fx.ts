@@ -4,11 +4,12 @@ import { TAU } from '@wc3dev/core';
 import { burst } from '@wc3dev/render';
 import { flightFloor } from '../boss/wyrm-clearance.ts';
 import { BURSTS } from '../data/fx.ts';
-import { FROST_LIGHT, GATE_FX, SUMMON_FX } from '../data/summon-fx.ts';
+import { FROST_LIGHT, GATE_FX, SUMMON_FX, WYRM_FLIGHT } from '../data/summon-fx.ts';
+import { SOUL_LOOK } from '../data/summon-growth.ts';
 import { fxFlash, onFxStep } from '../fx/fx.ts';
 import { FX, fxDust, R, randIn } from '../fx/particles.ts';
 import { camera } from '../render/render.ts';
-import { treeTop } from '../trees/trees.ts';
+import { crownHeight } from '../trees/trees.ts';
 import { groundY } from '../world/heights.ts';
 import { fxIceShards } from './lich-ice-fx.ts';
 import {
@@ -20,6 +21,7 @@ import {
   summonPools,
   summonWalls,
 } from './summon-pools.ts';
+import { soulStacks } from './summon-souls.ts';
 
 /** Where the latest sky gate hangs, and the way (unit, level) from it toward the camera. */
 export const GATE = { x: 0, y: 0, z: 0, cx: 0, cz: 1 };
@@ -91,8 +93,10 @@ export function fxGateCharge(x: number, z: number): void {
   GATE.cz = vz / level;
   GATE.x = x - GATE.cx * r * GATE_FX.back;
   GATE.z = z - GATE.cz * r * GATE_FX.back;
+  const growth = 1 + soulStacks() * SOUL_LOOK.size;
+  const facing = Math.atan2(GATE.cx, GATE.cz);
   GATE.y = Math.max(
-    flightFloor(x, z, gy, treeTop) + 1.5,
+    flightFloor(GATE.x, GATE.z, gy, facing, 0, growth, crownHeight) + WYRM_FLIGHT.gateGap,
     gy + Math.min(GATE_FX.hMax, Math.max(GATE_FX.hMin, dist * GATE_FX.h)),
   );
   // the disc's axis leans half way from straight up to the camera

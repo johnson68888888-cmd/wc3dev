@@ -4,7 +4,7 @@
 import { lerp, lerpAngle, TAU } from '@wc3dev/core';
 
 import { SKILL } from '../data/skills.ts';
-import { GATE_FX } from '../data/summon-fx.ts';
+import { WYRM_FLIGHT as F, GATE_FX } from '../data/summon-fx.ts';
 import { SOUL_LOOK } from '../data/summon-growth.ts';
 import { blobPush } from '../fx/bars.ts';
 import { R } from '../fx/particles.ts';
@@ -14,7 +14,7 @@ import { soulStacks } from '../heroes/summon-souls.ts';
 import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
-import { treeTop } from '../trees/trees.ts';
+import { crownHeight } from '../trees/trees.ts';
 import { groundY } from '../world/heights.ts';
 import { flightFloor } from './wyrm-clearance.ts';
 import { aimBreath, flapWyrm, flightLift, makeWyrmRig, strokeDuration } from './wyrm-motion.ts';
@@ -30,7 +30,7 @@ let bank = 0;
 function advanceFlight(dt: number, travel: number, turn: number): number {
   const k = 1 - Math.exp(-dt * 5);
   hover += k * (1 - Math.min(1, (travel * SIM_HZ) / 6) - hover);
-  bank += k * (Math.max(-0.31, Math.min(0.31, -turn * 2.8)) - bank);
+  bank += k * (Math.max(-F.roll, Math.min(F.roll, -turn * 2.8)) - bank);
   beat = (beat + (TAU * dt) / lerp(strokeDuration.fly, strokeDuration.hover, hover)) % TAU;
   return beat;
 }
@@ -59,22 +59,22 @@ export function wyrmRender(dt: number, a: number): void {
   const env = arrive * depart;
   const flapPh = advanceFlight(dt, Math.hypot(w.x - w.px, w.z - w.pz), turn);
   const bob = flightLift(flapPh);
-  const floor = flightFloor(x, z, gy, treeTop);
-  altitude = Math.max(floor, altitude - dt * 3);
+  const turned = Math.min(1, Math.max(0, age - SKILL.frostwyrm.arrive) / GATE_FX.turn);
+  const facing = lerpAngle(Math.atan2(GATE.cx, GATE.cz), yaw, turned * turned * (3 - 2 * turned));
+  const st = soulStacks();
+  const grown = 1 + st * SOUL_LOOK.size;
+  const floor = flightFloor(x, z, gy, facing, bank, grown, crownHeight);
+  altitude = Math.max(floor, altitude - dt * F.descend);
   const y = lerp(altitude + (1 - depart) * 6.5 + bob, GATE.y, away);
   // arriving: flies out of the sky gate toward the camera, nose down, then turns the way the sim heads
   rig.root.position.set(lerp(x, GATE.x, away), y, lerp(z, GATE.z, away));
-  const turned = Math.min(1, Math.max(0, age - SKILL.frostwyrm.arrive) / GATE_FX.turn);
-  const facing = lerpAngle(Math.atan2(GATE.cx, GATE.cz), yaw, turned * turned * (3 - 2 * turned));
   const breath = w.breathT - (1 - a) / SIM_HZ;
   rig.root.rotation.set(
     0.046 * Math.sin(flapPh - 0.5) + 0.75 * Math.sin(arrive * Math.PI),
     facing,
     bank + 0.6 * Math.sin(arrive * TAU),
   );
-  const st = soulStacks();
   flapWyrm(rig, flapPh, breath, 1 + st * SOUL_LOOK.glow, hover);
-  const grown = 1 + st * SOUL_LOOK.size;
   rig.root.scale.setScalar(Math.max(0.01, (0.86 + 0.28 * depart) * (0.05 + 0.95 * arrive) * grown));
   rig.root.visible = out > 0;
   blobPush(x, gy, z, 2.2 * env);

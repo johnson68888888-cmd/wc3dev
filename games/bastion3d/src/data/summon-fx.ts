@@ -29,6 +29,25 @@ export const SUMMON_FX = {
   rise: { from: 0.3, time: 0.7, depth: 2.1 },
 } as const;
 
+/** Full-growth metres sampled from the skinned Hover, Fly and Breath clips. The low wing is
+ *  4.94 m below the pivot level, 5.50 m at maximum bank. The last 13.3 m of tail is narrow. */
+export const WYRM_FLIGHT = {
+  body: 5,
+  roll: 0.18,
+  rollLift: 3.4,
+  margin: 0.45,
+  wingX: 5.4,
+  wingZ: 3.1,
+  shoulder: 1.4,
+  tailX: 1.9,
+  tailZ: 13.4,
+  tailLift: 4.25,
+  pad: 0.8,
+  blend: 4.5,
+  descend: 3.6,
+  gateGap: 1.25,
+} as const;
+
 /** Summon Frost Wyrm: a gate tears open in the sky behind the knight (as the camera sees it), at `h` × the camera's
  *  distance up (within `hMin`..`hMax`), `r` × that distance wide (within `rMin`..`rMax`). Bolts strike the ground
  *  around the knight: `first` at once, then `more` every `gap` s. The dragon comes out from `from` s after the cast. */

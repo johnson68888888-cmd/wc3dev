@@ -1,30 +1,52 @@
-// Flight envelope of the animated wyrm, including the low wing on a bank, long tail and soul growth.
+// Measure terrain under the posed wings and tail separately, with a smooth approach to each obstacle.
+import { WYRM_FLIGHT as F } from '../data/summon-fx.ts';
+import { SOUL_LOOK, SUMMON_GROWTH } from '../data/summon-growth.ts';
 import { CELL, gBlock, gHeight, HALF, N } from '../world/grid.ts';
 
-// At full growth the lowest vertex is 5.9 m below the pivot during a turn. Include bob and clearance.
-// The outer 9 m ease the climb before the trees reach the 14 m swept radius.
-const LIFT = 6.6;
-const SWEEP = 14;
-const BLEND = 9;
-const LOOK = SWEEP + BLEND;
+const full = 1 + SUMMON_GROWTH.souls.max * SOUL_LOOK.size;
+const look = Math.hypot(F.tailZ + F.pad + F.blend, F.tailX + F.pad + F.blend);
 
-export function flightFloor(x: number, z: number, ground: number, treeTop: number): number {
+function rise(gap: number, height: number): number {
+  if (gap >= F.blend + F.pad || height <= 0) return 0;
+  const t = Math.max(0, (gap - F.pad) / F.blend);
+  return height * (1 - t * t * (3 - 2 * t));
+}
+
+/** Minimum pivot height before the wingbeat bob. A tree beside the tip of the tail is clear of both wings. */
+export function flightFloor(
+  x: number,
+  z: number,
+  ground: number,
+  yaw: number,
+  bank: number,
+  growth: number,
+  crown: (cell: number) => number,
+): number {
+  const scale = growth / full;
+  const lift = (F.body + F.rollLift * Math.abs(bank)) * scale;
+  const tailGap = lift - F.tailLift * scale;
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
   const cx = x + HALF - 0.5;
   const cz = z + HALF - 0.5;
-  const left = Math.max(0, Math.ceil(cx - LOOK));
-  const right = Math.min(N - 1, Math.floor(cx + LOOK));
-  let floor = ground;
-  for (let j = Math.max(0, Math.ceil(cz - LOOK)); j < N && j <= cz + LOOK; j++) {
-    const dz2 = (j - cz) ** 2;
+  const left = Math.max(0, Math.ceil(cx - look));
+  const right = Math.min(N - 1, Math.floor(cx + look));
+  let extra = 0;
+  const bottom = Math.min(N - 1, Math.floor(cz + look));
+  for (let j = Math.max(0, Math.ceil(cz - look)); j <= bottom; j++) {
+    const dz = j - cz;
     for (let i = left; i <= right; i++) {
       const c = j * N + i;
-      const top = gHeight[c] + (gBlock[c] === CELL.tree ? treeTop : 0);
-      if (top <= floor) continue;
-      const d = Math.sqrt((i - cx) ** 2 + dz2);
-      if (d >= LOOK) continue;
-      const t = Math.min(1, (LOOK - d) / BLEND);
-      floor = Math.max(floor, ground + (top - ground) * t * t * (3 - 2 * t));
+      if (gHeight[c] <= ground + extra && gBlock[c] !== CELL.tree) continue;
+      const dx = i - cx;
+      const side = Math.abs(dx * cos - dz * sin);
+      const forward = dx * sin + dz * cos;
+      const wing = Math.max(side - F.wingX * scale, Math.abs(forward - F.shoulder * scale) - F.wingZ * scale);
+      const tail = Math.max(side - F.tailX * scale, -forward - F.tailZ * scale, forward);
+      if (Math.min(wing, tail) >= F.pad + F.blend) continue;
+      const height = gHeight[c] - ground + (gBlock[c] === CELL.tree ? crown(c) : 0);
+      extra = Math.max(extra, rise(wing, height), rise(tail, height - tailGap));
     }
   }
-  return floor + LIFT;
+  return ground + lift + F.margin + extra;
 }

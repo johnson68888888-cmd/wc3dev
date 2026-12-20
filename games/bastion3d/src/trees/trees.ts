@@ -200,8 +200,14 @@ function topOf(g: THREE.BufferGeometry): number {
   g.computeBoundingBox();
   return g.boundingBox?.max.y ?? 0;
 }
+const crownHeights = [PINE_H, topOf(DEAD[0])];
 /** Height of the tallest tree that can stand on a map, m. */
-export const treeTop = Math.max(PINE_H, topOf(DEAD[0])) * (FOREST.minScale + FOREST.scaleRange);
+const treeTop = Math.max(...crownHeights) * (FOREST.minScale + FOREST.scaleRange);
+/** Crown above the terrain at this tree's actual scale. */
+export function crownHeight(cell: number): number {
+  const tree = standing.get(cell);
+  return tree ? crownHeights[tree.kind] * tree.s : treeTop;
+}
 const castersInView = new THREE.Frustum();
 /** Only trees in the shadow box whose shadow can reach the view. */
 const CASTERS = [moon.shadow.getFrustum(), castersInView];
