@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeContext, type FakeNode } from './fake-audio.ts';
 import { Sfx } from './sfx.ts';
-import { STEP_VOICE, type Surface, TIER_LIMIT, VOICE_CAP } from './sfx-data.ts';
+import { SURFACES, type Surface, TIER_LIMIT, VOICE_CAP } from './sfx-data.ts';
 
 let now = 0;
 beforeEach(() => {
@@ -16,7 +16,7 @@ afterEach(() => {
 const sources = (nodes: FakeNode[]): FakeNode[] => nodes.filter((n) => n.kind === 'osc' || n.kind === 'source');
 
 describe('Sfx.step', () => {
-  const surfaces = Object.keys(STEP_VOICE) as Surface[];
+  const surfaces = SURFACES as readonly Surface[];
   it.each(surfaces)('%s: finite graph, sources start and stop, silent while muted', (k) => {
     const s = new Sfx();
     s.step(k);

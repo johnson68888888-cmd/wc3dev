@@ -1,4 +1,4 @@
-// Day / night ambience over the wind bed: birdsong by day; crickets and a distant owl at night.
+// Day / night outdoor ambience: FM woodland birdsong by day; harmonic crickets and breathy forest owl at night.
 import { rng } from '@wc3dev/core';
 import { reverb } from './rig.ts';
 
@@ -17,14 +17,13 @@ export class Ambience {
   readonly c: AudioContext;
   readonly rnd = rng(0xa3b1);
   private readonly bus: Record<Live, GainNode>;
-  /** next time of each caller (birds, crickets, owl) */
   private readonly due = new Map<Caller, number>();
 
   constructor(c: AudioContext, out: AudioNode) {
     this.c = c;
-    const room = reverb(c, 1.6);
+    const room = reverb(c, 1.8, 0.45, 0x9b2d);
     const wet = c.createGain();
-    wet.gain.value = 0.5;
+    wet.gain.value = 0.55;
     room.connect(wet).connect(out);
     const bus = (): GainNode => {
       const g = c.createGain();
@@ -72,61 +71,94 @@ export class Ambience {
     return g;
   }
 
-  /** Sine from `f0` gliding to `f1` over `dur` s through `g`. */
-  sweep(g: GainNode, t: number, f0: number, f1: number, dur: number): void {
+  /** Sine (or triangle) gliding `f0 -> f1` over `dur` s, optionally FM-trilled by `modHz` / `modDepth`. */
+  sweep(
+    g: GainNode,
+    t: number,
+    f0: number,
+    f1: number,
+    dur: number,
+    type: OscillatorType = 'sine',
+    modHz = 0,
+    modDepth = 0,
+  ): void {
     const o = this.c.createOscillator();
+    o.type = type;
     o.frequency.setValueAtTime(f0, t);
     o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    if (modHz > 0 && modDepth > 0) {
+      const m = this.c.createOscillator();
+      m.frequency.value = modHz;
+      const mg = this.c.createGain();
+      mg.gain.value = modDepth;
+      m.connect(mg).connect(o.frequency);
+      m.start(t);
+      m.stop(t + dur + 0.02);
+    }
     o.connect(g);
     o.start(t);
     o.stop(t + dur + 0.02);
   }
 }
 
-/** A bird: a few rising-falling chirps somewhere left or right. */
+/** Woodland songbird: FM syrinx warble or two-note flute call across stereo panorama. */
 const bird: Caller = (a, t) => {
   const r = a.rnd;
-  const base = 2400 + r() * 1800;
   const pan = r() * 1.6 - 0.8;
+  const fluteCall = r() < 0.35;
+  if (fluteCall) {
+    const base = 1850 + r() * 900;
+    const g1 = a.voice(t, 0.055, 0.025, 0.16, pan);
+    a.sweep(g1, t, base, base * 1.18, 0.17, 'triangle');
+    const g2 = a.voice(t + 0.22, 0.05, 0.02, 0.22, pan);
+    a.sweep(g2, t + 0.22, base * 1.16, base * 0.92, 0.23, 'sine', 24, 65);
+    return 2.4 + r() * 4.5;
+  }
+  const base = 2500 + r() * 1600;
   const n = 2 + Math.floor(r() * 4);
   for (let i = 0; i < n; i++) {
-    const at = t + i * (0.09 + r() * 0.05);
-    const f = base * (1 + (r() - 0.5) * 0.15);
-    const g = a.voice(at, 0.07 + r() * 0.04, 0.006, 0.07, pan);
-    a.sweep(g, at, f, f * (1.25 + r() * 0.3), 0.07);
+    const at = t + i * (0.085 + r() * 0.045);
+    const f = base * (1 + (r() - 0.5) * 0.16);
+    const g = a.voice(at, 0.055 + r() * 0.03, 0.008, 0.075, pan);
+    a.sweep(g, at, f, f * (1.2 + r() * 0.32), 0.08, 'sine', 34 + r() * 22, f * 0.06);
   }
-  return 1.5 + r() * 4;
+  return 1.8 + r() * 4.2;
 };
 
-/** Crickets: a three-pulse chirp; a cricket pauses now and then. */
+/** Field crickets: rapid 3-pulse wing stridulation with faint upper harmonic. */
 const cricket =
   (pitch: number, pan: number): Caller =>
   (a, t) => {
     const r = a.rnd;
     for (let i = 0; i < 3; i++) {
-      const at = t + i * 0.032;
-      a.sweep(a.voice(at, 0.022, 0.004, 0.018, pan), at, pitch, pitch * 0.98, 0.024);
+      const at = t + i * 0.03;
+      const g = a.voice(at, 0.018, 0.003, 0.017, pan);
+      a.sweep(g, at, pitch, pitch * 0.985, 0.022, 'triangle', 120, pitch * 0.025);
     }
-    return r() < 0.06 ? 2 + r() * 4 : 0.55 + r() * 0.2;
+    return r() < 0.08 ? 2.2 + r() * 4 : 0.56 + r() * 0.22;
   };
 
-/** An owl far off: hoo … hoo-hoo. */
+/** Distant nocturnal owl: warm breathy wooden-flute hoot (hoo ... hoo-hoo). */
 const owl: Caller = (a, t) => {
   const r = a.rnd;
   const pan = r() * 1.2 - 0.6;
+  const pitch = 365 + r() * 45;
   for (const [dt, len] of OWL) {
-    const g = a.voice(t + dt, 0.08, 0.06, len, pan);
-    a.sweep(g, t + dt, 390, 345, len + 0.06);
+    const g = a.voice(t + dt, 0.065, 0.07, len, pan);
+    a.sweep(g, t + dt, pitch, pitch * 0.87, len + 0.06, 'triangle', 5.2, 7);
+    const g2 = a.voice(t + dt + 0.02, 0.015, 0.05, len * 0.75, pan);
+    a.sweep(g2, t + dt + 0.02, pitch * 2, pitch * 1.74, len * 0.8, 'sine');
   }
   return 16 + r() * 22;
 };
+
 const OWL = [
-  [0, 0.45],
-  [0.8, 0.22],
-  [1.1, 0.4],
+  [0, 0.48],
+  [0.82, 0.24],
+  [1.14, 0.44],
 ] as const;
 
 const CALLERS: Record<Live, readonly Caller[]> = {
-  day: [bird, (a, t) => bird(a, t) + 2],
-  night: [cricket(4400, -0.5), cricket(4750, 0.35), cricket(5100, 0.7), owl],
+  day: [bird, (a, t) => bird(a, t) + 2.2],
+  night: [cricket(4320, -0.55), cricket(4680, 0.3), cricket(5040, 0.72), owl],
 };

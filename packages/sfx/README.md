@@ -1,40 +1,39 @@
 # @wc3dev/sfx
 
-Synthesized sound effects, music and ambience with Web Audio (noise, filters, oscillators, synthetic reverb); no audio
-files. Sound starts off; `toggle()` from a click turns it on (browsers need a user gesture). A soft wind bed plays while
-on; muted, the audio context is suspended. Music and ambience are scheduled ahead on the audio clock by their own seeded
-random stream, so they never touch a simulation.
+Layered game sound effects, music and ambience with Web Audio: supports a compressed stereo sample atlas (`setAtlas` /
+`setAtlasData`) with lazy procedural physical-modeling fallback (Karplus-Strong waveguides, modal resonators, formant
+synthesis, ZDF filters, synthetic reverb, dynamics compression). Sound starts off; `toggle()` from a click turns it on.
+A stereo wind bed plays while on; muted, the context is suspended.
 
 ```ts
 new Sfx()
-sfx.on: boolean; sfx.toggle(): void
+sfx.on: boolean; sfx.atlasReady: boolean; sfx.toggle(): void
+sfx.setAtlas(url: string, slices: SfxAtlas): void // pre-fetches stereo atlas URL; decoded on toggle()
+sfx.setAtlasData(bytes: ArrayBuffer, slices: SfxAtlas): Promise<boolean> // inline encoded atlas bytes
 sfx.volume: Record<SfxBus, number>
 sfx.setVolume(bus: 'master' | 'fx' | 'ambient' | 'music', v: number) // 0–1, any time
-// music and ambience; repeats are ignored, changes crossfade; kept while muted
 sfx.setMood(music: 'none' | 'calm' | 'dark' | 'tense' | 'battle', ambience: 'none' | 'day' | 'night')
-// weather sound on the ambient bus (rain hiss, snow wind swell; clear / fog: none); kept while muted
-sfx.setWeather(kind: 'clear' | 'rain' | 'snow' | 'fog')
-sfx.thunder(dist: number) // strike `dist` m away: starts after dist / 340 s, quieter when far; one per 0.8 s
-sfx.thump(v = 1)     // footstep / impact, sfx.crack() for a sharp report
-sfx.twang(v = 0.4)   // bow string
-sfx.crash()          // collapsing building
-sfx.slam(bell = false) // ground slam with optional toll. sfx.tickClock() cues the countdown.
-sfx.groan()          // zombie
-sfx.horn()           // wave horn
-sfx.alert()          // under-attack ping
-sfx.deny()           // refused command
-sfx.step(surface: 'dirt' | 'snow' | 'wet' | 'stone', v = 1) // footfall; tier 0, one per 30 ms
-sfx.roar()           // boss roar
-sfx.at(spot: Spot, play: () => void) // `play` sounds get the spot (9 pans x 6 gains); gain < 0.01 is skipped
-sfx.ack(key, voice: AckVoice, 'select' | 'order') // unit voice blips; one per 250 ms per key
-sfx.voices: number   // one-shot sources alive; new sounds are refused past 64 (ambient chatter at 50%, alert at 75%)
+sfx.setWeather(kind: 'clear' | 'rain' | 'snow' | 'fog'); sfx.setFire(level: number)
+sfx.thunder(dist: number) // delayed by dist / 340 s, quieter when far; one per 0.8 s
+sfx.thump(v = 1); sfx.crack(); sfx.twang(v = 0.4) // earth impact, rifle crack, bow / ballista
+sfx.slash(v = 1); sfx.hit(crit = false); sfx.splat(fire = false) // blade cleave, hit/crit, rupture
+sfx.boom(v = 1); sfx.frost(heavy = false); sfx.zap(); sfx.heal() // detonation, ice, lightning, heal
+sfx.cast(kind: 'fire' | 'dark' | 'wind' | 'arcane'); sfx.forge(milestone: boolean) // spells, anvil
+sfx.build(upgrade = false); sfx.coin(); sfx.loot(tier: number) // masonry/upgrade, gold, 0–4 rarity
+sfx.fanfare(kind: 'level' | 'capture' | 'victory' | 'defeat' | 'dawn' | 'night')
+sfx.crash(); sfx.slam(bell = false); sfx.tickClock() // collapse, seismic slam / cathedral bell, clock
+sfx.groan(); sfx.roar(); sfx.horn(); sfx.alert(); sfx.deny() // creatures, war horn, UI cues
+sfx.step(surface: 'dirt' | 'snow' | 'wet' | 'stone', v = 1) // granular footfall; tier 0, 30 ms gap
+sfx.at(spot: Spot, play: () => void) // spatial placement (9 pans x 6 gains + distance air filter)
+sfx.ack(key, voice: AckVoice, 'select' | 'order') // equipment Foley + motif; 250 ms gap per key
+sfx.voices: number // one-shot sources alive; capped at 64 (tier 0 at 50%, tier 1 at 75%)
 ```
 
 ```ts
 import { Sfx, spatial } from '@wc3dev/sfx';
 export const Snd = new Sfx();
 button.onclick = () => Snd.toggle();
-Snd.thump(0.5);
-Snd.at(spatial(dx, dz, 80), () => Snd.thump()); // dx: metres along the listener's right, dz: the other way
-Snd.setMood('dark', 'night'); // every frame is fine
+Snd.boom(0.8);
+Snd.at(spatial(dx, dz, 80), () => Snd.slash()); // dx along listener's right, dz forward
+Snd.setMood('dark', 'night');
 ```

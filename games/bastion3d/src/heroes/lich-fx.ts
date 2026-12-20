@@ -2,6 +2,7 @@
 // Frost Wyrm arrival and breath impacts, with 3D ice (lich-ice-fx.ts) and summoning circles (summon-fx.ts).
 // Meshes join `scene` at module load so warmUp() compiles every shader once (0 late compiles).
 import { burst, FxInstances } from '@wc3dev/render';
+import { frostAt } from '../audio/sound-at.ts';
 import { BURSTS } from '../data/fx.ts';
 import { FROST_LIGHT } from '../data/summon-fx.ts';
 import { fxFlash, fxShock, onFxStep } from '../fx/fx.ts';
@@ -27,6 +28,7 @@ export function towerFrostHit(x: number, z: number, r: number): void {
   const y = groundY(x, z);
   frostNovas.fire({ x, y: y + 0.08, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 0.5, sz: r, life: 0.6 });
   fxIceShards(x, y + 0.3, z, 6, 2.3, 1.4);
+  frostAt(x, z, false);
 }
 
 export function fxFrostNova(x: number, z: number, r: number): void {

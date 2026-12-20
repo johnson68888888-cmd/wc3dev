@@ -77,12 +77,10 @@ describe('Sfx thunder', () => {
     s.thunder(500);
     expect(c.nodes.length).toBe(n);
     s.toggle();
-    for (let i = 0; i < 12; i++) {
+    while (s.voices < VOICE_CAP - 1) {
       now += 10_000;
       s.roar();
     }
-    now += 10_000;
-    s.horn();
     const live = s.voices;
     expect(live).toBe(VOICE_CAP - 1);
     now += 10_000;

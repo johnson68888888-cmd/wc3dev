@@ -1,5 +1,5 @@
 // World sounds placed by the camera: gain by distance from its look-at point, pan by screen side (UI uses `Snd`).
-import type { Spot, Surface } from '@wc3dev/sfx';
+import type { CastKind, Spot, Surface } from '@wc3dev/sfx';
 import { EVENT_PICK } from '../data/event-fx.ts';
 import { delayFor } from '../data/sound-delay.ts';
 import { SOUND_SPATIAL } from '../data/view.ts';
@@ -48,9 +48,6 @@ function groan(): void {
 function crack(): void {
   Snd.crack();
 }
-export function crackAt(x: number, z: number): void {
-  sndAt(x, z, crack);
-}
 function twang(): void {
   Snd.twang(vol);
 }
@@ -63,22 +60,67 @@ function thump(): void {
 function crash(): void {
   Snd.crash();
 }
-function tickClock(): void {
-  Snd.tickClock();
-}
-export function clockAt(x: number, z: number): void {
-  sndAt(x, z, tickClock);
-}
 function bell(): void {
   Snd.slam(true);
-}
-export function bellAt(x: number, z: number): void {
-  sndAt(x, z, bell);
 }
 function slam(): void {
   Snd.slam();
 }
+function slash(): void {
+  Snd.slash(vol);
+}
+function hit(): void {
+  Snd.hit(false);
+}
+function crit(): void {
+  Snd.hit(true);
+}
+function splat(): void {
+  Snd.splat(false);
+}
+function splatFire(): void {
+  Snd.splat(true);
+}
+function boom(): void {
+  Snd.boom(vol);
+}
+function frost(): void {
+  Snd.frost(false);
+}
+function frostHeavy(): void {
+  Snd.frost(true);
+}
+function zap(): void {
+  Snd.zap();
+}
+function heal(): void {
+  Snd.heal();
+}
+function build(): void {
+  Snd.build(false);
+}
+function upgrade(): void {
+  Snd.build(true);
+}
+function coin(): void {
+  Snd.coin();
+}
+function loot(): void {
+  Snd.loot(vol);
+}
+const CAST_FN: Record<CastKind, () => void> = {
+  fire: () => Snd.cast('fire'),
+  dark: () => Snd.cast('dark'),
+  wind: () => Snd.cast('wind'),
+  arcane: () => Snd.cast('arcane'),
+};
 
+export function crackAt(x: number, z: number): void {
+  sndAt(x, z, crack);
+}
+export function bellAt(x: number, z: number): void {
+  sndAt(x, z, bell);
+}
 export function groanAt(x: number, z: number): void {
   sndAt(x, z, groan);
 }
@@ -91,15 +133,45 @@ export function twangAt(x: number, z: number, scale: number): void {
 export function stepAt(x: number, z: number, s: Surface, v: number): void {
   sndAt(x, z, step, v, s);
 }
-
 export function thumpAt(x: number, z: number, v: number): void {
   sndAt(x, z, thump, v);
 }
-
 export function crashAt(x: number, z: number): void {
   sndAt(x, z, crash);
 }
-
 export function slamAt(x: number, z: number): void {
   sndAt(x, z, slam);
+}
+export function slashAt(x: number, z: number, v = 1): void {
+  sndAt(x, z, slash, v);
+}
+export function hitAt(x: number, z: number, isCrit = false): void {
+  sndAt(x, z, isCrit ? crit : hit);
+}
+export function ruptureAt(x: number, z: number, fire = false): void {
+  sndAt(x, z, fire ? splatFire : splat);
+}
+export function boomAt(x: number, z: number, v = 1): void {
+  sndAt(x, z, boom, v);
+}
+export function frostAt(x: number, z: number, heavy = false): void {
+  sndAt(x, z, heavy ? frostHeavy : frost);
+}
+export function zapAt(x: number, z: number): void {
+  sndAt(x, z, zap);
+}
+export function healAt(x: number, z: number): void {
+  sndAt(x, z, heal);
+}
+export function castAt(x: number, z: number, kind: CastKind): void {
+  sndAt(x, z, CAST_FN[kind]);
+}
+export function buildAt(x: number, z: number, isUpgrade = false): void {
+  sndAt(x, z, isUpgrade ? upgrade : build);
+}
+export function coinAt(x: number, z: number): void {
+  sndAt(x, z, coin);
+}
+export function lootAt(x: number, z: number, tier: number): void {
+  sndAt(x, z, loot, tier);
 }

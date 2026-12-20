@@ -1,10 +1,26 @@
 // Plays an effect recipe (data/event-fx.ts) at a point: particles, flash, shock ring, sound, camera shake. View only.
 
 import { Snd } from '../audio/sound.ts';
-import { bellAt, crashAt, slamAt, thumpAt } from '../audio/sound-at.ts';
+import {
+  bellAt,
+  boomAt,
+  buildAt,
+  castAt,
+  coinAt,
+  crashAt,
+  frostAt,
+  healAt,
+  hitAt,
+  lootAt,
+  ruptureAt,
+  slamAt,
+  slashAt,
+  thumpAt,
+  zapAt,
+} from '../audio/sound-at.ts';
 import { stampCrater } from '../boss/crater-view.ts';
 import { craterRadius } from '../data/crater.ts';
-import { type FxRecipe, PRESENT } from '../data/event-fx.ts';
+import { type FxRecipe, type FxSound, PRESENT } from '../data/event-fx.ts';
 import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { groundY } from '../world/heights.ts';
@@ -14,13 +30,43 @@ import { fxBlood, fxDust, fxEmbers, fxSparks } from './particles.ts';
 /** Handler of one sim event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 export type OnEvent = (x: number, y: number, z: number, v: number, id: number) => void;
 
-/** Thump, crash and slam come from the point; roar and horn are heard map-wide (the boss, the waves). */
+const SOUND_AT: Record<FxSound, (x: number, z: number) => void> = {
+  crash: crashAt,
+  slam: slamAt,
+  bell: bellAt,
+  roar: () => Snd.roar(),
+  horn: () => Snd.horn(),
+  boom: (x, z) => boomAt(x, z),
+  frost: (x, z) => frostAt(x, z, false),
+  frostHeavy: (x, z) => frostAt(x, z, true),
+  zap: zapAt,
+  heal: healAt,
+  slash: (x, z) => slashAt(x, z),
+  hit: (x, z) => hitAt(x, z, false),
+  crit: (x, z) => hitAt(x, z, true),
+  splat: (x, z) => ruptureAt(x, z, false),
+  splatFire: (x, z) => ruptureAt(x, z, true),
+  castFire: (x, z) => castAt(x, z, 'fire'),
+  castDark: (x, z) => castAt(x, z, 'dark'),
+  castWind: (x, z) => castAt(x, z, 'wind'),
+  castArcane: (x, z) => castAt(x, z, 'arcane'),
+  build: (x, z) => buildAt(x, z, false),
+  upgrade: (x, z) => buildAt(x, z, true),
+  coin: coinAt,
+  loot0: (x, z) => lootAt(x, z, 0),
+  loot1: (x, z) => lootAt(x, z, 1),
+  loot2: (x, z) => lootAt(x, z, 2),
+  loot3: (x, z) => lootAt(x, z, 3),
+  loot4: (x, z) => lootAt(x, z, 4),
+  level: () => Snd.fanfare('level'),
+  capture: () => Snd.fanfare('capture'),
+  alert: () => Snd.alert(),
+};
+
+/** Spatial sounds play from the event point; map-wide alerts, horns, roars and fanfares play on the FX bus. */
 function playSounds({ thump, sound }: FxRecipe, x: number, z: number): void {
   if (thump) thumpAt(x, z, thump);
-  if (sound === 'crash') crashAt(x, z);
-  else if (sound === 'bell') bellAt(x, z);
-  else if (sound === 'slam') slamAt(x, z);
-  else if (sound) Snd[sound]();
+  if (sound) SOUND_AT[sound](x, z);
 }
 
 /** Particles of a recipe; `y` is the absolute height. */

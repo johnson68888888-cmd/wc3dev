@@ -43,7 +43,7 @@ export function lowpass(r: Rig, f: number, q = 0.7): BiquadFilterNode {
 export function play(
   srcs: readonly AudioScheduledSourceNode[],
   chain: AudioNode,
-  g: GainNode,
+  g: AudioNode,
   t: number,
   end: number,
 ): void {

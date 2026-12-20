@@ -177,13 +177,13 @@ export const LAYER_RULE = {
 
 /** Effects of the map events (fx/present-map.ts). */
 export const MAP_FX = {
-  siteTaken: { sparks: [1.4, 26, 4], shock: [3, true], flash: [1.6, 30], thump: 0.25 },
-  siteLost: { dust: [14, 1.4, 0.8], shock: [2.5, false], thump: 0.3 },
+  siteTaken: { sparks: [1.4, 26, 4], shock: [3, true], flash: [1.6, 30], sound: 'capture' },
+  siteLost: { dust: [14, 1.4, 0.8], shock: [2.5, false], sound: 'alert' },
   /** at the struck zombie */
   siteShot: { sparks: [1, 10, 4], flash: [1, 18] },
   rockfall: { debris: [26, 6, 0.5], dust: [30, 2.5, 1.3, 1.5], crack: 5, sound: 'crash', shake: 0.6, seenR: 10 },
-  cacheOpen: { sparks: [1, 40, 5], flash: [1.4, 40], shock: [2, true], thump: 0.2 },
-  zoneSwitch: { dust: [24, 2, 1.2, 1.6], thump: 0.15 },
+  cacheOpen: { sparks: [1, 40, 5], flash: [1.4, 40], shock: [2, true], sound: 'coin' },
+  zoneSwitch: { dust: [24, 2, 1.2, 1.6], sound: 'castWind' },
   sky: { sound: 'horn', shake: 0.15 },
 } as const satisfies Record<string, FxRecipe>;
 /** Toast when a zone switches on / off, by kind. */

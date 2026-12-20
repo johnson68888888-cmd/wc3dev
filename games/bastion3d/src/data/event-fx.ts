@@ -1,5 +1,38 @@
 // Event presentation numbers: one effect recipe per sim event (present.ts plays them), the picks between them, timing.
 
+/** Sound cue id triggered by an effect recipe (dispatched in fx/fx-play.ts). */
+export type FxSound =
+  | 'crash'
+  | 'slam'
+  | 'bell'
+  | 'roar'
+  | 'horn'
+  | 'boom'
+  | 'frost'
+  | 'frostHeavy'
+  | 'zap'
+  | 'heal'
+  | 'slash'
+  | 'hit'
+  | 'crit'
+  | 'splat'
+  | 'splatFire'
+  | 'castFire'
+  | 'castDark'
+  | 'castWind'
+  | 'castArcane'
+  | 'build'
+  | 'upgrade'
+  | 'coin'
+  | 'loot0'
+  | 'loot1'
+  | 'loot2'
+  | 'loot3'
+  | 'loot4'
+  | 'level'
+  | 'capture'
+  | 'alert';
+
 /** One effect bundle at an event's point. Heights (blood / sparks / flash y) are m above the height it is played at;
  *  the shock ring size is multiplied by the size it is played with. Every part is optional. */
 export interface FxRecipe {
@@ -15,7 +48,7 @@ export interface FxRecipe {
   /** a lasting crater this many m in radius (× the size it is played with) stays on the ground */
   crater?: number;
   thump?: number;
-  sound?: 'crash' | 'slam' | 'bell' | 'roar' | 'horn';
+  sound?: FxSound;
   /** camera shake amplitude; only when the point is within `seenR` m of the view, if given */
   shake?: number;
   seenR?: number;
@@ -28,13 +61,13 @@ export const EVENT_FX = {
   zombieDie: { blood: [1, 10, 2.2], dust: [3, 0.7, 0.5] },
   fatDie: { blood: [1, 26, 3.5], dust: [10, 1.5, 0.8], thump: 0.5 },
   soldierHit: { blood: [1.2, 3, 1.5] },
-  soldierRise: { blood: [0.5, 12, 2] },
+  soldierRise: { blood: [0.5, 12, 2], sound: 'castDark' },
   requiem: { flash: [1, 22], sparks: [0.4, 12, 4], dust: [10, 3, 0.5], sound: 'bell', shake: 0.155, seenR: 10 },
   lament: { thump: 0.45, sparks: [0.6, 4, 2.4] },
   sniperShot: { sparks: [0, 6, 3.2], flash: [0, 8] },
-  splash: { dust: [10, 2.5, 0.7], sparks: [0.5, 12, 5], flash: [1, 25], thump: 0.35 },
-  placed: { dust: [14, 1.2, 0.9] },
-  wallPlaced: { dust: [3, 1.2, 0.5] },
+  splash: { dust: [10, 2.5, 0.7], sparks: [0.5, 12, 5], flash: [1, 25], sound: 'boom' },
+  placed: { dust: [14, 1.2, 0.9], sound: 'build' },
+  wallPlaced: { dust: [3, 1.2, 0.5], sound: 'build' },
   bldHitDust: { dust: [2, 1, 0.5] },
   wallChip: { debris: [3, 2.3, 0.085], dust: [2, 0.68, 0.23] },
   bldHitHard: { debris: [2, 3, 0.1], thump: 0.25 },
@@ -60,9 +93,9 @@ export const EVENT_FX = {
   },
   demolished: { dust: [14, 1.5, 0.9], sound: 'crash' },
   wallUpgraded: { dust: [3, 0.8, 0.45] },
-  upgraded: { dust: [16, 1.4, 0.9], sparks: [0, 24, 5], thump: 0.35 },
-  wallsUpgraded: { thump: 0.25 },
-  repairsStarted: { thump: 0.2 },
+  upgraded: { dust: [16, 1.4, 0.9], sparks: [0, 24, 5], sound: 'upgrade' },
+  wallsUpgraded: { sound: 'upgrade' },
+  repairsStarted: { sound: 'build' },
   waveStart: { sound: 'horn', shake: 0.15 },
   bossImpact: {
     crack: 1,
@@ -75,25 +108,26 @@ export const EVENT_FX = {
     shake: 0.7,
   },
   bossRoar: { sound: 'roar', shake: 0.4 },
-  heroLevel: { sparks: [1.2, 30, 5], flash: [1.5, 30], shock: [2.5, true], thump: 0.2 },
-  /** a bolt lands: seen from afar, the thunder carries */
+  heroLevel: { sparks: [1.2, 30, 5], flash: [1.5, 30], shock: [2.5, true] },
+  /** a bolt lands: electric crack at impact while distant thunder rolls in */
   lightning: {
     flash: [3, 120],
     sparks: [0.5, 30, 6],
     embers: [8, 0.8],
-    sound: 'crash',
+    thump: 0.5,
+    sound: 'zap',
     shake: 0.3,
     seenR: 12,
   },
-  promoted: { sparks: [0.6, 14, 3], flash: [1.2, 25], thump: 0.08 },
-  heroFell: { blood: [0.8, 14, 2], dust: [8, 1, 0.6] },
+  promoted: { sparks: [0.6, 14, 3], flash: [1.2, 25] },
+  heroFell: { blood: [0.8, 14, 2], dust: [8, 1, 0.6], sound: 'slam' },
   heroHeal: { sparks: [1, 14, 2], flash: [1, 10] },
-  itemTrade: { thump: 0.12 },
-  lootPick: { sparks: [0.6, 8, 2], thump: 0.1 },
+  itemTrade: { sound: 'coin' },
+  lootPick: { sparks: [0.6, 8, 2] },
   /** played at `pierceDots` points along the arrow's line */
   pierceTrail: { sparks: [1.2, 4, 2.5] },
-  pierceCast: { flash: [1.4, 20], thump: 0.2 },
-  flareCast: { flash: [3, 35], sparks: [3, 30, 4], thump: 0.3, shake: 0.15, seenR: 4 },
+  pierceCast: { flash: [1.4, 20], sound: 'castArcane' },
+  flareCast: { flash: [3, 35], sparks: [3, 30, 4], sound: 'castFire', shake: 0.15, seenR: 4 },
   flareBurn: { sparks: [0.2, 6, 2.5], dust: [2, 0.6, 0.6] },
   dawnCast: {
     flash: [2, 70],
@@ -103,23 +137,22 @@ export const EVENT_FX = {
     shake: 0.4,
   },
   heroLearn: { sparks: [1.4, 16, 3], flash: [1.6, 12] },
-  ccFall: { shock: [14, true], flash: [3, 80], shake: 1 },
-  campCleared: { sparks: [1.4, 30, 5], shock: [3, true], flash: [1.5, 25], thump: 0.3 },
-  championDie: { dust: [12, 1.8, 0.9], shock: [3.5, false], thump: 0.5, shake: 0.2, seenR: 6 },
+  ccFall: { shock: [14, true], flash: [3, 80], sound: 'crash', shake: 1 },
+  campCleared: { sparks: [1.4, 30, 5], shock: [3, true], flash: [1.5, 25], sound: 'capture' },
+  championDie: { dust: [12, 1.8, 0.9], shock: [3.5, false], thump: 0.45, sound: 'capture', shake: 0.2, seenR: 6 },
   champion: { sound: 'roar', shake: 0.2 },
   /** chain lightning: at each zombie it reaches; `chainArc` at `chainDots` points along each jump */
-  chainHit: { sparks: [0, 12, 4], flash: [0.3, 18], thump: 0.08 },
+  chainHit: { sparks: [0, 12, 4], flash: [0.3, 18], sound: 'zap' },
   chainArc: { sparks: [0, 2, 1.2] },
-  forge: { sparks: [0.8, 14, 3], thump: 0.15 },
-  forgeUp: { sparks: [1, 30, 5], flash: [1.2, 25], thump: 0.25 },
+  forge: { sparks: [0.8, 14, 3] },
+  forgeUp: { sparks: [1, 30, 5], flash: [1.2, 25] },
   /** a forge upgrade reaching UPGRADE.tiers[1..3] (+4, +7, +10): ever bigger */
-  forgeUp2: { sparks: [1, 50, 6], shock: [1.2, false], flash: [1.4, 40], thump: 0.35 },
-  forgeUp3: { sparks: [1.2, 80, 7], shock: [1.8, true], flash: [1.6, 60], thump: 0.45, shake: 0.12, seenR: 8 },
+  forgeUp2: { sparks: [1, 50, 6], shock: [1.2, false], flash: [1.4, 40], sound: 'upgrade' },
+  forgeUp3: { sparks: [1.2, 80, 7], shock: [1.8, true], flash: [1.6, 60], sound: 'upgrade', shake: 0.12, seenR: 8 },
   forgeUp4: {
     sparks: [1.4, 140, 9],
     shock: [3, true],
     flash: [2, 110],
-    thump: 0.6,
     sound: 'horn',
     shake: 0.3,
     seenR: 8,
@@ -128,14 +161,14 @@ export const EVENT_FX = {
   stompCast: {
     dust: [24, 2.5, 1, 1.2],
     debris: [6, 4, 0.12],
-    thump: 0.45,
+    sound: 'slam',
     shake: 0.25,
     seenR: 6,
   },
-  bulwarkCast: { flash: [1.2, 30], sparks: [1.2, 18, 3], thump: 0.3 },
+  bulwarkCast: { flash: [1.2, 30], sparks: [1.2, 18, 3], sound: 'castArcane' },
   unbowedCast: { flash: [2, 45], sparks: [2.2, 36, 4], sound: 'horn', shake: 0.15, seenR: 6 },
-  windwalkCast: { dust: [14, 2.2, 0.7], sparks: [1, 16, 4], flash: [1.2, 22], thump: 0.18 },
-  dashCast: { sparks: [1.1, 24, 5], flash: [1.3, 32], thump: 0.25, shake: 0.12, seenR: 6 },
+  windwalkCast: { dust: [14, 2.2, 0.7], sparks: [1, 16, 4], flash: [1.2, 22], sound: 'castWind' },
+  dashCast: { sparks: [1.1, 24, 5], flash: [1.3, 32], sound: 'castWind', shake: 0.12, seenR: 6 },
   bladestormCast: {
     flash: [1.8, 55],
     sparks: [1.4, 48, 8],
@@ -144,30 +177,37 @@ export const EVENT_FX = {
     shake: 0.25,
     seenR: 8,
   },
-  frostnovaCast: { thump: 0.35 },
-  raiseghoulCast: { dust: [18, 2.2, 0.9, 1.1], thump: 0.3 },
+  frostnovaCast: { sound: 'frostHeavy' },
+  raiseghoulCast: { dust: [18, 2.2, 0.9, 1.1], sound: 'castDark' },
   frostwyrmCast: {
     dust: [18, 3.2, 1.2, 1.4],
     sound: 'roar',
     shake: 0.32,
     seenR: 10,
   },
-  cleaveHit: { sparks: [0.8, 8, 3], dust: [4, 1, 0.5] },
+  cleaveHit: { sparks: [0.8, 8, 3], dust: [4, 1, 0.5], sound: 'slash' },
   treeFell: { dust: [5, 0.8, 0.5] },
-  treeLand: { dust: [8, 1.4, 0.7], thump: 0.2, shake: 0.05, seenR: 4 },
+  treeLand: { dust: [8, 1.4, 0.7], thump: 0.25, shake: 0.05, seenR: 4 },
   /** a bloater bursts: shock ring × the burst radius; a burning one also throws flame */
-  bloatBurst: { blood: [0.8, 30, 3.5], dust: [14, 2, 1, 1.4], shock: [1, false], thump: 0.35, shake: 0.08, seenR: 6 },
+  bloatBurst: {
+    blood: [0.8, 30, 3.5],
+    dust: [14, 2, 1, 1.4],
+    shock: [1, false],
+    sound: 'splat',
+    shake: 0.08,
+    seenR: 6,
+  },
   bloatBurstBurning: {
     blood: [0.8, 30, 3.5],
     dust: [14, 2, 1, 1.4],
     shock: [1, true],
     flash: [1, 40],
     embers: [10, 0.4],
-    thump: 0.35,
+    sound: 'splatFire',
     shake: 0.08,
     seenR: 6,
   },
-  corpseBurst: { blood: [0.6, 22, 4], dust: [6, 1.8, 0.7], shock: [1, true], flash: [0.6, 20], thump: 0.3 },
+  corpseBurst: { blood: [0.6, 22, 4], dust: [6, 1.8, 0.7], shock: [1, true], flash: [0.6, 20], sound: 'splatFire' },
 } as const satisfies Record<string, FxRecipe>;
 
 /** Picks between recipes: a woken zombie groans with odds `groan`; hits over `hardHit` damage use the hard recipe; a
@@ -186,13 +226,13 @@ export const EVENT_PICK = {
   chainDots: 5,
 } as const;
 
-/** Gear falls, by quality (data/quality.ts order): ever louder from white to orange. */
+/** Gear falls, by quality (data/quality.ts order): visual-only bursts from common to legendary (silent by design). */
 export const LOOT_FX = [
-  { thump: 0.06 },
-  { thump: 0.08, sparks: [0.3, 6, 1.5] },
-  { thump: 0.1, sparks: [0.5, 14, 2.5], flash: [1, 12] },
-  { sound: 'bell', thump: 0.25, sparks: [0.8, 26, 4], flash: [1.5, 30], shock: [1.4, true] },
-  { sparks: [1, 60, 7], flash: [2, 80], shock: [2.4, true], sound: 'horn', shake: 0.25 },
+  {},
+  { sparks: [0.3, 6, 1.5] },
+  { sparks: [0.5, 14, 2.5], flash: [1, 12] },
+  { sparks: [0.8, 26, 4], flash: [1.5, 30], shock: [1.4, true] },
+  { sparks: [1, 60, 7], flash: [2, 80], shock: [2.4, true], shake: 0.25 },
 ] as const satisfies readonly FxRecipe[];
 /** Drops of quality `from` (data/quality.ts) and better, and set pieces, get a banner across the screen and a flash in
  *  their colour; the flash is skipped within `flashGap` s of the last one (busy nights). */

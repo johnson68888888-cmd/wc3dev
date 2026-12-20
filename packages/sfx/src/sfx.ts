@@ -1,22 +1,19 @@
-// Synthesized sound effects (Web Audio): one-shots, music, ambience and weather / fire beds. Off at start.
-import { ACK_GAP, type AckKind, type AckVoice, playAck } from './ack.ts';
+// Synthesized sound effects (Web Audio): layered baked SFX banks, music, ambience and weather / fire beds.
+import { ACK_GAP, type AckKind, type AckVoice, cachedAckSpec, chokeVoice, type LiveVoice } from './ack.ts';
 import type { AmbienceKind } from './ambience.ts';
+import { type BakeSpec, type SfxAtlas, SfxBank } from './bank.ts';
 import { FireBed } from './fire-bed.ts';
-import { playGroan } from './groan.ts';
-import { playHorn } from './horn.ts';
-import { type ImpactKit, playCrack, playCrash, playEscapement, playSlam } from './impact.ts';
+import { CUES, type Cue, type CueKey, castCue, fanfareCue, lootCue, stepCue } from './fx-cue.ts';
+import type { CastKind } from './fx-magic.ts';
+import type { FanfareKind } from './fx-ui.ts';
 import type { MusicMood } from './music-score.ts';
 import { playThunder, WeatherBed } from './rain.ts';
-import { playRoar } from './roar.ts';
+import { buildMixerRig } from './rig.ts';
 import { MASTER, MIN_SPOT_GAIN, NOISE_SEC, type Surface, type Tier, type WeatherKind } from './sfx-data.ts';
 import { Soundtrack } from './soundtrack.ts';
 import { type Bucket, quantize, type Spot, SpotBuses } from './spatial.ts';
-import { playStep, stepSources } from './step.ts';
 import { Voices } from './voices.ts';
 import { startWind } from './wind.ts';
-
-/** Envelope: attack seconds, peak gain, decay seconds. */
-type Env = readonly [a: number, peak: number, dec: number];
 
 /** Mixer buses: everything, the effects, the ambient wind bed (and birds / crickets), the music. */
 export type SfxBus = 'master' | 'fx' | 'ambient' | 'music';
@@ -27,6 +24,8 @@ export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private readonly bus: Partial<Record<Exclude<SfxBus, 'master'>, GainNode>> = {};
+  private fxWet: GainNode | null = null;
+  private musicDuck: GainNode | null = null;
   /** Volume of each bus, 0–1; kept while muted and applied when the audio context starts. */
   readonly volume: Record<SfxBus, number> = { master: 1, fx: 1, ambient: 1, music: 1 };
   private track: Soundtrack | null = null;
@@ -37,15 +36,40 @@ export class Sfx {
   private buf: AudioBuffer | null = null;
   private readonly last = new Map<string, number>();
   private readonly vox = new Voices();
-  /** Bucket of the sound `at()` is playing, and the persistent gain + panner of each bucket. */
+  private readonly bank = new SfxBank();
+  private readonly ackSpecs = new Map<string, BakeSpec>();
+  private ackLive: LiveVoice | null = null;
   private spot: Bucket | null = null;
   private readonly buses = new SpotBuses();
+
   /** One-shot sources currently alive (never above the voice cap). */
   get voices(): number {
     return this.vox.live;
   }
-  /** Sound button: starts the audio context on first use (needs a user gesture); muted, it is suspended, so the
-   *  wind bed does not keep the audio thread busy. */
+  /** True once an attached studio audio atlas has finished decoding into the sample bank. */
+  get atlasReady(): boolean {
+    return this.bank.ready;
+  }
+  /** Attaches a compressed audio atlas URL; fetched immediately and decoded when AudioContext starts. */
+  setAtlas(url: string, slices: SfxAtlas): void {
+    this.bank.setAtlasUrl(url, slices);
+    if (this.ctx) void this.attachAtlas(this.ctx);
+  }
+  /** Attaches inline encoded audio atlas bytes (for standalone offline audition pages). */
+  setAtlasData(bytes: ArrayBuffer, slices: SfxAtlas): Promise<boolean> {
+    this.bank.setAtlasBytes(bytes, slices);
+    return this.ctx ? this.attachAtlas(this.ctx) : Promise.resolve(false);
+  }
+  private attachAtlas(c: AudioContext): Promise<boolean> {
+    return this.bank.attach(c).then((ok) => {
+      if (!ok) return false;
+      if (this.fxWet) this.fxWet.gain.value = 0;
+      this.track?.refresh();
+      return true;
+    });
+  }
+
+  /** Sound button: starts the audio context on first use (needs a user gesture); muted, it is suspended. */
   toggle(): void {
     const c = this.ctx ?? this.init();
     this.on = !this.on;
@@ -53,55 +77,58 @@ export class Sfx {
     this.track?.run(this.on);
     void (this.on ? c.resume() : c.suspend());
   }
+
   /** Music mood and ambience (view state only); kept while muted and applied when sound starts. */
   setMood(music: MusicMood, ambience: AmbienceKind): void {
     if (music === this.mood[0] && ambience === this.mood[1]) return;
     this.mood = [music, ambience];
     this.track?.set(music, ambience);
   }
-  /** Weather sound (view state only): rain hiss or snow wind on the ambient bus; kept while muted. */
+
+  /** Weather sound (view state only): rain or snow wind on the ambient bus; kept while muted. */
   setWeather(kind: WeatherKind): void {
     if (kind === this.weather) return;
     this.weather = kind;
     this.bed?.set(kind);
   }
+
   /** Fire crackle level 0..1 (view state only; 0: silent) on the ambient bus; kept while muted. */
   setFire(level: number): void {
     this.fireBed.set(level);
   }
+
   /** Sets one bus's volume (clamped to 0–1); works before sound is on. */
   setVolume(bus: SfxBus, v: number): void {
     this.volume[bus] = Math.min(1, Math.max(0, v));
     if (bus === 'master') this.applyMaster();
     else if (this.bus[bus]) this.bus[bus].gain.value = this.volume[bus];
   }
+
   private applyMaster(): void {
     if (this.master) this.master.gain.value = this.on ? MASTER * this.volume.master : 0;
   }
+
   private init(): AudioContext {
     const c = new AudioContext();
     this.ctx = c;
-    this.master = c.createGain();
-    this.master.gain.value = MASTER * this.volume.master;
-    this.master.connect(c.createDynamicsCompressor()).connect(c.destination);
-    for (const k of ['fx', 'ambient', 'music'] as const) {
-      const g = c.createGain();
-      g.gain.value = this.volume[k];
-      g.connect(this.master);
-      this.bus[k] = g;
-    }
-    this.buf = c.createBuffer(1, c.sampleRate * NOISE_SEC, c.sampleRate);
-    const d = this.buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    startWind(c, this.buf, this.bus.ambient as GainNode);
-    this.track = new Soundtrack(c, this.bus.music as GainNode, this.bus.ambient as GainNode, this.buf);
+    const rig = buildMixerRig(c, this.volume);
+    this.master = rig.master;
+    Object.assign(this.bus, rig.bus);
+    this.fxWet = rig.fxWet;
+    this.musicDuck = rig.musicDuck;
+    this.buf = rig.noise;
+    startWind(c, this.buf, rig.bus.ambient);
+    this.track = new Soundtrack(c, this.musicDuck, rig.bus.ambient, this.buf, (m) =>
+      this.bank.pickLoaded(`music:${m}`),
+    );
     this.track.set(...this.mood);
-    this.bed = new WeatherBed(c, this.buf, this.bus.ambient as GainNode);
+    this.bed = new WeatherBed(c, this.buf, rig.bus.ambient);
     this.bed.set(this.weather);
-    this.fireBed.attach(c, this.bus.ambient as GainNode);
+    this.fireBed.attach(c, rig.bus.ambient);
+    void this.attachAtlas(c);
     return c;
   }
-  /** Audio context if sound is on, `key` has not played within `gap` ms and `cost` more sources fit its `tier`. */
+
   private ready(key: string, gap: number, cost: number, tier: Tier): AudioContext | null {
     if (!this.on || !this.ctx) return null;
     const t = performance.now();
@@ -111,8 +138,8 @@ export class Sfx {
     this.last.set(key, t);
     return this.ctx;
   }
-  /** Plays the sounds `play` starts at `spot` (`spatial()`): quieter and panned. Voice cap and rate limits apply as
-   *  usual; sounds too far away to hear are skipped before they count. */
+
+  /** Plays the sounds `play` starts at `spot` (`spatial()`): quieter, distance-filtered and panned. */
   at(spot: Spot, play: () => void): void {
     if (!this.on || !this.ctx || spot.gain < MIN_SPOT_GAIN) return;
     this.spot = quantize(spot);
@@ -122,162 +149,147 @@ export class Sfx {
       this.spot = null;
     }
   }
-  /** The bus every one-shot sound plays into: the effects bus, or the placed sound's own gain + panner. */
+
   private out(): AudioNode {
     const fx = this.bus.fx as GainNode;
     return this.spot && this.ctx ? this.buses.input(this.ctx, fx, this.spot) : fx;
   }
-  private noise(c: AudioContext): AudioBufferSourceNode {
-    const s = c.createBufferSource();
-    s.buffer = this.buf;
-    s.loop = true;
-    return s;
+
+  private duck(depth: number, hold: number): void {
+    if (!this.ctx || !this.musicDuck) return;
+    const t = this.ctx.currentTime;
+    const g = this.musicDuck.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(Math.max(0.05, g.value), t);
+    g.linearRampToValueAtTime(depth, t + 0.035);
+    g.setValueAtTime(depth, t + hold);
+    g.linearRampToValueAtTime(1, t + hold + 0.55);
   }
-  /** Attack `a` seconds up to `peak`, then exponential decay over `dec` seconds. */
-  private env(g: GainNode, t: number, a: number, peak: number, dec: number): void {
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + a);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
-  }
-  /** Counts `src` and starts it at `t` for `dur` seconds; noise starts at a random point of its buffer. */
-  private begin(src: AudioScheduledSourceNode, t: number, dur: number): void {
+
+  private playCue(key: string, cue: Cue, scale = 1, bankKey = key): LiveVoice | null {
+    const c = this.ready(key, cue.gap, 1, cue.tier);
+    if (!c) return null;
+    const buf = this.bank.pick(c, bankKey, cue.spec);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const rate = cue.jitter > 0 ? 1 + (Math.random() * 2 - 1) * cue.jitter : 1;
+    src.playbackRate.value = rate;
+    const g = c.createGain();
+    g.gain.value = Math.max(0.001, cue.vol * scale);
+    src.connect(g).connect(this.out());
+    const t = c.currentTime;
+    const end = t + buf.duration / rate + 0.02;
     this.vox.track(src);
-    if ('buffer' in src) (src as AudioBufferSourceNode).start(t, Math.random() * NOISE_SEC);
+    src.start(t);
+    src.stop(end);
+    if (cue.duck) this.duck(cue.duck[0], cue.duck[1]);
+    return { src, gain: g, end };
+  }
+
+  private cue(k: CueKey, scale = 1): void {
+    this.playCue(k, CUES[k], scale);
+  }
+
+  private begin(src: AudioScheduledSourceNode, t: number, dur: number, loopOffset = true): void {
+    this.vox.track(src);
+    if (loopOffset && 'buffer' in src) (src as AudioBufferSourceNode).start(t, Math.random() * NOISE_SEC);
     else src.start(t);
     src.stop(t + dur);
   }
-  /** Plays `src` from t to t + dur through `via` (if any) and gain `g` into `dest` (default: the fx bus). */
-  private route(
-    src: AudioScheduledSourceNode,
-    g: GainNode,
-    t: number,
-    dur: number,
-    via?: AudioNode,
-    dest: AudioNode = this.out(),
-  ): void {
-    (via ? src.connect(via) : src).connect(g).connect(dest);
-    this.begin(src, t, dur);
-  }
-  /** Low-pass / band-pass at fixed parameters, shared by every sound that asks for it. */
-  private shared(c: AudioContext, type: BiquadFilterType, freq: number, q = 1): BiquadFilterNode {
-    return this.vox.shared(c, this.out(), type, freq, q);
-  }
-  /** `route` with an attack `a` / decay `dec` envelope peaking at `peak`. */
-  private voice(
-    c: AudioContext,
-    src: AudioScheduledSourceNode,
-    t: number,
-    dur: number,
-    env: Env,
-    via?: AudioNode,
-    dest?: AudioNode,
-  ): void {
-    const g = c.createGain();
-    this.env(g, t, ...env);
-    this.route(src, g, t, dur, via, dest);
-  }
-  /** Sine with an attack / decay envelope (and optional pitch drop to `f1`). */
-  private tone(c: AudioContext, t: number, f0: number, f1: number, peak: number, dec: number, dur: number): void {
-    const o = c.createOscillator();
-    o.frequency.setValueAtTime(f0, t);
-    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + 0.35);
-    this.voice(c, o, t, dur, [0.008, peak, dec]);
-  }
-  /** Metal strike and its inharmonic overtones. At milestones the anvil rings out. */
+
   forge(milestone: boolean): void {
-    const c = this.ready(milestone ? 'anvil' : 'hammer', 90, 3, 1);
-    if (!c) return;
-    const t = c.currentTime;
-    const tail = milestone ? 0.84 : 0.14;
-    this.tone(c, t, 256, 128, 0.29, 0.06, 0.12);
-    this.tone(c, t, 1175, 1174, 0.12, tail * 0.58, tail);
-    this.tone(c, t, 2762, 2761, 0.052, tail * 0.4, tail);
+    this.cue(milestone ? 'anvil' : 'hammer');
   }
   thump(v = 1): void {
-    const c = this.ready('thump', 60, 2, 0);
-    if (c) this.thumpAt(c, v);
-  }
-  private thumpAt(c: AudioContext, v: number): void {
-    const t = c.currentTime;
-    this.tone(c, t, 95, 28, 0.9 * v, 0.5, 0.7);
-    this.voice(c, this.noise(c), t, 0.4, [0.005, 0.45 * v, 0.25], undefined, this.shared(c, 'lowpass', 420));
+    this.cue('thump', v);
   }
   crack(): void {
-    const c = this.ready('crack', 76, 5, 0);
-    if (c) playCrack(c, this.impact(c));
+    this.cue('crack');
   }
+  /** Bow release (v < 0.55) or heavy torsion ballista shot (v >= 0.55). */
   twang(v = 0.4): void {
-    const c = this.ready('twang', 45, 1, 0);
-    if (!c) return;
-    const f = this.shared(c, 'bandpass', 1800 + Math.floor(Math.random() * 4) * 200, 6);
-    this.voice(c, this.noise(c), c.currentTime, 0.2, [0.003, 0.25 * v, 0.12], undefined, f);
+    this.cue(v >= 0.55 ? 'ballista' : 'twang', Math.min(1.2, 0.75 + v * 0.5));
   }
-  private impact(c: AudioContext): ImpactKit {
-    return { thump: (v) => this.thumpAt(c, v), noise: () => this.noise(c), voice: (...a) => this.voice(c, ...a) };
+  slash(v = 1): void {
+    this.cue('slash', v);
+  }
+  hit(crit = false): void {
+    this.cue(crit ? 'crit' : 'hit');
+  }
+  splat(fire = false): void {
+    this.cue(fire ? 'splatFire' : 'splat');
+  }
+  boom(v = 1): void {
+    this.cue('boom', v);
+  }
+  frost(heavy = false): void {
+    this.cue(heavy ? 'frostHeavy' : 'frost');
+  }
+  zap(): void {
+    this.cue('zap');
+  }
+  heal(): void {
+    this.cue('heal');
+  }
+  cast(kind: CastKind): void {
+    this.playCue(`cast:${kind}`, castCue(kind));
+  }
+  build(upgrade = false): void {
+    this.cue(upgrade ? 'upgrade' : 'build');
+  }
+  coin(): void {
+    this.cue('coin');
+  }
+  loot(tier: number): void {
+    this.playCue(...lootCue(tier));
+  }
+  fanfare(kind: FanfareKind): void {
+    this.playCue(`fanfare:${kind}`, fanfareCue(kind));
   }
   crash(): void {
-    const c = this.ready('crash', 150, 3, 2);
-    if (c) playCrash(c, this.impact(c));
+    this.cue('crash');
   }
   tickClock(): void {
-    const c = this.ready('clock', 84, 2, 1);
-    if (c) playEscapement(c, this.impact(c));
+    this.cue('clock');
   }
   slam(bell = false): void {
-    const c = this.ready(bell ? 'bell' : 'slam', 200, bell ? 10 : 4, 2);
-    if (c) playSlam(c, this.impact(c), bell);
+    this.cue(bell ? 'bell' : 'slam');
   }
   groan(): void {
-    const c = this.ready('groan', 900, 1, 0);
-    if (c)
-      playGroan(c, this.shared(c, 'bandpass', 500 + Math.floor(Math.random() * 4) * 100, 3), (...a) =>
-        this.voice(c, ...a),
-      );
+    this.cue('groan');
   }
-  /** Unit acknowledgement on select / order; one per `ACK_GAP` ms per unit kind `key`, on the fx bus. */
+  /** Unit acknowledgement on select / order; mono-chokes any active voice so dialogue never clashes. */
   ack(key: string, voice: AckVoice, kind: AckKind): void {
-    const c = this.ready(`ack:${key}`, ACK_GAP, voice.blips, 0);
-    if (c) playAck(c, this.shared(c, 'lowpass', voice.cut), c.currentTime, voice, kind, this.vox.track);
+    const bankKey = `ack:${key}:${kind}`;
+    const spec = cachedAckSpec(this.ackSpecs, bankKey, voice, kind);
+    const prev = this.ackLive;
+    const live = this.playCue(`ack:${key}`, { spec, gap: ACK_GAP, tier: 1, vol: 0.94, jitter: 0 }, 1, bankKey);
+    if (!live || !this.ctx) return;
+    chokeVoice(prev, this.ctx.currentTime);
+    this.ackLive = live;
   }
   horn(): void {
-    const c = this.ready('horn', 2000, 3, 2);
-    if (c) playHorn(c, this.shared(c, 'lowpass', 900), c.currentTime, this.vox.track);
+    this.cue('horn');
   }
-  /** Under-attack alert: two short rising pings. */
   alert(): void {
-    const c = this.ready('alert', 400, 2, 1);
-    if (!c) return;
-    const t = c.currentTime;
-    this.tone(c, t, 660, 660, 0.3, 0.12, 0.2);
-    this.tone(c, t + 0.14, 880, 880, 0.3, 0.18, 0.3);
+    this.cue('alert');
   }
-  /** Refused command: one falling tone. */
   deny(): void {
-    const c = this.ready('deny', 150, 1, 0);
-    if (c) this.tone(c, c.currentTime, 240, 120, 0.3, 0.12, 0.3);
+    this.cue('deny');
   }
   /** Thunder from a strike `dist` m away: starts after the sound's travel time, quieter the farther it is. */
   thunder(dist: number): void {
     const c = this.ready('thunder', 800, 2, 2);
     if (!c) return;
-    playThunder(c, this.out(), dist, this.buf as AudioBuffer, (s, t, d) => this.begin(s, t, d));
+    const sample = this.bank.pickLoaded('thunder');
+    playThunder(c, this.out(), dist, this.buf as AudioBuffer, (s, t, d) => this.begin(s, t, d, !sample), sample);
+    this.duck(0.74, 1.1);
   }
   /** Footfall on `surface` (loudness `v`); tier 0 ambient chatter, one per 30 ms. */
   step(surface: Surface, v = 1): void {
-    const c = this.ready('step', 30, stepSources(surface), 0);
-    if (c)
-      playStep(
-        c,
-        surface,
-        v,
-        () => this.noise(c),
-        (...f) => this.shared(c, ...f),
-        (...a) => this.voice(c, ...a),
-      );
+    this.playCue('step', stepCue(surface), v, `step:${surface}`);
   }
-  /** Boss roar: detuned saws and noise through a tanh distortion and a sweeping low-pass. */
   roar(): void {
-    const c = this.ready('roar', 1500, 5, 2);
-    if (c) playRoar(c, this.out(), c.currentTime, this.noise(c), (s, t, d) => this.begin(s, t, d));
+    this.cue('roar');
   }
 }

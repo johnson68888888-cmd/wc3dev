@@ -1,18 +1,42 @@
-// Fire crackle bed: a looping buffer of sparse filtered noise pops, its gain following the fire level (0..1).
+// Stereo fire crackle bed: seamless roaring hearth flame body + resinous wood-ember pops, following fire level.
+import { rng } from '@wc3dev/core';
+import { fillBrown, fillPink, polish } from './dsp.ts';
 import { FIRE_BED } from './sfx-data.ts';
 
-/** Random pops (noise bursts with a fast exponential decay) over silence, one loop long. */
+/** Seamless stereo fire loop: flickering flame body plus sharp resinous wood pops wrapped across loop boundary. */
 function popBuffer(c: AudioContext): AudioBuffer {
   const rate = c.sampleRate;
-  const buf = c.createBuffer(1, Math.round(rate * FIRE_BED.loop), rate);
-  const d = buf.getChannelData(0);
-  const n = Math.round(FIRE_BED.pops * FIRE_BED.loop);
-  const len = Math.round(rate * FIRE_BED.dec * 5);
-  for (let k = 0; k < n; k++) {
-    const at = Math.floor(Math.random() * d.length);
-    const amp = 0.3 + Math.random() * 0.7;
-    for (let i = 0; i < len && at + i < d.length; i++)
-      d[at + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / (rate * FIRE_BED.dec));
+  const len = Math.max(64, Math.round(rate * FIRE_BED.loop));
+  const buf = c.createBuffer(2, len, rate);
+  const fade = Math.min(Math.floor(len / 4), Math.round(rate * 0.18));
+  const popN = Math.round(FIRE_BED.pops * FIRE_BED.loop);
+  const popLen = Math.max(8, Math.round(rate * FIRE_BED.dec * 4.5));
+  for (let ch = 0; ch < 2; ch++) {
+    const rnd = rng(ch ? 0x5f2d : 0x8e13);
+    const pink = new Float32Array(len + fade);
+    const brown = new Float32Array(len + fade);
+    fillPink(pink, rnd);
+    fillBrown(brown, rnd, 0.988);
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) {
+      const t = i / rate;
+      const flicker = 0.72 + 0.28 * Math.sin(Math.PI * 2 * (3.1 + ch * 0.4) * t);
+      let base = (brown[i] * 0.5 + pink[i] * 0.35) * flicker;
+      if (i < fade) {
+        const u = i / fade;
+        base = base * u + (brown[len + i] * 0.5 + pink[len + i] * 0.35) * flicker * (1 - u);
+      }
+      d[i] = base;
+    }
+    for (let k = 0; k < popN; k++) {
+      const at = Math.floor(rnd() * len);
+      const amp = 0.45 + rnd() * 0.75;
+      const dec = rate * FIRE_BED.dec * (0.45 + rnd() * 0.9);
+      for (let i = 0; i < popLen; i++) {
+        d[(at + i) % len] += (rnd() * 2 - 1) * amp * Math.exp(-i / dec);
+      }
+    }
+    polish(d, rate, 1.15, 0.9);
   }
   return buf;
 }

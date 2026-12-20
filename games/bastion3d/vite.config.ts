@@ -4,5 +4,5 @@ import { gameConfig } from '@wc3dev/devtools/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig(({ mode }) =>
-  gameConfig(import.meta.dirname, mode === 'production' ? /\.(glb|lod)$/ : undefined),
+  gameConfig(import.meta.dirname, mode === 'production' ? /\.(glb|lod|mp3)$/ : undefined),
 );

@@ -25,6 +25,19 @@ vi.mock('../audio/sound.ts', () => ({
     thump: () => calls.push('thump'),
     slam: () => calls.push('slam'),
     crash: () => calls.push('crash'),
+    boom: () => calls.push('boom'),
+    frost: (h: boolean) => calls.push(h ? 'frostHeavy' : 'frost'),
+    zap: () => calls.push('zap'),
+    heal: () => calls.push('heal'),
+    splat: (f: boolean) => calls.push(f ? 'splatFire' : 'splat'),
+    cast: (k: string) => calls.push(`cast:${k}`),
+    hit: (c: boolean) => calls.push(c ? 'crit' : 'hit'),
+    slash: () => calls.push('slash'),
+    coin: () => calls.push('coin'),
+    loot: (t: number) => calls.push(`loot:${t}`),
+    build: (u: boolean) => calls.push(u ? 'upgrade' : 'build'),
+    alert: () => calls.push('alert'),
+    fanfare: (k: string) => calls.push(`fanfare:${k}`),
   },
 }));
 
@@ -60,5 +73,17 @@ describe('play', () => {
     calls.length = 0;
     play(EVENT_FX.zombieDie, 0, 0, 0);
     expect(calls).not.toContain('crater');
+  });
+
+  it('dispatches semantic combat, magic and loot recipe sounds', () => {
+    seen = false;
+    play(EVENT_FX.splash, 0, 0, 0);
+    play(EVENT_FX.frostnovaCast, 0, 0, 0);
+    play(EVENT_FX.chainHit, 0, 0, 0);
+    play(EVENT_FX.pierceCast, 0, 0, 0);
+    // Silenced by design: ordinary non-crit hit and heal play visuals only
+    play(EVENT_FX.zombieHit, 0, 0, 0);
+    play(EVENT_FX.heroHeal, 0, 0, 0);
+    expect(calls).toEqual(['boom', 'frostHeavy', 'zap', 'cast:arcane']);
   });
 });

@@ -9,7 +9,28 @@ vi.mock('../render/camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 } }));
 
 import { G } from '../sim/game-state.ts';
 import { Snd } from './sound.ts';
-import { bellAt, crackAt, crashAt, groanAt, slamAt, stale, stepAt, thumpAt, twangAt } from './sound-at.ts';
+import {
+  bellAt,
+  boomAt,
+  buildAt,
+  castAt,
+  coinAt,
+  crackAt,
+  crashAt,
+  frostAt,
+  groanAt,
+  healAt,
+  hitAt,
+  lootAt,
+  ruptureAt,
+  slamAt,
+  slashAt,
+  stale,
+  stepAt,
+  thumpAt,
+  twangAt,
+  zapAt,
+} from './sound-at.ts';
 
 type Play = () => void;
 const N = 1000;
@@ -100,6 +121,30 @@ describe('sound-at triggers: thump, crash, slam, range', () => {
     expect(at).not.toHaveBeenCalled();
     groanAt(SOUND_DELAY.minDist - 1, 0);
     expect(at).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sound-at semantic triggers', () => {
+  it('combat, magic and loot spatial triggers reuse module-level callbacks without closures', () => {
+    const spies = [
+      [vi.spyOn(Snd, 'slash').mockImplementation(() => {}), () => slashAt(0, 0, 0.8), [0.8]],
+      [vi.spyOn(Snd, 'hit').mockImplementation(() => {}), () => hitAt(0, 0, true), [true]],
+      [vi.spyOn(Snd, 'splat').mockImplementation(() => {}), () => ruptureAt(0, 0, true), [true]],
+      [vi.spyOn(Snd, 'boom').mockImplementation(() => {}), () => boomAt(0, 0, 0.9), [0.9]],
+      [vi.spyOn(Snd, 'frost').mockImplementation(() => {}), () => frostAt(0, 0, true), [true]],
+      [vi.spyOn(Snd, 'zap').mockImplementation(() => {}), () => zapAt(0, 0), []],
+      [vi.spyOn(Snd, 'heal').mockImplementation(() => {}), () => healAt(0, 0), []],
+      [vi.spyOn(Snd, 'cast').mockImplementation(() => {}), () => castAt(0, 0, 'dark'), ['dark']],
+      [vi.spyOn(Snd, 'build').mockImplementation(() => {}), () => buildAt(0, 0, true), [true]],
+      [vi.spyOn(Snd, 'coin').mockImplementation(() => {}), () => coinAt(0, 0), []],
+      [vi.spyOn(Snd, 'loot').mockImplementation(() => {}), () => lootAt(0, 0, 4), [4]],
+    ] as const;
+    for (const [spy, fire, args] of spies) {
+      const plays = capture(() => fire());
+      expect(plays[0]).toBe(plays[N - 1]);
+      expect(spy).toHaveBeenCalledTimes(N);
+      expect(spy.mock.calls[0]).toEqual(args);
+    }
   });
 });
 

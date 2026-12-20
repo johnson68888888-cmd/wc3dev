@@ -58,7 +58,7 @@ describe('Sfx.at', () => {
   };
   const isSource = (n: FakeNode): boolean => n.kind === 'osc' || n.kind === 'source';
 
-  it('routes the sound through its own gain and panner into the fx bus', () => {
+  it('routes far sounds through air-absorption lowpass, gain and panner into the fx bus', () => {
     const { s, c, fx, base } = setup();
     s.at({ pan: -0.5, gain: 0.25 }, () => s.thump());
     const added = c.nodes.slice(base);
@@ -69,8 +69,11 @@ describe('Sfx.at', () => {
     const gains = added.filter((n) => n.out.includes(panners[0]));
     expect(gains.length).toBe(1);
     expect(gains[0].gain.value).toBe(0.25);
-    for (const n of added) if (n.kind !== 'panner' && n !== gains[0]) expect(n.out).not.toContain(fx);
-    expect(added.filter(isSource).length).toBe(2);
+    const air = added.filter((n) => n.kind === 'filter' && n.out.includes(gains[0]));
+    expect(air.length).toBe(1);
+    expect(air[0].type).toBe('lowpass');
+    for (const n of added) if (n.kind !== 'panner') expect(n.out).not.toContain(fx);
+    expect(added.filter(isSource).length).toBe(1);
   });
 
   it('does not leave the placement on: the next plain sound goes straight to the fx bus', () => {

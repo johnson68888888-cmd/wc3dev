@@ -234,7 +234,7 @@ function commitFoundBase(x: number, z: number): boolean {
     refuse(err);
     return false;
   }
-  Snd.thump(PLACE_VIEW.thump);
+  Snd.build(true);
   cancelPlace();
   const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
   if (cc) {
@@ -279,6 +279,6 @@ function placeCommit(): void {
   );
   const { built, why } = commitOutcome(results);
   if (!built && why) refuse(why);
-  else if (built) Snd.thump(PLACE_VIEW.thump);
+  else if (built) Snd.build(false);
   if (endsPlacement(built, !!def.wall && !def.depth, input.held('multi'))) cancelPlace();
 }

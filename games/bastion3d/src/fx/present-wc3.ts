@@ -1,6 +1,7 @@
 // Presentation handlers for WC3 overhaul events: runes, tech, boss phases/spawn/death and kill streaks.
 
 import { Snd } from '../audio/sound.ts';
+import { castAt, frostAt, ruptureAt, slashAt } from '../audio/sound-at.ts';
 import { inHell } from '../boss/hell.ts';
 import { FROSTCROWN } from '../data/artifact.ts';
 import { EVENT_FX } from '../data/event-fx.ts';
@@ -125,10 +126,40 @@ export const WC3_ON: readonly [number, OnEvent][] = [
       if (k) msg(`科技升级：${TECH_DEF[k].name} 达到 ${lv} 级`, 'good');
     },
   ],
-  [E.frostBite, (x, _y, z, r) => fxFrostBite(x, z, r)],
-  [E.wyrmBreath, (x, _y, z, r, crit) => fxWyrmImpact(x, z, r, crit > 0)],
-  [E.ghoulClaw, (x, _y, z) => fxGhoulClaw(x, z)],
-  [E.ghoulBurst, (x, _y, z, r) => fxGhoulBurst(x, z, r)],
+  [
+    E.frostBite,
+    (x, _y, z, r) => {
+      fxFrostBite(x, z, r);
+      frostAt(x, z, false);
+    },
+  ],
+  [
+    E.wyrmBreath,
+    (x, _y, z, r, crit) => {
+      fxWyrmImpact(x, z, r, crit > 0);
+      frostAt(x, z, true);
+    },
+  ],
+  [
+    E.ghoulClaw,
+    (x, _y, z) => {
+      fxGhoulClaw(x, z);
+      slashAt(x, z, 0.7);
+    },
+  ],
+  [
+    E.ghoulBurst,
+    (x, _y, z, r) => {
+      fxGhoulBurst(x, z, r);
+      ruptureAt(x, z, false);
+    },
+  ],
   [E.soulStack, (x, _y, z, n) => fxSoulStack(x, z, n)],
-  [E.summonPoof, (x, _y, z, v) => fxSummonPoof(x, z, v > 0)],
+  [
+    E.summonPoof,
+    (x, _y, z, v) => {
+      fxSummonPoof(x, z, v > 0);
+      castAt(x, z, 'dark');
+    },
+  ],
 ];

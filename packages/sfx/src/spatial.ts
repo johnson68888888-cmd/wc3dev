@@ -32,20 +32,31 @@ export function quantize(spot: Spot): Bucket {
   return { key: `${p}:${g}`, pan: p / PAN_STEPS + 0, gain: (g / GAIN_STEPS) ** 2 }; // + 0: no -0
 }
 
-/** One persistent gain + panner pair per bucket (built on first use), feeding the same `dest` for the whole context. */
+/** One persistent air-filter + gain + panner chain per bucket (built on first use), feeding `dest`. */
 export class SpotBuses {
-  private readonly nodes = new Map<string, GainNode>();
+  private readonly nodes = new Map<string, AudioNode>();
 
-  input(c: AudioContext, dest: AudioNode, b: Bucket): GainNode {
-    let g = this.nodes.get(b.key);
-    if (!g) {
-      g = c.createGain();
+  input(c: AudioContext, dest: AudioNode, b: Bucket): AudioNode {
+    let head = this.nodes.get(b.key);
+    if (!head) {
+      const g = c.createGain();
       g.gain.value = b.gain;
       const pan = c.createStereoPanner();
       pan.pan.value = b.pan;
       g.connect(pan).connect(dest);
-      this.nodes.set(b.key, g);
+      const near = Math.sqrt(b.gain);
+      if (near < 0.75) {
+        const air = c.createBiquadFilter();
+        air.type = 'lowpass';
+        air.frequency.value = Math.round(1400 * 10 ** near);
+        air.Q.value = 0.6;
+        air.connect(g);
+        head = air;
+      } else {
+        head = g;
+      }
+      this.nodes.set(b.key, head);
     }
-    return g;
+    return head;
   }
 }

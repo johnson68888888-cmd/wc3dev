@@ -1,6 +1,9 @@
-// @wc3dev/sfx: synthesized sound effects, music and ambience (Web Audio), no audio files.
+// @wc3dev/sfx: studio audio-atlas + procedural fallback SFX, music and ambience (Web Audio).
 export type { AckKind, AckVoice } from './ack.ts';
 export type { AmbienceKind } from './ambience.ts';
+export type { AtlasSlice, SfxAtlas } from './bank.ts';
+export type { CastKind } from './fx-magic.ts';
+export type { FanfareKind } from './fx-ui.ts';
 export type { MusicMood } from './music-score.ts';
 export { Sfx, type SfxBus } from './sfx.ts';
 export type { Surface, WeatherKind } from './sfx-data.ts';

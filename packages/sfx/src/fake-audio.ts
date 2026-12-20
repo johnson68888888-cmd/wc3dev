@@ -2,8 +2,11 @@
 
 /** Records automation calls; exponential ramps to 0 or below throw, as in browsers. */
 class FakeParam {
-  value = 0;
+  value: number;
   readonly calls: [string, number, number][] = [];
+  constructor(initial = 0) {
+    this.value = initial;
+  }
   setValueAtTime(v: number, t: number): void {
     this.calls.push(['set', v, t]);
   }
@@ -20,12 +23,18 @@ class FakeParam {
 }
 export class FakeNode {
   readonly out: unknown[] = [];
-  readonly gain = new FakeParam();
-  readonly frequency = new FakeParam();
-  readonly Q = new FakeParam();
-  readonly detune = new FakeParam();
-  readonly delayTime = new FakeParam();
-  readonly pan = new FakeParam();
+  readonly gain = new FakeParam(1);
+  readonly frequency = new FakeParam(0);
+  readonly Q = new FakeParam(1);
+  readonly detune = new FakeParam(0);
+  readonly delayTime = new FakeParam(0);
+  readonly pan = new FakeParam(0);
+  readonly playbackRate = new FakeParam(1);
+  readonly threshold = new FakeParam(-24);
+  readonly knee = new FakeParam(30);
+  readonly ratio = new FakeParam(12);
+  readonly attack = new FakeParam(0.003);
+  readonly release = new FakeParam(0.25);
   type = '';
   buffer: unknown = null;
   loop = false;
@@ -81,7 +90,23 @@ export class FakeContext {
   createConvolver = () => this.make('convolver');
   createDelay = () => this.make('delay');
   createStereoPanner = () => this.make('panner');
-  createBuffer = (_ch: number, len: number) => ({ getChannelData: () => new Float32Array(len) });
+  createBuffer = (ch: number, len: number, rate = this.sampleRate) => {
+    const data = Array.from({ length: ch }, () => new Float32Array(len));
+    return {
+      numberOfChannels: ch,
+      length: len,
+      sampleRate: rate,
+      duration: len / rate,
+      getChannelData: (i: number) => data[i] ?? data[0],
+    };
+  };
+  decodeAudioData = async (bytes: ArrayBuffer) => {
+    const len = Math.max(64, bytes.byteLength);
+    const buf = this.createBuffer(2, len, this.sampleRate);
+    buf.getChannelData(0).fill(0.25);
+    buf.getChannelData(1).fill(-0.25);
+    return buf;
+  };
   state = 'suspended';
   resume = async () => {
     this.state = 'running';

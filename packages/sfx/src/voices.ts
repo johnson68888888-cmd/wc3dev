@@ -48,5 +48,3 @@ export class Voices {
     return f;
   }
 }
-
-export type Track = Voices['track'];

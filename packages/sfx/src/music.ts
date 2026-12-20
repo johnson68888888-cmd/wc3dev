@@ -7,6 +7,8 @@ import { reverb } from './rig.ts';
 import type { Rig } from './synth.ts';
 
 type StyleKey = keyof typeof MUSIC_STYLES;
+/** Lookup returning a decoded studio loop buffer for `mood`, or null to fall back to procedural synthesis. */
+export type MusicLoopSource = (mood: StyleKey) => AudioBuffer | null;
 /** Bars are scheduled once they start within this many seconds. */
 const AHEAD = 0.4;
 /** Crossfade seconds: out of the old mood, into the new one. */
@@ -14,20 +16,27 @@ const FADE_OUT = 2.5;
 const FADE_IN = 1.5;
 /** Music sits well under the effects: about -25 dBFS RMS after the compressor at full volume. */
 const LEVEL = 0.35;
+/** Studio loops are already mastered at -17 LUFS with real concert-hall IR, routed straight into `musicDuck`. */
+const STUDIO_LEVEL = 0.65;
 
 export class Music {
   mood: MusicMood = 'none';
   private readonly c: AudioContext;
+  private readonly out: AudioNode;
+  private readonly loopBuf?: MusicLoopSource;
   private readonly rigs: Record<StyleKey, Rig>;
   private readonly echoDelay: DelayNode;
+  private studio: { mood: StyleKey; src: AudioBufferSourceNode; gain: GainNode } | null = null;
   /** own seeded stream: the soundtrack never draws from a simulation's random numbers */
   private readonly rnd = rng(0x51ab);
   private next = 0;
   private bar = 0;
 
   /** Builds the reverb, echo and one bus per style into `out`. */
-  constructor(c: AudioContext, out: AudioNode, noise: AudioBuffer) {
+  constructor(c: AudioContext, out: AudioNode, noise: AudioBuffer, loopBuf?: MusicLoopSource) {
     this.c = c;
+    this.out = out;
+    this.loopBuf = loopBuf;
     const level = c.createGain();
     level.gain.value = LEVEL;
     level.connect(out);
@@ -62,22 +71,64 @@ export class Music {
     };
   }
 
-  /** Switches mood: the old style fades out over its last notes, the new one starts on the next bar. */
+  /** Switches mood: crossfades to a seamless studio orchestral loop if loaded, else falls back to procedural bars. */
   setMood(m: MusicMood): void {
     if (m === this.mood) return;
     const t = this.c.currentTime;
     if (this.mood !== 'none') fade(this.rigs[this.mood].hit as GainNode, t, 0.0001, FADE_OUT);
+    this.stopStudio(t, FADE_OUT);
     this.mood = m;
     if (m === 'none') return;
+    const buf = this.loopBuf?.(m) ?? null;
+    if (buf) {
+      this.startStudio(m, buf, t);
+      return;
+    }
     fade(this.rigs[m].hit as GainNode, t, MUSIC_STYLES[m].level, FADE_IN);
     this.echoDelay.delayTime.setValueAtTime((60 / MUSIC_STYLES[m].bpm) * 0.75, t);
     this.next = t + 0.05;
     this.bar = 0;
   }
 
-  /** Call often (≥ 4 Hz): schedules every bar that starts within AHEAD seconds. */
+  /** Crossfades an active procedural mood into its studio loop once an audio atlas finishes decoding. */
+  refresh(): void {
+    if (this.mood === 'none' || this.studio?.mood === this.mood) return;
+    const buf = this.loopBuf?.(this.mood) ?? null;
+    if (!buf) return;
+    const t = this.c.currentTime;
+    fade(this.rigs[this.mood].hit as GainNode, t, 0.0001, FADE_IN);
+    this.stopStudio(t, FADE_IN);
+    this.startStudio(this.mood, buf, t);
+  }
+
+  private startStudio(m: StyleKey, buf: AudioBuffer, t: number): void {
+    const gain = this.c.createGain();
+    gain.gain.value = 0.0001;
+    gain.connect(this.out);
+    const src = this.c.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.connect(gain);
+    src.start(t);
+    fade(gain, t, STUDIO_LEVEL, FADE_IN);
+    this.studio = { mood: m, src, gain };
+  }
+
+  private stopStudio(t: number, sec: number): void {
+    const cur = this.studio;
+    if (!cur) return;
+    this.studio = null;
+    fade(cur.gain, t, 0.0001, sec);
+    try {
+      cur.src.stop(t + sec + 0.05);
+    } catch {
+      /* already stopped */
+    }
+  }
+
+  /** Call often (≥ 4 Hz): schedules every bar that starts within AHEAD seconds (skipped while a studio loop plays). */
   tick(): void {
-    if (this.mood === 'none') return;
+    if (this.mood === 'none' || this.studio) return;
     const now = this.c.currentTime;
     if (this.next < now) this.next = now + 0.05;
     const s = MUSIC_STYLES[this.mood];

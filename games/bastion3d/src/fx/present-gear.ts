@@ -42,6 +42,7 @@ const chain: OnEvent = (x, y, z, j) => {
 };
 
 const salvaged: OnEvent = (x, y, z, q) => {
+  Snd.forge(false);
   play(EVENT_FX.forge, x, y, z);
   msg(`分解了一件${QUALITY[q]?.grade ?? ''}装备。材料：${matsText()}`);
 };
@@ -61,6 +62,7 @@ const gearUp: OnEvent = (x, y, z, lv, got) => {
   );
 };
 const reroll: OnEvent = (x, y, z) => {
+  Snd.forge(false);
   play(EVENT_FX.forge, x, y, z);
   msg('铭刻完成');
 };
@@ -100,12 +102,14 @@ const stoneGot: OnEvent = (x, y, z, _v, k) => {
   msg(`获得${stoneName(k)}`, 'good');
 };
 const socketed: OnEvent = (x, y, z, _v, k) => {
+  Snd.forge(false);
   play(EVENT_FX.forge, x, y, z);
   msg(k < 0 ? '取下了宝石' : `镶嵌了${stoneName(k)}`);
 };
 
 /** Gear in inventory slot `slot` became something great: the orange banner, a flash and a message. */
 function ceremony(x: number, y: number, z: number, slot: number, text: string, label: string): void {
+  Snd.forge(true);
   play(EVENT_FX.forgeUp, x, y, z);
   const g = G.hero.items[slot];
   if (typeof g === 'object' && g) {
@@ -125,6 +129,7 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
     E.dawn,
     () => {
       meltFlush();
+      Snd.fanfare('dawn');
       msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
     },
   ],

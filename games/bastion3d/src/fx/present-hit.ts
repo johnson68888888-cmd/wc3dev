@@ -1,6 +1,7 @@
 // Presentation of hits on zombies and dodges: blood, sound and combat text (only where the player sees it).
 
 import { PREFS } from '../app/prefs.ts';
+import { hitAt } from '../audio/sound-at.ts';
 import { FLOAT_TEXT } from '../data/float-text.ts';
 import { inView } from '../render/in-view.ts';
 import { E, hitTarget, hitType, sideHit } from '../sim/events.ts';
@@ -34,6 +35,7 @@ export const HIT_ON: readonly [number, OnEvent][] = [
     (x, y, z, v, id) => {
       const type = hitType(id);
       play(hitFx(v, type, true), x, y, z);
+      hitAt(x, z, true);
       if (PREFS.critText && textSeen(x, z))
         floatText(x, y, z, floatDamageText(v, 'crit'), 'crit', v, type, hitTarget(id));
     },

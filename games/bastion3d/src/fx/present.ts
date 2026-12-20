@@ -221,6 +221,7 @@ ON[E.waveWarn] = (_x, _y, _z, k) => {
 };
 ON[E.gameOver] = (_x, _y, _z, won) => {
   const win = won === 1;
+  Snd.fanfare(win ? 'victory' : 'defeat');
   // a replay's end stays on the replay bar and reaches none of the player's records
   if (SESSION.started && !SESSION.replay) finishRun(win);
   if (!TEST && !SESSION.replay) setTimeout(() => (endResult.value = win), win ? PRESENT.endWonMs : PRESENT.endLostMs);
@@ -245,6 +246,7 @@ ON[E.champion] = (x, _y, z) => {
 ON[E.nightFall] = (_x, _y, _z, k) => {
   meltFlush();
   if (G.siege.ruin !== undefined) return;
+  Snd.fanfare('night');
   msg(nightFallMsg(k, eliteCount(k), G.rules.waves), 'warn');
   const banner = nightWarning(k, eliteCount(k), hasChampion(k), G.rules.waves);
   if (inHell() && k === HELL.kingWave) banner.elites = ['尸王', ...banner.elites];

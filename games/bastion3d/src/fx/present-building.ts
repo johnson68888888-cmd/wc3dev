@@ -1,7 +1,9 @@
 // Building presentation: spike releases, flesh impacts and the remains of a collapsed building.
+import { Snd } from '../audio/sound.ts';
 import { twangAt } from '../audio/sound-at.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { dropRemains } from '../buildings/remains-view.ts';
+import { ACK } from '../data/ack.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { EVENT_FX, EVENT_PICK } from '../data/event-fx.ts';
 import { HORDE_ART } from '../data/horde-art.ts';
@@ -61,8 +63,10 @@ export const BUILDING_ON: readonly [number, OnEvent][] = [
   [
     E.trained,
     (x, _y, z, _v, kind) => {
-      const d = UDEF[UNIT_KEYS[kind]];
+      const key = UNIT_KEYS[kind];
+      const d = UDEF[key];
       if (!d.hero) exitDoor(x, z);
+      Snd.ack(key, ACK[key], 'select');
       msg(trainedMsg(d.name, !!d.hero), 'good');
     },
   ],

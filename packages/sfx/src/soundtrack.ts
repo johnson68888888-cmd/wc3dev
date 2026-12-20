@@ -1,6 +1,6 @@
 // Music plus day / night ambience, pumped by a timer while sound is on.
 import { Ambience, type AmbienceKind } from './ambience.ts';
-import { Music } from './music.ts';
+import { Music, type MusicLoopSource } from './music.ts';
 import type { MusicMood } from './music-score.ts';
 
 /** Scheduler period, ms: well under the music's look-ahead. */
@@ -11,8 +11,14 @@ export class Soundtrack {
   private readonly amb: Ambience;
   private timer: ReturnType<typeof setInterval> | undefined;
 
-  constructor(c: AudioContext, musicOut: AudioNode, ambientOut: AudioNode, noise: AudioBuffer) {
-    this.music = new Music(c, musicOut, noise);
+  constructor(
+    c: AudioContext,
+    musicOut: AudioNode,
+    ambientOut: AudioNode,
+    noise: AudioBuffer,
+    loopBuf?: MusicLoopSource,
+  ) {
+    this.music = new Music(c, musicOut, noise, loopBuf);
     this.amb = new Ambience(c, ambientOut);
   }
 
@@ -20,6 +26,11 @@ export class Soundtrack {
     this.music.setMood(m);
     this.amb.set(a);
     this.pump();
+  }
+
+  /** Upgrades active procedural music to a decoded studio loop once an atlas finishes loading. */
+  refresh(): void {
+    this.music.refresh();
   }
 
   /** Starts or stops the scheduler (sound on / muted). */

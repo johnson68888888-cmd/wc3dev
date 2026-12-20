@@ -1,7 +1,6 @@
 // Stop the shards over the target and split the field on the damage tick. The world outside keeps moving.
 import { Vector3 } from 'three/webgpu';
 import { REDUCED } from '../app/env.ts';
-import { clockAt } from '../audio/sound-at.ts';
 import { KNELL, TIME_BREAK as T } from '../data/father.ts';
 import { camera } from '../render/render.ts';
 import { timeClip, timeEye, timeLens, timeOrigin } from '../render/time-grade.ts';
@@ -17,22 +16,12 @@ const crimson = [3.86, 0.032, 0.08] as const;
 const white = [3.15, 2.61, 1.97] as const;
 const point = new Vector3();
 const reach = KNELL.skill.radius;
-const beats = [-1.23, -0.79, -0.46, -0.24];
-let mark = 0;
-function countdown(x: number, z: number, age: number): void {
-  let n = 0;
-  while (n < beats.length && age >= beats[n]) n++;
-  if (n > mark && age < 0) clockAt(x, z);
-  mark = n;
-}
 export function resetMidnight(): void {
-  mark = 0;
   timeLens.value.set(0, 0, 0, 0);
 }
 function focus(x: number, y: number, z: number, age: number): void {
   if (!inSight(x, z)) return;
   point.set(x, y + 1.52, z).project(camera);
-  if (point.z >= 0 && point.z <= 1 && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1) countdown(x, z, age);
   if (REDUCED) return;
   const drain = clamp((age + T.lock + 0.33) / 0.33) * clamp(1 - age / T.return);
   const snap = age < 0 ? 0 : clamp(1 - age / T.split) ** 2;
