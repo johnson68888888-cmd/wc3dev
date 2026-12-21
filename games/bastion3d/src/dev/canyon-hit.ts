@@ -100,6 +100,8 @@ export class Practice {
   private fighter?: Fighter;
   private weapon?: T.Object3D;
   private flight = 0;
+  /** The actor draws its own projectile (the Thornwood lab); the target still recoils and sparks. */
+  private own = false;
   private last = -1;
 
   constructor() {
@@ -115,8 +117,9 @@ export class Practice {
     this.weapon = root.getObjectByName(socket);
   }
 
-  attach(root: T.Group, actor: Fighter, spar: boolean): void {
+  attach(root: T.Group, actor: Fighter, spar: boolean, own = false): void {
     this.group.visible = true;
+    this.own = own;
     this.rebind(root, actor);
     this.fighter = actor;
     this.last = -1;
@@ -169,7 +172,7 @@ export class Practice {
     this.smoke(gun ? age : -1, this.muzzle, mortar ? 0.32 : 0.19);
     const t = age / this.flight;
     const ball = mortar ? this.stone : this.tracer;
-    ball.visible = t >= 0 && t <= 1;
+    ball.visible = !this.own && t >= 0 && t <= 1;
     if (!ball.visible) return;
     ball.position.lerpVectors(this.muzzle, this.aim, t);
     ball.position.y += (mortar ? 6.6 : 0.041) * t * (1 - t);

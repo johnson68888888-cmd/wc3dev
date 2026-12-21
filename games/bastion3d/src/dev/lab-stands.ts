@@ -7,12 +7,16 @@ import type { CanyonModel } from '../data/canyon-lab.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 import { SiteLabel } from '../scenario/site-label.ts';
 import { groundY } from '../world/heights.ts';
+import type { Motion } from './canyon-stage.ts';
 import { originalFile, woodlandFile, woodlandShadow } from './woodland-files.ts';
+import type { Work } from './woodland-fx.ts';
 import { WoodlandLights } from './woodland-lights.ts';
+import { woodlandWork } from './woodland-stage.ts';
 
 type Version = {
   triangles: number;
   effects?: WoodlandLights;
+  work?: Work;
   root: T.Group;
   gate?: T.Mesh;
   mixer: T.AnimationMixer;
@@ -47,7 +51,8 @@ async function version(item: CanyonModel, forest: boolean, original: boolean): P
   if (item.model === 'rails') triangles *= 2;
   if (!original) await coarseTwins(root, item.model, forest ? woodlandShadow(item.model) : undefined);
   const effects = forest ? new WoodlandLights(root, item.model) : undefined;
-  return { triangles, effects, root, gate, mixer: new T.AnimationMixer(root), clips };
+  const work = forest ? woodlandWork(root, item.model) : undefined;
+  return { triangles, effects, work, root, gate, mixer: new T.AnimationMixer(root), clips };
 }
 
 export async function mount(item: CanyonModel): Promise<Stand> {
@@ -76,4 +81,18 @@ export function swapStand(s: Stand, original: boolean): void {
   s.mixer.stopAllAction();
   s.action = s.mixer.clipAction(clip).reset().play();
   s.mixer.setTime(phase * clip.duration);
+}
+
+/** Plays `motion`'s clip from its start on the stand's own spot, facing +Z. */
+export function pose(stand: Stand, motion: Motion): void {
+  const { item, mixer, clips, root } = stand;
+  if (!('actor' in item)) return;
+  const name = motion === 'Spar' || motion === 'Thorns' ? 'Attack' : motion === 'Aura' ? 'Idle' : motion;
+  const clip = clips.find((c) => c.name === name);
+  if (!clip) throw Error(`${item.name}: missing ${name}`);
+  mixer.stopAllAction();
+  stand.action = mixer.clipAction(clip).reset().play();
+  mixer.update(0);
+  root.position.set(item.x, groundY(item.x, item.z), item.z);
+  root.rotation.y = 0;
 }

@@ -9,6 +9,27 @@ export const THORNWOOD_VIEW = {
   frame: [46, 1.2, 0, 0.58],
 } as const;
 
+/** The crowned stag's signature cast, shown only in the lab: thorns tear out of the ground in a strip ahead of him,
+ *  near end first, stand, then sink back into bleeding earth. Metres and seconds; the hit is the Attack clip's. */
+export const THORN_TIDE = {
+  name: '荆棘血潮',
+  /** Where the strip starts and ends ahead of his chest, and its half width. */
+  near: 3.2,
+  far: 17,
+  half: 1.9,
+  /** Thicket spots along the strip. */
+  rows: 10,
+  /** Ground starts to split this long before the hit. */
+  warn: 0.75,
+  /** The eruption runs from the near to the far end in this time. */
+  wave: 0.5,
+  /** Each thicket stands this long, then sinks over `sink`. */
+  hold: 1.3,
+  sink: 1.1,
+  /** Pause after the clip before the next cast, also the overview's rest between the stag's two casts. */
+  rest: 2.4,
+} as const;
+
 const actors: readonly CanyonModel[] = [
   {
     name: '荆冠鹿王',
@@ -20,6 +41,7 @@ const actors: readonly CanyonModel[] = [
     actor: {
       stride: 0.379,
       strikeView: [21.6, 4.42, -0.7, 0.23],
+      spellView: [30, 7.5, -0.62, 0.42],
       contact: [0.149, 0.587, 0.822],
       dust: [
         [0.548, 0.244, 0.51],

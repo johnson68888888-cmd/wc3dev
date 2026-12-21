@@ -4,7 +4,7 @@ import { createInput, interceptKeys } from '@wc3dev/input';
 import { CALDERA, FLAME_AURA, isSpell, SPELLS } from '../data/caldera.ts';
 import { CANYON_VIEW } from '../data/canyon-lab.ts';
 import { EXHIBITS } from '../data/model-lab.ts';
-import { THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
+import { THORN_TIDE, THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
 import { SESSION } from '../hud/state.ts';
 import { CAM } from '../render/camera.ts';
 import { nightSnap } from '../weather/night-view.ts';
@@ -18,7 +18,7 @@ function framing(motion: Motion) {
   const a = EXHIBITS[orbit.index];
   if ('actor' in a) {
     if (motion === 'Aura') return [23, 2.9, -0.13, 0.464] as const;
-    if (isSpell(motion)) return a.actor.spellView ?? a.frame;
+    if (isSpell(motion) || motion === 'Thorns') return a.actor.spellView ?? a.frame;
     if (motion === 'Attack' || motion === 'Spar') return a.actor.strikeView ?? a.frame;
   }
   return a.frame;
@@ -159,6 +159,9 @@ function playback(root: HTMLElement, canyon: CanyonStage, restart: (fight: boole
   return { play, speed, sync, tick: actor.tick, compare };
 }
 
+/** A boss's own casts show only on that boss. */
+const fits = (key: Motion, model: string) =>
+  isSpell(key) || key === 'Aura' ? model === CALDERA : key !== 'Thorns' || model === 'crown-stag';
 function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) => void) {
   const choices: readonly [Motion, string][] = [
     ['Idle', '待机'],
@@ -169,6 +172,7 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
     ['Fissure', SPELLS.Fissure],
     ['Barrage', SPELLS.Barrage],
     ['Eruption', SPELLS.Eruption],
+    ['Thorns', THORN_TIDE.name],
   ];
   const buttons = choices.map(([key, label]) =>
     button(host, label, () => {
@@ -199,10 +203,7 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
       const key = choices[i][0];
       const blocked = 'actor' in a && a.actor.pacific && (key === 'Attack' || key === 'Spar');
       if (key === 'Attack') b.textContent = 'actor' in a && a.actor.shot === 'grace' ? '施法' : '攻击';
-      b.hidden =
-        !on ||
-        !!blocked ||
-        ((isSpell(choices[i][0]) || choices[i][0] === 'Aura') && !('model' in a && a.model === CALDERA));
+      b.hidden = !on || !!blocked || !fits(key, 'model' in a ? a.model : '');
       b.setAttribute('aria-pressed', String(choices[i][0] === canyon.motion));
     });
   }

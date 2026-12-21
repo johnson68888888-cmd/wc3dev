@@ -55,18 +55,24 @@ function resin(root: T.Group) {
 }
 const swell = (x: number, center: number, width: number) => Math.exp(-(((x - center) / width) ** 2));
 
+/** The crowned stag's heart: a double beat at rest, quickening through the windup and peaking on the blow. */
+export function heartbeat(time: number, phase: number): number {
+  const t = (time * 0.87) % 1;
+  return (
+    0.48 +
+    0.35 * swell(t, 0.26, 0.061) +
+    0.21 * swell(t, 0.45, 0.055) +
+    0.86 * swell(phase, 0.36, 0.122) +
+    1.54 * swell(phase, STRIKE_PHASE, 0.041)
+  );
+}
+
 function heart(root: T.Group) {
   const glow = halo(root, 'HeartCore', 0xff2814, 0.115);
   const left = halo(root, 'Redspark_L', 0xff250e, 0.034);
   const right = halo(root, 'Redspark_R', 0xff250e, 0.034);
   return (time: number, phase: number) => {
-    const t = (time * 0.87) % 1;
-    const k =
-      0.48 +
-      0.35 * swell(t, 0.26, 0.061) +
-      0.21 * swell(t, 0.45, 0.055) +
-      0.86 * swell(phase, 0.36, 0.122) +
-      1.54 * swell(phase, STRIKE_PHASE, 0.041);
+    const k = heartbeat(time, phase);
     glow(k);
     left(k * 0.62);
     right(k * 0.62);
@@ -135,6 +141,8 @@ export class WoodlandLights {
       if (!tone || !o.material.map) return;
       const m = new T.MeshStandardNodeMaterial();
       m.copy(o.material);
+      // the beetle's plates are polished chitin: tighter highlights than the bark and fur beside it
+      if (key === 'iron-stag-beetle') m.roughness *= 0.55;
       const c = texture(o.material.map).rgb;
       const mask = lightMask(c, tone);
       const edge = threshold(tone);
