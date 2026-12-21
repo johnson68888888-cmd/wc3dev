@@ -1,4 +1,5 @@
-// Event handlers that only play an effect recipe at the event's point; merged into present.ts's table.
+// Event handlers that play an effect recipe and voice callout at the event's point; merged into present.ts's table.
+import { hordeRankCall } from '../audio/horde-voice.ts';
 import { EVENT_FX } from '../data/event-fx.ts';
 import { E } from '../sim/events.ts';
 import { type OnEvent, play } from './fx-play.ts';
@@ -13,7 +14,13 @@ export const PLAY_ON: readonly [number, OnEvent][] = [
     },
   ],
   [E.bossEcho, (x, _y, z) => strikeFx(E.bossEcho, x, z)],
-  [E.rankStrike, (x, yaw, z, scale, rank) => strikeFx(rank, x, z, yaw, scale)],
+  [
+    E.rankStrike,
+    (x, yaw, z, scale, rank) => {
+      strikeFx(rank, x, z, yaw, scale);
+      hordeRankCall(rank, x, z);
+    },
+  ],
   [E.bossRoar, () => play(EVENT_FX.bossRoar, 0, 0, 0)],
   [
     E.bloatBurst,

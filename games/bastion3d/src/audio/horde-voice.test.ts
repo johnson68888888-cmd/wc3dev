@@ -1,0 +1,85 @@
+// Tests Horde and neutral creature voice key mapping, click-select playback, and battle callout throttling.
+import { afterEach, expect, it, vi } from 'vitest';
+import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
+import { WILD_RANK } from '../data/frontier.ts';
+import { zombieVoiceKey } from '../data/horde-ack.ts';
+import { LORD_RANK } from '../data/lords.ts';
+import { ZRANK, ZTYPE } from '../data/zombies.ts';
+
+// camera.ts pulls in the renderer (needs a DOM): spatial voice playback only reads where it looks
+vi.mock('../render/camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 } }));
+
+import { Z, zClear, zSpawn } from '../zombies/zombies.ts';
+import { ackZombie, hordeCall, hordeRankCall, hordeVoiceReset } from './horde-voice.ts';
+import { Snd } from './sound.ts';
+
+const VOICE_CASES: readonly [number, number, string][] = [
+  [ZTYPE.walker, ZRANK.father, 'father'],
+  [ZTYPE.boss, ZRANK.none, 'king'],
+  [ZTYPE.walker, ZRANK.champion, 'champion'],
+  [ZTYPE.walker, ZRANK.leader, 'leader'],
+  [ZTYPE.walker, ZRANK.witch, 'witch'],
+  [ZTYPE.walker, ZRANK.elite, 'elite'],
+  [ZTYPE.fat, ZRANK.ram, 'ram'],
+  [ZTYPE.fat, ZRANK.breaker, 'breaker'],
+  [ZTYPE.fat, ZRANK.bloat, 'bloat'],
+  [ZTYPE.walker, ZRANK.spitter, 'spitter'],
+  [ZTYPE.runner, ZRANK.none, 'runner'],
+  [ZTYPE.fat, ZRANK.none, 'fat'],
+  [ZTYPE.walker, ZRANK.none, 'walker'],
+  [ZTYPE.fat, LORD_RANK.caldera, 'caldera'],
+  [ZTYPE.fat, LORD_RANK.stag, 'crown-stag'],
+  [ZTYPE.walker, WILD_RANK.wolf, 'wolf'],
+  [ZTYPE.fat, WILD_RANK.bear, 'bear'],
+  [ZTYPE.fat, WILD_RANK.ogre, 'ogre'],
+  [ZTYPE.fat, WILD_RANK.stone, 'stone-warden'],
+  [ZTYPE.fat, WILD_RANK.oak, 'tomb-oak'],
+  [ZTYPE.walker, WILD_RANK.boar, 'tusk-boar'],
+  [ZTYPE.walker, WILD_RANK.spider, 'web-spider'],
+  [ZTYPE.walker, WILD_RANK.beetle, 'iron-stag-beetle'],
+];
+
+afterEach(() => {
+  zClear();
+  hordeVoiceReset();
+  vi.restoreAllMocks();
+});
+
+it('maps every Horde rank, base type, field lord and wildlife rank to an existing atlas voice key', () => {
+  const base = SFX_ATLAS as Record<string, readonly (readonly [number, number])[]>;
+  for (const [type, rank, expected] of VOICE_CASES) {
+    const key = zombieVoiceKey(type, rank);
+    expect(key).toBe(expected);
+    expect(base[`ack:${key}:select`]?.length, `missing select clips for ${key}`).toBe(2);
+    expect(base[`ack:${key}:order`]?.length, `missing order clips for ${key}`).toBe(2);
+  }
+});
+
+it('plays the select voice of a clicked zombie row via Snd.ack', () => {
+  const spy = vi.spyOn(Snd, 'ack').mockImplementation(() => {});
+  const row = zSpawn(ZTYPE.walker, 0, 0, true, 1);
+  Z.rank[row] = ZRANK.witch;
+  ackZombie(row);
+  expect(spy).toHaveBeenCalledTimes(1);
+  expect(spy.mock.calls[0]?.[0]).toBe('witch');
+  expect(spy.mock.calls[0]?.[2]).toBe('select');
+});
+
+it('throttles repeated boss and ranked battle callouts until reset', () => {
+  const spy = vi.spyOn(Snd, 'ack').mockImplementation(() => {});
+  const atSpy = vi.spyOn(Snd, 'at').mockImplementation((_spot, fn) => fn());
+  hordeCall('father', 'order', 5000);
+  hordeCall('father', 'order', 5000);
+  expect(spy).toHaveBeenCalledTimes(1);
+  hordeVoiceReset();
+  hordeCall('father', 'order', 5000);
+  expect(spy).toHaveBeenCalledTimes(2);
+
+  hordeRankCall(ZRANK.leader, 0, 0);
+  hordeRankCall(ZRANK.leader, 0, 0);
+  hordeRankCall(ZRANK.none, 0, 0);
+  expect(atSpy).toHaveBeenCalledTimes(1);
+  expect(spy).toHaveBeenCalledTimes(3);
+  expect(spy.mock.calls[2]?.[0]).toBe('leader');
+  expect(spy.mock.calls[2]?.[2]).toBe('order');
+});

@@ -1,6 +1,7 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages.
 import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
+import { hordeCallAt, hordeVoiceReset } from '../audio/horde-voice.ts';
 import { Snd } from '../audio/sound.ts';
 import { crackAt, groanAt } from '../audio/sound-at.ts';
 import { inHell } from '../boss/hell.ts';
@@ -108,6 +109,7 @@ ON[E.soldierRise] = (x, y, z) => {
 ON[E.fatherStrike] = (x, yaw, z, dist, key) => {
   keepVerse(x, yaw, z, dist, key);
   play(key === CANTICLE.knell ? EVENT_FX.requiem : EVENT_FX.lament, x, 0, z);
+  if (key === CANTICLE.knell || key === CANTICLE.harvest) hordeCallAt('father', 'order', x, z);
 };
 ON[E.rayStart] = lineStart;
 ON[E.rayEnd] = lineEnd;
@@ -233,6 +235,7 @@ ON[E.eliteDie] = (x, _y, z, gold, e) => {
 };
 ON[E.champion] = (x, _y, z) => {
   play(EVENT_FX.champion, x, 0, z);
+  hordeCallAt('champion', 'select', x, z);
   msg(t`${ELITE[2].name}领着尸潮来了！`, 'warn');
 };
 ON[E.nightFall] = (_x, _y, _z, k) => {
@@ -283,6 +286,7 @@ export function presentReset(): void {
   lichFxReset();
   meltReset();
   lastRiseMsg = -99;
+  hordeVoiceReset();
   alertsReset();
   pingsReset();
   msgLogClear();

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
 import { SFX_VOICES_EN } from '../assets/sfx/sfx-voices-en.ts';
 import { ACK } from '../data/ack.ts';
+import { HORDE_CREATURE_KEYS, HORDE_SPEAKING_KEYS } from '../data/horde-ack.ts';
 import { resolvedVoiceLang } from './sound.ts';
 
 const NON_SPEAKING_CREATURES = new Set([
@@ -48,6 +49,25 @@ describe('SFX_VOICES_EN overlay manifest', () => {
     for (const beast of NON_SPEAKING_CREATURES) {
       expect(en[`ack:${beast}:select`]).toBeUndefined();
       expect(en[`ack:${beast}:order`]).toBeUndefined();
+    }
+  });
+
+  it('covers all 13 Horde units in base atlas and only the 6 speaking Horde villains in EN overlay', () => {
+    const base = SFX_ATLAS as Record<string, readonly (readonly [number, number])[]>;
+    const en = SFX_VOICES_EN as Record<string, readonly (readonly [number, number])[]>;
+    for (const unit of HORDE_SPEAKING_KEYS) {
+      for (const kind of ['select', 'order'] as const) {
+        const key = `ack:${unit}:${kind}`;
+        expect(base[key]?.length, `base atlas missing ${key}`).toBe(2);
+        expect(en[key]?.length, `English overlay missing speaking Horde unit ${key}`).toBe(2);
+      }
+    }
+    for (const beast of HORDE_CREATURE_KEYS) {
+      for (const kind of ['select', 'order'] as const) {
+        const key = `ack:${beast}:${kind}`;
+        expect(base[key]?.length, `base atlas missing ${key}`).toBe(2);
+        expect(en[key], `non-speaking Horde creature ${key} should stay shared`).toBeUndefined();
+      }
     }
   });
 

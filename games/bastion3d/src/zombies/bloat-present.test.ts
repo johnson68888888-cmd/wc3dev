@@ -5,6 +5,8 @@ import { ZRANK } from '../data/zombies.ts';
 
 const strokes = vi.fn();
 vi.mock('../fx/siege-strokes.ts', () => ({ strikeFx: strokes }));
+const rankCalls = vi.fn();
+vi.mock('../audio/horde-voice.ts', () => ({ hordeRankCall: rankCalls }));
 const played: unknown[][] = [];
 vi.mock('../fx/fx-play.ts', () => ({ play: (...a: unknown[]) => played.push(a) }));
 
@@ -30,4 +32,5 @@ test('the rank effect keeps position, facing and actor scale in the proper slots
   const strike = PLAY_ON.find(([k]) => k === E.rankStrike)?.[1];
   strike?.(11, 0.3, -2, 1.8, ZRANK.champion);
   expect(strokes).toHaveBeenCalledWith(ZRANK.champion, 11, -2, 0.3, 1.8);
+  expect(rankCalls).toHaveBeenCalledWith(ZRANK.champion, 11, -2);
 });

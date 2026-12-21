@@ -1,6 +1,7 @@
-// Auto-generated slice manifest for sfx-atlas.mp3 (V8: CC0 Foley + VSCO-2-CE + 29 Unit Voices).
+// Auto-generated slice manifest for sfx-atlas.mp3 (V9: CC0 Foley + VSCO-2-CE + 42 Unit Voices).
 import type { SfxAtlas } from '@wc3dev/sfx';
 import { SFX_VOICES } from './sfx-voices.ts';
+import { SFX_VOICES_HORDE } from './sfx-voices-horde.ts';
 
 export const SFX_ATLAS = {
   slash: [
@@ -139,4 +140,5 @@ export const SFX_ATLAS = {
   'music:tense': [[239.26165, 17.77777]],
   'music:battle': [[258.01942, 14.11765]],
   ...SFX_VOICES,
+  ...SFX_VOICES_HORDE,
 } as const satisfies SfxAtlas;

@@ -2,6 +2,7 @@
 // or in a rectangle.
 import { V3 } from '@wc3dev/procgeo';
 import { lootShown } from '../app/prefs.ts';
+import { ackZombie } from '../audio/horde-voice.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { isGiant, lordOf } from '../data/lords.ts';
 import { LOOT_VIEW } from '../data/view.ts';
@@ -219,7 +220,10 @@ export function clickSelect(x: number, y: number, add: boolean, taps = 1): void 
   const b = zi < 0 ? buildingAt(x, y) : null;
   if (b) clickOne(sel.bs, b, add, taps, !!sel.z, selClear, () => buildingsIn(SCREEN(), b));
   else if (clickClears(add, zi >= 0)) selClear();
-  if (zi >= 0) sel.z = { id: Z.id[zi] as ZombieId, row: zi };
+  if (zi >= 0) {
+    sel.z = { id: Z.id[zi] as ZombieId, row: zi };
+    ackZombie(zi);
+  }
 }
 
 /** Box select: the soldiers drawn inside the rectangle, or the buildings when it holds no soldier (WC3 order);

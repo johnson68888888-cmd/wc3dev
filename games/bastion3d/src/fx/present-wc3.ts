@@ -1,5 +1,6 @@
 // Presentation handlers for WC3 overhaul events: runes, tech, boss phases/spawn/death and kill streaks.
 
+import { hordeCall, hordeCallAt } from '../audio/horde-voice.ts';
 import { Snd } from '../audio/sound.ts';
 import { castAt, frostAt, ruptureAt, slashAt } from '../audio/sound-at.ts';
 import { inHell } from '../boss/hell.ts';
@@ -50,6 +51,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
   [
     E.bossSpawn,
     () => {
+      hordeCall('king', 'select', 0);
       msg(t`尸王出现了！`, 'warn');
     },
   ],
@@ -66,6 +68,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     E.fatherRise,
     (x, _y, z) => {
       play(EVENT_FX.requiem, x, 0, z);
+      hordeCall('father', 'select', 0);
       msg(t`哀恸天父降临！避开倒转的钟面，分散迎战。`, 'bad');
     },
   ],
@@ -73,6 +76,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     E.fatherFury,
     (x, _y, z) => {
       play(EVENT_FX.bossRoar, x, 0, z);
+      hordeCall('father', 'order', 0);
       msg(t`天父陷入狂怒！重新接战时会先施放永夜葬钟。`, 'bad');
     },
   ],
@@ -88,6 +92,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     (x, _y, z, phase) => {
       hitstopTrigger(0.06);
       play(EVENT_FX.bossRoar, x, 0, z);
+      hordeCall('king', 'order', 0);
       play(EVENT_FX.dawnCast, x, 0, z, 8);
       const sub = phase === 2 ? t`召唤暗夜精锐 · 裂地冲锋与余震` : t`移速攻速飙升 · 释放死亡新星`;
       showBanner({ kicker: t`尸王狂怒`, title: t`尸王第 ${phase} 阶段`, elites: [], filler: sub });
@@ -98,6 +103,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     E.bossNova,
     (x, _y, z) => {
       play(EVENT_FX.bossImpact, x, 0, z);
+      hordeCallAt('king', 'order', x, z);
       strikeFx(E.bossNova, x, z);
       msg(t`尸王释放了死亡新星！`, 'warn');
     },

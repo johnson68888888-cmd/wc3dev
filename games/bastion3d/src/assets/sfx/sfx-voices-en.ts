@@ -1,4 +1,4 @@
-// Auto-generated English unit voice overlay for sfx-voices-en.mp3 (21 speaking units x 4 = 84 clips).
+// Auto-generated English unit voice overlay for sfx-voices-en.mp3 (27 speaking units x 4 = 108 clips).
 import type { SfxAtlas } from '@wc3dev/sfx';
 
 export const SFX_VOICES_EN = {
@@ -169,5 +169,53 @@ export const SFX_VOICES_EN = {
   'ack:ivory-priestess:order': [
     [225.8454, 3.0023],
     [229.0217, 2.4449],
+  ],
+  'ack:father:select': [
+    [231.6407, 3.8546],
+    [235.6692, 3.8534],
+  ],
+  'ack:father:order': [
+    [239.6966, 3.6321],
+    [243.5027, 4.1277],
+  ],
+  'ack:king:select': [
+    [247.8044, 2.7481],
+    [250.7265, 2.5983],
+  ],
+  'ack:king:order': [
+    [253.4988, 2.5485],
+    [256.2213, 2.1724],
+  ],
+  'ack:champion:select': [
+    [258.5677, 1.8167],
+    [260.5584, 1.7322],
+  ],
+  'ack:champion:order': [
+    [262.4646, 1.8674],
+    [264.506, 1.9492],
+  ],
+  'ack:leader:select': [
+    [266.6292, 2.3259],
+    [269.1291, 2.4054],
+  ],
+  'ack:leader:order': [
+    [271.7085, 2.0258],
+    [273.9083, 2.8003],
+  ],
+  'ack:witch:select': [
+    [276.8826, 2.3805],
+    [279.4371, 2.6927],
+  ],
+  'ack:witch:order': [
+    [282.3038, 2.4175],
+    [284.8953, 2.0517],
+  ],
+  'ack:elite:select': [
+    [287.121, 2.2258],
+    [289.5208, 2.3371],
+  ],
+  'ack:elite:order': [
+    [292.0319, 2.4101],
+    [294.616, 2.306],
   ],
 } as const satisfies SfxAtlas;

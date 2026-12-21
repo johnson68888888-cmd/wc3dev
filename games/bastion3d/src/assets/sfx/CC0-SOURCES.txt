@@ -1,11 +1,9 @@
-# Audio Sources for bastion3d sfx-atlas.mp3 (V8 Thornwood + Male Battle Cleric Expansion)
-# and sfx-voices-en.mp3 (English unit voice overlay, 21 speaking units x 4 = 84 clips, loaded only when lang=en)
+# Audio Sources for bastion3d sfx-atlas.mp3 (V9 Horde Faction 13-Unit Expansion)
 # All raw field recordings, impulse responses, and orchestral samples below are verified
 # under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) and mixed
-# offline at 48 kHz true-stereo. Chinese and English unit & mercenary voice lines are synthesized via
-# Microsoft Edge Neural TTS and DSP-mastered offline with the same CC0 foley beds; all wild beasts &
-# Thornwood creatures are layered from authentic CC0 animal, timber, chain, insect, and brass-bell
-# field recordings and shared by both languages from sfx-atlas.mp3.
+# offline at 48 kHz true-stereo. Speaking character & villain lines are synthesized via
+# Microsoft Edge Neural TTS and DSP-mastered offline; all wild beasts, Thornwood creatures,
+# and non-speaking Horde monsters are layered from authentic CC0 field recordings.
 
 ## Freesound CC0 1.0 Field Recordings & Stereo Impulse Responses
 - Freesound #54998: Freesound - mutedcowbell 001.wav by CarbonParlour | https://freesound.org/people/CarbonParlour/sounds/54998/ | http://creativecommons.org/publicdomain/zero/1.0/
@@ -22,11 +20,14 @@
 - Freesound #171255: Freesound - Sliding Trailer Woosh by qubodup | https://freesound.org/people/qubodup/sounds/171255/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #177213: Freesound - Ice Crack 1.wav by ecfike | https://freesound.org/people/ecfike/sounds/177213/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #179996: Freesound - Arrow Release and Hit.wav by calvarychurchatlanta | https://freesound.org/people/calvarychurchatlanta/sounds/179996/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #181068: Freesound - Zombie Vocals - Grunts.wav by lolamadeus | https://freesound.org/people/lolamadeus/sounds/181068/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #186374: Freesound - Bonfire Being Lit by samararaine | https://freesound.org/people/samararaine/sounds/186374/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #186921: Freesound - Angry Ram by ReadeOnly | https://freesound.org/people/ReadeOnly/sounds/186921/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #187767: Freesound - Cannon Shot by qubodup | https://freesound.org/people/qubodup/sounds/187767/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #192360: Freesound - Sampler Tree Falling2.wav by jamesrodavidson | https://freesound.org/people/jamesrodavidson/sounds/192360/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #193873: Freesound - Door Knock - 42.wav by Ligidium | https://freesound.org/people/Ligidium/sounds/193873/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #202072: Freesound - härg9.0.wav by harleto | https://freesound.org/people/harleto/sounds/202072/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #202102: Freesound - Rattling Bones.wav by spookymodem | https://freesound.org/people/spookymodem/sounds/202102/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #207371: Freesound - Water Splashes by Phil25 | https://freesound.org/people/Phil25/sounds/207371/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #218163: Freesound - Slow wooden creaks x5 by peridactyloptrix | https://freesound.org/people/peridactyloptrix/sounds/218163/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #222521: Freesound - Cracking Earthquake (cracking soil, cracking stone) by uagadugu | https://freesound.org/people/uagadugu/sounds/222521/ | http://creativecommons.org/publicdomain/zero/1.0/
@@ -37,6 +38,7 @@
 - Freesound #240311: Freesound - Nemean Roar.wav by rifthead | https://freesound.org/people/rifthead/sounds/240311/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #244345: Freesound - Musket Explosion by Willlewis | https://freesound.org/people/Willlewis/sounds/244345/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #244926: Freesound - fire-whoosh.wav by hnhnh | https://freesound.org/people/hnhnh/sounds/244926/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #245466: Freesound - zombie sounds by Thanra | https://freesound.org/people/Thanra/sounds/245466/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #249930: Freesound - running through a puddle by launemax | https://freesound.org/people/launemax/sounds/249930/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #262635: Freesound - Ice Crack 1 by j_p_higgins | https://freesound.org/people/j_p_higgins/sounds/262635/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #263933: Freesound - Ice 6 - Reverse by JarredGibb | https://freesound.org/people/JarredGibb/sounds/263933/ | http://creativecommons.org/publicdomain/zero/1.0/
@@ -47,6 +49,7 @@
 - Freesound #329744: Freesound - Ice break by humanoide9000 | https://freesound.org/people/humanoide9000/sounds/329744/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #336633: Freesound - egg - shell crunch - wide - dried - consolidated.wav by Anthousai | https://freesound.org/people/Anthousai/sounds/336633/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #337816: Freesound - hammer v1.wav by blukotek | https://freesound.org/people/blukotek/sounds/337816/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #342204: Freesound - Beast Snarling by Christopherderp | https://freesound.org/people/Christopherderp/sounds/342204/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #342542: Freesound - Outside Hammer by sgrowe | https://freesound.org/people/sgrowe/sounds/342542/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #342546: Freesound - Ice cracking by timbreknight | https://freesound.org/people/timbreknight/sounds/342546/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #352698: Freesound - Angry Pig Oinking by Jofae | https://freesound.org/people/Jofae/sounds/352698/ | http://creativecommons.org/publicdomain/zero/1.0/
@@ -78,11 +81,13 @@
 - Freesound #427823: Freesound - Whoosh #1 by Kinoton | https://freesound.org/people/Kinoton/sounds/427823/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #441225: Freesound - Teleport by LilMati | https://freesound.org/people/LilMati/sounds/441225/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #443405: Freesound - monster-snarl-5.ogg by Darsycho | https://freesound.org/people/Darsycho/sounds/443405/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #445995: Freesound - Zombie moan 3 by Breviceps | https://freesound.org/people/Breviceps/sounds/445995/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #449820: Freesound - Monster Growl.wav by DylanTheFish | https://freesound.org/people/DylanTheFish/sounds/449820/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #452628: Freesound - footsteps boots gravel dirt quick but separated.wav by kyles | https://freesound.org/people/kyles/sounds/452628/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #454622: Freesound - gore_blood_flesh_gurgle.wav by EricsSoundschmiede | https://freesound.org/people/EricsSoundschmiede/sounds/454622/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #459973: Freesound - Huge Explosion by florianreichelt | https://freesound.org/people/florianreichelt/sounds/459973/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #467285: Freesound - Water Freezing.wav by XfiXy8 | https://freesound.org/people/XfiXy8/sounds/467285/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #467461: Freesound - CreatureGrowlBreath.mp3 by shelbyshark | https://freesound.org/people/shelbyshark/sounds/467461/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #468847: Freesound - 43_campanas_de_barco.wav by ChristianAnd | https://freesound.org/people/ChristianAnd/sounds/468847/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #469123: Freesound - Demon_Lion_Monster_Growl_Roar by Manim8 | https://freesound.org/people/Manim8/sounds/469123/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #472401: Freesound - 21_Lobo_gruñendo.wav by JoseAgudelo | https://freesound.org/people/JoseAgudelo/sounds/472401/ | http://creativecommons.org/publicdomain/zero/1.0/
@@ -120,6 +125,8 @@
 - Freesound #563686: Freesound - Elk Dragon Roar.mp3 by J.R.Mythical | https://freesound.org/people/J.R.Mythical/sounds/563686/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #567249: Freesound - Bricks/Stones/Rocks/Gravel Falling by iwanPlays | https://freesound.org/people/iwanPlays/sounds/567249/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #567803: Freesound - poujade_eva_2020_2021_RoarOfLion(son2).wav by iut_Paris8 | https://freesound.org/people/iut_Paris8/sounds/567803/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #573674: Freesound - Dragging dropping chains prisoner foley 07.mp3 by TRP | https://freesound.org/people/TRP/sounds/573674/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #574208: Freesound - MONSTER BREATH 1.wav by mucky_pete7 | https://freesound.org/people/mucky_pete7/sounds/574208/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #574752: Freesound - Bone Breaks (celery snaps) by ericnorcross81 | https://freesound.org/people/ericnorcross81/sounds/574752/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #578483: Freesound - Hisss.m4a by Zeval34 | https://freesound.org/people/Zeval34/sounds/578483/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #578491: Freesound - Heavy stone door opens 2 by PostProdDog | https://freesound.org/people/PostProdDog/sounds/578491/ | http://creativecommons.org/publicdomain/zero/1.0/
@@ -134,6 +141,7 @@
 - Freesound #613849: Freesound - Footsteps_Mountain_Boots_Snow_Walk_Mono.wav by Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/613849/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #616992: Freesound - 210914 Thunder, crack, pretty close, bit of distortion, urban, TORONTO 1am.wav by TRP | https://freesound.org/people/TRP/sounds/616992/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #621977: Freesound - Multiple Bones Cracking by rydra_wong | https://freesound.org/people/rydra_wong/sounds/621977/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #625309: Freesound - groupofzombies.wav by MuzakPlz | https://freesound.org/people/MuzakPlz/sounds/625309/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #636104: Freesound - SHIELDGET WEAR.wav by fonografico | https://freesound.org/people/fonografico/sounds/636104/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #637557: Freesound - footsteps sneakers gravel dirt walk gritty bright.flac by kyles | https://freesound.org/people/kyles/sounds/637557/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #640467: Freesound - DemonGrowl.wav by dragonboi50120 | https://freesound.org/people/dragonboi50120/sounds/640467/ | http://creativecommons.org/publicdomain/zero/1.0/
@@ -150,6 +158,8 @@
 - Freesound #715784: Freesound - Magic Whoosh by DustyWind | https://freesound.org/people/DustyWind/sounds/715784/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #719169: Freesound - ICEImpt_ImpactBreak01_InMotionAudio_FREESampleSunday by InMotionAudio | https://freesound.org/people/InMotionAudio/sounds/719169/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #743078: Freesound - Wildlife Creature Warning Howl by qubodup | https://freesound.org/people/qubodup/sounds/743078/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #754438: Freesound - Zombie Groan 0 by OwNathan | https://freesound.org/people/OwNathan/sounds/754438/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #754441: Freesound - Zombie Groan 3 by OwNathan | https://freesound.org/people/OwNathan/sounds/754441/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #757589: Freesound - Dragon BEST roar by lLaufeySon | https://freesound.org/people/lLaufeySon/sounds/757589/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #761330: Freesound - Magic Fire Spell Movement by TheLittleCrow | https://freesound.org/people/TheLittleCrow/sounds/761330/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #763026: Freesound - Bear Angry Growl by celldroid | https://freesound.org/people/celldroid/sounds/763026/ | http://creativecommons.org/publicdomain/zero/1.0/
@@ -157,6 +167,7 @@
 - Freesound #764944: Freesound - Wild Boar Growling Sound Effect by Mastersoundboy2005 | https://freesound.org/people/Mastersoundboy2005/sounds/764944/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #770035: Freesound - Sword - Unsheathe by Vrymaa | https://freesound.org/people/Vrymaa/sounds/770035/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #770106: Freesound - Gold coins - Weighting the loot, balance by Vrymaa | https://freesound.org/people/Vrymaa/sounds/770106/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #771873: Freesound - Growl by Cromell | https://freesound.org/people/Cromell/sounds/771873/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #791907: Freesound - Heavy chain by LePainMaudit | https://freesound.org/people/LePainMaudit/sounds/791907/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #800277: Freesound - Insect Animal Growl Chitter by SecureSubset | https://freesound.org/people/SecureSubset/sounds/800277/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #802725: Freesound - Magic - Blast or Whoosh by Vrymaa | https://freesound.org/people/Vrymaa/sounds/802725/ | http://creativecommons.org/publicdomain/zero/1.0/
@@ -192,6 +203,7 @@
 - Freesound #877981: Freesound - Whoosh Magic Sparkle by Qvantor | https://freesound.org/people/Qvantor/sounds/877981/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #877983: Freesound - Whoosh Swirl Spinning by Qvantor | https://freesound.org/people/Qvantor/sounds/877983/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #879263: Freesound - Boom with Rumble by Qvantor | https://freesound.org/people/Qvantor/sounds/879263/ | http://creativecommons.org/publicdomain/zero/1.0/
+- Freesound #879271: Freesound - Low Gong Hit by Qvantor | https://freesound.org/people/Qvantor/sounds/879271/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #879282: Freesound - Synthesized Explosion by Qvantor | https://freesound.org/people/Qvantor/sounds/879282/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #879797: Freesound - Shine Chime by Qvantor | https://freesound.org/people/Qvantor/sounds/879797/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #879839: Freesound - .22_Cal_Semi_Auto_Chambering/Cocking by KBro935 | https://freesound.org/people/KBro935/sounds/879839/ | http://creativecommons.org/publicdomain/zero/1.0/
@@ -294,6 +306,6 @@
 - VSCO-2-CE: Woodwinds/Flute/expvib/LDFlute_expvib_E4_v1_1.wav | https://github.com/sgossner/VSCO-2-CE/blob/master/Woodwinds/Flute/expvib/LDFlute_expvib_E4_v1_1.wav | https://creativecommons.org/publicdomain/zero/1.0/
 - VSCO-2-CE: Woodwinds/Oboe/Vib/Oboe_Vib_D4_v1_Main.wav | https://github.com/sgossner/VSCO-2-CE/blob/master/Woodwinds/Oboe/Vib/Oboe_Vib_D4_v1_Main.wav | https://creativecommons.org/publicdomain/zero/1.0/
 
-## Character & Neutral Creature Voices (29 Units x 2 Select + 2 Order = 116 Clips)
-- 21 speaking units (11 core incl. new male priest + 7 Iron Canyon + 3 Thornwood mercenaries incl. preserved female ivory-priestess): Microsoft Edge Neural TTS + offline DSP mastering + CC0 foley beds.
-- 8 wild beasts & Thornwood creatures (wolf, bear, crown-stag, tomb-oak, tusk-boar, web-spider, iron-stag-beetle, caravan-yak): 100% layered authentic CC0 field recordings (no speech).
+## Character, Neutral Creature & Horde Voices (42 Units x 2 Select + 2 Order = 168 Clips)
+- 27 speaking units (11 core + 7 Iron Canyon + 3 Thornwood + 6 Horde villains: father, king, champion, leader, witch, elite): Microsoft Edge Neural TTS (ZH base + EN overlay) + offline DSP mastering + CC0 foley beds.
+- 15 non-speaking beasts & Horde monsters (wolf, bear, crown-stag, tomb-oak, tusk-boar, web-spider, iron-stag-beetle, caravan-yak, ram, breaker, bloat, spitter, runner, fat, walker): 100% layered authentic CC0 field recordings (shared across languages, no speech).

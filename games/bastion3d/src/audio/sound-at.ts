@@ -1,5 +1,5 @@
 // World sounds placed by the camera: gain by distance from its look-at point, pan by screen side (UI uses `Snd`).
-import type { CastKind, Spot, Surface } from '@wc3dev/sfx';
+import type { AckKind, AckVoice, CastKind, Spot, Surface } from '@wc3dev/sfx';
 import { EVENT_PICK } from '../data/event-fx.ts';
 import { delayFor } from '../data/sound-delay.ts';
 import { SOUND_SPATIAL } from '../data/view.ts';
@@ -11,6 +11,9 @@ import { spotAt } from './spot.ts';
 
 let vol = 0;
 let surface: Surface = 'dirt';
+let ackKey = '';
+let ackVoice: AckVoice | null = null;
+let ackKind: AckKind = 'select';
 
 function fire(spot: Spot, play: () => void, v: number, s: Surface): void {
   vol = v;
@@ -174,4 +177,20 @@ export function coinAt(x: number, z: number): void {
 }
 export function lootAt(x: number, z: number, tier: number): void {
   sndAt(x, z, loot, tier);
+}
+
+function ack(): void {
+  if (ackVoice) Snd.ack(ackKey, ackVoice, ackKind);
+}
+
+/** Plays an immediate spatially placed unit voice callout at `(x, z)` when inside audible range. */
+export function ackAt(x: number, z: number, key: string, voice: AckVoice, kind: AckKind): void {
+  const dx = x - CAM.tx;
+  const dz = z - CAM.tz;
+  if (dx * dx + dz * dz >= SOUND_SPATIAL.range * SOUND_SPATIAL.range) return;
+  ackKey = key;
+  ackVoice = voice;
+  ackKind = kind;
+  const spot = spotAt(x, z, CAM.tx, CAM.tz, CAM.yaw, SOUND_SPATIAL.range * soundReach(x, z, CAM.tx, CAM.tz));
+  Snd.at(spot, ack);
 }

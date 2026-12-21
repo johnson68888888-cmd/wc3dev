@@ -9,7 +9,9 @@ import { VOLUMES, type VoiceLang } from '../data/settings.ts';
 import { currentLang, type Lang } from '../i18n/t.ts';
 
 export const Snd = new Sfx();
-Snd.setAtlas(sfxAtlasUrl, SFX_ATLAS);
+// Review builds (`model-lab`, `buildings`) inline every asset into one HTML file; skip the MP3 atlases there so they
+// stay within V8's string limit.
+if (import.meta.env.MODE !== 'model-lab' && import.meta.env.MODE !== 'buildings') Snd.setAtlas(sfxAtlasUrl, SFX_ATLAS);
 for (const v of VOLUMES) Snd.setVolume(v.bus, PREFS[v.pref]);
 
 /** Effective unit voice language for a preference ('auto' follows the active interface language). */
@@ -19,8 +21,7 @@ export function resolvedVoiceLang(pref: VoiceLang = PREFS.voiceLang, ui: Lang = 
 
 /** Applies the chosen unit voice language live (overlays English voices or reverts to the shared Chinese base). */
 export function applyVoiceLang(pref: VoiceLang = PREFS.voiceLang): Promise<boolean> {
-  // No unit orders in the single-file model lab. The extra voice bank would exceed V8's string limit.
-  if (import.meta.env.MODE !== 'model-lab' && resolvedVoiceLang(pref) === 'en')
+  if (import.meta.env.MODE !== 'model-lab' && import.meta.env.MODE !== 'buildings' && resolvedVoiceLang(pref) === 'en')
     return Snd.addAtlas(sfxVoicesEnUrl, SFX_VOICES_EN);
   Snd.clearOverlays();
   return Promise.resolve(Snd.atlasReady);
