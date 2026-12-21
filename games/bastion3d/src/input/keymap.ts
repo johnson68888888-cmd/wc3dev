@@ -16,7 +16,14 @@ const modifiers = Object.keys(pairs) as ShiftAction[];
 
 /** The input package supplies Shift on the gesture. Keep the two chords distinct in settings. */
 export function gameBindings(): typeof BINDINGS {
-  return { ...BINDINGS, ctlAll: [`key:${baseCode('ctlAll')}`], spectate: [`key:${baseCode('spectate')}`] };
+  // One keydown per physical key even when the barracks uses both plain and shifted slots.
+  const train = [...new Set(BINDINGS.train.map((k) => k.replace('key:Shift+', 'key:') as Trigger))];
+  return { ...BINDINGS, train, ctlAll: [`key:${baseCode('ctlAll')}`], spectate: [`key:${baseCode('spectate')}`] };
+}
+
+export function trainIndex(trigger: Trigger, shift: boolean): number {
+  const key = shift ? trigger.replace('key:', 'key:Shift+') : trigger;
+  return BINDINGS.train.indexOf(key as Trigger);
 }
 
 export function bindingLabel(action: Action, n = 0): string {

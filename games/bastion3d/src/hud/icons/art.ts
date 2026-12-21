@@ -24,6 +24,7 @@ import studiesHd from '../../assets/icons/2x/studies.webp';
 import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
 import talentsHd from '../../assets/icons/2x/talents.webp';
 import wardHd from '../../assets/icons/2x/ward.webp';
+import woodlandHd from '../../assets/icons/2x/woodland.webp';
 import forge from '../../assets/icons/forge.webp';
 import frontier from '../../assets/icons/frontier.webp';
 import heirlooms from '../../assets/icons/heirlooms.webp';
@@ -48,6 +49,7 @@ import studies from '../../assets/icons/studies.webp';
 import swordmaster from '../../assets/icons/swordmaster.webp';
 import talents from '../../assets/icons/talents.webp';
 import ward from '../../assets/icons/ward.webp';
+import woodland from '../../assets/icons/woodland.webp';
 import { MAT_KEYS } from '../../data/forge.ts';
 /** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
 export interface ArtTile {
@@ -197,6 +199,15 @@ const ART: Readonly<Record<string, ArtTile>> = {
     'hammer-guard dwarf-gunner dwarf-mortar wolf bear ogre stone-warden'.split(' '),
   ),
   ...grid([pact, pactHd], 2, 1, ['caldera', 'colossus']),
+  ...grid([woodland, woodlandHd], 7, 1, [
+    'woodland-pikeman',
+    'net-hunter',
+    'ivory-priestess',
+    'tomb-oak',
+    'tusk-boar',
+    'web-spider',
+    'iron-stag-beetle',
+  ]),
   ...grid([stag, stagHd], 1, 1, ['crown-stag']),
   zombie: UNITS['foe:walker'],
   ...BUILDINGS,

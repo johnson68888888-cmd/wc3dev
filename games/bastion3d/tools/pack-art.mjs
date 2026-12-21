@@ -58,6 +58,9 @@ function quantizeWeights(doc) {
     }
 }
 
+function woodSize(row) {
+  return !row.clips.length || row.name === 'crown-stag' ? 2048 : 1536;
+}
 async function pack(row, out) {
   const doc = await io.read(path.join(row.dir, 'source.glb'));
   for (const [i, t] of doc.getRoot().listTextures().entries()) {
@@ -65,8 +68,11 @@ async function pack(row, out) {
     t.setImage(fs.readFileSync(path.join(row.dir, file))).setMimeType(`image/${file.split('.').at(-1)}`);
   }
   if (row.maps.some((file) => file.endsWith('.webp'))) doc.createExtension(EXTTextureWebP).setRequired(true);
-  const key = row.game.startsWith('canyon/') ? path.basename(row.game, '.glb') : undefined;
-  const { quantizeNormal } = key ? await prepareNeutral(doc, key) : { quantizeNormal: 12 };
+  const wood = /^thornwood\/[^/]+\.glb$/.test(row.game);
+  const key = wood || row.game.startsWith('canyon/') ? path.basename(row.game, '.glb') : undefined;
+  const { quantizeNormal } = key
+    ? await prepareNeutral(doc, key, wood ? woodSize(row) : undefined)
+    : { quantizeNormal: 12 };
   if (row.format.includes('EXT_meshopt_compression')) {
     await doc.transform(
       meshopt({

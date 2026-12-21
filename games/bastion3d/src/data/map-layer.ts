@@ -143,6 +143,9 @@ export const SITE_BODY = {
   'mercenary-hall': [3, 2],
   'lost-fort': [3, 3],
   gate: [2, 1],
+  'resin-works': [3, 2],
+  'warden-lodge': [3, 2],
+  'forest-depot': [3, 3],
 } as const satisfies Record<SiteKind | NonNullable<SiteDoc['appearance']>, readonly [number, number] | null>;
 
 /** Random maps choose from existing objectives, once the actual base and camps are known. */

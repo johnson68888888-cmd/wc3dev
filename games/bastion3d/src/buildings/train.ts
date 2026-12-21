@@ -6,7 +6,7 @@ import { furnaceState } from '../caldera/state.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { Cost } from '../data/buildings.ts';
 import { CALDERA, isGiant, PACT } from '../data/caldera.ts';
-import { HIRES } from '../data/frontier.ts';
+import { frontierSite, HIRES, isHire, RECRUITS } from '../data/frontier.ts';
 import { HERO } from '../data/hero.ts';
 import { UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
 import { heroSpawned, heroUnit } from '../heroes/hero.ts';
@@ -53,8 +53,12 @@ export function pactLimit(key: UnitKey): string {
 export function trainingList(b: Building): readonly UnitKey[] {
   const units = b.def.trains ?? [];
   if (b.f !== HUMAN || b.def.key !== 'barracks') return units;
-  const hall = LAYER.doc?.sites.some((s, k) => s.appearance === 'mercenary-hall' && G.scn.own[k]);
-  const offered = hall ? [...units, ...HIRES] : units;
+  const offered = [...units];
+  LAYER.doc?.sites.forEach((s, k) => {
+    const key = frontierSite(s);
+    const hires = key && RECRUITS[key];
+    if (hires && G.scn.own[k]) offered.push(...hires);
+  });
   return pactOpen(b) ? [...offered, ...PACT] : offered;
 }
 
@@ -63,8 +67,10 @@ export function offeredTrains(b: Building): readonly UnitKey[] {
   return trainingList(b).filter((k) => !UDEF[k].hero || !G.hero.summoned || k === heroKindDef().unit);
 }
 /** The units that take the train keys in order: everything offered but the unique pact giants. */
-export function keyedTrains(b: Building): readonly UnitKey[] {
-  return offeredTrains(b).filter((k) => !isGiant(k));
+export function keyedTrains(b: Building): readonly (UnitKey | undefined)[] {
+  const list = offeredTrains(b).filter((k) => !isGiant(k));
+  if (!list.some(isHire)) return list;
+  return [...list.filter((k) => !isHire(k)), ...HIRES.map((k) => (list.includes(k) ? k : undefined))];
 }
 
 /** Why building b can't train a `key` unit now, or ''. */

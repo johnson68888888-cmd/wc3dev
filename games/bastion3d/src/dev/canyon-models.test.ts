@@ -1,13 +1,12 @@
 // The field GLBs must decode with the game loader and keep their motion, sockets and contact timing.
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AnimationMixer, Box3, Mesh, type Object3D, Texture, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { CALDERA, RIFT, SPELLS } from '../data/caldera.ts';
 import { CANYON_MODELS, type CanyonModel, STRIKE_PHASE } from '../data/canyon-lab.ts';
-import { STAG } from '../data/lords.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 
 const canyon = new URL('../assets/canyon/', import.meta.url);
@@ -51,7 +50,11 @@ async function decode(key: string, original = false) {
   const dir = woodlandKeys.has(key) ? forest : canyon;
   const manifest = sources(dir);
   const row = manifest.find((m) => m.key === key);
-  const folder = original ? new URL('neutral-originals/', import.meta.url) : key === STAG ? stag : dir;
+  const folder = original
+    ? new URL('neutral-originals/', import.meta.url)
+    : dir === forest && existsSync(new URL(`${key}.glb`, stag))
+      ? stag
+      : dir;
   const bytes = readFileSync(new URL(`${key}.glb`, folder));
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(original ? row?.original : row?.packed);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);

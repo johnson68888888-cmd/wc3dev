@@ -1,7 +1,7 @@
 // Hotkey hints for the HUD, read from the action map so a rebinding updates every label.
 import { keyLabel } from '@wc3dev/input';
 import { BDEF } from '../data/buildings.ts';
-import { HIRES } from '../data/frontier.ts';
+import { DWARVES, HIRES, WARDENS } from '../data/frontier.ts';
 import { SKILL } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
 import { t } from '../i18n/t.ts';
@@ -75,6 +75,8 @@ export const cameraHelpLines = (): string[] => [
   t`${keyLabel(BINDINGS, 'camRecall', 0)}–${keyLabel(BINDINGS, 'camRecall', 3)} 镜头书签（Shift+ 存储）`,
 ];
 
+const contractKeys = (keys: readonly (typeof HIRES)[number][]) =>
+  keys.map((k) => `${trainKey(BDEF.barracks.trains.length + HIRES.indexOf(k))} ${UDEF[k].name}`).join(' ');
 /** Menu key help for commands: build, cancel, groups, repair … load. */
 export const commandHelpLines = (): string[] => [
   t`${buildHelp()} · 右键 / ${hotkey('cancel')} 取消`,
@@ -83,9 +85,8 @@ export const commandHelpLines = (): string[] => [
   t`${hotkey('selectHero')} 选中英雄（连按两下 镜头跳过去）`,
   t`${hotkey('selectArmy')} / ${keyLabel(BINDINGS, 'selectArmy', 1)} 全部士兵 · ${hotkey('selectIdle')} 下一个闲置士兵`,
   list(COMMANDS),
-  t`兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}（占领矮人雇佣兵营后：${HIRES.map(
-    (k, i) => `${trainKey(BDEF.barracks.trains.length + i)} ${UDEF[k].name}`,
-  ).join(' ')}）`,
+  t`兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
+  t`矮人雇佣兵营：${contractKeys(DWARVES)} · 守林人营地：${contractKeys(WARDENS)}`,
   t`英雄：${heroKindDef()
     .skills.map((k, i) => `${skillHotkey(i)} ${SKILL[k].name}`)
     .join(' ')}（Shift+ 或右键按钮：自动施放）· 按住 ${hotkey('learnMenu')} 加技能点 · 底排选天赋`,

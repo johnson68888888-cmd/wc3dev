@@ -2,7 +2,7 @@
 import { rng } from '@wc3dev/core';
 import { labelPatches } from '@wc3dev/rts/sim';
 import { CALDERA } from '../data/caldera.ts';
-import { type FrontierSite, fieldModel, OUTPOSTS, WILDLIFE, type Wildlife } from '../data/frontier.ts';
+import { type FrontierSite, fieldModel, OUTPOSTS, WILDLIFE, type Wildlife, woodlandModel } from '../data/frontier.ts';
 import { lordCamp, STAG } from '../data/lords.ts';
 import { MAP_SIZES } from '../data/map.ts';
 import { type Anchor, type MapLayer, RIM } from '../data/map-layer.ts';
@@ -24,6 +24,9 @@ export function siteRadius(d: Site): number {
       return 15;
     case 'lost-fort':
       return 11;
+    case 'warden-lodge':
+    case 'resin-works':
+    case 'forest-depot':
     case 'mercenary-hall':
       return 9;
     default:
@@ -85,12 +88,14 @@ export class Clearing {
 }
 
 function availableSites(doc: MapLayer): Omit<Site, 'at'>[] {
-  const all: Omit<Site, 'at'>[] = keys.map((appearance) => ({
-    id: `field-${appearance}`,
-    appearance,
-    kind: OUTPOSTS[appearance],
-    name: fieldModel(appearance).name,
-  }));
+  const all: Omit<Site, 'at'>[] = keys
+    .filter((key) => N === MAP_SIZES.vast || !woodlandModel(key))
+    .map((appearance) => ({
+      id: `field-${appearance}`,
+      appearance,
+      kind: OUTPOSTS[appearance],
+      name: fieldModel(appearance).name,
+    }));
   for (const kind of RIM.kinds) all.push({ id: `field-${kind}`, kind, ...(kind === 'cache' ? RIM.cache : {}) });
   all.push(
     { id: 'field-fire', kind: 'shrine', appearance: 'campfire', name: t`营火` },
@@ -102,7 +107,7 @@ function chooseSites(doc: MapLayer, pick: Clearing, spots: Spot[]): Site[] {
   const sites = [...doc.sites];
   const pool = availableSites(doc);
   const count = N === MAP_SIZES.vast ? pool.length : Math.min(pool.length, N >= 256 ? 7 : 2);
-  const fixed = N >= 256 ? keys.length : 1;
+  const fixed = N >= 256 ? pool.filter((s) => s.appearance && s.appearance in OUTPOSTS).length : 1;
   for (let j = 0; j < count; j++) {
     const index = j < fixed ? 0 : Math.floor(pick.draw() * pool.length);
     const [s] = pool.splice(index, 1);
@@ -122,7 +127,9 @@ function chooseSites(doc: MapLayer, pick: Clearing, spots: Spot[]): Site[] {
 }
 function chooseCamps(doc: MapLayer, pick: Clearing, spots: Spot[]): Camp[] {
   const camps = [...doc.camps];
-  const pool: (Wildlife | typeof CALDERA | typeof STAG)[] = [...animals];
+  const pool: (Wildlife | typeof CALDERA | typeof STAG)[] = animals.filter(
+    (key) => N === MAP_SIZES.vast || !woodlandModel(key),
+  );
   if (!camps.some((c) => c.id === CALDERA)) pool.unshift(CALDERA);
   if (N >= 256 && !camps.some((c) => c.id === STAG)) pool.push(STAG);
   const count = N >= 256 ? pool.length : 1;

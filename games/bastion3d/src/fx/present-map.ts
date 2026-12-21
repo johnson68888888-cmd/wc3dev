@@ -23,6 +23,9 @@ const bonuses: Record<FrontierSite, string> = {
   'gem-mine': t`每 60 秒获得 1 枚宝石碎片`,
   'mercenary-hall': t`兵营可招募铁锤卫士、火枪手和迫击炮手`,
   'lost-fort': t`自动射击附近的敌人`,
+  'resin-works': t`每 5 秒获得 7 木材`,
+  'warden-lodge': t`兵营可招募林地枪卫、捕网猎手和护林祭司`,
+  'forest-depot': t`每 5 秒获得 9 金币`,
   gate: t`占领两座后，右键点门传送部队`,
 };
 

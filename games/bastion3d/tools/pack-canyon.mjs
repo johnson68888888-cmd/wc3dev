@@ -1,4 +1,4 @@
-// Build the Iron Canyon field pack or the lab-only Thornwood pack from approved portable GLBs.
+// Build the Iron Canyon field pack or the Thornwood pack from approved portable GLBs.
 // Refresh the corresponding coarse indices with characters/canyon-indices.mjs after either batch.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -21,9 +21,11 @@ const root = process.argv[2];
 if (!root) throw Error('Pass the portable directory for the selected collection');
 const forest = process.argv.includes('--thornwood');
 const folder = fileURLToPath(new URL(forest ? '../src/dev/thornwood/' : '../src/assets/canyon/', import.meta.url));
-/** The crowned stag is in the match, so his model is not a lab file. */
+/** Shipped models are shared with the lab. */
+const manifestFile = new URL('../../../art/manifest.json', import.meta.url);
+const shipped = new Set(JSON.parse(fs.readFileSync(manifestFile, 'utf8')).assets.map((a) => a.game));
 const home = (key) =>
-  key === 'crown-stag' ? fileURLToPath(new URL('../src/assets/thornwood/', import.meta.url)) : folder;
+  shipped.has(`thornwood/${key}.glb`) ? fileURLToPath(new URL('../src/assets/thornwood/', import.meta.url)) : folder;
 fs.mkdirSync(folder, { recursive: true });
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8').replace(/^\uFEFF/, ''));
 function thornwood({ id, actor, cat }) {

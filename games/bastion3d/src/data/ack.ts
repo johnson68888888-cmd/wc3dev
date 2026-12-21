@@ -3,6 +3,9 @@ import type { AckVoice } from '@wc3dev/sfx';
 import type { UnitKey } from './units.ts';
 
 export const ACK = {
+  'woodland-pikeman': { hz: 235, glide: 0.92, blips: 2, len: 0.12, wave: 'triangle', cut: 1600 },
+  'net-hunter': { hz: 385, glide: 1.1, blips: 2, len: 0.1, wave: 'sine', cut: 2100 },
+  'ivory-priestess': { hz: 510, glide: 1.24, blips: 2, len: 0.12, wave: 'sine', cut: 2200 },
   mortar: { hz: 260, glide: 0.85, blips: 2, len: 0.12, wave: 'triangle', cut: 1400 },
   'dwarf-mortar': { hz: 260, glide: 0.85, blips: 2, len: 0.12, wave: 'triangle', cut: 1400 },
   priest: { hz: 480, glide: 1.24, blips: 2, len: 0.11, wave: 'sine', cut: 2100 },

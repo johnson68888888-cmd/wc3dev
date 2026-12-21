@@ -1,6 +1,7 @@
 // Barracks healer and consecration parameters.
 import { t } from '../i18n/t.ts';
 
+export const isHealer = (key: string): boolean => key === 'priest' || key === 'ivory-priestess';
 export const PRIEST = {
   name: t`战地牧师`,
   requires: ['altar'],

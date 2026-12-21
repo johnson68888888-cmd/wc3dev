@@ -21,6 +21,7 @@ import { oriented } from '../data/footprint.ts';
 import type { Jewel } from '../data/forge.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
+import { isHealer } from '../data/priest.ts';
 import type { SkillKey } from '../data/skills.ts';
 import { isProject } from '../data/studies.ts';
 import type { UnitKey } from '../data/units.ts';
@@ -173,9 +174,9 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => uOrder(soldiers(c.ids, c.f), c.kind, c.x, c.z, c.queued),
   },
   priestHeal: {
-    validate: (_w, c) => (soldiers(c.ids).some((s) => s.def.key === 'priest') ? null : why('noSoldier')),
+    validate: (_w, c) => (soldiers(c.ids).some((s) => isHealer(s.def.key)) ? null : why('noSoldier')),
     apply: (_w, c) => {
-      for (const s of soldiers(c.ids)) if (s.def.key === 'priest') s.autoHeal = c.on;
+      for (const s of soldiers(c.ids)) if (isHealer(s.def.key)) s.autoHeal = c.on;
     },
   },
   halt: {
