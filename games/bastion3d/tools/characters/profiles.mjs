@@ -70,3 +70,29 @@ export const props = {
   E5C: [6, 0.255, [-0.24, 0.675, 0.035], [0, 0, 2], 0.5],
   E6A: [6, 1.648, [-0.18, 0.54, 0.09], [0, 1, 1], 0.18],
 };
+// Iron Canyon (tools/pack-canyon.mjs): triangles of each pack's heaviest mesh and of its coarse `.lod`
+// (canyon-indices.mjs). Single actors and buildings cast shadows from the coarse index and always draw the full
+// mesh; the wolf pack also draws it beyond CROWD_LOD.zombieNear.
+export const canyonLod = {
+  'hammer-guard': [129667, 6000],
+  'dwarf-gunner': [129618, 6000],
+  'dwarf-mortar': [129733, 6000],
+  wolf: [129916, 5000],
+  bear: [129189, 8000],
+  ogre: [129712, 8000],
+  'stone-warden': [129758, 8000],
+  caldera: [147786, 12000],
+  'magma-colossus': [129818, 10000],
+  gate: [129829, 10000],
+  'gem-mine': [129844, 10000],
+  'iron-mine': [129889, 10000],
+  'lost-fort': [129737, 10000],
+  'mercenary-hall': [129720, 10000],
+  bridge: [64829, 4000],
+  cart: [64938, 4000],
+  cliff: [64938, 4000],
+  ore: [64964, 4000],
+  rails: [64912, 4000],
+  supplies: [64624, 4000],
+  wagon: [64707, 4000],
+};

@@ -6,6 +6,7 @@ import { CODEX } from '../data/codex.ts';
 import { MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { legacy } from '../meta/legacy.ts';
+import { codexLines } from './codex-text.ts';
 import { Icon } from './icons/icon.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -39,6 +40,7 @@ export function CodexPanel(): JSX.Element {
             setSiege(false);
             setMutations(!mutations);
           }}
+          {...tipHandlers(tipOf(mutations ? '切回装备图鉴' : '查看尸潮变异图鉴'))}
         >
           {mutations ? '装备' : '变异'}
         </button>
@@ -77,7 +79,16 @@ export function CodexPanel(): JSX.Element {
               </b>
               <div class="codex-list">
                 {p.entries.map((e) => (
-                  <span key={e.id} class={seen.has(e.id) ? 'lit' : 'dim'} data-codex={e.id}>
+                  <span
+                    key={e.id}
+                    class={seen.has(e.id) ? 'lit' : 'dim'}
+                    data-codex={e.id}
+                    {...tipHandlers(
+                      seen.has(e.id)
+                        ? tipOf(e.name, undefined, () => codexLines(e.id))
+                        : tipOf('？？？', undefined, () => ['英雄带过一件后点亮']),
+                    )}
+                  >
                     {seen.has(e.id) ? e.name : '？？？'}
                   </span>
                 ))}

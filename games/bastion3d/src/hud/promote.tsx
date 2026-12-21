@@ -12,9 +12,11 @@ import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { report } from './actions.ts';
 import { Mat } from './forge-panel.tsx';
+import { gearTip } from './gear-text.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
 import { legendText } from './legend-text.ts';
+import { promotedTip } from './promote-text.ts';
 import { tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -102,11 +104,14 @@ function Result({ g, legend }: { g: Gear; legend?: LegendKey }): JSX.Element {
   const badge = slotLevel(g) ? `+${slotLevel(g)}` : undefined;
   return (
     <div class="anvil-flow">
-      <Icon {...carriedIcon(g)} badge={badge} />→
-      <Icon name={legend ? `leg:${legend}` : `gear:${g.base}`} frame={g.q + 1} badge={badge} />
-      <small>
-        {legend ? legendText(legend) : g.q === Q.purple ? '选择传奇效果' : '史诗 · 保留强化与词条，副词条 +1'}
-      </small>
+      <span data-before="" {...tipHandlers(() => ({ liveItem: () => gearTip(g, '', true) }))}>
+        <Icon {...carriedIcon(g)} badge={badge} />
+      </span>
+      →
+      <span data-after="" {...tipHandlers(() => ({ rich: promotedTip(g, legend) }))}>
+        <Icon name={legend ? `leg:${legend}` : `gear:${g.base}`} frame={g.q + 1} badge={badge} />
+      </span>
+      <small>{legend ? legendText(legend) : g.q === Q.purple ? '选择传奇效果' : '保留强化与词条'}</small>
     </div>
   );
 }

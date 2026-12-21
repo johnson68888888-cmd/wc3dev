@@ -3,7 +3,7 @@ import type { NightStageOpts } from '@wc3dev/render';
 import { BUILDING_STUDY } from './building-study.ts';
 
 /** Crowd LOD, m from the eye (× the detail level's lod): full shadow-casting zombies within `zombieNear`, their coarse
- *  Tripo twins beyond. */
+ *  Tripo twins beyond; the canyon wolves switch at the same radius (caldera/canyon-lod.ts). */
 export const CROWD_LOD = { zombieNear: 34 } as const;
 /** Light on the unlit farthest zombies: ambient = (hemisphere side-on + moon × `moon`) × `diffuse` (≈ 1/π, the Lambert
  *  albedo factor); a flat stand-in for what the lit LODs get from the lights. */

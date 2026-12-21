@@ -1,6 +1,7 @@
 // Review the portable Iron Canyon rigs in world space, without enrolling preview-only actors in the match.
 import * as T from 'three/webgpu';
 import { CalderaShow } from '../caldera/caldera-show.ts';
+import { coarseTwins } from '../caldera/canyon-lod.ts';
 import { finishCanyon, pulseCanyon } from '../caldera/canyon-surface.ts';
 import { canyonFile } from '../caldera/files.ts';
 import { CALDERA, isSpell, type Spell } from '../data/caldera.ts';
@@ -34,6 +35,7 @@ async function mount(item: CanyonModel): Promise<Stand> {
   root.scale.setScalar(item.scale);
   root.rotation.y = item.yaw ?? ('actor' in item ? 0 : -Math.PI / 2);
   const gate = finishCanyon(root, item.model);
+  await coarseTwins(root, item.model);
   const label = 'landmark' in item ? new SiteLabel(item.name) : undefined;
   const top = label ? new T.Box3().setFromObject(root).max.y : 0;
   return { item, root, top, owned: false, label, gate, mixer: new T.AnimationMixer(root), clips };

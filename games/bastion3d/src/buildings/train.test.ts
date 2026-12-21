@@ -1,10 +1,12 @@
 // rallyTarget: a followed soldier gives its live position without allocating; a dead one falls back to the stored
-// point.
+// point. queueLeft: the queue's hover note says when each entry comes out.
 import { expect, test } from 'vitest';
+import { UDEF } from '../data/units.ts';
 import { freeNearFp, freshGame } from '../dev/test-fixtures.ts';
+import { G } from '../sim/game-state.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { type Building, placeBuilding } from './buildings.ts';
-import { rallyTarget } from './train.ts';
+import { queueLeft, rallyTarget, trainStep } from './train.ts';
 
 function barracks(): Building {
   return placeBuilding('barracks', ...freeNearFp('barracks', 12, 0), true);
@@ -47,4 +49,23 @@ test('rallyTarget on a followed soldier allocates under 4 KB over 10k calls', ()
   }
   expect(sink).toBeGreaterThan(0);
   expect(least).toBeLessThan(4096);
+});
+
+test('queueLeft says when each queued soldier comes out, and the second one does', () => {
+  freshGame();
+  const b = barracks();
+  b.queue.push('ranger', 'ranger');
+  b.qt = 2;
+  const bt = UDEF.ranger.bt;
+  expect(queueLeft(b, 0)).toBeCloseTo((bt - 2) / G.rules.buildSpeed);
+  const left = queueLeft(b, 1);
+  expect(left).toBeCloseTo((2 * bt - 2) / G.rules.buildSpeed);
+  const dt = 0.05;
+  let t = 0;
+  while (b.queue.length && t < left + 1) {
+    trainStep(dt);
+    t += dt;
+  }
+  expect(b.queue).toHaveLength(0);
+  expect(Math.abs(t - left)).toBeLessThan(dt * 1.5);
 });

@@ -21,6 +21,8 @@
 - 正式对局和测试地图共用 `src/assets/canyon/`。源文件见美术工作区 `neutral/portable/manifest.json`，按 `tools/pack-art.mjs` 配置
   GLTF_TOOLS 与 KTX_CLI 后，从游戏目录运行 `node tools/pack-canyon.mjs <portable目录>`。该命令验证源文件哈希并刷新模型和来源清单。
   仅更换资源时可在命令末加 `--changed` 跳过源文件和成品哈希均未变化的条目。修改编码参数后需全量重打。
+  重打后运行 `node tools/characters/canyon-indices.mjs` 刷新各模型的 `.lod` 简化索引（面数预算在 `tools/characters/profiles.mjs` 的
+  `canyonLod`）。单个角色和建筑始终画完整模型，`.lod` 只用来投影子；狼群在 `CROWD_LOD.zombieNear` 以外换成简化模型。
   在 `src/data/canyon-lab.ts` 添加展位，新增地标字形后按 `docs/notes/fonts.md` 重新生成字库。
 
 ## 通用展位

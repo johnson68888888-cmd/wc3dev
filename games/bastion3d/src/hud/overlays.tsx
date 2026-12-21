@@ -6,9 +6,10 @@ import { FATHER, HELL_FATHER } from '../data/father.ts';
 import { STREAK_SHOW, STREAK_TIERS, STREAK_WINDOW } from '../data/streak.ts';
 import { G } from '../sim/game-state.ts';
 import { focusGame } from './actions.ts';
-import { fatherShown, kingHp, riseIn } from './boss-meter.ts';
+import { bossTip, fatherShown, kingHp, riseIn } from './boss-meter.ts';
 import { Icon } from './icons/icon.tsx';
 import { bossHp, bossShown, lootBanner, SESSION, selBox, tick } from './state.ts';
+import { tipHandlers } from './tooltip.tsx';
 
 const BOSS_PHASE_LABEL = ['', '一阶段', '二阶段 · 血怒冲锋', '三阶段 · 灭世狂暴'] as const;
 
@@ -34,7 +35,9 @@ export function BossBar(): JSX.Element {
         </div>
       )}
       <div class="boss-head">
-        <Icon name={fatherShown.value ? 'foe:father' : 'foe:king'} frame="enemy" />
+        <span data-boss-portrait="" {...tipHandlers(() => ({ live: bossTip }))}>
+          <Icon name={fatherShown.value ? 'foe:father' : 'foe:king'} frame="enemy" />
+        </span>
         <div class="name">{bossLabel()}</div>
       </div>
       <div class="bar">

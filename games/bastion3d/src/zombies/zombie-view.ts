@@ -79,7 +79,7 @@ export function zRender(a: number): void {
   for (let i = 0; i < Z.n; i++) {
     if (Z.type[i] === ZTYPE.boss || Z.rank[i] === ZRANK.caldera) continue;
     const wild = wildKind(Z.rank[i]);
-    if (wild) drawWild(wild, i, a);
+    if (wild) drawWild(wild, i, a, (Z.x[i] - fv.cx) ** 2 + fv.cy2 + (Z.z[i] - fv.cz) ** 2 > fv.near2);
     else zDraw(i);
   }
   if (distant.length) drawRemains(distant[ZTYPE.walker][0]);

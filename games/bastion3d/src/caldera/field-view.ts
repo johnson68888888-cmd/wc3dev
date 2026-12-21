@@ -32,6 +32,7 @@ import type { Soldier } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
 import { zHiddenByFog } from '../world/vision.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { coarseTwins } from './canyon-lod.ts';
 import { finishCanyon, pulseCanyon } from './canyon-surface.ts';
 import { canyonUrl } from './files.ts';
 import { FieldRig } from './view.ts';
@@ -54,6 +55,9 @@ async function loadOne(files: ModelLoader, item: CanyonModel): Promise<void> {
   if ('actor' in item) {
     padRig(root);
     registerPortrait(key as Role, root, clips);
+  }
+  await coarseTwins(root, key);
+  if ('actor' in item) {
     pools.set(key as Role, {
       root,
       clips,
@@ -125,7 +129,8 @@ function next(pool: Pool): FieldRig {
   return pool.actors[i];
 }
 
-export function drawWild(kind: Wildlife, i: number, a: number): void {
+/** `far`: beyond the crowd LOD radius, where a rig with a coarse body draws it. */
+export function drawWild(kind: Wildlife, i: number, a: number, far: boolean): void {
   const pool = pools.get(kind);
   if (!pool || Z.state[i] === ZSTATE.dying || zHiddenByFog(i)) return;
   const x = lerp(Z.px[i], Z.x[i], a);
@@ -139,6 +144,7 @@ export function drawWild(kind: Wildlife, i: number, a: number): void {
   const def = ZT[Z.type[i]];
   const step = (lerp(Z.pph[i], Z.ph[i], a) * def.stride) / (TAU * pool.scale * pool.stride);
   actor.pose(Z.mode[i], step, Math.max(0, Z.mt[i] - lag) / def.atk, lag, null);
+  actor.distant(far);
   blobPush(x, y, z, pool.scale * 0.24);
   hpPush(x, y + WILDLIFE[kind].height + 0.22, z, pool.scale * 0.54, Z.hp[i] / Z.mhp[i]);
 }

@@ -5,7 +5,7 @@ import type { JSX } from 'preact';
 import { bldRegenBreakdown } from '../buildings/bld-breakdown.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { jobName, researchAt, researchProgress } from '../buildings/research-state.ts';
-import { trainCost } from '../buildings/train.ts';
+import { queueLeft, trainCost } from '../buildings/train.ts';
 import { maxLevel } from '../buildings/upgrade.ts';
 
 import { UDEF } from '../data/units.ts';
@@ -24,10 +24,28 @@ import { IdleDock } from './idle-dock.tsx';
 import { HpLine } from './parts.tsx';
 import { CombatCol, SelCard } from './sel-card.tsx';
 import { buildingCombat } from './sel-stats.ts';
-import { tick } from './state.ts';
+import { type RichTip, tick } from './state.ts';
 import { buildingStatus, StatusRow } from './status-row.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 import { type Cell, GroupPanel, selectedZombie, UnitsPanel } from './unit-panel.tsx';
+
+/** A queued soldier's note, live: its place and when it comes out, what cancelling returns. */
+function queueTip(b: Building, i: number): RichTip {
+  const at = Math.min(i, b.queue.length - 1);
+  const k = b.queue[at];
+  if (!k) return { title: '队列已空' };
+  const d = UDEF[k];
+  const rows = [
+    { k: '排队', v: at ? `第 ${at + 1} 个` : '训练中' },
+    { k: '出兵', v: `${Math.ceil(queueLeft(b, at))} 秒后` },
+  ];
+  return {
+    title: `取消${d.name}`,
+    rows,
+    lines: [`返还 ${costText(trainCost(d), true)}`],
+    foot: 'Backspace 退最后一个',
+  };
+}
 
 /** Training queue (barracks, altar): one icon per soldier, the first with its progress. */
 function Queue({ b }: { b: Building }): JSX.Element | null {
@@ -42,12 +60,7 @@ function Queue({ b }: { b: Building }): JSX.Element | null {
           key={i}
           class="well"
           data-queue={i}
-          {...tipHandlers(
-            tipOf(`取消${UDEF[k].name}`, undefined, () => [
-              `返还 ${costText(trainCost(UDEF[k]), true)}`,
-              'Backspace 退最后一个',
-            ]),
-          )}
+          {...tipHandlers(() => ({ live: () => queueTip(b, i) }))}
           onClick={() => cancelTrainAt(b, i)}
           onContextMenu={(e) => {
             e.preventDefault();

@@ -106,6 +106,13 @@ export function trainCancel(b: Building, index: number): void {
   if (index === 0) b.qt = 0;
 }
 
+/** Seconds until queue entry `index` of b comes out, at the game's build speed. */
+export function queueLeft(b: Building, index: number): number {
+  let t = -b.qt;
+  for (let i = 0; i <= index; i++) t += UDEF[b.queue[i]].bt;
+  return t / G.rules.buildSpeed;
+}
+
 const target: [number, number] = [0, 0];
 
 /**
