@@ -108,13 +108,18 @@ export class Practice {
     this.tracer.scale.z = 7;
   }
 
-  attach(root: T.Group, actor: Fighter, spar: boolean): void {
-    this.group.visible = true;
+  /** Preserve a projectile's launch position while comparing two rigs midway through the shot. */
+  rebind(root: T.Group, actor: Fighter): void {
     root.add(this.group);
-    this.fighter = actor;
-    this.last = -1;
     const socket = actor.shot === 'grace' ? 'PalmLight' : actor.shot === 'bolt' ? 'Muzzle' : 'Weapon';
     this.weapon = root.getObjectByName(socket);
+  }
+
+  attach(root: T.Group, actor: Fighter, spar: boolean): void {
+    this.group.visible = true;
+    this.rebind(root, actor);
+    this.fighter = actor;
+    this.last = -1;
     this.aim.fromArray(actor.contact);
     const height = Math.max(0.38, this.aim.y / 0.73);
     this.target.visible = spar;

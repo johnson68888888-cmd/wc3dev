@@ -41,8 +41,9 @@ Work now is optimisation and new content.
   at the level saved in localStorage. `#perf` shows the perf HUD.
 - Near crowds share a filtered GPU matrix palette per appearance and one interleaved instance buffer.
   Every preset draws the Tripo models: zombies past `CROWD_LOD.zombieNear` and every shadow use a 1250-triangle
-  index over the same vertices. Iron Canyon actors and sites always draw their full mesh and cast shadows from a
-  4000–12000-triangle `.lod` (`caldera/canyon-lod.ts`); wolves past the same radius draw that index too.
+  index over the same vertices. Iron Canyon uses reduced geometry at every zoom. Its main meshes cast shadows with
+  separate indices (`caldera/canyon-lod.ts`). Distant wolves also draw that index. The model lab alone loads the
+  original Iron Canyon and Thornwood meshes for comparison.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
   (local WebGPU): bastion3d 80 (R-129). Material uniforms let buildings share programs.
 

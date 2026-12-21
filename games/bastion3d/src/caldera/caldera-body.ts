@@ -39,9 +39,12 @@ export class CalderaBody {
   readonly heart = new T.PointLight(0xff8730, 0, 8, 1.65);
   readonly ground = new T.PointLight(0xff681b, 0, 13, 1.65);
   private mounts?: ReturnType<typeof sockets>;
+  private host?: T.Object3D;
 
   attach(root: T.Object3D): void {
-    this.mounts ??= sockets(root);
+    if (this.host === root) return;
+    this.host = root;
+    this.mounts = sockets(root);
   }
 
   draw(f: CalderaFire, t: number, power: number, spell?: Spell): void {

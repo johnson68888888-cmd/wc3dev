@@ -14,6 +14,7 @@ interface Entry {
   triangles: number;
   bytes: number;
   gameBytes: number;
+  gameTriangles?: number;
   lodBytes: number;
   attachment: boolean;
   clips: string[];
@@ -65,6 +66,11 @@ test.each(manifest.assets)('$name keeps portable geometry, PBR maps and animatio
   expect(manifest.settings[row.settings]).toBeDefined();
   const game = model(root + row.game, row.gameBytes);
   expect(game.doc.images.every((i) => i.mimeType === 'image/ktx2')).toBe(true);
-  if (!row.attachment) expect(game.triangles).toBe(triangles);
+  if (row.game.startsWith('canyon/')) {
+    expect(row.gameTriangles).toBe(game.triangles);
+    expect(game.triangles).toBeLessThan(triangles);
+    expect(game.doc.animations?.map((a) => a.name) ?? []).toEqual(row.clips);
+    expect(row.lodBytes).toBeGreaterThan(0);
+  } else if (!row.attachment) expect(game.triangles).toBe(triangles);
   if (row.lodBytes) expect(statSync(root + row.game.replace(/\.glb$/, '.lod')).size).toBe(row.lodBytes);
 });

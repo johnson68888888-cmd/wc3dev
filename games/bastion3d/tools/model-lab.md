@@ -6,6 +6,16 @@
 运行 `npm run build:lab -w @wc3dev/bastion3d`，用支持 WebGPU 的浏览器打开 `dist/model-lab/bastion3d.html`。
 加上 `#唤尸骨巫` 可直接进入对应镜头。这个入口只在 model-lab 模式加载，普通构建保留正式对局。
 
+## 原版和优化版对照
+
+- 进入铁血峡谷或荆棘古林，按 V 或点底栏的「原版」「优化版」原地切换。单件、全景和试打均保留镜头、动作进度和速度。
+  建议先按空格暂停，检查手部、弹道和脚掌，切换后用半速检查轮廓。原版存放在 `src/dev/neutral-originals/`，只由测试地图加载。
+- 两批模型分别按 `tools/characters/profiles.mjs` 中的 `canyonLod` 和 `thornwoodLod` 预算制作。
+  数组按源文件网格顺序给出三角面上限，最后一个数是主网格的阴影预算。武器计入角色的总面数。
+- 烘焙时保留原模和贴图。狼、熊、野猪、牦牛需要重新展开贴图并投射颜色、法线与材质。
+  离线工具使用 Python 3.11，安装 `numpy scipy pillow xatlas libigl`，把 `ATLAS_PYTHON` 设为该环境的 Python 可执行文件。
+  可用 `NEUTRAL_EXPORT` 指定仓库外的路径，另存未压缩的减面模型和 PNG。
+
 ## 铁血峡谷
 
 - 选「铁血峡谷」看 21 件模型全景，八名角色各自巡逻，首领循环施法。切回全景恢复播放，空格暂停，半速可看动作细节。
@@ -20,9 +30,9 @@
 - 选择 5 个地标中的任意一个，按 C 或点「切换归属」查看银色与金色，返回全景对照。展区只预览外观。正式对局可在任意 512 米地图检查占领、招募、采矿和双门传送。
 - 正式对局和测试地图共用 `src/assets/canyon/`。源文件见美术工作区 `neutral/portable/manifest.json`，按 `tools/pack-art.mjs` 配置
   GLTF_TOOLS 与 KTX_CLI 后，从游戏目录运行 `node tools/pack-canyon.mjs <portable目录>`。该命令验证源文件哈希并刷新模型和来源清单。
-  仅更换资源时可在命令末加 `--changed` 跳过源文件和成品哈希均未变化的条目。修改编码参数后需全量重打。
+  仅更换资源时可在命令末加 `--changed` 跳过哈希未变的条目。`--only=wolf,bear` 强制重做指定条目，其他条目仍检查哈希。修改全局编码参数后需全量重打。
   重打后运行 `node tools/characters/canyon-indices.mjs` 刷新各模型的 `.lod` 简化索引（面数预算在 `tools/characters/profiles.mjs` 的
-  `canyonLod`）。单个角色和建筑始终画完整模型，`.lod` 只用来投影子；狼群在 `CROWD_LOD.zombieNear` 以外换成简化模型。
+  `canyonLod`）。正式对局使用优化版，主网格按 `.lod` 投影。狼群在 `CROWD_LOD.zombieNear` 以外也用这个索引绘制身体。
   在 `src/data/canyon-lab.ts` 添加展位，新增地标字形后按 `docs/notes/fonts.md` 重新生成字库。
 
 ## 荆棘古林
@@ -35,7 +45,8 @@
 - 两个展区底栏按实际加载的网格显示三角面数。单件含手持武器和重复构件，轨道含两段。全景按摆放份数相加，
   不含测试靶、地表、特效和阴影等绘制开销。正式地图中的组合地标还需加上 `src/data/frontier.ts` 里的附件。
 - 本批仅供测试地图使用。按上节配置编码工具，从游戏目录运行 `node tools/pack-canyon.mjs <thornwood-v2目录> --thornwood`，
-  更新 `src/dev/thornwood/` 下的成品和来源清单。展位、命中点和镜头在 `src/data/thornwood-lab.ts`，新增地标字形时同样需重新生成字库。
+  更新 `src/dev/thornwood/` 下的成品和来源清单。随后运行 `node tools/characters/canyon-indices.mjs --thornwood` 重建阴影索引。
+  展位、命中点和镜头在 `src/data/thornwood-lab.ts`，新增地标字形时同样需重新生成字库。
 
 ## 通用展位
 

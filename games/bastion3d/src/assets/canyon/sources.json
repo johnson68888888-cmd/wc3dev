@@ -4,146 +4,188 @@
     "tripo": "01a291eb-9b36-7901-8642-5e5be234bd92",
     "input": "motion.glb",
     "source": "d04debcbc840204e9074848310e9170c285819e5c3fb2c891e6d8faf42fe870d",
-    "packed": "de66405d4fe991b4a99f132198a46c226bd043e52429f628cfd722d6b95b9199"
+    "original": "de66405d4fe991b4a99f132198a46c226bd043e52429f628cfd722d6b95b9199",
+    "packed": "83fcb8d603a4630007f8e199eaf3287bef4b97d3644e992f4714c43f16dba9a2",
+    "triangles": 29799
   },
   {
     "key": "mercenary-hall",
     "tripo": "01a291eb-c81f-7716-93b9-57dbe0612c75",
     "input": "preview.glb",
     "source": "94960232c233072780bc90403debfe806a9ca6ea49a2a56f48c6e49d19ff1541",
-    "packed": "88b258edf7da0fa1e40cbde7a0a81c8218bd0140c27d101d9dbb5102dc6a12c7"
+    "original": "88b258edf7da0fa1e40cbde7a0a81c8218bd0140c27d101d9dbb5102dc6a12c7",
+    "packed": "65b55a2f8003238d97bb5fc39cb1336b0d585683cd223da3172edab644e5c118",
+    "triangles": 35261
   },
   {
     "key": "hammer-guard",
     "tripo": "01a291eb-e568-7eb1-8135-49081b9e0886",
     "input": "motion.glb",
     "source": "389eb02dfa1aae96173df353d1d3c66ad6a7e0ac014d9ec823dcc14c59bfcc3f",
-    "packed": "adb49c2d1a2bbbe5515ed5ba8798456dcf03795389cb56491557b6ea52b3a2ca"
+    "original": "adb49c2d1a2bbbe5515ed5ba8798456dcf03795389cb56491557b6ea52b3a2ca",
+    "packed": "fca04036c9c4da8d621267c98c2ed5e7b48cb4c4f93f299c5af88dac6b5b1e48",
+    "triangles": 14774
   },
   {
     "key": "dwarf-gunner",
     "tripo": "01a291ec-0102-7a2f-9c9d-acd581c34a06",
     "input": "motion.glb",
     "source": "ef6dd151037695941a312872db2d44a28cb49b29b9ef5393836bbcc41a5c18e1",
-    "packed": "d02fc8f328b0c71ae1efca2ea9f1c44ff124412a4552445fcf72629f5ab1aee1"
+    "original": "d02fc8f328b0c71ae1efca2ea9f1c44ff124412a4552445fcf72629f5ab1aee1",
+    "packed": "eaa0a04e2be52884886693501d000639ff7c39d9046a02fceb3a5ce5c6127b46",
+    "triangles": 14217
   },
   {
     "key": "dwarf-mortar",
     "tripo": "01a291f1-546b-74fc-9432-e5cfcc8f7725",
     "input": "motion.glb",
     "source": "7434709a34d45cca4dd29f889110b40269ee4930399debf7d55d30458eb50c8b",
-    "packed": "43c4446cf6b5719c1212d417946d1622198f5b8428a928e67596af61c13878aa"
+    "original": "43c4446cf6b5719c1212d417946d1622198f5b8428a928e67596af61c13878aa",
+    "packed": "105c2813e81dede5b894349ed1486e6439b7f47069837fc2143d9ca9bf7ea456",
+    "triangles": 14760
   },
   {
     "key": "ogre",
     "tripo": "01a291f2-1872-7343-bea3-50d7357f280d",
     "input": "motion.glb",
     "source": "b27c6a456f3fbbaf0735090056d940c27c601138918cc68cd5d5bcec49d909c3",
-    "packed": "73b094b5c0af22b9bd661f6cfbbca119563a12f5b1ef85b9c544af79de9c1317"
+    "original": "73b094b5c0af22b9bd661f6cfbbca119563a12f5b1ef85b9c544af79de9c1317",
+    "packed": "c4a2642ed01d82f4235424d23ab07819dcc560135adc4b021ce21a94a78c4646",
+    "triangles": 26029
   },
   {
     "key": "stone-warden",
     "tripo": "01a291f2-5075-7953-9c82-7fbb3a8e1e06",
     "input": "motion.glb",
     "source": "c75eef151dba9bd927657095f8e9974657b5416c561b66bbb6d0d29b15d7da13",
-    "packed": "94d99762fb3eca610c16e8c86e7b5aa326a945c90ee83695820f1e4161a3ca6d"
+    "original": "94d99762fb3eca610c16e8c86e7b5aa326a945c90ee83695820f1e4161a3ca6d",
+    "packed": "0a504db50985d2570101a58dc848c6f8d0e14bec3d9d656fac98ddae4ef3e1b6",
+    "triangles": 24486
   },
   {
     "key": "wolf",
     "tripo": "01a291f4-acf4-7685-8652-3630b2ba3a40",
     "input": "motion.glb",
     "source": "96d94c6e89d852a25e2f9f01a8efcc2f72daf17b6320a9121e3da58e4e32332e",
-    "packed": "de1008056cf764d775f93f9e762b4e49b1e185f48c9bfbfd4e02ba1fbbe17269"
+    "original": "de1008056cf764d775f93f9e762b4e49b1e185f48c9bfbfd4e02ba1fbbe17269",
+    "packed": "82a43094c7aa165bcd5eff0aad3d5d6dd10de2a211ed44c70930f13df85540a1",
+    "triangles": 14163
   },
   {
     "key": "bear",
     "tripo": "01a291f7-7aac-739c-af6a-0d861a303e34",
     "input": "motion.glb",
     "source": "01e2dbc02c77a8c1154089f17665f538f3b3c5385b9912ffdf636bd185142bc4",
-    "packed": "ec095a8059a35ce48f1a97f772ab5ec47ed1ac07093e0f9a17fd67feca099019"
+    "original": "ec095a8059a35ce48f1a97f772ab5ec47ed1ac07093e0f9a17fd67feca099019",
+    "packed": "7a5d52043a502c84fb44d565482fe7351444228d70ef91c23b0459ed3ce21333",
+    "triangles": 23718
   },
   {
     "key": "iron-mine",
     "tripo": "01a291f8-2a22-7127-bf8a-a9abed2ffda4",
     "input": "preview.glb",
     "source": "7c169022b240580309a563f49ab4684c4b8b5a901a73d745173a21461cbacbda",
-    "packed": "fb31cc137b4666afda93e322fdc4a1eb7e4deb9c2fa1627694e37ee2ad3aec22"
+    "original": "fb31cc137b4666afda93e322fdc4a1eb7e4deb9c2fa1627694e37ee2ad3aec22",
+    "packed": "e1a771f0996e57b2d9906c844a335cd0142ad4cfe65df693122915a237b9033c",
+    "triangles": 28532
   },
   {
     "key": "gem-mine",
     "tripo": "01a291f9-40a5-79ab-8445-2a619f5e78f6",
     "input": "preview.glb",
     "source": "994c5f64af9fa99636b16e16e6e2afa5a5b66ad3c5def1d9e07ed884fdbd5ce6",
-    "packed": "a7ace09dbf2898a0ed4ad07652ed32fae146f345eff7cf3ba3ce285f229877b7"
+    "original": "a7ace09dbf2898a0ed4ad07652ed32fae146f345eff7cf3ba3ce285f229877b7",
+    "packed": "da3f6e01c423dfe294e7c1d55381b74b5cff25233a6f7273cf896742c450f5be",
+    "triangles": 31919
   },
   {
     "key": "lost-fort",
     "tripo": "01a291fd-7d41-7414-86ab-bb8a412cd319",
     "input": "preview.glb",
     "source": "a52c81fd6df0c7a0e2239657ea737d68c3868373d8c24945bfd6f0ba59c9f67a",
-    "packed": "e39465d385cbe6ba7dfb301de3aacea3fba2736f4fecb581630322808553b4d8"
+    "original": "e39465d385cbe6ba7dfb301de3aacea3fba2736f4fecb581630322808553b4d8",
+    "packed": "2cd072f723bfe48885e7f59cb6beee77f9666c511cddb1c02c45b6f3768cca50",
+    "triangles": 34336
   },
   {
     "key": "gate",
     "tripo": "01a291ff-1465-7b9a-858c-bc3022016f3a",
     "input": "preview.glb",
     "source": "abaa23022ae758ba4924a583865f388d43a86366cb5a76a725a5dfb95ca3b9bb",
-    "packed": "e95d4227c9dc50dbe5d75b717ea31002a2a0986130f2c6e13967d7e7da251de1"
+    "original": "e95d4227c9dc50dbe5d75b717ea31002a2a0986130f2c6e13967d7e7da251de1",
+    "packed": "7666ec3d561cf7231ee1b03228833d5a76c5e83d92d8e0a1f730e0551e28396f",
+    "triangles": 22784
   },
   {
     "key": "cart",
     "tripo": "01a29202-3d62-7c51-9628-e262bde90357",
     "input": "preview.glb",
     "source": "4cc3017a456e0dc8e47329df8689a6c5985918c454f41735c8197caca5455afe",
-    "packed": "e39eec8b62115d5749f49c7c9fca3dfde67d855719b580b66ca3eb4eef9a14f6"
+    "original": "e39eec8b62115d5749f49c7c9fca3dfde67d855719b580b66ca3eb4eef9a14f6",
+    "packed": "141420ccc5dc59a8d0748c3e6297ebd7e994f84b791f786a814ca2b0eaaacc27",
+    "triangles": 7948
   },
   {
     "key": "rails",
     "tripo": "01a29203-0594-741b-9590-a2db096eabd2",
     "input": "preview.glb",
     "source": "a100e7c9e04eca4e958fa86eb42972efd58501c8433c626067efaea0638f4f9c",
-    "packed": "ebf22ad754a116bc8a90ffb0ff82ca7defcf3e11de2db81d73a2cb68e3c6f292"
+    "original": "ebf22ad754a116bc8a90ffb0ff82ca7defcf3e11de2db81d73a2cb68e3c6f292",
+    "packed": "378695bb6431b34e352860e59790a4fe2ef3ce3a2bf18f497eddf60a4d3d5f1d",
+    "triangles": 4900
   },
   {
     "key": "ore",
     "tripo": "01a29204-9139-7c9e-bb0f-61e3f3dbd270",
     "input": "preview.glb",
     "source": "81085a4832e3140a259ddb76bf5233d243fb480b107f6214a1f58b1595392bae",
-    "packed": "e22689aad589ad8abcfadccc0d46ab10be277f2855d68a2f3e12c9de1561c33d"
+    "original": "e22689aad589ad8abcfadccc0d46ab10be277f2855d68a2f3e12c9de1561c33d",
+    "packed": "339b2092e6141548e5cedf6ecf9bdd0720fd12ab6412c94ad88ee1d5c9f926f9",
+    "triangles": 6293
   },
   {
     "key": "bridge",
     "tripo": "01a29206-060b-7b9c-adf2-5063679284d2",
     "input": "preview.glb",
     "source": "22ae64eea608a513229936eeab1fefade79fbde7286b827f070f6a866e095444",
-    "packed": "35faddb31a719567233d09099f0012c602d790a02e76ca2f3a7204408121b655"
+    "original": "35faddb31a719567233d09099f0012c602d790a02e76ca2f3a7204408121b655",
+    "packed": "f978c39fb305f0d1502764bfb0dc018655e9a3320d4a95a2b8fb1140e397e6c9",
+    "triangles": 10864
   },
   {
     "key": "cliff",
     "tripo": "01a29207-89c5-7374-a9b7-aec6ef413712",
     "input": "preview.glb",
     "source": "fca9d5d9986f6f0150472c419306f7d6db9598b97bdeb027edc1a94197004fe0",
-    "packed": "a685684c0e3df0e7a2e2fc04e1a0574958d6698b8590ff31b0f31fae8749c05c"
+    "original": "a685684c0e3df0e7a2e2fc04e1a0574958d6698b8590ff31b0f31fae8749c05c",
+    "packed": "e914ddcde397babe27ea12024e258b107402aa124e5b5d1bab2662354e80a620",
+    "triangles": 10596
   },
   {
     "key": "wagon",
     "tripo": "01a29209-6aa9-7117-9059-be9afa5cd7c7",
     "input": "preview.glb",
     "source": "f8f0e83ca501da908245b01086533b6c479bd7b42415ccbdc90760e150a3c120",
-    "packed": "62ffafb55558c6d00323bfd84899aa0ea9f1422ffb294a9e04b992aa902b28b3"
+    "original": "62ffafb55558c6d00323bfd84899aa0ea9f1422ffb294a9e04b992aa902b28b3",
+    "packed": "34b666b380259085713bff0c6774ea108e9c45be19aa0b89ee4c3a0ad53117c2",
+    "triangles": 11431
   },
   {
     "key": "supplies",
     "tripo": "01a2920a-7b20-773a-b687-fc204b5990ef",
     "input": "preview.glb",
     "source": "590c3348bf8b342dfa2e07d21a03a59485e29acf835d5acf36edaecace251d1b",
-    "packed": "f3d696e9fee0f81b4383d83005a398057a3afd9a439eb7977dcdb674fa76adce"
+    "original": "f3d696e9fee0f81b4383d83005a398057a3afd9a439eb7977dcdb674fa76adce",
+    "packed": "336ef118b50914d7a438b40d6d4c50e8e894aeb1191db525a961bbc7a0ca852d",
+    "triangles": 11684
   },
   {
     "key": "caldera",
     "tripo": "01a292ab-fae9-7b13-80fb-d6f8be7cf15e",
     "input": "motion.glb",
     "source": "fd3961b097ca4e6ed38bc269cc34d26b470ad5f3f1385291b6ac96d85182de7d",
-    "packed": "9c926bb099e0e7d51dd1b047b277b5e494a76e838c0f6eb1c8fec95b58d2f56e"
+    "original": "9c926bb099e0e7d51dd1b047b277b5e494a76e838c0f6eb1c8fec95b58d2f56e",
+    "packed": "06ea6b1d305a04596b230668770f7588eabf8fdcd15dddd426b38867e2521ec0",
+    "triangles": 73973
   }
 ]

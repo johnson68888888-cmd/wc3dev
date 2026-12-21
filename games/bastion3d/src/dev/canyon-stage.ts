@@ -13,7 +13,7 @@ import { groundY } from '../world/heights.ts';
 import { CalderaDrill } from './caldera-drill.ts';
 import { CalderaGuests } from './caldera-guests.ts';
 import { Practice } from './canyon-hit.ts';
-import { mount, type Stand } from './lab-stands.ts';
+import { mount, type Stand, swapStand } from './lab-stands.ts';
 
 export type Motion = 'Idle' | 'Walk' | 'Attack' | 'Spar' | 'Aura' | Spell;
 function pose(stand: Stand, motion: Motion) {
@@ -68,6 +68,20 @@ export class CanyonStage {
     }
     this.group.visible = false;
     scene.add(this.group);
+  }
+
+  original = false;
+  compare(original: boolean): void {
+    if (this.original === original) return;
+    this.original = original;
+    for (const s of this.stands) {
+      const target = this.practice.group.visible && this.practice.group.parent === s.root;
+      swapStand(s, original);
+      if (!s.root.visible || !('actor' in s.item)) continue;
+      if (target) this.practice.rebind(s.root, s.item.actor);
+      if (s.item.model === CALDERA) this.cue(s.root, this.overview ? routine[this.cast] : this.motion);
+    }
+    this.step(0);
   }
 
   get triangles(): number {

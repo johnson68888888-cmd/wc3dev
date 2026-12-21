@@ -20,6 +20,10 @@ Omit the names to build all standalone assets. Output paths are relative to the 
 Building LODs are rebuilt from the exported vertex order. Review before copying to games/bastion3d/src/assets.
 For changes, update geometry and embedded materials in source.glb, the matching numbered map files,
 manifest sizes, clips and triangle counts together. The game reads the packed outputs only.
+Iron Canyon keeps the high-resolution source and its original maps here. The manifest records source
+triangles in `triangles`, packed triangles in `gameTriangles` and the single shadow index size in `lodBytes`.
+Both packers use the same reduction and normal projection. Rebuilding the four fur atlases across both
+collections requires [the model lab Python tools](../games/bastion3d/tools/model-lab.md).
 The packed GLBs carry KTX2 textures at the source resolution, with mips: `tools/ktx2.mjs` (KTX-Software 4.4) writes
 ETC1S and takes UASTC for a map whose error is too high for it (`ETC1S_FROM`). The GPU holds either as BC7.
 `node games/bastion3d/tools/ktx2.mjs <file.glb>...` converts a GLB packed by another tool in place.

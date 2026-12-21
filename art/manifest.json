@@ -2720,8 +2720,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 147786,
       "bytes": 11359132,
-      "gameBytes": 3891912,
-      "lodBytes": 0,
+      "gameTriangles": 73973,
+      "gameBytes": 6024436,
+      "lodBytes": 23262,
       "attachment": false
     },
     {
@@ -2748,8 +2749,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 129818,
       "bytes": 8633280,
-      "gameBytes": 2371516,
-      "lodBytes": 0,
+      "gameTriangles": 29799,
+      "gameBytes": 3284220,
+      "lodBytes": 8170,
       "attachment": false
     },
     {
@@ -2772,8 +2774,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 129720,
       "bytes": 7028644,
-      "gameBytes": 1867428,
-      "lodBytes": 0,
+      "gameTriangles": 35261,
+      "gameBytes": 1789892,
+      "lodBytes": 12096,
       "attachment": false
     },
     {
@@ -2804,8 +2807,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 133666,
       "bytes": 11136536,
-      "gameBytes": 3386280,
-      "lodBytes": 0,
+      "gameTriangles": 14774,
+      "gameBytes": 3776180,
+      "lodBytes": 3990,
       "attachment": false
     },
     {
@@ -2828,8 +2832,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 131538,
       "bytes": 9845488,
-      "gameBytes": 2915832,
-      "lodBytes": 0,
+      "gameTriangles": 14217,
+      "gameBytes": 3333820,
+      "lodBytes": 4115,
       "attachment": false
     },
     {
@@ -2852,8 +2857,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 132123,
       "bytes": 10745952,
-      "gameBytes": 3126608,
-      "lodBytes": 0,
+      "gameTriangles": 14760,
+      "gameBytes": 3603724,
+      "lodBytes": 3946,
       "attachment": false
     },
     {
@@ -2876,8 +2882,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 137944,
       "bytes": 9186084,
-      "gameBytes": 2724852,
-      "lodBytes": 0,
+      "gameTriangles": 26029,
+      "gameBytes": 3192496,
+      "lodBytes": 6986,
       "attachment": false
     },
     {
@@ -2900,8 +2907,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 129758,
       "bytes": 9183888,
-      "gameBytes": 4080632,
-      "lodBytes": 0,
+      "gameTriangles": 24486,
+      "gameBytes": 3517284,
+      "lodBytes": 6933,
       "attachment": false
     },
     {
@@ -2924,8 +2932,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 132466,
       "bytes": 10238600,
-      "gameBytes": 3129100,
-      "lodBytes": 0,
+      "gameTriangles": 14163,
+      "gameBytes": 3863124,
+      "lodBytes": 15764,
       "attachment": false
     },
     {
@@ -2948,8 +2957,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 129189,
       "bytes": 10979812,
-      "gameBytes": 3316484,
-      "lodBytes": 0,
+      "gameTriangles": 23718,
+      "gameBytes": 4221660,
+      "lodBytes": 9976,
       "attachment": false
     },
     {
@@ -2972,8 +2982,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 129889,
       "bytes": 6861936,
-      "gameBytes": 1722500,
-      "lodBytes": 0,
+      "gameTriangles": 28532,
+      "gameBytes": 1681112,
+      "lodBytes": 8477,
       "attachment": false
     },
     {
@@ -2996,8 +3007,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 129844,
       "bytes": 7031968,
-      "gameBytes": 1825612,
-      "lodBytes": 0,
+      "gameTriangles": 31919,
+      "gameBytes": 1780660,
+      "lodBytes": 10178,
       "attachment": false
     },
     {
@@ -3020,8 +3032,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 129737,
       "bytes": 7270512,
-      "gameBytes": 1842392,
-      "lodBytes": 0,
+      "gameTriangles": 34336,
+      "gameBytes": 1772748,
+      "lodBytes": 10962,
       "attachment": false
     },
     {
@@ -3044,8 +3057,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 129829,
       "bytes": 7092068,
-      "gameBytes": 2316368,
-      "lodBytes": 0,
+      "gameTriangles": 22784,
+      "gameBytes": 1655296,
+      "lodBytes": 6485,
       "attachment": false
     },
     {
@@ -3068,8 +3082,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 64938,
       "bytes": 4277332,
-      "gameBytes": 1153524,
-      "lodBytes": 0,
+      "gameTriangles": 7948,
+      "gameBytes": 1398632,
+      "lodBytes": 2567,
       "attachment": false
     },
     {
@@ -3092,8 +3107,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 64912,
       "bytes": 4057040,
-      "gameBytes": 1138572,
-      "lodBytes": 0,
+      "gameTriangles": 4900,
+      "gameBytes": 1265812,
+      "lodBytes": 1598,
       "attachment": false
     },
     {
@@ -3116,8 +3132,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 64964,
       "bytes": 4447856,
-      "gameBytes": 1176516,
-      "lodBytes": 0,
+      "gameTriangles": 6293,
+      "gameBytes": 1419388,
+      "lodBytes": 1985,
       "attachment": false
     },
     {
@@ -3140,8 +3157,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 64829,
       "bytes": 4782700,
-      "gameBytes": 1844148,
-      "lodBytes": 0,
+      "gameTriangles": 10864,
+      "gameBytes": 1532444,
+      "lodBytes": 3672,
       "attachment": false
     },
     {
@@ -3164,8 +3182,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 64938,
       "bytes": 4437020,
-      "gameBytes": 1813008,
-      "lodBytes": 0,
+      "gameTriangles": 10596,
+      "gameBytes": 1484056,
+      "lodBytes": 3159,
       "attachment": false
     },
     {
@@ -3188,8 +3207,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 64707,
       "bytes": 4366608,
-      "gameBytes": 1253772,
-      "lodBytes": 0,
+      "gameTriangles": 11431,
+      "gameBytes": 1333444,
+      "lodBytes": 4073,
       "attachment": false
     },
     {
@@ -3212,8 +3232,9 @@
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 64624,
       "bytes": 4782136,
-      "gameBytes": 1293336,
-      "lodBytes": 0,
+      "gameTriangles": 11684,
+      "gameBytes": 1390932,
+      "lodBytes": 3993,
       "attachment": false
     }
   ]

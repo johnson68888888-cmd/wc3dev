@@ -7,27 +7,30 @@ import type { CanyonModel } from '../data/canyon-lab.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 import { SiteLabel } from '../scenario/site-label.ts';
 import { groundY } from '../world/heights.ts';
-import { woodlandFile } from './woodland-files.ts';
+import { originalFile, woodlandFile, woodlandShadow } from './woodland-files.ts';
 import { WoodlandLights } from './woodland-lights.ts';
 
-export type Stand = {
-  item: CanyonModel;
-  forest: boolean;
+type Version = {
   triangles: number;
   effects?: WoodlandLights;
   root: T.Group;
-  top: number;
-  label?: SiteLabel;
-  owned: boolean;
   gate?: T.Mesh;
   mixer: T.AnimationMixer;
   clips: T.AnimationClip[];
+};
+export type Stand = Version & {
+  item: CanyonModel;
+  forest: boolean;
+  versions: { original: Version; optimized: Version };
+  top: number;
+  label?: SiteLabel;
+  owned: boolean;
   action?: T.AnimationAction;
 };
 
-export async function mount(item: CanyonModel): Promise<Stand> {
-  const forest = THORNWOOD_MODELS.includes(item);
-  const { scene, animations: clips } = await (forest ? woodlandFile : canyonFile)(item.model);
+async function version(item: CanyonModel, forest: boolean, original: boolean): Promise<Version> {
+  const file = original ? originalFile : forest ? woodlandFile : canyonFile;
+  const { scene, animations: clips } = await file(item.model);
   const root = forest && 'actor' in item ? new T.Group() : scene;
   if (scene !== root) {
     scene.rotation.y = -Math.PI / 2;
@@ -42,21 +45,35 @@ export async function mount(item: CanyonModel): Promise<Stand> {
   root.rotation.y = item.yaw ?? ('actor' in item ? 0 : -Math.PI / 2);
   const gate = finishCanyon(root, item.model);
   if (item.model === 'rails') triangles *= 2;
-  if (!forest) await coarseTwins(root, item.model);
+  if (!original) await coarseTwins(root, item.model, forest ? woodlandShadow(item.model) : undefined);
   const effects = forest ? new WoodlandLights(root, item.model) : undefined;
+  return { triangles, effects, root, gate, mixer: new T.AnimationMixer(root), clips };
+}
+
+export async function mount(item: CanyonModel): Promise<Stand> {
+  const forest = THORNWOOD_MODELS.includes(item);
+  const [optimized, original] = await Promise.all([version(item, forest, false), version(item, forest, true)]);
   const label = 'landmark' in item ? new SiteLabel(item.name) : undefined;
-  const top = label ? new T.Box3().setFromObject(root).max.y : 0;
-  return {
-    item,
-    forest,
-    triangles,
-    effects,
-    root,
-    top,
-    owned: false,
-    label,
-    gate,
-    mixer: new T.AnimationMixer(root),
-    clips,
-  };
+  const top = label ? new T.Box3().setFromObject(original.root).max.y : 0;
+  return { ...optimized, item, forest, versions: { original, optimized }, top, owned: false, label };
+}
+
+/** The active stand is shared with visiting aura actors. Swap only its drawable, keeping labels and the walk clock. */
+export function swapStand(s: Stand, original: boolean): void {
+  const next = original ? s.versions.original : s.versions.optimized;
+  const old = s.root;
+  if (next.root === old) return;
+  next.root.position.copy(old.position);
+  next.root.quaternion.copy(old.quaternion);
+  next.root.visible = old.visible;
+  old.parent?.add(next.root);
+  old.removeFromParent();
+  Object.assign(s, next);
+  if (!s.action) return;
+  const clip = s.clips.find((c) => c.name === s.action?.getClip().name);
+  if (!clip) throw Error(`Missing alternate clip for ${s.item.model}`);
+  const phase = s.action.time / s.action.getClip().duration;
+  s.mixer.stopAllAction();
+  s.action = s.mixer.clipAction(clip).reset().play();
+  s.mixer.setTime(phase * clip.duration);
 }

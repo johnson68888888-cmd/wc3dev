@@ -1,10 +1,11 @@
 // Build the Iron Canyon field pack or the lab-only Thornwood pack from approved portable GLBs.
-// After repacking Iron Canyon, refresh its coarse indices with characters/canyon-indices.mjs.
+// Refresh the corresponding coarse indices with characters/canyon-indices.mjs after either batch.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { req, sharp } from './characters/deps.mjs';
+import { req } from './characters/deps.mjs';
+import { prepareNeutral } from './characters/prepare-neutral.mjs';
 import { toKtx2 } from './ktx2.mjs';
 
 const { MeshoptDecoder, MeshoptEncoder } = req('meshoptimizer');
@@ -38,58 +39,45 @@ function thornwood({ id, actor, cat }) {
 const rows = forest ? read('catalog.json').map(thornwood) : read('manifest.json');
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-const guardian = (key) => ['caldera', 'magma-colossus'].includes(key);
-
-// Keep all animation nodes. Only weighted joints need a shader matrix, so both Tripo rigs fit the hero palette.
-function compactPalette(doc) {
-  const root = doc.getRoot();
-  const [skin] = root.listSkins();
-  const [mesh] = root.listMeshes();
-  if (root.listSkins().length !== 1 || root.listMeshes().length !== 1 || mesh.listPrimitives().length !== 1)
-    throw Error('Expected a single guardian skin and mesh');
-  const [part] = mesh.listPrimitives();
-  const ids = part.getAttribute('JOINTS_0').getArray();
-  const weights = part.getAttribute('WEIGHTS_0').getArray();
-  const used = new Set(ids.filter((_, i) => weights[i] > 0));
-  const bind = skin.getInverseBindMatrices();
-  const matrices = bind.getArray();
-  const remap = new Map();
-  for (const [i, joint] of skin.listJoints().entries()) {
-    if (!used.has(i)) skin.removeJoint(joint);
-    else {
-      matrices.copyWithin(remap.size * 16, i * 16, i * 16 + 16);
-      remap.set(i, remap.size);
-    }
-  }
-  bind.setArray(matrices.slice(0, remap.size * 16));
-  for (let i = 0; i < ids.length; i++) ids[i] = remap.get(ids[i]) ?? 0;
+// Optional uncompressed handoff, kept outside the repository and independent of the authored masters.
+async function portable(doc, key) {
+  const dest = process.env.NEUTRAL_EXPORT;
+  if (!dest) return;
+  const dir = path.join(dest, key);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${key}.glb`), await io.writeBinary(doc));
+  for (const [i, t] of doc.getRoot().listTextures().entries())
+    fs.writeFileSync(path.join(dir, `${i}.png`), t.getImage());
 }
 
 async function pack(row, source) {
   const doc = await io.readBinary(source);
-  if (guardian(row.key)) compactPalette(doc);
-  for (const t of doc.getRoot().listTextures()) {
-    const size = row.resolution ?? (row.key === 'caldera' ? 2048 : row.motion ? 1536 : 1024);
-    const tex = await sharp(t.getImage()).resize(size, size, { withoutEnlargement: true }).png().toBuffer();
-    t.setImage(tex).setMimeType('image/png');
-  }
+  const { triangles, quantizeNormal } = await prepareNeutral(doc, row.key, row.resolution);
+  await portable(doc, row.key);
   await doc.transform(
     meshopt({
       encoder: MeshoptEncoder,
       level: 'medium',
       quantizeTexcoord: 14,
       quantizePosition: 16,
-      quantizeNormal: guardian(row.key) ? 8 : 12,
+      quantizeNormal,
     }),
   );
-  return toKtx2(Buffer.from(await io.writeBinary(doc)));
+  return { triangles, glb: await toKtx2(Buffer.from(await io.writeBinary(doc))) };
 }
 
 const records = [];
 const manifest = path.join(folder, 'sources.json');
 // Only opt in for an asset-only change. A full repack also picks up encoder and texture budget changes.
+const only = process.argv
+  .find((a) => a.startsWith('--only='))
+  ?.slice(7)
+  .split(',');
+for (const key of only ?? []) if (!rows.some((r) => r.key === key)) throw Error(`Unknown model: ${key}`);
 const prior =
-  process.argv.includes('--changed') && fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, 'utf8')) : [];
+  (only || process.argv.includes('--changed')) && fs.existsSync(manifest)
+    ? JSON.parse(fs.readFileSync(manifest, 'utf8'))
+    : [];
 const cached = new Map(prior.map((row) => [row.key, row]));
 for (const row of rows) {
   const input = row.motion || row.preview;
@@ -98,14 +86,30 @@ for (const row of rows) {
   const expected = row.motion ? row.animatedSha256 : row.previewGlbSha256;
   if (source !== expected) throw Error(`Unexpected source for ${row.key}`);
   const target = path.join(folder, `${row.key}.glb`);
+  const original = fs.readFileSync(new URL(`../src/dev/neutral-originals/${row.key}.glb`, import.meta.url));
   const last = cached.get(row.key);
-  if (last?.source === source && fs.existsSync(target) && sha(fs.readFileSync(target)) === last.packed) {
-    records.push({ key: row.key, tripo: row.taskId, input, source, packed: last.packed });
+  if (
+    !only?.includes(row.key) &&
+    last?.source === source &&
+    last.original === sha(original) &&
+    last.triangles &&
+    fs.existsSync(target) &&
+    sha(fs.readFileSync(target)) === last.packed
+  ) {
+    records.push(last);
     continue;
   }
-  fs.writeFileSync(target, await pack(row, bytes));
-  const packed = fs.readFileSync(target);
-  records.push({ key: row.key, tripo: row.taskId, input, source, packed: sha(packed) });
-  console.log(row.key, packed.length);
+  const { glb, triangles } = await pack(row, bytes);
+  fs.writeFileSync(target, glb);
+  records.push({
+    key: row.key,
+    tripo: row.taskId,
+    input,
+    source,
+    original: sha(original),
+    packed: sha(glb),
+    triangles,
+  });
+  console.log(row.key, triangles, glb.length);
 }
 fs.writeFileSync(manifest, `${JSON.stringify(records, null, 2)}\n`);

@@ -55,8 +55,7 @@ function twin(body: T.Mesh, geo: T.BufferGeometry, name: string): T.Mesh {
 }
 
 /** Gives `root` (finished by finishCanyon) its coarse shadow caster, and for the wolf a hidden distant body. */
-export async function coarseTwins(root: T.Group, key: string): Promise<void> {
-  const url = lodUrl(key);
+export async function coarseTwins(root: T.Group, key: string, url = lodUrl(key)): Promise<void> {
   if (!url) return;
   const bodies = heavyMeshes(root);
   const source = bodies[0]?.geometry;

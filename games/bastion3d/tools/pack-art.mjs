@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { req } from './characters/deps.mjs';
+import { neutralIndex } from './characters/neutral-index.mjs';
+import { prepareNeutral } from './characters/prepare-neutral.mjs';
 import { toKtx2 } from './ktx2.mjs';
 
 const { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } = req('meshoptimizer');
@@ -47,6 +49,15 @@ function levels(mesh) {
   header.writeUInt32LE(sh.length, 8);
   return Buffer.concat([header, a, b]);
 }
+function quantizeWeights(doc) {
+  for (const m of doc.getRoot().listMeshes())
+    for (const p of m.listPrimitives()) {
+      const weights = p.getAttribute('WEIGHTS_0');
+      if (weights)
+        weights.setArray(Uint16Array.from(weights.getArray(), (v) => Math.round(v * 65535))).setNormalized(true);
+    }
+}
+
 async function pack(row, out) {
   const doc = await io.read(path.join(row.dir, 'source.glb'));
   for (const [i, t] of doc.getRoot().listTextures().entries()) {
@@ -54,6 +65,8 @@ async function pack(row, out) {
     t.setImage(fs.readFileSync(path.join(row.dir, file))).setMimeType(`image/${file.split('.').at(-1)}`);
   }
   if (row.maps.some((file) => file.endsWith('.webp'))) doc.createExtension(EXTTextureWebP).setRequired(true);
+  const key = row.game.startsWith('canyon/') ? path.basename(row.game, '.glb') : undefined;
+  const { quantizeNormal } = key ? await prepareNeutral(doc, key) : { quantizeNormal: 12 };
   if (row.format.includes('EXT_meshopt_compression')) {
     await doc.transform(
       meshopt({
@@ -61,30 +74,26 @@ async function pack(row, out) {
         level: 'medium',
         quantizeTexcoord: 14,
         quantizePosition: 16,
-        quantizeNormal: 12,
+        quantizeNormal,
       }),
     );
-  }
-  if (!row.format.includes('EXT_meshopt_compression')) {
-    for (const m of doc.getRoot().listMeshes())
-      for (const p of m.listPrimitives()) {
-        const weights = p.getAttribute('WEIGHTS_0');
-        if (weights)
-          weights.setArray(Uint16Array.from(weights.getArray(), (v) => Math.round(v * 65535))).setNormalized(true);
-      }
-  }
+  } else quantizeWeights(doc);
   const packed = await io.writeBinary(doc);
-  const result = (await io.readBinary(packed)).getRoot();
+  const packedDoc = await io.readBinary(packed);
+  const result = packedDoc.getRoot();
   const triangles = result
     .listMeshes()
     .flatMap((m) => m.listPrimitives())
     .reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
-  if (triangles !== row.triangles) throw Error(`Topology changed: ${row.name}`);
+  if (triangles !== (row.gameTriangles ?? row.triangles)) throw Error(`Topology changed: ${row.name}`);
   const bytes = await toKtx2(Buffer.from(packed));
   const file = path.join(out, row.game);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, bytes);
-  if (row.lodBytes) fs.writeFileSync(file.replace(/\.glb$/, '.lod'), levels(result.listMeshes()[0]));
+  if (row.lodBytes) {
+    const lod = key ? neutralIndex(packedDoc, key) : levels(result.listMeshes()[0]);
+    fs.writeFileSync(file.replace(/\.glb$/, '.lod'), lod);
+  }
   console.log(row.game, triangles, bytes.length);
 }
 const [out, ...names] = process.argv.slice(2);

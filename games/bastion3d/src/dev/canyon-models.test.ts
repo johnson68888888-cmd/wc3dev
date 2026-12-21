@@ -16,6 +16,8 @@ function sources(dir: URL) {
     key: string;
     source: string;
     packed: string;
+    original: string;
+    triangles: number;
     input: string;
   }[];
 }
@@ -34,18 +36,79 @@ test.each([
   ).toEqual(keys.map((k) => `${k}.glb`));
 });
 
-async function decode(key: string) {
+function triangles(scene: Object3D): number {
+  let n = 0;
+  scene.traverse((m) => {
+    if (m instanceof Mesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3;
+  });
+  return n;
+}
+
+async function decode(key: string, original = false) {
   const dir = woodlandKeys.has(key) ? forest : canyon;
   const manifest = sources(dir);
-  const bytes = readFileSync(new URL(`${key}.glb`, dir));
-  expect(createHash('sha256').update(bytes).digest('hex')).toBe(manifest.find((m) => m.key === key)?.packed);
+  const row = manifest.find((m) => m.key === key);
+  const folder = original ? new URL('neutral-originals/', import.meta.url) : dir;
+  const bytes = readFileSync(new URL(`${key}.glb`, folder));
+  expect(createHash('sha256').update(bytes).digest('hex')).toBe(original ? row?.original : row?.packed);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // WebGPU fills the KTX2 textures in the game. Geometry and skeleton evaluation need no GPU.
   loader.register(() => ({ name: 'KHR_texture_basisu', loadTexture: () => Promise.resolve(new Texture()) }));
   const rig = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
   if (dir === forest) rig.scene.rotation.y = -Math.PI / 2;
+  if (!original) expect(triangles(rig.scene)).toBe(row?.triangles);
   return rig;
 }
+
+const recruits = ['woodland-pikeman', 'net-hunter', 'ivory-priestess', 'hammer-guard', 'dwarf-gunner', 'dwarf-mortar'];
+test.each([...CANYON_MODELS, ...THORNWOOD_MODELS])(
+  '$name compares the same clips with fewer triangles',
+  async (item) => {
+    const [high, low] = await Promise.all([decode(item.model, true), decode(item.model)]);
+    const n = triangles(low.scene);
+    const boss = item.model === CALDERA || item.model === 'crown-stag';
+    const budget = boss
+      ? 80000
+      : 'landmark' in item
+        ? 36000
+        : 'actor' in item && !recruits.includes(item.model)
+          ? 30000
+          : 15000;
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThanOrEqual(budget);
+    expect(n).toBeLessThan(triangles(high.scene));
+    if (boss) expect(n).toBeGreaterThanOrEqual(50000);
+    else expect(n).toBeLessThan(triangles(high.scene) / 2);
+    expect(low.animations.map((a) => [a.name, a.duration])).toEqual(high.animations.map((a) => [a.name, a.duration]));
+    if ('actor' in item) checkGear(high.scene, item);
+  },
+);
+
+// A single non-overlapping atlas has total UV triangle area at most one. Stray connections
+// between distant fur charts used to cover it many times and left dark wedges across the coat.
+test.each(['bear', 'wolf', 'tusk-boar', 'caravan-yak'])('%s has a fresh fur atlas with unit normals', async (key) => {
+  const { scene } = await decode(key);
+  let area = 0;
+  let minLength = 1;
+  scene.traverse((m) => {
+    if (!(m instanceof Mesh) || !m.geometry.attributes.uv) return;
+    const { uv, normal } = m.geometry.attributes;
+    const index = m.geometry.index;
+    for (let i = 0; i < normal.count; i++)
+      minLength = Math.min(minLength, Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i)));
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i);
+      const b = index.getX(i + 1);
+      const c = index.getX(i + 2);
+      const u = uv.getX(a);
+      const v = uv.getY(a);
+      area += Math.abs((uv.getX(b) - u) * (uv.getY(c) - v) - (uv.getY(b) - v) * (uv.getX(c) - u)) / 2;
+    }
+  });
+  expect(area).toBeGreaterThan(0.18);
+  expect(area).toBeLessThanOrEqual(1);
+  expect(minLength).toBeGreaterThan(0.99);
+});
 
 test('the walking bear faces travel through both footfalls, even with a turned reference mesh', async () => {
   const { scene, animations } = await decode('bear');

@@ -10,6 +10,7 @@ import { CAM } from '../render/camera.ts';
 import { nightSnap } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
 import type { CanyonStage, Motion } from './canyon-stage.ts';
+import { button, compareBar } from './lab-compare.ts';
 import { toggleLabNight, toggleLabSite } from './model-lab-fixture.ts';
 
 const orbit = { siege: false, yaw: 0, pitch: 0.3, r: 10, index: 0 };
@@ -48,17 +49,6 @@ function navigate(root: HTMLElement, canyon: CanyonStage) {
       frame(canyon);
     },
   });
-}
-function button(host: HTMLElement, text: string, run: () => void) {
-  const b = document.createElement('button');
-  b.textContent = text;
-  b.type = 'button';
-  b.onclick = () => {
-    b.blur();
-    run();
-  };
-  host.append(b);
-  return b;
 }
 function setPose(canyon: CanyonStage) {
   const a = EXHIBITS[orbit.index];
@@ -146,9 +136,7 @@ function playback(root: HTMLElement, canyon: CanyonStage, restart: (fight: boole
     play.textContent = s ? '暂停' : '播放';
     half.setAttribute('aria-pressed', String(s === 0.5));
   }
-  const count = document.createElement('span');
-  count.title = '当前展品的三角面，含装配武器和重复构件，不含场景、阴影和特效';
-  tools.append(count);
+  const compare = compareBar(tools, canyon);
   const actor = motionBar(tools, canyon, speed);
   const play = button(tools, '播放', () => speed(rate() ? 0 : 1));
   const half = button(tools, '半速', () => speed(rate() === 0.5 ? 1 : 0.5));
@@ -163,13 +151,12 @@ function playback(root: HTMLElement, canyon: CanyonStage, restart: (fight: boole
     const a = EXHIBITS[orbit.index];
     tip.hidden = 'actor' in a;
     actor.show('actor' in a);
-    count.hidden = !canyon.group.visible;
-    count.textContent = `${canyon.triangles.toLocaleString('zh-CN')} 面`;
+    compare.sync();
     fight.hidden = canyon.group.visible;
     capture.hidden = !('landmark' in a);
     speed(rate());
   }
-  return { play, speed, sync, tick: actor.tick };
+  return { play, speed, sync, tick: actor.tick, compare };
 }
 
 function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) => void) {
@@ -228,15 +215,35 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
   return { show, tick };
 }
 
-function keys(root: HTMLElement, canyon: CanyonStage, play: HTMLButtonElement, choose: (index: number) => void) {
+function keys(
+  root: HTMLElement,
+  canyon: CanyonStage,
+  tools: ReturnType<typeof playback>,
+  choose: (index: number) => void,
+) {
   interceptKeys((e) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Space', 'KeyH', 'KeyC'].includes(e.code)) return false;
-    if (e.code === 'KeyC') {
-      if (canyon.group.visible) canyon.toggle();
-      else toggleLabSite(EXHIBITS[orbit.index]);
-    } else if (e.code === 'KeyH') root.classList.toggle('clean');
-    else if (e.code === 'Space') play.click();
-    else choose(orbit.index + (e.code === 'ArrowLeft' ? -1 : 1));
+    switch (e.code) {
+      case 'KeyV':
+        if (!canyon.group.visible) return false;
+        if (!e.repeat) tools.compare.toggle();
+        break;
+      case 'KeyC':
+        if (canyon.group.visible) canyon.toggle();
+        else toggleLabSite(EXHIBITS[orbit.index]);
+        break;
+      case 'KeyH':
+        root.classList.toggle('clean');
+        break;
+      case 'Space':
+        tools.play.click();
+        break;
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        choose(orbit.index + (e.code === 'ArrowLeft' ? -1 : 1));
+        break;
+      default:
+        return false;
+    }
     return true;
   });
 }
@@ -280,7 +287,7 @@ export function labControls(reset: Reset, engage: Engage, canyon: CanyonStage): 
       root.inert = false;
     }
   }
-  keys(root, canyon, tools.play, choose);
+  keys(root, canyon, tools, choose);
   const first = EXHIBITS[initialExhibit];
   if (auraPreview) canyon.motion = 'Aura';
   else if ('actor' in first && first.actor.opening) canyon.motion = first.actor.opening;
