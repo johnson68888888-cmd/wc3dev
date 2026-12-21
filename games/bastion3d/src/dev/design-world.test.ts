@@ -48,7 +48,7 @@ test('DESIGN.md hero attribute table, soldier regen and skill mana match data/vi
   const heroUnits = new Set<string>(HERO_KINDS.map((k) => HEROES[k].unit));
   const soldiers = Object.entries(VITALS).filter(([k]) => !heroUnits.has(k));
   const regen = soldiers.map(([k, v]) => `${UDEF[k as keyof typeof UDEF].name} ${v.regen}`);
-  expect(md).toContain(`士兵每秒恢复生命：${regen.join('、')}。`);
+  expect(md.replaceAll('、\n', '、')).toContain(`士兵每秒恢复生命：${regen.join('、')}。`);
   const mana = Object.entries(SKILL_MANA).map(([k, m]) => `${SKILL[k as keyof typeof SKILL].name} ${m}`);
   expect(md).toContain(`主动技能每次消耗魔法：${mana.join('、')}。`);
 });

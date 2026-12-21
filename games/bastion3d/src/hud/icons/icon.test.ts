@@ -6,7 +6,7 @@ import { GEAR_KEYS } from '../../data/affixes.ts';
 import { BDEF } from '../../data/buildings.ts';
 import { ARMOR_TYPES, ATTACK_TYPES } from '../../data/damage.ts';
 import { JEWEL_KEYS } from '../../data/forge.ts';
-import { HIRES, WILDLIFE } from '../../data/frontier.ts';
+import { DWARVES, WILDLIFE } from '../../data/frontier.ts';
 import { HEROES } from '../../data/hero.ts';
 import { SHOP_ORDER } from '../../data/items.ts';
 import { LEGEND_KEYS } from '../../data/legend.ts';
@@ -70,7 +70,18 @@ function render(p: IconProps): VNode[] {
 /** A tile on the same sheet as the models that are not on the rangers' sheet. */
 const SHEET_OF: Partial<Record<string, string>> = {
   ...{ caldera: 'caldera', colossus: 'caldera', [STAG]: STAG, witch: 'totem', mortar: 'totem' },
-  ...Object.fromEntries(HIRES.map((h) => [h, 'hammer-guard'])),
+  ...Object.fromEntries(
+    [
+      'woodland-pikeman',
+      'net-hunter',
+      'ivory-priestess',
+      'tomb-oak',
+      'tusk-boar',
+      'web-spider',
+      'iron-stag-beetle',
+    ].map((k) => [k, 'net-hunter']),
+  ),
+  ...Object.fromEntries(DWARVES.map((h) => [h, 'hammer-guard'])),
 };
 
 it('maps every live model to its own static bust in both portrait sheets', () => {

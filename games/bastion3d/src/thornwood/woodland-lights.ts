@@ -1,8 +1,8 @@
-// Clocked material masks and bone sockets for the Thornwood collection, only loaded in the model lab.
+// Clocked material masks and bone sockets for the Thornwood collection.
 import { max, smoothstep, texture, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
-import { halo, StagHeart, swell } from '../thornwood/woodland-heart.ts';
+import { halo, StagHeart, swell } from './woodland-heart.ts';
 
 const channels: Record<string, string> = {
   'tomb-oak': 'cyan',

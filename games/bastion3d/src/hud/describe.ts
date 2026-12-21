@@ -16,7 +16,7 @@ import {
   BUILDING_ARMOR,
   dmgMul,
 } from '../data/damage.ts';
-import { isHire, isMortar } from '../data/frontier.ts';
+import { isHire, isMortar, WARDENS } from '../data/frontier.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
@@ -101,11 +101,16 @@ function pactTip(d: UnitDef): string {
 }
 /** What sets a soldier apart, from its data: mercenary contract, attack and armour type, taunt, critical hits. */
 function traits(d: UnitDef): string {
-  const hire = isHire(d.key) ? t`雇佣兵，需占领矮人雇佣兵营。` : '';
+  const hire = isHire(d.key)
+    ? WARDENS.some((k) => k === d.key)
+      ? t`雇佣兵，需占领守林人营地。`
+      : t`雇佣兵，需占领矮人雇佣兵营。`
+    : '';
+  const heal = d.key === 'ivory-priestess' ? t`每 2 秒治疗 8 米内生命比例最低的友军 25 点，英雄减半。` : '';
   const kind = t`${ATK_NAME[d.atkType ?? 'normal']}攻击，${ARMOR_NAME[d.armorType]}`;
   const taunt = d.taunt ? t`，吸引 ${d.taunt} 米内的僵尸攻击自己` : '';
   const crit = d.crit ? t`，${pctOf(d.crit)} 几率造成 ×${d.critMul ?? 2} 暴击` : '';
-  return `${hire}${kind}${taunt}${crit}。`;
+  return `${hire}${heal}${kind}${taunt}${crit}。`;
 }
 const soldierTip = (d: UnitDef): string =>
   t`${traits(d)}${statLine(d)}。${isHire(d.key) ? t`招募` : t`训练`} ${d.bt} 秒，占 ${d.pop} 人口。`;

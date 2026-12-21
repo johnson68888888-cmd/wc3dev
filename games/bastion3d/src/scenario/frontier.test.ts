@@ -1,9 +1,9 @@
 // Full-size fronts and custom maps share the same landmarks, encounters and playable contracts.
 import { expect, test } from 'vitest';
 import { placeBuilding } from '../buildings/buildings.ts';
-import { trainingList, trainStep } from '../buildings/train.ts';
+import { keyedTrains, trainingList, trainStep } from '../buildings/train.ts';
 import { JEWELS } from '../data/forge.ts';
-import { HIRES, OUTPOSTS, WILDLIFE } from '../data/frontier.ts';
+import { DWARVES, HIRES, OUTPOSTS, WARDENS, WILDLIFE } from '../data/frontier.ts';
 import { FRONTS } from '../data/fronts.ts';
 import { DEFAULT_MAP, MAX_MAP_EDGE } from '../data/map.ts';
 import { MAP_SITE, RIM } from '../data/map-layer.ts';
@@ -19,10 +19,11 @@ import { uOrder } from '../units/unit-orders.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { groundRegion } from '../world/flow.ts';
 import { CAMP, CELL, cellIdx, gBlock, N } from '../world/grid.ts';
-import { zClear, zIndex } from '../zombies/zombies.ts';
+import { zDamage } from '../zombies/zombie-damage.ts';
+import { Z, zClear, zIndex, zWake } from '../zombies/zombies.ts';
 import { LAYER } from './layer-gen.ts';
 import { siteApproach } from './site-approach.ts';
-import { raidSite, siteStep } from './sites.ts';
+import { raidSite, siteIncome, siteStep } from './sites.ts';
 
 const fronts = MAP_PRESETS.flatMap((p) =>
   FRONTS[p.map.seed].bases.map((_, start) => ({ name: p.name, map: { ...p.map, start } })),
@@ -38,6 +39,7 @@ test.each(cases)('$name start $map.start has a reachable full roster in dense fo
   expect(keys).toEqual(expect.arrayContaining([...RIM.kinds, 'campfire', 'wreck', ...Object.keys(OUTPOSTS)]));
   expect(keys.filter((k) => k === 'gate')).toHaveLength(2);
   expect(G.furnace).not.toBeNull();
+  expect(G.stag).not.toBeNull();
   expect(
     G.camps
       .filter((c) => c.wild)
@@ -107,7 +109,7 @@ function occupy() {
   for (const k of guards.keys()) expect(G.scn.own[k], sites[k].appearance).toBe(1);
   return { guards, sites };
 }
-test('held mines pay materials, a held camp unlocks all three hires and losing it closes recruitment', () => {
+test('held mines pay materials and each lodge independently unlocks its own three hires', () => {
   const { guards, sites } = occupy();
   expect(G.mats.scrap).toBe(2);
   expect(JEWELS.reduce((n, row) => n + G.mats[row[0]], 0)).toBe(1);
@@ -125,7 +127,48 @@ test('held mines pay materials, a held camp unlocks all three hires and losing i
   if (!s) throw Error('Missing guard');
   s.x += 12;
   raidSite(k);
+  for (const unit of DWARVES) expect(command({ t: 'train', id: b.id, unit })).not.toBe('');
+  expect(trainingList(b)).toEqual(expect.arrayContaining([...WARDENS]));
+  expect(keyedTrains(b).slice(-WARDENS.length)).toEqual(WARDENS);
+  const lodge = sites.findIndex((s) => s.appearance === 'warden-lodge');
+  const guard = guards.get(lodge);
+  if (!guard) throw Error('Missing lodge guard');
+  guard.x += 12;
+  raidSite(lodge);
   for (const unit of HIRES) expect(command({ t: 'train', id: b.id, unit })).not.toBe('');
+});
+test('the trader and workshop only pay while occupied and the yak blocks its own patch', () => {
+  const { guards, sites } = occupy();
+  const depot = sites.findIndex((s) => s.appearance === 'forest-depot');
+  const yard = LAYER.sites[depot];
+  expect(gBlock[cellIdx(yard.x - 5, yard.z + 2)]).toBe(CELL.site);
+  const income = siteIncome();
+  for (const k of [depot, sites.findIndex((s) => s.appearance === 'resin-works')]) {
+    const guard = guards.get(k);
+    if (!guard) throw Error('No guard');
+    guard.x += 12;
+    raidSite(k);
+    expect(G.scn.own[k]).toBe(0);
+  }
+  expect(siteIncome()).toEqual({ gold: income.gold - MAP_SITE.mine.gold, wood: income.wood - MAP_SITE.lumber.wood });
+});
+test('the woodland packs wake, engage and can be cleared', () => {
+  start();
+  for (const wild of ['tomb-oak', 'web-spider', 'iron-stag-beetle', 'tusk-boar'] as const) {
+    const k = G.camps.findIndex((c) => c.wild === wild);
+    const camp = G.camps[k];
+    const d = WILDLIFE[wild];
+    expect(camp.left).toBe(d.count);
+    const i = Z.camp.subarray(0, Z.n).indexOf(k + 1);
+    expect(Z.rank[i]).toBe(d.rank);
+    const s = uSpawn('woodland-pikeman', Z.x[i], Z.z[i] + 1.4);
+    zWake(i);
+    runSim(3);
+    expect(s.hp, wild).toBeLessThan(s.def.hp);
+    expect(Z.hp[i], wild).toBeLessThan(d.hp);
+    for (let j = Z.n - 1; j >= 0; j--) if (Z.camp[j] === k + 1) zDamage(j, 100000, 'chaos');
+    expect(camp.left).toBe(0);
+  }
 });
 test('walking past an owned gate does not transfer a unit, moving onto it does exactly once', () => {
   const { guards, sites } = occupy();

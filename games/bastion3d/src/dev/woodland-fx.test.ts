@@ -1,12 +1,12 @@
 // The Thornwood lab effects find their bones on both delivered rigs, sit on the meshes they were measured on, hear the
 // walking feet plant, and each lab cast ends before the next one.
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AnimationMixer, Box3, Group, type SkinnedMesh, Texture, Vector3 } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
-import { STAG } from '../data/lords.ts';
+
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 import { NET_CAST, THORN_BLOOM, THORN_TIDE, WITHER } from '../data/thornwood-skills.ts';
 import { SPENT } from '../thornwood/woodland-thorns.ts';
@@ -26,7 +26,14 @@ async function open(folder: string, key: string) {
 }
 
 async function rig(key: string, original = false) {
-  const gltf = await open(original ? 'neutral-originals' : key === STAG ? '../assets/thornwood' : 'thornwood', key);
+  const gltf = await open(
+    original
+      ? 'neutral-originals'
+      : existsSync(new URL(`../assets/thornwood/${key}.glb`, import.meta.url))
+        ? '../assets/thornwood'
+        : 'thornwood',
+    key,
+  );
   const item = THORNWOOD_MODELS.find((m) => m.model === key);
   if (!item) throw Error(`No exhibit ${key}`);
   const root = 'actor' in item ? new Group() : gltf.scene;

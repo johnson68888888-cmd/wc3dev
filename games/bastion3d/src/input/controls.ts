@@ -44,7 +44,7 @@ import { HUMAN, isEnemy } from '../sim/faction.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
 import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
-import { BINDINGS } from './keymap.ts';
+import { BINDINGS, trainIndex } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
 import { buildingAt, clickSelect, dropAt, selectInRect, soldierAt, zombieHover } from './picking.ts';
 import { ccSelected, hasGroup, mainBuilding, sel } from './selection.ts';
@@ -181,7 +181,7 @@ input.on({
   }),
   train: live((g) => {
     const b = mainBuilding();
-    const kind = b && keyedTrains(b)[keyIndex('train', g)];
+    const kind = b && keyedTrains(b)[trainIndex(g.trigger, g.shift)];
     if (kind) act.trainSelected(kind);
   }),
   skill: live((g) => {

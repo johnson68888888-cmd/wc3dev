@@ -11,12 +11,14 @@ import {
   type FrontierSite,
   fieldModel,
   frontierSite,
-  HIRES,
   type Hire,
+  RECRUITS,
   SITE_PARTS,
   WILDLIFE,
   type Wildlife,
+  woodlandModel,
 } from '../data/frontier.ts';
+import { MINISTRY } from '../data/priest.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
@@ -25,8 +27,11 @@ import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { renderer } from '../render/render.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
+import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
+import { forestLod, forestUrl } from '../thornwood/files.ts';
+import { WoodlandLights } from '../thornwood/woodland-lights.ts';
 import { soldierRate } from '../units/stat-mods.ts';
 import type { Soldier } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
@@ -39,6 +44,7 @@ import { FieldRig } from './view.ts';
 
 type Role = Hire | Wildlife;
 interface Pool {
+  key: string;
   root: T.Group;
   clips: T.AnimationClip[];
   scale: number;
@@ -47,28 +53,49 @@ interface Pool {
   used: number;
 }
 const pools = new Map<Role, Pool>();
+const lights = new WeakMap<FieldRig, WoodlandLights>();
+const works = new Map<string, WoodlandLights>();
 const scenery = new Map<string, T.Group>();
+function mountYak(root: T.Group, clips: T.AnimationClip[], scale: number): void {
+  root.scale.setScalar(scale);
+  const mixer = new T.AnimationMixer(root);
+  const idle = T.AnimationClip.findByName(clips, 'Idle');
+  if (!idle) throw Error('Missing caravan idle');
+  mixer.clipAction(idle).play();
+  caravan = { root, mixer };
+}
 async function loadOne(files: ModelLoader, item: CanyonModel): Promise<void> {
   const key = item.model;
-  const { scene: root, animations: clips } = await files.load(canyonUrl(key));
+  const wood = woodlandModel(key);
+  const { scene, animations: clips } = await files.load(wood ? forestUrl(key) : canyonUrl(key));
+  const root = wood && 'actor' in item ? new T.Group() : scene;
+  if (root !== scene) {
+    scene.rotation.y = -Math.PI / 2;
+    root.add(scene);
+  }
   finishCanyon(root, key);
   if ('actor' in item) {
     padRig(root);
-    registerPortrait(key as Role, root, clips);
+    if (!item.actor.pacific) registerPortrait(key as Role, root, clips);
   }
-  await coarseTwins(root, key);
+  await coarseTwins(root, key, wood ? forestLod(key) : undefined);
+  if (key === 'caravan-yak') return mountYak(root, clips, item.scale);
   if ('actor' in item) {
-    pools.set(key as Role, {
+    const pool: Pool = {
       root,
       clips,
       scale: item.scale,
       stride: item.actor.stride,
-      actors: [new FieldRig(root, clips, item.scale)],
+      actors: [],
+      key,
       used: 0,
-    });
+    };
+    pools.set(key as Role, pool);
+    next(pool);
   } else {
     root.scale.setScalar(item.scale);
     root.rotation.y = item.yaw ?? -Math.PI / 2;
+    if (wood) works.set(key, new WoodlandLights(root, key));
     scenery.set(key, root);
   }
 }
@@ -76,7 +103,7 @@ async function loadOne(files: ModelLoader, item: CanyonModel): Promise<void> {
 function requireSite(needed: Set<string>, type: FrontierSite): void {
   needed.add(type);
   for (const [key] of SITE_PARTS[type]) needed.add(key);
-  if (type === 'mercenary-hall') for (const key of HIRES) needed.add(key);
+  for (const key of RECRUITS[type] ?? []) needed.add(key);
 }
 async function fetchField(needed: Set<string>): Promise<void> {
   const files = modelLoader(async () => renderer, menuTurn);
@@ -94,6 +121,7 @@ export function loadField(): Promise<void> | null {
     if (type) requireSite(needed, type);
   }
   for (const camp of LAYER.doc.camps) if (camp.wild) needed.add(camp.wild);
+  if (caravan) needed.delete('caravan-yak');
   for (const key of pools.keys()) needed.delete(key);
   for (const key of scenery.keys()) needed.delete(key);
   return needed.size ? fetchField(needed) : null;
@@ -104,9 +132,9 @@ export function fieldBuilding(type: FrontierSite, x: number, y: number, z: numbe
   group.position.set(x, y, z);
   const base = scenery.get(type);
   if (!base) return group;
-  group.add(base.clone());
+  group.add(woodlandModel(type) ? base : base.clone());
   for (const [key, dx, dz] of SITE_PARTS[type]) {
-    const model = scenery.get(key)?.clone();
+    const model = key === 'caravan-yak' ? caravan?.root : scenery.get(key)?.clone();
     if (!model) continue;
     model.position.set(dx, fieldModel(key).lift ?? 0, dz);
     model.name = key;
@@ -118,14 +146,22 @@ export function fieldBuilding(type: FrontierSite, x: number, y: number, z: numbe
 export function beginField(lag: number): void {
   if (!pools.size) return;
   pulseCanyon(G.time - lag);
+  if (caravan?.root.parent?.visible) caravan.mixer.setTime(G.time - lag);
+  for (const effect of works.values()) effect.update(G.time - lag, -1);
   for (const pool of pools.values()) {
     for (let i = 0; i < pool.used; i++) pool.actors[i].root.visible = false;
     pool.used = 0;
   }
 }
+let caravan: { root: T.Group; mixer: T.AnimationMixer } | undefined;
 function next(pool: Pool): FieldRig {
   const i = pool.used++;
-  pool.actors[i] ??= new FieldRig(clone(pool.root) as T.Group, pool.clips, pool.scale);
+  if (!pool.actors[i]) {
+    const root = clone(pool.root) as T.Group;
+    const actor = new FieldRig(root, pool.clips, pool.scale);
+    pool.actors[i] = actor;
+    if (woodlandModel(pool.key)) lights.set(actor, new WoodlandLights(root, pool.key));
+  }
   return pool.actors[i];
 }
 
@@ -143,7 +179,9 @@ export function drawWild(kind: Wildlife, i: number, a: number, far: boolean): vo
   const lag = (1 - a) / SIM_HZ;
   const def = ZT[Z.type[i]];
   const step = (lerp(Z.pph[i], Z.ph[i], a) * def.stride) / (TAU * pool.scale * pool.stride);
-  actor.pose(Z.mode[i], step, Math.max(0, Z.mt[i] - lag) / def.atk, lag, null);
+  const phase = Math.max(0, Z.mt[i] - lag) / def.atk;
+  actor.pose(Z.mode[i], step, phase, lag, null);
+  lights.get(actor)?.update(G.time - lag, Z.mode[i] === ANIM.attack ? phase % 1 : -1);
   actor.distant(far);
   blobPush(x, y, z, pool.scale * 0.24);
   hpPush(x, y + WILDLIFE[kind].height + 0.22, z, pool.scale * 0.54, Z.hp[i] / Z.mhp[i]);
@@ -167,5 +205,10 @@ export function drawHire(
   const step = (lerp(s.pph, s.ph, a) * SOLDIER.stride) / (TAU * pool.scale * pool.stride);
   const rate = soldierRate(s);
   const hit = FURNACE.contact + ((s.shotT > rate ? -s.cd : s.shotT) - lag) / rate;
-  actor.pose(s.mode, step, Math.max(0, hit), lag, null, frozen);
+  const age = G.time - lag + MINISTRY.interval - s.healReady;
+  const heal = key === 'ivory-priestess' && s.healReady > 0 && age >= 0 && age < 0.75 && s.shotT - lag > age;
+  const phase = heal ? 0.26 + age * 0.96 : Math.max(0, hit);
+  const mode = heal ? ANIM.attack : s.mode;
+  actor.pose(mode, step, phase, lag, null, frozen);
+  lights.get(actor)?.update(G.time - lag, mode === ANIM.attack ? phase : -1);
 }

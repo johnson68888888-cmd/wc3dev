@@ -9,11 +9,11 @@ import { STAG } from '../data/lords.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 import { SiteLabel } from '../scenario/site-label.ts';
 import { rushClip } from '../thornwood/rush-clip.ts';
+import { WoodlandLights } from '../thornwood/woodland-lights.ts';
 import { groundY } from '../world/heights.ts';
 import type { Motion } from './lab-motions.ts';
 import { originalFile, woodlandFile, woodlandShadow } from './woodland-files.ts';
 import type { Work } from './woodland-kit.ts';
-import { WoodlandLights } from './woodland-lights.ts';
 import { woodlandWork } from './woodland-stage.ts';
 
 type Version = {

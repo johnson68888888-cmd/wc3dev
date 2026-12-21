@@ -2,6 +2,7 @@
 
 import { CANYON_MODELS, type CanyonModel } from './canyon-lab.ts';
 import type { MapLayer, SiteKind } from './map-layer.ts';
+import { THORNWOOD_MODELS } from './thornwood-lab.ts';
 
 export const OUTPOSTS = {
   'mercenary-hall': 'beacon',
@@ -9,6 +10,9 @@ export const OUTPOSTS = {
   'gem-mine': 'mine',
   'lost-fort': 'tower',
   gate: 'beacon',
+  'resin-works': 'lumber',
+  'warden-lodge': 'beacon',
+  'forest-depot': 'mine',
 } as const satisfies Record<string, SiteKind>;
 export type FrontierSite = keyof typeof OUTPOSTS;
 type Landmark = MapLayer['sites'][number];
@@ -16,13 +20,15 @@ export function frontierSite(d: Landmark): FrontierSite | undefined {
   const a = d.appearance;
   return a && a !== 'campfire' && a !== 'wreck' ? a : undefined;
 }
-const FRONTIER_MODELS = new Map(CANYON_MODELS.map((m) => [m.model, m]));
+const woodKeys = new Set(THORNWOOD_MODELS.map((m) => m.model));
+export const woodlandModel = (key: string): boolean => woodKeys.has(key);
+const FRONTIER_MODELS = new Map([...CANYON_MODELS, ...THORNWOOD_MODELS].map((m) => [m.model, m]));
 export function fieldModel(key: string): CanyonModel {
   const model = FRONTIER_MODELS.get(key);
   if (!model) throw Error(`Unknown field model ${key}`);
   return model;
 }
-type Prop = 'cart' | 'rails' | 'ore' | 'supplies' | 'bridge' | 'cliff' | 'wagon';
+type Prop = 'caravan-yak' | 'cart' | 'rails' | 'ore' | 'supplies' | 'bridge' | 'cliff' | 'wagon';
 type Part = readonly [key: Prop, dx: number, dz: number, halfX: number, halfZ: number];
 export const SITE_PARTS: Record<FrontierSite, readonly Part[]> = {
   'iron-mine': [
@@ -36,12 +42,29 @@ export const SITE_PARTS: Record<FrontierSite, readonly Part[]> = {
   'lost-fort': [['wagon', -4.75, 6.3, 1, 2]],
   'gem-mine': [],
   gate: [],
+  'resin-works': [],
+  'warden-lodge': [],
+  'forest-depot': [['caravan-yak', -5, 2, 1, 1]],
 };
 export const WILDLIFE = {
   wolf: { rank: 11, tier: 0, hp: 185, count: 3, height: 1.14, range: 1.6 },
   bear: { rank: 12, tier: 1, hp: 1050, count: 1, height: 1.95, range: 1.85 },
   ogre: { rank: 13, tier: 1, hp: 1300, count: 1, height: 2.92, range: 2.42 },
   'stone-warden': { rank: 14, tier: 2, hp: 2200, count: 1, height: 3.1, range: 2.65 },
+  'tomb-oak': { rank: 16, tier: 2, hp: 2400, count: 1, height: 4.42, range: 2.55 },
+  'tusk-boar': { rank: 17, tier: 1, hp: 520, count: 2, height: 1.94, range: 2.15 },
+  'web-spider': { rank: 18, tier: 0, hp: 245, count: 2, height: 1.74, range: 1.6 },
+  'iron-stag-beetle': { rank: 19, tier: 1, hp: 950, count: 1, height: 1.0, range: 1.6 },
+} as const;
+export const WILD_RANK = {
+  wolf: WILDLIFE.wolf.rank,
+  bear: WILDLIFE.bear.rank,
+  ogre: WILDLIFE.ogre.rank,
+  stone: WILDLIFE['stone-warden'].rank,
+  oak: WILDLIFE['tomb-oak'].rank,
+  boar: WILDLIFE['tusk-boar'].rank,
+  spider: WILDLIFE['web-spider'].rank,
+  beetle: WILDLIFE['iron-stag-beetle'].rank,
 } as const;
 export type Wildlife = keyof typeof WILDLIFE;
 
@@ -49,7 +72,13 @@ const ranks: (Wildlife | undefined)[] = [];
 for (const key of Object.keys(WILDLIFE) as Wildlife[]) ranks[WILDLIFE[key].rank] = key;
 export const wildKind = (rank: number): Wildlife | undefined => ranks[rank];
 
-export const HIRES = ['hammer-guard', 'dwarf-gunner', 'dwarf-mortar'] as const;
+export const DWARVES = ['hammer-guard', 'dwarf-gunner', 'dwarf-mortar'] as const;
+export const WARDENS = ['woodland-pikeman', 'net-hunter', 'ivory-priestess'] as const;
+export const HIRES = [...DWARVES, ...WARDENS] as const;
+export const RECRUITS: Partial<Record<FrontierSite, readonly Hire[]>> = {
+  'mercenary-hall': DWARVES,
+  'warden-lodge': WARDENS,
+};
 export type Hire = (typeof HIRES)[number];
 export function isHire(key: string): key is Hire {
   return HIRES.includes(key as Hire);

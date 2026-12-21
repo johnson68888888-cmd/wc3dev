@@ -1,6 +1,8 @@
 // The soldiers' part of the state hash (state-hash.ts): rows, orders, queues and what boss skills left on them.
+
 import type { Hasher } from '@wc3dev/core';
 import type { UnitOrder } from '@wc3dev/rts/sim';
+import { isHealer } from '../data/priest.ts';
 import type { Ailments } from '../units/ailments.ts';
 import { SOL } from '../units/units.ts';
 
@@ -30,7 +32,7 @@ function ailmentsHash(h: Hasher, s: Ailments): void {
 }
 /** Soldiers with their orders and queues. */
 function ministryHash(h: Hasher, s: (typeof SOL)[number]): void {
-  if (s.def.key === 'priest') h.num(Number(s.autoHeal)).num(s.healReady);
+  if (isHealer(s.def.key)) h.num(Number(s.autoHeal)).num(s.healReady);
   if (s.dying) h.num(Number(s.sanctified));
 }
 export function soldiersHash(h: Hasher): void {

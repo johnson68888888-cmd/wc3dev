@@ -10,6 +10,7 @@ import { upgradeInfo } from '../buildings/upgrade.ts';
 import { BDEF, type Cost } from '../data/buildings.ts';
 import { isGiant } from '../data/caldera.ts';
 import { SHOP_ORDER } from '../data/items.ts';
+import { isHealer } from '../data/priest.ts';
 import { UDEF } from '../data/units.ts';
 import { shopDef } from '../gear/pools.ts';
 import { buyCheck } from '../heroes/hero-shop.ts';
@@ -48,9 +49,9 @@ const BACK: CardCmd = { act: 'back', icon: 'back', name: t`返回`, key: hotkey(
 
 /** Fixed grid, with an optional return action in the last slot. */
 function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd | null): CardPage {
-  const n = cardSlots(cmds.length);
+  const n = cardSlots(cmds.length - Number(!last));
   const out: (CardCmd | null)[] = Array.from({ length: n }, (_, i) => cmds[i] || null);
-  out[n - 1] = last;
+  if (last) out[n - 1] = last;
   return out;
 }
 
@@ -97,15 +98,15 @@ function orderPage(): CardPage {
     };
   });
   if (!selHero()) {
-    const medics = Array.from(sel.units).filter((s) => s.alive && s.def.key === 'priest');
+    const medics = Array.from(sel.units).filter((s) => s.alive && isHealer(s.def.key));
     if (medics.length) {
       const on = medics.every((s) => s.autoHeal);
       cmds.push({
         act: 'priestHeal',
         key: '',
-        icon: 'priest',
+        icon: medics[0].def.key,
         name: on ? t`自动治疗 · 开` : t`自动治疗 · 关`,
-        tip: t`点击切换。每 2 秒治疗 8 米内生命比例最低者 25 点，英雄减半。圣化遗体始终生效。`,
+        tip: t`点击切换。每 2 秒治疗 8 米内生命比例最低者 25 点，英雄减半。战地牧师的圣化遗体始终生效。`,
         on,
         run: () => {
           command({ t: 'priestHeal', ids: medics.map((s) => s.id), on: !on });

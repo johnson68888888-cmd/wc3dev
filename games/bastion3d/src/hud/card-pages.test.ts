@@ -53,6 +53,12 @@ test('packCard: six barracks units use two rows, non-training start at slot 0', 
   expect(partial.map((c) => c?.act ?? null)).toEqual(['a', 'b', null, null, 'demolish']);
 });
 
+test('a fully unlocked barracks keeps both utility buttons in its fourth row', () => {
+  const top = Array.from({ length: 14 }, () => cmd('train'));
+  const buttons = packCard(top, [cmd('repair'), cmd('demolish')]);
+  expect(buttons).toHaveLength(16);
+  expect(buttons.at(-1)?.act).toBe('demolish');
+});
 test('nextBuildTab cycles forward and backward across BUILD_TABS', () => {
   expect(nextBuildTab('常用', 1)).toBe('经济');
   expect(nextBuildTab('经济', 1)).toBe('军事');

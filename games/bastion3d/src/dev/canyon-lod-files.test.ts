@@ -6,8 +6,7 @@ import { Texture } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { heavyMeshes } from '../caldera/canyon-lod.ts';
 import { CALDERA } from '../data/caldera.ts';
-import { HIRES, OUTPOSTS, SITE_PARTS, WILDLIFE } from '../data/frontier.ts';
-import { STAG } from '../data/lords.ts';
+import { HIRES, OUTPOSTS, SITE_PARTS, WILDLIFE, woodlandModel } from '../data/frontier.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 
 const canyon = new URL('../assets/canyon/', import.meta.url);
@@ -23,8 +22,8 @@ async function decode(key: string, dir: URL) {
 }
 
 const groups = [
-  ...[...new Set(FIELD)].map((key) => ({ key, dir: canyon })),
-  ...THORNWOOD_MODELS.map(({ model: key }) => ({ key, dir: key === STAG ? stag : forest })),
+  ...[...new Set(FIELD)].filter((k) => !woodlandModel(k)).map((key) => ({ key, dir: canyon })),
+  ...THORNWOOD_MODELS.map(({ model: key }) => ({ key, dir: existsSync(new URL(`${key}.glb`, stag)) ? stag : forest })),
 ];
 test.each(groups)('$key has valid shadow indices within its detail budget', async ({ key, dir }) => {
   const file = new URL(`${key}.lod`, dir);

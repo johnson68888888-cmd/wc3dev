@@ -98,7 +98,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 96: cap all presets and custom games at 768 cells per side.
 // 97: remaining pursuit window for each zombie hit by Decay.
 // 99: the crowned stag, and soldiers dazed, sundered or thrown.
-export const SAVE_VERSION = 99;
+// 100: the vast map includes the Thornwood camps and contracts.
+export const SAVE_VERSION = 100;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

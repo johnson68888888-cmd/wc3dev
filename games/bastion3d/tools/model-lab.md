@@ -44,14 +44,16 @@
   选择树脂工坊、守林人营地或林间商站，按 C 检查名称随归属变色。
 - 两个展区底栏按实际加载的网格显示三角面数。单件含手持武器和重复构件，轨道含两段。全景按摆放份数相加，
   不含测试靶、地表、特效和阴影等绘制开销。正式地图中的组合地标还需加上 `src/data/frontier.ts` 里的附件。
-- 鹿王的特效在 `src/thornwood/`，正式对局和测试地图用同一份；其余角色的特效在 `src/dev/woodland-*.ts`，只在测试地图加载，不改正式数值。所有特效共用一套着色器层（尘土、呼吸、腐雾、火花、拖尾、落叶、
+- 鹿王的特效在 `src/thornwood/`，正式对局和测试地图用同一份；其余角色共享材质和发光效果，试打演示特效只在测试地图加载。
+  所有特效共用一套着色器层（尘土、呼吸、腐雾、火花、拖尾、落叶、
   液滴），每层一个有上限的实例池。鹿王的荆棘在 `src/assets/thornwood/props/`，根须、毒液团、琥珀、花和弩箭在 `src/dev/thornwood/props/`，都是 Tripo 模型，材质和每种的数量上限
   在`woodland-props.ts` 的 `PIECES`，捕网和蛛网是同目录的两张贴图。挂点按名字绑在骨骼上，脚步落地按骨骼高度判定，地面痕迹记在世界格子里慢慢褪去，角色走开也留在原地。
   用 `#荆冠鹿王` 后点「荆棘血潮」「万棘绽放」或「血角冲撞」、`#捕网猎手` 后点「捕网」看专属技能，「噬血之心」光环一直开着，走动时能看到身后的血泊留在原地干掉。
   时间和范围在 `src/data/thornwood-skills.ts`；全景里鹿王轮流用普通攻击和两个技能，猎手只射弩箭。
   按「昼夜」看窗灯和夜里变暗的烟尘。
-- 除鹿王外，本批仅供测试地图使用。按上节配置编码工具，从游戏目录运行 `node tools/pack-canyon.mjs <thornwood-v2目录> --thornwood`，
-  更新 `src/assets/thornwood/`（鹿王）和 `src/dev/thornwood/`（其余）下的成品和来源清单。随后运行
+- 九名角色和三座地标与正式地图共用模型。按上节配置编码工具，从游戏目录运行 `node tools/pack-canyon.mjs <thornwood-v2目录> --thornwood`，
+  更新 `src/assets/thornwood/`（角色和地标）和 `src/dev/thornwood/`（展示道具和来源清单）。
+  随后运行
   `node tools/characters/canyon-indices.mjs --thornwood` 重建阴影索引。展位、命中点和镜头在 `src/data/thornwood-lab.ts`，新增地标字形时同样需重新生成字库。
 
 ## 通用展位

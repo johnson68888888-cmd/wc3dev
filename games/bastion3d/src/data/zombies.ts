@@ -2,7 +2,7 @@
 import { t } from '../i18n/t.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { FATHER } from './father.ts';
-import { WILDLIFE, wildKind } from './frontier.ts';
+import { WILD_RANK, WILDLIFE, wildKind } from './frontier.ts';
 import { LORD_RANK, lordOf } from './lords.ts';
 
 export interface ZombieType {
@@ -49,10 +49,7 @@ export const ZRANK = {
   spitter: 8,
   witch: 9,
   caldera: LORD_RANK.caldera,
-  wolf: WILDLIFE.wolf.rank,
-  bear: WILDLIFE.bear.rank,
-  ogre: WILDLIFE.ogre.rank,
-  stone: WILDLIFE['stone-warden'].rank,
+  ...WILD_RANK,
   stag: LORD_RANK.stag,
 } as const;
 export const fieldRank = (rank: number): boolean => lordOf(rank) !== undefined || wildKind(rank) !== undefined;

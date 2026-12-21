@@ -58,7 +58,8 @@ export function packCard(
   util: readonly (CardCmd | null | false)[],
 ): (CardCmd | null)[] {
   const out: (CardCmd | null)[] = top.map((c) => c || null);
-  while (out.length % CARD_COLS) out.push(null);
+  // Both lodges and both giants leave just two slots for repair and demolition.
+  if (out.length <= CARD_SLOTS - CARD_COLS) while (out.length % CARD_COLS) out.push(null);
   for (const c of util) if (c) out.push(c);
   return out;
 }

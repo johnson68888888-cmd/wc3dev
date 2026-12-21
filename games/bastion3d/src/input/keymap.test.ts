@@ -14,11 +14,21 @@ import {
   resetKey,
   resetKeys,
   slotCode,
+  trainIndex,
 } from './keymap.ts';
 
 const slot = (action: string, n = 0): KeySlot => KEY_SLOTS.find((s) => s.action === action && s.n === n) as KeySlot;
 afterEach(resetKeys);
 
+test('train gestures dispatch once per key and distinguish the shifted recruitment slots', () => {
+  const train = gameBindings().train;
+  for (const [i, binding] of BINDINGS.train.entries()) {
+    const trigger = binding.replace('key:Shift+', 'key:');
+    expect(train.filter((t) => t === trigger)).toHaveLength(1);
+    expect(trainIndex(trigger as typeof binding, trigger !== binding)).toBe(i);
+  }
+  expect(trainIndex('key:KeyQ', false)).toBe(-1);
+});
 test('spectator rebinds independently of Space and keeps Shift after restoring preferences', () => {
   const key = slot('spectate');
   expect(slotCode(key)).toBe('Shift+Space');
@@ -78,7 +88,7 @@ test('a key another slot holds swaps the two; the nth key of a multi-key action 
   expect([slotCode(slot('move')), slotCode(slot('attack'))]).toEqual([a, m]);
   const second = slotCode(slot('train', 1));
   expect(rebindKey(slot('train', 0), second)).toBe(slot('train', 1));
-  expect(BINDINGS.train).toHaveLength(9);
+  expect(BINDINGS.train).toHaveLength(12);
 });
 
 test('fixed keys (digits, Esc, modifiers, keys outside the slots) are refused', () => {

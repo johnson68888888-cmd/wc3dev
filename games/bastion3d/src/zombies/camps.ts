@@ -143,7 +143,7 @@ function placeGuardian(cx: number, cz: number, tier: number, rank: number): numb
 function placeWild(x: number, z: number, wild: Wildlife): number {
   const def = WILDLIFE[wild];
   const k = G.camps.length;
-  const type = wild === 'wolf' ? ZTYPE.runner : ZTYPE.fat;
+  const type = wild === 'wolf' || wild === 'web-spider' ? ZTYPE.runner : ZTYPE.fat;
   const camp = { x, z, wild, tier: def.tier, left: 0, refilledAt: 0 };
   for (let member = 0; member < def.count; member++) {
     const angle = (member * 2 * Math.PI) / def.count;
