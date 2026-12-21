@@ -19,7 +19,9 @@ export function resolvedVoiceLang(pref: VoiceLang = PREFS.voiceLang, ui: Lang = 
 
 /** Applies the chosen unit voice language live (overlays English voices or reverts to the shared Chinese base). */
 export function applyVoiceLang(pref: VoiceLang = PREFS.voiceLang): Promise<boolean> {
-  if (resolvedVoiceLang(pref) === 'en') return Snd.addAtlas(sfxVoicesEnUrl, SFX_VOICES_EN);
+  // No unit orders in the single-file model lab. The extra voice bank would exceed V8's string limit.
+  if (import.meta.env.MODE !== 'model-lab' && resolvedVoiceLang(pref) === 'en')
+    return Snd.addAtlas(sfxVoicesEnUrl, SFX_VOICES_EN);
   Snd.clearOverlays();
   return Promise.resolve(Snd.atlasReady);
 }
