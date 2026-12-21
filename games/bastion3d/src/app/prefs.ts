@@ -24,6 +24,8 @@ import {
   type MouseSens,
   UI_SCALES,
   type UiScale,
+  VOICE_LANGS,
+  type VoiceLang,
   WEATHER_DENSITY,
   type WeatherDensity,
 } from '../data/settings.ts';
@@ -66,6 +68,8 @@ export interface Prefs {
   volFx: number;
   volAmbient: number;
   volMusic: number;
+  /** Unit voice language (data/settings.ts VOICE_LANGS): follow UI, Chinese or English; applied live. */
+  voiceLang: VoiceLang;
   /** Game speed picked last (data/settings.ts GAME_SPEEDS): a new game starts at it; pausing leaves it alone. */
   speed: number;
   /** Rebound keys: `action.n` slot id (data/settings.ts KEY_SLOTS) → KeyboardEvent.code. */
@@ -107,6 +111,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   volFx: 1,
   volAmbient: 1,
   volMusic: 1,
+  voiceLang: 'auto',
   speed: 1,
   keys: {},
   hints: true,
@@ -191,6 +196,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   volFx: isUnit,
   volAmbient: isUnit,
   volMusic: isUnit,
+  voiceLang: oneOf(VOICE_LANGS),
   speed: (v): v is number => (GAME_SPEEDS as readonly unknown[]).includes(v),
   keys: isKeys,
   hints: isBool,

@@ -56,9 +56,13 @@ export class Sfx {
     if (this.ctx) void this.attachAtlas(this.ctx);
   }
   /** Appends an overlay atlas URL (e.g. localized voices) overriding matching keys from earlier atlases. */
-  addAtlas(url: string, slices: SfxAtlas): void {
+  addAtlas(url: string, slices: SfxAtlas): Promise<boolean> {
     this.bank.addAtlasUrl(url, slices);
-    if (this.ctx) void this.attachAtlas(this.ctx);
+    return this.ctx ? this.attachAtlas(this.ctx) : Promise.resolve(false);
+  }
+  /** Removes all overlay atlases so overridden keys revert immediately to the base atlas. */
+  clearOverlays(): void {
+    this.bank.clearOverlays();
   }
   /** Attaches inline encoded audio atlas bytes (for standalone offline audition pages). */
   setAtlasData(bytes: ArrayBuffer, slices: SfxAtlas): Promise<boolean> {

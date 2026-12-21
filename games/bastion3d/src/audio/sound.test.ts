@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
 import { SFX_VOICES_EN } from '../assets/sfx/sfx-voices-en.ts';
 import { ACK } from '../data/ack.ts';
+import { resolvedVoiceLang } from './sound.ts';
 
 const NON_SPEAKING_CREATURES = new Set([
   'wolf',
@@ -48,5 +49,12 @@ describe('SFX_VOICES_EN overlay manifest', () => {
       expect(en[`ack:${beast}:select`]).toBeUndefined();
       expect(en[`ack:${beast}:order`]).toBeUndefined();
     }
+  });
+
+  it('resolves voice language independently from the interface language', () => {
+    expect(resolvedVoiceLang('auto', 'zh')).toBe('zh');
+    expect(resolvedVoiceLang('auto', 'en')).toBe('en');
+    expect(resolvedVoiceLang('zh', 'en')).toBe('zh');
+    expect(resolvedVoiceLang('en', 'zh')).toBe('en');
   });
 });

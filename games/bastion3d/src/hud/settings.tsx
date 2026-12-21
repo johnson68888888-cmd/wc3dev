@@ -5,7 +5,7 @@ import { heroPilot } from '../ai/control-state.ts';
 import { applyGfxLive, applyZoomTarget } from '../app/engine-bridge.ts';
 import { hintsReset } from '../app/hints.ts';
 import { PREFS, type Prefs, setPref } from '../app/prefs.ts';
-import { Snd } from '../audio/sound.ts';
+import { applyVoiceLang, Snd } from '../audio/sound.ts';
 import { LOOT as LOOT_RULES } from '../data/loot.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
@@ -88,6 +88,7 @@ function applyImported(): void {
   applyGfxLive(PREFS.gfx);
   applyZoomTarget(PREFS.camDefault);
   for (const v of VOLUMES) Snd.setVolume(v.bus, PREFS[v.pref]);
+  void applyVoiceLang(PREFS.voiceLang);
   refresh();
 }
 

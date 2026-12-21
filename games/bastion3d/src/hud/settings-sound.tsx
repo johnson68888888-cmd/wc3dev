@@ -1,13 +1,23 @@
 // Settings 声音 tab: master switch + volume bar and three per-bus track sliders (preserves .vol DOM order).
 import type { JSX } from 'preact';
 import { PREFS, setPref } from '../app/prefs.ts';
-import { Snd } from '../audio/sound.ts';
-import { VOLUME_STEP, VOLUMES } from '../data/settings.ts';
+import { applyVoiceLang, resolvedVoiceLang, Snd } from '../audio/sound.ts';
+import { ACK } from '../data/ack.ts';
+import { VOICE_LANGS, VOLUME_STEP, VOLUMES, type VoiceLang } from '../data/settings.ts';
 import { t } from '../i18n/t.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
+import { Pick } from './settings-widgets.tsx';
 import { pressed, refresh } from './state.ts';
 
 const VOL_ICONS: readonly IconName[] = ['callWave', 'atk:siege', 'stat:tree', 'stat:stone'];
+
+function setVoiceLang(v: VoiceLang): void {
+  setPref('voiceLang', v);
+  const want = resolvedVoiceLang(v);
+  void applyVoiceLang(v).then(() => {
+    if (Snd.on && resolvedVoiceLang() === want) Snd.ack('hero', ACK.hero, 'select');
+  });
+}
 
 function VolRow({ v, icon }: { v: (typeof VOLUMES)[number]; icon: IconName }): JSX.Element {
   return (
@@ -72,6 +82,20 @@ export function SoundTab(): JSX.Element {
             <VolRow key={v.bus} v={v} icon={VOL_ICONS[i + 1]} />
           ))}
         </div>
+      </section>
+      <section class="set-card">
+        <h4>
+          <Icon name="allsol" />
+          <span>{t`单位语音`}</span>
+        </h4>
+        <Pick
+          name="voiceLang"
+          label={t`语音语言`}
+          tip={t`独立选择英雄、士兵与雇佣兵的配音语言，实时生效；野兽与精怪拟音通用`}
+          rows={VOICE_LANGS}
+          now={PREFS.voiceLang}
+          set={setVoiceLang}
+        />
       </section>
     </div>
   );

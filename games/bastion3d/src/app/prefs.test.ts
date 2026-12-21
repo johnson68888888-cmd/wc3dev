@@ -112,3 +112,10 @@ test('launcher map and difficulty prefs persist valid values and reject unknown 
   expect(bad.lobbyDiff).toBe(PREF_DEFAULTS.lobbyDiff);
   expect(bad.lobbyMap).toEqual(PREF_DEFAULTS.lobbyMap);
 });
+
+test('voice language defaults to auto and accepts only listed voice languages', () => {
+  expect(PREF_DEFAULTS.voiceLang).toBe('auto');
+  for (const ok of ['auto', 'zh', 'en']) expect(parsePrefs(JSON.stringify({ voiceLang: ok })).voiceLang).toBe(ok);
+  for (const bad of ['ja', 1, null, true, ''])
+    expect(parsePrefs(JSON.stringify({ voiceLang: bad }))).toEqual(PREF_DEFAULTS);
+});

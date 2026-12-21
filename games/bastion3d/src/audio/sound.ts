@@ -5,10 +5,23 @@ import sfxAtlasUrl from '../assets/sfx/sfx-atlas.mp3?url';
 import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
 import sfxVoicesEnUrl from '../assets/sfx/sfx-voices-en.mp3?url';
 import { SFX_VOICES_EN } from '../assets/sfx/sfx-voices-en.ts';
-import { VOLUMES } from '../data/settings.ts';
-import { currentLang } from '../i18n/t.ts';
+import { VOLUMES, type VoiceLang } from '../data/settings.ts';
+import { currentLang, type Lang } from '../i18n/t.ts';
 
 export const Snd = new Sfx();
 Snd.setAtlas(sfxAtlasUrl, SFX_ATLAS);
-if (currentLang() === 'en') Snd.addAtlas(sfxVoicesEnUrl, SFX_VOICES_EN);
 for (const v of VOLUMES) Snd.setVolume(v.bus, PREFS[v.pref]);
+
+/** Effective unit voice language for a preference ('auto' follows the active interface language). */
+export function resolvedVoiceLang(pref: VoiceLang = PREFS.voiceLang, ui: Lang = currentLang()): Lang {
+  return pref === 'auto' ? ui : pref;
+}
+
+/** Applies the chosen unit voice language live (overlays English voices or reverts to the shared Chinese base). */
+export function applyVoiceLang(pref: VoiceLang = PREFS.voiceLang): Promise<boolean> {
+  if (resolvedVoiceLang(pref) === 'en') return Snd.addAtlas(sfxVoicesEnUrl, SFX_VOICES_EN);
+  Snd.clearOverlays();
+  return Promise.resolve(Snd.atlasReady);
+}
+
+void applyVoiceLang(PREFS.voiceLang);

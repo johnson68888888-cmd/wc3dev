@@ -25,14 +25,16 @@ interface Entry {
 interface AtlasSlot {
   readonly slices: SfxAtlas;
   readonly pending: Promise<ArrayBuffer | null> | null;
-  decoding: Promise<AudioBuffer | null> | null;
-  applied: boolean;
+  decoding: Promise<boolean> | null;
+  entries: Map<string, Entry> | null;
 }
 
 /** Caches AudioBuffer variations per sound key and picks a non-repeating variation on each play. */
 export class SfxBank {
-  private readonly cache = new Map<string, Entry>();
-  private readonly atlases: AtlasSlot[] = [];
+  private readonly fallback = new Map<string, Entry>();
+  private base: AtlasSlot | null = null;
+  private readonly overlays: AtlasSlot[] = [];
+  private readonly overlayByUrl = new Map<string, AtlasSlot>();
   private decoded = false;
   private gen = 0;
   private chain: Promise<boolean> = Promise.resolve(false);
@@ -49,68 +51,86 @@ export class SfxBank {
       .catch(() => null);
   }
 
-  private pushAtlas(pending: Promise<ArrayBuffer | null> | null, slices: SfxAtlas, replace: boolean): void {
-    if (replace) {
-      this.atlases.length = 0;
-      this.decoded = false;
-      this.gen++;
-    }
-    this.atlases.push({ slices, pending, decoding: null, applied: false });
+  private setBase(pending: Promise<ArrayBuffer | null> | null, slices: SfxAtlas): void {
+    this.base = { slices, pending, decoding: null, entries: null };
+    this.overlays.length = 0;
+    this.decoded = false;
+    this.gen++;
+  }
+
+  private pushOverlay(slot: AtlasSlot): void {
+    const i = this.overlays.indexOf(slot);
+    if (i >= 0) this.overlays.splice(i, 1);
+    this.overlays.push(slot);
   }
 
   /** Pre-fetches a compressed audio atlas URL; call `attach(ctx)` once AudioContext exists to decode it. */
   setAtlasUrl(url: string, slices: SfxAtlas): void {
-    this.pushAtlas(this.fetchUrl(url), slices, true);
+    this.setBase(this.fetchUrl(url), slices);
   }
 
-  /** Appends an overlay atlas URL whose keys override earlier atlases once decoded (in registration order). */
+  /** Appends an overlay atlas URL whose keys override earlier atlases once decoded (cached per URL for live toggle). */
   addAtlasUrl(url: string, slices: SfxAtlas): void {
-    this.pushAtlas(this.fetchUrl(url), slices, false);
+    const cached = this.overlayByUrl.get(url);
+    if (cached && cached.slices === slices) {
+      this.pushOverlay(cached);
+      return;
+    }
+    const slot: AtlasSlot = { slices, pending: this.fetchUrl(url), decoding: null, entries: null };
+    this.overlayByUrl.set(url, slot);
+    this.pushOverlay(slot);
   }
 
   /** Registers raw encoded atlas bytes directly (e.g. inline data for standalone pages). */
   setAtlasBytes(bytes: ArrayBuffer, slices: SfxAtlas): void {
-    this.pushAtlas(Promise.resolve(bytes), slices, true);
+    this.setBase(Promise.resolve(bytes), slices);
   }
 
   /** Appends raw encoded overlay atlas bytes whose keys override earlier atlases once decoded. */
   addAtlasBytes(bytes: ArrayBuffer, slices: SfxAtlas): void {
-    this.pushAtlas(Promise.resolve(bytes), slices, false);
+    this.pushOverlay({ slices, pending: Promise.resolve(bytes), decoding: null, entries: null });
   }
 
-  /** Decodes all registered atlases in parallel and slices them into the cache in registration order. */
+  /** Removes all active overlay atlases immediately so overridden keys revert to the base atlas without re-decoding. */
+  clearOverlays(): void {
+    this.overlays.length = 0;
+  }
+
+  private startDecode(c: AudioContext, slot: AtlasSlot): void {
+    if (slot.entries !== null || slot.decoding !== null || slot.pending === null) return;
+    slot.decoding = slot.pending
+      .then((b) => (b ? c.decodeAudioData(b.slice(0)) : null))
+      .then((buf) => {
+        if (!buf) return false;
+        slot.entries = this.sliceAtlas(c, buf, slot.slices);
+        return true;
+      })
+      .catch(() => false);
+  }
+
+  /** Decodes all active atlases in parallel and exposes their sliced clips in registration order. */
   attach(c: AudioContext): Promise<boolean> {
-    if (this.atlases.length === 0 || typeof c.decodeAudioData !== 'function') {
+    const slots = this.base ? [this.base, ...this.overlays] : [...this.overlays];
+    if (slots.length === 0 || typeof c.decodeAudioData !== 'function') {
       return Promise.resolve(this.decoded);
     }
     const gen = this.gen;
-    const slots = [...this.atlases];
-    for (const slot of slots) {
-      if (slot.decoding === null && slot.pending !== null) {
-        slot.decoding = slot.pending.then((b) => (b ? c.decodeAudioData(b.slice(0)) : null)).catch(() => null);
-      }
-    }
+    for (const slot of slots) this.startDecode(c, slot);
     const run = async (): Promise<boolean> => {
       let ok = this.decoded;
       for (const slot of slots) {
         if (gen !== this.gen) return this.decoded;
-        if (slot.applied || slot.decoding === null) continue;
-        const buf = await slot.decoding;
-        if (gen !== this.gen) return this.decoded;
-        if (buf) {
-          this.loadAtlas(c, buf, slot.slices);
-          slot.applied = true;
-          ok = true;
-        }
+        if (slot.entries !== null || (slot.decoding !== null && (await slot.decoding))) ok = true;
       }
+      if (gen === this.gen && ok) this.decoded = true;
       return ok;
     };
     this.chain = this.chain.then(run, run);
     return this.chain;
   }
 
-  /** Slices an already-decoded AudioBuffer into multi-variation stereo/mono cache entries. */
-  loadAtlas(c: AudioContext, atlas: AudioBuffer, slices: SfxAtlas): void {
+  private sliceAtlas(c: AudioContext, atlas: AudioBuffer, slices: SfxAtlas): Map<string, Entry> {
+    const map = new Map<string, Entry>();
     const rate = atlas.sampleRate;
     const chs = atlas.numberOfChannels;
     for (const [key, ranges] of Object.entries(slices)) {
@@ -124,20 +144,41 @@ export class SfxBank {
         }
         bufs.push(clip);
       }
-      if (bufs.length > 0) this.cache.set(key, { bufs, last: -1 });
+      if (bufs.length > 0) map.set(key, { bufs, last: -1 });
+    }
+    return map;
+  }
+
+  /** Slices an already-decoded AudioBuffer into multi-variation stereo/mono entries on the base atlas. */
+  loadAtlas(c: AudioContext, atlas: AudioBuffer, slices: SfxAtlas): void {
+    const map = this.sliceAtlas(c, atlas, slices);
+    if (this.base?.entries) {
+      for (const [k, v] of map) this.base.entries.set(k, v);
+    } else {
+      this.base = { slices, pending: null, decoding: null, entries: map };
     }
     this.decoded = true;
   }
 
-  /** Returns a non-repeating buffer only if `key` is already loaded in the cache (does not bake). */
+  private lookup(key: string): Entry | undefined {
+    for (let i = this.overlays.length - 1; i >= 0; i--) {
+      const hit = this.overlays[i].entries?.get(key);
+      if (hit) return hit;
+    }
+    return this.base?.entries?.get(key);
+  }
+
+  /** Returns a non-repeating buffer only if `key` is already loaded in an active atlas (does not bake). */
   pickLoaded(key: string): AudioBuffer | null {
-    const entry = this.cache.get(key);
+    const entry = this.lookup(key);
     return entry ? this.choose(entry) : null;
   }
 
   /** Returns one AudioBuffer variation for `key`, synthesizing fallback variants if not preloaded from an atlas. */
   pick(c: AudioContext, key: string, spec: BakeSpec): AudioBuffer {
-    let entry = this.cache.get(key);
+    const loaded = this.lookup(key);
+    if (loaded) return this.choose(loaded);
+    let entry = this.fallback.get(key);
     if (!entry) {
       const rate = c.sampleRate;
       const len = Math.max(16, Math.round(rate * spec.dur));
@@ -149,7 +190,7 @@ export class SfxBank {
         bufs.push(buf);
       }
       entry = { bufs, last: -1 };
-      this.cache.set(key, entry);
+      this.fallback.set(key, entry);
     }
     return this.choose(entry);
   }
