@@ -55,12 +55,15 @@ function resin(root: T.Group) {
 }
 const swell = (x: number, center: number, width: number) => Math.exp(-(((x - center) / width) ** 2));
 
+/** The resting heart: beats a second, and where in each the first stroke peaks. */
+export const PULSE = { rate: 0.87, peak: 0.26 } as const;
+
 /** The crowned stag's heart: a double beat at rest, quickening through the windup and peaking on the blow. */
 export function heartbeat(time: number, phase: number): number {
-  const t = (time * 0.87) % 1;
+  const t = (time * PULSE.rate) % 1;
   return (
     0.48 +
-    0.35 * swell(t, 0.26, 0.061) +
+    0.35 * swell(t, PULSE.peak, 0.061) +
     0.21 * swell(t, 0.45, 0.055) +
     0.86 * swell(phase, 0.36, 0.122) +
     1.54 * swell(phase, STRIKE_PHASE, 0.041)

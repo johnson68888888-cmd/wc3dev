@@ -40,15 +40,18 @@ export const THORN_BLOOM = {
   rest: 4.6,
 } as const;
 
-/** The stag's passive aura: small thorns grow out of the ground within `radius` and wither once he has walked on.
- *  They stand on world cells `cell` metres wide, `share` of which bear a thorn. Metres and seconds. */
-export const BRIAR_AURA = {
+/** The stag's passive aura: within `radius` his heart draws blood out of the ground. Metres and seconds. */
+export const BLOOD_THIRST = {
   radius: 6,
-  cell: 1.15,
-  share: 0.74,
-  grow: 0.55,
-  /** A thorn lives about this long, then withers and grows anew. */
-  life: 9,
+  /** Width of the world cells that soak through one by one. */
+  cell: 1.2,
+  /** Beads of blood the heart drinks on each beat: they rise and hang, then are pulled in. */
+  beads: 60,
+  hang: 2.2,
+  pull: 0.9,
+  /** Puffs of red haze let out every `drift` seconds. */
+  haze: 12,
+  drift: 2.5,
 } as const;
 
 /** The net hunter's skill cast, shown only in the lab: the bolt is lobbed, its net opens on the way down and pins a

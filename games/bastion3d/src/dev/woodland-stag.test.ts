@@ -1,23 +1,35 @@
-// The crowned stag's circle skill and aura keep to their radius and pools, and the aura's thorns stay where they grew.
+// The crowned stag's circle skill and aura keep to their radius and pools, and the blood of the aura leaves the ground
+// where he stood and ends in his heart.
 import { Object3D, Vector3 } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
-import { BRIAR_AURA, THORN_BLOOM, WITHER } from '../data/thornwood-skills.ts';
+import { BLOOD_THIRST, THORN_BLOOM } from '../data/thornwood-skills.ts';
 import { ThornBloom } from './woodland-bloom.ts';
-import { BriarAura } from './woodland-briar.ts';
 import type { Moment, WoodlandFx } from './woodland-fx.ts';
-import { SPENT } from './woodland-thorns.ts';
+import { BloodThirst } from './woodland-thirst.ts';
 
 vi.mock('../world/heights.ts', () => ({ groundY: () => 0 }));
 vi.mock('../render/render.ts', async () => ({ camera: new (await import('three/webgpu')).PerspectiveCamera() }));
 
-/** Effect layers that only note where thorns were planted this frame. */
+/** Effect layers that only note where thorns, soaked ground and beads of blood were placed this frame. */
 function recorder() {
   const thorns: [x: number, z: number][] = [];
+  const soaked: [x: number, z: number, r: number][] = [];
+  const beads: [x: number, z: number, y: number][] = [];
   const pool = { tint: () => {}, push: (x: number, _: number, z: number) => thorns.push([x, z]) };
   const none = () => {};
-  const layers = { dust: none, leaf: none, drop: none, fling: none, toss: none, ground: { strike: none } };
+  const field = { ring: (x: number, z: number, _: number, r: number) => soaked.push([x, z, r]) };
+  const fling = (p: Vector3) => beads.push([p.x, p.z, p.y]);
+  const layers = {
+    dust: none,
+    leaf: none,
+    drop: none,
+    fling,
+    toss: none,
+    vapour: none,
+    ground: { strike: none, field },
+  };
   const fx = { ...layers, props: { spire: pool, arch: pool, creeper: { tint: none, push: none }, crown: pool } };
-  return { thorns, fx: fx as unknown as WoodlandFx };
+  return { thorns, soaked, beads, fx: fx as unknown as WoodlandFx };
 }
 
 const moment = (): Moment => ({
@@ -25,28 +37,50 @@ const moment = (): Moment => ({
   ...{ target: false, aim: new Vector3(), view: 20 },
 });
 
-const reach = (thorns: [number, number][], x: number) => Math.max(...thorns.map((t) => Math.hypot(t[0] - x, t[1])));
+const reach = (spots: readonly (readonly number[])[], x: number) =>
+  Math.max(...spots.map((s) => Math.hypot(s[0] - x, s[1])));
 
-test('the aura grows thorns only within its radius and leaves them behind to wither', () => {
-  const { fx, thorns } = recorder();
-  const aura = new BriarAura();
+test('the aura soaks its radius and no more, and leaves the beads it raised where he stood', () => {
+  const { fx, soaked, beads } = recorder();
+  const aura = new BloodThirst();
   const stag = new Object3D();
-  const m = moment();
-  aura.draw(fx, m, stag);
-  expect(thorns.length).toBeGreaterThan(25);
-  expect(reach(thorns, 0)).toBeLessThan(BRIAR_AURA.radius + 0.4);
-  const planted = new Set(thorns.map(String));
-  stag.position.x = 1.9 * BRIAR_AURA.radius;
+  const heart = new Object3D();
+  heart.position.y = 3;
+  const m = { ...moment(), t: 10 };
+  const draw = () => {
+    soaked.length = beads.length = 0;
+    stag.updateMatrixWorld(true);
+    aura.draw(fx, m, stag, heart);
+  };
+  stag.add(heart);
+  draw();
+  const edge = Math.max(...soaked.map(([x, z, r]) => Math.hypot(x, z) + r));
+  expect(edge).toBeLessThanOrEqual(BLOOD_THIRST.radius);
+  expect(edge).toBeGreaterThan(BLOOD_THIRST.radius * 0.85);
+  expect(reach(beads, 0)).toBeLessThan(BLOOD_THIRST.radius + 0.3);
+  const low = beads.filter((b) => b[2] < 0.2).map(String);
+  expect(low.length).toBeGreaterThan(5);
+  stag.position.x = 3;
   m.jump = false;
-  thorns.length = 0;
-  aura.draw(fx, m, stag);
-  const kept = thorns.filter((t) => planted.has(String(t)));
-  expect(kept.length).toBe(planted.size);
-  for (m.t = 0; m.t < SPENT * WITHER + 0.1; m.t += m.dt) aura.draw(fx, m, stag);
-  thorns.length = 0;
-  aura.draw(fx, m, stag);
-  expect(thorns.length).toBeGreaterThan(25);
-  expect(reach(thorns, stag.position.x)).toBeLessThan(BRIAR_AURA.radius + 0.4);
+  draw();
+  const still = new Set(beads.map(String));
+  expect(low.every((b) => still.has(b))).toBe(true);
+});
+
+test('every beat the heart drinks a swarm of beads', () => {
+  const { fx, beads } = recorder();
+  const aura = new BloodThirst();
+  const heart = new Object3D();
+  heart.position.y = 3;
+  heart.updateMatrixWorld(true);
+  const m = { ...moment(), t: 10 };
+  let drunk = 0;
+  for (let i = 0; i < 70; i++, m.t += m.dt, m.jump = false) {
+    beads.length = 0;
+    aura.draw(fx, m, new Object3D(), heart);
+    drunk += beads.filter(([x, z, y]) => Math.hypot(x, z, y - 3) < 0.5).length;
+  }
+  expect(drunk).toBeGreaterThan(BLOOD_THIRST.beads / 2);
 });
 
 test('the circle skill fills its radius, no more, and leaves room for him', () => {

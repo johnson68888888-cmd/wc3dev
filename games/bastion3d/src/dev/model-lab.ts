@@ -3,6 +3,7 @@ import { hideInstance } from '@wc3dev/render';
 import { Mesh } from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { startGame } from '../app/session.ts';
+import { compileShaders, drawOnly } from '../app/shader-stage.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
 import { EXHIBITS, LAB_ROWS } from '../data/model-lab.ts';
 import { SESSION } from '../hud/state.ts';
@@ -17,6 +18,7 @@ import { engage, placeExhibits } from './model-lab-fixture.ts';
 import { inCanyon, initialExhibit, labControls } from './model-lab-view.ts';
 
 const samples: Mesh[] = [];
+const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 async function reset(siege?: number, canyon = false) {
   await startGame(1, {
     ...DEFAULT_MAP,
@@ -65,6 +67,9 @@ export async function openLab(): Promise<(dt: number) => void> {
     });
   // Let the live scene instantiate the landmarks before exposing the controls.
   const stage = await canyonStage();
-  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  await frame();
+  await frame();
+  // The match compiled its shaders before the stands existed: without this the first cast of each skill stalls.
+  await compileShaders(drawOnly(stage.group), frame);
   return labControls(reset, engage, stage);
 }

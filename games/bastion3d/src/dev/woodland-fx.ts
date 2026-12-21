@@ -40,7 +40,7 @@ const CAPS: Record<WoodLayer, [number, number]> = {
   miasma: [110, 4],
   vapour: [140, 5],
   leaf: [320, 5],
-  drop: [380, 5],
+  drop: [560, 5],
   streak: [80, 6],
   ribbon: [160, 6],
   spark: [560, 6],

@@ -6,9 +6,9 @@ import { WITHER } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
 import { groundY } from '../world/heights.ts';
 import { ThornBloom } from './woodland-bloom.ts';
-import { BriarAura } from './woodland-briar.ts';
 import { EARTH, type Moment, type Rgb, type WoodlandFx, type Work } from './woodland-fx.ts';
 import { heartbeat } from './woodland-lights.ts';
+import { BloodThirst } from './woodland-thirst.ts';
 import { GORE, SPENT, splatter, thorn } from './woodland-thorns.ts';
 import { ThornTide } from './woodland-tide.ts';
 import { anchor, Feet, History } from './woodland-track.ts';
@@ -37,7 +37,7 @@ export class StagWork implements Work {
   private readonly blows = new History(4);
   private readonly tide = new ThornTide();
   private readonly bloom = new ThornBloom();
-  private readonly briar = new BriarAura();
+  private readonly thirst = new BloodThirst();
   private age = -1;
 
   constructor(root: T.Object3D) {
@@ -64,7 +64,7 @@ export class StagWork implements Work {
     this.antlers(fx, m, beat);
     this.feet.step(m.jump, (at, foot) => this.stomp(fx, at, foot, m));
     this.steps.each(m.t, 1.6, (age, s, n) => this.dust(fx, age, s, n));
-    this.briar.draw(fx, m, this.root);
+    this.thirst.draw(fx, m, this.root, this.heart);
     const skill = m.cast >= 0 ? m.skill : -1;
     this.strike(fx, m, skill === 1);
     if (skill === 0) this.tide.draw(fx, m, this.root, this.heart);

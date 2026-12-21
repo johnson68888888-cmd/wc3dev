@@ -1,4 +1,4 @@
-// The crowned stag's thorns, shared by his blow, his two skills and his aura: how one drives up out of the soil, stands
+// The crowned stag's thorns, shared by his blow and his two skills: how one drives up out of the soil, stands
 // bleeding, then dries grey, droops and crumbles from the tip while its flakes fall. Every piece comes from an age and
 // a hash. No fire and no glow anywhere.
 import * as T from 'three/webgpu';
