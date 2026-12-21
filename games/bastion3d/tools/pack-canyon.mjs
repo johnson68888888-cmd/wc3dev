@@ -1,4 +1,5 @@
-// Build the shared game and model-lab pack from the approved, portable Iron Canyon previews.
+// Build the shared game and model-lab pack from the approved, portable Iron Canyon previews. Then refresh the coarse
+// indices with characters/canyon-indices.mjs.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

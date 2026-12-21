@@ -16,6 +16,7 @@ import {
   treeBuyCheck,
 } from '../meta/legacy.ts';
 import { G } from '../sim/game-state.ts';
+import { shardLines } from './codex-text.ts';
 import { gearTip, treeStep } from './gear-text.ts';
 import { Icon } from './icons/icon.tsx';
 import { ConfirmSheet } from './sheet.tsx';
@@ -33,7 +34,7 @@ export function VaultPanel(): JSX.Element {
         <h3>
           传承仓库 {rec.vault.length}/{LEGACY.vaultSlots}
         </h3>
-        <span class="shard-pill">
+        <span class="shard-pill" {...tipHandlers(tipOf('传承碎片', undefined, shardLines))}>
           传承碎片 <b id="shards">{rec.shards}</b>
         </span>
       </header>
@@ -249,7 +250,7 @@ export function EndLegacy(): JSX.Element | null {
   const gear = G.hero.items.flatMap((it, slot) => (typeof it === 'object' && it ? [{ g: it, slot }] : []));
   return (
     <div class="legacy-end">
-      <p>
+      <p {...tipHandlers(tipOf('传承碎片', undefined, shardLines))}>
         传承碎片 +<b id="run-shards">{end.shards}</b>（共 {legacy.value.shards}）
       </p>
       {end.unlocked > 0 && (

@@ -23,6 +23,7 @@ import { groundY } from '../world/heights.ts';
 import { zHiddenByFog } from '../world/vision.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { type BurnTargets, CalderaShow } from './caldera-show.ts';
+import { coarseTwins, FAR_BODY, heavyMeshes } from './canyon-lod.ts';
 import { finishCanyon } from './canyon-surface.ts';
 import { canyonUrl } from './files.ts';
 
@@ -69,8 +70,15 @@ export class FieldRig {
   private active?: T.AnimationAction;
   private lastTime = 0;
   readonly root: T.Group;
+  /** The full body and, for the wolf, its coarse twin drawn beyond the crowd LOD radius (canyon-lod.ts). */
+  private readonly near: T.Object3D[] = [];
+  private readonly far: T.Object3D[] = [];
   constructor(root: T.Group, clips: T.AnimationClip[], scale: number, boss = false) {
     this.root = root;
+    root.traverse((o) => {
+      if (o.name === FAR_BODY) this.far.push(o);
+    });
+    if (this.far.length) this.near.push(...heavyMeshes(root));
     this.mixer = new T.AnimationMixer(root);
     for (const clip of clips) this.actions.set(clip.name, this.mixer.clipAction(clip));
     root.scale.setScalar(scale);
@@ -80,6 +88,11 @@ export class FieldRig {
       this.show = new CalderaShow();
       this.show.attach(root);
     }
+  }
+  /** Draws the coarse body instead of the full one (only rigs that have one). */
+  distant(on: boolean): void {
+    for (const o of this.near) o.visible = !on;
+    for (const o of this.far) o.visible = on;
   }
   pose(mode: number, step: number, hit: number, lag: number, spell: Spell | null, frozen = false): void {
     const t = frozen ? this.lastTime : Math.max(0, G.time - lag);
@@ -111,6 +124,7 @@ async function load(files: ReturnType<typeof modelLoader>, role: Role): Promise<
   padRig(root);
   finishCanyon(root, key);
   registerPortrait(role, root, animations);
+  await coarseTwins(root, key);
   return new FieldRig(root, animations, role === CALDERA ? MOUNTAIN_LORD.sc : MAGMA_ELITE.sc, role === CALDERA);
 }
 /** A custom base can be founded later, after initial shader warmup. */

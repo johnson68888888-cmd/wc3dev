@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { setPref } from '../app/prefs.ts';
+import { MATS } from '../data/forge.ts';
 import { GEAR_AUTO as A, LOOT } from '../data/loot.ts';
 import { QUALITY } from '../data/quality.ts';
 import { command } from '../sim/commands.ts';
@@ -10,6 +11,7 @@ import type { GearOptions } from '../sim/loot-state.ts';
 import { report } from './actions.ts';
 import { ForgePanel } from './forge-panel.tsx';
 import { Icon } from './icons/icon.tsx';
+import { matUse } from './material-shelf.tsx';
 import { tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -103,7 +105,9 @@ function AutoUpgradeRows({
           text={(n) => A.priorities[n]}
           change={(v) => setOpt({ priority: v })}
         />
-        <Icon name="mat:scrap" />
+        <span {...tipHandlers(tipOf(MATS.scrap, undefined, () => [matUse('scrap'), `库存 ${G.mats.scrap}`]))}>
+          <Icon name="mat:scrap" />
+        </span>
         <AutoMenu
           name="精铁保留"
           values={A.reserves}

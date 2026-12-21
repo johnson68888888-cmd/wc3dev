@@ -7,7 +7,8 @@ import { Icon } from './icons/icon.tsx';
 import { heroDrawer, tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
-function describe(k: MatKey): string {
+/** What material k is for and where it comes from. */
+export function matUse(k: MatKey): string {
   if (k === 'scrap') return '用于强化和军械库熔炼。分解装备、营地掉落和未掉装备的精英提供。';
   if (k === 'dust') return '用于铭刻。来自营地首领或分解精良及以上装备。';
   if (k === 'essence') return '用于升品或在祭坛合成神器。来自首领或分解史诗及以上装备。';
@@ -37,7 +38,7 @@ export function MaterialShelf(): JSX.Element {
             <span
               key={k}
               data-stock={k}
-              {...tipHandlers(tipOf(MATS[k], undefined, () => [describe(k), `库存 ${G.mats[k]}`]))}
+              {...tipHandlers(tipOf(MATS[k], undefined, () => [matUse(k), `库存 ${G.mats[k]}`]))}
             >
               <Icon name={`mat:${k}`} />
               <small>{MATS[k]}</small>

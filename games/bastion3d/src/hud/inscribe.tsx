@@ -9,7 +9,7 @@ import { command } from '../sim/commands.ts';
 import { reasonText } from '../sim/reason.ts';
 import { report } from './actions.ts';
 import { Mat } from './forge-panel.tsx';
-import { affixText } from './gear-text.ts';
+import { affixText, gearTip } from './gear-text.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
 import { refresh, tick } from './state.ts';
@@ -120,7 +120,9 @@ export function Inscribe({ g, slot }: { g: Gear; slot: number }): JSX.Element {
   return (
     <>
       <div class="anvil-flow">
-        <Icon {...carriedIcon(g)} />
+        <span data-target="" {...tipHandlers(() => ({ liveItem: () => gearTip(g, '', true) }))}>
+          <Icon {...carriedIcon(g)} />
+        </span>
         {gearName(g)}
       </div>
       <div class="ink-pair">
