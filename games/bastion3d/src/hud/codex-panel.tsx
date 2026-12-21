@@ -87,10 +87,10 @@ export function CodexPanel(): JSX.Element {
                     {...tipHandlers(
                       seen.has(e.id)
                         ? tipOf(e.name, undefined, () => codexLines(e.id))
-                        : tipOf('？？？', undefined, () => [t`英雄带过一件后点亮`]),
+                        : tipOf(t`？？？`, undefined, () => [t`英雄带过一件后点亮`]),
                     )}
                   >
-                    {seen.has(e.id) ? e.name : '？？？'}
+                    {seen.has(e.id) ? e.name : t`？？？`}
                   </span>
                 ))}
               </div>

@@ -12,7 +12,7 @@ export interface SwitchItem {
 
 /** A row of choice buttons for one pref (aria-pressed on the current one). */
 export function Pick<T extends string | number>(p: {
-  name: keyof Prefs;
+  name: keyof Prefs | 'lang';
   label: string;
   tip?: string;
   rows: readonly { key: T; name: string }[];

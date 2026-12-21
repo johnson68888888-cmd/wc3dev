@@ -7,7 +7,7 @@ import { bootStage, launchLoadNewest, launchStartGame } from '../app/engine-brid
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { MAP_CHOICES } from '../data/map.ts';
 import { customRuleCount, estMatchMinutes } from '../data/rules.ts';
-import { t } from '../i18n/t.ts';
+import { currentLang, t } from '../i18n/t.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { legacy } from '../meta/legacy.ts';
 import { difficultyName, newestSlot, type SaveMeta } from '../save/save-meta.ts';
@@ -92,7 +92,9 @@ function newestMeta(): SaveMeta | null {
 }
 
 function saveTipLines(meta: SaveMeta): string[] {
-  const when = meta.time ? new Date(meta.time).toLocaleString('zh-CN', { hour12: false }) : t`较早存档`;
+  const when = meta.time
+    ? new Date(meta.time).toLocaleString(currentLang() === 'en' ? 'en-US' : 'zh-CN', { hour12: false })
+    : t`较早存档`;
   return [t`${meta.map} · ${meta.difficulty}难度 · 英雄 Lv${meta.heroLevel}`, t`保存于 ${when}`];
 }
 

@@ -54,7 +54,7 @@ import { debugViewOn } from '../dev/debug-path-logic.ts';
 import { initFullscreen } from '../hud/fullscreen.ts';
 import { mountLauncherHud } from '../hud/launcher-shell.tsx';
 import { menuOpen } from '../hud/state.ts';
-import { t } from '../i18n/t.ts';
+import { currentLang, t } from '../i18n/t.ts';
 import { loadLegacy } from '../meta/legacy.ts';
 import { offerContinue } from '../save/save-store.ts';
 import { type LoadScreenState, loadScreen, setEngineLoader } from './engine-bridge.ts';
@@ -102,6 +102,13 @@ setEngineLoader(() =>
 );
 
 const loading = document.getElementById('loading') as HTMLElement;
+// index.html is written in Chinese; the chosen language replaces its few words before anything is shown
+if (currentLang() !== 'zh') {
+  document.documentElement.lang = currentLang();
+  document.title = t`尸潮孤城 3D`;
+  loading.textContent = t`正在启动登录器…`;
+  document.getElementById('c')?.setAttribute('aria-label', t`战场。左键选择，右键下令，方向键平移`);
+}
 const hud = document.getElementById('hud') as HTMLElement;
 initFullscreen();
 // ui-shots.spec: shows the loading screen without a GPU (#nodraw skips it on real loads)

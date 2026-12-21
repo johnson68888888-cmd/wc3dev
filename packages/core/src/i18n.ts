@@ -5,10 +5,13 @@ export type Lang = 'zh' | 'en';
 export const LANGS: readonly Lang[] = ['zh', 'en'];
 /** Where the chosen language is kept (localStorage); `?lang=en` in the address overrides it for one visit. */
 export const LANG_KEY = 'wc3dev.lang';
+/** Each language's own name, for the chooser (the same in every language). */
+export const LANG_NAMES: Readonly<Record<Lang, string>> = { zh: '中文', en: 'English' };
 
 type Table = Readonly<Record<string, string>>;
 type Parsed = { parts: readonly string[]; slots: readonly number[] };
-type Env = { location?: { search?: string }; localStorage?: { getItem(k: string): string | null } };
+type Store = { getItem(k: string): string | null; setItem(k: string, v: string): void };
+type Env = { location?: { search?: string }; localStorage?: Store };
 
 const tables = new Map<Lang, Table>();
 const parsed = new Map<Lang, WeakMap<TemplateStringsArray, Parsed | null>>();
@@ -27,6 +30,16 @@ let lang: Lang = detect();
 
 /** The language text is built in: fixed for a page load (a switch saves the choice and reloads). */
 export const currentLang = (): Lang => lang;
+
+/** Keeps `l` for the next page load (the caller reloads); false where storage is unavailable. */
+export function saveLang(l: Lang): boolean {
+  try {
+    (globalThis as Env).localStorage?.setItem(LANG_KEY, l);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** Tests only: build later text in another language (already built strings keep theirs). */
 export function useLang(l: Lang): void {

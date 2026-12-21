@@ -255,7 +255,7 @@ function ownName(g: Gear): string {
   if (g.ate) return `${awakened(g) ? t`觉醒·` : ''}${SOULBOX.name}`;
   if (g.leg) return LEGEND[g.leg].name;
   if (g.set) return SETS[g.set].pieces[g.piece ?? 0].name;
-  return `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
+  return t`${QUALITY[g.q].grade}${GEAR[g.base].name}`;
 }
 
 /** Shown name without the level: own name, forge upgrade. */

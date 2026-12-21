@@ -12,7 +12,7 @@ export function trialText(k: number): string {
   const T = TRIALS;
   const rules = TRIAL_RULE_KEYS.filter((r) => k >= TRIAL_RULES[r].at).map((r) => TRIAL_RULES[r].text);
   const nums = t`僵尸生命 +${pctOf(T.hp * k)}，传承碎片 +${pctOf(T.shards * k)}，掉落物品等级 +${k}（最高 ${T.lvCap} 级）`;
-  return rules.length ? `${nums}；${rules.join('，')}` : nums;
+  return rules.length ? t`${nums}；${rules.join(t`，`)}` : nums;
 }
 
 /** Menu: no trial or one of the levels unlocked; shown once the first is unlocked. */

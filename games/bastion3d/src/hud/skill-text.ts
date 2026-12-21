@@ -124,7 +124,7 @@ export function skillBody(key: SkillKey): string {
   const text = SKILL_TIPS[key]();
   withCd = true;
   const passive = t`被动：`;
-  return (text.startsWith(passive) ? text.slice(passive.length) : text).replace(/[。.]\s*$/, '');
+  return (text.startsWith(passive) ? text.slice(passive.length) : text).replace(/[\u3002.]\s*$/, '');
 }
 
 /** When autocast casts skill `key` (its data rule), '' for a passive. */
@@ -181,12 +181,12 @@ export function talentTip(tal: TalentDef, aura: SkillKey = 'aura'): string {
   if (tal.crit) parts.push(t`暴击几率 +${pctOf(tal.crit)}`);
   if (tal.critMul) parts.push(t`暴击伤害 +${pctOf(tal.critMul)}`);
   if (tal.perk) parts.push(PERK_TEXT[tal.perk]);
-  return parts.join('，');
+  return parts.join(t`，`);
 }
 
 /** Skill k's gear affix of value v (data/skill-affixes.ts), e.g. '穿刺箭：伤害 +15%'. */
 export function skillAffixText(k: SkillKey, v: number): string {
   const a = SKILL_AFFIX[k];
   const n = a.pct ? `${+(v * 100).toFixed(1)}%` : `${+v.toFixed(2)}${a.unit ?? ''}`;
-  return `${SKILL[k].name}：${a.label} ${v > 0 ? '+' : ''}${n}`;
+  return t`${SKILL[k].name}：${a.label} ${v > 0 ? '+' : ''}${n}`;
 }

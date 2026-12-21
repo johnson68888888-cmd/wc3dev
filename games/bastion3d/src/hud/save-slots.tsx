@@ -3,14 +3,15 @@
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { SAVE_SLOTS } from '../data/view.ts';
-import { t } from '../i18n/t.ts';
+import { currentLang, t } from '../i18n/t.ts';
 import type { SaveMeta } from '../save/save-meta.ts';
 import { removeSlot } from '../save/save-store.ts';
 import { slotList, starting } from './state.ts';
 import { hideTip, tipHandlers } from './tooltip.tsx';
 
 const slotName = (n: number): string => (n ? t`存档位 ${n}` : t`快速存档`);
-const when = (ms: number): string => (ms ? new Date(ms).toLocaleString('zh-CN', { hour12: false }) : t`较早的存档`);
+const when = (ms: number): string =>
+  ms ? new Date(ms).toLocaleString(currentLang() === 'en' ? 'en-US' : 'zh-CN', { hour12: false }) : t`较早的存档`;
 
 interface RowProps {
   n: number;

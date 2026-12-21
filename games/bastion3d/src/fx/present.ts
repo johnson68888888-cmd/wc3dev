@@ -144,7 +144,7 @@ ON[E.itemPick] = (x, _y, z, _q, slot) => {
   const it = G.hero.items[slot];
   if (typeof it !== 'object' || !it) return;
   if (it.q === Q.orange) lootAnnounce(it);
-  const set = it.set ? `（${SETS[it.set].name} ${setPieces(it.set)}/${SETS[it.set].pieces.length}）` : '';
+  const set = it.set ? t`（${SETS[it.set].name} ${setPieces(it.set)}/${SETS[it.set].pieces.length}）` : '';
   msg(t`拾取了${gearName(it)}${set}`, set ? 'good' : '');
   if (!SESSION.replay) for (const page of codexSeen()) msg(t`图鉴「${page}」集齐！传承碎片 +${CODEX.reward}`, 'good');
 };

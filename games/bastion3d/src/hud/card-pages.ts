@@ -222,7 +222,7 @@ function buildingPage(b: Building): CardPage {
     icon: 'upgrade',
     name: b.def.key === 'swall' ? t`改城门` : b.def.key === 'frost' ? t`凛冬` : t`升级`,
     key: hotkey('upgrade'),
-    tip: `${up.label}：${up.tip}${up.run ? t`（价格按段计）` : ''}${many}`,
+    tip: t`${up.label}：${up.tip}${up.run ? t`（价格按段计）` : ''}${many}`,
     run: upgradeSelected,
     cost: up,
     poor: short(up),

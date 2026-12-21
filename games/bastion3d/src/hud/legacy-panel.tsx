@@ -110,7 +110,7 @@ function TreeButton({ k }: { k: TreeKey }): JSX.Element {
       aria-disabled={why ? 'true' : undefined}
       {...tipHandlers(() => ({
         rich: {
-          title: `${n.branch}：${n.name}`,
+          title: t`${n.branch}：${n.name}`,
           need: why || undefined,
           lines: cost === undefined ? [t`每级 ${treeStep(k)}`] : [t`每级 ${treeStep(k)}`, t`下一级 ${cost} 碎片`],
         },

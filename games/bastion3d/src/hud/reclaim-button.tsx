@@ -36,7 +36,7 @@ export function ReclaimButton(): JSX.Element | null {
   if (!SESSION.started || SESSION.replay || G.night || G.over || !G.founded) return null;
   const n = reclaimCount();
   if (n < LOOT.reclaimMin) return null;
-  const top = QUALITY[LOOT.reclaimQ]?.name[0] ?? '';
+  const top = QUALITY[LOOT.reclaimQ]?.short ?? '';
   return (
     <button
       type="button"

@@ -15,6 +15,6 @@ const CAUSE: Record<SaveFault['problem'], string> = {
 export function saveFaultText(f: SaveFault, load: boolean): string {
   if (load && f.problem === 'none') return CAUSE.none;
   const head = load ? t`读档失败` : t`存档失败`;
-  const detail = f.problem === 'error' && f.detail ? `：${f.detail}` : '';
-  return `${head}：${CAUSE[f.problem]}${detail}`;
+  const detail = f.problem === 'error' && f.detail ? t`：${f.detail}` : '';
+  return t`${head}：${CAUSE[f.problem]}${detail}`;
 }

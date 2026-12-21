@@ -25,7 +25,7 @@ export const groupKey = (n: number): string => keyLabel(BINDINGS, 'group', n);
 export const buildKeys = [
   `${buildKey(0)}–${buildKey(9)}`,
   ...BINDINGS.build.slice(10).map((_, i) => buildKey(i + 10)),
-].join('、');
+].join(t`、`);
 /** Range of the group keys, as '1–9'. */
 const groupKeys = `${groupKey(0)}–${groupKey(BINDINGS.group.length - 1)}`;
 /** How to build from the keyboard, as 'B 然后 1–7 建造'. */

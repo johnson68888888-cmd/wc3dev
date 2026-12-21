@@ -40,7 +40,7 @@ export const LORD_STATUS = {
     icon: 'bloodlust',
     on: 'soldier',
     from: BLOOD_THIRST.name,
-    tip: `${THIRST_TIP}。`,
+    tip: t`${THIRST_TIP}。`,
     cure: t`离开 ${BLOOD_THIRST.radius} 米光环范围`,
   },
   dazed: {

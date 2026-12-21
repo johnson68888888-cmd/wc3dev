@@ -1,6 +1,7 @@
 /* Fonts shipped inside the build (offline client, no font CDN): subsets of the brush face (logo, wave warning,
-   开始战役), Noto Serif SC 900 (titles, every Han character the game's text uses) and Cinzel 700 (numbers). OFL
-   licences beside the files; how to regenerate the subsets: docs/notes/fonts.md. */
+   开始战役), Noto Serif SC 900 (titles, every Han character the game's text uses), Cinzel 700 (numbers) and Pirata
+   One (the brush moments in English). OFL licences beside the files; how to regenerate the subsets:
+   docs/notes/fonts.md. */
 @font-face {
   font-family: "Ma Shan Zheng";
   src: url("../assets/fonts/ma-shan-zheng.woff2") format("woff2");
@@ -17,4 +18,13 @@
   font-weight: 700;
   src: url("../assets/fonts/cinzel-700.woff2") format("woff2");
   font-display: swap;
+}
+@font-face {
+  font-family: "Pirata One";
+  src: url("../assets/fonts/pirata-one.woff2") format("woff2");
+  font-display: swap;
+}
+/* Ma Shan Zheng has no Latin letters: English display text takes a hand-cut gothic face */
+:root:lang(en) {
+  --f-display: "Pirata One", var(--f-body);
 }

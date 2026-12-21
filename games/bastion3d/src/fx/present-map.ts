@@ -85,7 +85,7 @@ export const MAP_ON: readonly [number, OnEvent][] = [
       play(MAP_FX.siteTaken, x, y, z);
       const site = LAYER.doc?.sites[k];
       const type = site && frontierSite(site);
-      msg(t`占领了${siteName(k)}${type ? `，${bonuses[type]}` : ''}`, 'good', { x, z });
+      msg(t`占领了${siteName(k)}${type ? t`，${bonuses[type]}` : ''}`, 'good', { x, z });
     },
   ],
   [

@@ -4,6 +4,7 @@ import outlines from '../assets/fonts/landmarks.txt?raw';
 import { fieldModel, OUTPOSTS } from '../data/frontier.ts';
 import { MAP_LOOK, MAP_SITE, RIM } from '../data/map-layer.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
+import { EN } from '../i18n/en/index.ts';
 import { siteInk } from './site-ink.ts';
 
 test('the brush subset covers all random landmarks and authored names', () => {
@@ -13,6 +14,10 @@ test('the brush subset covers all random landmarks and authored names', () => {
   for (const key of Object.keys(OUTPOSTS)) names.add(fieldModel(key).name);
   for (const name of names)
     for (const char of name) expect(paths[char]?.length, `${name} / ${char}`).toBeGreaterThan(0);
+  // English names are lettered in capitals; spaces are advances
+  for (const name of names)
+    for (const char of (EN[name] ?? '').toUpperCase().replaceAll(' ', ''))
+      expect(paths[char]?.length, `${EN[name]} / ${char}`).toBeGreaterThan(0);
 });
 
 test('unexplored sites and opened caches have no label', () => {

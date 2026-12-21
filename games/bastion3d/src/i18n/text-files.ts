@@ -10,6 +10,7 @@ const DEV = [
   /\.(test|bench|spec)\.tsx?$/,
   /data\/(model-lab|canyon-lab|thornwood-lab|debug)\.ts$/,
   /\/i18n\//,
+  /core\/src\/i18n\.ts$/,
 ];
 /** Han text here is an id shown through tr(): talent names, build tab names and their icon tables. */
 const IDS = [/data\/talents\.ts$/, /data\/build-tabs\.ts$/, /hud\/icons\/(skills|art)\.ts$/];

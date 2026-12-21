@@ -1,10 +1,13 @@
-// Extruded Ma Shan Zheng, one mesh per name with a dark sloped edge for bright terrain.
+// Extruded Ma Shan Zheng (English names: Cinzel capitals), one mesh per name with a dark sloped edge for bright
+// terrain.
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import outlines from '../assets/fonts/landmarks.txt?raw';
 import { MAP_LOOK } from '../data/map-layer.ts';
+import { currentLang } from '../i18n/t.ts';
 
 const L = MAP_LOOK.label;
+const LATIN = /[\x21-\x7e]/;
 const paths: Record<string, number[][][]> = JSON.parse(outlines);
 const ink = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
 const white = new THREE.Color(0xffffff);
@@ -22,17 +25,25 @@ function glyph(char: string): THREE.BufferGeometry {
     }
     path.currentPath?.closePath();
   }
-  return new THREE.ExtrudeGeometry(path.toShapes(), {
+  const geo = new THREE.ExtrudeGeometry(path.toShapes(), {
     depth: L.depth,
     bevelEnabled: false,
     curveSegments: L.segments,
-  }).center();
+  });
+  if (!LATIN.test(char)) return geo.center();
+  geo.computeBoundingBox();
+  const b = geo.boundingBox as THREE.Box3;
+  return geo.translate(-(b.min.x + b.max.x) / 2, -L.capMid, -L.depth / 2);
 }
 
 function lettering(name: string): THREE.BufferGeometry {
   let width = 0;
   const parts: THREE.BufferGeometry[] = [];
-  for (const char of name) {
+  for (const char of currentLang() === 'zh' ? name : name.toUpperCase()) {
+    if (char === ' ') {
+      width += L.space;
+      continue;
+    }
     const part = glyph(char);
     const bounds = part.boundingBox as THREE.Box3;
     const w = bounds.max.x - bounds.min.x;

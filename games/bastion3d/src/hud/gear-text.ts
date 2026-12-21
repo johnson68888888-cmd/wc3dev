@@ -117,14 +117,14 @@ export const growthRule = (): string => {
 /** A soul box's meals so far, e.g. '吞噬 2 / 4：攻击 +4，生命 +60'. */
 function soulboxText(g: Gear): string {
   const ate = g.ate ?? [];
-  const list = ate.map((a, i) => affixText(a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v)).join('，');
+  const list = ate.map((a, i) => affixText(a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v)).join(t`，`);
   const head = awakened(g) ? t`已觉醒` : t`吞噬 ${ate.length} / ${SOULBOX.max}`;
-  return `${head}${list ? `：${list}` : t`：在祭坛选中「吞噬」再点击别的装备`}`;
+  return `${head}${list ? t`：${list}` : t`：在祭坛选中「吞噬」再点击别的装备`}`;
 }
 /** The soul box rule in words (DESIGN.md, the altar's button). */
 export function devourRule(): string {
   const S = SOULBOX;
-  const share = [1, 2, 3].map((q) => `${QUALITY[q].grade} ${pctOf(S.share[q])}`).join('、');
+  const share = [1, 2, 3].map((q) => `${QUALITY[q].grade} ${pctOf(S.share[q])}`).join(t`、`);
   return t`在祭坛吞噬别的装备，随机继承它的 1 条词条（${share}），最多 ${S.max} 条；吞满觉醒，最强的一条 ×${S.lockMul}`;
 }
 
@@ -135,7 +135,7 @@ export const matsText = (): string =>
     .join(' · ');
 /** A material cost, e.g. '精铁 6、铭刻石 2'. */
 export const matCostText = (c: MatCost): string =>
-  MAT_KEYS.flatMap((k) => (c[k] ? [`${MATS[k]} ${c[k]}`] : [])).join('、');
+  MAT_KEYS.flatMap((k) => (c[k] ? [`${MATS[k]} ${c[k]}`] : [])).join(t`、`);
 
 /** What one level of legacy talent k adds, e.g. '+50' or '+2%'. */
 export const treeStep = (k: TreeKey): string => (TREE[k].per < 1 ? `+${pctOf(TREE[k].per)}` : `+${TREE[k].per}`);
@@ -150,7 +150,7 @@ function setLines(k: SetKey): TipLine[] {
   const n = setPieces(k);
   const [two, three] = setText(k);
   return [
-    line('set', `${S.name}（${n}/${S.pieces.length}）`),
+    line('set', t`${S.name}（${n}/${S.pieces.length}）`),
     ...S.pieces.map((p, i) => line('set', `· ${p.name}`, ((mask >> i) & 1) === 1)),
     line('set', t`2 件：${two}`, n >= 2),
     line('set', t`3 件：${three}`, n >= 3),
@@ -218,7 +218,7 @@ function affixLine(g: Gear, i: number, next: boolean, play: boolean): TipLine {
 
 /** A cost line: plain when the materials are there, red (need) when not. */
 const costLine = (label: string, c: MatCost): TipLine =>
-  line(MAT_KEYS.every((k) => G.mats[k] >= (c[k] ?? 0)) ? 'cost' : 'need', `${label}：${matCostText(c)}`);
+  line(MAT_KEYS.every((k) => G.mats[k] >= (c[k] ?? 0)) ? 'cost' : 'need', t`${label}：${matCostText(c)}`);
 
 /** Upgrade mode's lines: the next level's cost and the cost to the top, or that g is at the top. */
 function upCosts(g: Gear): TipLine[] {
