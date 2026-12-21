@@ -6,9 +6,14 @@ import * as T from 'three/webgpu';
 import { prop } from '../render/prop.ts';
 
 type F = T.Node<'float'>;
+export type RockPiece = { geo: T.BufferGeometry; mat: T.MeshStandardMaterial };
 /** `glow` colours the seams by heat 0..1; `tinted` glow reads `aTint`; `shade` darkens the stone; `piece` is the
- *  Tripo prop thrown (schist when left out). */
-type RockLook = { max: number; shade: number; tinted: boolean; glow: (k: F) => T.Node<'vec3'>; piece?: string };
+ *  Tripo prop thrown (schist when left out) or a mesh of its own. `dress` replaces the hot seams: it paints the
+ *  material from the same 0..1 attribute. */
+type RockLook = { max: number; shade: number; tinted: boolean; piece?: string | RockPiece } & (
+  | { glow: (k: F) => T.Node<'vec3'> }
+  | { dress: (mat: T.MeshStandardNodeMaterial, k: F) => void }
+);
 
 export class HotRock {
   readonly mesh: T.InstancedMesh;
@@ -22,7 +27,7 @@ export class HotRock {
   private n = 0;
 
   constructor(look: RockLook) {
-    const { geo, mat } = prop(look.piece ?? 'schist', 1);
+    const { geo, mat } = typeof look.piece === 'object' ? look.piece : prop(look.piece ?? 'schist', 1);
     this.look = look;
     this.heat = new T.InstancedBufferAttribute(new Float32Array(look.max), 1);
     geo.setAttribute('aHeat', this.heat);
@@ -44,6 +49,11 @@ export class HotRock {
     mat.flatShading = true; // fresh breaks have hard edges
     mat.color.copy(src.color).multiplyScalar(this.look.shade);
     const heat = attribute<'float'>('aHeat', 'float');
+    if ('dress' in this.look) {
+      mat.vertexColors = src.vertexColors;
+      this.look.dress(mat, heat);
+      return mat;
+    }
     const p = positionGeometry.mul(2.1);
     const rough = fbm(p.mul(2.1));
     const seam = voronoiEdge(p.xy.add(p.z.mul(0.63)).add(rough.mul(0.5)));

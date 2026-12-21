@@ -82,7 +82,7 @@ export class Breath {
     if (m.jump) this.clouds.clear();
     if ((m.t / this.period) % 1 < 0.12 || hard) {
       this.nose.getWorldPosition(q);
-      this.clouds.add(m.t, q, this.root.rotation.y, hard ? 0.05 : 0.11);
+      this.clouds.add(m.t, q, this.root.rotation.y, hard ? 0.07 : 0.16);
     }
     if (m.view > 60) return;
     const s = this.size;
@@ -91,7 +91,7 @@ export class Breath {
       const ahead = (0.05 + 0.22 * Math.sqrt(u)) * s;
       const drift = (dice(n, 3) - 0.5) * 0.08 * s * u;
       d.set(c.x + Math.sin(c.k) * ahead + Math.cos(c.k) * drift, c.y - 0.04 * s * u, c.z + Math.cos(c.k) * ahead);
-      fx.vapour(d, (0.06 + 0.22 * u) * s, n, u, this.tint);
+      fx.vapour(d, (0.05 + 0.17 * u) * s, n, u, this.tint);
     });
   }
 }
@@ -109,21 +109,23 @@ export class Swing {
     this.tint = tint;
   }
 
-  /** Strokes only while `live`; each segment fades over `life` seconds. */
+  /** Strokes only while `live`; the ribbon narrows and fades over `life` seconds. */
   draw(fx: WoodlandFx, m: Moment, live: boolean, life = 0.16): void {
     if (m.jump) this.path.clear();
     if (live) this.path.add(m.t, this.tip.getWorldPosition(q), 0, 0.012);
     let prev: { x: number; y: number; z: number } | undefined;
-    this.path.each(m.t, life, (age, s, n) => {
+    let young = 0;
+    this.path.each(m.t, life, (age, s) => {
       if (prev) {
         d.set(prev.x - s.x, prev.y - s.y, prev.z - s.z);
         const length = d.length();
         if (length > 0.02 && length < 4) {
           q.set(s.x, s.y, s.z);
-          fx.streak(q, d.divideScalar(length), length * 1.05, this.width, age / life, this.tint, n);
+          fx.ribbon(q, d.divideScalar(length), length, this.width, age / life, young / life, this.tint);
         }
       }
       prev = s;
+      young = age;
     });
   }
 }

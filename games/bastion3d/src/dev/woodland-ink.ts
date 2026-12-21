@@ -1,5 +1,5 @@
 // The Thornwood lab's effect layers in one premultiplied program: earth, breath, rot, liquid, splinters, leaves,
-// sparks, streaks and the hunter's net. `aSeed` is (seed, age 0..1), `aTint` the colour or, for sparks, the light.
+// sparks, streaks and ribbons. `aSeed` is (seed, age 0..1), `aTint` the colour or, for sparks, the light.
 import { fbm, snoise, spellFamily, sstep } from '@wc3dev/render';
 import { attribute, float, max, mix, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type * as T from 'three/webgpu';
@@ -28,17 +28,18 @@ function dust(time: F) {
   return vec4(tintOf().mul(lit).mul(dusk()).mul(a), a);
 }
 
-/** Breath and steam: thin rolling vapour, thinner as it widens. */
+/** Breath and steam: torn wisps that thin out as they widen, never a solid ball. */
 function vapour(time: F) {
   const p = uv().mul(2).sub(1);
   const u = ageOf();
   const n = fbm(vec3(p.mul(1.1).add(seedOf()), u.mul(1.3).sub(time.mul(0.2))));
-  const curl = snoise(vec3(p.mul(2.6).add(n), seedOf().add(u)));
-  const body = smoothstep(0.15, 0.8, p.length().oneMinus().add(n.mul(0.6)).add(curl.mul(0.2)));
+  const curl = snoise(vec3(p.mul(2.1).add(n.mul(1.4)), seedOf().add(u)));
+  const wisp = sstep(0.75, 0.05, curl.abs()).mul(0.75).add(0.25);
+  const body = smoothstep(0.1, 0.95, p.length().oneMinus().add(n.mul(0.55))).mul(wisp);
   const a = body
     .mul(smoothstep(0, 0.12, u))
-    .mul(sstep(1, 0.2, u))
-    .mul(0.3);
+    .mul(sstep(1, 0.1, u))
+    .mul(0.26);
   const moon = mix(float(1), float(0.55), GU.uNight);
   return vec4(tintOf().mul(moon).mul(a), a);
 }
@@ -53,7 +54,8 @@ function miasma(time: F) {
   const ember = smoothstep(0.25, 0.75, fold)
     .mul(sstep(0.7, 0.1, u))
     .mul(0.6);
-  const smoke = vec3(0.055, 0.03, 0.032).mul(dusk());
+  // dark by day; at night the moon catches it, or it would vanish into the ground
+  const smoke = mix(vec3(0.055, 0.03, 0.032), vec3(0.05, 0.036, 0.046), GU.uNight);
   const a = body
     .mul(smoothstep(0, 0.15, u))
     .mul(sstep(1, 0.3, u))
@@ -91,6 +93,14 @@ function streak() {
   return vec4(tintOf().mul(body), body.mul(0.18));
 }
 
+/** One joint of a trail: `aSeed` holds the ages at its foot and head, so neighbours meet without a gap or a step. */
+function ribbon() {
+  const x = uv().x.mul(2).sub(1).abs();
+  const left = mix(seedOf(), ageOf(), uv().y).oneMinus().max(0);
+  const body = sstep(1, 0.1, x.div(left.max(0.05))).mul(left.mul(left));
+  return vec4(tintOf().mul(body), body.mul(0.18));
+}
+
 /** A leaf or splinter falling and settling: shape from the seed's parity, colour in aTint. */
 function leaf() {
   const p = uv().mul(2).sub(1);
@@ -111,34 +121,23 @@ function leaf() {
   return vec4(tintOf().mul(lit).mul(dusk()).mul(cover), cover);
 }
 
-/** A liquid drop: dark body, a wet highlight and a faint glow of its own (venom, resin, blood). */
+/** A bead of liquid in its own colour `aTint` (venom, resin, blood): a dark core, light let through at the rim and one
+ *  small hard highlight. It is matter, so night dims it. */
 function drop() {
   const p = uv().mul(2).sub(1);
   const d = p.length();
-  const body = sstep(1, 0.75, d).mul(ageOf().oneMinus());
-  const shine = sstep(0.35, 0, p.sub(vec2(-0.3, 0.35)).length()).mul(0.6);
-  const glow = tintOf().mul(d.oneMinus().max(0).mul(0.9).add(0.3));
-  return vec4(glow.add(vec3(shine)).mul(body), body.mul(0.85));
+  const body = sstep(1, 0.86, d).mul(ageOf().oneMinus());
+  const lit = p.y.mul(0.3).sub(p.x.mul(0.15)).add(0.45);
+  const through = smoothstep(0.35, 0.95, d)
+    .mul(sstep(0.7, -0.9, p.y))
+    .mul(0.5);
+  const shine = sstep(0.2, 0.05, p.sub(vec2(-0.32, 0.4)).length()).mul(0.3);
+  const ink = tintOf().mul(lit.add(through)).add(vec3(shine));
+  return vec4(ink.mul(mix(float(1), float(0.45), GU.uNight)).mul(body), body.mul(0.94));
 }
 
-/** A hemp net: knotted diamond mesh with weighted corners, opening as age runs 0..1 and fading at the end. */
-function net() {
-  const p = uv().mul(2).sub(1);
-  const u = ageOf();
-  const q = vec2(p.x.add(p.y), p.x.sub(p.y)).mul(3.5);
-  const cell = q.sub(q.round()).abs();
-  const cord = sstep(0.11, 0.04, cell.x.min(cell.y));
-  const knot = sstep(0.17, 0.08, cell.x.max(cell.y).oneMinus().abs());
-  const edge = sstep(1, 0.88, max(p.x.abs(), p.y.abs()));
-  const sag = snoise(vec3(p.mul(1.6), seedOf())).mul(0.08);
-  const cover = max(cord, knot)
-    .mul(edge)
-    .mul(sstep(1, 0.85, u.add(sag)));
-  return vec4(vec3(0.27, 0.22, 0.15).mul(dusk()).mul(cover), cover.mul(0.92));
-}
-
-export type WoodLayer = 'dust' | 'vapour' | 'miasma' | 'spark' | 'streak' | 'leaf' | 'drop' | 'net';
-const STANDING: readonly WoodLayer[] = ['streak'];
+export type WoodLayer = 'dust' | 'vapour' | 'miasma' | 'spark' | 'streak' | 'ribbon' | 'leaf' | 'drop';
+const STANDING: readonly WoodLayer[] = ['streak', 'ribbon'];
 
 export class WoodlandInk {
   private readonly layers;
@@ -152,7 +151,7 @@ export class WoodlandInk {
       streak: () => streak(),
       leaf: () => leaf(),
       drop: () => drop(),
-      net: () => net(),
+      ribbon: () => ribbon(),
     });
   }
 

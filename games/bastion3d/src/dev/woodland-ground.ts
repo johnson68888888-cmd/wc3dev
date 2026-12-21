@@ -1,8 +1,10 @@
-// What the Thornwood actors leave in the forest floor, kept in world cells: x is force (a fresh blow, which glows
-// blood red only where the crowned stag struck hardest), y the churned soil it leaves, z venom soaked into the ground.
-import { fbm, snoise, sstep, voronoiEdge } from '@wc3dev/render';
+// What the Thornwood actors leave in the forest floor, kept in world cells: x is force (a fresh blow; where the crowned
+// stag strikes hardest, blood wells up and soaks away), y the soil it heaves up over the roots, z venom lying on top.
+// Nothing here gives light: it is earth, blood and slime.
+import { fbm, snoise, sstep } from '@wc3dev/render';
 import { Fn, float, If, max, mix, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import * as T from 'three/webgpu';
+import { dice } from '../fx/cards.ts';
 import { fieldAt, fieldMap, groundSheet } from '../fx/ground-sheet.ts';
 import { HeatField } from '../fx/heat-field.ts';
 import { GU } from '../render/uniforms.ts';
@@ -14,11 +16,13 @@ const FADE = [1.8, 16, 7] as const;
 /** Metres of ground drawn round the focus; under the field's window. */
 const SPAN = 38;
 
-/** The stag's rot by strength 0..1: clotted maroon, blood red, and a small scarlet heart only near 1. */
-export function rot(k: F): T.Node<'vec3'> {
-  return mix(vec3(0.09, 0.004, 0.006), vec3(0.72, 0.03, 0.02), smoothstep(0.08, 0.55, k)).add(
-    vec3(0.75, 0.16, 0.05).mul(smoothstep(0.62, 1, k)),
-  );
+/** Roots just under the skin of the soil: ridges that meander, fork and break off, and never close into cells. */
+function roots(p: V2, rough: F): F {
+  const warp = vec2(rough, rough.negate());
+  const trunk = snoise(vec3(p.mul(0.42).add(warp.mul(0.35)), 5)).abs();
+  const twig = snoise(vec3(p.mul(1.25).add(warp.mul(0.6)), 9)).abs();
+  const gaps = smoothstep(-0.35, 0.25, snoise(vec3(p.mul(0.5), 21)));
+  return max(sstep(0.2, 0, trunk).mul(gaps), sstep(0.24, 0, twig).mul(0.5).mul(gaps.mul(0.6).add(0.4)));
 }
 
 export class WoodlandGround {
@@ -45,14 +49,30 @@ export class WoodlandGround {
     this.map.needsUpdate = true;
   }
 
-  /** A blow of `force` 0..1 in a disc of radius `r`; above about 0.6 it splits the ground and bleeds rot. */
+  /** A blow of `force` 0..1 about `r` metres wide with a torn, lobed edge; above about 0.6 it bares the roots and
+   *  bleeds. */
   strike(x: number, z: number, r: number, force: number, gain = 1): void {
-    this.field.ring(x, z, 0, r, force, 0, gain);
+    this.field.ring(x, z, 0, r * 0.7, force, 0, gain);
+    const k = Math.round(x * 3) * 31 + Math.round(z * 3);
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9 + dice(i, k) * 0.7;
+      const at = r * (0.55 + 0.4 * dice(i, k + 1));
+      const lobe = r * (0.18 + 0.3 * dice(i, k + 2));
+      this.field.ring(
+        x + Math.cos(a) * at,
+        z + Math.sin(a) * at,
+        0,
+        lobe,
+        force * (0.7 + 0.3 * dice(i, k + 3)),
+        0,
+        gain,
+      );
+    }
   }
 
   /** Venom (or any liquid) soaked into a disc. */
-  soak(x: number, z: number, r: number, wet: number): void {
-    this.field.ring(x, z, 0, r, 0, wet, 1);
+  soak(x: number, z: number, r: number, wet: number, gain = 1): void {
+    this.field.ring(x, z, 0, r, 0, wet, gain);
   }
 
   private surface(p: V2): T.Node<'vec4'> {
@@ -69,27 +89,67 @@ export class WoodlandGround {
     })();
   }
 
+  /** Sky caught on the sunward side of slow ripples: soft broken patches, never lines. */
+  private sheen(p: V2): F {
+    const at = this.time.mul(0.12);
+    const slope = snoise(vec3(p.mul(2.3), at)).sub(snoise(vec3(p.mul(2.3).add(vec2(0.2, 0.17)), at)));
+    return smoothstep(0.15, 0.42, slope);
+  }
+
   private soil(p: V2, rough: F, grit: F, mark: T.Node<'vec4'>): T.Node<'vec4'> {
     const { x: force, y: churn, z: venom } = mark;
-    const wide = voronoiEdge(p.mul(0.55).add(vec2(rough, rough.negate()).mul(0.5)).add(grit.mul(0.04)));
-    const fine = voronoiEdge(p.mul(1.7).add(vec2(grit.mul(0.15), rough.mul(0.7))));
-    // fissures only where the blow was hard enough, a few trunks with branches beside them
-    const split = smoothstep(0.42, 0.85, churn.add(rough.mul(0.12)));
-    const crack = max(sstep(0.05, 0, wide), sstep(0.035, 0, fine).mul(sstep(0.3, 0.05, wide))).mul(split);
-    const bleed = smoothstep(0.55, 0.95, force).mul(crack).mul(rough.mul(0.4).add(0.8));
-    const glow = rot(bleed.add(force.mul(0.25)))
-      .mul(smoothstep(0.05, 0.3, bleed))
-      .mul(1.4);
-    const earth = vec3(0.07, 0.052, 0.036)
-      .mul(grit.mul(0.25).add(rough.mul(0.2)).add(0.85))
-      .mul(crack.mul(-0.75).add(1))
-      .mul(mix(float(1), float(0.35), GU.uNight));
-    const churnCover = smoothstep(0.03, 0.45, churn.add(rough.mul(0.18)).add(grit.mul(0.06))).mul(0.8);
-    const pool = smoothstep(0.08, 0.5, venom.add(rough.mul(0.2)).add(grit.mul(0.05)));
-    const sheen = sstep(0.5, 0, snoise(vec3(p.mul(2.3), this.time.mul(0.4))).abs()).mul(0.25);
-    const venomInk = vec3(0.05, 0.012, 0.07).add(vec3(0.34, 0.05, 0.52).mul(sheen.add(GU.uNight.mul(0.18))));
-    const ink = mix(earth, venomInk, pool).add(glow);
-    const cover = max(churnCover, pool.mul(0.85)).max(smoothstep(0.02, 0.2, bleed));
-    return vec4(ink.mul(cover), cover);
+    const night = mix(float(1), float(0.35), GU.uNight);
+    // relief: the same roots sampled a little towards the sun give a lit and a shaded flank
+    const bare = smoothstep(0.3, 0.75, churn.add(rough.mul(0.15)));
+    const ridge = roots(p, rough).toVar();
+    const flank = ridge.sub(roots(p.add(vec2(0.07, 0.06)), rough)).mul(bare);
+    const lump = snoise(vec3(p.mul(2.2), 13));
+    const soil = vec3(0.075, 0.053, 0.036)
+      .mul(grit.mul(0.22).add(lump.mul(0.22)).add(0.9))
+      .mul(flank.mul(1.7).add(1).clamp(0.25, 1.9));
+    // blood wells up along the roots and stands in a few hollows; it shines while fresh and leaves the soil stained
+    const hollow = smoothstep(0.12, 0.42, snoise(vec3(p.mul(0.62), 31)).add(rough.mul(0.3)));
+    const low = max(ridge.mul(1.15), hollow);
+    const wet = smoothstep(0.42, 0.8, force).mul(smoothstep(0.3, 0.62, low));
+    const stain = smoothstep(0.6, 1, churn)
+      .mul(smoothstep(0, 0.6, low))
+      .mul(0.75);
+    const blood = vec3(0.046, 0.0016, 0.0024)
+      .mul(lump.mul(0.3).add(0.9))
+      .add(vec3(0.2, 0.13, 0.13).mul(this.sheen(p)));
+    const earth = mix(mix(soil, vec3(0.036, 0.012, 0.01), stain), blood, wet);
+    const cover = max(smoothstep(0.03, 0.45, churn.add(rough.mul(0.18)).add(grit.mul(0.06))).mul(0.8), wet.mul(0.95));
+    const slime = this.slime(
+      p,
+      venom.add(
+        rough
+          .mul(0.16)
+          .add(lump.mul(0.07))
+          .mul(smoothstep(0, 0.12, venom)),
+      ),
+    );
+    const ink = mix(earth.mul(cover), slime.xyz.mul(slime.w), slime.w);
+    return vec4(ink.mul(night), max(cover, slime.w));
+  }
+
+  /**
+   * Venom of thickness `v`: a raised lip, a dark glassy middle with slow bubbles, and a dry crust where it drew back.
+   */
+  private slime(p: V2, v: F): T.Node<'vec4'> {
+    const pool = smoothstep(0.2, 0.27, v);
+    const deep = smoothstep(0.24, 0.6, v);
+    const crust = smoothstep(0.03, 0.16, v).mul(0.45);
+    const roll = snoise(vec3(p.mul(1.9), this.time.mul(0.22)));
+    const bead = snoise(vec3(p.mul(6.5), this.time.mul(0.35)));
+    const lip = smoothstep(0.2, 0.26, v).mul(sstep(0.4, 0.27, v));
+    const gloss = this.sheen(p.mul(1.7).add(roll.mul(0.12)))
+      .mul(deep)
+      .mul(0.3)
+      .add(lip.mul(roll.mul(0.5).add(0.5)).mul(0.035));
+    const bubble = sstep(0.09, 0, bead.sub(0.62).abs()).mul(deep).mul(0.05);
+    const wet = mix(vec3(0.034, 0.012, 0.045), vec3(0.021, 0.006, 0.031), deep)
+      .add(vec3(0.62, 0.58, 0.72).mul(gloss))
+      .add(vec3(0.5, 0.2, 0.7).mul(bubble));
+    return vec4(mix(vec3(0.026, 0.018, 0.026), wet, pool), max(crust, pool.mul(deep.mul(0.24).add(0.71))));
   }
 }

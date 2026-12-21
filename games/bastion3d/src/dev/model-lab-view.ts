@@ -3,8 +3,8 @@ import './model-lab.css';
 import { createInput, interceptKeys } from '@wc3dev/input';
 import { CALDERA, FLAME_AURA, isSpell, SPELLS } from '../data/caldera.ts';
 import { CANYON_VIEW } from '../data/canyon-lab.ts';
-import { EXHIBITS } from '../data/model-lab.ts';
-import { THORN_TIDE, THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
+import { EXHIBITS, type Exhibit } from '../data/model-lab.ts';
+import { labCast, THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
 import { SESSION } from '../hud/state.ts';
 import { CAM } from '../render/camera.ts';
 import { nightSnap } from '../weather/night-view.ts';
@@ -18,7 +18,7 @@ function framing(motion: Motion) {
   const a = EXHIBITS[orbit.index];
   if ('actor' in a) {
     if (motion === 'Aura') return [23, 2.9, -0.13, 0.464] as const;
-    if (isSpell(motion) || motion === 'Thorns') return a.actor.spellView ?? a.frame;
+    if (isSpell(motion) || motion === 'Cast') return a.actor.spellView ?? a.frame;
     if (motion === 'Attack' || motion === 'Spar') return a.actor.strikeView ?? a.frame;
   }
   return a.frame;
@@ -161,7 +161,11 @@ function playback(root: HTMLElement, canyon: CanyonStage, restart: (fight: boole
 
 /** A boss's own casts show only on that boss. */
 const fits = (key: Motion, model: string) =>
-  isSpell(key) || key === 'Aura' ? model === CALDERA : key !== 'Thorns' || model === 'crown-stag';
+  isSpell(key) || key === 'Aura' ? model === CALDERA : key !== 'Cast' || !!labCast(model);
+function caption(a: Exhibit, [key, label]: readonly [Motion, string]): string {
+  if (key === 'Cast') return ('model' in a && labCast(a.model)?.name) || label;
+  return key === 'Attack' && 'actor' in a && a.actor.shot === 'grace' ? '施法' : label;
+}
 function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) => void) {
   const choices: readonly [Motion, string][] = [
     ['Idle', '待机'],
@@ -172,7 +176,7 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
     ['Fissure', SPELLS.Fissure],
     ['Barrage', SPELLS.Barrage],
     ['Eruption', SPELLS.Eruption],
-    ['Thorns', THORN_TIDE.name],
+    ['Cast', ''],
   ];
   const buttons = choices.map(([key, label]) =>
     button(host, label, () => {
@@ -202,7 +206,7 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
       const a = EXHIBITS[orbit.index];
       const key = choices[i][0];
       const blocked = 'actor' in a && a.actor.pacific && (key === 'Attack' || key === 'Spar');
-      if (key === 'Attack') b.textContent = 'actor' in a && a.actor.shot === 'grace' ? '施法' : '攻击';
+      b.textContent = caption(a, choices[i]);
       b.hidden = !on || !!blocked || !fits(key, 'model' in a ? a.model : '');
       b.setAttribute('aria-pressed', String(choices[i][0] === canyon.motion));
     });
@@ -276,9 +280,7 @@ export function labControls(reset: Reset, engage: Engage, canyon: CanyonStage): 
       orbit.siege = site !== undefined;
       choose(index);
       if (orbit.siege) {
-        orbit.r = 20;
-        orbit.yaw = -0.22;
-        orbit.pitch = 0.27;
+        Object.assign(orbit, { r: 20, yaw: -0.22, pitch: 0.27 });
         frame(canyon);
       }
       if (fight) engage(site);

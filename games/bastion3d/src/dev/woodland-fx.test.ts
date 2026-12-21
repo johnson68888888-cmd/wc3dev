@@ -1,12 +1,12 @@
 // The Thornwood lab effects find their bones on both delivered rigs, sit on the meshes they were measured on, hear the
-// walking feet plant, and the stag's thorn tide ends before his next cast.
+// walking feet plant, and each lab cast ends before the next one.
 import { readFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AnimationMixer, Group, type SkinnedMesh, Texture, Vector3 } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
-import { THORN_TIDE, THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
+import { NET_CAST, THORN_TIDE, THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 import { woodlandWork } from './woodland-stage.ts';
 import { anchor, Feet } from './woodland-track.ts';
 
@@ -97,4 +97,12 @@ test('the thorn tide sinks before the next cast begins', async () => {
   const end = STRIKE_PHASE * attack.duration + THORN_TIDE.wave + THORN_TIDE.hold + THORN_TIDE.sink;
   expect(end).toBeLessThan(attack.duration + THORN_TIDE.rest);
   expect(STRIKE_PHASE * attack.duration).toBeGreaterThan(THORN_TIDE.warn);
+});
+
+test('the thrown net has frayed away before the next cast begins', async () => {
+  const { clips } = await rig('net-hunter');
+  const attack = clips.find((c) => c.name === 'Attack');
+  if (!attack) throw Error('Missing hunter attack');
+  const { flight, settle, hold, fray, rest } = NET_CAST;
+  expect(STRIKE_PHASE * attack.duration + flight + settle + hold + fray).toBeLessThan(attack.duration + rest);
 });

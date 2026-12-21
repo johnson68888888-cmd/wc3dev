@@ -100,7 +100,7 @@ export class Practice {
   private fighter?: Fighter;
   private weapon?: T.Object3D;
   private flight = 0;
-  /** The actor draws its own projectile (the Thornwood lab); the target still recoils and sparks. */
+  /** The actor draws its own projectile and hit (the Thornwood lab); the target still recoils. */
   private own = false;
   private last = -1;
 
@@ -110,6 +110,10 @@ export class Practice {
     this.tracer.scale.z = 7;
   }
 
+  get standing(): boolean {
+    return this.group.visible && this.target.visible;
+  }
+
   /** Preserve a projectile's launch position while comparing two rigs midway through the shot. */
   rebind(root: T.Group, actor: Fighter): void {
     root.add(this.group);
@@ -117,7 +121,8 @@ export class Practice {
     this.weapon = root.getObjectByName(socket);
   }
 
-  attach(root: T.Group, actor: Fighter, spar: boolean, own = false): void {
+  /** `flight` overrides the shot's time in the air (a lobbed skill). */
+  attach(root: T.Group, actor: Fighter, spar: boolean, own = false, flight?: number): void {
     this.group.visible = true;
     this.own = own;
     this.rebind(root, actor);
@@ -129,8 +134,8 @@ export class Practice {
     this.target.scale.setScalar(height);
     this.target.position.set(this.aim.x, 0, this.aim.z + height * 0.099);
     this.flare.rotation.x = actor.shot === 'mortar' ? 0.67 : Math.PI / 2;
-    this.flight =
-      actor.shot === 'mortar' ? 0.65 : actor.shot === 'grace' || actor.shot === 'bolt' ? 0.29 : actor.shot ? 0.14 : 0;
+    const slow = actor.shot === 'grace' || actor.shot === 'bolt';
+    this.flight = flight ?? (actor.shot === 'mortar' ? 0.65 : slow ? 0.29 : actor.shot ? 0.14 : 0);
     this.tracer.scale.setScalar(actor.shot === 'grace' ? 2.7 : 1);
     if (actor.shot !== 'grace') this.tracer.scale.z = 7;
     this.stone.visible = this.tracer.visible = this.flare.visible = false;
@@ -150,7 +155,7 @@ export class Practice {
     const hit = age - this.flight;
     const t = T.MathUtils.clamp(hit / 0.31, 0, 1);
     this.target.rotation.z = Math.sin(t * Math.PI * 1.42) * (1 - t) * 0.26;
-    this.sparks(this.target.visible ? hit : -1, this.aim, fighter.shot === 'mortar' ? 0.68 : 0.37);
+    this.sparks(this.target.visible && !this.own ? hit : -1, this.aim, fighter.shot === 'mortar' ? 0.68 : 0.37);
     this.last = age;
   }
 

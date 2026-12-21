@@ -26,9 +26,34 @@ export const THORN_TIDE = {
   /** Each thicket stands this long, then sinks over `sink`. */
   hold: 1.3,
   sink: 1.1,
+  /** Height of the antler pair the tide ends in. */
+  crown: 5.2,
   /** Pause after the clip before the next cast, also the overview's rest between the stag's two casts. */
   rest: 2.4,
 } as const;
+
+/** The net hunter's skill cast, shown only in the lab: the bolt is lobbed, its net opens on the way down and pins a
+ *  circle of ground. Metres and seconds. */
+export const NET_CAST = {
+  name: '捕网',
+  radius: 2.5,
+  /** Top of the lob above the straight line, and seconds in the air. */
+  lift: 1.9,
+  flight: 0.8,
+  /** The net settles, lies there for the slow's three seconds, then frays away. */
+  settle: 0.3,
+  hold: 3,
+  fray: 0.9,
+  rest: 4.6,
+} as const;
+
+type LabCast = { name: string; rest: number; flight?: number };
+/** The skill each forest actor can show under its own button; `flight` brings the practice target along. */
+const LAB_CASTS: Record<string, LabCast> = {
+  'crown-stag': THORN_TIDE,
+  'net-hunter': NET_CAST,
+};
+export const labCast = (model = ''): LabCast | undefined => LAB_CASTS[model];
 
 const actors: readonly CanyonModel[] = [
   {
@@ -109,7 +134,13 @@ const actors: readonly CanyonModel[] = [
     z: 45,
     scale: 1.91,
     frame: [4.5, 0.97, -0.72, 0.21],
-    actor: { stride: 0.727, shot: 'bolt', contact: [-0.077, 0.777, 3.9], dust: [] },
+    actor: {
+      stride: 0.727,
+      shot: 'bolt',
+      spellView: [15, 1.5, -0.95, 0.36],
+      contact: [-0.077, 0.777, 3.9],
+      dust: [],
+    },
   },
   {
     name: '护林祭司',

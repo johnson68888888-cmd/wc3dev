@@ -1,12 +1,13 @@
 // The Thornwood lab's shared effect pools: one capped instanced draw per layer, refilled every frame by the actors and
-// buildings in view, the forest floor's marks, thrown clods, thorn briars and two borrowed lights.
-import { uniform } from 'three/tsl';
+// buildings in view, the forest floor's marks, thrown clods, the stag's thorns and a few borrowed lights.
+import { uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { type CardPool, dice, faceCamera } from '../fx/cards.ts';
 import { HotRock } from '../fx/hot-rock.ts';
 import { groundY } from '../world/heights.ts';
-import { rot, WoodlandGround } from './woodland-ground.ts';
+import { WoodlandGround } from './woodland-ground.ts';
 import { type WoodLayer, WoodlandInk } from './woodland-ink.ts';
+import { bloodied, standInSpire } from './woodland-spire.ts';
 
 export type Rgb = readonly [number, number, number];
 /** One frame of an actor: lab clock, its step, whether the clock jumped, and where its attack stands. */
@@ -18,8 +19,10 @@ export type Moment = {
   phase: number;
   /** Attack clip seconds. */
   duration: number;
-  /** Seconds into the crowned stag's thorn tide, or -1. */
+  /** Seconds into the actor's skill cast (thorn tide, net), or -1. */
   cast: number;
+  /** The practice target stands at `aim`. */
+  target: boolean;
   /** Where the blow lands, world. */
   aim: T.Vector3;
   /** How far the camera is, metres; small detail drops out past `FAR`. */
@@ -34,9 +37,9 @@ const CAPS: Record<WoodLayer, [number, number]> = {
   miasma: [110, 4],
   vapour: [140, 5],
   leaf: [220, 5],
-  drop: [180, 5],
-  net: [6, 5],
-  streak: [220, 6],
+  drop: [300, 5],
+  streak: [80, 6],
+  ribbon: [160, 6],
   spark: [560, 6],
 };
 const LIGHTS = 3;
@@ -46,8 +49,23 @@ export class WoodlandFx {
   readonly time = uniform(0);
   readonly group = new T.Group();
   readonly ground: WoodlandGround;
-  readonly clods = new HotRock({ max: 220, shade: 0.42, tinted: false, glow: rot, piece: 'scree' });
-  readonly thorns = new HotRock({ max: 90, shade: 0.6, tinted: false, glow: rot, piece: 'briar' });
+  readonly clods = new HotRock({
+    max: 220,
+    shade: 0.42,
+    tinted: false,
+    piece: 'scree',
+    dress: (mat, wet) => bloodied(mat, wet, vec3(1.15, 0.8, 0.52)),
+  });
+  readonly thorns = new HotRock({
+    max: 110,
+    shade: 1,
+    tinted: false,
+    piece: standInSpire(),
+    dress: (mat, wet) => {
+      mat.flatShading = false;
+      bloodied(mat, wet);
+    },
+  });
   private readonly pools: Record<WoodLayer, CardPool>;
   private readonly lights: T.PointLight[] = [];
   private lit = 0;
@@ -133,6 +151,11 @@ export class WoodlandFx {
     this.pools.streak.tint(c[0], c[1], c[2]).along(p.x, p.y, p.z, width, length, dir, seed, u);
   }
 
+  /** One joint of a trail from `p` along unit `dir`; `tail` and `head` are the ages 0..1 at its two ends. */
+  ribbon(p: T.Vector3, dir: T.Vector3, length: number, width: number, tail: number, head: number, c: Rgb): void {
+    this.pools.ribbon.tint(c[0], c[1], c[2]).along(p.x, p.y, p.z, width, length, dir, tail, head);
+  }
+
   /** A leaf (even seed) or splinter (odd seed) of `size`, turned by `spin`; `fade` 0..1. */
   leaf(p: T.Vector3, size: number, seed: number, spin: number, fade: number, c: Rgb): void {
     if (fade >= 1) return;
@@ -140,19 +163,19 @@ export class WoodlandFx {
     this.pools.leaf.tint(c[0], c[1], c[2]).along(p.x, p.y, p.z, size * 0.55, size, fall, seed + 0.25, fade);
   }
 
-  /** A liquid drop of `size`; `c` is its own faint glow. */
+  /** A liquid drop of `size` in its own colour `c`. */
   drop(p: T.Vector3, size: number, fade: number, c: Rgb): void {
     if (fade < 1) this.pools.drop.tint(c[0], c[1], c[2]).face(p.x, p.y, p.z, size, size, 0, fade);
   }
 
-  /** The hunter's net, `size` across, facing along `dir`; `u` 0..1 is how far it has frayed away. */
-  net(p: T.Vector3, size: number, dir: T.Vector3, u: number, seed: number): void {
-    if (u < 1) this.pools.net.along(p.x, p.y, p.z, size, size, dir, seed, u);
+  /** A drop in flight, drawn out `long` times its `size` along unit `dir`. */
+  fling(p: T.Vector3, dir: T.Vector3, size: number, long: number, c: Rgb): void {
+    this.pools.drop.tint(c[0], c[1], c[2]).along(p.x, p.y, p.z, size, size * long, dir, 0, 0);
   }
 
   /** A clod or chip thrown from `o` at age `age`: piece `i` of a burst seeded `k`, `reach` metres, `up` metres high.
-   *  It falls, rolls a little and sinks into the ground. */
-  toss(o: T.Vector3, i: number, k: number, age: number, reach: number, up: number, size: number, heat: number): void {
+   *  It falls, rolls a little and sinks into the ground. `wet` 0..1 is the blood on it. */
+  toss(o: T.Vector3, i: number, k: number, age: number, reach: number, up: number, size: number, wet: number): void {
     if (age < 0) return;
     const a = dice(i, k) * Math.PI * 2;
     const far = reach * (0.3 + 0.7 * dice(i, k + 1));
@@ -176,7 +199,7 @@ export class WoodlandFx {
       turn,
       turn * 0.6,
       0.3,
-      heat,
+      wet,
     );
   }
 }

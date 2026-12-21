@@ -3,6 +3,7 @@ import * as T from 'three/webgpu';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
 import { finishCanyon } from '../caldera/canyon-surface.ts';
 import { canyonFile } from '../caldera/files.ts';
+import { circuit } from '../data/canyon-drill.ts';
 import type { CanyonModel } from '../data/canyon-lab.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 import { SiteLabel } from '../scenario/site-label.ts';
@@ -87,7 +88,7 @@ export function swapStand(s: Stand, original: boolean): void {
 export function pose(stand: Stand, motion: Motion): void {
   const { item, mixer, clips, root } = stand;
   if (!('actor' in item)) return;
-  const name = motion === 'Spar' || motion === 'Thorns' ? 'Attack' : motion === 'Aura' ? 'Idle' : motion;
+  const name = motion === 'Spar' || motion === 'Cast' ? 'Attack' : motion === 'Aura' ? 'Idle' : motion;
   const clip = clips.find((c) => c.name === name);
   if (!clip) throw Error(`${item.name}: missing ${name}`);
   mixer.stopAllAction();
@@ -95,4 +96,14 @@ export function pose(stand: Stand, motion: Motion): void {
   mixer.update(0);
   root.position.set(item.x, groundY(item.x, item.z), item.z);
   root.rotation.y = 0;
+}
+
+const path = { x: 0, z: 0, yaw: 0 };
+/** Puts an actor `distance` body lengths round its practice lap; the overview keeps the lap small. */
+export function walk({ root, item }: Stand, distance: number, overview = false): void {
+  circuit(path, distance, overview ? 0.92 : 1.56, overview ? 4.8 : 6.1);
+  root.rotation.y = path.yaw;
+  const x = item.x + path.x - (overview ? 0.92 : 0);
+  const z = item.z + path.z - (overview ? 2.4 : 0);
+  root.position.set(x, groundY(x, z), z);
 }

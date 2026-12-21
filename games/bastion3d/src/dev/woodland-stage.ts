@@ -1,7 +1,7 @@
 // The Thornwood's effects in the shared lab: one WoodlandFx for every forest stand, filled once a frame from each
-// actor's attack phase, the stag's thorn tide and the camera distance. The stand meshes and clips stay as delivered.
+// actor's attack phase, its skill cast and the camera distance. The stand meshes and clips stay as delivered.
 import * as T from 'three/webgpu';
-import { THORN_TIDE } from '../data/thornwood-lab.ts';
+import { labCast } from '../data/thornwood-lab.ts';
 import { camera } from '../render/render.ts';
 import { BeetleWork, BoarWork, SpiderWork, YakWork } from './woodland-beasts.ts';
 import { OakWork, PikemanWork } from './woodland-folk.ts';
@@ -31,7 +31,8 @@ export function woodlandWork(root: T.Object3D, key: string): Work | undefined {
 type Contact = readonly [number, number, number];
 type Drawn = { root: T.Group; work?: Work };
 const at = new T.Vector3();
-const OVERVIEW = { x: -19, z: 52 };
+/** Middle of the stag's clearing, ahead of him, so the whole thorn strip fits the window of ground marks. */
+const CLEARING = { x: -19, z: 52 };
 
 export class WoodlandStage {
   readonly fx = new WoodlandFx();
@@ -42,27 +43,30 @@ export class WoodlandStage {
     phase: -1,
     duration: 1,
     cast: -1,
+    target: false,
     aim: new T.Vector3(),
     view: 0,
   };
 
-  /** Once a frame before the stands draw; `x, z` is the ground in view. The overview keeps the marks on the stag's
-   *  clearing, where the thorn tide runs out. */
-  begin(clock: number, dt: number, focus?: { x: number; z: number }): void {
+  /** Once a frame before the stands draw. Ground marks are kept round `focus`; for the stag and the overview, on his
+   *  clearing. */
+  begin(clock: number, dt: number, focus?: { x: number; z: number; model: string }): void {
     const m = this.moment;
-    const { x, z } = focus ?? OVERVIEW;
+    const { x, z } = focus && focus.model !== 'crown-stag' ? focus : CLEARING;
     m.jump = this.fx.begin(clock, dt, x, z);
     m.t = clock;
     m.dt = dt;
   }
 
-  /** An actor this frame: its attack phase (-1 when not attacking), clip length and thorn tide age (-1 for none). */
-  actor(s: Drawn, contact: Contact, phase: number, duration: number, cast = -1): void {
+  /** An actor this frame: its attack phase (-1 when not attacking), clip length, skill cast age (-1 for none)
+   *  and whether the practice target stands at `contact`. */
+  actor(s: Drawn, contact: Contact, phase: number, duration: number, cast = -1, target = false): void {
     if (!s.work) return;
     const m = this.moment;
     m.phase = phase;
     m.duration = duration;
     m.cast = cast;
+    m.target = target;
     s.root.localToWorld(m.aim.fromArray(contact));
     m.view = camera.position.distanceTo(s.root.getWorldPosition(at));
     s.work.draw(this.fx, m);
@@ -80,11 +84,12 @@ export class WoodlandStage {
   }
 }
 
-/** The stag's thorn tide on its own clock: the Attack clip once, then a rest. Sets the pose, returns the cast age. */
-export function thornClock(mixer: T.AnimationMixer, duration: number, elapsed: number): number {
-  const cast = elapsed % (duration + THORN_TIDE.rest);
+/** Seconds from one skill cast of `model` to the next: the Attack clip once, then a rest. */
+export const castLap = (model: string | undefined, duration: number): number => duration + (labCast(model)?.rest ?? 0);
+
+/** A skill cast on its own clock. Sets the pose, returns the cast's age. */
+export function castClock(mixer: T.AnimationMixer, model: string | undefined, duration: number, t: number): number {
+  const cast = t % castLap(model, duration);
   mixer.setTime(cast < duration ? cast : 0);
   return cast;
 }
-
-export const thornCycle = (duration: number): number => duration + THORN_TIDE.rest;

@@ -1,20 +1,19 @@
-// The crowned stag, the Thornwood's world boss. Rot is his material: it beats in his chest, bleeds from his antlers,
-// rolls off his back as dark fog, splits the ground under his hooves and, in his thorn tide, tears briars out of it.
+// The crowned stag, the Thornwood's world boss. Blood, thorn and rot are his materials, never fire: the heart beats in
+// his chest, the antlers drip, dark fog rolls off his back, and black thorns answer every blow of his crown.
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { dice } from '../fx/cards.ts';
 import { groundY } from '../world/heights.ts';
 import { EARTH, type Moment, type Rgb, type WoodlandFx, type Work } from './woodland-fx.ts';
 import { heartbeat } from './woodland-lights.ts';
-import { ThornTide } from './woodland-thorns.ts';
+import { GORE, splatter, ThornTide, thorn } from './woodland-thorns.ts';
 import { anchor, Feet, History } from './woodland-track.ts';
 
-const BLOOD: Rgb = [1.6, 0.06, 0.03];
-const EMBER: Rgb = [1.4, 0.18, 0.04];
-const ROT_BREATH: Rgb = [0.5, 0.44, 0.43];
+const BLOOD: Rgb = [0.9, 0.012, 0.035];
+const ROT_BREATH: Rgb = [0.25, 0.2, 0.2];
 const p = new T.Vector3();
 const q = new T.Vector3();
-const dir = new T.Vector3();
+const DOWN = new T.Vector3(0, -1, 0);
 
 export class StagWork implements Work {
   private readonly root: T.Object3D;
@@ -27,7 +26,7 @@ export class StagWork implements Work {
   private readonly breath = new History(24);
   private readonly fog = new History(40);
   private readonly steps = new History(16);
-  private readonly drips = new History(12);
+  private readonly drips = new History(24);
   private readonly tide = new ThornTide();
   private age = -1;
 
@@ -65,7 +64,7 @@ export class StagWork implements Work {
     this.heart.getWorldPosition(p);
     const gap = ((m.phase - STRIKE_PHASE) * m.duration) / 0.18;
     const flare = m.phase >= 0 ? Math.exp(-gap * gap) : 0;
-    fx.light(p, 0xff2416, 4 + 9 * beat + 40 * flare, 0.8 * this.size + 6 * flare);
+    fx.light(p, 0x9c0620, 1.5 + 3.5 * beat + 5 * flare, 0.8 * this.size);
     fx.spark(p, 0.3 * this.size, 0.05 + 0.1 * beat, BLOOD);
   }
 
@@ -74,15 +73,15 @@ export class StagWork implements Work {
     const cycle = (m.t * 0.31) % 1;
     const snort = m.phase > 0.28 && m.phase < 0.4;
     this.nose.getWorldPosition(p);
-    if (cycle < 0.14 || snort) this.breath.add(m.t, p, this.root.rotation.y, snort ? 0.04 : 0.09);
+    if (cycle < 0.14 || snort) this.breath.add(m.t, p, this.root.rotation.y, snort ? 0.07 : 0.17);
     const s = this.size;
     this.breath.each(m.t, 2.2, (age, b, n) => {
       const u = age / 2.2;
       const ahead = (0.08 + 0.2 * Math.sqrt(u)) * s;
       const side = (dice(n, 1) - 0.5) * 0.06 * s * u;
       q.set(b.x + Math.sin(b.k) * ahead + Math.cos(b.k) * side, b.y - 0.05 * s * u, b.z + Math.cos(b.k) * ahead);
-      fx.vapour(q, (0.06 + 0.2 * u) * s, n, u, ROT_BREATH);
-      if (n % 3 === 0) fx.miasma(q, (0.05 + 0.15 * u) * s, n + 5, u, 0.25);
+      fx.vapour(q, (0.05 + 0.16 * u) * s, n, u, ROT_BREATH);
+      if (n % 2 === 0) fx.miasma(q, (0.05 + 0.13 * u) * s, n + 5, u, 0.12);
     });
   }
 
@@ -98,28 +97,31 @@ export class StagWork implements Work {
       const z = f.z + Math.sin(a) * out;
       const floor = groundY(x, z) + 0.06 * s;
       q.set(x, Math.max(floor, f.y - (f.y - floor) * Math.min(1, u * 2.2)), z);
-      fx.miasma(q, (0.1 + 0.32 * u) * s, n, u, 0.18 + 0.25 * (1 - u));
+      fx.miasma(q, (0.1 + 0.32 * u) * s, n, u, 0.1 + 0.16 * (1 - u));
     });
   }
 
-  /** Blood embers creep along the antlers with the heartbeat, flaring in the windup; drops fall from the tips. */
+  /**
+   * Blood gathers on the antler tips, swells and falls in long drops, faster while he winds up; each tip steams rot.
+   */
   private antlers(fx: WoodlandFx, m: Moment, beat: number) {
     const wind = m.phase > 0.15 && m.phase < STRIKE_PHASE ? (m.phase - 0.15) / (STRIKE_PHASE - 0.15) : 0;
     for (const [i, tip] of this.tips.entries()) {
       tip.getWorldPosition(p);
-      for (let j = 0; j < 4; j++) {
-        const u = (m.t * (0.4 + 0.2 * dice(i, j)) + dice(j, i + 9)) % 1;
-        q.set(p.x + (dice(i * 7 + j, 3) - 0.5) * 0.4, p.y - 0.6 + u * 0.9, p.z + (dice(i * 7 + j, 4) - 0.5) * 0.4);
-        fx.spark(q, 0.09 + 0.06 * dice(j, i), (1 - u) * (0.5 * beat + 2.4 * wind), EMBER, 1.6);
-      }
-      fx.spark(p, 0.7 + wind, 0.12 * beat + 0.5 * wind, BLOOD);
-      if (i < 2 && (m.t * 0.45 + i * 0.5) % 1 < 0.02) this.drips.add(m.t, p, i, 0.4);
+      const every = wind > 0 ? 0.22 : 1.7;
+      const swell = (m.t / every + i * 0.37) % 1;
+      fx.drop(q.copy(p).setY(p.y - 0.05 - 0.05 * swell), 0.05 + 0.07 * swell, 0, GORE);
+      if (swell < 0.1) this.drips.add(m.t + i * 1e-4, p, i, wind > 0 ? 0.05 : 0.3);
+      fx.spark(p, 0.55 + 0.5 * wind, 0.05 * beat + 0.12 * wind, BLOOD);
+      const u = (m.t * 0.35 + i * 0.29) % 1;
+      q.set(p.x + 0.15 * Math.sin(m.t + i), p.y + 0.15 + 0.8 * u, p.z);
+      fx.miasma(q, 0.35 + 0.8 * u, i + 60, u, 0.08 + 0.2 * wind);
     }
-    this.drips.each(m.t, 3, (age, d) => {
-      const fallen = 4.9 * age * age;
-      const floor = groundY(d.x, d.z);
-      q.set(d.x, Math.max(floor + 0.03, d.y - fallen), d.z);
-      fx.drop(q, 0.11, q.y <= floor + 0.04 ? Math.min(1, (age - Math.sqrt((d.y - floor) / 4.9)) / 2) : 0, BLOOD);
+    this.drips.each(m.t, 2.6, (age, d) => {
+      const y = d.y - 0.1 - 4.9 * age * age;
+      const floor = groundY(d.x, d.z) + 0.03;
+      if (y > floor) fx.fling(q.set(d.x, y, d.z), DOWN, 0.075, 1 + Math.min(2.2, age * 5), GORE);
+      else fx.drop(q.set(d.x, floor, d.z), 0.13, Math.min(1, (age - Math.sqrt((d.y - floor) / 4.9)) / 1.6), GORE);
     });
   }
 
@@ -144,34 +146,37 @@ export class StagWork implements Work {
     for (let i = 0; i < 3 * heavy; i++) fx.toss(q, i, n, age, r * 1.6, r * 0.8, 0.1 * this.size * heavy, 0);
   }
 
-  /** Windup bleeds the ground where the blow will land; the blow throws earth and blood and leaves it split. */
+  /** Windup draws blood up through the soil where the crown will land; the blow is answered by a fan of black thorns
+   *  that drive up round it, throw earth and gore, then wither back. */
   private strike(fx: WoodlandFx, m: Moment) {
     const before = this.age;
     this.age = m.phase >= 0 ? (m.phase - STRIKE_PHASE) * m.duration : -9;
+    const age = this.age;
     const r = 0.3 * this.size;
     p.copy(m.aim);
     p.y = groundY(p.x, p.z);
-    if (this.age > -0.5 && this.age < 0) fx.ground.strike(p.x, p.z, r * (1 + this.age), 0.62, 0.06);
-    if (before < 0 && this.age >= 0 && !m.jump) fx.ground.strike(p.x, p.z, r, 1);
-    const age = this.age;
+    if (age > -0.5 && age < 0) fx.ground.strike(p.x, p.z, r * (1 + age), 0.7, 0.08);
+    if (before < 0 && age >= 0 && !m.jump) fx.ground.strike(p.x, p.z, r, 1);
     if (age < 0 || age > 3) return;
-    fx.light(q.copy(p).setY(p.y + 1.5), 0xff3318, 30 * Math.exp(-age * 7), 10);
-    for (let i = 0; i < 22; i++) fx.toss(p, i, 77, age, r * 1.8, r * 1.1, 0.13 * this.size, Math.max(0, 1 - age * 0.8));
-    for (let i = 0; i < 26 && age < 0.6; i++) {
-      const u = age / 0.6;
-      dir.set(dice(i, 5) - 0.5, 0.4 + dice(i, 6), dice(i, 7) - 0.5).normalize();
-      q.copy(p)
-        .addScaledVector(dir, r * 1.4 * Math.sqrt(u))
-        .setY(q.y - 2 * age * age + 0.4);
-      fx.spark(q, 0.14, 3 * (1 - u), BLOOD, 1.8);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + dice(i, 81) * 0.5;
+      const late = 0.02 + 0.09 * dice(i, 82);
+      const out = age > late ? Math.min(1, ((age - late) / 0.12) ** 0.5) : 0;
+      const size = r * (0.5 + 0.6 * dice(i, 83));
+      const at = r * (0.35 + 0.55 * dice(i, 84));
+      const dead = Math.max(0, age - 0.75 - 0.25 * dice(i, 85)) / 0.8;
+      const lean = 0.25 + 0.45 * dice(i, 86);
+      thorn(fx, p.x + Math.sin(a) * at, p.z + Math.cos(a) * at, size, out, a, lean, dead, 1.1 - age * 0.6);
     }
+    splatter(fx, p, age, 24, r * 1.3, r * 1.3, 5, GORE);
+    for (let i = 0; i < 18; i++) fx.toss(p, i, 77, age, r * 1.6, r * 0.9, 0.12 * this.size, 0.22);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * 6.28 + dice(i, 8);
       const u = Math.min(1, age / 2.4);
       const out = r * (0.6 + 1.5 * Math.sqrt(u));
       q.set(p.x + Math.cos(a) * out, p.y + 0.4 + u * 1.2, p.z + Math.sin(a) * out);
       fx.dust(q, r * (0.6 + u), i + 300, u, EARTH);
-      if (i % 3 === 0) fx.miasma(q, r * (0.8 + u), i + 400, u, 0.4);
+      if (i % 3 === 0) fx.miasma(q, r * (0.8 + u), i + 400, u, 0.18);
     }
   }
 }
