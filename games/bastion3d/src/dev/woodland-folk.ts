@@ -14,7 +14,8 @@ export const LEAVES: readonly Rgb[] = [
   [0.36, 0.2, 0.08],
   [0.27, 0.27, 0.12],
 ];
-const BARK: Rgb = [0.3, 0.22, 0.15];
+/** Seconds the oak's roots stand before they are back under the ground. */
+const ROOTS = 3.2;
 const WIND: Rgb = [0.38, 0.42, 0.45];
 const STEEL: Rgb = [1.5, 1.2, 0.7];
 const p = new T.Vector3();
@@ -37,21 +38,56 @@ export function flutter(
   fx.leaf(q, size, n * 2, lying > 0 ? n : sway * 5 + n, Math.max(0, lying - 2.5) / 1.5, LEAVES[n % 3]);
 }
 
+/** Roots answer the fist at `s`, facing `s.k`: one knot bursts up beyond it, runners buckle the ground outward one
+ *  after another, then all draw back down. */
+function roots(fx: WoodlandFx, s: { x: number; y: number; z: number; k: number }, age: number, n: number) {
+  const back = Math.max(0, age - 1.7) / (ROOTS - 1.7);
+  const up = (late: number) => {
+    const u = Math.min(1, Math.max(0, age - late) / 0.18);
+    return (1 - (1 - u) ** 3 + 0.14 * Math.sin(u * Math.PI)) * (1 - back * back);
+  };
+  const rise = up(0.03);
+  const size = 1.9;
+  const x = s.x + Math.sin(s.k) * 0.95;
+  const z = s.z + Math.cos(s.k) * 0.95;
+  if (rise > 0.02) fx.props.burst.push(x, groundY(x, z) - size * (1.02 - rise), z, size, size, size, s.k, 0.12, 0, 0);
+  for (let i = 0; i < 6; i++) {
+    const a = s.k + 0.55 + i * 0.86 + (dice(i, n) - 0.5) * 0.5;
+    const out = 1.15 + 0.7 * dice(i, n + 1);
+    const long = 1.2 + 1.3 * dice(i, n + 2) ** 2;
+    const lift = up(0.05 + 0.09 * out * dice(i, n + 3));
+    if (lift <= 0.02) continue;
+    const rx = s.x + Math.sin(a) * out;
+    const rz = s.z + Math.cos(a) * out;
+    // only the back of each ridge breaks the ground, its ends stay buried; its long axis is its x, turned to run
+    // askew of the way out from the fist
+    const y = groundY(rx, rz) - long * (0.22 + 0.2 * (1 - lift));
+    fx.props.ridge.push(rx, y, rz, long, long, long, a - Math.PI / 2 + (dice(i, n + 4) - 0.5) * 1.5, 0, 0, 0);
+  }
+}
+
 export class OakWork implements Work {
   private readonly chest: T.Object3D;
   private readonly crown: T.Object3D;
   private readonly treads: Treads;
   private readonly leaves = new History(40);
   private readonly blow = new Blow();
+  /** Where the fist went into the ground: the roots there outlive the clip. */
+  private readonly holes = new History(3);
+  private readonly root: T.Object3D;
 
   constructor(root: T.Object3D) {
+    this.root = root;
     this.chest = anchor(root, 'Spine02');
     this.crown = anchor(root, 'Head');
     this.treads = new Treads(root, ['L_Foot', 'R_Foot'], 0.5, 0.34);
   }
 
   draw(fx: WoodlandFx, m: Moment): void {
-    if (m.jump) this.leaves.clear();
+    if (m.jump) {
+      this.leaves.clear();
+      this.holes.clear();
+    }
     const age = strikeAge(m);
     this.treads.draw(fx, m);
     this.soul(fx, m);
@@ -64,9 +100,12 @@ export class OakWork implements Work {
     this.leaves.each(m.t, 7, (a, s, n) => flutter(fx, s, a, n, 0.16));
     const floor = groundY(m.aim.x, m.aim.z);
     const slam = m.aim.y - floor < 0.6;
-    if (this.blow.landed(m) && slam) fx.ground.strike(m.aim.x, m.aim.z, 1.3, 0.56);
     p.copy(m.aim);
     if (slam) p.y = floor;
+    const hit = this.blow.landed(m);
+    if (hit && slam) fx.ground.strike(p.x, p.z, 1.5, 0.62);
+    if (slam && (hit || (m.jump && age >= 0))) this.holes.add(m.t - age, p, this.root.rotation.y);
+    this.holes.each(m.t, ROOTS, (a, s, n) => roots(fx, s, a, n));
     this.smash(fx, age, slam);
   }
 
@@ -82,18 +121,11 @@ export class OakWork implements Work {
     }
   }
 
-  /** The fist lands at `p`: bark splinters and a knock of dust where it hits. Only a fist that reaches the ground
-   *  (`slam`) throws clods and rolls dust out over it. */
+  /** The fist lands at `p`: splinters of its own bark and a knock of dust where it hits. Only a fist that reaches the
+   *  ground (`slam`) throws clods and rolls dust out over it. */
   private smash(fx: WoodlandFx, age: number, slam: boolean) {
     if (age < 0 || age > 3) return;
-    const floor = groundY(p.x, p.z) + 0.03;
-    for (let i = 0; i < 9; i++) {
-      const a = dice(i, 41) * 6.28;
-      const out = 1.6 * Math.min(age, 0.7);
-      const y = p.y + 0.2 + (slam ? 3.4 : 1.4) * age - 4.9 * age * age;
-      q.set(p.x + Math.cos(a) * out, Math.max(floor, y), p.z + Math.sin(a) * out);
-      fx.leaf(q, 0.12 + 0.1 * dice(i, 42), i * 2 + 1, Math.min(age, 0.8) * 9 + i, Math.max(0, age - 1.6) / 1.2, BARK);
-    }
+    for (let i = 0; i < 9; i++) fx.toss(p, i, 41, age, 1.9, slam ? 1.5 : 0.5, 0.4, 0, fx.props.bark);
     if (slam) return this.quake(fx, age);
     const u = age / 0.55;
     for (let i = 0; i < 4; i++) {

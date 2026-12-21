@@ -158,16 +158,7 @@ export class StagWork implements Work {
     if (age > -0.5 && age < 0) fx.ground.strike(p.x, p.z, r * (1 + age), 0.7, 0.08);
     if (before < 0 && age >= 0 && !m.jump) fx.ground.strike(p.x, p.z, r, 1);
     if (age < 0 || age > 3) return;
-    for (let i = 0; i < 9; i++) {
-      const a = i * 0.7 + dice(i, 81) * 0.5;
-      const late = 0.02 + 0.09 * dice(i, 82);
-      const out = age > late ? Math.min(1, ((age - late) / 0.12) ** 0.5) : 0;
-      const size = r * (0.5 + 0.6 * dice(i, 83));
-      const at = r * (0.35 + 0.55 * dice(i, 84));
-      const dead = Math.max(0, age - 0.75 - 0.25 * dice(i, 85)) / 0.8;
-      const lean = 0.25 + 0.45 * dice(i, 86);
-      thorn(fx, p.x + Math.sin(a) * at, p.z + Math.cos(a) * at, size, out, a, lean, dead, 1.1 - age * 0.6);
-    }
+    this.fan(fx, age, r);
     splatter(fx, p, age, 24, r * 1.3, r * 1.3, 5, GORE);
     for (let i = 0; i < 18; i++) fx.toss(p, i, 77, age, r * 1.6, r * 0.9, 0.12 * this.size, 0.22);
     for (let i = 0; i < 12; i++) {
@@ -177,6 +168,21 @@ export class StagWork implements Work {
       q.set(p.x + Math.cos(a) * out, p.y + 0.4 + u * 1.2, p.z + Math.sin(a) * out);
       fx.dust(q, r * (0.6 + u), i + 300, u, EARTH);
       if (i % 3 === 0) fx.miasma(q, r * (0.8 + u), i + 400, u, 0.18);
+    }
+  }
+
+  /** Nine thorns round the blow at `p`, `r` metres out; every third is a hook that claws outward. */
+  private fan(fx: WoodlandFx, age: number, r: number) {
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + dice(i, 81) * 0.5;
+      const late = 0.02 + 0.09 * dice(i, 82);
+      const out = age > late ? Math.min(1, ((age - late) / 0.12) ** 0.5) : 0;
+      const size = r * (0.5 + 0.6 * dice(i, 83));
+      const at = r * (0.35 + 0.55 * dice(i, 84));
+      const dead = Math.max(0, age - 0.75 - 0.25 * dice(i, 85)) / 0.8;
+      const lean = i % 3 === 0 ? 0 : 0.25 + 0.45 * dice(i, 86);
+      const pool = i % 3 === 0 ? fx.props.arch : fx.props.spire;
+      thorn(pool, p.x + Math.sin(a) * at, p.z + Math.cos(a) * at, size, out, a, lean, dead, 1.1 - age * 0.6);
     }
   }
 }

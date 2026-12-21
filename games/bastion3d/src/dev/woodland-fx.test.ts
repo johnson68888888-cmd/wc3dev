@@ -1,9 +1,9 @@
 // The Thornwood lab effects find their bones on both delivered rigs, sit on the meshes they were measured on, hear the
 // walking feet plant, and each lab cast ends before the next one.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { AnimationMixer, Group, type SkinnedMesh, Texture, Vector3 } from 'three/webgpu';
+import { AnimationMixer, Box3, Group, type SkinnedMesh, Texture, Vector3 } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { NET_CAST, THORN_TIDE, THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
@@ -15,12 +15,15 @@ import { anchor, Feet } from './woodland-track.ts';
 vi.mock('../world/heights.ts', () => ({ groundY: () => 0 }));
 vi.mock('../render/render.ts', async () => ({ camera: new (await import('three/webgpu')).PerspectiveCamera() }));
 
-async function rig(key: string, original = false) {
-  const folder = new URL(original ? 'neutral-originals/' : 'thornwood/', import.meta.url);
-  const bytes = readFileSync(new URL(`${key}.glb`, folder));
+async function open(folder: string, key: string) {
+  const bytes = readFileSync(new URL(`${folder}/${key}.glb`, import.meta.url));
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   loader.register(() => ({ name: 'KHR_texture_basisu', loadTexture: () => Promise.resolve(new Texture()) }));
-  const gltf = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
+  return loader.parseAsync(Uint8Array.from(bytes).buffer, '');
+}
+
+async function rig(key: string, original = false) {
+  const gltf = await open(original ? 'neutral-originals' : 'thornwood', key);
   const item = THORNWOOD_MODELS.find((m) => m.model === key);
   if (!item) throw Error(`No exhibit ${key}`);
   const root = 'actor' in item ? new Group() : gltf.scene;
@@ -105,4 +108,16 @@ test('the thrown net has frayed away before the next cast begins', async () => {
   if (!attack) throw Error('Missing hunter attack');
   const { flight, settle, hold, fray, rest } = NET_CAST;
   expect(STRIKE_PHASE * attack.duration + flight + settle + hold + fray).toBeLessThan(attack.duration + rest);
+});
+
+// The effects scale and sink these pieces by metres, so a re-export must keep the unit size and the ground plane.
+const props = readdirSync(new URL('thornwood/props', import.meta.url)).filter((f) => f.endsWith('.glb'));
+test.each(props)('%s is one unit long and stands on the ground', async (file) => {
+  const { scene } = await open('thornwood/props', file.slice(0, -4));
+  scene.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(scene);
+  const size = box.getSize(new Vector3());
+  expect(Math.max(size.x, size.y, size.z)).toBeCloseTo(1, 1);
+  if (file === 'hunter-bolt.glb') expect(size.z).toBeCloseTo(1, 1);
+  else expect(box.min.y).toBeCloseTo(0, 1);
 });

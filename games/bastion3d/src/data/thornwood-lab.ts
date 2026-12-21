@@ -47,6 +47,9 @@ export const NET_CAST = {
   rest: 4.6,
 } as const;
 
+/** The web a spider's bite leaves on the ground. Metres and seconds; each new bite keeps it alive. */
+export const WEB_PATCH = { size: 4, open: 0.28, hold: 1.8, fray: 0.9 } as const;
+
 type LabCast = { name: string; rest: number; flight?: number };
 /** The skill each forest actor can show under its own button; `flight` brings the practice target along. */
 const LAB_CASTS: Record<string, LabCast> = {

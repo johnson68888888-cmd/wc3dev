@@ -9,10 +9,10 @@ type F = T.Node<'float'>;
 export type RockPiece = { geo: T.BufferGeometry; mat: T.MeshStandardMaterial };
 /** `glow` colours the seams by heat 0..1; `tinted` glow reads `aTint`; `shade` darkens the stone; `piece` is the
  *  Tripo prop thrown (schist when left out) or a mesh of its own. `dress` replaces the hot seams: it paints the
- *  material from the same 0..1 attribute. */
+ *  material from the same 0..1 attribute; `src` is the piece's own material. */
 type RockLook = { max: number; shade: number; tinted: boolean; piece?: string | RockPiece } & (
   | { glow: (k: F) => T.Node<'vec3'> }
-  | { dress: (mat: T.MeshStandardNodeMaterial, k: F) => void }
+  | { dress: (mat: T.MeshStandardNodeMaterial, k: F, src: T.MeshStandardMaterial) => void }
 );
 
 export class HotRock {
@@ -50,8 +50,7 @@ export class HotRock {
     mat.color.copy(src.color).multiplyScalar(this.look.shade);
     const heat = attribute<'float'>('aHeat', 'float');
     if ('dress' in this.look) {
-      mat.vertexColors = src.vertexColors;
-      this.look.dress(mat, heat);
+      this.look.dress(mat, heat, src);
       return mat;
     }
     const p = positionGeometry.mul(2.1);

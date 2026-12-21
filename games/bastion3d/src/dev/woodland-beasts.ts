@@ -8,6 +8,7 @@ import { EARTH, type Moment, type Rgb, type WoodlandFx, type Work } from './wood
 import { Blow, Breath, Swing, strikeAge, Treads } from './woodland-kit.ts';
 import { splatter } from './woodland-thorns.ts';
 import { anchor, History } from './woodland-track.ts';
+import { WebPatch } from './woodland-web.ts';
 
 const IVORY: Rgb = [0.5, 0.47, 0.4];
 const VENOM: Rgb = [0.1, 0.024, 0.15];
@@ -71,12 +72,27 @@ export class BoarWork implements Work {
   }
 }
 
+/** Solid venom from a bite at `s`: one thick clot slumps wide on the ground, gobs fly off it, land and dry. */
+function clots(fx: WoodlandFx, s: { x: number; y: number; z: number }, age: number, n: number) {
+  const wet = Math.max(0, 1 - age / 2.2);
+  for (let i = 0; i < 9; i++) fx.toss(q.set(s.x, s.y, s.z), i, n, age, 1.5, 0.7, 0.24, wet, fx.props.gob);
+  const spread = 1 - Math.exp(-age * 7);
+  const size = 0.35 + 0.85 * spread;
+  const sunk = Math.max(0, age - 1.5) / 0.9;
+  const y = groundY(s.x, s.z) - size * 0.16 * sunk;
+  fx.props.venom.push(s.x, y, s.z, size, size * (1.9 - 0.9 * spread), size, dice(n, 9) * 6.28, 0, 0, wet);
+}
+
 export class SpiderWork implements Work {
   private readonly fangs: T.Object3D;
   private readonly sac: T.Object3D;
   private readonly spinneret: T.Object3D;
   private readonly drips = new History(12);
   private readonly silk = new History(64);
+  private readonly web = new WebPatch();
+  /** Bites taken: the clots there outlive the clip. */
+  private readonly bites = new History(3);
+  private readonly blow = new Blow();
   private readonly root: T.Object3D;
   private readonly was = new T.Vector3();
   private readonly treads: Treads;
@@ -99,8 +115,16 @@ export class SpiderWork implements Work {
     if (m.jump) {
       this.drips.clear();
       this.silk.clear();
+      this.web.clear();
+      this.bites.clear();
     }
     const age = strikeAge(m);
+    if (this.blow.landed(m) || (m.jump && age >= 0)) {
+      this.web.bite(m.t, age, m.aim);
+      this.bites.add(m.t - age, m.aim);
+    }
+    this.web.draw(fx, m.t, m.target ? 0.5 : 0);
+    this.bites.each(m.t, 2.4, (a, s, n) => clots(fx, s, a, n));
     const swell = 0.5 + 0.5 * Math.sin(m.t * 2.1) ** 2 + (m.phase > 0.2 && age < 0 ? 1.5 : 0);
     fx.spark(this.sac.getWorldPosition(p), 0.5, 0.18 * swell, VENOM);
     this.treads.draw(fx, m);
@@ -167,7 +191,7 @@ export class SpiderWork implements Work {
     if (age < 0 || age > 1.6) return;
     const u = age / 1.6;
     fx.vapour(q.copy(m.aim).setY(m.aim.y + 0.2 * u), 0.4 + 0.8 * u, 7, u, VENOM_MIST);
-    splatter(fx, m.aim, age, 18, 1.7, 0.75, 3, VENOM);
+    splatter(fx, m.aim, age, 12, 1.7, 0.75, 3, VENOM);
     if (age > 0.25) return;
     this.fangs.getWorldPosition(p);
     for (let i = 0; i < 3; i++) {

@@ -1,5 +1,5 @@
 // The Thornwood lab's shared effect pools: one capped instanced draw per layer, refilled every frame by the actors and
-// buildings in view, the forest floor's marks, thrown clods, the stag's thorns and a few borrowed lights.
+// buildings in view, the forest floor's marks, thrown clods, the Tripo pieces and a few borrowed lights.
 import { uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { type CardPool, dice, faceCamera } from '../fx/cards.ts';
@@ -7,7 +7,7 @@ import { HotRock } from '../fx/hot-rock.ts';
 import { groundY } from '../world/heights.ts';
 import { WoodlandGround } from './woodland-ground.ts';
 import { type WoodLayer, WoodlandInk } from './woodland-ink.ts';
-import { bloodied, standInSpire } from './woodland-spire.ts';
+import { bloodied, propPools, type WoodPiece } from './woodland-props.ts';
 
 export type Rgb = readonly [number, number, number];
 /** One frame of an actor: lab clock, its step, whether the clock jumped, and where its attack stands. */
@@ -56,16 +56,8 @@ export class WoodlandFx {
     piece: 'scree',
     dress: (mat, wet) => bloodied(mat, wet, vec3(1.15, 0.8, 0.52)),
   });
-  readonly thorns = new HotRock({
-    max: 110,
-    shade: 1,
-    tinted: false,
-    piece: standInSpire(),
-    dress: (mat, wet) => {
-      mat.flatShading = false;
-      bloodied(mat, wet);
-    },
-  });
+  /** The Tripo pieces, one instanced draw each: thorns, roots, bark, venom, amber. */
+  readonly props: Record<WoodPiece, HotRock> = propPools();
   private readonly pools: Record<WoodLayer, CardPool>;
   private readonly lights: T.PointLight[] = [];
   private lit = 0;
@@ -79,7 +71,8 @@ export class WoodlandFx {
     this.pools = Object.fromEntries(
       (Object.keys(CAPS) as WoodLayer[]).map((k) => [k, ink.pool(k, CAPS[k][0], CAPS[k][1])]),
     ) as Record<WoodLayer, CardPool>;
-    this.group.add(this.ground.mesh, this.clods.mesh, this.thorns.mesh);
+    this.group.add(this.ground.mesh, this.clods.mesh);
+    for (const p of Object.values(this.props)) this.group.add(p.mesh);
     for (const p of Object.values(this.pools)) this.group.add(p.mesh);
     for (let i = 0; i < LIGHTS; i++) {
       const light = new T.PointLight(0xffffff, 0, 6, 1.6);
@@ -106,7 +99,7 @@ export class WoodlandFx {
   end(): void {
     for (const p of Object.values(this.pools)) p.end();
     this.clods.end();
-    this.thorns.end();
+    for (const p of Object.values(this.props)) p.end();
   }
 
   /** Keeps `o` in the effects group, shown only on frames its owner draws it. */
@@ -174,8 +167,18 @@ export class WoodlandFx {
   }
 
   /** A clod or chip thrown from `o` at age `age`: piece `i` of a burst seeded `k`, `reach` metres, `up` metres high.
-   *  It falls, rolls a little and sinks into the ground. `wet` 0..1 is the blood on it. */
-  toss(o: T.Vector3, i: number, k: number, age: number, reach: number, up: number, size: number, wet: number): void {
+   *  It falls, rolls a little and sinks into the ground. `wet` 0..1 is the blood on it, `pool` its material. */
+  toss(
+    o: T.Vector3,
+    i: number,
+    k: number,
+    age: number,
+    reach: number,
+    up: number,
+    size: number,
+    wet: number,
+    pool: HotRock = this.clods,
+  ): void {
     if (age < 0) return;
     const a = dice(i, k) * Math.PI * 2;
     const far = reach * (0.3 + 0.7 * dice(i, k + 1));
@@ -189,18 +192,7 @@ export class WoodlandFx {
     const s = size * (0.25 + 0.75 * dice(i, k + 3) ** 2.5) * Math.max(0, 1 - Math.max(0, age - flight - 1.4) / 1.2);
     const y = Math.max(g - s * 0.2, o.y + lift * 4 * (t / flight) * (1 - t / flight) + (g - o.y) * (t / flight));
     const turn = dice(i, k + 4) * 6 + t * 9;
-    this.clods.push(
-      x,
-      y - Math.max(0, age - flight - 0.8) * s * 0.4,
-      z,
-      s,
-      s * 0.7,
-      s * 0.85,
-      turn,
-      turn * 0.6,
-      0.3,
-      wet,
-    );
+    pool.push(x, y - Math.max(0, age - flight - 0.8) * s * 0.4, z, s, s * 0.7, s * 0.85, turn, turn * 0.6, 0.3, wet);
   }
 }
 

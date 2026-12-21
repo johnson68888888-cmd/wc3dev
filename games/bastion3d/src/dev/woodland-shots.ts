@@ -1,29 +1,30 @@
 // The two Thornwood shooters. Net hunter: the string snaps and a heavy Tripo bolt flies flat and bites into what it
 // hits; only as his skill is it lobbed with the net rolled round it. Priestess: amber gathers from the air into her
-// palm and leaves it as a seed of light that bursts into pollen and leaves. Flight time is the practice target's.
+// palm and leaves it as a lit seed that shatters into shards and pollen, and flowers open where it broke. Flight time
+// is the practice target's.
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { NET_CAST } from '../data/thornwood-lab.ts';
 import { dice } from '../fx/cards.ts';
-import { prop } from '../render/prop.ts';
 import { groundY } from '../world/heights.ts';
 import { flutter, LEAVES } from './woodland-folk.ts';
 import type { Moment, Rgb, WoodlandFx, Work } from './woodland-fx.ts';
 import { Blow, strikeAge, Treads } from './woodland-kit.ts';
 import { NetCast } from './woodland-net.ts';
-import { anchor } from './woodland-track.ts';
+import { boltPiece } from './woodland-props.ts';
+import { anchor, History } from './woodland-track.ts';
 
 /** Seconds a bolt or a seed of light flies; the practice target recoils on the same clock. */
 const SHOT_FLIGHT = 0.29;
 const TRAIL: Rgb = [0.42, 0.42, 0.4];
-const CHIP: Rgb = [0.2, 0.14, 0.09];
 const AMBER: Rgb = [1.35, 0.62, 0.12];
 const POLLEN: Rgb = [1.1, 0.95, 0.3];
 const JOINTS = 6;
+/** Seconds the flowers last where a seed broke. */
+const BED = 3;
 const p = new T.Vector3();
 const q = new T.Vector3();
 const d = new T.Vector3();
-const up = new T.Vector3(0, 1, 0);
 const fall = { x: 0, y: 0, z: 0 };
 
 /** Where a shot from `from` to `to` is after `u` of its flight, on a shallow arc. */
@@ -44,13 +45,8 @@ export class HunterWork implements Work {
 
   constructor(root: T.Object3D) {
     this.muzzle = anchor(root, 'Muzzle');
-    const { geo, mat } = prop('fieldArrow', 1.05);
-    geo.computeBoundingBox();
-    const span = geo.boundingBox?.getSize(new T.Vector3()) ?? up;
-    // lay the shaft's longest axis along +Z, the way it flies
-    if (span.x >= span.y && span.x >= span.z) geo.rotateY(Math.PI / 2);
-    else if (span.y >= span.z) geo.rotateX(Math.PI / 2);
-    this.bolt = new T.Mesh(geo, mat);
+    this.bolt = new T.Mesh(boltPiece.geo, boltPiece.mat);
+    this.bolt.scale.setScalar(1.05);
     this.bolt.castShadow = true;
     this.bolt.visible = false;
     this.treads = new Treads(root, ['L_Foot', 'R_Foot'], 0.2, 0);
@@ -115,14 +111,29 @@ export class HunterWork implements Work {
       for (let i = 0; i < 6; i++) fx.toss(this.end, i, 91, age, 0.7, 0.45, 0.13, 0);
       return;
     }
-    const floor = groundY(this.end.x, this.end.z) + 0.03;
-    for (let i = 0; i < 6; i++) {
-      const a = dice(i, 4) * 6.28;
-      const out = 0.9 * Math.min(age, 0.6) * (0.4 + dice(i, 5));
-      const y = this.end.y + 1.6 * dice(i, 6) * age - 4.9 * age * age;
-      q.set(this.end.x + Math.cos(a) * out, Math.max(floor, y), this.end.z + Math.sin(a) * out);
-      fx.leaf(q, 0.09, i * 2 + 1, Math.min(age, 0.6) * 11 + i, Math.max(0, age - 0.9) / 0.7, CHIP);
-    }
+    for (let i = 0; i < 6; i++) fx.toss(this.end, i, 91, age, 0.9, 0.25, 0.16, 0, fx.props.bark);
+  }
+}
+
+/** What a seed leaves at `s`: amber shards fly off, land and lose their light, and a few flowers push up through the
+ *  ground, open and brown. */
+function bed(fx: WoodlandFx, s: { x: number; y: number; z: number }, age: number, n: number) {
+  if (age < 0) return;
+  const glow = 0.08 + 0.8 * Math.exp(-age * 2.2);
+  for (let i = 0; i < 9; i++) fx.toss(q.set(s.x, s.y, s.z), i, n, age, 1.3, 0.55, 0.3, glow, fx.props.shard);
+  for (let i = 0; i < 5; i++) {
+    const u = (age - 0.12 - 0.09 * i) / 0.42;
+    if (u <= 0) continue;
+    const a = i * 1.31 + dice(i, n) * 0.8;
+    const out = 0.35 + 0.65 * dice(i, n + 1);
+    const x = s.x + Math.cos(a) * out;
+    const z = s.z + Math.sin(a) * out;
+    const old = Math.max(0, age - 1.5) / (BED - 1.5);
+    const open = u < 1 ? 1 - (1 - u) ** 3 + 0.15 * Math.sin(u * Math.PI) : 1;
+    const size = (0.45 + 0.4 * dice(i, n + 2)) * open;
+    const wide = size * (0.35 + 0.65 * open) * (1 - 0.45 * old);
+    const y = groundY(x, z) - size * (0.12 + 0.9 * old ** 3);
+    fx.props.bloom.push(x, y, z, wide, size, wide, a * 2, 0.25 * Math.cos(a) + 0.5 * old, 0.2, 1 - old);
   }
 }
 
@@ -131,6 +142,8 @@ export class PriestessWork implements Work {
   private readonly palm: T.Object3D;
   private readonly from = new T.Vector3();
   private readonly blow = new Blow();
+  /** Where seeds broke: the shards and flowers there outlive the clip. */
+  private readonly beds = new History(3);
   private readonly treads: Treads;
 
   constructor(root: T.Object3D) {
@@ -148,7 +161,12 @@ export class PriestessWork implements Work {
     fx.light(gather > 0 ? q : p, 0xffa63a, 1.6 + 4 * gather + 5 * Math.max(0, 1 - Math.abs(age) * 6), 6);
     this.staff(fx, m, p);
     if (gather > 0) this.gatherIn(fx, m, gather);
-    if (this.blow.landed(m) || (m.jump && age >= 0)) this.palm.getWorldPosition(this.from);
+    if (m.jump) this.beds.clear();
+    if (this.blow.landed(m) || (m.jump && age >= 0)) {
+      this.palm.getWorldPosition(this.from);
+      this.beds.add(m.t - age, m.aim);
+    }
+    this.beds.each(m.t, SHOT_FLIGHT + BED, (a, s, n) => bed(fx, s, a - SHOT_FLIGHT, n));
     if (age >= 0) this.seed(fx, m, age);
   }
 
@@ -176,7 +194,7 @@ export class PriestessWork implements Work {
     fx.spark(p, 0.12 + 0.16 * k, 0.4 + 0.9 * k, AMBER);
   }
 
-  /** The seed of light in flight, then the bloom: pollen rises, a few leaves spill out and drift down. */
+  /** The seed in flight, then the burst: pollen rises, a few leaves spill out and drift down. */
   private seed(fx: WoodlandFx, m: Moment, age: number) {
     if (age < SHOT_FLIGHT) {
       const u = age / SHOT_FLIGHT;
@@ -185,8 +203,9 @@ export class PriestessWork implements Work {
       d.subVectors(p, q);
       const length = d.length();
       if (length > 0.01) fx.streak(q, d.divideScalar(length), length, 0.1, 0.2, AMBER, 4);
-      fx.spark(p, 0.2, 1.1, AMBER);
-      fx.spark(p, 0.08, 2.6, POLLEN);
+      fx.spark(p, 0.34, 0.5, AMBER);
+      const turn = age * 13;
+      fx.props.seed.push(p.x, p.y - 0.2, p.z, 0.44, 0.44, 0.44, turn, 0.5 * Math.sin(turn * 0.6), 0.3, 1.3);
       return;
     }
     const after = age - SHOT_FLIGHT;
@@ -203,7 +222,7 @@ export class PriestessWork implements Work {
       );
       fx.spark(d, 0.025 + 0.03 * dice(i, 9), 1.8 * (1 - u), i % 3 ? POLLEN : AMBER, 1.3);
     }
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 6; i++) {
       fall.x = m.aim.x + dice(i, 8) - 0.5;
       fall.y = m.aim.y + 0.4;
       fall.z = m.aim.z;
