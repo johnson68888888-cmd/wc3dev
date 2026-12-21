@@ -4,6 +4,7 @@ import { uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { type CardPool, dice, faceCamera } from '../fx/cards.ts';
 import { HotRock } from '../fx/hot-rock.ts';
+import { camera } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
 import { WoodlandGround } from './woodland-ground.ts';
 import { type WoodLayer, WoodlandInk } from './woodland-ink.ts';
@@ -19,8 +20,10 @@ export type Moment = {
   phase: number;
   /** Attack clip seconds. */
   duration: number;
-  /** Seconds into the actor's skill cast (thorn tide, net), or -1. */
+  /** Seconds into the actor's skill cast, or -1. */
   cast: number;
+  /** Which of its `labCast` skills that is. */
+  skill: number;
   /** The practice target stands at `aim`. */
   target: boolean;
   /** Where the blow lands, world. */
@@ -33,24 +36,35 @@ export interface Work {
 }
 
 const CAPS: Record<WoodLayer, [number, number]> = {
-  dust: [260, 4],
+  dust: [320, 4],
   miasma: [110, 4],
   vapour: [140, 5],
-  leaf: [220, 5],
-  drop: [300, 5],
+  leaf: [320, 5],
+  drop: [380, 5],
   streak: [80, 6],
   ribbon: [160, 6],
   spark: [560, 6],
 };
 const LIGHTS = 3;
 const fall = new T.Vector3();
+const near = new T.Vector3();
+
+/** Slides a low puff towards the camera until its card no longer cuts into the ground, which would show as a straight
+ *  edge. It keeps its place on the screen. */
+function clear(p: T.Vector3, size: number): T.Vector3 {
+  near.copy(p);
+  const sunk = groundY(p.x, p.z) + 0.45 * size * Math.max(0, camera.matrixWorld.elements[5]) - p.y;
+  if (sunk <= 0) return near;
+  fall.copy(camera.position).sub(p).normalize();
+  return near.addScaledVector(fall, Math.min(size, sunk / Math.max(0.2, fall.y)));
+}
 
 export class WoodlandFx {
   readonly time = uniform(0);
   readonly group = new T.Group();
   readonly ground: WoodlandGround;
   readonly clods = new HotRock({
-    max: 220,
+    max: 300,
     shade: 0.42,
     tinted: false,
     piece: 'scree',
@@ -121,7 +135,9 @@ export class WoodlandFx {
 
   /** A puff of `size` metres at age `u` 0..1, coloured `c`. */
   dust(p: T.Vector3, size: number, seed: number, u: number, c: Rgb = EARTH): void {
-    if (u > 0 && u < 1) this.pools.dust.tint(c[0], c[1], c[2]).face(p.x, p.y, p.z, size, size, seed, u);
+    if (u <= 0 || u >= 1) return;
+    const at = clear(p, size);
+    this.pools.dust.tint(c[0], c[1], c[2]).face(at.x, at.y, at.z, size, size, seed, u);
   }
 
   vapour(p: T.Vector3, size: number, seed: number, u: number, c: Rgb = BREATH): void {
@@ -129,7 +145,9 @@ export class WoodlandFx {
   }
 
   miasma(p: T.Vector3, size: number, seed: number, u: number, glow = 0.35): void {
-    if (u > 0 && u < 1) this.pools.miasma.tint(glow, glow * 0.04, glow * 0.03).face(p.x, p.y, p.z, size, size, seed, u);
+    if (u <= 0 || u >= 1) return;
+    const at = clear(p, size);
+    this.pools.miasma.tint(glow, glow * 0.04, glow * 0.03).face(at.x, at.y, at.z, size, size, seed, u);
   }
 
   /** Light only: `c` scaled by `power`, `long` stretches it upright. */

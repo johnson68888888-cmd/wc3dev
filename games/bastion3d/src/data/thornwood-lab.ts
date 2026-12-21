@@ -9,55 +9,6 @@ export const THORNWOOD_VIEW = {
   frame: [46, 1.2, 0, 0.58],
 } as const;
 
-/** The crowned stag's signature cast, shown only in the lab: thorns tear out of the ground in a strip ahead of him,
- *  near end first, stand, then sink back into bleeding earth. Metres and seconds; the hit is the Attack clip's. */
-export const THORN_TIDE = {
-  name: '荆棘血潮',
-  /** Where the strip starts and ends ahead of his chest, and its half width. */
-  near: 3.2,
-  far: 17,
-  half: 1.9,
-  /** Thicket spots along the strip. */
-  rows: 10,
-  /** Ground starts to split this long before the hit. */
-  warn: 0.75,
-  /** The eruption runs from the near to the far end in this time. */
-  wave: 0.5,
-  /** Each thicket stands this long, then sinks over `sink`. */
-  hold: 1.3,
-  sink: 1.1,
-  /** Height of the antler pair the tide ends in. */
-  crown: 5.2,
-  /** Pause after the clip before the next cast, also the overview's rest between the stag's two casts. */
-  rest: 2.4,
-} as const;
-
-/** The net hunter's skill cast, shown only in the lab: the bolt is lobbed, its net opens on the way down and pins a
- *  circle of ground. Metres and seconds. */
-export const NET_CAST = {
-  name: '捕网',
-  radius: 2.5,
-  /** Top of the lob above the straight line, and seconds in the air. */
-  lift: 1.9,
-  flight: 0.8,
-  /** The net settles, lies there for the slow's three seconds, then frays away. */
-  settle: 0.3,
-  hold: 3,
-  fray: 0.9,
-  rest: 4.6,
-} as const;
-
-/** The web a spider's bite leaves on the ground. Metres and seconds; each new bite keeps it alive. */
-export const WEB_PATCH = { size: 4, open: 0.28, hold: 1.8, fray: 0.9 } as const;
-
-type LabCast = { name: string; rest: number; flight?: number };
-/** The skill each forest actor can show under its own button; `flight` brings the practice target along. */
-const LAB_CASTS: Record<string, LabCast> = {
-  'crown-stag': THORN_TIDE,
-  'net-hunter': NET_CAST,
-};
-export const labCast = (model = ''): LabCast | undefined => LAB_CASTS[model];
-
 const actors: readonly CanyonModel[] = [
   {
     name: '荆冠鹿王',

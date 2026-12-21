@@ -1,7 +1,7 @@
 // The Thornwood's effects in the shared lab: one WoodlandFx for every forest stand, filled once a frame from each
 // actor's attack phase, its skill cast and the camera distance. The stand meshes and clips stay as delivered.
 import * as T from 'three/webgpu';
-import { labCast } from '../data/thornwood-lab.ts';
+import { labCast } from '../data/thornwood-skills.ts';
 import { camera } from '../render/render.ts';
 import { BeetleWork, BoarWork, SpiderWork, YakWork } from './woodland-beasts.ts';
 import { OakWork, PikemanWork } from './woodland-folk.ts';
@@ -43,6 +43,7 @@ export class WoodlandStage {
     phase: -1,
     duration: 1,
     cast: -1,
+    skill: 0,
     target: false,
     aim: new T.Vector3(),
     view: 0,
@@ -58,14 +59,15 @@ export class WoodlandStage {
     m.dt = dt;
   }
 
-  /** An actor this frame: its attack phase (-1 when not attacking), clip length, skill cast age (-1 for none)
-   *  and whether the practice target stands at `contact`. */
-  actor(s: Drawn, contact: Contact, phase: number, duration: number, cast = -1, target = false): void {
+  /** An actor this frame: its attack phase (-1 when not attacking), clip length, the cast age of its skill
+   *  number `skill` (-1 for none) and whether the practice target stands at `contact`. */
+  actor(s: Drawn, contact: Contact, phase: number, duration: number, cast = -1, skill = 0, target = false): void {
     if (!s.work) return;
     const m = this.moment;
     m.phase = phase;
     m.duration = duration;
     m.cast = cast;
+    m.skill = skill;
     m.target = target;
     s.root.localToWorld(m.aim.fromArray(contact));
     m.view = camera.position.distanceTo(s.root.getWorldPosition(at));

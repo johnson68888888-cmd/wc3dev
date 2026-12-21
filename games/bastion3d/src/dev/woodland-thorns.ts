@@ -1,38 +1,46 @@
-// The crowned stag's thorn tide. Warning: something burrows out from under him along the exact strip, heaving the soil,
-// creepers crawl up out of it and thorn tips tremble in blood where each thicket will stand. Impact: the thorns tear
-// out from the near end to the far end and close in a pair of giant antlers. Carry: they stand, bleeding. Aftermath:
-// they wither, topple and sink; blood soaks away into torn soil. No fire and no glow anywhere. Every piece comes from
-// the cast's age and a hash.
+// The crowned stag's thorns, shared by his blow, his two skills and his aura: how one drives up out of the soil, stands
+// bleeding, then dries grey, droops and crumbles from the tip while its flakes fall. Every piece comes from an age and
+// a hash. No fire and no glow anywhere.
 import * as T from 'three/webgpu';
-import { STRIKE_PHASE } from '../data/canyon-lab.ts';
-import { THORN_TIDE as TIDE } from '../data/thornwood-lab.ts';
+import { WITHER } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
 import type { HotRock } from '../fx/hot-rock.ts';
 import { groundY } from '../world/heights.ts';
 import { EARTH, type Moment, type Rgb, type WoodlandFx } from './woodland-fx.ts';
 
 export const GORE: Rgb = [0.17, 0.005, 0.008];
-const LIFE = TIDE.hold + TIDE.sink;
+const ASH: Rgb = [0.1, 0.082, 0.064];
+/** `dead` at which the last flake of a withered thorn is gone from the ground. */
+export const SPENT = 1.75;
 /** How far a tip shows during the warning, share of its height. */
 const TIP = 0.24;
-const p = new T.Vector3();
 const q = new T.Vector3();
 const dir = new T.Vector3();
-const home = new T.Vector3();
-const ahead = new T.Vector3();
-const side = new T.Vector3();
+const sag: [number, number, number] = [0, 0, 0];
 
 /** Overshoot as a thorn drives up: 0 → 1.1 → 1. */
-function heave(u: number): number {
+export function driveUp(u: number): number {
   if (u <= 0) return 0;
   if (u >= 1) return 1;
   return 1 - (1 - u) ** 3 + Math.sin(u * Math.PI) * 0.12;
 }
 
-/** One thorn from `pool`, `size` metres tall, at (x, z), `out` 0..1 of it above ground, leaning `lean` towards `yaw`;
- *  as `dead` runs 0..1 it dries, shrivels, topples and sinks. */
+/** How dry the wood is, 0..1: the blood on it soaks away first. */
+const dryness = (dead: number) => Math.max(0, dead - 0.1) / 0.9;
+/** What the thorn material reads: the blood on the wood above 0, how far it has dried and crumbled below 0. */
+const coat = (wet: number, dead: number) => (dead < 0.1 ? Math.max(0, wet) * (1 - dead * 10) : -dryness(dead));
+
+/** The next piece stands stiff: it dries and crumbles, but its tip does not droop. */
+function stiff(pool: HotRock) {
+  sag.fill(0);
+  pool.tint(sag);
+}
+
+/** One thorn, `size` metres tall, at (x, z), `out` 0..1 of it above ground, leaning `lean` towards `yaw`. As `dead`
+ *  runs 0..1 (over `WITHER` seconds) it dries, droops and crumbles from the tip; its flakes lie until `SPENT`. */
 export function thorn(
-  pool: HotRock,
+  fx: WoodlandFx,
+  piece: 'spire' | 'arch',
   x: number,
   z: number,
   size: number,
@@ -42,10 +50,114 @@ export function thorn(
   dead: number,
   wet: number,
 ): void {
-  if (out <= 0.02 || dead >= 1) return;
-  const thin = size * (1 - 0.45 * dead);
-  const y = groundY(x, z) - size * (1.08 - out + 0.9 * dead ** 3);
-  pool.push(x, y, z, thin, size * (1 - 0.15 * dead), thin, yaw, lean + 0.55 * dead * dead, 0, wet * (1 - dead));
+  if (out <= 0.02 || dead >= SPENT) return;
+  const floor = groundY(x, z);
+  if (dead > 0.3) flakes(fx, x, floor, z, size, yaw, dead);
+  if (dead >= 1) return;
+  const dry = dryness(dead);
+  const u = Math.min(1, dry / 0.7);
+  const droop = size * u * u * (3 - 2 * u);
+  sag[0] = Math.sin(yaw) * droop * 0.36;
+  sag[1] = -droop * 0.3;
+  sag[2] = Math.cos(yaw) * droop * 0.36;
+  const pool = fx.props[piece];
+  pool.tint(sag);
+  pool.push(x, floor - size * (1.08 - out + 0.12 * dry ** 3), z, size, size, size, yaw, lean, 0, coat(wet, dead));
+}
+
+/** What crumbles off a dying thorn: grey splinters from its tip downward, and a breath of dust as the stump goes. */
+function flakes(fx: WoodlandFx, x: number, floor: number, z: number, size: number, yaw: number, dead: number) {
+  const seed = Math.round(x * 31 + z * 57);
+  const n = size < 0.8 ? 1 : 3;
+  for (let i = 0; i < n; i++) {
+    const s = (i + dice(seed, i + 3)) / n;
+    const age = (dead - 0.42 - 0.42 * s) * WITHER;
+    if (age <= 0) continue;
+    const high = size * 0.85 * (1 - s);
+    const fall = 0.3 + 0.32 * Math.sqrt(high);
+    const u = Math.min(1, age / fall);
+    const a = dice(seed, i + 9) * 6.283;
+    const away = 0.12 * size * (1 - s) + 0.35 * u;
+    q.set(
+      x + Math.sin(yaw) * away + Math.cos(a) * 0.2 * u,
+      floor + 0.03 + high * (1 - u * u),
+      z + Math.cos(yaw) * away,
+    );
+    const long = Math.min(0.34, 0.1 + 0.09 * size * dice(seed, i + 12));
+    fx.leaf(q, long, 2 * i + 1.5, a + Math.min(age, fall) * 7, Math.max(0, age - fall - 0.25) / 0.6, ASH);
+  }
+  const u = ((dead - 0.6) * WITHER) / 0.9;
+  if (size > 0.8) fx.dust(q.set(x, floor + 0.15 + 0.3 * u, z), size * (0.25 + 0.3 * u), seed, u, EARTH);
+}
+
+/** A creeper `size` metres across lying on the soil at (x, z); `u` 0..1 is how far it has crawled out. */
+export function creeper(
+  fx: WoodlandFx,
+  x: number,
+  z: number,
+  size: number,
+  u: number,
+  yaw: number,
+  dead: number,
+  wet: number,
+): void {
+  if (u <= 0.02 || dead >= 1) return;
+  const s = size * (0.45 + 0.55 * u);
+  stiff(fx.props.creeper);
+  fx.props.creeper.push(x, groundY(x, z) - s * (0.3 * (1 - u) + 0.04), z, s, s, s, yaw, 0, 0, coat(wet, dead));
+}
+
+/** The great antler pair, `size` metres high; `wide` spreads it before it locks. */
+export function antlerCrown(
+  fx: WoodlandFx,
+  at: T.Vector3,
+  size: number,
+  wide: number,
+  out: number,
+  yaw: number,
+  dead: number,
+  wet: number,
+): void {
+  if (dead >= 1) return;
+  const y = at.y - size * (1.05 - out + 0.1 * dead ** 3);
+  stiff(fx.props.crown);
+  fx.props.crown.push(at.x, y, at.z, wide, size, size, yaw, 0.08 + 0.1 * dead * dead, 0, coat(wet, dead));
+}
+
+/** A clump of two to four thorns round (x, z): `since` seconds after the warning reached it and `age` after it broke
+ *  out, both below 0 until then. It stands `hold` seconds; `tall` scales it. */
+export type Clump = {
+  k: number;
+  x: number;
+  z: number;
+  spread: number;
+  yaw: number;
+  since: number;
+  age: number;
+  hold: number;
+  tall: number;
+};
+
+/** Sizes on a power law, raked towards the clump's yaw; the first thorn is a hooked arch that claws that way. Their
+ *  tips already tremble in the soil during the warning. */
+export function thicket(fx: WoodlandFx, m: Moment, c: Readonly<Clump>): void {
+  if (c.age > c.hold + 0.4 + SPENT * WITHER) return;
+  const count = 2 + Math.floor(dice(c.k, 21) * 3);
+  for (let i = 0; i < count; i++) {
+    const k = c.k * 17 + i;
+    const late = 0.05 * i;
+    const peek = TIP * Math.min(1, Math.max(0, c.since - late) / 0.18) * (0.75 + 0.25 * Math.sin(m.t * 38 + k));
+    const out = c.age > late ? Math.max(peek, driveUp((c.age - late) / 0.2)) : peek;
+    const hook = i === 0;
+    const size = c.tall * (hook ? 2.2 + 1.3 * dice(k, 1) : 1.5 + 2.6 * dice(k, 1) ** 2);
+    const a = dice(k, 2) * 6.283;
+    const r = c.spread * Math.sqrt(dice(k, 3));
+    const dead = Math.max(0, c.age - c.hold - 0.4 * dice(k, 6)) / WITHER;
+    const turn = c.yaw + (dice(k, 4) - 0.5) * (hook ? 1.3 : 2.4);
+    const lean = hook ? 0.1 * dice(k, 5) : 0.12 + 0.42 * dice(k, 5);
+    const piece = hook ? 'arch' : 'spire';
+    thorn(fx, piece, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, size, out, turn, lean, dead, 1.1 - c.age * 0.35);
+  }
 }
 
 /** Blood thrown from `at` on arcs: `n` beads up to `reach` metres out and `up` metres high, falling to the ground. */
@@ -70,148 +182,5 @@ export function splatter(
     dir.set(Math.cos(a) * out, rise - 19.6 * age, Math.sin(a) * out);
     const speed = dir.length();
     fx.fling(q, dir.divideScalar(speed), 0.03 + 0.06 * dice(i, k + 3) ** 2, 1.2 + speed * 0.4, tint);
-  }
-}
-
-export class ThornTide {
-  private stamped = -1;
-  private cast = -1;
-
-  reset(): void {
-    this.stamped = -1;
-    this.cast = -1;
-  }
-
-  draw(fx: WoodlandFx, m: Moment, root: T.Object3D, chest: T.Object3D): void {
-    const age = m.cast - STRIKE_PHASE * m.duration;
-    chest.getWorldPosition(home);
-    const yaw = root.rotation.y;
-    ahead.set(Math.sin(yaw), 0, Math.cos(yaw));
-    side.set(ahead.z, 0, -ahead.x);
-    if (m.cast < this.cast) this.stamped = -1;
-    this.cast = m.cast;
-    if (m.jump) this.stamped = age >= 0 ? TIDE.rows : -1;
-    for (let row = 0; row < TIDE.rows; row++) {
-      this.burrow(fx, m, row, age);
-      this.row(fx, m, row, age, yaw);
-    }
-    this.crown(fx, age, yaw);
-  }
-
-  /** Spot `row` of the strip: its distance ahead, a sideways wander and when the wave reaches it. */
-  private spot(row: number, out: T.Vector3): number {
-    const f = (row + 0.5) / TIDE.rows;
-    const off = (dice(row, 11) - 0.5) * TIDE.half * 0.9;
-    this.place(TIDE.near + (TIDE.far - TIDE.near) * f, off, out);
-    return f * TIDE.wave;
-  }
-
-  private place(far: number, off: number, out: T.Vector3) {
-    out.copy(home).addScaledVector(ahead, far).addScaledVector(side, off);
-    out.y = groundY(out.x, out.z);
-  }
-
-  /** Seconds since the burrowing head passed `row`; it runs the strip in the first two thirds of the warning. */
-  private passed(row: number, age: number): number {
-    return age + TIDE.warn - ((row + 0.5) / TIDE.rows) * TIDE.warn * 0.66;
-  }
-
-  /** The head shoves the soil up as it passes, and blood wells up behind it across the whole width. */
-  private burrow(fx: WoodlandFx, m: Moment, row: number, age: number) {
-    const since = this.passed(row, age);
-    if (since < 0 || since > 1.6) return;
-    this.spot(row, p);
-    if (age < 0) {
-      this.place(TIDE.near + ((TIDE.far - TIDE.near) * (row + 0.5)) / TIDE.rows, 0, q);
-      fx.ground.strike(q.x, q.z, TIDE.half, 0.72, Math.min(1, m.dt * 6));
-    }
-    for (let i = 0; i < 4; i++) fx.toss(p, i, row * 13 + 700, since, 1.1, 0.7, 0.3, 0);
-    const u = since / 0.9;
-    for (let i = 0; i < 2; i++) {
-      q.set(p.x + (dice(row, i + 4) - 0.5) * 2.2, p.y + 0.15 + 0.5 * u, p.z + (dice(row, i + 6) - 0.5) * 2.2);
-      fx.dust(q, 0.7 + 0.9 * u, row * 2 + i + 50, u, EARTH);
-    }
-  }
-
-  private row(fx: WoodlandFx, m: Moment, row: number, cast: number, yaw: number) {
-    const age = cast - this.spot(row, p);
-    if (age >= 0 && row >= this.stamped && !m.jump) {
-      fx.ground.strike(p.x, p.z, TIDE.half * 0.9, 1);
-      this.stamped = row + 1;
-    }
-    this.creep(fx, row, age, yaw);
-    this.thicket(fx, m, row, age, yaw);
-    splatter(fx, p, age, 9, 1.9, 2.2, row * 9 + 40, GORE);
-    if (age <= 0) return;
-    for (let i = 0; i < 4; i++) fx.toss(p, i, row * 31 + 9, age, 1.6, 1.4, 0.36, 0.22);
-    const u = age / 1.1;
-    for (let i = 0; i < 3; i++) {
-      const a = i * 2.1 + dice(row, i + 60);
-      const out = 0.5 + 1.3 * Math.sqrt(u);
-      q.set(p.x + Math.cos(a) * out, p.y + 0.25 + 0.7 * u, p.z + Math.sin(a) * out);
-      fx.dust(q, 0.9 + 1.4 * u, row * 4 + i + 90, u, EARTH);
-    }
-  }
-
-  /** Creepers crawl out of the loosened soil behind the burrowing head and lie across the strip; they go down last. */
-  private creep(fx: WoodlandFx, row: number, age: number, yaw: number) {
-    const u = heave((this.passed(row, age + ((row + 0.5) / TIDE.rows) * TIDE.wave) - 0.1) / 0.45);
-    const dead = Math.max(0, age - TIDE.hold - 0.2) / (TIDE.sink - 0.2);
-    if (u <= 0.02 || dead >= 1) return;
-    for (const s of [-1, 1]) {
-      const k = row * 5 + s;
-      const size = (1.5 + 1.3 * dice(k, 71)) * (0.45 + 0.55 * u);
-      const off = s * TIDE.half * (0.35 + 0.4 * dice(k, 72));
-      const x = p.x + side.x * off;
-      const z = p.z + side.z * off;
-      const y = groundY(x, z) - size * (0.3 * (1 - u) + 0.04 + 0.3 * dead * dead);
-      fx.props.creeper.push(x, y, z, size, size, size, yaw + dice(k, 73) * 6.28, 0, 0, (1 - dead) * (1 - 0.4 * u));
-    }
-  }
-
-  /** Two to four thorns per spot, sizes on a power law, raked forward the way the tide runs; the first is a hooked
-   *  arch that claws ahead. Their tips already tremble in the soil during the warning. */
-  private thicket(fx: WoodlandFx, m: Moment, row: number, age: number, yaw: number) {
-    if (age > LIFE) return;
-    const since = this.passed(row, age + ((row + 0.5) / TIDE.rows) * TIDE.wave);
-    const count = 2 + Math.floor(dice(row, 21) * 3);
-    for (let i = 0; i < count; i++) {
-      const k = row * 17 + i;
-      const late = 0.05 * i;
-      const peek = TIP * Math.min(1, Math.max(0, since - late) / 0.18) * (0.75 + 0.25 * Math.sin(m.t * 38 + k));
-      const out = age > late ? Math.max(peek, heave((age - late) / 0.2)) : peek;
-      const hook = i === 0;
-      const size = hook ? 2.2 + 1.3 * dice(k, 1) : 1.5 + 2.6 * dice(k, 1) ** 2;
-      const a = dice(k, 2) * 6.283;
-      const r = TIDE.half * 0.62 * Math.sqrt(dice(k, 3));
-      const dead = Math.max(0, age - TIDE.hold - 0.3 * dice(k, 6)) / (TIDE.sink - 0.3);
-      const turn = yaw + (dice(k, 4) - 0.5) * (hook ? 1.3 : 2.4);
-      const lean = hook ? 0.1 * dice(k, 5) : 0.12 + 0.42 * dice(k, 5);
-      const pool = hook ? fx.props.arch : fx.props.spire;
-      thorn(pool, p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, size, out, turn, lean, dead, 1.1 - age * 0.35);
-    }
-  }
-
-  /** The tide ends in his own mark: two great antlers of thorn that snap together over the far end of the strip. */
-  private crown(fx: WoodlandFx, cast: number, yaw: number) {
-    const age = cast - TIDE.wave - 0.04;
-    if (age <= 0 || age > LIFE) return;
-    this.place(TIDE.far - 0.9, 0, p);
-    const out = heave(age / 0.26);
-    const dead = Math.max(0, age - TIDE.hold) / TIDE.sink;
-    const size = TIDE.crown;
-    // they come up spread wide and pull in as they lock
-    const wide = size * (1.35 - 0.35 * Math.min(1, age / 0.34)) * (1 - 0.2 * dead);
-    const y = p.y - size * (1 - out + 0.05 + 0.95 * dead ** 3);
-    fx.props.crown.push(p.x, y, p.z, wide, size, size, yaw, 0.08 + 0.3 * dead * dead, 0, 1.1 - age * 0.3);
-    splatter(fx, p, age, 26, 3.2, 4.2, 777, GORE);
-    for (let i = 0; i < 9; i++) fx.toss(p, i, 811, age, 2.6, 2.2, 0.5, 0.25);
-    const u = age / 1.3;
-    for (let i = 0; i < 7; i++) {
-      const a = i * 0.9 + dice(i, 61);
-      const r = 0.8 + 2.2 * Math.sqrt(u);
-      q.set(p.x + Math.cos(a) * r, p.y + 0.3 + u, p.z + Math.sin(a) * r);
-      fx.dust(q, 1.2 + 1.9 * u, i + 190, u, EARTH);
-    }
   }
 }

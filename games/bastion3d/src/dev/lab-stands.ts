@@ -8,7 +8,7 @@ import type { CanyonModel } from '../data/canyon-lab.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 import { SiteLabel } from '../scenario/site-label.ts';
 import { groundY } from '../world/heights.ts';
-import type { Motion } from './canyon-stage.ts';
+import { type Motion, skillOf } from './lab-motions.ts';
 import { originalFile, woodlandFile, woodlandShadow } from './woodland-files.ts';
 import type { Work } from './woodland-fx.ts';
 import { WoodlandLights } from './woodland-lights.ts';
@@ -88,7 +88,7 @@ export function swapStand(s: Stand, original: boolean): void {
 export function pose(stand: Stand, motion: Motion): void {
   const { item, mixer, clips, root } = stand;
   if (!('actor' in item)) return;
-  const name = motion === 'Spar' || motion === 'Cast' ? 'Attack' : motion === 'Aura' ? 'Idle' : motion;
+  const name = motion === 'Spar' || skillOf(motion) >= 0 ? 'Attack' : motion === 'Aura' ? 'Idle' : motion;
   const clip = clips.find((c) => c.name === name);
   if (!clip) throw Error(`${item.name}: missing ${name}`);
   mixer.stopAllAction();

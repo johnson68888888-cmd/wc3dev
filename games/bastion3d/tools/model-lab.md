@@ -47,7 +47,8 @@
 - 特效在 `src/dev/woodland-*.ts`，只在测试地图加载，不改正式数值。所有特效共用一套着色器层（尘土、呼吸、腐雾、火花、拖尾、落叶、液滴），
   每层一个有上限的实例池。荆棘、根须、毒液团、琥珀、花和弩箭是 `src/dev/thornwood/props/` 里的 Tripo 模型，材质和每种的数量上限在
   `woodland-props.ts` 的 `PIECES`，捕网和蛛网是同目录的两张贴图。挂点按名字绑在骨骼上，脚步落地按骨骼高度判定，地面痕迹记在世界格子里慢慢褪去，角色走开也留在原地。
-  用 `#荆冠鹿王` 后点「荆棘血潮」、`#捕网猎手` 后点「捕网」看专属技能，时间和范围在 `THORN_TIDE`、`NET_CAST`，蛛网的在 `WEB_PATCH`；全景里鹿王交替普通攻击和荆棘血潮，猎手只射弩箭。
+  用 `#荆冠鹿王` 后点「荆棘血潮」或「万棘绽放」、`#捕网猎手` 后点「捕网」看专属技能，「荆棘光环」一直开着，走动时能看到身后的荆棘枯萎。
+  时间和范围在 `src/data/thornwood-skills.ts`；全景里鹿王轮流用普通攻击和两个技能，猎手只射弩箭。
   按「昼夜」看窗灯和夜里变暗的烟尘。
 - 本批仅供测试地图使用。按上节配置编码工具，从游戏目录运行 `node tools/pack-canyon.mjs <thornwood-v2目录> --thornwood`，
   更新 `src/dev/thornwood/` 下的成品和来源清单。随后运行 `node tools/characters/canyon-indices.mjs --thornwood` 重建阴影索引。

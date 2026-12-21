@@ -2,17 +2,23 @@
 // his chest, the antlers drip, dark fog rolls off his back, and black thorns answer every blow of his crown.
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
+import { WITHER } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
 import { groundY } from '../world/heights.ts';
+import { ThornBloom } from './woodland-bloom.ts';
+import { BriarAura } from './woodland-briar.ts';
 import { EARTH, type Moment, type Rgb, type WoodlandFx, type Work } from './woodland-fx.ts';
 import { heartbeat } from './woodland-lights.ts';
-import { GORE, splatter, ThornTide, thorn } from './woodland-thorns.ts';
+import { GORE, SPENT, splatter, thorn } from './woodland-thorns.ts';
+import { ThornTide } from './woodland-tide.ts';
 import { anchor, Feet, History } from './woodland-track.ts';
 
 const BLOOD: Rgb = [0.9, 0.012, 0.035];
 const ROT_BREATH: Rgb = [0.25, 0.2, 0.2];
 const p = new T.Vector3();
 const q = new T.Vector3();
+/** Seconds the thorns of a blow stand; with their withering they outlast the clip. */
+const STAND = 0.8;
 const DOWN = new T.Vector3(0, -1, 0);
 
 export class StagWork implements Work {
@@ -27,7 +33,11 @@ export class StagWork implements Work {
   private readonly fog = new History(40);
   private readonly steps = new History(16);
   private readonly drips = new History(24);
+  /** Where the crown struck the ground: what it left there outlives the clip. */
+  private readonly blows = new History(4);
   private readonly tide = new ThornTide();
+  private readonly bloom = new ThornBloom();
+  private readonly briar = new BriarAura();
   private age = -1;
 
   constructor(root: T.Object3D) {
@@ -46,7 +56,7 @@ export class StagWork implements Work {
   }
 
   draw(fx: WoodlandFx, m: Moment): void {
-    if (m.jump) for (const h of [this.breath, this.fog, this.steps, this.drips]) h.clear();
+    if (m.jump) for (const h of [this.breath, this.fog, this.steps, this.drips, this.blows]) h.clear();
     const beat = heartbeat(m.t, Math.max(0, m.phase));
     this.pulse(fx, m, beat);
     this.exhale(fx, m);
@@ -54,9 +64,12 @@ export class StagWork implements Work {
     this.antlers(fx, m, beat);
     this.feet.step(m.jump, (at, foot) => this.stomp(fx, at, foot, m));
     this.steps.each(m.t, 1.6, (age, s, n) => this.dust(fx, age, s, n));
-    this.strike(fx, m);
-    if (m.cast >= 0) this.tide.draw(fx, m, this.root, this.heart);
+    this.briar.draw(fx, m, this.root);
+    const skill = m.cast >= 0 ? m.skill : -1;
+    this.strike(fx, m, skill === 1);
+    if (skill === 0) this.tide.draw(fx, m, this.root, this.heart);
     else this.tide.reset();
+    if (skill === 1) this.bloom.draw(fx, m, this.root);
   }
 
   /** The heart lights his chest and the ground under him; the blow flares it. */
@@ -147,18 +160,29 @@ export class StagWork implements Work {
   }
 
   /** Windup draws blood up through the soil where the crown will land; the blow is answered by a fan of black thorns
-   *  that drive up round it, throw earth and gore, then wither back. */
-  private strike(fx: WoodlandFx, m: Moment) {
+   *  that drive up round it, throw earth and gore, then wither. In the circle skill (`mute`) the ground answers
+   *  all round him instead. */
+  private strike(fx: WoodlandFx, m: Moment, mute: boolean) {
     const before = this.age;
     this.age = m.phase >= 0 ? (m.phase - STRIKE_PHASE) * m.duration : -9;
     const age = this.age;
     const r = 0.3 * this.size;
     p.copy(m.aim);
     p.y = groundY(p.x, p.z);
-    if (age > -0.5 && age < 0) fx.ground.strike(p.x, p.z, r * (1 + age), 0.7, 0.08);
-    if (before < 0 && age >= 0 && !m.jump) fx.ground.strike(p.x, p.z, r, 1);
-    if (age < 0 || age > 3) return;
-    this.fan(fx, age, r);
+    if (!mute && age > -0.5 && age < 0) fx.ground.strike(p.x, p.z, r * (1 + age), 0.7, 0.08);
+    if (!mute && age >= 0 && (before < 0 || m.jump)) {
+      fx.ground.strike(p.x, p.z, r, 1);
+      this.blows.add(m.t - age, p);
+    }
+    this.blows.each(m.t, STAND + 0.4 + SPENT * WITHER, (a, b, n) => {
+      p.set(b.x, b.y, b.z);
+      this.answer(fx, a, r, n % 1000);
+    });
+  }
+
+  /** What blow number `n` at `p` tore out of the ground, `age` seconds ago. */
+  private answer(fx: WoodlandFx, age: number, r: number, n: number) {
+    this.fan(fx, age, r, n);
     splatter(fx, p, age, 24, r * 1.3, r * 1.3, 5, GORE);
     for (let i = 0; i < 18; i++) fx.toss(p, i, 77, age, r * 1.6, r * 0.9, 0.12 * this.size, 0.22);
     for (let i = 0; i < 12; i++) {
@@ -167,22 +191,22 @@ export class StagWork implements Work {
       const out = r * (0.6 + 1.5 * Math.sqrt(u));
       q.set(p.x + Math.cos(a) * out, p.y + 0.4 + u * 1.2, p.z + Math.sin(a) * out);
       fx.dust(q, r * (0.6 + u), i + 300, u, EARTH);
-      if (i % 3 === 0) fx.miasma(q, r * (0.8 + u), i + 400, u, 0.18);
     }
   }
 
   /** Nine thorns round the blow at `p`, `r` metres out; every third is a hook that claws outward. */
-  private fan(fx: WoodlandFx, age: number, r: number) {
-    for (let i = 0; i < 9; i++) {
-      const a = i * 0.7 + dice(i, 81) * 0.5;
+  private fan(fx: WoodlandFx, age: number, r: number, n: number) {
+    for (let j = 0; j < 9; j++) {
+      const i = j + n * 9;
+      const a = j * 0.7 + dice(i, 81) * 0.5 + n;
       const late = 0.02 + 0.09 * dice(i, 82);
       const out = age > late ? Math.min(1, ((age - late) / 0.12) ** 0.5) : 0;
       const size = r * (0.5 + 0.6 * dice(i, 83));
       const at = r * (0.35 + 0.55 * dice(i, 84));
-      const dead = Math.max(0, age - 0.75 - 0.25 * dice(i, 85)) / 0.8;
-      const lean = i % 3 === 0 ? 0 : 0.25 + 0.45 * dice(i, 86);
-      const pool = i % 3 === 0 ? fx.props.arch : fx.props.spire;
-      thorn(pool, p.x + Math.sin(a) * at, p.z + Math.cos(a) * at, size, out, a, lean, dead, 1.1 - age * 0.6);
+      const dead = Math.max(0, age - STAND - 0.4 * dice(i, 85)) / WITHER;
+      const lean = j % 3 === 0 ? 0 : 0.25 + 0.45 * dice(i, 86);
+      const piece = j % 3 === 0 ? 'arch' : 'spire';
+      thorn(fx, piece, p.x + Math.sin(a) * at, p.z + Math.cos(a) * at, size, out, a, lean, dead, 1.1 - age * 0.6);
     }
   }
 }

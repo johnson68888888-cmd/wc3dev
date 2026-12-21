@@ -7,7 +7,7 @@ import { prop } from '../render/prop.ts';
 
 type F = T.Node<'float'>;
 export type RockPiece = { geo: T.BufferGeometry; mat: T.MeshStandardMaterial };
-/** `glow` colours the seams by heat 0..1; `tinted` glow reads `aTint`; `shade` darkens the stone; `piece` is the
+/** `glow` colours the seams by heat 0..1; a `tinted` look reads `aTint`; `shade` darkens the stone; `piece` is the
  *  Tripo prop thrown (schist when left out) or a mesh of its own. `dress` replaces the hot seams: it paints the
  *  material from the same 0..1 attribute; `src` is the piece's own material. */
 type RockLook = { max: number; shade: number; tinted: boolean; piece?: string | RockPiece } & (
@@ -70,7 +70,7 @@ export class HotRock {
     return mat;
   }
 
-  /** Glow colour of the pieces pushed next, for a `tinted` look. */
+  /** `aTint` of the pieces pushed next, for a `tinted` look. */
   tint([r, g, b]: readonly [number, number, number]): void {
     this.hue.setRGB(r, g, b);
   }

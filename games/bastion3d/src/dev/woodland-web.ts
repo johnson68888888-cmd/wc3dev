@@ -3,7 +3,7 @@
 import { fbm, sstep } from '@wc3dev/render';
 import { mix, positionGeometry, smoothstep, texture, transformNormalToView, uniform, uv, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { WEB_PATCH as WEB } from '../data/thornwood-lab.ts';
+import { WEB_PATCH as WEB } from '../data/thornwood-skills.ts';
 import { groundY } from '../world/heights.ts';
 import type { WoodlandFx } from './woodland-fx.ts';
 import { webSheet } from './woodland-props.ts';

@@ -12,6 +12,8 @@ const ageOf = () => attribute<'vec2'>('aSeed').y;
 const tintOf = () => attribute<'vec3'>('aTint');
 /** Matter (not light) goes dim at night; the moon keeps a little of it. */
 const dusk = () => mix(float(1), float(0.32), GU.uNight);
+/** Fades a puff out before the edge of its card, or its noise would show the square. */
+const rim = (p: T.Node<'vec2'>) => sstep(1, 0.78, p.length());
 
 /** Thrown soil and hoof dust: a lumpy puff lit from above, grain colour in aTint. */
 function dust(time: F) {
@@ -22,6 +24,7 @@ function dust(time: F) {
   const body = smoothstep(0.08, 0.7, p.length().oneMinus().add(n.mul(0.65)).add(lump.mul(0.15)).sub(u.mul(0.3)));
   const lit = p.y.mul(0.35).add(lump.mul(0.25)).add(0.8).max(0.3);
   const a = body
+    .mul(rim(p))
     .mul(smoothstep(0, 0.06, u))
     .mul(sstep(1, 0.35, u))
     .mul(0.55);
@@ -37,6 +40,7 @@ function vapour(time: F) {
   const wisp = sstep(0.75, 0.05, curl.abs()).mul(0.75).add(0.25);
   const body = smoothstep(0.1, 0.95, p.length().oneMinus().add(n.mul(0.55))).mul(wisp);
   const a = body
+    .mul(rim(p))
     .mul(smoothstep(0, 0.12, u))
     .mul(sstep(1, 0.1, u))
     .mul(0.26);
@@ -57,6 +61,7 @@ function miasma(time: F) {
   // dark by day; at night the moon catches it, or it would vanish into the ground
   const smoke = mix(vec3(0.055, 0.03, 0.032), vec3(0.05, 0.036, 0.046), GU.uNight);
   const a = body
+    .mul(rim(p))
     .mul(smoothstep(0, 0.15, u))
     .mul(sstep(1, 0.3, u))
     .mul(0.5);

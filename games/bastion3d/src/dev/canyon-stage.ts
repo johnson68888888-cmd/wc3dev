@@ -6,16 +6,16 @@ import { CALDERA, isSpell, type Spell } from '../data/caldera.ts';
 import { LAP } from '../data/canyon-drill.ts';
 import { CANYON_MODELS, CANYON_VIEW, STRIKE_PHASE } from '../data/canyon-lab.ts';
 import type { Exhibit } from '../data/model-lab.ts';
-import { labCast, THORNWOOD_MODELS, THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
+import { THORNWOOD_MODELS, THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
+import { labCast } from '../data/thornwood-skills.ts';
 import { camera, scene } from '../render/render.ts';
 import { siteInk } from '../scenario/site-ink.ts';
 import { CalderaDrill } from './caldera-drill.ts';
 import { CalderaGuests } from './caldera-guests.ts';
 import { Practice } from './canyon-hit.ts';
+import { type Motion, skillOf } from './lab-motions.ts';
 import { mount, pose, type Stand, swapStand, walk } from './lab-stands.ts';
 import { castClock, castLap, WoodlandStage } from './woodland-stage.ts';
-
-export type Motion = 'Idle' | 'Walk' | 'Attack' | 'Spar' | 'Aura' | 'Cast' | Spell;
 
 const routine = ['Fissure', 'Barrage', 'Eruption', 'Idle', 'Attack'] as const;
 export class CanyonStage {
@@ -77,8 +77,9 @@ export class CanyonStage {
     if (this.rate === 0) this.rate = 1;
     const actor = this.current && 'actor' in this.current.item ? this.current.item.actor : undefined;
     const model = this.current?.item.model;
-    const own = model === CALDERA ? this.motion !== 'Cast' : this.motion === 'Cast' && !!labCast(model);
-    const special = isSpell(this.motion) || this.motion === 'Aura' || this.motion === 'Cast';
+    const skill = skillOf(this.motion);
+    const own = model === CALDERA ? skill < 0 : !!labCast(model, skill);
+    const special = isSpell(this.motion) || this.motion === 'Aura' || skill >= 0;
     const base = !own && special ? 'Attack' : this.motion;
     this.play(!actor ? 'Idle' : actor.pacific && base !== 'Idle' ? 'Walk' : base);
   }
@@ -137,7 +138,7 @@ export class CanyonStage {
         pose(visitor, mobile ? 'Walk' : 'Idle');
       });
     if (s.item.model === CALDERA) this.cue(s.root, motion);
-    const flight = motion === 'Cast' ? labCast(s.item.model)?.flight : undefined;
+    const flight = labCast(s.item.model, skillOf(motion))?.flight;
     if (motion === 'Spar' || motion === 'Attack' || flight) {
       this.practice.attach(s.root, s.item.actor, motion !== 'Attack', s.forest, flight);
       this.practice.update(0, 1);
@@ -150,7 +151,7 @@ export class CanyonStage {
     const s = this.current;
     if (!s?.action) return 0;
     const { duration } = s.action.getClip();
-    if (this.motion !== 'Cast') return s.action.time / duration;
+    if (skillOf(this.motion) < 0) return s.action.time / duration;
     return (this.elapsed / castLap(s.item.model, duration)) % 1;
   }
 
@@ -159,7 +160,7 @@ export class CanyonStage {
     if (!s?.action || !('actor' in s.item)) return;
     const duration = s.action.getClip().duration;
     const t = Math.min(fraction, 0.99999);
-    const casting = this.motion === 'Cast';
+    const casting = skillOf(this.motion) >= 0;
     this.elapsed = t * (this.motion === 'Aura' ? LAP.seconds : casting ? castLap(s.item.model, duration) : duration);
     if (this.motion === 'Walk') this.distance = t * s.item.scale * s.item.actor.stride;
     if (s.item.actor.shot && this.elapsed >= STRIKE_PHASE * duration) {
@@ -187,6 +188,7 @@ export class CanyonStage {
     if (!s || !('actor' in s.item)) return;
     if (this.motion === 'Aura') return s.root.localToWorld(look.set(0, 0, 0.115));
     if (isSpell(this.motion)) return s.root.localToWorld(look.set(0, 0, 0.52));
+    if (this.motion === 'Cast2') return s.root.localToWorld(look.set(0, 0, 0.08));
     if (this.motion === 'Cast') return s.root.localToWorld(look.set(0, 0, s.item.actor.contact[2] * 0.63));
     const offset = this.motion === 'Spar' ? s.item.actor.contact[2] * 0.52 : 0.13;
     return s.root.localToWorld(look.set(0, 0, offset));
@@ -205,13 +207,13 @@ export class CanyonStage {
     if (!s.action || !('actor' in s.item)) return;
     let duration = s.action.getClip().duration;
     if (s.item.model === 'crown-stag') {
-      // the overview alternates his plain blow and the thorn tide
-      const lap = Math.floor(this.time / castLap(s.item.model, duration));
+      // the overview takes his plain blow and his two skills in turn
+      const turn = Math.floor(this.time / castLap(s.item.model, duration)) % 3;
       const cast = castClock(s.mixer, s.item.model, duration, this.time);
       const phase = cast < duration ? cast / duration : -1;
       s.effects?.update(this.time, Math.max(0, phase));
       this.practice.update(Math.max(0, phase), duration);
-      this.woods.actor(s, s.item.actor.contact, phase, duration, lap % 2 ? cast : -1);
+      this.woods.actor(s, s.item.actor.contact, phase, duration, turn ? cast : -1, turn - 1);
       return;
     }
     if (s.item.model !== CALDERA) {
@@ -261,7 +263,8 @@ export class CanyonStage {
   private runActor(s: Stand, delta: number) {
     if (!s.action || !('actor' in s.item)) return;
     const duration = s.action.getClip().duration;
-    const cast = this.motion === 'Cast' ? castClock(s.mixer, s.item.model, duration, this.elapsed) : -1;
+    const skill = skillOf(this.motion);
+    const cast = skill >= 0 ? castClock(s.mixer, s.item.model, duration, this.elapsed) : -1;
     if (this.guests.group.visible) s.mixer.setTime(this.elapsed);
     else if (cast < 0) s.mixer.update(delta);
     if (this.motion === 'Walk') {
@@ -273,7 +276,7 @@ export class CanyonStage {
     s.effects?.update(this.elapsed, striking ? phase : 0);
     this.practice.update(phase, duration);
     if (s.forest)
-      this.woods.actor(s, s.item.actor.contact, striking ? phase : -1, duration, cast, this.practice.standing);
+      this.woods.actor(s, s.item.actor.contact, striking ? phase : -1, duration, cast, skill, this.practice.standing);
     if (s.item.model === CALDERA) this.burn(phase, duration, this.elapsed);
   }
 

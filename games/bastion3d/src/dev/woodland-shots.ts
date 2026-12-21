@@ -4,7 +4,7 @@
 // is the practice target's.
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
-import { NET_CAST } from '../data/thornwood-lab.ts';
+import { NET_CAST } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
 import { groundY } from '../world/heights.ts';
 import { flutter, LEAVES } from './woodland-folk.ts';

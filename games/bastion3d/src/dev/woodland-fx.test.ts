@@ -6,8 +6,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AnimationMixer, Box3, Group, type SkinnedMesh, Texture, Vector3 } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
-import { NET_CAST, THORN_TIDE, THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
+import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
+import { NET_CAST, THORN_BLOOM, THORN_TIDE, WITHER } from '../data/thornwood-skills.ts';
 import { woodlandWork } from './woodland-stage.ts';
+import { SPENT } from './woodland-thorns.ts';
 import { anchor, Feet } from './woodland-track.ts';
 
 // the effects read the camera only while drawing; building them needs no canvas
@@ -93,13 +95,13 @@ test.each([
   expect([...planted].sort()).toEqual(bones.map((_, i) => i));
 });
 
-test('the thorn tide sinks before the next cast begins', async () => {
+test.each([THORN_TIDE, THORN_BLOOM])('$name has crumbled away before the next cast begins', async (skill) => {
   const { clips } = await rig('crown-stag');
   const attack = clips.find((c) => c.name === 'Attack');
   if (!attack) throw Error('Missing stag attack');
-  const end = STRIKE_PHASE * attack.duration + THORN_TIDE.wave + THORN_TIDE.hold + THORN_TIDE.sink;
-  expect(end).toBeLessThan(attack.duration + THORN_TIDE.rest);
-  expect(STRIKE_PHASE * attack.duration).toBeGreaterThan(THORN_TIDE.warn);
+  const hit = STRIKE_PHASE * attack.duration;
+  expect(hit).toBeGreaterThan(skill.warn);
+  expect(hit + skill.wave + skill.hold + 0.4 + SPENT * WITHER).toBeLessThan(attack.duration + skill.rest);
 });
 
 test('the thrown net has frayed away before the next cast begins', async () => {
