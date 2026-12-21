@@ -1,7 +1,9 @@
 // Siege defences share the ordinary building table and upgrade rules.
+import { t } from '../i18n/t.ts';
+
 export const DEFENSE_TABLE = {
   gate: {
-    name: '城门',
+    name: t`城门`,
     sight: 6,
     w: 3,
     depth: 1,
@@ -14,10 +16,10 @@ export const DEFENSE_TABLE = {
     terr: 0,
     h: 2.4,
     requires: ['barracks'],
-    note: '我方可过，敌人当墙。按住拖动定方向，两端接墙自动对齐。',
+    note: t`我方可过，敌人当墙。按住拖动定方向，两端接墙自动对齐。`,
   },
   frost: {
-    name: '寒霜塔',
+    name: t`寒霜塔`,
     sight: 20,
     w: 2,
     hp: 650,
@@ -32,6 +34,6 @@ export const DEFENSE_TABLE = {
     atkType: 'magic',
     rate: 1.6,
     splash: 1.5,
-    note: '命中减速 30%，持续 2 秒。升级凛冬后减速 40%。',
+    note: t`命中减速 30%，持续 2 秒。升级凛冬后减速 40%。`,
   },
 } as const;

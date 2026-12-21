@@ -19,6 +19,7 @@ import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
 import { deathAuraHps, deathAuraRate, deathAuraSpeed, inDeathAura } from '../heroes/lich-skills.ts';
+import { t, tr } from '../i18n/t.ts';
 import { streakMul, techArmorAdd, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { G, heroKindDef, ruleOn, sight, soldierSpd } from '../sim/game-state.ts';
 import { runeSpdMul, soldierSpeedMul } from '../world/slope-speed.ts';
@@ -79,9 +80,9 @@ export class StatAcc {
 
 /** The weapon tech's label at its level. */
 export const techLabel = (k: keyof typeof TECH_DEF): string =>
-  `${TECH_DEF[k].name} ${G.tech[k]} 级${G.spec[k] === undefined ? '' : ` · ${SPECIALTY[k][G.spec[k]]}`}`;
+  t`${TECH_DEF[k].name} ${G.tech[k]} 级${G.spec[k] === undefined ? '' : ` · ${SPECIALTY[k][G.spec[k]]}`}`;
 
-const WEATHER_LABEL = { clear: '晴天', rain: '雨天', snow: '雪天', fog: '雾天' } as const;
+const WEATHER_LABEL = { clear: t`晴天`, rain: t`雨天`, snow: t`雪天`, fog: t`雾天` } as const;
 
 /** The map's weather as a part label. */
 export const weatherLabel = (): string => WEATHER_LABEL[G.map.weather];
@@ -90,8 +91,8 @@ export const weatherLabel = (): string => WEATHER_LABEL[G.map.weather];
 export function sightParts(a: StatAcc): StatAcc {
   a.mul(weatherLabel(), WEATHER_SIM[G.map.weather].sight);
   if (!G.night) return a;
-  a.mul(G.doctrines.beacon ? '夜晚 · 哨火' : '夜晚', G.doctrines.beacon ? 0.9 : NIGHT.sight);
-  return ruleOn('dark') ? a.mul('试炼 更暗的夜', TRIAL_RULES.dark.mul) : a;
+  a.mul(G.doctrines.beacon ? t`夜晚 · 哨火` : t`夜晚`, G.doctrines.beacon ? 0.9 : NIGHT.sight);
+  return ruleOn('dark') ? a.mul(t`试炼 更暗的夜`, TRIAL_RULES.dark.mul) : a;
 }
 
 /** The plain def soldier s grows from: the hero's levelled base, else its kind's table row. */
@@ -99,20 +100,20 @@ const plainDef = (s: Soldier): UnitDef => (s.def.hero ? heroBaseDef() : UDEF[s.d
 
 /** Label of what lifts s's own def above its plain one: gear and talents, a summon's skill level or a rank. */
 function ownLabel(s: Soldier): string {
-  if (s.def.hero) return '装备、天赋与镶嵌';
-  if (s.def.summon) return '技能等级';
+  if (s.def.hero) return t`装备、天赋与镶嵌`;
+  if (s.def.summon) return t`技能等级`;
   const r = rankOf(s.kills);
-  return r ? `军衔 ${RANKS[r - 1].name}` : '强化';
+  return r ? t`军衔 ${RANKS[r - 1].name}` : t`强化`;
 }
 
 /** Label of the picked talent granting `perk`. */
 function perkLabel(perk: TalentPerk): string {
   const tiers = heroKindDef().talents;
-  for (let t = 0; t < tiers.length; t++) {
-    const p = tiers[t].picks[G.hero.talents[t]] as TalentDef | undefined;
-    if (p?.perk === perk) return `天赋 ${p.name}`;
+  for (let ti = 0; ti < tiers.length; ti++) {
+    const p = tiers[ti].picks[G.hero.talents[ti]] as TalentDef | undefined;
+    if (p?.perk === perk) return t`天赋 ${tr(p.name)}`;
   }
-  return '天赋';
+  return t`天赋`;
 }
 
 /** Secondary effects shown alongside the hero's attack, separate from single-target damage. */
@@ -136,9 +137,9 @@ export function atkBreakdown(s: Soldier): StatBreakdown {
 /** The damage factors shotDmg applies to soldier s, with their labels (factors of 1 included). */
 function dmgFactors(s: Soldier): [string, number][] {
   const out: [string, number][] = [[techLabel('weapon'), techDmgMul()]];
-  if (G.streakTier >= 0) out.push([`连杀 ${STREAK_TIERS[G.streakTier].name}`, streakMul()]);
+  if (G.streakTier >= 0) out.push([t`连杀 ${STREAK_TIERS[G.streakTier].name}`, streakMul()]);
   out.push([perkLabel('avatar'), avatarMul(s)]);
-  out.push([STATUS.dmg2x.name, runeDmgMul()], ['军团锻造', forgedDmg(s)]);
+  out.push([STATUS.dmg2x.name, runeDmgMul()], [t`军团锻造`, forgedDmg(s)]);
   return out;
 }
 
@@ -161,7 +162,7 @@ export function rateBreakdown(s: Soldier): StatBreakdown {
   if (aura < 1) a.mul(G.hero.skills.aura ? SKILL.aura.name : SKILL.bloodlust.name, aura);
   a.mul(SKILL.deathaura.name, deathAuraRate(s));
   a.mul(STATUS.haste.name, runeRateMul());
-  a.mul(techLabel('weapon'), techRateMul()).mul('军团锻造', forgedRate(s));
+  a.mul(techLabel('weapon'), techRateMul()).mul(t`军团锻造`, forgedRate(s));
   return a.done(soldierRate(s));
 }
 
@@ -184,7 +185,7 @@ export function critBreakdown(s: Soldier): StatBreakdown {
   }
   if (hasPerk('auraCrit') && auraRate(s) < 1) a.add(perkLabel('auraCrit'), PERK_VAL.auraCrit);
   const final = critChance(s.def, s);
-  return a.add('上限', final - a.v).done(final);
+  return a.add(t`上限`, final - a.v).done(final);
 }
 
 /** Armor against hits: own (gear, armor tech), plus the wall guards' set while guarded. */
@@ -193,7 +194,7 @@ export function armorBreakdown(s: Soldier): StatBreakdown {
   const own = (s.def.armor ?? 0) - base;
   const tech = s.def.hero || s.def.summon ? 0 : techArmorAdd();
   const a = new StatAcc(base).add(techLabel('armor'), tech).add(ownLabel(s), own - tech);
-  if (guarded(s)) a.add(`${SETS.wall.name}套装 3 件`, SETS.wall.armor);
+  if (guarded(s)) a.add(t`${SETS.wall.name}套装 3 件`, SETS.wall.armor);
   a.add(STATUS.sundered.name, -brokenArmor(s));
   return a.done(soldierArmor(s));
 }
@@ -217,7 +218,7 @@ export function regenBreakdown(s: Soldier): StatBreakdown {
   const a = new StatAcc(base).add(ownLabel(s), s.def.regen - base);
   if (inDeathAura(s)) a.add(SKILL.deathaura.name, deathAuraHps());
   if (inMendAura(s.x, s.z)) a.add(perkLabel('mendBoost'), mendBoostHps());
-  a.add('营地休整', campHps(s)).add('撤退休整', restHps(s)).mul(BLOOD_THIRST.name, healTaken(s));
+  a.add(t`营地休整`, campHps(s)).add(t`撤退休整`, restHps(s)).mul(BLOOD_THIRST.name, healTaken(s));
   return a.done(a.v);
 }
 

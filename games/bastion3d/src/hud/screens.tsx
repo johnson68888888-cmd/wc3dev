@@ -7,6 +7,7 @@ import { bootStage, launchLoadNewest, launchStartGame } from '../app/engine-brid
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { MAP_CHOICES } from '../data/map.ts';
 import { customRuleCount, estMatchMinutes } from '../data/rules.ts';
+import { t } from '../i18n/t.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { legacy } from '../meta/legacy.ts';
 import { difficultyName, newestSlot, type SaveMeta } from '../save/save-meta.ts';
@@ -39,11 +40,11 @@ type LauncherTab = 'play' | 'rules' | 'legacy' | 'archive' | 'guide';
 const tab = signal<LauncherTab>('play');
 
 const TABS: readonly { key: LauncherTab; label: string; sub: string; icon: IconName }[] = [
-  { key: 'play', label: '战役出征', sub: '地图与难度', icon: 'cc' },
-  { key: 'rules', label: '世界规则', sub: '波次、资源与战斗', icon: 'saw' },
-  { key: 'legacy', label: '传承宝库', sub: '传承装备与天赋', icon: 'altar' },
-  { key: 'archive', label: '档案图鉴', sub: '图鉴与成就', icon: 'kills' },
-  { key: 'guide', label: '战备指南', sub: '玩法与按键', icon: 'ranger' },
+  { key: 'play', label: t`战役出征`, sub: t`地图与难度`, icon: 'cc' },
+  { key: 'rules', label: t`世界规则`, sub: t`波次、资源与战斗`, icon: 'saw' },
+  { key: 'legacy', label: t`传承宝库`, sub: t`传承装备与天赋`, icon: 'altar' },
+  { key: 'archive', label: t`档案图鉴`, sub: t`图鉴与成就`, icon: 'kills' },
+  { key: 'guide', label: t`战备指南`, sub: t`玩法与按键`, icon: 'ranger' },
 ];
 
 /** Starts a game on the launcher's map & custom rules (booting the 3D engine lazily if needed). */
@@ -67,14 +68,14 @@ async function continueGame(): Promise<void> {
   }
 }
 
-const startLabel = (idle: string): string => (starting.value ? bootStage.value || '准备中…' : idle);
+const startLabel = (idle: string): string => (starting.value ? bootStage.value || t`准备中…` : idle);
 
 function navBadge(key: LauncherTab): string | null {
   if (key === 'rules') {
     const n = customRuleCount(rulesChoice.value, mapChoice.value.trees, difficulty.value);
-    return n > 0 ? `定制 ${n}` : null;
+    return n > 0 ? t`定制 ${n}` : null;
   }
-  if (key === 'legacy') return legacy.value.shards > 0 ? `${legacy.value.shards} 碎` : null;
+  if (key === 'legacy') return legacy.value.shards > 0 ? t`${legacy.value.shards} 碎` : null;
   if (key === 'archive') {
     const rec = legacy.value;
     const seen = new Set(rec.codex);
@@ -91,8 +92,8 @@ function newestMeta(): SaveMeta | null {
 }
 
 function saveTipLines(meta: SaveMeta): string[] {
-  const when = meta.time ? new Date(meta.time).toLocaleString('zh-CN', { hour12: false }) : '较早存档';
-  return [`${meta.map} · ${meta.difficulty}难度 · 英雄 Lv${meta.heroLevel}`, `保存于 ${when}`];
+  const when = meta.time ? new Date(meta.time).toLocaleString('zh-CN', { hour12: false }) : t`较早存档`;
+  return [t`${meta.map} · ${meta.difficulty}难度 · 英雄 Lv${meta.heroLevel}`, t`保存于 ${when}`];
 }
 
 /** The left column's summary of the match the settings make: map & difficulty, waves, length, best result. */
@@ -100,26 +101,26 @@ function Summary(): JSX.Element {
   const m = mapChoice.value;
   const r = rulesChoice.value;
   const best = !r.dayCycle && bestRev.value >= 0 ? bestLabel(m, difficulty.value) : null;
-  const map = `${MAP_CHOICES.size.options[m.size]}图·${MAP_CHOICES.relief.options[m.relief]}`;
+  const map = t`${MAP_CHOICES.size.options[m.size]}图·${MAP_CHOICES.relief.options[m.relief]}`;
   const setup = `${map} · ${difficultyName(difficulty.value)}`;
   return (
     <div class="lsum">
-      <div class="lsum-title">本局</div>
+      <div class="lsum-title">{t`本局`}</div>
       <div class="lsum-row" id="map-setup">
-        <span>地图 · 难度</span>
+        <span>{t`地图 · 难度`}</span>
         <b>{setup}</b>
       </div>
       <div class="lsum-row">
-        <span>尸潮</span>
-        <b>{r.waves} 波</b>
+        <span>{t`尸潮`}</span>
+        <b>{t`${r.waves} 波`}</b>
       </div>
       <div class="lsum-row">
-        <span>预计时长</span>
-        <b>约 {estMatchMinutes(r)} 分钟</b>
+        <span>{t`预计时长`}</span>
+        <b>{t`约 ${estMatchMinutes(r)} 分钟`}</b>
       </div>
       {best && (
         <div class="lsum-row" id="map-best">
-          <span>最佳</span>
+          <span>{t`最佳`}</span>
           <b>{best}</b>
         </div>
       )}
@@ -135,11 +136,11 @@ function Sidebar(): JSX.Element {
         <span class="lemblem">
           <Icon name="crest" />
         </span>
-        <h1>尸潮孤城</h1>
+        <h1>{t`尸潮孤城`}</h1>
         <div class="lsub">BASTION 3D</div>
       </div>
 
-      <nav class="ltabs" aria-label="登录器导航">
+      <nav class="ltabs" aria-label={t`登录器导航`}>
         {TABS.map((t, i) => {
           const badge = navBadge(t.key);
           return (
@@ -176,30 +177,30 @@ function Sidebar(): JSX.Element {
           id="b-load"
           hidden={!canContinue.value}
           disabled={starting.value}
-          {...(latest ? tipHandlers(tipOf('继续存档', undefined, () => saveTipLines(latest))) : {})}
+          {...(latest ? tipHandlers(tipOf(t`继续存档`, undefined, () => saveTipLines(latest))) : {})}
           onClick={continueGame}
         >
-          {latest ? `${rulesChoice.value.dayCycle ? '继续沙盒' : '继续存档'} · 第 ${latest.wave} 波` : '继续存档'}
+          {latest ? t`${rulesChoice.value.dayCycle ? t`继续沙盒` : t`继续存档`} · 第 ${latest.wave} 波` : t`继续存档`}
         </button>
         <button
           type="button"
           class="bev"
           id="b-saves"
-          {...tipHandlers(tipOf('存档管理', undefined, () => ['查看快速存档与 6 个手动存档位，可读取或删除']))}
+          {...tipHandlers(tipOf(t`存档管理`, undefined, () => [t`查看快速存档与 6 个手动存档位，可读取或删除`]))}
           onClick={() => {
             void offerContinue();
             gameMenu.value = 'slots';
           }}
         >
-          存档管理
+          {t`存档管理`}
         </button>
         <ReplayLoad />
         <button
           type="button"
           class="bev gear"
           id="b-launcher-settings"
-          aria-label="设置"
-          {...tipHandlers(tipOf('设置'))}
+          aria-label={t`设置`}
+          {...tipHandlers(tipOf(t`设置`))}
           onClick={() => {
             gameMenu.value = 'settings';
           }}
@@ -212,14 +213,14 @@ function Sidebar(): JSX.Element {
           type="button"
           class="bev"
           id="b-launcher-fullscreen"
-          {...tipHandlers(tipOf(fullscreenOn.value ? '退出全屏' : '全屏显示', 'F11 / Alt+Enter'))}
+          {...tipHandlers(tipOf(fullscreenOn.value ? t`退出全屏` : t`全屏显示`, 'F11 / Alt+Enter'))}
           onClick={() => void toggleFullscreen()}
         >
-          {fullscreenOn.value ? '退出全屏' : '全屏'}
+          {fullscreenOn.value ? t`退出全屏` : t`全屏`}
         </button>
         {CAN_QUIT && (
           <button type="button" class="bev" id="b-quit" onClick={quitGame}>
-            退出游戏
+            {t`退出游戏`}
           </button>
         )}
       </div>
@@ -287,7 +288,7 @@ export function Menu(): JSX.Element {
             <div class="lfoot-spacer" />
             {stageText && <span class="boot-pill">{stageText}</span>}
             <button type="button" class="go" id="b-start" disabled={starting.value} onClick={start}>
-              {startLabel(rulesChoice.value.dayCycle ? '开始沙盒' : '开始战役')}
+              {startLabel(rulesChoice.value.dayCycle ? t`开始沙盒` : t`开始战役`)}
             </button>
           </footer>
         </div>

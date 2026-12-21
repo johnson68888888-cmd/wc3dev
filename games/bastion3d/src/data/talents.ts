@@ -1,4 +1,5 @@
 // Hero talent tiers and transformative WC3 perks for every hero kind (re-exported by data/skills.ts).
+
 import type { DmgSkill } from './skills.ts';
 
 /** Transformative WC3 mechanic unlocked by a talent pick. */

@@ -2,6 +2,7 @@
 import type { SaveFault, SaveSlots } from '@wc3dev/core';
 import { DIFFICULTIES } from '../data/game.ts';
 import { MAP_CHOICES, type MapSpec } from '../data/map.ts';
+import { t } from '../i18n/t.ts';
 import type { Save } from './save.ts';
 
 /** What a slot list row shows; stored beside the save so listing never loads a whole save. */
@@ -23,7 +24,7 @@ export const metaKey = (n: number): string => `meta${n}`;
 export const LEGACY_KEY = 'quick';
 
 function mapLabel(map: MapSpec): string {
-  return `${MAP_CHOICES.size.options[map.size]}图·${MAP_CHOICES.biome.options[map.biome]}`;
+  return t`${MAP_CHOICES.size.options[map.size]}图·${MAP_CHOICES.biome.options[map.biome]}`;
 }
 export function difficultyName(diff: number): string {
   return DIFFICULTIES.find((d) => d.v === diff)?.name ?? `×${diff}`;

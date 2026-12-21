@@ -8,6 +8,7 @@ import { ECO_TICK } from '../data/game.ts';
 import { MAX_MAP_EDGE } from '../data/map.ts';
 import { isProject, PROJECTS } from '../data/studies.ts';
 import { GATE_CONVERT, type LevelDef, UPG, WALL_UP, WINTER_TIME } from '../data/upgrades.ts';
+import { t } from '../i18n/t.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { costText } from '../sim/cost-text.ts';
 import { E, EV } from '../sim/events.ts';
@@ -28,9 +29,9 @@ export function maxLevel(key: BuildingKey): number {
 
 export { levelStats };
 export function statLine(st: WeaponStats): string {
-  const multi = (st.multi ?? 1) > 1 ? ` ×${st.multi} 目标` : '';
-  const splash = st.splash ? `，溅射 ${st.splash} 米` : '';
-  return `射程 ${st.minRange ? `${st.minRange}–` : ''}${st.range}，伤害 ${st.dmg}${multi}${splash}，每 ${st.rate} 秒攻击一次`;
+  const multi = (st.multi ?? 1) > 1 ? t` ×${st.multi} 目标` : '';
+  const splash = st.splash ? t`，溅射 ${st.splash} 米` : '';
+  return t`射程 ${st.minRange ? `${st.minRange}–` : ''}${st.range}，伤害 ${st.dmg}${multi}${splash}，每 ${st.rate} 秒攻击一次`;
 }
 
 /** What the U key / upgrade button would do: one level, or a whole palisade run to stone (per-segment cost). */
@@ -49,19 +50,19 @@ export function upgradeTip(key: BuildingKey, lv: number, nx: LevelDef): string {
   const st = levelStats(key, lv);
   const parts: string[] = [];
   if (nx.sawReach) {
-    parts.push(`采集半径 ${nx.sawReach} 米，最多 ${nx.sawTrees} 棵树，每 ${ECO_TICK} 秒上限 +${nx.sawWood} 木`);
+    parts.push(t`采集半径 ${nx.sawReach} 米，最多 ${nx.sawTrees} 棵树，每 ${ECO_TICK} 秒上限 +${nx.sawWood} 木`);
   }
   if (nx.ig || nx.iw || nx.pop) {
-    const eco = [nx.ig ? `+${nx.ig} 金` : '', nx.iw ? `+${nx.iw} 木` : '', nx.pop ? `+${nx.pop} 人口` : ''].filter(
+    const eco = [nx.ig ? t`+${nx.ig} 金` : '', nx.iw ? t`+${nx.iw} 木` : '', nx.pop ? t`+${nx.pop} 人口` : ''].filter(
       Boolean,
     );
-    parts.push(`每 ${ECO_TICK} 秒 ${eco.join(' ')}`);
+    parts.push(t`每 ${ECO_TICK} 秒 ${eco.join(' ')}`);
   }
   if (st.range) parts.push(statLine(st));
-  parts.push(`血量 ${nx.hp}`);
-  if (key === 'house') parts.push('石质防火，攻破时涌出两只行尸');
-  if (key === 'catapult') parts.push('落点留下半径 2 米的地火，持续 4 秒');
-  return `${nx.name ?? BDEF[key].name} ${lv} 级：${parts.join('，')}`;
+  parts.push(t`血量 ${nx.hp}`);
+  if (key === 'house') parts.push(t`石质防火，攻破时涌出两只行尸`);
+  if (key === 'catapult') parts.push(t`落点留下半径 2 米的地火，持续 4 秒`);
+  return t`${nx.name ?? BDEF[key].name} ${lv} 级：${parts.join('，')}`;
 }
 
 export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
@@ -70,8 +71,8 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
     return {
       ...GATE_CONVERT,
       run: null,
-      label: '改城门',
-      tip: '将中间与两侧完好石墙改成一座城门，耗时 10 秒。我方可过，敌人当墙。',
+      label: t`改城门`,
+      tip: t`将中间与两侧完好石墙改成一座城门，耗时 10 秒。我方可过，敌人当墙。`,
       need: reqMissing(b.f, BDEF.gate) || (gateRun(b) ? '' : why('gateWalls')),
     };
   }
@@ -84,8 +85,8 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
       gold: WALL_UP.gold,
       wood: WALL_UP.wood,
       need: '',
-      label: `升级为石墙（${n} 段）`,
-      tip: `相连的 ${n} 段木栅栏升级为石墙，每段 ${costText(WALL_UP, true)}；血量 ${BDEF.wall.hp} → ${BDEF.swall.hp}`,
+      label: t`升级为石墙（${n} 段）`,
+      tip: t`相连的 ${n} 段木栅栏升级为石墙，每段 ${costText(WALL_UP, true)}；血量 ${BDEF.wall.hp} → ${BDEF.swall.hp}`,
     };
   }
   return nextUpgrade(b);
@@ -103,7 +104,7 @@ function nextUpgrade(b: Building): UpgradeInfo | null {
     gold,
     wood,
     need: project && researching(key) ? why(key === 'cc' ? 'mainBusy' : 'techBusy') : reqMissing(b.f, nx),
-    label: key === 'frost' ? '凛冬（12 秒，减速 40%）' : `升到 ${b.lv + 1} 级`,
+    label: key === 'frost' ? t`凛冬（12 秒，减速 40%）` : t`升到 ${b.lv + 1} 级`,
     tip: upgradeTip(key, b.lv + 1, nx),
   };
 }

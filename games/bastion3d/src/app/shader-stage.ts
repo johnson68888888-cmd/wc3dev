@@ -2,6 +2,7 @@
 import { compileAhead, warmUp } from '@wc3dev/render';
 import type { Light, Object3D } from 'three/webgpu';
 import { LOAD } from '../data/load.ts';
+import { t } from '../i18n/t.ts';
 import { post, renderer, scene } from '../render/render.ts';
 import { loadTick, playerWaits } from './engine-bridge.ts';
 
@@ -25,7 +26,7 @@ function drawKept(keep: ReadonlySet<Object3D>): void {
   for (const [o, mask] of masks) o.layers.mask = mask;
 }
 
-export const shaderStage = (): Promise<void> => loadTick(90, '编译着色器…');
+export const shaderStage = (): Promise<void> => loadTick(90, t`编译着色器…`);
 
 let rushing = false;
 /** From now on without regard for the menu's frame rate. */

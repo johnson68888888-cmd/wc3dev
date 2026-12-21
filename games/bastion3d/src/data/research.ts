@@ -1,4 +1,6 @@
 // WC3 army & fortification tech upgrades (1-3 levels researched at Barracks and Command Centre).
+
+import { t } from '../i18n/t.ts';
 import type { DeputyStyle } from './ai.ts';
 import type { BuildingKey, Cost } from './buildings.ts';
 
@@ -13,7 +15,7 @@ export const TECH_MAX = 3;
 
 export const TECH_DEF = {
   weapon: {
-    name: '精钢武器',
+    name: t`精钢武器`,
     building: 'barracks',
     icon: 'sword',
     cost: [
@@ -23,7 +25,7 @@ export const TECH_DEF = {
     ],
   },
   armor: {
-    name: '精炼重甲',
+    name: t`精炼重甲`,
     building: 'barracks',
     icon: 'armor',
     cost: [
@@ -33,7 +35,7 @@ export const TECH_DEF = {
     ],
   },
   fort: {
-    name: '石工城防',
+    name: t`石工城防`,
     building: 'cc',
     icon: 'swall',
     cost: [
@@ -50,9 +52,9 @@ export const TECH_KEYS = Object.keys(TECH_DEF) as TechKey[];
 export type Branch = 0 | 1;
 export const TECH_TIME = 10;
 export const SPECIALTY = {
-  weapon: ['重击', '连射'],
-  armor: ['厚甲', '强健'],
-  fort: ['坚垒', '远望'],
+  weapon: [t`重击`, t`连射`],
+  armor: [t`厚甲`, t`强健`],
+  fort: [t`坚垒`, t`远望`],
 } as const;
 export const TECH_PLAN = {
   balanced: { weapon: 0, armor: 1, fort: 1 },

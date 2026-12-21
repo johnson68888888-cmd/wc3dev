@@ -12,6 +12,7 @@ import { findMapPreset } from '../data/map-presets.ts';
 import { RAM } from '../data/ram.ts';
 import { customRuleCount, estMatchMinutes, firstWaveSeconds, type GameRules } from '../data/rules.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
+import { t } from '../i18n/t.ts';
 import { CastleBg, preloadCastle } from './castle-bg.tsx';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { loadingMapTitle, pickLoadingTip } from './loading-tips.ts';
@@ -19,13 +20,13 @@ import { getCachedPreview, paintMapPreview, previewMap } from './map-preview.ts'
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
 const MODE_EYEBROW: Record<LoadScreenState['mode'], string> = {
-  new: '载入地图',
-  load: '载入存档',
-  replay: '载入回放',
+  new: t`载入地图`,
+  load: t`载入存档`,
+  replay: t`载入回放`,
 };
 
 function diffNameOf(diff: number): string {
-  return DIFFICULTIES.find((d) => d.v === diff)?.name ?? '普通';
+  return DIFFICULTIES.find((d) => d.v === diff)?.name ?? t`普通`;
 }
 
 /** The map preview in the brief, its north marked; the emblem when loading a save (no map spec). */
@@ -47,13 +48,13 @@ function MapPreviewPlaque({ map }: { map?: MapSpec }): JSX.Element {
     return (
       <div class="wload-emblem-box well">
         <Icon name="cc" />
-        <span>重返孤城防线</span>
+        <span>{t`重返孤城防线`}</span>
       </div>
     );
   return (
     <div class="wload-map-frame">
-      <i class="wload-dir">北</i>
-      <canvas ref={cvRef} class="wload-preview" aria-label="载入地图预览" />
+      <i class="wload-dir">{t`北`}</i>
+      <canvas ref={cvRef} class="wload-preview" aria-label={t`载入地图预览`} />
     </div>
   );
 }
@@ -76,7 +77,7 @@ function Horde({ rules, diff }: { rules?: GameRules; diff?: number }): JSX.Eleme
   if (!rules) return null;
   return (
     <div class="wload-horde">
-      <span>本图尸群</span>
+      <span>{t`本图尸群`}</span>
       {hordeOf(rules.waves, diff === HELL.v).map((h) => (
         <span key={h.icon} class="wload-foe" {...tipHandlers(tipOf(h.name))}>
           <Icon name={h.icon} />
@@ -92,15 +93,15 @@ function BriefFacts({ map, diff, rules }: { map?: MapSpec; diff?: number; rules?
   const d = diff ?? 1;
   const customN = customRuleCount(rules, map.trees, d);
   const facts: [string, string, string?][] = [
-    ['难度', `${diffNameOf(d)} ×${d}`, 'hot'],
-    ['尸潮', `${rules.waves} 波 · 约 ${estMatchMinutes(rules)} 分钟`, 'hot'],
+    [t`难度`, `${diffNameOf(d)} ×${d}`, 'hot'],
+    [t`尸潮`, t`${rules.waves} 波 · 约 ${estMatchMinutes(rules)} 分钟`, 'hot'],
     ...(d === HELL.v
-      ? [['首领', `第 ${HELL.kingWave} 波尸王 · 第 ${HELL.waves} 波天父`, 'hot'] as [string, string, string]]
+      ? [[t`首领`, t`第 ${HELL.kingWave} 波尸王 · 第 ${HELL.waves} 波天父`, 'hot'] as [string, string, string]]
       : []),
-    ['首波', `${+(firstWaveSeconds(rules) / 60).toFixed(1)} 分钟后`],
-    ['开局', `${rules.startRangers} 游侠 · ${rules.startGold} 金`],
-    ['环境', `${MAP_CHOICES.biome.options[map.biome]} · ${MAP_CHOICES.weather.options[map.weather]}`],
-    ['规则', customN > 0 ? `自定义 ${customN} 项` : '标准', customN > 0 ? 'custom' : undefined],
+    [t`首波`, t`${+(firstWaveSeconds(rules) / 60).toFixed(1)} 分钟后`],
+    [t`开局`, t`${rules.startRangers} 游侠 · ${rules.startGold} 金`],
+    [t`环境`, `${MAP_CHOICES.biome.options[map.biome]} · ${MAP_CHOICES.weather.options[map.weather]}`],
+    [t`规则`, customN > 0 ? t`自定义 ${customN} 项` : t`标准`, customN > 0 ? 'custom' : undefined],
   ];
   return (
     <dl class="wload-facts">
@@ -117,13 +118,13 @@ function BriefFacts({ map, diff, rules }: { map?: MapSpec; diff?: number; rules?
 function LoadingHeader({ state }: { state: LoadScreenState }): JSX.Element {
   const m = state.map;
   const r = state.rules;
-  const title = state.title ?? (m ? loadingMapTitle(m) : '尸潮孤城');
+  const title = state.title ?? (m ? loadingMapTitle(m) : t`尸潮孤城`);
   const sz = m ? MAP_SIZES[m.size] : 0;
   const o = MAP_CHOICES;
   const sub =
     state.sub ??
     (m && r
-      ? `${o.size.options[m.size]} ${sz}×${sz} 米 · ${o.relief.options[m.relief]} · 水域${o.water.options[m.water]}`
+      ? t`${o.size.options[m.size]} ${sz}×${sz} 米 · ${o.relief.options[m.relief]} · 水域${o.water.options[m.water]}`
       : '');
   return (
     <header class="wload-head">
@@ -139,13 +140,13 @@ function LoadingBar({ progress, stage }: { progress: number; stage: string }): J
   return (
     <footer class="wload-foot">
       <div class="wload-bar-head">
-        <span class="wload-stage">{stage || '载入中…'}</span>
+        <span class="wload-stage">{stage || t`载入中…`}</span>
         <b class="wload-pct num">{pct}%</b>
       </div>
       <div
         class="wload-bar-track frame"
         role="progressbar"
-        aria-label="地图载入进度"
+        aria-label={t`地图载入进度`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
@@ -175,15 +176,15 @@ export function MapLoadingScreen(): JSX.Element | null {
               <Icon name={tip.icon} />
             </span>
             <div class="wload-tip-body">
-              <b>{feats ? '本图特色' : tip.title}</b>
+              <b>{feats ? t`本图特色` : tip.title}</b>
               {feats ? feats.map((f) => <p key={f}>{f}</p>) : <p>{tip.body}</p>}
             </div>
           </div>
         </div>
         <aside class="wload-brief frame">
           <header class="wload-brief-head">
-            <h2>战前简报</h2>
-            {state.map && <small class="num">种子 #{state.map.seed}</small>}
+            <h2>{t`战前简报`}</h2>
+            {state.map && <small class="num">{t`种子 #${state.map.seed}`}</small>}
           </header>
           <MapPreviewPlaque map={state.map} />
           <BriefFacts map={state.map} diff={state.diff} rules={state.rules} />

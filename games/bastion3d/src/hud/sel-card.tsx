@@ -2,6 +2,7 @@
 // level badge (a click moves the camera to the unit) and its power under it | name, bars, attributes and the status row
 // | 攻击 and 护甲 over a small stat table | slots.
 import type { ComponentChildren, JSX } from 'preact';
+import { t } from '../i18n/t.ts';
 import { ControlBadge, ControlButton } from './control-ui.tsx';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { PortraitImage } from './portrait-image.tsx';
@@ -102,16 +103,16 @@ export interface SelCardProps {
   onPortrait?: () => void;
 }
 
-const POWER_TIP = tipOf('战力', undefined, () => [
-  '持续输出（含暴击、射程）、有效生命（含护甲、闪避）与移速的综合评分',
-  '英雄另计已学技能等级与装备特效',
+const POWER_TIP = tipOf(t`战力`, undefined, () => [
+  t`持续输出（含暴击、射程）、有效生命（含护甲、闪避）与移速的综合评分`,
+  t`英雄另计已学技能等级与装备特效`,
 ]);
 
 /** The portrait's hover note: kind, level and unspent points (shown only as badges on it), what a click does. */
 function portraitLines(p: SelCardProps): string[] {
-  const lines = [p.kind ?? '', p.level !== undefined ? `等级 ${p.level}` : ''];
-  if (p.points) lines.push(`${p.points} 点技能点未分配`);
-  if (p.onPortrait) lines.push('点击：镜头移到这里');
+  const lines = [p.kind ?? '', p.level !== undefined ? t`等级 ${p.level}` : ''];
+  if (p.points) lines.push(t`${p.points} 点技能点未分配`);
+  if (p.onPortrait) lines.push(t`点击：镜头移到这里`);
   return lines.filter(Boolean);
 }
 
@@ -130,7 +131,7 @@ function Portrait(p: SelCardProps): JSX.Element {
   return (
     <div class="pcol">
       {p.onPortrait ? (
-        <button type="button" class={cls} aria-label={`镜头移到${p.name}`} onClick={p.onPortrait} {...tips}>
+        <button type="button" class={cls} aria-label={t`镜头移到${p.name}`} onClick={p.onPortrait} {...tips}>
           {inner}
         </button>
       ) : (
@@ -141,7 +142,7 @@ function Portrait(p: SelCardProps): JSX.Element {
       {!p.foe && <ControlButton />}
       {p.power !== undefined && (
         <div class="power" {...tipHandlers(POWER_TIP)}>
-          战力 <b class="num">{p.power}</b>
+          {t`战力`} <b class="num">{p.power}</b>
         </div>
       )}
     </div>

@@ -4,6 +4,7 @@ import type { DeputyStyle } from '../data/ai.ts';
 import { BDEF } from '../data/buildings.ts';
 import { type Branch, SPECIALTY, TECH_DEF, TECH_MAX, TECH_PLAN, TECH_TIME, type TechKey } from '../data/research.ts';
 import { DOCTRINES, isDoctrine, isProject, type ResearchKey } from '../data/studies.ts';
+import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import type { BuildingId } from '../sim/ids.ts';
 
@@ -32,6 +33,6 @@ export const studyPick = (key: TechKey, style: DeputyStyle): Branch | undefined 
 export function jobName(j: Job): string {
   const k = j.key;
   if (isDoctrine(k)) return DOCTRINES[k].name;
-  if (isProject(k)) return `${BDEF[k].name} ${(G.projects[k] ?? 1) + 1} 级`;
+  if (isProject(k)) return t`${BDEF[k].name} ${(G.projects[k] ?? 1) + 1} 级`;
   return j.pick === undefined ? TECH_DEF[k].name : SPECIALTY[k][j.pick];
 }

@@ -1,12 +1,14 @@
 // The Thornwood actors' skills. The crowned stag's shapes, timing and combat numbers are the ones a match uses, for the
 // hits and for the picture alike; the net hunter's and the spider's rows are shown only in the model lab so far.
 /** Seconds a dead thorn takes to dry, droop and crumble. */
+import { t } from '../i18n/t.ts';
+
 export const WITHER = 1.8;
 
 /** The crowned stag's signature cast: thorns tear out of the ground in a strip ahead of him,
  *  near end first, stand, then wither. Metres and seconds; the hit is the Attack clip's. */
 export const THORN_TIDE = {
-  name: '荆棘血潮',
+  name: t`荆棘血潮`,
   /** Where the strip starts and ends ahead of his middle, and its half width. */
   near: 3.2,
   far: 17,
@@ -28,7 +30,7 @@ export const THORN_TIDE = {
 /** The stag's circle skill: thickets burst out all round him, inner ones first, clawing outward
  *  like an opening crown. Metres and seconds. */
 export const THORN_BLOOM = {
-  name: '万棘绽放',
+  name: t`万棘绽放`,
   radius: 8,
   /** Clear ground beside his flanks; before and behind him, where his body is, `body` metres more. */
   inner: 2.4,
@@ -43,7 +45,7 @@ export const THORN_BLOOM = {
 /** The stag's charge: he lowers his antlers, then runs down a straight lane. Embers off the antler tips draw a trail
  *  of blood light and his hooves turn the ground over. Metres and seconds. */
 export const HORN_RUSH = {
-  name: '血角冲撞',
+  name: t`血角冲撞`,
   /** The lane's length and half width, from his chest on; terrain in the way shortens the run. */
   run: 10,
   half: 1,
@@ -59,7 +61,7 @@ export const HORN_RUSH = {
 
 /** The stag's passive aura: within `radius` his heart draws blood out of the ground. Metres and seconds. */
 export const BLOOD_THIRST = {
-  name: '噬血之心',
+  name: t`噬血之心`,
   radius: 6,
   /** Enemies inside walk and heal at these factors. */
   spd: 0.85,
@@ -100,7 +102,7 @@ export const STAG_AI = {
 /** The net hunter's skill cast, shown only in the lab: the bolt is lobbed, its net opens on the way down and pins a
  *  circle of ground. Metres and seconds. */
 export const NET_CAST = {
-  name: '捕网',
+  name: t`捕网`,
   radius: 2.5,
   /** Top of the lob above the straight line, and seconds in the air. */
   lift: 1.9,

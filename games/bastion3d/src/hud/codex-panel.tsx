@@ -4,6 +4,7 @@ import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { CODEX } from '../data/codex.ts';
 import { MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
+import { t } from '../i18n/t.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { legacy } from '../meta/legacy.ts';
 import { codexLines } from './codex-text.ts';
@@ -21,7 +22,7 @@ export function CodexPanel(): JSX.Element {
     <section class="lcard well codex">
       <header class="lcard-head">
         <Icon name="stat:sight" />
-        <h3>{mutations ? '变异图鉴' : siege ? '攻城图鉴' : '装备图鉴'}</h3>
+        <h3>{mutations ? t`变异图鉴` : siege ? t`攻城图鉴` : t`装备图鉴`}</h3>
         <button
           type="button"
           class="bev codex-toggle"
@@ -29,9 +30,9 @@ export function CodexPanel(): JSX.Element {
             setMutations(false);
             setSiege(!siege);
           }}
-          {...tipHandlers(tipOf(siege ? '切回装备图鉴' : '查看攻城与城防图鉴'))}
+          {...tipHandlers(tipOf(siege ? t`切回装备图鉴` : t`查看攻城与城防图鉴`))}
         >
-          {siege ? '装备' : '攻城'}
+          {siege ? t`装备` : t`攻城`}
         </button>
         <button
           type="button"
@@ -40,21 +41,21 @@ export function CodexPanel(): JSX.Element {
             setSiege(false);
             setMutations(!mutations);
           }}
-          {...tipHandlers(tipOf(mutations ? '切回装备图鉴' : '查看尸潮变异图鉴'))}
+          {...tipHandlers(tipOf(mutations ? t`切回装备图鉴` : t`查看尸潮变异图鉴`))}
         >
-          {mutations ? '装备' : '变异'}
+          {mutations ? t`装备` : t`变异`}
         </button>
         <span class="lcard-sub num">{siege || mutations ? '' : `${got}/${all}`}</span>
       </header>
       <div class="codex-pages">
         {mutations ? (
           <div class="page">
-            <b>噩梦 4 项 · 地狱 5 项</b>
+            <b>{t`噩梦 4 项 · 地狱 5 项`}</b>
             <div class="codex-list">
               {MUTATION_KEYS.map((k) => {
                 const d = MUTATIONS[k];
                 return (
-                  <span class="lit" key={k} {...tipHandlers(tipOf(`${d.essence} 尸能 · ${d.time} 秒 · ${d.tip}`))}>
+                  <span class="lit" key={k} {...tipHandlers(tipOf(t`${d.essence} 尸能 · ${d.time} 秒 · ${d.tip}`))}>
                     {d.name}
                   </span>
                 );
@@ -63,16 +64,16 @@ export function CodexPanel(): JSX.Element {
           </div>
         ) : siege ? (
           <div class="page">
-            <b>城防与破城</b>
+            <b>{t`城防与破城`}</b>
             <div class="codex-list">
-              <span class="lit">城门 · 三格石门，我方可过，敌人当墙。三段完好石墙可改造。</span>
-              <span class="lit">寒霜塔 · 魔法溅射，减速 30%，升级凛冬后减速 40%。</span>
-              <span class="lit">裂石爆尸 · 接触建筑或死亡时炸伤 2.5 米内的建筑和士兵。</span>
+              <span class="lit">{t`城门 · 三格石门，我方可过，敌人当墙。三段完好石墙可改造。`}</span>
+              <span class="lit">{t`寒霜塔 · 魔法溅射，减速 30%，升级凛冬后减速 40%。`}</span>
+              <span class="lit">{t`裂石爆尸 · 接触建筑或死亡时炸伤 2.5 米内的建筑和士兵。`}</span>
             </div>
           </div>
         ) : (
           CODEX_PAGES.map((p) => (
-            <div class="page" key={p.key} {...tipHandlers(tipOf(`集齐一页得 ${CODEX.reward} 传承碎片`))}>
+            <div class="page" key={p.key} {...tipHandlers(tipOf(t`集齐一页得 ${CODEX.reward} 传承碎片`))}>
               <b>
                 {p.name}
                 {rec.paid.includes(p.key) ? ' ✓' : ''}
@@ -86,7 +87,7 @@ export function CodexPanel(): JSX.Element {
                     {...tipHandlers(
                       seen.has(e.id)
                         ? tipOf(e.name, undefined, () => codexLines(e.id))
-                        : tipOf('？？？', undefined, () => ['英雄带过一件后点亮']),
+                        : tipOf('？？？', undefined, () => [t`英雄带过一件后点亮`]),
                     )}
                   >
                     {seen.has(e.id) ? e.name : '？？？'}

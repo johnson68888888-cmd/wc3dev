@@ -1,5 +1,7 @@
 // The field bosses: one per map at most, each with its own stat row, camp id and rank. Combat, panels and picking
 // read the row through `lordOf`, so a new boss needs no check of its own in them.
+
+import { t } from '../i18n/t.ts';
 import { CALDERA, FURNACE, MOUNTAIN_LORD } from './caldera.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 
@@ -7,7 +9,7 @@ import type { ArmorType, AtkType } from './damage.ts';
 export const STAG = 'crown-stag';
 /** The crowned stag's body: quicker and lighter than the lord of the burning mountain. */
 export const CROWN_STAG = {
-  name: '荆冠鹿王',
+  name: t`荆冠鹿王`,
   hp: 5600,
   armor: 5,
   dmg: 74,

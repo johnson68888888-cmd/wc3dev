@@ -1,5 +1,7 @@
 // Entry: mounts the instant-boot launcher shell (~150 ms), then evaluates the 3D WebGPU engine module while idle in
 // the launcher and boots it on match start (eagerly in #test, #units, and #webgl smoke-test modes).
+// Text tables first: every module after it builds its text in the chosen language.
+import '../i18n/t.ts';
 import './errors.ts';
 import '../style/fonts.css';
 import '../style/base.css';
@@ -52,6 +54,7 @@ import { debugViewOn } from '../dev/debug-path-logic.ts';
 import { initFullscreen } from '../hud/fullscreen.ts';
 import { mountLauncherHud } from '../hud/launcher-shell.tsx';
 import { menuOpen } from '../hud/state.ts';
+import { t } from '../i18n/t.ts';
 import { loadLegacy } from '../meta/legacy.ts';
 import { offerContinue } from '../save/save-store.ts';
 import { type LoadScreenState, loadScreen, setEngineLoader } from './engine-bridge.ts';
@@ -65,7 +68,7 @@ declare global {
 
 type GpuNav = Navigator & { gpu?: { requestAdapter(): Promise<unknown> } };
 
-const NO_WEBGPU_TEXT = '需要最新版浏览器（支持 WebGPU 的 Chrome / Edge / Safari / Firefox）';
+const NO_WEBGPU_TEXT = t`需要最新版浏览器（支持 WebGPU 的 Chrome / Edge / Safari / Firefox）`;
 
 async function hasWebGPU(): Promise<boolean> {
   const gpu = (navigator as GpuNav).gpu;

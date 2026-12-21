@@ -3,9 +3,11 @@
 // Merged into data/buildings.ts's table, so they are ordinary buildings of the faction that lists them.
 
 /** Building rows, merged into data/buildings.ts TABLE (the fields are BuildingDef's). */
+import { t } from '../i18n/t.ts';
+
 export const HORDE_TABLE = {
   hive: {
-    name: '主巢',
+    name: t`主巢`,
     sight: 14,
     w: 6,
     hp: 4500,
@@ -22,10 +24,10 @@ export const HORDE_TABLE = {
     flammable: 0.6,
     burnPct: 0.01,
     lair: true,
-    note: '每 5 秒产 4 尸能，周围长腐土。拆巢引出尸王，地狱下天父和剩余尸潮也会立即出战。',
+    note: t`每 5 秒产 4 尸能，周围长腐土。拆巢引出尸王，地狱下天父和剩余尸潮也会立即出战。`,
   },
   nest: {
-    name: '尸巢',
+    name: t`尸巢`,
     sight: 12,
     w: 5,
     hp: 3000,
@@ -43,10 +45,10 @@ export const HORDE_TABLE = {
     armor: 5,
     flammable: 0.6,
     burnPct: 0.01,
-    note: '尸潮的据点。每 5 秒产 4 尸能，周围长腐土，旁边睡着守卫。所有尸巢被毁即提前获胜。',
+    note: t`尸潮的据点。每 5 秒产 4 尸能，周围长腐土，旁边睡着守卫。所有尸巢被毁即提前获胜。`,
   },
   totem: {
-    name: '嚎叫图腾',
+    name: t`嚎叫图腾`,
     sight: 14,
     w: 2,
     hp: 700,
@@ -62,10 +64,10 @@ export const HORDE_TABLE = {
     armor: 2,
     flammable: 0.6,
     burnPct: 0.01,
-    note: '14 米内腐土上的尸潮单位回血翻倍，受到伤害减少 15%。受击唤醒 25 米内的守卫。',
+    note: t`14 米内腐土上的尸潮单位回血翻倍，受到伤害减少 15%。受击唤醒 25 米内的守卫。`,
   },
   pit: {
-    name: '尸坑',
+    name: t`尸坑`,
     sight: 10,
     w: 3,
     hp: 900,
@@ -80,10 +82,10 @@ export const HORDE_TABLE = {
     armor: 3,
     flammable: 0.6,
     burnPct: 0.01,
-    note: '吞食 14 米内新倒下的未燃尸体，每具获得 1 尸能，每 5 秒最多 6 具。',
+    note: t`吞食 14 米内新倒下的未燃尸体，每具获得 1 尸能，每 5 秒最多 6 具。`,
   },
   spike: {
-    name: '骨刺塔',
+    name: t`骨刺塔`,
     sight: 18,
     w: 2,
     hp: 900,
@@ -104,10 +106,10 @@ export const HORDE_TABLE = {
     armor: 2,
     flammable: 0.6,
     burnPct: 0.01,
-    note: '只守尸巢。受击时唤醒并召回 20 米内的守卫。',
+    note: t`只守尸巢。受击时唤醒并召回 20 米内的守卫。`,
   },
   pool: {
-    name: '孵化池',
+    name: t`孵化池`,
     sight: 10,
     w: 4,
     hp: 1200,
@@ -122,7 +124,7 @@ export const HORDE_TABLE = {
     armor: 3,
     flammable: 0.6,
     burnPct: 0.01,
-    note: '研究变异，附近尸巢派出的胖尸比例翻倍。',
+    note: t`研究变异，附近尸巢派出的胖尸比例翻倍。`,
   },
 } as const;
 

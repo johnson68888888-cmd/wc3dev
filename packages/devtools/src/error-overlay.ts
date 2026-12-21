@@ -1,4 +1,6 @@
 // On-page error report (the exe has no devtools): uncaught errors, rejections and a load timeout into one element.
+import { t } from '@wc3dev/core';
+
 declare global {
   interface Window {
     __ready?: boolean;
@@ -9,17 +11,17 @@ declare global {
 /** The text shown for an uncaught error event. */
 export function errorText(ev: Pick<ErrorEvent, 'message' | 'type' | 'filename' | 'lineno'>): string {
   const where = ev.filename ? `\n${ev.filename}:${ev.lineno}` : '';
-  return `错误：${ev.message || ev.type}${where}`;
+  return t`错误：${ev.message || ev.type}${where}`;
 }
 
 /** The text shown for an unhandled promise rejection (stack when there is one). */
 export function rejectionText(reason: unknown): string {
   const e = reason as { stack?: string; message?: string } | null;
-  return `错误：${e?.stack ?? e?.message ?? String(reason)}`;
+  return t`错误：${e?.stack ?? e?.message ?? String(reason)}`;
 }
 
-export const COPY_LABEL = '复制报告';
-export const COPIED_LABEL = '已复制';
+export const COPY_LABEL = t`复制报告`;
+export const COPIED_LABEL = t`已复制`;
 
 /** Readable on any game's background; fixed so a game's own CSS needs no rule for it. */
 const STYLE =
@@ -28,7 +30,7 @@ const STYLE =
   'overflow-wrap:anywhere;max-height:60vh;overflow:auto';
 
 /** Shown when the load runs long; removed again if the first frame comes after all (slow machines, software GL). */
-export const SLOW_LOAD_NOTE = '加载较慢，仍在继续；长时间无响应请刷新页面。';
+export const SLOW_LOAD_NOTE = t`加载较慢，仍在继续；长时间无响应请刷新页面。`;
 
 /**
  * Appends each uncaught error / rejection to a `<pre id="err">` box (created on the first report), and a slow-load
@@ -48,7 +50,7 @@ export function errorOverlay(loadTimeoutMs: number, context?: () => string): voi
     try {
       ctx = context();
     } catch (e) {
-      ctx = `报告生成失败：${(e as Error).message}`;
+      ctx = t`报告生成失败：${(e as Error).message}`;
     }
     return `${msgs}\n${ctx}\n`;
   };

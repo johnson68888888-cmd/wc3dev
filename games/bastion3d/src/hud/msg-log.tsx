@@ -1,6 +1,7 @@
 // Message log panel: the last HUD.msgLogMax messages with game time; a line with a position jumps the camera.
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { t } from '../i18n/t.ts';
 import { camFocus } from '../render/camera.ts';
 import { focusGame } from './actions.ts';
 import { mmss } from './format.ts';
@@ -25,7 +26,7 @@ function Line({ m }: { m: Msg }): JSX.Element {
     <button
       type="button"
       class={`ml jump ${m.cls}`}
-      {...tipHandlers(tipOf('点击跳转到发生地点'))}
+      {...tipHandlers(tipOf(t`点击跳转到发生地点`))}
       onClick={() => {
         camFocus(x, z);
         focusGame();
@@ -49,7 +50,7 @@ export function MsgLog(): JSX.Element | null {
   for (let i = 0; i < msgLogSize(); i++) lines.push(<Line key={logAt(i).id} m={logAt(i)} />);
   return (
     <div id="msglog" class="hud frame" ref={box}>
-      {lines.length ? lines : <div class="ml">暂无消息</div>}
+      {lines.length ? lines : <div class="ml">{t`暂无消息`}</div>}
     </div>
   );
 }
@@ -60,8 +61,8 @@ export function MsgLogButton(): JSX.Element {
     <button
       type="button"
       class="tbtn bev ctl-icon"
-      aria-label="消息记录"
-      {...tipHandlers(() => ({ rich: { title: '消息记录', hotkey: hotkey('msgLog') } }))}
+      aria-label={t`消息记录`}
+      {...tipHandlers(() => ({ rich: { title: t`消息记录`, hotkey: hotkey('msgLog') } }))}
       aria-pressed={pressed(msgLogOpen.value)}
       onClick={() => {
         hideTip();

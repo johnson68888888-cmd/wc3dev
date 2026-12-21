@@ -1,9 +1,11 @@
 // Colour-vision palettes: the gameplay-critical colours (friend / enemy, good / bad, item grades) per mode.
 /** off = the default look; redgreen = deuteranopia / protanopia (no red-green cue); blueyellow = tritanopia. */
+import { t } from '../i18n/t.ts';
+
 export const PALETTE_MODES = [
-  { key: 'off', name: '关闭' },
-  { key: 'redgreen', name: '红绿色盲' },
-  { key: 'blueyellow', name: '蓝黄色盲' },
+  { key: 'off', name: t`关闭` },
+  { key: 'redgreen', name: t`红绿色盲` },
+  { key: 'blueyellow', name: t`蓝黄色盲` },
 ] as const satisfies readonly { key: string; name: string }[];
 export type PaletteKey = (typeof PALETTE_MODES)[number]['key'];
 

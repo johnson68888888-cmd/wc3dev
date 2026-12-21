@@ -1,5 +1,7 @@
 // Income breakdown behind the gold / wood chip tip: per-source rates per minute from the finished buildings, and the
 // gold / wood actually gained over the last minute from a sampler of the run counters.
+
+import { t } from '../i18n/t.ts';
 import { IN, IN_COUNT, type In } from '../meta/run-stats.ts';
 import { compact, signed } from './format.ts';
 
@@ -51,35 +53,35 @@ export function incomeLines(
   received: number,
   spent: number,
 ): string[] {
-  const unit = res === 'gold' ? '金' : '木';
-  const lines = b.rows.filter((r) => r[res] > 0).map((r) => `${r.name} ×${r.count}  ${signed(r[res])} ${unit}/分`);
-  lines.push(`合计 ${signed(b[res])} ${unit}/分`);
+  const unit = res === 'gold' ? t`金` : t`木`;
+  const lines = b.rows.filter((r) => r[res] > 0).map((r) => t`${r.name} ×${r.count}  ${signed(r[res])} ${unit}/分`);
+  lines.push(t`合计 ${signed(b[res])} ${unit}/分`);
   if (sec > 0) {
-    lines.push(`近 ${sec} 秒　收入 ${compact(received)}　支出 ${compact(spent)}`);
-    lines.push(`净收支 ${signed(received - spent)} ${unit}`);
-  } else lines.push('实际收支统计中…');
+    lines.push(t`近 ${sec} 秒　收入 ${compact(received)}　支出 ${compact(spent)}`);
+    lines.push(t`净收支 ${signed(received - spent)} ${unit}`);
+  } else lines.push(t`实际收支统计中…`);
   return lines;
 }
 
 /** Names of the earning sources (run-stats.ts IN), by IN value. */
 const IN_NAMES: Record<(typeof IN)[keyof typeof IN], string> = {
-  [IN.eco]: '建筑收入',
-  [IN.camp]: '营地',
-  [IN.elite]: '精英',
-  [IN.sale]: '出售',
-  [IN.refund]: '退还',
-  [IN.other]: '其他',
+  [IN.eco]: t`建筑收入`,
+  [IN.camp]: t`营地`,
+  [IN.elite]: t`精英`,
+  [IN.sale]: t`出售`,
+  [IN.refund]: t`退还`,
+  [IN.other]: t`其他`,
 };
 
 /** Rows of what this run earned so far per source (RUN goldBy / woodBy slice, index = IN value); they sum to the
  *  run's total income. Sources that paid nothing are left out. */
 export function earnedLines(res: 'gold' | 'wood', by: ArrayLike<number>): string[] {
-  const unit = res === 'gold' ? '金' : '木';
+  const unit = res === 'gold' ? t`金` : t`木`;
   const rows: string[] = [];
   let total = 0;
   for (let k = 0; k < IN_COUNT; k++) {
-    if (by[k] > 0) rows.push(`${IN_NAMES[k as In]}  累计 ${compact(by[k])} ${unit}`);
+    if (by[k] > 0) rows.push(t`${IN_NAMES[k as In]}  累计 ${compact(by[k])} ${unit}`);
     total += by[k];
   }
-  return total > 0 ? [...rows, `本局累计 ${compact(total)} ${unit}`] : [];
+  return total > 0 ? [...rows, t`本局累计 ${compact(total)} ${unit}`] : [];
 }

@@ -3,6 +3,7 @@
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { HUD } from '../data/view.ts';
+import { t } from '../i18n/t.ts';
 import { costText } from '../sim/cost-text.ts';
 import { type ItemTip, type RichTip, type TipLine, type TipState, tick, tip } from './state.ts';
 import { placeAtBox, placeAtPoint, type Size, type TipPos } from './tooltip-place.ts';
@@ -101,7 +102,7 @@ function ItemCard({ m }: { m: ItemTip }): JSX.Element {
       <div class="sub">{m.sub}</div>
       {m.power !== undefined && (
         <div class="tl pow">
-          战力 <b class="num">{m.power}</b>
+          {t`战力`} <b class="num">{m.power}</b>
         </div>
       )}
       {body.map((l, i) => (
@@ -112,9 +113,9 @@ function ItemCard({ m }: { m: ItemTip }): JSX.Element {
       ))}
       {m.vs && (
         <div class="vs">
-          <small>对比 {m.vs.name}</small>
-          {m.vs.gain !== undefined && <div class={m.vs.gain >= 0 ? 'up' : 'down'}>战力 {signed(m.vs.gain)}</div>}
-          {m.vs.rows.length === 0 && m.vs.gain === undefined && <div class="tl flavour">属性相同</div>}
+          <small>{t`对比 ${m.vs.name}`}</small>
+          {m.vs.gain !== undefined && <div class={m.vs.gain >= 0 ? 'up' : 'down'}>{t`战力 ${signed(m.vs.gain)}`}</div>}
+          {m.vs.rows.length === 0 && m.vs.gain === undefined && <div class="tl flavour">{t`属性相同`}</div>}
           {m.vs.rows.map((r) => (
             <div key={r.text} class={r.good ? 'up' : 'down'}>
               {r.text}

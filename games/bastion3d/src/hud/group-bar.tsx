@@ -1,6 +1,7 @@
 // Control group bar: one button per non-empty group (key, size or building); highlights the active group and shows
 // its unit / building breakdown on hover. A click recalls it, twice jumps there.
 import type { JSX } from 'preact';
+import { t } from '../i18n/t.ts';
 import { groups, type Selection, selGroup } from '../input/selection.ts';
 import { focusGame, recallGroup } from './actions.ts';
 import { groupHp } from './group-hp.ts';
@@ -24,7 +25,7 @@ function composition(g: Selection): string {
 
 function groupTipLines(g: Selection): string[] {
   const { frac } = groupHp(g);
-  return [composition(g), `平均生命 ${Math.round(frac * 100)}%`, '单击选中 · 双击聚焦镜头'];
+  return [composition(g), t`平均生命 ${Math.round(frac * 100)}%`, t`单击选中 · 双击聚焦镜头`];
 }
 
 function HpBar({ g }: { g: Selection }): JSX.Element {
@@ -36,7 +37,7 @@ export function GroupBar(): JSX.Element {
   tick.value;
   const active = selGroup();
   return (
-    <div id="groups" role="toolbar" aria-label="编队">
+    <div id="groups" role="toolbar" aria-label={t`编队`}>
       {groups.map((g, n) =>
         g.bs.size || g.units.size ? (
           <button
@@ -45,7 +46,7 @@ export function GroupBar(): JSX.Element {
             class="bev"
             data-group={n}
             aria-pressed={pressed(active === n)}
-            {...tipHandlers(tipOf(`编队 ${groupKey(n)}`, groupKey(n), () => groupTipLines(g)))}
+            {...tipHandlers(tipOf(t`编队 ${groupKey(n)}`, groupKey(n), () => groupTipLines(g)))}
             onClick={() => {
               recallGroup(n);
               focusGame();

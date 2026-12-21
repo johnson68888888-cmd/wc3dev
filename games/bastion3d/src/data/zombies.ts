@@ -1,5 +1,5 @@
 // Zombie type numbers: hp, speed, damage, attack period, size. Balance changes go here.
-
+import { t } from '../i18n/t.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { FATHER } from './father.ts';
 import { WILDLIFE, wildKind } from './frontier.ts';
@@ -57,7 +57,7 @@ export const ZRANK = {
 } as const;
 export const fieldRank = (rank: number): boolean => lordOf(rank) !== undefined || wildKind(rank) !== undefined;
 export const SPITTER = {
-  name: '腐液喷吐者',
+  name: t`腐液喷吐者`,
   hp: 90,
   spd: 1.6,
   dmg: 14,
@@ -75,7 +75,7 @@ const PALE = { tint: [0.95, 1, 0.95], tintVary: [0.075, 0.05, -0.075] } as const
 /** Zombie types by ZTYPE index. hp / dmg per hit, bdmg vs buildings, atk = attack period s. */
 export const ZT = [
   {
-    name: '行尸',
+    name: t`行尸`,
     atkType: 'normal',
     armorType: 'heavy',
     hp: 40,
@@ -90,7 +90,7 @@ export const ZT = [
     ...PALE,
   },
   {
-    name: '疾尸',
+    name: t`疾尸`,
     atkType: 'normal',
     armorType: 'light',
     hp: 25,
@@ -106,7 +106,7 @@ export const ZT = [
     evade: 0.15,
   },
   {
-    name: '胖尸',
+    name: t`胖尸`,
     atkType: 'siege',
     armorType: 'heavy',
     hp: 320,
@@ -122,7 +122,7 @@ export const ZT = [
     armor: 3,
   },
   {
-    name: '尸王',
+    name: t`尸王`,
     atkType: 'chaos',
     armorType: 'heavy',
     hp: 8000,

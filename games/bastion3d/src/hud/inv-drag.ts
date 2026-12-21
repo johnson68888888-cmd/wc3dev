@@ -1,6 +1,7 @@
 // Inventory drag and drop: hold or drag a slot → another slot moves/equips, onto the 3D ground
 // drops directly, onto a 3D shop building or the command card sells; Escape or right click cancels.
 import { isForwarded } from '@wc3dev/input';
+import { t } from '../i18n/t.ts';
 /** What the pointer is over when released. */
 export type DragHit = { kind: 'slot'; slot: number } | { kind: 'shop' } | { kind: 'ground' } | { kind: 'hud' };
 export type DropAction =
@@ -80,11 +81,11 @@ function updateGhost(d: Drag, x: number, y: number): void {
   const act = dropAction(d.from, hit, false);
   if (!d.tag) return;
   if (act.kind === 'sell') {
-    d.tag.textContent = '出售';
+    d.tag.textContent = t`出售`;
     d.tag.dataset.act = 'sell';
     d.tag.hidden = false;
   } else if (act.kind === 'drop') {
-    d.tag.textContent = '丢弃';
+    d.tag.textContent = t`丢弃`;
     d.tag.dataset.act = 'drop';
     d.tag.hidden = false;
   } else {

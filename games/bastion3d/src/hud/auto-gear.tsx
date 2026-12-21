@@ -5,6 +5,7 @@ import { setPref } from '../app/prefs.ts';
 import { MATS } from '../data/forge.ts';
 import { GEAR_AUTO as A, LOOT } from '../data/loot.ts';
 import { QUALITY } from '../data/quality.ts';
+import { t } from '../i18n/t.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import type { GearOptions } from '../sim/loot-state.ts';
@@ -58,7 +59,7 @@ const AutoMenu = (p: {
     disabled={p.off}
     value={p.value}
     onChange={(e) => p.change(Number(e.currentTarget.value))}
-    {...tipHandlers(tipOf(p.name, undefined, () => [p.off ? '开启左侧开关后可调整' : '修改后立即生效']))}
+    {...tipHandlers(tipOf(p.name, undefined, () => [p.off ? t`开启左侧开关后可调整` : t`修改后立即生效`]))}
   >
     {p.values.map((v) => (
       <option key={v} value={v}>
@@ -89,31 +90,31 @@ function AutoUpgradeRows({
       <div class="anvil-row">
         <AutoToggle
           id="up"
-          label="自动强化"
-          desc="只强化穿戴部位，达到品质上限或精铁保留量即停。"
+          label={t`自动强化`}
+          desc={t`只强化穿戴部位，达到品质上限或精铁保留量即停。`}
           on={up}
           change={() => setOpt({ cap: up ? 0 : cap })}
         />
-        <AutoMenu name="强化上限" values={A.caps} value={cap} off={!up} text={(n) => `上限 +${n}`} change={onCap} />
+        <AutoMenu name={t`强化上限`} values={A.caps} value={cap} off={!up} text={(n) => t`上限 +${n}`} change={onCap} />
       </div>
       <div class="anvil-row">
         <AutoMenu
-          name="强化顺序"
+          name={t`强化顺序`}
           values={PRIORITIES}
           value={o.priority}
           off={!up}
           text={(n) => A.priorities[n]}
           change={(v) => setOpt({ priority: v })}
         />
-        <span {...tipHandlers(tipOf(MATS.scrap, undefined, () => [matUse('scrap'), `库存 ${G.mats.scrap}`]))}>
+        <span {...tipHandlers(tipOf(MATS.scrap, undefined, () => [matUse('scrap'), t`库存 ${G.mats.scrap}`]))}>
           <Icon name="mat:scrap" />
         </span>
         <AutoMenu
-          name="精铁保留"
+          name={t`精铁保留`}
           values={A.reserves}
           value={o.reserve}
           off={!up}
-          text={(n) => `保留 ${n}`}
+          text={(n) => t`保留 ${n}`}
           change={(v) => setOpt({ reserve: v })}
         />
       </div>
@@ -137,34 +138,34 @@ export function AutoGear(): JSX.Element {
     setOpt(patch, nextQ);
   };
   return (
-    <ForgePanel title="自动设置">
+    <ForgePanel title={t`自动设置`}>
       <div class="anvil-row">
         <AutoToggle
           id="pick"
-          label="自动拾取"
-          desc="只捡身边掉落，不追赶，不捡主动丢下的装备。"
+          label={t`自动拾取`}
+          desc={t`只捡身边掉落，不追赶，不捡主动丢下的装备。`}
           on={pick}
           change={() => setOpt({ radius: pick ? 0 : radius })}
         />
         <AutoMenu
-          name="拾取距离"
+          name={t`拾取距离`}
           values={A.radii}
           value={radius}
           off={!pick}
-          text={(n) => `${n} 米`}
+          text={(n) => t`${n} 米`}
           change={(v) => pickMem('radius', v, { radius: v })}
         />
       </div>
       <div class="anvil-row">
         <AutoToggle
           id="salvage"
-          label="拾取即分解"
-          desc="手动和自动拾取均生效，与系统设置同步，新开局沿用。"
+          label={t`拾取即分解`}
+          desc={t`手动和自动拾取均生效，与系统设置同步，新开局沿用。`}
           on={salvage}
           change={() => setOpt({}, salvage ? -1 : q)}
         />
         <AutoMenu
-          name="分解品质"
+          name={t`分解品质`}
           values={SALVAGE_QS}
           value={q}
           off={!salvage}
@@ -174,8 +175,8 @@ export function AutoGear(): JSX.Element {
       </div>
       <AutoUpgradeRows o={o} cap={cap} up={up} setOpt={setOpt} onCap={(v) => pickMem('cap', v, { cap: v })} />
       <div class="anvil-row">
-        <small>{up ? `可用精铁 ${Math.max(0, G.mats.scrap - o.reserve)}` : '自动强化关闭'}</small>
-        <small>即时生效 · 与设置页同步</small>
+        <small>{up ? t`可用精铁 ${Math.max(0, G.mats.scrap - o.reserve)}` : t`自动强化关闭`}</small>
+        <small>{t`即时生效 · 与设置页同步`}</small>
       </div>
     </ForgePanel>
   );

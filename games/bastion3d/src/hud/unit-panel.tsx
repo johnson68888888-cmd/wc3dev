@@ -14,6 +14,7 @@ import { RAM } from '../data/ram.ts';
 import { WITCH } from '../data/siege.ts';
 import { RANKS, type UnitDef } from '../data/units.ts';
 import { SPITTER, ZRANK, ZT } from '../data/zombies.ts';
+import { t } from '../i18n/t.ts';
 import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../input/selection.ts';
 import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
@@ -54,7 +55,7 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
         <div class="bars">
           <HpLine hp={s.hp} mhp={s.def.hp} regen={regenBreakdown(s)} />
           {s.ttl > 0 && s.ttlMax > 0 && (
-            <div class="ttl" {...tipHandlers(tipOf(`召唤存续 ${s.ttl.toFixed(1)} / ${s.ttlMax} 秒`))}>
+            <div class="ttl" {...tipHandlers(tipOf(t`召唤存续 ${s.ttl.toFixed(1)} / ${s.ttlMax} 秒`))}>
               <i style={{ width: `${Math.min(100, (s.ttl / s.ttlMax) * 100).toFixed(0)}%` }} />
             </div>
           )}
@@ -115,7 +116,7 @@ class CellButton extends Component<CellProps> {
       <Act
         act="unit"
         class={on ? 'u on' : 'u'}
-        {...tipHandlers(tipOf(c.name, undefined, () => ['Shift 点击：移出选择 · Ctrl 点击：只选同类']))}
+        {...tipHandlers(tipOf(c.name, undefined, () => [t`Shift 点击：移出选择 · Ctrl 点击：只选同类`]))}
         data-kind={c.def.key}
         onClick={this.click}
       >
@@ -165,7 +166,7 @@ export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[]
         act="kind"
         class={d.key === key && multi ? 'tab chosen' : 'tab'}
         {...tipHandlers(
-          tipOf(d.name, undefined, multi ? () => ['点击：切换子组（保留全部）', 'Ctrl 点击：只保留此类'] : undefined),
+          tipOf(d.name, undefined, multi ? () => [t`点击：切换子组（保留全部）`, t`Ctrl 点击：只保留此类`] : undefined),
         )}
         onClick={(e) => {
           if (e.ctrlKey || e.metaKey) selectKind(d);
@@ -179,7 +180,7 @@ export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[]
     <div class="grp">
       <div class="grp-main">
         <header>
-          {g >= 0 && <h3>编队 {groupKey(g)}</h3>}
+          {g >= 0 && <h3>{t`编队 ${groupKey(g)}`}</h3>}
           <ControlButton />
           {kinds}
         </header>
@@ -196,8 +197,8 @@ export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[]
 /** The group portrait's note: the highlighted kind, how many of it are selected, how to switch kinds. */
 const groupTip = (name: string, cells: readonly Cell[]): (() => TipContent) =>
   tipOf(name, undefined, () => [
-    `选中 ${cells.filter((c) => c.name === name).length} 名，共 ${cells.length} 个单位`,
-    `${hotkey('subgroup')} 切换高亮的一类，指令卡和技能键跟着它`,
+    t`选中 ${cells.filter((c) => c.name === name).length} 名，共 ${cells.length} 个单位`,
+    t`${hotkey('subgroup')} 切换高亮的一类，指令卡和技能键跟着它`,
   ]);
 const soldierCells = new WeakMap<Soldier, Cell>();
 const cellList: Cell[] = [];
@@ -232,12 +233,12 @@ function groupRows(units: readonly Soldier[]): StatRow[] {
   let kills = 0;
   for (const u of units) kills += u.kills;
   const n = units.filter((u) => u.def.key === d.key).length;
-  const of = `${d.name}（选中 ${n} 名）`;
+  const of = t`${d.name}（选中 ${n} 名）`;
   return [
-    { label: '射程', value: fmt(d.range), tip: () => [`${of}攻击的最远距离，米`] },
-    { label: '攻速', value: `${fmt(d.rate, 2)}s`, tip: () => [`${of}每 ${fmt(d.rate, 2)} 秒攻击一次`] },
-    { label: '移速', value: fmt(d.spd, 2), tip: () => [`${of}每秒走这么多米，上坡更慢`] },
-    { label: '击杀', value: String(kills), tip: () => [`选中的 ${units.length} 名一共击杀的敌人`] },
+    { label: t`射程`, value: fmt(d.range), tip: () => [t`${of}攻击的最远距离，米`] },
+    { label: t`攻速`, value: `${fmt(d.rate, 2)}s`, tip: () => [t`${of}每 ${fmt(d.rate, 2)} 秒攻击一次`] },
+    { label: t`移速`, value: fmt(d.spd, 2), tip: () => [t`${of}每秒走这么多米，上坡更慢`] },
+    { label: t`击杀`, value: String(kills), tip: () => [t`选中的 ${units.length} 名一共击杀的敌人`] },
   ];
 }
 export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
@@ -250,12 +251,12 @@ export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Elemen
 function zombieName(i: number): string {
   const wild = wildKind(Z.rank[i]);
   if (wild) return fieldModel(wild).name;
-  const t = ZT[Z.type[i]].name;
+  const base = ZT[Z.type[i]].name;
   const r = Z.rank[i];
   const lord = lordOf(r);
   if (lord) return lord.name;
   const e = ELITE[r];
-  if (e) return r === ZRANK.champion ? e.name : `${e.name}${t}`;
+  if (e) return r === ZRANK.champion ? e.name : `${e.name}${base}`;
   if (r === ZRANK.father) return FATHER.name;
   if (r === ZRANK.witch) return WITCH.name;
   if (r === ZRANK.spitter) return SPITTER.name;
@@ -263,8 +264,8 @@ function zombieName(i: number): string {
   if (r === ZRANK.bloat) return BLOAT.name;
   if (r === ZRANK.ram) return RAM.name;
   const c = G.camps[Z.camp[i] - 1];
-  if (!c) return t;
-  return `${t}${r === ZRANK.leader ? '首领' : ''}（${CAMPS.tiers[c.tier].name}）`;
+  if (!c) return base;
+  return `${base}${r === ZRANK.leader ? t`首领` : ''}（${CAMPS.tiers[c.tier].name}）`;
 }
 /** A selected zombie: looked at only, it takes no orders. */
 function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
@@ -277,7 +278,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
     <SelCard
       icon={boss ?? wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`}
       model={boss ?? model}
-      kind={boss ? '世界首领' : wild ? '中立野怪' : undefined}
+      kind={boss ? t`世界首领` : wild ? t`中立野怪` : undefined}
       foe
       name={zombieName(i)}
       main={

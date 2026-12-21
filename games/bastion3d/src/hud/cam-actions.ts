@@ -3,6 +3,7 @@
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { damagedBuildings } from '../buildings/repair.ts';
 import { HUD } from '../data/view.ts';
+import { t } from '../i18n/t.ts';
 import { selCenter } from '../input/selection.ts';
 import { doubleTap } from '../input/selection-quick.ts';
 import { newestAlert } from '../minimap/alerts.ts';
@@ -19,11 +20,11 @@ import { msg } from './state.ts';
 export function camBookmark(n: number, save: boolean): void {
   if (save) {
     camMarkSave(n, CAM);
-    msg(`镜头位置 ${n + 1} 已记录`);
+    msg(t`镜头位置 ${n + 1} 已记录`);
   } else if (camMarkRecall(n, CAM)) {
     camZoomTo(CAM.tdist);
     spectating.value = false;
-  } else msg(`镜头位置 ${n + 1} 为空`, 'warn');
+  } else msg(t`镜头位置 ${n + 1} 为空`, 'warn');
 }
 
 /** Camera to the newest alert, else to the command center. */
@@ -70,20 +71,20 @@ export function jumpGold(): void {
   jumpCycle(
     'gold',
     ownBuildings((b) => (b.st.ig ?? b.def.ig ?? 0) > 0),
-    '暂无产金建筑',
+    t`暂无产金建筑`,
   );
 }
 
 /** Cycles camera across sawmills (falling back to any wood-producing building). */
 export function jumpWood(): void {
   const saws = ownBuildings((b) => b.def.key === 'saw');
-  jumpCycle('wood', saws.length ? saws : ownBuildings((b) => (b.st.iw ?? b.def.iw ?? 0) > 0), '暂无产木建筑');
+  jumpCycle('wood', saws.length ? saws : ownBuildings((b) => (b.st.iw ?? b.def.iw ?? 0) > 0), t`暂无产木建筑`);
 }
 
 /** Cycles camera across houses and barracks (falling back to any pop-providing building). */
 export function jumpPop(): void {
   const list = ownBuildings((b) => b.def.key === 'house' || b.def.key === 'barracks');
-  jumpCycle('pop', list.length ? list : ownBuildings((b) => (b.def.pop ?? 0) > 0), '暂无民居或兵营');
+  jumpCycle('pop', list.length ? list : ownBuildings((b) => (b.def.pop ?? 0) > 0), t`暂无民居或兵营`);
 }
 
 /** Focuses camera on the living zombie closest to the command center (active threats preferred). */
@@ -109,7 +110,7 @@ export function jumpThreat(): void {
     }
   }
   if (best < 0) {
-    msg('当前场上没有存活僵尸', 'warn');
+    msg(t`当前场上没有存活僵尸`, 'warn');
     return;
   }
   spectating.value = false;
@@ -118,5 +119,5 @@ export function jumpThreat(): void {
 
 /** Cycles camera across damaged buildings waiting for repair. */
 export function jumpDamaged(): void {
-  jumpCycle('damaged', damagedBuildings(), '所有建筑完好');
+  jumpCycle('damaged', damagedBuildings(), t`所有建筑完好`);
 }

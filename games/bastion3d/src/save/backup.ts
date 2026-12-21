@@ -5,6 +5,7 @@ import { normalizePrefs, PREFS, type Prefs, replacePrefs } from '../app/prefs.ts
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { LEGACY, TREE, TREE_KEYS } from '../data/legacy.ts';
 import { TRIALS } from '../data/trials.ts';
+import { t } from '../i18n/t.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { carryPick, LEGACY_VERSION, type LegacyRec, legacy, saveLegacy } from '../meta/legacy.ts';
 import { intIn, isObj, parseGear } from './backup-gear.ts';
@@ -77,13 +78,13 @@ export function parseBackup(text: string): Backup | string {
   try {
     o = JSON.parse(text);
   } catch {
-    return '不是备份文件';
+    return t`不是备份文件`;
   }
-  if (!isObj(o) || o.app !== APP) return '不是备份文件';
-  if (o.v !== BACKUP_VERSION) return '备份文件版本不支持';
-  if (!isObj(o.prefs)) return '备份文件已损坏';
+  if (!isObj(o) || o.app !== APP) return t`不是备份文件`;
+  if (o.v !== BACKUP_VERSION) return t`备份文件版本不支持`;
+  if (!isObj(o.prefs)) return t`备份文件已损坏`;
   const rec = parseLegacy(o.legacy);
-  if (!rec) return '备份文件已损坏';
+  if (!rec) return t`备份文件已损坏`;
   return { app: APP, v: BACKUP_VERSION, prefs: normalizePrefs(o.prefs), legacy: rec };
 }
 

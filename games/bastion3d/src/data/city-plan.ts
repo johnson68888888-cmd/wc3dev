@@ -2,6 +2,8 @@
 // runs `always`, then walks the phases and takes the first step it can do; a goal it cannot reach yet (short of
 // money or a site) falls through to later steps, so waiting never idles the builders. The current phase is the
 // first one with an unmet goal; other brains read it.
+
+import { t } from '../i18n/t.ts';
 import type { BuildingKey } from './buildings.ts';
 
 /** Named conditions (ai/city-plan.ts GUARDS); a leading `!` negates. A step applies only when all hold. */
@@ -97,7 +99,7 @@ const L3 = {
   always: fortify.map((s) => ({ ...s, if: ['prepare' as const] })),
   phases: [
     {
-      name: '开局',
+      name: t`开局`,
       steps: [
         { do: 'build', key: 'tower', upTo: 1 },
         { do: 'build', key: 'altar', upTo: 1 },
@@ -108,7 +110,7 @@ const L3 = {
       ],
     },
     {
-      name: '立足',
+      name: t`立足`,
       steps: [
         { do: 'stop', if: ['!foothold', '!prepare'] },
         { do: 'build', key: 'barracks', upTo: 1 },
@@ -118,7 +120,7 @@ const L3 = {
         { do: 'upgrade', key: 'house', if: ['housed'] },
       ],
     },
-    { name: '扩张', steps: expand },
+    { name: t`扩张`, steps: expand },
   ],
 } as const satisfies CityPlan;
 
@@ -140,7 +142,7 @@ const L4 = {
   ],
   phases: [
     {
-      name: '开局',
+      name: t`开局`,
       steps: [
         { do: 'build', key: 'house', upTo: 1 },
         { do: 'build', key: 'tower', upTo: 1 },
@@ -155,7 +157,7 @@ const L4 = {
       ],
     },
     {
-      name: '立足',
+      name: t`立足`,
       steps: [
         { do: 'build', key: 'tower', upTo: 'firstTowers' },
         // Production first: the second barracks, then the shop (potions), before upgrades.
@@ -168,7 +170,7 @@ const L4 = {
       ],
     },
     {
-      name: '布防',
+      name: t`布防`,
       steps: [
         { do: 'research', if: ['fortOpen'] },
         { do: 'build', key: 'tower', upTo: 'openingTowers' },
@@ -182,7 +184,7 @@ const L4 = {
         { do: 'stop', if: ['!settled'] },
       ],
     },
-    { name: '扩张', steps: expand },
+    { name: t`扩张`, steps: expand },
   ],
 } as const satisfies CityPlan;
 

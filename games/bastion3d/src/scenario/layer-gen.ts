@@ -8,6 +8,7 @@ import { lordCamp } from '../data/lords.ts';
 import type { Anchor, MapLayer } from '../data/map-layer.ts';
 import { LAYER_RULE, MAP_SITE, SITE_BODY, ZONE } from '../data/map-layer.ts';
 import { findMapPreset } from '../data/map-presets.ts';
+import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
@@ -210,5 +211,5 @@ export function eachSiteSight(fn: (x: number, z: number, r: number) => void): vo
 // Keep the model and its capture notifications on the same map-specific name.
 export function siteName(k: number): string {
   const d = LAYER.doc?.sites[k];
-  return d ? (d.name ?? MAP_SITE[d.kind].name) : '地标';
+  return d ? (d.name ?? MAP_SITE[d.kind].name) : t`地标`;
 }

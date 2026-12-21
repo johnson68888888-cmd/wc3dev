@@ -16,6 +16,7 @@ import { fxFrostBite, fxFrostNova, fxSummonPoof, fxWyrmArrive, fxWyrmImpact } fr
 import { fxGateCharge, fxSummonBurst, fxSummonCharge } from '../heroes/summon-fx.ts';
 import { msg } from '../hud/state.ts';
 import { showBanner } from '../hud/wave-banner.tsx';
+import { t } from '../i18n/t.ts';
 import { E } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { type OnEvent, play } from './fx-play.ts';
@@ -41,7 +42,7 @@ export function lichCastFx(key: string, x: number, z: number, lv: number, art: b
     hitstopTrigger(0.055);
     fxWyrmArrive(x, z, SKILL.frostwyrm.r + 1.8);
     play(EVENT_FX.frostwyrmCast, x, 0, z);
-    msg('冰霜巨龙降临战场！', 'good');
+    msg(t`冰霜巨龙降临战场！`, 'good');
   }
 }
 
@@ -49,7 +50,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
   [
     E.bossSpawn,
     () => {
-      msg('尸王出现了！', 'warn');
+      msg(t`尸王出现了！`, 'warn');
     },
   ],
   [
@@ -57,29 +58,29 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     () => {
       hitstopTrigger(0.09);
       Snd.roar();
-      if (inHell() && !G.finalSpawned) msg(`尸王已倒。第 ${HELL.waves} 波哀恸天父降临，抓紧整队！`, 'good');
-      else msg('尸王倒下了！清剿剩余的尸潮！', 'good');
+      if (inHell() && !G.finalSpawned) msg(t`尸王已倒。第 ${HELL.waves} 波哀恸天父降临，抓紧整队！`, 'good');
+      else msg(t`尸王倒下了！清剿剩余的尸潮！`, 'good');
     },
   ],
   [
     E.fatherRise,
     (x, _y, z) => {
       play(EVENT_FX.requiem, x, 0, z);
-      msg('哀恸天父降临！避开倒转的钟面，分散迎战。', 'bad');
+      msg(t`哀恸天父降临！避开倒转的钟面，分散迎战。`, 'bad');
     },
   ],
   [
     E.fatherFury,
     (x, _y, z) => {
       play(EVENT_FX.bossRoar, x, 0, z);
-      msg('天父陷入狂怒！重新接战时会先施放永夜葬钟。', 'bad');
+      msg(t`天父陷入狂怒！重新接战时会先施放永夜葬钟。`, 'bad');
     },
   ],
   [
     E.fatherFall,
     (x, _y, z) => {
       play(EVENT_FX.requiem, x, 0, z);
-      msg(G.bossDead ? '哀恸天父已被击败！' : '天父已倒，尸王仍在战场！', 'good');
+      msg(G.bossDead ? t`哀恸天父已被击败！` : t`天父已倒，尸王仍在战场！`, 'good');
     },
   ],
   [
@@ -88,9 +89,9 @@ export const WC3_ON: readonly [number, OnEvent][] = [
       hitstopTrigger(0.06);
       play(EVENT_FX.bossRoar, x, 0, z);
       play(EVENT_FX.dawnCast, x, 0, z, 8);
-      const sub = phase === 2 ? '召唤暗夜精锐 · 裂地冲锋与余震' : '移速攻速飙升 · 释放死亡新星';
-      showBanner({ kicker: '尸王狂怒', title: `尸王第 ${phase} 阶段`, elites: [], filler: sub });
-      msg(`尸王进入第 ${phase} 阶段：${sub}！`, 'bad');
+      const sub = phase === 2 ? t`召唤暗夜精锐 · 裂地冲锋与余震` : t`移速攻速飙升 · 释放死亡新星`;
+      showBanner({ kicker: t`尸王狂怒`, title: t`尸王第 ${phase} 阶段`, elites: [], filler: sub });
+      msg(t`尸王进入第 ${phase} 阶段：${sub}！`, 'bad');
     },
   ],
   [
@@ -98,16 +99,16 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     (x, _y, z) => {
       play(EVENT_FX.bossImpact, x, 0, z);
       strikeFx(E.bossNova, x, z);
-      msg('尸王释放了死亡新星！', 'warn');
+      msg(t`尸王释放了死亡新星！`, 'warn');
     },
   ],
   [
     E.streakTier,
     (x, _y, z, kills, tier) => {
-      const t = STREAK_TIERS[tier];
-      if (!t) return;
+      const st = STREAK_TIERS[tier];
+      if (!st) return;
       play(EVENT_FX.promoted, x, 0, z);
-      msg(`${t.name}（${kills} 连杀）！全军伤害 +${Math.round(t.dmgMul * 100)}%`, 'good');
+      msg(t`${st.name}（${kills} 连杀）！全军伤害 +${Math.round(st.dmgMul * 100)}%`, 'good');
     },
   ],
   [
@@ -115,7 +116,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     (x, _y, z, _v, id) => {
       const k = RUNE_KEYS[id];
       play(EVENT_FX.heroLevel, x, 0, z);
-      if (k) msg(`拾取神符：${RUNE_DEF[k].name} — ${RUNE_DEF[k].desc}`, 'good');
+      if (k) msg(t`拾取神符：${RUNE_DEF[k].name} — ${RUNE_DEF[k].desc}`, 'good');
     },
   ],
   [
@@ -123,7 +124,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     (x, _y, z, lv, id) => {
       const k = TECH_KEYS[id];
       play(EVENT_FX.upgraded, x, 2, z);
-      if (k) msg(`科技升级：${TECH_DEF[k].name} 达到 ${lv} 级`, 'good');
+      if (k) msg(t`科技升级：${TECH_DEF[k].name} 达到 ${lv} 级`, 'good');
     },
   ],
   [

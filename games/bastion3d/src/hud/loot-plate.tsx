@@ -3,6 +3,7 @@
 import type { JSX } from 'preact';
 import { type Gear, gearTitle } from '../gear/gear.ts';
 import { carryCheck } from '../gear/pickup.ts';
+import { t } from '../i18n/t.ts';
 import type { DropId } from '../sim/ids.ts';
 import { reasonText } from '../sim/reason.ts';
 import { gearTip } from './gear-text.ts';
@@ -19,9 +20,9 @@ function plateCrest(g: Gear): string {
 }
 
 function plateTag(g: Gear): string {
-  if (g.set) return '套装';
-  if (g.q >= 4) return '传奇';
-  if (g.q >= 3) return '史诗';
+  if (g.set) return t`套装`;
+  if (g.q >= 4) return t`传奇`;
+  if (g.q >= 3) return t`史诗`;
   return '';
 }
 
@@ -33,7 +34,7 @@ export function LootPlate({ gear, dropId }: { gear: Gear; dropId: DropId }): JSX
   const tag = plateTag(gear);
   const tip = tipHandlers(() => {
     const block = reasonText(carryCheck(gear));
-    return { item: gearTip(gear, block || '点击拾取', true) };
+    return { item: gearTip(gear, block || t`点击拾取`, true) };
   });
   const onPick = (e: MouseEvent): void => {
     e.stopPropagation();

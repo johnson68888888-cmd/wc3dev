@@ -1,6 +1,7 @@
 // Factions of a game, one registry row each (design/horde-buildings.md 2.1), and how each pair stands
 // (design/faction-ai.md 4.7): rules read a row or ask the relation, never an id. A new faction is a new row.
 
+import { t } from '../i18n/t.ts';
 import type { BuildingKey } from './buildings.ts';
 import type { UnitKey } from './units.ts';
 import { ZTYPE } from './zombies.ts';
@@ -55,7 +56,7 @@ const ALL_CROWD = Object.keys(ZTYPE) as ZTypeName[];
 export const FACTIONS: readonly FactionDef[] = [
   {
     key: 'player',
-    name: '守军',
+    name: t`守军`,
     color: '--k-unit',
     res: ['gold', 'wood'],
     builds: [
@@ -106,7 +107,7 @@ export const FACTIONS: readonly FactionDef[] = [
   },
   {
     key: 'horde',
-    name: '尸潮',
+    name: t`尸潮`,
     color: '--wave-red',
     res: ['essence'],
     builds: ['hive', 'nest', 'spike', 'pool', 'totem', 'pit'],
@@ -121,7 +122,7 @@ export const FACTIONS: readonly FactionDef[] = [
   },
   {
     key: 'neutral',
-    name: '中立',
+    name: t`中立`,
     color: '--trim-dim',
     res: [],
     builds: [],
@@ -136,7 +137,7 @@ export const FACTIONS: readonly FactionDef[] = [
   },
   {
     key: 'ally',
-    name: '盟军',
+    name: t`盟军`,
     color: '--k-unit',
     res: ['gold', 'wood'],
     builds: ['cc', 'barracks', 'house', 'tower', 'saw'],

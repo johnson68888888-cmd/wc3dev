@@ -7,6 +7,7 @@ import { LEGACY, TREE, TREE_KEYS, type TreeKey, type TreeLevels } from '../data/
 import { TRIALS } from '../data/trials.ts';
 import type { Gear } from '../gear/gear.ts';
 import { toast } from '../hud/toast.ts';
+import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { achName, check, runFacts } from './achievements.ts';
 import { heirloom, runShards } from './legacy-gear.ts';
@@ -73,21 +74,21 @@ export function settleRun(win: boolean): void {
   runEnd.value = { shards, stored: false, unlocked: up ? trial : 0 };
   const ach = delegatedRun() ? [] : check(runFacts(win), rec.ach);
   saveLegacy({ ...rec, shards: rec.shards + shards, trial, ach: [...rec.ach, ...ach] });
-  for (const id of ach) toast(`成就解锁：${achName(id)}`, 'good');
+  for (const id of ach) toast(t`成就解锁：${achName(id)}`, 'good');
 }
 
 /** Why the gear in hero slot `slot` can't go to the vault now, or ''. Pass `replaceIdx` to swap into a full vault. */
 export function storeCheck(slot: number, replaceIdx?: number): string {
-  if (!runEnd.value) return '对局结束后才能存入';
-  if (runEnd.value.stored) return '每局只能存入一件';
+  if (!runEnd.value) return t`对局结束后才能存入`;
+  if (runEnd.value.stored) return t`每局只能存入一件`;
   const vault = legacy.value.vault;
   if (vault.length >= LEGACY.vaultSlots) {
-    if (replaceIdx === undefined) return '传承仓库已满';
-    if (replaceIdx < 0 || replaceIdx >= vault.length) return '请先选择要替换的旧传承装备';
+    if (replaceIdx === undefined) return t`传承仓库已满`;
+    if (replaceIdx < 0 || replaceIdx >= vault.length) return t`请先选择要替换的旧传承装备`;
   }
   const it = G.hero.items[slot];
-  if (typeof it !== 'object' || !it) return '只能存入装备';
-  return it.art ? '神器不能存入传承仓库' : '';
+  if (typeof it !== 'object' || !it) return t`只能存入装备`;
+  return it.art ? t`神器不能存入传承仓库` : '';
 }
 
 /** Stores the gear in hero slot `slot` as a vault heirloom, replacing `replaceIdx` when the vault is full. */
@@ -114,8 +115,8 @@ export function dropVault(i: number): void {
 export function treeBuyCheck(k: TreeKey): string {
   const lv = legacy.value.tree[k] ?? 0;
   const cost = TREE[k].cost[lv];
-  if (cost === undefined) return '已满级';
-  return legacy.value.shards < cost ? '碎片不足' : '';
+  if (cost === undefined) return t`已满级`;
+  return legacy.value.shards < cost ? t`碎片不足` : '';
 }
 
 /** Raises legacy talent k a level for its shards. */

@@ -1,6 +1,8 @@
 // Caldera combat and rig data. Spells use the same local coordinates and clip phases in the field and the lab.
+import { t } from '../i18n/t.ts';
+
 export const CALDERA = 'caldera';
-export const FLAME_AURA = { name: '火焰光环', radius: 6, interval: 1, flat: 10, fraction: 0.003 } as const;
+export const FLAME_AURA = { name: t`火焰光环`, radius: 6, interval: 1, flat: 10, fraction: 0.003 } as const;
 export type AuraTarget = {
   enemy: boolean;
   boss: boolean;
@@ -29,9 +31,9 @@ export function burnInAura(victim: AuraTarget, distanceSq: number, seconds: numb
   return damage;
 }
 export const SPELLS = {
-  Fissure: '裂地重击',
-  Barrage: '陨火齐落',
-  Eruption: '熔核爆发',
+  Fissure: t`裂地重击`,
+  Barrage: t`陨火齐落`,
+  Eruption: t`熔核爆发`,
 };
 export type Spell = keyof typeof SPELLS;
 export function isSpell(name: string): name is Spell {
@@ -77,7 +79,7 @@ const molten = {
 } as const;
 export const MOUNTAIN_LORD = {
   ...molten,
-  name: '焚山之主',
+  name: t`焚山之主`,
   gold: 800,
   pop: 8,
   hp: 6000,
@@ -91,7 +93,7 @@ export const MOUNTAIN_LORD = {
 } as const;
 export const MAGMA_ELITE = {
   ...molten,
-  name: '熔岩巨像',
+  name: t`熔岩巨像`,
   gold: 320,
   pop: 4,
   hp: 1800,

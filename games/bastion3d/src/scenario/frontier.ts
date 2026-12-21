@@ -6,6 +6,7 @@ import { type FrontierSite, fieldModel, OUTPOSTS, WILDLIFE, type Wildlife } from
 import { lordCamp, STAG } from '../data/lords.ts';
 import { MAP_SIZES } from '../data/map.ts';
 import { type Anchor, type MapLayer, RIM } from '../data/map-layer.ts';
+import { t } from '../i18n/t.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
 import type { Spot } from './layer-gen.ts';
@@ -92,8 +93,8 @@ function availableSites(doc: MapLayer): Omit<Site, 'at'>[] {
   }));
   for (const kind of RIM.kinds) all.push({ id: `field-${kind}`, kind, ...(kind === 'cache' ? RIM.cache : {}) });
   all.push(
-    { id: 'field-fire', kind: 'shrine', appearance: 'campfire', name: '营火' },
-    { id: 'field-wreck', kind: 'cache', appearance: 'wreck', name: '沉船', ...RIM.cache },
+    { id: 'field-fire', kind: 'shrine', appearance: 'campfire', name: t`营火` },
+    { id: 'field-wreck', kind: 'cache', appearance: 'wreck', name: t`沉船`, ...RIM.cache },
   );
   return all.filter((s) => !doc.sites.some((d) => (d.appearance ?? d.kind) === (s.appearance ?? s.kind)));
 }

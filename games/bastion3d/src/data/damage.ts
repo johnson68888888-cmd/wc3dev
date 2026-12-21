@@ -1,24 +1,26 @@
 // WC3 attack types vs armor types: the damage multiplier table and its single lookup. Balance changes go here.
 
 /** Attack types; the index is the code projectiles store. */
+import { t } from '../i18n/t.ts';
+
 export const ATTACK_TYPES = ['normal', 'pierce', 'siege', 'magic', 'chaos'] as const;
 export const ARMOR_TYPES = ['light', 'medium', 'heavy', 'fort', 'hero'] as const;
 export type AtkType = (typeof ATTACK_TYPES)[number];
 export type ArmorType = (typeof ARMOR_TYPES)[number];
 
 export const ATK_NAME = {
-  normal: '普通',
-  pierce: '穿刺',
-  siege: '攻城',
-  magic: '魔法',
-  chaos: '混乱',
+  normal: t`普通`,
+  pierce: t`穿刺`,
+  siege: t`攻城`,
+  magic: t`魔法`,
+  chaos: t`混乱`,
 } as const satisfies Record<AtkType, string>;
 export const ARMOR_NAME = {
-  light: '轻甲',
-  medium: '中甲',
-  heavy: '重甲',
-  fort: '城甲',
-  hero: '英雄甲',
+  light: t`轻甲`,
+  medium: t`中甲`,
+  heavy: t`重甲`,
+  fort: t`城甲`,
+  hero: t`英雄甲`,
 } as const satisfies Record<ArmorType, string>;
 
 /** Damage multiplier of each attack type vs each armor type (WC3); a pair left out is 1. */

@@ -11,6 +11,7 @@ import { ELITE, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { STATUS } from '../data/status.ts';
 import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { t } from '../i18n/t.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
 import { defPower } from '../units/power.ts';
 import { StatAcc, type StatBreakdown, weatherLabel } from '../units/stat-breakdown.ts';
@@ -20,7 +21,8 @@ import { Z } from './zombies.ts';
 
 /** Elite kind or camp tier of zombie i, and its hit factor (1: neither). */
 function rankPow(i: number): [string, number] {
-  if (Z.rank[i] === ZRANK.father && inHell()) return [fatherEnraged(i) ? '地狱 · 狂怒' : '地狱 · 终局', fatherPower(i)];
+  if (Z.rank[i] === ZRANK.father && inHell())
+    return [fatherEnraged(i) ? t`地狱 · 狂怒` : t`地狱 · 终局`, fatherPower(i)];
   const e = ELITE[Z.rank[i]];
   if (e) return [e.name, e.pow];
   const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
@@ -29,40 +31,40 @@ function rankPow(i: number): [string, number] {
 
 /** Damage of one hit on a soldier (the boss: its plain slam). */
 export function zAtkBreakdown(i: number): StatBreakdown {
-  const t = ZT[Z.type[i]];
-  const base = Z.rank[i] === ZRANK.witch ? 0 : Z.rank[i] === ZRANK.spitter ? SPITTER.dmg : t.dmg;
+  const zt = ZT[Z.type[i]];
+  const base = Z.rank[i] === ZRANK.witch ? 0 : Z.rank[i] === ZRANK.spitter ? SPITTER.dmg : zt.dmg;
   const lord = lordOf(Z.rank[i]);
   if (lord) return new StatAcc(lord.dmg).done(lord.dmg);
   const a = new StatAcc(base);
   if (Z.type[i] !== ZTYPE.boss) {
     const [label, p] = rankPow(i);
     a.mul(label, p);
-    if (G.night) a.mul('夜晚', NIGHT.dmg);
+    if (G.night) a.mul(t`夜晚`, NIGHT.dmg);
   }
   return a.done(base * zShownPow(i));
 }
 
 /** Walking speed on flat ground: slowed, night and weather, a ram's pace; the boss only enrages (boss.ts walk). */
 export function zSpdBreakdown(i: number): StatBreakdown {
-  const t = ZT[Z.type[i]];
-  const a = new StatAcc(lordOf(Z.rank[i])?.spd ?? t.spd);
-  if (Z.type[i] === ZTYPE.boss) return a.mul('第三阶段 狂暴', bossPace()).done(t.spd * bossPace());
+  const zt = ZT[Z.type[i]];
+  const a = new StatAcc(lordOf(Z.rank[i])?.spd ?? zt.spd);
+  if (Z.type[i] === ZTYPE.boss) return a.mul(t`第三阶段 狂暴`, bossPace()).done(zt.spd * bossPace());
   if (Z.slow[i] > 0) a.mul(STATUS.slow.name, slowSpeed(i));
-  if (G.night) a.mul('夜晚', NIGHT.spd);
+  if (G.night) a.mul(t`夜晚`, NIGHT.spd);
   a.mul(weatherLabel(), zombieSpd());
   if (Z.rank[i] === ZRANK.father) a.mul(FATHER.name, FATHER.pace);
-  if (Z.rank[i] === ZRANK.witch) a.mul('唤尸骨巫', ZRANK_SPD[ZRANK.witch]);
+  if (Z.rank[i] === ZRANK.witch) a.mul(t`唤尸骨巫`, ZRANK_SPD[ZRANK.witch]);
   if (Z.rank[i] === ZRANK.spitter) a.mul(SPITTER.name, ZRANK_SPD[ZRANK.spitter]);
   if (Z.rank[i] === ZRANK.ram) a.mul(RAM.name, RAM.spd);
-  return a.done((Z.slow[i] > 0 ? t.spd * slowSpeed(i) : t.spd) * zWalkK() * ZRANK_SPD[Z.rank[i]]);
+  return a.done((Z.slow[i] > 0 ? zt.spd * slowSpeed(i) : zt.spd) * zWalkK() * ZRANK_SPD[Z.rank[i]]);
 }
 
 /** Zombie i's 战力 (units/power.ts) from its live hit, full health, armour, evasion and pace; melee. */
 export function zombiePower(i: number): number {
-  const t: ZombieType = ZT[Z.type[i]];
+  const zt: ZombieType = ZT[Z.type[i]];
   const d = {
     dmg: zAtkBreakdown(i).final,
-    rate: Z.rank[i] === ZRANK.spitter ? SPITTER.atk : t.atk,
+    rate: Z.rank[i] === ZRANK.spitter ? SPITTER.atk : zt.atk,
     range: Z.rank[i] === ZRANK.spitter ? SPITTER.range : siegeRange(Z.rank[i]),
     hp: Z.mhp[i],
     spd: zSpdBreakdown(i).final,
@@ -72,5 +74,5 @@ export function zombiePower(i: number): number {
     d.rate = lord.rate;
     d.range = lord.range;
   }
-  return Math.round(defPower({ ...d, armor: zArmor(i), evade: t.evade }));
+  return Math.round(defPower({ ...d, armor: zArmor(i), evade: zt.evade }));
 }

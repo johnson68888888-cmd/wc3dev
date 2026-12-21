@@ -6,6 +6,7 @@ import { HERO_KINDS, HEROES, type HeroKindDef } from '../data/hero.ts';
 import { LEGEND, LEGEND_KEYS } from '../data/legend.ts';
 import { SET_KEYS, SETS } from '../data/sets.ts';
 import type { Gear } from '../gear/gear.ts';
+import { t } from '../i18n/t.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { legacy, saveLegacy } from './legacy.ts';
 
@@ -19,15 +20,15 @@ export interface CodexEntry {
 const artEntry = ({ artifact: A }: HeroKindDef): CodexEntry[] => (A ? [{ id: A.codexId, name: A.name }] : []);
 
 export const CODEX_PAGES: readonly { key: string; name: string; entries: CodexEntry[] }[] = [
-  { key: 'legend', name: '传奇', entries: LEGEND_KEYS.map((k) => ({ id: `leg:${k}`, name: LEGEND[k].name })) },
+  { key: 'legend', name: t`传奇`, entries: LEGEND_KEYS.map((k) => ({ id: `leg:${k}`, name: LEGEND[k].name })) },
   {
     key: 'set',
-    name: '套装',
+    name: t`套装`,
     entries: SET_KEYS.flatMap((s) => SETS[s].pieces.map((p, i) => ({ id: `set:${s}:${i}`, name: p.name }))),
   },
   {
     key: 'special',
-    name: '特殊',
+    name: t`特殊`,
     entries: [
       { id: 'blade', name: BLOODBLADE.name },
       { id: 'box', name: SOULBOX.name },

@@ -15,6 +15,7 @@ import { effective, track } from '../gear/upgrade.ts';
 import { activeGhouls } from '../heroes/ghouls.ts';
 import type { Carried } from '../heroes/hero.ts';
 import { skillPoints } from '../heroes/hero-skills.ts';
+import { t } from '../i18n/t.ts';
 import { shopAt } from '../input/picking.ts';
 import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
@@ -213,7 +214,7 @@ function Inventory(): JSX.Element {
         <MaterialShelf />
         <WearBetterButton />
         <button type="button" class="sort" onClick={sortHeroBag}>
-          整理
+          {t`整理`}
         </button>
       </div>
       <Workshop />
@@ -237,18 +238,18 @@ function heroRows(): StatRow[] {
   const mats = MAT_KEYS.slice(0, 3).reduce((n, k) => n + G.mats[k], 0);
   const rows: StatRow[] = [
     {
-      label: '宝石',
+      label: t`宝石`,
       value: String(stones),
       tip: () => [
         JEWEL_KEYS.filter((k) => G.mats[k])
           .map((k) => `${MATS[k]} ×${G.mats[k]}`)
-          .join(' · ') || '无',
+          .join(' · ') || t`无`,
       ],
     },
-    { label: '材料', value: String(mats), tip: () => [matsText()] },
+    { label: t`材料`, value: String(mats), tip: () => [matsText()] },
   ];
   const ghouls = G.hero.kind === 'lichking' ? activeGhouls() : 0;
-  if (ghouls) rows.push({ label: '食尸鬼', value: `${ghouls}/${SKILL.raiseghoul.max}` });
+  if (ghouls) rows.push({ label: t`食尸鬼`, value: `${ghouls}/${SKILL.raiseghoul.max}` });
   return rows;
 }
 
@@ -257,11 +258,11 @@ function XpLine(): JSX.Element {
   const [xp, need] = xpProgress();
   return (
     <div class="xpline">
-      <span>经验</span>
+      <span>{t`经验`}</span>
       <div class="xp">
         <i style={{ width: `${(Math.min(1, Math.max(0, xp / need)) * 100).toFixed(0)}%` }} />
       </div>
-      <span class="num">{G.hero.level >= HERO.maxLevel ? '满级' : `${xp} / ${need}`}</span>
+      <span class="num">{G.hero.level >= HERO.maxLevel ? t`满级` : `${xp} / ${need}`}</span>
     </div>
   );
 }

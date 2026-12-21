@@ -3,6 +3,7 @@
 import type { JSX } from 'preact';
 import { screenshot, screenshotName } from '../app/capture.ts';
 import { loadSlot, saveReplay, saveSlot, startGame } from '../app/session.ts';
+import { t } from '../i18n/t.ts';
 import { input } from '../render/camera.ts';
 import { canvas, post } from '../render/render.ts';
 import { offerContinue } from '../save/save-store.ts';
@@ -60,39 +61,39 @@ function toMainMenu(): void {
 
 async function takeScreenshot(): Promise<void> {
   const ok = await screenshot(canvas, () => post.render(), screenshotName(G.seed, G.wave));
-  msg(ok ? '截图已保存' : '截图失败', ok ? 'good' : 'bad');
+  msg(ok ? t`截图已保存` : t`截图失败`, ok ? 'good' : 'bad');
 }
 
 function MainPage(): JSX.Element {
   return (
     <>
-      <h1>暂停</h1>
-      <div class="tag">游戏菜单</div>
+      <h1>{t`暂停`}</h1>
+      <div class="tag">{t`游戏菜单`}</div>
       <button type="button" class="go" data-act="resume" onClick={() => closeGameMenu(true)}>
-        继续
+        {t`继续`}
       </button>
       <div class="menu-grid">
         <button type="button" class="bev" data-act="slots" onClick={() => (gameMenu.value = 'slots')}>
-          存档 / 读档
+          {t`存档 / 读档`}
         </button>
         <button type="button" class="bev" data-act="settings" onClick={() => (gameMenu.value = 'settings')}>
-          设置
+          {t`设置`}
         </button>
         <button type="button" class="bev" data-act="replay" onClick={saveReplay}>
-          保存回放
+          {t`保存回放`}
         </button>
         <button type="button" class="bev" data-act="screenshot" onClick={() => void takeScreenshot()}>
-          截图
+          {t`截图`}
         </button>
         <button type="button" class="bev" data-act="restart" onClick={() => (gameMenu.value = 'restart')}>
-          重新开始
+          {t`重新开始`}
         </button>
         <button type="button" class="bev" data-act="quit" onClick={() => (gameMenu.value = 'quit')}>
-          返回主菜单
+          {t`返回主菜单`}
         </button>
         {CAN_QUIT && (
           <button type="button" class="bev" data-act="exit" onClick={() => (gameMenu.value = 'exit')}>
-            退出游戏
+            {t`退出游戏`}
           </button>
         )}
       </div>
@@ -106,11 +107,11 @@ function MenuPage({ page }: { page: typeof gameMenu.value }): JSX.Element {
     case 'exit-settings':
       return (
         <ConfirmSheet
-          title="退出游戏？"
-          tag="未保存的进度将丢失"
+          title={t`退出游戏？`}
+          tag={t`未保存的进度将丢失`}
           cancelAct="cancel-exit"
           confirmAct="confirm-exit"
-          confirmLabel="确认退出"
+          confirmLabel={t`确认退出`}
           onCancel={escGameMenu}
           onConfirm={quitGame}
         />
@@ -118,11 +119,11 @@ function MenuPage({ page }: { page: typeof gameMenu.value }): JSX.Element {
     case 'restart':
       return (
         <ConfirmSheet
-          title="重新开始？"
-          tag="当前未保存的进度将丢失"
+          title={t`重新开始？`}
+          tag={t`当前未保存的进度将丢失`}
           cancelAct="cancel-restart"
           confirmAct="confirm-restart"
-          confirmLabel="确认重开"
+          confirmLabel={t`确认重开`}
           onCancel={escGameMenu}
           onConfirm={restart}
         />
@@ -130,11 +131,11 @@ function MenuPage({ page }: { page: typeof gameMenu.value }): JSX.Element {
     case 'quit':
       return (
         <ConfirmSheet
-          title="返回主菜单？"
-          tag="当前未保存的进度将丢失"
+          title={t`返回主菜单？`}
+          tag={t`当前未保存的进度将丢失`}
           cancelAct="cancel-quit"
           confirmAct="confirm-quit"
-          confirmLabel="确认返回"
+          confirmLabel={t`确认返回`}
           onCancel={escGameMenu}
           onConfirm={toMainMenu}
         />
@@ -151,14 +152,14 @@ function MenuPage({ page }: { page: typeof gameMenu.value }): JSX.Element {
 }
 
 function SettingsPage(): JSX.Element {
-  return <SettingsSheet hint={menuOpen.value ? '返回登录器' : '返回菜单'} onBack={() => escGameMenu()} />;
+  return <SettingsSheet hint={menuOpen.value ? t`返回登录器` : t`返回菜单`} onBack={() => escGameMenu()} />;
 }
 
 function SlotsPage(): JSX.Element {
   const inLauncher = menuOpen.value;
   return (
     <SlotsSheet
-      hint={inLauncher ? '返回登录器' : '返回菜单'}
+      hint={inLauncher ? t`返回登录器` : t`返回菜单`}
       onBack={() => escGameMenu()}
       onSave={inLauncher ? undefined : saveSlot}
       onLoad={(n, meta) => {

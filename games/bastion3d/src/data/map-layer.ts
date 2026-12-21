@@ -3,6 +3,7 @@
 // (scenario/), it never runs code from a map. Anchors are [u, v] in -1..1 of the map's half-size (x = u·HALF,
 // z = v·HALF; -v is north); generation snaps each to the nearest open ground (scenario/layer-gen.ts).
 
+import { t } from '../i18n/t.ts';
 import type { FxRecipe } from './event-fx.ts';
 import type { FrontierSite, Wildlife } from './frontier.ts';
 import type { LootSourceKey } from './loot.ts';
@@ -116,13 +117,13 @@ export const MAP_SITE = {
   vision: 12,
   /** steps between capture checks */
   every: 5,
-  mine: { name: '金矿', gold: 9 },
-  lumber: { name: '伐木营地', wood: 7 },
-  tower: { name: '哨塔废墟', range: 20, dmg: 45, period: 1.4, vision: 24, atk: 'pierce' },
-  beacon: { name: '烽火台', vision: 42 },
-  shrine: { name: '圣泉', heal: 9, r: 11 },
-  trap: { name: '落石机关', crowd: 6, r: 7, dmg: 320, stun: 2, cd: 35 },
-  cache: { name: '宝藏', r: 3.5 },
+  mine: { name: t`金矿`, gold: 9 },
+  lumber: { name: t`伐木营地`, wood: 7 },
+  tower: { name: t`哨塔废墟`, range: 20, dmg: 45, period: 1.4, vision: 24, atk: 'pierce' },
+  beacon: { name: t`烽火台`, vision: 42 },
+  shrine: { name: t`圣泉`, heal: 9, r: 11 },
+  trap: { name: t`落石机关`, crowd: 6, r: 7, dmg: 320, stun: 2, cd: 35 },
+  cache: { name: t`宝藏`, r: 3.5 },
 } as const;
 
 /** Solid base half-extents in 1 m cells either side of the centre, after the GLB facade rotation.
@@ -159,9 +160,9 @@ export const RIM = {
 
 /** Zone numbers: walking factors of zombies and of our soldiers inside, sanctum healing hp per s. */
 export const ZONE = {
-  swamp: { name: '沼泽', zSpd: 0.55, sSpd: 0.7 },
-  sanctum: { name: '圣地', heal: 5 },
-  flood: { name: '潮水', zSpd: 0.45, sSpd: 0.55 },
+  swamp: { name: t`沼泽`, zSpd: 0.55, sSpd: 0.7 },
+  sanctum: { name: t`圣地`, heal: 5 },
+  flood: { name: t`潮水`, zSpd: 0.45, sSpd: 0.55 },
 } as const;
 
 /** Layer rules: boss camp leader health ×, storm bolts (period s, damage, radius m), blizzard (zombie walking ×, sight
@@ -196,9 +197,9 @@ export const MAP_FX = {
 } as const satisfies Record<string, FxRecipe>;
 /** Toast when a zone switches on / off, by kind. */
 export const ZONE_SAY = {
-  swamp: ['沼泽漫开了', '沼泽退去了'],
-  sanctum: ['圣地显现了：其中的部队持续恢复生命', '圣地的光芒消散了'],
-  flood: ['涨潮了：海岸被潮水淹没，在水中行动缓慢', '退潮了'],
+  swamp: [t`沼泽漫开了`, t`沼泽退去了`],
+  sanctum: [t`圣地显现了：其中的部队持续恢复生命`, t`圣地的光芒消散了`],
+  flood: [t`涨潮了：海岸被潮水淹没，在水中行动缓慢`, t`退潮了`],
 } as const satisfies Record<ZoneKind, readonly [string, string]>;
 /** Landmark lettering in em, clearance above the roof in metres, zone ground tints in linear RGBA. */
 export const MAP_LOOK = {

@@ -3,6 +3,7 @@
 import { GEAR } from '../data/affixes.ts';
 import { GEM_SKILLS, GEM_VALUES, JEWELS, type Jewel, MATS, type MatKey } from '../data/forge.ts';
 import type { SkillKey } from '../data/skills.ts';
+import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import type { Gear, GearStats } from './gear.ts';
 import { grantJewel, socketCount } from './jewels.ts';
@@ -15,8 +16,8 @@ export function ensureHoles(g: Gear): void {
 }
 function jewelInfo(j: Jewel): [number, number] {
   for (const [i, row] of JEWELS.entries()) {
-    const t = (row as readonly MatKey[]).indexOf(j);
-    if (t >= 0) return [i, t];
+    const ti = (row as readonly MatKey[]).indexOf(j);
+    if (ti >= 0) return [i, ti];
   }
   throw Error('invalid jewel');
 }
@@ -48,21 +49,21 @@ export function jewelStats(g: Gear, b: GearStats): void {
   if (slot === 'weapon' || !g.holes) return;
   for (const j of g.holes) {
     if (!j) continue;
-    const [i, t] = jewelInfo(j);
+    const [i, ti] = jewelInfo(j);
     if (slot === 'trinket') {
-      addUtility(b, i, GEM_VALUES.trinket[i][t] * gemFactor(g));
-    } else b[(['str', 'agi', 'int'] as const)[i]] += GEM_VALUES.armor[t] * gemFactor(g);
+      addUtility(b, i, GEM_VALUES.trinket[i][ti] * gemFactor(g));
+    } else b[(['str', 'agi', 'int'] as const)[i]] += GEM_VALUES.armor[ti] * gemFactor(g);
   }
 }
 export function jewelText(g: Gear, j: Jewel): string {
-  const [i, t] = jewelInfo(j);
+  const [i, ti] = jewelInfo(j);
   const slot = GEAR[g.base].slot;
-  const w = GEM_VALUES.weapon[i][t] * gemFactor(g);
-  let note = `${['力量', '敏捷', '智力'][i]} +${GEM_VALUES.armor[t] * gemFactor(g)}`;
-  if (slot === 'weapon') note = `${['一技能伤害 +', '二技能效果 +', '大招冷却 -'][i] + Math.round(w * 100)}%`;
+  const w = GEM_VALUES.weapon[i][ti] * gemFactor(g);
+  let note = `${[t`力量`, t`敏捷`, t`智力`][i]} +${GEM_VALUES.armor[ti] * gemFactor(g)}`;
+  if (slot === 'weapon') note = `${[t`一技能伤害 +`, t`二技能效果 +`, t`大招冷却 -`][i] + Math.round(w * 100)}%`;
   if (slot === 'trinket') {
-    const v = GEM_VALUES.trinket[i][t] * gemFactor(g);
-    note = i ? `${['', '攻速', '暴击率'][i]} +${Math.round(v * 100)}%` : `生命 +${v}`;
+    const v = GEM_VALUES.trinket[i][ti] * gemFactor(g);
+    note = i ? `${['', t`攻速`, t`暴击率`][i]} +${Math.round(v * 100)}%` : t`生命 +${v}`;
   }
   return `${MATS[j]} · ${note}`;
 }

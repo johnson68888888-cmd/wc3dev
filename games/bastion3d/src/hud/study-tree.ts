@@ -9,6 +9,7 @@ import { type ForgeTrack, LEGION } from '../data/forge.ts';
 import { type Branch, SPECIALTY, TECH_DEF, TECH_TIME, type TechKey } from '../data/research.ts';
 import { DOCTRINE_TIME, DOCTRINES, type Doctrine, PROJECTS, type Project, type ResearchKey } from '../data/studies.ts';
 import { UPG } from '../data/upgrades.ts';
+import { t } from '../i18n/t.ts';
 import type { Cmd } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -52,11 +53,11 @@ export function military(key: TechKey, lv: number, pick?: Branch): NodeQuote {
   const cur = G.tech[key];
   const cmd = b && { t: 'research' as const, id: b.id, key, pick };
   const name = pick === undefined ? `${d.name} ${lv}` : SPECIALTY[key][pick];
-  const effect = studyEffect(key, lv, pick) + (pick === undefined ? '' : `。与「${SPECIALTY[key][1 - pick]}」互斥`);
+  const effect = studyEffect(key, lv, pick) + (pick === undefined ? '' : t`。与「${SPECIALTY[key][1 - pick]}」互斥`);
   const need = !cmd
-    ? `需${BDEF[d.building].name}`
+    ? t`需${BDEF[d.building].name}`
     : cur + 1 < lv
-      ? `需${d.name} ${lv - 1}`
+      ? t`需${d.name} ${lv - 1}`
       : reasonText(techCheck(cmd));
   return {
     id: key + lv + (pick ?? ''),
@@ -75,7 +76,7 @@ function doctrine(key: Doctrine): NodeQuote {
   const d = DOCTRINES[key];
   const b = lab(d.building);
   const cmd = b && { t: 'research' as const, id: b.id, key };
-  const need = cmd ? reasonText(techCheck(cmd)) : `需${BDEF[d.building].name}`;
+  const need = cmd ? reasonText(techCheck(cmd)) : t`需${BDEF[d.building].name}`;
   return {
     id: key,
     name: d.name,
@@ -90,8 +91,8 @@ function doctrine(key: Doctrine): NodeQuote {
   };
 }
 function projectName(key: Project, lv: number, label?: string): string {
-  if (key === 'cc') return lv === 2 ? '要塞' : '堡垒';
-  if (key === 'catapult') return '燃烧投石';
+  if (key === 'cc') return lv === 2 ? t`要塞` : t`堡垒`;
+  if (key === 'catapult') return t`燃烧投石`;
   return label ?? `${BDEF[key].name} ${lv}`;
 }
 function project(key: Project, lv: number): NodeQuote {
@@ -104,13 +105,13 @@ function project(key: Project, lv: number): NodeQuote {
 
   const icon = key === 'cc' || key === 'house' || key === 'catapult' ? row.model : key;
   const need = !b
-    ? `需${BDEF[key].name}`
+    ? t`需${BDEF[key].name}`
     : cur + 1 < lv
-      ? `需${key === 'cc' ? '要塞' : `${BDEF[key].name} ${lv - 1}`}`
+      ? t`需${key === 'cc' ? t`要塞` : `${BDEF[key].name} ${lv - 1}`}`
       : reasonText(upgradeCheck(b));
   const base = upgradeTip(key, lv, row).split('：').at(-1);
   const extra =
-    key === 'cc' ? `，驻军 ${row.garrison}${lv === 2 ? '，解锁迫击炮手' : ''}` : '。现有和新建的同类建筑同步升级';
+    key === 'cc' ? t`，驻军 ${row.garrison}${lv === 2 ? t`，解锁迫击炮手` : ''}` : t`。现有和新建的同类建筑同步升级`;
   return {
     id: key + lv,
     name,
@@ -128,15 +129,15 @@ function forge(track: ForgeTrack, lv: number): NodeQuote {
   const b = lab('barracks');
   const cur = G.legion[track];
   const cmd = b && { t: 'legion' as const, id: b.id, track };
-  const name = track === 'dmg' ? '伤害' : '攻速';
+  const name = track === 'dmg' ? t`伤害` : t`攻速`;
   return {
     id: track + lv,
     name: `${name} ${lv}`,
     source: 'barracks',
     icon: track === 'dmg' ? 'atk:normal' : 'stat:rate',
     done: lv <= cur,
-    effect: `士兵和防御塔${name} +${pctOf(LEGION[track] * lv)}，消耗 ${LEGION.costs[lv - 1]} 点锻造值`,
-    need: !cmd ? '需兵营' : lv > cur + 1 ? `需${name} ${lv - 1}` : reasonText(legionCheck(cmd)),
+    effect: t`士兵和防御塔${name} +${pctOf(LEGION[track] * lv)}，消耗 ${LEGION.costs[lv - 1]} 点锻造值`,
+    need: !cmd ? t`需兵营` : lv > cur + 1 ? t`需${name} ${lv - 1}` : reasonText(legionCheck(cmd)),
     cmd,
   };
 }

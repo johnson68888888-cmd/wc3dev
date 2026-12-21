@@ -5,6 +5,7 @@ import { LEGACY } from '../data/legacy.ts';
 import type { LegendKey } from '../data/legend.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { TRIALS } from '../data/trials.ts';
+import { t } from '../i18n/t.ts';
 import { pctOf } from './format.ts';
 import { artText, devourRule, growthRule, legendText, setText } from './gear-text.ts';
 
@@ -15,7 +16,7 @@ export function codexLines(id: string): string[] {
   if (kind === 'set') {
     const [two, three] = setText(key as SetKey);
     const set = SETS[key as SetKey];
-    return [`${set.name}第 ${Number(piece) + 1} 件，共 ${set.pieces.length} 件`, `2 件：${two}`, `3 件：${three}`];
+    return [t`${set.name}第 ${Number(piece) + 1} 件，共 ${set.pieces.length} 件`, t`2 件：${two}`, t`3 件：${three}`];
   }
   if (id === 'blade') return [growthRule()];
   if (id === 'box') return [devourRule()];
@@ -25,7 +26,7 @@ export function codexLines(id: string): string[] {
 
 /** Where shards come from and what they buy. */
 export const shardLines = (): string[] => [
-  `每守过一夜 ${LEGACY.perNight}，每 ${LEGACY.kills} 击杀 ${LEGACY.perKills}，击败尸王 ${LEGACY.boss}，胜利 ${LEGACY.win}`,
-  `集齐一页图鉴 ${CODEX.reward}；试炼每级碎片 +${pctOf(TRIALS.shards)}`,
-  '用来升级传承天赋',
+  t`每守过一夜 ${LEGACY.perNight}，每 ${LEGACY.kills} 击杀 ${LEGACY.perKills}，击败尸王 ${LEGACY.boss}，胜利 ${LEGACY.win}`,
+  t`集齐一页图鉴 ${CODEX.reward}；试炼每级碎片 +${pctOf(TRIALS.shards)}`,
+  t`用来升级传承天赋`,
 ];

@@ -2,19 +2,21 @@
 // Balance changes go here.
 
 /** Materials and their names (G.mats). */
+import { t } from '../i18n/t.ts';
+
 export const MATS = {
-  scrap: '精铁',
-  dust: '铭刻石',
-  essence: '升品石',
-  rubyChip: '碎红玉',
-  ruby: '红玉',
-  rubyFine: '完美红玉',
-  jadeChip: '碎翠玉',
-  jade: '翠玉',
-  jadeFine: '完美翠玉',
-  sapphireChip: '碎蓝玉',
-  sapphire: '蓝玉',
-  sapphireFine: '完美蓝玉',
+  scrap: t`精铁`,
+  dust: t`铭刻石`,
+  essence: t`升品石`,
+  rubyChip: t`碎红玉`,
+  ruby: t`红玉`,
+  rubyFine: t`完美红玉`,
+  jadeChip: t`碎翠玉`,
+  jade: t`翠玉`,
+  jadeFine: t`完美翠玉`,
+  sapphireChip: t`碎蓝玉`,
+  sapphire: t`蓝玉`,
+  sapphireFine: t`完美蓝玉`,
 } as const;
 export const JEWELS = [
   ['rubyChip', 'ruby', 'rubyFine'],

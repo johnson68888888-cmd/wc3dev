@@ -3,22 +3,25 @@ import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { playerDeputy } from '../ai/control-state.ts';
 import { DEPUTY_LEVELS } from '../data/ai.ts';
+import { t } from '../i18n/t.ts';
 import { closeBuildMenu } from './actions.ts';
 import { type DeputyGroup, deputyOptionGroups, planButtons, setDeputy } from './deputy-card.ts';
 import { Act } from './parts.tsx';
 import { buildMenu, deputyOpen, pressed, refresh, tick } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
-const OPTIONS_TIP = tipHandlers(tipOf('副官设置', undefined, () => ['发展风格、资源保留、英雄私房钱、闲置交还等细项']));
+const OPTIONS_TIP = tipHandlers(
+  tipOf(t`副官设置`, undefined, () => [t`发展风格、资源保留、英雄私房钱、闲置交还等细项`]),
+);
 
 const modes = [0, ...DEPUTY_LEVELS] as const;
-const titles = ['关闭副官', 'L1　勤务官', 'L2　蓝图规划师', 'L3　城建副官', 'L4　全托管'];
+const titles = [t`关闭副官`, t`L1　勤务官`, t`L2　蓝图规划师`, t`L3　城建副官`, t`L4　全托管`];
 const hints = [
-  '自己管理城建和军队。英雄恢复独立托管设置。',
-  '自动修理、原址重建，人口将满时补造民居。',
-  '包含勤务官职责，并按你绘制的蓝图依次施工。',
-  '自动发展经济、布防、研究和募兵。你指挥部队，英雄托管可单独开启。',
-  '城建、军队和英雄全部托管。全托管超过半局，不计成就和最佳成绩。',
+  t`自己管理城建和军队。英雄恢复独立托管设置。`,
+  t`自动修理、原址重建，人口将满时补造民居。`,
+  t`包含勤务官职责，并按你绘制的蓝图依次施工。`,
+  t`自动发展经济、布防、研究和募兵。你指挥部队，英雄托管可单独开启。`,
+  t`城建、军队和英雄全部托管。全托管超过半局，不计成就和最佳成绩。`,
 ];
 function OptionRow({ g }: { g: DeputyGroup }): JSX.Element {
   return (
@@ -50,7 +53,7 @@ function OptionRow({ g }: { g: DeputyGroup }): JSX.Element {
 function PlanRow(): JSX.Element {
   return (
     <div class="deputy-group">
-      <span>蓝图施工</span>
+      <span>{t`蓝图施工`}</span>
       <div class="deputy-plans">
         {planButtons().map((c) => (
           <Act
@@ -85,7 +88,7 @@ function Settings(): JSX.Element {
     <div class="frame deputy-options" id="deputy-options">
       <strong>
         {titles[d.level]}
-        {!d.on && ' · 已关闭'}
+        {!d.on && t` · 已关闭`}
       </strong>
       {deputyOptionGroups().map((g) => (
         <OptionRow key={g.act} g={g} />
@@ -110,8 +113,8 @@ export function DeputyBar(): JSX.Element {
   }, [open]);
   return (
     <div ref={bar} class="strip frame deputy-bar">
-      <strong>副官</strong>
-      <fieldset class="deputy-levels" aria-label="副官等级">
+      <strong>{t`副官`}</strong>
+      <fieldset class="deputy-levels" aria-label={t`副官等级`}>
         {modes.map((level) => (
           <Act
             key={level}
@@ -126,13 +129,13 @@ export function DeputyBar(): JSX.Element {
               refresh();
             }}
           >
-            {level ? `L${level}` : '关'}
+            {level ? `L${level}` : t`关`}
           </Act>
         ))}
       </fieldset>
       <Act
         act="deputyOptions"
-        aria-label="副官设置"
+        aria-label={t`副官设置`}
         aria-expanded={open}
         {...OPTIONS_TIP}
         onClick={() => {

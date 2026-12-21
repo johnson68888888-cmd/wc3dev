@@ -2,27 +2,29 @@
 
 /** An affix's value at item level 10, tier ×1 (rate: fraction off the seconds per shot), and its rounding step.
  *  str / agi / int: hero attribute points; main: points of the wearer's primary attribute (data/vitals.ts). */
+import { t } from '../i18n/t.ts';
+
 export interface AffixDef {
   name: string;
   base: number;
   step: number;
 }
 const AFFIX_TABLE = {
-  splash: { name: '近战溅射', base: 5, step: 1 },
-  recovery: { name: '命中回血', base: 6, step: 1 },
-  dmg: { name: '攻击', base: 10, step: 1 },
-  hp: { name: '生命', base: 200, step: 5 },
-  armor: { name: '护甲', base: 4, step: 0.5 },
-  rate: { name: '攻速', base: 0.1, step: 0.01 },
-  crit: { name: '暴击率', base: 0.06, step: 0.005 },
-  critMul: { name: '暴击伤害', base: 0.4, step: 0.05 },
-  evade: { name: '闪避', base: 0.05, step: 0.005 },
-  range: { name: '射程', base: 2, step: 0.5 },
-  spd: { name: '移速', base: 0.6, step: 0.05 },
-  main: { name: '主属性', base: 5, step: 1 },
-  str: { name: '力量', base: 5, step: 1 },
-  agi: { name: '敏捷', base: 5, step: 1 },
-  int: { name: '智力', base: 5, step: 1 },
+  splash: { name: t`近战溅射`, base: 5, step: 1 },
+  recovery: { name: t`命中回血`, base: 6, step: 1 },
+  dmg: { name: t`攻击`, base: 10, step: 1 },
+  hp: { name: t`生命`, base: 200, step: 5 },
+  armor: { name: t`护甲`, base: 4, step: 0.5 },
+  rate: { name: t`攻速`, base: 0.1, step: 0.01 },
+  crit: { name: t`暴击率`, base: 0.06, step: 0.005 },
+  critMul: { name: t`暴击伤害`, base: 0.4, step: 0.05 },
+  evade: { name: t`闪避`, base: 0.05, step: 0.005 },
+  range: { name: t`射程`, base: 2, step: 0.5 },
+  spd: { name: t`移速`, base: 0.6, step: 0.05 },
+  main: { name: t`主属性`, base: 5, step: 1 },
+  str: { name: t`力量`, base: 5, step: 1 },
+  agi: { name: t`敏捷`, base: 5, step: 1 },
+  int: { name: t`智力`, base: 5, step: 1 },
 } as const satisfies Record<string, AffixDef>;
 export type AffixKey = keyof typeof AFFIX_TABLE;
 export const AFFIX: Readonly<Record<AffixKey, AffixDef>> = AFFIX_TABLE;
@@ -49,12 +51,12 @@ export const STAT_CAP = { crit: 0.6, evade: 0.4 } as const;
 export const GEAR_SLOTS = ['weapon', 'offhand', 'helm', 'armor', 'legs', 'trinket'] as const;
 export type GearSlot = (typeof GEAR_SLOTS)[number];
 export const SLOT_NAME: Readonly<Record<GearSlot, string>> = {
-  weapon: '武器',
-  offhand: '副手',
-  helm: '头盔',
-  armor: '护甲',
-  legs: '护腿',
-  trinket: '饰品',
+  weapon: t`武器`,
+  offhand: t`副手`,
+  helm: t`头盔`,
+  armor: t`护甲`,
+  legs: t`护腿`,
+  trinket: t`饰品`,
 };
 
 /** Random affixes each slot's gear may roll beside its main one (never the same affix twice on one item). */
@@ -79,19 +81,19 @@ export interface GearBase {
   main: readonly AffixKey[];
 }
 const GEAR_TABLE = {
-  hammer: { name: '战锤', slot: 'weapon', main: ['dmg'] },
-  longsword: { name: '长剑', slot: 'weapon', main: ['dmg'] },
-  greatsword: { name: '巨剑', slot: 'weapon', main: ['dmg'] },
-  bow: { name: '长弓', slot: 'weapon', main: ['dmg'] },
-  crossbow: { name: '劲弩', slot: 'weapon', main: ['dmg'] },
-  shield: { name: '圆盾', slot: 'offhand', main: ['armor'] },
-  quiver: { name: '箭袋', slot: 'offhand', main: ['dmg', 'rate'] },
-  helm: { name: '头盔', slot: 'helm', main: ['hp', 'armor'] },
-  mail: { name: '战甲', slot: 'armor', main: ['hp'] },
-  greaves: { name: '护腿', slot: 'legs', main: ['hp', 'armor'] },
-  boots: { name: '靴子', slot: 'legs', main: ['spd'] },
-  amulet: { name: '护符', slot: 'trinket', main: ['dmg', 'hp', 'crit', 'evade'] },
-  ring: { name: '戒指', slot: 'trinket', main: ['dmg', 'armor', 'rate', 'crit'] },
+  hammer: { name: t`战锤`, slot: 'weapon', main: ['dmg'] },
+  longsword: { name: t`长剑`, slot: 'weapon', main: ['dmg'] },
+  greatsword: { name: t`巨剑`, slot: 'weapon', main: ['dmg'] },
+  bow: { name: t`长弓`, slot: 'weapon', main: ['dmg'] },
+  crossbow: { name: t`劲弩`, slot: 'weapon', main: ['dmg'] },
+  shield: { name: t`圆盾`, slot: 'offhand', main: ['armor'] },
+  quiver: { name: t`箭袋`, slot: 'offhand', main: ['dmg', 'rate'] },
+  helm: { name: t`头盔`, slot: 'helm', main: ['hp', 'armor'] },
+  mail: { name: t`战甲`, slot: 'armor', main: ['hp'] },
+  greaves: { name: t`护腿`, slot: 'legs', main: ['hp', 'armor'] },
+  boots: { name: t`靴子`, slot: 'legs', main: ['spd'] },
+  amulet: { name: t`护符`, slot: 'trinket', main: ['dmg', 'hp', 'crit', 'evade'] },
+  ring: { name: t`戒指`, slot: 'trinket', main: ['dmg', 'armor', 'rate', 'crit'] },
 } as const satisfies Record<string, GearBase>;
 export type GearKey = keyof typeof GEAR_TABLE;
 export const GEAR: Readonly<Record<GearKey, GearBase>> = GEAR_TABLE;

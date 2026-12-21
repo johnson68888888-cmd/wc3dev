@@ -5,6 +5,7 @@ import { LOOT_VIEW } from '../data/view.ts';
 import { gearTip } from '../hud/gear-text.ts';
 import { aim, SESSION, type TipState, tip } from '../hud/state.ts';
 import { hideTip, moveTip } from '../hud/tooltip.tsx';
+import { t } from '../i18n/t.ts';
 import { dropAt } from '../input/picking.ts';
 import { input, pointerOnWorld } from '../render/camera.ts';
 import { createGate } from '../render/change-gate.ts';
@@ -66,7 +67,7 @@ export function lootHoverUpdate(): void {
     if (d) {
       const block = reasonText(carryCheck(d.gear));
       mine = {
-        item: gearTip(d.gear, block || '点击名牌或右键拾取', true),
+        item: gearTip(d.gear, block || t`点击名牌或右键拾取`, true),
         anchor: null,
       };
       tip.value = mine;

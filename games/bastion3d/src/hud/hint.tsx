@@ -1,6 +1,7 @@
 // Hint callout: a dismissible note with an arrow beside the HUD element it explains; never blocks the game.
 import type { JSX } from 'preact';
 import { hintDismiss, hintShown } from '../app/hints.ts';
+import { t } from '../i18n/t.ts';
 import { tick } from './state.ts';
 import { uiZoom } from './ui-zoom.ts';
 
@@ -50,8 +51,8 @@ export function Hint(): JSX.Element | null {
   return (
     <div id="hint" class={`frame ${h.side}`} role="status" data-hint={h.id} style={{ ...pos, '--arrow': arrow }}>
       <p>{h.text}</p>
-      <button type="button" class="bev" aria-label="关闭提示" onClick={hintDismiss}>
-        知道了
+      <button type="button" class="bev" aria-label={t`关闭提示`} onClick={hintDismiss}>
+        {t`知道了`}
       </button>
     </div>
   );

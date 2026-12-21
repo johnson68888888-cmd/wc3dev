@@ -2,6 +2,7 @@
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { launchPlayReplay } from '../app/engine-bridge.ts';
+import { t } from '../i18n/t.ts';
 import { starting } from './state.ts';
 
 const loadErr = signal('');
@@ -24,7 +25,7 @@ export function ReplayLoad(): JSX.Element {
   return (
     <>
       <label class="bev replay-load" id="b-replay">
-        载入回放
+        {t`载入回放`}
         <input class="sr-input" type="file" accept=".json,application/json" onChange={open} />
       </label>
       {loadErr.value ? (

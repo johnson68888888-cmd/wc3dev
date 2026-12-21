@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { LEGEND, type LegendKey, SIGNATURE } from '../data/legend.ts';
+import { t } from '../i18n/t.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { report } from './actions.ts';
@@ -25,7 +26,7 @@ function options(keys: readonly LegendKey[], wish: LegendKey | null, choose: (k:
       <span>
         <b>
           {LEGEND[k].name}
-          {k === wish ? ' · 心愿' : ''}
+          {k === wish ? t` · 心愿` : ''}
         </b>
         {legendText(k)}
       </span>
@@ -49,20 +50,20 @@ export function WishButton(): JSX.Element {
         aria-expanded={open}
         onClick={() => toggleHeroDrawer('wish')}
         {...tipHandlers(
-          tipOf(wish ? '本命心愿（已设）' : '设心愿', undefined, () => [
-            '选择心仪传奇装备，橙装掉落权重 ×3 且首领奖励必入选（Esc 关闭）',
+          tipOf(wish ? t`本命心愿（已设）` : t`设心愿`, undefined, () => [
+            t`选择心仪传奇装备，橙装掉落权重 ×3 且首领奖励必入选（Esc 关闭）`,
           ]),
         )}
       >
-        {wish ? '★ 心愿' : '设心愿'}
+        {wish ? t`★ 心愿` : t`设心愿`}
       </button>
       {open && (
         <div class="workshop wish">
-          <strong>本命心愿 · 橙装权重 ×3</strong>
-          <small>选择一件，首领奖励必入选。再点取消。</small>
+          <strong>{t`本命心愿 · 橙装权重 ×3`}</strong>
+          <small>{t`选择一件，首领奖励必入选。再点取消。`}</small>
           {options(SIGNATURE[G.hero.kind], wish, select)}
           <button type="button" onClick={closeHeroDrawer}>
-            收起
+            {t`收起`}
           </button>
         </div>
       )}
@@ -78,13 +79,14 @@ export function BossChoice(): JSX.Element | null {
   return (
     <div class="hud workshop boss-choice">
       <button type="button" onClick={() => toggle(fold === row.id ? 0 : row.id)}>
-        <strong>传奇三选一 · {row.lv} 级</strong>
-        {fold === row.id ? '展开' : '稍后'}
+        <strong>{t`传奇三选一 · ${row.lv} 级`}</strong>
+        {fold === row.id ? t`展开` : t`稍后`}
       </button>
       {fold !== row.id && (
         <>
           <small>
-            战斗继续 · {G.hero.slot < 0 ? '落在击杀处' : '选中落在英雄脚下'} · 待选 {G.loot.offers.length} 件
+            {t`战斗继续 ·`} {G.hero.slot < 0 ? t`落在击杀处` : t`选中落在英雄脚下`}{' '}
+            {t`· 待选 ${G.loot.offers.length} 件`}
           </small>
           {options(row.keys, row.wish, take)}
         </>

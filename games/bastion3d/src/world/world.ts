@@ -3,6 +3,7 @@
 
 import { loadTick } from '../app/engine-bridge.ts';
 import { BLD } from '../buildings/buildings.ts';
+import { t } from '../i18n/t.ts';
 import { minimapBase } from '../minimap/minimap.ts';
 import { GU } from '../render/uniforms.ts';
 import { loadFir } from '../trees/fir-glb.ts';
@@ -22,15 +23,15 @@ let building: Promise<void> | null = null;
 async function rebuild(): Promise<void> {
   built = LAYOUT.mapVer;
   GU.uMapHalf.value = HALF;
-  await loadTick(56, '构建地形网格…');
+  await loadTick(56, t`构建地形网格…`);
   groundBuild();
   cornerTexBuild();
   waterBuild();
-  await loadTick(70, '烘焙地表与迷雾…');
+  await loadTick(70, t`烘焙地表与迷雾…`);
   await splatBake(MAP.seed);
   siteMap();
   siteUpdate(BLD);
-  await loadTick(80, '种植树木与草地…');
+  await loadTick(80, t`种植树木与草地…`);
   await loadFir(PINE_H);
   forestBuild();
   grassBuild(MAP.seed);

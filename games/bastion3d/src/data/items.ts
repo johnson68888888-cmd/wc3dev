@@ -1,6 +1,7 @@
 // Items the shop sells to the hero: plain white gear for each slot (orbs, lifesteal mask among them), healing potions
 // and tactical scrolls.
 import { withKeys } from '@wc3dev/core';
+import { t } from '../i18n/t.ts';
 import type { GearSlot } from './affixes.ts';
 
 /** Use-cooldown groups: items of one group share a cooldown (hero.ts G.hero.itemCd). */
@@ -48,23 +49,23 @@ export const ARMY_BUFF = {
 } as const;
 
 const TABLE = {
-  sword: { name: '精钢锋刃', gold: 100, slot: 'weapon', dmg: 12 },
-  armor: { name: '锁子甲', gold: 120, slot: 'armor', hp: 180, armor: 4 },
-  boots: { name: '疾风靴', gold: 80, slot: 'legs', spd: 1.0 },
-  scope: { name: '鹰眼护符', gold: 110, slot: 'trinket', range: 3 },
-  gloves: { name: '迅捷手套', gold: 130, slot: 'offhand', rate: 0.78 },
-  blade: { name: '致命锋刃', gold: 150, slot: 'weapon', crit: 0.18 },
-  cloak: { name: '幻影斗篷', gold: 140, slot: 'armor', evade: 0.18 },
-  potion: { name: '治疗药水', gold: 40, heal: 320, stack: 5, cd: 8, group: 'heal' },
-  frostOrb: { name: '冰霜之球', gold: 160, slot: 'offhand', dmg: 12, frostR: 2.5, frostDur: 3 },
-  vampMask: { name: '死亡面罩', gold: 170, slot: 'helm', dmg: 10, lifesteal: 0.2 },
-  scrollHaste: { name: '嗜血卷轴', gold: 75, haste: 10, stack: 3, cd: 25, group: 'haste' },
-  scrollTp: { name: '回城卷轴', gold: 60, tp: 12, tpHeal: 220, stack: 3, cd: 20, group: 'tp' },
+  sword: { name: t`精钢锋刃`, gold: 100, slot: 'weapon', dmg: 12 },
+  armor: { name: t`锁子甲`, gold: 120, slot: 'armor', hp: 180, armor: 4 },
+  boots: { name: t`疾风靴`, gold: 80, slot: 'legs', spd: 1.0 },
+  scope: { name: t`鹰眼护符`, gold: 110, slot: 'trinket', range: 3 },
+  gloves: { name: t`迅捷手套`, gold: 130, slot: 'offhand', rate: 0.78 },
+  blade: { name: t`致命锋刃`, gold: 150, slot: 'weapon', crit: 0.18 },
+  cloak: { name: t`幻影斗篷`, gold: 140, slot: 'armor', evade: 0.18 },
+  potion: { name: t`治疗药水`, gold: 40, heal: 320, stack: 5, cd: 8, group: 'heal' },
+  frostOrb: { name: t`冰霜之球`, gold: 160, slot: 'offhand', dmg: 12, frostR: 2.5, frostDur: 3 },
+  vampMask: { name: t`死亡面罩`, gold: 170, slot: 'helm', dmg: 10, lifesteal: 0.2 },
+  scrollHaste: { name: t`嗜血卷轴`, gold: 75, haste: 10, stack: 3, cd: 25, group: 'haste' },
+  scrollTp: { name: t`回城卷轴`, gold: 60, tp: 12, tpHeal: 220, stack: 3, cd: 20, group: 'tp' },
 } as const satisfies Record<string, Omit<ItemDef, 'key'>>;
 export type ItemKey = keyof typeof TABLE;
 export const IDEF: Readonly<Record<ItemKey, ItemDef>> = withKeys(TABLE);
 export const MELEE_WEAPON = { iron: 'hammer', blademaster: 'longsword', lichking: 'greatsword' } as const;
-export const MELEE_CHARM = { name: '回春护符', recovery: 9 } as const;
+export const MELEE_CHARM = { name: t`回春护符`, recovery: 9 } as const;
 /** Shop gear's item level: one per this much gold of its price (at least 1). */
 export const SHOP_LV_GOLD = 15;
 /** The gear base a bought item of each slot is made on (its slot and look). */

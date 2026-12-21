@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { skillPoints, talentCheck } from '../heroes/hero-skills.ts';
+import { t, tr } from '../i18n/t.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { learnSkill, pickTalent } from './hero-actions.ts';
 import { hotkey, skillHotkey } from './hotkeys.ts';
@@ -15,7 +16,7 @@ import { pendingTalent, pressed, refresh } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
 export function Upgrade({ skill }: { skill: SkillKey }): JSX.Element {
-  const title = `${G.hero.skills[skill] ? '升级' : '学习'}${SKILL[skill].name}`;
+  const title = `${G.hero.skills[skill] ? t`升级` : t`学习`}${SKILL[skill].name}`;
   return (
     <Act
       act="learn"
@@ -32,7 +33,7 @@ export function Upgrade({ skill }: { skill: SkillKey }): JSX.Element {
           title,
           hotkey: `${hotkey('learnMenu')} + ${skillHotkey(heroKindDef().skills.indexOf(skill))}`,
           ...upgradeDetail(skill),
-          foot: `消耗 1 点技能点，当前有 ${skillPoints()} 点`,
+          foot: t`消耗 1 点技能点，当前有 ${skillPoints()} 点`,
         },
       }))}
     >
@@ -58,7 +59,7 @@ function TalentPicker({ tier, pick }: { tier: number; pick?: number }): JSX.Elem
   return (
     <div class="talent-picker" style={{ '--tier': tier }}>
       <div class="frame">
-        <strong>{at} 级天赋</strong>
+        <strong>{t`${at} 级天赋`}</strong>
         {picks.map((t, i) => (
           <Act
             key={t.name}
@@ -68,11 +69,13 @@ function TalentPicker({ tier, pick }: { tier: number; pick?: number }): JSX.Elem
             onClick={() => choose(i)}
           >
             <Icon name={`talent:${t.name as TalentName}`} />
-            <b>{t.name}</b>
+            <b>{tr(t.name)}</b>
             <span>{talentTip(t, def.aura)}</span>
           </Act>
         ))}
-        <small>{pick === undefined ? '二选一，选定后不可更改' : `再点「${picks[pick].name}」确认，Esc 取消`}</small>
+        <small>
+          {pick === undefined ? t`二选一，选定后不可更改` : t`再点「${tr(picks[pick].name)}」确认，Esc 取消`}
+        </small>
       </div>
     </div>
   );
@@ -117,7 +120,7 @@ function AvailableTalent({ tier, at }: { tier: number; at: number }): JSX.Elemen
         if (open) timer.current = window.setTimeout(close, CLOSE_DELAY_MS);
       }}
     >
-      <Act act="talentOpen" aria-label={`选择 ${at} 级天赋`} aria-expanded={pressed(open)} onClick={show}>
+      <Act act="talentOpen" aria-label={t`选择 ${at} 级天赋`} aria-expanded={pressed(open)} onClick={show}>
         <svg viewBox="0 0 40 40" aria-hidden="true" class="talent-plus">
           <path fill="var(--trim)" stroke="var(--accent-lt)" d="M15 3H25V15H37V25H25V37H15V25H3V15H15Z" />
           <path fill="var(--accent-lt)" d="M15 3H25L22 6H18V18H6L3 15H15ZM25 15H37L34 18H22ZM15 25L18 22V34L15 37Z" />
@@ -127,7 +130,7 @@ function AvailableTalent({ tier, at }: { tier: number; at: number }): JSX.Elemen
             d="M25 3V15L22 18V6ZM37 15V25H25V37H15L18 34H22V22H34V18ZM3 25L6 22H18L15 25Z"
           />
         </svg>
-        <b>{at} 级</b>
+        <b>{t`${at} 级`}</b>
       </Act>
       {open && <TalentPicker tier={tier} pick={pending.pick} />}
     </div>
@@ -140,13 +143,13 @@ export function TalentSlot({ tier }: { tier: number }): JSX.Element {
   const chosen = picks[G.hero.talents[tier]];
   if (!chosen && !talentCheck(tier, 0)) return <AvailableTalent tier={tier} at={at} />;
   const tip = chosen
-    ? tipOf(`${at} 级天赋 · ${chosen.name}`, undefined, () => [talentTip(chosen, def.aura), '已选择'])
-    : tipOf(`英雄 ${at} 级解锁`, undefined, () => picks.map((t) => `${t.name} · ${talentTip(t, def.aura)}`));
+    ? tipOf(t`${at} 级天赋 · ${tr(chosen.name)}`, undefined, () => [talentTip(chosen, def.aura), t`已选择`])
+    : tipOf(t`英雄 ${at} 级解锁`, undefined, () => picks.map((t) => `${tr(t.name)} · ${talentTip(t, def.aura)}`));
   return (
     <div class="talent-slot" data-tier={tier} data-state={chosen ? 'chosen' : 'locked'}>
       <Act
         act="talentInfo"
-        aria-label={chosen?.name ?? `${at} 级解锁`}
+        aria-label={chosen ? tr(chosen.name) : t`${at} 级解锁`}
         aria-disabled="true"
         onClick={() => {}}
         {...tipHandlers(tip)}
@@ -159,7 +162,7 @@ export function TalentSlot({ tier }: { tier: number }): JSX.Element {
             <path fill="currentColor" fill-rule="evenodd" d="M5 13H27V29H5ZM15 22V25H17V22A2.5 2.5 0 1 0 15 22Z" />
           </svg>
         )}
-        <b>{chosen?.name ?? `${at} 级`}</b>
+        <b>{chosen ? tr(chosen.name) : t`${at} 级`}</b>
       </Act>
     </div>
   );

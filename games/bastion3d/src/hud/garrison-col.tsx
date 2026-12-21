@@ -3,6 +3,7 @@
 import type { JSX } from 'preact';
 import type { Building } from '../buildings/buildings.ts';
 import { RANKS, UDEF, type UnitKey } from '../data/units.ts';
+import { t } from '../i18n/t.ts';
 import { rankedDef, rankOf } from '../units/soldier-rank.ts';
 import { UNIT_KEYS } from '../units/units.ts';
 import { unloadAll, unloadOne } from './garrison-actions.ts';
@@ -25,8 +26,8 @@ function Inside({ b, i }: { b: Building; i: number }): JSX.Element {
       data-gar-slot={i}
       {...tipHandlers(
         tipOf(def.name, undefined, () => [
-          `生命 ${hp} / ${def.hp} · 击杀 ${kills}${rk > 0 ? ` · ${RANKS[rk - 1].name}` : ''}`,
-          '点击撤出',
+          t`生命 ${hp} / ${def.hp} · 击杀 ${kills}${rk > 0 ? ` · ${RANKS[rk - 1].name}` : ''}`,
+          t`点击撤出`,
         ]),
       )}
       onClick={() => unloadOne(b, i)}
@@ -43,7 +44,7 @@ function Inside({ b, i }: { b: Building; i: number }): JSX.Element {
 }
 
 const EMPTY_TIP = tipHandlers(
-  tipOf('空驻军位', undefined, () => ['选中士兵后右键这座建筑，让他们进驻', '驻军受到保护，并从建筑里射击']),
+  tipOf(t`空驻军位`, undefined, () => [t`选中士兵后右键这座建筑，让他们进驻`, t`驻军受到保护，并从建筑里射击`]),
 );
 
 export function GarrisonRoster({ b }: { b: Building }): JSX.Element {
@@ -53,8 +54,8 @@ export function GarrisonRoster({ b }: { b: Building }): JSX.Element {
     cells.push(i < b.garN ? <Inside key={i} b={b} i={i} /> : <span key={i} class="slot empty" {...EMPTY_TIP} />);
   return (
     <div class="gar">
-      <div class="inv-head" {...tipHandlers(tipOf('驻军', undefined, () => garrisonLines(b)))}>
-        <span>驻军</span>
+      <div class="inv-head" {...tipHandlers(tipOf(t`驻军`, undefined, () => garrisonLines(b)))}>
+        <span>{t`驻军`}</span>
         <b class="num">
           {b.garN} / {max}
         </b>
@@ -63,7 +64,7 @@ export function GarrisonRoster({ b }: { b: Building }): JSX.Element {
       {b.garN > 0 && (
         <button type="button" class="bev gar-out" data-act="unload-all" onClick={() => unloadAll(b)}>
           <Icon name="unload" />
-          <span>全部撤出</span>
+          <span>{t`全部撤出`}</span>
         </button>
       )}
     </div>

@@ -4,6 +4,7 @@ import type { JSX } from 'preact';
 import { BDEF } from '../data/buildings.ts';
 import { SKILL } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
+import { t } from '../i18n/t.ts';
 import { BINDINGS } from '../input/keymap.ts';
 import { heroKindDef } from '../sim/game-state.ts';
 import { buildKeys, groupKey, hotkey, skillHotkey, trainKey } from './hotkeys.ts';
@@ -28,44 +29,48 @@ function cameraAndUnitGroups(): HelpGroup[] {
   const focus = hotkey('focusSelection');
   return [
     {
-      title: '镜头与视角',
+      title: t`镜头与视角`,
       icon: 'stat:sight',
       rows: [
-        { keys: [pan, '屏边'], desc: '平移镜头', tip: '方向键或鼠标移至屏幕边缘平移' },
-        { keys: ['滚轮'], desc: '缩放镜头距离' },
-        { keys: [hotkey('camRotLeft'), hotkey('camRotRight')], desc: '左右旋转视角', tip: '按住鼠标中键拖动亦可旋转' },
-        { keys: [hotkey('home')], desc: '跳至最近警报 / 回基地' },
+        { keys: [pan, t`屏边`], desc: t`平移镜头`, tip: t`方向键或鼠标移至屏幕边缘平移` },
+        { keys: [t`滚轮`], desc: t`缩放镜头距离` },
+        {
+          keys: [hotkey('camRotLeft'), hotkey('camRotRight')],
+          desc: t`左右旋转视角`,
+          tip: t`按住鼠标中键拖动亦可旋转`,
+        },
+        { keys: [hotkey('home')], desc: t`跳至最近警报 / 回基地` },
         {
           keys: [focus, `${keyLabel(BINDINGS, 'camRecall', 0)}–${keyLabel(BINDINGS, 'camRecall', 3)}`],
-          desc: '聚焦选中 · 镜头书签',
-          tip: `Shift+${focus} 或双击 ${focus} 持续跟随单位；Shift+书签键存储当前视角`,
+          desc: t`聚焦选中 · 镜头书签`,
+          tip: t`Shift+${focus} 或双击 ${focus} 持续跟随单位；Shift+书签键存储当前视角`,
         },
       ],
     },
     {
-      title: '单位与编队',
+      title: t`单位与编队`,
       icon: 'allsol',
       rows: [
         {
           keys: [hotkey('move'), hotkey('attack'), hotkey('stop'), hotkey('hold'), hotkey('patrol')],
-          desc: '移动 / 攻击 / 停止 / 保持 / 巡逻',
+          desc: t`移动 / 攻击 / 停止 / 保持 / 巡逻`,
         },
         {
           keys: [gRange],
-          desc: '选中编队（双击跳转）',
-          tip: `Shift+${gRange} 加入编队；${keyLabel(BINDINGS, 'groupSet', 0)}–${groupKey(BINDINGS.group.length - 1)} 覆盖编队`,
+          desc: t`选中编队（双击跳转）`,
+          tip: t`Shift+${gRange} 加入编队；${keyLabel(BINDINGS, 'groupSet', 0)}–${groupKey(BINDINGS.group.length - 1)} 覆盖编队`,
         },
         {
           keys: [hotkey('subgroup')],
-          desc: '多兵种切换高亮子组',
-          tip: '指令卡与技能跟随高亮子组，命令仍下达给全体；Ctrl+点击单位格只保留同类',
+          desc: t`多兵种切换高亮子组`,
+          tip: t`指令卡与技能跟随高亮子组，命令仍下达给全体；Ctrl+点击单位格只保留同类`,
         },
         {
           keys: [hotkey('selectHero'), hotkey('selectArmy'), hotkey('selectIdle')],
-          desc: '选中英雄 / 全军 / 闲置士兵',
-          tip: `双击 ${hotkey('selectHero')} 镜头直接跳至英雄`,
+          desc: t`选中英雄 / 全军 / 闲置士兵`,
+          tip: t`双击 ${hotkey('selectHero')} 镜头直接跳至英雄`,
         },
-        { keys: ['左键', '右键'], desc: '框选单位 · 移动或攻击' },
+        { keys: [t`左键`, t`右键`], desc: t`框选单位 · 移动或攻击` },
       ],
     },
   ];
@@ -78,41 +83,41 @@ function buildAndHeroGroups(): HelpGroup[] {
     .join(' · ');
   return [
     {
-      title: '建造与生产',
+      title: t`建造与生产`,
       icon: 'build',
       rows: [
         {
           keys: [hotkey('buildMenu'), buildKeys],
-          desc: '按当前分类的格子建造',
-          tip: `按 ${hotkey('buildMenu')} 打开常用。点击分类后每页从 1 开始，右键建筑加入或移出常用。未打开菜单时已编队的数字优先选择编队。`,
+          desc: t`按当前分类的格子建造`,
+          tip: t`按 ${hotkey('buildMenu')} 打开常用。点击分类后每页从 1 开始，右键建筑加入或移出常用。未打开菜单时已编队的数字优先选择编队。`,
         },
         {
-          keys: ['按住拖动'],
-          desc: '成排放置建筑 / 城墙',
-          tip: '按住 Shift 放置完毕后保持建造状态，最多连续 20 座',
+          keys: [t`按住拖动`],
+          desc: t`成排放置建筑 / 城墙`,
+          tip: t`按住 Shift 放置完毕后保持建造状态，最多连续 20 座`,
         },
-        { keys: [hotkey('repair'), hotkey('upgrade'), hotkey('demolish')], desc: '修理 / 升级 / 拆除' },
-        { keys: BDEF.barracks.trains.map((_, i) => trainKey(i)), desc: '兵营训练六种士兵', tip: trains },
+        { keys: [hotkey('repair'), hotkey('upgrade'), hotkey('demolish')], desc: t`修理 / 升级 / 拆除` },
+        { keys: BDEF.barracks.trains.map((_, i) => trainKey(i)), desc: t`兵营训练六种士兵`, tip: trains },
       ],
     },
     {
-      title: '英雄与战局',
+      title: t`英雄与战局`,
       icon: 'hero',
       rows: [
         {
           keys: heroKindDef().skills.map((_, i) => skillHotkey(i)),
-          desc: '施放英雄技能',
-          tip: `${skills}（Shift+键或右键按钮开关自动施放）`,
+          desc: t`施放英雄技能`,
+          tip: t`${skills}（Shift+键或右键按钮开关自动施放）`,
         },
         {
           keys: [hotkey('learnMenu'), 'Num1–8'],
-          desc: '按住并按技能键加点 · 装备与 6 格背包',
-          tip: '上方 6 格提供属性与快捷使用，整理下方 6 格为无属性背包；长按拖到地板丢弃，拖到 3D 商店直接出售',
+          desc: t`按住并按技能键加点 · 装备与 6 格背包`,
+          tip: t`上方 6 格提供属性与快捷使用，整理下方 6 格为无属性背包；长按拖到地板丢弃，拖到 3D 商店直接出售`,
         },
-        { keys: [hotkey('pause'), hotkey('speedUp'), hotkey('speedDown')], desc: '暂停 / 加速 / 减速' },
+        { keys: [hotkey('pause'), hotkey('speedUp'), hotkey('speedDown')], desc: t`暂停 / 加速 / 减速` },
         {
           keys: [hotkey('callWave'), hotkey('quickSave'), hotkey('quickLoad'), hotkey('msgLog')],
-          desc: '提前来袭 · 存读档 · 消息',
+          desc: t`提前来袭 · 存读档 · 消息`,
         },
       ],
     },

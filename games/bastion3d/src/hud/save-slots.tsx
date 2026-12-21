@@ -3,13 +3,14 @@
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { SAVE_SLOTS } from '../data/view.ts';
+import { t } from '../i18n/t.ts';
 import type { SaveMeta } from '../save/save-meta.ts';
 import { removeSlot } from '../save/save-store.ts';
 import { slotList, starting } from './state.ts';
 import { hideTip, tipHandlers } from './tooltip.tsx';
 
-const slotName = (n: number): string => (n ? `存档位 ${n}` : '快速存档');
-const when = (t: number): string => (t ? new Date(t).toLocaleString('zh-CN', { hour12: false }) : '较早的存档');
+const slotName = (n: number): string => (n ? t`存档位 ${n}` : t`快速存档`);
+const when = (ms: number): string => (ms ? new Date(ms).toLocaleString('zh-CN', { hour12: false }) : t`较早的存档`);
 
 interface RowProps {
   n: number;
@@ -25,7 +26,7 @@ function SlotActions(p: RowProps & { onAsk: (what: 'save' | 'delete') => void })
     <>
       {onSave && (
         <button type="button" class="bev" data-act="save" onClick={() => (meta ? onAsk('save') : void onSave(n))}>
-          存档
+          {t`存档`}
         </button>
       )}
       <button
@@ -35,9 +36,9 @@ function SlotActions(p: RowProps & { onAsk: (what: 'save' | 'delete') => void })
         aria-disabled={loadBlocked ? 'true' : undefined}
         {...tipHandlers(() => ({
           rich: {
-            title: '读档',
-            need: !meta ? '该存档位为空' : starting.value ? '正在载入战局…' : undefined,
-            lines: meta && !starting.value ? [onSave ? '读取此存档并替换当前进度' : '从此存档继续战役'] : [],
+            title: t`读档`,
+            need: !meta ? t`该存档位为空` : starting.value ? t`正在载入战局…` : undefined,
+            lines: meta && !starting.value ? [onSave ? t`读取此存档并替换当前进度` : t`从此存档继续战役`] : [],
           },
         }))}
         onClick={() => {
@@ -46,7 +47,7 @@ function SlotActions(p: RowProps & { onAsk: (what: 'save' | 'delete') => void })
           onLoad(n, meta);
         }}
       >
-        读档
+        {t`读档`}
       </button>
       <button
         type="button"
@@ -55,9 +56,9 @@ function SlotActions(p: RowProps & { onAsk: (what: 'save' | 'delete') => void })
         aria-disabled={!meta ? 'true' : undefined}
         {...tipHandlers(() => ({
           rich: {
-            title: '删除存档',
-            need: !meta ? '该存档位为空' : undefined,
-            lines: meta ? ['删除此槽位中的存档'] : [],
+            title: t`删除存档`,
+            need: !meta ? t`该存档位为空` : undefined,
+            lines: meta ? [t`删除此槽位中的存档`] : [],
           },
         }))}
         onClick={() => {
@@ -66,7 +67,7 @@ function SlotActions(p: RowProps & { onAsk: (what: 'save' | 'delete') => void })
           onAsk('delete');
         }}
       >
-        删除
+        {t`删除`}
       </button>
     </>
   );
@@ -87,19 +88,19 @@ function Row(p: RowProps): JSX.Element {
         <b>{slotName(n)}</b>
         {meta ? (
           <span>
-            {when(meta.time)} · 第 {meta.wave} 波 · {meta.map} · {meta.difficulty} · 英雄 Lv{meta.heroLevel}
+            {t`${when(meta.time)} · 第 ${meta.wave} 波 · ${meta.map} · ${meta.difficulty} · 英雄 Lv${meta.heroLevel}`}
           </span>
         ) : (
-          <span>空</span>
+          <span>{t`空`}</span>
         )}
       </div>
       {ask.value ? (
         <>
           <button type="button" class="bev" data-act="yes" onClick={run}>
-            {ask.value === 'save' ? '确认覆盖' : '确认删除'}
+            {ask.value === 'save' ? t`确认覆盖` : t`确认删除`}
           </button>
           <button type="button" class="bev" data-act="no" onClick={() => (ask.value = '')}>
-            取消
+            {t`取消`}
           </button>
         </>
       ) : (

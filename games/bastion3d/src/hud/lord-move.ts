@@ -2,6 +2,7 @@
 import { SPELLS } from '../data/caldera.ts';
 import { HORN_RUSH, STAG_CASTS, THORN_BLOOM, THORN_TIDE } from '../data/thornwood-skills.ts';
 import { ZRANK } from '../data/zombies.ts';
+import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import type { StatRow } from './sel-card.tsx';
 
@@ -10,24 +11,24 @@ export function lordMove(rank: number): StatRow {
   if (rank === ZRANK.stag) {
     const cast = G.stag?.cast ?? -1;
     return {
-      label: '招式',
-      value: cast < 0 ? '角击' : STAG_CASTS[cast].name,
+      label: t`招式`,
+      value: cast < 0 ? t`角击` : STAG_CASTS[cast].name,
       tip: () => [
-        `${THORN_TIDE.name} · 身前一条荆棘由近到远破土，刺中的部队眩晕`,
-        `${THORN_BLOOM.name} · 身边一圈荆棘向外炸开，击退部队`,
-        `${HORN_RUSH.name} · 朝人多的地方直线冲撞，撞开部队并破甲`,
+        t`${THORN_TIDE.name} · 身前一条荆棘由近到远破土，刺中的部队眩晕`,
+        t`${THORN_BLOOM.name} · 身边一圈荆棘向外炸开，击退部队`,
+        t`${HORN_RUSH.name} · 朝人多的地方直线冲撞，撞开部队并破甲`,
       ],
     };
   }
   const spell = G.furnace?.spell;
   return {
-    label: '招式',
-    value: spell ? SPELLS[spell] : '重拳',
+    label: t`招式`,
+    value: spell ? SPELLS[spell] : t`重拳`,
     tip: () => [
-      '裂地重击 · 沿直线震裂地面',
-      '陨火齐落 · 三处依次坠落',
-      '熔核爆发 · 火墙向外扩散',
-      '击败后可在兵营招募',
+      t`裂地重击 · 沿直线震裂地面`,
+      t`陨火齐落 · 三处依次坠落`,
+      t`熔核爆发 · 火墙向外扩散`,
+      t`击败后可在兵营招募`,
     ],
   };
 }

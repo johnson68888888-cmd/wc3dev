@@ -1,6 +1,7 @@
 // Parts of the menu sheets (game menu pages, launcher settings & save manager): title row, footer, shared sheets.
 import type { JSX } from 'preact';
 import { launchLoadSlot } from '../app/engine-bridge.ts';
+import { t } from '../i18n/t.ts';
 import type { SaveMeta } from '../save/save-meta.ts';
 import { CAN_QUIT } from './fullscreen.ts';
 import { SaveSlotList } from './save-slots.tsx';
@@ -26,11 +27,11 @@ function SheetFoot({ hint, onBack }: { hint: string; onBack: () => void }): JSX.
       </span>
       {CAN_QUIT && !menuOpen.value && gameMenu.value === 'settings' && (
         <button type="button" class="bev" data-act="exit" onClick={() => (gameMenu.value = 'exit-settings')}>
-          退出游戏
+          {t`退出游戏`}
         </button>
       )}
       <button type="button" class="bev" data-act="back" onClick={onBack}>
-        返回
+        {t`返回`}
       </button>
     </div>
   );
@@ -60,7 +61,7 @@ export function ConfirmSheet({
       <div class="tag">{tag}</div>
       <div class="menu-grid">
         <button type="button" class="bev" data-act={cancelAct} onClick={onCancel}>
-          取消
+          {t`取消`}
         </button>
         <button type="button" class="bev" data-act={confirmAct} onClick={onConfirm}>
           {confirmLabel}
@@ -74,7 +75,7 @@ export function ConfirmSheet({
 export function SettingsSheet({ hint, onBack }: { hint: string; onBack: () => void }): JSX.Element {
   return (
     <>
-      <SheetHead title="设置" sub="画面 · 界面 · 声音 · 按键 · 操作与机制" />
+      <SheetHead title={t`设置`} sub={t`画面 · 界面 · 声音 · 按键 · 操作与机制`} />
       <div class="prefs">
         <SettingsPane />
       </div>
@@ -110,8 +111,8 @@ export function SlotsSheet({
   return (
     <>
       <SheetHead
-        title={onSave ? '存档 / 读档' : '存档管理'}
-        sub={`${activeSlotSandbox.value ? '沙盒' : '战役'} · 快速存档与 6 个手动存档位`}
+        title={onSave ? t`存档 / 读档` : t`存档管理`}
+        sub={t`${activeSlotSandbox.value ? t`沙盒` : t`战役`} · 快速存档与 6 个手动存档位`}
       />
       <div class="sheet-body">
         <SaveSlotList onLoad={onLoad} onSave={onSave} />

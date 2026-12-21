@@ -2,6 +2,7 @@
 import { interceptKeys } from '@wc3dev/input';
 import { type JSX, render } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { t } from '../i18n/t.ts';
 import { VaultDropConfirm } from './legacy-panel.tsx';
 import { MapLoadingScreen } from './map-loading.tsx';
 import { Menu } from './screens.tsx';
@@ -40,12 +41,12 @@ function LauncherMenu(): JSX.Element {
           <VaultDropConfirm onClose={closeLauncherMenu} />
         ) : page === 'slots' ? (
           <SlotsSheet
-            hint="返回登录器"
+            hint={t`返回登录器`}
             onBack={closeLauncherMenu}
             onLoad={(n, meta) => void loadSlotFromLauncher(n, meta, closeLauncherMenu)}
           />
         ) : (
-          <SettingsSheet hint="返回登录器" onBack={closeLauncherMenu} />
+          <SettingsSheet hint={t`返回登录器`} onBack={closeLauncherMenu} />
         )}
       </div>
     </dialog>

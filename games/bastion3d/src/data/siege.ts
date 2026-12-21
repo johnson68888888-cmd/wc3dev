@@ -1,4 +1,6 @@
 // Second siege wave. Distances are in metres, clocks in simulation seconds.
+import { t } from '../i18n/t.ts';
+
 export const MORTAR = {
   min: 6,
   clearance: 6,
@@ -17,7 +19,7 @@ export const OUTPOST = {
   memory: 60,
 } as const;
 export const WITCH = {
-  name: '唤尸骨巫',
+  name: t`唤尸骨巫`,
   hp: 150,
   spd: 1.5,
   atk: 8,
@@ -31,7 +33,7 @@ export const WITCH = {
   max: 2,
 } as const;
 export const CREW = {
-  name: '燃烧迫击炮',
+  name: t`燃烧迫击炮`,
   atkType: 'siege',
   armorType: 'medium',
   armor: 1,
@@ -72,7 +74,7 @@ export const freshSiege = (): SiegeState => ({
 });
 
 export const SHIELD_GUARD = {
-  name: '盾卫',
+  name: t`盾卫`,
   atkType: 'normal',
   armorType: 'heavy',
   gold: 70,

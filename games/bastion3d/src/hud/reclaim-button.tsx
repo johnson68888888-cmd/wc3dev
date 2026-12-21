@@ -5,6 +5,7 @@ import type { MatCost } from '../data/forge.ts';
 import { LOOT } from '../data/loot.ts';
 import { QUALITY } from '../data/quality.ts';
 import { addYield, reclaimable, reclaimCount } from '../gear/reclaim.ts';
+import { t } from '../i18n/t.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { focusGame, report } from './actions.ts';
@@ -26,7 +27,7 @@ function reclaimNow(): void {
   const paid = reclaimYield();
   const why = command({ t: 'reclaim' });
   report(why);
-  if (!why) msg(`回收了地上 ${n} 件低级装备：${paid}`, 'good');
+  if (!why) msg(t`回收了地上 ${n} 件低级装备：${paid}`, 'good');
   focusGame();
 }
 
@@ -44,15 +45,15 @@ export function ReclaimButton(): JSX.Element | null {
       data-act="reclaim"
       onClick={reclaimNow}
       {...tipHandlers(
-        tipOf('一键回收地面低级装', undefined, () => [
-          `地上 ${n} 件${top}色及以下的装备按分解规则折成材料：${reclaimYield()}`,
-          '套装、传奇、成长、锁定装备和英雄刚丢下的装备不回收',
+        tipOf(t`一键回收地面低级装`, undefined, () => [
+          t`地上 ${n} 件${top}色及以下的装备按分解规则折成材料：${reclaimYield()}`,
+          t`套装、传奇、成长、锁定装备和英雄刚丢下的装备不回收`,
         ]),
       )}
     >
       <Icon name="stat:mats" />
-      <b>回收地面低级装</b>
-      <small>{n} 件</small>
+      <b>{t`回收地面低级装`}</b>
+      <small>{t`${n} 件`}</small>
     </button>
   );
 }

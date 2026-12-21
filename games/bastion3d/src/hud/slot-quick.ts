@@ -11,6 +11,7 @@ import { moveCheck } from '../gear/pickup.ts';
 import { track } from '../gear/upgrade.ts';
 import type { Carried } from '../heroes/hero.ts';
 import { itemSell } from '../heroes/hero-shop.ts';
+import { t } from '../i18n/t.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
@@ -21,17 +22,17 @@ import { gearTip, shopTip } from './gear-text.ts';
 import { type ForgeAct, forgeMode, type ItemTip } from './state.ts';
 import { showTip } from './tooltip.tsx';
 
-const DRAG_HINT = '拖到地面丢弃 · 拖到商店出售';
-const UP_HINT = '点击强化 · 按住连续强化 · Shift+点击一直强化';
-const FORGE_HINT = '点击执行 · 右键或 Esc 退出';
+const DRAG_HINT = t`拖到地面丢弃 · 拖到商店出售`;
+const UP_HINT = t`点击强化 · 按住连续强化 · Shift+点击一直强化`;
+const FORGE_HINT = t`点击执行 · 右键或 Esc 退出`;
 
 /** Control hint tailored to what `it` can do where it sits (worn, backpack or consumable bar) and the forge mode. */
 function slotHint(it: Carried, i: number): string {
-  if (typeof it === 'string') return `点击使用 · ${DRAG_HINT}`;
+  if (typeof it === 'string') return t`点击使用 · ${DRAG_HINT}`;
   const forge = forgeMode.peek();
   if (forge) return forge === 'gearUp' ? UP_HINT : FORGE_HINT;
-  const lock = it.keep ? '已锁定，中键解锁' : '中键锁定';
-  return `${i < BAG0 ? '点击卸下' : '点击穿上'} · ${DRAG_HINT} · Shift+点击 出售 · ${lock}`;
+  const lock = it.keep ? t`已锁定，中键解锁` : t`中键锁定`;
+  return t`${i < BAG0 ? t`点击卸下` : t`点击穿上`} · ${DRAG_HINT} · Shift+点击 出售 · ${lock}`;
 }
 
 /** Slot i's item tip (gear with its power, against the gear its slot wears; in upgrade mode the next level); null
@@ -39,7 +40,7 @@ function slotHint(it: Carried, i: number): string {
 function slotTip(i: number): ItemTip | null {
   const it = G.hero.items[i];
   if (!it) return null;
-  if (typeof it === 'string') return shopTip(IDEF[it], `出售 ${itemSell(it)} 金`, slotHint(it, i));
+  if (typeof it === 'string') return shopTip(IDEF[it], t`出售 ${itemSell(it)} 金`, slotHint(it, i));
   return gearTip(it, slotHint(it, i), true, forgeMode.peek() === 'gearUp');
 }
 /** Hover: the slot's tip, rebuilt on every HUD refresh so an upgrade shows at once. */
@@ -50,14 +51,14 @@ export function slotHover(i: number, e: PointerEvent): void {
 
 /** An empty slot's name: the worn slot (武器栏), a backpack or a consumable place. */
 export const emptyName = (i: number): string =>
-  i < BAG0 ? `${SLOT_NAME[GEAR_SLOTS[i]]}栏` : i < POT0 ? '背包空位' : '消耗品空位';
+  i < BAG0 ? t`${SLOT_NAME[GEAR_SLOTS[i]]}栏` : i < POT0 ? t`背包空位` : t`消耗品空位`;
 /** What an empty slot is for, and a worn slot's upgrade level that any gear worn there gets. */
 function emptyLines(i: number): string[] {
-  if (i >= POT0) return ['在商店买的药水和卷轴放在这里，点击或按键使用'];
-  if (i >= BAG0) return ['捡到的装备先放在这里，点击穿上'];
+  if (i >= POT0) return [t`在商店买的药水和卷轴放在这里，点击或按键使用`];
+  if (i >= BAG0) return [t`捡到的装备先放在这里，点击穿上`];
   const up = track()[i];
-  const lines = [`穿上${SLOT_NAME[GEAR_SLOTS[i]]}装备`];
-  if (up > 0) lines.push(`部位强化 +${up}：穿在这里的装备按 +${up} 计，不超过装备品质的上限`);
+  const lines = [t`穿上${SLOT_NAME[GEAR_SLOTS[i]]}装备`];
+  if (up > 0) lines.push(t`部位强化 +${up}：穿在这里的装备按 +${up} 计，不超过装备品质的上限`);
   return lines;
 }
 

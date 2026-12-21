@@ -2,6 +2,7 @@
 // peak. View only; reads no state, allocates nothing per call (shared result, read it before the next call).
 
 import type { MapSpec } from '../data/map.ts';
+import { t } from '../i18n/t.ts';
 import { windOf } from '../weather/wind-sim.ts';
 import { windBand, windBandName } from './weather-text.ts';
 
@@ -57,7 +58,7 @@ export const forecastMark = (f: WindForecast): string => (f.trend > 0 ? '▲' : 
 
 /** Tip line of the forecast, e.g. `约 12 秒后：烈风`. */
 export function forecastTipLine(f: WindForecast): string {
-  if (f.bandIn >= 0) return `${f.bandIn} 秒后：${windBandName(f.band)}`;
-  if (f.peakIn >= 0) return `${f.peakIn} 秒后阵风达峰（${f.trend > 0 ? '更强' : f.trend < 0 ? '更弱' : '相近'}）`;
-  return '未来一分钟风力平稳';
+  if (f.bandIn >= 0) return t`${f.bandIn} 秒后：${windBandName(f.band)}`;
+  if (f.peakIn >= 0) return t`${f.peakIn} 秒后阵风达峰（${f.trend > 0 ? t`更强` : f.trend < 0 ? t`更弱` : t`相近`}）`;
+  return t`未来一分钟风力平稳`;
 }

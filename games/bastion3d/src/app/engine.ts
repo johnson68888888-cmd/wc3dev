@@ -53,6 +53,7 @@ import { announceSpeed, setSpeed } from '../hud/actions.ts';
 import { hudUpdate, mountHud } from '../hud/hud.tsx';
 import { menuOpen, SESSION } from '../hud/state.ts';
 import { toast } from '../hud/toast.ts';
+import { t } from '../i18n/t.ts';
 import { controlsUiUpdate } from '../input/controls.ts';
 import { gameBindings } from '../input/keymap.ts';
 import { sel, selCenter } from '../input/selection.ts';
@@ -260,13 +261,13 @@ registerEngineHooks({
 /** Initializes the 3D WebGPU engine, mounts the full battlefield HUD, and starts the frame loop. */
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
-  if (!opts.eager) await loadTick(32, '初始化显卡…');
+  if (!opts.eager) await loadTick(32, t`初始化显卡…`);
   await rush();
   mountHud(document.getElementById('hud') as HTMLElement);
   initFocusPause({
     state: () => ({ pref: PREFS.pauseOnBlur, started: SESSION.started, replay: SESSION.replay, speed: SESSION.speed }),
     pause: () => announceSpeed(0),
-    remind: () => toast('已暂停'),
+    remind: () => toast(t`已暂停`),
   });
   if (opts.eager) {
     void offerContinue();

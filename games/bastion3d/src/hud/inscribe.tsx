@@ -5,6 +5,7 @@ import { REROLL } from '../data/forge.ts';
 import { gearAt, rerollCheck } from '../gear/forge.ts';
 import { type Affix, effectiveValue, type Gear, gearName } from '../gear/gear.ts';
 import { finalTier } from '../gear/upgrade.ts';
+import { t } from '../i18n/t.ts';
 import { command } from '../sim/commands.ts';
 import { reasonText } from '../sim/reason.ts';
 import { report } from './actions.ts';
@@ -18,10 +19,10 @@ import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 function entryTip(right: boolean, ink: boolean): () => string[] {
   return () => [
     !right && ink
-      ? '已揭晓候选词条，请先点击「替换」或「保留」'
+      ? t`已揭晓候选词条，请先点击「替换」或「保留」`
       : right
-        ? '选中后点击「替换」写入装备'
-        : '选择要重铸的副词条',
+        ? t`选中后点击「替换」写入装备`
+        : t`选择要重铸的副词条`,
   ];
 }
 
@@ -49,21 +50,21 @@ function InscribeFoot({
           <del>{label(g.aff[at])}</del>→<ins>{label(ink.choices[pick])}</ins>
         </div>
         <div class="anvil-row">
-          <small>已支付</small>
+          <small>{t`已支付`}</small>
           <button type="button" data-keep-ink="" onClick={() => commit(-1)}>
-            保留
+            {t`保留`}
           </button>
           <button type="button" data-apply-ink="" onClick={() => commit(pick)}>
-            替换
+            {t`替换`}
           </button>
         </div>
       </>
     );
   }
-  const tip = () => [reason ? reasonText(reason) : '随机揭晓三条，可保留原词条。保留不退石。'];
+  const tip = () => [reason ? reasonText(reason) : t`随机揭晓三条，可保留原词条。保留不退石。`];
   return (
     <div class="anvil-row">
-      <small>揭晓即扣费</small>
+      <small>{t`揭晓即扣费`}</small>
       <button
         type="button"
         data-roll=""
@@ -71,9 +72,9 @@ function InscribeFoot({
         onClick={() => {
           if (!reason) commit();
         }}
-        {...tipHandlers(tipOf('铭刻', undefined, tip))}
+        {...tipHandlers(tipOf(t`铭刻`, undefined, tip))}
       >
-        {reason ? reasonText(reason) : '揭晓'}
+        {reason ? reasonText(reason) : t`揭晓`}
       </button>
     </div>
   );
@@ -102,7 +103,7 @@ export function Inscribe({ g, slot }: { g: Gear; slot: number }): JSX.Element {
           if (right) choose(i);
           else select(i);
         }}
-        {...tipHandlers(tipOf(right ? '候选词条' : '原副词条', undefined, entryTip(right, !!ink)))}
+        {...tipHandlers(tipOf(right ? t`候选词条` : t`原副词条`, undefined, entryTip(right, !!ink)))}
       >
         {label(a)}
         <small>{a.t ? `T${finalTier(g, a)}` : ''}</small>
@@ -126,8 +127,8 @@ export function Inscribe({ g, slot }: { g: Gear; slot: number }): JSX.Element {
         {gearName(g)}
       </div>
       <div class="ink-pair">
-        <fieldset aria-label="副词条">{g.aff.slice(1).map((a, i) => entry(a, i + 1, false))}</fieldset>→
-        <fieldset aria-label="候选">
+        <fieldset aria-label={t`副词条`}>{g.aff.slice(1).map((a, i) => entry(a, i + 1, false))}</fieldset>→
+        <fieldset aria-label={t`候选`}>
           {ink ? ink.choices.map((a, i) => entry(a, i, true)) : <Mat id="dust" n={REROLL.cost.dust} />}
         </fieldset>
       </div>

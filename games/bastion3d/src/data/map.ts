@@ -3,6 +3,8 @@
 // Any change here moves trees, so saves and replays of an older layout no longer match.
 
 /** Map edge in cells (1 m each); divisible by 4 and 16 (vision, threat grid, 2 m zombie hash). */
+import { t } from '../i18n/t.ts';
+
 export const MAP_SIZES = {
   small: 144,
   medium: 192,
@@ -20,16 +22,19 @@ type Choices<K extends string> = { label: string; options: Record<K, string> };
  *  (look: data/weather.ts; speed and sight: data/weather-sim.ts). Fog of war: vision.ts (off: all in sight). */
 export const MAP_CHOICES = {
   size: {
-    label: '大小',
-    options: { small: '小', medium: '中', large: '大', huge: '超大', giant: '巨型', vast: '辽阔' },
+    label: t`大小`,
+    options: { small: t`小`, medium: t`中`, large: t`大`, huge: t`超大`, giant: t`巨型`, vast: t`辽阔` },
   },
-  spawn: { label: '出生', options: { pick: '开局自选', random: '随机', edge: '边角', center: '中央' } },
-  trees: { label: '森林', options: { sparse: '稀疏', normal: '标准', dense: '茂密', lush: '密林' } },
-  water: { label: '水域', options: { none: '无', lakes: '湖泊', sea: '海' } },
-  relief: { label: '地势', options: { flat: '平原', highland: '环谷高地', citadel: '中央孤城', ridge: '峡谷山脊' } },
-  biome: { label: '环境', options: { temperate: '温带', snow: '雪原' } },
-  weather: { label: '天气', options: { clear: '晴', rain: '雨', snow: '雪', fog: '雾' } },
-  fog: { label: '战争迷雾', options: { on: '开', off: '关' } },
+  spawn: { label: t`出生`, options: { pick: t`开局自选`, random: t`随机`, edge: t`边角`, center: t`中央` } },
+  trees: { label: t`森林`, options: { sparse: t`稀疏`, normal: t`标准`, dense: t`茂密`, lush: t`密林` } },
+  water: { label: t`水域`, options: { none: t`无`, lakes: t`湖泊`, sea: t`海` } },
+  relief: {
+    label: t`地势`,
+    options: { flat: t`平原`, highland: t`环谷高地`, citadel: t`中央孤城`, ridge: t`峡谷山脊` },
+  },
+  biome: { label: t`环境`, options: { temperate: t`温带`, snow: t`雪原` } },
+  weather: { label: t`天气`, options: { clear: t`晴`, rain: t`雨`, snow: t`雪`, fog: t`雾` } },
+  fog: { label: t`战争迷雾`, options: { on: t`开`, off: t`关` } },
 } as const satisfies { size: Choices<MapSize> } & Record<string, Choices<string>>;
 export type MapField = keyof typeof MAP_CHOICES;
 type Option<K extends MapField> = keyof (typeof MAP_CHOICES)[K]['options'];

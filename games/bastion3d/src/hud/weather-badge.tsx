@@ -1,5 +1,6 @@
 // Top-bar weather badge: weather glyph and name, wind arrow with strength, 寒冷 mark while cold.
 import type { JSX } from 'preact';
+import { t } from '../i18n/t.ts';
 import { CAM } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
 import { isCold } from '../weather/warmth.ts';
@@ -31,7 +32,7 @@ export function WeatherBadge(): JSX.Element {
       <span
         class="wx"
         {...tipHandlers(
-          tipOf('风', undefined, () => [
+          tipOf(t`风`, undefined, () => [
             ...windTipLines(windAt(G.time).amp),
             forecastTipLine(windForecast(G.map.seed, G.map.weather, G.time)),
           ]),
@@ -44,8 +45,8 @@ export function WeatherBadge(): JSX.Element {
         {forecastMark(fc)}
       </span>
       {isCold() && (
-        <span class="wx cold" {...tipHandlers(tipOf('寒冷', undefined, coldTipLines))}>
-          寒冷
+        <span class="wx cold" {...tipHandlers(tipOf(t`寒冷`, undefined, coldTipLines))}>
+          {t`寒冷`}
         </span>
       )}
     </div>

@@ -3,6 +3,7 @@
 import type { Cost } from '../data/buildings.ts';
 import { type Branch, TECH_DEF, TECH_KEYS, TECH_MAX, TECH_TIME, type TechKey } from '../data/research.ts';
 import { DOCTRINE_TIME, DOCTRINES, isDoctrine, isProject, PROJECTS, type Project } from '../data/studies.ts';
+import { t } from '../i18n/t.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
@@ -38,8 +39,8 @@ export function techCheck({ id, key, pick }: StudyCmd): string {
   const d = one ? DOCTRINES[key] : TECH_DEF[key];
   const b = BLD[id];
   if (!Number.isInteger(id) || !ready(b, d.building))
-    return why('needBld', d.building === 'barracks' ? '兵营' : '指挥中心');
-  if (one && DOCTRINES[key].keep && b.lv < 2) return why('needBld', '要塞');
+    return why('needBld', d.building === 'barracks' ? t`兵营` : t`指挥中心`);
+  if (one && DOCTRINES[key].keep && b.lv < 2) return why('needBld', t`要塞`);
   const c = studyCost(key, b.lv);
   if (!c) return why('techMax');
   return queueCheck(b, { id, key, pick, t: 'research' }, c);

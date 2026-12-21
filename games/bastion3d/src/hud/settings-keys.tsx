@@ -6,6 +6,7 @@ import { useEffect } from 'preact/hooks';
 import { rebindInputLive } from '../app/engine-bridge.ts';
 import { slotId } from '../app/prefs.ts';
 import { KEY_GROUPS, KEY_SLOTS, type KeyGroup, type KeySlot } from '../data/settings.ts';
+import { t } from '../i18n/t.ts';
 import { bindingLabel, defaultLabel, isKeyDefault, rebindKey, resetKey, resetKeys } from '../input/keymap.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { refresh, tick } from './state.ts';
@@ -53,8 +54,8 @@ function bind(s: KeySlot, code: string): void {
     return;
   }
   const r = rebindKey(s, code);
-  if (r === 'fixed') note.value = '这个键不能使用（数字键、Esc、Shift 等是固定按键）';
-  else note.value = r ? `${s.name} 改为 ${label(s)}，${r.name} 换成 ${label(r)}` : `${s.name} 改为 ${label(s)}`;
+  if (r === 'fixed') note.value = t`这个键不能使用（数字键、Esc、Shift 等是固定按键）`;
+  else note.value = r ? t`${s.name} 改为 ${label(s)}，${r.name} 换成 ${label(r)}` : t`${s.name} 改为 ${label(s)}`;
   changed();
 }
 
@@ -63,12 +64,12 @@ function restoreOne(s: KeySlot): void {
   hideTip();
   const r = resetKey(s);
   if (r === 'fixed') {
-    note.value = `无法单独恢复 ${s.name}：默认键 ${defaultLabel(s)} 正被组合键占用，请先调整或点「恢复默认」`;
+    note.value = t`无法单独恢复 ${s.name}：默认键 ${defaultLabel(s)} 正被组合键占用，请先调整或点「恢复默认」`;
     return;
   }
   note.value = r
-    ? `已恢复 ${s.name} 为默认 ${label(s)}（${r.name} 换回 ${label(r)}）`
-    : `已恢复 ${s.name} 为默认 ${label(s)}`;
+    ? t`已恢复 ${s.name} 为默认 ${label(s)}（${r.name} 换回 ${label(r)}）`
+    : t`已恢复 ${s.name} 为默认 ${label(s)}`;
   changed();
 }
 
@@ -92,7 +93,7 @@ function KeyRow({ s }: { s: KeySlot }): JSX.Element {
             ? label(s)
             : s.action === 'ctlAll' || s.action === 'spectate'
               ? 'Shift + …'
-              : '按下新按键…'}
+              : t`按下新按键…`}
         </button>
       </label>
       {dirty && (
@@ -100,9 +101,9 @@ function KeyRow({ s }: { s: KeySlot }): JSX.Element {
           type="button"
           class="bev key-one-reset"
           data-reset-key={slotId(s)}
-          aria-label={`恢复${s.name}默认按键`}
+          aria-label={t`恢复${s.name}默认按键`}
           {...tipHandlers(
-            tipOf(`恢复「${s.name}」默认按键`, undefined, () => [`恢复为 ${defaultLabel(s)}（若被占用会自动交换）`]),
+            tipOf(t`恢复「${s.name}」默认按键`, undefined, () => [t`恢复为 ${defaultLabel(s)}（若被占用会自动交换）`]),
           )}
           onClick={() => restoreOne(s)}
         >
@@ -134,7 +135,7 @@ export function KeyList(): JSX.Element {
         ))}
       </div>
       <p class="note" aria-live="polite">
-        {note.value || '点击按键后按下新键，Esc 取消；按到已占用的键会自动交换，改动过的键可点 ↺ 单项恢复。'}
+        {note.value || t`点击按键后按下新键，Esc 取消；按到已占用的键会自动交换，改动过的键可点 ↺ 单项恢复。`}
       </p>
       <button
         type="button"
@@ -143,11 +144,11 @@ export function KeyList(): JSX.Element {
         onClick={() => {
           wait(null);
           resetKeys();
-          note.value = '已恢复全部默认按键';
+          note.value = t`已恢复全部默认按键`;
           changed();
         }}
       >
-        恢复默认
+        {t`恢复默认`}
       </button>
     </div>
   );

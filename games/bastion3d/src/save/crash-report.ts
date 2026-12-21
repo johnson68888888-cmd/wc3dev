@@ -1,6 +1,7 @@
 // Crash report: what a developer needs to replay a run (seed, map, difficulty, recent commands, state hash) as JSON.
 import type { Recorded } from '@wc3dev/core';
 import type { MapSpec } from '../data/map.ts';
+import { t } from '../i18n/t.ts';
 import type { Cmd } from '../sim/commands.ts';
 import { CMD } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
@@ -66,6 +67,6 @@ export function crashContext(build: string): string {
     };
     return JSON.stringify(buildCrashReport(src));
   } catch (e) {
-    return `报告生成失败：${(e as Error).message}`;
+    return t`报告生成失败：${(e as Error).message}`;
   }
 }
