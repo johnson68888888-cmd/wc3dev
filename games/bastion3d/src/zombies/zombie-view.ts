@@ -9,6 +9,7 @@ import { drawGuardian } from '../caldera/view.ts';
 import { CROWD_LOOKS, crowdVariant } from '../data/crowd-variants.ts';
 import { wildKind } from '../data/frontier.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
+import { lordOf } from '../data/lords.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
 import { impactWeight, statusPose, ZSTYLE } from '../data/zombie-pose.ts';
@@ -27,6 +28,7 @@ import { timeLens } from '../render/time-grade.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
+import { drawStag } from '../thornwood/view.ts';
 import { SOL } from '../units/units.ts';
 import { MAP } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
@@ -75,9 +77,10 @@ export function zRender(a: number): void {
   fv.cz = camera.position.z;
   for (const c of allCrowds) c.begin();
   drawGuardian(a);
+  drawStag(a);
   beginField(fv.lag);
   for (let i = 0; i < Z.n; i++) {
-    if (Z.type[i] === ZTYPE.boss || Z.rank[i] === ZRANK.caldera) continue;
+    if (Z.type[i] === ZTYPE.boss || lordOf(Z.rank[i])) continue;
     const wild = wildKind(Z.rank[i]);
     if (wild) drawWild(wild, i, a, (Z.x[i] - fv.cx) ** 2 + fv.cy2 + (Z.z[i] - fv.cz) ** 2 > fv.near2);
     else zDraw(i);

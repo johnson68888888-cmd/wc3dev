@@ -3,9 +3,9 @@ import { CALDERA, isSpell, type Spell } from '../data/caldera.ts';
 import type { Exhibit } from '../data/model-lab.ts';
 import { labCast } from '../data/thornwood-skills.ts';
 
-export type Motion = 'Idle' | 'Walk' | 'Attack' | 'Spar' | 'Aura' | 'Cast' | 'Cast2' | Spell;
+export type Motion = 'Idle' | 'Walk' | 'Attack' | 'Spar' | 'Aura' | 'Cast' | 'Cast2' | 'Cast3' | Spell;
 /** Which of the actor's `labCast` skills a motion plays, or -1. */
-export const skillOf = (motion: Motion): number => (motion === 'Cast' ? 0 : motion === 'Cast2' ? 1 : -1);
+export const skillOf = (motion: Motion): number => ['Cast', 'Cast2', 'Cast3'].indexOf(motion);
 
 /** A boss's own casts show only on that boss. */
 export const fits = (key: Motion, model: string): boolean =>

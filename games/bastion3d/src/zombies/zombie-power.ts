@@ -8,6 +8,7 @@ import type { BuildingKey } from '../data/buildings.ts';
 import { MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
+import { CROWN_STAG, lordOf } from '../data/lords.ts';
 import { materialAt } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
@@ -30,16 +31,17 @@ export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): vo
 
 /** Zombie i's armor: its type's plus its wave growth (wave-growth.ts). */
 export const zArmor = (i: number): number =>
-  Z.rank[i] === ZRANK.caldera ? MOUNTAIN_LORD.armor : ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
+  lordOf(Z.rank[i])?.armor ?? ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
 
-function giantPower(bld: boolean): number {
+function giantPower(dmg: number, bld: boolean): number {
   const t = ZT[ZTYPE.fat];
-  return MOUNTAIN_LORD.dmg / (bld ? t.bdmg : t.dmg);
+  return dmg / (bld ? t.bdmg : t.dmg);
 }
 /** Hit multiplier of zombie i on soldiers (on buildings with `bld`): its elite kind (rank) or camp tier, night and
  *  wave growth. */
 export function zPow(i: number, bld = false): number {
-  if (Z.rank[i] === ZRANK.caldera) return giantPower(bld);
+  const lord = lordOf(Z.rank[i]);
+  if (lord) return giantPower(lord.dmg, bld);
   const father = Z.rank[i] === ZRANK.father;
   const grow = father ? 1 : waveDmg(Z.lvl[i], bld);
   if (!Z.camp[i] && Z.rank[i] === ZRANK.leader) return CAMPS.tiers[2].pow * (G.night ? NIGHT.dmg : 1) * grow;
@@ -64,6 +66,7 @@ export function zBldPow(i: number, key?: BuildingKey, lv = 1): number {
 /** Walk speed factors for rams and the hive hero. */
 export const ZRANK_SPD = new Float64Array(Object.keys(ZRANK).length).fill(1);
 ZRANK_SPD[ZRANK.caldera] = MOUNTAIN_LORD.spd / ZT[ZTYPE.fat].spd;
+ZRANK_SPD[ZRANK.stag] = CROWN_STAG.spd / ZT[ZTYPE.fat].spd;
 ZRANK_SPD[ZRANK.witch] = WITCH.spd / ZT[ZTYPE.walker].spd;
 ZRANK_SPD[ZRANK.spitter] = SPITTER.spd / ZT[ZTYPE.walker].spd;
 ZRANK_SPD[ZRANK.breaker] = BREAKER.speed / ZT[ZTYPE.fat].spd;

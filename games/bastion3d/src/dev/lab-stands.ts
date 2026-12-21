@@ -5,12 +5,14 @@ import { finishCanyon } from '../caldera/canyon-surface.ts';
 import { canyonFile } from '../caldera/files.ts';
 import { circuit } from '../data/canyon-drill.ts';
 import type { CanyonModel } from '../data/canyon-lab.ts';
+import { STAG } from '../data/lords.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 import { SiteLabel } from '../scenario/site-label.ts';
+import { rushClip } from '../thornwood/rush-clip.ts';
 import { groundY } from '../world/heights.ts';
-import { type Motion, skillOf } from './lab-motions.ts';
+import type { Motion } from './lab-motions.ts';
 import { originalFile, woodlandFile, woodlandShadow } from './woodland-files.ts';
-import type { Work } from './woodland-fx.ts';
+import type { Work } from './woodland-kit.ts';
 import { WoodlandLights } from './woodland-lights.ts';
 import { woodlandWork } from './woodland-stage.ts';
 
@@ -33,9 +35,12 @@ export type Stand = Version & {
   action?: T.AnimationAction;
 };
 
+const withRush = (model: string, clips: T.AnimationClip[]): T.AnimationClip[] =>
+  model === STAG ? [...clips, rushClip(clips)] : clips;
+
 async function version(item: CanyonModel, forest: boolean, original: boolean): Promise<Version> {
   const file = original ? originalFile : forest ? woodlandFile : canyonFile;
-  const { scene, animations: clips } = await file(item.model);
+  const { scene, animations } = await file(item.model);
   const root = forest && 'actor' in item ? new T.Group() : scene;
   if (scene !== root) {
     scene.rotation.y = -Math.PI / 2;
@@ -53,7 +58,15 @@ async function version(item: CanyonModel, forest: boolean, original: boolean): P
   if (!original) await coarseTwins(root, item.model, forest ? woodlandShadow(item.model) : undefined);
   const effects = forest ? new WoodlandLights(root, item.model) : undefined;
   const work = forest ? woodlandWork(root, item.model) : undefined;
-  return { triangles, effects, work, root, gate, mixer: new T.AnimationMixer(root), clips };
+  return {
+    triangles,
+    effects,
+    work,
+    root,
+    gate,
+    mixer: new T.AnimationMixer(root),
+    clips: withRush(item.model, animations),
+  };
 }
 
 export async function mount(item: CanyonModel): Promise<Stand> {
@@ -84,11 +97,15 @@ export function swapStand(s: Stand, original: boolean): void {
   s.mixer.setTime(phase * clip.duration);
 }
 
+/** Clips of the motions that have none of their own name. */
+const CLIPS: Partial<Record<Motion, string>> = {
+  ...{ Spar: 'Attack', Aura: 'Idle', Cast: 'Attack', Cast2: 'Attack', Cast3: 'Rush' },
+};
 /** Plays `motion`'s clip from its start on the stand's own spot, facing +Z. */
 export function pose(stand: Stand, motion: Motion): void {
   const { item, mixer, clips, root } = stand;
   if (!('actor' in item)) return;
-  const name = motion === 'Spar' || skillOf(motion) >= 0 ? 'Attack' : motion === 'Aura' ? 'Idle' : motion;
+  const name = CLIPS[motion] ?? motion;
   const clip = clips.find((c) => c.name === name);
   if (!clip) throw Error(`${item.name}: missing ${name}`);
   mixer.stopAllAction();

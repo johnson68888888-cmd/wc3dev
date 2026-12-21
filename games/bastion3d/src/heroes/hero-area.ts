@@ -7,6 +7,7 @@ import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
 import { ZOMBIE, ZT, ZTYPE } from '../data/zombies.ts';
 import { heroHit } from '../gear/legend.ts';
 import { E, EV } from '../sim/events.ts';
+import { mend } from '../units/ailments.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { blockedCell, HALF } from '../world/grid.ts';
 import { provokeDecay } from '../zombies/guard.ts';
@@ -122,6 +123,6 @@ export function healSoldiers(x: number, z: number, r: number, amt: number): void
     if (!o.alive || o.hp >= o.def.hp) continue;
     const dx = o.x - x;
     const dz = o.z - z;
-    if (dx * dx + dz * dz <= r2) o.hp = Math.min(o.def.hp, o.hp + amt);
+    if (dx * dx + dz * dz <= r2) mend(o, amt);
   }
 }

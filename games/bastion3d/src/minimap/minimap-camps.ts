@@ -5,6 +5,7 @@ import { MINIMAP as MM } from '../data/view.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { G } from '../sim/game-state.ts';
 import { N } from '../world/grid.ts';
+import { campLord } from '../zombies/lord-camps.ts';
 import { campVisible, worldToMini } from './minimap-logic.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -12,14 +13,14 @@ type Ctx = CanvasRenderingContext2D;
 /** Uncleared neutral camps as rings coloured by tier (one stroke per tier), over the fog like WC3 creep camps. */
 export function drawCamps(ctx: Ctx, scale: number): void {
   const px = (w: number): number => worldToMini(w, N, scale);
-  const bossCamp = guardian();
   for (let t = 0; t < MM.camp.length; t++) {
     const rings = new Path2D();
     let any = false;
-    for (const c of G.camps) {
+    for (let k = 0; k < G.camps.length; k++) {
+      const c = G.camps[k];
       if (!campVisible(c.left) || Math.min(c.tier, MM.camp.length - 1) !== t) continue;
       const extra = refillPulse(c.refilledAt);
-      const guardian = c === bossCamp;
+      const guardian = campLord(k) > 0;
       const r = MM.campR * (guardian ? 1.8 : 1) + extra;
       if (guardian) {
         rings.moveTo(px(c.x), px(c.z) - r);
@@ -68,8 +69,4 @@ function refillPulse(at: number): number {
   const pulse = MM.campPulse;
   const age = G.time - at;
   return at && age < pulse.seconds ? (pulse.grow * (1 - Math.cos((TAU * age) / pulse.period))) / 2 : 0;
-}
-
-function guardian() {
-  return G.furnace ? G.camps[G.furnace.camp] : undefined;
 }

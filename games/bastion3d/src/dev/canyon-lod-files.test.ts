@@ -7,11 +7,12 @@ import { expect, test } from 'vitest';
 import { heavyMeshes } from '../caldera/canyon-lod.ts';
 import { CALDERA } from '../data/caldera.ts';
 import { HIRES, OUTPOSTS, SITE_PARTS, WILDLIFE } from '../data/frontier.ts';
-
+import { STAG } from '../data/lords.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 
 const canyon = new URL('../assets/canyon/', import.meta.url);
 const forest = new URL('thornwood/', import.meta.url);
+const stag = new URL('../assets/thornwood/', import.meta.url);
 const parts = Object.values(SITE_PARTS).flatMap((list) => list.map(([key]) => key));
 const FIELD = [...HIRES, ...Object.keys(WILDLIFE), CALDERA, 'magma-colossus', ...Object.keys(OUTPOSTS), ...parts];
 
@@ -23,7 +24,7 @@ async function decode(key: string, dir: URL) {
 
 const groups = [
   ...[...new Set(FIELD)].map((key) => ({ key, dir: canyon })),
-  ...THORNWOOD_MODELS.map(({ model: key }) => ({ key, dir: forest })),
+  ...THORNWOOD_MODELS.map(({ model: key }) => ({ key, dir: key === STAG ? stag : forest })),
 ];
 test.each(groups)('$key has valid shadow indices within its detail budget', async ({ key, dir }) => {
   const file = new URL(`${key}.lod`, dir);

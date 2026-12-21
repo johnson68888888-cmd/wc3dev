@@ -1,13 +1,13 @@
-// The Thornwood actors' lab skills and the crowned stag's aura: shapes and timing of effects shown only in the model
-// lab.
+// The Thornwood actors' skills. The crowned stag's shapes, timing and combat numbers are the ones a match uses, for the
+// hits and for the picture alike; the net hunter's and the spider's rows are shown only in the model lab so far.
 /** Seconds a dead thorn takes to dry, droop and crumble. */
 export const WITHER = 1.8;
 
-/** The crowned stag's signature cast, shown only in the lab: thorns tear out of the ground in a strip ahead of him,
+/** The crowned stag's signature cast: thorns tear out of the ground in a strip ahead of him,
  *  near end first, stand, then wither. Metres and seconds; the hit is the Attack clip's. */
 export const THORN_TIDE = {
   name: '荆棘血潮',
-  /** Where the strip starts and ends ahead of his chest, and its half width. */
+  /** Where the strip starts and ends ahead of his middle, and its half width. */
   near: 3.2,
   far: 17,
   half: 1.9,
@@ -25,7 +25,7 @@ export const THORN_TIDE = {
   rest: 4.6,
 } as const;
 
-/** The stag's circle skill, shown only in the lab: thickets burst out all round him, inner ones first, clawing outward
+/** The stag's circle skill: thickets burst out all round him, inner ones first, clawing outward
  *  like an opening crown. Metres and seconds. */
 export const THORN_BLOOM = {
   name: '万棘绽放',
@@ -40,9 +40,30 @@ export const THORN_BLOOM = {
   rest: 4.6,
 } as const;
 
+/** The stag's charge: he lowers his antlers, then runs down a straight lane. Embers off the antler tips draw a trail
+ *  of blood light and his hooves turn the ground over. Metres and seconds. */
+export const HORN_RUSH = {
+  name: '血角冲撞',
+  /** The lane's length and half width, from his chest on; terrain in the way shortens the run. */
+  run: 10,
+  half: 1,
+  /** His chest is this far ahead of his middle. */
+  chest: 2.6,
+  warn: 0.6,
+  /** The run itself. */
+  dash: 0.7,
+  /** The turned ground lies this long, then settles. */
+  hold: 1.6,
+  rest: 4.6,
+} as const;
+
 /** The stag's passive aura: within `radius` his heart draws blood out of the ground. Metres and seconds. */
 export const BLOOD_THIRST = {
+  name: '噬血之心',
   radius: 6,
+  /** Enemies inside walk and heal at these factors. */
+  spd: 0.85,
+  heal: 0.5,
   /** Width of the world cells that soak through one by one. */
   cell: 1.2,
   /** Beads of blood the heart drinks on each beat: they rise and hang, then are pulled in. */
@@ -52,6 +73,28 @@ export const BLOOD_THIRST = {
   /** Puffs of red haze let out every `drift` seconds. */
   haze: 12,
   drift: 2.5,
+} as const;
+
+/** What the stag's casts do and when he uses them, in LAB_CASTS order. `mul`: of his plain blow, armour ignored;
+ *  `cooldown` from the start of a cast; `crowd`: population of enemies in the area that makes it worth casting (a hero
+ *  counts as STAG_AI.hero). Soldiers are thrown `knock` m. */
+export const STAG_CASTS = [
+  { ...THORN_TIDE, mul: 1.6, cooldown: 18, crowd: 4, daze: 0.8, knock: 0, sunder: 0, sunderTime: 0 },
+  { ...THORN_BLOOM, mul: 1.3, cooldown: 14, crowd: 5, daze: 0, knock: 2.4, sunder: 0, sunderTime: 0 },
+  { ...HORN_RUSH, mul: 1.4, cooldown: 15, crowd: 3, daze: 0, knock: 2, sunder: 3, sunderTime: 6 },
+] as const;
+export const STAG_CAST = { tide: 0, bloom: 1, rush: 2 } as const;
+/** How the stag picks a cast. */
+export const STAG_AI = {
+  /** Steps between two looks at the field, and seconds after a cast before the next one. */
+  think: 5,
+  recover: 2.6,
+  /** What a hero counts as in a crowd. */
+  hero: 4,
+  /** The charge goes for the thickest knot at least this far off, counted within `knot` m, after a clear run. */
+  far: 6,
+  knot: 2.5,
+  clear: 4,
 } as const;
 
 /** The net hunter's skill cast, shown only in the lab: the bolt is lobbed, its net opens on the way down and pins a
@@ -75,7 +118,7 @@ export const WEB_PATCH = { size: 4, open: 0.28, hold: 1.8, fray: 0.9 } as const;
 type LabCast = { name: string; rest: number; flight?: number };
 /** The skills each forest actor can show under their own buttons; `flight` brings the practice target along. */
 const LAB_CASTS: Record<string, readonly LabCast[]> = {
-  'crown-stag': [THORN_TIDE, THORN_BLOOM],
+  'crown-stag': [THORN_TIDE, THORN_BLOOM, HORN_RUSH],
   'net-hunter': [NET_CAST],
 };
 export const labCast = (model = '', skill = 0): LabCast | undefined => LAB_CASTS[model]?.[skill];

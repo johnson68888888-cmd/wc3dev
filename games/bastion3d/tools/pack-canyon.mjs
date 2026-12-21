@@ -21,6 +21,9 @@ const root = process.argv[2];
 if (!root) throw Error('Pass the portable directory for the selected collection');
 const forest = process.argv.includes('--thornwood');
 const folder = fileURLToPath(new URL(forest ? '../src/dev/thornwood/' : '../src/assets/canyon/', import.meta.url));
+/** The crowned stag is in the match, so his model is not a lab file. */
+const home = (key) =>
+  key === 'crown-stag' ? fileURLToPath(new URL('../src/assets/thornwood/', import.meta.url)) : folder;
 fs.mkdirSync(folder, { recursive: true });
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8').replace(/^\uFEFF/, ''));
 function thornwood({ id, actor, cat }) {
@@ -85,7 +88,7 @@ for (const row of rows) {
   const source = sha(bytes);
   const expected = row.motion ? row.animatedSha256 : row.previewGlbSha256;
   if (source !== expected) throw Error(`Unexpected source for ${row.key}`);
-  const target = path.join(folder, `${row.key}.glb`);
+  const target = path.join(home(row.key), `${row.key}.glb`);
   const original = fs.readFileSync(new URL(`../src/dev/neutral-originals/${row.key}.glb`, import.meta.url));
   const last = cached.get(row.key);
   if (

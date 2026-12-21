@@ -3,12 +3,12 @@
 // out from the near end to the far end and close in a pair of giant antlers. Carry: they stand, bleeding. Aftermath:
 // they dry and crumble; blood soaks away into torn soil. No fire and no glow anywhere.
 import * as T from 'three/webgpu';
-import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { THORN_TIDE as TIDE, WITHER } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
 import { groundY } from '../world/heights.ts';
+import type { CastMark } from './stag-state.ts';
 import { EARTH, type Moment, type WoodlandFx } from './woodland-fx.ts';
-import { antlerCrown, type Clump, creeper, driveUp, GORE, splatter, thicket } from './woodland-thorns.ts';
+import { antlerCrown, type Clump, creeper, driveUp, GORE, SPENT, splatter, thicket } from './woodland-thorns.ts';
 
 const p = new T.Vector3();
 const q = new T.Vector3();
@@ -17,23 +17,22 @@ const ahead = new T.Vector3();
 const side = new T.Vector3();
 const clump: Clump = { k: 0, x: 0, z: 0, spread: TIDE.half * 0.62, yaw: 0, since: 0, age: 0, hold: TIDE.hold, tall: 1 };
 
+/** Seconds after the strike until the last of it is gone. */
+const OVER = TIDE.wave + TIDE.hold + 0.4 + SPENT * WITHER;
+
 export class ThornTide {
   private stamped = -1;
-  private cast = -1;
+  private at = -1;
 
-  reset(): void {
-    this.stamped = -1;
-    this.cast = -1;
-  }
-
-  draw(fx: WoodlandFx, m: Moment, root: T.Object3D, chest: T.Object3D): void {
-    const age = m.cast - STRIKE_PHASE * m.duration;
-    chest.getWorldPosition(home);
-    const yaw = root.rotation.y;
+  draw(fx: WoodlandFx, m: Moment, mark: Readonly<CastMark>): void {
+    const age = m.t - mark.at;
+    if (age < -TIDE.warn || age > OVER) return;
+    home.set(mark.x, 0, mark.z);
+    const { yaw } = mark;
     ahead.set(Math.sin(yaw), 0, Math.cos(yaw));
     side.set(ahead.z, 0, -ahead.x);
-    if (m.cast < this.cast) this.stamped = -1;
-    this.cast = m.cast;
+    if (mark.at !== this.at) this.stamped = -1;
+    this.at = mark.at;
     if (m.jump) this.stamped = age >= 0 ? TIDE.rows : -1;
     for (let row = 0; row < TIDE.rows; row++) {
       this.burrow(fx, m, row, age);

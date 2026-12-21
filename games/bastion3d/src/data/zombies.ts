@@ -1,9 +1,9 @@
 // Zombie type numbers: hp, speed, damage, attack period, size. Balance changes go here.
 
-import { MOUNTAIN_LORD } from './caldera.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { FATHER } from './father.ts';
 import { WILDLIFE, wildKind } from './frontier.ts';
+import { LORD_RANK, lordOf } from './lords.ts';
 
 export interface ZombieType {
   name: string;
@@ -48,13 +48,14 @@ export const ZRANK = {
   breaker: 7,
   spitter: 8,
   witch: 9,
-  caldera: 10,
+  caldera: LORD_RANK.caldera,
   wolf: WILDLIFE.wolf.rank,
   bear: WILDLIFE.bear.rank,
   ogre: WILDLIFE.ogre.rank,
   stone: WILDLIFE['stone-warden'].rank,
+  stag: LORD_RANK.stag,
 } as const;
-export const fieldRank = (rank: number): boolean => rank === ZRANK.caldera || wildKind(rank) !== undefined;
+export const fieldRank = (rank: number): boolean => lordOf(rank) !== undefined || wildKind(rank) !== undefined;
 export const SPITTER = {
   name: '腐液喷吐者',
   hp: 90,
@@ -208,7 +209,7 @@ export function siegeRange(rank: number): number {
 export function guardReach(rank: number, scale: number, rad: number): number {
   const wild = wildKind(rank);
   if (wild) return WILDLIFE[wild].range;
-  if (rank === ZRANK.caldera) return MOUNTAIN_LORD.range;
+  if (lordOf(rank)) return lordOf(rank)?.range ?? 0;
   if (rank === ZRANK.witch) return 6;
   if (rank === ZRANK.spitter) return SPITTER.range + 0.000002;
   const range = siegeRange(rank);
@@ -218,7 +219,7 @@ export function guardReach(rank: number, scale: number, rad: number): number {
 }
 /** Give ranked attacks a full windup. Bias past the tick boundary to cover float32 timer rounding. */
 export function guardOffset(rank: number, variation: number): number {
-  if (rank === ZRANK.caldera || rank === ZRANK.father || wildKind(rank)) return 0;
+  if (rank === ZRANK.father || fieldRank(rank)) return 0;
   if (rank === ZRANK.elite || rank === ZRANK.leader || rank === ZRANK.ram) return 0.05001;
   if (rank === ZRANK.champion) return 0.15001;
   return variation;
@@ -281,9 +282,8 @@ export const BOSS_PHASE = {
   novaUnitDmg: 120,
   novaBldDmg: 160,
 } as const;
-/** A felled tree's fall (view and the sim's crush timer, tree-crush.ts): `dur` s to tip over about its base
- * (accelerating, `ease` power), at most `max` at once,
- *  its top landing `reach` m (× tree scale) from the base. */
+/** A felled tree's fall (view and the sim's crush timer, tree-crush.ts): `dur` s to tip over about its base (`ease`
+ *  power), at most `max` at once, its top landing `reach` m (× tree scale) from the base. */
 export const FELL = { dur: 0.8, ease: 2, max: 16, reach: 6 } as const;
 
 /** Narrow ground is a last resort. Wall cost accounts for time spent breaking through. */

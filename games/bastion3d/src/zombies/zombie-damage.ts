@@ -8,6 +8,7 @@ import { casualty, warded } from '../buildings/outposts.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
 import { HELL_FATHER } from '../data/father.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
+import { lordOf } from '../data/lords.ts';
 import { SHOTS } from '../data/shots.ts';
 import { OUTPOST } from '../data/siege.ts';
 import { armorShare } from '../data/units.ts';
@@ -91,7 +92,7 @@ function areaVisit(i: number, d2: number): void {
     if (Z.state[i] !== ZSTATE.dying) zStatusAdd(i, 'slow', SHOTS.frostTime, area.slow);
     return;
   }
-  if (Z.state[i] === ZSTATE.dying || Z.rank[i] === ZRANK.caldera) return;
+  if (Z.state[i] === ZSTATE.dying || lordOf(Z.rank[i])) return;
   const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, Math.sqrt(d2), area.r, ZT[Z.type[i]].rad);
   if (!len) return;
   // Walk the shove in <= KNOCK_STEP increments so a one-cell wall between start and end stops it.

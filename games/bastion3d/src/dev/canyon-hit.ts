@@ -1,24 +1,11 @@
 // One reusable practice target. Dust, muzzle fire and target recoil use the selected clip's clock, even at half speed.
 import * as T from 'three/webgpu';
 import { type CanyonModel, STRIKE_PHASE } from '../data/canyon-lab.ts';
+import { softDisc } from '../fx/soft-disc.ts';
 import { prop } from '../render/prop.ts';
 
 type Fighter = Extract<CanyonModel, { actor: object }>['actor'];
 type Vec = T.Vector3;
-
-export function plumeMap(): T.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const c = canvas.getContext('2d');
-  if (!c) throw Error('Dust texture needs a 2D context');
-  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, '#fff');
-  g.addColorStop(0.47, '#ffffff95');
-  g.addColorStop(1, '#ffffff00');
-  c.fillStyle = g;
-  c.fillRect(0, 0, 64, 64);
-  return new T.CanvasTexture(canvas);
-}
 
 function motes(group: T.Group, map: T.Texture, count: number, sparks = false) {
   const pool = Array.from({ length: count }, (_, i) => {
@@ -89,7 +76,7 @@ export class Practice {
   private readonly target = display('campTotem', 1, true);
   private readonly stone = display('siegeStone', 0.116, false);
   private readonly tracer = new T.Mesh(new T.SphereGeometry(0.016), new T.MeshBasicMaterial({ color: 0xffdb81 }));
-  private readonly map = plumeMap();
+  private readonly map = softDisc();
   private readonly flare = muzzleBlast(this.map);
   private readonly dust = Array.from({ length: 4 }, () => motes(this.group, this.map, 7));
   private readonly sparks = motes(this.group, this.map, 18, true);

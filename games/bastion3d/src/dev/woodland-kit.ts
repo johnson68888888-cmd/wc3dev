@@ -1,10 +1,17 @@
-// Small pieces the Thornwood actors share: footfall dust, breath clouds, the strike clock and a stroke that follows a
-// bone through its swing. Each keeps only what was shed in the world; a clock jump forgets it.
+// Small pieces the Thornwood actors share: footfall dust, breath clouds and the strike clock. Each keeps only what was
+// shed in the world; a clock jump forgets it.
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { dice } from '../fx/cards.ts';
-import { EARTH, type Moment, type Rgb, type WoodlandFx } from './woodland-fx.ts';
-import { anchor, Feet, History } from './woodland-track.ts';
+import { EARTH, type Moment, type Rgb, type WoodlandFx } from '../thornwood/woodland-fx.ts';
+import { anchor, Feet, History } from '../thornwood/woodland-track.ts';
+import type { WoodPiece } from './woodland-props.ts';
+
+/** The lab's effects: the match's pools and the pieces only the other actors use. */
+export type LabFx = WoodlandFx<WoodPiece>;
+export interface Work {
+  draw(fx: LabFx, m: Moment): void;
+}
 
 const q = new T.Vector3();
 const d = new T.Vector3();
@@ -92,40 +99,6 @@ export class Breath {
       const drift = (dice(n, 3) - 0.5) * 0.08 * s * u;
       d.set(c.x + Math.sin(c.k) * ahead + Math.cos(c.k) * drift, c.y - 0.04 * s * u, c.z + Math.cos(c.k) * ahead);
       fx.vapour(d, (0.05 + 0.17 * u) * s, n, u, this.tint);
-    });
-  }
-}
-
-/** A short fading stroke behind a bone point (spear tip, tusk, root fist) through the fast part of its swing. */
-export class Swing {
-  private readonly tip: T.Object3D;
-  private readonly path = new History(10);
-  private readonly tint: Rgb;
-  private readonly width: number;
-
-  constructor(tip: T.Object3D, width: number, tint: Rgb) {
-    this.tip = tip;
-    this.width = width;
-    this.tint = tint;
-  }
-
-  /** Strokes only while `live`; the ribbon narrows and fades over `life` seconds. */
-  draw(fx: WoodlandFx, m: Moment, live: boolean, life = 0.16): void {
-    if (m.jump) this.path.clear();
-    if (live) this.path.add(m.t, this.tip.getWorldPosition(q), 0, 0.012);
-    let prev: { x: number; y: number; z: number } | undefined;
-    let young = 0;
-    this.path.each(m.t, life, (age, s) => {
-      if (prev) {
-        d.set(prev.x - s.x, prev.y - s.y, prev.z - s.z);
-        const length = d.length();
-        if (length > 0.02 && length < 4) {
-          q.set(s.x, s.y, s.z);
-          fx.ribbon(q, d.divideScalar(length), length, this.width, age / life, young / life, this.tint);
-        }
-      }
-      prev = s;
-      young = age;
     });
   }
 }

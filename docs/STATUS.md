@@ -14,7 +14,7 @@ Work now is optimisation and new content.
   Biome 2, Vitest 5, Playwright, knip, CI (PRs and main: check + bench + build, several minutes; `e2e.yml`: 7 e2e jobs
   on main after merges, daily and on demand, a failure opens an `e2e-failure` issue, so run the e2e specs a change
   touches locally before merging); `dist/` is not committed (players use the Tauri exe, `npm run desktop`).
-  three 0.187 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show
+  three 0.188 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show
   「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass (≈ 3 min on
   4 cores; the long whole-game sim tests run without the Vite module runner, see `vitest.config.ts`).
@@ -43,7 +43,7 @@ Work now is optimisation and new content.
   Every preset draws the Tripo models: zombies past `CROWD_LOD.zombieNear` and every shadow use a 1250-triangle
   index over the same vertices. Iron Canyon uses reduced geometry at every zoom. Its main meshes cast shadows with
   separate indices (`caldera/canyon-lod.ts`). Distant wolves also draw that index. The model lab alone loads the
-  original Iron Canyon and Thornwood meshes for comparison.
+  original Iron Canyon meshes and the Thornwood ones, except the crowned stag's (`thornwood/`), which matches use.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
   (local WebGPU): bastion3d 80 (R-129). Material uniforms let buildings share programs.
 

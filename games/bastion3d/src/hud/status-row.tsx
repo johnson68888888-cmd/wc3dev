@@ -9,6 +9,7 @@ import { CALDERA } from '../data/caldera.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
 import { STREAK_WINDOW } from '../data/streak.ts';
+import { STAG_CAST, STAG_CASTS } from '../data/thornwood-skills.ts';
 import { ZRANK } from '../data/zombies.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
@@ -16,6 +17,7 @@ import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
 import { inDeathAura } from '../heroes/lich-skills.ts';
 import { soulStacks } from '../heroes/summon-souls.ts';
 import { G } from '../sim/game-state.ts';
+import { bloodDrained } from '../units/ailments.ts';
 import { campHps } from '../units/camp-heal.ts';
 import { restHps } from '../units/unit-orders.ts';
 import { guarded, type Soldier } from '../units/units.ts';
@@ -63,6 +65,7 @@ function heatStatus(id: number, boss: boolean, soldier: boolean): void {
 export function zombieStatus(i: number): Shown[] {
   shown.length = 0;
   heatStatus(Z.id[i], Z.rank[i] === ZRANK.caldera, false);
+  if (Z.rank[i] === ZRANK.stag) shown.push({ k: 'bloodthirst', left: -1, share: 1, n: 1 });
   const done = horde()?.mutations;
   if (done && Z.f[i] === HORDE_F) for (const k of done) shown.push({ k, left: -1, share: 1, n: 1 });
   for (const k of Z_STATUS) {
@@ -91,6 +94,15 @@ function derivedStatus(s: Soldier, out: Shown[]): void {
   ];
   for (const [k, on] of lasting) if (on) out.push({ k, left: -1, share: 1, n: 1 });
   soulStatus(s, out);
+  bossMarks(s, out);
+}
+/** What the crowned stag's skills and aura do to s. */
+function bossMarks(s: Soldier, out: Shown[]): void {
+  const { tide, rush } = STAG_CAST;
+  if (bloodDrained(s)) out.push({ k: 'drained', left: -1, share: 1, n: 1 });
+  if (s.daze > 0) out.push({ k: 'dazed', left: s.daze, share: Math.min(1, s.daze / STAG_CASTS[tide].daze), n: 1 });
+  if (s.sunder > 0)
+    out.push({ k: 'sundered', left: s.sunder, share: Math.min(1, s.sunder / STAG_CASTS[rush].sunderTime), n: 1 });
 }
 
 /** 魂火 stacks on the frost knight and its Ghouls. */

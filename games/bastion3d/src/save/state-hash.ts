@@ -1,6 +1,5 @@
 // Hash of the whole simulation state: replay / determinism / save tests compare it.
 import { createHasher, type Hasher } from '@wc3dev/core';
-import type { UnitOrder } from '@wc3dev/rts/sim';
 import { BOSS } from '../boss/boss-state.ts';
 import { crushHash } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
@@ -17,12 +16,13 @@ import { LEDGER_START, RS, RUN, RUN_PERIOD } from '../meta/run-stats.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { rngStates } from '../sim/sim-rng.ts';
+import { stagHash } from '../thornwood/stag-state.ts';
 import { regrowHash } from '../trees/tree-regrow.ts';
-import { SOL } from '../units/units.ts';
 import { gBlock, gCut, gFire } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
 import { factionsHash, sidesHash } from './faction-hash.ts';
 import { gearHash, materialHash } from './gear-hash.ts';
+import { soldiersHash } from './soldier-hash.ts';
 
 const Z_COLS = [
   'x',
@@ -41,22 +41,6 @@ const Z_COLS = [
   'jam',
   'camp',
   'rank',
-] as const;
-const SOL_NUMS = [
-  'id',
-  'x',
-  'z',
-  'hp',
-  'tid',
-  'cd',
-  'postX',
-  'postZ',
-  'task',
-  'enter',
-  'mt',
-  'kills',
-  'stuck',
-  'ttl',
 ] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'qt', 'woodRate'] as const;
 const GAR_COLS = ['garU', 'garHp', 'garKills', 'garCd'] as const;
@@ -157,6 +141,7 @@ function campHash(h: Hasher): void {
   h.num(G.night ? 1 : 0).num(G.dawnAt);
   for (const c of G.camps) h.num(c.left).num(c.tier).num(c.refilledAt);
   furnaceHash(h, G.furnace);
+  stagHash(h, G.stag);
   const sc = G.scn;
   for (let k = 0; k < sc.own.length; k++) {
     // Like terrain, untouched seeded sites need no hash contribution on fixed waves.
@@ -219,9 +204,6 @@ function progressHash(h: Hasher): void {
   const { points, dmg, speed } = G.legion;
   if (points || dmg || speed) h.str('legion').num(points).num(dmg).num(speed);
 }
-const orderHash = (h: Hasher, o: UnitOrder): void => {
-  h.str(o.kind).num(o.x).num(o.z).num(o.x2).num(o.z2).num(o.target);
-};
 /** Wave flags and the pending spawn queue. */
 function waveHash(h: Hasher): void {
   h.num(G.warned ? 1 : 0).num(G.bossDead ? 1 : 0);
@@ -265,21 +247,6 @@ export function stateHash(): string {
   soldiersHash(h);
   buildingsHash(h);
   return h.hex();
-}
-/** Soldiers with their orders and queues. */
-function ministryHash(h: Hasher, s: (typeof SOL)[number]): void {
-  if (s.def.key === 'priest') h.num(Number(s.autoHeal)).num(s.healReady);
-  if (s.dying) h.num(Number(s.sanctified));
-}
-function soldiersHash(h: Hasher): void {
-  for (const s of SOL) {
-    h.num(s.alive ? 1 : 0).num(s.dying ? 1 : 0);
-    ministryHash(h, s);
-    for (const k of SOL_NUMS) h.num(s[k]);
-    orderHash(h, s.order);
-    h.num(s.qn);
-    for (let i = 0; i < s.qn; i++) orderHash(h, s.queue[i] as UnitOrder);
-  }
 }
 /** Buildings with their garrison slots. */
 function buildingsHash(h: Hasher): void {

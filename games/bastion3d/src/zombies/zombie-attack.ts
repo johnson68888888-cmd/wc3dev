@@ -1,6 +1,7 @@
 // The attack clock owns both the contact tick and the building hit.
 import { type Building, bDamage } from '../buildings/buildings.ts';
-import { FURNACE, MOUNTAIN_LORD } from '../data/caldera.ts';
+import { FURNACE } from '../data/caldera.ts';
+import { lordOf } from '../data/lords.ts';
 import { fieldRank, guardOffset, ZOMBIE, type ZombieType, ZRANK } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -31,7 +32,7 @@ export function zombieAttack(
       blowOn(steer.atkU, damage, T.atkType, Z.f[i]);
       frostArmorHit(steer.atkU, i);
     } else if (steer.atkB?.alive) {
-      if (rank !== ZRANK.caldera) structureContact(i, steer.atkB);
+      if (!lordOf(rank)) structureContact(i, steer.atkB);
       bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key, steer.atkB.lv), T.atkType, Z.f[i]);
     }
   }
@@ -46,7 +47,7 @@ function contactTick(i: number, dt: number, T: ZombieType, rank: number): boolea
     Z.mt[i] = 0;
   }
   const phase = guardOffset(rank, Z.vr[i]);
-  const rate = rank === ZRANK.caldera ? MOUNTAIN_LORD.rate : T.atk;
+  const rate = lordOf(rank)?.rate ?? T.atk;
   const contact = fieldRank(rank) ? FURNACE.contact : ZOMBIE.hitAt;
   const u0 = (Z.mt[i] / rate + phase) % 1;
   Z.mt[i] += dt;

@@ -1,9 +1,9 @@
 // Status effects: timed effects the sim puts on zombies or the hero (store: status.ts), and the lasting auras
 // soldiers stand in (derived each frame, never stored). The HUD shows them as an icon row.
-import { FLAME_AURA, MOUNTAIN_LORD } from './caldera.ts';
 import { HEAL } from './camp-heal.ts';
 import { IDEF } from './items.ts';
 import { LEGEND } from './legend.ts';
+import { LORD_STATUS } from './lord-status.ts';
 import { MUTATIONS } from './mutations.ts';
 import { RUNE_DEF } from './runes.ts';
 import { SETS } from './sets.ts';
@@ -84,23 +84,7 @@ export const STATUS = {
     tick: 'awake',
     hold: 'stun',
   },
-  furnace: {
-    name: FLAME_AURA.name,
-    kind: 'aura',
-    icon: 'status:burn',
-    on: 'soldier',
-    from: MOUNTAIN_LORD.name,
-    tip: `${FLAME_AURA.radius} 米内的敌军每秒失去 ${FLAME_AURA.flat} 点生命和最大生命的 ${FLAME_AURA.fraction * 100}%。首领免疫。`,
-  },
-  scorched: {
-    name: '灼烧',
-    kind: 'debuff',
-    icon: 'status:burn',
-    on: 'soldier',
-    from: FLAME_AURA.name,
-    tip: `每秒失去 ${FLAME_AURA.flat} 点生命和最大生命的 ${FLAME_AURA.fraction * 100}%。`,
-    cure: `离开 ${FLAME_AURA.radius} 米光环范围`,
-  },
+  ...LORD_STATUS,
   burn: {
     name: '燃烧',
     tip: `每秒受到 ${BURN.dps} 点魔法伤害，并点燃身边 ${BURN.radius} 米内的僵尸`,

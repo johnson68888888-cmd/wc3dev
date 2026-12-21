@@ -8,6 +8,7 @@ import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
 import { CAMP_MODELS } from './camp-models.ts';
+import { campLord } from './lord-camps.ts';
 
 const variants = CAMP_MODELS.flatMap((m) => [m.lit, m.dark]);
 const models = new ModelInstances(new Map(variants.map((v) => [v.key, v.parts])), {
@@ -61,7 +62,7 @@ export function campView(): void {
     camps = G.camps;
   }
   for (let i = 0; i < camps.length; i++) {
-    if (i === G.furnace?.camp || camps[i].wild) continue;
+    if (campLord(i) || camps[i].wild) continue;
     if (inView(camps[i].x, camps[i].z, CAMP_LOOK.radius)) place(i);
     else if (slots[i] !== undefined) drop(i);
   }

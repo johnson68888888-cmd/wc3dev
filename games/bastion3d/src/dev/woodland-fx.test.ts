@@ -6,11 +6,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AnimationMixer, Box3, Group, type SkinnedMesh, Texture, Vector3 } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
+import { STAG } from '../data/lords.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 import { NET_CAST, THORN_BLOOM, THORN_TIDE, WITHER } from '../data/thornwood-skills.ts';
+import { SPENT } from '../thornwood/woodland-thorns.ts';
+import { anchor, Feet } from '../thornwood/woodland-track.ts';
 import { woodlandWork } from './woodland-stage.ts';
-import { SPENT } from './woodland-thorns.ts';
-import { anchor, Feet } from './woodland-track.ts';
 
 // the effects read the camera only while drawing; building them needs no canvas
 // a flat clearing stands in for the lab map
@@ -25,7 +26,7 @@ async function open(folder: string, key: string) {
 }
 
 async function rig(key: string, original = false) {
-  const gltf = await open(original ? 'neutral-originals' : 'thornwood', key);
+  const gltf = await open(original ? 'neutral-originals' : key === STAG ? '../assets/thornwood' : 'thornwood', key);
   const item = THORNWOOD_MODELS.find((m) => m.model === key);
   if (!item) throw Error(`No exhibit ${key}`);
   const root = 'actor' in item ? new Group() : gltf.scene;
@@ -113,9 +114,13 @@ test('the thrown net has frayed away before the next cast begins', async () => {
 });
 
 // The effects scale and sink these pieces by metres, so a re-export must keep the unit size and the ground plane.
-const props = readdirSync(new URL('thornwood/props', import.meta.url)).filter((f) => f.endsWith('.glb'));
-test.each(props)('%s is one unit long and stands on the ground', async (file) => {
-  const { scene } = await open('thornwood/props', file.slice(0, -4));
+const props = ['thornwood/props', '../assets/thornwood/props'].flatMap((folder) =>
+  readdirSync(new URL(folder, import.meta.url))
+    .filter((f) => f.endsWith('.glb'))
+    .map((file) => [file, folder] as const),
+);
+test.each(props)('%s is one unit long and stands on the ground', async (file, folder) => {
+  const { scene } = await open(folder, file.slice(0, -4));
   scene.updateMatrixWorld(true);
   const box = new Box3().setFromObject(scene);
   const size = box.getSize(new Vector3());

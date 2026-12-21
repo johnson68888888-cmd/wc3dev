@@ -4,11 +4,11 @@ import { Component, type JSX } from 'preact';
 import { BLOAT } from '../data/bloat.ts';
 import { BREAKER } from '../data/breaker.ts';
 import type { BuildingDef } from '../data/buildings.ts';
-import { CALDERA, MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
 import { foeModel } from '../data/crowd-variants.ts';
 import { FATHER } from '../data/father.ts';
 import { fieldModel, wildKind } from '../data/frontier.ts';
+import { lordId, lordOf } from '../data/lords.ts';
 import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { WITCH } from '../data/siege.ts';
@@ -252,7 +252,8 @@ function zombieName(i: number): string {
   if (wild) return fieldModel(wild).name;
   const t = ZT[Z.type[i]].name;
   const r = Z.rank[i];
-  if (r === ZRANK.caldera) return MOUNTAIN_LORD.name;
+  const lord = lordOf(r);
+  if (lord) return lord.name;
   const e = ELITE[r];
   if (e) return r === ZRANK.champion ? e.name : `${e.name}${t}`;
   if (r === ZRANK.father) return FATHER.name;
@@ -269,13 +270,13 @@ function zombieName(i: number): string {
 function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const i = selZombieRow(r);
   if (i < 0) return null;
-  const boss = Z.rank[i] === ZRANK.caldera;
+  const boss = lordId(Z.rank[i]);
   const wild = wildKind(Z.rank[i]);
   const model = wild ?? foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
   return (
     <SelCard
-      icon={boss ? CALDERA : (wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`)}
-      model={boss ? CALDERA : model}
+      icon={boss ?? wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`}
+      model={boss ?? model}
       kind={boss ? '世界首领' : wild ? '中立野怪' : undefined}
       foe
       name={zombieName(i)}

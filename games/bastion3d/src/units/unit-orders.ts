@@ -19,6 +19,7 @@ import { isAlly } from '../sim/faction.ts';
 import { G, soldierSpd } from '../sim/game-state.ts';
 import { losFree, nearestFree, type Path } from '../world/flow.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock } from '../world/grid.ts';
+import { mend } from './ailments.ts';
 import { formationSlots } from './formation-slots.ts';
 import { type Soldier, TASK, uGo, uPath } from './units.ts';
 
@@ -110,9 +111,8 @@ function flee(s: Soldier): boolean {
 export const restHps = (s: Soldier): number => (s.task === REST ? s.def.hp * SOLDIER.restHeal : 0);
 
 function rest(s: Soldier, dt: number): void {
-  const full = s.def.hp;
-  s.hp = Math.min(full, s.hp + restHps(s) * dt);
-  if (s.hp >= full * SOLDIER.restUntil) goBack(s);
+  mend(s, restHps(s) * dt);
+  if (s.hp >= s.def.hp * SOLDIER.restUntil) goBack(s);
 }
 
 /** s walked its path to the end: back at its post, at its refuge (rests), or at its order point. */

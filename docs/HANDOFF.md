@@ -22,7 +22,7 @@
 - 角色、建筑、地标和道具是随游戏打包的 GLB，新美术一律用 Tripo 生成；地面、树林远景和特效由代码生成，
   地面等贴图在启动时由 GPU 烘焙。
   音乐和音效由 Web Audio 实时合成。
-- 只支持电脑上的最新版浏览器（不做手机和触屏），渲染用 three 0.187 **WebGPURenderer + TSL**（不写 GLSL）；没有 WebGPU 的
+- 只支持电脑上的最新版浏览器（不做手机和触屏），渲染用 three 0.188 **WebGPURenderer + TSL**（不写 GLSL）；没有 WebGPU 的
   浏览器显示「需要最新版浏览器」，`#webgl` 用 WebGL 2 后端（云端测试都走它）。
 - 发布：玩家用 Tauri 离线客户端（exe），在用户的 Windows 电脑上用 `npm run desktop` 打包，网页和模型都在 exe 里；`dist/` 不进仓库。
 

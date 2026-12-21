@@ -16,6 +16,7 @@ import { skillGear } from '../gear/skill-gear.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
+import { mend } from '../units/ailments.ts';
 import type { Soldier } from '../units/units.ts';
 import { zNearest, zNearestExcept } from '../units/z-nearest.ts';
 import { heroStatusAdd, zStatusAdd } from '../zombies/status.ts';
@@ -121,7 +122,7 @@ export function frostmourneProc(s: Soldier, zi: number): void {
   fb.slow = F.slow;
   fb.dmg = harvest ? dmg * PERK_VAL.soulHarvest.pct : 0;
   zEach(Z.x[zi], Z.z[zi], r + MAX_RAD, frostBiteVisit);
-  if (harvest) s.hp = Math.min(s.def.hp, s.hp + PERK_VAL.soulHarvest.heal);
+  if (harvest) mend(s, PERK_VAL.soulHarvest.heal);
   EV.emit(E.frostBite, Z.x[zi], 0, Z.z[zi], r);
 }
 

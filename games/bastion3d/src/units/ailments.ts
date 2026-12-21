@@ -1,0 +1,67 @@
+// What a field boss's skills leave on a soldier: dazed (stands still), sundered (less armour) and being thrown. Also
+// the one place health is given back, since the crowned stag's aura halves healing.
+
+import { isGiant } from '../data/caldera.ts';
+import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
+import { canHit } from '../sim/faction.ts';
+import { G } from '../sim/game-state.ts';
+import type { Soldier } from './units.ts';
+
+export interface Ailments {
+  /** Seconds left standing dazed. */
+  daze: number;
+  /** Seconds left with `sunderBy` less armour. */
+  sunder: number;
+  sunderBy: number;
+  /** Seconds left of a throw, and its speed. */
+  shove: number;
+  shoveX: number;
+  shoveZ: number;
+}
+export const noAilments = (): Ailments => ({ daze: 0, sunder: 0, sunderBy: 0, shove: 0, shoveX: 0, shoveZ: 0 });
+
+/** A throw takes this long, whatever its length. */
+const SHOVE_TIME = 0.3;
+
+export function ailmentStep(s: Soldier, dt: number): void {
+  if (s.daze > 0) s.daze = Math.max(0, s.daze - dt);
+  if (s.sunder > 0) s.sunder = Math.max(0, s.sunder - dt);
+  if (s.shove > 0) s.shove = Math.max(0, s.shove - dt);
+}
+
+/** Contracted giants are bosses themselves: nothing here moves or weakens them. */
+const steady = (s: Soldier): boolean => isGiant(s.def.key);
+
+export function dazeSoldier(s: Soldier, seconds: number): void {
+  if (!steady(s)) s.daze = Math.max(s.daze, seconds);
+}
+/** The stronger of two breaks holds; the same one starts over. */
+export function sunderSoldier(s: Soldier, by: number, seconds: number): void {
+  if (steady(s) || (s.sunder > 0 && s.sunderBy > by)) return;
+  s.sunder = seconds;
+  s.sunderBy = by;
+}
+/** Throws s `length` m along the unit vector (x, z); terrain still stops it. */
+export function shoveSoldier(s: Soldier, x: number, z: number, length: number): void {
+  if (steady(s)) return;
+  s.shove = SHOVE_TIME;
+  s.shoveX = (x * length) / SHOVE_TIME;
+  s.shoveZ = (z * length) / SHOVE_TIME;
+}
+export const brokenArmor = (s: Soldier): number => (s.sunder > 0 ? s.sunderBy : 0);
+
+/** Whether the crowned stag's heart draws on s. */
+export function bloodDrained(s: Soldier): boolean {
+  const c = G.stag;
+  if (!c?.alive || steady(s) || !canHit(c.f, s.f)) return false;
+  return (s.x - c.x) ** 2 + (s.z - c.z) ** 2 <= BLOOD_THIRST.radius ** 2;
+}
+export const drainedSpeed = (s: Soldier): number => (bloodDrained(s) ? BLOOD_THIRST.spd : 1);
+export const healTaken = (s: Soldier): number => (bloodDrained(s) ? BLOOD_THIRST.heal : 1);
+
+/** Gives s back up to `amount` health; returns how much it took. Every heal of a soldier goes through here. */
+export function mend(s: Soldier, amount: number): number {
+  const was = s.hp;
+  s.hp = Math.min(s.def.hp, was + amount * healTaken(s));
+  return s.hp - was;
+}

@@ -1,9 +1,12 @@
-// Bone anchors, footfalls and short histories for the Thornwood lab effects. What was shed stays where it was shed:
-// a history keeps the world point and time of each puff, and a jump in the lab clock forgets it.
+// Bone anchors, footfalls and short histories for the Thornwood effects. What was shed stays where it was shed:
+// a history keeps the world point and time of each puff, and a jump in the clock forgets it.
 import * as T from 'three/webgpu';
 import { groundY } from '../world/heights.ts';
+import type { Moment, Rgb, WoodlandFx } from './woodland-fx.ts';
 
 const at = new T.Vector3();
+const q = new T.Vector3();
+const d = new T.Vector3();
 
 /** A point fixed to `bone`, given where it sits in the rest pose in the actor's root units (+Z ahead). */
 export function anchor(root: T.Object3D, bone: string, point?: readonly [number, number, number]): T.Object3D {
@@ -62,19 +65,21 @@ export class History {
   }
 }
 
-/** Feet that report the moment they plant, read from their bones against the terrain. */
+/** Feet that report the moment they plant, read from their bones against where the body stands. */
 export class Feet {
   private readonly feet: T.Object3D[];
   private readonly rest: number[] = [];
   private readonly down: boolean[] = [];
   private readonly size: number;
+  private readonly root: T.Object3D;
 
   constructor(root: T.Object3D, bones: readonly string[]) {
     this.feet = bones.map((b) => anchor(root, b));
+    this.root = root;
     this.size = root.scale.x;
     for (const f of this.feet) {
       f.getWorldPosition(at);
-      this.rest.push(at.y - groundY(at.x, at.z));
+      this.rest.push(at.y - root.position.y);
       this.down.push(true);
     }
   }
@@ -83,7 +88,7 @@ export class Feet {
   step(jump: boolean, plant: (p: T.Vector3, foot: number) => void): void {
     for (const [i, f] of this.feet.entries()) {
       f.getWorldPosition(at);
-      const lift = at.y - groundY(at.x, at.z) - this.rest[i];
+      const lift = at.y - this.root.position.y - this.rest[i];
       if (jump) this.down[i] = lift < 0.02 * this.size;
       else if (!this.down[i] && lift < 0.01 * this.size) {
         this.down[i] = true;
@@ -91,5 +96,41 @@ export class Feet {
         plant(at, i);
       } else if (this.down[i] && lift > 0.025 * this.size) this.down[i] = false;
     }
+  }
+}
+
+/** A short fading stroke behind a bone point (spear tip, tusk, root fist) through the fast part of its swing. */
+export class Swing {
+  private readonly tip: T.Object3D;
+  private readonly path: History;
+  private readonly tint: Rgb;
+  private readonly width: number;
+
+  /** `joints` is how many points of the stroke it keeps. */
+  constructor(tip: T.Object3D, width: number, tint: Rgb, joints = 10) {
+    this.path = new History(joints);
+    this.tip = tip;
+    this.width = width;
+    this.tint = tint;
+  }
+
+  /** Strokes only while `live`; the ribbon narrows and fades over `life` seconds. */
+  draw(fx: WoodlandFx, m: Moment, live: boolean, life = 0.16): void {
+    if (m.jump) this.path.clear();
+    if (live) this.path.add(m.t, this.tip.getWorldPosition(q), 0, 0.012);
+    let prev: { x: number; y: number; z: number } | undefined;
+    let young = 0;
+    this.path.each(m.t, life, (age, s) => {
+      if (prev) {
+        d.set(prev.x - s.x, prev.y - s.y, prev.z - s.z);
+        const length = d.length();
+        if (length > 0.02 && length < 4) {
+          q.set(s.x, s.y, s.z);
+          fx.ribbon(q, d.divideScalar(length), length, this.width, age / life, young / life, this.tint);
+        }
+      }
+      prev = s;
+      young = age;
+    });
   }
 }

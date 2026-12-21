@@ -2,31 +2,38 @@
 // crawl outward and thorn tips tremble in blood. Impact: thickets burst out all round him, inner ones first, every
 // thorn clawing outward like an opening crown. Carry: they stand, bleeding. Aftermath: they dry, droop and crumble.
 import * as T from 'three/webgpu';
-import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { THORN_BLOOM as BLOOM, WITHER } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
 import { groundY } from '../world/heights.ts';
+import type { CastMark } from './stag-state.ts';
 import { EARTH, type Moment, type WoodlandFx } from './woodland-fx.ts';
-import { type Clump, creeper, driveUp, GORE, splatter, thicket } from './woodland-thorns.ts';
+import { type Clump, creeper, driveUp, GORE, SPENT, splatter, thicket } from './woodland-thorns.ts';
 
 const SPREAD = 1;
 const p = new T.Vector3();
 const q = new T.Vector3();
 const clump: Clump = { k: 0, x: 0, z: 0, spread: SPREAD, yaw: 0, since: 0, age: 0, hold: BLOOM.hold, tall: 1 };
 
+/** Seconds after the strike until the last of it is gone. */
+const OVER = BLOOM.wave + BLOOM.hold + 0.4 + SPENT * WITHER;
+
 export class ThornBloom {
   private before = 0;
+  private at = -1;
 
-  draw(fx: WoodlandFx, m: Moment, root: T.Object3D): void {
-    const cast = m.cast - STRIKE_PHASE * m.duration;
+  draw(fx: WoodlandFx, m: Moment, mark: Readonly<CastMark>): void {
+    const cast = m.t - mark.at;
+    if (cast < -BLOOM.warn || cast > OVER) return;
+    if (mark.at !== this.at) this.before = -BLOOM.warn;
+    this.at = mark.at;
     for (let i = 0; i < BLOOM.clumps; i++) {
       // a sunflower spread, shaken up so that no ring or spoke shows
       const f = Math.sqrt((i + 0.5) / BLOOM.clumps);
       const turn = i * 2.4 + (dice(i, 31) - 0.5) * 0.9;
       const near = BLOOM.inner + BLOOM.body * Math.abs(Math.cos(turn));
       const far = near + (BLOOM.radius - SPREAD - near) * Math.min(1, f + (dice(i, 32) - 0.5) * 0.16);
-      const yaw = root.rotation.y + turn;
-      p.set(root.position.x + Math.sin(yaw) * far, 0, root.position.z + Math.cos(yaw) * far);
+      const yaw = mark.yaw + turn;
+      p.set(mark.x + Math.sin(yaw) * far, 0, mark.z + Math.cos(yaw) * far);
       p.y = groundY(p.x, p.z);
       const late = BLOOM.wave * f;
       const since = cast + BLOOM.warn * (1 - 0.7 * f);

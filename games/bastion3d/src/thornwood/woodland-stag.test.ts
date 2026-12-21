@@ -85,8 +85,8 @@ test('every beat the heart drinks a swarm of beads', () => {
 
 test('the circle skill fills its radius, no more, and leaves room for him', () => {
   const { fx, thorns } = recorder();
-  const m = { ...moment(), jump: false, cast: 3 };
-  new ThornBloom().draw(fx, m, new Object3D());
+  const m = { ...moment(), jump: false };
+  new ThornBloom().draw(fx, { ...m, t: 1 }, { x: 0, z: 0, yaw: 0, at: 0, run: 0 });
   expect(reach(thorns, 0)).toBeLessThanOrEqual(THORN_BLOOM.radius);
   expect(reach(thorns, 0)).toBeGreaterThan(THORN_BLOOM.radius - 1);
   expect(Math.min(...thorns.map((t) => Math.hypot(...t)))).toBeGreaterThan(1);

@@ -267,3 +267,13 @@ export const ALERT = {
 
 /** Player minimap ping (minimap-logic.ts): at most one per `cooldown` s, drawn for `life` s. */
 export const PLAYER_PING = { cooldown: 3, life: 4 } as const;
+
+/** The crowned stag's skills, in the order of STAG_CASTS: as he rears or lowers his crown, and as the skill strikes. */
+export const STAG_FX = {
+  warn: [{ sound: 'castDark' }, { sound: 'castDark', thump: 0.4 }, { thump: 0.5, dust: [6, 1.2, 0.7] }],
+  strike: [
+    { sound: 'slam', dust: [10, 2.6, 0.9], shake: 0.3, seenR: 12 },
+    { sound: 'crash', dust: [14, 3, 1], shake: 0.45, seenR: 14 },
+    { sound: 'castWind', thump: 0.7, dust: [12, 2.4, 1], shake: 0.25, seenR: 10 },
+  ],
+} as const satisfies Record<string, readonly FxRecipe[]>;

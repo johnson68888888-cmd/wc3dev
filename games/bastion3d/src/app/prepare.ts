@@ -14,6 +14,7 @@ import { modelFiles } from '../render/gltf.ts';
 import { warmPortraits } from '../render/portrait-studio.ts';
 import { renderer, stage } from '../render/render.ts';
 import { newGame } from '../sim/game.ts';
+import { loadStag, needsStag } from '../thornwood/view.ts';
 import { loadSoldierModels } from '../units/unit-view.ts';
 import { cliffReady } from '../world/cliff-rock.ts';
 import { worldBuilding, worldView } from '../world/world.ts';
@@ -22,6 +23,10 @@ import { menuTurn } from './engine-bridge.ts';
 import { ALLOW_WEBGL, NO_DRAW } from './env.ts';
 import { compileShaders, drawOnly, drawScene, rushShaders, shaderStage } from './shader-stage.ts';
 import { earlyShaders } from './shaders-early.ts';
+
+/** The field bosses of this map that aren't loaded yet. */
+const needsLords = (): boolean => needsGuardians() || needsStag();
+const loadLords = (): Promise<unknown> => Promise.all([needsGuardians() && loadGuardians(), needsStag() && loadStag()]);
 
 let ready: Promise<void> | null = null;
 
@@ -42,7 +47,7 @@ async function run(): Promise<void> {
   // a match on this map then needs no rebuild; test pages keep the default map
   if (ALLOW_WEBGL) newGame(1);
   else newGame(difficulty.value, 1, mapChoice.value, rulesChoice.value);
-  await Promise.all([worldView(), models, loadField(), needsGuardians() && loadGuardians()]);
+  await Promise.all([worldView(), models, loadField(), needsLords() && loadLords()]);
   if (NO_DRAW) return;
   await shaderStage();
   await compileShaders(drawAll);
@@ -58,10 +63,10 @@ export const preparingMatch = (): boolean => addingActors || worldBuilding();
 export function matchView(): Promise<void> | null {
   const world = worldView();
   const field = loadField();
-  const giants = needsGuardians();
+  const giants = needsLords();
   if (!giants && !field) return world;
   addingActors = true;
-  return Promise.all([world, field, giants && loadGuardians()])
+  return Promise.all([world, field, giants && loadLords()])
     .then(async () => {
       await compileShaders(drawAll);
       drawAll();

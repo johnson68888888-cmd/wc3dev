@@ -4,8 +4,9 @@
 import * as T from 'three/webgpu';
 import { dice } from '../fx/cards.ts';
 import { GU } from '../render/uniforms.ts';
+import type { Moment, Rgb } from '../thornwood/woodland-fx.ts';
 import { groundY } from '../world/heights.ts';
-import type { Moment, Rgb, WoodlandFx, Work } from './woodland-fx.ts';
+import type { LabFx, Work } from './woodland-kit.ts';
 
 type Point = readonly [number, number, number];
 type Plan = {
@@ -82,7 +83,7 @@ export class SiteWork implements Work {
     return this.root.localToWorld(out.fromArray(point));
   }
 
-  draw(fx: WoodlandFx, m: Moment): void {
+  draw(fx: LabFx, m: Moment): void {
     const { plan } = this;
     if (plan.smoke) this.smoke(fx, m, this.at(plan.smoke, p), [0.2, 0.2, 0.21], 1);
     if (plan.steam) this.smoke(fx, m, this.at(plan.steam, p), [0.62, 0.6, 0.55], 0.45);
@@ -95,7 +96,7 @@ export class SiteWork implements Work {
   }
 
   /** Smoke rolls out of the opening, leans with the wind and thins; `big` scales it. */
-  private smoke(fx: WoodlandFx, m: Moment, top: T.Vector3, tint: Rgb, big: number) {
+  private smoke(fx: LabFx, m: Moment, top: T.Vector3, tint: Rgb, big: number) {
     if (m.view > 120) return;
     for (let i = 0; i < 9; i++) {
       const u = (m.t * 0.16 + i / 9) % 1;
@@ -106,7 +107,7 @@ export class SiteWork implements Work {
   }
 
   /** Lamplight behind a pane or a door gap: off by day, warm and a little unsteady at night. */
-  private window(fx: WoodlandFx, m: Moment, at: T.Vector3) {
+  private window(fx: LabFx, m: Moment, at: T.Vector3) {
     const night = GU.uNight.value;
     if (night < 0.05) return;
     const flicker = 0.85 + 0.15 * Math.sin(m.t * 7.3 + at.x) * Math.sin(m.t * 3.1 + at.z);
@@ -115,7 +116,7 @@ export class SiteWork implements Work {
   }
 
   /** A slow bead runs from the lip down the side and gathers at the foot. */
-  private seep(fx: WoodlandFx, m: Moment, s: NonNullable<Plan['seep']>) {
+  private seep(fx: LabFx, m: Moment, s: NonNullable<Plan['seep']>) {
     const u = (m.t / s.every) % 1;
     this.at(s.from, p);
     const floor = groundY(p.x, p.z) + 0.03;
@@ -126,7 +127,7 @@ export class SiteWork implements Work {
   }
 
   /** A few motes rise off the source and fade. */
-  private motes(fx: WoodlandFx, m: Moment, s: NonNullable<Plan['motes']>) {
+  private motes(fx: LabFx, m: Moment, s: NonNullable<Plan['motes']>) {
     this.at(s.at, p);
     for (let i = 0; i < 5; i++) {
       const u = (m.t * 0.3 + i / 5 + dice(i, 3) * 0.1) % 1;
@@ -138,7 +139,7 @@ export class SiteWork implements Work {
   }
 
   /** Rot pools round the base of the stag's shrine. */
-  private rot(fx: WoodlandFx, m: Moment, base: T.Vector3) {
+  private rot(fx: LabFx, m: Moment, base: T.Vector3) {
     for (let i = 0; i < 4; i++) {
       const u = (m.t * 0.1 + i / 4) % 1;
       const a = i * 1.7 + u * 0.8;
@@ -148,7 +149,7 @@ export class SiteWork implements Work {
   }
 
   /** Flies wheel over the mud by day. */
-  private flies(fx: WoodlandFx, m: Moment, over: T.Vector3) {
+  private flies(fx: LabFx, m: Moment, over: T.Vector3) {
     if (m.view > 25) return;
     for (let i = 0; i < 7; i++) {
       const a = m.t * (2.2 + dice(i, 1)) + i * 2.4;
@@ -163,7 +164,7 @@ export class SiteWork implements Work {
   }
 
   /** Now and then a highlight runs up the blade. */
-  private glint(fx: WoodlandFx, m: Moment, [a, b]: readonly [Point, Point]) {
+  private glint(fx: LabFx, m: Moment, [a, b]: readonly [Point, Point]) {
     const u = (m.t * 0.25) % 1;
     if (u > 0.2) return;
     this.at(a, p);

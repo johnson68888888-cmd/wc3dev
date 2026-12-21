@@ -7,6 +7,7 @@ import { SNOW_RULE } from '../data/wetness.ts';
 import { deathAuraSpeed } from '../heroes/lich-skills.ts';
 import { zoneSpeed } from '../scenario/layer-gen.ts';
 import { G, soldierSpd } from '../sim/game-state.ts';
+import { drainedSpeed } from '../units/ailments.ts';
 import type { Soldier } from '../units/units.ts';
 import { zColdSpeed } from '../weather/warmth.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -63,7 +64,7 @@ export const runeSpdMul = (): number => (G.buffs.haste > 0 ? ARMY_BUFF.hasteSpd 
 
 /** Soldier s's walking factor on flat ground: weather, the death aura, haste, the hero's skills. */
 export function soldierSpeedMul(s: Soldier): number {
-  let mul = soldierSpd() * deathAuraSpeed(s) * runeSpdMul();
+  let mul = soldierSpd() * deathAuraSpeed(s) * drainedSpeed(s) * runeSpdMul();
   if (G.scn.zones) mul *= zoneSpeed(s.x, s.z, G.scn.zones, false);
   if (s.def.hero) {
     if (G.hero.st.windwalk > 0) mul *= SKILL.windwalk.spd;

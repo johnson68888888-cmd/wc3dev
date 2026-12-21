@@ -80,7 +80,7 @@ rules gets changed. Detail rules (read the ones the change touches):
 |---|---|
 | Build | Vite 8 + vite-plugin-singlefile (one HTML, deps inlined, models beside it; workers `?worker&inline`) |
 | Language | TypeScript 7 `strict`; data tables `as const satisfies` |
-| 3D | three 0.187 **WebGPURenderer + TSL** (no WebGLRenderer, no GLSL) |
+| 3D | three 0.188 **WebGPURenderer + TSL** (no WebGLRenderer, no GLSL) |
 | Imported models | three GLTFLoader + meshopt decoder (`.glb` via `?url`, built to `dist/models/`) |
 | UI | Preact 11 + @preact/signals (no innerHTML) |
 | Tests | Vitest 5 (logic + `bench`, in Node); Playwright (smoke, interaction, screenshots, perf) |

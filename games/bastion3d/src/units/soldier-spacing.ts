@@ -100,8 +100,9 @@ export function pushApart(s: Soldier, dt: number): void {
   const pl = hypot(push[0], push[1]);
   const pm = SOLDIER.pushSpeed * dt + SOLDIER.pushMin;
   const k = pl > pm ? pm / pl : 1;
-  SLIDE[2] = s.vx * dt + push[0] * k;
-  SLIDE[3] = s.vz * dt + push[1] * k;
+  const thrown = s.shove > 0 ? dt : 0;
+  SLIDE[2] = s.vx * dt + push[0] * k + s.shoveX * thrown;
+  SLIDE[3] = s.vz * dt + push[1] * k + s.shoveZ * thrown;
   slide(s);
   solMoved(s.slot);
 }

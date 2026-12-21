@@ -2,6 +2,7 @@
 import { MINISTRY as M } from '../data/priest.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
+import { mend } from './ailments.ts';
 import { SQ, solGather, solHits } from './soldier-grid.ts';
 import { SOL, type Soldier } from './units.ts';
 export function priestHeal(p: Soldier): void {
@@ -23,8 +24,7 @@ export function priestHeal(p: Soldier): void {
     }
   }
   if (!best) return;
-  const heal = Math.min(best.def.hp - best.hp, M.amount * (best.def.hero ? M.heroFactor : 1));
-  best.hp += heal;
+  const heal = mend(best, M.amount * (best.def.hero ? M.heroFactor : 1));
   p.healReady = G.time + M.interval;
   EV.emit(E.heroHeal, best.x, 0, best.z, heal);
 }

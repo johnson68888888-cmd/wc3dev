@@ -14,6 +14,7 @@ import { SRC, setSrc } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
+import { mend } from '../units/ailments.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { heroStatusStep, zStatusAdd } from '../zombies/status.ts';
 import { zDamage, zDamageArea } from '../zombies/zombie-damage.ts';
@@ -54,7 +55,7 @@ export function heroKill(i: number): void {
   const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
   if (s?.alive) {
     s.kills++;
-    if (hasPerk('killHeal')) s.hp = Math.min(s.def.hp, s.hp + PERK_VAL.killHeal);
+    if (hasPerk('killHeal')) mend(s, PERK_VAL.killHeal);
   }
   if (hasPerk('killReset')) {
     const cd = G.hero.cd;
@@ -107,7 +108,7 @@ export function heroSteal(dmg: number): void {
     }
   }
   const flat = s.def.recovery ?? 0;
-  if (share > 0 || flat) s.hp = Math.min(s.def.hp, s.hp + dmg * share + flat);
+  if (share > 0 || flat) mend(s, dmg * share + flat);
 }
 
 /** Damages zombie i for the hero by an atk hit (skills, lightning: no armor); a kill counts for it. */
@@ -171,7 +172,7 @@ export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkTy
 /** Soldier s fired inside the hero's aura: a watchman's cloak heals it. */
 export function auraShot(s: Soldier, inside = true): void {
   if (!inside && (G.hero.slot < 0 || (s.x - G.hero.x) ** 2 + (s.z - G.hero.z) ** 2 > SKILL.aura.r ** 2)) return;
-  if (legendOn('cloak')) s.hp = Math.min(s.def.hp, s.hp + LEGEND.cloak.heal);
+  if (legendOn('cloak')) mend(s, LEGEND.cloak.heal);
 }
 
 /** End of a step: queued corpse bursts go off (their kills do not chain), late hero statuses (dawn's ward) run down. */

@@ -10,7 +10,10 @@ export const EMERALD_MESA = {
     { id: 'lumber_sw', kind: 'lumber', at: [-0.45, 0.4], name: '西南伐木营' },
     { id: 'chest', kind: 'cache', at: [0.42, 0.42], name: '林中宝箱', gold: 200, loot: 'elite', guard: 'grove' },
   ],
-  camps: [{ id: 'grove', at: [0.5, 0.5], tier: 2 }],
+  camps: [
+    { id: 'grove', at: [0.5, 0.5], tier: 2 },
+    { id: 'crown-stag', at: [0, 0.74], tier: 2, boss: true },
+  ],
   randomCamps: 0.7,
   zones: [{ id: 'grove', kind: 'sanctum', at: [0.325, 0.15], r: 12 }],
   triggers: [
@@ -32,6 +35,7 @@ export const EMERALD_MESA = {
     '第 2 夜起每隔一夜，疾尸伏击已占领的伐木营',
     '第 6 夜雷暴：闪电劈向尸潮，林火随时可能燃起',
     '林中宝箱由尸巫祭坛看守',
+    '南面密林深处有荆冠鹿王：靠近他的部队走得慢、回血减半，击败可得大量金币',
   ],
 } as const satisfies MapLayer;
 

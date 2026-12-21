@@ -36,6 +36,7 @@ import { GU } from '../render/uniforms.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { G } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
+import { campLord } from '../zombies/lord-camps.ts';
 import { BLD, type Building } from './buildings.ts';
 import { type Berth, millRunning } from './work-state.ts';
 
@@ -242,9 +243,11 @@ function landmarks(b: ReturnType<typeof batch>): void {
     for (const f of LANDMARK_LIGHTS[key]) append(b, x, y, z, f);
   }
 }
+/** Altar lights; beasts and field bosses live without an altar. */
 function camps(b: ReturnType<typeof batch>): void {
-  for (const camp of G.camps) {
-    if (!camp.left || !inView(camp.x, camp.z, 4)) continue;
+  for (let i = 0; i < G.camps.length; i++) {
+    const camp = G.camps[i];
+    if (!camp.left || camp.wild || campLord(i) || !inView(camp.x, camp.z, 4)) continue;
     const y = groundY(camp.x, camp.z);
     for (const f of CAMP_LIGHTS[camp.tier]) append(b, camp.x, y, camp.z, f);
   }

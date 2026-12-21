@@ -66,8 +66,8 @@ test.each(manifest.assets)('$name keeps portable geometry, PBR maps and animatio
   expect(manifest.settings[row.settings]).toBeDefined();
   const game = model(root + row.game, row.gameBytes);
   expect(game.doc.images.every((i) => i.mimeType === 'image/ktx2')).toBe(true);
-  if (row.game.startsWith('canyon/')) {
-    expect(row.gameTriangles).toBe(game.triangles);
+  if (row.gameTriangles) {
+    expect(game.triangles).toBe(row.gameTriangles);
     expect(game.triangles).toBeLessThan(triangles);
     expect(game.doc.animations?.map((a) => a.name) ?? []).toEqual(row.clips);
     expect(row.lodBytes).toBeGreaterThan(0);
