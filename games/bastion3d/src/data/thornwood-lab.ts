@@ -56,7 +56,7 @@ const actors: readonly CanyonModel[] = [
     z: 45,
     scale: 4.65,
     frame: [10.45, 2.08, -0.66, 0.24],
-    actor: { stride: 0.377, strikeView: [11.55, 2.14, -0.74, 0.22], contact: [-0.004, 0.543, 0.863], dust: [] },
+    actor: { stride: 0.377, strikeView: [13.15, 2.85, -0.74, 0.22], contact: [-0.2231, 0, 0.5408], dust: [] },
   },
   {
     name: '獠牙野猪',
