@@ -7,8 +7,10 @@ import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
 import { finishCanyon } from '../caldera/canyon-surface.ts';
+import { FURNACE } from '../data/caldera.ts';
 import { CROWN_STAG, STAG } from '../data/lords.ts';
 import { THORN_TIDE } from '../data/thornwood-skills.ts';
+import { SOLDIER } from '../data/units.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { borrowFirelight } from '../fire/flames.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
@@ -20,6 +22,8 @@ import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
+import { soldierRate } from '../units/stat-mods.ts';
+import { SOL } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
 import { inSight, zHiddenByFog } from '../world/vision.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
@@ -188,6 +192,33 @@ function dying(rig: StagRig, c: StagState, i: number, dead: number): void {
   rig.draw(dead);
 }
 
+function recruited(rig: StagRig, c: StagState, t: number, a: number, lag: number): void {
+  const s = SOL[c.slot];
+  if (!s?.alive || s.id !== c.ally || !inView(s.x, s.z, 14)) {
+    rig.hide();
+    return;
+  }
+  const x = lerp(s.px, s.x, a);
+  const z = lerp(s.pz, s.z, a);
+  const y = groundY(x, z);
+  rig.begin(t, c, x, z);
+  rig.root.position.set(x, y, z);
+  rig.root.rotation.set(0, c.cast < 0 ? lerpAngle(s.pyaw, s.yaw, a) : c.marks[c.cast].yaw, 0);
+  if (c.cast >= 0) {
+    const phase = Math.min(0.999, Math.max(0, c.age - lag) / castLength(c.cast));
+    rig.pose(CASTS[c.cast], phase, phase, c);
+  } else if (s.mode === ANIM.attack) {
+    const rate = soldierRate(s);
+    const phase = Math.max(0, FURNACE.contact + ((s.shotT > rate ? -s.cd : s.shotT) - lag) / rate);
+    rig.pose('Attack', phase, phase, c);
+  } else if (s.mode === ANIM.move) rig.pose('Walk', (lerp(s.pph, s.ph, a) * SOLDIER.stride) / (TAU * STRIDE), -1, c);
+  else rig.pose('Idle', t / 4, -1, c);
+  rig.draw(-1);
+  blobPush(x, y, z, 2.1);
+  hpPush(x, y + CROWN_STAG.sc + 0.5, z, 4.2, s.hp / s.def.hp);
+  rig.end();
+}
+
 /** Every frame, with `a` between the last two steps. */
 export function drawStag(a: number): void {
   if (!stag) return;
@@ -198,6 +229,10 @@ export function drawStag(a: number): void {
   }
   const lag = (1 - a) / SIM_HZ;
   const t = G.time - lag;
+  if (c.ally !== -1) {
+    recruited(stag, c, t, a, lag);
+    return;
+  }
   const i = zRowOf(c.wild, -1);
   const shown = i >= 0 && !zHiddenByFog(i) && inView(Z.x[i], Z.z[i], 14);
   if (!shown && !lying(c, t)) {

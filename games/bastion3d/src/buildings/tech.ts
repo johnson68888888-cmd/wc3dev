@@ -16,6 +16,7 @@ import { CELL, gBlock, inMap, N, terrData } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
 import { Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { BLD, type Footprint, footprint } from './buildings.ts';
+import { contractNeed } from './contracts.ts';
 import { canRaise } from './outposts.ts';
 
 const onSpot = { blocked: false, x: 0, z: 0, half: 0, depth: 0 };
@@ -89,6 +90,7 @@ const NAME = Object.fromEntries(Object.values(BDEF).map((d) => [d.key, d.name]))
 /** Why `def` is locked for faction f (needBld for the first missing building), or '' when every requirement of f
  *  stands. */
 export function reqMissing(f: number, def: Gated): string {
+  if ('key' in def && (def.key === 'mercenaryCamp' || def.key === 'lordAltar')) return contractNeed(f, def.key);
   const need = def.requires;
   if (!need) return '';
   for (const k of need) {

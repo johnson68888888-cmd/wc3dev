@@ -95,10 +95,14 @@ function areaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying || lordOf(Z.rank[i])) return;
   const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, Math.sqrt(d2), area.r, ZT[Z.type[i]].rad);
   if (!len) return;
+  shoveZombie(i, SHOVE.x, SHOVE.z, len);
+}
+
+export function shoveZombie(i: number, dx: number, dz: number, len: number): void {
   // Walk the shove in <= KNOCK_STEP increments so a one-cell wall between start and end stops it.
   const steps = Math.ceil(len / KNOCK_STEP);
-  const sx = SHOVE.x / steps;
-  const sz = SHOVE.z / steps;
+  const sx = dx / steps;
+  const sz = dz / steps;
   let x = Z.x[i];
   let z = Z.z[i];
   for (let s = 0; s < steps; s++) {

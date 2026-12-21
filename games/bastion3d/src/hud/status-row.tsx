@@ -18,6 +18,7 @@ import { inDeathAura } from '../heroes/lich-skills.ts';
 import { soulStacks } from '../heroes/summon-souls.ts';
 import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
+import { drainedZombie, sunderLeft } from '../thornwood/marks.ts';
 import { bloodDrained } from '../units/ailments.ts';
 import { campHps } from '../units/camp-heal.ts';
 import { restHps } from '../units/unit-orders.ts';
@@ -67,6 +68,9 @@ export function zombieStatus(i: number): Shown[] {
   shown.length = 0;
   heatStatus(Z.id[i], Z.rank[i] === ZRANK.caldera, false);
   if (Z.rank[i] === ZRANK.stag) shown.push({ k: 'bloodthirst', left: -1, share: 1, n: 1 });
+  if (drainedZombie(i)) shown.push({ k: 'drained', left: -1, share: 1, n: 1 });
+  const left = sunderLeft(i);
+  if (left) shown.push({ k: 'sundered', left, share: Math.min(1, left / STAG_CASTS[STAG_CAST.rush].sunderTime), n: 1 });
   const done = horde()?.mutations;
   if (done && Z.f[i] === HORDE_F) for (const k of done) shown.push({ k, left: -1, share: 1, n: 1 });
   for (const k of Z_STATUS) {
@@ -138,6 +142,7 @@ export function soldierStatus(s: Soldier): Shown[] {
       if (st[k] > 0) out.push({ k, left: st[k], share: stFull[k] > 0 ? Math.min(1, st[k] / stFull[k]) : 1, n: 1 });
     }
   }
+  if (s.def.key === 'crown-stag') out.push({ k: 'bloodthirst', left: -1, share: 1, n: 1 });
   heatStatus(s.id, s.def.key === CALDERA, true);
   derivedStatus(s, out);
   return out;

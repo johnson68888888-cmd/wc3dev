@@ -1,13 +1,16 @@
 // Zombie step: dormant waking, target choice, flow-field steering, attacks; movement in zombie-move.ts.
+
 import { hypot, lerpAngle } from '@wc3dev/core';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { openCast } from '../caldera/combat.ts';
+import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { fieldRank, guardReach, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { fieldSpeed } from '../heroes/relic-fields.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { drainedZombie } from '../thornwood/marks.ts';
 import { stagCast, stagHeld } from '../thornwood/stag.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { fDist, fNext, losFree } from '../world/flow.ts';
@@ -263,6 +266,7 @@ function walk(i: number, dt: number, T: ZombieType): void {
     ? 0
     : T.spd *
       fieldSpeed(Z.x[i], Z.z[i], Z.slow[i] > 0 ? slowSpeed(i) : 1) *
+      (drainedZombie(i) ? BLOOD_THIRST.spd : 1) *
       spdK *
       ST[2] *
       ST[3] *

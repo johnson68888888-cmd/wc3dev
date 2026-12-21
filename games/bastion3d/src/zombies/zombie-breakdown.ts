@@ -10,9 +10,11 @@ import { lordOf } from '../data/lords.ts';
 import { ELITE, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { STATUS } from '../data/status.ts';
+import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { t } from '../i18n/t.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
+import { drainedZombie } from '../thornwood/marks.ts';
 import { defPower } from '../units/power.ts';
 import { StatAcc, type StatBreakdown, weatherLabel } from '../units/stat-breakdown.ts';
 import { slowSpeed } from './status.ts';
@@ -50,13 +52,15 @@ export function zSpdBreakdown(i: number): StatBreakdown {
   const a = new StatAcc(lordOf(Z.rank[i])?.spd ?? zt.spd);
   if (Z.type[i] === ZTYPE.boss) return a.mul(t`第三阶段 狂暴`, bossPace()).done(zt.spd * bossPace());
   if (Z.slow[i] > 0) a.mul(STATUS.slow.name, slowSpeed(i));
+  const drain = drainedZombie(i) ? BLOOD_THIRST.spd : 1;
+  if (drain < 1) a.mul(STATUS.drained.name, drain);
   if (G.night) a.mul(t`夜晚`, NIGHT.spd);
   a.mul(weatherLabel(), zombieSpd());
   if (Z.rank[i] === ZRANK.father) a.mul(FATHER.name, FATHER.pace);
   if (Z.rank[i] === ZRANK.witch) a.mul(t`唤尸骨巫`, ZRANK_SPD[ZRANK.witch]);
   if (Z.rank[i] === ZRANK.spitter) a.mul(SPITTER.name, ZRANK_SPD[ZRANK.spitter]);
   if (Z.rank[i] === ZRANK.ram) a.mul(RAM.name, RAM.spd);
-  return a.done((Z.slow[i] > 0 ? zt.spd * slowSpeed(i) : zt.spd) * zWalkK() * ZRANK_SPD[Z.rank[i]]);
+  return a.done((Z.slow[i] > 0 ? zt.spd * slowSpeed(i) : zt.spd) * drain * zWalkK() * ZRANK_SPD[Z.rank[i]]);
 }
 
 /** Zombie i's 战力 (units/power.ts) from its live hit, full health, armour, evasion and pace; melee. */

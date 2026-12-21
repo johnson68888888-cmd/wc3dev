@@ -2,7 +2,8 @@
 import { expect, test } from 'vitest';
 import { placeBuilding } from '../buildings/buildings.ts';
 import { trainCancel, trainingList, trainStep } from '../buildings/train.ts';
-import { CALDERA, CAST_TIME, FLAME_AURA, MAGMA_ELITE, MOUNTAIN_LORD, PACT, VOLLEY } from '../data/caldera.ts';
+import { CALDERA, CAST_TIME, FLAME_AURA, MAGMA_ELITE, MOUNTAIN_LORD, VOLLEY } from '../data/caldera.ts';
+import { PACT } from '../data/lords.ts';
 import type { MapSize } from '../data/map.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
@@ -106,15 +107,15 @@ test('the three casts damage at the footprint once and leave the opposite side o
     tick(c.wait + dt);
   }
 });
-function barracks() {
-  return placeBuilding('barracks', ...freeNearFp('barracks', CAMP.x + 6, CAMP.z), true);
+function lordAltar() {
+  return placeBuilding('lordAltar', ...freeNearFp('lordAltar', CAMP.x + 6, CAMP.z), true);
 }
 function contract() {
   const { i } = start();
   wallet(HUMAN).gold = 5000;
   G.popCap[HUMAN] = 99;
-  const a = barracks();
-  const b = barracks();
+  const a = lordAltar();
+  const b = lordAltar();
   expect(trainingList(a)).not.toContain(CALDERA);
   const train = { t: 'train', unit: CALDERA, id: a.id } as const;
   expect(command(train)).not.toBe('');
@@ -133,7 +134,7 @@ function contract() {
   expect(lord.def.key).toBe(CALDERA);
   return lord;
 }
-test('the barracks contract reverses the aura, excludes bosses and does not stack in other queues', () => {
+test('the lordAltar contract reverses the aura, excludes bosses and does not stack in other queues', () => {
   const s = contract();
   const normal = zSpawn(ZTYPE.fat, s.x + 3, s.z);
   const father = zSpawn(ZTYPE.fat, s.x - 2, s.z);
@@ -151,8 +152,7 @@ test('recruits keep room at a shared rally point, and a dead caster leaves no bu
   const s = contract();
   const elite = SOL.find((o) => o.def.key === 'colossus' && o.alive);
   if (!elite) throw Error('missing elite');
-  const x = CAMP.x + 6;
-  const z = CAMP.z + 7;
+  const [x, z] = freeNearFp('lordAltar', CAMP.x + 6, CAMP.z + 7);
   for (const a of [s, elite]) {
     a.x = x + (a === s ? 0.25 : -0.25);
     a.z = z;

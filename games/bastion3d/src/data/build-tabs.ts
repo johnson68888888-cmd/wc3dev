@@ -5,10 +5,10 @@ import { BUILD_ORDER } from './buildings.ts';
 export type BuildChoice = (typeof BUILD_ORDER)[number];
 export const BUILD_GROUPS = {
   经济: ['house', 'saw', 'well', 'dock'],
-  军事: ['barracks', 'altar'],
+  军事: ['barracks', 'altar', 'mercenaryCamp'],
   防御: ['wall', 'swall', 'tower', 'ballista', 'catapult', 'lookout', 'frost', 'gate'],
   辅助: ['shop', 'brazier', 'oil'],
-  奇迹: [],
+  奇迹: ['lordAltar'],
 } as const satisfies Record<string, readonly BuildChoice[]>;
 /** The player's own tab of favourite buildings (an id shown through tr, like the group names). */
 export const FAVORITES_TAB = '常用';

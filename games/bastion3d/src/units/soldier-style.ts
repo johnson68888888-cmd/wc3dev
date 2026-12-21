@@ -12,6 +12,8 @@ export const STYLE_BY_KEY: Record<UnitKey, number> = {
   blademaster: SOL_STYLE.hero,
   lichking: SOL_STYLE.hero,
   ghoul: SOL_STYLE.guardsman,
+  'crown-stag': SOL_STYLE.hero,
+  'tomb-oak': SOL_STYLE.hero,
   caldera: SOL_STYLE.hero,
   'woodland-pikeman': SOL_STYLE.guardsman,
   'net-hunter': SOL_STYLE.rifle,

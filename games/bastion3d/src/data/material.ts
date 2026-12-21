@@ -9,6 +9,8 @@ export type Material = 'wood' | 'stone' | 'flesh';
 export const BLD_MATERIAL = {
   house: 'wood',
   saw: 'wood',
+  mercenaryCamp: 'wood',
+  lordAltar: 'stone',
   barracks: 'wood',
   shop: 'wood',
   wall: 'wood',

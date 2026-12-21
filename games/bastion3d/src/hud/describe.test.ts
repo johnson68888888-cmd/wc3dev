@@ -46,7 +46,7 @@ test('item tips come from the item table', () => {
   expect(itemTip(IDEF.potion)).toContain(`恢复 ${IDEF.potion.heal} 生命`);
 });
 
-test('the mercenaries say where they come from, what sets them apart and take the keys after the barracks six', () => {
+test('the mercenaries say where they come from, what sets them apart and use their own command card', () => {
   const guard = trainTip(UDEF['hammer-guard']);
   expect(guard).toContain('矮人雇佣兵营');
   expect(guard).toContain(`吸引 ${UDEF['hammer-guard'].taunt} 米内`);
@@ -55,7 +55,7 @@ test('the mercenaries say where they come from, what sets them apart and take th
   expect(gunner).toContain('15% 几率造成 ×2 暴击');
   expect(gunner).toContain('穿刺攻击');
   expect(trainTip(UDEF.sniper)).toContain('暴击');
-  const keys = HIRES.map((_, i) => trainKey(BDEF.barracks.trains.length + i));
-  expect(keys).toEqual(['Shift+Z', 'Shift+X', 'Shift+C', 'Shift+Q', 'Shift+W', 'Shift+E']);
-  expect(trainKey(BDEF.barracks.trains.length + HIRES.length)).toBe('');
+  const keys = HIRES.map((_, i) => trainKey(i));
+  expect(keys).toEqual(['Z', 'X', 'G', 'Y', 'Shift+Y', 'Shift+G']);
+  expect(BDEF.mercenaryCamp.trains).toEqual(HIRES);
 });

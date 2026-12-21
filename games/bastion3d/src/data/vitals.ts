@@ -25,6 +25,8 @@ export const VITALS = {
   iron: { regen: 1.45, mana: 225, manaRegen: 1.1 },
   blademaster: { regen: 1.2, mana: 240, manaRegen: 1.15 },
   lichking: { regen: 1.4, mana: 270, manaRegen: 1.25 },
+  'crown-stag': { regen: 1, ...NONE },
+  'tomb-oak': { regen: 0.5, ...NONE },
   caldera: { regen: 1, ...NONE },
   'woodland-pikeman': { regen: 0.5, ...NONE },
   'net-hunter': { regen: 0.25, ...NONE },

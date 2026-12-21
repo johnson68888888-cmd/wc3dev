@@ -61,6 +61,8 @@ export const WORLD_ICON = {
     ].join(' '),
     f: o(21.5, 4.5, 2),
   },
+  mercenaryCamp: { d: 'M2 21L6 10L13 4L20 10L24 21ZM9 21L13 12L17 21M13 4V1L20 3L13 5' },
+  lordAltar: { d: 'M2 23H24M5 20H21M3 9L13 17L23 9ZM6 9V4L10 7L13 2L16 7L20 4V9' },
   barracks: {
     d: 'M4 21 V12 L13 6 L22 12 V21 Z M10 21 V16 H16 V21 M20 6 V2 L24 4 L20 6',
     f: 'M4 21 V12 L13 6 L22 12 V21 Z',

@@ -4,13 +4,14 @@ import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { targetable } from '../buildings/detect.ts';
 import { trainStep } from '../buildings/train.ts';
-import { openCast } from '../caldera/combat.ts';
 import { SUN_ARROW } from '../data/awakening.ts';
 import { CALDERA, FURNACE } from '../data/caldera.ts';
 import { isMortar } from '../data/frontier.ts';
+import { STAG } from '../data/lords.ts';
 import { isHealer } from '../data/priest.ts';
 import { SETS } from '../data/sets.ts';
 import { MORTAR } from '../data/siege.ts';
+import { THORN_TIDE } from '../data/thornwood-skills.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
 import { auraShot } from '../gear/legend.ts';
@@ -36,6 +37,7 @@ import { bldAttackStep, focusBuilding } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
 import { fireSafe } from './foe-target.ts';
+import { attemptCast, lordCasting } from './lord-orders.ts';
 import { beginAttack, closeIn, meleeContact, meleeNearest, meleeOpen } from './melee.ts';
 import { priestHeal } from './priest.ts';
 import { fireProj, strike } from './projectiles.ts';
@@ -74,7 +76,7 @@ function soldierStep(s: Soldier, dt: number): void {
   if (s.qn && s.order.kind === 'stop') uNext(s); // halt clears the queue: stop with orders queued is an ended order
   s.cd -= dt;
   s.shotT += dt;
-  if (s.def.key === CALDERA && G.furnace?.spell) return;
+  if (lordCasting(s)) return;
   ailmentStep(s, dt);
   if (s.daze > 0) {
     standDazed(s, dt);
@@ -122,6 +124,7 @@ function acquireR(s: Soldier): number {
   const r = soldierRange(s);
   const k = s.order.kind;
   const roam = ORDER_RULES[k].walk || (k === 'stop' && uOnPost(s));
+  if (s.def.key === STAG && G.stag && !G.stag.rest && G.stag.wait.includes(0)) return THORN_TIDE.far;
   if (s.def.key === CALDERA && !G.furnace?.wait) return FURNACE.reach;
   return s.def.melee && roam ? Math.max(r, SOLDIER.meleeAcquire) : r;
 }
@@ -281,12 +284,4 @@ function orders(s: Soldier, dt: number, walk: boolean): boolean {
   else if (moving) followPath(s, dt);
   else stand(s);
   return moving;
-}
-
-function attemptCast(s: Soldier, zi: number): boolean {
-  if (zi < 0 || s.def.key !== CALDERA || !openCast(s.x, s.z, Z.x[zi], Z.z[zi])) return false;
-  s.yaw = G.furnace?.yaw ?? s.yaw;
-  s.vx = s.vz = 0;
-  s.mode = ANIM.idle;
-  return true;
 }

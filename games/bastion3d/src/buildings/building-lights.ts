@@ -11,6 +11,7 @@ import {
   positionLocal,
   sin,
   smoothstep,
+  vec2,
   vec3,
 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
@@ -88,6 +89,20 @@ function windows(rank: THREE.Node<'float'>) {
 /** Keep the deep blue banners dark. Pick out only the crystal, glass and lamps. */
 export function buildingLamps(key: BuildingKey, base: RGB, rank: THREE.Node<'float'>): RGB {
   if (key === 'cc' || key === 'barracks') return watchLights(key, base);
+  if (key === 'lordAltar') {
+    const radius = length(p.xz.sub(vec2(0.04, -0.8)));
+    const pool = smoothstep(0.35, 0.62, radius)
+      .oneMinus()
+      .mul(smoothstep(0.93, 1.06, p.y))
+      .mul(smoothstep(1.16, 1.25, p.y).oneMinus());
+    const beam = smoothstep(0.05, 0.19, radius)
+      .oneMinus()
+      .mul(smoothstep(1.08, 1.16, p.y))
+      .mul(smoothstep(1.78, 2.01, p.y).oneMinus());
+    return vec3(0.18, 1.36, 2.2)
+      .mul(pool.add(beam))
+      .mul(sin(t.mul(2.7)).mul(0.18).add(0.77));
+  }
   if (key === 'ballista') return sapphire(base);
   if (key === 'spike') return venom(base);
   if (key === 'tower') return windows(rank);
@@ -194,4 +209,22 @@ export function floatingIce(tier: THREE.Node<'float'>): THREE.Node<'vec3'> {
   const a = GU.uTime.mul(0.58);
   const r = vec3(p.x.mul(cos(a)).add(p.z.mul(sin(a))), p.y.sub(4), p.z.mul(cos(a)).sub(p.x.mul(sin(a))));
   return crown.select(r.mul(tier.mul(0.15).add(1)).add(vec3(0, 4.05, 0)), p);
+}
+
+// The city and chain tops lift together. The feet of the chains stay anchored to the stone pylons.
+export function shrineMotion(): RGB {
+  const hanging = smoothstep(1.2, 1.77, p.y).mul(smoothstep(1.85, 2.28, length(p.xz.sub(vec2(0, -0.8)))).oneMinus());
+  return positionLocal.add(vec3(0, sin(t.mul(1.42)).mul(0.048).mul(hanging), 0));
+}
+export function campStandard(): RGB {
+  const tip = smoothstep(3.04, 3.22, p.y).mul(smoothstep(0.12, 0.74, abs(p.x)));
+  return positionLocal.add(
+    vec3(
+      0,
+      0,
+      sin(t.mul(3.1).add(p.x.mul(7)))
+        .mul(0.08)
+        .mul(tip),
+    ),
+  );
 }

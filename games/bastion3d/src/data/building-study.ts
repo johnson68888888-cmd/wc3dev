@@ -47,6 +47,8 @@ export const BUILDING_SURFACES = {
   house: ['clay', 'windows'],
   saw: ['wood', 'none'],
   dock: ['wood', 'beacon'],
+  mercenaryCamp: ['cloth', 'none'],
+  lordAltar: ['stone', 'none'],
   barracks: ['snow', 'none'],
   shop: ['cloth', 'windows'],
   well: ['stone', 'water'],
@@ -88,6 +90,8 @@ export const STUDY_FINISH = {
 // Held in a compact part of the opening plateau to keep both sides visible in the same match.
 export const STUDY_CAMP = [
   ['altar', 6, 2],
+  ['mercenaryCamp', 17, 1],
+  ['lordAltar', 19, -7],
   ['house', -5, 1],
   ['shop', -9, 1],
   ['barracks', 10.5, 0.5],
@@ -130,6 +134,11 @@ export const MILL_VENTS: readonly (readonly StudyEmitter[])[] = [
 ];
 const wick = (x: number, y: number, z: number): StudyEmitter => [x, y, z, G.glass, 0.245, 0, 0, 0];
 export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>> = {
+  lordAltar: [
+    [0.04, 1.13, -0.8, [0.16, 1.55, 2.2], 1.25, 0.38, 0.62, 12],
+    [0.04, 1.77, -0.8, [0.34, 1.42, 2.1], 0.7, 0, 0, 0],
+    [0.04, 1.12, -0.8, [0.3, 1.55, 2.8], 0.44, 0.018, 0.76, 36],
+  ],
   altar: [
     [0, 2.62, -0.11, STUDY_FINISH.sun, 0.82, 0.19, 0.34, 8],
     [altar.centre[0], altar.height + 0.025, altar.centre[1], STUDY_FINISH.magic, 0.94, 0.31, 0.96, 12],
@@ -198,6 +207,8 @@ export const STUDY_SPARKS = { capacity: 4096, diameter: 0.063, fade: 0.28, rate:
 
 // Orbit distance and forward offset leave space below the subject for the HUD.
 export const STUDY_CAMERAS: Partial<Record<BuildingKey, readonly [number, number]>> = {
+  lordAltar: [14, -0.3],
+  mercenaryCamp: [10, -0.2],
   well: [5.45, 0.21],
   altar: [7.65, -0.52],
   pool: [8.4, 0.15],

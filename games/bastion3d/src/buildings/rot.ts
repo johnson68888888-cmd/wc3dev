@@ -10,8 +10,10 @@ import { horde } from '../ai/horde-state.ts';
 import { BDEF } from '../data/buildings.ts';
 import { FACTION_COUNT, FACTIONS } from '../data/factions.ts';
 import { RAISE, ROT } from '../data/horde-buildings.ts';
+import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { holds, TERR_SPREAD, terrBit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { drainedZombie } from '../thornwood/marks.ts';
 import { cellIdx, gFire, gFireWords, gRotBlock, HALF, LAYOUT, N, terrData } from '../world/grid.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { BLD, type Building, bDestroy } from './buildings.ts';
@@ -122,8 +124,9 @@ function heal(t: number): void {
   for (let i = 0; i < Z.n; i++) {
     const f = Z.f[i];
     if (SPREADS[f] === 0 || Z.state[i] === ZSTATE.dying || Z.hp[i] >= Z.mhp[i]) continue;
-    if (holds(terrData, cellIdx(Z.x[i], Z.z[i]), f))
-      Z.hp[i] = Math.min(Z.mhp[i], Z.hp[i] + ROT.heal * Z.mhp[i] * t * (warded(f, Z.x[i], Z.z[i]) ? 2 : 1));
+    if (!holds(terrData, cellIdx(Z.x[i], Z.z[i]), f)) continue;
+    const gain = ROT.heal * Z.mhp[i] * t * (warded(f, Z.x[i], Z.z[i]) ? 2 : 1);
+    Z.hp[i] = Math.min(Z.mhp[i], Z.hp[i] + gain * (drainedZombie(i) ? BLOOD_THIRST.heal : 1));
   }
 }
 

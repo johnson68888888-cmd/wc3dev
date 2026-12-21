@@ -1,6 +1,7 @@
 // Short-range separation before applying the terrain slide.
 import { hypot } from '@wc3dev/core';
-import { isGiant, MOUNTAIN_LORD } from '../data/caldera.ts';
+import { MOUNTAIN_LORD } from '../data/caldera.ts';
+import { isGiant } from '../data/lords.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZOMBIE, ZRANK, ZT } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -66,14 +67,14 @@ function makeRoom(s: Soldier, j: number, depth: number, dt: number): void {
   Z.z[j] = SLIDE[1];
 }
 
-// The two giants can share an exit or rally point. Keep space for their shoulders when walking together.
+// Large recruits can share an exit or rally point. Guards may still be alive after their lord dies.
 function spacingRadius(s: Soldier): number {
   return isGiant(s.def.key) ? s.def.sc * 0.32 : SOLDIER.spacing * 0.5;
 }
 function largestNeighbor(): number {
-  const c = G.furnace;
-  if (!c || c.ally < 0 || !SOL[c.slot]?.alive) return SOLDIER.spacing * 0.5;
-  return MOUNTAIN_LORD.sc * 0.32;
+  if ((G.furnace && !G.camps[G.furnace.camp]?.left) || (G.stag && !G.camps[G.stag.camp]?.left))
+    return MOUNTAIN_LORD.sc * 0.32;
+  return SOLDIER.spacing * 0.5;
 }
 // push accumulator (module scratch: no allocation per soldier)
 const push = new Float64Array(2);

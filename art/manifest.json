@@ -3775,6 +3775,54 @@
       "gameBytes": 5648752,
       "lodBytes": 0,
       "attachment": true
+    },
+    {
+      "name": "lordAltar",
+      "reference": "reference.webp",
+      "task": "01a297cb-ac64-7e86-bba5-cd418e508e1b",
+      "raw": {
+        "file": "lordAltar.glb",
+        "path": "tripo/01a297cb-ac64-7e86-bba5-cd418e508e1b/lordAltar.glb",
+        "bytes": 41578660,
+        "triangles": 4986276
+      },
+      "seconds": 428.318,
+      "settings": "B8",
+      "game": "buildings/lordAltar.glb",
+      "dir": "art/buildings/lordAltar",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 87544,
+      "bytes": 18565176,
+      "gameBytes": 3132164,
+      "lodBytes": 82987,
+      "attachment": false
+    },
+    {
+      "name": "mercenaryCamp",
+      "reference": "reference.webp",
+      "task": "01a297cb-c286-77b7-b9a3-1a87e5464feb",
+      "raw": {
+        "file": "mercenaryCamp.glb",
+        "path": "tripo/01a297cb-c286-77b7-b9a3-1a87e5464feb/mercenaryCamp.glb",
+        "bytes": 39557336,
+        "triangles": 4737524
+      },
+      "seconds": 415.348,
+      "settings": "B8",
+      "game": "buildings/mercenaryCamp.glb",
+      "dir": "art/buildings/mercenaryCamp",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 55794,
+      "bytes": 18981580,
+      "gameBytes": 2806364,
+      "lodBytes": 55027,
+      "attachment": false
     }
   ],
   "thornwoodLab": {

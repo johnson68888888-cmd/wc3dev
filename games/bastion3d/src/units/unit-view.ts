@@ -8,13 +8,11 @@ import { wyrmRender } from '../boss/wyrm-view.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { garrisonRender } from '../buildings/garrison-view.ts';
 import { rallyFlags } from '../buildings/rally-view.ts';
-import { drawHire } from '../caldera/field-view.ts';
-import { drawGiant } from '../caldera/view.ts';
-import { isGiant } from '../data/caldera.ts';
+import { drawHire, drawPact } from '../caldera/field-view.ts';
 import { isHire } from '../data/frontier.ts';
 import type { CrowdKey } from '../data/hero-glb.ts';
 import { GLB_HEROES } from '../data/hero-glb.ts';
-import { lordOf } from '../data/lords.ts';
+import { isGiant, lordOf } from '../data/lords.ts';
 import { POSE_BLEND, SOL_FLINCH } from '../data/pose.ts';
 import { MINISTRY } from '../data/priest.ts';
 import { SUMMON_FX } from '../data/summon-fx.ts';
@@ -295,5 +293,5 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
 function deployed(s: Soldier, a: number, lag: number, frozen: boolean): void {
   const x = lerp(s.px, s.x, a);
   const z = lerp(s.pz, s.z, a);
-  if (drawGiant(s, x, groundY(x, z), z, a, lag, frozen) && sel.units.has(s)) ring(x, z, s.def.sc * 0.4, ringKind(s));
+  if (drawPact(s, x, groundY(x, z), z, a, lag, frozen) && sel.units.has(s)) ring(x, z, s.def.sc * 0.4, ringKind(s));
 }

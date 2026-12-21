@@ -3,8 +3,7 @@
 import { V3 } from '@wc3dev/procgeo';
 import { lootShown } from '../app/prefs.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
-import { isGiant } from '../data/caldera.ts';
-import { lordOf } from '../data/lords.ts';
+import { isGiant, lordOf } from '../data/lords.ts';
 import { LOOT_VIEW } from '../data/view.ts';
 import { ZT } from '../data/zombies.ts';
 import { refresh } from '../hud/state.ts';

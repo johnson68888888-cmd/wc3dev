@@ -29,6 +29,7 @@ export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = {
     s: 0.44 * CITY_SCALE,
     lit: true,
   })),
+  mercenaryCamp: [-1, 1].map((s) => ({ x: s * 0.54, y: 0.42, z: 2, s: 0.23, lit: true })),
   barracks: [-1, 1].map((s) => ({ x: s * 0.63, y: 0.7, z: 1.61, s: 0.28, lit: true })),
   brazier: [{ x: 0, y: 0.92, z: 0, s: 0.61, lit: true }],
 };
@@ -37,7 +38,7 @@ export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = {
 const BASE_KEYS = [
   ...['hive', 'nest', 'totem', 'pit', 'spike', 'pool', 'cc', 'house', 'saw', 'saw2', 'saw3', 'dock', 'dock2', 'dock3'],
   ...['gate', 'frost', 'frost2', 'tower', 'tower2', 'tower3', 'lookout', 'ballista2', 'ballista', 'catapult'],
-  ...['ballistaTop', 'barracks', 'altar', 'well', 'oil', 'brazier', 'shop'],
+  ...['ballistaTop', 'mercenaryCamp', 'lordAltar', 'barracks', 'altar', 'well', 'oil', 'brazier', 'shop'],
 ];
 const MODEL_CACHE = new Map(studyModels);
 /** Every model key: building keys, level models and the ballista turret. */

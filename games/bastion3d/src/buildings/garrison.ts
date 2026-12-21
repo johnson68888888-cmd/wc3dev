@@ -2,8 +2,8 @@
 // inside adds range / damage / armor to the building (building-step.ts, buildings.ts bDamage) and shoots its own
 // weapon from it. They come out on unload, when the building falls or when it catches fire. Zero allocation per step.
 import { rearm } from '@wc3dev/core';
-import { isGiant } from '../data/caldera.ts';
 import { garrisonPerch, perchScale } from '../data/garrison-slots.ts';
+import { isGiant } from '../data/lords.ts';
 import { SHOTS } from '../data/shots.ts';
 import { MORTAR } from '../data/siege.ts';
 import { GARRISON, SOLDIER, UDEF, type UnitKey } from '../data/units.ts';

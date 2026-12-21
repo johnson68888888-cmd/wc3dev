@@ -143,6 +143,7 @@ function campHash(h: Hasher): void {
   furnaceHash(h, G.furnace);
   stagHash(h, G.stag);
   const sc = G.scn;
+  if (sc.mercenaries) h.str('mercenaries');
   for (let k = 0; k < sc.own.length; k++) {
     // Like terrain, untouched seeded sites need no hash contribution on fixed waves.
     if (sc.rim.length && !sc.own[k] && !sc.prog[k] && !sc.cd[k]) continue;

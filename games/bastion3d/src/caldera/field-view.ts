@@ -5,6 +5,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import * as T from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
+import { PREFS } from '../app/prefs.ts';
 import { FURNACE } from '../data/caldera.ts';
 import type { CanyonModel } from '../data/canyon-lab.ts';
 import {
@@ -18,6 +19,7 @@ import {
   type Wildlife,
   woodlandModel,
 } from '../data/frontier.ts';
+import { STAG } from '../data/lords.ts';
 import { MINISTRY } from '../data/priest.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
@@ -40,7 +42,7 @@ import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { coarseTwins } from './canyon-lod.ts';
 import { finishCanyon, pulseCanyon } from './canyon-surface.ts';
 import { canyonUrl } from './files.ts';
-import { FieldRig } from './view.ts';
+import { drawGiant, FieldRig } from './view.ts';
 
 type Role = Hire | Wildlife;
 interface Pool {
@@ -120,7 +122,10 @@ export function loadField(): Promise<void> | null {
     const type = frontierSite(site);
     if (type) requireSite(needed, type);
   }
-  for (const camp of LAYER.doc.camps) if (camp.wild) needed.add(camp.wild);
+  for (const camp of LAYER.doc.camps) {
+    if (camp.wild) needed.add(camp.wild);
+    if (camp.id === STAG) needed.add('tomb-oak');
+  }
   if (caravan) needed.delete('caravan-yak');
   for (const key of pools.keys()) needed.delete(key);
   for (const key of scenery.keys()) needed.delete(key);
@@ -188,7 +193,7 @@ export function drawWild(kind: Wildlife, i: number, a: number, far: boolean): vo
 }
 
 export function drawHire(
-  key: Hire,
+  key: Hire | 'tomb-oak',
   s: Soldier,
   x: number,
   y: number,
@@ -211,4 +216,26 @@ export function drawHire(
   const mode = heal ? ANIM.attack : s.mode;
   actor.pose(mode, step, phase, lag, null, frozen);
   lights.get(actor)?.update(G.time - lag, mode === ANIM.attack ? phase : -1);
+}
+
+/** The stag draws with the field effects. The tree guard borrows a second rig from the wildlife pool. */
+export function drawPact(
+  s: Soldier,
+  x: number,
+  y: number,
+  z: number,
+  a: number,
+  lag: number,
+  frozen: boolean,
+): boolean {
+  if (s.def.key === STAG) return s.alive && inView(x, z, 14);
+  if (s.def.key === 'tomb-oak') {
+    if (!s.alive || !inView(x, z, 8)) return false;
+    drawHire('tomb-oak', s, x, y, z, a, lag, frozen);
+    blobPush(x, y, z, 1.2);
+    if (PREFS.hpBars === 'always' || (PREFS.hpBars !== 'hero' && s.hp < s.def.hp))
+      hpPush(x, y + s.def.sc + 0.25, z, 2.5, s.hp / s.def.hp);
+    return true;
+  }
+  return drawGiant(s, x, y, z, a, lag, frozen);
 }

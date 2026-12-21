@@ -13,9 +13,11 @@ import { materialAt } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { WITCH } from '../data/siege.ts';
+import { STAG_CAST, STAG_CASTS } from '../data/thornwood-skills.ts';
 import { SPITTER, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
+import { sunderLeft } from '../thornwood/marks.ts';
 import { waveArmor, waveDmg } from './wave-growth.ts';
 import { Z } from './zombies.ts';
 
@@ -30,8 +32,11 @@ export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): vo
 }
 
 /** Zombie i's armor: its type's plus its wave growth (wave-growth.ts). */
-export const zArmor = (i: number): number =>
-  lordOf(Z.rank[i])?.armor ?? ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
+export function zArmor(i: number): number {
+  const armor = lordOf(Z.rank[i])?.armor ?? ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
+  if (sunderLeft(i)) return Math.max(0, armor - STAG_CASTS[STAG_CAST.rush].sunder);
+  return armor;
+}
 
 function giantPower(dmg: number, bld: boolean): number {
   const t = ZT[ZTYPE.fat];

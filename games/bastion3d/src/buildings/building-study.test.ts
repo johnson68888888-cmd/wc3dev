@@ -26,6 +26,8 @@ const triangles = {
   house: 14500,
   saw: 26500,
   dock: 53000,
+  mercenaryCamp: 56000,
+  lordAltar: 88000,
   barracks: 24000,
   shop: 25000,
   well: 12500,

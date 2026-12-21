@@ -3,6 +3,7 @@
 import forgeHd from '../../assets/icons/2x/forge.webp';
 import frontierHd from '../../assets/icons/2x/frontier.webp';
 import heirloomsHd from '../../assets/icons/2x/heirlooms.webp';
+import hiringHd from '../../assets/icons/2x/hiring.webp';
 import iconsCombatHd from '../../assets/icons/2x/icons-combat.webp';
 import iconsLichHd from '../../assets/icons/2x/icons-lich.webp';
 import iconsSkillsExtraHd from '../../assets/icons/2x/icons-skills-extra.webp';
@@ -28,6 +29,7 @@ import woodlandHd from '../../assets/icons/2x/woodland.webp';
 import forge from '../../assets/icons/forge.webp';
 import frontier from '../../assets/icons/frontier.webp';
 import heirlooms from '../../assets/icons/heirlooms.webp';
+import hiring from '../../assets/icons/hiring.webp';
 import iconsCombat from '../../assets/icons/icons-combat.webp';
 import iconsLich from '../../assets/icons/icons-lich.webp';
 import iconsSkillsExtra from '../../assets/icons/icons-skills-extra.webp';
@@ -198,6 +200,7 @@ const ART: Readonly<Record<string, ArtTile>> = {
     1,
     'hammer-guard dwarf-gunner dwarf-mortar wolf bear ogre stone-warden'.split(' '),
   ),
+  ...grid([hiring, hiringHd], 2, 1, ['mercenaryCamp', 'lordAltar']),
   ...grid([pact, pactHd], 2, 1, ['caldera', 'colossus']),
   ...grid([woodland, woodlandHd], 7, 1, [
     'woodland-pikeman',

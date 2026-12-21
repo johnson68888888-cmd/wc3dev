@@ -30,9 +30,11 @@ import { type Channels, channels, type Traits, trait } from './building-channels
 import {
   bannerPosition,
   buildingLamps,
+  campStandard,
   crownIce,
   floatingIce,
   harbourMotion,
+  shrineMotion,
   standardMotion,
 } from './building-lights.ts';
 import { basins, buildingWater } from './building-water.ts';
@@ -281,7 +283,11 @@ function surfaceGraph(first: Mat, wet: boolean): Mat {
   const cloth = city.or(id.equal(designs.indexOf('barracks'))).and(active.equal(1));
   const pier = id.equal(designs.indexOf('dock')).and(active.equal(1));
   const drift = cloth.select(standardMotion(city), pier.select(harbourMotion(), flags));
-  mat.positionNode = cold.select(floatingIce(rank), drift);
+  const shrine = id.equal(designs.indexOf('lordAltar')).select(shrineMotion(), drift);
+  mat.positionNode = cold.select(
+    floatingIce(rank),
+    id.equal(designs.indexOf('mercenaryCamp')).select(campStandard(), shrine),
+  );
   if (wet) buildingWater(mat, first, trait('basin'), c.pigment, c.base.rgb, surface, radiance);
   return mat;
 }

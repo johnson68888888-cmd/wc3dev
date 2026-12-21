@@ -1,7 +1,8 @@
 // A fallen soldier's body: it rises as a walker after SOLDIER.riseT; the hero's body just vanishes (the altar revives
 // it).
-import { isGiant } from '../data/caldera.ts';
+
 import { HERO } from '../data/hero.ts';
+import { isGiant } from '../data/lords.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';

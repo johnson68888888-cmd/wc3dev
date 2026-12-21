@@ -6,6 +6,7 @@ import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
 import { THROWER } from './firebearer.ts';
 import { CONTRACTS, HIRE_WINDUP } from './hires.ts';
+import { FOREST_GIANTS, STAG } from './lords.ts';
 import { PRIEST } from './priest.ts';
 import { CREW, SHIELD_GUARD } from './siege.ts';
 import { VITALS, type Vitals } from './vitals.ts';
@@ -216,6 +217,7 @@ const TABLE = {
   caldera: MOUNTAIN_LORD,
   colossus: MAGMA_ELITE,
   ...CONTRACTS,
+  ...FOREST_GIANTS,
 } as const satisfies Record<string, Omit<UnitDef, 'key' | keyof Vitals>>;
 export type UnitKey = keyof typeof TABLE;
 const V: Record<UnitKey, Vitals> = VITALS;
@@ -225,6 +227,8 @@ export const WINDUP: Partial<Record<UnitKey, number>> = {
   blademaster: 0.398,
   lichking: 0.4667,
   ...GIANT_WINDUP,
+  [STAG]: GIANT_WINDUP.caldera,
+  'tomb-oak': GIANT_WINDUP.colossus,
   ...HIRE_WINDUP,
 };
 export const UDEF: Readonly<Record<UnitKey, UnitDef>> = KEYED;

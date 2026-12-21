@@ -21,10 +21,10 @@ import { campClearedMsg, hordeChargeMsg, rotSpreadMsg } from './present-logic.ts
 const bonuses: Record<FrontierSite, string> = {
   'iron-mine': t`每 30 秒获得 2 份精铁`,
   'gem-mine': t`每 60 秒获得 1 枚宝石碎片`,
-  'mercenary-hall': t`兵营可招募铁锤卫士、火枪手和迫击炮手`,
+  'mercenary-hall': t`解锁雇佣兵营，可招募铁锤卫士、火枪手和迫击炮手`,
   'lost-fort': t`自动射击附近的敌人`,
   'resin-works': t`每 5 秒获得 7 木材`,
-  'warden-lodge': t`兵营可招募林地枪卫、捕网猎手和护林祭司`,
+  'warden-lodge': t`解锁雇佣兵营，可招募林地枪卫、捕网猎手和护林祭司`,
   'forest-depot': t`每 5 秒获得 9 金币`,
   gate: t`占领两座后，右键点门传送部队`,
 };
@@ -35,7 +35,8 @@ const ROT_WARN_R = 40;
 /** What a cleared camp paid; a field boss is named. */
 function clearedMsg(gold: number, k: number): string {
   const rank = campLord(k);
-  if (rank === LORD_RANK.caldera) return t`焚山之主已倒下！+${gold} 金币，兵营解锁熔岩巨像和焚山之主`;
+  if (rank === LORD_RANK.caldera) return t`焚山之主已倒下！+${gold} 金币，解锁首领祭坛，可招募熔岩巨像和焚山之主`;
+  if (rank === LORD_RANK.stag) return t`荆冠鹿王已倒下！+${gold} 金币，解锁首领祭坛，可招募古树卫士和荆冠鹿王`;
   if (rank) return t`${lordOf(rank)?.name}已倒下！+${gold} 金币`;
   const c = G.camps[k];
   return campClearedMsg(campTitle(c), gold, c?.refilledAt ? 0 : CAMPS.tiers[c?.tier ?? 0].xp);

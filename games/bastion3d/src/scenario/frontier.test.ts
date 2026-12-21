@@ -1,7 +1,9 @@
 // Full-size fronts and custom maps share the same landmarks, encounters and playable contracts.
 import { expect, test } from 'vitest';
 import { placeBuilding } from '../buildings/buildings.ts';
+import { reqMissing } from '../buildings/tech.ts';
 import { keyedTrains, trainingList, trainStep } from '../buildings/train.ts';
+import { BDEF } from '../data/buildings.ts';
 import { JEWELS } from '../data/forge.ts';
 import { DWARVES, HIRES, OUTPOSTS, WARDENS, WILDLIFE } from '../data/frontier.ts';
 import { FRONTS } from '../data/fronts.ts';
@@ -115,7 +117,11 @@ test('held mines pay materials and each lodge independently unlocks its own thre
   expect(JEWELS.reduce((n, row) => n + G.mats[row[0]], 0)).toBe(1);
   wallet(HUMAN).gold = wallet(HUMAN).wood = 5000;
   G.popCap[HUMAN] = 99;
-  const b = placeBuilding('barracks', ...freeNearFp('barracks', CAMP.x + 6, CAMP.z), true);
+  expect(reqMissing(HUMAN, BDEF.mercenaryCamp)).toBe('');
+  const regular = placeBuilding('barracks', ...freeNearFp('barracks', CAMP.x - 6, CAMP.z), true);
+  expect(trainingList(regular)).toEqual(BDEF.barracks.trains);
+  expect(command({ t: 'train', id: regular.id, unit: HIRES[0] })).toBe('cantTrain');
+  const b = placeBuilding('mercenaryCamp', ...freeNearFp('mercenaryCamp', CAMP.x + 6, CAMP.z), true);
   expect(trainingList(b)).toEqual(expect.arrayContaining([...HIRES]));
   for (const unit of HIRES) {
     expect(command({ t: 'train', id: b.id, unit })).toBe('');
@@ -133,8 +139,14 @@ test('held mines pay materials and each lodge independently unlocks its own thre
   const lodge = sites.findIndex((s) => s.appearance === 'warden-lodge');
   const guard = guards.get(lodge);
   if (!guard) throw Error('Missing lodge guard');
+  expect(command({ t: 'train', id: b.id, unit: WARDENS[0] })).toBe('');
   guard.x += 12;
   raidSite(lodge);
+  expect(trainingList(b)).toEqual([]);
+  expect(reqMissing(HUMAN, BDEF.mercenaryCamp)).toBe('');
+  expect(b.queue).toEqual([WARDENS[0]]);
+  trainStep(25);
+  expect(b.queue).toEqual([]);
   for (const unit of HIRES) expect(command({ t: 'train', id: b.id, unit })).not.toBe('');
 });
 test('the trader and workshop only pay while occupied and the yak blocks its own patch', () => {

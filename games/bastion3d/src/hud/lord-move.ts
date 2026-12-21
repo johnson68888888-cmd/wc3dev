@@ -17,6 +17,7 @@ export function lordMove(rank: number): StatRow {
         t`${THORN_TIDE.name} · 身前一条荆棘由近到远破土，刺中的部队眩晕`,
         t`${THORN_BLOOM.name} · 身边一圈荆棘向外炸开，击退部队`,
         t`${HORN_RUSH.name} · 朝人多的地方直线冲撞，撞开部队并破甲`,
+        t`击败后可在首领祭坛招募`,
       ],
     };
   }
@@ -28,7 +29,7 @@ export function lordMove(rank: number): StatRow {
       t`裂地重击 · 沿直线震裂地面`,
       t`陨火齐落 · 三处依次坠落`,
       t`熔核爆发 · 火墙向外扩散`,
-      t`击败后可在兵营招募`,
+      t`击败后可在首领祭坛招募`,
     ],
   };
 }

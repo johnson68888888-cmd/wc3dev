@@ -1,7 +1,7 @@
 // What a field boss's skills leave on a soldier: dazed (stands still), sundered (less armour) and being thrown. Also
 // the one place health is given back, since the crowned stag's aura halves healing.
 
-import { isGiant } from '../data/caldera.ts';
+import { isGiant } from '../data/lords.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';

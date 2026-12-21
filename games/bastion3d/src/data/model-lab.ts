@@ -87,6 +87,8 @@ export const EXHIBITS: readonly Exhibit[] = [
   { name: '满员箭塔', building: 'tower', level: 3, x: -22, z: 15, frame: [12.7, 3.67, 0, 0.62] },
   { name: '岸防重炮', building: 'dock', level: 3, x: 55.5, z: -0.5, frame: [7.6, 1.05, 0.34, 0.52] },
   { name: '伐木场', building: 'saw', x: 28.5, z: -7.5, frame: [6.2, 1.07, 0.14, 0.33] },
+  { name: '雇佣兵营', building: 'mercenaryCamp', x: 37.5, z: 1.5, frame: [10.8, 2, 0.16, 0.38] },
+  { name: '首领祭坛', building: 'lordAltar', x: 46.5, z: 1.5, frame: [15.2, 3, 0.16, 0.36] },
   { name: '兵营出训', building: 'barracks', x: 28, z: 1, frame: [8.5, 1.29, 0.16, 0.28] },
   { name: '城墙破损', building: 'swall', x: 28.5, z: 8.5, frame: [5.1, 0.49, 0.22, 0.38] },
   { name: '渔港泊位', building: 'dock', x: 55.5, z: 5.5, frame: [11, 1.06, 0.24, 0.47] },

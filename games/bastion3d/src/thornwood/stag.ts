@@ -3,15 +3,17 @@
 import { FURNACE } from '../data/caldera.ts';
 import { SPELL_ATK } from '../data/damage.ts';
 import { CROWN_STAG, LORD_RANK } from '../data/lords.ts';
-import { HORN_RUSH, STAG_AI, STAG_CAST, STAG_CASTS, THORN_BLOOM, THORN_TIDE } from '../data/thornwood-skills.ts';
+import { HORN_RUSH, STAG_AI, STAG_CAST, STAG_CASTS, THORN_TIDE } from '../data/thornwood-skills.ts';
 import { E, EV } from '../sim/events.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { inStasis, stasis } from '../sim/stasis.ts';
 import { dazeSoldier, shoveSoldier, sunderSoldier } from '../units/ailments.ts';
 import { SQ, solGather, solHits } from '../units/soldier-grid.ts';
 import { armorCut, SOL, type Soldier, soldierArmor, uDamage } from '../units/units.ts';
 import { losFree } from '../world/flow.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
+import { reachedAt, stagChoice, strikeHorde } from './pact.ts';
 import type { StagState } from './stag-state.ts';
 
 const REACH = THORN_TIDE.far;
@@ -25,23 +27,6 @@ export const strikeAfter = (k: number): number =>
   k === STAG_CAST.rush ? HORN_RUSH.warn : CROWN_STAG.rate * FURNACE.contact;
 export const castLength = (k: number): number =>
   k === STAG_CAST.rush ? HORN_RUSH.warn + HORN_RUSH.dash + RUSH_END : CROWN_STAG.rate;
-
-/** Seconds after the strike at which skill k reaches a point `x` to his left and `z` ahead of where he cast it;
- *  infinite outside its area. */
-export function reachedAt(k: number, x: number, z: number, run: number): number {
-  if (k === STAG_CAST.bloom) {
-    const d = Math.hypot(x, z);
-    return d <= THORN_BLOOM.radius ? (THORN_BLOOM.wave * d) / THORN_BLOOM.radius : Number.POSITIVE_INFINITY;
-  }
-  if (k === STAG_CAST.tide) {
-    const u = (z - THORN_TIDE.near) / (THORN_TIDE.far - THORN_TIDE.near);
-    return Math.abs(x) <= THORN_TIDE.half && u >= 0 && u <= 1 ? THORN_TIDE.wave * u : Number.POSITIVE_INFINITY;
-  }
-  const u = (z - HORN_RUSH.chest) / run;
-  return Math.abs(x) <= HORN_RUSH.half && u >= -HORN_RUSH.chest / run && u <= 1
-    ? HORN_RUSH.dash * Math.max(0, u)
-    : Number.POSITIVE_INFINITY;
-}
 
 const weight = (s: Soldier): number => (s.def.hero ? STAG_AI.hero : Math.max(1, s.def.pop));
 /** Enemy population cast k would reach from (x, z) facing `yaw`. */
@@ -130,6 +115,16 @@ function choose(c: StagState, tx: number, tz: number): boolean {
 export function stagCast(tx: number, tz: number): boolean {
   const c = G.stag;
   if (!c?.alive || c.cast >= 0 || c.rest > 0 || G.step % STAG_AI.think) return false;
+  if (c.ally !== -1) {
+    const yaw = Math.atan2(tx - c.x, tz - c.z);
+    if (!losFree(c.x, c.z, tx, tz, c.f, 0)) return false;
+    const run = c.wait[STAG_CAST.rush] ? 0 : clearRun(c, yaw);
+    const k = stagChoice(c, yaw, run);
+    if (k < 0) return false;
+    if (k === STAG_CAST.rush) c.broken.length = 0;
+    begin(c, k, yaw, k === STAG_CAST.rush ? run : 0);
+    return true;
+  }
   return choose(c, tx, tz);
 }
 
@@ -178,28 +173,43 @@ function breakOff(c: StagState): void {
   finish(c);
 }
 
+function casterAlive(c: StagState, i: number): boolean {
+  if (c.ally === -1) return i >= 0 && Z.state[i] !== ZSTATE.dying;
+  const s = SOL[c.slot];
+  return !!s?.alive && s.id === c.ally;
+}
+
 export function stagStep(c: StagState, dt: number): void {
-  const i = zRowOf(c.wild, -1);
-  c.alive = i >= 0 && Z.state[i] !== ZSTATE.dying;
+  const i = c.ally === -1 ? zRowOf(c.wild, -1) : -1;
+  const s = SOL[c.slot];
+  c.alive = casterAlive(c, i);
   if (!c.alive) {
     if (c.cast >= 0) breakOff(c);
     return;
   }
-  c.x = Z.x[i];
-  c.z = Z.z[i];
+  if (i < 0 && inStasis(stasis(), s)) return;
+  c.x = i < 0 ? s.x : Z.x[i];
+  c.z = i < 0 ? s.z : Z.z[i];
   c.rest = Math.max(0, c.rest - dt);
   for (let k = 0; k < c.wait.length; k++) c.wait[k] = Math.max(0, c.wait[k] - dt);
   if (c.cast < 0) return;
-  if (Z.stun[i] > 0) {
+  if (i >= 0 && Z.stun[i] > 0) {
     breakOff(c);
     return;
   }
+  progressCast(c, dt, i < 0);
+}
+
+function progressCast(c: StagState, dt: number, allied: boolean): void {
   const strike = strikeAfter(c.cast);
   // A hair before zero, so what stands at the very start of the area is struck too.
   const from = c.age <= strike ? -1e-6 : c.age - strike;
   c.age += dt;
   if (from < 0 && c.age > strike) EV.emit(E.stagStrike, c.x, 0, c.z, 0, c.cast);
-  if (c.age > strike) resolve(c, c.cast, from, c.age - strike);
+  if (c.age > strike) {
+    if (allied) strikeHorde(c, c.cast, from, c.age - strike);
+    else resolve(c, c.cast, from, c.age - strike);
+  }
   if (c.age >= castLength(c.cast)) finish(c);
 }
 
@@ -208,9 +218,15 @@ export function stagHeld(i: number): boolean {
   const c = G.stag;
   if (!c || c.cast < 0 || Z.rank[i] !== LORD_RANK.stag) return false;
   if (c.cast !== STAG_CAST.rush) return true;
+  advanceRush(c);
+  Z.x[i] = c.x;
+  Z.z[i] = c.z;
+  return true;
+}
+
+export function advanceRush(c: StagState): void {
   const m = c.marks[STAG_CAST.rush];
   const u = Math.min(1, Math.max(0, (c.age - HORN_RUSH.warn) / HORN_RUSH.dash));
-  Z.x[i] = m.x + Math.sin(m.yaw) * m.run * u;
-  Z.z[i] = m.z + Math.cos(m.yaw) * m.run * u;
-  return true;
+  c.x = m.x + Math.sin(m.yaw) * m.run * u;
+  c.z = m.z + Math.cos(m.yaw) * m.run * u;
 }

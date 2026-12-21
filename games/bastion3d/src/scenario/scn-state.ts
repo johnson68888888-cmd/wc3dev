@@ -10,6 +10,8 @@ export interface Scn {
   rim: { cell: number; kind: SiteKind }[];
   /** per landmark: 1 held by us (a cache: opened) */
   own: number[];
+  /** A recruiting post was held at least once this match. */
+  mercenaries: boolean;
   /** per landmark: capture progress 0..1 */
   prog: number[];
   /** per landmark: tower shot / trap cooldown, s */
@@ -31,6 +33,7 @@ export interface Scn {
 export const freshScn = (): Scn => ({
   rim: [],
   own: [],
+  mercenaries: false,
   prog: [],
   cd: [],
   fired: [],

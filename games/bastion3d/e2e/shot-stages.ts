@@ -11,7 +11,13 @@ const ROW = 8;
 const STEP = 4.5;
 /** `[key, level]` laid out in rows behind the keep; the keep itself stands at the origin. */
 function rows(list: [string, number][]): string {
-  const at = list.map(([key, lv], i) => [key, lv, ((i % ROW) - (ROW - 1) / 2) * STEP, 8 + Math.floor(i / ROW) * STEP]);
+  // The two recruitment buildings are wider than the grid. Give them the open space beside the keep.
+  let i = 0;
+  const at = list.map(([key, lv]) => {
+    if (key === 'lordAltar' || key === 'mercenaryCamp') return [key, lv, key === 'lordAltar' ? 9 : -9, 0];
+    const slot = i++;
+    return [key, lv, ((slot % ROW) - (ROW - 1) / 2) * STEP, 8 + Math.floor(slot / ROW) * STEP];
+  });
   return JSON.stringify(at);
 }
 const keys = Object.keys(BDEF).filter((k) => k !== 'cc') as (keyof typeof BDEF)[];

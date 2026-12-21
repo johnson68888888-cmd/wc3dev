@@ -16,7 +16,8 @@ import { fDist } from '../world/flow.ts';
 import { CELL, cellIdx, gBlock } from '../world/grid.ts';
 import { zDamage } from '../zombies/zombie-damage.ts';
 import { Z, zIndex, zRowOf, zWake } from '../zombies/zombies.ts';
-import { reachedAt, stagCast, stagHeld, stagStep, strikeAfter } from './stag.ts';
+import { reachedAt } from './pact.ts';
+import { stagCast, stagHeld, stagStep, strikeAfter } from './stag.ts';
 
 const dt = 1 / SIM_HZ;
 const SIZES: readonly MapSize[] = ['small', 'medium', 'large'];

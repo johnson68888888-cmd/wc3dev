@@ -105,8 +105,6 @@ export const MAGMA_ELITE = {
   bt: 14,
   sc: 4.22,
 } as const;
-export const PACT = ['colossus', CALDERA] as const;
-export const isGiant = (key: string): key is (typeof PACT)[number] => key === CALDERA || key === 'colossus';
 export const VOLLEY: readonly Spell[] = ['Fissure', 'Barrage', 'Eruption'];
 export const CAST_TIME = { Fissure: 3.49, Barrage: 4.6, Eruption: 3.84 };
 export const FURNACE = { stride: 0.58, eliteStride: 0.764, recover: 3.2, contact: 0.56, arena: 13, reach: 10.8 };

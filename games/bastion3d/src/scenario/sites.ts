@@ -1,5 +1,6 @@
 // Landmarks of a map (data/map-layer.ts MAP_SITE): capture and loss, mine / lumber income, tower bolts,
 // shrine and sanctum healing, trap rockfalls, treasure caches. No three / DOM.
+import { frontierSite, RECRUITS } from '../data/frontier.ts';
 import { MAP_SITE, type SiteKind, ZONE } from '../data/map-layer.ts';
 import { grantJewel } from '../gear/jewels.ts';
 import { lootRoll } from '../gear/loot.ts';
@@ -43,6 +44,9 @@ const kindOf = (k: number): SiteKind => (LAYER.doc as NonNullable<typeof LAYER.d
 /** Landmark k changes hands (G.scn.own); mines and lumber camps refresh the income. */
 function setOwn(k: number, own: number): void {
   G.scn.own[k] = own;
+  const site = LAYER.doc?.sites[k];
+  const type = site && frontierSite(site);
+  if (own && type && RECRUITS[type]) G.scn.mercenaries = true;
   G.scn.prog[k] = own;
   const p = LAYER.sites[k];
   EV.emit(own ? E.siteTaken : E.siteLost, p.x, 0, p.z, 0, k);

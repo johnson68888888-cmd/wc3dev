@@ -5,9 +5,9 @@ import { t } from '../i18n/t.ts';
 import { CITY_SCALE, CITY_WIDTH } from './building-study.ts';
 import { type BuildingDef, buildingDef, type Cost, type WeaponStats } from './def-shape.ts';
 import { DEFENSE_TABLE } from './defense-buildings.ts';
-import { HERO_KINDS, HEROES } from './hero.ts';
 import { HORDE_TABLE } from './horde-buildings.ts';
 import { OIL } from './oil.ts';
+import { RECRUITMENT } from './recruitment.ts';
 
 export type { BuildingDef, Cost, WeaponStats };
 
@@ -210,21 +210,7 @@ const TABLE = {
     h: 3.62,
     trains: ['ranger', 'sniper', 'guardsman', 'firebearer', 'priest', 'mortar'],
   },
-  altar: {
-    name: t`英雄祭坛`,
-    flammable: 0.3,
-    sight: 12,
-    w: 3,
-    hp: 700,
-    gold: 100,
-    wood: 40,
-    bt: 6,
-    terr: 11,
-    h: 2.85,
-    trains: HERO_KINDS.map((k) => HEROES[k].unit),
-    light: true,
-    note: t`召唤唯一的英雄，阵亡后可在此复活（保留等级和物品）。`,
-  },
+  ...RECRUITMENT,
   shop: {
     name: t`商店`,
     flammable: 0.6,
@@ -283,4 +269,6 @@ export const BUILD_ORDER = [
   'dock',
   'frost',
   'gate',
+  'mercenaryCamp',
+  'lordAltar',
 ] as const satisfies readonly BuildingKey[];

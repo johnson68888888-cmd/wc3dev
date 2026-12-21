@@ -8,8 +8,8 @@ import { researchAt } from '../buildings/research-state.ts';
 import { heroRevives, heroTaken, keyedTrains, offeredTrains, pactLimit, trainCost } from '../buildings/train.ts';
 import { upgradeInfo } from '../buildings/upgrade.ts';
 import { BDEF, type Cost } from '../data/buildings.ts';
-import { isGiant } from '../data/caldera.ts';
 import { SHOP_ORDER } from '../data/items.ts';
+import { isGiant } from '../data/lords.ts';
 import { isHealer } from '../data/priest.ts';
 import { UDEF } from '../data/units.ts';
 import { shopDef } from '../gear/pools.ts';
@@ -121,7 +121,7 @@ function orderPage(): CardPage {
 function trainNeed(b: Building, n: number, k: keyof typeof UDEF): string {
   if (n === 1 && researchAt(b.id)) return reasonText('techBusy');
   const d = UDEF[k];
-  return pactLimit(k) || needLine(d) || (d.hero && heroTaken(d) ? reasonText('heroOne') : '');
+  return reasonText(pactLimit(k)) || needLine(d) || (d.hero && heroTaken(d) ? reasonText('heroOne') : '');
 }
 function trainCmds(b: Building, n: number): CardCmd[] {
   if (!b.def.trains || !b.done) return [];

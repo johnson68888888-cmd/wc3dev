@@ -76,7 +76,7 @@ export const cameraHelpLines = (): string[] => [
 ];
 
 const contractKeys = (keys: readonly (typeof HIRES)[number][]) =>
-  keys.map((k) => `${trainKey(BDEF.barracks.trains.length + HIRES.indexOf(k))} ${UDEF[k].name}`).join(' ');
+  keys.map((k) => `${trainKey(HIRES.indexOf(k))} ${UDEF[k].name}`).join(' ');
 /** Menu key help for commands: build, cancel, groups, repair … load. */
 export const commandHelpLines = (): string[] => [
   t`${buildHelp()} · 右键 / ${hotkey('cancel')} 取消`,
@@ -86,7 +86,8 @@ export const commandHelpLines = (): string[] => [
   t`${hotkey('selectArmy')} / ${keyLabel(BINDINGS, 'selectArmy', 1)} 全部士兵 · ${hotkey('selectIdle')} 下一个闲置士兵`,
   list(COMMANDS),
   t`兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
-  t`矮人雇佣兵营：${contractKeys(DWARVES)} · 守林人营地：${contractKeys(WARDENS)}`,
+  t`雇佣兵营 · 矮人：${contractKeys(DWARVES)} · 守林人营地：${contractKeys(WARDENS)}`,
+  t`首领祭坛：${BDEF.lordAltar.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
   t`英雄：${heroKindDef()
     .skills.map((k, i) => `${skillHotkey(i)} ${SKILL[k].name}`)
     .join(' ')}（Shift+ 或右键按钮：自动施放）· 按住 ${hotkey('learnMenu')} 加技能点 · 底排选天赋`,

@@ -22,7 +22,7 @@ test('cardSlots: at least 4 × 4, grows by rows so every command plus the last s
 });
 
 test('build tabs omit empty categories and favorites reject malformed saves', () => {
-  expect(BUILD_TABS).toEqual(['经济', '军事', '防御', '辅助', '常用']);
+  expect(BUILD_TABS).toEqual(['经济', '军事', '防御', '辅助', '奇迹', '常用']);
   expect(Object.values(BUILD_GROUPS).flat().sort()).toEqual([...BUILD_ORDER].sort());
   expect(BUILD_GROUPS.防御).toEqual(['wall', 'swall', 'tower', 'ballista', 'catapult', 'lookout', 'frost', 'gate']);
   expect(DEFAULT_FAVORITES).toEqual([...BUILD_ORDER.slice(0, 10), 'frost', 'gate']);
@@ -53,7 +53,7 @@ test('packCard: six barracks units use two rows, non-training start at slot 0', 
   expect(partial.map((c) => c?.act ?? null)).toEqual(['a', 'b', null, null, 'demolish']);
 });
 
-test('a fully unlocked barracks keeps both utility buttons in its fourth row', () => {
+test('a page with fourteen actions keeps both utility buttons in its fourth row', () => {
   const top = Array.from({ length: 14 }, () => cmd('train'));
   const buttons = packCard(top, [cmd('repair'), cmd('demolish')]);
   expect(buttons).toHaveLength(16);

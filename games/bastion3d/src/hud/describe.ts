@@ -6,7 +6,7 @@ import { statLine } from '../buildings/upgrade.ts';
 import { SLOT_NAME } from '../data/affixes.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { BuildingDef } from '../data/buildings.ts';
-import { CALDERA, FLAME_AURA, isGiant, SPELLS } from '../data/caldera.ts';
+import { CALDERA, FLAME_AURA, SPELLS } from '../data/caldera.ts';
 import {
   ARMOR_NAME,
   ARMOR_TYPES,
@@ -20,6 +20,7 @@ import { isHire, isMortar, WARDENS } from '../data/frontier.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
+import { isGiant, STAG } from '../data/lords.ts';
 import { MORTAR } from '../data/siege.ts';
 import { SKILL } from '../data/skills.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
@@ -40,7 +41,7 @@ export function buildingInfo(d: BuildingDef): string {
   if (d.key === 'saw')
     s += t`${R.sawReach} 米内每 ${R.treesPerWood} 棵树每 ${ECO_TICK} 秒 +1 木（最多 +${R.sawWood}）。`;
   if (d.key === 'house') s += t`被攻破时涌出 ${R.houseZombies} 只行尸。`;
-  if (d.trains && d.key !== 'altar')
+  if (d.trains && d.key === 'barracks')
     s += t`训练${d.trains.map((k, i) => t`${UDEF[k].name}（${trainKey(i)}）`).join(t`和`)}。`;
   return t`${s}护甲：${ARMOR_NAME[d.armorType ?? BUILDING_ARMOR]}${d.armor ? ` ${d.armor}` : ''}。`;
 }
@@ -49,6 +50,7 @@ export function buildingInfo(d: BuildingDef): string {
 export function buildingKind(d: BuildingDef): string {
   if (d.wall) return t`城墙`;
   if (d.range) return t`防御建筑`;
+  if (d.key === 'lordAltar') return t`奇迹建筑`;
   if (d.trains) return t`军事建筑`;
   if (d.ig || d.iw || d.pop || d.key === 'saw') return t`经济建筑`;
   return t`辅助建筑`;
@@ -96,7 +98,11 @@ function pactTip(d: UnitDef): string {
   const ability =
     d.key === CALDERA
       ? t`自动施放${Object.values(SPELLS).join(t`、`)}。火焰光环对 ${FLAME_AURA.radius} 米内敌军每秒造成 10 加最大生命 0.3% 的伤害，首领免疫。`
-      : t`重拳近战，擅长攻城。`;
+      : d.key === STAG
+        ? t`自动施放荆棘血潮、万棘绽放和血角冲撞。`
+        : d.key === 'tomb-oak'
+          ? t`古树重击，擅长在前线承受伤害。`
+          : t`重拳近战，擅长攻城。`;
   return t`${ability}${statLine(d)}。招募 ${d.bt} 秒，占 ${d.pop} 人口。限一名，不可驻军。`;
 }
 /** What sets a soldier apart, from its data: mercenary contract, attack and armour type, taunt, critical hits. */

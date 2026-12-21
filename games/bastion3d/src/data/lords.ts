@@ -1,4 +1,4 @@
-// The field bosses: one per map at most, each with its own stat row, camp id and rank. Combat, panels and picking
+// The field bosses: one per kind per map, each with its own stat row, camp id and rank. Combat, panels and picking
 // read the row through `lordOf`, so a new boss needs no check of its own in them.
 
 import { t } from '../i18n/t.ts';
@@ -52,3 +52,33 @@ const LORD_CAMPS: Partial<Record<string, { rank: number; arena: number }>> = {
   [STAG]: { rank: LORD_RANK.stag, arena: 13 },
 };
 export const lordCamp = (id?: string): { rank: number; arena: number } | undefined => LORD_CAMPS[id ?? ''];
+
+/** The order here fixes the training keys even when the other lord is still alive. */
+export const PACT = ['colossus', CALDERA] as const;
+export const GROVE_PACT = ['tomb-oak', STAG] as const;
+export const LORD_UNITS = [...PACT, ...GROVE_PACT] as const;
+export type LordUnit = (typeof LORD_UNITS)[number];
+export const isGiant = (key: string): key is LordUnit => LORD_UNITS.includes(key as LordUnit);
+
+export const FOREST_GIANTS = {
+  [STAG]: { ...CROWN_STAG, melee: true, tint: [1, 1, 1], gold: 800, wood: 0, sight: 18, pop: 8, bt: 24 },
+  'tomb-oak': {
+    name: t`古树卫士`,
+    melee: true,
+    tint: [1, 1, 1],
+    gold: 320,
+    wood: 0,
+    sight: 15,
+    pop: 4,
+    bt: 14,
+    hp: 2400,
+    armor: 5,
+    dmg: 52,
+    range: 2.55,
+    rate: 2.1,
+    spd: 2.1,
+    sc: 4.65,
+    atkType: 'normal',
+    armorType: 'heavy',
+  },
+} as const;
