@@ -1,6 +1,8 @@
 // Barracks healer and consecration parameters.
+import { t } from '../i18n/t.ts';
+
 export const PRIEST = {
-  name: '战地牧师',
+  name: t`战地牧师`,
   requires: ['altar'],
   atkType: 'magic',
   armorType: 'light',

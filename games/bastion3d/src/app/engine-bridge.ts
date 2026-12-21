@@ -5,6 +5,7 @@ import { LOAD } from '../data/load.ts';
 import type { MapSpec } from '../data/map.ts';
 import type { GameRules } from '../data/rules.ts';
 import type { GfxKey } from '../data/settings.ts';
+import { t } from '../i18n/t.ts';
 import { ALLOW_WEBGL, NO_DRAW, TEST } from './env.ts';
 
 export interface GalleryMod {
@@ -181,18 +182,18 @@ export async function launchStartGame(diff: number, map: MapSpec, rules: GameRul
   openLoad({
     mode: 'new',
     progress: 10,
-    stage: loaded ? '准备地图…' : '启动引擎…',
+    stage: loaded ? t`准备地图…` : t`启动引擎…`,
     map,
     diff,
     rules,
   });
   if (!fastMode()) await paintFrame();
   try {
-    if (!loaded) await loadTick(20, '载入渲染模块…');
+    if (!loaded) await loadTick(20, t`载入渲染模块…`);
     const api = await ensureEngine();
-    await loadTick(44, '生成地形与森林…');
+    await loadTick(44, t`生成地形与森林…`);
     await api.startGame(diff, map, rules);
-    await finishLoad('就绪');
+    await finishLoad(t`就绪`);
   } catch (err) {
     closeLoad();
     throw err;
@@ -205,17 +206,17 @@ async function runLoad(title: string, sub: string, loadFn: (api: EngineApi) => P
   openLoad({
     mode: 'load',
     progress: 12,
-    stage: loaded ? '读取存档…' : '启动引擎…',
+    stage: loaded ? t`读取存档…` : t`启动引擎…`,
     title,
     sub,
   });
   if (!fastMode()) await paintFrame();
   try {
-    if (!loaded) await loadTick(24, '载入渲染模块…');
+    if (!loaded) await loadTick(24, t`载入渲染模块…`);
     const api = await ensureEngine();
-    await loadTick(48, '还原地图与建筑…');
+    await loadTick(48, t`还原地图与建筑…`);
     await loadFn(api);
-    await finishLoad('就绪');
+    await finishLoad(t`就绪`);
   } catch (err) {
     closeLoad();
     throw err;
@@ -224,16 +225,16 @@ async function runLoad(title: string, sub: string, loadFn: (api: EngineApi) => P
 
 /** Loads the newest save slot from the launcher (booting the 3D engine first if needed). */
 export function launchLoadNewest(meta?: LoadBrief): Promise<void> {
-  const title = meta ? `继续战役 · 第 ${meta.wave} 波` : '载入战局存档';
-  const sub = meta ? `${meta.map} · ${meta.difficulty}难度` : '';
+  const title = meta ? t`继续战役 · 第 ${meta.wave} 波` : t`载入战局存档`;
+  const sub = meta ? t`${meta.map} · ${meta.difficulty}难度` : '';
   return runLoad(title, sub, (api) => api.loadNewest());
 }
 
 /** Loads a specific save slot from the launcher (booting the 3D engine first if needed). */
 export function launchLoadSlot(n: number, meta?: LoadBrief): Promise<void> {
-  const name = n ? `存档位 ${n}` : '快速存档';
-  const title = meta ? `${name} · 第 ${meta.wave} 波` : `载入${name}`;
-  const sub = meta ? `${meta.map} · ${meta.difficulty}难度` : '';
+  const name = n ? t`存档位 ${n}` : t`快速存档`;
+  const title = meta ? t`${name} · 第 ${meta.wave} 波` : t`载入${name}`;
+  const sub = meta ? t`${meta.map} · ${meta.difficulty}难度` : '';
   return runLoad(title, sub, (api) => api.loadSlot(n));
 }
 
@@ -242,20 +243,20 @@ export async function launchPlayReplay(text: string): Promise<string> {
   openLoad({
     mode: 'replay',
     progress: 12,
-    stage: loaded ? '解析回放…' : '启动引擎…',
-    title: '载入战场回放',
+    stage: loaded ? t`解析回放…` : t`启动引擎…`,
+    title: t`载入战场回放`,
   });
   if (!fastMode()) await paintFrame();
   try {
-    if (!loaded) await loadTick(24, '载入渲染模块…');
+    if (!loaded) await loadTick(24, t`载入渲染模块…`);
     const api = await ensureEngine();
-    await loadTick(48, '重建回放地图…');
+    await loadTick(48, t`重建回放地图…`);
     const err = await api.playReplay(text);
     if (err) {
       closeLoad();
       return err;
     }
-    await finishLoad('就绪');
+    await finishLoad(t`就绪`);
     return '';
   } catch (e) {
     closeLoad();

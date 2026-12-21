@@ -4,6 +4,7 @@ import { type FrontierSite, frontierSite } from '../data/frontier.ts';
 import { MAP_FX, ZONE_SAY } from '../data/map-layer.ts';
 import { MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
 import { msg } from '../hud/state.ts';
+import { t } from '../i18n/t.ts';
 import { alertHit } from '../minimap/alerts.ts';
 import { LAYER, siteName } from '../scenario/layer-gen.ts';
 import { E } from '../sim/events.ts';
@@ -13,11 +14,11 @@ import { type OnEvent, play } from './fx-play.ts';
 import { hordeChargeMsg, rotSpreadMsg } from './present-logic.ts';
 
 const bonuses: Record<FrontierSite, string> = {
-  'iron-mine': '每 30 秒获得 2 份精铁',
-  'gem-mine': '每 60 秒获得 1 枚宝石碎片',
-  'mercenary-hall': '兵营可招募铁锤卫士、火枪手和迫击炮手',
-  'lost-fort': '自动射击附近的敌人',
-  gate: '占领两座后，右键点门传送部队',
+  'iron-mine': t`每 30 秒获得 2 份精铁`,
+  'gem-mine': t`每 60 秒获得 1 枚宝石碎片`,
+  'mercenary-hall': t`兵营可招募铁锤卫士、火枪手和迫击炮手`,
+  'lost-fort': t`自动射击附近的敌人`,
+  gate: t`占领两座后，右键点门传送部队`,
 };
 
 /** m from the command center the rot warning points at, toward the new nest. */
@@ -32,12 +33,12 @@ export const MAP_ON: readonly [number, OnEvent][] = [
       alertHit(x, z, G.time);
     },
   ],
-  [E.mutationStart, (_x, _y, _z, _v, id) => msg(`尸潮开始研究${MUTATIONS[MUTATION_KEYS[id]].name}`, 'warn')],
+  [E.mutationStart, (_x, _y, _z, _v, id) => msg(t`尸潮开始研究${MUTATIONS[MUTATION_KEYS[id]].name}`, 'warn')],
   [
     E.mutated,
     (_x, _y, _z, _v, id) => {
       const d = MUTATIONS[MUTATION_KEYS[id]];
-      msg(`尸潮变异：${d.name}，${d.tip}`, 'warn');
+      msg(t`尸潮变异：${d.name}，${d.tip}`, 'warn');
     },
   ],
   [
@@ -56,14 +57,14 @@ export const MAP_ON: readonly [number, OnEvent][] = [
       play(MAP_FX.siteTaken, x, y, z);
       const site = LAYER.doc?.sites[k];
       const type = site && frontierSite(site);
-      msg(`占领了${siteName(k)}${type ? `，${bonuses[type]}` : ''}`, 'good', { x, z });
+      msg(t`占领了${siteName(k)}${type ? `，${bonuses[type]}` : ''}`, 'good', { x, z });
     },
   ],
   [
     E.siteLost,
     (x, y, z, _v, k) => {
       play(MAP_FX.siteLost, x, y, z);
-      msg(`${siteName(k)}被尸潮夺走了`, 'warn', { x, z });
+      msg(t`${siteName(k)}被尸潮夺走了`, 'warn', { x, z });
     },
   ],
   [E.siteShot, (x, y, z) => play(MAP_FX.siteShot, x, y, z)],
@@ -72,7 +73,7 @@ export const MAP_ON: readonly [number, OnEvent][] = [
     E.cacheOpen,
     (x, y, z, gold, k) => {
       play(MAP_FX.cacheOpen, x, y, z);
-      msg(gold > 0 ? `打开了${siteName(k)}：获得 ${gold} 金币` : `打开了${siteName(k)}`, 'good', { x, z });
+      msg(gold > 0 ? t`打开了${siteName(k)}：获得 ${gold} 金币` : t`打开了${siteName(k)}`, 'good', { x, z });
     },
   ],
   [

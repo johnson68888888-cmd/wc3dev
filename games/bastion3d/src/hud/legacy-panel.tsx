@@ -4,6 +4,7 @@ import type { JSX } from 'preact';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey } from '../data/legacy.ts';
 import { type Gear, gearName } from '../gear/gear.ts';
+import { t } from '../i18n/t.ts';
 import {
   carryPick,
   dropVault,
@@ -28,18 +29,18 @@ import { trialText } from './trial-panel.tsx';
 export function VaultPanel(): JSX.Element {
   const rec = legacy.value;
   return (
-    <section class="lcard well vault-card" aria-label="传承仓库">
+    <section class="lcard well vault-card" aria-label={t`传承仓库`}>
       <header class="lcard-head">
         <Icon name="altar" />
-        <h3>
-          传承仓库 {rec.vault.length}/{LEGACY.vaultSlots}
-        </h3>
-        <span class="shard-pill" {...tipHandlers(tipOf('传承碎片', undefined, shardLines))}>
-          传承碎片 <b id="shards">{rec.shards}</b>
+        <h3>{t`传承仓库 ${rec.vault.length}/${LEGACY.vaultSlots}`}</h3>
+        <span class="shard-pill" {...tipHandlers(tipOf(t`传承碎片`, undefined, shardLines))}>
+          {t`传承碎片`} <b id="shards">{rec.shards}</b>
         </span>
       </header>
       <div class="vault-body">
-        {rec.vault.length === 0 && <small class="hint">对局结束时可存入一件装备，下局由英雄带入并随夜晚成长</small>}
+        {rec.vault.length === 0 && (
+          <small class="hint">{t`对局结束时可存入一件装备，下局由英雄带入并随夜晚成长`}</small>
+        )}
         {rec.vault.map((g, i) => (
           <span class="heir" key={i}>
             <button
@@ -47,7 +48,7 @@ export function VaultPanel(): JSX.Element {
               class="bev"
               data-vault={i}
               aria-pressed={pressed(carryPick.value === i)}
-              onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, '点击选择带入下一局') }, e)}
+              onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, t`点击选择带入下一局`) }, e)}
               onPointerLeave={hideTip}
               onClick={() => {
                 carryPick.value = carryPick.value === i ? -1 : i;
@@ -58,7 +59,7 @@ export function VaultPanel(): JSX.Element {
             <button
               type="button"
               class="bev x"
-              {...tipHandlers(tipOf('丢弃'))}
+              {...tipHandlers(tipOf(t`丢弃`))}
               onClick={() => {
                 hideTip();
                 pendingVaultDrop.value = i;
@@ -78,14 +79,14 @@ export function VaultPanel(): JSX.Element {
 export function VaultDropConfirm({ onClose }: { onClose: () => void }): JSX.Element {
   const i = pendingVaultDrop.value;
   const g = legacy.value.vault[i];
-  const tag = g ? `将永久丢弃「${gearName(g)}」，无法找回` : '丢弃后无法找回';
+  const tag = g ? t`将永久丢弃「${gearName(g)}」，无法找回` : t`丢弃后无法找回`;
   return (
     <ConfirmSheet
-      title="丢弃装备？"
+      title={t`丢弃装备？`}
       tag={tag}
       cancelAct="cancel-drop"
       confirmAct="confirm-drop"
-      confirmLabel="确认丢弃"
+      confirmLabel={t`确认丢弃`}
       onCancel={onClose}
       onConfirm={() => {
         if (i >= 0) dropVault(i);
@@ -111,7 +112,7 @@ function TreeButton({ k }: { k: TreeKey }): JSX.Element {
         rich: {
           title: `${n.branch}：${n.name}`,
           need: why || undefined,
-          lines: cost === undefined ? [`每级 ${treeStep(k)}`] : [`每级 ${treeStep(k)}`, `下一级 ${cost} 碎片`],
+          lines: cost === undefined ? [t`每级 ${treeStep(k)}`] : [t`每级 ${treeStep(k)}`, t`下一级 ${cost} 碎片`],
         },
       }))}
       onClick={() => {
@@ -121,7 +122,7 @@ function TreeButton({ k }: { k: TreeKey }): JSX.Element {
       <b>
         {n.name} {lv}/{n.cost.length}
       </b>
-      <small>{cost === undefined ? '满级' : `${cost} 碎片`}</small>
+      <small>{cost === undefined ? t`满级` : t`${cost} 碎片`}</small>
     </button>
   );
 }
@@ -132,7 +133,7 @@ export function TreePanel(): JSX.Element {
     <section class="lcard well tree">
       <header class="lcard-head">
         <Icon name="hero" />
-        <h3>传承天赋</h3>
+        <h3>{t`传承天赋`}</h3>
         <label class="pure-opt">
           <input
             type="checkbox"
@@ -142,7 +143,7 @@ export function TreePanel(): JSX.Element {
               pureRun.value = (e.currentTarget as HTMLInputElement).checked;
             }}
           />
-          <span>纯净开局（不带传承装备与天赋）</span>
+          <span>{t`纯净开局（不带传承装备与天赋）`}</span>
         </label>
       </header>
       <div class="nodes">
@@ -161,7 +162,7 @@ export function AchievementPanel(): JSX.Element {
     <section class="lcard well achievements">
       <header class="lcard-head">
         <Icon name="kills" />
-        <h3>战局成就</h3>
+        <h3>{t`战局成就`}</h3>
         <span class="lcard-sub num">
           {have.length}/{ACHIEVEMENTS.length}
         </span>
@@ -193,9 +194,7 @@ function EndStore({ gear }: { gear: { g: Gear; slot: number }[] }): JSX.Element 
     <div class="store">
       {full ? (
         <>
-          <small>
-            传承仓库已满（{vault.length}/{LEGACY.vaultSlots}），点选要替换的旧装备：
-          </small>
+          <small>{t`传承仓库已满（${vault.length}/${LEGACY.vaultSlots}），点选要替换的旧装备：`}</small>
           {vault.map((v, i) => (
             <button
               type="button"
@@ -203,19 +202,19 @@ function EndStore({ gear }: { gear: { g: Gear; slot: number }[] }): JSX.Element 
               key={`v-${i}`}
               data-replace={i}
               aria-pressed={pressed(pick.value === i)}
-              onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(v, '点击选中以替换此装备') }, e)}
+              onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(v, t`点击选中以替换此装备`) }, e)}
               onPointerLeave={hideTip}
               onClick={() => {
                 pick.value = pick.value === i ? -1 : i;
               }}
             >
-              替换：{gearName(v)}
+              {t`替换：${gearName(v)}`}
             </button>
           ))}
-          <small>再选一件本局装备存入（物品等级降到 {LEGACY.vaultLv}，下局随夜晚长回来）：</small>
+          <small>{t`再选一件本局装备存入（物品等级降到 ${LEGACY.vaultLv}，下局随夜晚长回来）：`}</small>
         </>
       ) : (
-        <small>选一件装备存入传承仓库（物品等级降到 {LEGACY.vaultLv}，下局随夜晚长回来）：</small>
+        <small>{t`选一件装备存入传承仓库（物品等级降到 ${LEGACY.vaultLv}，下局随夜晚长回来）：`}</small>
       )}
       {gear.map(({ g, slot }) => {
         const why = storeCheck(slot, replaceIdx);
@@ -250,15 +249,13 @@ export function EndLegacy(): JSX.Element | null {
   const gear = G.hero.items.flatMap((it, slot) => (typeof it === 'object' && it ? [{ g: it, slot }] : []));
   return (
     <div class="legacy-end">
-      <p {...tipHandlers(tipOf('传承碎片', undefined, shardLines))}>
-        传承碎片 +<b id="run-shards">{end.shards}</b>（共 {legacy.value.shards}）
+      <p {...tipHandlers(tipOf(t`传承碎片`, undefined, shardLines))}>
+        {t`传承碎片 +`}
+        <b id="run-shards">{end.shards}</b>
+        {t`（共 ${legacy.value.shards}）`}
       </p>
-      {end.unlocked > 0 && (
-        <p class="unlock">
-          解锁试炼 {end.unlocked}：{trialText(end.unlocked)}
-        </p>
-      )}
-      {end.stored ? <p>已存入传承仓库</p> : gear.length > 0 && <EndStore gear={gear} />}
+      {end.unlocked > 0 && <p class="unlock">{t`解锁试炼 ${end.unlocked}：${trialText(end.unlocked)}`}</p>}
+      {end.stored ? <p>{t`已存入传承仓库`}</p> : gear.length > 0 && <EndStore gear={gear} />}
     </div>
   );
 }

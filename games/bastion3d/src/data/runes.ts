@@ -1,4 +1,6 @@
 // Field runes (WC3 neutral map powerups): spawn on cleared camps and at dawn, picked up by the hero on touch.
+import { t } from '../i18n/t.ts';
+
 export interface RuneDef {
   name: string;
   desc: string;
@@ -10,26 +12,26 @@ export interface RuneDef {
 
 export const RUNE_DEF = {
   dmg2x: {
-    name: '双倍伤害神符',
-    desc: '全军 25 秒内攻击伤害翻倍（×2）',
+    name: t`双倍伤害神符`,
+    desc: t`全军 25 秒内攻击伤害翻倍（×2）`,
     color: [1.0, 0.3, 0.14],
     mini: '#ff5226',
   },
   haste: {
-    name: '极速狂暴神符',
-    desc: '全军 25 秒内攻速大幅提升、移速 +25%',
+    name: t`极速狂暴神符`,
+    desc: t`全军 25 秒内攻速大幅提升、移速 +25%`,
     color: [1.0, 0.84, 0.16],
     mini: '#ffd629',
   },
   regen: {
-    name: '恢复神符',
-    desc: '立即回满英雄及 18 米内友军生命，并重置英雄全部技能冷却',
+    name: t`恢复神符`,
+    desc: t`立即回满英雄及 18 米内友军生命，并重置英雄全部技能冷却`,
     color: [0.18, 0.96, 0.56],
     mini: '#2ef58f',
   },
   gold: {
-    name: '藏宝神符',
-    desc: '立即获得 220 金币、120 木材与 1 颗随机宝石',
+    name: t`藏宝神符`,
+    desc: t`立即获得 220 金币、120 木材与 1 颗随机宝石`,
     color: [0.35, 0.84, 1.0],
     mini: '#59d6ff',
   },

@@ -6,6 +6,7 @@ import { POT0 } from '../data/hero.ts';
 import { Q } from '../data/quality.ts';
 import { forgeCheck, gearAt } from '../gear/forge.ts';
 import { type Gear, isGrowth } from '../gear/gear.ts';
+import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { report } from './actions.ts';
 import { Icon } from './icons/icon.tsx';
@@ -73,13 +74,13 @@ export function switchForge(mode: ForgeAct): void {
   refresh();
 }
 const shortcuts = [
-  ['scrap', 'gearUp', '强化'],
-  ['dust', 'reroll', '铭刻'],
-  ['essence', 'promote', '升品'],
+  ['scrap', 'gearUp', t`强化`],
+  ['dust', 'reroll', t`铭刻`],
+  ['essence', 'promote', t`升品`],
 ] as const;
 export function Mat({ id, n }: { id: MatKey; n: number }): JSX.Element {
   return (
-    <span class="forge-mat" {...tipHandlers(tipOf(MATS[id], undefined, () => [`库存 ${G.mats[id]}`]))}>
+    <span class="forge-mat" {...tipHandlers(tipOf(MATS[id], undefined, () => [t`库存 ${G.mats[id]}`]))}>
       <Icon name={`mat:${id}`} />×{n}
     </span>
   );
@@ -102,7 +103,7 @@ export function ForgePanel({ title, children }: { title: string; children: Compo
             {G.mats[id]}
           </button>
         ))}
-        <button type="button" aria-label="关闭" onClick={exitWorkshop}>
+        <button type="button" aria-label={t`关闭`} onClick={exitWorkshop}>
           ×
         </button>
       </div>

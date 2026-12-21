@@ -10,6 +10,7 @@ import { LOOT as LOOT_RULES } from '../data/loot.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, GFX, HP_BARS, MOUSE_SENS, UI_SCALES, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
+import { t } from '../i18n/t.ts';
 import { pal } from '../render/palette.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
@@ -25,12 +26,12 @@ import { gameMenu, pressed, refresh, SESSION, tick } from './state.ts';
 import { applyZoom } from './ui-zoom.ts';
 
 const TABS: readonly [Tab, string, IconName][] = [
-  ['gfx', '画面', 'brazier'],
-  ['ui', '界面', 'lookout'],
-  ['sound', '声音', 'callWave'],
-  ['keys', '按键', 'attack'],
-  ['help', '操作', 'allsol'],
-  ['rules', '机制', 'hold'],
+  ['gfx', t`画面`, 'brazier'],
+  ['ui', t`界面`, 'lookout'],
+  ['sound', t`声音`, 'callWave'],
+  ['keys', t`按键`, 'attack'],
+  ['help', t`操作`, 'allsol'],
+  ['rules', t`机制`, 'hold'],
 ];
 type Tab = 'gfx' | 'ui' | 'sound' | 'keys' | 'help' | 'rules';
 const tab = signal<Tab>('gfx');
@@ -43,29 +44,29 @@ export function openSettingsTab(next: Tab): void {
 }
 
 const GFX_SWITCHES: readonly SwitchItem[] = [
-  { key: 'gearGlow', label: '装备光效', sub: '强化武器、铠甲与头盔的光效' },
-  { key: 'shake', label: '镜头震动', sub: '重击、建筑倒塌与大招时触发' },
-  { key: 'dmgText', label: '普通伤害数字', sub: '战场显示白字伤害与闪避飘字' },
-  { key: 'critText', label: '暴击伤害数字', sub: '高亮放大显示红色暴击数字' },
+  { key: 'gearGlow', label: t`装备光效`, sub: t`强化武器、铠甲与头盔的光效` },
+  { key: 'shake', label: t`镜头震动`, sub: t`重击、建筑倒塌与大招时触发` },
+  { key: 'dmgText', label: t`普通伤害数字`, sub: t`战场显示白字伤害与闪避飘字` },
+  { key: 'critText', label: t`暴击伤害数字`, sub: t`高亮放大显示红色暴击数字` },
 ];
 const UI_SWITCHES: readonly SwitchItem[] = [
-  { key: 'lockMouse', label: '鼠标锁定在窗口内', sub: '点战场锁光标，适合全屏滚屏（Esc 解锁）' },
-  { key: 'pauseOnBlur', label: '切走窗口自动暂停', sub: '离开页面时自动冻结战局进度' },
-  { key: 'hints', label: '新手事件提示', sub: '首次触发新机制时在右下角简短提示' },
+  { key: 'lockMouse', label: t`鼠标锁定在窗口内`, sub: t`点战场锁光标，适合全屏滚屏（Esc 解锁）` },
+  { key: 'pauseOnBlur', label: t`切走窗口自动暂停`, sub: t`离开页面时自动冻结战局进度` },
+  { key: 'hints', label: t`新手事件提示`, sub: t`首次触发新机制时在右下角简短提示` },
 ];
 const BACKUP_TAGS: readonly [IconName, string][] = [
-  ['stat:sight', '偏好设置'],
-  ['stat:crit', '最佳战绩'],
-  ['stat:stone', '传承与图鉴'],
+  ['stat:sight', t`偏好设置`],
+  ['stat:crit', t`最佳战绩`],
+  ['stat:stone', t`传承与图鉴`],
 ];
 const LOOT = QUALITY.map((q, i) => ({
   key: i,
-  name: i === 0 ? '全部' : `${q.name[0]}${i < QUALITY.length - 1 ? '+' : ''}`,
+  name: i === 0 ? t`全部` : `${q.name[0]}${i < QUALITY.length - 1 ? '+' : ''}`,
 }));
 
 const AUTO = [
-  { key: -1, name: '关闭' },
-  ...QUALITY.slice(0, LOOT_RULES.autoMax + 1).map((q, i) => ({ key: i, name: i ? `${q.name[0]}及以下` : '白装' })),
+  { key: -1, name: t`关闭` },
+  ...QUALITY.slice(0, LOOT_RULES.autoMax + 1).map((q, i) => ({ key: i, name: i ? t`${q.name[0]}及以下` : t`白装` })),
 ];
 
 /** Applies the colour-vision palette pref to the HUD's palette variables on :root (the canvas views read pal()). */
@@ -111,44 +112,44 @@ function GfxTab(): JSX.Element {
       <section class="set-card">
         <h4>
           <Icon name="stat:flame" />
-          <span>渲染与显示</span>
+          <span>{t`渲染与显示`}</span>
         </h4>
         <Pick
           name="gfx"
-          label="画质"
-          tip="自动：按帧率自动调整分辨率、阴影与植被细节；其他档位固定不变"
+          label={t`画质`}
+          tip={t`自动：按帧率自动调整分辨率、阴影与植被细节；其他档位固定不变`}
           rows={GFX}
           now={PREFS.gfx}
           set={setGfxPref}
         />
         <Pick
           name="weatherDensity"
-          label="雨雪密度"
+          label={t`雨雪密度`}
           rows={WEATHER_DENSITY}
           now={PREFS.weatherDensity}
           set={(v) => setPref('weatherDensity', v)}
         />
-        <Pick name="hpBars" label="血条" rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
+        <Pick name="hpBars" label={t`血条`} rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
         <Pick
           name="palette"
-          label="色盲配色"
-          tip="改变小地图敌我点、血条、警报和物品品质的颜色，立即生效"
+          label={t`色盲配色`}
+          tip={t`改变小地图敌我点、血条、警报和物品品质的颜色，立即生效`}
           rows={PALETTE_MODES}
           now={PREFS.palette}
           set={setPalettePref}
         />
         <Pick
           name="lootMin"
-          label="掉落显示"
-          tip="低于所选品质的掉落完全隐藏：光柱、宝石、名字和小地图点都不显示，也点不到；按住 Alt 临时全部显示"
+          label={t`掉落显示`}
+          tip={t`低于所选品质的掉落完全隐藏：光柱、宝石、名字和小地图点都不显示，也点不到；按住 Alt 临时全部显示`}
           rows={LOOT}
           now={PREFS.lootMin}
           set={(v) => setPref('lootMin', v)}
         />
         <Pick
           name="pickupSalvage"
-          label="拾取即分解"
-          tip="手动或自动拾取时，分解所选品质及以下的装备。保护锁定、铭刻中和特殊装备。与英雄自动设置同步，新开局沿用"
+          label={t`拾取即分解`}
+          tip={t`手动或自动拾取时，分解所选品质及以下的装备。保护锁定、铭刻中和特殊装备。与英雄自动设置同步，新开局沿用`}
           rows={AUTO}
           now={SESSION.started ? G.loot.auto : PREFS.pickupSalvage}
           set={setAutoPref}
@@ -157,12 +158,12 @@ function GfxTab(): JSX.Element {
       <section class="set-card">
         <h4>
           <Icon name="stat:crit" />
-          <span>画面特效与窗口</span>
+          <span>{t`画面特效与窗口`}</span>
         </h4>
         <SwitchList rows={GFX_SWITCHES} />
         <div class="action-row">
           <button type="button" class="bev" data-act="fullscreen" onClick={() => void toggleFullscreen()}>
-            {fullscreenOn.value ? '退出全屏' : '全屏'}
+            {fullscreenOn.value ? t`退出全屏` : t`全屏`}
           </button>
         </div>
       </section>
@@ -176,21 +177,21 @@ function UiTab(): JSX.Element {
       <section class="set-card">
         <h4>
           <Icon name="stat:sight" />
-          <span>操控与缩放</span>
+          <span>{t`操控与缩放`}</span>
         </h4>
-        <Pick name="uiScale" label="界面缩放" rows={UI_SCALES} now={PREFS.uiScale} set={setScalePref} />
+        <Pick name="uiScale" label={t`界面缩放`} rows={UI_SCALES} now={PREFS.uiScale} set={setScalePref} />
         <Pick
           name="camSpeed"
-          label="镜头速度"
-          tip="影响按键、屏幕边缘平移和滚轮缩放速度"
+          label={t`镜头速度`}
+          tip={t`影响按键、屏幕边缘平移和滚轮缩放速度`}
           rows={CAM_SPEEDS}
           now={PREFS.camSpeed}
           set={(v) => setPref('camSpeed', v)}
         />
         <Pick
           name="mouseSens"
-          label="鼠标灵敏度"
-          tip="调节「鼠标锁定在窗口内」时的虚拟光标移速，以及中键拖拽旋转灵敏度"
+          label={t`鼠标灵敏度`}
+          tip={t`调节「鼠标锁定在窗口内」时的虚拟光标移速，以及中键拖拽旋转灵敏度`}
           rows={MOUSE_SENS}
           now={PREFS.mouseSens}
           set={(v) => setPref('mouseSens', v)}
@@ -201,13 +202,13 @@ function UiTab(): JSX.Element {
       <section class="set-card">
         <h4>
           <Icon name="stat:mats" />
-          <span>战局与数据备份</span>
+          <span>{t`战局与数据备份`}</span>
         </h4>
         {SESSION.started && !SESSION.replay && !G.over && (
           <label class="toggle-row">
             <span class="toggle-copy">
-              <b>托管时替我选</b>
-              <small>代选天赋，L4 可代选英雄</small>
+              <b>{t`托管时替我选`}</b>
+              <small>{t`代选天赋，L4 可代选英雄`}</small>
             </span>
             <input
               type="checkbox"
@@ -229,18 +230,18 @@ function UiTab(): JSX.Element {
             </span>
           ))}
         </div>
-        <p class="note">导出为单个 JSON 文件；导入会覆盖当前全部本机数据与传承进度。</p>
+        <p class="note">{t`导出为单个 JSON 文件；导入会覆盖当前全部本机数据与传承进度。`}</p>
         <div class="action-row">
           <BackupButtons onImported={applyImported} />
         </div>
         <div class="card-sep" />
         <div class="hint-row">
           <span class="toggle-copy">
-            <b>重置新手提示</b>
-            <small>重新启用首次触发事件时的引导提示</small>
+            <b>{t`重置新手提示`}</b>
+            <small>{t`重新启用首次触发事件时的引导提示`}</small>
           </span>
           <button type="button" class="bev" data-act="reset-hints" onClick={hintsReset}>
-            重置提示
+            {t`重置提示`}
           </button>
         </div>
       </section>

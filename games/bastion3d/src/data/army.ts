@@ -1,9 +1,10 @@
 // Commander and squad tuning. Side numbers follow DIRS4. The last squad is the mobile reserve.
 
+import { t } from '../i18n/t.ts';
 import type { DeputyStyle } from './ai.ts';
 
 export const PHASE = { grow: 0, recall: 1, defend: 2, dawn: 3 } as const;
-export const PHASE_NAMES = ['白天发展', '入夜前回防', '防守', '黎明清场'] as const;
+export const PHASE_NAMES = [t`白天发展`, t`入夜前回防`, t`防守`, t`黎明清场`] as const;
 export const ARMY = {
   think: 0.5,
   command: 2,

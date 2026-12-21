@@ -1,8 +1,10 @@
 // The mourning father defends the hive. Consecutive casts share the packed attack clock.
+import { t } from '../i18n/t.ts';
+
 export const FATHER_TRACK = 10;
 export const CANTICLE = { bolt: 0, ribs: 1, harvest: 2, knell: 3 } as const;
 export const FATHER = {
-  name: '哀恸天父',
+  name: t`哀恸天父`,
   health: 8,
   scale: 1.78,
   // Centre and interpolated skin weights of the ruby in the bind pose, measured from the 2K colour atlas.
@@ -41,10 +43,10 @@ export const TIME_BREAK = {
   split: 0.24,
   return: 0.44,
 } as const;
-const bolt = { key: CANTICLE.bolt, name: '泣血', clip: 'Attack', seconds: 1.4, power: 1, radius: 0, share: 0 };
+const bolt = { key: CANTICLE.bolt, name: t`泣血`, clip: 'Attack', seconds: 1.4, power: 1, radius: 0, share: 0 };
 const ribs = {
   key: CANTICLE.ribs,
-  name: '棘骨长廊',
+  name: t`棘骨长廊`,
   clip: 'Ribs',
   seconds: 2.1,
   power: 1.12,
@@ -53,7 +55,7 @@ const ribs = {
 };
 const harvest = {
   key: CANTICLE.harvest,
-  name: '引魂归心',
+  name: t`引魂归心`,
   clip: 'Harvest',
   seconds: 2.4,
   power: 0.72,
@@ -62,7 +64,7 @@ const harvest = {
 };
 const knell = {
   key: CANTICLE.knell,
-  name: '永夜葬钟',
+  name: t`永夜葬钟`,
   clip: 'Knell',
   seconds: 3.6,
   power: 1.86,

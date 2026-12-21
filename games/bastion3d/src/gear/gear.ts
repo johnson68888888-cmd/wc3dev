@@ -10,6 +10,7 @@ import { LEGEND, LEGEND_POOL, type LegendKey, WISH_WEIGHT } from '../data/legend
 import { LOOT, LOOT_STREAM } from '../data/loot.ts';
 import { Q, QUALITY } from '../data/quality.ts';
 import { SET_KEYS, SETS, type SetKey } from '../data/sets.ts';
+import { t } from '../i18n/t.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { pickAffix, rollAffix } from './affix-roll.ts';
 import { ensureHoles, jewelStats } from './gems.ts';
@@ -249,9 +250,9 @@ export function gearSell(g: Gear): number {
 /** A legend, set piece, growth item or artifact: its own name; else quality and base. */
 function ownName(g: Gear): string {
   if (g.shop) return shopDef(g.shop).name;
-  if (g.art) return heroKindDef().artifact?.name ?? '神器';
-  if (g.grow !== undefined) return `${awakened(g) ? '觉醒·' : ''}${BLOODBLADE.name}`;
-  if (g.ate) return `${awakened(g) ? '觉醒·' : ''}${SOULBOX.name}`;
+  if (g.art) return heroKindDef().artifact?.name ?? t`神器`;
+  if (g.grow !== undefined) return `${awakened(g) ? t`觉醒·` : ''}${BLOODBLADE.name}`;
+  if (g.ate) return `${awakened(g) ? t`觉醒·` : ''}${SOULBOX.name}`;
   if (g.leg) return LEGEND[g.leg].name;
   if (g.set) return SETS[g.set].pieces[g.piece ?? 0].name;
   return `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
@@ -262,7 +263,7 @@ export const gearTitle = (g: Gear): string => `${ownName(g)}${effective(g) ? ` +
 /** g's look class: 'set' or 'q<quality>' (the --q palette colours). */
 export const gearLook = (g: Gear): string => (g.set ? 'set' : `q${g.q}`);
 /** Shown name: title and item level. */
-export const gearName = (g: Gear): string => `${gearTitle(g)}（${g.lv} 级）`;
+export const gearName = (g: Gear): string => t`${gearTitle(g)}（${g.lv} 级）`;
 
 export function effectiveValue(g: Gear, a: Affix, index: number, level = slotLevel(g)): number {
   const extra = index === 0 && effective(g, level) >= UPGRADE.tiers[1] ? 1 + UPGRADE.main : 1;

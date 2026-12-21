@@ -3,6 +3,7 @@
 import { inHell } from '../boss/hell.ts';
 import { HELL_FATHER, KNELL, TIME_BREAK } from '../data/father.ts';
 import { HELL, WAVE_DEF as W } from '../data/game.ts';
+import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { waveDmg, waveHp } from '../zombies/wave-growth.ts';
 import { fatShare, runnerShare, waveSize } from '../zombies/waves.ts';
@@ -12,19 +13,19 @@ import { pctOf } from './format.ts';
 export function waveTipLines(k: number): string[] {
   const waves = G.rules.waves;
   if (G.siege.ruin !== undefined)
-    return ['主巢已毁，剩余波次一齐进攻', `待入场 ${G.spawnQ.length} 只，击败双首领并清完尸潮获胜。`];
+    return [t`主巢已毁，剩余波次一齐进攻`, t`待入场 ${G.spawnQ.length} 只，击败双首领并清完尸潮获胜。`];
   if (k > waves)
     return inHell()
-      ? ['最终波已来袭', `永夜葬钟会定住目标周围 ${KNELL.skill.radius} 米的敌军 ${TIME_BREAK.lock} 秒，注意分散。`]
-      : ['最终波已来袭'];
+      ? [t`最终波已来袭`, t`永夜葬钟会定住目标周围 ${KNELL.skill.radius} 米的敌军 ${TIME_BREAK.lock} 秒，注意分散。`]
+      : [t`最终波已来袭`];
   const final = k >= waves;
   const runners = runnerShare(k);
   const fats = fatShare(k);
   const hp = (waveHp(k) * G.rules.zombieHp).toFixed(2);
-  const lines = [`僵尸 ${waveSize(k)} 只，生命 ×${hp}，攻击 ×${waveDmg(k).toFixed(2)}`];
-  lines.push(`快跑者 ${pctOf(runners)}，胖子 ${pctOf(fats)}`);
-  lines.push(final ? '四面围攻' : k >= W.twoSidesFrom ? '两个方向来袭' : '单个方向来袭');
-  if (inHell() && k === HELL.kingWave) lines.push(`尸王出战，哀恸天父将在第 ${HELL.waves} 波降临`);
-  if (final) lines.push(inHell() ? `开波 ${HELL_FATHER.delay} 秒后，哀恸天父降临` : '尸王随后登场');
+  const lines = [t`僵尸 ${waveSize(k)} 只，生命 ×${hp}，攻击 ×${waveDmg(k).toFixed(2)}`];
+  lines.push(t`快跑者 ${pctOf(runners)}，胖子 ${pctOf(fats)}`);
+  lines.push(final ? t`四面围攻` : k >= W.twoSidesFrom ? t`两个方向来袭` : t`单个方向来袭`);
+  if (inHell() && k === HELL.kingWave) lines.push(t`尸王出战，哀恸天父将在第 ${HELL.waves} 波降临`);
+  if (final) lines.push(inHell() ? t`开波 ${HELL_FATHER.delay} 秒后，哀恸天父降临` : t`尸王随后登场`);
   return lines;
 }

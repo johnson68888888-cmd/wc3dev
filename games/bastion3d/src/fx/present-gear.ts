@@ -11,6 +11,7 @@ import { addYield, MELT } from '../gear/reclaim.ts';
 import { relicFx } from '../heroes/relic-fx.ts';
 import { bloodLabel, matCostText, matsText } from '../hud/gear-text.ts';
 import { lootBanner, msg, SESSION } from '../hud/state.ts';
+import { t } from '../i18n/t.ts';
 import { codexSeen } from '../meta/codex.ts';
 import { E } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
@@ -29,12 +30,12 @@ const arcFrom = { x: 0, y: 0, z: 0 };
 const chain: OnEvent = (x, y, z, j) => {
   const n = EVENT_PICK.chainDots;
   for (let k = 1; j > 0 && k < n; k++) {
-    const t = k / n;
+    const tier = k / n;
     play(
       EVENT_FX.chainArc,
-      arcFrom.x + (x - arcFrom.x) * t,
-      arcFrom.y + (y - arcFrom.y) * t,
-      arcFrom.z + (z - arcFrom.z) * t,
+      arcFrom.x + (x - arcFrom.x) * tier,
+      arcFrom.y + (y - arcFrom.y) * tier,
+      arcFrom.z + (z - arcFrom.z) * tier,
     );
   }
   if (j > 0) play(EVENT_FX.chainHit, x, y, z);
@@ -44,27 +45,27 @@ const chain: OnEvent = (x, y, z, j) => {
 const salvaged: OnEvent = (x, y, z, q) => {
   Snd.forge(false);
   play(EVENT_FX.forge, x, y, z);
-  msg(`分解了一件${QUALITY[q]?.grade ?? ''}装备。材料：${matsText()}`);
+  msg(t`分解了一件${QUALITY[q]?.grade ?? ''}装备。材料：${matsText()}`);
 };
 /** Upgrade fx per upTier. */
 const UP_FX = [EVENT_FX.forgeUp, EVENT_FX.forgeUp2, EVENT_FX.forgeUp3, EVENT_FX.forgeUp4];
 const gearUp: OnEvent = (x, y, z, lv, got) => {
   const ok = got > 0;
-  const t = upTier(lv);
-  if (ok) Snd.forge(t > 0 && UPGRADE.tiers[t] === lv);
-  play(ok ? UP_FX[Math.max(0, t)] : EVENT_FX.forge, x, y, z);
-  if (ok) floatText(x, FLOAT_TEXT.upY, z, `+${lv}  战力 +${got - 1}`, 'up');
+  const tier = upTier(lv);
+  if (ok) Snd.forge(tier > 0 && UPGRADE.tiers[tier] === lv);
+  play(ok ? UP_FX[Math.max(0, tier)] : EVENT_FX.forge, x, y, z);
+  if (ok) floatText(x, FLOAT_TEXT.upY, z, t`+${lv}  战力 +${got - 1}`, 'up');
   msg(
     ok
-      ? `强化成功：+${lv}，战力 +${got - 1}`
-      : `强化失败（+${lv + 1} 成功率 ${Math.round(UPGRADE.odds[lv] * 100)}%），材料已消耗`,
+      ? t`强化成功：+${lv}，战力 +${got - 1}`
+      : t`强化失败（+${lv + 1} 成功率 ${Math.round(UPGRADE.odds[lv] * 100)}%），材料已消耗`,
     ok ? 'good' : '',
   );
 };
 const reroll: OnEvent = (x, y, z) => {
   Snd.forge(false);
   play(EVENT_FX.forge, x, y, z);
-  msg('铭刻完成');
+  msg(t`铭刻完成`);
 };
 
 /** Gear melted off the ground since the last summary (reclaim.ts MELT.auto / evict) and what it paid. The reclaim
@@ -96,15 +97,15 @@ export function lootAnnounce(g: Gear): void {
   lootBanner.value = { id: bannerId++, name: gearName(g), look: gearLook(g), flash };
 }
 
-const stoneName = (k: number): string => MATS[JEWEL_KEYS[k]] ?? '宝石';
+const stoneName = (k: number): string => MATS[JEWEL_KEYS[k]] ?? t`宝石`;
 const stoneGot: OnEvent = (x, y, z, _v, k) => {
   play(EVENT_FX.forgeUp, x, y, z);
-  msg(`获得${stoneName(k)}`, 'good');
+  msg(t`获得${stoneName(k)}`, 'good');
 };
 const socketed: OnEvent = (x, y, z, _v, k) => {
   Snd.forge(false);
   play(EVENT_FX.forge, x, y, z);
-  msg(k < 0 ? '取下了宝石' : `镶嵌了${stoneName(k)}`);
+  msg(k < 0 ? t`取下了宝石` : t`镶嵌了${stoneName(k)}`);
 };
 
 /** Gear in inventory slot `slot` became something great: the orange banner, a flash and a message. */
@@ -130,7 +131,7 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
     () => {
       meltFlush();
       Snd.fanfare('dawn');
-      msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
+      msg(t`天亮了，尸潮退去：趁白天去清剿野怪营地`, 'good');
     },
   ],
   [
@@ -139,7 +140,7 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
       if (bad) Snd.deny();
       else Snd.forge(true);
       const g = G.hero.items[slot];
-      if (g && typeof g === 'object' && g.blood) msg(`血铸 · ${bloodLabel[g.blood]}`);
+      if (g && typeof g === 'object' && g.blood) msg(t`血铸 · ${bloodLabel[g.blood]}`);
     },
   ],
   [E.relic, relicFx],
@@ -147,13 +148,13 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.gearReroll, reroll],
   [E.stoneGot, stoneGot],
   [E.socketed, socketed],
-  [E.awakened, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '装备觉醒了！', '装备觉醒')],
+  [E.awakened, (x, y, z, _v, slot) => ceremony(x, y, z, slot, t`装备觉醒了！`, t`装备觉醒`)],
   [
     E.devoured,
     (x, y, z, n) => {
       play(EVENT_FX.forge, x, y, z);
-      msg(`${SOULBOX.name}吞噬了一件装备（${n} / ${SOULBOX.max}）`, 'good');
+      msg(t`${SOULBOX.name}吞噬了一件装备（${n} / ${SOULBOX.max}）`, 'good');
     },
   ],
-  [E.artMade, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '神器合成完成！', '英雄神器')],
+  [E.artMade, (x, y, z, _v, slot) => ceremony(x, y, z, slot, t`神器合成完成！`, t`英雄神器`)],
 ];

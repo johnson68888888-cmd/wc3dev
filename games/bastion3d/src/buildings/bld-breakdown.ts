@@ -4,6 +4,7 @@ import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { GARRISON } from '../data/units.ts';
 import { inMendAura, mendHps } from '../heroes/iron-skills.ts';
+import { t } from '../i18n/t.ts';
 import { legionDmg, legionRate, techBldRange, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { StatAcc, type StatBreakdown, sightParts, techLabel } from '../units/stat-breakdown.ts';
@@ -11,18 +12,18 @@ import { bldDmg, bldRange, bldRate, bldSplash, garrisonTake, towerExtra, wallSet
 import type { Building } from './buildings.ts';
 import { repairRate, repairSlowed } from './repair.ts';
 
-const GAR = '驻军';
+const GAR = t`驻军`;
 
 /** Damage of one shot. */
 export function bldAtkBreakdown(b: Building): StatBreakdown {
   const a = new StatAcc(b.st.dmg ?? 0).add(GAR, GARRISON.dmg * b.garN);
-  if (b.f === HUMAN) a.mul(techLabel('weapon'), techDmgMul()).mul('军团锻造', legionDmg());
+  if (b.f === HUMAN) a.mul(techLabel('weapon'), techDmgMul()).mul(t`军团锻造`, legionDmg());
   return a.done(bldDmg(b));
 }
 
 export function bldRateBreakdown(b: Building): StatBreakdown {
   const a = new StatAcc(b.st.rate ?? 1);
-  if (b.f === HUMAN) a.mul(techLabel('weapon'), techRateMul()).mul('军团锻造', legionRate());
+  if (b.f === HUMAN) a.mul(techLabel('weapon'), techRateMul()).mul(t`军团锻造`, legionRate());
   return a.done(bldRate(b));
 }
 
@@ -48,14 +49,14 @@ export function bldArrowsBreakdown(b: Building): StatBreakdown {
 
 /** Share of each hit the building takes after its cover (its material and the hit's type aside). */
 export function bldTakeBreakdown(b: Building): StatBreakdown {
-  const a = new StatAcc(1).mul(GAR, garrisonTake(b)).mul(`${SETS.wall.name}套装 2 件`, wallSetTake());
+  const a = new StatAcc(1).mul(GAR, garrisonTake(b)).mul(t`${SETS.wall.name}套装 2 件`, wallSetTake());
   return a.done(garrisonTake(b) * wallSetTake());
 }
 
 /** Health per second it gains now: repairs, and the mending aura. */
 export function bldRegenBreakdown(b: Building): StatBreakdown {
   const a = new StatAcc(0);
-  if (b.rep > 0) a.add(repairSlowed(b) ? '修理（受击减速）' : '修理', repairRate(b));
+  if (b.rep > 0) a.add(repairSlowed(b) ? t`修理（受击减速）` : t`修理`, repairRate(b));
   if (b.done && inMendAura(b.x, b.z)) a.add(SKILL.mend.name, mendHps());
   return a.done(a.v);
 }

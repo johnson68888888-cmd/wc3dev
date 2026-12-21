@@ -5,6 +5,7 @@ import { craterReset } from '../boss/crater-view.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { cancelPlace, startPlace } from '../buildings/place.ts';
 import { remainsReset } from '../buildings/remains-view.ts';
+import { FAVORITES_TAB } from '../data/build-tabs.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { DEFAULT_RULES, firstWaveSeconds, type GameRules } from '../data/rules.ts';
 import { MAX_FRAME_STEPS } from '../data/settings.ts';
@@ -30,6 +31,7 @@ import {
   SESSION,
   technology,
 } from '../hud/state.ts';
+import { t } from '../i18n/t.ts';
 import { selectNone } from '../input/picking.ts';
 import { groupsClear } from '../input/selection.ts';
 import { legacyCmd, runEnd } from '../meta/legacy.ts';
@@ -81,7 +83,7 @@ function enter(): void {
   cancelPlace();
   deputyOpen.value = false;
   buildMenu.value = false;
-  buildTab.value = '常用';
+  buildTab.value = FAVORITES_TAB;
   groupsClear();
   camMarksClear();
   selectNone();
@@ -116,11 +118,11 @@ export function startGame(
     camStart();
     if (!G.founded) {
       startPlace('cc');
-      msg('自由浏览地形（含高地悬崖），左键在任意平地建造指挥中心开局', 'good');
+      msg(t`自由浏览地形（含高地悬崖），左键在任意平地建造指挥中心开局`, 'good');
       return;
     }
     const mins = +(firstWaveSeconds(G.rules) / 60).toFixed(1);
-    msg(`建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
+    msg(t`建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
   });
 }
 /** Writes slot `n` (0: quick save). `quiet`: no message when it worked (autosave); a failure always says why. */
@@ -129,8 +131,8 @@ export async function saveSlot(n: number, quiet = false): Promise<void> {
   const sandbox = !!G.rules.dayCycle;
   const fault = await writeSlot(saves, metas, bankSlot(n, sandbox), saveGame(), Date.now());
   await refreshSlots(sandbox);
-  if (fault) msg(quiet ? `自动${saveFaultText(fault, false)}` : saveFaultText(fault, false), 'bad');
-  else if (!quiet) msg(n ? `已存入存档位 ${n}` : `已存档（${hotkey('quickLoad')} 读档）`, 'good');
+  if (fault) msg(quiet ? t`自动${saveFaultText(fault, false)}` : saveFaultText(fault, false), 'bad');
+  else if (!quiet) msg(n ? t`已存入存档位 ${n}` : t`已存档（${hotkey('quickLoad')} 读档）`, 'good');
 }
 export const quickSave = (quiet = false): Promise<void> => saveSlot(0, quiet);
 export async function loadSlot(n: number, sandbox = activeSlotSandbox.value): Promise<void> {
@@ -142,7 +144,7 @@ export async function loadSlot(n: number, sandbox = activeSlotSandbox.value): Pr
     const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
     camFocus((cc?.x ?? CAMP.x) + CAMERA.startX, (cc?.z ?? CAMP.z) + CAMERA.startZ);
     if (!G.founded) startPlace('cc');
-    msg(G.founded ? `已读档：第 ${G.wave} 波` : '已读档：请选择基地建造位置', 'good');
+    msg(G.founded ? t`已读档：第 ${G.wave} 波` : t`已读档：请选择基地建造位置`, 'good');
   });
 }
 export const quickLoad = (): Promise<void> => loadSlot(0);
@@ -183,7 +185,7 @@ async function playReplay(text: string): Promise<string> {
   try {
     p = createReplayPlayer(f, REPLAY.keyEvery);
   } catch {
-    return '回放文件已损坏';
+    return t`回放文件已损坏`;
   }
   runEnd.value = null;
   await afterEnter(() => {
@@ -191,10 +193,10 @@ async function playReplay(text: string): Promise<string> {
     player = p;
     SESSION.replay = true;
     SESSION.speed = 1;
-    lockCommands('回放中只能观看');
+    lockCommands(t`回放中只能观看`);
     camStart();
     replaySync();
-    msg('回放开始：只能观看，镜头可自由移动', 'good');
+    msg(t`回放开始：只能观看，镜头可自由移动`, 'good');
   });
   return '';
 }

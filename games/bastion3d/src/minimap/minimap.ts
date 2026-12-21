@@ -12,6 +12,7 @@ import { orderSelected, resumeIfPaused, takeAim } from '../hud/actions.ts';
 import { aimedAt } from '../hud/hero-actions.ts';
 import { menuOpen, msg } from '../hud/state.ts';
 import { uiZoom } from '../hud/ui-zoom.ts';
+import { t } from '../i18n/t.ts';
 import { CAM, camFocus, groundAt } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
 import { CAMP, gBlock, gLevel, HALF, MAP, N } from '../world/grid.ts';
@@ -64,7 +65,7 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
       if (!pingPlace(at.x, at.z, G.time)) return;
       fxMarker(at.x, at.z);
       Snd.alert();
-      msg('你发出了信号', 'good', at);
+      msg(t`你发出了信号`, 'good', at);
     },
   });
 }

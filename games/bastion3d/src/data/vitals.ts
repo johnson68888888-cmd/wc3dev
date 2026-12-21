@@ -1,5 +1,7 @@
 // Health and mana regeneration per unit kind, and hero attributes (strength, agility, intelligence): each kind's
 // points at level 1, what it gains per level and what a point gained past level 1 adds. Balance changes go here.
+
+import { t } from '../i18n/t.ts';
 import type { HeroKind } from './hero.ts';
 import type { SkillKey } from './skills.ts';
 
@@ -35,7 +37,7 @@ export const VITALS = {
 
 export type Attr = 'str' | 'agi' | 'int';
 export const ATTRS: readonly Attr[] = ['str', 'agi', 'int'];
-export const ATTR_NAME: Readonly<Record<Attr, string>> = { str: '力量', agi: '敏捷', int: '智力' };
+export const ATTR_NAME: Readonly<Record<Attr, string>> = { str: t`力量`, agi: t`敏捷`, int: t`智力` };
 /** What one attribute point adds: strength hp and regen, agility armor and attack speed (share of attacks per s),
  *  intelligence mana and mana regen; the hero's primary attribute also adds dmg. Level-1 points are already in the
  *  unit's base numbers (data/units.ts, VITALS): only points gained by levelling add these. */

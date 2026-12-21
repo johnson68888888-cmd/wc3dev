@@ -24,6 +24,9 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
 - `createShake(decay, freq, scale)` → `{ off, add(a), step(dt, t) }` camera shake offset from noise.
 - `createHasher()` → `{ num, str, arr(typed, n?), hex() }` FNV-1a state hash.
 - `Id<'tag'>` branded entity id type (`next++ as Id<'unit'>` where issued): ids of different kinds don't mix.
+- Text: t`第${n}波` → the Chinese source, or the active language's entry keyed `第{0}波` (`textKey`); `tr(source)`
+  for an id that is also a label; `addTable(lang, table)`, `currentLang()`, `useLang(lang)` (tests); `LANGS`;
+  `LANG_KEY` is the localStorage key (`?lang=en` overrides it); type `Lang`.
 - `withKeys(table)` → copy whose entries carry their property name as `key` (typed `Keyed<T>`): data tables
   (`as const satisfies Record<string, Omit<Def, 'key'>>`) don't repeat the key, `Def.key` can be `keyof typeof TABLE`.
 

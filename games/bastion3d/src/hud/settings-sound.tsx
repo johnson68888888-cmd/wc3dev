@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { PREFS, setPref } from '../app/prefs.ts';
 import { Snd } from '../audio/sound.ts';
 import { VOLUME_STEP, VOLUMES } from '../data/settings.ts';
+import { t } from '../i18n/t.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { pressed, refresh } from './state.ts';
 
@@ -45,7 +46,7 @@ export function SoundTab(): JSX.Element {
         <div class="card-head">
           <h4>
             <Icon name="callWave" />
-            <span>主音频控制</span>
+            <span>{t`主音频控制`}</span>
           </h4>
           <button
             type="button"
@@ -56,7 +57,8 @@ export function SoundTab(): JSX.Element {
               refresh();
             }}
           >
-            总开关：{Snd.on ? '开' : '关'}
+            {t`总开关：`}
+            {Snd.on ? t`开` : t`关`}
           </button>
         </div>
         <VolRow v={master} icon={VOL_ICONS[0]} />
@@ -64,7 +66,7 @@ export function SoundTab(): JSX.Element {
       <section class="set-card">
         <h4>
           <Icon name="stat:stone" />
-          <span>分轨音量</span>
+          <span>{t`分轨音量`}</span>
         </h4>
         <div class="vol-list">
           {tracks.map((v, i) => (

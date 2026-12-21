@@ -1,5 +1,7 @@
 // Customizable ARK-style world & match rules: wave count/duration, resources, tree yield, territory expansion,
 // build speed, zombie health and loot rate. Plain serializable values (saved, replayed, hashed).
+
+import { t } from '../i18n/t.ts';
 import { FIRST_WAVE, HELL, START, START_RANGERS, WAVE_GAP, WAVES } from './game.ts';
 import { NIGHT } from './night.ts';
 
@@ -96,32 +98,32 @@ export interface RuleOption<V> {
 const opt = <V>(v: V, label: string): RuleOption<V> => ({ v, label });
 
 export const RULE_OPTIONS = {
-  waves: [opt(5, '5 波'), opt(7, '7 波'), opt(9, '9 波'), opt(12, '12 波'), opt(15, '15 波')],
-  firstWave: [opt(90, '1.5 分'), opt(120, '2 分'), opt(180, '3 分'), opt(240, '4 分'), opt(300, '5 分')],
-  waveGap: [opt(90, '1.5 分'), opt(110, '1.8 分'), opt(150, '2.5 分'), opt(210, '3.5 分')],
+  waves: [opt(5, t`5 波`), opt(7, t`7 波`), opt(9, t`9 波`), opt(12, t`12 波`), opt(15, t`15 波`)],
+  firstWave: [opt(90, t`1.5 分`), opt(120, t`2 分`), opt(180, t`3 分`), opt(240, t`4 分`), opt(300, t`5 分`)],
+  waveGap: [opt(90, t`1.5 分`), opt(110, t`1.8 分`), opt(150, t`2.5 分`), opt(210, t`3.5 分`)],
   nightLen: [opt(0.5, '0.5×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×')],
-  woodPerTree: [opt(30, '30'), opt(60, '60'), opt(120, '120'), opt(240, '240'), opt(0, '无限')],
+  woodPerTree: [opt(30, '30'), opt(60, '60'), opt(120, '120'), opt(240, '240'), opt(0, t`无限`)],
   startGold: [opt(150, '150'), opt(300, '300'), opt(500, '500'), opt(1000, '1000'), opt(2500, '2500')],
   startWood: [opt(100, '100'), opt(180, '180'), opt(300, '300'), opt(600, '600'), opt(1500, '1500')],
   incomeMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
-  terrMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(0, '全图')],
-  buildSpeed: [opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(10, '极速')],
+  terrMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(0, t`全图`)],
+  buildSpeed: [opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(10, t`极速`)],
   fireSpread: [
-    opt<FireSpreadMode>('off', '关闭'),
-    opt<FireSpreadMode>('low', '减缓'),
-    opt<FireSpreadMode>('normal', '标准'),
+    opt<FireSpreadMode>('off', t`关闭`),
+    opt<FireSpreadMode>('low', t`减缓`),
+    opt<FireSpreadMode>('normal', t`标准`),
   ],
-  startRangers: [opt(2, '2 兵'), opt(4, '4 兵'), opt(6, '6 兵'), opt(8, '8 兵')],
+  startRangers: [opt(2, t`2 兵`), opt(4, t`4 兵`), opt(6, t`6 兵`), opt(8, t`8 兵`)],
   campMul: [opt(0.5, '0.5×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×')],
   heroXpMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
   zombieHp: [opt(0.5, '0.5×'), opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×')],
   lootRate: [opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
-  allies: [opt(false, '单独坚守'), opt(true, '盟友协防')],
+  allies: [opt(false, t`单独坚守`), opt(true, t`盟友协防`)],
   horde: [
-    opt<HordeMode>('auto', '随难度'),
-    opt<HordeMode>('off', '固定波次'),
-    opt<HordeMode>('commander', '指挥官'),
-    opt<HordeMode>('full', '完整阵营'),
+    opt<HordeMode>('auto', t`随难度`),
+    opt<HordeMode>('off', t`固定波次`),
+    opt<HordeMode>('commander', t`指挥官`),
+    opt<HordeMode>('full', t`完整阵营`),
   ],
 } as const satisfies { [K in RuleKey]: readonly RuleOption<GameRules[K]>[] };
 
@@ -139,15 +141,15 @@ export interface RulePreset {
 export const RULE_PRESETS: readonly RulePreset[] = [
   {
     key: 'standard',
-    name: '标准孤城',
-    desc: '魔兽快节奏 · 9 波 · 2 分备战 · 无限木材',
+    name: t`标准孤城`,
+    desc: t`魔兽快节奏 · 9 波 · 2 分备战 · 无限木材`,
     trees: 'normal',
     rules: { ...DEFAULT_RULES },
   },
   {
     key: 'builder',
-    name: '种田基建',
-    desc: '5 分备战 · 2× 领土 · 禁火蔓延 · 6 兵开局',
+    name: t`种田基建`,
+    desc: t`5 分备战 · 2× 领土 · 禁火蔓延 · 6 兵开局`,
     trees: 'dense',
     rules: {
       ...DEFAULT_RULES,
@@ -165,8 +167,8 @@ export const RULE_PRESETS: readonly RulePreset[] = [
   },
   {
     key: 'arcade',
-    name: '爽快割草',
-    desc: '全图建造 · 8 兵 · 2× 营地/经验/掉率 · 无限木材',
+    name: t`爽快割草`,
+    desc: t`全图建造 · 8 兵 · 2× 营地/经验/掉率 · 无限木材`,
     trees: 'lush',
     rules: {
       ...DEFAULT_RULES,
@@ -187,8 +189,8 @@ export const RULE_PRESETS: readonly RulePreset[] = [
   },
   {
     key: 'hardcore',
-    name: '极限求生',
-    desc: '12 波高压 · 2 兵开局 · 有限林地 · 标准火势',
+    name: t`极限求生`,
+    desc: t`12 波高压 · 2 兵开局 · 有限林地 · 标准火势`,
     trees: 'sparse',
     rules: {
       ...DEFAULT_RULES,

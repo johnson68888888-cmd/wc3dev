@@ -6,6 +6,7 @@ import { SKILL, type SkillKey } from '../data/skills.ts';
 import { craftCheck } from '../gear/artifact.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { castCheck, cdOf, learnCheck } from '../heroes/hero-skills.ts';
+import { t } from '../i18n/t.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { reasonKey, reasonText, why } from '../sim/reason.ts';
 import type { CardCmd, CardPage } from './card-cmd.ts';
@@ -36,7 +37,7 @@ function castCmd(k: SkillKey): CardCmd {
   const key = skillHotkey(heroKindDef().skills.indexOf(k));
   const pilot = h?.ai && heroPilot().on;
   const auto = pilot || G.hero.auto[k];
-  const autoLine = `自动施放（右键 / Shift+${key || '技能键'}）：${pilot ? '托管中' : auto ? '开' : '关'}，${autoTip(k)}`;
+  const autoLine = t`自动施放（右键 / Shift+${key || t`技能键`}）：${pilot ? t`托管中` : auto ? t`开` : t`关`}，${autoTip(k)}`;
   const run = (): void => castSkill(k);
   return {
     act: 'cast',
@@ -65,7 +66,7 @@ function skillSlot(k: SkillKey, i: number): CardCmd {
   const locked = !G.hero.skills[k];
   const d = SKILL[k];
   if (!locked && d.use !== 'passive') return castCmd(k);
-  const how = 'ult' in d ? '自动领悟' : '可用 1 点技能点学习';
+  const how = 'ult' in d ? t`自动领悟` : t`可用 1 点技能点学习`;
   return {
     act: locked ? 'locked' : 'passive',
     icon: k,
@@ -76,7 +77,7 @@ function skillSlot(k: SkillKey, i: number): CardCmd {
     disabled: locked,
     state: locked ? 'locked' : undefined,
     unlock: locked && 'ult' in d ? d.learnAt[0] : undefined,
-    need: locked ? `英雄 ${d.learnAt[0]} 级${how}` : undefined,
+    need: locked ? t`英雄 ${d.learnAt[0]} 级${how}` : undefined,
     run: () => {},
     data: { 'data-skill': k },
   };
@@ -112,7 +113,7 @@ export function craftCmd(): CardCmd | null {
     icon,
     name: M.name,
     key: '',
-    tip: `合成${M.name}（${M.essence} 升品石 + ${M.gold} 金，英雄 ${M.heroLv} 级）：${artText()}${refusal}`,
+    tip: t`合成${M.name}（${M.essence} 升品石 + ${M.gold} 金，英雄 ${M.heroLv} 级）：${artText()}${refusal}`,
     run: craftArtifact,
     disabled: !!block,
     data: { 'data-craft': '' },
@@ -126,9 +127,9 @@ export function devourCmd(): CardCmd {
   return {
     act: 'forge',
     icon: 'special:box',
-    name: '吞噬',
+    name: t`吞噬`,
     key: '',
-    tip: `${devourRule()}。点它会选中英雄，再点击物品栏里的装备，右键或 Esc 退出${block ? `。${reasonText(block)}` : ''}`,
+    tip: t`${devourRule()}。点它会选中英雄，再点击物品栏里的装备，右键或 Esc 退出${block ? `。${reasonText(block)}` : ''}`,
     run: devourAtAltar,
     on: forgeMode.value === 'devour',
     disabled: !!block,

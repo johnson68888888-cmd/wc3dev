@@ -1,5 +1,6 @@
 // Soldier numbers: cost, hp, weapon, training time. Balance changes go here.
 import { withKeys } from '@wc3dev/core';
+import { t } from '../i18n/t.ts';
 import { GIANT_WINDUP, MAGMA_ELITE, MOUNTAIN_LORD } from './caldera.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
@@ -61,7 +62,7 @@ export function armorShare(armor: number): number {
 /** Trainable soldiers and the hero. rate = seconds per shot, bt = train time s. */
 const TABLE = {
   ranger: {
-    name: '游侠',
+    name: t`游侠`,
     atkType: 'pierce',
     armorType: 'light',
     gold: 40,
@@ -81,7 +82,7 @@ const TABLE = {
   },
   priest: PRIEST,
   sniper: {
-    name: '狙击手',
+    name: t`狙击手`,
     atkType: 'pierce',
     armorType: 'light',
     gold: 80,
@@ -102,7 +103,7 @@ const TABLE = {
     flee: 0.3,
   },
   hero: {
-    name: '守夜人',
+    name: t`守夜人`,
     atkType: 'normal',
     armorType: 'hero',
     gold: 0,
@@ -124,7 +125,7 @@ const TABLE = {
     evade: 0.05,
   },
   iron: {
-    name: '铸铁守卫',
+    name: t`铸铁守卫`,
     atkType: 'normal',
     armorType: 'hero',
     gold: 0,
@@ -145,7 +146,7 @@ const TABLE = {
     critMul: 2,
   },
   blademaster: {
-    name: '烈刃剑圣',
+    name: t`烈刃剑圣`,
     atkType: 'normal',
     armorType: 'hero',
     gold: 0,
@@ -168,7 +169,7 @@ const TABLE = {
     evade: 0.12,
   },
   lichking: {
-    name: '霜誓骑士',
+    name: t`霜誓骑士`,
     atkType: 'normal',
     armorType: 'hero',
     gold: 0,
@@ -190,7 +191,7 @@ const TABLE = {
     critMul: 2,
   },
   ghoul: {
-    name: '食尸鬼',
+    name: t`食尸鬼`,
     atkType: 'normal',
     armorType: 'heavy',
     gold: 0,
@@ -277,8 +278,8 @@ export const GARRISON = {
 } as const satisfies Record<string, number>;
 /** Promotion bonuses stack. Damage and hp are shares of the base; critical odds add. */
 export const RANKS = [
-  { name: '老兵', kills: 10, dmg: 0.1, hp: 0.1, crit: 0.02 },
-  { name: '精锐', kills: 30, dmg: 0.1, hp: 0.1, crit: 0.03 },
-  { name: '英雄之师', kills: 60, dmg: 0.15, hp: 0.15, crit: 0.05 },
+  { name: t`老兵`, kills: 10, dmg: 0.1, hp: 0.1, crit: 0.02 },
+  { name: t`精锐`, kills: 30, dmg: 0.1, hp: 0.1, crit: 0.03 },
+  { name: t`英雄之师`, kills: 60, dmg: 0.15, hp: 0.15, crit: 0.05 },
 ] as const satisfies readonly { name: string; kills: number; dmg: number; hp: number; crit: number }[];
 export const RANK_CRIT_MUL = 2;

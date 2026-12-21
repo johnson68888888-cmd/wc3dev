@@ -2,6 +2,7 @@
 
 import { BLD_RULES } from '../data/building-rules.ts';
 import { ALERT } from '../data/event-fx.ts';
+import { t } from '../i18n/t.ts';
 
 export interface AlertPing {
   x: number;
@@ -54,5 +55,5 @@ export function alertsReset(): void {
 
 /** Message of a sawmill whose wood ran out: what happened and what to do with it. */
 export function sawDryText(): string {
-  return `伐木场附近的树砍光了，可拆除返还 ${Math.round(BLD_RULES.refund * 100)}%`;
+  return t`伐木场附近的树砍光了，可拆除返还 ${Math.round(BLD_RULES.refund * 100)}%`;
 }

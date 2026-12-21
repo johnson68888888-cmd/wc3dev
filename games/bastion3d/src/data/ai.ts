@@ -2,6 +2,7 @@
 // commander's sight, rally, feint and split numbers and its rows per difficulty.
 
 import type { Consideration } from '../ai/utility.ts';
+import { t } from '../i18n/t.ts';
 
 /** The deputy's inputs per candidate, each 0..1 (index into a candidate's input row). */
 export const DEPUTY_IN = { need: 0, value: 1, cheap: 2 } as const;
@@ -128,7 +129,7 @@ export const CITY_ECON = {
 /** Standing targets per style. */
 export const DEPUTY_STYLE = {
   balanced: {
-    name: '均衡守望',
+    name: t`均衡守望`,
     keepTowers: 2,
     towers: 8,
     walls: 24,
@@ -138,7 +139,7 @@ export const DEPUTY_STYLE = {
     recruit: 'ranger',
   },
   turtle: {
-    name: '铁壁塔防',
+    name: t`铁壁塔防`,
     keepTowers: 1,
     towers: 12,
     walls: 48,
@@ -148,7 +149,7 @@ export const DEPUTY_STYLE = {
     recruit: 'sniper',
   },
   army: {
-    name: '军团推进',
+    name: t`军团推进`,
     keepTowers: 3,
     towers: 5,
     walls: 12,

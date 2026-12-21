@@ -1,6 +1,7 @@
 // Building numbers: cost, hp, build time, economy, weapons (upgrade levels: upgrades.ts). Balance changes go here.
 
 import { withKeys } from '@wc3dev/core';
+import { t } from '../i18n/t.ts';
 import { CITY_SCALE, CITY_WIDTH } from './building-study.ts';
 import { type BuildingDef, buildingDef, type Cost, type WeaponStats } from './def-shape.ts';
 import { DEFENSE_TABLE } from './defense-buildings.ts';
@@ -12,7 +13,7 @@ export type { BuildingDef, Cost, WeaponStats };
 
 const TABLE = {
   cc: {
-    name: '指挥中心',
+    name: t`指挥中心`,
     sight: 18,
     w: CITY_WIDTH,
     hp: 2500,
@@ -27,10 +28,10 @@ const TABLE = {
     garrison: 4,
     light: true,
     seed: true,
-    note: '营地核心。被摧毁即失败。',
+    note: t`营地核心。被摧毁即失败。`,
   },
   house: {
-    name: '民居',
+    name: t`民居`,
     flammable: 1,
     sight: 10,
     w: 3,
@@ -44,7 +45,7 @@ const TABLE = {
     h: 3.01,
   },
   saw: {
-    name: '伐木场',
+    name: t`伐木场`,
     flammable: 1,
     sight: 10,
     w: 3,
@@ -54,10 +55,10 @@ const TABLE = {
     bt: 8,
     terr: 10,
     h: 2.21,
-    note: '可升至 3 级扩大采伐半径并大幅提速；树不能被两个伐木场共用，拆掉后空出的树归附近的伐木场。',
+    note: t`可升至 3 级扩大采伐半径并大幅提速；树不能被两个伐木场共用，拆掉后空出的树归附近的伐木场。`,
   },
   dock: {
-    name: '渔港码头',
+    name: t`渔港码头`,
     flammable: 0.4,
     sight: 20,
     w: 3,
@@ -72,10 +73,10 @@ const TABLE = {
     h: 2.75,
     water: true,
     light: true,
-    note: '需建在海岸或湖畔（距水域 3 米内）。高产金木与人口，升至 3 级要塞海港解锁岸防重炮。',
+    note: t`需建在海岸或湖畔（距水域 3 米内）。高产金木与人口，升至 3 级要塞海港解锁岸防重炮。`,
   },
   wall: {
-    name: '木栅栏',
+    name: t`木栅栏`,
     flammable: 0.2,
     sight: 6,
     w: 1,
@@ -86,10 +87,10 @@ const TABLE = {
     wall: true,
     terr: 0,
     h: 0.9,
-    note: '可拖拽成排建造。僵尸会砸墙。',
+    note: t`可拖拽成排建造。僵尸会砸墙。`,
   },
   swall: {
-    name: '石墙',
+    name: t`石墙`,
     sight: 6,
     w: 1,
     hp: 900,
@@ -99,11 +100,11 @@ const TABLE = {
     wall: true,
     terr: 0,
     h: 0.94,
-    note: '更坚固的墙，可拖拽成排建造。',
+    note: t`更坚固的墙，可拖拽成排建造。`,
   },
   ...DEFENSE_TABLE,
   tower: {
-    name: '箭塔',
+    name: t`箭塔`,
     flammable: 0.5,
     sight: 20,
     w: 2,
@@ -121,7 +122,7 @@ const TABLE = {
     light: true,
   },
   ballista: {
-    name: '弩炮',
+    name: t`弩炮`,
     flammable: 0.5,
     sight: 22,
     w: 3,
@@ -139,7 +140,7 @@ const TABLE = {
     splash: 2.6,
   },
   catapult: {
-    name: '投石机',
+    name: t`投石机`,
     flammable: 0.6,
     sight: 28,
     w: 3,
@@ -158,7 +159,7 @@ const TABLE = {
     splash: 4.5,
   },
   lookout: {
-    name: '瞭望塔',
+    name: t`瞭望塔`,
     flammable: 0.8,
     sight: 32,
     w: 2,
@@ -169,10 +170,10 @@ const TABLE = {
     terr: 14,
     h: 4.27,
     garrison: 2,
-    note: '没有武器，视野很远；驻守的士兵从塔上射击。',
+    note: t`没有武器，视野很远；驻守的士兵从塔上射击。`,
   },
   well: {
-    name: '水井',
+    name: t`水井`,
     sight: 10,
     w: 2,
     hp: 500,
@@ -181,10 +182,10 @@ const TABLE = {
     bt: 8,
     terr: 7,
     h: 2.03,
-    note: '自动扑灭周围的地火和着火的树，并给附近的建筑降温，防止起火。',
+    note: t`自动扑灭周围的地火和着火的树，并给附近的建筑降温，防止起火。`,
   },
   oil: {
-    name: '火油桶',
+    name: t`火油桶`,
     flammable: 1,
     sight: 4,
     w: 1,
@@ -194,10 +195,10 @@ const TABLE = {
     bt: 2,
     terr: 0,
     h: 1.09,
-    note: `着火 ${OIL.fuse} 秒后爆炸：${OIL.r} 米内的僵尸受到 ${OIL.dmg} 点伤害并着火（不伤友军）；点燃周围的地面、树和建筑，附近的火油桶连环爆炸。`,
+    note: t`着火 ${OIL.fuse} 秒后爆炸：${OIL.r} 米内的僵尸受到 ${OIL.dmg} 点伤害并着火（不伤友军）；点燃周围的地面、树和建筑，附近的火油桶连环爆炸。`,
   },
   barracks: {
-    name: '兵营',
+    name: t`兵营`,
     flammable: 0.8,
     sight: 12,
     w: 4,
@@ -210,7 +211,7 @@ const TABLE = {
     trains: ['ranger', 'sniper', 'guardsman', 'firebearer', 'priest', 'mortar'],
   },
   altar: {
-    name: '英雄祭坛',
+    name: t`英雄祭坛`,
     flammable: 0.3,
     sight: 12,
     w: 3,
@@ -222,10 +223,10 @@ const TABLE = {
     h: 2.85,
     trains: HERO_KINDS.map((k) => HEROES[k].unit),
     light: true,
-    note: '召唤唯一的英雄，阵亡后可在此复活（保留等级和物品）。',
+    note: t`召唤唯一的英雄，阵亡后可在此复活（保留等级和物品）。`,
   },
   shop: {
-    name: '商店',
+    name: t`商店`,
     flammable: 0.6,
     sight: 12,
     w: 3,
@@ -236,10 +237,10 @@ const TABLE = {
     terr: 10,
     h: 2.85,
     shop: true,
-    note: '英雄在附近时可购买和出售物品。',
+    note: t`英雄在附近时可购买和出售物品。`,
   },
   brazier: {
-    name: '火盆',
+    name: t`火盆`,
     sight: 20,
     w: 1,
     hp: 120,
@@ -249,7 +250,7 @@ const TABLE = {
     terr: 7,
     h: 1.39,
     light: true,
-    note: '火光照亮四周：20 米视野夜里不缩小，提供温暖与夜间瞄准照明。',
+    note: t`火光照亮四周：20 米视野夜里不缩小，提供温暖与夜间瞄准照明。`,
   },
   hive: { ...HORDE_TABLE.hive, h: 3.77 },
   nest: { ...HORDE_TABLE.nest, h: 2.44 },

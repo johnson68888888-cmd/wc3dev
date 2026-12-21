@@ -5,6 +5,7 @@ import { CITY } from '../data/ai.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { BuildingDef, BuildingKey } from '../data/buildings.ts';
 import { PLACE_VIEW } from '../data/view.ts';
+import { t } from '../i18n/t.ts';
 import { why } from '../sim/reason.ts';
 import { CELL } from '../world/grid.ts';
 
@@ -188,8 +189,8 @@ export function cellFree(block: number, held: boolean, key: BuildingKey): boolea
 
 /** Placement tip line of a sawmill spot: claimable trees, the wood they hold (negative = infinite) and tick yield. */
 export function sawTipText(trees: number, wood: number, rate: number, tick: number): string {
-  const stock = wood < 0 ? '储量无限' : `共 ${wood} 木`;
-  return `可用树木 ${trees} 棵，${stock} → 每 ${tick} 秒 +${rate} 木`;
+  const stock = wood < 0 ? t`储量无限` : t`共 ${wood} 木`;
+  return t`可用树木 ${trees} 棵，${stock} → 每 ${tick} 秒 +${rate} 木`;
 }
 
 /** Radius, m, of the range ring shown while placing: weapon range, sawmill reach, CC territory, else 0. */

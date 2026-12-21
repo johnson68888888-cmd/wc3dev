@@ -1,5 +1,7 @@
 // A stat breakdown (units/stat-breakdown.ts) as the panel writes it: the plain value in white, the change in green
 // (red when it hurts), and the hover rows listing every source. No formula of its own.
+
+import { t } from '../i18n/t.ts';
 import type { StatBreakdown } from '../units/stat-breakdown.ts';
 import { pctOf } from './format.ts';
 
@@ -50,7 +52,7 @@ export function breakdownRows(b: StatBreakdown, f: StatFmt): TipRow[] {
     if (v) rows.push({ k: p.label, v, good: !hurts(p.delta, f), bad: hurts(p.delta, f) });
   }
   if (!rows.length) return rows;
-  return [{ k: '基础', v: fmtStat(b.base, f) }, ...rows, { k: '当前', v: fmtStat(b.final, f) }];
+  return [{ k: t`基础`, v: fmtStat(b.base, f) }, ...rows, { k: t`当前`, v: fmtStat(b.final, f) }];
 }
 
 /** b as the panel shows it: the plain value, and the change from it (green when it helps). */

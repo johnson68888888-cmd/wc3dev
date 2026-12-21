@@ -10,6 +10,7 @@ import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
 import { devourGate } from '../gear/devour.ts';
 import { bagSalvageCheck, bagSalvageSlots, forgeHere } from '../gear/forge.ts';
+import { t } from '../i18n/t.ts';
 import { reasonText } from '../sim/reason.ts';
 import { salvageBag, stepSalvageQ } from './actions.ts';
 import { closeHeroDrawer, closeWorkshop } from './forge-panel.tsx';
@@ -23,13 +24,13 @@ type Forge = Exclude<ForgeAct, '' | 'autoGear'>;
 
 /** Button labels in toolbar order. */
 const FORGE_NAME = {
-  salvage: '分解',
-  gearUp: '强化',
-  reroll: '铭刻',
-  blood: '血铸',
-  promote: '升品',
-  socket: '镶嵌',
-  devour: '吞噬',
+  salvage: t`分解`,
+  gearUp: t`强化`,
+  reroll: t`铭刻`,
+  blood: t`血铸`,
+  promote: t`升品`,
+  socket: t`镶嵌`,
+  devour: t`吞噬`,
 } as const satisfies Record<Forge, string>;
 const FORGES = Object.keys(FORGE_NAME) as Forge[];
 
@@ -38,18 +39,18 @@ const forgeTip = (k: Forge): string => {
     case 'salvage': {
       const bonus = (q: number) => pctOf(SALVAGE_BONUS[q]?.odds ?? 0);
       const yields = SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，');
-      return `蓝装另有 ${bonus(2)} 得铭刻石，紫装另有 ${bonus(3)} 得升品石。分解所得：${yields}`;
+      return t`蓝装另有 ${bonus(2)} 得铭刻石，紫装另有 ${bonus(3)} 得升品石。分解所得：${yields}`;
     }
     case 'gearUp':
-      return `所有词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}（100% 成功）`;
+      return t`所有词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}（100% 成功）`;
     case 'promote':
-      return '蓝升紫花 1 颗升品石，紫升橙花 3 颗，选择传奇或刻印';
+      return t`蓝升紫花 1 颗升品石，紫升橙花 3 颗，选择传奇或刻印`;
     case 'blood':
-      return '紫橙装限一次，消耗 1 颗升品石。反噬可花 3 颗铭刻石洗去';
+      return t`紫橙装限一次，消耗 1 颗升品石。反噬可花 3 颗铭刻石洗去`;
     case 'reroll':
-      return `花 ${matCostText(REROLL.cost)} 选择一条副词条，三选一或保留`;
+      return t`花 ${matCostText(REROLL.cost)} 选择一条副词条，三选一或保留`;
     case 'socket':
-      return '点装备，选择孔和库存宝石，取下免费';
+      return t`点装备，选择孔和库存宝石，取下免费`;
     case 'devour':
       return devourRule();
   }
@@ -65,13 +66,13 @@ const forgeBlock = (k: Forge): string => (k === 'devour' ? devourGate() : forgeH
 export function renderForgeBar(): JSX.Element {
   const on = forgeMode.peek(); // every forgeMode writer calls refresh() (hero-actions.ts)
   return (
-    <fieldset class="forge-bar" aria-label="锻造">
+    <fieldset class="forge-bar" aria-label={t`锻造`}>
       {FORGES.map((k) => {
         const block = forgeBlock(k);
         const lines = (): string[] => [
           forgeTip(k),
-          '选好后逐件点击装备，右键或 Esc 退出',
-          block ? reasonText(block) : `材料：${matsText()}`,
+          t`选好后逐件点击装备，右键或 Esc 退出`,
+          block ? reasonText(block) : t`材料：${matsText()}`,
         ];
         return (
           <button
@@ -102,9 +103,9 @@ export function renderBagSalvage(): JSX.Element {
   const block = bagSalvageCheck(q);
   const n = bagSalvageSlots(q).length;
   const lines = (): string[] => [
-    `按右侧品质档位分解背包所有${QUALITY[q].name}及以下装备，共 ${n} 件`,
-    `保护锁定、铭刻中、成长装备和${SOULBOX.name}；若只分解无提升蓝装请用「整备 → 分解多余」`,
-    block ? reasonText(block) : `材料：${matsText()}`,
+    t`按右侧品质档位分解背包所有${QUALITY[q].name}及以下装备，共 ${n} 件`,
+    t`保护锁定、铭刻中、成长装备和${SOULBOX.name}；若只分解无提升蓝装请用「整备 → 分解多余」`,
+    block ? reasonText(block) : t`材料：${matsText()}`,
   ];
   return (
     <>
@@ -117,9 +118,9 @@ export function renderBagSalvage(): JSX.Element {
         onClick={() => {
           if (!block) salvageBag();
         }}
-        {...tipHandlers(tipOf('一键分解', undefined, lines))}
+        {...tipHandlers(tipOf(t`一键分解`, undefined, lines))}
       >
-        一键分解
+        {t`一键分解`}
       </button>
     </>
   );
@@ -128,9 +129,9 @@ export function renderBagSalvage(): JSX.Element {
 /** The one-click salvage's top quality: click for the next, right-click for the one before. */
 function renderSalvageQ(q: number): JSX.Element {
   const lines = (): string[] => [
-    `一键分解只分解${QUALITY[q].name}及以下的装备`,
-    '左键提高一档，右键降低一档（白、绿、蓝、紫）',
-    '传奇、套装、锁定和成长装备始终不会被分解',
+    t`一键分解只分解${QUALITY[q].name}及以下的装备`,
+    t`左键提高一档，右键降低一档（白、绿、蓝、紫）`,
+    t`传奇、套装、锁定和成长装备始终不会被分解`,
   ];
   const step = (by: number) => (e: MouseEvent) => {
     e.preventDefault();
@@ -143,14 +144,14 @@ function renderSalvageQ(q: number): JSX.Element {
       data-q={q}
       onClick={step(1)}
       onContextMenu={step(-1)}
-      {...tipHandlers(tipOf('分解品质', undefined, lines))}
+      {...tipHandlers(tipOf(t`分解品质`, undefined, lines))}
     >
       ≤{QUALITY[q].name.slice(0, 1)}
     </button>
   );
 }
 
-const FORGE_HINT = '逐件点击装备执行；右键或 Esc 退出';
+const FORGE_HINT = t`逐件点击装备执行；右键或 Esc 退出`;
 /** The inventory's title, or the forge mode while one is on. Forge mode stays on across clicks; it ends when the
  *  inventory leaves the panel (the hero is deselected). Its own component: hooks and the forgeMode read stay out of
  *  Inventory, which must re-render with every panel refresh. */
@@ -165,11 +166,11 @@ export function InvTitle(): JSX.Element {
   );
   const forge = forgeMode.value;
   return forge && forge !== 'autoGear' ? (
-    <span class="forge-on" {...tipHandlers(tipOf(`${FORGE_NAME[forge]}模式`, undefined, () => [FORGE_HINT]))}>
-      {FORGE_NAME[forge]}中
+    <span class="forge-on" {...tipHandlers(tipOf(t`${FORGE_NAME[forge]}模式`, undefined, () => [FORGE_HINT]))}>
+      {t`${FORGE_NAME[forge]}中`}
     </span>
   ) : (
-    <span>装备</span>
+    <span>{t`装备`}</span>
   );
 }
 
@@ -179,10 +180,10 @@ export function AutoButton(): JSX.Element {
     <button
       type="button"
       class="auto-gear bev"
-      aria-label="装备自动设置"
+      aria-label={t`装备自动设置`}
       aria-pressed={on}
       onClick={() => pickForge('autoGear')}
-      {...tipHandlers(tipOf('自动设置', undefined, () => ['拾取、分解、强化']))}
+      {...tipHandlers(tipOf(t`自动设置`, undefined, () => [t`拾取、分解、强化`]))}
     >
       <svg
         aria-hidden="true"

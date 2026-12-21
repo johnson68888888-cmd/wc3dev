@@ -1,6 +1,7 @@
 // Shared parts of the quick-action buttons in the idle dock and the minimap toolbar: counts, click wrapper, tooltips.
 import { BLD } from '../buildings/buildings.ts';
 import type { Cost } from '../data/buildings.ts';
+import { t } from '../i18n/t.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { wallet } from '../sim/game-state.ts';
 import { focusGame } from './actions.ts';
@@ -32,10 +33,10 @@ export const cannotPay = (q: Cost & { n: number }): boolean =>
 export function armyTip(armyN: number, garN: number): TipContent {
   return {
     rich: {
-      title: '全选士兵',
+      title: t`全选士兵`,
       hotkey: hotkey('selectArmy'),
-      need: armyN === 0 ? (garN > 0 ? '所有士兵均在建筑内驻守' : '暂无存活士兵') : undefined,
-      lines: [garN > 0 ? `选中地图上全部野外士兵（另有 ${garN} 名在建筑内驻守）` : '选中地图上全部存活的士兵'],
+      need: armyN === 0 ? (garN > 0 ? t`所有士兵均在建筑内驻守` : t`暂无存活士兵`) : undefined,
+      lines: [garN > 0 ? t`选中地图上全部野外士兵（另有 ${garN} 名在建筑内驻守）` : t`选中地图上全部存活的士兵`],
     },
   };
 }

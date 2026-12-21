@@ -4,6 +4,7 @@ import type { CommandTable } from '@wc3dev/core';
 import { type ForgeTrack, LEGION } from '../data/forge.ts';
 import type { Branch, TechKey } from '../data/research.ts';
 import type { Doctrine, ResearchKey } from '../data/studies.ts';
+import { t } from '../i18n/t.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { BuildingId } from '../sim/ids.ts';
@@ -29,7 +30,7 @@ function remaining(track: ForgeTrack): number {
 }
 
 export function legionCheck(c: SmeltCmd | BoostCmd): string {
-  if (!armoryReady(c.id)) return why('needBld', '兵营');
+  if (!armoryReady(c.id)) return why('needBld', t`兵营`);
   const l = G.legion;
   if (c.t === 'smelt') {
     if (c.mat !== 'scrap') return why('noChoice');

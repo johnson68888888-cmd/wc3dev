@@ -9,6 +9,7 @@ import { queueLeft, trainCost } from '../buildings/train.ts';
 import { maxLevel } from '../buildings/upgrade.ts';
 
 import { UDEF } from '../data/units.ts';
+import { t } from '../i18n/t.ts';
 import { activeKey, sel } from '../input/selection.ts';
 import { costText } from '../sim/cost-text.ts';
 import { SUPPORT_F } from '../sim/faction.ts';
@@ -33,17 +34,17 @@ import { type Cell, GroupPanel, selectedZombie, UnitsPanel } from './unit-panel.
 function queueTip(b: Building, i: number): RichTip {
   const at = Math.min(i, b.queue.length - 1);
   const k = b.queue[at];
-  if (!k) return { title: '队列已空' };
+  if (!k) return { title: t`队列已空` };
   const d = UDEF[k];
   const rows = [
-    { k: '排队', v: at ? `第 ${at + 1} 个` : '训练中' },
-    { k: '出兵', v: `${Math.ceil(queueLeft(b, at))} 秒后` },
+    { k: t`排队`, v: at ? t`第 ${at + 1} 个` : t`训练中` },
+    { k: t`出兵`, v: t`${Math.ceil(queueLeft(b, at))} 秒后` },
   ];
   return {
-    title: `取消${d.name}`,
+    title: t`取消${d.name}`,
     rows,
-    lines: [`返还 ${costText(trainCost(d), true)}`],
-    foot: 'Backspace 退最后一个',
+    lines: [t`返还 ${costText(trainCost(d), true)}`],
+    foot: t`Backspace 退最后一个`,
   };
 }
 
@@ -109,7 +110,7 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
       managed={b.ai ? 'building' : undefined}
       icon={buildingIcon(b)}
       level={top > 1 ? b.lv : undefined}
-      name={b.f === SUPPORT_F ? `盟军 · ${b.st.name}` : b.st.name}
+      name={b.f === SUPPORT_F ? t`盟军 · ${b.st.name}` : b.st.name}
       kind={buildingKind(b.def)}
       main={
         <>

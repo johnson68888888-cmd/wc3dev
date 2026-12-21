@@ -7,6 +7,7 @@ import { finalBossDown, inHell } from '../boss/hell.ts';
 import { WAVE_DEF } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { FULL_SPEEDS, GAME_SPEEDS, WATCH } from '../data/settings.ts';
+import { t } from '../i18n/t.ts';
 import { spectating, watchToggle } from '../render/spectator.ts';
 import { G } from '../sim/game-state.ts';
 import { callWave, focusGame, setSpeed, toggleSound } from './actions.ts';
@@ -24,24 +25,24 @@ import { waveTipLines } from './wave-tip.ts';
 
 /** Label, value and alarm state of the wave plaque. */
 function waveChip(): { label: string; value: string; alarm: boolean } {
-  if (!G.founded) return { label: '自由选址', value: '建基地', alarm: false };
+  if (!G.founded) return { label: t`自由选址`, value: t`建基地`, alarm: false };
   const waves = G.rules.waves;
   if (G.wave < waves) {
     const left = G.nextWave - G.time;
     return {
-      label: G.wave + 1 >= waves ? '最终波' : `第 ${G.wave + 1} 波`,
+      label: G.wave + 1 >= waves ? t`最终波` : t`第 ${G.wave + 1} 波`,
       value: mmss(Math.ceil(left)),
       alarm: left <= WAVE_DEF.warnBefore,
     };
   }
-  if (inHell() && G.bossDead && !finalBossDown()) return { label: '最终首领', value: '天父', alarm: true };
+  if (inHell() && G.bossDead && !finalBossDown()) return { label: t`最终首领`, value: t`天父`, alarm: true };
   if (G.siege.ruin !== undefined) {
-    if (!G.bossDead) return { label: `第 ${waves} 波`, value: '总攻', alarm: true };
-    if (G.spawnQ.length) return { label: '待入场', value: String(G.spawnQ.length), alarm: true };
+    if (!G.bossDead) return { label: t`第 ${waves} 波`, value: t`总攻`, alarm: true };
+    if (G.spawnQ.length) return { label: t`待入场`, value: String(G.spawnQ.length), alarm: true };
   }
   return {
-    label: G.bossDead ? '残余尸潮' : '最终波',
-    value: G.bossDead ? String(G.waveLeft || 0) : '尸王',
+    label: G.bossDead ? t`残余尸潮` : t`最终波`,
+    value: G.bossDead ? String(G.waveLeft || 0) : t`尸王`,
     alarm: !G.bossDead,
   };
 }
@@ -51,7 +52,7 @@ const then = (f: () => void) => () => {
   focusGame();
 };
 
-const PHASE_TIP = `夜晚僵尸移速 ×${NIGHT.spd}、伤害 ×${NIGHT.dmg}，士兵和塔的索敌范围 ×${NIGHT.sight}`;
+const PHASE_TIP = t`夜晚僵尸移速 ×${NIGHT.spd}、伤害 ×${NIGHT.dmg}，士兵和塔的索敌范围 ×${NIGHT.sight}`;
 
 /** The wave plaque hanging from the middle of the top bar. */
 function WavePlaque(): JSX.Element {
@@ -67,9 +68,9 @@ function WavePlaque(): JSX.Element {
       <small
         id="c-phase"
         class={G.night ? 'phase night' : 'phase'}
-        {...tipHandlers(tipOf(G.night ? '夜晚' : '白天', undefined, () => [PHASE_TIP]))}
+        {...tipHandlers(tipOf(G.night ? t`夜晚` : t`白天`, undefined, () => [PHASE_TIP]))}
       >
-        {G.night ? '夜晚' : '白天'}
+        {G.night ? t`夜晚` : t`白天`}
       </small>
     </div>
   );
@@ -87,11 +88,11 @@ function CallWaveTab(): JSX.Element | null {
       data-act="callWave"
       onClick={then(callWave)}
       {...tipHandlers(
-        tipOf('提前来袭', hotkey('callWave'), () => [`立即召唤下一波尸潮（剩余 ${mmss(Math.ceil(left))}）`]),
+        tipOf(t`提前来袭`, hotkey('callWave'), () => [t`立即召唤下一波尸潮（剩余 ${mmss(Math.ceil(left))}）`]),
       )}
     >
       <Icon name="callWave" />
-      <span>提前来袭</span>
+      <span>{t`提前来袭`}</span>
     </button>
   );
 }
@@ -102,12 +103,12 @@ function Controls(): JSX.Element {
   tick.value;
   return (
     <div class="strip frame ctl">
-      <fieldset class="speed" aria-label="速度">
+      <fieldset class="speed" aria-label={t`速度`}>
         <button
           type="button"
           class="bev ctl-icon"
-          aria-label="暂停"
-          {...tipHandlers(tipOf('暂停', hotkey('pause')))}
+          aria-label={t`暂停`}
+          {...tipHandlers(tipOf(t`暂停`, hotkey('pause')))}
           aria-pressed={pressed(SESSION.speed === 0)}
           onClick={then(() => setSpeed(0))}
         >
@@ -121,7 +122,7 @@ function Controls(): JSX.Element {
             onAnimationEnd={() => {
               if (s === WATCH.normal) speedFlash.value = 0;
             }}
-            {...tipHandlers(tipOf('调速', `${hotkey('speedDown')} / ${hotkey('speedUp')}`))}
+            {...tipHandlers(tipOf(t`调速`, `${hotkey('speedDown')} / ${hotkey('speedUp')}`))}
             aria-pressed={pressed(SESSION.speed === s)}
             onClick={then(() => setSpeed(s))}
           >
@@ -132,10 +133,10 @@ function Controls(): JSX.Element {
       <button
         type="button"
         class="tbtn bev ctl-icon"
-        aria-label="观战镜头"
+        aria-label={t`观战镜头`}
         data-act="spectate"
         aria-pressed={pressed(spectating.value)}
-        {...tipHandlers(tipOf('观战镜头', hotkey('spectate'), () => ['自动转向战况激烈处，移动镜头退出']))}
+        {...tipHandlers(tipOf(t`观战镜头`, hotkey('spectate'), () => [t`自动转向战况激烈处，移动镜头退出`]))}
         onClick={then(watchToggle)}
       >
         <Icon name="control:watch" />
@@ -143,8 +144,8 @@ function Controls(): JSX.Element {
       <button
         type="button"
         class="tbtn bev ctl-icon"
-        aria-label="声音"
-        {...tipHandlers(tipOf(Snd.on ? '关闭声音' : '开启声音'))}
+        aria-label={t`声音`}
+        {...tipHandlers(tipOf(Snd.on ? t`关闭声音` : t`开启声音`))}
         aria-pressed={pressed(Snd.on)}
         onClick={then(toggleSound)}
       >
@@ -153,10 +154,10 @@ function Controls(): JSX.Element {
       <button
         type="button"
         class="tbtn bev ctl-icon"
-        aria-label={fullscreenOn.value ? '退出全屏' : '全屏显示'}
+        aria-label={fullscreenOn.value ? t`退出全屏` : t`全屏显示`}
         id="b-fullscreen"
         aria-pressed={pressed(fullscreenOn.value)}
-        {...tipHandlers(tipOf(fullscreenOn.value ? '退出全屏' : '全屏显示', 'F11 / Alt+Enter'))}
+        {...tipHandlers(tipOf(fullscreenOn.value ? t`退出全屏` : t`全屏显示`, 'F11 / Alt+Enter'))}
         onClick={then(() => void toggleFullscreen())}
       >
         <Icon name="control:full" />
@@ -166,10 +167,10 @@ function Controls(): JSX.Element {
         type="button"
         class="tbtn bev"
         data-act="menu"
-        {...tipHandlers(tipOf('游戏菜单', 'Esc'))}
+        {...tipHandlers(tipOf(t`游戏菜单`, 'Esc'))}
         onClick={openGameMenu}
       >
-        菜单
+        {t`菜单`}
       </button>
     </div>
   );

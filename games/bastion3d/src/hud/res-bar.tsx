@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { BLD } from '../buildings/buildings.ts';
 import { damagedBuildings } from '../buildings/repair.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { t } from '../i18n/t.ts';
 import { IN_COUNT, ledgerSpan, RS, RUN, recentFlow } from '../meta/run-stats.ts';
 import { siteIncome } from '../scenario/sites.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -25,7 +26,7 @@ function incomeTip(res: 'gold' | 'wood'): string[] {
     gold: b.st.ig ?? b.def.ig ?? 0,
     wood: (b.st.iw ?? b.def.iw ?? 0) + (b.def.key === 'saw' ? b.woodRate : 0),
   }));
-  sources.push({ key: 'site', name: '据点', ...siteIncome() });
+  sources.push({ key: 'site', name: t`据点`, ...siteIncome() });
   const by = breakdown(sources, ECO_TICK);
   for (const row of by.rows) row[res] *= G.rules.incomeMul;
   by[res] = (G.income[HUMAN][res] * 60) / ECO_TICK;
@@ -85,11 +86,11 @@ function damagedChip(): JSX.Element | null {
     <Res
       id="c-damaged"
       icon="repair"
-      label="受损建筑"
+      label={t`受损建筑`}
       value={dmg}
       warn
       onClick={jumpDamaged}
-      lines={() => [`当前有 ${dmg} 处受损建筑 · 点击循环定位`]}
+      lines={() => [t`当前有 ${dmg} 处受损建筑 · 点击循环定位`]}
     />
   );
 }
@@ -102,40 +103,40 @@ export function Resources(): JSX.Element {
       <Res
         id="c-gold"
         icon="gold"
-        label={`金币 · 每 ${ECO_TICK} 秒`}
+        label={t`金币 · 每 ${ECO_TICK} 秒`}
         value={Math.floor(w.gold)}
         inc={inc.gold}
         flash={resFlash.gold}
         onClick={jumpGold}
-        lines={() => [...incomeTip('gold'), '点击循环定位产金建筑']}
+        lines={() => [...incomeTip('gold'), t`点击循环定位产金建筑`]}
       />
       <Res
         id="c-wood"
         icon="wood"
-        label={`木材 · 每 ${ECO_TICK} 秒`}
+        label={t`木材 · 每 ${ECO_TICK} 秒`}
         value={Math.floor(w.wood)}
         inc={inc.wood}
         flash={resFlash.wood}
         onClick={jumpWood}
-        lines={() => [...incomeTip('wood'), '点击循环定位伐木场 / 基地']}
+        lines={() => [...incomeTip('wood'), t`点击循环定位伐木场 / 基地`]}
       />
       <Res
         id="c-pop"
         icon="pop"
-        label="人口 / 上限"
+        label={t`人口 / 上限`}
         value={`${popUsed(HUMAN)}/${G.popCap[HUMAN]}`}
         onClick={jumpPop}
-        lines={() => ['点击循环定位民居 / 兵营']}
+        lines={() => [t`点击循环定位民居 / 兵营`]}
       />
       <Res
         id="c-zombies"
         icon="zombie"
-        label="存活僵尸"
+        label={t`存活僵尸`}
         value={ZS.live}
         onClick={jumpThreat}
-        lines={() => [ZS.live ? '点击定位离基地最近的威胁僵尸' : '当前场上无存活僵尸']}
+        lines={() => [ZS.live ? t`点击定位离基地最近的威胁僵尸` : t`当前场上无存活僵尸`]}
       />
-      <Res icon="kills" label="击杀" value={G.kills} lines={() => ['本局我方击杀的敌人总数']} />
+      <Res icon="kills" label={t`击杀`} value={G.kills} lines={() => [t`本局我方击杀的敌人总数`]} />
       {damagedChip()}
       <WeatherBadge />
     </div>

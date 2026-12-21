@@ -1,6 +1,7 @@
 // Deputy handover button, keyboard actions and the small ownership plate shared by portraits and group cells.
 import type { JSX } from 'preact';
 import { controlOn, inControlScope, returnSeconds } from '../ai/control-state.ts';
+import { t } from '../i18n/t.ts';
 import { sel } from '../input/selection.ts';
 import { command } from '../sim/commands.ts';
 import { report } from './actions.ts';
@@ -41,11 +42,11 @@ export function controlKey(all: boolean, shift: boolean): void {
 export function ControlButton(): JSX.Element | null {
   const ai = returnSelection();
   if (ai === null) return null;
-  const name = ai ? '交还' : '接管';
+  const name = ai ? t`交还` : t`接管`;
   const key = hotkey('ctl');
   const tip = tipOf(name, key, () => [
-    ai ? '交还 AI，当前指令继续执行' : sel.bs.size ? '接管建筑，保留训练队列' : '接管部队，原地待命',
-    `${hotkey('ctlAll')} 全部交还`,
+    ai ? t`交还 AI，当前指令继续执行` : sel.bs.size ? t`接管建筑，保留训练队列` : t`接管部队，原地待命`,
+    t`${hotkey('ctlAll')} 全部交还`,
   ]);
   return (
     <Act act="ctl" class="handover" aria-label={name} onClick={toggleControl} {...tipHandlers(tip)}>
@@ -57,15 +58,15 @@ export function ControlButton(): JSX.Element | null {
 }
 
 export function returnHint(seconds: number): string {
-  if (!Number.isFinite(seconds)) return '不自动交还';
-  return seconds ? `闲置 ${seconds} 秒交还` : '闲置立即交还';
+  if (!Number.isFinite(seconds)) return t`不自动交还`;
+  return seconds ? t`闲置 ${seconds} 秒交还` : t`闲置立即交还`;
 }
 
 export function ControlBadge({ kind }: { kind: Parameters<typeof returnSeconds>[0] }): JSX.Element {
-  const tip = tipOf('AI 托管中', undefined, () => [`下命令即接管，${returnHint(returnSeconds(kind))}`]);
+  const tip = tipOf(t`AI 托管中`, undefined, () => [t`下命令即接管，${returnHint(returnSeconds(kind))}`]);
   return (
     <span class="ai-badge" {...tipHandlers(tip)}>
-      托
+      {t`托`}
     </span>
   );
 }

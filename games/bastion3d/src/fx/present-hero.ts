@@ -9,8 +9,10 @@ import { heroUnit } from '../heroes/hero.ts';
 import { heroCastStart } from '../heroes/hero-view.ts';
 import { fxDash, fxDawn, fxFlare, fxPierce } from '../heroes/skill-fx.ts';
 import { startSunDash } from '../heroes/sun-sweep.ts';
+import { msg } from '../hud/state.ts';
+import { t, tr } from '../i18n/t.ts';
 import { watchAt } from '../render/spectator.ts';
-import { G } from '../sim/game-state.ts';
+import { G, heroKindDef } from '../sim/game-state.ts';
 import { releaseAt } from '../units/release.ts';
 import { groundY } from '../world/heights.ts';
 import { type OnEvent, play } from './fx-play.ts';
@@ -63,3 +65,9 @@ function ironCastFx(key: string, hx: number, hz: number, x: number, z: number, l
     play(key === 'unbowed' ? EVENT_FX.unbowedCast : EVENT_FX.bladestormCast, x, 0, z);
   } else lichCastFx(key, x, z, lv, art);
 }
+
+export const talentPick: OnEvent = (x, ai, z, pick, tier) => {
+  play(EVENT_FX.heroLearn, x, 0, z);
+  const name = tr(heroKindDef().talents[tier]?.picks[pick]?.name ?? '');
+  msg(ai ? t`托管选择天赋「${name}」` : t`获得天赋「${name}」`, 'good');
+};

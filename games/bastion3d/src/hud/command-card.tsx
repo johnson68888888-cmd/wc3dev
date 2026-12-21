@@ -4,9 +4,8 @@ import { cancelPlace, place } from '../buildings/place.ts';
 import { BUILD_TABS } from '../data/build-tabs.ts';
 
 import { SKILL, type SkillKey } from '../data/skills.ts';
-
+import { t, tr } from '../i18n/t.ts';
 import { focusGame } from './actions.ts';
-
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage, showingBuildGrid } from './card-pages.ts';
 import { CooldownSweep } from './cooldown.tsx';
@@ -77,9 +76,9 @@ function Marks({ c }: { c: CardCmd }): JSX.Element {
   const r = c.rank;
   return (
     <>
-      {c.act === 'passive' && !c.upgrade && <span class="badge">被动</span>}
+      {c.act === 'passive' && !c.upgrade && <span class="badge">{t`被动`}</span>}
       {!!c.queued && c.queued > 1 && <span class="badge queue-size">{c.queued}</span>}
-      {c.unlock && <span class="ult-unlock">{c.unlock} 级领悟</span>}
+      {c.unlock && <span class="ult-unlock">{t`${c.unlock} 级领悟`}</span>}
       {r && !c.unlock && (
         <span class="pips" aria-hidden="true">
           {Array.from({ length: r.max }, (_, i) => (
@@ -110,7 +109,7 @@ function AimHint(): JSX.Element | null {
   const label = kind in SKILL ? SKILL[kind as SkillKey].name : ORDER_KEYS.find(([k]) => k === kind)?.[1];
   return (
     <div class="aim-hint">
-      {label} <kbd class="cap">右键</kbd>
+      {label} <kbd class="cap">{t`右键`}</kbd>
     </div>
   );
 }
@@ -118,14 +117,16 @@ function AimHint(): JSX.Element | null {
 function BuildTabs(): JSX.Element {
   const key = hotkey('subgroup');
   return (
-    <nav class="build-tabs" aria-label="建筑分类">
+    <nav class="build-tabs" aria-label={t`建筑分类`}>
       {BUILD_TABS.map((tab) => (
         <Act
           key={tab}
           act="buildTab"
           aria-pressed={pressed(buildTab.value === tab)}
           {...tipHandlers(
-            tipOf(`${tab}建筑`, key, () => [`点击切换分类，或按 ${key} / Shift+${key} 循环切页（会记住上次分类）`]),
+            tipOf(t`${tr(tab)}建筑`, key, () => [
+              t`点击切换分类，或按 ${key} / Shift+${key} 循环切页（会记住上次分类）`,
+            ]),
           )}
           onClick={() => {
             if (tab === buildTab.value && (buildMenu.value || place.key)) {
@@ -139,7 +140,7 @@ function BuildTabs(): JSX.Element {
             focusGame();
           }}
         >
-          {tab}
+          {tr(tab)}
         </Act>
       ))}
     </nav>
@@ -151,7 +152,7 @@ function BlueprintBar(): JSX.Element | null {
   const [, rec, acc] = planButtons();
   const acts = [rec, acc] as const;
   return (
-    <section class="frame blueprint-bar" aria-label="蓝图操作">
+    <section class="frame blueprint-bar" aria-label={t`蓝图操作`}>
       <div class="bp-status">{planStatus()}</div>
       <div class="bp-acts">
         {acts.map((c) => (
@@ -190,8 +191,8 @@ export function CommandCard(): JSX.Element {
       <AimHint />
       <BlueprintBar />
       {building && <BuildTabs />}
-      {building && !first && <span class="build-empty">右键其他分类的建筑加入常用</span>}
-      <div id="card" class="well" role="toolbar" aria-label="指令">
+      {building && !first && <span class="build-empty">{t`右键其他分类的建筑加入常用`}</span>}
+      <div id="card" class="well" role="toolbar" aria-label={t`指令`}>
         {page.map((c, i) => {
           if (!c) return <span key={i} class="slot" />;
           if ('tier' in c) return <TalentSlot key={i} tier={c.tier} />;

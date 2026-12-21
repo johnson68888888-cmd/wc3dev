@@ -13,6 +13,7 @@ import { SHOP_ORDER } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
 import { shopDef } from '../gear/pools.ts';
 import { buyCheck } from '../heroes/hero-shop.ts';
+import { t } from '../i18n/t.ts';
 import { mainBuilding, sameKindBuildings, sel } from '../input/selection.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -30,7 +31,6 @@ import {
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
-
 import { favoriteHint, toggleFavorite } from './build-favorites.ts';
 import { type CardCmd, type CardPage, cardSlots, packCard } from './card-cmd.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
@@ -44,7 +44,7 @@ import { aim, buildMenu, visibleBuildings } from './state.ts';
 const noop = (): void => {};
 const short = (c: Cost): boolean => wallet(HUMAN).gold < c.gold || wallet(HUMAN).wood < c.wood;
 
-const BACK: CardCmd = { act: 'back', icon: 'back', name: '返回', key: hotkey('cancel'), tip: '', run: closeBuildMenu };
+const BACK: CardCmd = { act: 'back', icon: 'back', name: t`返回`, key: hotkey('cancel'), tip: '', run: closeBuildMenu };
 
 /** Fixed grid, with an optional return action in the last slot. */
 function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd | null): CardPage {
@@ -68,7 +68,7 @@ function buildPage(withBack: boolean): CardPage {
       key: buildKey(i),
       alt: () => toggleFavorite(k),
       detail: { foot: favoriteHint(k) },
-      tip: plan ? `蓝图免费，右键地图上的蓝图可移除。${tip}` : tip,
+      tip: plan ? t`蓝图免费，右键地图上的蓝图可移除。${tip}` : tip,
       run,
       cost: plan ? undefined : d,
       poor: !plan && !canPay(HUMAN, d),
@@ -77,7 +77,7 @@ function buildPage(withBack: boolean): CardPage {
     };
   });
   for (const c of cmds) c.on = place.key === c.icon;
-  return page(cmds, plan ? { ...BACK, name: '退出蓝图' } : withBack ? BACK : null);
+  return page(cmds, plan ? { ...BACK, name: t`退出蓝图` } : withBack ? BACK : null);
 }
 
 /** The hero uses all four rows. Other soldiers retain just their orders. */
@@ -104,8 +104,8 @@ function orderPage(): CardPage {
         act: 'priestHeal',
         key: '',
         icon: 'priest',
-        name: on ? '自动治疗 · 开' : '自动治疗 · 关',
-        tip: '点击切换。每 2 秒治疗 8 米内生命比例最低者 25 点，英雄减半。圣化遗体始终生效。',
+        name: on ? t`自动治疗 · 开` : t`自动治疗 · 关`,
+        tip: t`点击切换。每 2 秒治疗 8 米内生命比例最低者 25 点，英雄减半。圣化遗体始终生效。`,
         on,
         run: () => {
           command({ t: 'priestHeal', ids: medics.map((s) => s.id), on: !on });
@@ -130,10 +130,10 @@ function trainCmds(b: Building, n: number): CardCmd[] {
       const d = UDEF[k];
       const run = (): void => trainSelected(k);
       const data = { 'data-train': k };
-      const many = n > 1 && !isGiant(k) ? `选中的 ${n} 座${b.def.name}各训练一名。` : '';
+      const many = n > 1 && !isGiant(k) ? t`选中的 ${n} 座${b.def.name}各训练一名。` : '';
       const cost = trainCost(d);
       const rev = heroRevives(d);
-      const name = rev ? `复活${d.name}` : d.name;
+      const name = rev ? t`复活${d.name}` : d.name;
       // the head of the queue shows its training progress
       const queued = b.queue.reduce((count, unit) => count + Number(unit === k), 0);
       const sweep = b.queue[0] === k ? { left: d.bt - b.qt, total: d.bt } : undefined;
@@ -163,7 +163,7 @@ function shopCmds(): CardCmd[] {
   return SHOP_ORDER.map((k): CardCmd => {
     const it = shopDef(k);
     const block = reasonText(buyCheck(k));
-    const item = shopTip(it, `售价 ${it.gold} 金`, block || '卖给英雄');
+    const item = shopTip(it, t`售价 ${it.gold} 金`, block || t`卖给英雄`);
     const cost = { gold: it.gold, wood: 0 };
     const run = (): void => buyItem(k);
     const data = { 'data-item': k } as const;
@@ -178,9 +178,9 @@ function repairCmd(b: Building, repair: Building[]): CardCmd | false {
     return {
       act: 'repair',
       icon: 'repair',
-      name: '修理',
+      name: t`修理`,
       key: hotkey('repair'),
-      tip: q.n > 1 ? `修理 ${q.n} 处（墙连同相连的段）` : '修复到满血',
+      tip: q.n > 1 ? t`修理 ${q.n} 处（墙连同相连的段）` : t`修复到满血`,
       run: repairSelected,
       cost: q,
       poor: short(q),
@@ -192,9 +192,9 @@ function repairCmd(b: Building, repair: Building[]): CardCmd | false {
     b.rep > 0 && {
       act: 'repair',
       icon: 'repair',
-      name: '修理中',
+      name: t`修理中`,
       key: '',
-      tip: '正在修理',
+      tip: t`正在修理`,
       run: noop,
       disabled: true,
       sweep,
@@ -212,7 +212,7 @@ function buildingTop(b: Building, train: CardCmd[]): (CardCmd | null)[] {
 
 function buildingPage(b: Building): CardPage {
   const n = sameKindBuildings().length;
-  const many = n > 1 ? `（选中的 ${n} 座同时执行）` : '';
+  const many = n > 1 ? t`（选中的 ${n} 座同时执行）` : '';
   const repair = repairList();
   const up = b.def.wall || b.def.key === 'frost' ? upgradeInfo(b) : null;
   const train = trainCmds(b, n);
@@ -220,9 +220,9 @@ function buildingPage(b: Building): CardPage {
   const upgrade: CardCmd | null = up && {
     act: 'upgrade',
     icon: 'upgrade',
-    name: b.def.key === 'swall' ? '改城门' : b.def.key === 'frost' ? '凛冬' : '升级',
+    name: b.def.key === 'swall' ? t`改城门` : b.def.key === 'frost' ? t`凛冬` : t`升级`,
     key: hotkey('upgrade'),
-    tip: `${up.label}：${up.tip}${up.run ? '（价格按段计）' : ''}${many}`,
+    tip: `${up.label}：${up.tip}${up.run ? t`（价格按段计）` : ''}${many}`,
     run: upgradeSelected,
     cost: up,
     poor: short(up),
@@ -232,9 +232,9 @@ function buildingPage(b: Building): CardPage {
   const demolish: CardCmd | false = b.def.key !== 'cc' && {
     act: b.done ? 'demolish' : 'cancelbuild',
     icon: 'demolish',
-    name: b.done ? '拆除' : '取消',
+    name: b.done ? t`拆除` : t`取消`,
     key: hotkey('demolish'),
-    tip: `${b.done ? '拆除建筑，返还一半造价' : '取消施工，返还全部造价'}${sel.bs.size > 1 ? `（选中的 ${sel.bs.size} 座）` : ''}`,
+    tip: `${b.done ? t`拆除建筑，返还一半造价` : t`取消施工，返还全部造价`}${sel.bs.size > 1 ? t`（选中的 ${sel.bs.size} 座）` : ''}`,
     run: demolishSelected,
   };
   return page(packCard(buildingTop(b, train), [fix, upgrade, unloadCmd(b), demolish]), null);
@@ -251,18 +251,18 @@ function foundBasePage(): CardPage {
       {
         act: 'place',
         icon: 'cc',
-        name: '建指挥中心',
+        name: t`建指挥中心`,
         key: '',
-        tip: '左键在地图任意平地或高地建立指挥中心（自动清理周边树木）',
+        tip: t`左键在地图任意平地或高地建立指挥中心（自动清理周边树木）`,
         run: () => startPlace('cc'),
         on: place.key === 'cc',
       },
       {
         act: 'foundQuick',
         icon: 'crest',
-        name: '推荐落址',
+        name: t`推荐落址`,
         key: '',
-        tip: '自动选择一处优质高地/空地立即建立基地并开始战局',
+        tip: t`自动选择一处优质高地/空地立即建立基地并开始战局`,
         run: quickFoundBase,
       },
     ],

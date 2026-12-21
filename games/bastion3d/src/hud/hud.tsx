@@ -2,6 +2,7 @@
 import { type JSX, render } from 'preact';
 import { HUD } from '../data/view.ts';
 import { AiPanel } from '../dev/ai-panel.tsx';
+import { t } from '../i18n/t.ts';
 import { alertEdgeUpdate } from '../minimap/alert-edge.ts';
 import { minimapInit, minimapUpdate } from '../minimap/minimap.ts';
 import { CommandCard } from './command-card.tsx';
@@ -50,7 +51,7 @@ function Hud(): JSX.Element {
       <div id="console" class="hud frame">
         <div class="mini-wrap well">
           <MiniOps />
-          <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />
+          <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label={t`小地图，点击移动视角，右键下令`} />
         </div>
         <Technology />
         <SelPanel />

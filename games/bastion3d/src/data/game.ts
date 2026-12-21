@@ -1,6 +1,8 @@
 // Game-level numbers: starting resources, economy tick, wave schedule and mix, dormant clusters, projectile flight.
 // Balance changes go here.
 
+import { t } from '../i18n/t.ts';
+
 export const START = { gold: 300, wood: 180 } as const;
 /** Rangers standing in a row `START_RANGER_Z` m in front of the command centre at the start. */
 export const START_RANGERS = 4;
@@ -13,13 +15,13 @@ export const ECO_TICK = 5;
 
 /** Number of waves; the last one (wave WAVES) is the final assault with the boss. */
 export const WAVES = 9;
-export const HELL = { v: 2.5, name: '地狱', kingWave: 9, waves: 12, breachPerStep: 128 } as const;
+export const HELL = { v: 2.5, name: t`地狱`, kingWave: 9, waves: 12, breachPerStep: 128 } as const;
 /** Menu difficulty choices: v multiplies wave and sleeping-group sizes. */
 export const DIFFICULTIES = [
-  { v: 0.6, name: '简单' },
-  { v: 1, name: '普通' },
-  { v: 1.5, name: '困难' },
-  { v: 2.2, name: '噩梦' },
+  { v: 0.6, name: t`简单` },
+  { v: 1, name: t`普通` },
+  { v: 1.5, name: t`困难` },
+  { v: 2.2, name: t`噩梦` },
   HELL,
 ] as const satisfies readonly { v: number; name: string }[];
 /** End-of-run score (0..100): a win, the waves reached out of WAVES, a clean base, minus each non-wall building lost

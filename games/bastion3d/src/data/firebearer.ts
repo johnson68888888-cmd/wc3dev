@@ -1,5 +1,7 @@
 // Firebearer (纵火兵, firebearer.ts): its shot is a lobbed incendiary pot. Balance changes go here.
 
+import { t } from '../i18n/t.ts';
+
 const R = 1.8;
 /** The pot bursts in a splash of `r` m (the unit's dmg as splash damage): zombies there burn (BURN.dur) and the free
  *  ground cells under it catch fire (fire-spread lightGround), so trees and buildings nearby may follow.
@@ -10,7 +12,7 @@ export const FIRE_POT = {
 } as const;
 
 export const THROWER = {
-  name: '纵火兵',
+  name: t`纵火兵`,
   atkType: 'magic',
   armorType: 'light',
   gold: 60,

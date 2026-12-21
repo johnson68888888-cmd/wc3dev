@@ -2,6 +2,7 @@
 import type { Recorded } from '@wc3dev/core';
 import type { MapSpec } from '../data/map.ts';
 import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
+import { t } from '../i18n/t.ts';
 import { CMD, type Cmd } from '../sim/commands.ts';
 import { EV } from '../sim/events.ts';
 import { newGame } from '../sim/game.ts';
@@ -43,7 +44,7 @@ export function parseReplay(text: string): ReplayFile | string {
   try {
     f = JSON.parse(text) as Partial<ReplayFile> | null;
   } catch {
-    return '不是回放文件';
+    return t`不是回放文件`;
   }
   const ok =
     typeof f === 'object' &&
@@ -54,8 +55,8 @@ export function parseReplay(text: string): ReplayFile | string {
     Number.isInteger(f.seed) &&
     typeof f.diff === 'number' &&
     typeof f.hash === 'string';
-  if (!ok) return '不是回放文件';
-  if (f?.version !== SAVE_VERSION) return '回放来自其他版本的游戏，无法播放';
+  if (!ok) return t`不是回放文件`;
+  if (f?.version !== SAVE_VERSION) return t`回放来自其他版本的游戏，无法播放`;
   return f as ReplayFile;
 }
 

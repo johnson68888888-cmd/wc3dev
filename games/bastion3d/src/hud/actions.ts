@@ -14,6 +14,7 @@ import type { UnitDef, UnitKey } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
 import { fxMarker } from '../fx/order-marker.ts';
 import { heroUnit } from '../heroes/hero.ts';
+import { t } from '../i18n/t.ts';
 import { selectNone } from '../input/picking.ts';
 import { groupRecall, groupStore, sameKindBuildings, sel, setSubgroup, subCycle } from '../input/selection.ts';
 import { armySoldiers, doubleTap, nextIdle } from '../input/selection-quick.ts';
@@ -53,7 +54,7 @@ export function resumeIfPaused(): void {
 /** A hotkey speed change: the top bar is often out of mind, so a toast says it. */
 export function announceSpeed(s: number): void {
   setSpeed(s);
-  msg(s === 0 ? '已暂停' : `速度 ×${s}`);
+  msg(s === 0 ? t`已暂停` : t`速度 ×${s}`);
 }
 
 export function toggleSound(): void {

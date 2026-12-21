@@ -4,6 +4,7 @@
 import type { JSX } from 'preact';
 import { repairQuote } from '../buildings/repair.ts';
 import { waveIntervalSeconds } from '../data/rules.ts';
+import { t } from '../i18n/t.ts';
 import { armySoldiers } from '../input/selection-quick.ts';
 import { costText } from '../sim/cost-text.ts';
 import { G } from '../sim/game-state.ts';
@@ -15,9 +16,9 @@ import { quickAct as act, armyTip, cannotPay, garrisonTotal } from './quick-ops.
 import { tipHandlers } from './tooltip.tsx';
 
 function armySub(field: number, gar: number): string {
-  if (field > 0 && gar > 0) return `${field} 野外 · ${gar} 驻守`;
-  if (field > 0) return `${field} 名可用`;
-  return gar > 0 ? `${gar} 名驻守中` : '暂无士兵';
+  if (field > 0 && gar > 0) return t`${field} 野外 · ${gar} 驻守`;
+  if (field > 0) return t`${field} 名可用`;
+  return gar > 0 ? t`${gar} 名驻守中` : t`暂无士兵`;
 }
 
 export function IdleDock(): JSX.Element {
@@ -42,7 +43,7 @@ export function IdleDock(): JSX.Element {
           <Icon name="allsol" />
         </span>
         <span class="dock-copy">
-          <b>全选士兵</b>
+          <b>{t`全选士兵`}</b>
           <small>{armySub(armyN, garN)}</small>
         </span>
         <span class="k">{hotkey('selectArmy')}</span>
@@ -56,10 +57,10 @@ export function IdleDock(): JSX.Element {
         onClick={act(waveDone, callWave)}
         {...tipHandlers(() => ({
           rich: {
-            title: '提前来袭',
+            title: t`提前来袭`,
             hotkey: hotkey('callWave'),
-            need: waveDone ? '已到达最终波' : undefined,
-            lines: ['立即召唤下一波尸潮'],
+            need: waveDone ? t`已到达最终波` : undefined,
+            lines: [t`立即召唤下一波尸潮`],
           },
         }))}
       >
@@ -67,8 +68,8 @@ export function IdleDock(): JSX.Element {
           <Icon name="callWave" />
         </span>
         <span class="dock-copy">
-          <b>提前来袭</b>
-          <small>{waveDone ? '终波已至' : `${mmss(Math.ceil(waveLeft))} 后到达`}</small>
+          <b>{t`提前来袭`}</b>
+          <small>{waveDone ? t`终波已至` : t`${mmss(Math.ceil(waveLeft))} 后到达`}</small>
         </span>
         <span class="k">{hotkey('callWave')}</span>
         {!waveDone && (
@@ -87,10 +88,10 @@ export function IdleDock(): JSX.Element {
         onClick={act(q.n === 0, repairSelected)}
         {...tipHandlers(() => ({
           rich: {
-            title: '全部修理',
+            title: t`全部修理`,
             hotkey: hotkey('repair'),
-            need: q.n === 0 ? '当前所有建筑完好无损' : undefined,
-            lines: q.n > 0 ? [`修理 ${q.n} 处受损建筑（最残的优先），需 ${costText(q)}`] : [],
+            need: q.n === 0 ? t`当前所有建筑完好无损` : undefined,
+            lines: q.n > 0 ? [t`修理 ${q.n} 处受损建筑（最残的优先），需 ${costText(q)}`] : [],
           },
         }))}
       >
@@ -98,8 +99,8 @@ export function IdleDock(): JSX.Element {
           <Icon name="repair" />
         </span>
         <span class="dock-copy">
-          <b>全部修理</b>
-          <small>{q.n > 0 ? `${q.n} 处 · ${costText(q)}` : '建筑完好'}</small>
+          <b>{t`全部修理`}</b>
+          <small>{q.n > 0 ? t`${q.n} 处 · ${costText(q)}` : t`建筑完好`}</small>
         </span>
         <span class="k">{hotkey('repair')}</span>
       </button>

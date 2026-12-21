@@ -3,6 +3,7 @@
 import { PREFS } from '../app/prefs.ts';
 import { hitAt } from '../audio/sound-at.ts';
 import { FLOAT_TEXT } from '../data/float-text.ts';
+import { t } from '../i18n/t.ts';
 import { inView } from '../render/in-view.ts';
 import { E, hitTarget, hitType, sideHit } from '../sim/events.ts';
 import { inSight } from '../world/vision.ts';
@@ -40,6 +41,6 @@ export const HIT_ON: readonly [number, OnEvent][] = [
         floatText(x, y, z, floatDamageText(v, 'crit'), 'crit', v, type, hitTarget(id));
     },
   ],
-  [E.hordeFed, (x, y, z, v) => PREFS.dmgText && textSeen(x, z) && floatText(x, y, z, `尸能 +${v}`, 'miss')],
-  [E.evaded, (x, y, z) => PREFS.dmgText && textSeen(x, z) && floatText(x, y, z, '闪避', 'miss')],
+  [E.hordeFed, (x, y, z, v) => PREFS.dmgText && textSeen(x, z) && floatText(x, y, z, t`尸能 +${v}`, 'miss')],
+  [E.evaded, (x, y, z) => PREFS.dmgText && textSeen(x, z) && floatText(x, y, z, t`闪避`, 'miss')],
 ];

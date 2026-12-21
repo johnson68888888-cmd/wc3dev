@@ -7,6 +7,7 @@ import { jobName, researchAt, researchProgress } from '../buildings/research-sta
 import { BDEF, type Cost } from '../data/buildings.ts';
 import { LEGION } from '../data/forge.ts';
 import { isProject } from '../data/studies.ts';
+import { t } from '../i18n/t.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
@@ -33,7 +34,7 @@ function idleLines() {
     if (isLab(key)) {
       if (!researchAt(b.id)) idle.set(b.def.name, (idle.get(b.def.name) ?? 0) + 1);
     }
-    if (freeLine(key)) idle.set(`${b.def.name}升级`, 1);
+    if (freeLine(key)) idle.set(t`${b.def.name}升级`, 1);
   }
   return idle;
 }
@@ -42,7 +43,7 @@ function progress() {
   const lines: string[] = [];
   for (const j of G.research)
     lines.push(`${BLD[j.id].def.name}　${jobName(j)}　${Math.floor(researchProgress(j) * 100)}%`);
-  for (const [name, total] of idle) lines.push(`${name + (total > 1 ? ` ×${total}` : '')}　空闲`);
+  for (const [name, total] of idle) lines.push(t`${name + (total > 1 ? ` ×${total}` : '')}　空闲`);
   return lines;
 }
 export function Technology(): JSX.Element | null {
@@ -53,11 +54,11 @@ export function Technology(): JSX.Element | null {
     <button
       type="button"
       id="technology"
-      aria-label={`科技 ${hotkey('technology')}`}
+      aria-label={t`科技 ${hotkey('technology')}`}
       aria-expanded={technology.value}
       style={{ '--study': `${fraction}turn` }}
       onClick={toggle}
-      {...tipHandlers(tipOf('科技', hotkey('technology'), progress))}
+      {...tipHandlers(tipOf(t`科技`, hotkey('technology'), progress))}
     >
       <Icon name="study:orb" />
     </button>
@@ -68,9 +69,9 @@ export function TechnologyOverlay(): JSX.Element | null {
   return technology.value && SESSION.started && !SESSION.replay ? <Page /> : null;
 }
 function state(n: NodeQuote): string {
-  if (n.done) return '已研发';
-  if (n.lost) return '已选另一专精';
-  if (n.job) return `研发中 ${Math.floor(researchProgress(n.job) * 100)}%`;
+  if (n.done) return t`已研发`;
+  if (n.lost) return t`已选另一专精`;
+  if (n.job) return t`研发中 ${Math.floor(researchProgress(n.job) * 100)}%`;
   return n.need;
 }
 function appearance(n: NodeQuote, reason: string): string {
@@ -105,7 +106,7 @@ function Node({ n, chosen, pick }: { n: NodeQuote; chosen: boolean; pick: (id: s
     </button>
   );
 }
-const RES_NAME = { gold: '金币', wood: '木材' } as const;
+const RES_NAME = { gold: t`金币`, wood: t`木材` } as const;
 function Price({ cost }: { cost: Cost }) {
   const have = wallet(HUMAN);
   return (
@@ -114,7 +115,7 @@ function Price({ cost }: { cost: Cost }) {
         <span
           key={k}
           class={have[k] < cost[k] ? 'short' : ''}
-          {...tipHandlers(tipOf(RES_NAME[k], undefined, () => [`现有 ${Math.floor(have[k])}`]))}
+          {...tipHandlers(tipOf(RES_NAME[k], undefined, () => [t`现有 ${Math.floor(have[k])}`]))}
         >
           <Icon name={k} />
           {cost[k]}
@@ -148,7 +149,7 @@ function Details({ n }: { n: NodeQuote }) {
         {job && <progress value={researchProgress(job)} max={1} />}
         {!n.done && !n.lost && n.cost && (
           <div>
-            <Price cost={n.cost} />　{job ? Math.ceil(job.end - G.time) : n.seconds} 秒
+            <Price cost={n.cost} />　{job ? Math.ceil(job.end - G.time) : n.seconds} {t`秒`}
           </div>
         )}
         <button
@@ -158,9 +159,9 @@ function Details({ n }: { n: NodeQuote }) {
           aria-disabled={block ? 'true' : undefined}
           onClick={() => !block && cmd && report(command(cmd))}
         >
-          {job ? '取消研发' : block ? state(n) : n.cmd?.t === 'legion' ? '锻造' : '研发'}
+          {job ? t`取消研发` : block ? state(n) : n.cmd?.t === 'legion' ? t`锻造` : t`研发`}
         </button>
-        {job && <small>{state(n)} · 取消返还全部资源</small>}
+        {job && <small>{t`${state(n)} · 取消返还全部资源`}</small>}
       </footer>
     </aside>
   );
@@ -170,18 +171,18 @@ function Smelt() {
   const cmd = b && { t: 'smelt' as const, id: b.id, mat: 'scrap' as const };
   return (
     <div class="study-forge">
-      <strong>军团锻造</strong>
-      <span>锻造值　{G.legion.points}</span>
+      <strong>{t`军团锻造`}</strong>
+      <span>{t`锻造值　${G.legion.points}`}</span>
       <button
         type="button"
         class="btn"
         aria-disabled={!cmd || legionCheck(cmd) ? 'true' : undefined}
         onClick={() => cmd && !legionCheck(cmd) && report(command(cmd))}
         {...tipHandlers(
-          tipOf('熔炼', undefined, () => [`铁料 ${G.mats.scrap}，每 ${LEGION.batch.scrap} 份换 1 点锻造值`]),
+          tipOf(t`熔炼`, undefined, () => [t`铁料 ${G.mats.scrap}，每 ${LEGION.batch.scrap} 份换 1 点锻造值`]),
         )}
       >
-        熔炼 {LEGION.batch.scrap} → 1
+        {t`熔炼 ${LEGION.batch.scrap} → 1`}
       </button>
     </div>
   );
@@ -192,7 +193,7 @@ function Origin({ source, i, city }: { source: NodeQuote['source']; i: number; c
     return (
       <div
         class="study-origin"
-        {...tipHandlers(tipOf(BDEF[source].name, undefined, () => ['这一行的科技在这座建筑里研发，需要它已建成']))}
+        {...tipHandlers(tipOf(BDEF[source].name, undefined, () => [t`这一行的科技在这座建筑里研发，需要它已建成`]))}
       >
         <Icon name={source} />
         {BDEF[source].name}
@@ -207,9 +208,9 @@ function Page() {
   const rows = treeRows(city);
   const selected = rows.flat().find((n) => n.id === id) ?? rows[0][0];
   return (
-    <section class="hud frame" id="tech-page" role="dialog" aria-label="科技">
+    <section class="hud frame" id="tech-page" role="dialog" aria-label={t`科技`}>
       <header>
-        <strong>科技</strong>
+        <strong>{t`科技`}</strong>
         {[false, true].map((c) => (
           <button
             type="button"
@@ -222,12 +223,12 @@ function Page() {
               hideTip();
             }}
           >
-            {c ? '城池' : '军队'}
+            {c ? t`城池` : t`军队`}
           </button>
         ))}
         <Price cost={wallet(HUMAN)} />
         <button type="button" class="btn" onClick={toggle}>
-          关闭 <kbd class="cap">Esc</kbd>
+          {t`关闭`} <kbd class="cap">Esc</kbd>
         </button>
       </header>
       <div class={city ? 'study-grid city' : 'study-grid army'}>
@@ -245,7 +246,7 @@ function Page() {
                   {node(row[1])}
                   <div class="study-pair">
                     {node(row[2])}
-                    <span>或</span>
+                    <span>{t`或`}</span>
                     {node(row[3])}
                   </div>
                 </>

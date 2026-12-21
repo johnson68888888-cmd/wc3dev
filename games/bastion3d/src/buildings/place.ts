@@ -13,6 +13,7 @@ import { refuse } from '../hud/deny.ts';
 import { showPlaceTip } from '../hud/place-tip.tsx';
 import { buildMenu, msg, refresh, SESSION } from '../hud/state.ts';
 import { hideTip } from '../hud/tooltip.tsx';
+import { t } from '../i18n/t.ts';
 import { selectNone } from '../input/picking.ts';
 import { mainBuilding, sel, selPrune } from '../input/selection.ts';
 import { camFocus, groundAt, input } from '../render/camera.ts';
@@ -245,7 +246,7 @@ function commitFoundBase(x: number, z: number): boolean {
   }
   refresh();
   const mins = +(firstWaveSeconds(G.rules) / 60).toFixed(1);
-  msg(`基地落成！建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
+  msg(t`基地落成！建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
   return true;
 }
 

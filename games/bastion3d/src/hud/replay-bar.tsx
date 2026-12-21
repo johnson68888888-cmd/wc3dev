@@ -4,6 +4,7 @@ import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { quitReplay, replaySeek, replaySpeed } from '../app/session.ts';
 import { REPLAY } from '../data/view.ts';
+import { t } from '../i18n/t.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { mmss } from './format.ts';
 import { replayKey } from './replay-keys.ts';
@@ -43,10 +44,10 @@ export function ReplayBar(): JSX.Element | null {
   if (!b) return null;
   const paused = b.speed === 0;
   return (
-    <div id="replay-bar" class="hud frame" role="toolbar" aria-label="回放">
+    <div id="replay-bar" class="hud frame" role="toolbar" aria-label={t`回放`}>
       <ReplayKeys />
       <button type="button" class="bev" data-act="play" onClick={() => (paused ? pick(resume) : replaySpeed(0))}>
-        {paused ? '播放' : '暂停'}
+        {paused ? t`播放` : t`暂停`}
       </button>
       {REPLAY.speeds.map((s) => (
         <button
@@ -65,13 +66,13 @@ export function ReplayBar(): JSX.Element | null {
         min={0}
         max={b.steps}
         value={b.step}
-        aria-label="跳转"
+        aria-label={t`跳转`}
         onChange={(e) => replaySeek(Number(e.currentTarget.value))}
       />
-      <span class="time">{b.seeking ? '跳转中…' : `${clock(b.step)} / ${clock(b.steps)}`}</span>
-      {b.desync ? <span class="desync">回放不同步：结局与录制时不一致</span> : null}
+      <span class="time">{b.seeking ? t`跳转中…` : `${clock(b.step)} / ${clock(b.steps)}`}</span>
+      {b.desync ? <span class="desync">{t`回放不同步：结局与录制时不一致`}</span> : null}
       <button type="button" class="bev" data-act="quit" onClick={quitReplay}>
-        退出回放
+        {t`退出回放`}
       </button>
     </div>
   );

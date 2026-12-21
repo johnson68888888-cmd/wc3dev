@@ -1,5 +1,7 @@
 // Gear sets: three pieces each, bonuses at two and three distinct pieces worn (each piece in its own gear slot).
 // Balance changes go here.
+
+import { t } from '../i18n/t.ts';
 import type { GearKey } from './affixes.ts';
 
 /** A set piece: its item name and gear base. */
@@ -16,11 +18,11 @@ const SET_TABLE = {
   /** 2: hero crit odds + crit; 3: a hero crit also fires a homing arrow (homing × the shot) at the nearest other
    *  zombie within homingR m of its target */
   hunter: {
-    name: '猎魔者',
+    name: t`猎魔者`,
     pieces: [
-      { name: '猎魔弓', base: 'bow' },
-      { name: '猎魔护目镜', base: 'helm' },
-      { name: '猎魔皮靴', base: 'boots' },
+      { name: t`猎魔弓`, base: 'bow' },
+      { name: t`猎魔护目镜`, base: 'helm' },
+      { name: t`猎魔皮靴`, base: 'boots' },
     ],
     crit: 0.1,
     homing: 0.5,
@@ -29,11 +31,11 @@ const SET_TABLE = {
   /** 2: buildings take bldTake × damage; 3: while the hero stands within wallR m of a wall, soldiers within armorR m
    *  of it have + armor */
   wall: {
-    name: '城墙守卫',
+    name: t`城墙守卫`,
     pieces: [
-      { name: '守卫重盔', base: 'helm' },
-      { name: '守卫塔盾', base: 'shield' },
-      { name: '守卫胸甲', base: 'mail' },
+      { name: t`守卫重盔`, base: 'helm' },
+      { name: t`守卫塔盾`, base: 'shield' },
+      { name: t`守卫胸甲`, base: 'mail' },
     ],
     bldTake: 0.85,
     wallR: 10,
@@ -41,22 +43,22 @@ const SET_TABLE = {
     armor: 3,
   },
   wind: {
-    name: '踏风者',
+    name: t`踏风者`,
     pieces: [
-      { name: '踏风面甲', base: 'helm' },
-      { name: '踏风战衣', base: 'mail' },
-      { name: '踏风护腿', base: 'greaves' },
+      { name: t`踏风面甲`, base: 'helm' },
+      { name: t`踏风战衣`, base: 'mail' },
+      { name: t`踏风护腿`, base: 'greaves' },
     ],
     haste: 0.1,
     r: 4,
     hit: 0.5,
   },
   winter: {
-    name: '永冬军势',
+    name: t`永冬军势`,
     pieces: [
-      { name: '永冬胸铠', base: 'mail' },
-      { name: '永冬胫甲', base: 'greaves' },
-      { name: '永冬骨盾', base: 'shield' },
+      { name: t`永冬胸铠`, base: 'mail' },
+      { name: t`永冬胫甲`, base: 'greaves' },
+      { name: t`永冬骨盾`, base: 'shield' },
     ],
     take: 0.85,
     mul: 1.1,

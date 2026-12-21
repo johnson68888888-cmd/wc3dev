@@ -1,4 +1,6 @@
 // Hero artifacts: crafted at an altar instead of dropped, tied to the hero's skills. Balance changes go here.
+
+import { t } from '../i18n/t.ts';
 import { Q } from './quality.ts';
 
 /** Distance from an altar's footprint edge within which the hero can craft an artifact or devour gear. */
@@ -8,7 +10,7 @@ export const ALTAR_REACH = 4;
  *  `gold`. Pierce becomes chain lightning: it strikes the first zombie on its line, then jumps `jumps` times to the
  *  nearest new zombie within r m, each hit dealing `dmg` × the pierce damage; dawn stuns `stun` s longer. */
 export const MORNINGSTAR = {
-  name: '晨星之弓',
+  name: t`晨星之弓`,
   /** its codex entry (codex.ts) */
   codexId: 'art',
   base: 'bow',
@@ -26,7 +28,7 @@ export const MORNINGSTAR = {
  *  and `gold`. Stomp widens by `stompR` m and ignites zombies it hits for `burn` s; unbowed lasts `unbowedDur` s
  *  longer and immediately mends finished buildings within its taunt radius by `mend` hp. */
 export const FORGESHIELD = {
-  name: '熔火壁垒',
+  name: t`熔火壁垒`,
   /** its codex entry (codex.ts) */
   codexId: 'art:iron',
   base: 'shield',
@@ -44,7 +46,7 @@ export const FORGESHIELD = {
  *  and `gold`. Bladestorm lasts `stormDur` s longer and widens by `stormR` m; breaking windwalk triggers a flame nova
  *  within `novaR` m that ignites zombies for `burn` s. */
 export const FLAMEBLADE = {
-  name: '炎魔战刃',
+  name: t`炎魔战刃`,
   /** its codex entry (codex.ts) */
   codexId: 'art:blademaster',
   base: 'amulet',
@@ -62,7 +64,7 @@ export const FLAMEBLADE = {
  *  `gold`. Frost Nova widens by `novaR` m and freezes `freezeAdd` s longer; Summon Frost Wyrm lasts `wyrmDur` s longer,
  *  and Raise Dead summons `extraGhoul` extra Ghoul. */
 export const FROSTCROWN = {
-  name: '霜誓之冠',
+  name: t`霜誓之冠`,
   /** its codex entry (codex.ts) */
   codexId: 'art:lichking',
   base: 'helm',

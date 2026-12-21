@@ -4,6 +4,7 @@ import { BOSS } from '../boss/boss-state.ts';
 import { place, quickFoundBase, startPlace } from '../buildings/place.ts';
 import { FATHER, HELL_FATHER } from '../data/father.ts';
 import { STREAK_SHOW, STREAK_TIERS, STREAK_WINDOW } from '../data/streak.ts';
+import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { focusGame } from './actions.ts';
 import { bossTip, fatherShown, kingHp, riseIn } from './boss-meter.ts';
@@ -11,15 +12,15 @@ import { Icon } from './icons/icon.tsx';
 import { bossHp, bossShown, lootBanner, SESSION, selBox, tick } from './state.ts';
 import { tipHandlers } from './tooltip.tsx';
 
-const BOSS_PHASE_LABEL = ['', '一阶段', '二阶段 · 血怒冲锋', '三阶段 · 灭世狂暴'] as const;
+const BOSS_PHASE_LABEL = ['', t`一阶段`, t`二阶段 · 血怒冲锋`, t`三阶段 · 灭世狂暴`] as const;
 
 function kingLabel(): string {
-  return BOSS.phase > 1 ? `尸王 · ${BOSS_PHASE_LABEL[BOSS.phase] ?? ''}` : '尸王';
+  return BOSS.phase > 1 ? t`尸王 · ${BOSS_PHASE_LABEL[BOSS.phase] ?? ''}` : t`尸王`;
 }
 function bossLabel(): string {
   if (!fatherShown.value) return kingLabel();
-  if (riseIn.value) return `${FATHER.name}降临 · ${riseIn.value} 秒`;
-  return bossHp.value <= HELL_FATHER.furyAt ? `${FATHER.name} · 狂怒` : `地狱终战 · ${FATHER.name}`;
+  if (riseIn.value) return t`${FATHER.name}降临 · ${riseIn.value} 秒`;
+  return bossHp.value <= HELL_FATHER.furyAt ? t`${FATHER.name} · 狂怒` : t`地狱终战 · ${FATHER.name}`;
 }
 
 export function BossBar(): JSX.Element {
@@ -52,11 +53,11 @@ export function FoundBaseBanner(): JSX.Element | null {
   void tick.value;
   if (!SESSION.started || G.founded || G.over || SESSION.replay) return null;
   return (
-    <section id="found-banner" class="hud frame" aria-label="选择基地位置">
+    <section id="found-banner" class="hud frame" aria-label={t`选择基地位置`}>
       <div class="fb-main">
-        <div class="fb-title">选择基地落点 · 建造指挥中心</div>
+        <div class="fb-title">{t`选择基地落点 · 建造指挥中心`}</div>
         <div class="fb-sub">
-          全图已展开视野：左键点击任意平地或高地落址（自动清理周边树木）· 方向键 / 小地图浏览 · 水边可建渔港码头
+          {t`全图已展开视野：左键点击任意平地或高地落址（自动清理周边树木）· 方向键 / 小地图浏览 · 水边可建渔港码头`}
         </div>
       </div>
       <div class="fb-acts">
@@ -69,7 +70,7 @@ export function FoundBaseBanner(): JSX.Element | null {
               focusGame();
             }}
           >
-            放置指挥中心
+            {t`放置指挥中心`}
           </button>
         )}
         <button
@@ -80,7 +81,7 @@ export function FoundBaseBanner(): JSX.Element | null {
             focusGame();
           }}
         >
-          推荐位置直接开局
+          {t`推荐位置直接开局`}
         </button>
       </div>
     </section>
@@ -95,8 +96,8 @@ export function StreakBadge(): JSX.Element | null {
   const pct = Math.min(100, (G.streakT / STREAK_WINDOW) * 100);
   return (
     <div id="streak-badge" class="hud" aria-live="polite">
-      <div class="st-num">{G.streak} 连杀</div>
-      <div class="st-tier">{tier ? `${tier.name} · 伤害 +${Math.round(tier.dmgMul * 100)}%` : '连杀蓄势中'}</div>
+      <div class="st-num">{t`${G.streak} 连杀`}</div>
+      <div class="st-tier">{tier ? t`${tier.name} · 伤害 +${Math.round(tier.dmgMul * 100)}%` : t`连杀蓄势中`}</div>
       <div class="st-bar">
         <i style={{ width: `${pct.toFixed(0)}%` }} />
       </div>
@@ -112,7 +113,7 @@ export function LootBanner(): JSX.Element | null {
     <>
       {b.flash && <div key={`f${b.id}`} id="loot-flash" class={b.look} />}
       <div key={b.id} id="loot-banner" class={`hud ${b.look}`} onAnimationEnd={() => (lootBanner.value = null)}>
-        <small>{b.label ?? (b.look === 'set' ? '套装' : b.look === 'q4' ? '传奇掉落' : '史诗掉落')}</small>
+        <small>{b.label ?? (b.look === 'set' ? t`套装` : b.look === 'q4' ? t`传奇掉落` : t`史诗掉落`)}</small>
         {b.name}
       </div>
     </>

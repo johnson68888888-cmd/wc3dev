@@ -4,6 +4,7 @@ import { sawTipText } from '../buildings/place-logic.ts';
 import { sawWoodRate } from '../buildings/sawmill.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { t } from '../i18n/t.ts';
 import { reasonText } from '../sim/reason.ts';
 import { buildMenu, type RichTip, type TipState, tip } from './state.ts';
 import { moveTip } from './tooltip.tsx';
@@ -12,16 +13,16 @@ import { moveTip } from './tooltip.tsx';
 type PlaceTipProps = { def: BuildingDef; n: number; trees: number; wood: number; reason: string };
 
 function hint(def: BuildingDef): string {
-  if (def.key === 'cc') return '左键在此建立基地（平地/高地均可，自动清理周边树木）· 蓝圈为初始领地';
-  return '左键放置，拖动成排建造，右键取消';
+  if (def.key === 'cc') return t`左键在此建立基地（平地/高地均可，自动清理周边树木）· 蓝圈为初始领地`;
+  return t`左键放置，拖动成排建造，右键取消`;
 }
 
 function placeTip({ def, n, trees, wood, reason }: PlaceTipProps): RichTip {
   const lines: string[] = [];
 
   if (buildMenu.value === 'blueprint') {
-    lines.push('左键绘制，右键移除蓝图');
-    return { title: `蓝图 · ${def.name}${n >= 0 ? ` ×${n}` : ''}`, need: reason && reasonText(reason), lines };
+    lines.push(t`左键绘制，右键移除蓝图`);
+    return { title: t`蓝图 · ${def.name}${n >= 0 ? ` ×${n}` : ''}`, need: reason && reasonText(reason), lines };
   }
   if (trees >= 0) lines.push(sawTipText(trees, wood, sawWoodRate(trees), ECO_TICK));
   if (!reason) lines.push(hint(def));

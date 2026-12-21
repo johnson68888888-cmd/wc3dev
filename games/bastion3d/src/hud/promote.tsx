@@ -8,6 +8,7 @@ import { gearAt } from '../gear/forge.ts';
 import { type Gear, gearName, isGrowth } from '../gear/gear.ts';
 import { candidates, canOffer } from '../gear/promote.ts';
 import { slotLevel } from '../gear/upgrade.ts';
+import { t } from '../i18n/t.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { report } from './actions.ts';
@@ -27,7 +28,7 @@ interface Props {
 }
 function routes(pool: LegendKey[], legend: LegendKey | undefined, choose: (k: LegendKey) => void, offer: () => void) {
   return (
-    <fieldset class="anvil-plans paths" aria-label="传奇">
+    <fieldset class="anvil-plans paths" aria-label={t`传奇`}>
       {pool.map((k) => (
         <button
           type="button"
@@ -46,10 +47,10 @@ function routes(pool: LegendKey[], legend: LegendKey | undefined, choose: (k: Le
         type="button"
         data-imprint=""
         onClick={offer}
-        {...tipHandlers(tipOf('献祭刻印', undefined, () => ['消耗一件未锁定的橙装，转移其传奇效果，退还宝石']))}
+        {...tipHandlers(tipOf(t`献祭刻印`, undefined, () => [t`消耗一件未锁定的橙装，转移其传奇效果，退还宝石`]))}
       >
         <Icon name="mat:essence" />
-        献祭
+        {t`献祭`}
       </button>
     </fieldset>
   );
@@ -57,7 +58,7 @@ function routes(pool: LegendKey[], legend: LegendKey | undefined, choose: (k: Le
 function offerings(items: Gear[], chosen: Gear | undefined, choose: (g: Gear | null) => void) {
   return (
     <>
-      <fieldset class="donor-grid" aria-label="选择祭品">
+      <fieldset class="donor-grid" aria-label={t`选择祭品`}>
         {items.map((g) => {
           const i = G.hero.items.indexOf(g);
           return (
@@ -77,9 +78,15 @@ function offerings(items: Gear[], chosen: Gear | undefined, choose: (g: Gear | n
         })}
       </fieldset>
       <div class="anvil-row">
-        {chosen ? <span class="loss">永久消耗 · {gearName(chosen)}</span> : items.length ? '选择祭品' : '无可用祭品'}
+        {chosen ? (
+          <span class="loss">{t`永久消耗 · ${gearName(chosen)}`}</span>
+        ) : items.length ? (
+          t`选择祭品`
+        ) : (
+          t`无可用祭品`
+        )}
         <button type="button" onClick={() => choose(null)}>
-          返回
+          {t`返回`}
         </button>
       </div>
     </>
@@ -111,7 +118,7 @@ function Result({ g, legend }: { g: Gear; legend?: LegendKey }): JSX.Element {
       <span data-after="" {...tipHandlers(() => ({ rich: promotedTip(g, legend) }))}>
         <Icon name={legend ? `leg:${legend}` : `gear:${g.base}`} frame={g.q + 1} badge={badge} />
       </span>
-      <small>{legend ? legendText(legend) : g.q === Q.purple ? '选择传奇效果' : '保留强化与词条'}</small>
+      <small>{legend ? legendText(legend) : g.q === Q.purple ? t`选择传奇效果` : t`保留强化与词条`}</small>
     </div>
   );
 }
@@ -122,9 +129,9 @@ function activeDonor(item: Gear | null): Gear | undefined {
   return item && G.hero.items.includes(item) && canOffer(item) ? item : undefined;
 }
 function promoteTip(offer: boolean, cost: number, lack: boolean, noLeg: boolean): string {
-  if (lack) return `需要 ${cost} 颗升品石，当前仅有 ${G.mats.essence} 颗`;
-  if (noLeg) return offer ? '请先选择一件未锁定的橙装作为祭品' : '请先选择一项传奇效果';
-  return offer ? '消耗选中的橙装祭品转移传奇效果并升品' : `消耗 ${cost} 颗升品石提升装备品质`;
+  if (lack) return t`需要 ${cost} 颗升品石，当前仅有 ${G.mats.essence} 颗`;
+  if (noLeg) return offer ? t`请先选择一件未锁定的橙装作为祭品` : t`请先选择一项传奇效果`;
+  return offer ? t`消耗选中的橙装祭品转移传奇效果并升品` : t`消耗 ${cost} 颗升品石提升装备品质`;
 }
 function PromoteConfirm({
   cost,
@@ -139,7 +146,7 @@ function PromoteConfirm({
 }): JSX.Element {
   const lack = G.mats.essence < cost;
   const off = lack || needLeg;
-  const title = offer ? '确认献祭' : '确认升品';
+  const title = offer ? t`确认献祭` : t`确认升品`;
   const tip = () => [promoteTip(offer, cost, lack, needLeg)];
   return (
     <div class="anvil-row">
@@ -154,7 +161,7 @@ function PromoteConfirm({
         aria-disabled={off ? 'true' : undefined}
         {...tipHandlers(tipOf(title, undefined, tip))}
       >
-        {lack ? '升品石不足' : title}
+        {lack ? t`升品石不足` : title}
       </button>
     </div>
   );
@@ -166,7 +173,7 @@ export function Promote({ slot, g, close }: Props): JSX.Element {
   const [item, choose] = useState<Gear | null>(null);
   const cost = PROMOTE[g.q];
   const orange = g.q === Q.purple;
-  if (blocked(g)) return <small>{g.ink ? '请先完成铭刻' : '仅限普通蓝装、紫装'}</small>;
+  if (blocked(g)) return <small>{g.ink ? t`请先完成铭刻` : t`仅限普通蓝装、紫装`}</small>;
   const offer = path === 'offer';
   const donor = offer ? activeDonor(item) : undefined;
   const legend = orange ? (offer ? donor?.leg : path) : undefined;

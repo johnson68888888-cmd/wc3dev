@@ -7,6 +7,7 @@ import { SOUL_LOOK, SUMMON_GROWTH } from '../data/summon-growth.ts';
 import { fxFlash, fxShock, onFxStep } from '../fx/fx.ts';
 import { FX, fxDust } from '../fx/particles.ts';
 import { msg } from '../hud/state.ts';
+import { t } from '../i18n/t.ts';
 import { inView } from '../render/in-view.ts';
 import { SOL } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
@@ -44,7 +45,7 @@ export function fxSoulStack(x: number, z: number, n: number): void {
   fxFrostWisps(x, y + 0.6, z, 14, 1.4);
   fxFlash(x, y + 1.6, z, 22, FROST_LIGHT.flash);
   const pct = Math.round(n * SUMMON_GROWTH.souls.step * 100);
-  msg(`魂火 ${n} 层：食尸鬼与冰霜巨龙 +${pct}%`, 'good');
+  msg(t`魂火 ${n} 层：食尸鬼与冰霜巨龙 +${pct}%`, 'good');
 }
 
 let motes = 0;

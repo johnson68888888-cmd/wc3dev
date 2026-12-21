@@ -3,12 +3,14 @@
 
 /** 嗜血之刃: a weapon of quality `q`; every `per` hero kills while carried add 1 attack, up to `cap`; at the cap it
  *  awakens: the hero's shots heal it by `steal` × their damage. */
-export const BLOODBLADE = { name: '嗜血之刃', base: 'bow', q: 2, per: 100, cap: 15, steal: 0.05 } as const;
+import { t } from '../i18n/t.ts';
+
+export const BLOODBLADE = { name: t`嗜血之刃`, base: 'bow', q: 2, per: 100, cap: 15, steal: 0.05 } as const;
 
 /** 噬魂匣: a trinket of quality `q`; at an altar it devours other gear, inheriting one of its affixes at `share`
  *  [quality] of the value, up to `max`; the last one awakens it: its strongest inherited affix × `lockMul`. */
 export const SOULBOX = {
-  name: '噬魂匣',
+  name: t`噬魂匣`,
   base: 'amulet',
   q: 2,
   max: 4,

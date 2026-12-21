@@ -1,4 +1,6 @@
 // Recruitable garrison veterans use the dimensions of their animated field rigs.
+
+import { t } from '../i18n/t.ts';
 import { FURNACE } from './caldera.ts';
 import type { Hire } from './frontier.ts';
 import { CREW } from './siege.ts';
@@ -6,7 +8,7 @@ import type { UnitDef } from './units.ts';
 import type { Vitals } from './vitals.ts';
 export const CONTRACTS = {
   'hammer-guard': {
-    name: '铁锤卫士',
+    name: t`铁锤卫士`,
     atkType: 'normal',
     armorType: 'heavy',
     gold: 140,
@@ -26,7 +28,7 @@ export const CONTRACTS = {
     taunt: 6,
   },
   'dwarf-gunner': {
-    name: '矮人火枪手',
+    name: t`矮人火枪手`,
     atkType: 'pierce',
     armorType: 'medium',
     gold: 115,
@@ -45,7 +47,7 @@ export const CONTRACTS = {
     crit: 0.15,
     critMul: 2,
   },
-  'dwarf-mortar': { ...CREW, name: '矮人迫击炮手', gold: 190, wood: 85, hp: 300, dmg: 48, rate: 3, sc: 1.84 },
+  'dwarf-mortar': { ...CREW, name: t`矮人迫击炮手`, gold: 190, wood: 85, hp: 300, dmg: 48, rate: 3, sc: 1.84 },
 } as const satisfies Record<Hire, Omit<UnitDef, 'key' | keyof Vitals>>;
 
 export const HIRE_WINDUP = {

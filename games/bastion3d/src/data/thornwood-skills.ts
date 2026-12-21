@@ -1,12 +1,14 @@
 // The Thornwood actors' lab skills and the crowned stag's aura: shapes and timing of effects shown only in the model
 // lab.
 /** Seconds a dead thorn takes to dry, droop and crumble. */
+import { t } from '../i18n/t.ts';
+
 export const WITHER = 1.8;
 
 /** The crowned stag's signature cast, shown only in the lab: thorns tear out of the ground in a strip ahead of him,
  *  near end first, stand, then wither. Metres and seconds; the hit is the Attack clip's. */
 export const THORN_TIDE = {
-  name: '荆棘血潮',
+  name: t`荆棘血潮`,
   /** Where the strip starts and ends ahead of his chest, and its half width. */
   near: 3.2,
   far: 17,
@@ -28,7 +30,7 @@ export const THORN_TIDE = {
 /** The stag's circle skill, shown only in the lab: thickets burst out all round him, inner ones first, clawing outward
  *  like an opening crown. Metres and seconds. */
 export const THORN_BLOOM = {
-  name: '万棘绽放',
+  name: t`万棘绽放`,
   radius: 8,
   /** Clear ground beside his flanks; before and behind him, where his body is, `body` metres more. */
   inner: 2.4,
@@ -57,7 +59,7 @@ export const BLOOD_THIRST = {
 /** The net hunter's skill cast, shown only in the lab: the bolt is lobbed, its net opens on the way down and pins a
  *  circle of ground. Metres and seconds. */
 export const NET_CAST = {
-  name: '捕网',
+  name: t`捕网`,
   radius: 2.5,
   /** Top of the lob above the straight line, and seconds in the air. */
   lift: 1.9,

@@ -1,6 +1,7 @@
 // Hero skills and talents of every hero kind: four learnable skills, the ultimate learnt by level, talent picks.
 // Balance changes go here.
 
+import { t } from '../i18n/t.ts';
 import type { AtkType } from './damage.ts';
 
 /** How a skill is used: aimed at a point, cast at once around the hero, or always on. */
@@ -33,7 +34,7 @@ export interface SkillDef {
 export const SKILL = {
   /** an arrow from the hero toward the point: every zombie whose body touches the line of length `len` m */
   pierce: {
-    name: '穿刺箭',
+    name: t`穿刺箭`,
     atkType: 'pierce',
     use: 'point',
     learnAt: [1, 3, 5],
@@ -45,7 +46,7 @@ export const SKILL = {
   },
   /** a burning patch at a point within `range` m: dps every `tick` s for `dur` s, and zombies in it walk at `slow` */
   flare: {
-    name: '火雨',
+    name: t`火雨`,
     atkType: 'chaos',
     use: 'point',
     learnAt: [1, 3, 5],
@@ -59,12 +60,12 @@ export const SKILL = {
     auto: { r: 20, n: 3 },
   },
   /** soldiers (the hero too) within r m of the living hero shoot with `rate` × their seconds per shot */
-  aura: { name: '守夜光环', use: 'passive', learnAt: [1, 3, 5], r: 12, rate: [0.92, 0.85, 0.78] },
+  aura: { name: t`守夜光环`, use: 'passive', learnAt: [1, 3, 5], r: 12, rate: [0.92, 0.85, 0.78] },
   /** adds `chance` to the hero's crit odds (a crit deals the hero's critMul × damage; combat-stats.ts) */
-  instinct: { name: '猎手本能', use: 'passive', learnAt: [1, 3, 5], chance: [0.08, 0.13, 0.18] },
+  instinct: { name: t`猎手本能`, use: 'passive', learnAt: [1, 3, 5], chance: [0.08, 0.13, 0.18] },
   /** ultimate: damage and stun every zombie within r m (the boss is not stunned), heal soldiers within r m */
   dawn: {
-    name: '破晓',
+    name: t`破晓`,
     atkType: 'chaos',
     use: 'self',
     ult: true,
@@ -78,7 +79,7 @@ export const SKILL = {
   },
   /** damage and stun every zombie whose body is within r m of the hero (the boss takes the damage, no stun) */
   stomp: {
-    name: '震地',
+    name: t`震地`,
     atkType: 'siege',
     use: 'self',
     learnAt: [1, 3, 5],
@@ -90,7 +91,7 @@ export const SKILL = {
   },
   /** for dur s the hero takes `take` × damage, and awake zombies within r m go for the hero (taunt) */
   bulwark: {
-    name: '盾墙',
+    name: t`盾墙`,
     use: 'self',
     learnAt: [1, 3, 5],
     cd: [20, 18, 16],
@@ -100,12 +101,12 @@ export const SKILL = {
     auto: { r: 9, n: 5, hurt: 0.5 },
   },
   /** finished buildings within r m of the living hero regain hps hp a second */
-  mend: { name: '修补光环', use: 'passive', learnAt: [1, 3, 5], r: 12, hps: [3, 6, 9] },
+  mend: { name: t`修补光环`, use: 'passive', learnAt: [1, 3, 5], r: 12, hps: [3, 6, 9] },
   /** each melee hit of the hero also deals pct × its damage to the other zombies within r m of its target */
-  cleave: { name: '顺劈', use: 'passive', atkType: 'normal', learnAt: [1, 3, 5], r: 2.2, pct: [0.35, 0.55, 0.75] },
+  cleave: { name: t`顺劈`, use: 'passive', atkType: 'normal', learnAt: [1, 3, 5], r: 2.2, pct: [0.35, 0.55, 0.75] },
   /** ultimate: the hero takes no damage for dur s, and awake zombies within r m go for the hero (taunt) */
   unbowed: {
-    name: '不屈',
+    name: t`不屈`,
     use: 'self',
     ult: true,
     learnAt: [6, 10],
@@ -116,7 +117,7 @@ export const SKILL = {
   },
   /** stealth + speed boost; next melee blow breaks stealth for a guaranteed super-crit and shockwave slash */
   windwalk: {
-    name: '疾风步',
+    name: t`疾风步`,
     atkType: 'normal',
     use: 'self',
     learnAt: [1, 3, 5],
@@ -130,7 +131,7 @@ export const SKILL = {
   },
   /** blink-slash up to `range` m toward target point, damaging zombies along the line and refunding cd per kill */
   dash: {
-    name: '烈刃突袭',
+    name: t`烈刃突袭`,
     atkType: 'normal',
     use: 'point',
     learnAt: [1, 3, 5],
@@ -143,7 +144,7 @@ export const SKILL = {
   },
   /** passive: adds `chance` to hero crit odds and `mul` to hero crit multiplier */
   critstrike: {
-    name: '致命一击',
+    name: t`致命一击`,
     use: 'passive',
     learnAt: [1, 3, 5],
     chance: [0.1, 0.16, 0.22],
@@ -151,7 +152,7 @@ export const SKILL = {
   },
   /** passive aura: shortens attack interval within r m and gives the hero melee lifesteal */
   bloodlust: {
-    name: '狂热战意',
+    name: t`狂热战意`,
     use: 'passive',
     learnAt: [1, 3, 5],
     r: 11,
@@ -160,7 +161,7 @@ export const SKILL = {
   },
   /** ultimate: invulnerable whirlwind that shreds every zombie within r m every tick s and moves faster */
   bladestorm: {
-    name: '剑刃风暴',
+    name: t`剑刃风暴`,
     atkType: 'chaos',
     use: 'self',
     ult: true,
@@ -175,7 +176,7 @@ export const SKILL = {
   },
   /** point AoE ice blast: damages, freezes (stun) and chills (slow) every zombie within r m */
   frostnova: {
-    name: '霜冻新星',
+    name: t`霜冻新星`,
     atkType: 'magic',
     use: 'point',
     learnAt: [1, 3, 5],
@@ -191,7 +192,7 @@ export const SKILL = {
    *  its zombie `claw` s; dying or running out it bursts: `burst` magic damage and `burstSlow` s chill within `burstR`
    *  m. What they take from the knight: data/summon-growth.ts */
   raiseghoul: {
-    name: '召唤食尸鬼',
+    name: t`召唤食尸鬼`,
     use: 'self',
     learnAt: [1, 3, 5],
     cd: [18, 16, 14],
@@ -210,7 +211,7 @@ export const SKILL = {
   },
   /** passive: melee attacks have `chance` to deal bonus magic damage, freeze the target and chill nearby zombies */
   frostmourne: {
-    name: '霜誓符剑',
+    name: t`霜誓符剑`,
     atkType: 'magic',
     use: 'passive',
     learnAt: [1, 3, 5],
@@ -223,7 +224,7 @@ export const SKILL = {
   /** passive aura: boosts movement speed and regenerates hp/s for allies (and Ghouls) within r m; Ghouls in it attack
    *  with `ghoulRate` × their seconds per blow */
   deathaura: {
-    name: '死亡光环',
+    name: t`死亡光环`,
     use: 'passive',
     learnAt: [1, 3, 5],
     r: 13,
@@ -233,7 +234,7 @@ export const SKILL = {
   },
   /** ultimate: summons a flying Frost Wyrm for `dur` s that unleashes freezing splash breath every `rate` s */
   frostwyrm: {
-    name: '召唤冰霜巨龙',
+    name: t`召唤冰霜巨龙`,
     atkType: 'magic',
     use: 'self',
     ult: true,

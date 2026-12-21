@@ -15,6 +15,7 @@ import { auraRate } from '../heroes/hero-skills.ts';
 import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
 import { inDeathAura } from '../heroes/lich-skills.ts';
 import { soulStacks } from '../heroes/summon-souls.ts';
+import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { campHps } from '../units/camp-heal.ts';
 import { restHps } from '../units/unit-orders.ts';
@@ -30,19 +31,19 @@ export type Shown = { k: StatusKey; left: number; share: number; n: number };
 
 const icon = (k: StatusKey): IconName => STATUS[k].icon;
 
-const KIND_NAME = { buff: '增益', debuff: '减益', aura: '光环' } as const;
+const KIND_NAME = { buff: t`增益`, debuff: t`减益`, aura: t`光环` } as const;
 
 /** The tip of a shown status: kind · time left · stacks, the effect, where it comes from and how it ends early. */
 function statusTip({ k, left, n }: Shown): TipContent {
   const d: { name: string; tip: string; kind: keyof typeof KIND_NAME; from: string; cure?: string } = STATUS[k];
-  const label = STATUS[k].on === 'mutation' ? (left >= 0 ? '变异中' : '永久变异') : KIND_NAME[d.kind];
-  const sub = [label, ...(left >= 0 ? [`剩余 ${fmt(left)} 秒`] : []), ...(n > 1 ? [`${n} 层`] : [])];
+  const label = STATUS[k].on === 'mutation' ? (left >= 0 ? t`变异中` : t`永久变异`) : KIND_NAME[d.kind];
+  const sub = [label, ...(left >= 0 ? [t`剩余 ${fmt(left)} 秒`] : []), ...(n > 1 ? [t`${n} 层`] : [])];
   return {
     rich: {
       title: d.name,
       sub: { text: sub.join(' · '), tone: d.kind },
       lines: [d.tip],
-      rows: [{ k: '来源', v: d.from }, ...(d.cure ? [{ k: '解除', v: d.cure }] : [])],
+      rows: [{ k: t`来源`, v: d.from }, ...(d.cure ? [{ k: t`解除`, v: d.cure }] : [])],
     },
   };
 }

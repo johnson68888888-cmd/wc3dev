@@ -22,6 +22,7 @@ import { WITCH } from '../data/siege.ts';
 import { GARRISON, RANKS } from '../data/units.ts';
 import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT } from '../data/zombies.ts';
 import { hasPowerSplash } from '../gear/upgrade.ts';
+import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { critMulOf } from '../units/combat-stats.ts';
 import { rankOf } from '../units/soldier-rank.ts';
@@ -70,12 +71,12 @@ function row(label: string, b: StatBreakdown, f: StatFmt, tip?: () => readonly s
 }
 
 function atkStat(b: StatBreakdown, atk: AtkType, extra: readonly string[] = []): BigStat {
-  const s = shownStat(b, b.parts.some((p) => p.label === '军团锻造') ? F_ONE : F_INT);
+  const s = shownStat(b, b.parts.some((p) => p.label === t`军团锻造`) ? F_ONE : F_INT);
   return {
     icon: `atk:${atk}`,
-    label: '攻击',
+    label: t`攻击`,
     ...s,
-    tip: `攻击 · ${ATK_NAME[atk]}`,
+    tip: t`攻击 · ${ATK_NAME[atk]}`,
     lines: () => [...atkMatrixLines(atk), ...extra],
   };
 }
@@ -84,30 +85,30 @@ function armStat(b: StatBreakdown, type: ArmorType): BigStat {
   const s = shownStat(b, F_ONE);
   return {
     icon: `arm:${type}`,
-    label: '护甲',
+    label: t`护甲`,
     ...s,
-    tip: `护甲 · ${ARMOR_NAME[type]}`,
-    lines: () => [b.final ? `普通与溅射伤害减免 ${pctOf(1 - armorCut(b.final))}` : '没有数值护甲'],
+    tip: t`护甲 · ${ARMOR_NAME[type]}`,
+    lines: () => [b.final ? t`普通与溅射伤害减免 ${pctOf(1 - armorCut(b.final))}` : t`没有数值护甲`],
   };
 }
 
 /** The 击杀 row: a soldier's tip names its rank and the kills to the next one. */
 function killsRow(s: Soldier): StatRow {
-  if (s.def.hero || s.def.summon) return { label: '击杀', value: String(s.kills), tip: () => ['本局击杀的敌人'] };
+  if (s.def.hero || s.def.summon) return { label: t`击杀`, value: String(s.kills), tip: () => [t`本局击杀的敌人`] };
   const r = rankOf(s.kills);
   const next = RANKS[r] as (typeof RANKS)[number] | undefined;
-  const now = r ? `军衔 ${RANKS[r - 1].name}` : '还没有军衔';
-  const lines = [now, next ? `再击杀 ${next.kills - s.kills} 名升为${next.name}` : '已是最高军衔'];
-  return { label: '击杀', value: String(s.kills), tip: () => lines };
+  const now = r ? t`军衔 ${RANKS[r - 1].name}` : t`还没有军衔`;
+  const lines = [now, next ? t`再击杀 ${next.kills - s.kills} 名升为${next.name}` : t`已是最高军衔`];
+  return { label: t`击杀`, value: String(s.kills), tip: () => lines };
 }
 
 function onHitLines(s: Soldier): string[] {
   const lines: string[] = [];
-  if (s.def.hero && s.def.melee && hasPowerSplash()) lines.push(`近战溅射 · 普攻伤害的 ${WAVE.splash * 100}%`);
+  if (s.def.hero && s.def.melee && hasPowerSplash()) lines.push(t`近战溅射 · 普攻伤害的 ${WAVE.splash * 100}%`);
   for (const key of ['splash', 'recovery'] as const) {
     if (!s.def[key]) continue;
     const b = onHitBreakdown(s, key);
-    lines.push(`${key === 'splash' ? '近战溅射' : '命中回血'} +${fmt(b.final, 2)}`);
+    lines.push(`${key === 'splash' ? t`近战溅射` : t`命中回血`} +${fmt(b.final, 2)}`);
     for (const p of b.parts) lines.push(`${p.label} +${fmt(p.delta, 2)}`);
   }
   return lines;
@@ -118,29 +119,29 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
   const d = s.def;
   const rate = rateBreakdown(s);
   const rows: StatRow[] = [
-    row('射程', rangeBreakdown(s), F_ONE, () => [RANGE_NOTE]),
-    row('攻速', rate, F_RATE, () => [`每 ${fmt(rate.final, 2)} 秒攻击一次`]),
-    row('移速', spdBreakdown(s), F_SPD, () => ['上坡更慢']),
-    row('视野', sightBreakdown(s), F_ONE, () => [SIGHT_NOTE]),
+    row(t`射程`, rangeBreakdown(s), F_ONE, () => [RANGE_NOTE]),
+    row(t`攻速`, rate, F_RATE, () => [t`每 ${fmt(rate.final, 2)} 秒攻击一次`]),
+    row(t`移速`, spdBreakdown(s), F_SPD, () => [t`上坡更慢`]),
+    row(t`视野`, sightBreakdown(s), F_ONE, () => [SIGHT_NOTE]),
   ];
   const crit = critBreakdown(s);
   if (crit.final > 0) {
     const mul = critMulOf(s, crit.final);
-    rows.push(row('暴击', crit, F_PCT, () => [`暴击造成 ${fmt(mul, 2)} 倍伤害`]));
+    rows.push(row(t`暴击`, crit, F_PCT, () => [t`暴击造成 ${fmt(mul, 2)} 倍伤害`]));
   }
-  if (d.evade) rows.push({ label: '闪避', value: pctOf(d.evade), tip: () => [evadeNote(d.evade ?? 0)] });
+  if (d.evade) rows.push({ label: t`闪避`, value: pctOf(d.evade), tip: () => [evadeNote(d.evade ?? 0)] });
   const amp = ampBreakdown(s);
   if (Math.abs(amp.final) > 1e-6) {
-    const tip = () => ['普攻伤害的总加成，已计入上方的攻击'];
+    const tip = () => [t`普攻伤害的总加成，已计入上方的攻击`];
     rows.push({
-      label: '增伤',
+      label: t`增伤`,
       value: `${amp.final > 0 ? '+' : ''}${pctOf(amp.final)}`,
       bad: amp.final < 0,
       tip,
       rows: shownStat(amp, F_PCT).rows,
     });
   }
-  rows.push(killsRow(s), { label: '状态', value: ORDER_NAME[order], tip: () => [ORDER_NOTE[order]] });
+  rows.push(killsRow(s), { label: t`状态`, value: ORDER_NAME[order], tip: () => [ORDER_NOTE[order]] });
   return {
     atk: atkStat(atkBreakdown(s), d.atkType, onHitLines(s)),
     arm: armStat(armorBreakdown(s), d.armorType),
@@ -152,49 +153,49 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
 export function zombieCombat(i: number): Combat {
   const acid = Z.rank[i] === ZRANK.spitter;
   const witch = Z.rank[i] === ZRANK.witch;
-  const t = enemyType(i, witch, acid);
+  const zt = enemyType(i, witch, acid);
   const giant = Z.rank[i] === ZRANK.caldera;
   const asleep = Z.state[i] === ZSTATE.dormant;
   const attack = zAtkBreakdown(i);
-  const building = t.bdmg * zBldPow(i);
+  const building = zt.bdmg * zBldPow(i);
   const extra = attackNotes(witch, acid, building, attack.final);
   const rows: StatRow[] = [
-    { label: '攻速', value: `${t.atk}s`, tip: () => [`每 ${t.atk} 秒攻击一次`] },
-    row('移速', zSpdBreakdown(i), F_SPD, () => ['夜晚、军衔和减速都会改变']),
+    { label: t`攻速`, value: `${zt.atk}s`, tip: () => [t`每 ${zt.atk} 秒攻击一次`] },
+    row(t`移速`, zSpdBreakdown(i), F_SPD, () => [t`夜晚、军衔和减速都会改变`]),
   ];
   const father = Z.rank[i] === ZRANK.father;
   const range = enemyRange(i);
-  if (range) rows.push({ label: '射程', value: `${range} 米`, tip: () => ['远程攻击的最远距离'] });
+  if (range) rows.push({ label: t`射程`, value: t`${range} 米`, tip: () => [t`远程攻击的最远距离`] });
   if (father) {
     const v = verseAt(asleep ? 0 : enemyClock(i));
     rows[0] = {
-      label: '招式',
+      label: t`招式`,
       value: v.skill.name,
-      tip: () => ['泣血 · 单体直击', '棘骨长廊 · 沿线骨刺', '引魂归心 · 汲取生命', '永夜葬钟 · 范围重击'],
+      tip: () => [t`泣血 · 单体直击`, t`棘骨长廊 · 沿线骨刺`, t`引魂归心 · 汲取生命`, t`永夜葬钟 · 范围重击`],
     };
   }
   if (giant) {
     const spell = G.furnace?.spell;
     rows[0] = {
-      label: '招式',
-      value: spell ? SPELLS[spell] : '重拳',
+      label: t`招式`,
+      value: spell ? SPELLS[spell] : t`重拳`,
       tip: () => [
-        '裂地重击 · 沿直线震裂地面',
-        '陨火齐落 · 三处依次坠落',
-        '熔核爆发 · 火墙向外扩散',
-        '击败后可在兵营招募',
+        t`裂地重击 · 沿直线震裂地面`,
+        t`陨火齐落 · 三处依次坠落`,
+        t`熔核爆发 · 火墙向外扩散`,
+        t`击败后可在兵营招募`,
       ],
     };
   }
-  if (t.evade) rows.push({ label: '闪避', value: pctOf(t.evade), tip: () => [evadeNote(t.evade ?? 0)] });
+  if (zt.evade) rows.push({ label: t`闪避`, value: pctOf(zt.evade), tip: () => [evadeNote(zt.evade ?? 0)] });
   rows.push({
-    label: '状态',
-    value: asleep ? '沉睡' : '进攻',
-    tip: () => [asleep ? '听到枪声、火声或有人靠近会惊醒' : '正在进攻'],
+    label: t`状态`,
+    value: asleep ? t`沉睡` : t`进攻`,
+    tip: () => [asleep ? t`听到枪声、火声或有人靠近会惊醒` : t`正在进攻`],
   });
-  const armour = giant ? MOUNTAIN_LORD.armor : (t.armor ?? 0);
+  const armour = giant ? MOUNTAIN_LORD.armor : (zt.armor ?? 0);
   const arm = { base: armour, final: armour, parts: [] };
-  return { atk: atkStat(attack, father ? 'magic' : t.atkType, extra), arm: armStat(arm, t.armorType), rows };
+  return { atk: atkStat(attack, father ? 'magic' : zt.atkType, extra), arm: armStat(arm, zt.armorType), rows };
 }
 
 /** Income, population and the special rule of a building, as table rows. */
@@ -204,19 +205,19 @@ function buildingRows(b: Building): StatRow[] {
   const ig = b.st.ig ?? d.ig ?? 0;
   const iw = b.st.iw ?? d.iw ?? 0;
   const pop = b.st.pop ?? d.pop ?? 0;
-  if (ig) out.push({ label: '金币', value: `+${ig}`, tip: () => [`每 ${ECO_TICK} 秒`] });
+  if (ig) out.push({ label: t`金币`, value: `+${ig}`, tip: () => [t`每 ${ECO_TICK} 秒`] });
   if (iw || d.key === 'saw')
-    out.push({ label: '木材', value: `+${d.key === 'saw' ? b.woodRate : iw}`, tip: () => [`每 ${ECO_TICK} 秒`] });
+    out.push({ label: t`木材`, value: `+${d.key === 'saw' ? b.woodRate : iw}`, tip: () => [t`每 ${ECO_TICK} 秒`] });
   if (d.key === 'saw')
     out.push({
-      label: '林木',
+      label: t`林木`,
       value: String(b.trees.length),
       tip: () => [
-        `${BLD_RULES.sawReach} 米内的树，每 ${BLD_RULES.treesPerWood} 棵 +1 木（最多 +${BLD_RULES.sawWood}）`,
+        t`${BLD_RULES.sawReach} 米内的树，每 ${BLD_RULES.treesPerWood} 棵 +1 木（最多 +${BLD_RULES.sawWood}）`,
       ],
     });
-  if (pop) out.push({ label: '人口', value: `+${pop}`, tip: () => ['提高人口上限'] });
-  if (d.sight) out.push({ label: '视野', value: fmt(d.sight), tip: () => ['能看清的距离，米'] });
+  if (pop) out.push({ label: t`人口`, value: `+${pop}`, tip: () => [t`提高人口上限`] });
+  if (d.sight) out.push({ label: t`视野`, value: fmt(d.sight), tip: () => [t`能看清的距离，米`] });
   return out;
 }
 
@@ -224,13 +225,13 @@ function buildingRows(b: Building): StatRow[] {
 function weaponRows(b: Building): StatRow[] {
   const rate = bldRateBreakdown(b);
   const rows = [
-    row('射程', bldRangeBreakdown(b), F_ONE, () => [RANGE_NOTE]),
-    row('攻速', rate, F_RATE, () => [`每 ${fmt(rate.final, 2)} 秒攻击一次`]),
+    row(t`射程`, bldRangeBreakdown(b), F_ONE, () => [RANGE_NOTE]),
+    row(t`攻速`, rate, F_RATE, () => [t`每 ${fmt(rate.final, 2)} 秒攻击一次`]),
   ];
   const splash = bldSplashBreakdown(b);
-  if (splash.final > 0) rows.push(row('溅射', splash, F_ONE, () => ['命中点周围这么多米内的敌人一起受伤']));
+  if (splash.final > 0) rows.push(row(t`溅射`, splash, F_ONE, () => [t`命中点周围这么多米内的敌人一起受伤`]));
   const arrows = bldArrowsBreakdown(b);
-  if (b.def.key === 'tower' && arrows.final > 1) rows.push(row('箭数', arrows, F_INT, () => ['每次射出的箭']));
+  if (b.def.key === 'tower' && arrows.final > 1) rows.push(row(t`箭数`, arrows, F_INT, () => [t`每次射出的箭`]));
   return rows;
 }
 
@@ -241,12 +242,12 @@ function bldArmStat(b: Building): BigStat {
   const type = b.def.armorType ?? BUILDING_ARMOR;
   return {
     icon: `arm:${type}`,
-    label: '护甲',
+    label: t`护甲`,
     value: b.def.armor ? `${ARMOR_NAME[type]} ${b.def.armor}` : ARMOR_NAME[type],
     delta: s.delta,
     bad: s.bad,
-    tip: `护甲 · ${ARMOR_NAME[type]}`,
-    lines: () => [buildingInfo(b.def), ...(s.delta ? [`受到的伤害 ${s.delta}`] : [])],
+    tip: t`护甲 · ${ARMOR_NAME[type]}`,
+    lines: () => [buildingInfo(b.def), ...(s.delta ? [t`受到的伤害 ${s.delta}`] : [])],
     rows: s.rows,
   };
 }
@@ -256,7 +257,7 @@ export function buildingCombat(b: Building): Combat {
   let atk: BigStat | undefined;
   const rows: StatRow[] = [];
   if ((b.st.range ?? 0) > 0) {
-    const extra = b.st.minRange ? [`近处盲区 ${b.st.minRange} 米`] : [];
+    const extra = b.st.minRange ? [t`近处盲区 ${b.st.minRange} 米`] : [];
     atk = atkStat(bldAtkBreakdown(b), b.st.atkType ?? b.def.atkType ?? 'normal', extra);
     rows.push(...weaponRows(b));
   }
@@ -266,12 +267,12 @@ export function buildingCombat(b: Building): Combat {
 /** The garrison tip: range and damage only for a building with its own weapon (b.st.range), the cut taken always. */
 export function garrisonLines(b: Building): string[] {
   const n = Math.max(1, b.garN);
-  const cut = `受到伤害 -${Math.round(n * GARRISON.armor * 100)}%`;
-  const each = b.st.range ? `射程 +${n * GARRISON.range}、攻击 +${n * GARRISON.dmg}、${cut}` : cut;
+  const cut = t`受到伤害 -${Math.round(n * GARRISON.armor * 100)}%`;
+  const each = b.st.range ? t`射程 +${n * GARRISON.range}、攻击 +${n * GARRISON.dmg}、${cut}` : cut;
   return [
-    b.garN ? `当前加成：${each}` : `每名驻军：${each}`,
-    `驻军用自己的武器射击，射程 +${GARRISON.shotRange}`,
-    '着火时自动撤出',
+    b.garN ? t`当前加成：${each}` : t`每名驻军：${each}`,
+    t`驻军用自己的武器射击，射程 +${GARRISON.shotRange}`,
+    t`着火时自动撤出`,
   ];
 }
 
@@ -291,7 +292,7 @@ function enemyType(i: number, witch: boolean, acid: boolean): ZombieType {
 }
 
 function attackNotes(witch: boolean, acid: boolean, building: number, final: number): string[] {
-  if (witch) return ['每 8 秒复活 6 米内至多 3 具尸体，每波上限 30'];
-  if (acid) return ['只攻击士兵和英雄，可越墙'];
-  return building !== final ? [`对建筑攻击 ${Math.round(building)}`] : [];
+  if (witch) return [t`每 8 秒复活 6 米内至多 3 具尸体，每波上限 30`];
+  if (acid) return [t`只攻击士兵和英雄，可越墙`];
+  return building !== final ? [t`对建筑攻击 ${Math.round(building)}`] : [];
 }

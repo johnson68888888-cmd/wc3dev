@@ -1,4 +1,5 @@
 // WebGPU renderer start-up: adapter check, WebGL 2 backend only when a test asks for it, window fitting.
+import { t } from '@wc3dev/core';
 import { type PerspectiveCamera, WebGPURenderer } from 'three/webgpu';
 import { LoopedLighting } from './point-lights.ts';
 
@@ -39,7 +40,7 @@ declare global {
   }
 }
 
-const NO_WEBGPU_TEXT = '需要最新版浏览器（支持 WebGPU 的 Chrome / Edge / Safari / Firefox）';
+const NO_WEBGPU_TEXT = t`需要最新版浏览器（支持 WebGPU 的 Chrome / Edge / Safari / Firefox）`;
 
 /** createRenderer, or: show NO_WEBGPU_TEXT in `el`, set window.__noWebGPU and never resolve (nothing can run). */
 export async function rendererOrStop(

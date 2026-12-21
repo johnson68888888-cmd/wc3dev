@@ -1,4 +1,6 @@
 // Drop rules: who drops gear, how often, how good, item levels, pity, pickup. Balance changes go here.
+
+import { t } from '../i18n/t.ts';
 import type { MatCost } from './forge.ts';
 import { Q } from './quality.ts';
 
@@ -91,6 +93,6 @@ export const GEAR_AUTO = {
   radii: [2, 4, 6],
   caps: [4, 7, 10],
   reserves: [0, 10, 20, 40],
-  priorities: ['武器优先', '防具优先', '低级优先'],
+  priorities: [t`武器优先`, t`防具优先`, t`低级优先`],
   period: 0.5,
 } as const;

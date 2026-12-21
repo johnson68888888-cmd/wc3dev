@@ -5,6 +5,7 @@ import { hordeFullOn } from '../ai/faction-state.ts';
 import { FRONTS, type Front, frontAlly } from '../data/fronts.ts';
 import { MAP_SIZES, type MapSpec } from '../data/map.ts';
 import { MAP_PRESETS, type MapPreset } from '../data/map-presets.ts';
+import { t } from '../i18n/t.ts';
 import type { PreviewMap } from '../world/preview-worker.ts';
 import PreviewWorker from '../world/preview-worker.ts?worker&inline';
 import { terrainImage } from '../world/terrain-image.ts';
@@ -71,7 +72,7 @@ export function BattleGallery(): JSX.Element {
     return () => worker.terminate();
   }, []);
   return (
-    <fieldset ref={ref} class="battle-gallery" aria-label="战役地图">
+    <fieldset ref={ref} class="battle-gallery" aria-label={t`战役地图`}>
       {gallery.map((p) => (
         <button
           type="button"
@@ -85,7 +86,7 @@ export function BattleGallery(): JSX.Element {
           <canvas width={360} height={360} />
           <CardPins f={FRONTS[p.map.seed]} />
           <b>{p.name}</b>
-          {FRONTS[p.map.seed].size === 'vast' && <small>全中立</small>}
+          {FRONTS[p.map.seed].size === 'vast' && <small>{t`全中立`}</small>}
         </button>
       ))}
     </fieldset>
@@ -99,7 +100,7 @@ function choose(start: number): void {
 }
 export function StartStrip({ front }: { front: Front }): JSX.Element {
   return (
-    <fieldset class="start-strip" aria-label="出生点">
+    <fieldset class="start-strip" aria-label={t`出生点`}>
       {front.bases.map(([, , name], k) => (
         <button
           class="bev"
@@ -130,7 +131,7 @@ function AllyPin({ f, map }: { f: Front; map: MapSpec }): JSX.Element {
         <circle cx={a} cy={b} r={1} />
       </svg>
       <span class="ally-flag" style={position(px, pz)}>
-        盟友
+        {t`盟友`}
       </span>
     </>
   );
@@ -162,13 +163,13 @@ export function FrontPins({ f }: { f: Front }): JSX.Element {
       {f.lanes.map(({ via }, k) => (
         <span key={via[0].join()} class="front-pin mouth" style={position(...via[0])}>
           <Icon name="zombie" />
-          <span>入口 {k + 1}</span>
+          <span>{t`入口 ${k + 1}`}</span>
         </span>
       ))}
       {full && (
         <span class="front-pin lair" style={position(...f.hive)}>
           <Icon name="hive" />
-          <span>主巢</span>
+          <span>{t`主巢`}</span>
         </span>
       )}
       {rulesChoice.value.allies && <AllyPin map={map} f={f} />}

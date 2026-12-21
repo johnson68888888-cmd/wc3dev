@@ -28,6 +28,7 @@ import { lichFxReset, towerFrostHit } from '../heroes/lich-fx.ts';
 import { skillFxReset } from '../heroes/skill-fx.ts';
 import { bossShown, endResult, msg, msgLogClear, SESSION } from '../hud/state.ts';
 import { clearBanner, showBanner } from '../hud/wave-banner.tsx';
+import { t } from '../i18n/t.ts';
 import { codexSeen } from '../meta/codex.ts';
 import { finishRun } from '../meta/finish-run.ts';
 import { alertHit, alertsReset, sawDryText } from '../minimap/alerts.ts';
@@ -50,7 +51,7 @@ import { clearLines, lineEnd, lineStart } from './line-impact.ts';
 import { R } from './particles.ts';
 import { BUILDING_ON, buildingHit, upgradeDust } from './present-building.ts';
 import { GEAR_ON, lootAnnounce, meltFlush, meltReset } from './present-gear.ts';
-import { heroCast } from './present-hero.ts';
+import { heroCast, talentPick } from './present-hero.ts';
 import { HIT_ON } from './present-hit.ts';
 import {
   campClearedMsg,
@@ -97,13 +98,13 @@ function alertAt(x: number, z: number, text: string, always = false): void {
 ON[E.sawDry] = (x, _y, z) => alertAt(x, z, sawDryText(), true);
 ON[E.soldierHit] = (x, y, z) => {
   play(EVENT_FX.soldierHit, x, y, z);
-  alertAt(x, z, '士兵正在遭到攻击');
+  alertAt(x, z, t`士兵正在遭到攻击`);
 };
 ON[E.soldierRise] = (x, y, z) => {
   play(EVENT_FX.soldierRise, x, y, z);
   if (!riseMsgDue(G.time, lastRiseMsg)) return;
   lastRiseMsg = G.time;
-  msg('一名士兵倒下，化作了行尸', 'warn');
+  msg(t`一名士兵倒下，化作了行尸`, 'warn');
 };
 ON[E.fatherStrike] = (x, yaw, z, dist, key) => {
   keepVerse(x, yaw, z, dist, key);
@@ -118,11 +119,11 @@ ON[E.sniperShot] = (x, y, z) => {
 };
 ON[E.heroLevel] = (x, y, z, lv) => {
   play(EVENT_FX.heroLevel, x, y, z);
-  msg(`${UDEF[heroKindDef().unit].name}升到了 ${lv} 级`, 'good');
+  msg(t`${UDEF[heroKindDef().unit].name}升到了 ${lv} 级`, 'good');
 };
 ON[E.heroFell] = (x, y, z) => {
   play(EVENT_FX.heroFell, x, y, z);
-  msg(`${UDEF[heroKindDef().unit].name}阵亡了，可在英雄祭坛复活`, 'bad');
+  msg(t`${UDEF[heroKindDef().unit].name}阵亡了，可在英雄祭坛复活`, 'bad');
 };
 ON[E.acidLand] = (x, _y, z) => acidMark(x, z);
 ON[E.heroHeal] = (x, y, z) => play(EVENT_FX.heroHeal, x, y, z);
@@ -145,12 +146,12 @@ ON[E.itemPick] = (x, _y, z, _q, slot) => {
   if (typeof it !== 'object' || !it) return;
   if (it.q === Q.orange) lootAnnounce(it);
   const set = it.set ? `（${SETS[it.set].name} ${setPieces(it.set)}/${SETS[it.set].pieces.length}）` : '';
-  msg(`拾取了${gearName(it)}${set}`, set ? 'good' : '');
-  if (!SESSION.replay) for (const page of codexSeen()) msg(`图鉴「${page}」集齐！传承碎片 +${CODEX.reward}`, 'good');
+  msg(t`拾取了${gearName(it)}${set}`, set ? 'good' : '');
+  if (!SESSION.replay) for (const page of codexSeen()) msg(t`图鉴「${page}」集齐！传承碎片 +${CODEX.reward}`, 'good');
 };
 ON[E.gearSold] = (x, y, z, gold) => {
   play(EVENT_FX.itemTrade, x, y, z);
-  msg(`出售装备，获得 ${gold} 金`);
+  msg(t`出售装备，获得 ${gold} 金`);
 };
 ON[E.heroCast] = heroCast;
 ON[E.treeFelled] = (_x, _y, _z, v, c) => treeFelled(c, v);
@@ -168,12 +169,9 @@ ON[E.heroLearn] = (x, y, z, lv, k) => {
   msg(learnMsg(UDEF[heroKindDef().unit].name, d.name, lv, 'ult' in d), 'good');
 };
 ON[E.situation] = (_x, _y, _z, v, id) =>
-  msg(`统帅 · ${PHASE_NAMES[v]}${v === PHASE.defend ? ` · ${sideNames(1 << id)}面` : ''}`);
-ON[E.heroChoice] = (_x, _y, _z, _v, id) => msg(`托管选择了${UDEF[HEROES[HERO_KINDS[id]].unit].name}`, 'good');
-ON[E.talentPick] = (x, ai, z, pick, tier) => {
-  play(EVENT_FX.heroLearn, x, 0, z);
-  msg(`${ai ? '托管选择' : '获得'}天赋「${heroKindDef().talents[tier]?.picks[pick]?.name}」`, 'good');
-};
+  msg(t`统帅 · ${PHASE_NAMES[v]}${v === PHASE.defend ? t` · ${sideNames(1 << id)}面` : ''}`);
+ON[E.heroChoice] = (_x, _y, _z, _v, id) => msg(t`托管选择了${UDEF[HEROES[HERO_KINDS[id]].unit].name}`, 'good');
+ON[E.talentPick] = talentPick;
 ON[E.splash] = (x, _y, z, r, pot) => {
   if (pot === 2) return towerFrostHit(x, z, r);
   play(EVENT_FX.splash, x, 0, z, r);
@@ -181,7 +179,7 @@ ON[E.splash] = (x, _y, z, r, pot) => {
 };
 ON[E.bldHit] = (x, _y, z, dmg, id) => {
   buildingHit(x, z, dmg, id);
-  alertAt(x, z, `${BLD[id].def.name}正在遭到攻击`);
+  alertAt(x, z, t`${BLD[id].def.name}正在遭到攻击`);
 };
 ON[E.demolished] = (x, _y, z) => play(EVENT_FX.demolished, x, 0, z);
 ON[E.upgraded] = (x, _y, z, _v, id) => {
@@ -192,12 +190,12 @@ ON[E.upgraded] = (x, _y, z, _v, id) => {
 };
 ON[E.wallsUpgraded] = (_x, _y, _z, n, asked) => {
   play(EVENT_FX.wallsUpgraded, 0, 0, 0);
-  const short = shortfallMsg('只升级了', n, asked, '段');
+  const short = shortfallMsg(t`只升级了`, n, asked, t`段`);
   if (short) msg(short);
 };
 ON[E.repairsStarted] = (_x, _y, _z, n, asked) => {
   play(EVENT_FX.repairsStarted, 0, 0, 0);
-  const short = shortfallMsg('先修理了', n, asked, '处');
+  const short = shortfallMsg(t`先修理了`, n, asked, t`处`);
   if (short) msg(short);
 };
 ON[E.waveStart] = (total, _y, _z, k, sides) => {
@@ -206,9 +204,9 @@ ON[E.waveStart] = (total, _y, _z, k, sides) => {
   if (G.siege.ruin !== undefined) {
     if (k !== waves) return;
     clearBanner();
-    msg('地狱终战！主巢已毁，剩余尸潮全面进攻！', 'warn');
+    msg(t`地狱终战！主巢已毁，剩余尸潮全面进攻！`, 'warn');
   } else if (k >= waves && inHell())
-    msg(`地狱终战！${total} 只僵尸来袭，哀恸天父将在 ${HELL_FATHER.delay} 秒后降临！`, 'warn');
+    msg(t`地狱终战！${total} 只僵尸来袭，哀恸天父将在 ${HELL_FATHER.delay} 秒后降临！`, 'warn');
   else msg(waveStartMsg(k, total, sides, waves, inHell()), 'warn');
   play(EVENT_FX.waveStart, 0, 0, 0);
   for (let s = 0; s < 4; s++) {
@@ -231,18 +229,18 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
 };
 ON[E.campCleared] = (x, _y, z, gold, k) => {
   play(EVENT_FX.campCleared, x, 0, z);
-  if (k === G.furnace?.camp) return msg(`焚山之主已倒下！+${gold} 金币，兵营解锁熔岩巨像和焚山之主`, 'good');
+  if (k === G.furnace?.camp) return msg(t`焚山之主已倒下！+${gold} 金币，兵营解锁熔岩巨像和焚山之主`, 'good');
   const T = CAMPS.tiers[G.camps[k]?.tier ?? 0];
   msg(campClearedMsg(campTitle(G.camps[k]), gold, G.camps[k]?.refilledAt ? 0 : T.xp), 'good');
 };
 ON[E.eliteDie] = (x, _y, z, gold, e) => {
   if (e !== 2) return;
   play(EVENT_FX.championDie, x, 0, z);
-  msg(`${ELITE[2].name}倒下了：+${gold} 金币，掉落了物品`, 'good');
+  msg(t`${ELITE[2].name}倒下了：+${gold} 金币，掉落了物品`, 'good');
 };
 ON[E.champion] = (x, _y, z) => {
   play(EVENT_FX.champion, x, 0, z);
-  msg(`${ELITE[2].name}领着尸潮来了！`, 'warn');
+  msg(t`${ELITE[2].name}领着尸潮来了！`, 'warn');
 };
 ON[E.nightFall] = (_x, _y, _z, k) => {
   meltFlush();
@@ -250,11 +248,11 @@ ON[E.nightFall] = (_x, _y, _z, k) => {
   Snd.fanfare('night');
   msg(nightFallMsg(k, eliteCount(k), G.rules.waves), 'warn');
   const banner = nightWarning(k, eliteCount(k), hasChampion(k), G.rules.waves);
-  if (inHell() && k === HELL.kingWave) banner.elites = ['尸王', ...banner.elites];
+  if (inHell() && k === HELL.kingWave) banner.elites = [t`尸王`, ...banner.elites];
   if (inHell() && k === HELL.waves) {
-    banner.title = '地狱终战';
-    banner.elites = G.bossDead ? ['哀恸天父'] : ['哀恸天父', '尸王'];
-    banner.filler = '最终尸潮将至';
+    banner.title = t`地狱终战`;
+    banner.elites = G.bossDead ? [t`哀恸天父`] : [t`哀恸天父`, t`尸王`];
+    banner.filler = t`最终尸潮将至`;
   }
   showBanner(banner);
 };
@@ -264,7 +262,7 @@ ON[E.finalAssault] = (_x, _y, _z, n) => {
 };
 ON[E.noiseWake] = (x, _y, z, _n, k) => {
   watchAt('camp', x, z);
-  alertAt(x, z, `枪声惊醒了${campTitle(G.camps[k])}${G.camps[k]?.wild ? '' : '的守卫'}！`);
+  alertAt(x, z, t`枪声惊醒了${campTitle(G.camps[k])}${G.camps[k]?.wild ? '' : t`的守卫`}！`);
 };
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
 export function presentEvents(): void {

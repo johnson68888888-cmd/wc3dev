@@ -2,6 +2,7 @@
 // from the building's selection roster (one soldier or all) and from the building's command card.
 import type { Building } from '../buildings/buildings.ts';
 import { fxMarker } from '../fx/order-marker.ts';
+import { t } from '../i18n/t.ts';
 import { sel } from '../input/selection.ts';
 import { command } from '../sim/commands.ts';
 import { ackSelected } from '../units/unit-ack.ts';
@@ -44,9 +45,9 @@ export function unloadCmd(b: Building): CardCmd | false {
     b.garN > 0 && {
       act: 'unload',
       icon: 'unload',
-      name: '全部撤出',
+      name: t`全部撤出`,
       key: '',
-      tip: `将驻守的 ${b.garN} 名士兵全部撤出建筑`,
+      tip: t`将驻守的 ${b.garN} 名士兵全部撤出建筑`,
       run: () => unloadAll(b),
     }
   );

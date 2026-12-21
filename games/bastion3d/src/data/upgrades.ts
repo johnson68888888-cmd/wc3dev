@@ -1,4 +1,6 @@
 // Upgrade levels, repair cost base and the palisade-to-stone cost. Balance changes go here.
+
+import { t } from '../i18n/t.ts';
 import { BDEF, type BuildingKey, type Cost, type WeaponStats } from './buildings.ts';
 
 export interface LevelDef extends Cost, WeaponStats {
@@ -24,7 +26,7 @@ export interface LevelDef extends Cost, WeaponStats {
 
 /** Levels 2.. of each upgradable building; the cost is what that step costs. */
 export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
-  house: [{ gold: 60, wood: 40, hp: 700, ig: 6, pop: 9, flammable: 0, name: '石砌宅邸', model: 'house2' }],
+  house: [{ gold: 60, wood: 40, hp: 700, ig: 6, pop: 9, flammable: 0, name: t`石砌宅邸`, model: 'house2' }],
   catapult: [{ gold: 180, wood: 120, hp: 750, dmg: 60, rate: 3.2, splash: 5, atkType: 'siege', model: 'catapult2' }],
   cc: [
     { gold: 300, wood: 200, hp: 4000, ig: 14, iw: 7, pop: 15, terr: 26, garrison: 6, model: 'cc2' },

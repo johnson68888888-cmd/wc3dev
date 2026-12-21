@@ -6,6 +6,7 @@ import { HERO } from '../data/hero.ts';
 import { UDEF } from '../data/units.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { skillPoints } from '../heroes/hero-skills.ts';
+import { t } from '../i18n/t.ts';
 import { sel } from '../input/selection.ts';
 import { command } from '../sim/commands.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
@@ -37,12 +38,12 @@ function dockLines(h: ReturnType<typeof heroUnit>, pts: number): () => string[] 
   return () =>
     h
       ? [
-          `生命 ${Math.ceil(h.hp)} / ${Math.ceil(h.def.hp)}`,
-          `魔法 ${Math.floor(G.hero.mp)} / ${h.def.mana}`,
-          ...(pts > 0 ? [`可分配技能点 +${pts}（按住 ${hotkey('learnMenu')} 再按技能键）`] : []),
-          '左键选中 · 双击跳转镜头',
+          t`生命 ${Math.ceil(h.hp)} / ${Math.ceil(h.def.hp)}`,
+          t`魔法 ${Math.floor(G.hero.mp)} / ${h.def.mana}`,
+          ...(pts > 0 ? [t`可分配技能点 +${pts}（按住 ${hotkey('learnMenu')} 再按技能键）`] : []),
+          t`左键选中 · 双击跳转镜头`,
         ]
-      : ['英雄已阵亡，前往英雄祭坛复活'];
+      : [t`英雄已阵亡，前往英雄祭坛复活`];
 }
 
 function togglePilot(): void {
@@ -73,18 +74,18 @@ function pilotSwitch(): JSX.Element {
     <button
       type="button"
       class="bev ctl-icon"
-      aria-label="英雄托管"
+      aria-label={t`英雄托管`}
       data-act="heroPilot"
       aria-disabled={locked ? 'true' : undefined}
       aria-pressed={pressed(pilot.on)}
       onClick={togglePilot}
       {...tipHandlers(() => ({
         rich: {
-          title: '英雄托管',
-          need: locked ? '副官 L4 已全权托管全军与英雄' : undefined,
+          title: t`英雄托管`,
+          need: locked ? t`副官 L4 已全权托管全军与英雄` : undefined,
           lines: [
-            '自动复活、加点、配装、刷野与回防，下令即接管',
-            pilot.choose ? '代选天赋，只有 L4 可代选英雄' : '英雄和天赋由你选择',
+            t`自动复活、加点、配装、刷野与回防，下令即接管`,
+            pilot.choose ? t`代选天赋，只有 L4 可代选英雄` : t`英雄和天赋由你选择`,
           ],
         },
       }))}
@@ -109,7 +110,7 @@ function portrait(h: ReturnType<typeof heroUnit>): JSX.Element {
       data-act="select-hero"
       aria-label={`${def.name}（${hk}）`}
       onClick={clickDock}
-      {...tipHandlers(tipOf(`${def.name} · ${G.hero.level} 级`, hk, dockLines(h, pts)))}
+      {...tipHandlers(tipOf(t`${def.name} · ${G.hero.level} 级`, hk, dockLines(h, pts)))}
     >
       <div class="hd-art">
         <Icon name={def.key} />
@@ -117,7 +118,7 @@ function portrait(h: ReturnType<typeof heroUnit>): JSX.Element {
         <kbd class="hd-key">{hk}</kbd>
         {pts > 0 && <span class="hd-pts">+{pts}</span>}
         <span class="hd-lv">{G.hero.level}</span>
-        {!h && <span class="hd-dead">阵亡</span>}
+        {!h && <span class="hd-dead">{t`阵亡`}</span>}
         <div class="hd-bar hd-xp">
           <i class="xp" style={{ width: `${(xpRatio() * 100).toFixed(0)}%` }} />
         </div>

@@ -1,6 +1,8 @@
 // Stone breaker rules for the fixed waves and its contact/death burst.
+import { t } from '../i18n/t.ts';
+
 export const BREAKER = {
-  name: '裂石爆尸',
+  name: t`裂石爆尸`,
   from: 6,
   share: 0.15,
   max: 12,
