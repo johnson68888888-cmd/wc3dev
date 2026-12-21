@@ -1,7 +1,9 @@
 // Dedicated idle quick-action dock on the right edge of #sel (beside the default building grid):
 // 全选士兵 (select all), 提前来袭 (call wave), and 全部修理 (repair all damaged buildings).
+
 import type { JSX } from 'preact';
 import { repairQuote } from '../buildings/repair.ts';
+import { waveIntervalSeconds } from '../data/rules.ts';
 import { armySoldiers } from '../input/selection-quick.ts';
 import { costText } from '../sim/cost-text.ts';
 import { G } from '../sim/game-state.ts';
@@ -24,7 +26,7 @@ export function IdleDock(): JSX.Element {
   const q = repairQuote(repairList());
   const poor = cannotPay(q);
   const waveLeft = Math.max(0, G.nextWave - G.time);
-  const waveTotal = G.wave === 0 ? G.rules.firstWave : G.rules.waveGap;
+  const waveTotal = waveIntervalSeconds(G.rules, G.wave);
   const waveDone = G.wave >= G.rules.waves;
   return (
     <div id="idle-dock" class="idle-dock">

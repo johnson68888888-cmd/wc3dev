@@ -7,6 +7,7 @@ import { Snd } from '../audio/sound.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { oriented } from '../data/footprint.ts';
+import { firstWaveSeconds } from '../data/rules.ts';
 import { PLACE_VIEW } from '../data/view.ts';
 import { refuse } from '../hud/deny.ts';
 import { showPlaceTip } from '../hud/place-tip.tsx';
@@ -243,7 +244,7 @@ function commitFoundBase(x: number, z: number): boolean {
     camFocus(cc.x, cc.z);
   }
   refresh();
-  const mins = +(G.rules.firstWave / 60).toFixed(1);
+  const mins = +(firstWaveSeconds(G.rules) / 60).toFixed(1);
   msg(`基地落成！建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
   return true;
 }

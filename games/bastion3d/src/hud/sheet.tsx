@@ -5,7 +5,7 @@ import type { SaveMeta } from '../save/save-meta.ts';
 import { CAN_QUIT } from './fullscreen.ts';
 import { SaveSlotList } from './save-slots.tsx';
 import { SettingsPane } from './settings.tsx';
-import { gameMenu, menuOpen, starting } from './state.ts';
+import { activeSlotSandbox, gameMenu, menuOpen, starting } from './state.ts';
 
 /** Title row of a sheet: the title and a one-line list of what is in it. */
 function SheetHead({ title, sub }: { title: string; sub: string }): JSX.Element {
@@ -109,7 +109,10 @@ export function SlotsSheet({
 }): JSX.Element {
   return (
     <>
-      <SheetHead title={onSave ? '存档 / 读档' : '存档管理'} sub="快速存档与 6 个手动存档位" />
+      <SheetHead
+        title={onSave ? '存档 / 读档' : '存档管理'}
+        sub={`${activeSlotSandbox.value ? '沙盒' : '战役'} · 快速存档与 6 个手动存档位`}
+      />
       <div class="sheet-body">
         <SaveSlotList onLoad={onLoad} onSave={onSave} />
       </div>

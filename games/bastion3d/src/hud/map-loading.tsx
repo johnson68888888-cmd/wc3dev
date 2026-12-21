@@ -10,7 +10,7 @@ import { DIFFICULTIES, HELL } from '../data/game.ts';
 import { MAP_CHOICES, MAP_SIZES, type MapSpec } from '../data/map.ts';
 import { findMapPreset } from '../data/map-presets.ts';
 import { RAM } from '../data/ram.ts';
-import { customRuleCount, estMatchMinutes, type GameRules } from '../data/rules.ts';
+import { customRuleCount, estMatchMinutes, firstWaveSeconds, type GameRules } from '../data/rules.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { CastleBg, preloadCastle } from './castle-bg.tsx';
 import { Icon, type IconName } from './icons/icon.tsx';
@@ -97,7 +97,7 @@ function BriefFacts({ map, diff, rules }: { map?: MapSpec; diff?: number; rules?
     ...(d === HELL.v
       ? [['首领', `第 ${HELL.kingWave} 波尸王 · 第 ${HELL.waves} 波天父`, 'hot'] as [string, string, string]]
       : []),
-    ['首波', `${+(rules.firstWave / 60).toFixed(1)} 分钟后`],
+    ['首波', `${+(firstWaveSeconds(rules) / 60).toFixed(1)} 分钟后`],
     ['开局', `${rules.startRangers} 游侠 · ${rules.startGold} 金`],
     ['环境', `${MAP_CHOICES.biome.options[map.biome]} · ${MAP_CHOICES.weather.options[map.weather]}`],
     ['规则', customN > 0 ? `自定义 ${customN} 项` : '标准', customN > 0 ? 'custom' : undefined],

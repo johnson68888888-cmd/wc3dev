@@ -12,7 +12,7 @@ import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { LAYER_RULE } from '../data/map-layer.ts';
 import { NIGHT } from '../data/night.ts';
 import type { Branch, TechKey } from '../data/research.ts';
-import { campaignRules, DEFAULT_RULES, type GameRules } from '../data/rules.ts';
+import { campaignRules, DEFAULT_RULES, firstWaveSeconds, type GameRules } from '../data/rules.ts';
 import type { RuneKey } from '../data/runes.ts';
 import { freshSiege } from '../data/siege.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
@@ -211,7 +211,7 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
     ecoT: ECO_TICK as number,
     dirtyEco: true,
     wave: 0,
-    nextWave: rules.firstWave as number,
+    nextWave: firstWaveSeconds(rules),
     kills: 0,
     deaths: 0,
     infected: 0,

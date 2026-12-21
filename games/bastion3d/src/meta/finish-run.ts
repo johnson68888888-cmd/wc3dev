@@ -9,7 +9,7 @@ import { runScore } from './run-stats.ts';
 export function finishRun(win: boolean): void {
   settleRun(win);
   const score = runScore(win);
-  const fresh = !delegatedRun() && recordBest(G.map, G.diff, score);
+  const fresh = !G.rules.dayCycle && !delegatedRun() && recordBest(G.map, G.diff, score);
   endScore.value = { score, fresh };
   if (fresh) bestRev.value++;
 }

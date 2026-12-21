@@ -44,10 +44,14 @@ export const gameMenu = signal<
 >('');
 /** Vault index awaiting drop confirmation, or -1. */
 export const pendingVaultDrop = signal(-1);
-/** a save exists in some slot: the menu offers to continue */
-export const canContinue = signal(false);
-/** Meta of slots 0..SAVE_SLOTS (undefined: empty), kept fresh by session.ts. */
-export const slotList = signal<readonly (SaveMeta | undefined)[]>([]);
+/** The open game's slot bank; the launcher uses the rules picked for its next game instead. */
+export const playingSandbox = signal(false);
+export const activeSlotSandbox = computed(() => (menuOpen.value ? !!rulesChoice.value.dayCycle : playingSandbox.value));
+type SlotMetas = readonly (SaveMeta | undefined)[];
+export const campaignSlots = signal<SlotMetas>([]);
+export const sandboxSlots = signal<SlotMetas>([]);
+export const slotList = computed(() => (activeSlotSandbox.value ? sandboxSlots : campaignSlots).value);
+export const canContinue = computed(() => slotList.value.some(Boolean));
 /** null while playing; true / false once the end screen shows */
 export const endResult = signal<boolean | null>(null);
 /** The finished run's score, and whether it is a new best for its map + difficulty (present.ts, at game over). */
