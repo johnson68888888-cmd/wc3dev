@@ -230,7 +230,7 @@ function Page() {
         ))}
         <Price cost={wallet(HUMAN)} />
         <button type="button" class="btn" onClick={toggle}>
-          {t`关闭`} <kbd class="cap">Esc</kbd>
+          {t`收起`} <kbd class="cap">Esc</kbd>
         </button>
       </header>
       <div class={city ? 'study-grid city' : 'study-grid army'}>

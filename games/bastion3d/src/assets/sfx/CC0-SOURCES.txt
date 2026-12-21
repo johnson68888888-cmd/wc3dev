@@ -1,9 +1,11 @@
 # Audio Sources for bastion3d sfx-atlas.mp3 (V8 Thornwood + Male Battle Cleric Expansion)
+# and sfx-voices-en.mp3 (English unit voice overlay, 21 speaking units x 4 = 84 clips, loaded only when lang=en)
 # All raw field recordings, impulse responses, and orchestral samples below are verified
 # under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) and mixed
-# offline at 48 kHz true-stereo. Chinese unit & mercenary voice lines are synthesized via
-# Microsoft Edge Neural TTS and DSP-mastered offline; all wild beasts & Thornwood creatures
-# are layered from authentic CC0 animal, timber, chain, insect, and brass-bell field recordings.
+# offline at 48 kHz true-stereo. Chinese and English unit & mercenary voice lines are synthesized via
+# Microsoft Edge Neural TTS and DSP-mastered offline with the same CC0 foley beds; all wild beasts &
+# Thornwood creatures are layered from authentic CC0 animal, timber, chain, insect, and brass-bell
+# field recordings and shared by both languages from sfx-atlas.mp3.
 
 ## Freesound CC0 1.0 Field Recordings & Stereo Impulse Responses
 - Freesound #54998: Freesound - mutedcowbell 001.wav by CarbonParlour | https://freesound.org/people/CarbonParlour/sounds/54998/ | http://creativecommons.org/publicdomain/zero/1.0/

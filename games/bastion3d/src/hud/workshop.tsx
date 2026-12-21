@@ -37,7 +37,7 @@ export function Workshop(): JSX.Element | null {
     return (
       <aside class="workshop">
         <button type="button" class="dismiss" onClick={closeWorkshop}>
-          {t`关闭`}
+          {t`收起`}
         </button>
         <SocketPicker key={slot} slot={slot} g={g} />
       </aside>

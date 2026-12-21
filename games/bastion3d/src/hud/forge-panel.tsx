@@ -103,7 +103,7 @@ export function ForgePanel({ title, children }: { title: string; children: Compo
             {G.mats[id]}
           </button>
         ))}
-        <button type="button" aria-label={t`关闭`} onClick={exitWorkshop}>
+        <button type="button" aria-label={t`收起`} onClick={exitWorkshop}>
           ×
         </button>
       </div>

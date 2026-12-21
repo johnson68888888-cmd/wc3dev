@@ -24,26 +24,35 @@ import { isGiant, STAG } from '../data/lords.ts';
 import { MORTAR } from '../data/siege.ts';
 import { SKILL } from '../data/skills.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
-import { t } from '../i18n/t.ts';
+import { currentLang, t } from '../i18n/t.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { reasonText } from '../sim/reason.ts';
 import { pctOf } from './format.ts';
 import { trainKey } from './hotkeys.ts';
 
+/** Joins non-empty sentence clauses with a space in English and tightly in Chinese. */
+const joinClauses = (parts: readonly string[]): string =>
+  parts
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join(currentLang() === 'en' ? ' ' : '');
+
 /** Build-bar text for a building type: its note, then weapon, population, income and special rules. */
 export function buildingInfo(d: BuildingDef): string {
   const R = BLD_RULES;
-  let s = d.note ?? '';
-  if (d.range) s += t`${statLine(d)}。${atkText(d.atkType ?? 'normal')}。`;
-  if (d.pop) s += t`+${d.pop} 人口。`;
+  const parts: string[] = [];
+  if (d.note) parts.push(d.note);
+  if (d.range) parts.push(t`${statLine(d)}。${atkText(d.atkType ?? 'normal')}。`);
+  if (d.pop) parts.push(t`+${d.pop} 人口。`);
   const income = [d.ig ? t`+${d.ig} 金` : '', d.iw ? t`+${d.iw} 木` : ''].filter(Boolean).join(' ');
-  if (income) s += t`每 ${ECO_TICK} 秒 ${income}。`;
+  if (income) parts.push(t`每 ${ECO_TICK} 秒 ${income}。`);
   if (d.key === 'saw')
-    s += t`${R.sawReach} 米内每 ${R.treesPerWood} 棵树每 ${ECO_TICK} 秒 +1 木（最多 +${R.sawWood}）。`;
-  if (d.key === 'house') s += t`被攻破时涌出 ${R.houseZombies} 只行尸。`;
+    parts.push(t`${R.sawReach} 米内每 ${R.treesPerWood} 棵树每 ${ECO_TICK} 秒 +1 木（最多 +${R.sawWood}）。`);
+  if (d.key === 'house') parts.push(t`被攻破时涌出 ${R.houseZombies} 只行尸。`);
   if (d.trains && d.key === 'barracks')
-    s += t`训练${d.trains.map((k, i) => t`${UDEF[k].name}（${trainKey(i)}）`).join(t`和`)}。`;
-  return t`${s}护甲：${ARMOR_NAME[d.armorType ?? BUILDING_ARMOR]}${d.armor ? ` ${d.armor}` : ''}。`;
+    parts.push(t`训练${d.trains.map((k, i) => t`${UDEF[k].name}（${trainKey(i)}）`).join(t`和`)}。`);
+  parts.push(t`护甲：${ARMOR_NAME[d.armorType ?? BUILDING_ARMOR]}${d.armor ? ` ${d.armor}` : ''}。`);
+  return joinClauses(parts);
 }
 
 /** A building's short type under its name: wall, defence, army, economy or support. */
@@ -82,8 +91,10 @@ export const ORDER_NAME = {
 function mortarTip(d: UnitDef): string {
   return d.key === 'dwarf-mortar'
     ? t`雇佣兵。射程 ${MORTAR.min}–${d.range} 米，溅射半径 ${MORTAR.shot.splash} 米，落点起火。${statLine(d)}。招募 ${d.bt} 秒，占 ${d.pop} 人口。`
-    : t`需要要塞。射程 ${MORTAR.min}–${d.range} 米，攻城伤害 ${d.dmg}，每 ${d.rate} 秒一发。` +
-        t`溅射半径 ${MORTAR.shot.splash} 米，落点起火。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
+    : joinClauses([
+        t`需要要塞。射程 ${MORTAR.min}–${d.range} 米，攻城伤害 ${d.dmg}，每 ${d.rate} 秒一发。`,
+        t`溅射半径 ${MORTAR.shot.splash} 米，落点起火。训练 ${d.bt} 秒，占 ${d.pop} 人口。`,
+      ]);
 }
 /** Command card tooltip of each order. */
 export const ORDER_TIP = {
@@ -103,7 +114,7 @@ function pactTip(d: UnitDef): string {
         : d.key === 'tomb-oak'
           ? t`古树重击，擅长在前线承受伤害。`
           : t`重拳近战，擅长攻城。`;
-  return t`${ability}${statLine(d)}。招募 ${d.bt} 秒，占 ${d.pop} 人口。限一名，不可驻军。`;
+  return joinClauses([ability, t`${statLine(d)}。招募 ${d.bt} 秒，占 ${d.pop} 人口。限一名，不可驻军。`]);
 }
 /** What sets a soldier apart, from its data: mercenary contract, attack and armour type, taunt, critical hits. */
 function traits(d: UnitDef): string {
@@ -116,10 +127,10 @@ function traits(d: UnitDef): string {
   const kind = t`${ATK_NAME[d.atkType ?? 'normal']}攻击，${ARMOR_NAME[d.armorType]}`;
   const taunt = d.taunt ? t`，吸引 ${d.taunt} 米内的僵尸攻击自己` : '';
   const crit = d.crit ? t`，${pctOf(d.crit)} 几率造成 ×${d.critMul ?? 2} 暴击` : '';
-  return t`${hire}${heal}${kind}${taunt}${crit}。`;
+  return joinClauses([hire, heal, t`${kind}${taunt}${crit}。`]);
 }
 const soldierTip = (d: UnitDef): string =>
-  t`${traits(d)}${statLine(d)}。${isHire(d.key) ? t`招募` : t`训练`} ${d.bt} 秒，占 ${d.pop} 人口。`;
+  joinClauses([traits(d), t`${statLine(d)}。${isHire(d.key) ? t`招募` : t`训练`} ${d.bt} 秒，占 ${d.pop} 人口。`]);
 /** Command card tooltip of a trainable soldier or the hero. */
 export const trainTip = (d: UnitDef): string =>
   isGiant(d.key)
@@ -129,8 +140,10 @@ export const trainTip = (d: UnitDef): string =>
       : d.key === 'priest'
         ? t`每 2 秒治疗 8 米内生命比例最低的己方单位 25 点，英雄减半。范围内阵亡的士兵不会尸变。训练 ${d.bt} 秒，占 ${d.pop} 人口。`
         : d.hero
-          ? t`英雄，只能有一位。${statLine(d)}。召唤 ${d.bt} 秒，占 ${d.pop} 人口。` +
-            t`阵亡后可在祭坛复活（${HERO.revive.gold} 金、${HERO.revive.wood} 木），保留等级和物品。`
+          ? joinClauses([
+              t`英雄，只能有一位。${statLine(d)}。召唤 ${d.bt} 秒，占 ${d.pop} 人口。`,
+              t`阵亡后可在祭坛复活（${HERO.revive.gold} 金、${HERO.revive.wood} 木），保留等级和物品。`,
+            ])
           : d.summon
             ? t`召唤单位（存在 ${SKILL.raiseghoul.dur} 秒，不占人口）。${statLine(d)}。`
             : soldierTip(d);

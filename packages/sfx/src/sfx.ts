@@ -55,9 +55,19 @@ export class Sfx {
     this.bank.setAtlasUrl(url, slices);
     if (this.ctx) void this.attachAtlas(this.ctx);
   }
+  /** Appends an overlay atlas URL (e.g. localized voices) overriding matching keys from earlier atlases. */
+  addAtlas(url: string, slices: SfxAtlas): void {
+    this.bank.addAtlasUrl(url, slices);
+    if (this.ctx) void this.attachAtlas(this.ctx);
+  }
   /** Attaches inline encoded audio atlas bytes (for standalone offline audition pages). */
   setAtlasData(bytes: ArrayBuffer, slices: SfxAtlas): Promise<boolean> {
     this.bank.setAtlasBytes(bytes, slices);
+    return this.ctx ? this.attachAtlas(this.ctx) : Promise.resolve(false);
+  }
+  /** Appends inline encoded overlay atlas bytes overriding matching keys from earlier atlases. */
+  addAtlasData(bytes: ArrayBuffer, slices: SfxAtlas): Promise<boolean> {
+    this.bank.addAtlasBytes(bytes, slices);
     return this.ctx ? this.attachAtlas(this.ctx) : Promise.resolve(false);
   }
   private attachAtlas(c: AudioContext): Promise<boolean> {
@@ -68,7 +78,6 @@ export class Sfx {
       return true;
     });
   }
-
   /** Sound button: starts the audio context on first use (needs a user gesture); muted, it is suspended. */
   toggle(): void {
     const c = this.ctx ?? this.init();
@@ -77,37 +86,31 @@ export class Sfx {
     this.track?.run(this.on);
     void (this.on ? c.resume() : c.suspend());
   }
-
   /** Music mood and ambience (view state only); kept while muted and applied when sound starts. */
   setMood(music: MusicMood, ambience: AmbienceKind): void {
     if (music === this.mood[0] && ambience === this.mood[1]) return;
     this.mood = [music, ambience];
     this.track?.set(music, ambience);
   }
-
   /** Weather sound (view state only): rain or snow wind on the ambient bus; kept while muted. */
   setWeather(kind: WeatherKind): void {
     if (kind === this.weather) return;
     this.weather = kind;
     this.bed?.set(kind);
   }
-
   /** Fire crackle level 0..1 (view state only; 0: silent) on the ambient bus; kept while muted. */
   setFire(level: number): void {
     this.fireBed.set(level);
   }
-
   /** Sets one bus's volume (clamped to 0–1); works before sound is on. */
   setVolume(bus: SfxBus, v: number): void {
     this.volume[bus] = Math.min(1, Math.max(0, v));
     if (bus === 'master') this.applyMaster();
     else if (this.bus[bus]) this.bus[bus].gain.value = this.volume[bus];
   }
-
   private applyMaster(): void {
     if (this.master) this.master.gain.value = this.on ? MASTER * this.volume.master : 0;
   }
-
   private init(): AudioContext {
     const c = new AudioContext();
     this.ctx = c;
@@ -128,7 +131,6 @@ export class Sfx {
     void this.attachAtlas(c);
     return c;
   }
-
   private ready(key: string, gap: number, cost: number, tier: Tier): AudioContext | null {
     if (!this.on || !this.ctx) return null;
     const t = performance.now();
@@ -138,7 +140,6 @@ export class Sfx {
     this.last.set(key, t);
     return this.ctx;
   }
-
   /** Plays the sounds `play` starts at `spot` (`spatial()`): quieter, distance-filtered and panned. */
   at(spot: Spot, play: () => void): void {
     if (!this.on || !this.ctx || spot.gain < MIN_SPOT_GAIN) return;
@@ -149,12 +150,10 @@ export class Sfx {
       this.spot = null;
     }
   }
-
   private out(): AudioNode {
     const fx = this.bus.fx as GainNode;
     return this.spot && this.ctx ? this.buses.input(this.ctx, fx, this.spot) : fx;
   }
-
   private duck(depth: number, hold: number): void {
     if (!this.ctx || !this.musicDuck) return;
     const t = this.ctx.currentTime;

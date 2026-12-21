@@ -1,0 +1,107 @@
+/* English-only layout tweaks (:root:lang(en)) so longer Latin strings never clip, wrap out of frames or overlap. */
+:root:lang(en) {
+  & .go {
+    letter-spacing: 0.08em;
+    padding-inline: 16px;
+  }
+  & .lfoot .go {
+    font-size: 32px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  & .picks {
+    --label: 6.4em;
+  }
+  & .pick legend {
+    font-size: 12.5px;
+  }
+  & .pick button {
+    font-size: 10.5px;
+    letter-spacing: -0.015em;
+    padding: 5px 1px;
+  }
+  & .rlbl {
+    width: 8.6em;
+    font-size: 11.5px;
+  }
+  & .rseg button {
+    font-size: 10.5px;
+    padding: 4px 2px;
+  }
+  & .selc.with-slots {
+    grid-template-columns: 168px minmax(230px, 390px) 1px minmax(208px, 264px) 1px 248px;
+  }
+  & .slots {
+    & .inv-head {
+      margin-bottom: 4px;
+      & .sort {
+        font-size: 11px;
+      }
+      & .sort + .sort {
+        margin-left: 8px;
+      }
+    }
+    & .forge-bar {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2px;
+      margin-bottom: 4px;
+      & .bev {
+        padding: 2px 1px;
+        font-size: 10px;
+        line-height: 1.25;
+        white-space: nowrap;
+      }
+    }
+    & .inv-act {
+      grid-template-columns: repeat(3, 56px);
+      gap: 6px 8px;
+      & .slot {
+        width: 56px;
+        height: 56px;
+      }
+    }
+    & .bag-head {
+      margin-top: 6px;
+    }
+    & .slot.bag {
+      width: 28px;
+      height: 28px;
+    }
+    & .inv-pot {
+      margin-top: 4px;
+    }
+    & .slot.pot {
+      width: 34px;
+      height: 34px;
+    }
+  }
+  & .prefs {
+    & .pick legend {
+      width: 8.2em;
+      font-size: 12px;
+    }
+    & .pick button {
+      font-size: 11.5px;
+      padding: 5px 3px;
+    }
+    & .rule-row {
+      grid-template-columns: 16px 8.6em 1fr;
+      & b {
+        font-size: 11px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      & span {
+        font-size: 11px;
+      }
+    }
+  }
+  & .play-right .diff button {
+    padding: 7px 3px;
+    & b {
+      font-size: 13.5px;
+      letter-spacing: 0.02em;
+    }
+  }
+}

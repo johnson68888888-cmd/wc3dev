@@ -28,7 +28,7 @@ export function BloodPanel({ g, slot, close }: { g: Gear; slot: number; close: (
     <aside class="workshop">
       <strong>{t`血铸 · ${gearName(g)}`}</strong>
       <button type="button" class="dismiss" onClick={close}>
-        {t`关闭`}
+        {t`收起`}
       </button>
       {g.blood ? (
         <span>{bloodLabel[g.blood]}</span>

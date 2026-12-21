@@ -57,8 +57,7 @@ export function SoundTab(): JSX.Element {
               refresh();
             }}
           >
-            {t`总开关：`}
-            {Snd.on ? t`开` : t`关`}
+            {Snd.on ? t`总开关：开` : t`总开关：关`}
           </button>
         </div>
         <VolRow v={master} icon={VOL_ICONS[0]} />

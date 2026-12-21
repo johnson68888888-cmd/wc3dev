@@ -25,21 +25,20 @@ import { Pick, type SwitchItem, SwitchList } from './settings-widgets.tsx';
 import { gameMenu, pressed, refresh, SESSION, tick } from './state.ts';
 import { applyZoom } from './ui-zoom.ts';
 
-const TABS: readonly [Tab, string, IconName][] = [
-  ['gfx', t`画面`, 'brazier'],
-  ['ui', t`界面`, 'lookout'],
-  ['sound', t`声音`, 'callWave'],
-  ['keys', t`按键`, 'attack'],
-  ['help', t`操作`, 'allsol'],
-  ['rules', t`机制`, 'hold'],
-];
 type Tab = 'gfx' | 'ui' | 'sound' | 'keys' | 'help' | 'rules';
 const tab = signal<Tab>('gfx');
 const LANG_ROWS = LANGS.map((key) => ({ key, name: LANG_NAMES[key] }));
 
 /** Text is built once per page load, so a new language saves and reloads (only offered outside a match). */
 function switchLang(l: Lang): void {
-  if (l !== currentLang() && saveLang(l)) location.reload();
+  if (l === currentLang() || !saveLang(l)) return;
+  const u = new URL(location.href);
+  if (!u.searchParams.has('lang')) {
+    location.reload();
+    return;
+  }
+  u.searchParams.delete('lang');
+  location.replace(u.href);
 }
 
 /** Opens the settings sheet directly on a specific tab (e.g. 'keys' from the launcher guide). */
@@ -92,23 +91,15 @@ function applyImported(): void {
   refresh();
 }
 
-const setGfxPref = (v: Prefs['gfx']): void => {
-  setPref('gfx', v);
-  applyGfxLive(v);
-};
-const setPalettePref = (v: Prefs['palette']): void => {
-  setPref('palette', v);
-  applyPalette();
-};
-/** The auto-salvage choice: kept for new games, and set in the game running now (refused during a replay). */
-const setAutoPref = (v: number): void => {
-  setPref('pickupSalvage', v);
+const pref =
+  <K extends keyof Prefs>(k: K, fn?: (v: Prefs[K]) => void) =>
+  (v: Prefs[K]): void => {
+    setPref(k, v);
+    fn?.(v);
+  };
+const setAutoPref = pref('pickupSalvage', (v) => {
   if (SESSION.started && !G.over) command({ t: 'lootAuto', q: v });
-};
-const setScalePref = (v: Prefs['uiScale']): void => {
-  setPref('uiScale', v);
-  applyZoom();
-};
+});
 
 function GfxTab(): JSX.Element {
   // reading fullscreenOn (a signal) makes @preact/signals skip this tab when only its parent re-renders: read tick too
@@ -126,23 +117,23 @@ function GfxTab(): JSX.Element {
           tip={t`自动：按帧率自动调整分辨率、阴影与植被细节；其他档位固定不变`}
           rows={GFX}
           now={PREFS.gfx}
-          set={setGfxPref}
+          set={pref('gfx', applyGfxLive)}
         />
         <Pick
           name="weatherDensity"
           label={t`雨雪密度`}
           rows={WEATHER_DENSITY}
           now={PREFS.weatherDensity}
-          set={(v) => setPref('weatherDensity', v)}
+          set={pref('weatherDensity')}
         />
-        <Pick name="hpBars" label={t`血条`} rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
+        <Pick name="hpBars" label={t`血条`} rows={HP_BARS} now={PREFS.hpBars} set={pref('hpBars')} />
         <Pick
           name="palette"
           label={t`色盲配色`}
           tip={t`改变小地图敌我点、血条、警报和物品品质的颜色，立即生效`}
           rows={PALETTE_MODES}
           now={PREFS.palette}
-          set={setPalettePref}
+          set={pref('palette', applyPalette)}
         />
         <Pick
           name="lootMin"
@@ -150,7 +141,7 @@ function GfxTab(): JSX.Element {
           tip={t`低于所选品质的掉落完全隐藏：光柱、宝石、名字和小地图点都不显示，也点不到；按住 Alt 临时全部显示`}
           rows={LOOT}
           now={PREFS.lootMin}
-          set={(v) => setPref('lootMin', v)}
+          set={pref('lootMin')}
         />
         <Pick
           name="pickupSalvage"
@@ -188,14 +179,20 @@ function UiTab(): JSX.Element {
         {SESSION.started ? null : (
           <Pick name="lang" label={t`语言`} rows={LANG_ROWS} now={currentLang()} set={switchLang} />
         )}
-        <Pick name="uiScale" label={t`界面缩放`} rows={UI_SCALES} now={PREFS.uiScale} set={setScalePref} />
+        <Pick
+          name="uiScale"
+          label={t`界面缩放`}
+          rows={UI_SCALES}
+          now={PREFS.uiScale}
+          set={pref('uiScale', applyZoom)}
+        />
         <Pick
           name="camSpeed"
           label={t`镜头速度`}
           tip={t`影响按键、屏幕边缘平移和滚轮缩放速度`}
           rows={CAM_SPEEDS}
           now={PREFS.camSpeed}
-          set={(v) => setPref('camSpeed', v)}
+          set={pref('camSpeed')}
         />
         <Pick
           name="mouseSens"
@@ -203,7 +200,7 @@ function UiTab(): JSX.Element {
           tip={t`调节「鼠标锁定在窗口内」时的虚拟光标移速，以及中键拖拽旋转灵敏度`}
           rows={MOUSE_SENS}
           now={PREFS.mouseSens}
-          set={(v) => setPref('mouseSens', v)}
+          set={pref('mouseSens')}
         />
         <CameraHeights />
         <SwitchList rows={UI_SWITCHES} />
@@ -258,19 +255,19 @@ function UiTab(): JSX.Element {
   );
 }
 
-const PANES: Record<Tab, () => JSX.Element> = {
-  gfx: GfxTab,
-  ui: UiTab,
-  sound: SoundTab,
-  keys: KeyList,
-  help: HelpTab,
-  rules: RulesTab,
-};
+const TABS: readonly [Tab, string, IconName, () => JSX.Element][] = [
+  ['gfx', t`画面`, 'brazier', GfxTab],
+  ['ui', t`界面`, 'lookout', UiTab],
+  ['sound', t`声音`, 'callWave', SoundTab],
+  ['keys', t`按键`, 'attack', KeyList],
+  ['help', t`操作`, 'allsol', HelpTab],
+  ['rules', t`机制`, 'hold', RulesTab],
+];
 
 /** The six-tab settings panel rendered inside the fixed-size game menu sheet. */
 export function SettingsPane(): JSX.Element {
   tick.value;
-  const Pane = PANES[tab.value];
+  const Pane = TABS.find(([k]) => k === tab.value)?.[3] ?? GfxTab;
   return (
     <>
       <div class="tabs" role="tablist">

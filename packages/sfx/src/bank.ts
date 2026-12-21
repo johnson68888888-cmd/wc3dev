@@ -22,50 +22,91 @@ interface Entry {
   last: number;
 }
 
+interface AtlasSlot {
+  readonly slices: SfxAtlas;
+  readonly pending: Promise<ArrayBuffer | null> | null;
+  decoding: Promise<AudioBuffer | null> | null;
+  applied: boolean;
+}
+
 /** Caches AudioBuffer variations per sound key and picks a non-repeating variation on each play. */
 export class SfxBank {
   private readonly cache = new Map<string, Entry>();
-  private atlasSlices: SfxAtlas | null = null;
-  private pendingBytes: Promise<ArrayBuffer | null> | null = null;
+  private readonly atlases: AtlasSlot[] = [];
   private decoded = false;
+  private gen = 0;
+  private chain: Promise<boolean> = Promise.resolve(false);
 
   /** True once a studio sample atlas has finished decoding into the cache. */
   get ready(): boolean {
     return this.decoded;
   }
 
-  /** Pre-fetches a compressed audio atlas URL; call `attach(ctx)` once AudioContext exists to decode it. */
-  setAtlasUrl(url: string, slices: SfxAtlas): void {
-    this.atlasSlices = slices;
-    this.decoded = false;
-    if (typeof fetch !== 'function' || (typeof location === 'undefined' && !/^https?:|^data:/.test(url))) return;
-    this.pendingBytes = fetch(url)
+  private fetchUrl(url: string): Promise<ArrayBuffer | null> | null {
+    if (typeof fetch !== 'function' || (typeof location === 'undefined' && !/^https?:|^data:/.test(url))) return null;
+    return fetch(url)
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .catch(() => null);
   }
 
-  /** Registers raw encoded atlas bytes directly (e.g. inline data for standalone pages). */
-  setAtlasBytes(bytes: ArrayBuffer, slices: SfxAtlas): void {
-    this.atlasSlices = slices;
-    this.decoded = false;
-    this.pendingBytes = Promise.resolve(bytes);
+  private pushAtlas(pending: Promise<ArrayBuffer | null> | null, slices: SfxAtlas, replace: boolean): void {
+    if (replace) {
+      this.atlases.length = 0;
+      this.decoded = false;
+      this.gen++;
+    }
+    this.atlases.push({ slices, pending, decoding: null, applied: false });
   }
 
-  /** Decodes any registered atlas into `c` and slices every clip into the cache. */
+  /** Pre-fetches a compressed audio atlas URL; call `attach(ctx)` once AudioContext exists to decode it. */
+  setAtlasUrl(url: string, slices: SfxAtlas): void {
+    this.pushAtlas(this.fetchUrl(url), slices, true);
+  }
+
+  /** Appends an overlay atlas URL whose keys override earlier atlases once decoded (in registration order). */
+  addAtlasUrl(url: string, slices: SfxAtlas): void {
+    this.pushAtlas(this.fetchUrl(url), slices, false);
+  }
+
+  /** Registers raw encoded atlas bytes directly (e.g. inline data for standalone pages). */
+  setAtlasBytes(bytes: ArrayBuffer, slices: SfxAtlas): void {
+    this.pushAtlas(Promise.resolve(bytes), slices, true);
+  }
+
+  /** Appends raw encoded overlay atlas bytes whose keys override earlier atlases once decoded. */
+  addAtlasBytes(bytes: ArrayBuffer, slices: SfxAtlas): void {
+    this.pushAtlas(Promise.resolve(bytes), slices, false);
+  }
+
+  /** Decodes all registered atlases in parallel and slices them into the cache in registration order. */
   attach(c: AudioContext): Promise<boolean> {
-    const slices = this.atlasSlices;
-    const pending = this.pendingBytes;
-    if (!slices || !pending || this.decoded || typeof c.decodeAudioData !== 'function') {
+    if (this.atlases.length === 0 || typeof c.decodeAudioData !== 'function') {
       return Promise.resolve(this.decoded);
     }
-    return pending
-      .then((bytes) => (bytes ? c.decodeAudioData(bytes.slice(0)) : null))
-      .then((buf) => {
-        if (!buf) return false;
-        this.loadAtlas(c, buf, slices);
-        return true;
-      })
-      .catch(() => false);
+    const gen = this.gen;
+    const slots = [...this.atlases];
+    for (const slot of slots) {
+      if (slot.decoding === null && slot.pending !== null) {
+        slot.decoding = slot.pending.then((b) => (b ? c.decodeAudioData(b.slice(0)) : null)).catch(() => null);
+      }
+    }
+    const run = async (): Promise<boolean> => {
+      let ok = this.decoded;
+      for (const slot of slots) {
+        if (gen !== this.gen) return this.decoded;
+        if (slot.applied || slot.decoding === null) continue;
+        const buf = await slot.decoding;
+        if (gen !== this.gen) return this.decoded;
+        if (buf) {
+          this.loadAtlas(c, buf, slot.slices);
+          slot.applied = true;
+          ok = true;
+        }
+      }
+      return ok;
+    };
+    this.chain = this.chain.then(run, run);
+    return this.chain;
   }
 
   /** Slices an already-decoded AudioBuffer into multi-variation stereo/mono cache entries. */

@@ -49,7 +49,7 @@ export function nightWarning(k: number, elites: number, champion: boolean, waves
   const kinds: string[] = [];
   if (isFinal(k, waves)) kinds.push(ZT[ZTYPE.boss].name);
   if (champion) kinds.push(ELITE[ZRANK.champion].name);
-  if (elites > 0) kinds.push(`${ELITE[ZRANK.elite].name}${ZT[ELITE[ZRANK.elite].type].name}`);
+  if (elites > 0) kinds.push(t`精英${ZT[ELITE[ZRANK.elite].type].name}`);
   if (k >= RAM.from) kinds.push(RAM.name);
   if (k >= BLOAT.from) kinds.push(BLOAT.name);
   const shown = kinds.slice(0, PRESENT.warnKinds);

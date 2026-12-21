@@ -49,6 +49,7 @@ import '../style/banner.css';
 import '../style/hint.css';
 import '../style/map-loading.css';
 import '../style/map-loading-brief.css';
+import '../style/en-layout.css';
 import { LOAD } from '../data/load.ts';
 import { debugViewOn } from '../dev/debug-path-logic.ts';
 import { initFullscreen } from '../hud/fullscreen.ts';

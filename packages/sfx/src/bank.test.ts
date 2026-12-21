@@ -158,3 +158,39 @@ describe('studio sample atlas loading', () => {
     expect(Number.isNaN(thunderVoices[0].offset)).toBe(true);
   });
 });
+
+describe('studio overlay atlas', () => {
+  it('overlays an additional atlas onto matching keys without erasing base keys', async () => {
+    const s = new Sfx();
+    s.toggle();
+    const c = FakeContext.last;
+    await s.setAtlasData(new ArrayBuffer(16_000), {
+      slash: [[0.05, 0.2]],
+      'ack:hero:select': [[0.1, 0.15]],
+      'ack:wolf:select': [[0.3, 0.25]],
+    });
+    const ok = await s.addAtlasData(new ArrayBuffer(16_000), {
+      'ack:hero:select': [[0.05, 0.35]],
+    });
+    expect(ok).toBe(true);
+    const dummyVoice = { hz: 300, glide: 1, blips: 2, len: 0.1, wave: 'sine' as const, cut: 1800 };
+
+    now += 10_000;
+    const bHero = c.nodes.length;
+    s.ack('hero', dummyVoice, 'select');
+    const heroBuf = sources(c.nodes.slice(bHero))[0].buffer as AudioBuffer;
+    expect(heroBuf.duration).toBeCloseTo(0.35, 2);
+
+    now += 10_000;
+    const bWolf = c.nodes.length;
+    s.ack('wolf', dummyVoice, 'select');
+    const wolfBuf = sources(c.nodes.slice(bWolf))[0].buffer as AudioBuffer;
+    expect(wolfBuf.duration).toBeCloseTo(0.25, 2);
+
+    now += 10_000;
+    const bSlash = c.nodes.length;
+    s.slash();
+    const slashBuf = sources(c.nodes.slice(bSlash))[0].buffer as AudioBuffer;
+    expect(slashBuf.duration).toBeCloseTo(0.2, 2);
+  });
+});
