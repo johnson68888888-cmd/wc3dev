@@ -1,0 +1,100 @@
+// The Thornwood lab effects find their bones on both delivered rigs, sit on the meshes they were measured on, hear the
+// walking feet plant, and the stag's thorn tide ends before his next cast.
+import { readFileSync } from 'node:fs';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { AnimationMixer, Group, type SkinnedMesh, Texture, Vector3 } from 'three/webgpu';
+import { expect, test, vi } from 'vitest';
+import { STRIKE_PHASE } from '../data/canyon-lab.ts';
+import { THORN_TIDE, THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
+import { woodlandWork } from './woodland-stage.ts';
+import { anchor, Feet } from './woodland-track.ts';
+
+// the effects read the camera only while drawing; building them needs no canvas
+// a flat clearing stands in for the lab map
+vi.mock('../world/heights.ts', () => ({ groundY: () => 0 }));
+vi.mock('../render/render.ts', async () => ({ camera: new (await import('three/webgpu')).PerspectiveCamera() }));
+
+async function rig(key: string, original = false) {
+  const folder = new URL(original ? 'neutral-originals/' : 'thornwood/', import.meta.url);
+  const bytes = readFileSync(new URL(`${key}.glb`, folder));
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  loader.register(() => ({ name: 'KHR_texture_basisu', loadTexture: () => Promise.resolve(new Texture()) }));
+  const gltf = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
+  const item = THORNWOOD_MODELS.find((m) => m.model === key);
+  if (!item) throw Error(`No exhibit ${key}`);
+  const root = 'actor' in item ? new Group() : gltf.scene;
+  if (root !== gltf.scene) {
+    gltf.scene.rotation.y = -Math.PI / 2;
+    root.add(gltf.scene);
+  } else root.rotation.y = -Math.PI / 2;
+  root.position.set(item.x, 0, item.z);
+  root.scale.setScalar(item.scale);
+  root.updateMatrixWorld(true);
+  return { root, clips: gltf.animations, item };
+}
+
+test.each(THORNWOOD_MODELS.map((m) => m.model))(
+  '%s effects build on the optimized and the original rig',
+  async (key) => {
+    for (const original of [false, true]) {
+      const { root } = await rig(key, original);
+      expect(() => woodlandWork(root, key)).not.toThrow();
+    }
+  },
+);
+
+// Nose, tusks, fangs, glands and spinneret were measured on the rest-pose skin; each must touch that skin.
+const surface = [
+  ['crown-stag', 'tripoHead_1', [0, 0.575, 0.372]],
+  ['tusk-boar', 'bone_19', [0, 0.205, 0.47]],
+  ['tusk-boar', 'bone_19', [0.12, 0.15, 0.42]],
+  ['caravan-yak', 'tripoHead_2', [0.04, 0.36, 0.47]],
+  ['iron-stag-beetle', 'tripoSpine_0', [0.22, 0.18, -0.12]],
+  ['web-spider', 'bone_26', [0, 0.42, -0.34]],
+] as const;
+test.each(surface)('%s anchor on %s touches its skin', async (key, bone, point) => {
+  const { root } = await rig(key);
+  const mount = anchor(root, bone, point);
+  const at = mount.getWorldPosition(new Vector3());
+  const skin = root.getObjectByProperty('isSkinnedMesh', true) as SkinnedMesh;
+  skin.skeleton.update();
+  const v = new Vector3();
+  let gap = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < skin.geometry.attributes.position.count; i += 2) {
+    skin.getVertexPosition(i, v).applyMatrix4(skin.matrixWorld);
+    gap = Math.min(gap, v.distanceTo(at));
+  }
+  const item = THORNWOOD_MODELS.find((m) => m.model === key);
+  expect(gap / (item?.scale ?? 1)).toBeLessThan(0.05);
+});
+
+test.each([
+  ['crown-stag', ['ForeL_Hoof', 'ForeR_Hoof', 'HindL_Hoof', 'HindR_Hoof']],
+  ['tusk-boar', ['ForeL_Hoof', 'ForeR_Hoof', 'HindL_Hoof', 'HindR_Hoof']],
+  ['caravan-yak', ['tripo0_Left_Limb_2', 'tripo0_Right_Limb_2', 'HindL2', 'HindR2']],
+  ['tomb-oak', ['L_Foot', 'R_Foot']],
+] as const)('%s walk plants every foot in each stride', async (key, bones) => {
+  const { root, clips } = await rig(key);
+  const feet = new Feet(root, bones);
+  const walk = clips.find((c) => c.name === 'Walk');
+  if (!walk) throw Error(`${key} has no Walk`);
+  const mixer = new AnimationMixer(root);
+  mixer.clipAction(walk).play();
+  const planted = new Set<number>();
+  for (let i = 0; i <= 120; i++) {
+    mixer.setTime((i / 60) * walk.duration);
+    root.updateMatrixWorld(true);
+    feet.step(i === 0, (_, foot) => planted.add(foot));
+  }
+  expect([...planted].sort()).toEqual(bones.map((_, i) => i));
+});
+
+test('the thorn tide sinks before the next cast begins', async () => {
+  const { clips } = await rig('crown-stag');
+  const attack = clips.find((c) => c.name === 'Attack');
+  if (!attack) throw Error('Missing stag attack');
+  const end = STRIKE_PHASE * attack.duration + THORN_TIDE.wave + THORN_TIDE.hold + THORN_TIDE.sink;
+  expect(end).toBeLessThan(attack.duration + THORN_TIDE.rest);
+  expect(STRIKE_PHASE * attack.duration).toBeGreaterThan(THORN_TIDE.warn);
+});

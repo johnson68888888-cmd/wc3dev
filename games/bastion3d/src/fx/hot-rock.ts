@@ -6,8 +6,9 @@ import * as T from 'three/webgpu';
 import { prop } from '../render/prop.ts';
 
 type F = T.Node<'float'>;
-/** `glow` colours the seams by heat 0..1; `tinted` glow reads `aTint`; `shade` darkens the stone. */
-type RockLook = { max: number; shade: number; tinted: boolean; glow: (k: F) => T.Node<'vec3'> };
+/** `glow` colours the seams by heat 0..1; `tinted` glow reads `aTint`; `shade` darkens the stone; `piece` is the
+ *  Tripo prop thrown (schist when left out). */
+type RockLook = { max: number; shade: number; tinted: boolean; glow: (k: F) => T.Node<'vec3'>; piece?: string };
 
 export class HotRock {
   readonly mesh: T.InstancedMesh;
@@ -21,7 +22,7 @@ export class HotRock {
   private n = 0;
 
   constructor(look: RockLook) {
-    const { geo, mat } = prop('schist', 1);
+    const { geo, mat } = prop(look.piece ?? 'schist', 1);
     this.look = look;
     this.heat = new T.InstancedBufferAttribute(new Float32Array(look.max), 1);
     geo.setAttribute('aHeat', this.heat);

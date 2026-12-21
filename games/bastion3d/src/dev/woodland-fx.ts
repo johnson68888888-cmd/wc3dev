@@ -1,0 +1,185 @@
+// The Thornwood lab's shared effect pools: one capped instanced draw per layer, refilled every frame by the actors and
+// buildings in view, the forest floor's marks, thrown clods, thorn briars and two borrowed lights.
+import { uniform } from 'three/tsl';
+import * as T from 'three/webgpu';
+import { type CardPool, dice, faceCamera } from '../fx/cards.ts';
+import { HotRock } from '../fx/hot-rock.ts';
+import { groundY } from '../world/heights.ts';
+import { rot, WoodlandGround } from './woodland-ground.ts';
+import { type WoodLayer, WoodlandInk } from './woodland-ink.ts';
+
+export type Rgb = readonly [number, number, number];
+/** One frame of an actor: lab clock, its step, whether the clock jumped, and where its attack stands. */
+export type Moment = {
+  t: number;
+  dt: number;
+  jump: boolean;
+  /** Attack clip phase 0..1, or -1 while not attacking. */
+  phase: number;
+  /** Attack clip seconds. */
+  duration: number;
+  /** Seconds into the crowned stag's thorn tide, or -1. */
+  cast: number;
+  /** Where the blow lands, world. */
+  aim: T.Vector3;
+  /** How far the camera is, metres; small detail drops out past `FAR`. */
+  view: number;
+};
+export interface Work {
+  draw(fx: WoodlandFx, m: Moment): void;
+}
+
+const CAPS: Record<WoodLayer, [number, number]> = {
+  dust: [260, 4],
+  miasma: [110, 4],
+  vapour: [140, 5],
+  leaf: [220, 5],
+  drop: [180, 5],
+  net: [6, 5],
+  streak: [220, 6],
+  spark: [560, 6],
+};
+const LIGHTS = 3;
+const fall = new T.Vector3();
+
+export class WoodlandFx {
+  readonly time = uniform(0);
+  readonly group = new T.Group();
+  readonly ground: WoodlandGround;
+  readonly clods = new HotRock({ max: 220, shade: 0.42, tinted: false, glow: rot, piece: 'scree' });
+  readonly thorns = new HotRock({ max: 90, shade: 0.6, tinted: false, glow: rot, piece: 'briar' });
+  private readonly pools: Record<WoodLayer, CardPool>;
+  private readonly lights: T.PointLight[] = [];
+  private lit = 0;
+  /** Meshes an actor shows only while it draws them (the hunter's bolt): hidden again every frame. */
+  private readonly held: T.Object3D[] = [];
+  last = -1;
+
+  constructor() {
+    const ink = new WoodlandInk(this.time);
+    this.ground = new WoodlandGround(this.time);
+    this.pools = Object.fromEntries(
+      (Object.keys(CAPS) as WoodLayer[]).map((k) => [k, ink.pool(k, CAPS[k][0], CAPS[k][1])]),
+    ) as Record<WoodLayer, CardPool>;
+    this.group.add(this.ground.mesh, this.clods.mesh, this.thorns.mesh);
+    for (const p of Object.values(this.pools)) this.group.add(p.mesh);
+    for (let i = 0; i < LIGHTS; i++) {
+      const light = new T.PointLight(0xffffff, 0, 6, 1.6);
+      this.lights.push(light);
+      this.group.add(light);
+    }
+  }
+
+  /** Before the actors draw. Returns true when the clock jumped (scrub, loop, reset): histories start afresh. */
+  begin(t: number, dt: number, x: number, z: number): boolean {
+    const jump = t < this.last - 1e-4 || t - this.last > 0.5;
+    if (jump) this.ground.field.clear();
+    this.last = t;
+    this.time.value = t;
+    this.ground.centre(x, z);
+    this.ground.step(jump ? 0 : dt);
+    faceCamera();
+    this.lit = 0;
+    for (const l of this.lights) l.intensity = 0;
+    for (const o of this.held) o.visible = false;
+    return jump;
+  }
+
+  end(): void {
+    for (const p of Object.values(this.pools)) p.end();
+    this.clods.end();
+    this.thorns.end();
+  }
+
+  /** Keeps `o` in the effects group, shown only on frames its owner draws it. */
+  hold(o: T.Object3D): void {
+    if (o.parent === this.group) return;
+    this.held.push(o);
+    this.group.add(o);
+  }
+
+  /** Lends the next pooled light to (x, y, z) for this frame; the light count never changes. */
+  light(p: T.Vector3, color: number, intensity: number, distance: number): void {
+    const l = this.lights[this.lit++];
+    if (!l || intensity <= 0.01) return;
+    l.position.copy(p);
+    l.color.setHex(color);
+    l.intensity = intensity;
+    l.distance = distance;
+  }
+
+  /** A puff of `size` metres at age `u` 0..1, coloured `c`. */
+  dust(p: T.Vector3, size: number, seed: number, u: number, c: Rgb = EARTH): void {
+    if (u > 0 && u < 1) this.pools.dust.tint(c[0], c[1], c[2]).face(p.x, p.y, p.z, size, size, seed, u);
+  }
+
+  vapour(p: T.Vector3, size: number, seed: number, u: number, c: Rgb = BREATH): void {
+    if (u > 0 && u < 1) this.pools.vapour.tint(c[0], c[1], c[2]).face(p.x, p.y, p.z, size, size, seed, u);
+  }
+
+  miasma(p: T.Vector3, size: number, seed: number, u: number, glow = 0.35): void {
+    if (u > 0 && u < 1) this.pools.miasma.tint(glow, glow * 0.04, glow * 0.03).face(p.x, p.y, p.z, size, size, seed, u);
+  }
+
+  /** Light only: `c` scaled by `power`, `long` stretches it upright. */
+  spark(p: T.Vector3, size: number, power: number, c: Rgb, long = 1): void {
+    if (power > 0.01)
+      this.pools.spark.tint(c[0] * power, c[1] * power, c[2] * power).face(p.x, p.y, p.z, size, size * long, 0, 0);
+  }
+
+  /** A stroke from `p` along unit `dir`, `length` long; `u` fades its tail, `c` its light and colour. */
+  streak(p: T.Vector3, dir: T.Vector3, length: number, width: number, u: number, c: Rgb, seed = 0): void {
+    if (u < 0 || u >= 1 || length < 0.01) return;
+    this.pools.streak.tint(c[0], c[1], c[2]).along(p.x, p.y, p.z, width, length, dir, seed, u);
+  }
+
+  /** A leaf (even seed) or splinter (odd seed) of `size`, turned by `spin`; `fade` 0..1. */
+  leaf(p: T.Vector3, size: number, seed: number, spin: number, fade: number, c: Rgb): void {
+    if (fade >= 1) return;
+    fall.set(Math.sin(spin), Math.cos(spin), Math.sin(spin * 0.7) * 0.6).normalize();
+    this.pools.leaf.tint(c[0], c[1], c[2]).along(p.x, p.y, p.z, size * 0.55, size, fall, seed + 0.25, fade);
+  }
+
+  /** A liquid drop of `size`; `c` is its own faint glow. */
+  drop(p: T.Vector3, size: number, fade: number, c: Rgb): void {
+    if (fade < 1) this.pools.drop.tint(c[0], c[1], c[2]).face(p.x, p.y, p.z, size, size, 0, fade);
+  }
+
+  /** The hunter's net, `size` across, facing along `dir`; `u` 0..1 is how far it has frayed away. */
+  net(p: T.Vector3, size: number, dir: T.Vector3, u: number, seed: number): void {
+    if (u < 1) this.pools.net.along(p.x, p.y, p.z, size, size, dir, seed, u);
+  }
+
+  /** A clod or chip thrown from `o` at age `age`: piece `i` of a burst seeded `k`, `reach` metres, `up` metres high.
+   *  It falls, rolls a little and sinks into the ground. */
+  toss(o: T.Vector3, i: number, k: number, age: number, reach: number, up: number, size: number, heat: number): void {
+    if (age < 0) return;
+    const a = dice(i, k) * Math.PI * 2;
+    const far = reach * (0.3 + 0.7 * dice(i, k + 1));
+    const lift = up * (0.4 + 0.8 * dice(i, k + 2));
+    const flight = 0.3 + Math.sqrt(lift) * 0.28;
+    const t = Math.min(age, flight);
+    const run = t / flight + (age > flight ? Math.min(0.15, (age - flight) * 0.35) : 0);
+    const x = o.x + Math.cos(a) * far * run;
+    const z = o.z + Math.sin(a) * far * run;
+    const g = groundY(x, z);
+    const s = size * (0.25 + 0.75 * dice(i, k + 3) ** 2.5) * Math.max(0, 1 - Math.max(0, age - flight - 1.4) / 1.2);
+    const y = Math.max(g - s * 0.2, o.y + lift * 4 * (t / flight) * (1 - t / flight) + (g - o.y) * (t / flight));
+    const turn = dice(i, k + 4) * 6 + t * 9;
+    this.clods.push(
+      x,
+      y - Math.max(0, age - flight - 0.8) * s * 0.4,
+      z,
+      s,
+      s * 0.7,
+      s * 0.85,
+      turn,
+      turn * 0.6,
+      0.3,
+      heat,
+    );
+  }
+}
+
+export const EARTH: Rgb = [0.24, 0.19, 0.14];
+const BREATH: Rgb = [0.62, 0.64, 0.66];
