@@ -4,6 +4,7 @@
       "entry": [
         "tools/pack-art.mjs",
         "tools/pack-canyon.mjs",
+        "tools/cliff-tile.mjs",
         "tools/characters/crowd-indices.mjs",
         "tools/characters/{prepare,prep,bake,pack,preview,stage,motion-bank,ensemble}.mjs",
         "tools/characters/mixamo-{upload,pack,cast}.mjs"

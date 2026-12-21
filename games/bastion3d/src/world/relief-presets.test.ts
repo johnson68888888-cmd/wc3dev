@@ -2,12 +2,14 @@
 import { expect, test } from 'vitest';
 import { DEFAULT_MAP, LOBBY_DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { findMapPreset, MAP_PRESETS } from '../data/map-presets.ts';
+import { CLIFF_LOOK } from '../data/terrain.ts';
 import { loadingMapTitle } from '../hud/loading-tips.ts';
 import { command } from '../sim/commands.ts';
 import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { findRecommendedBase } from './found-base.ts';
 import { CELL, cellIdx, gBlock, gLevel, N, NN } from './grid.ts';
+import { gCorner } from './heights.ts';
 
 /** Fraction of cells within `rad` m of (x, z) that are flat walkable/clearable ground at the exact same level. */
 function flatAreaRatio(x: number, z: number, rad: number): number {
@@ -49,6 +51,27 @@ test.each(MAP_PRESETS)('preset $id ($name) generates cleanly and recommends a sp
   expect(command({ t: 'foundBase', x: bx, z: bz })).toBe('');
   expect(G.founded).toBe(true);
   expect(G.camps.length).toBeGreaterThan(0);
+});
+
+/** Up part of the normal of the two triangles of cell `c` (split as in the ground mesh). */
+function faceUp(c: number): [number, number] {
+  const o = Math.floor(c / N) * (N + 1) + (c % N);
+  const [a, b, d, e] = [gCorner[o], gCorner[o + 1], gCorner[o + N + 1], gCorner[o + N + 2]];
+  return [1 / Math.hypot(b - a, d - a, 1), 1 / Math.hypot(e - d, e - b, 1)];
+}
+
+test.each(MAP_PRESETS)('preset $id: the rock face covers its cliffs and no walkable ground or river bank', (preset) => {
+  newGame(1, 3, preset.map);
+  const [ground, rock] = CLIFF_LOOK.steep;
+  let walls = 0;
+  let open = 0;
+  for (let c = 0; c < NN; c++)
+    for (const up of faceUp(c)) {
+      if (gBlock[c] !== CELL.cliff && up < ground) open++;
+      if (gBlock[c] === CELL.cliff && up < rock) walls++;
+    }
+  expect(open).toBe(0);
+  if (preset.map.relief !== 'flat') expect(walls).toBeGreaterThan(100);
 });
 
 test('citadel builds a commanding Lv2 central keep encircled by a wide Lv1 bailey', () => {

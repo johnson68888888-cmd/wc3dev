@@ -8,7 +8,6 @@ import { GU } from '../render/uniforms.ts';
 import { loadFir } from '../trees/fir-glb.ts';
 import { forestBuild, PINE_H } from '../trees/trees.ts';
 import { weatherBuild } from '../weather/weather-view.ts';
-import { cliffBuild } from './cliff-view.ts';
 import { cornerTexBuild } from './corner-tex.ts';
 import { grassBuild } from './grass.ts';
 import { HALF, LAYOUT, MAP } from './grid.ts';
@@ -28,7 +27,7 @@ async function rebuild(): Promise<void> {
   cornerTexBuild();
   waterBuild();
   await loadTick(70, '烘焙地表与迷雾…');
-  await Promise.all([splatBake(MAP.seed), cliffBuild()]);
+  await splatBake(MAP.seed);
   siteMap();
   siteUpdate(BLD);
   await loadTick(80, '种植树木与草地…');

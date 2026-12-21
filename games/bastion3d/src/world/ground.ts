@@ -1,4 +1,4 @@
-// Ground mesh (per map) and material (TSL): splat-blended baked layers, rock on cliffs, wet beds, contact AO,
+// Ground mesh (per map) and material (TSL): splat-blended baked layers, rock on cliffs (cliff-rock.ts), wet beds, AO,
 // snow cover and rain wetness (weather-view.ts sets uSnow / uWet), boss-slam cracks, territory tint.
 import { smooth } from '@wc3dev/core';
 import { heightField, hillsH } from '@wc3dev/procgeo';
@@ -13,7 +13,6 @@ import {
   normalize,
   normalWorldGeometry,
   positionWorld,
-  select,
   smoothstep,
   step,
   texture,
@@ -22,12 +21,13 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { GROUND, GROUND_LOOK, groundGrid, hillsFor } from '../data/terrain.ts';
+import { CLIFF_LOOK, GROUND, GROUND_LOOK, groundGrid, hillsFor } from '../data/terrain.ts';
 import { SNOW_LOOK, WET } from '../data/weather.ts';
-import { type GroundName, groundLayer, SURF, SURF_NAMES } from '../render/bake.ts';
+import { type GroundName, groundLayer } from '../render/bake.ts';
 import { scene } from '../render/render.ts';
 import { GU, IMPACTS } from '../render/uniforms.ts';
 import { zoneTint } from '../scenario/zone-tex.ts';
+import { cliffRock } from './cliff-rock.ts';
 import { fogLight } from './fog-tex.ts';
 import { HALF } from './grid.ts';
 import { groundY } from './heights.ts';
@@ -39,8 +39,6 @@ type F = THREE.Node<'float'>;
 type V2 = THREE.Node<'vec2'>;
 type V3 = THREE.Node<'vec3'>;
 type V4 = THREE.Node<'vec4'>;
-
-const ROCK = SURF_NAMES.indexOf('rock');
 
 let hills = hillsFor(HALF);
 /** Terrain height: the map's relief (heights.ts), hills rising beyond it except over the sea. */
@@ -74,14 +72,6 @@ function layer(acc: [V4, V4], a: V4, n: V4, w: F): [V4, V4] {
   const t = clamp(w.sub(0.5).mul(2.6).add(a.a.sub(acc[0].a).mul(1.6)).add(0.5), 0, 1).mul(step(0.001, w));
   return [mix(acc[0], a, t), mix(acc[1], n, t)];
 }
-/** Rock on steep ground (cliffs): the surface rock layer projected along the face's main horizontal axis. */
-function cliffRock(acc: [V4, V4]): [V4, V4] {
-  const wn = normalWorldGeometry;
-  const pw = positionWorld;
-  const uv = select(abs(wn.x).greaterThan(abs(wn.z)), pw.zy, pw.xy).mul(GROUND_LOOK.rockScale);
-  const steep = smoothstep(GROUND_LOOK.steep[0], GROUND_LOOK.steep[1], wn.y);
-  return layer(acc, texture(SURF.alb, uv).depth(int(ROCK)), texture(SURF.nrm, uv).depth(int(ROCK)), steep);
-}
 function layers(): [V4, V4] {
   const rot = (x: number, y: number, s: number, o: number): V2 => vec2(dotXZ(x, y), dotXZ(-y, x)).mul(s).add(o);
   let acc = twoScale('dirt', xz.mul(0.27), rot(0.8, 0.6, 0.083, 0.31));
@@ -92,16 +82,18 @@ function layers(): [V4, V4] {
   const m = tex('mud', xz.mul(0.19));
   acc = layer(acc, m[0], m[1], max(sp.g, wear.mul(0.35).mul(sp.b.oneMinus())));
   const c = tex('cobble', xz.mul(0.55));
-  return cliffRock(layer(acc, c[0], c[1], sp.b));
+  return layer(acc, c[0], c[1], sp.b);
 }
 function dotXZ(a: number, b: number): F {
   return xz.x.mul(a).add(xz.y.mul(b));
 }
 
-/** How much snow lies here: flat, unworn ground off the roads, patchy (0 without the snow biome). */
-function snowCover(): F {
+/**
+ * How much snow lies here: unworn ground off the roads and the ledges of the rock, patchy (0 without the snow biome).
+ */
+function snowCover(rock: { nw: V3; on: F }): F {
   const S = SNOW_LOOK;
-  const flat = smoothstep(S.flat[0], S.flat[1], normalWorldGeometry.y);
+  const flat = mix(1, smoothstep(S.flat[0], S.flat[1], rock.nw.y), rock.on);
   const kept = wear.mul(S.wear).oneMinus().mul(sp.b.mul(S.road).oneMinus());
   return GU.uSnow
     .mul(flat)
@@ -112,10 +104,15 @@ function snowCover(): F {
 function groundMat(): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
   const [acc, accN] = layers().map((n) => n.toVar());
-  let col: V3 = acc.rgb.mul(acc.rgb).mul(sp.a.mul(0.36).add(0.82));
+  const tn = accN.xyz.mul(2).sub(1);
+  const wn = normalWorldGeometry;
+  const flat = normalize(vec3(tn.x.mul(1.2).add(wn.x), wn.y.mul(tn.z), tn.y.mul(1.2).add(wn.z)));
+  const rock = cliffRock(acc, flat);
+  const rgb = rock.rgb.toVar();
+  let col: V3 = rgb.mul(rgb).mul(sp.a.mul(0.36).add(0.82));
   col = col.mul(mix(1, 0.45, st.g.mul(inMapE)));
   col = col.mul(mix(1, GROUND_LOOK.wet, smoothstep(GROUND_LOOK.wetFrom, GROUND_LOOK.wetTo, positionWorld.y)));
-  const snow = snowCover().toVar();
+  const snow = snowCover(rock).toVar();
   col = mix(col.mul(mix(1, WET.dark, GU.uWet)), vec3(...SNOW_LOOK.ground), snow);
   const hit = impactCracks(zoneTint(col, xz), xz, GU.uTime, IMPACTS).toVar();
   const terr = texture(terrTex, mapUV(xz)).r;
@@ -126,15 +123,12 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
     smoothstep(0.3, 0.55, terr).mul(show),
   );
   m.colorNode = opaque(col.mul(mix(0.55, 1, inMapE)).mul(fogLight(xz)));
-  const rough = accN.a
+  const rough = mix(accN.a, CLIFF_LOOK.rough, rock.on)
     .mul(0.45)
     .add(0.55)
     .mul(mix(1, WET.rough, GU.uWet));
   m.roughnessNode = clamp(mix(rough, SNOW_LOOK.rough, snow), WET.minRough, 1);
-  const tn = accN.xyz.mul(2).sub(1);
-  const wn = normalWorldGeometry;
-  const nw = normalize(vec3(tn.x.mul(1.2).add(wn.x), wn.y.mul(tn.z), tn.y.mul(1.2).add(wn.z)));
-  m.normalNode = normalize(cameraViewMatrix.mul(vec4(nw, 0)).xyz);
+  m.normalNode = normalize(cameraViewMatrix.mul(vec4(rock.nw, 0)).xyz);
   const line = smoothstep(0.3, 0.45, terr)
     .mul(sstep(0.6, 0.45, terr))
     .mul(show);
