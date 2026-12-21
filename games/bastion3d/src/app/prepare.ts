@@ -15,6 +15,7 @@ import { warmPortraits } from '../render/portrait-studio.ts';
 import { renderer, stage } from '../render/render.ts';
 import { newGame } from '../sim/game.ts';
 import { loadSoldierModels } from '../units/unit-view.ts';
+import { cliffReady } from '../world/cliff-rock.ts';
 import { worldBuilding, worldView } from '../world/world.ts';
 import { loadZombieModels } from '../zombies/zombie-view.ts';
 import { menuTurn } from './engine-bridge.ts';
@@ -42,7 +43,7 @@ async function run(): Promise<void> {
   if (NO_DRAW) return;
   await shaderStage();
   await compileShaders(drawAll);
-  await Promise.all([buildings, earlyShaders, modelFiles.done(), baked, stage.drawn]);
+  await Promise.all([buildings, earlyShaders, modelFiles.done(), baked, cliffReady, stage.drawn]);
   drawAll();
   await gpuIdle(renderer);
 }

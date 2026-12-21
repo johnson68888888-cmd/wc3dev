@@ -17,17 +17,34 @@ export const groundGrid = (half: number): FieldGrid => ({
 const HILLS = { bump: 0.06, bumpK: 0.4, bumpOct: 2, from: 4, full: 74, hillK: 0.02, amp: 14, base: 7 } as const;
 /** The relief around a map of half-size `half`. */
 export const hillsFor = (half: number): Hills => ({ ...HILLS, from: half + HILLS.from, full: half + HILLS.full });
-/** Ground shading: territory tint (× `tint` + `lift`) and border line colour; rock where the normal's y falls from
- *  `steep[0]` to `steep[1]` (texture repeats per m `rockScale`); colour × `wet` from `wetFrom` m down to `wetTo`. */
+/** Ground shading: territory tint (× `tint` + `lift`) and border line colour; colour × `wet` from `wetFrom` m down to
+ *  `wetTo`. */
 export const GROUND_LOOK = {
   tint: [0.75, 1, 1.45],
   lift: [0, 0.012, 0.03],
   line: [0.25, 0.6, 1.4],
-  steep: [0.8, 0.55],
-  rockScale: 0.3,
   wet: 0.5,
   wetFrom: -0.15,
   wetTo: -0.6,
+} as const;
+
+/** Rock on the cliffs, from faces whose normal's y is under `steep[0]` (fully under `steep[1]`); ramps and river
+ *  banks stay ground. `length`: metres of wall one tile covers (tools/cliff-tile.mjs prints it per metre of height);
+ *  `edge`: metres at the lip and foot over which the ground gives way to rock; `lean`: up part of the wall's normal
+ *  per part outward; `facet`: share of the true face in it, `flatten` in the choice of the side the tile is laid from;
+ *  `tall`: a smoothed normal whose y is under `tall[1]` belongs to a wall two steps high; `bump`: relief strength;
+ *  `gain`: brightness (of sqrt(albedo)). */
+export const CLIFF_LOOK = {
+  steep: [0.55, 0.5],
+  length: 13.4,
+  edge: 0.3,
+  lean: 0.42,
+  facet: 0.4,
+  flatten: 2,
+  tall: [0.56, 0.44],
+  bump: 1.1,
+  gain: 1.15,
+  rough: 0.7,
 } as const;
 
 /** Terrain brightness by minimap FOG_SHADE: in sight, explored but out of sight, never seen. */
