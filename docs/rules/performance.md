@@ -99,6 +99,9 @@ sieging the camp within budget; `smoke.spec.ts`).
   of materials that get `clone()`d are plain numbers in `userData`.
 - The joint count of a skinned model is in its shader: pad every GLB rig to `RIG_JOINTS` (bastion3d:
   `heroes/rig-pad.ts`), or each count costs its own colour and shadow pipeline (81 → 79 after load, limit 80).
+- The blend mode is part of a pipeline: a shader used both additive and normal compiles twice. `oneBlend`
+  (packages/render) draws both with one premultiplied blend, a uniform telling them apart (particle pools, shock rings;
+  with the two layers of the wyrm's breath in one shader: 83 → 80 after load, the same picture).
 - A bake repeated per map keeps its material (`bakeMaterial`) and changes uniforms: a new material compiles its shader
   again (bastion3d splat map: 9 s → 0 per new map in software GL, where CI timed out).
 - At most 16 sampled textures per shader stage (WebGPU's default limit; shadow and environment maps count): a material

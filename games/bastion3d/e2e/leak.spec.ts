@@ -48,13 +48,12 @@ test('restarting leaks no geometries, buffers or textures', async ({ page }) => 
 });
 
 // each map change bakes a splat map, ≈ 25 s on software GL in CI (more right after load, behind the warm-up draw):
-// the page opens on the default map, so the first count needs no bake; the config's 10 min timeout applies
+// the page opens on the default map, so going away and back is three bakes; the config's 10 min timeout applies
 test('switching maps frees the old forest, grass, terrain and water', async ({ page }) => {
   const errors = await watchErrors(page);
   await openGame(page, 'bastion3d', '#webgl');
   await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
-  const first = await onMap(page);
-  await onMap(page, {
+  const big = {
     seed: 4,
     size: 'large',
     water: 'sea',
@@ -62,8 +61,11 @@ test('switching maps frees the old forest, grass, terrain and water', async ({ p
     biome: 'snow',
     weather: 'clear',
     fog: 'on',
-  });
-  const again = await onMap(page);
+  };
+  // the first visit also loads the models only this map shows, which stay cached: compare a later visit with it
+  const first = await onMap(page, big);
+  await onMap(page);
+  const again = await onMap(page, big);
   for (const k of KEYS) expect(again[k], k).toBeLessThanOrEqual(first[k]);
   expect(errors).toEqual([]);
 });
