@@ -13,9 +13,9 @@ await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
 const forest = process.argv.includes('--thornwood');
-const folder = forest ? 'dev/thornwood' : 'assets/canyon';
+const folder = (key) => (key === 'crown-stag' ? 'assets/thornwood' : forest ? 'dev/thornwood' : 'assets/canyon');
 for (const key of Object.keys(forest ? thornwoodLod : canyonLod)) {
-  const base = fileURLToPath(new URL(`../../src/${folder}/${key}`, import.meta.url));
+  const base = fileURLToPath(new URL(`../../src/${folder(key)}/${key}`, import.meta.url));
   const doc = await io.read(`${base}.glb`);
   const index = neutralIndex(doc, key);
   fs.writeFileSync(`${base}.lod`, index);

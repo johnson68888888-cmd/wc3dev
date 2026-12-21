@@ -3,15 +3,17 @@
 import * as T from 'three/webgpu';
 import { labCast } from '../data/thornwood-skills.ts';
 import { camera } from '../render/render.ts';
+import { type Moment, WoodlandFx } from '../thornwood/woodland-fx.ts';
 import { BeetleWork, BoarWork, SpiderWork, YakWork } from './woodland-beasts.ts';
 import { OakWork, PikemanWork } from './woodland-folk.ts';
-import { type Moment, WoodlandFx, type Work } from './woodland-fx.ts';
+import type { LabFx, Work } from './woodland-kit.ts';
+import { propPools } from './woodland-props.ts';
 import { HunterWork, PriestessWork } from './woodland-shots.ts';
 import { SiteWork, sitePlan } from './woodland-sites.ts';
-import { StagWork } from './woodland-stag.ts';
+import { StagShow } from './woodland-stag-show.ts';
 
 const ACTORS: Record<string, (root: T.Object3D) => Work> = {
-  'crown-stag': (r) => new StagWork(r),
+  'crown-stag': (r) => new StagShow(r),
   'tomb-oak': (r) => new OakWork(r),
   'tusk-boar': (r) => new BoarWork(r),
   'web-spider': (r) => new SpiderWork(r),
@@ -35,7 +37,7 @@ const at = new T.Vector3();
 const CLEARING = { x: -19, z: 52 };
 
 export class WoodlandStage {
-  readonly fx = new WoodlandFx();
+  readonly fx: LabFx = new WoodlandFx(propPools());
   private readonly moment: Moment = {
     t: 0,
     dt: 0,
@@ -48,6 +50,10 @@ export class WoodlandStage {
     aim: new T.Vector3(),
     view: 0,
   };
+
+  constructor() {
+    this.fx.group.add(...this.fx.lights);
+  }
 
   /** Once a frame before the stands draw. Ground marks are kept round `focus`; for the stag and the overview, on his
    *  clearing. */

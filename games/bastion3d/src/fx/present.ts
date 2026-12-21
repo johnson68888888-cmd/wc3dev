@@ -6,7 +6,7 @@ import { crackAt, groanAt } from '../audio/sound-at.ts';
 import { inHell } from '../boss/hell.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { PHASE, PHASE_NAMES } from '../data/army.ts';
-import { CAMPS, campTitle } from '../data/camps.ts';
+import { campTitle } from '../data/camps.ts';
 import { CODEX } from '../data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from '../data/event-fx.ts';
 import { CANTICLE, HELL_FATHER } from '../data/father.ts';
@@ -54,7 +54,6 @@ import { GEAR_ON, lootAnnounce, meltFlush, meltReset } from './present-gear.ts';
 import { heroCast, talentPick } from './present-hero.ts';
 import { HIT_ON } from './present-hit.ts';
 import {
-  campClearedMsg,
   decalSize,
   discPoint,
   finalAssaultMsg,
@@ -226,12 +225,6 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
   if (win) return;
   const cc = BLD.find((b) => b.def.key === 'cc');
   if (cc) play(EVENT_FX.ccFall, cc.x, 0, cc.z);
-};
-ON[E.campCleared] = (x, _y, z, gold, k) => {
-  play(EVENT_FX.campCleared, x, 0, z);
-  if (k === G.furnace?.camp) return msg(t`焚山之主已倒下！+${gold} 金币，兵营解锁熔岩巨像和焚山之主`, 'good');
-  const T = CAMPS.tiers[G.camps[k]?.tier ?? 0];
-  msg(campClearedMsg(campTitle(G.camps[k]), gold, G.camps[k]?.refilledAt ? 0 : T.xp), 'good');
 };
 ON[E.eliteDie] = (x, _y, z, gold, e) => {
   if (e !== 2) return;

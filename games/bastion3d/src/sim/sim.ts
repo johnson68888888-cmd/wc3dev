@@ -29,6 +29,7 @@ import { itemStep } from '../heroes/hero.ts';
 import { RUN_PERIOD, runSample, runSettle, runStepStart } from '../meta/run-stats.ts';
 import { streakStep } from '../meta/tech-bonuses.ts';
 import { mapStep } from '../scenario/triggers.ts';
+import { stagStep } from '../thornwood/stag.ts';
 import { regrowStep } from '../trees/tree-regrow.ts';
 import { stepProjs } from '../units/projectiles.ts';
 import { regenStep } from '../units/regen.ts';
@@ -64,6 +65,12 @@ WAVE_HOOK.mains = planMains;
 /** Fixed simulation rate; views interpolate between the previous and the current step (loop.alpha). */
 export const SIM_HZ = 20;
 
+/** The field bosses choose and carry out their skills. */
+function lordStep(dt: number): void {
+  if (G.furnace) furnaceStep(G.furnace, dt);
+  if (G.stag) stagStep(G.stag, dt);
+}
+
 /** One fixed simulation step. Emits events into EV; the caller presents or clears them. */
 export function simStep(dt: number, runAI: typeof aiStep = aiStep): void {
   G.step++;
@@ -91,7 +98,7 @@ export function simStep(dt: number, runAI: typeof aiStep = aiStep): void {
   runSettle();
   solIndex(); // soldiers moved and trained in uUpdate, garrisoned or let out
   noiseWake(); // shots and casts since the last step reach sleepers before they think
-  if (G.furnace) furnaceStep(G.furnace, dt);
+  lordStep(dt);
   zUpdate(dt);
   crushStep(dt);
   wetStep(dt);

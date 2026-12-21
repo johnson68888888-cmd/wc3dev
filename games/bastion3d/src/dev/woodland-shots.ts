@@ -6,13 +6,13 @@ import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { NET_CAST } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
+import type { Moment, Rgb } from '../thornwood/woodland-fx.ts';
+import { anchor, History } from '../thornwood/woodland-track.ts';
 import { groundY } from '../world/heights.ts';
 import { flutter, LEAVES } from './woodland-folk.ts';
-import type { Moment, Rgb, WoodlandFx, Work } from './woodland-fx.ts';
-import { Blow, strikeAge, Treads } from './woodland-kit.ts';
+import { Blow, type LabFx, strikeAge, Treads, type Work } from './woodland-kit.ts';
 import { NetCast } from './woodland-net.ts';
 import { boltPiece } from './woodland-props.ts';
-import { anchor, History } from './woodland-track.ts';
 
 /** Seconds a bolt or a seed of light flies; the practice target recoils on the same clock. */
 const SHOT_FLIGHT = 0.29;
@@ -52,7 +52,7 @@ export class HunterWork implements Work {
     this.treads = new Treads(root, ['L_Foot', 'R_Foot'], 0.2, 0);
   }
 
-  draw(fx: WoodlandFx, m: Moment): void {
+  draw(fx: LabFx, m: Moment): void {
     const skill = m.cast >= 0;
     const age = skill ? m.cast - STRIKE_PHASE * m.duration : strikeAge(m);
     fx.hold(this.bolt);
@@ -72,12 +72,12 @@ export class HunterWork implements Work {
   }
 
   /** The string's kick: a tight knock of dust off the bow, gone at once. */
-  private snap(fx: WoodlandFx, age: number) {
+  private snap(fx: LabFx, age: number) {
     if (age < 0.25) fx.vapour(this.from, 0.18 + 0.3 * (age / 0.25), 5, age / 0.25, [0.34, 0.32, 0.29]);
   }
 
   /** The bolt at `u` of its flight with the air closing behind it; past 1 it stays stuck where it hit. */
-  private fly(fx: WoodlandFx, u: number, lift: number) {
+  private fly(fx: LabFx, u: number, lift: number) {
     const head = Math.min(1, u);
     along(this.from, this.end, head, lift, p);
     along(this.from, this.end, head - 0.02, lift, q);
@@ -100,7 +100,7 @@ export class HunterWork implements Work {
   }
 
   /** What the point throws up: chips off the target, or a spurt of soil where it buried itself. */
-  private bite(fx: WoodlandFx, age: number, target: boolean) {
+  private bite(fx: LabFx, age: number, target: boolean) {
     if (age > 1.6) return;
     const u = age / 0.5;
     for (let i = 0; i < 3; i++) {
@@ -117,7 +117,7 @@ export class HunterWork implements Work {
 
 /** What a seed leaves at `s`: amber shards fly off, land and lose their light, and a few flowers push up through the
  *  ground, open and brown. */
-function bed(fx: WoodlandFx, s: { x: number; y: number; z: number }, age: number, n: number) {
+function bed(fx: LabFx, s: { x: number; y: number; z: number }, age: number, n: number) {
   if (age < 0) return;
   const glow = 0.08 + 0.8 * Math.exp(-age * 2.2);
   for (let i = 0; i < 9; i++) fx.toss(q.set(s.x, s.y, s.z), i, n, age, 1.3, 0.55, 0.3, glow, fx.props.shard);
@@ -152,7 +152,7 @@ export class PriestessWork implements Work {
     this.treads = new Treads(root, ['L_Foot', 'R_Foot'], 0.2, 0);
   }
 
-  draw(fx: WoodlandFx, m: Moment): void {
+  draw(fx: LabFx, m: Moment): void {
     const age = strikeAge(m);
     const gather = m.phase > 0.12 && age < 0 ? (m.phase - 0.12) / (STRIKE_PHASE - 0.12) : 0;
     this.treads.draw(fx, m);
@@ -171,7 +171,7 @@ export class PriestessWork implements Work {
   }
 
   /** The amber breathes: motes leave the stone and climb a little way along the staff. */
-  private staff(fx: WoodlandFx, m: Moment, gem: T.Vector3) {
+  private staff(fx: LabFx, m: Moment, gem: T.Vector3) {
     for (let i = 0; i < 4; i++) {
       const u = (m.t * 0.35 + i / 4 + dice(i, 7) * 0.2) % 1;
       d.set(gem.x + Math.sin(u * 6 + i) * 0.08, gem.y + u * 0.55, gem.z + Math.cos(u * 6 + i) * 0.08);
@@ -180,7 +180,7 @@ export class PriestessWork implements Work {
   }
 
   /** Light and leaves are pulled in from the air round her and spiral into the palm. */
-  private gatherIn(fx: WoodlandFx, m: Moment, k: number) {
+  private gatherIn(fx: LabFx, m: Moment, k: number) {
     this.palm.getWorldPosition(p);
     for (let i = 0; i < 20; i++) {
       const u = (m.t * (0.8 + 0.4 * dice(i, 1)) + dice(i, 2)) % 1;
@@ -195,7 +195,7 @@ export class PriestessWork implements Work {
   }
 
   /** The seed in flight, then the burst: pollen rises, a few leaves spill out and drift down. */
-  private seed(fx: WoodlandFx, m: Moment, age: number) {
+  private seed(fx: LabFx, m: Moment, age: number) {
     if (age < SHOT_FLIGHT) {
       const u = age / SHOT_FLIGHT;
       along(this.from, m.aim, u, 0.3, p);

@@ -6,7 +6,7 @@ import * as T from 'three/webgpu';
 import { NET_CAST as NET } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
 import { groundY } from '../world/heights.ts';
-import type { WoodlandFx } from './woodland-fx.ts';
+import type { LabFx } from './woodland-kit.ts';
 import { netSheet } from './woodland-props.ts';
 
 /** Half the side of the square net, share of the radius: it covers as much ground as the circle it pins. */
@@ -56,7 +56,7 @@ export class NetCast {
 
   /** `bolt` carries the net rolled up until the lob tips over; it comes down on `end` and hangs over whatever stands
    *  `tall` metres there. */
-  draw(fx: WoodlandFx, bolt: T.Vector3, end: T.Vector3, age: number, tall: number): void {
+  draw(fx: LabFx, bolt: T.Vector3, end: T.Vector3, age: number, tall: number): void {
     const u = age / NET.flight;
     const after = age - NET.flight;
     const spread = ease((u - 0.42) / 0.58);
@@ -74,7 +74,7 @@ export class NetCast {
   }
 
   /** The weights knock dust out of the ground round the rim, unevenly. */
-  private land(fx: WoodlandFx, end: T.Vector3, after: number) {
+  private land(fx: LabFx, end: T.Vector3, after: number) {
     const v = after / 0.7;
     if (v < 0 || v > 1) return;
     for (let i = 0; i < 11; i++) {

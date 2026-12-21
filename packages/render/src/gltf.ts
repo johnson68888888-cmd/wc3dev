@@ -100,7 +100,7 @@ export interface ModelLoader {
   load(url: string): Promise<GLTF>;
   /** Reads these ahead of the code that asks for them, all at once: each `load` then gets the one under way. */
   start(urls: readonly string[]): void;
-  /** Waits for every texture to be on the GPU, then stops the workers; nothing loads after it. */
+  /** Waits for every texture to be on the GPU, then stops the workers: a later `load` of a new file fails. */
   done(): Promise<void>;
 }
 
@@ -115,7 +115,9 @@ export function modelLoader(
   let workers: ReturnType<typeof pool> | null = null;
   const opened = new Map<string, Promise<GLTF>>();
   const filled: Promise<void>[] = [];
+  let closed = false;
   const open = (url: string): Promise<GLTF> => {
+    if (closed) return Promise.reject(new Error(`This loader is done, open a new one for ${url}`));
     const model = Promise.withResolvers<GLTF>();
     const full = Promise.withResolvers<void>();
     filled.push(full.promise);
@@ -160,6 +162,7 @@ export function modelLoader(
     },
     async done() {
       await Promise.all(filled);
+      closed = true;
       workers?.stop();
     },
   };

@@ -13,6 +13,7 @@ import { hasPowerSplash } from '../gear/upgrade.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { mend } from '../units/ailments.ts';
 import type { Soldier } from '../units/units.ts';
 import { wallHpChanged } from '../world/grid.ts';
 import { heroStatusAdd, heroStatusStep, zStatusAdd } from '../zombies/status.ts';
@@ -24,9 +25,7 @@ import { relicZone } from './relic-fields.ts';
 
 function bastionHeal(s: Soldier): void {
   if (!legendOn('bastion')) return;
-  const heal = Math.min(s.def.hp - s.hp, LEGEND.bastion.heal);
-  s.hp += heal;
-  EV.emit(E.heroHeal, s.x, 0, s.z, heal);
+  EV.emit(E.heroHeal, s.x, 0, s.z, mend(s, LEGEND.bastion.heal));
 }
 
 function stomp(s: Soldier, lv: number): void {

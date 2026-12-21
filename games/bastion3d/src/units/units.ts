@@ -25,9 +25,10 @@ import { DEV, G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId, ZombieId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { astar, type Path } from '../world/flow.ts';
+import { type Ailments, brokenArmor, noAilments } from './ailments.ts';
 import { rankedDef } from './soldier-rank.ts';
 
-export interface Soldier {
+export interface Soldier extends Ailments {
   id: SoldierId;
   /** its faction (data/factions.ts) */
   f: FactionId;
@@ -120,8 +121,7 @@ const INITIAL_MINISTRY = { dying: false, sanctified: false, autoHeal: true, heal
 /** Adds a soldier of faction f (default: the faction that fields `key`) in the first free slot. */
 export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielderOf(key)): Soldier {
   const k = SOL.findIndex((s) => !s.alive && !s.dying);
-  const raw = UDEF[key];
-  const def = raw.hero ? raw : rankedDef(raw, 0);
+  const def = UDEF[key].hero ? UDEF[key] : rankedDef(UDEF[key], 0);
   const cd = SR.units() * SOLDIER.firstShot; // draw order matters for determinism: cd, ph, vr
   const ph = SR.units() * TAU;
   const s: Soldier = {
@@ -136,6 +136,7 @@ export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielde
     hp: def.hp,
     alive: true,
     ...INITIAL_MINISTRY,
+    ...noAilments(),
     path: null,
     pi: 0,
     cd,
@@ -228,7 +229,8 @@ export function guarded(s: Soldier): boolean {
 }
 
 /** Soldier s's armor now: its own, plus the wall guards' while it stands guarded. */
-export const soldierArmor = (s: Soldier): number => (s.def.armor ?? 0) + (guarded(s) ? SETS.wall.armor : 0);
+export const soldierArmor = (s: Soldier): number =>
+  (s.def.armor ?? 0) + (guarded(s) ? SETS.wall.armor : 0) - brokenArmor(s);
 
 /** The hero's taken-damage factor from the dawnplate's ward; 1 for anyone else. */
 const wardTake = (s: Soldier): number => (s.def.hero && G.hero.st.ward > 0 ? LEGEND.dawnplate.take : 1);

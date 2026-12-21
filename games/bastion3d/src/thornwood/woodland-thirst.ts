@@ -7,7 +7,7 @@ import { BLOOD_THIRST as AURA } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
 import { groundY } from '../world/heights.ts';
 import type { Moment, Rgb, WoodlandFx } from './woodland-fx.ts';
-import { heartbeat, PULSE } from './woodland-lights.ts';
+import { heartbeat, PULSE } from './woodland-heart.ts';
 import { GORE } from './woodland-thorns.ts';
 
 const HAZE: Rgb = [0.1, 0.008, 0.011];
@@ -61,15 +61,17 @@ export class BloodThirst {
   private readonly beads = new Springs(AURA.beads);
   private readonly mist = new Springs(AURA.haze);
 
-  draw(fx: WoodlandFx, m: Moment, root: T.Object3D, core: T.Object3D): void {
+  /** `life` runs from 1 to 0 as he dies: the ground is let go and what hangs in the air thins out. */
+  draw(fx: WoodlandFx, m: Moment, root: T.Object3D, core: T.Object3D, life = 1): void {
     if (m.jump) {
       this.beads.clear();
       this.mist.clear();
     }
+    if (life <= 0) return;
     core.getWorldPosition(heart);
-    this.bleed(fx, m, root);
-    this.haze(fx, m, root);
-    this.rain(fx, m, root);
+    if (life === 1) this.bleed(fx, m, root);
+    this.haze(fx, m, root, life);
+    this.rain(fx, m, root, life);
   }
 
   /** Dead, blood-soaked soil on world cells within the radius; the beat fills its hollows. */
@@ -94,7 +96,7 @@ export class BloodThirst {
   }
 
   /** A low dark-red haze over the soaked ground that creeps towards him. */
-  private haze(fx: WoodlandFx, m: Moment, root: T.Object3D) {
+  private haze(fx: WoodlandFx, m: Moment, root: T.Object3D, life: number) {
     const last = Math.floor(m.t / AURA.drift);
     for (let n = Math.max(0, last - 1); n <= last; n++)
       for (const [i, s] of this.mist.of(n, root).entries()) {
@@ -104,12 +106,12 @@ export class BloodThirst {
         const pull = 0.3 * u * u;
         p.set(s.x + (heart.x - s.x) * pull, 0, s.z + (heart.z - s.z) * pull);
         p.y = groundY(p.x, p.z) + size * 0.26 + 0.4 * u;
-        fx.vapour(p, size, k, u, HAZE);
+        fx.vapour(p, size * life, k, u, HAZE);
       }
   }
 
   /** Every beat drinks one round of beads; the next rounds already hang in the air behind it. */
-  private rain(fx: WoodlandFx, m: Moment, root: T.Object3D) {
+  private rain(fx: WoodlandFx, m: Moment, root: T.Object3D, life: number) {
     const whole = AURA.hang + AURA.pull;
     const first = Math.max(0, Math.floor(m.t * PULSE.rate - PULSE.peak));
     for (let n = first; ; n++) {
@@ -117,19 +119,19 @@ export class BloodThirst {
       if (left > whole) break;
       for (const [i, s] of this.beads.of(n, root).entries()) {
         const k = n * 53 + i;
-        this.bead(fx, s, k, left + 0.35 * dice(k, 11), whole);
+        this.bead(fx, s, k, left + 0.35 * dice(k, 11), whole, life);
       }
     }
   }
 
-  private bead(fx: WoodlandFx, s: T.Vector3, k: number, left: number, whole: number) {
+  private bead(fx: WoodlandFx, s: T.Vector3, k: number, left: number, whole: number, life: number) {
     if (left <= 0.02 || left >= whole) return;
     drawn(s, k, left, p);
     drawn(s, k, left - 0.02, next);
     const speed = dir.subVectors(next, p).length() / 0.02;
     if (speed < 1e-3) return;
     // it swells out of the pool, hangs round, and is drawn out thin as the pull takes it
-    const size = (0.07 + 0.12 * dice(k, 12) ** 2.4) * Math.min(1, (whole - left) / 0.35);
+    const size = (0.07 + 0.12 * dice(k, 12) ** 2.4) * Math.min(1, (whole - left) / 0.35) * life;
     const long = Math.min(9, 1.2 + speed * 0.42);
     fx.fling(p, dir.divideScalar(speed * 0.02), size / long ** 0.3, long, GORE);
   }

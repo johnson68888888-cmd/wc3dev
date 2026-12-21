@@ -2,10 +2,9 @@
 import { max, smoothstep, texture, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
-import { plumeMap } from './canyon-hit.ts';
+import { halo, StagHeart, swell } from '../thornwood/woodland-heart.ts';
 
 const channels: Record<string, string> = {
-  'crown-stag': 'red',
   'tomb-oak': 'cyan',
   'antler-stone': 'red',
   'web-spider': 'violet',
@@ -15,24 +14,6 @@ const channels: Record<string, string> = {
   'resin-jar': 'amber',
   'amber-staff': 'amber',
 };
-let soft: T.CanvasTexture | undefined;
-function halo(root: T.Group, name: string, color: number, width: number) {
-  const mount = root.getObjectByName(name);
-  if (!mount) throw Error(`Missing light socket ${name}`);
-  soft ??= plumeMap();
-  const glow = new T.Sprite(
-    new T.SpriteMaterial({ map: soft, color, depthWrite: false, blending: T.AdditiveBlending }),
-  );
-  mount.add(glow);
-  const axes = new T.Vector3();
-  mount.getWorldScale(axes);
-  const size = (root.scale.x * width) / Math.max(0.00001, axes.x);
-  return (gain: number) => {
-    glow.visible = gain > 0.01;
-    glow.material.opacity = Math.min(1, gain);
-    glow.scale.setScalar(size * (0.77 + 0.29 * gain));
-  };
-}
 function resin(root: T.Group) {
   const mat = new T.MeshStandardMaterial({ color: 0xbe6215, emissive: 0x9f3302, roughness: 0.16 });
   const a = new T.Vector3(0.355, 0.187, 0.003);
@@ -53,35 +34,6 @@ function resin(root: T.Group) {
     mat.emissiveIntensity = 0.32 + 0.073 * Math.sin(time * 4.2);
   };
 }
-const swell = (x: number, center: number, width: number) => Math.exp(-(((x - center) / width) ** 2));
-
-/** The resting heart: beats a second, and where in each the first stroke peaks. */
-export const PULSE = { rate: 0.87, peak: 0.26 } as const;
-
-/** The crowned stag's heart: a double beat at rest, quickening through the windup and peaking on the blow. */
-export function heartbeat(time: number, phase: number): number {
-  const t = (time * PULSE.rate) % 1;
-  return (
-    0.48 +
-    0.35 * swell(t, PULSE.peak, 0.061) +
-    0.21 * swell(t, 0.45, 0.055) +
-    0.86 * swell(phase, 0.36, 0.122) +
-    1.54 * swell(phase, STRIKE_PHASE, 0.041)
-  );
-}
-
-function heart(root: T.Group) {
-  const glow = halo(root, 'HeartCore', 0xff2814, 0.115);
-  const left = halo(root, 'Redspark_L', 0xff250e, 0.034);
-  const right = halo(root, 'Redspark_R', 0xff250e, 0.034);
-  return (time: number, phase: number) => {
-    const k = heartbeat(time, phase);
-    glow(k);
-    left(k * 0.62);
-    right(k * 0.62);
-  };
-}
-
 function prayer(root: T.Group) {
   const gem = halo(root, 'Amber', 0xffae31, 0.158);
   const palm = halo(root, 'PalmLight', 0xffce61, 0.195);
@@ -135,9 +87,14 @@ function lightMask(c: T.Node<'vec3'>, tone: string) {
 
 export class WoodlandLights {
   private readonly light = uniform(1);
+  private readonly stag?: StagHeart;
   private readonly animate?: (time: number, phase: number) => void;
 
   constructor(root: T.Group, key: string) {
+    if (key === 'crown-stag') {
+      this.stag = new StagHeart(root);
+      return;
+    }
     root.traverse((o) => {
       if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial)) return;
       const tone = key === 'ivory-priestess' && !(o instanceof T.SkinnedMesh) ? 'amber' : channels[key];
@@ -152,12 +109,12 @@ export class WoodlandLights {
       m.emissiveNode = c.mul(smoothstep(edge, edge + 0.21, mask)).mul(this.light);
       o.material = m;
     });
-    if (key === 'crown-stag') this.animate = heart(root);
     if (key === 'ivory-priestess') this.animate = prayer(root);
     if (key === 'resin-works') this.animate = resin(root);
   }
 
   update(time: number, phase: number): void {
+    this.stag?.update(time, phase);
     this.light.value = 1.42 + 0.22 * Math.sin(time * 2.65) + 0.9 * swell(phase, STRIKE_PHASE, 0.057);
     this.animate?.(time, phase);
   }

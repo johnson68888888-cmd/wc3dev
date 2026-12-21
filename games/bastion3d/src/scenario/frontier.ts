@@ -1,8 +1,9 @@
 // Resolve the same exploration pool on every terrain. Never use the simulation's random streams.
 import { rng } from '@wc3dev/core';
 import { labelPatches } from '@wc3dev/rts/sim';
-import { CALDERA, FURNACE } from '../data/caldera.ts';
+import { CALDERA } from '../data/caldera.ts';
 import { type FrontierSite, fieldModel, OUTPOSTS, WILDLIFE, type Wildlife } from '../data/frontier.ts';
+import { lordCamp, STAG } from '../data/lords.ts';
 import { MAP_SIZES } from '../data/map.ts';
 import { type Anchor, type MapLayer, RIM } from '../data/map-layer.ts';
 import { t } from '../i18n/t.ts';
@@ -121,18 +122,19 @@ function chooseSites(doc: MapLayer, pick: Clearing, spots: Spot[]): Site[] {
 }
 function chooseCamps(doc: MapLayer, pick: Clearing, spots: Spot[]): Camp[] {
   const camps = [...doc.camps];
-  const pool: (Wildlife | typeof CALDERA)[] = [...animals];
+  const pool: (Wildlife | typeof CALDERA | typeof STAG)[] = [...animals];
   if (!camps.some((c) => c.id === CALDERA)) pool.unshift(CALDERA);
+  if (N >= 256 && !camps.some((c) => c.id === STAG)) pool.push(STAG);
   const count = N >= 256 ? pool.length : 1;
   for (let j = 0; j < count; j++) {
     const [key] = pool.splice(N >= 256 ? 0 : Math.floor(pick.draw() * pool.length), 1);
-    const boss = key === CALDERA;
-    const p = boss ? (pick.find(FURNACE.arena, HALF * 0.7) ?? pick.find(7)) : pick.find(6);
+    const arena = lordCamp(key)?.arena;
+    const p = arena ? (pick.find(arena, HALF * 0.7) ?? pick.find(7)) : pick.find(6);
     if (!p) continue;
     spots.push(p);
     camps.push(
-      boss
-        ? { id: CALDERA, at: at(p), tier: 2 }
+      key === CALDERA || key === STAG
+        ? { id: key, at: at(p), tier: 2 }
         : { id: `wild-${key}`, at: at(p), tier: WILDLIFE[key].tier, wild: key },
     );
   }

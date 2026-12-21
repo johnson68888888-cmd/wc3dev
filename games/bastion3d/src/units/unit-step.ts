@@ -30,6 +30,7 @@ import { losFree } from '../world/flow.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { zDodges } from '../zombies/zombie-damage.ts';
 import { Z, zId, zRowOf } from '../zombies/zombies.ts';
+import { ailmentStep } from './ailments.ts';
 import { bldAttackStep, focusBuilding } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
@@ -61,12 +62,23 @@ export function uUpdate(dt: number): void {
   trainStep(dt);
 }
 
+/** Dazed: it neither walks nor fights, but the crowd and a throw still move it. */
+function standDazed(s: Soldier, dt: number): void {
+  s.vx = s.vz = 0;
+  if (s.mode !== ANIM.idle) s.mode = ANIM.idle;
+  pushApart(s, dt);
+}
 function soldierStep(s: Soldier, dt: number): void {
   if (s.def.key === 'priest') priestHeal(s);
   if (s.qn && s.order.kind === 'stop') uNext(s); // halt clears the queue: stop with orders queued is an ended order
   s.cd -= dt;
   s.shotT += dt;
   if (s.def.key === CALDERA && G.furnace?.spell) return;
+  ailmentStep(s, dt);
+  if (s.daze > 0) {
+    standDazed(s, dt);
+    return;
+  }
   const walk = ORDER_RULES[s.order.kind].walk;
   if (!walk) uGuard(s, dt);
   const focused = s.order.kind === 'target' && s.order.target < -1;

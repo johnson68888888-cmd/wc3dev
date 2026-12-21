@@ -1,6 +1,9 @@
 // Presentation of a hand-made map's events (scenario/): landmarks taken and lost, tower bolts, rockfalls, caches,
 // map messages, zones and the sky; the horde commander's charges and its rot spreading toward a new nest.
+import { CAMPS, campTitle } from '../data/camps.ts';
+import { EVENT_FX, type FxRecipe, STAG_FX } from '../data/event-fx.ts';
 import { type FrontierSite, frontierSite } from '../data/frontier.ts';
+import { LORD_RANK, lordOf } from '../data/lords.ts';
 import { MAP_FX, ZONE_SAY } from '../data/map-layer.ts';
 import { MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
 import { msg } from '../hud/state.ts';
@@ -10,8 +13,10 @@ import { LAYER, siteName } from '../scenario/layer-gen.ts';
 import { E } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { CAMP } from '../world/grid.ts';
+import { inSight } from '../world/vision.ts';
+import { campLord } from '../zombies/lord-camps.ts';
 import { type OnEvent, play } from './fx-play.ts';
-import { hordeChargeMsg, rotSpreadMsg } from './present-logic.ts';
+import { campClearedMsg, hordeChargeMsg, rotSpreadMsg } from './present-logic.ts';
 
 const bonuses: Record<FrontierSite, string> = {
   'iron-mine': t`每 30 秒获得 2 份精铁`,
@@ -24,6 +29,20 @@ const bonuses: Record<FrontierSite, string> = {
 /** m from the command center the rot warning points at, toward the new nest. */
 const ROT_WARN_R = 40;
 
+/** What a cleared camp paid; a field boss is named. */
+function clearedMsg(gold: number, k: number): string {
+  const rank = campLord(k);
+  if (rank === LORD_RANK.caldera) return t`焚山之主已倒下！+${gold} 金币，兵营解锁熔岩巨像和焚山之主`;
+  if (rank) return t`${lordOf(rank)?.name}已倒下！+${gold} 金币`;
+  const c = G.camps[k];
+  return campClearedMsg(campTitle(c), gold, c?.refilledAt ? 0 : CAMPS.tiers[c?.tier ?? 0].xp);
+}
+
+/** The stag fights in the wild: what the player's side can't see makes no sound either. */
+function stagFx(r: FxRecipe, x: number, z: number): void {
+  if (inSight(x, z)) play(r, x, 0, z);
+}
+
 /** Merged into present.ts's table. */
 export const MAP_ON: readonly [number, OnEvent][] = [
   [
@@ -33,6 +52,8 @@ export const MAP_ON: readonly [number, OnEvent][] = [
       alertHit(x, z, G.time);
     },
   ],
+  [E.stagWarn, (x, _y, z, _v, k) => stagFx(STAG_FX.warn[k], x, z)],
+  [E.stagStrike, (x, _y, z, _v, k) => stagFx(STAG_FX.strike[k], x, z)],
   [E.mutationStart, (_x, _y, _z, _v, id) => msg(t`尸潮开始研究${MUTATIONS[MUTATION_KEYS[id]].name}`, 'warn')],
   [
     E.mutated,
@@ -49,6 +70,13 @@ export const MAP_ON: readonly [number, OnEvent][] = [
       const z = CAMP.z + Math.sin(mrad / 1000) * ROT_WARN_R;
       msg(rotSpreadMsg(mrad), 'warn', { x, z });
       alertHit(x, z, G.time);
+    },
+  ],
+  [
+    E.campCleared,
+    (x, _y, z, gold, k) => {
+      play(EVENT_FX.campCleared, x, 0, z);
+      msg(clearedMsg(gold, k), 'good');
     },
   ],
   [

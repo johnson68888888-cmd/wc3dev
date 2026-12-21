@@ -3,10 +3,10 @@
 // light drawn into her palm and sent out as a seed that blooms where it lands (the last two in woodland-shots.ts).
 import * as T from 'three/webgpu';
 import { dice } from '../fx/cards.ts';
+import type { Moment, Rgb } from '../thornwood/woodland-fx.ts';
+import { anchor, History, Swing } from '../thornwood/woodland-track.ts';
 import { groundY } from '../world/heights.ts';
-import type { Moment, Rgb, WoodlandFx, Work } from './woodland-fx.ts';
-import { Blow, Swing, strikeAge, Treads } from './woodland-kit.ts';
-import { anchor, History } from './woodland-track.ts';
+import { Blow, type LabFx, strikeAge, Treads, type Work } from './woodland-kit.ts';
 
 const SOUL: Rgb = [0.2, 0.95, 0.85];
 export const LEAVES: readonly Rgb[] = [
@@ -22,13 +22,7 @@ const p = new T.Vector3();
 const q = new T.Vector3();
 
 /** A leaf or splinter `age` seconds after it broke free at `s`: it flutters down, lies a while and fades. */
-export function flutter(
-  fx: WoodlandFx,
-  s: { x: number; y: number; z: number },
-  age: number,
-  n: number,
-  size: number,
-): void {
+export function flutter(fx: LabFx, s: { x: number; y: number; z: number }, age: number, n: number, size: number): void {
   const floor = groundY(s.x, s.z) + 0.03;
   const fall = 0.7 + 0.5 * dice(n, 1);
   const y = Math.max(floor, s.y - fall * age);
@@ -40,7 +34,7 @@ export function flutter(
 
 /** Roots answer the fist at `s`, facing `s.k`: one knot bursts up beyond it, runners buckle the ground outward one
  *  after another, then all draw back down. */
-function roots(fx: WoodlandFx, s: { x: number; y: number; z: number; k: number }, age: number, n: number) {
+function roots(fx: LabFx, s: { x: number; y: number; z: number; k: number }, age: number, n: number) {
   const back = Math.max(0, age - 1.7) / (ROOTS - 1.7);
   const up = (late: number) => {
     const u = Math.min(1, Math.max(0, age - late) / 0.18);
@@ -83,7 +77,7 @@ export class OakWork implements Work {
     this.treads = new Treads(root, ['L_Foot', 'R_Foot'], 0.5, 0.34);
   }
 
-  draw(fx: WoodlandFx, m: Moment): void {
+  draw(fx: LabFx, m: Moment): void {
     if (m.jump) {
       this.leaves.clear();
       this.holes.clear();
@@ -110,7 +104,7 @@ export class OakWork implements Work {
   }
 
   /** The soul shows through the split bark: a few cold motes climb out of the chest and fade. */
-  private soul(fx: WoodlandFx, m: Moment) {
+  private soul(fx: LabFx, m: Moment) {
     this.chest.getWorldPosition(p);
     const breath = 0.6 + 0.4 * Math.sin(m.t * 1.7);
     fx.spark(p, 0.9, 0.06 * breath, SOUL);
@@ -123,7 +117,7 @@ export class OakWork implements Work {
 
   /** The fist lands at `p`: splinters of its own bark and a knock of dust where it hits. Only a fist that reaches the
    *  ground (`slam`) throws clods and rolls dust out over it. */
-  private smash(fx: WoodlandFx, age: number, slam: boolean) {
+  private smash(fx: LabFx, age: number, slam: boolean) {
     if (age < 0 || age > 3) return;
     for (let i = 0; i < 9; i++) fx.toss(p, i, 41, age, 1.9, slam ? 1.5 : 0.5, 0.4, 0, fx.props.bark);
     if (slam) return this.quake(fx, age);
@@ -136,7 +130,7 @@ export class OakWork implements Work {
     }
   }
 
-  private quake(fx: WoodlandFx, age: number) {
+  private quake(fx: LabFx, age: number) {
     const u = age / 1.2;
     for (let i = 0; i < 8; i++) {
       const a = i * 0.8 + dice(i, 43);
@@ -159,7 +153,7 @@ export class PikemanWork implements Work {
     this.treads = new Treads(root, ['L_Foot', 'R_Foot'], 0.22, 0);
   }
 
-  draw(fx: WoodlandFx, m: Moment): void {
+  draw(fx: LabFx, m: Moment): void {
     const age = strikeAge(m);
     this.treads.draw(fx, m);
     this.cut.draw(fx, m, age > -0.2 && age < 0.03, 0.2);

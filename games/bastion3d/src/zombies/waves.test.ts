@@ -186,11 +186,12 @@ test('a seeded game with waves called every 400 steps never has a non-finite zom
 // Repinned when four hero upgrade tracks replaced the five stone counters.
 // Camp tier and refill time are hashed. Five more guards find free cells on the large map.
 // Rune positions now use deterministic trigonometry. The counts and budgets stay unchanged.
+// The crowned stag's camp joined the large map; his state is hashed.
 test('dormant spawn: pinned zombie count and state hash (default map, large map), large map within budget', () => {
   newGame(1);
   expect([Z.n, G.camps.length, stateHash()]).toEqual([632, 7, '68e1db25']);
   newGame(1, 1, { ...DEFAULT_MAP, size: 'large' });
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([1405, 19, 'dcf21e8d']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([1422, 21, 'ef19fc62']);
   let best = Number.POSITIVE_INFINITY;
   for (let k = 0; k < 5; k++) {
     zClear();

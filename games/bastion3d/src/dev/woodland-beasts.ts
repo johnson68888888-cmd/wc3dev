@@ -3,11 +3,11 @@
 // Yak: breath and hoof dust only.
 import * as T from 'three/webgpu';
 import { dice } from '../fx/cards.ts';
+import { EARTH, type Moment, type Rgb } from '../thornwood/woodland-fx.ts';
+import { splatter } from '../thornwood/woodland-thorns.ts';
+import { anchor, History, Swing } from '../thornwood/woodland-track.ts';
 import { groundY } from '../world/heights.ts';
-import { EARTH, type Moment, type Rgb, type WoodlandFx, type Work } from './woodland-fx.ts';
-import { Blow, Breath, Swing, strikeAge, Treads } from './woodland-kit.ts';
-import { splatter } from './woodland-thorns.ts';
-import { anchor, History } from './woodland-track.ts';
+import { Blow, Breath, type LabFx, strikeAge, Treads, type Work } from './woodland-kit.ts';
 import { WebPatch } from './woodland-web.ts';
 
 const IVORY: Rgb = [0.5, 0.47, 0.4];
@@ -24,7 +24,7 @@ const d = new T.Vector3();
 const DOWN = new T.Vector3(0, -1, 0);
 
 /** A spray from `at` (not `q` or `d`) on arcs: `n` motes, `reach` metres, lasting `life`, light `c`. */
-function spray(fx: WoodlandFx, at: T.Vector3, age: number, n: number, reach: number, life: number, c: Rgb, k: number) {
+function spray(fx: LabFx, at: T.Vector3, age: number, n: number, reach: number, life: number, c: Rgb, k: number) {
   if (age < 0 || age > life) return;
   const u = age / life;
   for (let i = 0; i < n; i++) {
@@ -36,7 +36,7 @@ function spray(fx: WoodlandFx, at: T.Vector3, age: number, n: number, reach: num
 }
 
 /** Earth thrown out low round `at` (not `d`), `r` metres. */
-function kick(fx: WoodlandFx, at: T.Vector3, age: number, r: number, k: number) {
+function kick(fx: LabFx, at: T.Vector3, age: number, r: number, k: number) {
   if (age < 0 || age > 1.4) return;
   const u = age / 1.4;
   for (let i = 0; i < 6; i++) {
@@ -58,7 +58,7 @@ export class BoarWork implements Work {
     this.tusks = [-1, 1].map((s) => new Swing(anchor(root, 'bone_19', [0.12 * s, 0.15, 0.42]), 0.05, IVORY));
   }
 
-  draw(fx: WoodlandFx, m: Moment): void {
+  draw(fx: LabFx, m: Moment): void {
     const age = strikeAge(m);
     this.breath.draw(fx, m, m.phase > 0.18 && m.phase < 0.32);
     this.treads.draw(fx, m);
@@ -73,7 +73,7 @@ export class BoarWork implements Work {
 }
 
 /** Solid venom from a bite at `s`: one thick clot slumps wide on the ground, gobs fly off it, land and dry. */
-function clots(fx: WoodlandFx, s: { x: number; y: number; z: number }, age: number, n: number) {
+function clots(fx: LabFx, s: { x: number; y: number; z: number }, age: number, n: number) {
   const wet = Math.max(0, 1 - age / 2.2);
   for (let i = 0; i < 9; i++) fx.toss(q.set(s.x, s.y, s.z), i, n, age, 1.5, 0.7, 0.24, wet, fx.props.gob);
   const spread = 1 - Math.exp(-age * 7);
@@ -111,7 +111,7 @@ export class SpiderWork implements Work {
     );
   }
 
-  draw(fx: WoodlandFx, m: Moment): void {
+  draw(fx: LabFx, m: Moment): void {
     if (m.jump) {
       this.drips.clear();
       this.silk.clear();
@@ -135,7 +135,7 @@ export class SpiderWork implements Work {
   }
 
   /** Venom creeps outward from the bite over a second and a half; a few thrown gobs join it where they come down. */
-  private puddle(fx: WoodlandFx, m: Moment, age: number) {
+  private puddle(fx: LabFx, m: Moment, age: number) {
     if (age < 0 || age > 1.6 || m.jump) return;
     const u = age / 1.6;
     const gain = Math.min(1, m.dt * 5);
@@ -149,7 +149,7 @@ export class SpiderWork implements Work {
   }
 
   /** Venom beads on the fangs, falls and soaks a small dark spot. */
-  private venom(fx: WoodlandFx, m: Moment) {
+  private venom(fx: LabFx, m: Moment) {
     if ((m.t * 0.7) % 1 < 0.02) this.drips.add(m.t, this.fangs.getWorldPosition(p), 0, 0.5);
     this.drips.each(m.t, 2.5, (age, s) => {
       const floor = groundY(s.x, s.z);
@@ -165,7 +165,7 @@ export class SpiderWork implements Work {
   }
 
   /** A silk line laid behind it only while it walks, sagging to the ground and fading. */
-  private dragline(fx: WoodlandFx, m: Moment) {
+  private dragline(fx: LabFx, m: Moment) {
     if (this.was.distanceToSquared(this.root.position) > 1e-6)
       this.silk.add(m.t, this.spinneret.getWorldPosition(p), 0, 0.09);
     this.was.copy(this.root.position);
@@ -187,7 +187,7 @@ export class SpiderWork implements Work {
   }
 
   /** The bite: thick venom thrown on arcs in strings that draw out as they fly, a thin fume, silk snapping taut. */
-  private splash(fx: WoodlandFx, m: Moment, age: number) {
+  private splash(fx: LabFx, m: Moment, age: number) {
     if (age < 0 || age > 1.6) return;
     const u = age / 1.6;
     fx.vapour(q.copy(m.aim).setY(m.aim.y + 0.2 * u), 0.4 + 0.8 * u, 7, u, VENOM_MIST);
@@ -214,7 +214,7 @@ export class BeetleWork implements Work {
     this.treads = new Treads(root, ['Leg0_2', 'Leg1_2', 'Leg2_2', 'Leg3_2', 'Leg4_2', 'Leg5_2'], 0.09, 0);
   }
 
-  draw(fx: WoodlandFx, m: Moment): void {
+  draw(fx: LabFx, m: Moment): void {
     const age = strikeAge(m);
     this.treads.draw(fx, m);
     this.seep(fx, m, age);
@@ -226,7 +226,7 @@ export class BeetleWork implements Work {
   }
 
   /** Toxin seeps from the flank glands as a few slow motes and, in the windup, a sickly haze. */
-  private seep(fx: WoodlandFx, m: Moment, age: number) {
+  private seep(fx: LabFx, m: Moment, age: number) {
     for (const [s, vent] of this.vents.entries()) {
       vent.getWorldPosition(p);
       for (let i = 0; i < 3; i++) {
@@ -249,7 +249,7 @@ export class YakWork implements Work {
     this.treads = new Treads(root, ['tripo0_Left_Limb_2', 'tripo0_Right_Limb_2', 'HindL2', 'HindR2'], 0.34, 0.18);
   }
 
-  draw(fx: WoodlandFx, m: Moment): void {
+  draw(fx: LabFx, m: Moment): void {
     this.breath.draw(fx, m);
     this.treads.draw(fx, m);
   }

@@ -6,10 +6,11 @@ import { GEAR_KEYS } from '../../data/affixes.ts';
 import { BDEF } from '../../data/buildings.ts';
 import { ARMOR_TYPES, ATTACK_TYPES } from '../../data/damage.ts';
 import { JEWEL_KEYS } from '../../data/forge.ts';
-import { isHire, WILDLIFE } from '../../data/frontier.ts';
+import { HIRES, WILDLIFE } from '../../data/frontier.ts';
 import { HEROES } from '../../data/hero.ts';
 import { SHOP_ORDER } from '../../data/items.ts';
 import { LEGEND_KEYS } from '../../data/legend.ts';
+import { STAG } from '../../data/lords.ts';
 import { PORTRAITS } from '../../data/portraits.ts';
 import { SET_KEYS } from '../../data/sets.ts';
 import { SKILL_KEYS } from '../../data/skills.ts';
@@ -66,9 +67,15 @@ function render(p: IconProps): VNode[] {
   return out;
 }
 
+/** A tile on the same sheet as the models that are not on the rangers' sheet. */
+const SHEET_OF: Partial<Record<string, string>> = {
+  ...{ caldera: 'caldera', colossus: 'caldera', [STAG]: STAG, witch: 'totem', mortar: 'totem' },
+  ...Object.fromEntries(HIRES.map((h) => [h, 'hammer-guard'])),
+};
+
 it('maps every live model to its own static bust in both portrait sheets', () => {
   const tiles = Object.keys(PORTRAITS).map((model) =>
-    artOf(Object.hasOwn(UDEF, model) || Object.hasOwn(WILDLIFE, model) ? model : `foe:${model}`),
+    artOf(model === STAG || Object.hasOwn(UDEF, model) || Object.hasOwn(WILDLIFE, model) ? model : `foe:${model}`),
   );
   for (const res of ['sheet', 'hd'] as const) {
     const base = artOf('ranger')?.[res];
@@ -77,15 +84,9 @@ it('maps every live model to its own static bust in both portrait sheets', () =>
     expect(siege).toBeTruthy();
     expect(siege).not.toBe(base);
     Object.keys(PORTRAITS).forEach((model, i) => {
-      const sheet =
-        isHire(model) || Object.hasOwn(WILDLIFE, model)
-          ? artOf('hammer-guard')?.[res]
-          : model === 'caldera' || model === 'colossus'
-            ? artOf('caldera')?.[res]
-            : model === 'witch' || model === 'mortar'
-              ? siege
-              : base;
-      expect(tiles[i]?.[res]).toBe(sheet);
+      expect(tiles[i]?.[res]).toBe(
+        artOf(SHEET_OF[model] ?? (Object.hasOwn(WILDLIFE, model) ? 'hammer-guard' : 'ranger'))?.[res],
+      );
     });
     expect(new Set(tiles.map((t) => `${t?.[res]}/${t?.row}/${t?.col}`)).size).toBe(tiles.length);
   }

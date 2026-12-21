@@ -1,15 +1,16 @@
 // Neutral camps (data/camps.ts): placed on a new map with their sleeping guards (gear: loot.ts, pickup.ts).
 import { hypot, rng } from '@wc3dev/core';
 import { furnaceState } from '../caldera/state.ts';
-import { CALDERA, MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
 import { WILDLIFE, type Wildlife } from '../data/frontier.ts';
+import { LORD_RANK, lordCamp, lordOf } from '../data/lords.ts';
 import { BASE_SIZE, MAP_SIZES } from '../data/map.ts';
 import { LAYER_RULE } from '../data/map-layer.ts';
-import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { ZT, ZTYPE } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { CAMP_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { stagState } from '../thornwood/stag-state.ts';
 import { fDist, nearestFree } from '../world/flow.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, MAP, N } from '../world/grid.ts';
 import { fillCamp } from './camp-guards.ts';
@@ -96,10 +97,11 @@ function fixedCamps(r: () => number): void {
   G.scn.camp = doc.camps.map((d, k) => {
     const anchor = LAYER.camps[k];
     const tooClose = hypot(anchor.x - CAMP.x, anchor.z - CAMP.z) < LAYER_RULE.campNear;
-    const p = tooClose ? alternateCamp(!!d.wild || d.id === CALDERA) : anchor;
+    const p = tooClose ? alternateCamp(!!d.wild || !!lordCamp(d.id)) : anchor;
     if (!p) return -1;
     if (d.wild) return placeWild(p.x, p.z, d.wild);
-    if (d.id === CALDERA) return placeGuardian(p.x, p.z, d.tier);
+    const lord = lordCamp(d.id);
+    if (lord) return placeGuardian(p.x, p.z, d.tier, lord.rank);
     const lead = spawnCamp(r, p.x, p.z, d.tier);
     if (d.boss && lead >= 0) zEmpower(lead, LAYER_RULE.bossHp, LAYER_RULE.bossSc, false);
     return G.camps.length - 1;
@@ -115,7 +117,9 @@ function spawnCamp(r: () => number, x: number, z: number, tier: number): number 
 }
 
 // Keep the arena reachable even on a dense, customised front. No generic guard, camp mesh or wave membership.
-function placeGuardian(cx: number, cz: number, tier: number): number {
+function placeGuardian(cx: number, cz: number, tier: number, rank: number): number {
+  const lord = lordOf(rank);
+  if (!lord) return -1;
   const cell = nearestFree(cellIdx(cx, cz), (c) => Number.isFinite(fDist[c]));
   if (cell < 0) return -1;
   const x = cellX(cell);
@@ -124,13 +128,14 @@ function placeGuardian(cx: number, cz: number, tier: number): number {
   if (i < 0) return -1;
   const k = G.camps.length;
   G.camps.push({ x, z, tier, left: 1, refilledAt: 0 });
-  Z.rank[i] = ZRANK.caldera;
+  Z.rank[i] = rank;
   Z.camp[i] = k + 1;
   Z.f[i] = CAMP_F;
-  Z.sc[i] = (MOUNTAIN_LORD.sc * 0.56) / ZT[ZTYPE.fat].hitY;
+  Z.sc[i] = (lord.sc * 0.56) / ZT[ZTYPE.fat].hitY;
   Z.yaw[i] = Z.pyaw[i] = Math.atan2(CAMP.x - x, CAMP.z - z);
-  zEmpower(i, MOUNTAIN_LORD.hp / ZT[ZTYPE.fat].hp, 1, false);
-  G.furnace = furnaceState(k, zId(i));
+  zEmpower(i, lord.hp / ZT[ZTYPE.fat].hp, 1, false);
+  if (rank === LORD_RANK.stag) G.stag = stagState(k, zId(i), CAMP_F);
+  else G.furnace = furnaceState(k, zId(i));
   return k;
 }
 

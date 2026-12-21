@@ -5,7 +5,7 @@ import { mix, positionGeometry, smoothstep, texture, transformNormalToView, unif
 import * as T from 'three/webgpu';
 import { WEB_PATCH as WEB } from '../data/thornwood-skills.ts';
 import { groundY } from '../world/heights.ts';
-import type { WoodlandFx } from './woodland-fx.ts';
+import type { LabFx } from './woodland-kit.ts';
 import { webSheet } from './woodland-props.ts';
 
 export class WebPatch {
@@ -54,7 +54,7 @@ export class WebPatch {
   }
 
   /** `tall` metres of whatever stands in it: the silk climbs that high round its feet. */
-  draw(fx: WoodlandFx, t: number, tall: number): void {
+  draw(fx: LabFx, t: number, tall: number): void {
     fx.hold(this.mesh);
     const age = t - this.laid;
     const fray = (t - this.bitten - WEB.hold) / WEB.fray;

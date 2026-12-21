@@ -2,9 +2,9 @@
 // camp anchor to the nearest open flat ground, clears trees around them, and fills the zone and landmark cell masks.
 // No three / DOM; no randomness (a map always resolves the same).
 
-import { CALDERA, FURNACE } from '../data/caldera.ts';
 import { frontierSite, SITE_PARTS } from '../data/frontier.ts';
 import { battleFront } from '../data/fronts.ts';
+import { lordCamp } from '../data/lords.ts';
 import type { Anchor, MapLayer } from '../data/map-layer.ts';
 import { LAYER_RULE, MAP_SITE, SITE_BODY, ZONE } from '../data/map-layer.ts';
 import { findMapPreset } from '../data/map-presets.ts';
@@ -157,8 +157,7 @@ export function layerGen(): void {
   };
   const pick = new Clearing();
   for (const s of original.sites) LAYER.sites.push(snap(pick, s.at, LAYER.sites));
-  for (const c of original.camps)
-    LAYER.camps.push(snap(pick, c.at, LAYER.sites, c.id === CALDERA ? FURNACE.arena : PAD));
+  for (const c of original.camps) LAYER.camps.push(snap(pick, c.at, LAYER.sites, lordCamp(c.id)?.arena ?? PAD));
   const doc = populate(original, LAYER.sites, LAYER.camps, pick);
   LAYER.fixed = doc.sites.length;
   LAYER.doc = f ? { ...doc, waveSides: [...new Set(f.lanes.map((l) => l.side))] } : doc;
@@ -167,7 +166,7 @@ export function layerGen(): void {
     reserveSite(p, k);
   });
   for (const [i, p] of LAYER.camps.entries())
-    disc(p.x, p.z, doc.camps[i].id === CALDERA ? FURNACE.arena : LAYER_RULE.clearR, clear);
+    disc(p.x, p.z, lordCamp(doc.camps[i].id)?.arena ?? LAYER_RULE.clearR, clear);
   doc.zones.forEach((zn, k) => {
     const p = { x: zn.at[0] * HALF, z: zn.at[1] * HALF };
     LAYER.zones.push(p);

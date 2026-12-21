@@ -3,9 +3,10 @@
 import { V3 } from '@wc3dev/procgeo';
 import { lootShown } from '../app/prefs.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
-import { isGiant, MOUNTAIN_LORD } from '../data/caldera.ts';
+import { isGiant } from '../data/caldera.ts';
+import { lordOf } from '../data/lords.ts';
 import { LOOT_VIEW } from '../data/view.ts';
-import { ZRANK, ZT } from '../data/zombies.ts';
+import { ZT } from '../data/zombies.ts';
 import { refresh } from '../hud/state.ts';
 import { groundAt, toScreen } from '../render/camera.ts';
 import { HUMAN, isEnemy } from '../sim/faction.ts';
@@ -73,7 +74,8 @@ export function soldierAt(x: number, y: number): Soldier | null {
  *  (fog of war) or behind the camera. */
 function zombieRatio(i: number, x: number, y: number): number {
   if (Z.state[i] === ZSTATE.dying || !zInSight(i)) return Number.POSITIVE_INFINITY;
-  if (Z.rank[i] === ZRANK.caldera) return giantRatio(Z.x[i], Z.z[i], MOUNTAIN_LORD.sc, x, y);
+  const lord = lordOf(Z.rank[i]);
+  if (lord) return giantRatio(Z.x[i], Z.z[i], lord.sc, x, y);
   const T = ZT[Z.type[i]];
   const [sx, sy, sz] = toScreen(Z.x[i], zombieAimY(T.hitY, Z.sc[i]), Z.z[i]);
   return sz > 1 ? Number.POSITIVE_INFINITY : pickRatio(sx, sy, x, y, zombiePickR(T.rad));
@@ -93,6 +95,20 @@ export function zombieAt(x: number, y: number): number {
   return best;
 }
 
+/** Row of the field boss under (x, y), or -1: far bigger than the crowd, his back is metres from where he stands. */
+function lordHover(x: number, y: number): number {
+  let bd = 1;
+  let best = -1;
+  for (const lord of [G.furnace && G.furnace.ally < 0 ? G.furnace.wild : -1, G.stag?.wild ?? -1]) {
+    const row = lord < 0 ? -1 : zRowOf(lord, -1);
+    const d = row < 0 ? 1 : zombieRatio(row, x, y);
+    if (d >= bd) continue;
+    bd = d;
+    best = row;
+  }
+  return best;
+}
+
 const _q = new V3();
 /** zombieAt for per-frame hover: only the zombies the spatial hash finds around the ground point under (x, y) are
  *  projected, not all of them; falls back to zombieAt near the horizon. */
@@ -107,10 +123,8 @@ export function zombieHover(x: number, y: number): number {
   r = Math.max(r, Math.hypot(_q.x - gx, _q.z - gz)) + HOVER_AIM_M;
   const n = zGather(gx, gz, r);
   const hits = zHits();
-  const c = G.furnace;
-  const lord = c && c.ally < 0 ? zRowOf(c.wild, -1) : -1;
-  let bd = lord < 0 ? 1 : Math.min(1, zombieRatio(lord, x, y));
-  let best = bd < 1 ? lord : -1;
+  let best = lordHover(x, y);
+  let bd = best < 0 ? 1 : zombieRatio(best, x, y);
   for (let k = 0; k < n; k++) {
     const d = zombieRatio(hits[k], x, y);
     if (d < bd) {

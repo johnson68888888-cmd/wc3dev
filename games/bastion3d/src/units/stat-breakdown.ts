@@ -8,6 +8,7 @@ import { PERK_VAL, SKILL } from '../data/skills.ts';
 import { STATUS } from '../data/status.ts';
 import { STREAK_TIERS } from '../data/streak.ts';
 import type { TalentDef, TalentPerk } from '../data/talents.ts';
+import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { RANKS, UDEF, type UnitDef } from '../data/units.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
@@ -22,6 +23,7 @@ import { t, tr } from '../i18n/t.ts';
 import { streakMul, techArmorAdd, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { G, heroKindDef, ruleOn, sight, soldierSpd } from '../sim/game-state.ts';
 import { runeSpdMul, soldierSpeedMul } from '../world/slope-speed.ts';
+import { brokenArmor, drainedSpeed, healTaken } from './ailments.ts';
 import { campHps } from './camp-heal.ts';
 import { critChance } from './combat-stats.ts';
 import { rankOf } from './soldier-rank.ts';
@@ -193,6 +195,7 @@ export function armorBreakdown(s: Soldier): StatBreakdown {
   const tech = s.def.hero || s.def.summon ? 0 : techArmorAdd();
   const a = new StatAcc(base).add(techLabel('armor'), tech).add(ownLabel(s), own - tech);
   if (guarded(s)) a.add(t`${SETS.wall.name}套装 3 件`, SETS.wall.armor);
+  a.add(STATUS.sundered.name, -brokenArmor(s));
   return a.done(soldierArmor(s));
 }
 
@@ -202,6 +205,7 @@ export function spdBreakdown(s: Soldier): StatBreakdown {
   const a = new StatAcc(base.spd).add(ownLabel(s), s.def.spd - base.spd);
   a.mul(weatherLabel(), soldierSpd());
   a.mul(SKILL.deathaura.name, deathAuraSpeed(s));
+  a.mul(BLOOD_THIRST.name, drainedSpeed(s));
   a.mul(STATUS.haste.name, runeSpdMul());
   if (s.def.hero && G.hero.st.windwalk > 0) a.mul(SKILL.windwalk.name, SKILL.windwalk.spd);
   if (s.def.hero && G.hero.st.bladestorm > 0) a.mul(SKILL.bladestorm.name, SKILL.bladestorm.spd);
@@ -214,7 +218,7 @@ export function regenBreakdown(s: Soldier): StatBreakdown {
   const a = new StatAcc(base).add(ownLabel(s), s.def.regen - base);
   if (inDeathAura(s)) a.add(SKILL.deathaura.name, deathAuraHps());
   if (inMendAura(s.x, s.z)) a.add(perkLabel('mendBoost'), mendBoostHps());
-  a.add(t`营地休整`, campHps(s)).add(t`撤退休整`, restHps(s));
+  a.add(t`营地休整`, campHps(s)).add(t`撤退休整`, restHps(s)).mul(BLOOD_THIRST.name, healTaken(s));
   return a.done(a.v);
 }
 

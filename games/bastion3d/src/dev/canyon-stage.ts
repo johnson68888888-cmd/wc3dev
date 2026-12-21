@@ -188,6 +188,7 @@ export class CanyonStage {
     if (!s || !('actor' in s.item)) return;
     if (this.motion === 'Aura') return s.root.localToWorld(look.set(0, 0, 0.115));
     if (isSpell(this.motion)) return s.root.localToWorld(look.set(0, 0, 0.52));
+    if (this.motion === 'Cast3') return s.root.localToWorld(look.set(0, 0, 0.6));
     if (this.motion === 'Cast2') return s.root.localToWorld(look.set(0, 0, 0.08));
     if (this.motion === 'Cast') return s.root.localToWorld(look.set(0, 0, s.item.actor.contact[2] * 0.63));
     const offset = this.motion === 'Spar' ? s.item.actor.contact[2] * 0.52 : 0.13;
@@ -207,7 +208,7 @@ export class CanyonStage {
     if (!s.action || !('actor' in s.item)) return;
     let duration = s.action.getClip().duration;
     if (s.item.model === 'crown-stag') {
-      // the overview takes his plain blow and his two skills in turn
+      // the overview takes his plain blow and his two thorn skills in turn
       const turn = Math.floor(this.time / castLap(s.item.model, duration)) % 3;
       const cast = castClock(s.mixer, s.item.model, duration, this.time);
       const phase = cast < duration ? cast / duration : -1;

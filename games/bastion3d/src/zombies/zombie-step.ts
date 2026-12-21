@@ -8,6 +8,7 @@ import { fieldSpeed } from '../heroes/relic-fields.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { stagCast, stagHeld } from '../thornwood/stag.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { fDist, fNext, losFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
@@ -82,7 +83,7 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
   steer.idle = false;
   const stunned = Z.stun[i] > 0;
   zStatusRun(i, dt);
-  if (Z.rank[i] === ZRANK.caldera && G.furnace?.spell) return;
+  if ((Z.rank[i] === ZRANK.caldera && G.furnace?.spell) || stagHeld(i)) return;
   // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
   if (stunned) steer.idle = true;
   else seek(i, dt, T);
@@ -155,8 +156,13 @@ function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): vo
   Z.yaw[i] = lerpAngle(Z.yaw[i], Math.atan2(dx, dz), Math.min(1, dt * rate));
 }
 function startsCast(i: number, tg: Soldier): boolean {
-  if (Z.rank[i] !== ZRANK.caldera || !openCast(Z.x[i], Z.z[i], tg.x, tg.z)) return false;
-  Z.yaw[i] = G.furnace?.yaw ?? Z.yaw[i];
+  if (Z.rank[i] === ZRANK.stag) {
+    if (!stagCast(tg.x, tg.z)) return false;
+    Z.yaw[i] = G.stag?.marks[G.stag.cast].yaw ?? Z.yaw[i];
+  } else {
+    if (Z.rank[i] !== ZRANK.caldera || !openCast(Z.x[i], Z.z[i], tg.x, tg.z)) return false;
+    Z.yaw[i] = G.furnace?.yaw ?? Z.yaw[i];
+  }
   Z.mode[i] = IDLE;
   Z.mt[i] = Z.vx[i] = Z.vz[i] = 0;
   steer.idle = true;

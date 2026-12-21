@@ -2,15 +2,15 @@
 // his chest, the antlers drip, dark fog rolls off his back, and black thorns answer every blow of his crown.
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
-import { WITHER } from '../data/thornwood-skills.ts';
+import { STAG_CAST, WITHER } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
 import { groundY } from '../world/heights.ts';
-import { ThornBloom } from './woodland-bloom.ts';
-import { EARTH, type Moment, type Rgb, type WoodlandFx, type Work } from './woodland-fx.ts';
-import { heartbeat } from './woodland-lights.ts';
+import { StagSpells } from './stag-spells.ts';
+import type { CastMark } from './stag-state.ts';
+import { EARTH, type Moment, type Rgb, type WoodlandFx } from './woodland-fx.ts';
+import { heartbeat } from './woodland-heart.ts';
 import { BloodThirst } from './woodland-thirst.ts';
 import { GORE, SPENT, splatter, thorn } from './woodland-thorns.ts';
-import { ThornTide } from './woodland-tide.ts';
 import { anchor, Feet, History } from './woodland-track.ts';
 
 const BLOOD: Rgb = [0.9, 0.012, 0.035];
@@ -21,7 +21,11 @@ const q = new T.Vector3();
 const STAND = 0.8;
 const DOWN = new T.Vector3(0, -1, 0);
 
-export class StagWork implements Work {
+/** Seconds until his heart is still, and until his side hits the ground: his fall in view.ts keeps to it. */
+const STILL = 0.7;
+export const FALL = 0.85;
+
+export class StagWork {
   private readonly root: T.Object3D;
   private readonly size: number;
   private readonly heart: T.Object3D;
@@ -35,13 +39,16 @@ export class StagWork implements Work {
   private readonly drips = new History(24);
   /** Where the crown struck the ground: what it left there outlives the clip. */
   private readonly blows = new History(4);
-  private readonly tide = new ThornTide();
-  private readonly bloom = new ThornBloom();
+  private readonly spells: StagSpells;
+  private readonly marks: readonly CastMark[];
   private readonly thirst = new BloodThirst();
   private age = -1;
+  private fallen = false;
 
-  constructor(root: T.Object3D) {
+  /** `root` in its rest pose; `marks` are his casts, by STAG_CAST number. */
+  constructor(root: T.Object3D, marks: readonly CastMark[]) {
     this.root = root;
+    this.marks = marks;
     this.size = root.scale.x;
     this.heart = anchor(root, 'HeartCore');
     this.nose = anchor(root, 'tripoHead_1', [0, 0.575, 0.372]);
@@ -51,25 +58,59 @@ export class StagWork implements Work {
       anchor(root, 'tripoHead_2'),
       anchor(root, 'bone_10'),
     ];
+    this.spells = new StagSpells(this.tips);
     this.back = [anchor(root, 'tripoSpine_1', [0, 0.6, -0.12]), anchor(root, 'tripoSpine_3', [0, 0.62, 0.16])];
     this.feet = new Feet(root, ['ForeL_Hoof', 'ForeR_Hoof', 'HindL_Hoof', 'HindR_Hoof']);
   }
 
-  draw(fx: WoodlandFx, m: Moment): void {
+  /** His body and all he does this frame; `dead` seconds after he fell (below 0: alive). */
+  draw(fx: WoodlandFx, m: Moment, dead = -1): void {
     if (m.jump) for (const h of [this.breath, this.fog, this.steps, this.drips, this.blows]) h.clear();
-    const beat = heartbeat(m.t, Math.max(0, m.phase));
-    this.pulse(fx, m, beat);
+    const life = dead < 0 ? 1 : Math.max(0, 1 - dead / STILL);
+    const beat = heartbeat(m.t, Math.max(0, m.phase)) * life;
+    if (life > 0) this.pulse(fx, m, beat);
+    if (dead < 0) this.act(fx, m, beat);
+    else this.collapse(fx, m, dead);
+    this.steps.each(m.t, 1.6, (age, s, n) => this.dust(fx, age, s, n));
+    this.thirst.draw(fx, m, this.root, this.heart, life);
+    this.lie(fx, m);
+  }
+
+  /** What his blows and casts left on the ground; it goes on without him. */
+  lie(fx: WoodlandFx, m: Moment): void {
+    if (m.jump) this.blows.clear();
+    this.blows.each(m.t, STAND + 0.4 + SPENT * WITHER, (a, b, n) => {
+      p.set(b.x, b.y, b.z);
+      this.answer(fx, a, 0.3 * this.size, n % 1000);
+    });
+    this.spells.draw(fx, m, this.marks);
+  }
+
+  private act(fx: WoodlandFx, m: Moment, beat: number) {
+    this.fallen = false;
     this.exhale(fx, m);
     this.rot(fx, m);
     this.antlers(fx, m, beat);
     this.feet.step(m.jump, (at, foot) => this.stomp(fx, at, foot, m));
-    this.steps.each(m.t, 1.6, (age, s, n) => this.dust(fx, age, s, n));
-    this.thirst.draw(fx, m, this.root, this.heart);
-    const skill = m.cast >= 0 ? m.skill : -1;
-    this.strike(fx, m, skill === 1);
-    if (skill === 0) this.tide.draw(fx, m, this.root, this.heart);
-    else this.tide.reset();
-    if (skill === 1) this.bloom.draw(fx, m, this.root);
+    this.strike(fx, m, m.cast >= 0 && m.skill !== STAG_CAST.tide);
+  }
+
+  /** His side hits the ground along its whole length, half his height to the right of where he stood. */
+  private collapse(fx: WoodlandFx, m: Moment, dead: number) {
+    if (this.fallen || dead < FALL) return;
+    this.fallen = true;
+    if (m.jump) return;
+    const yaw = this.root.rotation.y;
+    const over = 0.45 * this.size;
+    const x = this.root.position.x - Math.cos(yaw) * over;
+    const z = this.root.position.z + Math.sin(yaw) * over;
+    for (let i = -2; i <= 2; i++) {
+      const far = i * 0.17 * this.size;
+      p.set(x + Math.sin(yaw) * far, 0, z + Math.cos(yaw) * far);
+      p.y = groundY(p.x, p.z);
+      fx.ground.strike(p.x, p.z, 0.2 * this.size, 0.75);
+      this.steps.add(m.t + i * 1e-4, p, 10);
+    }
   }
 
   /** The heart lights his chest and the ground under him; the blow flares it. */
@@ -160,8 +201,8 @@ export class StagWork implements Work {
   }
 
   /** Windup draws blood up through the soil where the crown will land; the blow is answered by a fan of black thorns
-   *  that drive up round it, throw earth and gore, then wither. In the circle skill (`mute`) the ground answers
-   *  all round him instead. */
+   *  that drive up round it, throw earth and gore, then wither. In the circle and the charge
+   *  (`mute`) the skill answers instead. */
   private strike(fx: WoodlandFx, m: Moment, mute: boolean) {
     const before = this.age;
     this.age = m.phase >= 0 ? (m.phase - STRIKE_PHASE) * m.duration : -9;
@@ -174,10 +215,6 @@ export class StagWork implements Work {
       fx.ground.strike(p.x, p.z, r, 1);
       this.blows.add(m.t - age, p);
     }
-    this.blows.each(m.t, STAND + 0.4 + SPENT * WITHER, (a, b, n) => {
-      p.set(b.x, b.y, b.z);
-      this.answer(fx, a, r, n % 1000);
-    });
   }
 
   /** What blow number `n` at `p` tore out of the ground, `age` seconds ago. */

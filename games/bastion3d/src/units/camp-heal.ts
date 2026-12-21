@@ -4,6 +4,7 @@ import { bLit } from '../buildings/detect.ts';
 import { HEAL } from '../data/camp-heal.ts';
 import { isAlly } from '../sim/faction.ts';
 import { gBld, HALF, N } from '../world/grid.ts';
+import { mend } from './ailments.ts';
 import { SOL, type Soldier } from './units.ts';
 import { zNearest } from './z-nearest.ts';
 
@@ -47,6 +48,6 @@ export function campHealStep(dt: number): void {
     const s = SOL[k] as Soldier;
     if (!s.alive || s.dying || s.def.hero || s.hp >= s.def.hp) continue;
     const hps = campHps(s);
-    if (hps) s.hp = Math.min(s.def.hp, s.hp + hps * dt);
+    if (hps) mend(s, hps * dt);
   }
 }

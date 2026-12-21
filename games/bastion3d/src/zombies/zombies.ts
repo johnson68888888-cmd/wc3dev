@@ -10,6 +10,7 @@ import {
   type PackedSchema,
   TAU,
 } from '@wc3dev/core';
+import { lordOf } from '../data/lords.ts';
 import { TRIAL_RULES, TRIALS } from '../data/trials.ts';
 import { ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -83,9 +84,9 @@ const Z_COLS = {
 export type ZSave = PackedSave<typeof Z_COLS>;
 /** The horde: packed rows 0..Z.n-1. Add nothing to Z after its columns: V8 made it a dictionary (siege step 2×). */
 export const Z: Packed<typeof Z_COLS> = createPacked(Z_COLS, MAXZ);
-/** The King, the Father and the mountain lord have their own boss mechanics. */
+/** The King, the Father and the field bosses have their own boss mechanics. */
 export const zBoss = (i: number): boolean =>
-  Z.type[i] === ZTYPE.boss || Z.rank[i] === ZRANK.father || Z.rank[i] === ZRANK.caldera;
+  Z.type[i] === ZTYPE.boss || Z.rank[i] === ZRANK.father || !!lordOf(Z.rank[i]);
 /** The next zombie id (ids are never reused). */
 export const Z_IDS = { next: 1 };
 /** Row of each zombie id, kept by zSpawn / zRemove / zReindexIds; stale for dead ids, so zRowOf checks Z.id. */

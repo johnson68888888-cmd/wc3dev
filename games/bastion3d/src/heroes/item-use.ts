@@ -5,6 +5,7 @@ import type { ItemDef } from '../data/items.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { mend } from '../units/ailments.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { nearestFree } from '../world/flow.ts';
 import { cellIdx, cellX, cellZ } from '../world/grid.ts';
@@ -74,7 +75,7 @@ function townPortal(s: Soldier, r: number, heal: number): void {
     u.pi = 0;
     u.tid = -1;
     u.order.kind = 'stop';
-    if (heal > 0) u.hp = Math.min(u.def.hp, u.hp + heal);
+    if (heal > 0) mend(u, heal);
   }
   G.hero.x = s.x;
   G.hero.z = s.z;
@@ -84,9 +85,7 @@ function townPortal(s: Soldier, r: number, heal: number): void {
 /** Executes the active consumable item d used by hero s. */
 export function applyConsumable(s: Soldier, d: ItemDef): void {
   if (d.heal) {
-    const before = s.hp;
-    s.hp = Math.min(s.def.hp, s.hp + d.heal);
-    EV.emit(E.heroHeal, s.x, 0, s.z, s.hp - before);
+    EV.emit(E.heroHeal, s.x, 0, s.z, mend(s, d.heal));
     return;
   }
   if (d.haste) {

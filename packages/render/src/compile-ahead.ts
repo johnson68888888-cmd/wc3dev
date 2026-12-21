@@ -1,7 +1,7 @@
 // Compiles the pipelines of a frame in parallel and in short slices, before the frame is drawn for real.
 import type { WebGPURenderer } from 'three/webgpu';
 
-/** three 0.187 internals used here; `_renderObjectDirect` runs once per object and pass (main, shadow, post). */
+/** three 0.188 internals used here; `_renderObjectDirect` runs once per object and pass (main, shadow, post). */
 interface Inner {
   backend: { isWebGPUBackend?: boolean; draw: unknown };
   _nodes: { nodeFrame: { update(): void }; updateBefore(object: object): void };

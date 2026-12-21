@@ -172,6 +172,7 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
     ['Eruption', SPELLS.Eruption],
     ['Cast', ''],
     ['Cast2', ''],
+    ['Cast3', ''],
   ];
   const buttons = choices.map(([key, label]) =>
     button(host, label, () => {

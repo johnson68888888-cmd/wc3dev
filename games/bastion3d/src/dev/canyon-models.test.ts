@@ -7,10 +7,12 @@ import { AnimationMixer, Box3, Mesh, type Object3D, Texture, Vector3 } from 'thr
 import { expect, test } from 'vitest';
 import { CALDERA, RIFT, SPELLS } from '../data/caldera.ts';
 import { CANYON_MODELS, type CanyonModel, STRIKE_PHASE } from '../data/canyon-lab.ts';
+import { STAG } from '../data/lords.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 
 const canyon = new URL('../assets/canyon/', import.meta.url);
 const forest = new URL('thornwood/', import.meta.url);
+const stag = new URL('../assets/thornwood/', import.meta.url);
 function sources(dir: URL) {
   return JSON.parse(readFileSync(new URL('sources.json', dir), 'utf8')) as {
     key: string;
@@ -23,14 +25,15 @@ function sources(dir: URL) {
 }
 const woodlandKeys = new Set(THORNWOOD_MODELS.map((a) => a.model));
 test.each([
-  [canyon, CANYON_MODELS],
-  [forest, THORNWOOD_MODELS],
-] as const)('all models in %s are reachable from the shared lab', (dir, models) => {
+  [canyon, [canyon], CANYON_MODELS],
+  [forest, [forest, stag], THORNWOOD_MODELS],
+] as const)('all models in %s are reachable from the shared lab', (dir, folders, models) => {
   const manifest = sources(dir);
   const keys = models.map((x) => x.model).sort();
   expect(manifest.map((x) => x.key).sort()).toEqual(keys);
   expect(
-    readdirSync(dir)
+    folders
+      .flatMap((f) => readdirSync(f))
       .filter((f) => f.endsWith('.glb'))
       .sort(),
   ).toEqual(keys.map((k) => `${k}.glb`));
@@ -48,7 +51,7 @@ async function decode(key: string, original = false) {
   const dir = woodlandKeys.has(key) ? forest : canyon;
   const manifest = sources(dir);
   const row = manifest.find((m) => m.key === key);
-  const folder = original ? new URL('neutral-originals/', import.meta.url) : dir;
+  const folder = original ? new URL('neutral-originals/', import.meta.url) : key === STAG ? stag : dir;
   const bytes = readFileSync(new URL(`${key}.glb`, folder));
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(original ? row?.original : row?.packed);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);

@@ -1,0 +1,106 @@
+// The crowned stag's charge. Warning: he lowers his crown, and the ground he will run over splits into two furrows
+// that fill with blood, out to the exact end of the lane. Impact: he runs it down in one stroke; the antler tips draw
+// lines of dark blood light and every stride throws earth to both sides. End: he tosses his crown and the last of the
+// soil goes up ahead of him. No thorns: here it is his own weight that strikes.
+import * as T from 'three/webgpu';
+import { HORN_RUSH as RUSH } from '../data/thornwood-skills.ts';
+import { dice } from '../fx/cards.ts';
+import { groundY } from '../world/heights.ts';
+import type { CastMark } from './stag-state.ts';
+import { EARTH, type Moment, type Rgb, type WoodlandFx } from './woodland-fx.ts';
+import { GORE, splatter } from './woodland-thorns.ts';
+import { Swing } from './woodland-track.ts';
+
+const TRAIL: Rgb = [0.62, 0.008, 0.024];
+/** Half the distance between the two furrows, and between two spots along the lane. */
+const FURROW = 0.55;
+const STEP = 1;
+const p = new T.Vector3();
+const q = new T.Vector3();
+
+export class HornRush {
+  private readonly trails: readonly Swing[];
+  private readonly tips: readonly T.Object3D[];
+  private at = -1;
+  /** Seconds after the strike on the last frame. */
+  private before = 0;
+
+  constructor(tips: readonly T.Object3D[]) {
+    this.tips = tips;
+    this.trails = tips.map((tip) => new Swing(tip, 0.3, TRAIL, 26));
+  }
+
+  draw(fx: WoodlandFx, m: Moment, mark: Readonly<CastMark>): void {
+    const age = m.t - mark.at;
+    for (const t of this.trails) t.draw(fx, m, age >= 0 && age < RUSH.dash, 0.42);
+    if (age < -RUSH.warn || age > RUSH.dash + RUSH.hold) return;
+    if (mark.at !== this.at) this.before = -RUSH.warn;
+    this.at = mark.at;
+    const long = RUSH.chest + mark.run;
+    const sin = Math.sin(mark.yaw);
+    const cos = Math.cos(mark.yaw);
+    const n = Math.floor(long / STEP);
+    for (let i = 0; i < n; i++) {
+      const far = (i + 0.5) * STEP;
+      p.set(mark.x + sin * far, 0, mark.z + cos * far);
+      p.y = groundY(p.x, p.z);
+      const late = RUSH.dash * Math.max(0, (far - RUSH.chest) / mark.run);
+      this.crack(fx, m, i, age + RUSH.warn * (1 - (0.7 * far) / long), age - late, cos, sin);
+      this.trample(fx, m, i, age - late, late, cos, sin);
+    }
+    if (age >= 0 && age < RUSH.dash) this.embers(fx, m);
+    p.set(mark.x + sin * long, 0, mark.z + cos * long);
+    p.y = groundY(p.x, p.z);
+    this.toss(fx, m, age - RUSH.dash);
+    this.before = age;
+  }
+
+  /** Spot `i` of the lane splits along both furrows; (cos, -sin) points to his left. */
+  private crack(fx: WoodlandFx, m: Moment, i: number, since: number, age: number, cos: number, sin: number) {
+    if (since < 0 || age >= 0) return;
+    for (const s of [-1, 1]) {
+      const off = s * (FURROW + 0.16 * (dice(i, s + 4) - 0.5));
+      q.set(p.x + cos * off, p.y, p.z - sin * off);
+      fx.ground.strike(q.x, q.z, 0.62, 0.74, Math.min(1, m.dt * 9));
+      fx.toss(q, s + 1, i * 17 + 900, since, 0.5, 0.4, 0.2, 0.1);
+      fx.dust(q.setY(q.y + 0.12 + 0.3 * since), 0.35 + 0.5 * since, i * 2 + s + 840, since / 0.7, EARTH);
+    }
+  }
+
+  /** He is over spot `i`: the whole width of the lane is torn open and thrown aside. */
+  private trample(fx: WoodlandFx, m: Moment, i: number, age: number, late: number, cos: number, sin: number) {
+    if (age < 0) return;
+    if (m.jump || this.before < late) fx.ground.strike(p.x, p.z, RUSH.half * 1.15, 1);
+    splatter(fx, p, age, 6, 1.5, 1.3, i * 9 + 1200, GORE);
+    for (const s of [-1, 1]) {
+      q.set(p.x + cos * s * 0.8, p.y, p.z - sin * s * 0.8);
+      for (let j = 0; j < 3; j++) fx.toss(q, j, i * 29 + s + 1300, age, 1.5, 1.2, 0.34, 0.12);
+      const u = age / 1.1;
+      const out = 0.7 + 1.3 * Math.sqrt(u);
+      q.set(p.x + cos * s * out, p.y + 0.3 + 0.8 * u, p.z - sin * s * out);
+      fx.dust(q, 0.9 + 1.5 * u, i * 3 + s + 1400, u, EARTH);
+    }
+  }
+
+  private embers(fx: WoodlandFx, m: Moment) {
+    for (const [i, tip] of this.tips.entries()) {
+      tip.getWorldPosition(q);
+      fx.spark(q, 0.8, 0.5 + 0.2 * Math.sin(m.t * 50 + i), TRAIL);
+    }
+  }
+
+  /** The toss of his crown at the end of the lane, `age` seconds ago. */
+  private toss(fx: WoodlandFx, m: Moment, age: number) {
+    if (age < 0) return;
+    if (m.jump || this.before < RUSH.dash) fx.ground.strike(p.x, p.z, 1.7, 1);
+    splatter(fx, p, age, 20, 2.6, 2.6, 1500, GORE);
+    for (let i = 0; i < 12; i++) fx.toss(p, i, 1510, age, 2.6, 2, 0.5, 0.2);
+    const u = age / 1.4;
+    for (let i = 0; i < 8; i++) {
+      const a = i * 0.785 + dice(i, 63);
+      const r = 0.7 + 2 * Math.sqrt(u);
+      q.set(p.x + Math.cos(a) * r, p.y + 0.3 + 1.1 * u, p.z + Math.sin(a) * r);
+      fx.dust(q, 1.2 + 1.9 * u, i + 1530, u, EARTH);
+    }
+  }
+}

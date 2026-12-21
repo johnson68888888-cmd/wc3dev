@@ -14,6 +14,7 @@ import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { inStasis, stasis } from '../sim/stasis.ts';
+import { mend } from '../units/ailments.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { heroStatusAdd } from '../zombies/status.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from '../zombies/zombies.ts';
@@ -212,7 +213,7 @@ function dawn(s: Soldier, lv: number): void {
   heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * talentAmp('dawn'), D.stun + (artOn() ? MORNINGSTAR.stun : 0), 0, D.atkType);
   if (legendOn('dawnplate')) heroStatusAdd('ward', LEGEND.dawnplate.ward);
   for (const o of SOL) {
-    if (o.alive && hypot(o.x - s.x, o.z - s.z) <= D.r) o.hp = Math.min(o.def.hp, o.hp + D.heal[lv - 1]);
+    if (o.alive && hypot(o.x - s.x, o.z - s.z) <= D.r) mend(o, D.heal[lv - 1]);
   }
   castEvent('dawn', s.x, s.z, lv);
 }

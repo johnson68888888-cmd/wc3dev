@@ -7,6 +7,7 @@ import { IN, runGain } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
+import { mend } from '../units/ailments.ts';
 import { SOL } from '../units/units.ts';
 import { flowGridEdited } from '../world/flow.ts';
 import { cellIdx, FLOW, LAYOUT } from '../world/grid.ts';
@@ -121,8 +122,7 @@ function rockfall(k: number): void {
 /** Heals our soldiers by hps over dt within r of (x, z). */
 function healNear(x: number, z: number, r: number, hps: number, dt: number): void {
   const r2 = r * r;
-  for (const s of SOL)
-    if (s.alive && !s.dying && (s.x - x) ** 2 + (s.z - z) ** 2 <= r2) s.hp = Math.min(s.def.hp, s.hp + hps * dt);
+  for (const s of SOL) if (s.alive && !s.dying && (s.x - x) ** 2 + (s.z - z) ** 2 <= r2) mend(s, hps * dt);
 }
 
 /** Sanctum zones that are on heal the soldiers standing in them. */
@@ -138,7 +138,7 @@ function sanctums(dt: number): void {
   for (const s of SOL) {
     if (!s.alive || s.dying) continue;
     const c = cellIdx(s.x, s.z);
-    if (c >= 0 && gZone[c] & mask) s.hp = Math.min(s.def.hp, s.hp + ZONE.sanctum.heal * dt);
+    if (c >= 0 && gZone[c] & mask) mend(s, ZONE.sanctum.heal * dt);
   }
 }
 

@@ -23,6 +23,7 @@ import { WEATHER_SIM } from '../data/weather-sim.ts';
 import type { Gear } from '../gear/gear.ts';
 import type { RelicZone } from '../heroes/relic-fields.ts';
 import { freshScn, WX } from '../scenario/scn-state.ts';
+import type { StagState } from '../thornwood/stag-state.ts';
 import type { ZType } from '../zombies/zombies.ts';
 import { E, EV } from './events.ts';
 import { HUMAN, SUPPORT_F } from './faction.ts';
@@ -168,7 +169,7 @@ const freshWave = () => ({
 /** Neutral camps, and the hand-made map's layer state: landmarks, events, the night's blood moon and weather
  *  (scenario/). */
 function freshWild() {
-  return { camps: [] as Camp[], scn: freshScn(), furnace: null as FurnaceState | null };
+  return { camps: [] as Camp[], scn: freshScn(), furnace: null as FurnaceState | null, stag: null as StagState | null };
 }
 /** A faction's resources (every key; its registry row says which it uses). */
 export type Wallet = Record<ResKey, number>;

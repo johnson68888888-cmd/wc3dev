@@ -19,6 +19,7 @@ import relicsHd from '../../assets/icons/2x/relics.webp';
 import siegeHd from '../../assets/icons/2x/siege.webp';
 import siege2Hd from '../../assets/icons/2x/siege2.webp';
 import signaturesHd from '../../assets/icons/2x/signatures.webp';
+import stagHd from '../../assets/icons/2x/stag.webp';
 import studiesHd from '../../assets/icons/2x/studies.webp';
 import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
 import talentsHd from '../../assets/icons/2x/talents.webp';
@@ -42,6 +43,7 @@ import relics from '../../assets/icons/relics.webp';
 import siege from '../../assets/icons/siege.webp';
 import siege2 from '../../assets/icons/siege2.webp';
 import signatures from '../../assets/icons/signatures.webp';
+import stag from '../../assets/icons/stag.webp';
 import studies from '../../assets/icons/studies.webp';
 import swordmaster from '../../assets/icons/swordmaster.webp';
 import talents from '../../assets/icons/talents.webp';
@@ -195,6 +197,7 @@ const ART: Readonly<Record<string, ArtTile>> = {
     'hammer-guard dwarf-gunner dwarf-mortar wolf bear ogre stone-warden'.split(' '),
   ),
   ...grid([pact, pactHd], 2, 1, ['caldera', 'colossus']),
+  ...grid([stag, stagHd], 1, 1, ['crown-stag']),
   zombie: UNITS['foe:walker'],
   ...BUILDINGS,
   ...grid([siege2, siege2Hd], 4, 1, ['mortar', 'foe:witch', 'totem', 'pit']),

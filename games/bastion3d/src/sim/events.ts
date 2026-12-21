@@ -211,6 +211,9 @@ export const E = {
   sunImpact: 108,
   acidLand: 109,
   mutationStart: 110,
+  /** The crowned stag at x,z begins skill id (its index in STAG_CASTS), and brings it out of the ground. */
+  stagWarn: 111,
+  stagStrike: 112,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

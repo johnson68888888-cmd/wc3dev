@@ -97,7 +97,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 95: optional Iron Canyon guardian, per-target aura exposure and the barracks contract.
 // 96: cap all presets and custom games at 768 cells per side.
 // 97: remaining pursuit window for each zombie hit by Decay.
-export const SAVE_VERSION = 98;
+// 99: the crowned stag, and soldiers dazed, sundered or thrown.
+export const SAVE_VERSION = 99;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

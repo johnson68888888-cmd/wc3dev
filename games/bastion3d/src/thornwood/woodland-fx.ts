@@ -1,5 +1,6 @@
-// The Thornwood lab's shared effect pools: one capped instanced draw per layer, refilled every frame by the actors and
-// buildings in view, the forest floor's marks, thrown clods, the Tripo pieces and a few borrowed lights.
+// The Thornwood's shared effect pools: one capped instanced draw per layer, refilled every frame by the crowned stag
+// (in the model lab by every forest actor and building), the forest floor's marks, thrown clods, the Tripo pieces and
+// a few lights.
 import { uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { type CardPool, dice, faceCamera } from '../fx/cards.ts';
@@ -8,10 +9,10 @@ import { camera } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
 import { WoodlandGround } from './woodland-ground.ts';
 import { type WoodLayer, WoodlandInk } from './woodland-ink.ts';
-import { bloodied, propPools, type WoodPiece } from './woodland-props.ts';
+import { bloodied, type ThornPiece } from './woodland-props.ts';
 
 export type Rgb = readonly [number, number, number];
-/** One frame of an actor: lab clock, its step, whether the clock jumped, and where its attack stands. */
+/** One frame of an actor: effect clock, its step, whether the clock jumped, and where its attack stands. */
 export type Moment = {
   t: number;
   dt: number;
@@ -31,9 +32,6 @@ export type Moment = {
   /** How far the camera is, metres; small detail drops out past `FAR`. */
   view: number;
 };
-export interface Work {
-  draw(fx: WoodlandFx, m: Moment): void;
-}
 
 const CAPS: Record<WoodLayer, [number, number]> = {
   dust: [320, 4],
@@ -59,7 +57,7 @@ function clear(p: T.Vector3, size: number): T.Vector3 {
   return near.addScaledVector(fall, Math.min(size, sunk / Math.max(0.2, fall.y)));
 }
 
-export class WoodlandFx {
+export class WoodlandFx<P extends string = ThornPiece> {
   readonly time = uniform(0);
   readonly group = new T.Group();
   readonly ground: WoodlandGround;
@@ -70,29 +68,26 @@ export class WoodlandFx {
     piece: 'scree',
     dress: (mat, wet) => bloodied(mat, wet, vec3(1.15, 0.8, 0.52)),
   });
-  /** The Tripo pieces, one instanced draw each: thorns, roots, bark, venom, amber. */
-  readonly props: Record<WoodPiece, HotRock> = propPools();
+  /** The Tripo pieces, one instanced draw each. */
+  readonly props: Readonly<Record<P, HotRock>>;
   private readonly pools: Record<WoodLayer, CardPool>;
-  private readonly lights: T.PointLight[] = [];
+  /** Set every frame, not in the scene: the lab adds them, a match copies them onto its own pooled lights. */
+  readonly lights = Array.from({ length: LIGHTS }, () => new T.PointLight(0xffffff, 0, 6, 1.6));
   private lit = 0;
   /** Meshes an actor shows only while it draws them (the hunter's bolt): hidden again every frame. */
   private readonly held: T.Object3D[] = [];
   last = -1;
 
-  constructor() {
+  constructor(props: Readonly<Record<P, HotRock>>) {
+    this.props = props;
     const ink = new WoodlandInk(this.time);
     this.ground = new WoodlandGround(this.time);
     this.pools = Object.fromEntries(
       (Object.keys(CAPS) as WoodLayer[]).map((k) => [k, ink.pool(k, CAPS[k][0], CAPS[k][1])]),
     ) as Record<WoodLayer, CardPool>;
     this.group.add(this.ground.mesh, this.clods.mesh);
-    for (const p of Object.values(this.props)) this.group.add(p.mesh);
+    for (const p of Object.values<HotRock>(this.props)) this.group.add(p.mesh);
     for (const p of Object.values(this.pools)) this.group.add(p.mesh);
-    for (let i = 0; i < LIGHTS; i++) {
-      const light = new T.PointLight(0xffffff, 0, 6, 1.6);
-      this.lights.push(light);
-      this.group.add(light);
-    }
   }
 
   /** Before the actors draw. Returns true when the clock jumped (scrub, loop, reset): histories start afresh. */
@@ -113,7 +108,7 @@ export class WoodlandFx {
   end(): void {
     for (const p of Object.values(this.pools)) p.end();
     this.clods.end();
-    for (const p of Object.values(this.props)) p.end();
+    for (const p of Object.values<HotRock>(this.props)) p.end();
   }
 
   /** Keeps `o` in the effects group, shown only on frames its owner draws it. */
