@@ -27,7 +27,7 @@ async function audit(page: Page, screen: string, root: string, clicks = true): P
 const noMotion = (page: Page): Promise<unknown> =>
   page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important }' });
 
-const SETTINGS_TABS = ['gfx', 'ui', 'sound', 'keys', 'help', 'rules'];
+const SETTINGS_TABS = ['gfx', 'ui', 'sound', 'control', 'keys', 'game', 'help', 'rules'];
 
 /** The settings sheet open in #game-menu: each tab (the keys tab's buttons start a rebind: look only). */
 async function settingsTabs(page: Page, prefix: string): Promise<void> {

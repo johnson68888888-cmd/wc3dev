@@ -20,7 +20,7 @@ test('Esc game menu: pause, resume, settings page, save, back to the start menu'
   await page.keyboard.press('Escape');
   await menu.locator('[data-act="settings"]').click();
   await menu.locator('[data-tab="sound"]').click();
-  await expect(menu.locator('.vol').first()).toBeVisible();
+  await expect(menu.locator('[data-pref="volFx"]')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu.locator('[data-act="resume"]')).toBeVisible();
 

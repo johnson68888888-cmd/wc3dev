@@ -22,7 +22,7 @@ const closeMenu = async (page: Page): Promise<void> => {
 };
 /** The choice row's pressed button text (one per row), so a pick shows as selected at once. */
 const picked = (page: Page): Promise<string[]> =>
-  page.locator('#game-menu .pick [aria-pressed="true"]').evaluateAll((b) => b.map((e) => e.textContent ?? ''));
+  page.locator('#game-menu fieldset [aria-pressed="true"]').evaluateAll((b) => b.map((e) => e.textContent ?? ''));
 const stored = async (page: Page): Promise<Record<string, unknown>> =>
   JSON.parse((await ev<string>(page, "localStorage.getItem('bastion3d.prefs')")) ?? '{}');
 
@@ -64,12 +64,16 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   const errors = await open(page, (s) => page.click(s));
   const level = (): Promise<number[]> => ev(page, '[__dbg.scale.quality.level, __dbg.scale.quality.count]');
   await tab(page, 'gfx');
-  await expect.poll(() => picked(page)).toEqual(['自动', '多', '受伤才显示', '关闭', '全部', '关闭']);
+  await expect.poll(() => picked(page)).toEqual(['自动', '关闭', '多']);
+  await tab(page, 'game');
+  await expect.poll(() => picked(page)).toEqual(['关闭']);
   await page.click('#game-menu [data-pref="pickupSalvage:0"]');
+  await expect.poll(() => picked(page)).toEqual(['白装']);
   expect(await stored(page)).toMatchObject({ pickupSalvage: 0 });
   expect(await ev(page, '__dbg.G.loot.auto')).toBe(0);
+  await tab(page, 'gfx');
   await page.click('#game-menu [data-pref="gfx:low"]');
-  await expect.poll(() => picked(page)).toEqual(['低', '多', '受伤才显示', '关闭', '全部', '白装']);
+  await expect.poll(() => picked(page)).toEqual(['低', '关闭', '多']);
   const [low, n] = await level();
   expect(low).toBe(n - 1);
   await page.click('#game-menu [data-pref="gfx:ultra"]');
@@ -80,9 +84,11 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
       page,
       '__dbg.scene.children.find((m) => m.renderOrder === 10 && m.geometry.attributes.aFill).geometry.instanceCount',
     );
+  await tab(page, 'ui');
+  await expect.poll(() => picked(page)).toEqual(['100%', '受伤才显示', '全部']);
   await page.click('#game-menu [data-pref="hpBars:always"]');
   await page.click('#game-menu [data-pref="lootMin:2"]');
-  await expect.poll(() => picked(page)).toEqual(['极致', '多', '总是显示', '关闭', '蓝+', '白装']);
+  await expect.poll(() => picked(page)).toEqual(['100%', '总是显示', '蓝+']);
   await ev(page, '__dbg.setSpeed(1)');
   await expect.poll(bars).toBeGreaterThan(0);
   await page.click('#game-menu [data-pref="hpBars:hero"]');
@@ -91,7 +97,7 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   await tab(page, 'sound');
   await expect(page.locator('#game-menu [data-tab="sound"]')).toHaveAttribute('aria-selected', 'true');
   await page.locator('#game-menu [data-pref="volFx"]').fill('0.3');
-  await expect(page.locator('#game-menu .vol b').nth(1)).toHaveText('30');
+  await expect(page.locator('#game-menu [data-pref="volFx"] + b')).toHaveText('30');
   expect(await stored(page)).toMatchObject({ gfx: 'ultra', hpBars: 'hero', volFx: 0.3 });
   expect(errors).toEqual([]);
 });
@@ -132,13 +138,13 @@ test('camera heights preview, limit wheel and bookmarks, survive reload and rese
   const distance = (): Promise<number> => ev(page, '__dbg.CAM.tdist');
   const max = page.locator('#game-menu [data-pref="camMax"]');
   const start = page.locator('#game-menu [data-pref="camDefault"]');
-  await tab(page, 'ui');
+  await tab(page, 'control');
   await max.fill('170');
   await start.fill('150');
   await expect.poll(distance).toBe(150);
   await closeMenu(page);
   await page.keyboard.press('Shift+F5');
-  await tab(page, 'ui');
+  await tab(page, 'control');
   await max.fill('72');
   await expect(start).toHaveValue('72');
   await expect.poll(distance).toBe(72);
@@ -155,7 +161,7 @@ test('camera heights preview, limit wheel and bookmarks, survive reload and rese
   await page.click('#b-start');
   await matchStarted(page);
   expect(await distance()).toBe(55);
-  await tab(page, 'ui');
+  await tab(page, 'control');
   await expect(max).toHaveValue('72');
   await page.click('#game-menu [data-act="reset-camera"]');
   expect(await stored(page)).toMatchObject({ camDefault: 42, camMax: 130 });
@@ -181,9 +187,10 @@ test('HUD scale multiplies the height zoom; camera speed scales the wheel zoom s
   await tab(page, 'ui');
   await page.click('#game-menu [data-pref="uiScale:1.25"]');
   expect(Number(await zoom())).toBeCloseTo(z1 * 1.25, 3);
+  await tab(page, 'control');
   await page.click('#game-menu [data-pref="camSpeed:2"]');
   await page.click('#game-menu [data-pref="mouseSens:1.5"]');
-  await expect.poll(() => picked(page)).toEqual(['125%', '2×', '1.5×']);
+  await expect.poll(() => picked(page)).toEqual(['2×', '1.5×']);
   await closeMenu(page);
   expect(await notch()).toBeCloseTo(r1 ** 2, 3);
   expect(await stored(page)).toMatchObject({ uiScale: 1.25, camSpeed: 2, mouseSens: 1.5 });
@@ -196,7 +203,7 @@ test('mouse lock: a battlefield press locks the pointer and shows the drawn curs
   const errors = await open(page, (s) => page.click(s));
   const state = (): Promise<[string, boolean]> =>
     ev(page, "[String(document.pointerLockElement?.id), document.getElementById('vcursor').hidden]");
-  await tab(page, 'ui');
+  await tab(page, 'control');
   await page.locator('#game-menu [data-pref="lockMouse"]').check(); // scripted browsers start with it off
   await closeMenu(page);
   await page.mouse.click(640, 300);

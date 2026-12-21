@@ -4,26 +4,23 @@ import { applyZoomTarget } from '../app/engine-bridge.ts';
 import { PREF_DEFAULTS, PREFS, setPref } from '../app/prefs.ts';
 import { CAMERA } from '../data/view.ts';
 import { t } from '../i18n/t.ts';
+import { ActionRow, RangeRow } from './settings-widgets.tsx';
 import { refresh } from './state.ts';
 
 function heightRow(key: 'camMax' | 'camDefault', label: string, max: number): JSX.Element {
   return (
-    <label>
-      {label}
-      <input
-        type="range"
-        min={CAMERA.minDist}
-        max={max}
-        value={PREFS[key]}
-        data-pref={key}
-        onInput={(e) => {
-          setPref(key, e.currentTarget.valueAsNumber);
-          applyZoomTarget(key === 'camDefault' ? PREFS.camDefault : undefined);
-          refresh();
-        }}
-      />
-      <b class="num">{PREFS[key]}</b>
-    </label>
+    <RangeRow
+      name={key}
+      label={label}
+      min={CAMERA.minDist}
+      max={max}
+      now={PREFS[key]}
+      shown={PREFS[key]}
+      set={(v) => {
+        setPref(key, v);
+        applyZoomTarget(key === 'camDefault' ? PREFS.camDefault : undefined);
+      }}
+    />
   );
 }
 
@@ -36,12 +33,14 @@ function reset(): void {
 
 export function CameraHeights(): JSX.Element {
   return (
-    <div class="cam-heights">
+    <>
       {heightRow('camMax', t`镜头最大高度`, CAMERA.maxDist)}
       {heightRow('camDefault', t`镜头默认高度`, PREFS.camMax)}
-      <button type="button" class="bev" data-act="reset-camera" onClick={reset}>
-        {t`重置高度`}
-      </button>
-    </div>
+      <ActionRow label={t`重置镜头高度`}>
+        <button type="button" class="bev" data-act="reset-camera" onClick={reset}>
+          {t`重置`}
+        </button>
+      </ActionRow>
+    </>
   );
 }

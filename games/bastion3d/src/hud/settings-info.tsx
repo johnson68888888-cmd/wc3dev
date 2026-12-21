@@ -1,4 +1,4 @@
-// Settings 操作 and 机制 tabs: WC3-style icon & keycap reference grids with hover tooltips for full details.
+// Settings 操作 and 机制 tabs: keycap and rule reference lists with hover tooltips for full details.
 import { keyLabel } from '@wc3dev/input';
 import type { JSX } from 'preact';
 import { BDEF } from '../data/buildings.ts';
@@ -8,7 +8,6 @@ import { t } from '../i18n/t.ts';
 import { BINDINGS } from '../input/keymap.ts';
 import { heroKindDef } from '../sim/game-state.ts';
 import { buildKeys, groupKey, hotkey, skillHotkey, trainKey } from './hotkeys.ts';
-import { Icon, type IconName } from './icons/icon.tsx';
 import { RULE_GROUPS, rulesHelpEntries } from './rules-help.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -19,7 +18,6 @@ interface HelpRow {
 }
 interface HelpGroup {
   title: string;
-  icon: IconName;
   rows: readonly HelpRow[];
 }
 
@@ -30,7 +28,6 @@ function cameraAndUnitGroups(): HelpGroup[] {
   return [
     {
       title: t`镜头与视角`,
-      icon: 'stat:sight',
       rows: [
         { keys: [pan, t`屏边`], desc: t`平移镜头`, tip: t`方向键或鼠标移至屏幕边缘平移` },
         { keys: [t`滚轮`], desc: t`缩放镜头距离` },
@@ -49,7 +46,6 @@ function cameraAndUnitGroups(): HelpGroup[] {
     },
     {
       title: t`单位与编队`,
-      icon: 'allsol',
       rows: [
         {
           keys: [hotkey('move'), hotkey('attack'), hotkey('stop'), hotkey('hold'), hotkey('patrol')],
@@ -84,7 +80,6 @@ function buildAndHeroGroups(): HelpGroup[] {
   return [
     {
       title: t`建造与生产`,
-      icon: 'build',
       rows: [
         {
           keys: [hotkey('buildMenu'), buildKeys],
@@ -102,7 +97,6 @@ function buildAndHeroGroups(): HelpGroup[] {
     },
     {
       title: t`英雄与战局`,
-      icon: 'hero',
       rows: [
         {
           keys: heroKindDef().skills.map((_, i) => skillHotkey(i)),
@@ -127,33 +121,28 @@ function buildAndHeroGroups(): HelpGroup[] {
 export function HelpTab(): JSX.Element {
   const groups = [...cameraAndUnitGroups(), ...buildAndHeroGroups()];
   return (
-    <div class="info-wrap">
-      <div class="info-grid">
-        {groups.map((g) => (
-          <section key={g.title} class="set-card info-card">
-            <h4>
-              <Icon name={g.icon} />
-              <span>{g.title}</span>
-            </h4>
-            <div class="help-rows">
-              {g.rows.map((r) => (
-                <div
-                  key={r.desc}
-                  class={r.tip ? 'help-row has-tip' : 'help-row'}
-                  {...(r.tip ? tipHandlers(tipOf(r.desc, undefined, () => [r.tip as string])) : {})}
-                >
-                  <span class="help-keys">
-                    {r.keys.map((k) => (
-                      <kbd key={k}>{k}</kbd>
-                    ))}
-                  </span>
-                  <span class="help-desc">{r.desc}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+    <div class="info-grid">
+      {groups.map((g) => (
+        <section key={g.title} class="set-group">
+          <h3>{g.title}</h3>
+          <div class="help-rows">
+            {g.rows.map((r) => (
+              <div
+                key={r.desc}
+                class={r.tip ? 'help-row has-tip' : 'help-row'}
+                {...(r.tip ? tipHandlers(tipOf(r.desc, undefined, () => [r.tip as string])) : {})}
+              >
+                <span class="help-keys">
+                  {r.keys.map((k) => (
+                    <kbd key={k}>{k}</kbd>
+                  ))}
+                </span>
+                <span class="help-desc">{r.desc}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
@@ -161,28 +150,22 @@ export function HelpTab(): JSX.Element {
 export function RulesTab(): JSX.Element {
   const all = rulesHelpEntries();
   return (
-    <div class="info-wrap">
-      <div class="info-grid">
-        {RULE_GROUPS.map((g) => (
-          <section key={g.key} class="set-card info-card">
-            <h4>
-              <Icon name={g.icon} />
-              <span>{g.name}</span>
-            </h4>
-            <div class="rule-rows">
-              {all
-                .filter((r) => r.group === g.key)
-                .map((r) => (
-                  <div key={r.name} class="rule-row" {...tipHandlers(tipOf(r.name, undefined, () => [r.detail]))}>
-                    <Icon name={r.icon} />
-                    <b>{r.name}</b>
-                    <span>{r.brief}</span>
-                  </div>
-                ))}
-            </div>
-          </section>
-        ))}
-      </div>
+    <div class="info-grid">
+      {RULE_GROUPS.map((g) => (
+        <section key={g.key} class="set-group">
+          <h3>{g.name}</h3>
+          <div class="rule-rows">
+            {all
+              .filter((r) => r.group === g.key)
+              .map((r) => (
+                <div key={r.name} class="rule-row" {...tipHandlers(tipOf(r.name, undefined, () => [r.detail]))}>
+                  <b>{r.name}</b>
+                  <span>{r.brief}</span>
+                </div>
+              ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

@@ -19,7 +19,7 @@ import { ReclaimButton } from './reclaim-button.tsx';
 import { ReplayBar } from './replay-bar.tsx';
 import { Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
-import { applyPalette } from './settings.tsx';
+import { applyPalette } from './settings-pages.tsx';
 import { hudSignature } from './signature.ts';
 import { refresh, tick } from './state.ts';
 import { Technology, TechnologyOverlay } from './technology.tsx';

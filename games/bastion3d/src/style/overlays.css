@@ -50,11 +50,6 @@
   color: var(--bone);
   margin: 0 0 10px;
 }
-.sheet .keys {
-  font-size: 12px;
-  color: var(--bone-dim);
-  line-height: 1.8;
-}
 .diff {
   display: flex;
   gap: 8px;

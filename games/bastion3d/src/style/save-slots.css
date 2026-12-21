@@ -25,11 +25,8 @@
     text-align: left;
     & h2 {
       margin: 0;
-      font-family: var(--f-display);
-      font-weight: 400;
-      font-size: 32px;
-      line-height: 1;
-      color: var(--trim);
+      font: 900 22px / 1.2 var(--f-title);
+      color: var(--title);
     }
     & .sheet-sub {
       font-size: 12px;

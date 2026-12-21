@@ -63,6 +63,8 @@ disagree, this file wins; when code disagrees with either, the code changes.
 - Hover lifts an unchosen item's rim (old gold at 45 %) and its text to ink, always below the chosen edge, so a
   hovered option never reads as the chosen one; a chosen item keeps its look under the mouse.
 - Side nav puts the bar on the left (3 px) instead of the bottom and shifts the chosen item 4 px right.
+- Settings pages use only the rows of `hud/settings-widgets.tsx`: name left, control in the shared right column, the
+  explanation in the name's tooltip. Text nav and headings, no icons, no frame per row.
 - On / off toggles standing alone (声音, 全屏, 消息) use the chosen look when on and keep ink text when off.
 - One shared selected-state rule (`style/chooser.css`: `.bev` with `aria-pressed` / `aria-selected` inside a
   fieldset, nav, tab list or group, `.chosen` for a lone one); screens never restyle it.

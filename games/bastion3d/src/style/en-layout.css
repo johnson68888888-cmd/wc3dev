@@ -77,24 +77,18 @@
     }
   }
   & .prefs {
-    & .pick legend {
-      width: 8.2em;
+    & .set-row {
+      grid-template-columns: 1fr 440px;
+    }
+    & .set-seg .bev {
+      flex-basis: auto;
       font-size: 12px;
     }
-    & .pick button {
-      font-size: 11.5px;
-      padding: 5px 3px;
+    & .rule-row b {
+      width: 7.6em;
     }
-    & .rule-row {
-      grid-template-columns: 16px 8.6em 1fr;
-      & b {
-        font-size: 11px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      & span {
-        font-size: 11px;
-      }
+    & .keys-wrap .key-row {
+      padding-block: 0;
     }
   }
   & .play-right .diff button {

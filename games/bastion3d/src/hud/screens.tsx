@@ -199,15 +199,13 @@ function Sidebar(): JSX.Element {
         <ReplayLoad />
         <button
           type="button"
-          class="bev gear"
+          class="bev"
           id="b-launcher-settings"
-          aria-label={t`设置`}
-          {...tipHandlers(tipOf(t`设置`))}
           onClick={() => {
             gameMenu.value = 'settings';
           }}
         >
-          ⚙
+          {t`设置`}
         </button>
       </div>
       <div class="lsys">

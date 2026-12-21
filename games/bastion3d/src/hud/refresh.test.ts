@@ -234,7 +234,7 @@ test('in-game choice setting defaults on and sends a logged command', async () =
   SESSION.started = true;
   gameMenu.value = 'settings';
   await settle();
-  document.querySelector<HTMLButtonElement>('#game-menu [data-tab="ui"]')?.click();
+  document.querySelector<HTMLButtonElement>('#game-menu [data-tab="game"]')?.click();
   await settle();
   const toggle = document.querySelector<HTMLInputElement>('[data-act="pilotChoose"]');
   expect(toggle?.checked).toBe(true);

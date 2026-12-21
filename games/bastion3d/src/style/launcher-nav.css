@@ -144,15 +144,11 @@
   flex-wrap: wrap;
   gap: 8px;
   & .bev {
+    flex: 1 1 auto;
     padding: 9px 11px;
     font-size: 13.5px;
     text-align: center;
     white-space: nowrap;
-  }
-  & .gear {
-    padding: 6px 12px;
-    font-size: 17px;
-    line-height: 1;
   }
   & .replay-load {
     position: relative;

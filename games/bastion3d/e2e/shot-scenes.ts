@@ -15,6 +15,7 @@ import { ev } from './view.ts';
 /** Every shot: file name -> what it shows (printed in the report). */
 export const SCENE_SHOTS = {
   menu: '主菜单',
+  settings: '设置（画面页）',
   'sandbox-clock': '世界规则：沙盒昼夜',
   loading: '加载画面',
   console: '对局操作面板（选中一队人）',
@@ -193,11 +194,13 @@ const view = (gfx: 'low' | 'mid' | 'high'): Scene => ({
 
 export const SCENES: readonly Scene[] = [
   {
-    shots: ['menu'],
+    shots: ['menu', 'settings'],
     async run(page, take) {
       await launcher(page, 'ultra');
       await page.locator('.battle-gallery[data-ready]').waitFor();
       await take('menu');
+      await page.click('#b-launcher-settings');
+      await take('settings');
     },
   },
   {

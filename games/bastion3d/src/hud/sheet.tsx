@@ -8,12 +8,12 @@ import { SaveSlotList } from './save-slots.tsx';
 import { SettingsPane } from './settings.tsx';
 import { activeSlotSandbox, gameMenu, menuOpen, starting } from './state.ts';
 
-/** Title row of a sheet: the title and a one-line list of what is in it. */
-function SheetHead({ title, sub }: { title: string; sub: string }): JSX.Element {
+/** Title row of a sheet: the title, and a short line for what the page does not show itself. */
+function SheetHead({ title, sub }: { title: string; sub?: string }): JSX.Element {
   return (
     <div class="sheet-head">
       <h2>{title}</h2>
-      <span class="sheet-sub">{sub}</span>
+      {sub && <span class="sheet-sub">{sub}</span>}
     </div>
   );
 }
@@ -75,7 +75,7 @@ export function ConfirmSheet({
 export function SettingsSheet({ hint, onBack }: { hint: string; onBack: () => void }): JSX.Element {
   return (
     <>
-      <SheetHead title={t`设置`} sub={t`画面 · 界面 · 声音 · 按键 · 操作与机制`} />
+      <SheetHead title={t`设置`} />
       <div class="prefs">
         <SettingsPane />
       </div>

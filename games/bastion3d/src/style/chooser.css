@@ -24,8 +24,8 @@
     color: var(--chosen-ink);
   }
 }
-/* side nav: the bar sits on the left and the chosen item steps right */
-nav .bev[aria-pressed="true"] {
+/* side nav (a nav, or a vertical tab list): the bar sits on the left and the chosen item steps right */
+:is(nav .bev[aria-pressed="true"], [aria-orientation="vertical"] > .bev[aria-selected="true"]) {
   &,
   &:hover,
   &:active {

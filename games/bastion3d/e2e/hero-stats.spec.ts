@@ -31,7 +31,7 @@ test('floating text: white hits, red crits; the 设置 switch hides them and is 
 
   await page.click('#top [data-act="menu"]');
   await page.click('#game-menu [data-act="settings"]');
-  await page.click('#game-menu [data-tab="gfx"]');
+  await page.click('#game-menu [data-tab="ui"]');
   await page.locator('#game-menu [data-pref="dmgText"]').uncheck();
   await page.click('#game-menu [data-act="back"]');
   await page.click('#game-menu [data-act="resume"]');
@@ -46,7 +46,7 @@ test('floating text: white hits, red crits; the 设置 switch hides them and is 
   await matchStarted(page);
   await page.click('#top [data-act="menu"]');
   await page.click('#game-menu [data-act="settings"]');
-  await page.click('#game-menu [data-tab="gfx"]');
+  await page.click('#game-menu [data-tab="ui"]');
   await expect(page.locator('#game-menu [data-pref="dmgText"]')).not.toBeChecked();
   await expect(page.locator('#game-menu [data-pref="critText"]')).toBeChecked();
   expect(errors).toEqual([]);

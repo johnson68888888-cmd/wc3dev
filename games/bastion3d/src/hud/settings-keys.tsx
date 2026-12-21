@@ -1,23 +1,15 @@
-// Settings 按键 tab: rebindable keys grouped into four structured category cards; clashes swap, fixed keys refuse.
+// Settings 按键 tab: the rebindable keys in four groups; clashes swap, fixed keys refuse.
 import { signal } from '@preact/signals';
 import { captureKey } from '@wc3dev/input';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { rebindInputLive } from '../app/engine-bridge.ts';
 import { slotId } from '../app/prefs.ts';
-import { KEY_GROUPS, KEY_SLOTS, type KeyGroup, type KeySlot } from '../data/settings.ts';
+import { KEY_GROUPS, KEY_SLOTS, type KeySlot } from '../data/settings.ts';
 import { t } from '../i18n/t.ts';
 import { bindingLabel, defaultLabel, isKeyDefault, rebindKey, resetKey, resetKeys } from '../input/keymap.ts';
-import { Icon, type IconName } from './icons/icon.tsx';
 import { refresh, tick } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
-
-const GROUP_ICON: Record<KeyGroup, IconName> = {
-  unit: 'atk:normal',
-  hero: 'hero',
-  build: 'build',
-  sys: 'stat:sight',
-};
 
 /** The slot waiting for a key press, and the last result line. */
 const waiting = signal<KeySlot | null>(null);
@@ -107,7 +99,7 @@ function KeyRow({ s }: { s: KeySlot }): JSX.Element {
           )}
           onClick={() => restoreOne(s)}
         >
-          ↺
+          {t`还原`}
         </button>
       )}
     </div>
@@ -121,11 +113,8 @@ export function KeyList(): JSX.Element {
     <div class="keys-wrap">
       <div class="keys">
         {KEY_GROUPS.map((g) => (
-          <section key={g.key} class="set-card key-card" data-group={g.key}>
-            <h4>
-              <Icon name={GROUP_ICON[g.key]} />
-              <span>{g.name}</span>
-            </h4>
+          <section key={g.key} class="set-group" data-group={g.key}>
+            <h3>{g.name}</h3>
             <div class="key-grid">
               {KEY_SLOTS.filter((s) => s.group === g.key).map((s) => (
                 <KeyRow key={slotId(s)} s={s} />
@@ -135,7 +124,7 @@ export function KeyList(): JSX.Element {
         ))}
       </div>
       <p class="note" aria-live="polite">
-        {note.value || t`点击按键后按下新键，Esc 取消；按到已占用的键会自动交换，改动过的键可点 ↺ 单项恢复。`}
+        {note.value || t`点击按键后按下新键，Esc 取消；按到已占用的键会自动交换，改动过的键可点「还原」单项恢复。`}
       </p>
       <button
         type="button"
