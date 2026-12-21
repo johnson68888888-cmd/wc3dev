@@ -3,6 +3,7 @@ import { instancedBufferAttribute, length, uniform, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { uploadFirst } from './instance.ts';
 import { sstep } from './math.ts';
+import { oneBlend } from './one-blend.ts';
 
 /** Rows 0..live-1 are the live particles: a dead one is replaced by the last, so only live ones draw and upload. */
 export interface Points {
@@ -62,7 +63,8 @@ export function makePoints(n: number, color: THREE.Color, blending: THREE.Blendi
   const a2 = new THREE.InstancedBufferAttribute(alpha, 1);
   const p = instancedBufferAttribute<'vec4'>(a1, 'vec4');
   const al = instancedBufferAttribute<'float'>(a2, 'float');
-  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending });
+  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
+  oneBlend(m, blending);
   m.positionNode = p.xyz;
   m.scaleNode = p.w;
   const a = sstep(0.5, 0, length(uv().sub(0.5)));

@@ -4,17 +4,14 @@ import * as THREE from 'three/webgpu';
 import { setInstance, showInstances, uploadFirst } from './instance.ts';
 import { sstep } from './math.ts';
 import { snoise } from './noise.ts';
+import { oneBlend } from './one-blend.ts';
 
 /** Noisy band for a unit disc in XZ; `inner` (0..1) sets where the band starts; `ts`: per-instance progress, 0 at
  *  the start of the ring, 1 when it has faded. */
 function shockMat(look: RingLook, ts: THREE.InstancedBufferAttribute): THREE.MeshBasicNodeMaterial {
   const t = instancedDynamicBufferAttribute<'float'>(ts, 'float');
-  const mat = new THREE.MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: look.blending,
-    fog: false,
-  });
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+  oneBlend(mat, look.blending);
   const p = positionGeometry.xz;
   const r = length(p);
   const n = snoise(vec3(p.mul(5), t.mul(3)))
