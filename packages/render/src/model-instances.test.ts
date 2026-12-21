@@ -68,6 +68,19 @@ describe('ModelInstances', () => {
     expect([0, 1, 2, 3, 4].map((i) => xOf(towers[0], i))).toEqual([0, 1, 2, 3, 4]);
     expect(towers[0]?.boundingSphere?.center.x).toBeCloseTo(2);
   });
+});
+
+describe('ModelInstances shadows', () => {
+  it('keeps the vertex inputs and material of an animated single-part shadow', () => {
+    const shadow = new BoxGeometry();
+    const moving = new Map([['flag', [{ geo, mat: wood, shadow, shadowMaterial: stone }]]]);
+    const mi = new ModelInstances(moving, { shadowLayer: 1 });
+    const [caster] = meshesOf(mi, stone);
+    expect(caster.castShadow).toBe(true);
+    expect(caster.geometry).toBe(shadow);
+    expect(caster.layers.mask).toBe(2);
+    expect(meshesOf(mi, wood)[0].castShadow).toBe(false);
+  });
 
   it('casts each model shadow with one merged proxy on the shadow layer', () => {
     const mi = new ModelInstances(models, { shadowLayer: 1 });

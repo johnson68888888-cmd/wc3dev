@@ -7,6 +7,8 @@ export interface ModelPart {
   readonly mat: THREE.Material;
   /** Optional simplified triangles for the merged shadow caster. */
   readonly shadow?: THREE.BufferGeometry;
+  /** Single-part caster with its own vertex inputs and deformation, kept out of the position-only merge. */
+  readonly shadowMaterial?: THREE.Material;
 }
 /** A part as drawn: visible parts on the default layer, the shadow proxy on `layer`. */
 export interface DrawPart extends ModelPart {
@@ -45,6 +47,11 @@ export function drawParts(parts: readonly ModelPart[], layer: number | undefined
   if (layer === undefined) return [...parts];
   const out: DrawPart[] = parts.map((p) => ({ ...p, castShadow: false }));
   if (!castShadow || parts.length === 0) return out;
+  const part = parts[0];
+  if (parts.length === 1 && part.shadowMaterial) {
+    out.push({ geo: part.shadow ?? part.geo, mat: part.shadowMaterial, castShadow: true, layer });
+    return out;
+  }
   // position only: the depth pass of opaque, undeformed materials reads nothing else
   const casters = parts.map((p) => ({ geo: p.shadow ?? p.geo, mat: p.mat }));
   out.push({ geo: mergeParts(casters, ['position']), mat: proxyMat(parts[0].mat.side), castShadow: true, layer });

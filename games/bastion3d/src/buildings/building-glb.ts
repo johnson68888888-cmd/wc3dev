@@ -20,6 +20,7 @@ import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
 import { fitPort } from './dock-fit.ts';
 import { assembleCity, cityPart, upgradeSection } from './fortify.ts';
+import { bindRecruitment, recruitmentPosition } from './recruitment-motion.ts';
 import { splitEngine } from './siege-parts.ts';
 import { seatSaw, separateWork } from './work-parts.ts';
 
@@ -136,6 +137,12 @@ function registerModel(
   if (model === 'saw') seatSaw(raw);
   const full = component(model, raw, lod);
   const { geo } = full;
+  if (model === 'mercenaryCamp' || model === 'lordAltar') {
+    bindRecruitment(model, geo, full.shadow);
+    mat.positionNode = recruitmentPosition;
+    models.set(model, [{ ...full, mat, shadowMaterial: mat }]);
+    return;
+  }
   let fixed = full;
   if (model === 'mine' || model === 'barracks') fixed = separateWork(model, geo, lod, mat, models);
   if (key === 'catapult') splitEngine(models, model, geo, lod, mat);

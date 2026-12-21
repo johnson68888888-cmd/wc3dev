@@ -210,21 +210,3 @@ export function floatingIce(tier: THREE.Node<'float'>): THREE.Node<'vec3'> {
   const r = vec3(p.x.mul(cos(a)).add(p.z.mul(sin(a))), p.y.sub(4), p.z.mul(cos(a)).sub(p.x.mul(sin(a))));
   return crown.select(r.mul(tier.mul(0.15).add(1)).add(vec3(0, 4.05, 0)), p);
 }
-
-// The city and chain tops lift together. The feet of the chains stay anchored to the stone pylons.
-export function shrineMotion(): RGB {
-  const hanging = smoothstep(1.2, 1.77, p.y).mul(smoothstep(1.85, 2.28, length(p.xz.sub(vec2(0, -0.8)))).oneMinus());
-  return positionLocal.add(vec3(0, sin(t.mul(1.42)).mul(0.048).mul(hanging), 0));
-}
-export function campStandard(): RGB {
-  const tip = smoothstep(3.04, 3.22, p.y).mul(smoothstep(0.12, 0.74, abs(p.x)));
-  return positionLocal.add(
-    vec3(
-      0,
-      0,
-      sin(t.mul(3.1).add(p.x.mul(7)))
-        .mul(0.08)
-        .mul(tip),
-    ),
-  );
-}

@@ -38,13 +38,17 @@ import { G } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
 import { campLord } from '../zombies/lord-camps.ts';
 import { BLD, type Building } from './buildings.ts';
+import { templeLift } from './recruitment-motion.ts';
 import { type Berth, millRunning } from './work-state.ts';
 
 const workTime = uniform(0);
+// Modes 6 and 7 travel with the hanging temple (rising motes and tip light respectively).
+const LIFT = 6;
 // Type zero follows the orbit, one is a stationary glow, two to four are spray, smoke and bubbles.
 function particles(path: THREE.Node<'vec4'>, seed: THREE.Node<'float'>) {
   const t = path.w.lessThan(0).select(workTime, GU.uTime);
-  const mode = abs(path.w);
+  const moving = step(LIFT, path.w);
+  const mode = abs(path.w).sub(moving.mul(LIFT));
   const halo = step(0.5, abs(mode.sub(1))).oneMinus();
   const spray = step(0.5, abs(mode.sub(2))).oneMinus();
   const smoke = step(0.5, abs(mode.sub(3))).oneMinus();
@@ -62,7 +66,8 @@ function particles(path: THREE.Node<'vec4'>, seed: THREE.Node<'float'>) {
       .mul(spray.add(bubble.mul(0.84)).oneMinus()),
   );
   const arc = age.mul(age.oneMinus()).mul(4);
-  const height = path.y.mul(mix(age, arc, spray));
+  const rise = path.y.mul(mix(age, arc, spray));
+  const height = rise.add(templeLift.mul(moving).mul(mix(age, float(1), halo)));
   const drift = GU.uWindDir.mul(GU.uWindAmp.add(0.52)).mul(age.pow(2)).mul(smoke);
   const radius = path.x.mul(mix(float(1), age, spray.add(smoke)));
   const horizontal = vec2(cos(angle), sin(angle)).mul(radius).add(drift);
@@ -71,7 +76,7 @@ function particles(path: THREE.Node<'vec4'>, seed: THREE.Node<'float'>) {
   const fade = mix(sin(age.mul(Math.PI)), age.oneMinus().mul(0.85).add(0.08), smoke);
   const envelope = mix(fade, pulse, halo);
   const size = mix(envelope, age.mul(0.84).add(0.16), smoke);
-  return { offset, halo, smoke, bubble, size, envelope };
+  return { offset, halo, smoke, bubble, size, envelope, mode };
 }
 
 function lightMaterial(right: ReturnType<typeof basis>, up: ReturnType<typeof basis>) {
@@ -86,10 +91,10 @@ function lightMaterial(right: ReturnType<typeof basis>, up: ReturnType<typeof ba
   const anchor = attribute<'vec4'>('anchor', 'vec4');
   const tint = attribute<'vec4'>('tint', 'vec4');
   const path = attribute<'vec4'>('orbit', 'vec4');
-  const { offset, halo, smoke, bubble, size, envelope } = particles(path, tint.w);
+  const { offset, halo, smoke, bubble, size, envelope, mode } = particles(path, tint.w);
   const p = positionGeometry;
   const quad = right.mul(p.x).add(up.mul(p.y)).mul(anchor.w).mul(size);
-  const wake = step(4.5, path.w);
+  const wake = step(4.5, mode);
   const age = fract(GU.uWaterT.mul(0.52).add(tint.w));
   const a = p.x.mul(age.mul(0.93).add(2.59));
   const c = p.y.negate().mul(age.mul(1.12).add(1.12));
@@ -145,7 +150,7 @@ function batch() {
 }
 const lights = BUILDING_ASSETS ? batch() : null;
 
-const paths = { spray: 2, smoke: 3, bubble: 4 } as const;
+const paths = { spray: 2, smoke: 3, bubble: 4, tether: LIFT } as const;
 
 // Negative path types use simulation time so work particles pause with their source.
 function pathMode(f: StudyEmitter) {
@@ -156,6 +161,7 @@ function emit(b: ReturnType<typeof batch>, start: number, x: number, y: number, 
   let n = start;
   const rgb = f[3];
   const mode = pathMode(f);
+  const halo = mode === LIFT && f[7] === 0 ? LIFT + 1 : 1;
   const diameter = f[8] === 'smoke' ? 0.65 : f[8] === 'spray' ? 0.027 : S.diameter;
   for (let i = 0; i <= f[7]; i++, n++) {
     const phase = (i * 0.618034) % 1;
@@ -166,7 +172,7 @@ function emit(b: ReturnType<typeof batch>, start: number, x: number, y: number, 
       i === 0 ? 0 : f[5] * Math.sqrt((i * 0.754878) % 1),
       i === 0 ? 0 : f[6],
       i * 2.113,
-      i === 0 ? 1 : mode,
+      i === 0 ? halo : mode,
     );
   }
   return n;

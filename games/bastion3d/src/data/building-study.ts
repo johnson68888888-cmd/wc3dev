@@ -124,7 +124,7 @@ export type StudyEmitter = readonly [
   radius: number,
   rise: number,
   count: number,
-  kind?: 'spray' | 'smoke' | 'bubble',
+  kind?: 'spray' | 'smoke' | 'bubble' | 'tether',
 ];
 const { well, altar, pool, pit } = BASINS;
 const flue: StudyEmitter = [0.54, 2.68, -0.45, G.smoke, 0, 0.16, 1.75, 23, 'smoke'];
@@ -135,9 +135,9 @@ export const MILL_VENTS: readonly (readonly StudyEmitter[])[] = [
 const wick = (x: number, y: number, z: number): StudyEmitter => [x, y, z, G.glass, 0.245, 0, 0, 0];
 export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>> = {
   lordAltar: [
-    [0.04, 1.13, -0.8, [0.16, 1.55, 2.2], 1.25, 0.38, 0.62, 12],
-    [0.04, 1.77, -0.8, [0.34, 1.42, 2.1], 0.7, 0, 0, 0],
-    [0.04, 1.12, -0.8, [0.3, 1.55, 2.8], 0.44, 0.018, 0.76, 36],
+    [0.04, 1.13, -0.8, [0.16, 1.55, 2.2], 1.25, 0.38, 0.62, 12, 'tether'],
+    [0.04, 1.77, -0.8, [0.34, 1.42, 2.1], 0.7, 0, 0, 0, 'tether'],
+    [0.04, 1.12, -0.8, [0.3, 1.55, 2.8], 0.44, 0.018, 0.76, 36, 'tether'],
   ],
   altar: [
     [0, 2.62, -0.11, STUDY_FINISH.sun, 0.82, 0.19, 0.34, 8],
