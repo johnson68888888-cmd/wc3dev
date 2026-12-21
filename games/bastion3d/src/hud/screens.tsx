@@ -99,7 +99,7 @@ function saveTipLines(meta: SaveMeta): string[] {
 function Summary(): JSX.Element {
   const m = mapChoice.value;
   const r = rulesChoice.value;
-  const best = bestRev.value >= 0 ? bestLabel(m, difficulty.value) : null;
+  const best = !r.dayCycle && bestRev.value >= 0 ? bestLabel(m, difficulty.value) : null;
   const map = `${MAP_CHOICES.size.options[m.size]}图·${MAP_CHOICES.relief.options[m.relief]}`;
   const setup = `${map} · ${difficultyName(difficulty.value)}`;
   return (
@@ -179,7 +179,7 @@ function Sidebar(): JSX.Element {
           {...(latest ? tipHandlers(tipOf('继续存档', undefined, () => saveTipLines(latest))) : {})}
           onClick={continueGame}
         >
-          {latest ? `继续存档 · 第 ${latest.wave} 波` : '继续存档'}
+          {latest ? `${rulesChoice.value.dayCycle ? '继续沙盒' : '继续存档'} · 第 ${latest.wave} 波` : '继续存档'}
         </button>
         <button
           type="button"
@@ -287,7 +287,7 @@ export function Menu(): JSX.Element {
             <div class="lfoot-spacer" />
             {stageText && <span class="boot-pill">{stageText}</span>}
             <button type="button" class="go" id="b-start" disabled={starting.value} onClick={start}>
-              {startLabel('开始战役')}
+              {startLabel(rulesChoice.value.dayCycle ? '开始沙盒' : '开始战役')}
             </button>
           </footer>
         </div>

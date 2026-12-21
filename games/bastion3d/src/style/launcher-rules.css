@@ -106,6 +106,15 @@
     }
   }
 }
+.cycle-input {
+  width: 6em;
+  padding: 4px 6px;
+  color: var(--gold);
+  background: transparent;
+  border: 1px solid var(--trim);
+  border-radius: 4px;
+  font: inherit;
+}
 .rseg {
   flex: 1;
   display: flex;

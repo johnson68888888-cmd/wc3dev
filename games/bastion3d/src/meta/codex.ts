@@ -48,6 +48,7 @@ export function codexId(g: Gear): string {
 /** Notes every carried item's entry; a page completed for the first time pays CODEX.reward shards. Returns the pages
  *  completed now. */
 export function codexSeen(): string[] {
+  if (G.rules.dayCycle) return [];
   const rec = legacy.value;
   const seen = new Set(rec.codex);
   for (const it of G.hero.items) if (typeof it === 'object' && it && codexId(it)) seen.add(codexId(it));

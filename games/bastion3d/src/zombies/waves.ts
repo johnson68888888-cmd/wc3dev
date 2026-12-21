@@ -8,6 +8,7 @@ import { inHell } from '../boss/hell.ts';
 import { BLOAT } from '../data/bloat.ts';
 import { HELL, WAVE_DEF as W } from '../data/game.ts';
 import { RAM } from '../data/ram.ts';
+import { cycleSeconds } from '../data/rules.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { waveTheme } from '../data/wave-themes.ts';
 import { fieldRank, ZRANK, ZTYPE } from '../data/zombies.ts';
@@ -37,7 +38,7 @@ export { dormantGroups, freeCellsInRing, spawnDormant } from './dormant.ts';
 export function waveClock(): void {
   if (G.wave >= G.rules.waves) return;
   const left = G.nextWave - G.time;
-  if (left <= W.warnBefore && !G.warned) {
+  if (left <= W.warnBefore && !G.warned && (!G.rules.dayCycle || !G.night || left <= 0)) {
     G.warned = true;
     WAVE_HOOK.prepare(G.wave + 1);
     EV.emit(E.waveWarn, 0, 0, 0, G.wave + 1);
@@ -46,7 +47,9 @@ export function waveClock(): void {
   G.wave++;
   G.warned = false;
   startWave(G.wave);
-  G.nextWave = G.time + G.rules.waveGap * (ruleOn('rush') ? TRIAL_RULES.rush.mul : 1);
+  G.nextWave =
+    G.time +
+    (G.rules.dayCycle ? cycleSeconds(G.rules.dayCycle) : G.rules.waveGap * (ruleOn('rush') ? TRIAL_RULES.rush.mul : 1));
 }
 
 /** Runners' share of wave k: from their wave on, plus themed wave accent and runner trial. */

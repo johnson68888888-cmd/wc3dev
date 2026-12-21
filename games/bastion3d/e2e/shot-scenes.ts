@@ -15,6 +15,7 @@ import { ev } from './view.ts';
 /** Every shot: file name -> what it shows (printed in the report). */
 export const SCENE_SHOTS = {
   menu: '主菜单',
+  'sandbox-clock': '世界规则：沙盒昼夜',
   loading: '加载画面',
   console: '对局操作面板（选中一队人）',
   'panel-soldier': '士兵面板',
@@ -197,6 +198,15 @@ export const SCENES: readonly Scene[] = [
       await launcher(page, 'ultra');
       await page.locator('.battle-gallery[data-ready]').waitFor();
       await take('menu');
+    },
+  },
+  {
+    shots: ['sandbox-clock'],
+    async run(page, take) {
+      await launcher(page, 'ultra');
+      await page.click('#menu [data-tab="rules"]');
+      await page.click('[data-rule="dayCycle"]');
+      await take('sandbox-clock');
     },
   },
   {

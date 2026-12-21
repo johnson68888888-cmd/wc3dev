@@ -3,6 +3,7 @@
 import { inHell } from '../boss/hell.ts';
 import { HELL } from '../data/game.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from '../data/night.ts';
+import { nightSeconds } from '../data/rules.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { ZRANK } from '../data/zombies.ts';
@@ -21,15 +22,14 @@ function fall(wave: number): void {
   mapNight(wave);
 }
 
-/** Per step after the wave clock: dusk `NIGHT.dusk` s before a wave, dawn `NIGHT.len` s after it started (none after
- *  the final wave). A wave called early brings the night at once. */
+/** Runs after the wave clock. Campaign dusk leads the wave; sandbox dusk coincides with its start. */
 export function nightStep(): void {
   const waves = G.rules.waves;
   if (G.wave > G.nightWave) {
     G.nightWave = G.wave;
-    G.dawnAt = G.wave >= waves ? 0 : G.time + NIGHT.len * G.rules.nightLen;
+    G.dawnAt = G.wave >= waves && !G.rules.dayCycle ? 0 : G.time + nightSeconds(G.rules);
     fall(G.wave);
-  } else if (!G.night && G.wave < waves && G.nextWave - G.time <= NIGHT.dusk) fall(G.wave + 1);
+  } else if (!G.rules.dayCycle && !G.night && G.wave < waves && G.nextWave - G.time <= NIGHT.dusk) fall(G.wave + 1);
   else if (G.night && G.dawnAt > 0 && G.time >= G.dawnAt) {
     G.night = false;
     G.dawnAt = 0;

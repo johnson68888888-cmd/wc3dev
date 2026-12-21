@@ -13,6 +13,7 @@ import {
   type RuleOption,
   type RulePreset,
 } from '../data/rules.ts';
+import { CycleDuration, DayCycleSwitch } from './day-cycle-rules.tsx';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { difficulty, mapChoice, pressed, rulesChoice, setMapChoice, setRulesChoice } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
@@ -31,6 +32,7 @@ function presetDesc(p: RulePreset): string {
 }
 function activePresetKey(): string {
   const r = rulesChoice.value;
+  if (r.dayCycle) return '';
   const trees = mapChoice.value.trees;
   for (const p of RULE_PRESETS) {
     const matchRules = (Object.keys(DEFAULT_RULES) as RuleKey[]).every(
@@ -80,6 +82,16 @@ export function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: str
         ))}
       </fieldset>
     </div>
+  );
+}
+
+function CampaignTiming(): JSX.Element {
+  return (
+    <>
+      <RuleRow k="firstWave" label="开局备战" tip="第一波尸潮到来前的准备时间" />
+      <RuleRow k="waveGap" label="波次间隔" tip="两波尸潮开始时间的间隔" />
+      <RuleRow k="nightLen" label="黑夜时长" tip="来袭后到天亮的时间倍率，夜间僵尸更强、视野缩小" />
+    </>
   );
 }
 
@@ -165,6 +177,10 @@ function terrSummary(r: GameRules): string {
 
 export function RulesPane(): JSX.Element {
   const r = rulesChoice.value;
+  const cycle = r.dayCycle;
+  const timeSummary = cycle
+    ? `昼 ${cycle.day}秒 · 夜 ${cycle.night}秒`
+    : `首波 ${Math.round(r.firstWave / 60)}分 · ${r.waves} 波`;
   const count = customRuleCount(r, mapChoice.value.trees, difficulty.value);
   return (
     <div class="rules-pane">
@@ -195,11 +211,17 @@ export function RulesPane(): JSX.Element {
       </div>
 
       <div class="rules-grid">
-        <Card icon="stat:rate" title="时长与波次" summary={`首波 ${Math.round(r.firstWave / 60)}分 · ${r.waves} 波`}>
+        <Card icon="stat:rate" title="时长与波次" summary={timeSummary}>
           <RuleRow k="waves" label="总波次数" tip="设置本局总尸潮波数，最后一波触发全图总攻与尸王降临" />
-          <RuleRow k="firstWave" label="开局备战" tip="第一波尸潮到来前的和平发育时长" />
-          <RuleRow k="waveGap" label="波次间隔" tip="每两波尸潮之间的休整与建设时间" />
-          <RuleRow k="nightLen" label="黑夜时长" tip="夜晚持续时长倍率（夜间僵尸更强、视野缩小）" />
+          <DayCycleSwitch enabled={!!cycle} />
+          {cycle ? (
+            <>
+              <CycleDuration part="day" cycle={cycle} />
+              <CycleDuration part="night" cycle={cycle} />
+            </>
+          ) : (
+            <CampaignTiming />
+          )}
         </Card>
 
         <Card icon="wood" title="资源与森林" summary={`${r.startGold}金 / ${r.startWood}木 · ${r.incomeMul}×产出`}>

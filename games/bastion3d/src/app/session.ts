@@ -6,7 +6,7 @@ import { BLD } from '../buildings/buildings.ts';
 import { cancelPlace, startPlace } from '../buildings/place.ts';
 import { remainsReset } from '../buildings/remains-view.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
-import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
+import { DEFAULT_RULES, firstWaveSeconds, type GameRules } from '../data/rules.ts';
 import { MAX_FRAME_STEPS } from '../data/settings.ts';
 import { CAMERA, REPLAY } from '../data/view.ts';
 import { fireViewReset } from '../fire/tree-fire-view.ts';
@@ -16,6 +16,7 @@ import { setSpeed } from '../hud/actions.ts';
 import { hotkey } from '../hud/hotkeys.ts';
 import { saveFaultText } from '../hud/save-fault.ts';
 import {
+  activeSlotSandbox,
   buildMenu,
   buildTab,
   deputyOpen,
@@ -23,6 +24,7 @@ import {
   endScore,
   menuOpen,
   msg,
+  playingSandbox,
   refresh,
   replayBar,
   SESSION,
@@ -38,7 +40,7 @@ import { canvas } from '../render/render.ts';
 import { createReplayPlayer, parseReplay, type ReplayPlayer, replayFile } from '../save/replay-play.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { newestSlot, slotKey, writeSlot } from '../save/save-meta.ts';
-import { metas, readMetas, refreshSlots, saves } from '../save/save-store.ts';
+import { bankSlot, metas, readMetas, refreshSlots, saves } from '../save/save-store.ts';
 import { command, lockCommands } from '../sim/commands.ts';
 import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
@@ -86,9 +88,11 @@ function enter(): void {
   SESSION.started = true;
   CAM.orbit = false;
   technology.value = false;
+  playingSandbox.value = !!G.rules.dayCycle;
   menuOpen.value = false;
   endResult.value = null;
   endScore.value = null;
+  runEnd.value = null;
   setSpeed(PREFS.speed);
   minimapDirty();
   refresh();
@@ -102,10 +106,9 @@ export function startGame(
 ): Promise<void> | undefined {
   endReplay();
   newGame(diff, (Math.random() * 2 ** 31) | 0, map, rules);
-  runEnd.value = null;
   // Record the new-match default at step zero. Saves and replays supply their own deputy state.
   command({ t: 'deputy', on: true, level: 3 });
-  const start = legacyCmd();
+  const start = G.rules.dayCycle ? null : legacyCmd();
   if (start) command(start);
   if (PREFS.pickupSalvage !== G.loot.auto) command({ t: 'lootAuto', q: PREFS.pickupSalvage });
   return afterEnter(() => {
@@ -116,21 +119,22 @@ export function startGame(
       msg('自由浏览地形（含高地悬崖），左键在任意平地建造指挥中心开局', 'good');
       return;
     }
-    const mins = +(G.rules.firstWave / 60).toFixed(1);
+    const mins = +(firstWaveSeconds(G.rules) / 60).toFixed(1);
     msg(`建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
   });
 }
 /** Writes slot `n` (0: quick save). `quiet`: no message when it worked (autosave); a failure always says why. */
 export async function saveSlot(n: number, quiet = false): Promise<void> {
-  if (!SESSION.started || G.over) return;
-  const fault = await writeSlot(saves, metas, n, saveGame(), Date.now());
-  await refreshSlots();
+  if (!SESSION.started || SESSION.replay || G.over) return;
+  const sandbox = !!G.rules.dayCycle;
+  const fault = await writeSlot(saves, metas, bankSlot(n, sandbox), saveGame(), Date.now());
+  await refreshSlots(sandbox);
   if (fault) msg(quiet ? `自动${saveFaultText(fault, false)}` : saveFaultText(fault, false), 'bad');
   else if (!quiet) msg(n ? `已存入存档位 ${n}` : `已存档（${hotkey('quickLoad')} 读档）`, 'good');
 }
 export const quickSave = (quiet = false): Promise<void> => saveSlot(0, quiet);
-export async function loadSlot(n: number): Promise<void> {
-  const r = await saves.read(slotKey(n));
+export async function loadSlot(n: number, sandbox = activeSlotSandbox.value): Promise<void> {
+  const r = await saves.read(slotKey(bankSlot(n, sandbox)));
   if (!('save' in r)) return msg(saveFaultText(r, true), r.problem === 'none' ? '' : 'bad');
   loadGame(r.save, { owned: true });
   await afterEnter(() => {
@@ -144,8 +148,9 @@ export async function loadSlot(n: number): Promise<void> {
 export const quickLoad = (): Promise<void> => loadSlot(0);
 /** The lobby's continue button: the newest slot. */
 async function loadNewest(): Promise<void> {
-  const n = newestSlot(await readMetas());
-  if (n >= 0) await loadSlot(n);
+  const sandbox = activeSlotSandbox.value;
+  const n = newestSlot(await readMetas(sandbox));
+  if (n >= 0) await loadSlot(n, sandbox);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'hidden') return focusBack();
