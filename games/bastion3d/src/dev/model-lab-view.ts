@@ -4,6 +4,7 @@ import { createInput, interceptKeys } from '@wc3dev/input';
 import { CALDERA, FLAME_AURA, isSpell, SPELLS } from '../data/caldera.ts';
 import { CANYON_VIEW } from '../data/canyon-lab.ts';
 import { EXHIBITS } from '../data/model-lab.ts';
+import { THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
 import { SESSION } from '../hud/state.ts';
 import { CAM } from '../render/camera.ts';
 import { nightSnap } from '../weather/night-view.ts';
@@ -64,7 +65,7 @@ function setPose(canyon: CanyonStage) {
   const spar = 'actor' in a && canyon.motion === 'Spar';
   const [r, , yaw, pitch] = framing(canyon.motion);
   Object.assign(orbit, { r, yaw, pitch });
-  if (a === CANYON_VIEW) orbit.r = Math.max(r, 12 + (96 * innerHeight) / innerWidth);
+  if (a === CANYON_VIEW || a === THORNWOOD_VIEW) orbit.r = Math.max(r, 12 + (96 * innerHeight) / innerWidth);
   if (spar) {
     orbit.yaw = (orbit.yaw < 0 ? -1 : 1) * 1.24;
     orbit.r = Math.max(orbit.r * 1.14, a.actor.contact[2] * a.scale * 1.32);
@@ -76,28 +77,32 @@ function setPose(canyon: CanyonStage) {
 function catalog(root: HTMLElement, select: () => void) {
   const nav = document.createElement('nav');
   root.append(nav);
-  const boundary = EXHIBITS.indexOf(CANYON_VIEW);
+  const sections = [CANYON_VIEW, THORNWOOD_VIEW].map((a) => EXHIBITS.indexOf(a));
   const pages: number[][] = [];
   for (const [i] of EXHIBITS.entries()) {
-    if (i === boundary) continue;
-    const pageSize = i < boundary ? 20 : 21;
-    if (!pages.length || pages.at(-1)?.length === pageSize || i === boundary + 1) pages.push([]);
+    if (sections.includes(i)) {
+      pages.push([]);
+      continue;
+    }
+    if (!pages.length || (i < sections[0] && pages.at(-1)?.length === 20)) pages.push([]);
     pages[pages.length - 1].push(i);
   }
   let page = 0;
   function choose(i: number) {
     orbit.index = (i + EXHIBITS.length) % EXHIBITS.length;
-    page = pages.findIndex((p) => p.includes(orbit.index === boundary ? boundary + 1 : orbit.index));
+    page = pages.findIndex((p) => p.includes(sections.includes(orbit.index) ? orbit.index + 1 : orbit.index));
     buttons.forEach((b, k) => {
-      b.hidden = k !== boundary && !pages[page].includes(k);
+      b.hidden = !sections.includes(k) && !pages[page].includes(k);
       b.setAttribute('aria-pressed', String(k === orbit.index));
     });
     select();
   }
   button(nav, '上一组', () => choose(pages[(page + pages.length - 1) % pages.length][0]));
   const buttons = EXHIBITS.map((a, i) => button(nav, a.name, () => choose(i)));
-  buttons[boundary].className = 'lab-canyon';
-  nav.insertBefore(buttons[boundary], buttons[0]);
+  for (const i of sections) {
+    buttons[i].className = 'lab-canyon';
+    nav.insertBefore(buttons[i], buttons[0]);
+  }
   button(nav, '下一组', () => choose(pages[(page + 1) % pages.length][0]));
   return choose;
 }
@@ -123,7 +128,7 @@ export const initialExhibit = Math.max(
 );
 export function inCanyon(index: number): boolean {
   const a = EXHIBITS[index];
-  return a === CANYON_VIEW || 'model' in a;
+  return a === CANYON_VIEW || a === THORNWOOD_VIEW || 'model' in a;
 }
 type Reset = (siege?: number, canyon?: boolean) => Promise<void>;
 type Engage = (siege?: number) => void;
@@ -141,6 +146,9 @@ function playback(root: HTMLElement, canyon: CanyonStage, restart: (fight: boole
     play.textContent = s ? '暂停' : '播放';
     half.setAttribute('aria-pressed', String(s === 0.5));
   }
+  const count = document.createElement('span');
+  count.title = '当前展品的三角面，含装配武器和重复构件，不含场景、阴影和特效';
+  tools.append(count);
   const actor = motionBar(tools, canyon, speed);
   const play = button(tools, '播放', () => speed(rate() ? 0 : 1));
   const half = button(tools, '半速', () => speed(rate() === 0.5 ? 1 : 0.5));
@@ -155,6 +163,8 @@ function playback(root: HTMLElement, canyon: CanyonStage, restart: (fight: boole
     const a = EXHIBITS[orbit.index];
     tip.hidden = 'actor' in a;
     actor.show('actor' in a);
+    count.hidden = !canyon.group.visible;
+    count.textContent = `${canyon.triangles.toLocaleString('zh-CN')} 面`;
     fight.hidden = canyon.group.visible;
     capture.hidden = !('landmark' in a);
     speed(rate());
@@ -199,8 +209,13 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
     slider.hidden = !on;
     buttons.forEach((b, i) => {
       const a = EXHIBITS[orbit.index];
+      const key = choices[i][0];
+      const blocked = 'actor' in a && a.actor.pacific && (key === 'Attack' || key === 'Spar');
+      if (key === 'Attack') b.textContent = 'actor' in a && a.actor.shot === 'grace' ? '施法' : '攻击';
       b.hidden =
-        !on || ((isSpell(choices[i][0]) || choices[i][0] === 'Aura') && !('model' in a && a.model === CALDERA));
+        !on ||
+        !!blocked ||
+        ((isSpell(choices[i][0]) || choices[i][0] === 'Aura') && !('model' in a && a.model === CALDERA));
       b.setAttribute('aria-pressed', String(choices[i][0] === canyon.motion));
     });
   }

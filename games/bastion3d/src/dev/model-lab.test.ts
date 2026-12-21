@@ -5,6 +5,7 @@ import { BLD } from '../buildings/buildings.ts';
 import { CANYON_MODELS, CANYON_VIEW, STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { garrisonPerch } from '../data/garrison-slots.ts';
 import { EXHIBITS } from '../data/model-lab.ts';
+import { THORNWOOD_MODELS, THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { G } from '../sim/game-state.ts';
 import { placeExhibits } from './model-lab-fixture.ts';
@@ -27,7 +28,7 @@ test('the lab can address each model by name and has a usable orbit frame', () =
 });
 
 test('Iron Canyon is a separate page with a unique rig or model per stand', () => {
-  expect(EXHIBITS.slice(EXHIBITS.indexOf(CANYON_VIEW) + 1)).toEqual(CANYON_MODELS);
+  expect(EXHIBITS.slice(EXHIBITS.indexOf(CANYON_VIEW) + 1, EXHIBITS.indexOf(THORNWOOD_VIEW))).toEqual(CANYON_MODELS);
   expect(new Set(CANYON_MODELS.map((x) => x.model)).size).toBe(21);
   const glyphs: Record<string, number[][][]> = JSON.parse(outlines);
   const names = CANYON_MODELS.filter((x) => 'landmark' in x).map((x) => x.name);
@@ -63,5 +64,22 @@ test('city comparison reuses the snapped starting HQ and has distinct posts for 
     expect(slots.slice(0, guards.length)).toEqual(guards);
     guards = slots;
     expect(new Set(slots.map((p) => [p.x, p.y, p.z].join('/'))).size).toBe(2 + 2 * b.lv);
+  }
+});
+
+test('Thornwood exhibits every item, including three separate weapon previews and a peaceful pack yak', () => {
+  expect(EXHIBITS.slice(EXHIBITS.indexOf(THORNWOOD_VIEW) + 1)).toEqual(THORNWOOD_MODELS);
+  expect(new Set(THORNWOOD_MODELS.map((x) => x.model)).size).toBe(20);
+  const glyphs: Record<string, number[][][]> = JSON.parse(outlines);
+  const sites = THORNWOOD_MODELS.filter((x) => 'landmark' in x);
+  expect(sites).toHaveLength(3);
+  for (const site of sites) for (const c of site.name) expect(glyphs[c]?.length, c).toBeGreaterThan(0);
+  expect(THORNWOOD_MODELS.filter((x) => 'scenery' in x && x.equipment)).toHaveLength(3);
+  const actors = THORNWOOD_MODELS.filter((x) => 'actor' in x);
+  expect(actors).toHaveLength(9);
+  for (const a of actors) {
+    expect(a.actor.stride).toBeGreaterThan(0);
+    expect(!!a.actor.pacific).toBe(a.model === 'caravan-yak');
+    if (!a.actor.pacific) expect(a.actor.contact[2] * a.scale).toBeGreaterThan(a.actor.shot ? 6 : 1);
   }
 });

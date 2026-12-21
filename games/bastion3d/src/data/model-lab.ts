@@ -2,6 +2,7 @@
 import type { BuildingKey } from './buildings.ts';
 import { CANYON_MODELS, CANYON_VIEW, type CanyonModel } from './canyon-lab.ts';
 import { MAP_SITE, RIM, type SiteKind } from './map-layer.ts';
+import { THORNWOOD_MODELS, THORNWOOD_VIEW } from './thornwood-lab.ts';
 import type { UnitKey } from './units.ts';
 import type { ZRANK, ZTYPE } from './zombies.ts';
 export type Exhibit = {
@@ -15,7 +16,7 @@ export type Exhibit = {
   | { site: SiteKind; appearance?: 'campfire' | 'wreck' }
   | { enemy: Exclude<keyof typeof ZTYPE, 'boss'>; rank?: Exclude<keyof typeof ZRANK, 'father' | 'none'> }
   | CanyonModel
-  | { overview: 'canyon' | 'all' | 'city' | 'duel' | 'detail' }
+  | { overview: 'canyon' | 'thornwood' | 'all' | 'city' | 'duel' | 'detail' }
 );
 export const LAB_ROWS = [
   { name: '草木', x: -11, z: -13, items: ['sedge', 'meadow', 'fern', 'briar'], spacing: 1.26, size: 1.15 },
@@ -92,4 +93,6 @@ export const EXHIBITS: readonly Exhibit[] = [
   { name: '林间草地', overview: 'detail', x: 0, z: 20, frame: [31, 1.7, -2.54, 0.56] },
   CANYON_VIEW,
   ...CANYON_MODELS,
+  THORNWOOD_VIEW,
+  ...THORNWOOD_MODELS,
 ];

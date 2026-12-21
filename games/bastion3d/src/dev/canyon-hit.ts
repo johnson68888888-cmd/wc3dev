@@ -6,7 +6,7 @@ import { prop } from '../render/prop.ts';
 type Fighter = Extract<CanyonModel, { actor: object }>['actor'];
 type Vec = T.Vector3;
 
-function plumeMap() {
+export function plumeMap(): T.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const c = canvas.getContext('2d');
@@ -113,14 +113,18 @@ export class Practice {
     root.add(this.group);
     this.fighter = actor;
     this.last = -1;
-    this.weapon = root.getObjectByName('Weapon');
+    const socket = actor.shot === 'grace' ? 'PalmLight' : actor.shot === 'bolt' ? 'Muzzle' : 'Weapon';
+    this.weapon = root.getObjectByName(socket);
     this.aim.fromArray(actor.contact);
-    const height = this.aim.y / 0.73;
+    const height = Math.max(0.38, this.aim.y / 0.73);
     this.target.visible = spar;
     this.target.scale.setScalar(height);
     this.target.position.set(this.aim.x, 0, this.aim.z + height * 0.099);
     this.flare.rotation.x = actor.shot === 'mortar' ? 0.67 : Math.PI / 2;
-    this.flight = actor.shot === 'mortar' ? 0.65 : actor.shot ? 0.14 : 0;
+    this.flight =
+      actor.shot === 'mortar' ? 0.65 : actor.shot === 'grace' || actor.shot === 'bolt' ? 0.29 : actor.shot ? 0.14 : 0;
+    this.tracer.scale.setScalar(actor.shot === 'grace' ? 2.7 : 1);
+    if (actor.shot !== 'grace') this.tracer.scale.z = 7;
     this.stone.visible = this.tracer.visible = this.flare.visible = false;
   }
 
@@ -133,7 +137,7 @@ export class Practice {
       if (hit) this.point.set(hit[1], 0.016, hit[2]);
       show(hit ? (phase - hit[0]) * duration : -1, this.point, fighter.dust.length > 2 ? 0.16 : 0.225);
     }
-    if (fighter.shot) this.fire(age, fighter.shot === 'mortar');
+    if (fighter.shot) this.fire(age, fighter.shot);
     else this.smoke(-1, this.muzzle, 0);
     const hit = age - this.flight;
     const t = T.MathUtils.clamp(hit / 0.31, 0, 1);
@@ -142,17 +146,22 @@ export class Practice {
     this.last = age;
   }
 
-  private fire(age: number, mortar: boolean) {
+  private origin(weapon: T.Object3D, shot: NonNullable<Fighter['shot']>) {
+    if (shot === 'mortar') this.muzzle.set(0, 0.318, -0.014);
+    else if (shot === 'rifle') this.muzzle.set(0.002, 0.06, 0.474);
+    else this.muzzle.setScalar(0);
+    this.group.worldToLocal(weapon.localToWorld(this.muzzle));
+  }
+
+  private fire(age: number, shot: NonNullable<Fighter['shot']>) {
+    const mortar = shot === 'mortar';
+    const gun = mortar || shot === 'rifle';
     if (!this.weapon) return;
-    if (age >= 0 && this.last < 0) {
-      if (mortar) this.muzzle.set(0, 0.318, -0.014);
-      else this.muzzle.set(0.002, 0.06, 0.474);
-      this.group.worldToLocal(this.weapon.localToWorld(this.muzzle));
-    }
-    this.flare.visible = age >= 0 && age < 0.09;
+    if (age >= 0 && this.last < 0) this.origin(this.weapon, shot);
+    this.flare.visible = gun && age >= 0 && age < 0.09;
     this.flare.position.copy(this.muzzle);
     this.flare.scale.setScalar((mortar ? 0.35 : 0.23) * Math.max(0, 1 - age / 0.09));
-    this.smoke(age, this.muzzle, mortar ? 0.32 : 0.19);
+    this.smoke(gun ? age : -1, this.muzzle, mortar ? 0.32 : 0.19);
     const t = age / this.flight;
     const ball = mortar ? this.stone : this.tracer;
     ball.visible = t >= 0 && t <= 1;

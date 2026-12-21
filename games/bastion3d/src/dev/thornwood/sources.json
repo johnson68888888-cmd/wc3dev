@@ -1,0 +1,142 @@
+[
+  {
+    "key": "crown-stag",
+    "tripo": "01a29635-4bc6-72d0-8ada-316427d2bdb0",
+    "input": "motion/crown-stag.glb",
+    "source": "a68b7598de23c5765f1e6038efc0c9542e649829684b4535d9662a06153105e6",
+    "packed": "1808a4b8e69dbd456a552ff7bd977323d4df52c154ff1445f563ac415675b1b0"
+  },
+  {
+    "key": "tomb-oak",
+    "tripo": "01a293cf-c97f-78fc-8424-56dd7d31db77",
+    "input": "motion/tomb-oak.glb",
+    "source": "1705b8b2d74c0dbd53b35b39d2257037d29ab69c16c562b06c682f63e3a4a485",
+    "packed": "2c821e44c9fbbe92a51591ee9052e92cb27c779f0db867c3c62b20710b510bcb"
+  },
+  {
+    "key": "tusk-boar",
+    "tripo": "01a293bb-ca43-71e9-8cd7-29bca1a3d81c",
+    "input": "motion/tusk-boar.glb",
+    "source": "a789f90918dcd65dfbd6963a5095021af8867da06b33c9eb2786ba67e864fa00",
+    "packed": "63d98b5db773a26ddf12ab9163e4badcc8ffe41bbd834c8b7474075877c47def"
+  },
+  {
+    "key": "web-spider",
+    "tripo": "01a293be-4ac6-7381-94cc-850f1dcc5e59",
+    "input": "motion/web-spider.glb",
+    "source": "1229936fed89526aa76cefc779479ce194f5002013750c88706977fbd6abc1eb",
+    "packed": "53834529d65d4415a0155125700a80092d3765ad52f3a94300382a8b770659cc"
+  },
+  {
+    "key": "iron-stag-beetle",
+    "tripo": "01a293c2-ef76-76fa-90a6-68ac63ce72f8",
+    "input": "motion/iron-stag-beetle.glb",
+    "source": "d096d7754826821432b98122e14892adc5281920a6456cd4b01681ab3e3b72a1",
+    "packed": "d6ba14aa6364a475e623398f0729e603cd978af57c32ded42879b645e24b5d56"
+  },
+  {
+    "key": "woodland-pikeman",
+    "tripo": "01a293b9-8c9b-71a8-9207-da503da86532",
+    "input": "motion/woodland-pikeman.glb",
+    "source": "b1b93ed5bdcc8b6f1889699e43ccae21b8fc764b2c05b8813fbe30bb4f249bf9",
+    "packed": "0d6c6c3eb4e9f59fb9fbe59bf1e54b85615c9a7df6799f00a642d17679f3626f"
+  },
+  {
+    "key": "net-hunter",
+    "tripo": "01a293c3-7279-7c4d-82aa-291890f19d79",
+    "input": "motion/net-hunter.glb",
+    "source": "f68aeacf93f868d25384692fff98d860b9ba1523007e8d18da41ee1b0c705316",
+    "packed": "b407c7fc27ff94f508ed04f1b2fa88b5da2245b9e7d96b298faa8f2ddf562f6d"
+  },
+  {
+    "key": "ivory-priestess",
+    "tripo": "01a293c9-b4b5-78a5-b720-d27a38b8bb36",
+    "input": "motion/ivory-priestess.glb",
+    "source": "902bf11e9fa7398bbcd078aafffcc2d520bb763134add62e01f2daf2b337fa5e",
+    "packed": "93d2194dee3e94930871fe0a01391a938f6d34ff9c59e8571d100a09c1731027"
+  },
+  {
+    "key": "caravan-yak",
+    "tripo": "01a293be-5b2a-76df-9f82-b047c9393200",
+    "input": "motion/caravan-yak.glb",
+    "source": "9a8577f8142c10bbab3f12f6e9ebe92ed59476c131c03586571a913372cc5713",
+    "packed": "b78535a5c305fa11b57dbdf6300f4da2f954c35a75dc70f67ce5d79446b32f18"
+  },
+  {
+    "key": "resin-works",
+    "tripo": "01a293b7-5986-75e7-8e2b-6459060dd00b",
+    "input": "prepared/resin-works/source.glb",
+    "source": "cedaef6c2d447dfd79e86763f0bf1fdeb129ee3bad8c14b9ee47112f3f822b5c",
+    "packed": "eccf9651ed73855c62286ac0b547a8ff1abc4426ffd782216d16c08cbfec4748"
+  },
+  {
+    "key": "resin-jar",
+    "tripo": "01a293b7-6bb0-7403-9d39-6ea7c8b66365",
+    "input": "prepared/resin-jar/source.glb",
+    "source": "bc666d1ad144fd0e116d83dd79760ff1015af32afbbe7e3e9a7d73f935cbed6f",
+    "packed": "1f21cdf64b5b6602c0d1002e819ed2852af6eff6e7e255b12d2e7aba4b674272"
+  },
+  {
+    "key": "warden-lodge",
+    "tripo": "01a293c7-51f0-7a6a-964e-d3dc70f62bff",
+    "input": "prepared/warden-lodge/source.glb",
+    "source": "722743db7a3306142286dd9e9442d7b7d7655b11ee0475f8a6cdea9f0ddd82ed",
+    "packed": "7c6faf4eb6446d115e4797767d8d9581d2fba2cdb14da987b05fabff7d9258ca"
+  },
+  {
+    "key": "forest-depot",
+    "tripo": "01a293c3-8681-7d87-a1b6-e95bec7d775f",
+    "input": "prepared/forest-depot/source.glb",
+    "source": "c1af5d5583d6f16e8556cba8d778171a1ab6c8756122f249c53ed80d4607e111",
+    "packed": "46946aaef0d1ceebbe302a8f2925b41b4218d0d90e3ce5a389f8424dcb8b24c4"
+  },
+  {
+    "key": "braced-pike",
+    "tripo": "01a293bf-fa36-77ae-af40-c0142365ad86",
+    "input": "prepared/braced-pike/source.glb",
+    "source": "b8f1df28613ea1dec5bb6cccc92e50e45662ae518a9a2bc83da1703467310482",
+    "packed": "91a18dac9084b8131536a7a2450086a36d338e090f205b935f45e70c361f2f61"
+  },
+  {
+    "key": "net-crossbow",
+    "tripo": "01a293c0-d36a-74e6-ada7-7d7af27a6f4b",
+    "input": "prepared/net-crossbow/source.glb",
+    "source": "63ff73a322184ac207883ffb683b6e9d5b6387b499d661bf5c54c445adc6dc60",
+    "packed": "1df208b4e04209884dd6cb6e7796a7ef6884f27e4e0e25c8277c3a077aeba657"
+  },
+  {
+    "key": "amber-staff",
+    "tripo": "01a293c3-065d-7b16-ad7a-875a2f1a34af",
+    "input": "prepared/amber-staff/source.glb",
+    "source": "2de0e7a94fe59cc93803160cd42e215c6bc7bbdcc28676ff2c229b518561c163",
+    "packed": "5173a35fe066a7e6312c0d9c9175a4b305ba11d18228a2a9c3f5223a338ee210"
+  },
+  {
+    "key": "antler-stone",
+    "tripo": "01a293c4-0aa4-7ddb-9c9e-720d4e477bbd",
+    "input": "prepared/antler-stone/source.glb",
+    "source": "8de10819cbe894da2a2621f186310ac79038ed417dcfde69c63ca9367e8b2aae",
+    "packed": "46a419431bbdd6e0bc2e80419365ba9ee08d5b39808654b5c197e4e458283236"
+  },
+  {
+    "key": "spider-brood",
+    "tripo": "01a293c7-631e-75a0-acb6-b21fbc4d1a67",
+    "input": "prepared/spider-brood/source.glb",
+    "source": "c7dccdef220481208490b028c0621c08f88135512b2cb29701ea30cf9df1cc71",
+    "packed": "11f89c4e362a6f1ea5492b71913d2fc874a76d22b8a33fbf848c013decd43921"
+  },
+  {
+    "key": "boar-wallow",
+    "tripo": "01a293c5-a3d3-765d-92c7-325b0eb8a142",
+    "input": "prepared/boar-wallow/source.glb",
+    "source": "0b21e3aa2df617d9bed79922e72d032dd203670707fc085bef16a57e79c47657",
+    "packed": "8c7370c7c436c0ff09ddcce4b5451e64dff4c72e8a03caf4b46eac1b93c6bb02"
+  },
+  {
+    "key": "beetle-husk",
+    "tripo": "01a293c6-1734-7a99-af24-0429c6d2111b",
+    "input": "prepared/beetle-husk/source.glb",
+    "source": "cb6b72e4334f7956a800bfcbf2ab5d53c4c2792656c613f692ebb6362b3d89f9",
+    "packed": "501254f258ae8c783ad4756286f9aa8e32722208839c7e51e29f7b2073c0a1d4"
+  }
+]

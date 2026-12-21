@@ -19,9 +19,10 @@ type Action = {
   opening?: 'Walk' | 'Idle';
   contact: readonly [x: number, height: number, reach: number];
   dust: readonly (readonly [phase: number, x: number, z: number])[];
-  shot?: 'rifle' | 'mortar';
+  shot?: 'rifle' | 'mortar' | 'bolt' | 'grace';
+  pacific?: boolean;
 };
-export type CanyonModel = Subject & ({ actor: Action } | { landmark: true } | { scenery: true });
+export type CanyonModel = Subject & ({ actor: Action } | { landmark: true } | { scenery: true; equipment?: true });
 
 const cast: readonly CanyonModel[] = [
   {

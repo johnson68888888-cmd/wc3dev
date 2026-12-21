@@ -1,5 +1,5 @@
-// Build the shared game and model-lab pack from the approved, portable Iron Canyon previews. Then refresh the coarse
-// indices with characters/canyon-indices.mjs.
+// Build the Iron Canyon field pack or the lab-only Thornwood pack from approved portable GLBs.
+// After repacking Iron Canyon, refresh its coarse indices with characters/canyon-indices.mjs.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,10 +17,25 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
   'meshopt.decoder': MeshoptDecoder,
 });
 const root = process.argv[2];
-if (!root) throw Error('Pass the portable Iron Canyon directory containing manifest.json');
-const folder = fileURLToPath(new URL('../src/assets/canyon/', import.meta.url));
+if (!root) throw Error('Pass the portable directory for the selected collection');
+const forest = process.argv.includes('--thornwood');
+const folder = fileURLToPath(new URL(forest ? '../src/dev/thornwood/' : '../src/assets/canyon/', import.meta.url));
 fs.mkdirSync(folder, { recursive: true });
-const rows = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8').replace(/^\uFEFF/, ''));
+const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8').replace(/^\uFEFF/, ''));
+function thornwood({ id, actor, cat }) {
+  const m = read(`stats/${id}-file.json`);
+  const motion = actor ? `motion/${id}.glb` : undefined;
+  return {
+    key: id,
+    taskId: m.taskId,
+    motion,
+    preview: `prepared/${id}/source.glb`,
+    previewGlbSha256: m.portableHash,
+    animatedSha256: motion ? read(`motion/${id}.json`).sha256 : undefined,
+    resolution: id === 'crown-stag' || cat === '中立建筑' ? 2048 : actor ? 1536 : 1024,
+  };
+}
+const rows = forest ? read('catalog.json').map(thornwood) : read('manifest.json');
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 const guardian = (key) => ['caldera', 'magma-colossus'].includes(key);
@@ -54,7 +69,7 @@ async function pack(row, source) {
   const doc = await io.readBinary(source);
   if (guardian(row.key)) compactPalette(doc);
   for (const t of doc.getRoot().listTextures()) {
-    const size = row.key === 'caldera' ? 2048 : row.motion ? 1536 : 1024;
+    const size = row.resolution ?? (row.key === 'caldera' ? 2048 : row.motion ? 1536 : 1024);
     const tex = await sharp(t.getImage()).resize(size, size, { withoutEnlargement: true }).png().toBuffer();
     t.setImage(tex).setMimeType('image/png');
   }
@@ -78,7 +93,7 @@ const prior =
 const cached = new Map(prior.map((row) => [row.key, row]));
 for (const row of rows) {
   const input = row.motion || row.preview;
-  const bytes = fs.readFileSync(path.join(root, row.key, input));
+  const bytes = fs.readFileSync(path.join(root, forest ? '' : row.key, input));
   const source = sha(bytes);
   const expected = row.motion ? row.animatedSha256 : row.previewGlbSha256;
   if (source !== expected) throw Error(`Unexpected source for ${row.key}`);

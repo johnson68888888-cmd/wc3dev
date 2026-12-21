@@ -1,46 +1,21 @@
-// Review the portable Iron Canyon rigs in world space, without enrolling preview-only actors in the match.
+// Review both neutral collections in world space, without enrolling preview-only actors in the match.
 import * as T from 'three/webgpu';
 import { CalderaShow } from '../caldera/caldera-show.ts';
-import { coarseTwins } from '../caldera/canyon-lod.ts';
-import { finishCanyon, pulseCanyon } from '../caldera/canyon-surface.ts';
-import { canyonFile } from '../caldera/files.ts';
+import { pulseCanyon } from '../caldera/canyon-surface.ts';
 import { CALDERA, isSpell, type Spell } from '../data/caldera.ts';
 import { circuit, LAP } from '../data/canyon-drill.ts';
-import { CANYON_MODELS, type CanyonModel, STRIKE_PHASE } from '../data/canyon-lab.ts';
+import { CANYON_MODELS, CANYON_VIEW, STRIKE_PHASE } from '../data/canyon-lab.ts';
 import type { Exhibit } from '../data/model-lab.ts';
+import { THORNWOOD_MODELS, THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
 import { camera, scene } from '../render/render.ts';
 import { siteInk } from '../scenario/site-ink.ts';
-import { SiteLabel } from '../scenario/site-label.ts';
 import { groundY } from '../world/heights.ts';
 import { CalderaDrill } from './caldera-drill.ts';
 import { CalderaGuests } from './caldera-guests.ts';
 import { Practice } from './canyon-hit.ts';
+import { mount, type Stand } from './lab-stands.ts';
 
 export type Motion = 'Idle' | 'Walk' | 'Attack' | 'Spar' | 'Aura' | Spell;
-type Stand = {
-  item: CanyonModel;
-  root: T.Group;
-  top: number;
-  label?: SiteLabel;
-  owned: boolean;
-  gate?: T.Mesh;
-  mixer: T.AnimationMixer;
-  clips: T.AnimationClip[];
-  action?: T.AnimationAction;
-};
-
-async function mount(item: CanyonModel): Promise<Stand> {
-  const { scene: root, animations: clips } = await canyonFile(item.model);
-  root.position.set(item.x, groundY(item.x, item.z) + (item.lift ?? 0), item.z);
-  root.scale.setScalar(item.scale);
-  root.rotation.y = item.yaw ?? ('actor' in item ? 0 : -Math.PI / 2);
-  const gate = finishCanyon(root, item.model);
-  await coarseTwins(root, item.model);
-  const label = 'landmark' in item ? new SiteLabel(item.name) : undefined;
-  const top = label ? new T.Box3().setFromObject(root).max.y : 0;
-  return { item, root, top, owned: false, label, gate, mixer: new T.AnimationMixer(root), clips };
-}
-
 function pose(stand: Stand, motion: Motion) {
   const { item, mixer, clips, root } = stand;
   if (!('actor' in item)) return;
@@ -95,24 +70,44 @@ export class CanyonStage {
     scene.add(this.group);
   }
 
+  get triangles(): number {
+    if (this.current) return this.current.triangles;
+    return this.stands.reduce((sum, s) => sum + (s.root.visible ? s.triangles : 0), 0);
+  }
+
   focus(a: Exhibit): void {
     this.current = this.stands.find((s) => s.item === a);
-    this.overview = 'overview' in a && a.overview === 'canyon';
+    this.overview = a === CANYON_VIEW || a === THORNWOOD_VIEW;
+    this.arrange(a === THORNWOOD_VIEW || !!this.current?.forest);
     this.group.visible = !!this.current || this.overview;
     if (this.rate === 0) this.rate = 1;
-    const actor = this.current && 'actor' in this.current.item;
+    const actor = this.current && 'actor' in this.current.item ? this.current.item.actor : undefined;
     const boss = this.current?.item.model === CALDERA;
     const special = isSpell(this.motion) || this.motion === 'Aura';
-    this.play(!actor ? 'Idle' : !boss && special ? 'Attack' : this.motion);
+    const base = !boss && special ? 'Attack' : this.motion;
+    this.play(!actor ? 'Idle' : actor.pacific && base !== 'Idle' ? 'Walk' : base);
+  }
+
+  private arrange(forest: boolean) {
+    for (const s of this.stands) {
+      const active = s.forest === forest;
+      const gear = 'scenery' in s.item && s.item.equipment;
+      const show = 'actor' in s.item ? this.overview : !gear;
+      s.root.visible = active && (show || s === this.current);
+      if (s.label) s.label.visible = active;
+    }
   }
 
   private panorama() {
     this.cast = 0;
     for (const s of this.stands) {
-      if (!('actor' in s.item)) continue;
+      if (!s.root.visible || !('actor' in s.item)) continue;
       if (s.item.model === CALDERA) {
         pose(s, routine[0]);
         this.cue(s.root, routine[0]);
+      } else if (s.item.model === 'crown-stag') {
+        pose(s, 'Attack');
+        this.practice.attach(s.root, s.item.actor, false);
       } else pose(s, 'Walk');
     }
   }
@@ -124,7 +119,7 @@ export class CanyonStage {
     for (const stand of this.stands) {
       if ('actor' in stand.item) {
         if (stand.root.visible && stand !== this.current) pose(stand, 'Idle');
-        stand.root.visible = this.overview || stand === this.current;
+        stand.root.visible = (this.overview && stand.root.visible) || stand === this.current;
       }
     }
   }
@@ -197,6 +192,7 @@ export class CanyonStage {
   }
 
   private scenery(s: Stand) {
+    if (!s.action) s.effects?.update(this.time, 0);
     if (s.gate) s.gate.rotation.z = this.time * 0.48;
     if (!s.label) return;
     s.label.paint(siteInk(!this.current || s === this.current, false, s.owned));
@@ -206,7 +202,16 @@ export class CanyonStage {
   private autoPlay(s: Stand) {
     if (!s.action || !('actor' in s.item)) return;
     let duration = s.action.getClip().duration;
+    if (s.item.model === 'crown-stag') {
+      const t = this.time % (duration + 2.2);
+      s.mixer.setTime(t < duration ? t : 0);
+      const phase = s.action.time / duration;
+      s.effects?.update(this.time, phase);
+      this.practice.update(phase, duration);
+      return;
+    }
     if (s.item.model !== CALDERA) {
+      s.effects?.update(this.time, 0);
       const travel = (this.time * s.item.scale * s.item.actor.stride) / duration + Math.abs(s.item.x * 3.8);
       s.mixer.setTime((travel * duration) / (s.item.scale * s.item.actor.stride));
       walk(s, travel, true);
@@ -253,6 +258,7 @@ export class CanyonStage {
       walk(s, this.distance);
     }
     const phase = s.action.time / duration;
+    s.effects?.update(this.elapsed, this.motion === 'Attack' || this.motion === 'Spar' ? phase : 0);
     this.practice.update(phase, duration);
     if (s.item.model === CALDERA) this.burn(phase, duration, this.elapsed);
   }
@@ -271,5 +277,5 @@ export class CanyonStage {
 const look = new T.Vector3();
 
 export async function canyonStage(): Promise<CanyonStage> {
-  return new CanyonStage(await Promise.all(CANYON_MODELS.map(mount)));
+  return new CanyonStage(await Promise.all([...CANYON_MODELS, ...THORNWOOD_MODELS].map(mount)));
 }
