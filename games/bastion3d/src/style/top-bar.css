@@ -202,6 +202,9 @@
   justify-content: center;
   gap: 8px;
   margin-bottom: 5px;
+  & [data-boss-portrait] {
+    display: flex;
+  }
   & .ic {
     width: 34px;
     height: 34px;
@@ -242,7 +245,6 @@
   width: 100%;
   transition: width 0.14s ease-out;
 }
-
 /* Developer view (#ai) */
 #ai-panel {
   top: 64px;
@@ -253,7 +255,6 @@
   font-variant-numeric: tabular-nums;
   pointer-events: auto;
 }
-
 /* day / night line under the wave clock */
 .plaque .phase {
   font: 400 13px var(--f-body);
