@@ -108,7 +108,7 @@ function portrait(h: ReturnType<typeof heroUnit>): JSX.Element {
       type="button"
       class={cls}
       data-act="select-hero"
-      aria-label={`${def.name}（${hk}）`}
+      aria-label={t`${def.name}（${hk}）`}
       onClick={clickDock}
       {...tipHandlers(tipOf(t`${def.name} · ${G.hero.level} 级`, hk, dockLines(h, pts)))}
     >

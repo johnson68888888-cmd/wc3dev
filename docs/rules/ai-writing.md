@@ -39,7 +39,8 @@
 - Prefer: WebGPU / TSL compute, Worker + OffscreenCanvas, `<dialog>`, popover, View Transitions, CSS nesting,
   container queries, `:has()`, ES2025+.
 - Language: UI text and the design docs (`DESIGN.md`, `design/*.md`) Chinese; code, comments, README, notes, commits
-  English.
+  English. Player-facing text is written as t`中文` with its English beside it in `src/i18n/en/`
+  (`docs/notes/i18n.md`).
 
 ## Docs
 

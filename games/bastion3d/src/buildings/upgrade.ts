@@ -62,7 +62,7 @@ export function upgradeTip(key: BuildingKey, lv: number, nx: LevelDef): string {
   parts.push(t`血量 ${nx.hp}`);
   if (key === 'house') parts.push(t`石质防火，攻破时涌出两只行尸`);
   if (key === 'catapult') parts.push(t`落点留下半径 2 米的地火，持续 4 秒`);
-  return t`${nx.name ?? BDEF[key].name} ${lv} 级：${parts.join('，')}`;
+  return t`${nx.name ?? BDEF[key].name} ${lv} 级：${parts.join(t`，`)}`;
 }
 
 export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {

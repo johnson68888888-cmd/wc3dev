@@ -33,7 +33,7 @@ import { trainKey } from './hotkeys.ts';
 export function buildingInfo(d: BuildingDef): string {
   const R = BLD_RULES;
   let s = d.note ?? '';
-  if (d.range) s += `${statLine(d)}。${atkText(d.atkType ?? 'normal')}。`;
+  if (d.range) s += t`${statLine(d)}。${atkText(d.atkType ?? 'normal')}。`;
   if (d.pop) s += t`+${d.pop} 人口。`;
   const income = [d.ig ? t`+${d.ig} 金` : '', d.iw ? t`+${d.iw} 木` : ''].filter(Boolean).join(' ');
   if (income) s += t`每 ${ECO_TICK} 秒 ${income}。`;
@@ -41,7 +41,7 @@ export function buildingInfo(d: BuildingDef): string {
     s += t`${R.sawReach} 米内每 ${R.treesPerWood} 棵树每 ${ECO_TICK} 秒 +1 木（最多 +${R.sawWood}）。`;
   if (d.key === 'house') s += t`被攻破时涌出 ${R.houseZombies} 只行尸。`;
   if (d.trains && d.key !== 'altar')
-    s += t`训练${d.trains.map((k, i) => `${UDEF[k].name}（${trainKey(i)}）`).join(t`和`)}。`;
+    s += t`训练${d.trains.map((k, i) => t`${UDEF[k].name}（${trainKey(i)}）`).join(t`和`)}。`;
   return t`${s}护甲：${ARMOR_NAME[d.armorType ?? BUILDING_ARMOR]}${d.armor ? ` ${d.armor}` : ''}。`;
 }
 
@@ -59,7 +59,7 @@ export const needLine = (d: Gated): string => reasonText(reqMissing(HUMAN, d));
 
 /** Attack type name with its multiplier vs each armor type, e.g. `穿刺（轻甲 ×2 / 中甲 ×0.75 / …）`. */
 export const atkText = (atk: AtkType): string =>
-  `${ATK_NAME[atk]}（${ARMOR_TYPES.map((a) => `${ARMOR_NAME[a]} ×${dmgMul(atk, a)}`).join(' / ')}）`;
+  t`${ATK_NAME[atk]}（${ARMOR_TYPES.map((a) => `${ARMOR_NAME[a]} ×${dmgMul(atk, a)}`).join(' / ')}）`;
 
 /** Per-armor damage multipliers for `atk`, split into two short tooltip lines. */
 export function atkMatrixLines(atk: AtkType): string[] {
@@ -95,7 +95,7 @@ export const ORDER_TIP = {
 function pactTip(d: UnitDef): string {
   const ability =
     d.key === CALDERA
-      ? t`自动施放${Object.values(SPELLS).join('、')}。火焰光环对 ${FLAME_AURA.radius} 米内敌军每秒造成 10 加最大生命 0.3% 的伤害，首领免疫。`
+      ? t`自动施放${Object.values(SPELLS).join(t`、`)}。火焰光环对 ${FLAME_AURA.radius} 米内敌军每秒造成 10 加最大生命 0.3% 的伤害，首领免疫。`
       : t`重拳近战，擅长攻城。`;
   return t`${ability}${statLine(d)}。招募 ${d.bt} 秒，占 ${d.pop} 人口。限一名，不可驻军。`;
 }
@@ -110,7 +110,7 @@ function traits(d: UnitDef): string {
   const kind = t`${ATK_NAME[d.atkType ?? 'normal']}攻击，${ARMOR_NAME[d.armorType]}`;
   const taunt = d.taunt ? t`，吸引 ${d.taunt} 米内的僵尸攻击自己` : '';
   const crit = d.crit ? t`，${pctOf(d.crit)} 几率造成 ×${d.critMul ?? 2} 暴击` : '';
-  return `${hire}${heal}${kind}${taunt}${crit}。`;
+  return t`${hire}${heal}${kind}${taunt}${crit}。`;
 }
 const soldierTip = (d: UnitDef): string =>
   t`${traits(d)}${statLine(d)}。${isHire(d.key) ? t`招募` : t`训练`} ${d.bt} 秒，占 ${d.pop} 人口。`;
@@ -137,7 +137,7 @@ export function itemUse(it: ItemDef): string {
   return t`用完即消失${stack}${it.cd ? t`，冷却 ${it.cd} 秒` : ''}`;
 }
 /** What an item does, as '攻击 +8（穿在武器栏）' or '恢复 320 生命（用完即消失，…）'. */
-export const itemTip = (it: ItemDef): string => `${itemStats(it).join('，')}（${itemUse(it)}）`;
+export const itemTip = (it: ItemDef): string => t`${itemStats(it).join(t`，`)}（${itemUse(it)}）`;
 /** An item's effects one by one, e.g. ['生命 +180', '护甲 +4'] or ['恢复 320 生命']. */
 export function itemStats(it: ItemDef): string[] {
   if (it.heal) return [t`恢复 ${it.heal} 生命`];

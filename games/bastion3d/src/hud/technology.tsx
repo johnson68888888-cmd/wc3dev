@@ -42,7 +42,7 @@ function progress() {
   const idle = idleLines();
   const lines: string[] = [];
   for (const j of G.research)
-    lines.push(`${BLD[j.id].def.name}　${jobName(j)}　${Math.floor(researchProgress(j) * 100)}%`);
+    lines.push(t`${BLD[j.id].def.name}　${jobName(j)}　${Math.floor(researchProgress(j) * 100)}%`);
   for (const [name, total] of idle) lines.push(t`${name + (total > 1 ? ` ×${total}` : '')}　空闲`);
   return lines;
 }
@@ -139,7 +139,7 @@ function Details({ n }: { n: NodeQuote }) {
       </div>
       <div class="study-effect">
         {n.effect
-          .split(/[，。]/)
+          .split(/[\uff0c\u3002]|[,.](?:\s|$)/)
           .filter(Boolean)
           .map((line) => (
             <p key={line}>{line}</p>
@@ -149,7 +149,9 @@ function Details({ n }: { n: NodeQuote }) {
         {job && <progress value={researchProgress(job)} max={1} />}
         {!n.done && !n.lost && n.cost && (
           <div>
-            <Price cost={n.cost} />　{job ? Math.ceil(job.end - G.time) : n.seconds} {t`秒`}
+            <Price cost={n.cost} />
+            {'\u3000'}
+            {job ? Math.ceil(job.end - G.time) : n.seconds} {t`秒`}
           </div>
         )}
         <button

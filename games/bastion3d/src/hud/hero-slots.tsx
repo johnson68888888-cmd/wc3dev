@@ -16,7 +16,8 @@ import { pendingTalent, pressed, refresh } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
 export function Upgrade({ skill }: { skill: SkillKey }): JSX.Element {
-  const title = `${G.hero.skills[skill] ? t`升级` : t`学习`}${SKILL[skill].name}`;
+  const name = SKILL[skill].name;
+  const title = G.hero.skills[skill] ? t`升级${name}` : t`学习${name}`;
   return (
     <Act
       act="learn"

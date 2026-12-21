@@ -1,7 +1,7 @@
-// Reads source code for its player-facing text (tests and tools): the keys of every t`…` template and every Han
-// character written outside one (a string, JSX text or regex the language switch would miss).
+// Reads source code for its player-facing text (tests and tools): the keys of every t`…` template and every Chinese
+// character or punctuation mark written outside one (a string, JSX text or regex the language switch would miss).
 
-const HAN = /[\u3400-\u9fff]/;
+const HAN = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
 /** Characters after which a `/` starts a regex rather than a division. */
 const BEFORE_REGEX = /[(,=:[!&|?{};+\-*%>~^]/;
 const KEYWORD_BEFORE = /\b(return|typeof|case|in|of)\s*$/;

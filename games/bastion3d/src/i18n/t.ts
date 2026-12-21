@@ -4,4 +4,5 @@ import { EN } from './en/index.ts';
 
 addTable('en', EN);
 
-export { t, tr } from '@wc3dev/core';
+export type { Lang } from '@wc3dev/core';
+export { currentLang, LANG_NAMES, LANGS, saveLang, t, tr } from '@wc3dev/core';

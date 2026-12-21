@@ -107,7 +107,7 @@ export function craftCmd(): CardCmd | null {
   const M = heroKindDef().artifact;
   const icon = artIcon(G.hero.kind);
   if (!M || !icon) return null;
-  const refusal = block ? `。${reasonText(block)}` : '';
+  const refusal = block ? t`。${reasonText(block)}` : '';
   return {
     act: 'craft',
     icon,
@@ -129,7 +129,7 @@ export function devourCmd(): CardCmd {
     icon: 'special:box',
     name: t`吞噬`,
     key: '',
-    tip: t`${devourRule()}。点它会选中英雄，再点击物品栏里的装备，右键或 Esc 退出${block ? `。${reasonText(block)}` : ''}`,
+    tip: t`${devourRule()}。点它会选中英雄，再点击物品栏里的装备，右键或 Esc 退出${block ? t`。${reasonText(block)}` : ''}`,
     run: devourAtAltar,
     on: forgeMode.value === 'devour',
     disabled: !!block,

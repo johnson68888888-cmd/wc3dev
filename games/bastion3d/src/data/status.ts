@@ -194,7 +194,7 @@ export const STATUS = {
     name: t`嗜血极速`,
     tip: t`全军攻速提升，移速提升 25%`,
     kind: 'buff',
-    from: `${IDEF.scrollHaste.name}、${RUNE_DEF.haste.name}`,
+    from: t`${IDEF.scrollHaste.name}、${RUNE_DEF.haste.name}`,
     icon: 'status:haste',
     on: 'soldier',
   },

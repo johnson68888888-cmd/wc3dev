@@ -10,7 +10,7 @@ import { LOOT as LOOT_RULES } from '../data/loot.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, GFX, HP_BARS, MOUSE_SENS, UI_SCALES, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
-import { t } from '../i18n/t.ts';
+import { currentLang, LANG_NAMES, LANGS, type Lang, saveLang, t } from '../i18n/t.ts';
 import { pal } from '../render/palette.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
@@ -35,6 +35,12 @@ const TABS: readonly [Tab, string, IconName][] = [
 ];
 type Tab = 'gfx' | 'ui' | 'sound' | 'keys' | 'help' | 'rules';
 const tab = signal<Tab>('gfx');
+const LANG_ROWS = LANGS.map((key) => ({ key, name: LANG_NAMES[key] }));
+
+/** Text is built once per page load, so a new language saves and reloads (only offered outside a match). */
+function switchLang(l: Lang): void {
+  if (l !== currentLang() && saveLang(l)) location.reload();
+}
 
 /** Opens the settings sheet directly on a specific tab (e.g. 'keys' from the launcher guide). */
 export function openSettingsTab(next: Tab): void {
@@ -61,12 +67,12 @@ const BACKUP_TAGS: readonly [IconName, string][] = [
 ];
 const LOOT = QUALITY.map((q, i) => ({
   key: i,
-  name: i === 0 ? t`全部` : `${q.name[0]}${i < QUALITY.length - 1 ? '+' : ''}`,
+  name: i === 0 ? t`全部` : `${q.short}${i < QUALITY.length - 1 ? '+' : ''}`,
 }));
 
 const AUTO = [
   { key: -1, name: t`关闭` },
-  ...QUALITY.slice(0, LOOT_RULES.autoMax + 1).map((q, i) => ({ key: i, name: i ? t`${q.name[0]}及以下` : t`白装` })),
+  ...QUALITY.slice(0, LOOT_RULES.autoMax + 1).map((q, i) => ({ key: i, name: i ? t`${q.short}及以下` : t`白装` })),
 ];
 
 /** Applies the colour-vision palette pref to the HUD's palette variables on :root (the canvas views read pal()). */
@@ -179,6 +185,9 @@ function UiTab(): JSX.Element {
           <Icon name="stat:sight" />
           <span>{t`操控与缩放`}</span>
         </h4>
+        {SESSION.started ? null : (
+          <Pick name="lang" label={t`语言`} rows={LANG_ROWS} now={currentLang()} set={switchLang} />
+        )}
         <Pick name="uiScale" label={t`界面缩放`} rows={UI_SCALES} now={PREFS.uiScale} set={setScalePref} />
         <Pick
           name="camSpeed"

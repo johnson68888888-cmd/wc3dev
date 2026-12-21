@@ -109,7 +109,7 @@ function project(key: Project, lv: number): NodeQuote {
     : cur + 1 < lv
       ? t`需${key === 'cc' ? t`要塞` : `${BDEF[key].name} ${lv - 1}`}`
       : reasonText(upgradeCheck(b));
-  const base = upgradeTip(key, lv, row).split('：').at(-1);
+  const base = upgradeTip(key, lv, row).split(t`：`).at(-1);
   const extra =
     key === 'cc' ? t`，驻军 ${row.garrison}${lv === 2 ? t`，解锁迫击炮手` : ''}` : t`。现有和新建的同类建筑同步升级`;
   return {

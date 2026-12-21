@@ -38,7 +38,7 @@ const forgeTip = (k: Forge): string => {
   switch (k) {
     case 'salvage': {
       const bonus = (q: number) => pctOf(SALVAGE_BONUS[q]?.odds ?? 0);
-      const yields = SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，');
+      const yields = SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join(t`，`);
       return t`蓝装另有 ${bonus(2)} 得铭刻石，紫装另有 ${bonus(3)} 得升品石。分解所得：${yields}`;
     }
     case 'gearUp':

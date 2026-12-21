@@ -256,7 +256,7 @@ function zombieName(i: number): string {
   const lord = lordOf(r);
   if (lord) return lord.name;
   const e = ELITE[r];
-  if (e) return r === ZRANK.champion ? e.name : `${e.name}${base}`;
+  if (e) return r === ZRANK.champion ? e.name : t`${e.name}${base}`;
   if (r === ZRANK.father) return FATHER.name;
   if (r === ZRANK.witch) return WITCH.name;
   if (r === ZRANK.spitter) return SPITTER.name;
@@ -265,7 +265,8 @@ function zombieName(i: number): string {
   if (r === ZRANK.ram) return RAM.name;
   const c = G.camps[Z.camp[i] - 1];
   if (!c) return base;
-  return `${base}${r === ZRANK.leader ? t`首领` : ''}（${CAMPS.tiers[c.tier].name}）`;
+  const camp = CAMPS.tiers[c.tier].name;
+  return r === ZRANK.leader ? t`${base}首领（${camp}）` : t`${base}（${camp}）`;
 }
 /** A selected zombie: looked at only, it takes no orders. */
 function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {

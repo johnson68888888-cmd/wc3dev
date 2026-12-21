@@ -10,7 +10,7 @@ export { createEvents } from './events.ts';
 export type { Hasher } from './hash.ts';
 export { createHasher } from './hash.ts';
 export type { Lang } from './i18n.ts';
-export { addTable, currentLang, LANG_KEY, LANGS, t, textKey, tr, useLang } from './i18n.ts';
+export { addTable, currentLang, LANG_KEY, LANG_NAMES, LANGS, saveLang, t, textKey, tr, useLang } from './i18n.ts';
 export type { Id } from './id.ts';
 export type { Keyed } from './keyed.ts';
 export { withKeys } from './keyed.ts';

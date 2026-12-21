@@ -1,7 +1,8 @@
 // Interface shots into shots/ui/<w>x<h>@<dpr>/ (CI uploads shots/): launcher tabs, loading screen, ops console with
 // the wave warning, soldier / hero / building / item / shop panels and a status tip. CI: one 1280 × 800 set with
 // #nodraw (the DOM is the subject, the canvas stays blank). PERF=1: the real GPU at this machine's screen and four
-// common sizes (UI_SIZES="2048x1080@2,1280x800@1" picks them), to compare with docs/ui-style/*.webp.
+// common sizes (UI_SIZES="2048x1080@2,1280x800@1" picks them), to compare with docs/ui-style/*.webp. UI_LANG=en: the
+// same shots in English, into shots/ui-en/ (docs/notes/i18n.md).
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
@@ -12,7 +13,8 @@ import { select, stage, waveWarning } from './ui-scenes.ts';
 import { classicMap, ev } from './view.ts';
 
 const GPU = Boolean(process.env.PERF);
-const ROOT = path.join(import.meta.dirname, '..', '..', '..', 'shots', 'ui');
+const LANG = process.env.UI_LANG;
+const ROOT = path.join(import.meta.dirname, '..', '..', '..', 'shots', LANG ? `ui-${LANG}` : 'ui');
 const ALL = '2048x1080@2,1280x800@1,1920x1080@1,2560x1440@1,3840x2160@1';
 const SIZES = (process.env.UI_SIZES ?? (GPU ? ALL : '1280x800@1')).split(',');
 const TABS = ['play', 'rules', 'legacy', 'archive', 'guide'] as const;
@@ -36,6 +38,7 @@ async function openAt(browser: Browser, size: string): Promise<Opened> {
   const out = path.join(ROOT, size);
   mkdirSync(out, { recursive: true });
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr });
+  if (LANG) await ctx.addInitScript((l) => localStorage.setItem('wc3dev.lang', l), LANG);
   const page = await ctx.newPage();
   const errors = await watchErrors(page);
   await classicMap(page);

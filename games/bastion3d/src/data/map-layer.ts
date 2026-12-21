@@ -210,6 +210,10 @@ export const MAP_LOOK = {
     silver: 0xd4d4ce,
     gold: 0xffdd00,
     gap: 0.08,
+    /** Advance of a space between English words. */
+    space: 0.32,
+    /** Half the height of an English capital: Latin glyphs sit on a baseline instead of being centred one by one. */
+    capMid: 0.35,
     depth: 0.055,
     segments: 2,
     shadow: 0.043,

@@ -21,7 +21,7 @@ export interface Say {
 const SIDE_NAMES = [t`东`, t`西`, t`南`, t`北`];
 /** "东、南" for a wave's side bit mask (bit 0 east … bit 3 north). */
 export function sideNames(sides: number): string {
-  return SIDE_NAMES.filter((_, s) => sides & (1 << s)).join('、');
+  return SIDE_NAMES.filter((_, s) => sides & (1 << s)).join(t`、`);
 }
 
 const isFinal = (k: number, waves = WAVES): boolean => k >= waves;

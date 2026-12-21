@@ -26,7 +26,7 @@ import { WEATHER_NAME } from './weather-text.ts';
 
 type Weather = Exclude<MapSpec['weather'], 'clear'>;
 const WEATHERS = ['rain', 'snow', 'fog'] as const satisfies readonly Weather[];
-const per = (f: (w: Weather) => string): string => WEATHERS.map((w) => `${WEATHER_NAME[w]}${f(w)}`).join('、');
+const per = (f: (w: Weather) => string): string => WEATHERS.map((w) => `${WEATHER_NAME[w]}${f(w)}`).join(t`、`);
 
 export type RuleGroup = 'env' | 'fire' | 'army' | 'horde';
 export interface RuleEntry {
@@ -52,7 +52,7 @@ const entry = (group: RuleGroup, icon: IconName, name: string, brief: string, de
 });
 
 function envEntries(): RuleEntry[] {
-  const rods = LIGHTNING_RODS.map((k) => BDEF[k].name).join('、');
+  const rods = LIGHTNING_RODS.map((k) => BDEF[k].name).join(t`、`);
   return [
     entry(
       'env',
@@ -237,5 +237,5 @@ export function rulesHelpEntries(): RuleEntry[] {
 
 /** Flat lines carrying every live rule number (verified by rules-help.test.ts). */
 export function rulesHelpLines(): string[] {
-  return rulesHelpEntries().map((r) => `${r.name}：${r.detail}`);
+  return rulesHelpEntries().map((r) => t`${r.name}：${r.detail}`);
 }
