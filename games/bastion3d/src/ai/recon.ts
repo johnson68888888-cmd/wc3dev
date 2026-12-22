@@ -2,7 +2,7 @@
 
 import { BLD } from '../buildings/buildings.ts';
 import { inspectable } from '../buildings/scout.ts';
-import { PHASE } from '../data/army.ts';
+import { ARMY as A, PHASE } from '../data/army.ts';
 import { BASE_SIZE, MAP_SIZES } from '../data/map.ts';
 import { RECON as R, type Sighting } from '../data/recon.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -14,6 +14,7 @@ import type { ArmyState } from './army-state.ts';
 import { travel } from './commander.ts';
 import { HORDE_F, hordeFull } from './horde-state.ts';
 import { issue } from './issue.ts';
+import { routeMarker, securePost } from './landmarks.ts';
 import { skirt } from './scout-route.ts';
 import { recalling } from './siege.ts';
 
@@ -91,9 +92,15 @@ function explorer(p: Party, n: number) {
   f.x = clip(-Math.sign(CAMP.x || 1) * reach * u);
   f.z = clip(-Math.sign(CAMP.z || 1) * reach * v);
   const seen = f.sector % R.scoutShare ? lead(p) : undefined;
-  if (seen && rank(seen) > 1) {
+  if (seen) {
     f.x = seen.x;
     f.z = seen.z;
+  } else {
+    const post = routeMarker(f.x, f.z, f.sector);
+    if (post) {
+      f.x = post.x;
+      f.z = post.z;
+    }
   }
 }
 export function abroad(a: ArmyState, id: number): boolean {
@@ -147,9 +154,9 @@ function opportunity(ids: number[], leader = -1) {
 }
 function available(p: Party, s: Soldier) {
   return (
-    !(p.hunt.ids.includes(s.id) || s.id === p.far.id || p.far.wing.includes(s.id)) &&
+    !(p.returning.includes(s.id) || p.hunt.ids.includes(s.id) || s.id === p.far.id || p.far.wing.includes(s.id)) &&
     canScout(s) &&
-    s.hp >= s.def.hp * (1 - R.retreat) &&
+    s.hp >= s.def.hp * A.returnHealth &&
     s.def.key === 'ranger'
   );
 }
@@ -162,7 +169,8 @@ function dispatch(p: Party) {
   const n = musterCount();
   if (n < R.reserve || (G.wave > 0 && n < R.reserve * 2 && (N <= BASE_SIZE || p.far.id >= 0))) return;
   const away = p.far.id < 0 ? 0 : p.far.wing.length + 1;
-  const cap = Math.min(R.team, Math.floor(n / R.scoutShare)) - away;
+  const cap =
+    Math.min(R.team, Math.floor(n / R.scoutShare), n - p.hunt.ids.length - p.returning.length - R.reserve + 1) - away;
   if (cap < 1) return;
   for (const s of SOL) {
     if (!available(p, s)) continue;
@@ -183,10 +191,12 @@ function recall(p: Party) {
   p.next = G.time + R.regroup;
 }
 function checkParty(p: Party) {
-  if (!SOL.some((s) => canScout(s) && p.ids.includes(s.id) && s.hp >= s.def.hp * R.retreat)) {
+  const liveIds = p.ids.filter((id) => SOL.some((s) => s.id === id && canScout(s) && s.hp >= s.def.hp * R.retreat));
+  if (!liveIds.length) {
     recall(p);
     return;
   }
+  p.ids = liveIds;
   let best = -1;
   let score = 1;
   for (const r of G.siege.intel ?? []) {
@@ -196,7 +206,7 @@ function checkParty(p: Party) {
     best = r.id;
     score = rank(r);
   }
-  if (best < 0 && N >= MAP_SIZES.huge) best = opportunity(p.ids);
+  if (best < 0 && N > BASE_SIZE) best = opportunity(p.ids);
   if (best >= 0 && p.focus !== best) p.attacks++;
   p.focus = best;
 }
@@ -242,14 +252,19 @@ function explore(p: Party, s: Soldier) {
     if (s.order.kind === 'target' && s.order.target === -2 - b.id) return true;
     return !issue({ t: 'attackBuilding', ids: [s.id], id: b.id });
   }
+  if (s.id === f.id && securePost(s)) return true;
   if (s.id === f.id && Math.hypot(s.x - f.x, s.z - f.z) < R.near) {
     const radius = Math.max(R.near, Math.hypot(f.x, f.z));
     const angle = Math.atan2(f.z, f.x) + R.ringStep / 2;
     f.x = clip(radius * Math.cos(angle));
     f.z = clip(radius * Math.sin(angle));
   }
-  const diversion = skirt(s, f.x, f.z);
-  return diversion ? move(s, diversion.x, diversion.z) : move(s, f.x, f.z);
+  const bearing = Math.atan2(f.z - CAMP.z, f.x - CAMP.x);
+  const shift = N >= MAP_SIZES.huge && s.id !== f.id ? (f.wing.indexOf(s.id) === 0 ? -1 : 1) * R.sweepWidth : 0;
+  const x = clip(f.x - Math.sin(bearing) * shift);
+  const z = clip(f.z + Math.cos(bearing) * shift);
+  const diversion = skirt(s, x, z);
+  return diversion ? move(s, diversion.x, diversion.z) : move(s, x, z);
 }
 export function raidTarget(s: Soldier): number {
   let best = -1;

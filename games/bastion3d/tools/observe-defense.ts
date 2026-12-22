@@ -5,6 +5,9 @@ import { crossing } from '../src/ai/curtain.ts';
 import { HORDE_F, horde } from '../src/ai/horde-state.ts';
 import { BLD } from '../src/buildings/buildings.ts';
 import { CITY } from '../src/data/ai.ts';
+import { ARMY } from '../src/data/army.ts';
+import { isHire } from '../src/data/frontier.ts';
+import { isGiant } from '../src/data/lords.ts';
 import { HUMAN } from '../src/sim/faction.ts';
 import { G } from '../src/sim/game-state.ts';
 import { SIM_HZ } from '../src/sim/sim.ts';
@@ -47,6 +50,16 @@ export function observeDefense(): { take(): void; result(): Record<string, unkno
   let castle = 0;
   let courtSeal = 0;
   const chiefs: Chief[] = [];
+  const support = {
+    outpost: 0,
+    hall: 0,
+    altar: 0,
+    returning: 0,
+    recovered: 0,
+    hires: [] as { key: string; s: number; id: number }[],
+  };
+  const retired = new Set<number>();
+  const observed = new Set<number>();
   const defensePeaks = [0, 0];
   const gatePeaks = [0, 0];
   const gaps = [CITY.front * 8, CITY.outer * 8];
@@ -57,7 +70,8 @@ export function observeDefense(): { take(): void; result(): Record<string, unkno
     take() {
       if (waves.at(-1)?.wave !== G.wave) waves.push({ s: now(), wave: G.wave, kills: { ...G.siege.trial?.kills } });
       trackRaids(raids);
-      if (G.step % SIM_HZ === 0) observeCamps(chiefs);
+      observeCamps(chiefs);
+      surveyTroops(support, retired, observed);
       if (G.step % (5 * SIM_HZ) !== 0) return;
       measure(defensePeaks, gatePeaks, gaps);
       const b = BLD.find((o) => o.f === HUMAN && o.alive && o.def.key === 'cc');
@@ -78,6 +92,7 @@ export function observeDefense(): { take(): void; result(): Record<string, unkno
         castle,
         courtSeal,
         chiefs,
+        support,
         home: [G.campX, G.campZ],
         patrol: playerDeputy().army?.patrol,
         defensePeaks,
@@ -95,6 +110,7 @@ function closed(x: number, z: number, r: number, f: number) {
   return !crossing(x, z, r, f, path) && crossing(x, z, r, f, path, true);
 }
 interface Chief {
+  focus: number;
   id: number;
   seen: number;
   joined: number;
@@ -103,12 +119,20 @@ interface Chief {
 }
 function collectChiefs(chiefs: Chief[]) {
   if (!chiefs.length && G.step === SIM_HZ)
-    for (const c of G.camps) if (c.chief) chiefs.push({ id: c.chief, seen: 0, joined: 0, dead: 0, wound: 0 });
+    for (const c of G.camps) if (c.chief) chiefs.push({ id: c.chief, focus: 0, seen: 0, joined: 0, dead: 0, wound: 0 });
+}
+function focused(id: number) {
+  const t = playerDeputy().army?.patrol.hunt;
+  return (
+    t?.target === id &&
+    SOL.some((s) => s.alive && t.ids.includes(s.id) && s.order.kind === 'target' && s.order.target === id)
+  );
 }
 function observeCamps(chiefs: Chief[]) {
   collectChiefs(chiefs);
   for (const c of chiefs) {
     if (c.dead) continue;
+    c.focus ||= focused(c.id) ? now() : 0;
     const i = zRowOf(c.id, -1);
     c.wound = G.camps.find((b) => b.chief === c.id)?.provoked ?? 0;
     if (i < 0 || Z.state[i] === ZSTATE.dying) {
@@ -140,5 +164,44 @@ function trackRaids(raids: { id: number; key: string; s: number; n: number }[]) 
         s.order.target === -2 - f.focus,
     ).length;
     if (n) raids.push({ s: now(), key: BLD[f.focus].def.key, id: f.focus, n });
+  }
+}
+
+interface Support {
+  outpost: number;
+  hall: number;
+  altar: number;
+  returning: number;
+  recovered: number;
+  hires: { key: string; s: number; id: number }[];
+}
+function surveyHalls(record: Support) {
+  if (!record.outpost && G.scn.mercenaries) record.outpost = now();
+  for (const b of BLD) {
+    if (!b.done || b.f !== HUMAN) continue;
+    if (!record.hall && b.def.key === 'mercenaryCamp') record.hall = now();
+    if (!record.altar && b.def.key === 'lordAltar') record.altar = now();
+  }
+}
+
+const special = (key: string) => isGiant(key) || isHire(key);
+function surveyTroops(record: Support, retired: Set<number>, observed: Set<number>) {
+  surveyHalls(record);
+  const a = playerDeputy().army;
+  for (const s of SOL) {
+    if (!s.alive || s.f !== HUMAN) continue;
+    if (special(s.def.key) && !observed.has(s.id)) {
+      observed.add(s.id);
+      record.hires.push({ key: s.def.key, s: now(), id: s.id });
+    }
+    if (a?.patrol.returning.includes(s.id)) {
+      if (!retired.has(s.id)) record.returning++;
+      retired.add(s.id);
+    } else if (
+      retired.delete(s.id) &&
+      s.hp >= s.def.hp * ARMY.returnHealth &&
+      Math.hypot(s.x - G.campX, s.z - G.campZ) <= ARMY.pressureRange
+    )
+      record.recovered++;
   }
 }

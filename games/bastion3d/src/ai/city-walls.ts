@@ -11,6 +11,7 @@ import { G } from '../sim/game-state.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock } from '../world/grid.ts';
 import { inSight } from '../world/vision.ts';
+import { expansionStock } from './castle-plots.ts';
 import { playerDeputy } from './control-state.ts';
 import { abutment, crossing } from './curtain.ts';
 import { fixedSite, planAt, visibleSite } from './deputy-sites.ts';
@@ -66,11 +67,25 @@ function curtain(r: number, front: number, phase: number) {
       const x = OWN.homeX + dx * r + sign * dz * offset;
       const z = OWN.homeZ + dz * r + sign * dx * offset;
       if (!legalStrip(x, z)) continue;
-      if (segment(x, z)) return true;
+      if (segment(x, z)) {
+        extend(x, z, sign * dz, sign * dx, r - offset);
+        return true;
+      }
       if (++tested >= C.wallChecks) return false;
     }
   }
   return false;
+}
+// A short drag from the shoulder uses the remaining city purse. Recheck the route after each order.
+function extend(x: number, z: number, dx: number, dz: number, room: number) {
+  const a = playerDeputy().army;
+  if (!a || a.city.wood < expansionStock()) return;
+  for (let j = 1; j < C.wallBatch && j <= room; j++) {
+    if (a.city.wood < C.wallBuffer + BDEF.wall.wood) break;
+    const u = x + j * dx;
+    const v = z + j * dz;
+    if (!legalStrip(u, v) || !segment(u, v)) break;
+  }
 }
 function legalStrip(x: number, z: number) {
   const c = cellIdx(x, z);
@@ -99,7 +114,7 @@ export function fortifyCity(towers: number, gates: number): boolean {
   if (!hordeFull()) return false;
   const d = playerDeputy();
   const front = d.army?.front ?? d.cursor % 4;
-  const outer = G.wave >= C.secondWave && gates >= 2 && OWN.wood >= C.outerBuffer;
+  const outer = G.wave >= C.secondWave && gates >= (d.army ? 1 : 2) && OWN.wood >= expansionStock();
   if (
     d.cursor % C.towerCycle === 0 &&
     (towers < C.castleTowers || outer) &&
@@ -113,7 +128,7 @@ function raiseWalls(towers: number, cursor: number, front: number, outer: boolea
   if (cursor % 3 === 1) return false;
   for (let j = 0; j < 4; j++) if (gateAt(C.front, order(j, front))) return true;
   if (curtain(C.front, front, cursor)) return true;
-  if (cursor % 3 === 0 && stitch(C.front, cursor)) return true;
+  if (stitch(C.front, cursor)) return true;
   if (!outer || towers < C.castleTowers) return false;
   for (let j = 0; j < 4; j++) if (gateAt(C.outer, order(j, front))) return true;
   return curtain(C.outer, front, cursor) || stitch(C.outer, cursor);

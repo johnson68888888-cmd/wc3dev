@@ -196,12 +196,13 @@ test('patrol sees a real incubation through normal fog @perf', async ({ page }) 
   await ev(
     page,
     `(()=>{const d=__dbg;d.setSpeed(0);
-   d.newGame(1,4,${JSON.stringify(DEFAULT_MAP)},${JSON.stringify(DEFAULT_RULES)});
+   d.newGame(1,11,${JSON.stringify(DEFAULT_MAP)},${JSON.stringify(DEFAULT_RULES)});
    d.command({t:'deputy',level:4,on:true});
    for(let k=0;k<1000*d.SIM_HZ&&!d.G.over;k++){
      d.simStep(1/d.SIM_HZ);d.EV.clear();
      if(d.G.loot.offers.length&&d.G.siege.intel?.some(r=>r.key==='F07'&&r.stage>=2))break;
    }
+   if(!d.G.siege.intel?.some(r=>r.key==='F07'&&r.stage>=2))throw Error('no scouted incubation');
    d.camFocus(0,1);d.CAM.tdist=52;
   })()`,
   );

@@ -1,6 +1,14 @@
 // Two batteries bracket each gate. Other plots can fall back to those sites only during the overflow sweep.
+
+import { DIRS4 } from '@wc3dev/rts/sim';
 import { CITY as C } from '../data/ai.ts';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
+import { BASE_SIZE } from '../data/map.ts';
+import { G } from '../sim/game-state.ts';
+import { N } from '../world/grid.ts';
+import { playerDeputy } from './control-state.ts';
+// On smaller maps the next wave reaches the gates sooner. Leave extra timber for repairs and studies.
+export const expansionStock = (): number => (playerDeputy().army && N <= BASE_SIZE ? C.compactBuffer : C.outerBuffer);
 // Four-cell lots fit a house and an alley. Keep the annulus between walls clear at the gate cheeks.
 export function plotScore(def: BuildingDef, dx: number, dz: number): number {
   const depth = Math.max(dx, dz);
@@ -16,4 +24,61 @@ export function reservedBattery(radius: number, side: number, w: number): boolea
   return (
     Math.abs(side - C.gateFlank) < pad && [C.front, C.outer].some((r) => Math.abs(radius - r + C.gateSetback) < pad)
   );
+}
+
+function housePlot(def: BuildingDef, slot: number, sweep: boolean) {
+  return def.key === 'house' && playerDeputy().army && G.wave && !sweep ? C.lots[slot % C.lots.length] : undefined;
+}
+const firstRing = C.economyRing[0];
+const ringCount = C.economyRing[C.economyRing.length - 1] - firstRing + 1;
+
+function rings(def: BuildingDef, opening: boolean): readonly number[] {
+  if (def.range) return C.towerRing;
+  if (opening) return C.millRing;
+  return def.water || def.key === 'saw' ? C.resourceRing : C.economyRing;
+}
+
+const towerPair = (def: BuildingDef, group: number, crossfire: boolean) =>
+  def.key === 'tower' && group === 0 && crossfire;
+export function plotPoint(
+  hx: number,
+  hz: number,
+  crossfire: boolean,
+  def: BuildingDef,
+  i: number,
+  phase: number,
+  sweep: boolean,
+  opening: boolean,
+): { x: number; z: number } {
+  const side = i % 4;
+  const pair = (i >> 2) % 2 === 0 ? 1 : -1;
+  const group = Math.floor(i / C.sector);
+  const ring = rings(def, opening);
+  const first = towerPair(def, group, crossfire);
+  const d = sweep
+    ? firstRing + ((phase + group) % ringCount)
+    : def.wall
+      ? C.front
+      : first
+        ? C.front - C.gateSetback
+        : ring[(phase + group) % ring.length];
+  const k = Math.floor(phase / ring.length) + group;
+  const lateral = def.wall
+    ? Math.ceil(C.gap / 2) + ((group + phase) % C.wallLength)
+    : first
+      ? C.gateFlank
+      : C.offsets[k % C.offsets.length];
+  const along =
+    (opening
+      ? (C.offsets[0] + Math.floor(phase / ring.length) * C.millStride + group * C.millSpread) % d
+      : sweep
+        ? (Math.floor(phase / ringCount) + group) % d
+        : Math.min(lateral, d - 1)) * pair;
+  const dir = DIRS4[side];
+  const plot = housePlot(def, phase + group, sweep);
+  const u = plot?.[0] ?? d;
+  const v = plot ? plot[1] * pair : along;
+  const x = hx + dir[0] * u + dir[1] * v;
+  const z = hz + dir[1] * u - dir[0] * v;
+  return { x, z };
 }

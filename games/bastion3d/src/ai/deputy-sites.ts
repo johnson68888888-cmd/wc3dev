@@ -28,7 +28,7 @@ import {
   terrData,
 } from '../world/grid.ts';
 import { explored, inSight, visionVer } from '../world/vision.ts';
-import { plotScore, reservedBattery } from './castle-plots.ts';
+import { plotPoint, plotScore, reservedBattery } from './castle-plots.ts';
 import { playerDeputy } from './control-state.ts';
 import { keepsRoutes } from './deputy-routes.ts';
 import { hordeFull } from './horde-state.ts';
@@ -190,15 +190,6 @@ export function fixedSite(def: BuildingDef, x: number, z: number, plan = false):
   return (plan ? !touchedCells(HUMAN, fp.cells) : !reserved(def, fp)) && !siteBlock(def, fp);
 }
 
-const firstRing = C.economyRing[0];
-const ringCount = C.economyRing[C.economyRing.length - 1] - firstRing + 1;
-
-function rings(def: BuildingDef, opening: boolean): readonly number[] {
-  if (def.range) return C.towerRing;
-  if (opening) return C.millRing;
-  return def.water || def.key === 'saw' ? C.resourceRing : C.economyRing;
-}
-
 function onCurtain(fp: Footprint, def: BuildingDef, sweep: boolean) {
   if (!plansCrossfire() || def.wall || def.water || def.key === 'saw') return false;
   const { w, trains } = def;
@@ -216,35 +207,9 @@ function onCurtain(fp: Footprint, def: BuildingDef, sweep: boolean) {
 }
 // Autonomous cities facing a colony cover their gates. Other searches retain all rings.
 const plansCrossfire = () => playerDeputy().level >= 3 && hordeFull();
-const towerPair = (def: BuildingDef, group: number) => def.key === 'tower' && group === 0 && plansCrossfire();
-function sample(def: BuildingDef, i: number, phase: number, sweep: boolean, opening: boolean): void {
+function sample(def: BuildingDef, i: number, phase: number, sweep: boolean, opening: boolean) {
   const side = i % 4;
-  const pair = (i >> 2) % 2 === 0 ? 1 : -1;
-  const group = Math.floor(i / C.sector);
-  const ring = rings(def, opening);
-  const first = towerPair(def, group);
-  const d = sweep
-    ? firstRing + ((phase + group) % ringCount)
-    : def.wall
-      ? C.front
-      : first
-        ? C.front - C.gateSetback
-        : ring[(phase + group) % ring.length];
-  const k = Math.floor(phase / ring.length) + group;
-  const lateral = def.wall
-    ? Math.ceil(C.gap / 2) + ((group + phase) % C.wallLength)
-    : first
-      ? C.gateFlank
-      : C.offsets[k % C.offsets.length];
-  const along =
-    (opening
-      ? (C.offsets[0] + Math.floor(phase / ring.length) * C.millStride + group * C.millSpread) % d
-      : sweep
-        ? (Math.floor(phase / ringCount) + group) % d
-        : Math.min(lateral, d - 1)) * pair;
-  const dir = DIRS4[side];
-  const x = hx + dir[0] * d + dir[1] * along;
-  const z = hz + dir[1] * d - dir[0] * along;
+  const { x, z } = plotPoint(hx, hz, plansCrossfire(), def, i, phase, sweep, opening);
   const fp = footprint(def, x, z, points[used]);
   score[used] = 0;
   if (onCurtain(fp, def, sweep) || !visibleSite(fp) || reserved(def, fp) || buildCheck(HUMAN, def, fp, true)) return;

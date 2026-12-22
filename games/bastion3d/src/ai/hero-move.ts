@@ -190,13 +190,19 @@ function support(s: Soldier, i: number, escort: number): number {
   return a && (a.camp === i || escortCanReturn(a, s, camp.x, camp.z)) ? escort : 0;
 }
 
+function farmable(i: number, target: number) {
+  const camp = G.camps[i];
+  const a = playerDeputy().army;
+  if (!camp.left || (target >= 0 && target !== i)) return false;
+  return !a || !camp.chief || a.patrol.hunt.target === camp.chief;
+}
 function rankCamps(c: Candidates, act: number, s: Soldier, target: number): void {
   const a = playerDeputy().army;
   const soloPower = heroPower(s.def);
   const escort = a ? escortPower(a) : 0;
   for (let i = 0; i < G.camps.length; i++) {
     const camp = G.camps[i];
-    if (!camp.left || (target >= 0 && target !== i)) continue;
+    if (!farmable(i, target)) continue;
     if (a && target < 0 && travel(s, camp.x, camp.z) + A.fight > G.nextWave - G.time) continue;
     // An escort that cannot make the round trip must not inflate the hero's odds.
     const ratio = CAMP_POWER[camp.tier] / (soloPower + support(s, i, escort));

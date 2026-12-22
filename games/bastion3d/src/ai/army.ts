@@ -5,6 +5,7 @@ import { BLD, type Building } from '../buildings/buildings.ts';
 import { CITY } from '../data/ai.ts';
 import { ARMY as A, PHASE } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
+import { HEAL } from '../data/camp-heal.ts';
 import { HERO_AI } from '../data/hero-ai.ts';
 import { BASE_SIZE } from '../data/map.ts';
 import { SOLDIER } from '../data/units.ts';
@@ -21,6 +22,7 @@ import { issue } from './issue.ts';
 import { go } from './march.ts';
 import { lastStand } from './push.ts';
 import { planPatrol, scoutReserve } from './recon.ts';
+import { restAtKeep, rotateField } from './relief.ts';
 import { recalling } from './siege.ts';
 import { sortiePlan } from './sortie.ts';
 import { extendedSweep, searchRemnants } from './sweep.ts';
@@ -59,16 +61,21 @@ function muster(a: ArmyState): void {
 const enter = { t: 'garrison' as const, ids: [] as SoldierId[], id: -1 as BuildingId };
 // Debug rows mirror the last garrison comparison. The display limit never limits eligible buildings.
 export const perches = createCandidates(64, 0);
+function vacant(a: ArmyState, side: number, b: Building): boolean {
+  if (!b.ai || !b.alive || !b.done || !b.st.garrison || b.def.key === 'cc') return false;
+  if (b.garN >= b.st.garrison || bBurning(b)) return false;
+  return b.garN < A.guardLimit || !!a.sides[side].pressure || sizes[side] > A.garrison + 1;
+}
 function perch(a: ArmyState, side: number): Building | undefined {
   perches.n = 0;
   let best: Building | undefined;
   let score = -1;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (!b.ai || !b.alive || !b.done || !b.st.garrison || b.def.key === 'cc') continue;
-    if (b.garN >= b.st.garrison || bBurning(b)) continue;
+    if (!vacant(a, side, b)) continue;
     const q = sideOf(b.x, b.z);
     if (q !== side && q !== a.front) continue;
+    if (a.sides[a.front].pressure && q !== a.front && !a.sides[q].pressure) continue;
     const value = a.sides[q].threat / (1 + b.garN);
     const row = addCandidate(perches, side, b.id);
     if (row >= 0) perches.score[row] = value;
@@ -86,6 +93,14 @@ function screened(s: Soldier, side: number, distance: number) {
   return gGate[cellIdx(CAMP.x + dx * CITY.front, CAMP.z + dz * CITY.front)] === 1;
 }
 
+// Face the actual approach from inside the curtain, including attacks on its corners.
+function station(s: Soldier, x: number, z: number, offset: number) {
+  const length = Math.hypot(x, z) || 1;
+  const aim = Math.max(HEAL.r, length - s.def.range * A.lineDepth);
+  const ratio = Math.min(aim / length, (CITY.front - A.behind) / Math.max(Math.abs(x), Math.abs(z), 1));
+  const drift = Math.max(-A.behind, Math.min(A.behind, offset)) / length;
+  go(s, CAMP.x + x * ratio - z * drift, CAMP.z + z * ratio + x * drift, false, true);
+}
 function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: number): void {
   const sector = a.sides[side];
   const tower = BLD[sector.tower];
@@ -98,9 +113,7 @@ function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: n
   if (!hurt && a.phase !== PHASE.recall && sector.pressure && sector.distance <= line ** 2) {
     if (s.tid !== -1) return;
     if (screened(s, side, sector.distance)) {
-      const radius = CITY.front - A.behind;
-      const drift = Math.max(-CITY.gateFlank, Math.min(CITY.gateFlank, offset));
-      go(s, CAMP.x + dir[0] * radius - dir[1] * drift, CAMP.z + dir[1] * radius + dir[0] * drift, false, true);
+      station(s, sector.x - CAMP.x, sector.z - CAMP.z, offset);
       return;
     }
     const reach = Math.min(Math.max(length, sector.edge) + A.meet, Math.sqrt(sector.distance));
@@ -146,9 +159,16 @@ export function mobileSupport(a: ArmyState, side: number, rank: number): boolean
   );
 }
 
-const canEnter = (s: Soldier) => s.def.key === 'ranger' || s.def.key === 'sniper';
+const canEnter = (s: Soldier) => s.def.key === 'ranger' || (s.def.key === 'sniper' && !G.wave);
+function shelter(a: ArmyState, s: Soldier, side: number): boolean {
+  if (s.hp >= s.def.hp * A.wound || a.breach >= 0) return false;
+  const [dx, dz] = DIRS4[side];
+  go(s, CAMP.x + dx * (HEAL.r - 1), CAMP.z + dz * (HEAL.r - 1), false, true);
+  return true;
+}
 function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, offset: number, k: number): boolean {
   const side = q === A.sortie ? a.front : q;
+  if (restAtKeep(a, s) || shelter(a, s, side)) return false;
   if (withdrawing(a, s)) {
     defend(a, s, side, true, offset);
     return false;
@@ -172,9 +192,13 @@ function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, of
     enter.ids[0] = s.id;
     if (!issue(enter)) return true;
   }
-  const reinforce = a.breach >= 0 || (a.sides[a.front].pressure && !a.sides[side].pressure);
-  defend(a, s, reinforce ? a.front : side, false, offset);
+  deployReserve(a, s, side, offset, k);
   return false;
+}
+function deployReserve(a: ArmyState, s: Soldier, side: number, offset: number, k: number) {
+  const spare = k >= A.anchor || sizes[side] <= 1;
+  const reinforce = a.breach >= 0 || (spare && a.sides[a.front].pressure && !a.sides[side].pressure);
+  defend(a, s, reinforce ? a.front : side, false, offset);
 }
 
 function countTrips(a: ArmyState): void {
@@ -191,11 +215,14 @@ function countTrips(a: ArmyState): void {
   }
 }
 
+function fieldOrders(a: ArmyState) {
+  planPatrol(a);
+  planHunt(a);
+}
 export function squadThink(a: ArmyState, q: number): void {
   muster(a);
   if (q === A.sortie) {
-    planPatrol(a);
-    planHunt(a);
+    rotateField(a, fieldOrders);
     sortiePlan(a);
     countTrips(a);
   }

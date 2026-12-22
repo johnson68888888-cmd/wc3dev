@@ -182,6 +182,8 @@ function doctrine(): boolean {
 export function research(): boolean {
   if (G.tech.weapon && !playerDeputy().army && !SOL.some((s) => s.alive && s.f === HUMAN && !s.def.hero)) return false;
   if (!G.tech.weapon || !G.tech.armor || !G.tech.fort) return basicResearch();
+  if (playerDeputy().army && G.wave >= CITY.improve && ARMY.tech.some((key) => G.tech[key] < TECH_DEF[key].cost.length))
+    return basicResearch();
   if (doctrine()) return true;
   for (const key of BUILD_PLANS[playerDeputy().style]) {
     if (key === 'saw' && !woodStarved()) continue;

@@ -10,7 +10,7 @@ import { CELL, gBlock, gGate, HALF, inMap, N } from '../world/grid.ts';
 import { explored } from '../world/vision.ts';
 import { homePoint } from './own-view.ts';
 
-const SIDE = BDEF.cc.w + 1 + 2 * CITY.routeRadius;
+const SIDE = Math.max(BDEF.cc.w, BDEF.lordAltar.w) + 1 + 2 * CITY.routeRadius;
 const open = new Uint8Array(SIDE * SIDE);
 const queue = new Int32Array(SIDE * SIDE);
 const mouth = new Int32Array(4 * SIDE);
@@ -38,27 +38,30 @@ function inside(i: number, end: number, pad: number): boolean {
   return i >= pad && i < end;
 }
 
-function opening(i: number, j: number, end: number, pad: number): boolean {
-  return inside(i, end, pad) && (j === pad - 1 || j === end);
+function opening(j: number, end: number, pad: number): boolean {
+  return j === pad - 1 || j === end;
 }
 
+function entrance(i: number, j: number, end: number, endZ: number, pad: number) {
+  return (inside(i, end, pad) && opening(j, endZ, pad)) || (inside(j, endZ, pad) && opening(i, end, pad));
+}
 function entrances(fp: Footprint, w: number, wide: boolean, pad: number): number {
   const extra = +wide;
   const end = pad + w + extra;
-  const size = end + pad;
+  const endZ = pad + fp.cells.length / w + extra;
   open.fill(0);
   let n = 0;
-  for (let j = 0; j < size; j++) {
+  for (let j = 0; j < endZ + pad; j++) {
     const z = fp.iz0 + j - pad - extra;
-    for (let i = 0; i < size; i++) {
+    for (let i = 0; i < end + pad; i++) {
       const x = fp.ix0 + i - pad - extra;
       const across = inside(i, end, pad);
-      const along = inside(j, end, pad);
+      const along = inside(j, endZ, pad);
       if (across && along) continue;
       if (!fits(x, z, wide)) continue;
       const c = j * SIDE + i;
       open[c] = 1;
-      if (opening(i, j, end, pad) || opening(j, i, end, pad)) mouth[n++] = c;
+      if (entrance(i, j, end, endZ, pad)) mouth[n++] = c;
     }
   }
 
@@ -92,9 +95,9 @@ export function sallyLane(def: BuildingDef, fp: Footprint, x: number, z: number)
   return Math.min(dx, dz) < (def.w + CITY.gap) / 2 && Math.max(dx, dz) < BDEF.cc.terr + def.w / 2;
 }
 
-function doorFree(fp: Footprint, w: number): boolean {
+function doorFree(fp: Footprint, depth: number): boolean {
   const x = Math.floor(fp.cx + HALF);
-  const z = fp.iz0 + w;
+  const z = fp.iz0 + depth;
   return free(x, z) && free(x - 1, z) && free(x, z + 1) && free(x - 1, z + 1);
 }
 
@@ -110,14 +113,14 @@ export function keepsRoutes(def: BuildingDef, fp: Footprint): boolean {
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
     if (!b.alive || b.f !== HUMAN || !b.def.trains) continue;
-    if (near(fp, b.x, b.z + b.def.w / 2 + BLD_RULES.doorOut, r + 1)) return false;
+    if (near(fp, b.x, b.z + (b.def.depth ?? b.def.w) / 2 + BLD_RULES.doorOut, r + 1)) return false;
   }
-  if (def.trains && !doorFree(fp, def.w)) return false;
+  if (def.trains && !doorFree(fp, def.depth ?? def.w)) return false;
   return routesAt(def, fp);
 }
 function routesAt(def: BuildingDef, fp: Footprint) {
   if (joined(fp, def.w, false) && joined(fp, def.w, true)) return true;
-  if (!def.wall) return false;
+  if (!def.wall && def.key !== 'mercenaryCamp' && def.key !== 'lordAltar') return false;
   // A completed corner may have its nearest friendly gate more than a local detour away.
   return joined(fp, def.w, false, CITY.routeRadius) && joined(fp, def.w, true, CITY.routeRadius);
 }

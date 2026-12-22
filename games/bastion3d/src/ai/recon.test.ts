@@ -72,3 +72,34 @@ test('focus the visible temple before the farm, drop focus in fog and do not lea
   expect(s.order.kind).not.toBe('target');
   expect(G.siege.intel).toEqual(snapshot);
 });
+
+test('a detached observer can raid a visible factory, never track its location through fog', () => {
+  const a = start();
+  const p = a.patrol;
+  const s = SOL.find((u) => p.ids.includes(u.id));
+  if (!s) throw Error('missing scout');
+  p.ids.length = 0;
+  Object.assign(p.far, { id: s.id, x: 64, z: 60, until: G.time + RECON.expedition });
+  openGround(40, 40, 14);
+  s.x = 40;
+  s.z = 35;
+  const b = placeBuilding('B04', 40, 40, true, HORDE_F);
+  vVisible.fill(0);
+  planPatrol(a);
+  expect(p.far.focus).toBe(-1);
+  vVisible.fill(1);
+  G.step = 0;
+  scoutStep();
+  planPatrol(a);
+  expect(p.far.focus).toBe(b.id);
+  expect(scoutReserve(a, s)).toBe(true);
+  expect(s.order.target).toBe(-2 - b.id);
+  vVisible.fill(0);
+  planPatrol(a);
+  expect(p.far.focus).toBe(-1);
+  expect(scoutReserve(a, s)).toBe(true);
+  expect(s.order.kind).toBe('move');
+  s.hp = s.def.hp * (RECON.retreat - 0.01);
+  planPatrol(a);
+  expect(p.far.id).not.toBe(s.id);
+});

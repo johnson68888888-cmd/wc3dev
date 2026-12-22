@@ -1,4 +1,5 @@
 // Public wave announcements and live sight only. The commander publishes a plan, never issues orders.
+
 import { BLD } from '../buildings/buildings.ts';
 import { DEPUTY, HORDE } from '../data/ai.ts';
 import { ARMY as A, PHASE, QUOTAS } from '../data/army.ts';
@@ -17,6 +18,7 @@ import { zInSight } from '../world/vision.ts';
 import { Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
 import type { ArmyState, Sector } from './army-state.ts';
 import { playerDeputy } from './control-state.ts';
+import { canFieldRifle } from './deputy-recruit.ts';
 import { sideOf } from './horde-sense.ts';
 
 function towers(f: FactionId, sides: Sector[]): void {
@@ -128,6 +130,8 @@ function allocate(a: ArmyState, k: 'gold' | 'wood'): void {
     const hires = Math.min(idleBarracks(), Math.floor(rest / cost));
     a.recruit[k] = Math.max(a.recruit[k], cost * hires);
   }
+  if (!G.night && idleBarracks() && canFieldRifle(UDEF.sniper.pop))
+    a.recruit[k] = Math.max(a.recruit[k], Math.min(rest, UDEF.sniper[k]));
   a.city[k] = rest - a.recruit[k];
 }
 

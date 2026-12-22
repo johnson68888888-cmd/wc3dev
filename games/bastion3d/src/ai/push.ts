@@ -68,7 +68,7 @@ function nearestCamp(power: number): number {
   let d = Number.POSITIVE_INFINITY;
   for (let i = 0; i < G.camps.length; i++) {
     const c = G.camps[i];
-    if (!c.left || (CAMP_POWER[c.tier] as number) * A.push.edge > power || far(c.x, c.z) >= d) continue;
+    if (c.chief || !c.left || (CAMP_POWER[c.tier] as number) * A.push.edge > power || far(c.x, c.z) >= d) continue;
     if (!inTime(c.x, c.z)) continue;
     best = i;
     d = far(c.x, c.z);

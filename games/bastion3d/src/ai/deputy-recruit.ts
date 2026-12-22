@@ -1,9 +1,11 @@
 // Deputy recruiting at an idle barracks: L3 within its standing soldiers, L4 from the recruiting purse.
+
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { researchAt } from '../buildings/research-state.ts';
 import { DEPUTY_STYLE } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import type { Cost } from '../data/buildings.ts';
+import { RECON } from '../data/recon.ts';
 import { UDEF } from '../data/units.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -53,6 +55,7 @@ export const grown = (base: number, key: 'houses' | 'towers' | 'saws' | 'pop' | 
  *  next wave: a slice of a small purse never reaches one soldier's price. */
 function payer(budget: Cost, u: Cost): Cost | undefined {
   if (budget.gold >= u.gold && budget.wood >= u.wood) return budget;
+  if (u === UDEF.sniper) return undefined;
   return soldiers() < ARMY.floor + ARMY.floorPerWave * G.wave || underArmed() || rich() ? undefined : budget;
 }
 
@@ -129,6 +132,10 @@ function selectRecruit(
   room: number,
   kind: Parameters<typeof preferred>[1],
 ) {
+  if (budget && canFieldRifle(room)) {
+    const ready = enough(payer(budget, UDEF.sniper), UDEF.sniper, gold, wood);
+    if (ready || (!G.night && soldiers() >= ARMY.floor && wood >= UDEF.sniper.wood)) return 'sniper';
+  }
   if (buyMortar(budget, gold, wood, room)) return 'mortar';
   const base = preferred(budget, kind);
   const done = horde()?.mutations;
@@ -136,4 +143,21 @@ function selectRecruit(
   const counter = done.includes('fireproof') || done.includes('coldbone') ? 'guardsman' : 'firebearer';
   const u = UDEF[counter];
   return room >= u.pop && enough(budget, u, gold, wood) ? counter : base;
+}
+
+export function canFieldRifle(room: number): boolean {
+  if (room < UDEF.sniper.pop || !G.wave || !(G.furnace || G.stag)) return false;
+  let n = 0;
+  let troops = 0;
+  for (const s of SOL) {
+    if (!s.alive || s.f !== HUMAN || s.def.hero) continue;
+    if (s.def.key === 'sniper') n++;
+    troops++;
+  }
+  for (const b of BLD) if (b.alive && b.f === HUMAN && b.queue.includes('sniper')) n++;
+  return (
+    n < RECON.rifles &&
+    troops >= RECON.huntMin + n &&
+    BLD.some((b) => b.alive && b.f === HUMAN && b.done && b.def.key === 'tower')
+  );
 }

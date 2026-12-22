@@ -1,11 +1,9 @@
 // Public camp diamonds let a detachment approach a lair. Only a sighting identifies an attack target.
 
-import { MAP_SIZES } from '../data/map.ts';
 import { RECON as R } from '../data/recon.ts';
 import { CAMP_F, HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL, type Soldier } from '../units/units.ts';
-import { N } from '../world/grid.ts';
 import { inSight, zInSight } from '../world/vision.ts';
 import { campLord } from '../zombies/lord-camps.ts';
 import { Z, ZSTATE, zId, zRowOf } from '../zombies/zombies.ts';
@@ -25,7 +23,7 @@ const eligible = (s: Soldier) =>
   !s.dying &&
   !s.def.summon &&
   s.enter < 0 &&
-  s.hp > s.def.hp * (1 - R.retreat);
+  s.hp > s.def.hp * R.huntHealth;
 
 function remember(a: ArmyState) {
   let pick = -1;
@@ -46,10 +44,16 @@ function remember(a: ArmyState) {
     t.z = Z.z[pick];
     t.seen = Z.id[pick];
     t.at = G.time;
-  } else if (inSight(t.x, t.z) || G.time - t.at > R.huntRecall) t.seen = -1;
+  } else if (G.time - t.at > (inSight(t.x, t.z) ? R.reacquire : R.huntRecall)) t.seen = -1;
 }
 function available(a: ArmyState, s: Soldier) {
-  return eligible(s) && !abroad(a, s.id) && !a.patrol.ids.includes(s.id);
+  return (
+    s.hp >= s.def.hp * (1 - R.retreat) &&
+    eligible(s) &&
+    !a.patrol.returning.includes(s.id) &&
+    !abroad(a, s.id) &&
+    !a.patrol.ids.includes(s.id)
+  );
 }
 function surveyDiamond(a: ArmyState) {
   const t = a.patrol.hunt;
@@ -79,17 +83,14 @@ function reserves(a: ArmyState) {
 const fire = (s: Soldier) => (s.def.dmg * s.def.range) / s.def.rate;
 function assign(a: ArmyState, ready: number) {
   const team = a.patrol.hunt;
-  // Very large fronts tie up the distant wing for an entire wave. Count those scouts against
-  // the hunting allowance and prefer high ranged damage when there is little time to return.
-  const distant = N >= MAP_SIZES.huge;
   const p = a.patrol;
-  const away = distant ? p.ids.length + p.far.wing.length + Number(p.far.id >= 0) : 0;
-  const cap = Math.min(R.huntTeam, Math.floor((ready - away) / 2));
-  if (distant && team.seen < 0 && cap < R.huntSearch) return;
-  if (cap < R.huntMin) return;
-  const remaining = distant ? Math.min(R.huntWindow, G.nextWave - G.time) : R.huntWindow;
-  const crew = SOL.filter((s) => available(a, s) && travel(s, team.x, team.z) + R.huntMargin <= remaining);
-  if (distant) crew.sort((u, v) => fire(v) - fire(u) || u.id - v.id);
+  const away = p.ids.length + p.far.wing.length + Number(p.far.id >= 0);
+  const cap = Math.min(R.huntTeam, Math.floor(ready / 2), ready - R.huntGuard - away);
+  if (cap < (team.seen < 0 ? R.battery : R.huntMin)) return;
+  const remaining = R.huntWindow;
+  const crew = SOL.filter((s) => available(a, s) && travel(s, team.x, team.z) * R.outbound + R.huntMargin <= remaining);
+  if (team.seen < 0 && crew.filter((s) => s.def.key === 'sniper').length < R.battery) return;
+  crew.sort((u, v) => fire(v) - fire(u) || u.id - v.id);
   for (const s of crew) {
     team.ids.push(s.id);
     if (team.ids.length >= cap) break;
@@ -109,6 +110,7 @@ function choose(a: ArmyState) {
     team.ids.length = 0;
     return;
   }
+  team.committed = team.seen >= 0;
   team.target = team.seen;
   team.until = G.time + R.huntWindow;
   if (team.target >= 0) team.attempts++;
@@ -134,6 +136,7 @@ function viable(a: ArmyState) {
 function continueHunt(a: ArmyState) {
   const t = a.patrol.hunt;
   if (t.target < 0 && t.seen >= 0) {
+    t.committed = true;
     t.target = t.seen;
     t.attempts++;
   }
@@ -143,21 +146,47 @@ export function planHunt(a: ArmyState): void {
   const t = a.patrol.hunt;
   remember(a);
   const safe = a.breach < 0 && !G.finalSpawned;
+  if (t.ids.length && t.target < 0 && !t.committed) t.committed = assembled(a);
   // The daylight interval is shorter than the walk round a ridge. A half-strength detachment may
   // finish its trip after dusk, but never leave a breached city or keep marching with a broken party.
   if (safe && t.ids.length && G.time < t.until && viable(a) && continueHunt(a)) return;
+  if (t.ids.length) t.until = Math.min(t.until, G.time);
   t.target = -1;
   t.ids.length = 0;
   if (safe && canDepart(a)) choose(a);
+}
+// Stage on the near side of a public camp. Avoid touching off a counterattack just before a wave.
+function assembled(a: ArmyState): boolean {
+  const t = a.patrol.hunt;
+  if (G.nextWave - G.time < R.opening) return false;
+  let n = 0;
+  for (const s of SOL) {
+    if (t.ids.includes(s.id) && eligible(s) && Math.hypot(s.x - t.x, s.z - t.z) <= R.readyRadius) n++;
+  }
+  return n >= Math.min(R.battery, t.ids.length);
+}
+function advance(a: ArmyState, s: Soldier) {
+  const t = a.patrol.hunt;
+  const angle = Math.atan2(G.campZ - t.z, G.campX - t.x) + (t.ids.indexOf(s.id) - (t.ids.length - 1) / 2) * R.arc;
+  const radius = t.target >= 0 ? R.near : t.committed ? s.def.range * R.skim : R.rendezvous;
+  return march(s, t.x + Math.cos(angle) * radius, t.z + Math.sin(angle) * radius);
+}
+function march(s: Soldier, x: number, z: number) {
+  if (s.order.kind === 'move' && s.order.x === x && s.order.z === z && s.path) return true;
+  return !issue({ t: 'order', ids: [s.id], kind: 'move', x, z });
 }
 export function hunt(a: ArmyState, s: Soldier): boolean {
   const t = a.patrol.hunt;
   if (!t.ids.includes(s.id) || !eligible(s) || a.breach >= 0) return false;
   const i = t.target < 0 ? -1 : zRowOf(t.target, -1);
   if (!visible(i)) {
-    if (inSight(t.x, t.z)) return false;
-    if (s.order.kind === 'move' && s.order.x === t.x && s.order.z === t.z && s.path) return true;
-    return !issue({ t: 'order', ids: [s.id], kind: 'move', x: t.x, z: t.z });
+    if (t.target < 0 && inSight(t.x, t.z)) return false;
+    return advance(a, s);
+  }
+  if (!s.def.melee && Math.hypot(s.x - Z.x[i], s.z - Z.z[i]) < s.def.range * R.skim) {
+    const angle = Math.atan2(s.z - Z.z[i], s.x - Z.x[i]);
+    const radius = s.def.range * R.reach;
+    return march(s, Z.x[i] + Math.cos(angle) * radius, Z.z[i] + Math.sin(angle) * radius);
   }
   if (s.order.kind === 'target' && s.order.target === t.target) return true;
   return !issue({ t: 'attack', ids: [s.id], zid: zId(i) });
