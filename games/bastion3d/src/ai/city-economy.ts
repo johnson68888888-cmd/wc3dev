@@ -6,7 +6,6 @@ import { ECO_TICK } from '../data/game.ts';
 import { LEDGER_SECONDS, ledgerSpan, recentFlow } from '../meta/run-stats.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
-import { expansionStock } from './castle-plots.ts';
 import { build, city, counts, upgrade } from './city-verbs.ts';
 import { playerDeputy } from './control-state.ts';
 import { OWN } from './own-view.ts';
@@ -30,17 +29,8 @@ export function needsTimber(): boolean {
   );
 }
 
-// Houses pay gold as well as providing beds. Try all four quadrants before expanding past the curtain.
-export function settleBlock(): boolean {
-  const d = playerDeputy();
-  if (!G.wave || !d.army || !counts.barracks || counts.tower < CITY.firstTowers || city.wave || OWN.houseSites)
-    return false;
-  if (counts.house >= CITY.housingTarget || OWN.wood < BDEF.house.wood + expansionStock()) return false;
-  if (d.cursor % CITY.housingCycle !== 0 && OWN.popFree >= BDEF.house.pop) return false;
-  if (counts.house >= CITY.houses && upgrade('house')) return true;
-  return build('house', CITY.sector * 2, true);
-}
 function investGold(): boolean {
+  if (playerDeputy().army) return false;
   if (OWN.houseSites || counts.house >= E.maxHouses || OWN.wood < BDEF.house.wood + E.woodBuffer) return false;
   const surplus = projectedStock('wood') - BDEF.house.wood;
   if (surplus < E.woodBuffer) return false;

@@ -1,7 +1,7 @@
 // Invest a surplus without drawing on the hero or the commander's reserves.
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, type Building } from '../buildings/buildings.ts';
-import { CITY, CITY_ECON } from '../data/ai.ts';
+import { CITY } from '../data/ai.ts';
 import { BDEF } from '../data/buildings.ts';
 import { STORAGE as S } from '../data/storage.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -68,14 +68,9 @@ export function investStock(): boolean {
   const low = Math.min(gold, wood);
   if (counts.warehouse && high >= S.low && low >= S.crisis && guard(turn)) return true;
   if (high < S.invest) return false;
-  if (low < S.crisis) return recover(wood > gold);
+  if (low < S.crisis) return wood < gold && upgrade('saw', true);
   if (high >= S.expand && counts.warehouse < S.stores && extend(turn, high, low)) return true;
   return upgrade('tower');
-}
-function recover(wood: boolean) {
-  if (!wood) return upgrade('saw', true);
-  if (OWN.houseSites || counts.house >= CITY_ECON.maxHouses + S.towers) return false;
-  return build('house', CITY.sector * 2) || upgrade('house');
 }
 function guard(turn: number) {
   for (const b of BLD) {

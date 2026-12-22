@@ -25,6 +25,7 @@ import { findRecommendedBase } from '../src/world/found-base.ts';
 import { CAMP } from '../src/world/grid.ts';
 import { Z, zRowOf } from '../src/zombies/zombies.ts';
 import { observeDefense } from './observe-defense.ts';
+import { productionSample } from './observe-economy.ts';
 
 interface Case {
   map: string;
@@ -189,6 +190,7 @@ function snapshot(r: NonNullable<ReturnType<typeof horde>>['industry']) {
   const w = wallet(H);
   return {
     s: now(),
+    ...productionSample(),
     money: [w.essence, w.bone, w.soul],
     outposts: BLD.filter((b) => b.alive && b.done && b.f === HUMAN && b.def.key === 'warehouse').map((b) => {
       const guns = BLD.filter(

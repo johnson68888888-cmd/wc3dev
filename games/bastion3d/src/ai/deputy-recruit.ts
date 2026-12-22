@@ -101,7 +101,7 @@ function wantsMortar(): boolean {
   }
   return ready && n + fieldMortars() < (playerDeputy().style === 'army' ? 3 : 2);
 }
-const extraFighters = () => (rich() && fullness(HUMAN, 'gold') >= S.expand ? S.fighters : 0);
+const extraFighters = () => (rich() && fullness(HUMAN, 'gold') >= S.invest ? S.fighters : 0);
 /** L3 places a single order. L4 spends its purse across idle barracks, with emergency city funding as before. */
 export function recruit(): boolean {
   const d = playerDeputy();

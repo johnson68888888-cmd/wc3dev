@@ -1,5 +1,7 @@
 // The soldier appearances; their attached props follow the same GPU pose. Each casts its shadow from a coarse index.
+
 import type { Crowd } from '@wc3dev/figure';
+import type { BufferAttribute } from 'three/webgpu';
 import fire from '../assets/models/firebearer.glb?url';
 import fireLow from '../assets/models/firebearer.lod?url';
 import guard from '../assets/models/guardsman.glb?url';
@@ -26,13 +28,30 @@ const FILES: Record<CrowdKey, readonly [string, string]> = {
   guardsman: [guard, guardLow],
 };
 
+// Keep the same geometry, materials and poses. Hysteresis keeps a panning camera from toggling the index.
+const formations: { crowd: Crowd; fine: BufferAttribute; coarse: BufferAttribute }[] = [];
+export function formationDetail(distance: number, lod: number): void {
+  const d = SOLDIER_LOOK.formation;
+  for (const { crowd, fine, coarse } of formations) {
+    const g = crowd.geo;
+    const low = g.index === coarse;
+    const far = distance >= (low ? d.near : d.far);
+    const many = g.instanceCount >= (low ? d.leave : d.enter);
+    const index = lod <= d.lod && far && many ? coarse : fine;
+    if (g.index !== index) g.setIndex(index);
+  }
+}
 export async function loadSoldierFigures(crowds: Record<CrowdKey, Crowd>): Promise<void> {
   const look = { rim: SOLDIER_LOOK.rim };
   await Promise.all(
     (Object.keys(FILES) as CrowdKey[]).map(async (key) => {
       const [model, low] = FILES[key];
       const [index] = await Promise.all([loadLod(low), installFigure(crowds[key], key, model, look)]);
-      crowds[key].shadowFrom(index);
+      const crowd = crowds[key];
+      const fine = crowd.geo.index;
+      if (!fine) throw Error('Missing formation geometry');
+      crowd.shadowFrom(index);
+      formations.push({ crowd, fine, coarse: index });
     }),
   );
 }

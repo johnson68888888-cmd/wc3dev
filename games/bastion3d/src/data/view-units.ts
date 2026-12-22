@@ -2,6 +2,7 @@
 /** Moonlit rim of the soldier crowds (soldier-glb.ts). */
 export const SOLDIER_LOOK = {
   rim: [0.14, 0.11, 0.07],
+  formation: { lod: 0.5, far: 38, near: 34, enter: 10, leave: 7 },
 } as const;
 /** Soldier drawing: crowd capacity per kind, blob shadow radius, health bar height / width, the selection ring
  * (inner / outer radius, colour, opacity, y; a selected building's is `ringPerW` × width + `ringPad` m), and the

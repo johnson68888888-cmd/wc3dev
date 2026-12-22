@@ -82,6 +82,14 @@ function reassign(a: Retainer): Building | undefined {
   if (next) a.home = next.id;
   return next;
 }
+// An orphaned carrier would otherwise join the attack path before the replacement mine opens.
+function shelter(a: Retainer): number {
+  if (a.job !== 'H02') return -1;
+  const depot =
+    BLD.find((b) => b.alive && b.done && b.f === H && b.def.key === 'R04') ??
+    BLD.find((b) => b.alive && b.done && b.f === H && b.def.key === 'hive');
+  return depot ? doorCell(depot) : a.goal;
+}
 export function missionOrders(h: Horde): void {
   observeSites(h);
   fieldOrders(h);
@@ -91,7 +99,7 @@ export function missionOrders(h: Horde): void {
     const b = reassign(a);
     const i = zRowOf(a.id, -1);
     if (i < 0) continue;
-    const goal = b?.alive ? objective(h, a, i, b) : -1;
+    const goal = b?.alive ? objective(h, a, i, b) : shelter(a);
     a.goal = goal;
     a.path = goal < 0 ? [] : (astar(Z.x[i], Z.z[i], cellX(goal), cellZ(goal), I.pathBudget, H) ?? []);
     a.index = 0;

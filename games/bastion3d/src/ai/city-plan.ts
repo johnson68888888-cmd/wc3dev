@@ -13,7 +13,7 @@ import { UDEF } from '../data/units.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { raiseBattery } from './battery.ts';
-import { balanceCity, needsTimber, settleBlock } from './city-economy.ts';
+import { balanceCity, needsTimber } from './city-economy.ts';
 import {
   city,
   counts,
@@ -29,6 +29,7 @@ import { fortifyCity } from './city-walls.ts';
 import { commission, saveForPost } from './contracts.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
 import { available, grown, recruit, woodGlut } from './deputy-recruit.ts';
+import { investDistrict } from './district.ts';
 import { underArmed } from './forecast.ts';
 import { OWN } from './own-view.ts';
 import { investStock } from './stock-plan.ts';
@@ -219,7 +220,7 @@ function startInfrastructure() {
   const opening = startTown();
   if (opening !== undefined) return opening;
   if (playerDeputy().army && !counts.barracks && counts.altar && wants('barracks', CITY.sector * 2, true)) return true;
-  if (commission() || settleBlock()) return true;
+  if (investDistrict() || commission()) return true;
   if (saveForPost()) return false;
   return undefined;
 }

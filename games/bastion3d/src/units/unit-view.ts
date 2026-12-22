@@ -26,7 +26,7 @@ import { heroCastStep } from '../heroes/hero-view.ts';
 import { sel, selZombieRow } from '../input/selection.ts';
 import { CAM } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
-import { scene } from '../render/render.ts';
+import { detail, scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
@@ -40,7 +40,7 @@ import { emerging } from './exit-view.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
 import { selectionRing } from './selection-ring.ts';
 import { fireThrowPhase, guardSwing, shotEnvelope, strikePhase } from './soldier-clock.ts';
-import { loadSoldierFigures } from './soldier-glb.ts';
+import { formationDetail, loadSoldierFigures } from './soldier-glb.ts';
 import { torchFrame } from './soldier-torch.ts';
 import { SOL, type Soldier } from './units.ts';
 
@@ -201,6 +201,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
   queueLines(sel.units);
   rallyFlags(sel.bs);
   for (const c of allSolCrowds) c.end();
+  formationDetail(CAM.dist, detail.lod);
   glbHeroesEnd();
 }
 function attackBlend(s: Soldier, st: number, recoil: number): number {

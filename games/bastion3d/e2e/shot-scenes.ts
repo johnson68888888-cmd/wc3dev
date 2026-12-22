@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 import { matchStarted, openGame } from '../../../e2e-utils.ts';
 import { holdClock, stepFrames } from '../../../scripts/page-clock.ts';
 import { siege } from '../../../scripts/siege.ts';
+import { HINTS } from '../src/data/hints.ts';
 import { MELEE_WEAPON } from '../src/data/items.ts';
 import { DEFAULT_MAP, type MapSpec } from '../src/data/map.ts';
 import { DEFAULT_RULES } from '../src/data/rules.ts';
@@ -116,7 +117,8 @@ async function frameOn(page: Page, x: number, z: number, dist: number, yaw = 'C.
 
 async function dismissHint(page: Page): Promise<void> {
   const hint = page.locator('#hint button');
-  if (await hint.isVisible()) await hint.dispatchEvent('click');
+  // Closing a tip can show another one queued while the first match loaded.
+  for (let i = 0; i < HINTS.length && (await hint.isVisible()); i++) await hint.dispatchEvent('click');
 }
 
 async function panels(page: Page, take: (name: ShotName) => Promise<void>): Promise<void> {

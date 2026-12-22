@@ -7,6 +7,7 @@ import { FACTORIES, type FactoryKey, factoryKey } from '../data/horde-sites.ts';
 import { STORAGE as S } from '../data/storage.ts';
 import { isEnemy } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
+import { fullness } from '../sim/storage.ts';
 import { canPay } from '../sim/wallet.ts';
 import { SOL } from '../units/units.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
@@ -157,16 +158,24 @@ function reinforce(h: Horde, route: (typeof BRANCHES)[number]) {
   if (fillVacancy(factories, alive, empty && !site(route.temple) ? I.reserve : keep))
     r.nextTraining = G.time + I.trainGap[hordeTier()];
 }
+function surplusWeight(key: FactoryKey, bone: boolean, soul: boolean): number {
+  const cost = FACTORIES[key].price;
+  const value = (bone ? (cost.bone ?? 0) : 0) + (soul ? (cost.soul ?? 0) : 0);
+  return value / (value + 1);
+}
 function fillVacancy(factories: FactoryKey[], alive: Map<number, number>, keep: number) {
   const w = wallet(H);
   let candidate: Building | undefined;
   let least = Number.POSITIVE_INFINITY;
+  const bone = fullness(H, 'bone') >= S.expand;
+  const soul = fullness(H, 'soul') >= S.expand;
   for (const k of factories) {
     const b = site(k);
     if (!b?.done || !b.host || worksAt(b.id)) continue;
     const cost = FACTORIES[k].price;
     if (w.essence < keep + (cost.essence ?? 0) || !canPay(H, cost)) continue;
-    const n = alive.get(b.host) ?? 0;
+    // Among equally represented roles spend the material closest to overflowing first.
+    const n = (alive.get(b.host) ?? 0) - surplusWeight(k, bone, soul);
     if (n < least) {
       candidate = b;
       least = n;
@@ -216,7 +225,7 @@ export function directIndustry(h: Horde): void {
   const acted = !nursing && develop(h, route);
   if (site('T03')?.done && wallet(H).soul < I.reserve && r.nextOffering <= G.time)
     issue({ t: 'horde', op: 'offer', f: H });
-  if (!acted) investColony();
+  if (!acted) investColony(h);
   fortifyNest(h);
   reinforce(h, route);
   if (

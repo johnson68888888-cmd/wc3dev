@@ -29,7 +29,7 @@ function orderPrice(k: Product): Cost {
   if (helper(k)) return HELPERS[k].cost;
   return FACTORIES[k].price;
 }
-function tax(h: Horde, k: Product) {
+export function rebirthCost(h: Horde, k: Product): number {
   const j = branchOf(k);
   return j < 0 ? 1 : Math.min(I.maxTax, 1 + h.industry.dead[j] * I.rebirth);
 }
@@ -55,13 +55,13 @@ export function workCheck(id: BuildingId, k: Product): string {
   const b = BLD[id];
   if (!h?.full || G.finalSpawned || !b?.alive || b.f !== H || !b.done || worksAt(id) || !legal(h, b, k))
     return why('badMutation');
-  return canPay(H, orderPrice(k), tax(h, k)) ? '' : why('noRes');
+  return canPay(H, orderPrice(k), rebirthCost(h, k)) ? '' : why('noRes');
 }
 export function workApply(site: BuildingId, k: Product): void {
   const h = horde();
   if (!h) return;
   const r = h.industry;
-  pay(H, orderPrice(k), tax(h, k));
+  pay(H, orderPrice(k), rebirthCost(h, k));
   const seconds = discipline(k) ? DISCIPLINES[k].time : helper(k) ? HELPERS[k].time : FACTORIES[k].seconds;
   r.jobs.push({ site, product: k, start: G.time, end: G.time + seconds, serial: ++r.serial, retry: 0 });
   const b = BLD[site];

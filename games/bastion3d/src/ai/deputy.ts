@@ -202,7 +202,10 @@ export const DEPUTY_BRAIN: Brain = {
 export function deputyFell(b: Building): void {
   const d = playerDeputy();
   // The campaign replaces production by current demand, without also rebuilding on the old spot.
-  if ((d.army && (b.def.key === 'barracks' || b.def.key === 'warehouse')) || (d.level >= 3 && b.def.key === 'saw'))
+  if (
+    (d.army && (b.def.key === 'barracks' || b.def.key === 'warehouse' || b.def.key === 'house')) ||
+    (d.level >= 3 && b.def.key === 'saw')
+  )
     return;
   if (b.ai && d.on && b.def.key !== 'cc') d.ruins.push({ id: b.id, t: G.time });
 }

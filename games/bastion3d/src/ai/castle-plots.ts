@@ -3,8 +3,8 @@
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { CITY as C } from '../data/ai.ts';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
+import { DISTRICT as D } from '../data/district.ts';
 import { BASE_SIZE } from '../data/map.ts';
-import { G } from '../sim/game-state.ts';
 import { N } from '../world/grid.ts';
 import { playerDeputy } from './control-state.ts';
 // On smaller maps the next wave reaches the gates sooner. Leave extra timber for repairs and studies.
@@ -27,7 +27,11 @@ export function reservedBattery(radius: number, side: number, w: number): boolea
 }
 
 function housePlot(def: BuildingDef, slot: number, sweep: boolean) {
-  return def.key === 'house' && playerDeputy().army && G.wave && !sweep ? C.lots[slot % C.lots.length] : undefined;
+  if (def.key !== 'house' || !playerDeputy().army) return;
+  if (!sweep) return C.lots[slot % C.lots.length];
+  const depth = D.depth[slot % D.depth.length];
+  const width = depth - C.gap + 1;
+  return [depth, C.gap + ((Math.floor(slot / D.depth.length) + D.stride * slot) % width)];
 }
 const firstRing = C.economyRing[0];
 const ringCount = C.economyRing[C.economyRing.length - 1] - firstRing + 1;

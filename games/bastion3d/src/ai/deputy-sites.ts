@@ -7,9 +7,11 @@ import { buildCheck, SHORE_REACH } from '../buildings/tech.ts';
 import { CITY as C } from '../data/ai.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
+import { DISTRICT as E } from '../data/district.ts';
 import { oriented } from '../data/footprint.ts';
 import { MAX_MAP_EDGE, RELIEF } from '../data/map.ts';
 import { HUMAN, holds } from '../sim/faction.ts';
+import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { fDist } from '../world/flow.ts';
 import {
@@ -31,6 +33,7 @@ import { explored, inSight, visionVer } from '../world/vision.ts';
 import { plotPoint, plotScore, reservedBattery } from './castle-plots.ts';
 import { playerDeputy } from './control-state.ts';
 import { keepsRoutes } from './deputy-routes.ts';
+import { sideOf } from './horde-sense.ts';
 import { hordeFull } from './horde-state.ts';
 import { OWN } from './own-view.ts';
 import { touchedCells } from './touch.ts';
@@ -127,6 +130,23 @@ function coast(fp: Footprint, w: number): number {
   return best;
 }
 
+function civilScore(def: BuildingDef, dx: number, dz: number): number {
+  return BDEF.cc.terr * 2 - dx - dz + (playerDeputy().army && plansCrossfire() ? plotScore(def, dx, dz) : 0);
+}
+function residentialScore(fp: Footprint, dx: number, dz: number): number {
+  const a = playerDeputy().army;
+  if (!a) return 0;
+  const side = sideOf(fp.cx, fp.cz);
+  const sector = a.sides[side];
+  const radius = Math.max(dx, dz);
+  if (radius > C.outer && (!sector.fire || sector.pressure || a.breach >= 0)) return -1;
+  for (const s of a.sides) if (s.pressure && (fp.cx - s.x) ** 2 + (fp.cz - s.z) ** 2 < E.danger ** 2) return -1;
+  if (sector.pressure && sector.distance < (radius + E.safeMargin) ** 2) return -1;
+  const covered = sector.fire ? C.coverage : 0;
+  const threatened = sector.pressure || playerDeputy().sides & (1 << side);
+  return BDEF.cc.terr * 2 - radius - Math.min(dx, dz) / 2 + covered - (threatened ? C.attack : 0);
+}
+
 function siteScore(def: BuildingDef, fp: Footprint, side: number): number {
   const c = cellIdx(fp.cx, fp.cz);
   if (!holds(terrData, c, HUMAN)) return -1;
@@ -137,8 +157,8 @@ function siteScore(def: BuildingDef, fp: Footprint, side: number): number {
   }
   const dx = Math.abs(fp.cx - hx);
   const dz = Math.abs(fp.cz - hz);
-  if (!def.range && !def.wall)
-    return BDEF.cc.terr * 2 - dx - dz + (playerDeputy().army && plansCrossfire() ? plotScore(def, dx, dz) : 0);
+  if (def.key === 'house' && playerDeputy().army) return residentialScore(fp, dx, dz);
+  if (!def.range && !def.wall) return civilScore(def, dx, dz);
   const outward = side < 2 ? DIRS4[side][0] : DIRS4[side][1] * N;
   const slope = known(c + outward) && fDist[c + outward] > fDist[c] ? C.gradient : 0;
   const threat = playerDeputy().sides & (1 << side) ? C.attack : 0;
@@ -171,7 +191,16 @@ function reserved(def: BuildingDef, fp: Footprint): boolean {
   if (planAt(fp.cx, fp.cz, def.w) >= 0 || touchedCells(HUMAN, fp.cells)) return true;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (b.alive || b.ai || b.f !== HUMAN) continue;
+    if (b.alive || b.f !== HUMAN) continue;
+    if (
+      b.ai &&
+      def.key === 'house' &&
+      G.time - b.hitT < E.cool &&
+      Math.abs(b.x - fp.cx) < def.w &&
+      Math.abs(b.z - fp.cz) < def.w
+    )
+      return true;
+    if (b.ai) continue;
     if (b.x === fp.cx && b.z === fp.cz && b.def.key === def.key) return true;
   }
   return false;
@@ -194,16 +223,19 @@ function onCurtain(fp: Footprint, def: BuildingDef, sweep: boolean) {
   if (!plansCrossfire() || def.wall || def.water || def.key === 'saw') return false;
   const { w, trains } = def;
   const radius = Math.max(Math.abs(fp.cx - hx), Math.abs(fp.cz - hz));
-  if (trains && sweep) return false;
+  // Flat ground has room to keep a service lane. On broken ground allow the barracks detour.
+  const straight = G.map.relief === 'flat' && playerDeputy().army;
+  if (trains && sweep && !straight) return false;
+  if (straight && def.key === 'house' && radius < C.front && radius > C.front - w / 2 - 1) return true;
   if (
     playerDeputy().army &&
     !def.range &&
-    !sweep &&
+    (!sweep || (def.key === 'house' && !coverage[sideOf(fp.cx, fp.cz)])) &&
     reservedBattery(radius, Math.min(Math.abs(fp.cx - hx), Math.abs(fp.cz - hz)), w)
   )
     return true;
   if (Math.abs(radius - C.front) < w / 2) return true;
-  return !trains && def.key !== 'house' && Math.abs(radius - C.outer) < w / 2;
+  return !trains && (def.key !== 'house' || !!playerDeputy().army) && Math.abs(radius - C.outer) < w / 2;
 }
 // Autonomous cities facing a colony cover their gates. Other searches retain all rings.
 const plansCrossfire = () => playerDeputy().level >= 3 && hordeFull();
