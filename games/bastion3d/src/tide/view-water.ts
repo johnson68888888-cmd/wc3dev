@@ -78,10 +78,10 @@ const SPLASH: Partial<Record<Splash['kind'], Show>> = {
   sunder,
   block,
 };
-export function splashes(s: Spray, lag: number): void {
+export function splashes(s: Spray, lag: number, sees: (e: Splash) => boolean): void {
   for (const e of TIDES.splashes) {
     const a = TIDES.time - e.at - lag;
-    if (a > 0 && a <= 2) SPLASH[e.kind]?.(s, e, a, groundY(e.x, e.z));
+    if (a > 0 && a <= 2 && sees(e)) SPLASH[e.kind]?.(s, e, a, groundY(e.x, e.z));
   }
 }
 /** One pearl of water per tide mark circles whoever carries it. */

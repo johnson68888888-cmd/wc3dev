@@ -2,6 +2,7 @@
 // camp anchor to the nearest open flat ground, clears trees around them, and fills the zone and landmark cell masks.
 // No three / DOM; no randomness (a map always resolves the same).
 
+import { isCourtSite } from '../data/court-wild.ts';
 import { frontierSite, SITE_PARTS } from '../data/frontier.ts';
 import { battleFront } from '../data/fronts.ts';
 import { lordCamp } from '../data/lords.ts';
@@ -11,7 +12,8 @@ import { findMapPreset } from '../data/map-presets.ts';
 import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { frontReserved } from '../world/front-grid.ts';
-import { CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
+import { CAMP, CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
+import { seated } from './court-sites.ts';
 import { Clearing, openLayer, populate, siteRadius } from './frontier.ts';
 
 export interface Spot {
@@ -65,13 +67,21 @@ function flatOpen(ix: number, iz: number, pad: number): boolean {
 function snapRange(): number {
   return MAP.start === undefined ? LAYER_RULE.snapR : Math.max(36, LAYER_RULE.snapR);
 }
-function claimed(taken: readonly Spot[], x: number, z: number, pad: number): boolean {
-  const d2 = Math.max(APART, pad + SITE_FOOT) ** 2;
-  return taken.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < d2);
+/** A spot with its own circle of ground (`r`, m), where that is wide. */
+type Taken = Spot & { r?: number };
+function claimed(taken: readonly Taken[], x: number, z: number, pad: number): boolean {
+  return taken.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < Math.max(APART, pad + (t.r ?? SITE_FOOT)) ** 2);
+}
+/** Wide landmarks and their guards leave the capital its ground. */
+const nearBase = (x: number, z: number): boolean => (x - CAMP.x) ** 2 + (z - CAMP.z) ** 2 < LAYER_RULE.campNear ** 2;
+function suits(pick: Clearing, taken: readonly Taken[], c: number, pad: number): boolean {
+  const [x, z] = [cellX(c), cellZ(c)];
+  if (pick.isolatedAnchor(c) || (pad > PAD && nearBase(x, z))) return false;
+  return flatOpen(c % N, (c / N) | 0, pad) && !claimed(taken, x, z, pad);
 }
 /** The open flat cell nearest the anchor within LAYER_RULE.snapR, away from `taken` spots (the anchor's own cell
  *  when none qualifies, so a broken anchor still shows where it was meant to be). */
-function snap(pick: Clearing, at: Anchor, taken: readonly Spot[], pad: number = PAD, r = snapRange()): Spot {
+function snap(pick: Clearing, at: Anchor, taken: readonly Taken[], pad: number = PAD, r = snapRange()): Spot {
   const ax = at[0] * HALF;
   const az = at[1] * HALF;
   let best = -1;
@@ -83,8 +93,7 @@ function snap(pick: Clearing, at: Anchor, taken: readonly Spot[], pad: number = 
       const x = cellX(c);
       const z = cellZ(c);
       const d = (x - ax) ** 2 + (z - az) ** 2;
-      if (d >= bestD || pick.isolatedAnchor(c) || !flatOpen(c % N, (c / N) | 0, pad) || claimed(taken, x, z, pad))
-        continue;
+      if (d >= bestD || !suits(pick, taken, c, pad)) continue;
       best = c;
       bestD = d;
     }
@@ -156,8 +165,14 @@ export function layerGen(): void {
     felled.add(c);
   };
   const pick = new Clearing();
-  for (const s of original.sites) LAYER.sites.push(snap(pick, s.at, LAYER.sites));
-  for (const c of original.camps) LAYER.camps.push(snap(pick, c.at, LAYER.sites, lordCamp(c.id)?.arena ?? PAD));
+  const taken: Taken[] = [];
+  for (const s of original.sites) {
+    const wide = isCourtSite(s.appearance) ? siteRadius(s) : undefined;
+    const p = snap(pick, s.at, taken, wide ?? PAD);
+    taken.push({ ...p, r: wide });
+    LAYER.sites.push(seated(s, p));
+  }
+  for (const c of original.camps) LAYER.camps.push(snap(pick, c.at, taken, lordCamp(c.id)?.arena ?? PAD));
   const doc = populate(original, LAYER.sites, LAYER.camps, pick);
   LAYER.fixed = doc.sites.length;
   LAYER.doc = f ? { ...doc, waveSides: [...new Set(f.lanes.map((l) => l.side))] } : doc;
@@ -208,6 +223,16 @@ export function eachSiteSight(fn: (x: number, z: number, r: number) => void): vo
   }
 }
 
+/** How near its middle a soldier takes or opens landmark k, m. */
+export function siteReach(d: MapLayer['sites'][number]): number {
+  if (d.kind !== 'cache') return MAP_SITE.r;
+  return d.appearance === 'court-vault' ? MAP_SITE.r : MAP_SITE.cache.r;
+}
+/** Whether landmark k bars the way: an opened treasure is gone, but the vault stays. */
+export function siteSolid(k: number): boolean {
+  const d = LAYER.doc?.sites[k];
+  return d?.kind !== 'cache' || d.appearance === 'court-vault' || !G.scn.own[k];
+}
 // Keep the model and its capture notifications on the same map-specific name.
 export function siteName(k: number): string {
   const d = LAYER.doc?.sites[k];

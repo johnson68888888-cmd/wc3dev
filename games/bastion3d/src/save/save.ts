@@ -17,6 +17,7 @@ import { EV } from '../sim/events.ts';
 import { useMap } from '../sim/game.ts';
 import { G, type Game } from '../sim/game-state.ts';
 import { rngStates, setRngStates } from '../sim/sim-rng.ts';
+import { type CourtSave, courtLoad, courtSave } from '../tide/state.ts';
 import { regrowLoad, regrowSave } from '../trees/tree-regrow.ts';
 import { P, type ProjSave } from '../units/projectiles.ts';
 import { rankedDef, rankOf } from '../units/soldier-rank.ts';
@@ -108,7 +109,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 107: hunting parties and provoked camp chiefs.
 // 108: detachments returning for relief.
 // 109: refinement levels past the tech cap, on both sides, and the storm of the hive.
-export const SAVE_VERSION = 109;
+// 110: the sunken court: its landmarks, its guards and their water.
+export const SAVE_VERSION = 110;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -136,6 +138,7 @@ export interface Save {
   vis: VisionSave;
   crush: Fall[];
   regrow: Stump[];
+  court: CourtSave;
 }
 
 /** Snapshot of the current game (between steps). */
@@ -153,6 +156,7 @@ export function saveGame(): Save {
     boss: BOSS,
     crush: crushSave(),
     regrow,
+    court: courtSave(),
   });
   return {
     ...rest,
@@ -220,6 +224,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   gRotBlock.set(s.grid.rot);
   crushLoad(s.crush);
   regrowLoad(s.regrow);
+  courtLoad(s.court);
   visionLoad(s.vis);
   prepareGuardRoutes();
   prepareMarch();

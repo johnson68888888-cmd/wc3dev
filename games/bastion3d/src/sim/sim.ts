@@ -31,6 +31,7 @@ import { itemStep } from '../heroes/hero.ts';
 import { RUN_PERIOD, runSample, runSettle, runStepStart } from '../meta/run-stats.ts';
 import { streakStep } from '../meta/tech-bonuses.ts';
 import { mapStep } from '../scenario/triggers.ts';
+import '../tide/step.ts';
 import { stagStep } from '../thornwood/stag.ts';
 import { regrowStep } from '../trees/tree-regrow.ts';
 import { stepProjs } from '../units/projectiles.ts';

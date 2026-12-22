@@ -12,7 +12,7 @@ import { drawHire, drawPact } from '../caldera/field-view.ts';
 import { isHire } from '../data/frontier.ts';
 import type { CrowdKey } from '../data/hero-glb.ts';
 import { GLB_HEROES } from '../data/hero-glb.ts';
-import { isGiant, lordOf } from '../data/lords.ts';
+import { giantRing, isGiant } from '../data/lords.ts';
 import { POSE_BLEND, SOL_FLINCH } from '../data/pose.ts';
 import { MINISTRY } from '../data/priest.ts';
 import { SUMMON_FX } from '../data/summon-fx.ts';
@@ -145,7 +145,7 @@ function zombieRing(a: number): void {
   if (i < 0) return;
   const x = lerp(Z.px[i], Z.x[i], a);
   const z = lerp(Z.pz[i], Z.z[i], a);
-  const size = lordOf(Z.rank[i]) ? 3.1 : ZT[Z.type[i]].rad * Z.sc[i] * UNIT_VIEW.enemyRing.perRad;
+  const size = giantRing(Z.rank[i]) ?? ZT[Z.type[i]].rad * Z.sc[i] * UNIT_VIEW.enemyRing.perRad;
   ring(x, z, size, 'enemy');
 }
 const RINGS = { own: ringMesh, ai: dashedRing, enemy: enemyRing };

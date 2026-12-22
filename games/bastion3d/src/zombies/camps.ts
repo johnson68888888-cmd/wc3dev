@@ -5,7 +5,7 @@ import { CAMPS } from '../data/camps.ts';
 import { WILDLIFE, type Wildlife } from '../data/frontier.ts';
 import { LORD_RANK, lordCamp, lordOf } from '../data/lords.ts';
 import { BASE_SIZE, MAP_SIZES } from '../data/map.ts';
-import { LAYER_RULE } from '../data/map-layer.ts';
+import { LAYER_RULE, type MapLayer } from '../data/map-layer.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { CAMP_F } from '../sim/faction.ts';
@@ -14,6 +14,7 @@ import { stagState } from '../thornwood/stag-state.ts';
 import { fDist, nearestFree } from '../world/flow.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, MAP, N } from '../world/grid.ts';
 import { fillCamp } from './camp-guards.ts';
+import { placeCourt } from './court-camp.ts';
 import { prepareGuardRoutes } from './guard-flow.ts';
 import { freeCellsInRing } from './waves.ts';
 import { zEmpower } from './zombie-power.ts';
@@ -89,16 +90,25 @@ function cleared(c: number): boolean {
   return true;
 }
 
+/** Guards of the court this near the command centre are dropped, m. */
+const COURT_NEAR = 16;
+/** Camp k's spot, or nothing when the capital is too near it. */
+function campSpot(k: number, d: MapLayer['camps'][number]): { x: number; z: number } | undefined {
+  const anchor = LAYER.camps[k];
+  const away = hypot(anchor.x - CAMP.x, anchor.z - CAMP.z);
+  // the court's guards belong to their landmark: they stay unless the capital stands on them
+  if (d.court) return away < COURT_NEAR ? undefined : anchor;
+  return away < LAYER_RULE.campNear ? alternateCamp(!!d.wild || !!lordCamp(d.id)) : anchor;
+}
 /** The hand-made map's fixed camps (G.scn.camp: their G.camps rows, -1 for one too close to the command centre);
  *  a boss camp's leader is a lot tougher. */
 function fixedCamps(r: () => number): void {
   const doc = LAYER.doc;
   if (!doc) return;
   G.scn.camp = doc.camps.map((d, k) => {
-    const anchor = LAYER.camps[k];
-    const tooClose = hypot(anchor.x - CAMP.x, anchor.z - CAMP.z) < LAYER_RULE.campNear;
-    const p = tooClose ? alternateCamp(!!d.wild || !!lordCamp(d.id)) : anchor;
+    const p = campSpot(k, d);
     if (!p) return -1;
+    if (d.court) return placeCourt(p.x, p.z, d.court);
     if (d.wild) return placeWild(p.x, p.z, d.wild);
     const lord = lordCamp(d.id);
     if (lord) return placeGuardian(p.x, p.z, d.tier, lord.rank);

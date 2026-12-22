@@ -1,4 +1,5 @@
 // How heavy each body is. Two that overlap share the room by weight, and a throw carries the heavy less far.
+import { type CourtId, courtOf } from './court-wild.ts';
 import { hostType } from './legion.ts';
 import { isGiant, lordOf } from './lords.ts';
 import { UDEF, type UnitDef, type UnitKey } from './units.ts';
@@ -6,6 +7,15 @@ import { ZT, ZTYPE } from './zombies.ts';
 
 /** Classes of weight, lightest first. The hot loops pass the class, an integer, so that no double is boxed. */
 export const HEFT = { light: 0, melee: 1, hero: 2, heavy: 3, iron: 4, giant: 5 } as const;
+/** Classes of the sunken court. */
+export const COURT_HEFT: Readonly<Record<CourtId, number>> = {
+  QE: HEFT.giant,
+  T1: HEFT.iron,
+  PB: HEFT.light,
+  HB: HEFT.melee,
+  C2: HEFT.heavy,
+  JA: HEFT.melee,
+};
 /** Weight of each class. */
 const WEIGHT = [1, 2, 2.5, 4, 5, 40] as const;
 /** At this many times the other's weight a body does not give way at all. */
@@ -31,6 +41,8 @@ export const heftOf = (d: UnitDef): number => d.guest?.heft ?? UNIT_HEFT[d.key];
 
 export function zombieHeft(type: number, rank: number, host: number): number {
   if (host) return hostType(host)?.boss ? HEFT.giant : HEFT.heavy;
+  const id = courtOf(rank);
+  if (id) return COURT_HEFT[id];
   return rank && lordOf(rank) ? HEFT.giant : KIND[type];
 }
 

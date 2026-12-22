@@ -18,6 +18,7 @@ import { restoreRim } from '../scenario/rim.ts';
 import { siteIncome } from '../scenario/sites.ts';
 import { mapReset } from '../scenario/triggers.ts';
 import { deposit } from '../sim/storage.ts';
+import { courtReset } from '../tide/state.ts';
 import { P } from '../units/projectiles.ts';
 import { uClear } from '../units/units.ts';
 import { nightStep } from '../weather/night.ts';
@@ -199,6 +200,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rule
   uClear();
   P.clear();
   noiseClear();
+  courtReset();
   Object.assign(G, freshState(diff, seed, map, rules));
   refreshMutations();
   restoreRim();

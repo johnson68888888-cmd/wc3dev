@@ -1,5 +1,6 @@
 // The court's rules for the army's step: who starts which move, the clock of each move, and the water let loose.
 import { hypot, lerpAngle } from '@wc3dev/core';
+import { COURT_STATS, EMPRESS_RAGE } from '../data/court-wild.ts';
 import { COURT, courtClip, type Deed, TIDE } from '../data/tide.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
@@ -8,10 +9,11 @@ import { pushApart } from '../units/soldier-spacing.ts';
 import type { Soldier } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
 import { type Cast, cast, type Member, type Move, memberOf, splash, TIDES } from './court.ts';
-import { foe, foesNear } from './foes.ts';
+import { foe, foesNear, keyOf } from './foes.ts';
 import { BEATS, forewarn, slideBy } from './moves.ts';
 import { arcStep, flyStep, mendStep, mineStep, wounded } from './shots.ts';
 import { backflowStep, depthsStep, eddyStep, slamStep, spillStep, wallsStep } from './waters.ts';
+import { wildOf, wildStep, wildStrike } from './wild.ts';
 
 const TURN = 7;
 export const actOf = (m: Member, move: Move): Deed => (move === 'blow' ? COURT[m.id].blow : COURT[m.id].skills[move]);
@@ -30,7 +32,7 @@ export function begin(m: Member, move: Move, mark: number, x: number, z: number)
   if (mark || x !== s.x || z !== s.z)
     if (['slam', 'walls', 'depths'].includes(move)) s.yaw = Math.atan2(x - s.x, z - s.z);
   forewarn(m);
-  if (move !== 'blow') splash('cast', m, s.x, COURT[m.id].height, s.z);
+  if (move !== 'blow') splash('cast', m, s.x, COURT_STATS[m.id].sc, s.z);
 }
 /** A daze or death: the move ends, and water not yet loose sinks away. */
 function breakOff(m: Member): void {
@@ -58,7 +60,7 @@ function run(m: Member, dt: number): void {
   const hits = clip.hits ?? [];
   while (m.beats < hits.length && m.t >= hits[m.beats]) BEATS[m.move as Move](m, m.beats++);
   s.vx = s.vz = 0;
-  pushApart(s, dt);
+  if (!m.wild) pushApart(s, dt);
   if (m.t < clip.seconds) return;
   m.move = '';
   s.mode = ANIM.idle;
@@ -67,6 +69,7 @@ function run(m: Member, dt: number): void {
 /** Not now, whatever the crowd: resting, too far off, or a veil nobody needs yet. */
 function idleSkill(m: Member, move: Move, range: number, d: number): boolean {
   if ((m.wait[move] ?? 0) > 0 || d > range || move === 'mend') return true;
+  if (move === 'depths' && m.wild && m.s.hp > m.s.def.hp * EMPRESS_RAGE) return true;
   return move === 'veil' && !TIDES.only && (m.veil > 0 || m.s.hp > m.s.def.hp * 0.75);
 }
 /** The first skill that is ready, has its reach and finds the crowd it wants. */
@@ -76,7 +79,7 @@ function choose(m: Member, x: number, z: number, d: number): Move | '' {
   for (const [key, act] of Object.entries(COURT[m.id].skills).reverse()) {
     const move = key as Move;
     if ((only && only !== move) || idleSkill(m, move, act.range, d)) continue;
-    if (!only && act.crowd && foesNear(m.s.f, x, z, 4.5).length < act.crowd) continue;
+    if (!only && !m.wild && act.crowd && foesNear(m.s.f, x, z, 4.5).length < act.crowd) continue;
     return move;
   }
   return '';
@@ -91,9 +94,9 @@ function healer(m: Member): boolean {
   if (m.id !== 'PB' || (m.wait.mend ?? 0) > 0 || (TIDES.only && TIDES.only !== 'mend')) return false;
   const act = COURT.PB.skills.mend;
   const s = wounded(m.s.f, m.s.x, m.s.z, act.range);
-  if (!s || (!TIDES.only && s.hp > s.def.hp * 0.85)) return false;
+  if (!s || (!TIDES.only && s.share > 0.85)) return false;
   begin(m, 'mend', 0, s.x, s.z);
-  if (s !== m.s) m.s.yaw = Math.atan2(s.x - m.s.x, s.z - m.s.z);
+  if (s.key !== keyOf(m)) m.s.yaw = Math.atan2(s.x - m.s.x, s.z - m.s.z);
   return true;
 }
 /** Bow and staff step back from whoever has come too close, unless the next shot is ready. */
@@ -167,8 +170,23 @@ const rules: GuestRules = {
     return m?.id === 'T1' && m.still > TIDE.ballast.after;
   },
   after: tidesStep,
-  holds: (i) => TIDES.held.has(Z.id[i]) || TIDES.members.some((m) => m.proxy === Z.id[i]),
+  holds(i) {
+    if (TIDES.held.size && TIDES.held.has(Z.id[i])) return true;
+    if (!Z.rank[i] || !TIDES.members.length) return false;
+    const m = TIDES.members.find((q) => q.proxy === Z.id[i]);
+    return !!m && (!m.wild || m.move !== '');
+  },
+  strike: (i, s) => wildStrike(i, s, ACTS),
+  bear(i, dmg) {
+    const m = wildOf(i);
+    return m ? soak(m, dmg) : dmg;
+  },
+  rooted(i) {
+    const m = wildOf(i);
+    return m?.id === 'T1' && m.still > TIDE.ballast.after;
+  },
 };
+const ACTS = { clocks, run, breakOff, healer, tryCast, begin };
 setGuests(rules);
 
 /** Her veil takes the blow and keeps its dent; what is too much for it goes through. */
@@ -213,19 +231,27 @@ const LINGER: Partial<Record<Cast['kind'], number>> = {
   backflow: 2,
 };
 
+function ageStep(m: Member, dt: number): void {
+  if (m.wild && !m.dead) wildStep(m, dt, ACTS);
+  if (m.s.alive) return;
+  if (!m.dead) breakOff(m);
+  m.dead += dt;
+}
+/** A fallen guard is forgotten after this many seconds. */
+const GONE = 14;
 /** Once per step, after the soldiers. */
 function tidesStep(dt: number): void {
   TIDES.time = G.time;
-  for (const m of TIDES.members)
-    if (!m.s.alive) {
-      if (!m.dead) breakOff(m);
-      m.dead += dt;
-    }
+  for (const m of TIDES.members) ageStep(m, dt);
   for (const c of TIDES.casts) {
     c.t += dt;
     STEPS[c.kind](c, dt);
   }
-  const { casts } = TIDES;
+  clearSpent(TIDES);
+}
+function clearSpent({ casts, members }: typeof TIDES): void {
   for (let k = casts.length - 1; k >= 0; k--)
     if (casts[k].end >= 0 && casts[k].t > casts[k].end + (LINGER[casts[k].kind] ?? 1)) casts.splice(k, 1);
+  for (let k = members.length - 1; k >= 0; k--)
+    if (members[k].wild && members[k].dead > GONE && !casts.some((c) => c.by === members[k])) members.splice(k, 1);
 }

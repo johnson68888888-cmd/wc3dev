@@ -23,7 +23,7 @@ export function routeMarker(x: number, z: number, turn: number): { x: number; z:
   let pick: { x: number; z: number } | undefined;
   for (let i = 0; i < LAYER.sites.length; i++) {
     const p = LAYER.sites[i];
-    if (G.scn.own[i]) continue;
+    if (G.scn.own[i] || LAYER.doc?.sites[i].kind === 'seat') continue;
     const trade = lodge(i);
     if (!trade && (turn % 2 || explored(p.x, p.z))) continue;
     const length = Math.hypot(p.x - CAMP.x, p.z - CAMP.z);
@@ -41,7 +41,7 @@ export function routeMarker(x: number, z: number, turn: number): { x: number; z:
 export function securePost(s: Soldier): boolean {
   for (let i = 0; i < LAYER.sites.length; i++) {
     const p = LAYER.sites[i];
-    if (G.scn.own[i]) continue;
+    if (G.scn.own[i] || LAYER.doc?.sites[i].kind === 'seat') continue;
     const d = Math.hypot(s.x - p.x, s.z - p.z);
     if (d > R.claimRange || (d >= MAP_SITE.r && !lodge(i))) continue;
     if (d < MAP_SITE.r) return go(s, s.x, s.z, false, true);

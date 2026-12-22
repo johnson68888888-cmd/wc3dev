@@ -2,10 +2,8 @@
 // water that leap from body to body, and mines that set each other off.
 import { hypot } from '@wc3dev/core';
 import { TIDE } from '../data/tide.ts';
-import { mend } from '../units/ailments.ts';
-import { SOL, type Soldier } from '../units/units.ts';
 import { type Cast, cast, type Member, splash } from './court.ts';
-import { type Foe, foe, foesNear, hurt, shove, stun } from './foes.ts';
+import { type Foe, foe, foesNear, hurt, type Patient, patients, restore, shove, stun } from './foes.ts';
 
 const FLIGHT = {
   lance: { ...TIDE.lance, far: 19 },
@@ -96,12 +94,12 @@ export function arcStep(c: Cast): void {
   }
 }
 
-const worst = (a: Soldier, b: Soldier) => a.hp / a.def.hp - b.hp / b.def.hp || a.id - b.id;
+const worst = (a: Patient, b: Patient) => a.share - b.share || b.key - a.key;
 /** The friend within `r` who needs water most; the dead and the whole need none. */
-export function wounded(f: number, x: number, z: number, r: number, but?: ReadonlySet<number>): Soldier | undefined {
-  return SOL.filter(
-    (s) => s.alive && s.f === f && s.hp < s.def.hp - 1 && !but?.has(-s.id) && hypot(s.x - x, s.z - z) <= r,
-  ).sort(worst)[0];
+export function wounded(f: number, x: number, z: number, r: number, but?: ReadonlySet<number>): Patient | undefined {
+  return patients(f)
+    .filter((s) => !but?.has(s.key) && hypot(s.x - x, s.z - z) <= r)
+    .sort(worst)[0];
 }
 /** The water travels one leap at a time and picks its next patient when it arrives, so nobody healed meanwhile and
  *  nobody dead is visited. */
@@ -113,11 +111,11 @@ export function mendStep(c: Cast): void {
       c.end = c.t;
       return;
     }
-    c.struck.add(-s.id);
+    c.struck.add(s.key);
     c.path.push(s.x, 1.1, s.z, c.t);
     c.x = s.x;
     c.z = s.z;
-    splash('heal', c.by, s.x, 1.4, s.z, mend(s, heal[c.stage]));
+    splash('heal', c.by, s.x, 1.4, s.z, restore(s.key, heal[c.stage]));
     c.stage++;
   }
 }

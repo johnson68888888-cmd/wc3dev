@@ -6,6 +6,7 @@ import { PREFS } from '../app/prefs.ts';
 import { drawRemains } from '../buildings/remains-view.ts';
 import { beginField, drawWild } from '../caldera/field-view.ts';
 import { drawGuardian } from '../caldera/view.ts';
+import { courtOf } from '../data/court-wild.ts';
 import { CROWD_LOOKS, crowdVariant } from '../data/crowd-variants.ts';
 import { DUTY_VIEW } from '../data/duty.ts';
 import { wildKind } from '../data/frontier.ts';
@@ -97,6 +98,7 @@ export function zRender(a: number): void {
 function drawRow(i: number, a: number): void {
   if (Z.host[i] && showHost(i, a)) return;
   if (Z.duty[i] && showDuty(i, a, fv.lag, farHelper(i), barShown(i))) return;
+  if (courtOf(Z.rank[i])) return; // tide/view.ts
   const wild = wildKind(Z.rank[i]);
   if (wild) drawWild(wild, i, a, (Z.x[i] - fv.cx) ** 2 + fv.cy2 + (Z.z[i] - fv.cz) ** 2 > fv.near2);
   else zDraw(i);

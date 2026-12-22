@@ -55,6 +55,12 @@ export const RANK_LOOT = [
   'camp',
   'camp',
   'chief',
+  'midBoss',
+  'chief',
+  'camp',
+  'camp',
+  'chief',
+  'chief',
 ] as const satisfies readonly (LootSourceKey | null)[];
 
 export const LOOT = {

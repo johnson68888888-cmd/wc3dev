@@ -1,6 +1,7 @@
 // Where a zombie stands to fight: its body, its reach, and the line the crowd behind may not push it over.
 import { horde } from '../ai/horde-state.ts';
-import { BODY, beyond, bodyOf, REACH, STAND, sizeOfHost, sizeOfJob } from '../data/girth.ts';
+import { courtOf } from '../data/court-wild.ts';
+import { BODY, beyond, bodyOf, REACH, STAND, sizeOfCourt, sizeOfHost, sizeOfJob } from '../data/girth.ts';
 import { guardReach, ZT } from '../data/zombies.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
 import { SOL, type Soldier } from '../units/units.ts';
@@ -10,7 +11,9 @@ import { Z } from './zombies.ts';
 export function sizeOf(i: number): number {
   if (Z.host[i]) return sizeOfHost(Z.host[i]);
   const helper = Z.duty[i] ? horde()?.industry.helpers[Z.duty[i] - 1] : undefined;
-  return helper ? sizeOfJob(helper.job) : Z.type[i];
+  if (helper) return sizeOfJob(helper.job);
+  const court = courtOf(Z.rank[i]);
+  return court ? sizeOfCourt(court) : Z.type[i];
 }
 /** Distance between the centres of zombie i and `s` within which its blow lands. */
 export function reachTo(i: number, s: Soldier): number {
@@ -19,7 +22,7 @@ export function reachTo(i: number, s: Soldier): number {
 }
 /** Nearest it comes to `s` on its own feet or by the push of others. */
 export function standOff(i: number, s: Soldier): number {
-  const reach = reachTo(i, s);
+  const reach = courtOf(Z.rank[i]) ? STAND.ranged + beyond(s.def) : reachTo(i, s);
   return reach < STAND.ranged + beyond(s.def) ? reach - STAND.slack : BODY[sizeOf(i)] + bodyOf(s.def);
 }
 

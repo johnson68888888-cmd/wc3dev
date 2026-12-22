@@ -6,7 +6,7 @@ import { TIDE } from '../data/tide.ts';
 import { ZT } from '../data/zombies.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
-import { dazeSoldier, shoveSoldier, sunderSoldier } from '../units/ailments.ts';
+import { dazeSoldier, mend, shoveSoldier, sunderSoldier } from '../units/ailments.ts';
 import { CRACKED } from '../units/guest.ts';
 import { strike } from '../units/projectiles.ts';
 import { SOL, type Soldier, uDamage } from '../units/units.ts';
@@ -45,6 +45,38 @@ export function foe(key: number): Foe | undefined {
   const s = key < 0 ? soldier(key) : undefined;
   return s && ofSoldier(s);
 }
+/** Its own key, as others would strike it. */
+export const keyOf = (m: Member): number => m.proxy || -m.s.id;
+/** A friend who has lost blood: `share` of its life left. */
+export interface Patient {
+  key: number;
+  x: number;
+  z: number;
+  share: number;
+}
+/** Everyone of faction `f` short of life: soldiers, and the court's own guards on a map. */
+export function patients(f: number): Patient[] {
+  const out: Patient[] = [];
+  for (const s of SOL)
+    if (s.alive && s.f === f && s.hp < s.def.hp - 1) out.push({ key: -s.id, x: s.x, z: s.z, share: s.hp / s.def.hp });
+  for (const m of TIDES.members) {
+    const i = m.wild ? row(m.proxy) : -1;
+    if (i >= 0 && Z.f[i] === f && Z.hp[i] < Z.mhp[i] - 1)
+      out.push({ key: m.proxy, x: Z.x[i], z: Z.z[i], share: Z.hp[i] / Z.mhp[i] });
+  }
+  return out;
+}
+/** Gives `key` up to `amount` of its life back; returns how much it took. */
+export function restore(key: number, amount: number): number {
+  const i = row(key);
+  if (i < 0) {
+    const s = soldier(key);
+    return s ? mend(s, amount) : 0;
+  }
+  const given = Math.min(amount, Z.mhp[i] - Z.hp[i]);
+  Z.hp[i] += given;
+  return given;
+}
 /** Everybody faction `f` may strike whose body reaches into the circle, nearest first. */
 export function foesNear(f: number, x: number, z: number, r: number): Foe[] {
   const out: Foe[] = [];
@@ -57,7 +89,7 @@ export function foesNear(f: number, x: number, z: number, r: number): Foe[] {
   return out.filter((q) => d(q) <= r).sort((a, b) => d(a) - d(b) || a.key - b.key);
 }
 /** A hostile fighter is struck through its zombie row, never twice. */
-const hidden = (s: Soldier): boolean => TIDES.members.some((m) => m.s === s && m.proxy > 0);
+const hidden = (s: Soldier): boolean => TIDES.members.some((m) => m.s === s && m.proxy > 0 && !m.wild);
 
 /** Bosses keep their feet and their wits. */
 export function firm(key: number): boolean {

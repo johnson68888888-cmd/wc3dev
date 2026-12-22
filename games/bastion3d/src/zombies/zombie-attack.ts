@@ -1,7 +1,7 @@
 // The attack clock owns both the contact tick and the building hit.
 import { type Building, bDamage } from '../buildings/buildings.ts';
 import { FURNACE } from '../data/caldera.ts';
-import { lordOf } from '../data/lords.ts';
+import { lordOf, statsOf } from '../data/lords.ts';
 import { fieldRank, guardOffset, ZOMBIE, type ZombieType, ZRANK } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { shieldStruck } from '../heroes/shield-wall.ts';
@@ -49,7 +49,7 @@ function contactTick(i: number, dt: number, T: ZombieType, rank: number): boolea
     Z.mt[i] = 0;
   }
   const phase = guardOffset(rank, Z.vr[i]);
-  const rate = lordOf(rank)?.rate ?? T.atk;
+  const rate = statsOf(rank)?.rate ?? T.atk;
   const contact = fieldRank(rank) ? FURNACE.contact : ZOMBIE.hitAt;
   const u0 = (Z.mt[i] / rate + phase) % 1;
   Z.mt[i] += dt;

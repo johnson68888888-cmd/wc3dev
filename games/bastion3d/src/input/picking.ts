@@ -7,7 +7,7 @@ import { ackZombie } from '../audio/horde-voice.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { inspectable } from '../buildings/scout.ts';
 import { hostType } from '../data/legion.ts';
-import { isGiant, lordOf } from '../data/lords.ts';
+import { isGiant, statsOf } from '../data/lords.ts';
 import { LOOT_VIEW } from '../data/view.ts';
 import { ZT } from '../data/zombies.ts';
 import { refresh } from '../hud/state.ts';
@@ -79,7 +79,7 @@ function zombieRatio(i: number, x: number, y: number): number {
   if (Z.state[i] === ZSTATE.dying || !zInSight(i)) return Number.POSITIVE_INFINITY;
   const unit = hostType(Z.host[i]);
   if (unit) return giantRatio(Z.x[i], Z.z[i], unit.height, x, y);
-  const lord = lordOf(Z.rank[i]);
+  const lord = statsOf(Z.rank[i]);
   if (lord) return giantRatio(Z.x[i], Z.z[i], lord.sc, x, y);
   const T = ZT[Z.type[i]];
   const [sx, sy, sz] = toScreen(Z.x[i], zombieAimY(T.hitY, Z.sc[i]), Z.z[i]);
@@ -89,7 +89,7 @@ function zombieRatio(i: number, x: number, y: number): number {
 /** Large guards have extra click padding in open ground. Don't let that padding steal clicks on a visible
  * enemy building. Direct hits, legion bodies and field bosses keep their usual priority. */
 function guardPick(i: number, ratio: number, x: number, y: number, ground?: typeof _p): number {
-  if (i < 0 || hostType(Z.host[i]) || lordOf(Z.rank[i])) return i;
+  if (i < 0 || hostType(Z.host[i]) || statsOf(Z.rank[i])) return i;
   if (ratio * zombiePickR(ZT[Z.type[i]].rad) ** 2 <= soldierPickD2()) return i;
   const p = ground ?? groundAt(x, y, _p);
   const c = p ? cellIdx(p.x, p.z) : -1;

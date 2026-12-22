@@ -5,12 +5,12 @@ import { type Bare, sourceText } from './source-text.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../../..');
 /**
- * Only developers see these: tools, labs, tests and the tables themselves (data/tide.ts until the court joins a map).
+ * Only developers see these: tools, labs, tests and the tables themselves.
  */
 const DEV = [
   /\/dev\//,
   /\.(test|bench|spec)\.tsx?$/,
-  /data\/(model-lab|lab-pages|canyon-lab|thornwood-lab|tide|tide-lab|debug)\.ts$/,
+  /data\/(model-lab|lab-pages|canyon-lab|thornwood-lab|tide-lab|debug)\.ts$/,
   /\/i18n\//,
   /core\/src\/i18n\.ts$/,
 ];

@@ -7,7 +7,7 @@ import { fatherEnraged, fatherPower, inHell } from '../boss/hell.ts';
 import { CAMPS, campTitle } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
 import { hostDamage, hostType } from '../data/legion.ts';
-import { lordOf } from '../data/lords.ts';
+import { statsOf } from '../data/lords.ts';
 import { ELITE, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { STATUS } from '../data/status.ts';
@@ -41,7 +41,7 @@ export function zAtkBreakdown(i: number): StatBreakdown {
     return new StatAcc(amount).done(amount * zShownPow(i));
   }
   const base = Z.rank[i] === ZRANK.witch ? 0 : Z.rank[i] === ZRANK.spitter ? SPITTER.dmg : zt.dmg;
-  const lord = lordOf(Z.rank[i]);
+  const lord = statsOf(Z.rank[i]);
   if (lord) return new StatAcc(lord.dmg).done(lord.dmg);
   const a = new StatAcc(base);
   if (Z.type[i] !== ZTYPE.boss) {
@@ -56,7 +56,7 @@ export function zAtkBreakdown(i: number): StatBreakdown {
 export function zSpdBreakdown(i: number): StatBreakdown {
   const zt = ZT[Z.type[i]];
   const speed = hostType(Z.host[i])?.speed ?? zt.spd;
-  const a = new StatAcc(lordOf(Z.rank[i])?.spd ?? speed);
+  const a = new StatAcc(statsOf(Z.rank[i])?.spd ?? speed);
   if (Z.type[i] === ZTYPE.boss) return a.mul(t`第三阶段 狂暴`, bossPace()).done(zt.spd * bossPace());
   if (Z.slow[i] > 0) a.mul(STATUS.slow.name, slowSpeed(i));
   const drain = drainedZombie(i) ? BLOOD_THIRST.spd : 1;
@@ -80,7 +80,7 @@ export function zombiePower(i: number): number {
     hp: Z.mhp[i],
     spd: zSpdBreakdown(i).final,
   };
-  const lord = lordOf(Z.rank[i]);
+  const lord = statsOf(Z.rank[i]);
   if (lord) {
     d.rate = lord.rate;
     d.range = lord.range;

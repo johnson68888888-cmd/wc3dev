@@ -17,6 +17,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { rngStates } from '../sim/sim-rng.ts';
 import { stagHash } from '../thornwood/stag-state.ts';
+import { courtHash } from '../tide/state.ts';
 import { regrowHash } from '../trees/tree-regrow.ts';
 import { gBlock, gCut, gFire } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -148,6 +149,7 @@ function campHash(h: Hasher): void {
   }
   furnaceHash(h, G.furnace);
   stagHash(h, G.stag);
+  courtHash(h);
   const sc = G.scn;
   if (sc.mercenaries) h.str('mercenaries');
   for (let k = 0; k < sc.own.length; k++) {

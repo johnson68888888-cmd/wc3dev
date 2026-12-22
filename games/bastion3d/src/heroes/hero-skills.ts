@@ -10,6 +10,7 @@ import { BURN } from '../data/status.ts';
 import { isUltimateGem, weaponBonus } from '../gear/gems.ts';
 import { arc, artOn, heroHit, legendOn } from '../gear/legend.ts';
 import { skillGear } from '../gear/skill-gear.ts';
+import { steleShare } from '../scenario/stele.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
@@ -79,7 +80,8 @@ export const cdOf = (key: SkillKey, lv: number): number => {
   const cut = key === 'dawn' && legendOn('dawnplate') ? LEGEND.dawnplate.cd : 0;
   return (
     Math.max(0, (d.cd?.[lv - 1] ?? 0) * talentCdMul() - cut + (key === 'dawn' ? skillGear('dawn') : 0)) *
-    (1 - weaponBonus(key) * (isUltimateGem(key) ? 1 : 0))
+    (1 - weaponBonus(key) * (isUltimateGem(key) ? 1 : 0)) *
+    steleShare()
   );
 };
 

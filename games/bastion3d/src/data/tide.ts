@@ -1,11 +1,13 @@
-// The sunken court: who its six fighters are and what every skill of theirs does. Trial numbers for the lab page
-// 沉没王庭; the match itself has none of them yet. Times come from the baked clips (tide-clips.json).
+// The sunken court: what every skill of its six fighters does (who they are: court-wild.ts). Times come from the baked
+// clips (tide-clips.json).
+import { t } from '../i18n/t.ts';
+import { COURT_STATS, type CourtId } from './court-wild.ts';
 import { unitDef } from './def-shape.ts';
-import { HEFT } from './heft.ts';
+import { COURT_HEFT } from './heft.ts';
 import CLIPS from './tide-clips.json' with { type: 'json' };
 import { UDEF, type UnitDef, type UnitKey } from './units.ts';
 
-export type CourtId = 'QE' | 'T1' | 'PB' | 'HB' | 'C2' | 'JA';
+export type { CourtId };
 export const COURT_IDS: readonly CourtId[] = ['QE', 'T1', 'PB', 'HB', 'C2', 'JA'];
 export interface Clip {
   seconds: number;
@@ -36,13 +38,9 @@ export interface Deed {
   note: string;
 }
 interface CourtUnit {
-  name: string;
   /** The army's kind it walks and aims like. */
   like: UnitKey;
-  def: Partial<UnitDef>;
-  heft: number;
-  body: number;
-  height: number;
+  taunt?: number;
   /** Ranged fighters give ground to anybody nearer than this. */
   keep?: number;
   weapon?: string;
@@ -61,114 +59,85 @@ const strike = (name: string, range: number, lock: number, note: string): Deed =
 
 export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
   QE: {
-    name: '深渊女帝',
     like: 'ranger',
-    def: { hp: 9000, dmg: 95, range: 15, rate: 2.5, spd: 3.4, armor: 6, armorType: 'hero', atkType: 'magic' },
-    heft: HEFT.giant,
-    body: 1.3,
-    height: 6.4,
     weapon: 'E7',
-    blow: strike('穿潮', 15, 0.95, '水矛自中央戟尖射出，命中爆水'),
+    blow: strike(t`穿潮`, 15, 0.95, t`水矛自中央戟尖射出，命中爆水`),
     skills: {
-      eddy: { clip: 'Eddy', name: '逆潮涡牢', cd: 11, range: 14, crowd: 3, lock: 0.6, note: '三次牵引，第四次合拢' },
+      eddy: { clip: 'Eddy', name: t`逆潮涡牢`, cd: 11, range: 14, crowd: 3, lock: 0.6, note: t`三次牵引，第四次合拢` },
       walls: {
         clip: 'Walls',
-        name: '断海双壁',
+        name: t`断海双壁`,
         cd: 13,
         range: 13,
         crowd: 3,
         lock: 0.7,
-        note: '两侧浪墙夹击，前后两端安全',
+        note: t`两侧浪墙夹击，前后两端安全`,
       },
-      veil: { clip: 'Veil', name: '深海御幕', cd: 18, range: 15, lock: 0, note: '水幕吸收伤害，破裂后落回地面' },
+      veil: { clip: 'Veil', name: t`深海御幕`, cd: 18, range: 15, lock: 0, note: t`水幕吸收伤害，破裂后落回地面` },
       depths: {
         clip: 'Ultimate',
-        name: '万渊葬潮',
+        name: t`万渊葬潮`,
         cd: 34,
         range: 24,
         crowd: 4,
         lock: 2,
-        note: '巨鲲吞冲，再以尾鳍拍落',
+        note: t`巨鲲吞冲，再以尾鳍拍落`,
       },
     },
   },
   T1: {
-    name: '沉舰铁卫',
     like: 'guardsman',
-    def: { hp: 1500, dmg: 78, range: 2.8, rate: 2.3, spd: 2.1, armor: 9, armorType: 'heavy', taunt: 6 },
-    heft: HEFT.iron,
-    body: 1.05,
-    height: 3.9,
+    taunt: 6,
     weapon: 'W1',
-    blow: strike('沉锤斜砸', 2.8, 0.92, '主目标重伤，旁边的敌人受余力'),
+    blow: strike(t`沉锤斜砸`, 2.8, 0.92, t`主目标重伤，旁边的敌人受余力`),
     skills: {
       slam: {
         clip: 'Slam',
-        name: '沉舰重压',
+        name: t`沉舰重压`,
         cd: 8,
         range: 4.2,
         crowd: 2,
         lock: 1.3,
-        note: '锤心重击，扇形水压掀起敌人',
+        note: t`锤心重击，扇形水压掀起敌人`,
       },
     },
   },
   PB: {
-    name: '缄潮祭司',
     like: 'ranger',
-    def: { hp: 420, dmg: 26, range: 12, rate: 1.9, spd: 3.3, armor: 1, armorType: 'light', atkType: 'magic' },
-    heft: HEFT.light,
-    body: 0.36,
-    height: 2.15,
     keep: 4,
     weapon: 'W3',
-    blow: strike('珠潮', 12, 0.82, '水珠命中才结算'),
+    blow: strike(t`珠潮`, 12, 0.82, t`水珠命中才结算`),
     skills: {
-      mend: { clip: 'Heal', name: '回生潮', cd: 6, range: 12, lock: 1, note: '先治最重的伤员，再跳向其他伤员' },
+      mend: { clip: 'Heal', name: t`回生潮`, cd: 6, range: 12, lock: 1, note: t`先治最重的伤员，再跳向其他伤员` },
     },
   },
   HB: {
-    name: '鳐翼伏猎者',
     like: 'ranger',
-    def: { hp: 460, dmg: 48, range: 14, rate: 2, spd: 3.9, armor: 2, armorType: 'light', atkType: 'pierce' },
-    heft: HEFT.melee,
-    body: 0.38,
-    height: 2.2,
     keep: 5,
     weapon: 'W4',
-    blow: strike('飞矛', 14, 0.86, '长矛离手，命中第一个敌人'),
+    blow: strike(t`飞矛`, 14, 0.86, t`长矛离手，命中第一个敌人`),
     skills: {
-      pierce: { clip: 'Pierce', name: '裂浪贯穿', cd: 8, range: 16, crowd: 2, lock: 1.3, note: '沿直线逐个穿透' },
+      pierce: { clip: 'Pierce', name: t`裂浪贯穿`, cd: 8, range: 16, crowd: 2, lock: 1.3, note: t`沿直线逐个穿透` },
     },
   },
   C2: {
-    name: '黑礁王钳',
     like: 'guardsman',
-    def: { hp: 1100, dmg: 52, range: 2.1, rate: 1.75, spd: 3.1, armor: 8, armorType: 'heavy' },
-    heft: HEFT.heavy,
-    body: 0.8,
-    height: 1.25,
-    blow: strike('左右巨钳', 2.1, 0.76, '两钳交替，内齿闭合时命中'),
-    skills: { shear: { clip: 'Shear', name: '断甲钳杀', cd: 7, range: 6, lock: 0.95, note: '双钳短冲，合拢时破甲' } },
+    blow: strike(t`左右巨钳`, 2.1, 0.76, t`两钳交替，内齿闭合时命中`),
+    skills: { shear: { clip: 'Shear', name: t`断甲钳杀`, cd: 7, range: 6, lock: 0.95, note: t`双钳短冲，合拢时破甲` } },
   },
   JA: {
-    name: '绯幕幽母',
     like: 'ranger',
-    def: { hp: 700, dmg: 34, range: 10, rate: 2.1, spd: 2.7, armor: 2, armorType: 'light', atkType: 'magic' },
-    heft: HEFT.melee,
-    body: 0.7,
-    height: 3.3,
     keep: 3,
-    blow: strike('触须电弧', 10, 0.95, '水电弧跳向近旁的敌人'),
+    blow: strike(t`触须电弧`, 10, 0.95, t`水电弧跳向近旁的敌人`),
     skills: {
       mines: {
         clip: 'Mines',
-        name: '连锁水雷',
+        name: t`连锁水雷`,
         cd: 9,
         range: 12,
         crowd: 2,
         lock: 0.5,
-        note: '五枚水雷，首爆后依距离传导',
+        note: t`五枚水雷，首爆后依距离传导`,
       },
     },
   },
@@ -179,7 +148,8 @@ const DEFS = new Map<CourtId, UnitDef>();
 export function courtDef(id: CourtId): UnitDef {
   let d = DEFS.get(id);
   if (!d) {
-    const { like, name, def, heft, body } = COURT[id];
+    const { like, taunt } = COURT[id];
+    const { sc: _height, body, name, ...stats } = COURT_STATS[id];
     const melee = UDEF[like].melee;
     d = unitDef({
       ...UDEF[like],
@@ -188,10 +158,11 @@ export function courtDef(id: CourtId): UnitDef {
       flee: 0,
       sight: 20,
       sc: 1,
-      ...def,
+      ...stats,
+      ...(taunt ? { taunt } : {}),
       name,
       melee,
-      guest: { id, heft, body },
+      guest: { id, heft: COURT_HEFT[id], body },
     });
     DEFS.set(id, d);
   }

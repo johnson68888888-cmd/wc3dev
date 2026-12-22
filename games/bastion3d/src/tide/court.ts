@@ -34,6 +34,8 @@ export interface Member {
   dents: { yaw: number; t: number }[];
   /** Id of the zombie row that takes the wounds of a hostile one; 0: none. */
   proxy: number;
+  /** A guard of a map: that row walks and suffers for it (wild.ts). */
+  wild: boolean;
   dead: number;
 }
 export type CastKind =
@@ -134,6 +136,7 @@ export function join(s: Soldier, id: CourtId, proxy = 0): Member {
     veilT: 0,
     dents: [],
     proxy,
+    wild: false,
     dead: 0,
   };
   TIDES.members.push(m);

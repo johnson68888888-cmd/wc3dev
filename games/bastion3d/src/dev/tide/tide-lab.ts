@@ -5,8 +5,9 @@ import { hideInstance } from '@wc3dev/render';
 import { startGame } from '../../app/session.ts';
 import { compileShaders, drawOnly } from '../../app/shader-stage.ts';
 import { BLD } from '../../buildings/buildings.ts';
+import { COURT_STATS } from '../../data/court-wild.ts';
 import { LAB_PAGES } from '../../data/lab-pages.ts';
-import { COURT, COURT_IDS, type CourtId } from '../../data/tide.ts';
+import { COURT_IDS, type CourtId } from '../../data/tide.ts';
 import { ARMS, HALLS } from '../../data/tide-lab.ts';
 import { scorchReset } from '../../fire/scorch-view.ts';
 import { SESSION } from '../../hud/state.ts';
@@ -15,7 +16,7 @@ import { scene } from '../../render/render.ts';
 import { command } from '../../sim/commands.ts';
 import { G } from '../../sim/game-state.ts';
 import { loadTide } from '../../tide/files.ts';
-import { Halls } from '../../tide/halls.ts';
+import { HallKit } from '../../tide/halls.ts';
 import { CourtView } from '../../tide/view.ts';
 import { standing } from '../../trees/tree-fall.ts';
 import { nightSnap } from '../../weather/night-view.ts';
@@ -24,12 +25,14 @@ import { siteMap, siteUpdate } from '../../world/site.ts';
 import { button } from '../lab-compare.ts';
 import { orbit, orbitAt, orbitSurface, pageLinks } from '../lab-orbit.ts';
 import { toggleLabNight } from '../model-lab-fixture.ts';
+import { HallRow } from './hall-row.ts';
 import { Rack } from './rack.ts';
 import { Readout } from './readout.ts';
 import { AIMS, bestTarget, type Round, roundsOf, SOLO, type Target } from './rounds.ts';
 import { emptyShore, onSand, SHORE, SHORE_MAP } from './shore-fixture.ts';
 import { surf } from './surf.ts';
 import { Trial } from './trials-fixture.ts';
+import { HEIGHTS, QUEEN, WHOLE_LANE } from './viewpoints.ts';
 
 type Show =
   | { kind: 'all' | 'whale' | 'battle' | 'rival' }
@@ -42,16 +45,11 @@ interface Tab {
 }
 const TABS: readonly Tab[] = [
   { name: '全景', show: { kind: 'all' } },
-  ...COURT_IDS.map((id): Tab => ({ name: COURT[id].name, show: { kind: 'one', id } })),
+  ...COURT_IDS.map((id): Tab => ({ name: COURT_STATS[id].name, show: { kind: 'one', id } })),
   { name: '葬潮冥鲲', show: { kind: 'whale' } },
   { name: '群战', show: { kind: 'battle' } },
   { name: '女帝挑战', show: { kind: 'rival' } },
 ];
-/** Where the camera looks for her moves (x, z, height, distance): the leviathan needs the whole lane. */
-const QUEEN = [SHORE.x + 7.5, SHORE.z, 2.6, 28] as const;
-const WIDE = [SHORE.x + 14, SHORE.z, 3, 36] as const;
-const HEIGHTS: Partial<Record<CourtId, number>> = { QE: 14.5 };
-
 class TideLab {
   private readonly root = document.createElement('section');
   private readonly moves = document.createElement('div');
@@ -73,10 +71,10 @@ class TideLab {
   private rate = 1;
 
   private readonly view: CourtView;
-  private readonly halls: Halls;
+  private readonly halls: HallRow;
   private readonly rack: Rack;
 
-  constructor(view: CourtView, halls: Halls, rack: Rack) {
+  constructor(view: CourtView, halls: HallRow, rack: Rack) {
     this.view = view;
     this.halls = halls;
     this.rack = rack;
@@ -248,7 +246,7 @@ class TideLab {
     this.note.textContent = round.note;
     if (!SOLO.has(round.key)) this.camera(this.home, SHORE.z, this.at.rise, orbit.r, orbit.yaw, orbit.pitch);
     if (show.id === 'QE' && !SOLO.has(round.key)) {
-      const [x, z, rise, r] = round.key === 'depths' ? WIDE : QUEEN;
+      const [x, z, rise, r] = round.key === 'depths' ? WHOLE_LANE : QUEEN;
       this.camera(x, z, rise, r, orbit.yaw, orbit.pitch);
     }
     for (const [i, b] of [...this.moves.children].entries()) b.setAttribute('aria-pressed', String(i === k));
@@ -286,7 +284,7 @@ export async function openTide(): Promise<(dt: number) => void> {
   scorchReset();
   const view = new CourtView();
   view.prepare([...COURT_IDS, 'T1', 'C2', 'PB', 'HB', 'JA']);
-  const halls = new Halls(view.spray.time);
+  const halls = new HallRow(new HallKit(view.spray.time));
   const rack = new Rack();
   const beach = surf(view.spray.time, 2, -42);
   beach.renderOrder = 0;

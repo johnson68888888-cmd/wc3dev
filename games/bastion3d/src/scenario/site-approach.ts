@@ -1,8 +1,8 @@
 // Land an order inside a landmark on the closest reachable side of its solid footprint.
-import { MAP_SITE, SITE_BODY } from '../data/map-layer.ts';
+import { SITE_BODY } from '../data/map-layer.ts';
 import { groundRegion } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock } from '../world/grid.ts';
-import { gSite, LAYER } from './layer-gen.ts';
+import { gSite, LAYER, siteReach } from './layer-gen.ts';
 
 export function siteApproach(c: number, x: number, z: number, faction: number): number {
   const k = gSite[c] - 1;
@@ -13,7 +13,7 @@ export function siteApproach(c: number, x: number, z: number, faction: number): 
   if (!size || from < 0) return -1;
   const p = LAYER.sites[k];
   const region = groundRegion(from, faction);
-  const reach = d.kind === 'cache' ? MAP_SITE.cache.r : MAP_SITE.r;
+  const reach = d.kind === 'seat' ? 12 : siteReach(d);
   const reachable = (j: number) => gBlock[j] === CELL.free && groundRegion(j, faction) === region;
   let best = -1;
   let distance = Number.POSITIVE_INFINITY;

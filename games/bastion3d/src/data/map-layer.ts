@@ -4,6 +4,7 @@
 // z = v·HALF; -v is north); generation snaps each to the nearest open ground (scenario/layer-gen.ts).
 
 import { t } from '../i18n/t.ts';
+import type { CourtSite } from './court-wild.ts';
 import type { FxRecipe } from './event-fx.ts';
 import type { FrontierSite, Wildlife } from './frontier.ts';
 import type { LootSourceKey } from './loot.ts';
@@ -11,8 +12,9 @@ import type { LootSourceKey } from './loot.ts';
 /** [u, v]: -1..1 across the map, x then z. */
 export type Anchor = readonly [number, number];
 
-/** Landmark kinds: captured by standing near them with no zombie around, lost to zombies left alone there. */
-export type SiteKind = 'mine' | 'lumber' | 'tower' | 'beacon' | 'shrine' | 'trap' | 'cache';
+/** Landmark kinds: captured by standing near them with no zombie around, lost to zombies left alone there. A cache is
+ *  opened instead, and a seat belongs to its master for good. */
+export type SiteKind = 'mine' | 'lumber' | 'tower' | 'beacon' | 'shrine' | 'trap' | 'cache' | 'stele' | 'seat';
 /** Ground zone kinds (on until a trigger turns them off, unless `off`). */
 export type ZoneKind = 'swamp' | 'sanctum' | 'flood';
 
@@ -33,6 +35,8 @@ interface SiteDoc {
 }
 interface CampDoc {
   readonly wild?: Wildlife;
+  /** the guards of this landmark of the sunken court */
+  readonly court?: CourtSite;
   readonly id?: string;
   readonly at: Anchor;
   /** CAMPS.tiers index: 0 游荡者营地, 1 腐尸巢穴, 2 尸巫祭坛 */
@@ -124,6 +128,8 @@ export const MAP_SITE = {
   shrine: { name: t`圣泉`, heal: 9, r: 11 },
   trap: { name: t`落石机关`, crowd: 6, r: 7, dmg: 320, stun: 2, cd: 35 },
   cache: { name: t`宝藏`, r: 3.5 },
+  stele: { name: t`石碑` },
+  seat: { name: t`王庭` },
 } as const;
 
 /** Solid base half-extents in 1 m cells either side of the centre, after the GLB facade rotation.
@@ -146,6 +152,13 @@ export const SITE_BODY = {
   'resin-works': [3, 2],
   'warden-lodge': [3, 2],
   'forest-depot': [3, 3],
+  stele: [1, 1],
+  seat: [8, 7],
+  'court-palace': [8, 7],
+  'court-temple': [5, 3],
+  'court-spring': [5, 4],
+  'court-vault': [4, 3],
+  'court-stele': [1, 1],
 } as const satisfies Record<SiteKind | NonNullable<SiteDoc['appearance']>, readonly [number, number] | null>;
 
 /** Random maps choose from existing objectives, once the actual base and camps are known. */

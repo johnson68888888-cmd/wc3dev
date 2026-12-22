@@ -5,7 +5,13 @@ import { PORTRAITS, type PortraitKey } from '../data/portraits.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { type TipContent, tipHandlers } from './tooltip.tsx';
 
-const portraits = import.meta.glob<string>('../assets/legion/*.jpg', { eager: true, import: 'default', query: '?url' });
+const files = import.meta.glob<string>(['../assets/legion/*.jpg', '../assets/tide/*.jpg'], {
+  eager: true,
+  import: 'default',
+  query: '?url',
+});
+/** Still pictures by model id: the horde's legion and the sunken court. */
+const stills = new Map(Object.entries(files).map(([file, url]) => [file.slice(file.lastIndexOf('/') + 1, -4), url]));
 export const portraitSlot: { host: HTMLSpanElement | null; key: PortraitKey | null } = { host: null, key: null };
 
 export function PortraitImage({ icon, model = icon }: { icon: IconName; model?: string }): JSX.Element {
@@ -23,7 +29,7 @@ export function PortraitImage({ icon, model = icon }: { icon: IconName; model?: 
       el.replaceChildren();
     };
   }, [model, animated]);
-  const still = portraits[`../assets/legion/${model}.jpg`];
+  const still = stills.get(model);
   if (still) return <img class="ic" alt="" src={still} />;
   return (
     <>

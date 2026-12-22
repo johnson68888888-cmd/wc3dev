@@ -136,6 +136,20 @@ export const HARBOR_BASTION = {
       guard: 'reef',
     },
     { id: 'mine', kind: 'mine', at: [-0.55, -0.45], name: t`山中金矿` },
+    { id: 'court', kind: 'seat', appearance: 'court-palace', at: [0.64, -0.16], name: t`沉没王庭` },
+    { id: 'temple', kind: 'beacon', appearance: 'court-temple', at: [0.67, 0.22], name: t`潮汐神殿` },
+    { id: 'spring', kind: 'shrine', appearance: 'court-spring', at: [0.72, -0.47], name: t`海神圣泉` },
+    { id: 'stele', kind: 'stele', appearance: 'court-stele', at: [0.72, 0.39], name: t`远古海神石碑` },
+    {
+      id: 'vault',
+      kind: 'cache',
+      appearance: 'court-vault',
+      at: [0.61, 0.84],
+      name: t`深渊宝库`,
+      gold: 300,
+      loot: 'chief',
+      guard: 'guard-court-vault',
+    },
   ],
   camps: [
     { id: 'reef', at: [0.68, 0.64], tier: 1 },
@@ -175,6 +189,7 @@ export const HARBOR_BASTION = {
     t`第 3 夜起每隔一夜，溺尸从潮水里爬上岸`,
     t`两艘沉船藏着金币和装备，南滩那艘有腐尸巢穴看守`,
     t`海角灯塔：占领后照亮整片海岸`,
+    t`沉没王庭：深渊女帝和她的守军占着海岸，击退守军可占领神殿、圣泉和石碑，开启宝库`,
   ],
 } as const satisfies MapLayer;
 

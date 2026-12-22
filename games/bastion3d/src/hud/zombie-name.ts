@@ -7,7 +7,7 @@ import { FATHER } from '../data/father.ts';
 import { fieldModel, wildKind } from '../data/frontier.ts';
 import { HELPERS } from '../data/horde-industry.ts';
 import { hostType } from '../data/legion.ts';
-import { lordOf } from '../data/lords.ts';
+import { statsOf } from '../data/lords.ts';
 import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { WITCH } from '../data/siege.ts';
@@ -24,7 +24,7 @@ export function zombieName(i: number): string {
   if (actor) return tr(actor.name);
   const base = ZT[Z.type[i]].name;
   const r = Z.rank[i];
-  const lord = lordOf(r);
+  const lord = statsOf(r);
   if (lord) return lord.name;
   const e = ELITE[r];
   if (e) return r === ZRANK.champion ? e.name : t`${e.name}${base}`;

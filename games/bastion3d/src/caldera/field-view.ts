@@ -8,6 +8,7 @@ import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
 import { FURNACE } from '../data/caldera.ts';
 import type { CanyonModel } from '../data/canyon-lab.ts';
+import { isCourtSite } from '../data/court-wild.ts';
 import {
   type FrontierSite,
   fieldModel,
@@ -20,6 +21,7 @@ import {
   woodlandModel,
 } from '../data/frontier.ts';
 import { STAG } from '../data/lords.ts';
+import type { MapLayer } from '../data/map-layer.ts';
 import { MINISTRY } from '../data/priest.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
@@ -34,6 +36,7 @@ import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { forestLod, forestUrl } from '../thornwood/files.ts';
 import { WoodlandLights } from '../thornwood/woodland-lights.ts';
+import { courtHall, loadCourt, needsCourt } from '../tide/match-view.ts';
 import { soldierRate } from '../units/stat-mods.ts';
 import type { Soldier } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
@@ -117,22 +120,29 @@ async function fetchField(needed: Set<string>): Promise<void> {
  * textures after the launcher's shared model loader has stopped its workers. */
 export function loadField(): Promise<void> | null {
   if (NO_DRAW || import.meta.env.MODE === 'model-lab' || !LAYER.doc) return null;
+  const needed = fieldNeeds(LAYER.doc);
+  const field = needed.size ? fetchField(needed) : null;
+  if (!needsCourt()) return field;
+  return Promise.all([field, loadCourt()]).then(() => {});
+}
+function fieldNeeds(doc: MapLayer): Set<string> {
   const needed = new Set<string>();
-  for (const site of LAYER.doc.sites) {
+  for (const site of doc.sites) {
     const type = frontierSite(site);
-    if (type) requireSite(needed, type);
+    if (type && !isCourtSite(type)) requireSite(needed, type);
   }
-  for (const camp of LAYER.doc.camps) {
+  for (const camp of doc.camps) {
     if (camp.wild) needed.add(camp.wild);
     if (camp.id === STAG) needed.add('tomb-oak');
   }
   if (caravan) needed.delete('caravan-yak');
   for (const key of pools.keys()) needed.delete(key);
   for (const key of scenery.keys()) needed.delete(key);
-  return needed.size ? fetchField(needed) : null;
+  return needed;
 }
 
 export function fieldBuilding(type: FrontierSite, x: number, y: number, z: number): T.Group {
+  if (isCourtSite(type)) return courtHall(type, x, z) ?? new T.Group();
   const group = new T.Group();
   group.position.set(x, y, z);
   const base = scenery.get(type);

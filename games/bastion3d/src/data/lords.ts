@@ -3,6 +3,7 @@
 
 import { t } from '../i18n/t.ts';
 import { CALDERA, FURNACE, MOUNTAIN_LORD } from './caldera.ts';
+import { COURT_RANK, COURT_STATS, courtOf, courtRow, EMPRESS, EMPRESS_ARENA } from './court-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 
 /** Camp id of the crowned stag. */
@@ -21,7 +22,7 @@ export const CROWN_STAG = {
   armorType: 'heavy',
 } as const;
 
-export const LORD_RANK = { caldera: 10, stag: 15 } as const;
+export const LORD_RANK = { caldera: 10, stag: 15, empress: COURT_RANK.QE } as const;
 interface Lord {
   name: string;
   hp: number;
@@ -37,12 +38,25 @@ interface Lord {
 /** The stat row of a field boss's rank; undefined for everyone else. */
 export function lordOf(rank: number): Lord | undefined {
   if (rank === LORD_RANK.caldera) return MOUNTAIN_LORD;
+  if (rank === LORD_RANK.empress) return COURT_STATS.QE;
   return rank === LORD_RANK.stag ? CROWN_STAG : undefined;
+}
+/** The stat row of a field boss or one of the court's lesser guards. */
+export function statsOf(rank: number): Lord | undefined {
+  const id = courtOf(rank);
+  return id ? COURT_STATS[id] : lordOf(rank);
 }
 
 /** A field boss's id by rank: its camp, portrait and icon share it. */
-export function lordId(rank: number): typeof CALDERA | typeof STAG | undefined {
+/** Radius of the ring under a selected boss or court guard, m. */
+export function giantRing(rank: number): number | undefined {
+  const court = courtRow(rank);
+  if (court) return court.body * 1.6;
+  return lordOf(rank) ? 3.1 : undefined;
+}
+export function lordId(rank: number): typeof CALDERA | typeof STAG | typeof EMPRESS | undefined {
   if (rank === LORD_RANK.caldera) return CALDERA;
+  if (rank === LORD_RANK.empress) return EMPRESS;
   return rank === LORD_RANK.stag ? STAG : undefined;
 }
 
@@ -50,6 +64,7 @@ export function lordId(rank: number): typeof CALDERA | typeof STAG | undefined {
 const LORD_CAMPS: Partial<Record<string, { rank: number; arena: number }>> = {
   [CALDERA]: { rank: LORD_RANK.caldera, arena: FURNACE.arena },
   [STAG]: { rank: LORD_RANK.stag, arena: 13 },
+  [EMPRESS]: { rank: LORD_RANK.empress, arena: EMPRESS_ARENA },
 };
 export const lordCamp = (id?: string): { rank: number; arena: number } | undefined => LORD_CAMPS[id ?? ''];
 

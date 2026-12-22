@@ -1,4 +1,4 @@
-// The sunken court's models. Nothing in the match imports this file: only the lab page carries them.
+// The sunken court's models: fetched for the lab page, and for a map with its landmarks (match-view.ts).
 import { modelLoader } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';

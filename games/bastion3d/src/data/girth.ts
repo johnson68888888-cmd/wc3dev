@@ -1,5 +1,6 @@
 // How much room each body takes in a fight: the radius others keep clear of, and how near a melee attacker stands to
 // its victim. Paths and doors still use the narrow ZT / SOLDIER radii, so that nobody gets stuck in a passage.
+import { COURT_STATS, type CourtId } from './court-wild.ts';
 import { HELPERS, type Helper } from './horde-industry.ts';
 import { HOST } from './legion.ts';
 import { isGiant } from './lords.ts';
@@ -40,15 +41,19 @@ const HELPER: Readonly<Record<Helper, Girth>> = {
 const JOBS = Object.keys(HELPERS) as Helper[];
 const HOSTS = ZT.length;
 const DUTIES = HOSTS + HOST.length;
+const COURT = Object.keys(COURT_STATS) as CourtId[];
+const GUARDS = DUTIES + JOBS.length;
 /** Every size, by the index sizeOfHost / sizeOfJob give; the first ones are the crowd's types. Integers go through
  *  the hot loops, so that no double is boxed. */
 const SIZES: readonly Girth[] = [
   ...ZT.map((t) => ({ body: t.rad })),
   ...HOST.map((h) => ({ body: HOST_BODY[h.id], reach: h.range })),
   ...JOBS.map((j) => HELPER[j]),
+  ...COURT.map((c) => ({ body: COURT_STATS[c].body })),
 ];
 export const sizeOfHost = (slot: number): number => HOSTS + slot - 1;
 export const sizeOfJob = (job: Helper): number => DUTIES + JOBS.indexOf(job);
+export const sizeOfCourt = (id: CourtId): number => GUARDS + COURT.indexOf(id);
 export const BODY = Float64Array.from(SIZES, (s) => s.body);
 /** 0 where the crowd's own rule gives the reach. */
 export const REACH = Float64Array.from(SIZES, (s) => s.reach ?? 0);

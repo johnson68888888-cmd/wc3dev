@@ -1,12 +1,10 @@
-// The five landmarks: Tripo bodies, water that falls from their real lips and basins, veins that carry light, the lock
-// of the vault, and their names in the landmark lettering.
+// The court's five landmarks: Tripo bodies, water that falls from their real lips and basins, veins that carry light
+// and the lock of the vault.
 import { positionLocal, smoothstep, texture, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { MAP_LOOK } from '../data/map-layer.ts';
-import { HALLS, type HallId } from '../data/tide-lab.ts';
-import { camera } from '../render/render.ts';
+import { COURT_POSTS } from '../data/court-wild.ts';
+import type { HallId } from '../data/tide-lab.ts';
 import { GU } from '../render/uniforms.ts';
-import { SiteLabel } from '../scenario/site-label.ts';
 import { groundY } from '../world/heights.ts';
 import { tideModel } from './files.ts';
 import { plunge, tide, vent, world } from './hall-water.ts';
@@ -143,104 +141,84 @@ function veins(src: T.MeshStandardMaterial, time: T.Node<'float'>, wake: ReturnT
   const ink = texture(src.map);
   const sea = smoothstep(0.05, 0.22, ink.g.add(ink.b).mul(0.5).sub(ink.r.mul(1.15)));
   const y = positionLocal.y;
-  const reach = smoothstep(0, 0.12, wake.mul(1.25).sub(y.add(LOW)));
+  // asleep, not even the foot is lit
+  const reach = smoothstep(0, 0.12, wake.mul(1.25).sub(y.add(LOW))).mul(smoothstep(0, 0.05, wake));
   const pulse = y.mul(17).sub(time.mul(2.6)).sin().mul(0.5).add(0.5).pow(2).mul(1.5).add(0.45);
   const idle = GU.uNight.mul(0.75).add(0.1);
   m.emissiveNode = ink.rgb.mul(sea).mul(idle.add(reach.mul(pulse).mul(2.4)));
   return m;
 }
 
-interface Hall {
-  id: HallId;
-  group: T.Group;
-  label: SiteLabel;
-  wake: ReturnType<typeof uniform<'float', number>>;
-  s: number;
-  x: number;
-  z: number;
-  top: number;
-}
-export class Halls {
+/** One landmark. `opened`, `stirred`: seconds since its lock turned or its veins woke, -1: not yet. */
+export class Hall {
   readonly group = new T.Group();
-  readonly list: Hall[] = [];
-  /** Ours or nobody's: only the colour of the names. */
-  held = false;
-  named = true;
+  readonly id: HallId;
+  readonly s: number;
+  x = 0;
+  z = 0;
+  top = 0;
+  opened = -1;
+  stirred = -1;
+  private readonly wake: ReturnType<typeof uniform<'float', number>>;
+  private readonly foot: number;
   private readonly lock: T.Object3D | undefined;
-  private opened = -1;
-  private stirred = -1;
 
-  constructor(time: T.Node<'float'>) {
-    const falls = fallSkin(time);
-    const pools = poolSkin(time);
-    for (const { id, name, x, z, s, top } of HALLS) {
-      const group = new T.Group();
-      const wake = uniform(id === 'B5' ? 0 : -1);
-      const model = tideModel(id).scene.clone();
-      model.traverse((o) => {
-        if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial)
-          o.material = veins(o.material, time, wake);
-      });
-      group.add(model);
-      const box = new T.Box3().setFromObject(model);
-      group.scale.setScalar(s);
-      group.rotation.y = -Math.PI / 2;
-      group.position.set(x, groundY(x, z) - box.min.y * s - 0.06, z);
-      const add = (geo: T.BufferGeometry, mat: T.Material, order: number) => {
-        const mesh = new T.Mesh(geo, mat);
-        mesh.renderOrder = order;
-        group.add(mesh);
-      };
-      const [f, p] = [FALLS[id], POOLS[id]];
-      if (p) add(poolGeometry(p, s), pools, 2);
-      if (f) add(fallGeometry(f, s), falls, 3);
-      if (id === 'B4') this.lock = pivot(group, model);
-      const label = new SiteLabel(name);
-      this.group.add(group, label);
-      this.list.push({ id, group, label, wake, s, x, z, top });
-    }
+  constructor(id: HallId, s: number, time: T.Node<'float'>, falls: T.Material, pools: T.Material) {
+    this.id = id;
+    this.s = s;
+    this.wake = uniform(id === 'B5' ? 0 : -1);
+    const { group, wake } = this;
+    const model = tideModel(id).scene.clone();
+    model.traverse((o) => {
+      if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial)
+        o.material = veins(o.material, time, wake);
+    });
+    group.add(model);
+    this.foot = new T.Box3().setFromObject(model).min.y;
+    group.scale.setScalar(s);
+    group.rotation.y = -Math.PI / 2;
+    const add = (geo: T.BufferGeometry, mat: T.Material, order: number) => {
+      const mesh = new T.Mesh(geo, mat);
+      mesh.renderOrder = order;
+      group.add(mesh);
+    };
+    const [f, p] = [FALLS[id], POOLS[id]];
+    if (p) add(poolGeometry(p, s), pools, 2);
+    if (f) add(fallGeometry(f, s), falls, 3);
+    if (id === 'B4') this.lock = pivot(group, model);
   }
-  /** Turns the front lock; its name goes once it stands open. */
-  open(): void {
-    this.opened = this.opened < 0 ? 0 : -1;
-  }
-  /** Wakes the stele from its foot up, or lets it sleep. */
-  stir(): void {
-    this.stirred = this.stirred < 0 ? 0 : -1;
+  /** `top`: height its name hangs at. */
+  place(x: number, z: number, top: number): void {
+    Object.assign(this, { x, z, top });
+    this.group.position.set(x, groundY(x, z) - this.foot * this.s - 0.06, z);
   }
   frame(dt: number, spray: Spray): void {
     if (this.opened >= 0) this.opened += dt;
     if (this.stirred >= 0) this.stirred += dt;
-    const { silver, gold } = MAP_LOOK.label;
-    for (const h of this.list) {
-      const gone = h.id === 'B4' && this.opened > 3.1;
-      h.label.paint(this.named && !gone ? (this.held ? gold : silver) : 0);
-      h.label.anchor(camera, h.x, groundY(h.x, h.z) + h.top, h.z);
-      this.alive[h.id](h, spray, dt);
-    }
+    this.alive[this.id](spray, dt);
   }
-  /** What moves at each of them. */
-  private readonly alive: Record<HallId, (h: Hall, spray: Spray, dt: number) => void> = {
-    B1: (h, spray) => {
-      for (const k of [-1, 1]) plunge(h, spray, [0.2, -0.36, 0.195 * k], 0.05, 3);
+  /** What moves at it. */
+  private readonly alive: Record<HallId, (spray: Spray, dt: number) => void> = {
+    B1: (spray) => {
+      for (const k of [-1, 1]) plunge(this, spray, [0.2, -0.36, 0.195 * k], 0.05, 3);
     },
-    B2: tide,
-    B3: (h, spray) => plunge(h, spray, [-0.04, -0.235, 0], 0.2, 7),
-    B4: (h, spray) => this.unlock(h, spray),
-    B5: (h, spray, dt) => {
+    B2: (spray) => tide(this, spray),
+    B3: (spray) => plunge(this, spray, [-0.04, -0.235, 0], 0.2, 7),
+    B4: (spray) => this.unlock(spray),
+    B5: (spray, dt) => {
       const awake = this.stirred < 0 ? 0 : sat(this.stirred / 2.4);
-      h.wake.value += (awake - h.wake.value) * Math.min(1, dt * 6);
-      if (this.stirred > 0) this.crest(h, spray);
+      this.wake.value += (awake - this.wake.value) * Math.min(1, dt * 6);
+      if (this.stirred > 0) this.crest(spray);
     },
   };
-  private unlock(h: Hall, spray: Spray): void {
+  private unlock(spray: Spray): void {
     const t = this.opened;
     if (!this.lock) return;
     // a quarter back, a click, half a turn on, a click, then it runs free and comes to rest
     const turn = t < 0 ? 0 : -1.57 * glide(t / 0.55) + 3.93 * glide((t - 0.85) / 0.75) + 9.42 * glide((t - 1.9) / 1.2);
     this.lock.rotation.x = turn;
     if (t < 0) return;
-    const [x, y, z] = world(h, [0.36, -0.142, 0]);
+    const [x, y, z] = world(this, [0.36, -0.142, 0]);
     // a click, a click, and the last one that lets it stand open
     for (const [at, size, fade] of [
       [0.55, 4, 7],
@@ -254,9 +232,9 @@ export class Halls {
     }
     if (t > 3.1) spray.halo(x, y, z, 5.2, 0.32 + 0.08 * Math.sin(t * 2.2), LUME);
   }
-  private crest(h: Hall, spray: Spray): void {
+  private crest(spray: Spray): void {
     const a = this.stirred - 2.1;
-    const [x, y, z] = world(h, [0, 0.47, 0]);
+    const [x, y, z] = world(this, [0, 0.47, 0]);
     if (a <= 0) return;
     spray.halo(x, y, z, 5, 0.35 + 0.65 * Math.exp(-a * 3), LUME);
     for (let i = 0; i < 12; i++) {
@@ -276,6 +254,28 @@ export class Halls {
     }
   }
 }
+/** Each landmark once, made on first request; the sheets and pools share their water. */
+export class HallKit {
+  private readonly made = new Map<HallId, Hall>();
+  private readonly time: T.Node<'float'>;
+  private readonly falls: T.Material;
+  private readonly pools: T.Material;
+  constructor(time: T.Node<'float'>) {
+    this.time = time;
+    this.falls = fallSkin(time);
+    this.pools = poolSkin(time);
+  }
+  hall(id: HallId): Hall {
+    let h = this.made.get(id);
+    if (!h) {
+      const s = SCALE.get(id) ?? 1;
+      h = new Hall(id, s, this.time, this.falls, this.pools);
+      this.made.set(id, h);
+    }
+    return h;
+  }
+}
+const SCALE = new Map<HallId, number>(Object.values(COURT_POSTS).map((p) => [p.model, p.s]));
 /** Puts the lock on a pivot of its own: compression may have moved its origin. */
 function pivot(group: T.Group, model: T.Object3D): T.Object3D | undefined {
   const lock = model.getObjectByName('lock');

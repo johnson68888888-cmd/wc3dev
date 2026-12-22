@@ -5,5 +5,6 @@ import { G } from '../sim/game-state.ts';
 /** Rank of the field boss whose camp is G.camps[k]; 0 for an ordinary camp. */
 export function campLord(k: number): number {
   if (k === G.furnace?.camp) return LORD_RANK.caldera;
+  if (G.camps[k]?.court === 'court-palace') return LORD_RANK.empress;
   return k === G.stag?.camp ? LORD_RANK.stag : 0;
 }

@@ -2,13 +2,23 @@
 import { rng } from '@wc3dev/core';
 import { labelPatches } from '@wc3dev/rts/sim';
 import { CALDERA } from '../data/caldera.ts';
-import { type FrontierSite, fieldModel, OUTPOSTS, WILDLIFE, type Wildlife, woodlandModel } from '../data/frontier.ts';
+import { COURT_POSTS, isCourtSite } from '../data/court-wild.ts';
+import {
+  type FrontierSite,
+  OUTPOSTS,
+  outpostName,
+  vastOnly,
+  WILDLIFE,
+  type Wildlife,
+  woodlandModel,
+} from '../data/frontier.ts';
 import { lordCamp, STAG } from '../data/lords.ts';
 import { MAP_SIZES } from '../data/map.ts';
 import { type Anchor, type MapLayer, RIM } from '../data/map-layer.ts';
 import { t } from '../i18n/t.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
+import { COURT_VAULT, courtCamps, seated } from './court-sites.ts';
 import type { Spot } from './layer-gen.ts';
 
 type Site = MapLayer['sites'][number];
@@ -19,6 +29,7 @@ const at = (p: Spot): Anchor => [p.x / HALF, p.z / HALF];
 export const openLayer: MapLayer = { sites: [], camps: [], zones: [], features: [], triggers: [] };
 
 export function siteRadius(d: Site): number {
+  if (isCourtSite(d.appearance)) return COURT_POSTS[d.appearance].clear;
   switch (d.appearance) {
     case 'iron-mine':
       return 15;
@@ -50,8 +61,10 @@ export class Clearing {
   readonly region = labelPatches(N, (c) => (gBlock[c] === CELL.free ? 0 : -1)).id;
   readonly home = this.region[cellIdx(CAMP.x, CAMP.z)];
   readonly taken: (Spot & { pad: number })[] = [];
-  reserve(sites: Spot[], camps: Spot[]): void {
-    for (const p of [...sites, ...camps]) this.taken.push({ ...p, pad: 8 });
+  reserve(doc: MapLayer, sites: Spot[], camps: Spot[]): void {
+    for (const [k, p] of sites.entries())
+      this.taken.push({ ...p, pad: isCourtSite(doc.sites[k].appearance) ? siteRadius(doc.sites[k]) : 8 });
+    for (const p of camps) this.taken.push({ ...p, pad: 8 });
   }
   // Long distances on vast fronts can leave an authored site inside a separate basin.
   isolatedAnchor(c: number): boolean {
@@ -89,12 +102,13 @@ export class Clearing {
 
 function availableSites(doc: MapLayer): Omit<Site, 'at'>[] {
   const all: Omit<Site, 'at'>[] = keys
-    .filter((key) => N === MAP_SIZES.vast || !woodlandModel(key))
+    .filter((key) => N === MAP_SIZES.vast || !vastOnly(key))
     .map((appearance) => ({
       id: `field-${appearance}`,
       appearance,
       kind: OUTPOSTS[appearance],
-      name: fieldModel(appearance).name,
+      name: outpostName(appearance),
+      ...(appearance === 'court-vault' ? COURT_VAULT : {}),
     }));
   for (const kind of RIM.kinds) all.push({ id: `field-${kind}`, kind, ...(kind === 'cache' ? RIM.cache : {}) });
   all.push(
@@ -102,6 +116,12 @@ function availableSites(doc: MapLayer): Omit<Site, 'at'>[] {
     { id: 'field-wreck', kind: 'cache', appearance: 'wreck', name: t`沉船`, ...RIM.cache },
   );
   return all.filter((s) => !doc.sites.some((d) => (d.appearance ?? d.kind) === (s.appearance ?? s.kind)));
+}
+/** Ground for landmark `s`; the palace makes do with less where the map has no room for its whole court. */
+function roomFor(s: Omit<Site, 'at'>, pick: Clearing): Spot | undefined {
+  const radius = siteRadius({ ...s, at: [0, 0] });
+  const p = pick.find(radius, 24) ?? (radius > 12 ? pick.find(12, 24) : undefined);
+  return p && seated(s, p);
 }
 function chooseSites(doc: MapLayer, pick: Clearing, spots: Spot[]): Site[] {
   const sites = [...doc.sites];
@@ -111,11 +131,10 @@ function chooseSites(doc: MapLayer, pick: Clearing, spots: Spot[]): Site[] {
   for (let j = 0; j < count; j++) {
     const index = j < fixed ? 0 : Math.floor(pick.draw() * pool.length);
     const [s] = pool.splice(index, 1);
-    const radius = siteRadius({ ...s, at: [0, 0] });
-    const p = pick.find(radius, 24);
+    const p = roomFor(s, pick);
     if (!p) continue;
     if (s.appearance === 'gate') {
-      const exit = pick.find(radius, 24, p);
+      const exit = pick.find(siteRadius({ ...s, at: [0, 0] }), 24, p);
       if (!exit) continue;
       sites.push({ ...s, id: 'field-return', at: at(exit) });
       spots.push(exit);
@@ -151,6 +170,9 @@ function chooseCamps(doc: MapLayer, pick: Clearing, spots: Spot[]): Camp[] {
 export function populate(doc: MapLayer, sites: Spot[], camps: Spot[], pick: Clearing): MapLayer {
   // On a compact free-build terrain the one outer site is drawn after founding.
   if (doc === openLayer && N < MAP_SIZES.large) return doc;
-  pick.reserve(sites, camps);
-  return { ...doc, sites: chooseSites(doc, pick, sites), camps: chooseCamps(doc, pick, camps) };
+  pick.reserve(doc, sites, camps);
+  const all = { ...doc, sites: chooseSites(doc, pick, sites), camps: chooseCamps(doc, pick, camps) };
+  const court = courtCamps(all.sites, sites);
+  camps.push(...court.map((c) => c.spot));
+  return { ...all, camps: [...all.camps, ...court.map((c) => c.camp)] };
 }

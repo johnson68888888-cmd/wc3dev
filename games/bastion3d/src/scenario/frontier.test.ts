@@ -4,6 +4,7 @@ import { placeBuilding } from '../buildings/buildings.ts';
 import { reqMissing } from '../buildings/tech.ts';
 import { keyedTrains, trainingList, trainStep } from '../buildings/train.ts';
 import { BDEF } from '../data/buildings.ts';
+import { COURT_POSTS } from '../data/court-wild.ts';
 import { JEWELS } from '../data/forge.ts';
 import { DWARVES, HIRES, OUTPOSTS, WARDENS, WILDLIFE } from '../data/frontier.ts';
 import { FRONTS } from '../data/fronts.ts';
@@ -49,6 +50,8 @@ test.each(cases)('$name start $map.start has a reachable full roster in dense fo
       .sort(),
   ).toEqual(Object.keys(WILDLIFE).sort());
   expect(G.camps.find((c) => c.wild === 'wolf')?.left).toBe(3);
+  for (const [key, { crew }] of Object.entries(COURT_POSTS))
+    expect(G.camps.find((c) => c.court === key)?.left, key).toBe(crew.length);
   const s = SOL[0];
   for (const [i, p] of LAYER.sites.entries()) {
     const c = cellIdx(p.x, p.z);
@@ -100,7 +103,8 @@ function occupy() {
   if (!sites) throw Error('No objectives');
   const guards = new Map<number, (typeof SOL)[number]>();
   for (const [i, d] of sites.entries()) {
-    if (!d.appearance || !(d.appearance in OUTPOSTS)) continue;
+    // nobody takes the empress's palace, and the vault is opened, not held
+    if (!d.appearance || !(d.appearance in OUTPOSTS) || ['seat', 'cache'].includes(d.kind)) continue;
     const { x, z } = LAYER.sites[i];
     guards.set(i, uSpawn('ranger', x + 5, z));
   }

@@ -16,7 +16,7 @@ import { flowGridEdited } from '../world/flow.ts';
 import { cellIdx, FLOW, LAYOUT } from '../world/grid.ts';
 import { zDamage, zDamageArea } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
-import { gZone, LAYER, layerIdx, siteBody } from './layer-gen.ts';
+import { gZone, LAYER, layerIdx, siteBody, siteReach, siteSolid } from './layer-gen.ts';
 
 /** Our living soldiers within r of (x, z). */
 function soldiersNear(x: number, z: number, r: number): number {
@@ -83,10 +83,10 @@ function unguarded(k: number): boolean {
 /** Cache k opens for the first soldier to reach it once its guards are gone: gold and loot. */
 function openCache(k: number): void {
   const p = LAYER.sites[k];
-  if (!unguarded(k) || !soldiersNear(p.x, p.z, MAP_SITE.cache.r)) return;
   const d = (LAYER.doc as NonNullable<typeof LAYER.doc>).sites[k];
+  if (!unguarded(k) || !soldiersNear(p.x, p.z, siteReach(d))) return;
   G.scn.own[k] = 1;
-  siteBody(k, false);
+  siteBody(k, siteSolid(k));
   LAYOUT.ver++;
   FLOW.dirty = true;
   flowGridEdited();
@@ -178,6 +178,7 @@ function mineYield(k: number): void {
 /** Landmark k's periodic check: a treasure opens, the rest are captured or lost, then a held trap or shrine acts. */
 function siteCheck(k: number, kind: SiteKind, span: number): void {
   const sc = G.scn;
+  if (kind === 'seat') return;
   if (kind === 'cache') {
     if (!sc.own[k]) openCache(k);
     return;

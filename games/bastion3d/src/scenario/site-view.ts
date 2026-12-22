@@ -7,6 +7,7 @@ import { cartTravel } from '../buildings/work-state.ts';
 import { fieldBuilding } from '../caldera/field-view.ts';
 import { BEACON_FIRE, CAMPFIRE } from '../data/building-flow.ts';
 import { LANDMARK_FINISH } from '../data/building-study.ts';
+import { isCourtSite } from '../data/court-wild.ts';
 import { type FrontierSite, frontierSite } from '../data/frontier.ts';
 import { MAP_LOOK, MAP_SITE, type MapLayer } from '../data/map-layer.ts';
 import { CAMP_LOOK } from '../data/view.ts';
@@ -19,6 +20,7 @@ import { explored } from '../world/vision.ts';
 import { campView } from '../zombies/camp-view.ts';
 import { LAYER, siteName } from './layer-gen.ts';
 import { siteInk } from './site-ink.ts';
+import { siteKnown } from './site-known.ts';
 import { SiteLabel } from './site-label.ts';
 import { clearGroundProps, siteGroundProps, updateTufts } from './site-props.ts';
 import { zoneTexUpdate } from './zone-tex.ts';
@@ -69,7 +71,7 @@ function addField(k: number, type: FrontierSite, y: number): void {
   shown.push({
     label,
     top,
-    cache: false,
+    cache: type === 'court-vault',
     field,
     vortex: field.getObjectByName('Vortex'),
     cart: field.getObjectByName('cart'),
@@ -115,7 +117,7 @@ function rebuild(): void {
 }
 
 function displayField(s: Shown, k: number): void {
-  if (s.field) {
+  if (s.field && !isCourtSite(LAYER.doc?.sites[k].appearance)) {
     const point = LAYER.sites[k];
     s.field.visible = explored(point.x, point.z);
     if (s.vortex) s.vortex.rotation.z = G.time * 0.48;
@@ -140,7 +142,7 @@ function paint(s: Shown, k: number): void {
   }
   const label = s.label;
   const p = LAYER.sites[k];
-  label.paint(siteInk(explored(p.x, p.z), s.cache, !!G.scn.own[k]));
+  label.paint(siteInk(siteKnown(k), s.cache, !!G.scn.own[k]));
   if (!label.visible) return;
   label.anchor(camera, p.x, s.top, p.z);
 }

@@ -1,6 +1,7 @@
 // The court on screen: bodies with their weapons, the leviathan, thrown spears, the veil, and all their water.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
+import { COURT_STATS } from '../data/court-wild.ts';
 import { COURT, courtClip, WHALE, whaleAt } from '../data/tide.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { hitstopTrigger } from '../fx/hitstop.ts';
@@ -42,6 +43,10 @@ export class CourtView {
   readonly focus = { x: 0, z: 0 };
   /** Effects may be switched off to measure them. */
   effects = true;
+  /** Whether anything `r` metres wide at (x, z) can be seen. */
+  sees = (_x: number, _z: number, _r: number): boolean => true;
+  /** Draws what stands about them; returns whether any of it is in the picture. */
+  stage = (_view: CourtView, _dt: number): boolean => true;
   private readonly bodies = new Map<Member, Shown>();
   private readonly idle: TideRig[] = [];
   private readonly spears: T.Object3D[] = [];
@@ -76,30 +81,29 @@ export class CourtView {
     return rig;
   }
 
+  /** Bodies of those who are gone wait for the next. */
+  private retire(): void {
+    for (const [m, shown] of this.bodies) {
+      if (TIDES.members.includes(m)) continue;
+      shown.rig.root.visible = false;
+      this.idle.push(shown.rig);
+      this.bodies.delete(m);
+    }
+  }
   private frame(gdt: number, a: number): void {
     const lag = (1 - a) / SIM_HZ;
-    const { spray, bodies } = this;
+    const { spray, group } = this;
+    const busy = this.stage(this, gdt) || TIDES.casts.length > 0 || TIDES.members.some((m) => this.near(m));
+    if (!busy && !group.visible) return;
+    group.visible = busy;
     spray.begin(G.time - lag, gdt, this.focus.x, this.focus.z);
-    for (const [m, shown] of bodies)
-      if (!TIDES.members.includes(m)) {
-        shown.rig.root.visible = false;
-        this.idle.push(shown.rig);
-        bodies.delete(m);
-      }
-    for (const v of this.veils) v.mesh.visible = false;
-    let veil = 0;
-    for (const m of TIDES.members) {
-      const [x, z] = this.body(m, gdt, a, lag);
-      if (m.veil > 0 && veil < this.veils.length) {
-        this.veils[veil++].show(m, x, z, lag);
-        foot(spray, x, z);
-      }
-    }
+    this.retire();
+    this.crew(gdt, a, lag);
     this.missiles(lag);
     this.leviathan(lag, gdt);
     if (this.effects) {
-      for (const c of TIDES.casts) drawTide(spray, c, lag);
-      splashes(spray, lag);
+      for (const c of TIDES.casts) if (this.shows(c)) drawTide(spray, c, lag);
+      splashes(spray, lag, (e) => this.sees(e.x, e.z, 6));
       marks(spray, lag);
       this.falls.draw(spray, G.time - lag);
     }
@@ -107,9 +111,33 @@ export class CourtView {
     spray.end();
   }
 
-  private body(m: Member, gdt: number, a: number, lag: number): [number, number] {
+  private crew(gdt: number, a: number, lag: number): void {
+    for (const v of this.veils) v.mesh.visible = false;
+    let veil = 0;
+    for (const m of TIDES.members) {
+      const at = this.body(m, gdt, a, lag);
+      if (!at) continue;
+      const [x, z] = at;
+      if (m.veil > 0 && veil < this.veils.length) {
+        this.veils[veil++].show(m, x, z, lag);
+        foot(this.spray, x, z);
+      }
+    }
+  }
+  private near(m: Member): boolean {
+    return this.sees(m.s.x, m.s.z, 9);
+  }
+  private shows(c: Cast): boolean {
+    return this.sees(c.x, c.z, 24) || this.near(c.by);
+  }
+  /** Where it stands, or nothing when it is out of sight. */
+  private body(m: Member, gdt: number, a: number, lag: number): [number, number] | undefined {
     const { s } = m;
     let shown = this.bodies.get(m);
+    if (!this.near(m)) {
+      if (shown) shown.rig.root.visible = false;
+      return;
+    }
     if (!shown) {
       const k = this.idle.findIndex((r) => r.id === m.id);
       const rig = k >= 0 ? this.idle.splice(k, 1)[0] : this.make(m.id);
@@ -127,7 +155,7 @@ export class CourtView {
     shown.x = x;
     shown.z = z;
     const y = groundY(x, z);
-    const { height, body } = COURT[m.id];
+    const { sc: height, body } = COURT_STATS[m.id];
     // the fallen sink once they have lain a while
     const sink = Math.max(0, m.dead - courtClip(m.id, 'Death').seconds - 1.6) * 0.9;
     rig.root.visible = sink < height;
@@ -151,12 +179,16 @@ export class CourtView {
     else if (s.mode === ANIM.move) {
       const { stride = 1, seconds } = courtClip(m.id, 'Walk');
       rig.play('Walk', (walked / stride) * seconds, gdt, FADE, true);
+    } else if (m.wild && s.mode === ANIM.attack) {
+      const { clip } = COURT[m.id].blow;
+      rig.play(clip, (G.time - lag) % courtClip(m.id, clip).seconds, gdt, FADE, true);
     } else rig.play('Idle', G.time - lag + s.id * 1.7, gdt, 0.24, true);
   }
   private missiles(lag: number): void {
     let k = 0;
     for (const c of TIDES.casts) {
       if ((c.kind !== 'spear' && c.kind !== 'pierce') || k >= SPEARS || (c.end >= 0 && c.t - c.end > 0.25)) continue;
+      if (!this.shows(c)) continue;
       const spear = this.spears[k++];
       const stuck = c.end >= 0;
       const back = stuck ? 0 : lag;
@@ -171,7 +203,9 @@ export class CourtView {
   private leviathan(lag: number, gdt: number): void {
     const { whale, at } = this;
     if (!whale) return;
-    const c = TIDES.casts.find((q) => q.kind === 'depths' && !q.cut && q.t - LOCK > 0 && q.t - LOCK < WHALE.seconds);
+    const c = TIDES.casts.find(
+      (q) => q.kind === 'depths' && !q.cut && q.t - LOCK > 0 && q.t - LOCK < WHALE.seconds && this.shows(q),
+    );
     if (!c) {
       if (!this.posed) whale.root.visible = false;
       return;
@@ -218,10 +252,12 @@ export class CourtView {
     for (const e of TIDES.splashes) {
       if (e.serial <= this.seen) continue;
       this.seen = e.serial;
+      if (!this.sees(e.x, e.z, 2)) continue;
       if (e.kind === 'boom') power = Math.max(power, 0.09 * e.n);
       else if (e.kind === 'burst') power = Math.max(power, 0.07 * e.n);
     }
-    for (const c of TIDES.casts) if (c.kind === 'depths' && c.end < 0) camShake(0.1 * Math.min(1, c.t / LOCK) ** 3);
+    for (const c of TIDES.casts)
+      if (c.kind === 'depths' && c.end < 0 && this.shows(c)) camShake(0.1 * Math.min(1, c.t / LOCK) ** 3);
     if (!power) return;
     camShake(Math.min(0.75, power));
     if (power > 0.15) hitstopTrigger(Math.min(0.075, power * 0.11));

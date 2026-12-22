@@ -253,7 +253,7 @@ function landmarks(b: ReturnType<typeof batch>): void {
 function camps(b: ReturnType<typeof batch>): void {
   for (let i = 0; i < G.camps.length; i++) {
     const camp = G.camps[i];
-    if (!camp.left || camp.wild || campLord(i) || !inView(camp.x, camp.z, 4)) continue;
+    if (!camp.left || camp.wild || camp.court || campLord(i) || !inView(camp.x, camp.z, 4)) continue;
     const y = groundY(camp.x, camp.z);
     for (const f of CAMP_LIGHTS[camp.tier]) append(b, camp.x, y, camp.z, f);
   }

@@ -8,7 +8,7 @@ import { SOL } from '../units/units.ts';
 import { flowGridEdited, groundRegion } from '../world/flow.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, LAYOUT, MAP, N, NN } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
-import { gSite, LAYER, reserveSite, siteBody } from './layer-gen.ts';
+import { gSite, LAYER, reserveSite, siteBody, siteSolid } from './layer-gen.ts';
 
 /** A cached map can get another spawn point on restart. Clear its old mask before founding. */
 export function restoreRim(block: Uint8Array = gBlock): void {
@@ -16,8 +16,8 @@ export function restoreRim(block: Uint8Array = gBlock): void {
     for (let k = 0; k < LAYER.sites.length; k++) siteBody(k, false);
     rebuildRim();
   }
-  LAYER.doc?.sites.forEach((d, k) => {
-    siteBody(k, d.kind !== 'cache' || !G.scn.own[k], block);
+  LAYER.doc?.sites.forEach((_, k) => {
+    siteBody(k, siteSolid(k), block);
   });
   LAYOUT.ver++;
   flowGridEdited();

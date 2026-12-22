@@ -13,11 +13,12 @@ import {
 import type { Building } from '../buildings/buildings.ts';
 import { WAVE } from '../data/awakening.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
+import { courtOf } from '../data/court-wild.ts';
 import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } from '../data/damage.ts';
 import { verseAt } from '../data/father.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { hostDamage, hostType } from '../data/legion.ts';
-import { lordOf } from '../data/lords.ts';
+import { statsOf } from '../data/lords.ts';
 import { WITCH } from '../data/siege.ts';
 import { GARRISON, RANKS } from '../data/units.ts';
 import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT } from '../data/zombies.ts';
@@ -42,6 +43,7 @@ import { armorCut, type Soldier } from '../units/units.ts';
 import { zAtkBreakdown, zSpdBreakdown } from '../zombies/zombie-breakdown.ts';
 import { zBldPow } from '../zombies/zombie-power.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { courtMove } from './court-move.ts';
 import { atkMatrixLines, buildingInfo, ORDER_NAME } from './describe.ts';
 import { pctOf } from './format.ts';
 import { lordMove } from './lord-move.ts';
@@ -145,7 +147,7 @@ export function zombieCombat(i: number): Combat {
   const acid = Z.rank[i] === ZRANK.spitter;
   const witch = Z.rank[i] === ZRANK.witch;
   const zt = enemyType(i, witch, acid);
-  const lord = lordOf(Z.rank[i]);
+  const lord = statsOf(Z.rank[i]);
   const asleep = Z.state[i] === ZSTATE.dormant;
   const attack = zAtkBreakdown(i);
   const building = zt.bdmg * zBldPow(i);
@@ -178,7 +180,8 @@ export function zombieCombat(i: number): Combat {
       ],
     };
   }
-  if (lord) rows[0] = lordMove(Z.rank[i]);
+  const court = courtOf(Z.rank[i]);
+  if (lord) rows[0] = court ? courtMove(i, court) : lordMove(Z.rank[i]);
   if (zt.evade) rows.push({ label: t`闪避`, value: pctOf(zt.evade), tip: () => [evadeNote(zt.evade ?? 0)] });
   rows.push({
     label: t`状态`,
@@ -264,7 +267,7 @@ export function garrisonLines(b: Building): string[] {
 }
 function enemyRange(i: number): number {
   if (Z.host[i]) return hostType(Z.host[i])?.range ?? 0;
-  const lord = lordOf(Z.rank[i]);
+  const lord = statsOf(Z.rank[i]);
   if (lord) return lord.range;
   return Z.rank[i] === ZRANK.spitter ? SPITTER.range : siegeRange(Z.rank[i]);
 }

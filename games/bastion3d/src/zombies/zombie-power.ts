@@ -7,8 +7,9 @@ import { BREAKER } from '../data/breaker.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
+import { COURT_RANK, COURT_STATS, type CourtId } from '../data/court-wild.ts';
 import { FATHER } from '../data/father.ts';
-import { CROWN_STAG, lordOf } from '../data/lords.ts';
+import { CROWN_STAG, statsOf } from '../data/lords.ts';
 import { materialAt } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
@@ -34,7 +35,7 @@ export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): vo
 
 /** Zombie i's armor: its type's plus its wave growth (wave-growth.ts). */
 export function zArmor(i: number): number {
-  const armor = lordOf(Z.rank[i])?.armor ?? ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
+  const armor = statsOf(Z.rank[i])?.armor ?? ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
   if (CRACKED.size) return armor - crackedArmor(Z.id[i], G.time);
   if (sunderLeft(i)) return Math.max(0, armor - STAG_CASTS[STAG_CAST.rush].sunder);
   return armor;
@@ -47,7 +48,7 @@ function giantPower(dmg: number, bld: boolean): number {
 /** Hit multiplier of zombie i on soldiers (on buildings with `bld`): its elite kind (rank) or camp tier, night and
  *  wave growth. */
 export function zPow(i: number, bld = false): number {
-  const lord = lordOf(Z.rank[i]);
+  const lord = statsOf(Z.rank[i]);
   if (lord) return giantPower(lord.dmg, bld);
   const father = Z.rank[i] === ZRANK.father;
   const grow = (father ? 1 : waveDmg(Z.lvl[i], bld)) * hordeRefined(Z.f[i], 'weapon');
@@ -74,6 +75,8 @@ export function zBldPow(i: number, key?: BuildingKey, lv = 1): number {
 export const ZRANK_SPD = new Float64Array(Object.keys(ZRANK).length).fill(1);
 ZRANK_SPD[ZRANK.caldera] = MOUNTAIN_LORD.spd / ZT[ZTYPE.fat].spd;
 ZRANK_SPD[ZRANK.stag] = CROWN_STAG.spd / ZT[ZTYPE.fat].spd;
+for (const id of Object.keys(COURT_RANK) as CourtId[])
+  ZRANK_SPD[COURT_RANK[id]] = COURT_STATS[id].spd / ZT[ZTYPE.fat].spd;
 ZRANK_SPD[ZRANK.witch] = WITCH.spd / ZT[ZTYPE.walker].spd;
 ZRANK_SPD[ZRANK.spitter] = SPITTER.spd / ZT[ZTYPE.walker].spd;
 ZRANK_SPD[ZRANK.breaker] = BREAKER.speed / ZT[ZTYPE.fat].spd;

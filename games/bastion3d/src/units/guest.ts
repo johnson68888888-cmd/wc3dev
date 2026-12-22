@@ -1,5 +1,5 @@
 // Soldiers whose fighting belongs to somebody else: a def with a `guest` keeps the army's walking, targeting, armour
-// and crowding, and asks these rules when it would strike, cast or be hit. The match itself sets none.
+// and crowding, and asks these rules when it would strike, cast or be hit. The sunken court sets them (tide/step.ts).
 import type { Soldier } from './units.ts';
 
 export interface GuestRules {
@@ -17,6 +17,12 @@ export interface GuestRules {
   after(dt: number): void;
   /** Zombie row `i` stands in for a guest and does not act by itself. */
   holds(i: number): boolean;
+  /** Zombie row `i`, one of the court, has `s` for its foe: true when it needs nothing else. */
+  strike(i: number, s: Soldier): boolean;
+  /** What is left of a wound to row `i`, one of the court. */
+  bear(i: number, dmg: number): number;
+  /** No throw moves row `i` now. */
+  rooted(i: number): boolean;
 }
 const NONE: GuestRules = {
   step: () => false,
@@ -26,6 +32,9 @@ const NONE: GuestRules = {
   firm: () => false,
   after: () => {},
   holds: () => false,
+  strike: () => false,
+  bear: (_, dmg) => dmg,
+  rooted: () => false,
 };
 export const GUEST = { rules: NONE };
 export function setGuests(rules: GuestRules): void {
