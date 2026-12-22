@@ -55,8 +55,8 @@ export class Footfalls {
 function stamp(s: Spray, f: Fall, a: number): void {
   const { x, z, k } = f;
   const y = groundY(x, z);
-  if (a < 0.16) s.wet(x, z, 0, 0.62, 0.35, 0.9, 0.05);
-  s.ring(x, z, a, 0.5, 1.75, 0.42, 0.2, k);
+  if (a < 0.16) s.wet(x, z, 0, 0.45, 0.12, 0.7, 0.05);
+  crown(s, f, a);
   s.scatter(x, y + 0.1, z, a, 9, 4.2, 2.6, 0.13, k);
   // dust rolls out low and fast, then hangs
   const out = 1 - Math.exp(-a * 5);
@@ -86,4 +86,10 @@ function pebbles(s: Spray, { x, z, k }: Fall, y: number, a: number): void {
     const r = 0.55 + v * a;
     s.stones.push(x + Math.cos(turn) * r, y + h, z + Math.sin(turn) * r, size, size * 0.7, size, turn, a * 9, a * 6, 0);
   }
+}
+
+/** One low lip of water around the sole; `Spray.ring` would run out and foam the ground far past it. */
+function crown(s: Spray, { x, z, yaw, k }: Fall, a: number): void {
+  const lip = { x, z, yaw, rx: 0.5, rz: 0.5, high: 0.34, out: 0.3, age: a, run: 0, seed: k };
+  s.melt.curtain({ ...lip, rise: 0.08, hang: 0.03, fall: 0.2 });
 }
