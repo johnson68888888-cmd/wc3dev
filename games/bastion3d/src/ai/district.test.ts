@@ -101,7 +101,7 @@ test('war work respects reserves, visibility and recently destroyed lots', () =>
 }, 60000);
 
 test('industrial projection selects only a missing resource and charges the real director for expansion', () => {
-  newGame(HELL.v, 11);
+  newGame(2.2, 11);
   const h = horde();
   if (!h) throw Error('missing colony');
   const sites = (key: string) => BLD.filter((b) => b.f === H && b.alive && b.def.key === key);

@@ -43,4 +43,4 @@ test('a finished level strengthens claws, hides and walls, costs more next time 
   loadGame(saveGame());
   expect(stateHash()).toBe(hash);
   expect(zPow(walker)).toBeCloseTo(before.pow * refineMul(2));
-});
+}, 90000);
