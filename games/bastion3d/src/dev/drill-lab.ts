@@ -54,6 +54,8 @@ class DrillLab {
   private readonly drills: readonly Drill[];
   private actor: Drill;
   private move = 0;
+  /** Where a close camera looks. */
+  private readonly at = { ...SPOT };
   private until = 0;
   private rate = 1;
   private busy = false;
@@ -91,7 +93,20 @@ class DrillLab {
   }
 
   private frame(): void {
-    orbitAt(SPOT.x + this.actor.view[4], SPOT.z, this.actor.view[1]);
+    const { at } = this;
+    const near = this.actor.moves[this.move]?.near;
+    if (near) orbitAt(at.x, at.z, near * 0.18);
+    else orbitAt(SPOT.x + this.actor.view[4], SPOT.z, this.actor.view[1]);
+  }
+
+  /** Keeps a close camera on the hero, smoothly: he moves in steps of the match, not of the picture. */
+  private follow(dt: number): void {
+    if (!this.actor.moves[this.move].near) return;
+    const { at } = this;
+    const k = 1 - Math.exp(-dt * 8);
+    at.x += (G.hero.x - at.x) * k;
+    at.z += (G.hero.z - at.z) * k;
+    this.frame();
   }
 
   private speed(s: number): void {
@@ -101,7 +116,11 @@ class DrillLab {
   }
 
   private cast(k: number): void {
+    const { near } = this.actor.moves[k];
+    if (near !== this.actor.moves[this.move]?.near) orbit.r = near ?? this.actor.view[0];
     this.move = k;
+    Object.assign(this.at, SPOT);
+    this.frame();
     this.until = G.time + this.actor.moves[k].seconds;
     this.actor.play(k);
     for (const [i, b] of [...this.casts.children].entries()) b.setAttribute('aria-pressed', String(i === k));
@@ -117,6 +136,7 @@ class DrillLab {
       if (night) toggleLabNight();
       nightSnap();
       next.enter();
+      this.move = 0;
       this.show(next);
       this.speed(this.rate);
       this.cast(0);
@@ -142,8 +162,9 @@ class DrillLab {
     CAM.dist = CAM.tdist = r;
   }
 
-  step(): void {
+  step(dt: number): void {
     if (this.busy) return;
+    this.follow(dt);
     if (G.time >= this.until) this.cast(this.move);
     else this.actor.step?.();
   }
@@ -156,5 +177,5 @@ export async function openDrill(page: 'heroes' | 'legion'): Promise<(dt: number)
   const lab = new DrillLab(drills);
   const asked = decodeURIComponent(location.hash.slice(1));
   await lab.enter(drills.find((d) => d.name === asked) ?? drills[0]);
-  return () => lab.step();
+  return (dt) => lab.step(dt);
 }

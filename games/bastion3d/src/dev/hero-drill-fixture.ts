@@ -44,6 +44,8 @@ function stand(): Soldier | undefined {
   const s = heroUnit();
   if (!s) return;
   for (const u of SOL) if (u !== s) u.alive = false;
+  setOff = 0;
+  command({ t: 'halt', kind: 'stop', ids: [s.id] });
   s.x = s.px = G.hero.x = SPOT.x;
   s.z = s.pz = G.hero.z = SPOT.z;
   s.yaw = s.pyaw = Math.PI / 2;
@@ -68,6 +70,7 @@ const BASE = { watcher: 'bow', ...MELEE_WEAPON } as const;
 /** A weapon one rank below its last, or the skills' bare hands. */
 function arm(kind: HeroKind, rank: number): void {
   G.hero.items[0] = rank ? { base: BASE[kind], q: Q.purple, lv: 8, aff: [] } : null;
+  G.hero.upgrades[kind].fill(0);
   G.hero.upgrades[kind][0] = rank;
   heroRefresh();
 }
@@ -90,6 +93,31 @@ function strike(kind: HeroKind): void {
   Z.mhp.fill(5e4, 0, Z.n);
 }
 
+/** Every piece at +10, to be looked at: he stands for `LOOK` seconds, then walks a round. */
+const LOOK = 5;
+const ROUND = [
+  [4, 0],
+  [4, 4],
+  [-2, 4],
+  [0, 0],
+] as const;
+/** Second of the match he sets off, 0 when he is not to. */
+let setOff = 0;
+function dress(kind: HeroKind): void {
+  stand();
+  zClear();
+  arm(kind, UPGRADE.max);
+  G.hero.upgrades[kind].fill(UPGRADE.max);
+  setOff = G.time + LOOK;
+}
+function walk(): void {
+  const s = heroUnit();
+  if (!s || !setOff || G.time < setOff) return;
+  setOff = 0;
+  for (const [k, [x, z]] of ROUND.entries())
+    command({ t: 'order', ids: [s.id], kind: 'move', x: SPOT.x + x, z: SPOT.z + z, ...(k ? { queued: true } : {}) });
+}
+
 function drill(kind: HeroKind): Drill {
   const { unit, skills } = HEROES[kind];
   const casts = skills.filter((k) => SKILL[k].use !== 'passive');
@@ -97,6 +125,7 @@ function drill(kind: HeroKind): Drill {
     name: UDEF[unit].name,
     moves: [
       ...casts.map((k) => ({ name: SKILL[k].name, seconds: SECONDS[k] ?? 3.5 })),
+      { name: '全身 +10', seconds: 14, near: kind === 'lichking' ? 14 : 8.5 },
       { name: '觉醒', seconds: 4 },
       { name: '觉醒普攻', seconds: 6 },
     ],
@@ -107,9 +136,11 @@ function drill(kind: HeroKind): Drill {
     },
     play(k) {
       if (k < casts.length) play(casts[k]);
-      else if (k === casts.length) awaken(kind);
+      else if (k === casts.length) dress(kind);
+      else if (k === casts.length + 1) awaken(kind);
       else strike(kind);
     },
+    step: walk,
   };
 }
 

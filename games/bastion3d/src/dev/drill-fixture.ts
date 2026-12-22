@@ -10,8 +10,8 @@ export const SPOT = { x: -15, z: 44 };
 
 export interface Drill {
   name: string;
-  /** `seconds`: game time until the round starts again. */
-  moves: readonly { name: string; seconds: number }[];
+  /** `seconds`: game time until the round starts again. `near`: the camera comes this close and follows the hero. */
+  moves: readonly { name: string; seconds: number; near?: number }[];
   /** Orbit distance, height aimed at, yaw, pitch, and how far right of the actor the camera looks (m). */
   view: readonly [r: number, rise: number, yaw: number, pitch: number, ahead: number];
   /** Puts the actor into a fresh, empty match. */
