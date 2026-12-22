@@ -158,7 +158,10 @@ export const SOL_RECOIL = {
   headNod: -0.08,
 } as const satisfies Record<string, number>;
 
-/** Hit flash of a soldier, fading over `time` s. The view packs it (0..1) into aBlend.w beside the style id: w = style + flinch × encode. */
+/**
+ * Hit flash of a soldier, fading over `time` s. The view packs it (0..1) into aBlend.w beside the style id: w = style +
+ * flinch × encode.
+ */
 export const SOL_FLINCH = {
   time: 0.3,
   encode: 0.4,
