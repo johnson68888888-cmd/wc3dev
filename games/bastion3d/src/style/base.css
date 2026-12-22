@@ -16,7 +16,6 @@
   --gold: var(--ember);
   --title: #e3cfa3;
   --logo: #dcc596;
-  --epic: #c69cf0;
   /* main attribute mark and value */
   --main-mark: #9c8258;
   --warm-ink: #e9d3a4;
@@ -54,9 +53,6 @@
   --blood-core: #96180a;
   --bone-label: #e6d3ab;
   --frost: #62d8ff;
-  --frost-ice: #b8eeff;
-  --frost-steel: #3d637d;
-  --frost-deep: #142c40;
   /* item qualities (data/quality.ts order): green, blue, purple, orange; white uses the plain slot */
   --q1: #4fdc5a;
   --q2: #4f8cff;
@@ -71,9 +67,6 @@
   /* frame and divider line (old gold); dividers use it at 20-25 % */
   --trim: #b8955a;
   --trim-dim: #4a3a26;
-  --iron-hi: #6e5638;
-  --iron-lo: #1e1712;
-  --rivet: var(--trim);
   --well: #070605;
   --btn-a: var(--frame-a);
   --btn-b: var(--panel-solid);

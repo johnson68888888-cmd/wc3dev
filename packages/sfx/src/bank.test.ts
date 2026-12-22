@@ -99,6 +99,8 @@ describe('baked SFX signal quality', () => {
 
 describe('baked SFX variant rotation', () => {
   it('cycles across baked buffer variants without immediate repeats', () => {
+    let turn = 0; // the picks come from Math.random: twelve real draws leave a variant out in about 3 % of runs
+    vi.spyOn(Math, 'random').mockImplementation(() => (turn++ * 0.37) % 1);
     const s = new Sfx();
     s.toggle();
     const c = FakeContext.last;

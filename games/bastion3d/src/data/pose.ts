@@ -147,11 +147,10 @@ export const SOL_AIM_POSE = {
   },
 } as const satisfies Record<'crossbow' | 'rifle', WeaponPose>;
 
-/** Shot recoil kickback applied on top of SOL_AIM_POSE (`recoil` in 0..1; scaled up for rifle, steadier for hero). */
+/** Shot recoil kickback applied on top of SOL_AIM_POSE (`recoil` in 0..1; scaled up for rifle). */
 export const SOL_RECOIL = {
   kickCrossbow: 0.023,
   kickRifle: 0.052,
-  heroMul: 0.85,
   wpnLift: -0.045,
   armLift: -0.044,
   elbowFlex: -0.068,
@@ -159,14 +158,11 @@ export const SOL_RECOIL = {
   headNod: -0.08,
 } as const satisfies Record<string, number>;
 
-/** Hit flinch of a soldier: torso and head snap back, knees give (arms follow the torso, so the grip holds). The view
- *  packs the 0..1 flinch into aBlend.w beside the style id: w = style + flinch × encode. */
+/**
+ * Hit flash of a soldier, fading over `time` s. The view packs it (0..1) into aBlend.w beside the style id: w = style +
+ * flinch × encode.
+ */
 export const SOL_FLINCH = {
   time: 0.3,
   encode: 0.4,
-  lean: -0.14,
-  headX: -0.28,
-  twist: 0.1,
-  knee: 0.12,
-  hipY: -0.02,
 } as const satisfies Record<string, number>;

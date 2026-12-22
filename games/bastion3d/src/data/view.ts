@@ -209,8 +209,8 @@ export const HUD = {
 export const LOBBY = { previewWait: 120, campDot: 0.02 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 25_000;
-/** Building placement: the range ring (width inside the reach in m, colour, opacity, y m), the thump
- *  volume when something was built, how near (px) a click must land to pick a soldier, the territory overlay's fade
+/** Building placement: the range ring (width inside the reach in m, colour, opacity, y m), how near (px) a click must
+ * land to pick a soldier, the territory overlay's fade
  *  rate (1/s) while placing, and the longest
  *  dragged row of non-wall buildings. */
 export const PLACE_VIEW = {
@@ -218,7 +218,6 @@ export const PLACE_VIEW = {
   /** glow gain applied to the palette's placeOk / placeBad colours (additive overlay is brighter than 1) */
   okGain: 1.5,
   badGain: 1.8,
-  thump: 0.2,
   pickPx: 26,
   /** a zombie is picked around this share of its hit height (its chest) */
   zombiePickY: 0.6,

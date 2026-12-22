@@ -120,7 +120,7 @@ export function keepsRoutes(def: BuildingDef, fp: Footprint): boolean {
 }
 function routesAt(def: BuildingDef, fp: Footprint) {
   if (joined(fp, def.w, false) && joined(fp, def.w, true)) return true;
-  if (!def.wall && def.key !== 'mercenaryCamp' && def.key !== 'lordAltar') return false;
+  if (!def.wall && !def.range && def.key !== 'mercenaryCamp' && def.key !== 'lordAltar') return false;
   // A completed corner may have its nearest friendly gate more than a local detour away.
   return joined(fp, def.w, false, CITY.routeRadius) && joined(fp, def.w, true, CITY.routeRadius);
 }

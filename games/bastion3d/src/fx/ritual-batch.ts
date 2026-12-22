@@ -8,7 +8,7 @@ import { camera, scene } from '../render/render.ts';
 import { broadhead } from './awakening-forms.ts';
 import { bronzeHours } from './clock-case.ts';
 import { silverRound } from './metal-shot.ts';
-import { basalt, ossuary, pavise, phantomEdge, relicSurface } from './ritual-forms.ts';
+import { basalt, pavise, phantomEdge, relicSurface } from './ritual-forms.ts';
 import { RITUAL } from './ritual-mats.ts';
 
 const transform = new T.Matrix4();
@@ -85,7 +85,6 @@ const disc = discGeo();
 export const RITE = {
   arrowhead: new Batch('Dawnshot', broadhead(), relicSurface, 12, 0),
   ash: new Batch('Split earth', disc, RITUAL.fissure, 16, 1),
-  faults: new Batch('Faults', disc, RITUAL.faultLines, 8, 1.1),
   web: new Batch('Venom', disc, RITUAL.venom, 24, 1.2),
   wind: new Batch('Ascending fire', pillarGeo(), RITUAL.torrent, 36, 1.5),
   column: new Batch('Sun shafts', streakGeo(), RITUAL.ray, 32, 2),
@@ -94,7 +93,6 @@ export const RITE = {
   weight: new Batch('Clock weights', new T.OctahedronGeometry(1), relicSurface, 9, 0),
   veil: new Batch('Pendulum', disc, RITUAL.veil, 4, 2.2),
   tracer: new Batch('Silver tracer', silverRound, relicSurface, 112, 0),
-  fang: new Batch('Ossuary', ossuary(), relicSurface, 68, 0),
   globe: new Batch('Dark star', disc, RITUAL.eclipse, 8, 2.6),
   star: new Batch('Flare', disc, RITUAL.mote, 192, 3.2),
   rock: new Batch('Riven basalt', basalt(), relicSurface, 224, 0),

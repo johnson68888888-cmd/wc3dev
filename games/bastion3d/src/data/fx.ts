@@ -65,11 +65,9 @@ export const EMBER = {
 export const BOSS_FX = {
   step: { dust: 8, spd: 1.6, size: 0.9, thump: 0.5, shake: 0.12, seen: 3 },
   hurt: { flash: 0.4, window: 0.05, fade: 2 },
-  /** Death: tilts back (tilt × t², up to `maxTilt` rad), shedding dust, slams at `slamAt` s `slamBack` m behind,
+  /** Death: sheds dust, slams at `slamAt` s `slamBack` m behind,
    * sinks at `sink` m/s after `sinkAt` s, gone at `hideAt` s. */
   fall: {
-    maxTilt: 1.35,
-    tilt: 0.9,
     dustUntil: 2,
     dustOdds: 0.5,
     dustArea: 3,

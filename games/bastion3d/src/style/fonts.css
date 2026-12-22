@@ -1,5 +1,5 @@
 /* Fonts shipped inside the build (offline client, no font CDN): subsets of the brush face (logo, wave warning,
-   开始战役), Noto Serif SC 900 (titles, every Han character the game's text uses), Cinzel 700 (numbers) and Pirata
+   开始战役), Noto Serif SC 900 (titles: common characters and all the game's own), Cinzel 700 (numbers) and Pirata
    One (the brush moments in English). OFL licences beside the files; how to regenerate the subsets:
    docs/notes/fonts.md. */
 @font-face {

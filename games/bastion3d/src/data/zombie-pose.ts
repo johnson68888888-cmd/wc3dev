@@ -1,4 +1,4 @@
-// Zombie instance cues for the baked clips: hit flinch weight, motion style and burning / stunned posture.
+// Zombie instance cues for the baked clips: hit flash weight, motion style and burning / stunned posture.
 import { ZRANK } from './zombies.ts';
 
 /** The material uses the envelope directly, both skinning paths square it for displacement. */
@@ -19,13 +19,3 @@ export function statusPose(rank: number, burning: boolean, stunned: boolean): nu
   const weight = !rank || rank === ZRANK.bloat ? 1 : 0.24;
   return burning ? weight : -weight;
 }
-
-/** Hit flinch added on top of any live pose, scaled by the hit flash (aBlend.x, 1 → 0 over ZOMBIE_VIEW.flashT). */
-export const ZOMBIE_FLINCH = {
-  lean: -0.22,
-  headX: -0.35,
-  arm: 0.3,
-  elbow: -0.25,
-  twist: 0.12,
-  knee: 0.1,
-} as const satisfies Record<string, number>;

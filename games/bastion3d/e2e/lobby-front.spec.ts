@@ -1,4 +1,4 @@
-// The launcher shows exactly the selected start, ally and difficulty-dependent hive.
+// The launcher shows exactly the selected start, the ally and the hive of the horde rule.
 import { expect, test } from '@playwright/test';
 import { openGame, watchErrors } from '../../../e2e-utils.ts';
 
@@ -12,7 +12,15 @@ test('choose a campaign base, preview dense forest, deploy and return to custom 
   await expect(page.locator('.battle-preview header')).toContainText('全中立');
   await page.click('[data-preset="iron_canyon"]');
   await expect(page.locator('.map-board .front-pin.mouth')).toHaveCount(2);
+  // Every difficulty raises the horde's base; only the fixed waves of the world rules go without one.
+  await expect(page.locator('.map-board .front-pin.lair')).toHaveCount(1);
+  await page.click('#menu [data-tab="rules"]');
+  await page.click('[data-rule="horde:off"]');
+  await page.click('#menu [data-tab="play"]');
   await expect(page.locator('.map-board .front-pin.lair')).toHaveCount(0);
+  await page.click('#menu [data-tab="rules"]');
+  await page.click('[data-rule="horde:auto"]');
+  await page.click('#menu [data-tab="play"]');
   await page.click('[data-base="1"]');
   await page.click('[data-rule="allies:true"]');
   await page.click('[data-diff="2.5"]');

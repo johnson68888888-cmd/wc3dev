@@ -1,6 +1,6 @@
 // Hit reactions must not throw the head or interrupt the silhouette of a telegraphed attack.
 import { expect, test } from 'vitest';
-import { impactWeight, statusPose, ZOMBIE_FLINCH } from '../data/zombie-pose.ts';
+import { impactWeight, statusPose } from '../data/zombie-pose.ts';
 import { ZRANK } from '../data/zombies.ts';
 
 test.each([ZRANK.leader, ZRANK.champion, ZRANK.elite, ZRANK.ram])(
@@ -8,7 +8,6 @@ test.each([ZRANK.leader, ZRANK.champion, ZRANK.elite, ZRANK.ram])(
   (rank) => {
     const weight = impactWeight(rank, 0, false);
     expect(impactWeight(rank, -0.32, false)).toBe(weight);
-    expect(weight ** 2 * Math.abs(ZOMBIE_FLINCH.lean)).toBeLessThan(0.05);
     expect(impactWeight(rank, 0, true) ** 2).toBeLessThan(weight ** 2 / 2);
     expect(impactWeight(rank, 0.5, true)).toBeGreaterThan(0);
     expect(impactWeight(rank, 1, true)).toBe(0);

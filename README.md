@@ -2,8 +2,8 @@
 
 An original Warcraft III–style 3D colony survival game for PC: build a camp by day, hold it against zombie waves by
 night, and defeat the 尸王 in the last wave. Players use the offline Tauri exe; the web build also runs in
-the latest desktop browsers. Most models and terrain are generated in code; the frost knight, frost wyrm and near firs
-are glb models, plus a few icons, textures and fonts.
+the latest desktop browsers. Characters, buildings, landmarks and props are glb models made with
+Tripo (originals in `art/`); the ground, distant forest and effects are generated in code.
 
 > **New to the code? Read first**: [`docs/HANDOFF.md`](docs/HANDOFF.md) (handoff: architecture, systems, known
 > issues) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (branch / PR flow, CI, balance checks, code conventions).

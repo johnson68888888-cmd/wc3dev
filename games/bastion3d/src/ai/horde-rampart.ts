@@ -13,9 +13,10 @@ import { CAMP, CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
 import { natural } from './curtain.ts';
 import type { Horde } from './faction-state.ts';
+import { defendColony } from './horde-battery.ts';
 import { bankCourt } from './horde-curtain.ts';
 import type { Rampart as Line } from './horde-industry-state.ts';
-import { safePerimeter, safeStrip } from './horde-space.ts';
+import { safeStrip } from './horde-space.ts';
 import { HORDE_F as H, hordeTier } from './horde-state.ts';
 import { issue } from './issue.ts';
 
@@ -188,27 +189,6 @@ function plan(b: Building, offset: number) {
   }
   return null;
 }
-function guarded(x: number, z: number, r: number): boolean {
-  return BLD.some((b) => b.alive && b.f === H && b.def.range && Math.hypot(x - b.x, z - b.z) < r);
-}
-function reinforceGate(line: Line) {
-  const flank = line.foregate ? I.bastion + I.turretOffset : line.wing;
-  for (const s of [-1, 1]) {
-    const spot = forward(line, I.turretOffset, s * flank);
-    if (guarded(spot.x, spot.z, I.bastion)) continue;
-    if (raiseTurret(spot.x, spot.z, s < 0)) return;
-  }
-}
-function raiseTurret(x: number, z: number, left: boolean) {
-  const order = left ? (['D04', 'D03', 'spike'] as const) : (['D05', 'D03', 'D04', 'spike'] as const);
-  for (const key of order) {
-    const d = BDEF[key];
-    const fp = footprint(d, x, z);
-    if (wallet(H).essence < (d.essence ?? 0) + I.reserve || buildCheck(H, d, fp) || !safePerimeter(key, fp)) continue;
-    if (!issue({ t: 'build', key, x: fp.cx, z: fp.cz, f: H })) return true;
-  }
-  return false;
-}
 function service(h: Horde, line: Line) {
   const r = h.industry;
   const count = line.court?.paid ?? 1;
@@ -229,7 +209,7 @@ function extendCourt(h: Horde, line: Line, count: number) {
       return;
     }
   }
-  reinforceGate(line);
+  defendColony(line);
 }
 export function fortifyNest(h: Horde): void {
   const r = h.industry;
@@ -244,6 +224,7 @@ export function fortifyNest(h: Horde): void {
   const nests = BLD.filter((b) => b.f === H && b.alive && b.done && (b.def.key === 'nest' || b.def.key === 'hive'));
   const i = Math.floor(G.time / I.wallRetry);
   if (nests.length) r.line = plan(nests[i % nests.length], i);
+  if (!r.line) defendColony(null);
 }
 
 function relocate(h: Horde, id: number) {

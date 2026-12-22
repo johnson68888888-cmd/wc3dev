@@ -6,7 +6,7 @@ import * as T from 'three/webgpu';
 import { SCAR_CAP } from '../data/scars.ts';
 import { ossuary } from '../fx/ritual-forms.ts';
 
-/** The curved fang of the old rite with its faces welded, so light runs round it. */
+/** The curved fang with its faces welded, so light runs round it. */
 function smoothFang(): T.BufferGeometry {
   const raw = ossuary();
   raw.deleteAttribute('normal');

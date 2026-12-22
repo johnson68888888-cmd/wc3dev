@@ -2,10 +2,10 @@
 // cells. Hot path (per zombie per step): see the boxing notes inline.
 
 import { TAU } from '@wc3dev/core';
-import { ARMY } from '../data/army.ts';
 import { hostType } from '../data/legion.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { lateSweep } from '../sim/final-sweep.ts';
 import { G } from '../sim/game-state.ts';
 import { hordeBlocked as blockedCell, HALF, SLIDE_SIDE } from '../world/grid.ts';
 import { crowd, crowdRows, SEP_R } from './crowd.ts';
@@ -117,8 +117,7 @@ export function closingGap(i: number): boolean {
     G.finalSpawned &&
     G.bossDead &&
     G.waveLeft > 0 &&
-    (G.waveLeft <= ZOMBIE.stragglers ||
-      (G.waveLeft <= ARMY.sweepLeft && G.time - G.nextWave >= G.rules.waveGap * ARMY.sweepDelay)) &&
+    (G.waveLeft <= ZOMBIE.stragglers || lateSweep()) &&
     Z.wave[i] > 0 &&
     Z.tgt[i] === -1
   );

@@ -12,6 +12,7 @@ import { TECH_DEF } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { raiseBattery } from './battery.ts';
 import { balanceCity, needsTimber, settleBlock } from './city-economy.ts';
 import {
   city,
@@ -25,7 +26,7 @@ import {
   woodStarved,
 } from './city-verbs.ts';
 import { fortifyCity } from './city-walls.ts';
-import { commission } from './contracts.ts';
+import { commission, saveForPost } from './contracts.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
 import { available, grown, recruit, woodGlut } from './deputy-recruit.ts';
 import { underArmed } from './forecast.ts';
@@ -207,13 +208,20 @@ function readyForKeep(): boolean {
   return barracks && ready >= towers;
 }
 function develop() {
-  if (settleBlock() || commission() || balanceCity()) return true;
+  if (raiseBattery() || balanceCity()) return true;
   return !!playerDeputy().army && G.wave >= CITY.improve && research();
 }
-function executePlan(): boolean {
+function startInfrastructure() {
   const opening = startTown();
   if (opening !== undefined) return opening;
   if (playerDeputy().army && !counts.barracks && counts.altar && wants('barracks', CITY.sector * 2, true)) return true;
+  if (commission() || settleBlock()) return true;
+  if (saveForPost()) return false;
+  return undefined;
+}
+function executePlan(): boolean {
+  const opening = startInfrastructure();
+  if (opening !== undefined) return opening;
   if (develop()) return true;
   if (
     !city.wave &&

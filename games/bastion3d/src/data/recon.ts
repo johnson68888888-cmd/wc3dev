@@ -12,19 +12,19 @@ export const RECON = {
   huntTeam: 9,
   outbound: 0.65,
   claimRange: 36,
-  rendezvous: 25,
+  rendezvous: 30,
   arc: 0.48,
   skim: 0.7,
   reach: 0.85,
   huntHealth: 0.35,
-  opening: 42,
-  readyRadius: 36,
+  opening: 45,
+  readyRadius: 39,
   huntMin: 4,
   rifles: 8,
-  battery: 6,
+  battery: 5,
   huntGuard: 3,
-  huntWindow: 165,
-  huntInterval: 190,
+  huntWindow: 185,
+  huntInterval: 208,
   huntRecall: 110,
   reacquire: 7,
   avoid: 11,
@@ -76,3 +76,11 @@ export interface Sighting {
   serial: number;
   pct: number;
 }
+
+export const HIRE_PLAN = {
+  company: 6,
+  hallRings: [17, 23, 19, 7, 8, 12, 14, 21, 10, 13, 16, 18, 20, 22, 15, 24, 25],
+  contractGuard: 4,
+  contractCycle: 180,
+  contractWindow: 158,
+} as const;

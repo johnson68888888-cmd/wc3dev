@@ -1,4 +1,4 @@
-// Skill affixes (design/gear-rework.md 4.4): one per hero skill, only on weapons and trinkets, at most one per item.
+// Skill affixes (design/gear.md): one per hero skill, only on weapons and trinkets, at most one per item.
 // The value here is the T3 one; other tiers scale it by their range (data/affixes.ts AFFIX_TIERS). Balance changes
 // go here.
 

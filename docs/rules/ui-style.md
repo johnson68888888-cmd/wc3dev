@@ -120,7 +120,7 @@ progress; do not fill it with text.
 - Hover: tooltip with name, kind · remaining time · stacks (kind coloured), effect in numbers, source and how to
   remove it.
 
-## Command buttons (2026-12-17; review: `games/bastion3d/design/ui-review.md`)
+## Command buttons (2026-12-17)
 
 - Use a square 4 × 4 grid. Painted skills, buildings and unit portraits fill each socket to the inner rim.
 - Use the approved model reference art for static portraits. If missing, use the same model as the live portrait.
