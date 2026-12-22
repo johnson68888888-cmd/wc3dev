@@ -96,7 +96,7 @@ function areaVisit(i: number, d2: number): void {
     return;
   }
   if (Z.state[i] === ZSTATE.dying || lordOf(Z.rank[i])) return;
-  const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, Math.sqrt(d2), area.r, ZT[Z.type[i]].rad);
+  const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, area.r, ZT[Z.type[i]].rad);
   if (!len) return;
   shoveZombie(i, SHOVE.x, SHOVE.z, len);
 }

@@ -27,8 +27,8 @@ export function freshArmy(previous: boolean) {
     away: false,
     /** the whole army (past each squad's home guard) marches on camp / nest, not only the sortie squad */
     push: false,
-    /** Siege observation window and regroup deadline (simulation seconds). */
-    siege: { target: -1, since: 0, hp: 0, until: 0, release: false },
+    /** Siege observation window and regroup deadline (simulation seconds); `storm`: out for the hive, day or night. */
+    siege: { target: -1, since: 0, hp: 0, until: 0, release: false, storm: false },
     patrol: {
       returning: [] as number[],
       hunt: {

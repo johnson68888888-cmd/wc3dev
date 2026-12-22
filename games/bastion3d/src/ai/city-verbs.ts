@@ -9,11 +9,13 @@ import { CITY, CITY_ECON, DEPUTY_STYLE, type DeputyStyle } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
 import { MAX_MAP_EDGE } from '../data/map.ts';
-import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
+import { TECH_DEF, TECH_KEYS, TECH_MAX, type TechKey } from '../data/research.ts';
+import { STORAGE } from '../data/storage.ts';
 import { BUILD_PLANS, DOCTRINE_PLAN, DOCTRINES, isProject, PROJECTS } from '../data/studies.ts';
 import { UPG, WALL_UP } from '../data/upgrades.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
+import { fullness } from '../sim/storage.ts';
 import { SOL } from '../units/units.ts';
 import { playerDeputy } from './control-state.ts';
 import { available } from './deputy-recruit.ts';
@@ -189,18 +191,26 @@ export function research(): boolean {
     if (key === 'saw' && !woodStarved()) continue;
     if (upgrade(key)) return true;
   }
-  return basicResearch();
+  return basicResearch() || refine();
 }
 function basicResearch(): boolean {
   const keys = playerDeputy().army ? ARMY.tech : TECH_KEYS;
-  for (const key of keys) {
-    const cost = techCost(key);
-    if (!cost || researching(key) || !ownAffords(cost.gold, cost.wood)) continue;
-    for (let i = 0; i < BLD.length; i++) {
-      const b = BLD[i];
-      if (b.def.key !== TECH_DEF[key].building || !available(b)) continue;
-      if (!issue({ t: 'research', id: b.id, key, pick: studyPick(key, playerDeputy().style), f: HUMAN })) return true;
-    }
+  for (const key of keys) if (G.tech[key] < TECH_MAX && study(key)) return true;
+  return false;
+}
+function study(key: TechKey): boolean {
+  const cost = techCost(key);
+  if (researching(key) || !ownAffords(cost.gold, cost.wood)) return false;
+  for (let i = 0; i < BLD.length; i++) {
+    const b = BLD[i];
+    if (b.def.key !== TECH_DEF[key].building || !available(b)) continue;
+    if (!issue({ t: 'research', id: b.id, key, pick: studyPick(key, playerDeputy().style), f: HUMAN })) return true;
   }
   return false;
+}
+/** Soldiers, guns and depots come first: what still fills the store goes into refinement, the lowest track first. */
+function refine(): boolean {
+  if (fullness(HUMAN, 'gold') < STORAGE.low) return false;
+  const keys = [...ARMY.tech].sort((a, b) => G.tech[a] - G.tech[b]);
+  return keys.some(study);
 }

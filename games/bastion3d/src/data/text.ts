@@ -4,6 +4,7 @@ import { t } from '../i18n/t.ts';
 
 export const REASON = {
   noRes: t`资源不足`,
+  storeFull: t`仓库装不下`,
   siteHere: t`地标上不能建造`,
   noGold: t`金币不足`,
   noMats: t`材料不足`,

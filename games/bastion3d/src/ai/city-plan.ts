@@ -219,7 +219,8 @@ function develop() {
 function startInfrastructure() {
   const opening = startTown();
   if (opening !== undefined) return opening;
-  if (playerDeputy().army && !counts.barracks && counts.altar && wants('barracks', CITY.sector * 2, true)) return true;
+  if (playerDeputy().army && !counts.barracks && GUARDS.heroUp() && wants('barracks', CITY.sector * 2, true))
+    return true;
   if (investDistrict() || commission()) return true;
   if (saveForPost()) return false;
   return undefined;

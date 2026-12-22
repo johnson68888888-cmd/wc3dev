@@ -57,7 +57,9 @@ function emplace(key: Turret, phase: number) {
 
 export function raiseBattery(): boolean {
   const d = playerDeputy();
-  if (!d.army || G.wave < B.mobilize[hordeTier()] || !hordeFull() || !counts.barracks || counts.tower < C.firstTowers)
+  if (!d.army || G.wave < B.mobilize[hordeTier()] || !hordeFull() || counts.tower < C.firstTowers) return false;
+  // A lost barracks keeps its price aside, not the whole line of guns.
+  if (!counts.barracks && !ownAffords(BDEF.barracks.gold + BDEF.tower.gold, BDEF.barracks.wood + BDEF.tower.wood))
     return false;
   const bonus = fullness(HUMAN, 'gold') >= S.invest && fullness(HUMAN, 'wood') >= S.crisis ? S.towers : 0;
   if (city.wave && !city.attacked && !city.recover && !bonus) return false;

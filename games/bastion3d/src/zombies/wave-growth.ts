@@ -5,9 +5,13 @@ import { G } from '../sim/game-state.ts';
 /** Hell's own rates (boss/hell.ts inHell, inlined: that module imports the zombie store, which imports this one). */
 const hell = (): boolean => G.diff === HELL.v;
 
-export function endlessTier(k: number): number {
-  return G.rules.endless && k > HELL.waves ? Math.min(ENDLESS.tiers, Math.ceil((k - HELL.waves) / ENDLESS.period)) : 0;
+/** Endless growth past Hell's last wave: one more level every ENDLESS.period waves, without an end. */
+function endlessTier(k: number): number {
+  return G.rules.endless && k > HELL.waves ? Math.ceil((k - HELL.waves) / ENDLESS.period) : 0;
 }
+/** The share of it that adds bodies (elites, a longer stream) stops at ENDLESS.crowd, so the horde grows stronger
+ *  rather than ever larger. */
+export const endlessCrowd = (k: number): number => Math.min(ENDLESS.crowd, endlessTier(k));
 const level = (k: number) => (G.rules.endless && k > HELL.waves ? HELL.waves + endlessTier(k) : k);
 /** Hp factor of a unit of wave k (k ≤ 1: 1). */
 export function waveHp(k: number): number {

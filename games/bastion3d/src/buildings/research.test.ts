@@ -3,6 +3,9 @@ import { expect, test } from 'vitest';
 import {
   TECH_BONUS as B,
   type Branch,
+  REFINE,
+  refineMul,
+  refinePrice,
   TECH_DEF,
   TECH_MAX,
   TECH_PLAN,
@@ -23,6 +26,7 @@ import { shotDmg, soldierRate } from '../units/stat-mods.ts';
 import { uSpawn } from '../units/units.ts';
 import { bldDmg, bldRange, bldRate } from './bld-mods.ts';
 import { BLD, type Building, bDamage, placeBuilding } from './buildings.ts';
+import { techCost } from './research.ts';
 import { researchProgress } from './research-state.ts';
 
 const barracks = () => placeBuilding('barracks', ...findSpot('barracks'), true);
@@ -91,7 +95,7 @@ function complete(b: Building, key: TechKey, pick: Branch): void {
   expect(save.g.research[0].pick).toBe(pick);
   runSim(TECH_TIME);
   expect(G.spec[key]).toBe(pick);
-  expect(command({ ...job, pick })).toBe('techMax');
+  expect(command({ ...job, pick })).toBe('noChoice');
 }
 
 test.each([0, 1] as const)('specialization %i advances only its chosen bonuses for existing and new units', (pick) => {
@@ -172,4 +176,26 @@ test('scripted player waits for the running job and uses the swordmaster army pl
   expect(CMD.log.filter((r) => r.cmd.t === 'research' && r.cmd.key === 'weapon')).toHaveLength(1);
   runSim(TECH_TIME);
   expect(G.spec.weapon).toBe(TECH_PLAN.army.weapon);
+});
+
+test('past the last level refinement never ends, each step dearer than the last and adding less', () => {
+  freshGame();
+  const b = barracks();
+  const r = uSpawn('ranger', 0, 8);
+  G.tech.weapon = TECH_MAX;
+  G.spec.weapon = 0;
+  const top = shotDmg(r, 1);
+  const job = { t: 'research', id: b.id, key: 'weapon' } as const;
+  for (let n = 1; n <= 3; n++) {
+    const last = TECH_DEF.weapon.cost[TECH_MAX - 1];
+    expect(techCost('weapon').gold).toBe(Math.round(last.gold * refinePrice(n)));
+    wallet(HUMAN).gold = techCost('weapon').gold;
+    wallet(HUMAN).wood = techCost('weapon').wood;
+    expect(command(job)).toBe('');
+    runSim(REFINE.seconds);
+    expect(G.tech.weapon).toBe(TECH_MAX + n);
+    expect(shotDmg(r, 1)).toBeCloseTo(top * refineMul(n));
+  }
+  expect(refineMul(2) - refineMul(1)).toBeGreaterThan(refineMul(9) - refineMul(8));
+  expect(refinePrice(1000)).toBe(REFINE.top);
 });

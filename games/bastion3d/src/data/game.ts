@@ -21,7 +21,7 @@ export const ENDLESS = {
   father: { gold: 0, wood: 0, essence: 360, bone: 120, soul: 100, seconds: 120 },
   cooldown: 2,
   period: 3,
-  tiers: 12,
+  crowd: 12,
   extraSpread: 2,
   backlog: 2,
 } as const;
@@ -63,8 +63,8 @@ export const WAVE_DEF = {
   /** armor points every hostile unit gains per wave (counters weapon tech, like hits counter armor tech) */
   armorPerWave: 0.25,
   bldDmgPerWave: 0,
-  hellHpPerWave: 0.35,
-  hellDmgPerWave: 0.25,
+  hellHpPerWave: 0.42,
+  hellDmgPerWave: 0.3,
   hellBldDmgPerWave: 0,
   /** seconds over which a wave's zombies arrive */
   spread: { base: 12, perWave: 1.5, final: 35 },

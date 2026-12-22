@@ -63,7 +63,7 @@ test('a one-cell wall crossed by the shove (not its end cell) leaves the zombie 
     gBlock[cellIdx(X0 + 1.5, Z0)] = CELL.cliff;
     blast();
     expect(Z.x[i]).toBe(x0);
-    knockShove(0.8, 0, 0.8, R, ZT[ZTYPE.walker].rad);
+    knockShove(0.8, 0, R, ZT[ZTYPE.walker].rad);
     expect(x0 + SHOVE.x).toBeGreaterThan(X0 + 2);
     gBlock[cellIdx(X0 + 1.5, Z0)] = CELL.free;
     blast();
@@ -82,9 +82,10 @@ test('the boss and fat zombies are not moved', () => {
 });
 
 test('knockShove: zero at the centre, outside the radius and for heavy bodies', () => {
-  expect(knockShove(0, 0, 0, R, 0.3)).toBe(0);
-  expect(knockShove(3, 0, 3, R, 0.3)).toBe(0);
-  expect(knockShove(1, 0, 1, R, KNOCK.heavyRad)).toBe(0);
-  expect(knockShove(1, 0, 1, R, 0.3)).toBeGreaterThan(0);
+  expect(knockShove(0, 0, R, 0.3)).toBe(0);
+  expect(knockShove(3, 0, R, 0.3)).toBe(0);
+  expect(knockShove(1, 0, R, KNOCK.heavyRad)).toBe(0);
+  expect(knockShove(1, 0, R, 0.3)).toBeGreaterThan(0);
+  expect(knockShove(0.01, 0, R, 0.3)).toBeLessThanOrEqual(KNOCK.dist);
   expect(SHOVE.z).toBe(0);
 });

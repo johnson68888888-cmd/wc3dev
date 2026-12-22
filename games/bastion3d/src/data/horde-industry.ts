@@ -2,12 +2,13 @@
 
 import { t } from '../i18n/t.ts';
 import { price } from './horde-sites.ts';
+import type { TechKey } from './research.ts';
 export const INDUSTRY = {
   start: price(120, 25, 0),
   cap: [650, 300, 160],
   store: [300, 150, 80],
   yield: [9, 6, 2],
-  rate: [60, 72, 100, 115, 130],
+  rate: [60, 72, 100, 125, 160],
   soldiers: [3, 5, 8, 12, 16],
   interval: [120, 90, 65, 50, 35],
   fronts: [1, 2, 2, 3, 4],
@@ -78,6 +79,14 @@ export const BRANCHES = [
   { base: 'blood', support: 'B06', rite: 'dragon', temple: 'F05', escort: 'E05', opening: 'S01', prop: '' },
   { base: 'armour', support: 'B04', rite: 'chains', temple: 'F07', escort: 'B02', opening: 'S03', prop: 'A04' },
 ] as const;
+/** Refinement (data/research.ts REFINE) at the horde's forges: the same tracks, prices and gains as the player's,
+ *  open once the forge's own discipline is known. */
+export const HORDE_REFINE = {
+  weapon: { name: t`利爪`, lab: 'T01', need: 'blood' },
+  armor: { name: t`坚皮`, lab: 'T02', need: 'armour' },
+  fort: { name: t`骨城`, lab: 'T02', need: 'armour' },
+} as const satisfies Record<TechKey, { name: string; lab: string; need: Discipline }>;
+export const REFINE_PRICE = price(60, 25, 12);
 export const HELPERS = {
   H01: { name: t`缝尸工匠`, home: 'hive', cost: price(22, 0, 0), time: 12, type: 0 },
   H02: { name: t`食腐搬运兽`, home: 'R02', cost: price(28, 4, 0), time: 15, type: 2 },

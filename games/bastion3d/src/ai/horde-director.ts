@@ -19,7 +19,7 @@ import { worksAt } from './horde-orders.ts';
 import { fortifyNest, reserveCourt } from './horde-rampart.ts';
 import { hordeSees } from './horde-sense.ts';
 import { HORDE_F as H, hordeTier } from './horde-state.ts';
-import { colonySurplus, investColony } from './horde-stock.ts';
+import { colonySurplus, investColony, spendSurplus } from './horde-stock.ts';
 import { issue } from './issue.ts';
 
 const site = (key: BuildingKey) => BLD.find((b) => b.f === H && b.alive && b.def.key === key);
@@ -226,6 +226,7 @@ export function directIndustry(h: Horde): void {
   if (site('T03')?.done && wallet(H).soul < I.reserve && r.nextOffering <= G.time)
     issue({ t: 'horde', op: 'offer', f: H });
   if (!acted) investColony(h);
+  spendSurplus(h);
   fortifyNest(h);
   reinforce(h, route);
   if (

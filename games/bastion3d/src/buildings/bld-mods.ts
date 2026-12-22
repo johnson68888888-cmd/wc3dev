@@ -1,5 +1,6 @@
 // Modifiers on buildings' weapons and the hits they take (garrison, tech, sets, sight): the one place the sim
 // (building-step.ts) and the panel's breakdowns (bld-breakdown.ts) read them. Allocation-free.
+import { hordeRefined } from '../ai/horde-economy.ts';
 import { SETS } from '../data/sets.ts';
 import { GARRISON } from '../data/units.ts';
 import { setLive } from '../gear/sets.ts';
@@ -14,7 +15,8 @@ export const bldRange = (b: Building): number =>
 
 /** Building b's shot damage now: own damage and its garrison's, × weapon tech. */
 export const bldDmg = (b: Building): number =>
-  ((b.st.dmg ?? 0) + GARRISON.dmg * b.garN) * (b.f === HUMAN ? techDmgMul() * legionDmg() : 1);
+  ((b.st.dmg ?? 0) + GARRISON.dmg * b.garN) *
+  (b.f === HUMAN ? techDmgMul() * legionDmg() : hordeRefined(b.f, 'weapon'));
 
 export const bldRate = (b: Building): number => (b.st.rate ?? 1) * (b.f === HUMAN ? techRateMul() * legionRate() : 1);
 

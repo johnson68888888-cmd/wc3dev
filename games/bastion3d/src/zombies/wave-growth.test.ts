@@ -1,12 +1,14 @@
 // Wave growth: one curve for every hostile unit, by the wave it belongs to (data/game.ts WAVE_DEF).
 import { expect, test } from 'vitest';
-import { WAVE_DEF } from '../data/game.ts';
+import { ENDLESS, HELL, WAVE_DEF } from '../data/game.ts';
+import { DEFAULT_RULES } from '../data/rules.ts';
 import { armorShare } from '../data/units.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
+import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { spawnFather } from './father.ts';
-import { waveArmor, waveDmg, waveHp } from './wave-growth.ts';
+import { endlessCrowd, waveArmor, waveDmg, waveHp } from './wave-growth.ts';
 import { zDamage } from './zombie-damage.ts';
 import { zArmor, zBldPow, zPow } from './zombie-power.ts';
 import { Z, zSpawn } from './zombies.ts';
@@ -58,4 +60,12 @@ test('a zombie gains armor by its wave, which every hit but a spell meets', () =
   const hp = Z.hp[w];
   zDamage(w, 100, 'chaos');
   expect(hp - Z.hp[w]).toBeCloseTo(100 * armorShare(zArmor(w)));
+});
+
+test('endless waves keep growing in strength long after the extra bodies stop', () => {
+  newGame(HELL.v, 4, undefined, { ...DEFAULT_RULES, endless: true });
+  const full = HELL.waves + ENDLESS.crowd * ENDLESS.period;
+  expect(waveHp(full + 60)).toBeGreaterThan(waveHp(full));
+  expect(waveDmg(full + 60)).toBeGreaterThan(waveDmg(full));
+  expect(endlessCrowd(full + 60)).toBe(endlessCrowd(full));
 });

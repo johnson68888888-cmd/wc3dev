@@ -10,6 +10,7 @@ import {
   type PackedSchema,
   TAU,
 } from '@wc3dev/core';
+import { hordeRefined } from '../ai/horde-economy.ts';
 import { hostType } from '../data/legion.ts';
 import { lordOf } from '../data/lords.ts';
 import { TRIAL_RULES, TRIALS } from '../data/trials.ts';
@@ -140,6 +141,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   const lvl = type === ZTYPE.boss ? 0 : wave > 0 ? wave : G.wave;
   Z.lvl[i] = lvl;
   Z.mhp[i] = Z.hp[i] = T.hp * boss * waveHp(lvl) * (1 + TRIALS.hp * G.trial) * G.rules.zombieHp;
+  Z.mhp[i] = Z.hp[i] *= hordeRefined(FLOW_F, 'armor');
   Z.state[i] = active ? ZSTATE.active : ZSTATE.dormant;
   Z.mode[i] = active ? ANIM.move : ANIM.idle;
   Z.ph[i] = SR.zombies() * TAU;

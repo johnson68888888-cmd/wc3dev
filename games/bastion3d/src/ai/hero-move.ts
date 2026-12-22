@@ -20,7 +20,7 @@ import { heroPilot, playerDeputy } from './control-state.ts';
 import { supplyShop } from './hero-kit.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
-import { lastStand } from './push.ts';
+import { unleashed } from './push.ts';
 import { recalling } from './siege.ts';
 import { escortCanReturn, escortPower } from './sortie.ts';
 import { searchRemnants } from './sweep.ts';
@@ -88,7 +88,7 @@ function home(s: Soldier, tired: boolean): boolean {
 /** The army's nest or hive in a last-stand push, else undefined. */
 function lair(): Building | undefined {
   const a = playerDeputy().army;
-  const b = a?.push && lastStand(a) ? BLD[a.nest] : undefined;
+  const b = a?.push && unleashed(a) ? BLD[a.nest] : undefined;
   return b?.alive ? b : undefined;
 }
 /** heroMove's candidate past the four sides: march with the army on its lair. */

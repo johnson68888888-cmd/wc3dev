@@ -62,9 +62,16 @@ export const TECH_PLAN = {
   turtle: { weapon: 0, armor: 1, fort: 0 },
 } as const satisfies Record<DeputyStyle, Record<TechKey, Branch>>;
 
-/** Only the chosen side advances to its final bonus. */
+/** Only the chosen side advances to its final bonus. Levels past the last fixed one are refinement. */
 export const branchLevel = (level: number, pick: Branch | undefined, side: Branch): number =>
-  level === TECH_MAX && pick !== undefined && pick !== side ? level - 1 : level;
+  level >= TECH_MAX && pick !== undefined && pick !== side ? TECH_MAX - 1 : Math.min(level, TECH_MAX);
+
+/** Refinement: research without an end for both sides, one rule for every track. Level n multiplies the track by
+ *  1 + gain × n ^ fade (each level adds less) and costs the track's base price × (1 + rise × n), up to `top` times it,
+ *  so three full depots always cover the next level. */
+export const REFINE = { gain: 0.12, fade: 0.6, rise: 0.5, top: 17, seconds: 30 } as const;
+export const refineMul = (n: number): number => 1 + (n > 0 ? REFINE.gain * n ** REFINE.fade : 0);
+export const refinePrice = (n: number): number => Math.min(REFINE.top, 1 + REFINE.rise * n);
 
 /** Per-level bonuses (index = level 0..3). */
 export const TECH_BONUS = {

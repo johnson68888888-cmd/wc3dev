@@ -14,7 +14,7 @@ import { NIGHT } from '../data/night.ts';
 import { NOISE_CARRY } from '../data/noise-carry.ts';
 import { OIL } from '../data/oil.ts';
 import { RAM } from '../data/ram.ts';
-import { TECH_MAX } from '../data/research.ts';
+import { REFINE, TECH_MAX } from '../data/research.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { STREAK_TIERS, STREAK_WINDOW } from '../data/streak.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
@@ -151,7 +151,8 @@ function armyEntries(): RuleEntry[] {
       'army',
       t`科技升级`,
       t`兵营攻防 · 指挥中心城防（各 ${TECH_MAX} 级）`,
-      t`在兵营升级精钢武器与精炼重甲、在指挥中心升级石工城防（各 ${TECH_MAX} 级），全面提高全军攻防与防御塔射程血量`,
+      t`在兵营升级精钢武器与精炼重甲、在指挥中心升级石工城防（各 ${TECH_MAX} 级），全面提高全军攻防与防御塔射程血量。` +
+        t`满级后可以一直精研，每级 ${REFINE.seconds} 秒，价格逐级上涨，最高为第 ${TECH_MAX} 级的 ${REFINE.top} 倍，加成逐级减少。尸潮也按同一条规则精研`,
     ),
     entry(
       'army',

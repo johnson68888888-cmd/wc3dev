@@ -107,7 +107,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 106: the deputy remembers a scouting party and its current destination.
 // 107: hunting parties and provoked camp chiefs.
 // 108: detachments returning for relief.
-export const SAVE_VERSION = 108;
+// 109: refinement levels past the tech cap, on both sides, and the storm of the hive.
+export const SAVE_VERSION = 109;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

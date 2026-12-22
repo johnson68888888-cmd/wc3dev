@@ -13,6 +13,7 @@ import { playerDeputy } from './control-state.ts';
 import { fixedSite } from './deputy-sites.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords } from './own-view.ts';
+import { worthTrading } from './trade.ts';
 
 type Site = 'warehouse' | 'tower' | 'frost' | 'barracks';
 function place(key: Site, x: number, z: number) {
@@ -33,15 +34,13 @@ function establish(turn: number) {
   return build('warehouse', CITY.sector * 2);
 }
 function guardPost(b: Building): Site | undefined {
-  let guns = 0;
-  let barracks = false;
-  for (const p of BLD) {
-    if (!p.alive || p.f !== HUMAN || Math.hypot(b.x - p.x, b.z - p.z) > b.def.terr) continue;
-    if (p.def.range) guns++;
-    if (p.def.key === 'barracks') barracks = true;
-  }
-  if (guns >= S.annexes && barracks) return;
-  return guns >= S.annexes ? 'barracks' : guns ? 'frost' : 'tower';
+  const near = BLD.filter((p) => p.alive && p.f === HUMAN && Math.hypot(b.x - p.x, b.z - p.z) <= b.def.terr);
+  const guns = near.filter((p) => p.def.range).length;
+  const next = guns % 2 ? 'frost' : 'tower';
+  if (guns < S.annexes) return next;
+  if (!near.some((p) => p.def.key === 'barracks')) return 'barracks';
+  // Each depot grows into a gun zone of its own while the treasury overflows.
+  return guns < S.annexes + S.zone && fullness(HUMAN, 'gold') >= S.expand ? next : undefined;
 }
 function escort(b: Building, turn: number) {
   const key = guardPost(b);
@@ -60,7 +59,7 @@ function pressure(k: 'wood' | 'gold') {
 }
 export function investStock(): boolean {
   const d = playerDeputy();
-  if (!d.army || G.wave < 3 || !counts.barracks || G.factions[HUMAN].mem.thinks % S.pulse) return false;
+  if (!d.army || G.wave < 3 || G.factions[HUMAN].mem.thinks % S.pulse) return false;
   const gold = pressure('gold');
   const wood = pressure('wood');
   const turn = Math.floor(G.factions[HUMAN].mem.thinks / S.pulse);
@@ -84,4 +83,14 @@ function extend(turn: number, high: number, low: number) {
   if (city.attacked && high < S.full) return false;
   if (low < S.low && high < S.full) return false;
   return ownAffords(BDEF.warehouse.gold, BDEF.warehouse.wood + CITY.wallBuffer) && establish(turn);
+}
+
+/** Trades a good the store is filling up with for the one that holds the city back, on top of the think's own work.
+ *  Homes waiting for timber may dip deeper into the gold. */
+export function balanceStock(homeless: boolean): void {
+  const gold = fullness(HUMAN, 'gold');
+  const wood = fullness(HUMAN, 'wood');
+  if (worthTrading(gold, wood) || (homeless && gold >= S.low && wood < S.crisis))
+    issue({ t: 'barter', from: 'gold', to: 'wood', f: HUMAN });
+  else if (worthTrading(wood, gold)) issue({ t: 'barter', from: 'wood', to: 'gold', f: HUMAN });
 }

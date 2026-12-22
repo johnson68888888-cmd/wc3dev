@@ -90,6 +90,7 @@ function buyMortar(budget: Cost | undefined, gold: number, wood: number, room: n
   return room >= UDEF.mortar.pop && enough(budget, UDEF.mortar, gold, wood) && wantsMortar();
 }
 const usesArtillery = () => playerDeputy().style === 'army' || G.diff >= 2.2;
+const crews = () => (playerDeputy().style === 'army' ? 3 : 2) + (extraFighters() ? S.mortars : 0);
 function wantsMortar(): boolean {
   if (!usesArtillery()) return false;
   let ready = false;
@@ -99,7 +100,7 @@ function wantsMortar(): boolean {
     if (b.done && b.def.key === 'cc' && b.lv >= 2) ready = true;
     for (const key of b.queue) if (key === 'mortar') n++;
   }
-  return ready && n + fieldMortars() < (playerDeputy().style === 'army' ? 3 : 2);
+  return ready && n + fieldMortars() < crews();
 }
 const extraFighters = () => (rich() && fullness(HUMAN, 'gold') >= S.invest ? S.fighters : 0);
 /** L3 places a single order. L4 spends its purse across idle barracks, with emergency city funding as before. */

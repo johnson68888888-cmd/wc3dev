@@ -2,6 +2,7 @@
 
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { CITY as C } from '../data/ai.ts';
+import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
 import { DISTRICT as D } from '../data/district.ts';
 import { BASE_SIZE } from '../data/map.ts';
@@ -26,6 +27,33 @@ export function reservedBattery(radius: number, side: number, w: number): boolea
   );
 }
 
+const halls: readonly string[] = D.halls;
+/** A hall the keep makes room for (L4, facing a colony). */
+const keepsHall = (key: string): boolean => !!playerDeputy().army && halls.includes(key);
+/** The two northern corners of the keep wait for the altar and the barracks, whose doors open south: nothing else
+ *  stands there, and no gun in front of the door. */
+function takesHallPlot(def: BuildingDef, x: number, z: number): boolean {
+  if (!playerDeputy().army || def.trains || def.wall) return false;
+  const hall = BDEF.barracks.w / 2;
+  const door = hall - D.keep + BLD_RULES.doorOut;
+  const over = (d: number, pad: number) => Math.abs(d) < def.w / 2 + pad;
+  const beside = Math.abs(x) - D.keep;
+  return (over(beside, hall) && over(z + D.keep, hall)) || (over(beside, 1) && over(z - door, 1));
+}
+/** Whether a building at (x, z) from the command centre spoils the inner keep. Homes on flat ground and halls anywhere
+ *  leave a lane along the inside of the curtain, and a training door (south side) stays clear of it, or the ring could
+ *  never close. */
+export function blocksKeep(def: BuildingDef, x: number, z: number, flat: boolean): boolean {
+  if (takesHallPlot(def, x, z)) return true;
+  const radius = Math.max(Math.abs(x), Math.abs(z));
+  if (radius >= C.front || !(def.key === 'house' ? flat : keepsHall(def.key))) return false;
+  const door = def.trains ? z + def.w / 2 + BLD_RULES.doorOut + 1 : 0;
+  return Math.max(radius + def.w / 2, door) > C.front - 1;
+}
+/** The first group of candidates for a hall is the keep's corners. Nearer sites score higher, so a free one wins. */
+function lotOf(def: BuildingDef, phase: number, group: number, sweep: boolean, crossfire: boolean) {
+  return crossfire && !group && keepsHall(def.key) ? [D.keep, D.keep] : housePlot(def, phase + group, sweep);
+}
 function housePlot(def: BuildingDef, slot: number, sweep: boolean) {
   if (def.key !== 'house' || !playerDeputy().army) return;
   if (!sweep) return C.lots[slot % C.lots.length];
@@ -79,7 +107,7 @@ export function plotPoint(
         ? (Math.floor(phase / ringCount) + group) % d
         : Math.min(lateral, d - 1)) * pair;
   const dir = DIRS4[side];
-  const plot = housePlot(def, phase + group, sweep);
+  const plot = lotOf(def, phase, group, sweep, crossfire);
   const u = plot?.[0] ?? d;
   const v = plot ? plot[1] * pair : along;
   const x = hx + dir[0] * u + dir[1] * v;

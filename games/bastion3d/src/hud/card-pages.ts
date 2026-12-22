@@ -32,6 +32,7 @@ import {
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
+import { barterCmds, trades } from './barter-card.ts';
 import { favoriteHint, toggleFavorite } from './build-favorites.ts';
 import { type CardCmd, type CardPage, cardSlots, packCard } from './card-cmd.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
@@ -207,8 +208,7 @@ function buildingTop(b: Building, train: CardCmd[]): (CardCmd | null)[] {
   if (!b.done) return [];
   if (b.def.shop) return shopCmds();
   if (b.def.key === 'altar') return [...train, craftCmd(), devourCmd()];
-
-  return [...train];
+  return trades(b) ? [...train, ...barterCmds()] : train;
 }
 
 function buildingPage(b: Building): CardPage {

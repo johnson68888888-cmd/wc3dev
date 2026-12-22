@@ -1,7 +1,7 @@
 // Building sim: placement, construction, territory, damage, destruction (sawmill reach: sawmill.ts). No three / DOM.
 
 import { inControlScope } from '../ai/control-state.ts';
-import { cancelWork, feedHorde, losePool } from '../ai/horde-economy.ts';
+import { cancelWork, feedHorde, hordeRefined, losePool } from '../ai/horde-economy.ts';
 import { horde } from '../ai/horde-state.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
@@ -140,7 +140,7 @@ export function placeBuilding(
   const fp = footprint(def, x, z);
   const lv = f === HUMAN && isProject(key) ? (G.projects[key] ?? 1) : 1;
   const st = levelStats(key, lv, f, def);
-  const mhp = Math.round(st.hp * (isAlly(HUMAN, f) ? bldHpMul() : 1));
+  const mhp = Math.round(st.hp * (isAlly(HUMAN, f) ? bldHpMul() : hordeRefined(f, 'fort')));
   const b: Building = {
     id: BLD.length as BuildingId,
     ai: inControlScope(f, def),

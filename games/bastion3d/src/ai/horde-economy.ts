@@ -4,6 +4,7 @@ import type { AtkType } from '../data/damage.ts';
 import { HELL } from '../data/game.ts';
 import { HORDE_TABLE, TROOPS } from '../data/horde-buildings.ts';
 import { MUTATION_CAP, MUTATIONS } from '../data/mutations.ts';
+import { refineMul, type TechKey } from '../data/research.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -16,9 +17,27 @@ export const hordeReserve = (): number =>
   (horde()?.industry.tech.length ? 350 : TROOPS.keep) + (horde()?.lane ? HORDE_TABLE.nest.essence : 0);
 
 /** Derived only: one read per hit, including for zombies already alive. */
-const effects = { magic: 1, normal: 1, chill: 1, growth: 1, pierce: 1, fire: 1, building: 1, feed: 1, rams: false };
+const effects = {
+  magic: 1,
+  normal: 1,
+  chill: 1,
+  growth: 1,
+  pierce: 1,
+  fire: 1,
+  building: 1,
+  feed: 1,
+  rams: false,
+  weapon: 1,
+  armor: 1,
+  fort: 1,
+};
 export function refreshMutations(): void {
-  const done = horde()?.mutations;
+  const h = horde();
+  const done = h?.mutations;
+  const craft = h?.industry.refined;
+  effects.weapon = refineMul(craft?.weapon ?? 0);
+  effects.armor = refineMul(craft?.armor ?? 0);
+  effects.fort = refineMul(craft?.fort ?? 0);
   effects.magic = done?.includes('coldbone') ? MUTATIONS.coldbone.factor : 1;
   effects.chill = done?.includes('coldbone') ? MUTATIONS.coldbone.chill : 1;
   effects.normal = done?.includes('rotblood') ? MUTATIONS.rotblood.factor : 1;
@@ -30,6 +49,8 @@ export function refreshMutations(): void {
   effects.feed = done?.includes('infection') ? MUTATIONS.infection.factor : 1;
 }
 
+/** Faction f's refinement factor on a track, 1 for anyone but the horde (the player's: meta/tech-bonuses.ts). */
+export const hordeRefined = (f: number, key: TechKey): number => (f === HORDE_F ? effects[key] : 1);
 export const sendsRams = (): boolean => effects.rams;
 export const mutationBuilding = (f: number): number => (f === HORDE_F ? effects.building : 1);
 export const mutationFull = (h: Horde): boolean =>

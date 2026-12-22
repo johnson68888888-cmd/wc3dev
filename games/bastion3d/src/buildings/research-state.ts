@@ -30,9 +30,13 @@ export const finalStudy = (key: TechKey): boolean => G.tech[key] === TECH_MAX - 
 export const studyPick = (key: TechKey, style: DeputyStyle): Branch | undefined =>
   finalStudy(key) ? TECH_PLAN[style][key] : undefined;
 
+/** 「精钢武器 精研 2」: level `lv` of a track past its fixed ones. */
+const refineName = (key: TechKey, lv: number): string => t`${TECH_DEF[key].name} 精研 ${lv - TECH_MAX}`;
+
 export function jobName(j: Job): string {
   const k = j.key;
   if (isDoctrine(k)) return DOCTRINES[k].name;
   if (isProject(k)) return t`${BDEF[k].name} ${(G.projects[k] ?? 1) + 1} 级`;
+  if (G.tech[k] >= TECH_MAX) return refineName(k, G.tech[k] + 1);
   return j.pick === undefined ? TECH_DEF[k].name : SPECIALTY[k][j.pick];
 }

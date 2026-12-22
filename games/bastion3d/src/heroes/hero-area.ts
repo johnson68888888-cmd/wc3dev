@@ -57,7 +57,7 @@ function areaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying) area.killed++;
   else if (area.source === 'decay' && Z.hp[i] < before) provokeDecay(i, area.slow);
   if (Z.state[i] === ZSTATE.dying || area.dmg <= 0 || area.slow > 0) return;
-  const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, dist, area.r, rad);
+  const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, area.r, rad);
   if (!len) return;
   const nx = Z.x[i] + SHOVE.x * 1.25;
   const nz = Z.z[i] + SHOVE.z * 1.25;

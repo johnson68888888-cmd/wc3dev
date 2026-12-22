@@ -1,4 +1,5 @@
 // Fund civilian production from the city's own quota, including during a siege.
+import { BLD } from '../buildings/buildings.ts';
 import { CITY as C, CITY_ECON as E } from '../data/ai.ts';
 import { BDEF } from '../data/buildings.ts';
 import { DISTRICT as D } from '../data/district.ts';
@@ -15,6 +16,7 @@ import { playerDeputy } from './control-state.ts';
 import { bestSite } from './deputy-sites.ts';
 import { issue } from './issue.ts';
 import { OWN } from './own-view.ts';
+import { balanceStock } from './stock-plan.ts';
 
 function plannedGold(): number {
   const spent = Math.max(0, recentFlow('gold', 'out') - recentFlow('gold', 'refund'));
@@ -47,22 +49,31 @@ function restoreTimber(): boolean {
   if (counts.saw >= C.saws && upgrade('saw', true)) return true;
   return build('saw', C.sector);
 }
+/** Homes the last raids tore down and the city still wants back. */
+function razedHomes(missing: number): number {
+  let n = 0;
+  for (const b of BLD) if (!b.alive && b.f === HUMAN && b.def.key === 'house' && G.time - b.hitT < D.raidMemory) n++;
+  return Math.min(missing, n);
+}
+/** Without a tower only the first homes go up. */
+const crewsBusy = (razed: number): boolean =>
+  OWN.houseSites >= D.builders + razed || (!counts.tower && counts.house >= C.starterHouses);
 export function investDistrict(): boolean {
   const a = playerDeputy().army;
   if (!a || counts.barracks + counts.tower === 0 || ledgerSpan() < E.warmup) return false;
   const tick = G.factions[HUMAN].mem.thinks;
-  if (tick % D.housingPulse) return false;
-  const turn = Math.floor(tick / D.housingPulse);
+  const missing = Math.max(0, housingGoal() - counts.house);
+  const razed = razedHomes(missing);
+  // A razed quarter is rebuilt every think with a crew per home, and gold may buy its timber sooner.
+  const pulse = razed >= D.razed ? 1 : D.housingPulse;
+  if (tick % pulse) return false;
+  balanceStock(pulse === 1);
   if (restoreTimber()) return true;
   const reserve = city.wave || city.attacked ? D.rebuildBuffer : C.wallBuffer;
-  if (OWN.wood < BDEF.house.wood + reserve || OWN.houseSites >= D.builders) return false;
-  if (!counts.tower && counts.house >= C.starterHouses) return false;
-  if (counts.house < housingGoal() && settle(turn)) return true;
-  return (
-    !OWN.houseSites &&
-    counts.house >= C.houses &&
-    counts.tower >= C.firstTowers &&
-    OWN.wood >= E.woodBuffer &&
-    upgrade('house')
-  );
+  if (OWN.wood < BDEF.house.wood + reserve || crewsBusy(razed)) return false;
+  return (missing > 0 && settle(Math.floor(tick / pulse))) || refit();
+}
+function refit(): boolean {
+  if (OWN.houseSites || OWN.wood < E.woodBuffer) return false;
+  return counts.house >= C.houses && counts.tower >= C.firstTowers && upgrade('house');
 }

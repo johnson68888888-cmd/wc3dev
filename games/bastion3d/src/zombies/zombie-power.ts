@@ -1,7 +1,7 @@
 // Elites and camp guards made tougher than their type: more hp, bigger, tinted red, harder hits (at night too); a
 // wave's hp factor and the elite ranks.
 
-import { mutationBuilding } from '../ai/horde-economy.ts';
+import { hordeRefined, mutationBuilding } from '../ai/horde-economy.ts';
 import { fatherPower } from '../boss/hell.ts';
 import { BREAKER } from '../data/breaker.ts';
 import type { BuildingKey } from '../data/buildings.ts';
@@ -48,7 +48,7 @@ export function zPow(i: number, bld = false): number {
   const lord = lordOf(Z.rank[i]);
   if (lord) return giantPower(lord.dmg, bld);
   const father = Z.rank[i] === ZRANK.father;
-  const grow = father ? 1 : waveDmg(Z.lvl[i], bld);
+  const grow = (father ? 1 : waveDmg(Z.lvl[i], bld)) * hordeRefined(Z.f[i], 'weapon');
   if (!Z.camp[i] && Z.rank[i] === ZRANK.leader) return CAMPS.tiers[2].pow * (G.night ? NIGHT.dmg : 1) * grow;
   const e = ELITE[Z.rank[i]];
   const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;

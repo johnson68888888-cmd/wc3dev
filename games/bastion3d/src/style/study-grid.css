@@ -47,6 +47,10 @@
   & .city .line1::before {
     right: 6.94%;
   }
+  /* the refinement node closes the row behind the pair */
+  & .study-row:has(> .study-pair)::before {
+    right: 8.33%;
+  }
   & .study-row:has(> :last-child:nth-child(2))::before {
     right: 50%;
   }

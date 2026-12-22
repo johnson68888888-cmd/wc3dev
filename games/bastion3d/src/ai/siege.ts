@@ -14,12 +14,12 @@ import type { ArmyState } from './army-state.ts';
 const D = A.siege;
 const ranks = new Int32Array(A.sortie + 1);
 
-/** In the last stand, release the reserve only if needed to field a viable force and the town is quiet. */
-export function expedition(a: ArmyState): boolean {
+let total = 0;
+/** Power of the soldiers fit to march past each squad's home guard; `total` takes the guards in too. */
+export function fieldPower(a: ArmyState): number {
   ranks.fill(0);
-  let total = 0;
+  total = 0;
   let field = 0;
-  a.siege.release = false;
   for (let i = 0; i < SOL.length; i++) {
     const s = SOL[i];
     if (!s.alive || !s.ai || s.def.hero || s.def.summon || s.f !== HUMAN) continue;
@@ -30,7 +30,13 @@ export function expedition(a: ArmyState): boolean {
     total += p;
     if (q === A.sortie || rank >= A.garrison) field += p;
   }
-  if (field >= A.push.power) return true;
+  return field;
+}
+
+/** In the last stand, release the reserve only if needed to field a viable force and the town is quiet. */
+export function expedition(a: ArmyState): boolean {
+  a.siege.release = false;
+  if (fieldPower(a) >= A.push.power) return true;
   if (total < A.push.power || a.sides.some((s) => s.pressure > 0)) return false;
   a.siege.release = true;
   return true;
@@ -48,13 +54,21 @@ function overrun(b: Building, strength: number): boolean {
   return false;
 }
 
+function marchTime(b: Building): number {
+  let t = 0;
+  for (const s of SOL)
+    if (s.alive && s.ai && s.f === HUMAN && !s.def.hero && s.enter < 0)
+      t = Math.max(t, (Math.hypot(s.x - b.x, s.z - b.z) * A.detour) / s.def.spd);
+  return t;
+}
 // A march to a remembered location starts the retreat clock without reading hidden health.
 function observeSiege(a: ArmyState, b: Building): boolean {
   const w = a.siege;
   const seen = inspectable(b);
   if (w.target !== b.id) {
     w.target = b.id;
-    w.since = G.time;
+    // The long march on the hive is not idle time: its clock starts once the slowest marcher could have arrived.
+    w.since = G.time + (w.storm ? marchTime(b) : 0);
     w.hp = seen ? b.hp : -1;
   } else if (seen && w.hp < 0) w.hp = b.hp;
   return seen;
@@ -90,6 +104,7 @@ export function watchSiege(a: ArmyState): void {
   }
   w.target = -1;
   w.release = false;
+  w.storm = false;
   if (!recalling(a)) return;
   a.camp = a.nest = -1;
   a.push = false;

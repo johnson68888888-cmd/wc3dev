@@ -1,7 +1,18 @@
-// WC3 army and fortification research (data/research.ts): weapon, armor and fort upgrades (levels 1-3).
+// WC3 army and fortification research (data/research.ts): weapon, armor and fort upgrades (levels 1-3, then
+// refinement without an end).
 
+import { hordeRefined } from '../ai/horde-economy.ts';
 import type { Cost } from '../data/buildings.ts';
-import { type Branch, TECH_DEF, TECH_KEYS, TECH_MAX, TECH_TIME, type TechKey } from '../data/research.ts';
+import {
+  type Branch,
+  REFINE,
+  refinePrice,
+  TECH_DEF,
+  TECH_KEYS,
+  TECH_MAX,
+  TECH_TIME,
+  type TechKey,
+} from '../data/research.ts';
 import { DOCTRINE_TIME, DOCTRINES, isDoctrine, isProject, PROJECTS, type Project } from '../data/studies.ts';
 import { t } from '../i18n/t.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
@@ -21,10 +32,12 @@ import { finalStudy, researchAt, researching } from './research-state.ts';
 import { territoryUpdate } from './territory.ts';
 import { finishUpgrade, setLevel } from './upgrade.ts';
 
-/** Next level cost of tech `key`, or null when maxed. */
-export function techCost(key: TechKey): Cost | null {
-  const lv = G.tech[key];
-  return lv < TECH_MAX ? TECH_DEF[key].cost[lv] : null;
+/** Cost of level `lv` + 1 of tech `key`: its table row, then the last row × the refinement price. */
+export function techCost(key: TechKey, lv: number = G.tech[key]): Cost {
+  if (lv < TECH_MAX) return TECH_DEF[key].cost[lv];
+  const c = TECH_DEF[key].cost[TECH_MAX - 1];
+  const k = refinePrice(lv + 1 - TECH_MAX);
+  return { gold: Math.round(c.gold * k), wood: Math.round(c.wood * k) };
 }
 
 /** A single job per building and per technology. Only the final level accepts a choice. */
@@ -59,8 +72,9 @@ export function techApply({ id, key, pick }: StudyCmd): void {
     G.research.push({ id, key, seconds: DOCTRINE_TIME, end: G.time + DOCTRINE_TIME });
     return;
   }
-  pay(HUMAN, TECH_DEF[key].cost[G.tech[key]]);
-  G.research.push({ id, key, pick, end: G.time + TECH_TIME });
+  pay(HUMAN, techCost(key));
+  const seconds = G.tech[key] < TECH_MAX ? TECH_TIME : REFINE.seconds;
+  G.research.push({ id, key, pick, seconds, end: G.time + seconds });
 }
 
 export function cancelStudy(id: BuildingId, requested?: Job['key']): void {
@@ -77,7 +91,7 @@ export function cancelStudy(id: BuildingId, requested?: Job['key']): void {
 
 function studyCost(key: (typeof G.research)[number]['key'], lv: number): Cost | undefined {
   if (isDoctrine(key)) return G.doctrines[key] ? undefined : DOCTRINES[key];
-  if (!isProject(key)) return techCost(key) ?? undefined;
+  if (!isProject(key)) return techCost(key);
   const [gold, wood] = PROJECTS[key][lv - 1];
   return { gold, wood };
 }
@@ -136,11 +150,11 @@ function syncSoldiersArmor(): void {
   }
 }
 
-function syncBuildingsFort(): void {
+/** Standing buildings of either side catch up with their side's fort work. */
+export function syncBuildingsFort(): void {
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
-    if (!b.alive || !isAlly(HUMAN, b.f)) continue;
-    raiseMaxHp(b, Math.round(b.st.hp * bldHpMul()));
+    if (b.alive) raiseMaxHp(b, Math.round(b.st.hp * (isAlly(HUMAN, b.f) ? bldHpMul() : hordeRefined(b.f, 'fort'))));
   }
 }
 
