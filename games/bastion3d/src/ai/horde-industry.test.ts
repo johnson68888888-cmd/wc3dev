@@ -113,7 +113,8 @@ test('breaking a temple or breaching the hive cancels incubation. A deployed bos
   expect(current()).toBeUndefined();
   expect(horde()?.industry.live[j]).toBe(0);
   loadGame(snapshot);
-  expect(runSim(150, () => !!horde()?.industry.live[j])).toBe(true);
+  // Count a deployment only after the unit has made it through a crowded exit.
+  expect(runSim(180, () => !!horde()?.industry.live[j])).toBe(true);
   const id = horde()?.industry.live[j] ?? 0;
   const temple = BLD[o.site];
   expect(workCheck(temple.id, o.product)).not.toBe('');

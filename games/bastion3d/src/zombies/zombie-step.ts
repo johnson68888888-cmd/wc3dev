@@ -138,7 +138,7 @@ function seek(i: number, dt: number, T: ZombieType): void {
     steer.idle = ST[0] === 0 && ST[1] === 0;
     return;
   }
-  if (Z.camp[i] > 0 && guardHome(i)) return;
+  if (Z.camp[i] > 0 && !Z.wave[i] && guardHome(i)) return;
   if (Z.tgt[i] < -1) {
     const b = siegeMark(i);
     if (b && inCast(i, b, castRange(i))) {

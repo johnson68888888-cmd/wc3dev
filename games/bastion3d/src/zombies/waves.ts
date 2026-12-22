@@ -22,6 +22,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { nightStep, queueElites } from '../weather/night.ts';
 import { cellX, cellZ } from '../world/grid.ts';
 import { tryBreaker } from './breaker.ts';
+import { rallyChiefs } from './countermarch.ts';
 import { trySpitter } from './spitter.ts';
 import { WAVE_HOOK } from './squads.ts';
 import { endlessTier } from './wave-growth.ts';
@@ -76,6 +77,7 @@ export function fatShare(k: number): number {
 }
 
 function startWave(k: number): void {
+  rallyChiefs(k);
   computeSideCells();
   const final = k === G.rules.waves;
   const total = waveSize(k);
@@ -114,6 +116,7 @@ export function hellBreach(id: number): void {
   G.warned = false;
   const first = G.wave + 1;
   G.wave = HELL.waves;
+  rallyChiefs(G.wave);
   computeSideCells();
   const sides = fixedSides(G.wave, true);
   for (const s of horde()?.sq ?? []) s.hold = false;

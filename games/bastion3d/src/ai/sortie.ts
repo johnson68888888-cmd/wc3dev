@@ -13,13 +13,14 @@ import type { ArmyState } from './army-state.ts';
 import { travel } from './commander.ts';
 import { heroPilot } from './control-state.ts';
 import { pushPlan } from './push.ts';
-import { raidTarget } from './recon.ts';
+import { abroad, raidTarget } from './recon.ts';
 
 function ready(a: ArmyState, s: Soldier): boolean {
   return (
     s.alive &&
     s.ai &&
-    a.patrol.far.id !== s.id &&
+    !abroad(a, s.id) &&
+    !a.patrol.hunt.ids.includes(s.id) &&
     !a.patrol.ids.includes(s.id) &&
     a.ids[s.slot] === s.id &&
     a.squad[s.slot] === A.sortie &&

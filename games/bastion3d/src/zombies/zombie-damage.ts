@@ -24,6 +24,7 @@ import { G, heroXp } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { blockedCell, HALF } from '../world/grid.ts';
 import { queueBurst } from './bloat-state.ts';
+import { provokeChief } from './countermarch.ts';
 import { zStatusAdd } from './status.ts';
 import { knockShove, SHOVE } from './zombie-knock.ts';
 import { zArmor } from './zombie-power.ts';
@@ -71,6 +72,7 @@ export function applyWound(i: number, dmg: number, crit = false, fire = false, s
   Z.hp[i] -= dmg;
   runDealt(dmg);
   Z.hitT[i] = G.time;
+  if (Z.camp[i] && dmg > 0) provokeChief(i);
   if (Z.state[i] === ZSTATE.dormant) zWake(i);
   EV.emit(crit ? E.zombieCrit : E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, hitId(Z.id[i], type, side));
   if (Z.hp[i] > 0) {

@@ -28,6 +28,7 @@ import {
   terrData,
 } from '../world/grid.ts';
 import { explored, inSight, visionVer } from '../world/vision.ts';
+import { plotScore, reservedBattery } from './castle-plots.ts';
 import { playerDeputy } from './control-state.ts';
 import { keepsRoutes } from './deputy-routes.ts';
 import { hordeFull } from './horde-state.ts';
@@ -136,7 +137,8 @@ function siteScore(def: BuildingDef, fp: Footprint, side: number): number {
   }
   const dx = Math.abs(fp.cx - hx);
   const dz = Math.abs(fp.cz - hz);
-  if (!def.range && !def.wall) return BDEF.cc.terr * 2 - dx - dz;
+  if (!def.range && !def.wall)
+    return BDEF.cc.terr * 2 - dx - dz + (playerDeputy().army && plansCrossfire() ? plotScore(def, dx, dz) : 0);
   const outward = side < 2 ? DIRS4[side][0] : DIRS4[side][1] * N;
   const slope = known(c + outward) && fDist[c + outward] > fDist[c] ? C.gradient : 0;
   const threat = playerDeputy().sides & (1 << side) ? C.attack : 0;
@@ -202,6 +204,13 @@ function onCurtain(fp: Footprint, def: BuildingDef, sweep: boolean) {
   const { w, trains } = def;
   const radius = Math.max(Math.abs(fp.cx - hx), Math.abs(fp.cz - hz));
   if (trains && sweep) return false;
+  if (
+    playerDeputy().army &&
+    !def.range &&
+    !sweep &&
+    reservedBattery(radius, Math.min(Math.abs(fp.cx - hx), Math.abs(fp.cz - hz)), w)
+  )
+    return true;
   if (Math.abs(radius - C.front) < w / 2) return true;
   return !trains && def.key !== 'house' && Math.abs(radius - C.outer) < w / 2;
 }

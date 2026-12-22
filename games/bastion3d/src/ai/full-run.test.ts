@@ -118,5 +118,7 @@ test('normal seed 4 wins unattended with an active city, hero and army', () => {
   expect(playerDeputy().fullSteps).toBe(G.step);
   expect(Math.abs(a.thinks - G.step / (ARMY.command * SIM_HZ))).toBeLessThan(2);
   const { camps, trained, casts, placed, garrison } = counts;
-  for (const count of [a.orders, a.sorties, camps, trained, casts, placed, garrison]) expect(count).toBeGreaterThan(0);
+  // A focused patrol can strike a visible factory while the regular escort stays in reserve.
+  expect(a.sorties + a.patrol.attacks).toBeGreaterThan(0);
+  for (const count of [a.orders, camps, trained, casts, placed, garrison]) expect(count).toBeGreaterThan(0);
 }, 90000);

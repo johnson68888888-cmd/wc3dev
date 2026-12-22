@@ -6,21 +6,24 @@ import { CITY } from '../data/ai.ts';
 import { ARMY as A, PHASE } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
 import { HERO_AI } from '../data/hero-ai.ts';
+import { BASE_SIZE } from '../data/map.ts';
 import { SOLDIER } from '../data/units.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { SOL, type Soldier } from '../units/units.ts';
-import { CAMP, cellIdx, gGate } from '../world/grid.ts';
+import { CAMP, cellIdx, gGate, N } from '../world/grid.ts';
+import { inSight } from '../world/vision.ts';
 import type { ArmyState } from './army-state.ts';
 import { sideOf } from './horde-sense.ts';
+import { hunt, planHunt } from './hunt.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
 import { lastStand } from './push.ts';
 import { planPatrol, scoutReserve } from './recon.ts';
 import { recalling } from './siege.ts';
 import { sortiePlan } from './sortie.ts';
-import { searchRemnants } from './sweep.ts';
+import { extendedSweep, searchRemnants } from './sweep.ts';
 import { addCandidate, createCandidates } from './utility.ts';
 
 const sizes = new Int32Array(A.sortie + 1);
@@ -112,6 +115,7 @@ function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: n
 /** The sortie squad follows the escort plan; in a push the rest past each squad's home guard (rank) goes too, by day,
  *  or at any hour in the last stand. */
 function marchOut(a: ArmyState, s: Soldier, q: number, rank: number): boolean {
+  if (extendedSweep()) return false;
   if (q !== A.sortie && !(a.push && (a.siege.release || rank >= A.garrison))) return false;
   if (!(a.push && lastStand(a)) && (a.phase !== PHASE.grow || G.night)) return false;
   const target = G.camps[a.camp] ?? BLD[a.nest];
@@ -149,7 +153,15 @@ function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, of
     defend(a, s, side, true, offset);
     return false;
   }
-  if (scoutReserve(a, s) || s.enter >= 0 || marchOut(a, s, q, k) || searchRemnants(s)) return false;
+  if (
+    hunt(a, s) ||
+    scoutReserve(a, s) ||
+    s.enter >= 0 ||
+    marchOut(a, s, q, k) ||
+    searchRemnants(s) ||
+    watchCorner(a, s, q, k)
+  )
+    return false;
   if (s.tid === -1 && mobileSupport(a, side, k)) {
     defend(a, s, a.front, false, offset);
     return false;
@@ -183,6 +195,7 @@ export function squadThink(a: ArmyState, q: number): void {
   muster(a);
   if (q === A.sortie) {
     planPatrol(a);
+    planHunt(a);
     sortiePlan(a);
     countTrips(a);
   }
@@ -197,4 +210,16 @@ export function squadThink(a: ArmyState, q: number): void {
     const offset = sizes[q] > A.line ? (rank++ - (sizes[q] - 1) / 2) * SOLDIER.spacing : 0;
     if (direct(a, s, q, b, offset, k++)) b = undefined;
   }
+}
+
+// Give builders current vision on the blind side of a ridge without sending the garrison outside.
+function watchCorner(a: ArmyState, s: Soldier, side: number, k: number) {
+  if (k !== 1 || side === A.sortie) return false;
+  if (s.tid !== -1 || a.phase !== PHASE.grow || G.night || a.breach >= 0 || G.wave < 1 || N <= BASE_SIZE) return false;
+  const [dx, dz] = DIRS4[side];
+  const x = CAMP.x + (dx - dz) * CITY.front;
+  const z = CAMP.z + (dz + dx) * CITY.front;
+  if (inSight(x, z) && inSight(x + dx * CITY.gateSetback, z + dz * CITY.gateSetback)) return false;
+  go(s, x - dx * CITY.gateSetback, z - dz * CITY.gateSetback, false, true);
+  return true;
 }

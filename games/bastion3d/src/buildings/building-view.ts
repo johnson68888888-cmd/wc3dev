@@ -70,7 +70,7 @@ function create(b: Building): BuildingView {
     top: null,
     topSlot: null,
     fire: null,
-    site: b.done || batch === living || (key === 'gate' && b.def.key === 'D02') ? null : siteTake(b.def.key),
+    site: b.done || batch === living || key === 'gate' ? null : siteTake(b.def.key),
     y: groundY(b.x, b.z),
     placed: false,
   };
@@ -232,7 +232,9 @@ function updateModel(b: Building, v: BuildingView, dt: number): void {
     return;
   }
   if (v.key !== modelKey(b)) swapModel(b, v);
-  if (v.key === 'gate' && b.def.key === 'D02' && (!b.done || v.group.scale.y !== 1)) {
+  // Gates are wall segments and have no scaffold slot. Keep the actual oriented model while building.
+  if (v.key === 'gate' && (!b.done || v.group.scale.y !== 1)) {
+    if (b.done) addFlames(v, b.def.key);
     v.group.scale.y = b.done ? 1 : Math.max(0.01, b.prog);
     place(v);
     return;

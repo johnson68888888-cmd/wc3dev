@@ -1,8 +1,9 @@
 // Persistent daylight scouting party. Only remembered coordinates guide a blind approach.
+
 import { BLD } from '../buildings/buildings.ts';
 import { inspectable } from '../buildings/scout.ts';
 import { PHASE } from '../data/army.ts';
-import { BASE_SIZE } from '../data/map.ts';
+import { BASE_SIZE, MAP_SIZES } from '../data/map.ts';
 import { RECON as R, type Sighting } from '../data/recon.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -11,8 +12,9 @@ import { CAMP, HALF, N } from '../world/grid.ts';
 import { explored, inSight } from '../world/vision.ts';
 import type { ArmyState } from './army-state.ts';
 import { travel } from './commander.ts';
-import { hordeFull } from './horde-state.ts';
+import { HORDE_F, hordeFull } from './horde-state.ts';
 import { issue } from './issue.ts';
+import { skirt } from './scout-route.ts';
 import { recalling } from './siege.ts';
 
 type Party = ArmyState['patrol'];
@@ -74,40 +76,103 @@ const canScout = (s: Soldier) =>
   s.alive && !s.dying && s.ai && s.f === HUMAN && !s.def.hero && !s.def.summon && s.enter < 0;
 // A large map needs one observer able to stay out past dusk. Use map bounds and real sightings only.
 function explorer(p: Party, n: number) {
-  if (N <= BASE_SIZE || n < R.exploreAfter || p.far.id >= 0 || p.ids.length < 2) return;
-  const id = p.ids.pop();
-  if (id === undefined) return;
+  if (N <= BASE_SIZE || n < R.exploreAfter || p.far.id >= 0 || !p.ids.length) return;
   const f = p.far;
-  f.id = id;
+  f.id = p.ids.pop() ?? -1;
+  f.focus = -1;
+  f.wing.length = 0;
+  while (p.ids.length && f.wing.length + 1 < R.deepLimit) f.wing.push(p.ids.pop() ?? -1);
   f.until = G.time + R.expedition;
-  const angle = Math.atan2(-CAMP.z, -CAMP.x);
-  const turn = f.sector % 2 === 0 ? 1 : -1;
-  const course = angle + turn * Math.ceil(f.sector / 2) * R.ringStep;
-  f.sector = (f.sector + 1) % R.sightings;
-  const distance = Math.min(HALF * R.deepShare + Math.hypot(CAMP.x, CAMP.z), R.expedition * R.expeditionSpeed);
-  f.x = clip(CAMP.x + Math.cos(course) * distance);
-  f.z = clip(CAMP.z + Math.sin(course) * distance);
+  const reach = Math.min(HALF * R.deepShare, R.expedition * R.expeditionSpeed - Math.hypot(CAMP.x, CAMP.z));
+  // Sweep along a flank before trying the central diagonal. Routes depend only on our own spawn.
+  const index = N >= MAP_SIZES.huge ? (f.sector + 2) % R.turns.length : f.sector;
+  const [u, v] = R.turns[index];
+  f.sector = (f.sector + 1) % R.turns.length;
+  f.x = clip(-Math.sign(CAMP.x || 1) * reach * u);
+  f.z = clip(-Math.sign(CAMP.z || 1) * reach * v);
+  const seen = f.sector % R.scoutShare ? lead(p) : undefined;
+  if (seen && rank(seen) > 1) {
+    f.x = seen.x;
+    f.z = seen.z;
+  }
+}
+export function abroad(a: ArmyState, id: number): boolean {
+  const f = a.patrol.far;
+  return f.id === id || f.wing.includes(id);
 }
 function releaseExplorer(a: ArmyState) {
   const f = a.patrol.far;
   if (f.id < 0) return;
-  const s = SOL.find((u) => u.id === f.id);
-  if (!s || !canScout(s) || a.breach >= 0 || G.finalSpawned || G.time >= f.until || s.hp < s.def.hp * R.retreat)
+  const keep = (id: number) => SOL.some((s) => s.id === id && canScout(s) && s.hp >= s.def.hp * R.retreat);
+  f.wing = f.wing.filter(keep);
+  if (!keep(f.id)) f.id = f.wing.pop() ?? -1;
+  if (a.breach >= 0 || G.finalSpawned || G.time >= f.until) {
     f.id = -1;
+    f.wing.length = 0;
+  }
+  updateFocus(a);
 }
-function dispatch(p: Party) {
+function updateFocus(a: ArmyState) {
+  const f = a.patrol.far;
+  const previous = f.focus;
+  f.focus = -1;
+  if (f.id < 0) return;
+  let score = 1;
+  for (const r of G.siege.intel ?? []) {
+    if (rank(r) <= score || !live(r)) continue;
+    if (!SOL.some((s) => abroad(a, s.id) && Math.hypot(s.x - r.x, s.z - r.z) < R.raidRadius)) continue;
+    f.focus = r.id;
+    score = rank(r);
+  }
+  if (f.focus < 0) f.focus = opportunity(f.wing, f.id);
+  if (f.focus >= 0 && previous !== f.focus) a.patrol.attacks++;
+}
+// Production sites outside the strategic alerts can still be raided during a visible approach.
+function opportunity(ids: number[], leader = -1) {
+  const party = SOL.filter((s) => canScout(s) && (s.id === leader || ids.includes(s.id)));
+  let best = R.raidRadius as number;
+  let id = -1;
+  for (const b of BLD) {
+    if (!inspectable(b) || !b.alive || b.f !== HORDE_F || !/^(?:[BES]0|pool|pit|totem|nest|hive)/.test(b.def.key))
+      continue;
+    for (const s of party) {
+      const d = Math.hypot(s.x - b.x, s.z - b.z);
+      if (d < best) {
+        best = d;
+        id = b.id;
+      }
+    }
+  }
+  return id;
+}
+function available(p: Party, s: Soldier) {
+  return (
+    !(p.hunt.ids.includes(s.id) || s.id === p.far.id || p.far.wing.includes(s.id)) &&
+    canScout(s) &&
+    s.hp >= s.def.hp * (1 - R.retreat) &&
+    s.def.key === 'ranger'
+  );
+}
+function musterCount() {
   let n = 0;
   for (const s of SOL) if (canScout(s)) n++;
-  if (n < R.reserve || (G.wave > 0 && n < R.reserve * 2)) return;
-  const cap = Math.min(R.team, Math.floor(n / R.scoutShare));
+  return n;
+}
+function dispatch(p: Party) {
+  const n = musterCount();
+  if (n < R.reserve || (G.wave > 0 && n < R.reserve * 2 && (N <= BASE_SIZE || p.far.id >= 0))) return;
+  const away = p.far.id < 0 ? 0 : p.far.wing.length + 1;
+  const cap = Math.min(R.team, Math.floor(n / R.scoutShare)) - away;
+  if (cap < 1) return;
   for (const s of SOL) {
-    if (s.id === p.far.id || !canScout(s) || s.hp < s.def.hp * (1 - R.retreat) || s.def.key !== 'ranger') continue;
+    if (!available(p, s)) continue;
     p.ids.push(s.id);
     if (p.ids.length >= cap) break;
   }
   if (!p.ids.length) return;
   explorer(p, n);
-  destination(p);
+  if (p.ids.length) destination(p);
+  else p.next = G.time + R.regroup;
   p.trips++;
   p.until = G.time + R.timeout;
 }
@@ -118,9 +183,7 @@ function recall(p: Party) {
   p.next = G.time + R.regroup;
 }
 function checkParty(p: Party) {
-  let kept = 0;
-  for (const s of SOL) if (canScout(s) && p.ids.includes(s.id) && s.hp >= s.def.hp * R.retreat) kept++;
-  if (!kept) {
+  if (!SOL.some((s) => canScout(s) && p.ids.includes(s.id) && s.hp >= s.def.hp * R.retreat)) {
     recall(p);
     return;
   }
@@ -133,6 +196,7 @@ function checkParty(p: Party) {
     best = r.id;
     score = rank(r);
   }
+  if (best < 0 && N >= MAP_SIZES.huge) best = opportunity(p.ids);
   if (best >= 0 && p.focus !== best) p.attacks++;
   p.focus = best;
 }
@@ -153,7 +217,7 @@ function move(s: Soldier, x: number, z: number) {
 }
 export function scoutReserve(a: ArmyState, s: Soldier): boolean {
   const p = a.patrol;
-  if (p.far.id === s.id) return explore(p, s);
+  if (abroad(a, s.id)) return explore(p, s);
   if (!p.ids.includes(s.id) || s.enter >= 0 || s.hp < s.def.hp * R.retreat || a.breach >= 0) return false;
   if (G.nextWave - G.time < travel(s, s.x, s.z) + R.returnMargin) return move(s, CAMP.x, CAMP.z + R.near);
   const b = BLD[p.focus];
@@ -173,13 +237,19 @@ export function scoutReserve(a: ArmyState, s: Soldier): boolean {
 }
 function explore(p: Party, s: Soldier) {
   const f = p.far;
-  if (Math.hypot(s.x - f.x, s.z - f.z) < R.near) {
+  const b = BLD[f.focus];
+  if (b && inspectable(b) && b.alive) {
+    if (s.order.kind === 'target' && s.order.target === -2 - b.id) return true;
+    return !issue({ t: 'attackBuilding', ids: [s.id], id: b.id });
+  }
+  if (s.id === f.id && Math.hypot(s.x - f.x, s.z - f.z) < R.near) {
     const radius = Math.max(R.near, Math.hypot(f.x, f.z));
-    const angle = Math.atan2(f.z, f.x) + R.ringStep;
+    const angle = Math.atan2(f.z, f.x) + R.ringStep / 2;
     f.x = clip(radius * Math.cos(angle));
     f.z = clip(radius * Math.sin(angle));
   }
-  return move(s, f.x, f.z);
+  const diversion = skirt(s, f.x, f.z);
+  return diversion ? move(s, diversion.x, diversion.z) : move(s, f.x, f.z);
 }
 export function raidTarget(s: Soldier): number {
   let best = -1;

@@ -63,6 +63,9 @@ interface EchoStomp {
 }
 /** A neutral camp (camps.ts): centre, tier index in CAMPS.tiers, guards still alive (0: cleared). */
 interface Camp {
+  /** Stable id of a map boss. A wound commits this individual to the next assault. */
+  chief?: import('./ids.ts').ZombieId;
+  provoked?: number;
   wild?: import('../data/frontier.ts').Wildlife;
   x: number;
   z: number;

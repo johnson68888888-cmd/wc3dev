@@ -139,7 +139,13 @@ function lootHash(h: Hasher): void {
 /** Night, camps left, the map layer's landmarks, triggers and sky. */
 function campHash(h: Hasher): void {
   h.num(G.night ? 1 : 0).num(G.dawnAt);
-  for (const c of G.camps) h.num(c.left).num(c.tier).num(c.refilledAt);
+  for (const c of G.camps) {
+    h.num(c.left).num(c.tier).num(c.refilledAt);
+    if (c.chief)
+      h.str('chief')
+        .num(c.chief)
+        .num(c.provoked ?? -1);
+  }
   furnaceHash(h, G.furnace);
   stagHash(h, G.stag);
   const sc = G.scn;

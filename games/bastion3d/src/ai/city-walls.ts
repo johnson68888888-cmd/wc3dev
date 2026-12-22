@@ -1,4 +1,5 @@
 // Paid concentric walls. Work outward from gate shoulders, reserving a straight road through both belts.
+
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, footprint } from '../buildings/buildings.ts';
 import { buildCheck } from '../buildings/tech.ts';
@@ -8,9 +9,10 @@ import { oriented } from '../data/footprint.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { frontReserved } from '../world/front-grid.ts';
-import { CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
+import { CELL, cellIdx, cellX, cellZ, gBld, gBlock } from '../world/grid.ts';
 import { inSight } from '../world/vision.ts';
 import { playerDeputy } from './control-state.ts';
+import { abutment, crossing } from './curtain.ts';
 import { fixedSite, planAt, visibleSite } from './deputy-sites.ts';
 import { hordeFull } from './horde-state.ts';
 import { issue } from './issue.ts';
@@ -21,12 +23,24 @@ function joined(x: number, z: number) {
   const b = BLD[gBld[cellIdx(x, z)]];
   return b?.alive && b.f === HUMAN && b.def.wall;
 }
-function close(x: number, z: number, v: boolean) {
+function flank(x: number, z: number, v: boolean) {
+  for (const i of [-2, 2]) for (const j of [-1, 1]) if (abutment(x + (v ? j : i), z + (v ? i : j))) return true;
+  return false;
+}
+function close(x: number, z: number, v: boolean, relief = false) {
   const d = oriented('gate', v);
   if (!ownAffords(d.gold, d.wood) || joined(x, z)) return false;
-  if (!joined(x + (v ? 0 : 2), z + (v ? 2 : 0)) || !joined(x - (v ? 0 : 2), z - (v ? 2 : 0))) return false;
+  const left = abutment(x + (v ? 0 : 2), z + (v ? 2 : 0));
+  const right = abutment(x - (v ? 0 : 2), z - (v ? 2 : 0));
+  if (relief ? !(left || right || flank(x, z, v)) : !(left && right)) return false;
   const p = footprint(d, x, z);
-  if (!visibleSite(p) || touchedCells(HUMAN, p.cells) || planAt(x, z, BDEF.gate.w) >= 0 || buildCheck(HUMAN, d, p))
+  if (
+    p.cells.some(frontReserved) ||
+    !visibleSite(p) ||
+    touchedCells(HUMAN, p.cells) ||
+    planAt(x, z, BDEF.gate.w) >= 0 ||
+    buildCheck(HUMAN, d, p)
+  )
     return false;
   return !issue({ t: 'build', key: 'gate', x, z, vertical: v, f: HUMAN });
 }
@@ -99,7 +113,39 @@ function raiseWalls(towers: number, cursor: number, front: number, outer: boolea
   if (cursor % 3 === 1) return false;
   for (let j = 0; j < 4; j++) if (gateAt(C.front, order(j, front))) return true;
   if (curtain(C.front, front, cursor)) return true;
+  if (cursor % 3 === 0 && stitch(C.front, cursor)) return true;
   if (!outer || towers < C.castleTowers) return false;
   for (let j = 0; j < 4; j++) if (gateAt(C.outer, order(j, front))) return true;
-  return curtain(C.outer, front, cursor);
+  return curtain(C.outer, front, cursor) || stitch(C.outer, cursor);
+}
+
+const gap: number[] = [];
+function stitch(r: number, phase: number) {
+  if (!playerDeputy().army) return false;
+  const { homeX: x, homeZ: z } = OWN;
+  for (let i = 0; i < C.bend; i++) {
+    if (!crossing(x, z, r, HUMAN, gap, false, true, phase * 7 + i * 3 * r)) return false;
+    if (plug(x, z, r)) return true;
+  }
+  return false;
+}
+function plug(x: number, z: number, r: number) {
+  let left = C.wallChecks as number;
+  for (let offset = 0; offset <= C.bend; offset++)
+    for (const c of gap) {
+      const u = cellX(c);
+      const v = cellZ(c);
+      if (Math.abs(Math.max(Math.abs(u - x), Math.abs(v - z)) - r) !== offset || !legalStrip(u, v)) continue;
+      const vertical = Math.abs(u - x) > Math.abs(v - z);
+      if (close(u, v, vertical) || segment(u, v) || postern(u, v, vertical)) return true;
+      if (--left <= 0) return false;
+    }
+  return false;
+}
+
+function postern(x: number, z: number, v: boolean) {
+  for (const d of [0, -1, 1]) {
+    if (close(x + (v ? 0 : d), z + (v ? d : 0), v, true)) return true;
+  }
+  return false;
 }

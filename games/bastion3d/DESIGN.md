@@ -25,6 +25,7 @@
 - [界面顺手度复查](design/ui-review.md)：2026-12-18 痛点清单逐条核对、漏掉的问题和推荐顺序（待用户挑）。
 - [尸潮阵营与通用 AI（规划，副官 L1 与尸潮指挥官已实现）](design/faction-ai.md)：高难度下尸潮作为会做决定的阵营，
   和城建副官共用的 AI 框架。
+- [城堡布局、侦察与野外首领](design/castle.md)
 - [尸潮 RTS 规划](design/horde-rts.md)与[资产约定](design/horde-rts-assets.md)。
 - [尸潮建筑（已实现）](design/horde-buildings.md)：噩梦和地狱的尸巢、骨刺塔、孵化池、腐土、尸能与变异。
 - [我方全托管与接管（已实现）](design/autopilot.md)：我方像电脑 AI 一样自己发展打仗，下命令即接管、闲置交还。

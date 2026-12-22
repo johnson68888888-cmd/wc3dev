@@ -1,4 +1,5 @@
 // Pay for a connected curtain in one think. Both flanks and the gate apron must remain passable around the ends.
+
 import { BLD, type Building, footprint } from '../buildings/buildings.ts';
 import { buildCheck, placeCheck } from '../buildings/tech.ts';
 import { BDEF } from '../data/buildings.ts';
@@ -10,7 +11,9 @@ import { fDist } from '../world/flow.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CAMP, CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
+import { natural } from './curtain.ts';
 import type { Horde } from './faction-state.ts';
+import { bankCourt } from './horde-curtain.ts';
 import type { Rampart as Line } from './horde-industry-state.ts';
 import { safePerimeter, safeStrip } from './horde-space.ts';
 import { HORDE_F as H, hordeTier } from './horde-state.ts';
@@ -75,6 +78,17 @@ function chooseCourt(b: Building) {
         const line = perimeter(b, b.x + i, b.z + j, r);
         if (line) return line;
       }
+  return terrainCourt(b, offsets);
+}
+function terrainCourt(b: Building, offsets: number[]) {
+  for (const r of I.bankRadius.filter((n) => n >= b.def.w / 2 + 2))
+    for (const i of offsets)
+      for (const j of offsets) {
+        const line = gateFace(b, b.x + i, b.z + j, r);
+        if (!bankCourt(line)) continue;
+        if (clearApproach(line)) line.foregate = true;
+        return line;
+      }
   return null;
 }
 
@@ -110,6 +124,9 @@ function forecourt(line: Line) {
   return orders;
 }
 function section(line: Line, side: number) {
+  return outline(line, side).filter((o) => o.key === 'D02' || !natural(gBlock[cellIdx(o.x, o.z)]));
+}
+function outline(line: Line, side: number) {
   if (side === I.wallStages) return forecourt(line);
   const core = line.court;
   if (!core || !side) return segments(line);
@@ -206,7 +223,7 @@ function service(h: Horde, line: Line) {
 }
 function extendCourt(h: Horde, line: Line, count: number) {
   if (line.court && count < I.wallStages + Number(!!line.foregate)) {
-    if (build(line, count)) line.court.paid++;
+    if (!section(line, count).length || build(line, count)) line.court.paid++;
     if (!count) {
       if (!line.court.paid) relocate(h, line.court.id);
       return;

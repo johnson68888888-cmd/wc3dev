@@ -25,6 +25,7 @@ export const INDUSTRY = {
   escortRadius: 18,
   escortSlots: [1, 1, 2, 2, 3],
   courtRadius: [6, 7, 5],
+  bankRadius: [5, 6, 7, 8, 9],
   wallStages: 4,
   apron: 5,
   bastion: 4,

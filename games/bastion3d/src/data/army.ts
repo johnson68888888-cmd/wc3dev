@@ -56,6 +56,10 @@ export const ARMY = {
   average: 0.5,
   peak: 1,
   searchLeft: 6,
+  sweepLeft: 64,
+  sweepDelay: 2,
+  sweepDepth: [0.86, 0.57, 0.32],
+  sweepSeconds: 96,
   lane: 10,
   searchDetour: 1.65,
 } as const;

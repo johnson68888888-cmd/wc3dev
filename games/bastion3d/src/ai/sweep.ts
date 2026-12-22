@@ -15,8 +15,9 @@ import { issue } from './issue.ts';
 import { go } from './march.ts';
 
 export function searchRemnants(s: Soldier): boolean {
-  if (!G.finalSpawned || !G.waveLeft || !finalBossDown() || G.waveLeft > ARMY.searchLeft || !playerDeputy().army)
-    return false;
+  if (!G.finalSpawned || !G.waveLeft || !finalBossDown() || !playerDeputy().army) return false;
+  if (extendedSweep()) return sweep(s);
+  if (G.waveLeft > ARMY.searchLeft) return false;
   if (s.tid !== -1) return true;
   for (let i = 0; i < Z.n; i++) {
     if (zInSight(i) && Z.state[i] === ZSTATE.active && canHit(s.f, Z.f[i])) return go(s, Z.x[i], Z.z[i], true);
@@ -53,4 +54,30 @@ function clearBrush(s: Soldier): void {
       issue(flare);
       return;
     }
+}
+
+// A ridge can hold more than the usual handful of stragglers. Keep the same goal long enough to get
+// around a mountain. The clock and public count determine the route, never hidden hostile positions.
+export function extendedSweep(): boolean {
+  return (
+    G.finalSpawned &&
+    G.waveLeft > 0 &&
+    G.waveLeft <= ARMY.sweepLeft &&
+    G.time - G.nextWave >= G.rules.waveGap * ARMY.sweepDelay
+  );
+}
+function sweep(s: Soldier) {
+  if (s.tid !== -1) return true;
+  for (let i = 0; i < Z.n; i++) {
+    if (Z.wave[i] && Z.state[i] === ZSTATE.active && zInSight(i) && canHit(s.f, Z.f[i]))
+      return go(s, Z.x[i], Z.z[i], true);
+  }
+  if (s.def.hero) clearBrush(s);
+  const pass = Math.floor((G.time - G.nextWave) / ARMY.sweepSeconds);
+  const angle = Math.PI * (3 - Math.sqrt(5)) * (s.slot + pass);
+  const dx = Math.sin(angle);
+  const dz = Math.cos(angle);
+  const radius =
+    (HALF * ARMY.sweepDepth[(pass + s.slot) % ARMY.sweepDepth.length]) / Math.max(Math.abs(dx), Math.abs(dz));
+  return go(s, dx * radius, dz * radius, true);
 }

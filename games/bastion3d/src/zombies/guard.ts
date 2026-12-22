@@ -31,7 +31,7 @@ export function guardLeash(i: number): number {
   if (!tg?.alive || unseen(tg) || (tg.x - c.x) ** 2 + (tg.z - c.z) ** 2 >= r * r) Z.tgt[i] = campIntruder(i, c, r);
   if (Z.tgt[i] >= 0) return GUARD.chase;
   const home = hypot(c.x - Z.x[i], c.z - Z.z[i]) < CAMPS.home;
-  if (home && !hurt) {
+  if (home && !hurt && !(c.chief === Z.id[i] && c.provoked !== undefined)) {
     Z.state[i] = ZSTATE.dormant;
     Z.mode[i] = ANIM.idle;
     Z.hp[i] = Z.mhp[i];

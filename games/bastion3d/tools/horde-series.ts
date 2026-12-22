@@ -77,16 +77,34 @@ function positions(troops: Troop[]) {
     }
   }
 }
+// Supplement the preset matrix with seeded large plains and reproducible player-selected starts.
+function battlefield(c: Case): MapSpec | undefined {
+  if (c.map === 'classic') return DEFAULT_MAP;
+  if (c.map === 'prairie' || c.map === 'edge')
+    return { ...DEFAULT_MAP, size: 'large', spawn: c.map === 'edge' ? 'pick' : 'center', seed: c.seed };
+  return MAP_PRESETS.find((p) => p.id === c.map)?.map;
+}
+function startAt(c: Case) {
+  if (c.map !== 'edge') return findRecommendedBase();
+  const p = process.env.BASE?.split(',').map(Number);
+  if (p?.length !== 2 || !p.every(Number.isFinite)) throw Error('Set BASE=x,z for the edge scenario');
+  return p;
+}
+function duration() {
+  const limit = Number(process.env.LIMIT ?? (G.rules.endless ? 7200 : PLAYTEST.maxTime));
+  if (!Number.isFinite(limit) || limit <= 0) throw Error('Expected a positive LIMIT in seconds');
+  return limit;
+}
 function campaign(c: Case, map: MapSpec, observe: () => void) {
   const rules = process.env.ENDLESS && c.diff === HELL.v ? { ...DEFAULT_RULES, endless: true as const } : DEFAULT_RULES;
   if (!process.env.DEPUTY) return playGame(c.seed, c.diff, 'watcher', map, observe, rules);
   newGame(c.diff, c.seed, map, rules);
   if (!G.founded) {
-    const [x, z] = findRecommendedBase();
+    const [x, z] = startAt(c);
     if (command({ t: 'foundBase', x, z })) throw Error('founding failed');
   }
   if (command({ t: 'deputy', level: 4, on: true })) throw Error('deputy failed');
-  const limit = G.rules.endless ? Number(process.env.LIMIT ?? 7200) : PLAYTEST.maxTime;
+  const limit = duration();
   while (!G.over && G.time < limit) {
     simStep(1 / SIM_HZ);
     observe();
@@ -177,7 +195,7 @@ function snapshot(r: NonNullable<ReturnType<typeof horde>>['industry']) {
   };
 }
 function run(c: Case) {
-  const map = c.map === 'classic' ? DEFAULT_MAP : MAP_PRESETS.find((p) => p.id === c.map)?.map;
+  const map = battlefield(c);
   if (!map) throw Error(c.map);
   const troops: Troop[] = [];
   const starts = new Map<number, number>();

@@ -103,7 +103,10 @@ function fixedCamps(r: () => number): void {
     const lord = lordCamp(d.id);
     if (lord) return placeGuardian(p.x, p.z, d.tier, lord.rank);
     const lead = spawnCamp(r, p.x, p.z, d.tier);
-    if (d.boss && lead >= 0) zEmpower(lead, LAYER_RULE.bossHp, LAYER_RULE.bossSc, false);
+    if (d.boss && lead >= 0) {
+      zEmpower(lead, LAYER_RULE.bossHp, LAYER_RULE.bossSc, false);
+      G.camps[G.camps.length - 1].chief = zId(lead);
+    }
     return G.camps.length - 1;
   });
 }
@@ -127,7 +130,7 @@ function placeGuardian(cx: number, cz: number, tier: number, rank: number): numb
   const i = zSpawn(ZTYPE.fat, x, z, false);
   if (i < 0) return -1;
   const k = G.camps.length;
-  G.camps.push({ x, z, tier, left: 1, refilledAt: 0 });
+  G.camps.push({ x, z, tier, left: 1, refilledAt: 0, chief: zId(i) });
   Z.rank[i] = rank;
   Z.camp[i] = k + 1;
   Z.f[i] = CAMP_F;

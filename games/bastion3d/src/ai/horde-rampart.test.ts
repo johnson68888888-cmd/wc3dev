@@ -83,7 +83,11 @@ function auditTown() {
   const gate = BLD.find((b) => b.alive && b.done && b.def.key === 'gate');
   if (!gate) throw Error('no town gate');
   const stride = gate.def.w === 3 ? 1 : N;
-  for (const i of [-2, 2]) expect(BLD[gBld[cellIdx(gate.x, gate.z) + i * stride]]?.def.key).toBe('wall');
+  for (const i of [-2, 2]) {
+    const shoulder = BLD[gBld[cellIdx(gate.x, gate.z) + i * stride]];
+    expect(shoulder?.f).toBe(HUMAN);
+    expect(['wall', 'swall']).toContain(shoulder?.def.key);
+  }
   expect(
     BLD.filter((b) => b.done && b.alive && b.def.key === 'tower' && Math.hypot(b.x - gate.x, b.z - gate.z) < 12).length,
   ).toBeGreaterThanOrEqual(2);

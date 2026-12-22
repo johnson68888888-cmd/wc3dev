@@ -26,11 +26,13 @@ import { cleave } from '../heroes/iron-skills.ts';
 import { frostmourneProc } from '../heroes/lich-skills.ts';
 import { ringReach } from '../heroes/shield-ring.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { inStasis, stasis } from '../sim/stasis.ts';
 import { losFree } from '../world/flow.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
+import { zInSight } from '../world/vision.ts';
 import { zDodges } from '../zombies/zombie-damage.ts';
 import { Z, zId, zRowOf } from '../zombies/zombies.ts';
 import { ailmentStep } from './ailments.ts';
@@ -136,7 +138,7 @@ function chase(s: Soldier): number {
   const o = s.order;
   const i = zRowOf(o.target as ZombieId, s.tzi);
   s.tzi = i;
-  if (i < 0 || !targetable(i)) {
+  if (i < 0 || !targetable(i) || (s.f === HUMAN && s.ai && !zInSight(i))) {
     orderLostTarget(o);
     s.tid = -1;
     s.path = null;
