@@ -1,5 +1,6 @@
 // Each round on the lab's cast pages really starts the move its button names.
 import { expect, test } from 'vitest';
+import { DUTY } from '../data/duty.ts';
 import { UPGRADE } from '../data/forge.ts';
 import { HOST } from '../data/legion.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
@@ -93,6 +94,20 @@ test('each helper stands, walks, strikes and dies in the round its button names'
       d.name,
     ).toBe(true);
   }
+});
+
+test('the creeping round is slow enough for the sneak, the running one is not', () => {
+  const scout = dutyDrills()[2];
+  open(scout);
+  const paces = ['潜行', '疾跑'].map((name) => {
+    scout.play(scout.moves.findIndex((m) => m.name === name));
+    runSim(1, undefined, () => scout.step?.());
+    return Math.hypot(Z.vx[0], Z.vz[0]);
+  });
+  const run = DUTY.H03.run?.above ?? 0;
+  expect(paces[0]).toBeGreaterThan(0.8);
+  expect(paces[0]).toBeLessThan(run);
+  expect(paces[1]).toBeGreaterThan(run);
 });
 
 test('each legion fighter starts the chosen move and finishes it inside the round', () => {

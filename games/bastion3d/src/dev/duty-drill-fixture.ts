@@ -37,6 +37,8 @@ const MOVES: Readonly<Record<Helper, readonly Round[]>> = {
   H04: ['待机', '移动', '回防', '攻击', '死亡'],
 };
 const TOUGH = 1e6;
+/** Share of its pace a creeping scout keeps: about its sneak's own 1.5 m/s. */
+const CREEP = 0.33;
 /** Corners of a walk that also shows the turns, from SPOT. */
 const SQUARE = [
   [6, 0],
@@ -84,7 +86,7 @@ class DutyDrill implements Drill {
   private hire(): Retainer {
     const { industry } = horde() ?? {};
     if (!industry || !this.post) throw Error('Enter the drill first');
-    const row = zSpawn(HELPERS[this.job].type, SPOT.x, SPOT.z);
+    const row = zSpawn(HELPERS[this.job].type, SPOT.x, SPOT.z, true);
     Z.hp[row] = Z.mhp[row] = TOUGH;
     Z.yaw[row] = Z.pyaw[row] = Math.PI / 2;
     Z.duty[row] = 1;
@@ -97,7 +99,7 @@ class DutyDrill implements Drill {
   private set(at: Retainer): void {
     const { round } = this;
     at.loaded = round === '负重移动';
-    if (round === '潜行') zStatusAdd(0, 'slow', TOUGH);
+    if (round === '潜行') zStatusAdd(0, 'slow', TOUGH, CREEP);
     if (round === '潜行' || round === '疾跑' || round.endsWith('移动'))
       at.path = SQUARE.map(([x, z]) => [SPOT.x + x, SPOT.z + z]);
     if (round === '攻击') {
