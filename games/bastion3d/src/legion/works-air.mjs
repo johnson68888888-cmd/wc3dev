@@ -1,4 +1,5 @@
 // Shared, bounded particle and point light pools for visible horde sites.
+import { markLate } from '@wc3dev/render';
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { borrowFirelight } from '../fire/flames.ts';
@@ -27,7 +28,10 @@ function init() {
     halo: ink('halo', 62, 6),
     wisp: ink('wisp', 48, 5),
   };
-  for (const p of Object.values(pools)) scene.add(p.mesh);
+  for (const p of Object.values(pools)) {
+    markLate(p.mesh);
+    scene.add(p.mesh);
+  }
 }
 let anchor;
 let lodLevel;

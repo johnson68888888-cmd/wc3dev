@@ -8,6 +8,7 @@ import { DUTY } from '../data/duty.ts';
 import { LAB_PAGES } from '../data/lab-pages.ts';
 import { HOST, HOST_WEAPONS } from '../data/legion.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
+import { RISE } from '../data/rise.ts';
 import { SESSION } from '../hud/state.ts';
 import { hostAsset } from '../legion/assets.ts';
 import { relicIds } from '../legion/birth.ts';
@@ -46,7 +47,7 @@ async function arena(): Promise<void> {
 /** Waits for the models: a match fetches each one only when it first shows. */
 async function legionModels(): Promise<void> {
   const files = HOST.flatMap((u) => [u.id, u.site, HOST_WEAPONS[u.id] ?? u.id]);
-  files.push(...relicIds);
+  files.push(...relicIds, ...Object.keys(RISE).map((id) => `${id}R`));
   for (const [id, { gear }] of Object.entries(DUTY)) files.push(id, ...gear.map((g) => g.id));
   while (files.some((id) => !hostAsset(id))) await new Promise((done) => setTimeout(done, 50));
 }

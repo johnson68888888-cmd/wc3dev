@@ -1,143 +1,183 @@
-// One reversible change of the temple into its inner chamber. All times come from the visible work order.
+// The stage before a boss's temple. The body asleep on it plays the whole birth itself, on its own bones; the unit's
+// body takes over from the pose it ends in. Every pose follows from the work order's clock.
 import * as T from 'three/webgpu';
-import { clearAccent } from './front-posture.mjs';
-import { bell, ease } from './geometry.mjs';
-import { risePose } from './rise.mjs';
+import { DRAW, LEAVE, RISE, WAKE } from '../data/rise.ts';
+import { groundY } from '../world/heights.ts';
+import { stageBeat } from './beats.ts';
+import { stageRite } from './frame.mjs';
+import { ease } from './geometry.mjs';
 import { air } from './ritual-air.mjs';
+import { rite } from './ritual-chains.mjs';
+import { Mace } from './ritual-mace.mjs';
 import { prepare } from './ritual-parts.mjs';
+import { cage, cocoon } from './ritual-props.mjs';
+import { crust, labour } from './ritual-stone.mjs';
 import paths from './sockets.json';
+import { setWeave } from './weave.mjs';
 import { emit } from './works-air.mjs';
 
-const both = [-1, 1];
-const size = { F02: 5.36, F04: 4.46, F06: 5.27, F08: 5.98 };
-const base = { F02: 0.458, F04: 0.49, F06: 0.49, F08: 0.369 };
-
-function occupant(frame, body, id) {
+/** Seconds: the piece rises, the body knits together on it, the ruin starts to crumble, and is gone. */
+const RAISE = 2.6;
+const KNIT = { F06: [0.5, 4.6], rest: [1.8, 4.4] };
+const CRUMBLE = 5;
+function performer(body, clips, id) {
   const root = body.scene;
   const mixer = new T.AnimationMixer(root);
-  const idle = mixer.clipAction(T.AnimationClip.findByName(body.animations, 'Idle'));
-  idle.play();
-  frame.add(root);
-  const rig = { root, id };
-  const king = id === 'F02';
-  const [head, x, y, z] = paths.F02.body.Visor;
-  const mask = king ? root.getObjectByName(head) : null;
-  const eyes = new T.Vector3();
+  const acts = Object.fromEntries(
+    clips.map((clip) => {
+      const act = mixer.clipAction(clip);
+      act.play();
+      act.paused = true;
+      return [clip.name, act];
+    }),
+  );
+  const at = (name, t, weight) => {
+    const act = acts[name];
+    act.enabled = weight > 0;
+    act.time = Math.max(0, Math.min(t, act.getClip().duration));
+    act.setEffectiveWeight(weight);
+  };
+  return (c) => {
+    const { hold } = RISE[id];
+    const woken = ease(c.wake / 0.4);
+    const idle = c.wake > WAKE ? ease((c.wake - WAKE) / 0.2) : 0;
+    const out = c.exit >= 0 ? ease(c.exit / 0.16) : 0;
+    at(
+      'Sleep',
+      id === 'F06' ? (c.share > 0.2 ? labour(c.t) : 0) : c.t % acts.Sleep.getClip().duration,
+      (1 - woken) * (1 - out),
+    );
+    at('Wake', c.wake, woken * (1 - idle) * (1 - out));
+    at('Hold', Math.max(0, c.wake - WAKE) % hold, idle * (1 - out));
+    at('Exit', c.exit, out);
+    mixer.update(0);
+  };
+}
+
+function clockOf(id, now) {
+  const { hold } = RISE[id];
+  const wake = Math.max(0, now.wake);
   return {
-    eyes,
-    show(p, t, age, beat) {
-      root.visible = age < 0 && p > 0.18;
-      if (!root.visible) return;
-      clearAccent(rig);
-      mixer.setTime(t % idle.getClip().duration);
-      root.scale.setScalar((king ? 3.85 : 3.38) / root.userData.rigHeight);
-      root.position.set(king ? 0.12 : -0.25, (king ? 0.14 : 0.26) - 4 * (1 - ease((p - 0.18) / 0.32)), 0);
-      risePose(rig, 0, king ? ease((p - 0.54) / 0.45) : beat);
-      if (mask) frame.worldToLocal(mask.localToWorld(eyes.set(x, y, z)));
-    },
-    dispose() {
-      mixer.stopAllAction();
-      root.traverse((o) => {
-        if (o.isSkinnedMesh) o.skeleton.dispose();
-      });
-    },
+    t: now.t,
+    wake,
+    exit: now.exit,
+    hold: wake > WAKE ? (wake - WAKE) % hold : -1,
+    age: now.age,
+    share: Math.min(1, now.share),
+    beat: 0,
+    ropes: [],
   };
 }
 
-function hatch(p) {
-  const tear = ease(p.age / 0.32);
-  const swell = (0.71 + 0.29 * ease(p.progress)) * (1 + p.beat * 0.039);
-  p.size *= swell;
-  for (const s of both) {
-    const shell = p.parts[`shell${s}`];
-    shell.rotation.x = s * (tear * 1.13 + p.beat * 0.019);
-    shell.position.z = s * (0.08 + tear * 0.14);
-    shell.rotation.z = -tear * 0.18;
+/** Beats passed since the last frame are heard and felt once. */
+function strike(id, frame, was, c) {
+  for (const [clip, at, sound, power, dust] of RISE[id].beats) {
+    const [a, b] = clip === 'Exit' ? [was.exit, c.exit] : clip === 'Wake' ? [was.wake, c.wake] : [was.hold, c.hold];
+    if (!(a < at && at <= b) || b - at > 0.25 || (clip !== 'Exit' && c.exit >= 0)) continue;
+    const p = frame.localToWorld(new T.Vector3(dust?.[0] ?? 1, 0, dust?.[1] ?? 0));
+    stageBeat(sound, p.x, p.z, power);
   }
 }
 
-const wake = [0.21, 0.71, 0.46];
-function stir(p, t) {
-  for (let j = 0; j < 3; j++) {
-    const s = j - 1;
-    const neck = p.parts[`neck${s}`];
-    const a = ease((p.progress - wake[j]) / 0.13);
-    p.awake[j] = a;
-    const lift = bell(p.age, 0, 0.13, 0.22, 0.53);
-    neck.rotation.z = -0.23 * (1 - a) + a * (0.11 + 0.046 * Math.sin(t * 2.7 + j)) + 0.3 * lift;
-    neck.rotation.x = s * (0.056 * a + 0.19 * lift);
-    neck.updateMatrix();
-    p.jaws[j].set(s ? 0.345 : 0.338, s ? 0.113 : 0.326, s * 0.235).applyMatrix4(neck.matrix);
-    p.jaws[j].y += base.F06;
-    p.jaws[j].multiplyScalar(p.size);
-  }
-}
+const moves = { F04: cocoon, F06: (_, body) => crust(body), F08: cage };
 
-function breakIron(p, t) {
-  const r = p.age;
-  p.parts.roof.rotation.z = ease((r - 0.08) / 0.36) * 1.36;
-  const lock = p.parts.lock;
-  const fly = ease((r - 0.045) / 0.47);
-  lock.position.set(0.36 + 0.43 * fly, -0.04 + 0.19 * fly - 0.53 * fly * fly, 0.37 * fly);
-  lock.rotation.z = -5 * fly;
-  p.shell.rotation.z = 0.021 * p.beat * Math.sin(t * 42) * (1 - fly);
-  for (const s of both) {
-    const chain = p.parts[`chain${s}`];
-    const door = p.parts[`gate${s}`];
-    const u = ease((r - 0.044 * (s + 1)) / 0.44);
-    chain.position.set(0.34 + 0.29 * u, -0.04 - 0.37 * u * u, 0.38 * s * u);
-    chain.rotation.x = s * u * 1.92;
-    const open = ease((r - 0.117 - 0.014 * s) / 0.2);
-    door.rotation.y = -s * (1.8 * open + 0.27 * bell(r, 0.22, 0.34, 0.36, 0.61));
-    door.position.z = s * (0.286 + 0.15 * open);
-  }
-}
+const GRABBED = { t: 0, wake: WAKE, exit: DRAW.grab, share: 1 };
 
-function mount(temple, id, source, body) {
-  const frame = new T.Group();
-  const shell = source.clone();
-  const floor = temple.position.y;
-  frame.rotation.y = temple.rotation.y;
-  temple.parent.add(frame);
-  frame.add(shell);
-  const actor = body && occupant(frame, body, id);
-  const parts = Object.fromEntries(shell.children.map((m) => [m.name, m]));
-  const p = {
-    shell,
-    id,
-    parts,
-    eyes: actor?.eyes,
-    awake: [0, 0, 0],
-    jaws: [new T.Vector3(), new T.Vector3(), new T.Vector3()],
-  };
-  function step(t, progress, age) {
-    const open = ease(progress / 0.15);
-    const restore = ease((age - 1.49) / 1.16);
-    const visible = open * (1 - restore);
-    const sink = ease((age - (id === 'F06' ? 0.12 : 0.67)) / (id === 'F06' ? 0.47 : 0.96));
-    temple.position.y = floor - (floor * 2 + 0.42) * visible;
-    temple.visible = visible < 1;
-    frame.position.y = -(1 - open) * 5.9;
-    shell.visible = sink < 1;
-    p.age = age;
-    p.progress = progress;
-    p.size = size[id];
-    p.beat =
-      (0.24 + 0.76 * progress) * (0.5 + 0.5 * Math.sin(t * (id === 'F08' ? 3.86 : 3.31))) ** (id === 'F08' ? 12 : 3);
-    if (id === 'F04') hatch(p);
-    if (id === 'F06') stir(p, t);
-    if (id === 'F08') breakIron(p, t);
-    shell.scale.setScalar(p.size);
-    shell.position.set(0, p.size * base[id] - sink * 5.8, 0);
-    actor?.show(progress, t, age, p.beat);
-    emit(frame, p, air, t, open * (1 - sink));
+class Stage {
+  constructor({ temple, id, height, relic, body, clips, place, facing }) {
+    const spec = RISE[id];
+    this.id = id;
+    this.spec = spec;
+    this.seconds = spec.exit;
+    this.end = spec.exit + CRUMBLE + LEAVE;
+    this.root = body.scene;
+    this.root.scale.setScalar(height / this.root.userData.rigHeight);
+    this.mesh = this.root.getObjectByProperty('isSkinnedMesh', true);
+    this.hip = this.mesh.skeleton.bones.find((b) => !b.parent.isBone);
+    this.play = performer(body, clips, id);
+    this.shell = relic?.clone();
+    this.frame = new T.Group();
+    this.frame.add(this.root);
+    temple.parent.add(this.frame);
+    this.frame.rotation.y = -facing;
+    this.x = place.x - spec.field * Math.cos(facing);
+    this.z = place.z - spec.field * Math.sin(facing);
+    this.floor = groundY(this.x, this.z);
+    const origin = temple.parent.getWorldPosition(new T.Vector3());
+    this.frame.position.set(this.x, this.floor, this.z).sub(origin);
+    if (this.shell) {
+      this.frame.add(this.shell);
+      this.shell.scale.setScalar(spec.size);
+    }
+    this.move = moves[id]?.(this.shell, this.root);
+    if (body.held) this.mace = new Mace(body.held, this.root, this.frame, () => this.play(GRABBED));
+    this.visor = id === 'F02' ? this.root.getObjectByName(paths.F02.body.Visor[0]) : null;
+    this.state = { id, size: spec.size, root: this.root, frame: this.frame, facing, eyes: new T.Vector3() };
   }
-  function dispose() {
-    temple.visible = true;
-    temple.position.y = floor;
-    actor?.dispose();
-    frame.removeFromParent();
+
+  step(now) {
+    const { id, was, frame, state } = this;
+    const c = clockOf(id, now);
+    this.stand(c, now.gone);
+    if (!this.taken) this.mace?.step(c.exit, state.raise, state.fade);
+    if (this.root.visible) this.act(c);
+    this.move?.(c, was ? Math.max(0, Math.min(0.1, c.t - was.t)) : 0);
+    if (was && now.gone <= 0) strike(id, frame, was, c);
+    this.was = state.clock = c;
+    state.awake = this.root.visible;
+    emit(frame, state, air, c.t, 1 - state.fade);
+    if (!this.taken || id !== 'F04') stageRite(() => rite(state), this.x, this.z, id === 'F06');
   }
-  return { step, dispose };
+
+  /** The piece comes up through the ground, the body knits together on it; in the end both crumble. */
+  stand(c, gone) {
+    const { spec, shell, root, state } = this;
+    const raise = ease(c.age / RAISE);
+    const cancelled = ease(gone / LEAVE);
+    state.raise = raise;
+    state.fade = Math.max(ease((c.exit - spec.exit - CRUMBLE) / LEAVE), cancelled);
+    const [from, to] = KNIT[this.id] ?? KNIT.rest;
+    root.visible = !this.taken && c.age > from;
+    setWeave(root, ease((c.age - from) / (to - from)) * (1 - cancelled));
+    if (!shell) return;
+    const sway = raise < 1 ? 0.02 * Math.sin(c.t * 47) * (1 - raise) : 0;
+    shell.position.set(sway, spec.size * (spec.base - 1.02 * (1 - raise)), 0);
+    setWeave(shell, 1 - state.fade);
+  }
+
+  act(c) {
+    const { root, frame, state, visor } = this;
+    root.position.y = 0;
+    this.play(c);
+    frame.updateWorldMatrix(true, true);
+    root.position.y = (this.where().y - this.floor) * ease(c.exit / 1.5);
+    frame.updateWorldMatrix(true, true);
+    if (!visor) return;
+    const [, x, y, z] = paths.F02.body.Visor;
+    frame.worldToLocal(visor.localToWorld(state.eyes.set(x, y, z)));
+  }
+
+  /** What the unit's own body starts from. The performer leaves the stage. */
+  hand() {
+    this.root.updateWorldMatrix(true, true);
+    this.taken = true;
+    this.state.taken = Math.max(0, this.was?.exit ?? 0);
+    this.root.visible = false;
+    const turns = this.mesh.skeleton.bones.map((b) => b.quaternion.clone());
+    const at = this.hip.getWorldPosition(new T.Vector3());
+    return { turns, at, held: this.mace?.leave() };
+  }
+
+  /** On the ground under its first bone. */
+  where() {
+    const p = this.hip.getWorldPosition(new T.Vector3());
+    return p.setY(groundY(p.x, p.z));
+  }
+
+  dispose() {
+    this.frame.removeFromParent();
+    this.mesh.skeleton.dispose();
+  }
 }
+const mount = (set) => new Stage(set);
 export default { prepare, mount };

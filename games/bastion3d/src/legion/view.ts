@@ -11,11 +11,10 @@ import { groundY } from '../world/heights.ts';
 import { zHiddenByFog } from '../world/vision.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { hostAsset } from './assets.ts';
-import { emergence } from './birth.ts';
+import { handOver, performing, stoodAt } from './birth.ts';
 import { hostBody } from './body.ts';
 import type { default as FX, HostPose } from './effects.d.mts';
 import effects from './effects.mjs';
-import { enterField } from './entry.ts';
 
 type HostRig = ReturnType<typeof FX.createHostRig>;
 interface Slot {
@@ -49,6 +48,13 @@ export function showHost(i: number, a: number): boolean {
   const x = lerp(Z.px[i], Z.x[i], a);
   const z = lerp(Z.pz[i], Z.z[i], a);
   hostAsset(unit.id);
+  const state = G.cohorts[Z.id[i]];
+  const show = unit.boss && performing(state, i);
+  if (show) {
+    // the body on the temple's stage stands for the unit until it has come out
+    hpPush(show.x, show.y + unit.height + 0.25, show.z, unit.height * 0.49, Z.hp[i] / Z.mhp[i]);
+    return true;
+  }
   if (HOST_WEAPONS[unit.id]) hostAsset(HOST_WEAPONS[unit.id]);
   if (!inView(x, z, unit.boss ? 20 : 10) || zHiddenByFog(i)) return true;
   let slot = pool.find((s) => s.owner === Z.id[i] && s.rig.id === unit.id && s.row < 0);
@@ -62,9 +68,9 @@ export function showHost(i: number, a: number): boolean {
   pose.drop = groundY(x, z);
   pose.turn = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
   pose.height = unit.height;
-  pose.birth = undefined;
-  const exit = unit.boss && Z.state[i] !== ZSTATE.dying && emergence(G.cohorts[Z.id[i]]);
-  if (exit) enterField(pose, exit, G.time);
+  const taken = unit.boss ? handOver(state) : undefined;
+  pose.from = taken?.from;
+  pose.carry = taken?.carry;
   rig.root.visible = true;
   visible.push(rig);
   if (Z.state[i] !== ZSTATE.dying) {
@@ -110,9 +116,8 @@ function draw(slot: Slot, a: number, lag: number): void {
     pose.drop -= unit.height * Math.max(0, age / rig.dur[4] - 0.76);
     rig.sample(4, Math.min(age, rig.dur[4]));
   } else if (state && state.move >= 0) cast(i, slot, unit.moves[state.move], age, unit);
-  else if (pose.birth !== undefined) rig.sample(0, G.time % rig.dur[0]);
   else if (Z.mode[i] === ANIM.move) rig.sample(1, ((lerp(Z.pph[i], Z.ph[i], a) / TAU) % 1) * rig.dur[1]);
-  else rig.sample(0, (G.time + Z.vr[i]) % rig.dur[0]);
+  else rig.sample(0, (G.time - (stoodAt(state) ?? -Z.vr[i])) % rig.dur[0]);
 }
 export function finishHostView(a: number, lag: number): void {
   const p = visible[0]?.root.position;

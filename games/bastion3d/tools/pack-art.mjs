@@ -105,7 +105,7 @@ async function pack(row, out) {
 const [out, ...names] = process.argv.slice(2);
 if (!out) throw Error('Provide the output directory, then optional asset names');
 const { assets } = JSON.parse(fs.readFileSync('art/manifest.json'));
-const selected = assets.filter((a) => !a.attachment && (!names.length || names.includes(a.name)));
+const selected = assets.filter((a) => a.game && !a.attachment && (!names.length || names.includes(a.name)));
 if (names.some((n) => !selected.some((a) => a.name === n)))
   throw Error(`Unknown asset or embedded prop: ${names.join(', ')}`);
 for (const row of selected) await pack(row, out);

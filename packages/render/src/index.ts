@@ -2,7 +2,7 @@
 export { bumpNormal, normalVariance } from './bump.ts';
 export { type CellLevel, type CellOpts, type CellPart, type Eye, InstanceCells, SHADOW_LAYER } from './cells.ts';
 export { hideInstance, showInstance } from './cells-hide.ts';
-export { compileAhead } from './compile-ahead.ts';
+export { compileAhead, compileLate, markLate } from './compile-ahead.ts';
 export { crackGlow, Impacts, impactCracks } from './cracks.ts';
 export { type CutSide, cutModel } from './cut-model.ts';
 export { EMBERS, SPARKS } from './data/fire.ts';

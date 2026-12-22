@@ -13,6 +13,7 @@ import { CAMERA, REPLAY } from '../data/view.ts';
 import { fireViewReset } from '../fire/tree-fire-view.ts';
 import { bloodReset } from '../fx/blood-view.ts';
 import { presentEvents, presentReset } from '../fx/present.ts';
+import { presentStages } from '../fx/present-stage.ts';
 import { setSpeed } from '../hud/actions.ts';
 import { hotkey } from '../hud/hotkeys.ts';
 import { saveFaultText } from '../hud/save-fault.ts';
@@ -77,6 +78,7 @@ function groundViewReset(): void {
 function enter(): void {
   endReplay();
   presentReset();
+  presentStages();
   groundViewReset();
   nightSnap();
   loop.reset();

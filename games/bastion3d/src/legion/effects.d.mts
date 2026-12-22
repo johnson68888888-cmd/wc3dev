@@ -1,6 +1,7 @@
 // Animation mixer boundary for the authored effects.
 import type { AnimationClip, Material, Mesh, MeshStandardMaterial, Object3D } from 'three/webgpu';
 import type { Strike, Technique } from '../data/legion.ts';
+import type { Carried } from './ritual.d.mts';
 export interface HostPose {
   id: string;
   height: number;
@@ -9,7 +10,9 @@ export interface HostPose {
   turn: number;
   drop: number;
   shotDistance?: number;
-  birth?: number;
+  /** The pose it takes over from the stage, and how much of it is left (1 to 0). */
+  from?: Carried;
+  carry?: number;
 }
 interface HostRig {
   root: Object3D;

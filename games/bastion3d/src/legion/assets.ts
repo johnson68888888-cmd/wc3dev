@@ -1,4 +1,5 @@
 // Fetch each packed model once, when its wave or outpost first needs it.
+import { markLate } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { NO_DRAW } from '../app/env.ts';
 import { buildingDetail, buildingGeometry, decodeLevels } from '../buildings/building-lod.ts';
@@ -25,6 +26,7 @@ export function hostAsset(id: string): Model | undefined {
     loading.add(id);
     void legionFile(id)
       .then(async (data) => {
+        markLate(data.scene);
         if (relicIds.has(id)) {
           const mesh = data.scene.getObjectByProperty('isMesh', true) as T.Mesh;
           const low = await loadLod(levels[`../assets/legion/${id}.lod`], mesh.geometry.attributes.position.count);

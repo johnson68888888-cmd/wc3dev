@@ -14,6 +14,8 @@ export const INDUSTRY = {
   rounds: [1, 2, 6, 12, 12],
   cooldown: 150,
   retry: 0.5,
+  /** Metres a boss throws those who stand in its way out. */
+  shove: 2,
   rebirth: 0.5,
   maxTax: 2.5,
   reserve: 100,
@@ -73,7 +75,7 @@ export type Discipline = keyof typeof DISCIPLINES;
 export const BRANCHES = [
   { base: 'armour', support: 'B01', rite: 'crown', temple: 'F01', escort: 'E01', opening: 'S01', prop: 'A01' },
   { base: 'blood', support: 'B05', rite: 'silk', temple: 'F03', escort: 'E03', opening: 'S03', prop: 'A02' },
-  { base: 'blood', support: 'B06', rite: 'dragon', temple: 'F05', escort: 'E05', opening: 'S01', prop: 'A03' },
+  { base: 'blood', support: 'B06', rite: 'dragon', temple: 'F05', escort: 'E05', opening: 'S01', prop: '' },
   { base: 'armour', support: 'B04', rite: 'chains', temple: 'F07', escort: 'B02', opening: 'S03', prop: 'A04' },
 ] as const;
 export const HELPERS = {

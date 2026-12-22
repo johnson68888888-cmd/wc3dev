@@ -24,7 +24,7 @@ const GAME = at('src/assets/legion/');
 const COARSE = { H01: 4500, H02: 4000, H03: 4200, H04: 6500 };
 const IDS = ['H01', 'H01T', 'H02', 'H02L', 'H03', 'H04', 'H04W', 'H04B'];
 // Pass "-" as the baked folder for the four static hatchery attachments.
-const RELICS = { A01: 8500, A02: 6000, A03: 12000, A04: 11000 };
+const RELICS = { A01: 8500, A02: 6000, A04: 11000 };
 const MAPS = ['color-0.jpeg', 'metalrough-1.jpeg', 'normal-2.png'];
 const TILE = 1024;
 

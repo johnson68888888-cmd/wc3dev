@@ -1,8 +1,8 @@
 // compileAhead: every object built once over short slices, pipelines asked for in parallel, nothing sent to the GPU,
 // the renderer's own functions back in place afterwards, no work on the WebGL backend.
-import type { WebGPURenderer } from 'three/webgpu';
+import { Object3D, type WebGPURenderer } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { compileAhead } from './compile-ahead.ts';
+import { compileAhead, compileLate, markLate } from './compile-ahead.ts';
 
 function fake(objects: number, gpu = true) {
   const things = Array.from({ length: objects }, (_, i) => ({ i }));
@@ -65,4 +65,16 @@ describe('compileAhead', () => {
     await compileAhead(renderer, draw);
     expect(log.built).toEqual([]);
   });
+});
+
+it('compileLate builds marked objects in the background, also below a marked parent, and leaves others alone', () => {
+  const asked: unknown[] = [];
+  const r = { _pipelines: { getForRender: (_: unknown, jobs: unknown = null) => void asked.push(jobs) } };
+  compileLate(r as unknown as WebGPURenderer);
+  const root = new Object3D();
+  markLate(root);
+  const child = new Object3D();
+  root.add(child);
+  for (const object of [root, child, new Object3D()]) r._pipelines.getForRender({ object });
+  expect(asked).toEqual([[], [], null]);
 });

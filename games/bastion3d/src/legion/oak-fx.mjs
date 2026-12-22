@@ -1,5 +1,6 @@
 // Horde combat • oak-fx
 
+import { markLate } from '@wc3dev/render';
 import { float, normalView, positionViewDirection, vec3 } from 'three/tsl';
 import { propPools } from '../dev/woodland-props.ts';
 import { WebPatch } from '../dev/woodland-web.ts';
@@ -39,7 +40,8 @@ function setupBattle() {
     });
     fx = new WoodlandFx({ venom, gob, shard, bark, basalt, frost });
     sheets = new SheetPool(fx.time);
-    fx.group.add(...fx.lights, sheets.mesh);
+    fx.group.add(sheets.mesh);
+    markLate(fx.group);
     arena.add(fx.group);
     net = new WebPatch();
   }

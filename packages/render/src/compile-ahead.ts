@@ -1,5 +1,5 @@
 // Compiles the pipelines of a frame in parallel and in short slices, before the frame is drawn for real.
-import type { WebGPURenderer } from 'three/webgpu';
+import type { Object3D, WebGPURenderer } from 'three/webgpu';
 
 /** three 0.188 internals used here; `_renderObjectDirect` runs once per object and pass (main, shadow, post). */
 interface Inner {
@@ -78,4 +78,24 @@ export async function compileAhead(renderer: WebGPURenderer, draw: () => void, s
   const w: Work = { jobs: [], built: new WeakSet() };
   while (!buildSlice(r, draw, w, performance.now() + slices.ms())) await slices.pause();
   await Promise.all(w.jobs);
+}
+
+/** Marks `root` and everything below it by now for `compileLate`. New children of a marked object count as marked. */
+export function markLate(root: Object3D): void {
+  root.traverse((o) => {
+    o.userData.late = true;
+  });
+}
+
+/** From now on a marked object that needs a new pipeline is left out of the frame until the browser has built it in
+ *  the background. Unmarked ones keep holding up the frame. */
+export function compileLate(renderer: WebGPURenderer): void {
+  const pipelines = (renderer as unknown as Inner)._pipelines;
+  const direct = pipelines.getForRender;
+  pipelines.getForRender = (o, promises) => {
+    const { object } = o as { object: Object3D };
+    const late = object.userData.late || object.parent?.userData.late;
+    // three only asks whether there is a list
+    return direct.call(pipelines, o, promises ?? (late ? [] : null));
+  };
 }

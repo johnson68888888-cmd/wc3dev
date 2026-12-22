@@ -1,5 +1,6 @@
 // Bounded shared air, acid and rock batches. Allocate their GPU resources on the first volley.
 
+import { markLate } from '@wc3dev/render';
 import { smoothstep, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { airInk } from '../fx/air-ink.ts';
@@ -42,7 +43,10 @@ function init() {
       .add(vec3(0.41, 0.67, 0.075).mul(edge.pow(3)));
   });
   scene.add(acid.group);
-  for (const layer of Object.values(air)) scene.add(layer.mesh);
+  for (const layer of Object.values(air)) {
+    markLate(layer.mesh);
+    scene.add(layer.mesh);
+  }
   const stone = prop('pebble', 1);
   rubble = new T.InstancedMesh(stone.geo, stone.mat, 112);
   rubble.frustumCulled = false;

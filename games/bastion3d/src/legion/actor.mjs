@@ -11,11 +11,13 @@ import { cacheExecution } from './jail-detail.mjs';
 import { jailFinal } from './jail-ult.mjs';
 import { oakAura } from './oak-aura.mjs';
 import { fx } from './oak-fx.mjs';
-import { birthWings, risePose } from './rise.mjs';
 import { drawPrison, matriarchPull } from './silk-prison.mjs';
 import { arena } from './stage.mjs';
 
 // Pose a pooled skinned actor from the simulation clock. Props follow the animated grip.
+const spot = new T.Vector3();
+const size = new T.Vector3();
+const spin = new T.Quaternion();
 const clips = ['Idle', 'Walk', 'Attack', 'Cast', 'Death'];
 
 function baseClips(data, mixer) {
@@ -56,6 +58,7 @@ function createHostRig(a, data) {
     fx: null,
     weapon: null,
     sample(index, t, drill) {
+      if (obj.own) putBack(obj);
       clearAccent(obj);
       const prisonTime = drill?.cast.silk ? drill.time : null;
 
@@ -73,9 +76,8 @@ function createHostRig(a, data) {
       if (index === 3 && drill?.cast.wyrm) wyrmPosture(obj, drill.time - drill.cast.start);
       if (prisonTime !== null) matriarchPull(obj, prisonTime);
       battleAccent(obj, index, t / obj.dur[index]);
-      if (a.birth !== undefined) risePose(obj, a.birth, a.id === 'F02' ? Math.max(0, 1 - a.birth * 2) : 0);
+      if (a.from) carryOver(obj, a.from, a.carry);
       root.updateMatrixWorld(true);
-      if (a.birth !== undefined && a.id === 'F06' && fx?.group.visible) birthWings(a, root);
 
       drawCast(prisonTime, a, root, drill, obj, index, t);
     },
@@ -94,6 +96,39 @@ function resetPose(obj) {
     for (const [bone, rot] of obj.neckPose) bone.quaternion.copy(rot);
     obj.postured = false;
   }
+}
+
+/** The first moments after an entrance: `k` of the pose the performer on the stage ended in. */
+function carryOver(obj, from, k) {
+  const { bones } = obj.root.getObjectByProperty('isSkinnedMesh', true).skeleton;
+  const hip = bones.find((b) => !b.parent.isBone);
+  obj.own = { bones, hip, turns: bones.map((b) => b.quaternion.clone()), place: hip.position.clone() };
+  for (const [i, b] of bones.entries()) b.quaternion.slerp(from.turns[i], k);
+  obj.root.updateMatrixWorld(true);
+  hip.position.lerp(hip.parent.worldToLocal(from.at.clone()), k);
+  if (from.held) fetchWeapon(obj, from.held, k);
+}
+/** A weapon left standing flies to the hand. */
+function fetchWeapon(obj, held, k) {
+  const handle = obj.root.getObjectByName('Handle');
+  const place = handle.position.clone();
+  const turn = handle.quaternion.clone();
+  obj.own.weapon = { handle, place, turn };
+  handle.parent.updateWorldMatrix(true, false);
+  held.clone().premultiply(handle.parent.matrixWorld.clone().invert()).decompose(spot, spin, size);
+  handle.position.lerp(spot, k);
+  handle.quaternion.slerp(spin, k);
+}
+/** The mixer only writes what changed since it last did: give it back its own pose first. */
+function putBack(obj) {
+  const { bones, hip, turns, place, weapon } = obj.own;
+  if (weapon) {
+    weapon.handle.position.copy(weapon.place);
+    weapon.handle.quaternion.copy(weapon.turn);
+  }
+  for (const [i, b] of bones.entries()) b.quaternion.copy(turns[i]);
+  hip.position.copy(place);
+  obj.own = null;
 }
 
 function blendClip(k, obj, acts, index, t) {

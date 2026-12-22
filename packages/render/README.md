@@ -5,7 +5,7 @@ rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURende
 modelLoader(Promise<renderer>, turn, textures?): { start(urls), load(url): Promise<GLTF>, done(): Promise } // 1 a page,
   // geometry first, textures land until `done`; floatAttribute(attr, size?), worldGeometry(mesh, sizes): fast copies
 groundPicker(camera, y = 0, relief?: Relief)(cx, cy, out) // ground at a client point; Relief { at(x, z), span }
-warmUp(scene, () => post.render()); await gpuIdle(renderer) // before the loop, after the same draw in compileAhead
+warmUp(scene, () => post.render()); await gpuIdle(renderer) // after it in compileAhead; in play: compileLate, markLate
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // fitWindow(renderer, camera)
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same);
   // aimMatrix(array, offset, x, y, z, dx, dy, dz, s?): +z toward (dx, dy, dz) like Object3D.lookAt (arrows)

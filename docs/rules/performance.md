@@ -120,7 +120,8 @@ seconds at the menu. To keep it so:
   Vite version. Over a limit is a bug: fix it. Raise `LIMIT` (`scripts/loadtime.ts`) only for content that needs it,
   with before / after numbers in the commit. Keep the PC idle meanwhile: builds and tests slow it down.
 - A new model or effect a match can show is loaded and in the scene before `compileAhead` in `prepare.ts`. One added
-  later compiles in play (`late`) and stutters.
+  later compiles in play (`late`) and stutters. Models loaded on demand (the horde's) call `markLate`: they stay out of
+  the frame until `compileLate` has built them in the background. Their lamps go through `borrowFirelight`.
 - `shaders` over the limit: materials of one kind each build their own graph (`shareGraph`), or something compiles
   twice. A stand-in mesh needs its final attributes and a material its final nodes before the first compile.
 - `single` over the limit: pipelines skip the parallel path. Each holds the GPU process, the menu and every request

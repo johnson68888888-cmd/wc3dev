@@ -23,6 +23,15 @@ function hold(d, stem, most) {
   d.copy(stem.clone().setLength(d.length()).applyAxisAngle(axis, limit));
 }
 
+/** Turns a link that would end behind the wall, `x` ahead of its start, until it hangs just in front of it. */
+function lean(d, x, len) {
+  if ((d.x / d.length()) * len >= x) return;
+  const to = Math.max(-0.98, Math.min(0.98, x / len));
+  const { y, z } = d;
+  const rest = Math.sqrt(1 - to * to) / Math.max(1e-6, Math.hypot(y, z));
+  d.set(to, y * rest, z * rest);
+}
+
 const carrier = (pose, c) => pose.bones[pose.bones[pose.id(c.bones[0])].parent].name;
 const want = new Vector3();
 
@@ -66,6 +75,7 @@ function advance(pose, c, dt, t, { wind, gust }) {
         ? c.p[i - 1].clone().sub(c.p[i - 2])
         : want.copy(c.rest[1]).sub(c.rest[0]).applyQuaternion(pose.facing(c.by));
     hold(d, stem, c.most ?? 60);
+    if (c.wall !== undefined) lean(d, c.wall - c.p[i - 1].x, c.len[i - 1]);
     p.copy(c.p[i - 1]).addScaledVector(d, c.len[i - 1] / Math.max(1e-6, d.length()));
     v.copy(p).sub(old).divideScalar(dt).clampLength(0, 9);
   }
@@ -85,7 +95,8 @@ function settle(pose, c) {
 
 /**
  * `chains`: { bones: [names], tip: resting end point, stiff: pull towards the carried shape (1/s²), drag (1/s),
- * wind: speed at which the air passes (m/s, backwards), limbs: [[bone, bone, radius]], floor }.
+ * wind: speed at which the air passes (m/s, backwards), limbs: [[bone, bone, radius]], floor,
+ * wall: the least x a link may end at }.
  * `poseAt(t)` leaves the body posed; `write(t, pose)` is called at each frame of the last run.
  */
 export function drape(pose, chains, { seconds, loop, frames, poseAt, write, wind = 0, gust = 0 }) {

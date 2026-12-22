@@ -20,6 +20,7 @@ export function hostBody(
     const grip = scene.getObjectByName(mount?.grip ?? 'MaceGrip');
     if (!grip) throw Error(`Missing grip: ${id}`);
     const handle = new T.Group();
+    handle.name = 'Handle';
     handle.position.fromArray(mount?.offset ?? [0, 0.118, 0]);
     handle.scale.setScalar(mount?.scale ?? 0.54);
     grip.add(handle);

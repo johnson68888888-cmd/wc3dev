@@ -3,8 +3,11 @@
 import { sin, smoothstep, texture, time, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import roster from '../data/legion-tracks.json';
+import { RISE } from '../data/rise.ts';
 import { scene } from '../render/render.ts';
 import { legionFile } from './files.ts';
+import { petrify } from './petrify.mjs';
+import { weave } from './weave.mjs';
 
 const arena = scene;
 const active = [];
@@ -20,9 +23,11 @@ const noise = (i) => {
   return x - Math.floor(x);
 };
 
+const EDGE = { F02: [1, 0.4, 0.06], F04: [1, 0.05, 0.08], F06: [0.55, 0.15, 1], F08: [0.5, 1, 0.08] };
+
 function surface(id, base) {
   const hue = tintFor(id);
-  if (!hue) return base;
+  if (!hue && !(id in RISE)) return base;
   const m = new T.MeshStandardNodeMaterial();
   m.map = base.map;
   m.normalMap = base.normalMap;
@@ -33,7 +38,14 @@ function surface(id, base) {
   m.metalnessMap = base.metalnessMap;
   m.side = base.side;
   m.color.copy(base.color);
-  const { r, g, b } = texture(base.map);
+  if (hue) m.emissiveNode = glowOf(hue, base.map);
+  if (id === 'F06') m.emissiveNode = petrify(m, m.emissiveNode);
+  if (id in RISE) weave(m, 0, 1, EDGE[id], m.emissiveNode);
+  return m;
+}
+
+function glowOf(hue, map) {
+  const { r, g, b } = texture(map);
   const heat = sin(time.mul(2.8)).mul(0.1).add(1);
   const glow =
     hue === 'gold'
@@ -54,9 +66,7 @@ function surface(id, base) {
             : vec3(0.65, 1, 0.07)
                 .mul(smoothstep(0.075, 0.35, g.sub(b)))
                 .mul(smoothstep(0.16, 0.49, g));
-  m.emissiveNode = glow.mul(heat).mul(hue === 'gold' ? 1.65 : 1.04);
-
-  return m;
+  return glow.mul(heat).mul(hue === 'gold' ? 1.65 : 1.04);
 }
 
 function tintFor(id) {

@@ -1,6 +1,6 @@
 // Readies the 3D world behind the launcher: models, the lobby's map and every shader, in slices that leave the menu
 // smooth. A match starts at once when it is done; `rush` finishes the rest at full speed when the player is waiting.
-import { gpuIdle } from '@wc3dev/render';
+import { compileLate, gpuIdle } from '@wc3dev/render';
 import { loadBossGlb } from '../boss/boss-view.ts';
 import { loadWyrm } from '../boss/wyrm-glb.ts';
 import { buildingMeshes } from '../buildings/building-view.ts';
@@ -20,7 +20,7 @@ import { cliffReady } from '../world/cliff-rock.ts';
 import { worldBuilding, worldView } from '../world/world.ts';
 import { loadZombieModels } from '../zombies/zombie-view.ts';
 import { menuTurn } from './engine-bridge.ts';
-import { ALLOW_WEBGL, NO_DRAW } from './env.ts';
+import { ALLOW_WEBGL, NO_DRAW, TEST } from './env.ts';
 import { compileShaders, drawOnly, drawScene, rushShaders, shaderStage } from './shader-stage.ts';
 import { earlyShaders } from './shaders-early.ts';
 
@@ -54,6 +54,8 @@ async function run(): Promise<void> {
   await Promise.all([buildings, earlyShaders, modelFiles.done(), baked, cliffReady, stage.drawn]);
   drawAll();
   await gpuIdle(renderer);
+  // models that arrive during a match compile without freezing it (tests wait for complete frames instead)
+  if (!TEST) compileLate(renderer);
 }
 
 let addingActors = false;

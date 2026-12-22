@@ -5,6 +5,7 @@ import type { Cost } from '../data/def-shape.ts';
 import { BRANCHES, DISCIPLINES, type Discipline, HELPERS, type Helper, INDUSTRY as I } from '../data/horde-industry.ts';
 import { FACTORIES, factoryKey } from '../data/horde-sites.ts';
 import { hostType } from '../data/legion.ts';
+import { riseOf } from '../data/rise.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { enlist } from '../legion/wave.ts';
 import { E, EV } from '../sim/events.ts';
@@ -14,7 +15,8 @@ import { why } from '../sim/reason.ts';
 import { canPay, pay } from '../sim/wallet.ts';
 import { fDist } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock } from '../world/grid.ts';
-import { Z, ZSTATE, zGather, zId, zRowOf, zSpawn } from '../zombies/zombies.ts';
+import { shoveZombie } from '../zombies/zombie-damage.ts';
+import { Z, ZSTATE, zGather, zHits, zId, zRowOf, zSpawn, zWake } from '../zombies/zombies.ts';
 import type { Horde } from './faction-state.ts';
 import type { Product, WorkOrder } from './horde-industry-state.ts';
 import { HORDE_F as H, horde } from './horde-state.ts';
@@ -77,9 +79,43 @@ export function doorCell(b: Building): number {
   const d = (side ? b.def.w : (b.def.depth ?? b.def.w)) / 2 + 0.5;
   return cellIdx(b.x + dx * d, b.z + dz * d);
 }
+const clear = (c: number) => c >= 0 && gBlock[c] === CELL.free && Number.isFinite(fDist[c]);
+/** Where a boss comes to rest: straight out of the doorway, past the room its entrance needs, or as far as the way is
+ *  clear. Everyone else stops on the doorstep. */
+export function standCell(b: Building): number {
+  const door = doorCell(b);
+  const rise = riseOf(hostType(b.host ?? 0)?.id ?? '');
+  if (!rise || !clear(door)) return door;
+  const x = cellX(door);
+  const z = cellZ(door);
+  const across = Math.abs(x - b.x) > Math.abs(z - b.z);
+  const dx = across ? Math.sign(x - b.x) : 0;
+  const dz = across ? 0 : Math.sign(z - b.z);
+  let stand = door;
+  for (let k = 1; k <= rise.apron; k++) {
+    const c = cellIdx(x + dx * k, z + dz * k);
+    if (!clear(c)) return stand;
+    stand = c;
+  }
+  return stand;
+}
+/** Whether bodies on cell c keep a unit from coming out. A boss throws them aside and comes out all the same. */
+function crowded(c: number, boss: boolean): boolean {
+  const x = cellX(c);
+  const z = cellZ(c);
+  const n = zGather(x, z, boss ? I.shove : 0.55);
+  if (!boss) return n > 0;
+  for (const i of zHits().slice(0, n)) {
+    zWake(i, false);
+    const d = Math.hypot(Z.x[i] - x, Z.z[i] - z);
+    if (d > 0.01) shoveZombie(i, ((Z.x[i] - x) / d) * I.shove, ((Z.z[i] - z) / d) * I.shove, I.shove);
+    else shoveZombie(i, I.shove, 0, I.shove);
+  }
+  return false;
+}
 function born(b: Building, k: Product, h: Horde): boolean {
-  const c = doorCell(b);
-  if (c < 0 || gBlock[c] !== CELL.free || !Number.isFinite(fDist[c]) || zGather(cellX(c), cellZ(c), 0.55)) return false;
+  const c = standCell(b);
+  if (!clear(c) || crowded(c, branchOf(k) >= 0)) return false;
   const type = helper(k) ? HELPERS[k].type : (hostType(b.host ?? 0)?.height ?? 0) >= 3 ? ZTYPE.fat : ZTYPE.walker;
   const i = zSpawn(type, cellX(c), cellZ(c), true, Math.max(1, G.wave));
   if (i < 0) return false;
@@ -92,7 +128,11 @@ function born(b: Building, k: Product, h: Horde): boolean {
   if (!b.host) throw Error('No legion rig');
   enlist(i, b.host);
   const j = branchOf(k);
-  if (j >= 0) r.live[j] = zId(i);
+  if (j >= 0) {
+    r.live[j] = zId(i);
+    // it comes out facing away from its temple
+    Z.yaw[i] = Z.pyaw[i] = Math.atan2(Math.round((Z.x[i] - b.x) / b.def.w), Math.round((Z.z[i] - b.z) / b.def.w));
+  }
   const side = h.picks[0] ?? h.last;
   const sq = h.sq.push({ side: Math.max(side, 0), nest: b.id, rally: c, hold: !G.finalSpawned, t: G.time });
   Z.sq[i] = sq;
