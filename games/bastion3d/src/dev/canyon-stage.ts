@@ -4,9 +4,9 @@ import { CalderaShow } from '../caldera/caldera-show.ts';
 import { pulseCanyon } from '../caldera/canyon-surface.ts';
 import { CALDERA, isSpell, type Spell } from '../data/caldera.ts';
 import { LAP } from '../data/canyon-drill.ts';
-import { CANYON_MODELS, CANYON_VIEW, STRIKE_PHASE } from '../data/canyon-lab.ts';
-import type { Exhibit } from '../data/model-lab.ts';
-import { THORNWOOD_MODELS, THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
+import { CANYON_VIEW, STRIKE_PHASE } from '../data/canyon-lab.ts';
+import { type Exhibit, PAGE_EXHIBITS } from '../data/model-lab.ts';
+import { THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
 import { labCast } from '../data/thornwood-skills.ts';
 import { camera, scene } from '../render/render.ts';
 import { siteInk } from '../scenario/site-ink.ts';
@@ -295,5 +295,6 @@ export class CanyonStage {
 const look = new T.Vector3();
 
 export async function canyonStage(): Promise<CanyonStage> {
-  return new CanyonStage(await Promise.all([...CANYON_MODELS, ...THORNWOOD_MODELS].map(mount)));
+  const stands = PAGE_EXHIBITS.flatMap((a) => ('model' in a ? [mount(a)] : []));
+  return new CanyonStage(await Promise.all(stands));
 }

@@ -1,0 +1,29 @@
+// What the cast pages of the lab need to know about an actor.
+import { G } from '../sim/game-state.ts';
+import { uClear } from '../units/units.ts';
+import { zClear } from '../zombies/zombies.ts';
+
+/** Where the actor stands: open, level ground on the lab's map. */
+export const SPOT = { x: -15, z: 44 };
+
+export interface Drill {
+  name: string;
+  /** `seconds`: game time until the round starts again. */
+  moves: readonly { name: string; seconds: number }[];
+  /** Orbit distance, height aimed at, yaw, pitch, and how far right of the actor the camera looks (m). */
+  view: readonly [r: number, rise: number, yaw: number, pitch: number, ahead: number];
+  /** Puts the actor into a fresh, empty match. */
+  enter(): void;
+  /** Sets up a new round and starts move `k`. */
+  play(k: number): void;
+  step?(): void;
+}
+
+/** A new match with nobody on the map and no wave on its way. */
+export function emptyField(): void {
+  G.nextWave = 1e9;
+  G.camps = [];
+  G.runes.length = 0;
+  zClear();
+  uClear();
+}

@@ -57,7 +57,9 @@ export class CalderaGuests {
   readonly group = new T.Group();
   private readonly units: ReturnType<typeof visitor>[];
   constructor(stands: Rig[]) {
-    this.units = RING_TEST.map((s) => visitor(s, stands));
+    // only the canyon's page has the challengers
+    const here = RING_TEST.filter((s) => stands.some((r) => r.item.model === s.key));
+    this.units = here.map((s) => visitor(s, stands));
     for (const u of this.units) this.group.add(u.bar.sprite, u.loss.sprite);
     this.group.visible = false;
   }

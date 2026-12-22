@@ -29,6 +29,8 @@ function spawnBuilding(a: Extract<Exhibit, { building: string }>) {
   const existing = BLD.find((b) => b.def.key === a.building && Math.abs(b.x - x) <= 0.5 && Math.abs(b.z - z) <= 0.5);
   if (a.building === 'tower') G.doctrines.merlon = true;
   const b = existing ?? placeBuilding(a.building, x, z, a.progress === undefined);
+  // show the building itself, not the legion outpost it turns into in a match
+  b.host = undefined;
   if (a.progress !== undefined) b.prog = a.progress;
   if (a.level) setLevel(b, a.level);
   if (a.building === 'saw') b.woodRate = 8;

@@ -8,7 +8,7 @@ const ROOT = path.resolve(import.meta.dirname, '../../../..');
 const DEV = [
   /\/dev\//,
   /\.(test|bench|spec)\.tsx?$/,
-  /data\/(model-lab|canyon-lab|thornwood-lab|debug)\.ts$/,
+  /data\/(model-lab|lab-pages|canyon-lab|thornwood-lab|debug)\.ts$/,
   /\/i18n\//,
   /core\/src\/i18n\.ts$/,
 ];

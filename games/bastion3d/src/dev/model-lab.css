@@ -49,6 +49,10 @@ body:has(#model-lab) #hud {
   color: #baa98d;
   font-size: 0.85em;
 }
+#model-lab a {
+  padding: 0.46em 0.66em;
+  color: #d9b777;
+}
 #model-lab button {
   background: linear-gradient(#302920, #191611);
   border: 1px solid #514431;
@@ -70,8 +74,7 @@ body:has(#model-lab) #hud {
   cursor: ew-resize;
   margin-inline: 10px;
 }
-#model-lab .lab-canyon,
-#model-lab footer button:last-child {
+#model-lab .lab-canyon {
   background: #774320;
   border-color: #dc9c4a;
   color: #fff0c3;

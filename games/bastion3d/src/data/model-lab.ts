@@ -1,6 +1,7 @@
 // One row per exhibit. x,z are world metres. Frame = distance, aim height, yaw offset and elevation in radians.
 import type { BuildingKey } from './buildings.ts';
 import { CANYON_MODELS, CANYON_VIEW, type CanyonModel } from './canyon-lab.ts';
+import { LAB_PAGE } from './lab-pages.ts';
 import { MAP_SITE, RIM, type SiteKind } from './map-layer.ts';
 import { THORNWOOD_MODELS, THORNWOOD_VIEW } from './thornwood-lab.ts';
 import type { UnitKey } from './units.ts';
@@ -105,3 +106,10 @@ export const EXHIBITS: readonly Exhibit[] = [
   THORNWOOD_VIEW,
   ...THORNWOOD_MODELS,
 ];
+/** The exhibits this page carries. The match's own stands come first, so they keep their number in EXHIBITS. */
+export const PAGE_EXHIBITS: readonly Exhibit[] =
+  LAB_PAGE === 'canyon'
+    ? [CANYON_VIEW, ...CANYON_MODELS]
+    : LAB_PAGE === 'thornwood'
+      ? [THORNWOOD_VIEW, ...THORNWOOD_MODELS]
+      : EXHIBITS.slice(0, EXHIBITS.indexOf(CANYON_VIEW));

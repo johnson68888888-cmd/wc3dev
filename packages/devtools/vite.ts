@@ -84,9 +84,9 @@ function noNodeModules(): Plugin {
   };
 }
 
-/** Vite config for the game in `dir` (pass import.meta.dirname); `beside`: assets the page fetches from dist/models. */
-export function gameConfig(dir: string, beside?: RegExp): UserConfig {
-  const name = path.basename(dir);
+/** Vite config for the game in `dir` (pass import.meta.dirname); `beside`: assets the page fetches from dist/models;
+ *  `name`: the page's file name. */
+export function gameConfig(dir: string, beside?: RegExp, name = path.basename(dir)): UserConfig {
   return {
     root: dir,
     plugins: [

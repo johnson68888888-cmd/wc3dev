@@ -4,6 +4,7 @@ import { Mesh } from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { startGame } from '../app/session.ts';
 import { compileShaders, drawOnly } from '../app/shader-stage.ts';
+import { LAB_PAGE } from '../data/lab-pages.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
 import { EXHIBITS, LAB_ROWS } from '../data/model-lab.ts';
 import { SESSION } from '../hud/state.ts';
@@ -14,6 +15,7 @@ import { command } from '../sim/commands.ts';
 import { standing } from '../trees/tree-fall.ts';
 import { groundY } from '../world/heights.ts';
 import { canyonStage } from './canyon-stage.ts';
+import { openDrill } from './drill-lab.ts';
 import { engage, placeExhibits } from './model-lab-fixture.ts';
 import { inCanyon, initialExhibit, labControls } from './model-lab-view.ts';
 
@@ -51,6 +53,7 @@ export async function openLab(): Promise<(dt: number) => void> {
   PREFS.gearGlow = true;
   PREFS.lootMin = 0;
   setGfx('ultra');
+  if (LAB_PAGE === 'heroes' || LAB_PAGE === 'legion') return openDrill(LAB_PAGE);
   const canyon = inCanyon(initialExhibit);
   await reset(undefined, canyon);
   for (const row of LAB_ROWS)
