@@ -57,7 +57,7 @@ test.describe('budget', () => {
 
 /** Exercise the real contact surface during the full siege, not just the idle armour. */
 async function liveAwakening(page: Page): Promise<void> {
-  await page.evaluate((quality) => {
+  const start = await page.evaluate((quality) => {
     const d = (window as unknown as { __dbg: SiegeDbg }).__dbg;
     d.G.hero.items[0] = { base: 'hammer', q: quality, lv: 8, aff: [] };
     const s = d.heroUnit();
@@ -67,8 +67,20 @@ async function liveAwakening(page: Page): Promise<void> {
       d.Z.stun[j] = d.Z.stunFull[j] = 30;
       d.Z.hp[j] = d.Z.mhp[j] = 50000;
     }
+    return d.G.time;
   }, Q.purple);
-  await page.waitForFunction("window.__dbg.scene.getObjectByName('Aftershock')?.visible", null, { timeout: 20000 });
+  // Hammer hits now use the shared hero stage. Observe a new wave while its impact is on screen.
+  await page.waitForFunction(
+    (since) => {
+      const d = (window as unknown as { __dbg: SiegeDbg }).__dbg;
+      return (
+        d.shields.parent.visible &&
+        d.G.hero.fronts.some((w) => w.kind === 'iron' && w.born > since && d.G.time - w.born < 0.25)
+      );
+    },
+    start,
+    { timeout: 20000 },
+  );
 }
 
 /** New game: 60 buildings in rings around the keep, 30 soldiers and an iron guard, 300 zombies and the boss closing
@@ -142,8 +154,10 @@ interface SiegeDbg {
   zSpawn(type: number, x: number, z: number, active: boolean): number;
   BLD: unknown[];
   G: {
+    time: number;
     bossId: number;
     hero: {
+      fronts: { kind: string; born: number }[];
       items: unknown[];
       upgrades: Record<string, number[]>;
       st: { bulwark: number; unbowed: number };
