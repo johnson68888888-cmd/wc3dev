@@ -13,7 +13,7 @@ import type { Soldier } from './units.ts';
 /** Advances a dying soldier's body by dt. */
 export function dyingStep(s: Soldier, dt: number): void {
   s.mt += dt;
-  if (s.def.hero || s.def.summon || isGiant(s.def.key)) {
+  if (s.def.hero || s.def.summon || s.def.guest || isGiant(s.def.key)) {
     if (s.mt > (s.def.summon ? 1 : HERO.bodyT)) s.dying = false;
     return;
   }

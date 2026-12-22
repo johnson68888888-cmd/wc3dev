@@ -41,6 +41,8 @@ export const HUMAN: FactionId = only((d) => d.lead === 'player', "led by the pla
 export const SUPPORT_F = only((d) => d.lead === 'brain' && isAlly(HUMAN, FACTIONS.indexOf(d)), 'an allied settlement');
 /** The faction whose crowds walk the flow field (world/flow.ts) and fill the waves. */
 export const FLOW_F: FactionId = only((d) => d.flow, 'flow');
+/** Nobody's side: it fights whoever comes near and is nobody's enemy by itself. */
+export const NEUTRAL_F: FactionId = only((d) => d.key === 'neutral', 'neutral');
 /** The faction that holds the map's camps (zombies/camps.ts). */
 export const CAMP_F: FactionId = only((d) => d.camps, 'camps');
 

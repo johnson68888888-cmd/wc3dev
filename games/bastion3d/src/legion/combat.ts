@@ -22,7 +22,7 @@ export function hostStart(i: number, s: Soldier | null, b: Building | null): voi
   const dx = (s ? s.x : b ? faceX(i, b) : 0) - Z.x[i];
   const dz = (s ? s.z : b ? faceZ(i, b) : 0) - Z.z[i];
   const d = Math.hypot(dx, dz);
-  if (d > unit.range + 0.05 + (s ? beyond(s.def.key) : 0)) return;
+  if (d > unit.range + 0.05 + (s ? beyond(s.def) : 0)) return;
   const next = state.ready.findLastIndex((at, j) => j < unit.moves.length && G.time >= at);
   const move = unit.moves[Math.max(0, next)];
   state.move = Math.max(0, next);

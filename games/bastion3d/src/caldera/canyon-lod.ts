@@ -13,7 +13,20 @@ const lodUrl = (key: string): string | undefined => lods[`../assets/canyon/${key
 export const FAR_BODY = 'coarse-body';
 const CASTER = 'coarse-shadow';
 /** The models whose twin also draws at a distance. */
-const FAR_KEYS: ReadonlySet<string> = new Set(['wolf', 'H01', 'H02', 'H03', 'H04']);
+const FAR_KEYS: ReadonlySet<string> = new Set([
+  'wolf',
+  'H01',
+  'H02',
+  'H03',
+  'H04',
+  'QE',
+  'T1',
+  'PB',
+  'HB',
+  'C2',
+  'JA',
+  'V2',
+]);
 
 const triangles = (m: T.Mesh): number => m.geometry.index?.count ?? 0;
 

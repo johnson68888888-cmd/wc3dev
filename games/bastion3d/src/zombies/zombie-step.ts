@@ -17,6 +17,7 @@ import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { drainedZombie } from '../thornwood/marks.ts';
 import { stagHeld } from '../thornwood/stag.ts';
+import { GUEST } from '../units/guest.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { fDist, fNext, losFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, gGate, HALF, inMap, N } from '../world/grid.ts';
@@ -96,7 +97,7 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
   zStatusRun(i, dt);
   if (Z.state[i] === ZSTATE.dying) return;
   if (Z.host[i] && hostStep(i, dt, stunned)) return;
-  if ((Z.rank[i] === ZRANK.caldera && G.furnace?.spell) || stagHeld(i)) return;
+  if ((Z.rank[i] === ZRANK.caldera && G.furnace?.spell) || stagHeld(i) || GUEST.rules.holds(i)) return;
   // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
   if (stunned) steer.idle = true;
   else seek(i, dt, T);
@@ -183,7 +184,7 @@ function clearReach(i: number, tg: Soldier, range: number): boolean {
 function opensAttack(i: number, tg: Soldier, T: ZombieType): boolean {
   if (startsCast(i, tg, steer)) return true;
   const unit = hostType(Z.host[i]);
-  if (unit && clearReach(i, tg, Math.max(unit.range + beyond(tg.def.key), ringOf(tg) + T.rad + ZOMBIE.reachSoldier))) {
+  if (unit && clearReach(i, tg, Math.max(unit.range + beyond(tg.def), ringOf(tg) + T.rad + ZOMBIE.reachSoldier))) {
     steer.atkU = tg;
     return true;
   }

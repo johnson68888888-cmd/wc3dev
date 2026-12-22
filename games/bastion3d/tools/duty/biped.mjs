@@ -119,7 +119,7 @@ export function act(pose, key, grip) {
   pose.solve();
   let miss = 0;
   for (const [s, m] of SIDES) {
-    miss = Math.max(miss, leg(pose, s, m, k[`foot${s}`], k[`knee${s}`][0]));
+    if (pose.index.has(`Thigh${s}`)) miss = Math.max(miss, leg(pose, s, m, k[`foot${s}`], k[`knee${s}`][0]));
     miss = Math.max(miss, arm(pose, s, m, k, s === 'R' ? grip : undefined));
   }
   return miss;

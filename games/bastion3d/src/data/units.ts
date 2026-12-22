@@ -10,6 +10,13 @@ import { FOREST_GIANTS, STAG } from './lords.ts';
 import { PRIEST } from './priest.ts';
 import { CREW, SHIELD_GUARD } from './siege.ts';
 import { VITALS, type Vitals } from './vitals.ts';
+
+interface Guest {
+  id: string;
+  /** Class of weight (data/heft.ts HEFT) and radius of the body, m. */
+  heft: number;
+  body: number;
+}
 export interface UnitDef extends Vitals {
   key: UnitKey;
   name: string;
@@ -48,6 +55,8 @@ export interface UnitDef extends Vitals {
   recovery?: number;
   /** awake zombies within this many m (≤ ZOMBIE.solRange) that pick a soldier to chase take this one first */
   taunt?: number;
+  /** its blows, skills and body are somebody else's rules (units/guest.ts) */
+  guest?: Guest;
   /** WC3 flee: below this share of hp, a soldier on stop walks to the nearest building and rests there */
   flee?: number;
 }

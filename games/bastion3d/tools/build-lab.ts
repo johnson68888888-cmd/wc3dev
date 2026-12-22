@@ -1,6 +1,6 @@
 // Builds the review lab into dist/model-lab: one HTML file per page (src/data/lab-pages.ts), and bastion3d.html, which
 // lists them and sends an old link such as bastion3d.html#<exhibit> to the page that has it.
-// Usage: npm run build:lab -w @wc3dev/bastion3d [-- <page>...]      pages: base canyon thornwood legion heroes
+// Usage: npm run build:lab -w @wc3dev/bastion3d [-- <page>...]      pages: base canyon thornwood legion heroes tide
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { build } from 'vite';
@@ -8,6 +8,7 @@ import { FLAME_AURA } from '../src/data/caldera.ts';
 import { CANYON_MODELS } from '../src/data/canyon-lab.ts';
 import { LAB_KEYS, LAB_PAGES, type LabPage } from '../src/data/lab-pages.ts';
 import { THORNWOOD_MODELS } from '../src/data/thornwood-lab.ts';
+import { HALLS } from '../src/data/tide-lab.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const outDir = path.resolve(root, '../../dist/model-lab');
@@ -20,6 +21,7 @@ function index(): string {
   for (const m of CANYON_MODELS) owner[m.name] = LAB_PAGES.canyon;
   for (const m of THORNWOOD_MODELS) owner[m.name] = LAB_PAGES.thornwood;
   owner[FLAME_AURA.name] = LAB_PAGES.canyon;
+  for (const { name } of HALLS) owner[name] = LAB_PAGES.tide;
   for (const title of Object.values(LAB_PAGES)) owner[title] = title;
   const links = Object.values(LAB_PAGES).map((t) => `<li><a href="./${t}.html">${t}</a>`);
   return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>模型测试</title>

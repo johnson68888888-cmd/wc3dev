@@ -4,17 +4,20 @@ import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 
-const files = import.meta.glob<string>(['../assets/*/*.glb', '!../assets/canyon/*.glb', '!../assets/legion/*.glb'], {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+const files = import.meta.glob<string>(
+  ['../assets/*/*.glb', '!../assets/canyon/*.glb', '!../assets/legion/*.glb', '!../assets/tide/*.glb'],
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+);
 
 export const modelFiles = modelLoader(() => import('./render.ts').then((m) => m.renderer), menuTurn, !NO_DRAW);
 // every match needs the common set, and the modules that use them run one after another
 if (BUILDING_ASSETS) modelFiles.start(Object.values(files));
 
-const lods = import.meta.glob<string>(['../assets/*/*.lod', '!../assets/legion/*.lod'], {
+const lods = import.meta.glob<string>(['../assets/*/*.lod', '!../assets/legion/*.lod', '!../assets/tide/*.lod'], {
   eager: true,
   query: '?url',
   import: 'default',

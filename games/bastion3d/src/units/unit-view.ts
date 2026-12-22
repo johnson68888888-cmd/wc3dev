@@ -38,6 +38,7 @@ import { groundY } from '../world/heights.ts';
 import { Z } from '../zombies/zombies.ts';
 import { emerging } from './exit-view.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
+import { GUEST_VIEW } from './guest-view.ts';
 import { selectionRing } from './selection-ring.ts';
 import { fireThrowPhase, guardSwing, shotEnvelope, strikePhase } from './soldier-clock.ts';
 import { formationDetail, loadSoldierFigures } from './soldier-glb.ts';
@@ -186,10 +187,11 @@ export function uRender(dt: number, gdt: number, a: number): void {
   ringN.own = ringN.ai = ringN.enemy = 0;
   footstepsFrame();
   for (const s of SOL) {
-    if (!s.alive && !s.dying) continue;
+    if (s.def.guest || (!s.alive && !s.dying)) continue;
     if (inStasis(field, s)) uDraw(s, 0, 1, 0, true);
     else uDraw(s, dt, a, lag, false);
   }
+  GUEST_VIEW.frame(gdt, a);
   wyrmRender(gdt, a);
   garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
   if (sel.bs.size) sel.bs.forEach(buildingRing);

@@ -1,6 +1,6 @@
 // Where a zombie stands to fight: its body, its reach, and the line the crowd behind may not push it over.
 import { horde } from '../ai/horde-state.ts';
-import { BODY, beyond, REACH, SOLDIER_BODY, STAND, sizeOfHost, sizeOfJob } from '../data/girth.ts';
+import { BODY, beyond, bodyOf, REACH, STAND, sizeOfHost, sizeOfJob } from '../data/girth.ts';
 import { guardReach, ZT } from '../data/zombies.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
 import { SOL, type Soldier } from '../units/units.ts';
@@ -15,12 +15,12 @@ export function sizeOf(i: number): number {
 /** Distance between the centres of zombie i and `s` within which its blow lands. */
 export function reachTo(i: number, s: Soldier): number {
   const own = REACH[sizeOf(i)] || guardReach(Z.rank[i], Z.sc[i], ZT[Z.type[i]].rad);
-  return own + ringOf(s) + beyond(s.def.key);
+  return own + ringOf(s) + beyond(s.def);
 }
 /** Nearest it comes to `s` on its own feet or by the push of others. */
 export function standOff(i: number, s: Soldier): number {
   const reach = reachTo(i, s);
-  return reach < STAND.ranged + beyond(s.def.key) ? reach - STAND.slack : BODY[sizeOf(i)] + SOLDIER_BODY[s.def.key];
+  return reach < STAND.ranged + beyond(s.def) ? reach - STAND.slack : BODY[sizeOf(i)] + bodyOf(s.def);
 }
 
 /** Takes out of `push` (x, z) whatever would drive zombie i into the soldier it fights, and backs it off when it

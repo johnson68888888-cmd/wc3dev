@@ -63,6 +63,7 @@ export function settle(body, height, ahead = 'x') {
   }
   for (const [k, v] of body.heads) body.heads.set(k, place(v));
   body.scale = s;
+  body.low = low;
   return body;
 }
 

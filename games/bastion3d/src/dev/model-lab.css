@@ -3,6 +3,9 @@ body:has(#model-lab) #hud {
   visibility: hidden;
 }
 #model-lab {
+  --lab-plate: #100e0bee;
+  --lab-edge: #947448;
+  --lab-note: #baa98d;
   position: fixed;
   inset: 0;
   z-index: 100000;
@@ -32,8 +35,8 @@ body:has(#model-lab) #hud {
   align-items: center;
   gap: 3px;
   padding: 5px;
-  background: #100e0bee;
-  border: 1px solid #947448;
+  background: var(--lab-plate);
+  border: 1px solid var(--lab-edge);
   box-shadow: 0 3px 20px rgb(0 0 0 / 58%);
   width: max-content;
   max-width: 96vw;
@@ -46,7 +49,7 @@ body:has(#model-lab) #hud {
 }
 #model-lab span {
   padding: 0 15px;
-  color: #baa98d;
+  color: var(--lab-note);
   font-size: 0.85em;
 }
 #model-lab a {
@@ -84,5 +87,41 @@ body:has(#model-lab) #hud {
 }
 #model-lab [hidden],
 #model-lab.clean :is(nav, footer) {
+  display: none;
+}
+#model-lab .lab-sheet {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+#model-lab nav,
+#model-lab footer,
+#model-lab aside {
+  z-index: 2;
+}
+#model-lab aside {
+  position: absolute;
+  right: 1.2vw;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 3px;
+  padding: 5px;
+  background: var(--lab-plate);
+  border: 1px solid var(--lab-edge);
+}
+#model-lab aside b {
+  padding: 0.3em 0.4em 0;
+  color: var(--lab-note);
+  font-size: 0.8em;
+}
+#model-lab footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+#model-lab footer > div[hidden],
+#model-lab.clean aside {
   display: none;
 }

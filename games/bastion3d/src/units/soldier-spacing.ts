@@ -1,8 +1,8 @@
 // Short-range separation before applying the terrain slide.
 import { hypot } from '@wc3dev/core';
 import { MOUNTAIN_LORD } from '../data/caldera.ts';
-import { BODY, SOLDIER_BODY } from '../data/girth.ts';
-import { HEFTS, UNIT_HEFT, YIELD, zombieHeft } from '../data/heft.ts';
+import { BODY, bodyOf } from '../data/girth.ts';
+import { HEFTS, heftOf, YIELD, zombieHeft } from '../data/heft.ts';
 import { isGiant } from '../data/lords.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZOMBIE, ZRANK, ZT } from '../data/zombies.ts';
@@ -31,9 +31,9 @@ function focusedMelee(s: Soldier): boolean {
 /** Shares the room with overlapping living zombies by weight (an inline loop over gathered hits: a visitor's d2
  *  argument is boxed). */
 function zombiePush(s: Soldier, dt: number): void {
-  const radius = SOLDIER_BODY[s.def.key];
+  const radius = bodyOf(s.def);
   const focus = focusedMelee(s);
-  const own = UNIT_HEFT[s.def.key] * HEFTS;
+  const own = heftOf(s.def) * HEFTS;
   const n = zGather(s.x, s.z, radius + MAX_RAD);
   const hits = zHits();
   const hd2 = zHitD2();
@@ -85,9 +85,11 @@ function slideZombie(j: number): void {
 
 // Large recruits can share an exit or rally point. Guards may still be alive after their lord dies.
 function spacingRadius(s: Soldier): number {
+  if (s.def.guest) return s.def.guest.body;
   return isGiant(s.def.key) ? s.def.sc * 0.32 : SOLDIER.spacing * 0.5;
 }
-function largestNeighbor(): number {
+function largestNeighbor(s: Soldier): number {
+  if (s.def.guest) return 1.3;
   if ((G.furnace && !G.camps[G.furnace.camp]?.left) || (G.stag && !G.camps[G.stag.camp]?.left))
     return MOUNTAIN_LORD.sc * 0.32;
   return SOLDIER.spacing * 0.5;
@@ -98,9 +100,9 @@ const push = new Float64Array(2);
 export function pushApart(s: Soldier, dt: number): void {
   push[0] = 0;
   push[1] = 0;
-  const own = UNIT_HEFT[s.def.key] * HEFTS;
+  const own = heftOf(s.def) * HEFTS;
   const radius = spacingRadius(s);
-  const reach = radius + largestNeighbor();
+  const reach = radius + largestNeighbor(s);
   const m = solNear(s.slot, reach);
   const near = solNearSlots();
   for (let q = 0; q < m; q++) {
@@ -110,7 +112,7 @@ export function pushApart(s: Soldier, dt: number): void {
     const d = Math.sqrt(dx * dx + dz * dz);
     const gap = radius + spacingRadius(o);
     if (d >= gap) continue;
-    const p = ((gap - d) / d) * YIELD[own + UNIT_HEFT[o.def.key]];
+    const p = ((gap - d) / d) * YIELD[own + heftOf(o.def)];
     push[0] += dx * p;
     push[1] += dz * p;
   }

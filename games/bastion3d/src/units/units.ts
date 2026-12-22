@@ -26,6 +26,7 @@ import type { BuildingId, SoldierId, ZombieId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { astar, type Path } from '../world/flow.ts';
 import { type Ailments, brokenArmor, noAilments } from './ailments.ts';
+import { GUEST } from './guest.ts';
 import { rankedDef } from './soldier-rank.ts';
 
 export interface Soldier extends Ailments {
@@ -252,10 +253,11 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1, exac
   const h = G.hero;
   if (s.def.hero && (h.st.unbowed > 0 || h.st.bladestorm > 0)) return;
   const wound = s.def.hero ? backlash('wound') : summonTake(s);
+  const hit = s.def.guest ? GUEST.rules.take(s, dmg) : dmg;
   const was = s.hp;
   s.hp -= exact
-    ? dmg
-    : wound * dmg * dmgMul(atk, s.def.armorType) * armorCut(soldierArmor(s)) * wardTake(s) * bulwarkTake(s);
+    ? hit
+    : wound * hit * dmgMul(atk, s.def.armorType) * armorCut(soldierArmor(s)) * wardTake(s) * bulwarkTake(s);
   s.hitT = G.time;
   if (s.def.hero) runTaken(was - Math.max(0, s.hp));
   EV.emit(E.soldierHit, s.x, 0, s.z);

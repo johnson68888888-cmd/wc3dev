@@ -9,6 +9,7 @@ export const LAB_PAGES = {
   thornwood: '荆棘古林',
   legion: '尸潮军团',
   heroes: '英雄技能',
+  tide: '沉没王庭',
 } as const;
 export type LabPage = keyof typeof LAB_PAGES;
 export const LAB_KEYS = Object.keys(LAB_PAGES) as LabPage[];
@@ -25,7 +26,10 @@ const FOLDERS: Partial<Record<LabPage, string>> = {
   canyon: 'assets/canyon',
   thornwood: 'assets/thornwood|dev/thornwood',
   legion: 'assets/legion',
+  tide: 'assets/tide',
 };
+/** A real match runs behind these pages, and its horde sends out its helpers. */
+const MATCHES: readonly LabPage[] = ['heroes', 'tide'];
 const ORIGINALS: Partial<Record<LabPage, readonly { model: string }[]>> = {
   canyon: CANYON_MODELS,
   thornwood: THORNWOOD_MODELS,
@@ -34,6 +38,7 @@ const ORIGINALS: Partial<Record<LabPage, readonly { model: string }[]>> = {
 function shown(page: LabPage, file: string, name: string): boolean {
   if (file.includes('/dev/neutral-originals/')) return !!ORIGINALS[page]?.some((m) => m.model === name);
   if (file.includes('/assets/buildings/')) return page === 'base' || STANDING.includes(name);
+  if (MATCHES.includes(page) && /\/assets\/legion\/H\d/.test(file)) return true;
   const owner = LAB_KEYS.find((k) => FOLDERS[k] && new RegExp(`/(${FOLDERS[k]})/`).test(file));
   return !owner || owner === page;
 }

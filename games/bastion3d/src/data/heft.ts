@@ -27,6 +27,8 @@ export const UNIT_HEFT = Object.fromEntries(Object.values(UDEF).map((d) => [d.ke
   number
 >;
 
+export const heftOf = (d: UnitDef): number => d.guest?.heft ?? UNIT_HEFT[d.key];
+
 export function zombieHeft(type: number, rank: number, host: number): number {
   if (host) return hostType(host)?.boss ? HEFT.giant : HEFT.heavy;
   return rank && lordOf(rank) ? HEFT.giant : KIND[type];

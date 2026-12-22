@@ -18,6 +18,7 @@ import { canyonStage } from './canyon-stage.ts';
 import { openDrill } from './drill-lab.ts';
 import { engage, placeExhibits } from './model-lab-fixture.ts';
 import { inCanyon, initialExhibit, labControls } from './model-lab-view.ts';
+import { openTide } from './tide/tide-lab.ts';
 
 const samples: Mesh[] = [];
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -54,6 +55,7 @@ export async function openLab(): Promise<(dt: number) => void> {
   PREFS.lootMin = 0;
   setGfx('ultra');
   if (LAB_PAGE === 'heroes' || LAB_PAGE === 'legion') return openDrill(LAB_PAGE);
+  if (LAB_PAGE === 'tide') return openTide();
   const canyon = inCanyon(initialExhibit);
   await reset(undefined, canyon);
   for (const row of LAB_ROWS)

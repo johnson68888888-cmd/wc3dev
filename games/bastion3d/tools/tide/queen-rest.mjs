@@ -1,0 +1,20 @@
+// How the empress floats between two acts: every clip of hers starts and ends here.
+export const queenRest = {
+  hip: [0, 0.05, 0],
+  hips: [2, -8, 0],
+  waist: [0, 0, 0],
+  chest: [-2, -6, 0],
+  neck: [0, 0, 0],
+  head: [2, 12, 0],
+  clavR: [0, 0],
+  clavL: [0, 0],
+  handR: [0.62, -0.5, 0.66],
+  handL: [0.55, -0.85, 0.45],
+  poleR: [-0.7, -0.6, 0.7],
+  poleL: [-0.7, -0.6, 0.7],
+  wristL: [0, 0, 0],
+  curlL: [0.12],
+  aim: [0.1, 0.985, 0.12],
+  tail: [16, 0.85, 5, 3],
+  beat: [0],
+};

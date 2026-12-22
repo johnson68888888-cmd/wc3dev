@@ -1,12 +1,13 @@
 // What a field boss's skills leave on a soldier: dazed (stands still), sundered (less armour) and being thrown. Also
 // the one place health is given back, since the crowned stag's aura halves healing.
 
-import { throwShare, UNIT_HEFT } from '../data/heft.ts';
+import { HEFT, heftOf, throwShare } from '../data/heft.ts';
 import { isGiant } from '../data/lords.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { GUEST } from './guest.ts';
 import type { Soldier } from './units.ts';
 
 export interface Ailments {
@@ -42,7 +43,7 @@ export function ailmentStep(s: Soldier, dt: number): void {
 }
 
 /** Contracted giants are bosses themselves: nothing here moves or weakens them. */
-const steady = (s: Soldier): boolean => isGiant(s.def.key);
+const steady = (s: Soldier): boolean => isGiant(s.def.key) || s.def.guest?.heft === HEFT.giant;
 
 export function dazeSoldier(s: Soldier, seconds: number): void {
   if (!steady(s)) s.daze = Math.max(s.daze, seconds);
@@ -56,8 +57,8 @@ export function sunderSoldier(s: Soldier, by: number, seconds: number): void {
 /** Throws s `length` m along the unit vector (x, z), the heavy less far; terrain still stops it, and behind his ring
  *  of shields the iron guard does not budge. */
 export function shoveSoldier(s: Soldier, x: number, z: number, length: number): void {
-  if (steady(s) || ringOf(s)) return;
-  const far = length * throwShare(UNIT_HEFT[s.def.key]);
+  if (steady(s) || ringOf(s) || (s.def.guest && GUEST.rules.firm(s))) return;
+  const far = length * throwShare(heftOf(s.def));
   s.shove = SHOVE_TIME;
   s.shoveX = (x * far) / SHOVE_TIME;
   s.shoveZ = (z * far) / SHOVE_TIME;

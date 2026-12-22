@@ -3,7 +3,7 @@
 import { HELPERS, type Helper } from './horde-industry.ts';
 import { HOST } from './legion.ts';
 import { isGiant } from './lords.ts';
-import { SOLDIER, UDEF, type UnitKey } from './units.ts';
+import { SOLDIER, UDEF, type UnitDef, type UnitKey } from './units.ts';
 import { ZT } from './zombies.ts';
 
 /** `body`: radius (m), from the trunk and shoulders of the model at game height; `reach`: metres from its centre to
@@ -62,4 +62,6 @@ export const SOLDIER_BODY = Object.fromEntries(
   Object.values(UDEF).map((d) => [d.key, isGiant(d.key) ? d.sc * 0.21 : Math.max(SOLDIER.rad, d.sc * 0.25)]),
 ) as Record<UnitKey, number>;
 /** What a victim's body adds to the reach of whoever attacks it: giants are struck at the hide, not at the heart. */
-export const beyond = (key: UnitKey): number => (isGiant(key) ? SOLDIER_BODY[key] - SOLDIER.rad : 0);
+export const beyond = ({ key, guest }: UnitDef): number =>
+  guest ? guest.body - SOLDIER.rad : isGiant(key) ? SOLDIER_BODY[key] - SOLDIER.rad : 0;
+export const bodyOf = (d: UnitDef): number => d.guest?.body ?? SOLDIER_BODY[d.key];

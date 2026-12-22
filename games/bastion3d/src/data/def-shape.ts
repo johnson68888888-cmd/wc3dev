@@ -93,6 +93,7 @@ export function unitDef(d: UnitDef): UnitDef {
     recovery: d.recovery,
     taunt: d.taunt,
     flee: d.flee,
+    guest: d.guest,
   };
 }
 

@@ -40,6 +40,7 @@ import { bldAttackStep, focusBuilding } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
 import { fireSafe } from './foe-target.ts';
+import { GUEST } from './guest.ts';
 import { attemptCast, lordCasting } from './lord-orders.ts';
 import { beginAttack, closeIn, meleeContact, meleeNearest, meleeOpen } from './melee.ts';
 import { priestHeal } from './priest.ts';
@@ -60,6 +61,7 @@ export function uUpdate(dt: number): void {
     if (s.dying) dyingStep(s, dt);
     else if (s.alive && !ghoulRising(s) && !inStasis(field, s)) soldierStep(s, dt);
   }
+  GUEST.rules.after(dt);
   campHealStep(dt);
   heroStep();
   ringReach(heroUnit());
@@ -80,7 +82,7 @@ function soldierStep(s: Soldier, dt: number): void {
   if (s.qn && s.order.kind === 'stop') uNext(s); // halt clears the queue: stop with orders queued is an ended order
   s.cd -= dt;
   s.shotT += dt;
-  if (lordCasting(s)) return;
+  if (lordCasting(s) || (s.def.guest && GUEST.rules.step(s, dt))) return;
   ailmentStep(s, dt);
   if (s.daze > 0) {
     standDazed(s, dt);
@@ -218,6 +220,10 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   beginAttack(s);
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   s.cd = rearm(s.cd, soldierRate(s), dt);
+  if (s.def.guest) {
+    GUEST.rules.blow(s, zi);
+    return;
+  }
   auraShot(s, auraRate(s) < 1);
   s.shotT = 0;
   if (s.def.melee) {

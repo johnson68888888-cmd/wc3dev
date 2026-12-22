@@ -47,6 +47,19 @@ export interface Curtain {
 /** Colour of the liquid from its heat 0..1 (fresh to spent), a broad and a fine noise. */
 export type LiquidSkin = (heat: F, flow: F, fine: F) => T.Node<'vec3'>;
 
+/** A sheet as its material sees it: `at` is its foot (x, y), height 0..1 (z) and lift; `body` its age, how far it has
+ *  fallen 0..1, its seed and its height in metres. */
+export interface Sheet {
+  at: T.Node<'vec4'>;
+  body: T.Node<'vec4'>;
+}
+/** Materials of its own for a liquid that is not drawn as glowing ink. `calm` 0..1 evens out the lip. */
+export interface LiquidBody {
+  calm: number;
+  wall(time: F, s: Sheet): T.Material;
+  gob(hot: F): T.Material;
+}
+
 /** How squarely the sheet faces the sky, and how edge-on it stands to the camera, both 0..1. */
 export function liquidFacing(): { up: F; edge: F } {
   const face = normalize(cross(dFdx(positionWorld), dFdy(positionWorld)));
@@ -54,8 +67,8 @@ export function liquidFacing(): { up: F; edge: F } {
   return { up: face.y.abs(), edge: face.dot(view).abs().oneMinus() };
 }
 
-function curtainSkin(time: F, ink: LiquidSkin): T.MeshBasicNodeMaterial {
-  const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: false });
+/** Where a curtain's vertex stands, and what its material needs to know. */
+function curtain(time: F, calm: number): Sheet & { spot: T.Node<'vec3'> } {
   const place = attribute<'vec3'>('aPlace', 'vec3');
   const shape = attribute<'vec4'>('aShape', 'vec4');
   const life = attribute<'vec4'>('aLife', 'vec4');
@@ -72,7 +85,8 @@ function curtainSkin(time: F, ink: LiquidSkin): T.MeshBasicNodeMaterial {
   const lift = up.oneMinus().pow(3).oneMinus().mul(drop.mul(drop).oneMinus().max(0));
   const broad = snoise(vec3(foot.mul(0.33).add(round.mul(0.8)), seed));
   const finger = snoise(vec3(foot.mul(1.5).add(round.mul(2.6)), seed.add(age.mul(0.5))));
-  const tall = broad.mul(0.75).add(finger.mul(0.42)).add(0.62).clamp(0.1, 1.5);
+  const lump = broad.mul(0.75 - 0.5 * calm).add(finger.mul(0.42 - 0.32 * calm));
+  const tall = lump.add(0.62 + 0.3 * calm).clamp(0.1, 1.5);
   const high = shape.z.mul(tall).mul(lift);
   const thrown = age.max(0).div(life.y.add(life.z).add(life.w)).min(1);
   const wobble = snoise(vec3(foot.mul(0.9), v.mul(2.2).sub(time.mul(1.7)).add(seed))).mul(0.3);
@@ -84,9 +98,14 @@ function curtainSkin(time: F, ink: LiquidSkin): T.MeshBasicNodeMaterial {
   const spot = vec2(place.x.add(flat.x.mul(c)).add(flat.y.mul(s)), place.y.add(flat.y.mul(c)).sub(flat.x.mul(s)));
   // every stretch of the wall stands on its own ground, so a wide wave climbs slopes
   const rise = v.mul(high.add(0.25)).add(wobble.mul(high).mul(0.12)).sub(0.25);
-  m.positionNode = vec3(spot.x, cornerHeight(spot).add(rise), spot.y);
-  const at = vec4(foot, v, lift).toVarying();
-  const body = vec4(age, drop, seed, high).toVarying();
+  return {
+    spot: vec3(spot.x, cornerHeight(spot).add(rise), spot.y),
+    at: vec4(foot, v, lift).toVarying(),
+    body: vec4(age, drop, seed, high).toVarying(),
+  };
+}
+function curtainSkin(time: F, { at, body }: Sheet, ink: LiquidSkin): T.MeshBasicNodeMaterial {
+  const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: false });
   m.colorNode = Fn(() => {
     const p = vec3(at.x, at.z.mul(body.w).mul(0.55).sub(time.mul(1.2)), at.y).add(body.z);
     const flow = fbm(p.mul(vec3(1.5, 0.75, 1.5)));
@@ -100,9 +119,8 @@ function curtainSkin(time: F, ink: LiquidSkin): T.MeshBasicNodeMaterial {
   return m;
 }
 
-function gobSkin(ink: LiquidSkin): T.MeshBasicNodeMaterial {
+function gobSkin(hot: F, ink: LiquidSkin): T.MeshBasicNodeMaterial {
   const m = new T.MeshBasicNodeMaterial({ fog: false });
-  const hot = attribute<'float'>('aHeat', 'float');
   const p = positionGeometry;
   m.colorNode = ink(hot, fbm(p.mul(1.6)), snoise(p.mul(4.2)));
   return m;
@@ -110,12 +128,12 @@ function gobSkin(ink: LiquidSkin): T.MeshBasicNodeMaterial {
 
 /** A lumpy ball one metre across. The lumps are in the mesh: a `positionNode` runs after three has placed the instance
  *  and would put every gob back at the world's origin. */
-function lumpyBall(): T.BufferGeometry {
+function lumpyBall(calm: number): T.BufferGeometry {
   const ball = new T.IcosahedronGeometry(0.5, 2);
   const at = ball.getAttribute('position');
   for (let i = 0; i < at.count; i++) {
     const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
-    const k = 1 + 0.17 * (Math.sin(6 * x + 4 * y) + Math.sin(7 * z - 5 * y + 1));
+    const k = 1 + 0.17 * (1 - calm) * (Math.sin(6 * x + 4 * y) + Math.sin(7 * z - 5 * y + 1));
     at.setXYZ(i, x * k, y * k, z * k);
   }
   return ball;
@@ -145,7 +163,13 @@ export class Melt {
   private wallCount = 0;
   private gobCount = 0;
 
-  constructor(time: F, walls: number, gobs: number, ink: LiquidSkin) {
+  constructor(time: F, walls: number, gobs: number, look: LiquidSkin | LiquidBody) {
+    const own = typeof look === 'function' ? undefined : look;
+    const place = curtain(time, own?.calm ?? 0);
+    const wall = typeof look === 'function' ? curtainSkin(time, place, look) : look.wall(time, place);
+    (wall as T.NodeMaterial).positionNode = place.spot;
+    const hot = attribute<'float'>('aHeat', 'float');
+    const drop = typeof look === 'function' ? gobSkin(hot, look) : look.gob(hot);
     const sheet = new T.PlaneGeometry(Math.PI * 2, 1, AROUND, UP).translate(0, 0.5, 0);
     this.place = slot(walls, 3);
     this.shape = slot(walls, 4);
@@ -153,11 +177,11 @@ export class Melt {
     this.extra = slot(walls, 2);
     sheet.setAttribute('aPlace', this.place).setAttribute('aShape', this.shape);
     sheet.setAttribute('aLife', this.life).setAttribute('aExtra', this.extra);
-    this.walls = instanced(sheet, curtainSkin(time, ink), walls);
-    const ball = lumpyBall();
+    this.walls = instanced(sheet, wall, walls);
+    const ball = lumpyBall(own?.calm ?? 0);
     this.heat = slot(gobs, 1);
     ball.setAttribute('aHeat', this.heat);
-    this.gobs = instanced(ball, gobSkin(ink), gobs);
+    this.gobs = instanced(ball, drop, gobs);
     this.group.add(this.walls, this.gobs);
   }
 

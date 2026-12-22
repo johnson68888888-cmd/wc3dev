@@ -18,7 +18,7 @@ export function flight(a: number): number {
 
 /** Gobs off a jet: they rise with it, hang, and rain back. */
 export function gobs(
-  f: FireStage & { melt: Melt },
+  f: Pick<FireStage, 'at'> & { melt: Melt },
   x: number,
   z: number,
   a: number,
