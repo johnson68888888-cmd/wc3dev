@@ -1,0 +1,74 @@
+// Active reconnaissance competes with the town guard for actual soldiers and needs current vision to attack.
+import { expect, test } from 'vitest';
+import { BLD, placeBuilding } from '../buildings/buildings.ts';
+import { scoutStep } from '../buildings/scout.ts';
+import { RECON } from '../data/recon.ts';
+import { openGround, runSim } from '../dev/test-fixtures.ts';
+import { loadGame, saveGame } from '../save/save.ts';
+import { stateHash } from '../save/state-hash.ts';
+import { command } from '../sim/commands.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { newGame } from '../sim/game.ts';
+import { G } from '../sim/game-state.ts';
+import { SIM_HZ } from '../sim/sim.ts';
+import { focusBuilding } from '../units/bld-attack.ts';
+import { SOL } from '../units/units.ts';
+import { vVisible } from '../world/vision.ts';
+import { playerDeputy } from './control-state.ts';
+import { HORDE_F } from './horde-state.ts';
+import { planPatrol, scoutReserve } from './recon.ts';
+
+function start() {
+  newGame(1, 4);
+  expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');
+  const a = playerDeputy().army;
+  if (!a) throw Error('no deputy');
+  expect(runSim(RECON.scoutStart + 5, () => a.patrol.ids.length > 0)).toBe(true);
+  return a;
+}
+test('a patrol leaves the guard home, resumes on load and recalls at a breach', () => {
+  const a = start();
+  const soldiers = SOL.filter((s) => s.alive && s.f === HUMAN && !s.def.hero);
+  expect(a.patrol.ids.length).toBeLessThanOrEqual(soldiers.length / RECON.scoutShare);
+  const save = saveGame();
+  runSim(5);
+  const hash = stateHash();
+  loadGame(save);
+  runSim(5);
+  expect(stateHash()).toBe(hash);
+  const loaded = playerDeputy().army;
+  if (!loaded) throw Error('lost army');
+  loaded.breach = 0;
+  planPatrol(loaded);
+  expect(loaded.patrol.ids).toHaveLength(0);
+});
+test('focus the visible temple before the farm, drop focus in fog and do not learn hidden progress', () => {
+  const a = start();
+  const s = SOL.find((u) => a.patrol.ids.includes(u.id));
+  if (!s) throw Error('no scout');
+  openGround(40, 40, 14);
+  s.x = 40;
+  s.z = 35;
+  placeBuilding('R01', 44, 40, true, HORDE_F);
+  const b = placeBuilding('F03', 36, 40, true, HORDE_F);
+  G.step = 0;
+  vVisible.fill(0);
+  scoutStep();
+  planPatrol(a);
+  expect(a.patrol.focus).toBe(-1);
+  vVisible.fill(1);
+  scoutStep();
+  planPatrol(a);
+  expect(a.patrol.focus).toBe(b.id);
+  expect(scoutReserve(a, s)).toBe(true);
+  expect(s.order.target).toBe(-2 - b.id);
+  const snapshot = structuredClone(G.siege.intel);
+  vVisible.fill(0);
+  BLD[b.id].prog = 0.7;
+  scoutStep();
+  planPatrol(a);
+  expect(a.patrol.focus).toBe(-1);
+  focusBuilding(s, 1 / SIM_HZ);
+  expect(s.order.kind).not.toBe('target');
+  expect(G.siege.intel).toEqual(snapshot);
+});

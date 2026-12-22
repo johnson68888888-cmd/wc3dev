@@ -1,7 +1,9 @@
 // GPU acceptance: the normal simulation builds the temple and starts incubation before the user selects it.
+
 import { expect, test } from '@playwright/test';
 import { expectRealGPU, matchStarted, nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
 import { DEFAULT_MAP } from '../src/data/map.ts';
+import { MAP_PRESETS } from '../src/data/map-presets.ts';
 import { DEFAULT_RULES } from '../src/data/rules.ts';
 import { classicMap, ev, project, settle } from './view.ts';
 
@@ -181,3 +183,81 @@ test('paired gates and crossfire in a default campaign @perf', async ({ page }) 
   await page.screenshot({ path: 'shots/horde-rts/court.png' });
   expect(errors).toEqual([]);
 });
+
+test('patrol sees a real incubation through normal fog @perf', async ({ page }) => {
+  const errors = await watchErrors(page);
+  await classicMap(page);
+  await openGame(page, 'bastion3d', '#perf');
+  console.log(await expectRealGPU(page));
+  await page.click('#b-start');
+  await matchStarted(page);
+  const hint = page.locator('#hint button');
+  if (await hint.isVisible()) await hint.click();
+  await ev(
+    page,
+    `(()=>{const d=__dbg;d.setSpeed(0);
+   d.newGame(1,4,${JSON.stringify(DEFAULT_MAP)},${JSON.stringify(DEFAULT_RULES)});
+   d.command({t:'deputy',level:4,on:true});
+   for(let k=0;k<1000*d.SIM_HZ&&!d.G.over;k++){
+     d.simStep(1/d.SIM_HZ);d.EV.clear();
+     if(d.G.loot.offers.length&&d.G.siege.intel?.some(r=>r.key==='F07'&&r.stage>=2))break;
+   }
+   d.camFocus(0,1);d.CAM.tdist=52;
+  })()`,
+  );
+  await settle(page);
+  const reward = page.locator('.boss-choice');
+  await expect(reward).toBeVisible();
+  await page.locator('[aria-label="消息记录"]').click();
+  await expect(reward).toBeHidden();
+  await page.getByText('侦察与敌情', { exact: true }).click();
+  await expect(page.locator('.scout-log')).toContainText('断枷地牢');
+  await expect(page.locator('.scout-log .warn').first()).toContainText('%');
+  await page.screenshot({ path: 'shots/horde-rts/report4.png' });
+  await page.locator('[aria-label="消息记录"]').click();
+  await expect(reward).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+for (const enemy of [false, true]) {
+  test(`layered gates in a default campaign ${enemy ? 'colony' : 'town'} @perf`, async ({ page }) => {
+    const errors = await watchErrors(page);
+    await classicMap(page);
+    await openGame(page, 'bastion3d', '#perf');
+    console.log(await expectRealGPU(page));
+    await page.click('#b-start');
+    await matchStarted(page);
+    const hint = page.locator('#hint button');
+    if (await hint.isVisible()) await hint.click();
+    const map = enemy ? MAP_PRESETS.find((m) => m.id === 'iron_canyon')?.map : DEFAULT_MAP;
+    await ev(page, `__dbg.startGame(0.6,${JSON.stringify(map)},${JSON.stringify(DEFAULT_RULES)})`);
+    await ev(
+      page,
+      `(()=>{const d=__dbg;d.setSpeed(0);
+  d.newGame(0.6,${enemy ? 4 : 11},${JSON.stringify(map)},${JSON.stringify(DEFAULT_RULES)});
+  if(!d.G.founded&&d.command({t:'foundBase',x:-53,z:-59}))throw Error('founding failed');
+  d.command({t:'deputy',level:4,on:true});
+  for(let k=0;k<1600*d.SIM_HZ&&!d.G.over;k++){
+    d.simStep(1/d.SIM_HZ);d.EV.clear();
+    if(d.G.step%d.SIM_HZ)continue;
+    const done=d.BLD.filter(b=>b.alive&&b.done);
+    if(${enemy}){
+      if(done.filter(b=>b.def.key==='D02').length<3)continue;
+      const c=d.G.factions.find(f=>f.horde).horde.industry.line;
+      // The photograph alone reveals the frozen colony. No further simulation.
+      d.G.founded=false; for(const b of d.BLD)b.seen=true;
+      d.camFocus(c.x,c.z);d.CAM.tdist=44;d.CAM.tyaw=-Math.PI/2;return;
+    }
+    if(done.filter(b=>b.def.key==='gate').length<8||done.filter(b=>b.def.wall).length<162)continue;
+    d.camFocus(0,1);d.CAM.tdist=64;return;
+  }
+  throw Error('no layered gates');
+  })()`,
+    );
+    await settle(page);
+    await nextFrames(page, 24);
+    await page.addStyleTag({ content: '#hud,#hud *{visibility:hidden!important}' });
+    await page.screenshot({ path: enemy ? 'shots/horde-rts/foregate4.png' : 'shots/horde-rts/town4.png' });
+    expect(errors).toEqual([]);
+  });
+}

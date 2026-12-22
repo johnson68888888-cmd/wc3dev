@@ -29,6 +29,19 @@ export function freshArmy(previous: boolean) {
     push: false,
     /** Siege observation window and regroup deadline (simulation seconds). */
     siege: { target: -1, since: 0, hp: 0, until: 0, release: false },
+    patrol: {
+      far: { id: -1, until: 0, x: 0, z: 0, sector: 0 },
+      ids: [] as number[],
+      x: 0,
+      z: 0,
+      lead: -1,
+      step: 0,
+      next: 0,
+      until: 0,
+      focus: -1,
+      trips: 0,
+      attacks: 0,
+    },
     sorties: 0,
     orders: 0,
   };

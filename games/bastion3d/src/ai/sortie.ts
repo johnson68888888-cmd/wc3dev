@@ -16,7 +16,15 @@ import { pushPlan } from './push.ts';
 import { raidTarget } from './recon.ts';
 
 function ready(a: ArmyState, s: Soldier): boolean {
-  return s.alive && s.ai && a.ids[s.slot] === s.id && a.squad[s.slot] === A.sortie && s.hp >= s.def.hp * A.wound;
+  return (
+    s.alive &&
+    s.ai &&
+    a.patrol.far.id !== s.id &&
+    !a.patrol.ids.includes(s.id) &&
+    a.ids[s.slot] === s.id &&
+    a.squad[s.slot] === A.sortie &&
+    s.hp >= s.def.hp * A.wound
+  );
 }
 
 export function escortPower(a: ArmyState): number {
@@ -68,4 +76,6 @@ export function sortiePlan(a: ArmyState): void {
   a.camp = camp;
   a.nest = nest;
   pushPlan(a);
+  // Raids keep the field army at home unless the visible objective is the hive itself.
+  if (a.nest >= 0 && /^[FTR]/.test(BLD[a.nest].def.key)) a.push = false;
 }

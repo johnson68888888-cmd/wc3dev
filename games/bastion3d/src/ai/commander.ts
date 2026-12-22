@@ -82,7 +82,7 @@ function recallTime(a: ArmyState): number {
   let t: number = A.margin;
   for (let i = 0; i < SOL.length; i++) {
     const s = SOL[i];
-    if (!s.alive || !s.ai || (!s.def.hero && !a.push && a.squad[i] !== A.sortie)) continue;
+    if (s.id === a.patrol.far.id || !s.alive || !s.ai || (!s.def.hero && !a.push && a.squad[i] !== A.sortie)) continue;
     t = Math.max(t, travel(s, s.x, s.z));
   }
   return t;

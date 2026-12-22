@@ -104,7 +104,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 103: paid colonies and their work orders.
 // 104: connected defensive lines, repairs and reinforcement pacing.
 // 105: reserved colony perimeter and scouting reports.
-export const SAVE_VERSION = 105;
+// 106: the deputy remembers a scouting party and its current destination.
+export const SAVE_VERSION = 106;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

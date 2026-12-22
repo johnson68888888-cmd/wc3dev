@@ -1,10 +1,13 @@
 // A connected walkable perimeter preserves every existing path through a new footprint.
+
 import { BLD, type Footprint } from '../buildings/buildings.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
+import { INDUSTRY as I } from '../data/horde-industry.ts';
 import { factoryKey } from '../data/horde-sites.ts';
 import { fDist } from '../world/flow.ts';
 import { frontReserved } from '../world/front-grid.ts';
-import { CELL, cellX, cellZ, gBlock, N } from '../world/grid.ts';
+import { CAMP, CELL, cellX, cellZ, gBlock, N } from '../world/grid.ts';
+import type { Rampart } from './horde-industry-state.ts';
 import { doorCell } from './horde-orders.ts';
 import { HORDE_F as H, horde } from './horde-state.ts';
 export function safePerimeter(key: BuildingKey, p: Footprint): boolean {
@@ -13,6 +16,7 @@ export function safePerimeter(key: BuildingKey, p: Footprint): boolean {
   const depth = 'depth' in d ? (d.depth ?? w) : w;
   const line = horde()?.industry.line;
   if (line?.court && BLD[line.court.id]?.alive) {
+    if (line.foregate && crossesApproach(line, p, w, depth)) return false;
     const r = line.wing + 1;
     if (Math.abs(p.cx - line.court.x) < r + 1.5 + w / 2 && Math.abs(p.cz - line.court.z) < r + 1.5 + depth / 2)
       return false;
@@ -50,4 +54,16 @@ function freeDoors(p: Footprint, w: number, depth: number) {
     if (Math.abs(cellX(c) - p.cx) < w / 2 + 1 && Math.abs(cellZ(c) - p.cz) < depth / 2 + 1) return false;
   }
   return true;
+}
+
+function crossesApproach(line: Rampart, p: Footprint, w: number, d: number) {
+  const v = line.vertical;
+  const x = p.cx - line.x;
+  const z = p.cz - line.z;
+  const distance = (v ? x : z) * Math.sign(v ? CAMP.x - line.x : CAMP.z - line.z);
+  return (
+    distance > 0 &&
+    distance < I.apron + 1.5 + (v ? w : d) / 2 &&
+    Math.abs(v ? z : x) < I.bastion + 1.5 + (v ? d : w) / 2
+  );
 }

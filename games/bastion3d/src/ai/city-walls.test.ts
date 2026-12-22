@@ -1,0 +1,73 @@
+// Check the completed defences of two unmodified campaigns, including the gate cells on the navigation grid.
+import { expect, test } from 'vitest';
+import { BLD } from '../buildings/buildings.ts';
+import { CITY } from '../data/ai.ts';
+import { INDUSTRY } from '../data/horde-industry.ts';
+import { MAP_PRESETS } from '../data/map-presets.ts';
+import { runSim } from '../dev/test-fixtures.ts';
+import { command } from '../sim/commands.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { newGame } from '../sim/game.ts';
+import { G } from '../sim/game-state.ts';
+import { SIM_HZ } from '../sim/sim.ts';
+import { findRecommendedBase } from '../world/found-base.ts';
+import { cellIdx, gBld, gGate, N } from '../world/grid.ts';
+import { horde } from './horde-state.ts';
+
+function checkCell(k: number, j: number) {
+  const b = BLD[gBld[k]];
+  return b?.done && b.def.wall && b.f === HUMAN && gGate[k] === Number(Math.abs(j) < 2);
+}
+function fortified() {
+  if (G.step % SIM_HZ) return false;
+  const home = BLD.find((b) => b.f === HUMAN && b.def.key === 'cc');
+  if (!home) return false;
+  const c = cellIdx(home.x, home.z);
+  const r = CITY.front;
+  for (let j = -r; j <= r; j++)
+    for (const i of [-r, r]) {
+      for (const k of [c + i * N + j, c + j * N + i]) {
+        if (!checkCell(k, j)) return false;
+      }
+    }
+  return true;
+}
+test('a deputy encloses the command centre with four real gates and extends the same streets to outer gates', () => {
+  newGame(0.6, 11);
+  expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');
+  let ring = false;
+  let doors = false;
+  expect(
+    runSim(1250, () => {
+      if (G.step % SIM_HZ) return false;
+      ring ||= fortified();
+      doors ||= BLD.filter((b) => b.alive && b.done && b.def.key === 'gate').length === 8;
+      return ring && doors;
+    }),
+  ).toBe(true);
+}, 120000);
+test('a forward court joins the horde gate to an outer door on both flanks', () => {
+  const map = MAP_PRESETS.find((m) => m.id === 'iron_canyon')?.map;
+  if (!map) throw Error('missing map');
+  newGame(0.6, 4, map);
+  const [x, z] = findRecommendedBase();
+  expect(command({ t: 'foundBase', x, z })).toBe('');
+  expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');
+  expect(
+    runSim(
+      1600,
+      () => G.step % SIM_HZ === 0 && BLD.filter((b) => b.done && b.alive && b.def.key === 'D02').length === 3,
+    ),
+  ).toBe(true);
+  const line = horde()?.industry.line;
+  if (!line?.court) throw Error('missing inner court');
+  const c = cellIdx(line.x, line.z);
+  const along = line.vertical ? N : 1;
+  const forward = (line.vertical ? 1 : N) * Math.sign(line.vertical ? line.x - line.court.x : line.z - line.court.z);
+  expect(gGate[c]).toBe(2);
+  expect(gGate[c + forward * INDUSTRY.apron]).toBe(2);
+  for (let d = 1; d < INDUSTRY.apron; d++) {
+    expect(gBld[c + forward * d]).toBe(-1);
+    for (const s of [-1, 1]) expect(BLD[gBld[c + forward * d + s * along * INDUSTRY.bastion]].def.key).toBe('D01');
+  }
+}, 120000);

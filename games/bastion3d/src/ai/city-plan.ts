@@ -1,4 +1,5 @@
 // Runs the construction plan (data/city-plan.ts): guards and targets by name, the first doable step wins.
+
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { researching } from '../buildings/research-state.ts';
 import { CITY, HORDE } from '../data/ai.ts';
@@ -23,6 +24,7 @@ import {
   build as wants,
   woodStarved,
 } from './city-verbs.ts';
+import { fortifyCity } from './city-walls.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
 import { available, grown, recruit, woodGlut } from './deputy-recruit.ts';
 import { underArmed } from './forecast.ts';
@@ -178,7 +180,7 @@ function growTimber(): boolean {
 
 // Let a new mill claim its trees before choosing the next site. Houses and the altar can rise in parallel.
 function startTown(): boolean | undefined {
-  if (!city.established && city.attacked && counts.tower < style().openingTowers && wants('tower', CITY.sector))
+  if (!city.established && city.attacked && counts.tower < style().openingTowers && wants('tower', CITY.sector * 2))
     return true;
   if (city.wave && !playerDeputy().army) return false;
   if (city.established) return undefined;
@@ -208,6 +210,13 @@ function executePlan(): boolean {
   if (opening !== undefined) return opening;
   if (playerDeputy().army && !counts.barracks && counts.altar && wants('barracks', CITY.sector * 2, true)) return true;
   if (balanceCity()) return true;
+  if (
+    !city.wave &&
+    counts.barracks &&
+    counts.tower >= (playerDeputy().army ? CITY.firstTowers : CITY.guardTowers) &&
+    fortifyCity(counts.tower, counts.gate)
+  )
+    return true;
   if (readyForKeep() && upgrade('cc')) return true;
   const plan = planOf();
   const r = walk(plan.always);

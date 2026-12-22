@@ -9,7 +9,7 @@ import { report } from './actions.ts';
 import { closeHeroDrawer, toggleHeroDrawer } from './forge-panel.tsx';
 import { Icon } from './icons/icon.tsx';
 import { legendText } from './legend-text.ts';
-import { heroDrawer, tick } from './state.ts';
+import { heroDrawer, msgLogOpen, tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
 function options(keys: readonly LegendKey[], wish: LegendKey | null, choose: (k: LegendKey) => void): JSX.Element[] {
@@ -74,7 +74,8 @@ export function BossChoice(): JSX.Element | null {
   tick.value;
   const [fold, toggle] = useState(0);
   const row = G.loot.offers[0];
-  if (!row || G.over) return null;
+  // Both panels use the top right. Preserve the offer and folded state while reading intel.
+  if (!row || G.over || msgLogOpen.value) return null;
   const take = (key: LegendKey) => report(command({ t: 'wish', key, offer: row.id }));
   return (
     <div class="hud workshop boss-choice">

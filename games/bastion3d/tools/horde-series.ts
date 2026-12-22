@@ -22,6 +22,7 @@ import { SIM_HZ, simStep } from '../src/sim/sim.ts';
 import { SOL } from '../src/units/units.ts';
 import { findRecommendedBase } from '../src/world/found-base.ts';
 import { Z, zRowOf } from '../src/zombies/zombies.ts';
+import { observeDefense } from './observe-defense.ts';
 
 interface Case {
   map: string;
@@ -85,7 +86,8 @@ function campaign(c: Case, map: MapSpec, observe: () => void) {
     if (command({ t: 'foundBase', x, z })) throw Error('founding failed');
   }
   if (command({ t: 'deputy', level: 4, on: true })) throw Error('deputy failed');
-  while (!G.over && G.time < PLAYTEST.maxTime) {
+  const limit = G.rules.endless ? Number(process.env.LIMIT ?? 7200) : PLAYTEST.maxTime;
+  while (!G.over && G.time < limit) {
     simStep(1 / SIM_HZ);
     observe();
     EV.clear();
@@ -186,6 +188,7 @@ function run(c: Case) {
   const visible: Record<string, number> = {};
   const log: { s: number; key: string; id: number }[] = [];
   const sightings: { s: number; key: string; stage: number; pct: number }[] = [];
+  const watch = observeDefense();
   const result = campaign(c, map, () => {
     for (let i = 0; i < EV.n; i++)
       if (EV.kind[i] === E.sighting)
@@ -199,6 +202,7 @@ function run(c: Case) {
     positions(troops);
     orders[r.order] = (orders[r.order] ?? 0) + 1;
     survey(built, visible);
+    watch.take();
     for (const k of r.tech) tech[k] ??= now();
     if (G.step % (30 * SIM_HZ)) return;
     samples.push(snapshot(r));
@@ -207,6 +211,7 @@ function run(c: Case) {
     ...c,
     walls: BLD.filter((b) => b.def.key === 'wall' || b.def.key === 'swall').length,
     terrain: map.seed,
+    ...watch.result(),
     sortie: log.map((o) => ({ ...o, destroyed: !BLD[o.id].alive })),
     visible,
     defender: process.env.DEPUTY ? 'L4' : 'watcher',
@@ -216,9 +221,7 @@ function run(c: Case) {
     trial: G.siege.trial,
     endless: G.rules.endless,
     sightings,
-    end: result.end,
-    time: result.time,
-    wave: result.wave,
+    ...result,
     built,
     tech,
     troops,
@@ -248,6 +251,6 @@ if (isMainThread) {
     const key = [c.map, c.seed, c.diff].join('-');
     writeFileSync(`${workerData.folder}/${key}.json`, JSON.stringify(row));
     console.log(key, row.end, row.wave, row.time, row.troops.map((t) => t.role).join(' '));
-    if (row.end === 'timeout') process.exitCode = 1;
+    if (row.end === 'timeout' && !row.endless) process.exitCode = 1;
   }
 }

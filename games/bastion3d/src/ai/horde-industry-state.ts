@@ -41,6 +41,7 @@ export interface Rampart {
   z: number;
   vertical: boolean;
   wing: number;
+  foregate?: boolean;
   court?: { id: number; x: number; z: number; paid: number };
 }
 const fresh = () => {

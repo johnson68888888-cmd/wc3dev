@@ -1,4 +1,5 @@
 // The deputy's construction verbs: count its buildings, build, upgrade and research. ai/city-plan.ts sequences them.
+
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { techCost } from '../buildings/research.ts';
 import { researching, studyPick } from '../buildings/research-state.ts';
@@ -17,6 +18,7 @@ import { SOL } from '../units/units.ts';
 import { playerDeputy } from './control-state.ts';
 import { available } from './deputy-recruit.ts';
 import { bestSite, defendedGate } from './deputy-sites.ts';
+import { hordeFull } from './horde-state.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords } from './own-view.ts';
 
@@ -103,7 +105,10 @@ function closeGate(): boolean {
   const gate = defendedGate();
   return !!gate && !issue({ t: 'build', key: 'gate', ...gate, f: HUMAN });
 }
+const skipWall = (key: BuildingKey) => key === 'wall' && hordeFull() && playerDeputy().level >= 3;
+const maySweep = (key: BuildingKey, priority: boolean) => priority || (key === 'ballista' && surplus() && G.wave > 0);
 export function build(key: BuildingKey, n: number = CITY.sector, priority = false, minTrees = 0): boolean {
+  if (skipWall(key)) return false;
   if (key === 'gate') return closeGate();
   const def = BDEF[key];
   if (deferred.key === key || (key === 'saw' && city.buildingMill)) return false;
@@ -114,8 +119,7 @@ export function build(key: BuildingKey, n: number = CITY.sector, priority = fals
   let fp = bestSite(key, key === 'wall' ? CITY.slice : n, d.cursor, false, minTrees);
   // Rotate the secondary sweep. Leave at least one sector for later steps after a priority miss.
   const sweep = G.map.relief === 'flat' ? CITY.sector * 2 : CITY.slice - n - CITY.sector;
-  if (!fp && d.army && (priority || (key === 'ballista' && surplus() && G.wave > 0)))
-    fp = bestSite(key, priority ? sweep : CITY.slice, d.cursor, true);
+  if (!fp && d.army && maySweep(key, priority)) fp = bestSite(key, priority ? sweep : CITY.slice, d.cursor, true);
   if (!fp) return skip(key, 'site', priority);
   return !issue({ t: 'build', key, x: fp.cx, z: fp.cz, f: HUMAN });
 }

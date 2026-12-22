@@ -1,5 +1,7 @@
 // Only the deputy may recall a failed assault. Manual attack-move orders keep their player intent.
+
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { inspectable } from '../buildings/scout.ts';
 import { ARMY as A } from '../data/army.ts';
 import { canHit, HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -46,13 +48,21 @@ function overrun(b: Building, strength: number): boolean {
   return false;
 }
 
-function stalled(a: ArmyState, b: Building): boolean {
+// A march to a remembered location starts the retreat clock without reading hidden health.
+function observeSiege(a: ArmyState, b: Building): boolean {
   const w = a.siege;
+  const seen = inspectable(b);
   if (w.target !== b.id) {
     w.target = b.id;
     w.since = G.time;
-    w.hp = b.hp;
-  }
+    w.hp = seen ? b.hp : -1;
+  } else if (seen && w.hp < 0) w.hp = b.hp;
+  return seen;
+}
+
+function stalled(a: ArmyState, b: Building): boolean {
+  const w = a.siege;
+  const seen = observeSiege(a, b);
   let near = 0;
   let ready = 0;
   for (const s of SOL) {
@@ -63,7 +73,7 @@ function stalled(a: ArmyState, b: Building): boolean {
   }
   if (near && overrun(b, ready)) return true;
   if (G.time - w.since < D.window) return false;
-  if (w.hp - b.hp < b.mhp * D.progress) return true;
+  if (!seen || w.hp - b.hp < b.mhp * D.progress) return true;
   w.since = G.time;
   w.hp = b.hp;
   return false;

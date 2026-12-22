@@ -1,4 +1,5 @@
 // Test scouting, marching, guard release and withdrawal after the final boss falls.
+
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
@@ -17,6 +18,7 @@ import { G } from '../sim/game-state.ts';
 import { soldierPower } from '../units/power.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { CAMP } from '../world/grid.ts';
+import { vVisible } from '../world/vision.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { squadThink } from './army.ts';
 import type { ArmyState } from './army-state.ts';
@@ -103,6 +105,7 @@ test('thirteen soldiers recall from a guarded nest after a minute without five p
     s.z = b.z;
   }
   const start = G.time;
+  expect(a.siege.hp).toBe(-1);
   b.hp -= b.mhp * 0.04;
   G.time = start + 59;
   squadThink(a, ARMY.sortie);
@@ -133,6 +136,8 @@ test('a hero below half health leaves the siege before the ordinary retreat thre
 
 test('five percent damage earns a fresh observation window that survives a checkpoint', () => {
   const a = lastNight(true);
+  // Both observations need live vision to compare hit points.
+  vVisible.fill(1);
   squadThink(a, ARMY.sortie);
   const b = BLD[a.nest];
   b.hp -= b.mhp * ARMY.siege.progress;

@@ -197,6 +197,14 @@ function rings(def: BuildingDef, opening: boolean): readonly number[] {
   return def.water || def.key === 'saw' ? C.resourceRing : C.economyRing;
 }
 
+function onCurtain(fp: Footprint, def: BuildingDef, sweep: boolean) {
+  if (!plansCrossfire() || def.wall || def.water || def.key === 'saw') return false;
+  const { w, trains } = def;
+  const radius = Math.max(Math.abs(fp.cx - hx), Math.abs(fp.cz - hz));
+  if (trains && sweep) return false;
+  if (Math.abs(radius - C.front) < w / 2) return true;
+  return !trains && def.key !== 'house' && Math.abs(radius - C.outer) < w / 2;
+}
 // Autonomous cities facing a colony cover their gates. Other searches retain all rings.
 const plansCrossfire = () => playerDeputy().level >= 3 && hordeFull();
 const towerPair = (def: BuildingDef, group: number) => def.key === 'tower' && group === 0 && plansCrossfire();
@@ -230,7 +238,7 @@ function sample(def: BuildingDef, i: number, phase: number, sweep: boolean, open
   const z = hz + dir[1] * d - dir[0] * along;
   const fp = footprint(def, x, z, points[used]);
   score[used] = 0;
-  if (!visibleSite(fp) || reserved(def, fp) || buildCheck(HUMAN, def, fp, true)) return;
+  if (onCurtain(fp, def, sweep) || !visibleSite(fp) || reserved(def, fp) || buildCheck(HUMAN, def, fp, true)) return;
   score[used] = siteScore(def, fp, side);
 }
 

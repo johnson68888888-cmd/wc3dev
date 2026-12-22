@@ -2,6 +2,7 @@
 
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { CITY } from '../data/ai.ts';
 import { ARMY as A, PHASE } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
 import { HERO_AI } from '../data/hero-ai.ts';
@@ -10,13 +11,13 @@ import { bBurning } from '../fire/building-fire.ts';
 import { G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { SOL, type Soldier } from '../units/units.ts';
-import { CAMP } from '../world/grid.ts';
+import { CAMP, cellIdx, gGate } from '../world/grid.ts';
 import type { ArmyState } from './army-state.ts';
 import { sideOf } from './horde-sense.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
 import { lastStand } from './push.ts';
-import { scoutReserve } from './recon.ts';
+import { planPatrol, scoutReserve } from './recon.ts';
 import { recalling } from './siege.ts';
 import { sortiePlan } from './sortie.ts';
 import { searchRemnants } from './sweep.ts';
@@ -76,6 +77,12 @@ function perch(a: ArmyState, side: number): Building | undefined {
   return best;
 }
 
+function screened(s: Soldier, side: number, distance: number) {
+  if (s.def.melee || distance < CITY.front ** 2) return false;
+  const [dx, dz] = DIRS4[side];
+  return gGate[cellIdx(CAMP.x + dx * CITY.front, CAMP.z + dz * CITY.front)] === 1;
+}
+
 function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: number): void {
   const sector = a.sides[side];
   const tower = BLD[sector.tower];
@@ -87,6 +94,12 @@ function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: n
   const line = Math.max(length + HERO_AI.post, sector.edge + A.meet);
   if (!hurt && a.phase !== PHASE.recall && sector.pressure && sector.distance <= line ** 2) {
     if (s.tid !== -1) return;
+    if (screened(s, side, sector.distance)) {
+      const radius = CITY.front - A.behind;
+      const drift = Math.max(-CITY.gateFlank, Math.min(CITY.gateFlank, offset));
+      go(s, CAMP.x + dir[0] * radius - dir[1] * drift, CAMP.z + dir[1] * radius + dir[0] * drift, false, true);
+      return;
+    }
     const reach = Math.min(Math.max(length, sector.edge) + A.meet, Math.sqrt(sector.distance));
     const scale = reach / Math.sqrt(sector.distance || 1);
     go(s, CAMP.x + (sector.x - CAMP.x) * scale, CAMP.z + (sector.z - CAMP.z) * scale, true);
@@ -136,7 +149,7 @@ function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, of
     defend(a, s, side, true, offset);
     return false;
   }
-  if (scoutReserve(a, s, q, k) || s.enter >= 0 || marchOut(a, s, q, k) || searchRemnants(s)) return false;
+  if (scoutReserve(a, s) || s.enter >= 0 || marchOut(a, s, q, k) || searchRemnants(s)) return false;
   if (s.tid === -1 && mobileSupport(a, side, k)) {
     defend(a, s, a.front, false, offset);
     return false;
@@ -169,6 +182,7 @@ function countTrips(a: ArmyState): void {
 export function squadThink(a: ArmyState, q: number): void {
   muster(a);
   if (q === A.sortie) {
+    planPatrol(a);
     sortiePlan(a);
     countTrips(a);
   }

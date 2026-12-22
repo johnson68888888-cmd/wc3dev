@@ -1,0 +1,105 @@
+// Paid concentric walls. Work outward from gate shoulders, reserving a straight road through both belts.
+import { DIRS4 } from '@wc3dev/rts/sim';
+import { BLD, footprint } from '../buildings/buildings.ts';
+import { buildCheck } from '../buildings/tech.ts';
+import { CITY as C } from '../data/ai.ts';
+import { BDEF } from '../data/buildings.ts';
+import { oriented } from '../data/footprint.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G } from '../sim/game-state.ts';
+import { frontReserved } from '../world/front-grid.ts';
+import { CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
+import { inSight } from '../world/vision.ts';
+import { playerDeputy } from './control-state.ts';
+import { fixedSite, planAt, visibleSite } from './deputy-sites.ts';
+import { hordeFull } from './horde-state.ts';
+import { issue } from './issue.ts';
+import { OWN, ownAffords } from './own-view.ts';
+import { touchedCells } from './touch.ts';
+
+function joined(x: number, z: number) {
+  const b = BLD[gBld[cellIdx(x, z)]];
+  return b?.alive && b.f === HUMAN && b.def.wall;
+}
+function close(x: number, z: number, v: boolean) {
+  const d = oriented('gate', v);
+  if (!ownAffords(d.gold, d.wood) || joined(x, z)) return false;
+  if (!joined(x + (v ? 0 : 2), z + (v ? 2 : 0)) || !joined(x - (v ? 0 : 2), z - (v ? 2 : 0))) return false;
+  const p = footprint(d, x, z);
+  if (!visibleSite(p) || touchedCells(HUMAN, p.cells) || planAt(x, z, BDEF.gate.w) >= 0 || buildCheck(HUMAN, d, p))
+    return false;
+  return !issue({ t: 'build', key: 'gate', x, z, vertical: v, f: HUMAN });
+}
+function order(k: number, front: number) {
+  return (front + k) % 4;
+}
+function gateAt(r: number, i: number) {
+  const [dx, dz] = DIRS4[i];
+  return close(OWN.homeX + r * dx, OWN.homeZ + r * dz, dx !== 0);
+}
+function segment(x: number, z: number) {
+  return fixedSite(BDEF.wall, x, z) && !issue({ t: 'build', key: 'wall', x, z, f: HUMAN });
+}
+function curtain(r: number, front: number, phase: number) {
+  let tested = 0;
+  // Rotate the inspection start to avoid repeatedly trying an occupied or inaccessible segment.
+  const start = phase % 3 === 0 ? Math.floor(phase / 3) % (r - 1) : 0;
+  for (let j = 0; j < r - 1; j++) {
+    const offset = 2 + ((start + j) % (r - 1));
+    for (let k = 0; k < 8; k++) {
+      const [dx, dz] = DIRS4[order(k >> 1, front)];
+      const sign = (k % 2) * 2 - 1;
+      const x = OWN.homeX + dx * r + sign * dz * offset;
+      const z = OWN.homeZ + dz * r + sign * dx * offset;
+      if (!legalStrip(x, z)) continue;
+      if (segment(x, z)) return true;
+      if (++tested >= C.wallChecks) return false;
+    }
+  }
+  return false;
+}
+function legalStrip(x: number, z: number) {
+  const c = cellIdx(x, z);
+  return c >= 0 && inSight(x, z) && !frontReserved(c) && gBlock[c] === CELL.free;
+}
+function cover(r: number, front: number) {
+  const key = r === C.front ? 'tower' : 'frost';
+  const d = BDEF[key];
+  if (!ownAffords(d.gold, d.wood + C.wallBuffer)) return false;
+  for (let j = 0; j < 4; j++) {
+    const [dx, dz] = DIRS4[order(j, front)];
+    for (const s of [-1, 1]) {
+      const x = OWN.homeX + dx * (r - C.gateSetback) + dz * C.gateFlank * s;
+      const z = OWN.homeZ + dz * (r - C.gateSetback) + dx * C.gateFlank * s;
+      if (
+        Math.abs(Math.max(Math.abs(x - OWN.homeX), Math.abs(z - OWN.homeZ)) - C.front) < d.w / 2 ||
+        !fixedSite(d, x, z)
+      )
+        continue;
+      if (!issue({ t: 'build', key, x, z, f: HUMAN })) return true;
+    }
+  }
+  return false;
+}
+export function fortifyCity(towers: number, gates: number): boolean {
+  if (!hordeFull()) return false;
+  const d = playerDeputy();
+  const front = d.army?.front ?? d.cursor % 4;
+  const outer = G.wave >= C.secondWave && gates >= 2 && OWN.wood >= C.outerBuffer;
+  if (
+    d.cursor % C.towerCycle === 0 &&
+    (towers < C.castleTowers || outer) &&
+    cover(towers < C.castleTowers ? C.front : C.outer, front)
+  )
+    return true;
+  return raiseWalls(towers, d.cursor, front, outer);
+}
+function raiseWalls(towers: number, cursor: number, front: number, outer: boolean) {
+  if (OWN.wood < C.wallBuffer + BDEF.wall.wood) return false;
+  if (cursor % 3 === 1) return false;
+  for (let j = 0; j < 4; j++) if (gateAt(C.front, order(j, front))) return true;
+  if (curtain(C.front, front, cursor)) return true;
+  if (!outer || towers < C.castleTowers) return false;
+  for (let j = 0; j < 4; j++) if (gateAt(C.outer, order(j, front))) return true;
+  return curtain(C.outer, front, cursor);
+}

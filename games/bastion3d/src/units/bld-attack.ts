@@ -1,14 +1,16 @@
 // A soldier with no zombie to fight attacks the nearest enemy building it knows: melee walks up and strikes,
 // ranged shoots (a firebearer's pot sets it alight). Only orders that acquire targets do this; a stop or hold soldier
 // strikes only what is already in reach, a walking order (attack-move, patrol) goes over to it.
+
 import { angDiff, hypot, lerpAngle, rearm } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
+import { inspectable } from '../buildings/scout.ts';
 import { isMortar } from '../data/frontier.ts';
 import { MORTAR } from '../data/siege.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { isEnemy } from '../sim/faction.ts';
+import { HUMAN, isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { groundRegion, nearestFree } from '../world/flow.ts';
 import { cellIdx, cellX, cellZ } from '../world/grid.ts';
@@ -53,7 +55,7 @@ function approach(s: Soldier, b: Building, min: number, reach: number): boolean 
 /** A manual focus order ignores nearby units. Return true only while walking the prepared path. */
 export function focusBuilding(s: Soldier, dt: number): boolean {
   const b = BLD[-2 - s.order.target];
-  if (b?.alive && isEnemy(s.f, b.f)) {
+  if (b?.alive && isEnemy(s.f, b.f) && (s.f !== HUMAN || inspectable(b))) {
     const d = edgeDist(b, s.x, s.z);
     const min = isMortar(s.def.key) ? MORTAR.min : 0;
     const reach = soldierRange(s) + (s.def.melee ? SOLDIER.rad : 0);

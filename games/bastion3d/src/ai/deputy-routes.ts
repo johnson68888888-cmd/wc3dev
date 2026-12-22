@@ -6,12 +6,11 @@ import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { SOL } from '../units/units.ts';
-import { CELL, gBlock, HALF, inMap, N } from '../world/grid.ts';
+import { CELL, gBlock, gGate, HALF, inMap, N } from '../world/grid.ts';
 import { explored } from '../world/vision.ts';
 import { homePoint } from './own-view.ts';
 
-const PAD = CITY.detour;
-const SIDE = BDEF.cc.w + 1 + 2 * PAD;
+const SIDE = BDEF.cc.w + 1 + 2 * CITY.routeRadius;
 const open = new Uint8Array(SIDE * SIDE);
 const queue = new Int32Array(SIDE * SIDE);
 const mouth = new Int32Array(4 * SIDE);
@@ -24,46 +23,50 @@ function visit(i: number): void {
 }
 
 function free(x: number, z: number): boolean {
-  return inMap(x, z) && explored(x - HALF + 0.5, z - HALF + 0.5) && gBlock[z * N + x] === CELL.free;
+  return (
+    inMap(x, z) &&
+    explored(x - HALF + 0.5, z - HALF + 0.5) &&
+    (gBlock[z * N + x] === CELL.free || gGate[z * N + x] === 1)
+  );
 }
 
 function fits(x: number, z: number, wide: boolean): boolean {
   return free(x, z) && (!wide || (free(x + 1, z) && free(x, z + 1) && free(x + 1, z + 1)));
 }
 
-function inside(i: number, end: number): boolean {
-  return i >= PAD && i < end;
+function inside(i: number, end: number, pad: number): boolean {
+  return i >= pad && i < end;
 }
 
-function opening(i: number, j: number, end: number): boolean {
-  return inside(i, end) && (j === PAD - 1 || j === end);
+function opening(i: number, j: number, end: number, pad: number): boolean {
+  return inside(i, end, pad) && (j === pad - 1 || j === end);
 }
 
-function entrances(fp: Footprint, w: number, wide: boolean): number {
+function entrances(fp: Footprint, w: number, wide: boolean, pad: number): number {
   const extra = +wide;
-  const end = PAD + w + extra;
-  const size = end + PAD;
+  const end = pad + w + extra;
+  const size = end + pad;
   open.fill(0);
   let n = 0;
   for (let j = 0; j < size; j++) {
-    const z = fp.iz0 + j - PAD - extra;
+    const z = fp.iz0 + j - pad - extra;
     for (let i = 0; i < size; i++) {
-      const x = fp.ix0 + i - PAD - extra;
-      const across = inside(i, end);
-      const along = inside(j, end);
+      const x = fp.ix0 + i - pad - extra;
+      const across = inside(i, end, pad);
+      const along = inside(j, end, pad);
       if (across && along) continue;
       if (!fits(x, z, wide)) continue;
       const c = j * SIDE + i;
       open[c] = 1;
-      if (opening(i, j, end) || opening(j, i, end)) mouth[n++] = c;
+      if (opening(i, j, end, pad) || opening(j, i, end, pad)) mouth[n++] = c;
     }
   }
 
   return n;
 }
 
-function joined(fp: Footprint, w: number, wide: boolean): boolean {
-  const n = entrances(fp, w, wide);
+function joined(fp: Footprint, w: number, wide: boolean, pad: number = CITY.detour): boolean {
+  const n = entrances(fp, w, wide, pad);
   if (n < 2) return true;
   tail = 0;
   visit(mouth[0]);
@@ -110,5 +113,11 @@ export function keepsRoutes(def: BuildingDef, fp: Footprint): boolean {
     if (near(fp, b.x, b.z + b.def.w / 2 + BLD_RULES.doorOut, r + 1)) return false;
   }
   if (def.trains && !doorFree(fp, def.w)) return false;
-  return joined(fp, def.w, false) && joined(fp, def.w, true);
+  return routesAt(def, fp);
+}
+function routesAt(def: BuildingDef, fp: Footprint) {
+  if (joined(fp, def.w, false) && joined(fp, def.w, true)) return true;
+  if (!def.wall) return false;
+  // A completed corner may have its nearest friendly gate more than a local detour away.
+  return joined(fp, def.w, false, CITY.routeRadius) && joined(fp, def.w, true, CITY.routeRadius);
 }

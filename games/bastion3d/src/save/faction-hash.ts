@@ -110,6 +110,7 @@ function armyHash(h: Hasher, d: Deputy): void {
   for (const s of a.sides)
     h.num(s.pressure).num(s.fire).num(s.threat).num(s.tower).num(s.edge).num(s.distance).num(s.x).num(s.z);
   h.num(a.city.gold).num(a.city.wood).num(a.recruit.gold).num(a.recruit.wood).num(a.hero.gold).num(a.hero.wood);
+  if (a.patrol.trips) h.str('patrol').str(JSON.stringify(a.patrol));
   const w = a.siege;
   h.num(w.target).num(w.since).num(w.hp).num(w.until).num(+w.release);
   h.num(a.ids.length);
