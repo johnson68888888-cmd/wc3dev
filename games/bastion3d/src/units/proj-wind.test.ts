@@ -15,6 +15,7 @@ vi.mock('../weather/wind-sim.ts', () => ({ windAt: () => wind }));
 const SX = 10;
 const SZ = 10;
 const DIST = 30;
+const STONE_Y = 2.8;
 
 beforeEach(() => {
   freshGame();
@@ -25,7 +26,7 @@ beforeEach(() => {
 /** Fires a stone from (SX, SZ) at a zombie DIST m along x; returns the shot's landing point x, z. */
 function stoneAim(): [number, number] {
   const zi = zSpawn(ZTYPE.walker, SX + DIST, SZ, false);
-  fireProj(SX, SHOTS.stoneY, SZ, zi, 1, 'normal', { ...SHOTS.stone, splash: 3 });
+  fireProj(SX, STONE_Y, SZ, zi, 1, 'normal', { ...SHOTS.stone, splash: 3 });
   return [P.tx[0], P.tz[0]];
 }
 
@@ -44,7 +45,7 @@ test('a stone in flight keeps its drift while following a moving target', () => 
   wind.amp = 1;
   wind.dir = Math.PI / 2;
   const zi = zSpawn(ZTYPE.walker, SX + DIST, SZ, false);
-  fireProj(SX, SHOTS.stoneY, SZ, zi, 1, 'normal', { ...SHOTS.stone, splash: 3 });
+  fireProj(SX, STONE_Y, SZ, zi, 1, 'normal', { ...SHOTS.stone, splash: 3 });
   stepProjs(0.05);
   expect(P.tx[0]).toBeCloseTo(Z.x[zi], 6);
   expect(P.tz[0] - Z.z[zi]).toBeCloseTo(DIST * WIND_PROJ.stone.k, 6);

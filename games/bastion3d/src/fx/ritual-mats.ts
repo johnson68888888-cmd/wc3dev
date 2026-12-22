@@ -2,27 +2,11 @@
 
 import { TAU } from '@wc3dev/core';
 import { type FxIn, fbm, snoise, spellFamily, sstep } from '@wc3dev/render';
-import {
-  abs,
-  cos,
-  exp,
-  float,
-  fract,
-  max,
-  mix,
-  positionGeometry,
-  pow,
-  sin,
-  smoothstep,
-  step,
-  vec3,
-  vec4,
-} from 'three/tsl';
+import { abs, cos, exp, fract, max, mix, positionGeometry, pow, sin, smoothstep, step, vec3, vec4 } from 'three/tsl';
 import type * as T from 'three/webgpu';
 import { glowLine, turnOf } from '../heroes/spell-ink.ts';
 import { GU } from '../render/uniforms.ts';
 import { dial } from './hour-dial.ts';
-import { echoStart } from './strike-timing.ts';
 
 type F = T.Node<'float'>;
 type V3 = T.Node<'vec3'>;
@@ -121,35 +105,6 @@ function fissure({ t, seed }: FxIn): V4 {
   return vec4(plasma(seed, k.mul(t)).add(char).mul(bed.mul(t)), bed.mul(0.87).mul(t));
 }
 
-/** Jagged veins. A shock travelling outside the first blow leaves the centre untouched. */
-function faultLines({ t, seed }: FxIn): V4 {
-  const p = positionGeometry.xz;
-  const r = p.length();
-  const a = turnOf(p).mul(TAU);
-  const eclipse = step(0.5, seed);
-  const n = fbm(vec3(p.mul(5.3), seed));
-  const grain = snoise(vec3(p.mul(27), seed));
-  const erosion = n.mul(2.13).add(grain.mul(0.34));
-  const heave = sin(a.mul(3).add(r.mul(5))).mul(1.7);
-  const split = sin(a.mul(9).add(erosion).add(heave));
-  const width = abs(split).mul(r.mul(0.8).add(0.3));
-  const veins = glowLine(width, 0.086).add(glowLine(width, 0.41).mul(0.15));
-  const branches = glowLine(n.add(grain.mul(0.08)).sub(0.16), 0.038).mul(0.46);
-  const lip = sstep(1, 0.87, r).mul(smoothstep(0.64, 0.96, r));
-  const edge = r.add(n.mul(0.19)).add(grain.mul(0.053));
-  const visible = mix(smoothstep(echoStart, echoStart + 0.064, r), float(1), eclipse)
-    .mul(sstep(1.01, 0.79, edge))
-    .mul(sstep(1, 0.954, r));
-  const swell = sin(r.mul(17).sub(clock.mul(7)).add(n.mul(5)))
-    .mul(0.24)
-    .add(0.76);
-  const flow = veins.add(branches).mul(swell).mul(lip.mul(0.93).add(0.58));
-  const crust = n.mul(0.47).add(grain.mul(0.16)).add(0.58).saturate();
-  const char = mix(vec3(0.11, 0.024, 0.004), vec3(0.039, 0.002, 0.071), eclipse);
-  const light = plasma(seed, flow.mul(t)).add(char.mul(crust));
-  return vec4(light, crust.mul(0.71).add(0.11)).mul(visible.mul(t));
-}
-
 /** A concave, irregular cobweb over translucent venom with islands of pigment. */
 function venom({ t, seed }: FxIn): V4 {
   const p = positionGeometry.xz;
@@ -232,7 +187,6 @@ export const RITUAL = spellFamily({
   veil: dial,
   eclipse,
   fissure,
-  faultLines,
   venom,
   torrent,
   ray,

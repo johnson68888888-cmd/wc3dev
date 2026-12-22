@@ -233,7 +233,6 @@ export function freshState(diff: number, seed: number, map: MapSpec, input: Game
     wet: 0,
     snow: 0,
     warned: false,
-    lastInfMsg: -99,
     ...freshWave(),
     hero: freshHero(),
     ...freshWild(),

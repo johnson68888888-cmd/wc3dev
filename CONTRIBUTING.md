@@ -14,7 +14,7 @@ npm run shots    # 改了界面或美术，合并前在真显卡上跑：固定�
 npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + Vitest，全部通过只输出一行；上次通过后没变的测试自动跳过，-- --all 全跑
 ```
 
-需要最新版 Node（CI 用 `node-version: latest`）。没有 WebGPU 的机器在地址后加 `#webgl`。
+需要最新版 Node（CI 用 `node-version: "*"` 加 `check-latest`）。没有 WebGPU 的机器在地址后加 `#webgl`。
 
 ## 2. 分支与 PR
 

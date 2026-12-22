@@ -268,7 +268,7 @@ export const SOLDIER = {
   chase: { repath: 2, direct: 24, focusPush: 0.22 },
   aimTol: 0.35,
 } as const;
-/** Garrison (garrison.ts): reach m, per-soldier bonuses, roof shot height/range & exit spacing. */
+/** Garrison (garrison.ts): reach m, per-soldier bonuses, roof shot range & exit spacing. */
 export const GARRISON = {
   perchScale: 0.9,
   reach: 1.5,
@@ -276,7 +276,6 @@ export const GARRISON = {
   dmg: 3,
   armor: 0.1,
   shotRange: 3,
-  shotY: 5,
   out: 0.8,
   spread: 0.9,
 } as const satisfies Record<string, number>;

@@ -120,8 +120,6 @@ export const EVENT_FX = {
   heroHeal: { sparks: [1, 14, 2], flash: [1, 10] },
   itemTrade: { sound: 'coin' },
   lootPick: { sparks: [0.6, 8, 2] },
-  /** played at `pierceDots` points along the arrow's line */
-  pierceTrail: { sparks: [1.2, 4, 2.5] },
   pierceCast: { flash: [1.4, 20], sound: 'castArcane' },
   flareCast: { flash: [3, 35], sparks: [3, 30, 4], sound: 'castFire' },
   flareBurn: { sparks: [0.2, 6, 2.5], dust: [2, 0.6, 0.6] },

@@ -21,7 +21,7 @@
   殖民地生存 + 尸潮塔防，3000 只僵尸同屏。
 - 角色、建筑、地标和道具是随游戏打包的 GLB，新美术一律用 Tripo 生成；地面、树林远景和特效由代码生成，
   地面等贴图在启动时由 GPU 烘焙。
-  音乐和音效由 Web Audio 实时合成。
+  音效、单位语音（中英两套）和音乐循环是 mp3 图集，环境声由 Web Audio 合成。
 - 只支持电脑上的最新版浏览器（不做手机和触屏），渲染用 three 0.188 **WebGPURenderer + TSL**（不写 GLSL）；没有 WebGPU 的
   浏览器显示「需要最新版浏览器」，`#webgl` 用 WebGL 2 后端（云端测试都走它）。
 - 发布：玩家用 Tauri 离线客户端（exe），在用户的 Windows 电脑上用 `npm run desktop` 打包，网页和模型都在 exe 里；`dist/` 不进仓库。
@@ -44,7 +44,7 @@
 - **事件驱动表现**：模拟只发事件，`present.ts` / `present-gear.ts` 把事件变成特效（配方表 `data/event-fx.ts`，
   播放 `fx-play.ts`）、声音和 UI 提示。
 - **源码按系统分目录**（2026-12-14 起）：`games/bastion3d/src/` 下 `sim/`、`world/`、`buildings/`、`units/`、`zombies/`、
-  `heroes/`、`gear/` 等 20 个目录，每个放什么见 [`src/README.md`](../games/bastion3d/src/README.md)。下文只写文件名。
+  `heroes/`、`gear/` 等二十多个目录，每个放什么见 [`src/README.md`](../games/bastion3d/src/README.md)。下文只写文件名。
 - **数据和逻辑分离**：所有数值在 `games/bastion3d/src/data/*.ts`；`design.test.ts` 等测试核对设计文档（DESIGN.md 和
   `design/*.md`）里的数字与数据表一致，所以改数值要同时改设计文档。
 - 大量实体用 `core` 的 packed 存储（僵尸 `zombies.ts`），实体之间只用 branded 整数 id（`ids.ts`）。
@@ -71,7 +71,10 @@
 | 局外传承 | `legacy.ts` `legacy-gear.ts` `tree.ts` `codex.ts` | `data/legacy.ts` `data/trials.ts` `data/codex.ts` | `hud/legacy-panel.tsx` `hud/trial-panel.tsx` `hud/codex-panel.tsx` | 碎片、3 格传家宝仓库、天赋树、试炼 1–10（每两级叠一条规则）、图鉴；存在单独的 IndexedDB 库 |
 | 存档 | `save.ts` `save-store.ts` | — | `hud/screens.tsx` | 存档位：浏览器用 IndexedDB，桌面版由 Rust 写成本机文件（`src-tauri`）；切后台自动存；改存档结构要升 `SAVE_VERSION` |
 | 设置 | `prefs.ts` `keymap.ts`（只影响表现，不进存档） | `data/settings.ts` `data/bindings.ts` | `hud/settings.tsx` `hud/settings-keys.tsx` | 画质、界面缩放、镜头速度、血条、光柱过滤、镜头震动、飘字、四路音量、改键、鼠标锁定、切走自动暂停 |
-| 音乐 / 音效 | — | — | `music-view.ts` `sound.ts`，合成器在 `packages/sfx` | 白天舒缓、夜晚低沉、尸王战斗乐；鸟鸣 / 虫鸣环境声；全部实时合成 |
+| 音乐 / 音效 | — | — | `music-view.ts` `sound.ts`，合成器在 `packages/sfx` | 白天舒缓、夜晚低沉、尸王战斗乐；鸟鸣 / 虫鸣环境声；音频文件和来源在 `assets/sfx/` |
+| 尸潮基地与军团 | `ai/horde-*.ts` `buildings/nests.ts` `legion/production.ts` `legion/wave.ts` | `data/horde-sites.ts` `data/horde-industry.ts` `data/legion.ts` | `legion/view.ts` `legion/sites.ts` | 五档难度都有：三种资源、扩巢、研究、练军团和首领；规则见 `design/horde-rts.md` |
+| 城堡与招募 | `ai/city-walls.ts` `ai/contracts.ts` `buildings/train.ts` | `data/city-plan.ts` `data/lords.ts` | — | 副官修城墙城门、派巡逻、招雇佣兵；雇佣兵营和首领祭坛；见 `design/castle.md` |
+| 多语言 | `i18n/t.ts` | `i18n/en/en.json` | 设置 → 界面 → 语言 | 中文是原文，英文按整句查表；规则见 `docs/notes/i18n.md` |
 | 界面 | — | — | `hud/*.tsx`，样式 `style/*.css`（调色板变量在 `style/base.css`） | Preact；锻铁风格顶栏 + 底部控制台（小地图 / 选中面板 / 4×4 指令卡） |
 
 ### 模型、骨骼、动画
@@ -79,7 +82,7 @@
 - 士兵和尸潮外观全部是标准 glTF 蒙皮，所有画质都用同一套 Tripo 模型。工具和流程在 `games/bastion3d/tools/characters/README.md`。
   `figure-glb.ts` 加载模型，`skin-palette.ts` 把四段动作转为半精度矩阵贴图，同款角色实例化绘制。
   每个模型旁有约 1250 面的 `.lod` 索引（`tools/characters/crowd-indices.mjs` 生成），远处的僵尸和所有阴影用它画，
-  顶点、蒙皮和材质与近景共用（`figure-lod.ts`）。19C 哀恸天父仅供独立预览。
+  顶点、蒙皮和材质与近景共用（`figure-lod.ts`）。
   `tools/characters/takes.mjs` 保存每个角色的选段、命中帧和混合权重。重烘前按同目录 README 设置 MOTION_REFERENCE。
   `ensemble.mjs` 从旧骨架的原始 GLB 重做上身动作，禁止叠烘。
   `clip-motion.ts` 在载入时细调旧英雄、食尸鬼和原尸王的上身动作，保留技能和命中时序。
@@ -123,7 +126,7 @@
 
 ## 4. 平衡、已知问题和没做的
 
-- 平衡：`npm run playtest -- --seeds 1-8` 让脚本玩家（`autoplay.ts`）按四个难度整局对战，最新结果写在
+- 平衡：`npm run playtest -- --seeds 1-8` 让脚本玩家（`autoplay.ts`）按简单到噩梦四档整局对战（地狱加 `--diffs 2.5`），最新结果写在
   `docs/STATUS.md` 的 Numbers 一节；改了波次、僵尸、塔、英雄或经济之后要重跑并更新那里。
 - 已知问题和还没做的事都在 [`bastion3d_review_and_roadmap.md`](bastion3d_review_and_roadmap.md)，底层注意点（V8 隐藏类、
   热路径装箱等）见 `docs/STATUS.md` 的 Known issues 一节。

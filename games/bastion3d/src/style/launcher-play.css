@@ -77,14 +77,6 @@
     font-size: 13.5px;
   }
 }
-.quick-presets {
-  padding: 0;
-  display: grid;
-  gap: 10px;
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
 .qp-head {
   display: flex;
   align-items: center;

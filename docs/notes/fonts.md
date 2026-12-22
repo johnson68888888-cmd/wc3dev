@@ -6,7 +6,7 @@ The offline client cannot reach a font CDN, so four OFL faces ship inside the bu
 | File | Face | Subset |
 |---|---|---|
 | `ma-shan-zheng.woff2` | Ma Shan Zheng (brush) | only the characters in `brush-chars.txt` (logo, wave warning, 开始战役) |
-| `noto-serif-sc-900.woff2` | Noto Serif SC Black | every Han character in the game source, ASCII, CJK punctuation |
+| `noto-serif-sc-900.woff2` | Noto Serif SC Black | the 3755 common characters of GB 2312 level 1, every Chinese character and mark in the game source, ASCII; listed in `title-chars.txt` |
 | `cinzel-700.woff2` | Cinzel Bold | Latin letters, digits, punctuation |
 | `pirata-one.woff2` | Pirata One | ASCII, `·×…→`: the brush moments in English (`docs/notes/i18n.md`) |
 
@@ -14,20 +14,25 @@ Body text uses the installed system face (Noto Sans SC, else Microsoft YaHei / P
 
 ## Regenerating a subset
 
-Source faces: Google Fonts (OFL). With fonttools + brotli (for example `uv run --with fonttools --with brotli`):
+With fonttools + brotli (for example `uv run --with fonttools --with brotli`). The title face, when
+`src/style/title-font.test.ts` names a character it lacks:
+
+```sh
+npm pack @fontsource/noto-serif-sc && tar xzf fontsource-noto-serif-sc-*.tgz   # Google's slices, OFL; outside the repo
+python games/bastion3d/tools/title-font.py package/files
+```
+
+The other faces, from Google Fonts (OFL):
 
 ```sh
 pyftsubset MaShanZheng-Regular.ttf --text-file=brush-chars.txt --flavor=woff2 \
   --output-file=ma-shan-zheng.woff2
-pyftsubset NotoSerifSC-Black.ttf --text-file=han.txt --unicodes=U+0020-007E,U+3000-303F,U+FF00-FFEF \
-  --flavor=woff2 --output-file=noto-serif-sc-900.woff2
 pyftsubset Cinzel-Bold.ttf --unicodes=U+0020-007E,U+00B7,U+00D7 --flavor=woff2 --output-file=cinzel-700.woff2
 pyftsubset PirataOne-Regular.ttf --unicodes=U+0020-007E,U+00B7,U+00D7,U+2026,U+2192 --flavor=woff2 \
   --output-file=pirata-one.woff2
 ```
 
-`han.txt`: every distinct character in U+3400–9FFF found in `games/bastion3d/src/**/*.{ts,tsx}`. Re-run it when new
-text adds a character, and add any new brush text to `brush-chars.txt` before regenerating the brush subset.
+Add any new brush text to `brush-chars.txt` before regenerating the brush subset.
 
 ## Landmark lettering
 

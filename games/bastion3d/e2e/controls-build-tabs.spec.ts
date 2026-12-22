@@ -54,9 +54,9 @@ test('each build category starts at 1 and ignores empty slots', async ({ page })
   const errors = await open(page, (s) => page.click(s));
   await page.keyboard.press('KeyB');
   const tabs = page.locator('.build-tabs button');
-  await expect(tabs).toHaveText(['经济', '军事', '防御', '辅助', '常用']);
+  await expect(tabs).toHaveText(['经济', '军事', '防御', '辅助', '奇迹', '常用']);
   const key = () => ev(page, '__dbg.place.key');
-  for (const [i, first] of ['house', 'barracks', 'wall', 'shop', 'house'].entries()) {
+  for (const [i, first] of ['house', 'barracks', 'wall', 'shop', 'lordAltar', 'house'].entries()) {
     await tabs.nth(i).click();
     expect(await key()).toBeNull();
     await expect(page.locator('#card [data-key]').first()).toHaveAttribute('data-key', first);
@@ -64,7 +64,8 @@ test('each build category starts at 1 and ignores empty slots', async ({ page })
     await page.keyboard.press('BracketLeft');
     expect(await key()).toBeNull();
     await page.keyboard.press('Digit1');
-    expect(await key()).toBe(first);
+    // The wonder stays locked until a field boss has fallen.
+    expect(await key()).toBe(first === 'lordAltar' ? null : first);
   }
   await tabs.nth(0).click();
   await page.locator('#card [data-key=well]').click({ button: 'right' });

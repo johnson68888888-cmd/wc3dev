@@ -1,24 +1,17 @@
 // View-only tuning of soldiers, garrisons and heroes (crowds, rings, markers, poses); the sim never reads it.
-/** Soldier crowd surface look (soldier-mat.ts): roughness per class, plate metalness, bump, glow and moonlit rim. */
+/** Moonlit rim of the soldier crowds (soldier-glb.ts). */
 export const SOLDIER_LOOK = {
-  rough: { cloth: 0.9, metal: 0.32, leather: 0.6, skin: 0.62 },
-  metal: 0.66,
-  bump: 0.003,
-  glow: [2.0, 1.15, 0.3],
   rim: [0.14, 0.11, 0.07],
 } as const;
 /** Soldier drawing: crowd capacity per kind, blob shadow radius, health bar height / width, the selection ring
  * (inner / outer radius, colour, opacity, y; a selected building's is `ringPerW` × width + `ringPad` m), and the
- * move-order marker (radii, colour, y; it grows by `grow` × its size and fades over 1 / rate s). The shot pose
- * cycles every `shotPose` s; it holds at `shotHold` s after a shot, before it would loop. */
+ * move-order marker (radii, colour, y; it grows by `grow` × its size and fades over 1 / rate s). */
 export const UNIT_VIEW = {
   crowd: 400,
   seen: 2,
   blob: 0.5,
   barY: 2.05,
   barW: 0.8,
-  shotPose: 0.9,
-  shotHold: 0.85,
   ringPerW: 0.95,
   ringPad: 0.4,
   ring: { max: 400, segments: 48, inner: 0.48, outer: 0.52, color: [0.37, 1.42, 0.35], opacity: 0.84, y: 0.07 },

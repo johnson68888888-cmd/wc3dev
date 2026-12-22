@@ -29,8 +29,8 @@ Work now is optimisation and new content.
   `command()`, the sim emits events that `present.ts` turns into fx / sound / UI (`data/event-fx.ts`); numbers in
   `data/*.ts`; seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load
   (IndexedDB in the browser, Rust-written files in the Tauri exe, `save-store.ts`). TSL shades procedural meshes
-  and GLBs in `src/assets/models/`, `src/assets/buildings/` and `src/assets/canyon/` (Iron Canyon cast and sites). All
-  20 buildings use 2K PBR textures and separate low-detail and shadow indices. The game keeps the 5 × 5 keep footprint
+  and GLBs under `src/assets/` (`models/`, `buildings/`, `canyon/`, `thornwood/`, `legion/`, `camps/`, `sites/`).
+  Buildings use 2K PBR textures and separate low-detail and shadow indices. The game keeps the 5 × 5 keep footprint
   and scales the mesh uniformly. Systems: `docs/HANDOFF.md` §3, rules and numbers: `DESIGN.md` and `design/`. `#nodraw`
   runs the game without rendering.
 
@@ -68,13 +68,13 @@ flow rebuild ≈ 1.5 ms (Rust kernel; ≈ 2.8 ms in TS); the same siege fought b
 (soldier scans go through `soldier-grid.ts` above 16 soldiers). Budget ≤ 4 ms per step, flow rebuild included
 (`docs/rules/performance.md`; the bench fails above it, medians, × the runner's `machineScale()`).
 Allocation: a siege step with 3000 zombies allocates ≈ 1 KB (`npm run alloc:sim`); with 60 soldiers and a hero with
-three legends ≈ 8 KB, shots in flight (Node 22); the bench fails over 12 KB. Per frame (`npm run alloc -- <game>`,
-software GL, 3000-zombie horde) ≈ 0.3 MB, mostly three's render. Software GL draws about one frame a second, so these
-are upper bounds; steady state needs a real GPU.
-Balance with demand-based civilian investment (`npm run playtest`, seeds 1–8, 32 games): the scripted player
-wins 8/8 on 简单 and 0/8 on 普通, 困难 and 噩梦. All 普通 losses are on wave 9. 困难 losses span waves 6–9
-and 噩梦 losses span waves 6–7. This script builds houses and ballistas earlier and plays separately
-from the in-game deputy. The balanced L4 deputy wins 8/8 on 普通 and 0/8 on 噩梦 with the same seeds.
+three legends ≈ 8 KB, shots in flight (Node 22); the bench fails over 12 KB. The L4 deputy's siege is over that since
+the horde legion (≈ 13 KB at e476ca4, CI), so the bench job is red: open item in the to-do list. Per frame
+(`npm run alloc -- <game>`, software GL, 3000-zombie horde) ≈ 0.3 MB, mostly three's render. Software GL draws about
+one frame a second, so these are upper bounds; steady state needs a real GPU.
+Balance (`npm run playtest -- --seeds 1-8 --diffs 0.6,1,1.5,2.2,2.5`, e476ca4): the scripted player wins 8/8 on 简单 and
+0/8 on the other four. Losses fall on waves 7–9 on 普通, 6–7 on 困难, 3–6 on 噩梦 and wave 5 on 地狱. It plays
+separately from the in-game deputy; whole L4 campaigns are recorded in `design/castle.md`.
 Melee soldiers on a walking order acquire zombies within
 `SOLDIER.meleeAcquire` and close in.
 Re-run it after any change to waves, zombies, towers, heroes or the economy.
@@ -90,11 +90,11 @@ Re-run it after any change to waves, zombies, towers, heroes or the economy.
 ## Next
 
 1. Sim in a Worker: deferred until a step goes over budget (`docs/rules/architecture.md`, Workers).
-2. Tune `DETAIL` levels on weak PCs; check the WebGPU backend on a real GPU (`#test`, `@perf`) — the cloud only
-   runs the WebGL 2 backend.
+2. Check the WebGPU backend on a real GPU (`#test`, `@perf`) after rendering changes — the cloud only runs the WebGL 2
+   backend. Weak PCs are not a target.
 3. Zombie crowd via TSL compute: deferred like the Worker (CPU profile of the horde scenario: sim ≈ 3.8 ms, three's
    render ≈ 4.7 ms).
-4. bastion3d backlog, prioritised (gameplay, UI, AI builder, engine, real-GPU model fixes G1–G6):
+4. bastion3d backlog, prioritised:
    `docs/bastion3d_review_and_roadmap.md`.
 
 ## Known issues / notes
