@@ -5,8 +5,10 @@ import * as T from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
+import { lordAt } from '../audio/sound-at.ts';
 import { CALDERA, CAST_TIME, FURNACE, MAGMA_ELITE, MOUNTAIN_LORD, type Spell } from '../data/caldera.ts';
 import { chargeAt, jolt, poseAt } from '../data/caldera-beat.ts';
+import { soundDue } from '../data/caldera-sound.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
@@ -137,12 +139,14 @@ export class FieldRig {
     this.show?.attach(this.root, spell ?? undefined);
     return action;
   }
-  /** Shakes the camera and holds the picture for an instant at each blow the cast has just landed. */
+  /** Sounds the cast, shakes the camera and holds the picture for an instant at each blow it has just landed. */
   private feel(spell: Spell, age: number): void {
     const from = age < this.felt ? 0 : this.felt;
     const power = jolt(spell, from, age);
     camShake(chargeAt(spell, age) ** 3 * RUMBLE);
     this.felt = age;
+    const clip = soundDue(spell, from, age);
+    if (clip) lordAt(this.root.position.x, this.root.position.z, clip);
     if (!power) return;
     camShake(power);
     hitstopTrigger(power * HITSTOP);

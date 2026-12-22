@@ -1,7 +1,9 @@
 // Shared catalogue, orbit camera and playback controls. Input is scoped to the preview surface.
 import './model-lab.css';
 import { interceptKeys } from '@wc3dev/input';
-import { CALDERA, FLAME_AURA, isSpell, SPELLS } from '../data/caldera.ts';
+import { Snd } from '../audio/sound.ts';
+import { CALDERA, CAST_TIME, FLAME_AURA, isSpell, SPELLS } from '../data/caldera.ts';
+import { LORD_CUES, soundDue } from '../data/caldera-sound.ts';
 import { CANYON_VIEW } from '../data/canyon-lab.ts';
 import { PAGE_EXHIBITS as EXHIBITS } from '../data/model-lab.ts';
 import { THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
@@ -126,6 +128,10 @@ function playback(root: HTMLElement, canyon: CanyonStage, restart: (fight: boole
     toggleLabNight();
     nightSnap();
   });
+  const voice = button(tools, '声音', () => {
+    Snd.toggle();
+    voice.setAttribute('aria-pressed', String(Snd.on));
+  });
   button(tools, '重置', () => restart(false));
   const capture = button(tools, '切换归属', () => canyon.toggle());
   const fight = button(tools, '实战演示', () => restart(true));
@@ -140,6 +146,16 @@ function playback(root: HTMLElement, canyon: CanyonStage, restart: (fight: boole
     speed(rate());
   }
   return { play, speed, sync, tick: actor.tick, compare };
+}
+
+let heard = 0;
+/** The lord's cast sounds as in a match; dragging the slider stays silent. */
+function sound(canyon: CanyonStage) {
+  if (!isSpell(canyon.motion)) return;
+  const age = canyon.fraction * CAST_TIME[canyon.motion];
+  const clip = canyon.rate ? soundDue(canyon.motion, age < heard ? 0 : heard, age) : undefined;
+  heard = age;
+  if (clip) Snd.playCue(`lord:${clip}`, LORD_CUES[clip]);
 }
 
 function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) => void) {
@@ -191,6 +207,7 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
   }
   function tick(dt: number) {
     canyon.step(dt);
+    if (canyon.group.visible) sound(canyon);
     if (slider.hidden) return;
     slider.valueAsNumber = Math.round(canyon.fraction * 1000);
     if (canyon.motion === 'Walk') frame(canyon);

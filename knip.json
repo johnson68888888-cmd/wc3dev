@@ -12,5 +12,6 @@
         "tools/characters/mixamo-{upload,pack,cast}.mjs"
       ]
     }
-  }
+  },
+  "ignoreBinaries": ["ffmpeg"]
 }

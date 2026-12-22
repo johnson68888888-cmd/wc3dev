@@ -38,7 +38,7 @@ export class Sfx {
   private readonly vox = new Voices();
   private readonly bank = new SfxBank();
   private readonly ackSpecs = new Map<string, BakeSpec>();
-  private ackLive: LiveVoice | null = null;
+  private readonly solo = new Map<string, LiveVoice>();
   private spot: Bucket | null = null;
   private readonly buses = new SpotBuses();
 
@@ -169,10 +169,11 @@ export class Sfx {
     g.linearRampToValueAtTime(1, t + hold + 0.55);
   }
 
-  private playCue(key: string, cue: Cue, scale = 1, bankKey = key): LiveVoice | null {
+  /** Plays the clip `bankKey` as `cue` says (rate-limited by `key`). */
+  playCue(key: string, cue: Cue, scale = 1, bankKey = key): void {
     const c = this.ready(key, cue.gap, 1, cue.tier);
-    if (!c) return null;
-    const buf = this.bank.pick(c, bankKey, cue.spec);
+    const buf = c && (cue.spec ? this.bank.pick(c, bankKey, cue.spec) : this.bank.pickLoaded(bankKey));
+    if (!buf) return;
     const src = c.createBufferSource();
     src.buffer = buf;
     const rate = cue.jitter > 0 ? 1 + (Math.random() * 2 - 1) * cue.jitter : 1;
@@ -186,7 +187,9 @@ export class Sfx {
     src.start(t);
     src.stop(end);
     if (cue.duck) this.duck(cue.duck[0], cue.duck[1]);
-    return { src, gain: g, end };
+    if (!cue.solo) return;
+    chokeVoice(this.solo.get(cue.solo), t);
+    this.solo.set(cue.solo, { src, gain: g, end });
   }
 
   private cue(k: CueKey, scale = 1): void {
@@ -265,11 +268,7 @@ export class Sfx {
   ack(key: string, voice: AckVoice, kind: AckKind): void {
     const bankKey = `ack:${key}:${kind}`;
     const spec = cachedAckSpec(this.ackSpecs, bankKey, voice, kind);
-    const prev = this.ackLive;
-    const live = this.playCue(`ack:${key}`, { spec, gap: ACK_GAP, tier: 1, vol: 0.94, jitter: 0 }, 1, bankKey);
-    if (!live || !this.ctx) return;
-    chokeVoice(prev, this.ctx.currentTime);
-    this.ackLive = live;
+    this.playCue(`ack:${key}`, { spec, gap: ACK_GAP, tier: 1, vol: 0.94, jitter: 0, solo: 'ack' }, 1, bankKey);
   }
   horn(): void {
     this.cue('horn');

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --logLevel warn",
+    "sfx:casts": "node tools/cast-sfx.ts",
     "build:lab": "node tools/build-lab.ts",
     "build:buildings": "vite build --mode buildings --outDir ../../dist/buildings --logLevel warn",
     "preview": "vite preview"

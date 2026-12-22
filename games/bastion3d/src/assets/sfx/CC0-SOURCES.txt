@@ -5,6 +5,8 @@
 # Microsoft Edge Neural TTS and DSP-mastered offline; all wild beasts, Thornwood creatures,
 # and non-speaking Horde monsters are layered from authentic CC0 field recordings.
 
+# sfx-casts.mp3 (tools/cast-sfx.ts) mixes only recordings of sfx-atlas.mp3 listed below with synthesised layers.
+
 ## Freesound CC0 1.0 Field Recordings & Stereo Impulse Responses
 - Freesound #54998: Freesound - mutedcowbell 001.wav by CarbonParlour | https://freesound.org/people/CarbonParlour/sounds/54998/ | http://creativecommons.org/publicdomain/zero/1.0/
 - Freesound #60006: Freesound - Swoosh Metal Rod Swing Sound made with Bamboo Stick by qubodup | https://freesound.org/people/qubodup/sounds/60006/ | http://creativecommons.org/publicdomain/zero/1.0/

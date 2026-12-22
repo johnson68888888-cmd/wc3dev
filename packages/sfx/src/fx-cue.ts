@@ -28,12 +28,15 @@ import type { Surface, Tier } from './sfx-data.ts';
 import { STEP_SPECS } from './step.ts';
 
 export interface Cue {
-  readonly spec: BakeSpec;
+  /** How to synthesise it; without one it plays only from a loaded atlas. */
+  readonly spec?: BakeSpec;
   readonly gap: number;
   readonly tier: Tier;
   readonly vol: number;
   readonly jitter: number;
   readonly duck?: readonly [depth: number, hold: number];
+  /** Sounds of one solo group cut each other off: the newest wins. */
+  readonly solo?: string;
 }
 
 export const CUES = {

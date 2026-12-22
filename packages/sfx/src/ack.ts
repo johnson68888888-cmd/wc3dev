@@ -37,7 +37,7 @@ export function cachedAckSpec(cache: Map<string, BakeSpec>, key: string, v: AckV
 }
 
 /** Smoothly fades and stops an active unit voice over 25 ms so rapid commands never talk over each other. */
-export function chokeVoice(prev: LiveVoice | null, now: number): void {
+export function chokeVoice(prev: LiveVoice | undefined, now: number): void {
   if (!prev || now >= prev.end) return;
   const g = prev.gain.gain;
   g.cancelScheduledValues(now);

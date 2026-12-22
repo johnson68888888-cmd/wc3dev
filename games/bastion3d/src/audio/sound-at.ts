@@ -1,5 +1,6 @@
 // World sounds placed by the camera: gain by distance from its look-at point, pan by screen side (UI uses `Snd`).
 import type { AckKind, AckVoice, CastKind, Spot, Surface } from '@wc3dev/sfx';
+import { LORD_CLIPS, LORD_CUES, type LordClip } from '../data/caldera-sound.ts';
 import { EVENT_PICK } from '../data/event-fx.ts';
 import { delayFor } from '../data/sound-delay.ts';
 import { SOUND_SPATIAL } from '../data/view.ts';
@@ -111,6 +112,10 @@ function coin(): void {
 function loot(): void {
   Snd.loot(vol);
 }
+function lord(): void {
+  const key = LORD_CLIPS[vol];
+  Snd.playCue(`lord:${key}`, LORD_CUES[key]);
+}
 const CAST_FN: Record<CastKind, () => void> = {
   fire: () => Snd.cast('fire'),
   dark: () => Snd.cast('dark'),
@@ -168,6 +173,10 @@ export function healAt(x: number, z: number): void {
 }
 export function castAt(x: number, z: number, kind: CastKind): void {
   sndAt(x, z, CAST_FN[kind]);
+}
+/** A beat of the mountain lord's cast. */
+export function lordAt(x: number, z: number, clip: LordClip): void {
+  sndAt(x, z, lord, LORD_CLIPS.indexOf(clip));
 }
 export function buildAt(x: number, z: number, isUpgrade = false): void {
   sndAt(x, z, isUpgrade ? upgrade : build);
