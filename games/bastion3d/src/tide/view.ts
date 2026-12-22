@@ -14,6 +14,7 @@ import { groundY } from '../world/heights.ts';
 import { drawTide } from './casts.ts';
 import { type Cast, type Member, TIDES } from './court.ts';
 import { tideModel } from './files.ts';
+import { Footfalls } from './footfalls.ts';
 import { TideRig } from './rig.ts';
 import { Spray } from './spray.ts';
 import { Veil } from './veil.ts';
@@ -36,6 +37,7 @@ interface Shown {
 export class CourtView {
   readonly group = new T.Group();
   readonly spray = new Spray();
+  private readonly falls = new Footfalls();
   /** Middle of the ground that keeps its water. */
   readonly focus = { x: 0, z: 0 };
   /** Effects may be switched off to measure them. */
@@ -99,6 +101,7 @@ export class CourtView {
       for (const c of TIDES.casts) drawTide(spray, c, lag);
       splashes(spray, lag);
       marks(spray, lag);
+      this.falls.draw(spray, G.time - lag);
     }
     this.feel();
     spray.end();
@@ -117,7 +120,10 @@ export class CourtView {
     const { rig } = shown;
     const x = lerp(s.px, s.x, a);
     const z = lerp(s.pz, s.z, a);
+    const was = shown.walked;
     shown.walked += Math.hypot(x - shown.x, z - shown.z);
+    if (m.id === 'T1' && this.effects && s.mode === ANIM.move && !m.move && !m.dead)
+      this.falls.walk(was, shown.walked, x, z, s.yaw, G.time - lag);
     shown.x = x;
     shown.z = z;
     const y = groundY(x, z);

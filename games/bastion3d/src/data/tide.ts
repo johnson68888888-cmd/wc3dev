@@ -95,18 +95,18 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
   T1: {
     name: '沉舰铁卫',
     like: 'guardsman',
-    def: { hp: 1500, dmg: 78, range: 2.35, rate: 2.3, spd: 2.1, armor: 9, armorType: 'heavy', taunt: 6 },
+    def: { hp: 1500, dmg: 78, range: 2.8, rate: 2.3, spd: 2.1, armor: 9, armorType: 'heavy', taunt: 6 },
     heft: HEFT.iron,
-    body: 0.85,
-    height: 3.1,
+    body: 1.05,
+    height: 3.9,
     weapon: 'W1',
-    blow: strike('沉锤斜砸', 2.35, 0.92, '主目标重伤，旁边的敌人受余力'),
+    blow: strike('沉锤斜砸', 2.8, 0.92, '主目标重伤，旁边的敌人受余力'),
     skills: {
       slam: {
         clip: 'Slam',
         name: '沉舰重压',
         cd: 8,
-        range: 3.6,
+        range: 4.2,
         crowd: 2,
         lock: 1.3,
         note: '锤心重击，扇形水压掀起敌人',
@@ -221,7 +221,7 @@ export const TIDE = {
     push: 3,
   },
   hammer: { cone: 0.8, side: 0.4, push: 0.9 },
-  slam: { ahead: 2.6, core: 1.7, dmg: 170, fan: 0.62, length: 7.5, speed: 16, wave: 75, push: 2.2, stun: 0.6 },
+  slam: { ahead: 3.1, core: 1.9, dmg: 170, fan: 0.62, length: 7.5, speed: 16, wave: 75, push: 2.2, stun: 0.6 },
   /** Standing this long roots the guard; the first step lets go. */
   ballast: { after: 0.6 },
   pearl: { speed: 15, r: 0.55, splash: 1.3, part: 0.4 },

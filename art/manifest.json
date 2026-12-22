@@ -5398,9 +5398,9 @@
       "joints": [61],
       "format": ["KHR_texture_basisu"],
       "triangles": 67409,
-      "bytes": 11016376,
-      "gameBytes": 4609728,
-      "lodBytes": 19133,
+      "bytes": 11016388,
+      "gameBytes": 4609856,
+      "lodBytes": 19080,
       "attachment": false
     },
     {
@@ -5416,7 +5416,7 @@
       "joints": [],
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
       "triangles": 21463,
-      "bytes": 8962300,
+      "bytes": 8962296,
       "gameBytes": 1716976,
       "lodBytes": 0,
       "attachment": false

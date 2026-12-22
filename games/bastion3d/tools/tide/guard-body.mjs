@@ -73,6 +73,8 @@ function plates([x, y, z]) {
 export const guardBody = {
   id: 'T1',
   height: 3.1,
+  /** His keys are written for 3.1 m; he leaves the bake this much bigger, hammer and all. */
+  size: 1.26,
   tool: { id: 'W1', length: 3.1, grip: 0.54 },
   build(body) {
     const joints = heads(TRUNK, SIDE);

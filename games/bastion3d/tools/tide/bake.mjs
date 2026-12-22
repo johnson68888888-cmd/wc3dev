@@ -15,15 +15,28 @@ const { entries } = JSON.parse(readFileSync(path.join(from, '王庭交接清单.
 const file = (id) => path.join(from, entries.find((e) => e.id === id).portable);
 mkdirSync(to, { recursive: true });
 
+/** Metres of an actor authored at one size and delivered at another. */
+function enlarge(body, clips, size) {
+  body.position = body.position.map((x) => x * size);
+  for (const b of body.bones ?? []) b.head.multiplyScalar(size);
+  for (const c of clips)
+    for (const [i, a] of c.shifts)
+      c.shifts.set(
+        i,
+        a.map((x) => x * size),
+      );
+}
+
 async function arm(actor, pose, report) {
   if (!actor.tool) return;
   const { id, length, grip } = actor.tool;
   const tool = await readHaft(file(id), length, grip);
-  await writeActor(path.join(to, `${id}.glb`), tool, []);
+  const { size = 1 } = actor;
+  await writeActor(path.join(to, `${id}.glb`), { ...tool, position: tool.position.map((x) => x * size) }, []);
   const hold = actor.grip(pose, tool);
   const { seat, along, strike } = hold.right;
-  const place = { at: seat.toArray(), along: along.toArray(), strike: strike.toArray() };
-  report.props.push({ id, bone: 'HandR', ...place, top: tool.top });
+  const place = { at: seat.toArray().map((x) => x * size), along: along.toArray(), strike: strike.toArray() };
+  report.props.push({ id, bone: 'HandR', ...place, top: tool.top * size });
   hold.top = tool.top;
   return hold;
 }
@@ -37,7 +50,7 @@ function landing(pose, actor, clip, hold) {
       .applyQuaternion(pose.facing('HandR'))
       .add(pose.at('HandR'))
       .toArray()
-      .map((x) => round(x, 2));
+      .map((x) => round(x * (actor.size ?? 1), 2));
   });
 }
 
@@ -51,9 +64,11 @@ for (const actor of CAST) {
   const played = { ...actor, chains: actor.chains?.(placer(body)) ?? [] };
   const clips = actor.clips.map((c) => {
     const { report: found, body: clip } = bakeClip(played, body, pose, c, grip);
+    if (found.stride) found.stride = round(found.stride * (actor.size ?? 1));
     report.clips[c.name] = { ...found, tip: landing(pose, played, c, grip) };
     return clip;
   });
+  if (actor.size) enlarge(body, clips, actor.size);
   await writeActor(path.join(to, `${actor.id}.glb`), body, clips, { props: report.props });
   writeFileSync(path.join(to, `${actor.id}.json`), `${JSON.stringify(report, null, 1)}\n`);
   console.log(actor.id, report.bones, 'bones', body.position.length / 3, 'vertices');
