@@ -1,10 +1,21 @@
 // Paid production, permanent research, blocked exits and the four independent boss lifecycles.
 
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { syncBuildingsFort } from '../buildings/research.ts';
 import type { Cost } from '../data/def-shape.ts';
-import { BRANCHES, DISCIPLINES, type Discipline, HELPERS, type Helper, INDUSTRY as I } from '../data/horde-industry.ts';
+import {
+  BRANCHES,
+  DISCIPLINES,
+  type Discipline,
+  HELPERS,
+  type Helper,
+  HORDE_REFINE,
+  INDUSTRY as I,
+  REFINE_PRICE,
+} from '../data/horde-industry.ts';
 import { FACTORIES, factoryKey } from '../data/horde-sites.ts';
 import { hostType } from '../data/legion.ts';
+import { REFINE, refinePrice, type TechKey } from '../data/research.ts';
 import { riseOf } from '../data/rise.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { enlist } from '../legion/wave.ts';
@@ -18,20 +29,25 @@ import { CELL, cellIdx, cellX, cellZ, gBlock } from '../world/grid.ts';
 import { shoveZombie } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zGather, zHits, zId, zRowOf, zSpawn, zWake } from '../zombies/zombies.ts';
 import type { Horde } from './faction-state.ts';
+import { refreshMutations } from './horde-economy.ts';
 import type { Product, WorkOrder } from './horde-industry-state.ts';
 import { HORDE_F as H, horde } from './horde-state.ts';
 
 export const discipline = (k: string): k is Discipline => Object.hasOwn(DISCIPLINES, k);
 export const helper = (k: string): k is Helper => Object.hasOwn(HELPERS, k);
+export const refines = (k: string): k is TechKey => Object.hasOwn(HORDE_REFINE, k);
 export const worksAt = (id: BuildingId): WorkOrder | undefined => horde()?.industry.jobs.find((o) => o.site === id);
 const standing = (key: string) => BLD.some((b) => b.f === H && b.alive && b.done && b.def.key === key);
 const branchOf = (key: string): number => BRANCHES.findIndex((d) => d.temple === key);
 function orderPrice(k: Product): Cost {
   if (discipline(k)) return DISCIPLINES[k].cost;
   if (helper(k)) return HELPERS[k].cost;
+  if (refines(k)) return REFINE_PRICE;
   return FACTORIES[k].price;
 }
+/** How many times its base price product k costs now: refinement climbs by level, a reborn boss by its deaths. */
 export function rebirthCost(h: Horde, k: Product): number {
+  if (refines(k)) return refinePrice(h.industry.refined[k] + 1);
   const j = branchOf(k);
   return j < 0 ? 1 : Math.min(I.maxTax, 1 + h.industry.dead[j] * I.rebirth);
 }
@@ -40,6 +56,10 @@ function legal(h: Horde, b: Building, k: Product) {
   if (discipline(k)) {
     const d = DISCIPLINES[k];
     return d.lab === b.def.key && standing(d.need) && !r.tech.includes(k) && !r.jobs.some((o) => o.product === k);
+  }
+  if (refines(k)) {
+    const d = HORDE_REFINE[k];
+    return d.lab === b.def.key && r.tech.includes(d.need) && !r.jobs.some((o) => o.product === k);
   }
   if (helper(k))
     return (
@@ -59,12 +79,17 @@ export function workCheck(id: BuildingId, k: Product): string {
     return why('badMutation');
   return canPay(H, orderPrice(k), rebirthCost(h, k)) ? '' : why('noRes');
 }
+function workTime(k: Product): number {
+  if (discipline(k)) return DISCIPLINES[k].time;
+  if (refines(k)) return REFINE.seconds;
+  return helper(k) ? HELPERS[k].time : FACTORIES[k].seconds;
+}
 export function workApply(site: BuildingId, k: Product): void {
   const h = horde();
   if (!h) return;
   const r = h.industry;
   pay(H, orderPrice(k), rebirthCost(h, k));
-  const seconds = discipline(k) ? DISCIPLINES[k].time : helper(k) ? HELPERS[k].time : FACTORIES[k].seconds;
+  const seconds = workTime(k);
   r.jobs.push({ site, product: k, start: G.time, end: G.time + seconds, serial: ++r.serial, retry: 0 });
   const b = BLD[site];
   EV.emit(E.jobStart, b.x, 0, b.z, r.serial, site);
@@ -163,6 +188,11 @@ function maintainHelpers(h: Horde) {
     }
   }
 }
+function refined(r: Horde['industry'], key: TechKey): void {
+  r.refined[key]++;
+  refreshMutations();
+  if (key === 'fort') syncBuildingsFort();
+}
 export function industryStep(dt: number): void {
   const h = horde();
   if (!h?.full) return;
@@ -180,6 +210,7 @@ export function industryStep(dt: number): void {
       continue;
     }
     if (discipline(o.product)) r.tech.push(o.product);
+    else if (refines(o.product)) refined(r, o.product);
     else if (!born(b, o.product, h)) {
       o.retry = G.time + I.retry;
       i++;

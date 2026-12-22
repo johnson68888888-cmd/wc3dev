@@ -3,9 +3,10 @@
 // the final boss is down and no wall is breached, the army marches on the nearest scouted nest or hive even at night.
 
 import { finalBossDown } from '../boss/hell.ts';
-import { BLD } from '../buildings/buildings.ts';
+import { BLD, type Building } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
 import { ARMY as A, PHASE } from '../data/army.ts';
+import { HELL } from '../data/game.ts';
 import { HERO_AI } from '../data/hero-ai.ts';
 import { HUMAN, isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -17,7 +18,7 @@ import { CAMP_POWER } from './camp-power.ts';
 import { travel } from './commander.ts';
 import { playerDeputy } from './control-state.ts';
 import { rich } from './deputy-recruit.ts';
-import { expedition, watchSiege } from './siege.ts';
+import { expedition, fieldPower, recalling, watchSiege } from './siege.ts';
 
 const own = (i: number): boolean => {
   const s = SOL[i];
@@ -77,9 +78,34 @@ function nearestCamp(power: number): number {
 }
 
 /** After the last wave with the final boss down and no breach: the army marches out whatever the hour. */
-export function lastStand(a: ArmyState): boolean {
+function lastStand(a: ArmyState): boolean {
   return G.finalSpawned && finalBossDown() && a.breach < 0 && G.diff >= HORDE.fullFrom;
 }
+
+/** The army answers to its target alone, not to dusk or the next wave: the last stand, or a storm of the hive. */
+export const unleashed = (a: ArmyState): boolean => lastStand(a) || a.siege.storm;
+
+/** Endless play is won only at the hive: a city that outlived Hell's own waves masses its field army and storms it.
+ *  No scout gets through the siege by then: the army follows the waves' trail back to where they come from. */
+function stormPlan(a: ArmyState): boolean {
+  const w = a.siege;
+  const hive = G.rules.endless && !recalling(a) ? BLD.findIndex(enemyHive) : -1;
+  const field = hive < 0 ? 0 : fieldPower(a);
+  w.storm = w.storm ? field >= A.storm.power * A.storm.keep : ready(a, field);
+  if (!w.storm) return false;
+  a.camp = -1;
+  a.nest = hive;
+  a.push = true;
+  return true;
+}
+/** Strong, mostly unhurt, by day, and no enemy near any side: an army that breaks out of a siege dies at the gate. */
+const ready = (a: ArmyState, field: number): boolean =>
+  G.wave >= HELL.waves &&
+  a.phase === PHASE.grow &&
+  !G.night &&
+  a.sides.every((s) => !s.pressure) &&
+  field >= Math.max(A.storm.power, armyPower() * A.storm.fit);
+const enemyHive = (b: Building): boolean => b.alive && b.def.key === 'hive' && isEnemy(HUMAN, b.f);
 
 /** In the last stand count soldiers who can actually march on a scouted nest or hive. */
 function standPlan(a: ArmyState): void {
@@ -101,6 +127,7 @@ function choose(a: ArmyState): void {
     standPlan(a);
     return;
   }
+  if (stormPlan(a)) return;
   if (a.phase !== PHASE.grow || G.night) return;
   const power = massed();
   if (!power) return;

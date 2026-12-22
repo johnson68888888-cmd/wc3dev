@@ -6,6 +6,7 @@ import { BDEF } from '../data/buildings.ts';
 import { DISTRICT as D } from '../data/district.ts';
 import { HELL } from '../data/game.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
+import { MAP_PRESETS } from '../data/map-presets.ts';
 import { DEFAULT_RULES } from '../data/rules.ts';
 import { runSim } from '../dev/test-fixtures.ts';
 import { LEDGER_SECONDS } from '../meta/run-stats.ts';
@@ -14,6 +15,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { stockLimit } from '../sim/storage.ts';
+import { findRecommendedBase } from '../world/found-base.ts';
 import { vVisible } from '../world/vision.ts';
 import { city, countBuildings, counts } from './city-verbs.ts';
 import { playerDeputy } from './control-state.ts';
@@ -99,7 +101,7 @@ test('war work respects reserves, visibility and recently destroyed lots', () =>
 }, 60000);
 
 test('industrial projection selects only a missing resource and charges the real director for expansion', () => {
-  newGame(HELL.v, 11);
+  newGame(2.2, 11);
   const h = horde();
   if (!h) throw Error('missing colony');
   const sites = (key: string) => BLD.filter((b) => b.f === H && b.alive && b.def.key === key);
@@ -119,4 +121,37 @@ test('industrial projection selects only a missing resource and charges the real
   }
   Object.assign(w, saved);
   expect(runSim(LEDGER_SECONDS * 5, () => sites('R01').filter((b) => b.done).length > 1)).toBe(true);
+}, 60000);
+
+test('a razed quarter is rebuilt every think, a crew for each lost home', () => {
+  start();
+  runSim(LEDGER_SECONDS * 3);
+  const w = wallet(HUMAN);
+  const standing = homes().filter((b) => b.done);
+  for (const b of standing.slice(0, D.razed)) bDamage(b, 1e6, 'siege');
+  G.wave = 3;
+  const before = homes().length;
+  for (let turn = 1; turn <= CITY.lots.length * 2; turn++) {
+    w.wood = stockLimit(HUMAN, 'wood');
+    countBuildings(true);
+    senseOwn(0, 0);
+    beginSites();
+    G.factions[HUMAN].mem.thinks = turn;
+    investDistrict();
+  }
+  expect(homes().length - before).toBeGreaterThan(D.builders);
+}, 60000);
+
+test('the halls the city lives by stand inside the walls, even on open plains', () => {
+  const plains = MAP_PRESETS.find((p) => p.id === 'endless_plains');
+  newGame(1, 4, plains?.map);
+  const [x, z] = findRecommendedBase();
+  expect(command({ t: 'foundBase', x, z })).toBe('');
+  expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
+  runSim(LEDGER_SECONDS * 3);
+  for (const key of ['altar', 'barracks']) {
+    const b = BLD.find((o) => o.alive && o.f === HUMAN && o.def.key === key);
+    if (!b) throw Error(`no ${key}`);
+    expect(Math.max(Math.abs(b.x - OWN.homeX), Math.abs(b.z - OWN.homeZ))).toBeLessThan(CITY.front);
+  }
 }, 60000);

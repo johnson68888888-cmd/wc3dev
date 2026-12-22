@@ -1,12 +1,12 @@
 // Shared command quotes for technology nodes, details and keyboard-free research.
 import { legionCheck } from '../buildings/armoury.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
-import { techCheck } from '../buildings/research.ts';
+import { techCheck, techCost } from '../buildings/research.ts';
 import { researchAt } from '../buildings/research-state.ts';
 import { upgradeCheck, upgradeTip } from '../buildings/upgrade.ts';
 import { BDEF, type BuildingKey, type Cost } from '../data/buildings.ts';
 import { type ForgeTrack, LEGION } from '../data/forge.ts';
-import { type Branch, SPECIALTY, TECH_DEF, TECH_TIME, type TechKey } from '../data/research.ts';
+import { type Branch, REFINE, SPECIALTY, TECH_DEF, TECH_MAX, TECH_TIME, type TechKey } from '../data/research.ts';
 import { DOCTRINE_TIME, DOCTRINES, type Doctrine, PROJECTS, type Project, type ResearchKey } from '../data/studies.ts';
 import { UPG } from '../data/upgrades.ts';
 import { t } from '../i18n/t.ts';
@@ -14,7 +14,7 @@ import type { Cmd } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { reasonText } from '../sim/reason.ts';
-import { studyEffect } from './armoury-card.ts';
+import { refineEffect, studyEffect } from './armoury-card.ts';
 import { pctOf } from './format.ts';
 import type { IconName } from './icons/icon.tsx';
 
@@ -70,6 +70,18 @@ export function military(key: TechKey, lv: number, pick?: Branch): NodeQuote {
     cmd,
     need,
     ...status(key, cur, lv, pick, G.spec[key]),
+  };
+}
+/** The one node that never closes: always the next refinement level. */
+function refinement(key: TechKey): NodeQuote {
+  const lv = Math.max(TECH_MAX, G.tech[key]) + 1;
+  return {
+    ...military(key, lv),
+    id: `${key}+`,
+    name: t`精研 ${lv - TECH_MAX}`,
+    effect: refineEffect(key, lv - TECH_MAX),
+    cost: techCost(key, lv - 1),
+    seconds: REFINE.seconds,
   };
 }
 function doctrine(key: Doctrine): NodeQuote {
@@ -142,7 +154,7 @@ function forge(track: ForgeTrack, lv: number): NodeQuote {
   };
 }
 export function treeRows(city: boolean): NodeQuote[][] {
-  const line = (k: TechKey) => [military(k, 1), military(k, 2), military(k, 3, 0), military(k, 3, 1)];
+  const line = (k: TechKey) => [military(k, 1), military(k, 2), military(k, 3, 0), military(k, 3, 1), refinement(k)];
   const pair = (k: Project) => PROJECTS[k].map((_, i) => project(k, i + 2));
   const forgeRow = (k: ForgeTrack) => LEGION.costs.map((_, i) => forge(k, i + 1));
   if (!city)

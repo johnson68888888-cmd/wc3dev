@@ -2,16 +2,19 @@
 import { BLD } from '../buildings/buildings.ts';
 import { BDEF, type Cost } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
-import { BRANCHES, DISCIPLINES, INDUSTRY as I } from '../data/horde-industry.ts';
+import { BRANCHES, DISCIPLINES, HORDE_REFINE, INDUSTRY as I, REFINE_PRICE } from '../data/horde-industry.ts';
 import { FACTORIES } from '../data/horde-sites.ts';
+import { TECH_KEYS } from '../data/research.ts';
 import { STORAGE as S } from '../data/storage.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { fullness } from '../sim/storage.ts';
 import { canPay } from '../sim/wallet.ts';
 import type { Horde } from './faction-state.ts';
 import { constructColony } from './horde-layout.ts';
-import { rebirthCost } from './horde-orders.ts';
+import { rebirthCost, worksAt } from './horde-orders.ts';
 import { HORDE_F as H, hordeTier } from './horde-state.ts';
+import { issue } from './issue.ts';
+import { worthTrading } from './trade.ts';
 
 const goods = ['essence', 'bone', 'soul'] as const;
 const works = ['R01', 'R02', 'R03'] as const;
@@ -22,6 +25,7 @@ export function colonySurplus(): boolean {
     (flesh >= I.spare && (fullness(H, 'bone') >= S.expand || fullness(H, 'soul') >= S.expand))
   );
 }
+const standingKeys = (): Set<string> => new Set(BLD.filter((b) => b.alive && b.f === H).map((b) => b.def.key));
 function forecast(h: Horde, standing: Set<string>): number[] {
   const r = h.industry;
   const route = BRANCHES[r.route];
@@ -92,4 +96,25 @@ function extendStores(): void {
   if (high < S.expand || (high < S.full && Math.min(...ratios) < S.low)) return;
   const stores = BLD.filter((b) => b.alive && b.f === H && b.def.key === 'R04');
   if (stores.length < S.stores && stores.every((b) => b.done)) constructColony('R04', true);
+}
+
+/** What the plan does not need goes on: one overflowing good is traded for the scarcest, then a level of the least
+ *  refined track is bought, like the deputy's refine (ai/city-verbs.ts). */
+export function spendSurplus(h: Horde): void {
+  const ratios = goods.map((k) => fullness(H, k));
+  const from = ratios.indexOf(Math.max(...ratios));
+  const to = ratios.indexOf(Math.min(...ratios));
+  if (worthTrading(ratios[from], ratios[to])) issue({ t: 'barter', from: goods[from], to: goods[to], f: H });
+  if (!colonySurplus()) return;
+  const need = forecast(h, standingKeys());
+  const w = wallet(H);
+  const done = h.industry.refined;
+  for (const key of [...TECH_KEYS].sort((a, b) => done[a] - done[b])) {
+    const rate = rebirthCost(h, key);
+    if (goods.some((k, j) => w[k] < need[j] + (REFINE_PRICE[k] ?? 0) * rate)) return;
+    const lab = BLD.find(
+      (b) => b.f === H && b.alive && b.done && b.def.key === HORDE_REFINE[key].lab && !worksAt(b.id),
+    );
+    if (lab && !issue({ t: 'horde', op: 'work', f: H, site: lab.id, product: key })) return;
+  }
 }

@@ -1,5 +1,6 @@
 // Where a building's live weapon, cover and healing come from: base, final and each source's share, built from the
 // modifier functions the sim uses (bld-mods.ts, repair.ts, iron-skills.ts). Panels show these.
+import { hordeRefined } from '../ai/horde-economy.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { GARRISON } from '../data/units.ts';
@@ -18,6 +19,7 @@ const GAR = t`驻军`;
 export function bldAtkBreakdown(b: Building): StatBreakdown {
   const a = new StatAcc(b.st.dmg ?? 0).add(GAR, GARRISON.dmg * b.garN);
   if (b.f === HUMAN) a.mul(techLabel('weapon'), techDmgMul()).mul(t`军团锻造`, legionDmg());
+  else a.mul(t`尸潮精研`, hordeRefined(b.f, 'weapon'));
   return a.done(bldDmg(b));
 }
 

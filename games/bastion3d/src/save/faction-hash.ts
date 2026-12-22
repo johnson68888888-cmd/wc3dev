@@ -113,7 +113,7 @@ function armyHash(h: Hasher, d: Deputy): void {
   if (a.patrol.trips || a.patrol.hunt.searches || a.patrol.hunt.attempts || a.patrol.hunt.seen >= 0)
     h.str('patrol').str(JSON.stringify(a.patrol));
   const w = a.siege;
-  h.num(w.target).num(w.since).num(w.hp).num(w.until).num(+w.release);
+  h.num(w.target).num(w.since).num(w.hp).num(w.until).num(+w.release).num(+w.storm);
   h.num(a.ids.length);
   for (let i = 0; i < a.ids.length; i++) h.num(a.ids[i]).num(a.squad[i]);
   h.num(a.camp).num(a.nest).num(+a.push).num(+a.away).num(a.sorties).num(a.orders);

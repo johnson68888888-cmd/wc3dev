@@ -251,6 +251,7 @@ function Page() {
                     <span>{t`或`}</span>
                     {node(row[3])}
                   </div>
+                  {node(row[4])}
                 </>
               ) : (
                 row.map(node)

@@ -25,7 +25,7 @@ import { tryBreaker } from './breaker.ts';
 import { rallyChiefs } from './countermarch.ts';
 import { trySpitter } from './spitter.ts';
 import { WAVE_HOOK } from './squads.ts';
-import { endlessTier } from './wave-growth.ts';
+import { endlessCrowd } from './wave-growth.ts';
 import { computeSideCells, spawnable } from './wave-sides.ts';
 import { hardEscort, makeWitch } from './witch.ts';
 import { makeElite } from './zombie-power.ts';
@@ -84,7 +84,7 @@ function startWave(k: number): void {
   const plan = WAVE_HOOK.plan(k, final);
   const sides = plan ?? fixedSides(k, final);
   const spread =
-    k >= G.rules.waves ? W.spread.final + endlessTier(k) * ENDLESS.extraSpread : W.spread.base + k * W.spread.perWave;
+    k >= G.rules.waves ? W.spread.final + endlessCrowd(k) * ENDLESS.extraSpread : W.spread.base + k * W.spread.perWave;
   const begin = G.spawnQ.length;
   queueWave(k, total, plan ? null : sides, spread);
   hardEscort(k, begin);

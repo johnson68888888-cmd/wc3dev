@@ -13,7 +13,7 @@ import { mapDawn, mapNight } from '../scenario/triggers.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, ruleOn } from '../sim/game-state.ts';
 import { campDawn } from '../zombies/camp-guards.ts';
-import { endlessTier } from '../zombies/wave-growth.ts';
+import { endlessCrowd } from '../zombies/wave-growth.ts';
 
 function fall(wave: number): void {
   if (G.night) return;
@@ -46,7 +46,7 @@ export function eliteCount(k: number): number {
   const mul = G.diff * (ruleOn('elites') ? TRIAL_RULES.elites.mul : 1);
   return k < NIGHT_WAVE.from
     ? 0
-    : Math.round((NIGHT_WAVE.base + NIGHT_WAVE.perWave * (Math.min(k, G.rules.waves) + endlessTier(k))) * mul);
+    : Math.round((NIGHT_WAVE.base + NIGHT_WAVE.perWave * (Math.min(k, G.rules.waves) + endlessCrowd(k))) * mul);
 }
 
 /** Whether a champion leads wave k. */

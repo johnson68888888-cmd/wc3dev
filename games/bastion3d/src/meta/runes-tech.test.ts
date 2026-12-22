@@ -1,7 +1,7 @@
 // Wave field runes and WC3 tech research: deterministic rolls, combat bonuses, pickups and save/load parity.
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
-import { TECH_BONUS, TECH_DEF, TECH_MAX, TECH_TIME } from '../data/research.ts';
+import { REFINE, refineMul, TECH_BONUS, TECH_DEF, TECH_MAX, TECH_TIME } from '../data/research.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { UDEF } from '../data/units.ts';
 import { findSpot, runSim, withHero } from '../dev/test-fixtures.ts';
@@ -51,7 +51,9 @@ test('WC3 research upgrades weapon dmg, soldier armor/hp and building fort hp ac
     expect(command({ t: 'research', id: cc.id, key: 'fort', pick: lv === TECH_MAX - 1 ? 0 : undefined })).toBe('');
     runSim(TECH_TIME);
   }
-  expect(command({ t: 'research', id: cc.id, key: 'fort' })).toBe('techMax');
   expect(cc?.mhp).toBe(Math.round(ccHp0 * (1 + TECH_BONUS.fortHp[TECH_MAX])));
+  expect(command({ t: 'research', id: cc.id, key: 'fort' })).toBe('');
+  runSim(REFINE.seconds);
+  expect(cc?.mhp).toBe(Math.round(ccHp0 * (1 + TECH_BONUS.fortHp[TECH_MAX]) * refineMul(1)));
   expect(wallet(HUMAN).gold).toBeLessThan(5000 - TECH_DEF.fort.cost[0].gold);
 });

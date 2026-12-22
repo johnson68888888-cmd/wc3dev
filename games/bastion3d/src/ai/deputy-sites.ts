@@ -30,7 +30,7 @@ import {
   terrData,
 } from '../world/grid.ts';
 import { explored, inSight, visionVer } from '../world/vision.ts';
-import { plotPoint, plotScore, reservedBattery } from './castle-plots.ts';
+import { blocksKeep, plotPoint, plotScore, reservedBattery } from './castle-plots.ts';
 import { playerDeputy } from './control-state.ts';
 import { keepsRoutes } from './deputy-routes.ts';
 import { sideOf } from './horde-sense.ts';
@@ -224,9 +224,9 @@ function onCurtain(fp: Footprint, def: BuildingDef, sweep: boolean) {
   const { w, trains } = def;
   const radius = Math.max(Math.abs(fp.cx - hx), Math.abs(fp.cz - hz));
   // Flat ground has room to keep a service lane. On broken ground allow the barracks detour.
-  const straight = G.map.relief === 'flat' && playerDeputy().army;
+  const straight = G.map.relief === 'flat' && !!playerDeputy().army;
+  if (blocksKeep(def, fp.cx - hx, fp.cz - hz, straight)) return true;
   if (trains && sweep && !straight) return false;
-  if (straight && def.key === 'house' && radius < C.front && radius > C.front - w / 2 - 1) return true;
   if (
     playerDeputy().army &&
     !def.range &&

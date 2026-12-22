@@ -3,8 +3,9 @@
 import type { BuildingKey } from '../data/buildings.ts';
 import type { Discipline, Helper } from '../data/horde-industry.ts';
 import type { FactoryKey } from '../data/horde-sites.ts';
+import type { TechKey } from '../data/research.ts';
 import type { BuildingId, ZombieId } from '../sim/ids.ts';
-export type Product = Discipline | FactoryKey | Helper;
+export type Product = Discipline | FactoryKey | Helper | TechKey;
 export interface WorkOrder {
   site: BuildingId;
   product: Product;
@@ -47,6 +48,8 @@ export interface Rampart {
 const fresh = () => {
   return {
     tech: [] as Discipline[],
+    /** refinement levels finished on each track */
+    refined: { weapon: 0, armor: 0, fort: 0 } as Record<TechKey, number>,
     jobs: [] as WorkOrder[],
     serial: 0,
     reports: [] as Report[],

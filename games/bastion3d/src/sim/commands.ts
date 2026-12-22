@@ -54,6 +54,7 @@ import { targetCheck } from '../units/foe-target.ts';
 import { uAttack, uHalt, uOrder } from '../units/unit-orders.ts';
 import { orderedSoldiers as soldiers } from '../units/units.ts';
 import { foundBaseAt } from '../world/found-base.ts';
+import { BARTER_COMMAND, type BarterCmd } from './barter.ts';
 import { guardCommands } from './command-guard.ts';
 import { E, EV } from './events.ts';
 import { HUMAN } from './faction.ts';
@@ -119,6 +120,7 @@ type CmdBody =
   /** flips a skill's autocast (hero-autocast.ts) */
   | { t: 'autocast'; skill: SkillKey }
   | ArmouryCmd
+  | BarterCmd
   /** the build deputy's switch, reserve, style and return delay (ai/deputy-cmd.ts) */
   | DeputyCmd
   | BlueprintCmd
@@ -274,6 +276,7 @@ const TABLE: CommandTable<World, Cmd> = {
   cast: { validate: (_w, c) => castCheck(c.skill, c.x, c.z) || null, apply: (_w, c) => castApply(c.skill, c.x, c.z) },
   autocast: { validate: (_w, c) => autocastCheck(c.skill) || null, apply: (_w, c) => autocastApply(c.skill) },
   ...ARMOURY_COMMANDS,
+  ...BARTER_COMMAND,
   heroPilot: { validate: (_w, c) => pilotCheck(c) || null, apply: (_w, c) => pilotApply(c) },
   ctl: { validate: (_w, c) => controlCheck(c) || null, apply: (_w, c) => controlApply(c) },
   blueprint: { validate: (_w, c) => blueprintCheck(c) || null, apply: (_w, c) => blueprintApply(c) },
@@ -282,7 +285,7 @@ const TABLE: CommandTable<World, Cmd> = {
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },
 };
 
-guardCommands(TABLE, { horde: HORDE_F, build: 'any' });
+guardCommands(TABLE, { horde: HORDE_F, build: 'any', barter: 'any' });
 export const CMD = createCommands<World, Cmd>(TABLE);
 
 let locked = '';

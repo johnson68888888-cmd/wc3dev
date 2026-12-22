@@ -1,11 +1,11 @@
 // Building intelligence exists only during a live sighting.
 
-import { discipline, helper, worksAt } from '../ai/horde-orders.ts';
+import { discipline, helper, refines, worksAt } from '../ai/horde-orders.ts';
 import { poolJob } from '../ai/horde-research.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { inspectable } from '../buildings/scout.ts';
 import { ENDLESS } from '../data/game.ts';
-import { DISCIPLINES, HELPERS } from '../data/horde-industry.ts';
+import { DISCIPLINES, HELPERS, HORDE_REFINE } from '../data/horde-industry.ts';
 import { hostType } from '../data/legion.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { t, tr } from '../i18n/t.ts';
@@ -39,6 +39,7 @@ function workProgress(b: Building) {
   const pct = Math.min(100, Math.max(0, Math.floor((1 - remaining / duration) * 100)));
   const k = o.product;
   if (discipline(k)) return { title: t`研究 ${DISCIPLINES[k].name}`, pct };
+  if (refines(k)) return { title: t`精研 ${HORDE_REFINE[k].name}`, pct };
   const u = hostType(b.host ?? 0);
   const name = helper(k) ? HELPERS[k].name : tr(u?.name ?? '');
   return { title: o.retry ? t`等待出场 ${name}` : u?.boss ? t`培育 ${name}` : t`生产 ${name}`, pct };

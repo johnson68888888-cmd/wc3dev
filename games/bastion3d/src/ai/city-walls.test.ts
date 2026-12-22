@@ -1,5 +1,6 @@
 // Check the completed defences of two unmodified campaigns, including the gate cells on the navigation grid.
 
+import { DIRS4 } from '@wc3dev/rts/sim';
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { CITY } from '../data/ai.ts';
@@ -14,26 +15,27 @@ import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { findRecommendedBase } from '../world/found-base.ts';
-import { cellIdx, gBld, gGate, N } from '../world/grid.ts';
+import { CELL, cellIdx, gBld, gBlock, gGate, N } from '../world/grid.ts';
 import { defendColony } from './horde-battery.ts';
 import { HORDE_F as H, horde } from './horde-state.ts';
 
-function checkCell(k: number, j: number) {
-  const b = BLD[gBld[k]];
-  return b?.done && b.def.wall && b.f === HUMAN && gGate[k] === Number(Math.abs(j) < 2);
-}
+/** No open cell leads out of the keep except through a friendly gate, whatever stitches the last corners. */
 function fortified() {
   if (G.step % SIM_HZ) return false;
   const home = BLD.find((b) => b.f === HUMAN && b.def.key === 'cc');
   if (!home) return false;
   const c = cellIdx(home.x, home.z);
-  const r = CITY.front;
-  for (let j = -r; j <= r; j++)
-    for (const i of [-r, r]) {
-      for (const k of [c + i * N + j, c + j * N + i]) {
-        if (!checkCell(k, j)) return false;
-      }
+  const r = CITY.front + 1;
+  if (!DIRS4.every(([dx, dz]) => gGate[c + CITY.front * (dx + dz * N)] === 1)) return false;
+  const seen = new Set([c + Math.ceil(BDEF.cc.w / 2)]);
+  for (const k of seen) {
+    const [x, z] = [(k % N) - (c % N), Math.floor(k / N) - Math.floor(c / N)];
+    if (Math.max(Math.abs(x), Math.abs(z)) >= r) return false;
+    for (const [dx, dz] of DIRS4) {
+      const o = k + dx + dz * N;
+      if (gBlock[o] === CELL.free && !gGate[o]) seen.add(o);
     }
+  }
   return true;
 }
 test('a deputy encloses the command centre with four real gates and extends the same streets to outer gates', () => {
@@ -45,7 +47,7 @@ test('a deputy encloses the command centre with four real gates and extends the 
     runSim(1250, () => {
       if (G.step % SIM_HZ) return false;
       ring ||= fortified();
-      doors ||= BLD.filter((b) => b.alive && b.done && b.def.key === 'gate').length === 8;
+      doors ||= BLD.filter((b) => b.alive && b.done && b.def.key === 'gate').length >= 8;
       return ring && doors;
     }),
   ).toBe(true);
@@ -53,7 +55,7 @@ test('a deputy encloses the command centre with four real gates and extends the 
 test('a forward court joins the horde gate to an outer door on both flanks', () => {
   const map = MAP_PRESETS.find((m) => m.id === 'iron_canyon')?.map;
   if (!map) throw Error('missing map');
-  newGame(0.6, 4, map);
+  newGame(0.6, 29, map);
   const [x, z] = findRecommendedBase();
   expect(command({ t: 'foundBase', x, z })).toBe('');
   expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');

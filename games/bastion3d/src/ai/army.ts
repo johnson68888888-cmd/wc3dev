@@ -20,7 +20,7 @@ import { sideOf } from './horde-sense.ts';
 import { hunt, planHunt } from './hunt.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
-import { lastStand } from './push.ts';
+import { unleashed } from './push.ts';
 import { planPatrol, scoutReserve } from './recon.ts';
 import { restAtKeep, rotateField } from './relief.ts';
 import { recalling } from './siege.ts';
@@ -130,7 +130,7 @@ function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: n
 function marchOut(a: ArmyState, s: Soldier, q: number, rank: number): boolean {
   if (extendedSweep()) return false;
   if (q !== A.sortie && !(a.push && (a.siege.release || rank >= A.garrison))) return false;
-  if (!(a.push && lastStand(a)) && (a.phase !== PHASE.grow || G.night)) return false;
+  if (!(a.push && unleashed(a)) && (a.phase !== PHASE.grow || G.night)) return false;
   const target = G.camps[a.camp] ?? BLD[a.nest];
   if (!target) return false;
   go(s, target.x, target.z, true);

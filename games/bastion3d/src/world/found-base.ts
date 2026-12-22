@@ -37,7 +37,8 @@ import {
 } from './grid.ts';
 import { visionReset, visionUpdate } from './vision.ts';
 
-const FOUND_CLEAR_R = 9;
+/** Trees felled around a new command centre: the whole inner keep, corners included, so nothing hides its plots. */
+const FOUND_CLEAR_R = 14;
 
 /** Finds a free cell on the square ring at distance `rad` around (cx, cz), or null. */
 function freeOnRing(cx: number, cz: number, rad: number): [number, number] | null {
