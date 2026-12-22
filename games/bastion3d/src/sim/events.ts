@@ -218,6 +218,8 @@ export const E = {
   jobStart: 113,
   jobCancel: 114,
   unitExit: 115,
+  /** id = recycler receiving bone or portal transferring reinforcements. */
+  siteFed: 116,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

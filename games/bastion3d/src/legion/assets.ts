@@ -1,8 +1,14 @@
 // Fetch each packed model once, when its wave or outpost first needs it.
 import * as T from 'three/webgpu';
 import { NO_DRAW } from '../app/env.ts';
+import { buildingDetail, buildingGeometry, decodeLevels } from '../buildings/building-lod.ts';
+import { lodFile } from '../render/gltf.ts';
+import { detail } from '../render/render.ts';
 import effects from './effects.mjs';
 import { legionFile } from './files.ts';
+import works from './works.mjs';
+
+const levels = import.meta.glob<string>('../assets/legion/*.lod', { eager: true, query: '?url', import: 'default' });
 
 type Model = Awaited<ReturnType<typeof legionFile>>;
 const ready = new Map<string, Model>();
@@ -12,10 +18,17 @@ export function hostAsset(id: string): Model | undefined {
   if (!loading.has(id)) {
     loading.add(id);
     void legionFile(id)
-      .then((data) => {
+      .then(async (data) => {
+        const lod = works.includes(id) ? decodeLevels(await lodFile(levels[`../assets/legion/${id}.lod`])) : undefined;
         data.scene.traverse((x) => {
           if (!(x instanceof T.Mesh)) return;
           x.castShadow = x.receiveShadow = true;
+          if (lod) {
+            works.prepare(x, id, lod.low);
+            buildingGeometry(x.geometry, lod);
+            buildingDetail(detail);
+            return;
+          }
           x.material = effects.surface(id, x.material);
         });
         ready.set(id, data);

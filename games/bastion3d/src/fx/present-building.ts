@@ -12,6 +12,7 @@ import { SHOTS } from '../data/shots.ts';
 import { UDEF } from '../data/units.ts';
 import { scorchAt } from '../fire/scorch-view.ts';
 import { msg } from '../hud/state.ts';
+import { fedSite } from '../legion/site-state.ts';
 import { inView } from '../render/in-view.ts';
 import { E } from '../sim/events.ts';
 import { exitDoor } from '../units/exit-view.ts';
@@ -60,6 +61,7 @@ export function buildingHit(x: number, z: number, dmg: number, id: number): void
   if (dmg >= EVENT_PICK.bldHardHit) play(EVENT_FX.bldHitHard, x, 0, z);
 }
 export const BUILDING_ON: readonly [number, OnEvent][] = [
+  [E.siteFed, (_x, _y, _z, _v, id) => fedSite(id)],
   [
     E.trained,
     (x, _y, z, _v, kind) => {

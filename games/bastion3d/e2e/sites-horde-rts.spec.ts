@@ -60,3 +60,54 @@ test('inspect a working temple in a running colony @perf', async ({ page }) => {
   await page.screenshot({ path: 'shots/horde-rts/rampart.png' });
   expect(errors).toEqual([]);
 });
+
+const keyList = ['R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'T01', 'T02', 'T03', 'T04', 'T05', 'T02'];
+test('colony sites share geometry but keep separate work orders and disappear out of sight @perf', async ({ page }) => {
+  const errors = await watchErrors(page);
+  await classicMap(page);
+  await openGame(page, 'bastion3d', '#perf');
+  console.log(await expectRealGPU(page));
+  await page.click('#b-start');
+  await matchStarted(page);
+  const map = { ...DEFAULT_MAP, fog: 'off', trees: 'sparse' };
+  await ev(page, `__dbg.startGame(2.5,${JSON.stringify(map)},${JSON.stringify(DEFAULT_RULES)})`);
+  await ev(
+    page,
+    `(()=>{
+ const d=__dbg
+ d.setSpeed(0)
+ const f=d.G.factions.findIndex(o=>o.horde)
+ const h=d.G.factions[f].horde
+ const ids=${JSON.stringify(keyList)}
+ ids.forEach((key,i)=>{
+ const b=d.placeBuilding(key,i%4*6-9,Math.floor(i/4)*6-23,true,f)
+ b.seen=true
+ const product={T01:'blood',T02:'armour',T03:'silk',T04:'H04'}[key]
+ if(product&&i<11)h.industry.jobs.push({site:b.id,product,start:d.G.time,end:d.G.time+30,retry:0,serial:300+i})
+ })
+ d.camFocus(0,-16)
+ d.CAM.tdist=37
+ })()`,
+  );
+  await settle(page);
+  const hint = page.locator('#hint button');
+  if (await hint.isVisible()) await hint.click();
+  const count = `__dbg.scene.children.flatMap(g=>g.children.filter(c=>${JSON.stringify(keyList)}.includes(c.name)))`;
+  await expect.poll(() => ev(page, `${count}.length`), { timeout: 20000 }).toBeGreaterThanOrEqual(keyList.length);
+  await ev(page, '__dbg.setSpeed(0.5)');
+  await nextFrames(page, 65);
+  await page.screenshot({ path: 'shots/horde-rts/works.png' });
+  const pairs = await ev(
+    page,
+    `(()=>{const a=${count}.filter(o=>o.name==='T02').map(o=>o.getObjectByProperty('isMesh',true));
+return [a[0].geometry===a[1].geometry,a[0].material!==a[1].material]})()`,
+  );
+  expect(pairs).toEqual([true, true]);
+  await ev(page, '__dbg.setSpeed(0); __dbg.BLD.slice(-12).forEach(b=>{b.seen=false})');
+  await nextFrames(page, 4);
+  expect(await ev(page, `${count}.length`)).toBe(0);
+  await ev(page, '__dbg.BLD.slice(-12).forEach(b=>{b.seen=true})');
+  await nextFrames(page, 8);
+  expect(await ev(page, `${count}.length`)).toBe(keyList.length);
+  expect(errors).toEqual([]);
+});

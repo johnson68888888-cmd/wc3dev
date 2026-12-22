@@ -10,6 +10,7 @@ import { INDUSTRY as I } from '../data/horde-industry.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { WITCH } from '../data/siege.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import { E, EV } from '../sim/events.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { cellIdx } from '../world/grid.ts';
@@ -90,7 +91,7 @@ function buyRounds(k: number, keep: number): void {
     const t = G.time + (round / TROOPS.max) * TROOPS.spread;
     for (let n = 0; n < nests.length; n++) {
       if (!buy(nests[n], pools[n], k, t, keep)) return;
-      gateUsed(portal === nests[n]);
+      if (portal === nests[n]) gateUsed(nests[n]);
 
       if (endOfGroup(round)) escort(nests[n], k, t, keep);
     }
@@ -141,10 +142,11 @@ function divert(nests: Building[], portal?: Building) {
   const j = nests.findIndex((n) => n.def.key === 'nest');
   if (j >= 0) nests[j] = portal;
 }
-function gateUsed(used: boolean) {
-  if (!used) return;
+function gateUsed(portal: Building) {
   const r = horde()?.industry;
-  if (r) r.nextGate = G.time + I.forward;
+  if (!r) return;
+  if (r.nextGate <= G.time) EV.emit(E.siteFed, portal.x, 0, portal.z, 0, portal.id);
+  r.nextGate = G.time + I.forward;
 }
 
 function endOfGroup(round: number) {

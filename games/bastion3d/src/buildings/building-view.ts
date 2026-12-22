@@ -11,6 +11,7 @@ import { BUILDING_FX, DAMAGE_FX } from '../data/view.ts';
 import { addFlame, removeFlame } from '../fire/flames.ts';
 import { FX, fxDust, fxSparks, R } from '../fx/particles.ts';
 import { detachSite, hasSite, showSite } from '../legion/sites.ts';
+import works from '../legion/works.mjs';
 import { inView } from '../render/in-view.ts';
 import { onDetail, scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
@@ -203,6 +204,7 @@ export function bView(dt: number): void {
   waveFlags(G.time);
   wallsView();
   defensesBegin();
+  works.begin(G.time);
   for (const b of BLD) {
     if (!b.alive) continue;
     if (hiddenBuilding(b)) continue;
@@ -214,9 +216,10 @@ export function bView(dt: number): void {
     }
     const v = views.get(b) ?? create(b);
     updateModel(b, v, dt);
-    if (showSite(b, v.group)) place(v);
+    if (showSite(b, v.group, dt)) place(v);
     updateWork(b, v, dt);
   }
+  works.end();
   defensesEnd();
   studyEffects(bldView);
   models.update();
