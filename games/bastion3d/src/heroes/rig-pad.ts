@@ -7,6 +7,7 @@ export function padRig(root: THREE.Object3D): void {
   root.traverse((o) => {
     const s = (o as THREE.SkinnedMesh).skeleton;
     if (!s) return;
+    if (s.bones.length < RIG_JOINTS) s.boneInverses = s.boneInverses.slice();
     while (s.bones.length < RIG_JOINTS) s.boneInverses[s.bones.push(s.bones[0]) - 1] = s.boneInverses[0];
     s.init();
   });

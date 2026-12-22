@@ -10,6 +10,7 @@ import {
   type PackedSchema,
   TAU,
 } from '@wc3dev/core';
+import { hostType } from '../data/legion.ts';
 import { lordOf } from '../data/lords.ts';
 import { TRIAL_RULES, TRIALS } from '../data/trials.ts';
 import { ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
@@ -40,6 +41,7 @@ const Z_COLS = {
   hp: F,
   mhp: F,
   type: U8,
+  host: U8,
   state: U8,
   mode: U8,
   ph: F,
@@ -86,7 +88,7 @@ export type ZSave = PackedSave<typeof Z_COLS>;
 export const Z: Packed<typeof Z_COLS> = createPacked(Z_COLS, MAXZ);
 /** The King, the Father and the field bosses have their own boss mechanics. */
 export const zBoss = (i: number): boolean =>
-  Z.type[i] === ZTYPE.boss || Z.rank[i] === ZRANK.father || !!lordOf(Z.rank[i]);
+  Z.type[i] === ZTYPE.boss || Z.rank[i] === ZRANK.father || !!lordOf(Z.rank[i]) || !!hostType(Z.host[i])?.boss;
 /** The next zombie id (ids are never reused). */
 export const Z_IDS = { next: 1 };
 /** Row of each zombie id, kept by zSpawn / zRemove / zReindexIds; stale for dead ids, so zRowOf checks Z.id. */
@@ -97,6 +99,7 @@ export const ZS = { live: 0, active: 0, dormant: 0, byType: [0, 0, 0, 0] };
 /** Removes every zombie and restarts ids (new game). */
 export function zClear(): void {
   Z.clear();
+  G.cohorts = {};
   Z_IDS.next = 1;
   BURST.n = 0;
   zIndex();
@@ -130,6 +133,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.vz[i] = 0;
   Z.yaw[i] = SR.zombies() * TAU;
   Z.type[i] = type;
+  Z.host[i] = 0;
   const boss = type === ZTYPE.boss ? G.diff * (ruleOn('king') ? TRIAL_RULES.king.mul : 1) : 1;
   const lvl = type === ZTYPE.boss ? 0 : wave > 0 ? wave : G.wave;
   Z.lvl[i] = lvl;
@@ -194,6 +198,7 @@ function setTint(k: number, T: ZombieType, v: number): void {
 
 /** Swap-removes zombie i (the last one takes its index). */
 export function zRemove(i: number): void {
+  if (Z.host[i]) delete G.cohorts[Z.id[i]];
   const last = Z.n - 1;
   if (i !== last) rowById[Z.id[last]] = i;
   Z.remove(i);

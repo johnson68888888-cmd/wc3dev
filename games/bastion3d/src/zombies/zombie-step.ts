@@ -4,9 +4,11 @@ import { hypot, lerpAngle } from '@wc3dev/core';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { openCast } from '../caldera/combat.ts';
+import { hostType } from '../data/legion.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { fieldRank, guardReach, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { fieldSpeed } from '../heroes/relic-fields.ts';
+import { hostStart, hostStep } from '../legion/combat.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -26,7 +28,7 @@ import { faceX, faceZ, inCast, siegeMark } from './siege-cast.ts';
 import { spit } from './spitter.ts';
 import { HOLD, SQUADS } from './squads.ts';
 import { slowSpeed } from './status.ts';
-import { dormantStep, pickTarget } from './wake-step.ts';
+import { castRange, dormantStep, pickTarget } from './wake-step.ts';
 import { casting } from './witch.ts';
 import { zombieAttack } from './zombie-attack.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
@@ -86,6 +88,8 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
   steer.idle = false;
   const stunned = Z.stun[i] > 0;
   zStatusRun(i, dt);
+  if (Z.state[i] === ZSTATE.dying) return;
+  if (Z.host[i] && hostStep(i, dt, stunned)) return;
   if ((Z.rank[i] === ZRANK.caldera && G.furnace?.spell) || stagHeld(i)) return;
   // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
   if (stunned) steer.idle = true;
@@ -113,6 +117,10 @@ function resolveAttack(i: number, dt: number, T: ZombieType, stunned: boolean): 
     return;
   }
   if (!stunned && (steer.atkB || steer.atkU)) {
+    if (Z.host[i]) {
+      hostStart(i, steer.atkU, steer.atkB);
+      return;
+    }
     if (Z.rank[i] === ZRANK.spitter) spit(i, dt);
     else zombieAttack(i, dt, T, steer);
   } else walk(i, dt, T);
@@ -128,7 +136,7 @@ function seek(i: number, dt: number, T: ZombieType): void {
   if (Z.camp[i] > 0 && guardHome(i)) return;
   if (Z.tgt[i] < -1) {
     const b = siegeMark(i);
-    if (b && inCast(i, b, siegeRange(Z.rank[i]))) {
+    if (b && inCast(i, b, castRange(i))) {
       steer.atkB = b;
       turnTo(i, dt, faceX(i, b) - Z.x[i], faceZ(i, b) - Z.z[i], ZOMBIE.aimTurn);
       return;
@@ -172,8 +180,25 @@ function startsCast(i: number, tg: Soldier): boolean {
   return true;
 }
 /** Chase the soldier around terrain. The siege field remains the fallback for a cut-off target. */
-function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolean {
+function reachable(i: number, d: number, T: ZombieType, tg: Soldier): boolean {
+  return (
+    d < guardReach(Z.rank[i], Z.sc[i], T.rad) && (!siegeRange(Z.rank[i]) || losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]))
+  );
+}
+function clearReach(i: number, tg: Soldier, range: number): boolean {
+  return hypot(tg.x - Z.x[i], tg.z - Z.z[i]) <= range && losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]);
+}
+function opensAttack(i: number, tg: Soldier): boolean {
   if (startsCast(i, tg)) return true;
+  const unit = hostType(Z.host[i]);
+  if (unit && clearReach(i, tg, unit.range)) {
+    steer.atkU = tg;
+    return true;
+  }
+  return false;
+}
+function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolean {
+  if (opensAttack(i, tg)) return true;
   const next = chaseHop(cellIdx(Z.x[i], Z.z[i]), cellIdx(tg.x, tg.z));
   if (next >= 0) {
     const dx = cellX(next) - Z.x[i];
@@ -186,11 +211,7 @@ function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolea
   const ex = tg.x - Z.x[i];
   const ez = tg.z - Z.z[i];
   const d = hypot(ex, ez) + 1e-6;
-  if (
-    d < guardReach(Z.rank[i], Z.sc[i], T.rad) &&
-    (!siegeRange(Z.rank[i]) || losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]))
-  )
-    steer.atkU = tg;
+  if (!Z.host[i] && reachable(i, d, T, tg)) steer.atkU = tg;
   else {
     const c = stuckAt(i, T, tg);
     if (c >= 0) {
@@ -264,7 +285,7 @@ function walk(i: number, dt: number, T: ZombieType): void {
   zombieSlope(i, ST);
   const sp = steer.idle
     ? 0
-    : T.spd *
+    : (hostType(Z.host[i])?.speed ?? T.spd) *
       fieldSpeed(Z.x[i], Z.z[i], Z.slow[i] > 0 ? slowSpeed(i) : 1) *
       (drainedZombie(i) ? BLOOD_THIRST.spd : 1) *
       spdK *

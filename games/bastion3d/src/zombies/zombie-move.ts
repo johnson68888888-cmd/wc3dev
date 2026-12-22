@@ -1,6 +1,8 @@
 // Zombie movement: separation from neighbours (sleepers shoved aside), then sliding integration against blocked
 // cells. Hot path (per zombie per step): see the boxing notes inline.
+
 import { TAU } from '@wc3dev/core';
+import { hostType } from '../data/legion.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { blockedCell, HALF, SLIDE_SIDE } from '../world/grid.ts';
@@ -98,6 +100,10 @@ export function zombieMove(i: number, dt: number, T: ZombieType): void {
   }
   const dx = Z.x[i] - x;
   const dz = Z.z[i] - z;
-  if (Z.mode[i] === MOVE) Z.ph[i] += (Math.sqrt(dx * dx + dz * dz) * TAU) / T.stride;
+  if (Z.mode[i] === MOVE) Z.ph[i] += (Math.sqrt(dx * dx + dz * dz) * TAU) / stepLength(i, T.stride);
   else if (Z.mode[i] === IDLE) Z.mt[i] += dt;
+}
+
+function stepLength(i: number, base: number): number {
+  return hostType(Z.host[i])?.stride ?? base;
 }

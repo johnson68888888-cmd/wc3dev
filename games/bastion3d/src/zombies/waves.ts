@@ -12,6 +12,7 @@ import { cycleSeconds } from '../data/rules.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { waveTheme } from '../data/wave-themes.ts';
 import { fieldRank, ZRANK, ZTYPE } from '../data/zombies.ts';
+import { enlist, musterHost } from '../legion/wave.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
@@ -76,6 +77,7 @@ function startWave(k: number): void {
   const begin = G.spawnQ.length;
   queueWave(k, total, plan ? null : sides, spread);
   hardEscort(k, begin);
+  musterHost(begin, k);
   const from = G.spawnQ.length;
   queueElites(k, plan ? WAVE_HOOK.mains() : sides, spread);
   if (plan) WAVE_HOOK.seal(from);
@@ -114,7 +116,9 @@ export function hellBreach(id: number): void {
     q.t = G.time + i / queue.length;
   }
   for (let k = first; k <= G.wave; k++) {
+    const start = queue.length;
     queueWave(k, waveSize(k), sides, 1);
+    musterHost(start, k);
     queueElites(k, sides, 1);
   }
   if (!G.finalSpawned) {
@@ -214,7 +218,8 @@ function spawnSoldier(q: (typeof G.spawnQ)[number]): void {
   const i = zSpawn(q.type, at.x + (SR.waves() - 0.5) * j, at.z + (SR.waves() - 0.5) * j, true, q.wave);
   if (i < 0) return;
   if (q.sq) joinSquad(i, q.sq);
-  if (q.elite === ZRANK.witch) makeWitch(i);
+  if (q.host) enlist(i, q.host);
+  else if (q.elite === ZRANK.witch) makeWitch(i);
   else if (q.elite) makeElite(i, q.elite, q.at);
   else if (G.diff >= 1 && q.type === ZTYPE.fat && q.at === undefined) tryBreaker(i, q.wave);
   else if (q.at === undefined && trySpitter(i, q.wave)) return;

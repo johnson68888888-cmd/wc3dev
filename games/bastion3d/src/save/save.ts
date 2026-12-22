@@ -100,7 +100,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 99: the crowned stag, and soldiers dazed, sundered or thrown.
 // 100: the vast map includes the Thornwood camps and contracts.
 // 101: separate hiring buildings and the crowned stag's pact.
-export const SAVE_VERSION = 101;
+// 102: special wave identities, cast clocks and marks.
+export const SAVE_VERSION = 102;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

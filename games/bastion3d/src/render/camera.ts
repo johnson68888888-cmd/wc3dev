@@ -14,6 +14,7 @@ import { followEnd, followStep, panBy } from './camera-follow.ts';
 import { inViewUpdate } from './in-view.ts';
 import { camera, canvas, moon, stage } from './render.ts';
 import { spectating, watchFrame } from './spectator.ts';
+import { bossClip, solarShake } from './time-grade.ts';
 
 export const CAM = {
   tx: 0,
@@ -170,6 +171,7 @@ export function camUpdate(dt: number, target: { x: number; z: number } | null): 
   }
   shake.step(dt, performance.now() / 1000);
   if (shake.active) camera.position.add(_off.set(shake.off[0], shake.off[1], shake.off[2]));
+  camera.position.add(solarShake);
   lightsFollow();
 }
 
@@ -211,5 +213,6 @@ export const IN_VIEW: readonly THREE.Frustum[] = [viewFrustum];
 const _pm = new THREE.Matrix4();
 export function frustumUpdate(): void {
   viewFrustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  bossClip.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
   inViewUpdate(viewFrustum);
 }

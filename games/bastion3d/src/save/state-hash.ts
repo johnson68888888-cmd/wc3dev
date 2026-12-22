@@ -214,6 +214,7 @@ function waveHash(h: Hasher): void {
   if (brood) for (const id in brood) h.num(Number(id)).num(brood[id]);
   for (const q of G.spawnQ) {
     h.num(q.side).num(q.type).num(q.t).num(q.elite).num(q.wave);
+    if (q.host) h.num(q.host);
     if (q.sq) h.num(q.sq);
     if (q.at !== undefined) h.num(q.at + 1);
   }
@@ -245,11 +246,20 @@ export function stateHash(): string {
     if (Z.slow[i] > 0 && Z.slowK[i] > 0) h.num(i).num(Z.slowK[i]);
   }
   for (const c of Z_COLS) h.arr(Z[c], Z.n);
+  hashHost(h);
   soldiersHash(h);
   buildingsHash(h);
   return h.hex();
 }
 /** Buildings with their garrison slots. */
+function hashHost(h: Hasher): void {
+  for (let i = 0; i < Z.n; i++)
+    if (Z.host[i]) {
+      h.num(Z.id[i]).num(Z.host[i]);
+      const state = G.cohorts[Z.id[i]];
+      if (state) h.str(JSON.stringify(state));
+    }
+}
 function buildingsHash(h: Hasher): void {
   for (const b of BLD) {
     h.num(b.alive ? 1 : 0).num(b.queue.length);
@@ -262,6 +272,7 @@ function buildingsHash(h: Hasher): void {
 /** Defense-specific state and the tree cells claimed by sawmills. */
 function structureHash(h: Hasher, b: Building): void {
   if (b.def.key === 'gate') h.str('gate').num(b.def.w).num(b.buildTime);
+  if (b.host) h.num(b.host);
   if (b.def.key === 'frost') h.str('frost').num(b.winter);
   h.num(b.trees.length);
   for (const c of b.trees) h.num(c);

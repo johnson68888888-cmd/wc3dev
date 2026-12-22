@@ -4,7 +4,7 @@ import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 
-const files = import.meta.glob<string>(['../assets/*/*.glb', '!../assets/canyon/*.glb'], {
+const files = import.meta.glob<string>(['../assets/*/*.glb', '!../assets/canyon/*.glb', '!../assets/legion/*.glb'], {
   eager: true,
   query: '?url',
   import: 'default',

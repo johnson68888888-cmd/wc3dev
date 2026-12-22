@@ -1,9 +1,11 @@
 // Click, double-click and box selection: which soldier, zombie, building or item on the ground is under a screen point
 // or in a rectangle.
+
 import { V3 } from '@wc3dev/procgeo';
 import { lootShown } from '../app/prefs.ts';
 import { ackZombie } from '../audio/horde-voice.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { hostType } from '../data/legion.ts';
 import { isGiant, lordOf } from '../data/lords.ts';
 import { LOOT_VIEW } from '../data/view.ts';
 import { ZT } from '../data/zombies.ts';
@@ -74,6 +76,8 @@ export function soldierAt(x: number, y: number): Soldier | null {
  *  (fog of war) or behind the camera. */
 function zombieRatio(i: number, x: number, y: number): number {
   if (Z.state[i] === ZSTATE.dying || !zInSight(i)) return Number.POSITIVE_INFINITY;
+  const unit = hostType(Z.host[i]);
+  if (unit) return giantRatio(Z.x[i], Z.z[i], unit.height, x, y);
   const lord = lordOf(Z.rank[i]);
   if (lord) return giantRatio(Z.x[i], Z.z[i], lord.sc, x, y);
   const T = ZT[Z.type[i]];

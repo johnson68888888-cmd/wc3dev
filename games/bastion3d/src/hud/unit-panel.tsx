@@ -1,5 +1,4 @@
-// Selection panel for soldiers (one: the shared panel; many: kind tabs, a unit grid and a stat table) and for a
-// looked-at zombie.
+// Selection panels for soldiers, groups and inspected enemies.
 import { Component, type JSX } from 'preact';
 import { BLOAT } from '../data/bloat.ts';
 import { BREAKER } from '../data/breaker.ts';
@@ -8,13 +7,14 @@ import { CAMPS } from '../data/camps.ts';
 import { foeModel } from '../data/crowd-variants.ts';
 import { FATHER } from '../data/father.ts';
 import { fieldModel, wildKind } from '../data/frontier.ts';
+import { hostType } from '../data/legion.ts';
 import { lordId, lordOf } from '../data/lords.ts';
 import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { WITCH } from '../data/siege.ts';
 import { RANKS, type UnitDef } from '../data/units.ts';
 import { SPITTER, ZRANK, ZT } from '../data/zombies.ts';
-import { t } from '../i18n/t.ts';
+import { t, tr } from '../i18n/t.ts';
 import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../input/selection.ts';
 import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
@@ -247,10 +247,11 @@ export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Elemen
   for (const s of units) cellList.push(soldierCell(s));
   return <GroupPanel cells={cellList} rows={groupRows(units)} />;
 }
-/** Name of zombie i: a champion, an elite, a camp's leader or guard, or just its type. */
 function zombieName(i: number): string {
   const wild = wildKind(Z.rank[i]);
   if (wild) return fieldModel(wild).name;
+  const actor = hostType(Z.host[i]);
+  if (actor) return tr(actor.name);
   const base = ZT[Z.type[i]].name;
   const r = Z.rank[i];
   const lord = lordOf(r);
@@ -278,7 +279,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   return (
     <SelCard
       icon={boss ?? wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`}
-      model={boss ?? model}
+      model={hostType(Z.host[i])?.id ?? boss ?? model}
       kind={boss ? t`世界首领` : wild ? t`中立野怪` : undefined}
       foe
       name={zombieName(i)}

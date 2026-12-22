@@ -12,6 +12,7 @@ import { addFlame, removeFlame } from '../fire/flames.ts';
 import { hpPush } from '../fx/bars.ts';
 import { FX, fxDust, fxSparks, R } from '../fx/particles.ts';
 import { sel } from '../input/selection.ts';
+import { detachSite, hasSite, showSite } from '../legion/sites.ts';
 import { inView } from '../render/in-view.ts';
 import { onDetail, scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
@@ -38,7 +39,6 @@ const models = new ModelInstances(new Map(MODEL_KEYS.filter((key) => !isHordeMod
   capacity: 32,
   shadowLayer: SHADOW_LAYER,
 });
-// Living models also scale the shadow proxy as a cocoon grows or a building falls.
 const POD = '#growthPod';
 const livingParts = new Map(MODEL_KEYS.filter(isHordeModel).map(parts));
 livingParts.set(POD, [siteProp('growthPod', 1)]);
@@ -85,6 +85,7 @@ function create(b: Building): BuildingView {
   return v;
 }
 function releaseModel(v: BuildingView) {
+  detachSite(v.group);
   detachEngine(v);
   detachWork(v);
   v.batch.remove(v.slot);
@@ -106,7 +107,7 @@ function swapModel(b: Building, v: BuildingView): void {
 function place(v: BuildingView): void {
   v.placed = true;
   v.group.updateMatrix();
-  v.batch.set(v.slot, v.site || v.pod !== null ? HIDDEN : v.group.matrix);
+  v.batch.set(v.slot, v.site || v.pod !== null || hasSite(v.group) ? HIDDEN : v.group.matrix);
   placePod(v, G.time);
   if (!v.top || v.topSlot === null) return;
   v.top.updateMatrix();
@@ -208,6 +209,7 @@ export function bView(dt: number): void {
     }
     const v = views.get(b) ?? create(b);
     updateModel(b, v, dt);
+    if (showSite(b, v.group)) place(v);
     updateWork(b, v, dt);
   }
   defensesEnd();
@@ -263,8 +265,6 @@ function wallSparks(b: Building, dt: number): void {
   const a = SPARKS.area;
   fxSparks(b.x + (R() - 0.5) * a, groundY(b.x, b.z) + SPARKS.wallY, b.z + (R() - 0.5) * a, SPARKS.n, SPARKS.spd);
 }
-/** Selected buildings always show their bar; otherwise the health bar setting decides (hurt: hit lately, being
- *  built or repaired). */
 function barShown(b: Building): boolean {
   if (sel.bs.has(b) || PREFS.hpBars === 'always') return true;
   return PREFS.hpBars === 'hurt' && b.hp < b.mhp && (G.time - b.hitT < BUILDING_FX.bar.hitT || !b.done || b.rep > 0);

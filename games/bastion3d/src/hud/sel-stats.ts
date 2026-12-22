@@ -1,7 +1,6 @@
 // Combat columns of the selection panel (sel-card.tsx): 攻击 / 护甲 and the stat table of a soldier or hero, a
 // zombie and a building. Every number comes from a stat breakdown (the sim's own modifier functions), so the white
 // value, the green or red change and the hover's source rows never need a second formula here.
-
 import type { OrderKind } from '@wc3dev/rts/sim';
 import {
   bldArrowsBreakdown,
@@ -17,12 +16,14 @@ import { BLD_RULES } from '../data/building-rules.ts';
 import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } from '../data/damage.ts';
 import { verseAt } from '../data/father.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { hostDamage, hostType } from '../data/legion.ts';
 import { lordOf } from '../data/lords.ts';
 import { WITCH } from '../data/siege.ts';
 import { GARRISON, RANKS } from '../data/units.ts';
 import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT } from '../data/zombies.ts';
 import { hasPowerSplash } from '../gear/upgrade.ts';
-import { t } from '../i18n/t.ts';
+import { t, tr } from '../i18n/t.ts';
+import { G } from '../sim/game-state.ts';
 import { critMulOf } from '../units/combat-stats.ts';
 import { rankOf } from '../units/soldier-rank.ts';
 import {
@@ -47,29 +48,24 @@ import { lordMove } from './lord-move.ts';
 import type { BigStat, StatRow } from './sel-card.tsx';
 import { evadeNote, ORDER_NOTE, RANGE_NOTE, SIGHT_NOTE } from './stat-notes.ts';
 import { type StatFmt, shownStat } from './stat-tip.ts';
-
 /** A combat column's content: either big row may be missing (a building without a weapon). */
 export interface Combat {
   atk?: BigStat;
   arm?: BigStat;
   rows: StatRow[];
 }
-
 /** A number as the panel writes it: at most `dp` decimals, no trailing zeros. */
 export const fmt = (v: number, dp = 1): string => String(+v.toFixed(dp));
-
 const F_INT: StatFmt = { dp: 0 };
 const F_ONE: StatFmt = { dp: 1 };
 const F_SPD: StatFmt = { dp: 2 };
 const F_RATE: StatFmt = { dp: 2, unit: 's', lowerBetter: true };
 const F_PCT: StatFmt = { pct: true };
-
 /** A table row from breakdown b, with an optional note above its source rows. */
 function row(label: string, b: StatBreakdown, f: StatFmt, tip?: () => readonly string[]): StatRow {
   const s = shownStat(b, f);
   return { label, value: s.value, delta: s.delta, bad: s.bad, tip, rows: s.rows };
 }
-
 function atkStat(b: StatBreakdown, atk: AtkType, extra: readonly string[] = []): BigStat {
   const s = shownStat(b, b.parts.some((p) => p.label === t`军团锻造`) ? F_ONE : F_INT);
   return {
@@ -80,7 +76,6 @@ function atkStat(b: StatBreakdown, atk: AtkType, extra: readonly string[] = []):
     lines: () => [...atkMatrixLines(atk), ...extra],
   };
 }
-
 function armStat(b: StatBreakdown, type: ArmorType): BigStat {
   const s = shownStat(b, F_ONE);
   return {
@@ -91,7 +86,6 @@ function armStat(b: StatBreakdown, type: ArmorType): BigStat {
     lines: () => [b.final ? t`普通与溅射伤害减免 ${pctOf(1 - armorCut(b.final))}` : t`没有数值护甲`],
   };
 }
-
 /** The 击杀 row: a soldier's tip names its rank and the kills to the next one. */
 function killsRow(s: Soldier): StatRow {
   if (s.def.hero || s.def.summon) return { label: t`击杀`, value: String(s.kills), tip: () => [t`本局击杀的敌人`] };
@@ -101,7 +95,6 @@ function killsRow(s: Soldier): StatRow {
   const lines = [now, next ? t`再击杀 ${next.kills - s.kills} 名升为${next.name}` : t`已是最高军衔`];
   return { label: t`击杀`, value: String(s.kills), tip: () => lines };
 }
-
 function onHitLines(s: Soldier): string[] {
   const lines: string[] = [];
   if (s.def.hero && s.def.melee && hasPowerSplash()) lines.push(t`近战溅射 · 普攻伤害的 ${WAVE.splash * 100}%`);
@@ -113,7 +106,6 @@ function onHitLines(s: Soldier): string[] {
   }
   return lines;
 }
-
 /** A soldier's or the hero's columns: plain values in white, every bonus or penalty beside them. */
 export function soldierCombat(s: Soldier, order: OrderKind): Combat {
   const d = s.def;
@@ -148,7 +140,6 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
     rows,
   };
 }
-
 /** Zombie i's columns: its hit and pace as night, rank and slows change them. */
 export function zombieCombat(i: number): Combat {
   const acid = Z.rank[i] === ZRANK.spitter;
@@ -174,6 +165,19 @@ export function zombieCombat(i: number): Combat {
       tip: () => [t`泣血 · 单体直击`, t`棘骨长廊 · 沿线骨刺`, t`引魂归心 · 汲取生命`, t`永夜葬钟 · 范围重击`],
     };
   }
+  const actor = hostType(Z.host[i]);
+  if (actor) {
+    const move = actor.moves[G.cohorts[Z.id[i]]?.move] ?? actor.moves[0];
+    rows[0] = {
+      label: t`招式`,
+      value: tr(move.skill.name),
+      tip: () => [
+        t`基础伤害 × ${fmt(hostDamage(G.diff), 2)}，对建筑再 × 0.45`,
+        tr(actor.passive?.text ?? actor.name),
+        ...actor.moves.map((m) => `${tr(m.skill.name)} ${m.skill.text ? tr(m.skill.text) : m.skill.amount}`),
+      ],
+    };
+  }
   if (lord) rows[0] = lordMove(Z.rank[i]);
   if (zt.evade) rows.push({ label: t`闪避`, value: pctOf(zt.evade), tip: () => [evadeNote(zt.evade ?? 0)] });
   rows.push({
@@ -185,7 +189,6 @@ export function zombieCombat(i: number): Combat {
   const arm = { base: armour, final: armour, parts: [] };
   return { atk: atkStat(attack, father ? 'magic' : zt.atkType, extra), arm: armStat(arm, zt.armorType), rows };
 }
-
 /** Income, population and the special rule of a building, as table rows. */
 function buildingRows(b: Building): StatRow[] {
   const d = b.def;
@@ -208,7 +211,6 @@ function buildingRows(b: Building): StatRow[] {
   if (d.sight) out.push({ label: t`视野`, value: fmt(d.sight), tip: () => [t`能看清的距离，米`] });
   return out;
 }
-
 /** A building's weapon rows (range, rate, splash, arrows). */
 function weaponRows(b: Building): StatRow[] {
   const rate = bldRateBreakdown(b);
@@ -222,7 +224,6 @@ function weaponRows(b: Building): StatRow[] {
   if (b.def.key === 'tower' && arrows.final > 1) rows.push(row(t`箭数`, arrows, F_INT, () => [t`每次射出的箭`]));
   return rows;
 }
-
 /** A building's fortified armour: the word, and the cut its garrison and the wall set give. */
 function bldArmStat(b: Building): BigStat {
   const take = bldTakeBreakdown(b);
@@ -239,7 +240,6 @@ function bldArmStat(b: Building): BigStat {
     rows: s.rows,
   };
 }
-
 /** A building's columns: its weapon with every bonus beside it, its fortified armour, then its rows. */
 export function buildingCombat(b: Building): Combat {
   let atk: BigStat | undefined;
@@ -251,7 +251,6 @@ export function buildingCombat(b: Building): Combat {
   }
   return { atk, arm: bldArmStat(b), rows: [...rows, ...buildingRows(b)] };
 }
-
 /** The garrison tip: range and damage only for a building with its own weapon (b.st.range), the cut taken always. */
 export function garrisonLines(b: Building): string[] {
   const n = Math.max(1, b.garN);
@@ -263,8 +262,8 @@ export function garrisonLines(b: Building): string[] {
     t`着火时自动撤出`,
   ];
 }
-
 function enemyRange(i: number): number {
+  if (Z.host[i]) return hostType(Z.host[i])?.range ?? 0;
   const lord = lordOf(Z.rank[i]);
   if (lord) return lord.range;
   return Z.rank[i] === ZRANK.spitter ? SPITTER.range : siegeRange(Z.rank[i]);
@@ -273,13 +272,19 @@ function enemyClock(i: number): number {
   return Z.tgt[i] < -1 ? 0 : Z.mt[i];
 }
 function enemyType(i: number, witch: boolean, acid: boolean): ZombieType {
+  const unit = hostType(Z.host[i]);
+  if (unit)
+    return {
+      ...ZT[Z.type[i]],
+      bdmg: unit.moves[0].skill.amount * hostDamage(G.diff, true),
+      atk: unit.moves[0].duration,
+    };
   return witch
     ? { ...ZT[Z.type[i]], ...WITCH, armorType: 'light' }
     : acid
       ? { ...ZT[Z.type[i]], ...SPITTER, atkType: 'magic', armorType: 'light', bdmg: 0 }
       : ZT[Z.type[i]];
 }
-
 function attackNotes(witch: boolean, acid: boolean, building: number, final: number): string[] {
   if (witch) return [t`每 8 秒复活 6 米内至多 3 具尸体，每波上限 30`];
   if (acid) return [t`只攻击士兵和英雄，可越墙`];

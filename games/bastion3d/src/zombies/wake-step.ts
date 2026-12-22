@@ -1,5 +1,6 @@
 // Staggered retargeting for active and dormant zombies.
 import { KNELL, verseAt } from '../data/father.ts';
+import { hostType } from '../data/legion.ts';
 import { SPITTER, siegeRange, ZOMBIE, ZRANK } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
@@ -45,8 +46,12 @@ export function pickTarget(i: number, dt: number): void {
   if (Z.rank[i] === ZRANK.spitter) Z.think[i] = SPITTER.think;
   else rethink(i, false);
   const slot = nearestSoldier(i);
-  const range = siegeRange(Z.rank[i]);
+  const range = castRange(i);
   const next = range ? castTarget(i, slot, range) : slot;
   if (next !== Z.tgt[i] && (next < -1 || Z.tgt[i] < -1)) Z.mode[i] = ANIM.idle;
   Z.tgt[i] = next;
+}
+
+export function castRange(i: number): number {
+  return hostType(Z.host[i])?.range ?? siegeRange(Z.rank[i]);
 }

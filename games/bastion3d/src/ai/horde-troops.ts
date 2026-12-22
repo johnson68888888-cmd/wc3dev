@@ -9,6 +9,7 @@ import { NESTS, TROOPS } from '../data/horde-buildings.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { WITCH } from '../data/siege.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import { outpostTroop } from '../legion/outposts.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { cellIdx } from '../world/grid.ts';
@@ -77,6 +78,11 @@ function hatch(n: Building, wave: number, keep: number): void {
 
 /** Each grown nest in turn buys a troop while essence lasts above `keep`, up to TROOPS.max a nest; they are
  *  queued to come out of its door. */
+function assignEscort(n: Building, round: number): void {
+  if (round) return;
+  const bought = G.spawnQ[G.spawnQ.length - 1];
+  if (!bought.elite) bought.host = outpostTroop(n, BLD);
+}
 function buyRounds(k: number, keep: number): void {
   const nests = BLD.filter(grownNest).slice(0, NESTS.max);
   const pools = nests.map(hasPool);
@@ -86,6 +92,7 @@ function buyRounds(k: number, keep: number): void {
     const t = G.time + (round / TROOPS.max) * TROOPS.spread;
     for (let n = 0; n < nests.length; n++) {
       if (!buy(nests[n], pools[n], k, t, keep)) return;
+      assignEscort(nests[n], round);
       if ((round + 1) % TROOPS.group === 0 || round === TROOPS.max - 1) escort(nests[n], k, t, keep);
     }
   }

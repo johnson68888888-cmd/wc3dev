@@ -180,7 +180,7 @@ function fracture(rgb: V3, scene: TextureNode, p: V3, r: F): V3 {
 }
 
 export function timeGrade(rgb: V3, scene: TextureNode, depth: TextureNode): V3 {
-  const out = rgb.toVar();
+  const out = bossGrade(rgb, scene, depth);
   If(timeLens.z.greaterThan(0.001), () => {
     const world = getViewPosition(screenUV, depth.r, timeClip);
     const centre = vec3(timeLens.x, timeOrigin.z, timeLens.y);
@@ -200,6 +200,67 @@ export function timeGrade(rgb: V3, scene: TextureNode, depth: TextureNode): V3 {
     });
     If(timeLens.w.greaterThan(0.001).and(r.lessThan(1)), () => {
       out.assign(fracture(out, scene, p, r));
+    });
+  });
+  return out;
+}
+
+// Accumulate only the active cast volumes in world space.
+export const bossClip = uniform(new Matrix4());
+export const silkAxis = uniform(new Vector4()),
+  silkVeil = uniform(new Vector4());
+export const sunAxis = uniform(new Vector4()),
+  soulAxis = uniform(new Vector4());
+export const sunVeil = uniform(new Vector4()),
+  soulVeil = uniform(new Vector4());
+export const abyssLens = uniform(new Vector4()),
+  abyssPulse = uniform(new Vector4());
+export const solarShake = new Vector3();
+
+function castVeil(xz: Node<'vec2'>, axis: typeof silkAxis, field: typeof silkVeil) {
+  const ab = axis.zw.sub(axis.xy);
+  const ap = xz.sub(axis.xy);
+  const u = dot(ap, ab).div(dot(ab, ab).max(0.001)).saturate();
+  const local = ap.sub(ab.mul(u));
+  const d = local.length().div(field.y.max(0.001));
+  const cloud = sin(xz.x.mul(0.87).add(field.z)).mul(cos(xz.y.mul(0.63).sub(field.z)));
+  const curl = cos(xz.x.mul(1.57).sub(xz.y.mul(1.29)).add(cloud));
+  const edge = d.add(cloud.mul(0.044)).add(curl.mul(0.017));
+  return smoothstep(0.43, 1, edge).oneMinus().mul(field.x);
+}
+function bossGrade(rgb: V3, scene: TextureNode, depth: TextureNode) {
+  const out = rgb.toVar();
+  If(sunVeil.x.max(soulVeil.x).max(silkVeil.x).greaterThan(0.0001), () => {
+    const ground = getViewPosition(screenUV, depth.r, bossClip).xz.toVar();
+    const sun = castVeil(ground, sunAxis, sunVeil).toVar();
+    const soul = castVeil(ground, soulAxis, soulVeil).toVar();
+    const blood = castVeil(ground, silkAxis, silkVeil).toVar();
+    const heat = smoothstep(0.09, 0.63, rgb.r.sub(rgb.b.mul(0.73)));
+    const ice = smoothstep(0.07, 0.58, rgb.b.sub(rgb.g.mul(0.48)));
+    const weight = soul.div(sun.add(soul).max(0.0001));
+    const colour = mix(vec3(0.17, 0.109, 0.155), vec3(0.26, 0.239, 0.44), weight);
+    const dim = sun.max(soul).mul(mix(heat, ice, weight).oneMinus());
+    const crimson = blood.mul(heat.oneMinus());
+    const dye = mix(colour, vec3(0.48, 0.071, 0.127), blood.div(sun.add(soul).add(blood).max(0.0001)));
+    const filter = mix(vec3(1), dye, dim.max(crimson)).toVar();
+    out.mulAssign(filter);
+    If(abyssPulse.x.greaterThan(0.0001), () => {
+      const delta = screenUV.sub(abyssLens.xy);
+      const d = delta.div(abyssLens.zw.max(0.0001)).length();
+      const wave = exp(d.sub(abyssPulse.w).abs().mul(-7)).mul(abyssPulse.z);
+      const bend = exp(d.mul(d).mul(-1.45)).mul(abyssPulse.y);
+      const offset = delta
+        .mul(bend.mul(0.32).sub(wave.mul(0.136)))
+        .add(vec2(delta.y.negate(), delta.x).mul(bend.mul(0.135)));
+      If(bend.add(wave).greaterThan(0.006), () => {
+        const refracted = scene.sample(screenUV.add(offset).clamp(0.001, 0.999)).level(float(0)).rgb;
+        const blue = scene.sample(screenUV.add(offset.mul(1.16)).clamp(0.001, 0.999)).level(float(0)).b;
+        out.assign(
+          mix(out, vec3(refracted.r, refracted.g, blue).mul(filter), smoothstep(0.006, 0.54, bend.add(wave))).add(
+            vec3(0.12, 0.059, 0.34).mul(wave),
+          ),
+        );
+      });
     });
   });
   return out;

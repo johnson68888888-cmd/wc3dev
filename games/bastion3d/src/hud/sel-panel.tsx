@@ -7,10 +7,11 @@ import type { Building } from '../buildings/buildings.ts';
 import { jobName, researchAt, researchProgress } from '../buildings/research-state.ts';
 import { queueLeft, trainCost } from '../buildings/train.ts';
 import { maxLevel } from '../buildings/upgrade.ts';
-
+import { hostType } from '../data/legion.ts';
 import { UDEF } from '../data/units.ts';
 import { t } from '../i18n/t.ts';
 import { activeKey, sel } from '../input/selection.ts';
+import { outpostName } from '../legion/outposts.ts';
 import { costText } from '../sim/cost-text.ts';
 import { SUPPORT_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -109,8 +110,9 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
     <SelCard
       managed={b.ai ? 'building' : undefined}
       icon={buildingIcon(b)}
+      model={hostType(b.host ?? 0)?.site}
       level={top > 1 ? b.lv : undefined}
-      name={b.f === SUPPORT_F ? t`盟军 · ${b.st.name}` : b.st.name}
+      name={b.f === SUPPORT_F ? t`盟军 · ${b.st.name}` : outpostName(b)}
       kind={buildingKind(b.def)}
       main={
         <>

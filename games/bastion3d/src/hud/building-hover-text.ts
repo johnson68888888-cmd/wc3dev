@@ -5,6 +5,7 @@ import type { Building } from '../buildings/buildings.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { type Material, materialAt } from '../data/material.ts';
 import { t } from '../i18n/t.ts';
+import { outpostName } from '../legion/outposts.ts';
 import { SUPPORT_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { RichTip } from './state.ts';
@@ -36,5 +37,5 @@ export function buildingHoverText(b: Building, burning: boolean): RichTip {
     lines.push(burning ? t`火情 燃烧中` : t`火情 受热 ${pct(Math.min(1, b.heat / BLD_RULES.igniteHeat))}%`);
     lines.push(t`易燃度 ${pct(flam)}%`);
   }
-  return { title: b.f === SUPPORT_F ? t`盟军 · ${b.st.name}` : b.st.name, lines };
+  return { title: b.f === SUPPORT_F ? t`盟军 · ${b.st.name}` : outpostName(b), lines };
 }

@@ -5,6 +5,7 @@ import { PORTRAITS, type PortraitKey } from '../data/portraits.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { type TipContent, tipHandlers } from './tooltip.tsx';
 
+const portraits = import.meta.glob<string>('../assets/legion/*.jpg', { eager: true, import: 'default', query: '?url' });
 export const portraitSlot: { host: HTMLSpanElement | null; key: PortraitKey | null } = { host: null, key: null };
 
 export function PortraitImage({ icon, model = icon }: { icon: IconName; model?: string }): JSX.Element {
@@ -22,6 +23,8 @@ export function PortraitImage({ icon, model = icon }: { icon: IconName; model?: 
       el.replaceChildren();
     };
   }, [model, animated]);
+  const still = portraits[`../assets/legion/${model}.jpg`];
+  if (still) return <img class="ic" alt="" src={still} />;
   return (
     <>
       <Icon name={icon} />

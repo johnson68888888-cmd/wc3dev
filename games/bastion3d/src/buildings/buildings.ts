@@ -15,6 +15,7 @@ import { armorShare, type UnitKey } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
 import { UPG } from '../data/upgrades.ts';
 import { ZOMBIE } from '../data/zombies.ts';
+import { assignSite } from '../legion/outposts.ts';
 import { runBuilt, runLost } from '../meta/run-stats.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
@@ -32,6 +33,7 @@ export type Stats = BuildingDef &
   Partial<Pick<LevelDef, 'model' | 'sawReach' | 'sawTrees' | 'treesPerWood' | 'sawWood' | 'ig' | 'iw' | 'pop'>>;
 
 export interface Building {
+  host?: number;
   id: BuildingId;
   /** its faction (data/factions.ts) */
   f: FactionId;
@@ -123,6 +125,10 @@ export function levelStats(key: BuildingKey, lv: number, f = HUMAN, base: Buildi
 
 /** Places a building of faction f (no checks; default: the faction that builds `key`); `instant` skips
  *  construction. */
+function putSite(b: Building): void {
+  assignSite(b, G.map.seed, BLD);
+  BLD.push(b);
+}
 export function placeBuilding(
   key: BuildingKey,
   x: number,
@@ -175,7 +181,7 @@ export function placeBuilding(
     claim: 0,
     seen: isAlly(HUMAN, f),
   };
-  BLD.push(b);
+  putSite(b);
   occupy(b);
   if (!instant) {
     EV.emit(E.placed, b.x, 0, b.z, 0, b.id);

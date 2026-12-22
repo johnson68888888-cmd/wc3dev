@@ -5,6 +5,7 @@ import { hypot } from '@wc3dev/core';
 import { runnerTarget } from '../buildings/outposts.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
+import { hostType } from '../data/legion.ts';
 import { SPITTER, ZOMBIE, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, HUMAN, hitRow } from '../sim/faction.ts';
@@ -122,11 +123,18 @@ function nearbySoldier(i: number): number {
   const z = Z.z[i];
   SQ[0] = x;
   SQ[1] = z;
-  const r =
-    Z.rank[i] === ZRANK.spitter
-      ? SPITTER.range + 0.001
-      : (Z.rank[i] === ZRANK.father ? FATHER.sight : ZOMBIE.solRange) * zombieSee();
+  const r = sight(i);
   SQ[2] = G.doctrines.shield ? Math.max(8, r) : r;
+  return closestFoe(i, x, z, r);
+}
+function sight(i: number): number {
+  const host = hostType(Z.host[i]);
+  if (host) return Math.max(host.range + 0.001, ZOMBIE.solRange * zombieSee());
+  return Z.rank[i] === ZRANK.spitter
+    ? SPITTER.range + 0.001
+    : (Z.rank[i] === ZRANK.father ? FATHER.sight : ZOMBIE.solRange) * zombieSee();
+}
+function closestFoe(i: number, x: number, z: number, r: number): number {
   const n = solGather();
   const hits = solHits();
   let best = -1;

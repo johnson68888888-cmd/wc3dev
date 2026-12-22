@@ -21,6 +21,7 @@ import { fxDust, R } from '../fx/particles.ts';
 import { sunfall } from '../fx/ritual-motion.ts';
 import { Silk } from '../fx/silk.ts';
 import { venomBolt } from '../fx/tracers.ts';
+import { finishHostView, resetHostView, showHost } from '../legion/view.ts';
 import { FATHER_SOCKETS } from '../render/father-pose.ts';
 import { inView } from '../render/in-view.ts';
 import { camera, detail, scene } from '../render/render.ts';
@@ -79,12 +80,15 @@ export function zRender(a: number): void {
   drawGuardian(a);
   drawStag(a);
   beginField(fv.lag);
+  resetHostView();
   for (let i = 0; i < Z.n; i++) {
     if (Z.type[i] === ZTYPE.boss || lordOf(Z.rank[i])) continue;
+    if (Z.host[i] && showHost(i, a)) continue;
     const wild = wildKind(Z.rank[i]);
     if (wild) drawWild(wild, i, a, (Z.x[i] - fv.cx) ** 2 + fv.cy2 + (Z.z[i] - fv.cz) ** 2 > fv.near2);
     else zDraw(i);
   }
+  finishHostView(a, fv.lag);
   if (distant.length) drawRemains(distant[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
   silk.end();

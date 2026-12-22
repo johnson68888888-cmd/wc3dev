@@ -141,6 +141,7 @@ export function zDamageArea(
 }
 export function zKill(i: number, fire = false, tower = false): void {
   EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
+  if (Z.host[i]) delete G.cohorts[Z.id[i]];
   Z.state[i] = ZSTATE.dying;
   Z.mode[i] = ANIM.die;
   Z.mt[i] = Z.hp[i] = 0;

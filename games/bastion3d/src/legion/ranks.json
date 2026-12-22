@@ -1,0 +1,136 @@
+{
+  "U01": {
+    "skill": "负城震击",
+    "attack": "重拳",
+    "range": 0,
+    "durations": [4.35, 1.83, 1.82, 2.44, 2.36],
+    "color": "#e5a16b",
+    "release": 0.46,
+    "hit": 0.46,
+    "double": false,
+    "hover": 0
+  },
+  "U02": {
+    "skill": "腐液轰击",
+    "attack": "抛射",
+    "range": 7.9,
+    "durations": [3.72, 1.66, 2.12, 2.81, 2.43],
+    "color": "#bfe522",
+    "release": 0.383,
+    "hit": 0.703,
+    "double": false,
+    "hover": 0
+  },
+  "U03": {
+    "skill": "折翼俯冲",
+    "attack": "掠击",
+    "range": 0,
+    "durations": [2.28, 1.1, 1.49, 2.19, 2.13],
+    "color": "#a4d8f8",
+    "release": 0.46,
+    "hit": 0.46,
+    "double": false,
+    "hover": 0.48
+  },
+  "U04": {
+    "skill": "裂土合钳",
+    "attack": "夹击",
+    "range": 0,
+    "durations": [2.87, 1.18, 1.42, 2.14, 1.94],
+    "color": "#e6aa65",
+    "release": 0.46,
+    "hit": 0.46,
+    "double": false,
+    "hover": 0
+  },
+  "U05": {
+    "skill": "绯月缝魂",
+    "attack": "飞针",
+    "range": 6.4,
+    "durations": [4.22, 2.04, 1.66, 2.42, 2.53],
+    "color": "#e61b44",
+    "release": 0.383,
+    "hit": 0.703,
+    "weapon": "W01",
+    "double": false,
+    "hover": 0.065
+  },
+  "U06": {
+    "skill": "引魂招徕",
+    "attack": "魂火",
+    "range": 6.1,
+    "durations": [4.8, 2.28, 1.84, 2.65, 2.51],
+    "color": "#32f6e7",
+    "release": 0.383,
+    "hit": 0.703,
+    "double": false,
+    "hover": 0.16
+  },
+  "S02": {
+    "skill": "错臂撕扯",
+    "attack": "挥击",
+    "range": 0,
+    "durations": [3.42, 1.09, 1.25, 1.89, 2.1],
+    "color": "#e15d3b",
+    "release": 0.46,
+    "hit": 0.46,
+    "double": false,
+    "hover": 0
+  },
+  "S04": {
+    "skill": "追猎扑咬",
+    "attack": "撕咬",
+    "range": 0,
+    "durations": [2.46, 0.81, 1, 1.31, 1.46],
+    "color": "#e0332e",
+    "release": 0.46,
+    "hit": 0.46,
+    "double": false,
+    "hover": 0
+  },
+  "S06": {
+    "skill": "左右连击",
+    "attack": "重击",
+    "range": 0,
+    "durations": [3.68, 1.32, 1.31, 2.13, 2.18],
+    "color": "#d5512c",
+    "release": 0.46,
+    "hit": 0.46,
+    "double": true,
+    "hover": 0
+  },
+  "E02": {
+    "skill": "铆骨断头斩",
+    "attack": "横劈",
+    "range": 0,
+    "durations": [4.25, 1.54, 1.73, 2.39, 2.42],
+    "color": "#ff922a",
+    "release": 0.46,
+    "hit": 0.46,
+    "weapon": "W02",
+    "double": false,
+    "hover": 0
+  },
+  "E04": {
+    "skill": "双首绞杀",
+    "attack": "扑咬",
+    "range": 0,
+    "durations": [3.44, 1.06, 1.31, 1.75, 1.95],
+    "color": "#ec3929",
+    "release": 0.46,
+    "hit": 0.46,
+    "double": true,
+    "hover": 0
+  },
+  "E06": {
+    "skill": "裂音哀嚎",
+    "attack": "音刃",
+    "range": 7.3,
+    "durations": [4.3, 2.14, 1.77, 2.83, 2.55],
+    "color": "#b260ff",
+    "release": 0.383,
+    "hit": 0.703,
+    "double": false,
+    "hover": 0.07
+  }
+}

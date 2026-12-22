@@ -1,0 +1,2212 @@
+[
+  {
+    "id": "F02",
+    "name": "断日傀皇",
+    "site": "F01",
+    "title": "万骸王庭",
+    "height": 6.4,
+    "stride": 2.069,
+    "range": 6.49,
+    "speed": 1.83,
+    "hp": 3270,
+    "boss": true,
+    "passive": {
+      "name": "余烬王冠",
+      "text": "每命中 3 招，在首个命中点延迟 0.65 秒引爆，造成 130 伤害。",
+      "amount": 130,
+      "delay": 0.65,
+      "r": 3
+    },
+    "moves": [
+      {
+        "index": 2,
+        "raise": false,
+        "peak": 0.294,
+        "duration": 2.15,
+        "skill": {
+          "name": "王锤重击",
+          "amount": 78,
+          "hit": 0.471,
+          "r": 2.01
+        },
+        "start": 0,
+        "key": "A",
+        "events": [
+          {
+            "kind": "strike",
+            "time": 1.01265,
+            "x": 6.20164,
+            "z": -1.35022,
+            "r": 2.01,
+            "amount": 78
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "raise": false,
+        "peak": 0.294,
+        "duration": 2.15,
+        "skill": {
+          "name": "熔脊破阵",
+          "cd": 5,
+          "amount": 145,
+          "hit": 0.471,
+          "text": "锤击掀起 5 段熔脊。每个目标受 145 伤害一次，眩晕 0.8 秒。"
+        },
+        "start": 0,
+        "key": "Q",
+        "events": [
+          {
+            "kind": "ridge",
+            "time": 1.01265,
+            "x": 6.20164,
+            "z": -1.35022,
+            "r": 1.73,
+            "amount": 145,
+            "stop": 0.8,
+            "once": 1,
+            "order": 0
+          },
+          {
+            "kind": "ridge",
+            "time": 1.13765,
+            "x": 7.83164,
+            "z": -1.08022,
+            "r": 1.73,
+            "amount": 145,
+            "stop": 0.8,
+            "once": 1,
+            "order": 1
+          },
+          {
+            "kind": "ridge",
+            "time": 1.26265,
+            "x": 9.46164,
+            "z": -0.81022,
+            "r": 1.73,
+            "amount": 145,
+            "stop": 0.8,
+            "once": 1,
+            "order": 2
+          },
+          {
+            "kind": "ridge",
+            "time": 1.38765,
+            "x": 11.09164,
+            "z": -0.54022,
+            "r": 1.73,
+            "amount": 145,
+            "stop": 0.8,
+            "once": 1,
+            "order": 3
+          },
+          {
+            "kind": "ridge",
+            "time": 1.51265,
+            "x": 12.72164,
+            "z": -0.27022,
+            "r": 1.73,
+            "amount": 145,
+            "stop": 0.8,
+            "once": 1,
+            "order": 4
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "raise": true,
+        "peak": 0.294,
+        "duration": 3.42,
+        "skill": {
+          "name": "王冠坠火",
+          "cd": 8,
+          "amount": 165,
+          "text": "从锤冠抛出三块陨铁，轰击两翼与后排，每块造成 165 伤害。"
+        },
+        "start": 0,
+        "key": "W",
+        "events": [
+          {
+            "kind": "meteor",
+            "time": 2.09646,
+            "x": 6.5,
+            "z": -1.1,
+            "r": 2.05,
+            "amount": 165,
+            "origin": [-3.31591, 8.06579, 2.17449],
+            "release": 1.2141,
+            "order": 0
+          },
+          {
+            "kind": "meteor",
+            "time": 2.4795,
+            "x": 10.3,
+            "z": 2.7,
+            "r": 2.05,
+            "amount": 165,
+            "origin": [-3.73147, 7.84166, 2.15025],
+            "release": 1.5048,
+            "order": 1
+          },
+          {
+            "kind": "meteor",
+            "time": 2.86254,
+            "x": 12.45,
+            "z": -1.35,
+            "r": 2.05,
+            "amount": 165,
+            "origin": [-4.32608, 7.40129, 2.11369],
+            "release": 1.7955,
+            "order": 2
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "duration": 6,
+        "eclipse": true,
+        "skill": {
+          "name": "日蚀天崩",
+          "cd": 16,
+          "seconds": 6,
+          "impact": 3.1,
+          "amount": 300,
+          "hit": 0.475,
+          "r": 3,
+          "hold": 2,
+          "outer": 7.5,
+          "wave": 195,
+          "travel": 0.78,
+          "bands": 12,
+          "text": "黑日灌入王锤，落点 3 米内造成 300 伤害并眩晕 2 秒。外圈岩浪推进至 7.5 米，造成 195 伤害。两区均击飞，每个目标只中一次。"
+        },
+        "start": 0,
+        "key": "R",
+        "events": [
+          {
+            "kind": "eclipse",
+            "time": 3.1,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 3,
+            "amount": 300,
+            "stop": 2,
+            "lift": 1.86,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.165,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 3.375,
+            "amount": 195,
+            "inner": 3,
+            "lift": 1.5125,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.23,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 3.75,
+            "amount": 195,
+            "inner": 3.375,
+            "lift": 1.465,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.295,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 4.125,
+            "amount": 195,
+            "inner": 3.75,
+            "lift": 1.4175,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.36,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 4.5,
+            "amount": 195,
+            "inner": 4.125,
+            "lift": 1.37,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.425,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 4.875,
+            "amount": 195,
+            "inner": 4.5,
+            "lift": 1.3225,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.49,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 5.25,
+            "amount": 195,
+            "inner": 4.875,
+            "lift": 1.275,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.555,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 5.625,
+            "amount": 195,
+            "inner": 5.25,
+            "lift": 1.2275,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.62,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 6,
+            "amount": 195,
+            "inner": 5.625,
+            "lift": 1.18,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.685,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 6.375,
+            "amount": 195,
+            "inner": 6,
+            "lift": 1.1325,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.75,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 6.75,
+            "amount": 195,
+            "inner": 6.375,
+            "lift": 1.085,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.815,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 7.125,
+            "amount": 195,
+            "inner": 6.75,
+            "lift": 1.0375,
+            "once": 1
+          },
+          {
+            "kind": "heave",
+            "time": 3.88,
+            "x": 6.3134,
+            "z": 1.3118,
+            "r": 7.5,
+            "amount": 195,
+            "inner": 7.125,
+            "lift": 0.99,
+            "once": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "F04",
+    "name": "血茧圣母",
+    "site": "F03",
+    "title": "血茧圣殿",
+    "height": 6,
+    "stride": 1.653,
+    "range": 10.5,
+    "speed": 1.66,
+    "hp": 3270,
+    "boss": true,
+    "passive": {
+      "name": "凝血成茧",
+      "text": "同一目标在 6 秒内叠满 3 层血丝，凝成血茧，额外造成 95 伤害并定身 1.6 秒。",
+      "amount": 95,
+      "hold": 1.6,
+      "window": 6
+    },
+    "moves": [
+      {
+        "index": 2,
+        "raise": false,
+        "peak": 0.333,
+        "duration": 1.94,
+        "skill": {
+          "name": "血丝刺",
+          "amount": 70,
+          "release": 0.38,
+          "hit": 0.703,
+          "r": 1.4
+        },
+        "start": 0,
+        "key": "A",
+        "events": [
+          {
+            "kind": "thread",
+            "time": 1.36382,
+            "x": 10.5,
+            "z": 0,
+            "r": 1.4,
+            "amount": 70,
+            "origin": [2.754, 4.2384, 0.6856],
+            "release": 0.7372
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "raise": false,
+        "peak": 0.333,
+        "duration": 1.94,
+        "skill": {
+          "name": "猩红针雨",
+          "cd": 5,
+          "amount": 52,
+          "text": "交替射出三轮绯针，每轮每个目标最多受 52 伤害。连中三轮直接结茧。"
+        },
+        "start": 0,
+        "key": "Q",
+        "events": [
+          {
+            "kind": "needle",
+            "time": 1.2222,
+            "x": 10.38,
+            "z": -2.18,
+            "r": 1.22,
+            "amount": 52,
+            "origin": [2.0769, 3.312, -1.2728],
+            "release": 0.7372,
+            "order": 0,
+            "once": 1
+          },
+          {
+            "kind": "needle",
+            "time": 1.2222,
+            "x": 10.38,
+            "z": 0,
+            "r": 1.22,
+            "amount": 52,
+            "origin": [2.754, 4.2384, 0.6856],
+            "release": 0.7372,
+            "order": 0,
+            "once": 1
+          },
+          {
+            "kind": "needle",
+            "time": 1.2222,
+            "x": 10.38,
+            "z": 2.18,
+            "r": 1.22,
+            "amount": 52,
+            "origin": [2.0769, 3.312, -1.2728],
+            "release": 0.7372,
+            "order": 0,
+            "once": 1
+          },
+          {
+            "kind": "needle",
+            "time": 1.4453,
+            "x": 10.38,
+            "z": -2.18,
+            "r": 1.22,
+            "amount": 52,
+            "origin": [2.5757, 4.3459, 0.7115],
+            "release": 0.9603,
+            "order": 1,
+            "once": 2
+          },
+          {
+            "kind": "needle",
+            "time": 1.4453,
+            "x": 10.38,
+            "z": 0,
+            "r": 1.22,
+            "amount": 52,
+            "origin": [1.9569, 3.4519, -1.3234],
+            "release": 0.9603,
+            "order": 1,
+            "once": 2
+          },
+          {
+            "kind": "needle",
+            "time": 1.4453,
+            "x": 10.38,
+            "z": 2.18,
+            "r": 1.22,
+            "amount": 52,
+            "origin": [2.5757, 4.3459, 0.7115],
+            "release": 0.9603,
+            "order": 1,
+            "once": 2
+          },
+          {
+            "kind": "needle",
+            "time": 1.6684,
+            "x": 10.38,
+            "z": -2.18,
+            "r": 1.22,
+            "amount": 52,
+            "origin": [1.671, 3.5019, -1.3282],
+            "release": 1.1834,
+            "order": 2,
+            "once": 3
+          },
+          {
+            "kind": "needle",
+            "time": 1.6684,
+            "x": 10.38,
+            "z": 0,
+            "r": 1.22,
+            "amount": 52,
+            "origin": [2.2333, 4.1042, 0.8913],
+            "release": 1.1834,
+            "order": 2,
+            "once": 3
+          },
+          {
+            "kind": "needle",
+            "time": 1.6684,
+            "x": 10.38,
+            "z": 2.18,
+            "r": 1.22,
+            "amount": 52,
+            "origin": [1.671, 3.5019, -1.3282],
+            "release": 1.1834,
+            "order": 2,
+            "once": 3
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "raise": false,
+        "peak": 0.333,
+        "duration": 2.92,
+        "skill": {
+          "name": "牵魂血索",
+          "cd": 8,
+          "amount": 112,
+          "pull": 3,
+          "text": "血索造成 112 伤害，把两翼目标拉近 3 米。圣母留在原地远攻。"
+        },
+        "start": 0,
+        "key": "W",
+        "events": [
+          {
+            "kind": "tether",
+            "time": 1.83084,
+            "x": 10,
+            "z": -2.16,
+            "r": 1.13,
+            "amount": 112,
+            "origin": [3.3187, 4.1329, -0.8119],
+            "release": 1.3578,
+            "pull": 3,
+            "stop": 0.85
+          },
+          {
+            "kind": "tether",
+            "time": 1.83084,
+            "x": 10,
+            "z": 2.16,
+            "r": 1.13,
+            "amount": 112,
+            "origin": [3.3278, 4.132, 0.8054],
+            "release": 1.3578,
+            "pull": 3,
+            "stop": 0.85
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "duration": 6,
+        "silk": true,
+        "skill": {
+          "name": "万丝葬狱",
+          "cd": 15,
+          "seconds": 6,
+          "amount": 148,
+          "tick": 60,
+          "range": 10.5,
+          "r": 2.52,
+          "release": 1.2,
+          "catchAt": 2.5,
+          "tighten": 3.38,
+          "snap": 4.45,
+          "fall": 0.45,
+          "text": "封网造成 148 伤害并定身 2 秒。血茧吊起，收网和绞杀各造成 60 伤害，均叠血丝。"
+        },
+        "start": 0,
+        "key": "R",
+        "events": [
+          {
+            "kind": "net",
+            "time": 2.5,
+            "x": 10.5,
+            "z": 0,
+            "r": 2.52,
+            "amount": 148,
+            "origin": [-0.63014, 5.26162, 1.37658],
+            "release": 1.2,
+            "stop": 2,
+            "hang": 1.95,
+            "fall": 0.45
+          },
+          {
+            "kind": "tick",
+            "time": 3.38,
+            "x": 10.5,
+            "z": 0,
+            "r": 2.52,
+            "amount": 60
+          },
+          {
+            "kind": "tick",
+            "time": 4.45,
+            "x": 10.5,
+            "z": 0,
+            "r": 2.52,
+            "amount": 60
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "F06",
+    "name": "三首噬魂龙",
+    "site": "F05",
+    "title": "葬龙大墓",
+    "height": 5.8,
+    "stride": 1.555,
+    "range": 5.92,
+    "speed": 1.53,
+    "hp": 3270,
+    "boss": true,
+    "passive": {
+      "name": "三魂共鸣",
+      "text": "同一目标在 6 秒内被三颗龙首分别命中，释放魂爆，对周围 2.4 米内敌人造成 115 伤害。",
+      "amount": 115,
+      "window": 6,
+      "r": 2.4
+    },
+    "moves": [
+      {
+        "index": 2,
+        "raise": false,
+        "peak": 0.333,
+        "duration": 1.65,
+        "skill": {
+          "name": "噬魂撕咬",
+          "amount": 92,
+          "hit": 0.448,
+          "r": 1.55
+        },
+        "start": 0,
+        "key": "A",
+        "events": [
+          {
+            "kind": "strike",
+            "time": 0.7392,
+            "x": 5.84926,
+            "z": -0.42554,
+            "r": 1.55,
+            "amount": 92,
+            "head": 1
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "raise": false,
+        "peak": 0.333,
+        "duration": 3.67,
+        "skill": {
+          "name": "冥焰贯穿",
+          "cd": 5,
+          "amount": 154,
+          "text": "中首喷出一道魂焰，贯穿前方 14 米。每个目标受 154 伤害一次。"
+        },
+        "start": 0,
+        "key": "Q",
+        "events": [
+          {
+            "kind": "lance",
+            "time": 1.468,
+            "x": 5.56,
+            "z": 0,
+            "r": 1.24,
+            "amount": 154,
+            "origin": [4.44488, 3.16868, -0.55764],
+            "release": 1.33588,
+            "head": 1,
+            "once": 1,
+            "order": 0
+          },
+          {
+            "kind": "lance",
+            "time": 1.60379,
+            "x": 6.61,
+            "z": 0,
+            "r": 1.24,
+            "amount": 154,
+            "origin": [4.44488, 3.16868, -0.55764],
+            "release": 1.33588,
+            "head": 1,
+            "once": 1,
+            "order": 1
+          },
+          {
+            "kind": "lance",
+            "time": 1.73958,
+            "x": 7.66,
+            "z": 0,
+            "r": 1.24,
+            "amount": 154,
+            "origin": [4.44488, 3.16868, -0.55764],
+            "release": 1.33588,
+            "head": 1,
+            "once": 1,
+            "order": 2
+          },
+          {
+            "kind": "lance",
+            "time": 1.87537,
+            "x": 8.71,
+            "z": 0,
+            "r": 1.24,
+            "amount": 154,
+            "origin": [4.44488, 3.16868, -0.55764],
+            "release": 1.33588,
+            "head": 1,
+            "once": 1,
+            "order": 3
+          },
+          {
+            "kind": "lance",
+            "time": 2.01116,
+            "x": 9.76,
+            "z": 0,
+            "r": 1.24,
+            "amount": 154,
+            "origin": [4.44488, 3.16868, -0.55764],
+            "release": 1.33588,
+            "head": 1,
+            "once": 1,
+            "order": 4
+          },
+          {
+            "kind": "lance",
+            "time": 2.14695,
+            "x": 10.81,
+            "z": 0,
+            "r": 1.24,
+            "amount": 154,
+            "origin": [4.44488, 3.16868, -0.55764],
+            "release": 1.33588,
+            "head": 1,
+            "once": 1,
+            "order": 5
+          },
+          {
+            "kind": "lance",
+            "time": 2.28274,
+            "x": 11.86,
+            "z": 0,
+            "r": 1.24,
+            "amount": 154,
+            "origin": [4.44488, 3.16868, -0.55764],
+            "release": 1.33588,
+            "head": 1,
+            "once": 1,
+            "order": 6
+          },
+          {
+            "kind": "lance",
+            "time": 2.41853,
+            "x": 12.91,
+            "z": 0,
+            "r": 1.24,
+            "amount": 154,
+            "origin": [4.44488, 3.16868, -0.55764],
+            "release": 1.33588,
+            "head": 1,
+            "once": 1,
+            "order": 7
+          },
+          {
+            "kind": "lance",
+            "time": 2.55432,
+            "x": 13.96,
+            "z": 0,
+            "r": 1.24,
+            "amount": 154,
+            "origin": [4.44488, 3.16868, -0.55764],
+            "release": 1.33588,
+            "head": 1,
+            "once": 1,
+            "order": 8
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "raise": false,
+        "peak": 0.333,
+        "duration": 3.67,
+        "skill": {
+          "name": "双首霜潮",
+          "cd": 8,
+          "amount": 94,
+          "hold": 1.25,
+          "text": "左、右首交叉扫射，每道霜潮造成 94 伤害并冻结 1.25 秒。"
+        },
+        "start": 0,
+        "key": "W",
+        "events": [
+          {
+            "kind": "frost",
+            "time": 1.5047,
+            "x": 8.55,
+            "z": -4.65,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [1.41346, 3.91944, -2.34038],
+            "release": 1.10834,
+            "head": 4,
+            "once": 2,
+            "order": 0,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.59278,
+            "x": 8.60694,
+            "z": -4.025,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [1.56506, 3.91236, -2.34226],
+            "release": 1.19642,
+            "head": 4,
+            "once": 2,
+            "order": 1,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.68086,
+            "x": 8.66,
+            "z": -3.4,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [1.9319, 3.8862, -2.3342],
+            "release": 1.2845,
+            "head": 4,
+            "once": 2,
+            "order": 2,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.76894,
+            "x": 8.70556,
+            "z": -2.775,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [2.39138, 3.84368, -2.31608],
+            "release": 1.37258,
+            "head": 4,
+            "once": 2,
+            "order": 3,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.85702,
+            "x": 8.74053,
+            "z": -2.15,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [2.82196, 3.73038, -2.2931],
+            "release": 1.46066,
+            "head": 4,
+            "once": 2,
+            "order": 4,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.9451,
+            "x": 8.7625,
+            "z": -1.525,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [3.19842, 3.45734, -2.26354],
+            "release": 1.54874,
+            "head": 4,
+            "once": 2,
+            "order": 5,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.03318,
+            "x": 8.77,
+            "z": -0.9,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [3.34614, 3.18496, -2.25902],
+            "release": 1.63682,
+            "head": 4,
+            "once": 2,
+            "order": 6,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.12126,
+            "x": 8.7625,
+            "z": -0.275,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [3.3621, 2.9934, -2.2778],
+            "release": 1.7249,
+            "head": 4,
+            "once": 2,
+            "order": 7,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.20934,
+            "x": 8.74053,
+            "z": 0.35,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [3.36634, 2.88534, -2.28488],
+            "release": 1.81298,
+            "head": 4,
+            "once": 2,
+            "order": 8,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.29742,
+            "x": 8.70556,
+            "z": 0.975,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [3.38478, 2.8328, -2.28468],
+            "release": 1.90106,
+            "head": 4,
+            "once": 2,
+            "order": 9,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.3855,
+            "x": 8.66,
+            "z": 1.6,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [3.40214, 2.83918, -2.28444],
+            "release": 1.98914,
+            "head": 4,
+            "once": 2,
+            "order": 10,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.47358,
+            "x": 8.60694,
+            "z": 2.225,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [3.41586, 2.82336, -2.28254],
+            "release": 2.07722,
+            "head": 4,
+            "once": 2,
+            "order": 11,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.56166,
+            "x": 8.55,
+            "z": 2.85,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [3.4265, 2.7762, -2.2793],
+            "release": 2.1653,
+            "head": 4,
+            "once": 2,
+            "order": 12,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.5047,
+            "x": 8.55,
+            "z": 4.65,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [2.26524, 4.57704, 2.46574],
+            "release": 1.10834,
+            "head": 2,
+            "once": 1,
+            "order": 0,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.59278,
+            "x": 8.60694,
+            "z": 4.025,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [2.71338, 4.37064, 2.44734],
+            "release": 1.19642,
+            "head": 2,
+            "once": 1,
+            "order": 1,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.68086,
+            "x": 8.66,
+            "z": 3.4,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [3.4278, 3.796, 2.4127],
+            "release": 1.2845,
+            "head": 2,
+            "once": 1,
+            "order": 2,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.76894,
+            "x": 8.70556,
+            "z": 2.775,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [3.90322, 3.0887, 2.40672],
+            "release": 1.37258,
+            "head": 2,
+            "once": 1,
+            "order": 3,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.85702,
+            "x": 8.74053,
+            "z": 2.15,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [4.14828, 2.66238, 2.41648],
+            "release": 1.46066,
+            "head": 2,
+            "once": 1,
+            "order": 4,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 1.9451,
+            "x": 8.7625,
+            "z": 1.525,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [4.29302, 2.45968, 2.42442],
+            "release": 1.54874,
+            "head": 2,
+            "once": 1,
+            "order": 5,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.03318,
+            "x": 8.77,
+            "z": 0.9,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [4.31386, 2.45284, 2.43448],
+            "release": 1.63682,
+            "head": 2,
+            "once": 1,
+            "order": 6,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.12126,
+            "x": 8.7625,
+            "z": 0.275,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [4.3145, 2.4557, 2.4423],
+            "release": 1.7249,
+            "head": 2,
+            "once": 1,
+            "order": 7,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.20934,
+            "x": 8.74053,
+            "z": -0.35,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [4.31936, 2.3857, 2.4467],
+            "release": 1.81298,
+            "head": 2,
+            "once": 1,
+            "order": 8,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.29742,
+            "x": 8.70556,
+            "z": -0.975,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [4.32954, 2.37016, 2.4474],
+            "release": 1.90106,
+            "head": 2,
+            "once": 1,
+            "order": 9,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.3855,
+            "x": 8.66,
+            "z": -1.6,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [4.34424, 2.43606, 2.4437],
+            "release": 1.98914,
+            "head": 2,
+            "once": 1,
+            "order": 10,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.47358,
+            "x": 8.60694,
+            "z": -2.225,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [4.36202, 2.45392, 2.43604],
+            "release": 2.07722,
+            "head": 2,
+            "once": 1,
+            "order": 11,
+            "stop": 1.25
+          },
+          {
+            "kind": "frost",
+            "time": 2.56166,
+            "x": 8.55,
+            "z": -2.85,
+            "r": 1.13,
+            "amount": 94,
+            "origin": [4.3833, 2.3982, 2.4255],
+            "release": 2.1653,
+            "head": 2,
+            "once": 1,
+            "order": 12,
+            "stop": 1.25
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "duration": 7,
+        "wyrm": true,
+        "skill": {
+          "name": "万魂归墟",
+          "cd": 16,
+          "seconds": 7,
+          "amount": 110,
+          "emit": 2.03,
+          "gap": 0.16,
+          "travel": 0.33,
+          "r": 2.12,
+          "blast": 320,
+          "spots": [[8.6, 0], [8.7, -1.68], [8.7, 1.68]],
+          "drawAt": 2.76,
+          "pull": 1.64,
+          "reach": 5.3,
+          "burstAt": 5.1,
+          "burstR": 3.24,
+          "text": "三首吐息各造成 110 伤害。魂涡抽离灵魂，牵引 5.3 米内敌人。魂核炸裂，对 3.24 米内敌人造成 320 伤害并向外击飞。"
+        },
+        "start": 0,
+        "key": "R",
+        "events": [
+          {
+            "kind": "vortex",
+            "time": 2.76,
+            "x": 8.6,
+            "z": 0,
+            "r": 5.3,
+            "amount": 0,
+            "draw": 0.6,
+            "span": 1.64
+          },
+          {
+            "kind": "breath",
+            "time": 2.36,
+            "x": 8.6,
+            "z": 0,
+            "r": 2.12,
+            "amount": 110,
+            "origin": [3.9514, 3.6415, -0.6005],
+            "release": 2.03,
+            "head": 1
+          },
+          {
+            "kind": "breath",
+            "time": 2.52,
+            "x": 8.7,
+            "z": -1.68,
+            "r": 2.12,
+            "amount": 110,
+            "origin": [3.87753, 3.13864, 2.40619],
+            "release": 2.19,
+            "head": 2
+          },
+          {
+            "kind": "breath",
+            "time": 2.68,
+            "x": 8.7,
+            "z": 1.68,
+            "r": 2.12,
+            "amount": 110,
+            "origin": [3.19343, 3.46265, -2.26393],
+            "release": 2.35,
+            "head": 4
+          },
+          {
+            "kind": "collapse",
+            "time": 5.1,
+            "x": 8.6,
+            "z": 0,
+            "r": 3.24,
+            "amount": 320,
+            "lift": 1.84,
+            "radial": 2.48
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "F08",
+    "name": "断枷狱主",
+    "site": "F07",
+    "title": "断枷地牢",
+    "height": 6.1,
+    "stride": 2.166,
+    "range": 5.51,
+    "speed": 1.86,
+    "hp": 3270,
+    "boss": true,
+    "passive": {
+      "name": "腐毒入髓",
+      "text": "命中叠加腐毒，至多 3 层。每层每秒造成 16 伤害，重复命中刷新 3 秒持续时间。",
+      "amount": 16,
+      "window": 3
+    },
+    "moves": [
+      {
+        "index": 2,
+        "raise": false,
+        "peak": 0.333,
+        "duration": 1.98,
+        "skill": {
+          "name": "狱主重拳",
+          "amount": 93,
+          "hit": 0.468,
+          "r": 1.5
+        },
+        "start": 0,
+        "key": "A",
+        "events": [
+          {
+            "kind": "strike",
+            "time": 0.92664,
+            "x": 5.66066,
+            "z": 0.6214,
+            "r": 1.5,
+            "amount": 93
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "raise": false,
+        "peak": 0.333,
+        "duration": 1.98,
+        "skill": {
+          "name": "断枷崩拳",
+          "cd": 5,
+          "amount": 169,
+          "push": 2.8,
+          "lift": 0.92,
+          "hit": 0.468,
+          "r": 2.26,
+          "text": "崩拳造成 169 伤害，把前方目标击退 2.8 米，并附加腐毒。"
+        },
+        "start": 0,
+        "key": "Q",
+        "events": [
+          {
+            "kind": "fist",
+            "time": 0.92664,
+            "x": 5.66066,
+            "z": 0.6214,
+            "r": 2.26,
+            "amount": 169,
+            "push": 2.8,
+            "lift": 0.92
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "raise": true,
+        "peak": 0.333,
+        "duration": 3.42,
+        "skill": {
+          "name": "瘟囊迸裂",
+          "cd": 9,
+          "amount": 62,
+          "text": "背部抛出三团腐液。毒洼连跳 3 次，每跳造成 62 伤害并叠毒。"
+        },
+        "start": 0,
+        "key": "W",
+        "events": [
+          {
+            "kind": "bile",
+            "time": 1.97676,
+            "x": 5.8,
+            "z": -1.6,
+            "r": 1.93,
+            "amount": 62,
+            "origin": [0.01877, 5.85788, 1.541],
+            "release": 1.2654,
+            "order": 0
+          },
+          {
+            "kind": "bile",
+            "time": 2.31876,
+            "x": 8.6,
+            "z": 2.2,
+            "r": 1.93,
+            "amount": 62,
+            "origin": [-0.61254, 5.20287, 1.67165],
+            "release": 1.51164,
+            "order": 1
+          },
+          {
+            "kind": "bile",
+            "time": 2.66076,
+            "x": 10.35,
+            "z": -0.73,
+            "r": 1.93,
+            "amount": 62,
+            "origin": [-0.86009, 5.51066, 1.20525],
+            "release": 1.75788,
+            "order": 2
+          },
+          {
+            "kind": "tick",
+            "time": 2.97676,
+            "x": 5.8,
+            "z": -1.6,
+            "r": 1.93,
+            "amount": 62,
+            "origin": [0.01877, 5.85788, 1.541],
+            "release": 1.2654,
+            "order": 0,
+            "stop": 0
+          },
+          {
+            "kind": "tick",
+            "time": 3.97676,
+            "x": 5.8,
+            "z": -1.6,
+            "r": 1.93,
+            "amount": 62,
+            "origin": [0.01877, 5.85788, 1.541],
+            "release": 1.2654,
+            "order": 0,
+            "stop": 0
+          },
+          {
+            "kind": "tick",
+            "time": 3.31876,
+            "x": 8.6,
+            "z": 2.2,
+            "r": 1.93,
+            "amount": 62,
+            "origin": [-0.61254, 5.20287, 1.67165],
+            "release": 1.51164,
+            "order": 1,
+            "stop": 0
+          },
+          {
+            "kind": "tick",
+            "time": 4.31876,
+            "x": 8.6,
+            "z": 2.2,
+            "r": 1.93,
+            "amount": 62,
+            "origin": [-0.61254, 5.20287, 1.67165],
+            "release": 1.51164,
+            "order": 1,
+            "stop": 0
+          },
+          {
+            "kind": "tick",
+            "time": 3.66076,
+            "x": 10.35,
+            "z": -0.73,
+            "r": 1.93,
+            "amount": 62,
+            "origin": [-0.86009, 5.51066, 1.20525],
+            "release": 1.75788,
+            "order": 2,
+            "stop": 0
+          },
+          {
+            "kind": "tick",
+            "time": 4.66076,
+            "x": 10.35,
+            "z": -0.73,
+            "r": 1.93,
+            "amount": 62,
+            "origin": [-0.86009, 5.51066, 1.20525],
+            "release": 1.75788,
+            "order": 2,
+            "stop": 0
+          }
+        ]
+      },
+      {
+        "index": 5,
+        "duration": 5.55,
+        "skill": {
+          "name": "炼狱处刑场",
+          "cd": 30,
+          "amount": 320,
+          "stack": 65,
+          "seconds": 5.55,
+          "sweep": 1.94,
+          "hammer": 2.81,
+          "finish": 4.19,
+          "text": "锁链拖人，横扫接短砸。终拳造成 320 伤害，每层腐毒追加 65 伤害，留下毒池。"
+        },
+        "start": 0,
+        "key": "R",
+        "events": [
+          {
+            "kind": "shackle",
+            "time": 1.03,
+            "x": 7,
+            "z": 0.45,
+            "r": 4.96,
+            "amount": 0,
+            "span": 0.69
+          },
+          {
+            "kind": "backswing",
+            "time": 1.94,
+            "x": 5.735,
+            "z": 0.2354,
+            "r": 3.23,
+            "amount": 95,
+            "lift": 0.42
+          },
+          {
+            "kind": "crush",
+            "time": 2.81,
+            "x": 3.3197,
+            "z": 1.277,
+            "r": 2.95,
+            "amount": 140,
+            "stop": 0.74
+          },
+          {
+            "kind": "execute",
+            "time": 4.19,
+            "x": 3.3197,
+            "z": 1.277,
+            "r": 3.54,
+            "amount": 320,
+            "stack": 65,
+            "lift": 1.75
+          },
+          {
+            "kind": "seep",
+            "time": 4.61,
+            "x": 3.3197,
+            "z": 1.277,
+            "r": 3.02,
+            "amount": 36
+          },
+          {
+            "kind": "seep",
+            "time": 5.46,
+            "x": 3.3197,
+            "z": 1.277,
+            "r": 3.02,
+            "amount": 36
+          },
+          {
+            "kind": "seep",
+            "time": 6.31,
+            "x": 3.3197,
+            "z": 1.277,
+            "r": 3.02,
+            "amount": 36
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "U01",
+    "name": "负城巨尸",
+    "site": "B01",
+    "title": "铸骨熔炉",
+    "height": 3.25,
+    "stride": 1.063,
+    "range": 2.84,
+    "speed": 1.64,
+    "hp": 795,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.82,
+        "start": 0,
+        "skill": {
+          "name": "重拳",
+          "amount": 57,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 0.85176,
+            "x": 2.84,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 57
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 2.44,
+        "start": 0,
+        "skill": {
+          "name": "负城震击",
+          "amount": 91.2,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 1.1468,
+            "x": 2.84,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 91.2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "U02",
+    "name": "腐囊炮兽",
+    "site": "B02",
+    "title": "瘟疫酿坊",
+    "height": 2.25,
+    "stride": 0.7155,
+    "range": 7.9,
+    "speed": 1.55,
+    "hp": 795,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 2.12,
+        "start": 0,
+        "skill": {
+          "name": "抛射",
+          "amount": 57,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 1.49036,
+            "x": 7.9,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 57
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 2.81,
+        "start": 0,
+        "skill": {
+          "name": "腐液轰击",
+          "amount": 91.2,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 1.97543,
+            "x": 7.9,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 91.2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "U03",
+    "name": "骨面夜枭",
+    "site": "B03",
+    "title": "丧钟楼",
+    "height": 2.85,
+    "stride": 5.244,
+    "range": 2.31,
+    "speed": 2.65,
+    "hp": 795,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.49,
+        "start": 0,
+        "skill": {
+          "name": "掠击",
+          "amount": 57,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 0.6854,
+            "x": 2.31,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 57
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 2.19,
+        "start": 0,
+        "skill": {
+          "name": "折翼俯冲",
+          "amount": 91.2,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 1.0074,
+            "x": 2.31,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 91.2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "U04",
+    "name": "裂地潜虫",
+    "site": "B04",
+    "title": "地喉井",
+    "height": 1.65,
+    "stride": 0.7161,
+    "range": 1.72,
+    "speed": 1.6,
+    "hp": 795,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.42,
+        "start": 0,
+        "skill": {
+          "name": "夹击",
+          "amount": 57,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 0.639,
+            "x": 1.72,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 57
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 2.14,
+        "start": 0,
+        "skill": {
+          "name": "裂土合钳",
+          "amount": 91.2,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 0.963,
+            "x": 1.72,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 91.2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "U05",
+    "name": "绯纱殓母",
+    "site": "B05",
+    "title": "缝尸工坊",
+    "height": 2.45,
+    "stride": 2.842,
+    "range": 6.4,
+    "speed": 2.25,
+    "hp": 795,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.66,
+        "start": 0,
+        "skill": {
+          "name": "飞针",
+          "amount": 57,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 1.16698,
+            "x": 6.4,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 57
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 2.42,
+        "start": 0,
+        "skill": {
+          "name": "绯月缝魂",
+          "amount": 91.2,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 1.70126,
+            "x": 6.4,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 91.2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "U06",
+    "name": "引魂魇",
+    "site": "B06",
+    "title": "引魂灯塔",
+    "height": 2.63,
+    "stride": 3.0508,
+    "range": 6.1,
+    "speed": 2.25,
+    "hp": 795,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.84,
+        "start": 0,
+        "skill": {
+          "name": "魂火",
+          "amount": 57,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 1.29352,
+            "x": 6.1,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 57
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 2.65,
+        "start": 0,
+        "skill": {
+          "name": "引魂招徕",
+          "amount": 91.2,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 1.86295,
+            "x": 6.1,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 91.2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "S02",
+    "name": "错臂缝尸",
+    "site": "S01",
+    "title": "拼尸作坊",
+    "height": 2.25,
+    "stride": 1.098,
+    "range": 1.86,
+    "speed": 2.21,
+    "hp": 795,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.25,
+        "start": 0,
+        "skill": {
+          "name": "挥击",
+          "amount": 57,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 0.575,
+            "x": 1.86,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 57
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 1.89,
+        "start": 0,
+        "skill": {
+          "name": "错臂撕扯",
+          "amount": 91.2,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 0.8694,
+            "x": 1.86,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 45.6
+          },
+          {
+            "time": 1.29465,
+            "x": 1.86,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 45.6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "S04",
+    "name": "拼骨尸犬",
+    "site": "S03",
+    "title": "兽骨缝棚",
+    "height": 1.67,
+    "stride": 1.032,
+    "range": 1.65,
+    "speed": 3.67,
+    "hp": 795,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1,
+        "start": 0,
+        "skill": {
+          "name": "撕咬",
+          "amount": 57,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 0.46,
+            "x": 1.65,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 57
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 1.31,
+        "start": 0,
+        "skill": {
+          "name": "追猎扑咬",
+          "amount": 91.2,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 0.6026,
+            "x": 1.65,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 91.2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "S06",
+    "name": "双生缝尸",
+    "site": "S05",
+    "title": "双生孵床",
+    "height": 2.7,
+    "stride": 1.061,
+    "range": 1.95,
+    "speed": 1.98,
+    "hp": 795,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.31,
+        "start": 0,
+        "skill": {
+          "name": "重击",
+          "amount": 57,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 0.6026,
+            "x": 1.95,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 57
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 2.13,
+        "start": 0,
+        "skill": {
+          "name": "左右连击",
+          "amount": 91.2,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 0.74976,
+            "x": 1.95,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 45.6
+          },
+          {
+            "time": 1.33338,
+            "x": 1.95,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 45.6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E02",
+    "name": "铆骨刑卫",
+    "site": "E01",
+    "title": "铆骨重铸场",
+    "height": 3.7,
+    "stride": 1.373,
+    "range": 4.17,
+    "speed": 1.98,
+    "hp": 1110,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.73,
+        "start": 0,
+        "skill": {
+          "name": "横劈",
+          "amount": 83,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 0.78715,
+            "x": 4.17,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 83
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 2.39,
+        "start": 0,
+        "skill": {
+          "name": "铆骨断头斩",
+          "amount": 132.8,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 1.13525,
+            "x": 4.17,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 132.8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E04",
+    "name": "双首猎爵",
+    "site": "E03",
+    "title": "猎骸囚笼",
+    "height": 2.8,
+    "stride": 1.383,
+    "range": 2.91,
+    "speed": 2.65,
+    "hp": 1110,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.31,
+        "start": 0,
+        "skill": {
+          "name": "扑咬",
+          "amount": 83,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 0.6026,
+            "x": 2.91,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 83
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 1.75,
+        "start": 0,
+        "skill": {
+          "name": "双首绞杀",
+          "amount": 132.8,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 0.616,
+            "x": 2.91,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 66.4
+          },
+          {
+            "time": 1.21275,
+            "x": 2.91,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 66.4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E06",
+    "name": "裂音女妖",
+    "site": "E05",
+    "title": "哀鸣风琴塔",
+    "height": 3.2,
+    "stride": 3.712,
+    "range": 7.3,
+    "speed": 2.25,
+    "hp": 1110,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.77,
+        "start": 0,
+        "skill": {
+          "name": "音刃",
+          "amount": 83,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 1.24431,
+            "x": 7.3,
+            "z": 0,
+            "r": 1.16,
+            "kind": "strike",
+            "amount": 83
+          }
+        ]
+      },
+      {
+        "key": "Q",
+        "index": 3,
+        "duration": 2.83,
+        "start": 0,
+        "skill": {
+          "name": "裂音哀嚎",
+          "amount": 132.8,
+          "cd": 7
+        },
+        "events": [
+          {
+            "time": 1.98949,
+            "x": 7.3,
+            "z": 0,
+            "r": 2.25,
+            "kind": "strike",
+            "amount": 132.8
+          }
+        ]
+      }
+    ]
+  }
+]
