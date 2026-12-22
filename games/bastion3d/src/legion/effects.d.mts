@@ -9,6 +9,7 @@ export interface HostPose {
   turn: number;
   drop: number;
   shotDistance?: number;
+  birth?: number;
 }
 interface HostRig {
   root: Object3D;

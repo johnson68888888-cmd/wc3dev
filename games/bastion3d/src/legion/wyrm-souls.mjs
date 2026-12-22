@@ -136,8 +136,7 @@ function spiritTrail(path, phase, burst, j, life, u, q, dest) {
 }
 
 // A sustained spectral fan on either side of the spine. The original animal is wingless.
-function phantomWings(c, t) {
-  const spread = wingSpan(c.s, t);
+function phantomWings(c, t, spread = wingSpan(c.s, t)) {
   if (spread < 0.01) return;
   const root = c.P('Back0');
   const solo = c.solo;

@@ -10,7 +10,7 @@ import { toKtx2 } from '../ktx2.mjs';
 const { MeshoptEncoder, MeshoptSimplifier } = req('meshoptimizer');
 const { NodeIO } = req('@gltf-transform/core');
 const { ALL_EXTENSIONS } = req('@gltf-transform/extensions');
-const { meshopt, resample, reorder } = req('@gltf-transform/functions');
+const { dequantize, meshopt, resample, reorder } = req('@gltf-transform/functions');
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -23,6 +23,8 @@ const GAME = at('src/assets/legion/');
 /** Triangles of the distant body and shadow caster; loose equipment has none. */
 const COARSE = { H01: 4500, H02: 4000, H03: 4200, H04: 6500 };
 const IDS = ['H01', 'H01T', 'H02', 'H02L', 'H03', 'H04', 'H04W', 'H04B'];
+// Pass "-" as the baked folder for the four static hatchery attachments.
+const RELICS = { A01: 8500, A02: 6000, A03: 12000, A04: 11000 };
 const MAPS = ['color-0.jpeg', 'metalrough-1.jpeg', 'normal-2.png'];
 const TILE = 1024;
 
@@ -113,16 +115,24 @@ async function gameFile(source, id) {
     t.setImage(
       await sharp(Buffer.from(t.getImage())).resize(TILE, TILE, { kernel: 'lanczos3' }).png().toBuffer(),
     ).setMimeType('image/png');
-  const lod = COARSE[id] && coarse(prim, COARSE[id]);
+  let lod = COARSE[id] && coarse(prim, COARSE[id]);
   if (!root.listSkins().length) await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
-  return { glb: await toKtx2(Buffer.from(await io.writeBinary(doc))), lod };
+  const packed = await io.writeBinary(doc);
+  if (id in RELICS) {
+    // Static mesh compression reorders vertices. Simplify in the delivered vertex order.
+    await req('meshoptimizer').MeshoptDecoder.ready;
+    const decoded = await io.readBinary(packed);
+    await decoded.transform(dequantize());
+    lod = coarse(decoded.getRoot().listMeshes()[0].listPrimitives()[0], RELICS[id]);
+  }
+  return { glb: await toKtx2(Buffer.from(packed)), lod };
 }
 
 async function install(id) {
   const from = path.join(delivery, 'models', id);
   const dir = path.join(ART, 'legion', id);
   fs.mkdirSync(dir, { recursive: true });
-  const source = fs.readFileSync(path.join(baked, `${id}.glb`));
+  const source = fs.readFileSync(id in RELICS ? path.join(from, 'source.glb') : path.join(baked, `${id}.glb`));
   fs.writeFileSync(path.join(dir, 'source.glb'), source);
   for (const f of [...MAPS, 'reference.jpeg']) fs.copyFileSync(path.join(from, f), path.join(dir, f));
   const { glb, lod } = await gameFile(source, id);
@@ -155,7 +165,8 @@ async function install(id) {
   return row;
 }
 
-const rows = await Promise.all(IDS.filter((id) => !only.length || only.includes(id)).map(install));
+const batch = baked === '-' ? Object.keys(RELICS) : IDS;
+const rows = await Promise.all(batch.filter((id) => !only.length || only.includes(id)).map(install));
 const file = path.join(ART, 'manifest.json');
 const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
 const fresh = new Set(rows.map((r) => r.name));

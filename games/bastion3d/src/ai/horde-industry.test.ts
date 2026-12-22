@@ -144,7 +144,7 @@ test('an empty wallet cannot commission a free specialist', () => {
 });
 
 test('a surviving hauler reconnects to the rebuilt mine without duplicating its load', () => {
-  newGame(HELL.v, 3, DEFAULT_MAP, rules);
+  newGame(HELL.v, 5, DEFAULT_MAP, rules);
   command({ t: 'deputy', level: 4, on: true });
   const hauler = () => horde()?.industry.helpers.find((a) => a.job === 'H02');
   expect(runSim(700, () => !!hauler())).toBe(true);

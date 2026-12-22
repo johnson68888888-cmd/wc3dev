@@ -61,7 +61,7 @@ export function prepare(root, id, lod) {
   }
   templates.set(id, root);
 }
-function divide(mesh, parts, select, pivot) {
+export function divide(mesh, parts, select, pivot) {
   const part = parts.find((p) => p.geo === mesh.geometry);
   const geo = mesh.geometry;
   const position = geo.attributes.position;

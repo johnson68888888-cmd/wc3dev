@@ -10,6 +10,7 @@ import { HOST, HOST_WEAPONS } from '../data/legion.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
 import { SESSION } from '../hud/state.ts';
 import { hostAsset } from '../legion/assets.ts';
+import { relicIds } from '../legion/birth.ts';
 import { CAM } from '../render/camera.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
@@ -22,6 +23,7 @@ import { button } from './lab-compare.ts';
 import { orbit, orbitAt, orbitSurface, pageLinks } from './lab-orbit.ts';
 import { legionDrills } from './legion-drill-fixture.ts';
 import { toggleLabNight } from './model-lab-fixture.ts';
+import { templeDrills } from './temple-drill-fixture.ts';
 
 const CLEAR = 24;
 
@@ -44,6 +46,7 @@ async function arena(): Promise<void> {
 /** Waits for the models: a match fetches each one only when it first shows. */
 async function legionModels(): Promise<void> {
   const files = HOST.flatMap((u) => [u.id, u.site, HOST_WEAPONS[u.id] ?? u.id]);
+  files.push(...relicIds);
   for (const [id, { gear }] of Object.entries(DUTY)) files.push(id, ...gear.map((g) => g.id));
   while (files.some((id) => !hostAsset(id))) await new Promise((done) => setTimeout(done, 50));
 }
@@ -177,7 +180,7 @@ class DrillLab {
 
 export async function openDrill(page: 'heroes' | 'legion'): Promise<(dt: number) => void> {
   if (page === 'legion') await legionModels();
-  const drills = page === 'heroes' ? heroDrills() : [...dutyDrills(), ...legionDrills()];
+  const drills = page === 'heroes' ? heroDrills() : [...dutyDrills(), ...templeDrills(), ...legionDrills()];
   document.title = LAB_PAGES[page];
   const lab = new DrillLab(drills);
   const asked = decodeURIComponent(location.hash.slice(1));
