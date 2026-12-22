@@ -4,11 +4,14 @@ import { NO_DRAW } from '../app/env.ts';
 import { buildingDetail, buildingGeometry, decodeLevels } from '../buildings/building-lod.ts';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
 import { DUTY } from '../data/duty.ts';
+import { loadLod } from '../render/figure-lod.ts';
 import { lodFile } from '../render/gltf.ts';
 import { detail } from '../render/render.ts';
+import { relicIds } from './birth.ts';
 import effects from './effects.mjs';
 import { legionFile } from './files.ts';
 import forts from './forts.mjs';
+import ritual from './ritual.mjs';
 import works from './works.mjs';
 
 const levels = import.meta.glob<string>('../assets/legion/*.lod', { eager: true, query: '?url', import: 'default' });
@@ -22,6 +25,14 @@ export function hostAsset(id: string): Model | undefined {
     loading.add(id);
     void legionFile(id)
       .then(async (data) => {
+        if (relicIds.has(id)) {
+          const mesh = data.scene.getObjectByProperty('isMesh', true) as T.Mesh;
+          const low = await loadLod(levels[`../assets/legion/${id}.lod`], mesh.geometry.attributes.position.count);
+          ritual.prepare(data.scene, id, low);
+          buildingDetail(detail);
+          ready.set(id, data);
+          return;
+        }
         const lod =
           works.includes(id) || forts.includes(id)
             ? decodeLevels(await lodFile(levels[`../assets/legion/${id}.lod`]))

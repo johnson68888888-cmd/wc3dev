@@ -1,10 +1,7 @@
 // Pool visible rigs by role and keep the simulation's distance, turn and cast clock.
 import { lerp, lerpAngle, TAU } from '@wc3dev/core';
-import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import * as T from 'three/webgpu';
 import { HOST, HOST_WEAPONS, type HostType, strikeDistance, type Technique } from '../data/legion.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
-import { padRig } from '../heroes/rig-pad.ts';
 import { inView } from '../render/in-view.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { canHit } from '../sim/faction.ts';
@@ -14,9 +11,11 @@ import { groundY } from '../world/heights.ts';
 import { zHiddenByFog } from '../world/vision.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { hostAsset } from './assets.ts';
-
+import { emergence } from './birth.ts';
+import { hostBody } from './body.ts';
 import type { default as FX, HostPose } from './effects.d.mts';
 import effects from './effects.mjs';
+import { enterField } from './entry.ts';
 
 type HostRig = ReturnType<typeof FX.createHostRig>;
 interface Slot {
@@ -36,26 +35,11 @@ export function resetHostView(): void {
 }
 function create(unit: HostType): Slot | undefined {
   const { id, height } = unit;
-  const data = hostAsset(id);
-  const item = HOST_WEAPONS[id];
-  const weapon = item ? hostAsset(item) : null;
-  if (!data || weapon === undefined) return;
-  const scene = clone(data.scene);
-  padRig(scene);
+  const body = hostBody(id);
+  if (!body) return;
   const pose = { id, x: 0, z: 0, drop: 0, height, turn: 0 };
-  const rig = effects.createHostRig(pose, { scene, animations: data.animations });
-  if (weapon) {
-    const mount = scene.userData.equipment;
-    const grip = scene.getObjectByName(mount?.grip ?? 'MaceGrip');
-    if (!grip) throw Error(`Missing grip: ${id}`);
-    const handle = new T.Group();
-    handle.position.fromArray(mount?.offset ?? [0, 0.118, 0]);
-    handle.scale.setScalar(mount?.scale ?? 0.54);
-    grip.add(handle);
-    const prop = weapon.scene.clone();
-    handle.add(prop);
-    rig.weapon = prop.getObjectByProperty('isMesh', true) as T.Mesh;
-  }
+  const rig = effects.createHostRig(pose, body);
+  rig.weapon = body.held;
   const slot = { rig, pose, row: -1, owner: -1 };
   pool.push(slot);
   return slot;
@@ -77,11 +61,15 @@ export function showHost(i: number, a: number): boolean {
   pose.z = z;
   pose.drop = groundY(x, z);
   pose.turn = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
+  pose.height = unit.height;
+  pose.birth = undefined;
+  const exit = unit.boss && Z.state[i] !== ZSTATE.dying && emergence(G.cohorts[Z.id[i]]);
+  if (exit) enterField(pose, exit, G.time);
   rig.root.visible = true;
   visible.push(rig);
   if (Z.state[i] !== ZSTATE.dying) {
-    blobPush(x, pose.drop, z, unit.height * 0.26);
-    hpPush(x, pose.drop + unit.height + 0.25, z, unit.height * 0.49, Z.hp[i] / Z.mhp[i]);
+    blobPush(pose.x, pose.drop, pose.z, pose.height * 0.26);
+    hpPush(pose.x, pose.drop + pose.height + 0.25, pose.z, pose.height * 0.49, Z.hp[i] / Z.mhp[i]);
   }
   return true;
 }
@@ -122,6 +110,7 @@ function draw(slot: Slot, a: number, lag: number): void {
     pose.drop -= unit.height * Math.max(0, age / rig.dur[4] - 0.76);
     rig.sample(4, Math.min(age, rig.dur[4]));
   } else if (state && state.move >= 0) cast(i, slot, unit.moves[state.move], age, unit);
+  else if (pose.birth !== undefined) rig.sample(0, G.time % rig.dur[0]);
   else if (Z.mode[i] === ANIM.move) rig.sample(1, ((lerp(Z.pph[i], Z.ph[i], a) / TAU) % 1) * rig.dur[1]);
   else rig.sample(0, (G.time + Z.vr[i]) % rig.dur[0]);
 }

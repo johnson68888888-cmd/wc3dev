@@ -59,7 +59,7 @@ function headSway(w, roll) {
   for (let n = 0; n < 5; n++) roll(`Tail_${n}`, 0, 0.037 * Math.sin(w - 0.68 * n), 0.015 * Math.sin(2 * w - 0.88 * n));
 }
 
-function holdJoint(rig) {
+export function holdJoint(rig) {
   return (joint) => {
     rig.accents ??= new Map();
     const cache = rig.accents;

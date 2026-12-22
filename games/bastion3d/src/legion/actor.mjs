@@ -11,22 +11,26 @@ import { cacheExecution } from './jail-detail.mjs';
 import { jailFinal } from './jail-ult.mjs';
 import { oakAura } from './oak-aura.mjs';
 import { fx } from './oak-fx.mjs';
+import { birthWings, risePose } from './rise.mjs';
 import { drawPrison, matriarchPull } from './silk-prison.mjs';
 import { arena } from './stage.mjs';
 
 // Pose a pooled skinned actor from the simulation clock. Props follow the animated grip.
 const clips = ['Idle', 'Walk', 'Attack', 'Cast', 'Death'];
 
-function createHostRig(a, data) {
-  const root = data.scene;
-  const mixer = new T.AnimationMixer(root);
-  const acts = clips.map((name) => {
+function baseClips(data, mixer) {
+  return clips.map((name) => {
     const clip = T.AnimationClip.findByName(data.animations, name);
     const act = mixer.clipAction(clip);
     act.setLoop(T.LoopOnce, 1);
     act.clampWhenFinished = true;
     return act;
   });
+}
+function createHostRig(a, data) {
+  const root = data.scene;
+  const mixer = new T.AnimationMixer(root);
+  const acts = baseClips(data, mixer);
   if (a.id === 'F08') {
     const finish = mixer.clipAction(jailClip(acts[2].getClip(), acts[3].getClip(), a.height / root.userData.rigHeight));
     cacheExecution(root, finish.getClip(), a.height / root.userData.rigHeight);
@@ -58,6 +62,7 @@ function createHostRig(a, data) {
       resetPose(obj);
       const k = acts[index];
       root.rotation.y = a.turn - Math.PI / 2;
+      root.scale.setScalar(a.height / root.userData.rigHeight);
       root.position.set(a.x, a.drop, a.z);
       const blend = blendClip(k, obj, acts, index, t);
       k.enabled = true;
@@ -68,7 +73,9 @@ function createHostRig(a, data) {
       if (index === 3 && drill?.cast.wyrm) wyrmPosture(obj, drill.time - drill.cast.start);
       if (prisonTime !== null) matriarchPull(obj, prisonTime);
       battleAccent(obj, index, t / obj.dur[index]);
+      if (a.birth !== undefined) risePose(obj, a.birth, a.id === 'F02' ? Math.max(0, 1 - a.birth * 2) : 0);
       root.updateMatrixWorld(true);
+      if (a.birth !== undefined && a.id === 'F06' && fx?.group.visible) birthWings(a, root);
 
       drawCast(prisonTime, a, root, drill, obj, index, t);
     },
