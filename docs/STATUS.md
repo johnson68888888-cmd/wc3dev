@@ -72,8 +72,8 @@ three legends ≈ 8 KB, shots in flight (Node 22); the bench fails over 12 KB. T
 the horde legion (≈ 13 KB at e476ca4, CI), so the bench job is red: open item in the to-do list. Per frame
 (`npm run alloc -- <game>`, software GL, 3000-zombie horde) ≈ 0.3 MB, mostly three's render. Software GL draws about
 one frame a second, so these are upper bounds; steady state needs a real GPU.
-Balance (`npm run playtest -- --seeds 1-8 --diffs 0.6,1,1.5,2.2,2.5`, e476ca4): the scripted player wins 8/8 on 简单 and
-0/8 on the other four. Losses fall on waves 7–9 on 普通, 6–7 on 困难, 3–6 on 噩梦 and wave 5 on 地狱. It plays
+Balance (`npm run playtest -- --seeds 1-8 --diffs 0.6,1,1.5,2.2,2.5`, round 10): the scripted player wins 8/8 on 简单 and
+0/8 on the other four. Losses fall on waves 8–9 on 普通, 6–7 on 困难, 3–6 on 噩梦 and 4–6 on 地狱. It plays
 separately from the in-game deputy; whole L4 campaigns are recorded in `design/castle.md`.
 Melee soldiers on a walking order acquire zombies within
 `SOLDIER.meleeAcquire` and close in.

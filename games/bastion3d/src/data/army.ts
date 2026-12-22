@@ -55,9 +55,9 @@ export const ARMY = {
    *  outguns `edge` times */
   push: { power: 2400, share: 0.8, edge: 2 },
   /** in endless play, past Hell's own waves, the city sends a field army of `power` for the hive once `fit` of its
-   *  whole power is fit to march; it stays out until the hive falls, less than `keep` of `power` is left or the
-   *  siege stalls */
-  storm: { power: 3600, fit: 0.5, keep: 0.4 },
+   *  whole power is fit to march and no side is under pressure; it stays out until the hive falls, less than `keep`
+   *  of `power` is left or the siege stalls */
+  storm: { power: 9000, fit: 0.5, keep: 0.4 },
   /** Seconds per health check and regroup. Withdraw early when visible enemies outnumber us by odds. */
   siege: { window: 60, progress: 0.05, regroup: 35, hero: 0.5, radius: 18, odds: 1.5 },
   /** wood piled up while gold is short (the city share holds `wood` or more and `ratio` times its gold): houses cost

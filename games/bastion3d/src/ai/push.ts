@@ -91,20 +91,20 @@ function stormPlan(a: ArmyState): boolean {
   const w = a.siege;
   const hive = G.rules.endless && !recalling(a) ? BLD.findIndex(enemyHive) : -1;
   const field = hive < 0 ? 0 : fieldPower(a);
-  if (w.storm) w.storm = field >= A.storm.power * A.storm.keep;
-  else
-    w.storm =
-      field >= Math.max(A.storm.power, armyPower() * A.storm.fit) &&
-      a.breach < 0 &&
-      G.wave >= HELL.waves &&
-      a.phase === PHASE.grow &&
-      !G.night;
+  w.storm = w.storm ? field >= A.storm.power * A.storm.keep : ready(a, field);
   if (!w.storm) return false;
   a.camp = -1;
   a.nest = hive;
   a.push = true;
   return true;
 }
+/** Strong, mostly unhurt, by day, and no enemy near any side: an army that breaks out of a siege is spent at the gate. */
+const ready = (a: ArmyState, field: number): boolean =>
+  G.wave >= HELL.waves &&
+  a.phase === PHASE.grow &&
+  !G.night &&
+  a.sides.every((s) => !s.pressure) &&
+  field >= Math.max(A.storm.power, armyPower() * A.storm.fit);
 const enemyHive = (b: Building): boolean => b.alive && b.def.key === 'hive' && isEnemy(HUMAN, b.f);
 
 /** In the last stand count soldiers who can actually march on a scouted nest or hive. */
