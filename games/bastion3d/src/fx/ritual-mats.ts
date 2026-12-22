@@ -21,7 +21,6 @@ import {
 import type * as T from 'three/webgpu';
 import { glowLine, turnOf } from '../heroes/spell-ink.ts';
 import { GU } from '../render/uniforms.ts';
-import { bed, reaper, vapor } from './awakening-mats.ts';
 import { dial } from './hour-dial.ts';
 import { echoStart } from './strike-timing.ts';
 
@@ -230,9 +229,6 @@ function feather({ t }: FxIn): V4 {
   return vec4(light.mul(mask).mul(t), mask.mul(t).mul(0.89));
 }
 export const RITUAL = spellFamily({
-  bed,
-  vapor,
-  reaper,
   veil: dial,
   eclipse,
   fissure,

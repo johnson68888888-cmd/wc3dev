@@ -2,6 +2,8 @@
 import { expect, test } from 'vitest';
 import { HOST } from '../data/legion.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
+import { weaponReady } from '../heroes/awakening.ts';
+import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { Z } from '../zombies/zombies.ts';
 import { type Drill, emptyField } from './drill-fixture.ts';
@@ -17,10 +19,10 @@ function open(d: Drill): void {
 
 test('four heroes with three casts each, and every round casts anew', () => {
   const drills = heroDrills();
-  expect(drills.map((d) => d.moves.length)).toEqual([3, 3, 3, 3]);
+  expect(drills.map((d) => d.moves.length)).toEqual([5, 5, 5, 5]);
   for (const d of drills) {
     open(d);
-    for (const [k, move] of d.moves.entries())
+    for (const [k, move] of d.moves.slice(0, 3).entries())
       for (let round = 0; round < 2; round++) {
         d.play(k);
         runSim(0.1);
@@ -29,6 +31,22 @@ test('four heroes with three casts each, and every round casts anew', () => {
         expect(G.hero.cd[key], move.name).toBeLessThan(1e5);
         runSim(move.seconds, undefined, () => d.step?.());
       }
+  }
+});
+
+test('the last two rounds awaken the weapon and strike with it', () => {
+  for (const d of heroDrills()) {
+    open(d);
+    d.play(3);
+    expect([...EV.kind.slice(0, EV.n)], d.name).toContain(E.gearUp);
+    expect(EV.y[[...EV.kind.slice(0, EV.n)].indexOf(E.gearUp)]).toBe(1);
+    expect(weaponReady()).toBe(true);
+    d.play(4);
+    const hurt = () => Array.from({ length: Z.n }, (_, i) => i).filter((i) => Z.hp[i] < Z.mhp[i]).length;
+    expect(
+      runSim(4, () => hurt() > 1),
+      d.name,
+    ).toBe(true);
   }
 });
 

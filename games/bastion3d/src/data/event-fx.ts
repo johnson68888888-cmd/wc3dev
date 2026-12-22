@@ -153,6 +153,8 @@ export const EVENT_FX = {
     shake: 0.3,
     seenR: 8,
   },
+  /** the light of a weapon that awakens, on its blow (heroes/rites-awaken.ts draws the rest) */
+  weaponAwake: { flash: [2.4, 120], sound: 'horn' },
   /** iron guard: shock ring × the stomp radius; cleave's × the cleave radius */
   stompCast: {
     dust: [24, 2.5, 1, 1.2],

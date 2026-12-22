@@ -9,9 +9,11 @@ const basis = new Matrix3();
 const point = new Vector3();
 const width = new Vector3();
 const inks = [INK.wake, INK.frostfire, INK.veil];
-const thickness = [0.397, 0.034, 0.073];
+const thickness = [0.1, 0.022, 0.03];
 const power = [0.88, 0.96, 0.57];
 const span = C.lead + C.fall;
+/** Share of the stroke still in the air behind the sword: the ice on the ground is the blow, not this. */
+const TRAIL = 0.26;
 
 export function bakeCut(mixer: AnimationMixer, grip: Object3D, hit: number): void {
   for (let i = 0; i <= C.steps; i++) {
@@ -35,7 +37,7 @@ export function frostSweep(pose: Matrix4, delta: number, k: number): void {
   const progress = (delta + C.lead) / span;
   const front = Math.min(1, progress);
   const retreat = MathUtils.smoothstep(delta, C.fall, C.life);
-  const start = retreat * 0.82;
+  const start = Math.max(front - TRAIL, retreat * 0.92);
   const end = Math.ceil(front * C.steps);
   const fade = k * (1 - retreat) * Math.min(1, phase * 10);
   for (let j = 0; j < 3; j++) {

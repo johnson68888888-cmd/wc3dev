@@ -8,6 +8,7 @@ import { chargeWeapon } from '../fx/awakening-arrows.ts';
 import { FX } from '../fx/particles.ts';
 import { camera } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
+import { AWAKE, awakeHeat, awakening } from './awaken-state.ts';
 import { frostArc } from './forge-frost.ts';
 import { bloodSwords, groundMist, vents } from './forge-mantle.ts';
 import { ForgePen } from './forge-pen.ts';
@@ -21,6 +22,9 @@ import type { HeroGlbAnim } from './hero-glb-anim.ts';
 import { sunlight } from './sun-brush.ts';
 
 type Channel = ReturnType<typeof forgeSurface>;
+/** Where the light gathers, metres up the weapon from its socket. */
+const TIP: Record<HeroKind, number> = { watcher: 0, iron: 0.6, blademaster: 0.7, lichking: 0.8 };
+const at = new THREE.Vector3();
 type Tick = (dt: number, flare: number, anim: HeroGlbAnim) => void;
 const mantle = { watcher: pinions, iron: vents, blademaster: bloodSwords };
 
@@ -146,6 +150,9 @@ function backView(k: HeroKind, root: THREE.Object3D): boolean {
     (camera.position.x - e[12]) * e[8] + (camera.position.z - e[14]) * e[10] < 0
   );
 }
+function markTip(k: HeroKind, grip: THREE.Matrix4): void {
+  if (AWAKE.t >= 0) AWAKE.tip.setFromMatrixColumn(grip, 1).multiplyScalar(TIP[k]).add(at.setFromMatrixPosition(grip));
+}
 export function forgeLook(
   key: GlbHeroKey,
   root: THREE.Object3D,
@@ -169,8 +176,9 @@ export function forgeLook(
   const trace = k === 'lichking' ? new FrostTrace() : null;
   let beat = 0;
   return (dt, flare, anim) => {
-    power.update(G.hero.upgrades[k], PREFS.gearGlow && anim.cur !== anim.idx.Die, dt);
-    p.hit = flare;
+    power.update(G.hero.upgrades[k], PREFS.gearGlow && anim.cur !== anim.idx.Die, dt, awakening());
+    p.hit = flare + awakeHeat();
+    markTip(k, s.grip.matrixWorld);
     p.time += dt;
     beat += dt;
     p.tick = beat >= FORGE_LIGHT.period;

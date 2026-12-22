@@ -17,7 +17,7 @@ import { ensureHoles, refund } from './gems.ts';
 import { socketCount } from './jewels.ts';
 import { affixPool } from './pools.ts';
 import { meltGear, spared } from './reclaim.ts';
-import { slotLevel, track } from './upgrade.ts';
+import { effective, slotLevel, track } from './upgrade.ts';
 
 /** The gear in `slot`, if it holds gear. */
 export function gearAt(slot: number): Gear | undefined {
@@ -96,7 +96,8 @@ export function upApply(slot: number): void {
   const ok = SR.loot() < UPGRADE.odds[up];
   if (ok) track()[gearSlot(g)] = up + 1;
   heroRefresh();
-  EV.emit(E.gearUp, G.hero.x, 0, G.hero.z, slotLevel(g), ok ? 1 + Math.max(0, heroPower() - was) : 0);
+  const woke = ok && gearSlot(g) === 0 && effective(g) === UPGRADE.max;
+  EV.emit(E.gearUp, G.hero.x, woke ? 1 : 0, G.hero.z, slotLevel(g), ok ? 1 + Math.max(0, heroPower() - was) : 0);
 }
 
 /** Affix kinds the gear could reroll into: its slot's pool less what it has. */

@@ -11,6 +11,7 @@ import { flightHeight } from '../units/flight.ts';
 import { P } from '../units/proj-store.ts';
 import { arch, clip, down, ember, gold } from './awakening-ink.ts';
 import { RITE as R } from './ritual-batch.ts';
+import { TONE } from './ritual-mats.ts';
 import { ribbonPoint as pen } from './strike-batch.ts';
 
 const { sin, cos, max, min, PI } = Math;
@@ -91,9 +92,21 @@ export function drawArrow(path: SunPath, after: number): void {
   const dim = clip(1 - after / 0.127);
   if (dim === 0 || t < 0.01) return;
   const light = (j === 0 ? 0.96 : j === 1 ? 0.55 : 0.76) * dim;
-  const span = min(t, (j === 0 ? 4.72 : 3.6) / d) * dim;
+  const span = min(t, (j === 0 ? 7.4 : 5.6) / d) * dim;
 
   tail(path, t, u, v, span, size, light);
+  const back = t - span;
+  R.column.link(
+    sx + dx * back,
+    sy + flightHeight(back, arc, dy, direct),
+    sz + dz * back,
+    x,
+    y,
+    z,
+    0.26 * size,
+    0.34 * light,
+    TONE.wind,
+  );
   if (!after) head(path, t, u, v, d, x, y, z, size);
   if (detail.level >= 2) return;
   for (let n = 0; n < 10; n++) {
@@ -120,7 +133,7 @@ function tail(path: SunPath, t: number, u: number, v: number, span: number, size
       const s = arch(f);
       const bend = branch * (0.045 + 0.1 * s) * sin(f * PI) * size;
       const a = 5 * f + 4 * t;
-      const r = (branch ? 0.023 : 0.122) * size * f ** 0.78;
+      const r = (branch ? 0.03 : 0.1) * size * f ** 0.78;
       pen(
         !n,
         sx + h * dx - v * bend * cos(a),

@@ -21,16 +21,17 @@ export function cutPhase(strength: number, delta: number): number {
   return (delta + FROST_CUT.lead) / (FROST_CUT.life + FROST_CUT.lead);
 }
 
+/** `held`: the weapon keeps the light of the rank below until its awakening breaks out. */
 export class ForgePower {
   weapon = 0;
   suit = 0;
   helm = 0;
-  update(levels: readonly number[], enabled: boolean, dt: number): void {
+  update(levels: readonly number[], enabled: boolean, dt: number, held = false): void {
     if (!enabled) {
       this.weapon = this.suit = this.helm = 0;
       return;
     }
-    this.weapon = ramp(this.weapon, power(levels[0], true), dt);
+    this.weapon = ramp(this.weapon, power(held ? Math.min(levels[0], UPGRADE.max - 1) : levels[0], true), dt);
     this.suit = ramp(this.suit, power(Math.max(levels[3], levels[4]), false), dt);
     this.helm = ramp(this.helm, power(levels[2], false), dt);
   }

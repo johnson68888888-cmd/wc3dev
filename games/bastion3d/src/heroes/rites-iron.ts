@@ -6,20 +6,24 @@ import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { ease } from '../scar/gestures.ts';
 import { crossed, DUST, type HeroStage, type Rite, upthrust } from './hero-stage.ts';
 
+/** Loose stones creep up off the ground, `high` metres when `u` reaches 1. */
+export function shiver(s: HeroStage, u: number, r: number, high: number): void {
+  for (let i = 0; i < 22; i++) {
+    const turn = i * 2.4;
+    const d = r * (0.15 + 0.7 * Math.sqrt(dice(i, 51)));
+    const p = s.at(Math.sin(turn) * d, Math.cos(turn) * d);
+    const size = (0.12 + 0.2 * dice(i, 52)) * Math.min(1, u * 4);
+    s.rock.push(p.x, p.y + u * u * high * dice(i, 53), p.z, size, size, size, turn, u * 4, u * 3, 0);
+  }
+}
+
 export function drawStomp(s: HeroStage, c: Rite): void {
   const blow = RITE_BLOW.stomp.at;
   const a = c.t - blow;
   const { r } = c;
   if (a <= 0) {
     // the ground shivers under the raised hammer
-    const u = c.t / blow;
-    for (let i = 0; i < 22; i++) {
-      const turn = i * 2.4;
-      const d = r * (0.15 + 0.7 * Math.sqrt(dice(i, 51)));
-      const p = s.at(Math.sin(turn) * d, Math.cos(turn) * d);
-      const size = (0.12 + 0.2 * dice(i, 52)) * Math.min(1, u * 4);
-      s.rock.push(p.x, p.y + u * u * 0.7 * dice(i, 53), p.z, size, size, size, turn, u * 4, u * 3, 0);
-    }
+    shiver(s, c.t / blow, r, 0.7);
     return;
   }
   if (crossed(c, blow)) {
@@ -34,30 +38,37 @@ export function drawStomp(s: HeroStage, c: Rite): void {
       }
     }
   }
-  slabs(s, c, a);
+  slabs(s, c, a, STOMP_RITE);
   s.crown(a, r * 0.42, 3, 13, c.seed);
   throwRock(s, 0, 0, a, 34, 0.55, r * 1.25, c.seed);
   throwSparks(s, 0, 0, a, 26, r * 1.1, c.seed);
   s.dustRing(a, r * 1.15, 26, 1.9, c.seed, DUST, 1.15);
 }
 
+interface Slabs {
+  rings: readonly (readonly [share: number, n: number, long: number])[];
+  /** Metres they start under the ground. */
+  deep: number;
+  spread: number;
+  sink: number;
+  fall: number;
+}
 /** Slabs upthrust up ring after ring, leaning away from the hammer, and sink back. */
-function slabs(s: HeroStage, c: Rite, a: number): void {
-  for (const [k, [share, n, long]] of STOMP_RITE.rings.entries()) {
-    const own = a - share * STOMP_RITE.spread;
+export function slabs(s: HeroStage, c: Rite, a: number, L: Slabs): void {
+  for (const [k, [share, n, long]] of L.rings.entries()) {
+    const own = a - share * L.spread;
     if (own <= 0) continue;
     for (let i = 0; i < n; i++) {
       const id = i + k * 20 + c.seed;
       const turn = ((i + 0.7 * dice(id, 54)) / n) * Math.PI * 2 + k;
       const d = c.r * share * (0.9 + 0.2 * dice(id, 55));
-      const up =
-        upthrust(own - 0.03 * dice(id, 56), 0.09) * (1 - ease(between(STOMP_RITE.sink, STOMP_RITE.sink + 0.6, a)));
+      const up = upthrust(own - 0.03 * dice(id, 56), 0.09) * (1 - ease(between(L.sink, L.sink + L.fall, a)));
       const size = long * (0.6 + 0.65 * dice(id, 57) ** 2);
       const p = s.at(Math.sin(turn) * d, Math.cos(turn) * d);
       const lean = -(0.75 + 0.5 * dice(id, 58)) * up;
       s.crust.push(
         p.x,
-        p.y - 0.45 + up * size * 0.36,
+        p.y - L.deep + up * size * 0.36,
         p.z,
         size,
         size,

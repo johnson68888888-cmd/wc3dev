@@ -1,14 +1,20 @@
 // Presentation of gear events: great drops announced, chain lightning, corpse bursts, forge results.
 
+import { PREFS } from '../app/prefs.ts';
 import { Snd } from '../audio/sound.ts';
+import { AWAKENING } from '../data/awakening.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from '../data/event-fx.ts';
 import { FLOAT_TEXT } from '../data/float-text.ts';
 import { JEWEL_KEYS, MATS, type MatCost, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
+import { AWAKEN_RITE } from '../data/hero-rites.ts';
 import { QUALITY } from '../data/quality.ts';
 import { type Gear, gearLook, gearName, upTier } from '../gear/gear.ts';
 import { addYield, MELT } from '../gear/reclaim.ts';
+import { heroUnit } from '../heroes/hero.ts';
+import { heroCastStart } from '../heroes/hero-view.ts';
 import { relicFx } from '../heroes/relic-fx.ts';
+import { startRite } from '../heroes/rite-calls.ts';
 import { bloodLabel, matCostText, matsText } from '../hud/gear-text.ts';
 import { lootBanner, msg, SESSION } from '../hud/state.ts';
 import { t } from '../i18n/t.ts';
@@ -49,11 +55,32 @@ const salvaged: OnEvent = (x, y, z, q) => {
 };
 /** Upgrade fx per upTier. */
 const UP_FX = [EVENT_FX.forgeUp, EVENT_FX.forgeUp2, EVENT_FX.forgeUp3, EVENT_FX.forgeUp4];
-const gearUp: OnEvent = (x, y, z, lv, got) => {
+/** The weapon reaches its last rank: the hero raises it, and its new name stands on the screen with the blow. */
+function awaken(x: number, z: number): void {
+  const { kind } = G.hero;
+  const name = () => {
+    play(EVENT_FX.weaponAwake, x, 1.4, z);
+    lootBanner.value = {
+      id: bannerId++,
+      name: AWAKENING[kind].name,
+      look: 'q4 awake',
+      flash: false,
+      label: t`武器觉醒`,
+    };
+  };
+  if (!PREFS.gearGlow) {
+    name();
+    return;
+  }
+  heroCastStart('awaken', name);
+  startRite(AWAKEN_RITE.of[kind], x, z, AWAKEN_RITE.r, heroUnit()?.yaw);
+}
+const gearUp: OnEvent = (x, woke, z, lv, got) => {
   const ok = got > 0;
   const tier = upTier(lv);
   if (ok) Snd.forge(tier > 0 && UPGRADE.tiers[tier] === lv);
-  play(ok ? UP_FX[Math.max(0, tier)] : EVENT_FX.forge, x, y, z);
+  if (woke) awaken(x, z);
+  else play(ok ? UP_FX[Math.max(0, tier)] : EVENT_FX.forge, x, 0, z);
   if (ok) floatText(x, FLOAT_TEXT.upY, z, t`+${lv}  战力 +${got - 1}`, 'up');
   msg(
     ok

@@ -17,4 +17,6 @@ export const HERO_ANIM = {
   frostnova: 13,
   raiseghoul: 14,
   frostwyrm: 15,
+  /** any hero: the weapon awakens */
+  awaken: 16,
 } as const;

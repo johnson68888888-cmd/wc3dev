@@ -181,6 +181,10 @@
   &.set {
     color: var(--q-set);
   }
+  /* a weapon awakens: over the hero in the middle, not across him */
+  &.awake {
+    top: 150px;
+  }
 }
 @keyframes loot-banner {
   0% {

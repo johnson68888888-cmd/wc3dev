@@ -46,7 +46,7 @@ function skin(time: F, ink: BladeInk): T.MeshBasicNodeMaterial {
     const strand = snoise(vec3(long.mul(0.32).sub(time.mul(2.4)), at.y.mul(7), at.w))
       .mul(0.9)
       .add(0.15);
-    const thin = strand.mul(hue.min(1)).mul(smoothstep(0.06, 0.3, at.y));
+    const thin = strand.mul(hue.clamp(0, 1)).mul(smoothstep(0.06, 0.3, at.y));
     const torn = flow.mul(0.55).add(fine.mul(0.3)).add(0.75).sub(thin);
     Discard(torn.lessThan(at.y.mul(0.75).add(at.z.mul(1.35))));
     const keen = sstep(0.2, 0.02, at.y).mul(at.z.oneMinus());

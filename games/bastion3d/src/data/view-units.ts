@@ -65,6 +65,7 @@ export const HERO_VIEW = {
     frostnova: { release: 0.22, dur: 0.82 },
     raiseghoul: { release: 0.28, dur: 0.95 },
     frostwyrm: { release: 0.36, dur: 1.35 },
+    awaken: { release: 0.8, dur: 1.6 },
   },
   glow: { idle: 0.35, peak: 3, fade: 2.5 },
 } as const;

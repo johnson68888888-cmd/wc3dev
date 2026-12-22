@@ -1,16 +1,22 @@
 // Consume only confirmed hits. Transient records have a hard cap regardless of horde size.
 import { PREFS } from '../app/prefs.ts';
+import { AWAKENING, SUN_ARROW } from '../data/awakening.ts';
+import { HERO_KINDS } from '../data/hero.ts';
+import { awakeDark } from '../heroes/awaken-state.ts';
+import { startRite } from '../heroes/rite-calls.ts';
+import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { G } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
 import { drawArrow, feather, SunPath } from './awakening-arrows.ts';
 import { arch, clip, ember, gold, hues, voidInk } from './awakening-ink.ts';
-import { ForgeWave } from './awakening-waves.ts';
 import { RITE as R } from './ritual-batch.ts';
 import { type Ink, ribbonPoint as pen } from './strike-batch.ts';
 
 const { sin, cos } = Math;
-const waves = Array.from({ length: 6 }, () => new ForgeWave());
+const CRIT_SHAKE = 0.1;
+/** The rite each kind of melee wave shows as. */
+const WAVES = { iron: 'rift', blademaster: 'moonCut', lichking: 'abyss' } as const;
 class Burst {
   x = 0;
   y = 0;
@@ -24,12 +30,10 @@ class Burst {
 }
 const bursts = Array.from({ length: 24 }, () => new Burst());
 let next = 0;
-let last = 0;
 const origin = new SunPath();
 export function clearAwakening(): void {
   for (const b of bursts) b.born = -1;
-  for (const w of waves) w.life = 0;
-  last = next = 0;
+  next = 0;
 }
 function burst(x: number, y: number, z: number, yaw: number, i: number, role: number, crit: boolean): Burst {
   const b = bursts[next];
@@ -46,13 +50,16 @@ function burst(x: number, y: number, z: number, yaw: number, i: number, role: nu
 }
 export function forgeWaveStart(x: number, yaw: number, z: number, r: number, code: number): void {
   if (!PREFS.gearGlow) return;
-  const w = waves[last];
-  last = (last + 1) % waves.length;
-  w.begin(x, z, yaw, r, code, G.time);
-  const tip = w.kind === 'blademaster' ? r : 0;
+  const i = Math.abs(code);
+  const kind = HERO_KINDS[i];
+  if (kind === 'watcher') return;
+  const crit = code < 0;
+  startRite(WAVES[kind], x, z, AWAKENING[kind].r, yaw, r, crit ? 1.22 : 1);
+  if (crit && inView(x, z, 3)) camShake(CRIT_SHAKE);
+  const tip = kind === 'blademaster' ? r : 0;
   const tx = x + tip * sin(yaw);
   const tz = z + tip * cos(yaw);
-  burst(tx, groundY(tx, tz) + 1.12, tz, yaw, w.i, 0, w.crit);
+  burst(tx, groundY(tx, tz) + 1.12, tz, yaw, i, 0, crit);
 }
 export function forgeContact(x: number, _y: number, z: number, yaw: number, i: number): void {
   if (PREFS.gearGlow) burst(x, groundY(x, z) + 1.12, z, yaw, i, 1, false);
@@ -76,19 +83,18 @@ export function sunFinish(x: number, y: number, z: number, crit: number, role: n
   p.dz = z - p.sz;
   p.crit = b.crit;
   p.j = b.number;
+  const main = role === SUN_ARROW.main;
+  startRite('sunbolt', x, z, 1, b.yaw, y - groundY(x, z), (crit ? 1.25 : 1) * (main ? 1 : 0.74));
+  if (crit && main && inView(x, z, 3)) camShake(CRIT_SHAKE);
 }
 export function drawAwakening(sub: number): void {
   if (!PREFS.gearGlow) return;
+  awakeDark();
   const time = G.time + sub;
   for (let j = 0; j < bursts.length; j++) {
     const b = bursts[j];
     const age = time - b.born;
     if (age >= 0 && age < 0.258 && inView(b.x, b.z, 3)) hit(b, age);
-  }
-  for (let j = 0; j < waves.length; j++) {
-    const w = waves[j];
-    const age = time - w.born;
-    if (age >= 0 && age < w.life && inView(w.x, w.z, w.r)) w.draw(age);
   }
 }
 function glint(x: number, y: number, z: number, w: number, c: Ink, p: number): void {

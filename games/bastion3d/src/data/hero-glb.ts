@@ -93,6 +93,7 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
       [HERO_ANIM.pierce]: { clip: 'Cast', start: 1.38, speed: 2.36 },
       [HERO_ANIM.flare]: { clip: 'Cast', start: 1.44, speed: 2.3 },
       [HERO_ANIM.dawn]: { clip: 'Cast', start: 1.1, speed: 2.5 },
+      [HERO_ANIM.awaken]: { clip: 'Cast', start: 1, speed: 1.12 },
     },
   },
   blademaster: {
@@ -124,6 +125,7 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
       [HERO_ANIM.windwalk]: { clip: 'Cast', start: 0.07, speed: 1.8 },
       [HERO_ANIM.dash]: { clip: 'Cast', start: 1.1, speed: 3 },
       [HERO_ANIM.bladestorm]: { clip: 'Spin', start: 0.3, speed: 2.2, loop: true },
+      [HERO_ANIM.awaken]: { clip: 'Cast', start: 0.5, speed: 1.05 },
     },
   },
   lichking: {
@@ -155,6 +157,7 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
       [HERO_ANIM.frostnova]: { clip: 'Slam', start: 0.38, speed: 2 },
       [HERO_ANIM.raiseghoul]: { clip: 'Snap', start: 0.32, speed: 1 },
       [HERO_ANIM.frostwyrm]: { clip: 'Snap', start: 0.24, speed: 1 },
+      [HERO_ANIM.awaken]: { clip: 'Slam', start: 0.1, speed: 0.9 },
     },
   },
   iron: {
@@ -193,6 +196,7 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
       [HERO_ANIM.stomp]: { clip: 'Slam', start: 0.2, speed: 1.9 },
       [HERO_ANIM.bulwark]: { clip: 'Cast', start: 0.3, speed: 2.25 },
       [HERO_ANIM.unbowed]: { clip: 'Cast', start: 0.36, speed: 2 },
+      [HERO_ANIM.awaken]: { clip: 'Slam', start: 0.1, speed: 0.7 },
     },
   },
   ghoul: {

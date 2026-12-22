@@ -45,7 +45,12 @@ export function heroCastStep(dt: number): void {
 export function heroCastMode(): number {
   return C.key ? HERO_ANIM[C.key] : -1;
 }
-export const heroCastTime = (): number => C.t;
+export function heroCastTime(): number {
+  const { release } = HERO_VIEW.cast.awaken;
+  // drawn up slowly while the light runs into the weapon, then down in a tenth of a second
+  if (C.key !== 'awaken' || C.t >= release) return C.t;
+  return C.t * 0.6 + 0.4 * release * Math.max(0, 1 - (release - C.t) / 0.1);
+}
 export const heroGlow = (): number => C.glow;
 
 /** New game: no pose, nothing held. */

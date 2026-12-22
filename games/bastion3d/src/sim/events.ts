@@ -90,7 +90,10 @@ export const E = {
   corpseBurst: 45,
   /** x, z = the hero, v = the gear's quality: gear salvaged at a forge */
   salvaged: 46,
-  /** x, z = the hero, v = the gear's upgrade level now, id = 0 failed / 1 + the hero's 战力 gained when it held */
+  /**
+   * x, z = the hero, y = 1: the weapon awakened with it, v = the gear's upgrade level now, id = 0 failed / 1 + the
+   * hero's 战力 gained when it held
+   */
   gearUp: 47,
   /** x, z = the hero, v = the gear's quality: an affix rerolled */
   gearReroll: 48,

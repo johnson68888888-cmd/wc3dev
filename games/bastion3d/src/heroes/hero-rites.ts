@@ -7,14 +7,25 @@ import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
+import type { Soldier } from '../units/units.ts';
 import { stormRadius } from './blade-skills.ts';
 import './guard-fx.ts';
+import { AWAKE } from './awaken-state.ts';
 import { heroUnit } from './hero.ts';
 import { HeroStage, type Rite } from './hero-stage.ts';
 import { openRites, startRite } from './rite-calls.ts';
+import {
+  drawAwakenForge,
+  drawAwakenFrost,
+  drawAwakenMoon,
+  drawAwakenSun,
+  followsHero,
+  isAwakening,
+} from './rites-awaken.ts';
 import { drawDash, drawGale, drawGust, drawStormEnd } from './rites-blade.ts';
 import { drawFrost, drawGrave } from './rites-frost.ts';
 import { drawStomp } from './rites-iron.ts';
+import { drawAbyss, drawMoonCut, drawRift, drawSunbolt } from './rites-strike.ts';
 import { drawSlam, drawWall, shields, strikeShield } from './rites-wall.ts';
 import { drawComet, drawDawn, drawPierce } from './rites-watcher.ts';
 
@@ -37,6 +48,14 @@ const DRAW: Record<RiteKind, (s: HeroStage, c: Rite) => void> = {
   frost: drawFrost,
   breath: drawFrost,
   grave: drawGrave,
+  awakenSun: drawAwakenSun,
+  awakenForge: drawAwakenForge,
+  awakenMoon: drawAwakenMoon,
+  awakenFrost: drawAwakenFrost,
+  rift: drawRift,
+  abyss: drawAbyss,
+  moonCut: drawMoonCut,
+  sunbolt: drawSunbolt,
 };
 
 const watch = (x: number, z: number): void => stage.watch((x + G.hero.x) / 2, (z + G.hero.z) / 2);
@@ -55,6 +74,7 @@ openRites({
   clear() {
     stage.live.length = 0;
     stage.field.clear();
+    awaken(undefined);
     was.storm = was.wind = was.next = 0;
   },
 });
@@ -97,6 +117,23 @@ function patches(dt: number): void {
   }
 }
 
+/** The awakening goes with the hero until its blow; the worn light and the darkened day follow its clock. */
+function awaken(s: Soldier | undefined): void {
+  const c = stage.live.find((r) => isAwakening(r.kind));
+  if (!c) {
+    AWAKE.t = -1;
+    return;
+  }
+  AWAKE.t = c.t;
+  AWAKE.x = c.x;
+  AWAKE.z = c.z;
+  AWAKE.cold = c.kind === 'awakenFrost';
+  if (!s || !followsHero(c)) return;
+  c.x = s.x;
+  c.z = s.z;
+  c.yaw = s.yaw;
+}
+
 onFxStep((dt) => {
   const s = heroUnit();
   const st = G.hero.st;
@@ -109,6 +146,7 @@ onFxStep((dt) => {
   }
   stage.group.visible = true;
   stage.age(dt);
+  awaken(s);
   if (s) blade(dt, s.x, s.z, s.yaw);
   patches(dt);
   if (s && wall) drawWall(stage, s, dt);

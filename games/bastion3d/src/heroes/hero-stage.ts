@@ -5,7 +5,7 @@ import { attribute, mix, smoothstep, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { blaze } from '../caldera/caldera-ink.ts';
 import { between } from '../data/cast-beat.ts';
-import { RITE_BLOW, RITE_LIFE, type RiteKind } from '../data/hero-rites.ts';
+import { isBlow, RITE_BLOW, type RiteKind, riteLife } from '../data/hero-rites.ts';
 import { airInk } from '../fx/air-ink.ts';
 import { type CardPool, dice } from '../fx/cards.ts';
 import { type BladeInk, Crescents } from '../fx/crescents.ts';
@@ -20,15 +20,23 @@ import { RiteGround } from './rite-ground.ts';
 export const DUST: Tint = [0.26, 0.2, 0.145];
 export const MIST: Tint = [0.34, 0.45, 0.54];
 /** Matter of a blade: `hue` of the pushed crescent. */
-export const EDGE = { fire: 0, wind: 1, sun: 2 } as const;
+export const EDGE = { blood: -1, fire: 0, wind: 1, sun: 2 } as const;
 
-/** Flame, cold wind or sunlight, by `hue`; the keen edge burns lightest. */
+/** Blood, flame, cold wind or sunlight, by `hue`; the keen edge burns lightest. */
 const edgeInk: BladeInk = (flow, fine, back, keen, hue) => {
   const k = back.oneMinus().mul(0.5).add(flow.mul(0.4)).add(fine.mul(0.14)).add(0.2);
   const fire = blaze(k.clamp(0.1, 1)).add(vec3(1.5, 0.8, 0.22).mul(keen));
   const wind = mix(vec3(0.1, 0.17, 0.2), vec3(0.42, 0.56, 0.6), k.saturate()).add(vec3(0.55, 0.68, 0.72).mul(keen));
   const sun = mix(vec3(0.5, 0.17, 0.015), vec3(1.35, 0.68, 0.14), k.saturate()).add(vec3(0.9, 0.8, 0.5).mul(keen));
-  return mix(mix(fire, wind, smoothstep(0.4, 0.6, hue)), sun, smoothstep(1.4, 1.6, hue));
+  const vein = smoothstep(0.42, 0.95, k.add(fine.mul(0.34)));
+  const blood = mix(vec3(0.03, 0.001, 0.005), vec3(1.15, 0.01, 0.024), vein.mul(vein)).add(
+    vec3(3.2, 0.3, 0.12).mul(keen.mul(keen)),
+  );
+  return mix(
+    blood,
+    mix(mix(fire, wind, smoothstep(0.4, 0.6, hue)), sun, smoothstep(1.4, 1.6, hue)),
+    smoothstep(-0.6, -0.4, hue),
+  );
 };
 
 /** Hot seams of his broken stone. */
@@ -51,7 +59,7 @@ export interface Rite {
   seed: number;
 }
 
-const MAX_RITES = 14;
+const MAX_RITES = 22;
 
 /** The same stone as the scar king's, so all of it shares a pipeline. */
 const SEAMS = {
@@ -60,7 +68,7 @@ const SEAMS = {
 };
 
 export class HeroStage extends FireStage {
-  readonly blades = new Crescents(this.time, 20, edgeInk);
+  readonly blades = new Crescents(this.time, 48, edgeInk);
   readonly ground = new RiteGround(this.field);
   readonly live: Rite[] = [];
   private readonly columns: CardPool;
@@ -86,9 +94,16 @@ export class HeroStage extends FireStage {
     this.group.add(this.ground.mesh, this.blades.mesh);
   }
 
-  /** Starts a cast; the oldest gives way when too many run. */
+  /** Starts a cast; the oldest gives way when too many run, a mere blow first. */
   start(kind: RiteKind, x: number, z: number, r: number, yaw = 0, high = 0, power = 1): void {
-    if (this.live.length >= MAX_RITES) this.live.shift();
+    if (this.live.length >= MAX_RITES)
+      this.live.splice(
+        Math.max(
+          0,
+          this.live.findIndex((c) => isBlow(c.kind)),
+        ),
+        1,
+      );
     this.live.push({ kind, x, z, yaw, r, high, power, t: 0, was: -1e-6, seed: ++this.count % 97 });
   }
 
@@ -116,7 +131,7 @@ export class HeroStage extends FireStage {
       const c = this.live[i];
       c.was = c.t === 0 && c.was < 0 ? c.was : c.t;
       c.t += dt;
-      if (c.t > RITE_LIFE) this.live.splice(i, 1);
+      if (c.t > riteLife(c.kind)) this.live.splice(i, 1);
       else if (crossed(c, RITE_BLOW[c.kind].at) && inView(c.x, c.z, 6)) {
         camShake(RITE_BLOW[c.kind].shake * c.power);
         if (RITE_BLOW[c.kind].hold) hitstopTrigger(RITE_BLOW[c.kind].hold);
