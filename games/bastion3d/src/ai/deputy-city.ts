@@ -1,5 +1,6 @@
 // L2 construction orders and L3/L4 development (the plan in data/city-plan.ts). A refusal falls through to the next
 // legal candidate.
+
 import { reqMissing } from '../buildings/tech.ts';
 import { CITY, DEPUTY } from '../data/ai.ts';
 import { ARMY, PHASE } from '../data/army.ts';
@@ -10,6 +11,7 @@ import { dropPlan } from './blueprint.ts';
 import type { BrainAction } from './brain.ts';
 import { cityPhase, runPlan } from './city-plan.ts';
 import { build, city, countBuildings, counts } from './city-verbs.ts';
+import { saveForPost } from './contracts.ts';
 import { playerDeputy } from './control-state.ts';
 import { recruit } from './deputy-recruit.ts';
 import { fixedSite } from './deputy-sites.ts';
@@ -99,7 +101,7 @@ export const recruitAction: BrainAction = {
   cons: none,
   gather(c, act) {
     const d = playerDeputy();
-    if (!d.army || city.saving || d.reviewing) return;
+    if (!d.army || city.saving || d.reviewing || saveForPost()) return;
     addCandidate(c, act, 0);
   },
   run: recruit,

@@ -22,7 +22,7 @@
 - [精选地图](design/maps.md)：地图图层格式（地标、固定营地、区域、事件）和十张精选地图的特色。
 - [界面与操作](design/ui.md)：登录器、加载、HUD、选中面板和键鼠操作。
 - [尸潮阵营与通用 AI](design/faction-ai.md)：副官 L1–L4 和尸潮指挥官共用的 AI 框架（已实现），盟友和人类对手的后续设计。
-- [城堡布局、远征补给与中立招募](design/castle.md)
+- [双方塔防与城堡布局、远征补给和中立招募](design/castle.md)
 - [尸潮阵营 RTS](design/horde-rts.md)与[资产约定](design/horde-rts-assets.md)：现行规则，五档难度的尸潮都经营基地。
 - [尸潮建筑（已实现）](design/horde-buildings.md)：旧阶段的设计背景，尸巢、骨刺塔、孵化池、腐土与变异。
 - [我方全托管与接管（已实现）](design/autopilot.md)：我方像电脑 AI 一样自己发展打仗，下命令即接管、闲置交还。

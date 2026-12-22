@@ -187,7 +187,7 @@ export const DEPUTY_BRAIN: Brain = {
     pruneRuins();
     senseMoney();
     senseCity();
-    if (d.level > 1 && (!city.wave || city.recover || city.attacked)) beginSites();
+    if (d.level > 1 && (!city.wave || city.recover || city.attacked || G.scn.mercenaries)) beginSites();
     return true;
   },
   yieldStep: yieldRuins,

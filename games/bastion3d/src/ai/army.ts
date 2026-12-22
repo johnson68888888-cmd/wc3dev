@@ -244,8 +244,10 @@ function watchCorner(a: ArmyState, s: Soldier, side: number, k: number) {
   if (k !== 1 || side === A.sortie) return false;
   if (s.tid !== -1 || a.phase !== PHASE.grow || G.night || a.breach >= 0 || G.wave < 1 || N <= BASE_SIZE) return false;
   const [dx, dz] = DIRS4[side];
-  const x = CAMP.x + (dx - dz) * CITY.front;
-  const z = CAMP.z + (dz + dx) * CITY.front;
+  const reach = G.wave >= CITY.secondWave ? CITY.outer : CITY.front;
+  const shoulder = a.thinks % CITY.watchCycle < CITY.watchCycle / 2 ? reach - CITY.gateSetback : reach;
+  const x = CAMP.x + dx * reach - dz * shoulder;
+  const z = CAMP.z + dz * reach + dx * shoulder;
   if (inSight(x, z) && inSight(x + dx * CITY.gateSetback, z + dz * CITY.gateSetback)) return false;
   go(s, x - dx * CITY.gateSetback, z - dz * CITY.gateSetback, false, true);
   return true;

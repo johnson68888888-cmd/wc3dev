@@ -91,12 +91,18 @@ function explorer(p: Party, n: number) {
   f.sector = (f.sector + 1) % R.turns.length;
   f.x = clip(-Math.sign(CAMP.x || 1) * reach * u);
   f.z = clip(-Math.sign(CAMP.z || 1) * reach * v);
-  const seen = f.sector % R.scoutShare ? lead(p) : undefined;
-  if (seen) {
+  if (N >= MAP_SIZES.huge && G.wave && f.sector % 2) flankSweep(f);
+  redirect(p);
+}
+function redirect(p: Party) {
+  const f = p.far;
+  const seen = lead(p);
+  if (seen && (f.sector % R.scoutShare || rank(seen) > 1)) {
     f.x = seen.x;
     f.z = seen.z;
   } else {
-    const post = routeMarker(f.x, f.z, f.sector);
+    const sweep = N >= MAP_SIZES.huge && G.wave > 0 && f.sector % R.scoutShare !== 2;
+    const post = sweep || f.sector % R.scoutShare === 0 ? undefined : routeMarker(f.x, f.z, f.sector);
     if (post) {
       f.x = post.x;
       f.z = post.z;
@@ -140,7 +146,7 @@ function opportunity(ids: number[], leader = -1) {
   let best = R.raidRadius as number;
   let id = -1;
   for (const b of BLD) {
-    if (!inspectable(b) || !b.alive || b.f !== HORDE_F || !/^(?:[BES]0|pool|pit|totem|nest|hive)/.test(b.def.key))
+    if (!inspectable(b) || !b.alive || b.f !== HORDE_F || !/^(?:[BESRTF]0|pool|pit|totem|nest|hive)/.test(b.def.key))
       continue;
     for (const s of party) {
       const d = Math.hypot(s.x - b.x, s.z - b.z);
@@ -157,7 +163,7 @@ function available(p: Party, s: Soldier) {
     !(p.returning.includes(s.id) || p.hunt.ids.includes(s.id) || s.id === p.far.id || p.far.wing.includes(s.id)) &&
     canScout(s) &&
     s.hp >= s.def.hp * A.returnHealth &&
-    s.def.key === 'ranger'
+    (s.def.key === 'ranger' || (N >= MAP_SIZES.huge && s.def.key === 'net-hunter'))
   );
 }
 function musterCount() {
@@ -278,4 +284,16 @@ export function raidTarget(s: Soldier): number {
     }
   }
   return best;
+}
+
+// Alternate long crossings with nearer sweeps on our own side of a large battlefield.
+function flankSweep(f: Party['far']) {
+  const turn = f.sector * R.searchStep;
+  for (let j = 0; j < R.sightings; j++) {
+    const pt = patrolPoint((turn + j) % 8, R.deep);
+    if (explored(pt.x, pt.z) || Math.hypot(pt.x - CAMP.x, pt.z - CAMP.z) < R.shortRange) continue;
+    f.x = pt.x;
+    f.z = pt.z;
+    return;
+  }
 }

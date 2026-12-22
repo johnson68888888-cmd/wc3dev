@@ -1,10 +1,13 @@
 // AI orders use the same paid contracts as the human player.
 
 import { expect, test } from 'vitest';
-import { placeBuilding } from '../buildings/buildings.ts';
+import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { contracts } from '../buildings/contracts.ts';
 import { trainStep } from '../buildings/train.ts';
 import { PHASE } from '../data/army.ts';
+import { BATTERY } from '../data/batteries.ts';
+import { BDEF } from '../data/buildings.ts';
+import { frontierSite, WARDENS } from '../data/frontier.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
 import { UDEF } from '../data/units.ts';
 import { freeNearFp } from '../dev/test-fixtures.ts';
@@ -20,7 +23,8 @@ import { vExplored, vVisible } from '../world/vision.ts';
 import { zDamage } from '../zombies/zombie-damage.ts';
 import { Z, zRowOf } from '../zombies/zombies.ts';
 import { mobileSupport } from './army.ts';
-import { commission } from './contracts.ts';
+import { raiseBattery } from './battery.ts';
+import { commission, saveForPost } from './contracts.ts';
 import { playerDeputy } from './control-state.ts';
 import { DEPUTY_BRAIN } from './deputy.ts';
 import { routeMarker } from './landmarks.ts';
@@ -143,4 +147,54 @@ test('the deputy cannot order a player-controlled altar or use reserve funds', (
   expect(hire()).toBe(false);
   expect(wallet(HUMAN).gold).toBe(gold);
   expect(b.queue).toHaveLength(0);
+});
+
+test('a warden contract requires continuing occupation until the order, then survives losing the post', () => {
+  const a = start();
+  const site = LAYER.doc?.sites.findIndex((s) => frontierSite(s) === 'warden-lodge') ?? -1;
+  expect(site).toBeGreaterThanOrEqual(0);
+  G.scn.mercenaries = true;
+  G.scn.own[site] = 1;
+  a.city.gold = a.recruit.gold = 10;
+  expect(hire()).toBe(false);
+  expect(saveForPost()).toBe(true);
+  G.scn.own[site] = 0;
+  expect(saveForPost()).toBe(false);
+  const b = placeBuilding('mercenaryCamp', ...freeNearFp('mercenaryCamp', CAMP.x + 8, CAMP.z - 7), true);
+  G.scn.own[site] = 1;
+  a.city.gold = 500;
+  expect(hire()).toBe(true);
+  const key = b.queue[0];
+  expect(WARDENS).toContain(key);
+  G.scn.own[site] = 0;
+  trainStep(UDEF[key].bt);
+  expect(SOL.some((s) => s.f === HUMAN && s.alive && s.def.key === key)).toBe(true);
+  expect(hire()).toBe(false);
+});
+test('a cold battery respects current sight, the gate road and the city purse', () => {
+  const a = start();
+  G.wave = 6;
+  const d = playerDeputy();
+  function order() {
+    for (let i = 0; i < BATTERY.ranks.length; i++) {
+      d.cursor = i * BATTERY.interval;
+      DEPUTY_BRAIN.sense();
+      if (raiseBattery()) return true;
+    }
+    return false;
+  }
+  vVisible.fill(0);
+  expect(order()).toBe(false);
+  vVisible.fill(1);
+  vExplored.fill(1);
+  a.city.gold = BDEF.frost.gold - 1;
+  expect(order()).toBe(false);
+  a.city.gold = BDEF.frost.gold;
+  const cash = wallet(HUMAN).gold;
+  expect(order()).toBe(true);
+  const tower = BLD.find((b) => b.alive && b.def.key === 'frost');
+  if (!tower) throw Error('missing battery');
+  expect(Math.min(Math.abs(tower.x - CAMP.x), Math.abs(tower.z - CAMP.z))).toBeGreaterThan(2);
+  expect(wallet(HUMAN).gold).toBe(cash - BDEF.frost.gold);
+  expect(a.city.gold).toBe(0);
 });

@@ -70,4 +70,10 @@ test('a late search can cover a larger stranded group, with stable destinations 
   G.waveLeft = ARMY.sweepLeft + 1;
   expect(closingGap(i)).toBe(false);
   expect(searchRemnants(s)).toBe(false);
+  G.time = G.nextWave + G.rules.waveGap * ARMY.stalledDelay + 1;
+  expect(closingGap(i)).toBe(true);
+  expect(searchRemnants(s)).toBe(true);
+  G.waveLeft = ARMY.sweepLeft * 2 + 1;
+  expect(closingGap(i)).toBe(false);
+  expect(searchRemnants(s)).toBe(false);
 });

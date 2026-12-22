@@ -6,8 +6,9 @@ import { HORDE_F, horde } from '../src/ai/horde-state.ts';
 import { BLD } from '../src/buildings/buildings.ts';
 import { CITY } from '../src/data/ai.ts';
 import { ARMY } from '../src/data/army.ts';
-import { isHire } from '../src/data/frontier.ts';
+import { frontierSite, isHire } from '../src/data/frontier.ts';
 import { isGiant } from '../src/data/lords.ts';
+import { LAYER } from '../src/scenario/layer-gen.ts';
 import { HUMAN } from '../src/sim/faction.ts';
 import { G } from '../src/sim/game-state.ts';
 import { SIM_HZ } from '../src/sim/sim.ts';
@@ -45,19 +46,24 @@ function measure(walls: number[], gates: number[], gaps: number[]) {
     if (doors) gaps[index] = Math.min(gaps[index], r * 8 - count - terrain(center.x, center.z, r));
   }
 }
-export function observeDefense(): { take(): void; result(): Record<string, unknown> } {
-  const sealed = [0, 0];
-  let castle = 0;
-  let courtSeal = 0;
-  const chiefs: Chief[] = [];
-  const support = {
+function initialSupport(): Support {
+  return {
     outpost: 0,
+    peak: [0, 0, 0, 0, 0, 0],
+    posts: {} as Record<string, number>,
     hall: 0,
     altar: 0,
     returning: 0,
     recovered: 0,
     hires: [] as { key: string; s: number; id: number }[],
   };
+}
+export function observeDefense(): { take(): void; result(): Record<string, unknown> } {
+  const sealed = [0, 0];
+  let castle = 0;
+  let courtSeal = 0;
+  const chiefs: Chief[] = [];
+  const support = initialSupport();
   const retired = new Set<number>();
   const observed = new Set<number>();
   const defensePeaks = [0, 0];
@@ -168,6 +174,8 @@ function trackRaids(raids: { id: number; key: string; s: number; n: number }[]) 
 }
 
 interface Support {
+  peak: number[];
+  posts: Record<string, number>;
   outpost: number;
   hall: number;
   altar: number;
@@ -187,6 +195,7 @@ function surveyHalls(record: Support) {
 const special = (key: string) => isGiant(key) || isHire(key);
 function surveyTroops(record: Support, retired: Set<number>, observed: Set<number>) {
   surveyHalls(record);
+  observeGuns(record);
   const a = playerDeputy().army;
   for (const s of SOL) {
     if (!s.alive || s.f !== HUMAN) continue;
@@ -204,4 +213,19 @@ function surveyTroops(record: Support, retired: Set<number>, observed: Set<numbe
     )
       record.recovered++;
   }
+}
+
+function observeGuns(r: Support) {
+  const counts = [0, 0, 0, 0, 0, 0];
+  for (const b of BLD) {
+    if (!b.alive || !b.done || !b.def.range) continue;
+    if (b.f === HUMAN) counts[0]++;
+    if (b.f === HORDE_F) counts[1]++;
+    const i = ['frost', 'D03', 'D04', 'D05'].indexOf(b.def.key);
+    if (i >= 0) counts[i + 2]++;
+  }
+  for (let j = 0; j < counts.length; j++) r.peak[j] = Math.max(r.peak[j], counts[j]);
+  LAYER.doc?.sites.forEach((s, i) => {
+    if (G.scn.own[i]) r.posts[frontierSite(s) ?? s.id] ??= now();
+  });
 }
