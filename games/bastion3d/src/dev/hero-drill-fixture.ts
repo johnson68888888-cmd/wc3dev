@@ -51,6 +51,8 @@ function stand(): Soldier | undefined {
   s.yaw = s.pyaw = Math.PI / 2;
   s.hp = s.def.hp;
   G.loot.drops.length = 0;
+  // nothing of the last round goes on: a shield wall would stand on through the next
+  for (const k of Object.keys(G.hero.st) as (keyof typeof G.hero.st)[]) G.hero.st[k] = 0;
   for (const k of HEROES[G.hero.kind].skills) G.hero.cd[k] = 1e6;
   return s;
 }

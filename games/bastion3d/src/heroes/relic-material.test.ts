@@ -1,7 +1,7 @@
 // The lit edge follows the outline of the sword, also where its triangles are longer than one sample.
 import { BoxGeometry, ConeGeometry } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { edgeWidths } from './blood-steel.ts';
+import { edgeWidths } from './relic-material.ts';
 
 test('every vertex knows how wide the sword is at its height', () => {
   const box = edgeWidths(new BoxGeometry(0.2, 1, 0.05));

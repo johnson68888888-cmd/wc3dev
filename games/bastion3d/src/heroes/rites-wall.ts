@@ -1,6 +1,5 @@
 // The iron guard's own shield falls from the sky as a ring of steel. It stands in the ground while he stands, lifts and
 // goes with him when he walks, rings where a zombie beats on it, and bursts outwards at the end.
-import { attribute, float, mix, normalView, texture, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import ironShieldUrl from '../assets/models/iron-shield.glb?url';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
@@ -15,6 +14,7 @@ import { G } from '../sim/game-state.ts';
 import type { Soldier } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
 import { crossed, DUST, type HeroStage, type Rite } from './hero-stage.ts';
+import { edgeWidths, steelSkin } from './relic-material.ts';
 import { ringUp } from './shield-ring.ts';
 
 /** His shield, one metre tall, its face towards +z. */
@@ -24,21 +24,13 @@ async function shieldPiece() {
   geo.computeBoundingBox();
   const span = (geo.boundingBox as T.Box3).getSize(new T.Vector3());
   geo.scale(1 / span.y, 1 / span.y, 1 / span.y).translate(0, 0.5, 0);
+  geo.setAttribute('aHalf', new T.BufferAttribute(edgeWidths(geo), 1));
   return { geo, mat };
 }
 
 /** The shield's own metal; its runes and rim light up in `aTint` with the heat. */
-function dress(mat: T.MeshStandardNodeMaterial, heat: T.Node<'float'>, src: T.MeshStandardMaterial): void {
-  mat.flatShading = false;
-  mat.color.copy(src.color);
-  mat.roughnessMap = src.roughnessMap;
-  mat.metalnessMap = src.metalnessMap;
-  mat.roughness = src.roughness;
-  mat.metalness = src.metalness;
-  const tint = attribute<'vec3'>('aTint', 'vec3');
-  const rim = normalView.z.abs().oneMinus().pow(2.4);
-  const runes = src.emissiveMap ? texture(src.emissiveMap).rgb.dot(vec3(0.34)) : float(0);
-  mat.emissiveNode = tint.mul(mix(rim.mul(0.55), rim.add(0.4), runes.saturate())).mul(heat);
+function dress(mat: T.MeshStandardNodeMaterial, _heat: T.Node<'float'>, src: T.MeshStandardMaterial): void {
+  steelSkin(mat, src, { tint: src.color, metal: src.metalness, rough: src.roughness });
 }
 
 export const shields = new HotRock({ max: 14, shade: 1, tinted: true, piece: await shieldPiece(), dress });
