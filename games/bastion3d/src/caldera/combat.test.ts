@@ -1,4 +1,5 @@
 // The actual map, fixed-step combat, faction change, training queues and save boundary of the guardian.
+
 import { expect, test } from 'vitest';
 import { placeBuilding } from '../buildings/buildings.ts';
 import { trainCancel, trainingList, trainStep } from '../buildings/train.ts';
@@ -14,6 +15,7 @@ import {
   VOLLEY,
 } from '../data/caldera.ts';
 import { BEAT } from '../data/caldera-beat.ts';
+import { throwShare, UNIT_HEFT } from '../data/heft.ts';
 import { PACT } from '../data/lords.ts';
 import type { MapSize } from '../data/map.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
@@ -133,7 +135,7 @@ test('the stones stun and the great cast throws outwards', () => {
   expect(c.spell).toBe('Eruption');
   tick(BEAT.rim + dt);
   expect(s.shoveZ).toBeGreaterThan(0);
-  expect(Math.hypot(s.shoveX, s.shoveZ) * 0.3).toBeCloseTo(CALDERA_BLOW.knock);
+  expect(Math.hypot(s.shoveX, s.shoveZ) * 0.3).toBeCloseTo(CALDERA_BLOW.knock * throwShare(UNIT_HEFT[s.def.key]));
   expect(s.daze).toBe(0);
 });
 function lordAltar() {

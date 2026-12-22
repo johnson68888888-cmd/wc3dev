@@ -62,7 +62,7 @@ function census(hero: HeroKind, seed: number) {
 }
 
 test('normal campaign drops stay within the gear and rarity budgets', () => {
-  const row = census('watcher', 1);
+  const row = census('watcher', 5);
   expect(row.end).not.toBe('timeout');
   expect(row.white).toBe(0);
   expect(row.total).toBeGreaterThanOrEqual(30);

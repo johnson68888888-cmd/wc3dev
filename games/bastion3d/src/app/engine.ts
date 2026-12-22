@@ -14,7 +14,7 @@ import { stepFx } from '../fx/fx.ts';
 import { finishRites } from '../fx/ritual-batch.ts';
 import { flushStrikes } from '../fx/strike-batch.ts';
 import { flushRelics } from '../heroes/forge-relics.ts';
-import { shields } from '../heroes/rites-iron.ts';
+import { shields } from '../heroes/rites-wall.ts';
 import {
   CAM,
   camFocus,

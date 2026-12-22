@@ -1,46 +1,10 @@
-// The iron guard: his hammer tears the ground up in rings of slabs, and his own shield falls from the sky as a wall.
-import { attribute, float, mix, normalView, texture, vec3 } from 'three/tsl';
-import * as T from 'three/webgpu';
-import ironShieldUrl from '../assets/models/iron-shield.glb?url';
-import { BUILDING_ASSETS } from '../data/building-study.ts';
+// The iron guard's hammer tears the ground up in rings of slabs. His shields: rites-wall.ts.
 import { between } from '../data/cast-beat.ts';
-import { RITE_BLOW, STOMP_RITE, WALL_RITE } from '../data/hero-rites.ts';
+import { RITE_BLOW, STOMP_RITE } from '../data/hero-rites.ts';
 import { dice } from '../fx/cards.ts';
-import { HotRock } from '../fx/hot-rock.ts';
 import { throwRock, throwSparks } from '../fx/thrown.ts';
-import { prop, unpack } from '../render/prop.ts';
 import { ease } from '../scar/gestures.ts';
-import { G } from '../sim/game-state.ts';
-import { groundY } from '../world/heights.ts';
 import { crossed, DUST, type HeroStage, type Rite, upthrust } from './hero-stage.ts';
-
-/** His shield, one metre tall, its face towards +z. */
-async function shieldPiece() {
-  if (!BUILDING_ASSETS) return prop('iron-shield', 1);
-  const { geo, mat } = await unpack(ironShieldUrl);
-  geo.computeBoundingBox();
-  const span = (geo.boundingBox as T.Box3).getSize(new T.Vector3());
-  geo.scale(1 / span.y, 1 / span.y, 1 / span.y).translate(0, 0.5, 0);
-  return { geo, mat };
-}
-
-/** The shield's own metal; its runes and rim light up in `aTint` with the heat. */
-function dress(mat: T.MeshStandardNodeMaterial, heat: T.Node<'float'>, src: T.MeshStandardMaterial): void {
-  mat.flatShading = false;
-  mat.color.copy(src.color);
-  mat.roughnessMap = src.roughnessMap;
-  mat.metalnessMap = src.metalnessMap;
-  mat.roughness = src.roughness;
-  mat.metalness = src.metalness;
-  const tint = attribute<'vec3'>('aTint', 'vec3');
-  const rim = normalView.z.abs().oneMinus().pow(2.4);
-  const runes = src.emissiveMap ? texture(src.emissiveMap).rgb.dot(vec3(0.34)) : float(0);
-  mat.emissiveNode = tint.mul(mix(rim.mul(0.55), rim.add(0.4), runes.saturate())).mul(heat);
-}
-
-export const shields = new HotRock({ max: 14, shade: 1, tinted: true, piece: await shieldPiece(), dress });
-const STEEL = [0.3, 0.62, 1.3] as const;
-const GILT = [2.1, 1.05, 0.22] as const;
 
 export function drawStomp(s: HeroStage, c: Rite): void {
   const blow = RITE_BLOW.stomp.at;
@@ -105,48 +69,4 @@ function slabs(s: HeroStage, c: Rite, a: number): void {
       );
     }
   }
-}
-
-/** One shield of the wall, `a` s after it began to fall: it drops, bites, rings and throws up dust. */
-function pavise(s: HeroStage, i: number, a: number, gone: number, x: number, z: number): void {
-  const ult = G.hero.st.unbowed > 0;
-  const { n, tall, out } = WALL_RITE[ult ? 'unbowed' : 'bulwark'];
-  if (a <= 0) return;
-  const u = between(0, WALL_RITE.fall, a);
-  const land = a - WALL_RITE.fall;
-  const turn = (i / n) * Math.PI * 2 + 0.33;
-  const px = x + Math.sin(turn) * out;
-  const pz = z + Math.cos(turn) * out;
-  const y = groundY(px, pz) - 0.12 + WALL_RITE.drop * (1 - u * u) - gone * tall * 0.9;
-  const ring = land > 0 ? Math.exp(-land * 9) : 0;
-  const shake = 0.13 * ring * Math.sin(land * 60);
-  shields.push(px, y, pz, tall, tall, tall, turn, -0.13 + shake, shake * 0.5, 0.5 + 2.6 * ring + (ult ? 0.35 : 0));
-  if (land <= 0) return;
-  for (let j = 0; j < 3; j++)
-    s.dust(px + (j - 1) * 0.5, y + 0.4 + land * 0.5, pz, 0.9 + land * 1.6, i * 3 + j, land / 0.75, DUST);
-  if (!ult) return;
-  const w = (a * 0.8 + dice(i, 61)) % 1;
-  s.spark(px, y + tall * (0.4 + w), pz, 0.09, 2.4 * (1 - w) * (1 - gone), 0.85, 5);
-}
-
-/** The wall while 盾墙 or 不屈 holds: read from the sim, so it stands exactly as long as the skill does. */
-export function drawWall(s: HeroStage, x: number, z: number): void {
-  const ult = G.hero.st.unbowed > 0;
-  const key = ult ? 'unbowed' : 'bulwark';
-  const left = G.hero.st[key];
-  const age = G.hero.stFull[key] - left;
-  shields.tint(ult ? GILT : STEEL);
-  for (let i = 0; i < WALL_RITE[key].n; i++) pavise(s, i, age - i * WALL_RITE.gap, 1 - between(0, 0.3, left), x, z);
-}
-
-/** The shields strike the ground: earth jumps, and the challenge rolls out over everyone it taunts. */
-export function drawSlam(s: HeroStage, c: Rite): void {
-  const a = c.t - RITE_BLOW[c.kind].at;
-  if (a <= 0) return;
-  const ult = c.kind === 'bastion';
-  const near = WALL_RITE[ult ? 'unbowed' : 'bulwark'].out;
-  if (crossed(c, RITE_BLOW[c.kind].at)) s.mark(0, 0, near - 0.7, near + 0.6, ult ? 0.8 : 0.25, 0);
-  throwRock(s, 0, 0, a, ult ? 30 : 16, 0.36, near * 2.2, c.seed);
-  throwSparks(s, 0, 0, a, ult ? 34 : 18, near * 2, c.seed);
-  s.dustRing(a, c.r, ult ? 30 : 20, ult ? 1.9 : 1.4, c.seed, DUST);
 }

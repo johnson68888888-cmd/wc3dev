@@ -7,7 +7,7 @@ import { UDEF } from '../data/units.ts';
 import { artOn, legendOn } from '../gear/legend.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { heroCastStart } from '../heroes/hero-view.ts';
-import { startRite } from '../heroes/rite-calls.ts';
+import { shieldClang, startRite } from '../heroes/rite-calls.ts';
 import { fxDawn, fxFlare, fxPierce } from '../heroes/skill-fx.ts';
 import { startSunDash } from '../heroes/sun-sweep.ts';
 import { msg } from '../hud/state.ts';
@@ -52,6 +52,10 @@ export const heroCast: OnEvent = (x, _y, z, lv, k) => {
       fxDawn(x, z);
     } else ironCastFx(key, hx, hz, x, z, lv, art);
   });
+};
+export const shieldHit: OnEvent = (x, _y, z) => {
+  shieldClang(x, z);
+  play(EVENT_FX.shieldHit, x, 0, z);
 };
 function impactRadius(lv: number, art: boolean): number {
   return SKILL.stomp.r[lv - 1] + (art ? FORGESHIELD.stompR : 0);

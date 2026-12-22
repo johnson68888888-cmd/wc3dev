@@ -8,6 +8,8 @@ import { hostType } from '../data/legion.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { fieldRank, guardReach, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { fieldSpeed } from '../heroes/relic-fields.ts';
+import { ringOf } from '../heroes/shield-ring.ts';
+import { shieldWallStep } from '../heroes/shield-wall.ts';
 import { hostStart, hostStep } from '../legion/combat.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
@@ -68,6 +70,7 @@ export function zUpdate(dt: number): void {
     if (type === BOSS) bossStep(i, dt);
     else activeStep(i, dt, ZT[type]);
   }
+  shieldWallStep(dt);
 }
 /** Ages corpses (corpse-pile.ts), finds every zombie's overlaps (crowd.ts), clears the ZS counts and reads this
  *  step's speed factor. */
@@ -171,23 +174,24 @@ function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): vo
 /** Chase the soldier around terrain. The siege field remains the fallback for a cut-off target. */
 function reachable(i: number, d: number, T: ZombieType, tg: Soldier): boolean {
   return (
-    d < guardReach(Z.rank[i], Z.sc[i], T.rad) && (!siegeRange(Z.rank[i]) || losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]))
+    d < guardReach(Z.rank[i], Z.sc[i], T.rad) + ringOf(tg) &&
+    (!siegeRange(Z.rank[i]) || losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]))
   );
 }
 function clearReach(i: number, tg: Soldier, range: number): boolean {
   return hypot(tg.x - Z.x[i], tg.z - Z.z[i]) <= range && losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]);
 }
-function opensAttack(i: number, tg: Soldier): boolean {
+function opensAttack(i: number, tg: Soldier, T: ZombieType): boolean {
   if (startsCast(i, tg, steer)) return true;
   const unit = hostType(Z.host[i]);
-  if (unit && clearReach(i, tg, unit.range)) {
+  if (unit && clearReach(i, tg, Math.max(unit.range, ringOf(tg) + T.rad + ZOMBIE.reachSoldier))) {
     steer.atkU = tg;
     return true;
   }
   return false;
 }
 function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolean {
-  if (opensAttack(i, tg)) return true;
+  if (opensAttack(i, tg, T)) return true;
   const next = chaseHop(cellIdx(Z.x[i], Z.z[i]), cellIdx(tg.x, tg.z));
   if (next >= 0) {
     const dx = cellX(next) - Z.x[i];

@@ -7,6 +7,7 @@ import { fatherEnraged, inHell } from '../boss/hell.ts';
 import { casualty, warded } from '../buildings/outposts.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
 import { HELL_FATHER } from '../data/father.ts';
+import { throwShare, zombieHeft } from '../data/heft.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
 import { lordOf } from '../data/lords.ts';
 import { SHOTS } from '../data/shots.ts';
@@ -98,11 +99,13 @@ function areaVisit(i: number, d2: number): void {
   shoveZombie(i, SHOVE.x, SHOVE.z, len);
 }
 
+/** Throws zombie i by (dx, dz), `len` m long; a heavy body goes less far. */
 export function shoveZombie(i: number, dx: number, dz: number, len: number): void {
+  const share = throwShare(zombieHeft(Z.type[i], Z.rank[i], Z.host[i]));
   // Walk the shove in <= KNOCK_STEP increments so a one-cell wall between start and end stops it.
-  const steps = Math.ceil(len / KNOCK_STEP);
-  const sx = dx / steps;
-  const sz = dz / steps;
+  const steps = Math.ceil((len * share) / KNOCK_STEP);
+  const sx = (dx * share) / steps;
+  const sz = (dz * share) / steps;
   let x = Z.x[i];
   let z = Z.z[i];
   for (let s = 0; s < steps; s++) {

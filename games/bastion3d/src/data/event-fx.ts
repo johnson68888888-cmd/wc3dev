@@ -179,6 +179,7 @@ export const EVENT_FX = {
     shake: 0.32,
     seenR: 10,
   },
+  shieldHit: { sound: 'hit' },
   cleaveHit: { sparks: [0.8, 8, 3], dust: [4, 1, 0.5], sound: 'slash' },
   treeFell: { dust: [5, 0.8, 0.5] },
   treeLand: { dust: [8, 1.4, 0.7], thump: 0.25, shake: 0.05, seenR: 4 },

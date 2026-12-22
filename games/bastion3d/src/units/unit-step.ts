@@ -19,11 +19,12 @@ import { setPieces } from '../gear/sets.ts';
 import { multiShot, waveStep, weaponReady, weaponWave } from '../heroes/awakening.ts';
 import { meleeHeroHit } from '../heroes/blade-skills.ts';
 import { ghoulClaw, ghoulRising } from '../heroes/ghouls.ts';
-import { heroStep } from '../heroes/hero.ts';
+import { heroStep, heroUnit } from '../heroes/hero.ts';
 import { autocastStep } from '../heroes/hero-autocast.ts';
 import { auraRate, skillStep } from '../heroes/hero-skills.ts';
 import { cleave } from '../heroes/iron-skills.ts';
 import { frostmourneProc } from '../heroes/lich-skills.ts';
+import { ringReach } from '../heroes/shield-ring.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
@@ -59,6 +60,7 @@ export function uUpdate(dt: number): void {
   }
   campHealStep(dt);
   heroStep();
+  ringReach(heroUnit());
   skillStep(dt);
   if (!inStasis(field, SOL[G.hero.slot])) autocastStep();
   waveStep();

@@ -220,6 +220,8 @@ export const E = {
   unitExit: 115,
   /** id = recycler receiving bone or portal transferring reinforcements. */
   siteFed: 116,
+  /** x, z = the zombie that beat on the iron guard's ring of shields (shield-wall.ts) */
+  shieldHit: 117,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

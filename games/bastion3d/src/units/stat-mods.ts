@@ -5,6 +5,7 @@ import { PERK_VAL } from '../data/skills.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { deathAuraRate } from '../heroes/lich-skills.ts';
+import { OVER } from '../heroes/shield-ring.ts';
 import { legionDmg, legionRate, streakMul, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { G, sight } from '../sim/game-state.ts';
 import type { Soldier } from './units.ts';
@@ -35,5 +36,6 @@ export function shotDmg(s: Soldier, raw: number): number {
 export const soldierRate = (s: Soldier): number =>
   s.def.rate * auraRate(s) * deathAuraRate(s) * runeRateMul() * techRateMul() * forgedRate(s);
 
-/** Soldier s's reach now: its own range × the sight factor (night, weather, the dark trial). */
-export const soldierRange = (s: Soldier): number => s.def.range * sight(s.f);
+/** Soldier s's reach now: its own range × the sight factor (night, weather, the dark trial), and over his
+ *  own shields for the iron guard. */
+export const soldierRange = (s: Soldier): number => s.def.range * sight(s.f) + OVER[s.def.hero ? 1 : 0];

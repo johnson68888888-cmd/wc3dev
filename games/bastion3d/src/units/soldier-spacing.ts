@@ -1,9 +1,11 @@
 // Short-range separation before applying the terrain slide.
 import { hypot } from '@wc3dev/core';
 import { MOUNTAIN_LORD } from '../data/caldera.ts';
+import { HEFTS, UNIT_HEFT, YIELD, zombieHeft } from '../data/heft.ts';
 import { isGiant } from '../data/lords.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZOMBIE, ZRANK, ZT } from '../data/zombies.ts';
+import { ringOf } from '../heroes/shield-ring.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SLIDE, slideBody } from '../world/grid.ts';
@@ -24,13 +26,13 @@ function focusedMelee(s: Soldier): boolean {
   );
 }
 
-/** Push out of overlapping living zombies (an inline loop over gathered hits: a visitor's d2 argument is boxed). */
+/** Shares the room with overlapping living zombies by weight (an inline loop over gathered hits: a visitor's d2
+ *  argument is boxed). */
 function zombiePush(s: Soldier, dt: number): void {
   const radius = isGiant(s.def.key) ? s.def.sc * 0.21 : SOLDIER.rad;
   const focus = focusedMelee(s);
-  const x = s.x;
-  const z = s.z;
-  const n = zGather(x, z, radius + MAX_RAD);
+  const own = UNIT_HEFT[s.def.key] * HEFTS;
+  const n = zGather(s.x, s.z, radius + MAX_RAD);
   const hits = zHits();
   const hd2 = zHitD2();
   for (let k = 0; k < n; k++) {
@@ -40,14 +42,21 @@ function zombiePush(s: Soldier, dt: number): void {
     const d2 = hd2[k];
     if (d2 >= rr * rr || d2 <= 1e-6) continue;
     const d = Math.sqrt(d2);
-    const press = focus && Z.id[j] !== s.order.target && !zBoss(j) && Z.rank[j] !== ZRANK.leader;
-    if (press) {
+    const share = YIELD[own + zombieHeft(Z.type[j], Z.rank[j], Z.host[j])];
+    let p = ((rr - d) / d) * share;
+    if (focus && Z.id[j] !== s.order.target && !zBoss(j) && Z.rank[j] !== ZRANK.leader) {
       makeRoom(s, j, rr - d, dt);
-      if (s.mode === ANIM.attack) continue; // a bystander must not reset every windup
+      // a bystander must not reset every windup
+      p *= s.mode === ANIM.attack ? 0 : SOLDIER.chase.focusPush;
+    } else if (share < 1) {
+      // it backs straight off, no faster than a crowd parts
+      const k = Math.min((rr - d) * (1 - share), dt * ZOMBIE.pushSpeed) / d;
+      SLIDE[2] = (Z.x[j] - s.x) * k;
+      SLIDE[3] = (Z.z[j] - s.z) * k;
+      slideZombie(j);
     }
-    const p = ((rr - d) / d) * 0.5 * (press ? SOLDIER.chase.focusPush : 1);
-    push[0] += (x - Z.x[j]) * p;
-    push[1] += (z - Z.z[j]) * p;
+    push[0] += (s.x - Z.x[j]) * p;
+    push[1] += (s.z - Z.z[j]) * p;
   }
 }
 
@@ -57,10 +66,15 @@ function makeRoom(s: Soldier, j: number, depth: number, dt: number): void {
   const nz = -Math.sin(s.yaw);
   const side = (Z.x[j] - s.x) * nx + (Z.z[j] - s.z) * nz;
   const shift = (side < 0 ? -1 : 1) * Math.min(depth, dt * ZOMBIE.pushSpeed);
-  SLIDE[0] = Z.x[j];
-  SLIDE[1] = Z.z[j];
   SLIDE[2] = nx * shift;
   SLIDE[3] = nz * shift;
+  slideZombie(j);
+}
+
+/** Moves zombie j by the way written to SLIDE; terrain stops it. */
+function slideZombie(j: number): void {
+  SLIDE[0] = Z.x[j];
+  SLIDE[1] = Z.z[j];
   SLIDE[4] = ZT[Z.type[j]].rad;
   slideBody();
   Z.x[j] = SLIDE[0];
@@ -78,10 +92,11 @@ function largestNeighbor(): number {
 }
 // push accumulator (module scratch: no allocation per soldier)
 const push = new Float64Array(2);
-/** Separation from other soldiers, zombies push soldiers a little (no walking through crowds), then move. */
+/** Separation from other soldiers, room shared with zombies by weight (no walking through crowds), then move. */
 export function pushApart(s: Soldier, dt: number): void {
   push[0] = 0;
   push[1] = 0;
+  const own = UNIT_HEFT[s.def.key] * HEFTS;
   const radius = spacingRadius(s);
   const reach = radius + largestNeighbor();
   const m = solNear(s.slot, reach);
@@ -93,11 +108,12 @@ export function pushApart(s: Soldier, dt: number): void {
     const d = Math.sqrt(dx * dx + dz * dz);
     const gap = radius + spacingRadius(o);
     if (d >= gap) continue;
-    const p = ((gap - d) / d) * 0.5;
+    const p = ((gap - d) / d) * YIELD[own + UNIT_HEFT[o.def.key]];
     push[0] += dx * p;
     push[1] += dz * p;
   }
   zombiePush(s, dt);
+  if (ringOf(s)) push[0] = push[1] = 0; // rooted behind his shields
   const pl = hypot(push[0], push[1]);
   const pm = SOLDIER.pushSpeed * dt + SOLDIER.pushMin;
   const k = pl > pm ? pm / pl : 1;

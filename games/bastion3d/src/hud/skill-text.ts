@@ -52,13 +52,14 @@ const SKILL_TIPS: Record<SkillKey, () => string> = {
   },
   bulwark: () => {
     const B = SKILL.bulwark;
-    return t`举盾 ${per(B.dur)} 秒：受到的伤害减少 ${cut(B.take)}，${B.r} 米内的僵尸转而攻击英雄（尸王不受嘲讽）。${cd(B.cd)}`;
+    return t`举盾 ${per(B.dur)} 秒：受到的伤害减少 ${cut(B.take)}，${B.r} 米内的僵尸转而攻击英雄（尸王不受嘲讽）。盾圈推开并挡住小体型僵尸，英雄不会被推动。${cd(B.cd)}`;
   },
   mend: () => t`被动：英雄 ${SKILL.mend.r} 米内已建成的建筑每秒恢复 ${per(SKILL.mend.hps)} 生命`,
   cleave: () => t`被动：英雄每次近战攻击，目标 ${SKILL.cleave.r} 米内的其他僵尸受到 ${pcts(SKILL.cleave.pct)} 的伤害`,
   unbowed: () => {
     const U = SKILL.unbowed;
-    return t`终极技能，${per(U.learnAt)} 级自动领悟 / 强化：${per(U.dur)} 秒内不受伤害，${U.r} 米内的僵尸转而攻击英雄（尸王不受嘲讽）。${cd(U.cd)}`;
+    const [at, dur, wait] = [per(U.learnAt), per(U.dur), cd(U.cd)];
+    return t`终极技能，${at} 级自动领悟 / 强化：${dur} 秒内不受伤害，${U.r} 米内的僵尸转而攻击英雄（尸王不受嘲讽）。盾圈推开并挡住小体型僵尸，英雄不会被推动。${wait}`;
   },
   windwalk: () => {
     const W = SKILL.windwalk;

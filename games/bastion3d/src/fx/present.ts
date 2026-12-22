@@ -53,7 +53,7 @@ import { clearLines, lineEnd, lineStart } from './line-impact.ts';
 import { R } from './particles.ts';
 import { BUILDING_ON, buildingHit, upgradeDust } from './present-building.ts';
 import { GEAR_ON, lootAnnounce, meltFlush, meltReset } from './present-gear.ts';
-import { heroCast, talentPick } from './present-hero.ts';
+import { heroCast, shieldHit, talentPick } from './present-hero.ts';
 import { HIT_ON } from './present-hit.ts';
 import {
   decalSize,
@@ -156,6 +156,7 @@ ON[E.gearSold] = (x, y, z, gold) => {
   msg(t`出售装备，获得 ${gold} 金`);
 };
 ON[E.heroCast] = heroCast;
+ON[E.shieldHit] = shieldHit;
 ON[E.treeFelled] = (_x, _y, _z, v, c) => treeFelled(c, v);
 ON[E.treeRegrow] = (_x, _y, _z, v, c) => treeRegrow(c, v);
 ON[E.treeIgnited] = (_x, _y, _z, _v, c) => treeIgnited(c);

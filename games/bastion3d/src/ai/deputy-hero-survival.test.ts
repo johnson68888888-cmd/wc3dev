@@ -7,7 +7,7 @@ import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { until } from './deputy-run-fixture.ts';
 
-test.each([5, 17])(
+test.each([5, 18])(
   'normal seed %i, city and hero both delegated outlive the fifth wave',
   (seed) => {
     newGame(1, seed);

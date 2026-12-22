@@ -4,6 +4,7 @@ import { FURNACE } from '../data/caldera.ts';
 import { lordOf } from '../data/lords.ts';
 import { fieldRank, guardOffset, ZOMBIE, type ZombieType, ZRANK } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
+import { shieldStruck } from '../heroes/shield-wall.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { blowOn } from '../units/combat-stats.ts';
 import type { Soldier } from '../units/units.ts';
@@ -29,6 +30,7 @@ export function zombieAttack(
     if (steer.atkU) {
       const damage = T.dmg * zPow(i);
       if (burstRank(rank)) rankBurst(i, steer.atkU, damage, T.atkType);
+      shieldStruck(steer.atkU, i);
       blowOn(steer.atkU, damage, T.atkType, Z.f[i]);
       frostArmorHit(steer.atkU, i);
     } else if (steer.atkB?.alive) {

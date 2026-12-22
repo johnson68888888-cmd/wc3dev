@@ -6,6 +6,7 @@ export interface RiteStage {
   start(kind: RiteKind, x: number, z: number, r: number, yaw: number, high: number, power: number): void;
   scorch(x: number, z: number, r: number): void;
   freeze(x: number, z: number, r: number): void;
+  clang(x: number, z: number): void;
   clear(): void;
 }
 let stage: RiteStage | undefined;
@@ -21,5 +22,7 @@ export function startRite(kind: RiteKind, x: number, z: number, r: number, yaw =
 export const scorchSpot = (x: number, z: number, r: number): void => stage?.scorch(x, z, r);
 /** The cold of the grave freezes the ground round (x, z), `r` metres wide. */
 export const freezeSpot = (x: number, z: number, r: number): void => stage?.freeze(x, z, r);
+/** A zombie at (x, z) beat on the iron guard's shields. */
+export const shieldClang = (x: number, z: number): void => stage?.clang(x, z);
 /** New game: nothing left. */
 export const heroRitesReset = (): void => stage?.clear();

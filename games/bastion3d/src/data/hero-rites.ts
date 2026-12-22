@@ -1,6 +1,8 @@
 // The rhythm and size of the heroes' great casts. Seconds count from the cast's first frame, metres from its centre;
 // the areas themselves come from data/skills.ts.
 
+import { SHIELD_RING } from './shield-ring.ts';
+
 /**
  * Second of the blow, camera shake and picture hold (s) of each cast; the pose table (HERO_VIEW.cast) releases then.
  */
@@ -38,9 +40,13 @@ export const STOMP_RITE = {
 export const PIERCE_RITE = { flight: 0.16, long: 2.6, clods: 26 } as const;
 /** 盾墙 and 不屈: shields (metres tall, metres from the hero) that fall `drop` m one after another. */
 export const WALL_RITE = {
-  bulwark: { n: 5, tall: 2.05, out: 1.9 },
-  unbowed: { n: 7, tall: 2.3, out: 2.4 },
+  bulwark: { n: 5, tall: 2.05, out: SHIELD_RING.bulwark.out },
+  unbowed: { n: 7, tall: 2.3, out: SHIELD_RING.unbowed.out },
   drop: 5,
+  /** metres the shields hang off the ground while he walks, and fly outwards in their last `burst` s */
+  lift: 0.4,
+  fling: 1.5,
+  burst: SHIELD_RING.burst,
   fall: 0.17,
   gap: 0.03,
 } as const;

@@ -1,8 +1,10 @@
 // What a field boss's skills leave on a soldier: dazed (stands still), sundered (less armour) and being thrown. Also
 // the one place health is given back, since the crowned stag's aura halves healing.
 
+import { throwShare, UNIT_HEFT } from '../data/heft.ts';
 import { isGiant } from '../data/lords.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
+import { ringOf } from '../heroes/shield-ring.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { Soldier } from './units.ts';
@@ -51,12 +53,14 @@ export function sunderSoldier(s: Soldier, by: number, seconds: number): void {
   s.sunder = seconds;
   s.sunderBy = by;
 }
-/** Throws s `length` m along the unit vector (x, z); terrain still stops it. */
+/** Throws s `length` m along the unit vector (x, z), the heavy less far; terrain still stops it, and behind his ring
+ *  of shields the iron guard does not budge. */
 export function shoveSoldier(s: Soldier, x: number, z: number, length: number): void {
-  if (steady(s)) return;
+  if (steady(s) || ringOf(s)) return;
+  const far = length * throwShare(UNIT_HEFT[s.def.key]);
   s.shove = SHOVE_TIME;
-  s.shoveX = (x * length) / SHOVE_TIME;
-  s.shoveZ = (z * length) / SHOVE_TIME;
+  s.shoveX = (x * far) / SHOVE_TIME;
+  s.shoveZ = (z * far) / SHOVE_TIME;
 }
 export const brokenArmor = (s: Soldier): number => (s.sunder > 0 ? s.sunderBy : 0);
 

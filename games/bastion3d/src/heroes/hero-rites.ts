@@ -14,7 +14,8 @@ import { HeroStage, type Rite } from './hero-stage.ts';
 import { openRites, startRite } from './rite-calls.ts';
 import { drawDash, drawGale, drawGust, drawStormEnd } from './rites-blade.ts';
 import { drawFrost, drawGrave } from './rites-frost.ts';
-import { drawSlam, drawStomp, drawWall, shields } from './rites-iron.ts';
+import { drawStomp } from './rites-iron.ts';
+import { drawSlam, drawWall, shields, strikeShield } from './rites-wall.ts';
 import { drawComet, drawDawn, drawPierce } from './rites-watcher.ts';
 
 const stage = new HeroStage();
@@ -50,6 +51,7 @@ openRites({
     watch(x, z);
     stage.field.ring(x, z, 0, r, 0, 0.9);
   },
+  clang: strikeShield,
   clear() {
     stage.live.length = 0;
     stage.field.clear();
@@ -109,7 +111,7 @@ onFxStep((dt) => {
   stage.age(dt);
   if (s) blade(dt, s.x, s.z, s.yaw);
   patches(dt);
-  if (s && wall) drawWall(stage, s.x, s.z);
+  if (s && wall) drawWall(stage, s, dt);
   for (const c of stage.live) {
     stage.stand(c.x, c.z, c.yaw);
     DRAW[c.kind](stage, c);

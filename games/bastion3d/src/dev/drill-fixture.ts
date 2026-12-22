@@ -1,4 +1,6 @@
 // What the cast pages of the lab need to know about an actor.
+import { BLD, bDestroy } from '../buildings/buildings.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { uClear } from '../units/units.ts';
 import { zClear } from '../zombies/zombies.ts';
@@ -26,4 +28,6 @@ export function emptyField(): void {
   G.runes.length = 0;
   zClear();
   uClear();
+  // a nest beside the spot stands between the actor and the camera
+  for (const b of BLD) if (b?.alive && b.f !== HUMAN && Math.hypot(b.x - SPOT.x, b.z - SPOT.z) < 18) bDestroy(b, true);
 }

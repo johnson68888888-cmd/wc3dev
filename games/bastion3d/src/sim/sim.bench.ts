@@ -177,6 +177,8 @@ test('hero brain siege stays inside the step allocation budget', () => {
     module: 'games/bastion3d/src/dev/siege-fixture.ts',
     setup: heroSiege.name,
     step: siegeStep.name,
+    // V8 still recompiles the army's hot functions around step 1500
+    warm: 2100,
   });
   console.log(`hero siege: ${a.bytes} B/step`);
   expect(a.bytes, a.top).toBeLessThan(STEP_ALLOC_BUDGET);

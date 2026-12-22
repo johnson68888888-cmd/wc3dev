@@ -12,23 +12,25 @@ import { type Drill, SPOT } from './drill-fixture.ts';
 
 const PACK = 24;
 const AHEAD = 5;
+/** The shield skills stand in the middle of the pack. */
+const AMID: Partial<Record<SkillKey, number>> = { bulwark: 1.6, unbowed: 1.6 };
 /** Rounds of the casts that take longer than the others. */
 const SECONDS: Partial<Record<SkillKey, number>> = {
   flare: 7,
-  bulwark: 5,
-  unbowed: 5,
+  bulwark: 7,
+  unbowed: 7,
   windwalk: 5,
   bladestorm: 6.5,
   raiseghoul: 5,
   frostwyrm: 7.5,
 };
 
-function pack(): void {
+function pack(ahead: number): void {
   zClear();
   for (let k = 0; k < PACK; k++) {
     const a = k * 2.4;
     const d = 1.2 + (k % 6) * 0.8;
-    zSpawn(k % 7 ? ZTYPE.walker : ZTYPE.fat, SPOT.x + AHEAD + Math.sin(a) * d, SPOT.z + Math.cos(a) * d);
+    zSpawn(k % 7 ? ZTYPE.walker : ZTYPE.fat, SPOT.x + ahead + Math.sin(a) * d, SPOT.z + Math.cos(a) * d);
   }
   zIndex();
 }
@@ -42,7 +44,7 @@ function play(key: SkillKey): void {
   s.yaw = s.pyaw = Math.PI / 2;
   s.hp = s.def.hp;
   G.loot.drops.length = 0;
-  pack();
+  pack(AMID[key] ?? AHEAD);
   // only the skill on show is ready
   for (const other of HEROES[G.hero.kind].skills) G.hero.cd[other] = other === key ? 0 : 1e6;
   G.hero.mp = s.def.mana;
