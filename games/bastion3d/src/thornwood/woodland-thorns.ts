@@ -107,21 +107,45 @@ export function creeper(
   fx.props.creeper.push(x, groundY(x, z) - s * (0.3 * (1 - u) + 0.04), z, s, s, s, yaw, 0, 0, coat(wet, dead));
 }
 
-/** The great antler pair, `size` metres high; `wide` spreads it before it locks. */
-export function antlerCrown(
+/** One pair of great antlers, `size` metres high, leaning `lean` towards `yaw`. */
+export function antlers(
   fx: WoodlandFx,
   at: T.Vector3,
   size: number,
-  wide: number,
   out: number,
   yaw: number,
+  lean: number,
   dead: number,
   wet: number,
 ): void {
-  if (dead >= 1) return;
-  const y = at.y - size * (1.05 - out + 0.1 * dead ** 3);
+  if (out <= 0.02 || dead >= 1) return;
+  const y = groundY(at.x, at.z) - size * (1.05 - out + 0.1 * dead ** 3);
   stiff(fx.props.crown);
-  fx.props.crown.push(at.x, y, at.z, wide, size, size, yaw, 0.08 + 0.1 * dead * dead, 0, coat(wet, dead));
+  fx.props.crown.push(at.x, y, at.z, size, size, size, yaw, lean + 0.1 * dead * dead, 0, coat(wet, dead));
+}
+
+/** Heavy gobs of blood thrown from `at` on arcs: `n` of them, up to `out` m/s sideways and `up` m/s high. */
+export function goreGobs(
+  fx: WoodlandFx,
+  at: T.Vector3,
+  age: number,
+  n: number,
+  out: number,
+  up: number,
+  k: number,
+): void {
+  if (age <= 0 || age > 1.6) return;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4 + dice(i, k);
+    const lift = up * (0.4 + 0.6 * dice(i, k + 1));
+    const y = at.y + 0.2 + lift * age - 8.5 * age * age;
+    if (y < at.y - 0.1) continue;
+    const far = out * (0.25 + 0.75 * dice(i, k + 2));
+    const vx = Math.cos(a) * far;
+    const vz = Math.sin(a) * far;
+    const size = 0.12 + 0.34 * dice(i, k + 3) ** 3;
+    fx.gore.gob(at.x + vx * age, y, at.z + vz * age, vx, lift - 17 * age, vz, size, 1 - age * 0.5);
+  }
 }
 
 /** A clump of two to four thorns round (x, z): `since` seconds after the warning reached it and `age` after it broke
@@ -136,6 +160,8 @@ export type Clump = {
   age: number;
   hold: number;
   tall: number;
+  /** 0..1: before they strike, how far the thorns have closed inwards into a cage; they whip outwards as they do. */
+  cage: number;
 };
 
 /** Sizes on a power law, raked towards the clump's yaw; the first thorn is a hooked arch that claws that way. Their
@@ -147,14 +173,18 @@ export function thicket(fx: WoodlandFx, m: Moment, c: Readonly<Clump>): void {
     const k = c.k * 17 + i;
     const late = 0.05 * i;
     const peek = TIP * Math.min(1, Math.max(0, c.since - late) / 0.18) * (0.75 + 0.25 * Math.sin(m.t * 38 + k));
-    const out = c.age > late ? Math.max(peek, driveUp((c.age - late) / 0.2)) : peek;
+    const stood = Math.max(peek, c.cage * (0.5 + 0.25 * dice(k, 7)));
+    const whip = driveUp((c.age - late) / 0.13);
+    const out = Math.max(stood, whip);
     const hook = i === 0;
     const size = c.tall * (hook ? 2.2 + 1.3 * dice(k, 1) : 1.5 + 2.6 * dice(k, 1) ** 2);
     const a = dice(k, 2) * 6.283;
     const r = c.spread * Math.sqrt(dice(k, 3));
     const dead = Math.max(0, c.age - c.hold - 0.4 * dice(k, 6)) / WITHER;
     const turn = c.yaw + (dice(k, 4) - 0.5) * (hook ? 1.3 : 2.4);
-    const lean = hook ? 0.1 * dice(k, 5) : 0.12 + 0.42 * dice(k, 5);
+    const open = hook ? 0.1 * dice(k, 5) : 0.12 + 0.42 * dice(k, 5);
+    const closed = open * (1 - c.cage) - 0.95 * c.cage;
+    const lean = closed + (open + 0.2 * c.cage - closed) * whip;
     const piece = hook ? 'arch' : 'spire';
     thorn(fx, piece, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, size, out, turn, lean, dead, 1.1 - c.age * 0.35);
   }

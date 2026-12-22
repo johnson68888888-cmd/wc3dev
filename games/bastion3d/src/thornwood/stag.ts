@@ -1,9 +1,9 @@
 // The crowned stag in a match: which skill he picks, what it hits and when, and his charge. A cast locks its place and
 // direction when it starts; the thorns go on by themselves once they are out of the ground.
-import { FURNACE } from '../data/caldera.ts';
 import { SPELL_ATK } from '../data/damage.ts';
 import { CROWN_STAG, LORD_RANK } from '../data/lords.ts';
-import { HORN_RUSH, STAG_AI, STAG_CAST, STAG_CASTS, THORN_TIDE } from '../data/thornwood-skills.ts';
+import { STAG_END, STAG_STRIKE } from '../data/stag-beat.ts';
+import { HORN_RUSH, inBite, STAG_AI, STAG_CAST, STAG_CASTS, THORN_TIDE } from '../data/thornwood-skills.ts';
 import { E, EV } from '../sim/events.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -19,14 +19,10 @@ import type { StagState } from './stag-state.ts';
 const REACH = THORN_TIDE.far;
 /** Half the width of the lane his body needs. */
 const SHOULDER = 1.2;
-/** Seconds he takes to toss his crown at the end of a charge. */
-export const RUSH_END = 0.5;
 
 /** Seconds from the start of cast k to its strike, and to the end of his part in it. */
-export const strikeAfter = (k: number): number =>
-  k === STAG_CAST.rush ? HORN_RUSH.warn : CROWN_STAG.rate * FURNACE.contact;
-export const castLength = (k: number): number =>
-  k === STAG_CAST.rush ? HORN_RUSH.warn + HORN_RUSH.dash + RUSH_END : CROWN_STAG.rate;
+export const strikeAfter = (k: number): number => STAG_STRIKE[k];
+export const castLength = (k: number): number => STAG_END[k];
 
 const weight = (s: Soldier): number => (s.def.hero ? STAG_AI.hero : Math.max(1, s.def.pop));
 /** Enemy population cast k would reach from (x, z) facing `yaw`. */
@@ -128,13 +124,13 @@ export function stagCast(tx: number, tz: number): boolean {
   return choose(c, tx, tz);
 }
 
-function hurt(c: StagState, k: number, s: Soldier, dx: number, dz: number, x: number): void {
+function hurt(c: StagState, k: number, s: Soldier, dx: number, dz: number, x: number, z: number): void {
   const def = STAG_CASTS[k];
   c.struck.push(s.id);
   // Like the heroes' skills: armour doesn't count, the kind of attack does.
   uDamage(s, (CROWN_STAG.dmg * def.mul) / armorCut(soldierArmor(s)), SPELL_ATK, c.f);
   if (!s.alive) return;
-  if (def.daze) dazeSoldier(s, def.daze);
+  if (def.daze) dazeSoldier(s, def.daze + (inBite(z) ? THORN_TIDE.bite.daze : 0));
   if (def.sunder) sunderSoldier(s, def.sunder, def.sunderTime);
   if (!def.knock) return;
   const d = Math.hypot(dx, dz) || 1;
@@ -158,8 +154,9 @@ function resolve(c: StagState, k: number, from: number, to: number): void {
     const dx = s.x - m.x;
     const dz = s.z - m.z;
     const x = dx * cos - dz * sin;
-    const when = reachedAt(k, x, dx * sin + dz * cos, m.run);
-    if (from < when && when <= to && !c.struck.includes(s.id)) hurt(c, k, s, dx, dz, x);
+    const z = dx * sin + dz * cos;
+    const when = reachedAt(k, x, z, m.run);
+    if (from < when && when <= to && !c.struck.includes(s.id)) hurt(c, k, s, dx, dz, x, z);
   }
 }
 

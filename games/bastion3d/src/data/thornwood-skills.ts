@@ -16,13 +16,16 @@ export const THORN_TIDE = {
   /** Thicket spots along the strip. */
   rows: 10,
   /** Ground starts to split this long before the hit. */
-  warn: 0.75,
+  warn: 1.3,
   /** The eruption runs from the near to the far end in this time. */
-  wave: 0.5,
+  wave: 0.35,
   /** Each thicket stands this long, then withers. */
   hold: 1.3,
-  /** Height of the antler pair the tide ends in. */
+  /** Height of the antlers the tide ends in. */
   crown: 5.2,
+  /** Two pairs of antlers snap shut on the last `long` metres, `snap` s after the wave gets there; whoever the tide
+   *  strikes there stays dazed `daze` s longer. */
+  bite: { long: 4, snap: 0.28, daze: 0.5 },
   /** Pause after the clip before the next cast, also the overview's rest between the stag's casts. */
   rest: 4.6,
 } as const;
@@ -36,8 +39,8 @@ export const THORN_BLOOM = {
   inner: 2.4,
   body: 1.6,
   clumps: 26,
-  warn: 0.9,
-  wave: 0.4,
+  warn: 1.45,
+  wave: 0.28,
   hold: 1.4,
   rest: 4.6,
 } as const;
@@ -51,9 +54,11 @@ export const HORN_RUSH = {
   half: 1,
   /** His chest is this far ahead of his middle. */
   chest: 2.6,
-  warn: 0.6,
+  warn: 1,
   /** The run itself. */
-  dash: 0.7,
+  dash: 0.45,
+  /** He tosses his crown at the end and stands. */
+  toss: 0.65,
   /** The turned ground lies this long, then settles. */
   hold: 1.6,
   rest: 4.6,
@@ -77,13 +82,16 @@ export const BLOOD_THIRST = {
   drift: 2.5,
 } as const;
 
+/** Whether a point `z` metres ahead of where the tide was cast lies between its closing antlers. */
+export const inBite = (z: number): boolean => z >= THORN_TIDE.far - THORN_TIDE.bite.long;
+
 /** What the stag's casts do and when he uses them, in LAB_CASTS order. `mul`: of his plain blow, armour ignored;
  *  `cooldown` from the start of a cast; `crowd`: population of enemies in the area that makes it worth casting (a hero
  *  counts as STAG_AI.hero). Soldiers are thrown `knock` m. */
 export const STAG_CASTS = [
-  { ...THORN_TIDE, mul: 1.6, cooldown: 18, crowd: 4, daze: 0.8, knock: 0, sunder: 0, sunderTime: 0 },
-  { ...THORN_BLOOM, mul: 1.3, cooldown: 14, crowd: 5, daze: 0, knock: 2.4, sunder: 0, sunderTime: 0 },
-  { ...HORN_RUSH, mul: 1.4, cooldown: 15, crowd: 3, daze: 0, knock: 2, sunder: 3, sunderTime: 6 },
+  { ...THORN_TIDE, mul: 1.6, cooldown: 18, crowd: 4, daze: 1.2, knock: 0, sunder: 0, sunderTime: 0 },
+  { ...THORN_BLOOM, mul: 1.3, cooldown: 14, crowd: 5, daze: 0, knock: 3.5, sunder: 0, sunderTime: 0 },
+  { ...HORN_RUSH, mul: 1.4, cooldown: 15, crowd: 3, daze: 0, knock: 3, sunder: 3, sunderTime: 6 },
 ] as const;
 export const STAG_CAST = { tide: 0, bloom: 1, rush: 2 } as const;
 /** How the stag picks a cast. */

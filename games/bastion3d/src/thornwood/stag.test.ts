@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { CROWN_STAG, LORD_RANK } from '../data/lords.ts';
 import type { MapSize } from '../data/map.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
+import { STAG_STRIKE } from '../data/stag-beat.ts';
 import { BLOOD_THIRST, HORN_RUSH, STAG_CAST, STAG_CASTS, THORN_BLOOM, THORN_TIDE } from '../data/thornwood-skills.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -120,6 +121,8 @@ test('the tide runs out from him, dazes whom it reaches and keeps its lane after
   expect(men[3].daze).toBeGreaterThan(0);
   expect(men[3].hp).toBeLessThan(5000);
   expect(beside.hp).toBe(5000);
+  // the closing antlers at the far end hold longer
+  expect(men[3].daze - men[1].daze).toBeGreaterThanOrEqual(THORN_TIDE.bite.daze);
   expect(c.wait[STAG_CAST.tide]).toBeGreaterThan(STAG_CASTS[STAG_CAST.tide].cooldown - 4);
 });
 
@@ -204,7 +207,7 @@ test('a match saved in the middle of a skill goes on the same after loading', ()
   ]);
   for (let k = 0; k < 200 && c.cast < 0; k++) simStep(dt);
   expect(c.cast).toBeGreaterThanOrEqual(0);
-  for (let k = 0; k < 28; k++) simStep(dt);
+  for (let k = 0; k < (STAG_STRIKE[c.cast] + 0.25) * SIM_HZ; k++) simStep(dt);
   expect(men.some((s) => s.hp < 5000)).toBe(true);
   const text = saveGame();
   const hash = stateHash();

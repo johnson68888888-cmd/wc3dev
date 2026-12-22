@@ -1,6 +1,7 @@
 // The Thornwood's effects in the shared lab: one WoodlandFx for every forest stand, filled once a frame from each
 // actor's attack phase, its skill cast and the camera distance. The stand meshes and clips stay as delivered.
 import * as T from 'three/webgpu';
+import { STAG_END } from '../data/stag-beat.ts';
 import { labCast } from '../data/thornwood-skills.ts';
 import { camera } from '../render/render.ts';
 import { type Moment, WoodlandFx } from '../thornwood/woodland-fx.ts';
@@ -94,6 +95,14 @@ export class WoodlandStage {
 
 /** Seconds from one skill cast of `model` to the next: the Attack clip once, then a rest. */
 export const castLap = (model: string | undefined, duration: number): number => duration + (labCast(model)?.rest ?? 0);
+
+/** The overview's stag takes his plain blow and his two thorn skills in turn, each on a lap of its own. */
+const TURNS = ['Attack', 'Cast', 'Cast2'] as const;
+export function stagTurn(t: number): { motion: (typeof TURNS)[number]; turn: number; cast: number } {
+  const lap = castLap('crown-stag', STAG_END[1]);
+  const turn = Math.floor(t / lap) % TURNS.length;
+  return { motion: TURNS[turn], turn, cast: t % lap };
+}
 
 /** A skill cast on its own clock. Sets the pose, returns the cast's age. */
 export function castClock(mixer: T.AnimationMixer, model: string | undefined, duration: number, t: number): number {

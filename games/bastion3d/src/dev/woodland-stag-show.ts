@@ -1,8 +1,9 @@
 // The crowned stag in the lab: no match keeps his casts here, so they are noted from the lab's clock, and he runs his
 // charge down the clearing.
 import type * as T from 'three/webgpu';
-import { STRIKE_PHASE } from '../data/canyon-lab.ts';
+import { castPhase } from '../data/stag-beat.ts';
 import { HORN_RUSH, STAG_CAST, STAG_CASTS } from '../data/thornwood-skills.ts';
+import { castLength, strikeAfter } from '../thornwood/stag.ts';
 import type { Moment } from '../thornwood/woodland-fx.ts';
 import { StagWork } from '../thornwood/woodland-stag.ts';
 import { groundY } from '../world/heights.ts';
@@ -23,13 +24,14 @@ export class StagShow implements Work {
   draw(fx: LabFx, m: Moment): void {
     if (m.jump) for (const mark of this.marks) mark.at = -100;
     if (m.cast >= 0) this.cast(m);
-    this.work.draw(fx, m);
+    const live = m.cast >= 0 && m.cast < castLength(m.skill);
+    this.work.draw(fx, live ? { ...m, phase: castPhase(m.skill, m.cast) } : m);
   }
 
   private cast(m: Moment) {
     const rush = m.skill === STAG_CAST.rush;
     const mark = this.marks[m.skill];
-    const strike = rush ? HORN_RUSH.warn : STRIKE_PHASE * m.duration;
+    const strike = strikeAfter(m.skill);
     const at = m.t - m.cast + strike;
     // the same cast gives the same time but for rounding
     if (Math.abs(at - mark.at) > 0.02)

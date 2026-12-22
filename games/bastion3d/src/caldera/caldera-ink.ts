@@ -4,6 +4,7 @@ import { fbm, snoise, spellFamily, sstep } from '@wc3dev/render';
 import { attribute, float, mix, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type * as T from 'three/webgpu';
 import { CardPool } from '../fx/cards.ts';
+import { liquidFacing } from '../fx/melt.ts';
 import { GU } from '../render/uniforms.ts';
 
 type F = T.Node<'float'>;
@@ -13,6 +14,21 @@ export function blaze(k: F): T.Node<'vec3'> {
   return mix(vec3(0.16, 0.008, 0.001), vec3(1.15, 0.13, 0.008), smoothstep(0.05, 0.46, k))
     .add(vec3(1.3, 0.5, 0.045).mul(smoothstep(0.42, 0.82, k)))
     .add(vec3(0.9, 1.05, 0.46).mul(smoothstep(0.8, 1.12, k)));
+}
+
+/** Dark crust over a glowing body, lit by the sun a little and by its own heat a lot. */
+export function lava(heat: F, flow: F, fine: F): T.Node<'vec3'> {
+  const { up, edge } = liquidFacing();
+  // cooling skin in long strings: black over most of a cool sheet, torn to the glow where it is hot or folded
+  const skin = flow.add(fine.mul(0.42)).sub(heat.mul(0.95)).add(0.5);
+  const crust = smoothstep(-0.12, 0.2, skin);
+  const k = heat.mul(0.5).add(flow.mul(0.42)).add(fine.mul(0.16)).add(0.08).sub(edge.mul(0.24)).sub(crust.mul(0.5));
+  const light = up
+    .mul(0.5)
+    .add(0.5)
+    .mul(mix(float(1), float(0.35), GU.uNight));
+  const glow = blaze(k.clamp(0, 0.95)).mul(crust.mul(0.86).oneMinus());
+  return glow.add(vec3(0.085, 0.062, 0.052).mul(crust).mul(light).mul(fine.mul(0.5).add(1)));
 }
 
 // A tongue leans and tears along its length. Two noise scales climb at different speeds so no outline repeats.

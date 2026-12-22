@@ -2,6 +2,7 @@
 // his chest, the antlers drip, dark fog rolls off his back, and black thorns answer every blow of his crown.
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
+import { bloodThrob, STAG_STRIKE } from '../data/stag-beat.ts';
 import { STAG_CAST, WITHER } from '../data/thornwood-skills.ts';
 import { dice } from '../fx/cards.ts';
 import { groundY } from '../world/heights.ts';
@@ -58,7 +59,7 @@ export class StagWork {
       anchor(root, 'tripoHead_2'),
       anchor(root, 'bone_10'),
     ];
-    this.spells = new StagSpells(this.tips);
+    this.spells = new StagSpells(this.tips, this.heart);
     this.back = [anchor(root, 'tripoSpine_1', [0, 0.6, -0.12]), anchor(root, 'tripoSpine_3', [0, 0.62, 0.16])];
     this.feet = new Feet(root, ['ForeL_Hoof', 'ForeR_Hoof', 'HindL_Hoof', 'HindR_Hoof']);
   }
@@ -67,7 +68,8 @@ export class StagWork {
   draw(fx: WoodlandFx, m: Moment, dead = -1): void {
     if (m.jump) for (const h of [this.breath, this.fog, this.steps, this.drips, this.blows]) h.clear();
     const life = dead < 0 ? 1 : Math.max(0, 1 - dead / STILL);
-    const beat = heartbeat(m.t, Math.max(0, m.phase)) * life;
+    const full = m.cast < 0 ? 0 : bloodThrob(m.skill, m.cast - STAG_STRIKE[m.skill]);
+    const beat = Math.max(heartbeat(m.t, Math.max(0, m.phase)), 1.6 * full) * life;
     if (life > 0) this.pulse(fx, m, beat);
     if (dead < 0) this.act(fx, m, beat);
     else this.collapse(fx, m, dead);

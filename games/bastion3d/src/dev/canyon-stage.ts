@@ -15,7 +15,7 @@ import { CalderaGuests } from './caldera-guests.ts';
 import { Practice } from './canyon-hit.ts';
 import { type Motion, skillOf } from './lab-motions.ts';
 import { castPose, mount, pose, type Stand, swapStand, walk } from './lab-stands.ts';
-import { castClock, castLap, WoodlandStage } from './woodland-stage.ts';
+import { castClock, castLap, stagTurn, WoodlandStage } from './woodland-stage.ts';
 
 const routine = ['Fissure', 'Barrage', 'Eruption', 'Idle', 'Attack'] as const;
 export class CanyonStage {
@@ -189,9 +189,9 @@ export class CanyonStage {
     if (!s || !('actor' in s.item)) return;
     if (this.motion === 'Aura') return s.root.localToWorld(look.set(0, 0, 0.115));
     if (isSpell(this.motion)) return s.root.localToWorld(look.set(0, 0, 0.52));
-    if (this.motion === 'Cast3') return s.root.localToWorld(look.set(0, 0, 0.6));
+    if (this.motion === 'Cast3') return s.root.localToWorld(look.set(0, 0, 0.9));
     if (this.motion === 'Cast2') return s.root.localToWorld(look.set(0, 0, 0.08));
-    if (this.motion === 'Cast') return s.root.localToWorld(look.set(0, 0, s.item.actor.contact[2] * 0.63));
+    if (this.motion === 'Cast') return s.root.localToWorld(look.set(0, 0, 1.25));
     const offset = this.motion === 'Spar' ? s.item.actor.contact[2] * 0.52 : 0.13;
     return s.root.localToWorld(look.set(0, 0, offset));
   }
@@ -209,9 +209,10 @@ export class CanyonStage {
     if (!s.action || !('actor' in s.item)) return;
     let duration = s.action.getClip().duration;
     if (s.item.model === 'crown-stag') {
-      // the overview takes his plain blow and his two thorn skills in turn
-      const turn = Math.floor(this.time / castLap(s.item.model, duration)) % 3;
-      const cast = castClock(s.mixer, s.item.model, duration, this.time);
+      const { motion, turn, cast } = stagTurn(this.time);
+      if (s.action.getClip().name !== motion) pose(s, motion);
+      ({ duration } = s.action.getClip());
+      s.mixer.setTime(cast < duration ? cast : 0);
       const phase = cast < duration ? cast / duration : -1;
       s.effects?.update(this.time, Math.max(0, phase));
       this.practice.update(Math.max(0, phase), duration);

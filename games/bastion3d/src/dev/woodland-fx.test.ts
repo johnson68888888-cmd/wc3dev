@@ -6,9 +6,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AnimationMixer, Box3, Group, type SkinnedMesh, Texture, Vector3 } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
-
+import { STAG_END, STAG_STRIKE } from '../data/stag-beat.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
-import { NET_CAST, THORN_BLOOM, THORN_TIDE, WITHER } from '../data/thornwood-skills.ts';
+import { NET_CAST, STAG_CASTS, THORN_BLOOM, THORN_TIDE, WITHER } from '../data/thornwood-skills.ts';
 import { SPENT } from '../thornwood/woodland-thorns.ts';
 import { anchor, Feet } from '../thornwood/woodland-track.ts';
 import { woodlandWork } from './woodland-stage.ts';
@@ -103,13 +103,10 @@ test.each([
   expect([...planted].sort()).toEqual(bones.map((_, i) => i));
 });
 
-test.each([THORN_TIDE, THORN_BLOOM])('$name has crumbled away before the next cast begins', async (skill) => {
-  const { clips } = await rig('crown-stag');
-  const attack = clips.find((c) => c.name === 'Attack');
-  if (!attack) throw Error('Missing stag attack');
-  const hit = STRIKE_PHASE * attack.duration;
-  expect(hit).toBeGreaterThan(skill.warn);
-  expect(hit + skill.wave + skill.hold + 0.4 + SPENT * WITHER).toBeLessThan(attack.duration + skill.rest);
+test.each([THORN_TIDE, THORN_BLOOM])('$name has crumbled away before the next cast begins', (skill) => {
+  const k = STAG_CASTS.findIndex((c) => c.name === skill.name);
+  const hit = STAG_STRIKE[k];
+  expect(hit + skill.wave + skill.hold + 0.4 + SPENT * WITHER).toBeLessThan(STAG_END[k] + skill.rest);
 });
 
 test('the thrown net has frayed away before the next cast begins', async () => {

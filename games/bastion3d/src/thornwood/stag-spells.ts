@@ -10,11 +10,12 @@ import { ThornTide } from './woodland-tide.ts';
 
 export class StagSpells {
   private readonly tide = new ThornTide();
-  private readonly bloom = new ThornBloom();
+  private readonly bloom: ThornBloom;
   private readonly rush: HornRush;
 
-  /** `tips` are the points of his antlers. */
-  constructor(tips: readonly T.Object3D[]) {
+  /** `tips` are the points of his antlers, the two outer ones first. */
+  constructor(tips: readonly T.Object3D[], heart: T.Object3D) {
+    this.bloom = new ThornBloom(heart);
     this.rush = new HornRush(tips);
   }
 

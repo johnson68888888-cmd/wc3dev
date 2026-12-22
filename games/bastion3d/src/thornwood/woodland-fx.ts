@@ -5,10 +5,12 @@ import { uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { type CardPool, dice, faceCamera } from '../fx/cards.ts';
 import { HotRock } from '../fx/hot-rock.ts';
+import { Melt } from '../fx/melt.ts';
 import { camera } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
+import { BloodBlades } from './woodland-blade.ts';
 import { WoodlandGround } from './woodland-ground.ts';
-import { type WoodLayer, WoodlandInk } from './woodland-ink.ts';
+import { bloodSkin, type WoodLayer, WoodlandInk } from './woodland-ink.ts';
 import { bloodied, type ThornPiece } from './woodland-props.ts';
 
 export type Rgb = readonly [number, number, number];
@@ -68,6 +70,9 @@ export class WoodlandFx<P extends string = ThornPiece> {
     piece: 'scree',
     dress: (mat, wet) => bloodied(mat, wet, vec3(1.15, 0.8, 0.52)),
   });
+  /** Blood with a body: waves, domes and heavy gobs; and the blades it hardens into. */
+  readonly gore = new Melt(this.time, 14, 280, bloodSkin);
+  readonly blades = new BloodBlades(this.time);
   /** The Tripo pieces, one instanced draw each. */
   readonly props: Readonly<Record<P, HotRock>>;
   private readonly pools: Record<WoodLayer, CardPool>;
@@ -85,7 +90,7 @@ export class WoodlandFx<P extends string = ThornPiece> {
     this.pools = Object.fromEntries(
       (Object.keys(CAPS) as WoodLayer[]).map((k) => [k, ink.pool(k, CAPS[k][0], CAPS[k][1])]),
     ) as Record<WoodLayer, CardPool>;
-    this.group.add(this.ground.mesh, this.clods.mesh);
+    this.group.add(this.ground.mesh, this.clods.mesh, this.gore.group, this.blades.mesh);
     for (const p of Object.values<HotRock>(this.props)) this.group.add(p.mesh);
     for (const p of Object.values(this.pools)) this.group.add(p.mesh);
   }
@@ -108,6 +113,8 @@ export class WoodlandFx<P extends string = ThornPiece> {
   end(): void {
     for (const p of Object.values(this.pools)) p.end();
     this.clods.end();
+    this.gore.end();
+    this.blades.end();
     for (const p of Object.values<HotRock>(this.props)) p.end();
   }
 
