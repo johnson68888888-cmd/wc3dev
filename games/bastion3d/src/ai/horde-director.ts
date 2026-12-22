@@ -14,7 +14,7 @@ import type { Product } from './horde-industry-state.ts';
 import { constructColony } from './horde-layout.ts';
 import { missionOrders } from './horde-missions.ts';
 import { worksAt } from './horde-orders.ts';
-import { fortifyNest } from './horde-rampart.ts';
+import { fortifyNest, reserveCourt } from './horde-rampart.ts';
 import { hordeSees } from './horde-sense.ts';
 import { HORDE_F as H, hordeTier } from './horde-state.ts';
 import { issue } from './issue.ts';
@@ -95,6 +95,7 @@ function build(h: Horde, k: BuildingKey) {
 function develop(h: Horde, route: (typeof BRANCHES)[number]) {
   const r = h.industry;
   for (const key of ['R01', 'R02', route.opening, 'R03'] as const) if (!site(key)) return build(h, key);
+  if (G.rules.endless && G.wave >= G.rules.waves && !site('T03')) return build(h, 'T03');
   if (r.live.some(Boolean) && !site('R04')) return build(h, 'R04');
   if (!r.tech.includes(route.base)) return study(h, route.base);
   if (!site(route.support)) return build(h, route.support);
@@ -202,6 +203,7 @@ function diversify(h: Horde, route: (typeof BRANCHES)[number]) {
 }
 export function directIndustry(h: Horde): void {
   if (!G.founded || G.finalSpawned || !h.full || (!site('hive') && !site('nest'))) return;
+  reserveCourt(h);
   missionOrders(h);
   const route = choose(h);
   const r = h.industry;

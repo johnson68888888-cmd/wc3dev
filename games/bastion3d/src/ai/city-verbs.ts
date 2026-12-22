@@ -16,7 +16,7 @@ import { G, wallet } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { playerDeputy } from './control-state.ts';
 import { available } from './deputy-recruit.ts';
-import { bestSite } from './deputy-sites.ts';
+import { bestSite, defendedGate } from './deputy-sites.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords } from './own-view.ts';
 
@@ -98,13 +98,20 @@ function skip(key: BuildingKey, reason: typeof deferred.reason, priority: boolea
   }
   return false;
 }
+function closeGate(): boolean {
+  if (!counts.barracks || !ownAffords(BDEF.gate.gold, BDEF.gate.wood)) return false;
+  const gate = defendedGate();
+  return !!gate && !issue({ t: 'build', key: 'gate', ...gate, f: HUMAN });
+}
 export function build(key: BuildingKey, n: number = CITY.sector, priority = false, minTrees = 0): boolean {
+  if (key === 'gate') return closeGate();
   const def = BDEF[key];
   if (deferred.key === key || (key === 'saw' && city.buildingMill)) return false;
   if (reqMissing(HUMAN, def)) return skip(key, 'tech', priority);
   if (!ownAffords(def.gold, def.wood)) return skip(key, 'money', priority);
   const d = playerDeputy();
-  let fp = bestSite(key, n, d.cursor, false, minTrees);
+
+  let fp = bestSite(key, key === 'wall' ? CITY.slice : n, d.cursor, false, minTrees);
   // Rotate the secondary sweep. Leave at least one sector for later steps after a priority miss.
   const sweep = G.map.relief === 'flat' ? CITY.sector * 2 : CITY.slice - n - CITY.sector;
   if (!fp && d.army && (priority || (key === 'ballista' && surplus() && G.wave > 0)))

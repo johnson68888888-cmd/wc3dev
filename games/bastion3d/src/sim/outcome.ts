@@ -35,6 +35,10 @@ const razeBlocked = (): boolean => G.siege.ruin !== undefined || ((G.bossId >= 0
 /** Building b fell (bDestroy, not a quiet removal): its faction is out if b was the last of a 'fallen' rule's keys
  *  (with `boss`, once the boss is also down). */
 export function buildingLost(b: Building): void {
+  if (G.rules.endless && b.def.lair) {
+    knockOut(b.f);
+    return;
+  }
   for (const r of FACTIONS[b.f].lose) {
     if (r.kind !== 'fallen' || !r.keys.includes(b.def.key)) continue;
     if (BLD.some((o) => o.alive && o.f === b.f && r.keys.includes(o.def.key))) continue;
@@ -52,6 +56,7 @@ function cutOff(i: number): boolean {
 /** The waves are spent: the final wave is out, the boss is dead and no wave zombie that can reach the city is left
  *  (G.waveLeft counts them once the rest holds). */
 function wavesSpent(): boolean {
+  if (G.rules.endless) return false;
   if (!G.finalSpawned || G.spawnQ.length || !finalBossDown()) return false;
   // Finished products may still be queued at their doors while the crowd is full.
   let left = horde()?.industry.jobs.length ?? 0;

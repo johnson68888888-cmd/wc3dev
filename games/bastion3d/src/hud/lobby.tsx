@@ -87,7 +87,11 @@ export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Elem
         <header class="lcard-head">
           <h3>{t`战役难度`}</h3>
           <small class="lcard-sub">
-            {difficulty.value === HELL.v ? t`第 9 波尸王 · 第 12 波哀恸天父` : t`共 ${rulesChoice.value.waves} 波`}
+            {rulesChoice.value.endless
+              ? t`无尽试炼 · 摧毁主巢获胜`
+              : difficulty.value === HELL.v
+                ? t`第 9 波尸王 · 第 12 波哀恸天父`
+                : t`共 ${rulesChoice.value.waves} 波`}
           </small>
         </header>
         <Difficulty />

@@ -68,8 +68,7 @@ export function fatherGate(side: number): number {
   return -1;
 }
 
-export function arriveFather(side: number): boolean {
-  const c = fatherGate(side);
+export function arriveFather(side: number, c = fatherGate(side)): boolean {
   if (c < 0) return false;
   const j = spawnFather(cellX(c), cellZ(c), true);
   if (j < 0) return false;

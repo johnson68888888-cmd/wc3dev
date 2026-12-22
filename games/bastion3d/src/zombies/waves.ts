@@ -8,7 +8,7 @@ import { arriveFather, releaseRuinBosses, scheduleBoss, spawnBoss } from '../bos
 import { inHell } from '../boss/hell.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { BLOAT } from '../data/bloat.ts';
-import { HELL, WAVE_DEF as W } from '../data/game.ts';
+import { ENDLESS, HELL, WAVE_DEF as W } from '../data/game.ts';
 import { RAM } from '../data/ram.ts';
 import { cycleSeconds } from '../data/rules.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
@@ -24,6 +24,7 @@ import { cellX, cellZ } from '../world/grid.ts';
 import { tryBreaker } from './breaker.ts';
 import { trySpitter } from './spitter.ts';
 import { WAVE_HOOK } from './squads.ts';
+import { endlessTier } from './wave-growth.ts';
 import { computeSideCells, spawnable } from './wave-sides.ts';
 import { hardEscort, makeWitch } from './witch.ts';
 import { makeElite } from './zombie-power.ts';
@@ -38,7 +39,8 @@ export { dormantGroups, freeCellsInRing, spawnDormant } from './dormant.ts';
 
 /** Warns before the next wave and starts it on time. */
 export function waveClock(): void {
-  if (G.wave >= G.rules.waves) return;
+  if (!G.rules.endless && G.wave >= G.rules.waves) return;
+  if (G.rules.endless && G.spawnQ.length > ENDLESS.backlog * waveSize(HELL.waves)) return;
   const left = G.nextWave - G.time;
   if (left <= W.warnBefore && !G.warned && (!G.rules.dayCycle || !G.night || left <= 0)) {
     G.warned = true;
@@ -59,29 +61,35 @@ export function runnerShare(k: number): number {
   const early = ruleOn('runners');
   if (k < W.runners.from && !early) return 0;
   return (
-    W.runners.base + W.runners.perWave * k + waveTheme(k, inHell()).runnerAdd + (early ? TRIAL_RULES.runners.add : 0)
+    W.runners.base +
+    W.runners.perWave * Math.min(k, G.rules.waves) +
+    waveTheme(k, inHell()).runnerAdd +
+    (early ? TRIAL_RULES.runners.add : 0)
   );
 }
 
 /** Fat zombies' share of wave k (with themed wave accent). */
 export function fatShare(k: number): number {
-  return k >= W.fats.from ? W.fats.base + W.fats.perWave * k + waveTheme(k, inHell()).fatAdd : 0;
+  return k >= W.fats.from
+    ? W.fats.base + W.fats.perWave * Math.min(k, G.rules.waves) + waveTheme(k, inHell()).fatAdd
+    : 0;
 }
 
 function startWave(k: number): void {
   computeSideCells();
-  const final = k >= G.rules.waves;
+  const final = k === G.rules.waves;
   const total = waveSize(k);
   const plan = WAVE_HOOK.plan(k, final);
   const sides = plan ?? fixedSides(k, final);
-  const spread = final ? W.spread.final : W.spread.base + k * W.spread.perWave;
+  const spread =
+    k >= G.rules.waves ? W.spread.final + endlessTier(k) * ENDLESS.extraSpread : W.spread.base + k * W.spread.perWave;
   const begin = G.spawnQ.length;
   queueWave(k, total, plan ? null : sides, spread);
   hardEscort(k, begin);
   const from = G.spawnQ.length;
   queueElites(k, plan ? WAVE_HOOK.mains() : sides, spread);
   if (plan) WAVE_HOOK.seal(from);
-  if (final) {
+  if (final && !G.rules.endless) {
     finalAssault(k);
     G.finalSpawned = true;
   }

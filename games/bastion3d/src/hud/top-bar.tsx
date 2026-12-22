@@ -1,4 +1,5 @@
 // Top bar: resource strip (gold, wood, population, zombies, kills), hanging wave plaque, speed and sound.
+
 import type { JSX } from 'preact';
 import { playerDeputy } from '../ai/control-state.ts';
 import { speedFlash } from '../app/speed.ts';
@@ -6,6 +7,7 @@ import { Snd } from '../audio/sound.ts';
 import { finalBossDown, inHell } from '../boss/hell.ts';
 import { WAVE_DEF } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
+import { waveLimit } from '../data/rules.ts';
 import { FULL_SPEEDS, GAME_SPEEDS, WATCH } from '../data/settings.ts';
 import { t } from '../i18n/t.ts';
 import { spectating, watchToggle } from '../render/spectator.ts';
@@ -24,13 +26,16 @@ import { tipHandlers, tipOf } from './tooltip.tsx';
 import { waveTipLines } from './wave-tip.ts';
 
 /** Label, value and alarm state of the wave plaque. */
+function waveLabel(waves: number) {
+  return G.rules.endless ? t`无尽 ${G.wave + 1} 波` : G.wave + 1 >= waves ? t`最终波` : t`第 ${G.wave + 1} 波`;
+}
 function waveChip(): { label: string; value: string; alarm: boolean } {
   if (!G.founded) return { label: t`自由选址`, value: t`建基地`, alarm: false };
-  const waves = G.rules.waves;
+  const waves = waveLimit(G.rules);
   if (G.wave < waves) {
     const left = G.nextWave - G.time;
     return {
-      label: G.wave + 1 >= waves ? t`最终波` : t`第 ${G.wave + 1} 波`,
+      label: waveLabel(waves),
       value: mmss(Math.ceil(left)),
       alarm: left <= WAVE_DEF.warnBefore,
     };
@@ -78,7 +83,7 @@ function WavePlaque(): JSX.Element {
 
 /** Always-available early-wave trigger hanging cleanly below the central wave plaque. */
 function CallWaveTab(): JSX.Element | null {
-  if (!G.founded || G.over || SESSION.replay || G.wave >= G.rules.waves) return null;
+  if (!G.founded || G.over || SESSION.replay || G.wave >= waveLimit(G.rules)) return null;
   const left = Math.max(0, G.nextWave - G.time);
   return (
     <button

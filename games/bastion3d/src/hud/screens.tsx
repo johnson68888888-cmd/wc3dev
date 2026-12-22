@@ -102,7 +102,7 @@ function saveTipLines(meta: SaveMeta): string[] {
 function Summary(): JSX.Element {
   const m = mapChoice.value;
   const r = rulesChoice.value;
-  const best = !r.dayCycle && bestRev.value >= 0 ? bestLabel(m, difficulty.value) : null;
+  const best = !r.endless && !r.dayCycle && bestRev.value >= 0 ? bestLabel(m, difficulty.value) : null;
   const map = t`${MAP_CHOICES.size.options[m.size]}图·${MAP_CHOICES.relief.options[m.relief]}`;
   const setup = `${map} · ${difficultyName(difficulty.value)}`;
   return (
@@ -114,11 +114,11 @@ function Summary(): JSX.Element {
       </div>
       <div class="lsum-row">
         <span>{t`尸潮`}</span>
-        <b>{t`${r.waves} 波`}</b>
+        <b>{r.endless ? t`无尽试炼` : t`${r.waves} 波`}</b>
       </div>
       <div class="lsum-row">
         <span>{t`预计时长`}</span>
-        <b>{t`约 ${estMatchMinutes(r)} 分钟`}</b>
+        <b>{r.endless ? t`不限时` : t`约 ${estMatchMinutes(r)} 分钟`}</b>
       </div>
       {best && (
         <div class="lsum-row" id="map-best">

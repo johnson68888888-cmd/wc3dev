@@ -210,6 +210,8 @@ function waveHash(h: Hasher): void {
   h.num(G.warned ? 1 : 0).num(G.bossDead ? 1 : 0);
   h.num(G.finalSpawned ? 1 : 0).num(G.spawnQ.length);
   if (G.siege.ruin !== undefined) h.str('hellRuin').num(G.siege.ruin);
+  if (G.rules.endless) h.str('endless').str(JSON.stringify(G.siege.trial ?? null));
+  if (G.siege.intel) h.str(JSON.stringify(G.siege.intel));
   const brood = G.siege.brood;
   if (brood) for (const id in brood) h.num(Number(id)).num(brood[id]);
   for (const q of G.spawnQ) {

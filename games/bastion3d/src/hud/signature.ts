@@ -10,9 +10,10 @@ import { BOSS } from '../boss/boss-state.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { place } from '../buildings/place.ts';
 import { repairSlowed } from '../buildings/repair.ts';
+import { inspectable } from '../buildings/scout.ts';
 import { RETURN_TIMES } from '../data/ai.ts';
 import { MAT_KEYS } from '../data/forge.ts';
-import { waveIntervalSeconds } from '../data/rules.ts';
+import { waveIntervalSeconds, waveLimit } from '../data/rules.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { heroUnit } from '../heroes/hero.ts';
@@ -70,7 +71,7 @@ function mixBuilding(b: Building): void {
     mix(work.serial);
     mix(tenths(work.end - G.time));
   }
-  if (b.def.key === 'pool' && b.seen) {
+  if (b.def.key === 'pool' && inspectable(b)) {
     const job = poolJob(b.id);
     if (job) {
       mixText(job.key);
@@ -204,7 +205,7 @@ export function hudSignature(): number {
   mix(G.loot.drops.length);
   const left = G.nextWave - G.time;
   mix(Math.ceil(left));
-  if (G.wave < G.rules.waves) mix(Math.floor((left / waveIntervalSeconds(G.rules, G.wave)) * 100));
+  if (G.wave < waveLimit(G.rules)) mix(Math.floor((left / waveIntervalSeconds(G.rules, G.wave)) * 100));
   mix(G.waveLeft || 0);
   mix((G.bossDead ? 1 : 0) | (G.night ? 2 : 0) | (G.over ? 4 : 0) | (Snd.on ? 8 : 0) | (G.founded ? 16 : 0));
   mix(SESSION.speed);

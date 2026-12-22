@@ -1,11 +1,14 @@
 // Presentation of a hand-made map's events (scenario/): landmarks taken and lost, tower bolts, rockfalls, caches,
 // map messages, zones and the sky; the horde commander's charges and its rot spreading toward a new nest.
+import { BLD } from '../buildings/buildings.ts';
+import { inspectable } from '../buildings/scout.ts';
 import { CAMPS, campTitle } from '../data/camps.ts';
 import { EVENT_FX, type FxRecipe, STAG_FX } from '../data/event-fx.ts';
 import { type FrontierSite, frontierSite } from '../data/frontier.ts';
 import { LORD_RANK, lordOf } from '../data/lords.ts';
 import { MAP_FX, ZONE_SAY } from '../data/map-layer.ts';
 import { MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
+import { industryProgress } from '../hud/horde-progress.ts';
 import { msg } from '../hud/state.ts';
 import { t } from '../i18n/t.ts';
 import { alertHit } from '../minimap/alerts.ts';
@@ -50,6 +53,21 @@ function stagFx(r: FxRecipe, x: number, z: number): void {
 /** Merged into present.ts's table. */
 export const MAP_ON: readonly [number, OnEvent][] = [
   [
+    E.sighting,
+    (x, pct, z, stage, id) => {
+      const b = BLD[id];
+      if (!b?.alive || !inspectable(b)) return;
+      const task = industryProgress(b);
+      const name = b.def.name;
+      if (stage >= 2 && task) {
+        msg(t`侦察预警 · ${name}正在${task.title} ${pct}% · 摧毁可中断`, 'warn', { x, z });
+        alertHit(x, z, G.time);
+      } else if (b.def.key === 'T03') msg(t`发现禁忌祭坛 · 摧毁可阻断仪式`, 'warn', { x, z });
+      else if (b.def.key === 'R03') msg(t`发现灵魂收割塔 · 摧毁可削减灵魂收入`, 'warn', { x, z });
+      else msg(t`侦察发现 · ${name}`, 'warn', { x, z });
+    },
+  ],
+  [
     E.hordeCharge,
     (x, _y, z, side, n) => {
       msg(hordeChargeMsg(side, n), 'warn', { x, z });
@@ -61,7 +79,8 @@ export const MAP_ON: readonly [number, OnEvent][] = [
   [E.mutationStart, (_x, _y, _z, _v, id) => msg(t`尸潮开始研究${MUTATIONS[MUTATION_KEYS[id]].name}`, 'warn')],
   [
     E.mutated,
-    (_x, _y, _z, _v, id) => {
+    (x, _y, z, _v, id) => {
+      if (!inSight(x, z)) return;
       const d = MUTATIONS[MUTATION_KEYS[id]];
       msg(t`尸潮变异：${d.name}，${d.tip}`, 'warn');
     },

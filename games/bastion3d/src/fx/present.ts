@@ -1,4 +1,5 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages.
+
 import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
 import { hordeCallAt, hordeVoiceReset } from '../audio/horde-voice.ts';
@@ -16,6 +17,7 @@ import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { ELITE } from '../data/night.ts';
 import { Q } from '../data/quality.ts';
+import { waveLimit } from '../data/rules.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
@@ -202,7 +204,7 @@ ON[E.repairsStarted] = (_x, _y, _z, n, asked) => {
   if (short) msg(short);
 };
 ON[E.waveStart] = (total, _y, _z, k, sides) => {
-  const waves = G.rules.waves;
+  const waves = waveLimit(G.rules);
   watchWave(sides);
   if (G.siege.ruin !== undefined) {
     if (k !== waves) return;
@@ -218,7 +220,7 @@ ON[E.waveStart] = (total, _y, _z, k, sides) => {
   }
 };
 ON[E.waveWarn] = (_x, _y, _z, k) => {
-  if (G.siege.ruin === undefined) msg(waveWarnMsg(k, G.rules.waves), 'warn');
+  if (G.siege.ruin === undefined) msg(waveWarnMsg(k, waveLimit(G.rules)), 'warn');
 };
 ON[E.gameOver] = (_x, _y, _z, won) => {
   const win = won === 1;
@@ -244,13 +246,13 @@ ON[E.nightFall] = (_x, _y, _z, k) => {
   meltFlush();
   if (G.siege.ruin !== undefined) return;
   Snd.fanfare('night');
-  msg(nightFallMsg(k, eliteCount(k), G.rules.waves), 'warn');
-  const banner = nightWarning(k, eliteCount(k), hasChampion(k), G.rules.waves);
+  msg(nightFallMsg(k, eliteCount(k), waveLimit(G.rules)), 'warn');
+  const banner = nightWarning(k, eliteCount(k), hasChampion(k), waveLimit(G.rules));
   if (inHell() && k === HELL.kingWave) banner.elites = [t`尸王`, ...banner.elites];
   if (inHell() && k === HELL.waves) {
-    banner.title = t`地狱终战`;
+    banner.title = G.rules.endless ? t`无尽试炼` : t`地狱终战`;
     banner.elites = G.bossDead ? [t`哀恸天父`] : [t`哀恸天父`, t`尸王`];
-    banner.filler = t`最终尸潮将至`;
+    banner.filler = G.rules.endless ? t`摧毁主巢获胜` : t`最终尸潮将至`;
   }
   showBanner(banner);
 };

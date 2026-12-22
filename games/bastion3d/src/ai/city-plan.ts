@@ -128,6 +128,8 @@ function walk(steps: readonly Step[]): boolean | undefined {
 
 /** A goal still open: a building short of its target, or a stop holding the city back. */
 function open(s: Step): boolean {
+  // A pass with no room for both shoulders must never prevent expansion.
+  if (s.key === 'gate' || s.key === 'wall') return false;
   if (s.do === 'stop') return holds(s);
   if (s.do !== 'build' && s.do !== 'hero') return false;
   return (s.do === 'build' || heroPilot().on) && holds(s) && short(s);

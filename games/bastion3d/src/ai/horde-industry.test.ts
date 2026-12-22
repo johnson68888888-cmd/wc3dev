@@ -94,7 +94,7 @@ test('a destroyed farm reduces income immediately and the director pays to repla
   expect(site('R01')?.id).not.toBe(farm.id);
 });
 test('breaking a temple or breaching the hive cancels incubation. A deployed boss survives both', () => {
-  newGame(HELL.v, 3, DEFAULT_MAP, rules);
+  newGame(HELL.v, 4, DEFAULT_MAP, DEFAULT_RULES);
   command({ t: 'deputy', level: 4, on: true });
   const current = () => horde()?.industry.jobs.find((o) => o.product.startsWith('F'));
   expect(runSim(900, () => !!current())).toBe(true);
@@ -161,7 +161,8 @@ test('a surviving hauler reconnects to the rebuilt mine without duplicating its 
 test('trained soldiers raid a working farm through a normal attack order', () => {
   newGame(1, 3, { ...DEFAULT_MAP, fog: 'off' }, { ...rules, startRangers: 8 });
   command({ t: 'deputy', level: 4, on: true });
-  runSim(205);
+  // Intercept the first real farm before the autonomous raiders finish their attack.
+  runSim(205, () => !!site('R01')?.done && G.time >= 90);
   command({ t: 'deputy', level: 4, on: false });
   const farm = site('R01');
   if (!farm?.done) throw Error('no farm');

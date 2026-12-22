@@ -1,5 +1,7 @@
 // Second siege wave. Distances are in metres, clocks in simulation seconds.
+
 import { t } from '../i18n/t.ts';
+import type { Sighting } from './recon.ts';
 
 export const MORTAR = {
   min: 6,
@@ -52,7 +54,16 @@ export const CREW = {
   flee: 0.3,
 } as const;
 
+export type Sovereign = 'king' | 'father';
+export interface TrialState {
+  kills: Record<Sovereign, number>;
+  waiting: { kind: Sovereign; wave: number }[];
+  active?: { kind: Sovereign; remaining: number; paused: boolean };
+  next: number;
+}
 interface SiegeState {
+  trial?: TrialState;
+  intel?: Sighting[];
   /** Destroyed Hell hive. Reserves the ruins for any boss still waiting for a crowd slot. */
   ruin?: number;
   /** Nest id to the stable zombie id of its last hatchling. Absent in older saves. */

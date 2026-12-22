@@ -83,8 +83,9 @@ function near(fp: Footprint, x: number, z: number, r: number): boolean {
 }
 
 export function sallyLane(def: BuildingDef, fp: Footprint, x: number, z: number): boolean {
-  const dx = Math.abs(fp.cx - x);
-  const dz = Math.abs(fp.cz - z);
+  const wing = def.wall && def.w === 1;
+  const dx = Math.abs(fp.cx - (wing ? Math.floor(x) + 0.5 : x));
+  const dz = Math.abs(fp.cz - (wing ? Math.floor(z) + 0.5 : z));
   return Math.min(dx, dz) < (def.w + CITY.gap) / 2 && Math.max(dx, dz) < BDEF.cc.terr + def.w / 2;
 }
 

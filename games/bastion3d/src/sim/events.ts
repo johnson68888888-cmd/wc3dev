@@ -222,6 +222,8 @@ export const E = {
   siteFed: 116,
   /** x, z = the zombie that beat on the iron guard's ring of shields (shield-wall.ts) */
   shieldHit: 117,
+  /** Live scout report. y = progress, v = stage, id = building. */
+  sighting: 118,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

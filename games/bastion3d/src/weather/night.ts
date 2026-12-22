@@ -3,7 +3,7 @@
 import { inHell } from '../boss/hell.ts';
 import { HELL } from '../data/game.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from '../data/night.ts';
-import { nightSeconds } from '../data/rules.ts';
+import { nightSeconds, waveLimit } from '../data/rules.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { ZRANK } from '../data/zombies.ts';
@@ -13,6 +13,7 @@ import { mapDawn, mapNight } from '../scenario/triggers.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, ruleOn } from '../sim/game-state.ts';
 import { campDawn } from '../zombies/camp-guards.ts';
+import { endlessTier } from '../zombies/wave-growth.ts';
 
 function fall(wave: number): void {
   if (G.night) return;
@@ -24,7 +25,7 @@ function fall(wave: number): void {
 
 /** Runs after the wave clock. Campaign dusk leads the wave; sandbox dusk coincides with its start. */
 export function nightStep(): void {
-  const waves = G.rules.waves;
+  const waves = waveLimit(G.rules);
   if (G.wave > G.nightWave) {
     G.nightWave = G.wave;
     G.dawnAt = G.wave >= waves && !G.rules.dayCycle ? 0 : G.time + nightSeconds(G.rules);
@@ -43,12 +44,16 @@ export function nightStep(): void {
 /** Elites in wave k (difficulty applied). */
 export function eliteCount(k: number): number {
   const mul = G.diff * (ruleOn('elites') ? TRIAL_RULES.elites.mul : 1);
-  return k < NIGHT_WAVE.from ? 0 : Math.round((NIGHT_WAVE.base + NIGHT_WAVE.perWave * k) * mul);
+  return k < NIGHT_WAVE.from
+    ? 0
+    : Math.round((NIGHT_WAVE.base + NIGHT_WAVE.perWave * (Math.min(k, G.rules.waves) + endlessTier(k))) * mul);
 }
 
 /** Whether a champion leads wave k. */
 export const hasChampion = (k: number): boolean =>
-  k < G.rules.waves && !(inHell() && k === HELL.kingWave) && k % NIGHT_WAVE.champEvery === 0;
+  (k < G.rules.waves || (!!G.rules.endless && k > G.rules.waves)) &&
+  !(inHell() && k === HELL.kingWave) &&
+  k % NIGHT_WAVE.champEvery === 0;
 
 /** Queues wave k's elites over its `spread` s from the given sides, and its champion early on. */
 export function queueElites(k: number, sides: readonly number[], spread: number): void {

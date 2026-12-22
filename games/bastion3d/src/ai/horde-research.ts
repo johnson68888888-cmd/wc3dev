@@ -55,7 +55,8 @@ export function mutationStep(dt: number): void {
     else {
       h.mutations.push(job.key);
       if (job.key === 'giantnest') G.dirtyEco = true;
-      EV.emit(E.mutated, 0, 0, 0, 0, MUTATION_KEYS.indexOf(job.key));
+      const pool = BLD[job.pool];
+      EV.emit(E.mutated, pool.x, 0, pool.z, 0, MUTATION_KEYS.indexOf(job.key));
     }
   }
   if (n === h.research.length) return;

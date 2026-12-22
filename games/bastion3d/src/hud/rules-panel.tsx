@@ -1,4 +1,5 @@
 // ARK-style custom world & match rules tab inside the launcher: presets + 2×2 categorized cards with live summaries.
+
 import type { JSX } from 'preact';
 import { BDEF } from '../data/buildings.ts';
 import { HELL } from '../data/game.ts';
@@ -15,6 +16,7 @@ import {
 } from '../data/rules.ts';
 import { t } from '../i18n/t.ts';
 import { CycleDuration, DayCycleSwitch } from './day-cycle-rules.tsx';
+import { EndlessSwitch } from './endless-switch.tsx';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { difficulty, mapChoice, pressed, rulesChoice, setMapChoice, setRulesChoice } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
@@ -33,7 +35,7 @@ function presetDesc(p: RulePreset): string {
 }
 function activePresetKey(): string {
   const r = rulesChoice.value;
-  if (r.dayCycle) return '';
+  if (r.dayCycle || r.endless) return '';
   const trees = mapChoice.value.trees;
   for (const p of RULE_PRESETS) {
     const matchRules = (Object.keys(DEFAULT_RULES) as RuleKey[]).every(
@@ -135,7 +137,7 @@ function Card({
   icon: IconName;
   title: string;
   summary: string;
-  children: JSX.Element | JSX.Element[];
+  children: JSX.Element | (JSX.Element | false)[];
 }): JSX.Element {
   return (
     <section class="rcard well">
@@ -179,9 +181,11 @@ function terrSummary(r: GameRules): string {
 export function RulesPane(): JSX.Element {
   const r = rulesChoice.value;
   const cycle = r.dayCycle;
-  const timeSummary = cycle
-    ? t`昼 ${cycle.day}秒 · 夜 ${cycle.night}秒`
-    : t`首波 ${Math.round(r.firstWave / 60)}分 · ${r.waves} 波`;
+  const timeSummary = r.endless
+    ? t`无尽试炼 · 摧毁主巢获胜`
+    : cycle
+      ? t`昼 ${cycle.day}秒 · 夜 ${cycle.night}秒`
+      : t`首波 ${Math.round(r.firstWave / 60)}分 · ${r.waves} 波`;
   const count = customRuleCount(r, mapChoice.value.trees, difficulty.value);
   return (
     <div class="rules-pane">
@@ -213,7 +217,10 @@ export function RulesPane(): JSX.Element {
 
       <div class="rules-grid">
         <Card icon="stat:rate" title={t`时长与波次`} summary={timeSummary}>
-          <RuleRow k="waves" label={t`总波次数`} tip={t`设置本局总尸潮波数，最后一波触发全图总攻与尸王降临`} />
+          {difficulty.value === HELL.v && <EndlessSwitch />}
+          {!r.endless && (
+            <RuleRow k="waves" label={t`总波次数`} tip={t`设置本局总尸潮波数，最后一波触发全图总攻与尸王降临`} />
+          )}
           <DayCycleSwitch enabled={!!cycle} />
           {cycle ? (
             <>
@@ -262,11 +269,11 @@ export function RulesPane(): JSX.Element {
           <RuleRow k="heroXpMul" label={t`英雄经验`} tip={t`英雄击杀僵尸获取经验值的倍率，更快解锁高级技能与天赋`} />
           <RuleRow k="zombieHp" label={t`僵尸血量`} tip={t`全体僵尸与尸王的生命值倍率（叠加在难度与试炼之上）`} />
           <RuleRow k="lootRate" label={t`装备掉率`} tip={t`野怪营地、精英与尸潮掉落装备的概率与额外件数倍率`} />
-          <RuleRow
-            k="horde"
-            label={t`尸潮意志`}
-            tip={t`「随难度」困难及以上由尸潮指挥官挑方向、佯攻、在塔外集结后冲锋，普通及以下固定波次；也可固定选一种`}
-          />
+          {r.endless ? (
+            <div class="rrow">{t`无尽试炼使用完整尸潮阵营`}</div>
+          ) : (
+            <RuleRow k="horde" label={t`尸潮意志`} tip={t`随难度启用完整尸潮经济、科技与生产，也可以手动指定。`} />
+          )}
         </Card>
       </div>
     </div>

@@ -3,7 +3,7 @@
 
 import { mutationTake } from '../ai/horde-economy.ts';
 import { bossDied } from '../boss/boss-state.ts';
-import { fatherEnraged, inHell } from '../boss/hell.ts';
+import { fatherEnraged, inHell, recordFall } from '../boss/hell.ts';
 import { casualty, warded } from '../buildings/outposts.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
 import { HELL_FATHER } from '../data/father.ts';
@@ -170,6 +170,7 @@ function settleKill(i: number): void {
   if (!repeat) heroXp(Z.x[i], Z.z[i], xpHp);
   if (camp) guardDied(camp - 1);
   if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
+  recordFall(rank === ZRANK.father, Z.type[i] === ZTYPE.boss);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
   if (rank === ZRANK.breaker) queueBurst(Z.x[i], Z.z[i], false, Z.f[i], true);
   if (rank === ZRANK.bloat) queueBurst(Z.x[i], Z.z[i], Z.burn[i] > 0, Z.f[i]);

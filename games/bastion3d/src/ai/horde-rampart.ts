@@ -1,24 +1,81 @@
 // Pay for a connected curtain in one think. Both flanks and the gate apron must remain passable around the ends.
 import { BLD, type Building, footprint } from '../buildings/buildings.ts';
-import { buildCheck } from '../buildings/tech.ts';
+import { buildCheck, placeCheck } from '../buildings/tech.ts';
 import { BDEF } from '../data/buildings.ts';
 import { oriented } from '../data/footprint.ts';
 import { INDUSTRY as I } from '../data/horde-industry.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
-import { CAMP, cellIdx, gBld } from '../world/grid.ts';
+import { fDist } from '../world/flow.ts';
+import { frontReserved } from '../world/front-grid.ts';
+import { CAMP, CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
 import type { Horde } from './faction-state.ts';
-import { safeStrip } from './horde-space.ts';
+import type { Rampart as Line } from './horde-industry-state.ts';
+import { safePerimeter, safeStrip } from './horde-space.ts';
 import { HORDE_F as H, hordeTier } from './horde-state.ts';
 import { issue } from './issue.ts';
 
-interface Line {
-  x: number;
-  z: number;
-  vertical: boolean;
-  wing: number;
+function perimeter(b: Building, x: number, z: number, r: number): Line | null {
+  if (r < b.def.w / 2 + 2) return null;
+  if (!ringClear(x, z, r)) return null;
+  return gateFace(b, x, z, r);
 }
+const openRing = (cells: number[]) => flatCells(cells) && Number.isFinite(fDist[cells[0]]);
+const borderBlocked = (c: number) => c < 0 || gBlock[c] !== CELL.free || frontReserved(c);
+function ringClear(x: number, z: number, r: number) {
+  const cells: number[] = [];
+  for (let a = -r - 1; a <= r + 1; a++)
+    for (let d = -r - 1; d <= r + 1; d++) {
+      const reach = Math.max(Math.abs(a), Math.abs(d));
+      if (reach < r - 1) continue;
+      const c = cellIdx(x + a, z + d);
+      if (borderBlocked(c)) return false;
+      if (reach !== r) continue;
+      if (placeCheck(H, BDEF.D01, footprint(BDEF.D01, x + a, z + d), true, true)) return null;
+      cells.push(c);
+    }
+  return openRing(cells);
+}
+function gateFace(b: Building, x: number, z: number, r: number): Line {
+  const dx = CAMP.x - x;
+  const dz = CAMP.z - z;
+  const vertical = Math.abs(dx) > Math.abs(dz);
+  return {
+    x: x + (vertical ? Math.sign(dx) * r : 0),
+    z: z + (vertical ? 0 : Math.sign(dz) * r),
+    vertical,
+    wing: r - 1,
+    court: { id: b.id, x, z, paid: 0 },
+  };
+}
+export function reserveCourt(h: Horde): void {
+  const s = h.industry;
+  if (s.line?.court && !BLD[s.line.court.id]?.alive) {
+    s.line = null;
+    s.nextWall = 0;
+    s.breach = 0;
+  }
+  if (s.nextWall || s.line) return;
+  s.nextWall = G.time + I.wallRetry;
+  const nests = BLD.filter((b) => b.alive && b.done && b.f === H && (b.def.key === 'hive' || b.def.key === 'nest'));
+  nests.sort((a, b) => Number(!!b.def.lair) - Number(!!a.def.lair));
+  for (const b of nests) {
+    s.line = chooseCourt(b);
+    if (s.line) return;
+  }
+}
+function chooseCourt(b: Building) {
+  const offsets = b.def.w % 2 ? [0] : [-0.5, 0.5];
+  for (const r of I.courtRadius)
+    for (const i of offsets)
+      for (const j of offsets) {
+        const line = perimeter(b, b.x + i, b.z + j, r);
+        if (line) return line;
+      }
+  return null;
+}
+
 function segments(line: Line) {
   const { x, z, vertical, wing } = line;
   const orders = [{ key: 'D02' as 'D01' | 'D02', x, z, vertical }];
@@ -26,6 +83,19 @@ function segments(line: Line) {
     for (const d of [-j, j])
       orders.push({ key: 'D01', x: vertical ? x : x + d, z: vertical ? z + d : z, vertical: false });
   return orders;
+}
+function section(line: Line, side: number) {
+  const core = line.court;
+  if (!core || !side) return segments(line);
+  if (side === 3) return segments({ ...line, x: 2 * core.x - line.x, z: 2 * core.z - line.z });
+  const r = line.wing + 1;
+  const wing = (side === 1 ? -1 : 1) * r;
+  return Array.from({ length: 2 * r - 1 }, (_, j) => ({
+    key: 'D01' as const,
+    x: core.x + (line.vertical ? j + 1 - r : wing),
+    z: core.z + (line.vertical ? wing : j + 1 - r),
+    vertical: false,
+  }));
 }
 function clear(line: Line) {
   const { x, z, vertical, wing } = line;
@@ -35,17 +105,19 @@ function clear(line: Line) {
   if (!safeStrip(p, w, depth) || !flatCells(p.cells)) return false;
   return !SOL.some((u) => u.alive && Math.abs(u.x - x) < w / 2 + 1 && Math.abs(u.z - z) < depth / 2 + 1);
 }
-function build(line: Line) {
-  if (!clear(line)) return false;
+function build(line: Line, side = 0) {
+  if (!line.court && !clear(line)) return false;
   let meat = 0;
   let bone = 0;
-  const orders = segments(line).filter((o) => {
+  const orders = section(line, side).filter((o) => {
     const b = BLD[gBld[cellIdx(o.x, o.z)]];
     return !b?.alive || b.f !== H || b.def.key !== o.key;
   });
   if (!orders.length) return false;
   for (const o of orders) {
     const d = oriented(o.key, o.vertical);
+    if (SOL.some((u) => u.alive && Math.abs(u.x - o.x) < d.w / 2 + 1 && Math.abs(u.z - o.z) < (d.depth ?? d.w) / 2 + 1))
+      return false;
     if (buildCheck(H, d, footprint(d, o.x, o.z))) return false;
     meat += d.essence ?? 0;
     bone += d.bone ?? 0;
@@ -70,22 +142,73 @@ function plan(b: Building, offset: number) {
   }
   return null;
 }
+function guarded(x: number, z: number, r: number): boolean {
+  return BLD.some((b) => b.alive && b.f === H && b.def.range && Math.hypot(x - b.x, z - b.z) < r);
+}
+function reinforceGate(line: Line) {
+  const r = line.wing + 1;
+  const v = line.vertical;
+  for (const s of [-1, 1]) {
+    const x = line.x + (v ? 0 : s * (r - 1));
+    const z = line.z + (v ? s * (r - 1) : 0);
+    if (guarded(x, z, r)) continue;
+    if (raiseTurret(v, x, z, line)) return;
+  }
+}
+function raiseTurret(v: boolean, x: number, z: number, line: Line) {
+  for (const key of ['D04', 'D03', 'D05', 'spike'] as const) {
+    const d = BDEF[key];
+    const shift = I.turretOffset * Math.sign(v ? CAMP.x - line.x : CAMP.z - line.z);
+    const fp = footprint(d, x + (v ? shift : 0), z + (v ? 0 : shift));
+    if (wallet(H).essence < (d.essence ?? 0) + I.reserve || buildCheck(H, d, fp) || !safePerimeter(key, fp)) continue;
+    if (!issue({ t: 'build', key, x: fp.cx, z: fp.cz, f: H })) return true;
+  }
+  return false;
+}
+function service(h: Horde, line: Line) {
+  const r = h.industry;
+  const count = line.court?.paid ?? 1;
+  for (let i = 0; i < count; i++) {
+    if (!section(line, i).some((o) => gBld[cellIdx(o.x, o.z)] < 0)) continue;
+    if (!r.breach) r.breach = G.time + I.rebuild;
+    if (G.time >= r.breach && build(line, i)) r.breach = 0;
+    return;
+  }
+  r.breach = 0;
+  extendCourt(h, line, count);
+}
+function extendCourt(h: Horde, line: Line, count: number) {
+  if (line.court && count < I.wallStages) {
+    if (build(line, count)) line.court.paid++;
+    if (!count) {
+      if (!line.court.paid) relocate(h, line.court.id);
+      return;
+    }
+  }
+  reinforceGate(line);
+}
 export function fortifyNest(h: Horde): void {
   const r = h.industry;
-  if (G.time < r.nextWall || !r.tech.length || G.finalSpawned) return;
+  if (G.time < r.nextWall || G.finalSpawned) return;
+  if (!r.tech.length && !BLD.some((b) => b.alive && b.f === H && (b.def.key === 'T01' || b.def.key === 'T02'))) return;
   if (!r.line && !r.jobs.some((o) => o.product.startsWith('F')) && !r.live.some(Boolean)) return;
   r.nextWall = G.time + I.wallRetry;
   if (r.line) {
-    const damaged = segments(r.line).some((o) => gBld[cellIdx(o.x, o.z)] < 0);
-    if (!damaged) {
-      r.breach = 0;
-      return;
-    }
-    if (!r.breach) r.breach = G.time + I.rebuild;
-    if (G.time >= r.breach && build(r.line)) r.breach = 0;
+    service(h, r.line);
     return;
   }
   const nests = BLD.filter((b) => b.f === H && b.alive && b.done && (b.def.key === 'nest' || b.def.key === 'hive'));
   const i = Math.floor(G.time / I.wallRetry);
   if (nests.length) r.line = plan(nests[i % nests.length], i);
+}
+
+function relocate(h: Horde, id: number) {
+  const r = h.industry;
+  if (r.tech.length < 2 || wallet(H).essence < I.reserve * 2) return;
+  r.line = null;
+  for (const b of BLD) {
+    if (!b.alive || !b.done || b.f !== H || b.def.key !== 'nest' || b.id === id) continue;
+    r.line = chooseCourt(b);
+    if (r.line) break;
+  }
 }

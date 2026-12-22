@@ -36,6 +36,13 @@ export interface Retainer extends Route {
   home: BuildingId;
   loaded: boolean;
 }
+export interface Rampart {
+  x: number;
+  z: number;
+  vertical: boolean;
+  wing: number;
+  court?: { id: number; x: number; z: number; paid: number };
+}
 const fresh = () => {
   return {
     tech: [] as Discipline[],
@@ -53,7 +60,7 @@ const fresh = () => {
     nextRaid: 0,
     nextOffering: 0,
     nextGate: 0,
-    line: null as { x: number; z: number; vertical: boolean; wing: number } | null,
+    line: null as Rampart | null,
     nextWall: 0,
     nextTraining: 0,
     breach: 0,

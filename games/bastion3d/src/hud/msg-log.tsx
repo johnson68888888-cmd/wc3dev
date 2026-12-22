@@ -1,12 +1,14 @@
 // Message log panel: the last HUD.msgLogMax messages with game time; a line with a position jumps the camera.
+
 import type { JSX } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/t.ts';
 import { camFocus } from '../render/camera.ts';
 import { focusGame } from './actions.ts';
 import { mmss } from './format.ts';
 import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
+import { ScoutLog } from './scout-log.tsx';
 import { logAt, type Msg, msgLogOpen, msgLogSize, msgLogVersion, pressed } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -42,15 +44,30 @@ export function MsgLog(): JSX.Element | null {
   msgLogVersion.value;
   const box = useRef<HTMLDivElement>(null);
   const open = msgLogOpen.value;
+  const [scouting, setScouting] = useState(false);
   useLayoutEffect(() => {
-    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+    if (box.current && !scouting) box.current.scrollTop = box.current.scrollHeight;
   });
   if (!open) return null;
   const lines: JSX.Element[] = [];
   for (let i = 0; i < msgLogSize(); i++) lines.push(<Line key={logAt(i).id} m={logAt(i)} />);
   return (
     <div id="msglog" class="hud frame" ref={box}>
-      {lines.length ? lines : <div class="ml">{t`暂无消息`}</div>}
+      <div class="scout-tabs">
+        <button
+          type="button"
+          class="bev"
+          aria-pressed={pressed(!scouting)}
+          onClick={() => setScouting(false)}
+        >{t`消息记录`}</button>
+        <button
+          type="button"
+          class="bev"
+          aria-pressed={pressed(scouting)}
+          onClick={() => setScouting(true)}
+        >{t`侦察与敌情`}</button>
+      </div>
+      {scouting ? <ScoutLog /> : lines.length ? lines : <div class="ml">{t`暂无消息`}</div>}
     </div>
   );
 }
@@ -62,7 +79,7 @@ export function MsgLogButton(): JSX.Element {
       type="button"
       class="tbtn bev ctl-icon"
       aria-label={t`消息记录`}
-      {...tipHandlers(() => ({ rich: { title: t`消息记录`, hotkey: hotkey('msgLog') } }))}
+      {...tipHandlers(() => ({ rich: { title: t`消息记录 · 侦察与敌情`, hotkey: hotkey('msgLog') } }))}
       aria-pressed={pressed(msgLogOpen.value)}
       onClick={() => {
         hideTip();

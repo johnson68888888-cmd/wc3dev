@@ -16,6 +16,8 @@ import { ev } from './view.ts';
 export const SCENE_SHOTS = {
   menu: '主菜单',
   settings: '设置（画面页）',
+  'hell-endless': '地狱无尽试炼',
+  'scout-log': '消息记录中的侦察与敌情',
   'sandbox-clock': '世界规则：沙盒昼夜',
   loading: '加载画面',
   console: '对局操作面板（选中一队人）',
@@ -201,6 +203,30 @@ export const SCENES: readonly Scene[] = [
       await take('menu');
       await page.click('#b-launcher-settings');
       await take('settings');
+    },
+  },
+  {
+    shots: ['hell-endless'],
+    async run(page, take) {
+      await launcher(page, 'ultra');
+      await page.click('[data-diff="2.5"]');
+      await page.click('#menu [data-tab="rules"]');
+      await page.click('[data-rule="endless:true"]');
+      await take('hell-endless');
+    },
+  },
+  {
+    shots: ['scout-log'],
+    async run(page, take) {
+      await match(page, 'ultra', DEFAULT_MAP);
+      await newGame(page, () => ev(page, 'window.__reseed(); __dbg.startGame(1)'));
+      await frameOn(page, 0, 6, 34);
+      await dismissHint(page);
+      await page.locator('[aria-label="消息记录"]').dispatchEvent('click');
+      await stepFrames(page, SETTLE);
+      await page.getByText('侦察与敌情', { exact: true }).dispatchEvent('click');
+      await stepFrames(page, SETTLE);
+      await take('scout-log');
     },
   },
   {

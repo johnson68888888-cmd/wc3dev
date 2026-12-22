@@ -56,9 +56,9 @@ const Z_COLS = {
   wakeT: F,
   hitT: F,
   decayUntil: F, // recent Death Aura hit, even outside the usual sight radius
-  wave: U8,
+  wave: I32,
   /** wave growth level (zombies/wave-growth.ts): its wave, else the wave under way when it appeared; 0 for the king */
-  lvl: U8,
+  lvl: I32,
   /** s left of each status (data/status.ts Z_STATUS) and its full time (HUD sweep; read only while left > 0) */
   stun: F,
   winter: F,

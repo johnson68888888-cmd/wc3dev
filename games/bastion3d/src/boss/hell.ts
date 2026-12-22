@@ -1,6 +1,6 @@
 // Hell has two independent wave bosses. Their normal saved rows and spawn queue are authoritative.
 import { HELL_FATHER } from '../data/father.ts';
-import { HELL } from '../data/game.ts';
+import { HELL, ENDLESS as R } from '../data/game.ts';
 import { ZRANK } from '../data/zombies.ts';
 import { G } from '../sim/game-state.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
@@ -31,4 +31,14 @@ export function fatherEnraged(i: number): boolean {
 export function fatherPower(i: number): number {
   if (!inHell()) return 1;
   return HELL_FATHER.power * (fatherEnraged(i) ? HELL_FATHER.fury : 1);
+}
+
+export function recordFall(father: boolean, king: boolean): void {
+  if (!G.rules.endless || (!father && !king)) return;
+  const kind = father ? 'father' : 'king';
+  G.siege.trial ??= { kills: { king: 0, father: 0 }, waiting: [], next: 0 };
+  const t = G.siege.trial;
+  if (t.waiting.some((q) => q.kind === kind) || t.active?.kind === kind) return;
+  const wave = t.kills[kind]++ ? G.wave + R.cooldown : HELL.waves + 1;
+  t.waiting.push({ kind, wave });
 }

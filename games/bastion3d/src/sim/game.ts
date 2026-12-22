@@ -5,6 +5,7 @@ import { industryIncome, payIndustry } from '../ai/horde-income.ts';
 import { lairFell } from '../boss/boss-lair.ts';
 import { bossReset } from '../boss/boss-state.ts';
 import { inHell } from '../boss/hell.ts';
+import { revivalStep } from '../boss/revival.ts';
 import { crushReset } from '../boss/tree-crush.ts';
 import { BLD, BLD_HOOK, type Building } from '../buildings/buildings.ts';
 import { sawClaim } from '../buildings/sawmill.ts';
@@ -55,7 +56,7 @@ import { buildingLost, outcomeStep } from './outcome.ts';
 import { seedSim } from './sim-rng.ts';
 
 BLD_HOOK.lost = (b) => {
-  if (b.def.lair && inHell()) hellBreach(b.id);
+  if (b.def.lair && inHell() && !G.rules.endless) hellBreach(b.id);
   else lairFell(b);
   buildingLost(b);
 };
@@ -148,6 +149,7 @@ export function gameUpdate(dt: number): void {
     runGain(IN.eco, G.income[HUMAN].gold, G.income[HUMAN].wood);
   }
   waveClock();
+  if (G.rules.endless) revivalStep();
   nightStep();
   spawnFromQueue();
   outcomeStep();

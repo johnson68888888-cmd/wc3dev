@@ -21,6 +21,7 @@ export const DAY_CYCLE_LIMITS = { min: 30, max: 600 } as const;
 
 export interface GameRules {
   readonly dayCycle?: DayCycle;
+  readonly endless?: true;
   /** Total waves including the final boss assault (5..15). */
   readonly waves: number;
   /** Seconds before wave 1 arrives (prep time). */
@@ -126,7 +127,7 @@ export const RULE_OPTIONS = {
   ],
 } as const satisfies { [K in RuleKey]: readonly RuleOption<GameRules[K]>[] };
 
-export type RuleKey = Exclude<keyof GameRules, 'dayCycle'>;
+export type RuleKey = Exclude<keyof GameRules, 'dayCycle' | 'endless'>;
 
 export interface RulePreset {
   readonly key: string;
@@ -216,6 +217,7 @@ export function normalizeRules(o: unknown): GameRules {
     const v = (o as Record<string, unknown>)[k];
     if ((RULE_OPTIONS[k] as readonly RuleOption<unknown>[]).some((opt) => opt.v === v)) out[k] = v;
   }
+  if ((o as GameRules).endless === true) out.endless = true;
   const cycle = (o as { dayCycle?: unknown }).dayCycle;
   if (typeof cycle === 'object' && cycle !== null) {
     const { day, night } = cycle as Partial<DayCycle>;
@@ -236,20 +238,27 @@ export const nightSeconds = (r: GameRules): number => r.dayCycle?.night ?? NIGHT
 
 /** True when every field of `r` equals `DEFAULT_RULES`. */
 export const isDefaultRules = (r: GameRules): boolean =>
-  !r.dayCycle && (Object.keys(DEFAULT_RULES) as RuleKey[]).every((k) => r[k] === DEFAULT_RULES[k]);
+  !r.endless && !r.dayCycle && (Object.keys(DEFAULT_RULES) as RuleKey[]).every((k) => r[k] === DEFAULT_RULES[k]);
 
 /** Hell has a fixed campaign. Keep other difficulties' custom wave count in the launcher preferences. */
-export const campaignRules = (r: GameRules, diff: number): GameRules =>
-  diff === HELL.v ? { ...r, waves: HELL.waves } : r;
+export function campaignRules(r: GameRules, diff: number): GameRules {
+  if (diff === HELL.v) return r.endless ? { ...r, horde: 'full', waves: HELL.waves } : { ...r, waves: HELL.waves };
+  if (!r.endless) return r;
+  const { endless: _, ...normal } = r;
+  return normal;
+}
+export const waveLimit = (r: GameRules): number => (r.endless ? Number.POSITIVE_INFINITY : r.waves);
 
 /** Number of customized rule fields (including non-standard forest density when passed). */
 export const customRuleCount = (r: GameRules, trees = 'normal', diff = 1): number =>
   (Object.keys(DEFAULT_RULES) as RuleKey[]).reduce(
-    (n, k) => n + (r[k] === DEFAULT_RULES[k] || (diff === HELL.v && k === 'waves') ? 0 : 1),
+    (n, k) =>
+      n + (r[k] === DEFAULT_RULES[k] || (diff === HELL.v && (k === 'waves' || (k === 'horde' && r.endless))) ? 0 : 1),
     0,
   ) +
   (trees === 'normal' ? 0 : 1) +
-  (r.dayCycle ? 1 : 0);
+  (r.dayCycle ? 1 : 0) +
+  Number(!!r.endless);
 
 /** Estimated total match length in minutes (prep + waves + final fight margin). */
 export const estMatchMinutes = (r: GameRules): number =>

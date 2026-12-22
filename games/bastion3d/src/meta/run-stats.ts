@@ -149,7 +149,8 @@ export function runReset(saved?: Float64Array): void {
 export function runScore(won: boolean): number {
   const waves = G.rules.waves;
   let leaks = 0;
-  for (let w = 0; w <= waves; w++) leaks += RUN[leakSlot(w)];
+  const last = G.rules.endless ? MAX_WAVES : waves;
+  for (let w = 0; w <= last; w++) leaks += RUN[leakSlot(w)];
   const s =
     (won ? SCORE.win : 0) +
     (SCORE.progress * Math.min(G.wave, waves)) / waves +

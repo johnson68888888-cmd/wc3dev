@@ -200,7 +200,8 @@ function freshSides(rules: GameRules) {
   };
 }
 /** Everything a new game resets. */
-export function freshState(diff: number, seed: number, map: MapSpec, rules: GameRules = DEFAULT_RULES) {
+export function freshState(diff: number, seed: number, map: MapSpec, input: GameRules = DEFAULT_RULES) {
+  const rules = campaignRules({ ...input }, diff);
   return {
     over: false,
     won: false,
@@ -216,7 +217,7 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
     /** the map this game is played on (grid.ts genMap) */
     map: { ...map } as MapSpec,
     /** customizable ARK-style match rules (data/rules.ts) */
-    rules: campaignRules({ ...rules }, diff),
+    rules,
     ...freshSides(rules),
     ecoT: ECO_TICK as number,
     dirtyEco: true,
@@ -256,7 +257,7 @@ export const wallet = (f: number): Wallet => G.wallet[f];
 export const DEV = { god: false };
 /** Starts the next wave now (the warning is skipped). */
 export function callWaveNow(): void {
-  if (G.wave >= G.rules.waves || G.over) return;
+  if ((!G.rules.endless && G.wave >= G.rules.waves) || G.over) return;
   G.nextWave = G.time;
   G.warned = true;
 }

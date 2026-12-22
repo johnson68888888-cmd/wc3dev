@@ -58,3 +58,33 @@ test('the colony seals both wings, saves the passage and cannot instantly refill
   expect(ready()?.id).not.toBe(gate.id);
   expect(gGate[center]).toBe(2);
 }, 120000);
+
+test('a funded courtyard has a continuous perimeter, two passages and an opposing fortified town', () => {
+  newGame(1, 4);
+  expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
+  const complete = () => BLD.filter((b) => b.alive && b.done && b.def.key === 'D02').length === 2;
+  expect(runSim(1600, complete)).toBe(true);
+  const line = horde()?.industry.line;
+  if (!line?.court) throw Error('no courtyard');
+  auditCourt(cellIdx(line.court.x, line.court.z), line.wing + 1, line.vertical);
+  auditTown();
+}, 120000);
+function auditCourt(c: number, r: number, vertical: boolean) {
+  for (let x = -r; x <= r; x++)
+    for (let z = -r; z <= r; z++) {
+      if (Math.max(Math.abs(x), Math.abs(z)) !== r) continue;
+      const i = c + x + z * N;
+      const door = Math.abs(vertical ? z : x) < 2;
+      expect(BLD[gBld[i]]?.def.key).toBe(door ? 'D02' : 'D01');
+      expect(gGate[i]).toBe(door ? 2 : 0);
+    }
+}
+function auditTown() {
+  const gate = BLD.find((b) => b.alive && b.done && b.def.key === 'gate');
+  if (!gate) throw Error('no town gate');
+  const stride = gate.def.w === 3 ? 1 : N;
+  for (const i of [-2, 2]) expect(BLD[gBld[cellIdx(gate.x, gate.z) + i * stride]]?.def.key).toBe('wall');
+  expect(
+    BLD.filter((b) => b.done && b.alive && b.def.key === 'tower' && Math.hypot(b.x - gate.x, b.z - gate.z) < 12).length,
+  ).toBeGreaterThanOrEqual(2);
+}

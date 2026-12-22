@@ -3,7 +3,7 @@
 
 import type { JSX } from 'preact';
 import { repairQuote } from '../buildings/repair.ts';
-import { waveIntervalSeconds } from '../data/rules.ts';
+import { waveIntervalSeconds, waveLimit } from '../data/rules.ts';
 import { t } from '../i18n/t.ts';
 import { armySoldiers } from '../input/selection-quick.ts';
 import { costText } from '../sim/cost-text.ts';
@@ -28,7 +28,7 @@ export function IdleDock(): JSX.Element {
   const poor = cannotPay(q);
   const waveLeft = Math.max(0, G.nextWave - G.time);
   const waveTotal = waveIntervalSeconds(G.rules, G.wave);
-  const waveDone = G.wave >= G.rules.waves;
+  const waveDone = G.wave >= waveLimit(G.rules);
   return (
     <div id="idle-dock" class="idle-dock">
       <button

@@ -1,4 +1,5 @@
 // The escort adds power to the hero's camp ranking. It sets out only as a complete group with time to return.
+
 import { BLD } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
 import { ARMY as A, PHASE } from '../data/army.ts';
@@ -12,6 +13,7 @@ import type { ArmyState } from './army-state.ts';
 import { travel } from './commander.ts';
 import { heroPilot } from './control-state.ts';
 import { pushPlan } from './push.ts';
+import { raidTarget } from './recon.ts';
 
 function ready(a: ArmyState, s: Soldier): boolean {
   return s.alive && s.ai && a.ids[s.slot] === s.id && a.squad[s.slot] === A.sortie && s.hp >= s.def.hp * A.wound;
@@ -40,8 +42,10 @@ export function escortCanReturn(a: ArmyState, h: Soldier, x: number, z: number):
 }
 
 function nestTarget(a: ArmyState, h: Soldier, power: number): number {
+  const raid = raidTarget(h);
+  if (raid >= 0 && escortCanReturn(a, h, BLD[raid].x, BLD[raid].z)) return raid;
   if (G.diff < HORDE.fullFrom || power < A.nestPower) return -1;
-  if (a.nest >= 0 && BLD[a.nest]?.alive) return a.nest;
+  if (a.nest >= 0 && BLD[a.nest]?.alive && BLD[a.nest].def.key === 'nest') return a.nest;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
     if (!b.alive || !b.seen || !isEnemy(h.f, b.f) || b.def.key !== 'nest') continue;

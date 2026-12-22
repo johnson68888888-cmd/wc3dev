@@ -249,3 +249,28 @@
 body.aim #c {
   cursor: crosshair;
 }
+
+.scout-tabs,
+.scout-directions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding-block: 6px;
+}
+.scout-tabs {
+  position: sticky;
+  top: 0;
+  grid-template-columns: 1fr 1fr;
+  background: var(--well);
+}
+.scout-tabs .bev,
+.scout-directions .bev {
+  padding: 5px;
+  color: var(--bone);
+}
+.scout-tabs [aria-pressed="true"] {
+  color: var(--gold);
+}
+.scout-log .jump {
+  padding-block: 3px;
+}

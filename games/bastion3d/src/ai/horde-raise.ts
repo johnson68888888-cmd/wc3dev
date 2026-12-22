@@ -10,6 +10,7 @@ import { buildCheck } from '../buildings/tech.ts';
 import { HORDE_RAISE, RAISE_IN } from '../data/ai.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { NESTS, RAISE } from '../data/horde-buildings.ts';
+import { waveLimit } from '../data/rules.ts';
 import { OUTPOST } from '../data/siege.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { G, wallet } from '../sim/game-state.ts';
@@ -55,7 +56,7 @@ const guardNeed = (n: Building): number =>
 const rich = (key: BuildingKey): number =>
   Math.min(1, wallet(H).essence / (2 * Math.max(1, (BDEF[key] as BuildingDef).essence ?? 0)));
 /** Not with the next wave close (essence goes to its troops then), nor once the last wave came. */
-const calm = (): boolean => G.wave < G.rules.waves && G.nextWave - G.time >= RAISE.calm;
+const calm = (): boolean => G.wave < waveLimit(G.rules) && G.nextWave - G.time >= RAISE.calm;
 
 /** A spot for `key` r0..r1 m out from n's edge that the horde may build on (or, `anyGround`, may build on once its
  *  rot gets there), the nearest to the command center (or, `away`, the farthest) of RAISE.tries bearings round n at

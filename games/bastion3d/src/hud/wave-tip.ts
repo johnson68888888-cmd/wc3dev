@@ -3,6 +3,7 @@
 import { inHell } from '../boss/hell.ts';
 import { HELL_FATHER, KNELL, TIME_BREAK } from '../data/father.ts';
 import { HELL, WAVE_DEF as W } from '../data/game.ts';
+import { waveLimit } from '../data/rules.ts';
 import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { waveDmg, waveHp } from '../zombies/wave-growth.ts';
@@ -11,7 +12,7 @@ import { pctOf } from './format.ts';
 
 /** Preview lines of wave k; once the final wave has started there is nothing left to preview. */
 export function waveTipLines(k: number): string[] {
-  const waves = G.rules.waves;
+  const waves = waveLimit(G.rules);
   if (G.siege.ruin !== undefined)
     return [t`主巢已毁，剩余波次一齐进攻`, t`待入场 ${G.spawnQ.length} 只，击败双首领并清完尸潮获胜。`];
   if (k > waves)
@@ -27,5 +28,6 @@ export function waveTipLines(k: number): string[] {
   lines.push(final ? t`四面围攻` : k >= W.twoSidesFrom ? t`两个方向来袭` : t`单个方向来袭`);
   if (inHell() && k === HELL.kingWave) lines.push(t`尸王出战，哀恸天父将在第 ${HELL.waves} 波降临`);
   if (final) lines.push(inHell() ? t`开波 ${HELL_FATHER.delay} 秒后，哀恸天父降临` : t`尸王随后登场`);
+  if (G.rules.endless) lines.push(t`无尽试炼 · 摧毁主巢获胜。第 13 波起双王可复活。`);
   return lines;
 }

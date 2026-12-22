@@ -111,3 +111,73 @@ return [a[0].geometry===a[1].geometry,a[0].material!==a[1].material]})()`,
   expect(await ev(page, `${count}.length`)).toBe(keyList.length);
   expect(errors).toEqual([]);
 });
+
+test('Hell trial toggle, objective and scouting orders @perf', async ({ page }) => {
+  const errors = await watchErrors(page);
+  await classicMap(page);
+  await openGame(page, 'bastion3d', '#perf');
+  console.log(await expectRealGPU(page));
+  await page.click('[data-diff="2.5"]');
+  await page.click('#menu [data-tab="rules"]');
+  await expect(page.locator('[data-rule="endless:false"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('[data-rule="endless:true"]');
+  await page.screenshot({ path: 'shots/horde-rts/endless.png' });
+  await page.click('#menu [data-tab="play"]');
+  await page.click('#b-start');
+  await matchStarted(page);
+  await ev(page, '__dbg.setSpeed(0)');
+  expect(await ev(page, '__dbg.G.rules.endless')).toBe(true);
+  const hint = page.locator('#hint button');
+  if (await hint.isVisible()) await hint.click();
+  await page.keyboard.press('F2');
+  await page.locator('[aria-label="消息记录"]').click();
+  await page.getByText('侦察与敌情', { exact: true }).click();
+  await expect(page.locator('.scout-directions button')).toHaveCount(8);
+  await page.screenshot({ path: 'shots/horde-rts/scouting.png' });
+  await page.locator('.scout-directions button').first().click();
+  expect(await ev(page, '__dbg.SOL.some(u=>u.f===0&&u.qn===1)')).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('paired gates and crossfire in a default campaign @perf', async ({ page }) => {
+  const errors = await watchErrors(page);
+  await classicMap(page);
+  await openGame(page, 'bastion3d', '#perf');
+  console.log(await expectRealGPU(page));
+  await page.click('#b-start');
+  await matchStarted(page);
+  const hint = page.locator('#hint button');
+  if (await hint.isVisible()) await hint.click();
+  await ev(
+    page,
+    `(()=>{
+   const d=__dbg;
+   d.setSpeed(0);
+   d.newGame(1,4,${JSON.stringify(DEFAULT_MAP)},${JSON.stringify(DEFAULT_RULES)});
+   d.command({t:'deputy',level:4,on:true});
+   for(let k=0;k<32000&&!d.G.over;k++){
+     d.simStep(1/d.SIM_HZ);d.EV.clear();
+     if(k%d.SIM_HZ||d.BLD.filter(b=>b.alive&&b.done&&b.def.key==='D02').length!==2)continue;
+     d.camFocus(0,5);d.CAM.tdist=47;return;
+   }
+   throw Error('no gate pair');
+  })()`,
+  );
+  await settle(page);
+  await nextFrames(page, 24);
+  await page.addStyleTag({ content: '#hud{visibility:hidden!important} #hud *{visibility:hidden!important}' });
+  await page.screenshot({ path: 'shots/horde-rts/city.png' });
+  // Reveal only the frozen board for the second photograph, after all simulation steps.
+  await ev(
+    page,
+    `(()=>{
+    const d=__dbg,c=d.G.factions.find(f=>f.horde).horde.industry.line.court;
+    d.G.founded=false; for(const b of d.BLD)b.seen=true;
+    d.camFocus(c.x,c.z);d.CAM.tdist=36;
+  })()`,
+  );
+  await settle(page);
+  await nextFrames(page, 30);
+  await page.screenshot({ path: 'shots/horde-rts/court.png' });
+  expect(errors).toEqual([]);
+});

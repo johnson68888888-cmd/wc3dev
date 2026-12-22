@@ -1,10 +1,12 @@
 // Status effect icons (data/status.ts) of the selected zombie, soldier or hero: a sweep shades the time left, the tip
 // names the effect and the seconds left.
+
 import { Fragment, type JSX } from 'preact';
 import { poolJob } from '../ai/horde-research.ts';
 import { HORDE_F, horde } from '../ai/horde-state.ts';
 import { wallSetTake } from '../buildings/bld-mods.ts';
 import type { Building } from '../buildings/buildings.ts';
+import { inspectable } from '../buildings/scout.ts';
 import { CALDERA, CALDERA_BLOW } from '../data/caldera.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
@@ -121,7 +123,7 @@ function soulStatus(s: Soldier, out: Shown[]): void {
 /** Statuses of building b: the mending aura and the wall set, burning, being repaired. */
 export function buildingStatus(b: Building): Shown[] {
   shown.length = 0;
-  const job = b.seen && b.def.key === 'pool' && poolJob(b.id);
+  const job = b.def.key === 'pool' && inspectable(b) && poolJob(b.id);
   if (job) {
     const left = Math.max(0, job.end - G.time);
     shown.push({ k: job.key, left, share: left / MUTATIONS[job.key].time, n: 1 });

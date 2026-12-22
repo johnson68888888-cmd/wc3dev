@@ -84,7 +84,9 @@ const selectedRules = signal<GameRules>({ ...PREFS.rules });
 export const rulesChoice = computed(() => campaignRules(selectedRules.value, difficulty.value));
 /** Updates the launcher's custom rules and saves them to localStorage prefs. */
 export function setRulesChoice(next: GameRules): void {
-  const r = difficulty.value === HELL.v ? { ...next, waves: selectedRules.value.waves } : next;
+  let r = difficulty.value === HELL.v ? { ...next, waves: selectedRules.value.waves } : next;
+  if (next.endless || (selectedRules.value.endless && next.horde === 'full'))
+    r = { ...r, horde: selectedRules.value.horde };
   selectedRules.value = r;
   setPref('rules', r);
 }

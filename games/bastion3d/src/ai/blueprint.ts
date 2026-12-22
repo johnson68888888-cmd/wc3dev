@@ -45,11 +45,12 @@ function append(key: BuildingKey, fp: Footprint): void {
   playerDeputy().plans.push({ key, x: fp.cx, z: fp.cz });
 }
 
-function suggest(key: BuildingKey, x: number, z: number): void {
+function suggest(key: BuildingKey, x: number, z: number): boolean {
   const def = BDEF[key];
   const fp = footprint(def, x, z);
-  if (!visibleSite(fp) || planCheck(key, fp) || buildCheck(HUMAN, def, fp, true) || !keepsRoutes(def, fp)) return;
+  if (!visibleSite(fp) || planCheck(key, fp) || buildCheck(HUMAN, def, fp, true) || !keepsRoutes(def, fp)) return false;
   append(key, fp);
+  return true;
 }
 
 /** A pair of towers astride the best approach, short wall wings in front. One bounded player request. */
@@ -67,11 +68,11 @@ function recommend(): void {
   const z = east ? 0 : Math.sign(dz);
   suggest('tower', OWN.homeX + (east ? dx : -dx), OWN.homeZ + (east ? -dz : dz));
   const reach = Math.max(CITY.front, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz))) + CITY.gap);
-  for (let k = 0; k < CITY.wallLength; k++) {
-    const off = Math.ceil(CITY.gap / 2) + k;
-    for (let s = -1; s <= 1; s += 2)
-      suggest('wall', OWN.homeX + x * reach + z * s * off, OWN.homeZ + z * reach + x * s * off);
-  }
+  for (let s = -1; s <= 1; s += 2)
+    for (let k = 0; k < CITY.wallLength; k++) {
+      const off = (Math.ceil(CITY.gap / 2) + k) * s;
+      if (!suggest('wall', OWN.homeX + x * reach + z * off, OWN.homeZ + z * reach + x * off)) break;
+    }
 }
 
 export function dropPlan(index: number): void {

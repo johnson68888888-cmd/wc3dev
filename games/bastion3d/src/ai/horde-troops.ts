@@ -8,6 +8,7 @@ import { nearPost } from '../buildings/outposts.ts';
 import { NESTS, TROOPS } from '../data/horde-buildings.ts';
 import { INDUSTRY as I } from '../data/horde-industry.ts';
 import { MUTATIONS } from '../data/mutations.ts';
+import { waveLimit } from '../data/rules.ts';
 import { WITCH } from '../data/siege.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';
@@ -103,7 +104,7 @@ function buyRounds(k: number, keep: number): void {
 export function nestTroops(k: number): void {
   const h = horde();
   if (!h?.full) return;
-  buyRounds(k, k >= G.rules.waves ? 0 : hordeReserve());
+  buyRounds(k, k >= waveLimit(G.rules) ? 0 : hordeReserve());
 }
 
 /** Up to n troops out of nest's door now, while essence lasts above `keep`; false once it ran out. */

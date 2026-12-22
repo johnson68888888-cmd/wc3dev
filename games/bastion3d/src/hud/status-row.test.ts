@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 // Status rows show only current effects on soldiers, the hero and buildings.
+
 import { h, render } from 'preact';
 import { beforeEach, expect, test } from 'vitest';
 import { mutationStep } from '../ai/horde-research.ts';
@@ -15,6 +16,7 @@ import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { uSpawn } from '../units/units.ts';
+import { vVisible } from '../world/vision.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { zombieCombat } from './sel-stats.ts';
 import { buildingStatus, StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
@@ -68,6 +70,9 @@ test('only a scouted pool shows timed research, then only horde zombies show its
   G.time += d.time / 2;
   expect(buildingStatus(b)).toHaveLength(0);
   b.seen = true;
+  vVisible.fill(0);
+  expect(buildingStatus(b)).toHaveLength(0);
+  vVisible.fill(1);
   const el = document.createElement('div');
   render(h(StatusRow, { list: buildingStatus(b) }), el);
   expect(el.querySelector('[data-status=hide] .ic')).toBeTruthy();

@@ -103,7 +103,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 102: special wave identities, cast clocks and marks.
 // 103: paid colonies and their work orders.
 // 104: connected defensive lines, repairs and reinforcement pacing.
-export const SAVE_VERSION = 104;
+// 105: reserved colony perimeter and scouting reports.
+export const SAVE_VERSION = 105;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

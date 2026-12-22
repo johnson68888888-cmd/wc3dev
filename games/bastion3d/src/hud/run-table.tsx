@@ -1,4 +1,5 @@
 // End-screen run statistics (run-stats.ts RUN): kills by source, hero damage, economy, buildings, drops, leaks, grade.
+
 import type { JSX } from 'preact';
 import { delegatedRun } from '../ai/control-state.ts';
 import { bestScore } from '../app/prefs.ts';
@@ -6,6 +7,7 @@ import { QUALITY } from '../data/quality.ts';
 import { MAX_WAVES } from '../data/rules.ts';
 import { t } from '../i18n/t.ts';
 import { gradeOf, leakSlot, RS, RUN, SRC } from '../meta/run-stats.ts';
+import { G } from '../sim/game-state.ts';
 import { compact } from './format.ts';
 import { endScore } from './state.ts';
 
@@ -36,7 +38,12 @@ export function RunTable(): JSX.Element | null {
     [t`建筑`, t`建成 ${compact(RUN[RS.built])} · 损失 ${compact(RUN[RS.lost])}`],
     [t`装备掉落`, items.map((q) => `${q.name} ${q.k}`).join(' · ') || t`无`],
     [t`人口峰值`, compact(RUN[RS.peakPop])],
-    [t`漏怪`, leaks.map((l) => `${l.w ? t`第 ${l.w} 波` : t`开局`} ${l.k}`).join(' · ') || t`无`],
+    [
+      t`漏怪`,
+      leaks
+        .map((l) => `${l.w ? t`第 ${G.rules.endless && l.w === MAX_WAVES ? `${l.w}+` : l.w} 波` : t`开局`} ${l.k}`)
+        .join(' · ') || t`无`,
+    ],
   ];
   return (
     <div class="run-stats">

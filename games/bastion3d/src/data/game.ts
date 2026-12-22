@@ -16,6 +16,15 @@ export const ECO_TICK = 5;
 /** Number of waves; the last one (wave WAVES) is the final assault with the boss. */
 export const WAVES = 9;
 export const HELL = { v: 2.5, name: t`地狱`, kingWave: 9, waves: 12, breachPerStep: 128 } as const;
+export const ENDLESS = {
+  king: { gold: 0, wood: 0, essence: 240, bone: 80, soul: 60, seconds: 90 },
+  father: { gold: 0, wood: 0, essence: 360, bone: 120, soul: 100, seconds: 120 },
+  cooldown: 2,
+  period: 3,
+  tiers: 12,
+  extraSpread: 2,
+  backlog: 2,
+} as const;
 /** Menu difficulty choices: v multiplies wave and sleeping-group sizes. */
 export const DIFFICULTIES = [
   { v: 0.6, name: t`简单` },

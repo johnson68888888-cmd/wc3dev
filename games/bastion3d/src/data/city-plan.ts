@@ -175,6 +175,8 @@ const L4 = {
         { do: 'research', if: ['fortOpen'] },
         { do: 'build', key: 'tower', upTo: 'openingTowers' },
         { do: 'build', key: 'house', upTo: 'grownHouses' },
+        { do: 'build', key: 'wall', upTo: 12, if: ['barracks'] },
+        { do: 'build', key: 'gate', upTo: 4 },
         { do: 'build', key: 'tower', upTo: 'styleTowers' },
         { do: 'research' },
         { do: 'upgrade', key: 'ballista', if: ['surplus'] },

@@ -4,6 +4,7 @@ import { finalBossDown } from '../boss/hell.ts';
 import { RAISE } from '../data/horde-buildings.ts';
 import type { HordeAct, HordeCheck, HordePhase } from '../data/horde-plan.ts';
 import { choosePlan, enemyPlans } from '../data/plan-book.ts';
+import { waveLimit } from '../data/rules.ts';
 import { G } from '../sim/game-state.ts';
 import { playerDeputy } from './control-state.ts';
 import type { Horde } from './faction-state.ts';
@@ -14,7 +15,7 @@ const campaign = () => choosePlan(enemyPlans, playerDeputy().style, G.diff);
 const CHECKS: Record<HordeCheck, (h: Horde) => boolean> = {
   poolWave: () => G.wave >= RAISE.poolWave,
   bred: mutationFull,
-  final: () => G.wave >= G.rules.waves,
+  final: () => G.wave >= waveLimit(G.rules),
   kingDown: finalBossDown,
 };
 

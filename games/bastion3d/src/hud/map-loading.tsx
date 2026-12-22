@@ -94,7 +94,11 @@ function BriefFacts({ map, diff, rules }: { map?: MapSpec; diff?: number; rules?
   const customN = customRuleCount(rules, map.trees, d);
   const facts: [string, string, string?][] = [
     [t`难度`, `${diffNameOf(d)} ×${d}`, 'hot'],
-    [t`尸潮`, t`${rules.waves} 波 · 约 ${estMatchMinutes(rules)} 分钟`, 'hot'],
+    [
+      t`尸潮`,
+      rules.endless ? t`无尽试炼 · 摧毁主巢获胜` : t`${rules.waves} 波 · 约 ${estMatchMinutes(rules)} 分钟`,
+      'hot',
+    ],
     ...(d === HELL.v
       ? [[t`首领`, t`第 ${HELL.kingWave} 波尸王 · 第 ${HELL.waves} 波天父`, 'hot'] as [string, string, string]]
       : []),

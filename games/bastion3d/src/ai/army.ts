@@ -1,4 +1,5 @@
 // Five staggered squads. Every order goes through player validation, even reinforcements and garrisons.
+
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { ARMY as A, PHASE } from '../data/army.ts';
@@ -15,6 +16,7 @@ import { sideOf } from './horde-sense.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
 import { lastStand } from './push.ts';
+import { scoutReserve } from './recon.ts';
 import { recalling } from './siege.ts';
 import { sortiePlan } from './sortie.ts';
 import { searchRemnants } from './sweep.ts';
@@ -134,7 +136,7 @@ function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, of
     defend(a, s, side, true, offset);
     return false;
   }
-  if (s.enter >= 0 || marchOut(a, s, q, k) || searchRemnants(s)) return false;
+  if (scoutReserve(a, s, q, k) || s.enter >= 0 || marchOut(a, s, q, k) || searchRemnants(s)) return false;
   if (s.tid === -1 && mobileSupport(a, side, k)) {
     defend(a, s, a.front, false, offset);
     return false;

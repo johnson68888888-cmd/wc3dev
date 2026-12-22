@@ -6,11 +6,12 @@ import { HORDE_F as H, horde } from '../src/ai/horde-state.ts';
 import { BLD } from '../src/buildings/buildings.ts';
 import { inspectable } from '../src/buildings/scout.ts';
 import { PLAYTEST } from '../src/data/autoplay.ts';
-import { DIFFICULTIES } from '../src/data/game.ts';
+import { DIFFICULTIES, HELL } from '../src/data/game.ts';
 import { HOST } from '../src/data/legion.ts';
 import type { MapSpec } from '../src/data/map.ts';
 import { DEFAULT_MAP } from '../src/data/map.ts';
 import { MAP_PRESETS } from '../src/data/map-presets.ts';
+import { DEFAULT_RULES } from '../src/data/rules.ts';
 import { playGame } from '../src/dev/playtest.ts';
 import { command } from '../src/sim/commands.ts';
 import { E, EV } from '../src/sim/events.ts';
@@ -76,8 +77,9 @@ function positions(troops: Troop[]) {
   }
 }
 function campaign(c: Case, map: MapSpec, observe: () => void) {
-  if (!process.env.DEPUTY) return playGame(c.seed, c.diff, 'watcher', map, observe);
-  newGame(c.diff, c.seed, map);
+  const rules = process.env.ENDLESS && c.diff === HELL.v ? { ...DEFAULT_RULES, endless: true as const } : DEFAULT_RULES;
+  if (!process.env.DEPUTY) return playGame(c.seed, c.diff, 'watcher', map, observe, rules);
+  newGame(c.diff, c.seed, map, rules);
   if (!G.founded) {
     const [x, z] = findRecommendedBase();
     if (command({ t: 'foundBase', x, z })) throw Error('founding failed');
@@ -100,8 +102,30 @@ function palisade() {
       if (!command({ t: 'build', key: 'wall', x: G.campX + n, z: G.campZ + k * 12 })) return;
     }
 }
-// A fixed compass sweep on the classic map. Only give a focus order after actual sight.
+// Compare a fixed front with a small daylight detachment. Neither reads hidden positions.
+function patrol(log: { s: number; key: string; id: number }[]) {
+  if (G.time < 240 || G.night || G.nextWave - G.time < 35 || G.step % (SIM_HZ * 4)) return;
+  const troops = SOL.filter((u) => u.alive && u.f === HUMAN && !u.dying && u.enter < 0);
+  const ids = troops
+    .filter((u) => u.def.key === 'ranger')
+    .slice(0, Math.min(4, Math.floor(troops.length / 3)))
+    .map((u) => u.id);
+  if (!ids.length) return;
+  const b = BLD.filter((b) => b.alive && b.f === H && inspectable(b) && /^[FRT]/.test(b.def.key)).sort((a, b) =>
+    a.def.key.localeCompare(b.def.key),
+  )[0];
+  if (b) {
+    if (!command({ t: 'attackBuilding', ids, id: b.id }) && log.at(-1)?.id !== b.id)
+      log.push({ s: now(), key: b.def.key, id: b.id });
+    return;
+  }
+  const bearing = Number(process.env.PATROL) + ((G.wave % 3) - 1) * 0.19;
+  const point = { x: G.campX + Math.sin(bearing) * 91, z: G.campZ - Math.cos(bearing) * 91 };
+  if (command({ t: 'order', ids, kind: 'move', ...point })) return;
+  command({ t: 'order', ids, kind: 'move', queued: true, x: G.campX, z: G.campZ });
+}
 function sortie(log: { s: number; key: string; id: number }[]) {
+  if (process.env.PATROL) return patrol(log);
   if (!process.env.SORTIE || G.step % (SIM_HZ * 3) || G.time < 280 || G.time > 570) return;
   const ids = SOL.filter((u) => u.alive && u.f === HUMAN && !u.dying).map((u) => u.id);
   if (!ids.length) return;
@@ -129,6 +153,27 @@ function survey(built: Record<string, number>, visible: Record<string, number>) 
     if (b.alive && inspectable(b)) visible[b.def.key] ??= now();
   }
 }
+const defenses = () =>
+  BLD.filter((b) => b.done && (b.def.wall || b.st.range || b.def.key.startsWith('D'))).map((b) => [
+    b.f,
+    b.def.key,
+    b.x,
+    b.z,
+    b.alive,
+  ]);
+function snapshot(r: NonNullable<ReturnType<typeof horde>>['industry']) {
+  const w = wallet(H);
+  return {
+    s: now(),
+    money: [w.essence, w.bone, w.soul],
+    route: r.route,
+    goal: r.selected,
+    score: [...r.scores],
+    jobs: r.jobs.map((o) => o.product),
+    seen: r.reports.length,
+    ritual: G.siege.trial?.active ? { ...G.siege.trial.active } : undefined,
+  };
+}
 function run(c: Case) {
   const map = c.map === 'classic' ? DEFAULT_MAP : MAP_PRESETS.find((p) => p.id === c.map)?.map;
   if (!map) throw Error(c.map);
@@ -140,7 +185,11 @@ function run(c: Case) {
   const tech: Record<string, number> = {};
   const visible: Record<string, number> = {};
   const log: { s: number; key: string; id: number }[] = [];
+  const sightings: { s: number; key: string; stage: number; pct: number }[] = [];
   const result = campaign(c, map, () => {
+    for (let i = 0; i < EV.n; i++)
+      if (EV.kind[i] === E.sighting)
+        sightings.push({ s: now(), key: BLD[EV.id[i]].def.key, stage: EV.v[i], pct: EV.y[i] });
     palisade();
     sortie(log);
     record(troops, starts);
@@ -152,16 +201,7 @@ function run(c: Case) {
     survey(built, visible);
     for (const k of r.tech) tech[k] ??= now();
     if (G.step % (30 * SIM_HZ)) return;
-    const w = wallet(H);
-    samples.push({
-      s: now(),
-      money: [w.essence, w.bone, w.soul],
-      route: r.route,
-      goal: r.selected,
-      score: [...r.scores],
-      jobs: r.jobs.map((o) => o.product),
-      seen: r.reports.length,
-    });
+    samples.push(snapshot(r));
   });
   return {
     ...c,
@@ -171,6 +211,11 @@ function run(c: Case) {
     visible,
     defender: process.env.DEPUTY ? 'L4' : 'watcher',
     line: horde()?.industry.line,
+    defense: defenses(),
+    intel: G.siege.intel,
+    trial: G.siege.trial,
+    endless: G.rules.endless,
+    sightings,
     end: result.end,
     time: result.time,
     wave: result.wave,

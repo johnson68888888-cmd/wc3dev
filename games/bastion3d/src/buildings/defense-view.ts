@@ -2,16 +2,15 @@
 
 import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { horde } from '../ai/horde-state.ts';
 import { colonySite } from '../data/horde-sites.ts';
 import { scene } from '../render/render.ts';
 import { isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
-import { gBld } from '../world/grid.ts';
+import { gBld, N } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
-import type { Building } from './buildings.ts';
+import { BLD, type Building } from './buildings.ts';
 import { wallGeos, wallMeshes } from './wall-models.ts';
 
 function batch(geo: THREE.BufferGeometry, mat: THREE.Material, n: number): THREE.InstancedMesh {
@@ -67,11 +66,28 @@ function lift(b: Building, dt: number): number {
   state.y = Math.min(1, Math.max(0, state.y + (open ? 1 : -1) * dt * 4));
   return state.y;
 }
+function joins(c: number) {
+  const b = BLD[gBld[c]];
+  return b?.alive && b.seen && (b.def.key === 'D01' || b.def.key === 'D02');
+}
+// Each wall follows its own neighbours, including remnants after the colony moved to a new court.
+function drawCurtain(b: Building) {
+  const c = b.cells[0];
+  const across = (c % N > 0 && joins(c - 1)) || (c % N < N - 1 && joins(c + 1));
+  const up = joins(c - N);
+  const down = joins(c + N);
+  const y = groundY(b.x, b.z);
+  const h = b.done ? 1 : Math.max(0.01, b.prog);
+  const turn = Math.PI / 2;
+  setInstance(stones, blocks++, b.x, y, b.z, !across && (up || down) ? turn : 0, 1, h, 1);
+  if (!across || !(up || down) || blocks >= stones.instanceMatrix.count) return;
+  const offset = up && down ? 0 : up ? -0.2 : 0.2;
+  setInstance(stones, blocks++, b.x, y, b.z + offset, turn, offset ? 0.6 : 1, h, 1);
+}
 export function drawDefense(b: Building, dt: number): void {
   if (b.def.key === 'gate' || (b.def.key === 'D02' && colonySite('D02')?.preview === 'gate')) drawGate(b, dt);
   if (b.def.key === 'D01' && colonySite('D01')?.preview === 'swall' && blocks < stones.instanceMatrix.count) {
-    const yaw = horde()?.industry.line?.vertical ? Math.PI / 2 : 0;
-    setInstance(stones, blocks++, b.x, groundY(b.x, b.z), b.z, yaw, 1, Math.max(0.01, b.prog), 1);
+    drawCurtain(b);
   }
 }
 function drawGate(b: Building, dt: number): void {

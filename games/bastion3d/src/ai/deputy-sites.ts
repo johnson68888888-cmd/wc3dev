@@ -1,4 +1,5 @@
 // A bounded slice of candidate sites. Only derived terrain features survive a think; phase lives in the save.
+
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, type Footprint, footprint } from '../buildings/buildings.ts';
 import { sawPreview } from '../buildings/sawmill.ts';
@@ -6,6 +7,7 @@ import { buildCheck, SHORE_REACH } from '../buildings/tech.ts';
 import { CITY as C } from '../data/ai.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
+import { oriented } from '../data/footprint.ts';
 import { MAX_MAP_EDGE, RELIEF } from '../data/map.ts';
 import { HUMAN, holds } from '../sim/faction.ts';
 import { why } from '../sim/reason.ts';
@@ -15,6 +17,7 @@ import {
   cellIdx,
   cellX,
   cellZ,
+  gBld,
   gBlock,
   gHeight,
   gLevel,
@@ -27,6 +30,7 @@ import {
 import { explored, inSight, visionVer } from '../world/vision.ts';
 import { playerDeputy } from './control-state.ts';
 import { keepsRoutes } from './deputy-routes.ts';
+import { hordeFull } from './horde-state.ts';
 import { OWN } from './own-view.ts';
 import { touchedCells } from './touch.ts';
 
@@ -136,7 +140,28 @@ function siteScore(def: BuildingDef, fp: Footprint, side: number): number {
   const outward = side < 2 ? DIRS4[side][0] : DIRS4[side][1] * N;
   const slope = known(c + outward) && fDist[c + outward] > fDist[c] ? C.gradient : 0;
   const threat = playerDeputy().sides & (1 << side) ? C.attack : 0;
-  return C.coverage / (1 + coverage[side]) + ground(c) + slope + threat;
+  const base = C.coverage / (1 + coverage[side]) + ground(c) + slope + threat;
+  return defenseScore(def, fp, side, c, dx, dz, base);
+}
+function defenseScore(def: BuildingDef, fp: Footprint, side: number, c: number, dx: number, dz: number, base: number) {
+  if (def.wall) {
+    const across = side < 2 ? N : 1;
+    const offset = side < 2 ? fp.cz - Math.floor(hz) - 0.5 : fp.cx - Math.floor(hx) - 0.5;
+    const reach = Math.abs(offset);
+    const opposite = BLD[gBld[c - 2 * offset * across]];
+    if (reach === 2 && opposite?.f === HUMAN && opposite.def.wall) return base + 2 * C.joinWing;
+    const neighbor = BLD[gBld[c + (side < 2 ? Math.sign(hz - fp.cz) : Math.sign(hx - fp.cx)) * across]];
+    const joins = neighbor?.f === HUMAN && neighbor.def.wall;
+    return base + (joins ? C.joinWing : 0) + coverage[side] * C.choke - reach;
+  }
+  return plansCrossfire() ? towerScore(side, dx, dz, base) : base;
+}
+function towerScore(side: number, dx: number, dz: number, base: number) {
+  const depth = side < 2 ? dx : dz;
+  const flank = side < 2 ? dz : dx;
+  return (
+    base + (Math.abs(depth - (C.front - C.gateSetback)) <= 1 && Math.abs(flank - C.gateFlank) <= 1 ? C.crossfire : 0)
+  );
 }
 
 /** Keep automatic sites away from the player's own fallen locations and pending blueprints. */
@@ -172,18 +197,28 @@ function rings(def: BuildingDef, opening: boolean): readonly number[] {
   return def.water || def.key === 'saw' ? C.resourceRing : C.economyRing;
 }
 
+// Autonomous cities facing a colony cover their gates. Other searches retain all rings.
+const plansCrossfire = () => playerDeputy().level >= 3 && hordeFull();
+const towerPair = (def: BuildingDef, group: number) => def.key === 'tower' && group === 0 && plansCrossfire();
 function sample(def: BuildingDef, i: number, phase: number, sweep: boolean, opening: boolean): void {
   const side = i % 4;
   const pair = (i >> 2) % 2 === 0 ? 1 : -1;
   const group = Math.floor(i / C.sector);
   const ring = rings(def, opening);
+  const first = towerPair(def, group);
   const d = sweep
     ? firstRing + ((phase + group) % ringCount)
     : def.wall
       ? C.front
-      : ring[(phase + group) % ring.length];
+      : first
+        ? C.front - C.gateSetback
+        : ring[(phase + group) % ring.length];
   const k = Math.floor(phase / ring.length) + group;
-  const lateral = def.wall ? Math.ceil(C.gap / 2) + ((group + phase) % C.wallLength) : C.offsets[k % C.offsets.length];
+  const lateral = def.wall
+    ? Math.ceil(C.gap / 2) + ((group + phase) % C.wallLength)
+    : first
+      ? C.gateFlank
+      : C.offsets[k % C.offsets.length];
   const along =
     (opening
       ? (C.offsets[0] + Math.floor(phase / ring.length) * C.millStride + group * C.millSpread) % d
@@ -219,4 +254,27 @@ export function bestSite(
     if (keepsRoutes(def, points[best])) return points[best];
     score[best] = 0;
   }
+}
+
+// Close a complete pair of wall shoulders with a friendly gate, keeping the three-cell sally lane usable.
+export function defendedGate(): { x: number; z: number; vertical: boolean } | undefined {
+  for (const [dx, dz] of DIRS4) {
+    const x = hx + dx * C.front;
+    const z = hz + dz * C.front;
+    const vertical = dx !== 0;
+    const def = oriented('gate', vertical);
+    const fp = footprint(def, x, z);
+    const c = cellIdx(fp.cx, fp.cz);
+    const step = vertical ? N : 1;
+    if (!visibleSite(fp) || reserved(def, fp) || buildCheck(HUMAN, def, fp)) continue;
+    if (
+      ![-2, 2].every((j) => {
+        const b = BLD[gBld[c + j * step]];
+        return b?.f === HUMAN && b.def.wall && b.alive;
+      })
+    )
+      continue;
+    return { x: fp.cx, z: fp.cz, vertical };
+  }
+  return undefined;
 }

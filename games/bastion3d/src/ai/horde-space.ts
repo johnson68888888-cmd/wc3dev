@@ -6,11 +6,17 @@ import { fDist } from '../world/flow.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CELL, cellX, cellZ, gBlock, N } from '../world/grid.ts';
 import { doorCell } from './horde-orders.ts';
-import { HORDE_F as H } from './horde-state.ts';
+import { HORDE_F as H, horde } from './horde-state.ts';
 export function safePerimeter(key: BuildingKey, p: Footprint): boolean {
   const d = BDEF[key];
   const w = d.w;
   const depth = 'depth' in d ? (d.depth ?? w) : w;
+  const line = horde()?.industry.line;
+  if (line?.court && BLD[line.court.id]?.alive) {
+    const r = line.wing + 1;
+    if (Math.abs(p.cx - line.court.x) < r + 1.5 + w / 2 && Math.abs(p.cz - line.court.z) < r + 1.5 + depth / 2)
+      return false;
+  }
   return safeStrip(p, w, depth);
 }
 export function safeStrip(p: Footprint, w: number, depth: number): boolean {
