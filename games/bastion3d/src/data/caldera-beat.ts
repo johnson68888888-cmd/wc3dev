@@ -1,12 +1,11 @@
-// The rhythm of the mountain lord's casts. The great one: a slow draw, a dead stop, a burst faster than the eye, a
-// second stop at its height, then the weight comes down. The stones: called up, held still over their marks, pressed
-// down. Body, fire and noise read the same beats, in seconds of the cast.
+// The rhythm of the mountain lord's casts: a charge that never stops growing, a blow faster than the eye the moment it
+// is full, and a short hang at the top before the weight comes down. Body, fire and noise read the same beats, in
+// seconds of the cast.
 import { CAST_TIME, landing, NOVA, RIFT, type Spell } from './caldera.ts';
 
 const BURST = NOVA.start * CAST_TIME.Eruption;
 export const BEAT = {
   inhale: 0.9,
-  hush: 1.25,
   burst: BURST,
   /** The wave is at the rim. */
   rim: BURST + NOVA.travel * CAST_TIME.Eruption,
@@ -14,10 +13,9 @@ export const BEAT = {
   drop: BURST + 0.5,
 } as const;
 
-/** The stones, in seconds of the cast: they break through the sky, hang dead still, and his hand comes down. */
+/** The stones, in seconds of the cast: they come through the sky, swell while his hand is up, and fall full grown. */
 export const CALL = {
   rise: 0.75,
-  hush: 1.6,
   press: 2.14,
   pressed: 2.22,
   /** He stays bent over the blow until here, then straightens. */
@@ -28,11 +26,10 @@ export const CALL = {
 const ramp = (a: number, b: number, t: number): number => Math.min(1, Math.max(0, (t - a) / (b - a)));
 
 type Beats = readonly (readonly [number, number])[];
-/** Cast second -> second of the clip shown: he crouches into the stop, then snaps open. */
+/** Cast second -> second of the clip shown: he curls tighter round the charge, then snaps open. */
 const BURST_POSE: Beats = [
   [0, 0],
   [BEAT.inhale, 0.95],
-  [BEAT.hush, 1.44],
   [BURST - 0.03, 1.49],
   [BURST + 0.11, 1.93],
   [BEAT.drop, 2.06],
@@ -54,7 +51,7 @@ const CALL_POSE: Beats = [
   [0, 0],
   [0.45, 1.05],
   [0.85, 1.55],
-  [CALL.press, 1.8],
+  [CALL.press, 3.2],
   [CALL.pressed, 3.9],
   [CALL.hold, 4],
   [CAST_TIME.Barrage, CAST_TIME.Barrage],
@@ -82,17 +79,24 @@ export function pressAt(spell: Spell | null | undefined, age: number): number {
   return ramp(CALL.press, CALL.pressed, age) * (1 - up * up * (3 - 2 * up));
 }
 
-/** 0..1: how far his fires are drawn in and the air has gone still. */
-export function hushAt(spell: Spell | undefined, age: number): number {
-  if (spell !== 'Eruption') return 0;
-  return ramp(BEAT.inhale, BEAT.hush, age) ** 2 * (1 - ramp(BURST, BURST + 0.06, age));
+/** The seconds a cast's power builds between: it is full at the release. */
+const CHARGE: Record<Spell, readonly [number, number] | null> = {
+  Fissure: null,
+  Barrage: [CALL.rise, CALL.press],
+  Eruption: [0.5, BURST],
+};
+
+/** 0..1: how full the cast is. It rises to the very instant of the release and is spent at once. */
+export function chargeAt(spell: Spell | undefined, age: number): number {
+  const span = spell && CHARGE[spell];
+  if (!span) return 0;
+  return ramp(span[0], span[1], age) * (1 - ramp(span[1], span[1] + 0.06, age));
 }
 
-/** Seconds the flames' own clock lags: it stops through both holds and races to catch up in between and after. */
-export function stillness(spell: Spell | undefined, age: number): number {
-  if (!spell || spell === 'Fissure') return 0;
-  const [from, to] = spell === 'Barrage' ? [CALL.hush, CALL.press] : [BEAT.hush, BURST];
-  return Math.min(Math.max(0, age - from), to - from) * (1 - ramp(to, to + 0.24, age));
+/** 0..1: the throb of the charge, each beat sooner and stronger than the last; the release comes on the fourth. */
+export function throbAt(spell: Spell | undefined, age: number): number {
+  const c = chargeAt(spell, age);
+  return Math.sin(Math.PI * (1.5 * c + 2 * c * c)) ** 2 * (0.35 + 0.65 * c);
 }
 
 /** Blows the camera feels: second of the cast, strength. */

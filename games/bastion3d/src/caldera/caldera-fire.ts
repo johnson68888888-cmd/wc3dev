@@ -29,8 +29,8 @@ export class CalderaFire {
   /** The last point `at` found. */
   readonly spot = new T.Vector3();
   yaw = 0;
-  /** 0..1: his fires are drawn in; flames shrink to nothing at 1. */
-  hush = 0;
+  /** 0..1: the fire on the ground is drawn down and into him. */
+  private ebb = 0;
   private readonly flames: CardPool;
   private readonly hearths: CardPool;
   private readonly smokes: CardPool;
@@ -50,9 +50,9 @@ export class CalderaFire {
     for (const p of [this.plumes, this.smokes, this.hearths, this.flames, this.sparks]) this.group.add(p.mesh);
   }
 
-  /** `t` is the flames' clock; `hush` 0..1 draws them in. */
-  begin(home: T.Vector3, yaw: number, t: number, hush = 0): void {
-    this.hush = hush;
+  /** `t` is the flames' clock; `ebb` 0..1 draws those on the ground in. */
+  begin(home: T.Vector3, yaw: number, t: number, ebb = 0): void {
+    this.ebb = ebb;
     this.home.copy(home);
     this.yaw = yaw;
     this.time.value = t;
@@ -70,15 +70,14 @@ export class CalderaFire {
 
   /** A tongue from (x, y, z), `h` tall and `w` wide; it leans into view a little, or streams along `along`. */
   flame(x: number, y: number, z: number, h: number, w: number, seed: number, heat: number, along?: T.Vector3): void {
-    const tall = h * (1 - 0.94 * this.hush);
-    if (tall < 0.06) return;
-    if (along) this.flames.along(x, y, z, w, tall, along, seed, heat);
-    else this.flames.stand(x, y, z, w, tall, 0.42, seed, heat);
+    if (h < 0.06) return;
+    if (along) this.flames.along(x, y, z, w, h, along, seed, heat);
+    else this.flames.stand(x, y, z, w, h, 0.42, seed, heat);
   }
 
   /** A low bed of flame `w` wide with many tongues, up to `h` tall. */
   hearth(x: number, y: number, z: number, h: number, w: number, seed: number, heat: number): void {
-    const tall = h * (1 - this.hush);
+    const tall = h * (1 - 0.7 * this.ebb);
     if (tall >= 0.08) this.hearths.stand(x, y, z, w, tall, 0.42, seed, heat);
   }
 

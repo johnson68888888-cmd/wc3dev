@@ -1,7 +1,7 @@
-// The great cast. The fire is drawn out of the floor into his chest, everything stops, and then the floor goes: a wave
-// of lava runs to the rim, plates of ground flip up behind it, jets stand over the vents, and it all hangs before it
-// falls. Every piece is placed from the cast's age.
-import { BEAT } from '../data/caldera-beat.ts';
+// The great cast. Light and loose stone run in over the floor to him, wave after wave, till his chest can hold no more;
+// then the floor goes: a wave of lava runs to the rim, plates of ground flip up behind it, jets stand over the vents,
+// and it all hangs before it falls. Every piece is placed from the cast's age.
+import { BEAT, chargeAt, throbAt } from '../data/caldera-beat.ts';
 import { dice } from '../fx/cards.ts';
 import { clamp, ease } from '../scar/gestures.ts';
 import type { CalderaFire } from './caldera-fire.ts';
@@ -20,17 +20,22 @@ const VENTS = [
   [5.75, 0.84, 5.6],
 ] as const;
 
-/** Loose stones leave the floor while he draws breath, and stop in the air with everything else. */
+/** Loose stones shake free, lift and are dragged round and in towards him, faster and faster till the burst. */
 function loosened(f: CalderaFire, age: number): void {
-  const u = clamp((age - BEAT.inhale + 0.25) / (BEAT.hush - BEAT.inhale + 0.25));
+  const u = chargeAt('Eruption', age);
   if (u <= 0 || age >= BEAT.burst) return;
-  for (let i = 0; i < 46; i++) {
-    const turn = i * 2.4;
-    const r = BLAST_REACH * (0.18 + 0.74 * Math.sqrt(dice(i, 101))) * (1 - 0.1 * u * u);
+  for (let i = 0; i < 96; i++) {
+    const own = clamp((u - 0.35 * dice(i, 100)) / 0.65);
+    if (own <= 0) continue;
+    const turn = i * 2.4 + own ** 3 * 1.5;
+    const r = BLAST_REACH * (0.2 + 0.74 * Math.sqrt(dice(i, 101))) * (1 - 0.5 * own ** 3);
     const p = f.at(Math.sin(turn) * r, Math.cos(turn) * r);
-    const s = (0.18 + 0.5 * dice(i, 102) ** 3) * clamp(u * 5);
-    const y = p.y + u * u * (0.5 + 2.1 * dice(i, 103));
-    f.rock.push(p.x, y, p.z, s, s, s, turn + u, u * 2 * dice(i, 104), u, 0.5 * u);
+    const s = (0.26 + 0.7 * dice(i, 102) ** 2.5) * clamp(own * 5);
+    const shake = 0.07 * Math.sin(age * 55 + i) * (1 - own);
+    const y = p.y + own ** 1.6 * (0.6 + 2.6 * dice(i, 103)) + shake;
+    const spin = own * own * 7 * dice(i, 104);
+    f.rock.push(p.x, y, p.z, s, s, s, turn + spin, spin, own, 0.95 * own);
+    if (i % 4 === 0) f.smoke(p.x, p.y + 0.3 + own * 0.5, p.z, 1.2 + own * 1.8, i, 0.25 + own * 0.7);
   }
 }
 
@@ -117,8 +122,8 @@ function ash(f: CalderaFire, age: number): void {
 export function drawEruption(f: CalderaFire, age: number): void {
   const [zone] = f.scorch.zones;
   zone.set(0, 0, BLAST_REACH, 0);
-  // the glow runs out to the rim, is sucked back to him, and the danger line alone stays lit through the stop
-  const reach = clamp(age / BEAT.inhale) * (1 - 0.88 * f.hush);
+  // the glow runs out to the rim, then is sucked back to him again and again, each wave sooner than the last
+  const reach = clamp(age / 0.5) * (1 - 0.8 * throbAt('Eruption', age));
   zone.tell(reach, Math.min(age * 2.6, 1 - (age - BEAT.burst) / SPREAD));
   loosened(f, age);
   if (age <= BEAT.burst) return;

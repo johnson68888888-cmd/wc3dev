@@ -48,10 +48,10 @@ export class CalderaBody {
     this.mounts = sockets(root);
   }
 
-  draw(f: CalderaFire, t: number, power: number, spell?: Spell): void {
+  draw(f: CalderaFire, t: number, power: number, throb: number, spell?: Spell): void {
     const m = this.mounts;
     if (!m) return;
-    coreHeat.value = 1.62 + power * 3.2 + 0.22 * Math.sin(t * 4.4);
+    coreHeat.value = 1.62 + power * 3.2 + throb * 1.8 + 0.22 * Math.sin(t * 4.4);
     this.vent(f, m.right(), t, power, 0);
     this.vent(f, m.left(), t + 0.3, power, 5.1);
     this.hand(f, m.fist(), t, power * (spell === 'Fissure' ? 1.6 : 1), 1);
@@ -60,9 +60,9 @@ export class CalderaBody {
     this.heart.position.set(x + Math.sin(f.yaw) * 1.4, y + 0.14, z + Math.cos(f.yaw) * 1.4);
     this.heart.intensity = coreHeat.value * 5.4;
     const p = f.at(0, 3.4);
-    if (spell === 'Eruption') this.gather(f, x, y, z, t, power);
+    if (spell === 'Eruption') this.gather(f, x, y, z, t, power, throb);
     this.ground.position.set(p.x, p.y + 1.1, p.z);
-    this.ground.intensity = 12 + 2.8 * Math.sin(t * 6.28);
+    this.ground.intensity = 12 + 2.8 * Math.sin(t * 6.28) + throb * 34;
   }
 
   /** The soles melt the spot they stand on, and only while they stand on it. */
@@ -93,14 +93,14 @@ export class CalderaBody {
       const u = (0.55 * t + i * 0.25 + k) % 1;
       f.smoke(x + 0.4 * Math.sin(i * 5 + k), y + 1.1 + 2.5 * u, z, 0.8 + 1.5 * u, i * 7 + k, 0.3 + 0.7 * u);
     }
-    for (let i = 0; i < 9 * (1 - f.hush); i++) {
+    for (let i = 0; i < 9; i++) {
       const a = i * 2.4 + k;
       const u = (t * (0.8 + 0.5 * dice(i, 91)) + dice(i, 92)) % 1;
       const r = 0.2 + u * 0.8;
       const high = y + u * (1.7 + 1.5 * dice(i, 93) + power);
       f.spark(x + r * Math.sin(a + u), high, z + r * Math.cos(a + u), 0.075, 2.8 * (1 - u), 0.65, 2);
     }
-    f.spark(x, y + 0.4, z, 2.6, (0.2 + power * 0.3) * (1 - f.hush), 0.15);
+    f.spark(x, y + 0.4, z, 2.6, 0.2 + power * 0.3, 0.15);
   }
 
   private hand(f: CalderaFire, p: T.Vector3, t: number, power: number, big: number): void {
@@ -119,15 +119,25 @@ export class CalderaBody {
     f.spark(x, y, z, 1.9 * big, 0.16 + 0.5 * power, 0.2);
   }
 
-  /** Before the eruption the fire round him is drawn up off the floor and into his chest. */
-  private gather(f: CalderaFire, x: number, y: number, z: number, t: number, power: number): void {
-    for (let i = 0; i < 44; i++) {
-      const u = (t * (0.9 + 0.5 * dice(i, 95)) + dice(i, 96)) % 1;
-      const a = i * 2.4 + u * 1.9;
-      const r = (1 - u) ** 1.4 * (3.2 + 2.2 * dice(i, 97));
-      const high = y - (1 - u) ** 2 * (y - f.spot.y - 0.3);
-      f.spark(x + r * Math.cos(a), high, z + r * Math.sin(a), 0.09, 3.4 * power * u, 0.4 + 0.5 * u, 1.5);
+  /** Before the eruption the fire round him runs in over the floor and up into a ball that swells in his chest. */
+  private gather(f: CalderaFire, x: number, y: number, z: number, t: number, power: number, throb: number): void {
+    const { x: fx, y: floor, z: fz } = f.at(0, 0);
+    for (let i = 0; i < 130; i++) {
+      const u = (t * (0.8 + 0.6 * dice(i, 95)) + dice(i, 96)) % 1;
+      const a = i * 2.4 + u * u * 2.6;
+      const r = (1 - u) ** 1.5 * (4 + 8 * Math.sqrt(dice(i, 97)));
+      const up = u ** 5;
+      const px = fx + (x - fx) * up + r * Math.cos(a);
+      const pz = fz + (z - fz) * up + r * Math.sin(a);
+      const high = floor + 0.35 + (y - floor - 0.35) * up;
+      f.spark(px, high, pz, 0.14 + 0.1 * power, (1.2 + 3.4 * power) * clamp(u * 5), 0.4 + 0.5 * u, 1.5);
     }
-    f.spark(x, y, z, 2 + power * 1.8, power * 0.85, 0.45);
+    // tongues licking round the ball
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9 + t * 3;
+      const h = power * (1.1 + 0.5 * Math.sin(t * 11 + i * 2)) + throb * 0.5;
+      f.flame(x + 0.5 * Math.cos(a), y - 0.4 + 0.4 * Math.sin(a), z + 0.5 * Math.sin(a), h, h * 0.8, i * 3.1, 0.6);
+    }
+    f.spark(x, y, z, 1.6 + power * 3 + throb * 1.1, power * 0.8 + throb * 0.35, 0.45);
   }
 }

@@ -2,7 +2,7 @@
 // through time; a jump in time or place starts it afresh and replays the running cast, so scrubbing stays exact.
 import * as T from 'three/webgpu';
 import { BOLIDE, CAST_TIME, FLAME_AURA, landing, MOUNTAIN_LORD, RIFT, type Spell, TARGETS } from '../data/caldera.ts';
-import { BEAT, hushAt, stillness } from '../data/caldera-beat.ts';
+import { BEAT, chargeAt, throbAt } from '../data/caldera-beat.ts';
 import { scene } from '../render/render.ts';
 import { CalderaBody, draught } from './caldera-body.ts';
 import { CalderaFire } from './caldera-fire.ts';
@@ -53,15 +53,14 @@ export class CalderaShow {
     this.drawn = fire.group.visible = true;
     const { position, rotation } = root;
     const cast = spell ? phase * duration : 0;
-    const still = t - stillness(spell, cast);
-    fire.begin(position, rotation.y, still, hushAt(spell, cast));
+    fire.begin(position, rotation.y, t, spell === 'Eruption' ? chargeAt(spell, cast) : 0);
     this.age(t, cast);
     fire.scorch.place(position.x, position.z, rotation.y, spell ? 0.7 : 1);
-    this.body.draw(fire, still, draught(spell, phase), spell);
+    this.body.draw(fire, t, draught(spell, phase), throbAt(spell, cast), spell);
     drawCast(fire, spell, phase);
     if (spell) this.flash(spell, phase, duration);
     guests?.update(root, t, fire);
-    fire.groundFire(still);
+    fire.groundFire(t);
     fire.end();
     this.body.lend();
   }

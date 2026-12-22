@@ -6,7 +6,7 @@ import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
 import { CALDERA, CAST_TIME, FURNACE, MAGMA_ELITE, MOUNTAIN_LORD, type Spell } from '../data/caldera.ts';
-import { jolt, poseAt } from '../data/caldera-beat.ts';
+import { chargeAt, jolt, poseAt } from '../data/caldera-beat.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
@@ -31,6 +31,8 @@ import { finishCanyon } from './canyon-surface.ts';
 import { canyonUrl } from './files.ts';
 import { press } from './press.ts';
 
+/** Shake of the ground under a full charge. */
+const RUMBLE = 0.12;
 /** Seconds the picture sticks per unit of shake. */
 const HITSTOP = 0.1;
 type Role = 'caldera' | 'colossus';
@@ -137,7 +139,9 @@ export class FieldRig {
   }
   /** Shakes the camera and holds the picture for an instant at each blow the cast has just landed. */
   private feel(spell: Spell, age: number): void {
-    const power = jolt(spell, age < this.felt ? 0 : this.felt, age);
+    const from = age < this.felt ? 0 : this.felt;
+    const power = jolt(spell, from, age);
+    camShake(chargeAt(spell, age) ** 3 * RUMBLE);
     this.felt = age;
     if (!power) return;
     camShake(power);
