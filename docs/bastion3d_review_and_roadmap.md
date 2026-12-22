@@ -3,7 +3,7 @@
 本文是 bastion3d 唯一的待办清单：只记还没做的事，做完就删掉那一条（经过写进 `CHANGELOG.md`，细节在 `git log`）。
 设计和数值以 `games/bastion3d/DESIGN.md` 和 `design/` 为准；清理规则见 [`docs/rules/housekeeping.md`](rules/housekeeping.md)。
 2026-12-19 整理：已完成的条目和当初的分析都删了，要查当时怎么想的看 `git log -- docs/bastion3d_review_and_roadmap.md`。
-2026-12-22 全面复核：对着 main（a7ad210）逐条核过，删掉已做完的，补上漏记的。
+2026-12-22 全面复核：对着 main（e751a48）逐条核过，删掉已做完的，补上漏记的。
 
 不变的约束：
 
@@ -123,5 +123,5 @@
 - `design/ai-framework-review.md` 第 1 条：「按风格和难度换表还没做」已过时（`data/city-plan.ts`）。
 - `design/unit-skills.md` 第 3.5 节：还写鹿王「只在野外，不能招募」，其实击败后能在首领祭坛招募（`data/lords.ts`）。
 - `CHANGELOG.md` 漏记 2026-12-21 之后合入的：雇佣兵营和首领祭坛、鹿王进对局、英文语音和语音语言设置、尸潮单位配音、
-  设置页改版、焚山之主三招重做；「单位语音还只有中文」那条也过时了。
+  设置页改版、焚山之主和鹿王三招重做；「单位语音还只有中文」那条也过时了。
 - 信箱 C-070、C-072、C-073 已完成，等月底归档。
