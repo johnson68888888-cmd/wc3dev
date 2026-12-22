@@ -26,6 +26,15 @@ const DOWN = new T.Vector3(0, -1, 0);
 const STILL = 0.7;
 export const FALL = 0.85;
 
+/** Points of his antlers in the rest pose: the two that lead when he lowers his crown (left, right), then two outer
+ *  ones. The whole crown hangs on the head bone; the small bones above it carry no mesh and drift off it. */
+const ANTLERS = [
+  [0.169, 1, 0.407],
+  [-0.243, 0.987, 0.241],
+  [0.291, 0.963, 0.273],
+  [-0.294, 0.958, 0.133],
+] as const;
+
 export class StagWork {
   private readonly root: T.Object3D;
   private readonly size: number;
@@ -53,12 +62,7 @@ export class StagWork {
     this.size = root.scale.x;
     this.heart = anchor(root, 'HeartCore');
     this.nose = anchor(root, 'tripoHead_1', [0, 0.575, 0.372]);
-    this.tips = [
-      anchor(root, 'tripoHead_3'),
-      anchor(root, 'bone_11'),
-      anchor(root, 'tripoHead_2'),
-      anchor(root, 'bone_10'),
-    ];
+    this.tips = ANTLERS.map((point) => anchor(root, 'tripoHead_0', point));
     this.spells = new StagSpells(this.tips, this.heart);
     this.back = [anchor(root, 'tripoSpine_1', [0, 0.6, -0.12]), anchor(root, 'tripoSpine_3', [0, 0.62, 0.16])];
     this.feet = new Feet(root, ['ForeL_Hoof', 'ForeR_Hoof', 'HindL_Hoof', 'HindR_Hoof']);

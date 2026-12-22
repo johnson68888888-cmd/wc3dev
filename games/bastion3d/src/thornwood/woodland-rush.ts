@@ -20,8 +20,10 @@ const FURROW = 1.05;
 const STEP = 1;
 /** Seconds before the strike at which his hoof scrapes. */
 const SCRAPES = [0.76, 0.44] as const;
-/** The crescent: seconds it lasts, metres between its points. */
-const SLASH = { time: 0.5, long: 8.5 } as const;
+/** How far ahead of the horn a blade meets the soil, metres. */
+const REACH = 2.6;
+/** The crescent: seconds it lasts, metres between its points, and how far ahead of and under the horns it hangs. */
+const SLASH = { time: 0.5, long: 8.5, ahead: 3.2, under: 2.2 } as const;
 const p = new T.Vector3();
 const q = new T.Vector3();
 const from = new T.Vector3();
@@ -38,7 +40,7 @@ export class HornRush {
   /** Seconds after the strike on the last frame. */
   private before = 0;
 
-  /** `tips`: the two outer points of his antlers first, his left before his right. */
+  /** `tips`: the two leading points of his antlers first, his left before his right. */
   constructor(tips: readonly T.Object3D[]) {
     this.tips = tips;
   }
@@ -93,20 +95,21 @@ export class HornRush {
     }
   }
 
-  /** A blade on each outer antler, from its point to the soil ahead; it cuts through the run and tears in the toss. */
+  /** A blade on the leading point of each antler: it carries the horn's own line on and bends down into the soil. */
   private horns(fx: WoodlandFx, age: number, cos: number, sin: number) {
     const grown = age < 0 ? between(0.12, 1, bloodCharge(2, age)) : 1;
     const spent = between(RUSH.dash, RUSH.dash + 0.3, age);
     for (const [i, s] of [1, -1].entries()) {
       this.tips[i].getWorldPosition(from);
-      q.set(from.x + sin * 2.4, 0, from.z + cos * 2.4);
+      q.set(from.x + sin * REACH + cos * s * 0.5, 0, from.z + cos * REACH - sin * s * 0.5);
       q.y = groundY(q.x, q.z) + 0.1;
       way.copy(q).sub(from);
       const full = way.length();
       way.divideScalar(full);
-      out.set(cos * s * 0.6 + sin, 0.35, -sin * s * 0.6 + cos);
+      out.set(cos * s * 0.3 + sin, 0.8, -sin * s * 0.3 + cos);
       const pulse = 1 + 0.08 * bloodThrob(2, age);
-      fx.blades.push(from, way, out, full * grown * pulse, 1.5, 0.25 + 0.65 * grown, spent);
+      fx.blades.push(from, way, out, full * grown * pulse, 1.6, 0.35 + 1.2 * grown, spent);
+      fx.gore.gob(from.x, from.y, from.z, sin * 14, 0, cos * 14, 0.24 * grown * (1 - spent), 0.9);
       fx.spark(from, 0.9, 0.35 * grown * (1 - spent), GLINT);
       if (age < 0 || age > RUSH.dash) continue;
       goreGobs(fx, q, 0.1 + 0.15 * dice(i, Math.floor(age * 60)), 5, 4, 5, 970 + Math.floor(age * 60));
@@ -154,17 +157,21 @@ export class HornRush {
     }
   }
 
-  /** The crescent sweeps from the ground ahead of him to over his crown; it stays at the end of the lane. */
+  /** The crescent his two leading horns draw as he throws his crown up: it hangs between and ahead of them. */
   private slash(fx: WoodlandFx, age: number, cos: number, sin: number) {
     if (age <= 0 || age >= SLASH.time) return;
-    const rise = 1 - (1 - between(0, 0.2, age)) ** 3;
-    const tilt = -0.15 + 1.25 * rise;
-    way.set(-cos, 0.16, sin).normalize();
+    const rise = 1 - (1 - between(0, 0.16, age)) ** 3;
+    const tilt = -0.5 + 1.35 * rise;
+    this.tips[0].getWorldPosition(from);
+    from.add(this.tips[1].getWorldPosition(q)).multiplyScalar(0.5);
+    way.set(-cos, 0.12, sin).normalize();
     out.set(sin * Math.cos(tilt), Math.sin(tilt), cos * Math.cos(tilt));
     const long = SLASH.long * (0.6 + 0.4 * rise);
-    from.copy(p).addScaledVector(way, -long / 2);
-    from.y += 0.9 + 2.6 * rise;
-    fx.blades.push(from, way, out, long, 2.1, 2.4, between(0.14, SLASH.time, age));
+    from.addScaledVector(way, -long / 2);
+    from.x += sin * SLASH.ahead;
+    from.z += cos * SLASH.ahead;
+    from.y -= SLASH.under;
+    fx.blades.push(from, way, out, long, 2.1, 2.2, between(0.14, SLASH.time, age));
   }
 
   /** The toss of his crown at the end of the lane, `age` seconds ago. */

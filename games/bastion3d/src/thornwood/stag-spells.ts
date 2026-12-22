@@ -13,7 +13,7 @@ export class StagSpells {
   private readonly bloom: ThornBloom;
   private readonly rush: HornRush;
 
-  /** `tips` are the points of his antlers, the two outer ones first. */
+  /** `tips` are the points of his antlers, the two that lead his charge first. */
   constructor(tips: readonly T.Object3D[], heart: T.Object3D) {
     this.bloom = new ThornBloom(heart);
     this.rush = new HornRush(tips);

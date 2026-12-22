@@ -26,7 +26,13 @@ function skin(time: T.Node<'float'>): T.MeshBasicNodeMaterial {
   const shape = attribute<'vec4'>('aBlade', 'vec4');
   const t = positionGeometry.x.mul(2);
   const v = positionGeometry.y;
-  const taper = t.mul(t).oneMinus().max(0).pow(0.75);
+  // it grips the horn with a stub and runs out to a point
+  const taper = t
+    .mul(t)
+    .oneMinus()
+    .max(0)
+    .pow(0.75)
+    .max(smoothstep(-0.7, -1, t).mul(0.22));
   const turn = t.mul(shape.x).mul(0.5);
   const r = shape.y.sub(v.mul(taper).mul(shape.z));
   const centre = attribute<'vec3'>('aCentre', 'vec3');
