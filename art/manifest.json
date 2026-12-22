@@ -2114,6 +2114,54 @@
       "attachment": false
     },
     {
+      "name": "lavaBomb",
+      "task": "01a29b41-9a27-7dd7-8226-713087a4abcc",
+      "reference": null,
+      "raw": {
+        "file": "model.glb",
+        "bytes": 39229168,
+        "triangles": 4930940,
+        "path": "tripo/01a29b41-9a27-7dd7-8226-713087a4abcc/model.glb"
+      },
+      "seconds": 328,
+      "game": "ground/lavaBomb.glb",
+      "settings": "B8-text",
+      "dir": "art/ground/lavaBomb",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 420,
+      "bytes": 223804,
+      "gameBytes": 225388,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "basalt",
+      "task": "01a29b41-8ed0-71f1-ad8a-e2fda51cf2a8",
+      "reference": null,
+      "raw": {
+        "file": "model.glb",
+        "bytes": 37147560,
+        "triangles": 4995268,
+        "path": "tripo/01a29b41-8ed0-71f1-ad8a-e2fda51cf2a8/model.glb"
+      },
+      "seconds": 266,
+      "game": "ground/basalt.glb",
+      "settings": "B8-text",
+      "dir": "art/ground/basalt",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 258,
+      "bytes": 163860,
+      "gameBytes": 158488,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
       "name": "fieldArrow",
       "task": "01a2889c-7a91-77ae-adf1-ae19142bd1a3",
       "reference": "reference.webp",

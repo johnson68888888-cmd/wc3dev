@@ -6,10 +6,12 @@ import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
 import { CALDERA, CAST_TIME, FURNACE, MAGMA_ELITE, MOUNTAIN_LORD, type Spell } from '../data/caldera.ts';
+import { jolt, poseAt } from '../data/caldera-beat.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { padRig } from '../heroes/rig-pad.ts';
+import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { renderer, scene } from '../render/render.ts';
@@ -69,6 +71,8 @@ export class FieldRig {
   readonly show?: CalderaShow;
   private active?: T.AnimationAction;
   private lastTime = 0;
+  /** Age (s) of the cast at the last frame. */
+  private felt = 0;
   readonly root: T.Group;
   /** The full body and, for the wolf, its coarse twin drawn beyond the crowd LOD radius (canyon-lod.ts). */
   private readonly near: T.Object3D[] = [];
@@ -107,13 +111,21 @@ export class FieldRig {
       this.show?.attach(this.root, spell ?? undefined);
     }
     const length = spell ? CAST_TIME[spell] : action.getClip().duration;
-    const phase = spell ? age / length : mode === ANIM.move ? step : mode === ANIM.attack ? hit : t / length;
+    const loop = mode === ANIM.move ? step : mode === ANIM.attack ? hit : t / length;
+    const phase = spell ? age / length : loop;
+    if (spell) this.feel(spell, age);
     action.paused = true;
-    action.time = (phase % 1) * action.getClip().duration;
+    action.time = ((spell ? poseAt(spell, age) / length : phase) % 1) * action.getClip().duration;
     this.mixer.update(Math.min(0.18, Math.abs(t - this.lastTime)));
     this.lastTime = t;
     this.root.visible = true;
     this.show?.update(phase, length, t, burning);
+  }
+  /** Shakes the camera once for each blow the cast has just landed. */
+  private feel(spell: Spell, age: number): void {
+    const power = jolt(spell, age < this.felt ? 0 : this.felt, age);
+    this.felt = age;
+    if (power) camShake(power);
   }
 }
 let lord: FieldRig | undefined;

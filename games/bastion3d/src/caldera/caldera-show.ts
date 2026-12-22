@@ -1,17 +1,8 @@
 // The mountain lord's fire on one clock, shared by the wild guardian, the recruit and the lab. The ground is stepped
 // through time; a jump in time or place starts it afresh and replays the running cast, so scrubbing stays exact.
 import * as T from 'three/webgpu';
-import {
-  BOLIDE,
-  CAST_TIME,
-  FLAME_AURA,
-  landing,
-  MOUNTAIN_LORD,
-  NOVA,
-  RIFT,
-  type Spell,
-  TARGETS,
-} from '../data/caldera.ts';
+import { BOLIDE, CAST_TIME, FLAME_AURA, landing, MOUNTAIN_LORD, RIFT, type Spell, TARGETS } from '../data/caldera.ts';
+import { BEAT, hushAt, stillness } from '../data/caldera-beat.ts';
 import { scene } from '../render/render.ts';
 import { CalderaBody, draught } from './caldera-body.ts';
 import { CalderaFire } from './caldera-fire.ts';
@@ -61,14 +52,16 @@ export class CalderaShow {
     if (!root) return;
     this.drawn = fire.group.visible = true;
     const { position, rotation } = root;
-    fire.begin(position, rotation.y, t);
-    this.age(t, spell ? phase * duration : 0);
+    const cast = spell ? phase * duration : 0;
+    const still = t - stillness(spell, cast);
+    fire.begin(position, rotation.y, still, hushAt(spell, cast));
+    this.age(t, cast);
     fire.scorch.place(position.x, position.z, rotation.y, spell ? 0.7 : 1);
-    this.body.draw(fire, t, draught(spell, phase), spell);
+    this.body.draw(fire, still, draught(spell, phase), spell);
     drawCast(fire, spell, phase);
     if (spell) this.flash(spell, phase, duration);
     guests?.update(root, t, fire);
-    fire.groundFire(t);
+    fire.groundFire(still);
     fire.end();
     this.body.lend();
   }
@@ -140,8 +133,8 @@ export class CalderaShow {
       if (t > 0)
         this.throwLight(RIFT.x, RIFT.z + RIFT.length * Math.min(1, t), 90 * Math.max(0, 1 - Math.abs(t - 0.5)));
     } else if (spell === 'Eruption') {
-      const t = (phase - NOVA.start) / NOVA.travel;
-      if (t > 0 && t < 1.3) this.throwLight(0, 0.4 + t * 0.5, 100 * (1 - t / 1.3));
+      const t = phase * duration - BEAT.burst;
+      if (t > 0) this.throwLight(0, 0.5, 260 * Math.exp(-t * 3.2));
     } else
       for (let i = 0; i < TARGETS.length; i++) {
         const since = (phase - landing(i)) * duration;

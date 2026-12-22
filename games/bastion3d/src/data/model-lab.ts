@@ -20,7 +20,14 @@ export type Exhibit = {
 );
 export const LAB_ROWS = [
   { name: '草木', x: -11, z: -13, items: ['sedge', 'meadow', 'fern', 'briar'], spacing: 1.26, size: 1.15 },
-  { name: '石块', x: -4, z: -13, items: ['scree', 'pebble', 'granite', 'schist'], spacing: 1.24, size: 1.08 },
+  {
+    name: '石块',
+    x: -4,
+    z: -13,
+    items: ['scree', 'pebble', 'granite', 'schist', 'basalt', 'lavaBomb'],
+    spacing: 1.24,
+    size: 1.08,
+  },
   {
     name: '投射物',
     x: 4,

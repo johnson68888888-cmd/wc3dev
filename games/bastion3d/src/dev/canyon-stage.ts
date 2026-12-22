@@ -3,6 +3,7 @@ import * as T from 'three/webgpu';
 import { CalderaShow } from '../caldera/caldera-show.ts';
 import { pulseCanyon } from '../caldera/canyon-surface.ts';
 import { CALDERA, isSpell, type Spell } from '../data/caldera.ts';
+import { poseAt } from '../data/caldera-beat.ts';
 import { LAP } from '../data/canyon-drill.ts';
 import { CANYON_MODELS, CANYON_VIEW, STRIKE_PHASE } from '../data/canyon-lab.ts';
 import type { Exhibit } from '../data/model-lab.ts';
@@ -151,6 +152,7 @@ export class CanyonStage {
     const s = this.current;
     if (!s?.action) return 0;
     const { duration } = s.action.getClip();
+    if (this.spell) return (this.elapsed / duration) % 1;
     if (skillOf(this.motion) < 0) return s.action.time / duration;
     return (this.elapsed / castLap(s.item.model, duration)) % 1;
   }
@@ -233,7 +235,7 @@ export class CanyonStage {
       this.cue(s.root, next);
       duration = s.action.getClip().duration;
     }
-    s.mixer.setTime(this.elapsed);
+    s.mixer.setTime(poseAt(this.spell, this.elapsed));
     this.burn(this.elapsed / duration, duration, this.time);
   }
 
@@ -252,11 +254,8 @@ export class CanyonStage {
       if (!s.root.visible) continue;
       this.scenery(s);
       if (!s.action || !('actor' in s.item)) continue;
-      if (this.overview) {
-        this.autoPlay(s);
-        continue;
-      }
-      if (this.current === s) this.runActor(s, delta);
+      if (this.overview) this.autoPlay(s);
+      else if (this.current === s) this.runActor(s, delta);
     }
     this.woods.end();
   }
@@ -267,12 +266,13 @@ export class CanyonStage {
     const skill = skillOf(this.motion);
     const cast = skill >= 0 ? castClock(s.mixer, s.item.model, duration, this.elapsed) : -1;
     if (this.guests.group.visible) s.mixer.setTime(this.elapsed);
+    else if (this.spell) s.mixer.setTime(poseAt(this.spell, this.elapsed % duration));
     else if (cast < 0) s.mixer.update(delta);
     if (this.motion === 'Walk') {
       this.distance += (delta * s.item.scale * s.item.actor.stride) / duration;
       walk(s, this.distance);
     }
-    const phase = s.action.time / duration;
+    const phase = this.spell ? this.fraction : s.action.time / duration;
     const striking = this.motion === 'Attack' || this.motion === 'Spar' || (cast >= 0 && cast < duration);
     s.effects?.update(this.elapsed, striking ? phase : 0);
     this.practice.update(phase, duration);

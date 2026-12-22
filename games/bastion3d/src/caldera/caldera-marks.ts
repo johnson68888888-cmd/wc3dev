@@ -1,5 +1,6 @@
 // Where the three casts strike, in metres round the mountain lord, and what they leave in the ground's heat.
 import { BOLIDE, CAST_TIME, landing, MOUNTAIN_LORD, NOVA, RIFT, type Spell, TARGETS } from '../data/caldera.ts';
+import { BEAT } from '../data/caldera-beat.ts';
 import { dice } from '../fx/cards.ts';
 import type { CalderaFire } from './caldera-fire.ts';
 
@@ -33,10 +34,9 @@ export function burnCast(f: CalderaFire, spell: Spell, from: number, to: number)
       field.ring(p.x, p.z, 0, CRATER_REACH * 0.5, 1, 1, 0.8);
     }
   } else {
-    const t = (to / length - NOVA.start) / NOVA.travel;
-    if (t <= 0 || t > 1.05) return;
-    const r = BLAST_REACH * Math.min(1, t);
+    if (to < BEAT.burst || from > BEAT.rim + 0.25) return;
+    const r = BLAST_REACH * Math.min(1, (to - BEAT.burst) / (BEAT.rim - BEAT.burst));
     const p = f.at(0, 0);
-    field.ring(p.x, p.z, Math.max(0, r - 1.3), r, 1, 0.42, 0.8);
+    field.ring(p.x, p.z, 0, r, 1, 0.5, 0.5);
   }
 }

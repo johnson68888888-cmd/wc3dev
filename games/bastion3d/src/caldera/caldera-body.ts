@@ -92,14 +92,14 @@ export class CalderaBody {
       const u = (0.55 * t + i * 0.25 + k) % 1;
       f.smoke(x + 0.4 * Math.sin(i * 5 + k), y + 1.1 + 2.5 * u, z, 0.8 + 1.5 * u, i * 7 + k, 0.3 + 0.7 * u);
     }
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 9 * (1 - f.hush); i++) {
       const a = i * 2.4 + k;
       const u = (t * (0.8 + 0.5 * dice(i, 91)) + dice(i, 92)) % 1;
       const r = 0.2 + u * 0.8;
       const high = y + u * (1.7 + 1.5 * dice(i, 93) + power);
       f.spark(x + r * Math.sin(a + u), high, z + r * Math.cos(a + u), 0.075, 2.8 * (1 - u), 0.65, 2);
     }
-    f.spark(x, y + 0.4, z, 2.6, 0.2 + power * 0.3, 0.15);
+    f.spark(x, y + 0.4, z, 2.6, (0.2 + power * 0.3) * (1 - f.hush), 0.15);
   }
 
   private hand(f: CalderaFire, p: T.Vector3, t: number, power: number, big: number): void {

@@ -7,6 +7,7 @@ import { HeatField } from '../fx/heat-field.ts';
 import { HotRock } from '../fx/hot-rock.ts';
 import { groundY } from '../world/heights.ts';
 import { blaze, FurnaceInk } from './caldera-ink.ts';
+import { Melt } from './melt.ts';
 import { Scorch } from './scorch.ts';
 
 /** Metres between the spots ground fire can stand on, and how far out they are looked for. */
@@ -19,11 +20,17 @@ export class CalderaFire {
   readonly time = uniform(0);
   readonly field = new HeatField();
   readonly rock = new HotRock({ max: 260, shade: 0.62, tinted: false, glow: blaze });
+  /** Thin slabs of the floor, flat along y and longest along x. */
+  readonly crust = new HotRock({ max: 90, shade: 0.8, tinted: false, glow: blaze, piece: 'basalt' });
+  readonly bomb = new HotRock({ max: 3, shade: 0.8, tinted: false, glow: blaze, piece: 'lavaBomb' });
+  readonly melt = new Melt(this.time, 14, 220);
   readonly group = new T.Group();
   readonly scorch: Scorch;
   /** The last point `at` found. */
   readonly spot = new T.Vector3();
   yaw = 0;
+  /** 0..1: his fires are drawn in; flames shrink to nothing at 1. */
+  hush = 0;
   private readonly flames: CardPool;
   private readonly hearths: CardPool;
   private readonly smokes: CardPool;
@@ -39,11 +46,13 @@ export class CalderaFire {
     this.hearths = ink.pool('hearth', 360, 5);
     this.flames = ink.pool('flame', 300, 5);
     this.sparks = ink.pool('spark', 420, 6);
-    this.group.add(this.scorch.mesh, this.rock.mesh);
+    this.group.add(this.scorch.mesh, this.rock.mesh, this.crust.mesh, this.bomb.mesh, this.melt.group);
     for (const p of [this.plumes, this.smokes, this.hearths, this.flames, this.sparks]) this.group.add(p.mesh);
   }
 
-  begin(home: T.Vector3, yaw: number, t: number): void {
+  /** `t` is the flames' clock; `hush` 0..1 draws them in. */
+  begin(home: T.Vector3, yaw: number, t: number, hush = 0): void {
+    this.hush = hush;
     this.home.copy(home);
     this.yaw = yaw;
     this.time.value = t;
@@ -61,14 +70,16 @@ export class CalderaFire {
 
   /** A tongue from (x, y, z), `h` tall and `w` wide; it leans into view a little, or streams along `along`. */
   flame(x: number, y: number, z: number, h: number, w: number, seed: number, heat: number, along?: T.Vector3): void {
-    if (h < 0.06) return;
-    if (along) this.flames.along(x, y, z, w, h, along, seed, heat);
-    else this.flames.stand(x, y, z, w, h, 0.42, seed, heat);
+    const tall = h * (1 - 0.94 * this.hush);
+    if (tall < 0.06) return;
+    if (along) this.flames.along(x, y, z, w, tall, along, seed, heat);
+    else this.flames.stand(x, y, z, w, tall, 0.42, seed, heat);
   }
 
   /** A low bed of flame `w` wide with many tongues, up to `h` tall. */
   hearth(x: number, y: number, z: number, h: number, w: number, seed: number, heat: number): void {
-    if (h >= 0.08) this.hearths.stand(x, y, z, w, h, 0.42, seed, heat);
+    const tall = h * (1 - this.hush);
+    if (tall >= 0.08) this.hearths.stand(x, y, z, w, tall, 0.42, seed, heat);
   }
 
   /** A dust column standing on the ground; `u` 0..1 is its age. */
@@ -140,6 +151,7 @@ export class CalderaFire {
 
   end(): void {
     for (const p of [this.hearths, this.flames, this.smokes, this.sparks, this.plumes]) p.end();
-    this.rock.end();
+    for (const r of [this.rock, this.crust, this.bomb]) r.end();
+    this.melt.end();
   }
 }

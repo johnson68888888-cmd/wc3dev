@@ -56,6 +56,12 @@ A strong cast has four phases, each readable with the others hidden:
 | Sparks | Small, fast, short-lived, on arcs | Confetti, steady fountains |
 | Ice, poison, lightning | The same questions: what grows, breaks, flows, remains | The fire effect in another hue |
 
+Lava that leaves the ground needs a body: use the curtains and gobs of `caldera/melt.ts` (wave, jet, crown, lined cut),
+not flame cards. Black skin over the glow gives it weight; without it a sheet reads as orange cream.
+
+A great cast needs rhythm: slow draw, dead stop, burst in under 0.4 s, a short hang at the top, then the fall. Body,
+flame clock, camera and damage read one table (`data/caldera-beat.ts`); only the caster and its effects stop.
+
 Give mass weight: gravity on every piece, an overshoot when slabs heave up, a short roll, then sinking. A projectile
 burns on its leading face and leaves its trail behind.
 
