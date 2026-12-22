@@ -20,7 +20,7 @@ function gild(t: number): StrokeInk {
 function vane(shape: Plume, j: number, primary: boolean) {
   const [x0, y0, x1, y1, z1, arch, w] = shape;
   const n = primary ? 16 : 10;
-  const width = w * (primary ? 0.78 : 0.65);
+  const width = w * (primary ? 1.22 : 1.1);
   const xSpan = x1 - x0;
   const z0 = -0.075 - x0 * (primary ? 0.53 : 0.63);
   const profile: { x: number; y: number; z: number; dx: number; dy: number; dz: number; ink: StrokeInk }[] = [];
@@ -31,7 +31,8 @@ function vane(shape: Plume, j: number, primary: boolean) {
     const y = y0 + (y1 - y0) * u + 4 * arch * v;
     const z = z0 + (z1 - z0) * u - 0.147 * v;
     const tangent = y1 - y0 + 4 * arch * (1 - 2 * u);
-    const r = width * Math.sin(Math.PI * u ** 0.81) ** (primary ? 1.05 : 0.78);
+    // narrow at the shaft, broad for most of its length, then a pointed tip
+    const r = width * u ** 0.55 * (1 - u ** (primary ? 5 : 4)) ** 0.8;
     const span = r / Math.hypot(tangent, xSpan);
     const dx = -span * tangent;
     const dy = span * xSpan;
@@ -99,10 +100,10 @@ export function pinions(p: ForgePen, side: number, k: number): void {
       wingPose(hinge, side, j, phase, p.hit);
       p.pose(hinge);
     }
-    const light = k * (0.735 + 0.103 * Math.sin(phase - j) + p.hit * 0.23);
+    const light = k * (0.93 + 0.07 * Math.sin(phase - j) + p.hit * 0.1);
     for (let i = 0; i < profile.length; i++) {
       const a = profile[i];
-      p.row(!i, a.x, a.y, a.z, a.dx, a.dy, a.dz, a.ink, light * (0.55 + (0.45 * i) / (profile.length - 1)));
+      p.row(!i, a.x, a.y, a.z, a.dx, a.dy, a.dz, a.ink, light * Math.min(1, 0.5 + (1.5 * i) / (profile.length - 1)));
     }
     if (!flight) continue;
     shaft(p, profile, light);

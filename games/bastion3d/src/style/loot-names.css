@@ -156,9 +156,12 @@
   left: 50%;
   translate: -50% 0;
   padding: 10px 44px;
-  background: linear-gradient(90deg, transparent, rgb(10 9 8 / 0.88) 18% 82%, transparent);
-  border-block: 1px solid transparent;
-  border-image: linear-gradient(90deg, transparent 8%, rgb(from currentColor r g b / 0.7) 50%, transparent 92%) 1;
+  /* drawn while the picture is busiest: a gradient border-image, or one in a relative colour, stalls it by 150 ms */
+  --line: linear-gradient(90deg, transparent, currentColor 18% 82%, transparent);
+  background:
+    var(--line) top / 100% 1px no-repeat,
+    var(--line) bottom / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, rgb(10 9 8 / 0.88) 18% 82%, transparent);
   font-size: 30px;
   font-weight: 700;
   text-align: center;

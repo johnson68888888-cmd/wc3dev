@@ -3,6 +3,19 @@ import { INK } from '../data/forge-art.ts';
 import { FX } from '../fx/particles.ts';
 import type { ForgePen } from './forge-pen.ts';
 
+/** Drops swell at the point of a sword, let go and fall. */
+function drip(p: ForgePen, x: number, y: number, z: number, seed: number, k: number): void {
+  const t = (p.time * 0.8 + seed * 0.62) % 1;
+  const fall = Math.max(0, t - 0.45);
+  const top = y - 2.6 * fall * fall;
+  const long = 0.045 + 0.3 * fall;
+  const r = 0.014 * Math.min(1, t * 3);
+  const fade = k * Math.min(1, 6 * (1 - t));
+  p.row(true, x, top, z, 0, 0, 0, INK.gore, fade);
+  p.row(false, x, top - long * 0.72, z, r, 0, r * 0.6, INK.gore, fade);
+  p.row(false, x, top - long, z, 0, 0, 0, INK.gore, fade);
+}
+
 // The scabbard ends open outward as the cut lands. The points never cross in front of the wielder.
 export function bloodSwords(p: ForgePen, side: number, k: number): void {
   for (let j = 0; j < 2; j++) {
@@ -25,22 +38,25 @@ export function bloodSwords(p: ForgePen, side: number, k: number): void {
       Math.atan2(0.16, len),
     );
     p.glint(side * x, y, z + 0.01, 0.093, INK.blood, k);
-    for (let i = 0; i <= 14; i++) {
-      const u = i / 14;
-      const r = 0.013 * Math.sin(Math.PI * u);
-      const d = 0.075 * Math.sin(7 * u - phase) * Math.sin(Math.PI * u) + 0.052 * u ** 4;
+    // a string of blood winds down the blade, beaded as it runs
+    for (let i = 0; i <= 18; i++) {
+      const u = i / 18;
+      const bead = 0.6 + 0.4 * Math.sin(17 * u - p.time * 5);
+      const r = 0.021 * bead * Math.sin(Math.PI * u) ** 0.6;
+      const d = 0.078 * Math.sin(8 * u - phase) * Math.sin(Math.PI * u) ** 0.5;
       p.row(
         !i,
         side * (x - s * u * len + d),
         y - c * u * len,
-        z - 0.16 * u + 0.061 * Math.cos(7 * u - phase),
+        z - 0.16 * u + 0.061 * Math.cos(8 * u - phase),
         r,
         0,
         r * 0.5,
-        INK.blood,
+        INK.gore,
         k,
       );
     }
+    drip(p, side * (x - s * len), y - c * len, z - 0.16, j + (side > 0 ? 0.37 : 0), k);
     p.mote(FX.wisps, side * (x - s * len + 0.052), y - c * len, z - 0.16, -0.38, 0.29, 0.118 * k);
   }
 }
