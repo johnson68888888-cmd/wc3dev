@@ -2,15 +2,14 @@
 
 import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { colonySite } from '../data/horde-sites.ts';
+import { BUILDING_ASSETS } from '../data/building-study.ts';
+import { hostAsset } from '../legion/assets.ts';
+import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
-import { isAlly } from '../sim/faction.ts';
-import { G } from '../sim/game-state.ts';
-import { SOL } from '../units/units.ts';
 import { gBld, N } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
-import { Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
 import { BLD, type Building } from './buildings.ts';
+import { gateLift } from './gate-lift.ts';
 import { wallGeos, wallMeshes } from './wall-models.ts';
 
 function batch(geo: THREE.BufferGeometry, mat: THREE.Material, n: number): THREE.InstancedMesh {
@@ -33,60 +32,97 @@ const bars = batch(
   4096,
 );
 
-const lifts = new WeakMap<Building, { until: number; y: number }>();
+let curtain: THREE.InstancedMesh | undefined;
+let bones = 0;
 let blocks = 0;
 let grille = 0;
 export function defensesBegin(): void {
+  bones = 0;
   blocks = 0;
   grille = 0;
 }
 export function defensesEnd(): void {
+  if (curtain) showInstances(curtain, bones);
   showInstances(stones, blocks);
   showInstances(bars, grille);
 }
 
-function passage(b: Building) {
-  if (b.def.key === 'D02') {
-    const n = zGather(b.x, b.z, 3);
-    const hits = zHits();
-    for (let k = 0; k < n; k++) if (Z.f[hits[k]] === b.f && Z.state[hits[k]] === ZSTATE.active) return true;
-    return false;
-  }
-  for (const s of SOL) if (s.alive && isAlly(b.f, s.f) && (s.x - b.x) ** 2 + (s.z - b.z) ** 2 <= 9) return true;
-  return false;
-}
-function lift(b: Building, dt: number): number {
-  let state = lifts.get(b);
-  if (!state) {
-    state = { until: -1, y: 0 };
-    lifts.set(b, state);
-  }
-  if (passage(b)) state.until = G.time + 1.5;
-  const open = state.until > G.time;
-  state.y = Math.min(1, Math.max(0, state.y + (open ? 1 : -1) * dt * 4));
-  return state.y;
-}
 function joins(c: number) {
   const b = BLD[gBld[c]];
   return b?.alive && b.seen && (b.def.key === 'D01' || b.def.key === 'D02');
 }
 // Each wall follows its own neighbours, including remnants after the colony moved to a new court.
-function drawCurtain(b: Building) {
+function loadCurtain() {
+  if (!curtain && BUILDING_ASSETS) {
+    const mesh = hostAsset('D01')?.scene.children[0];
+    if (mesh instanceof THREE.Mesh) {
+      curtain = batch(mesh.geometry, mesh.material, 4096);
+      curtain.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(curtain.instanceMatrix.count * 3), 3);
+      curtain.castShadow = curtain.receiveShadow = true;
+    }
+  }
+}
+// Extend the two adjoining ribs into the gateposts without shifting any collision cells.
+function seam(c: number, step: number) {
+  const next = BLD[gBld[c + step]];
+  if (next?.seen && next.alive && next.def.key === 'D02') return 0.1;
+  const prev = BLD[gBld[c - step]];
+  return prev?.seen && prev.alive && prev.def.key === 'D02' ? -0.1 : 0;
+}
+function crossWall(c: number) {
+  return (c % N > 0 && joins(c - 1)) || (c % N < N - 1 && joins(c + 1));
+}
+function wallSlot(b: Building) {
+  if (!curtain) return blocks++;
+  const hp = b.done ? b.hp / b.mhp : 1;
+  const tint = 0.45 + 0.55 * hp;
+  curtain.instanceColor?.setXYZ(bones, tint, tint * (0.9 + 0.1 * hp), tint * (0.85 + 0.15 * hp));
+  return bones++;
+}
+function full() {
+  return curtain ? bones >= curtain.instanceMatrix.count : blocks >= stones.instanceMatrix.count;
+}
+function placeSegment(b: Building, wall: THREE.InstancedMesh, vertical: boolean, y: number, h: number) {
   const c = b.cells[0];
-  const across = (c % N > 0 && joins(c - 1)) || (c % N < N - 1 && joins(c + 1));
+  const turn = Math.PI / 2;
+  const shift = curtain ? seam(c, vertical ? N : 1) : 0;
+  setInstance(
+    wall,
+    wallSlot(b),
+    b.x + (vertical ? 0 : shift),
+    y,
+    b.z + (vertical ? shift : 0),
+    vertical ? turn : 0,
+    1 + 2 * Math.abs(shift),
+    h,
+    1,
+  );
+}
+function wallLoss(b: Building) {
+  if (!curtain || !b.done) return 0;
+  const f = b.hp / b.mhp;
+  return f < 0.35 ? 0.23 : f < 0.65 ? 0.072 : 0;
+}
+function drawCurtain(b: Building) {
+  loadCurtain();
+  const wall = curtain ?? stones;
+  if (full()) return;
+  const c = b.cells[0];
+  const across = crossWall(c);
   const up = joins(c - N);
   const down = joins(c + N);
-  const y = groundY(b.x, b.z);
+  const y = groundY(b.x, b.z) - wallLoss(b);
   const h = b.done ? 1 : Math.max(0.01, b.prog);
   const turn = Math.PI / 2;
-  setInstance(stones, blocks++, b.x, y, b.z, !across && (up || down) ? turn : 0, 1, h, 1);
-  if (!across || !(up || down) || blocks >= stones.instanceMatrix.count) return;
+  const vertical = !across && (up || down);
+  placeSegment(b, wall, vertical, y, h);
+  if (!across || !(up || down) || full()) return;
   const offset = up && down ? 0 : up ? -0.2 : 0.2;
-  setInstance(stones, blocks++, b.x, y, b.z + offset, turn, offset ? 0.6 : 1, h, 1);
+  setInstance(wall, wallSlot(b), b.x, y, b.z + offset, turn, offset ? 0.6 : 1, h, 1);
 }
 export function drawDefense(b: Building, dt: number): void {
-  if (b.def.key === 'gate' || (b.def.key === 'D02' && colonySite('D02')?.preview === 'gate')) drawGate(b, dt);
-  if (b.def.key === 'D01' && colonySite('D01')?.preview === 'swall' && blocks < stones.instanceMatrix.count) {
+  if (b.def.key === 'gate' || (b.def.key === 'D02' && (!BUILDING_ASSETS || !hostAsset('D02')))) drawGate(b, dt);
+  if (b.def.key === 'D01' && inView(b.x, b.z, 3)) {
     drawCurtain(b);
   }
 }
@@ -103,7 +139,7 @@ function drawGate(b: Building, dt: number): void {
 }
 function drawBars(b: Building, v: boolean, yaw: number, base: number, dt: number): void {
   if (grille + 9 > bars.instanceMatrix.count) return;
-  const h = 1.59 - 1.53 * lift(b, dt);
+  const h = 1.59 - 1.53 * gateLift(b, dt);
   for (let j = -3; j <= 3; j++) {
     const k = j * 0.225;
     setInstance(bars, grille++, b.x + (v ? 0 : k), base + 1.59 - h / 2, b.z + (v ? k : 0), yaw, 0.082, h, 0.11);

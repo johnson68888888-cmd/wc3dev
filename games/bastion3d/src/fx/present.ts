@@ -1,5 +1,4 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages.
-
 import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
 import { hordeCallAt, hordeVoiceReset } from '../audio/horde-voice.ts';
@@ -33,6 +32,7 @@ import { skillFxReset } from '../heroes/skill-fx.ts';
 import { bossShown, endResult, msg, msgLogClear, SESSION } from '../hud/state.ts';
 import { clearBanner, showBanner } from '../hud/wave-banner.tsx';
 import { t } from '../i18n/t.ts';
+import volley from '../legion/fort-volley.mjs';
 import { codexSeen } from '../meta/codex.ts';
 import { finishRun } from '../meta/finish-run.ts';
 import { alertHit, alertsReset, sawDryText } from '../minimap/alerts.ts';
@@ -129,6 +129,7 @@ ON[E.heroFell] = (x, y, z) => {
   play(EVENT_FX.heroFell, x, y, z);
   msg(t`${UDEF[heroKindDef().unit].name}阵亡了，可在英雄祭坛复活`, 'bad');
 };
+ON[E.fortContact] = volley.contact;
 ON[E.acidLand] = (x, _y, z) => acidMark(x, z);
 ON[E.heroHeal] = (x, y, z) => play(EVENT_FX.heroHeal, x, y, z);
 ON[E.itemTrade] = (x, y, z, item, bought) => {
@@ -264,7 +265,6 @@ ON[E.noiseWake] = (x, _y, z, _n, k) => {
   watchAt('camp', x, z);
   alertAt(x, z, t`枪声惊醒了${campTitle(G.camps[k])}${G.camps[k]?.wild ? '' : t`的守卫`}！`);
 };
-/** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
 export function presentEvents(): void {
   wallDust = 0;
   try {
@@ -274,11 +274,11 @@ export function presentEvents(): void {
     EV.clear();
   }
 }
-/** New game: forget presentation state of the previous one. */
 export function presentReset(): void {
   EV.clear();
   heroCastReset();
   hitstopReset();
+  volley.reset();
   clearImpacts();
   clearShortShots();
   clearAwakening();

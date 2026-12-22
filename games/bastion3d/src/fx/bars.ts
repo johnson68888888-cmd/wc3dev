@@ -9,13 +9,15 @@ import { FLIGHT } from '../data/game.ts';
 import type { PaletteDef } from '../data/palette.ts';
 import { SHOTS } from '../data/shots.ts';
 import { OVERLAYS } from '../data/view.ts';
+import type { default as Volley } from '../legion/fort-volley.d.mts';
+import fortPresentation from '../legion/fort-volley.mjs';
 import { hexRgb, pal } from '../render/palette.ts';
 import { prop } from '../render/prop.ts';
 import { camera, scene } from '../render/render.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { inKnell, stasis } from '../sim/stasis.ts';
 import { flightHeight, flightProgress, flightSlope, shownProgress } from '../units/flight.ts';
-import { directFlight, isFrostShot, PERCH_SOURCE, RAY, shotKind } from '../units/proj-store.ts';
+import { directFlight, fortShot, isFrostShot, PERCH_SOURCE, RAY, shotKind } from '../units/proj-store.ts';
 import { P, PROJ_MAX } from '../units/projectiles.ts';
 import { groundY } from '../world/heights.ts';
 import { sunFlight } from './awakening-arrows.ts';
@@ -25,6 +27,7 @@ import { TONE } from './ritual-mats.ts';
 import { drawShortShots } from './short-shots.ts';
 import { beginTraces, trace } from './tracers.ts';
 
+const volley: typeof Volley = fortPresentation;
 const isBolt = (i: number): boolean => P.scale[i] === Math.fround(SHOTS.bolt.scale) && P.spd[i] === SHOTS.bolt.spd;
 
 /** The source arrow points down, the heavy bolt up and the frost dart diagonally. Aim matrices point along +Z. */
@@ -79,6 +82,7 @@ const isPot = (i: number, fire: boolean): boolean => fire && P.ember[i] !== 2;
 const burning = (i: number): boolean =>
   P.own[i] === PERCH_SOURCE.firebearer || (P.rock[i] === 1 && (P.atk[i] === MAGIC_ATK || P.ember[i] !== 0));
 function specialFlight(i: number, dx: number, dy: number, dz: number): boolean {
+  if (fortShot(P.own[i])) return volley.flight(i, tip.t);
   if (sunFlight(i, tip.t, dx, dy, dz)) return true;
   if (!fluidBolt(i)) return false;
   drawAcid(i, tip.x, tip.y, tip.z, tip.t);
@@ -120,6 +124,7 @@ export function projView(a: number): void {
     else if (shotKind(i) !== RAY.sniper)
       aimMatrix(out, na++ * 16, x, y, z, dx, flightSlope(t, P.arc[i], dy, directFlight(i)), dz, P.scale[i]);
   }
+  volley.end();
   drawLines(a);
   flushAcid();
   showInstances(icicles, ni);

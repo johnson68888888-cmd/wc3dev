@@ -6,6 +6,7 @@ import { lodFile } from '../render/gltf.ts';
 import { detail } from '../render/render.ts';
 import effects from './effects.mjs';
 import { legionFile } from './files.ts';
+import forts from './forts.mjs';
 import works from './works.mjs';
 
 const levels = import.meta.glob<string>('../assets/legion/*.lod', { eager: true, query: '?url', import: 'default' });
@@ -19,7 +20,16 @@ export function hostAsset(id: string): Model | undefined {
     loading.add(id);
     void legionFile(id)
       .then(async (data) => {
-        const lod = works.includes(id) ? decodeLevels(await lodFile(levels[`../assets/legion/${id}.lod`])) : undefined;
+        const lod =
+          works.includes(id) || forts.includes(id)
+            ? decodeLevels(await lodFile(levels[`../assets/legion/${id}.lod`]))
+            : undefined;
+        if (lod && forts.includes(id)) {
+          forts.prepare(data.scene, id, lod);
+          buildingDetail(detail);
+          ready.set(id, data);
+          return;
+        }
         data.scene.traverse((x) => {
           if (!(x instanceof T.Mesh)) return;
           x.castShadow = x.receiveShadow = true;

@@ -128,6 +128,7 @@ function fireBolt(b: Building, zi: number, dmg: number, atk: AtkType, splash: nu
   b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z);
   const out = SHOTS.boltOut;
   bolt.splash = splash;
+  bolt.site = defenceSource(b) === -1 ? undefined : b.id;
   for (let shot = 0; shot < spikeShots(b.def.key); shot++)
     fireProj(
       b.x + shot * SHOTS.arrow2 + Math.sin(b.aimYaw) * out,
@@ -137,7 +138,7 @@ function fireBolt(b: Building, zi: number, dmg: number, atk: AtkType, splash: nu
       dmg,
       atk,
       bolt,
-      -1,
+      defenceSource(b),
       false,
       b.f,
     );
@@ -166,6 +167,7 @@ function foeShot(b: Building, range: number, dmg: number, atk: AtkType): boolean
   if (k >= 0) {
     if (siege && winding(b, SOL[k].x, SOL[k].z)) return false;
     const y = shotY(b, o);
+    if (defenceSource(b) !== -1) aimDefence(b, SOL[k]);
     for (let shot = 0; shot < spikeShots(b.def.key); shot++)
       fireAtSol(
         siege ? launchX(b) : b.x + shot * SHOTS.arrow2,
@@ -188,7 +190,8 @@ function hitEnemyBuilding(b: Building, range: number, dmg: number, atk: AtkType,
   if (id < 0 || id === b.id) return false;
   if (siege && winding(b, BLD[id].x, BLD[id].z)) return false;
   const y = shotY(b, o);
-  b.shotT = G.time;
+  if (defenceSource(b) !== -1) aimDefence(b, BLD[id]);
+  else b.shotT = G.time;
   for (let shot = 0; shot < spikeShots(b.def.key); shot++)
     fireAtBld(
       siege ? launchX(b) : b.x + shot * SHOTS.arrow2,
@@ -198,7 +201,7 @@ function hitEnemyBuilding(b: Building, range: number, dmg: number, atk: AtkType,
       dmg,
       atk,
       o,
-      -1,
+      defenceSource(b),
       b.f,
     );
   return true;
@@ -232,10 +235,17 @@ function fireFrost(b: Building, zi: number, dmg: number, atk: AtkType): void {
 function foeRound(b: Building) {
   const o = b.def.key === 'catapult' || b.def.key === 'dock' ? stone : b.def.key === 'tower' ? SHOTS.arrow : bolt;
   if (o === stone) prepareStone(b, bldSplash(b));
-  if (o === bolt) bolt.splash = b.def.splash ?? 0;
+  if (o === bolt) {
+    bolt.splash = b.def.splash ?? 0;
+    bolt.site = defenceSource(b) === -1 ? undefined : b.id;
+  }
   return o;
 }
 
+function aimDefence(b: Building, target: { x: number; z: number }) {
+  b.shotT = G.time;
+  b.aimYaw = Math.atan2(target.x - b.x, target.z - b.z);
+}
 function defenceSource(b: Building) {
   const k = b.def.key;
   return k === 'D03' || k === 'D04' || k === 'D05' ? PERCH_SOURCE[k] : -1;

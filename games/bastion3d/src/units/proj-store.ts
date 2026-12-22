@@ -7,6 +7,7 @@ import { SOLDIER } from '../data/units.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import type { BuildingId } from '../sim/ids.ts';
 import { windAt } from '../weather/wind-sim.ts';
 import { groundY } from '../world/heights.ts';
 import { noiseAt } from '../zombies/noise.ts';
@@ -25,6 +26,8 @@ export const PERCH_SOURCE = {
   D04: -9,
   D05: -10,
 } as const;
+export const fortShot = (owner: number): boolean =>
+  owner === PERCH_SOURCE.D03 || owner === PERCH_SOURCE.D04 || owner === PERCH_SOURCE.D05;
 /** What a projectile flies at: a zombie (P.zi), a building (P.ti = id), a soldier (P.ti = slot, P.tid = id), or
  *  nothing any more (its building fell, its soldier died: it lands where it was aimed and hits nothing). */
 export const TK = { zombie: 0, bld: 1, sol: 2, gone: 3 } as const;
@@ -66,7 +69,7 @@ const P_COLS = {
   /** 1: drawn as a round rock (catapult stone) instead of an arrow */
   ember: Uint8Array,
   rock: Uint8Array,
-  /** SOL slot and id for kill credit, or -1 for towers and PERCH_SOURCE for soldiers on a perch. */
+  /** SOL slot and id for kill credit, negative sources store the fort id or zero in oid. */
   own: Int32Array,
   oid: Int32Array,
   /** the shooter's faction: its splash hits only zombies that faction may attack (sim/faction.ts) */
@@ -87,6 +90,8 @@ export function directFlight(i: number): boolean {
 
 /** spd m/s; arc: peak height above the straight line, m (default grows with distance); splash radius, m. */
 export interface ProjOpts {
+  /** Firing fortification, carried to the presenter even when the shot outlives the tower. */
+  site?: BuildingId;
   spd: number;
   arc?: number;
   splash?: number;
@@ -158,7 +163,7 @@ export function launch(
   P.ember[i] = o.ember === 'stone' ? 2 : o.ember ? 1 : 0;
   P.rock[i] = o.rock ? 1 : 0;
   P.own[i] = own;
-  P.oid[i] = own >= 0 ? SOL[own].id : 0;
+  P.oid[i] = own >= 0 ? SOL[own].id : (o.site ?? 0);
   if (o.sound === false) return;
   if (shotKind(i) === RAY.sniper) EV.emit(E.sniperShot, sx, sy, sz, Math.atan2(tx - sx, tz - sz));
   else EV.emit(E.projFired, sx, sy, sz, scale);

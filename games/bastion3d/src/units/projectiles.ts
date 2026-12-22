@@ -30,6 +30,7 @@ import { foeLand, foeTrack } from './proj-foe.ts';
 import {
   directFlight,
   drift,
+  fortShot,
   isFrostShot,
   launch,
   P,
@@ -168,6 +169,10 @@ function explode(i: number, x: number, z: number, splash: number): boolean {
 
 // A point-blank shot can be removed on its firing tick. Preserve that segment for the presenter.
 function shortFlight(i: number): void {
+  if (fortShot(P.own[i])) {
+    EV.emit(E.fortContact, P.x[i], P.y[i] - groundY(P.x[i], P.z[i]), P.z[i], P.own[i], P.oid[i]);
+    return;
+  }
   if (P.sun[i]) return;
   const kind = shotKind(i);
   if (kind) {
