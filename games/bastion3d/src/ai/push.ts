@@ -98,7 +98,7 @@ function stormPlan(a: ArmyState): boolean {
   a.push = true;
   return true;
 }
-/** Strong, mostly unhurt, by day, and no enemy near any side: an army that breaks out of a siege is spent at the gate. */
+/** Strong, mostly unhurt, by day, and no enemy near any side: an army that breaks out of a siege dies at the gate. */
 const ready = (a: ArmyState, field: number): boolean =>
   G.wave >= HELL.waves &&
   a.phase === PHASE.grow &&
