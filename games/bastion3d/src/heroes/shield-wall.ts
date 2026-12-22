@@ -1,6 +1,7 @@
 // The iron guard's ring of shields (盾墙, 不屈): while it stands no lesser zombie is inside it. It throws them out when
 // it lands and once more as it bursts; in between they can only beat on the steel.
 
+import { BODY } from '../data/girth.ts';
 import { HEFT, zombieHeft } from '../data/heft.ts';
 import { SHIELD_RING } from '../data/shield-ring.ts';
 import { ZT } from '../data/zombies.ts';
@@ -9,6 +10,7 @@ import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { SLIDE, slideBody } from '../world/grid.ts';
+import { sizeOf } from '../zombies/stand.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
 import { ringOf, ringUp } from './shield-ring.ts';
 
@@ -47,7 +49,7 @@ function putOut(i: number, s: Soldier, rim: number, most: number): void {
   const dz = Z.z[i] - s.z;
   const d = Math.sqrt(dx * dx + dz * dz);
   const { rad } = ZT[Z.type[i]];
-  const go = Math.min(most, rim + rad - d);
+  const go = Math.min(most, rim + BODY[sizeOf(i)] - d);
   if (go <= 0) return;
   SLIDE[0] = Z.x[i];
   SLIDE[1] = Z.z[i];

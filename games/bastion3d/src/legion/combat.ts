@@ -1,5 +1,6 @@
 // A cast locks its bearing when the actor plants its feet. Damage follows the rig's contact samples.
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
+import { beyond } from '../data/girth.ts';
 import { HOST, type HostState, hostDamage, type Strike, strikeDistance } from '../data/legion.ts';
 import { ZT } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
@@ -21,7 +22,7 @@ export function hostStart(i: number, s: Soldier | null, b: Building | null): voi
   const dx = (s ? s.x : b ? faceX(i, b) : 0) - Z.x[i];
   const dz = (s ? s.z : b ? faceZ(i, b) : 0) - Z.z[i];
   const d = Math.hypot(dx, dz);
-  if (d > unit.range + 0.05) return;
+  if (d > unit.range + 0.05 + (s ? beyond(s.def.key) : 0)) return;
   const next = state.ready.findLastIndex((at, j) => j < unit.moves.length && G.time >= at);
   const move = unit.moves[Math.max(0, next)];
   state.move = Math.max(0, next);

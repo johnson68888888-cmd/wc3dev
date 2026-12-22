@@ -3,12 +3,13 @@
 
 import { TAU } from '@wc3dev/core';
 import { hostType } from '../data/legion.ts';
-import { ZOMBIE, type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
+import { ZOMBIE, type ZombieType, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { lateSweep } from '../sim/final-sweep.ts';
 import { G } from '../sim/game-state.ts';
 import { hordeBlocked as blockedCell, HALF, SLIDE_SIDE } from '../world/grid.ts';
-import { crowd, crowdRows, SEP_R } from './crowd.ts';
+import { crowd, crowdRows, roomOf, SEP_R } from './crowd.ts';
+import { holdLine } from './stand.ts';
 import { Z, ZSTATE, zGather, zHitD2, zHits } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
@@ -23,10 +24,14 @@ const DEPTH = new Float64Array(1);
 /** Sums the push out of every overlapping living zombie; the boss pushes twice as hard. Sleepers in the way are
  *  shoved aside instead (they never move themselves: a sleeping group on a passage would wall the horde off). */
 // takes the index and def, not x / z / rad: doubles passed to a call that is not inlined are boxed (heap numbers)
-function separate(i: number, T: ZombieType): void {
+function separate(i: number): void {
   SEP[0] = 0;
   SEP[1] = 0;
   if (closingGap(i)) return;
+  neighbours(i);
+  if (Z.tgt[i] >= 0) holdLine(i, SEP);
+}
+function neighbours(i: number): void {
   if (crowd.qx[i] === Z.x[i] && crowd.qz[i] === Z.z[i] && Z.n === crowdRows) {
     const { hits, depth } = crowd;
     const end = crowd.at[i + 1];
@@ -34,12 +39,12 @@ function separate(i: number, T: ZombieType): void {
     return;
   }
   // moved or woken since crowdBegin, or the rows changed
-  const n = zGather(Z.x[i], Z.z[i], T.rad + SEP_R);
+  const n = zGather(Z.x[i], Z.z[i], roomOf(i) + SEP_R);
   for (let k = 0; k < n; k++) if (overlaps(i, zHits()[k], k)) addPush(i, zHits()[k], 0, DEPTH);
 }
 /** Whether hit k of the last gather, zombie j, overlaps zombie i; writes DEPTH as the kernel does. */
 function overlaps(i: number, j: number, k: number): boolean {
-  const rr = ZT[Z.type[i]].rad + ZT[Z.type[j]].rad;
+  const rr = roomOf(i) + roomOf(j);
   const d2 = zHitD2()[k];
   const d = Math.sqrt(d2) + 1e-4;
   DEPTH[0] = (rr - d) / d;
@@ -70,7 +75,7 @@ function shoveSleeper(j: number, x: number, z: number, s: number): boolean {
 export function zombieMove(i: number, dt: number, T: ZombieType): void {
   const x = Z.x[i];
   const z = Z.z[i];
-  separate(i, T);
+  separate(i);
   const px = SEP[0];
   const pz = SEP[1];
   const pmax = ZOMBIE.pushSpeed * dt + ZOMBIE.pushMin;

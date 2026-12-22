@@ -1,6 +1,7 @@
 // Short-range separation before applying the terrain slide.
 import { hypot } from '@wc3dev/core';
 import { MOUNTAIN_LORD } from '../data/caldera.ts';
+import { BODY, SOLDIER_BODY } from '../data/girth.ts';
 import { HEFTS, UNIT_HEFT, YIELD, zombieHeft } from '../data/heft.ts';
 import { isGiant } from '../data/lords.ts';
 import { SOLDIER } from '../data/units.ts';
@@ -9,6 +10,7 @@ import { ringOf } from '../heroes/shield-ring.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SLIDE, slideBody } from '../world/grid.ts';
+import { sizeOf } from '../zombies/stand.ts';
 import { MAX_RAD, Z, ZSTATE, zBoss, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { slide } from './soldier-slide.ts';
@@ -29,7 +31,7 @@ function focusedMelee(s: Soldier): boolean {
 /** Shares the room with overlapping living zombies by weight (an inline loop over gathered hits: a visitor's d2
  *  argument is boxed). */
 function zombiePush(s: Soldier, dt: number): void {
-  const radius = isGiant(s.def.key) ? s.def.sc * 0.21 : SOLDIER.rad;
+  const radius = SOLDIER_BODY[s.def.key];
   const focus = focusedMelee(s);
   const own = UNIT_HEFT[s.def.key] * HEFTS;
   const n = zGather(s.x, s.z, radius + MAX_RAD);
@@ -38,7 +40,7 @@ function zombiePush(s: Soldier, dt: number): void {
   for (let k = 0; k < n; k++) {
     const j = hits[k];
     if (Z.state[j] === DYING) continue;
-    const rr = radius + ZT[Z.type[j]].rad;
+    const rr = radius + BODY[sizeOf(j)];
     const d2 = hd2[k];
     if (d2 >= rr * rr || d2 <= 1e-6) continue;
     const d = Math.sqrt(d2);

@@ -4,9 +4,10 @@ import { hypot, lerpAngle } from '@wc3dev/core';
 import { followDuty } from '../ai/horde-missions.ts';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { beyond } from '../data/girth.ts';
 import { hostType } from '../data/legion.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
-import { fieldRank, guardReach, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { fieldRank, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { fieldSpeed } from '../heroes/relic-fields.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
 import { shieldWallStep } from '../heroes/shield-wall.ts';
@@ -30,6 +31,7 @@ import { marchNest } from './nest-march.ts';
 import { faceX, faceZ, inCast, siegeMark } from './siege-cast.ts';
 import { spit } from './spitter.ts';
 import { HOLD, SQUADS } from './squads.ts';
+import { reachTo } from './stand.ts';
 import { slowSpeed } from './status.ts';
 import { castRange, dormantStep, pickTarget } from './wake-step.ts';
 import { casting } from './witch.ts';
@@ -172,11 +174,8 @@ function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): vo
 }
 
 /** Chase the soldier around terrain. The siege field remains the fallback for a cut-off target. */
-function reachable(i: number, d: number, T: ZombieType, tg: Soldier): boolean {
-  return (
-    d < guardReach(Z.rank[i], Z.sc[i], T.rad) + ringOf(tg) &&
-    (!siegeRange(Z.rank[i]) || losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]))
-  );
+function reachable(i: number, d: number, tg: Soldier): boolean {
+  return d < reachTo(i, tg) && (!siegeRange(Z.rank[i]) || losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]));
 }
 function clearReach(i: number, tg: Soldier, range: number): boolean {
   return hypot(tg.x - Z.x[i], tg.z - Z.z[i]) <= range && losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]);
@@ -184,7 +183,7 @@ function clearReach(i: number, tg: Soldier, range: number): boolean {
 function opensAttack(i: number, tg: Soldier, T: ZombieType): boolean {
   if (startsCast(i, tg, steer)) return true;
   const unit = hostType(Z.host[i]);
-  if (unit && clearReach(i, tg, Math.max(unit.range, ringOf(tg) + T.rad + ZOMBIE.reachSoldier))) {
+  if (unit && clearReach(i, tg, Math.max(unit.range + beyond(tg.def.key), ringOf(tg) + T.rad + ZOMBIE.reachSoldier))) {
     steer.atkU = tg;
     return true;
   }
@@ -204,7 +203,7 @@ function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolea
   const ex = tg.x - Z.x[i];
   const ez = tg.z - Z.z[i];
   const d = hypot(ex, ez) + 1e-6;
-  if (!Z.host[i] && reachable(i, d, T, tg)) steer.atkU = tg;
+  if (!Z.host[i] && reachable(i, d, tg)) steer.atkU = tg;
   else {
     const c = stuckAt(i, T, tg);
     if (c >= 0) {

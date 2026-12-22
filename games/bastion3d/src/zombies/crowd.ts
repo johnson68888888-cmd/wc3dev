@@ -1,7 +1,9 @@
 // The crowd around every walking zombie, found in one kernel call per step (Rust, SIMD) instead of a hash query each:
 // zombie-move.ts pushes overlapping bodies apart with it.
 import { createOverlapKernel, type OverlapKernel } from '@wc3dev/kernels';
+import { BODY } from '../data/girth.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
+import { sizeOf } from './stand.ts';
 import { MAXZ, Z, ZSTATE, zGrid } from './zombies.ts';
 
 const { active: ACTIVE, dying: DYING } = ZSTATE;
@@ -9,7 +11,10 @@ const { boss: BOSS } = ZTYPE;
 /** Largest small-zombie radius: every overlap with them lies within rad + SEP_R. The boss is left out (a wider
  *  query for every zombie would cost); it shoves small zombies aside itself (boss.ts walk). */
 export const SEP_R = Math.max(ZT[ZTYPE.walker].rad, ZT[ZTYPE.runner].rad, ZT[ZTYPE.fat].rad);
-const RAD = Float64Array.from(ZT, (t) => t.rad);
+/** Room each size takes among zombies: what the search radius finds from either side. */
+const ROOM = BODY.map((r, k) => (k < ZT.length ? r : Math.min(r, SEP_R)));
+/** Radius of zombie i among its own kind. */
+export const roomOf = (i: number): number => ROOM[sizeOf(i)];
 
 let grid = zGrid();
 /** Each zombie's overlaps (OverlapKernel, by row), as of crowdBegin. */
@@ -37,7 +42,7 @@ export function crowdBegin(): void {
     const state = Z.state[i];
     // written in the branches: a double picked by ?: was boxed here (33 KB a step with full garrisons)
     if (state === DYING) rad[i] = -1;
-    else rad[i] = RAD[type];
+    else rad[i] = ROOM[sizeOf(i)];
     if (state === ACTIVE && type !== BOSS) qx[i] = Z.x[i];
     else qx[i] = Number.NaN;
     qz[i] = Z.z[i];
