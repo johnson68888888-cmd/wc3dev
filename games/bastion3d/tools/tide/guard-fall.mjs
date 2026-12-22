@@ -1,22 +1,26 @@
 // T1 at rest, struck and dying (guard.mjs has the rest of the clips).
 import { table } from '../duty/keys.mjs';
 
+/** Chest out, arms wide; the great hammer stands on its pommel at his right hand, its head as high as his own. */
 export const REST = {
-  hip: [0, -0.1, 0],
-  hips: [3, -8, 0],
-  waist: [3, 0, 0],
-  chest: [6, -8, 0],
+  hip: [0, -0.05, 0],
+  hips: [0, -6, 0],
+  waist: [-1, 0, 0],
+  chest: [-3, -6, 0],
   neck: [0, 0, 0],
-  head: [-6, 14, 0],
-  clavR: [0, 6],
-  clavL: [0, 6],
-  handR: [0.5, -0.5, -0.5],
-  handL: [0.5, -0.5, 0],
-  poleR: [-0.4, -0.6, 0.9],
-  aim: [0.42, 0.5, 0.78],
-  both: [1, 0.5],
-  footR: [-0.16, 0, 0.1, 0, 16],
-  footL: [0.16, 0, 0.1, 0, 8],
+  head: [2, 10, 0],
+  clavR: [0, 0],
+  clavL: [0, 0],
+  handR: [0.42, -0.64, 0.6],
+  handL: [0.22, -0.74, 0.42],
+  poleR: [-0.8, -0.4, 0.7],
+  poleL: [-0.7, -0.2, 0.9],
+  curlL: [0.85],
+  wristL: [0, 0, 0],
+  aim: [0.06, 0.97, 0.2],
+  both: [0, 0.4],
+  footR: [-0.12, 0, 0.02, 0, 16],
+  footL: [0.14, 0, 0.02, 0, 10],
 };
 
 /** A blow lands on plate: he gives a hand's breadth and sets his feet again. */
@@ -24,9 +28,16 @@ export const hurt = table(REST, [
   [0, REST],
   [
     0.09,
-    { hip: [-0.1, -0.14, 0.03], hips: [-4, -10, 2], chest: [-8, -18, 5], head: [8, 20, 4], handR: [0.46, -0.44, -0.5] },
+    {
+      hip: [-0.1, -0.1, 0.03],
+      hips: [-4, -9, 2],
+      chest: [-13, -16, 5],
+      head: [12, 18, 4],
+      handR: [0.44, -0.5, 0.64],
+      handL: [0.34, -0.6, 0.5],
+    },
   ],
-  [0.24, { hip: [-0.08, -0.17, 0.03], chest: [2, -12, 3], head: [0, 14, 2] }],
+  [0.24, { hip: [-0.08, -0.12, 0.03], chest: [-2, -9, 3], head: [4, 12, 2] }],
   [0.55, REST],
 ]);
 /** One knee, the hammer for a crutch, then the weight of the plate has him. */
@@ -36,9 +47,9 @@ const KNEEL = {
   waist: [8, 0, 0],
   chest: [22, 0, 0],
   head: [16, 0, 0],
-  handR: [0.75, 0, -0.55],
-  aim: [0.78, -0.62, 0],
-  both: [1, -0.36],
+  handR: [0.62, 0.56, 0.3],
+  handL: [0.45, -0.7, 0.1],
+  aim: [0.06, 0.99, 0.04],
   footL: [0.36, 0, 0.12, 0, 6],
   footR: [-0.62, 0.06, 0.1, -60, 10],
 };
@@ -55,7 +66,6 @@ export const fall = table(REST, [
       hips: [66, 6, -8],
       chest: [20, 0, 0],
       head: [8, 14, 0],
-      both: [0, -0.36],
       handL: [0.55, 0.1, 0.35],
       handR: [0.6, 0.4, 0.2],
       aim: [0.6, -0.5, 0.6],
@@ -72,7 +82,6 @@ export const fall = table(REST, [
       chest: [6, 0, 0],
       waist: [0, 0, 0],
       head: [-6, 24, 0],
-      both: [0, -0.36],
       handL: [0.4, 0.3, 0.5],
       handR: [0.3, 0.6, 0.3],
       aim: [0.5, -0.02, 0.85],
@@ -81,5 +90,5 @@ export const fall = table(REST, [
     },
   ],
   [2.1, { hip: [0.62, -1.06, -0.1], hips: [82, 8, -10] }],
-  [2.4, { hip: [0.63, -1.1, -0.1], hips: [85, 8, -10], both: [0, -0.36] }],
+  [2.4, { hip: [0.63, -1.1, -0.1], hips: [85, 8, -10] }],
 ]);

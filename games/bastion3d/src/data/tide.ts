@@ -95,7 +95,7 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
   T1: {
     name: '沉舰铁卫',
     like: 'guardsman',
-    def: { hp: 1500, dmg: 78, range: 2.35, rate: 2.3, spd: 2.5, armor: 9, armorType: 'heavy', taunt: 6 },
+    def: { hp: 1500, dmg: 78, range: 2.35, rate: 2.3, spd: 2.1, armor: 9, armorType: 'heavy', taunt: 6 },
     heft: HEFT.iron,
     body: 0.85,
     height: 3.1,

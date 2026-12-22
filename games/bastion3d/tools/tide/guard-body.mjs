@@ -73,7 +73,7 @@ function plates([x, y, z]) {
 export const guardBody = {
   id: 'T1',
   height: 3.1,
-  tool: { id: 'W1', length: 2.35, grip: 0.4 },
+  tool: { id: 'W1', length: 3.1, grip: 0.54 },
   build(body) {
     const joints = heads(TRUNK, SIDE);
     const to = placer(body);
