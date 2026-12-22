@@ -3,7 +3,7 @@
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
 import { ATTACK_TYPES, type AtkType } from '../data/damage.ts';
 import { E, EV } from '../sim/events.ts';
-import { HUMAN } from '../sim/faction.ts';
+import { canHit, HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { launch, P, PERCH_SOURCE, type ProjOpts, TK } from './proj-store.ts';
 import { SOL, uDamage } from './units.ts';
@@ -74,7 +74,16 @@ export function foeLand(i: number): void {
   }
   const s = P.tk[i] === TK.sol ? SOL[P.ti[i]] : undefined;
   if (s && s.id === P.tid[i]) {
+    if (P.own[i] === PERCH_SOURCE.D04) s.bind = Math.max(s.bind, 2);
+    if (P.own[i] === PERCH_SOURCE.D03 || P.own[i] === PERCH_SOURCE.D05) blast(i, atk);
     const shield = s.f === HUMAN && s.def.key === 'guardsman' && G.doctrines.shield;
     uDamage(s, P.dmg[i] * (shield ? 0.6 : 1), atk, P.f[i]);
+  }
+}
+
+function blast(i: number, atk: AtkType) {
+  for (const s of SOL) {
+    if (!s.alive || s.id === P.tid[i] || !canHit(P.f[i], s.f)) continue;
+    if ((s.x - P.tx[i]) ** 2 + (s.z - P.tz[i]) ** 2 <= P.splash[i] ** 2) uDamage(s, P.dmg[i] * 0.5, atk, P.f[i]);
   }
 }

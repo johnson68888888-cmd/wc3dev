@@ -3,10 +3,12 @@
 
 import type { BuildingKey } from './buildings.ts';
 import type { AtkType } from './damage.ts';
+import { COLONY_KEYS, type ColonyKey } from './horde-sites.ts';
 
 export type Material = 'wood' | 'stone' | 'flesh';
 
 export const BLD_MATERIAL = {
+  ...(Object.fromEntries(COLONY_KEYS.map((k) => [k, 'flesh'])) as Record<ColonyKey, 'flesh'>),
   house: 'wood',
   saw: 'wood',
   mercenaryCamp: 'wood',

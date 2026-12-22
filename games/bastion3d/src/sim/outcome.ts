@@ -1,6 +1,7 @@
 // Win and loss by faction (design/horde-buildings.md 2.4): a faction is out once one of its registry lose rules holds;
 // the person at this computer loses when every faction on their side is out, and wins when every enemy is.
 
+import { horde } from '../ai/horde-state.ts';
 import { finalBossDown, inHell } from '../boss/hell.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { FACTION_COUNT, FACTIONS } from '../data/factions.ts';
@@ -52,7 +53,8 @@ function cutOff(i: number): boolean {
  *  (G.waveLeft counts them once the rest holds). */
 function wavesSpent(): boolean {
   if (!G.finalSpawned || G.spawnQ.length || !finalBossDown()) return false;
-  let left = 0;
+  // Finished products may still be queued at their doors while the crowd is full.
+  let left = horde()?.industry.jobs.length ?? 0;
   for (let i = 0; i < Z.n; i++) if (Z.wave[i] > 0 && Z.state[i] !== ZSTATE.dying && !cutOff(i)) left++;
   G.waveLeft = left;
   return left === 0;

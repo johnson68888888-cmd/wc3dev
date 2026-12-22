@@ -135,9 +135,9 @@ function drawPerItem(ctx: CanvasRenderingContext2D, scale: number): void {
     for (let ix = 0; ix < N; ix += TERR_STEP)
       if (terrData[iz * N + ix]) ctx.fillRect(ix * scale, iz * scale, scale * TERR_STEP, scale * TERR_STEP);
   for (const b of BLD) {
-    if (!b.alive) continue;
+    if (!b.alive || !b.seen) continue;
     const s = buildingMarkerSize(b.def.w, scale);
-    ctx.fillStyle = buildingColor(b.def.key, !!b.def.wall);
+    ctx.fillStyle = buildingColor(b.def.key, !!b.def.wall, b.f !== BLD[0].f);
     ctx.fillRect(markerStart(b.x, s, N, scale), markerStart(b.z, s, N, scale), s, s);
   }
   perItemZombies(ctx, px, false);

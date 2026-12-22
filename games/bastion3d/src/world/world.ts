@@ -41,6 +41,7 @@ async function rebuild(): Promise<void> {
 
 /** Brings the view up to the map on the grid; null when it already shows it, else resolves once rebuilt. */
 export function worldView(): Promise<void> | null {
+  if (built >= 0 && built === LAYOUT.reused) built = LAYOUT.mapVer;
   if (built === LAYOUT.mapVer) return building;
   building = rebuild().finally(() => {
     building = null;

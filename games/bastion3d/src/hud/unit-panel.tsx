@@ -1,23 +1,15 @@
 // Selection panels for soldiers, groups and inspected enemies.
+
 import { Component, type JSX } from 'preact';
-import { BLOAT } from '../data/bloat.ts';
-import { BREAKER } from '../data/breaker.ts';
 import type { BuildingDef } from '../data/buildings.ts';
-import { CAMPS } from '../data/camps.ts';
 import { foeModel } from '../data/crowd-variants.ts';
-import { FATHER } from '../data/father.ts';
-import { fieldModel, wildKind } from '../data/frontier.ts';
+import { wildKind } from '../data/frontier.ts';
 import { hostType } from '../data/legion.ts';
-import { lordId, lordOf } from '../data/lords.ts';
-import { ELITE } from '../data/night.ts';
-import { RAM } from '../data/ram.ts';
-import { WITCH } from '../data/siege.ts';
+import { lordId } from '../data/lords.ts';
 import { RANKS, type UnitDef } from '../data/units.ts';
-import { SPITTER, ZRANK, ZT } from '../data/zombies.ts';
-import { t, tr } from '../i18n/t.ts';
+import { t } from '../i18n/t.ts';
 import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../input/selection.ts';
 import { camFocus } from '../render/camera.ts';
-import { G } from '../sim/game-state.ts';
 import { soldierPower } from '../units/power.ts';
 import { rankOf } from '../units/soldier-rank.ts';
 import { regenBreakdown } from '../units/stat-breakdown.ts';
@@ -35,6 +27,7 @@ import { CombatCol, SelCard, type StatRow, StatTable } from './sel-card.tsx';
 import { fmt, soldierCombat, zombieCombat } from './sel-stats.ts';
 import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
 import { type TipContent, tipHandlers, tipOf } from './tooltip.tsx';
+import { zombieName } from './zombie-name.ts';
 
 /** The rank's name of a soldier with `kills` kills (data/units.ts RANKS), '' below the first rank. */
 function rankName(kills: number): string {
@@ -247,28 +240,7 @@ export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Elemen
   for (const s of units) cellList.push(soldierCell(s));
   return <GroupPanel cells={cellList} rows={groupRows(units)} />;
 }
-function zombieName(i: number): string {
-  const wild = wildKind(Z.rank[i]);
-  if (wild) return fieldModel(wild).name;
-  const actor = hostType(Z.host[i]);
-  if (actor) return tr(actor.name);
-  const base = ZT[Z.type[i]].name;
-  const r = Z.rank[i];
-  const lord = lordOf(r);
-  if (lord) return lord.name;
-  const e = ELITE[r];
-  if (e) return r === ZRANK.champion ? e.name : t`${e.name}${base}`;
-  if (r === ZRANK.father) return FATHER.name;
-  if (r === ZRANK.witch) return WITCH.name;
-  if (r === ZRANK.spitter) return SPITTER.name;
-  if (r === ZRANK.breaker) return BREAKER.name;
-  if (r === ZRANK.bloat) return BLOAT.name;
-  if (r === ZRANK.ram) return RAM.name;
-  const c = G.camps[Z.camp[i] - 1];
-  if (!c) return base;
-  const camp = CAMPS.tiers[c.tier].name;
-  return r === ZRANK.leader ? t`${base}首领（${camp}）` : t`${base}（${camp}）`;
-}
+
 /** A selected zombie: looked at only, it takes no orders. */
 function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const i = selZombieRow(r);

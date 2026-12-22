@@ -15,8 +15,11 @@ export const horde = (): Horde | null => G.factions[HORDE_F].horde;
 export const hordeFull = (): boolean => G.factions[HORDE_F].horde?.full === true;
 
 /** The commander's row for the game's difficulty (the hardest at or below G.diff). */
-export function hordeRow(): (typeof HORDE_DIFF)[number] {
+export function hordeTier(): number {
   let k = 0;
   for (let d = 0; d < DIFFICULTIES.length; d++) if (DIFFICULTIES[d].v <= G.diff) k = d;
-  return HORDE_DIFF[Math.min(k, HORDE_DIFF.length - 1)];
+  return Math.min(k, HORDE_DIFF.length - 1);
+}
+export function hordeRow(): (typeof HORDE_DIFF)[number] {
+  return HORDE_DIFF[hordeTier()];
 }

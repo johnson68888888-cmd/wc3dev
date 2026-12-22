@@ -140,6 +140,7 @@ test('archers in sight outweigh the few walls, unseen archers and neutral observ
 test('known arrow towers favor hide and mass walls favor siege, including under fair sight', () => {
   setup();
   for (let k = 0; k < M.defenses; k++) placeBuilding('tower', ...freeNearFp('tower', 10, 10), true);
+  zSpawn(ZTYPE.walker, 10, 10);
   expect(decide()).toBe('hide');
   setup(1.5);
   for (let k = 0; k < M.defenses; k++) placeBuilding('swall', 8, k, true);
@@ -154,6 +155,7 @@ test('a lone arrow battery picks hide, but adding a long wall changes the first 
     setup();
     for (let k = 0; k < M.sample; k++) placeBuilding('tower', ...freeNearFp('tower', 10, 10), true);
     for (let k = 0; k < walls; k++) placeBuilding('wall', -10, k, true);
+    zSpawn(ZTYPE.walker, 1, 7);
     expect(decide()).toBe(walls ? 'siege' : 'hide');
   }
 });
@@ -162,9 +164,10 @@ test('fire sources favor fireproof, a large melee army favors infection', () => 
   for (const key of ['brazier', 'oil'] as const) {
     setup();
     placeBuilding(key, 12, 12, true);
+    zSpawn(ZTYPE.walker, 12, 12);
     expect(decide()).toBe('fireproof');
   }
-  for (const key of ['firebearer', 'hero'] as const) {
+  for (const key of ['firebearer', 'caldera'] as const) {
     setup();
     uSpawn(key, 10, 10);
     G.hero.skills.flare = 1;
@@ -181,6 +184,7 @@ test('fire sources favor fireproof, a large melee army favors infection', () => 
 test('the reserve holds even when expansion opens a lane during this think', () => {
   setup();
   placeBuilding('swall', 8, 8, true);
+  zSpawn(ZTYPE.walker, 8, 8);
   fund().essence = TROOPS.keep + D.siege.essence - 1;
   expect(decide()).toBeUndefined();
   fund().essence++;

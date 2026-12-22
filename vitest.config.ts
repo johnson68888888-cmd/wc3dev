@@ -26,6 +26,8 @@ const LONG = [
   'games/bastion3d/src/ai/deputy-city-survival.test.ts',
   'games/bastion3d/src/ai/deputy-hero-survival.test.ts',
   'games/bastion3d/src/dev/playtest.test.ts',
+  'games/bastion3d/src/dev/horde-watch.test.ts',
+  'games/bastion3d/src/ai/horde-industry.test.ts',
   'games/bastion3d/src/ai/full-run.test.ts',
   'games/bastion3d/src/scenario/rim.test.ts',
   'games/bastion3d/src/dev/loot-census.test.ts',

@@ -1,9 +1,9 @@
 // Zombie step: dormant waking, target choice, flow-field steering, attacks; movement in zombie-move.ts.
 
 import { hypot, lerpAngle } from '@wc3dev/core';
+import { followDuty } from '../ai/horde-missions.ts';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
-import { openCast } from '../caldera/combat.ts';
 import { hostType } from '../data/legion.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { fieldRank, guardReach, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
@@ -13,16 +13,17 @@ import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { drainedZombie } from '../thornwood/marks.ts';
-import { stagCast, stagHeld } from '../thornwood/stag.ts';
+import { stagHeld } from '../thornwood/stag.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { fDist, fNext, losFree } from '../world/flow.ts';
-import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
+import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, gGate, HALF, inMap, N } from '../world/grid.ts';
 import { zombieSlope } from '../world/slope-speed.ts';
 import { chaseHop } from './chase-path.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { crowdBegin } from './crowd.ts';
 import { aimAt, marchFactor, marchHop } from './front-march.ts';
 import { GUARD, guardLeash } from './guard.ts';
+import { startsCast } from './guard-cast.ts';
 import { marchNest } from './nest-march.ts';
 import { faceX, faceZ, inCast, siegeMark } from './siege-cast.ts';
 import { spit } from './spitter.ts';
@@ -33,7 +34,7 @@ import { casting } from './witch.ts';
 import { zombieAttack } from './zombie-attack.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { zKill } from './zombie-damage.ts';
-import { zombieMove } from './zombie-move.ts';
+import { closingGap, zombieMove } from './zombie-move.ts';
 import { ZRANK_SPD, zWalkK } from './zombie-power.ts';
 import { distToCell, Z, ZS, ZSTATE } from './zombies.ts';
 
@@ -126,10 +127,11 @@ function resolveAttack(i: number, dt: number, T: ZombieType, stunned: boolean): 
   } else walk(i, dt, T);
   zombieMove(i, dt, T);
 }
-/** Chase a soldier or follow the flow field toward a building. */
+const specialMarch = (i: number) =>
+  ((Z.duty[i] || Z.host[i]) && followDuty(i, ST)) || (Z.sq[i] > SQUADS && marchNest(i, ST));
 function seek(i: number, dt: number, T: ZombieType): void {
   pickTarget(i, dt);
-  if (Z.sq[i] > SQUADS && marchNest(i, ST)) {
+  if (specialMarch(i)) {
     steer.idle = ST[0] === 0 && ST[1] === 0;
     return;
   }
@@ -150,8 +152,7 @@ function seek(i: number, dt: number, T: ZombieType): void {
     if (steer.atkB) turnTo(i, dt, steer.atkB.x - Z.x[i], steer.atkB.z - Z.z[i], ZOMBIE.aimTurn);
   }
 }
-/** A camp guard with no intruder to chase heads home, or (there) has just fallen asleep (guard.ts); returns whether
- *  it is handled this step. */
+// Camp guards resume the siege in the final assault.
 function guardHome(i: number): boolean {
   if (G.finalSpawned && !fieldRank(Z.rank[i])) return false;
   const g = guardLeash(i);
@@ -166,19 +167,7 @@ function guardHome(i: number): boolean {
 function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): void {
   Z.yaw[i] = lerpAngle(Z.yaw[i], Math.atan2(dx, dz), Math.min(1, dt * rate));
 }
-function startsCast(i: number, tg: Soldier): boolean {
-  if (Z.rank[i] === ZRANK.stag) {
-    if (!stagCast(tg.x, tg.z)) return false;
-    Z.yaw[i] = G.stag?.marks[G.stag.cast].yaw ?? Z.yaw[i];
-  } else {
-    if (Z.rank[i] !== ZRANK.caldera || !openCast(Z.x[i], Z.z[i], tg.x, tg.z)) return false;
-    Z.yaw[i] = G.furnace?.yaw ?? Z.yaw[i];
-  }
-  Z.mode[i] = IDLE;
-  Z.mt[i] = Z.vx[i] = Z.vz[i] = 0;
-  steer.idle = true;
-  return true;
-}
+
 /** Chase the soldier around terrain. The siege field remains the fallback for a cut-off target. */
 function reachable(i: number, d: number, T: ZombieType, tg: Soldier): boolean {
   return (
@@ -189,7 +178,7 @@ function clearReach(i: number, tg: Soldier, range: number): boolean {
   return hypot(tg.x - Z.x[i], tg.z - Z.z[i]) <= range && losFree(Z.x[i], Z.z[i], tg.x, tg.z, Z.f[i]);
 }
 function opensAttack(i: number, tg: Soldier): boolean {
-  if (startsCast(i, tg)) return true;
+  if (startsCast(i, tg, steer)) return true;
   const unit = hostType(Z.host[i]);
   if (unit && clearReach(i, tg, unit.range)) {
     steer.atkU = tg;
@@ -255,7 +244,7 @@ function followFlow(i: number, T: ZombieType): void {
     ST[1] = -z / d;
     return;
   }
-  if (gBlock[c] === BUILDING) {
+  if (gBlock[c] === BUILDING && gGate[c] !== 2) {
     hitBuilding(i, gBld[c]); // standing on a building cell (placed on top of it)
     return;
   }
@@ -266,7 +255,9 @@ function followFlow(i: number, T: ZombieType): void {
   }
   const nx = fNext[c];
   if (nx < 0) steer.idle = true;
-  else if (gBlock[nx] === BUILDING && distToCell(x, z, nx) < T.rad + ZOMBIE.reachBuilding) hitBuilding(i, gBld[nx]);
+  else if (gBlock[nx] === BUILDING && gGate[nx] !== 2 && distToCell(x, z, nx) < T.rad + ZOMBIE.reachBuilding)
+    hitBuilding(i, gBld[nx]);
+  else if (closingGap(i)) aimAt(ST, x, z, nx, false);
   else if (Z.wave[i] && !Z.burn[i] && !Z.slow[i] && !Z.camp[i] && gBlock[nx] === FREE) {
     ST[3] = marchFactor(fDist[c], T.spd);
     const hop = marchHop(c, nx, Z.id[i]);

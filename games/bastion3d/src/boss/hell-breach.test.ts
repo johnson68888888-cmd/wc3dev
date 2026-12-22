@@ -37,38 +37,41 @@ function checkPair() {
   expect(G.bossSpawnT).toBe(0);
 }
 
-test.each([1, 6, 9])('wave %i joins all later waves immediately, with no loss or duplication', (k) => {
-  newGame(HELL.v, 3);
-  zClear();
-  start(k);
-  const active = Z.n;
-  const remaining = G.spawnQ.length;
-  const sleeper = zSpawn(ZTYPE.walker, 16, 16, false);
-  bDestroy(hive());
-  checkPair();
-  expect(Z.state[sleeper]).toBe(ZSTATE.active);
-  expect(Z.n).toBe(active + 3);
-  expect(G.wave).toBe(HELL.waves);
-  expect(G.night).toBe(true);
-  expect(G.spawnQ.every((q) => q.t <= G.time && q.wave >= k)).toBe(true);
-  const expected = Array(HELL.waves + 1).fill(0);
-  expected[k] = remaining;
-  for (let w = k + 1; w <= HELL.waves; w++) expected[w] = waveSize(w) + eliteCount(w) + Number(hasChampion(w));
-  const seen = Array(HELL.waves + 1).fill(0);
-  const base = Z.n;
-  for (let step = 0; step < 200 && G.spawnQ.length; step++) {
-    waveClock();
-    spawnFromQueue();
-    while (Z.n > base) {
-      seen[Z.wave[Z.n - 1]]++;
-      zRemove(Z.n - 1);
+test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])(
+  'wave %i joins all later waves immediately, with no loss or duplication',
+  (k) => {
+    newGame(HELL.v, 3);
+    zClear();
+    start(k);
+    const active = Z.n;
+    const remaining = G.spawnQ.length;
+    const sleeper = zSpawn(ZTYPE.walker, 16, 16, false);
+    bDestroy(hive());
+    checkPair();
+    expect(Z.state[sleeper]).toBe(ZSTATE.active);
+    expect(Z.n).toBe(active + 3);
+    expect(G.wave).toBe(HELL.waves);
+    expect(G.night).toBe(true);
+    expect(G.spawnQ.every((q) => q.t <= G.time && q.wave >= k)).toBe(true);
+    const expected = Array(HELL.waves + 1).fill(0);
+    expected[k] = remaining;
+    for (let w = k + 1; w <= HELL.waves; w++) expected[w] = waveSize(w) + eliteCount(w) + Number(hasChampion(w));
+    const seen = Array(HELL.waves + 1).fill(0);
+    const base = Z.n;
+    for (let step = 0; step < 200 && G.spawnQ.length; step++) {
+      waveClock();
+      spawnFromQueue();
+      while (Z.n > base) {
+        seen[Z.wave[Z.n - 1]]++;
+        zRemove(Z.n - 1);
+      }
+      if (!step) expect(seen.slice(k).every((n) => n > 0)).toBe(true);
     }
-    if (!step) expect(seen.slice(k).every((n) => n > 0)).toBe(true);
-  }
-  expect(G.spawnQ).toHaveLength(0);
-  expect(seen).toEqual(expected);
-  checkPair();
-});
+    expect(G.spawnQ).toHaveLength(0);
+    expect(seen).toEqual(expected);
+    checkPair();
+  },
+);
 
 test('a full crowd reserves both boss slots at the saved ruin before admitting reinforcements', () => {
   newGame(HELL.v, 3);

@@ -4,6 +4,7 @@
 
 import { HORDE } from '../data/ai.ts';
 import { WAVE_DEF as W } from '../data/game.ts';
+import { INDUSTRY } from '../data/horde-industry.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { PER_WAVE } from '../zombies/squads.ts';
@@ -13,7 +14,7 @@ import { think } from './brain.ts';
 import { HORDE_BRAIN, PLANNING } from './horde.ts';
 import { openSides } from './horde-cmd.ts';
 import { rallyFor, senseSeen, senseSides } from './horde-sense.ts';
-import { horde, hordeRow } from './horde-state.ts';
+import { horde, hordeRow, hordeTier } from './horde-state.ts';
 import { nestTroops } from './horde-troops.ts';
 
 /** The wave being queued (module scratch, refilled by hordePlan; nothing here outlives startWave). */
@@ -80,18 +81,27 @@ export function hordePlan(k: number, final: boolean): readonly number[] | null {
   if (!h) return null;
   if (h.prepared !== k) pickSidesForWave(k);
   const ranked = h.picks.length ? [...h.picks] : [...openSides()];
-  const nMain = final ? ranked.length : k >= W.twoSidesFrom && ranked.length > 1 ? 2 : 1;
+  const nMain = final
+    ? ranked.length
+    : k >= W.twoSidesFrom && ranked.length > 1 && INDUSTRY.fronts[hordeTier()] > 1
+      ? 2
+      : 1;
   P.mains = ranked.slice(0, nMain);
   P.share = shares(nMain, final);
   P.cnt = P.mains.map(() => 0);
   P.n = 0;
   P.feintCnt = 0;
   const base = ((k - 1) % HORDE.waveSlots) * PER_WAVE;
-  const feint = !final && k >= HORDE.feintFrom && ranked.length > nMain && SR.ai() < hordeRow().feint;
+  const feint =
+    !final &&
+    k >= HORDE.feintFrom &&
+    ranked.length > nMain &&
+    nMain < INDUSTRY.fronts[hordeTier()] &&
+    SR.ai() < hordeRow().feint;
   P.feint = feint ? feintSide(ranked, nMain) : -1;
   senseSides(h);
   P.slot = P.mains.map((side, j) => {
-    resetSlot(base + j, side, true);
+    resetSlot(base + j, side, hordeTier() >= 2 || G.rules.horde === 'commander');
     return base + j;
   });
   P.feintSlot = feint ? base + nMain : -1;

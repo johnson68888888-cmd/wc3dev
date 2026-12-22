@@ -1,4 +1,5 @@
 // Kill income and mutation effects on the actual damage, death and nest spawn paths.
+
 import { beforeEach, expect, test } from 'vitest';
 import { bossStep } from '../boss/boss.ts';
 import { BOSS, bossPlay } from '../boss/boss-state.ts';
@@ -7,9 +8,11 @@ import { BLD, bDamage, bDestroy, placeBuilding } from '../buildings/buildings.ts
 import { FACTION } from '../data/factions.ts';
 import { FIRE_POT } from '../data/firebearer.ts';
 import { TROOPS } from '../data/horde-buildings.ts';
+import { DEFAULT_MAP } from '../data/map.ts';
 import { MUTATIONS as D, FEED, type MutationKey } from '../data/mutations.ts';
 import { OIL } from '../data/oil.ts';
 import { RAM } from '../data/ram.ts';
+import { DEFAULT_RULES } from '../data/rules.ts';
 import { BURN } from '../data/status.ts';
 import { BOSS_DEF, FELL, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { openGround, runSim } from '../dev/test-fixtures.ts';
@@ -43,6 +46,7 @@ const dt = 1 / SIM_HZ;
 
 beforeEach(() => {
   newGame(2.2, 3);
+  wallet(H).essence = 0;
   uClear();
   zClear();
   openGround(10, 10, 6);
@@ -159,8 +163,8 @@ test('fire and player demolition after a horde hit award nothing', () => {
   expect(income()).toBe(0);
 });
 
-test.each([1, 1.5])('difficulty %f has no income, troops or research', (diff) => {
-  newGame(diff, 7);
+test.each([1, 1.5])('fixed waves at difficulty %f have no income, troops or research', (diff) => {
+  newGame(diff, 7, DEFAULT_MAP, { ...DEFAULT_RULES, horde: 'off' });
   uDamage(uSpawn('sniper', 10, 10), 1e6, 'chaos', H);
   bDamage(placeBuilding('house', 10, 10, true), 1e6, 'chaos', H);
   expect(income()).toBe(0);

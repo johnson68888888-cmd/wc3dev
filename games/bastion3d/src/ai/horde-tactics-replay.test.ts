@@ -33,11 +33,8 @@ test('nightmare replay through warning, gathering, departure and wave start', ()
   expect(command({ t: 'deputy', on: true, level: 3, keep: 0 })).toBe('');
   expect(command({ t: 'heroPilot', on: true })).toBe('');
   runSim(G.nextWave - WAVE_DEF.warnBefore + 1);
-  expect(
-    horde()
-      ?.sq.slice(SQUADS)
-      .some((s) => s.hold && s.t >= 0),
-  ).toBe(true);
+  expect(horde()?.prepared).toBe(1);
+  expect(horde()?.industry.serial).toBeGreaterThan(0);
   resumeAndReplay(WAVE_DEF.warnBefore);
   expect(
     horde()

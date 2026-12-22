@@ -122,6 +122,7 @@ function hordeHash(h: Hasher): void {
   const c = horde();
   if (!c) return;
   kingHash(h);
+  h.str(JSON.stringify(c.industry));
   if (c.summon) h.str('summon');
   h.num(c.last).num(c.seen.length).num(c.picks.length);
   for (const v of c.seen) h.num(v);
@@ -136,6 +137,7 @@ function hordeHash(h: Hasher): void {
   }
   for (const a of c.army) h.num(a);
   h.arr(Z.sq, Z.n);
+  h.arr(Z.duty, Z.n);
   if (!c.full) return;
   h.num(c.stage);
   if (c.lane) h.str('lane').num(c.lane.src).num(c.lane.x).num(c.lane.z).num(c.lane.len).num(c.lane.d);

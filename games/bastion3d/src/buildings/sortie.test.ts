@@ -43,7 +43,7 @@ test('front-line fire stays on a wounded walker while marksmen and towers interc
 });
 
 function siege(totem: boolean): number {
-  freshGame(true);
+  freshGame(true, 'off');
   openGround(24, 24, 16);
   const nest = placeBuilding('nest', 32, 24, true);
   nest.claim = nest.def.terr;

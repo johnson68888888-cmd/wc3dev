@@ -1,12 +1,14 @@
 // Building sim: placement, construction, territory, damage, destruction (sawmill reach: sawmill.ts). No three / DOM.
 
 import { inControlScope } from '../ai/control-state.ts';
-import { feedHorde, losePool } from '../ai/horde-economy.ts';
+import { cancelWork, feedHorde, losePool } from '../ai/horde-economy.ts';
+import { horde } from '../ai/horde-state.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
 import type { FactionId } from '../data/factions.ts';
 import { edgeDistance, oriented } from '../data/footprint.ts';
+import { INDUSTRY } from '../data/horde-industry.ts';
 import { materialMul } from '../data/material.ts';
 import { FEED } from '../data/mutations.ts';
 import { BUILD_NOISE } from '../data/noise-carry.ts';
@@ -15,11 +17,11 @@ import { armorShare, type UnitKey } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
 import { UPG } from '../data/upgrades.ts';
 import { ZOMBIE } from '../data/zombies.ts';
-import { assignSite } from '../legion/outposts.ts';
+import { assignSite, clearMouth } from '../legion/outposts.ts';
 import { runBuilt, runLost } from '../meta/run-stats.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
-import { builderOf, HUMAN, isAlly } from '../sim/faction.ts';
+import { builderOf, FLOW_F, HUMAN, isAlly } from '../sim/faction.ts';
 import { DEV, G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, gGate, HALF, inMap, LAYOUT, N, wallTouched } from '../world/grid.ts';
@@ -125,10 +127,6 @@ export function levelStats(key: BuildingKey, lv: number, f = HUMAN, base: Buildi
 
 /** Places a building of faction f (no checks; default: the faction that builds `key`); `instant` skips
  *  construction. */
-function putSite(b: Building): void {
-  assignSite(b, G.map.seed, BLD);
-  BLD.push(b);
-}
 export function placeBuilding(
   key: BuildingKey,
   x: number,
@@ -181,7 +179,6 @@ export function placeBuilding(
     claim: 0,
     seen: isAlly(HUMAN, f),
   };
-  putSite(b);
   occupy(b);
   if (!instant) {
     EV.emit(E.placed, b.x, 0, b.z, 0, b.id);
@@ -192,11 +189,15 @@ export function placeBuilding(
 }
 
 function occupy(b: Building): void {
+  assignSite(b);
+  BLD.push(b);
   for (const c of b.cells) {
     gBlock[c] = CELL.building;
     gBld[c] = b.id;
     if (b.def.key === 'gate' && isAlly(HUMAN, b.f)) gGate[c] = 1;
+    if (b.def.key === 'D02') gGate[c] = 2;
   }
+  if (b.f === FLOW_F && G.wave > 0) clearMouth(b);
   LAYOUT.ver++;
   if (b.def.wall) wallTouched(b.id);
 }
@@ -216,7 +217,7 @@ function onBuildingDone(b: Building): void {
 /** Construction progress; hp grows with it (the player's side scaled by G.rules.buildSpeed, and noisy at night). */
 export function constructStep(b: Building, dt: number): void {
   const mine = isAlly(HUMAN, b.f);
-  const eff = dt * (mine ? G.rules.buildSpeed : 1);
+  const eff = dt * (mine ? G.rules.buildSpeed : horde()?.industry.builder === b.id ? 1 + INDUSTRY.working : 1);
   const before = Math.floor(b.prog * BUILD_NOISE.steps);
   b.prog = Math.min(1, b.prog + eff / b.buildTime);
   if (mine && G.night && Math.floor(b.prog * BUILD_NOISE.steps) !== before) noiseAt(b.x, b.z, BUILD_NOISE.loud);
@@ -277,6 +278,7 @@ export function bDestroy(b: Building, quiet = false): void {
   if (!b.alive) return;
   b.alive = false;
   if (b.def.key === 'pool') losePool(b.id);
+  cancelWork(b.id, b.x, b.z);
   b.hp = 0;
   vacate(b);
   if (!quiet) BLD_HOOK.collapse(b);

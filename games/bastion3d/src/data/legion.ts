@@ -41,8 +41,6 @@ export interface HostType {
 }
 export const HOST: readonly HostType[] = tracks;
 export const hostType = (slot: number): HostType | undefined => HOST[slot - 1];
-export const HOST_WAVES = [11, 12, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16];
-export const HOST_BOSSES = [4, 2, 3, 1];
 export const HOST_WEAPONS: Record<string, string> = { F02: 'W03', U05: 'W01', E02: 'W02' };
 export interface HostState {
   move: number;

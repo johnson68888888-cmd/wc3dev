@@ -4,6 +4,7 @@ import { BLD } from '../buildings/buildings.ts';
 import { BOT, PLAYTEST } from '../data/autoplay.ts';
 import { HERO_KINDS, type HeroKind } from '../data/hero.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
+import type { GameRules } from '../data/rules.ts';
 import { EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
@@ -84,9 +85,10 @@ export function playGame(
   hero = 'watcher',
   map: MapSpec = DEFAULT_MAP,
   after?: () => void,
+  rules?: GameRules,
 ): GameReport {
   if (!HERO_KINDS.includes(hero as HeroKind)) throw new Error(`no hero kind ${hero}; one of ${HERO_KINDS}`);
-  newGame(diff, seed, map);
+  newGame(diff, seed, map, rules);
   const per = Math.round(BOT.think * SIM_HZ);
   const waves: WaveReport[] = [];
   let cur = blank(0);

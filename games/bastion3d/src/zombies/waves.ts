@@ -1,10 +1,12 @@
 // Waves: sleeping groups at start, the wave clock, queued wave spawns from the map edges, boss arrival.
 
 import { playerDeputy } from '../ai/control-state.ts';
+import { cancelWork } from '../ai/horde-economy.ts';
 import { horde } from '../ai/horde-state.ts';
 import { nestDoor } from '../boss/boss-lair.ts';
 import { arriveFather, releaseRuinBosses, scheduleBoss, spawnBoss } from '../boss/boss-waves.ts';
 import { inHell } from '../boss/hell.ts';
+import { BLD } from '../buildings/buildings.ts';
 import { BLOAT } from '../data/bloat.ts';
 import { HELL, WAVE_DEF as W } from '../data/game.ts';
 import { RAM } from '../data/ram.ts';
@@ -12,7 +14,6 @@ import { cycleSeconds } from '../data/rules.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { waveTheme } from '../data/wave-themes.ts';
 import { fieldRank, ZRANK, ZTYPE } from '../data/zombies.ts';
-import { enlist, musterHost } from '../legion/wave.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
@@ -77,7 +78,6 @@ function startWave(k: number): void {
   const begin = G.spawnQ.length;
   queueWave(k, total, plan ? null : sides, spread);
   hardEscort(k, begin);
-  musterHost(begin, k);
   const from = G.spawnQ.length;
   queueElites(k, plan ? WAVE_HOOK.mains() : sides, spread);
   if (plan) WAVE_HOOK.seal(from);
@@ -116,9 +116,7 @@ export function hellBreach(id: number): void {
     q.t = G.time + i / queue.length;
   }
   for (let k = first; k <= G.wave; k++) {
-    const start = queue.length;
     queueWave(k, waveSize(k), sides, 1);
-    musterHost(start, k);
     queueElites(k, sides, 1);
   }
   if (!G.finalSpawned) {
@@ -170,6 +168,13 @@ export function ramRoll(type: number, wave: number, id: number, nest?: number): 
 /** The final wave: every sleeping zombie on the map wakes at once, camp guards included (they leave their leash,
  *  zombie-step.ts), and all head for the camp. */
 function finalAssault(k: number): void {
+  const r = horde()?.industry;
+  if (r)
+    for (const o of [...r.jobs])
+      if (o.end > G.time) {
+        const b = BLD[o.site];
+        cancelWork(o.site, b.x, b.z);
+      }
   let n = 0;
   for (let i = 0; i < Z.n; i++) {
     if (Z.state[i] !== ZSTATE.dormant || fieldRank(Z.rank[i])) continue;
@@ -218,8 +223,7 @@ function spawnSoldier(q: (typeof G.spawnQ)[number]): void {
   const i = zSpawn(q.type, at.x + (SR.waves() - 0.5) * j, at.z + (SR.waves() - 0.5) * j, true, q.wave);
   if (i < 0) return;
   if (q.sq) joinSquad(i, q.sq);
-  if (q.host) enlist(i, q.host);
-  else if (q.elite === ZRANK.witch) makeWitch(i);
+  if (q.elite === ZRANK.witch) makeWitch(i);
   else if (q.elite) makeElite(i, q.elite, q.at);
   else if (G.diff >= 1 && q.type === ZTYPE.fat && q.at === undefined) tryBreaker(i, q.wave);
   else if (q.at === undefined && trySpitter(i, q.wave)) return;

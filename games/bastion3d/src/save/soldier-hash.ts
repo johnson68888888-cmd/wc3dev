@@ -27,6 +27,7 @@ const orderHash = (h: Hasher, o: UnitOrder): void => {
 };
 
 function ailmentsHash(h: Hasher, s: Ailments): void {
+  if (s.bind) h.num(s.bind);
   if (s.daze || s.sunder || s.shove)
     h.num(s.daze).num(s.sunder).num(s.sunderBy).num(s.shove).num(s.shoveX).num(s.shoveZ);
 }

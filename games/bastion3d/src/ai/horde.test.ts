@@ -31,7 +31,7 @@ const cmdr = (): Horde => G.factions[FACTION.horde].horde as Horde;
 
 /** A hard game with no sleepers and no wave due; towers east of the command centre, finished. */
 function hardGame(seed: number, towers = 3): Building[] {
-  newGame(1.5, seed);
+  newGame(1.5, seed, DEFAULT_MAP, rules('commander'));
   Z.n = 0;
   zIndex();
   G.nextWave = 1e9;
@@ -42,9 +42,9 @@ function hardGame(seed: number, towers = 3): Building[] {
   return out;
 }
 
-test('the commander is on from 困难 under 随难度, and the world rule overrides the difficulty', () => {
+test('the commander is active on normal under 随难度, and the world rule overrides the difficulty', () => {
   newGame(1, 1);
-  expect(G.factions[FACTION.horde].horde).toBeNull();
+  expect(G.factions[FACTION.horde].horde?.full).toBe(true);
   newGame(1.5, 1);
   expect(G.factions[FACTION.horde].horde).not.toBeNull();
   newGame(1, 1, DEFAULT_MAP, rules('commander'));
@@ -74,7 +74,9 @@ test('it knows a building only once a horde zombie came near it (困难)', () =>
 test('a wave comes from the side whose known guns are weakest', () => {
   for (let seed = 1; seed <= 6; seed++) {
     hardGame(seed);
-    cmdr().seen = BLD.map(() => 1);
+    for (const b of BLD) if (b.def.key === 'tower') zSpawn(ZTYPE.walker, b.x + 4, b.z, true, 1);
+    zIndex();
+    senseSeen(cmdr());
     hordePlan(1, false);
     expect(planMains()[0]).not.toBe(0); // the towers stand east
   }
@@ -153,7 +155,11 @@ function heldAt(t: { x: number; z: number; st: { range?: number } }): [number, n
 
 test('mains gather outside the known guns, then charge', () => {
   const [t] = hardGame(5, 1);
-  cmdr().seen = BLD.map(() => 1);
+  zSpawn(ZTYPE.walker, t.x + 4, t.z);
+  zIndex();
+  senseSeen(cmdr());
+  Z.n = 0;
+  zIndex();
   G.nextWave = G.time;
   let held = 0;
   let outside = 0;

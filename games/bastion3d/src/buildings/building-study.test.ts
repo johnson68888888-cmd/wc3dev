@@ -1,4 +1,5 @@
 // Guard the study catalogue and baked occlusion, embedded PBR maps and per-model triangle ceilings.
+
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -14,6 +15,7 @@ import {
   STUDY_SPARKS,
 } from '../data/building-study.ts';
 import { BDEF } from '../data/buildings.ts';
+import { colonySite } from '../data/horde-sites.ts';
 import { CAMP_LIGHTS, LANDMARK_LIGHTS } from '../data/landmark-fx.ts';
 import { seatPit } from './building-glb.ts';
 import { decodeLevels } from './building-lod.ts';
@@ -57,7 +59,9 @@ interface PackedStudy {
   bufferViews: { byteOffset: number; byteLength: number }[];
 }
 test('the study includes both factions and every footprint', () => {
-  const keys = Object.keys(BDEF).sort();
+  const keys = Object.keys(BDEF)
+    .filter((k) => !colonySite(k))
+    .sort();
   expect(Object.keys(BUILDING_SURFACES).sort()).toEqual(keys);
   expect(['cc', 'wall', 'swall', ...STUDY_CAMP.map(([k]) => k)].sort()).toEqual(keys);
 });

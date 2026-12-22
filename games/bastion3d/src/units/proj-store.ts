@@ -14,7 +14,17 @@ import { SOL } from './units.ts';
 
 export const PROJ_MAX = 600;
 /** Negative owners stay building shots for rewards. Distinguish perch releases without a live soldier slot. */
-export const PERCH_SOURCE = { arrow: -2, sniper: -3, firebearer: -4, frost: -5, winter: -6, acid: -7 } as const;
+export const PERCH_SOURCE = {
+  arrow: -2,
+  sniper: -3,
+  firebearer: -4,
+  frost: -5,
+  winter: -6,
+  acid: -7,
+  D03: -8,
+  D04: -9,
+  D05: -10,
+} as const;
 /** What a projectile flies at: a zombie (P.zi), a building (P.ti = id), a soldier (P.ti = slot, P.tid = id), or
  *  nothing any more (its building fell, its soldier died: it lands where it was aimed and hits nothing). */
 export const TK = { zombie: 0, bld: 1, sol: 2, gone: 3 } as const;

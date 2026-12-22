@@ -1,8 +1,11 @@
 // One shared ledger feeds decisions and tips, independent of render ticks and reversible orders.
+
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { CITY, CITY_ECON as E } from '../data/ai.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { DEFAULT_MAP } from '../data/map.ts';
+import { DEFAULT_RULES } from '../data/rules.ts';
 import { freshGame, runSim } from '../dev/test-fixtures.ts';
 import { IN, LEDGER_SECONDS, ledgerSpan, recentFlow, runGain, runSample, runSettle } from '../meta/run-stats.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -53,7 +56,7 @@ test('an empty forecast calls for wood, a large stock stops extra mills', () => 
 });
 
 test('L3 turns surplus timber into gold income beyond the initial house target', () => {
-  newGame(1, 5);
+  newGame(1, 5, DEFAULT_MAP, { ...DEFAULT_RULES, horde: 'off' });
   expect(command({ t: 'deputy', level: 3, on: true })).toBe('');
   runSim(LEDGER_SECONDS * 4);
   const homes = BLD.filter((b) => b.alive && b.done && b.f === HUMAN && b.def.key === 'house');

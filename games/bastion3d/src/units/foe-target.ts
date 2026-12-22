@@ -1,7 +1,9 @@
 // Targets that are not zombies: enemy buildings (a short list per faction, rebuilt once per step) and enemy soldiers.
 // Range to a building is to its footprint's edge. Sim only.
+
 import { hypot } from '@wc3dev/core';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { inspectable } from '../buildings/scout.ts';
 import { FACTIONS } from '../data/factions.ts';
 import { materialAt } from '../data/material.ts';
 import { MORTAR } from '../data/siege.ts';
@@ -14,7 +16,7 @@ import { SOL } from './units.ts';
 export function targetCheck(id: number): string | null {
   if (id < -1) {
     const b = BLD[-2 - id];
-    return b?.alive && b.seen && isEnemy(HUMAN, b.f) ? null : why('targetGone');
+    return b?.alive && inspectable(b) && isEnemy(HUMAN, b.f) ? null : why('targetGone');
   }
   const i = zRowOf(id, -1);
   return i < 0 || Z.state[i] === ZSTATE.dying ? why('targetGone') : null;
@@ -43,7 +45,7 @@ export function edgeDist(b: Building, x: number, z: number): number {
 }
 
 /** The player's side only knows the enemy buildings it has scouted (b.seen); other factions know them all. */
-const known = (f: number, b: Building): boolean => b.seen || !isAlly(HUMAN, f);
+const known = (f: number, b: Building): boolean => !isAlly(HUMAN, f) || inspectable(b);
 
 /** AI avoids igniting friendly wood, even if a zombie wanders close to it between shots. */
 export function fireSafe(f: number, x: number, z: number): boolean {

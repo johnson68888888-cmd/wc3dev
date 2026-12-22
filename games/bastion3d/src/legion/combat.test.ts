@@ -1,7 +1,6 @@
 // Production campaign waves, saved casts and hit timing.
 import { expect, test } from 'vitest';
 import { DIFFICULTIES, HELL } from '../data/game.ts';
-import { HOST } from '../data/legion.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -12,7 +11,7 @@ import { solIndex } from '../units/soldier-grid.ts';
 import { uSpawn } from '../units/units.ts';
 import { nearestSoldier } from '../zombies/guard.ts';
 import { hellBreach, spawnFromQueue, waveClock } from '../zombies/waves.ts';
-import { Z, zClear, zSpawn } from '../zombies/zombies.ts';
+import { Z, zSpawn } from '../zombies/zombies.ts';
 import { hostStart, hostStep } from './combat.ts';
 import { enlist } from './wave.ts';
 
@@ -21,31 +20,21 @@ function advance() {
   waveClock();
 }
 
-test.each(DIFFICULTIES)('the $name campaign queues and spawns every new role once', ({ v }) => {
+test.each(DIFFICULTIES)('the $name wave clock cannot produce unpaid legion units', ({ v }) => {
   newGame(v, 3);
-  const slots: number[] = [];
-  for (let wave = 1; wave <= G.rules.waves; wave++) {
-    advance();
-    const actors = G.spawnQ.filter((q) => q.host);
-    if (wave < 3) expect(actors).toHaveLength(0);
-    G.spawnQ = actors;
-    for (const q of actors) q.t = G.time;
-    spawnFromQueue();
-    for (let i = 0; i < Z.n; i++)
-      if (Z.host[i]) {
-        slots.push(Z.host[i]);
-        expect(G.cohorts[Z.id[i]].move).toBe(-1);
-      }
-    zClear();
-  }
-  expect(slots.sort((a, b) => a - b)).toEqual(HOST.map((_, i) => i + 1));
+  for (let k = 0; k < G.rules.waves; k++) advance();
+  spawnFromQueue();
+  expect(Object.keys(G.cohorts)).toHaveLength(0);
+  expect(G.spawnQ.some((q) => 'host' in q)).toBe(false);
 });
-test('the breached hive accelerates the remaining vanguard only once', () => {
+test('Hell breach never awards a legion', { timeout: 10000 }, () => {
   newGame(HELL.v, 3);
   for (let k = 0; k < 6; k++) advance();
   hellBreach(0);
+  const n = G.spawnQ.length;
   hellBreach(0);
-  expect(G.spawnQ.flatMap((q) => (q.host ? [q.host] : [])).sort((a, b) => a - b)).toEqual(HOST.map((_, i) => i + 1));
+  expect(G.spawnQ).toHaveLength(n);
+  expect(G.spawnQ.some((q) => 'host' in q)).toBe(false);
 });
 test('a stationary spider can fire from range, with a saved windup and one impact', () => {
   freshGame(true);

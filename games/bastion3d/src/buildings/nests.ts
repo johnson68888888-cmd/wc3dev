@@ -2,31 +2,49 @@
 // out in the far band of the map, each with its sleeping guards. Only when the whole horde faction is on.
 
 import { hypot, rng, TAU } from '@wc3dev/core';
+import { safePerimeter } from '../ai/horde-space.ts';
 import { hordeFull } from '../ai/horde-state.ts';
 import { inHell } from '../boss/hell.ts';
+import { HORDE } from '../data/ai.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { FATHER } from '../data/father.ts';
 import { battleFront, frontPoint } from '../data/fronts.ts';
-import { NESTS } from '../data/horde-buildings.ts';
+import { NESTS, RAISE } from '../data/horde-buildings.ts';
+import { INDUSTRY } from '../data/horde-industry.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { builderOf } from '../sim/faction.ts';
-import { G } from '../sim/game-state.ts';
-import { nearestFree } from '../world/flow.ts';
+import { G, wallet } from '../sim/game-state.ts';
+import { computeFlow, nearestFree } from '../world/flow.ts';
 import { frontReserved } from '../world/front-grid.ts';
-import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
+import {
+  blockedAt,
+  CAMP,
+  CELL,
+  cellIdx,
+  cellX,
+  cellZ,
+  dropTrees,
+  gBlock,
+  HALF,
+  LAYOUT,
+  MAP,
+  N,
+  TREE_FELLS,
+} from '../world/grid.ts';
 import { spawnFather } from '../zombies/father.ts';
 import { freeCellsInRing } from '../zombies/waves.ts';
 import { zSpawn } from '../zombies/zombies.ts';
 import { footprint, placeBuilding } from './buildings.ts';
 import { buildCheck } from './tech.ts';
 
-function legalNest(x: number, z: number, out: { x: number; z: number }[]): boolean {
-  const near = (x: number, z: number) => (o: { x: number; z: number }) => hypot(o.x - x, o.z - z) < NESTS.campGap;
+function legalNest(x: number, z: number, out: { x: number; z: number }[], compact = false): boolean {
+  const near = (x: number, z: number) => (o: { x: number; z: number }) =>
+    hypot(o.x - x, o.z - z) < (compact ? RAISE.campGap : NESTS.campGap);
   if (G.camps.some(near(x, z)) || LAYER.sites.some(near(x, z))) return false;
   if (out.some((o) => hypot(o.x - x, o.z - z) < NESTS.spacing)) return false;
   const fp = footprint(BDEF.hive, x, z);
-  if (fp.cells.some(frontReserved)) return false;
+  if (fp.cells.some(frontReserved) || !safePerimeter('hive', fp)) return false;
   if (buildCheck(builderOf('nest'), BDEF.nest, fp, true, true)) return false;
   return true;
 }
@@ -42,15 +60,16 @@ function nestSpots(r: () => number): { x: number; z: number }[] {
   }
   // On a crowded front the last free clearings can be rare. Finish with an exhaustive
   // pass without relaxing landmark spacing or crossing the protected approach.
-  const extra = LAYER.fixed ? cand.length : 0;
+  const extra = cand.length;
   for (let k = 0; k < NESTS.tries + extra && out.length < NESTS.start + 1; k++) {
     const c = cand[k < NESTS.tries ? Math.floor(r() * cand.length) : k - NESTS.tries];
     if (c === undefined) break;
     const x = cellX(c);
     const z = cellZ(c);
-    if (!legalNest(x, z, out)) continue;
+    if (!foundColony(x, z, out)) continue;
     out.push({ x, z });
   }
+  if (!out.length) compactSpot(cand, out);
   if (front) return out;
   return out.sort((a, b) => hypot(b.x - CAMP.x, b.z - CAMP.z) - hypot(a.x - CAMP.x, a.z - CAMP.z));
 }
@@ -59,13 +78,15 @@ function nestSpots(r: () => number): { x: number; z: number }[] {
 export function placeNests(): void {
   if (!hordeFull()) return;
   const r = rng(MAP.seed * 11 + 5);
-  nestSpots(r).forEach((p, k) => {
+  const points = nestSpots(r);
+  if (points.length) computeFlow();
+  points.forEach((p, k) => {
     const key: BuildingKey = k === 0 ? 'hive' : 'nest';
     const b = placeBuilding(key, p.x, p.z, true);
     b.claim = b.def.terr;
-    b.seen = true;
+    if (!k) Object.assign(wallet(b.f), INDUSTRY.start);
     guards(r, b.x, b.z);
-    if (key === 'hive' && !inHell()) {
+    if (key === 'hive' && !inHell() && (G.diff >= HORDE.fullFrom || G.rules.horde === 'full')) {
       const yaw = Math.atan2(CAMP.x - b.x, CAMP.z - b.z);
       const c = nearestFree(cellIdx(b.x + Math.sin(yaw) * FATHER.home, b.z + Math.cos(yaw) * FATHER.home));
       if (c >= 0) spawnFather(cellX(c), cellZ(c));
@@ -82,5 +103,55 @@ function guards(r: () => number, x: number, z: number): void {
     const px = x + Math.cos(a) * d;
     const pz = z + Math.sin(a) * d;
     if (!blockedAt(px, pz)) zSpawn(ZTYPE[t], px, pz, false);
+  }
+}
+
+// Preview the same forest clearing as player founding. Water, heights, landmarks and terrain rules stay intact.
+function foundColony(x: number, z: number, out: { x: number; z: number }[], compact = false): boolean {
+  const cells: number[] = [];
+  const c = cellIdx(x, z);
+  for (let dz = -4; dz <= 4; dz++)
+    for (let dx = -4; dx <= 4; dx++) {
+      if ((c % N) + dx < 0 || (c % N) + dx >= N) continue;
+      const k = c + dz * N + dx;
+      if (gBlock[k] === CELL.tree) {
+        cells.push(k);
+        gBlock[k] = CELL.free;
+      }
+    }
+  const valid = legalNest(x, z, out, compact);
+  for (const k of cells) gBlock[k] = CELL.tree;
+  if (!valid) return false;
+  clearNest(c);
+  return true;
+}
+function clearNest(c: number) {
+  const cleared = new Set<number>();
+  for (let dz = -13; dz <= 13; dz++)
+    for (let dx = -13; dx <= 13; dx++) {
+      if (dx * dx + dz * dz > 169) continue;
+      if ((c % N) + dx < 0 || (c % N) + dx >= N) continue;
+      const k = c + dz * N + dx;
+      if (gBlock[k] === CELL.tree) {
+        cleared.add(k);
+        gBlock[k] = CELL.free;
+        TREE_FELLS.cells.push(k);
+      }
+    }
+  if (cleared.size) {
+    TREE_FELLS.felled += cleared.size;
+    LAYOUT.ver++;
+    dropTrees(cleared);
+  }
+}
+
+function compactSpot(cand: readonly number[], out: { x: number; z: number }[]) {
+  for (const c of cand) {
+    const x = cellX(c);
+    const z = cellZ(c);
+    if (foundColony(x, z, out, true)) {
+      out.push({ x, z });
+      return;
+    }
   }
 }

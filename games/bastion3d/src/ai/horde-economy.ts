@@ -10,7 +10,8 @@ import type { BuildingId } from '../sim/ids.ts';
 import type { Horde } from './faction-state.ts';
 import { HORDE_F, horde, hordeFull } from './horde-state.ts';
 
-export const hordeReserve = (): number => TROOPS.keep + (horde()?.lane ? HORDE_TABLE.nest.essence : 0);
+export const hordeReserve = (): number =>
+  (horde()?.industry.tech.length ? 350 : TROOPS.keep) + (horde()?.lane ? HORDE_TABLE.nest.essence : 0);
 
 /** Derived only: one read per hit, including for zombies already alive. */
 const effects = { magic: 1, normal: 1, chill: 1, growth: 1, pierce: 1, fire: 1, building: 1, feed: 1, rams: false };
@@ -58,4 +59,13 @@ export function losePool(pool: BuildingId): void {
       jobs.splice(i, 1);
       return;
     }
+}
+export function cancelWork(id: BuildingId, x: number, z: number): void {
+  const jobs = horde()?.industry.jobs;
+  if (!jobs?.length) return;
+  const j = jobs.findIndex((o) => o.site === id);
+  if (j >= 0) {
+    EV.emit(E.jobCancel, x, 0, z, jobs[j].serial, id);
+    jobs.splice(j, 1);
+  }
 }

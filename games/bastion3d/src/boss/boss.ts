@@ -11,7 +11,7 @@ import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { SOL, uDamage } from '../units/units.ts';
 import { fNext } from '../world/flow.ts';
-import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, gGate, HALF, inMap, N } from '../world/grid.ts';
 import { zBldPow, zEmpower } from '../zombies/zombie-power.ts';
 import { distToCell, Z, ZSTATE, zEach, zRowOf, zSpawn } from '../zombies/zombies.ts';
 import { aftershock, slamPoint } from './boss-echo.ts';
@@ -260,8 +260,7 @@ function walk(i: number, dt: number, spdMul = 1): void {
   let dz = -z;
   const c = cellIdx(x, z);
   if (c >= 0 && fNext[c] >= 0) {
-    let nx = fNext[c];
-    for (let k = 0; k < 2 && fNext[nx] >= 0 && gBlock[fNext[nx]] === CELL.free; k++) nx = fNext[nx];
+    const nx = fNext[c];
     dx = cellX(nx) - x;
     dz = cellZ(nx) - z;
   }
@@ -272,8 +271,8 @@ function walk(i: number, dt: number, spdMul = 1): void {
   const sp = ZT[ZTYPE.boss].spd * spdMul * smooth(D.turnSlow, 1, Math.cos(angDiff(Z.yaw[i], want)));
   let nx = x + fx * sp * dt;
   let nz = z + fz * sp * dt;
-  if (blockedAt(nx + Math.sign(fx) * D.bodyR, z)) nx = x;
-  if (blockedAt(nx, nz + Math.sign(fz) * D.bodyR)) nz = z;
+  if (kingBlocked(i, nx, z, Math.sign(fx), 0)) nx = x;
+  if (kingBlocked(i, nx, nz, 0, Math.sign(fz))) nz = z;
   shove.i = i;
   shove.x = nx;
   shove.z = nz;
@@ -287,4 +286,12 @@ let bossRow = -1;
 export function bossIndex(): number {
   bossRow = G.bossId === -1 ? -1 : zRowOf(G.bossId, bossRow);
   return bossRow;
+}
+
+// Use the next actual flow cell. Fold the collision margin in tight turns without entering terrain or enemy walls.
+function kingBlocked(i: number, x: number, z: number, dx: number, dz: number) {
+  const c = cellIdx(x, z);
+  if (c < 0 || (gBlock[c] !== CELL.free && gGate[c] !== 2)) return true;
+  const ahead = cellIdx(x + dx * D.bodyR, z + dz * D.bodyR);
+  return ahead >= 0 && gBlock[ahead] === CELL.building && gGate[ahead] !== 2 && BLD[gBld[ahead]]?.f !== Z.f[i];
 }

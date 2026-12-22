@@ -21,7 +21,7 @@ test('on an edge-spawn map the bot builds near its own command centre', () => {
   }
   const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
   expect(cc && Math.hypot(cc.x, cc.z)).toBeGreaterThan(20);
-  const built = BLD.filter((b) => b.alive && b.def.key !== 'cc');
+  const built = BLD.filter((b) => b.alive && b.f === cc?.f && b.def.key !== 'cc');
   expect(built.length).toBeGreaterThan(2);
   const far = Math.max(...built.map((b) => Math.hypot(b.x - (cc?.x ?? 0), b.z - (cc?.z ?? 0))));
   expect(far).toBeLessThan(Math.max(...Object.values(BOT.ring).map((r) => r[1])) + 4);

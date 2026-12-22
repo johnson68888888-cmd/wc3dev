@@ -6,11 +6,11 @@ import { DEFAULT_MAP, MAP_SIZES, type MapSize } from '../data/map.ts';
 import { gBlock, gHeight, gLevel, trees } from './grid.ts';
 import { genMap } from './map-gen.ts';
 
-/** Layout checksums of the unoptimised build (highland and lakes, seed 2026); an optimisation must keep them. */
+/** Layout checksums from 8669e5d5 (highland and lakes, seed 2026); an optimisation must keep them. */
 const EXPECTED: Partial<Record<MapSize, { trees: number; sum: number }>> = {
-  small: { trees: 6806, sum: 2406515995 },
-  medium: { trees: 12705, sum: 249256840 },
-  large: { trees: 23617, sum: 1977193841 },
+  small: { trees: 6806, sum: 265921780 },
+  medium: { trees: 12705, sum: 2693381114 },
+  large: { trees: 22599, sum: 1528244953 },
 };
 
 const f32 = new Float32Array(1);

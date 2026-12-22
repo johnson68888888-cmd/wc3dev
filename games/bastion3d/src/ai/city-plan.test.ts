@@ -1,4 +1,5 @@
 // The city plan (data/city-plan.ts): phases of goals, the current phase and its hold through losses.
+
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { CITY } from '../data/ai.ts';
@@ -6,6 +7,7 @@ import { ARMY } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
 import { CITY_PLAN, type CityPlan, type Step } from '../data/city-plan.ts';
 import { LOBBY_DEFAULT_MAP } from '../data/map.ts';
+import { DEFAULT_RULES } from '../data/rules.ts';
 import { freshGame, runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { newGame } from '../sim/game.ts';
@@ -75,7 +77,7 @@ test('early fire on the plateau interrupts but does not cancel the three mill op
 }, 30000);
 
 test('boxed in on the plateau, the planner records a barracks miss and finds room for smaller projects', () => {
-  newGame(1, 7, { ...LOBBY_DEFAULT_MAP, seed: 7 });
+  newGame(1, 7, { ...LOBBY_DEFAULT_MAP, seed: 7 }, { ...DEFAULT_RULES, horde: 'off' });
   const [x, z] = findRecommendedBase();
   expect(command({ t: 'foundBase', x, z })).toBe('');
   expect(command({ t: 'deputy', level: 4, style: 'balanced' })).toBe('');

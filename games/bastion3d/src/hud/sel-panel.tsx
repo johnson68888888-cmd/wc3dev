@@ -11,7 +11,6 @@ import { hostType } from '../data/legion.ts';
 import { UDEF } from '../data/units.ts';
 import { t } from '../i18n/t.ts';
 import { activeKey, sel } from '../input/selection.ts';
-import { outpostName } from '../legion/outposts.ts';
 import { costText } from '../sim/cost-text.ts';
 import { SUPPORT_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -21,6 +20,7 @@ import { buildText } from './building-hover-text.ts';
 import { buildingKind } from './describe.ts';
 import { GarrisonRoster } from './garrison-col.tsx';
 import { GroupBar } from './group-bar.tsx';
+import { industryProgress } from './horde-progress.ts';
 import { Icon } from './icons/icon.tsx';
 import { IdleDock } from './idle-dock.tsx';
 import { HpLine } from './parts.tsx';
@@ -88,6 +88,13 @@ function Progress({ b }: { b: Building }): JSX.Element | null {
       </div>
     );
   }
+  const work = industryProgress(b);
+  if (work)
+    return (
+      <div class="prog" {...tipHandlers(tipOf(work.title))}>
+        <i style={{ width: `${work.pct}%` }} />
+      </div>
+    );
   const job = researchAt(b.id);
   if (job) {
     const pct = Math.floor(researchProgress(job) * 100);
@@ -105,6 +112,7 @@ function buildingIcon(b: Building) {
   return b.def.key === 'cc' && b.lv > 1 ? (b.lv === 2 ? 'cc2' : 'cc3') : b.def.key;
 }
 function BuildingPanel({ b }: { b: Building }): JSX.Element {
+  const work = industryProgress(b);
   const top = maxLevel(b.def.key);
   return (
     <SelCard
@@ -112,8 +120,8 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
       icon={buildingIcon(b)}
       model={hostType(b.host ?? 0)?.site}
       level={top > 1 ? b.lv : undefined}
-      name={b.f === SUPPORT_F ? t`盟军 · ${b.st.name}` : outpostName(b)}
-      kind={buildingKind(b.def)}
+      name={b.f === SUPPORT_F ? t`盟军 · ${b.st.name}` : b.st.name}
+      kind={work ? `${work.title} ${work.pct}%` : b.host ? b.def.note : buildingKind(b.def)}
       main={
         <>
           <div class="bars">

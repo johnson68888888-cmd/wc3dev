@@ -1,7 +1,9 @@
 // Vitest: control groups store, add to and recall the selection; dead or replaced members drop out of all of them.
+
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { Building } from '../buildings/buildings.ts';
 import { ZTYPE } from '../data/zombies.ts';
+import { HUMAN } from '../sim/faction.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import type { Soldier } from '../units/units.ts';
 import { zKill } from '../zombies/zombie-damage.ts';
@@ -26,7 +28,8 @@ import {
 
 const soldier = (slot: number, x = 0, z = 0): Soldier => ({ slot, alive: true, x, z }) as Soldier;
 const BARRACKS = { key: 'barracks' };
-const building = (id: number, def: object = BARRACKS): Building => ({ id, alive: true, x: 5, z: 7, def }) as Building;
+const building = (id: number, def: object = BARRACKS): Building =>
+  ({ id, alive: true, x: 5, z: 7, def, seen: true, f: HUMAN }) as Building;
 const select = (...units: Soldier[]): void => {
   selClear();
   for (const s of units) sel.units.add(s);

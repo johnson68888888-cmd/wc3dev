@@ -101,7 +101,7 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 100: the vast map includes the Thornwood camps and contracts.
 // 101: separate hiring buildings and the crowned stag's pact.
 // 102: special wave identities, cast clocks and marks.
-export const SAVE_VERSION = 102;
+export const SAVE_VERSION = 103;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

@@ -2,6 +2,7 @@
 // the refresh timer re-renders only when it changed. Signals and refresh() after UI actions bypass it.
 
 import { heroPilot, playerDeputy } from '../ai/control-state.ts';
+import { worksAt } from '../ai/horde-orders.ts';
 import { poolJob } from '../ai/horde-research.ts';
 import { horde } from '../ai/horde-state.ts';
 import { Snd } from '../audio/sound.ts';
@@ -64,6 +65,11 @@ function mixBuilding(b: Building): void {
   mix(b.done ? 1 : 0);
   mix(Math.floor(b.prog * 100));
   mix((b.rep > 0 ? 1 : 0) | (bBurning(b) ? 2 : 0) | (inMendAura(b.x, b.z) ? 4 : 0) | (repairSlowed(b) ? 8 : 0));
+  const work = worksAt(b.id);
+  if (work) {
+    mix(work.serial);
+    mix(tenths(work.end - G.time));
+  }
   if (b.def.key === 'pool' && b.seen) {
     const job = poolJob(b.id);
     if (job) {

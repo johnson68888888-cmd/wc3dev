@@ -42,7 +42,7 @@ export const CAMP = { x: 0, z: 0 };
 /** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer when walls are replaced wholesale
  *  (upgraded, loaded, new game; single walls placed or destroyed go through `wallTouched`), mapVer on a new map
  *  (genMap); views redraw then. */
-export const LAYOUT = { ver: 0, terrVer: 0, wallVer: 0, mapVer: 0 };
+export const LAYOUT = { ver: 0, terrVer: 0, wallVer: 0, mapVer: 0, reused: -1 };
 /** Ids of walls whose hp, progress or existence (placed, destroyed) changed, a ring: entry k at ids[k % length], n
  *  written so far. The wall view redraws entries since the n it last saw (all walls when it fell more than a ring
  *  behind); not hashed. */
@@ -78,6 +78,7 @@ export const cellZ = (c: number): number => cx2w((c / N) | 0);
 export const inMap = (ix: number, iz: number): boolean => ix >= 0 && iz >= 0 && ix < N && iz < N;
 /** Cell (ix, iz) (whole cells from the map's corner) is off the map or not free. Integer arguments: hot callers that
  *  V8 may not inline pass no doubles (zombie-step.ts move). */
+export const hordeBlocked = (ix: number, iz: number): boolean => blockedCell(ix, iz) && gGate[iz * N + ix] !== 2;
 export const blockedCell = (ix: number, iz: number): boolean =>
   ix < 0 || iz < 0 || ix >= N || iz >= N || gBlock[iz * N + ix] !== FREE;
 export const blockedAt = (x: number, z: number): boolean => {
@@ -86,7 +87,7 @@ export const blockedAt = (x: number, z: number): boolean => {
 };
 export function bodyBlocked(x: number, z: number, ally: boolean): boolean {
   const c = cellIdx(x, z);
-  return c < 0 || (gBlock[c] !== FREE && (!ally || !gGate[c]));
+  return c < 0 || (gBlock[c] !== FREE && (!ally || gGate[c] !== 1));
 }
 /** slideBody's input [x, z, mx, mz, r] and output [x, z]: a typed array, so no double crosses the call (a call V8
  *  does not inline boxes them; docs/rules/performance.md). zombie-step.ts inlines the same slide by hand. */

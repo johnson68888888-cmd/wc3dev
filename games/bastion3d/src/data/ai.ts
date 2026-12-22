@@ -179,9 +179,9 @@ export const HORDE_IN = { weak: 0, value: 1, fresh: 2 } as const;
 
 /** The horde commander (design/faction-ai.md 6.3): numbers that hold on every difficulty. */
 export const HORDE = {
-  /** rules.horde 'auto' turns the commander on from this difficulty (data/game.ts DIFFICULTIES v) up */
+  /** Original hard threshold used by tactical fixtures. */
   autoFrom: 1.5,
-  /** rules.horde 'auto' also raises its nests (design/horde-buildings.md) from this difficulty up */
+  /** Original nightmare threshold for human field expeditions and the pre-existing Father. */
   fullFrom: 2.2,
   /** m a horde zombie (not a camp guard) spots a player building from; it then stays known ('fair' sight) */
   see: 18,
@@ -244,22 +244,18 @@ export const HORDE_MUTATE = {
   armyWeight: 0.75,
 } as const;
 
-/** What the commander knows of the player's buildings: those its zombies saw, or all of them. */
-type HordeSight = 'fair' | 'buildings';
-
-/** One row per difficulty (design/faction-ai.md 4.6): think period s, score noise, feint chance, sight. */
+/** One row per difficulty (design/faction-ai.md 4.6): think period s, score noise, feint chance. */
 interface HordeRow {
   readonly think: number;
   readonly jitter: number;
   readonly feint: number;
-  readonly sight: HordeSight;
 }
 
-/** Rows in data/game.ts DIFFICULTIES order (简单, 普通, 困难, 噩梦, 地狱); the world rule can turn it on below 困难. */
+/** Ordered by the five campaign difficulties. */
 export const HORDE_DIFF: readonly HordeRow[] = [
-  { think: 3, jitter: 0.4, feint: 0.2, sight: 'fair' },
-  { think: 2.5, jitter: 0.3, feint: 0.35, sight: 'fair' },
-  { think: 2, jitter: 0.15, feint: 0.5, sight: 'fair' },
-  { think: 2, jitter: 0.1, feint: 0.6, sight: 'buildings' },
-  { think: 1.8, jitter: 0.08, feint: 0.65, sight: 'buildings' },
+  { think: 3, jitter: 0.4, feint: 0.2 },
+  { think: 2.5, jitter: 0.3, feint: 0.35 },
+  { think: 2, jitter: 0.15, feint: 0.5 },
+  { think: 2, jitter: 0.1, feint: 0.6 },
+  { think: 1.8, jitter: 0.08, feint: 0.65 },
 ];

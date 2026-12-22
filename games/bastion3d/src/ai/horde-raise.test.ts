@@ -1,12 +1,15 @@
 // The horde raises its own buildings with essence (design/horde-buildings.md 5): bone-spike towers at a nest that is
 // hit, a spawning pool from wave 3, a new nest reached by a rot lane (warned, rooted where the lane ends, dropped
 // when its nest falls); and buys troops at its nests when a wave starts. A game saved mid-lane goes on unchanged.
+
 import { expect, test } from 'vitest';
 import { BLD, type Building, bDestroy, footprint } from '../buildings/buildings.ts';
 import { buildCheck } from '../buildings/tech.ts';
 import { BDEF } from '../data/buildings.ts';
 import { FACTION } from '../data/factions.ts';
 import { RAISE, TROOPS } from '../data/horde-buildings.ts';
+import { DEFAULT_MAP } from '../data/map.ts';
+import { DEFAULT_RULES } from '../data/rules.ts';
 import { runSim } from '../dev/test-fixtures.ts';
 import { loadGame, type Save, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -102,7 +105,7 @@ test('a wave start buys troops at the nests with essence above what is kept; the
   expect(bought.every((q) => q.at !== undefined && BLD[q.at as number]?.f === H)).toBe(true);
   expect(wallet(H).essence).toBeGreaterThanOrEqual(TROOPS.keep);
   expect(wallet(H).essence).toBeLessThan(TROOPS.keep + Math.max(...TROOPS.cost));
-  newGame(1, 3);
+  newGame(1, 3, DEFAULT_MAP, { ...DEFAULT_RULES, horde: 'off' });
   wallet(H).essence = 300;
   nestTroops(1);
   expect(G.spawnQ.length).toBe(0);

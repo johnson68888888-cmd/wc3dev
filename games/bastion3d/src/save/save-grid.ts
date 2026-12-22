@@ -29,6 +29,7 @@ function indexBuildings(): void {
         gBlock[c] = CELL.building;
         gBld[c] = b.id;
         if (b.def.key === 'gate' && isAlly(HUMAN, b.f)) gGate[c] = 1;
+        if (b.def.key === 'D02') gGate[c] = 2;
       }
 }
 

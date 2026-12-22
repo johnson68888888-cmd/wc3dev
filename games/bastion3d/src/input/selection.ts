@@ -1,6 +1,8 @@
 // UI selection and control groups: the selected soldiers / buildings / zombie and the numbered groups. The sim
 // never reads them.
+
 import type { Building } from '../buildings/buildings.ts';
+import { inspectable } from '../buildings/scout.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import type { Soldier } from '../units/units.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
@@ -32,7 +34,7 @@ function prune(s: Selection, units: readonly unknown[], buildings: readonly unkn
     changed = true;
   }
   for (const b of s.bs) {
-    if (b.alive && buildings[b.id] === b) continue;
+    if (b.alive && buildings[b.id] === b && inspectable(b)) continue;
     s.bs.delete(b);
     changed = true;
   }

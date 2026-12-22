@@ -1,9 +1,11 @@
 // Building legality: placement cells / territory / zombies / cost (placeCheck), and tech requirements (a def may need
 // finished buildings of given keys).
 
+import { horde } from '../ai/horde-state.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
 import { FACTIONS } from '../data/factions.ts';
+import { colonySite } from '../data/horde-sites.ts';
 import type { UnitDef } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
 import { gSite } from '../scenario/layer-gen.ts';
@@ -11,7 +13,7 @@ import { FOE_TERR, holds, isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { canPay } from '../sim/wallet.ts';
-import { nestGround, waveMouth } from '../world/front-grid.ts';
+import { frontReserved, nestGround, waveMouth } from '../world/front-grid.ts';
 import { CELL, gBlock, inMap, N, terrData } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
 import { Z, ZSTATE, zEach } from '../zombies/zombies.ts';
@@ -132,6 +134,8 @@ export const buildCheck = (
   anyGround = false,
 ): string => {
   if ((def.key === 'pit' || def.key === 'totem') && !canRaise(f, def.key, fp.cx, fp.cz)) return why('needNest');
+  const denied = industryCheck(f, def, fp);
+  if (denied) return denied;
   if (!FACTIONS[f].builds.includes(def.key)) return why('notBuilder');
   if (!G.founded) return def.key === 'cc' ? foundBaseCheck(fp.cx, fp.cz) : why('needBase');
   return reqMissing(f, def) || foeNear(f, def, fp) || placeCheck(f, def, fp, ignoreCost, anyGround);
@@ -149,4 +153,15 @@ function foeNear(f: number, def: BuildingDef, fp: Footprint): string {
       Math.abs(b.z - fp.cz) < gap + ((b.def.depth ?? b.def.w) + (def.depth ?? def.w)) / 2,
   );
   return near ? why('foeNear') : '';
+}
+function industryCheck(f: number, def: BuildingDef, fp: Footprint) {
+  const site = colonySite(def.key);
+  if (!site) return '';
+  const tech = horde()?.industry.tech;
+  if (fp.cells.some(frontReserved)) return why('siteHere');
+  if ((site.tech && !tech?.some((k) => k === site.tech)) || (def.key === 'T03' && !tech?.length))
+    return why('badMutation');
+  if (def.key === 'T04' && !BLD.some((b) => b.alive && b.done && b.f === f && b.def.key.startsWith('S')))
+    return why('badMutation');
+  return '';
 }

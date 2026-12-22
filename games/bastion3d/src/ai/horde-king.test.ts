@@ -1,9 +1,12 @@
 // Tactical target selection and the actual King's cooldowns, phase gates and visibility.
+
 import { expect, test } from 'vitest';
 import { bossStep } from '../boss/boss.ts';
 import { BOSS } from '../boss/boss-state.ts';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
+import { DEFAULT_MAP } from '../data/map.ts';
+import { DEFAULT_RULES } from '../data/rules.ts';
 import { BOSS_DEF as D, BOSS_PHASE as P, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { openGround } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -20,7 +23,7 @@ const x = 36;
 const d = P.chargeMin + 2;
 const dt = 1 / SIM_HZ;
 function king(diff: number = HORDE.autoFrom): number {
-  newGame(diff, 5);
+  newGame(diff, 5, DEFAULT_MAP, { ...DEFAULT_RULES, horde: diff < HORDE.autoFrom ? 'off' : 'auto' });
   Z.n = SOL.length = 0;
   openGround(x, 0, HORDE.see);
   const i = zSpawn(ZTYPE.boss, x, 0);

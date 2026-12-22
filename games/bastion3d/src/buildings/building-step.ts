@@ -167,7 +167,17 @@ function foeShot(b: Building, range: number, dmg: number, atk: AtkType): boolean
     if (siege && winding(b, SOL[k].x, SOL[k].z)) return false;
     const y = shotY(b, o);
     for (let shot = 0; shot < spikeShots(b.def.key); shot++)
-      fireAtSol(siege ? launchX(b) : b.x + shot * SHOTS.arrow2, y, siege ? launchZ(b) : b.z, k, dmg, atk, o, b.f);
+      fireAtSol(
+        siege ? launchX(b) : b.x + shot * SHOTS.arrow2,
+        y,
+        siege ? launchZ(b) : b.z,
+        k,
+        dmg,
+        atk,
+        o,
+        b.f,
+        defenceSource(b),
+      );
     return true;
   }
   return hitEnemyBuilding(b, range, dmg, atk, o);
@@ -222,5 +232,11 @@ function fireFrost(b: Building, zi: number, dmg: number, atk: AtkType): void {
 function foeRound(b: Building) {
   const o = b.def.key === 'catapult' || b.def.key === 'dock' ? stone : b.def.key === 'tower' ? SHOTS.arrow : bolt;
   if (o === stone) prepareStone(b, bldSplash(b));
+  if (o === bolt) bolt.splash = b.def.splash ?? 0;
   return o;
+}
+
+function defenceSource(b: Building) {
+  const k = b.def.key;
+  return k === 'D03' || k === 'D04' || k === 'D05' ? PERCH_SOURCE[k] : -1;
 }

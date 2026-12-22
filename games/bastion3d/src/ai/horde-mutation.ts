@@ -10,7 +10,7 @@ import type { Horde } from './faction-state.ts';
 import { hordeReserve, mutationFull } from './horde-economy.ts';
 import { hordeMay } from './horde-plan.ts';
 import { idlePool, newMutation } from './horde-research.ts';
-import { hordeKnows, hordeSees } from './horde-sense.ts';
+import { hordeSees } from './horde-sense.ts';
 import { HORDE_F, horde } from './horde-state.ts';
 import { issue } from './issue.ts';
 import { addCandidate, setInput } from './utility.ts';
@@ -30,15 +30,14 @@ const defenses = { ice: 0, guns: 0, walls: 0, pierce: 0, fire: 0 };
 
 function knownDefenses(h: Horde): void {
   defenses.ice = defenses.guns = defenses.walls = defenses.pierce = defenses.fire = 0;
-  for (const b of BLD) {
-    if (!b.alive || !b.done || b.f !== HUMAN || !hordeKnows(h, b)) continue;
-    if (b.def.key === 'frost') defenses.ice++;
-    if (b.def.wall) defenses.walls++;
-    if (b.st.range && b.st.dmg) {
+  for (const b of h.industry.reports) {
+    if (b.key === 'frost') defenses.ice++;
+    if (b.wall) defenses.walls++;
+    if (b.fire) {
       defenses.guns++;
-      defenses.pierce += +(b.st.atkType === 'pierce');
+      defenses.pierce += +b.pierce;
     }
-    if (b.def.key === 'brazier' || b.def.key === 'oil') defenses.fire++;
+    if (b.key === 'brazier' || b.key === 'oil') defenses.fire++;
   }
 }
 
@@ -51,12 +50,12 @@ function senseCounters(h: Horde): void {
   let pierce = defenses.pierce;
   let fire = defenses.fire;
   for (const s of SOL) {
-    if (!s.alive || s.f !== HUMAN || !hordeSees(s.x, s.z)) continue;
+    if (!s.alive || (s.def.hero && G.hero.st.windwalk > 0) || s.f !== HUMAN || !hordeSees(s.x, s.z)) continue;
     army++;
     if (s.def.atkType === 'magic' || s.def.key === 'lichking') magic++;
     normal += Number(s.def.atkType === 'normal' && s.def.key !== 'hero');
     if (s.def.atkType === 'pierce') pierce++;
-    if (s.def.key === 'firebearer' || (s.def.hero && G.hero.skills.flare > 0)) fire++;
+    if (s.def.key === 'firebearer' || s.def.key === 'caldera') fire++;
   }
   // A handful of archers behind a long wall shouldn't look like a massed archer army.
   // Guns favor siege too, but arrow towers alone should favor hide.

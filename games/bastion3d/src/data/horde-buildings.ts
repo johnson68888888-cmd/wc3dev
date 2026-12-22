@@ -24,7 +24,7 @@ export const HORDE_TABLE = {
     flammable: 0.6,
     burnPct: 0.01,
     lair: true,
-    note: t`每 5 秒产 4 尸能，周围长腐土。拆巢引出尸王，地狱下天父和剩余尸潮也会立即出战。`,
+    note: t`每 5 秒产 4 腐肉，周围长腐土。拆巢引出尸王，地狱下天父和剩余尸潮也会立即出战。`,
   },
   nest: {
     name: t`尸巢`,
@@ -45,7 +45,7 @@ export const HORDE_TABLE = {
     armor: 5,
     flammable: 0.6,
     burnPct: 0.01,
-    note: t`尸潮的据点。每 5 秒产 4 尸能，周围长腐土，旁边睡着守卫。所有尸巢被毁即提前获胜。`,
+    note: t`尸潮的据点。每 5 秒产 4 腐肉，周围长腐土，旁边睡着守卫。所有尸巢被毁即提前获胜。`,
   },
   totem: {
     name: t`嚎叫图腾`,
@@ -82,7 +82,7 @@ export const HORDE_TABLE = {
     armor: 3,
     flammable: 0.6,
     burnPct: 0.01,
-    note: t`吞食 14 米内新倒下的未燃尸体，每具获得 1 尸能，每 5 秒最多 6 具。`,
+    note: t`吞食 14 米内新倒下的未燃尸体，每具获得 1 腐肉，每 5 秒最多 6 具。`,
   },
   spike: {
     name: t`骨刺塔`,

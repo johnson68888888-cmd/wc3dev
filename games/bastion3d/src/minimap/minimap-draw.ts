@@ -1,8 +1,10 @@
 // Minimap layers batch markers by colour and cache territory and fog.
+
 import { TAU } from '@wc3dev/core';
 import { lootShown } from '../app/prefs.ts';
 import { bossIndex } from '../boss/boss.ts';
 import { BLD } from '../buildings/buildings.ts';
+import { inspectable } from '../buildings/scout.ts';
 import { VISION } from '../data/game.ts';
 import { MINIMAP_FIRE as FIRE_MM } from '../data/minimap-fire.ts';
 import { RUNE_DEF } from '../data/runes.ts';
@@ -99,7 +101,7 @@ const byColour = new Map<string, Path2D>();
 export function drawBuildings(ctx: Ctx, scale: number): void {
   byColour.clear();
   for (const b of BLD) {
-    if (!b.alive || !b.seen) continue;
+    if (!b.alive || !inspectable(b)) continue;
     const colour = b.f === SUPPORT_F ? pal().ally : buildingColor(b.def.key, !!b.def.wall, !isAlly(HUMAN, b.f));
     const p = byColour.get(colour) ?? new Path2D();
     byColour.set(colour, p);

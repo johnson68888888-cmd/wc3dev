@@ -2,7 +2,7 @@
 // (an AI of that faction leaves it alone), the build deputy's settings and intents (player faction only) and the
 // horde commander's knowledge and squads (horde faction, when on).
 
-import { CITY, DEPUTY, type DeputyLevel, type DeputyStyle, HORDE, type ReturnTime } from '../data/ai.ts';
+import { CITY, DEPUTY, type DeputyLevel, type DeputyStyle, type ReturnTime } from '../data/ai.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { FACTION, FACTION_COUNT } from '../data/factions.ts';
 import type { MutationKey } from '../data/mutations.ts';
@@ -11,6 +11,7 @@ import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { SQUADS } from '../zombies/squads.ts';
 import type { ArmyState } from './army-state.ts';
 import { type BrainMemory, freshMemory } from './brain.ts';
+import { newIndustry } from './horde-industry-state.ts';
 
 /** A building that fell (not demolished) while the deputy was on, to rebuild in place; `t`: when it fell. */
 interface Ruin {
@@ -64,6 +65,7 @@ interface Squad {
 /** The horde commander: what its zombies saw, the sides picked for the wave being planned, its squads. */
 export interface Horde {
   /** per building id: 1 once a horde zombie saw it ('fair' sight) */
+  industry: ReturnType<typeof newIndustry>;
   seen: number[];
   /** the last wave's main side (-1: none yet) */
   last: number;
@@ -132,6 +134,7 @@ const freshDeputy = (): Deputy => ({
 
 /** A commander that has seen nothing yet, its squads all walking. */
 export const freshHorde = (full = false): Horde => ({
+  industry: newIndustry(),
   seen: [],
   last: -1,
   picks: [],
@@ -147,11 +150,10 @@ export const freshHorde = (full = false): Horde => ({
 });
 
 /** Whether the commander sends the horde in a game with these rules and difficulty (else fixed waves). */
-const hordeOn = (r: GameRules, diff: number): boolean =>
-  r.horde === 'commander' || hordeFullOn(r, diff) || (r.horde === 'auto' && diff >= HORDE.autoFrom);
+const hordeOn = (r: GameRules, diff: number): boolean => r.horde === 'commander' || hordeFullOn(r, diff);
 /** Whether the horde also raises its nests (design/horde-buildings.md): the whole faction. */
 export const hordeFullOn = (r: GameRules, diff: number): boolean =>
-  r.horde === 'full' || (r.horde === 'auto' && diff >= HORDE.fullFrom);
+  r.horde === 'full' || (r.horde === 'auto' && diff > 0);
 
 export function freshFactions(rules: GameRules, diff: number): FactionState[] {
   return Array.from({ length: FACTION_COUNT }, (_, f) => ({

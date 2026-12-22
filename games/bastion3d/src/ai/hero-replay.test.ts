@@ -14,7 +14,7 @@ import { heroPilot } from './control-state.ts';
 
 test('ordinary game keeps its state hash', () => {
   replayGame(1, 5, [], 500);
-  expect(stateHash()).toBe('f92b0dee');
+  expect(stateHash()).toBe('c37fb606');
 });
 
 function until(step: number): void {
@@ -35,7 +35,9 @@ test('mid-trip save and player-only replay restore decisions, ownership and the 
   expect(command({ t: 'build', key: 'altar', x, z })).toBe('');
   command({ t: 'heroPilot', on: true });
   until(8 * SIM_HZ);
-  expect(command({ t: 'train', id: BLD[1].id, unit: 'hero' })).toBe('');
+  const altar = BLD.find((b) => b.def.key === 'altar');
+  if (!altar) throw Error('missing altar');
+  expect(command({ t: 'train', id: altar.id, unit: 'hero' })).toBe('');
   until(20 * SIM_HZ);
   expect(heroPilot().camp).toBeGreaterThanOrEqual(0);
   command({ t: 'heroPilot', choose: false });

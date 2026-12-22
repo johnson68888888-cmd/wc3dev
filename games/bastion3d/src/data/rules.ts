@@ -7,8 +7,7 @@ import { NIGHT } from './night.ts';
 
 /** Forest and building fire spread policy: off (no spread), low (slowed), or normal. */
 export type FireSpreadMode = 'off' | 'low' | 'normal';
-/** Who sends the horde: by difficulty (commander from 困难 up, nests too from 噩梦), always fixed waves, always the
- *  commander, or the whole faction (the commander and its nests, design/horde-buildings.md). */
+/** Automatic play runs the full economy on all five difficulties. Explicit custom wave settings remain available. */
 export type HordeMode = 'auto' | 'off' | 'commander' | 'full';
 
 /** Opt-in sandbox clock. Seconds of daylight and darkness, independent of campaign wave intervals. */

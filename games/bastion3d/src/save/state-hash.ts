@@ -214,7 +214,7 @@ function waveHash(h: Hasher): void {
   if (brood) for (const id in brood) h.num(Number(id)).num(brood[id]);
   for (const q of G.spawnQ) {
     h.num(q.side).num(q.type).num(q.t).num(q.elite).num(q.wave);
-    if (q.host) h.num(q.host);
+
     if (q.sq) h.num(q.sq);
     if (q.at !== undefined) h.num(q.at + 1);
   }

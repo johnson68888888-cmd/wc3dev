@@ -95,6 +95,7 @@ export function computeSideCells(): void {
     const wide = wideStarts(edge[k]);
     if (wide.length) return wide;
     if (stagedAny.length) return [...stagedAny];
-    return edge[k].length ? edge[k] : [...fallback];
+    const open = wideStarts(fallback);
+    return open.length ? open : edge[k].length ? edge[k] : [...fallback];
   });
 }

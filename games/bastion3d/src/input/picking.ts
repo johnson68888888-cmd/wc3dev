@@ -5,6 +5,7 @@ import { V3 } from '@wc3dev/procgeo';
 import { lootShown } from '../app/prefs.ts';
 import { ackZombie } from '../audio/horde-voice.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { inspectable } from '../buildings/scout.ts';
 import { hostType } from '../data/legion.ts';
 import { isGiant, lordOf } from '../data/lords.ts';
 import { LOOT_VIEW } from '../data/view.ts';
@@ -162,10 +163,10 @@ export function dropAt(x: number, y: number): number {
 export function buildingAt(x: number, y: number): Building | null {
   const c = groundAt(x, y, _p) ? cellIdx(_p.x, _p.z) : -1;
   const b = c >= 0 && gBlock[c] === CELL.building ? BLD[gBld[c]] : undefined;
-  if (b?.seen && b.alive) return b;
+  if (b?.alive && inspectable(b)) return b;
   // A tall enemy's roof can project well beyond its ground cells. Match clicks to the hover target.
   for (const foe of BLD) {
-    if (foe.alive && foe.seen && isEnemy(HUMAN, foe.f) && buildingScreenHit(foe, x, y)) return foe;
+    if (foe.alive && inspectable(foe) && isEnemy(HUMAN, foe.f) && buildingScreenHit(foe, x, y)) return foe;
   }
   return null;
 }
@@ -208,7 +209,10 @@ const soldiersIn = (r: Rect, like: Soldier | null): Soldier[] =>
   SOL.filter((s) => s.alive && s.f === HUMAN && (!like || s.def === like.def) && onScreen(s.x, s.z, r));
 const buildingsIn = (r: Rect, like: Building | null): Building[] =>
   BLD.filter(
-    (b) => b.alive && (like ? b.f === like.f && b.def === like.def && b.seen : b.f === HUMAN) && onScreen(b.x, b.z, r),
+    (b) =>
+      b.alive &&
+      (like ? b.f === like.f && b.def === like.def && inspectable(b) : b.f === HUMAN) &&
+      onScreen(b.x, b.z, r),
   );
 
 /** Selects the soldier nearest to screen point (x, y), else the zombie there, else the building; `add` toggles the

@@ -19,13 +19,14 @@ import { foeSol } from '../units/foe-target.ts';
 import { CAMP } from '../world/grid.ts';
 import type { BrainAction } from './brain.ts';
 import { hordeMay, planRow } from './horde-plan.ts';
+import { safePerimeter } from './horde-space.ts';
 import { HORDE_F, horde } from './horde-state.ts';
 import { issue } from './issue.ts';
 import { addCandidate, type Candidates, setInput } from './utility.ts';
 
 const H = HORDE_F;
 /** A horde building that grows rot (a nest or the hive). */
-const isNest = (b: Building): boolean => b.alive && b.f === H && b.def.terr > 0;
+const isNest = (b: Building): boolean => b.alive && b.f === H && (b.def.key === 'hive' || b.def.key === 'nest');
 const near = (a: Building, b: Building, r: number): boolean => hypot(a.x - b.x, a.z - b.z) <= r;
 
 /** Standing horde buildings of `key` within r m of nest n. */
@@ -69,9 +70,11 @@ function spotBy(n: Building, key: BuildingKey, r: readonly number[], away: boole
     const u = Math.floor(k / RAISE.tries) / Math.max(1, RAISE.rings - 1);
     const d = (r[0] as number) + u * ((r[1] as number) - (r[0] as number)) + (n.def.w + def.w) / 2;
     const fp = footprint(def, n.x + Math.cos(a) * d, n.z + Math.sin(a) * d);
-    const far = hypot(fp.cx - CAMP.x, fp.cz - CAMP.z) * (away ? -1 : 1);
+    const far =
+      hypot(fp.cx - CAMP.x, fp.cz - CAMP.z) * (away ? -1 : 1) - (key === 'nest' ? resourceValue(fp.cx, fp.cz) : 0);
     if (far >= bd || (anyGround && !roomForNest(fp.cx, fp.cz)) || buildCheck(H, def, fp, anyGround, anyGround))
       continue;
+    if (!safePerimeter(key, fp)) continue;
     best = { x: fp.cx, z: fp.cz };
     bd = far;
   }
@@ -176,3 +179,13 @@ const root: BrainAction = {
 
 /** The horde brain's building actions (ai/horde.ts). They wait while a wave is being planned. */
 export const RAISE_ACTS: readonly BrainAction[] = [spike, pool, lane, root, support('totem'), support('pit')];
+
+// Prefer the forward shoulder of a known resource site to empty land slightly nearer the camp.
+function resourceValue(x: number, z: number) {
+  let value = 0;
+  for (const k of horde()?.industry.mines ?? []) {
+    const p = LAYER.sites[k];
+    value = Math.max(value, RAISE.threatR - hypot(x - p.x, z - p.z));
+  }
+  return value;
+}

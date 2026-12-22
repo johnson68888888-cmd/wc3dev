@@ -9,7 +9,7 @@ import { SOL, uSpawn } from './units.ts';
 test.each(['guardsman', 'ranger', 'mortar'] as const)(
   '%s approaches and hits the requested spike despite a closer target',
   (key) => {
-    freshGame(true);
+    freshGame(true, 'off');
     openGround(10, 12, 12);
     const s = uSpawn(key, -1, 12);
     const other = placeBuilding('totem', 2, 17, true);
@@ -23,7 +23,7 @@ test.each(['guardsman', 'ranger', 'mortar'] as const)(
 );
 
 test('queued hostile focus survives a save and rejects friendly, unknown and destroyed targets', () => {
-  freshGame(true);
+  freshGame(true, 'off');
   openGround(10, 12, 12);
   const s = uSpawn('ranger', 0, 12);
   const b = placeBuilding('spike', 15, 12, true);

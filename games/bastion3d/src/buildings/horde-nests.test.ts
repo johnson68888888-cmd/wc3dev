@@ -30,19 +30,19 @@ function nightmare(seed = 3): void {
   G.nextWave = 1e9;
 }
 
-test('噩梦 raises a hive and nests (scouted from the start, guards asleep beside them); 普通 and 困难 none', () => {
+test('normal through nightmare raise hidden guarded nests', () => {
   nightmare();
   const all = lairs();
   expect(all.filter((b) => b.def.key === 'hive')).toHaveLength(1);
   expect(all.length).toBeGreaterThanOrEqual(2);
-  expect(all.every((b) => b.done && b.seen)).toBe(true);
+  expect(all.every((b) => b.done && !b.seen)).toBe(true);
   let guards = 0;
   for (let i = 0; i < Z.n; i++)
     if (Z.f[i] === H && all.some((b) => Math.hypot(Z.x[i] - b.x, Z.z[i] - b.z) < 12)) guards++;
   expect(guards).toBeGreaterThan(0);
   for (const d of [1, 1.5]) {
     newGame(d, 3);
-    expect(lairs()).toHaveLength(0);
+    expect(lairs().length).toBeGreaterThan(0);
   }
   newGame(1, 3, DEFAULT_MAP, { ...DEFAULT_RULES, horde: 'full' });
   expect(lairs().length).toBeGreaterThanOrEqual(2);

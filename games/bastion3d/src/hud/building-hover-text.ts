@@ -5,9 +5,9 @@ import type { Building } from '../buildings/buildings.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { type Material, materialAt } from '../data/material.ts';
 import { t } from '../i18n/t.ts';
-import { outpostName } from '../legion/outposts.ts';
 import { SUPPORT_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { industryProgress } from './horde-progress.ts';
 import type { RichTip } from './state.ts';
 
 export const MATERIAL_NAME: Record<Material, string> = { wood: t`木`, stone: t`石`, flesh: t`血肉` };
@@ -29,6 +29,9 @@ export function buildText(
 export function buildingHoverText(b: Building, burning: boolean): RichTip {
   const flam = b.st.flammable ?? 0;
   const lines = b.done ? [] : [buildText(b, G.rules.buildSpeed)];
+  const work = industryProgress(b);
+  if (work) lines.push(`${work.title} ${work.pct}%`);
+  else if (b.def.note && b.def.essence !== undefined) lines.push(b.def.note);
   if (b.winter > 0) lines.push(t`凛冬升级中（剩余 ${(b.winter / G.rules.buildSpeed).toFixed(1)} 秒）`);
   if (b.def.key === 'gate') lines.push(t`我方可过，敌人当墙`);
   lines.push(t`生命 ${Math.ceil(b.hp)} / ${b.mhp}`, t`材质 ${MATERIAL_NAME[materialAt(b.def.key, b.lv)]}`);
@@ -37,5 +40,5 @@ export function buildingHoverText(b: Building, burning: boolean): RichTip {
     lines.push(burning ? t`火情 燃烧中` : t`火情 受热 ${pct(Math.min(1, b.heat / BLD_RULES.igniteHeat))}%`);
     lines.push(t`易燃度 ${pct(flam)}%`);
   }
-  return { title: b.f === SUPPORT_F ? t`盟军 · ${b.st.name}` : outpostName(b), lines };
+  return { title: b.f === SUPPORT_F ? t`盟军 · ${b.st.name}` : b.st.name, lines };
 }

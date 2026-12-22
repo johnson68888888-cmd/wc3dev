@@ -1,8 +1,10 @@
 // Fixed-step simulation entry points: one step, and replaying a recorded command log from a seed.
+
 import { type Recorded, replayer } from '@wc3dev/core';
 import { aiStep } from '../ai/ai-step.ts';
 import { controlStep } from '../ai/control.ts';
 import { deputyFell } from '../ai/deputy.ts';
+import { industryStep } from '../ai/horde-orders.ts';
 import { mutationStep } from '../ai/horde-research.ts';
 import { hordePlan, hordePrepare, hordeQueue, hordeSeal, planMains } from '../ai/horde-wave.ts';
 import { crushStep } from '../boss/tree-crush.ts';
@@ -87,7 +89,7 @@ export function simStep(dt: number, runAI: typeof aiStep = aiStep): void {
   gameUpdate(dt);
   runSettle();
   bUpdate(dt);
-  mutationStep(dt);
+  researchHorde(dt);
   researchStep(dt);
   runAI(dt); // after buildings: repairs and rebuilds see this step's damage
   runSettle();
@@ -146,4 +148,8 @@ export function replayGame(
   }
   feed(G.step, push);
   CMD.flush(G, G.step);
+}
+function researchHorde(dt: number) {
+  mutationStep(dt);
+  industryStep(dt);
 }

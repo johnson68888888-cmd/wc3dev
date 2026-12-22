@@ -53,7 +53,7 @@ export const MUTATIONS = {
     time: 60,
     factor: 2,
     get tip() {
-      return t`杀兵、破民居所得尸能×${this.factor}`;
+      return t`杀兵、破民居所得腐肉×${this.factor}`;
     },
   },
   coldbone: {
@@ -92,7 +92,7 @@ export const MUTATIONS = {
     essence: 180,
     time: 60,
     cost: 120,
-    tip: t`每座尸巢可花120尸能孵化一只蜘蛛首领或剥日祭司`,
+    tip: t`每座尸巢可花120腐肉孵化一只蜘蛛首领或剥日祭司`,
   },
 } as const;
 

@@ -6,7 +6,7 @@ import type { ArmorType, AtkType } from './damage.ts';
 import type { UnitDef, UnitKey } from './units.ts';
 
 /** A price: gold and wood (the defenders'), essence (the horde's, absent: 0). */
-export type Cost = { gold: number; wood: number; essence?: number };
+export type Cost = { gold: number; wood: number; essence?: number; bone?: number; soul?: number };
 export interface WeaponStats {
   range?: number;
   minRange?: number;
@@ -124,6 +124,8 @@ export function buildingDef(d: BuildingDef): BuildingDef {
     water: d.water,
     note: d.note,
     essence: d.essence,
+    bone: d.bone,
+    soul: d.soul,
     ie: d.ie,
     seed: d.seed,
     foeGap: d.foeGap,

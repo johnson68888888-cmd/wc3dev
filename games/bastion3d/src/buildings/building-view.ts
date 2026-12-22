@@ -1,17 +1,15 @@
 // Building view: one model per live building, following sim state (construction, turret, fire, repairs).
+
 import { jet, ModelInstances, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { PREFS } from '../app/prefs.ts';
+import { inspectable } from '../buildings/scout.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
-import { garrisonPerch, perchScale } from '../data/garrison-slots.ts';
 import { HORDE_ART } from '../data/horde-art.ts';
+import { colonySite } from '../data/horde-sites.ts';
 import { BUILDING_FX, DAMAGE_FX } from '../data/view.ts';
-import { UNIT_VIEW } from '../data/view-units.ts';
 import { addFlame, removeFlame } from '../fire/flames.ts';
-import { hpPush } from '../fx/bars.ts';
 import { FX, fxDust, fxSparks, R } from '../fx/particles.ts';
-import { sel } from '../input/selection.ts';
 import { detachSite, hasSite, showSite } from '../legion/sites.ts';
 import { inView } from '../render/in-view.ts';
 import { onDetail, scene } from '../render/render.ts';
@@ -20,16 +18,15 @@ import { LAYOUT } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { siteUpdate, terrUpdate } from '../world/site.ts';
 import { buildingDetail } from './building-lod.ts';
-import { FLAME_MOUNTS, MODEL_KEYS, modelParts, modelTop } from './building-models.ts';
+import { FLAME_MOUNTS, MODEL_KEYS, modelParts } from './building-models.ts';
 import { studyEffects } from './building-study-fx.ts';
 import { BLD, type Building } from './buildings.ts';
 import { defensesBegin, defensesEnd, drawDefense } from './defense-view.ts';
-import { researchAt, researchProgress } from './research-state.ts';
 import { bedKey, detachEngine, placeEngine } from './siege-view.ts';
-import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
+import { cocoonScale, isHordeModel } from './site-logic.ts';
 import { type BuildingView, placePod, siteProp, waveFlags } from './site-props.ts';
 import { fortSite, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
-import { aimTurret, installTurret, turretHeight, turretRest } from './turret-view.ts';
+import { aimTurret, installTurret, turretRest } from './turret-view.ts';
 import { wallsView } from './wall-models.ts';
 import { detachWork, updateWork } from './work-view.ts';
 
@@ -53,7 +50,7 @@ if (BUILDING_ASSETS) onDetail(buildingDetail);
 const [_m, HIDDEN] = [new THREE.Matrix4(), new THREE.Matrix4().makeScale(0, 0, 0)];
 const seen = { ver: -1, terrVer: -1, mapVer: -1 };
 const { repairSparks: SPARKS } = BUILDING_FX;
-const modelKey = (b: Building): string => b.st.model ?? b.def.key;
+const modelKey = (b: Building): string => colonySite(b.def.key)?.preview ?? b.st.model ?? b.def.key;
 function addFlames(v: BuildingView, key: string): void {
   for (const f of FLAME_MOUNTS[key] ?? []) addFlame(v.group, f.x, f.y, f.z, f.s, f.lit);
 }
@@ -201,8 +198,13 @@ export function bView(dt: number): void {
   wallsView();
   defensesBegin();
   for (const b of BLD) {
+    if (!b.alive) continue;
+    if (!inspectable(b)) {
+      const previous = views.get(b);
+      if (previous) drop(b, previous);
+      continue;
+    }
     drawDefense(b, dt);
-    if (!b.alive || !b.seen) continue; // an enemy building shows once scouted
     if (b.def.wall && b.def.key !== 'gate') {
       wallSparks(b, dt);
       continue;
@@ -264,37 +266,5 @@ function wallSparks(b: Building, dt: number): void {
   if (b.rep <= 0 || R() >= dt * SPARKS.wallRate || !inView(b.x, b.z, 1)) return;
   const a = SPARKS.area;
   fxSparks(b.x + (R() - 0.5) * a, groundY(b.x, b.z) + SPARKS.wallY, b.z + (R() - 0.5) * a, SPARKS.n, SPARKS.spd);
-}
-function barShown(b: Building): boolean {
-  if (sel.bs.has(b) || PREFS.hpBars === 'always') return true;
-  return PREFS.hpBars === 'hurt' && b.hp < b.mhp && (G.time - b.hitT < BUILDING_FX.bar.hitT || !b.done || b.rep > 0);
-}
-function barBase(b: Building): number {
-  const v = views.get(b);
-  const g = v?.y ?? groundY(b.x, b.z);
-  if (b.def.wall) return g + b.def.h;
-  if (!b.done && isHordeModel(b.def.key)) return g + b.def.w * 0.68 * cocoonScale(b.prog);
-  if (!b.done) return siteCut(modelTop(b.def.key), g, b.prog) + BUILDING_FX.site.above;
-  const top = modelTop(modelKey(b));
-  let height = turretHeight(b, top);
-  for (let i = 0; i < b.garN; i++) {
-    const p = garrisonPerch(b.def.key, i, b.lv);
-    height = Math.max(height, p.y + UNIT_VIEW.barY * perchScale(b.def.key));
-  }
-  return g + height;
-}
-export function bRenderBars(): void {
-  const bar = BUILDING_FX.bar;
-  for (const b of BLD) {
-    if (!b.alive) continue;
-    const hp = barShown(b);
-    const job = G.research.length ? researchAt(b.id) : undefined;
-    if (!hp && b.done && !job) continue;
-    const y = barBase(b) + bar.y;
-    const w = Math.min(bar.max, bar.size + b.def.w * bar.perW);
-    if (hp) hpPush(b.x, y, b.z, w, b.hp / b.mhp);
-    if (job) hpPush(b.x, y - bar.buildGap, b.z, w, researchProgress(job), true);
-    if (!b.done) hpPush(b.x, y - bar.buildGap, b.z, w, b.prog, true);
-  }
 }
 export const bldView = (b: Building): BuildingView | undefined => views.get(b);

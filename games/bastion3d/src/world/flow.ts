@@ -38,13 +38,14 @@ export function flowEnter(c: number): number {
   const bl = BLD[gBld[c]];
   return bl?.def.wall ? FLOW_DEF.wallBase + bl.hp / FLOW_DEF.wallHpPer : 1;
 }
-const open = (c: number): boolean => gBlock[c] === FREE || (gBlock[c] === BUILDING && BLD[gBld[c]]?.def.wall === true);
+const open = (c: number): boolean =>
+  gBlock[c] === FREE || gGate[c] === 2 || (gBlock[c] === BUILDING && BLD[gBld[c]]?.def.wall === true);
 
 // sized for the map: rebuilt by flowInit when its size changes (live bindings)
 let grid = { n: 0, solid };
 let field = createFlowField({ ...grid, enter: flowEnter, open });
 function alliedSolid(c: number): boolean {
-  return solid(c) && !gGate[c];
+  return solid(c) && gGate[c] !== 1;
 }
 function navigation(n: number, blocked: (c: number) => boolean) {
   const map = { n, solid: blocked };

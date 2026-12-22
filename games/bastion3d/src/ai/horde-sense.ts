@@ -1,10 +1,9 @@
-// What the horde commander knows (design/faction-ai.md 6.3): the player's buildings its zombies have seen ('fair'
-// sight) or all of them, the known guns and worth on each side, where a side's squad can wait outside their reach,
-// and how many of each squad are alive, waiting at the line or still queued.
+// Local sight and remembered defenses, updated at commander frequency.
 
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { HORDE } from '../data/ai.ts';
 import { FACTION } from '../data/factions.ts';
+import { INDUSTRY } from '../data/horde-industry.ts';
 import { isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
@@ -13,7 +12,6 @@ import { CAMP, CELL, cellX, cellZ, gBlock, HALF, N } from '../world/grid.ts';
 import { HOLD, SQUADS } from '../zombies/squads.ts';
 import { Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
 import type { Horde } from './faction-state.ts';
-import { hordeRow } from './horde-state.ts';
 
 /** Known guns' damage per second and known buildings' cost on each side (DIRS4 order). */
 export const SIDE_FIRE = new Float64Array(4);
@@ -30,29 +28,57 @@ const MAX_GUNS = 512;
 const GUN = new Float32Array(MAX_GUNS * 3);
 let guns = 0;
 
-/** Marks the enemy buildings a horde zombie (not a camp guard) stands within HORDE.see of. */
+/** Retain the last observed state, including a destroyed building until its location has been checked again. */
 export function senseSeen(h: Horde): void {
-  if (hordeRow().sight === 'buildings') return;
+  const reports = h.industry.reports;
+  for (let j = reports.length - 1; j >= 0; j--) {
+    const r = reports[j];
+    if (G.time - r.time > INDUSTRY.intel || (hordeSees(r.x, r.z) && !BLD[r.id]?.alive)) {
+      reports.splice(j, 1);
+      h.seen[r.id] = 0;
+    }
+  }
+  observeBuildings(h);
+}
+function observeBuildings(h: Horde) {
   for (const b of BLD) {
-    if (!b?.alive || h.seen[b.id] === 1 || !isEnemy(H, b.f)) continue;
-    if (!hordeSees(b.x, b.z)) continue;
-    while (h.seen.length <= b.id) h.seen.push(0);
-    h.seen[b.id] = 1;
+    if (!b?.alive || !isEnemy(H, b.f) || !hordeSees(b.x, b.z)) continue;
+    recordBuilding(h, b);
   }
 }
-
-/** Live sight, also for soldiers on difficulties that reveal all buildings. */
+function recordBuilding(h: Horde, b: Building) {
+  const reports = h.industry.reports;
+  const st = b.st;
+  const data = {
+    id: b.id,
+    key: b.def.key,
+    x: b.x,
+    z: b.z,
+    time: G.time,
+    fire: b.done && st.dmg && st.rate ? (st.dmg * (st.multi ?? 1)) / st.rate : 0,
+    range: st.range ?? 0,
+    worth: b.def.gold + b.def.wood,
+    wall: !!b.def.wall,
+    pierce: st.atkType === 'pierce',
+  };
+  while (h.seen.length <= b.id) h.seen.push(0);
+  const j = h.seen[b.id] ? reports.findIndex((r) => r.id === b.id) : -1;
+  if (j >= 0) reports[j] = data;
+  else reports.push(data);
+  h.seen[b.id] = 1;
+}
+/** Only active scouts and fighters contribute to live sight. */
 export function hordeSees(x: number, z: number): boolean {
   const n = zGather(x, z, HORDE.see);
   const hits = zHits();
   for (let k = 0; k < n; k++) {
     const i = hits[k] as number;
-    if (Z.f[i] === H && Z.state[i] !== DYING) return true;
+    if (Z.f[i] === H && Z.state[i] === ZSTATE.active) return true;
   }
   return false;
 }
 
-export const hordeKnows = (h: Horde, b: Building): boolean => hordeRow().sight === 'buildings' || h.seen[b.id] === 1;
+export const hordeKnows = (h: Horde, b: Building): boolean => h.seen[b.id] === 1;
 
 /** The side (DIRS4: east, west, south, north) of a point around the command centre. */
 export function sideOf(x: number, z: number): number {
@@ -69,7 +95,8 @@ const ARMY_NOW = new Float64Array(4);
 export function senseArmy(h: Horde): void {
   ARMY_NOW.fill(0);
   for (const s of SOL)
-    if (s.alive && isEnemy(H, s.f) && hordeSees(s.x, s.z)) ARMY_NOW[sideOf(s.x, s.z)] += s.def.dmg / s.def.rate;
+    if (s.alive && !s.dying && !(s.def.hero && G.hero.st.windwalk > 0) && isEnemy(H, s.f) && hordeSees(s.x, s.z))
+      ARMY_NOW[sideOf(s.x, s.z)] += s.def.dmg / s.def.rate;
   for (let k = 0; k < 4; k++) h.army[k] = Math.max((h.army[k] as number) * HORDE.armyKeep, ARMY_NOW[k] as number);
 }
 
@@ -78,17 +105,15 @@ export function senseSides(h: Horde): void {
   SIDE_FIRE.fill(0);
   WORTH.fill(0);
   guns = 0;
-  for (const b of BLD) {
-    if (!b?.alive || !isEnemy(H, b.f) || !hordeKnows(h, b)) continue;
+  for (const b of h.industry.reports) {
     const s = sideOf(b.x, b.z);
-    WORTH[s] += b.def.gold + b.def.wood;
-    const st = b.st;
-    if (!b.done || !st.dmg || !st.rate || !st.range) continue;
-    SIDE_FIRE[s] += (st.dmg * (st.multi ?? 1)) / st.rate;
+    WORTH[s] += b.worth;
+    if (!b.fire) continue;
+    SIDE_FIRE[s] += b.fire;
     if (guns >= MAX_GUNS) continue;
     GUN[guns * 3] = b.x;
     GUN[guns * 3 + 1] = b.z;
-    GUN[guns * 3 + 2] = st.range + HORDE.rallyMargin;
+    GUN[guns * 3 + 2] = b.range + HORDE.rallyMargin;
     guns++;
   }
 }

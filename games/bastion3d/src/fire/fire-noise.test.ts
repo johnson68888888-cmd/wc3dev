@@ -7,7 +7,7 @@ import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { Z, ZSTATE, zRemove } from '../zombies/zombies.ts';
 
-const awake = (): boolean => [...Array(Z.n).keys()].some((i) => Z.state[i] !== ZSTATE.dormant);
+const awake = (): boolean => [...Array(Z.n).keys()].some((i) => Z.camp[i] === 1 && Z.state[i] !== ZSTATE.dormant);
 
 /** Camp 0 alone, asleep; a burning patch of radius 4 m sits at the nearest guard when `fire`. */
 function watch(fire: boolean, sec: number): boolean {

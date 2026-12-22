@@ -10,6 +10,7 @@ import type { Soldier } from './units.ts';
 export interface Ailments {
   /** Seconds left standing dazed. */
   daze: number;
+  bind: number;
   /** Seconds left with `sunderBy` less armour. */
   sunder: number;
   sunderBy: number;
@@ -18,12 +19,21 @@ export interface Ailments {
   shoveX: number;
   shoveZ: number;
 }
-export const noAilments = (): Ailments => ({ daze: 0, sunder: 0, sunderBy: 0, shove: 0, shoveX: 0, shoveZ: 0 });
+export const noAilments = (): Ailments => ({
+  daze: 0,
+  bind: 0,
+  sunder: 0,
+  sunderBy: 0,
+  shove: 0,
+  shoveX: 0,
+  shoveZ: 0,
+});
 
 /** A throw takes this long, whatever its length. */
 const SHOVE_TIME = 0.3;
 
 export function ailmentStep(s: Soldier, dt: number): void {
+  if (s.bind > 0) s.bind = Math.max(0, s.bind - dt);
   if (s.daze > 0) s.daze = Math.max(0, s.daze - dt);
   if (s.sunder > 0) s.sunder = Math.max(0, s.sunder - dt);
   if (s.shove > 0) s.shove = Math.max(0, s.shove - dt);
@@ -56,7 +66,7 @@ export function bloodDrained(s: Soldier): boolean {
   if (!c?.alive || steady(s) || !canHit(c.f, s.f)) return false;
   return (s.x - c.x) ** 2 + (s.z - c.z) ** 2 <= BLOOD_THIRST.radius ** 2;
 }
-export const drainedSpeed = (s: Soldier): number => (bloodDrained(s) ? BLOOD_THIRST.spd : 1);
+export const drainedSpeed = (s: Soldier): number => (bloodDrained(s) ? BLOOD_THIRST.spd : 1) * (s.bind > 0 ? 0.6 : 1);
 export const healTaken = (s: Soldier): number => (bloodDrained(s) ? BLOOD_THIRST.heal : 1);
 
 /** Gives s back up to `amount` health; returns how much it took. Every heal of a soldier goes through here. */

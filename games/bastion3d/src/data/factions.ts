@@ -3,6 +3,7 @@
 
 import { t } from '../i18n/t.ts';
 import type { BuildingKey } from './buildings.ts';
+import { COLONY_KEYS } from './horde-sites.ts';
 import type { UnitKey } from './units.ts';
 import { ZTYPE } from './zombies.ts';
 
@@ -12,7 +13,7 @@ export type FactionId = (typeof FACTION)[keyof typeof FACTION];
 
 /** Resources a faction can keep: gold and wood (the defenders), essence (尸能, the horde's, design/faction-ai.md
  *  方案二). Every wallet has every key; a faction's row says which ones it uses. */
-export const RES_KEYS = ['gold', 'wood', 'essence'] as const;
+export const RES_KEYS = ['gold', 'wood', 'essence', 'bone', 'soul'] as const;
 export type ResKey = (typeof RES_KEYS)[number];
 type ZTypeName = keyof typeof ZTYPE;
 
@@ -116,8 +117,8 @@ export const FACTIONS: readonly FactionDef[] = [
     key: 'horde',
     name: t`尸潮`,
     color: '--wave-red',
-    res: ['essence'],
-    builds: ['hive', 'nest', 'spike', 'pool', 'totem', 'pit'],
+    res: ['essence', 'bone', 'soul'],
+    builds: ['hive', 'nest', 'spike', 'pool', 'totem', 'pit', ...COLONY_KEYS],
     units: [],
     crowd: ALL_CROWD,
     build: 'site',

@@ -56,7 +56,7 @@ test('independent training, wallet isolation, control, save and replay', () => {
   expect(wallet(HUMAN).gold).toBe(gold);
   expect(wallet(F).gold).toBeLessThan(gold);
   start();
-  runSim(G.rules.firstWave / 2);
+  runSim(G.rules.firstWave, () => troops().length > 0);
   const soldier = troops()[0];
   expect(soldier).toBeDefined();
   const lab = BLD.find((b) => b.f === F && b.def.key === 'barracks');

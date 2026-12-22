@@ -11,6 +11,7 @@ import { HOLD, SQUADS } from '../zombies/squads.ts';
 import type { Brain, BrainAction } from './brain.ts';
 import type { Horde } from './faction-state.ts';
 import { openSides } from './horde-cmd.ts';
+import { directIndustry } from './horde-director.ts';
 import { guardNests } from './horde-guard.ts';
 import { musterStep } from './horde-muster.ts';
 import { MUTATE } from './horde-mutation.ts';
@@ -112,7 +113,10 @@ export const HORDE_BRAIN: Brain = {
     senseSeen(h);
     senseArmy(h);
     senseSquads();
-    if (h.full) senseStage(h);
+    if (h.full) {
+      senseStage(h);
+      if (G.time >= 10) directIndustry(h);
+    }
     moveLines();
     return true;
   },

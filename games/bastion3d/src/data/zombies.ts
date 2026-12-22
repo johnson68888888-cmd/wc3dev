@@ -138,6 +138,7 @@ export const ZT = [
 
 /** Zombie behaviour: dormant waking, re-targeting, corpse time. */
 export const ZOMBIE = {
+  stragglers: 12,
   /** a new zombie first thinks within 0..firstThink s; its shade (tint brightness) rolls in shadeMin..shadeMax */
   firstThink: 0.3,
   shadeMin: 0.95,

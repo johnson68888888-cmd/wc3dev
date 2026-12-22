@@ -1,6 +1,7 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
 
 import { nestGrowth, refreshMutations } from '../ai/horde-economy.ts';
+import { industryIncome, payIndustry } from '../ai/horde-income.ts';
 import { lairFell } from '../boss/boss-lair.ts';
 import { bossReset } from '../boss/boss-state.ts';
 import { inHell } from '../boss/hell.ts';
@@ -29,13 +30,16 @@ import {
   gClaim,
   gCut,
   gFire,
+  gGate,
   gRotBlock,
   isMap,
+  LAYOUT,
   MAP,
   N,
   NN,
   TREE_FELLS,
   terrData,
+  trees,
 } from '../world/grid.ts';
 import { genMap } from '../world/map-gen.ts';
 import { visionReset, visionUpdate } from '../world/vision.ts';
@@ -68,6 +72,7 @@ export function ecoRecalc(): void {
   G.income[HUMAN].gold += site.gold;
   G.income[HUMAN].wood += site.wood;
   scaleIncome(G.rules.incomeMul);
+  industryIncome();
   G.dirtyEco = false;
 }
 
@@ -85,12 +90,14 @@ function addEco(b: Building): void {
   inc.wood += b.st.iw ?? b.def.iw ?? 0;
   inc.essence += (b.def.ie ?? 0) * (b.def.key === 'nest' ? nestGrowth() : 1);
   G.popCap[b.f] += b.st.pop ?? b.def.pop ?? 0;
+  if (b.def.key === 'hive') inc.bone++;
   if (b.def.key === 'saw') inc.wood += b.woodRate;
 }
 
 /** Economy tick: every faction's income goes into its wallet. */
 function payIncome(): void {
-  for (let f = 0; f < FACTION_COUNT; f++) for (const k of RES_KEYS) G.wallet[f][k] += G.income[f][k];
+  for (let f = 0; f < FACTION_COUNT; f++)
+    if (!payIndustry(f)) for (const k of RES_KEYS) G.wallet[f][k] += G.income[f][k];
 }
 
 // Sawmill depletion: the wood a sawmill produced comes out of its claimed trees; an empty tree is felled and the mill
@@ -159,12 +166,14 @@ export function useMap(m: MapSpec): void {
  * Clears the map and starts over: command centre, four rangers, sleeping groups (or open-map base pick on 'pick').
  */
 export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rules: GameRules = DEFAULT_RULES): void {
+  const previous = previousClearing(map);
   useMap(map);
   seedSim(seed);
   EV.clear();
   CMD.clear();
   BLD.length = 0; // the grids are cleared below: no per-building teardown needed
   gBld.fill(-1);
+  gGate.fill(0);
   gClaim.fill(-1);
   gFire.fill(0);
   gCut.fill(0);
@@ -193,4 +202,12 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rule
     return;
   }
   foundBaseAt(CAMP.x, CAMP.z, false);
+  if (previous && previous.cells.length === trees.length && trees.every((t, i) => previous.cells[i] === t.c))
+    LAYOUT.reused = previous.version;
+}
+
+// On a restart rebuild the simulation grid, but retain the prepared view only for the identical forest and map.
+function previousClearing(map: MapSpec) {
+  if (!N || !isMap(map) || !TREE_FELLS.felled || TREE_FELLS.queue.length || TREE_FELLS.fresh.length) return;
+  return { version: LAYOUT.mapVer, cells: trees.map((t) => t.c) };
 }

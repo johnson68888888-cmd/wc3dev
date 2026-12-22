@@ -55,7 +55,7 @@ export function CodexPanel(): JSX.Element {
               {MUTATION_KEYS.map((k) => {
                 const d = MUTATIONS[k];
                 return (
-                  <span class="lit" key={k} {...tipHandlers(tipOf(t`${d.essence} 尸能 · ${d.time} 秒 · ${d.tip}`))}>
+                  <span class="lit" key={k} {...tipHandlers(tipOf(t`${d.essence} 腐肉 · ${d.time} 秒 · ${d.tip}`))}>
                     {d.name}
                   </span>
                 );

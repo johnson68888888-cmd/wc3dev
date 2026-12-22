@@ -5,7 +5,8 @@ import { TAU } from '@wc3dev/core';
 import { hostType } from '../data/legion.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { blockedCell, HALF, SLIDE_SIDE } from '../world/grid.ts';
+import { G } from '../sim/game-state.ts';
+import { hordeBlocked as blockedCell, HALF, SLIDE_SIDE } from '../world/grid.ts';
 import { crowd, crowdRows, SEP_R } from './crowd.ts';
 import { Z, ZSTATE, zGather, zHitD2, zHits } from './zombies.ts';
 
@@ -24,6 +25,7 @@ const DEPTH = new Float64Array(1);
 function separate(i: number, T: ZombieType): void {
   SEP[0] = 0;
   SEP[1] = 0;
+  if (closingGap(i)) return;
   if (crowd.qx[i] === Z.x[i] && crowd.qz[i] === Z.z[i] && Z.n === crowdRows) {
     const { hits, depth } = crowd;
     const end = crowd.at[i + 1];
@@ -106,4 +108,16 @@ export function zombieMove(i: number, dt: number, T: ZombieType): void {
 
 function stepLength(i: number, base: number): number {
   return hostType(Z.host[i])?.stride ?? base;
+}
+
+// In the last pocket allow single-file passage past stationary neutral guards. Terrain remains solid.
+export function closingGap(i: number): boolean {
+  return (
+    G.finalSpawned &&
+    G.bossDead &&
+    G.waveLeft > 0 &&
+    G.waveLeft <= ZOMBIE.stragglers &&
+    Z.wave[i] > 0 &&
+    Z.tgt[i] === -1
+  );
 }

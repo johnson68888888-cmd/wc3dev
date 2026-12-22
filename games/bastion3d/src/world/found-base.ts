@@ -210,7 +210,7 @@ export function foundBaseAt(x: number, z: number, clearTrees = true): void {
   G.income[HUMAN].gold = mul === 1 ? g0 : Math.round(g0 * mul);
   G.income[HUMAN].wood = mul === 1 ? w0 : Math.round(w0 * mul);
   G.popCap[HUMAN] = BDEF.cc.pop ?? 0;
-  G.dirtyEco = G.rules.allies;
+  G.dirtyEco = true;
   visionReset();
   visionUpdate();
 }

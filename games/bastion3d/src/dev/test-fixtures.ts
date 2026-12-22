@@ -7,6 +7,8 @@ import { placeCheck } from '../buildings/tech.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { HERO } from '../data/hero.ts';
+import { DEFAULT_MAP } from '../data/map.ts';
+import { DEFAULT_RULES } from '../data/rules.ts';
 import type { ResearchKey } from '../data/studies.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
@@ -25,8 +27,8 @@ import { Z, type ZType, zIndex, zSpawn } from '../zombies/zombies.ts';
 const STEP = 1 / SIM_HZ;
 
 /** New game without dormant zombies or waves, rich enough to build anything. */
-export function freshGame(noSoldiers = false): void {
-  newGame(1);
+export function freshGame(noSoldiers = false, fog: 'on' | 'off' = 'on'): void {
+  newGame(1, 1, { ...DEFAULT_MAP, fog }, { ...DEFAULT_RULES, horde: 'off' });
   Z.n = 0;
   G.nextWave = 1e9;
   wallet(HUMAN).gold = 5000;

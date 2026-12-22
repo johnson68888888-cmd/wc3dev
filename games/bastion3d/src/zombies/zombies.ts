@@ -42,6 +42,7 @@ const Z_COLS = {
   mhp: F,
   type: U8,
   host: U8,
+  duty: U8,
   state: U8,
   mode: U8,
   ph: F,
@@ -76,7 +77,7 @@ const Z_COLS = {
   rank: U8,
   cast: F,
   /** the horde commander's squad: slot + 1 (0: none; zombies/squads.ts) */
-  sq: U8,
+  sq: Uint16Array,
   /** previous-step x / z / yaw / ph: the view interpolates between them and the current values */
   px: F,
   pz: F,
@@ -134,6 +135,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.yaw[i] = SR.zombies() * TAU;
   Z.type[i] = type;
   Z.host[i] = 0;
+  Z.duty[i] = 0;
   const boss = type === ZTYPE.boss ? G.diff * (ruleOn('king') ? TRIAL_RULES.king.mul : 1) : 1;
   const lvl = type === ZTYPE.boss ? 0 : wave > 0 ? wave : G.wave;
   Z.lvl[i] = lvl;

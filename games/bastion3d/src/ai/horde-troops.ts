@@ -6,20 +6,21 @@ import { nestDoor } from '../boss/boss-lair.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { nearPost } from '../buildings/outposts.ts';
 import { NESTS, TROOPS } from '../data/horde-buildings.ts';
+import { INDUSTRY as I } from '../data/horde-industry.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { WITCH } from '../data/siege.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
-import { outpostTroop } from '../legion/outposts.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { cellIdx } from '../world/grid.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { hordeReserve, sendsRams } from './horde-economy.ts';
 import { hordeMay, planRow } from './horde-plan.ts';
-import { HORDE_F, horde } from './horde-state.ts';
+import { HORDE_F, horde, hordeTier } from './horde-state.ts';
 
 const H = HORDE_F;
-const grownNest = (b: Building): boolean => b.alive && b.done && b.f === H && b.def.terr > 0;
+const grownNest = (b: Building): boolean =>
+  b.alive && b.done && b.f === H && (b.def.key === 'hive' || b.def.key === 'nest');
 const hasPool = (n: Building): boolean =>
   BLD.some(
     (b) => b.alive && b.done && b.f === H && b.def.key === 'pool' && Math.hypot(b.x - n.x, b.z - n.z) <= n.def.terr + 3,
@@ -78,22 +79,20 @@ function hatch(n: Building, wave: number, keep: number): void {
 
 /** Each grown nest in turn buys a troop while essence lasts above `keep`, up to TROOPS.max a nest; they are
  *  queued to come out of its door. */
-function assignEscort(n: Building, round: number): void {
-  if (round) return;
-  const bought = G.spawnQ[G.spawnQ.length - 1];
-  if (!bought.elite) bought.host = outpostTroop(n, BLD);
-}
 function buyRounds(k: number, keep: number): void {
   const nests = BLD.filter(grownNest).slice(0, NESTS.max);
+  const portal = forwardDoor(nests);
+  divert(nests, portal);
   const pools = nests.map(hasPool);
   for (const n of nests) hatch(n, k, keep);
-  for (let round = 0; round < TROOPS.max; round++) {
+  for (let round = 0; round < I.rounds[hordeTier()]; round++) {
     if (round % TROOPS.group === 0) slots.length = 0;
     const t = G.time + (round / TROOPS.max) * TROOPS.spread;
     for (let n = 0; n < nests.length; n++) {
       if (!buy(nests[n], pools[n], k, t, keep)) return;
-      assignEscort(nests[n], round);
-      if ((round + 1) % TROOPS.group === 0 || round === TROOPS.max - 1) escort(nests[n], k, t, keep);
+      gateUsed(portal === nests[n]);
+
+      if (endOfGroup(round)) escort(nests[n], k, t, keep);
     }
   }
 }
@@ -118,7 +117,7 @@ export function buyAt(nest: Building, n: number, keep: number): boolean {
  *  into a raid by night: the same troops, which charge from their doors at once when no wave is being gathered. */
 export function surge(): void {
   const h = horde();
-  if (!h?.full || !G.night || G.over || !hordeMay('surge')) return;
+  if (!h?.full || G.finalSpawned || !G.night || G.over || !hordeMay('surge')) return;
   if (wallet(H).essence < hordeReserve() + planRow().surge) return;
   raid(hordeReserve());
 }
@@ -127,4 +126,27 @@ export function surge(): void {
 export function raid(keep: number): void {
   buyRounds(G.wave, keep);
   G.spawnQ.sort((a, b) => a.t - b.t);
+}
+
+function forwardDoor(nests: Building[]) {
+  const r = horde()?.industry;
+  if (!r || r.nextGate > G.time || nests.length < 2) return;
+  const portal = BLD.find((b) => b.f === H && b.alive && b.done && b.def.key === 'T05');
+  if (!portal || !nestDoor(portal.id)) return;
+  return portal;
+}
+
+function divert(nests: Building[], portal?: Building) {
+  if (!portal) return;
+  const j = nests.findIndex((n) => n.def.key === 'nest');
+  if (j >= 0) nests[j] = portal;
+}
+function gateUsed(used: boolean) {
+  if (!used) return;
+  const r = horde()?.industry;
+  if (r) r.nextGate = G.time + I.forward;
+}
+
+function endOfGroup(round: number) {
+  return (round + 1) % TROOPS.group === 0 || round === TROOPS.max - 1;
 }

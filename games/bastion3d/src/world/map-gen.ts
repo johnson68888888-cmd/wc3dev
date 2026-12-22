@@ -97,5 +97,6 @@ export function genMap(m: MapSpec): void {
   openPockets();
   layerGen();
   openWidePaths();
+  LAYOUT.reused = -1;
   LAYOUT.mapVer++;
 }

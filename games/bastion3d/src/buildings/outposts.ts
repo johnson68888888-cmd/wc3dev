@@ -87,7 +87,12 @@ export function casualty(x: number, z: number, burning: boolean): boolean {
     if (t.length >= O.limit) continue;
     t.push(G.time);
     wallet(b.f).essence++;
+    salvage(b.f, x, z);
     return true;
   }
   return false;
+}
+function salvage(f: number, x: number, z: number) {
+  if (BLD.some((o) => o.alive && o.done && o.f === f && o.def.key === 'R05' && near(o, x, z, O.build)))
+    wallet(f).bone++;
 }

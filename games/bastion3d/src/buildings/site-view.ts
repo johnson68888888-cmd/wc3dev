@@ -1,9 +1,11 @@
 // Construction sites: the real model rises from the ground inside wooden scaffolding and a faint outline of the whole.
+
 import { cutModel, ModelInstances, type ModelSlot } from '@wc3dev/render';
 import { abs, dot, normalView, positionViewDirection, positionWorld, sin, smoothstep, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import type { BuildingKey } from '../data/buildings.ts';
+import { colonySite } from '../data/horde-sites.ts';
 import { BUILDING_FX } from '../data/view.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
@@ -66,7 +68,7 @@ function siteParts(key: BuildingKey) {
  *  all scaffolds; all meshes exist from load, so warmUp compiles them. */
 const sites = new ModelInstances(
   new Map([
-    ...SITE_KEYS.filter((key) => !isHordeModel(key)).map((k) => [k, siteParts(k)] as const),
+    ...SITE_KEYS.filter((key) => !isHordeModel(key) && !colonySite(key)).map((k) => [k, siteParts(k)] as const),
     [FRAME, [scaffold]],
   ]),
   { castShadow: false, floats: [CUT] },

@@ -8,6 +8,7 @@ import { ARMOR_TYPES, ATTACK_TYPES } from '../../data/damage.ts';
 import { JEWEL_KEYS } from '../../data/forge.ts';
 import { DWARVES, WILDLIFE } from '../../data/frontier.ts';
 import { HEROES } from '../../data/hero.ts';
+import { colonySite } from '../../data/horde-sites.ts';
 import { SHOP_ORDER } from '../../data/items.ts';
 import { LEGEND_KEYS } from '../../data/legend.ts';
 import { STAG } from '../../data/lords.ts';
@@ -103,8 +104,9 @@ it('maps every live model to its own static bust in both portrait sheets', () =>
   }
 });
 
-it('each building owns a unique portrait in both atlas resolutions', () => {
+it('each atlas building owns a unique portrait in both atlas resolutions', () => {
   for (const name of Object.keys(BDEF)) {
+    if (colonySite(name)) continue;
     const tile = artOf(name);
     expect(tile).toBeDefined();
     for (const resolution of ['sheet', 'hd'] as const) {
@@ -156,7 +158,7 @@ describe('icons', () => {
   it('portraits, items, stones, statuses, combat types and skills all ship painterly artwork', () => {
     const painted: IconName[] = [
       ...Object.keys(UDEF),
-      ...Object.keys(BDEF),
+      ...Object.keys(BDEF).filter((k) => !colonySite(k)),
       ...Object.keys(FOE_ICON).map((k) => `foe:${k}`),
       ...SHOP_ORDER,
       ...GEAR_KEYS.map((k) => `gear:${k}`),

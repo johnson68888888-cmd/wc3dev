@@ -1,5 +1,6 @@
 // Lazily loaded 3D WebGPU engine: mounts full battlefield HUD, warms pipelines, runs sim + render loop, sets __dbg.
 // First: these start the model files and the bake shaders, which then run while the modules below wait for models.
+import { productionPose } from '../legion/production.ts';
 import '../render/gltf.ts';
 import '../render/bake.ts';
 import '../world/splat.ts';
@@ -35,8 +36,9 @@ import { playerDeputy } from '../ai/control-state.ts';
 import { musicView } from '../audio/music-view.ts';
 import { boss, bossView } from '../boss/boss-view.ts';
 import { buildingHoverUpdate } from '../buildings/building-hover.ts';
-import { bRenderBars, bView } from '../buildings/building-view.ts';
+import { bView } from '../buildings/building-view.ts';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
+import { bRenderBars } from '../buildings/health-bars.ts';
 import { place, placeUpdate, startPlace, territoryFade } from '../buildings/place.ts';
 import { setLevel } from '../buildings/upgrade.ts';
 import { devMode, runCheat } from '../dev/dev-cheats.ts';
@@ -187,6 +189,7 @@ function frame(rdt: number): void {
 }
 function exposeDebug(): void {
   window.__dbg = {
+    productionPose,
     G,
     LAYER,
     GU,

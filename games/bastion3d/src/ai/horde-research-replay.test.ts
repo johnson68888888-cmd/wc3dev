@@ -1,4 +1,5 @@
 // Replay the player's log in a seeded nightmare scenario with a grown pool, then load a save during research.
+
 import { replayer } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
@@ -6,6 +7,7 @@ import { HORDE } from '../data/ai.ts';
 import { FACTION } from '../data/factions.ts';
 import { RAISE, TROOPS } from '../data/horde-buildings.ts';
 import { MUTATIONS } from '../data/mutations.ts';
+import { ZTYPE } from '../data/zombies.ts';
 import { findSpot, freeNearFp, runSim } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -14,6 +16,7 @@ import { EV } from '../sim/events.ts';
 import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
+import { zSpawn } from '../zombies/zombies.ts';
 import { horde } from './horde-state.ts';
 
 function scenario(): void {
@@ -21,6 +24,7 @@ function scenario(): void {
   const nest = BLD.find((b) => b.def.key === 'nest');
   if (!nest) throw Error('missing nest');
   placeBuilding('pool', ...freeNearFp('pool', nest.x + Math.sign(-nest.x) * 7, nest.z), true);
+  zSpawn(ZTYPE.walker, BLD[0].x + 9, BLD[0].z);
   G.nextWave = RAISE.calm;
   wallet(FACTION.horde).essence = TROOPS.keep + MUTATIONS.hide.essence;
 }
