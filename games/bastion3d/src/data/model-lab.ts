@@ -45,6 +45,7 @@ export const LAB_ROWS = [
     spacing: 1.24,
     size: 1.48,
   },
+  { name: '寒冰与坟土', x: 20, z: -13, items: ['iceSpire', 'iceThicket', 'graveSod'], spacing: 1.9, size: 1.6 },
 ] as const;
 export const EXHIBITS: readonly Exhibit[] = [
   { name: '全景', overview: 'all', x: 0, z: -6, frame: [62, 0, 0.05, 0.86] },

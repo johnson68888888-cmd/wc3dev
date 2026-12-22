@@ -17,7 +17,7 @@ function spikes(s: HeroStage, c: Rite, k: number, n: number): void {
     const big = k ? 0.5 + 0.5 * share + 0.75 * dice(id, 83) ** 3 : 1.7;
     const p = s.at(Math.sin(turn) * d, Math.cos(turn) * d);
     const life = FROST_RITE.shatter - c.t + 0.12 * dice(id, 84);
-    fxIceSpike(p.x, p.z, turn + c.yaw, 0.25 + 0.5 * share, big * (0.72 + 0.28 * c.power), life);
+    fxIceSpike(p.x, p.z, turn + c.yaw, 0.25 + 0.5 * share, big * (0.72 + 0.28 * c.power), life, k ? i : 0);
   }
 }
 
@@ -32,7 +32,7 @@ export function drawFrost(s: HeroStage, c: Rite): void {
       const p = s.at(Math.sin(i * 2.4) * r * 0.72, Math.cos(i * 2.4) * r * 0.72);
       fxIceShards(p.x, p.y + 0.5, p.z, Math.round(6 * power), 2.6, 2.2);
     }
-  throwRock(s, 0, 0, c.t, Math.round(12 * power), 0.28, r, c.seed);
+  throwRock(s, 0, 0, c.t, Math.round(12 * power), 0.28, r, c.seed, 0);
   s.dustRing(c.t, r * 1.1, Math.round(26 * power), 1.7, c.seed, MIST, 1.3);
 }
 
@@ -45,15 +45,26 @@ export function drawGrave(s: HeroStage, c: Rite): void {
     s.mark(0, 0, 0, 1.15, 0.6, 0);
     s.mark(0, 0, 0.7, 1.7, 0, 0.75);
   }
-  for (let i = 0; i < 6; i++) {
-    const turn = (i / 6) * Math.PI * 2 + dice(i, c.seed);
-    const up = upthrust(a - 0.03 * i, 0.1) * (1 - Math.max(0, a - 1.3) * 1.6);
+  for (let i = 0; i < 5; i++) {
+    const turn = (i / 5) * Math.PI * 2 + dice(i, c.seed);
+    const up = upthrust(a - 0.03 * i, 0.1) * (1 - Math.max(0, a - 1.45) * 1.7);
     if (up <= 0) continue;
-    const p = s.at(Math.sin(turn) * 0.85, Math.cos(turn) * 0.85);
-    const size = 0.5 + 0.35 * dice(i, c.seed + 1);
-    s.crust.push(p.x, p.y - 0.25 + up * 0.32, p.z, size, size, size, turn, -0.95 * up, 0.2, 0);
+    const p = s.at(Math.sin(turn) * 1.05, Math.cos(turn) * 1.05);
+    const size = 1.05 + 0.45 * dice(i, c.seed + 1);
+    s.sod.push(
+      p.x,
+      p.y - 0.4 + up * 0.62,
+      p.z,
+      size,
+      size,
+      size,
+      turn,
+      0.75 * up,
+      0.35 * (dice(i, c.seed + 2) - 0.5),
+      0,
+    );
   }
   s.crown(a, 0.5, 1.7, 5, c.seed);
-  throwRock(s, 0, 0, a, 12, 0.26, 2.8, c.seed);
+  throwRock(s, 0, 0, a, 12, 0.3, 2.8, c.seed, 0);
   s.dustRing(a, 1.7, 9, 1, c.seed, DUST);
 }

@@ -12,7 +12,7 @@ import { scene } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
 import { zFogFrame, zHiddenByFogFast } from '../world/vision.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
-import { icePrisonGeo, prisonMat, spireClusterGeo, spireMat } from './lich-ice-mats.ts';
+import { icePrisonGeo, prisonMat, spireMat } from './lich-ice-mats.ts';
 
 const spireShape = (t: number, k: Float32Array): void => {
   const rise = t < 0.12 ? t / 0.12 : 1;
@@ -28,9 +28,19 @@ const shardShape = (t: number, k: Float32Array): void => {
   k[0] = k[1] = k[2] = 0.35 + 0.85 * s;
 };
 
-const iceSpires = new FxInstances(spireClusterGeo(), spireMat, 190, spireShape);
-iceSpires.mesh.renderOrder = 2;
-scene.add(iceSpires.mesh);
+const icePool = (name: string, size: number, max: number): FxInstances => {
+  const { geo, mat } = prop(name, size, true);
+  const pool = new FxInstances(geo, spireMat(mat), max, spireShape);
+  pool.mesh.receiveShadow = true;
+  scene.add(pool.mesh);
+  return pool;
+};
+/** One tall leaning spike, and a low splintered crown of shards. */
+const iceSpires = icePool('iceSpire', 1.6, 80);
+iceSpires.mesh.castShadow = true; // the crowns are low and many: theirs would double the triangles for little
+const iceCrowns = icePool('iceThicket', 1.25, 100);
+/** The spike for every third piece; the crowd between them stays low. */
+const iceKind = (k: number): FxInstances => (k % 3 ? iceCrowns : iceSpires);
 
 const shardGeo = prop('iceShard', 0.33).geo;
 const iceShards = new FxInstances(shardGeo, GLOW.shard, 220, shardShape);
@@ -120,7 +130,7 @@ export function fxIceRing(x: number, z: number, r: number, count: number, scale 
     const sx = x + Math.cos(a) * dist;
     const sz = z + Math.sin(a) * dist;
     const sc = scale * (0.72 + R() * 0.5);
-    iceSpires.fire({
+    iceKind(i).fire({
       x: sx,
       y: groundY(sx, sz),
       z: sz,
@@ -135,10 +145,18 @@ export function fxIceRing(x: number, z: number, r: number, count: number, scale 
   }
 }
 
-/** One cluster of spikes `size` metres wide at (x, z), leaning `lean` towards `yaw`; it stands `life` s. */
-export function fxIceSpike(x: number, z: number, yaw: number, lean: number, size: number, life: number): void {
+/** Ice of `size` at (x, z), leaning `lean` towards `yaw`, standing `life` s: a spike for `k` 0, 3, 6…, else a crown. */
+export function fxIceSpike(
+  x: number,
+  z: number,
+  yaw: number,
+  lean: number,
+  size: number,
+  life: number,
+  k: number,
+): void {
   const tall = size * (1 + 0.5 * R());
-  iceSpires.fire({
+  iceKind(k).fire({
     x,
     y: groundY(x, z) - 0.05,
     z,
@@ -253,6 +271,7 @@ function syncFrozenCages(): void {
 /** Clears all active ice crystal pools and prisons on new game. */
 export function lichIceReset(): void {
   iceSpires.clear();
+  iceCrowns.clear();
   iceShards.clear();
   frostSlashes.clear();
   prevCount = 0;
@@ -262,6 +281,7 @@ export function lichIceReset(): void {
 /** Advances all 3D ice FX pools and updates frozen zombie ice cages. */
 export function lichIceStep(dt: number): void {
   iceSpires.step(dt);
+  iceCrowns.step(dt);
   iceShards.step(dt);
   frostSlashes.step(dt);
   syncFrozenCages();

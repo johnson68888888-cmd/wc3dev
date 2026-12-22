@@ -50,7 +50,8 @@ export function gobs(
   }
 }
 
-/** Loose rock thrown from (x, z): `size` metres at most, up to `lift` and `out` m/s. It lands, rolls out and sinks. */
+/** Loose rock thrown from (x, z): `size` metres at most, up to `lift` and `out` m/s. It lands, rolls out and sinks.
+ *  `heat` 1 leaves the ground glowing, 0 is cold earth. */
 export function throwRock(
   f: FireStage,
   x: number,
@@ -60,6 +61,7 @@ export function throwRock(
   size: number,
   out: number,
   k: number,
+  heat = 1,
 ): void {
   if (a <= 0 || a > 1.7) return;
   for (let i = 0; i < n; i++) {
@@ -72,7 +74,7 @@ export function throwRock(
     const p = f.at(x + Math.cos(turn) * speed * (t + roll), z + Math.sin(turn) * speed * (t + roll));
     const s = size * (0.3 + 0.7 * dice(i + k * 31, 13) ** 2) * (1 - ease(clamp((a - 1.15) / 0.5)));
     const spin = t * (5 + 6 * dice(i, 14));
-    f.rock.push(p.x, p.y + lift * t - 0.5 * PULL * t * t, p.z, s, s, s, turn, spin, spin * 0.7, 1 - a * 0.8);
+    f.rock.push(p.x, p.y + lift * t - 0.5 * PULL * t * t, p.z, s, s, s, turn, spin, spin * 0.7, heat * (1 - a * 0.8));
   }
 }
 

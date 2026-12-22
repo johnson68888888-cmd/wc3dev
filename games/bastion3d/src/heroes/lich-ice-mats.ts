@@ -9,6 +9,7 @@ import {
   cos,
   exp,
   float,
+  materialColor,
   mix,
   normalView,
   positionGeometry,
@@ -47,17 +48,6 @@ function faceted(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   return g;
 }
 
-/** Asymmetric cluster of 3 crisp faceted hexagonal ice spires bursting out of the ground (base y = 0). */
-export function spireClusterGeo(): THREE.BufferGeometry {
-  return faceted(
-    mergeGeometries([
-      shiftedCone(0.24, 1.58, 6, 0, 0, 0.08, -0.06),
-      shiftedCone(0.16, 1.05, 5, 0.2, 0.14, 0.34, -0.32),
-      shiftedCone(0.14, 0.86, 5, -0.18, -0.1, -0.32, 0.36),
-    ]),
-  );
-}
-
 /** Jagged flat-faceted translucent 3D ice-crystal prison encasing a frozen zombie (radius ~0.55, height ~1.9). */
 export function icePrisonGeo(): THREE.BufferGeometry {
   const core = new THREE.CylinderGeometry(0.36, 0.56, 1.38, 6, 1, false);
@@ -75,26 +65,29 @@ export function icePrisonGeo(): THREE.BufferGeometry {
   );
 }
 
-/** Translucent faceted glacial crystal shader for erupting 3D ice spires. */
-export function spireMat({ t, seed }: FxIn): THREE.MeshStandardNodeMaterial {
-  const fres = pow(abs(normalView.z).oneMinus(), 1.8);
-  const tip = smoothstep(0.1, 1.4, positionGeometry.y);
-  const veins = fbm(positionGeometry.mul(2.8).add(seed.mul(13)))
-    .mul(0.5)
-    .add(0.5);
-  const fade = smoothstep(0, 0.08, t).mul(sstep(1, 0.72, t));
-  const m = new THREE.MeshStandardNodeMaterial({
-    color: 0x3b9ee0,
-    roughness: 0.14,
-    metalness: 0.12,
-    transparent: true,
-    depthWrite: false,
-  });
-  m.emissiveNode = mix(uRgb([0.1, 0.48, 0.95]), uRgb([0.85, 1.65, 2.25]), fres.add(tip.mul(0.55)).saturate())
-    .mul(veins.mul(0.45).add(0.7))
-    .mul(fade);
-  m.opacityNode = clamp(fade.mul(fres.mul(0.35).add(0.58)), 0, 0.92);
-  return m;
+/** Solid glacier ice over a Tripo piece's own maps: white cracks inside, light that gathers in the thin edges and the
+ *  tips, frozen dirt at the root. It flares as it breaks out, then settles. */
+export function spireMat(src: THREE.MeshStandardMaterial): (i: FxIn) => THREE.MeshStandardNodeMaterial {
+  return ({ t, seed }) => {
+    const m = new THREE.MeshStandardNodeMaterial({ map: src.map, normalMap: src.normalMap, metalness: 0 });
+    const skin = materialColor;
+    const pale = skin.dot(vec3(0.3, 0.5, 0.2));
+    const clear = smoothstep(0.1, 0.35, pale);
+    const rim = pow(abs(normalView.z).oneMinus(), 3);
+    const thin = smoothstep(0, 1.1, positionGeometry.y);
+    const deep = fbm(positionGeometry.mul(3.4).add(seed.mul(13)))
+      .mul(0.5)
+      .add(0.5);
+    // frost lies in the bright parts of the map, the rest looks down into blue
+    const frost = smoothstep(0.5, 0.95, pale.add(deep.sub(0.5).mul(0.5))).mul(thin.mul(0.55).add(0.3));
+    m.colorNode = mix(skin.mul(0.45), mix(uRgb([0.012, 0.085, 0.2]), uRgb([0.3, 0.52, 0.66]), frost), clear);
+    m.roughnessNode = mix(float(0.9), mix(float(0.1), float(0.42), frost), clear);
+    const birth = sstep(0.16, 0, t);
+    m.emissiveNode = mix(uRgb([0.004, 0.06, 0.16]), uRgb([0.3, 0.72, 1.05]), rim)
+      .mul(deep.mul(0.7).add(0.3).add(birth.mul(1.6)))
+      .mul(clear);
+    return m;
+  };
 }
 
 /** Tumbling glowing crystalline ice shard & rising cold wisp (glowFamily member; half: both faces add). */

@@ -2138,6 +2138,78 @@
       "attachment": false
     },
     {
+      "name": "graveSod",
+      "task": "01a29bd3-f07c-7897-bb32-b0da745bfe22",
+      "reference": null,
+      "raw": {
+        "file": "model.glb",
+        "bytes": 41786468,
+        "triangles": 4922250,
+        "path": "tripo/01a29bd3-f07c-7897-bb32-b0da745bfe22/model.glb"
+      },
+      "seconds": 499,
+      "game": "ground/graveSod.glb",
+      "settings": "B8-text",
+      "dir": "art/ground/graveSod",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 4064,
+      "bytes": 378616,
+      "gameBytes": 258144,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "iceThicket",
+      "task": "01a29bd3-edee-7e0e-9f2d-04a561d273c9",
+      "reference": null,
+      "raw": {
+        "file": "model.glb",
+        "bytes": 35378644,
+        "triangles": 4824998,
+        "path": "tripo/01a29bd3-edee-7e0e-9f2d-04a561d273c9/model.glb"
+      },
+      "seconds": 273,
+      "game": "ground/iceThicket.glb",
+      "settings": "B8-text",
+      "dir": "art/ground/iceThicket",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 898,
+      "bytes": 267148,
+      "gameBytes": 250772,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "iceSpire",
+      "task": "01a29bd3-eb50-7e65-ae67-0b7d98a30c05",
+      "reference": null,
+      "raw": {
+        "file": "model.glb",
+        "bytes": 36759688,
+        "triangles": 4992490,
+        "path": "tripo/01a29bd3-eb50-7e65-ae67-0b7d98a30c05/model.glb"
+      },
+      "seconds": 293,
+      "game": "ground/iceSpire.glb",
+      "settings": "B8-text",
+      "dir": "art/ground/iceSpire",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 496,
+      "bytes": 233992,
+      "gameBytes": 214696,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
       "name": "basalt",
       "task": "01a29b41-8ed0-71f1-ad8a-e2fda51cf2a8",
       "reference": null,

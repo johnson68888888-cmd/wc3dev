@@ -11,6 +11,7 @@ import { type CardPool, dice } from '../fx/cards.ts';
 import { type BladeInk, Crescents } from '../fx/crescents.ts';
 import { FireStage, type Tint } from '../fx/fire-stage.ts';
 import { hitstopTrigger } from '../fx/hitstop.ts';
+import { HotRock } from '../fx/hot-rock.ts';
 import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { seep } from '../scar/ink.ts';
@@ -52,11 +53,19 @@ export interface Rite {
 
 const MAX_RITES = 14;
 
+/** The same stone as the scar king's, so all of it shares a pipeline. */
+const SEAMS = {
+  tinted: true,
+  glow: (k: T.Node<'float'>): T.Node<'vec3'> => seep(attribute<'vec3'>('aTint', 'vec3'), k),
+};
+
 export class HeroStage extends FireStage {
   readonly blades = new Crescents(this.time, 20, edgeInk);
   readonly ground = new RiteGround(this.field);
   readonly live: Rite[] = [];
   private readonly columns: CardPool;
+  /** Frozen turf with bones and coffin wood in its broken side. */
+  readonly sod = new HotRock({ max: 40, shade: 1.5, ...SEAMS, piece: 'graveSod' });
   private clock = 0;
   private count = 0;
   private cx = 0;
@@ -66,10 +75,10 @@ export class HeroStage extends FireStage {
     super({
       rock: 420,
       crust: 110,
-      // the same stone as the scar king's, so both share a pipeline
-      seams: { shade: 1.7, tinted: true, glow: (k) => seep(attribute<'vec3'>('aTint', 'vec3'), k) },
+      seams: { shade: 1.7, ...SEAMS },
       fade: [0.95, 5.5, 2.6],
     });
+    this.group.add(this.sod.mesh);
     this.rock.tint(FORGE);
     this.crust.tint(FORGE);
     this.columns = airInk(this.time)('dust', 60, 4);
@@ -122,6 +131,7 @@ export class HeroStage extends FireStage {
     this.ground.changed();
     this.end();
     this.blades.end();
+    this.sod.end();
     this.columns.end();
   }
 
