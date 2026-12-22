@@ -7,6 +7,7 @@ import { drawRemains } from '../buildings/remains-view.ts';
 import { beginField, drawWild } from '../caldera/field-view.ts';
 import { drawGuardian } from '../caldera/view.ts';
 import { CROWD_LOOKS, crowdVariant } from '../data/crowd-variants.ts';
+import { DUTY_VIEW } from '../data/duty.ts';
 import { wildKind } from '../data/frontier.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
 import { lordOf } from '../data/lords.ts';
@@ -21,6 +22,7 @@ import { fxDust, R } from '../fx/particles.ts';
 import { sunfall } from '../fx/ritual-motion.ts';
 import { Silk } from '../fx/silk.ts';
 import { venomBolt } from '../fx/tracers.ts';
+import { beginDuty, endDuty, showDuty } from '../legion/duty-view.ts';
 import { finishHostView, resetHostView, showHost } from '../legion/view.ts';
 import { FATHER_SOCKETS } from '../render/father-pose.ts';
 import { inView } from '../render/in-view.ts';
@@ -81,20 +83,26 @@ export function zRender(a: number): void {
   drawStag(a);
   beginField(fv.lag);
   resetHostView();
-  for (let i = 0; i < Z.n; i++) {
-    if (Z.type[i] === ZTYPE.boss || lordOf(Z.rank[i])) continue;
-    if (Z.host[i] && showHost(i, a)) continue;
-    const wild = wildKind(Z.rank[i]);
-    if (wild) drawWild(wild, i, a, (Z.x[i] - fv.cx) ** 2 + fv.cy2 + (Z.z[i] - fv.cz) ** 2 > fv.near2);
-    else zDraw(i);
-  }
+  beginDuty(G.time - fv.lag);
+  for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss && !lordOf(Z.rank[i])) drawRow(i, a);
   finishHostView(a, fv.lag);
+  endDuty();
   if (distant.length) drawRemains(distant[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
   silk.end();
   drawVerses(a);
   hordeDust();
 }
+/** Zombie i with whatever body it has: a legion fighter's, a helper's, a wild creature's or the crowd's. */
+function drawRow(i: number, a: number): void {
+  if (Z.host[i] && showHost(i, a)) return;
+  if (Z.duty[i] && showDuty(i, a, fv.lag, farHelper(i), barShown(i))) return;
+  const wild = wildKind(Z.rank[i]);
+  if (wild) drawWild(wild, i, a, (Z.x[i] - fv.cx) ** 2 + fv.cy2 + (Z.z[i] - fv.cz) ** 2 > fv.near2);
+  else zDraw(i);
+}
+const farHelper = (i: number): boolean =>
+  (Z.x[i] - fv.cx) ** 2 + fv.cy2 + (Z.z[i] - fv.cz) ** 2 > fv.near2 * DUTY_VIEW.near ** 2;
 const HD = HORDE_DUST;
 let dustFrom = 0;
 let dustClock = 0;

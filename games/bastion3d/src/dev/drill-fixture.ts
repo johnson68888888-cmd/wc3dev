@@ -19,6 +19,8 @@ export interface Drill {
   /** Sets up a new round and starts move `k`. */
   play(k: number): void;
   step?(): void;
+  /** Whom the camera follows; without it a close camera follows the hero. */
+  focus?(): { x: number; z: number };
 }
 
 /** A new match with nobody on the map and no wave on its way. */

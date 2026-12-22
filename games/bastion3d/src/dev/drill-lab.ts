@@ -4,6 +4,7 @@ import './model-lab.css';
 import { interceptKeys } from '@wc3dev/input';
 import { hideInstance } from '@wc3dev/render';
 import { startGame } from '../app/session.ts';
+import { DUTY } from '../data/duty.ts';
 import { LAB_PAGES } from '../data/lab-pages.ts';
 import { HOST, HOST_WEAPONS } from '../data/legion.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
@@ -15,6 +16,7 @@ import { G } from '../sim/game-state.ts';
 import { standing } from '../trees/tree-fall.ts';
 import { nightSnap } from '../weather/night-view.ts';
 import { type Drill, emptyField, SPOT } from './drill-fixture.ts';
+import { dutyDrills } from './duty-drill-fixture.ts';
 import { heroDrills } from './hero-drill-fixture.ts';
 import { button } from './lab-compare.ts';
 import { orbit, orbitAt, orbitSurface, pageLinks } from './lab-orbit.ts';
@@ -42,6 +44,7 @@ async function arena(): Promise<void> {
 /** Waits for the models: a match fetches each one only when it first shows. */
 async function legionModels(): Promise<void> {
   const files = HOST.flatMap((u) => [u.id, u.site, HOST_WEAPONS[u.id] ?? u.id]);
+  for (const [id, { gear }] of Object.entries(DUTY)) files.push(id, ...gear.map((g) => g.id));
   while (files.some((id) => !hostAsset(id))) await new Promise((done) => setTimeout(done, 50));
 }
 
@@ -96,16 +99,18 @@ class DrillLab {
     const { at } = this;
     const near = this.actor.moves[this.move]?.near;
     if (near) orbitAt(at.x, at.z, near * 0.18);
+    else if (this.actor.focus) orbitAt(at.x, at.z, this.actor.view[1]);
     else orbitAt(SPOT.x + this.actor.view[4], SPOT.z, this.actor.view[1]);
   }
 
-  /** Keeps a close camera on the hero, smoothly: he moves in steps of the match, not of the picture. */
+  /** Keeps a close camera on its actor, smoothly: he moves in steps of the match, not of the picture. */
   private follow(dt: number): void {
-    if (!this.actor.moves[this.move].near) return;
-    const { at } = this;
+    const { at, actor } = this;
+    const who = actor.focus?.() ?? (actor.moves[this.move].near ? G.hero : undefined);
+    if (!who) return;
     const k = 1 - Math.exp(-dt * 8);
-    at.x += (G.hero.x - at.x) * k;
-    at.z += (G.hero.z - at.z) * k;
+    at.x += (who.x - at.x) * k;
+    at.z += (who.z - at.z) * k;
     this.frame();
   }
 
@@ -172,7 +177,7 @@ class DrillLab {
 
 export async function openDrill(page: 'heroes' | 'legion'): Promise<(dt: number) => void> {
   if (page === 'legion') await legionModels();
-  const drills = page === 'heroes' ? heroDrills() : legionDrills();
+  const drills = page === 'heroes' ? heroDrills() : [...dutyDrills(), ...legionDrills()];
   document.title = LAB_PAGES[page];
   const lab = new DrillLab(drills);
   const asked = decodeURIComponent(location.hash.slice(1));

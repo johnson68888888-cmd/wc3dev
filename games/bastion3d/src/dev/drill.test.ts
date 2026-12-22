@@ -4,10 +4,12 @@ import { UPGRADE } from '../data/forge.ts';
 import { HOST } from '../data/legion.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { weaponReady } from '../heroes/awakening.ts';
+import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
-import { Z } from '../zombies/zombies.ts';
-import { type Drill, emptyField } from './drill-fixture.ts';
+import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { type Drill, emptyField, SPOT } from './drill-fixture.ts';
+import { dutyDrills } from './duty-drill-fixture.ts';
 import { heroDrills } from './hero-drill-fixture.ts';
 import { legionDrills } from './legion-drill-fixture.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
@@ -67,6 +69,27 @@ test('the last two rounds awaken the weapon and strike with it', () => {
     const hurt = () => Array.from({ length: Z.n }, (_, i) => i).filter((i) => Z.hp[i] < Z.mhp[i]).length;
     expect(
       runSim(4, () => hurt() > 1),
+      d.name,
+    ).toBe(true);
+  }
+});
+
+test('each helper stands, walks, strikes and dies in the round its button names', () => {
+  for (const d of dutyDrills()) {
+    open(d);
+    const start = (name: string) => d.play(d.moves.findIndex((m) => m.name === name));
+    const step = () => d.step?.();
+    start('待机');
+    runSim(8, undefined, step);
+    expect(Math.hypot(Z.x[0] - SPOT.x, Z.z[0] - SPOT.z), d.name).toBeLessThan(0.1);
+    start('攻击');
+    expect(
+      runSim(7, () => Z.mode[0] === ANIM.attack, step),
+      d.name,
+    ).toBe(true);
+    start('死亡');
+    expect(
+      runSim(2, () => Z.state[0] === ZSTATE.dying, step),
       d.name,
     ).toBe(true);
   }

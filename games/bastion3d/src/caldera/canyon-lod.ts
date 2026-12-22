@@ -1,5 +1,6 @@
 // Coarse twins of the Iron Canyon's heavy Tripo meshes (tools/characters/canyon-indices.mjs). The full mesh always
-// draws; its twin on SHADOW_LAYER casts the shadow. The wolves also draw a visible twin beyond the crowd LOD radius.
+// draws; its twin on SHADOW_LAYER casts the shadow. The wolves and the
+// horde's helpers also draw a visible twin beyond the crowd LOD radius.
 import { SHADOW_LAYER } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { loadLod } from '../render/figure-lod.ts';
@@ -12,7 +13,7 @@ const lodUrl = (key: string): string | undefined => lods[`../assets/canyon/${key
 export const FAR_BODY = 'coarse-body';
 const CASTER = 'coarse-shadow';
 /** The models whose twin also draws at a distance. */
-const FAR_KEYS: ReadonlySet<string> = new Set(['wolf']);
+const FAR_KEYS: ReadonlySet<string> = new Set(['wolf', 'H01', 'H02', 'H03', 'H04']);
 
 const triangles = (m: T.Mesh): number => m.geometry.index?.count ?? 0;
 

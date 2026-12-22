@@ -2,6 +2,8 @@
 import * as T from 'three/webgpu';
 import { NO_DRAW } from '../app/env.ts';
 import { buildingDetail, buildingGeometry, decodeLevels } from '../buildings/building-lod.ts';
+import { coarseTwins } from '../caldera/canyon-lod.ts';
+import { DUTY } from '../data/duty.ts';
 import { lodFile } from '../render/gltf.ts';
 import { detail } from '../render/render.ts';
 import effects from './effects.mjs';
@@ -41,6 +43,7 @@ export function hostAsset(id: string): Model | undefined {
           }
           x.material = effects.surface(id, x.material);
         });
+        if (id in DUTY) await coarseTwins(data.scene, id, levels[`../assets/legion/${id}.lod`]);
         ready.set(id, data);
       })
       .catch((error) => {
