@@ -1,18 +1,22 @@
 // Check the completed defences of two unmodified campaigns, including the gate cells on the navigation grid.
+
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { CITY } from '../data/ai.ts';
+import { BATTERY } from '../data/batteries.ts';
+import { BDEF } from '../data/buildings.ts';
 import { INDUSTRY } from '../data/horde-industry.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
 import { runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
-import { G } from '../sim/game-state.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { findRecommendedBase } from '../world/found-base.ts';
 import { cellIdx, gBld, gGate, N } from '../world/grid.ts';
-import { horde } from './horde-state.ts';
+import { defendColony } from './horde-battery.ts';
+import { HORDE_F as H, horde } from './horde-state.ts';
 
 function checkCell(k: number, j: number) {
   const b = BLD[gBld[k]];
@@ -71,3 +75,33 @@ test('a forward court joins the horde gate to an outer door on both flanks', () 
     for (const s of [-1, 1]) expect(BLD[gBld[c + forward * d + s * along * INDUSTRY.bastion]].def.key).toBe('D01');
   }
 }, 120000);
+
+test('colony flank emplacements require research and leave the production reserve untouched', () => {
+  newGame(2.5, 4);
+  runSim(3, () => false);
+  const r = horde()?.industry;
+  if (!r) throw Error('no colony');
+  const w = wallet(H);
+  const price = BDEF.D03;
+  const stock = BATTERY.stock[4];
+  const raise = () => {
+    for (let i = 0; i < 16; i++) {
+      G.time += INDUSTRY.wallRetry;
+      defendColony(r.line);
+    }
+  };
+  const guns = () => BLD.filter((b) => b.f === H && b.alive && b.def.key === 'D03');
+  w.bone = price.bone ?? 0;
+  w.essence = stock + (price.essence ?? 0);
+  raise();
+  expect(guns()).toHaveLength(0);
+  r.tech.push('blood');
+  w.essence--;
+  raise();
+  expect(guns()).toHaveLength(0);
+  w.essence++;
+  raise();
+  expect(guns()).toHaveLength(1);
+  expect(w.essence).toBe(stock);
+  expect(w.bone).toBe(0);
+});

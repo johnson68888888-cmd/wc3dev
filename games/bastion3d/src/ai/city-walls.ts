@@ -6,10 +6,11 @@ import { buildCheck } from '../buildings/tech.ts';
 import { CITY as C } from '../data/ai.ts';
 import { BDEF } from '../data/buildings.ts';
 import { oriented } from '../data/footprint.ts';
+import { BASE_SIZE } from '../data/map.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { frontReserved } from '../world/front-grid.ts';
-import { CELL, cellIdx, cellX, cellZ, gBld, gBlock } from '../world/grid.ts';
+import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, N } from '../world/grid.ts';
 import { inSight } from '../world/vision.ts';
 import { expansionStock } from './castle-plots.ts';
 import { playerDeputy } from './control-state.ts';
@@ -55,6 +56,7 @@ function gateAt(r: number, i: number) {
 function segment(x: number, z: number) {
   return fixedSite(BDEF.wall, x, z) && !issue({ t: 'build', key: 'wall', x, z, f: HUMAN });
 }
+const checks = () => (N <= BASE_SIZE ? C.compactChecks : C.wallChecks);
 function curtain(r: number, front: number, phase: number) {
   let tested = 0;
   // Rotate the inspection start to avoid repeatedly trying an occupied or inaccessible segment.
@@ -71,7 +73,7 @@ function curtain(r: number, front: number, phase: number) {
         extend(x, z, sign * dz, sign * dx, r - offset);
         return true;
       }
-      if (++tested >= C.wallChecks) return false;
+      if (++tested >= checks()) return false;
     }
   }
   return false;
@@ -129,9 +131,14 @@ function raiseWalls(towers: number, cursor: number, front: number, outer: boolea
   for (let j = 0; j < 4; j++) if (gateAt(C.front, order(j, front))) return true;
   if (curtain(C.front, front, cursor)) return true;
   if (stitch(C.front, cursor)) return true;
-  if (!outer || towers < C.castleTowers) return false;
+  if (!outer || towers < (playerDeputy().army && N > BASE_SIZE ? C.firstTowers : C.castleTowers)) return false;
+  return outerWall(cursor, front);
+}
+function outerWall(cursor: number, front: number) {
   for (let j = 0; j < 4; j++) if (gateAt(C.outer, order(j, front))) return true;
-  return curtain(C.outer, front, cursor) || stitch(C.outer, cursor);
+  return N > BASE_SIZE && cursor % 2 === 0
+    ? stitch(C.outer, cursor) || curtain(C.outer, front, cursor)
+    : curtain(C.outer, front, cursor) || stitch(C.outer, cursor);
 }
 
 const gap: number[] = [];
@@ -145,7 +152,7 @@ function stitch(r: number, phase: number) {
   return false;
 }
 function plug(x: number, z: number, r: number) {
-  let left = C.wallChecks as number;
+  let left: number = checks();
   for (let offset = 0; offset <= C.bend; offset++)
     for (const c of gap) {
       const u = cellX(c);

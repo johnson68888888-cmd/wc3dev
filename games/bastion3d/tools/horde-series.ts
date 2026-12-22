@@ -79,6 +79,8 @@ function positions(troops: Troop[]) {
 }
 // Supplement the preset matrix with seeded large plains and reproducible player-selected starts.
 function battlefield(c: Case): MapSpec | undefined {
+  if (c.map === 'thicket') return { ...DEFAULT_MAP, size: 'vast', trees: 'lush', spawn: 'center', seed: c.seed };
+  if (c.map === 'wildwood') return { ...DEFAULT_MAP, size: 'vast', spawn: 'center', seed: c.seed };
   if (c.map === 'classic') return DEFAULT_MAP;
   if (c.map === 'prairie' || c.map === 'edge')
     return { ...DEFAULT_MAP, size: 'large', spawn: c.map === 'edge' ? 'pick' : 'center', seed: c.seed };

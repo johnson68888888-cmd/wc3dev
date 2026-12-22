@@ -1,0 +1,70 @@
+// Stagger support towers around the protected inner and outer gate shoulders.
+
+import { DIRS4 } from '@wc3dev/rts/sim';
+import { BLD } from '../buildings/buildings.ts';
+import { CITY as C } from '../data/ai.ts';
+import { ARMY } from '../data/army.ts';
+import { BATTERY as B } from '../data/batteries.ts';
+import { BDEF } from '../data/buildings.ts';
+import { BASE_SIZE } from '../data/map.ts';
+import { TECH_DEF } from '../data/research.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G } from '../sim/game-state.ts';
+import { N } from '../world/grid.ts';
+import { city, counts } from './city-verbs.ts';
+import { playerDeputy } from './control-state.ts';
+import { fixedSite } from './deputy-sites.ts';
+import { sideOf } from './horde-sense.ts';
+import { hordeFull, hordeTier } from './horde-state.ts';
+import { issue } from './issue.ts';
+import { OWN, ownAffords } from './own-view.ts';
+
+type Turret = 'tower' | 'frost' | 'ballista';
+function batteries(key: Turret) {
+  const a = playerDeputy().army;
+  if (!a) return [];
+  const scores = a.sides.map(
+    (s, i) => (s.pressure ? B.weights.pressure : 0) + (i === a.front ? B.weights.priority : 0),
+  );
+  for (const b of BLD) {
+    if (!b.alive || b.f !== HUMAN) continue;
+    const side = sideOf(b.x, b.z);
+    if (b.def.key === 'gate') scores[side] += B.weights.door;
+    if (b.def.range) scores[side] -= b.def.key === key ? B.weights.chill : 1;
+  }
+  return [0, 1, 2, 3].sort((u, v) => scores[v] - scores[u]);
+}
+
+function emplace(key: Turret, phase: number) {
+  const d = BDEF[key];
+  if (!ownAffords(d.gold, d.wood + C.wallBuffer)) return false;
+  const sides = batteries(key);
+  for (let j = 0; j < B.searches; j++) {
+    const side = sides[Math.floor(j / 2) % 4];
+    const [dx, dz] = DIRS4[side];
+    const step = phase + Math.floor(j / 8);
+    const band = key === 'frost' ? 1 : 0;
+    const rank = B.ranks[(step + band) % B.ranks.length];
+    const flank = B.fireLanes[(Math.floor(step / B.ranks.length) + step) % B.fireLanes.length] * (j % 2 ? 1 : -1);
+    const x = OWN.homeX + dx * rank + dz * flank;
+    const z = OWN.homeZ + dz * rank + dx * flank;
+    if (fixedSite(d, x, z) && !issue({ t: 'build', key, x, z, f: HUMAN })) return true;
+  }
+  return false;
+}
+
+export function raiseBattery(): boolean {
+  const d = playerDeputy();
+  if (!d.army || G.wave < B.mobilize[hordeTier()] || !hordeFull() || !counts.barracks || counts.tower < C.firstTowers)
+    return false;
+  if (city.wave && !city.attacked && !city.recover) return false;
+  const tier = hordeTier();
+  if (N <= BASE_SIZE && tier < B.siege && ARMY.tech.some((k) => G.tech[k] < TECH_DEF[k].cost.length)) return false;
+  const total = counts.tower + counts.frost + counts.ballista;
+  const target = Math.min(B.human[tier], B.first + G.wave * B.coldCost);
+  if (total >= target || d.cursor % B.interval !== 0) return false;
+  const turn = Math.floor(d.cursor / B.interval);
+  if (counts.frost < Math.min(B.chill[tier], Math.floor(total / B.coldCost))) return emplace('frost', turn);
+  if (counts.frost > counts.ballista + 1 && emplace('ballista', turn)) return true;
+  return emplace('tower', turn);
+}

@@ -5,6 +5,7 @@ import { ARMY } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
 import { SKILL } from '../data/skills.ts';
 import { canHit } from '../sim/faction.ts';
+import { lateSweep } from '../sim/final-sweep.ts';
 import { G } from '../sim/game-state.ts';
 import type { Soldier } from '../units/units.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, HALF } from '../world/grid.ts';
@@ -58,14 +59,7 @@ function clearBrush(s: Soldier): void {
 
 // A ridge can hold more than the usual handful of stragglers. Keep the same goal long enough to get
 // around a mountain. The clock and public count determine the route, never hidden hostile positions.
-export function extendedSweep(): boolean {
-  return (
-    G.finalSpawned &&
-    G.waveLeft > 0 &&
-    G.waveLeft <= ARMY.sweepLeft &&
-    G.time - G.nextWave >= G.rules.waveGap * ARMY.sweepDelay
-  );
-}
+export const extendedSweep = lateSweep;
 function sweep(s: Soldier) {
   if (s.tid !== -1) return true;
   for (let i = 0; i < Z.n; i++) {

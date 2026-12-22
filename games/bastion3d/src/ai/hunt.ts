@@ -1,9 +1,11 @@
 // Public camp diamonds let a detachment approach a lair. Only a sighting identifies an attack target.
 
+import { MAP_SIZES } from '../data/map.ts';
 import { RECON as R } from '../data/recon.ts';
 import { CAMP_F, HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL, type Soldier } from '../units/units.ts';
+import { N } from '../world/grid.ts';
 import { inSight, zInSight } from '../world/vision.ts';
 import { campLord } from '../zombies/lord-camps.ts';
 import { Z, ZSTATE, zId, zRowOf } from '../zombies/zombies.ts';
@@ -32,6 +34,10 @@ function remember(a: ArmyState) {
     if (!camp.chief) continue;
     const i = zRowOf(camp.chief, -1);
     if (!visible(i)) continue;
+    if (Z.id[i] === a.patrol.hunt.target) {
+      pick = i;
+      break;
+    }
     const d = Math.hypot(Z.x[i] - G.campX, Z.z[i] - G.campZ);
     if (d < best) {
       pick = i;
@@ -80,16 +86,16 @@ function reserves(a: ArmyState) {
   for (const s of SOL) if (available(a, s)) ready++;
   return ready;
 }
+const minimumRifles = () => (N >= MAP_SIZES.huge ? R.huntMin : R.battery);
 const fire = (s: Soldier) => (s.def.dmg * s.def.range) / s.def.rate;
 function assign(a: ArmyState, ready: number) {
   const team = a.patrol.hunt;
-  const p = a.patrol;
-  const away = p.ids.length + p.far.wing.length + Number(p.far.id >= 0);
-  const cap = Math.min(R.huntTeam, Math.floor(ready / 2), ready - R.huntGuard - away);
-  if (cap < (team.seen < 0 ? R.battery : R.huntMin)) return;
+  // The ready count already excludes scouts and troops resting after a sortie.
+  const cap = Math.min(R.huntTeam, Math.ceil(ready / 2), ready - R.huntGuard);
+  if (cap < (team.seen < 0 ? minimumRifles() : R.huntMin)) return;
   const remaining = R.huntWindow;
   const crew = SOL.filter((s) => available(a, s) && travel(s, team.x, team.z) * R.outbound + R.huntMargin <= remaining);
-  if (team.seen < 0 && crew.filter((s) => s.def.key === 'sniper').length < R.battery) return;
+  if (team.seen < 0 && crew.filter((s) => s.def.key === 'sniper').length < minimumRifles()) return;
   crew.sort((u, v) => fire(v) - fire(u) || u.id - v.id);
   for (const s of crew) {
     team.ids.push(s.id);
@@ -123,7 +129,7 @@ function canDepart(a: ArmyState) {
   return (
     !G.night &&
     G.time >= t.until + (t.searches ? cooldown : 0) &&
-    G.nextWave - G.time > R.huntMargin &&
+    G.nextWave - G.time > (N >= MAP_SIZES.huge ? R.opening : R.huntMargin) &&
     !a.sides.some((s) => s.pressure > 0 && s.distance < R.huntSafe ** 2)
   );
 }
@@ -163,11 +169,12 @@ function assembled(a: ArmyState): boolean {
   for (const s of SOL) {
     if (t.ids.includes(s.id) && eligible(s) && Math.hypot(s.x - t.x, s.z - t.z) <= R.readyRadius) n++;
   }
-  return n >= Math.min(R.battery, t.ids.length);
+  return n >= Math.min(minimumRifles(), t.ids.length);
 }
 function advance(a: ArmyState, s: Soldier) {
   const t = a.patrol.hunt;
-  const angle = Math.atan2(G.campZ - t.z, G.campX - t.x) + (t.ids.indexOf(s.id) - (t.ids.length - 1) / 2) * R.arc;
+  const arc = N >= MAP_SIZES.huge ? R.arc / 2 : R.arc;
+  const angle = Math.atan2(G.campZ - t.z, G.campX - t.x) + (t.ids.indexOf(s.id) - (t.ids.length - 1) / 2) * arc;
   const radius = t.target >= 0 ? R.near : t.committed ? s.def.range * R.skim : R.rendezvous;
   return march(s, t.x + Math.cos(angle) * radius, t.z + Math.sin(angle) * radius);
 }
@@ -183,11 +190,18 @@ export function hunt(a: ArmyState, s: Soldier): boolean {
     if (t.target < 0 && inSight(t.x, t.z)) return false;
     return advance(a, s);
   }
-  if (!s.def.melee && Math.hypot(s.x - Z.x[i], s.z - Z.z[i]) < s.def.range * R.skim) {
+  if (pullBack(s, i)) {
     const angle = Math.atan2(s.z - Z.z[i], s.x - Z.x[i]);
     const radius = s.def.range * R.reach;
     return march(s, Z.x[i] + Math.cos(angle) * radius, Z.z[i] + Math.sin(angle) * radius);
   }
   if (s.order.kind === 'target' && s.order.target === t.target) return true;
   return !issue({ t: 'attack', ids: [s.id], zid: zId(i) });
+}
+
+function pullBack(s: Soldier, i: number) {
+  if (s.def.melee) return false;
+  // A distant hunt has no immediate relief. Only the chased shooter kites, between shots.
+  if (N >= MAP_SIZES.huge && (Z.tgt[i] !== s.slot || s.cd <= 0)) return false;
+  return Math.hypot(s.x - Z.x[i], s.z - Z.z[i]) < s.def.range * R.skim;
 }

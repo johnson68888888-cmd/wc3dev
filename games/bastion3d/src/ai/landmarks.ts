@@ -19,14 +19,13 @@ function lodge(i: number) {
 
 /** Probe a neutral diamond along the current bearing. Rotate through unexplored landmarks. */
 export function routeMarker(x: number, z: number, turn: number): { x: number; z: number } | undefined {
-  if (turn % 2) return;
   let best = Number.POSITIVE_INFINITY;
   let pick: { x: number; z: number } | undefined;
   for (let i = 0; i < LAYER.sites.length; i++) {
     const p = LAYER.sites[i];
     if (G.scn.own[i]) continue;
     const trade = lodge(i);
-    if (!trade && explored(p.x, p.z)) continue;
+    if (!trade && (turn % 2 || explored(p.x, p.z))) continue;
     const length = Math.hypot(p.x - CAMP.x, p.z - CAMP.z);
     if (length > R.expedition * R.expeditionSpeed) continue;
     const d = trade ? length : Math.hypot(x - p.x, z - p.z) + R.expedition * R.expeditionSpeed;
@@ -42,8 +41,9 @@ export function routeMarker(x: number, z: number, turn: number): { x: number; z:
 export function securePost(s: Soldier): boolean {
   for (let i = 0; i < LAYER.sites.length; i++) {
     const p = LAYER.sites[i];
-    if (G.scn.own[i] || Math.hypot(s.x - p.x, s.z - p.z) > R.claimRange || !lodge(i)) continue;
+    if (G.scn.own[i]) continue;
     const d = Math.hypot(s.x - p.x, s.z - p.z);
+    if (d > R.claimRange || (d >= MAP_SITE.r && !lodge(i))) continue;
     if (d < MAP_SITE.r) return go(s, s.x, s.z, false, true);
     return go(s, p.x, p.z, true);
   }
