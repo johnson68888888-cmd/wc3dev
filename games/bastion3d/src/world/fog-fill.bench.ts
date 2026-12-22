@@ -4,8 +4,9 @@ import { machineScale } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { FOG_N, fogFill } from './fog-fill.ts';
 
-/** Desktop budget per refill, ms: ≈ 3× the time measured on the reference machine (0.006 ms). */
-const FILL_BUDGET_MS = 0.02;
+/** Desktop budget per refill, ms. CI runners take 0.015-0.021 ms for each unit of `machineScale` (45 runs, 2026-12-22,
+ *  the same code throughout), so 0.02 failed on the slower kinds; this leaves half as much again. */
+const FILL_BUDGET_MS = 0.03;
 
 test('fogFill, largest map, fog on', async ({ bench }) => {
   const vn = FOG_N;

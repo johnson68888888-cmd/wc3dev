@@ -53,12 +53,9 @@ export const GUARD_READY_POSE = {
   wpnZ: 0,
 } as const satisfies WeaponPose;
 
-/** Guardsman motion: melee swing timing (s; wind-up before the blow lands, strike, recovery) and idle breathing. */
+/** Guardsman motion: melee swing timing (s; wind-up before the blow lands, strike, recovery). */
 export const GUARD_MOTION = {
   windT: 0.45,
   strikeT: 0.12,
   recoverT: 0.4,
-  breathHz: 1.4,
-  breathArm: 0.025,
-  breathHipY: 0.006,
 } as const satisfies Record<string, number>;

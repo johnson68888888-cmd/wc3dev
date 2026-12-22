@@ -224,8 +224,6 @@ export function guardOffset(rank: number, variation: number): number {
 }
 /** Attack and roar clocks match boss-poses.ts. */
 export const BOSS_DEF = {
-  /** model scale; the sim uses it for nothing but the view's step length */
-  scale: 1.35,
   /** seconds: attack and roar length, impact / roar moment inside them */
   attackDur: 2.4,
   roarDur: 2.8,

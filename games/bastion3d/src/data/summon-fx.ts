@@ -6,7 +6,6 @@ export const FROST_LIGHT = {
   deep: [0.04, 0.26, 0.72],
   lit: [0.16, 0.72, 1.35],
   hot: [0.75, 1.5, 1.95],
-  soulful: [0.1, 0.85, 0.95],
   flash: 0x6fc4ff,
 } as const;
 

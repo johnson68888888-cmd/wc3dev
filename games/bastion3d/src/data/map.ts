@@ -145,7 +145,6 @@ export const RELIEF = {
   minArea: 140,
   rampHalf: 2,
   rampLen: 2,
-  rampPer: 1200,
   rampGap: 20,
 } as const satisfies Record<string, number>;
 
