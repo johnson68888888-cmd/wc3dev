@@ -5,7 +5,8 @@ import { HELPERS, INDUSTRY as I } from '../data/horde-industry.ts';
 import { MAP_SITE } from '../data/map-layer.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { siteApproach } from '../scenario/site-approach.ts';
-import { G, wallet } from '../sim/game-state.ts';
+import { G } from '../sim/game-state.ts';
+import { deposit, spaceFor } from '../sim/storage.ts';
 import { astar, nearestFree } from '../world/flow.ts';
 import { CAMP, cellIdx, cellX, cellZ } from '../world/grid.ts';
 import { Z, zRowOf } from '../zombies/zombies.ts';
@@ -30,7 +31,8 @@ function carry(h: Horde, a: Retainer, i: number, home: Building) {
   const c = doorCell(home);
   if (a.loaded) {
     if (Math.hypot(cellX(c) - Z.x[i], cellZ(c) - Z.z[i]) < 2) {
-      wallet(H).bone += I.cargo;
+      if (spaceFor(H, 'bone') < I.cargo) return c;
+      deposit(H, 'bone', I.cargo);
       a.loaded = false;
     }
     return c;

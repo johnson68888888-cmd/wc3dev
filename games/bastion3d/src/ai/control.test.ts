@@ -134,6 +134,7 @@ test('manual takeover stops a moving unit and clears its queue; returning it lea
 
 test('hero learning, casting, buying, taking off, equipping and selling address the hero implicitly', () => {
   const { hero, shop } = withHero();
+  wallet(HUMAN).gold = 1500;
   full();
   const cast: Cmd = { t: 'cast', skill: 'pierce', x: hero.x + 5, z: hero.z };
   expect(command(cast)).toBe('notLearned');

@@ -1,6 +1,6 @@
 // Only paid orders, live production and successful deliveries drive the colony's work effects.
 import { expect, test } from 'vitest';
-import { HORDE_F as H, horde } from '../ai/horde-state.ts';
+import { HORDE_F as H } from '../ai/horde-state.ts';
 import { nestTroops } from '../ai/horde-troops.ts';
 import { placeBuilding } from '../buildings/buildings.ts';
 import { casualty } from '../buildings/outposts.ts';
@@ -22,9 +22,7 @@ test('a farm idles at capacity and resumes on a storage increase', () => {
   const b = placeBuilding('R01', 12, 12, true, H);
   wallet(H).essence = INDUSTRY.cap[0];
   expect(siteRunning(b)).toBe(false);
-  const h = horde();
-  if (!h) throw Error('no horde');
-  h.industry.stores++;
+  placeBuilding('R04', 17, 12, true, H);
   expect(siteRunning(b)).toBe(true);
 });
 test('one unburned casualty powers only the recycler that earns the bone', () => {

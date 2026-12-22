@@ -6,10 +6,12 @@ import { DEPUTY_STYLE } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import type { Cost } from '../data/buildings.ts';
 import { RECON } from '../data/recon.ts';
+import { STORAGE as S } from '../data/storage.ts';
 import { UDEF } from '../data/units.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { fullness } from '../sim/storage.ts';
 import { SOL } from '../units/units.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
 import { underArmed } from './forecast.ts';
@@ -38,7 +40,12 @@ function soldiers(): number {
 
 /** The city's share has piled up past what it can buy. */
 export function rich(): boolean {
-  return (playerDeputy().army?.city.gold ?? 0) >= ARMY.rich.gold;
+  const a = playerDeputy().army;
+  return (
+    !!a &&
+    (a.city.gold >= ARMY.rich.gold ||
+      (G.wave >= 3 && a.city.gold >= UDEF.ranger.gold && fullness(HUMAN, 'gold') >= S.invest))
+  );
 }
 
 /** The city's share holds wood it cannot turn into anything while gold is short. */
@@ -94,6 +101,7 @@ function wantsMortar(): boolean {
   }
   return ready && n + fieldMortars() < (playerDeputy().style === 'army' ? 3 : 2);
 }
+const extraFighters = () => (rich() && fullness(HUMAN, 'gold') >= S.expand ? S.fighters : 0);
 /** L3 places a single order. L4 spends its purse across idle barracks, with emergency city funding as before. */
 export function recruit(): boolean {
   const d = playerDeputy();
@@ -104,7 +112,7 @@ export function recruit(): boolean {
   let gold = OWN.gold;
   let wood = OWN.wood;
   const reserve = heroReserve();
-  const cap = budget ? grown(ARMY.population[d.style], 'pop') : style.soldiers;
+  const cap = budget ? grown(ARMY.population[d.style], 'pop') + extraFighters() : style.soldiers;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
     if (!idle(b)) continue;

@@ -8,8 +8,10 @@ import { BATTERY as B } from '../data/batteries.ts';
 import { BDEF } from '../data/buildings.ts';
 import { BASE_SIZE } from '../data/map.ts';
 import { TECH_DEF } from '../data/research.ts';
+import { STORAGE as S } from '../data/storage.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { fullness } from '../sim/storage.ts';
 import { N } from '../world/grid.ts';
 import { city, counts } from './city-verbs.ts';
 import { playerDeputy } from './control-state.ts';
@@ -57,14 +59,15 @@ export function raiseBattery(): boolean {
   const d = playerDeputy();
   if (!d.army || G.wave < B.mobilize[hordeTier()] || !hordeFull() || !counts.barracks || counts.tower < C.firstTowers)
     return false;
-  if (city.wave && !city.attacked && !city.recover) return false;
+  const bonus = fullness(HUMAN, 'gold') >= S.invest && fullness(HUMAN, 'wood') >= S.crisis ? S.towers : 0;
+  if (city.wave && !city.attacked && !city.recover && !bonus) return false;
   const tier = hordeTier();
   if (N <= BASE_SIZE && tier < B.siege && ARMY.tech.some((k) => G.tech[k] < TECH_DEF[k].cost.length)) return false;
   const total = counts.tower + counts.frost + counts.ballista;
-  const target = Math.min(B.human[tier], B.first + G.wave * B.coldCost);
+  const target = Math.min(B.human[tier] + bonus, B.first + G.wave * B.coldCost);
   if (total >= target || d.cursor % B.interval !== 0) return false;
   const turn = Math.floor(d.cursor / B.interval);
-  if (counts.frost < Math.min(B.chill[tier], Math.floor(total / B.coldCost))) return emplace('frost', turn);
+  if (counts.frost < Math.min(B.chill[tier] + bonus / 2, Math.floor(total / B.coldCost))) return emplace('frost', turn);
   if (counts.frost > counts.ballista + 1 && emplace('ballista', turn)) return true;
   return emplace('tower', turn);
 }

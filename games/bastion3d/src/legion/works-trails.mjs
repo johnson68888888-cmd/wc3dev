@@ -79,7 +79,7 @@ function souls(t, a) {
   halo(cx, cy, cz, teal, 2.15, 0.105 + 0.23 * a);
   light(cx + 0.32, cy - 0.28, cz - 0.08, teal, 0.32 + 0.4 * a, 2.76);
 }
-function cellar(t) {
+function cellar(t, a) {
   for (let i = 0; i < (lodLevel ? 7 : 16); i++) {
     const p = loop(t * 0.45 + dice(i, 4));
     const side = i % 2 ? -1 : 1;
@@ -88,15 +88,15 @@ function cellar(t) {
       0.28 * (1 - p) ** 3 + 0.066,
       side * (1.11 - 0.26 * p) + 0.25 * Math.sin(p * 5 + i),
       [0.24, 0.33, 0.33],
-      0.28 + 0.69 * p,
+      (0.28 + 0.69 * p) * (1 + 0.25 * a),
       i,
       p,
       0.52,
     );
   }
   const k = 0.5 + 0.45 * Math.sin(t * 1.68 - 2);
-  halo(0.685, 0.66, -0.012, amber, 0.54, 0.24 * k);
-  light(0.79, 0.59, -0.012, red, 0.23 * k + 0.12, 1.61);
+  halo(0.685, 0.66, -0.012, amber, 0.54 + 0.16 * a, (0.24 + 0.32 * a) * k);
+  light(0.79, 0.59, -0.012, red, (0.23 + 0.18 * a) * k + 0.12, 1.61);
 }
 function grinder(t, a) {
   for (let i = 0; i < (lodLevel ? 7 : 13); i++) {

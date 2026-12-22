@@ -1,8 +1,11 @@
 // What the close material shots of `npm run shots` show (shot-scenes.ts), staged through __dbg on a running match:
 // buildings of every level, half built and damaged, camps, and the heroes' awakened strikes.
+
 import type { Page } from '@playwright/test';
+import { stepFrames } from '../../../scripts/page-clock.ts';
 import { BDEF } from '../src/data/buildings.ts';
 import { UPGRADE } from '../src/data/forge.ts';
+import { COLONY_KEYS } from '../src/data/horde-sites.ts';
 import { Q } from '../src/data/quality.ts';
 import { UPG } from '../src/data/upgrades.ts';
 import { ev } from './view.ts';
@@ -37,6 +40,19 @@ export const everyBuilding = (page: Page): Promise<void> =>
       }
       d.setLevel(d.BLD[0], ${1 + (UPG.cc?.length ?? 0)}); }`,
   );
+
+// Warm lazy colony geometry outside the measured match so its first frame is independent of GPU load.
+export async function warmColony(page: Page): Promise<void> {
+  await ev(page, '__dbg.setSpeed(0)');
+  await everyBuilding(page);
+  const needed = COLONY_KEYS.filter((k) => k !== 'D01');
+  // Keep the number of frames fixed even on a fast GPU. The water and cloth clocks share this scene.
+  await stepFrames(page, 240);
+  const names = await ev<string[]>(page, '__dbg.scene.children.flatMap(g=>g.children.map(c=>c.name).filter(Boolean))');
+  const missing = needed.filter((k) => !names.includes(k));
+  if (missing.length) throw Error(`Missing colony models ${missing.join(', ')}`);
+  await ev(page, '__dbg.GU.uTime.value = 0; __dbg.wind.reset(1, "clear")');
+}
 
 // a gate is cut into a finished wall: it has no site
 const started = keys.filter((k) => k !== 'gate').map((k): [string, number] => [k, 1]);

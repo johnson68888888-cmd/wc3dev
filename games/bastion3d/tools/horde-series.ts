@@ -19,8 +19,10 @@ import { HUMAN } from '../src/sim/faction.ts';
 import { newGame } from '../src/sim/game.ts';
 import { G, wallet } from '../src/sim/game-state.ts';
 import { SIM_HZ, simStep } from '../src/sim/sim.ts';
+import { depots, stockLimit } from '../src/sim/storage.ts';
 import { SOL } from '../src/units/units.ts';
 import { findRecommendedBase } from '../src/world/found-base.ts';
+import { CAMP } from '../src/world/grid.ts';
 import { Z, zRowOf } from '../src/zombies/zombies.ts';
 import { observeDefense } from './observe-defense.ts';
 
@@ -188,6 +190,21 @@ function snapshot(r: NonNullable<ReturnType<typeof horde>>['industry']) {
   return {
     s: now(),
     money: [w.essence, w.bone, w.soul],
+    outposts: BLD.filter((b) => b.alive && b.done && b.f === HUMAN && b.def.key === 'warehouse').map((b) => {
+      const guns = BLD.filter(
+        (p) => p.alive && p.done && p.f === HUMAN && p.def.range && Math.hypot(p.x - b.x, p.z - b.z) <= b.def.terr,
+      );
+      return [Math.round(Math.hypot(b.x - CAMP.x, b.z - CAMP.z)), guns.length];
+    }),
+    town: [wallet(HUMAN).gold, wallet(HUMAN).wood],
+    limits: [
+      stockLimit(HUMAN, 'gold'),
+      stockLimit(HUMAN, 'wood'),
+      stockLimit(H, 'essence'),
+      stockLimit(H, 'bone'),
+      stockLimit(H, 'soul'),
+    ],
+    depots: [depots(HUMAN), depots(H)],
     route: r.route,
     goal: r.selected,
     score: [...r.scores],

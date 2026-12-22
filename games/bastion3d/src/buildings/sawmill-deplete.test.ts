@@ -6,8 +6,8 @@ import { freeNearFp, freshGame } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { ecoRecalc, newGame, sawDeplete } from '../sim/game.ts';
-import { G } from '../sim/game-state.ts';
+import { ecoRecalc, gameUpdate, newGame, sawDeplete } from '../sim/game.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { CELL, fellTree, gBlock, gClaim, gCut, trees } from '../world/grid.ts';
 import { placeBuilding } from './buildings.ts';
 
@@ -18,6 +18,20 @@ function sawAtForest() {
   const gz = Math.sin(0.6) * 25 * 0.68;
   return placeBuilding('saw', ...freeNearFp('saw', gx, gz), true);
 }
+
+test('a full depot stops felling trees until there is room for another delivery', () => {
+  const saw = sawAtForest();
+  const first = saw.trees[0];
+  expect(saw.woodRate).toBeGreaterThan(0);
+  G.ecoT = 0;
+  gameUpdate(0.05);
+  expect(gCut[first]).toBe(0);
+  wallet(HUMAN).wood = 1499;
+  G.ecoT = 0;
+  gameUpdate(0.05);
+  expect(gCut[first]).toBe(1);
+  expect(wallet(HUMAN).wood).toBe(1500);
+});
 
 test('a tick takes the wood produced out of the first claimed tree', () => {
   const s = sawAtForest();

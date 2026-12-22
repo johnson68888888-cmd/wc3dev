@@ -1,13 +1,16 @@
 // Keep both gate mouths and all the hatchery exits open. Repairs and the factory reserve come first.
+
 import { BLD, footprint } from '../buildings/buildings.ts';
 import { buildCheck } from '../buildings/tech.ts';
 import { BATTERY as B } from '../data/batteries.ts';
 import { BDEF } from '../data/buildings.ts';
 import { INDUSTRY as I } from '../data/horde-industry.ts';
+import { STORAGE as S } from '../data/storage.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import type { Rampart } from './horde-industry-state.ts';
 import { safePerimeter } from './horde-space.ts';
 import { HORDE_F as H, hordeTier } from './horde-state.ts';
+import { colonySurplus } from './horde-stock.ts';
 import { issue } from './issue.ts';
 
 type Gun = 'D03' | 'D04' | 'D05';
@@ -68,7 +71,7 @@ function flank(line: Rampart, s: number, rear: boolean) {
 
 export function defendColony(line: Rampart | null): void {
   const guns = BLD.filter((b) => b.f === H && b.alive && b.def.range);
-  if (guns.length >= B.horde[hordeTier()]) return;
+  if (guns.length >= B.horde[hordeTier()] + (colonySurplus() ? S.hordeGuns : 0)) return;
   const turn = Math.floor(G.time / I.wallRetry);
   if (!line) {
     coverNest(turn);

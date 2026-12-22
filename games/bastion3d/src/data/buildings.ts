@@ -159,6 +159,19 @@ const TABLE = {
     rate: 3.5,
     splash: 4.5,
   },
+  warehouse: {
+    name: t`物资仓库`,
+    w: 3,
+    h: 3.1,
+    hp: 950,
+    gold: 180,
+    wood: 90,
+    bt: 22,
+    terr: 9,
+    sight: 10,
+    flammable: 0.75,
+    note: t`完工后金币上限增加 1500，木材上限增加 750。失守后保留库存，超额时暂停入库。`,
+  },
   lookout: {
     name: t`瞭望塔`,
     flammable: 0.8,
@@ -273,4 +286,5 @@ export const BUILD_ORDER = [
   'gate',
   'mercenaryCamp',
   'lordAltar',
+  'warehouse',
 ] as const satisfies readonly BuildingKey[];

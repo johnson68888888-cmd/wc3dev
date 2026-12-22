@@ -23,6 +23,7 @@ import { inDeathAura } from '../heroes/lich-skills.ts';
 import { groups, sel, selZombieRow } from '../input/selection.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
+import { depots } from '../sim/storage.ts';
 import { campHps } from '../units/camp-heal.ts';
 import { restHps } from '../units/unit-orders.ts';
 import { guarded, popUsed, type Soldier } from '../units/units.ts';
@@ -193,6 +194,7 @@ export function hudSignature(): number {
   h = 2166136261;
   mix(Math.floor(wallet(HUMAN).gold));
   mix(Math.floor(wallet(HUMAN).wood));
+  mix(depots(HUMAN));
   mix(G.income[HUMAN].gold);
   mix(G.income[HUMAN].wood);
   mix(resFlash.gold);

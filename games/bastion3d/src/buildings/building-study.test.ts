@@ -25,6 +25,7 @@ vi.mock('../render/gltf.ts', () => ({ modelFiles: {} }));
 const triangles = {
   cc: 88000,
   altar: 63000,
+  warehouse: 24000,
   house: 14500,
   saw: 26500,
   dock: 53000,

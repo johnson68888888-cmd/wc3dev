@@ -52,6 +52,7 @@ import swordmaster from '../../assets/icons/swordmaster.webp';
 import talents from '../../assets/icons/talents.webp';
 import ward from '../../assets/icons/ward.webp';
 import woodland from '../../assets/icons/woodland.webp';
+import warehouse from '../../assets/warehouse.webp';
 import { MAT_KEYS } from '../../data/forge.ts';
 /** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
 export interface ArtTile {
@@ -215,6 +216,7 @@ const ART: Readonly<Record<string, ArtTile>> = {
   zombie: UNITS['foe:walker'],
   ...BUILDINGS,
   ...grid([siege2, siege2Hd], 4, 1, ['mortar', 'foe:witch', 'totem', 'pit']),
+  ...grid([warehouse, warehouse], 1, 1, ['warehouse']),
   ...grid([masonry, masonryHd], 2, 1, ['house2', 'catapult2']),
   ...grid([keeps, keepsHd], 2, 1, ['cc2', 'cc3']),
   ...grid([siege, siegeHd], 2, 1, ['frost', 'gate']),

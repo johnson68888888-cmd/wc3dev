@@ -262,3 +262,39 @@ for (const enemy of [false, true]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('a deputy supply depot raises both visible storage limits in normal play @perf', async ({ page }) => {
+  const errors = await watchErrors(page);
+  await classicMap(page);
+  await openGame(page, 'bastion3d', '#perf');
+  await expectRealGPU(page);
+  await page.click('#b-start');
+  await matchStarted(page);
+  await ev(
+    page,
+    `(()=>{
+ const d=__dbg;
+ d.setSpeed(0);d.newGame(1,11,${JSON.stringify(DEFAULT_MAP)},${JSON.stringify(DEFAULT_RULES)});
+ d.command({t:'deputy',level:4,on:true});
+ for(let k=0;k<1400*d.SIM_HZ&&!d.G.over;k++){
+ d.simStep(1/d.SIM_HZ);d.EV.clear();
+ if(k%d.SIM_HZ)continue;
+ const b=d.BLD.find(b=>b.alive&&b.done&&b.def.key==='warehouse');
+ if(b){d.camFocus(b.x,b.z);d.CAM.tdist=32;return;}
+ }
+ throw Error('no completed supply depot');
+ })()`,
+  );
+  await settle(page);
+  const hint = page.locator('#hint button');
+  if (await hint.isVisible()) await hint.click();
+  for (const [id, cap] of [
+    ['gold', '4500'],
+    ['wood', '2250'],
+  ]) {
+    await page.locator(`#c-${id}`).hover();
+    await expect(page.locator('#tip')).toContainText(cap);
+  }
+  await page.screenshot({ path: 'shots/horde-rts/warehouse.png' });
+  expect(errors).toEqual([]);
+});

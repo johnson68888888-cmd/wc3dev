@@ -89,6 +89,7 @@ test('dropped gear stays on the ground permanently even if the hero walks away a
 test('selling gear at a shop pays its price', () => {
   withHero();
   G.hero.items[0] = structuredClone(ring);
+  wallet(HUMAN).gold = 1000;
   const g0 = wallet(HUMAN).gold;
   expect(command({ t: 'sell', slot: 0 })).toBe('');
   expect(wallet(HUMAN).gold).toBe(g0 + gearSell(ring));

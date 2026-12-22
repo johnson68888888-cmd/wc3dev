@@ -131,6 +131,7 @@ test('clearing a camp pays gold and hero xp; the leader drops gear', () => {
   campGame();
   const c = G.camps[0];
   const T = CAMPS.tiers[c.tier];
+  wallet(HUMAN).gold = 0;
   const gold = wallet(HUMAN).gold;
   const xp = G.hero.xp;
   for (const i of guards(0)) zKill(i);

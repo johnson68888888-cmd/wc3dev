@@ -10,8 +10,9 @@ import { IN, runGain } from '../meta/run-stats.ts';
 import { spawnRuneAt } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { G, wallet } from '../sim/game-state.ts';
+import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
+import { deposit } from '../sim/storage.ts';
 import { SOL } from '../units/units.ts';
 import { blockedAt, CAMP, CELL, cellX, cellZ, gBlock, HALF, inMap, MAP, N } from '../world/grid.ts';
 import { grantJewel } from './jewels.ts';
@@ -84,9 +85,7 @@ function activateRune(kind: RuneKey, x: number, z: number): void {
     }
     for (let k = 0; k < SKILL_KEYS.length; k++) G.hero.cd[SKILL_KEYS[k] as SkillKey] = 0;
   } else if (kind === 'gold') {
-    wallet(HUMAN).gold += RUNE_RULE.gold;
-    wallet(HUMAN).wood += RUNE_RULE.wood;
-    runGain(IN.camp, RUNE_RULE.gold, RUNE_RULE.wood);
+    runGain(IN.camp, deposit(HUMAN, 'gold', RUNE_RULE.gold), deposit(HUMAN, 'wood', RUNE_RULE.wood));
     const color = Math.floor(SR.runes() * JEWELS.length);
     grantJewel(color);
     EV.emit(E.stoneGot, x, 0, z, 0, JEWEL_KEYS.indexOf(JEWELS[color][0]));

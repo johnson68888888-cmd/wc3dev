@@ -17,6 +17,7 @@ import { IN, runGain, runReset } from '../meta/run-stats.ts';
 import { restoreRim } from '../scenario/rim.ts';
 import { siteIncome } from '../scenario/sites.ts';
 import { mapReset } from '../scenario/triggers.ts';
+import { deposit } from '../sim/storage.ts';
 import { P } from '../units/projectiles.ts';
 import { uClear } from '../units/units.ts';
 import { nightStep } from '../weather/night.ts';
@@ -97,8 +98,18 @@ function addEco(b: Building): void {
 
 /** Economy tick: every faction's income goes into its wallet. */
 function payIncome(): void {
-  for (let f = 0; f < FACTION_COUNT; f++)
-    if (!payIndustry(f)) for (const k of RES_KEYS) G.wallet[f][k] += G.income[f][k];
+  for (let f = 0; f < FACTION_COUNT; f++) {
+    if (payIndustry(f)) continue;
+    if (f !== HUMAN) {
+      for (const k of RES_KEYS) G.wallet[f][k] += G.income[f][k];
+      continue;
+    }
+    const income = G.income[f];
+    const gold = deposit(f, 'gold', income.gold);
+    const wood = deposit(f, 'wood', income.wood);
+    runGain(IN.eco, gold, wood);
+    sawDeplete(wood >= income.wood ? Number.POSITIVE_INFINITY : Math.ceil(wood / G.rules.incomeMul));
+  }
 }
 
 // Sawmill depletion: the wood a sawmill produced comes out of its claimed trees; an empty tree is felled and the mill
@@ -125,11 +136,15 @@ function cutTrees(b: Building, need: number): boolean {
 }
 
 /** Economy tick, after the income was paid: sawmills use up their trees, fell the empty ones and claim more. */
-export function sawDeplete(): void {
+export function sawDeplete(quota = Number.POSITIVE_INFINITY): void {
+  let remaining = quota;
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
     if (!b.alive || !b.done || b.def.key !== 'saw' || b.woodRate <= 0) continue;
-    if (!cutTrees(b, b.woodRate)) continue;
+
+    const amount = b.f === HUMAN ? Math.min(remaining, b.woodRate) : b.woodRate;
+    if (b.f === HUMAN) remaining -= amount;
+    if (!amount || !cutTrees(b, amount)) continue;
     sawClaim(b);
     G.dirtyEco = true;
     if (b.woodRate > 0 || b.dry) continue;
@@ -145,8 +160,6 @@ export function gameUpdate(dt: number): void {
   if (G.ecoT <= 0) {
     G.ecoT += ECO_TICK;
     payIncome();
-    sawDeplete();
-    runGain(IN.eco, G.income[HUMAN].gold, G.income[HUMAN].wood);
   }
   waveClock();
   if (G.rules.endless) revivalStep();

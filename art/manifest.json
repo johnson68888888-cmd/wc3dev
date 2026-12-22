@@ -48,6 +48,17 @@
       "texture_quality": "detailed",
       "pbr": true,
       "delight": true
+    },
+    "warehouse": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "standard",
+      "face_limit": 58000,
+      "quad": false,
+      "texture": true,
+      "pbr": true,
+      "delight": true,
+      "texture_quality": "standard"
     }
   },
   "assets": [
@@ -5076,6 +5087,30 @@
       "bytes": 8504884,
       "gameBytes": 1366176,
       "lodBytes": 30391,
+      "attachment": false
+    },
+    {
+      "name": "warehouse",
+      "reference": "reference.webp",
+      "task": "01a29cfe-435e-7384-8f30-90f780e05cf9",
+      "raw": {
+        "file": "warehouse.glb",
+        "bytes": 5661036,
+        "triangles": 53414,
+        "path": "tripo/01a29cfe-435e-7384-8f30-90f780e05cf9/warehouse.glb"
+      },
+      "seconds": 90.428,
+      "game": "buildings/warehouse.glb",
+      "settings": "warehouse",
+      "dir": "art/buildings/warehouse",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 21624,
+      "bytes": 14855468,
+      "gameBytes": 1777360,
+      "lodBytes": 17656,
       "attachment": false
     }
   ],

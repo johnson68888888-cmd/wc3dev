@@ -4,6 +4,7 @@ import { BLD, type Building } from '../buildings/buildings.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { BRANCHES, DISCIPLINES, type Discipline, INDUSTRY as I } from '../data/horde-industry.ts';
 import { FACTORIES, type FactoryKey, factoryKey } from '../data/horde-sites.ts';
+import { STORAGE as S } from '../data/storage.ts';
 import { isEnemy } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { canPay } from '../sim/wallet.ts';
@@ -17,6 +18,7 @@ import { worksAt } from './horde-orders.ts';
 import { fortifyNest, reserveCourt } from './horde-rampart.ts';
 import { hordeSees } from './horde-sense.ts';
 import { HORDE_F as H, hordeTier } from './horde-state.ts';
+import { colonySurplus, investColony } from './horde-stock.ts';
 import { issue } from './issue.ts';
 
 const site = (key: BuildingKey) => BLD.find((b) => b.f === H && b.alive && b.def.key === key);
@@ -116,6 +118,7 @@ function strength() {
   }
   return { alive, total };
 }
+const cohortLimit = () => I.soldiers[hordeTier()] + (colonySurplus() ? S.hordeFighters[hordeTier()] : 0);
 function reinforce(h: Horde, route: (typeof BRANCHES)[number]) {
   const r = h.industry;
 
@@ -139,7 +142,7 @@ function reinforce(h: Horde, route: (typeof BRANCHES)[number]) {
   ];
 
   const { alive, total } = strength();
-  if (total + r.jobs.filter((o) => factoryKey(o.product)).length >= I.soldiers[hordeTier()]) return;
+  if (total + r.jobs.filter((o) => factoryKey(o.product)).length >= cohortLimit()) return;
   const nursing = r.jobs.find((o) => o.product.startsWith('F'));
   const plan = BRANCHES.find((p) => p.temple === nursing?.product);
   if (plan) factories.unshift(plan.escort, plan.support, plan.opening);
@@ -213,6 +216,7 @@ export function directIndustry(h: Horde): void {
   const acted = !nursing && develop(h, route);
   if (site('T03')?.done && wallet(H).soul < I.reserve && r.nextOffering <= G.time)
     issue({ t: 'horde', op: 'offer', f: H });
+  if (!acted) investColony();
   fortifyNest(h);
   reinforce(h, route);
   if (
@@ -220,6 +224,9 @@ export function directIndustry(h: Horde): void {
     (r.jobs.some((o) => o.product.startsWith('F')) || (r.live.some(Boolean) && wallet(H).essence > I.reserve * 4))
   )
     diversify(h, nursing ?? route);
+  assignHands();
+}
+function assignHands() {
   if (wallet(H).essence > I.reserve * 2) {
     start(site('hive'), 'H01');
     start(site('R02'), 'H02');

@@ -1,0 +1,63 @@
+// The store must survive a save and remain independent of the producer tick or rendering.
+import { expect, test } from 'vitest';
+import { HORDE_F as H } from '../ai/horde-state.ts';
+import { BLD, bDestroy, constructStep, placeBuilding } from '../buildings/buildings.ts';
+import { HELL } from '../data/game.ts';
+import { findSpot, freeNearFp, runSim } from '../dev/test-fixtures.ts';
+import { siteRunning } from '../legion/site-state.ts';
+import { loadGame, saveGame } from '../save/save.ts';
+import { stateHash } from '../save/state-hash.ts';
+import { command } from './commands.ts';
+import { HUMAN } from './faction.ts';
+import { newGame } from './game.ts';
+import { wallet } from './game-state.ts';
+import { deposit, spaceFor, stockLimit } from './storage.ts';
+
+test('paid construction, interrupted construction, reload, and a breach with stock above capacity', () => {
+  newGame(1, 4);
+  const [x, z] = findSpot('warehouse');
+  const before = wallet(HUMAN).gold;
+  expect(command({ t: 'build', key: 'warehouse', x, z })).toBe('');
+  expect(wallet(HUMAN).gold).toBe(before - 180);
+  const b = BLD.at(-1);
+  if (!b) throw Error('no building');
+  expect(b.def.key).toBe('warehouse');
+  expect(stockLimit(HUMAN, 'gold')).toBe(3000);
+  runSim(24);
+  expect(b.done).toBe(true);
+  expect(stockLimit(HUMAN, 'wood')).toBe(2250);
+  deposit(HUMAN, 'gold', 5000);
+  expect(wallet(HUMAN).gold).toBe(4500);
+  const saved = saveGame();
+  const ref = stateHash();
+  bDestroy(b);
+  expect(stockLimit(HUMAN, 'gold')).toBe(3000);
+  expect(deposit(HUMAN, 'gold', 40)).toBe(0);
+  expect(wallet(HUMAN).gold).toBe(4500);
+  wallet(HUMAN).gold = 2990;
+  expect(deposit(HUMAN, 'gold', 40)).toBe(10);
+  loadGame(saved);
+  expect(stateHash()).toBe(ref);
+  expect(stockLimit(HUMAN, 'gold')).toBe(4500);
+  const second = placeBuilding('warehouse', ...freeNearFp('warehouse', -10, 9));
+  bDestroy(second);
+  expect(stockLimit(HUMAN, 'gold')).toBe(4500);
+});
+
+test('all three colony resources pause independently and cellar effects respect sight', () => {
+  newGame(HELL.v, 4);
+  const b = placeBuilding('R04', ...freeNearFp('R04', 8, 6), false, H);
+  const limits = () => [stockLimit(H, 'essence'), stockLimit(H, 'bone'), stockLimit(H, 'soul')];
+  expect(limits()).toEqual([650, 300, 160]);
+  constructStep(b, 25);
+  expect(limits()).toEqual([950, 450, 240]);
+  deposit(H, 'essence', 2000);
+  expect(spaceFor(H, 'essence')).toBe(0);
+  expect(siteRunning(b)).toBe(false);
+  deposit(H, 'bone', 500);
+  deposit(H, 'soul', 500);
+  bDestroy(b);
+  expect(limits()).toEqual([650, 300, 160]);
+  expect(deposit(H, 'soul', 1)).toBe(0);
+  expect(wallet(H)).toMatchObject({ essence: 950, bone: 450, soul: 240 });
+});

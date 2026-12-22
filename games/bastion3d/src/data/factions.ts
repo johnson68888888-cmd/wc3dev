@@ -73,6 +73,7 @@ export const FACTIONS: readonly FactionDef[] = [
       'ballista',
       'catapult',
       'lookout',
+      'warehouse',
       'well',
       'oil',
       'barracks',
