@@ -24,6 +24,7 @@
     "alloc:sim": "node scripts/sim-alloc.ts",
     "loadtime": "node scripts/loadtime.ts",
     "preview": "npm run preview -w @wc3dev/bastion3d",
+    "horde:series": "node games/bastion3d/tools/horde-series.ts",
     "playtest": "node scripts/playtest.ts",
     "wasm": "node scripts/wasm.ts"
   },

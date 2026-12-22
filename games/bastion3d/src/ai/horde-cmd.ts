@@ -15,6 +15,7 @@ import { why } from '../sim/reason.ts';
 import { CAMP } from '../world/grid.ts';
 import { HOLD } from '../zombies/squads.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { assemble } from './horde-field.ts';
 import type { Product } from './horde-industry-state.ts';
 import { workApply, workCheck } from './horde-orders.ts';
 import { mutationApply, mutationCheck } from './horde-research.ts';
@@ -75,6 +76,7 @@ export function hordeApply(c: HordeCmd): void {
     return;
   }
   const s = h.sq[c.sq];
+  if (s.nest !== undefined && BLD[s.nest].host) assemble(h, c.sq);
   s.hold = false;
   if (s.nest === undefined) HOLD[c.sq + 1] = -1;
   let n = 0;

@@ -69,12 +69,12 @@ function create(b: Building): BuildingView {
     top: null,
     topSlot: null,
     fire: null,
-    site: b.done || batch === living ? null : siteTake(b.def.key),
+    site: b.done || batch === living || (key === 'gate' && b.def.key === 'D02') ? null : siteTake(b.def.key),
     y: groundY(b.x, b.z),
     placed: false,
   };
   v.group.position.set(b.x, v.y, b.z);
-  if (b.def.key === 'gate' && b.def.w === 1) v.group.rotation.y = Math.PI / 2;
+  if (key === 'gate' && b.def.w === 1) v.group.rotation.y = Math.PI / 2;
   scene.add(v.group);
   installTurret(v);
   if (b.done) addFlames(v, b.def.key);
@@ -192,6 +192,12 @@ function updateLayout(dt: number): void {
     terrUpdate();
   }
 }
+function hiddenBuilding(b: Building) {
+  if (inspectable(b)) return false;
+  const previous = views.get(b);
+  if (previous) drop(b, previous);
+  return true;
+}
 export function bView(dt: number): void {
   updateLayout(dt);
   waveFlags(G.time);
@@ -199,12 +205,9 @@ export function bView(dt: number): void {
   defensesBegin();
   for (const b of BLD) {
     if (!b.alive) continue;
-    if (!inspectable(b)) {
-      const previous = views.get(b);
-      if (previous) drop(b, previous);
-      continue;
-    }
+    if (hiddenBuilding(b)) continue;
     drawDefense(b, dt);
+    if (b.def.key === 'D01' && modelKey(b) === 'swall') continue;
     if (b.def.wall && b.def.key !== 'gate') {
       wallSparks(b, dt);
       continue;
@@ -226,6 +229,11 @@ function updateModel(b: Building, v: BuildingView, dt: number): void {
     return;
   }
   if (v.key !== modelKey(b)) swapModel(b, v);
+  if (v.key === 'gate' && b.def.key === 'D02' && (!b.done || v.group.scale.y !== 1)) {
+    v.group.scale.y = b.done ? 1 : Math.max(0.01, b.prog);
+    place(v);
+    return;
+  }
   if ((v.batch === living && growOrVent(b, v, dt)) || (v.placed && idle(b, v))) return;
   viewOne(b, v, dt);
   place(v);

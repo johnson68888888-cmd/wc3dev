@@ -54,6 +54,9 @@ function navigation(n: number, blocked: (c: number) => boolean) {
 type Nav = ReturnType<typeof navigation>;
 let outside = navigation(0, solid);
 let allied = navigation(0, alliedSolid);
+const colonySolid = (c: number) => solid(c) && gGate[c] !== 2;
+let colony = navigation(0, colonySolid);
+const network = (f: number) => (f === FLOW_F ? colony : isAlly(HUMAN, f) ? allied : outside);
 
 /** Flow field cost to the nearest player building, and the next cell toward it, per cell. */
 export let fDist = field.dist;
@@ -69,6 +72,7 @@ export function flowInit(): void {
     field = createFlowField({ ...grid, enter: flowEnter, open });
     outside = navigation(N, solid);
     allied = navigation(N, alliedSolid);
+    colony = navigation(N, colonySolid);
     seen.map = -1;
   }
   // map generation's kernels may have grown the wasm memory, which replaces the field's arrays
@@ -161,7 +165,7 @@ export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 
   const s = cellIdx(sx, sz);
   const t0 = cellIdx(tx, tz);
   if (s < 0 || t0 < 0) return null;
-  const nav = isAlly(HUMAN, f) ? allied : outside;
+  const nav = network(f);
   const { search } = nav;
   const t = findGoal(s, t0, nav, maxIter);
   if (t < 0) return null;
@@ -170,7 +174,7 @@ export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 
 }
 /** Ground component of an open cell, shared by pathfinding and objective placement. */
 export function groundRegion(c: number, f: number = HUMAN): number {
-  return regionOf(c, isAlly(HUMAN, f) ? allied : outside);
+  return regionOf(c, network(f));
 }
 function regionOf(c: number, nav: Nav): number {
   if (nav.ver !== LAYOUT.ver) {
@@ -218,6 +222,7 @@ export function losFree(
   r: number = SOLDIER.pathClear,
 ): boolean {
   const ally = isAlly(HUMAN, f);
+  const gate = f === FLOW_F;
   const d = hypot(x1 - x0, z1 - z0);
   const n = Math.ceil(d / SOLDIER.pathProbe);
   for (let i = 1; i <= n; i++) {
@@ -225,11 +230,11 @@ export function losFree(
     const x = x0 + (x1 - x0) * t;
     const z = z0 + (z1 - z0) * t;
     if (!r) {
-      if (bodyBlocked(x, z, ally)) return false;
+      if (bodyBlocked(x, z, ally, gate)) return false;
       continue;
     }
-    if (bodyBlocked(x + r, z + r, ally) || bodyBlocked(x - r, z + r, ally)) return false;
-    if (bodyBlocked(x + r, z - r, ally) || bodyBlocked(x - r, z - r, ally)) return false;
+    if (bodyBlocked(x + r, z + r, ally, gate) || bodyBlocked(x - r, z + r, ally, gate)) return false;
+    if (bodyBlocked(x + r, z - r, ally, gate) || bodyBlocked(x - r, z - r, ally, gate)) return false;
   }
   return true;
 }

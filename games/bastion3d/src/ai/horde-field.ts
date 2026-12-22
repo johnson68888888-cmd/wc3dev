@@ -49,11 +49,7 @@ export function fieldOrders(h: Horde): void {
   const goal = objective(h);
   r.detachments = {};
   if (goal < 0) return;
-  const list: number[] = [];
-  for (const id in G.cohorts) {
-    const i = zRowOf(+id, -1);
-    if (i >= 0 && Z.state[i] === ZSTATE.active && !hostType(Z.host[i])?.boss) list.push(i);
-  }
+  const list = available(h);
   const x = cellX(goal);
   const z = cellZ(goal);
   const distance = (i: number) => (Z.x[i] - x) ** 2 + (Z.z[i] - z) ** 2;
@@ -66,7 +62,38 @@ export function fieldOrders(h: Horde): void {
   }
 }
 
+function available(h: Horde) {
+  const list: number[] = [];
+  for (const id in G.cohorts) {
+    const i = zRowOf(+id, -1);
+    if (i < 0 || Z.state[i] !== ZSTATE.active || hostType(Z.host[i])?.boss) continue;
+    const sq = h.sq[Z.sq[i] - 1];
+    if (sq?.nest !== undefined && !sq.hold && hostType(BLD[sq.nest].host ?? 0)?.boss && h.industry.order !== 'return')
+      continue;
+    list.push(i);
+  }
+  return list;
+}
 function flank(b: Building) {
   const c = doorCell(b);
   return c + (Math.abs(G.campX - b.x) > Math.abs(G.campZ - b.z) ? N : 1);
+}
+
+// Reuse the leader's marching slot so nearby escorts keep the same flank even if the strategic objective changes.
+export function assemble(h: Horde, q: number): number {
+  const r = h.industry;
+  const leader = r.live.map((id) => (id ? zRowOf(id, -1) : -1)).find((i) => i >= 0 && Z.sq[i] === q + 1);
+  if (leader === undefined) return 0;
+  let n = 0;
+  for (const id in G.cohorts) {
+    const i = zRowOf(+id, -1);
+    if (i < 0 || Z.state[i] !== ZSTATE.active || hostType(Z.host[i])?.boss) continue;
+    const other = h.sq[Z.sq[i] - 1];
+    if (other?.nest !== undefined && Z.sq[i] !== q + 1 && hostType(BLD[other.nest].host ?? 0)?.boss) continue;
+    if (Math.hypot(Z.x[i] - Z.x[leader], Z.z[i] - Z.z[leader]) > I.escortRadius) continue;
+    Z.sq[i] = q + 1;
+    delete r.detachments[Z.id[i]];
+    if (++n >= I.escortSlots[hordeTier()]) break;
+  }
+  return n;
 }

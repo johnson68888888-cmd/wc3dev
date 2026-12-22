@@ -7,7 +7,7 @@ import { hostType } from '../data/legion.ts';
 import { G } from '../sim/game-state.ts';
 import { cellX, cellZ } from '../world/grid.ts';
 import { SQUADS } from '../zombies/squads.ts';
-import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import type { Horde } from './faction-state.ts';
 import { HORDE_F, hordeTier } from './horde-state.ts';
 import { issue } from './issue.ts';
@@ -36,7 +36,7 @@ export function musterStep(h: Horde): void {
   for (let q = SQUADS; q < h.sq.length; q++) {
     const s = h.sq[q];
     if (!s.hold || s.nest === undefined) continue;
-    const limit = waitTime(h, BLD[s.nest].host);
+    const limit = waitTime(h, q, BLD[s.nest].host);
     const ready = at[q + 1] >= T.group || (s.t >= 0 && G.time - s.t >= limit);
     if (ready || !BLD[s.nest].alive || G.finalSpawned || (!BLD[s.nest].host && G.wave >= h.prepared))
       issue({ t: 'horde', op: 'charge', sq: q, f: HORDE_F });
@@ -44,7 +44,11 @@ export function musterStep(h: Horde): void {
   if (G.wave >= h.prepared) h.prepared = 0;
 }
 
-function waitTime(h: Horde, host?: number) {
+function waitTime(h: Horde, q: number, host?: number) {
   if (!hostType(host ?? 0)?.boss) return T.wait;
-  return h.industry.live.filter(Boolean).length < 2 ? I.convene[hordeTier()] : I.rally;
+  const leader = h.industry.live.map((id) => (id ? zRowOf(id, -1) : -1)).find((i) => i >= 0 && Z.sq[i] === q + 1);
+  if (leader === undefined) return 0;
+  if (h.industry.live.filter(Boolean).length > 1) return I.parade;
+  if (G.nextWave >= G.time && G.nextWave - G.time <= I.rendezvous) return I.parade;
+  return I.convene[hordeTier()];
 }

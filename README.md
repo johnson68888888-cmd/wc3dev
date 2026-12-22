@@ -37,6 +37,7 @@ npm run fix      # Biome fixes and formatting, then re-flows comments and Markdo
 npm run test     # Vitest only (file names optional)
 npm run e2e      # Playwright smoke tests (build first)
 npm run bench    # sim performance benchmarks (Node)
+npm run horde:series  # run Bastion3d campaigns and record horde economy, production and combat
 npm run wasm     # recompile packages/kernels to WebAssembly after editing its Rust (needs cargo and wasm32)
 npm run codemap  # writes docs/CODEMAP.md (file index of first-line purpose comments, untracked)
 npm run alloc -- bastion3d   # JS allocation per frame

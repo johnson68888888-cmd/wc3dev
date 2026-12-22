@@ -86,6 +86,17 @@ function zombieRatio(i: number, x: number, y: number): number {
   return sz > 1 ? Number.POSITIVE_INFINITY : pickRatio(sx, sy, x, y, zombiePickR(T.rad));
 }
 
+/** Large guards have extra click padding in open ground. Don't let that padding steal clicks on a visible
+ * enemy building. Direct hits, legion bodies and field bosses keep their usual priority. */
+function guardPick(i: number, ratio: number, x: number, y: number, ground?: typeof _p): number {
+  if (i < 0 || hostType(Z.host[i]) || lordOf(Z.rank[i])) return i;
+  if (ratio * zombiePickR(ZT[Z.type[i]].rad) ** 2 <= soldierPickD2()) return i;
+  const p = ground ?? groundAt(x, y, _p);
+  const c = p ? cellIdx(p.x, p.z) : -1;
+  const b = c >= 0 ? BLD[gBld[c]] : undefined;
+  return b?.alive && isEnemy(HUMAN, b.f) && inspectable(b) ? -1 : i;
+}
+
 /** Living zombie drawn nearest to screen point (x, y), bigger bodies picked from further away; -1 if none. */
 export function zombieAt(x: number, y: number): number {
   let best = -1;
@@ -97,7 +108,7 @@ export function zombieAt(x: number, y: number): number {
       best = i;
     }
   }
-  return best;
+  return guardPick(best, bd, x, y);
 }
 
 /** Row of the field boss under (x, y), or -1: far bigger than the crowd, his back is metres from where he stands. */
@@ -137,7 +148,7 @@ export function zombieHover(x: number, y: number): number {
       best = hits[k];
     }
   }
-  return best;
+  return guardPick(best, bd, x, y, _p);
 }
 
 /** Index in G.loot.drops of the drawn item whose gem is nearest to screen point (x, y), within its pick radius; -1 if

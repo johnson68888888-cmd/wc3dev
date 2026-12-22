@@ -3,6 +3,7 @@ import { BLD, type Footprint, footprint } from '../buildings/buildings.ts';
 import { buildCheck } from '../buildings/tech.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { RAISE } from '../data/horde-buildings.ts';
+import { BRANCHES, INDUSTRY as I } from '../data/horde-industry.ts';
 import { G } from '../sim/game-state.ts';
 import { CAMP } from '../world/grid.ts';
 import { safePerimeter } from './horde-space.ts';
@@ -15,6 +16,8 @@ export function constructColony(key: BuildingKey): boolean {
   let score = Number.NEGATIVE_INFINITY;
   const def = BDEF[key];
 
+  const need = BRANCHES.find((p) => p.temple === key)?.support;
+  const origin = need && BLD.find((b) => b.f === H && b.alive && b.def.key === need);
   const nests = centres();
   const count = nests.length;
   if (!count) return false;
@@ -27,7 +30,8 @@ export function constructColony(key: BuildingKey): boolean {
     const dist = Math.hypot(p.cx - CAMP.x, p.cz - CAMP.z);
     if (dist < RAISE.ccGap / 2 || buildCheck(H, def, p) || !safePerimeter(key, p)) continue;
     const delta = dist - Math.hypot(b.x - CAMP.x, b.z - CAMP.z);
-    const v = positionScore(key, delta, !!b.def.lair, r);
+    const gather = origin ? Math.max(0, I.factoryRadius - Math.hypot(origin.x - p.cx, origin.z - p.cz)) : 0;
+    const v = gather + positionScore(key, delta, !!b.def.lair, r);
     if (v > score) {
       best = p;
       score = v;

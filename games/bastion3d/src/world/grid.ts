@@ -85,9 +85,9 @@ export const blockedAt = (x: number, z: number): boolean => {
   const c = cellIdx(x, z);
   return c < 0 || gBlock[c] !== FREE;
 };
-export function bodyBlocked(x: number, z: number, ally: boolean): boolean {
+export function bodyBlocked(x: number, z: number, ally: boolean, colony = false): boolean {
   const c = cellIdx(x, z);
-  return c < 0 || (gBlock[c] !== FREE && (!ally || gGate[c] !== 1));
+  return c < 0 || (gBlock[c] !== FREE && (colony ? gGate[c] !== 2 : !ally || gGate[c] !== 1));
 }
 /** slideBody's input [x, z, mx, mz, r] and output [x, z]: a typed array, so no double crosses the call (a call V8
  *  does not inline boxes them; docs/rules/performance.md). zombie-step.ts inlines the same slide by hand. */

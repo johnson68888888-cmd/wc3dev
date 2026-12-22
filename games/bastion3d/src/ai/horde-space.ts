@@ -11,6 +11,9 @@ export function safePerimeter(key: BuildingKey, p: Footprint): boolean {
   const d = BDEF[key];
   const w = d.w;
   const depth = 'depth' in d ? (d.depth ?? w) : w;
+  return safeStrip(p, w, depth);
+}
+export function safeStrip(p: Footprint, w: number, depth: number): boolean {
   if (p.ix0 < 1 || p.iz0 < 1 || p.ix0 + w >= N || p.iz0 + depth >= N || p.cells.some(frontReserved)) return false;
   const start = p.iz0 * N + p.ix0;
   return ring(start, w, depth, p) && freeDoors(p, w, depth);
@@ -30,7 +33,11 @@ function freeDoors(p: Footprint, w: number, depth: number) {
     if (
       !b.alive ||
       b.f !== H ||
-      (!factoryKey(b.def.key) && b.def.key !== 'nest' && b.def.key !== 'hive' && b.def.key !== 'R02')
+      (!factoryKey(b.def.key) &&
+        b.def.key !== 'nest' &&
+        b.def.key !== 'hive' &&
+        b.def.key !== 'R02' &&
+        b.def.key !== 'T04')
     )
       continue;
     const c = doorCell(b);

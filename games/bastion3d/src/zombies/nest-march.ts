@@ -7,7 +7,7 @@ import { battleFront } from '../data/fronts.ts';
 import { TROOPS as T } from '../data/horde-buildings.ts';
 import { G } from '../sim/game-state.ts';
 import { nearestFree } from '../world/flow.ts';
-import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, LAYOUT, MAP, N, NN } from '../world/grid.ts';
+import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gGate, LAYOUT, MAP, N, NN } from '../world/grid.ts';
 import { campIntruder } from './guard.ts';
 import { Z } from './zombies.ts';
 
@@ -18,7 +18,7 @@ let next = new Int32Array(0);
 let head = 0;
 let tail = 0;
 function visit(c: number): void {
-  if (next[c] !== -1 || gBlock[c] !== CELL.free) return;
+  if (next[c] !== -1 || (gBlock[c] !== CELL.free && gGate[c] !== 2)) return;
   if ((cellX(c) - CAMP.x) ** 2 + (cellZ(c) - CAMP.z) ** 2 < T.avoid ** 2) return;
   next[c] = queue[head];
   queue[tail++] = c;

@@ -12,23 +12,15 @@ test('inspect a working temple in a running colony @perf', async ({ page }) => {
   console.log(await expectRealGPU(page));
   await page.click('#b-start');
   await matchStarted(page);
-  const rules = {
-    ...DEFAULT_RULES,
-    firstWave: 300,
-    waveGap: 210,
-    startGold: 2500,
-    incomeMul: 3,
-    buildSpeed: 2,
-    zombieHp: 0.5,
-  };
+  const rules = DEFAULT_RULES;
   const map = { ...DEFAULT_MAP, fog: 'off' };
-  await ev(page, `__dbg.startGame(2.5,${JSON.stringify(map)},${JSON.stringify(rules)})`);
+  await ev(page, `__dbg.startGame(1,${JSON.stringify(map)},${JSON.stringify(rules)})`);
   const info = await ev<{ id: number; name: string }>(
     page,
     `(()=>{
  const d=__dbg;
- d.setSpeed(0);d.newGame(2.5,3,${JSON.stringify(map)},${JSON.stringify(rules)});
- d.command({t:'deputy',level:3,on:true});
+ d.setSpeed(0);d.newGame(1,4,${JSON.stringify(map)},${JSON.stringify(rules)});
+ d.command({t:'deputy',level:4,on:true});
  for(let k=0;k<28000&&!d.G.over;k++){
    d.simStep(1/d.SIM_HZ);d.EV.clear();
    if(k%d.SIM_HZ)continue;
@@ -44,11 +36,27 @@ test('inspect a working temple in a running colony @perf', async ({ page }) => {
   await nextFrames(page, 16);
   const hint = page.locator('#hint button');
   if (await hint.isVisible()) await hint.click();
+  // A sleeping guard's expanded pick radius overlaps this temple at standard zoom.
   const [[x, y]] = await project(page, `[__dbg.BLD[${info.id}]].map(b=>[b.x,1,b.z])`);
   await page.mouse.click(x, y);
   await page.mouse.move(300, 400);
   await expect(page.locator('#sel')).toContainText(info.name);
   await expect(page.locator('#sel')).toContainText('培育');
   await page.screenshot({ path: 'shots/horde-rts/temple.png' });
+  await ev(
+    page,
+    `(()=>{
+   const d=__dbg;
+   for(let k=0;k<6000&&!d.G.over;k++){
+    const gate=d.BLD.find(b=>b.def.key==='D02'&&b.alive&&b.done);
+    if(gate){d.camFocus(gate.x,gate.z);d.CAM.tdist=32;return;}
+    d.simStep(1/d.SIM_HZ);d.EV.clear();
+   }
+   throw Error('no complete curtain');
+  })()`,
+  );
+  await settle(page);
+  await nextFrames(page, 16);
+  await page.screenshot({ path: 'shots/horde-rts/rampart.png' });
   expect(errors).toEqual([]);
 });

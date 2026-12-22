@@ -14,6 +14,7 @@ import type { Product } from './horde-industry-state.ts';
 import { constructColony } from './horde-layout.ts';
 import { missionOrders } from './horde-missions.ts';
 import { worksAt } from './horde-orders.ts';
+import { fortifyNest } from './horde-rampart.ts';
 import { hordeSees } from './horde-sense.ts';
 import { HORDE_F as H, hordeTier } from './horde-state.ts';
 import { issue } from './issue.ts';
@@ -22,29 +23,49 @@ const site = (key: BuildingKey) => BLD.find((b) => b.f === H && b.alive && b.def
 function threats(h: Horde) {
   const r = h.industry;
   const s = r.scores;
-  s.fill(0);
+  s[0] = s[3] = 0;
+  s[1] *= I.memory;
+  s[2] *= I.memory;
   for (const b of r.reports) {
-    if (b.fire) s[0] += 2;
-    if (b.wall) s[3]++;
+    if (b.fire) s[0] += I.guns;
+    if (b.wall) s[3] += I.wall;
   }
-  let troops = 0;
+  mobileThreats(s);
+  for (let i = 0; i < s.length; i++) s[i] = Math.round(s[i] * 100) / 100;
+}
+function mobileThreats(s: number[]) {
+  const clusters: { x: number; z: number; n: number }[] = [];
   for (const u of SOL) {
     if (!u.alive || u.dying || !isEnemy(H, u.f) || !hordeSees(u.x, u.z)) continue;
     if (u.def.hero) {
-      if (G.hero.st.windwalk <= 0) s[1] += 5;
-    } else troops++;
+      if (G.hero.st.windwalk <= 0) s[1] = I.hero + Math.min(G.hero.level, I.hero);
+      continue;
+    }
+    const group = clusters.find((p) => Math.hypot(p.x - u.x, p.z - u.z) < I.density);
+    if (group) s[2] = Math.max(s[2], (++group.n - 3) * I.mass);
+    else if (clusters.length < I.slots) clusters.push({ x: u.x, z: u.z, n: 1 });
   }
-  s[2] = Math.max(0, troops - 3);
 }
 function choose(h: Horde) {
   threats(h);
   const r = h.industry;
   const s = r.scores;
+  const committed = BRANCHES.find(
+    (p, k) =>
+      !r.live[k] &&
+      r.until[k] <= G.time &&
+      !r.jobs.some((o) => o.product === p.temple) &&
+      (r.jobs.some((o) => o.product === p.rite) || (r.tech.includes(p.rite) && !r.dead[k])),
+  );
+  if (committed) {
+    r.route = BRANCHES.indexOf(committed);
+    return committed;
+  }
   let best = Number.NEGATIVE_INFINITY;
   let j = r.route;
   for (let k = 0; k < BRANCHES.length; k++) {
     if (r.live[k] || r.until[k] > G.time || r.jobs.some((o) => o.product === BRANCHES[k].temple)) continue;
-    const v = s[k] + (r.route === k && G.time < r.lock ? 3 : 0) + (r.tech.includes(BRANCHES[k].base) ? 1 : 0);
+    const v = s[k] + (r.route === k && G.time < r.lock ? I.pivot : 0) + (r.tech.includes(BRANCHES[k].base) ? 1 : 0);
     if (v > best) {
       best = v;
       j = k;
@@ -52,7 +73,7 @@ function choose(h: Horde) {
   }
   if (j !== r.route) {
     r.route = j;
-    r.lock = G.time + I.intel / 2;
+    r.lock = G.time + I.commit;
   }
   return BRANCHES[j];
 }
@@ -74,7 +95,7 @@ function build(h: Horde, k: BuildingKey) {
 function develop(h: Horde, route: (typeof BRANCHES)[number]) {
   const r = h.industry;
   for (const key of ['R01', 'R02', route.opening, 'R03'] as const) if (!site(key)) return build(h, key);
-  if (r.tech.length && !site('R04')) return build(h, 'R04');
+  if (r.live.some(Boolean) && !site('R04')) return build(h, 'R04');
   if (!r.tech.includes(route.base)) return study(h, route.base);
   if (!site(route.support)) return build(h, route.support);
   if (!r.tech.includes(route.rite)) return study(h, route.rite);
@@ -97,7 +118,7 @@ function strength() {
 function reinforce(h: Horde, route: (typeof BRANCHES)[number]) {
   const r = h.industry;
 
-  if (!site('R01')?.done || !site('R02')?.done) return;
+  if (G.time < r.nextTraining || !site('R01')?.done || !site('R02')?.done) return;
   const factories: FactoryKey[] = [
     route.escort,
     route.support,
@@ -105,6 +126,7 @@ function reinforce(h: Horde, route: (typeof BRANCHES)[number]) {
     'S01',
     'S03',
     'S05',
+    'B01',
     'B02',
     'B03',
     'B04',
@@ -117,13 +139,19 @@ function reinforce(h: Horde, route: (typeof BRANCHES)[number]) {
 
   const { alive, total } = strength();
   if (total + r.jobs.filter((o) => factoryKey(o.product)).length >= I.soldiers[hordeTier()]) return;
-  const keep = r.tech.length
-    ? site(route.temple) && !r.jobs.some((o) => o.product === route.temple)
-      ? I.reserve * 5
-      : I.reserve * 3
-    : I.reserve;
+  const nursing = r.jobs.find((o) => o.product.startsWith('F'));
+  const plan = BRANCHES.find((p) => p.temple === nursing?.product);
+  if (plan) factories.unshift(plan.escort, plan.support, plan.opening);
+  const keep = nursing
+    ? I.stock[hordeTier()]
+    : site(route.temple)
+      ? I.reserve * 4
+      : r.tech.length
+        ? I.campaignReserve[hordeTier()]
+        : I.reserve;
   const empty = total === 0 && !r.jobs.some((o) => factoryKey(o.product));
-  fillVacancy(factories, alive, empty && r.tech.length > 0 && !site(route.temple) ? I.reserve : keep);
+  if (fillVacancy(factories, alive, empty && !site(route.temple) ? I.reserve : keep))
+    r.nextTraining = G.time + I.trainGap[hordeTier()];
 }
 function fillVacancy(factories: FactoryKey[], alive: Map<number, number>, keep: number) {
   const w = wallet(H);
@@ -140,20 +168,18 @@ function fillVacancy(factories: FactoryKey[], alive: Map<number, number>, keep: 
       least = n;
     }
   }
-  if (candidate && factoryKey(candidate.def.key)) start(candidate, candidate.def.key);
+  return candidate && factoryKey(candidate.def.key) && start(candidate, candidate.def.key);
 }
 function diversify(h: Horde, route: (typeof BRANCHES)[number]) {
   const r = h.industry;
   if (wallet(H).essence < I.reserve * 2) return;
   const other = route.base === 'blood' ? 'armour' : 'blood';
   const options: BuildingKey[] = [
+    route.escort,
     'R04',
     'R05',
     'T04',
     'D04',
-    'D02',
-    'D01',
-    route.escort,
     'S03',
     'S01',
     'S05',
@@ -181,15 +207,17 @@ export function directIndustry(h: Horde): void {
   const r = h.industry;
   if (G.time >= r.nextScout && site('R02') && start(site('nest') ?? site('hive'), 'H03'))
     r.nextScout = G.time + I.interval[hordeTier()];
-  const acted = develop(h, route);
+  const nursing = BRANCHES.find((p) => r.jobs.some((o) => o.product === p.temple));
+  const acted = !nursing && develop(h, route);
   if (site('T03')?.done && wallet(H).soul < I.reserve && r.nextOffering <= G.time)
     issue({ t: 'horde', op: 'offer', f: H });
+  fortifyNest(h);
   reinforce(h, route);
   if (
     !acted &&
     (r.jobs.some((o) => o.product.startsWith('F')) || (r.live.some(Boolean) && wallet(H).essence > I.reserve * 4))
   )
-    diversify(h, route);
+    diversify(h, nursing ?? route);
   if (wallet(H).essence > I.reserve * 2) {
     start(site('hive'), 'H01');
     start(site('R02'), 'H02');
