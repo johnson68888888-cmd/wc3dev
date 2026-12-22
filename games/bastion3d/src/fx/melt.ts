@@ -1,4 +1,4 @@
-// Molten rock with a body: torn curtains of lava thrown up from the floor, and the gobs that break off them. One
+// Heavy liquid with a body (lava, blood): torn curtains thrown up from the floor, and the gobs that break off them. One
 // curtain is a closed wall round (x, z); wide it is a wave, thin and tall it is a jet, stretched it lines a cut.
 import { fbm, showInstances, snoise, uploadFirst } from '@wc3dev/render';
 import {
@@ -11,20 +11,16 @@ import {
   dFdy,
   Fn,
   float,
-  mix,
   normalize,
   positionGeometry,
   positionWorld,
   sin,
-  smoothstep,
   vec2,
   vec3,
   vec4,
 } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { GU } from '../render/uniforms.ts';
 import { cornerHeight } from '../world/corner-tex.ts';
-import { blaze } from './caldera-ink.ts';
 
 type F = T.Node<'float'>;
 const AROUND = 288;
@@ -48,25 +44,17 @@ export interface Curtain {
   seed: number;
 }
 
-/** Dark crust over a glowing body, lit by the sun a little and by its own heat a lot. */
-function lava(heat: F, flow: F, fine: F): T.Node<'vec3'> {
+/** Colour of the liquid from its heat 0..1 (fresh to spent), a broad and a fine noise. */
+export type LiquidSkin = (heat: F, flow: F, fine: F) => T.Node<'vec3'>;
+
+/** How squarely the sheet faces the sky, and how edge-on it stands to the camera, both 0..1. */
+export function liquidFacing(): { up: F; edge: F } {
   const face = normalize(cross(dFdx(positionWorld), dFdy(positionWorld)));
   const view = normalize(cameraPosition.sub(positionWorld));
-  const edge = face.dot(view).abs().oneMinus();
-  // cooling skin in long strings: black over most of a cool sheet, torn to the glow where it is hot or folded
-  const skin = flow.add(fine.mul(0.42)).sub(heat.mul(0.95)).add(0.5);
-  const crust = smoothstep(-0.12, 0.2, skin);
-  const k = heat.mul(0.5).add(flow.mul(0.42)).add(fine.mul(0.16)).add(0.08).sub(edge.mul(0.24)).sub(crust.mul(0.5));
-  const light = face.y
-    .abs()
-    .mul(0.5)
-    .add(0.5)
-    .mul(mix(float(1), float(0.35), GU.uNight));
-  const glow = blaze(k.clamp(0, 0.95)).mul(crust.mul(0.86).oneMinus());
-  return glow.add(vec3(0.085, 0.062, 0.052).mul(crust).mul(light).mul(fine.mul(0.5).add(1)));
+  return { up: face.y.abs(), edge: face.dot(view).abs().oneMinus() };
 }
 
-function curtainSkin(time: F): T.MeshBasicNodeMaterial {
+function curtainSkin(time: F, ink: LiquidSkin): T.MeshBasicNodeMaterial {
   const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: false });
   const place = attribute<'vec3'>('aPlace', 'vec3');
   const shape = attribute<'vec4'>('aShape', 'vec4');
@@ -107,19 +95,30 @@ function curtainSkin(time: F): T.MeshBasicNodeMaterial {
     const thin = at.z.mul(at.z).mul(0.72).add(body.y.mul(0.75)).sub(0.38);
     Discard(flow.mul(0.6).add(fine.mul(0.38)).add(0.3).lessThan(thin).or(body.w.lessThan(0.05)));
     const heat = float(1.02).sub(at.z.mul(0.36)).sub(body.x.max(0).mul(0.24)).sub(body.y.mul(0.2));
-    return vec4(lava(heat, flow, fine), 1);
+    return vec4(ink(heat, flow, fine), 1);
   })();
   return m;
 }
 
-function gobSkin(): T.MeshBasicNodeMaterial {
+function gobSkin(ink: LiquidSkin): T.MeshBasicNodeMaterial {
   const m = new T.MeshBasicNodeMaterial({ fog: false });
   const hot = attribute<'float'>('aHeat', 'float');
   const p = positionGeometry;
-  const lump = snoise(p.mul(2.2).add(hot.mul(3)));
-  m.positionNode = p.mul(lump.mul(0.34).add(1));
-  m.colorNode = lava(hot, fbm(p.mul(1.6)), snoise(p.mul(4.2)));
+  m.colorNode = ink(hot, fbm(p.mul(1.6)), snoise(p.mul(4.2)));
   return m;
+}
+
+/** A lumpy ball one metre across. The lumps are in the mesh: a `positionNode` runs after three has placed the instance
+ *  and would put every gob back at the world's origin. */
+function lumpyBall(): T.BufferGeometry {
+  const ball = new T.IcosahedronGeometry(0.5, 2);
+  const at = ball.getAttribute('position');
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+    const k = 1 + 0.17 * (Math.sin(6 * x + 4 * y) + Math.sin(7 * z - 5 * y + 1));
+    at.setXYZ(i, x * k, y * k, z * k);
+  }
+  return ball;
 }
 
 /** An empty instanced mesh whose material reads its own attributes. */
@@ -146,7 +145,7 @@ export class Melt {
   private wallCount = 0;
   private gobCount = 0;
 
-  constructor(time: F, walls: number, gobs: number) {
+  constructor(time: F, walls: number, gobs: number, ink: LiquidSkin) {
     const sheet = new T.PlaneGeometry(Math.PI * 2, 1, AROUND, UP).translate(0, 0.5, 0);
     this.place = slot(walls, 3);
     this.shape = slot(walls, 4);
@@ -154,11 +153,11 @@ export class Melt {
     this.extra = slot(walls, 2);
     sheet.setAttribute('aPlace', this.place).setAttribute('aShape', this.shape);
     sheet.setAttribute('aLife', this.life).setAttribute('aExtra', this.extra);
-    this.walls = instanced(sheet, curtainSkin(time), walls);
-    const ball = new T.IcosahedronGeometry(0.5, 2);
+    this.walls = instanced(sheet, curtainSkin(time, ink), walls);
+    const ball = lumpyBall();
     this.heat = slot(gobs, 1);
     ball.setAttribute('aHeat', this.heat);
-    this.gobs = instanced(ball, gobSkin(), gobs);
+    this.gobs = instanced(ball, gobSkin(ink), gobs);
     this.group.add(this.walls, this.gobs);
   }
 

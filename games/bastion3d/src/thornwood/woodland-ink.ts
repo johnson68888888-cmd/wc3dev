@@ -4,6 +4,7 @@ import { fbm, snoise, spellFamily, sstep } from '@wc3dev/render';
 import { attribute, float, max, mix, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type * as T from 'three/webgpu';
 import { CardPool } from '../fx/cards.ts';
+import { liquidFacing } from '../fx/melt.ts';
 import { GU } from '../render/uniforms.ts';
 
 type F = T.Node<'float'>;
@@ -139,6 +140,18 @@ function drop() {
   const shine = sstep(0.2, 0.05, p.sub(vec2(-0.32, 0.4)).length()).mul(0.3);
   const ink = tintOf().mul(lit.add(through)).add(vec3(shine));
   return vec4(ink.mul(mix(float(1), float(0.45), GU.uNight)).mul(body), body.mul(0.94));
+}
+
+/** Thick blood: near black where it is deep, a wet red where the sheet thins, with broken gloss. It gives no light. */
+export function bloodSkin(heat: F, flow: F, fine: F): T.Node<'vec3'> {
+  const { up, edge } = liquidFacing();
+  const thin = smoothstep(-0.1, 0.75, flow.mul(0.7).add(edge.mul(0.45)).add(heat.mul(0.25)).sub(0.1));
+  const body = mix(vec3(0.05, 0.0016, 0.003), vec3(0.3, 0.008, 0.012), thin);
+  const gloss = smoothstep(0.36, 0.66, fine.mul(0.55).add(flow.mul(0.45)).add(up.mul(0.12))).mul(0.34);
+  return body
+    .mul(up.mul(0.5).add(0.75))
+    .add(vec3(0.62, 0.3, 0.28).mul(gloss))
+    .mul(mix(float(1), float(0.42), GU.uNight));
 }
 
 export type WoodLayer = 'dust' | 'vapour' | 'miasma' | 'spark' | 'streak' | 'ribbon' | 'leaf' | 'drop';

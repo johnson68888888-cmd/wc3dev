@@ -5,9 +5,9 @@ import * as T from 'three/webgpu';
 import { type CardPool, dice, faceCamera } from '../fx/cards.ts';
 import { HeatField } from '../fx/heat-field.ts';
 import { HotRock } from '../fx/hot-rock.ts';
+import { Melt } from '../fx/melt.ts';
 import { groundY } from '../world/heights.ts';
-import { blaze, FurnaceInk } from './caldera-ink.ts';
-import { Melt } from './melt.ts';
+import { blaze, FurnaceInk, lava } from './caldera-ink.ts';
 import { Scorch } from './scorch.ts';
 
 /** Metres between the spots ground fire can stand on, and how far out they are looked for. */
@@ -23,7 +23,7 @@ export class CalderaFire {
   /** Thin slabs of the floor, flat along y and longest along x. */
   readonly crust = new HotRock({ max: 90, shade: 0.8, tinted: false, glow: blaze, piece: 'basalt' });
   readonly bomb = new HotRock({ max: 3, shade: 0.8, tinted: false, glow: blaze, piece: 'lavaBomb', great: true });
-  readonly melt = new Melt(this.time, 14, 220);
+  readonly melt = new Melt(this.time, 14, 220, lava);
   readonly group = new T.Group();
   readonly scorch: Scorch;
   /** The last point `at` found. */

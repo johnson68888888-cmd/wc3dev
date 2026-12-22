@@ -20,7 +20,7 @@ const actors: readonly CanyonModel[] = [
     actor: {
       stride: 0.379,
       strikeView: [21.6, 4.42, -0.7, 0.23],
-      spellView: [30, 7.5, -0.62, 0.42],
+      spellView: [31, 2.6, -0.72, 0.5],
       contact: [0.149, 0.587, 0.822],
       dust: [
         [0.548, 0.244, 0.51],

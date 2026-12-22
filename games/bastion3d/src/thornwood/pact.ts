@@ -1,7 +1,7 @@
 // The allied stag uses his existing cast shapes against the horde. Count targets in one pass even in a dense wave.
 import { SPELL_ATK } from '../data/damage.ts';
 import { CROWN_STAG } from '../data/lords.ts';
-import { HORN_RUSH, STAG_CAST, STAG_CASTS, THORN_BLOOM, THORN_TIDE } from '../data/thornwood-skills.ts';
+import { HORN_RUSH, inBite, STAG_CAST, STAG_CASTS, THORN_BLOOM, THORN_TIDE } from '../data/thornwood-skills.ts';
 import { canHit } from '../sim/faction.ts';
 import { zStatusAdd } from '../zombies/status.ts';
 import { shoveZombie, zDamage } from '../zombies/zombie-damage.ts';
@@ -68,17 +68,20 @@ export function strikeHorde(c: StagState, k: number, from: number, to: number): 
     const dx = Z.x[i] - m.x;
     const dz = Z.z[i] - m.z;
     const x = dx * cos - dz * sin;
-    const at = reachedAt(k, x, dx * sin + dz * cos, m.run);
+    const z = dx * sin + dz * cos;
+    const at = reachedAt(k, x, z, m.run);
     if (at <= from || at > to || c.struck.includes(zId(i))) continue;
     c.struck.push(zId(i));
-    hit(c, i, k, x, dx, dz);
+    hit(c, i, k, x, z);
   }
 }
-function hit(c: StagState, i: number, k: number, x: number, dx: number, dz: number): void {
+function hit(c: StagState, i: number, k: number, x: number, z: number): void {
   const m = c.marks[k];
+  const dx = Z.x[i] - m.x;
+  const dz = Z.z[i] - m.z;
   const d = STAG_CASTS[k];
   if (zDamage(i, CROWN_STAG.dmg * d.mul, SPELL_ATK, false, true) || zBoss(i)) return;
-  if (d.daze) zStatusAdd(i, 'stun', d.daze);
+  if (d.daze) zStatusAdd(i, 'stun', d.daze + (inBite(z) ? THORN_TIDE.bite.daze : 0));
   if (d.sunder) {
     c.broken.push(zId(i));
     c.breakUntil = m.at + HORN_RUSH.dash + d.sunderTime;

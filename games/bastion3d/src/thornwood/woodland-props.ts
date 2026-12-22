@@ -75,7 +75,7 @@ const THORNS = {
   spire: ['stag-thorn-spire', 230, thorn(1, 0, 0, 1)],
   arch: ['stag-thorn-arch', 50, thorn(1, 0.8, 0, 1.3)],
   creeper: ['stag-thorn-creeper', 80, thorn(0.3, 0, 1, 0.6)],
-  crown: ['stag-thorn-crown', 2, thorn(1, 0, 0, 0.95)],
+  crown: ['stag-thorn-crown', 4, thorn(1, 0, 0, 0.95)],
 } as const satisfies PieceTable<string>;
 export type ThornPiece = keyof typeof THORNS;
 

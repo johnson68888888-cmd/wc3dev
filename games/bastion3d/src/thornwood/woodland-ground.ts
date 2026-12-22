@@ -70,6 +70,11 @@ export class WoodlandGround {
     }
   }
 
+  /** Fresh blood pressed out of the soil `r` metres round a spot: how a cast marks the edge of what it will hit. */
+  bleed(x: number, z: number, r: number, force: number): void {
+    this.field.ring(x, z, 0, r, force, 0, 1);
+  }
+
   /** Venom (or any liquid) soaked into a disc. */
   soak(x: number, z: number, r: number, wet: number, gain = 1): void {
     this.field.ring(x, z, 0, r, 0, wet, gain);
@@ -110,11 +115,13 @@ export class WoodlandGround {
     // blood wells up along the roots and stands in a few hollows; it shines while fresh and leaves the soil stained
     const hollow = smoothstep(0.12, 0.42, snoise(vec3(p.mul(0.62), 31)).add(rough.mul(0.3)));
     const low = max(ridge.mul(1.15), hollow);
-    const wet = smoothstep(0.42, 0.8, force).mul(smoothstep(0.3, 0.62, low));
+    const wet = max(smoothstep(0.42, 0.8, force).mul(smoothstep(0.3, 0.62, low)), smoothstep(0.86, 0.97, force));
     const stain = smoothstep(0.6, 1, churn)
       .mul(smoothstep(0, 0.6, low))
       .mul(0.75);
-    const blood = vec3(0.046, 0.0016, 0.0024)
+    // blood just welled up is red; it darkens within a second
+    const fresh = smoothstep(0.82, 0.98, force);
+    const blood = mix(vec3(0.046, 0.0016, 0.0024), vec3(0.24, 0.005, 0.01), fresh)
       .mul(lump.mul(0.3).add(0.9))
       .add(vec3(0.2, 0.13, 0.13).mul(this.sheen(p)));
     const earth = mix(mix(soil, vec3(0.036, 0.012, 0.01), stain), blood, wet);

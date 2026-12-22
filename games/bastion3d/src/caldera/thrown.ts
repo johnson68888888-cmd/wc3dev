@@ -28,7 +28,16 @@ export function gobs(f: CalderaFire, x: number, z: number, a: number, n: number,
     const size = 0.13 + 0.42 * dice(i + k * 23, 123) ** 3;
     const y = p.y + lift * t - 0.5 * PULL * t * t;
     const { x: wx, z: wz } = p;
-    f.melt.gob(wx, y, wz, Math.cos(turn) * out, lift - PULL * t, Math.sin(turn) * out, size, 1 - t * 0.42);
+    f.melt.gob(
+      wx,
+      y,
+      wz,
+      Math.cos(turn) * out,
+      lift - PULL * t,
+      Math.sin(turn) * out,
+      size * (1 - 0.3 * t),
+      1 - t * 0.8,
+    );
   }
 }
 

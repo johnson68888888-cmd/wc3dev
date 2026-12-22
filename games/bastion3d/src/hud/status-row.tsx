@@ -9,7 +9,7 @@ import { CALDERA, CALDERA_BLOW } from '../data/caldera.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
 import { STREAK_WINDOW } from '../data/streak.ts';
-import { STAG_CAST, STAG_CASTS } from '../data/thornwood-skills.ts';
+import { STAG_CAST, STAG_CASTS, THORN_TIDE } from '../data/thornwood-skills.ts';
 import { ZRANK } from '../data/zombies.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
@@ -101,7 +101,7 @@ function derivedStatus(s: Soldier, out: Shown[]): void {
   soulStatus(s, out);
   bossMarks(s, out);
 }
-const LONGEST_DAZE = Math.max(STAG_CASTS[STAG_CAST.tide].daze, CALDERA_BLOW.stun);
+const LONGEST_DAZE = Math.max(STAG_CASTS[STAG_CAST.tide].daze + THORN_TIDE.bite.daze, CALDERA_BLOW.stun);
 /** What the field bosses' skills and the stag's aura do to s. */
 function bossMarks(s: Soldier, out: Shown[]): void {
   const { rush } = STAG_CAST;

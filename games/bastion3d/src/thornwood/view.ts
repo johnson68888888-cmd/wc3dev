@@ -8,13 +8,17 @@ import { NO_DRAW } from '../app/env.ts';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
 import { finishCanyon } from '../caldera/canyon-surface.ts';
 import { FURNACE } from '../data/caldera.ts';
+import { blowsBetween } from '../data/cast-beat.ts';
 import { CROWN_STAG, STAG } from '../data/lords.ts';
+import { bloodCharge, castPhase, STAG_BLOWS } from '../data/stag-beat.ts';
 import { THORN_TIDE } from '../data/thornwood-skills.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { borrowFirelight } from '../fire/flames.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
+import { hitstopTrigger } from '../fx/hitstop.ts';
 import { padRig } from '../heroes/rig-pad.ts';
+import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { camera, renderer, scene } from '../render/render.ts';
@@ -27,9 +31,9 @@ import { SOL } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
 import { inSight, zHiddenByFog } from '../world/vision.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
+import { CAST_CLIPS, castClips } from './cast-clips.ts';
 import { stagShadow, stagUrl, startStag } from './files.ts';
-import { rushClip } from './rush-clip.ts';
-import { castLength } from './stag.ts';
+import { castLength, strikeAfter } from './stag.ts';
 import type { CastMark, StagState } from './stag-state.ts';
 import { type Moment, WoodlandFx } from './woodland-fx.ts';
 import { StagHeart } from './woodland-heart.ts';
@@ -45,7 +49,9 @@ const FLANK = 0.13 * CROWN_STAG.sc;
 const SINK = { from: 2, speed: 2.6 } as const;
 /** The fire pool's slot he lends; the lords of the canyon take 0 and 1. */
 const LIGHT_SLOT = 2;
-const CASTS = ['Attack', 'Attack', 'Rush'] as const;
+/** Shake of the ground under a full charge, and seconds the picture sticks per unit of a blow's shake. */
+const RUMBLE = 0.12;
+const HITSTOP = 0.1;
 
 class StagRig {
   readonly root: T.Group;
@@ -57,6 +63,8 @@ class StagRig {
   private readonly work: StagWork;
   private active?: T.AnimationAction;
   private last = 0;
+  /** Second of the running cast up to which its blows have been felt. */
+  private felt = 0;
   private readonly m: Moment = {
     ...{ t: 0, dt: 0, jump: true, phase: -1, duration: CROWN_STAG.rate, cast: -1, skill: 0, target: false, view: 0 },
     aim: new T.Vector3(),
@@ -68,7 +76,7 @@ class StagRig {
     this.heart = new StagHeart(root);
     this.work = new StagWork(root, this.marks);
     this.mixer = new T.AnimationMixer(root);
-    this.actions = new Map([...clips, rushClip(clips)].map((c) => [c.name, this.mixer.clipAction(c)]));
+    this.actions = new Map([...clips, ...castClips(clips)].map((c) => [c.name, this.mixer.clipAction(c)]));
     root.visible = fx.group.visible = false;
     scene.add(root, fx.group);
   }
@@ -109,6 +117,20 @@ class StagRig {
     m.cast = c.cast < 0 ? -1 : c.age;
     m.skill = Math.max(0, c.cast);
     this.root.visible = true;
+  }
+
+  /** Clip and effects of the cast he is in, `lag` seconds before the sim's step; the camera feels its blows. */
+  cast(c: StagState, lag: number): void {
+    const k = c.cast;
+    const age = Math.max(0, c.age - lag);
+    this.pose(CAST_CLIPS[k], Math.min(0.999, age / castLength(k)), castPhase(k, age), c);
+    const from = age < this.felt ? 0 : this.felt;
+    const power = blowsBetween(STAG_BLOWS[k], from, age);
+    this.felt = age;
+    camShake(bloodCharge(k, age - strikeAfter(k)) ** 3 * RUMBLE);
+    if (!power) return;
+    camShake(power);
+    hitstopTrigger(power * HITSTOP);
   }
 
   /** His body and its effects; `dead` seconds after his death, below 0 while he lives. */
@@ -168,10 +190,8 @@ function alive(rig: StagRig, c: StagState, i: number, a: number, lag: number): v
   const x = rig.root.position.x;
   const z = rig.root.position.z;
   rig.root.rotation.set(0, c.cast < 0 ? lerpAngle(Z.pyaw[i], Z.yaw[i], a) : c.marks[c.cast].yaw, 0);
-  if (c.cast >= 0) {
-    const phase = Math.min(0.999, Math.max(0, c.age - lag) / castLength(c.cast));
-    rig.pose(CASTS[c.cast], phase, phase, c);
-  } else if (Z.mode[i] === ANIM.attack) {
+  if (c.cast >= 0) rig.cast(c, lag);
+  else if (Z.mode[i] === ANIM.attack) {
     const phase = Math.min(0.999, Math.max(0, Z.mt[i] - lag) / CROWN_STAG.rate);
     rig.pose('Attack', phase, phase, c);
   } else if (Z.mode[i] === ANIM.move)
@@ -204,10 +224,8 @@ function recruited(rig: StagRig, c: StagState, t: number, a: number, lag: number
   rig.begin(t, c, x, z);
   rig.root.position.set(x, y, z);
   rig.root.rotation.set(0, c.cast < 0 ? lerpAngle(s.pyaw, s.yaw, a) : c.marks[c.cast].yaw, 0);
-  if (c.cast >= 0) {
-    const phase = Math.min(0.999, Math.max(0, c.age - lag) / castLength(c.cast));
-    rig.pose(CASTS[c.cast], phase, phase, c);
-  } else if (s.mode === ANIM.attack) {
+  if (c.cast >= 0) rig.cast(c, lag);
+  else if (s.mode === ANIM.attack) {
     const rate = soldierRate(s);
     const phase = Math.max(0, FURNACE.contact + ((s.shotT > rate ? -s.cd : s.shotT) - lag) / rate);
     rig.pose('Attack', phase, phase, c);

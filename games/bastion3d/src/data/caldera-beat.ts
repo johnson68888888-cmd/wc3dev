@@ -1,7 +1,9 @@
 // The rhythm of the mountain lord's casts: a charge that never stops growing, a blow faster than the eye the moment it
 // is full, and a short hang at the top before the weight comes down. Body, fire and noise read the same beats, in
 // seconds of the cast.
+
 import { CAST_TIME, landing, NOVA, RIFT, type Spell } from './caldera.ts';
+import { type Beats, between, blowsBetween, followBeats, throbOf } from './cast-beat.ts';
 
 const BURST = NOVA.start * CAST_TIME.Eruption;
 export const BEAT = {
@@ -23,9 +25,6 @@ export const CALL = {
   up: 4.1,
 } as const;
 
-const ramp = (a: number, b: number, t: number): number => Math.min(1, Math.max(0, (t - a) / (b - a)));
-
-type Beats = readonly (readonly [number, number])[];
 /** Cast second -> second of the clip shown: he curls tighter round the charge, then snaps open. */
 const BURST_POSE: Beats = [
   [0, 0],
@@ -61,22 +60,14 @@ const POSES: Record<Spell, Beats> = { Fissure: FIST_POSE, Barrage: CALL_POSE, Er
 
 /** The clip second to show `age` seconds into `spell`. */
 export function poseAt(spell: Spell | null | undefined, age: number): number {
-  if (!spell) return age;
-  const beats = POSES[spell];
-  for (let i = 1; i < beats.length; i++) {
-    const [t1, p1] = beats[i];
-    if (age > t1) continue;
-    const [t0, p0] = beats[i - 1];
-    return p0 + ((p1 - p0) * (age - t0)) / (t1 - t0);
-  }
-  return age;
+  return spell ? followBeats(POSES[spell], age) : age;
 }
 
 /** 0..1: how far he is bent into the press that brings the stones down (the slam pose of his fissure clip). */
 export function pressAt(spell: Spell | null | undefined, age: number): number {
   if (spell !== 'Barrage') return 0;
-  const up = ramp(CALL.hold, CALL.up, age);
-  return ramp(CALL.press, CALL.pressed, age) * (1 - up * up * (3 - 2 * up));
+  const up = between(CALL.hold, CALL.up, age);
+  return between(CALL.press, CALL.pressed, age) * (1 - up * up * (3 - 2 * up));
 }
 
 /** The seconds a cast's power builds between: it is full at the release. */
@@ -90,17 +81,16 @@ const CHARGE: Record<Spell, readonly [number, number] | null> = {
 export function chargeAt(spell: Spell | undefined, age: number): number {
   const span = spell && CHARGE[spell];
   if (!span) return 0;
-  return ramp(span[0], span[1], age) * (1 - ramp(span[1], span[1] + 0.06, age));
+  return between(span[0], span[1], age) * (1 - between(span[1], span[1] + 0.06, age));
 }
 
 /** 0..1: the throb of the charge, each beat sooner and stronger than the last; the release comes on the fourth. */
 export function throbAt(spell: Spell | undefined, age: number): number {
-  const c = chargeAt(spell, age);
-  return Math.sin(Math.PI * (1.5 * c + 2 * c * c)) ** 2 * (0.35 + 0.65 * c);
+  return throbOf(chargeAt(spell, age));
 }
 
 /** Blows the camera feels: second of the cast, strength. */
-const BLOWS: Record<Spell, readonly (readonly [number, number])[]> = {
+const BLOWS: Record<Spell, Beats> = {
   Fissure: [[RIFT.start * CAST_TIME.Fissure, 0.4]],
   Barrage: [0.65, 0.3, 0.3].map((power, i) => [landing(i) * CAST_TIME.Barrage, power] as const),
   Eruption: [
@@ -111,7 +101,5 @@ const BLOWS: Record<Spell, readonly (readonly [number, number])[]> = {
 
 /** The shake owed for the blows between two ages (s) of `spell`. */
 export function jolt(spell: Spell, from: number, to: number): number {
-  let sum = 0;
-  for (const [at, power] of BLOWS[spell]) if (from < at && at <= to) sum += power;
-  return sum;
+  return blowsBetween(BLOWS[spell], from, to);
 }

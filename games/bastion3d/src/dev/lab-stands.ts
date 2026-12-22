@@ -11,7 +11,7 @@ import type { CanyonModel } from '../data/canyon-lab.ts';
 import { STAG } from '../data/lords.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
 import { SiteLabel } from '../scenario/site-label.ts';
-import { rushClip } from '../thornwood/rush-clip.ts';
+import { castClips } from '../thornwood/cast-clips.ts';
 import { WoodlandLights } from '../thornwood/woodland-lights.ts';
 import { groundY } from '../world/heights.ts';
 import type { Motion } from './lab-motions.ts';
@@ -38,8 +38,8 @@ export type Stand = Version & {
   action?: T.AnimationAction;
 };
 
-const withRush = (model: string, clips: T.AnimationClip[]): T.AnimationClip[] =>
-  model === STAG ? [...clips, rushClip(clips)] : clips;
+const withCasts = (model: string, clips: T.AnimationClip[]): T.AnimationClip[] =>
+  model === STAG ? [...clips, ...castClips(clips)] : clips;
 
 async function version(item: CanyonModel, forest: boolean, original: boolean): Promise<Version> {
   const file = original ? originalFile : forest ? woodlandFile : canyonFile;
@@ -68,7 +68,7 @@ async function version(item: CanyonModel, forest: boolean, original: boolean): P
     root,
     gate,
     mixer: new T.AnimationMixer(root),
-    clips: withRush(item.model, animations),
+    clips: withCasts(item.model, animations),
   };
 }
 
@@ -102,15 +102,14 @@ export function swapStand(s: Stand, original: boolean): void {
 
 /** Clips of the motions that have none of their own name. */
 const CLIPS: Partial<Record<Motion, string>> = {
-  ...{ Spar: 'Attack', Aura: 'Idle', Cast: 'Attack', Cast2: 'Attack', Cast3: 'Rush' },
+  ...{ Spar: 'Attack', Aura: 'Idle', Cast: 'Attack' },
 };
 /** Plays `motion`'s clip from its start on the stand's own spot, facing +Z. */
 export function pose(stand: Stand, motion: Motion): void {
   const { item, mixer, clips, root } = stand;
   if (!('actor' in item)) return;
-  const name = CLIPS[motion] ?? motion;
-  const clip = clips.find((c) => c.name === name);
-  if (!clip) throw Error(`${item.name}: missing ${name}`);
+  const clip = clips.find((c) => c.name === motion) ?? clips.find((c) => c.name === CLIPS[motion]);
+  if (!clip) throw Error(`${item.name}: missing ${motion}`);
   mixer.stopAllAction();
   stand.action = mixer.clipAction(clip).reset().play();
   mixer.update(0);

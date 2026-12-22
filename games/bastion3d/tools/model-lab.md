@@ -49,7 +49,7 @@
   液滴），每层一个有上限的实例池。鹿王的荆棘在 `src/assets/thornwood/props/`，根须、毒液团、琥珀、花和弩箭在 `src/dev/thornwood/props/`，都是 Tripo 模型，材质和每种的数量上限
   在`woodland-props.ts` 的 `PIECES`，捕网和蛛网是同目录的两张贴图。挂点按名字绑在骨骼上，脚步落地按骨骼高度判定，地面痕迹记在世界格子里慢慢褪去，角色走开也留在原地。
   用 `#荆冠鹿王` 后点「荆棘血潮」「万棘绽放」或「血角冲撞」、`#捕网猎手` 后点「捕网」看专属技能，「噬血之心」光环一直开着，走动时能看到身后的血泊留在原地干掉。
-  时间和范围在 `src/data/thornwood-skills.ts`；全景里鹿王轮流用普通攻击和两个技能，猎手只射弩箭。
+  时间和范围在 `src/data/thornwood-skills.ts`，三招的节奏（蓄力、出招、镜头震动）在 `src/data/stag-beat.ts`；全景里鹿王轮流用普通攻击和两个技能，猎手只射弩箭。
   按「昼夜」看窗灯和夜里变暗的烟尘。
 - 九名角色和三座地标与正式地图共用模型。按上节配置编码工具，从游戏目录运行 `node tools/pack-canyon.mjs <thornwood-v2目录> --thornwood`，
   更新 `src/assets/thornwood/`（角色和地标）和 `src/dev/thornwood/`（展示道具和来源清单）。
