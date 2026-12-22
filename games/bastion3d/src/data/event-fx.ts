@@ -123,7 +123,7 @@ export const EVENT_FX = {
   /** played at `pierceDots` points along the arrow's line */
   pierceTrail: { sparks: [1.2, 4, 2.5] },
   pierceCast: { flash: [1.4, 20], sound: 'castArcane' },
-  flareCast: { flash: [3, 35], sparks: [3, 30, 4], sound: 'castFire', shake: 0.15, seenR: 4 },
+  flareCast: { flash: [3, 35], sparks: [3, 30, 4], sound: 'castFire' },
   flareBurn: { sparks: [0.2, 6, 2.5], dust: [2, 0.6, 0.6] },
   dawnCast: {
     flash: [2, 70],
@@ -158,13 +158,11 @@ export const EVENT_FX = {
     dust: [24, 2.5, 1, 1.2],
     debris: [6, 4, 0.12],
     sound: 'slam',
-    shake: 0.25,
-    seenR: 6,
   },
   bulwarkCast: { flash: [1.2, 30], sparks: [1.2, 18, 3], sound: 'castArcane' },
-  unbowedCast: { flash: [2, 45], sparks: [2.2, 36, 4], sound: 'horn', shake: 0.15, seenR: 6 },
+  unbowedCast: { flash: [2, 45], sparks: [2.2, 36, 4], sound: 'horn' },
   windwalkCast: { dust: [14, 2.2, 0.7], sparks: [1, 16, 4], flash: [1.2, 22], sound: 'castWind' },
-  dashCast: { sparks: [1.1, 24, 5], flash: [1.3, 32], sound: 'castWind', shake: 0.12, seenR: 6 },
+  dashCast: { sparks: [1.1, 24, 5], flash: [1.3, 32], sound: 'castWind' },
   bladestormCast: {
     flash: [1.8, 55],
     sparks: [1.4, 48, 8],

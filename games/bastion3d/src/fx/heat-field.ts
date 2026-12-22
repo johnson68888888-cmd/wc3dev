@@ -65,7 +65,7 @@ export class HeatField {
       heat[i] *= a;
       char[i] *= b;
       melt[i] *= c;
-      if (char[i] > top) top = char[i];
+      top = Math.max(top, char[i], melt[i]);
       bytes[k] = heat[i] * 255;
       bytes[k + 1] = char[i] * 255;
       bytes[k + 2] = melt[i] * 255;

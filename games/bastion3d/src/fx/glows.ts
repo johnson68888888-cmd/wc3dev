@@ -5,7 +5,7 @@ import { abs, atan, clamp, exp, float, fract, mix, positionGeometry, pow, step }
 import type * as THREE from 'three/webgpu';
 import { UNIT_VIEW } from '../data/view-units.ts';
 import { frostNovaGlow, shardGlow, slashGlow } from '../heroes/lich-ice-mats.ts';
-import { burnGlow, meteorGlow, pierceGlow, pillarGlow, sunGlow } from '../heroes/skill-mats.ts';
+import { meteorGlow, pillarGlow, sunGlow } from '../heroes/skill-mats.ts';
 
 const MARK = UNIT_VIEW.marker;
 
@@ -30,9 +30,7 @@ function markerGlow({ t, seed }: FxIn): THREE.Node<'vec3'> {
 
 /** Material factories for FxInstances, one per effect. */
 export const GLOW = glowFamily({
-  pierce: pierceGlow,
   meteor: meteorGlow,
-  burn: burnGlow,
   pillar: pillarGlow,
   sun: sunGlow,
   nova: frostNovaGlow,

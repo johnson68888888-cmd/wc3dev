@@ -15,7 +15,6 @@ import '../fx/order-marker.ts';
 import '../fx/particles.ts';
 import '../fx/ritual-batch.ts';
 import '../fx/strike-batch.ts';
-import '../heroes/guard-fx.ts';
 import '../heroes/skill-fx.ts';
 import '../heroes/summon-pools.ts';
 import '../heroes/sun-brush.ts';

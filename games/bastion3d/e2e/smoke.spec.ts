@@ -83,10 +83,11 @@ function buildSiege(page: Page): Promise<number> {
       D.placeBuilding(keys[i % keys.length], Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r), true);
     }
     for (let i = 0; i < 30; i++) D.uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 6) - 3, 2 + Math.floor(i / 6));
-    // the iron guard's model, and its ward / aura round the hero (meshes warmUp compiled while hidden)
+    // the iron guard's model, and the wall of shields round the hero (meshes warmUp compiled while hidden)
     D.heroSpawned(D.uSpawn('iron', 0, 4));
     D.G.hero.st.bulwark = 99;
     D.G.hero.st.unbowed = 99;
+    D.G.hero.stFull.unbowed = 100;
     // the remaining skinned GLB heroes and two summoned ghouls beside it (loaded and compiled before warmUp)
     D.uSpawn('hero', -2, 4);
     D.uSpawn('blademaster', -1, 4);
@@ -102,12 +103,12 @@ function buildSiege(page: Page): Promise<number> {
   }, UPGRADE.max);
 }
 
-/** The siege's iron guard is the live hero and its ward dome and aura show (they ease in over a few frames); all
+/** The siege's iron guard is the live hero and the shields of its wall stand round it; all
  *  skinned GLB units (ranger, iron guard, blademaster, frost knight, and pooled ghouls) are drawn. */
 async function expectGuardFx(page: Page): Promise<void> {
   const D = 'window.__dbg';
   expect(await page.evaluate(`${D}.heroUnit()?.def.key`)).toBe('iron');
-  await page.waitForFunction(`${D}.guardFx.ward.visible && ${D}.guardFx.aura.visible`, null, { timeout: 120_000 });
+  await page.waitForFunction(`${D}.shields.count > 0 && ${D}.shields.parent.visible`, null, { timeout: 120_000 });
   await page.waitForFunction(
     `${D}.glbHeroState('hero')?.shown && ${D}.glbHeroState('iron')?.shown` +
       ` && ${D}.glbHeroState('blademaster')?.shown && ${D}.glbHeroState('lichking')?.shown` +
@@ -136,13 +137,18 @@ interface SiegeDbg {
   uSpawn(key: string, x: number, z: number): unknown;
   heroSpawned(s: unknown): void;
   heroUnit(): { x: number; z: number; def: { key: string } } | undefined;
-  guardFx: { ward: { visible: boolean }; aura: { visible: boolean } };
+  shields: { count: number; parent: { visible: boolean } };
   glbHeroState(key: string): { shown: boolean; count: number } | null;
   zSpawn(type: number, x: number, z: number, active: boolean): number;
   BLD: unknown[];
   G: {
     bossId: number;
-    hero: { items: unknown[]; upgrades: Record<string, number[]>; st: { bulwark: number; unbowed: number } };
+    hero: {
+      items: unknown[];
+      upgrades: Record<string, number[]>;
+      st: { bulwark: number; unbowed: number };
+      stFull: { unbowed: number };
+    };
   };
   Z: { n: number; id: Int32Array; stun: Float32Array; stunFull: Float32Array; hp: Float32Array; mhp: Float32Array };
 }

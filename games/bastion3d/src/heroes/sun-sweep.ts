@@ -51,7 +51,7 @@ function cyclone(yaw: number, r: number, pulse: number): void {
   const a = yaw - 0.17;
   const px = x + Math.sin(a) * r * 0.945;
   const pz = z + Math.cos(a) * r * 0.945;
-  RITE.star.face(px, y, pz, 0.86 + 0.71 * pulse, k, TONE.wind);
+  RITE.star.face(px, y, pz, 0.5 + 0.4 * pulse, k, TONE.wind);
   for (let j = 0; j < 4; j++) {
     const u = (age * 1.87 + j * 0.26) % 1;
     const start = a - j * 0.41;
@@ -126,12 +126,6 @@ function castStroke(root: Object3D, yaw: number): void {
   const t = heroCastTime();
   if (heroCastMode() === HERO_ANIM.dash) {
     sunDash(start, end, t / 0.36, SKILL.dash.width);
-    for (let i = 0; i < 7; i++) {
-      const u = i / 7;
-      const f = Math.max(0, 1 - Math.abs(t * 3 - u) * 1.44);
-      light.lerpVectors(start, end, u);
-      RITE.star.face(light.x, light.y + 0.47 * Math.sin(i * 3.68), light.z, 0.98, f, TONE.wind);
-    }
   } else {
     origin.y = root.position.y + 0.25 + t * 0.95;
     sunArc(0, origin, yaw + t * 10, 4.7, 1.65 - t, 1.15, 0.56, Math.sin(Math.PI * Math.min(1, t / 0.55)));

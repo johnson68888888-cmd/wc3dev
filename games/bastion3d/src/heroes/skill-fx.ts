@@ -1,97 +1,35 @@
-// Hero skill effects: the pierce bolt and its trail, fire rain (meteors, impacts, burning ground, flames), dawn burst.
+// Hero skill effects: the stones of the fire rain, dawn's light and the sparks of bladestorm; the great casts
+// themselves are rites (hero-rites.ts).
 import { hypot } from '@wc3dev/core';
 import { FxInstances, type FxShot, jet } from '@wc3dev/render';
-import { DAWN_FX, FLARE_FX, PIERCE_FX } from '../data/skill-fx.ts';
+import { DAWN_FX, FLARE_FX } from '../data/skill-fx.ts';
 import { SKILL } from '../data/skills.ts';
-import { pushFlame } from '../fire/flames.ts';
-import { fxFlash, onFxStep } from '../fx/fx.ts';
+import { fxDebris, fxFlash, onFxStep } from '../fx/fx.ts';
 import { GLOW } from '../fx/glows.ts';
 import { FX, fxDust, fxSparks, R, randDisc, randIn } from '../fx/particles.ts';
 import { RITE } from '../fx/ritual-batch.ts';
 import { TONE } from '../fx/ritual-mats.ts';
-import { CHAR, fork } from '../fx/ritual-motion.ts';
 import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
 import { stormRadius } from './blade-skills.ts';
+import { scorchSpot, startRite } from './rite-calls.ts';
 import { discGeo, pillarGeo, pillarShape, streakGeo } from './skill-mats.ts';
 
 const streak = streakGeo();
-const bolts = new FxInstances(streak, GLOW.pierce, PIERCE_FX.pool);
 const meteors = new FxInstances(streak.clone().translate(0, 0, -1), GLOW.meteor, FLARE_FX.pool);
 const disc = discGeo();
-const burns = new FxInstances(disc, GLOW.burn, FLARE_FX.ground.pool);
 const pillars = new FxInstances(pillarGeo(), GLOW.pillar, 4, pillarShape);
 const suns = new FxInstances(disc, GLOW.sun, 2);
-const pools = [bolts, meteors, burns, pillars, suns];
+const pools = [meteors, pillars, suns];
 for (const p of pools) scene.add(p.mesh);
-burns.mesh.renderOrder = 1;
 suns.mesh.renderOrder = 1;
-
-/** Bolts in flight (sparks behind them): start, unit direction, metres flown and sparked. */
-const flying = Array.from({ length: PIERCE_FX.pool }, () => ({
-  x: 0,
-  z: 0,
-  y: 0,
-  dy: 0,
-  len: 0,
-  dx: 0,
-  dz: 0,
-  d: -1,
-  sparked: 0,
-}));
-let nextBolt = 0;
 
 /** The pierce bolt from the hero at (hx, hz) to the line's end (x, z). */
 export function fxPierce(hx: number, height: number, hz: number, x: number, z: number): void {
-  const P = PIERCE_FX;
-  const len = hypot(x - hx, z - hz) || 1;
-  const y = groundY(hx, hz) + height;
-  const dy = groundY(x, z) + P.y - y;
-  bolts.fire({
-    x: hx,
-    y,
-    z: hz,
-    dx: x - hx,
-    dy,
-    dz: z - hz,
-    sx: P.w,
-    sy: P.w,
-    sz: hypot(len, dy),
-    life: P.flight + P.fade,
-  });
-  const b = flying[nextBolt];
-  nextBolt = (nextBolt + 1) % flying.length;
-  Object.assign(b, { x: hx, z: hz, y, dy: dy / len, len, dx: (x - hx) / len, dz: (z - hz) / len, d: 0, sparked: 0 });
-}
-
-function stepBolts(dt: number): void {
-  const P = PIERCE_FX;
-  for (const b of flying) {
-    const len = b.len;
-    if (b.d < 0) continue;
-    b.d = Math.min(len, b.d + (len / P.flight) * dt);
-    for (; b.sparked + P.sparkStep <= b.d; b.sparked += P.sparkStep) {
-      const x = b.x + b.dx * b.sparked;
-      const z = b.z + b.dz * b.sparked;
-      fxSparks(x, b.y + b.dy * b.sparked, z, P.sparks[0], P.sparks[1]);
-      fxDust(x, z, ...P.dust);
-    }
-    const px = b.x + b.dx * b.d;
-    const pz = b.z + b.dz * b.d;
-    const h = b.y + b.dy * b.d;
-    RITE.star.face(px, h, pz, 1.21, 1, TONE.steel);
-    fork(b.x, b.y, b.z, px, h, pz, Math.floor(b.d / 2), 0.098, CHAR.frost, 0.78);
-    if (b.d < len) continue;
-    const ex = b.x + b.dx * len;
-    const ez = b.z + b.dz * len;
-    fxFlash(ex, groundY(ex, ez) + P.endFlash[0], ez, P.endFlash[1]);
-    fxSparks(ex, groundY(ex, ez) + P.y, ez, 11, 4.7);
-    if (inView(ex, ez, 2)) camShake(P.endShake);
-    b.d = -1;
-  }
+  startRite('pierce', hx, hz, hypot(x - hx, z - hz) || 1, Math.atan2(x - hx, z - hz), height);
 }
 
 /** Meteor impacts waiting to land: x, z, seconds left (< 0: none). */
@@ -146,15 +84,15 @@ function impact(x: number, z: number): void {
   fxSparks(x, y + 0.2, z, M.sparks[0], M.sparks[1]);
   jet(FX.embers, x, y + 0.3, z, 0, 1, 0, M.embers, M.emberJet);
   fxDust(x, z, ...M.dust);
-  RITE.star.face(x, y + 0.42, z, 1.27, 0.89, TONE.magma);
+  scorchSpot(x, z, 0.45 + 0.6 * R());
+  fxDebris(x, z, 3, 4.5, 0.14);
   if (R() < M.flashOdds) fxFlash(x, y + M.flash[0], z, M.flash[1]);
   if (inView(x, z, 2)) camShake(M.shake);
 }
 
-/** The fire rain of a new patch at (x, z), radius r: burning ground and a first volley. */
+/** The fire rain of a new patch at (x, z), radius r: the great stone and a first volley. */
 export function fxFlare(x: number, z: number, r: number): void {
-  const B = FLARE_FX.ground;
-  burns.fire({ x, y: groundY(x, z) + B.y, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life: SKILL.flare.dur });
+  startRite('comet', x, z, r);
   for (let k = 0; k < FLARE_FX.volley; k++) meteor(x, z, r);
 }
 
@@ -164,7 +102,6 @@ function stepRain(dt: number): void {
   for (const zn of zones) {
     rainAcc += dt * FLARE_FX.rate * (zn.r / 4) ** 2;
     for (; rainAcc >= 1; rainAcc--) meteor(zn.x, zn.z, zn.r);
-    zoneFlames(zn.x, zn.z, zn.r, zn.left);
   }
   for (let i = 0; i < landing.length; i += 3) {
     if (landing[i + 2] < 0) continue;
@@ -179,7 +116,7 @@ function falling(i: number, left: number): void {
   const x = landing[i] - velocity[i] * left;
   const z = landing[i + 1] - velocity[i + 2] * left;
   const y = groundY(landing[i], landing[i + 1]) - velocity[i + 1] * left;
-  const r = 0.27 + 0.09 * Math.sin(i * 11.2);
+  const r = 0.2 + 0.34 * (0.5 + 0.5 * Math.sin(i * 11.2)) ** 3;
   RITE.rock.stand(x, y, z, r, r * 1.6, 1, TONE.magma, i + left * 9, left * 14);
   RITE.star.face(x, y, z, 0.68, 0.61, TONE.magma);
   RITE.column.link(
@@ -195,27 +132,6 @@ function falling(i: number, left: number): void {
   );
 }
 
-/** Flames at fixed spots of a patch (from its position), growing in and dying down with the time `left`. */
-function zoneFlames(x: number, z: number, r: number, left: number): void {
-  const F = FLARE_FX;
-  const dur = SKILL.flare.dur;
-  const env = Math.min(1, (dur - left) / 0.4, left / 0.8);
-  RITE.ash.stand(x, groundY(x, z) + 0.124, z, r, 1, 0.61 * env, TONE.magma);
-  const n = Math.round(F.flames * (r / 4) ** 2);
-  for (let k = 0; k < n; k++) {
-    const h = fract(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453);
-    const a = (k / n) * Math.PI * 2 + h * 2;
-    const d = Math.sqrt(fract(h * 7.31)) * r * 0.85;
-    const fx = x + Math.cos(a) * d;
-    const fz = z + Math.sin(a) * d;
-    const s = (F.flameS[0] + (F.flameS[1] - F.flameS[0]) * fract(h * 3.7)) * env;
-    if (s > 0.05) pushFlame(fx, groundY(fx, fz), fz, s, h * 10);
-    if (R() < F.emberOdds * dt60) jet(FX.embers, fx, groundY(fx, fz) + s, fz, 0, 1, 0, 1, F.emberJet);
-  }
-}
-const fract = (v: number): number => v - Math.floor(v);
-let dt60 = 1;
-
 /** Dawn around the hero at (x, z): the light pillar, patches of sunlight, motes rising. */
 export function fxDawn(x: number, z: number): void {
   const D = DAWN_FX;
@@ -225,26 +141,11 @@ export function fxDawn(x: number, z: number): void {
   pillars.fire({ ...up, sx: D.core.r0, sy: D.pillar.h * 1.2, sz: D.core.r0 });
   const r = SKILL.dawn.r;
   suns.fire({ x, y: y + D.disc.y, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life: D.disc.life });
+  startRite('dawn', x, z, r);
   fxFlash(x, y + D.flash[0], z, D.flash[1]);
   for (let k = 0; k < D.motes; k++) {
     const { x: mx, z: mz } = randDisc(x, z, r);
     jet(FX.embers, mx, groundY(mx, mz) + 0.2, mz, 0, 1, 0, 1, D.moteJet);
-  }
-}
-
-/** Blademaster dash-slash streak along (ox, oz) -> (x, z) using pre-warmed bolt streak + ember sparks. */
-export function fxDash(ox: number, oz: number, x: number, z: number): void {
-  const len = hypot(x - ox, z - oz);
-  if (len < 0.2) return;
-  const y0 = groundY(ox, oz) + 1.05;
-  const dy = groundY(x, z) + 1.05 - y0;
-  bolts.fire({ x: ox, y: y0, z: oz, dx: x - ox, dy, dz: z - oz, sx: 0.28, sy: 0.28, sz: hypot(len, dy), life: 0.28 });
-  const steps = Math.max(2, Math.min(8, Math.ceil(len / 1.4)));
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const px = ox + (x - ox) * t;
-    const pz = oz + (z - oz) * t;
-    fxSparks(px, groundY(px, pz) + 0.9, pz, 5, 3.6);
   }
 }
 
@@ -273,15 +174,12 @@ function stepBladestorm(dt: number): void {
 /** New game: no effect carries over. */
 export function skillFxReset(): void {
   for (const p of pools) p.clear();
-  for (const b of flying) b.d = -1;
   landing.fill(-1);
   rainAcc = 0;
   stormAcc = 0;
 }
 
 onFxStep((dt) => {
-  dt60 = dt * 60;
-  stepBolts(dt);
   stepRain(dt);
   stepBladestorm(dt);
   for (const p of pools) p.step(dt);

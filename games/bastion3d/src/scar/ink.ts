@@ -1,10 +1,8 @@
-// Dust, vapour, soul wisps and liquid for boss blows: one premultiplied shader, coloured per piece by `aTint`.
+// Dust, vapour, soul wisps and liquid for boss blows: premultiplied, coloured per piece by `aTint`.
 // Dust and liquid carry a lit body and dim at night; wisps and halos are light.
-import { fbm, snoise, spellFamily, sstep } from '@wc3dev/render';
+import { fbm, snoise, sstep } from '@wc3dev/render';
 import { attribute, float, mix, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type * as T from 'three/webgpu';
-import { SCAR_CAP } from '../data/scars.ts';
-import { CardPool } from '../fx/cards.ts';
 import { GU } from '../render/uniforms.ts';
 
 type F = T.Node<'float'>;
@@ -131,31 +129,17 @@ function halo() {
   return vec4(tint().mul(d.oneMinus().max(0).pow(2.4)), 0);
 }
 
-/** The pools, drawn back to front: dust and vapour first, light last. */
-export function scarPools(time: F): Record<Exclude<keyof typeof SCAR_CAP, 'rock' | 'bone'>, CardPool> {
-  const layers = spellFamily({
-    dust: () => dust(time),
-    mist: () => mist(time),
-    wisp: () => wisp(time),
-    drop: () => drop(),
-    splash: () => splash(),
-    halo: () => halo(),
-  });
-  const pool = (kind: keyof typeof layers, order: number, standing: boolean): CardPool => {
-    const data = attribute<'vec2'>('aSeed', 'vec2');
-    const mat = layers[kind]({ t: data.y, seed: data.x });
-    mat.polygonOffset = false;
-    return new CardPool(mat, SCAR_CAP[kind], order, standing);
-  };
-  return {
-    dust: pool('dust', 3, true),
-    mist: pool('mist', 4, false),
-    splash: pool('splash', 5, true),
-    drop: pool('drop', 5, false),
-    wisp: pool('wisp', 6, false),
-    halo: pool('halo', 6, false),
-  };
-}
+/** Members of the airborne family (fx/air-ink.ts). */
+export const scarLayers = (
+  time: F,
+): Record<'dust' | 'mist' | 'wisp' | 'drop' | 'splash' | 'halo', () => T.Node<'vec4'>> => ({
+  dust: () => dust(time),
+  mist: () => mist(time),
+  wisp: () => wisp(time),
+  drop: () => drop(),
+  splash: () => splash(),
+  halo: () => halo(),
+});
 
 /** Light in a crack by strength 0..1: nearly black, then `hue`, then a pale heart. */
 export function seep(hue: T.Node<'vec3'>, k: F): T.Node<'vec3'> {

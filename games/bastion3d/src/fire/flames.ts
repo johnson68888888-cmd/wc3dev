@@ -63,11 +63,6 @@ export function removeFlame(f: Flame): void {
   f.anchor.removeFromParent();
 }
 
-/** One unlit flame for this frame only (burning ground), drawn with the batch. */
-export function pushFlame(x: number, y: number, z: number, s: number, seed: number): void {
-  batch.push(x, y, z, s, seed, camera.position);
-}
-
 const _wp = new THREE.Vector3();
 const _v = new THREE.Vector3();
 

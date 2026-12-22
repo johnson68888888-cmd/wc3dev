@@ -21,6 +21,7 @@ import { prepareGuardian } from './frost-guardian.ts';
 import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-anim.ts';
 import { GLB_HERO_URLS } from './hero-glb-urls.ts';
 import { hasPerk } from './hero-perks.ts';
+import './hero-rites.ts';
 import { heroCastMode, heroCastTime, heroGlow } from './hero-view.ts';
 import { padRig } from './rig-pad.ts';
 import { soulStacks } from './summon-souls.ts';

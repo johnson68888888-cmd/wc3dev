@@ -61,7 +61,7 @@
 | 商店 / 物品 | `hero-shop.ts` `hero.ts`（6 格装备、6 格背包、3 格消耗品；`units/power.ts` 战力） | `data/items.ts` | `hud/hero-card.ts` | 商店附近买卖、净化；锻造随地可用 |
 | 士兵 / 指令 | `unit-step.ts` `train.ts` `projectiles.ts` | `data/units.ts` | `unit-view.ts` `order-marker.ts` `rally-view.ts` | 魔兽式 M/A/S/H/P 指令（`packages/rts` 的 orders） |
 | 英雄 | `hero.ts`（等级、背包、`heroDef` 汇总属性；`G.hero.kind` 查 `HEROES` 得单位、技能、天赋、神器） | `data/hero.ts` | `hero-view.ts` `hud/hero-panel.tsx` | 四位英雄（守夜人、铸铁守卫、烈刃剑圣、霜誓骑士），祭坛按种类列出，首次召唤定下种类，死亡可复活 |
-| 技能 / 天赋 | `hero-skills.ts` | `data/skills.ts` | `skill-fx.ts` `skill-mats.ts` `hud/skill-text.ts` | 每位英雄五个技能（热键 Q W E D R）和四档天赋，数值和规则见 `design/heroes.md` |
+| 技能 / 天赋 | `hero-skills.ts` | `data/skills.ts` | `hero-rites.ts` `rites-*.ts` `skill-fx.ts` `hud/skill-text.ts` | 每位英雄五个技能（热键 Q W E D R）和四档天赋，数值和规则见 `design/heroes.md` |
 | 战斗属性 | `combat-stats.ts` | 各单位表 | `float-text.ts` | 护甲、暴击、闪避；伤害飘字可在设置里关 |
 | 僵尸 / 波次 | `zombie-step.ts` `waves.ts` `flow.ts` | `data/zombies.ts` `data/game.ts` | `zombie-view.ts` `crowd-*.ts` | 流场寻路；第 k 波血量 × (1 + 0.25(k−1))；第 9 波尸王 + 全图苏醒总攻 |
 | 营地 / 尸潮夜晚 | `camps.ts` `guard.ts` `night.ts` `rewards.ts` | `data/camps.ts` `data/night.ts` | `night-view.ts` `hud/wave-banner.tsx` | 中立营地守卫有拴绳；波前入夜，僵尸更强、视野变小；精英和腐化巨尸领队 |
@@ -112,6 +112,8 @@
 
 ### 特效与光照
 
+- 英雄大技能（震地、盾墙、破晓、霜冻新星等）：`heroes/hero-rites.ts` 调度，`hero-stage.ts` 是共用的实例池和会留痕的地面，
+  四位英雄各一个 `rites-*.ts`，节奏和震动在 `data/hero-rites.ts`；底座 `fx/fire-stage.ts` 与焚山之主共用。
 - 技能特效：`skill-fx.ts`，外观数值 `data/skill-fx.ts`，用 `packages/render` 的 `FxInstances`（叠加混合 + 实例池，
   每个池一个 draw call）。**注意**：`positionNode` 在实例变换之后生效，形状变化要写在 CPU 侧的形状回调里，不能写进着色器。
 - WebGPU 每个着色阶段最多 16 张采样纹理；地面已用数组纹理压到 12 张。冒烟测试会检查，新加材质时留意。

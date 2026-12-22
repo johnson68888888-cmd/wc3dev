@@ -1,4 +1,4 @@
-// Meshes of the frost knight's summoning effects (summon-fx.ts fires them): rune circles, light walls, the sky gate,
+// Meshes of the frost knight's summoning effects (summon-fx.ts fires them): light walls, the sky gate,
 // beams, lightning and frost. No model is needed, so their shader, one of the slowest, compiles early
 // (shaders-early.ts).
 import { FxInstances } from '@wc3dev/render';
@@ -10,9 +10,6 @@ import { SPELL } from './spell-mats.ts';
 
 const easeOut = (k: number): number => 1 - (1 - Math.min(1, k)) ** 3;
 
-const spread = (t: number, k: Float32Array): void => {
-  k[0] = k[2] = 0.3 + 0.7 * easeOut(t / 0.14);
-};
 const tear = (t: number, k: Float32Array): void => {
   const open = easeOut(t / 0.13);
   const shut = Math.min(1, (1 - t) / 0.16);
@@ -30,8 +27,6 @@ function ribbon(): THREE.BufferGeometry {
 }
 const boltGeo = (): THREE.BufferGeometry => mergeGeometries([ribbon(), ribbon().rotateZ(Math.PI / 2)]);
 
-/** Rune circles on the ground. */
-export const summonCircles = new FxInstances(discGeo(), SPELL.circle, 16, spread);
 /** Rings of light climbing up. */
 export const summonWalls = new FxInstances(pillarGeo(), SPELL.wall, 24);
 /** The sky gate the Frost Wyrm comes out of. */
@@ -43,7 +38,7 @@ export const summonBolts = new FxInstances(boltGeo(), SPELL.bolt, 16);
 /** Patches of frost on the ground. */
 export const summonFrosts = new FxInstances(discGeo(), SPELL.frost, 48);
 /** All of them, drawn in this order. */
-export const summonPools = [summonFrosts, summonCircles, summonWalls, summonGates, summonBeams, summonBolts];
+export const summonPools = [summonFrosts, summonWalls, summonGates, summonBeams, summonBolts];
 for (let i = 0; i < summonPools.length; i++) {
   summonPools[i].mesh.renderOrder = 2 + i * 0.1;
   scene.add(summonPools[i].mesh);

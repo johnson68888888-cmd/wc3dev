@@ -1,9 +1,8 @@
 // The mountain lord's fire, smoke and sparks: one premultiplied shader. Flames carry their own body, so a stack of
 // them turns deep orange instead of burning out to white, and their tips break off into soot.
-import { fbm, snoise, spellFamily, sstep } from '@wc3dev/render';
+import { fbm, snoise, sstep } from '@wc3dev/render';
 import { attribute, float, mix, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type * as T from 'three/webgpu';
-import { CardPool } from '../fx/cards.ts';
 import { liquidFacing } from '../fx/melt.ts';
 import { GU } from '../render/uniforms.ts';
 
@@ -135,26 +134,13 @@ function plume(time: F) {
   return vec4(vec3(0.15, 0.112, 0.085).mul(shade).add(ember).mul(a), a);
 }
 
-export type Layer = 'flame' | 'hearth' | 'smoke' | 'spark' | 'plume';
-
-/** The layers on one clock. `pool` makes a capped pool of one of them. */
-export class FurnaceInk {
-  private readonly layers;
-
-  constructor(time: F) {
-    this.layers = spellFamily({
-      flame: () => flame(time),
-      hearth: () => hearth(time),
-      smoke: () => smoke(time),
-      spark: () => spark(),
-      plume: () => plume(time),
-    });
-  }
-
-  pool(kind: Layer, max: number, order: number): CardPool {
-    const data = attribute<'vec2'>('aSeed', 'vec2');
-    const mat = this.layers[kind]({ t: data.y, seed: data.x });
-    mat.polygonOffset = false;
-    return new CardPool(mat, max, order, kind !== 'smoke' && kind !== 'spark');
-  }
-}
+/** Members of the airborne family (fx/air-ink.ts). */
+export const furnaceLayers = (
+  time: F,
+): Record<'flame' | 'hearth' | 'smoke' | 'spark' | 'plume', () => T.Node<'vec4'>> => ({
+  flame: () => flame(time),
+  hearth: () => hearth(time),
+  smoke: () => smoke(time),
+  spark: () => spark(),
+  plume: () => plume(time),
+});

@@ -45,3 +45,12 @@ test('a ring heats its band only and everything goes out in the end', () => {
   expect(f.alive).toBe(false);
   expect(Math.max(...f.bytes)).toBe(0);
 });
+
+test('ground that is only frozen stays marked until the frost is gone', () => {
+  const field = new HeatField([0.95, 5.5, 2.6]);
+  field.ring(0, 0, 0, 2, 0, 0.9);
+  field.cool(1);
+  expect(field.alive).toBe(true);
+  field.cool(30);
+  expect(field.alive).toBe(false);
+});

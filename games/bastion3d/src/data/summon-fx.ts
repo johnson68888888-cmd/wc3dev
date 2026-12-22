@@ -1,4 +1,4 @@
-// Looks of the frost knight's summons and aura (view only): rune circle, sky gate, rising ghouls, the blood round the
+// Looks of the frost knight's summons and aura (view only): frozen ground, sky gate, rising ghouls, the blood round the
 // hero. Times in s, sizes in m, colours linear (may exceed 1: bloom).
 
 /** Cold light of the spells: deep, lit and hot colours, and the flash light's colour. */
@@ -10,13 +10,11 @@ export const FROST_LIGHT = {
   flash: 0x6fc4ff,
 } as const;
 
-/** Raise Ghouls. The circle under the knight is `r` wide and lives `life`; a second charge within `again` s is the
+/** Raise Ghouls. The ground freezes `r` wide under the knight; a second charge within `again` s is the
  *  same cast. `walls`: rune rings that climb from the ground at the release [radius, height, climb m/s, life]. Every
- *  ghoul has its own small circle; it climbs out from `from` s after the cast for `time` s, `depth` m deep. */
+ *  ghoul climbs out from `from` s after the cast for `time` s, `depth` m deep. */
 export const SUMMON_FX = {
   r: 3.3,
-  y: 0.12,
-  life: 2.8,
   again: 1.2,
   charge: { r: 0.85, h: 0.55, climb: 0.35, life: 0.9 },
   walls: [
@@ -25,7 +23,7 @@ export const SUMMON_FX = {
   ],
   flash: [1.2, 30],
   souls: 26,
-  ghoul: { r: 1.15, life: 2, beamR: 0.5, beamH: 2.4, beamLife: 1.15, dust: 9, souls: 9 },
+  ghoul: { beamR: 0.5, beamH: 2.4, beamLife: 1.15, dust: 9, souls: 9 },
   rise: { from: 0.3, time: 0.7, depth: 2.1 },
 } as const;
 

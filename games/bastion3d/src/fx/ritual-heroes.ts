@@ -1,32 +1,20 @@
-// Major hero casts start at the sim event. Persistent wards follow their owner, bursts stay at the impact point.
-import { TAU } from '@wc3dev/core';
+// The wings of dawn: they open over the watcher at the sim event and shed light and feathers.
 import { SKILL } from '../data/skills.ts';
 import { camera } from '../render/render.ts';
-import { G } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
 import { onFxStep } from './fx.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
-import { CHAR, eject, rupture } from './ritual-motion.ts';
-import { shard } from './strike-batch.ts';
 
 const sunrise = { x: 0, z: 0, t: 1, yaw: 0 };
-const anvil = { x: 0, z: 0, t: 1, r: 0 };
 export function startDawn(x: number, z: number): void {
   sunrise.x = x;
   sunrise.z = z;
   sunrise.t = 0;
   sunrise.yaw = Math.atan2(camera.position.x - x, camera.position.z - z);
 }
-export function startStomp(x: number, z: number, r: number): void {
-  anvil.x = x;
-  anvil.z = z;
-  anvil.r = r;
-  anvil.t = 0;
-}
 export function clearHeroRites(): void {
   sunrise.t = 1;
-  anvil.t = 1;
 }
 
 /** Two overlapping rows of primaries. The shoulder lifts first, the outermost feathers lag behind. */
@@ -80,55 +68,6 @@ function dawn(dt: number): void {
   sunrise.t += dt / 2.22;
 }
 
-function stomp(dt: number): void {
-  const { x, z, t, r } = anvil;
-  const y = groundY(x, z);
-  const f = 1 - t;
-  RITE.ash.stand(x, y + 0.13, z, r, 1, f, TONE.steel);
-  eject(x, z, r, t, TONE.steel, 30, 1.7);
-  for (let j = 0; j < 17; j++) {
-    const d = r * (0.72 + 0.28 * Math.sin(j * 41.7));
-    shard(x, z, j * 2.4, 0.87 * d * (1 - f ** 7), d, 0.16, 0.27, 0.14, CHAR.frost, f ** 3);
-  }
-  rupture(x, z, r, t, TONE.iron);
-  anvil.t += dt / 1.1;
-}
-
-export function armory(x: number, y: number, z: number): void {
-  const ult = G.hero.st.unbowed > 0;
-  const key = ult ? 'unbowed' : 'bulwark';
-  const life = G.hero.st[key];
-  const age = G.hero.stFull[key] - life;
-  const k = Math.max(0, Math.min(1, age * 3.8, life * 4));
-  const d = ult ? 2.31 : 1.72;
-  const n = ult ? 7 : 5;
-  const r = SKILL[key].r;
-  const hue = ult ? TONE.wind : TONE.steel;
-  const wave = Math.max(0, 1 - age * 1.22);
-  if (wave > 0) {
-    for (let j = 0; j < 18; j++) {
-      const d = r * (0.61 + 0.38 * ((0.381 * j) % 1));
-      shard(x, z, 2.4 * j, d * wave, 0.9, 0.16, 1.39, wave * 0.083, ult ? CHAR.gold : CHAR.frost, 0.69 * wave);
-    }
-  }
-  for (let i = 0; i < n; i++) {
-    const a = (i * TAU) / n + 0.33 + 0.093 * Math.sin(age * 2.11);
-    const lock = Math.min(1, k * 1.42);
-    const radius = d + 1.86 * (1 - lock) ** 2;
-    const px = x + radius * Math.sin(a);
-    const pz = z + radius * Math.cos(a);
-    const h = y + 0.24 + 0.12 * Math.sin(age * 3 + i * 1.17);
-    const size = ult ? 1.83 : 1.42;
-    RITE.shield.stand(px, h, pz, size * k, size * k, 0.87 * k, TONE.steel, a, 0.81 * (1 - lock) - 0.095);
-    RITE.star.face(px + 0.38 * Math.sin(a), h + size * 0.65 * k, pz + 0.38 * Math.cos(a), 0.64, k, hue);
-    if (ult) {
-      const u = (age * 0.84 + i * 0.618) % 1;
-      const flash = 0.78 * Math.sin(Math.PI * u) * k;
-      RITE.column.link(px, h, pz, px, h + 1.7 + 2 * u, pz, 0.46, 0.47 * flash, hue);
-    }
-  }
-}
 onFxStep((dt) => {
   if (sunrise.t < 1) dawn(dt);
-  if (anvil.t < 1) stomp(dt);
 });

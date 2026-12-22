@@ -1,15 +1,13 @@
-// TSL of the frost knight's spells (spellFamily members: rgb adds light, alpha darkens what is behind it): rune circle,
+// TSL of the frost knight's spells (spellFamily members: rgb adds light, alpha darkens what is behind it):
 // climbing rune wall, sky gate, frost on the ground, light beam and lightning, with the blood aura's looks
 // (aura-mats.ts). Runes are strokes (spell-ink.ts).
 import { TAU } from '@wc3dev/core';
-import { type FxIn, fbm, spellFamily, sstep, uRgb, voronoiEdge } from '@wc3dev/render';
+import { type FxIn, fbm, spellFamily, sstep, voronoiEdge } from '@wc3dev/render';
 import {
   abs,
-  clamp,
   cos,
   exp,
   floor,
-  fract,
   log,
   max,
   normalView,
@@ -27,7 +25,7 @@ import type * as THREE from 'three/webgpu';
 import { FROST_LIGHT } from '../data/summon-fx.ts';
 import { GU } from '../render/uniforms.ts';
 import { auraSpell, flameSpell, stainSpell } from './aura-mats.ts';
-import { glowLine, hash, heatRamp, runeRing, star, turnOf } from './spell-ink.ts';
+import { glowLine, hash, heatRamp, runeRing, turnOf } from './spell-ink.ts';
 
 type F = THREE.Node<'float'>;
 type V3 = THREE.Node<'vec3'>;
@@ -35,59 +33,6 @@ type V4 = THREE.Node<'vec4'>;
 
 /** Cold light by heat 0..1..: deep, lit, white-hot. */
 const cold = (k: F): V3 => heatRamp(FROST_LIGHT, k);
-
-/** Summoning circle: rune rings turning against each other round an eight-pointed star, drawn by a sweep of light. */
-function circleSpell({ t, seed }: FxIn): V4 {
-  const p = positionGeometry.xz;
-  const r = p.length();
-  const turn = turnOf(p);
-  const spin = t.mul(0.3).add(t.mul(t).mul(0.25)).add(seed);
-  const open = clamp(t.mul(8), 0, 1);
-  const drawn = sstep(0.02, -0.04, fract(turn.add(seed)).sub(open.mul(1.1)));
-  const frame = glowLine(r.sub(0.955), 0.008)
-    .add(glowLine(r.sub(0.915), 0.005).mul(0.7))
-    .add(glowLine(r.sub(0.735), 0.006).mul(0.85));
-  const outer = runeRing(turn.add(spin), r.sub(0.825).div(0.07), 44, 1.65);
-  const arms = star(r, turn.sub(spin.mul(0.7)), 0.73, 8, 3);
-  const lines = glowLine(arms, 0.008)
-    .mul(step(r, 0.735))
-    .mul(smoothstep(0.36, 0.5, r));
-  const inner = runeRing(turn.sub(spin.mul(1.6)), r.sub(0.36).div(0.058), 22, 1.7);
-  const heart = glowLine(star(r, turn.add(spin), 0.27, 6, 2), 0.006).mul(step(r, 0.275));
-  const hub = glowLine(r.sub(0.44), 0.006).add(glowLine(r.sub(0.28), 0.006));
-  const flow = pow(
-    sin(
-      turn
-        .mul(3)
-        .add(log(r.add(0.05)).mul(0.7))
-        .sub(GU.uTime.mul(0.8))
-        .mul(TAU),
-    )
-      .mul(0.5)
-      .add(0.5),
-    3,
-  ).mul(smoothstep(0.95, 0.3, r));
-  const ink = frame
-    .add(outer)
-    .mul(drawn)
-    .add(
-      lines
-        .add(inner)
-        .add(heart)
-        .add(hub)
-        .mul(smoothstep(0.3, 1, open)),
-    );
-  const pulse = exp(pow(t.sub(0.17).mul(16), 2).negate())
-    .mul(1.1)
-    .add(0.85);
-  const fade = sstep(1, 0.68, t);
-  const glow = flow
-    .mul(0.16)
-    .add(exp(r.mul(-4.5)).mul(0.4))
-    .mul(open);
-  const light = cold(ink.mul(0.75)).mul(ink).add(uRgb(FROST_LIGHT.soulful).mul(glow)).mul(pulse).mul(fade);
-  return vec4(light, sstep(1, 0.86, r).mul(open).mul(fade).mul(0.62));
-}
 
 /** Rune wall: a band of runes turning round an upright cylinder (y 0..1) over a curtain of light. */
 function wallSpell({ t, seed }: FxIn): V4 {
@@ -182,7 +127,6 @@ function boltSpell({ t, seed }: FxIn): V4 {
 
 /** Material factories for FxInstances, one per spell look (one program). */
 export const SPELL = spellFamily({
-  circle: circleSpell,
   wall: wallSpell,
   gate: gateSpell,
   frost: frostSpell,

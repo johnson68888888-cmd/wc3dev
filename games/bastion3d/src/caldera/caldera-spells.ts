@@ -2,12 +2,12 @@
 // looping and dragging backwards agree; what it does to the ground is left in the heat field and cools there.
 import { CAST_TIME, RIFT, type Spell } from '../data/caldera.ts';
 import { dice } from '../fx/cards.ts';
+import { gobs, throwRock, throwSparks } from '../fx/thrown.ts';
 import { clamp, ease, heave } from '../scar/gestures.ts';
 import { drawBarrage } from './barrage.ts';
 import type { CalderaFire } from './caldera-fire.ts';
 import { RIFT_AREA } from './caldera-marks.ts';
 import { drawEruption } from './eruption.ts';
-import { gobs, throwRock, throwSparks } from './thrown.ts';
 
 /** Slabs sink back before the next clip starts. */
 const SINK = { from: 0.8, over: 0.16 };

@@ -26,6 +26,7 @@ import { setPieces } from '../gear/sets.ts';
 import { ITEM_KEYS } from '../heroes/hero.ts';
 import { heroCastReset } from '../heroes/hero-view.ts';
 import { lichFxReset, towerFrostHit } from '../heroes/lich-fx.ts';
+import { heroRitesReset } from '../heroes/rite-calls.ts';
 import { skillFxReset } from '../heroes/skill-fx.ts';
 import { bossShown, endResult, msg, msgLogClear, SESSION } from '../hud/state.ts';
 import { clearBanner, showBanner } from '../hud/wave-banner.tsx';
@@ -283,6 +284,7 @@ export function presentReset(): void {
   clearStrikes();
   clearHeroRites();
   skillFxReset();
+  heroRitesReset();
   lichFxReset();
   meltReset();
   lastRiseMsg = -99;

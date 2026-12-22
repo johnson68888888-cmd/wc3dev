@@ -4,7 +4,7 @@ import { groundY } from '../world/heights.ts';
 import { RITE } from './ritual-batch.ts';
 import { TONE } from './ritual-mats.ts';
 import { type Ink, ribbonPoint, shard } from './strike-batch.ts';
-import { descent, upheaval } from './strike-timing.ts';
+import { descent } from './strike-timing.ts';
 
 export const CHAR = {
   fire: [3.8, 0.41, 0.032],
@@ -114,52 +114,6 @@ export function eject(x: number, z: number, r: number, t: number, hue: number, p
       0,
     );
     if (j % 3 === 0) RITE.star.face(px, py, pz, width * 2.2, 1 - u, hue);
-  }
-}
-
-export function rupture(x: number, z: number, r: number, t: number, hue: number, inner = 0): void {
-  const purple = hue === TONE.rift;
-  const steel = hue === TONE.iron;
-  const n = purple ? 15 : steel ? 12 : 21;
-  const base = steel ? 0.34 : 0.51;
-  for (let i = 0; i < n; i++) {
-    const group = Math.floor(i / 3);
-    const v = (i * 0.618 + 0.31) % 1;
-    const a = group * 2.4 + 0.21 * (i % 3) + Math.sin(15 * group) * 0.27;
-    const distance = 0.28 + ((group * 0.619 + i * 0.17) % 1) * 0.62;
-    const spread = inner + (r - inner) * distance;
-    const k = upheaval(t, distance, v);
-    if (k < 0.001) continue;
-    const px = x + Math.sin(a) * spread;
-    const pz = z + Math.cos(a) * spread;
-    const size = purple ? 1.4 + 2.7 * v : base + 1.06 * v;
-    const width = (purple ? 0.28 : 0.49 + 0.26 * v) * Math.min(1, k * 3);
-    const y = groundY(px, pz);
-    RITE.rock.stand(
-      px,
-      y - size * (1 - k) - 0.11,
-      pz,
-      width,
-      size,
-      0.79 - t * 0.73,
-      hue,
-      a,
-      purple ? -0.45 : 0.22 + v * 0.63,
-      v - 0.5,
-    );
-    RITE.rock.stand(
-      px + width * Math.cos(a),
-      y - 0.08,
-      pz - width * Math.sin(a),
-      width * 0.64,
-      size * k * 0.53,
-      0.84 - t * 0.7,
-      hue,
-      a,
-      0.49,
-      -0.47,
-    );
-    if (i % 2 === 0) RITE.star.face(px, y + 0.32, pz, 0.9, k * 0.68, hue);
   }
 }
 

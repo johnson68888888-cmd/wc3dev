@@ -7,7 +7,8 @@ import { UDEF } from '../data/units.ts';
 import { artOn, legendOn } from '../gear/legend.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { heroCastStart } from '../heroes/hero-view.ts';
-import { fxDash, fxDawn, fxFlare, fxPierce } from '../heroes/skill-fx.ts';
+import { startRite } from '../heroes/rite-calls.ts';
+import { fxDawn, fxFlare, fxPierce } from '../heroes/skill-fx.ts';
 import { startSunDash } from '../heroes/sun-sweep.ts';
 import { msg } from '../hud/state.ts';
 import { t, tr } from '../i18n/t.ts';
@@ -19,7 +20,7 @@ import { type OnEvent, play } from './fx-play.ts';
 import { hitstopTrigger } from './hitstop.ts';
 import { turned } from './present-gear.ts';
 import { lichCastFx, lichChargeFx } from './present-wc3.ts';
-import { startDawn, startStomp } from './ritual-heroes.ts';
+import { startDawn } from './ritual-heroes.ts';
 
 export const heroCast: OnEvent = (x, _y, z, lv, k) => {
   const key = SKILL_KEYS[k];
@@ -32,7 +33,9 @@ export const heroCast: OnEvent = (x, _y, z, lv, k) => {
   const art = artOn();
   if (key === 'dash') startSunDash(hx, hz, x, z);
   if (key === 'dawn') startDawn(x, z);
-  if (key === 'stomp') startStomp(x, z, impactRadius(lv, art));
+  if (key === 'stomp') startRite('stomp', x, z, impactRadius(lv, art), hu?.yaw);
+  if (key === 'bulwark') startRite('wall', x, z, SKILL.bulwark.r * 0.7);
+  if (key === 'unbowed') startRite('bastion', x, z, SKILL.unbowed.r * 0.7);
   lichChargeFx(key, x, z);
   heroCastStart(key, () => {
     if (key === 'pierce') {
@@ -56,13 +59,16 @@ function impactRadius(lv: number, art: boolean): number {
 function ironCastFx(key: string, hx: number, hz: number, x: number, z: number, lv: number, art: boolean): void {
   if (key === 'stomp') play(EVENT_FX.stompCast, x, 0, z, impactRadius(lv, art));
   else if (key === 'bulwark') play(EVENT_FX.bulwarkCast, x, 0, z);
-  else if (key === 'windwalk') play(EVENT_FX.windwalkCast, x, 0, z);
-  else if (key === 'dash') {
-    fxDash(hx, hz, x, z);
+  else if (key === 'windwalk') {
+    startRite('gale', x, z, 2.7);
+    play(EVENT_FX.windwalkCast, x, 0, z);
+  } else if (key === 'dash') {
+    startRite('dash', hx, hz, Math.hypot(x - hx, z - hz), Math.atan2(x - hx, z - hz));
     play(EVENT_FX.dashCast, x, 0, z);
-  } else if (key === 'unbowed' || key === 'bladestorm') {
+  } else if (key === 'unbowed') play(EVENT_FX.unbowedCast, x, 0, z);
+  else if (key === 'bladestorm') {
     hitstopTrigger(0.045);
-    play(key === 'unbowed' ? EVENT_FX.unbowedCast : EVENT_FX.bladestormCast, x, 0, z);
+    play(EVENT_FX.bladestormCast, x, 0, z);
   } else lichCastFx(key, x, z, lv, art);
 }
 

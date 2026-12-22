@@ -1,7 +1,7 @@
 // Strokes the spell shaders draw with (TSL): glowing lines, runes and rings of them, star polygons.
 import { TAU } from '@wc3dev/core';
 import { sstep, uRgb } from '@wc3dev/render';
-import { abs, atan, clamp, cos, dot, exp, float, floor, fract, min, mix, sin, step, vec2 } from 'three/tsl';
+import { abs, atan, clamp, dot, exp, floor, fract, min, mix, sin, step, vec2 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 
 type F = THREE.Node<'float'>;
@@ -40,15 +40,4 @@ function rune(q: V2, id: F): F {
 export function runeRing(turn: F, y: F, n: number, w: number): F {
   const u = fract(turn).mul(n);
   return rune(vec2(fract(u).sub(0.5).mul(w), y), floor(u)).mul(sstep(1.2, 1, abs(y)));
-}
-
-/** Distance to the lines of the star polygon {n / k} of radius `R`, at radius r and `turn`. */
-export function star(r: F, turn: F, R: number, n: number, k: number): F {
-  const a = fract(turn.mul(n))
-    .sub(0.5)
-    .mul(TAU / n);
-  const off = R * Math.cos((Math.PI * k) / n);
-  let d: F = float(9);
-  for (let j = -2; j <= 2; j++) d = min(d, abs(r.mul(cos(a.add((j * TAU) / n))).sub(off)));
-  return d;
 }

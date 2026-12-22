@@ -3,10 +3,10 @@
 // and it all hangs before it falls. Every piece is placed from the cast's age.
 import { BEAT, chargeAt, throbAt } from '../data/caldera-beat.ts';
 import { dice } from '../fx/cards.ts';
+import { flight, gobs, PULL } from '../fx/thrown.ts';
 import { clamp, ease } from '../scar/gestures.ts';
 import type { CalderaFire } from './caldera-fire.ts';
 import { BLAST_REACH } from './caldera-marks.ts';
-import { flight, gobs, PULL } from './thrown.ts';
 
 const SPREAD = BEAT.rim - BEAT.burst;
 /** Uneven vents: turn (rad), distance (share of the reach), height (m). */

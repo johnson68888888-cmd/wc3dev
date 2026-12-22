@@ -11,7 +11,7 @@ export type RockPiece = { geo: T.BufferGeometry; mat: T.MeshStandardMaterial };
  *  Tripo prop thrown (schist when left out) or a mesh of its own. `dress` replaces the hot seams: it paints the
  *  material from the same 0..1 attribute; `src` is the piece's own material. A `great` stone, metres across, keeps its
  *  modelled surface and has finer seams. */
-type RockLook = { max: number; shade: number; tinted: boolean; piece?: string | RockPiece; great?: boolean } & (
+export type RockLook = { max: number; shade: number; tinted: boolean; piece?: string | RockPiece; great?: boolean } & (
   | { glow: (k: F) => T.Node<'vec3'> }
   | { dress: (mat: T.MeshStandardNodeMaterial, k: F, src: T.MeshStandardMaterial) => void }
 );

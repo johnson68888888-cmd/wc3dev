@@ -19,8 +19,9 @@ const files = import.meta.glob<string>(
     import: 'default',
   },
 );
-type Piece = { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial };
-async function unpack(url: string): Promise<Piece> {
+export type Piece = { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial };
+/** The one mesh of a model file, centred, its size as modelled. */
+export async function unpack(url: string): Promise<Piece> {
   const { scene } = await modelFiles.load(url);
   await menuTurn();
   scene.updateMatrixWorld(true);

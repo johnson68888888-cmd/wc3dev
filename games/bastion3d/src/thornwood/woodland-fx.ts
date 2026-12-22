@@ -4,13 +4,13 @@
 import { uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { type CardPool, dice, faceCamera } from '../fx/cards.ts';
+import { Crescents } from '../fx/crescents.ts';
 import { HotRock } from '../fx/hot-rock.ts';
 import { Melt } from '../fx/melt.ts';
 import { camera } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
-import { BloodBlades } from './woodland-blade.ts';
 import { WoodlandGround } from './woodland-ground.ts';
-import { bloodSkin, type WoodLayer, WoodlandInk } from './woodland-ink.ts';
+import { bloodEdge, bloodSkin, type WoodLayer, WoodlandInk } from './woodland-ink.ts';
 import { bloodied, type ThornPiece } from './woodland-props.ts';
 
 export type Rgb = readonly [number, number, number];
@@ -72,7 +72,7 @@ export class WoodlandFx<P extends string = ThornPiece> {
   });
   /** Blood with a body: waves, domes and heavy gobs; and the blades it hardens into. */
   readonly gore = new Melt(this.time, 14, 280, bloodSkin);
-  readonly blades = new BloodBlades(this.time);
+  readonly blades = new Crescents(this.time, 6, bloodEdge);
   /** The Tripo pieces, one instanced draw each. */
   readonly props: Readonly<Record<P, HotRock>>;
   private readonly pools: Record<WoodLayer, CardPool>;

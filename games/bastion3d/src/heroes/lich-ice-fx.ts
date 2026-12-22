@@ -28,7 +28,7 @@ const shardShape = (t: number, k: Float32Array): void => {
   k[0] = k[1] = k[2] = 0.35 + 0.85 * s;
 };
 
-const iceSpires = new FxInstances(spireClusterGeo(), spireMat, 72, spireShape);
+const iceSpires = new FxInstances(spireClusterGeo(), spireMat, 190, spireShape);
 iceSpires.mesh.renderOrder = 2;
 scene.add(iceSpires.mesh);
 
@@ -133,6 +133,23 @@ export function fxIceRing(x: number, z: number, r: number, count: number, scale 
       life: life * (0.82 + R() * 0.3),
     });
   }
+}
+
+/** One cluster of spikes `size` metres wide at (x, z), leaning `lean` towards `yaw`; it stands `life` s. */
+export function fxIceSpike(x: number, z: number, yaw: number, lean: number, size: number, life: number): void {
+  const tall = size * (1 + 0.5 * R());
+  iceSpires.fire({
+    x,
+    y: groundY(x, z) - 0.05,
+    z,
+    dx: Math.sin(yaw),
+    dy: -lean,
+    dz: Math.cos(yaw),
+    sx: size,
+    sy: tall,
+    sz: size,
+    life,
+  });
 }
 
 /** Localized 3D ice spike burst + the runeblade cryo crescent slash at (x, z). */

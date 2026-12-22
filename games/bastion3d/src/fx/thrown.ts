@@ -1,7 +1,8 @@
-// What the mountain lord's casts throw into the air: rock, sparks and gobs of melt on arcs, placed from their age.
-import { dice } from '../fx/cards.ts';
+// What a great cast throws into the air: rock, sparks and gobs of melt on arcs, placed from their age.
 import { clamp, ease } from '../scar/gestures.ts';
-import type { CalderaFire } from './caldera-fire.ts';
+import { dice } from './cards.ts';
+import type { FireStage } from './fire-stage.ts';
+import type { Melt } from './melt.ts';
 
 /** Pull on everything thrown (m/s²): heavier than life, so the pieces have weight at battle zoom. */
 export const PULL = 17;
@@ -16,7 +17,15 @@ export function flight(a: number): number {
 }
 
 /** Gobs off a jet: they rise with it, hang, and rain back. */
-export function gobs(f: CalderaFire, x: number, z: number, a: number, n: number, high: number, k: number): void {
+export function gobs(
+  f: FireStage & { melt: Melt },
+  x: number,
+  z: number,
+  a: number,
+  n: number,
+  high: number,
+  k: number,
+): void {
   if (a <= 0) return;
   const t = flight(a);
   for (let i = 0; i < n; i++) {
@@ -43,7 +52,7 @@ export function gobs(f: CalderaFire, x: number, z: number, a: number, n: number,
 
 /** Loose rock thrown from (x, z): `size` metres at most, up to `lift` and `out` m/s. It lands, rolls out and sinks. */
 export function throwRock(
-  f: CalderaFire,
+  f: FireStage,
   x: number,
   z: number,
   a: number,
@@ -68,7 +77,7 @@ export function throwRock(
 }
 
 /** Sparks from the same place, faster and lighter than the rock. */
-export function throwSparks(f: CalderaFire, x: number, z: number, a: number, n: number, out: number, k: number): void {
+export function throwSparks(f: FireStage, x: number, z: number, a: number, n: number, out: number, k: number): void {
   if (a <= 0 || a > 1.1) return;
   for (let i = 0; i < n; i++) {
     const turn = i * 2.4 + k;

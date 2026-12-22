@@ -1,4 +1,4 @@
-// The frost knight's summoning effects: the rune circle turning under the knight's feet and round every rising ghoul,
+// The frost knight's summoning effects: the ground freezing under the knight's feet, graves lighting up,
 // and the sky gate the Frost Wyrm comes out of, with lightning. Meshes: summon-pools.ts.
 import { TAU } from '@wc3dev/core';
 import { burst } from '@wc3dev/render';
@@ -12,15 +12,8 @@ import { camera } from '../render/render.ts';
 import { crownHeight } from '../trees/trees.ts';
 import { groundY } from '../world/heights.ts';
 import { fxIceShards } from './lich-ice-fx.ts';
-import {
-  summonBeams,
-  summonBolts,
-  summonCircles,
-  summonFrosts,
-  summonGates,
-  summonPools,
-  summonWalls,
-} from './summon-pools.ts';
+import { freezeSpot } from './rite-calls.ts';
+import { summonBeams, summonBolts, summonFrosts, summonGates, summonPools, summonWalls } from './summon-pools.ts';
 import { soulStacks } from './summon-souls.ts';
 
 /** Where the latest sky gate hangs, and the way (unit, level) from it toward the camera. */
@@ -41,9 +34,6 @@ function fxFrostPatch(x: number, z: number, r: number, life: number): void {
   summonFrosts.fire({ x, y: groundY(x, z) + 0.06, z, dx, dy: 0, dz: Math.cos(a), sx: r, sy: 1, sz: r, life });
 }
 
-function circle(x: number, z: number, r: number, life: number): void {
-  summonCircles.fire({ x, y: groundY(x, z) + SUMMON_FX.y, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life });
-}
 function wall(x: number, z: number, r: number, h: number, vy: number, life: number, seed: number): void {
   summonWalls.fire({ x, y: groundY(x, z) + 0.05, z, dx: 0, dy: 0, dz: 1, sx: r, sy: h, sz: r, vy, life }, seed);
 }
@@ -52,12 +42,12 @@ function beam(x: number, z: number, r: number, h: number, life: number): void {
   summonBeams.fire({ x, y: groundY(x, z), z, dx: 0, dy: 0, dz: 1, sx: r, sy: h, sz: r, life });
 }
 
-/** Raise Ghouls is being cast at (x, z): the circle opens under the knight's feet (once per cast). */
+/** Raise Ghouls is being cast at (x, z): frost spreads from the knight's feet (once per cast). */
 export function fxSummonCharge(x: number, z: number): void {
   if (clock - circleAt < SUMMON_FX.again) return;
   circleAt = clock;
   const C = SUMMON_FX.charge;
-  circle(x, z, SUMMON_FX.r, SUMMON_FX.life);
+  freezeSpot(x, z, SUMMON_FX.r);
   wall(x, z, C.r, C.h, C.climb, C.life, 0.2);
 }
 
@@ -73,13 +63,12 @@ export function fxSummonBurst(x: number, z: number): void {
 /** A ghoul climbs out of the ground at (x, z). */
 export function fxGhoulRise(x: number, z: number): void {
   const g = SUMMON_FX.ghoul;
-  circle(x, z, g.r, g.life);
   beam(x, z, g.beamR, g.beamH, g.beamLife);
   fxDust(x, z, g.dust, 1.1, 0.7, 1);
   burst(FX.souls, x, groundY(x, z) + 0.1, z, g.souls, BURSTS.souls);
 }
 
-/** Summon Frost Wyrm is being cast at (x, z): the sky gate tears open over a circle on the ground (once per cast). */
+/** Summon Frost Wyrm is being cast at (x, z): the sky gate tears open over frozen ground (once per cast). */
 export function fxGateCharge(x: number, z: number): void {
   if (clock - gateAt < SUMMON_FX.again) return;
   gateAt = clock;
@@ -102,7 +91,7 @@ export function fxGateCharge(x: number, z: number): void {
   // the disc's axis leans half way from straight up to the camera
   const { x: px, y, z: pz, cx, cz } = GATE;
   summonGates.fire({ x: px, y, z: pz, dx: cx, dy: -1, dz: cz, sx: r, sy: 1, sz: r, life: GATE_FX.life });
-  circle(x, z, GATE_FX.ground, SUMMON_FX.life);
+  freezeSpot(x, z, GATE_FX.ground);
   footX = x;
   footZ = z;
 }

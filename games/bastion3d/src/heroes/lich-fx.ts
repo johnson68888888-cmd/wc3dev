@@ -5,7 +5,7 @@ import { burst, FxInstances } from '@wc3dev/render';
 import { frostAt } from '../audio/sound-at.ts';
 import { BURSTS } from '../data/fx.ts';
 import { FROST_LIGHT } from '../data/summon-fx.ts';
-import { fxFlash, fxShock, onFxStep } from '../fx/fx.ts';
+import { fxFlash, onFxStep } from '../fx/fx.ts';
 import { GLOW } from '../fx/glows.ts';
 import { FX, fxDust } from '../fx/particles.ts';
 import { camShake } from '../render/camera.ts';
@@ -15,7 +15,8 @@ import { G } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
 import { heroUnit } from './hero.ts';
 import { lichAuraReset } from './lich-aura.ts';
-import { fxFrostWisps, fxIceBurst, fxIceRing, fxIceShards, lichIceReset, lichIceStep } from './lich-ice-fx.ts';
+import { fxFrostWisps, fxIceBurst, fxIceShards, lichIceReset, lichIceStep } from './lich-ice-fx.ts';
+import { startRite } from './rite-calls.ts';
 import { discGeo } from './skill-mats.ts';
 import { fxGateBurst, fxGhoulRise, summonFxReset } from './summon-fx.ts';
 
@@ -23,7 +24,7 @@ const frostNovas = new FxInstances(discGeo(), GLOW.nova, 14);
 frostNovas.mesh.renderOrder = 2;
 scene.add(frostNovas.mesh);
 
-/** Crystalline Frost Nova burst at (x, z) with radius `r`: fracture disc + 3D ice spire ring + tumbling ice shards. */
+/** A frost tower's shot bursts at (x, z), radius `r`. */
 export function towerFrostHit(x: number, z: number, r: number): void {
   const y = groundY(x, z);
   frostNovas.fire({ x, y: y + 0.08, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 0.5, sz: r, life: 0.6 });
@@ -31,15 +32,10 @@ export function towerFrostHit(x: number, z: number, r: number): void {
   frostAt(x, z, false);
 }
 
+/** 霜冻新星 at (x, z), radius `r`: ice breaks out from the middle to the rim (rites-frost.ts). */
 export function fxFrostNova(x: number, z: number, r: number): void {
-  const y = groundY(x, z);
-  frostNovas.fire({ x, y: y + 0.14, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life: 1.15 });
-  fxIceRing(x, z, r * 0.86, 8, 0.98, 1.3);
-  fxIceShards(x, y + 0.7, z, 32, 5.6, 3.4);
-  fxFlash(x, y + 1.4, z, 36, FROST_LIGHT.flash);
-  fxShock(x, z, r, false);
-  fxDust(x, z, 12, 2.0, 0.85, 1.0);
-  if (inView(x, z, 6)) camShake(0.18);
+  startRite('frost', x, z, r);
+  fxFlash(x, groundY(x, z) + 1.4, z, 36, FROST_LIGHT.flash);
 }
 
 /** the runeblade passive freeze impact at (x, z): icy cleave arc + erupting crystal spike + ice shatter. */
@@ -55,9 +51,7 @@ export function fxFrostBite(x: number, z: number, r: number): void {
 /** Frost Wyrm dramatic glacial arrival burst around frost knight at (x, z). */
 export function fxWyrmArrive(x: number, z: number, r: number): void {
   fxGateBurst(x, z);
-  fxIceRing(x, z, r * 0.82, 10, 1.25, 1.55);
-  fxIceShards(x, groundY(x, z) + 1.1, z, 30, 6.8, 4.4);
-  if (inView(x, z, 8)) camShake(0.24);
+  startRite('frost', x, z, r);
 }
 
 /** Frost Wyrm breath ground impact at (x, z) with radius `r`: cryo crater + erupting ice spires + shards; a crit adds
@@ -69,17 +63,15 @@ export function fxWyrmImpact(x: number, z: number, r: number, crit = false): voi
     fxFlash(x, y + 1.6, z, 44, FROST_LIGHT.flash);
     if (inView(x, z, 6)) camShake(0.2);
   }
-  frostNovas.fire({ x, y: y + 0.14, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life: 0.95 });
-  fxIceRing(x, z, r * 0.72, 5, 0.82, 1.05);
-  fxIceShards(x, y + 0.7, z, 24, 5.2, 3.0);
+  startRite('breath', x, z, r, 0, 0, crit ? 1 : 0.6);
   fxFlash(x, y + 1.2, z, 30, FROST_LIGHT.flash);
-  if (inView(x, z, 6)) camShake(0.12);
 }
 
 /** A ghoul rises at (x, z), or dissolves there in a cold burst. */
 export function fxSummonPoof(x: number, z: number, born: boolean): void {
   if (born) {
     fxGhoulRise(x, z);
+    startRite('grave', x, z, 1.2);
     return;
   }
   const y = groundY(x, z);

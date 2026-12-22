@@ -190,9 +190,9 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
     hit: { window: 0.15, hold: 0.65, gap: 1.2 },
     fade: { strike: 0.09, cast: 0.1, other: 0.16 },
     casts: {
-      [HERO_ANIM.stomp]: { clip: 'Slam', start: 0.1, speed: 1.32 },
-      [HERO_ANIM.bulwark]: { clip: 'Cast', start: 0.25, speed: 2.0 },
-      [HERO_ANIM.unbowed]: { clip: 'Cast', start: 0.18, speed: 1.65 },
+      [HERO_ANIM.stomp]: { clip: 'Slam', start: 0.2, speed: 1.9 },
+      [HERO_ANIM.bulwark]: { clip: 'Cast', start: 0.3, speed: 2.25 },
+      [HERO_ANIM.unbowed]: { clip: 'Cast', start: 0.36, speed: 2 },
     },
   },
   ghoul: {

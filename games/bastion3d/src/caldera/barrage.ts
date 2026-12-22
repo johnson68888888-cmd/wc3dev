@@ -5,10 +5,10 @@ import * as T from 'three/webgpu';
 import { BOLIDE, CAST_TIME, landing, MOUNTAIN_LORD, TARGETS } from '../data/caldera.ts';
 import { CALL, throbAt } from '../data/caldera-beat.ts';
 import { dice } from '../fx/cards.ts';
+import { gobs, throwRock, throwSparks } from '../fx/thrown.ts';
 import { clamp, ease, heave } from '../scar/gestures.ts';
 import type { CalderaFire } from './caldera-fire.ts';
 import { CRATER_REACH } from './caldera-marks.ts';
-import { gobs, throwRock, throwSparks } from './thrown.ts';
 
 const S = MOUNTAIN_LORD.sc;
 /** Where a stone hangs: metres up, and how far back towards him from its mark. Across, full grown: metres. */

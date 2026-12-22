@@ -4,6 +4,7 @@ import { fbm, snoise, spellFamily, sstep } from '@wc3dev/render';
 import { attribute, float, max, mix, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type * as T from 'three/webgpu';
 import { CardPool } from '../fx/cards.ts';
+import type { BladeInk } from '../fx/crescents.ts';
 import { liquidFacing } from '../fx/melt.ts';
 import { GU } from '../render/uniforms.ts';
 
@@ -180,3 +181,16 @@ export class WoodlandInk {
     return new CardPool(mat, max, order, STANDING.includes(kind));
   }
 }
+
+/** A blade of blood: dark and streaming, wet highlights, a pale keen edge. */
+export const bloodEdge: BladeInk = (flow, fine, back, keen) => {
+  const deep = mix(
+    vec3(0.34, 0.009, 0.014),
+    vec3(0.075, 0.002, 0.005),
+    smoothstep(-0.2, 0.55, flow.add(back.mul(0.5))),
+  );
+  const shine = smoothstep(0.42, 0.72, fine.mul(0.6).add(flow)).mul(0.4);
+  return mix(deep.add(vec3(0.5, 0.2, 0.19).mul(shine)), vec3(1.05, 0.44, 0.38), keen).mul(
+    mix(float(1), float(0.5), GU.uNight),
+  );
+};
