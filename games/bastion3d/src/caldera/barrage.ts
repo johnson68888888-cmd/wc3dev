@@ -1,68 +1,89 @@
-// The volley: his shoulders spit lumps of burning mountain. Each hangs at the top of its arc, then slams down, throws a
-// crown of melt off the hole and leaves a broken lip round a pool. Every piece is placed from the cast's age.
+// The stones: cloud boils over three marks, a great burning rock breaks through each and hangs there while his hand is
+// up; the hand comes down and so do they. Each throws a crown of melt off its hole and leaves a broken lip round a
+// pool. Every piece is placed from the cast's age.
 import * as T from 'three/webgpu';
 import { BOLIDE, CAST_TIME, landing, MOUNTAIN_LORD, TARGETS } from '../data/caldera.ts';
+import { CALL } from '../data/caldera-beat.ts';
 import { dice } from '../fx/cards.ts';
 import { clamp, ease, heave } from '../scar/gestures.ts';
 import type { CalderaFire } from './caldera-fire.ts';
 import { CRATER_REACH } from './caldera-marks.ts';
-import { gobs, PULL, throwRock, throwSparks } from './thrown.ts';
+import { gobs, throwRock, throwSparks } from './thrown.ts';
 
 const S = MOUNTAIN_LORD.sc;
-/** Bolides leave the furnace on his shoulder (metres, boss-local) and climb `arc` above the straight line. */
-const MUZZLE = { x: 0.23 * S, y: 0.86 * S, z: 0.02 * S, arc: 4.2 };
-/** Share of the flight spent climbing; he hangs the stone up there, then it comes down like a hammer. */
-const CLIMB = 0.52;
+/** Where a stone hangs: metres up, and how far back towards him from its mark. Across: metres. */
+const SKY = { high: 8.4, back: 1.8, above: 6, size: 4.3 };
+/** The craters are drawn for a two-metre stone and grow with the real one. */
+const GROWN = CRATER_REACH / 2;
 
 const trail = new T.Vector3();
 const stone = new T.Vector3();
+const FALL = BOLIDE.fall * CAST_TIME.Barrage;
 
-/** Where stone `k` is `fall` 0..1 of the way from the shoulder to boss-local (x, z), in `stone`. */
-function aloft(f: CalderaFire, x: number, z: number, fall: number, k: number): T.Vector3 {
-  const u = fall < CLIMB ? 0.5 * (1 - (1 - fall / CLIMB) ** 2.4) : 0.5 + 0.5 * ((fall - CLIMB) / (1 - CLIMB)) ** 2.2;
-  const side = k & 1 ? MUZZLE.x : -MUZZLE.x;
-  const foot = f.at(0, 0).y;
-  const to = f.at(x, z).y + 0.4;
-  const p = f.at(side + (x - side) * u, MUZZLE.z + (z - MUZZLE.z) * u);
-  return stone.set(p.x, (foot + MUZZLE.y) * (1 - u) + to * u + MUZZLE.arc * 4 * u * (1 - u), p.z);
+/** Stone over boss-local (x, z), `come` 0..1 of the way out of the sky and `fall` 0..1 of the way down, in `stone`. */
+function aloft(f: CalderaFire, x: number, z: number, come: number, fall: number): T.Vector3 {
+  const u = fall ** 1.7;
+  const p = f.at(x, z - SKY.back * (1 - u));
+  return stone.set(p.x, p.y + (SKY.high + SKY.above * (1 - come) ** 3) * (1 - u) + 0.6 * u, p.z);
 }
 
-function bolide(f: CalderaFire, x: number, z: number, fall: number, k: number) {
-  trail.copy(aloft(f, x, z, Math.max(0, fall - 0.03), k));
-  const { x: px, y: py, z: pz } = aloft(f, x, z, fall, k);
-  trail.set(trail.x - px, trail.y - py, trail.z - pz);
-  const speed = trail.length();
-  if (speed > 0.001) trail.divideScalar(speed);
-  else trail.set(0, 1, 0);
+/** Black cloud boils where a stone will come through, lit by it from inside; it stays when the stone has gone. */
+function omen(f: CalderaFire, x: number, z: number, age: number, k: number) {
+  const a = age - CALL.rise + 0.35;
+  if (a <= 0) return;
+  // the cloud stops with everything else while his hand is up
+  const still = Math.min(a, CALL.hush - CALL.rise + 0.35) + Math.max(0, age - CALL.press) * 1.6;
+  const p = f.at(x, z - SKY.back);
+  const { x: px, y, z: pz } = p;
+  for (let i = 0; i < 13; i++) {
+    const turn = i * 2.4 + k + still * 0.7;
+    const r = SKY.size * (0.35 + 0.5 * dice(i + k * 13, 141)) * clamp(a * 2);
+    const high = y + SKY.high + 1.1 + 1.5 * dice(i + k * 13, 142);
+    const size = 2.6 + 1.6 * dice(i + k * 13, 143) + still * 0.5;
+    f.smoke(px + Math.cos(turn) * r, high, pz + Math.sin(turn) * r, size, i * 3.7 + k, 0.08 + still * 0.3);
+  }
+  f.spark(px, y + SKY.high + 1, pz, 7, 0.42 * clamp(a * 2) * clamp(1 - (age - CALL.pressed) * 5), 0.15);
+}
+
+function bolide(f: CalderaFire, x: number, z: number, age: number, land: number, k: number) {
+  const come = clamp((age - CALL.rise - k * 0.09) / 0.6);
+  if (come <= 0) return;
+  const fall = clamp((age - land + FALL) / FALL);
+  const { x: px, y: py, z: pz } = aloft(f, x, z, come, fall);
+  trail
+    .copy(f.at(x, z - SKY.back))
+    .sub(f.at(x, z))
+    .setY(SKY.high)
+    .normalize();
   f.bomb.fall.value.copy(trail).negate();
-  const rush = clamp(speed / 1.1);
-  const grown = clamp(fall * 9);
-  const spin = fall * 5 + k;
-  const size = 2.05 * grown;
-  f.bomb.push(px, py, pz, size, size, size, spin, spin * 1.3, k, 1.3);
-  // flames wrap the stone and stream out behind it the faster it goes
-  for (let i = 0; i < 9; i++) {
-    const back = i < 3 ? -0.75 : (i - 3) * 0.55 * rush;
+  const rush = clamp(fall * 3);
+  const size = SKY.size * (0.35 + 0.65 * ease(come)) * (1 + 0.12 * dice(k, 144));
+  // it turns as it comes, hangs without a tremor, and tumbles down
+  const spin = Math.min(age, CALL.hush) * 0.5 + fall * 1.4 + k * 2;
+  f.bomb.push(px, py, pz, size, size, size, spin, spin * 0.7, k, 1.12 + 0.35 * rush);
+  for (let i = 0; i < 16; i++) {
     const a = i * 2.4 + k;
-    const r = i < 3 ? 0.12 : 0.34;
-    const long = (i < 3 ? 3.2 : 2.4) * (0.5 + 0.6 * rush) * (0.85 + 0.15 * Math.sin(fall * 40 + i * 2)) * grown;
+    const wrap = i < 7;
+    const r = size * (wrap ? 0.34 : 0.26) * Math.sqrt(dice(i, 145) * 0.7 + 0.3);
+    const back = wrap ? -size * 0.22 : size * (0.1 + (i - 7) * 0.13 * rush);
+    const long = (wrap ? 0.8 : 0.62) * size * (0.75 + 1.5 * rush) * come;
     const x0 = px + trail.x * back + Math.cos(a) * r;
     const z0 = pz + trail.z * back + Math.sin(a) * r;
-    f.flame(x0, py + trail.y * back, z0, long, 1.4 - i * 0.07, a * 3, i < 3 ? 0.7 : 0.45, trail);
+    f.flame(x0, py + trail.y * back, z0, long, size * 0.42, a * 3, wrap ? 0.5 : 0.34, trail);
   }
-  f.spark(px, py, pz, 4, 0.34, 0.2);
-  shed(f, x, z, fall, k);
+  f.spark(px, py - size * 0.2, pz, size * 1.7, 0.26 + 0.3 * rush, 0.2);
+  if (fall > 0) shed(f, x, z, fall, k);
 }
 
 /** Soot and dripping melt stay where they were shed while the stone goes on. */
 function shed(f: CalderaFire, x: number, z: number, fall: number, k: number) {
-  for (let i = 0; i < 18; i++) {
-    const was = (i + 0.5) / 18;
-    const a = (fall - was) * BOLIDE.fall * CAST_TIME.Barrage;
+  for (let i = 0; i < 9; i++) {
+    const was = (i + 0.5) / 9;
+    const a = (fall - was) * FALL;
     if (a <= 0) continue;
-    const { x: wx, y: wy, z: wz } = aloft(f, x, z, was, k);
-    f.smoke(wx, wy + a * 0.7, wz, 0.9 + a * 2.4, i + k * 7, a / 0.95);
-    if (i & 1) f.melt.gob(wx, wy - 0.5 * PULL * a * a, wz, 0, -PULL * a, 0, 0.14 + 0.16 * dice(i, 51), 1 - a);
+    const { x: wx, y: wy, z: wz } = aloft(f, x, z, 1, was);
+    f.smoke(wx, wy + a, wz, 3 + a * 4, i + k * 7, 0.05 + a / 0.8);
+    f.melt.gob(wx + dice(i, 51) - 0.5, wy, wz + dice(i, 52) - 0.5, 0, -14, 0, 0.2 + 0.3 * dice(i, 53), 1);
   }
 }
 
@@ -70,16 +91,16 @@ function crater(f: CalderaFire, x: number, z: number, a: number, k: number, phas
   if (a <= 0 || a > 2.6) return;
   const p = f.at(x, z);
   const { x: wx, y: wy, z: wz } = p;
-  f.spark(wx, wy + 0.5, wz, 5.5, 1.3 * Math.exp(-a * 13), 0.6);
+  f.spark(wx, wy + 1.4, wz, 5.5 * GROWN, 1.7 * Math.exp(-a * 13), 0.6);
   // a crown of melt jumps off the hole, then a lazy second gulp from the middle
   const crown = { x: wx, z: wz, yaw: k, run: 0 };
-  const r = 0.75 + 0.75 * (1 - Math.exp(-a * 9));
+  const r = (0.75 + 0.75 * (1 - Math.exp(-a * 9))) * GROWN;
   f.melt.curtain({
     ...crown,
     rx: r,
     rz: r,
-    high: 3.3,
-    out: 1.5,
+    high: 3.3 * GROWN,
+    out: 1.5 * GROWN,
     age: a,
     rise: 0.12,
     hang: 0.16,
@@ -88,9 +109,9 @@ function crater(f: CalderaFire, x: number, z: number, a: number, k: number, phas
   });
   f.melt.curtain({
     ...crown,
-    rx: 0.26,
-    rz: 0.26,
-    high: 3,
+    rx: 0.36,
+    rz: 0.36,
+    high: 3 * GROWN,
     out: 0.4,
     age: a - 0.42,
     rise: 0.2,
@@ -98,7 +119,7 @@ function crater(f: CalderaFire, x: number, z: number, a: number, k: number, phas
     fall: 0.4,
     seed: k + 30,
   });
-  gobs(f, x, z, a, 24, 4.6, k + 40);
+  gobs(f, x, z, a, 26, 4.6 * GROWN, k + 40);
   for (let i = 0; i < 8; i++) {
     const turn = i * 2.4 + k;
     const far = CRATER_REACH * (0.12 + 0.62 * dice(i + k * 9, 61));
@@ -117,7 +138,7 @@ function crater(f: CalderaFire, x: number, z: number, a: number, k: number, phas
     f.smoke(q.x, q.y + 0.8 + a * (1.4 + i * 0.3), q.z, 1.7 + a * 1.7, i * 3.3 + k, a / 1.9);
   }
   lip(f, x, z, a, k, phase);
-  throwRock(f, x, z, a, 15, 0.5, 4.8, k + 3);
+  throwRock(f, x, z, a, 18, 0.8, 4.8 * GROWN, k + 3);
   throwSparks(f, x, z, a, 34, 7.5, k + 5);
 }
 
@@ -127,7 +148,7 @@ function lip(f: CalderaFire, x: number, z: number, a: number, k: number, phase: 
   for (let i = 0; i < 17; i++) {
     const turn = (i / 17) * Math.PI * 2 + (dice(i + k * 5, 64) - 0.5) * 0.8;
     const r = CRATER_REACH * (0.6 + 0.36 * dice(i + k * 5, 65));
-    const big = 0.4 + 1.1 * dice(i + k * 5, 66) ** 2;
+    const big = (0.4 + 1.1 * dice(i + k * 5, 66) ** 2) * GROWN;
     const high = 0.35 + 0.6 * big;
     const p = f.at(x + Math.sin(turn) * r, z + Math.cos(turn) * r);
     const y = p.y - high * 0.6 + high * 0.75 * rise;
@@ -148,8 +169,8 @@ export function drawBarrage(f: CalderaFire, phase: number): void {
     const zone = f.scorch.zones[i];
     zone.set(x, z, CRATER_REACH, 0);
     zone.tell(1 + since / BOLIDE.warning, Math.min((since + BOLIDE.warning) * 14, 1 - since * 6));
-    const fall = 1 + since / BOLIDE.fall;
-    if (fall > 0 && fall < 1) bolide(f, x, z, fall, i);
+    omen(f, x, z, phase * length, i);
+    if (since < 0) bolide(f, x, z, phase * length, landing(i) * length, i);
     else crater(f, x, z, since * length, i, phase);
   }
 }

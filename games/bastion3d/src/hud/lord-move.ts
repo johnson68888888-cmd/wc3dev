@@ -27,8 +27,8 @@ export function lordMove(rank: number): StatRow {
     value: spell ? SPELLS[spell] : t`重拳`,
     tip: () => [
       t`裂地重击 · 沿直线震裂地面`,
-      t`陨火齐落 · 三处依次坠落`,
-      t`熔核爆发 · 火墙向外扩散`,
+      t`陨火齐落 · 召来三颗巨陨砸下，命中的部队眩晕`,
+      t`熔核爆发 · 熔岩向外炸开，击退部队`,
       t`击败后可在首领祭坛招募`,
     ],
   };

@@ -2,7 +2,18 @@
 import { expect, test } from 'vitest';
 import { placeBuilding } from '../buildings/buildings.ts';
 import { trainCancel, trainingList, trainStep } from '../buildings/train.ts';
-import { CALDERA, CAST_TIME, FLAME_AURA, MAGMA_ELITE, MOUNTAIN_LORD, VOLLEY } from '../data/caldera.ts';
+import {
+  CALDERA,
+  CALDERA_BLOW,
+  CAST_TIME,
+  FLAME_AURA,
+  FURNACE,
+  landing,
+  MAGMA_ELITE,
+  MOUNTAIN_LORD,
+  VOLLEY,
+} from '../data/caldera.ts';
+import { BEAT } from '../data/caldera-beat.ts';
 import { PACT } from '../data/lords.ts';
 import type { MapSize } from '../data/map.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
@@ -107,6 +118,24 @@ test('the three casts damage at the footprint once and leave the opposite side o
     tick(c.wait + dt);
   }
 });
+test('the stones stun and the great cast throws outwards', () => {
+  const { x, z, c } = start();
+  const s = uSpawn('guardsman', x, z + 8.5);
+  c.next = 1;
+  expect(openCast(x, z, s.x, s.z)).toBe(true);
+  tick(landing(2) * CAST_TIME.Barrage + dt);
+  expect(s.daze).toBeCloseTo(CALDERA_BLOW.stun, 0);
+  expect(s.shove).toBe(0);
+  tick(CAST_TIME.Barrage + FURNACE.recover);
+  s.hp = s.def.hp;
+  s.daze = 0;
+  expect(openCast(x, z, s.x, s.z)).toBe(true);
+  expect(c.spell).toBe('Eruption');
+  tick(BEAT.rim + dt);
+  expect(s.shoveZ).toBeGreaterThan(0);
+  expect(Math.hypot(s.shoveX, s.shoveZ) * 0.3).toBeCloseTo(CALDERA_BLOW.knock);
+  expect(s.daze).toBe(0);
+});
 function lordAltar() {
   return placeBuilding('lordAltar', ...freeNearFp('lordAltar', CAMP.x + 6, CAMP.z), true);
 }
@@ -146,6 +175,30 @@ test('the lordAltar contract reverses the aura, excludes bosses and does not sta
   expect(Z.hp[normal]).toBeCloseTo(before - FLAME_AURA.flat - Z.mhp[normal] * FLAME_AURA.fraction, 3);
   for (const i of [king, father]) expect(Z.hp[i]).toBe(Z.mhp[i]);
   expect(friend.hp).toBe(friend.def.hp);
+});
+
+test('a recruited lord stuns and throws the horde but never its bosses', () => {
+  const s = contract();
+  const { furnace: c } = G;
+  if (!c) throw Error('guardian missing');
+  const near = (type: Parameters<typeof zSpawn>[0], dx: number) => zSpawn(type, s.x + dx, s.z + 8.5);
+  const [foe, king] = [near(ZTYPE.fat, 0), near(ZTYPE.boss, 0.5)];
+  Z.hp[foe] = Z.mhp[foe] = Z.hp[king] = Z.mhp[king] = 1e5;
+  c.wait = 0;
+  c.next = 1;
+  expect(openCast(s.x, s.z, Z.x[foe], Z.z[foe])).toBe(true);
+  tick(landing(2) * CAST_TIME.Barrage + dt);
+  expect(Z.hp[king]).toBeLessThan(1e5);
+  expect(Z.stun[foe]).toBeCloseTo(CALDERA_BLOW.stun);
+  expect(Z.stun[king]).toBe(0);
+  tick(CAST_TIME.Barrage);
+  c.next = 2;
+  c.wait = 0;
+  const [far, still] = [Z.z[foe], Z.z[king]];
+  expect(openCast(s.x, s.z, Z.x[foe], Z.z[foe])).toBe(true);
+  tick(BEAT.rim + dt);
+  expect(Z.z[foe]).toBeGreaterThan(far + 1);
+  expect(Z.z[king]).toBe(still);
 });
 
 test('recruits keep room at a shared rally point, and a dead caster leaves no burning field', () => {

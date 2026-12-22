@@ -45,10 +45,13 @@ export const TARGETS = [
   { x: 0.01, z: 1.09 },
   { x: 0.77, z: 1.11 },
 ];
-export const RIFT = { x: -0.18, z: 0.27, halfWidth: 0.245, length: 1.29, start: 0.46, travel: 0.12 };
-export const BOLIDE = { first: 0.48, delay: 0.128, warning: 0.32, fall: 0.211, radius: 0.255 };
-export const NOVA = { start: 0.43, travel: 0.092, radius: 1.54 };
+export const RIFT = { x: -0.18, z: 0.27, halfWidth: 0.245, length: 1.29, start: 0.46, travel: 0.072 };
+/** Three great stones called into the sky and pressed down almost together. */
+export const BOLIDE = { first: 0.513, delay: 0.009, warning: 0.4, fall: 0.044, radius: 0.36 };
+export const NOVA = { start: 0.43, travel: 0.068, radius: 1.54 };
 export const CALDERA_DAMAGE = { Fissure: 85, Barrage: 60, Eruption: 75 };
+/** What a hit leaves besides damage: seconds stunned by the stones, metres thrown outwards by the great cast. */
+export const CALDERA_BLOW = { stun: 1.5, knock: 3.5 };
 export const landing = (index: number): number => BOLIDE.first + index * BOLIDE.delay;
 
 // Recompute from time instead of incrementing counters. Loops, skipped frames and dragging backwards agree.

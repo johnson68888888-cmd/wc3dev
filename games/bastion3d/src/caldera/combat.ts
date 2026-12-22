@@ -3,6 +3,7 @@ import {
   type AuraTarget,
   burnInAura,
   CALDERA,
+  CALDERA_BLOW,
   CALDERA_DAMAGE,
   CAST_TIME,
   FLAME_AURA,
@@ -17,10 +18,12 @@ import { LAYER } from '../scenario/layer-gen.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { inStasis, stasis } from '../sim/stasis.ts';
+import { dazeSoldier, shoveSoldier } from '../units/ailments.ts';
 import { SQ, solGather, solHits } from '../units/soldier-grid.ts';
-import { SOL, uDamage } from '../units/units.ts';
+import { SOL, type Soldier, uDamage } from '../units/units.ts';
 import { losFree } from '../world/flow.ts';
-import { applyWound, zDamage } from '../zombies/zombie-damage.ts';
+import { zStatusAdd } from '../zombies/status.ts';
+import { applyWound, shoveZombie, zDamage } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zBoss, zGather, zHits, zRowOf } from '../zombies/zombies.ts';
 import type { FurnaceState } from './state.ts';
 
@@ -61,6 +64,26 @@ function resolve(c: FurnaceState, id: number, dx: number, dz: number, boss: bool
     area.impact = CALDERA_DAMAGE[c.spell];
   }
 }
+/** The stones stun and the great cast throws outwards; whatever else he hits only takes the damage. */
+function strikeSoldier(c: FurnaceState, s: Soldier, by: number): void {
+  uDamage(s, area.impact, 'magic', by);
+  if (!s.alive) return;
+  if (c.spell === 'Barrage') dazeSoldier(s, CALDERA_BLOW.stun);
+  if (c.spell !== 'Eruption') return;
+  const dx = s.x - area.x;
+  const dz = s.z - area.z;
+  const d = Math.hypot(dx, dz) || 1;
+  shoveSoldier(s, dx / d, dz / d, CALDERA_BLOW.knock);
+}
+function strikeZombie(c: FurnaceState, i: number, s: Soldier): void {
+  if (zDamage(i, area.impact, 'magic', false, true, true) || auraImmune(i)) return;
+  if (c.spell === 'Barrage') zStatusAdd(i, 'stun', CALDERA_BLOW.stun);
+  if (c.spell !== 'Eruption') return;
+  const dx = Z.x[i] - s.x;
+  const dz = Z.z[i] - s.z;
+  const k = CALDERA_BLOW.knock / (Math.hypot(dx, dz) || 1);
+  shoveZombie(i, dx * k, dz * k, CALDERA_BLOW.knock);
+}
 function intruders(c: FurnaceState, i: number): void {
   SQ[0] = area.x = Z.x[i];
   SQ[1] = area.z = Z.z[i];
@@ -74,7 +97,7 @@ function intruders(c: FurnaceState, i: number): void {
     victim.maxHealth = s.def.hp;
     resolve(c, s.id, s.x - area.x, s.z - area.z, s.def.key === CALDERA);
     if (area.burn) uDamage(s, area.burn, 'magic', Z.f[i], true);
-    if (area.impact) uDamage(s, area.impact, 'magic', Z.f[i]);
+    if (area.impact) strikeSoldier(c, s, Z.f[i]);
   }
 }
 
@@ -98,7 +121,7 @@ function horde(c: FurnaceState): void {
     victim.maxHealth = Z.mhp[i];
     resolve(c, Z.id[i], Z.x[i] - s.x, Z.z[i] - s.z, auraImmune(i));
     if (area.burn && applyWound(i, area.burn, false, true)) continue;
-    if (area.impact) zDamage(i, area.impact, 'magic', false, true, true);
+    if (area.impact) strikeZombie(c, i, s);
   }
 }
 

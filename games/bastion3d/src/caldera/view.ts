@@ -10,6 +10,7 @@ import { jolt, poseAt } from '../data/caldera-beat.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
+import { hitstopTrigger } from '../fx/hitstop.ts';
 import { padRig } from '../heroes/rig-pad.ts';
 import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
@@ -28,7 +29,10 @@ import { type BurnTargets, CalderaShow } from './caldera-show.ts';
 import { coarseTwins, FAR_BODY, heavyMeshes } from './canyon-lod.ts';
 import { finishCanyon } from './canyon-surface.ts';
 import { canyonUrl } from './files.ts';
+import { press } from './press.ts';
 
+/** Seconds the picture sticks per unit of shake. */
+const HITSTOP = 0.1;
 type Role = 'caldera' | 'colossus';
 const local = new T.Vector3();
 const burning: BurnTargets = {
@@ -71,6 +75,8 @@ export class FieldRig {
   readonly show?: CalderaShow;
   private active?: T.AnimationAction;
   private lastTime = 0;
+  /** The clip whose blow the stones borrow (the lord's rig only). */
+  private readonly slam?: T.AnimationAction;
   /** Age (s) of the cast at the last frame. */
   private felt = 0;
   readonly root: T.Group;
@@ -89,6 +95,7 @@ export class FieldRig {
     root.visible = false;
     scene.add(root);
     if (boss) {
+      this.slam = this.actions.get('Fissure');
       this.show = new CalderaShow();
       this.show.attach(root);
     }
@@ -102,18 +109,12 @@ export class FieldRig {
     const t = frozen ? this.lastTime : Math.max(0, G.time - lag);
     const age = Math.max(0, (G.furnace?.age ?? 0) - lag);
     const name = spell ?? motion(mode);
-    const action = this.actions.get(name);
-    if (!action) throw Error(`Missing giant clip ${name}`);
-    if (this.active !== action) {
-      const old = this.active;
-      this.active = action.reset().play();
-      if (old) action.crossFadeFrom(old, 0.13, false);
-      this.show?.attach(this.root, spell ?? undefined);
-    }
+    const action = this.take(name, spell);
     const length = spell ? CAST_TIME[spell] : action.getClip().duration;
     const loop = mode === ANIM.move ? step : mode === ANIM.attack ? hit : t / length;
     const phase = spell ? age / length : loop;
     if (spell) this.feel(spell, age);
+    if (this.slam) press(action, this.slam, spell ?? undefined, age);
     action.paused = true;
     action.time = ((spell ? poseAt(spell, age) / length : phase) % 1) * action.getClip().duration;
     this.mixer.update(Math.min(0.18, Math.abs(t - this.lastTime)));
@@ -121,11 +122,26 @@ export class FieldRig {
     this.root.visible = true;
     this.show?.update(phase, length, t, burning);
   }
-  /** Shakes the camera once for each blow the cast has just landed. */
+  /** The clip `name`, faded in when another was running. */
+  private take(name: string, spell: Spell | null): T.AnimationAction {
+    const action = this.actions.get(name);
+    if (!action) throw Error(`Missing giant clip ${name}`);
+    const old = this.active;
+    if (old === action) return action;
+    // a cast broken off mid-press leaves its slam pose behind
+    if (this.slam && old !== this.slam) this.slam.stop();
+    this.active = action.reset().play();
+    if (old) action.crossFadeFrom(old, 0.13, false);
+    this.show?.attach(this.root, spell ?? undefined);
+    return action;
+  }
+  /** Shakes the camera and holds the picture for an instant at each blow the cast has just landed. */
   private feel(spell: Spell, age: number): void {
     const power = jolt(spell, age < this.felt ? 0 : this.felt, age);
     this.felt = age;
-    if (power) camShake(power);
+    if (!power) return;
+    camShake(power);
+    hitstopTrigger(power * HITSTOP);
   }
 }
 let lord: FieldRig | undefined;

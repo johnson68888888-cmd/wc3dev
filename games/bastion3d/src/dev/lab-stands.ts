@@ -3,6 +3,9 @@ import * as T from 'three/webgpu';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
 import { finishCanyon } from '../caldera/canyon-surface.ts';
 import { canyonFile } from '../caldera/files.ts';
+import { press } from '../caldera/press.ts';
+import type { Spell } from '../data/caldera.ts';
+import { poseAt } from '../data/caldera-beat.ts';
 import { circuit } from '../data/canyon-drill.ts';
 import type { CanyonModel } from '../data/canyon-lab.ts';
 import { STAG } from '../data/lords.ts';
@@ -113,6 +116,15 @@ export function pose(stand: Stand, motion: Motion): void {
   mixer.update(0);
   root.position.set(item.x, groundY(item.x, item.z), item.z);
   root.rotation.y = 0;
+}
+
+/** Shows the mountain lord `age` seconds into a cast, on the same beats as in the field. */
+export function castPose({ action, mixer, clips }: Stand, spell: Spell | undefined, age: number): void {
+  const slam = clips.find((c) => c.name === 'Fissure');
+  mixer.setTime(poseAt(spell, age));
+  if (!action || !slam) return;
+  press(action, mixer.clipAction(slam), spell, age);
+  mixer.update(0);
 }
 
 const path = { x: 0, z: 0, yaw: 0 };

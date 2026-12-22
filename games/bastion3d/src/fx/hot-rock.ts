@@ -9,8 +9,9 @@ type F = T.Node<'float'>;
 export type RockPiece = { geo: T.BufferGeometry; mat: T.MeshStandardMaterial };
 /** `glow` colours the seams by heat 0..1; a `tinted` look reads `aTint`; `shade` darkens the stone; `piece` is the
  *  Tripo prop thrown (schist when left out) or a mesh of its own. `dress` replaces the hot seams: it paints the
- *  material from the same 0..1 attribute; `src` is the piece's own material. */
-type RockLook = { max: number; shade: number; tinted: boolean; piece?: string | RockPiece } & (
+ *  material from the same 0..1 attribute; `src` is the piece's own material. A `great` stone, metres across, keeps its
+ *  modelled surface and has finer seams. */
+type RockLook = { max: number; shade: number; tinted: boolean; piece?: string | RockPiece; great?: boolean } & (
   | { glow: (k: F) => T.Node<'vec3'> }
   | { dress: (mat: T.MeshStandardNodeMaterial, k: F, src: T.MeshStandardMaterial) => void }
 );
@@ -46,14 +47,14 @@ export class HotRock {
     mat.map = src.map;
     mat.normalMap = src.normalMap;
     mat.roughness = 0.94;
-    mat.flatShading = true; // fresh breaks have hard edges
+    mat.flatShading = !this.look.great; // fresh breaks have hard edges
     mat.color.copy(src.color).multiplyScalar(this.look.shade);
     const heat = attribute<'float'>('aHeat', 'float');
     if ('dress' in this.look) {
       this.look.dress(mat, heat, src);
       return mat;
     }
-    const p = positionGeometry.mul(2.1);
+    const p = positionGeometry.mul(this.look.great ? 3.6 : 2.1);
     const rough = fbm(p.mul(2.1));
     const seam = voronoiEdge(p.xy.add(p.z.mul(0.63)).add(rough.mul(0.5)));
     const crack = sstep(0.07, 0, seam)

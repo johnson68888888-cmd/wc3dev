@@ -1,7 +1,8 @@
 // Fire that belongs to the mountain lord himself: the furnaces on his shoulders, his hands, the core in his chest and
 // the ground that melts under each planted foot.
 import * as T from 'three/webgpu';
-import { MOUNTAIN_LORD, NOVA, RIFT, type Spell } from '../data/caldera.ts';
+import { CAST_TIME, MOUNTAIN_LORD, NOVA, RIFT, type Spell } from '../data/caldera.ts';
+import { CALL } from '../data/caldera-beat.ts';
 import { borrowFirelight } from '../fire/flames.ts';
 import { dice } from '../fx/cards.ts';
 import type { CalderaFire } from './caldera-fire.ts';
@@ -31,7 +32,7 @@ function sockets(root: T.Object3D) {
 /** How hard the furnace draws for a cast: builds to the release, then falls away. */
 export function draught(spell: Spell | undefined, phase: number): number {
   if (!spell) return 0;
-  const release = spell === 'Barrage' ? 0.29 : spell === 'Eruption' ? NOVA.start : RIFT.start;
+  const release = spell === 'Barrage' ? CALL.press / CAST_TIME.Barrage : spell === 'Eruption' ? NOVA.start : RIFT.start;
   return clamp(phase / release) ** 2 * clamp((release + 0.23 - phase) / 0.23);
 }
 

@@ -60,7 +60,8 @@ Lava that leaves the ground needs a body: use the curtains and gobs of `caldera/
 not flame cards. Black skin over the glow gives it weight; without it a sheet reads as orange cream.
 
 A great cast needs rhythm: slow draw, dead stop, burst in under 0.4 s, a short hang at the top, then the fall. Body,
-flame clock, camera and damage read one table (`data/caldera-beat.ts`); only the caster and its effects stop.
+flame clock, camera and damage read one table (`data/caldera-beat.ts`); only the caster and its effects stop. The blow
+itself is a snap: weapon or hand down in under 0.1 s, the mass on the ground 0.2 s later, one short picture hold.
 
 Give mass weight: gravity on every piece, an overshoot when slabs heave up, a short roll, then sinking. A projectile
 burns on its leading face and leaves its trail behind.

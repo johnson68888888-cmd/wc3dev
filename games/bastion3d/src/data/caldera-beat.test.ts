@@ -1,7 +1,7 @@
 // The great cast's rhythm: still before the burst, fast in it, and body, fire and damage on the same beats.
 import { expect, test } from 'vitest';
-import { CAST_TIME, NOVA, strikeAt } from './caldera.ts';
-import { BEAT, hushAt, jolt, poseAt, stillness } from './caldera-beat.ts';
+import { BOLIDE, CAST_TIME, landing, NOVA, strikeAt, TARGETS } from './caldera.ts';
+import { BEAT, CALL, hushAt, jolt, poseAt, pressAt, stillness } from './caldera-beat.ts';
 
 const steps = Array.from({ length: 385 }, (_, i) => i / 100);
 
@@ -25,10 +25,24 @@ test('everything stands still before the burst, which then crosses the arena in 
   expect(strikeAt('Eruption', 0, NOVA.radius) * CAST_TIME.Eruption).toBeCloseTo(BEAT.rim);
 });
 
+test('the stones hang still until the hand comes down, and all land within a blink of it', () => {
+  const at = CALL.press - 0.02;
+  expect(at - stillness('Barrage', at)).toBeCloseTo(CALL.hush);
+  expect(pressAt('Barrage', CALL.press)).toBe(0);
+  expect(pressAt('Barrage', CALL.pressed)).toBe(1);
+  expect(pressAt('Barrage', CAST_TIME.Barrage)).toBe(0);
+  const [first, last] = [landing(0) * CAST_TIME.Barrage, landing(2) * CAST_TIME.Barrage];
+  expect(first - BOLIDE.fall * CAST_TIME.Barrage).toBeGreaterThan(CALL.press);
+  expect(last).toBeLessThan(CALL.press + 0.35);
+  for (let i = 1; i < 3; i++) {
+    const [a, b] = [TARGETS[i - 1], TARGETS[i]];
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(2 * BOLIDE.radius);
+  }
+});
+
 test('the other casts keep their own time, and each blow shakes the camera once', () => {
-  expect(poseAt('Fissure', 1.3)).toBe(1.3);
-  expect(hushAt('Barrage', 1.3) + stillness('Barrage', 1.3)).toBe(0);
+  expect(hushAt('Fissure', 1.3) + stillness('Fissure', 1.3)).toBe(0);
   const shakes = steps.filter((t, i) => i && jolt('Eruption', steps[i - 1], t) > 0);
   expect(shakes).toHaveLength(2);
-  expect(jolt('Barrage', 0, CAST_TIME.Barrage)).toBeCloseTo(0.6);
+  expect(jolt('Barrage', 0, CAST_TIME.Barrage)).toBeCloseTo(1.25);
 });

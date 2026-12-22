@@ -22,7 +22,7 @@ export class CalderaFire {
   readonly rock = new HotRock({ max: 260, shade: 0.62, tinted: false, glow: blaze });
   /** Thin slabs of the floor, flat along y and longest along x. */
   readonly crust = new HotRock({ max: 90, shade: 0.8, tinted: false, glow: blaze, piece: 'basalt' });
-  readonly bomb = new HotRock({ max: 3, shade: 0.8, tinted: false, glow: blaze, piece: 'lavaBomb' });
+  readonly bomb = new HotRock({ max: 3, shade: 0.8, tinted: false, glow: blaze, piece: 'lavaBomb', great: true });
   readonly melt = new Melt(this.time, 14, 220);
   readonly group = new T.Group();
   readonly scorch: Scorch;

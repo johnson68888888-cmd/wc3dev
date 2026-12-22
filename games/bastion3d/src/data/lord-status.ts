@@ -1,7 +1,7 @@
 // The field bosses' rows of the status table (status.ts): their auras and what their skills leave on soldiers.
 
 import { t } from '../i18n/t.ts';
-import { FLAME_AURA, MOUNTAIN_LORD } from './caldera.ts';
+import { FLAME_AURA, MOUNTAIN_LORD, SPELLS } from './caldera.ts';
 import { CROWN_STAG } from './lords.ts';
 import { BLOOD_THIRST, HORN_RUSH, STAG_CAST, STAG_CASTS, THORN_TIDE } from './thornwood-skills.ts';
 
@@ -48,7 +48,7 @@ export const LORD_STATUS = {
     kind: 'debuff',
     icon: 'status:stun',
     on: 'soldier',
-    from: THORN_TIDE.name,
+    from: t`${THORN_TIDE.name}、${SPELLS.Barrage}`,
     tip: t`不能移动，也不能攻击。`,
   },
   sundered: {

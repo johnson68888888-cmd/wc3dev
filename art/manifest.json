@@ -2131,9 +2131,9 @@
       "clips": [],
       "joints": [],
       "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
-      "triangles": 420,
-      "bytes": 223804,
-      "gameBytes": 225388,
+      "triangles": 4196,
+      "bytes": 806588,
+      "gameBytes": 641452,
       "lodBytes": 0,
       "attachment": false
     },

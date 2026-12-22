@@ -5,7 +5,7 @@ import { poolJob } from '../ai/horde-research.ts';
 import { HORDE_F, horde } from '../ai/horde-state.ts';
 import { wallSetTake } from '../buildings/bld-mods.ts';
 import type { Building } from '../buildings/buildings.ts';
-import { CALDERA } from '../data/caldera.ts';
+import { CALDERA, CALDERA_BLOW } from '../data/caldera.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
 import { STREAK_WINDOW } from '../data/streak.ts';
@@ -101,11 +101,12 @@ function derivedStatus(s: Soldier, out: Shown[]): void {
   soulStatus(s, out);
   bossMarks(s, out);
 }
-/** What the crowned stag's skills and aura do to s. */
+const LONGEST_DAZE = Math.max(STAG_CASTS[STAG_CAST.tide].daze, CALDERA_BLOW.stun);
+/** What the field bosses' skills and the stag's aura do to s. */
 function bossMarks(s: Soldier, out: Shown[]): void {
-  const { tide, rush } = STAG_CAST;
+  const { rush } = STAG_CAST;
   if (bloodDrained(s)) out.push({ k: 'drained', left: -1, share: 1, n: 1 });
-  if (s.daze > 0) out.push({ k: 'dazed', left: s.daze, share: Math.min(1, s.daze / STAG_CASTS[tide].daze), n: 1 });
+  if (s.daze > 0) out.push({ k: 'dazed', left: s.daze, share: Math.min(1, s.daze / LONGEST_DAZE), n: 1 });
   if (s.sunder > 0)
     out.push({ k: 'sundered', left: s.sunder, share: Math.min(1, s.sunder / STAG_CASTS[rush].sunderTime), n: 1 });
 }

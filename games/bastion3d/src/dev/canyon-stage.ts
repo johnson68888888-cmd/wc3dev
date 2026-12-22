@@ -3,7 +3,6 @@ import * as T from 'three/webgpu';
 import { CalderaShow } from '../caldera/caldera-show.ts';
 import { pulseCanyon } from '../caldera/canyon-surface.ts';
 import { CALDERA, isSpell, type Spell } from '../data/caldera.ts';
-import { poseAt } from '../data/caldera-beat.ts';
 import { LAP } from '../data/canyon-drill.ts';
 import { CANYON_MODELS, CANYON_VIEW, STRIKE_PHASE } from '../data/canyon-lab.ts';
 import type { Exhibit } from '../data/model-lab.ts';
@@ -15,7 +14,7 @@ import { CalderaDrill } from './caldera-drill.ts';
 import { CalderaGuests } from './caldera-guests.ts';
 import { Practice } from './canyon-hit.ts';
 import { type Motion, skillOf } from './lab-motions.ts';
-import { mount, pose, type Stand, swapStand, walk } from './lab-stands.ts';
+import { castPose, mount, pose, type Stand, swapStand, walk } from './lab-stands.ts';
 import { castClock, castLap, WoodlandStage } from './woodland-stage.ts';
 
 const routine = ['Fissure', 'Barrage', 'Eruption', 'Idle', 'Attack'] as const;
@@ -235,7 +234,7 @@ export class CanyonStage {
       this.cue(s.root, next);
       duration = s.action.getClip().duration;
     }
-    s.mixer.setTime(poseAt(this.spell, this.elapsed));
+    castPose(s, this.spell, this.elapsed);
     this.burn(this.elapsed / duration, duration, this.time);
   }
 
@@ -266,7 +265,7 @@ export class CanyonStage {
     const skill = skillOf(this.motion);
     const cast = skill >= 0 ? castClock(s.mixer, s.item.model, duration, this.elapsed) : -1;
     if (this.guests.group.visible) s.mixer.setTime(this.elapsed);
-    else if (this.spell) s.mixer.setTime(poseAt(this.spell, this.elapsed % duration));
+    else if (this.spell) castPose(s, this.spell, this.elapsed % duration);
     else if (cast < 0) s.mixer.update(delta);
     if (this.motion === 'Walk') {
       this.distance += (delta * s.item.scale * s.item.actor.stride) / duration;
