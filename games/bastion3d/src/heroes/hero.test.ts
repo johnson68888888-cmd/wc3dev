@@ -118,6 +118,8 @@ test('shopping: near a shop only; gear to its slot, else the backpack; a full pa
   for (let k = 0; k <= POT0 - BAG0; k++) expect(command({ t: 'buy', item: 'boots' })).toBe('');
   expect(command({ t: 'buy', item: 'boots' })).toBe('bagFull');
   expect(command({ t: 'buy', item: 'potion' })).toBe(''); // the consumable bar is apart
+  expect(command({ t: 'sell', slot: 0 })).toBe('vaultFull');
+  wallet(HUMAN).gold = 1000;
   const g1 = wallet(HUMAN).gold;
   expect(command({ t: 'sell', slot: 0 })).toBe('');
   expect(wallet(HUMAN).gold).toBe(g1 + Math.floor(IDEF.sword.gold * HERO.sell));
@@ -182,6 +184,7 @@ test('potions stack: a buy fills a stack before a new slot, even with a full bar
   expect(command({ t: 'buy', item: 'potion' })).toBe('');
   expect(counts()[POT0 + 1]).toBe(2);
   expect(command({ t: 'buy', item: 'scrollHaste' })).toBe('bagFull');
+  wallet(HUMAN).gold = 1000;
   const g = wallet(HUMAN).gold;
   const S = POT0 + 1;
   expect(command({ t: 'sell', slot: S })).toBe('');
@@ -196,6 +199,7 @@ test('moving a potion stack onto another merges what fits; a full stack or anoth
   const [A, B, C] = [POT0, POT0 + 1, POT0 + 2];
   wallet(HUMAN).gold = 100 * P.gold * stackOf('potion');
   for (let k = 0; k < stackOf('potion') + 2; k++) command({ t: 'buy', item: 'potion' });
+  wallet(HUMAN).gold = 1000;
   command({ t: 'sell', slot: A });
   expect(command({ t: 'moveItem', from: B, to: A })).toBe(''); // 2 onto a stack one short: 1 moves, 1 stays
   expect(counts().slice(A, C)).toEqual([stackOf('potion'), 1]);

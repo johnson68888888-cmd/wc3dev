@@ -1,5 +1,6 @@
 // Landmarks of a map (data/map-layer.ts MAP_SITE): capture and loss, mine / lumber income, tower bolts,
 // shrine and sanctum healing, trap rockfalls, treasure caches. No three / DOM.
+
 import { frontierSite, RECRUITS } from '../data/frontier.ts';
 import { MAP_SITE, type SiteKind, ZONE } from '../data/map-layer.ts';
 import { grantJewel } from '../gear/jewels.ts';
@@ -7,7 +8,8 @@ import { lootRoll } from '../gear/loot.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { G, wallet } from '../sim/game-state.ts';
+import { G } from '../sim/game-state.ts';
+import { deposit } from '../sim/storage.ts';
 import { mend } from '../units/ailments.ts';
 import { SOL } from '../units/units.ts';
 import { flowGridEdited } from '../world/flow.ts';
@@ -88,8 +90,7 @@ function openCache(k: number): void {
   LAYOUT.ver++;
   FLOW.dirty = true;
   flowGridEdited();
-  const gold = d.gold ?? 0;
-  wallet(HUMAN).gold += gold;
+  const gold = deposit(HUMAN, 'gold', d.gold ?? 0);
   runGain(IN.camp, gold, 0);
   if (d.loot) lootRoll(d.loot, p.x, p.z);
   EV.emit(E.cacheOpen, p.x, 0, p.z, gold, k);

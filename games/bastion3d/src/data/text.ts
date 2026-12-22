@@ -50,6 +50,7 @@ export const REASON = {
   nearShop: t`英雄需要在商店附近`,
   nearAltar: t`英雄需要在祭坛附近`,
   noItem: t`没有这件物品`,
+  vaultFull: t`金币仓容不足，无法出售`,
   bagFull: t`背包已满`,
   emptySlot: t`这一格是空的`,
   keepGearOnly: t`只能锁定装备`,

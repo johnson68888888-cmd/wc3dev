@@ -1,5 +1,6 @@
 // The hero's shopping near a shop (data/items.ts): buying (shop gear into its own slot, consumables onto the bar),
 // selling gear. No DOM.
+
 import { type Building, nearBuilding } from '../buildings/buildings.ts';
 import { GEAR_SLOTS } from '../data/affixes.ts';
 import { BAG0, HERO, POT0 } from '../data/hero.ts';
@@ -11,6 +12,7 @@ import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { deposit, spaceFor } from '../sim/storage.ts';
 import type { Soldier } from '../units/units.ts';
 import { heroRefresh, heroUnit, ITEM_KEYS, itemAt, stackOf, takeOne } from './hero.ts';
 
@@ -68,7 +70,8 @@ export function sellCheck(slot: number): string {
   const it = itemAt(slot);
   if (!it) return why('emptySlot');
   if (typeof it === 'object' && it.keep) return why('keptGear');
-  return tradeCheck();
+  const coins = typeof it === 'object' ? gearSell(it) : itemSell(it);
+  return tradeCheck() || (spaceFor(HUMAN, 'gold') < coins ? why('vaultFull') : '');
 }
 /** Gold for selling shop item k back. */
 export const itemSell = (k: ItemKey): number => Math.floor(IDEF[k].gold * HERO.sell);
@@ -79,14 +82,14 @@ export function sellApply(slot: number): void {
   if (typeof it === 'object') {
     G.hero.items[slot] = null;
     heroRefresh();
-    wallet(HUMAN).gold += gearSell(it);
+    deposit(HUMAN, 'gold', gearSell(it));
     runGain(IN.sale, gearSell(it), 0);
     EV.emit(E.gearSold, G.hero.x, 0, G.hero.z, gearSell(it), it.q);
     return;
   }
   takeOne(slot);
   heroRefresh();
-  wallet(HUMAN).gold += itemSell(it);
+  deposit(HUMAN, 'gold', itemSell(it));
   runGain(IN.sale, itemSell(it), 0);
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(it), 0);
 }

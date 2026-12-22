@@ -4,7 +4,8 @@ import { RAISE } from '../data/horde-buildings.ts';
 import { OUTPOST as O } from '../data/siege.ts';
 import { E, EV } from '../sim/events.ts';
 import { canHit, holds } from '../sim/faction.ts';
-import { G, wallet } from '../sim/game-state.ts';
+import { G } from '../sim/game-state.ts';
+import { deposit } from '../sim/storage.ts';
 import type { Soldier } from '../units/units.ts';
 import { cellIdx, gFire, LAYOUT, terrData } from '../world/grid.ts';
 import { BLD, type Building } from './buildings.ts';
@@ -87,7 +88,7 @@ export function casualty(x: number, z: number, burning: boolean): boolean {
     while (t.length && G.time - t[0] >= O.period) t.shift();
     if (t.length >= O.limit) continue;
     t.push(G.time);
-    wallet(b.f).essence++;
+    deposit(b.f, 'essence', 1);
     salvage(b.f, x, z);
     return true;
   }
@@ -96,6 +97,6 @@ export function casualty(x: number, z: number, burning: boolean): boolean {
 function salvage(f: number, x: number, z: number) {
   const yard = BLD.find((o) => o.alive && o.done && o.f === f && o.def.key === 'R05' && near(o, x, z, O.build));
   if (!yard) return;
-  wallet(f).bone++;
+  if (!deposit(f, 'bone', 1)) return;
   EV.emit(E.siteFed, yard.x, 0, yard.z, 0, yard.id);
 }

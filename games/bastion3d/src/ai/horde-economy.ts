@@ -1,12 +1,14 @@
 // Horde kill income, the reserve for nests, and the effects of completed research. No entity store imports.
+
 import type { AtkType } from '../data/damage.ts';
 import { HELL } from '../data/game.ts';
 import { HORDE_TABLE, TROOPS } from '../data/horde-buildings.ts';
 import { MUTATION_CAP, MUTATIONS } from '../data/mutations.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { G, wallet } from '../sim/game-state.ts';
+import { G } from '../sim/game-state.ts';
 import type { BuildingId } from '../sim/ids.ts';
+import { deposit } from '../sim/storage.ts';
 import type { Horde } from './faction-state.ts';
 import { HORDE_F, horde, hordeFull } from './horde-state.ts';
 
@@ -45,8 +47,8 @@ export function mutationTake(f: number, atk: AtkType, fire: boolean): number {
 /** Only the source of the fatal hit earns essence. No credit follows a target into fire or demolition. */
 export function feedHorde(source: number, victim: number, amount: number, x: number, z: number): void {
   if (source !== HORDE_F || victim !== HUMAN || !hordeFull() || !amount) return;
-  const gain = amount * effects.feed;
-  wallet(HORDE_F).essence += gain;
+  const gain = deposit(HORDE_F, 'essence', amount * effects.feed);
+  if (!gain) return;
   EV.emit(E.hordeFed, x, 0, z, gain);
 }
 

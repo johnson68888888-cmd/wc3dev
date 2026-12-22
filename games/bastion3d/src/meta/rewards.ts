@@ -1,10 +1,12 @@
 // Kill rewards besides gear (loot.ts): clearing a neutral camp (gold, hero xp, rune), elite bounties and kill streaks.
+
 import { CAMPS } from '../data/camps.ts';
 import { HERO } from '../data/hero.ts';
 import { ELITE } from '../data/night.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { G, wallet } from '../sim/game-state.ts';
+import { G } from '../sim/game-state.ts';
+import { deposit } from '../sim/storage.ts';
 import { IN, runGain } from './run-stats.ts';
 import { spawnRuneAt, streakOnKill } from './tech-bonuses.ts';
 
@@ -28,8 +30,7 @@ export function guardDied(k: number): void {
   c.left--;
   if (c.left > 0) return;
   const T = CAMPS.tiers[c.tier];
-  const gold = Math.round(T.gold * (c.refilledAt ? CAMPS.refill.gold : 1));
-  wallet(HUMAN).gold += gold;
+  const gold = deposit(HUMAN, 'gold', Math.round(T.gold * (c.refilledAt ? CAMPS.refill.gold : 1)));
   runGain(IN.camp, gold, 0);
   if (!c.refilledAt) {
     bonusXp(T.xp);
@@ -42,7 +43,7 @@ export function guardDied(k: number): void {
 export function eliteDied(e: number, x: number, z: number): void {
   const d = ELITE[e];
   if (!d) return;
-  wallet(HUMAN).gold += d.gold;
-  runGain(IN.elite, d.gold, 0);
-  EV.emit(E.eliteDie, x, 0, z, d.gold, e);
+  const gold = deposit(HUMAN, 'gold', d.gold);
+  runGain(IN.elite, gold, 0);
+  EV.emit(E.eliteDie, x, 0, z, gold, e);
 }

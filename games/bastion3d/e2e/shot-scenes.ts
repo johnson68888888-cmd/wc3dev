@@ -8,7 +8,7 @@ import { siege } from '../../../scripts/siege.ts';
 import { MELEE_WEAPON } from '../src/data/items.ts';
 import { DEFAULT_MAP, type MapSpec } from '../src/data/map.ts';
 import { DEFAULT_RULES } from '../src/data/rules.ts';
-import { awakenedStrike, everyBuilding, sitesAndCamps, wornBuildings } from './shot-stages.ts';
+import { awakenedStrike, everyBuilding, sitesAndCamps, warmColony, wornBuildings } from './shot-stages.ts';
 import { camp, pickOnly } from './ui-scenes.ts';
 import { ev } from './view.ts';
 
@@ -171,6 +171,7 @@ async function closeUps(page: Page, take: (name: ShotName) => Promise<void>): Pr
     await dismissHint(page);
     await take(name);
   };
+  await warmColony(page);
   await still('buildings', everyBuilding);
   await still('sites', sitesAndCamps);
   await still('worn', wornBuildings);

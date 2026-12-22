@@ -37,7 +37,19 @@ export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = {
 /** Building keys and their level models that a game needs (the GLB loader registers the same names). */
 const BASE_KEYS = [
   ...['hive', 'nest', 'totem', 'pit', 'spike', 'pool', 'cc', 'house', 'saw', 'saw2', 'saw3', 'dock', 'dock2', 'dock3'],
-  ...['gate', 'frost', 'frost2', 'tower', 'tower2', 'tower3', 'lookout', 'ballista2', 'ballista', 'catapult'],
+  ...[
+    'gate',
+    'frost',
+    'frost2',
+    'tower',
+    'tower2',
+    'tower3',
+    'lookout',
+    'warehouse',
+    'ballista2',
+    'ballista',
+    'catapult',
+  ],
   ...['ballistaTop', 'mercenaryCamp', 'lordAltar', 'barracks', 'altar', 'well', 'oil', 'brazier', 'shop'],
 ];
 const MODEL_CACHE = new Map(studyModels);

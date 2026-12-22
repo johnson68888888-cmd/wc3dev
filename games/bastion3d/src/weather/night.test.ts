@@ -102,6 +102,7 @@ test('elites join waves from NIGHT_WAVE.from; a champion leads every champEvery-
   runSim(0.1);
   const c = [...Array(Z.n).keys()].find((i) => Z.rank[i] === ZRANK.champion) ?? -1;
   expect(Z.mhp[c]).toBe(ZT[ELITE[2].type].hp * waveHp(NIGHT_WAVE.champEvery) * ELITE[2].hp);
+  wallet(HUMAN).gold = 0;
   const gold = wallet(HUMAN).gold;
   zKill(c);
   expect(wallet(HUMAN).gold - gold).toBe(ELITE[2].gold);

@@ -161,12 +161,12 @@ test('every map size has a cell count divisible by 4 (fire scan reads gFire as 3
  *  (W-264), then gCut, gBlock, ecoT, time and sawmill trees (W-275), and G.snow in G_NUMS (W-315), when smoke clouds
  *  were removed, after the WC3 overhaul (runes, tech, streaks, boss phases), and when camp tiers spread over the
  *  camp band, when the non-default rules hash began covering the horde mode, when rubble was removed, and when
- *  camp tier and refill time joined the hash. */
+ *  camp tier and refill time joined the hash. Storage now pauses income in this over-capacity fixture. */
 const GOLD = [
-  '0/0/7/7/3039811b',
-  '15/3/2973072993/18421348/7c3971dc',
-  '23/0/2351909512/7/2c396c4c',
-  '15/1/2851089562/36120/155f354b',
+  '0/0/7/7/cccf016c',
+  '15/3/2973072993/18421348/c6c8752f',
+  '23/0/2351909512/7/a508bcef',
+  '15/1/2851089562/36120/0e937e40',
 ];
 
 test('burning cells at word edges, row ends and the last cells spread and fell as pinned', () => {

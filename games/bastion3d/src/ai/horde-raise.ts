@@ -22,6 +22,7 @@ import type { BrainAction } from './brain.ts';
 import { hordeMay, planRow } from './horde-plan.ts';
 import { safePerimeter } from './horde-space.ts';
 import { HORDE_F, horde } from './horde-state.ts';
+import { colonySurplus } from './horde-stock.ts';
 import { issue } from './issue.ts';
 import { addCandidate, type Candidates, setInput } from './utility.ts';
 
@@ -150,7 +151,7 @@ const pool: BrainAction = {
 };
 
 const lane: BrainAction = {
-  base: () => HORDE_RAISE.lane.base,
+  base: () => HORDE_RAISE.lane.base * (colonySurplus() ? 2 : 1),
   cons: () => HORDE_RAISE.lane.cons,
   gather(c, act) {
     const h = horde();

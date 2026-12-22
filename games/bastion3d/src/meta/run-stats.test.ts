@@ -120,6 +120,7 @@ test('score follows the rules and the grade follows the thresholds table', () =>
 
 test('income by source sums to goldIn / woodIn over a real sim with eco ticks, demolish refund and cancel', () => {
   freshGame();
+  wallet(HUMAN).gold = 0;
   const [x, z] = findSpot('house');
   placeBuilding('house', x, z, true);
   const b = BLD.find((u) => u.alive && u.def.key === 'house');

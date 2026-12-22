@@ -1,13 +1,16 @@
 // Top-bar resource strip: gold, wood, population, living zombies, kills, damaged buildings (click to focus camera).
+
 import type { JSX } from 'preact';
 import { BLD } from '../buildings/buildings.ts';
 import { damagedBuildings } from '../buildings/repair.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { STORAGE } from '../data/storage.ts';
 import { t } from '../i18n/t.ts';
 import { IN_COUNT, ledgerSpan, RS, RUN, recentFlow } from '../meta/run-stats.ts';
 import { siteIncome } from '../scenario/sites.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
+import { fullness, spaceFor, stockLimit } from '../sim/storage.ts';
 import { popUsed } from '../units/units.ts';
 import { ZS } from '../zombies/zombies.ts';
 import { focusGame } from './actions.ts';
@@ -32,6 +35,8 @@ function incomeTip(res: 'gold' | 'wood'): string[] {
   by[res] = (G.income[HUMAN][res] * 60) / ECO_TICK;
   const at = res === 'gold' ? RS.goldBy : RS.woodBy;
   return [
+    t`库存 ${Math.floor(wallet(HUMAN)[res])} / ${stockLimit(HUMAN, res)}`,
+    spaceFor(HUMAN, res) ? t`建造物资仓库可提高上限` : t`仓储已满，暂停入库`,
     ...incomeLines(by, res, ledgerSpan(), recentFlow(res, 'in'), recentFlow(res, 'out')),
     ...earnedLines(res, RUN.subarray(at, at + IN_COUNT)),
   ];
@@ -105,7 +110,8 @@ export function Resources(): JSX.Element {
         icon="gold"
         label={t`金币 · 每 ${ECO_TICK} 秒`}
         value={Math.floor(w.gold)}
-        inc={inc.gold}
+        inc={Math.min(inc.gold, spaceFor(HUMAN, 'gold'))}
+        warn={fullness(HUMAN, 'gold') >= STORAGE.full}
         flash={resFlash.gold}
         onClick={jumpGold}
         lines={() => [...incomeTip('gold'), t`点击循环定位产金建筑`]}
@@ -115,7 +121,8 @@ export function Resources(): JSX.Element {
         icon="wood"
         label={t`木材 · 每 ${ECO_TICK} 秒`}
         value={Math.floor(w.wood)}
-        inc={inc.wood}
+        inc={Math.min(inc.wood, spaceFor(HUMAN, 'wood'))}
+        warn={fullness(HUMAN, 'wood') >= STORAGE.full}
         flash={resFlash.wood}
         onClick={jumpWood}
         lines={() => [...incomeTip('wood'), t`点击循环定位伐木场 / 基地`]}

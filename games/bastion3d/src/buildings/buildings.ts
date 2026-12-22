@@ -27,6 +27,7 @@ import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, gGate, HALF, inMap, LAYOUT, N, wallTouched } from '../world/grid.ts';
 import { noiseAt } from '../zombies/noise.ts';
 import { garrisonTake, wallSetTake } from './bld-mods.ts';
+import { BLD } from './roster.ts';
 import { sawClaim } from './sawmill.ts';
 import { territoryUpdate } from './territory.ts';
 
@@ -88,7 +89,7 @@ export interface Footprint {
   cz: number;
 }
 
-export const BLD: Building[] = []; // index = building id; destroyed buildings stay with alive = false
+export { BLD };
 
 /** A finished building matching `match` whose footprint edge is within `reach` m of (x, z) (Chebyshev distance). */
 export function nearBuilding(
@@ -206,6 +207,7 @@ const garCol = (def: BuildingDef): number[] => Array.from({ length: def.garrison
 
 function onBuildingDone(b: Building): void {
   b.done = true;
+  if (b.def.key === 'warehouse' || b.def.key === 'R04') LAYOUT.ver++;
   b.prog = 1;
   b.hp = Math.max(b.hp, b.mhp * b.hpAtDone);
   if (b.def.wall) wallTouched(b.id);

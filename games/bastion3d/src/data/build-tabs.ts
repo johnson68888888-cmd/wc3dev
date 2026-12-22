@@ -4,7 +4,7 @@ import { BUILD_ORDER } from './buildings.ts';
 
 export type BuildChoice = (typeof BUILD_ORDER)[number];
 export const BUILD_GROUPS = {
-  经济: ['house', 'saw', 'well', 'dock'],
+  经济: ['house', 'saw', 'well', 'dock', 'warehouse'],
   军事: ['barracks', 'altar', 'mercenaryCamp'],
   防御: ['wall', 'swall', 'tower', 'ballista', 'catapult', 'lookout', 'frost', 'gate'],
   辅助: ['shop', 'brazier', 'oil'],

@@ -13,7 +13,7 @@ import { cityPhase, runPlan } from './city-plan.ts';
 import { build, city, countBuildings, counts } from './city-verbs.ts';
 import { saveForPost } from './contracts.ts';
 import { playerDeputy } from './control-state.ts';
-import { recruit } from './deputy-recruit.ts';
+import { recruit, rich } from './deputy-recruit.ts';
 import { fixedSite } from './deputy-sites.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords } from './own-view.ts';
@@ -89,7 +89,7 @@ export const cityAction: BrainAction = {
   gather(c, act) {
     const d = playerDeputy();
     if (d.level < 3 || (city.wave && !d.army && !city.attacked) || city.saving || d.reviewing) return;
-    if (!city.wave || city.recover || city.attacked) d.cursor++;
+    if (!city.wave || city.recover || city.attacked || (d.army && rich())) d.cursor++;
     addCandidate(c, act, 0);
   },
   run: runPlan,

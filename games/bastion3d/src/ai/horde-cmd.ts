@@ -9,9 +9,10 @@ import { INDUSTRY as I } from '../data/horde-industry.ts';
 import type { MutationKey } from '../data/mutations.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { E, EV } from '../sim/events.ts';
-import { G, wallet } from '../sim/game-state.ts';
+import { G } from '../sim/game-state.ts';
 import type { BuildingId } from '../sim/ids.ts';
 import { why } from '../sim/reason.ts';
+import { deposit, spaceFor } from '../sim/storage.ts';
 import { CAMP } from '../world/grid.ts';
 import { HOLD } from '../zombies/squads.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
@@ -39,6 +40,7 @@ export function hordeCheck(c: HordeCmd): string {
     return h.full &&
       !G.finalSpawned &&
       h.industry.nextOffering <= G.time &&
+      spaceFor(HORDE_F, 'soul') >= I.offering &&
       offering() >= 0 &&
       BLD.some((b) => b.alive && b.done && b.f === HORDE_F && b.def.key === 'T03')
       ? ''
@@ -55,7 +57,7 @@ export function hordeApply(c: HordeCmd): void {
   if (!h) return;
   if (c.op === 'offer') {
     G.spawnQ.splice(offering(), 1);
-    wallet(HORDE_F).soul += I.offering;
+    deposit(HORDE_F, 'soul', I.offering);
     h.industry.nextOffering = G.time + I.forward;
     return;
   }

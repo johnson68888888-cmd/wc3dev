@@ -57,6 +57,7 @@ export const BUILDING_SURFACES = {
   frost: ['stone', 'ice'],
   tower: ['stone', 'none'],
   lookout: ['brass', 'none'],
+  warehouse: ['wood', 'none'],
   wall: ['wood', 'none'],
   swall: ['iron', 'none'],
   ballista: ['iron', 'none'],
@@ -93,6 +94,7 @@ export const STUDY_CAMP = [
   ['altar', 6, 2],
   ['mercenaryCamp', 17, 1],
   ['lordAltar', 19, -7],
+  ['warehouse', -14.5, 1.5],
   ['house', -5, 1],
   ['shop', -9, 1],
   ['barracks', 10.5, 0.5],
@@ -175,6 +177,10 @@ export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>>
     [G.venom[0], G.venom[1], 0.07, STUDY_FINISH.venom, 0.78, 0, 0, 0],
     [0, 0.226, 0.48, G.violet, 0.43, 0, 0, 0],
   ],
+  warehouse: [
+    [-0.64, 0.85, 0.86, [2.1, 0.99, 0.23], 0.38, 0, 0, 0],
+    [0.38, 0.82, 0.91, [2.1, 0.99, 0.23], 0.38, 0, 0, 0],
+  ],
   house: [[0.72, 2.94, 0.39, G.smoke, 0, 0.1, 1.5, 18, 'smoke']],
   saw: [[0.54, 2.14, -0.45, G.smoke, 0, 0.16, 1.75, 23, 'smoke']],
   shop: [
@@ -221,6 +227,7 @@ export const STUDY_CAMERAS: Partial<Record<BuildingKey, readonly [number, number
   pit: [7, 0.15],
   spike: [7.8, -0.15],
   lookout: [11.7, -0.86],
+  warehouse: [9, -0.3],
   house: [10, -0.47],
   shop: [8.8, -0.1],
 };

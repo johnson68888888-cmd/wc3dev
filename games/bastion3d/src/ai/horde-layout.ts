@@ -11,7 +11,7 @@ import { HORDE_F as H } from './horde-state.ts';
 import { issue } from './issue.ts';
 
 const centres = () => BLD.filter((b) => b.alive && b.done && b.f === H && b.def.terr > 0);
-export function constructColony(key: BuildingKey): boolean {
+export function constructColony(key: BuildingKey, branch = false): boolean {
   let best: Footprint | undefined;
   let score = Number.NEGATIVE_INFINITY;
   const def = BDEF[key];
@@ -31,7 +31,8 @@ export function constructColony(key: BuildingKey): boolean {
     if (dist < RAISE.ccGap / 2 || buildCheck(H, def, p) || !safePerimeter(key, p)) continue;
     const delta = dist - Math.hypot(b.x - CAMP.x, b.z - CAMP.z);
     const gather = origin ? Math.max(0, I.factoryRadius - Math.hypot(origin.x - p.cx, origin.z - p.cz)) : 0;
-    const v = gather + positionScore(key, delta, !!b.def.lair, r);
+    const v =
+      gather + (branch && b.def.key === 'nest' ? I.factoryRadius : 0) + positionScore(key, delta, !!b.def.lair, r);
     if (v > score) {
       best = p;
       score = v;

@@ -89,6 +89,16 @@ function windows(rank: THREE.Node<'float'>) {
 /** Keep the deep blue banners dark. Pick out only the crystal, glass and lamps. */
 export function buildingLamps(key: BuildingKey, base: RGB, rank: THREE.Node<'float'>): RGB {
   if (key === 'cc' || key === 'barracks') return watchLights(key, base);
+  if (key === 'warehouse') {
+    const lamp = (x: number, y: number, z: number) => smoothstep(0.08, 0.21, length(p.sub(vec3(x, y, z)))).oneMinus();
+    const flicker = sin(t.mul(3.9).add(p.x.mul(2.3)))
+      .mul(0.07)
+      .add(0.95);
+    return vec3(2.6, 1.18, 0.24)
+      .mul(lamp(-0.64, 0.85, 0.8).add(lamp(0.38, 0.82, 0.86)))
+      .mul(smoothstep(0.32, 0.8, base.r))
+      .mul(flicker);
+  }
   if (key === 'lordAltar') {
     const radius = length(p.xz.sub(vec2(0.04, -0.8)));
     const pool = smoothstep(0.35, 0.62, radius)
