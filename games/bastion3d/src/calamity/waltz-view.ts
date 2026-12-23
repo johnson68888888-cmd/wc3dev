@@ -204,13 +204,13 @@ function clap(s: Brood, [x, y, z]: readonly [number, number, number], a: number)
   camShake(0.05 * Math.exp(-a * 14));
   for (let i = 0; i < 9; i++) {
     const turn = ((i + dice(i, 4)) / 9) * TAU;
-    const far = 5 * spent(a * 5);
+    const far = 1.2 + 6 * spent(a * 5);
     const at = [
       x + Math.sin(turn) * far,
       y + 2 * dice(i, 6) * far * 0.3 - 5 * a * a,
       z + Math.cos(turn) * far,
     ] as const;
-    s.sang.solid.petal(at, turn, a * 7 + i, 1.5 * unit((0.7 - a) * 4), 1.5, 0.5, i);
+    s.sang.solid.petal(at, turn, a * 7 + i, 0.75 * unit((0.7 - a) * 4), 0.75, 0.5, i);
   }
 }
 const palmOf = (body: CalamityBody): readonly [number, number, number] => {
