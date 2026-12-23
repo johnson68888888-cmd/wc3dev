@@ -6,10 +6,11 @@ import { ARENA, type Omen, type OmenKind } from './arena.ts';
 import type { Brood } from './brood.ts';
 import { cleftShow, craterShow, leapShow, quillsShow, riftShow, sliverShow } from './eclipse-show.ts';
 import { cageShow, drawMarks, gripShow, knellShow, prickShow, rakeShow, tollShow, treadShow } from './emperor-show.ts';
-import { ariseShow, shroudShow, sunderShow } from './firmament-show.ts';
+import { sunderShow } from './firmament-show.ts';
 import { MATRIARCH_SHOWS } from './matriarch-show.ts';
 import type { OmenShow } from './show-kit.ts';
 import { uprootShow } from './uproot-show.ts';
+import { ariseShow, shroudShow } from './waking-show.ts';
 
 const none: OmenShow = () => {};
 const SHOWS: Record<OmenKind, OmenShow> = {

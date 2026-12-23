@@ -9,6 +9,7 @@ import {
   eclipseClip,
   FALLEN_NATURE,
   GOD_NATURE,
+  GROWN,
   NIGHT_RIFT,
   QUILLS,
   STAR_STEP,
@@ -78,9 +79,10 @@ export class FallenEmperor extends Calamity {
   }
   private cross(): void {
     const u = Math.min(1, Math.max(0, (this.t - CROSS[0]) / (CROSS[1] - CROSS[0])));
-    const [s, c] = [Math.sin(this.yaw), Math.cos(this.yaw)];
-    this.x = this.left.x + (this.aim.x - s * STAR_STEP.ahead - this.left.x) * u;
-    this.z = this.left.z + (this.aim.z - c * STAR_STEP.ahead - this.left.z) * u;
+    const ahead = STAR_STEP.ahead * (this.awake ? GROWN : 1);
+    const [s, c] = [Math.sin(this.yaw) * ahead, Math.cos(this.yaw) * ahead];
+    this.x = this.left.x + (this.aim.x - s - this.left.x) * u;
+    this.z = this.left.z + (this.aim.z - c - this.left.z) * u;
   }
   protected override think(dt: number): void {
     if (!this.awake && this.drill === 'free' && this.hp < this.nature.hp * ECLIPSE.wakes) this.awaken();

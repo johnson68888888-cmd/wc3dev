@@ -66,7 +66,7 @@ const STAGE = {
   M33: { rise: 6, near: 40, birth: { ahead: 22, rise: 6, r: 45, yaw: 1.1, pitch: 0.24 } },
   K24: { rise: 5.5, near: 31, birth: { ahead: 11, rise: 7, r: 50, yaw: 1, pitch: 0.19 } },
   N01: { rise: 8.5, near: 46, birth: { ahead: 11, rise: 13.5, r: 60, yaw: 1.15, pitch: 0.12 } },
-  N02: { rise: 8.5, near: 46, birth: { ahead: 11, rise: 13.5, r: 60, yaw: 1.15, pitch: 0.12 } },
+  N02: { rise: 12, near: 62, birth: { ahead: 11, rise: 13.5, r: 60, yaw: 1.15, pitch: 0.12 } },
 } as const satisfies Record<CalamityId, object>;
 class CalamityLab {
   private readonly root = document.createElement('section');
@@ -182,7 +182,8 @@ class CalamityLab {
   }
   /** Where the camera looks from for a drill. */
   private frame(drill: string, quiet: boolean): void {
-    const { rise, near, birth } = STAGE[this.id];
+    // he outgrows the picture as he wakes
+    const { rise, near, birth } = STAGE[drill === 'awaken' ? 'N02' : this.id];
     const wide = drill === 'free' || drill === 'Burrow';
     if (drill === 'birth') {
       Object.assign(this.at, { x: DEN.x + birth.ahead, z: DEN.z, rise: birth.rise });
@@ -190,7 +191,11 @@ class CalamityLab {
       return;
     }
     Object.assign(this.at, { x: DEN.x + (quiet ? 1 : (CLOSE[drill] ?? 11)), z: DEN.z, rise });
-    Object.assign(orbit, quiet ? { r: near, pitch: 0.26 } : { r: wide ? 48 : 38, pitch: 0.5 }, { yaw: 0.45 });
+    Object.assign(
+      orbit,
+      quiet ? { r: near, pitch: 0.26 } : { r: wide ? 56 : this.id === 'N02' ? 50 : 38, pitch: 0.5 },
+      { yaw: 0.45 },
+    );
   }
   private again(): void {
     this.proving.start(this.drill, this.target, this.id);

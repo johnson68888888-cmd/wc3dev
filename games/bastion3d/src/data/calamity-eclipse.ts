@@ -7,10 +7,14 @@ export const eclipseClip = (clip: string): CalamityClip => calamityClip('N01', c
 const WALK = eclipseClip('Walk');
 export const ECLIPSE = { hp: 26000, dmg: 160, wakes: 0.55 } as const;
 
+/** Awake he is so many times his size, and his sword reaches as much farther as this leaves room for. */
+export const GROWN = 1.32;
+
 /** Each cast that hits lights one facet of the stone in his chest; with all three the next slash throws a blade. */
 export const FACETS = { full: 3, share: 0.55, longer: 5, half: 0.85 } as const;
 /** `breaks`: seconds after the cut at which the air he cut falls to pieces. */
-export const CLEAVE = { from: 3, reach: 15.5, fan: 0.83, share: 1, breaks: 0.38, shards: 0.3 } as const;
+export const CLEAVE = { from: 3, reach: 15.5, fan: 0.83, share: 1, breaks: 0.38, shards: 0.3, wider: 1.2 } as const;
+export const reachOf = (awake: boolean): number => CLEAVE.reach * (awake ? CLEAVE.wider : 1);
 /** Mirrors stand up one after the other from `from` to `to` in `over` seconds; `stand` seconds later they burst, or,
  *  once he is awake, fall back along the way they came, the farthest first. */
 export const NIGHT_RIFT = {
@@ -57,12 +61,12 @@ export type EclipseMove = 'Cleave' | 'Rift' | 'Quills' | 'Starfall' | 'Sunder';
 const ECLIPSE_MOVES: Record<EclipseMove, CalamityMove> = {
   Cleave: {
     name: '斩翼',
-    note: '六翼反向一刹，巨剑横斩；被斩过的空气随后像玻璃一样碎开。胸口晶石点满三面后，下一剑多飞出一道薄刃',
+    note: '六翼反向一刹，巨剑横斩，地里顶出一片黑曜石断牙，随即炸碎；觉醒后剑更长，断牙炸开时喷出日冕金火。胸口晶石点满三面后，下一剑多飞出一道薄刃',
     wait: 0,
   },
   Rift: {
     name: '夜隙',
-    note: '剑尖划开地面，沿线翻起一排黑镜，随后炸碎；觉醒后镜子从远到近倒扣回来，再斩一次',
+    note: '剑尖划开地面，沿线顶起两排黑曜石断岩，随后炸碎；觉醒后断岩从远到近逐根爆出金色火柱，再伤一次',
     wait: 8,
   },
   Quills: {
@@ -72,12 +76,12 @@ const ECLIPSE_MOVES: Record<EclipseMove, CalamityMove> = {
   },
   Starfall: {
     name: '坠星步',
-    note: '收翼冲天，原地只剩一道碎掉的倒影，剑尖朝下砸穿地面；觉醒后左右再裂出两道晶刺',
+    note: '收翼冲天，原地炸起一圈断岩，剑尖朝下砸穿地面，落点长出黑曜石王冠；觉醒后落点喷出火柱，左右再裂开两道火缝',
     wait: 15,
   },
   Sunder: {
     name: '天穹断层',
-    note: '一剑划开白缝，翼尖勾住两整片夜空向外推倒，砸碎在两侧；第二击时中线是唯一的生路。觉醒后碎片再炸成晶刺',
+    note: '一剑劈开大地，两侧升起黑曜石断崖，翼尖勾住崖壁向外扳倒，砸碎在两侧；第二击时中线是唯一的生路。觉醒后碎岩再次顶起，地下喷出八道日冕火柱',
     wait: 42,
   },
 };
@@ -96,4 +100,9 @@ export const FALLEN_NATURE: Nature = {
   broken: { move: 'Sunder', at: 1.7 },
   moves: ECLIPSE_MOVES,
 };
-export const GOD_NATURE: Nature = { ...FALLEN_NATURE, id: 'N02', name: '天穹断层·蚀星之神' };
+export const GOD_NATURE: Nature = {
+  ...FALLEN_NATURE,
+  id: 'N02',
+  name: '天穹断层·蚀星之神',
+  tall: FALLEN_NATURE.tall * GROWN,
+};

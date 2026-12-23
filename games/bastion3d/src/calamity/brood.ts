@@ -10,6 +10,7 @@ import { GU } from '../render/uniforms.ts';
 import { vec4Dial } from '../sky/cosmos-ink.ts';
 import { Tempest } from '../sky/storm.ts';
 import { groundY } from '../world/heights.ts';
+import { coronaMelt } from './corona-ink.ts';
 import { FingerBones } from './finger-bones.ts';
 import { graveMelt } from './grave-fire.ts';
 import { BILE, ICHOR } from './ichor.ts';
@@ -38,6 +39,8 @@ export class Brood {
   /** The fallen emperor's glass, and what his sword leaves in the air. */
   readonly glass: Obsidian;
   readonly cut = new NightCut();
+  /** The fire of his black sun. */
+  readonly corona: Melt;
   readonly pit = vec4Dial();
   readonly pitLife = vec4Dial();
   readonly pitBeat = vec4Dial();
@@ -51,7 +54,8 @@ export class Brood {
     this.bile = new Melt(time, 12, 330, BILE);
     this.gore = new Melt(time, 8, 150, ICHOR);
     this.pyre = new Melt(time, 20, 460, graveMelt);
-    this.glass = new Obsidian(time);
+    this.glass = new Obsidian();
+    this.corona = new Melt(time, 14, 220, coronaMelt);
     this.pools = new CardPool(poolInk(time), 12, 1, false);
     this.gullet = gulletFloor(this.pit, this.pitLife, this.pitBeat, this.corner, time);
     this.group.add(
@@ -68,6 +72,7 @@ export class Brood {
       this.slab.mesh,
       this.grooves.mesh,
       this.glass.group,
+      this.corona.group,
       this.cut.mesh,
     );
   }
@@ -79,7 +84,17 @@ export class Brood {
   }
   end(): void {
     this.air.end();
-    for (const p of [this.bile, this.gore, this.pyre, this.holes, this.pools, this.fingers, this.grooves, this.glass])
+    for (const p of [
+      this.bile,
+      this.gore,
+      this.pyre,
+      this.holes,
+      this.pools,
+      this.fingers,
+      this.grooves,
+      this.glass,
+      this.corona,
+    ])
       p.end();
   }
   /** The throat under the petals: x, z, radius, turn; shown until the frame ends. */

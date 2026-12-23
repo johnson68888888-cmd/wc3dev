@@ -5,7 +5,7 @@ import { FallenEmperor } from '../../calamity/eclipse.ts';
 import { quillLane } from '../../calamity/eclipse-acts.ts';
 import { marked } from '../../calamity/marks.ts';
 import { Matriarch } from '../../calamity/matriarch.ts';
-import { CLEAVE, FACETS, NIGHT_RIFT, QUILLS, STAR_STEP, SUNDER } from '../../data/calamity-eclipse.ts';
+import { CLEAVE, FACETS, NIGHT_RIFT, QUILLS, reachOf, STAR_STEP, SUNDER } from '../../data/calamity-eclipse.ts';
 import { CAGE, CLAP, DECREE, RAKE, TOLL, UPROOT } from '../../data/calamity-emperor.ts';
 import { BITE, BURROW, HUNGER, JAWS, SIPHON, SWEEP } from '../../data/calamity-matriarch.ts';
 import { toScreen } from '../../render/camera.ts';
@@ -81,7 +81,7 @@ export class Ledger {
   }
   private cuts(m: FallenEmperor): void {
     const { clip, x, z, yaw } = m;
-    if (clip === 'Cleave') this.fan(m, 0, CLEAVE.reach, CLEAVE.fan);
+    if (clip === 'Cleave') this.fan(m, 0, reachOf(m.awake), CLEAVE.fan);
     else if (clip === 'Rift') this.strip(x, z, yaw, NIGHT_RIFT.from, NIGHT_RIFT.to, NIGHT_RIFT.half);
     else if (clip === 'Starfall') this.arc(m.aim.x, m.aim.z, STAR_STEP.r, 0, 7);
     else if (clip === 'Quills')

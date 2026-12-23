@@ -1,6 +1,6 @@
 // What the great sword leaves in the air: a sheet of night behind the blade, black, and at its outer edge one thin cold
 // line. One unbroken ribbon along the way the blade has come; only a blow draws it.
-import { attribute, mix, smoothstep, vec3, vec4 } from 'three/tsl';
+import { attribute, mix, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import * as T from 'three/webgpu';
 
 const [KEPT, FINE] = [26, 4];
@@ -11,7 +11,8 @@ interface Trace {
   p: readonly number[];
   power: number;
 }
-function sheetInk(): T.MeshBasicNodeMaterial {
+type Sun = ReturnType<typeof uniform<'float', number>>;
+function sheetInk(sun: Sun): T.MeshBasicNodeMaterial {
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
   m.blending = T.CustomBlending;
   m.blendSrc = T.OneFactor;
@@ -19,15 +20,29 @@ function sheetInk(): T.MeshBasicNodeMaterial {
   // across the blade 0..1, seconds left 0..1, power
   const a = attribute<'vec3'>('aCut', 'vec3');
   const left = a.y.mul(a.z);
-  const edge = smoothstep(0.94, 0.975, a.x).mul(smoothstep(1, 0.985, a.x));
+  const edge = smoothstep(sun.mul(-0.07).add(0.94), 0.975, a.x).mul(smoothstep(1, 0.985, a.x));
   const veil = smoothstep(0.25, 0.95, a.x).mul(left).mul(0.72);
   const glow = smoothstep(0.7, 0.96, a.x).mul(left);
-  const light = mix(vec3(0.012, 0.004, 0.03), vec3(0.3, 0.12, 0.62), glow.mul(0.4)).mul(veil);
-  m.colorNode = vec4(light.add(vec3(2.1, 2.2, 2.7).mul(edge).mul(a.y.pow(0.6)).mul(a.z)), veil);
+  const light = mix(
+    vec3(0.012, 0.004, 0.03),
+    mix(vec3(0.3, 0.12, 0.62), vec3(2.6, 0.85, 0.1), sun),
+    glow.mul(sun.mul(0.5).add(0.4)),
+  ).mul(veil);
+  m.colorNode = vec4(
+    light.add(
+      mix(vec3(2.1, 2.2, 2.7), vec3(2.9, 2.1, 1), sun)
+        .mul(edge)
+        .mul(a.y.pow(0.6))
+        .mul(a.z),
+    ),
+    veil,
+  );
   return m;
 }
 export class NightCut {
   readonly mesh: T.Mesh;
+  /** 0 the cold line of the night, 1 the corona. */
+  readonly sun: Sun = uniform(0);
   private past: Trace[] = [];
   private clock = 0;
   private readonly geo = new T.BufferGeometry();
@@ -41,7 +56,7 @@ export class NightCut {
     const index: number[] = [];
     for (let k = 0; k + 1 < rows; k++) index.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
     this.geo.setAttribute('position', this.at).setAttribute('aCut', this.cut).setIndex(index);
-    this.mesh = new T.Mesh(this.geo, sheetInk());
+    this.mesh = new T.Mesh(this.geo, sheetInk(this.sun));
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 6;
   }

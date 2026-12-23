@@ -6,6 +6,7 @@ import {
   FACETS,
   NIGHT_RIFT,
   QUILLS,
+  reachOf,
   STAR_STEP,
   SUNDER,
 } from '../data/calamity-eclipse.ts';
@@ -24,7 +25,7 @@ function lit(m: FallenEmperor, met: number): void {
 const ahead = (m: FallenEmperor, from: number, to: number, half: number): Prey[] =>
   preyNear(m.x, m.z, to + 2).filter((p) => inStrip(p, m.x, m.z, m.yaw, from, to, half));
 const swept = (m: FallenEmperor): Prey[] =>
-  preyNear(m.x, m.z, CLEAVE.reach).filter((p) => Math.abs(m.bearing(p)) < CLEAVE.fan + p.r / 8);
+  preyNear(m.x, m.z, reachOf(m.awake)).filter((p) => Math.abs(m.bearing(p)) < CLEAVE.fan + p.r / 8);
 /** Away from the line ahead of (x, z), to the side p is on: 1 his right, -1 his left. */
 function sideOf(p: Prey, x: number, z: number, yaw: number): number {
   return (p.x - x) * Math.cos(yaw) - (p.z - z) * Math.sin(yaw) > 0 ? -1 : 1;
@@ -32,7 +33,7 @@ function sideOf(p: Prey, x: number, z: number, yaw: number): number {
 function cleave(m: FallenEmperor): void {
   const armed = m.facets >= FACETS.full;
   const { x, z, yaw } = m;
-  m.own(omen('cleft', x, groundY(x, z), z, yaw, CLEAVE.reach, [m.awake ? 1 : 0]));
+  m.own(omen('cleft', x, groundY(x, z), z, yaw, reachOf(m.awake), [m.awake ? 1 : 0]));
   const list = swept(m);
   for (const p of list) {
     throwPrey(p, Math.cos(yaw), -Math.sin(yaw), 1.4);
@@ -43,9 +44,10 @@ function cleave(m: FallenEmperor): void {
   });
   if (!armed) return;
   m.facets = 0;
-  omen('sliver', x, groundY(x, z), z, yaw, CLEAVE.reach + FACETS.longer);
+  const far = reachOf(m.awake) + FACETS.longer;
+  omen('sliver', x, groundY(x, z), z, yaw, far, [m.awake ? 1 : 0]);
   after(m, 0.12, () => {
-    for (const p of ahead(m, 2, CLEAVE.reach + FACETS.longer, FACETS.half)) mangle(p, D * FACETS.share);
+    for (const p of ahead(m, 2, far, FACETS.half)) mangle(p, D * FACETS.share);
   });
 }
 /** Runs along the strip ahead of (x, z) in four stretches, out or back; each body is met once. */
@@ -218,5 +220,5 @@ export function chooseCut(m: FallenEmperor, mark: Prey): EclipseMove | undefined
   if (can('Starfall') && d > 9 && d < STAR_STEP.far) return 'Starfall';
   if (can('Quills') && d > 6 && d < QUILLS.far * 0.8) return 'Quills';
   if (can('Rift') && d > 3 && d < NIGHT_RIFT.to * 0.75) return 'Rift';
-  return d < CLEAVE.reach * 0.8 ? 'Cleave' : undefined;
+  return d < reachOf(m.awake) * 0.8 ? 'Cleave' : undefined;
 }

@@ -6,7 +6,7 @@ import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import type { Brood } from './brood.ts';
-import { NIGHT_COLD, NIGHT_VIOLET, unit } from './eclipse-show.ts';
+import { NIGHT_COLD, NIGHT_VIOLET, scatter, unit } from './crags.ts';
 import { calamityModel } from './files.ts';
 import { NEST, nestSpot } from './nest.ts';
 import { TAU } from './show-kit.ts';
@@ -72,21 +72,20 @@ export class NightCrystal {
       const d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1;
       const long = (0.9 + 2.2 * dice(i, 7) ** 2) * unit(u * 8) * unit((1 - u) * 9);
       const to: Way = [(q[0] - p[0]) / d, (q[1] - p[1]) / d, (q[2] - p[2]) / d];
-      s.glass.blade(p, to, long, 0.3 * long, { heat: 0.3 + 1.6 * u * u, seed: i });
+      s.glass.put('shard', p, to, i, long * 1.4, long * 0.9, 0.3 + 1.8 * u * u, 0);
     }
-    // whole panes of the sky hang round it and close in
-    for (let i = 0; i < 6; i++) {
-      const turn = (i / 6) * TAU + now * 0.22;
-      const r = 12 - 5.5 * force;
-      const [dx, dz] = [Math.sin(turn), Math.cos(turn)];
-      const size = force * (1 + 0.1 * Math.sin(now + i));
-      s.glass.panes.put(
-        [x + dx * r, y + 2.5 * Math.sin(now * 0.7 + i * 2), z + dz * r],
-        [dz * 4 * size, 0.4, -dx * 4 * size],
-        [dx, 9 * size, dz],
-        0.2,
-        { crack: strain ** 2 * 1.5, heat: 0.4 + strain, seed: i * 9 },
-      );
+    // great splinters hang round it and close in
+    for (let i = 0; i < 11; i++) {
+      const turn = (i / 11) * TAU + now * 0.2;
+      const r = 12.5 - 6 * force + 1.5 * dice(i, 8);
+      const p: Way = [
+        x + Math.sin(turn) * r,
+        y + 6 * (dice(i, 9) - 0.5) + Math.sin(now * 0.7 + i * 2),
+        z + Math.cos(turn) * r,
+      ];
+      const way: Way = [0.35 * Math.sin(now * 0.4 + i), 1, 0.35 * Math.cos(now * 0.3 + i * 2)];
+      const long = force * (4 + 3.5 * dice(i, 10));
+      s.glass.put('shard', p, way, now * 0.3 + i, long, long * 1.1, 0.4 + 2 * strain, 0);
     }
     s.air.glow(x, y, z, 6, NIGHT_VIOLET, 0.25 * force + strain * 0.7);
     camShake(0.01 * force + 0.03 * strain);
@@ -107,7 +106,8 @@ export class NightCrystal {
         z + dz * (2.5 + v * b) - dx * side,
       ];
       const spin = b * 9 + i;
-      s.glass.blade(p, [Math.cos(spin), Math.sin(spin), 0], 0.6 + 1.3 * dice(i, 4), 0.4, { heat: 1.6, seed: i });
+      const long = 0.9 + 1.7 * dice(i, 4);
+      s.glass.put('shard', p, [Math.cos(spin), Math.sin(spin), 0], i, long, long, 1.8, 0);
     }
   }
   private burst(s: Brood, b: number): void {
@@ -115,33 +115,9 @@ export class NightCrystal {
     const [x, y, z] = this.middle();
     camShake(0.16 * Math.exp(-b * 4.5));
     if (b < 0.4) s.air.glow(x, y, z, 14, NIGHT_VIOLET, 1.8 * (1 - b / 0.4));
-    const floor = groundY(NEST.x, NEST.z) + 0.2;
-    for (let i = 0; i < 12; i++) {
-      const turn = (i / 6) * TAU + (i > 5 ? 0.5 : 0);
-      const [dx, dz] = [Math.sin(turn), Math.cos(turn)];
-      s.glass.panes.put([x + dx * 3, y + (i > 5 ? 5 : -4), z + dz * 3], [dz * 4.4, 0, -dx * 4.4], [0, 9, 0], 0.6, {
-        broken: b + 0.05,
-        heat: 1.6 * Math.exp(-b),
-        fling: 24,
-        floor,
-        seed: i * 7,
-      });
-    }
-    for (let i = 0; i < 70; i++) {
-      const turn = dice(i, 1) * TAU;
-      const v = 8 + 18 * dice(i, 2);
-      const run = (1 - Math.exp(-b * 1.3)) / 1.3;
-      const p: Way = [
-        x + Math.sin(turn) * v * run,
-        Math.max(floor - 0.4, y + (dice(i, 3) - 0.4) * 16 + (dice(i, 4) * 14 - 3) * b - 9 * b * b),
-        z + Math.cos(turn) * v * run,
-      ];
-      const spin = Math.min(b, 1.6) * (4 + 8 * dice(i, 5)) + i;
-      const long = (1 + 3 * dice(i, 6) ** 2) * unit((3.4 - b) * 2);
-      s.glass.blade(p, [Math.cos(spin) * 0.8, Math.sin(spin), 0.4], long, long * 0.32, {
-        heat: 1.8 * Math.exp(-b),
-        seed: i,
-      });
+    for (let i = 0; i < 9; i++) {
+      const p: Way = [x, y - 7 + 1.75 * i, z];
+      scatter(s, p, b, { n: 15, speed: 21, size: 4.6 - 0.35 * Math.abs(i - 4), up: 0.5, heat: 3, life: 3.4 }, i * 131);
     }
   }
 }
