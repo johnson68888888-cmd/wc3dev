@@ -1,12 +1,13 @@
 // What the calamities sound like: a charge starts at a second of a clip, a blow with what happens in the world.
 
-import { EVERNIGHT, LANCE, RIP } from './calamity-crimson.ts';
+import { LANCE, RIP } from './calamity-crimson.ts';
 import type { CalamitySound } from './calamity-cues.ts';
 import { CLEAVE, eclipseClip, NIGHT_RIFT, SUNDER } from './calamity-eclipse.ts';
 import { CAGE, RAKE, UPROOT } from './calamity-emperor.ts';
 import { JAWS } from './calamity-matriarch.ts';
 import { BLOOD_STAR, HARVEST } from './calamity-retinue.ts';
 import { BLADES, PYRE, REAP, SEVEN } from './calamity-sun.ts';
+import { WALTZ } from './calamity-waltz.ts';
 import { SHOWER, SUMMON, VIGIL } from './calamity-widow.ts';
 import { clipDue, type SoundRows } from './cast-sound.ts';
 
@@ -225,12 +226,21 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [0, 'clutch'],
     [0.24, 'breach'],
   ],
-  rose: [
-    [0.1, 'gather'],
-    [EVERNIGHT.snap, 'gnash'],
-    [EVERNIGHT.shuts, 'maw'],
-    [EVERNIGHT.stakes, 'firmament'],
-    [EVERNIGHT.bursts, 'unveil'],
+  // in seconds after the floor is shown
+  waltz: [
+    [0.05, 'recall'],
+    [0.42, 'shiver'],
+    [WALTZ.stops - WALTZ.lays, 'toll'],
+    [1.5, 'whisk'],
+    [2.05, 'whisk'],
+    [2.55, 'dart'],
+    [2.85, 'dart'],
+    [3.25, 'shiver'],
+  ],
+  encore: [
+    [0, 'rend'],
+    [0.06, 'unveil'],
+    [0.3, 'thorns'],
   ],
   shroud: [
     [0.85, 'furrow'],

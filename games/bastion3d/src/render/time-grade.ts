@@ -23,6 +23,7 @@ import {
 } from 'three/tsl';
 import { Matrix4, type Node, type TextureNode, Vector3, Vector4 } from 'three/webgpu';
 import { KNELL, TIME_BREAK } from '../data/father.ts';
+import { hushGrade } from './hush-grade.ts';
 
 type F = Node<'float'>;
 type V3 = Node<'vec3'>;
@@ -180,7 +181,7 @@ function fracture(rgb: V3, scene: TextureNode, p: V3, r: F): V3 {
 }
 
 export function timeGrade(rgb: V3, scene: TextureNode, depth: TextureNode): V3 {
-  const out = bossGrade(rgb, scene, depth);
+  const out = bossGrade(hushGrade(rgb, depth, bossClip), scene, depth);
   If(timeLens.z.greaterThan(0.001), () => {
     const world = getViewPosition(screenUV, depth.r, timeClip);
     const centre = vec3(timeLens.x, timeOrigin.z, timeLens.y);

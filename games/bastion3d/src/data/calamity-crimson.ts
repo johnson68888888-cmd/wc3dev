@@ -37,19 +37,6 @@ export const PUPPETS = {
   r: 6.5,
   crush: 1.5,
 } as const;
-/** The rose under the crowd. Seconds after her arms open: `snap` her fingers, `shuts` the petals, `stakes` the court
- *  driven into it, `bursts` all of it, and she is its heart. */
-export const EVERNIGHT = {
-  r: 13,
-  snap: 1.6,
-  shuts: 1.84,
-  share: 1.5,
-  stakes: 2.42,
-  stake: 1.7,
-  bursts: 2.79,
-  wave: 17,
-  burst: 1.2,
-} as const;
 export type CrimsonMove = 'Rip' | 'Lance' | 'Swarm' | 'Puppets' | 'Banquet';
 const MOVES: Record<CrimsonMove, CalamityMove> = {
   Rip: {
@@ -73,8 +60,8 @@ const MOVES: Record<CrimsonMove, CalamityMove> = {
     wait: 16,
   },
   Banquet: {
-    name: '永夜玫瑰',
-    note: '敌群脚下绽开一朵巨大的血晶玫瑰。她打一个响指，花瓣合拢成苞，倒悬的教堂像木桩一样钉进花心，花苞炸碎，她从花心振翅而出。响指之前走出花瓣就安全',
+    name: '永夜圆舞',
+    note: '她翻开手掌，血从四面流来，凝成一柄血剑；剑尖一点，圈里的时间停住，只剩红色。她提裙在静止的人群里跳完一支圆舞，丝带拂过的人身上各留一道白线；屈膝谢幕，抬眼，所有白线同时裂开。时间停住之前走出圈子就安全',
     wait: 40,
   },
 };
@@ -90,7 +77,7 @@ export const CRIMSON_NATURE: Nature = {
   close: RIP.reach * 0.6,
   scale: 0.32,
   tall: 27,
-  frail: ['Lance', 'Puppets'],
+  frail: ['Lance', 'Puppets', 'Banquet'],
   broken: { move: 'Puppets', at: 1.2 },
   moves: MOVES,
 };

@@ -1,6 +1,6 @@
 // Which picture belongs to which record of the fight.
 
-import { EVERNIGHT, LANCE, RIP } from '../data/calamity-crimson.ts';
+import { LANCE, RIP } from '../data/calamity-crimson.ts';
 import { SUNDER } from '../data/calamity-eclipse.ts';
 import { CAGE, RAKE, UPROOT } from '../data/calamity-emperor.ts';
 import { BLOOD_STAR, HARVEST } from '../data/calamity-retinue.ts';
@@ -15,7 +15,7 @@ import { cleftShow, craterShow, leapShow, quillsShow, riftShow, sliverShow } fro
 import { cageShow, drawMarks, gripShow, knellShow, prickShow, rakeShow, tollShow, treadShow } from './emperor-show.ts';
 import { sunderShow } from './firmament-show.ts';
 import { MATRIARCH_SHOWS } from './matriarch-show.ts';
-import { budShow, roseShow, unfurlShow } from './rose-show.ts';
+import { budShow, unfurlShow } from './rose-show.ts';
 import { boltShow, harvestShow, lungeShow, moonShow, mowShow, starfallShow } from './servant-show.ts';
 import { sevenShow, severShow } from './seven-show.ts';
 import type { OmenShow } from './show-kit.ts';
@@ -23,6 +23,7 @@ import { flashShow, pyreShow, reapShow, sunburstShow } from './sun-show.ts';
 import { uprootShow } from './uproot-show.ts';
 import { vigilShow } from './vigil-show.ts';
 import { ariseShow, shroudShow } from './waking-show.ts';
+import { encoreShow, waltzShow } from './waltz-show.ts';
 import { batsShow, bloomShow, clawShow, clenchShow, coffinShow, showerShow, splintersShow } from './widow-show.ts';
 
 const none: OmenShow = () => {};
@@ -76,7 +77,8 @@ const SHOWS: Record<OmenKind, OmenShow> = {
   alight: alightShow,
   strings: stringsShow,
   crush: crushShow,
-  rose: roseShow,
+  waltz: waltzShow,
+  encore: encoreShow,
 };
 /** Heavy landings hold the picture for a moment: seconds into the record, seconds held. */
 const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
@@ -100,7 +102,7 @@ const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
   lance: [LANCE.flight, 0.07],
   alight: [0, 0.07],
   crush: [0.24, 0.09],
-  rose: [EVERNIGHT.stakes, 0.1],
+  encore: [0.02, 0.13],
   starfall: [BLOOD_STAR.bursts, 0.03],
   harvest: [HARVEST.bursts, 0.05],
   unfurl: [0, 0.1],

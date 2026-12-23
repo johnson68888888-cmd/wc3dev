@@ -5953,7 +5953,7 @@
       "triangles": 109512,
       "bytes": 15033296,
       "gameBytes": 9718204,
-      "lodBytes": 39672,
+      "lodBytes": 39489,
       "attachment": false
     },
     {
@@ -6229,7 +6229,7 @@
       "triangles": 129399,
       "bytes": 16267620,
       "gameBytes": 11004008,
-      "lodBytes": 44341,
+      "lodBytes": 44181,
       "attachment": false
     },
     {
@@ -6300,7 +6300,7 @@
       "triangles": 104791,
       "bytes": 14806628,
       "gameBytes": 11460192,
-      "lodBytes": 36403,
+      "lodBytes": 36249,
       "attachment": false
     },
     {
@@ -6331,7 +6331,7 @@
       "triangles": 109976,
       "bytes": 18162260,
       "gameBytes": 14725328,
-      "lodBytes": 36661,
+      "lodBytes": 36412,
       "attachment": false
     },
     {
@@ -6418,7 +6418,7 @@
       "triangles": 109935,
       "bytes": 17199376,
       "gameBytes": 13494668,
-      "lodBytes": 36626,
+      "lodBytes": 36510,
       "attachment": false
     },
     {
@@ -6454,7 +6454,7 @@
       "triangles": 109585,
       "bytes": 18931184,
       "gameBytes": 14925108,
-      "lodBytes": 36274,
+      "lodBytes": 36114,
       "attachment": false
     },
     {
@@ -6680,37 +6680,6 @@
       "attachment": false
     },
     {
-      "name": "calamity-V13",
-      "reference": "reference.jpeg",
-      "task": "01a2a0b8-9410-7e3e-8541-660001547d04",
-      "raw": null,
-      "settings": "B8",
-      "game": "calamity/V13.glb",
-      "dir": "art/calamity/V13",
-      "maps": ["baseColor.jpeg", "metallicRoughness.jpeg", "normal.png"],
-      "clips": [
-        "Idle",
-        "Alert",
-        "Walk",
-        "Hurt",
-        "Stagger",
-        "Death",
-        "Rip",
-        "Lance",
-        "Swarm",
-        "Puppets",
-        "Banquet",
-        "Unfurl"
-      ],
-      "joints": [59],
-      "format": ["KHR_texture_basisu"],
-      "triangles": 94929,
-      "bytes": 14591380,
-      "gameBytes": 11256068,
-      "lodBytes": 38861,
-      "attachment": false
-    },
-    {
       "name": "calamity-R25",
       "reference": "reference.webp",
       "task": "01a2a32f-934f-7606-bdce-f57a08c04c39",
@@ -6776,6 +6745,55 @@
       "bytes": 12764352,
       "gameBytes": 9338180,
       "lodBytes": 34707,
+      "attachment": false
+    },
+    {
+      "name": "calamity-W15",
+      "reference": "reference.jpeg",
+      "task": "01a2a0b6-a348-71e1-853c-95bf8afa2a77",
+      "raw": null,
+      "settings": "B8",
+      "game": "calamity/W15.glb",
+      "dir": "art/calamity/W15",
+      "maps": ["baseColor.jpeg", "metallicRoughness.jpeg", "normal.png"],
+      "clips": [],
+      "joints": [],
+      "format": ["KHR_texture_basisu"],
+      "triangles": 11990,
+      "bytes": 8958516,
+      "gameBytes": 4727612,
+      "lodBytes": 5389,
+      "attachment": false
+    },
+    {
+      "name": "calamity-V13",
+      "reference": "reference.jpeg",
+      "task": "01a2a0b8-9410-7e3e-8541-660001547d04",
+      "raw": null,
+      "settings": "B8",
+      "game": "calamity/V13.glb",
+      "dir": "art/calamity/V13",
+      "maps": ["baseColor.jpeg", "metallicRoughness.jpeg", "normal.png"],
+      "clips": [
+        "Idle",
+        "Alert",
+        "Walk",
+        "Hurt",
+        "Stagger",
+        "Death",
+        "Rip",
+        "Lance",
+        "Swarm",
+        "Puppets",
+        "Banquet",
+        "Unfurl"
+      ],
+      "joints": [59],
+      "format": ["KHR_texture_basisu"],
+      "triangles": 94929,
+      "bytes": 14676484,
+      "gameBytes": 11341172,
+      "lodBytes": 38700,
       "attachment": false
     }
   ],

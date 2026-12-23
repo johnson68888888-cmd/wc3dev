@@ -1,11 +1,13 @@
 // What the widow does with her bare hands once she is awake, and which of it she picks.
-import { type CrimsonMove, EVERNIGHT, LANCE, PUPPETS, RIP, SWARM } from '../data/calamity-crimson.ts';
+import { type CrimsonMove, LANCE, PUPPETS, RIP, SWARM } from '../data/calamity-crimson.ts';
+import { WALTZ } from '../data/calamity-waltz.ts';
 import { WIDOW } from '../data/calamity-widow.ts';
 import { after, omen } from './arena.ts';
 import { worth } from './cut-kit.ts';
 import { floorY } from './lens.ts';
 import { alivePrey, dragPrey, hangPrey, holdPrey, mangle, type Prey, preyNear, tossPrey, whereIs } from './prey.ts';
 import { inStrip } from './strip.ts';
+import { duringWaltz, landWaltz } from './waltz-acts.ts';
 import type { PaleWidow } from './widow.ts';
 import { bloodlet, callIn, drivePrey, spotsOf } from './widow-kit.ts';
 
@@ -100,34 +102,12 @@ function sip(m: PaleWidow, i: number): void {
     m.heal(mangle(p, WIDOW.dmg * PUPPETS.share) * PUPPETS.heals);
   }
 }
-/** The rose opens under them, shuts, is staked and bursts. */
-function banquet(m: PaleWidow, k: number): void {
-  if (k) return;
-  const { x, z } = m.aim;
-  const hand = m.spot([3.6, 17, -1.9]);
-  m.own(omen('rose', x, floorY(x, z), z, m.yaw, EVERNIGHT.r, hand));
-  const all = (wait: number, r: number, does: (p: Prey) => void) =>
-    after(m, wait, () => {
-      for (const p of preyNear(x, z, r)) does(p);
-    });
-  all(EVERNIGHT.shuts, EVERNIGHT.r, (p) => {
-    drivePrey(p, 2 * p.x - x, 2 * p.z - z, 2);
-    holdPrey(p, EVERNIGHT.bursts - EVERNIGHT.shuts);
-    bloodlet(p, EVERNIGHT.share);
-  });
-  all(EVERNIGHT.stakes, EVERNIGHT.r, (p) => bloodlet(p, EVERNIGHT.stake));
-  all(EVERNIGHT.bursts, EVERNIGHT.wave, (p) => {
-    drivePrey(p, x, z, 4);
-    tossPrey(p, 3.5);
-    bloodlet(p, EVERNIGHT.burst);
-  });
-}
 const LAND: Readonly<Record<string, (m: PaleWidow, k: number) => void>> = {
   Rip: rip,
   Lance: lance,
   Swarm: swarm,
   Puppets: puppets,
-  Banquet: banquet,
+  Banquet: landWaltz,
   /** The bud goes to pieces: everybody is thrown back once, and nobody hurt. */
   Unfurl(m) {
     omen('unfurl', m.x, floorY(m.x, m.z), m.z, m.yaw, 1);
@@ -165,15 +145,13 @@ export function duringCrimson(m: PaleWidow, was: number, dt: number): void {
   } else if (clip === 'Puppets' && t > DRAWN && t < LET) {
     const [x, z] = ahead(m, PUPPETS.heap);
     for (const p of m.drinks) if (alivePrey(p)) dragPrey({ ...p, ...whereIs(p) }, x, z, 22 * (t - DRAWN), dt);
-  } else if (clip === 'Banquet' && was < 2.7 && t >= 2.7) {
-    [m.x, m.z] = [m.px, m.pz] = [m.aim.x, m.aim.z];
-  }
+  } else if (clip === 'Banquet') duringWaltz(m, was, dt);
 }
 export function chooseCrimson(m: PaleWidow, mark: Prey): CrimsonMove | undefined {
   if (abs(m.bearing(mark)) > 0.45) return undefined;
   const d = m.distance(mark);
   const can = (move: CrimsonMove) => m.waits(move) <= 0;
-  if (can('Banquet') && d < 26 && worth(preyNear(mark.x, mark.z, EVERNIGHT.r)) >= 8) return 'Banquet';
+  if (can('Banquet') && d < 26 && worth(preyNear(mark.x, mark.z, WALTZ.r)) >= 8) return 'Banquet';
   if (can('Puppets') && d < PUPPETS.reach && worth(before(m, PUPPETS.reach, PUPPETS.fan)) >= 5) return 'Puppets';
   if (can('Lance') && d > 8 && d < LANCE.far) return 'Lance';
   if (can('Swarm') && d > 6 && d < SWARM.long * 0.7) return 'Swarm';

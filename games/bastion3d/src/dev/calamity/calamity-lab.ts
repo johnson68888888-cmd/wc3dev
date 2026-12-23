@@ -181,6 +181,7 @@ class CalamityLab {
   /** Metres from what it does in a drill. */
   private far(drill: string): number {
     if (drill === 'free' || drill === 'Burrow') return 56;
+    if (this.id === 'V13' && drill === 'Banquet') return 66;
     if (['N02', 'V13'].includes(this.id) || drill === 'Banquet') return 52;
     return this.id === 'V12' ? 44 : 38;
   }
@@ -194,7 +195,11 @@ class CalamityLab {
       Object.assign(orbit, { r: birth.r * k, yaw: birth.yaw, pitch: birth.pitch });
       return;
     }
-    Object.assign(this.at, { x: DEN.x + (quiet ? 1 : (CLOSE[drill] ?? 11)) * k, z: DEN.z, rise: rise * k });
+    Object.assign(this.at, {
+      x: DEN.x + (quiet ? 1 : this.id === 'V13' && drill === 'Banquet' ? 25 : (CLOSE[drill] ?? 11)) * k,
+      z: DEN.z,
+      rise: rise * k,
+    });
     Object.assign(orbit, quiet ? { r: near * k, pitch: 0.26 } : { r: this.far(drill) * k, pitch: 0.5 }, { yaw: 0.45 });
   }
   private again(): void {

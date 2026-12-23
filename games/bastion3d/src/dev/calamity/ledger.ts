@@ -10,11 +10,12 @@ import { Matriarch } from '../../calamity/matriarch.ts';
 import { laneOf } from '../../calamity/sun-acts.ts';
 import { PaleWidow } from '../../calamity/widow.ts';
 import { showerAt } from '../../calamity/widow-acts.ts';
-import { EVERNIGHT, LANCE, PUPPETS, RIP, SWARM } from '../../data/calamity-crimson.ts';
+import { LANCE, PUPPETS, RIP, SWARM } from '../../data/calamity-crimson.ts';
 import { CLEAVE, FACETS, NIGHT_RIFT, QUILLS, STAR_STEP, SUNDER } from '../../data/calamity-eclipse.ts';
 import { CAGE, CLAP, DECREE, RAKE, TOLL, UPROOT } from '../../data/calamity-emperor.ts';
 import { BITE, BURROW, HUNGER, JAWS, SIPHON, SWEEP } from '../../data/calamity-matriarch.ts';
 import { BLADES, FLASH, PYRE, REAP, SEVEN } from '../../data/calamity-sun.ts';
+import { WALTZ } from '../../data/calamity-waltz.ts';
 import { BAT_SWAP, BLOOD_PACT, SHOWER, TALONS, VIGIL } from '../../data/calamity-widow.ts';
 import { toScreen } from '../../render/camera.ts';
 
@@ -126,7 +127,7 @@ export class Ledger {
     if (clip === 'Talons') this.fan(m, 0, TALONS.reach, TALONS.fan);
     else if (clip === 'Shower') for (const i of [0, 1, 2]) this.arc(...showerAt(m, i), SHOWER.r, 0, 7);
     else if (clip === 'Swap') this.arc(left.x, left.z, BAT_SWAP.r, 0, 7);
-    else if (clip === 'Banquet') this.arc(aim.x, aim.z, m.awake ? EVERNIGHT.r : VIGIL.r, 0, 7);
+    else if (clip === 'Banquet') this.arc(aim.x, aim.z, m.awake ? WALTZ.r : VIGIL.r, 0, 7);
     else if (clip === 'Rip') {
       this.fan(m, 0, RIP.reach, RIP.fan);
       this.strip(x, z, yaw, 0, RIP.long, RIP.half);

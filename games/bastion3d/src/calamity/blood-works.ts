@@ -12,6 +12,7 @@ import { floorY } from './lens.ts';
 import { floorHeight } from './lens-ink.ts';
 import { Obsidian } from './obsidian.ts';
 import { crescent, RunPool } from './run-pool.ts';
+import { slitInk } from './waltz-ink.ts';
 
 /** Her court as the game has it, in metres: its floor and its topmost spire above the middle of the model. */
 const COURT = { floor: -30.6, top: 0 };
@@ -69,6 +70,8 @@ export class BloodWorks {
   private readonly roll = new T.Quaternion();
   private readonly strands = new CardPool(strandInk(), 620, 6, false);
   private readonly spills = new CardPool(spillInk(), 48, 1, false);
+  /** White lines on men. */
+  readonly slits = new CardPool(slitInk(), 90, 7, false);
   private readonly glooms = new CardPool(gloomInk(), 4, 2, false);
   private readonly way = new T.Vector3();
 
@@ -83,6 +86,7 @@ export class BloodWorks {
       this.strands.mesh,
       this.spills.mesh,
       this.glooms.mesh,
+      this.slits.mesh,
     );
     this.claws.mesh.renderOrder = 5;
   }
@@ -90,7 +94,17 @@ export class BloodWorks {
     this.hung.mesh.visible = false;
   }
   end(): void {
-    for (const p of [this.glass, this.blood, this.solid, this.claws, this.strands, this.spills, this.glooms]) p.end();
+    for (const p of [
+      this.glass,
+      this.blood,
+      this.solid,
+      this.claws,
+      this.strands,
+      this.spills,
+      this.glooms,
+      this.slits,
+    ])
+      p.end();
   }
   /** `lines` claw marks flying towards `yaw`, their foremost point at `p`, `wide` metres to each side and `deep` from
    *  front to back; `tilt` rolls them about their way. `left` 0..1 of their life. */

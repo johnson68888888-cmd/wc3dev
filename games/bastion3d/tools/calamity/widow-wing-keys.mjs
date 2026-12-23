@@ -1,8 +1,9 @@
 // What the widow does once she is awake: off the ground, leaning after what she hunts; as in widow-keys.mjs. A pose
 // leaves out what is as in AIR.
 import { lance, puppets, rip, swarm } from './widow-claw-keys.mjs';
-import { banquet, unfurl } from './widow-feast-keys.mjs';
+import { unfurl } from './widow-feast-keys.mjs';
 import { both, lefts, rights, SPREAD, WRAPPED } from './widow-hands.mjs';
+import { banquet } from './widow-waltz-keys.mjs';
 
 export const AIR = {
   y: 0.1,

@@ -2,6 +2,7 @@
 // dies with her, her pact is spent once and heals her, and she wakes once with her wounds.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CRIMSON_NATURE, type CrimsonMove } from '../data/calamity-crimson.ts';
+import { WALTZ } from '../data/calamity-waltz.ts';
 import { BLOOD_PACT, PALE_NATURE, SUMMON, VIGIL, WIDOW, type WidowMove } from '../data/calamity-widow.ts';
 import { Proving, type TargetKey } from '../dev/calamity/arena-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
@@ -15,6 +16,7 @@ import { worldX, worldZ } from './lens.ts';
 import { PACTS } from './marks.ts';
 import { GROWS } from './nest.ts';
 import { airOf, preyNear } from './prey.ts';
+import { stilled } from './stilled.ts';
 import type { PaleWidow } from './widow.ts';
 import { callIn } from './widow-kit.ts';
 
@@ -54,6 +56,34 @@ describe('the pale widow', () => {
       expect(ARENA.dealt).toBeGreaterThan(WIDOW.dmg);
     },
   );
+  it('holds and opens only those who are on her floor when time stops', () => {
+    drill('Banquet', 'pack', 'V13');
+    until(() => she().clip === 'Banquet' && she().t > WALTZ.lays);
+    const [o] = of('waltz');
+    const men = SOL.filter((s) => s.alive);
+    // one of them gets away in time
+    const [gone] = men;
+    const whole = gone.hp;
+    until(() => she().t > WALTZ.stops - 0.1);
+    gone.x = gone.px = worldX(o.x) + WALTZ.r + 8;
+    until(() => she().t > WALTZ.ends);
+    expect(ARENA.dealt).toBe(0);
+    const held = stilled();
+    expect(SOL.filter((s) => held?.(s)).length).toBeGreaterThan(3);
+    expect(held?.(gone)).toBe(false);
+    until(() => of('encore').length > 0);
+    expect(ARENA.dealt).toBeGreaterThan(WIDOW.dmg * 4);
+    expect(gone.hp).toBe(whole);
+  });
+  it('lets go of them unhurt when her dance is broken off', () => {
+    drill('Banquet', 'pack', 'V13');
+    until(() => she().clip === 'Banquet' && she().t > 2.4);
+    she().breakOff();
+    run(0.5);
+    expect(stilled()).toBeUndefined();
+    run(2);
+    expect(ARENA.dealt).toBe(0);
+  });
   it('hurts nobody under the court before it lands, and nobody who has left its shadow', () => {
     drill('Banquet');
     until(() => of('vigil').length > 0);

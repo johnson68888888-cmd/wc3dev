@@ -62,7 +62,7 @@ function struck(s: Brood, o: Omen, b: number): void {
   s.sang.spill(o.x, o.z, o.size * 1.25, o.seed, b / 6.5);
 }
 /** The whole of it bursts at once, `b` seconds after; `power` 1..1.4. */
-export function bursts(s: Brood, o: Omen, b: number, tall: number, power: number): void {
+function bursts(s: Brood, o: Omen, b: number, tall: number, power: number): void {
   if (b <= 0) return;
   camShake(0.08 * power * Math.exp(-b * 5));
   for (let i = 0; i < 14; i++) {
@@ -77,7 +77,7 @@ export function bursts(s: Brood, o: Omen, b: number, tall: number, power: number
   mist(s, [o.x, o.y + 3, o.z], b, 22, o.size * 1.5, 3.4, o.seed);
 }
 /** What was the court comes down as rain. */
-export function rain(s: Brood, o: Omen, b: number, lasts: number): void {
+function rain(s: Brood, o: Omen, b: number, lasts: number): void {
   if (b <= 0 || b > lasts) return;
   const n = Math.round(130 * unit(b * 2.5) * unit((lasts - b) * 1.3));
   for (let i = 0; i < n; i++) {
@@ -118,7 +118,7 @@ export const vigilShow: OmenShow = (s, o, a) => {
   rain(s, o, a - VIGIL.breaks - 0.1, 2.2);
 };
 /** The hand that snaps, from number `k` of the path on. */
-export const handOf = (o: Omen, k: number): [number, number, number] => [
+const handOf = (o: Omen, k: number): [number, number, number] => [
   o.path[k],
   o.path[k + 1] + floorY(o.path[k], o.path[k + 2]),
   o.path[k + 2],

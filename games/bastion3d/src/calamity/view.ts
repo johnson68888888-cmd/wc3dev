@@ -21,6 +21,7 @@ import { MatriarchBody } from './matriarch-view.ts';
 import { NestView } from './nest-show.ts';
 import { drawOmens } from './omen-show.ts';
 import { airOf } from './prey.ts';
+import { stilled } from './stilled.ts';
 import { slabLift } from './uproot-show.ts';
 import { PaleWidow } from './widow.ts';
 import { WidowBody } from './widow-view.ts';
@@ -73,6 +74,7 @@ export class CalamityView {
     const { brood, eclipse } = this;
     const lag = (1 - a) / SIM_HZ;
     const now = ARENA.time - lag;
+    SOLDIER_LIFT.still = stilled();
     for (const b of Object.values(this.bodies)) b.root.visible = false;
     eclipse.hide();
     this.widow.hide();

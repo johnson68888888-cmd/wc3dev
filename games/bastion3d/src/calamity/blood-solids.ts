@@ -136,7 +136,7 @@ export class BloodSolids {
       return pool;
     };
     this.bats = make('bloodBat', wingInk, 300, false);
-    this.petals = make('rosePetal', petalInk, 150, true);
+    this.petals = make('rosePetal', petalInk, 320, true);
     this.lances = make('bloodLance', (src) => gemInk(src, 0.8), 3, false);
     this.spires = make('thornSpire', (src) => gemInk(src, 0.7), 80, true);
     for (const p of [this.petals, this.lances, this.spires]) p.mesh.castShadow = true;

@@ -65,10 +65,12 @@ export function coarse(prim, target) {
     ['Permissive', 'Prune'],
   );
   if (low.length > target * 3.3 || low.length < 3) throw Error(`Coarse mesh missed its budget: ${low.length / 3}`);
-  const index = Uint16Array.from(low);
+  // as loadLod in src/render/figure-lod.ts reads it
+  const index = prim.getAttribute('POSITION').getCount() > 0x10000 ? low : Uint16Array.from(low);
   const count = Buffer.alloc(4);
   count.writeUInt32LE(index.length);
-  return Buffer.concat([count, MeshoptEncoder.encodeIndexBuffer(new Uint8Array(index.buffer), index.length, 2)]);
+  const bytes = new Uint8Array(index.buffer, index.byteOffset, index.byteLength);
+  return Buffer.concat([count, MeshoptEncoder.encodeIndexBuffer(bytes, index.length, index.BYTES_PER_ELEMENT)]);
 }
 
 /** Writes the vertex data anew in the legion's order: the file interleaves accessors in the order they were made. */

@@ -105,7 +105,8 @@ export function uRender(dt: number, gdt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
   markerStep(dt);
   const field = stasis();
-  if (!field) stoppedAt = GU.uTime.value;
+  const { still } = SOLDIER_LIFT;
+  if (!field && !still) stoppedAt = GU.uTime.value;
   heroCastStep(inStasis(field, SOL[G.hero.slot]) ? 0 : dt);
   for (const c of allSolCrowds) c.begin();
   glbHeroesBegin(gdt, a, SIM_HZ);
@@ -114,7 +115,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
   for (const s of SOL) {
     if (!s.alive && !s.dying) continue;
     if (s.def.guest) guestRing(s, s.def.guest.body, a);
-    else if (inStasis(field, s)) uDraw(s, 0, 1, 0, true);
+    else if (inStasis(field, s) || still?.(s)) uDraw(s, 0, 1, 0, true);
     else uDraw(s, dt, a, lag, false);
   }
   GUEST_VIEW.frame(gdt, a);

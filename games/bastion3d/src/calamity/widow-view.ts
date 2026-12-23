@@ -16,6 +16,7 @@ import { floorY, LENS } from './lens.ts';
 import { airOf, whereIs } from './prey.ts';
 import { RetinueView } from './retinue-view.ts';
 import { mendUmbrella, umbrellaCloth } from './umbrella.ts';
+import { WaltzView } from './waltz-view.ts';
 import { FORMS, type PaleWidow } from './widow.ts';
 
 /** Seconds into the first half of her waking at which the umbrella is gone: the bud has shut round it. */
@@ -50,19 +51,22 @@ export class WidowBody {
   );
   private readonly umbrella = dressed('W14', umbrellaCloth);
   private readonly retinue = new RetinueView();
+  private readonly waltz = new WaltzView();
   private readonly size = new T.Vector3();
 
   constructor() {
     mendUmbrella(this.umbrella);
-    this.group.add(this.umbrella, this.retinue.group);
+    this.group.add(this.umbrella, this.retinue.group, this.waltz.group);
   }
   hide(): void {
     this.umbrella.visible = false;
     this.retinue.hide();
+    this.waltz.hide();
   }
-  show(m: PaleWidow, dt: number, a: number, lag: number): void {
-    this.retinue.show(m.retinue, dt, a, lag);
-    const t = Math.max(0, m.t - lag);
+  show(her: PaleWidow, dt: number, a: number, lag: number): void {
+    this.retinue.show(her.retinue, dt, a, lag);
+    const t = Math.max(0, her.t - lag);
+    const m = this.waltz.placed(her, t);
     const body = m.awake ? this.crimson : this.pale;
     if (!body.show(m, dt, a, lag)) {
       // the bats need to know where they are to meet
@@ -75,8 +79,9 @@ export class WidowBody {
     this.dye.value = clip === 'Redden' ? unit((t - 0.1) / 1.25) : 0;
     this.gone.value = this.lost(m, t);
     this.kindle(m, t, dt);
-    if (!m.down && !aloft(clip, t)) body.mark(m, [0], m.awake ? 4.4 : 4);
+    if (!m.down && !aloft(clip)) body.mark(m, [0], m.awake ? 4.4 : 4);
     this.arm(m, body, t);
+    this.waltz.show(m, body, t);
   }
   /** How much of her is not there: she forms out of the bats, and runs away as blood. */
   private lost(m: PaleWidow, t: number): number {
@@ -120,7 +125,8 @@ export class WidowBody {
     this.claws(s, m, body);
     if (!m.awake) return;
     const { y } = body.root.position;
-    if (!aloft(m.clip, m.t)) drip(s, m.x, y + 2, m.z, now, 5);
+    if (!aloft(m.clip)) drip(s, m.x, y + 2, m.z, now, 5);
+    this.waltz.breathe(s, m, body, m.t - (ARENA.time - now));
     if (m.clip === 'Lance') this.lance(s, m, now);
     if (m.clip === 'Puppets') this.pull(s, m);
   }
@@ -218,4 +224,4 @@ const shownAt = (m: PaleWidow) => ({
   walked: m.walked,
   clipOf: () => m.clipOf(),
 });
-const aloft = (clip: string, t: number): boolean => clip === 'Birth' || (clip === 'Banquet' && t > 2.3 && t < 3.2);
+const aloft = (clip: string): boolean => clip === 'Birth';

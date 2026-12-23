@@ -27,6 +27,8 @@ const STILLS = {
   B03: { from: 'B03-widow', size: 75, turn: 90, triangles: 90000, far: 10000 },
   // her umbrella, held at 0 and pointing up
   W14: { from: 'W14-widow', size: 11, turn: 0, triangles: 14000, far: 2500, zero: -0.36 },
+  // the blood sword she sets in her palm, held at 0 and pointing up
+  W15: { from: 'W15-widow', size: 17.5, turn: 0, triangles: 12000, far: 2000, zero: -0.27 },
   // her retinue's coffin and its lid, sword and scythe
   R23: { from: 'R23-retinue', size: 8.8, turn: 90, triangles: 10000, far: 2000, less: inLid },
   C23: { from: 'R23-retinue', size: 8.8, turn: 90, triangles: 5000, far: 900, only: inLid },
