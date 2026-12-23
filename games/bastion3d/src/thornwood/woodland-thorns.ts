@@ -3,7 +3,7 @@
 // a hash. No fire and no glow anywhere.
 import * as T from 'three/webgpu';
 import { WITHER } from '../data/thornwood-skills.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import type { HotRock } from '../fx/hot-rock.ts';
 import { groundY } from '../world/heights.ts';
 import { EARTH, type Moment, type Rgb, type WoodlandFx } from './woodland-fx.ts';

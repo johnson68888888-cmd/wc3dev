@@ -7,7 +7,7 @@ import { slamPoint } from '../boss/boss-echo.ts';
 import { BOSS } from '../boss/boss-state.ts';
 import { AIR, FURROW, KING_JOLT, REEK, SCAR_LIFE, SOILS } from '../data/scars.ts';
 import { BOSS_PHASE as BP, BOSS_DEF as D } from '../data/zombies.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { fxFlash, onFxStep } from '../fx/fx.ts';
 import { hitstopTrigger } from '../fx/hitstop.ts';
 import { camShake } from '../render/camera.ts';

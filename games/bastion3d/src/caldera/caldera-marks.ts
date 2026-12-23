@@ -1,7 +1,7 @@
 // Where the three casts strike, in metres round the mountain lord, and what they leave in the ground's heat.
 import { BOLIDE, CAST_TIME, landing, MOUNTAIN_LORD, NOVA, RIFT, type Spell, TARGETS } from '../data/caldera.ts';
 import { BEAT } from '../data/caldera-beat.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import type { CalderaFire } from './caldera-fire.ts';
 
 const S = MOUNTAIN_LORD.sc;

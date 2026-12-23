@@ -2,7 +2,7 @@
 // each model's own units, measured on the meshes): chimney smoke, steam off the resin still, night light in windows and
 // doorways, resin and venom that seep, flies over the boar wallow, rot round the antler stone, glints on steel.
 import * as T from 'three/webgpu';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { GU } from '../render/uniforms.ts';
 import type { Moment, Rgb } from '../thornwood/woodland-fx.ts';
 import { groundY } from '../world/heights.ts';

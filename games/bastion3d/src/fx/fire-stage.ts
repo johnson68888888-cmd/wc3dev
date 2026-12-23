@@ -4,7 +4,8 @@ import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { groundY } from '../world/heights.ts';
 import { airInk } from './air-ink.ts';
-import { type CardPool, dice, faceCamera } from './cards.ts';
+import { type CardPool, faceCamera } from './cards.ts';
+import { dice } from './dice.ts';
 import { HeatField } from './heat-field.ts';
 import { HotRock, type RockLook } from './hot-rock.ts';
 
@@ -120,6 +121,13 @@ export class FireStage {
     if (power <= 0.01) return;
     this.sparks.tint(power * 1.5, power * (0.16 + 0.62 * hot), power * (0.012 + 0.2 * hot * hot));
     this.sparks.face(x, y, z, size, size * long, 0, 0);
+  }
+
+  /** A soft light of any colour, `size` metres across. */
+  light(x: number, y: number, z: number, size: number, tint: Tint, power: number): void {
+    if (power <= 0.01) return;
+    this.sparks.tint(tint[0] * power, tint[1] * power, tint[2] * power);
+    this.sparks.face(x, y, z, size, size, 0, 0);
   }
 
   /** Flames on every spot hot enough to carry one. They grow, gutter and go out where they stand. */

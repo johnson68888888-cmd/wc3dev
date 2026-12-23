@@ -1,7 +1,7 @@
 // The three casts, in metres round the mountain lord. Every piece is placed from the cast's own age, so pausing,
 // looping and dragging backwards agree; what it does to the ground is left in the heat field and cools there.
 import { CAST_TIME, RIFT, type Spell } from '../data/caldera.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { gobs, throwRock, throwSparks } from '../fx/thrown.ts';
 import { clamp, ease, heave } from '../scar/gestures.ts';
 import { drawBarrage } from './barrage.ts';

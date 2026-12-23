@@ -2,7 +2,7 @@
 // and splashes, and silk it trails. Beetle: seeping toxin and the clamp of its pincers.
 // Yak: breath and hoof dust only.
 import * as T from 'three/webgpu';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { EARTH, type Moment, type Rgb } from '../thornwood/woodland-fx.ts';
 import { splatter } from '../thornwood/woodland-thorns.ts';
 import { anchor, History, Swing } from '../thornwood/woodland-track.ts';

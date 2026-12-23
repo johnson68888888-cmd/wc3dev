@@ -9,13 +9,6 @@ const up = new T.Vector3();
 const axis = new T.Vector3();
 const view = new T.Vector3();
 
-/** A fixed pseudo-random number in [0, 1) for item `i` of kind `k`. */
-export function dice(i: number, k: number): number {
-  let h = Math.imul(i | 0, 374761393) ^ Math.imul(k | 0, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
 /** Once a frame before the pools are filled. */
 export function faceCamera(): void {
   right.setFromMatrixColumn(camera.matrixWorld, 0);
@@ -104,6 +97,15 @@ export class CardPool {
   face(x: number, y: number, z: number, w: number, h: number, seed: number, age: number): void {
     const o = this.next(seed, age);
     if (o >= 0) write(this.mesh.instanceMatrix.array, o, x, y, z, right, w, up, h);
+  }
+
+  /** Flat on the ground, turned by `turn`. */
+  lay(x: number, y: number, z: number, size: number, turn: number, seed: number, age: number): void {
+    const o = this.next(seed, age);
+    if (o < 0) return;
+    axis.set(Math.cos(turn), 0, Math.sin(turn));
+    view.set(axis.z, 0, -axis.x);
+    write(this.mesh.instanceMatrix.array, o, x, y, z, axis, size, view, size);
   }
 
   end(): void {

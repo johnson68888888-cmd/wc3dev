@@ -2,7 +2,7 @@
 import { TAU } from '@wc3dev/core';
 import { AIR, SCAR_LIFE, SOILS } from '../data/scars.ts';
 import { BOSS_PHASE as BP } from '../data/zombies.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { RITE } from '../fx/ritual-batch.ts';
 import { TONE } from '../fx/ritual-mats.ts';
 import { CHAR, fork } from '../fx/ritual-motion.ts';

@@ -1,6 +1,6 @@
 // What a great cast throws into the air: rock, sparks and gobs of melt on arcs, placed from their age.
 import { clamp, ease } from '../scar/gestures.ts';
-import { dice } from './cards.ts';
+import { dice } from './dice.ts';
 import type { FireStage } from './fire-stage.ts';
 import type { Melt } from './melt.ts';
 

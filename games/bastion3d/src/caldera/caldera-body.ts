@@ -4,7 +4,7 @@ import * as T from 'three/webgpu';
 import { CAST_TIME, MOUNTAIN_LORD, NOVA, RIFT, type Spell } from '../data/caldera.ts';
 import { CALL } from '../data/caldera-beat.ts';
 import { borrowFirelight } from '../fire/flames.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import type { CalderaFire } from './caldera-fire.ts';
 import { coreHeat } from './canyon-surface.ts';
 

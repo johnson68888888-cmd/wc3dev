@@ -2,7 +2,7 @@
 // shed in the world; a clock jump forgets it.
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { EARTH, type Moment, type Rgb, type WoodlandFx } from '../thornwood/woodland-fx.ts';
 import { anchor, Feet, History } from '../thornwood/woodland-track.ts';
 import type { WoodPiece } from './woodland-props.ts';

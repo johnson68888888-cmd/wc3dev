@@ -5,7 +5,7 @@ import { WAVE } from '../data/awakening.ts';
 import { between } from '../data/cast-beat.ts';
 import { AWAKEN_RITE as A, RITE_BLOW, type RiteKind } from '../data/hero-rites.ts';
 import { hues } from '../fx/awakening-ink.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { RITE } from '../fx/ritual-batch.ts';
 import { TONE } from '../fx/ritual-mats.ts';
 import { ribbonPoint, type StrokeInk } from '../fx/strike-batch.ts';

@@ -5,7 +5,7 @@ import * as T from 'three/webgpu';
 import { between } from '../data/cast-beat.ts';
 import { bloodCharge, bloodThrob } from '../data/stag-beat.ts';
 import { THORN_BLOOM as BLOOM, WITHER } from '../data/thornwood-skills.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import type { Curtain } from '../fx/melt.ts';
 import { groundY } from '../world/heights.ts';
 import type { CastMark } from './stag-state.ts';

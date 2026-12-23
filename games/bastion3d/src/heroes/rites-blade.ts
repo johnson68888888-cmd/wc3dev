@@ -1,7 +1,7 @@
 // The blademaster: cuts of living flame that set the ground alight, and wind that breaks from where he stood.
 import * as T from 'three/webgpu';
 import { between } from '../data/cast-beat.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { crossed, DUST, EDGE, flat, type HeroStage, type Rite } from './hero-stage.ts';
 

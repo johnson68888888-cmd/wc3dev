@@ -1,7 +1,7 @@
 // The iron guard's hammer tears the ground up in rings of slabs. His shields: rites-wall.ts.
 import { between } from '../data/cast-beat.ts';
 import { RITE_BLOW, STOMP_RITE } from '../data/hero-rites.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { ease } from '../scar/gestures.ts';
 import { crossed, DUST, type HeroStage, type Rite, upthrust } from './hero-stage.ts';

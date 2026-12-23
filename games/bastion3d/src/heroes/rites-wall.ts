@@ -5,7 +5,7 @@ import ironShieldUrl from '../assets/models/iron-shield.glb?url';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { between } from '../data/cast-beat.ts';
 import { RITE_BLOW, WALL_RITE } from '../data/hero-rites.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { HotRock } from '../fx/hot-rock.ts';
 import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { prop, unpack } from '../render/prop.ts';

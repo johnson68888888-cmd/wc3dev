@@ -10,6 +10,7 @@ export const LAB_PAGES = {
   legion: '尸潮军团',
   heroes: '英雄技能',
   tide: '沉没王庭',
+  sky: '苍穹机械神庭',
 } as const;
 export type LabPage = keyof typeof LAB_PAGES;
 export const LAB_KEYS = Object.keys(LAB_PAGES) as LabPage[];
@@ -27,9 +28,10 @@ const FOLDERS: Partial<Record<LabPage, string>> = {
   thornwood: 'assets/thornwood|dev/thornwood',
   legion: 'assets/legion',
   tide: 'assets/tide',
+  sky: 'assets/sky',
 };
 /** A real match runs behind these pages, and its horde sends out its helpers. */
-const MATCHES: readonly LabPage[] = ['heroes', 'tide'];
+const MATCHES: readonly LabPage[] = ['heroes', 'tide', 'sky'];
 const ORIGINALS: Partial<Record<LabPage, readonly { model: string }[]>> = {
   canyon: CANYON_MODELS,
   thornwood: THORNWOOD_MODELS,

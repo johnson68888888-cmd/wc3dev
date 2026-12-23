@@ -4,7 +4,7 @@
 import { fbm, snoise, sstep } from '@wc3dev/render';
 import { Fn, float, If, max, mix, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { fieldAt, fieldMap, groundSheet } from '../fx/ground-sheet.ts';
 import { HeatField } from '../fx/heat-field.ts';
 import { GU } from '../render/uniforms.ts';

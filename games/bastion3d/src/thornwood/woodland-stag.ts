@@ -4,7 +4,7 @@ import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { bloodThrob, STAG_STRIKE } from '../data/stag-beat.ts';
 import { STAG_CAST, WITHER } from '../data/thornwood-skills.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import { StagSpells } from './stag-spells.ts';
 import type { CastMark } from './stag-state.ts';

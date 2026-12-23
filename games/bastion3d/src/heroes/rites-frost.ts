@@ -1,7 +1,7 @@
 // The frost knight: ice that breaks out of the ground from the middle to the rim, stands, and shatters; graves that
 // open.
 import { FROST_RITE, RITE_BLOW } from '../data/hero-rites.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { throwRock } from '../fx/thrown.ts';
 import { crossed, DUST, type HeroStage, MIST, type Rite, upthrust } from './hero-stage.ts';
 import { fxIceShards, fxIceSpike } from './lich-ice-fx.ts';

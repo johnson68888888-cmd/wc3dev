@@ -1,7 +1,7 @@
 // The breath of the cocoon and of the sleeping wyrm: blood, silk and souls.
 import * as T from 'three/webgpu';
 import { PIERCE, RISE, ROUSE } from '../data/rise.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { bell, ease, tones } from './geometry.mjs';
 import { ash } from './ritual-dust.mjs';
 import { seam } from './ritual-props.mjs';

@@ -1,6 +1,6 @@
 // A continuous strand follows the sting, then spatters and steams after contact.
 
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import { acid, air, halo, illuminate, motes, nose, pathDir, spot, travel } from './fort-air.mjs';
 import { ramp } from './fort-motion.mjs';

@@ -2,7 +2,7 @@
 // breaks. Pikeman: the thrust that cuts the air. Net hunter: a heavy bolt, and the net as his skill. Priestess: amber
 // light drawn into her palm and sent out as a seed that blooms where it lands (the last two in woodland-shots.ts).
 import * as T from 'three/webgpu';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import type { Moment, Rgb } from '../thornwood/woodland-fx.ts';
 import { anchor, History, Swing } from '../thornwood/woodland-track.ts';
 import { groundY } from '../world/heights.ts';

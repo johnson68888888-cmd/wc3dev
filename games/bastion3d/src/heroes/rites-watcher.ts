@@ -3,7 +3,7 @@
 import * as T from 'three/webgpu';
 import { between } from '../data/cast-beat.ts';
 import { PIERCE_RITE, RITE_BLOW } from '../data/hero-rites.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { RITE } from '../fx/ritual-batch.ts';
 import { TONE } from '../fx/ritual-mats.ts';
 import { throwRock, throwSparks } from '../fx/thrown.ts';

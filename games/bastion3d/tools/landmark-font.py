@@ -29,7 +29,7 @@ names = set()
 for path in (src / 'data').glob('map-layer*.ts'):
     text = path.read_text(encoding='utf8').split('export const ZONE =')[0]
     names.update(re.findall(r"name: (?:'|t`)([^'`]+)['`]", text))
-for area in ('canyon', 'thornwood', 'tide'):
+for area in ('canyon', 'thornwood', 'tide', 'sky'):
     lab = (src / f'data/{area}-lab.ts').read_text(encoding='utf8')
     names.update(re.findall(r"name:\s*'([^']+)'[^{}]*?landmark:\s*true", lab))
 # English names are lettered in capitals (scenario/site-label.ts); a space is an advance, not a glyph

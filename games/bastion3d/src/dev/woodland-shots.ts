@@ -5,7 +5,7 @@
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { NET_CAST } from '../data/thornwood-skills.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import type { Moment, Rgb } from '../thornwood/woodland-fx.ts';
 import { anchor, History } from '../thornwood/woodland-track.ts';
 import { groundY } from '../world/heights.ts';

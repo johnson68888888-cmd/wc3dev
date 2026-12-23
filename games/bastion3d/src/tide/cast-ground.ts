@@ -1,6 +1,6 @@
 // How the water that breaks on the ground looks: the hammer's fan, the fallen veil and the backflow of a full mark.
 import { beat, TIDE } from '../data/tide.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import type { Cast } from './court.ts';
 import { fromCast, glide, sat, shown } from './lane.ts';

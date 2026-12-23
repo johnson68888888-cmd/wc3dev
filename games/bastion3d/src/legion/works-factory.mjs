@@ -1,5 +1,5 @@
 // Legion factories use the original centred Tripo frames. The parent applies the footprint scale and exit yaw.
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { at, emit, glow, halo, light, lodLevel, loop, pools, pt, puff, thread } from './works-air.mjs';
 
 const coal = [1.62, 0.33, 0.029];

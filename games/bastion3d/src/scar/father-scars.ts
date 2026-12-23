@@ -4,7 +4,7 @@
 
 import { Vector3 } from 'three/webgpu';
 import { AIR, SCAR_LIFE, SOILS } from '../data/scars.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import { clamp, dustRing, ease, fling, fumes, heave, rare, slab, spatter, spray } from './gestures.ts';
 import { wring } from './souls.ts';

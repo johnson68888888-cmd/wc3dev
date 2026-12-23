@@ -1,0 +1,243 @@
+// J3, the verdict of heaven: the same emperor with nothing left to hold back. He hangs on four wings and only touches
+// the ground to break it.
+import { table, wave } from '../duty/keys.mjs';
+import { living, neck, ramp, strain, tail, wingsOf } from './emperor-kit.mjs';
+import { born, END, ending, FLUNG, fall, hurt, LANDS } from './end-ascended.mjs';
+import { add, loopOf, once, twins } from './motion.mjs';
+import { AIR, LANDED, REST, wings } from './rest-ascended.mjs';
+
+// J3, the verdict of heaven: the same emperor with nothing left to hold back. He hangs on four wings and only touches
+// the ground to break it.
+
+const idle = table(
+  REST,
+  [
+    [0, {}],
+    [1.5, { ...neck(-6, 24), ...wings(2, -8, 6, 10, -10, 12), Chest: [-3, 7, 0] }],
+    [3, { ...neck(4, -20, 6), Chest: [-1, -8, 0], handR: [0.9, 1.2, -0.3], HandR: [-40, 0, 0] }],
+    [4.2, { ...wings(-8, -16, -6, 2, -16, 2), handR: [0.7, 0.9, -0.2], HandR: [-20, 0, 0] }],
+  ],
+  6,
+);
+/** He does not walk any more. */
+const GLIDE = {
+  ...REST,
+  ...AIR,
+  hip: [0, 2.2, 0],
+  Hips: [30, 0, 0],
+  Chest: [8, 0, 0],
+  ...neck(-24, 0, -4),
+  ...twins('hand', [-1.0, 0.2, 0.7]),
+  ...wings(6, -34, 0, 20, -40, 20),
+  ...tail(-16, 0, -8),
+};
+const LOOP = 1.9;
+const glide = (t) =>
+  add(GLIDE, {
+    hip: [0, 0.3 * wave(t, LOOP), 0],
+    ...wingsOf('Wing', 16 * wave(t, LOOP, -0.25), 0, 14 * wave(t, LOOP, -0.36)),
+    ...wingsOf('Low', 13 * wave(t, LOOP, -0.38), 0, 12 * wave(t, LOOP, -0.48)),
+    Hips: [2 * wave(t, LOOP, -0.1), 0, 2.5 * wave(t, LOOP * 1)],
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((i) => [`Tail${i}`, [2 * wave(t, LOOP, -i * 0.09), 0, 0]])),
+  });
+/** The rending claw: a step out of the air and through whatever stands there. */
+const RIP = 0.56;
+function rip(m) {
+  const [s, o] = m > 0 ? ['R', 'L'] : ['L', 'R'];
+  const back = {
+    hip: [-0.6, -0.4, 0.2 * m],
+    Hips: [2, -20 * m, 0],
+    Chest: [-4, -40 * m, -10 * m],
+    ...neck(-6, 40 * m, 6),
+    [`hand${s}`]: [-2.6, 2.6, 1.0 * m],
+    [`Hand${s}`]: [-70, 0, 0],
+    [`hand${o}`]: [1.7, 1.2, -0.3 * m],
+    [`foot${o}`]: [1.3, 0, 0, 0, 0],
+    [`foot${s}`]: [-1.0, 0, 0.2 * m, 0, -14 * m],
+    ...wings(16, -40, 18, 24, -40, 26),
+    ...tail(0, -40 * m, 0),
+  };
+  const out = {
+    hip: [1.5, -1.5, -0.1 * m],
+    Hips: [26, 22 * m, 0],
+    Chest: [28, 40 * m, 12 * m],
+    ...neck(-40, -40 * m, -10),
+    [`hand${s}`]: [2.4, -0.4, -3.6 * m],
+    [`Hand${s}`]: [-20, 40 * m, 0],
+    [`hand${o}`]: [-2.0, 1.2, 0.8 * m],
+    [`foot${o}`]: [2.2, 0, 0, 0, 0],
+    [`foot${s}`]: [-1.0, 0.12, 0.2 * m, -24, 0],
+    ...wings(10, 30, 0, 24, 20, 20),
+    ...tail(-8, 40 * m, 0),
+  };
+  return table(REST, [
+    [0, REST],
+    [0.26, back],
+    [0.44, { ...back, hip: [-0.75, -0.4, 0.24 * m], Chest: [-6, -48 * m, -12 * m] }],
+    [RIP, out],
+    [0.74, { ...out, Chest: [30, 48 * m, 13 * m] }],
+    [1.3, REST],
+  ]);
+}
+/** The star's plunge: straight up, the sky holds its breath with him, and he is through it. */
+const STRUCK = 2.05;
+const HANG = {
+  ...REST,
+  ...AIR,
+  hip: [-1, 13, 0],
+  Hips: [-10, 0, 0],
+  Chest: [-14, -20, 0],
+  ...neck(20, 14, 10),
+  ...wings(20, -20, 16, 30, -20, 34),
+  handR: [-2.2, 3.4, 0.6],
+  HandR: [-110, 0, 0],
+  handL: [1.6, 1.0, -0.2],
+};
+const dive = table(REST, [
+  [0, REST],
+  [0.36, { hip: [0, -1.9, 0], Hips: [14, 0, 0], Chest: [18, 0, 0], ...neck(-26), ...wings(24, 12, 20, 40, 10, 44) }],
+  [0.52, { ...HANG, hip: [0, 5, 0], Hips: [-4, 0, 0], ...wings(-34, -10, -10, -16, -10, -8) }],
+  [0.95, HANG],
+  [1.7, { ...HANG, hip: [-1.6, 13.8, 0], Chest: [-20, -30, 0], ...wings(26, -30, 24, 38, -30, 42) }],
+  [
+    1.86,
+    {
+      ...HANG,
+      hip: [-0.4, 11, 0],
+      Hips: [56, 0, 0],
+      Chest: [14, 0, 0],
+      ...neck(-40),
+      ...wings(-10, -70, -8, 0, -66, 0),
+    },
+  ],
+  [STRUCK, LANDED],
+  [2.5, { ...LANDED, hip: [1.4, -2.62, 0], ...wings(24, -12, 16, 36, -12, 38) }],
+  [3.4, REST],
+]);
+/** The verdict of four wings: each lets one sword go, and his hands draw the four together. */
+const SWORDS = [0.8, 0.95, 1.1, 1.25];
+const CROSS = 2.05;
+const RISEN = {
+  ...REST,
+  ...AIR,
+  hip: [0, 3.4, 0],
+  Chest: [-10, 0, 0],
+  ...neck(12, 0, 8),
+  ...wings(16, -16, 14, 26, -16, 26),
+  ...twins('hand', [0.4, 1.6, 1.2]),
+};
+/** One wing flicked at its moment `k`. */
+const flick = (k, bone, side) => (t) => {
+  const u = (t - SWORDS[k]) / 0.14;
+  const b = Math.exp(-u * u) * 46;
+  return { [`${bone}${side}1`]: [0, side === 'R' ? b : -b, 0], [`${bone}${side}2`]: [0, side === 'R' ? b : -b, 0] };
+};
+const FLICKS = [flick(0, 'Wing', 'R'), flick(1, 'Wing', 'L'), flick(2, 'Low', 'R'), flick(3, 'Low', 'L')];
+const doom = table(REST, [
+  [0, REST],
+  [0.28, { hip: [0, -1.2, 0], Chest: [12, 0, 0], ...wings(20, 0, 16, 34, 0, 36) }],
+  [0.62, RISEN],
+  [1.4, { ...RISEN, hip: [0, 3.7, 0], ...twins('hand', [0.8, 2.4, 1.6]) }],
+  [
+    1.85,
+    {
+      ...RISEN,
+      hip: [-0.4, 4, 0],
+      Chest: [-20, 0, 0],
+      ...twins('hand', [0.6, 3.6, 1.9]),
+      ...wings(30, -34, 26, 40, -30, 44),
+    },
+  ],
+  [
+    CROSS,
+    {
+      ...RISEN,
+      hip: [0.5, 2.9, 0],
+      Hips: [12, 0, 0],
+      Chest: [24, 0, 0],
+      ...neck(-16),
+      handR: [2.2, 0.2, -3.6],
+      handL: [2.2, 0.7, 3.6],
+      ...wings(10, 40, 4, 20, 34, 14),
+    },
+  ],
+  [2.4, { ...RISEN, hip: [0.4, 2.8, 0], Chest: [22, 0, 0], handR: [2, 0.2, -3.4], handL: [2, 0.7, 3.4] }],
+  [
+    2.95,
+    { hip: [0, -0.9, 0], loose: [0], ...twins('foot', [0, 0, 0.1, 0, 4]), Chest: [8, 0, 0], ...wings(14, -8, 10) },
+  ],
+  [3.5, REST],
+]);
+/** The breath that cuts the sky: one hard line from left to right, and his claws close the wound. */
+const LINE = [1.0, 1.42];
+const SHUT = 2.5;
+const rend = table(REST, [
+  [0, REST],
+  [
+    0.8,
+    {
+      hip: [-0.7, -0.5, 0],
+      Chest: [-20, 34, 0],
+      ...neck(-34, 50, 30),
+      ...wings(18, -34, 18, 30, -30, 34),
+      ...twins('hand', [-1.0, 0.6, 1.0]),
+      ...twins('foot', [0, 0, 0.5, 0, 10]),
+    },
+  ],
+  [LINE[0], { hip: [0.7, -0.8, 0], Hips: [6, 14, 0], Chest: [10, 26, 0], ...neck(-8, 20, 22), ...wings(8, 6, 6) }],
+  [LINE[1], { Hips: [6, -14, 0], Chest: [10, -30, 0], ...neck(-8, -18, 22), ...twins('hand', [-1.0, 0.6, 1.0]) }],
+  [1.75, { Chest: [-6, 0, 0], ...neck(-6), handR: [2.0, 2.6, 1.2], handL: [2.0, 2.6, -1.2] }],
+  [
+    2.3,
+    {
+      hip: [-0.2, -0.6, 0],
+      Chest: [-14, 0, 0],
+      handR: [2.0, 3.0, 1.7],
+      handL: [2.0, 3.0, -1.7],
+      ...wings(14, -30, 14),
+    },
+  ],
+  [
+    SHUT,
+    {
+      hip: [0.7, -1.1, 0],
+      Hips: [8, 0, 0],
+      Chest: [22, 0, 0],
+      handR: [2.6, 0.8, -3.0],
+      handL: [2.6, 0.8, 3.0],
+      ...twins('foot', [0, 0, 0.5, 0, 10]),
+      ...wings(8, 34, 2, 18, 30, 14),
+    },
+  ],
+  [2.8, { hip: [0.7, -1.15, 0], Chest: [24, 0, 0] }],
+  [3.5, REST],
+]);
+export const ascended = [
+  loopOf('Idle', 6, (t) => add(idle(t), living(t, 6, ['Wing', 'Low']))),
+  loopOf('Walk', LOOP, glide, { stride: LOOP * 6.4 }),
+  once('Attack', 1.3, rip(1), { hits: [RIP] }),
+  once('AttackL', 1.3, rip(-1), { hits: [RIP] }),
+  once('Dive', 3.4, dive, { hits: [STRUCK] }),
+  once(
+    'Swords',
+    3.5,
+    (t) =>
+      add(
+        FLICKS.reduce((k, f) => add(k, f(t)), doom(t)),
+        strain(t, ramp(t, 1.4, 1.85) * (t < CROSS)),
+      ),
+    {
+      hits: [...SWORDS, CROSS],
+    },
+  ),
+  once('Rend', 3.5, (t) => add(rend(t), strain(t, ramp(t, 1.8, 2.3) * (t < SHUT))), { hits: [...LINE, SHUT] }),
+  once('End', END.seconds, (t) => add(ending(t), strain(t, ramp(t, 3.4, 5.2) * (t < END.burst) * 1.6)), {
+    hits: [END.night, END.still, END.press, END.shut, END.burst],
+  }),
+  once('Born', 3.6, (t) => add(born(t), strain(t, ramp(t, 0, 0.8) * (t < FLUNG))), { hits: [FLUNG, LANDS] }),
+  once('Hurt', 0.5, hurt),
+  once('Death', 3.2, fall, {
+    floor: true,
+    limp: { down: 2.7, limbs: ['ArmR', 'ArmL', 'ThighR', 'ThighL', 'WingR1', 'WingL1', 'LowR1', 'LowL1', 'Tail3'] },
+  }),
+];

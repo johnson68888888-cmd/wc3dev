@@ -2,7 +2,7 @@
 // then the floor goes: a wave of lava runs to the rim, plates of ground flip up behind it, jets stand over the vents,
 // and it all hangs before it falls. Every piece is placed from the cast's age.
 import { BEAT, chargeAt, throbAt } from '../data/caldera-beat.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { flight, gobs, PULL } from '../fx/thrown.ts';
 import { clamp, ease } from '../scar/gestures.ts';
 import type { CalderaFire } from './caldera-fire.ts';

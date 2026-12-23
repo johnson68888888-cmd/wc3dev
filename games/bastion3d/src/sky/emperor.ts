@@ -1,0 +1,107 @@
+// The boss as a fighter: he chooses among his great moves, gathers his passive, and becomes his second form when the
+// first has had enough.
+import { type FormId, MOVES, SWAP, TURNS } from '../data/sky-boss.ts';
+import { UNIT } from '../data/sky-units.ts';
+import { groundY } from '../world/heights.ts';
+import { Fighter } from './fighter.ts';
+import { note } from './war.ts';
+
+/** Nothing reaches him while he sleeps, wakes or changes. */
+const SAFE = ['Sleep', 'Wake', 'Ascend', 'Born'];
+
+export class Emperor extends Fighter {
+  /** First form: blows stored in the heart (three let it go). Second form: 0..1 overload. */
+  charge = 0;
+  /** Where a great move's middle lies, once it is cast. */
+  readonly focus = { x: 0, z: 0 };
+  private readonly first: FormId;
+  private turn = 0;
+  /** Kneeling until somebody wakes him. */
+  asleep = false;
+
+  constructor(form: FormId, x: number, z: number, yaw: number) {
+    super(form, x, z, yaw);
+    this.first = form;
+  }
+  get form(): FormId {
+    return this.id === 'J3' ? 'J3' : 'J2';
+  }
+  sleep(): void {
+    this.asleep = true;
+    this.begin('Sleep');
+  }
+  rouse(): void {
+    this.asleep = false;
+    this.begin('Wake');
+  }
+  /** The other body, whole again. */
+  become(form: FormId): void {
+    this.id = form;
+    this.hp = UNIT[form].hp;
+    this.charge = 0;
+    this.turn = 0;
+  }
+  override step(dt: number): void {
+    if (this.drill === 'wake' && this.clip === 'Sleep' && this.t > 2.4) this.begin('Wake');
+    const wild = this.form === 'J3';
+    if (wild) this.charge = Math.max(0, this.charge - dt * 0.035);
+    // overload makes the claws faster, never the great moves
+    super.step(wild && this.clip.startsWith('Attack') ? dt * (1 + 0.35 * this.charge) : dt);
+  }
+  override take(dmg: number): void {
+    if (SAFE.includes(this.clip)) return;
+    super.take(dmg);
+    if (this.form === 'J2' && !this.down && this.hp < UNIT.J2.hp * TURNS) this.begin('Ascend');
+  }
+  protected override over(): void {
+    if (this.clip !== 'Ascend') {
+      if (this.asleep) this.begin('Sleep');
+      else super.over();
+      return;
+    }
+    const { t } = this;
+    this.become('J3');
+    this.begin('Born');
+    this.t = t - SWAP;
+  }
+  protected override renew(): void {
+    this.become(this.first);
+    super.renew();
+  }
+  protected override think(dt: number): void {
+    if (this.drill === 'turn') this.change();
+    else super.think(dt);
+  }
+  /** Change after change, for the lab. */
+  private change(): void {
+    if (this.form === 'J2') {
+      if (this.t > 0.8) this.begin('Ascend');
+      return;
+    }
+    if (this.t < 3.5) return;
+    note('mend', this.x, groundY(this.x, this.z), this.z, 0, this.def.body * 1.8);
+    this.become('J2');
+    this.begin('Idle');
+  }
+  /** The move he would make now. */
+  private choose(gap: number): string {
+    const all = MOVES[this.form];
+    if (this.drill.startsWith('move')) return (all[Number(this.drill.slice(4)) - 1] ?? all[0]).clip;
+    for (let k = 0; k < all.length; k++) {
+      const m = all[(this.turn + k) % all.length];
+      if (gap > m.near + 2) continue;
+      this.turn += k + 1;
+      return m.clip;
+    }
+    return all[this.turn++ % all.length].clip;
+  }
+  protected override get near(): number {
+    const clip = this.choose(0);
+    return Math.min(12, MOVES[this.form].find((m) => m.clip === clip)?.near ?? 9);
+  }
+  protected override strike(clip: string): void {
+    const i = this.markRow();
+    super.strike(clip === 'Skill' ? this.choose(i < 0 ? 0 : this.gap(i)) : clip);
+    if (clip === 'Skill') this.settle();
+  }
+}

@@ -81,15 +81,25 @@ export class HeatField {
     return this.heat[wrap(iz) * HEAT_EDGE + wrap(ix)];
   }
 
-  private raise(ix: number, iz: number, heat: number, melt: number, gain: number): void {
+  private raise(ix: number, iz: number, heat: number, melt: number, gain: number, soot: number): void {
     const k = wrap(iz) * HEAT_EDGE + wrap(ix);
     if (heat > this.heat[k]) this.heat[k] += (heat - this.heat[k]) * gain;
-    if (heat > this.char[k]) this.char[k] += (Math.min(1, heat * 1.25) - this.char[k]) * gain;
+    if (soot > this.char[k]) this.char[k] += (soot - this.char[k]) * gain;
     if (melt > this.melt[k]) this.melt[k] += (melt - this.melt[k]) * gain;
   }
 
-  /** Heats a ring of ground between radii `r0` and `r1` (0 = a disc). `gain` is the share of the way it gets now. */
-  ring(x: number, z: number, r0: number, r1: number, heat: number, melt: number, gain = 1): void {
+  /** Heats a ring of ground between radii `r0` and `r1` (0 = a disc). `gain` is the share of the way it gets now,
+   *  `soot` the char it leaves. */
+  ring(
+    x: number,
+    z: number,
+    r0: number,
+    r1: number,
+    heat: number,
+    melt: number,
+    gain = 1,
+    soot = Math.min(1, heat * 1.25),
+  ): void {
     const z0 = Math.max(Math.ceil((z - r1) / HEAT_CELL - 0.5), this.cz - SPAN);
     const z1 = Math.min(Math.floor((z + r1) / HEAT_CELL - 0.5), this.cz + SPAN);
     for (let iz = z0; iz <= z1; iz++) {
@@ -99,7 +109,7 @@ export class HeatField {
       const x1 = Math.min(Math.floor((x + half) / HEAT_CELL - 0.5), this.cx + SPAN);
       for (let ix = x0; ix <= x1; ix++) {
         const dx = (ix + 0.5) * HEAT_CELL - x;
-        if (dx * dx + dz * dz >= r0 * r0) this.raise(ix, iz, heat, melt, gain);
+        if (dx * dx + dz * dz >= r0 * r0) this.raise(ix, iz, heat, melt, gain, soot);
       }
     }
   }

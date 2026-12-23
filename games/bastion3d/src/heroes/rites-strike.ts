@@ -4,7 +4,7 @@ import * as T from 'three/webgpu';
 import { AWAKENING, WAVE, waveRadius } from '../data/awakening.ts';
 import { between } from '../data/cast-beat.ts';
 import { RIFT_RITE } from '../data/hero-rites.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { detail } from '../render/render.ts';
 import { crossed, DUST, EDGE, flat, type HeroStage, MIST, type Rite } from './hero-stage.ts';

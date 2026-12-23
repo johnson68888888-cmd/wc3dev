@@ -1,5 +1,5 @@
 // Emitter paths measured in metres in the fitted model frame.
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { at, glow, halo, light, lodLevel, loop, pools, pose, pt, puff, thread } from './works-air.mjs';
 
 const TAU = Math.PI * 2;

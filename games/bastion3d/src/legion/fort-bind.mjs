@@ -1,7 +1,7 @@
 // Three twisting strands reach the target before the snare closes around it.
 
 import * as T from 'three/webgpu';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import { air, halo, illuminate, motes, nose, pathDir, spot, tmp, travel } from './fort-air.mjs';
 import { ramp } from './fort-motion.mjs';

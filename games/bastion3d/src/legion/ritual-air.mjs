@@ -1,6 +1,6 @@
 // What the air does on a boss's stage. Everything here answers something the body or its prison does.
 import { DRAW, RISE, SNAPS } from '../data/rise.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { bell, ease, tones } from './geometry.mjs';
 import { matron, wyrm } from './ritual-brood.mjs';
 import { ash, burst, ground, sparks } from './ritual-dust.mjs';

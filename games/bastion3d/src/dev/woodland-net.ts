@@ -4,7 +4,7 @@ import { fbm, snoise, sstep } from '@wc3dev/render';
 import { mix, positionGeometry, smoothstep, texture, transformNormalToView, uniform, uv, vec2, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { NET_CAST as NET } from '../data/thornwood-skills.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import type { LabFx } from './woodland-kit.ts';
 import { netSheet } from './woodland-props.ts';

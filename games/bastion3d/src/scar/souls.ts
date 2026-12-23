@@ -1,7 +1,7 @@
 // Life drawn out of the ground: strands of soul vapour on a curved path, with faint mist round them.
 import { Vector3 } from 'three/webgpu';
 import { AIR } from '../data/scars.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { AIRBORNE } from './stage.ts';
 
 const LINKS = 4;

@@ -3,7 +3,8 @@
 import { uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { airInk } from '../fx/air-ink.ts';
-import { type CardPool, dice, faceCamera } from '../fx/cards.ts';
+import { type CardPool, faceCamera } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { HeatField } from '../fx/heat-field.ts';
 import { HotRock } from '../fx/hot-rock.ts';
 import { Melt } from '../fx/melt.ts';

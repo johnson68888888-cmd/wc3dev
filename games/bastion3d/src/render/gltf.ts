@@ -5,7 +5,13 @@ import { NO_DRAW } from '../app/env.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 
 const files = import.meta.glob<string>(
-  ['../assets/*/*.glb', '!../assets/canyon/*.glb', '!../assets/legion/*.glb', '!../assets/tide/*.glb'],
+  [
+    '../assets/*/*.glb',
+    '!../assets/canyon/*.glb',
+    '!../assets/legion/*.glb',
+    '!../assets/tide/*.glb',
+    '!../assets/sky/*.glb',
+  ],
   {
     eager: true,
     query: '?url',
@@ -17,11 +23,14 @@ export const modelFiles = modelLoader(() => import('./render.ts').then((m) => m.
 // every match needs the common set, and the modules that use them run one after another
 if (BUILDING_ASSETS) modelFiles.start(Object.values(files));
 
-const lods = import.meta.glob<string>(['../assets/*/*.lod', '!../assets/legion/*.lod', '!../assets/tide/*.lod'], {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+const lods = import.meta.glob<string>(
+  ['../assets/*/*.lod', '!../assets/legion/*.lod', '!../assets/tide/*.lod', '!../assets/sky/*.lod'],
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+);
 const read = (url: string): Promise<ArrayBuffer> => fetch(url).then((r) => r.arrayBuffer());
 const lodFiles = new Map(BUILDING_ASSETS ? Object.values(lods).map((url) => [url, read(url)]) : []);
 /** The bytes of a model's `.lod` file. */

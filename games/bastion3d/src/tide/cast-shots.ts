@@ -1,6 +1,6 @@
 // How what the court throws looks: lances, pearls, spears, lightning, the healing rope and the mines.
 import { TIDE } from '../data/tide.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import type { Cast } from './court.ts';
 import { glide, sat } from './lane.ts';

@@ -1,7 +1,7 @@
 // 万渊葬潮: the ground water runs back into a rift, a shadow grows in it, the leviathan breaks out, drinks the air, falls
 // on the lane, slaps its tail and goes under again. The body itself is posed by view.ts from the same path.
 import { beat, TIDE, WHALE, whaleAt } from '../data/tide.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import type { Cast } from './court.ts';
 import { fromCast, glide, sat } from './lane.ts';
 import { LUME, type Spray } from './spray.ts';

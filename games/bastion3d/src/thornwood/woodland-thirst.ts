@@ -4,7 +4,7 @@
 // no ring and no light: the ragged edge of the dead ground is the edge of the aura.
 import * as T from 'three/webgpu';
 import { BLOOD_THIRST as AURA } from '../data/thornwood-skills.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import type { Moment, Rgb, WoodlandFx } from './woodland-fx.ts';
 import { heartbeat, PULSE } from './woodland-heart.ts';

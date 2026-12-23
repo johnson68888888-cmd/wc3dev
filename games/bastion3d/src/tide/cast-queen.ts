@@ -1,6 +1,6 @@
 // How the empress's eddy and her two walls look.
 import { beat, courtClip, TIDE } from '../data/tide.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import type { Cast } from './court.ts';
 import { fromCast, glide, sat, shown } from './lane.ts';

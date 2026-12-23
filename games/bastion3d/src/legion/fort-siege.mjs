@@ -1,6 +1,6 @@
 // The payload leaves the cradle as a separate mesh so demolition cannot recall it.
 
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import { air, halo, illuminate, motes, pathDir, scatter, spot, tmp, travel } from './fort-air.mjs';
 import { ramp } from './fort-motion.mjs';

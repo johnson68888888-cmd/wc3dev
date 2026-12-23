@@ -1,7 +1,7 @@
 // The drowned guard's weight on the ground: every footfall knocks a low ring of muddy water loose, blows dust out from
 // under the sole, makes the pebbles jump and leaves a wet print that dries behind him.
 import { courtClip } from '../data/tide.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { CAM, camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import type { Hue, Spray } from './spray.ts';

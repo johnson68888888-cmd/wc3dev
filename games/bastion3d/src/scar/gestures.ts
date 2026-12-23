@@ -2,7 +2,7 @@
 // metres; every piece comes from the blow's age and a seed, so replays and pauses agree.
 import { TAU } from '@wc3dev/core';
 import { Vector3 } from 'three/webgpu';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import type { Soil } from './soil.ts';
 import { AIRBORNE, stones } from './stage.ts';

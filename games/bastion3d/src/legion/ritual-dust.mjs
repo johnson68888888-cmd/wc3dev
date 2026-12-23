@@ -1,6 +1,6 @@
 // What a boss's stage does to the ground: earth where the piece breaks through, dust and hot chips under each blow.
 import { RISE } from '../data/rise.ts';
-import { dice } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
 import { bell } from './geometry.mjs';
 import { glow, lodLevel, loop, pose, puff } from './works-air.mjs';
 
