@@ -17,6 +17,7 @@ import {
 import { BDEF } from '../data/buildings.ts';
 import { colonySite } from '../data/horde-sites.ts';
 import { CAMP_LIGHTS, LANDMARK_LIGHTS } from '../data/landmark-fx.ts';
+import { isMech } from '../data/sky-grid.ts';
 import { seatPit } from './building-glb.ts';
 import { decodeLevels } from './building-lod.ts';
 
@@ -61,7 +62,7 @@ interface PackedStudy {
 }
 test('the study includes both factions and every footprint', () => {
   const keys = Object.keys(BDEF)
-    .filter((k) => !colonySite(k))
+    .filter((k) => !colonySite(k) && !isMech(k))
     .sort();
   expect(Object.keys(BUILDING_SURFACES).sort()).toEqual(keys);
   expect(['cc', 'wall', 'swall', ...STUDY_CAMP.map(([k]) => k)].sort()).toEqual(keys);

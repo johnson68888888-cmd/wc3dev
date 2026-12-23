@@ -1,7 +1,8 @@
 // A post grants building rights once, but sells its troops only while held. Lords stay defeated.
 
 import { COURT_PACT } from '../data/court-hires.ts';
-import { frontierSite, HIRES, RECRUITS } from '../data/frontier.ts';
+import type { BuildingDef } from '../data/def-shape.ts';
+import { type FrontierSite, frontierSite, HIRES, RECRUITS } from '../data/frontier.ts';
 import { GROVE_PACT, type LordUnit, PACT } from '../data/lords.ts';
 import { SKY_PACT } from '../data/sky-hires.ts';
 import type { UnitKey } from '../data/units.ts';
@@ -20,6 +21,25 @@ export function contractNeed(f: number, key: string): string {
   if (key !== 'lordAltar') return '';
   if (!fallen(G.furnace) && !fallen(G.stag) && !empressFell() && !G.scn.emperorFell) return why('needLord');
   return BLD.some((b) => b.alive && b.f === f && b.def.key === key) ? why('oneLordAltar') : '';
+}
+
+/** The map has the workshop that teaches machines. */
+export const hasWorks = (): boolean => !!LAYER.doc?.sites.some((s) => s.appearance === 'sky-works');
+
+/** Landmark `site` is on the map and ours. */
+export const holdsSite = (site: FrontierSite): boolean =>
+  !!LAYER.doc?.sites.some((s, k) => s.appearance === site && !!G.scn.own[k]);
+
+/** Why faction `f` may not raise machine `def` now, or ''. */
+export function mechNeed(f: number, { key, mech }: BuildingDef): string {
+  if (!mech) return '';
+  if (f !== HUMAN) return why('notBuilder');
+  if (mech.tier === 'dragon' && !G.scn.emperorFell) return why('needEmperor');
+  if (!holdsSite('sky-works')) return why('needWorks');
+  if (mech.tier === 'high' && !holdsSite('sky-shrine')) return why('needShrine');
+  if (!mech.cap) return '';
+  const n = BLD.reduce((sum, b) => sum + Number(b.alive && b.f === f && b.def.key === key), 0);
+  return n < mech.cap ? '' : why('mechCap', mech.cap);
 }
 
 export function contracts(f: number, key: string): readonly UnitKey[] {

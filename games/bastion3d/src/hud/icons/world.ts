@@ -9,6 +9,9 @@ const HELM = 'M6 4 H20 V14 Q20 20 13 23 Q6 20 6 14 Z';
 const HOLD = 'M13 3 L21 6 V12 C21 17 17.5 20.5 13 23 C8.5 20.5 5 17 5 12 V6 Z';
 const ZOMBIE = 'M6 13 A7 7 0 1 1 20 13 V17 L17 18 V22 H9 V18 L6 17 Z';
 
+/** The mouths of a rocket battery's two pods. */
+const PODS = [5.5, 8.5, 17.5, 20.5].flatMap((x) => [9, 13].map((y) => o(x, y, 1))).join(' ');
+
 export const WORLD_ICON = {
   ...(Object.fromEntries(COLONY_KEYS.map((k) => [k, { d: ZOMBIE }])) as Record<ColonyKey, Glyph>),
   hive: {
@@ -31,6 +34,49 @@ export const WORLD_ICON = {
   warehouse: {
     d: 'M2 11 L13 4 L24 11 M5 10 V22 H21 V10 M9 22 V13 H17 V22 M9 14 L17 21 M17 14 L9 21',
     f: 'M5 10 L13 5 L21 10 V22 H5 Z',
+  },
+  'steam-plant': {
+    d: 'M4 22V13H22V22Z M6 13V5H10V13 M14 13V8H17V13 M7 3Q9 1 12 2 M8 17H18 M8 19H18',
+    f: 'M4 13H22V22H4Z',
+  },
+  'storm-reactor': { d: `${o(13, 12, 7)} M14 7L10 13H16L12 18 M4 23H22 M7 23L8 18 M19 23L18 18`, f: o(13, 12, 7) },
+  'repair-station': { d: 'M3 22V9L13 4L23 9V22 M9 22V16H17V22 M13 8V14 M10 11H16', f: 'M3 9L13 4L23 9V22H3Z' },
+  overloader: {
+    d: 'M5 23H21 M7 23V17H19V23 M13 17L8 10L13 2L18 10Z M4 6L2 4 M22 6L24 4 M4 13H1 M22 13H25',
+    f: 'M13 17L8 10L13 2L18 10Z',
+  },
+  'shock-pylon': { d: 'M8 23H18 M11 23L12 9H14L15 23 M9 9Q6 5 9 2 M17 9Q20 5 17 2 M10 5L13 7L12 4L16 6 M9 16H17' },
+  'aegis-spire': {
+    d: 'M2 21Q2 4 13 4Q24 4 24 21 M10 23L12 11H14L16 23Z M13 11V8 M5 21H8 M18 21H21',
+    f: 'M2 21Q2 4 13 4Q24 4 24 21Z',
+  },
+  'mech-cannon': { d: 'M6 23H20L18 16H8Z M7 16V10H15V16 M15 12H24V14H15', f: 'M7 16V10H15V16Z' },
+  'storm-gun': { d: 'M6 23H20L18 17H8Z M6 17V9H13V17 M13 9H24 M13 11.5H24 M13 14H24 M22 8V15', f: 'M6 17V9H13V17Z' },
+  'sabot-gun': { d: 'M5 23H19L17 18H7Z M5 18V13H12V18 M12 14L25 7 M12 17L25 10 M22 7L24 11', f: 'M5 18V13H12V18Z' },
+  'rocket-rack': {
+    d: 'M7 23H19L17 18H9Z M5 18V6H15V18Z M15 8L21 8L24 9.5L21 11L15 11 M15 13L21 13L24 14.5L21 16L15 16',
+    f: 'M5 18V6H15V18Z',
+  },
+  'thunder-spire': {
+    d: `M7 23H19 M10 23L12 12H14L16 23 ${o(13, 8, 4)} M4 3L7 6L5 8L9 9 M22 3L19 6L21 8L17 9`,
+    f: o(13, 8, 4),
+  },
+  'chain-spire': {
+    d: `M8 23H18 M13 23V13 M13 17L6 11 M13 17L20 11 ${o(6, 9, 2.4)} ${o(13, 5, 2.4)} ${o(20, 9, 2.4)}`,
+    f: `${o(6, 9, 2.4)} ${o(13, 5, 2.4)} ${o(20, 9, 2.4)}`,
+  },
+  'rail-lance': { d: 'M5 23H19L17 18H7Z M4 11H25 M4 15H25 M9 8V18 M14 9V17 M19 10V16', f: 'M4 11H25V15H4Z' },
+  'rain-battery': {
+    d: `M7 23H19L18 18H8Z M3 6H11V17H3Z M15 6H23V17H15Z ${PODS}`,
+    f: 'M3 6H11V17H3Z M15 6H23V17H15Z',
+  },
+  'siege-launcher': {
+    d: 'M4 23H22L20 18H6Z M8 18L16 3Q21 1 20 6L13 18 M10 14L6 14 M16 11L20 12',
+    f: 'M8 18L16 3Q21 1 20 6L13 18Z',
+  },
+  'dragon-wrath': {
+    d: 'M6 23H20L18 18H8Z M9 18V12H17V18 M17 13L25 13 M17 16L25 16 M10 12L2 3Q4 11 9 14 M14 12L12 2Q18 6 17 12',
+    f: 'M9 18V12H17V18Z',
   },
   house: { d: 'M4 14 L13 6 L22 14 M7 12 V21 H19 V12 M11 21 V16 H15 V21', f: 'M7 12 L13 6.6 L19 12 V21 H7 Z' },
   saw: {
@@ -243,6 +289,7 @@ export const WORLD_ICON = {
     d: `${o(19, 13, 3, 5)} M19 8 H7 Q4 8 4 13 Q4 18 7 18 H19 M18 12 L19.5 14`,
     f: 'M19 8 H7 Q4 8 4 13 Q4 18 7 18 H19 Z',
   },
+  power: { d: 'M15 2 L6 14 H12 L10 24 L20 11 H14 Z', f: 'M15 2 L6 14 H12 L10 24 L20 11 H14 Z' },
   pop: { d: 'M6 15 A7 7 0 0 1 20 15 V17 H6 Z M13 8 V5 M3 21 Q13 17 23 21', f: 'M6 15 A7 7 0 0 1 20 15 V17 H6 Z' },
   kills: { d: 'M5 5 L21 21 M21 5 L5 21 M3.5 9.5 L9.5 3.5 M16.5 3.5 L22.5 9.5' },
   crest: {

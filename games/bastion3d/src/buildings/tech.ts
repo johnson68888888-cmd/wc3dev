@@ -14,11 +14,11 @@ import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { canPay } from '../sim/wallet.ts';
 import { frontReserved, nestGround, waveMouth } from '../world/front-grid.ts';
-import { CELL, gBlock, inMap, N, terrData } from '../world/grid.ts';
+import { CELL, fellTree, gBlock, inMap, N, terrData } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
 import { Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { BLD, type Footprint, footprint } from './buildings.ts';
-import { contractNeed } from './contracts.ts';
+import { contractNeed, mechNeed } from './contracts.ts';
 import { canRaise } from './outposts.ts';
 
 const onSpot = { blocked: false, x: 0, z: 0, half: 0, depth: 0 };
@@ -54,15 +54,22 @@ function nearWater(fp: Footprint, w: number): boolean {
   return false;
 }
 
-/** Why cell c can't hold part of faction f's `def`, or ''. Factions without territory build anywhere; `anyGround`
+/** Why cell c can't hold part of faction f's `def`, or ''. Machines need wide ground and fell the trees on it. Factions
+ * without territory build anywhere; `anyGround`
  *  skips the own-territory rule (a start nest, a spot a lane is yet to reach). */
 function cellWhy(f: number, def: BuildingDef, c: number, anyGround: boolean): string {
   if (c < 0) return why('offMap');
-  if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
+  if (gBlock[c] !== CELL.free && !(def.mech && gBlock[c] === CELL.tree))
+    return BLOCKED_BY[gBlock[c]] ?? why('occupied');
   if (gSite[c] || waveMouth(c) || (def.key === 'nest' && !nestGround(c))) return why('siteHere');
   if (terrData[c] & FOE_TERR[f]) return why('foeTerr');
   if (!def.seed && !anyGround && FACTIONS[f].terr !== 'none' && !holds(terrData, c, f)) return why('outTerr');
   return '';
+}
+
+/** Fells the trees a machine is about to stand on. */
+export function clearGround({ mech }: BuildingDef, fp: Footprint): void {
+  if (mech) for (const c of fp.cells) fellTree(c, 0, false, false);
 }
 
 /** Why faction f can't place `def` at fp, or ''. */
@@ -93,6 +100,7 @@ const NAME = Object.fromEntries(Object.values(BDEF).map((d) => [d.key, d.name]))
  *  stands. */
 export function reqMissing(f: number, def: Gated): string {
   if ('key' in def && (def.key === 'mercenaryCamp' || def.key === 'lordAltar')) return contractNeed(f, def.key);
+  if ('mech' in def && def.mech) return mechNeed(f, def);
   const need = def.requires;
   if (!need) return '';
   for (const k of need) {

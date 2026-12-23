@@ -3,6 +3,7 @@
 // monomorphic; mixed shapes made V8 deopt it (cloud audit round 7: army step alloc 11.6 → 8.2 KB).
 import type { BuildingKey } from './buildings.ts';
 import type { ArmorType, AtkType } from './damage.ts';
+import type { TowerId } from './sky-war.ts';
 import type { UnitDef, UnitKey } from './units.ts';
 
 /** A price: gold and wood (the defenders'), essence (the horde's, absent: 0). */
@@ -17,6 +18,15 @@ export interface WeaponStats {
   atkType?: AtkType;
 }
 
+type PlantId = 'P01' | 'P02' | 'P03' | 'P04' | 'P05' | 'P06';
+/** A machine of the sky forge (data/sky-grid.ts): its model, the current it makes (above 0) or draws, what must be held
+ *  to raise it and how many may stand. */
+export interface MechDef {
+  readonly id: PlantId | TowerId;
+  readonly power: number;
+  readonly tier: 'basic' | 'high' | 'dragon';
+  readonly cap?: number;
+}
 export interface BuildingDef extends Cost, WeaponStats {
   key: BuildingKey;
   requires?: readonly string[];
@@ -56,6 +66,7 @@ export interface BuildingDef extends Cost, WeaponStats {
   alarm?: number;
   /** the boss waits inside: it comes out at the final wave, and at once, enraged, when this falls */
   lair?: boolean;
+  mech?: MechDef;
 }
 
 /** A copy of `d` with every UnitDef field, in one order (absent options undefined). Base, ranked and hero defs all go
@@ -136,6 +147,7 @@ export function buildingDef(d: BuildingDef): BuildingDef {
     burnPct: d.burnPct,
     alarm: d.alarm,
     lair: d.lair,
+    mech: d.mech,
     range: d.range,
     minRange: d.minRange,
     dmg: d.dmg,

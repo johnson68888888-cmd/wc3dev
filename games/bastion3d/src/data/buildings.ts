@@ -9,6 +9,7 @@ import { HORDE_TABLE } from './horde-buildings.ts';
 import { COLONY } from './horde-sites.ts';
 import { OIL } from './oil.ts';
 import { RECRUITMENT } from './recruitment.ts';
+import { MECH_KEYS, MECH_TABLE } from './sky-grid.ts';
 
 export type { BuildingDef, Cost, WeaponStats };
 
@@ -252,6 +253,7 @@ const TABLE = {
     light: true,
     note: t`火光照亮四周：20 米视野夜里不缩小，提供温暖与夜间瞄准照明。`,
   },
+  ...MECH_TABLE,
   ...COLONY,
   hive: { ...HORDE_TABLE.hive, h: 3.77 },
   nest: { ...HORDE_TABLE.nest, h: 2.44 },
@@ -287,4 +289,5 @@ export const BUILD_ORDER = [
   'mercenaryCamp',
   'lordAltar',
   'warehouse',
+  ...MECH_KEYS,
 ] as const satisfies readonly BuildingKey[];

@@ -207,7 +207,7 @@ export function bView(dt: number): void {
   works.begin(G.time);
   for (const b of BLD) {
     if (!b.alive) continue;
-    if (hiddenBuilding(b)) continue;
+    if (b.def.mech || hiddenBuilding(b)) continue; // machines: sky/mech-view.ts
     drawDefense(b, dt);
     if (b.def.key === 'D01' && modelKey(b) === 'swall') continue;
     if (b.def.wall && b.def.key !== 'gate') {

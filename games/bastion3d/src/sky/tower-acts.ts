@@ -30,10 +30,10 @@ const goal = (w: Tower): [number, number, number] => [w.aim.x, w.aim.y, w.aim.z]
 const span = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 function cannon(w: Tower): void {
-  const { dmg, splash, speed } = TOWER.T01;
+  const { splash, speed } = TOWER.T01;
   const from = w.mouth();
   flash(w, from, 1);
-  sendOff(w.by, 'shell', from, goal(w), span(from, goal(w)) / speed, dmg, splash, w.mark);
+  sendOff(w.by, 'shell', from, goal(w), span(from, goal(w)) / speed, w.dmg, splash, w.mark);
 }
 /** Rounds the storm gun has fired by second `t` of its cycle. */
 const rounds = (t: number): number => {
@@ -52,7 +52,7 @@ const stormGun: Acts = {
       const good = !!q && dice(n + w.shots * 41, 63) < 0.82;
       const y = groundY(px, pz) + (good ? q.y : 0.05);
       note('tracer', px, y, pz, w.yaw, good ? 1 : 0, [...from, px, y, pz]);
-      if (good) hit(w.by, id, TOWER.T02.dmg);
+      if (good) hit(w.by, id, w.dmg);
       w.shots++;
     }
   },
@@ -65,7 +65,8 @@ const stormGun: Acts = {
   },
 };
 function rail(w: Tower): void {
-  const { dmg, range, speed, splash } = TOWER.T03;
+  const { speed, splash } = TOWER.T03;
+  const { dmg, range } = w;
   const from = w.mouth();
   const y = groundY(w.aim.x, w.aim.z) + 0.7;
   const [x, z] = [w.x + Math.sin(w.yaw) * range, w.z + Math.cos(w.yaw) * range];
@@ -76,7 +77,8 @@ function rail(w: Tower): void {
 /** Where the side limbs leave the main channel. */
 const joint = (a: readonly number[], b: readonly number[]): number[] => a.map((v, k) => v + (b[k] - v) * 0.72);
 function fork(w: Tower): void {
-  const { dmg, splash, range } = TOWER.T04;
+  const { splash } = TOWER.T04;
+  const { dmg, range } = w;
   const from = w.mouth();
   const q = foe(w.mark) ?? foe(nearest(w.by, w.x, w.z, range));
   if (!q) return;
@@ -92,7 +94,8 @@ function fork(w: Tower): void {
 }
 /** The bolt is with each body in turn; the whole path is found as it starts. */
 function chain(w: Tower, k: number): void {
-  const { dmg, range, splash } = TOWER.T05;
+  const { splash } = TOWER.T05;
+  const { dmg, range } = w;
   const struck = new Set<number>();
   const path: number[] = [...w.mouth(k)];
   let q = foe(nearest(w.by, w.x, w.z, range));
@@ -105,7 +108,8 @@ function chain(w: Tower, k: number): void {
   if (path.length > 3) note('chain', path[0], path[1], path[2], w.yaw, 1, path);
 }
 function lance(w: Tower): void {
-  const { dmg, range, splash } = TOWER.T06;
+  const { splash } = TOWER.T06;
+  const { dmg, range } = w;
   const from = w.mouth();
   const [x, z] = [w.x + Math.sin(w.yaw) * range, w.z + Math.cos(w.yaw) * range];
   const d = Math.hypot(w.aim.x - from[0], w.aim.z - from[2]) || 1;
@@ -121,7 +125,8 @@ const rings: Acts['turn'] = (w, dt, run) => {
   w.spin += w.rate * dt;
 };
 function rocket(w: Tower, k: number): void {
-  const { dmg, splash, speed, range } = TOWER.T07;
+  const { splash, speed } = TOWER.T07;
+  const { dmg, range } = w;
   const from = w.mouth(k);
   flash(w, from, 0.7);
   // each takes the next zombie, so four rockets are not spent on one
@@ -133,7 +138,7 @@ function rocket(w: Tower, k: number): void {
 }
 const storm: Acts = {
   fire(w, was, t) {
-    const { fire, dmg, splash, speed } = TOWER.T08;
+    const { fire, splash, speed } = TOWER.T08;
     for (const [pod, start] of fire.entries())
       for (let n = 0; n < SALVO.rockets; n++) {
         const at = start + n * SALVO.gap;
@@ -145,17 +150,26 @@ const storm: Acts = {
         const [turn, r] = [dice(seed, 71) * 6.283, Math.sqrt(dice(seed, 72)) * SALVO.wide];
         const [x, z] = [w.aim.x + Math.cos(turn) * r, w.aim.z + Math.sin(turn) * r];
         flash(w, from, 0.45);
-        sendOff(w.by, 'rain', from, [x, groundY(x, z), z], span(from, [x, 0, z]) / speed + 0.55, dmg, splash);
+        sendOff(w.by, 'rain', from, [x, groundY(x, z), z], span(from, [x, 0, z]) / speed + 0.55, w.dmg, splash);
       }
   },
   turn: still,
 };
 function siege(w: Tower): void {
-  const { dmg, splash } = TOWER.T09;
+  const { splash } = TOWER.T09;
   const { lift, over, dive } = SIEGE;
   const from = w.spot([-1.74, 4.17, 0], 0);
   note('lift', from[0], w.y + 2.6, from[2], w.yaw, 1);
-  sendOff(w.by, 'siege', from, [w.aim.x, groundY(w.aim.x, w.aim.z), w.aim.z], lift + over + dive, dmg, splash, w.mark);
+  sendOff(
+    w.by,
+    'siege',
+    from,
+    [w.aim.x, groundY(w.aim.x, w.aim.z), w.aim.z],
+    lift + over + dive,
+    w.dmg,
+    splash,
+    w.mark,
+  );
 }
 const doom: Acts = {
   fire(w, was, t) {
@@ -167,18 +181,18 @@ const doom: Acts = {
       note('doom', from[0], from[1], from[2], w.yaw, 1, [...from, x, groundY(x, z) + 0.6, z]);
     }
     const beats = (s: number) => Math.floor(Math.max(0, Math.min(lasts, s - at)) / tick);
-    const { dmg, splash } = TOWER.T10;
+    const { splash } = TOWER.T10;
     for (let k = beats(was); k < beats(t); k++) {
       // the front runs out along the ground, then the whole line burns
       const far = Math.min(reach, 6 + ((k + 1) * tick * reach) / 0.32);
-      rake(w.by, w.x, w.z, w.yaw, 3, far, splash, (dmg * tick) / lasts, { push: 0.5, stun: 0.4 });
+      rake(w.by, w.x, w.z, w.yaw, 3, far, splash, (w.dmg * tick) / lasts, { push: 0.5, stun: 0.4 });
     }
     // what it ploughed up goes off behind it
     const end = at + lasts + 0.15;
     if (was >= end || t < end) return;
     for (let a = 8; a < reach; a += 5) {
       const [x, z] = [w.x + Math.sin(w.yaw) * a, w.z + Math.cos(w.yaw) * a];
-      later((a - 8) * 0.014, w.by, { do: 'ember', x, z });
+      later((a - 8) * 0.014, w.by, { do: 'ember', x, z, dmg: DOOM.ember * w.might });
     }
   },
   turn: still,

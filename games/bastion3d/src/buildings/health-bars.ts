@@ -25,6 +25,7 @@ function barShown(b: Building): boolean {
 function barBase(b: Building): number {
   const v = bldView(b);
   const g = v?.y ?? groundY(b.x, b.z);
+  if (b.def.mech) return g + b.def.h * b.prog;
   if (b.def.wall || b.def.key === 'D01') return g + b.def.h;
   if (!b.done && isHordeModel(modelKey(b))) return g + b.def.w * 0.68 * cocoonScale(b.prog);
   if (!b.done) return siteCut(modelTop(modelKey(b)), g, b.prog) + BUILDING_FX.site.above;

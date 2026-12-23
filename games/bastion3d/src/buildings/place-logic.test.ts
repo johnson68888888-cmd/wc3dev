@@ -122,6 +122,8 @@ describe('ghost, range and fade', () => {
     expect(cellFree(CELL.free, true, 'house')).toBe(true);
     expect(cellFree(CELL.free, false, 'house')).toBe(false);
     expect(cellFree(CELL.tree, true, 'house')).toBe(false);
+    expect(cellFree(CELL.tree, true, 'steam-plant')).toBe(true);
+    expect(cellFree(CELL.tree, false, 'steam-plant')).toBe(false);
     expect(cellFree(CELL.free, false, 'cc')).toBe(true);
     expect(cellFree(CELL.tree, false, 'cc')).toBe(true);
     expect(cellFree(CELL.water, true, 'cc')).toBe(false);

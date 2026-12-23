@@ -15,6 +15,7 @@ import { playerDeputy } from './control-state.ts';
 import { city, cityAction, planAction, recruitAction, senseCity, settleHouse } from './deputy-city.ts';
 import { beginSites, fixedSite } from './deputy-sites.ts';
 import { issue } from './issue.ts';
+import { rushMachines } from './mech-plan.ts';
 import { OWN, ownAffords, senseOwn } from './own-view.ts';
 import { touchedCells, touchedId } from './touch.ts';
 import { addCandidate, type Candidates, createCandidates, setInput } from './utility.ts';
@@ -187,6 +188,7 @@ export const DEPUTY_BRAIN: Brain = {
     pruneRuins();
     senseMoney();
     senseCity();
+    rushMachines();
     if (d.level > 1 && (d.army || !city.wave || city.recover || city.attacked || G.scn.mercenaries)) beginSites();
     return true;
   },

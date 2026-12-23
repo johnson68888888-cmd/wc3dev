@@ -1,8 +1,11 @@
-// The ten towers of the sky forge: what each does, how far, and when within one firing cycle. Test numbers of the lab
-// page; nothing here is in the game's balance. Lengths in metres, times in seconds from the start of a cycle.
+// The ten towers of the sky forge: what each does, how far, and when within one firing cycle; the lab page and a match
+// use the same. Lengths in metres, times in seconds from the start of a cycle.
+import type { AtkType } from './damage.ts';
+
 export const TOWER = {
   T01: {
     note: '单管速射，炮管后坐复进',
+    atk: 'siege',
     range: 22,
     dmg: 46,
     splash: 1.7,
@@ -13,6 +16,7 @@ export const TOWER = {
   },
   T02: {
     note: '预旋一秒，连射时抛壳，停火减速',
+    atk: 'pierce',
     range: 20,
     dmg: 11,
     splash: 0,
@@ -23,6 +27,7 @@ export const TOWER = {
   },
   T03: {
     note: '蓄力后一发贯穿整列',
+    atk: 'pierce',
     range: 30,
     dmg: 190,
     splash: 0.75,
@@ -33,6 +38,7 @@ export const TOWER = {
   },
   T04: {
     note: '塔顶蓄电，分叉雷击并击晕',
+    atk: 'magic',
     range: 18,
     dmg: 120,
     splash: 3.6,
@@ -43,6 +49,7 @@ export const TOWER = {
   },
   T05: {
     note: '三极轮流放电，每道跳五个目标',
+    atk: 'magic',
     range: 17,
     dmg: 52,
     splash: 6,
@@ -53,6 +60,7 @@ export const TOWER = {
   },
   T06: {
     note: '三环逐级加速，一线贯穿',
+    atk: 'magic',
     range: 32,
     dmg: 260,
     splash: 0.9,
@@ -63,6 +71,7 @@ export const TOWER = {
   },
   T07: {
     note: '四枚依次离架，弧线追踪',
+    atk: 'siege',
     range: 26,
     dmg: 85,
     splash: 2.4,
@@ -73,6 +82,7 @@ export const TOWER = {
   },
   T08: {
     note: '左右弹仓交替齐射，覆盖一片',
+    atk: 'siege',
     range: 28,
     dmg: 44,
     splash: 2,
@@ -83,6 +93,7 @@ export const TOWER = {
   },
   T09: {
     note: '起竖、点火、升空、俯冲重爆',
+    atk: 'siege',
     range: 36,
     dmg: 520,
     splash: 6.4,
@@ -93,6 +104,7 @@ export const TOWER = {
   },
   T10: {
     note: '展翼三段聚能，灭世主炮犁开大地',
+    atk: 'magic',
     range: 34,
     dmg: 1150,
     splash: 1.9,
@@ -105,6 +117,7 @@ export const TOWER = {
   string,
   {
     note: string;
+    atk: AtkType;
     range: number;
     dmg: number;
     splash: number;

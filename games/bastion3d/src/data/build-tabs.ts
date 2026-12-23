@@ -1,6 +1,7 @@
 // Player command pages. BUILD_ORDER remains the complete construction catalogue for planners and AI.
 
 import { BUILD_ORDER } from './buildings.ts';
+import { GUN_KEYS, PLANT_KEYS } from './sky-grid.ts';
 
 export type BuildChoice = (typeof BUILD_ORDER)[number];
 export const BUILD_GROUPS = {
@@ -9,6 +10,8 @@ export const BUILD_GROUPS = {
   防御: ['wall', 'swall', 'tower', 'ballista', 'catapult', 'lookout', 'frost', 'gate'],
   辅助: ['shop', 'brazier', 'oil'],
   奇迹: ['lordAltar'],
+  机械: GUN_KEYS,
+  电力: PLANT_KEYS,
 } as const satisfies Record<string, readonly BuildChoice[]>;
 /** The player's own tab of favourite buildings (an id shown through tr, like the group names). */
 export const FAVORITES_TAB = '常用';
@@ -20,10 +23,14 @@ export const BUILD_TABS: readonly BuildTab[] = [
 export const BUILD_LIMIT = 15;
 export const DEFAULT_FAVORITES = [...BUILD_ORDER.slice(0, 10), 'frost', 'gate'] as const;
 
-/** Next or previous build category tab, wrapping around BUILD_TABS. */
-export function nextBuildTab(cur: BuildTab, dir: -1 | 1): BuildTab {
-  const i = BUILD_TABS.indexOf(cur);
-  return BUILD_TABS[(i + dir + BUILD_TABS.length) % BUILD_TABS.length];
+/** The tabs of a map: those of the machines only where the sky forge stands. */
+export const buildTabs = (forge: boolean): readonly BuildTab[] =>
+  forge ? BUILD_TABS : BUILD_TABS.filter((tab) => tab !== '机械' && tab !== '电力');
+
+/** Next or previous of `tabs`, wrapping around. */
+export function nextBuildTab(cur: BuildTab, dir: -1 | 1, tabs: readonly BuildTab[]): BuildTab {
+  const i = tabs.indexOf(cur);
+  return tabs[(i + dir + tabs.length) % tabs.length];
 }
 
 export function validFavorites(value: unknown): value is readonly BuildChoice[] {

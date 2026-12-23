@@ -11,7 +11,7 @@ import { ARMOURY_COMMANDS, type ArmouryCmd } from '../buildings/armoury.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
 import { garrisonApply, garrisonCheck, garrisonRelease, unloadCheck } from '../buildings/garrison.ts';
 import { investedCost, repairApply, repairCheck } from '../buildings/repair.ts';
-import { buildCheck, foundBaseCheck } from '../buildings/tech.ts';
+import { buildCheck, clearGround, foundBaseCheck } from '../buildings/tech.ts';
 import { trainApply, trainCancel, trainCancelCheck, trainCheck } from '../buildings/train.ts';
 import { upgradeApply, upgradeCheck } from '../buildings/upgrade.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
@@ -50,6 +50,7 @@ import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck 
 import { sortBag } from '../heroes/hero-sort.ts';
 import { legacyApply, legacyCheck } from '../meta/legacy-gear.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
+import { MECH_COMMANDS, type MechCmd } from '../sky/mech-cmd.ts';
 import { targetCheck } from '../units/foe-target.ts';
 import { uAttack, uHalt, uOrder } from '../units/unit-orders.ts';
 import { orderedSoldiers as soldiers } from '../units/units.ts';
@@ -67,8 +68,8 @@ import { pay } from './wallet.ts';
 
 type CmdBody =
   | { t: 'foundBase'; x: number; z: number }
-  | { t: 'build'; key: BuildingKey; x: number; z: number; vertical?: boolean }
   | { t: 'demolish'; id: BuildingId }
+  | { t: 'build'; key: BuildingKey; x: number; z: number; vertical?: boolean }
   /** WC3 orders (packages/rts ORDER_RULES): to a point, stand, or focus one enemy; `queued` (Shift): after the
    *  orders each soldier already has, not instead of them */
   | { t: 'order'; ids: SoldierId[]; kind: PointOrder; x: number; z: number; queued?: true }
@@ -85,23 +86,20 @@ type CmdBody =
   | { t: 'cancelTrain'; id: BuildingId; index: number }
   | { t: 'repair'; ids: BuildingId[]; all?: true }
   | ControlCmd
-  | PilotCmd
+  | (PilotCmd | MechCmd)
   | { t: 'upgrade'; id: BuildingId }
-  | { t: 'callWave' }
+  | ({ t: 'callWave' } | { t: 'reclaim' })
   /** the hero's inventory: buy / sell at a shop nearby, use (drink) or move an item between slots */
   | { t: 'buy'; item: ItemKey }
-  | { t: 'sell'; slot: number }
-  | { t: 'use'; slot: number }
+  | ({ t: 'sell'; slot: number } | { t: 'use'; slot: number })
   | { t: 'moveItem'; from: number; to: number }
   | ({ t: 'wish' } & WishOrder)
   | { t: 'sortBag'; gain?: boolean }
   | { t: 'dropItem'; slot: number }
   | { t: 'pickup'; drop: DropId }
   | { t: 'pickArea'; min: number }
-  | { t: 'reclaim' }
   | { t: 'lootAuto'; q: number; options?: GearOptions }
-  | { t: 'salvage'; slot: number }
-  | { t: 'salvageBag'; q: number }
+  | ({ t: 'salvage'; slot: number } | { t: 'salvageBag'; q: number })
   | { t: 'blood'; slot: number; wash?: boolean }
   | { t: 'gearUp'; slot: number }
   | ({ t: 'promote' } & Promotion)
@@ -154,6 +152,7 @@ const TABLE: CommandTable<World, Cmd> = {
       const fp = footprint(def, c.x, c.z);
       const f = c.f ?? HUMAN;
       pay(f, def);
+      clearGround(def, fp);
       placeBuilding(c.key, fp.cx, fp.cz, false, f, c.vertical);
     },
   },
@@ -277,6 +276,7 @@ const TABLE: CommandTable<World, Cmd> = {
   autocast: { validate: (_w, c) => autocastCheck(c.skill) || null, apply: (_w, c) => autocastApply(c.skill) },
   ...ARMOURY_COMMANDS,
   ...BARTER_COMMAND,
+  ...MECH_COMMANDS,
   heroPilot: { validate: (_w, c) => pilotCheck(c) || null, apply: (_w, c) => pilotApply(c) },
   ctl: { validate: (_w, c) => controlCheck(c) || null, apply: (_w, c) => controlApply(c) },
   blueprint: { validate: (_w, c) => blueprintCheck(c) || null, apply: (_w, c) => blueprintApply(c) },

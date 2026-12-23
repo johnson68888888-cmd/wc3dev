@@ -10,7 +10,7 @@ import { G } from '../sim/game-state.ts';
 import { industryProgress } from './horde-progress.ts';
 import type { RichTip } from './state.ts';
 
-export const MATERIAL_NAME: Record<Material, string> = { wood: t`木`, stone: t`石`, flesh: t`血肉` };
+export const MATERIAL_NAME: Record<Material, string> = { wood: t`木`, stone: t`石`, flesh: t`血肉`, metal: t`金属` };
 
 const pct = (f: number): number => Math.round(f * 100);
 

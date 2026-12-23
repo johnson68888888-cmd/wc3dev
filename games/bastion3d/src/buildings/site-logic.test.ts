@@ -7,11 +7,11 @@ import { SITE_KEYS, siteCut, trestleHeight, trestleWidth } from './site-logic.ts
 const LOOK = BUILDING_FX.site;
 
 describe('site view logic', () => {
-  it('shows a site for every building but walls', () => {
+  it('shows a site for every building but walls and machines', () => {
     const defs = Object.values(BDEF) as BuildingDef[];
     expect([...SITE_KEYS].sort()).toEqual(
       defs
-        .filter((d) => !d.wall)
+        .filter((d) => !d.wall && !d.mech)
         .map((d) => d.key)
         .sort(),
     );

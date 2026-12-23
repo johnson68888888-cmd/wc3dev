@@ -37,7 +37,7 @@ export type LateBlow =
   /** The sun rolls on under its master's hand. */
   | { do: 'roll'; dmg: number }
   | { do: 'aftershock'; x: number; z: number; yaw: number; dmg: number }
-  | { do: 'ember'; x: number; z: number };
+  | { do: 'ember'; x: number; z: number; dmg: number };
 interface Due {
   at: number;
   by: By;
@@ -90,6 +90,7 @@ type NoteKind =
   | 'mend'
   | 'nova'
   | 'burst'
+  | 'dent'
   | 'cut'
   | 'seal'
   | 'verdict'

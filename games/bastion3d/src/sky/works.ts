@@ -23,16 +23,21 @@ export class Plant {
   power = 1;
   /** Seconds since it was asked to open, wake or launch; -1: closed and quiet. */
   act = -1;
+  supply: Supply = 'on';
+  /** It has nothing to do: its loop waits. */
+  idle = false;
+  /** Its shield is closed. */
+  shield = false;
   readonly m: Machine;
   private readonly run: (w: Plant) => void;
   constructor(m: Machine) {
     this.m = m;
     this.run = LOOPS[m.id]?.(m) ?? (() => {});
   }
-  frame(dt: number, supply: Supply): void {
-    this.power += (SUPPLY[supply].run - this.power) * Math.min(1, dt * 1.6);
+  frame(dt: number): void {
+    this.power += (SUPPLY[this.supply].run - this.power) * Math.min(1, dt * 1.6);
     if (this.power < 0.01) this.power = 0;
-    this.t += dt * this.power;
+    if (!this.idle) this.t += dt * this.power;
     if (this.act >= 0) this.act += dt * Math.min(1, this.power);
     this.run(this);
   }

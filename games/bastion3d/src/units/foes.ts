@@ -10,7 +10,7 @@ import { zStatusAdd } from '../zombies/status.ts';
 import { shoveZombie } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zBoss, zGather, zHits, zRowOf } from '../zombies/zombies.ts';
 import { dazeSoldier, mend, shoveSoldier, steady } from './ailments.ts';
-import { edgeDist } from './foe-target.ts';
+import { edgeDist, foeBld } from './foe-target.ts';
 import { GUEST } from './guest.ts';
 import { strike } from './projectiles.ts';
 import { SOL, type Soldier, uDamage } from './units.ts';
@@ -80,6 +80,11 @@ export function housesNear(f: number, x: number, z: number, r: number): Foe[] {
   const out: Foe[] = [];
   for (const b of BLD) if (b.alive && canHit(f, b.f) && edgeDist(b, x, z) <= r) out.push(ofHouse(b));
   return out;
+}
+/** The enemy building known to faction `f` whose walls are nearest within the circle; its key or 0. */
+export function houseNear(f: number, x: number, z: number, r: number): number {
+  const id = foeBld(x, z, r, f);
+  return id < 0 ? 0 : houseKey(BLD[id]);
 }
 
 /** Bosses keep their feet and their wits, on either side. */

@@ -41,6 +41,7 @@ import { shopTip } from './gear-text.ts';
 import { selHero } from './hero-actions.ts';
 import { craftCmd, devourCmd, heroCmds } from './hero-card.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
+import { mechCmds } from './mech-card.ts';
 import { aim, buildMenu, visibleBuildings } from './state.ts';
 
 const noop = (): void => {};
@@ -238,7 +239,7 @@ function buildingPage(b: Building): CardPage {
     tip: `${b.done ? t`拆除建筑，返还一半造价` : t`取消施工，返还全部造价`}${sel.bs.size > 1 ? t`（选中的 ${sel.bs.size} 座）` : ''}`,
     run: demolishSelected,
   };
-  return page(packCard(buildingTop(b, train), [fix, upgrade, unloadCmd(b), demolish]), null);
+  return page(packCard(buildingTop(b, train), [fix, upgrade, ...mechCmds(b), unloadCmd(b), demolish]), null);
 }
 
 function anyAlive(units: ReadonlySet<Soldier>): boolean {

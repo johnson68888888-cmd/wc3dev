@@ -258,7 +258,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1, exac
     : wound * dmgMul(atk, s.def.armorType) * armorCut(soldierArmor(s)) * wardTake(s) * bulwarkTake(s);
   const hit = s.def.guest ? GUEST.rules.take(s, dmg, share) : dmg;
   const was = s.hp;
-  s.hp -= hit * share;
+  s.hp -= GUEST.rules.ward(s.f, s.x, s.z, hit * share);
   s.hitT = G.time;
   if (s.def.hero) runTaken(was - Math.max(0, s.hp));
   EV.emit(E.soldierHit, s.x, 0, s.z);

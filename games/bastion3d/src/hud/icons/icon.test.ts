@@ -12,9 +12,11 @@ import { colonySite } from '../../data/horde-sites.ts';
 import { SHOP_ORDER } from '../../data/items.ts';
 import { LEGEND_KEYS } from '../../data/legend.ts';
 import { STAG } from '../../data/lords.ts';
+import { MECH_STATUS } from '../../data/mech-status.ts';
 import { PORTRAITS } from '../../data/portraits.ts';
 import { SET_KEYS } from '../../data/sets.ts';
 import { SKILL_KEYS } from '../../data/skills.ts';
+import { isMech } from '../../data/sky-grid.ts';
 import { SKY_UNITS } from '../../data/sky-hires.ts';
 import { SKY_KEY } from '../../data/sky-wild.ts';
 import { STATUS, STATUS_KEYS } from '../../data/status.ts';
@@ -110,7 +112,7 @@ it('maps every live model to its own static bust in both portrait sheets', () =>
 
 it('each atlas building owns a unique portrait in both atlas resolutions', () => {
   for (const name of Object.keys(BDEF)) {
-    if (colonySite(name)) continue;
+    if (colonySite(name) || isMech(name)) continue;
     const tile = artOf(name);
     expect(tile).toBeDefined();
     for (const resolution of ['sheet', 'hd'] as const) {
@@ -163,7 +165,7 @@ describe('icons', () => {
     const painted: IconName[] = [
       // the sky forge has no stills yet: line icons stand in
       ...Object.keys(UDEF).filter((k) => !Object.hasOwn(SKY_UNITS, k)),
-      ...Object.keys(BDEF).filter((k) => !colonySite(k)),
+      ...Object.keys(BDEF).filter((k) => !colonySite(k) && !isMech(k)),
       ...Object.keys(FOE_ICON).map((k) => `foe:${k}`),
       ...SHOP_ORDER,
       ...GEAR_KEYS.map((k) => `gear:${k}`),
@@ -173,7 +175,7 @@ describe('icons', () => {
       ...ATTACK_TYPES.map((k) => `atk:${k}`),
       ...ARMOR_TYPES.map((k) => `arm:${k}`),
       ...SKILL_KEYS,
-      ...STATUS_KEYS.map((k) => STATUS[k].icon),
+      ...STATUS_KEYS.filter((k) => !Object.hasOwn(MECH_STATUS, k)).map((k) => STATUS[k].icon),
       'art:watcher',
       'art:iron',
       'art:blademaster',

@@ -22,6 +22,7 @@ import { hotkeysBlocked } from '../hud/esc.ts';
 import { escPress } from '../hud/esc-press.ts';
 import { pickAround, selHeroAny, skillKey, takeForge } from '../hud/hero-actions.ts';
 import { dragging } from '../hud/inv-drag.ts';
+import { overloadSelected, switchSelected } from '../hud/mech-card.ts';
 import { toggleMsgLog } from '../hud/msg-log.tsx';
 import {
   aim,
@@ -181,6 +182,7 @@ input.on({
   }),
   train: live((g) => {
     const b = mainBuilding();
+    if (g.trigger === BINDINGS.train[0] && overloadSelected()) return;
     const kind = b && keyedTrains(b)[trainIndex(g.trigger, g.shift)];
     if (kind) act.trainSelected(kind);
   }),
@@ -193,7 +195,7 @@ input.on({
   ctl: live((g) => controlKey(false, g.shift)),
   ctlAll: live((g) => controlKey(true, g.shift)),
   repair: live(act.repairSelected),
-  upgrade: live(act.upgradeSelected),
+  upgrade: live(() => switchSelected() || act.upgradeSelected()),
   callWave: live(act.callWave),
   pause: live(togglePause),
   speedUp: live(() => act.announceSpeed(stepSpeed(SESSION.speed || PREFS.speed, 1, !!playerDeputy().army))),

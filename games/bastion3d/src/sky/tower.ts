@@ -1,17 +1,23 @@
 // A tower at work: it picks a foe, turns its turret (never its base) onto it, lifts its barrel and runs one firing
 // cycle. Everything on screen is read from this state.
+
+import { OVERLOAD } from '../data/sky-grid.ts';
 import { SUPPLY, type Supply } from '../data/sky-lab.ts';
 import { MOUTH, TOWER, type TowerId } from '../data/sky-war.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { foe } from '../units/foes.ts';
+import { foe, foesNear, houseNear } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
-import { nearest } from './blows.ts';
+import { clearLine, inSight } from '../world/vision.ts';
 import { ACTIONS } from './tower-acts.ts';
 import type { By } from './war.ts';
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Lowest and highest a barrel may point (rad). */
 const TILT = [-0.3, 0.42] as const;
+/** Seconds between two looks round while nobody is in reach. */
+const LOOK = 0.25;
+/** They loose upward and need no clear line. */
+const LOFTED: ReadonlySet<TowerId> = new Set(['T04', 'T05', 'T07', 'T08', 'T09']);
 
 export class Tower {
   readonly id: TowerId;
@@ -39,6 +45,13 @@ export class Tower {
   shots = 0;
   /** Holds fire: only its idle motion runs. */
   calm = false;
+  /** The building it stands in (-1: a lab's), and what research makes of its blows, its reach and its pace. */
+  own = -1;
+  might = 1;
+  far = 1;
+  pace = 1;
+  /** Seconds until it looks round again. */
+  private look = 0;
 
   constructor(id: TowerId, x: number, z: number, yaw: number, f: number = HUMAN) {
     this.id = id;
@@ -46,7 +59,7 @@ export class Tower {
     this.z = z;
     this.yaw = yaw;
     this.y = groundY(x, z) - 0.04;
-    this.by = { f, who: 0, key: 0, atk: 'normal' };
+    this.by = { f, who: 0, key: 0, atk: TOWER[id].atk };
   }
   /** World point of a spot given ahead, up and to the right of the foot, at the turret's heading and pitch. */
   spot(p: readonly [number, number, number], pitch = this.pitch): [number, number, number] {
@@ -68,12 +81,36 @@ export class Tower {
     if (this.id === 'T03' || this.id === 'T06') return this.t < fire[0] - 0.12;
     return true;
   }
-  private seek(): void {
-    const { range } = TOWER[this.id];
+  get range(): number {
+    return TOWER[this.id].range * this.far;
+  }
+  get dmg(): number {
+    return TOWER[this.id].dmg * this.might;
+  }
+  /** A building's tower strikes what its side can see and, unless it lofts its shot, has a clear line to. */
+  private open(x: number, z: number): boolean {
+    return this.own < 0 || (inSight(x, z) && (LOFTED.has(this.id) || clearLine(this.x, this.z, x, z, this.own)));
+  }
+  /** The nearest foe it may fire at, else an enemy building; its key or 0. */
+  private pick(): number {
+    const { x, z, range } = this;
+    let best = range;
+    let key = 0;
+    for (const q of foesNear(this.by.f, x, z, range)) {
+      const d = Math.hypot(q.x - x, q.z - z);
+      if (d >= best || d < 3 || !this.open(q.x, q.z)) continue;
+      best = d;
+      key = q.key;
+    }
+    return key || (this.own < 0 ? 0 : houseNear(this.by.f, x, z, range));
+  }
+  private seek(dt: number): void {
     let q = foe(this.mark);
-    const far = !q || Math.hypot(q.x - this.x, q.z - this.z) > range + 2;
-    if (far && this.tracking) {
-      this.mark = nearest(this.by, this.x, this.z, range, 3);
+    const far = !q || Math.hypot(q.x - this.x, q.z - this.z) - q.r > this.range + 2;
+    this.look -= dt;
+    if (far && this.tracking && (q || this.look <= 0)) {
+      this.mark = this.pick();
+      this.look = LOOK;
       q = foe(this.mark);
     }
     if (!q || !this.tracking) return;
@@ -106,10 +143,9 @@ export class Tower {
       act.turn(this, dt, 0);
       return;
     }
-    const rush = this.supply === 'over' ? 1.45 : 1;
-    const go = dt * rush;
+    const go = dt * this.pace * (this.supply === 'over' ? OVERLOAD.rush : 1);
     this.since += go;
-    if (!this.calm) this.seek();
+    if (!this.calm) this.seek(go);
     const ready = !!foe(this.mark);
     const off = ready || this.t >= 0 ? this.point(go) : 1;
     if (this.t < 0 && ready && off < 0.06 && !this.calm) {

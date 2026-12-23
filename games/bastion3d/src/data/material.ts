@@ -4,11 +4,13 @@
 import type { BuildingKey } from './buildings.ts';
 import type { AtkType } from './damage.ts';
 import { COLONY_KEYS, type ColonyKey } from './horde-sites.ts';
+import { MECH_KEYS, type MechKey } from './sky-grid.ts';
 
-export type Material = 'wood' | 'stone' | 'flesh';
+export type Material = 'wood' | 'stone' | 'flesh' | 'metal';
 
 export const BLD_MATERIAL = {
   ...(Object.fromEntries(COLONY_KEYS.map((k) => [k, 'flesh'])) as Record<ColonyKey, 'flesh'>),
+  ...(Object.fromEntries(MECH_KEYS.map((k) => [k, 'metal'])) as Record<MechKey, 'metal'>),
   house: 'wood',
   saw: 'wood',
   mercenaryCamp: 'wood',
@@ -43,6 +45,7 @@ export const MATERIAL_TAKE = {
   wood: { normal: 1.25, siege: 0.85 },
   stone: { normal: 0.85, siege: 1.1 },
   flesh: {},
+  metal: { normal: 0.85, siege: 1.1 },
 } as const satisfies Record<Material, Partial<Record<AtkType, number>>>;
 
 const TAKE: Record<Material, Partial<Record<AtkType, number>>> = MATERIAL_TAKE;
