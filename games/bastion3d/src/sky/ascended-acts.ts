@@ -107,7 +107,7 @@ const finish: FormBlow = (f, k) => {
   blast(x, z, END.r + 2, dmg * 5, { push: 8, stun: 2, rim: 0.6 });
   if (!f.full) return;
   later(0.75, () => {
-    note('pulse', x, groundY(x, z), z, f.yaw, END.r + 4, [1]);
+    note('aftershock', x, groundY(x, z), z, f.yaw, END.r + 5);
     blast(x, z, END.r + 5, dmg * 2, { push: 5, stun: 1, rim: 1 });
   });
 };

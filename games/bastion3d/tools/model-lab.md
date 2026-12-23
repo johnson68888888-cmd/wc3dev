@@ -26,6 +26,8 @@
 - 防御塔和兵种走真实伤害、击退、眩晕和治疗，数值在 `src/data/sky-war.ts`、`sky-units.ts`、`sky-boss.ts`。
 - 「完整首领战」和「全阵营总攻」里龙皇每秒额外掉 1.3% 生命，好让变身早点出现（`range-fixture.ts` 的 `BLEED`）。
 - 「断电」「超载」改变供电，「启动」让宝库解锁、神庭唤醒龙皇。空格暂停，H 隐藏界面。
+- 「声音」播放全阵营的音效，默认关着，半速时声音不变慢。混音在 `tools/cast-sfx-sky.ts`、`cast-sfx-sky-arms.ts`，时刻表在
+  `src/data/sky-sound.ts`，录音 `sfx-sky.mp3` 只有这一页载入。
 - 重做模型和动作看 `tools/sky/README.md`。
 
 ## 沉没王庭

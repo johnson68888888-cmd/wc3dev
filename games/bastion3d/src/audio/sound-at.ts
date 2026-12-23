@@ -1,9 +1,9 @@
 // World sounds placed by the camera: gain by distance from its look-at point, pan by screen side (UI uses `Snd`).
-import type { AckKind, AckVoice, CastKind, Spot, Surface } from '@wc3dev/sfx';
-import { LORD_CLIPS, LORD_CUES, type LordClip } from '../data/caldera-sound.ts';
+import type { AckKind, AckVoice, CastKind, Cue, Spot, Surface } from '@wc3dev/sfx';
+import { LORD_CUES, type LordClip } from '../data/caldera-sound.ts';
 import { EVENT_PICK } from '../data/event-fx.ts';
 import { delayFor } from '../data/sound-delay.ts';
-import { COURT_CUES, COURT_SOUNDS, type CourtSound } from '../data/tide-sound.ts';
+import { COURT_CUES, type CourtSound } from '../data/tide-sound.ts';
 import { SOUND_SPATIAL } from '../data/view.ts';
 import { CAM } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
@@ -113,10 +113,6 @@ function coin(): void {
 function loot(): void {
   Snd.loot(vol);
 }
-function lord(): void {
-  const key = LORD_CLIPS[vol];
-  Snd.playCue(`lord:${key}`, LORD_CUES[key]);
-}
 const CAST_FN: Record<CastKind, () => void> = {
   fire: () => Snd.cast('fire'),
   dark: () => Snd.cast('dark'),
@@ -175,17 +171,17 @@ export function healAt(x: number, z: number): void {
 export function castAt(x: number, z: number, kind: CastKind): void {
   sndAt(x, z, CAST_FN[kind]);
 }
+/** A sound mixed for one fighter's move. */
+export function cueAt(x: number, z: number, key: string, cue: Cue): void {
+  sndAt(x, z, () => Snd.playCue(key, cue));
+}
 /** A beat of the mountain lord's cast. */
 export function lordAt(x: number, z: number, clip: LordClip): void {
-  sndAt(x, z, lord, LORD_CLIPS.indexOf(clip));
-}
-function court(): void {
-  const key = COURT_SOUNDS[vol];
-  Snd.playCue(`court:${key}`, COURT_CUES[key]);
+  cueAt(x, z, `lord:${clip}`, LORD_CUES[clip]);
 }
 /** A beat of a move of the sunken court. */
 export function courtAt(x: number, z: number, clip: CourtSound): void {
-  sndAt(x, z, court, COURT_SOUNDS.indexOf(clip));
+  cueAt(x, z, `court:${clip}`, COURT_CUES[clip]);
 }
 export function buildAt(x: number, z: number, isUpgrade = false): void {
   sndAt(x, z, isUpgrade ? upgrade : build);

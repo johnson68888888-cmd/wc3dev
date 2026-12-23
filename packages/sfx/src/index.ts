@@ -2,7 +2,7 @@
 export type { AckKind, AckVoice } from './ack.ts';
 export type { AmbienceKind } from './ambience.ts';
 export type { AtlasSlice, SfxAtlas } from './bank.ts';
-export { addNoise, addSweep, polish, scatter } from './dsp.ts';
+export { addFmHit, addNoise, addSweep, polish, scatter } from './dsp.ts';
 export type { Cue } from './fx-cue.ts';
 export type { CastKind } from './fx-magic.ts';
 export type { FanfareKind } from './fx-ui.ts';

@@ -10,7 +10,7 @@ import { maul } from './claw-show.ts';
 import { cleft } from './cleft-show.ts';
 import { fulgur, scythes } from './dragon-show.ts';
 import { crown, gnash, starfire } from './drake-show.ts';
-import { night, sunk, supernova } from './end-show.ts';
+import { night, secondWall, sunk, supernova } from './end-show.ts';
 import { slamDown, weightless } from './gravity-show.ts';
 import { parting, slash, verdict } from './judge-show.ts';
 import { boom, lift, muzzle, pock, spark, tracer } from './powder-show.ts';
@@ -70,6 +70,7 @@ const SHOWS: Partial<Record<Note['kind'], readonly [life: number, shake: number,
   night: [6.3, 0.012, night],
   sunk: [0.9, 0.12, sunk],
   supernova: [6, 0.065, supernova],
+  aftershock: [1.8, 0.05, secondWall],
 };
 /** Blows heavy enough to hold the picture for an instant. */
 const STOPS: Partial<Record<Note['kind'], number>> = {

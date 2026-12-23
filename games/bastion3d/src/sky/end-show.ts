@@ -116,6 +116,19 @@ function splash(s: Tempest, n: Note, a: number): void {
   gobs(on, 0, 0, a, 60, 13, n.seed);
   for (let i = 0; i < 6; i++) gobs(on, Math.cos(i * 1.047) * 9, Math.sin(i * 1.047) * 9, a, 14, 7, n.seed + i);
 }
+/** Four wings alight: the ground passes the blow on, a second wall of melt rolling out from the rim. */
+export const secondWall: Show = (s, n, a) => {
+  const flat = { x: n.x, z: n.z, yaw: 0, run: 0, rise: 0.12, hang: 0.16, fall: 0.5 };
+  const r = n.size * (0.55 + 0.45 * out3(a * 2.6));
+  s.melt.curtain({ ...flat, rx: r, rz: r, high: 5, out: 4.2, age: a, seed: 11 });
+  s.melt.curtain({ ...flat, rx: r * 0.86, rz: r * 0.86, high: 3.2, out: 2.6, age: a - 0.07, seed: 14 });
+  crustWaves(s, n, a, 1, n.size, 0.08);
+  for (let i = 0; i < 20; i++) {
+    const turn = i * 0.3142;
+    const [x, z] = [n.x + Math.cos(turn) * r, n.z + Math.sin(turn) * r];
+    s.dust(x, groundY(x, z) + 1 + a, z, 2.6 + a * 3, n.seed + i, 0.08 + a * 0.5);
+  }
+};
 /** All of it comes back: a wall of light, the ground in waves before it, and glass where the night lay. */
 export const supernova: Show = (s, n, a) => {
   const { x, y, z } = n;

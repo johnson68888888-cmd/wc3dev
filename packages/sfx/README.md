@@ -24,7 +24,7 @@ sfx.fanfare(kind: 'level' | 'capture' | 'victory' | 'defeat' | 'dawn' | 'night')
 sfx.crash(); sfx.slam(bell = false); sfx.tickClock() // collapse, seismic slam / cathedral bell, clock
 sfx.groan(); sfx.roar(); sfx.horn(); sfx.alert(); sfx.deny() // creatures, horn, UI
 sfx.step(surface: Surface, v = 1) // 'dirt' | 'snow' | 'wet' | 'stone' footfall; tier 0, 30 ms gap
-sfx.playCue(key, cue: Cue) // `solo` cues cut each other. Offline mixing: addNoise, addSweep, scatter, polish
+sfx.playCue(key, cue: Cue) // `solo` cues cut each other. Mixing: addFmHit, addNoise, addSweep, scatter, polish
 sfx.at(spot: Spot, play: () => void) // spatial placement (9 pans x 6 gains + distance air filter)
 sfx.ack(key, voice: AckVoice, 'select' | 'order') // equipment Foley + motif; 250 ms gap per key
 sfx.voices: number // one-shot sources alive; capped at 64 (tier 0 at 50%, tier 1 at 75%)

@@ -1,4 +1,7 @@
 // The lab page 苍穹机械神庭: the whole faction in five zones, and every machine by itself on the stage.
+import sfxSkyUrl from '../../assets/sfx/sfx-sky.mp3?url';
+import { SFX_SKY } from '../../assets/sfx/sfx-sky.ts';
+import { Snd } from '../../audio/sound.ts';
 import '../model-lab.css';
 import { interceptKeys } from '@wc3dev/input';
 import { hideInstance, showInstances } from '@wc3dev/render';
@@ -115,6 +118,7 @@ class SkyLab {
       for (const w of YARD.works) w.act = 0;
       this.range.rouse();
     }).title = '宝库解锁、神庭唤醒';
+    this.toggle(bar, '声音', Snd.on, () => Snd.toggle());
     this.toggle(bar, '特效', true, (on) => {
       this.war.effects = on;
     });
@@ -261,6 +265,7 @@ export async function openSky(): Promise<(dt: number) => void> {
   await Promise.all([startGame(1, FIELD_MAP), loadSky()]);
   command({ t: 'deputy', on: false });
   document.title = LAB_PAGES.sky;
+  void Snd.addAtlas(sfxSkyUrl, SFX_SKY);
   for (const t of standing.values()) if (onPlain(t.x, t.z)) for (const cell of t.cells) hideInstance(cell, t.id);
   emptyPlain();
   // no needles where the trees stood

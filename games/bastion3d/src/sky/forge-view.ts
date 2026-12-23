@@ -6,6 +6,7 @@ import { drawFighters } from './fighter-show.ts';
 import { Crew } from './fighter-view.ts';
 import { FlightView } from './flight-view.ts';
 import { TOWERS } from './forge.ts';
+import { hearWar } from './heard.ts';
 import { Dome } from './shield.ts';
 import { Tempest } from './storm.ts';
 import { drawTower } from './tower-show.ts';
@@ -35,6 +36,7 @@ export class ForgeView {
     this.crew.frame(gdt, a, lag);
     this.dome.show();
     storm.begin(WAR.time - lag, gdt, CAM.tx, CAM.tz);
+    hearWar(lag);
     if (this.effects) {
       for (const w of TOWERS) drawTower(storm, w);
       drawFighters(storm, this.crew);

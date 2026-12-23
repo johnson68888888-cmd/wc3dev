@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { rng } from '@wc3dev/core';
-import { addNoise, addSweep, polish, scatter } from '@wc3dev/sfx';
+import { addFmHit, addNoise, addSweep, polish, scatter } from '@wc3dev/sfx';
 
 export const RATE = 48000;
 export const DIR = 'src/assets/sfx';
@@ -108,6 +108,45 @@ export class Mix {
   /** Breath drawn or stone falling: noise sweeping from `f0` to `f1` Hz over the clip. */
   rush(salt: number, f0: number, f1: number, amp: number, q = 1.3): this {
     return this.wide(salt, (d, rnd) => addNoise(d, RATE, 0, this.dur, f0, f1, q, 'bp', amp, this.dur, 1, rnd, 'pink'));
+  }
+  /** A coil under load, gliding from `f0` to `f1` Hz over `len` s, its overtones a little apart on each side. */
+  hum(at: number, len: number, f0: number, f1: number, amp: number): this {
+    this.sides.forEach((d, i) => {
+      for (const [k, part] of [1, 0.55, 0.3, 0.16].entries())
+        addSweep(d, RATE, at, len, f0 * (k + 1), f1 * (k + 1) * (1 + 0.004 * i), amp * part, len * 0.6, len, 'tri');
+    });
+    return this;
+  }
+  /** Current jumping: `n` hard cracks over `span` s. */
+  arcs(salt: number, n: number, at: number, span: number, skew: number, amp: number): this {
+    return this.wide(salt, (d, rnd) =>
+      scatter(n, at, span, skew, rnd, (t, u) => {
+        const loud = amp * (0.3 + rnd() * 0.7) * (1 - 0.4 * u);
+        addNoise(
+          d,
+          RATE,
+          t,
+          0.07,
+          9000,
+          2600 + rnd() * 1500,
+          0.9,
+          'bp',
+          loud,
+          0.0005,
+          0.008 + rnd() * 0.014,
+          rnd,
+          'white',
+        );
+        addSweep(d, RATE, t, 0.05, 2400 + rnd() * 1800, 300, loud * 0.35, 0.0005, 0.012);
+      }),
+    );
+  }
+  /** Steel struck: big plates low, locks high. */
+  steel(at: number, f: number, amp: number, fade: number): this {
+    return this.mid((d) => {
+      addFmHit(d, RATE, at, fade * 5, f, f * 1.41, 3.2, amp, fade);
+      addFmHit(d, RATE, at, fade * 3, f * 2.76, f * 3.9, 1.8, amp * 0.4, fade * 0.5);
+    });
   }
   /** Water thrown: a sheet of it from `f0` to `f1` Hz that swells for `rise` s and thins out. */
   spray(salt: number, at: number, len: number, f0: number, f1: number, amp: number, rise: number, fade: number): this {

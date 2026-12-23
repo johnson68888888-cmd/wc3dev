@@ -78,6 +78,7 @@ type NoteKind =
   | 'weightless'
   | 'slam'
   | 'supernova'
+  | 'aftershock'
   | 'sunk'
   | 'night'
   | 'unveil';
