@@ -1,5 +1,6 @@
 // Plays the calamities: charges from the clock of a clip, blows from the omens, the pulls out of the nest.
 import { cueAt } from '../audio/sound-at.ts';
+import type { CalamityId } from '../data/calamity.ts';
 import {
   CALAMITY_BLOWS,
   CALAMITY_CHARGES,
@@ -7,20 +8,25 @@ import {
   type CalamitySound,
   calamitySoundDue,
 } from '../data/calamity-sound.ts';
+import type { SoundRows } from '../data/cast-sound.ts';
 import { ARENA } from './arena.ts';
-import type { Matriarch } from './matriarch.ts';
+import type { Calamity } from './calamity.ts';
 import { HEAVE, LUNGES } from './matriarch-birth.ts';
 import { NEST, nestAge, nestSpot } from './nest.ts';
 
 const say = (x: number, z: number, k: CalamitySound | undefined): void => {
   if (k) cueAt(x, z, `calamity:${k}`, CALAMITY_CUES[k]);
 };
-const HEAVES = [0, 1, 2].map((k) => [LUNGES + k * HEAVE, 'heave'] as const);
+/** What the nests give off once they open. */
+const OPENING: Readonly<Record<CalamityId, SoundRows<CalamitySound>>> = {
+  M33: [0, 1, 2].map((k) => [LUNGES + k * HEAVE, 'heave'] as const),
+  K24: [[0.78, 'portcullis']],
+};
 let felt = 0;
 let clip = '';
 let heard = 0;
 /** `lag`: how far the picture runs behind the clock. */
-export function hearCalamities(m: Matriarch | undefined, lag: number): void {
+export function hearCalamities(m: Calamity | undefined, lag: number): void {
   const now = ARENA.time - lag;
   const from = Math.min(felt, now);
   felt = now;
@@ -32,7 +38,7 @@ export function hearCalamities(m: Matriarch | undefined, lag: number): void {
   }
   if (NEST.state === 'out') {
     const a = nestAge(now);
-    say(...nestSpot(NEST.mouth, 0), calamitySoundDue(HEAVES, a - (now - from), a));
+    say(...nestSpot(NEST.mouth, 0), calamitySoundDue(OPENING[NEST.id], a - (now - from), a));
   }
   if (!m) return;
   const t = m.t - lag * m.rate;

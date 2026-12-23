@@ -1,17 +1,10 @@
 // The page's reading glasses: her state in words, wounds as numbers, and with 调试 the reach of the running move.
 import { ARENA } from '../../calamity/arena.ts';
-import { HUNTERS, type Matriarch } from '../../calamity/matriarch.ts';
-import {
-  BITE,
-  BURROW,
-  HUNGER,
-  JAWS,
-  MATRIARCH_MOVES,
-  type MatriarchMove,
-  matriarchClip,
-  SIPHON,
-  SWEEP,
-} from '../../data/calamity-matriarch.ts';
+import { type Calamity, HUNTERS } from '../../calamity/calamity.ts';
+import { marked } from '../../calamity/marks.ts';
+import { Matriarch } from '../../calamity/matriarch.ts';
+import { CAGE, CLAP, DECREE, RAKE, TOLL, UPROOT } from '../../data/calamity-emperor.ts';
+import { BITE, BURROW, HUNGER, JAWS, SIPHON, SWEEP } from '../../data/calamity-matriarch.ts';
 import { toScreen } from '../../render/camera.ts';
 import { groundY } from '../../world/heights.ts';
 
@@ -25,6 +18,7 @@ const WORDS: Record<string, string> = {
   Breach: '穿城潜袭·破土',
   Hurt: '受击',
   Stagger: '被打断',
+  Birth: '出场',
   Death: '死亡',
 };
 export class Ledger {
@@ -46,21 +40,20 @@ export class Ledger {
     this.words(m);
     if (this.reach) this.reaches(m);
   }
-  private words(m: Matriarch): void {
+  private words(m: Calamity): void {
     const { pen } = this;
     pen.textAlign = 'left';
     pen.font = '15px "Microsoft YaHei"';
     pen.fillStyle = '#ead9c4';
-    const now = WORDS[m.clip] ?? MATRIARCH_MOVES[m.clip as MatriarchMove]?.name ?? '';
+    const now = WORDS[m.clip] ?? m.nature.moves[m.clip]?.name ?? '';
     pen.fillText(`累计伤害 ${tell(ARENA.dealt)}　击杀 ${ARENA.felled}　回血 ${tell(ARENA.healed)}`, 24, 84);
-    const hunger = m.frenzy > 0 ? `饥渊狂暴 ${m.frenzy.toFixed(1)} 秒` : `饥饿 ${m.hunger} / ${HUNGER.full}`;
-    pen.fillText(`${now}　${hunger}`, 24, 108);
+    pen.fillText(`${now}　${moodOf(m)}`, 24, 108);
     if (!this.reach) return;
-    const waits = (Object.entries(MATRIARCH_MOVES) as [MatriarchMove, { name: string; wait: number }][])
+    const waits = Object.entries(m.nature.moves)
       .filter(([, d]) => d.wait)
       .map(([k, d]) => `${d.name} ${m.waits(k) > 0 ? m.waits(k).toFixed(0) : '就绪'}`);
     pen.fillText(`冷却　${waits.join('　')}`, 24, 132);
-    const { seconds, hits = [] } = m.buried ? { seconds: BURROW.under } : matriarchClip(m.clip);
+    const { seconds, hits = [] } = m.buried ? { seconds: BURROW.under } : m.clipOf();
     pen.fillText(`第 ${m.t.toFixed(2)} / ${seconds} 秒　命中 ${hits.join('、') || '无'}`, 24, 156);
   }
   private numbers(): void {
@@ -76,7 +69,34 @@ export class Ledger {
       pen.fillText(tell(o.size), x, y);
     }
   }
-  private reaches(m: Matriarch): void {
+  private reaches(m: Calamity): void {
+    if (m instanceof Matriarch) this.jaws(m);
+    else this.hands(m);
+  }
+  private hands(m: Calamity): void {
+    const { clip } = m;
+    const [x, , z] = m.spot([0, 0, -RAKE.side]);
+    if (clip === 'Decree')
+      for (const at of m.clipOf().at ?? []) {
+        const [px, , pz] = m.spot(at);
+        this.arc(px, pz, DECREE.r, 0, 7);
+      }
+    else if (clip === 'Rake') this.strip(x, z, m.yaw, RAKE.near, RAKE.far, RAKE.half);
+    else if (clip === 'Knell') this.strip(m.x, m.z, m.yaw, CLAP.from, CLAP.to, CLAP.half);
+    else if (clip === 'Cage') this.arc(m.aim.x, m.aim.z, CAGE.r, 0, 7);
+    else if (clip === 'Uproot') this.strip(m.aim.x, m.aim.z, m.yaw, -UPROOT.long, UPROOT.long, UPROOT.wide);
+  }
+  private strip(x: number, z: number, yaw: number, from: number, to: number, half: number): void {
+    const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
+    const corners = [
+      [from, -half],
+      [to, -half],
+      [to, half],
+      [from, half],
+    ];
+    this.line(corners.map(([a, b]) => [x + s * a + c * b, z + c * a - s * b]));
+  }
+  private jaws(m: Matriarch): void {
     const { clip } = m;
     if (clip === 'Bite') this.fan(m, BITE.from, BITE.reach, BITE.fan);
     else if (clip === 'Siphon') this.fan(m, BITE.from, SIPHON.reach, SIPHON.fan);
@@ -91,20 +111,28 @@ export class Ledger {
     this.arc(x, z, r, m.yaw + turn - half, m.yaw + turn + half);
   }
   private arc(x: number, z: number, r: number, from: number, to: number): void {
+    const rim = Array.from({ length: 61 }, (_, k) => {
+      const a = from + ((to - from) * k) / 60;
+      return [x + Math.sin(a) * r, z + Math.cos(a) * r];
+    });
+    this.line(to - from > 6.3 ? rim : [[x, z], ...rim]);
+  }
+  private line(points: readonly number[][]): void {
     const { pen } = this;
     pen.beginPath();
-    const whole = to - from > 6.3;
-    if (!whole) pen.moveTo(...(toScreen(x, groundY(x, z) + 0.1, z).slice(0, 2) as [number, number]));
-    for (let k = 0; k <= 60; k++) {
-      const a = from + ((to - from) * k) / 60;
-      const [px, pz] = [x + Math.sin(a) * r, z + Math.cos(a) * r];
-      const [sx, sy, d] = toScreen(px, groundY(px, pz) + 0.1, pz);
+    for (const [x, z] of points) {
+      const [sx, sy, d] = toScreen(x, groundY(x, z) + 0.1, z);
       if (d > 1) return;
       pen.lineTo(sx, sy);
     }
-    if (!whole) pen.closePath();
+    pen.closePath();
     pen.lineWidth = 2;
     pen.strokeStyle = '#ff9a5c';
     pen.stroke();
   }
+}
+/** What its passive has gathered. */
+function moodOf(m: Calamity): string {
+  if (!(m instanceof Matriarch)) return `听骨 ${marked().filter((k) => k.n === TOLL.full).length} 人已满`;
+  return m.frenzy > 0 ? `饥渊狂暴 ${m.frenzy.toFixed(1)} 秒` : `饥饿 ${m.hunger} / ${HUNGER.full}`;
 }

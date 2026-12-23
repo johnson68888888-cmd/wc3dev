@@ -1,6 +1,6 @@
 // The army only ever aims at the horde's table, so a calamity stands in it with a row of its own: what that one
-// suffers she suffers. Nobody walks through her trunk.
-import { MATRIARCH } from '../data/calamity-matriarch.ts';
+// suffers it suffers. Nobody walks through its trunk.
+import type { Nature } from '../data/calamity.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { FLOW_F } from '../sim/faction.ts';
 import { SOL } from '../units/units.ts';
@@ -11,6 +11,7 @@ interface Bearer {
   x: number;
   z: number;
   yaw: number;
+  readonly nature: Nature;
   readonly down: boolean;
   readonly buried: boolean;
   take(dmg: number): void;
@@ -40,8 +41,9 @@ export function bear(b: Bearer): void {
   if (i < 0) i = raise(b);
   const taken = HULL - Z.hp[i];
   Z.hp[i] = HULL;
-  Z.x[i] = b.x + Math.sin(b.yaw) * 3;
-  Z.z[i] = b.z + Math.cos(b.yaw) * 3;
+  const { head } = b.nature.trunk;
+  Z.x[i] = b.x + Math.sin(b.yaw) * head * 0.55;
+  Z.z[i] = b.z + Math.cos(b.yaw) * head * 0.55;
   Z.yaw[i] = b.yaw;
   Z.stun[i] = Z.slow[i] = 0;
   if (taken > 0) b.take(taken);
@@ -52,7 +54,7 @@ export function shedHusks(): void {
 /** Pushes soldiers out of the trunk of `b`. */
 export function partCrowd(b: Bearer): void {
   if (b.down || b.buried) return;
-  const { tail, head, body } = MATRIARCH.trunk;
+  const { tail, head, body } = b.nature.trunk;
   const [dx, dz] = [Math.sin(b.yaw), Math.cos(b.yaw)];
   for (const s of SOL) {
     if (!s.alive) continue;

@@ -12,7 +12,15 @@ export type OmenKind =
   | 'fall'
   | 'jaws'
   | 'rage'
-  | 'thud';
+  | 'thud'
+  | 'prick'
+  | 'toll'
+  | 'rake'
+  | 'cage'
+  | 'knell'
+  | 'uproot'
+  | 'grip'
+  | 'tread';
 /** One thing to be drawn from its age. `path` as the kind needs it. */
 export interface Omen {
   kind: OmenKind;

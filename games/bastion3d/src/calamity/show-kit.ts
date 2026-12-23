@@ -80,3 +80,5 @@ export function plates(
     );
   }
 }
+/** Seconds since `o` was cut off, at the age `now`; -1 while it was not. */
+export const brokeAt = (o: Omen, now: number): number => (o.cut === undefined ? -1 : now - (o.cut - o.at));

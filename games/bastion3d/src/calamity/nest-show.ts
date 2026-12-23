@@ -1,35 +1,45 @@
-// A nest at work: hot breath out of its tunnel, pebbles that jump on the ramp, five seams that spread before it, and
-// the earth her claws throw up as she drags herself out.
+// A nest at work. The matriarch's: hot breath out of its tunnel, pebbles that jump on the ramp, five seams that spread
+// before it, and the earth her claws throw up as she drags herself out.
 import * as T from 'three/webgpu';
+import type { CalamityId } from '../data/calamity.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
 import { calamityModel } from './files.ts';
+import { CitadelGate } from './gate-show.ts';
 import { HEAVE, LUNGES } from './matriarch-birth.ts';
 import { GROWS, NEST, nestAge, nestSpot, SETTLES } from './nest.ts';
 
 const clip = (u: number) => Math.min(1, Math.max(0, u));
 export class NestView {
   readonly group = new T.Group();
-  private readonly model: T.Object3D;
+  private readonly models: Readonly<Record<CalamityId, T.Object3D>>;
+  private readonly gate: CitadelGate;
   constructor() {
-    this.model = calamityModel('B04').scene;
-    this.group.add(this.model);
+    this.models = { M33: calamityModel('B04').scene, K24: calamityModel('B01').scene };
+    this.gate = new CitadelGate(this.models.K24);
+    this.group.add(...Object.values(this.models), this.gate.group);
   }
   frame(s: Brood, now: number): void {
-    const { state } = NEST;
+    const { state, id } = NEST;
     this.group.visible = state !== 'none';
     if (state === 'none') return;
     const a = nestAge(now);
     const force = forceOf(a);
-    const quiver = force * 0.035;
+    const quiver = force * (id === 'M33' ? 0.035 : 0.02);
     this.group.position.set(
       NEST.x + quiver * Math.sin(now * 61),
       groundY(NEST.x, NEST.z) - 0.1,
       NEST.z + quiver * Math.sin(now * 53),
     );
     this.group.rotation.y = NEST.yaw;
+    for (const [k, m] of Object.entries(this.models)) m.visible = k === id;
+    this.gate.group.visible = id === 'K24';
+    if (id === 'K24') {
+      this.gate.frame(s, a, now, force);
+      return;
+    }
     if (force > 0) breathe(s, now, force);
     seams(s, a);
     if (state === 'out') scramble(s, a);

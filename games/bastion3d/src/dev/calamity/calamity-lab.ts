@@ -9,10 +9,12 @@ import sfxUrl from '../../assets/sfx/sfx-calamity.mp3?url';
 import { SFX_CALAMITY } from '../../assets/sfx/sfx-calamity.ts';
 import { Snd } from '../../audio/sound.ts';
 import { BLD } from '../../buildings/buildings.ts';
+import { HUNTERS } from '../../calamity/calamity.ts';
 import { loadCalamities } from '../../calamity/files.ts';
-import { HUNTERS, type MatriarchDrill } from '../../calamity/matriarch.ts';
 import { CalamityView } from '../../calamity/view.ts';
-import { MATRIARCH, MATRIARCH_MOVES, type MatriarchMove } from '../../data/calamity-matriarch.ts';
+import type { CalamityId, Nature } from '../../data/calamity.ts';
+import { EMPEROR_NATURE } from '../../data/calamity-emperor.ts';
+import { MATRIARCH_NATURE } from '../../data/calamity-matriarch.ts';
 import { LAB_PAGES } from '../../data/lab-pages.ts';
 import { scorchReset } from '../../fire/scorch-view.ts';
 import { SESSION } from '../../hud/state.ts';
@@ -27,10 +29,11 @@ import { button } from '../lab-compare.ts';
 import { orbit, orbitAt, orbitSurface, pageLinks } from '../lab-orbit.ts';
 import { toggleLabNight } from '../model-lab-fixture.ts';
 import { emptyPlain, FIELD_MAP, onPlain } from '../sky/field-fixture.ts';
-import { DEN, Proving, QUARRY, type TargetKey } from './arena-fixture.ts';
+import { DEN, Proving, QUARRY, QUIET, type TargetKey } from './arena-fixture.ts';
 import { Ledger } from './ledger.ts';
 
-const PLAIN: Partial<Record<MatriarchDrill, string>> = {
+const NATURES: Readonly<Record<CalamityId, Nature>> = { M33: MATRIARCH_NATURE, K24: EMPEROR_NATURE };
+const PLAIN: Readonly<Record<string, string>> = {
   birth: '培育出场',
   free: '自由作战',
   idle: '待机',
@@ -38,9 +41,15 @@ const PLAIN: Partial<Record<MatriarchDrill, string>> = {
   walk: '移动',
   turn: '转身',
 };
-const LATER: Partial<Record<MatriarchDrill, string>> = { hurt: '受击', broken: '打断', death: '死亡' };
-const QUIET: readonly MatriarchDrill[] = ['idle', 'alert', 'walk', 'turn', 'hurt', 'death'];
+const LATER: Readonly<Record<string, string>> = { hurt: '受击', broken: '打断', death: '死亡' };
+/** Moves struck close to the body: metres ahead the camera looks. */
+const CLOSE: Readonly<Record<string, number>> = { Bite: 5, Sweep: 5, Frenzy: 5, Decree: 4, Rake: 5, Knell: 6 };
 
+/** How high the camera looks at each, and how it sees it come out of its nest. */
+const STAGE = {
+  M33: { rise: 3, birth: { ahead: 10, rise: 4, r: 44, yaw: 1.2, pitch: 0.3 } },
+  K24: { rise: 5.5, birth: { ahead: 5, rise: 6.5, r: 36, yaw: 1.05, pitch: 0.16 } },
+} as const satisfies Record<CalamityId, object>;
 class CalamityLab {
   private readonly root = document.createElement('section');
   private readonly moves = document.createElement('div');
@@ -52,7 +61,10 @@ class CalamityLab {
   private readonly at = { x: 0, z: 0, rise: 3 };
   private readonly playing: HTMLButtonElement;
   private readonly half: HTMLButtonElement;
-  private drill: MatriarchDrill = 'free';
+  private readonly nav = document.createElement('nav');
+  private readonly count = document.createElement('span');
+  private id: CalamityId = 'M33';
+  private drill = 'free';
   private target: TargetKey = 'army';
   private rate = 1;
 
@@ -63,20 +75,16 @@ class CalamityLab {
     document.body.append(root);
     this.ledger = new Ledger(root);
     orbitSurface(root, () => this.look());
-    const nav = document.createElement('nav');
     const tools = document.createElement('footer');
-    root.append(nav, tools);
-    button(nav, MATRIARCH.name, () => this.open('free')).setAttribute('aria-pressed', 'true');
-    pageLinks(nav);
+    root.append(this.nav, tools);
+    for (const [id, { name }] of Object.entries(NATURES) as [CalamityId, Nature][])
+      button(this.nav, name, () => this.pick(id)).dataset.key = id;
+    pageLinks(this.nav);
     const bar = document.createElement('div');
     tools.append(this.moves, this.aims, this.nest, bar);
     button(this.nest, '重新培育', () => this.again());
     button(this.nest, '堵住或让开出口', () => this.proving.bar());
     button(this.nest, '取消培育', () => this.proving.callOffBirth());
-    const named = Object.entries(MATRIARCH_MOVES) as [MatriarchMove, { name: string; note: string }][];
-    for (const [key, name] of Object.entries(PLAIN)) this.move(key as MatriarchDrill, name);
-    for (const [key, { name, note }] of named) this.move(key, name, note);
-    for (const [key, name] of Object.entries(LATER)) this.move(key as MatriarchDrill, name);
     for (const [key, name] of Object.entries(QUARRY) as [TargetKey, string][])
       button(this.aims, name, () => {
         this.target = key;
@@ -96,12 +104,22 @@ class CalamityLab {
       this.ledger.reach = on;
     });
     button(bar, '重置', () => this.again());
-    const count = document.createElement('span');
-    count.textContent = `${Math.round(view.body.triangles).toLocaleString('zh-CN')} 面`;
-    bar.append(count);
+    bar.append(this.count);
     interceptKeys((e) => this.key(e.code));
   }
-  private move(key: MatriarchDrill, name: string, note = ''): void {
+  /** Another calamity: its own row of moves, from the free fight on. */
+  pick(id: CalamityId): void {
+    this.id = id;
+    this.moves.replaceChildren();
+    for (const [key, name] of Object.entries(PLAIN)) this.move(key, name);
+    for (const [key, { name, note }] of Object.entries(NATURES[id].moves)) this.move(key, name, note);
+    for (const [key, name] of Object.entries(LATER)) this.move(key, name);
+    for (const b of this.nav.children)
+      if (b instanceof HTMLButtonElement) b.setAttribute('aria-pressed', String(b.dataset.key === id));
+    this.count.textContent = `${Math.round(this.view.bodies[id].triangles).toLocaleString('zh-CN')} 面`;
+    this.open('free');
+  }
+  private move(key: string, name: string, note = ''): void {
     const b = button(this.moves, name, () => this.open(key));
     b.dataset.key = key;
     b.title = note;
@@ -133,28 +151,30 @@ class CalamityLab {
     CAM.tz = at.z;
     CAM.dist = CAM.tdist = Math.min(60, orbit.r);
   }
-  open(drill: MatriarchDrill): void {
+  private open(drill: string): void {
     const quiet = QUIET.includes(drill);
     // a drill by itself is for one crowd, the free fight for an army
     if (drill === 'free') this.target = 'army';
     else if (this.target === 'army') this.target = 'pack';
     this.drill = drill;
     this.again();
-    const ahead = quiet ? 1 : drill === 'Bite' || drill === 'Sweep' || drill === 'Frenzy' ? 5 : 11;
-    Object.assign(this.at, { x: DEN.x + ahead, z: DEN.z, rise: 3 });
-    Object.assign(orbit, {
-      r: quiet ? 27 : drill === 'free' || drill === 'Burrow' ? 48 : 38,
-      yaw: 0.45,
-      pitch: quiet ? 0.26 : 0.5,
-    });
-    if (drill === 'birth') {
-      Object.assign(this.at, { x: DEN.x + 10, rise: 4 });
-      Object.assign(orbit, { r: 44, yaw: 1.2, pitch: 0.3 });
-    }
+    this.frame(drill, quiet);
     this.look();
   }
+  /** Where the camera looks from for a drill. */
+  private frame(drill: string, quiet: boolean): void {
+    const { rise, birth } = STAGE[this.id];
+    const wide = drill === 'free' || drill === 'Burrow';
+    if (drill === 'birth') {
+      Object.assign(this.at, { x: DEN.x + birth.ahead, z: DEN.z, rise: birth.rise });
+      Object.assign(orbit, { r: birth.r, yaw: birth.yaw, pitch: birth.pitch });
+      return;
+    }
+    Object.assign(this.at, { x: DEN.x + (quiet ? 1 : (CLOSE[drill] ?? 11)), z: DEN.z, rise });
+    Object.assign(orbit, quiet ? { r: 31, pitch: 0.26 } : { r: wide ? 48 : 38, pitch: 0.5 }, { yaw: 0.45 });
+  }
   private again(): void {
-    this.proving.start(this.drill, this.target);
+    this.proving.start(this.drill, this.target, this.id);
     const born = this.drill === 'birth';
     this.aims.hidden = born || QUIET.includes(this.drill);
     this.nest.hidden = !born;
@@ -166,7 +186,7 @@ class CalamityLab {
   }
   step(): void {
     const [m] = HUNTERS;
-    // she covers a lot of ground: the camera goes with her, slowly
+    // it covers a lot of ground: the camera goes with it, slowly
     if (m && !m.buried && (m.drill === 'free' || this.drill === 'walk')) {
       const ahead = this.drill === 'walk' ? 1 : 8;
       this.at.x += (m.x + Math.sin(m.yaw) * ahead - this.at.x) * 0.02;
@@ -204,6 +224,6 @@ export async function openCalamity(): Promise<(dt: number) => void> {
     before(gdt, a);
     view.frame(gdt, a);
   };
-  lab.open('free');
+  lab.pick('M33');
   return () => lab.step();
 }

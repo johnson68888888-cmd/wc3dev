@@ -1,12 +1,13 @@
-// The calamities' proving ground: who stands before her, and the rounds that start her moves. The fighting itself is
+// The calamities' proving ground: who stands before them, and the rounds that start their moves. The fighting itself is
 // the match's own.
 
 import { BLD, placeBuilding } from '../../buildings/buildings.ts';
 import { ARENA, clearArena, forgetOmens, runDue } from '../../calamity/arena.ts';
+import { type Calamity, HUNTERS, stepHunters } from '../../calamity/calamity.ts';
 import { isHusk, partCrowd, shedHusks } from '../../calamity/husk.ts';
-import { HUNTERS, Matriarch, type MatriarchDrill, stepHunters } from '../../calamity/matriarch.ts';
-import { NEST, nestState, stepNest } from '../../calamity/nest.ts';
-import { MATRIARCH } from '../../data/calamity-matriarch.ts';
+import { layNest, NEST, nestState, stepNest } from '../../calamity/nest.ts';
+import { ROSTER } from '../../calamity/roster.ts';
+import type { CalamityId } from '../../data/calamity.ts';
 import type { UnitKey } from '../../data/units.ts';
 import { HUMAN } from '../../sim/faction.ts';
 import { GUEST, setGuests } from '../../units/guest.ts';
@@ -31,7 +32,18 @@ const EAST = Math.PI / 2;
 const DUMMY = 9000;
 const ARMY: readonly UnitKey[] = ['guardsman', 'guardsman', 'sniper', 'guardsman', 'sniper', 'priest'];
 /** Metres the crowd stands ahead of her for a drill. */
-const RANGE: Partial<Record<MatriarchDrill, number>> = { Bite: 9.5, Siphon: 11, Sweep: -5, broken: 11, free: 24 };
+const RANGE: Readonly<Record<string, number>> = {
+  Bite: 9.5,
+  Siphon: 11,
+  Sweep: -5,
+  Decree: 7,
+  Rake: 9,
+  Knell: 8,
+  broken: 13,
+  free: 24,
+};
+/** Drills nobody else takes part in. */
+export const QUIET: readonly string[] = ['idle', 'alert', 'walk', 'turn', 'hurt', 'death'];
 
 /** A dummy neither fights nor walks, but whatever throws it does; once she is done it goes back to its place. */
 function stay(s: Soldier, [x, z]: readonly [number, number], quiet: boolean): void {
@@ -42,7 +54,8 @@ function stay(s: Soldier, [x, z]: readonly [number, number], quiet: boolean): vo
 }
 export class Proving {
   private target: TargetKey = 'pack';
-  private drill: MatriarchDrill = 'free';
+  private drill = 'free';
+  private id: CalamityId = 'M33';
   private readonly posts = new Map<Soldier, readonly [number, number]>();
   private again = 0;
   private broke = -1;
@@ -64,7 +77,8 @@ export class Proving {
       holds: (i) => isHusk(i) || rules.holds(i),
     });
   }
-  start(drill: MatriarchDrill, target: TargetKey): void {
+  start(drill: string, target: TargetKey, id: CalamityId = 'M33'): void {
+    this.id = id;
     this.drill = drill;
     this.target = target;
     HUNTERS.length = 0;
@@ -78,17 +92,16 @@ export class Proving {
       this.grow();
       return;
     }
-    const m = new Matriarch(DEN.x, DEN.z, EAST);
+    const m = new ROSTER[id](DEN.x, DEN.z, EAST);
     m.drill = drill;
-    if (drill === 'free') m.hp = MATRIARCH.hp;
     HUNTERS.push(m);
-    if (!['idle', 'alert', 'walk', 'turn', 'hurt', 'death'].includes(drill)) this.fill();
+    if (!QUIET.includes(drill)) this.fill();
   }
   /** The nest behind her den, and she in the dark of it. */
   private grow(): void {
-    Object.assign(NEST, { x: DEN.x - 6, z: DEN.z, yaw: EAST });
+    layNest(this.id, DEN.x, DEN.z, EAST);
     nestState('grow');
-    const m = new Matriarch(NEST.x - 5, NEST.z, EAST);
+    const m = new ROSTER[this.id](NEST.x + NEST.waits, NEST.z, EAST);
     m.drill = 'birth';
     HUNTERS.push(m);
   }
@@ -156,7 +169,7 @@ export class Proving {
   }
   private step(): void {
     const [m] = HUNTERS;
-    if (this.drill === 'broken' && m?.clip === 'Siphon' && m.t > 1.7) m.breakOff();
+    if (this.drill === 'broken' && m?.clip === m?.nature.broken.move && m.t > m.nature.broken.at) m.breakOff();
     for (const [s, home] of this.posts) {
       if (s.alive) stay(s, home, !!m?.still);
       else this.posts.delete(s);
@@ -166,7 +179,7 @@ export class Proving {
     else this.relieve(m);
   }
   /** A new crowd once the old one is dead. */
-  private relieve(m: Matriarch): void {
+  private relieve(m: Calamity): void {
     const some = SOL.some((s) => s.alive);
     if (this.target === 'army' && this.drill !== 'idle') this.march(m);
     if (some) this.again = ARENA.time + 2.2;
@@ -176,15 +189,15 @@ export class Proving {
     }
   }
   /** Out of the nest she finds an army before her. */
-  private greet(m: Matriarch): void {
-    if (m.clip === 'Frenzy' && !SOL.some((s) => s.alive)) this.army(52);
+  private greet(m: Calamity): void {
+    if (m.drill === 'free' && m.t < 0.1 && !SOL.some((s) => s.alive)) this.army(52);
     if (m.drill === 'free') this.march(m);
   }
   private quiet(): boolean {
-    return ['idle', 'alert', 'walk', 'turn', 'hurt', 'death'].includes(this.drill);
+    return QUIET.includes(this.drill);
   }
   /** The army goes for her. */
-  private march(m: Matriarch): void {
+  private march(m: Calamity): void {
     if (Math.floor(ARENA.time * 2) === this.broke || m.buried) return;
     this.broke = Math.floor(ARENA.time * 2);
     for (let i = 0; i < Z.n; i++) {

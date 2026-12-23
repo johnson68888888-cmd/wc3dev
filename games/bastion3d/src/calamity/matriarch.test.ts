@@ -8,7 +8,8 @@ import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import { ARENA } from './arena.ts';
-import { HUNTERS, type Matriarch, type MatriarchDrill } from './matriarch.ts';
+import { HUNTERS } from './calamity.ts';
+import type { Matriarch, MatriarchDrill } from './matriarch.ts';
 import { GROWS, NEST } from './nest.ts';
 
 const DT = 1 / 30;
@@ -24,7 +25,7 @@ const until = (done: () => boolean, limit = 20): void => {
   for (let t = 0; t < limit && !done(); t += DT) simStep(DT);
   expect(done()).toBe(true);
 };
-const she = (): Matriarch => HUNTERS[0];
+const she = (): Matriarch => HUNTERS[0] as Matriarch;
 const drill = (d: MatriarchDrill, target: TargetKey = 'pack'): void => field.start(d, target);
 const of = (kind: string) => ARENA.omens.filter((o) => o.kind === kind);
 beforeEach(() => {

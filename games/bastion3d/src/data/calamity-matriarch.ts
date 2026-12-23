@@ -1,20 +1,8 @@
 // The rift crown matriarch, first of the five calamities: her body, her moves and what each of them does. Seconds of
 // the clips come from tools/calamity/matriarch.mjs. Distances in metres, `share` is of one ordinary bite.
-import clips from './calamity-clips.json' with { type: 'json' };
+import { type CalamityClip, type CalamityMove, calamityClip, type Nature } from './calamity.ts';
 
-export interface CalamityClip {
-  seconds: number;
-  stride?: number;
-  leap?: number;
-  hits?: readonly number[];
-  /** Metres ahead, up and to the right of her where the mouth is at each hit. */
-  at?: readonly (readonly number[])[];
-}
-export const matriarchClip = (clip: string): CalamityClip => {
-  const c = (clips.M33 as Record<string, CalamityClip>)[clip];
-  if (!c) throw Error(`The matriarch has no clip ${clip}`);
-  return c;
-};
+export const matriarchClip = (clip: string): CalamityClip => calamityClip('M33', clip);
 const WALK = matriarchClip('Walk');
 
 export const MATRIARCH = {
@@ -77,11 +65,9 @@ export const JAWS = {
   drag: 1.5,
 } as const;
 export const HUNGER = { full: 3, lasts: 8, bite: 1.25, rate: 1.3, leech: 0.25 } as const;
-/** Wounds within one long cast, as a share of her life, that break it off. */
-export const BREAK = 0.045;
 
 export type MatriarchMove = 'Bite' | 'Sweep' | 'Spit' | 'Siphon' | 'Burrow' | 'Devour' | 'Frenzy';
-export const MATRIARCH_MOVES: Record<MatriarchMove, { name: string; note: string; wait: number }> = {
+const MATRIARCH_MOVES: Record<MatriarchMove, CalamityMove> = {
   Bite: { name: '裂颚扑咬', note: '仰颈蓄力，压上全身合颚；破甲，咬死回血并积攒饥饿', wait: 0 },
   Sweep: { name: '断脊扫尾', note: '长尾先拧到一侧，再横扫半圈，击退身侧和身后', wait: 8 },
   Spit: { name: '腐髓喷潮', note: '腹中胆汁涌到喉头，连吐三团，落地成腐池', wait: 10 },
@@ -89,4 +75,13 @@ export const MATRIARCH_MOVES: Record<MatriarchMove, { name: string; note: string
   Burrow: { name: '穿城潜袭', note: '整条身子钻入地下，从目标脚下破土，再砸平前方', wait: 16 },
   Devour: { name: '五瓣葬狱', note: '头扎进地里，大地裂成五瓣巨颚，合拢吞下整片战场', wait: 34 },
   Frenzy: { name: '饥渊', note: '饥饿积满三层后狂暴 8 秒：扑咬更快更重，伤害回血', wait: 0 },
+};
+export const MATRIARCH_NATURE: Nature = {
+  ...MATRIARCH,
+  id: 'M33',
+  close: BITE.reach * 0.92,
+  tall: 9.4,
+  frail: ['Siphon', 'Spit'],
+  broken: { move: 'Siphon', at: 1.7 },
+  moves: MATRIARCH_MOVES,
 };

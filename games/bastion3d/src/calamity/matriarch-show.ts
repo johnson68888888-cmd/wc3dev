@@ -152,10 +152,7 @@ const rage: OmenShow = (s, o, a) => {
   }
   gushOf(s.gore, { ...o, y: 8, x: o.x + Math.sin(o.yaw) * 4, z: o.z + Math.cos(o.yaw) * 4 }, a, 40, 13, 2.4, 0.65);
 };
-const none: OmenShow = () => {};
-const SHOWS: Record<OmenKind, OmenShow> = {
-  hit: none,
-  thud: none,
+export const MATRIARCH_SHOWS = {
   jaws: (s, o) => drawJaws(s, o, ARENA.time),
   chomp,
   lash,
@@ -167,10 +164,4 @@ const SHOWS: Record<OmenKind, OmenShow> = {
   breach: breachShow,
   fall: fallShow,
   rage,
-};
-export function drawOmens(s: Brood, lag: number): void {
-  for (const o of ARENA.omens) {
-    const a = ARENA.time - lag - o.at;
-    if (a > 0) SHOWS[o.kind](s, o, a);
-  }
-}
+} as const satisfies Partial<Record<OmenKind, OmenShow>>;

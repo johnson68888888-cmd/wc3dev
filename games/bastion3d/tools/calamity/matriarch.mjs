@@ -1,21 +1,19 @@
 // Brings the rift crown matriarch into the game: fewer triangles on the delivered skeleton, and every motion anew.
 // Usage (GLTF_TOOLS and KTX_CLI set): node tools/calamity/matriarch.mjs <delivery> <rigged folder>   (see README.md)
-import fs from 'node:fs';
 import path from 'node:path';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { req } from '../characters/deps.mjs';
-import { toKtx2 } from '../ktx2.mjs';
-import { coarse, io, layout, MeshoptEncoder } from '../pack-kit.mjs';
-import { at, reduce } from './kit.mjs';
+import { io } from '../pack-kit.mjs';
+import { deliver, FPS, lowest, secondsAt, worldOf, writeClip } from './clips.mjs';
+import { reduce } from './kit.mjs';
 import { LEAP, MOVES, SIZE } from './matriarch-moves.mjs';
 import { Matriarch } from './matriarch-rig.mjs';
 
-const { resample, reorder, dequantize, prune } = req('@gltf-transform/functions');
+const { dequantize } = req('@gltf-transform/functions');
 const [delivery, rigged] = process.argv.slice(2);
 const ID = 'M33';
 const TRIANGLES = 105000;
 const SHADOW = 14000;
-const FPS = 40;
 /** The soles in the art. */
 const FLOOR = -0.2;
 const attrs = { POSITION: 3, NORMAL: 3, TEXCOORD_0: 2, JOINTS_0: 4, WEIGHTS_0: 4 };
@@ -62,32 +60,6 @@ function enlarge(doc, prim, skin) {
   skin.setInverseBindMatrices(doc.createAccessor().setType('MAT4').setArray(inverse).setBuffer(buffer));
   return heads;
 }
-/** Lowest vertex, every seventh looked at. */
-function lowest(prim, joints, bones) {
-  const [P, J, W] = ['POSITION', 'JOINTS_0', 'WEIGHTS_0'].map((n) => prim.getAttribute(n).getArray());
-  const mats = joints.map((j) => bones.get(j.getName()));
-  const [p, sum] = [new Vector3(), new Vector3()];
-  let low = [9, ''];
-  for (let v = 0; v < P.length / 3; v += 7) {
-    let y = 0;
-    for (let k = v * 4; k < v * 4 + 4; k++)
-      if (W[k]) y += W[k] * sum.copy(p.fromArray(P, v * 3)).applyMatrix4(mats[J[k]]).y;
-    if (y < low[0]) low = [y, joints[J[v * 4]].getName()];
-  }
-  return [+low[0].toFixed(2), low[1]];
-}
-function worldOf(joints, frame) {
-  const out = new Map();
-  const visit = (j, up) => {
-    const { t, q, s } = frame.get(j.getName());
-    const m = up.clone().multiply(new Matrix4().compose(new Vector3(...t), q, new Vector3(...s)));
-    out.set(j.getName(), m);
-    for (const c of j.listChildren()) visit(c, m);
-  };
-  visit(joints[0], new Matrix4());
-  return out;
-}
-const secondsAt = (move, f) => (move.seconds * f) / Math.round(move.seconds * FPS);
 /** The clip frame by frame: for each joint where it is, turned and swollen, in metres. */
 function framesOf(body, joints, move) {
   const last = Math.round(move.seconds * FPS);
@@ -105,32 +77,6 @@ function framesOf(body, joints, move) {
       }),
     );
   });
-}
-function writeClip(doc, joints, move, poses) {
-  const buffer = doc.getRoot().listBuffers()[0];
-  const add = (type, list) => doc.createAccessor().setType(type).setArray(Float32Array.from(list)).setBuffer(buffer);
-  const clip = doc.createAnimation(move.name);
-  const input = add(
-    'SCALAR',
-    poses.map((_, f) => secondsAt(move, f)),
-  );
-  for (const j of joints) {
-    const own = poses.map((p) => p.get(j.getName()));
-    // the short way round from each key to the next
-    for (let f = 1; f < own.length; f++) {
-      const { q } = own[f];
-      if (own[f - 1].q.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
-    }
-    for (const [kind, type, data] of [
-      ['translation', 'VEC3', own.flatMap((o) => o.t)],
-      ['rotation', 'VEC4', own.flatMap((o) => o.q.toArray())],
-      ['scale', 'VEC3', own.flatMap((o) => o.s)],
-    ]) {
-      const sampler = doc.createAnimationSampler().setInput(input).setOutput(add(type, data));
-      const channel = doc.createAnimationChannel().setTargetNode(j).setTargetPath(kind).setSampler(sampler);
-      clip.addSampler(sampler).addChannel(channel);
-    }
-  }
 }
 function animate(doc, prim, skin, heads) {
   const body = new Matriarch(heads);
@@ -169,27 +115,5 @@ freeBelly(prim, skin.listJoints());
 reduce(doc, prim, TRIANGLES, attrs);
 const heads = enlarge(doc, prim, skin);
 const times = animate(doc, prim, skin, heads);
-await doc.transform(prune());
-fs.mkdirSync(rigged, { recursive: true });
-fs.writeFileSync(path.join(rigged, `${ID}.glb`), await io.writeBinary(doc));
-
-const file = at('src/data/calamity-clips.json');
-const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
-fs.writeFileSync(file, `${JSON.stringify({ ...old, [ID]: times }, null, 2)}\n`);
-
-await doc.transform(reorder({ encoder: MeshoptEncoder, target: 'performance' }), resample({ tolerance: 2e-4 }));
-layout(doc, prim);
-const GAME = at('src/assets/calamity/');
-fs.mkdirSync(GAME, { recursive: true });
-fs.writeFileSync(path.join(GAME, `${ID}.lod`), coarse(prim, SHADOW));
-const glb = await toKtx2(Buffer.from(await io.writeBinary(doc)));
-fs.writeFileSync(path.join(GAME, `${ID}.glb`), glb);
-console.log(
-  ID,
-  prim.getIndices().getCount() / 3,
-  'triangles',
-  (glb.length / 1e6).toFixed(1),
-  'MB, leap',
-  LEAP.toFixed(2),
-  'm',
-);
+await deliver({ doc, prim, id: ID, times, rigged, shadow: SHADOW });
+console.log('leap', LEAP.toFixed(2), 'm');
