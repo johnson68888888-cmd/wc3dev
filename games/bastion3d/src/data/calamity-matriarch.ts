@@ -10,10 +10,10 @@ export const MATRIARCH = {
   hp: 26000,
   dmg: 150,
   speed: (WALK.stride ?? 1) / WALK.seconds,
-  /** Radians a second she turns on her many legs. */
+  /** Radians a second she turns on her belly. */
   turn: 1.15,
   /** The trunk, from `tail` behind to `head` ahead, `body` to each side. */
-  trunk: { tail: -5, head: 5.4, body: 1.7 },
+  trunk: { tail: -6, head: 2.5, body: 2 },
   sight: 45,
   rest: 0.5,
 } as const;
@@ -80,7 +80,7 @@ export const MATRIARCH_NATURE: Nature = {
   ...MATRIARCH,
   id: 'M33',
   close: BITE.reach * 0.92,
-  tall: 9.4,
+  tall: 17.6,
   frail: ['Siphon', 'Spit'],
   broken: { move: 'Siphon', at: 1.7 },
   moves: MATRIARCH_MOVES,

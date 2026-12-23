@@ -8,7 +8,7 @@ import { alivePrey, nearestPrey, type Prey } from './prey.ts';
 
 /** What the lab may ask of any of them, beside a move by its name. */
 export type Bearing = 'free' | 'idle' | 'alert' | 'walk' | 'turn' | 'hurt' | 'broken' | 'death' | 'birth';
-const STILL = ['Idle', 'Alert', 'Walk'];
+const STILL = ['Idle', 'Alert', 'Walk', 'Brood'];
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 /** Seconds it lies dead before the lab stands it up again. */
 const RISE = 5;
@@ -222,7 +222,7 @@ export abstract class Calamity {
   protected abstract land(k: number): void;
   protected abstract during(was: number, dt: number): void;
   /** One step of leaving its nest. */
-  abstract comeOut(dt: number): void;
+  abstract comeOut(): void;
 }
 
 export const HUNTERS: Calamity[] = [];

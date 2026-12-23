@@ -52,6 +52,7 @@ export class Matriarch extends Calamity {
     else if (this.t >= BURROW.under) this.rise();
   }
   protected override finish(): void {
+    if (this.clip === 'Birth') this.drill = 'free';
     if (this.clip === 'Dive') this.begin('Under');
     else super.finish();
   }
@@ -75,8 +76,7 @@ export class Matriarch extends Calamity {
   }
   /** Out of the ground under whoever she went for; she comes to rest a body's length beyond. */
   private rise(): void {
-    const { at = [] } = matriarchClip('Breach');
-    const back = -at[0][0];
+    const { leap: back = 0 } = matriarchClip('Breach');
     if (Math.hypot(this.aim.x - this.gate.x, this.aim.z - this.gate.z) > 1)
       this.yaw = Math.atan2(this.aim.x - this.gate.x, this.aim.z - this.gate.z);
     this.x = this.aim.x + Math.sin(this.yaw) * back;
@@ -116,7 +116,7 @@ export class Matriarch extends Calamity {
   protected during(was: number, dt: number): void {
     duringMove(this, was, dt);
   }
-  comeOut(dt: number): void {
-    climbOut(this, dt);
+  comeOut(): void {
+    climbOut(this);
   }
 }

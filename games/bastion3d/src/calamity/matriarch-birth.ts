@@ -1,36 +1,21 @@
-// How the matriarch leaves her nest: her eyes come up to its mouth, she stops, and three pulls of her claws drag the
-// whole of her into the open, where she screams.
+// How the matriarch leaves her nest: she hangs upright under her hatch, feeling for the way out with her scythes, and
+// one clip brings her up through it and down on her belly before it.
+import { matriarchClip } from '../data/calamity-matriarch.ts';
 import { ARENA } from './arena.ts';
 import type { Matriarch } from './matriarch.ts';
-import { NEST, nestAge } from './nest.ts';
+import { HATCH, NEST, nestSpot } from './nest.ts';
 
-const LOOKS = 0.9;
-export const LUNGES = 1.4;
-const PULLS = 3;
-export const HEAVE = 0.52;
-/** Metres she creeps before she stops, and in all. */
-const [CREEP, WHOLE] = [6, 34];
+const BROOD = matriarchClip('Brood').seconds;
+/** Seconds into the round of her groping at `now`; the turf over her answers it. */
+export const broodAt = (now: number): number => Math.max(0, now - NEST.laid) % BROOD;
 
-/** Metres out of the dark at age `a`: a pull is a jerk that dies away before the next. */
-function wayOut(a: number): number {
-  if (a < LUNGES) return CREEP * Math.min(1, a / LOOKS);
-  const u = (a - LUNGES) / HEAVE;
-  const k = Math.min(PULLS, Math.floor(u));
-  return CREEP + ((WHOLE - CREEP) * (k + (k < PULLS ? 1 - (1 - (u - k)) ** 2.2 : 0))) / PULLS;
-}
-export function climbOut(m: Matriarch, dt: number): void {
-  const { state } = NEST;
-  if (state !== 'out') {
-    m.stand(state === 'wait' ? 'Alert' : 'Idle');
+export function climbOut(m: Matriarch): void {
+  [m.x, m.z] = nestSpot(HATCH + (matriarchClip('Birth').leap ?? 0), 0);
+  [m.px, m.pz] = [m.x, m.z];
+  if (NEST.state === 'out') {
+    m.begin('Birth');
     return;
   }
-  const a = nestAge(ARENA.time);
-  const by = wayOut(a) - wayOut(Math.max(0, a - dt));
-  m.x += Math.sin(m.yaw) * by;
-  m.z += Math.cos(m.yaw) * by;
-  m.walked += by;
-  if (a > LUNGES + HEAVE * PULLS) {
-    m.drill = 'free';
-    m.begin('Frenzy');
-  } else m.stand(by > 0.001 ? 'Walk' : 'Alert');
+  m.stand('Brood');
+  m.t = broodAt(ARENA.time);
 }

@@ -4,6 +4,7 @@ import clips from './calamity-clips.json' with { type: 'json' };
 export interface CalamityClip {
   seconds: number;
   stride?: number;
+  /** Metres it comes to stand ahead of the hole it rose from. */
   leap?: number;
   hits?: readonly number[];
   /** Metres ahead, up and to the right of it where the mouth or the claw is at each hit. */

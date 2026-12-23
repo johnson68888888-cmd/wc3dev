@@ -12,7 +12,7 @@ import {
 } from '../data/calamity-matriarch.ts';
 import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
-import { ARENA, after, omen } from './arena.ts';
+import { ARENA, after, type OmenKind, omen } from './arena.ts';
 import type { Matriarch } from './matriarch.ts';
 import { crackPrey, dragPrey, holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
 
@@ -84,7 +84,7 @@ function siphon(m: Matriarch, k: number): void {
   m.heal((MATRIARCH.hp - m.hp) * SIPHON.heal);
 }
 function plunge(m: Matriarch): void {
-  const [x, , z] = m.spot([12.6, 0, 0]);
+  const [x, , z] = m.spot(matriarchClip('Dive').at?.[0] ?? [6, 0, 0]);
   Object.assign(m.gate, { x, z });
   omen('plunge', x, groundY(x, z), z, m.yaw, 1);
 }
@@ -118,7 +118,7 @@ function devour(m: Matriarch, k: number): void {
   if (k !== 0) return;
   m.aimJaws();
   const { x, z } = m.aim;
-  const from = m.spot([7.6, 0, 0.7]);
+  const from = m.spot([7.6, 0, 0]);
   m.own(omen('jaws', x, groundY(x, z), z, m.yaw, JAWS.r, [from[0], from[2]]));
   after(m, JAWS.bite, () => {
     for (const p of preyNear(x, z, JAWS.r)) {
@@ -129,6 +129,17 @@ function devour(m: Matriarch, k: number): void {
     }
   });
 }
+/** Out of the nest: the ground bursts, both great scythes come down on its rim, and she screams over them all. */
+function hatched(m: Matriarch, k: number): void {
+  const { leap = 0 } = matriarchClip('Birth');
+  const at = (kind: OmenKind, ahead: number, right: number, size: number): void => {
+    const [x, , z] = m.spot([ahead - leap, 0, right]);
+    omen(kind, x, groundY(x, z), z, m.yaw, size);
+  };
+  if (k === 0) at('breach', 0, 0, 3);
+  else if (k === 2) at('rage', 0, 0, 1);
+  else for (const side of [-6.1, 6.1]) at('tread', 8, side, 1.3);
+}
 const LAND: Record<string, (m: Matriarch, k: number) => void> = {
   Bite: bite,
   Sweep: sweep,
@@ -137,6 +148,7 @@ const LAND: Record<string, (m: Matriarch, k: number) => void> = {
   Dive: plunge,
   Breach: erupt,
   Devour: devour,
+  Birth: hatched,
   Frenzy(m) {
     m.frenzy = HUNGER.lasts;
     omen('rage', m.x, 0, m.z, m.yaw, 1);

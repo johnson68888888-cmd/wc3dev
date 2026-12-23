@@ -10,7 +10,7 @@ import { SOL } from '../units/units.ts';
 import { ARENA } from './arena.ts';
 import { HUNTERS } from './calamity.ts';
 import type { Matriarch, MatriarchDrill } from './matriarch.ts';
-import { GROWS, NEST } from './nest.ts';
+import { GROWS, HATCH, NEST } from './nest.ts';
 
 const DT = 1 / 30;
 let made: Proving | undefined;
@@ -107,6 +107,15 @@ describe('what is cut short', () => {
   });
 });
 describe('her nest', () => {
+  it('has her groping under the hatch and lying before it once she is out', () => {
+    drill('birth');
+    run(GROWS / 2);
+    expect(she().clip).toBe('Brood');
+    until(() => she().clip === 'Birth');
+    run(matriarchClip('Birth').seconds + 0.1);
+    expect(she().clip).not.toBe('Birth');
+    expect(she().x - NEST.x).toBeGreaterThan(HATCH + 10);
+  });
   it('lets her out when grown', () => {
     drill('birth');
     run(GROWS - 0.2);

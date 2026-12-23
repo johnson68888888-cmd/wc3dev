@@ -103,9 +103,9 @@ const LAND: Readonly<Record<string, (m: BoneEmperor, k: number) => void>> = {
   Knell: knell,
   Uproot: uproot,
   Birth(m, k) {
-    if (k === 2) for (const side of [-4.3, 4.3]) tread(m, [4.1, 0, side], 1.5);
-    else {
-      const [x, y, z] = m.spot([-2.7, 7.2 - k, k ? -4.2 : 4.2]);
+    if (k === 3) for (const side of [-4.3, 4.3]) tread(m, [4.1, 0, side], 1.5);
+    else if (k > 0) {
+      const [x, y, z] = m.spot([-2.7, 8.2 - k, k > 1 ? -4.2 : 4.2]);
       omen('grip', x, y, z, m.yaw, 1);
     }
   },

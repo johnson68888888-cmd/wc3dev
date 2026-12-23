@@ -10,14 +10,17 @@ type State = 'none' | 'grow' | 'wait' | 'out' | 'off';
 /** `mouth` metres ahead of a nest's middle the open ground starts; its creature waits `waits` ahead of it, and what
  *  needs a place to come out to `stands` there at the end. `back`: how far behind the den the lab puts it. */
 const NESTS = {
-  M33: { mouth: 17, waits: -5, stands: 17, back: 6 },
+  M33: { mouth: 17, waits: 0, stands: 17, back: 6 },
   K24: { mouth: 16.8, waits: 8.1, stands: 19.4, back: 17 },
 } as const satisfies Record<CalamityId, object>;
-/** `at`: when the state began. The mouth looks along `yaw`. */
+/** Metres ahead of the matriarch's nest the ground opens for her. */
+export const HATCH = 26;
+/** `at`: when the state began, `laid`: when the growing did. The mouth looks along `yaw`. */
 export const NEST = {
   id: 'M33' as CalamityId,
   state: 'none' as State,
   at: 0,
+  laid: 0,
   x: 0,
   z: 0,
   yaw: 0,
@@ -35,6 +38,7 @@ export function nestState(state: State): void {
   if (NEST.state === state) return;
   NEST.state = state;
   NEST.at = ARENA.time;
+  if (state === 'grow') NEST.laid = ARENA.time;
 }
 export const nestAge = (now: number): number => now - NEST.at;
 /** World point `ahead` metres out of the nest's middle and `right` of it. */

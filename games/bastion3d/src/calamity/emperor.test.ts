@@ -106,7 +106,7 @@ describe('the citadel', () => {
     run(2);
     expect(NEST.state).toBe('wait');
     field.bar();
-    run(6);
+    run(7);
     expect(he().drill).toBe('free');
     expect(he().x - NEST.x).toBeGreaterThan(NEST.mouth);
     expect(SOL.some((s) => s.alive)).toBe(true);

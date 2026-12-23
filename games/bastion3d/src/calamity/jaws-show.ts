@@ -49,9 +49,8 @@ function fold(p: Petals, k: number, a: number, limp: number): void {
   f.long += (1 - f.long) * down;
 }
 /** Teeth of her kind along both edges, and one long one at the tip; plates of the crust still ride on the backs. */
-function dress(s: Brood, a: number): void {
+export function dress(s: Brood, grown: number, crust = 1): void {
   const { petals } = s;
-  const grown = way(a, JAWS.opens + 0.12, JAWS.open) * (1 - way(a, JAWS.falls + 0.1, JAWS.falls + 0.6));
   for (let k = 0; k < PETALS; k++) {
     for (let i = 0; i < 14; i++) {
       const u = i % 2 ? 0.9 : -0.9;
@@ -74,7 +73,7 @@ function dress(s: Brood, a: number): void {
       const j = k * 17 + i;
       const v = 0.06 + 0.095 * i;
       const { p, back, tip } = petals.spot(k, (((i * 2) % 3) - 1) * 0.55 + (dice(j, 1) - 0.5) * 0.3, v, false);
-      const size = petals.r * (0.36 - 0.022 * i) * (0.6 + 0.6 * dice(j, 2));
+      const size = petals.r * (0.36 - 0.022 * i) * (0.6 + 0.6 * dice(j, 2)) * crust;
       // broken scales of rock, sunk at the root and standing off at the tip
       const tilt = 0.35 + 0.5 * dice(j, 3);
       const face = [0, 1, 2].map((n) => back[n] - tip[n] * tilt);
@@ -145,7 +144,7 @@ export function drawJaws(s: Brood, o: Omen, now: number): void {
     petals.glow.value = 0.35 + 0.5 * way(at, JAWS.open, JAWS.still);
     petals.shape();
     petals.mesh.visible = true;
-    dress(s, at);
+    dress(s, way(at, JAWS.opens + 0.12, JAWS.open) * (1 - way(at, JAWS.falls + 0.1, JAWS.falls + 0.6)));
   }
   s.throat(o.x, o.z, o.size, o.yaw);
   const shut = at > JAWS.bite + 0.1;

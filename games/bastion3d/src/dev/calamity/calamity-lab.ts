@@ -47,8 +47,8 @@ const CLOSE: Readonly<Record<string, number>> = { Bite: 5, Sweep: 5, Frenzy: 5, 
 
 /** How high the camera looks at each, and how it sees it come out of its nest. */
 const STAGE = {
-  M33: { rise: 3, birth: { ahead: 10, rise: 4, r: 44, yaw: 1.2, pitch: 0.3 } },
-  K24: { rise: 5.5, birth: { ahead: 5, rise: 6.5, r: 36, yaw: 1.05, pitch: 0.16 } },
+  M33: { rise: 6, near: 40, birth: { ahead: 22, rise: 6, r: 45, yaw: 1.1, pitch: 0.24 } },
+  K24: { rise: 5.5, near: 31, birth: { ahead: 11, rise: 7, r: 50, yaw: 1, pitch: 0.19 } },
 } as const satisfies Record<CalamityId, object>;
 class CalamityLab {
   private readonly root = document.createElement('section');
@@ -163,7 +163,7 @@ class CalamityLab {
   }
   /** Where the camera looks from for a drill. */
   private frame(drill: string, quiet: boolean): void {
-    const { rise, birth } = STAGE[this.id];
+    const { rise, near, birth } = STAGE[this.id];
     const wide = drill === 'free' || drill === 'Burrow';
     if (drill === 'birth') {
       Object.assign(this.at, { x: DEN.x + birth.ahead, z: DEN.z, rise: birth.rise });
@@ -171,7 +171,7 @@ class CalamityLab {
       return;
     }
     Object.assign(this.at, { x: DEN.x + (quiet ? 1 : (CLOSE[drill] ?? 11)), z: DEN.z, rise });
-    Object.assign(orbit, quiet ? { r: 31, pitch: 0.26 } : { r: wide ? 48 : 38, pitch: 0.5 }, { yaw: 0.45 });
+    Object.assign(orbit, quiet ? { r: near, pitch: 0.26 } : { r: wide ? 48 : 38, pitch: 0.5 }, { yaw: 0.45 });
   }
   private again(): void {
     this.proving.start(this.drill, this.target, this.id);

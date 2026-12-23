@@ -6,6 +6,10 @@ import { CalamityBody } from './calamity-body.ts';
 import { hide, hideDials } from './hide.ts';
 import type { Matriarch } from './matriarch.ts';
 
+/** Clips that bring her out of the ground or into it. */
+const UNDER = ['Dive', 'Breach', 'Brood', 'Birth'];
+/** From her neck to the end of her tail. */
+const BACK = ['Neck', 'Chest', 'Waist', 'Rise2', 'Rise1', 'Belly', 'Tail1', 'Tail3', 'Tail5'];
 export class MatriarchBody {
   private readonly dials = hideDials();
   readonly body = new CalamityBody('M33', (src) => hide(src, this.dials));
@@ -18,18 +22,18 @@ export class MatriarchBody {
     const want = m.down ? 0 : heat(m, t) + rage + (0.25 * m.hunger) / HUNGER.full;
     maw.value += (want - maw.value) * Math.min(1, dt * 10);
     eyes.value += ((m.down ? Math.max(0, 1 - t * 0.6) : 1 + rage + want * 0.4) - eyes.value) * Math.min(1, dt * 8);
-    if (m.clip !== 'Dive' && m.clip !== 'Breach' && !m.down) this.body.mark(m, [-4, -1, 2.4], 2.2);
+    if (!UNDER.includes(m.clip) && !m.down) this.body.mark(m, [-5, -2, 1], 2.4);
   }
   /** Slaver, steam in a rage, earth that runs off her as she comes up. */
   breathe(brood: Brood, m: Matriarch, now: number): void {
     if (m.buried) return;
-    if (!m.down) this.slaver(brood, now, m.frenzy > 0 ? 9 : 4);
-    const shed = m.clip === 'Breach' && m.t < 2.2;
+    if (!m.down && m.clip !== 'Brood') this.slaver(brood, now, m.frenzy > 0 ? 9 : 4);
+    const shed = (m.clip === 'Breach' && m.t < 2.2) || (m.clip === 'Birth' && m.t < 2.6);
     if (m.frenzy > 0 || shed) this.steam(brood, now, shed);
   }
   private slaver(brood: Brood, now: number, wet: number): void {
     const { body } = this;
-    const { x, y, z } = body.bone('Pharynx');
+    const { x, y, z } = body.bone('Mouth');
     for (let i = 0; i < wet; i++) {
       const u = (now * 0.8 + i / wet) % 1;
       const [ox, oz] = [dice(i, 1) - 0.5, dice(i, 2) - 0.5];
@@ -39,8 +43,8 @@ export class MatriarchBody {
   }
   private steam(brood: Brood, now: number, shed: boolean): void {
     const { body } = this;
-    for (let k = 1; k < 10; k++) {
-      const at = body.bone(`Abdomen_${k}`);
+    for (const [k, name] of BACK.entries()) {
+      const at = body.bone(name);
       const u = (now * (shed ? 1.6 : 0.9) + dice(k, 3)) % 1;
       const y0 = at.y + (shed ? 0.4 - 4 * u * u : 1.2 + 2.6 * u);
       if (y0 < 0) continue;

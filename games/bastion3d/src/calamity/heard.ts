@@ -11,16 +11,23 @@ import {
 import type { SoundRows } from '../data/cast-sound.ts';
 import { ARENA } from './arena.ts';
 import type { Calamity } from './calamity.ts';
-import { HEAVE, LUNGES } from './matriarch-birth.ts';
 import { NEST, nestAge, nestSpot } from './nest.ts';
+import { BREAKOUT } from './wall-break.ts';
 
 const say = (x: number, z: number, k: CalamitySound | undefined): void => {
   if (k) cueAt(x, z, `calamity:${k}`, CALAMITY_CUES[k]);
 };
 /** What the nests give off once they open. */
 const OPENING: Readonly<Record<CalamityId, SoundRows<CalamitySound>>> = {
-  M33: [0, 1, 2].map((k) => [LUNGES + k * HEAVE, 'heave'] as const),
-  K24: [[0.78, 'portcullis']],
+  M33: [
+    [0.8, 'heave'],
+    [1.45, 'heave'],
+    [4.5, 'heave'],
+  ],
+  K24: [
+    [0.4, 'portcullis'],
+    [BREAKOUT, 'capsize'],
+  ],
 };
 let felt = 0;
 let clip = '';

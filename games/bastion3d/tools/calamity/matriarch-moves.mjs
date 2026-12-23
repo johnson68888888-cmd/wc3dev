@@ -1,263 +1,174 @@
-// What the matriarch does, second by second. A row [t, value, ...] per intention of matriarch-rig.mjs.
+// What the matriarch does, second by second, from matriarch-keys.json. A row [t, value, ...] per intention of
+// matriarch-rig.mjs (REST); the rows `heavy` and `rear` name what both scythes of a pair do, `heavyR`, `rearL`... one
+// of them (matriarch-arms.mjs).
+import fs from 'node:fs';
 import { ease, follow } from '../duty/pose.mjs';
-import { AIR, STEP, Track } from './matriarch-rig.mjs';
+import { ARM_POSES } from './matriarch-arms.mjs';
+import { REST, Track } from './matriarch-rig.mjs';
 
 /** Metres of the world per unit of the art. */
-export const SIZE = 15;
+export const SIZE = 17;
 
-const keys = (row) => {
+const pairs = (row, value) => {
   const out = [];
-  for (let i = 0; i < row.length; i += 2) out.push([row[i], [row[i + 1]]]);
+  for (let i = 0; i < row.length; i += 2) out.push([row[i], value(row[i + 1])]);
   return out;
 };
+const numbers = (row) => pairs(row, (v) => [v]);
+const armRow = (arm, row) =>
+  pairs(row, (name) => {
+    const pose = ARM_POSES[arm][name];
+    if (!pose) throw Error(`No pose ${arm} ${name}`);
+    return pose;
+  });
+/** What hangs on her comes a moment later: the tail after the trunk, the tips of the petals after the head. */
+const LAG = 0.12;
+function trailing(at, seconds, loop) {
+  const when = (t) => (loop ? ((t % seconds) + seconds) % seconds : Math.max(0, Math.min(seconds, t)));
+  return (t) => {
+    const p = at(when(t));
+    const was = at(when(t - LAG));
+    const turned = p.twist + p.yaw - was.twist - was.yaw;
+    const nodded = p.lean + p.neck + p.nod - was.lean - was.neck - was.nod;
+    return {
+      ...p,
+      lash: p.lash + turned * 0.5,
+      curl: p.curl + (p.surge - was.surge) * 1.6,
+      jaw: p.jaw - Math.max(-0.2, Math.min(0.2, nodded * 0.0035)) * Math.min(1, p.jaw * 2),
+    };
+  };
+}
 /** A clip from rows; every row that is left out rests. */
 function clip(name, seconds, rows, more = {}) {
-  const tracks = Object.entries(rows).map(([k, row]) => [k, keys(row)]);
+  const given = { heavy: [0, 'poised'], rear: [0, 'poised'], ...rows };
+  const arms = {};
+  const dials = [];
+  for (const [k, row] of Object.entries(given)) {
+    const arm = /^(heavy|rear)([RL]?)$/.exec(k);
+    if (!arm) dials.push([k, numbers(row)]);
+    else {
+      const kind = arm[1] === 'heavy' ? 'Heavy' : 'Rear';
+      for (const s of arm[2] ? [arm[2]] : ['R', 'L']) arms[kind + s] = armRow(kind, row);
+    }
+  }
   const at = (t) => ({
-    ...Object.fromEntries(tracks.map(([k, row]) => [k, follow(row, t)[0]])),
-    beat: t * (more.beat ?? 0),
+    ...REST,
+    ...Object.fromEntries(dials.map(([k, row]) => [k, follow(row, t)[0]])),
+    ...Object.fromEntries(Object.entries(arms).map(([k, row]) => [k, follow(row, t)])),
     ...(more.gait && { gait: (t / seconds) % 1 }),
   });
-  return { name, seconds, at, ...more };
+  return { name, seconds, point: 'Mouth', at: trailing(at, seconds, more.loop), ...more };
 }
 const flat = (from, to) => (s) => ease(from, to, s);
 
-/** Over and down like a whale: up, over the edge, straight into the ground. */
-const DIVE = new Track((s) => 34 * flat(120, 330)(s) - 116 * flat(330, 800)(s), -900, 2400);
-/** Straight up out of the ground, over the top, and flat on her belly. */
-const OVER = [330, 860];
-const BREACH = new Track((s) => 84 - 142 * flat(...OVER)(s) + 58 * flat(960, 1200)(s), -1500, 3200);
-/** Length at which the back of the breach lies flat, and what is left to the tail. */
-const DOWN = 1200 + 760;
-const START = BREACH.point(0);
+/** Up, over the top like a whale, and straight down into the ground; behind her it lies flat. */
+const DIVE = new Track((s) => 90 * flat(-40, 170)(s) - 90 * flat(300, 560)(s) - 88 * flat(560, 850)(s), -2200, 3400);
+/** Straight up out of the ground, over, and down flat on her front. */
+const BREACH = new Track(
+  (s) => 90 - 90 * flat(420, 760)(s) - 72 * flat(760, 1060)(s) + 72 * flat(1230, 1370)(s),
+  -2200,
+  3600,
+);
+/** Length at which her belly has come to lie. */
+const DOWN = 1530;
 const END = BREACH.point(DOWN);
+const HOLE = BREACH.point(0);
+const BELLY = [-0.012, -0.355];
 /** Metres from the hole to where she stands after a breach. */
-export const LEAP = ((END[0] - START[0]) * SIZE) / 1000;
-
-const dive = (row) => {
-  const s = keys(row);
-  return (t) => {
-    const at = follow(s, t)[0];
-    return { track: DIVE, s: at, x: -DIVE.point(0)[0], y: -DIVE.point(0)[1], free: ease(60, 260, at) };
-  };
+const LEAP = (END[0] - HOLE[0] - BELLY[0]) * SIZE;
+const ride = (track, from, place) => (way, free) => {
+  const [s, f] = [numbers(way), numbers(free)];
+  const [x, y] = track.point(from);
+  return (t) => ({ track, s: follow(s, t)[0], x: place[0] - x, y: place[1] - y, free: follow(f, t)[0] });
 };
-const breach = (row) => {
-  const s = keys(row);
-  // the clip's own place is where she comes to rest
-  return (t) => {
-    const at = follow(s, t)[0];
-    return { track: BREACH, s: at, x: -END[0], y: -END[1], free: 1 - ease(DOWN - 260, DOWN - 40, at) };
-  };
+const dive = ride(DIVE, 0, BELLY);
+/** All of her along the ground, the chest a little lower than the belly. */
+const lie = ride(new Track(() => -3, -2200, 1200), 0, [BELLY[0] + 0.08, BELLY[1]]);
+const breach = ride(BREACH, DOWN, BELLY);
+/** Straight up out of her hatch; at its rim she lies down on her belly and draws the rest of her after her. */
+const HATCH = new Track((s) => 90 - 90 * flat(-430, 60)(s), -3600, 1500);
+const OUT = 640;
+/** Metres from the middle of the hatch to where she stands in the end. */
+const CLEAR = (HATCH.point(OUT)[0] - HATCH.point(-3600)[0]) * SIZE;
+const hatched = (way, free = [0, 1]) => {
+  const on = ride(HATCH, OUT, BELLY)(way, free);
+  return (t) => ({ ...on(t), stand: 1 });
 };
+/** How deep her belly hangs while she waits. */
+const DEEP = -1390;
 
-export const MOVES = [
-  clip(
-    'Idle',
-    4.8,
-    { jaw: [0, 0.5, 1.6, 0.62, 3.1, 0.42, 4.8, 0.5], yaw: [0, 0, 1.3, 9, 3.4, -9, 4.8, 0] },
-    { loop: true },
+/** Only her front is laid out; the tail lies as it fell. */
+const limp = (on) => (t) => ({ ...on(t), tail: 0 });
+/** What carries her in the clips that take her off her belly. */
+const RIDES = {
+  Dive: dive([0, 0, 0.34, 0, 0.72, 520, 1.35, 2100, 1.5, 2350], [0, 0, 0.32, 0, 0.56, 1]),
+  Breach: breach(
+    [0, -760, 0.34, 40, 0.62, 330, 0.86, 460, 1.36, 1080, 1.62, 1440, 1.8, DOWN],
+    [0, 1, 1.42, 1, 1.75, 0],
   ),
-  clip(
-    'Alert',
-    3.2,
-    {
-      jaw: [0, 0.3, 0.5, 0.12, 1.1, 0.5, 1.7, 0.1, 2.5, 0.42, 3.2, 0.3],
-      yaw: [0, 0, 0.7, 26, 1.3, 27, 2, -25, 2.6, -26, 3.2, 0],
-      neck: [0, 12, 0.8, 18, 1.6, 9, 2.4, 18, 3.2, 12],
-      roll: [0, 0, 0.9, 12, 2.2, -12, 3.2, 0],
-      curl: [0, 2, 1.6, 4, 3.2, 2],
-    },
-    { loop: true },
-  ),
-  clip(
-    'Walk',
-    1.5,
-    {
-      jaw: [0, 0.2],
-      neck: [0, -9, 0.38, -5, 0.75, -9, 1.12, -5, 1.5, -9],
-      heave: [0, 0, 0.19, 5, 0.38, -2, 0.75, 0, 0.94, 5, 1.12, -2, 1.5, 0],
-      yaw: [0, 5, 0.75, -5, 1.5, 5],
-    },
-    { loop: true, gait: true, stride: (STEP * SIZE) / 1000 / (1 - AIR) },
-  ),
-  // she cocks the whole neck back over her chest, then throws her weight behind the closing jaws
-  clip(
-    'Bite',
-    1.9,
-    {
-      jaw: [0, 0.4, 0.3, 0.15, 0.62, 1.12, 0.84, 1.2, 0.92, 0, 1.05, 0.05, 1.2, 0.14, 1.35, 0, 1.9, 0.5],
-      rear: [0, 0, 0.62, 21, 0.78, 22, 0.93, -7, 1.12, -5, 1.9, 0],
-      neck: [0, 0, 0.6, 26, 0.78, 30, 0.92, -44, 1.08, -40, 1.3, -20, 1.9, 0],
-      nod: [0, 0, 0.6, -20, 0.8, -26, 0.92, 4, 1.2, 14, 1.36, -8, 1.9, 0],
-      surge: [0, 0, 0.6, -58, 0.78, -64, 0.93, 104, 1.15, 92, 1.9, 0],
-      heave: [0, 0, 0.6, 16, 0.93, -10, 1.9, 0],
-      claw: [0, 0, 0.6, 1, 0.8, 1.2, 0.93, -0.4, 1.9, 0],
-      roll: [0, 0, 0.6, -14, 0.92, 10, 1.2, -16, 1.4, 12, 1.9, 0],
-      aim: [0, 0.8, 0.5, 1, 1.3, 1, 1.9, 0.8],
-      curl: [0, 0, 0.62, -1, 0.93, 5, 1.9, 0],
-      gulp: [0, -9, 1.2, -4.4, 1.7, 1, 1.9, 3],
-    },
-    { hits: [0.92] },
-  ),
-  // the tail is drawn out to one side first, held, and comes round with the body turning against it
-  clip(
-    'Sweep',
-    2.3,
-    {
-      lash: [0, 0, 0.62, -84, 0.86, -92, 1.18, 112, 1.34, 118, 1.7, 40, 2.3, 0],
-      curl: [0, 0, 0.6, 3, 0.9, 1, 1.1, -0.5, 1.4, 0, 2.3, 0],
-      yaw: [0, 0, 0.62, 34, 0.9, 36, 1.2, -40, 1.5, -26, 2.3, 0],
-      roll: [0, 0, 0.7, 14, 1.2, -18, 2.3, 0],
-      jaw: [0, 0.4, 0.6, 0.1, 1.05, 0.95, 1.5, 0.8, 2.3, 0.5],
-      heave: [0, 0, 0.7, -8, 1.15, 9, 2.3, 0],
-      surge: [0, 0, 0.7, 26, 1.18, -30, 2.3, 0],
-      neck: [0, 0, 0.7, -12, 1.2, 14, 2.3, 0],
-      sway: [0, 1, 0.3, 0.2, 1.8, 0.2, 2.3, 1],
-    },
-    { hits: [1.06] },
-  ),
-  clip(
-    'Spit',
-    2.4,
-    {
-      gulp: [0, 9, 0.7, -2.4, 0.84, -4.6, 2.4, -9],
-      throat: [0, 0, 0.6, 1.5, 0.84, 1.7, 0.94, 0.1, 1.1, 1.1, 1.19, 0.1, 1.35, 1, 1.44, 0, 2.4, 0],
-      jaw: [0, 0.4, 0.4, 0, 0.8, 0.12, 0.94, 0.92, 1.1, 0.6, 1.19, 0.95, 1.35, 0.6, 1.44, 1, 1.8, 0.7, 2.4, 0.5],
-      neck: [0, 0, 0.72, 34, 0.84, 36, 0.95, -4, 1.1, 14, 1.2, -4, 1.35, 12, 1.45, -8, 2.4, 0],
-      nod: [0, 0, 0.8, -22, 0.95, 8, 1.1, -8, 1.2, 8, 1.35, -8, 1.45, 10, 2.4, 0],
-      rear: [0, 0, 0.75, 15, 0.95, 6, 1.45, 3, 2.4, 0],
-      surge: [0, 0, 0.8, -46, 0.95, 28, 1.1, 0, 1.2, 28, 1.35, 4, 1.45, 34, 2.4, 0],
-      yaw: [0, 0, 0.9, -15, 1.1, 0, 1.3, 14, 1.5, 15, 2.4, 0],
-      aim: [0, 0.8, 0.5, 1, 1.8, 1, 2.4, 0.8],
-    },
-    { hits: [0.94, 1.19, 1.44] },
-  ),
-  // braced on her claws she drinks the air in, and every pull runs down the body as a lump
-  clip(
-    'Siphon',
-    4,
-    {
-      jaw: [0, 0.4, 0.4, 0, 0.8, 1.2, 2.86, 1.2, 2.96, 0, 3.2, 0.1, 4, 0.5],
-      neck: [0, 0, 0.45, 22, 0.8, -14, 2.8, -20, 2.97, 14, 4, 0],
-      nod: [0, 0, 0.8, 6, 2.8, 8, 2.98, -10, 4, 0],
-      surge: [0, 0, 0.5, -30, 0.8, 34, 2.8, -34, 2.97, -60, 4, 0],
-      heave: [0, 0, 0.8, -14, 2.8, -16, 3, 6, 4, 0],
-      claw: [0, 0, 0.8, 1.3, 2.8, 1.4, 4, 0],
-      throat: [
-        0, 0, 0.8, 1, 1.0, 0.3, 1.2, 1.3, 1.4, 0.3, 1.6, 1.3, 1.8, 0.4, 2, 1.4, 2.2, 0.5, 2.4, 1.5, 2.8, 1.6, 3, 0, 4,
-        0,
-      ],
-      shake: [0, 0, 0.8, 0.5, 2.8, 1.3, 2.96, 0.2, 3.4, 0, 4, 0],
-      gulp: [0, -9, 2.9, -4, 3.7, 8, 4, 11],
-      aim: [0, 0.8, 0.6, 1, 3, 1, 4, 0.8],
-      curl: [0, 0, 0.9, 4, 2.8, 6, 3, 0, 4, 0],
-      sway: [0, 1, 0.8, 1.8, 2.8, 2.4, 4, 1],
-    },
-    { hits: [0.81, 1.21, 1.61, 2.01, 2.41, 2.81, 2.95] },
-  ),
-  clip(
-    'Dive',
-    1.5,
-    {
-      jaw: [0, 0.4, 0.35, 0, 1.5, 0],
-      neck: [0, 0, 0.36, 20, 0.62, -34, 1.5, -44],
-      nod: [0, 0, 0.5, -14, 0.8, -8, 1.5, -8],
-      aim: [0, 0.8, 0.4, 1, 1.5, 1],
-      claw: [0, 0, 0.4, 1.4, 0.8, 0.2, 1.5, -0.6],
-      sway: [0, 1, 0.4, 0, 1.5, 0],
-      roll: [0, 0, 0.5, 0, 1.5, 46],
-    },
-    { ride: dive([0, 0, 0.34, -46, 0.62, 250, 1.4, 1650, 1.5, 1800]), hits: [0.72] },
-  ),
-  clip(
-    'Breach',
+  Brood: hatched([
+    0,
+    DEEP,
+    0.3,
+    DEEP - 40,
+    0.42,
+    DEEP + 190,
+    1.2,
+    DEEP,
+    1.7,
+    DEEP - 40,
+    1.82,
+    DEEP + 190,
     2.7,
-    {
-      jaw: [0, 1.2, 0.3, 1.2, 0.4, 0, 0.8, 0, 1.1, 0.7, 1.5, 0.3, 2.1, 1, 2.7, 0.5],
-      neck: [0, -44, 0.45, -40, 0.9, -8, 1.24, 24, 1.42, -6, 1.9, 10, 2.7, 0],
-      nod: [0, -8, 0.5, 0, 1.24, 12, 1.44, -10, 2.7, 0],
-      aim: [0, 1, 2, 1, 2.7, 0.8],
-      claw: [0, -0.6, 0.5, 1.2, 1.2, 1.5, 1.4, 0, 2.7, 0],
-      sway: [0, 0, 1.6, 0, 2.7, 1],
-      gulp: [0, -9, 0.45, -4, 1.3, 5, 1.8, 11, 2.7, 12],
-      roll: [0, 40, 0.5, 0, 2.7, 0],
-      shake: [0, 0.6, 0.4, 0, 1.36, 0, 1.4, 1, 1.8, 0, 2.7, 0],
-    },
-    {
-      ride: breach([0, -420, 0.36, 430, 0.62, 640, 0.82, 730, 1.36, 1430, 1.75, DOWN - 40, 2.1, DOWN, 2.7, DOWN]),
-      hits: [0.34, 1.36],
-    },
+    DEEP,
+    3.2,
+    DEEP,
+  ]),
+  Birth: hatched(
+    [
+      0,
+      DEEP,
+      0.1,
+      DEEP + 120,
+      0.38,
+      -1060,
+      0.62,
+      -960,
+      0.78,
+      -940,
+      1.18,
+      -620,
+      1.38,
+      -660,
+      1.88,
+      -300,
+      2.4,
+      -270,
+      2.9,
+      -290,
+      3.9,
+      -270,
+      4.35,
+      -160,
+      4.7,
+      180,
+      4.95,
+      240,
+      5.35,
+      560,
+      5.7,
+      OUT,
+    ],
+    [0, 1, 5.2, 1, 6.1, 0],
   ),
-  // her head goes into the ground and the ground opens in her stead: see src/calamity for the five petals
-  clip(
-    'Devour',
-    6,
-    {
-      jaw: [0, 0.4, 0.3, 0.05, 0.75, 1.2, 0.98, 1.2, 1.1, 0.2, 2.96, 0.3, 3.04, 0, 4.5, 0, 4.75, 1.15, 5.3, 1, 6, 0.5],
-      rear: [0, 0, 0.72, 33, 0.94, 35, 1.12, -12, 2.9, -14, 3.04, -6, 4.3, -9, 4.72, 22, 5.2, 16, 6, 0],
-      neck: [0, 0, 0.7, 22, 0.94, 26, 1.12, -104, 2.9, -110, 3.04, -96, 4.25, -100, 4.7, 18, 5.2, 10, 6, 0],
-      nod: [0, 0, 0.9, -18, 1.12, -22, 4.2, -20, 4.7, 8, 6, 0],
-      surge: [0, 0, 0.8, -60, 1.12, 70, 1.5, 58, 2.9, 88, 3.04, 8, 4.2, 40, 4.7, -40, 6, 0],
-      heave: [0, 0, 0.8, 22, 1.12, -14, 4.2, -14, 4.7, 14, 6, 0],
-      claw: [0, 0, 0.8, 1.5, 1.12, 1.2, 4.2, 1.2, 4.7, 0.8, 6, 0],
-      dig: [0, 0, 1.2, 0, 1.6, 0.8, 2.6, 1, 2.9, 0, 6, 0],
-      curl: [0, 0, 0.9, -1, 1.3, 7, 2.8, 10, 3.05, 2, 3.8, 4, 4.7, 0, 6, 0],
-      throat: [0, 0, 1.4, 0.5, 2.8, 1.8, 3.04, 0, 6, 0],
-      gulp: [0, -9, 3.3, -5, 4.2, 5, 4.7, 12, 6, 13],
-      shake: [0, 0, 0.7, 0.6, 1, 0, 1.3, 0.3, 2.7, 1.5, 2.86, 0, 3.02, 0, 3.05, 1.8, 3.5, 0, 4.7, 0.7, 5.2, 0, 6, 0],
-      aim: [0, 0.8, 0.6, 1, 5.2, 1, 6, 0.8],
-      sway: [0, 1, 1.2, 1.6, 2.7, 2.6, 2.86, 0, 3.1, 0, 4, 1, 6, 1],
-    },
-    { hits: [1.1, 3.02], beat: 9 },
-  ),
-  clip(
-    'Frenzy',
-    2,
-    {
-      jaw: [0, 0.4, 0.35, 0, 0.6, 1.2, 1.5, 1.1, 2, 0.5],
-      rear: [0, 0, 0.35, -5, 0.64, 30, 1.4, 27, 1.66, -4, 2, 0],
-      neck: [0, 0, 0.35, -26, 0.64, 20, 1.4, 14, 1.66, -10, 2, 0],
-      claw: [0, 0, 0.64, 1.6, 1.4, 1.4, 2, 0],
-      shake: [0, 0, 0.5, 0.6, 0.7, 1.7, 1.4, 1.2, 2, 0],
-      yaw: [0, 0, 0.6, -14, 0.9, 14, 1.2, -10, 1.5, 6, 2, 0],
-      curl: [0, 0, 0.6, 8, 1.4, 7, 2, 0],
-      throat: [0, 0, 0.6, 1.2, 1.4, 0.8, 2, 0],
-      sway: [0, 1, 0.6, 3, 1.5, 3, 2, 1],
-    },
-    { hits: [0.62] },
-  ),
-  clip('Hurt', 0.55, {
-    jaw: [0, 0.5, 0.09, 0.95, 0.55, 0.5],
-    neck: [0, 0, 0.09, 17, 0.26, 6, 0.55, 0],
-    yaw: [0, 0, 0.09, 17, 0.55, 0],
-    surge: [0, 0, 0.1, -26, 0.55, 0],
-    roll: [0, 0, 0.09, -13, 0.55, 0],
-    shake: [0, 0, 0.06, 1, 0.4, 0, 0.55, 0],
-  }),
-  // broken off in the middle of a move: she chokes on it, folds, and shakes it out of her head
-  clip('Stagger', 1.6, {
-    jaw: [0, 0.8, 0.12, 0.1, 0.4, 0.75, 0.8, 0.2, 1.6, 0.5],
-    neck: [0, 0, 0.16, 22, 0.52, -44, 0.9, -36, 1.6, 0],
-    yaw: [0, 0, 0.2, 24, 0.6, -14, 0.85, 14, 1.05, -12, 1.25, 7, 1.6, 0],
-    surge: [0, 0, 0.18, -44, 0.55, -24, 1.6, 0],
-    heave: [0, 0, 0.52, -16, 1, -13, 1.6, 0],
-    roll: [0, 0, 0.2, -16, 0.55, 20, 0.85, -14, 1.05, 12, 1.6, 0],
-    shake: [0, 0, 0.08, 1.4, 0.7, 0.4, 1.3, 0, 1.6, 0],
-  }),
-  // up once more, the strength goes out of her from the front to the tail, and the jaws fall open
-  clip('Death', 3.6, {
-    rear: [0, 0, 0.55, 30, 0.85, 31, 1.32, -7, 1.42, -4, 1.6, -7, 3.6, -7],
-    neck: [0, 0, 0.55, 30, 0.9, 34, 1.36, -62, 1.5, -52, 1.72, -60, 3.6, -62],
-    nod: [0, 0, 0.6, 14, 1.36, 14, 3.6, 18],
-    yaw: [0, 0, 0.6, -20, 1.36, 20, 3.6, 28],
-    roll: [0, 0, 0.9, -10, 1.4, 26, 3.6, 34],
-    jaw: [0, 0.5, 0.4, 1.2, 0.95, 1.1, 1.3, 0.3, 1.45, 0.7, 2, 0.45, 2.8, 0.78, 3.6, 0.82],
-    heave: [0, 0, 0.6, 14, 1.36, -26, 3.6, -30],
-    surge: [0, 0, 0.7, -34, 1.36, 44, 3.6, 48],
-    curl: [0, 0, 0.8, 8, 1.5, 7, 1.85, -1.4, 1.95, -0.4, 2.1, -1.4, 3.6, -1.4],
-    limp: [0, 0, 1, 0, 1.45, 1, 3.6, 1],
-    shake: [0, 0, 0.3, 1.4, 0.9, 1, 1.3, 0, 2.2, 0, 2.3, 0.7, 2.6, 0, 3.6, 0],
-    sway: [0, 1, 1, 1.4, 2, 0, 3.6, 0],
-    lash: [0, 0, 0.9, 30, 1.8, -26, 3.6, -30],
-  }),
-];
+  Death: limp(lie([0, 0], [0, 0, 0.86, 0, 1.34, 0.95, 1.46, 0.86, 1.6, 0.96, 3.6, 0.97])),
+};
+const LEAPS = { Breach: LEAP, Birth: CLEAR };
+export const MOVES = Object.entries(JSON.parse(fs.readFileSync(new URL('matriarch-keys.json', import.meta.url)))).map(
+  ([name, { seconds, rows, ...more }]) =>
+    clip(name, seconds, rows, {
+      ...more,
+      ...(RIDES[name] && { ride: RIDES[name] }),
+      ...(LEAPS[name] && { leap: +LEAPS[name].toFixed(2) }),
+    }),
+);

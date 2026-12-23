@@ -1,19 +1,21 @@
 # The five calamities: reduce, animate, register
 
-Input: the delivery folder `14-五大灾厄-模型` (`models/<id>/source.glb`, `manifest.json`). Read only.
+Input: the delivery folder `14-五大灾厄-模型` (`models/<id>/source.glb`, `manifest.json`), and for the matriarch
+`17-裂冕渊母-M34`, the four-scythed body that took the place and the name of M33. Read only.
 `GLTF_TOOLS` and `KTX_CLI` as for `tools/pack-art.mjs`. The rigged folder is scratch space.
 
 ```
-node games/bastion3d/tools/calamity/matriarch.mjs <delivery> <rigged>       # M33: skeleton kept, every clip anew
+node games/bastion3d/tools/calamity/matriarch.mjs <delivery M34> <rigged>   # M33: a skeleton of her own
 node games/bastion3d/tools/calamity/emperor.mjs <delivery> <rigged>         # K24: a skeleton of his own
 node games/bastion3d/tools/calamity/still.mjs <delivery> <rigged> [ID ...]           # nests and weapons
 node games/bastion3d/tools/calamity/register.mjs <delivery> <rigged> [ID ...]  # art/calamity and art/manifest.json
 ```
 
-- `matriarch-rig.mjs` turns a handful of dials (aim, rear, lash, gulp ...) into all bones; `matriarch-moves.mjs` holds
-  the clips as curves of those dials. `emperor-bones.mjs` places the emperor's joints and weighs his skin,
-  `emperor-rig.mjs` poses arms and fingers by where a hand is and which way it looks, `emperor-moves.mjs` has his clips.
-  She faces +X, up is +Y, right is +Z; `SIZE` metres to one unit of the art.
+- `matriarch-bones.mjs` places her joints, cuts the mesh into parts and weighs it; `matriarch-rig.mjs` turns a handful
+  of dials into all bones, `matriarch-arms.mjs` the four scythes. The clips are curves of those dials in
+  `matriarch-keys.json`; what carries her through the earth is in `matriarch-moves.mjs`. `emperor-bones.mjs` places the
+  emperor's joints and weighs his skin, `emperor-rig.mjs` poses arms and fingers by where a hand is and which way it
+  looks, `emperor-moves.mjs` has his clips. She faces +X, up is +Y, right is +Z; `SIZE` metres to one unit of the art.
 - The bake writes seconds, hits, stride and the place of the mouth at each hit to `src/data/calamity-clips.json`. The
   rules and sounds read them: after moving a hit, bake, register, and run `npm run sfx:casts` if a charge no longer
   fits.

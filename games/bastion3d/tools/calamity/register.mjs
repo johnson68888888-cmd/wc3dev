@@ -9,7 +9,11 @@ import { at } from './kit.mjs';
 const [delivery, rigged, ...only] = process.argv.slice(2);
 const ART = at('../../art/');
 const GAME = at('src/assets/calamity/');
-const assets = JSON.parse(fs.readFileSync(path.join(delivery, 'manifest.json'))).assets;
+const listed = JSON.parse(fs.readFileSync(path.join(delivery, 'manifest.json')));
+/** A delivery of many in folders of their own, or of one body that takes another's place and its name. */
+const assets = listed.assets ?? [
+  { id: listed.replaces, taskId: listed.tripo.taskId, portable: 'source.glb', picture: listed.reference },
+];
 
 async function writeMaps(root, dir) {
   const m = root.listMaterials()[0];
@@ -40,8 +44,10 @@ async function register(id) {
   const maps = await writeMaps(root, dir);
   const source = Buffer.from(await io.writeBinary(doc));
   fs.writeFileSync(path.join(dir, 'source.glb'), source);
-  const reference = fs.readdirSync(from).find((f) => f.startsWith('reference.'));
-  fs.copyFileSync(path.join(from, reference), path.join(dir, reference));
+  const picture = own.picture ?? fs.readdirSync(from).find((f) => f.startsWith('reference.'));
+  const reference = `reference${path.extname(picture)}`;
+  for (const f of fs.readdirSync(dir)) if (f.startsWith('reference.') && f !== reference) fs.rmSync(path.join(dir, f));
+  fs.copyFileSync(path.join(from, picture), path.join(dir, reference));
   const game = fs.readFileSync(path.join(GAME, `${id}.glb`));
   const { extensionsUsed } = JSON.parse(game.toString('utf8', 20, 20 + game.readUInt32LE(12)));
   const prims = root.listMeshes().flatMap((m) => m.listPrimitives());

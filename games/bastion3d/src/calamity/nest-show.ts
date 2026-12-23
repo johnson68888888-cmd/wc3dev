@@ -1,5 +1,5 @@
-// A nest at work. The matriarch's: hot breath out of its tunnel, pebbles that jump on the ramp, five seams that spread
-// before it, and the earth her claws throw up as she drags herself out.
+// A nest at work. The matriarch's: hot breath out of its tunnel, pebbles that jump on the ramp, and the hatch before
+// it. The emperor's: the citadel, its gate and its wall.
 import * as T from 'three/webgpu';
 import type { CalamityId } from '../data/calamity.ts';
 import { dice } from '../fx/dice.ts';
@@ -8,7 +8,7 @@ import { groundY } from '../world/heights.ts';
 import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
 import { calamityModel } from './files.ts';
 import { CitadelGate } from './gate-show.ts';
-import { HEAVE, LUNGES } from './matriarch-birth.ts';
+import { hatchShow } from './hatch-show.ts';
 import { GROWS, NEST, nestAge, nestSpot, SETTLES } from './nest.ts';
 
 const clip = (u: number) => Math.min(1, Math.max(0, u));
@@ -41,8 +41,7 @@ export class NestView {
       return;
     }
     if (force > 0) breathe(s, now, force);
-    seams(s, a);
-    if (state === 'out') scramble(s, a);
+    hatchShow(s, a, now, force);
   }
 }
 /** How hard the thing inside works, 0..1. */
@@ -75,36 +74,5 @@ function breathe(s: Brood, now: number, force: number): void {
     const size = 0.14 + 0.3 * dice(i, 9) ** 2;
     const hop = force * (0.4 + 1.1 * dice(i, 10)) * Math.sin(Math.PI * u);
     s.air.fire.rock.push(x, groundY(x, z) + 0.1 + hop, z, size, size, size, i, u * 4 * force, i * 2 + u * 3 * force, 0);
-  }
-}
-/** Five seams run out in front of the ramp while it grows, and close again. */
-function seams(s: Brood, a: number): void {
-  const { state } = NEST;
-  const grown = state === 'grow' ? clip(a / GROWS) : 1;
-  const left = state === 'off' ? clip(1 - a / SETTLES) : state === 'out' ? clip(1 - (a - 6) / 3) : 1;
-  if (left <= 0) return;
-  const [x, z] = nestSpot(NEST.mouth + 6, 0);
-  s.throat(x, z, 7.5, NEST.yaw);
-  s.pitLife.value.set(0, 0.76 * grown, left, 0.5 + 0.4 * Math.sin(a * 3));
-  s.pitBeat.value.set(1, 0, 0, 0);
-}
-/** Each pull throws the ground back from her claws. */
-function scramble(s: Brood, a: number): void {
-  for (let k = 0; k < 4; k++) {
-    const b = a - LUNGES - k * HEAVE;
-    if (b <= 0 || b > 2) continue;
-    camShake(0.045 * Math.exp(-b * 8));
-    const ahead = NEST.mouth - 5 + k * 8;
-    for (const side of [-3, 3]) {
-      const [px, pz] = nestSpot(ahead, side);
-      s.hurl(px, pz, 0.6, b, 8, 9, 1.3, 300 + k * 50 + side);
-      for (let i = 0; i < 9; i++) {
-        const j = k * 40 + i + side;
-        const r = (3 + 3 * dice(j, 2)) * (1 - Math.exp(-b * 4));
-        const turn = NEST.yaw + Math.sign(side) * (0.6 + 1.6 * dice(j, 1));
-        const [x, z] = [px + Math.sin(turn) * r, pz + Math.cos(turn) * r];
-        s.dust(x, groundY(x, z) + 0.5 + b * 1.5 * dice(j, 3), z, 1.2 + b * 2, j, 0.05 + b * 0.47, CLOD);
-      }
-    }
   }
 }

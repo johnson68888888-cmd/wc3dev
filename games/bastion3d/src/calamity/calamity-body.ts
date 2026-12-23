@@ -22,7 +22,7 @@ const FADE: Readonly<Record<string, number>> = {
   Birth: 0.001,
 };
 const FAR = 75;
-const LOOPS = ['Idle', 'Alert', 'Walk'];
+const LOOPS = ['Idle', 'Alert', 'Walk', 'Brood'];
 
 export class CalamityBody {
   readonly root: T.Object3D;

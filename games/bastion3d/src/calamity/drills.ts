@@ -10,7 +10,7 @@ function pace(m: Calamity, dt: number): void {
 }
 type Drill = (m: Calamity, dt: number) => void;
 const ALWAYS: Readonly<Record<string, Drill>> = {
-  birth: (m, dt) => m.comeOut(dt),
+  birth: (m) => m.comeOut(),
   idle: (m) => m.stand(),
   alert: (m) => m.stand('Alert'),
   walk: pace,
