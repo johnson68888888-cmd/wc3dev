@@ -25,6 +25,8 @@ function geyser(wait: number, x: number, z: number, size: number, dmg: number, f
 function squall(f: Emperor, size: number, dmg: number, push: number): void {
   const { x, z, yaw } = f;
   note('squall', x, groundY(x, z), z, yaw, size);
+  // the great one is steel, not only wind
+  if (size > 15) note('scythes', x, groundY(x, z), z, yaw, size);
   const struck = new Set<number>();
   for (let k = 0; k < 8; k++)
     later(k * 0.045, () => sector(x, z, yaw, 4 + ((size - 4) * (k + 1)) / 8, 0.95, dmg, { push, stun: 0.6, struck }));
@@ -48,7 +50,7 @@ function heart(f: Emperor): void {
 }
 const hammer: Blow = (f, _k, p) => {
   const y = groundY(p[0], p[2]);
-  note('quake', p[0], y, p[2], f.yaw, 5, [1]);
+  note('fulgur', p[0], y, p[2], f.yaw, 5);
   note('fork', p[0], y, p[2], 0, 1.6, [p[0] + 2, y + 22, p[2] - 2, p[0], y + 0.1, p[2]]);
   blast(p[0], p[2], 4.4, UNIT.J2.dmg, { push: 3.2, stun: 1, rim: 0.6 });
   if (++f.charge < 3) return;

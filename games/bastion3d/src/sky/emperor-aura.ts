@@ -5,7 +5,11 @@ import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import { type Aura, CORE_AT, gather, HANDS, lightTrail, MAW, on, out, shaft, TIPS, way } from './aura-kit.ts';
 import { hoop } from './boss-show.ts';
-import { BLUE, STARLIGHT } from './tones.ts';
+import { gunRing } from './dragon-show.ts';
+import type { Emperor } from './emperor.ts';
+import type { Body } from './fighter-view.ts';
+import type { Tempest } from './storm.ts';
+import { BLUE, type Place3, STARLIGHT } from './tones.ts';
 import { crawl, PALE, voltArc } from './volt.ts';
 
 const hammer =
@@ -62,12 +66,8 @@ const RINGS = [
   [1.35, 4.1],
   [1.8, 6.4],
 ] as const;
-const cannon: Aura = (s, f, b) => {
-  const p = on(b, CORE_AT.J2);
-  const { at, lasts, long } = CANNON;
-  const done = way(f.t, at + lasts, at + lasts + 0.35);
-  if (f.t < at) gather(s, p, 11, way(f.t, 0.5, at - 0.1), 40, 1.5);
-  if (done >= 1) return;
+function barrel(s: Tempest, f: Emperor, b: Body, p: Place3, done: number): void {
+  const { at } = CANNON;
   for (const [k, [from, d]] of RINGS.entries()) {
     const born = way(f.t, from, from + 0.28);
     if (born <= 0) continue;
@@ -75,12 +75,29 @@ const cannon: Aura = (s, f, b) => {
     const kick = f.t > at ? 0.35 + 0.12 * Math.sin(s.time * 40 + k) : 0;
     const r = (2.5 - k * 0.45) * (2.4 - 1.4 * born ** 3) + kick;
     const light = born * (1 - done);
-    hoop(c, f.yaw, r, 0.3, [0.3, 0.9, 2.1], light, s.time * (k % 2 ? -3 : 3) * (1 + k), 3);
-    hoop(c, f.yaw, r * 0.72, 0.12, [1.1, 1.5, 2.2], light, -s.time * 5, 5);
+    // it comes in wide, spins down, and locks with a jolt
+    const spin = 9 * (1 - born) ** 2 + (f.t > at ? s.time * 6 : 0);
+    gunRing(
+      s,
+      c,
+      [Math.sin(f.yaw), 0, Math.cos(f.yaw)],
+      r * 1.35 * (1 - done ** 2),
+      spin * (k % 2 ? -1 : 1),
+      0.5 + light,
+    );
+    hoop(c, f.yaw, r * 0.6, 0.12, [1.1, 1.5, 2.2], light, -s.time * 5, 5);
     if (f.t < from + 0.4) s.glow(...c, 4 * born, BLUE, 0.9 * (1 - way(f.t, from + 0.2, from + 0.4)));
     const rim = f.yaw + Math.PI / 2;
     voltArc(on(b, TIPS.J2[k % 2]), out(f, c, k % 2 ? r : -r, rim), s.time, k * 9, 0.7, light * 0.8, PALE);
   }
+}
+const cannon: Aura = (s, f, b) => {
+  const p = on(b, CORE_AT.J2);
+  const { at, lasts, long } = CANNON;
+  const done = way(f.t, at + lasts, at + lasts + 0.35);
+  if (f.t < at) gather(s, p, 11, way(f.t, 0.5, at - 0.1), 40, 1.5);
+  if (done >= 1) return;
+  barrel(s, f, b, p, done);
   if (f.t < at) {
     camShake(0.018 * way(f.t, 1, at));
     return;

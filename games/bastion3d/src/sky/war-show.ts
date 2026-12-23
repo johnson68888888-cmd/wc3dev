@@ -6,6 +6,7 @@ import { cut, seal } from './blade-show.ts';
 import { fist, gale, quake, rend } from './blow-show.ts';
 import { furrow, geyser, squall, unveil } from './boss-show.ts';
 import { leap, mendLight, pulse, rift } from './cast-show.ts';
+import { fulgur, scythes } from './dragon-show.ts';
 import { crown, gnash, starfire } from './drake-show.ts';
 import { end, night } from './end-show.ts';
 import { parting, slash, verdict } from './judge-show.ts';
@@ -36,6 +37,8 @@ const SHOWS: Partial<Record<Note['kind'], readonly [life: number, shake: number,
   fist: [1.1, 0.14, fist],
   quake: [2.6, 0.075, quake],
   rend: [1.1, 0.07, rend],
+  fulgur: [2.2, 0.08, fulgur],
+  scythes: [1.6, 0.01, scythes],
   gale: [2.2, 0, gale],
   cut: [0.4, 0.025, cut],
   seal: [2, 0, seal],
@@ -60,7 +63,7 @@ const SHOWS: Partial<Record<Note['kind'], readonly [life: number, shake: number,
   unveil: [1.1, 0.4, unveil],
   greatsword: [2.2, 0.22, greatsword],
   cross: [1.7, 0.09, cross],
-  tear: [1.7, 0.03, tear],
+  tear: [2.1, 0.03, tear],
   snap: [1.9, 0.07, snap],
   night: [6.3, 0.012, night],
   end: [6, 0.065, end],
@@ -69,6 +72,7 @@ const SHOWS: Partial<Record<Note['kind'], readonly [life: number, shake: number,
 const STOPS: Partial<Record<Note['kind'], number>> = {
   fist: 0.03,
   quake: 0.055,
+  fulgur: 0.05,
   crown: 0.075,
   crush: 0.035,
   shatter: 0.09,

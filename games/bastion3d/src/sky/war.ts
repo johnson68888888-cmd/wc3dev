@@ -44,6 +44,8 @@ type NoteKind =
   | 'cave'
   | 'fist'
   | 'quake'
+  | 'fulgur'
+  | 'scythes'
   | 'rend'
   | 'gale'
   | 'mend'

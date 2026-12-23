@@ -4,6 +4,7 @@ import { type Ink, ribbonPoint } from '../fx/strike-batch.ts';
 import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { groundY } from '../world/heights.ts';
 import { out3, plate } from './blow-show.ts';
+import { spire } from './dragon-show.ts';
 import type { Tempest } from './storm.ts';
 import { BLUE, fade, GREY, type Place3, type Show, STARLIGHT } from './tones.ts';
 import { banks } from './volt-show.ts';
@@ -108,14 +109,33 @@ export const squall: Show = (s, n, a) => {
   }
   lifted(s, n, a);
 };
+function glass(s: Tempest, n: Note, a: number): void {
+  const r = n.size;
+  for (let i = 0; i < 4; i++) {
+    const turn = i * 1.571 + dice(n.seed, 3) * 6;
+    const far = i ? r * 0.35 : 0;
+    const long = r * (i ? 0.85 : 1.5) * (0.8 + 0.4 * dice(n.seed + i, 4));
+    spire(
+      s,
+      n.x + Math.cos(turn) * far,
+      n.z + Math.sin(turn) * far,
+      turn,
+      a - i * 0.02,
+      long,
+      n.seed + i,
+      0.5 + 0.06 * i,
+    );
+  }
+}
 /** The ground gives its pressure back in one hard column. */
 export const geyser: Show = (s, n, a) => {
   const r = n.size;
   const high = r * 2.6 * Math.min(1, a * 13) * (1 - 0.45 * a);
-  if (a < 0.55)
-    for (let i = 0; i < 4; i++) {
+  glass(s, n, a);
+  if (a < 0.3)
+    for (let i = 0; i < 2; i++) {
       const [lx, lz] = [(dice(n.seed + i, 1) - 0.5) * 0.5, (dice(n.seed + i, 2) - 0.5) * 0.5];
-      const tint = i === 3 ? STARLIGHT : BLUE;
+      const tint = i === 1 ? STARLIGHT : BLUE;
       s.jet(
         n.x,
         n.y - 0.2,
@@ -123,15 +143,15 @@ export const geyser: Show = (s, n, a) => {
         lx,
         1,
         lz,
-        high * (1 - i * 0.17),
-        r * (0.95 - i * 0.13),
+        high * 0.75 * (1 - i * 0.17),
+        r * (0.6 - i * 0.13),
         tint,
         n.seed + i,
-        (a / 0.55) ** 2,
+        (a / 0.3) ** 2,
       );
     }
   if (a < 0.08) s.fire.field.ring(n.x, n.z, 0, r * 0.6, 1, 0);
-  s.glow(n.x, n.y + 1, n.z, r * 2.1, BLUE, 1.4 * fade(a, 0.26));
+  s.glow(n.x, n.y + 1, n.z, r * 2.1, BLUE, 1.1 * fade(a, 0.2));
   s.ring(n.x, n.y, n.z, r * (0.25 + 1.0 * out3(a * 8)), BLUE, n.seed, a / 0.34);
   for (let i = 0; i < 5; i++)
     plate(
@@ -167,6 +187,14 @@ function vent(s: Tempest, n: Note, b: number, k: number, x: number, z: number): 
   const tint = k % 3 ? BLUE : STARLIGHT;
   s.jet(px, groundY(x, z), pz, ox * 0.45 + dx * 0.5, 0.8, oz * 0.45 + dz * 0.5, h, 1.8, tint, n.seed + k);
 }
+/** The sides of the trench turn to glass, and go with the blast that follows. */
+function wall(s: Tempest, n: Note, b: number, k: number, u: number, [x, z]: readonly [number, number]): void {
+  const [dx, dz] = [Math.sin(n.yaw), Math.cos(n.yaw)];
+  const side = k % 4 ? 1 : -1;
+  const long = 2.6 + 2 * dice(n.seed + k, 21);
+  const [gx, gz] = [x + dz * side * 3, z - dx * side * 3];
+  spire(s, gx, gz, Math.atan2(-dx * side, dz * side), b, long, n.seed + k, 1.45 + 0.18 * u);
+}
 /** What the cannon does to the ground: a trench that opens as the front passes, walls standing up along it. */
 export const furrow: Show = (s, n, a) => {
   const [dx, dz] = [Math.sin(n.yaw), Math.cos(n.yaw)];
@@ -179,7 +207,8 @@ export const furrow: Show = (s, n, a) => {
     const y = groundY(x, z);
     banks(s, n, b, k, x, y, z, dx * 1.25, dz * 1.25);
     if (b < 1.5) s.fire.field.ring(x, z, 0, 2.2, 1, 0, 0.5);
-    if (b < 1.3 && k % 2) vent(s, n, b, k, x, z);
+    if (b < 0.5 && k % 4 === 1) vent(s, n, b, k, x, z);
+    if (k % 2 === 0) wall(s, n, b, k, u, [x, z]);
     if (k % 2) s.fire.smoke(x, y + 0.9 + b * 1.7, z, 2 + b * 1.6, n.seed + k, 0.12 + b * 0.35);
     else
       s.dust(x + dz * 3 * Math.sin(k), y + 0.6 + b, z - dx * 3 * Math.sin(k), 1.8 + b * 1.6, n.seed + k, 0.1 + b * 0.3);

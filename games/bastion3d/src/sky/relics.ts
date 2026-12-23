@@ -14,15 +14,70 @@ interface Make {
   readonly light: readonly [number, number, number];
   /** Light that gathers at its outline. */
   readonly rim: number;
+  /**
+   * Which way it looks and where its top is, as modelled; it is turned to +z and +y and measured by its longest side.
+   */
+  readonly faces?: readonly [look: readonly number[], top: readonly number[]];
+  /** The piece it is cut from, when that is not its own, and what of it stays: by the middle of a triangle. */
+  readonly from?: string;
+  readonly keep?: (x: number, y: number, z: number) => boolean;
   /** Another colour for its painting. */
   readonly paint?: (ink: Vec) => Vec;
 }
+const AZURE = (i: Vec) => smoothstep(0.1, 0.4, i.b.sub(i.r));
+const SKULL = [
+  [0.38, -0.42, -0.82],
+  [0.15, 0.9, -0.42],
+] as const;
 const MAKES = {
   judgeFeather: { max: 70, mask: (i) => smoothstep(0.08, 0.4, i.r.sub(i.b)), light: [2.6, 1.5, 0.35], rim: 0.5 },
   starCrystal: { max: 110, mask: (i) => smoothstep(0.02, 0.3, i.b.sub(i.g)), light: [1.5, 0.35, 2.6], rim: 0.5 },
   starCore: { max: 24, mask: (i) => smoothstep(0.05, 0.3, i.b.sub(i.g)), light: [2, 0.4, 2.9], rim: 0.35 },
   tornBoulder: { max: 90, mask: (i) => smoothstep(0.14, 0.42, i.r.sub(i.b)), light: [3, 0.95, 0.12], rim: 0 },
   dragonSword: { max: 8, mask: (i) => smoothstep(0.1, 0.4, i.b.sub(i.r)), light: [0.7, 1.5, 3], rim: 0.25 },
+  voltSpire: { max: 130, mask: AZURE, light: [0.5, 1.5, 3.2], rim: 0.2 },
+  wingBlade: { max: 18, mask: AZURE, light: [0.6, 1.4, 3], rim: 0.08, keep: (_x, y) => y > -0.24 },
+  cannonRing: {
+    max: 6,
+    mask: AZURE,
+    light: [0.6, 1.5, 3.2],
+    rim: 0.03,
+    faces: [
+      [1, 0, 0],
+      [0, 1, 0],
+    ],
+  },
+  dragonSkull: { max: 2, mask: AZURE, light: [0.6, 1.5, 3.4], rim: 0.05, faces: SKULL },
+  // the same head without its lower jaw
+  bite: {
+    max: 2,
+    mask: AZURE,
+    light: [0.6, 1.5, 3.4],
+    rim: 0.05,
+    faces: SKULL,
+    from: 'dragonSkull',
+    keep: (_x, y, z) => z < 0.08 || z > 0.385 || y > (z > 0.24 ? -0.15 : -0.1),
+  },
+  dragonJaw: {
+    max: 2,
+    mask: AZURE,
+    light: [0.6, 1.5, 3.4],
+    rim: 0.05,
+    faces: [
+      [0.35, -0.94, 0],
+      [0.94, 0.35, 0],
+    ],
+  },
+  starClaw: {
+    max: 2,
+    mask: AZURE,
+    light: [0.7, 1.5, 3.2],
+    rim: 0.06,
+    faces: [
+      [0, -0.4, -0.92],
+      [0, 0.92, -0.4],
+    ],
+  },
   // the shape of the ice spire in the titan's stone, molten at the root
   fang: {
     max: 80,
@@ -35,23 +90,64 @@ const MAKES = {
 type Kind = keyof typeof MAKES;
 const pieces = new Map<string, Piece>();
 
-/** Fetches the pieces: one metre long, the long way up. */
+const NAME = /([^/]+)\.glb$/;
+/** Fetches the pieces: one metre long, the long way up, or turned the way they look. */
 export async function loadRelics(loader: Parameters<typeof unpack>[1]): Promise<void> {
   if (pieces.size) return;
-  pieces.set('fang', prop('iceSpire', 1));
-  const all = Object.entries(files).map(async ([file, url]) => {
-    const piece = await unpack(url, loader);
-    const { geo } = piece;
-    geo.computeBoundingBox();
-    const span = geo.boundingBox?.getSize(new T.Vector3()) ?? new T.Vector3(1, 1, 1);
-    const long = Math.max(span.x, span.y, span.z);
-    if (long > span.y * 1.3) upright(geo);
-    geo.computeBoundingBox();
-    const tall = geo.boundingBox?.getSize(span).y ?? 1;
-    geo.scale(1 / tall, 1 / tall, 1 / tall);
-    pieces.set(file.slice(file.lastIndexOf('/') + 1, -4), piece);
-  });
+  const raw = new Map<string, Piece>();
+  const all = Object.entries(files).map(async ([file, url]) =>
+    raw.set(NAME.exec(file)?.[1] ?? '', await unpack(url, loader)),
+  );
   await Promise.all(all);
+  for (const [name, { faces, from, keep }] of Object.entries(MAKES) as [string, Make][]) {
+    const piece = name === 'fang' ? prop('iceSpire', 1) : raw.get(from ?? name);
+    if (!piece) throw Error(`Relic ${name} has no file`);
+    pieces.set(name, piece);
+    if (name === 'fang') continue;
+    const geo = piece.geo.clone();
+    pieces.set(name, { ...piece, geo });
+    shape(geo, faces, keep);
+  }
+}
+/** A turned piece is cut by its own axes, a standing one as it was modelled. */
+function shape(geo: T.BufferGeometry, faces: Make['faces'], keep: Make['keep']): void {
+  if (faces) turned(geo, faces);
+  if (keep) cut(geo, keep);
+  if (!faces) tall(geo);
+}
+const spanOf = (geo: T.BufferGeometry): T.Vector3 => {
+  geo.computeBoundingBox();
+  return geo.boundingBox?.getSize(new T.Vector3()) ?? new T.Vector3(1, 1, 1);
+};
+function turned(geo: T.BufferGeometry, [look, top]: NonNullable<Make['faces']>): void {
+  const f = new T.Vector3(...look).normalize();
+  const side = new T.Vector3(...top).cross(f).normalize();
+  const m = new T.Matrix4().makeBasis(side, f.clone().cross(side), f);
+  geo.applyQuaternion(new T.Quaternion().setFromRotationMatrix(m).invert());
+  geo.center();
+  const { x, y, z } = spanOf(geo);
+  geo.scale(1 / Math.max(x, y, z), 1 / Math.max(x, y, z), 1 / Math.max(x, y, z));
+}
+function tall(geo: T.BufferGeometry): void {
+  const { x, y, z } = spanOf(geo);
+  if (Math.max(x, z) > y * 1.3) upright(geo);
+  const long = spanOf(geo).y;
+  geo.scale(1 / long, 1 / long, 1 / long);
+}
+/** Drops the triangles whose middle is not to be kept. */
+function cut(geo: T.BufferGeometry, keep: NonNullable<Make['keep']>): void {
+  const [ix, at] = [geo.index, geo.attributes.position];
+  if (!ix) return;
+  const left: number[] = [];
+  const v = new T.Vector3();
+  const mid = new T.Vector3();
+  for (let i = 0; i < ix.count; i += 3) {
+    const tri = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)];
+    mid.set(0, 0, 0);
+    for (const k of tri) mid.add(v.fromBufferAttribute(at, k));
+    if (keep(mid.x / 3, mid.y / 3, mid.z / 3)) left.push(...tri);
+  }
+  geo.setIndex(left);
 }
 /** Turns a blade modelled aslant: the line between its two ends becomes the way up, the higher end on top. */
 function upright(geo: T.BufferGeometry): void {
@@ -111,6 +207,18 @@ class Pool {
     this.way.set(way[0], way[1], way[2]).normalize();
     this.q.setFromUnitVectors(UP, this.way).multiply(this.own.setFromAxisAngle(UP, spin));
     this.m.compose(this.at.set(p[0], p[1], p[2]), this.q, this.size.set(wide, long, wide));
+    this.add(heat);
+  }
+  /** Its middle at `p`, looking along `fwd` with its top towards `up`; both unit vectors, square to each other. */
+  pose(p: readonly number[], fwd: readonly number[], up: readonly number[], size: number, heat: number): void {
+    if (this.n >= this.max || size < 0.02) return;
+    const { at, way, size: side } = this;
+    way.set(fwd[0], fwd[1], fwd[2]);
+    at.set(up[0], up[1], up[2]);
+    this.m.makeBasis(side.crossVectors(at, way), at, way).scale(side.setScalar(size)).setPosition(p[0], p[1], p[2]);
+    this.add(heat);
+  }
+  private add(heat: number): void {
     this.m.toArray(this.mesh.instanceMatrix.array, this.n * 16);
     this.heat.setX(this.n++, heat);
   }
@@ -128,7 +236,28 @@ export class Relics {
   readonly hill = new Pool('tornBoulder');
   readonly sword = new Pool('dragonSword');
   readonly fang = new Pool('fang');
-  private readonly all = [this.feather, this.crystal, this.core, this.hill, this.sword, this.fang];
+  readonly spire = new Pool('voltSpire');
+  readonly blade = new Pool('wingBlade');
+  readonly ring = new Pool('cannonRing');
+  readonly skull = new Pool('dragonSkull');
+  readonly bite = new Pool('bite');
+  readonly jaw = new Pool('dragonJaw');
+  readonly claw = new Pool('starClaw');
+  private readonly all = [
+    this.feather,
+    this.crystal,
+    this.core,
+    this.hill,
+    this.sword,
+    this.fang,
+    this.spire,
+    this.blade,
+    this.ring,
+    this.skull,
+    this.bite,
+    this.jaw,
+    this.claw,
+  ];
 
   constructor() {
     for (const p of this.all) this.group.add(p.mesh);

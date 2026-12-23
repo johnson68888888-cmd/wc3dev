@@ -6,6 +6,7 @@ import { type Ink, ribbonPoint } from '../fx/strike-batch.ts';
 import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { groundY } from '../world/heights.ts';
 import { out3, quake } from './blow-show.ts';
+import { devourer, orbits } from './dragon-show.ts';
 import type { Tempest } from './storm.ts';
 import { BLUE, fade, type Show, STARLIGHT } from './tones.ts';
 import { PALE, voltArc } from './volt.ts';
@@ -72,6 +73,22 @@ function spiral(s: Tempest, n: Note, t: number, pull: number, on: number): void 
     );
   }
 }
+/** Out of the night comes the head that ends it: it opens over the point, and bites as the point gives way. */
+function ender(s: Tempest, n: Note, t: number, pull: number, shut: number): void {
+  const near = ease((t - END.press - 0.5) / 0.9);
+  const bite = ((t - END.shut) / (END.burst - END.shut)) ** 3;
+  if (near > 0) {
+    const lunge = t > END.shut ? bite : 0;
+    devourer(s, n, 21 - 4 * near - 11 * lunge, 17 * near, 0.6 + pull + 1.5 * shut);
+  }
+}
+/** The moment time stops runs out over the field as one clean ring. */
+function stopped(s: Tempest, n: Note, stop: number): void {
+  if (stop > 0 && stop < 0.5) {
+    s.ring(n.x, n.y, n.z, END.r * out3(stop * 9), [0.9, 1.3, 2], n.seed + 1, stop / 0.5);
+    s.glow(n.x, n.y + END.high, n.z, 9, BLUE, 1.6 * fade(stop, 0.3));
+  }
+}
 /** The stage itself, from the falling night to the point; its clock is the skill's own. */
 export const night: Show = (s, n, a) => {
   const t = a + END.night;
@@ -85,13 +102,10 @@ export const night: Show = (s, n, a) => {
   s.cosmos.night(n.x, n.z, r, dark, 1 + shut * 1.4, pull * 3.2 + shut * 3, burst < 0 ? 1 + shut : fade(burst, 0.5));
   if (t < END.night + 0.5) s.ring(n.x, n.y, n.z, r * 1.05, BLUE, n.seed, (t - END.night) / 0.5);
   if (burst >= 0) return;
-  // the moment time stops runs out over the field as one clean ring
-  const stop = t - END.still;
-  if (stop > 0 && stop < 0.5) {
-    s.ring(n.x, n.y, n.z, END.r * out3(stop * 9), [0.9, 1.3, 2], n.seed + 1, stop / 0.5);
-    s.glow(n.x, n.y + END.high, n.z, 9, BLUE, 1.6 * fade(stop, 0.3));
-  }
+  stopped(s, n, t - END.still);
   stones(s, n, t, pull);
+  orbits(s, n, t, pull, shut);
+  ender(s, n, t, pull, shut);
   spiral(s, n, t, pull, ease((t - END.still) / 0.7) * (1 - shut * 0.7));
   const born = ease((t - END.still - 0.1) / 0.9);
   const size = (1.6 * born + 3.4 * pull) * (1 - 0.9 * shut);

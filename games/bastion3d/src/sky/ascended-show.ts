@@ -5,6 +5,7 @@ import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { groundY } from '../world/heights.ts';
 import { way } from './aura-kit.ts';
 import { out3, plate } from './blow-show.ts';
+import { claws } from './dragon-show.ts';
 import type { Tempest } from './storm.ts';
 import { BLUE, fade, type Place3, type Show, STARLIGHT } from './tones.ts';
 import { PALE, voltArc } from './volt.ts';
@@ -136,6 +137,7 @@ function drawn(s: Tempest, n: Note, a: number, run: number): void {
 /** The sky stands open: it gapes, everything loose is drawn to it, and it trembles before it is shut. */
 export const tear: Show = (s, n, a) => {
   const last = TEAR.shut - TEAR.from;
+  claws(s, n, a);
   if (a > last + 0.1) return;
   const run = Math.min(1, a / (TEAR.to - TEAR.from));
   const shut = Math.max(0, (a - last + 0.04) / 0.12);

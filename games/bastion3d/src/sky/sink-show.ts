@@ -4,10 +4,12 @@ import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import { way } from './aura-kit.ts';
 import { out3, plate } from './blow-show.ts';
+import { bitten } from './dragon-show.ts';
 import { fade, type Show, STARLIGHT } from './tones.ts';
 
 const HOLDS = 0.95;
 export const sink: Show = (s, n, a) => {
+  bitten(s, n, a, 15);
   const open = out3(a * 9);
   const shut = way(a, 1.35, 1.9);
   const r = n.size * open * (1 - shut);
@@ -15,8 +17,8 @@ export const sink: Show = (s, n, a) => {
   // the air: pressed flat, let out, gone
   if (a < 0.24)
     s.cosmos.heavy(n.x, n.y + 1.4, n.z, 1 + 10 * out3(a * 12), 0.9 * fade(a, 0.24), s.time, 0.4 * fade(a, 0.2));
-  s.glow(n.x, n.y + 1.4, n.z, 10, STARLIGHT, 2 * fade(a, 0.16));
-  if (a < 0.22) s.beam([n.x, n.y, n.z], [n.x, n.y + 34, n.z], 4 * fade(a, 0.22), STARLIGHT, n.seed, a / 0.22);
+  s.glow(n.x, n.y + 1.4, n.z, 7, STARLIGHT, 1.3 * fade(a, 0.1));
+  if (a < 0.22) s.beam([n.x, n.y, n.z], [n.x, n.y + 34, n.z], 2 * fade(a, 0.16), STARLIGHT, n.seed, a / 0.22);
   for (let i = 0; i < 40; i++) {
     const j = n.seed + i;
     const turn = i * 2.4;
