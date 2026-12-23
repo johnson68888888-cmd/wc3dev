@@ -6,10 +6,11 @@ import { FallenEmperor } from '../../calamity/eclipse.ts';
 import { quillLane } from '../../calamity/eclipse-acts.ts';
 import { marked } from '../../calamity/marks.ts';
 import { Matriarch } from '../../calamity/matriarch.ts';
+import { laneOf } from '../../calamity/sun-acts.ts';
 import { CLEAVE, FACETS, NIGHT_RIFT, QUILLS, STAR_STEP, SUNDER } from '../../data/calamity-eclipse.ts';
 import { CAGE, CLAP, DECREE, RAKE, TOLL, UPROOT } from '../../data/calamity-emperor.ts';
 import { BITE, BURROW, HUNGER, JAWS, SIPHON, SWEEP } from '../../data/calamity-matriarch.ts';
-import { BLADES, FLASH, PYRE, REAP, SUNFALL } from '../../data/calamity-sun.ts';
+import { BLADES, FLASH, PYRE, REAP, SEVEN } from '../../data/calamity-sun.ts';
 import { toScreen } from '../../render/camera.ts';
 import { groundY } from '../../world/heights.ts';
 
@@ -25,8 +26,8 @@ const WORDS: Record<string, string> = {
   Stagger: '被打断',
   Birth: '出场',
   Death: '死亡',
-  Shroud: '觉醒·蚀日',
-  Arise: '觉醒·熔日入剑',
+  Shroud: '觉醒·焚身',
+  Arise: '觉醒·拔剑',
 };
 export class Ledger {
   reach = false;
@@ -105,9 +106,12 @@ export class Ledger {
         this.strip(x, z, yaw + turn, PYRE.from + PYRE.hop - PYRE.r, PYRE.from + PYRE.hop * PYRE.hops + PYRE.r, PYRE.r);
     else if (clip === 'Flash') this.arc(aim.x, aim.z, FLASH.r, 0, 7);
     else if (clip === 'Blades') this.arc(aim.x, aim.z, BLADES.r + 1, 0, 7);
-    else if (clip === 'Fall') {
-      this.strip(x, z, yaw, SUNFALL.from, SUNFALL.to, SUNFALL.safe);
-      this.strip(x, z, yaw, SUNFALL.from, SUNFALL.to, SUNFALL.wide);
+    else if (clip === 'Seven') {
+      this.arc(aim.x, aim.z, SEVEN.final, 0, 7);
+      for (let i = 0; i < SEVEN.strikes.length; i++) {
+        const lane = laneOf({ ...aim, yaw }, i);
+        this.strip(lane.x, lane.z, lane.turn, 0, SEVEN.long, SEVEN.half);
+      }
     }
   }
   private hands(m: Calamity): void {

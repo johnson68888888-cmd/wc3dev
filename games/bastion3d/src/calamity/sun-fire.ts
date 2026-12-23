@@ -10,6 +10,9 @@ type Way = readonly [number, number, number];
 /** The sword's own measures, metres along +y: where its edge begins, and how far the fire reaches past its point. */
 export const BRAND = { root: 2.9, tip: 10.5, fire: 15.5 } as const;
 
+/** Awake his sword is as many times as thick and as long. */
+export const BRANDED = [1.18, 1.32] as const;
+
 class Pool {
   readonly mesh: T.InstancedMesh;
   private readonly run?: T.InstancedBufferAttribute;
@@ -109,6 +112,16 @@ export class SunFire {
     q.setFromUnitVectors(T.Object3D.DEFAULT_UP, this.way).multiply(roll.setFromAxisAngle(T.Object3D.DEFAULT_UP, spin));
     this.at.set(...tip).addScaledVector(this.way, -BRAND.tip * scale);
     m.compose(this.at, q, this.size.setScalar(scale));
+    this.swords.put(m);
+    this.fires.put(m);
+  }
+  /** One in a hand of his own size: `hand` is the bone that holds it. */
+  held(hand: T.Matrix4, grown: number): void {
+    const { m, size } = this;
+    m.copy(hand);
+    size.setFromMatrixScale(m);
+    const [thick, long] = [grown * BRANDED[0], grown * BRANDED[1]];
+    m.scale(size.set(thick / size.x, long / size.y, thick / size.z));
     this.swords.put(m);
     this.fires.put(m);
   }

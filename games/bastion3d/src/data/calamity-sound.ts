@@ -3,7 +3,7 @@ import type { Cue } from '@wc3dev/sfx';
 import { CLEAVE, eclipseClip, NIGHT_RIFT, SUNDER } from './calamity-eclipse.ts';
 import { CAGE, RAKE, UPROOT } from './calamity-emperor.ts';
 import { JAWS } from './calamity-matriarch.ts';
-import { BLADES, PYRE, REAP, SUNFALL } from './calamity-sun.ts';
+import { BLADES, PYRE, REAP, SEVEN } from './calamity-sun.ts';
 import { blowCue, chargeCue, clipDue, type SoundRows } from './cast-sound.ts';
 
 const STARFALLS = eclipseClip('Starfall').hits?.[1] ?? 0;
@@ -91,12 +91,12 @@ export const CALAMITY_CHARGES: Readonly<Record<string, SoundRows<CalamitySound>>
     [STARFALLS - 0.3, 'stoop'],
   ],
   Sunder: [[0.18, 'intone']],
-  Shroud: [[1.08, 'gather']],
+  Shroud: [[0.38, 'whet']],
   Reap: [[0.1, 'whet']],
   Pyre: [[0.4, 'whet']],
   Blades: [[0.18, 'ruffle']],
   Flash: [[0.05, 'furl']],
-  Fall: [[0.5, 'intone']],
+  Seven: [[0.05, 'whet']],
 };
 /** By kind of omen, in seconds after it. */
 export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> = {
@@ -160,10 +160,7 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [SUNDER.hooked, 'pry'],
     [SUNDER.slam, 'firmament'],
   ],
-  arise: [
-    [0, 'unveil'],
-    [0.68, 'slash'],
-  ],
+  arise: [[0, 'slash']],
   reap: [
     [0, 'slash'],
     [REAP.burns.wait, 'thorns'],
@@ -184,13 +181,22 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [BLADES.first, 'furrow'],
     [BLADES.first + 0.2, 'shatter'],
     [BLADES.first + 0.4, 'furrow'],
-    [1.1, 'recall'],
+    [1.25, 'recall'],
+    [1.25 + BLADES.falls, 'shatter'],
+    [1.25 + 0.8, 'furrow'],
+    [1.25 + 1.05, 'shatter'],
   ],
-  sunfall: [
-    [0, 'vanish'],
-    [1.4, 'rend'],
-    [1.4 + SUNFALL.parts, 'pry'],
-    [1.4 + SUNFALL.slam, 'firmament'],
+  seven: [
+    [0, 'furrow'],
+    [0.45, 'vanish'],
+    ...SEVEN.strikes.map((at, i) => [at, i % 2 ? 'whisk' : 'slash'] as const),
+    [SEVEN.crouch + 0.1, 'unveil'],
+  ],
+  shroud: [
+    [0.85, 'furrow'],
+    [1, 'gather'],
+    [2.65, 'thorns'],
+    [4.05, 'unveil'],
   ],
 };
 /** Rows start at 0 and the first frame may too, so the span reaches back a hair. */

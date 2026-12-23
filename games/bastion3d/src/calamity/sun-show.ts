@@ -1,14 +1,14 @@
-// The eclipsed god's five moves on screen. His sword carries a sun: it throws crescents of its fire, drives it through
-// the ground, calls down its own likenesses, and at last lets the sun out and cuts it in two.
-import { BLADES, FLASH, PYRE, REAP, SUNFALL } from '../data/calamity-sun.ts';
+// The eclipsed god's lesser moves on screen: his molten sword throws crescents of its fire, hangs its cuts in the air
+// and drives fire through the ground.
+import { FLASH, PYRE, REAP } from '../data/calamity-sun.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { type Brood, CLOD } from './brood.ts';
 import { CORONA, coronaRing, from, stirred, unit } from './crags.ts';
-import { brokeAt, dustWall, type OmenShow, plates, TAU } from './show-kit.ts';
-import { flashTurn, ringOrder, ringSpot } from './sun-acts.ts';
+import { brokeAt, dustWall, type OmenShow, plates } from './show-kit.ts';
+import { flashTurn } from './sun-acts.ts';
 
 type Way = readonly [number, number, number];
 /** Two crossing walls of fire along what the crescent cut, near to far. */
@@ -111,161 +111,3 @@ export const pyreShow: OmenShow = (s, o, a) => {
   for (const [k, turn] of turns.entries())
     for (let i = 0; i < hops && beat * i < made; i++) leap(s, o, turn, i, a - beat * i, o.seed + k * 29 + i * 7);
 };
-/** Seconds after they were called at which the fist closes. */
-const FIST = 1.25;
-export const bladesShow: OmenShow = (s, o, a) => {
-  const { first, beat, shuts, n } = BLADES;
-  const cut = brokeAt(o, a);
-  const gone = cut >= 0 ? cut : a - FIST - shuts;
-  if (gone > 0.5) return;
-  const u = unit((a - FIST) / shuts);
-  for (let i = 0; i < n; i++) {
-    const [x, z, turn] = ringSpot(i, o.x, o.z, o.yaw);
-    const [sn, c] = [Math.sin(turn), Math.cos(turn)];
-    const lands = first + beat * ringOrder(i);
-    const t = a - lands;
-    const y = groundY(x, z);
-    if (t < -0.28) continue;
-    const high = 46 * unit(-t / 0.28) ** 0.8;
-    const quiver = t > 0 ? 0.05 * Math.exp(-t * 6) * Math.sin(t * 70) : 0;
-    // drawn back before they strike, then through the middle
-    const back = unit((a - FIST + 0.4) / 0.4) ** 2 * (1 - u);
-    const lean = 0.12 + quiver - 0.35 * back + 1.15 * u ** 2;
-    const at = 1 - 0.93 * u ** 2;
-    const tip: Way = [
-      o.x + sn * BLADES.r * at,
-      y - 1.6 + high + 2.4 * u + (gone > 0 ? -9 * gone : 0),
-      o.z + c * BLADES.r * at,
-    ];
-    s.sunFire.sword(tip, [-sn * Math.sin(lean), -Math.cos(lean), -c * Math.sin(lean)], turn, 1.15);
-    if (t > 0) stirred(s, x, z, t, 2, 5, i * 23);
-    coronaRing(s, x, z, t, { r: 1.1, high: 6.5, out: 1.4 }, i * 23);
-    if (t > 0) camShake(0.035 * Math.exp(-t * 10));
-  }
-};
-/** What is left of it runs out over the ground on both sides. */
-function flood(s: Brood, o: Omen, b: number): void {
-  if (b <= 0) return;
-  for (let k = 0; k < 6; k++) {
-    const side = k % 2 ? 1 : -1;
-    const [x, z] = from(o, SUNFALL.ahead + ((k >> 1) - 1) * 8, side * 8.6);
-    const j = o.seed + k * 41;
-    coronaRing(s, x, z, b - 0.03 * (k >> 1), { r: 4.6, high: 15, out: 4 }, j);
-    coronaRing(s, x, z, b - SUNFALL.flood.wait, { r: 6.2, high: 8, out: 3 }, j + 7);
-    dustWall(s, x, z, 2, 10, b, 20, 2.8, j);
-    plates(s, x, z, 5.5, b, 9, 3.2, j);
-    s.hurl(x, z, 3, b, 12, 19, 1.9, j);
-  }
-  // glowing lumps of it rain down round about
-  for (let i = 0; i < 110; i++) {
-    const side = i % 2 ? 1 : -1;
-    const turn = dice(i, 1) * TAU;
-    const v = 6 + 15 * dice(i, 2);
-    const lift = 11 + 17 * dice(i, 3);
-    const [cx, cz] = from(o, SUNFALL.ahead + (dice(i, 4) - 0.5) * 14, side * 8);
-    const [x, z] = [cx + Math.sin(turn) * v * b, cz + Math.cos(turn) * v * b];
-    const y = 3 + lift * b - 11 * b * b;
-    if (y < 0 || b > 2.4) continue;
-    s.corona.gob(
-      x,
-      groundY(x, z) + y,
-      z,
-      Math.sin(turn) * v,
-      lift - 22 * b,
-      Math.cos(turn) * v,
-      (0.35 + 0.85 * dice(i, 5) ** 2) * unit((2.4 - b) * 1.5),
-      0.62,
-    );
-  }
-  if (b < 0.25) s.air.glow(...middle(o, 5), 15, CORONA, 1 - b / 0.25);
-  camShake(0.26 * Math.exp(-b * 3.6));
-}
-const middle = (o: Omen, high: number): [number, number, number] => {
-  const [x, z] = from(o, SUNFALL.ahead, 0);
-  return [x, groundY(x, z) + high, z];
-};
-/** Seconds after it left the sword at which he cuts it. */
-const CUTS = 1.4;
-function cutSun(s: Brood, o: Omen, b: number): void {
-  const { high, r, parts, slam } = SUNFALL;
-  const slow = unit(b / parts);
-  const f = unit((b - parts) / (slam - parts)) ** 2;
-  const sunk = b - slam;
-  if (sunk > 0.7) return;
-  const [x, y, z] = middle(o, high);
-  const apart = 5 * (1 - (1 - slow) ** 3) + 4.2 * f;
-  const crushed = sunk > 0 ? unit(sunk / 0.45) ** 0.7 : 0;
-  const now = y - (high - r * 0.42) * f - (sunk > 0 ? 8.5 * unit(sunk / 0.7) ** 1.3 : 0);
-  s.sun.split(x, now, z, r, o.yaw, 1.05 - 0.85 * crushed, apart, 0.3 * slow + 0.85 * f, 0.72 * crushed);
-  // threads of fire hold between the halves, and tear
-  if (b < slam)
-    for (let i = 0; i < 46; i++) {
-      const [d, h] = [(dice(i, 1) - 0.5) * 1.5 * r, (dice(i, 2) - 0.5) * 1.4 * r];
-      const t = (b * (1.2 + dice(i, 3)) + dice(i, 4)) % 1;
-      const [px, pz] = from(o, SUNFALL.ahead + d, (dice(i, 5) - 0.5) * 2 * apart);
-      s.corona.gob(px, now + h - 14 * t * t, pz, 0, -28 * t - 4, 0, 1.2 * (1 - t) * unit(b * 6), 1);
-    }
-}
-/** The stroke itself: one line of light from the sky into the ground ahead of him. */
-function stroke(s: Brood, o: Omen, b: number): void {
-  if (b <= 0 || b > 0.7) return;
-  const left = unit(1 - b / 0.55);
-  const [x, y, z] = middle(o, 0);
-  const wide = SUNFALL.high + SUNFALL.r;
-  // a crescent that stands upright on the line
-  s.sunFire.slash(
-    [x + Math.sin(o.yaw) * 9, y + 14, z + Math.cos(o.yaw) * 9],
-    o.yaw,
-    Math.PI / 2,
-    wide * 0.7,
-    17,
-    left,
-    1.5,
-    3,
-  );
-  const [nx, nz] = from(o, SUNFALL.from, 0);
-  const [fx, fz] = from(o, SUNFALL.from + (SUNFALL.to - SUNFALL.from) * unit(b / 0.08), 0);
-  s.air.beam([nx, groundY(nx, nz) + 0.2, nz], [fx, groundY(fx, fz) + 0.2, fz], 1.5 * left, CORONA, 3, 0.12);
-}
-export const sunfallShow: OmenShow = (s, o, a) => {
-  const cut = brokeAt(o, a);
-  const b = a - CUTS;
-  const { high, r } = SUNFALL;
-  if (cut >= 0) {
-    // it goes out where it is
-    if (cut < 0.4 && b < SUNFALL.slam)
-      s.sun.show(...middle(o, high), r * unit((a - cut) / 1.1) * (1 - cut / 0.4), o.yaw, 1);
-    return;
-  }
-  if (b <= 0) {
-    const up = 1 - (1 - unit(a / 0.75)) ** 2.4;
-    const [hx, hz] = from(o, 2, 0);
-    const to = middle(o, high);
-    const p: Way = [hx + (to[0] - hx) * up, o.y + 27 + (to[1] - o.y - 27) * up, hz + (to[2] - hz) * up];
-    const grown = r * (0.12 + 0.88 * unit(a / 1.15) ** 1.4);
-    s.sun.show(...p, grown * (1 + 0.012 * Math.sin(a * 31)), o.yaw, 0.95 + 0.25 * unit(b / 0.3 + 1));
-    gathered(s, p, a, grown);
-    camShake(0.02 + 0.03 * unit(a / CUTS));
-    return;
-  }
-  stroke(s, o, b);
-  cutSun(s, o, b);
-  camShake(0.13 * Math.exp(-b * 7) + (b < SUNFALL.slam ? 0.02 : 0));
-  flood(s, o, b - SUNFALL.slam);
-};
-/** Fire winds in from all round to a sun of radius `r` that is growing at `p`. */
-export function gathered(s: Brood, p: Way, a: number, r: number): void {
-  for (let i = 0; i < 90; i++) {
-    const u = (a * (1.1 + 0.5 * dice(i, 1)) + dice(i, 2)) % 1;
-    const far = r + (7 + 11 * dice(i, 3)) * (1 - u) ** 1.7;
-    const turn = dice(i, 4) * TAU + 2.4 * u * u;
-    const up = (dice(i, 5) - 0.5) * 2.4 * (1 - 0.6 * u);
-    const [flat, y] = [Math.cos(up) * far, p[1] + Math.sin(up) * far];
-    const [sn, c] = [Math.sin(turn), Math.cos(turn)];
-    const [x, z] = [p[0] + sn * flat, p[2] + c * flat];
-    if (y < groundY(x, z) + 0.5) continue;
-    const v = 6 + 26 * u;
-    const size = 0.62 * (0.3 + 0.7 * dice(i, 6)) * unit(u * 5) * unit((1 - u) * 8) * unit(a * 4);
-    s.corona.gob(x, y, z, (c * 0.8 - sn) * v, -Math.sin(up) * v, (-sn * 0.8 - c) * v, size, 0.95);
-  }
-}

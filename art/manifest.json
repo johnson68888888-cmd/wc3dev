@@ -6416,8 +6416,8 @@
       "joints": [66],
       "format": ["KHR_texture_basisu"],
       "triangles": 109935,
-      "bytes": 17040340,
-      "gameBytes": 13335628,
+      "bytes": 17199376,
+      "gameBytes": 13494668,
       "lodBytes": 36626,
       "attachment": false
     },
@@ -6435,7 +6435,10 @@
         "Flash",
         "Pyre",
         "Blades",
-        "Fall",
+        "Seven",
+        "Stab",
+        "Upcut",
+        "Whirl",
         "Idle",
         "Alert",
         "Walk",
@@ -6449,8 +6452,8 @@
       "joints": [74],
       "format": ["KHR_texture_basisu"],
       "triangles": 109585,
-      "bytes": 18117428,
-      "gameBytes": 14127996,
+      "bytes": 19132736,
+      "gameBytes": 15126660,
       "lodBytes": 36274,
       "attachment": false
     }

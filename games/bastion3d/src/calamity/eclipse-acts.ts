@@ -10,7 +10,7 @@ import {
   STAR_STEP,
   SUNDER,
 } from '../data/calamity-eclipse.ts';
-import { SUNFALL, type SunMove } from '../data/calamity-sun.ts';
+import type { SunMove } from '../data/calamity-sun.ts';
 import { groundY } from '../world/heights.ts';
 import { after, omen } from './arena.ts';
 import { ahead, flankOf, lightFacet, run, who, worth } from './cut-kit.ts';
@@ -138,13 +138,14 @@ const LAND: Readonly<Record<string, (m: FallenEmperor, k: number) => void>> = {
 };
 export const landCut = (m: FallenEmperor, k: number): void => (LAND[m.clip] ?? SUN_LAND[m.clip])?.(m, k);
 
+/** Seconds into the second half of his waking at which he tries the blade. */
+const TRIES = 2.36;
 /** His second form throws everybody back once, and hurts nobody. */
 export function duringCut(m: FallenEmperor, was: number): void {
   const at = (t: number) => was < t && m.t >= t;
   const here = [m.x, groundY(m.x, m.z), m.z, m.yaw, 1] as const;
   if (m.clip === 'Shroud' && at(0.03)) m.own(omen('shroud', ...here));
-  if (m.clip === 'Fall' && at(SUNFALL.leaves)) m.own(omen('sunfall', ...here));
-  if (m.clip === 'Arise' && at(0.28)) {
+  if (m.clip === 'Arise' && at(TRIES)) {
     omen('arise', ...here);
     for (const p of preyNear(m.x, m.z, 9)) {
       const d = Math.hypot(p.x - m.x, p.z - m.z) || 1;

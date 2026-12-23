@@ -1,26 +1,24 @@
 // The fallen emperor on screen: his two bodies, the one sword in his hand, the night it cuts and the stone in his
 // chest.
-import { float, mix, normalView, positionViewDirection, smoothstep, texture, uniform, vec3 } from 'three/tsl';
+import { float, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { FACETS, GROWN, SUNDER } from '../data/calamity-eclipse.ts';
-import { SUNFALL } from '../data/calamity-sun.ts';
+import { VAULTS } from '../data/calamity-sun.ts';
 import type { Brood } from './brood.ts';
 import { CalamityBody } from './calamity-body.ts';
-import { CORONA, jut, NIGHT_VIOLET, unit } from './crags.ts';
+import { CORONA, NIGHT_VIOLET, unit } from './crags.ts';
 import { STONE_BURSTS } from './crystal-show.ts';
 import type { FallenEmperor } from './eclipse.ts';
 import { calamityModel } from './files.ts';
 import { seamOmen } from './firmament-show.ts';
-import { BRAND, sheath } from './sun-fire.ts';
+import { nightStone } from './night-stone.ts';
+import { BRAND, BRANDED, sheath } from './sun-fire.ts';
 import { sheathInk } from './sun-ink.ts';
+import { WAKING_AT } from './waking-show.ts';
 
-/** Seconds into the second half of his waking at which the sun lets him go. */
-const BURSTS = 0.28;
-/** The sun has swallowed him in the first half. */
-const SWALLOWED = 2.28;
-/** Awake his sword is as many times as thick and as long. */
-const BRANDED = [1.18, 1.32] as const;
-const BLOWS = ['Cleave', 'Rift', 'Starfall', 'Sunder', 'Arise', 'Birth', 'Reap', 'Flash', 'Pyre', 'Fall'];
+/** Until then in his waking the sword goes from one body to the other and cuts nothing. */
+const TORN = 1.62;
+const BLOWS = ['Cleave', 'Rift', 'Starfall', 'Sunder', 'Arise', 'Birth', 'Reap', 'Flash', 'Pyre', 'Blades', 'Seven'];
 /** Seconds into its clip at which a blow lets the light in him go. */
 const LOOSE: Readonly<Record<string, number>> = {
   Cleave: 0.74,
@@ -32,59 +30,36 @@ const LOOSE: Readonly<Record<string, number>> = {
   Flash: 0.5,
   Pyre: 0.9,
   Blades: 0.8,
-  Fall: 2.3,
+  Seven: 4.4,
 };
 
-type Dial = ReturnType<typeof uniform<'float', number>>;
-/** As painted; what is violet in the paint is stone, and light stands in it. With `sun` 1 it is black as his sun, and
- *  the light is the gold of its corona. */
-function nightStone(
-  src: T.MeshStandardMaterial,
-  glow: Dial,
-  sun: T.Node<'float'>,
-  hot: T.Node<'float'> = float(0),
-): T.Material {
-  const m = new T.MeshStandardNodeMaterial();
-  const { map, normalMap, roughnessMap, metalnessMap } = src;
-  Object.assign(m, { map, normalMap, roughnessMap, metalnessMap, metalness: 0.4, side: T.DoubleSide });
-  if (!map) return m;
-  // told apart on a blurred picture: the grain of the paint would glitter
-  const { r, g, b } = texture(map).bias(float(1.5)).rgb;
-  const stone = smoothstep(0.03, 0.24, b.sub(g)).mul(smoothstep(0.05, 0.3, b.add(r).mul(0.5)));
-  // he is black against a dark field: a line of light keeps his outline
-  const graze = normalView.dot(positionViewDirection).abs().min(1).oneMinus();
-  const rim = graze.mul(graze).mul(graze);
-  const night = mix(vec3(0.5, 0.1, 1.15), vec3(1.5, 1.2, 2.4), glow.mul(0.35).min(1)).mul(stone);
-  const day = mix(vec3(1.25, 0.34, 0.03), vec3(2.6, 1.7, 0.7), glow.mul(0.35).min(1)).mul(stone.mul(0.05));
-  // awake he is black, and only his sword burns
-  m.colorNode = texture(map).rgb.mul(sun.mul(-0.66).add(1));
-  m.emissiveNode = mix(night, day, sun)
-    .mul(glow)
-    .add(mix(vec3(0.16, 0.14, 0.3), vec3(0.17, 0.06, 0.015), sun).mul(rim))
-    .add(vec3(1.9, 0.66, 0.1).mul(graze.mul(graze).add(0.09)).mul(hot));
-  return m;
-}
-/** Inside the crystal or the sun, or too fast to be seen. */
+/** Inside the crystal, or too fast to be seen. */
 const unseen = (clip: string, t: number): boolean =>
-  (clip === 'Birth' && t < STONE_BURSTS) ||
-  (clip === 'Shroud' && t > SWALLOWED) ||
-  (clip === 'Arise' && t < BURSTS) ||
-  (clip === 'Flash' && t > 0.56 && t < 1.3);
-/** How much of the sun is in his sword 0..1: he drinks it as he wakes, and lets it out for his greatest blow. */
-function drunk(m: FallenEmperor, t: number): number {
-  if (!m.awake || m.down) return 0;
-  if (m.clip === 'Arise') return unit((t - 0.22) / 0.4);
-  const { leaves, slam } = SUNFALL;
-  if (m.clip === 'Fall')
-    return Math.max(1 - unit((t - leaves + 0.1) / 0.25), unit((t - LOOSE.Fall - slam - 0.6) / 0.7));
-  return 1;
-}
-const aloft = (clip: string, t: number): boolean => clip === 'Birth' || (clip === 'Starfall' && t > 0.6 && t < 1.3);
+  (clip === 'Birth' && t < STONE_BURSTS) || (clip === 'Flash' && t > 0.56 && t < 1.3);
+const within = (t: number, a: number, b: number): number => unit((t - a) / (b - a));
+/** The second half of his waking: he comes together out of the fire, takes the hilt, and his old body is ash. */
+const ARISE = { whole: 0.75, takes: [1.44, 1.6], ash: [1.5, 2.55] } as const;
+/** How much fire is in his sword 0..1. */
+const drunk = (m: FallenEmperor, t: number): number =>
+  !m.awake || m.down ? 0 : m.clip === 'Arise' ? within(t, 1.44, 1.7) : 1;
+const aloft = (clip: string, t: number): boolean =>
+  clip === 'Birth' ||
+  (clip in VAULTS && t > VAULTS[clip][0] + 0.1 && t < VAULTS[clip][1]) ||
+  (clip === 'Starfall' && t > 0.6 && t < 1.3);
 export class EclipseBody {
   readonly group = new T.Group();
   private readonly glow = uniform(0.3);
-  readonly fallen = new CalamityBody('N01', (src) => nightStone(src, this.glow, float(0)));
-  readonly god = new CalamityBody('N02', (src) => nightStone(src, this.glow, float(1)));
+  /** His first body burns from the wound outwards and goes to ash; the second comes together out of it. */
+  private readonly char = uniform(0);
+  private readonly wound = uniform(new T.Vector3());
+  private readonly ash = uniform(0);
+  private readonly unmade = uniform(0);
+  readonly fallen = new CalamityBody('N01', (src) =>
+    nightStone(src, { glow: this.glow, gone: this.ash, char: this.char, wound: this.wound }),
+  );
+  readonly god = new CalamityBody('N02', (src) =>
+    nightStone(src, { glow: this.glow, sun: float(1), gone: this.unmade }),
+  );
   /** His sword's own light goes over to gold with him. */
   private readonly gilt = uniform(0);
   private readonly burn = uniform(0);
@@ -93,6 +68,12 @@ export class EclipseBody {
   private readonly root = new T.Vector3();
   private readonly tip = new T.Vector3();
   private readonly size = new T.Vector3();
+  private readonly taken = new T.Matrix4();
+  private readonly at = new T.Vector3();
+  private readonly at0 = new T.Vector3();
+  private readonly size0 = new T.Vector3();
+  private readonly turn = new T.Quaternion();
+  private readonly turn0 = new T.Quaternion();
 
   constructor() {
     this.group.add(this.sword);
@@ -101,7 +82,7 @@ export class EclipseBody {
     this.sword.matrixAutoUpdate = false;
     this.sword.traverse((o) => {
       if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial)
-        o.material = nightStone(o.material, this.glow, this.gilt, this.burn);
+        o.material = nightStone(o.material, { glow: this.glow, sun: this.gilt, hot: this.burn });
     });
     this.sword.add(this.flame);
   }
@@ -112,8 +93,7 @@ export class EclipseBody {
     const body = m.awake ? this.god : this.fallen;
     const { clip } = m;
     const t = Math.max(0, m.t - lag);
-    // he grows as he breaks out
-    const size = m.awake ? 1 + (GROWN - 1) * (clip === 'Arise' ? jut((t - BURSTS) * 0.45) : 1) : 1;
+    const size = m.awake ? GROWN : 1;
     body.root.scale.setScalar(size);
     if (!body.show(m, dt, a, lag)) return;
     this.gilt.value = s.cut.sun.value = m.awake ? 1 : 0;
@@ -124,9 +104,39 @@ export class EclipseBody {
     if (!m.down && !hidden && !aloft(clip, t)) body.mark(m, [0], 3.4);
     this.burn.value += (drunk(m, t) - this.burn.value) * (1 - Math.exp(-dt * 16));
     this.flame.visible = this.burn.value > 0.01;
+    this.wake(m, t);
     this.hold(body, size, m.awake);
+    if (clip === 'Arise') this.torn(t);
+    this.reach();
     this.kindle(m, t, dt);
-    s.cut.follow(dt, this.root, this.tip, BLOWS.includes(clip) && !hidden);
+    s.cut.follow(dt, this.root, this.tip, BLOWS.includes(clip) && !hidden && !(clip === 'Arise' && t < TORN));
+  }
+  /** His old body stays where it knelt until it is blown away. */
+  private wake(m: FallenEmperor, t: number): void {
+    const { clip } = m;
+    const [first, second] = [clip === 'Shroud', clip === 'Arise'];
+    if (first && t < WAKING_AT.stabbed) this.wound.value.copy(this.fallen.bone('Chest'));
+    this.char.value = first ? within(t, WAKING_AT.stabbed, WAKING_AT.knelt) : second ? 1 : 0;
+    this.ash.value = second ? within(t, ...ARISE.ash) : 0;
+    this.unmade.value = second ? 1 - within(t, 0.05, ARISE.whole) : 0;
+    if (second) this.fallen.root.visible = this.ash.value < 1;
+  }
+  /** Until he tears it out the sword is in the body he left. */
+  private torn(t: number): void {
+    const u = within(t, ...ARISE.takes);
+    if (u >= 1) return;
+    const { sword } = this;
+    this.taken.copy(sword.matrix).decompose(this.at, this.turn, this.size);
+    this.hold(this.fallen, 1, false);
+    sword.matrix.decompose(this.at0, this.turn0, this.size0);
+    const w = u * u * (3 - 2 * u);
+    sword.matrix.compose(this.at0.lerp(this.at, w), this.turn0.slerp(this.turn, w), this.size0.lerp(this.size, w));
+    sword.matrixWorldNeedsUpdate = true;
+    sword.updateMatrixWorld(true);
+  }
+  private reach(): void {
+    this.root.set(0, BRAND.root, 0).applyMatrix4(this.sword.matrix);
+    this.tip.set(0, BRAND.tip, 0).applyMatrix4(this.sword.matrix);
   }
   /** The light in the stone: with every wound-up blow it rises, and it stays with each facet. */
   private kindle(m: FallenEmperor, t: number, dt: number): void {
@@ -144,15 +154,13 @@ export class EclipseBody {
     body.bone('Blade');
     const bone = body.root.getObjectByName('Blade');
     if (!bone) return;
-    const { sword, root, tip, size } = this;
+    const { sword, size } = this;
     sword.matrix.copy(bone.matrixWorld);
     size.setFromMatrixScale(sword.matrix);
     const [thick, long] = awake ? BRANDED : [1, 1];
     sword.matrix.scale(size.set((grown * thick) / size.x, (grown * long) / size.y, (grown * thick) / size.z));
     sword.matrixWorldNeedsUpdate = true;
     sword.updateMatrixWorld(true);
-    root.set(0, BRAND.root, 0).applyMatrix4(sword.matrix);
-    tip.set(0, BRAND.tip, 0).applyMatrix4(sword.matrix);
   }
   breathe(s: Brood, m: FallenEmperor): void {
     s.cut.draw();
@@ -168,9 +176,7 @@ export class EclipseBody {
       m.awake ? CORONA : NIGHT_VIOLET,
       0.12 + 0.12 * m.facets + full,
     );
-    const [starts, seam] = m.clip === 'Fall' ? [SUNFALL.warns, SUNFALL] : [SUNDER.warns, SUNDER];
-    const warn = (m.t - starts) / ((LOOSE[m.clip] ?? 0) - starts);
-    if ((m.clip === 'Sunder' || m.clip === 'Fall') && warn > 0 && warn < 1)
-      seamOmen(s, m, warn, [seam.from, seam.to], m.awake ? CORONA : NIGHT_VIOLET);
+    const warn = (m.t - SUNDER.warns) / (LOOSE.Sunder - SUNDER.warns);
+    if (m.clip === 'Sunder' && warn > 0 && warn < 1) seamOmen(s, m, warn, [SUNDER.from, SUNDER.to], NIGHT_VIOLET);
   }
 }

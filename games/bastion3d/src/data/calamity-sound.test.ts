@@ -26,8 +26,8 @@ it('has one recording for each sound and uses every sound', () => {
   expect(all.filter((k) => !used.has(k))).toEqual([]);
 });
 it('builds up to the blow and no further', () => {
-  // the cocoon has no blow of its own: it bursts in the clip after it
-  const bursts = eclipseClip('Shroud').seconds + 0.28;
+  // the blow he strikes himself hits nobody else
+  const bursts = 0.88;
   const clipOf = (clip: string) => {
     if (clip in EMPEROR_NATURE.moves) return emperorClip(clip);
     if (clip in GOD_NATURE.moves) return calamityClip('N02', clip);

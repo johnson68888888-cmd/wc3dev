@@ -13,11 +13,12 @@ import {
   STAR_STEP,
   SUNDER,
 } from '../data/calamity-eclipse.ts';
-import { FLASH, GOD_NATURE, REAP, SUNFALL, type SunMove } from '../data/calamity-sun.ts';
+import { FLASH, GOD_NATURE, REAP, type SunMove, VAULTS } from '../data/calamity-sun.ts';
 import { Calamity } from './calamity.ts';
 import { chooseCut, duringCut, landCut } from './eclipse-acts.ts';
 import { NEST } from './nest.ts';
 import { alivePrey, type Prey, thickOf } from './prey.ts';
+import { vaulted } from './sun-acts.ts';
 
 const NEAR: Readonly<Record<string, number>> = {
   Cleave: CLEAVE.reach * 0.7,
@@ -29,10 +30,12 @@ const NEAR: Readonly<Record<string, number>> = {
   Pyre: 14,
   Blades: 18,
   Flash: FLASH.far * 0.75,
-  Fall: SUNFALL.ahead,
+  Seven: 19,
 };
+/** Moves that go for the thick of them. */
+const THICK = { Flash: 1, Blades: 1, Seven: 1 };
 /** Moves that choose their line before the first blow falls. */
-const WARNS: Readonly<Record<string, number>> = { Sunder: SUNDER.warns, Fall: SUNFALL.warns };
+const WARNS: Readonly<Record<string, number>> = { Sunder: SUNDER.warns };
 /** Seconds into the leap between which he is out of sight and crosses to his mark. */
 const CROSS = [0.86, 1.12] as const;
 /** The same for the blow in which he is nowhere. */
@@ -65,8 +68,7 @@ export class FallenEmperor extends Calamity {
   protected override follow(dt: number, hit: number): void {
     const { mark, clip } = this;
     if (clip !== 'Starfall') super.follow(dt, WARNS[clip] ?? hit);
-    if ((clip === 'Flash' || clip === 'Blades') && mark && this.t < hit - 0.12 && alivePrey(mark))
-      Object.assign(this.aim, thickOf(mark));
+    if (clip in THICK && mark && this.t < hit - 0.12 && alivePrey(mark)) Object.assign(this.aim, thickOf(mark));
     if (clip !== 'Starfall' || !mark || this.t >= CROSS[0] - 0.1 || !alivePrey(mark)) return;
     const { x, z } = thickOf(mark);
     this.face(x, z, dt);
@@ -86,6 +88,8 @@ export class FallenEmperor extends Calamity {
   protected during(was: number): void {
     if (this.clip === 'Starfall' && this.t > LEAPS) this.cross();
     if (this.clip === 'Flash' && this.t > GONE[0]) this.slip();
+    if (this.clip in VAULTS && this.t > VAULTS[this.clip][0])
+      Object.assign(this, vaulted(this.clip, this.t, this.left, this.aim, this.yaw));
     duringCut(this, was);
   }
   /** Through all of them, and out behind. */

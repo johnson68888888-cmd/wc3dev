@@ -1,10 +1,9 @@
-// The fire of the eclipsed god's sun as materials: along an edge, along a leaping arc, round a blade, and on the sun.
+// The fire of the eclipsed god's sword as materials: along an edge, along a leaping arc, and round a blade.
 import { fbm, snoise } from '@wc3dev/render';
 import {
   attribute,
   Discard,
   Fn,
-  float,
   mix,
   normalView,
   positionGeometry,
@@ -113,50 +112,5 @@ export function brandInk(src: T.MeshStandardMaterial, heat: F): T.Material {
   m.colorNode = vec3(0.02, 0.016, 0.018);
   const open = facing().oneMinus();
   m.emissiveNode = vec3(1.7, 0.62, 0.1).mul(open.mul(open).add(0.05)).mul(heat);
-  return m;
-}
-/** The face of the sun: slow boiling fire with dark lakes in it, brightest at the limb. */
-export function sunSkin(heat: F): T.Material {
-  const m = new T.MeshBasicNodeMaterial({ fog: false });
-  const p = positionGeometry;
-  const slow = GU.uTime.mul(0.35);
-  const drift = vec3(snoise(p.mul(1.7).add(slow)), snoise(p.mul(1.7).add(7).sub(slow)), 0).mul(0.35);
-  const broad = fbm(p.mul(2.1).add(drift)).mul(0.5).add(0.5);
-  const grain = snoise(
-    p
-      .mul(9)
-      .add(drift.mul(3))
-      .add(vec3(0, slow, 0)),
-  )
-    .mul(0.5)
-    .add(0.5);
-  const limb = facing().oneMinus();
-  const k = smoothstep(0.3, 0.72, broad).mul(0.42).add(grain.mul(0.16)).add(limb.mul(limb).mul(0.6)).add(0.04);
-  m.colorNode = fire(k).mul(heat);
-  return m;
-}
-/** Where it was cut: white in the middle, shells of fire round it. */
-export function coreInk(heat: F): T.Material {
-  const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, fog: false });
-  const p = positionGeometry;
-  const d = p.length();
-  const wave = fbm(vec3(p.xy.mul(2.6), GU.uTime.mul(0.6)));
-  const shells = snoise(vec3(d.mul(7).add(wave.mul(1.6)), wave, 3)).mul(0.13);
-  m.colorNode = fire(d.oneMinus().mul(d.oneMinus()).mul(1.1).add(shells.mul(1.5)).add(0.24)).mul(heat);
-  return m;
-}
-/** What streams off it, as a shell seen from inside. */
-export function haloInk(heat: F): T.Material {
-  const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.BackSide, fog: false });
-  m.blending = T.AdditiveBlending;
-  const p = positionGeometry;
-  const flow = fbm(p.mul(3.2).sub(vec3(0, GU.uTime.mul(0.5), 0)))
-    .mul(0.5)
-    .add(0.5);
-  const k = facing();
-  m.colorNode = vec3(1.2, 0.36, 0.05)
-    .mul(k.mul(k).mul(flow.mul(1.3).add(0.15)))
-    .mul(heat);
-  m.opacityNode = float(1);
   return m;
 }

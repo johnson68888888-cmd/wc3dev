@@ -2,7 +2,7 @@
 // wakes once with his wounds, and he leaves the crystal only by a free way.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CLEAVE, ECLIPSE, type EclipseMove, FACETS, QUILLS, STAR_STEP, SUNDER } from '../data/calamity-eclipse.ts';
-import { FLASH, SUNFALL, type SunMove } from '../data/calamity-sun.ts';
+import { FLASH, SEVEN, type SunMove, VAULT_AHEAD } from '../data/calamity-sun.ts';
 import { Proving, type TargetKey } from '../dev/calamity/arena-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
@@ -12,6 +12,8 @@ import { HUNTERS } from './calamity.ts';
 import type { FallenEmperor } from './eclipse.ts';
 import { quillLane } from './eclipse-acts.ts';
 import { GROWS, NEST } from './nest.ts';
+import { inStrip } from './strip.ts';
+import { laneOf } from './sun-acts.ts';
 
 const DT = 1 / 30;
 let made: Proving | undefined;
@@ -40,7 +42,7 @@ beforeEach(() => {
 
 describe('the fallen emperor', () => {
   const moves: EclipseMove[] = ['Cleave', 'Rift', 'Quills', 'Starfall', 'Sunder'];
-  const suns: SunMove[] = ['Reap', 'Pyre', 'Blades', 'Flash', 'Fall'];
+  const suns: SunMove[] = ['Reap', 'Pyre', 'Blades', 'Flash', 'Seven'];
   const all = [...moves.map((m) => ['N01', m] as const), ...suns.map((m) => ['N02', m] as const)];
   it.each(all)('lands a move of %s: %s', (id, move) => {
     drill(move, 'pack', id);
@@ -125,16 +127,44 @@ describe('second waves', () => {
     expect(new Set(turns.map((t) => t.toFixed(3))).size).toBe(QUILLS.each * 3);
   });
 });
-describe('the sword that drank the sun', () => {
-  it('spares the seam when the halves of the sun come down', () => {
-    drill('Fall', 'pack', 'N02');
-    until(() => he().clip === 'Fall' && he().t > 2.4);
-    run(SUNFALL.slam - 0.3);
-    const line = SOL.filter((s) => s.alive && aside(s) < SUNFALL.safe).map((s) => [s, s.hp] as const);
-    const was = ARENA.dealt;
-    run(1.2);
+describe('the molten sword', () => {
+  it('cuts with six shadows and then strikes the middle himself', () => {
+    drill('Seven', 'pack', 'N02');
+    until(() => of('seven').length > 0);
+    const [o] = of('seven');
+    const [mx, mz] = o.path;
+    let was = ARENA.dealt;
+    for (const at of SEVEN.strikes) {
+      until(() => ARENA.time - o.at > at + 0.02);
+      expect(ARENA.dealt).toBeGreaterThan(was);
+      was = ARENA.dealt;
+    }
+    expect([he().x, he().z]).toEqual([mx, mz]);
+    until(() => of('burst').length > 0);
+    expect(Math.hypot(he().x - o.x, he().z - o.z)).toBeCloseTo(VAULT_AHEAD, 0);
     expect(ARENA.dealt).toBeGreaterThan(was);
-    for (const [s, hp] of line) expect(s.hp).toBeGreaterThanOrEqual(hp);
+  });
+  it('calls his shadows off when he falls', () => {
+    drill('Seven', 'pack', 'N02');
+    until(() => of('seven').length > 0);
+    run(SEVEN.strikes[1]);
+    he().fall();
+    const { dealt } = ARENA;
+    run(3);
+    expect(ARENA.dealt).toBe(dealt);
+    expect(of('burst')).toEqual([]);
+  });
+  it('leaves ground between the lanes', () => {
+    const lanes = SEVEN.strikes.map((_, i) => laneOf({ x: 0, z: 0, yaw: 0 }, i));
+    let free = 0;
+    for (let k = 0; k < 360; k++) {
+      const [x, z] = [Math.sin(k / 57.3) * 9.6, Math.cos(k / 57.3) * 9.6];
+      const met = lanes.some((l) =>
+        inStrip({ x, z, r: 0.4, kind: 'man' }, l.x, l.z, l.turn, 0, SEVEN.long, SEVEN.half),
+      );
+      if (!met) free++;
+    }
+    expect(free).toBeGreaterThan(40);
   });
   it('comes back behind those it has cut through', () => {
     drill('Flash', 'pack', 'N02');

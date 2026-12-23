@@ -1,4 +1,4 @@
-// The eclipsed god's own five moves: the sun he swallowed burns in his sword. As in calamity-eclipse.ts.
+// The eclipsed god's own five moves: the fire that burnt his old body is in his sword. As in calamity-eclipse.ts.
 import type { CalamityMove, Nature } from './calamity.ts';
 import { FALLEN_NATURE, GROWN } from './calamity-eclipse.ts';
 
@@ -29,45 +29,69 @@ export const PYRE = {
   share: 0.8,
   last: 0.5,
 } as const;
-/** Swords come down in a ring round the mark, and close on its middle `shuts` seconds after the second blow. */
-export const BLADES = { n: 10, r: 9, first: 0.12, beat: 0.055, half: 2, share: 0.5, shuts: 0.2, burst: 1.5 } as const;
-/** The sun hangs `ahead` of him, `r` metres wide each way. It leaves the sword at `leaves` of the clip; the rest is
- * after
- *  the cut. Its halves fall to both sides; nothing falls within `safe` metres of the seam. */
-export const SUNFALL = {
-  leaves: 0.9,
-  ahead: 16,
-  high: 24,
-  r: 9.5,
-  from: 3,
-  to: 29,
+/** Swords come down in a ring round the mark; at his second blow they go up again, and from `falls` on (seconds after
+ * it)
+ *  they strike one after the other, the last at `lasts`; he himself comes down after them. */
+export const BLADES = {
+  n: 10,
+  r: 9,
+  first: 0.12,
+  beat: 0.055,
   half: 2,
-  share: 2.2,
-  parts: 0.55,
-  slam: 1.2,
-  safe: 1.8,
-  wide: 15,
-  crush: 2,
-  flood: { wait: 0.55, share: 0.7 },
-  warns: 1.3,
+  share: 0.4,
+  falls: 0.5,
+  lasts: 1.14,
+  hit: 2.8,
+  rains: 0.35,
+  burst: 1.4,
 } as const;
-export type SunMove = 'Reap' | 'Pyre' | 'Blades' | 'Flash' | 'Fall';
+/** Six shadows stand up in a ring `r` round the mark, and each cuts once along its lane, `long` metres. Seconds are
+ * after
+ *  the sword went into the ground, `stabs` seconds into the clip. All seven strike the middle at `slam`. */
+export const SEVEN = {
+  stabs: 0.55,
+  r: 17,
+  long: 32,
+  aslant: 0.18,
+  half: 1.6,
+  strikes: [1.2, 1.6, 1.94, 2.22, 2.45, 2.64],
+  share: 0.7,
+  crouch: 3,
+  up: 3.5,
+  slam: 3.85,
+  final: 12,
+  burst: 2.6,
+  again: { wait: 0.4, share: 0.6 },
+} as const;
+/** The clips in which he leaves the ground and comes down on the mark: between which seconds he crosses to it. His
+ * point
+ *  goes in `VAULT_AHEAD` metres before him. */
+export const VAULTS: Readonly<Record<string, readonly [from: number, to: number]>> = {
+  Blades: [2.5, 3.25],
+  Seven: [3.6, 4.35],
+};
+export const VAULT_AHEAD = 6;
+export type SunMove = 'Reap' | 'Pyre' | 'Blades' | 'Flash' | 'Seven';
 const SUN_MOVES: Record<SunMove, CalamityMove> = {
   Reap: {
-    name: '蚀日斩',
+    name: '熔锋连斩',
     note: '左右连斩两剑，每一剑甩出一道火焰弯月，贴地飞出，烧过的地面随后再爆一次。胸口晶石点满三面后，第二道弯月更宽更重',
     wait: 0,
   },
   Pyre: { name: '地火奔流', note: '巨剑插进地里，三条火弧破土而出，一起一落向前奔去，每次落地都炸开一圈', wait: 8 },
-  Blades: { name: '万剑葬日', note: '十柄燃烧的巨剑从天而降，围住目标；他一握拳，所有剑同时刺向中心，炸开', wait: 12 },
+  Blades: {
+    name: '万剑葬',
+    note: '十柄燃烧的巨剑从天而降，围住目标；他一握拳，剑群拔地而起，在头顶盘旋收紧，再一把接一把砸下，越来越快；最后一把由他本人握着落下，引爆全场',
+    wait: 12,
+  },
   Flash: {
     name: '瞬狱',
     note: '他的身影消失，敌群里连续划过八道剑光；他在敌群背后跪地收剑，所有剑痕同时炸开',
     wait: 14,
   },
-  Fall: {
-    name: '一剑斩日',
-    note: '剑里的太阳升上高空，他一剑把它劈成两半，两半残日向两侧砸落，熔火随后漫过地面。中线是唯一的生路',
+  Seven: {
+    name: '七影归一',
+    note: '他把剑插进自己的影子，影子裂成六道围住敌群，站起六个分身，一个接一个斩过，越来越快；随后七个他同时跃起，在半空合为一人，一剑砸穿地面',
     wait: 42,
   },
 };
@@ -78,6 +102,6 @@ export const GOD_NATURE: Nature = {
   tall: FALLEN_NATURE.tall * GROWN,
   close: 14,
   frail: ['Pyre'],
-  broken: { move: 'Fall', at: 2 },
+  broken: { move: 'Seven', at: 2 },
   moves: SUN_MOVES,
 };
