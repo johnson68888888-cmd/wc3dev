@@ -17,45 +17,75 @@ const CHARGE: Readonly<Record<string, readonly [from: number, to: number]>> = {
   Birth: [0.3, 3.17],
 };
 const TIPS = ['FR03', 'FR13', 'FR23', 'FR33', 'FR43', 'FL03', 'FL13', 'FL23', 'FL33', 'FL43'] as const;
-/** Pictures a fingertip is remembered for, and the speed (m/s) from which it leaves fire behind. */
-const [KEPT, SWIFT] = [9, 15];
+/** Seconds a streak lasts, metres between its pieces, and the speeds (m/s) at which it begins and is at its full. */
+const STREAK = { lasts: 0.17, step: 0.5, from: 13, full: 34 } as const;
+/** Where the fingertips were at a moment, and how hot each of them ran: x, y, z, heat. */
+interface Trace {
+  at: number;
+  tips: Float32Array;
+}
 const spot = new T.Vector3();
 export class EmperorBody {
   private readonly flare = flareDial();
   readonly body = new CalamityBody('K24', (src) => graveBone(src, this.flare));
-  private readonly past: Float32Array[] = [];
+  private past: Trace[] = [];
+  private clock = 0;
 
   show(m: BoneEmperor, dt: number, a: number, lag: number): void {
     if (this.body.show(m, dt, a, lag) && !m.down) this.body.mark(m, [0], 3.6);
     const [from, to] = CHARGE[m.clip] ?? [0, 0];
     const rise = to && m.t < to ? Math.max(0, (m.t - from) / (to - from)) ** 2 : 0;
     const spentFire = to && m.t >= to ? Math.exp(-(m.t - to) * 2.4) : 0;
-    this.flare.value = m.down ? 0.4 * Math.exp(-m.t) : 0.4 + 1.5 * rise + 2.4 * spentFire;
-    if (dt > 0) this.remember(dt);
+    const flare = m.down ? 0.4 * Math.exp(-m.t) : 0.28 + 1.6 * rise + 2.4 * spentFire;
+    this.flare.value += (flare - this.flare.value) * (1 - Math.exp(-dt * 14));
+    if (dt > 0) this.remember(dt, to > 0);
   }
-  private remember(dt: number): void {
-    const now = new Float32Array(TIPS.length * 4);
-    const last = this.past[0];
-    for (const [i, name] of TIPS.entries()) {
+  /** Only a blow leaves fire behind; his gait is as quick at times, and it would flicker there. */
+  private remember(dt: number, blow: boolean): void {
+    this.clock += dt;
+    const last = this.past[0]?.tips;
+    const tips = new Float32Array(TIPS.length * 4);
+    const ease = 1 - Math.exp(-dt * 26);
+    for (const [k, name] of TIPS.entries()) {
+      const i = k * 4;
       const p = this.body.bone(name);
-      const moved = last ? Math.hypot(p.x - last[i * 4], p.y - last[i * 4 + 1], p.z - last[i * 4 + 2]) : 0;
-      now.set([p.x, p.y, p.z, moved > 4 ? 0 : moved / dt], i * 4);
+      const moved = last ? Math.hypot(p.x - last[i], p.y - last[i + 1], p.z - last[i + 2]) : 0;
+      const quick = (moved / dt - STREAK.from) / (STREAK.full - STREAK.from);
+      const want = blow && moved < 6 ? Math.min(1, Math.max(0, quick)) : 0;
+      const was = last ? last[i + 3] : 0;
+      tips.set([p.x, p.y, p.z, moved < 6 ? was + (want - was) * ease : 0], i);
     }
-    this.past.unshift(now);
-    this.past.length = Math.min(this.past.length, KEPT);
+    this.past.unshift({ at: this.clock, tips });
+    this.past = this.past.filter((p) => this.clock - p.at < STREAK.lasts);
   }
-  /** Fire torn off his fingertips where they are swift. */
+  /** Fire torn off his fingertips: one unbroken streak along the way each of them has come. */
   private streaks(s: Brood): void {
-    for (let k = 0; k + 1 < this.past.length; k++) {
-      const [a, b] = [this.past[k], this.past[k + 1]];
-      const left = 1 - k / KEPT;
-      for (let i = 0; i < a.length; i += 4) {
-        if (a[i + 3] < SWIFT) continue;
-        const [vx, vy, vz] = [a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]];
-        const far = Math.hypot(vx, vy, vz) || 1;
-        const v = 14 / far;
-        s.pyre.gob(a[i], a[i + 1], a[i + 2], vx * v, vy * v, vz * v, 0.75 * left, 0.35 + 0.65 * left);
-      }
+    for (let k = 0; k + 1 < this.past.length; k++)
+      for (let i = 0; i < TIPS.length * 4; i += 4) this.stretch(s, this.past[k], this.past[k + 1], i);
+  }
+  private stretch(s: Brood, a: Trace, b: Trace, i: number): void {
+    const [p, q] = [a.tips, b.tips];
+    if (p[i + 3] < 0.03 || q[i + 3] < 0.03) return;
+    const [dx, dy, dz] = [p[i] - q[i], p[i + 1] - q[i + 1], p[i + 2] - q[i + 2]];
+    const far = Math.hypot(dx, dy, dz) || 1;
+    const v = 16 / far;
+    const n = Math.ceil(far / STREAK.step);
+    for (let e = 0; e < n; e++) {
+      const u = e / n;
+      const left = 1 - (this.clock - a.at + (a.at - b.at) * u) / STREAK.lasts;
+      const hot = (p[i + 3] + (q[i + 3] - p[i + 3]) * u) * left;
+      // burnt out: soot would hang there as black beads
+      if (hot < 0.22) continue;
+      s.pyre.gob(
+        p[i] - dx * u,
+        p[i + 1] - dy * u,
+        p[i + 2] - dz * u,
+        dx * v,
+        dy * v,
+        dz * v,
+        0.62 * hot,
+        0.5 + 0.5 * hot,
+      );
     }
   }
   breathe(s: Brood, m: BoneEmperor): void {

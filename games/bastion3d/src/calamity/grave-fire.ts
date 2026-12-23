@@ -1,6 +1,6 @@
 // The emperor's own fire: pale green, slow and cold. It smoulders in the seams of his bones and flares as he strikes.
-import { fbm, snoise } from '@wc3dev/render';
-import { mix, positionGeometry, smoothstep, texture, uniform, vec3 } from 'three/tsl';
+import { snoise } from '@wc3dev/render';
+import { float, mix, positionGeometry, smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import type { Tint } from '../fx/fire-stage.ts';
 import { GU } from '../render/uniforms.ts';
@@ -23,15 +23,17 @@ export function graveBone(src: T.MeshStandardMaterial, flare: Flare): T.MeshStan
   const { map, normalMap, roughnessMap, metalnessMap } = src;
   Object.assign(m, { map, normalMap, roughnessMap, metalnessMap, metalness: 0.45, side: T.DoubleSide });
   if (!map) return m;
-  const { r, g, b } = texture(map).rgb;
+  // told apart on a blurred picture: grain of the paint would glitter
+  const { r, g, b } = texture(map).bias(float(3.5)).rgb;
   const bone = smoothstep(0.05, 0.22, g).mul(smoothstep(0.62, 0.78, g.div(r.max(0.01))));
   const rune = smoothstep(0.05, 0.16, r.sub(g.max(b).mul(1.5)));
   const p = positionGeometry;
   const creep = vec3(0, GU.uTime.mul(-0.05), 0);
-  const crack = smoothstep(0.085, 0, fbm(p.mul(17).add(creep)).abs());
-  const lick = snoise(p.mul(9).add(vec3(0, GU.uTime.mul(-0.9), 0)))
-    .mul(0.4)
-    .add(0.7);
+  // wide enough to stay whole from the height of the battle; finer ones glitter as he moves
+  const crack = smoothstep(0.2, 0, snoise(p.mul(5.5).add(creep)).abs());
+  const lick = snoise(p.mul(4).add(vec3(0, GU.uTime.mul(-0.4), 0)))
+    .mul(0.25)
+    .add(0.6);
   const lit = crack.mul(bone).add(rune.mul(0.7)).mul(lick);
   m.emissiveNode = mix(vec3(0.05, 0.9, 0.42), vec3(0.8, 2, 1.3), flare.mul(0.45).min(1))
     .mul(lit)

@@ -45,7 +45,7 @@ export class Brood {
     const { time } = this.air.fire;
     this.bile = new Melt(time, 12, 330, BILE);
     this.gore = new Melt(time, 8, 150, ICHOR);
-    this.pyre = new Melt(time, 20, 300, graveMelt);
+    this.pyre = new Melt(time, 20, 460, graveMelt);
     this.pools = new CardPool(poolInk(time), 12, 1, false);
     this.gullet = gulletFloor(this.pit, this.pitLife, this.pitBeat, this.corner, time);
     this.group.add(
