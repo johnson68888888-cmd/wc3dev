@@ -8,8 +8,8 @@ import { forget, WAR } from './war.ts';
 
 export function warStep(dt: number): void {
   WAR.time += dt;
-  for (const w of TOWERS) w.step(dt);
-  for (const f of FIGHTERS) f.step(dt);
+  for (let k = 0; k < TOWERS.length; k++) TOWERS[k].step(dt);
+  for (let k = 0; k < FIGHTERS.length; k++) FIGHTERS[k].step(dt);
   flyAll(dt);
   runLate();
   settleLifts();

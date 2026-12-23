@@ -27,6 +27,7 @@ export function settleLifts(): void {
   while (WAR.lifts.length && WAR.time - WAR.lifts[0].at > LASTS + 0.2) WAR.lifts.shift();
 }
 ALOFT.of = (key) => {
-  for (const l of WAR.lifts) if (l.keys.has(key)) return hung(Math.abs(key), WAR.time - l.at);
+  const { lifts } = WAR;
+  for (let k = 0; k < lifts.length; k++) if (lifts[k].keys.has(key)) return hung(Math.abs(key), WAR.time - lifts[k].at);
   return 0;
 };

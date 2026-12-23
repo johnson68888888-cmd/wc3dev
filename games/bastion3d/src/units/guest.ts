@@ -64,7 +64,7 @@ export const GUEST: { readonly rules: GuestRules } = {
       for (const h of HOUSES) h.after?.(dt);
     },
     holds(i) {
-      for (const h of HOUSES) if (h.holds?.(i)) return true;
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].holds?.(i)) return true;
       return false;
     },
     strike(i, s) {
