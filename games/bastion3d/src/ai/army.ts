@@ -16,6 +16,7 @@ import { SOL, type Soldier } from '../units/units.ts';
 import { CAMP, cellIdx, gGate, N } from '../world/grid.ts';
 import { inSight } from '../world/vision.ts';
 import type { ArmyState } from './army-state.ts';
+import { claimSite, planClaim } from './claim.ts';
 import { sideOf } from './horde-sense.ts';
 import { hunt, planHunt } from './hunt.ts';
 import { issue } from './issue.ts';
@@ -176,6 +177,7 @@ function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, of
   if (
     hunt(a, s) ||
     scoutReserve(a, s) ||
+    claimSite(a, s) ||
     s.enter >= 0 ||
     marchOut(a, s, q, k) ||
     searchRemnants(s) ||
@@ -218,6 +220,7 @@ function countTrips(a: ArmyState): void {
 function fieldOrders(a: ArmyState) {
   planPatrol(a);
   planHunt(a);
+  planClaim(a);
 }
 export function squadThink(a: ArmyState, q: number): void {
   muster(a);

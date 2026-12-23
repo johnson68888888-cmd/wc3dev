@@ -1,6 +1,7 @@
 // The deputy raises the forge's machines only as far as its grid feeds them, and starts overloaders in a fight.
 import { beforeEach, expect, test } from 'vitest';
 import { BLD, type Building, placeBuilding } from '../buildings/buildings.ts';
+import { BATTERY } from '../data/batteries.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
 import { MECH_PLAN } from '../data/mech-plan.ts';
 import { GUN_KEYS } from '../data/sky-grid.ts';
@@ -16,10 +17,11 @@ import { foundBaseAt } from '../world/found-base.ts';
 import { CAMP } from '../world/grid.ts';
 import { vExplored, vVisible } from '../world/vision.ts';
 import { zIndex, zSpawn } from '../zombies/zombies.ts';
-import { city, countBuildings } from './city-verbs.ts';
+import { city, countBuildings, counts } from './city-verbs.ts';
 import { playerDeputy } from './control-state.ts';
 import { DEPUTY_BRAIN } from './deputy.ts';
 import { raiseMachines } from './mech-plan.ts';
+import { OWN } from './own-view.ts';
 
 const guns = (): Building[] => BLD.filter((b) => b.alive && (GUN_KEYS as readonly string[]).includes(b.def.key));
 function hold(site: string): void {
@@ -31,6 +33,7 @@ beforeEach(() => {
   expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
   for (let k = 0; k < MECH_PLAN.towers; k++)
     placeBuilding('tower', ...freeNearFp('tower', CAMP.x + (k % 2 ? 7 : -7), CAMP.z + (k < 2 ? 7 : -7)), true);
+  placeBuilding('barracks', ...freeNearFp('barracks', CAMP.x, CAMP.z + 12), true);
   vVisible.fill(1);
   vExplored.fill(1);
 });
@@ -46,7 +49,7 @@ function think(n: number, held: readonly string[] = []): void {
     held.forEach(hold); // their guards would take them back
     DEPUTY_BRAIN.sense();
     countBuildings(true);
-    city.recover = false; // neither mill nor barracks stands here
+    city.recover = false; // no mill stands here
     raiseMachines();
     for (const b of BLD) if (b.def.mech && !b.done) Object.assign(b, { prog: 1, done: true, hp: b.mhp });
     runSim(0.1);
@@ -64,6 +67,21 @@ test('with all rights it feeds the grid first, and everything it raised runs', (
   expect(asked).toBeLessThanOrEqual(made);
   expect(cut).toBe(0);
   expect(BLD.some((b) => b.def.key === 'aegis-spire')).toBe(true);
+});
+test('it puts money by for the next machine only once the ordinary guns are complete', () => {
+  const purse = (towers: number): number => {
+    hold('sky-works');
+    countBuildings(true);
+    counts.tower = towers;
+    city.recover = false;
+    playerDeputy().cursor = 1; // no order this think
+    Object.assign(OWN, { gold: 150, wood: 500 });
+    raiseMachines();
+    return OWN.gold;
+  };
+  G.wave = 9;
+  expect(purse(MECH_PLAN.towers)).toBe(150);
+  expect(purse(BATTERY.human[4])).toBe(0);
 });
 test('it starts an overloader when the towers round it fight', () => {
   for (const s of ['sky-works', 'sky-shrine']) hold(s);

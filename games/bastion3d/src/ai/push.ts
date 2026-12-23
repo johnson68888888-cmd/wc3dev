@@ -14,7 +14,7 @@ import { soldierPower } from '../units/power.ts';
 import { SOL } from '../units/units.ts';
 import { CAMP } from '../world/grid.ts';
 import type { ArmyState } from './army-state.ts';
-import { CAMP_POWER } from './camp-power.ts';
+import { campPower } from './camp-power.ts';
 import { travel } from './commander.ts';
 import { playerDeputy } from './control-state.ts';
 import { rich } from './deputy-recruit.ts';
@@ -69,7 +69,7 @@ function nearestCamp(power: number): number {
   let d = Number.POSITIVE_INFINITY;
   for (let i = 0; i < G.camps.length; i++) {
     const c = G.camps[i];
-    if (c.chief || !c.left || (CAMP_POWER[c.tier] as number) * A.push.edge > power || far(c.x, c.z) >= d) continue;
+    if (c.chief || !c.left || campPower(c) * A.push.edge > power || far(c.x, c.z) >= d) continue;
     if (!inTime(c.x, c.z)) continue;
     best = i;
     d = far(c.x, c.z);

@@ -75,7 +75,7 @@ function capture(k: number, dt: number): void {
 }
 
 /** The guards of a hall, or the camp a cache names, have fallen (or were dropped, or there are none). */
-function unguarded(k: number): boolean {
+export function unguarded(k: number): boolean {
   const doc = LAYER.doc;
   const site = doc?.sites[k];
   const g = site && isHallSite(site.appearance) ? hallCamp(site.appearance) : site?.guard;
