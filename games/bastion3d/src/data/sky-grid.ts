@@ -160,46 +160,46 @@ function gun(id: TowerId, tier: MechDef['tier'], { use, ...arms }: Arms, cap?: n
 }
 const GUNS = {
   'mech-cannon': gun('T01', 'basic', {
-    ...{ name: t`机械炮塔`, w: 4, h: 4.1, hp: 1200, gold: 180, wood: 100, bt: 12, use: 4 },
+    ...{ name: t`机械炮塔`, w: 4, h: 4.1, hp: 1500, gold: 180, wood: 100, bt: 12, use: 4 },
     note: t`炮弹小范围溅射。`,
   }),
   'storm-gun': gun('T02', 'basic', {
-    ...{ name: t`六管风暴机炮`, w: 4, h: 4, hp: 1600, gold: 320, wood: 140, bt: 16, use: 8 },
+    ...{ name: t`六管风暴机炮`, w: 4, h: 4, hp: 2000, gold: 320, wood: 140, bt: 16, use: 8 },
     note: t`预转后持续扫射，专打单个目标。`,
   }),
   'sabot-gun': gun('T03', 'basic', {
-    ...{ name: t`重型穿甲炮`, w: 4, h: 3.6, hp: 1600, gold: 300, wood: 160, bt: 16, use: 8 },
+    ...{ name: t`重型穿甲炮`, w: 4, h: 3.6, hp: 2000, gold: 300, wood: 160, bt: 16, use: 8 },
     note: t`一发贯穿整列敌人。`,
   }),
   'rocket-rack': gun('T07', 'basic', {
-    ...{ name: t`火箭塔`, w: 5, h: 5.1, hp: 1600, gold: 380, wood: 200, bt: 18, use: 10 },
+    ...{ name: t`火箭塔`, w: 5, h: 5.1, hp: 2000, gold: 380, wood: 200, bt: 18, use: 10 },
     note: t`四枚火箭追踪不同目标。`,
   }),
   'thunder-spire': gun('T04', 'high', {
-    ...{ name: t`雷电塔`, w: 4, h: 5.9, hp: 1500, gold: 260, wood: 140, bt: 16, use: 8 },
+    ...{ name: t`雷电塔`, w: 4, h: 5.9, hp: 2100, gold: 260, wood: 140, bt: 16, use: 8 },
     note: t`分叉雷击，并击晕 0.3 秒。`,
   }),
   'chain-spire': gun('T05', 'high', {
-    ...{ name: t`连锁闪电塔`, w: 5, h: 6.1, hp: 1700, gold: 420, wood: 180, bt: 20, use: 12 },
+    ...{ name: t`连锁闪电塔`, w: 5, h: 6.1, hp: 2400, gold: 420, wood: 180, bt: 20, use: 12 },
     note: t`每道闪电跳五个目标。`,
   }),
   'rail-lance': gun('T06', 'high', {
-    ...{ name: t`聚能电磁炮`, w: 4, h: 4.6, hp: 1800, gold: 520, wood: 240, bt: 22, use: 14 },
+    ...{ name: t`聚能电磁炮`, w: 4, h: 4.6, hp: 2500, gold: 520, wood: 240, bt: 22, use: 14 },
     note: t`三环加速，一线贯穿，并击晕 0.3 秒。`,
   }),
   'rain-battery': gun('T08', 'high', {
-    ...{ name: t`暴雨火箭阵列`, w: 5, h: 4.6, hp: 1800, gold: 560, wood: 260, bt: 24, use: 16 },
+    ...{ name: t`暴雨火箭阵列`, w: 5, h: 4.6, hp: 2500, gold: 560, wood: 260, bt: 24, use: 16 },
     note: t`左右弹仓齐射 16 枚，覆盖一片。`,
   }),
   'siege-launcher': gun('T09', 'high', {
-    ...{ name: t`破城重型导弹`, w: 6, h: 6.1, hp: 2200, gold: 650, wood: 300, bt: 28, use: 18 },
+    ...{ name: t`破城重型导弹`, w: 6, h: 6.1, hp: 3000, gold: 650, wood: 300, bt: 28, use: 18 },
     note: t`升空后俯冲，重爆一大片。`,
   }),
   'dragon-wrath': gun(
     'T10',
     'dragon',
     {
-      ...{ name: t`龙皇天罚塔`, w: 8, h: 9.2, hp: 4000, gold: 1200, wood: 500, bt: 45, use: 30 },
+      ...{ name: t`龙皇天罚塔`, w: 8, h: 9.2, hp: 5600, gold: 1200, wood: 500, bt: 45, use: 30 },
       note: t`主炮犁开一整条地面，落点继续爆燃。`,
     },
     1,
