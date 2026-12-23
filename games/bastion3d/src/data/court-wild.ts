@@ -28,7 +28,7 @@ const row = (
 export const COURT_STATS: Readonly<Record<CourtId, CourtStats>> = {
   QE: row(t`深渊女帝`, [9000, 95, 15, 2.5, 3.4, 6, 6.4, 1.3], 'hero', 'magic'),
   T1: row(t`沉舰铁卫`, [1500, 78, 2.8, 2.3, 2.1, 9, 3.9, 1.05], 'heavy', 'normal'),
-  PB: row(t`缄潮祭司`, [420, 26, 12, 1.9, 3.3, 1, 2.15, 0.36], 'light', 'magic'),
+  PB: row(t`缄潮祭司`, [420, 20, 12, 1.9, 3.3, 1, 2.15, 0.36], 'light', 'magic'),
   HB: row(t`鳐翼伏猎者`, [460, 48, 14, 2, 3.9, 2, 2.2, 0.38], 'light', 'pierce'),
   C2: row(t`黑礁王钳`, [1100, 52, 2.1, 1.75, 3.1, 8, 1.25, 0.8], 'heavy', 'normal'),
   JA: row(t`绯幕幽母`, [700, 34, 10, 2.1, 2.7, 2, 3.3, 0.7], 'light', 'magic'),

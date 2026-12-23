@@ -4,6 +4,7 @@ import { interceptKeys } from '@wc3dev/input';
 import { hideInstance } from '@wc3dev/render';
 import { startGame } from '../../app/session.ts';
 import { compileShaders, drawOnly } from '../../app/shader-stage.ts';
+import { Snd } from '../../audio/sound.ts';
 import { BLD } from '../../buildings/buildings.ts';
 import { COURT_STATS } from '../../data/court-wild.ts';
 import { LAB_PAGES } from '../../data/lab-pages.ts';
@@ -109,6 +110,7 @@ class TideLab {
       toggleLabNight();
       nightSnap();
     });
+    this.toggle(bar, '声音', Snd.on, () => Snd.toggle());
     this.toggle(bar, '调试层', false, (on) => {
       this.readout.on = on;
     });

@@ -3,6 +3,7 @@ import type { AckKind, AckVoice, CastKind, Spot, Surface } from '@wc3dev/sfx';
 import { LORD_CLIPS, LORD_CUES, type LordClip } from '../data/caldera-sound.ts';
 import { EVENT_PICK } from '../data/event-fx.ts';
 import { delayFor } from '../data/sound-delay.ts';
+import { COURT_CUES, COURT_SOUNDS, type CourtSound } from '../data/tide-sound.ts';
 import { SOUND_SPATIAL } from '../data/view.ts';
 import { CAM } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
@@ -177,6 +178,14 @@ export function castAt(x: number, z: number, kind: CastKind): void {
 /** A beat of the mountain lord's cast. */
 export function lordAt(x: number, z: number, clip: LordClip): void {
   sndAt(x, z, lord, LORD_CLIPS.indexOf(clip));
+}
+function court(): void {
+  const key = COURT_SOUNDS[vol];
+  Snd.playCue(`court:${key}`, COURT_CUES[key]);
+}
+/** A beat of a move of the sunken court. */
+export function courtAt(x: number, z: number, clip: CourtSound): void {
+  sndAt(x, z, court, COURT_SOUNDS.indexOf(clip));
 }
 export function buildAt(x: number, z: number, isUpgrade = false): void {
   sndAt(x, z, isUpgrade ? upgrade : build);

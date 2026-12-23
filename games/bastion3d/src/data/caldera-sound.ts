@@ -2,10 +2,10 @@
 import type { Cue } from '@wc3dev/sfx';
 import { CAST_TIME, landing, RIFT, type Spell } from './caldera.ts';
 import { BEAT, CALL } from './caldera-beat.ts';
+import { blowCue, chargeCue, clipDue, type SoundRows } from './cast-sound.ts';
 
-/** Quieter while it builds; the release cuts the charge off (one solo group), so the blow lands in the clear. */
-const charge = { gap: 200, tier: 2, vol: 0.85, jitter: 0, solo: 'lord' } as const;
-const blow = { gap: 200, tier: 2, vol: 1, jitter: 0.03, solo: 'lord', duck: [0.45, 1.4] } as const;
+const charge = chargeCue('lord');
+const blow = blowCue('lord');
 export const LORD_CUES = {
   heave: charge,
   rift: blow,
@@ -21,7 +21,7 @@ export type LordClip = keyof typeof LORD_CUES;
 export const LORD_CLIPS = Object.keys(LORD_CUES) as LordClip[];
 
 /** Second of the cast, clip. */
-export const LORD_SOUND: Record<Spell, readonly (readonly [at: number, clip: LordClip])[]> = {
+export const LORD_SOUND: Record<Spell, SoundRows<LordClip>> = {
   Fissure: [
     [0.05, 'heave'],
     [RIFT.start * CAST_TIME.Fissure, 'rift'],
@@ -38,10 +38,6 @@ export const LORD_SOUND: Record<Spell, readonly (readonly [at: number, clip: Lor
   ],
 };
 
-/** A clip whose second passed longer ago than this is left out: he came into view in the middle of the cast. */
-const LATE = 0.25;
-
 /** The clip that starts between two ages (s) of `spell`, the newest if several do. */
-export function soundDue(spell: Spell, from: number, to: number): LordClip | undefined {
-  return LORD_SOUND[spell].findLast(([at]) => from < at && at <= to && to - at < LATE)?.[1];
-}
+export const soundDue = (spell: Spell, from: number, to: number): LordClip | undefined =>
+  clipDue(LORD_SOUND[spell], from, to);

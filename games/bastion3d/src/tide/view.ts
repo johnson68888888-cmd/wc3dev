@@ -1,8 +1,10 @@
 // The court on screen: bodies with their weapons, the leviathan, thrown spears, the veil, and all their water.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
+import { courtAt } from '../audio/sound-at.ts';
 import { COURT_STATS } from '../data/court-wild.ts';
 import { COURT, courtClip, WHALE, whaleAt } from '../data/tide.ts';
+import { courtSoundDue } from '../data/tide-sound.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { hitstopTrigger } from '../fx/hitstop.ts';
 import { CAM, camShake } from '../render/camera.ts';
@@ -13,7 +15,7 @@ import { SIM_HZ } from '../sim/sim.ts';
 import { GUEST_VIEW } from '../units/guest-view.ts';
 import { groundY } from '../world/heights.ts';
 import { drawTide } from './casts.ts';
-import { type Cast, type Member, TIDES } from './court.ts';
+import { type Cast, type Member, type Splash, TIDES } from './court.ts';
 import { tideModel } from './files.ts';
 import { Footfalls } from './footfalls.ts';
 import { TideRig } from './rig.ts';
@@ -33,6 +35,16 @@ interface Shown {
   walked: number;
   x: number;
   z: number;
+  /** Second of the move up to which it has been heard. */
+  heard: number;
+}
+
+/** What a splash weighs. Mines and the empress's backflow are heard where they burst; other water by its caster. */
+function landed(e: Splash): number {
+  if (e.kind === 'burst') return 0.07 * e.n;
+  if (e.kind !== 'boom') return 0;
+  if (e.by === 'JA' || e.n === 2) courtAt(e.x, e.z, 'mine');
+  return 0.09 * e.n;
 }
 
 export class CourtView {
@@ -142,7 +154,7 @@ export class CourtView {
       const k = this.idle.findIndex((r) => r.id === m.id);
       const rig = k >= 0 ? this.idle.splice(k, 1)[0] : this.make(m.id);
       rig.forget();
-      shown = { rig, walked: s.id * 0.37, x: s.x, z: s.z };
+      shown = { rig, walked: s.id * 0.37, x: s.x, z: s.z, heard: m.t };
       this.bodies.set(m, shown);
     }
     const { rig } = shown;
@@ -162,6 +174,7 @@ export class CourtView {
     rig.root.position.set(x, y - sink, z);
     rig.root.rotation.y = lerpAngle(s.pyaw, s.yaw, a) - Math.PI / 2;
     this.pose(m, shown, gdt, lag);
+    this.sound(m, shown, x, z);
     rig.detail(CAM.dist > 62);
     if (rig.arm) rig.arm.visible = !(m.id === 'HB' && m.thrown);
     if (!m.dead) {
@@ -183,6 +196,11 @@ export class CourtView {
       const { clip } = COURT[m.id].blow;
       rig.play(clip, (G.time - lag) % courtClip(m.id, clip).seconds, gdt, FADE, true);
     } else rig.play('Idle', G.time - lag + s.id * 1.7, gdt, 0.24, true);
+  }
+  private sound(m: Member, shown: Shown, x: number, z: number): void {
+    const clip = m.move && courtSoundDue(m.id, m.clip, m.t < shown.heard ? 0 : shown.heard, m.t);
+    shown.heard = m.move ? m.t : 0;
+    if (clip) courtAt(x, z, clip);
   }
   private missiles(lag: number): void {
     let k = 0;
@@ -252,9 +270,7 @@ export class CourtView {
     for (const e of TIDES.splashes) {
       if (e.serial <= this.seen) continue;
       this.seen = e.serial;
-      if (!this.sees(e.x, e.z, 2)) continue;
-      if (e.kind === 'boom') power = Math.max(power, 0.09 * e.n);
-      else if (e.kind === 'burst') power = Math.max(power, 0.07 * e.n);
+      if (this.sees(e.x, e.z, 2)) power = Math.max(power, landed(e));
     }
     for (const c of TIDES.casts)
       if (c.kind === 'depths' && c.end < 0 && this.shows(c)) camShake(0.1 * Math.min(1, c.t / LOCK) ** 3);

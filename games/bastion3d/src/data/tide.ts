@@ -86,7 +86,7 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
       slam: {
         clip: 'Slam',
         name: t`沉舰重压`,
-        cd: 8,
+        cd: 10,
         range: 4.2,
         crowd: 2,
         lock: 1.3,
@@ -107,7 +107,7 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
     weapon: 'W4',
     blow: strike(t`飞矛`, 14, 0.86, t`长矛离手，命中第一个敌人`),
     skills: {
-      pierce: { clip: 'Pierce', name: t`裂浪贯穿`, cd: 8, range: 16, crowd: 2, lock: 1.3, note: t`沿直线逐个穿透` },
+      pierce: { clip: 'Pierce', name: t`裂浪贯穿`, cd: 10, range: 16, crowd: 2, lock: 1.3, note: t`沿直线逐个穿透` },
     },
   },
   C2: {
@@ -121,7 +121,7 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
       mines: {
         clip: 'Mines',
         name: t`连锁水雷`,
-        cd: 9,
+        cd: 11,
         range: 12,
         crowd: 2,
         lock: 0.5,
@@ -157,13 +157,13 @@ export const TIDE = {
     push: 3,
   },
   hammer: { cone: 0.8, side: 0.4, push: 0.9 },
-  slam: { ahead: 3.1, core: 1.9, dmg: 170, fan: 0.62, length: 7.5, speed: 16, wave: 75, push: 2.2, stun: 0.6 },
+  slam: { ahead: 3.1, core: 1.9, dmg: 130, fan: 0.62, length: 7.5, speed: 16, wave: 38, push: 2.2, stun: 0.6 },
   /** Standing this long roots the guard; the first step lets go. */
   ballast: { after: 0.6 },
-  pearl: { speed: 15, r: 0.55, splash: 1.3, part: 0.4 },
+  pearl: { speed: 15, r: 0.55, splash: 1.1, part: 0.3 },
   mend: { heal: [120, 95, 75, 60, 45], leap: 8, hop: 0.24 },
   spear: { speed: 30, r: 0.6 },
-  pierce: { speed: 42, r: 0.8, dmg: 125, length: 19, fade: 0.9, push: 0.8 },
+  pierce: { speed: 42, r: 0.8, dmg: 72, length: 19, fade: 0.9, push: 0.8 },
   shear: { dash: 4.2, reach: 2.4, dmg: 120, sunder: 6, lasts: 6 },
   arc: { leap: 4.2, jumps: 3, hop: 0.09, fade: 0.75 },
   mines: {
@@ -172,7 +172,7 @@ export const TIDE = {
     fly: 0.55,
     fuse: 1.15,
     r: 2.3,
-    dmg: 62,
+    dmg: 16,
     link: 5,
     hop: 0.16,
     after: 0.32,

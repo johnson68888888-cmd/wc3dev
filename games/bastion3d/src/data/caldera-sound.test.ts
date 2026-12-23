@@ -8,7 +8,7 @@ import { LORD_CLIPS, LORD_CUES, LORD_SOUND, soundDue } from './caldera-sound.ts'
 const spells = Object.keys(LORD_SOUND) as Spell[];
 
 it('has one recording for each clip, and plays each clip in some cast', () => {
-  expect(Object.keys(SFX_CASTS)).toEqual(LORD_CLIPS.map((k) => `lord:${k}`));
+  expect(Object.keys(SFX_CASTS).filter((k) => k.startsWith('lord:'))).toEqual(LORD_CLIPS.map((k) => `lord:${k}`));
   expect(spells.flatMap((s) => LORD_SOUND[s].map(([, clip]) => clip)).sort()).toEqual([...LORD_CLIPS].sort());
 });
 
