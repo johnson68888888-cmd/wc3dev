@@ -57,7 +57,7 @@ const WOKEN: Partial<Record<CalamityId, CalamityId>> = { N01: 'N02', V12: 'V13' 
 
 /** How high the camera looks at each, and how it sees it come out of its nest. */
 const NIGHTFALL = { ahead: 16, rise: 19, r: 78, yaw: 0.8, pitch: 0.12 } as const;
-const DESCENT = { ahead: -2, rise: 9, r: 58, yaw: 0.5, pitch: 0.2 } as const;
+const DESCENT = { ahead: 14, rise: 13, r: 74, yaw: 1.2, pitch: 0.16 } as const;
 const STAGE = {
   M33: { rise: 6, near: 40, birth: { ahead: 22, rise: 6, r: 45, yaw: 1.1, pitch: 0.24 } },
   K24: { rise: 5.5, near: 31, birth: { ahead: 11, rise: 7, r: 50, yaw: 1, pitch: 0.19 } },

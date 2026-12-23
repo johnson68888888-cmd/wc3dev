@@ -1,4 +1,10 @@
-// What the widow's retinue does; rows as in widow-keys.mjs, poses as in retinue-rig.mjs.
+// What the widow's guard does, and the rest of her retinue; rows as in widow-keys.mjs, poses as in retinue-rig.mjs.
+
+import { coffined, steps } from './coffin-keys.mjs';
+import { executioner } from './executioner-keys.mjs';
+import { moons } from './guard-feat-keys.mjs';
+import { warlock } from './warlock-keys.mjs';
+
 const KNEEL = {
   y: -0.21,
   bow: 14,
@@ -148,15 +154,11 @@ const guard = {
       [1.3, {}],
     ],
   },
-  /** Out of the blood that was poured for him. */
   Emerge: {
-    seconds: 1.1,
-    rows: [
-      [0, { ...KNEEL, y: -1.25, lap: 0 }],
-      [0.6, { ...KNEEL, y: -0.15, bow: 20 }, 'out'],
-      [1.1, {}],
-    ],
+    seconds: 1.25,
+    rows: steps(coffined, { grip: [0.02, 0, 0.21], az: 30, el: -44, left: [0.06, 0, 0.2] }),
   },
+  ...moons,
   Death: {
     seconds: 1.7,
     rows: [
@@ -171,93 +173,5 @@ const guard = {
     ],
   },
 };
-const hands = (left, point, palm) => ({ left, point, palm });
-const HANGS = hands([0.05, 0.02, 0.2], [0.3, -1, 0.1], [0, 0, -1]);
-const both = (own) => ({ right: own, ...own });
-const CUPPED = both(hands([0.15, 0.17, 0.07], [0.8, 0.4, -0.5], [0, 0.6, -1]));
-const rested = both(HANGS);
-const warlock = {
-  Idle: {
-    seconds: 3.927,
-    loop: true,
-    rows: [
-      [0, rested],
-      [2, { ...both(hands([0.08, 0.05, 0.18], [0.5, -1, 0], [0, 0, -1])), nod: -6 }],
-    ],
-  },
-  Walk: {
-    seconds: 1.1,
-    loop: true,
-    stride: 0.52,
-    rows: [
-      [0, { ...rested, lean: 6, y: -0.02, feet: [0.13, 0, -8, -0.12, 0, 20], tail: 20 }],
-      [0.28, { ...rested, lean: 6, y: -0.008, feet: [0, 0, 0, 0, 0.04, 14], tail: 22 }, 'line'],
-      [0.55, { ...rested, lean: 6, y: -0.02, feet: [-0.12, 0, 20, 0.13, 0, -8], tail: 20 }, 'line'],
-      [0.82, { ...rested, lean: 6, y: -0.008, feet: [0, 0.04, 14, 0, 0, 0], tail: 22 }, 'line'],
-    ],
-  },
-  /** Between his palms he gathers a drop and throws it. */
-  Strike: {
-    seconds: 1,
-    hits: [0.45],
-    rows: [
-      [0, rested],
-      [0.28, { ...CUPPED, bow: -6, nod: 6, twist: -10 }],
-      [
-        0.45,
-        {
-          ...both(hands([0.3, 0.17, 0.08], [1, 0.5, 0], [1, 0, 0])),
-          bow: 14,
-          lean: 6,
-          nod: -10,
-          tail: 24,
-          feet: [0.12, 0, 0, -0.12, 0, 20],
-          y: -0.03,
-        },
-        'in',
-      ],
-      [
-        0.62,
-        {
-          ...both(hands([0.3, 0.16, 0.09], [1, 0.4, 0], [1, 0, 0])),
-          bow: 15,
-          lean: 6,
-          nod: -10,
-          feet: [0.12, 0, 0, -0.12, 0, 20],
-          y: -0.03,
-        },
-        'out',
-      ],
-      [1, rested],
-    ],
-  },
-  Ward: {
-    seconds: 1.3,
-    hits: [0.52],
-    rows: [
-      [0, rested],
-      [0.32, { ...both(hands([0.12, 0.05, 0.1], [0.9, -0.3, 0], [0, 1, 0])), bow: 10, nod: -14 }],
-      [0.52, { ...both(hands([0.1, 0.36, 0.2], [0.1, 1, 0.3], [1, 0, 0])), bow: -12, nod: 16, tail: 14 }, 'in'],
-      [0.85, { ...both(hands([0.1, 0.35, 0.21], [0.1, 1, 0.35], [1, 0, 0])), bow: -10, nod: 14 }, 'out'],
-      [1.3, rested],
-    ],
-  },
-  Emerge: {
-    seconds: 1.2,
-    rows: [
-      [0, { ...CUPPED, y: -1.25, feet: [0, -1.25, 0, 0, -1.25, 0] }],
-      [0.75, { ...CUPPED, y: 0, nod: -20, bow: 8 }, 'out'],
-      [1.2, rested],
-    ],
-  },
-  Death: {
-    seconds: 1.7,
-    rows: [
-      [0, rested],
-      [0.18, { ...both(hands([0.02, 0.2, 0.28], [0, 0.4, 1], [1, 0, 0])), bow: -20, nod: 24, x: -0.05 }, 'out'],
-      [0.8, { ...CUPPED, y: -0.24, bow: 30, nod: -34, feet: [-0.02, 0.03, 60, -0.12, 0.03, 60], lap: -24 }, 'in'],
-      [1.7, { ...CUPPED, y: -0.25, bow: 40, nod: -40, feet: [-0.02, 0.03, 60, -0.12, 0.03, 60], lap: -26, sway: 0 }],
-    ],
-  },
-};
-export const RETINUE = { R21: guard, R22: warlock };
+
+export const RETINUE = { R21: guard, R22: warlock, R25: executioner };

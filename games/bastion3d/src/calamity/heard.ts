@@ -1,13 +1,8 @@
 // Plays the calamities: charges from the clock of a clip, blows from the omens, the pulls out of the nest.
 import { cueAt } from '../audio/sound-at.ts';
 import type { CalamityId } from '../data/calamity.ts';
-import {
-  CALAMITY_BLOWS,
-  CALAMITY_CHARGES,
-  CALAMITY_CUES,
-  type CalamitySound,
-  calamitySoundDue,
-} from '../data/calamity-sound.ts';
+import { CALAMITY_CUES, type CalamitySound } from '../data/calamity-cues.ts';
+import { CALAMITY_BLOWS, CALAMITY_CHARGES, calamitySoundDue } from '../data/calamity-sound.ts';
 import type { SoundRows } from '../data/cast-sound.ts';
 import { ARENA } from './arena.ts';
 import { FAN } from './blade-fan.ts';
@@ -28,10 +23,12 @@ const CRYSTAL: SoundRows<CalamitySound> = [
   [FAN.sweeps, 'unveil'],
 ];
 const STAIRS: SoundRows<CalamitySound> = [
-  [0.05, 'recall'],
-  [1.2, 'gather'],
+  [0.02, 'breach'],
+  [0.3, 'recall'],
+  [1.15, 'splash'],
+  [2.05, 'unveil'],
   [4.95, 'whisk'],
-  [5.35, 'slash'],
+  [5.75, 'shatter'],
 ];
 /** What the nests give off once they open. */
 const OPENING: Readonly<Record<CalamityId, SoundRows<CalamitySound>>> = {

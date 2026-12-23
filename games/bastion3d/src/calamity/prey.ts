@@ -62,7 +62,7 @@ export function thickOf(p: Prey): { x: number; z: number } {
   }
   return { x, z };
 }
-const tossed = new WeakMap<Soldier, { at: number; high: number }>();
+const tossed = new WeakMap<Soldier, { at: number; high: number; hangs?: number }>();
 /** Sends p `high` metres into the air, as `manly` counts them. */
 export function tossPrey(p: Prey, high: number): void {
   if (p.s && p.kind !== 'giant') {
@@ -70,10 +70,20 @@ export function tossPrey(p: Prey, high: number): void {
     tossed.set(p.s, { at: ARENA.time, high: p.kind === 'hero' ? up / 2 : up });
   }
 }
+/** Holds p `high` metres up for so long; it goes on from as high as it is. */
+export function hangPrey(p: Prey, high: number, hangs: number): void {
+  if (p.s && p.kind !== 'giant')
+    tossed.set(p.s, { at: ARENA.time, high: manly(high) * LENS.k * (p.kind === 'hero' ? 0.5 : 1), hangs });
+}
 /** World metres s is off the ground now. */
 export function airOf(s: Soldier, now: number): number {
   const t = tossed.get(s);
   if (!t) return 0;
+  const { hangs } = t;
+  if (hangs !== undefined) {
+    const up = Math.min(1, (now - t.at) / 0.35, (hangs + 0.12 - (now - t.at)) / 0.12);
+    return t.high * Math.max(0, up) ** 0.6;
+  }
   const u = (now - t.at) / Math.sqrt(t.high * 0.36);
   return u > 0 && u < 1 ? 4 * t.high * u * (1 - u) : 0;
 }

@@ -1,57 +1,64 @@
-// What the pale widow does to the world: needles off her umbrella, red rain and its thorns, her coffin and those who
-// rise before it, and the bats she becomes.
-import { BAT_SWAP, PARASOL, SHOWER } from '../data/calamity-widow.ts';
+// What the pale widow does to the world: the marks of her claws, red rain and its thorns, her coffins, and the bats she
+// becomes.
+import { BAT_SWAP, SHOWER, SUMMON } from '../data/calamity-widow.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import type { Omen } from './arena.ts';
 import { BLOOD_MIST, batFlight, bloodCrown, bloodSpray, mist, ROSE, shards, thorns } from './blood-kit.ts';
-import type { Brood } from './brood.ts';
-import { stirred, unit } from './crags.ts';
+import { type Brood, CLOD } from './brood.ts';
+import { crag, from, stirred, unit } from './crags.ts';
 import { floorY } from './lens.ts';
-import { brokeAt, type OmenShow, TAU } from './show-kit.ts';
+import { brokeAt, type OmenShow, spent, TAU } from './show-kit.ts';
 
-/** A needle of crystal at `at`, pointing along `way`. */
-function pin(s: Brood, at: readonly [number, number, number], way: readonly number[], j: number, heat: number): void {
-  const d = Math.hypot(...way) || 1;
-  s.sang.glass.put('shard', at, [way[0] / d, way[1] / d, way[2] / d], j, 3.6, 1.9, heat, 0);
-}
-/** One needle on its way from the rim to where it nails its mark. */
-function needle(s: Brood, o: Omen, a: number, i: number, tx: number, tz: number): void {
-  const j = o.seed + i * 13;
-  const late = 0.05 * dice(j, 1);
-  const u = (a - late) / (PARASOL.flight - late);
-  const ty = floorY(tx, tz) + 1.3;
-  const side = (i - 4) * 0.9;
-  const [s0, c0] = [Math.sin(o.yaw), Math.cos(o.yaw)];
-  const from = [o.x - c0 * side, o.y + 1.5 * Math.sin(i * 2), o.z + s0 * side] as const;
-  if (u > 0 && u < 1) {
-    // a bead that slows, sets, and is gone
-    const v = u < 0.45 ? 0.22 * (u / 0.45) ** 0.5 : 0.22 + 0.78 * ((u - 0.45) / 0.55) ** 2;
-    const at = [0, 1, 2].map((k) => from[k] + ([tx, ty, tz][k] - from[k]) * v) as [number, number, number];
-    const way = [tx - from[0], ty - from[1], tz - from[2]];
-    if (u < 0.4) s.sang.blood.gob(...at, way[0], way[1], way[2], 0.75, 0.9);
-    else {
-      pin(s, at, way, j, 1.6);
-      s.sang.strand(
-        from.map((f, k) => at[k] + (f - at[k]) * 0.35),
-        at,
-        0.28,
-        j,
-        0.9,
-      );
+/** Five marks of a claw fly on from her hand, and where they passed the ground stands up in crystal. `path`: which way
+ *  the hand went, how big it is, and how long the crystal stands. */
+export const clawShow: OmenShow = (s, o, a) => {
+  const [side, big, stands] = o.path;
+  camShake(0.018 * big * Math.exp(-a * 11));
+  const left = 1 - a / 0.42;
+  if (left > 0)
+    for (let k = 0; k < 2; k++) {
+      const far = 5 + (o.size * 0.86 - 5) * spent((a + 0.02) * (13 - 4 * k));
+      const [x, z] = from(o, far, 0);
+      s.sang.claw([x, floorY(x, z) + 7.4 - k * 2, z], o.yaw + side * 0.12, side * 0.5, 13 * big, 17, left, o.seed + k);
     }
-    return;
+  // five furrows across her front, each later the farther it lies
+  for (let i = 0; i < 15; i++) {
+    const lane = i % 5;
+    const u = Math.floor(i / 5) / 2;
+    const [r, w] = [o.size * (0.42 + 0.115 * lane), side * (0.62 - 1.24 * u) + 0.1 * dice(o.seed + i, 1)];
+    const [x, z] = from(o, r * Math.cos(w), r * Math.sin(w));
+    const b = a - 0.03 - 0.05 * u - 0.012 * lane;
+    const own = {
+      turn: o.yaw - side * 1.1,
+      lean: 0.75,
+      long: (4 + 2.6 * dice(o.seed + i, 2)) * big,
+      slim: 0.8,
+      stands,
+    };
+    crag(s, x, z, b, { ...own, pieces: 3, red: true }, o.seed + i * 37);
+    if (i % 2) bloodSpray(s, [x, floorY(x, z) + 0.8, z], b, 5, 9 * big, 0.55, o.seed + i * 9, o.yaw - side * 0.9);
+    if (i % 3 === 0) s.hurl(x, z, 0.3, b, 2, 7 * big, 0.8, o.seed + i * 7);
   }
-  const b = a - PARASOL.flight;
-  if (b <= 0) return;
-  // it stands in him for a moment before it goes to pieces
-  if (b < 0.45) pin(s, [tx, ty + 0.6, tz], [tx - from[0], ty - from[1], tz - from[2]], j, 0.8 + b);
-  shards(s, [tx, ty, tz], b - 0.45, 7, 6, 1.1, j);
-  bloodSpray(s, [tx, ty, tz], b, 7, 6, 0.42, j, Math.atan2(tx - o.x, tz - o.z));
-}
-export const needlesShow: OmenShow = (s, o, a) => {
-  if (a < 0.25) bloodSpray(s, [o.x, o.y, o.z], a, 12, 9, 0.35, o.seed, o.yaw);
-  for (let i = 0; i * 2 < o.path.length; i++) needle(s, o, a, i, o.path[i * 2], o.path[i * 2 + 1]);
+  for (let i = 0; i < 7; i++) {
+    const w = side * (0.7 - 0.23 * i);
+    const [x, z] = from(o, o.size * 0.7 * Math.cos(w), o.size * 0.7 * Math.sin(w));
+    s.dust(x, floorY(x, z) + 0.5 + a, z, 1.4 + a * 3, o.seed + i, 0.15 + a * 0.85, i % 2 ? CLOD : BLOOD_MIST);
+  }
+};
+/** Her fist shuts: what stuck in them comes out as a flower of crystal. */
+export const clenchShow: OmenShow = (s, o, a) => {
+  camShake(0.03 * Math.exp(-a * 8));
+  for (let i = 0; i * 2 < o.path.length; i++) {
+    const [x, z] = [o.path[i * 2], o.path[i * 2 + 1]];
+    const j = o.seed + i * 31;
+    const b = a - 0.04 * dice(j, 1);
+    const y = floorY(x, z);
+    thorns(s, x, z, b, { r: 0.6, n: 5, long: 7, stands: 0.2, lean: 1 }, j);
+    bloodSpray(s, [x, y + 1.6, z], b, 9, 10, 0.65, j);
+    if (i % 2 === 0) bloodCrown(s, x, z, b, 0.8, 4.4, j, 2);
+    if (b > 0 && b < 0.18) s.air.glow(x, y + 1.8, z, 2.6, ROSE, 0.8 * (1 - b / 0.18));
+  }
 };
 /** A pact called in: the crystal stands up out of the wound. */
 export const bloomShow: OmenShow = (s, o, a) => {
@@ -119,50 +126,35 @@ export const showerShow: OmenShow = (s, o, a) => {
     downpour(s, o, o.path[i * 2], o.path[i * 2 + 1], a - at, i);
   }
 };
-/** The ground breaks where the coffin comes through. */
+/** The ground breaks where a coffin comes through; when its lid falls, what was shut in with him comes out first. */
 export const coffinShow: OmenShow = (s, o, a) => {
   camShake(0.03 * Math.exp(-a * 6));
   stirred(s, o.x, o.z, a, 3.6, 16, o.seed);
-  bloodCrown(s, o.x, o.z, a - 0.08, 2.4, 6, o.seed);
-  s.sang.spill(o.x, o.z, 5.5, o.seed, a / 8.5);
-  mist(s, [o.x, o.y + 1, o.z], a, 12, 5, 1.8, o.seed);
-};
-export const wellingShow: OmenShow = (s, o, a) => {
-  s.sang.spill(o.x, o.z, 2.5, o.seed, a / 5);
-  bloodCrown(s, o.x, o.z, a, 1.2, 5.2, o.seed, 1);
-  bloodCrown(s, o.x, o.z, a - 0.16, 0.9, 6.6, o.seed + 5, 0.6);
+  bloodCrown(s, o.x, o.z, a - 0.06, 2.6, 7, o.seed);
+  s.sang.spill(o.x, o.z, 4.6, o.seed, a / 8.5);
+  const b = a - SUMMON.lids;
+  if (b <= 0) return;
+  camShake(0.02 * Math.exp(-b * 8));
+  const [x, z] = from(o, 2, 0);
+  bloodSpray(s, [x, o.y + 4, z], b, 16, 11, 0.7, o.seed + 3, o.yaw);
+  for (let i = 0; i < 12; i++) {
+    const far = 1 + 6 * spent(b * 2.2) * (0.4 + 0.6 * dice(o.seed + i, 1));
+    const [px, pz] = from(o, far, (dice(o.seed + i, 2) - 0.5) * (2 + 3 * b));
+    s.dust(px, floorY(px, pz) + 0.7 + 1.6 * dice(o.seed + i, 3), pz, 1.3 + b, o.seed + i, 0.1 + b * 0.55, BLOOD_MIST);
+  }
+  for (let i = 0; i < 7; i++) {
+    const j = o.seed + i * 7;
+    const u = (b - 0.05 * i) / 0.9;
+    if (u <= 0 || u >= 1) continue;
+    const [tx, tz] = from(o, 10 + 6 * dice(j, 1), (dice(j, 2) - 0.5) * 16);
+    batFlight(s, [o.x, o.y + 5, o.z], [tx, o.y + 13 + 9 * dice(j, 3), tz], u, 3, 1.5, j, unit((1 - u) * 4));
+  }
 };
 export const splintersShow: OmenShow = (s, o, a) => {
   camShake(0.02 * Math.exp(-a * 8));
   for (const h of [1.5, 4, 6.5]) shards(s, [o.x, o.y + h, o.z], a, 13, 9, 2.4, o.seed + h * 10);
   s.hurl(o.x, o.z, 1, a, 10, 8, 1.1, o.seed);
   bloodCrown(s, o.x, o.z, a, 1.8, 5, o.seed);
-};
-export const lungeShow: OmenShow = (s, o, a) => {
-  const [dx, dz] = [Math.sin(o.yaw), Math.cos(o.yaw)];
-  const y = o.y + 4.2;
-  if (a < 0.16)
-    s.sang.strand(
-      [o.x + dx, y, o.z + dz],
-      [o.x + dx * o.size, y - 0.3, o.z + dz * o.size],
-      0.5 * (1 - a / 0.16),
-      o.seed,
-      1.4,
-    );
-  bloodSpray(s, [o.x + dx * o.size, y - 1, o.z + dz * o.size], a, 9, 7, 0.35, o.seed, o.yaw);
-};
-export const boltShow: OmenShow = (s, o, a) => {
-  const [tx, tz] = o.path;
-  const ty = floorY(tx, tz) + 1.2;
-  const u = a / o.size;
-  if (u < 1)
-    for (let i = 0; i < 9; i++) {
-      const v = u - i * 0.035;
-      if (v < 0) continue;
-      const p = [o.x + (tx - o.x) * v, o.y + (ty - o.y) * v + 5 * v * (1 - v), o.z + (tz - o.z) * v] as const;
-      s.sang.blood.gob(...p, (tx - o.x) * 2, 0, (tz - o.z) * 2, i ? 0.6 - i * 0.05 : 1, 0.9);
-    }
-  bloodSpray(s, [tx, ty, tz], a - o.size, 12, 7, 0.45, o.seed);
 };
 /** She comes apart into bats, they bite, and gather where she will be. */
 export const batsShow: OmenShow = (s, o, a) => {

@@ -1,7 +1,19 @@
-// What the widow, her umbrella, her sword and her court are made of: the art's own paint, white silk that drinks blood
+// What the widow, her umbrella and her court are made of: the art's own paint, white silk that drinks blood
 // from the hem upwards, membranes with blood moving in them, and a carpet of it on her stairs.
 import { fbm, snoise } from '@wc3dev/render';
-import { float, mix, normalView, positionViewDirection, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
+import {
+  float,
+  mix,
+  normalView,
+  positionGeometry,
+  positionViewDirection,
+  smoothstep,
+  texture,
+  uniform,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import * as T from 'three/webgpu';
 import { GU } from '../render/uniforms.ts';
 import type { BloodDial } from './blood-ink.ts';
@@ -16,13 +28,33 @@ export interface SilkDials {
   dye?: BloodDial;
   gone?: BloodDial;
   flow?: BloodDial;
+  /** How bright her eyes are; for the second form only. */
+  eyes?: BloodDial;
+}
+/** Metres of the second form as it was bound: her two eyes, up and to her right. */
+const EYES = [
+  [18.36, 0.6],
+  [18.45, -0.11],
+] as const;
+/** Slits of light in the paint of her eyes, and nothing outside them. */
+function eyeLight(glow: F): V {
+  const p = positionGeometry;
+  const slits = EYES.map(([up, aside]) => {
+    const off = vec2(p.z.sub(aside).div(0.19), p.y.sub(up).div(0.062)).length();
+    return smoothstep(1, 0.35, off).add(smoothstep(2.4, 0.6, off).mul(0.1));
+  });
+  return vec3(2.6, 0.1, 0.13)
+    .mul(slits[0].add(slits[1]))
+    .mul(smoothstep(0.02, 0.1, p.x))
+    .mul(smoothstep(0.9, 0.6, p.x))
+    .mul(glow);
 }
 /** Metres the dress is high, to the crown of her head. */
 const TALL = 21;
-export function bloodSilk(src: T.MeshStandardMaterial, { foot, dye, gone, flow }: SilkDials): T.Material {
+export function bloodSilk(src: T.MeshStandardMaterial, { foot, dye, gone, flow, eyes }: SilkDials): T.Material {
   const m = new T.MeshStandardNodeMaterial();
   const { map, normalMap, roughnessMap, metalnessMap } = src;
-  Object.assign(m, { map, normalMap, roughnessMap, metalnessMap, metalness: 0.4, side: T.DoubleSide });
+  Object.assign(m, { map, normalMap, roughnessMap, metalnessMap, metalness: 0.4, side: T.FrontSide });
   if (!map) return m;
   const own = texture(map).rgb;
   const graze = normalView.dot(positionViewDirection).abs().min(1).oneMinus();
@@ -35,6 +67,7 @@ export function bloodSilk(src: T.MeshStandardMaterial, { foot, dye, gone, flow }
     const swell = smoothstep(-0.5, 0.9, run);
     light = light.add(vec3(0.42, 0.003, 0.009).mul(red).mul(swell.mul(0.85).add(0.1)).mul(flow));
   }
+  if (eyes) light = light.add(eyeLight(eyes));
   const grain = snoise(ownPosition.mul(0.8))
     .mul(0.05)
     .add(snoise(ownPosition.mul(2.9)).mul(0.02));
@@ -57,18 +90,6 @@ export function bloodSilk(src: T.MeshStandardMaterial, { foot, dye, gone, flow }
       .mul(smoothstep(0.07, 0, left))
       .mul(smoothstep(0, 0.05, gone)),
   );
-  return m;
-}
-/** Her sword and her umbrella; `hot` 0..2. */
-export function bloodBlade(src: T.MeshStandardMaterial, hot: F): T.Material {
-  const m = bloodSilk(src, {}) as T.MeshStandardNodeMaterial;
-  if (!src.map) return m;
-  const own = texture(src.map).rgb;
-  const red = smoothstep(0.08, 0.35, own.r.sub(own.g));
-  const run = snoise(ownPosition.mul(1.1).add(vec3(0, GU.uTime.mul(-2), 0)))
-    .mul(0.5)
-    .add(0.5);
-  m.emissiveNode = own.mul(0.1).add(vec3(0.9, 0.012, 0.02).mul(red).mul(run.mul(0.7).add(0.3)).mul(hot));
   return m;
 }
 /** The court with blood on its stairs. `ran` 0..1 how far down it has come. */

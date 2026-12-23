@@ -1,8 +1,8 @@
 // The pale widow in the fight: how her moves are aimed, how she leaves the ground and her court, and how she wakes on
 // her own wings. What each move does to its victims is in widow-acts.ts and crimson-acts.ts.
 import type { Nature } from '../data/calamity.ts';
-import { CRIMSON_NATURE, DRINK, HUNT, REND, THRUST } from '../data/calamity-crimson.ts';
-import { BAT_SWAP, PALE_NATURE, PARASOL, SHOWER, WIDOW } from '../data/calamity-widow.ts';
+import { CRIMSON_NATURE, LANCE, PUPPETS, RIP, SWARM } from '../data/calamity-crimson.ts';
+import { BAT_SWAP, PALE_NATURE, SHOWER, TALONS, WIDOW } from '../data/calamity-widow.ts';
 import { Calamity } from './calamity.ts';
 import { chooseCrimson, duringCrimson, landCrimson } from './crimson-acts.ts';
 import { NEST } from './nest.ts';
@@ -11,19 +11,27 @@ import { Retinue } from './retinue.ts';
 import { chooseWidow, landWidow } from './widow-acts.ts';
 
 const NEAR: Readonly<Record<string, number>> = {
-  Parasol: PARASOL.reach * 0.7,
+  Talons: TALONS.reach * 0.6,
   Shower: SHOWER.far * 0.7,
   Summon: 24,
   Swap: BAT_SWAP.r * 0.6,
   Banquet: 21,
-  Thrust: THRUST.to * 0.65,
-  Rend: REND.reach * 0.55,
-  Hunt: HUNT.long * 0.5,
-  Drink: DRINK.reach * 0.6,
+  Rip: RIP.reach * 0.75,
+  Lance: LANCE.far * 0.55,
+  Swarm: SWARM.long * 0.45,
+  Puppets: PUPPETS.reach * 0.55,
 };
 /** Moves that go for the thick of them, and the second at which the place is settled. */
-const SETTLES: Readonly<Record<string, number>> = { Banquet: 0.45, Shower: 0.5, Hunt: 0.5, Rend: 0.42, Drink: 0.3 };
+const SETTLES: Readonly<Record<string, number>> = {
+  Banquet: 0.45,
+  Shower: 0.5,
+  Lance: 0.82,
+  Swarm: 0.28,
+  Puppets: 0.3,
+};
 
+/** Second of her birth at which the bats have become her. */
+export const FORMS = 2.05;
 export class PaleWidow extends Calamity {
   readonly retinue = new Retinue();
   /** Where she stood as the running move began. */
@@ -42,6 +50,8 @@ export class PaleWidow extends Calamity {
   /** In the dark of her court, or nothing but bats. */
   override get buried(): boolean {
     if (this.clip === 'Swap') return this.t > 0.36 && this.t < 0.8;
+    if (this.clip === 'Swarm') return this.t > SWARM.from && this.t < SWARM.to - 0.02;
+    if (this.clip === 'Birth') return this.t < FORMS;
     return this.drill === 'birth' && this.clip !== 'Birth';
   }
   override start(move: string): void {

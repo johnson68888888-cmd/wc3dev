@@ -1,38 +1,34 @@
 // What the pale widow's moves do when they land, and which of them she picks.
-import { BAT_SWAP, PARASOL, SHOWER, SUMMON, VIGIL, type WidowMove } from '../data/calamity-widow.ts';
+import { BAT_SWAP, SHOWER, TALONS, VIGIL, WIDOW, type WidowMove } from '../data/calamity-widow.ts';
 import { after, omen } from './arena.ts';
 import { worth } from './cut-kit.ts';
 import { floorY } from './lens.ts';
-import { alivePrey, holdPrey, type Prey, preyNear, tossPrey } from './prey.ts';
+import { alivePrey, holdPrey, mangle, type Prey, preyNear, tossPrey } from './prey.ts';
 import type { PaleWidow } from './widow.ts';
-import { bloodlet, callIn, drivePrey } from './widow-kit.ts';
+import { bloodlet, callIn, drivePrey, spotsOf } from './widow-kit.ts';
 
 const { sin, cos, hypot, abs } = Math;
-/** The one she looks at first, then whoever else is before her. */
-const beaded = (m: PaleWidow): Prey[] =>
-  preyNear(m.x, m.z, PARASOL.reach)
-    .filter((p) => abs(m.bearing(p)) < PARASOL.fan)
-    .sort((a, b) => abs(m.bearing(a)) - abs(m.bearing(b)))
-    .slice(0, PARASOL.most);
-function parasol(m: PaleWidow): void {
-  const list = beaded(m);
-  const [x, y, z] = m.spot(m.clipOf().at?.[0] ?? [6, 10, 0]);
-  m.own(
-    omen(
-      'needles',
-      x,
-      y,
-      z,
-      m.yaw,
-      PARASOL.flight,
-      list.flatMap((p) => [p.x, p.z]),
-    ),
-  );
-  after(m, PARASOL.flight, () => {
-    const still = list.filter(alivePrey);
-    callIn(m, still);
-    for (const p of still) if (alivePrey(p)) bloodlet(p, p === list[0] ? PARASOL.first : PARASOL.share);
-  });
+/** Everybody before her hand. */
+const clawed = (m: PaleWidow): Prey[] => preyNear(m.x, m.z, TALONS.reach).filter((p) => abs(m.bearing(p)) < TALONS.fan);
+/** `path` of a claw: which hand's way it goes (1 to her right), and how big its marks are. */
+function talons(m: PaleWidow, k: number): void {
+  const [x, , z] = [m.x, 0, m.z];
+  if (k < 2) {
+    m.own(omen('claw', x, floorY(x, z), z, m.yaw, TALONS.reach, [k ? -1 : 1, 1, k ? 0.42 : 0.66]));
+    for (const p of clawed(m)) {
+      drivePrey(p, x, z, 0.5);
+      bloodlet(p, TALONS.share);
+    }
+    return;
+  }
+  const list = clawed(m);
+  m.own(omen('clench', x, floorY(x, z), z, m.yaw, TALONS.reach, spotsOf(list)));
+  callIn(m, list);
+  for (const p of list)
+    if (alivePrey(p)) {
+      tossPrey(p, 1.2);
+      mangle(p, WIDOW.dmg * TALONS.opens);
+    }
 }
 /** Middle of shower `i`: one short, one on, one beyond the crowd. */
 export function showerAt(m: { x: number; z: number; aim: { x: number; z: number } }, i: number): [number, number] {
@@ -76,47 +72,45 @@ function swap(m: PaleWidow, k: number): void {
 }
 /** Beside her coffin, or away from who presses her. */
 function refuge(m: PaleWidow): [number, number] {
-  const { coffin } = m.retinue;
-  if (coffin && !coffin.down) return [coffin.x - sin(coffin.yaw) * 4, coffin.z - cos(coffin.yaw) * 4];
+  const coffin = m.retinue.coffins.find((c) => !c.down);
+  if (coffin) return [coffin.x - sin(coffin.yaw) * 4, coffin.z - cos(coffin.yaw) * 4];
   const { mark } = m;
   const back = mark ? Math.atan2(m.x - mark.x, m.z - mark.z) + 0.5 : m.yaw + Math.PI;
   return [m.x + sin(back) * BAT_SWAP.far, m.z + cos(back) * BAT_SWAP.far];
 }
-/** The court comes down on the place she chose; both forms begin so. */
-export function vigil(m: PaleWidow): void {
+/** The court comes down on the place she chose. */
+function vigil(m: PaleWidow): void {
   const { x, z } = m.aim;
   // where the drop hangs, and the hand that snaps
   const from = m.spot(m.clipOf().at?.[0] ?? [8, 12, 0]);
-  const hand = m.spot(m.awake ? [3.6, 17, -1.9] : [2.7, 12.7, -1.4]);
-  m.own(omen('vigil', x, floorY(x, z), z, m.yaw, VIGIL.r, [...from, ...hand, m.awake ? 1 : 0]));
+  const hand = m.spot([2.7, 12.7, -1.4]);
+  m.own(omen('vigil', x, floorY(x, z), z, m.yaw, VIGIL.r, [...from, ...hand]));
   after(m, VIGIL.lands, () => {
     for (const p of preyNear(x, z, VIGIL.r)) {
       holdPrey(p, 0.6);
       bloodlet(p, VIGIL.share);
     }
   });
-  if (!m.awake)
-    after(m, VIGIL.breaks, () => {
-      for (const p of preyNear(x, z, VIGIL.wave)) {
-        drivePrey(p, x, z, 4);
-        tossPrey(p, 2.5);
-        bloodlet(p, VIGIL.burst);
-      }
-    });
+  after(m, VIGIL.breaks, () => {
+    for (const p of preyNear(x, z, VIGIL.wave)) {
+      drivePrey(p, x, z, 4);
+      tossPrey(p, 2.5);
+      bloodlet(p, VIGIL.burst);
+    }
+  });
 }
 const LAND: Readonly<Record<string, (m: PaleWidow, k: number) => void>> = {
-  Parasol: parasol,
+  Talons: talons,
   Shower: shower,
   Summon(m) {
-    const [x, , z] = m.spot([SUMMON.ahead, 0, -SUMMON.aside]);
-    m.retinue.call(x, z, m.yaw);
+    m.retinue.call(m);
   },
   Swap: swap,
   Banquet(m, k) {
     if (!k) vigil(m);
   },
   Redden(m) {
-    m.own(omen('redden', m.x, floorY(m.x, m.z), m.z, m.yaw, 1));
+    m.own(omen('bud', m.x, floorY(m.x, m.z), m.z, m.yaw, 1));
   },
 };
 export const landWidow = (m: PaleWidow, k: number): void => LAND[m.clip]?.(m, k);
@@ -129,5 +123,5 @@ export function chooseWidow(m: PaleWidow, mark: Prey): WidowMove | undefined {
   if (can('Summon') && d < 30) return 'Summon';
   if (can('Banquet') && d < 24 && worth(preyNear(mark.x, mark.z, VIGIL.r)) >= 8) return 'Banquet';
   if (can('Shower') && d < SHOWER.far && worth(preyNear(mark.x, mark.z, SHOWER.r)) >= 3) return 'Shower';
-  return d < PARASOL.reach * 0.8 ? 'Parasol' : undefined;
+  return d < TALONS.reach * 0.75 ? 'Talons' : undefined;
 }

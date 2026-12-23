@@ -14,7 +14,7 @@ import { isHusk } from './husk.ts';
 import { worldX, worldZ } from './lens.ts';
 import { PACTS } from './marks.ts';
 import { GROWS } from './nest.ts';
-import { preyNear } from './prey.ts';
+import { airOf, preyNear } from './prey.ts';
 import type { PaleWidow } from './widow.ts';
 import { callIn } from './widow-kit.ts';
 
@@ -42,8 +42,8 @@ beforeEach(() => {
 });
 
 describe('the pale widow', () => {
-  const pale: WidowMove[] = ['Parasol', 'Shower', 'Banquet'];
-  const crimson: CrimsonMove[] = ['Thrust', 'Rend', 'Hunt', 'Drink', 'Banquet'];
+  const pale: WidowMove[] = ['Talons', 'Shower', 'Banquet'];
+  const crimson: CrimsonMove[] = ['Rip', 'Lance', 'Swarm', 'Puppets', 'Banquet'];
   it.each([...pale.map((m) => ['V12', m] as const), ...crimson.map((m) => ['V13', m] as const)])(
     'lands a move of %s: %s',
     (id, move) => {
@@ -64,6 +64,8 @@ describe('the pale widow', () => {
     run(1.2);
     expect(ARENA.dealt).toBe(0);
   });
+});
+describe('her blood', () => {
   it('drops nothing when she is broken off before her fingers snap', () => {
     drill('Banquet');
     until(() => of('vigil').length > 0);
@@ -73,7 +75,7 @@ describe('the pale widow', () => {
   });
   it('calls in a full pact once and drinks of it', () => {
     drill('idle', 'pack');
-    field.start('Parasol', 'one', 'V12');
+    field.start('Talons', 'one', 'V12');
     const m = she();
     m.hp = 1000;
     const [p] = preyNear(m.x, m.z, 60);
@@ -83,6 +85,17 @@ describe('the pale widow', () => {
     expect(m.hp).toBeCloseTo(1000 + ARENA.dealt * BLOOD_PACT.heals, 3);
     callIn(m, [p]);
     expect(of('bloom')).toHaveLength(1);
+  });
+  it('lifts whom her threads hold, and lets them down again', () => {
+    drill('Puppets', 'pack', 'V13');
+    until(() => she().drinks.length > 0);
+    const [p] = she().drinks;
+    if (!p.s) throw Error('nobody');
+    run(0.6);
+    expect(airOf(p.s, ARENA.time)).toBeGreaterThan(0.3);
+    until(() => !she().drinks.length);
+    run(1.5);
+    expect(airOf(p.s, ARENA.time)).toBe(0);
   });
   it('scatters into bats and is somewhere else', () => {
     drill('Swap');
@@ -101,30 +114,45 @@ describe('her retinue', () => {
       she()
         .retinue.servants.map((s) => s.id)
         .sort(),
-    ).toEqual(['R21', 'R21', 'R22']);
+    ).toEqual(['R21', 'R22', 'R25']);
     run(6);
     expect(ARENA.dealt).toBeGreaterThan(0);
     const [guard] = she().retinue.servants;
-    const before = guard.hp + guard.ward;
+    const before = guard.hp;
     const row = Array.from({ length: Z.n }, (_, i) => i).filter(
       (i) => isHusk(i) && Math.hypot(Z.x[i] - worldX(guard.x), Z.z[i] - worldZ(guard.z)) < 0.6,
     );
     expect(row).toHaveLength(1);
     Z.hp[row[0]] -= 500;
     run(DT * 2);
-    expect(guard.hp + guard.ward).toBeLessThan(before - 400);
+    expect(guard.hp).toBeLessThan(before - 400);
     she().drill = 'idle';
     run(SUMMON.lasts);
     expect(she().retinue.servants).toHaveLength(0);
   });
-  it('comes no more once the coffin is broken', () => {
+  it('keeps the one in whose coffin was broken before its lid fell', () => {
     drill('Summon');
-    until(() => she().retinue.stands);
-    const { coffin } = she().retinue;
-    if (!coffin) throw Error('no coffin');
-    coffin.hp = 0;
+    until(() => she().retinue.coffins.length === 3);
+    she().drill = 'idle';
+    she().retinue.coffins[1].hp = 0;
     run(2);
-    expect(she().retinue.servants).toHaveLength(0);
+    expect(
+      she()
+        .retinue.servants.map((s) => s.id)
+        .sort(),
+    ).toEqual(['R21', 'R22']);
+  });
+});
+describe('each of her retinue', () => {
+  it('each of the three shows his own skill', () => {
+    drill('Summon', 'army');
+    const seen = new Set<string>();
+    until(() => she().retinue.servants.length === 3);
+    she().drill = 'idle';
+    run(12, () => {
+      for (const s of she().retinue.servants) if (s.clip === 'Feat') seen.add(s.id);
+    });
+    expect([...seen].sort()).toEqual(['R21', 'R22', 'R25']);
   });
   it('ends with her, but outlives her waking', () => {
     drill('Summon');

@@ -1,78 +1,16 @@
 // What the calamities sound like: a charge starts at a second of a clip, a blow with what happens in the world.
-import type { Cue } from '@wc3dev/sfx';
-import { FANGS, HUNT } from './calamity-crimson.ts';
+
+import { EVERNIGHT, LANCE, RIP } from './calamity-crimson.ts';
+import type { CalamitySound } from './calamity-cues.ts';
 import { CLEAVE, eclipseClip, NIGHT_RIFT, SUNDER } from './calamity-eclipse.ts';
 import { CAGE, RAKE, UPROOT } from './calamity-emperor.ts';
 import { JAWS } from './calamity-matriarch.ts';
+import { BLOOD_STAR, HARVEST } from './calamity-retinue.ts';
 import { BLADES, PYRE, REAP, SEVEN } from './calamity-sun.ts';
-import { PARASOL, SHOWER, VIGIL } from './calamity-widow.ts';
-import { blowCue, chargeCue, clipDue, type SoundRows } from './cast-sound.ts';
+import { SHOWER, SUMMON, VIGIL } from './calamity-widow.ts';
+import { clipDue, type SoundRows } from './cast-sound.ts';
 
 const STARFALLS = eclipseClip('Starfall').hits?.[1] ?? 0;
-const charge = chargeCue('calamity');
-const blow = blowCue('calamity');
-const strike: Cue = { ...blow, duck: [0.72, 0.5] };
-const loose = (vol: number, gap = 80): Cue => ({ gap, tier: 2, vol, jitter: 0.05 });
-export const CALAMITY_CUES = {
-  snarl: charge,
-  chomp: strike,
-  coil: charge,
-  lash: strike,
-  retch: charge,
-  gush: loose(0.6),
-  splash: loose(0.65),
-  draught: { ...charge, vol: 0.95 },
-  sink: charge,
-  plunge: strike,
-  ridge: { ...charge, vol: 0.9 },
-  breach: blow,
-  fall: loose(0.95, 200),
-  rear: charge,
-  sunder: { ...charge, vol: 1 },
-  maw: blow,
-  gnash: loose(0.7),
-  gulp: loose(0.7),
-  howl: blow,
-  heave: loose(0.75, 200),
-  raise: loose(0.6),
-  rap: { ...loose(0.8), jitter: 0.12 },
-  toll: strike,
-  reach: charge,
-  scrape: strike,
-  sprout: blow,
-  clutch: strike,
-  inhale: charge,
-  knell: blow,
-  delve: charge,
-  wrench: { ...charge, vol: 1 },
-  uprooted: strike,
-  capsize: blow,
-  crumble: loose(0.75, 200),
-  portcullis: strike,
-  grasp: loose(0.85),
-  palm: { ...loose(0.45, 120), jitter: 0.12 },
-  whet: charge,
-  slash: strike,
-  shiver: loose(0.6, 120),
-  whisk: loose(0.8),
-  furrow: strike,
-  shatter: loose(0.85, 120),
-  ruffle: charge,
-  dart: loose(0.7, 60),
-  recall: loose(0.8),
-  furl: charge,
-  vanish: strike,
-  stoop: charge,
-  crash: blow,
-  intone: { ...charge, vol: 1 },
-  rend: strike,
-  pry: { ...charge, vol: 1 },
-  firmament: blow,
-  thorns: loose(0.9, 200),
-  gather: charge,
-  unveil: blow,
-} as const satisfies Record<string, Cue>;
-export type CalamitySound = keyof typeof CALAMITY_CUES;
 
 /** By clip; no two calamities share a name for a move. */
 export const CALAMITY_CHARGES: Readonly<Record<string, SoundRows<CalamitySound>>> = {
@@ -102,20 +40,20 @@ export const CALAMITY_CHARGES: Readonly<Record<string, SoundRows<CalamitySound>>
     [0.05, 'whet'],
     [1.55, 'whet'],
   ],
-  Parasol: [[0.16, 'stoop']],
+  Talons: [[0.02, 'stoop']],
   Shower: [[0.11, 'furl']],
-  Summon: [[0.12, 'raise']],
+  Summon: [[0.01, 'furl']],
   Swap: [[0.06, 'stoop']],
   Banquet: [
     [0.01, 'furl'],
     [1.45, 'raise'],
   ],
-  Thrust: [[0.1, 'stoop']],
-  Rend: [[0.01, 'ruffle']],
-  Hunt: [[0.01, 'coil']],
-  Drink: [
-    [0.1, 'stoop'],
-    [0.5, 'inhale'],
+  Rip: [[0.04, 'stoop']],
+  Lance: [[0.46, 'whet']],
+  Swarm: [[0.02, 'stoop']],
+  Puppets: [
+    [0.06, 'stoop'],
+    [0.66, 'inhale'],
   ],
 };
 /** By kind of omen, in seconds after it. */
@@ -216,10 +154,11 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [SEVEN.opens, 'unveil'],
     [SEVEN.shuts, 'firmament'],
   ],
-  needles: [
-    [0, 'dart'],
-    [PARASOL.flight, 'shiver'],
+  claw: [
+    [0, 'slash'],
+    [0.07, 'furrow'],
   ],
+  clench: [[0, 'shatter']],
   bloom: [[0, 'thorns']],
   shower: [
     [SHOWER.first, 'splash'],
@@ -227,8 +166,22 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [SHOWER.first + SHOWER.beat * 2, 'splash'],
     [SHOWER.first + SHOWER.beat * 2 + 0.5, 'shatter'],
   ],
-  coffin: [[0, 'uprooted']],
-  welling: [[0, 'gush']],
+  coffin: [
+    [0, 'uprooted'],
+    [SUMMON.lids, 'portcullis'],
+  ],
+  mow: [[0, 'whisk']],
+  moon: [[0, 'slash']],
+  starfall: [
+    [0.13, 'shiver'],
+    [BLOOD_STAR.falls + 0.1, 'thorns'],
+    [BLOOD_STAR.bursts, 'shatter'],
+  ],
+  harvest: [
+    [0, 'plunge'],
+    [HARVEST.draws, 'recall'],
+    [HARVEST.bursts, 'thorns'],
+  ],
   splinters: [[0, 'shatter']],
   lunge: [[0, 'whisk']],
   bolt: [
@@ -245,26 +198,40 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [VIGIL.lands, 'firmament'],
     [VIGIL.breaks, 'shatter'],
   ],
-  fangs: [
-    [0, 'maw'],
-    [FANGS.heart - FANGS.bites, 'unveil'],
-  ],
-  redden: [
-    [0.5, 'draught'],
-    [2.15, 'shatter'],
+  bud: [
+    [0.05, 'uprooted'],
+    [0.9, 'clutch'],
+    [1.5, 'gather'],
   ],
   unfurl: [[0, 'unveil']],
-  thrust: [[0, 'whisk']],
-  wounds: [[0, 'shatter']],
-  clap: [[0, 'clutch']],
-  gust: [[0, 'crash']],
-  swoop: [[0, 'furrow']],
-  surge: [
-    [0, 'recall'],
-    [HUNT.falls, 'fall'],
+  cross: [
+    [0, 'rend'],
+    [RIP.wait, 'thorns'],
   ],
-  drink: [[0, 'dart']],
-  snap: [[0, 'breach']],
+  lance: [
+    [0, 'vanish'],
+    [LANCE.flight, 'crash'],
+    [LANCE.flight + LANCE.blooms, 'thorns'],
+    [LANCE.flight + LANCE.blooms + 0.75, 'shatter'],
+  ],
+  river: [
+    [0, 'vanish'],
+    [0.3, 'recall'],
+    [0.7, 'gush'],
+  ],
+  alight: [[0, 'breach']],
+  strings: [[0, 'dart']],
+  crush: [
+    [0, 'clutch'],
+    [0.24, 'breach'],
+  ],
+  rose: [
+    [0.1, 'gather'],
+    [EVERNIGHT.snap, 'gnash'],
+    [EVERNIGHT.shuts, 'maw'],
+    [EVERNIGHT.stakes, 'firmament'],
+    [EVERNIGHT.bursts, 'unveil'],
+  ],
   shroud: [
     [0.85, 'furrow'],
     [1, 'gather'],

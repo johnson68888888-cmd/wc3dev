@@ -4,16 +4,11 @@ import { expect, it } from 'vitest';
 import { SFX_CALAMITY } from '../assets/sfx/sfx-calamity.ts';
 import { calamityClip } from './calamity.ts';
 import { CRIMSON_NATURE } from './calamity-crimson.ts';
+import { CALAMITY_CUES, type CalamitySound } from './calamity-cues.ts';
 import { eclipseClip, FALLEN_NATURE } from './calamity-eclipse.ts';
 import { CAGE, EMPEROR_NATURE, emperorClip, UPROOT } from './calamity-emperor.ts';
 import { BURROW, JAWS, matriarchClip } from './calamity-matriarch.ts';
-import {
-  CALAMITY_BLOWS,
-  CALAMITY_CHARGES,
-  CALAMITY_CUES,
-  type CalamitySound,
-  calamitySoundDue,
-} from './calamity-sound.ts';
+import { CALAMITY_BLOWS, CALAMITY_CHARGES, calamitySoundDue } from './calamity-sound.ts';
 import { GOD_NATURE } from './calamity-sun.ts';
 import { PALE_NATURE, widowClip } from './calamity-widow.ts';
 

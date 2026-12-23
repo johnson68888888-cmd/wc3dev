@@ -1,16 +1,17 @@
-// The widow's own effect layers: blood as crystal, as liquid, as threads and on the ground; her bats; and the two
-// courts of red glass that close on the crowd.
+// The widow's own effect layers: blood as crystal, as liquid, as threads, as claw marks and on the ground; her solid
+// pieces; and the court of red glass that falls on the crowd.
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { CardPool } from '../fx/cards.ts';
 import { Melt } from '../fx/melt.ts';
-import { batInk, bloodGlass, type CourtDials, courtGlass, gloomInk, spillInk, strandInk } from './blood-ink.ts';
-import { BloodVeil } from './blood-veil.ts';
+import { bloodGlass, type CourtDials, clawInk, courtGlass, gloomInk, spillInk, strandInk } from './blood-ink.ts';
+import { BloodSolids, type Point } from './blood-solids.ts';
 import { calamityModel } from './files.ts';
 import { VEIN } from './ichor.ts';
 import { floorY } from './lens.ts';
 import { floorHeight } from './lens-ink.ts';
 import { Obsidian } from './obsidian.ts';
+import { crescent, RunPool } from './run-pool.ts';
 
 /** Her court as the game has it, in metres: its floor and its topmost spire above the middle of the model. */
 const COURT = { floor: -30.6, top: 0 };
@@ -27,11 +28,9 @@ class RedCourt {
   };
   /** Metres from its floor to its highest point. */
   readonly tall: number;
-  private readonly down: boolean;
 
-  /** `down`: head over heels, spires first. */
-  constructor(down: boolean) {
-    this.down = down;
+  /** Head over heels, spires first. */
+  constructor() {
     this.mesh = calamityModel('B03').scene.clone(true);
     this.mesh.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
@@ -43,29 +42,31 @@ class RedCourt {
     COURT.floor = box.min.y;
     this.tall = (box.max.y - box.min.y) * SMALL;
     this.mesh.scale.setScalar(SMALL);
-    if (down) this.mesh.rotation.z = Math.PI;
+    this.mesh.rotation.z = Math.PI;
     this.mesh.visible = false;
   }
   /** Its spires' points at height `tip` over (x, z). */
   put(x: number, tip: number, z: number, yaw: number, made: number, gone: number, heat: number): void {
-    const { mesh, dials, down } = this;
+    const { mesh, dials } = this;
     mesh.visible = made > 0.01 && gone < 0.99;
-    mesh.position.set(x, down ? tip + COURT.top * SMALL : tip - COURT.top * SMALL, z);
+    mesh.position.set(x, tip + COURT.top * SMALL, z);
     mesh.rotation.y = yaw;
     dials.made.value = made;
     dials.gone.value = gone;
     dials.heat.value = heat;
-    dials.span.value.set(tip, down ? tip + this.tall : tip - this.tall);
+    dials.span.value.set(tip, tip + this.tall);
   }
 }
 export class BloodWorks {
   readonly group = new T.Group();
   readonly glass = new Obsidian(bloodGlass());
   readonly blood: Melt;
-  readonly hung = new RedCourt(true);
-  readonly risen = new RedCourt(false);
-  readonly veil = new BloodVeil();
-  private readonly bats = new CardPool(batInk(), 260, 5, false);
+  readonly hung = new RedCourt();
+  readonly solid = new BloodSolids();
+  private readonly claws = new RunPool(crescent(), clawInk(), 40, true);
+  private readonly m = new T.Matrix4();
+  private readonly q = new T.Quaternion();
+  private readonly roll = new T.Quaternion();
   private readonly strands = new CardPool(strandInk(), 620, 6, false);
   private readonly spills = new CardPool(spillInk(), 48, 1, false);
   private readonly glooms = new CardPool(gloomInk(), 4, 2, false);
@@ -77,22 +78,29 @@ export class BloodWorks {
       this.glass.group,
       this.blood.group,
       this.hung.mesh,
-      this.risen.mesh,
-      this.veil.mesh,
-      this.bats.mesh,
+      this.solid.group,
+      this.claws.mesh,
       this.strands.mesh,
       this.spills.mesh,
       this.glooms.mesh,
     );
+    this.claws.mesh.renderOrder = 5;
   }
   hide(): void {
-    this.hung.mesh.visible = this.risen.mesh.visible = this.veil.mesh.visible = false;
+    this.hung.mesh.visible = false;
   }
   end(): void {
-    for (const p of [this.glass, this.blood, this.bats, this.strands, this.spills, this.glooms]) p.end();
+    for (const p of [this.glass, this.blood, this.solid, this.claws, this.strands, this.spills, this.glooms]) p.end();
   }
-  bat(x: number, y: number, z: number, size: number, seed: number, left = 1): void {
-    if (left > 0.05) this.bats.face(x, y, z, size * 1.9, size, seed % 997, Math.min(1, left));
+  /** `lines` claw marks flying towards `yaw`, their foremost point at `p`, `wide` metres to each side and `deep` from
+   *  front to back; `tilt` rolls them about their way. `left` 0..1 of their life. */
+  claw(p: Point, yaw: number, tilt: number, wide: number, deep: number, left: number, seed: number, lines = 5): void {
+    if (left <= 0) return;
+    this.q
+      .setFromAxisAngle(T.Object3D.DEFAULT_UP, yaw)
+      .multiply(this.roll.setFromAxisAngle(this.way.set(0, 0, 1), tilt));
+    this.m.compose(new T.Vector3(...p), this.q, new T.Vector3(wide, wide * 0.5, deep));
+    this.claws.put(this.m, left, 1, seed % 97, lines);
   }
   /** A thread from a to b, `wide` metres at its thickest, `lit` 0..2. */
   strand(a: readonly number[], b: readonly number[], wide: number, seed: number, lit = 0): void {
