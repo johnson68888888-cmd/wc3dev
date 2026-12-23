@@ -56,8 +56,8 @@ const LETS = {
 };
 const OVER = { ...lefts([0.16, 0.09, 0.05], [1, 0, 0], [0, 1, 0]), lift: 26, y: 0.14 };
 export const banquet = {
-  seconds: 2.95,
-  hits: [0.4, 2.3],
+  seconds: 4.4,
+  hits: [0.4, 3.16],
   rows: [
     [0, {}],
     [
@@ -89,13 +89,28 @@ export const banquet = {
     [1.55, STANDS, 'out'],
     [1.7, { ...STANDS, nod: 4 }],
     [1.701, { ...STANDS, ...asIfHeld([0.0, 0.1, 0.21], 95, 2), bare: 1, nod: 4 }],
-    [1.8, { ...LETS, ...fingers([0.1, 0.35, 0.14], 0.4), y: 0.155 }, 'out'],
-    [1.835, { ...LETS, ...fingers([0.1, 0.355, 0.14], 0.45), y: 0.155 }],
-    [1.87, { ...LETS, ...fingers([0.125, 0.32, 0.15], 1), nod: 9, tilt: 4 }, 'in'],
-    [2.22, { ...LETS, ...fingers([0.12, 0.315, 0.15], 1), nod: 10, tilt: 4 }],
-    // the last of them falls: her wings open, her hand sinks
-    [2.33, { ...LETS, ...fingers([0.12, 0.29, 0.17], 0.5), nod: 14, lift: 34, fore: -30, curl: -14, y: 0.18 }, 'out'],
-    [2.6, { ...LETS, ...fingers([0.11, 0.2, 0.17], 0.2), nod: 10, lift: 24, fore: -20, y: 0.16 }],
-    [2.95, {}],
+    // the hand floats out and up, in no hurry, and is held a moment
+    [2.02, { ...LETS, ...lefts([0.09, 0.12, 0.21], [0.6, 0.2, 0.6], [0, 1, 0], -0.1), nod: 2, y: 0.15 }],
+    [2.36, { ...LETS, ...fingers([0.1, 0.28, 0.18], 0.1), nod: 7, tilt: 3, y: 0.158 }],
+    [2.58, { ...LETS, ...fingers([0.1, 0.35, 0.14], 0.42), nod: 6, tilt: 5, y: 0.16 }, 'out'],
+    [2.69, { ...LETS, ...fingers([0.1, 0.355, 0.14], 0.45), nod: 6, tilt: 5, y: 0.16 }],
+    [2.73, { ...LETS, ...fingers([0.125, 0.32, 0.15], 1), nod: 9, tilt: 4 }, 'in'],
+    [3.1, { ...LETS, ...fingers([0.12, 0.315, 0.15], 0.9), nod: 10, tilt: 4 }],
+    // the last of them falls: her wings open, and the hand sinks as slowly as it rose
+    [3.24, { ...LETS, ...fingers([0.12, 0.31, 0.17], 0.4), nod: 14, lift: 34, fore: -30, curl: -14, y: 0.18 }, 'out'],
+    [
+      3.75,
+      {
+        ...LETS,
+        ...lefts([0.12, 0.18, 0.21], [0.8, 0.25, 0.5], [0.2, 1, 0], -0.1),
+        nod: 9,
+        tilt: 3,
+        lift: 26,
+        fore: -20,
+        curl: -8,
+        y: 0.17,
+      },
+    ],
+    [4.4, {}],
   ],
 };

@@ -9,6 +9,7 @@ import { reduce } from './kit.mjs';
 import { animate, bind, build } from './skin-bake.mjs';
 import { WIDOWS } from './widow-bones.mjs';
 import { movesOf, ROUND, SIZES } from './widow-moves.mjs';
+import { parted, settleHands } from './widow-part.mjs';
 import { PaleWidow } from './widow-rig.mjs';
 import { WidowSkin } from './widow-skin.mjs';
 
@@ -29,15 +30,9 @@ async function painter(prim) {
     return [ink[at], ink[at + 1], ink[at + 2]];
   };
 }
-/** Where her wings touch what is before them a few triangles would be drawn out. */
 function part(doc, prim, main) {
-  const out = (v) => /^W[RL][C-P]/.test(main[v]);
   const old = prim.getIndices().getArray();
-  const kept = [];
-  for (let i = 0; i < old.length; i += 3) {
-    const three = [old[i], old[i + 1], old[i + 2]];
-    if (!(three.some(out) && three.some((v) => !main[v].startsWith('W')))) kept.push(...three);
-  }
+  const kept = parted(old, main);
   const buffer = doc.getRoot().listBuffers()[0];
   prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(Uint32Array.from(kept)).setBuffer(buffer));
   console.log('parted', (old.length - kept.length) / 3, 'triangles');
@@ -53,12 +48,13 @@ for (const form of Object.values(WIDOWS)) {
   place.setArray(Float32Array.from(place.getArray(), (v, i) => v - [ahead, 0, aside][i % 3]));
   const body = Object.assign(new PaleWidow(form), { id, size: SIZES[id], floor });
   const skin = new WidowSkin(form, await painter(prim));
+  settleHands(skin, place.getArray(), prim.getIndices().getArray());
   const at = new Vector3();
   const main = Array.from({ length: place.getCount() }, (_, v) => {
     const own = Object.entries(skin.of(at.fromArray(place.getArray(), v * 3).clone(), v));
     return own.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
   });
-  if (id === 'V13') part(doc, prim, main);
+  part(doc, prim, main);
   bind(doc, prim, Object.keys(body.bones), (p, v) => skin.of(p, v));
   const joints = build(doc, prim, body);
   const times = animate(doc, prim, joints, body, movesOf(id), ROUND);

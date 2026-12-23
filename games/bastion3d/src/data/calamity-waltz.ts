@@ -10,10 +10,10 @@ export const WALTZ = {
   stops: 0.8,
   dances: 0.9,
   ends: 1.55,
-  runs: 2.3,
+  runs: 3.16,
   /** When she snaps her fingers, and the cuts that go through all of them after it, faster and faster: `cut` of a
    *  blow, but never the last of a life, which is for the end. */
-  snap: 1.86,
+  snap: 2.72,
   strikes: [0.02, 0.11, 0.19, 0.26, 0.32, 0.37],
   cut: 0.35,
   spares: 0.2,

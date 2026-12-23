@@ -172,7 +172,7 @@ export class WaltzView {
       s.sang.solid.petal(at, turn, b * 5 + i, 1.7 * unit((0.9 - b) * 3), 1.7, 0.5, i);
     }
   }
-  /** A line on each from the moment the ribbon passes; as she stands they light up one after another, and
+  /** A line on each from the moment the ribbon passes; while she raises her hand they light up one after another, and
    *  the snap of her fingers draws six more. */
   private cuts(s: Brood, m: PaleWidow, t: number): void {
     const n = m.drinks.length;
@@ -186,7 +186,7 @@ export class WaltzView {
       }
       const drawn = unit((t - since) / 0.06);
       if (drawn <= 0) continue;
-      const lights = WALTZ.ends + 0.03 + (0.24 * i) / Math.max(1, n);
+      const lights = WALTZ.ends + 0.1 + ((WALTZ.snap - WALTZ.ends - 0.3) * i) / Math.max(1, n);
       const dims = t > WALTZ.snap ? 0.3 : 1;
       const lit = dims * (0.75 + 0.9 * Math.exp(-(t - since) * 9) + 1.1 * unit((t - lights) / 0.05));
       slit(s, p, x, z, i, drawn, lit);

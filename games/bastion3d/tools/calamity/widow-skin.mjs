@@ -49,7 +49,18 @@ export class WidowSkin {
   constructor(form, colour) {
     this.form = form;
     this.colour = colour;
+    /** Vertex -> whether it is hand (settleHands). */
+    this.hands = [];
     this.arm = Object.fromEntries(Object.entries(form.arm).map(([k, p]) => [k, new Vector3(...p)]));
+  }
+  /** Whether `q` is where a hand may be; whether the paint of `v` is skin. */
+  nearHand(q) {
+    const { grip, wrist } = this.arm;
+    return Math.hypot(q.x - grip.x, q.y - grip.y, abs(q.z) - grip.z) < 0.055 && q.y < wrist.y + 0.008;
+  }
+  fleshy(v) {
+    const [r, g] = this.colour(v);
+    return r > 140 && r - g > 20;
   }
   onWing(p, v) {
     if (this.form.id !== 'V13') return false;
@@ -116,9 +127,8 @@ export class WidowSkin {
     return { [`Fore${s}`]: 1 - h, [`Hand${s}`]: h * (1 - c), [`Claw${s}`]: h * c * (1 - n), [`Nail${s}`]: h * c * n };
   }
   limb(p, q, v, s) {
-    const { shoulder, elbow, wrist, grip } = this.arm;
-    const [r, g] = this.colour(v);
-    if (p.distanceTo(grip) < 0.055 && p.y < wrist.y + 0.008 && r > 140 && r - g > 20) return this.hand(p, s);
+    const { shoulder, elbow, wrist } = this.arm;
+    if (this.hands[v]) return this.hand(p, s);
     const along = p.clone().sub(elbow).dot(elbow.clone().sub(shoulder).normalize());
     const fore = smooth(-0.02, 0.02, along);
     const under = smooth(0.018, 0.055, offLine(p, elbow, wrist)) * smooth(elbow.y, elbow.y - 0.05, p.y);
