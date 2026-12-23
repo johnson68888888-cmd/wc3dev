@@ -1,16 +1,8 @@
 // The fallen emperor's rules: each move lands, the seam is safe when the panes fall, his stone fills and empties, he
 // wakes once with his wounds, and he leaves the crystal only by a free way.
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  CLEAVE,
-  ECLIPSE,
-  type EclipseMove,
-  FACETS,
-  NIGHT_RIFT,
-  QUILLS,
-  STAR_STEP,
-  SUNDER,
-} from '../data/calamity-eclipse.ts';
+import { CLEAVE, ECLIPSE, type EclipseMove, FACETS, QUILLS, STAR_STEP, SUNDER } from '../data/calamity-eclipse.ts';
+import { FLASH, SUNFALL, type SunMove } from '../data/calamity-sun.ts';
 import { Proving, type TargetKey } from '../dev/calamity/arena-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
@@ -48,15 +40,15 @@ beforeEach(() => {
 
 describe('the fallen emperor', () => {
   const moves: EclipseMove[] = ['Cleave', 'Rift', 'Quills', 'Starfall', 'Sunder'];
-  it.each(moves)('lands %s in both forms', (move) => {
-    const dealt = (['N01', 'N02'] as const).map((id) => {
-      drill(move, 'pack', id);
-      const seen = new Set<string>();
-      run(6, () => seen.add(he().clip));
-      expect(seen).toContain(move);
-      return ARENA.dealt;
-    });
-    expect(Math.min(...dealt)).toBeGreaterThan(ECLIPSE.dmg);
+  const suns: SunMove[] = ['Reap', 'Pyre', 'Blades', 'Flash', 'Fall'];
+  const all = [...moves.map((m) => ['N01', m] as const), ...suns.map((m) => ['N02', m] as const)];
+  it.each(all)('lands a move of %s: %s', (id, move) => {
+    drill(move, 'pack', id);
+
+    const seen = new Set<string>();
+    run(6, () => seen.add(he().clip));
+    expect(seen).toContain(move);
+    expect(ARENA.dealt).toBeGreaterThan(ECLIPSE.dmg);
   });
   it('fills his stone by casts that hit and throws the blade once', () => {
     drill('Cleave', 'one');
@@ -87,7 +79,7 @@ describe('the fallen emperor', () => {
 });
 describe('the great move', () => {
   it('spares the seam when the panes come down', () => {
-    drill('Sunder', 'pack', 'N02');
+    drill('Sunder');
     until(() => of('sunder').length > 0);
     run(SUNDER.slam - 0.2);
     const line = SOL.filter((s) => s.alive && aside(s) < SUNDER.safe).map((s) => [s, s.hp] as const);
@@ -125,15 +117,39 @@ describe('second waves', () => {
     run(CLEAVE.breaks + 0.1);
     expect(ARENA.dealt).toBeGreaterThan(dealt);
   });
-  it('shuts the mirrors again only once he is awake', () => {
-    expect(NIGHT_RIFT.again).toBeGreaterThan(NIGHT_RIFT.burst);
-  });
   it('leaves a gap between the two wings and crosses no lanes', () => {
     const turns = [0, 1, 2].flatMap((k) =>
       Array.from({ length: QUILLS.each * 2 }, (_, i) => Math.abs(quillLane(k, i).turn)),
     );
     expect(Math.min(...turns)).toBeGreaterThan(0.15);
     expect(new Set(turns.map((t) => t.toFixed(3))).size).toBe(QUILLS.each * 3);
+  });
+});
+describe('the sword that drank the sun', () => {
+  it('spares the seam when the halves of the sun come down', () => {
+    drill('Fall', 'pack', 'N02');
+    until(() => he().clip === 'Fall' && he().t > 2.4);
+    run(SUNFALL.slam - 0.3);
+    const line = SOL.filter((s) => s.alive && aside(s) < SUNFALL.safe).map((s) => [s, s.hp] as const);
+    const was = ARENA.dealt;
+    run(1.2);
+    expect(ARENA.dealt).toBeGreaterThan(was);
+    for (const [s, hp] of line) expect(s.hp).toBeGreaterThanOrEqual(hp);
+  });
+  it('comes back behind those it has cut through', () => {
+    drill('Flash', 'pack', 'N02');
+    until(() => of('burst').length > 0);
+    const { left, aim } = he();
+    const way = Math.hypot(aim.x - left.x, aim.z - left.z);
+    expect(Math.hypot(he().x - left.x, he().z - left.z)).toBeGreaterThan(way + FLASH.past - 2);
+  });
+  it('closes the ring only if he is still there to close it', () => {
+    drill('Blades', 'pack', 'N02');
+    until(() => of('blades').length > 0);
+    run(0.9);
+    he().fall();
+    run(2);
+    expect(of('burst')).toEqual([]);
   });
 });
 describe('the crystal', () => {

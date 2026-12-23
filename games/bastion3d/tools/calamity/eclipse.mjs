@@ -6,9 +6,11 @@ import { req } from '../characters/deps.mjs';
 import { io } from '../pack-kit.mjs';
 import { deliver } from './clips.mjs';
 import { FORMS } from './eclipse-bones.mjs';
+import { BLOWS } from './eclipse-keys.mjs';
 import { MOVES, ROUND, SIZE } from './eclipse-moves.mjs';
 import { FallenEmperor } from './eclipse-rig.mjs';
 import { Skinning } from './eclipse-skin.mjs';
+import { SUN_BLOWS } from './eclipse-sun-keys.mjs';
 import { reduce } from './kit.mjs';
 import { animate, bind, build } from './skin-bake.mjs';
 
@@ -31,6 +33,8 @@ function part(doc, prim, main) {
   prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(Uint32Array.from(kept)).setBuffer(buffer));
   console.log('parted', (old.length - kept.length) / 3, 'triangles');
 }
+/** What the other form fights with. */
+const FOREIGN = { N01: SUN_BLOWS, N02: BLOWS };
 for (const form of Object.values(FORMS)) {
   const { id, ahead, floor } = form;
   if (only.length && !only.includes(id)) continue;
@@ -50,6 +54,7 @@ for (const form of Object.values(FORMS)) {
   part(doc, prim, main);
   bind(doc, prim, Object.keys(body.bones), (p, v) => skin.of(p, v));
   const joints = build(doc, prim, body);
-  const times = animate(doc, prim, joints, body, MOVES, ROUND);
+  const own = MOVES.filter(({ name }) => !(name in FOREIGN[id]));
+  const times = animate(doc, prim, joints, body, own, ROUND);
   await deliver({ doc, prim, id, times, rigged, shadow: SHADOW });
 }

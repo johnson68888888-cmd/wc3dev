@@ -1,5 +1,5 @@
 // What the fallen emperor's shows are built from: crags of black glass that shoot out of the ground and come apart, and
-// the fire of the corona that follows them once he is awake.
+// the fire of the sun he carries once he is awake.
 import { dice } from '../fx/dice.ts';
 import type { Tint } from '../fx/fire-stage.ts';
 import { groundY } from '../world/heights.ts';
@@ -96,7 +96,7 @@ export function coronaRing(
   w: { r: number; high: number; long?: number; yaw?: number; out?: number },
   seed: number,
 ): void {
-  if (b <= 0 || b > 1.4) return;
+  if (b <= 0 || b > 1.1) return;
   const { r, high, long = r, yaw = 0, out = 1.6 } = w;
   s.corona.curtain({ x, z, yaw, rx: r, rz: long, high, out, age: b, rise: 0.12, hang: 0.1, fall: 0.62, run: 0, seed });
   for (let i = 0; i < 16; i++) {
@@ -107,8 +107,8 @@ export function coronaRing(
     const [px, pz] = [x + Math.sin(turn) * (r + v * b), z + Math.cos(turn) * (r + v * b)];
     const y = groundY(px, pz) + lift * b - 11 * b * b;
     if (y < groundY(px, pz)) continue;
-    const size = 0.75 * (0.3 + 0.7 * dice(j, 4) ** 2) * unit((1.4 - b) * 2);
-    s.corona.gob(px, y, pz, Math.sin(turn) * v, lift - 22 * b, Math.cos(turn) * v, size, 1.1 - 0.75 * b);
+    const size = 0.75 * (0.3 + 0.7 * dice(j, 4) ** 2) * unit((1.1 - b) * 2.4);
+    s.corona.gob(px, y, pz, Math.sin(turn) * v, lift - 22 * b, Math.cos(turn) * v, size * 0.8, 0.75 - 0.2 * b);
   }
 }
 /** Earth and dust thrown up at (x, z). */

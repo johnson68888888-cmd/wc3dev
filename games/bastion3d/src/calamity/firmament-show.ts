@@ -2,11 +2,12 @@
 // His wings tear the two apart, and they come down outwards with all their weight.
 import { SUNDER } from '../data/calamity-eclipse.ts';
 import { dice } from '../fx/dice.ts';
+import type { Tint } from '../fx/fire-stage.ts';
 import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { type Brood, CLOD } from './brood.ts';
-import { CORONA, coronaRing, crag, from, jut, NIGHT_COLD, NIGHT_VIOLET, scatter, unit } from './crags.ts';
+import { from, jut, NIGHT_COLD, scatter, unit } from './crags.ts';
 import { brokeAt, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
 const { from: NEAR, to: FAR, wide: WIDE, safe: SAFE, hooked, torn, slam } = SUNDER;
@@ -31,7 +32,6 @@ function rock(s: Brood, o: Omen, k: number, side: number, row: 0 | 1, a: number,
   const t = a - 0.012 * k - 0.05 * row;
   if (t <= 0) return;
   const w = ROWS[row];
-  const sun = o.path[0] === 1 ? 1 : 0;
   const long = WIDE * (w.low + w.more * dice(j, 1));
   const whole = cut < 0;
   const lean = leanAt(whole ? a : a - cut) + w.slack * dice(j, 2);
@@ -46,32 +46,30 @@ function rock(s: Brood, o: Omen, k: number, side: number, row: 0 | 1, a: number,
     const sunk = -long * (1 - jut(t)) - long * 0.09;
     const heat = 0.3 + 2.4 * Math.exp(-t * 4) + 2.2 * strain ** 3;
     const p = [x + way[0] * sunk, y + way[1] * sunk, z + way[2] * sunk];
-    s.glass.put(w.kind, p, way, dice(j, 9) * TAU, long, long * w.slim, heat, sun);
+    s.glass.put(w.kind, p, way, dice(j, 9) * TAU, long, long * w.slim, heat, 0);
     return;
   }
   // it breaks where it lies, all along
   for (let h = 0; h < 3; h++) {
     const at = long * (0.2 + 0.32 * h);
     const p = [x + way[0] * at, y + 0.5 + way[1] * at, z + way[2] * at] as const;
-    scatter(s, p, b, { n: w.n, speed: 9, size: w.size, up: 0.75, sun, heat: 2.4, life: 3.4 }, j + h * 37);
+    scatter(s, p, b, { n: w.n, speed: 9, size: w.size, up: 0.75, heat: 2.4, life: 3.4 }, j + h * 37);
   }
 }
 /** The seam: a line of light on the ground, and what shines up out of it between the cliffs. */
 function seam(s: Brood, o: Omen, a: number): void {
   const left = unit(1 - (a - slam) / 1.1);
   if (left <= 0) return;
-  const awake = o.path[0] === 1;
   const [nx, nz] = from(o, NEAR - 1, 0);
   const [fx, fz] = from(o, NEAR + (FAR - NEAR) * unit(a / 0.1), 0);
   const wide = a < 0.25 ? 2.2 : 1.1 + 0.9 * unit((a - hooked) / 0.6);
-  const tint = awake ? CORONA : NIGHT_COLD;
-  s.air.beam([nx, groundY(nx, nz) + 0.2, nz], [fx, groundY(fx, fz) + 0.2, fz], wide * left, tint, o.seed, 0.12);
+  s.air.beam([nx, groundY(nx, nz) + 0.2, nz], [fx, groundY(fx, fz) + 0.2, fz], wide * left, NIGHT_COLD, o.seed, 0.12);
   const open = unit((a - hooked) / 0.5);
   if (a > slam || open <= 0) return;
   for (let k = 0; k < 9; k++) {
     const [x, z] = from(o, NEAR + ((FAR - NEAR) * (k + dice(k, 3))) / 9, 0);
     const long = WIDE * (0.25 + 0.4 * dice(k, 9)) * open;
-    const light = awake ? ([0.5, 0.22, 0.05] as const) : ([0.09, 0.05, 0.24] as const);
+    const light = [0.09, 0.05, 0.24] as const;
     s.air.jet(x, groundY(x, z), z, 0, 1, 0, long, 1.6 + open, light, k * 7, 0.18);
   }
 }
@@ -91,24 +89,6 @@ function crash(s: Brood, o: Omen, b: number): void {
     s.hurl(x, z, 2, b, 8, 13, 1.5, o.seed + k * 60);
   }
 }
-/** Awake, the wreck stands up once more, and the corona breaks out of the ground beneath it. */
-function spikes(s: Brood, o: Omen, b: number): void {
-  if (b <= 0 || b > 4) return;
-  camShake(0.13 * Math.exp(-b * 5));
-  for (let i = 0; i < 70; i++) {
-    const side = i % 2 ? 1 : -1;
-    const [d, out] = [NEAR + (FAR - NEAR) * dice(i, 3), SAFE + 1.2 + (WIDE - SAFE - 1.2) * dice(i, 4)];
-    const [x, z] = from(o, d, side * out);
-    const long = 3.4 + 5.4 * dice(i, 7) ** 1.4;
-    const lean = 0.15 + 0.4 * dice(i, 6);
-    const turn = o.yaw - (side * Math.PI) / 2;
-    crag(s, x, z, b - 0.012 * d * dice(i, 5), { turn, lean, long, stands: 0.95, sun: 1, pieces: 5, fling: 9 }, i);
-  }
-  for (let k = 0; k < 8; k++) {
-    const [x, z] = from(o, NEAR + 3.4 + (k >> 1) * 5.4, (k % 2 ? 1 : -1) * (SAFE + (WIDE - SAFE) * 0.52));
-    coronaRing(s, x, z, b - 0.07 * (k >> 1), { r: 1.9, high: 11, out: 2.4 }, o.seed + k * 23);
-  }
-}
 export const sunderShow: OmenShow = (s, o, a) => {
   const cut = brokeAt(o, a);
   if (a < slam + 3.6)
@@ -119,14 +99,21 @@ export const sunderShow: OmenShow = (s, o, a) => {
   if (a > hooked && a < slam) camShake(0.025);
   seam(s, o, a);
   crash(s, o, a - slam);
-  if (o.path[0]) spikes(s, o, a - slam - SUNDER.spikes.wait);
 };
-/** Where the seam will open, drawn thin over the ground from `u` 0..1 while the sword goes up. */
-export function seamOmen(s: Brood, o: { x: number; z: number; yaw: number }, u: number): void {
+/**
+ * Where the seam will open, `near` to `far` ahead, drawn thin over the ground from `u` 0..1 while the sword goes up.
+ */
+export function seamOmen(
+  s: Brood,
+  o: { x: number; z: number; yaw: number },
+  u: number,
+  [near, far]: readonly [number, number],
+  tint: Tint,
+): void {
   const [sn, c] = [Math.sin(o.yaw), Math.cos(o.yaw)];
   const at = (d: number): [number, number, number] => {
     const [x, z] = [o.x + sn * d, o.z + c * d];
     return [x, groundY(x, z) + 0.12, z];
   };
-  s.air.beam(at(NEAR), at(NEAR + (FAR - NEAR) * unit(u * 1.6)), 0.35 + 0.5 * u, NIGHT_VIOLET, 3, 0.2);
+  s.air.beam(at(near), at(near + (far - near) * unit(u * 1.6)), 0.35 + 0.5 * u, tint, 3, 0.2);
 }

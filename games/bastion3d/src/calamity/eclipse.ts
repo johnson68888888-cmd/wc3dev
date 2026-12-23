@@ -8,13 +8,12 @@ import {
   type EclipseMove,
   eclipseClip,
   FALLEN_NATURE,
-  GOD_NATURE,
-  GROWN,
   NIGHT_RIFT,
   QUILLS,
   STAR_STEP,
   SUNDER,
 } from '../data/calamity-eclipse.ts';
+import { FLASH, GOD_NATURE, REAP, SUNFALL, type SunMove } from '../data/calamity-sun.ts';
 import { Calamity } from './calamity.ts';
 import { chooseCut, duringCut, landCut } from './eclipse-acts.ts';
 import { NEST } from './nest.ts';
@@ -26,9 +25,18 @@ const NEAR: Readonly<Record<string, number>> = {
   Quills: QUILLS.far * 0.75,
   Starfall: STAR_STEP.far * 0.85,
   Sunder: SUNDER.to * 0.6,
+  Reap: REAP.to * 0.6,
+  Pyre: 14,
+  Blades: 18,
+  Flash: FLASH.far * 0.75,
+  Fall: SUNFALL.ahead,
 };
+/** Moves that choose their line before the first blow falls. */
+const WARNS: Readonly<Record<string, number>> = { Sunder: SUNDER.warns, Fall: SUNFALL.warns };
 /** Seconds into the leap between which he is out of sight and crosses to his mark. */
 const CROSS = [0.86, 1.12] as const;
+/** The same for the blow in which he is nowhere. */
+const GONE = [0.55, 1.28] as const;
 const LEAPS = eclipseClip('Starfall').hits?.[0] ?? 0;
 
 export class FallenEmperor extends Calamity {
@@ -56,7 +64,9 @@ export class FallenEmperor extends Calamity {
   }
   protected override follow(dt: number, hit: number): void {
     const { mark, clip } = this;
-    if (clip !== 'Starfall') super.follow(dt, clip === 'Sunder' ? SUNDER.warns : hit);
+    if (clip !== 'Starfall') super.follow(dt, WARNS[clip] ?? hit);
+    if ((clip === 'Flash' || clip === 'Blades') && mark && this.t < hit - 0.12 && alivePrey(mark))
+      Object.assign(this.aim, thickOf(mark));
     if (clip !== 'Starfall' || !mark || this.t >= CROSS[0] - 0.1 || !alivePrey(mark)) return;
     const { x, z } = thickOf(mark);
     this.face(x, z, dt);
@@ -67,7 +77,7 @@ export class FallenEmperor extends Calamity {
   protected near(move: string): number {
     return NEAR[move] ?? this.nature.close;
   }
-  protected choose(mark: Prey): EclipseMove | undefined {
+  protected choose(mark: Prey): EclipseMove | SunMove | undefined {
     return chooseCut(this, mark);
   }
   protected land(k: number): void {
@@ -75,11 +85,19 @@ export class FallenEmperor extends Calamity {
   }
   protected during(was: number): void {
     if (this.clip === 'Starfall' && this.t > LEAPS) this.cross();
+    if (this.clip === 'Flash' && this.t > GONE[0]) this.slip();
     duringCut(this, was);
+  }
+  /** Through all of them, and out behind. */
+  private slip(): void {
+    const u = Math.min(1, (this.t - GONE[0]) / (GONE[1] - GONE[0]));
+    const { past } = FLASH;
+    this.x = this.left.x + (this.aim.x + Math.sin(this.yaw) * past - this.left.x) * u;
+    this.z = this.left.z + (this.aim.z + Math.cos(this.yaw) * past - this.left.z) * u;
   }
   private cross(): void {
     const u = Math.min(1, Math.max(0, (this.t - CROSS[0]) / (CROSS[1] - CROSS[0])));
-    const ahead = STAR_STEP.ahead * (this.awake ? GROWN : 1);
+    const ahead = STAR_STEP.ahead;
     const [s, c] = [Math.sin(this.yaw) * ahead, Math.cos(this.yaw) * ahead];
     this.x = this.left.x + (this.aim.x - s - this.left.x) * u;
     this.z = this.left.z + (this.aim.z - c - this.left.z) * u;

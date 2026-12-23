@@ -3,6 +3,7 @@ import type { Cue } from '@wc3dev/sfx';
 import { CLEAVE, eclipseClip, NIGHT_RIFT, SUNDER } from './calamity-eclipse.ts';
 import { CAGE, RAKE, UPROOT } from './calamity-emperor.ts';
 import { JAWS } from './calamity-matriarch.ts';
+import { BLADES, PYRE, REAP, SUNFALL } from './calamity-sun.ts';
 import { blowCue, chargeCue, clipDue, type SoundRows } from './cast-sound.ts';
 
 const STARFALLS = eclipseClip('Starfall').hits?.[1] ?? 0;
@@ -90,7 +91,12 @@ export const CALAMITY_CHARGES: Readonly<Record<string, SoundRows<CalamitySound>>
     [STARFALLS - 0.3, 'stoop'],
   ],
   Sunder: [[0.18, 'intone']],
-  Shroud: [[0.16, 'gather']],
+  Shroud: [[1.08, 'gather']],
+  Reap: [[0.1, 'whet']],
+  Pyre: [[0.4, 'whet']],
+  Blades: [[0.18, 'ruffle']],
+  Flash: [[0.05, 'furl']],
+  Fall: [[0.5, 'intone']],
 };
 /** By kind of omen, in seconds after it. */
 export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> = {
@@ -154,8 +160,38 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [SUNDER.hooked, 'pry'],
     [SUNDER.slam, 'firmament'],
   ],
-  thorns: [[0, 'thorns']],
-  arise: [[0, 'unveil']],
+  arise: [
+    [0, 'unveil'],
+    [0.68, 'slash'],
+  ],
+  reap: [
+    [0, 'slash'],
+    [REAP.burns.wait, 'thorns'],
+  ],
+  flash: [
+    [0, 'vanish'],
+    [0.2, 'whisk'],
+    [0.4, 'whisk'],
+    [0.6, 'whisk'],
+  ],
+  burst: [[0, 'crash']],
+  pyre: [
+    [0, 'furrow'],
+    [PYRE.beat * 2, 'thorns'],
+    [PYRE.beat * PYRE.hops, 'thorns'],
+  ],
+  blades: [
+    [BLADES.first, 'furrow'],
+    [BLADES.first + 0.2, 'shatter'],
+    [BLADES.first + 0.4, 'furrow'],
+    [1.1, 'recall'],
+  ],
+  sunfall: [
+    [0, 'vanish'],
+    [1.4, 'rend'],
+    [1.4 + SUNFALL.parts, 'pry'],
+    [1.4 + SUNFALL.slam, 'firmament'],
+  ],
 };
 /** Rows start at 0 and the first frame may too, so the span reaches back a hair. */
 export const calamitySoundDue = (

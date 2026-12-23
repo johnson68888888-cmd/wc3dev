@@ -1,7 +1,9 @@
 // What the great sword leaves in the air: a sheet of night behind the blade, black, and at its outer edge one thin cold
 // line. One unbroken ribbon along the way the blade has come; only a blow draws it.
-import { attribute, mix, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
+import { fbm } from '@wc3dev/render';
+import { attribute, mix, positionWorld, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import * as T from 'three/webgpu';
+import { GU } from '../render/uniforms.ts';
 
 const [KEPT, FINE] = [26, 4];
 const LASTS = 0.2;
@@ -20,8 +22,13 @@ function sheetInk(sun: Sun): T.MeshBasicNodeMaterial {
   // across the blade 0..1, seconds left 0..1, power
   const a = attribute<'vec3'>('aCut', 'vec3');
   const left = a.y.mul(a.z);
+  // fire is torn, the night is not
+  const torn = fbm(positionWorld.mul(0.42).sub(vec3(0, GU.uTime.mul(3), 0)))
+    .mul(0.5)
+    .add(0.5);
+  const frays = mix(1, smoothstep(0.1, 0.55, torn.add(a.y.mul(0.55)).sub(0.25)), sun);
   const edge = smoothstep(sun.mul(-0.07).add(0.94), 0.975, a.x).mul(smoothstep(1, 0.985, a.x));
-  const veil = smoothstep(0.25, 0.95, a.x).mul(left).mul(0.72);
+  const veil = smoothstep(0.25, 0.95, a.x).mul(left).mul(frays).mul(0.72);
   const glow = smoothstep(0.7, 0.96, a.x).mul(left);
   const light = mix(
     vec3(0.012, 0.004, 0.03),
@@ -30,8 +37,9 @@ function sheetInk(sun: Sun): T.MeshBasicNodeMaterial {
   ).mul(veil);
   m.colorNode = vec4(
     light.add(
-      mix(vec3(2.1, 2.2, 2.7), vec3(2.9, 2.1, 1), sun)
+      mix(vec3(2.1, 2.2, 2.7), vec3(2.4, 1.3, 0.36), sun)
         .mul(edge)
+        .mul(frays)
         .mul(a.y.pow(0.6))
         .mul(a.z),
     ),

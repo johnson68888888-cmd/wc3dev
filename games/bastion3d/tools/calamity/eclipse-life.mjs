@@ -1,7 +1,8 @@
 // Everything the fallen emperor does besides striking, up to his death; as in eclipse-keys.mjs.
 import { birth } from './eclipse-birth.mjs';
 import { BLOWS } from './eclipse-keys.mjs';
-import { KNELT, SHROUD, WIDE } from './eclipse-poses.mjs';
+import { COILED, KNELT, TUCKED, WIDE } from './eclipse-poses.mjs';
+import { ALOFT, SUN_BLOWS } from './eclipse-sun-keys.mjs';
 
 const hurt = {
   seconds: 0.55,
@@ -108,85 +109,28 @@ const death = {
     ],
   ],
 };
-/** The first form closes its wings; the second opens its own. */
+/** He holds the sword up to the sun he gathers, until it comes down on him. */
 const shroud = {
-  seconds: 1.5,
+  seconds: 2.4,
   rows: [
     [0, {}],
-    [
-      0.35,
-      { bow: -18, nod: 20, y: 0.05, ...WIDE, shake: 0.8, left: [0.1, 0.1, 0.3], point: [0.4, -0.6, 1], fist: -0.8 },
-      'out',
-    ],
-    [
-      1.05,
-      { bow: 20, nod: -30, y: 0.16, ...SHROUD, legs: [30, 60, 0, 10, 24, 56, 0, 10], left: [0.16, 0.12, 0.02] },
-      'io',
-    ],
-    [
-      1.5,
-      {
-        bow: 26,
-        nod: -36,
-        y: 0.2,
-        ...SHROUD,
-        legs: [38, 74, 0, 10, 32, 70, 0, 10],
-        left: [0.16, 0.12, 0.02],
-        shake: 1,
-      },
-    ],
+    [0.4, { bow: 16, nod: -20, y: -0.04, ...TUCKED, grip: [0.12, 0, 0.16], az: 10, el: -50 }],
+    [0.75, { ...ALOFT, y: 0.1 }, 'in'],
+    [1.9, { ...ALOFT, y: 0.14, bow: -22, shake: 0.8 }],
+    [2.4, { ...ALOFT, y: -0.02, bow: -8, nod: 26, legs: [20, 44, 2, 0, 14, 40, 2, 0], shake: 1.2 }, 'in'],
   ],
 };
+/** All of it goes into the blade, and he tries it once. */
 const arise = {
-  seconds: 1.7,
+  seconds: 2.3,
   rows: [
-    [
-      0,
-      {
-        bow: 26,
-        nod: -36,
-        y: 0.2,
-        ...SHROUD,
-        legs: [38, 74, 0, 10, 32, 70, 0, 10],
-        left: [0.16, 0.12, 0.02],
-        shake: 1,
-      },
-    ],
-    [
-      0.28,
-      {
-        bow: -28,
-        nod: 26,
-        y: 0.26,
-        lift: [30, -16],
-        fore: [-34, -26],
-        curl: [-20, -16],
-        left: [0.02, 0.12, 0.34],
-        point: [0.1, -0.2, 1],
-        fist: -1,
-        az: 70,
-        el: -10,
-      },
-      'in',
-    ],
-    [
-      0.95,
-      {
-        bow: -22,
-        nod: 22,
-        y: 0.24,
-        lift: [22, -10],
-        fore: [-28, -20],
-        left: [0.02, 0.12, 0.34],
-        point: [0.1, -0.2, 1],
-        fist: -1,
-        az: 72,
-        el: -8,
-        shake: 0.7,
-      },
-      'out',
-    ],
-    [1.7, {}],
+    [0, { ...ALOFT, y: -0.02, shake: 1 }],
+    [0.45, { ...ALOFT, y: 0.12, bow: -24, lift: [34, -16], fore: [-40, -30] }, 'out'],
+    [0.82, { ...COILED, az: 140, twist: -48, x: -0.08, y: 0.04, fore: [30, 22], lift: [12, 6] }, 'io'],
+    [0.98, { grip: [0.3, 0.05, 0.02], az: 0, el: -4, cut: 88, twist: 16, bow: 16, x: 0.12, y: 0.02 }, 'in'],
+    [1.1, { grip: [0.12, 0.07, -0.12], az: -116, el: 2, cut: 88, twist: 54, bow: 10, x: 0.16, ...WIDE }, 'line'],
+    [1.45, { grip: [0.1, 0.08, -0.13], az: -128, el: 6, cut: 88, twist: 56, bow: 6, x: 0.14, ...WIDE }, 'out'],
+    [2.3, {}],
   ],
 };
 const idle = {
@@ -226,6 +170,7 @@ const walk = {
 };
 export const KEYS = {
   ...BLOWS,
+  ...SUN_BLOWS,
   Idle: idle,
   Alert: alert,
   Walk: walk,

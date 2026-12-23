@@ -30,7 +30,12 @@ export type OmenKind =
   | 'sunder'
   | 'shroud'
   | 'arise'
-  | 'thorns';
+  | 'reap'
+  | 'flash'
+  | 'burst'
+  | 'pyre'
+  | 'blades'
+  | 'sunfall';
 /** One thing to be drawn from its age. `path` as the kind needs it. */
 export interface Omen {
   kind: OmenKind;

@@ -1,6 +1,7 @@
 // Which picture belongs to which record of the fight.
 import { SUNDER } from '../data/calamity-eclipse.ts';
 import { CAGE, RAKE, UPROOT } from '../data/calamity-emperor.ts';
+import { SUNFALL } from '../data/calamity-sun.ts';
 import { hitstopTrigger } from '../fx/hitstop.ts';
 import { ARENA, type Omen, type OmenKind } from './arena.ts';
 import type { Brood } from './brood.ts';
@@ -9,6 +10,7 @@ import { cageShow, drawMarks, gripShow, knellShow, prickShow, rakeShow, tollShow
 import { sunderShow } from './firmament-show.ts';
 import { MATRIARCH_SHOWS } from './matriarch-show.ts';
 import type { OmenShow } from './show-kit.ts';
+import { bladesShow, flashShow, pyreShow, reapShow, sunburstShow, sunfallShow } from './sun-show.ts';
 import { uprootShow } from './uproot-show.ts';
 import { ariseShow, shroudShow } from './waking-show.ts';
 
@@ -34,7 +36,12 @@ const SHOWS: Record<OmenKind, OmenShow> = {
   sunder: sunderShow,
   shroud: shroudShow,
   arise: ariseShow,
-  thorns: none,
+  reap: reapShow,
+  flash: flashShow,
+  burst: sunburstShow,
+  pyre: pyreShow,
+  blades: bladesShow,
+  sunfall: sunfallShow,
 };
 /** Heavy landings hold the picture for a moment: seconds into the record, seconds held. */
 const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
@@ -46,7 +53,10 @@ const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
   cleft: [0, 0.05],
   crater: [0, 0.1],
   sunder: [SUNDER.slam, 0.12],
-  arise: [0, 0.07],
+  arise: [0.68, 0.09],
+  reap: [0, 0.035],
+  burst: [0, 0.1],
+  sunfall: [1.4 + SUNFALL.slam, 0.14],
 };
 let felt = 0;
 function hold(o: Omen, now: number): void {

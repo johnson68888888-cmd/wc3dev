@@ -6416,8 +6416,8 @@
       "joints": [66],
       "format": ["KHR_texture_basisu"],
       "triangles": 109935,
-      "bytes": 16881684,
-      "gameBytes": 13176976,
+      "bytes": 17040340,
+      "gameBytes": 13335628,
       "lodBytes": 36626,
       "attachment": false
     },
@@ -6431,11 +6431,11 @@
       "dir": "art/calamity/N02",
       "maps": ["baseColor.jpeg", "metallicRoughness.jpeg", "normal.png"],
       "clips": [
-        "Cleave",
-        "Rift",
-        "Quills",
-        "Starfall",
-        "Sunder",
+        "Reap",
+        "Flash",
+        "Pyre",
+        "Blades",
+        "Fall",
         "Idle",
         "Alert",
         "Walk",
@@ -6449,8 +6449,8 @@
       "joints": [74],
       "format": ["KHR_texture_basisu"],
       "triangles": 109585,
-      "bytes": 17820752,
-      "gameBytes": 13831320,
+      "bytes": 18117428,
+      "gameBytes": 14127996,
       "lodBytes": 36274,
       "attachment": false
     }

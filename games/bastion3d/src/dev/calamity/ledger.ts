@@ -1,13 +1,15 @@
 // The page's reading glasses: her state in words, wounds as numbers, and with 调试 the reach of the running move.
+
 import { ARENA } from '../../calamity/arena.ts';
 import { type Calamity, HUNTERS } from '../../calamity/calamity.ts';
 import { FallenEmperor } from '../../calamity/eclipse.ts';
 import { quillLane } from '../../calamity/eclipse-acts.ts';
 import { marked } from '../../calamity/marks.ts';
 import { Matriarch } from '../../calamity/matriarch.ts';
-import { CLEAVE, FACETS, NIGHT_RIFT, QUILLS, reachOf, STAR_STEP, SUNDER } from '../../data/calamity-eclipse.ts';
+import { CLEAVE, FACETS, NIGHT_RIFT, QUILLS, STAR_STEP, SUNDER } from '../../data/calamity-eclipse.ts';
 import { CAGE, CLAP, DECREE, RAKE, TOLL, UPROOT } from '../../data/calamity-emperor.ts';
 import { BITE, BURROW, HUNGER, JAWS, SIPHON, SWEEP } from '../../data/calamity-matriarch.ts';
+import { BLADES, FLASH, PYRE, REAP, SUNFALL } from '../../data/calamity-sun.ts';
 import { toScreen } from '../../render/camera.ts';
 import { groundY } from '../../world/heights.ts';
 
@@ -24,7 +26,7 @@ const WORDS: Record<string, string> = {
   Birth: '出场',
   Death: '死亡',
   Shroud: '觉醒·蚀日',
-  Arise: '觉醒·日冕',
+  Arise: '觉醒·熔日入剑',
 };
 export class Ledger {
   reach = false;
@@ -81,7 +83,8 @@ export class Ledger {
   }
   private cuts(m: FallenEmperor): void {
     const { clip, x, z, yaw } = m;
-    if (clip === 'Cleave') this.fan(m, 0, reachOf(m.awake), CLEAVE.fan);
+    if (m.awake) this.suns(m);
+    else if (clip === 'Cleave') this.fan(m, 0, CLEAVE.reach, CLEAVE.fan);
     else if (clip === 'Rift') this.strip(x, z, yaw, NIGHT_RIFT.from, NIGHT_RIFT.to, NIGHT_RIFT.half);
     else if (clip === 'Starfall') this.arc(m.aim.x, m.aim.z, STAR_STEP.r, 0, 7);
     else if (clip === 'Quills')
@@ -92,6 +95,19 @@ export class Ledger {
     else if (clip === 'Sunder') {
       this.strip(x, z, yaw, SUNDER.from, SUNDER.to, SUNDER.half);
       this.strip(x, z, yaw, SUNDER.from, SUNDER.to, SUNDER.wide);
+    }
+  }
+  private suns(m: FallenEmperor): void {
+    const { clip, x, z, yaw, aim } = m;
+    if (clip === 'Reap') this.strip(x, z, yaw, REAP.from, REAP.to, REAP.half);
+    else if (clip === 'Pyre')
+      for (const turn of PYRE.turns)
+        this.strip(x, z, yaw + turn, PYRE.from + PYRE.hop - PYRE.r, PYRE.from + PYRE.hop * PYRE.hops + PYRE.r, PYRE.r);
+    else if (clip === 'Flash') this.arc(aim.x, aim.z, FLASH.r, 0, 7);
+    else if (clip === 'Blades') this.arc(aim.x, aim.z, BLADES.r + 1, 0, 7);
+    else if (clip === 'Fall') {
+      this.strip(x, z, yaw, SUNFALL.from, SUNFALL.to, SUNFALL.safe);
+      this.strip(x, z, yaw, SUNFALL.from, SUNFALL.to, SUNFALL.wide);
     }
   }
   private hands(m: Calamity): void {
