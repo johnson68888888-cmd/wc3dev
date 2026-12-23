@@ -6204,7 +6204,7 @@
       "format": ["KHR_texture_basisu"],
       "triangles": 129399,
       "bytes": 16252288,
-      "gameBytes": 10950244,
+      "gameBytes": 10993928,
       "lodBytes": 44341,
       "attachment": false
     }

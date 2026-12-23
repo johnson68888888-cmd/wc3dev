@@ -75,6 +75,11 @@ export class Cosmos {
     this.star.scale.setScalar(r);
     this.fire.value.set(t, heat, gone, 0);
   }
+  /** Rolls it: `turn` radians forward along `yaw`, `whirl` 0..1 how far its skin is drawn into bands. */
+  roll(yaw: number, turn: number, whirl: number): void {
+    this.star.rotation.set(turn, yaw, 0, 'YXZ');
+    this.fire.value.w = whirl;
+  }
   end(): void {
     for (const m of this.all) m.visible = this.asked.has(m);
     this.asked.clear();

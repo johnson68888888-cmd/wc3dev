@@ -69,11 +69,15 @@ const invert: FormBlow = (f, k) => {
   note('slam', x, groundY(x, z), z, f.yaw, r);
   blast(x, z, r, dmg * 4.2, { stun: 1.2, rim: 0.9 });
 };
-/** The last skill: he draws the stars out of the sky, and gives them back at once. */
+/** The ground under the sun he is pressing on. */
+const under = (f: Fighter): [number, number] => [f.x + Math.sin(f.yaw) * END.arm, f.z + Math.cos(f.yaw) * END.arm];
+/** The last skill: he draws the stars out of the sky into one sun, and rolls it over them. */
 const finish: FormBlow = (f, k) => {
   if (k === 0) {
-    Object.assign(f.focus, { x: f.x, z: f.z });
-    note('night', f.x, groundY(f.x, f.z), f.z, f.yaw, END.r);
+    const d = Math.min(20, Math.max(16, Math.hypot(f.aim.x - f.x, f.aim.z - f.z)));
+    const [x, z] = [f.x + Math.sin(f.yaw) * d, f.z + Math.cos(f.yaw) * d];
+    Object.assign(f.focus, { x, z });
+    note('night', x, groundY(x, z), z, f.yaw, END.r);
   }
   const { x, z } = f.focus;
   const held = END.burst - END.still;
@@ -84,9 +88,16 @@ const finish: FormBlow = (f, k) => {
         pull(x, z, END.r + 1, 0.16);
         for (const id of inDisc(x, z, 9)) wound(id, dmg * 0.06);
       });
+  if (k === 3) {
+    const [sx, sz] = under(f);
+    note('sunk', sx, groundY(sx, sz), sz, f.yaw, 7);
+    blast(sx, sz, 8, dmg, { stun: 1.4, rim: 0.7 });
+    // whoever is in its way is under it
+    for (let i = 1; i < 10; i++) later(i * 0.12, () => blast(...under(f), 6.5, dmg * 0.25, { stun: 0.6, rim: 0.8 }));
+  }
   if (k !== 4) return;
   note('supernova', x, groundY(x, z), z, f.yaw, END.r + 2);
-  blast(x, z, END.r + 2, dmg * 6, { push: 8, stun: 2, rim: 0.6 });
+  blast(x, z, END.r + 2, dmg * 5, { push: 8, stun: 2, rim: 0.6 });
   if (!f.full) return;
   later(0.75, () => {
     note('pulse', x, groundY(x, z), z, f.yaw, END.r + 4, [1]);
@@ -112,8 +123,20 @@ export const SECOND: Record<string, FormBlow> = {
   End: finish,
   Born: arrive,
 };
+/** He goes with his sun: down to where it lands, and on behind it as it rolls. */
+function follow(f: Emperor, was: number, t: number): void {
+  if (t < END.cast || was >= END.burst) return;
+  const [till, short] = t < END.land ? [END.land, END.rolls] : [END.burst - 0.18, 0];
+  if (was >= till) return;
+  const [dx, dz] = [Math.sin(f.yaw), Math.cos(f.yaw)];
+  const left = (f.focus.x - f.x) * dx + (f.focus.z - f.z) * dz - END.arm - short;
+  const by = left * Math.min(1, (t - was) / (till - was));
+  f.x += dx * by;
+  f.z += dz * by;
+}
 /** While he is out of sight he crosses the field: he comes down on them, wherever they have gone. */
 export const starflight: Acts['during'] = (f: Fighter, was, t) => {
+  if (f.clip === 'End') follow(f as Emperor, was, t);
   if (f.clip !== 'Dive' || !passed(0.85, was, t)) return;
   const at = body(f.mark);
   if (at) Object.assign(f.aim, { x: at[0], z: at[2] });

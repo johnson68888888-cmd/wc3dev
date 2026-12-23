@@ -266,8 +266,8 @@ export const ascended = [
   once('Dive', 4.2, dive, { hits: [LEFT, STRUCK] }),
   once('Verdict', 3.9, (t) => add(verdict(t), strain(t, ramp(t, 1.1, 1.95) * (t < 2) * 1.3)), { hits: [DRAWN, FALLS] }),
   once('Invert', 4.1, (t) => add(invert(t), strain(t, ramp(t, LIFT, 2.4) * (t < 2.6))), { hits: [LIFT, DOWN] }),
-  once('End', END.seconds, (t) => add(ending(t), strain(t, ramp(t, 3.4, 5.2) * (t < END.burst) * 1.6)), {
-    hits: [END.night, END.still, END.press, END.shut, END.burst],
+  once('End', END.seconds, ending, {
+    hits: [END.night, END.still, END.press, END.land, END.burst],
   }),
   once('Born', 3.6, (t) => add(born(t), strain(t, ramp(t, 0, 0.8) * (t < FLUNG))), { hits: [FLUNG, LANDS] }),
   once('Hurt', 0.5, hurt),

@@ -1,7 +1,7 @@
 // The boss of the sky forge: every great move of both forms lands, the first form turns into the second and never
 // back while it lives, and the sleeper waits to be woken.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type FormId, INVERT, MOVES, TURNS } from '../data/sky-boss.ts';
+import { END, type FormId, INVERT, MOVES, TURNS } from '../data/sky-boss.ts';
 import { UNIT, unitClip } from '../data/sky-units.ts';
 import { Range } from '../dev/sky/range-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
@@ -130,7 +130,7 @@ describe('the emperor in the whole fight', () => {
     run(9, () => {
       const f = lord();
       const now = new Map(Array.from({ length: Z.n }, (_, i) => [Z.id[i], Z.x[i]]));
-      if (f.clip === 'End' && f.t > 2.7 && f.t < 3.2)
+      if (f.clip === 'End' && f.t > END.still + 0.1 && f.t < END.press - 0.05)
         for (const [id, x] of now) if (Math.hypot(x - f.focus.x) < 8) went += Math.abs(x - (old.get(id) ?? x));
       old = now;
     });

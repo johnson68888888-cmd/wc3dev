@@ -8,7 +8,7 @@ import { furrow, geyser, squall, unveil } from './boss-show.ts';
 import { leap, mendLight, pulse, rift } from './cast-show.ts';
 import { fulgur, scythes } from './dragon-show.ts';
 import { crown, gnash, starfire } from './drake-show.ts';
-import { night, supernova } from './end-show.ts';
+import { night, sunk, supernova } from './end-show.ts';
 import { parting, slash, verdict } from './judge-show.ts';
 import { boom, lift, muzzle, pock, spark, tracer } from './powder-show.ts';
 import type { Tempest } from './storm.ts';
@@ -65,6 +65,7 @@ const SHOWS: Partial<Record<Note['kind'], readonly [life: number, shake: number,
   weightless: [2.1, 0.02, weightless],
   slam: [2.8, 0.09, slamDown],
   night: [6.3, 0.012, night],
+  sunk: [0.9, 0.12, sunk],
   supernova: [6, 0.065, supernova],
 };
 /** Blows heavy enough to hold the picture for an instant. */
@@ -80,6 +81,7 @@ const STOPS: Partial<Record<Note['kind'], number>> = {
   cleft: 0.1,
   slam: 0.09,
   supernova: 0.11,
+  sunk: 0.06,
 };
 let felt = 0;
 /** Draws everything that has happened; `lag` is how far the picture runs behind the clock. */

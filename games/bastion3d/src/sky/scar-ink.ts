@@ -22,6 +22,12 @@ import { type Dial, heaven } from './cosmos-ink.ts';
 type F = T.Node<'float'>;
 type Corner = Parameters<typeof groundSheet>[1];
 
+/** Ground melted by a star: white gold, then gold, with a skin of night blue where it cools. */
+export function starMelt(heat: F, flow: F, fine: F): T.Node<'vec3'> {
+  const k = heat.mul(0.75).add(flow.mul(0.3)).add(fine.mul(0.14)).sub(0.04);
+  const skin = mix(vec3(0.012, 0.025, 0.075), vec3(0.95, 0.42, 0.09), smoothstep(0.16, 0.4, k));
+  return mix(skin, vec3(2.3, 1.75, 0.95), smoothstep(0.42, 0.85, k));
+}
 /** `at`: x, z, yaw, length; `life`: half its width in metres, heat of the lips, 1 when a second one crosses it. */
 export function chasmFloor(at: Dial, life: Dial, corner: Corner, time: F): T.Mesh {
   return groundSheet(46, corner, (p) =>

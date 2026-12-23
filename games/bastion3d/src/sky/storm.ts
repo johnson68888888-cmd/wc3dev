@@ -6,13 +6,15 @@ import { blaze } from '../caldera/caldera-ink.ts';
 import { CardPool } from '../fx/cards.ts';
 import { FireStage, type Tint } from '../fx/fire-stage.ts';
 import { fieldAt, fieldMap, groundSheet } from '../fx/ground-sheet.ts';
+import { Melt } from '../fx/melt.ts';
 import { camera } from '../render/render.ts';
 import { Cosmos } from './cosmos.ts';
 import { Relics } from './relics.ts';
+import { starMelt } from './scar-ink.ts';
 import { beamInk, groundInk, jetInk, rentInk, ringInk } from './volt-ink.ts';
 
 /** Metres of ground that remember. */
-const SPAN = 38;
+const SPAN = 56;
 const DUST: Tint = [0.2, 0.17, 0.13];
 
 export class Tempest {
@@ -23,6 +25,8 @@ export class Tempest {
     fade: [0.5, 5, 0.75],
   });
   readonly group = new T.Group();
+  /** Molten ground on the move: walls of it and gobs. */
+  readonly melt = new Melt(this.fire.time, 12, 160, starMelt);
   readonly cosmos: Cosmos;
   readonly relics = new Relics();
   private readonly beams: CardPool;
@@ -48,6 +52,7 @@ export class Tempest {
       this.cosmos.group,
       this.relics.group,
       fire.group,
+      this.melt.group,
       this.ground,
       this.beams.mesh,
       this.jets.mesh,
@@ -68,6 +73,7 @@ export class Tempest {
   end(): void {
     this.fire.end();
     this.cosmos.end();
+    this.melt.end();
     this.relics.end();
     this.ground.visible = this.fire.field.alive;
     this.beams.end();

@@ -28,7 +28,12 @@ export const MOVES = {
     },
     { clip: 'Verdict', name: '天穹审判', near: 20, note: '四翼的光汇成一柄巨剑，一剑劈到底，大地裂成两半，随后合拢' },
     { clip: 'Invert', name: '引力倒转', near: 14, note: '双手托起整片尸潮悬在半空，再一把按回地里' },
-    { clip: 'End', name: '天穹终焉', near: 10, note: '摘尽满天星辰聚成一轮太阳，缩成一点，静默，然后全部还回来' },
+    {
+      clip: 'End',
+      name: '天穹终焉',
+      near: 13,
+      note: '摘尽满天星辰，单手托起一轮越来越大的太阳，一掌按到地上，碾着尸潮滚过去，最后猛按一记，大地炸飞',
+    },
   ],
 } as const satisfies Record<FormId, readonly Move[]>;
 export const isForm = (id: string): id is FormId => id === 'J2' || id === 'J3';
@@ -42,7 +47,20 @@ export const STARFALL = { leave: 0.55, strike: 2.5 } as const;
 export const VERDICT = { drawn: 0.7, falls: 2.15, blade: 38, from: 3, long: 34, shuts: 1.15 } as const;
 /** Gravity turned over: from when until when, and how wide. */
 export const INVERT = { lift: 0.8, down: 2.75, r: 9.5 } as const;
-/** Seconds of the last skill: the night opens, stops, the sun is full, is a point, bursts. */
-export const END = { night: 1.15, still: 2.5, press: 3.3, shut: 5, burst: 5.45, r: 15 } as const;
+/** Seconds of the last skill: the night opens, stops, feeds the sun; he bears it down, it lands, is driven in. The
+ * sun's
+ *  radius, how far before him it rolls, and how far it rolls (m). */
+export const END = {
+  night: 1.15,
+  still: 2.5,
+  press: 3,
+  cast: 4.3,
+  land: 4.74,
+  burst: 6.02,
+  r: 15,
+  sun: 5.6,
+  arm: 9.4,
+  rolls: 9,
+} as const;
 /** The cannon's beam: when, how long, how far. */
 export const CANNON = { at: 2.7, lasts: 1.4, long: 44 } as const;

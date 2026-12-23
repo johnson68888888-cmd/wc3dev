@@ -158,25 +158,99 @@ function drawnIn(s: Tempest, p: Place3, u: number): void {
     if (i % 3 === 0) s.beam(at(far + 1 + 5 * v), q, 0.4, STARLIGHT, i, 1 - 0.75 * v * u);
   }
 }
+/** Where he had the sun when he began to bring it down, for each of his bodies. */
+const held = new WeakMap<Body, Place3>();
+/** Radians it has turned by `t`: slowly in his hand, hard on the ground, hardest before the last blow. */
+const spun = (t: number): number => 0.7 * t + 9 * way(t, END.cast, END.land) + 26 * way(t, END.land, END.burst) ** 1.35;
+/** What it tears out of the ground and flings back past him and to both sides. */
+function grind(s: Tempest, f: Emperor, x: number, z: number, u: number): void {
+  const [dx, dz] = [Math.sin(f.yaw), Math.cos(f.yaw)];
+  const g = groundY(x, z);
+  s.fire.field.ring(x, z, 0, 3.6, 0, 1, 0.9, 1);
+  for (let i = 0; i < 64; i++) {
+    const v = (s.time * (1.1 + 0.7 * dice(i, 1)) + dice(i, 2)) % 1;
+    const a = v * 0.95;
+    const side = dice(i, 3) * 2 - 1;
+    const back = 5 + 11 * dice(i, 4);
+    const out = side * 13;
+    const up = 7 + 12 * dice(i, 5);
+    const [px, pz] = [
+      x + dz * (side * 4 + out * a) - dx * (1 + back * a),
+      z - dx * (side * 4 + out * a) - dz * (1 + back * a),
+    ];
+    const y = g + 0.4 + up * a - 14 * a * a;
+    if (y < g) continue;
+    if (i % 2) s.glow(px, y, pz, 0.5 + 0.8 * dice(i, 6), SOLAR, 2 * (1 - v));
+    else {
+      const big = 0.3 + 0.8 * dice(i, 7) ** 2;
+      s.fire.rock.push(px, y, pz, big, big * 0.7, big, i + a * 9, a * 7, i, 1 - v);
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    const side = i % 2 ? 1 : -1;
+    const [px, pz] = [x + dz * side * 4.2, z - dx * side * 4.2];
+    const lean = 0.5 + 0.7 * dice(i, 8);
+    const flick = (s.time * 3.1 + dice(i, 9)) % 1;
+    s.jet(
+      px,
+      g,
+      pz,
+      dz * side - dx * lean,
+      0.55 + 0.4 * dice(i, 10),
+      -dx * side - dz * lean,
+      (6 + 6 * u) * (0.6 + 0.4 * flick),
+      2.4,
+      SOLAR,
+      i,
+      0.15 + 0.5 * flick,
+    );
+    s.dust(px - dx * 4 * flick, g + 1 + 3 * flick, pz - dz * 4 * flick, 3 + 4 * flick, i, 0.1 + 0.8 * flick);
+  }
+}
+/** Under his palm: down from over his head, over the ground, and into it. */
+function borne(s: Tempest, f: Emperor, b: Body, from: Place3): void {
+  const [x, z] = [f.x + Math.sin(f.yaw) * END.arm, f.z + Math.cos(f.yaw) * END.arm];
+  const g = groundY(x, z);
+  const u = way(f.t, END.land, END.burst);
+  const last = way(f.t, END.burst - 0.08, END.burst);
+  const p = part(from, [x, g + END.sun * (0.9 - 0.3 * u - 0.35 * last), z], way(f.t, END.cast, END.land) ** 1.4);
+  const r = END.sun * (1 + 0.1 * u);
+  s.cosmos.sun(...p, r, s.time, 1.15 + 0.35 * u);
+  s.cosmos.roll(f.yaw, spun(f.t), 0.25 + 0.75 * way(f.t, END.cast, END.land + 0.2));
+  s.glow(...p, r * 2.7, SOLAR, 0.35 + 0.3 * u);
+  const h = on(b, HANDS[0]);
+  s.glow(...h, 3, STARLIGHT, 0.9);
+  for (let k = 0; k < 4; k++) voltArc(h, part(p, h, 0.3 + 0.1 * k), s.time, 7 + k * 5, 1.1, 0.9, PALE);
+  if (f.t < END.land) return;
+  grind(s, f, x, z, u);
+  camShake(0.03 + 0.04 * u);
+}
 const finish: Aura = (s, f, b) => {
   const heart = on(b, CORE_AT.J3);
   if (f.t < END.night) gather(s, heart, 9, way(f.t, 0.1, END.night), 30, 1.2);
-  if (f.t < END.night || f.t > END.burst) return;
-  const u = way(f.t, 1.5, 4.7);
-  const down = way(f.t, 4.72, END.shut) ** 2;
-  const p = part([heart[0], heart[1] + 7.6, heart[2]], both(b), down);
-  const r = (0.3 + 3.9 * u ** 0.8) * (1 - 0.95 * down) + 0.12 * u * Math.sin(s.time * 9);
-  if (f.t > 1.5) s.cosmos.sun(...p, Math.max(0.16, r), s.time, 0.9 + 0.5 * u + down);
-  // a moment without anything: only the point
-  s.glow(...p, down < 1 ? 2.4 * r + 1 : 1.3 + 0.3 * Math.sin(s.time * 70), SOLAR, down < 1 ? 0.35 + 0.65 * u : 1.6);
-  if (down >= 1) return;
-  drawnIn(s, p, way(f.t, 1.4, 2.6) * (1 - down));
-  for (const [k, a] of [...HANDS, ...TIPS.J3].entries()) {
-    const h = on(b, a);
-    s.glow(...h, 1.2 + 1.4 * u, SOLAR, 0.3 + 0.6 * u);
-    if (u > 0.1 && k < 4) voltArc(h, part(p, h, 0.25), s.time, k * 11, 0.5, 0.35 * u, PALE);
+  if (f.t < 1.6 || f.t > END.burst) return;
+  if (f.t > END.cast) {
+    borne(s, f, b, held.get(b) ?? heart);
+    return;
   }
-  if (f.t > END.press) camShake(0.03 * way(f.t, END.press, END.shut));
+  const u = way(f.t, 1.6, 4.3);
+  const h = on(b, HANDS[0]);
+  // it only ever grows, a jump with every gulp of stars
+  const gulp = Math.max(0, Math.sin(f.t * (5 + 3 * u))) ** 3;
+  const r = 0.4 + (END.sun - 0.4) * u ** 0.85 + 0.22 * gulp * u * (1 - u);
+  const p: Place3 = [h[0], h[1] + r + 0.5, h[2]];
+  held.set(b, p);
+  s.cosmos.sun(...p, r, s.time, 1 + 0.2 * u + 0.2 * gulp);
+  s.cosmos.roll(f.yaw, spun(f.t), 0.25 * u);
+  s.glow(...p, 2.5 * r + 1, SOLAR, 0.3 + 0.2 * u);
+  drawnIn(s, p, way(f.t, 1.6, 2.6) * (1 - way(f.t, 4.2, 4.5)));
+  s.glow(...h, 1.6 + u, SOLAR, 0.6 + 0.6 * u);
+  for (const a of TIPS.J3) {
+    const q = on(b, a);
+    s.glow(...q, 1.2 + u, SOLAR, 0.3 + 0.5 * u);
+    if (u > 0.1) voltArc(q, part(p, q, 0.25), s.time, 11 * a[1], 0.5, 0.3 * u, PALE);
+  }
+  camShake(0.025 * way(f.t, END.press, END.cast));
 };
 const born: Aura = (s, f, b) => {
   for (const [k, a] of TIPS.J3.entries()) {

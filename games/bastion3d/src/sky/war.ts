@@ -78,6 +78,7 @@ type NoteKind =
   | 'weightless'
   | 'slam'
   | 'supernova'
+  | 'sunk'
   | 'night'
   | 'unveil';
 /** Something that happened, drawn from its age. `path`: x, y, z triples it runs along. */

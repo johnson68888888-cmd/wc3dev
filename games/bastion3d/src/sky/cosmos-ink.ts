@@ -13,6 +13,7 @@ import {
   mix,
   normalView,
   normalWorld,
+  positionGeometry,
   positionWorld,
   screenUV,
   sin,
@@ -129,23 +130,26 @@ export function lensInk(life: Dial): T.MeshBasicNodeMaterial {
   })() as T.Node<'vec4'>;
   return m;
 }
-/** The little sun: boiling plasma, its rim burning into a haze. `life`: x seconds, y heat, z 0..1 of it gone. */
+/** The little sun: boiling plasma that turns with its ball, drawn out into bands when it whirls. `life`: x seconds,
+ *  y heat, z 0..1 of it gone, w how fast it whirls. */
 export function sunInk(life: Dial): T.MeshBasicNodeMaterial {
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   m.colorNode = Fn(() => {
     const facing = normalWorld.dot(look().negate()).clamp(0, 1);
-    const p = normalWorld.mul(2.4);
-    const flow = fbm(p.add(vec3(0, life.x.mul(0.5), 0))).toVar();
+    const own = positionGeometry.normalize();
+    const p = own.mul(mix(vec3(2.6), vec3(5.5, 1.3, 1.3), life.w));
+    const flow = fbm(p.add(vec3(0, life.x.mul(0.35), 0))).toVar();
     const cell = fbm(
       p
-        .mul(2.6)
-        .add(flow.mul(1.7))
-        .sub(vec3(life.x.mul(0.7), 0, 0)),
+        .mul(2.3)
+        .add(flow.mul(1.9))
+        .sub(vec3(life.x.mul(0.5), 0, 0)),
     );
-    const hot = smoothstep(-0.35, 0.6, flow.mul(0.6).add(cell.mul(0.7)));
-    const skin = mix(vec3(1.5, 0.52, 0.08), vec3(2.6, 2.2, 1.55), hot).mul(life.y);
-    const rim = facing.oneMinus().pow(2.2);
-    const light = skin.add(vec3(1.9, 1.35, 0.7).mul(rim).mul(life.y));
+    const hot = smoothstep(-0.3, 0.55, flow.mul(0.75).add(cell.mul(0.75)));
+    const crust = mix(vec3(0.42, 0.07, 0.01), vec3(1.7, 0.62, 0.1), smoothstep(0, 0.45, hot));
+    const skin = mix(crust, vec3(2.5, 1.95, 1.15), smoothstep(0.4, 0.95, hot)).mul(life.y);
+    const rim = facing.oneMinus().pow(2.4);
+    const light = skin.add(vec3(1.9, 1.1, 0.42).mul(rim).mul(life.y));
     const thin = smoothstep(life.z.sub(0.15), life.z.add(0.15), rim.mul(0.75).add(hot.mul(0.25)).add(0.001));
     return vec4(light, mix(float(1), thin.mul(life.z.oneMinus()), smoothstep(0, 0.05, life.z)));
   })() as T.Node<'vec4'>;
