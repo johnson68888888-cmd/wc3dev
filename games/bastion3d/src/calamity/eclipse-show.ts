@@ -202,7 +202,7 @@ export const craterShow: OmenShow = (s, o, a) => {
     coronaRing(s, o.x, o.z, a, { r: 2.2, high: 15, out: 2 }, o.seed);
     coronaRing(s, o.x, o.z, a - 0.1, { r: r * 0.85, high: 7, out: 4 }, o.seed + 60);
   }
-  if (a < 0.25) s.air.glow(o.x, o.y + 1.5, o.z, 6, awake ? CORONA : NIGHT_COLD, 1.2 * (1 - a / 0.25));
+  if (a < 0.25) s.air.glow(o.x, o.y + 1.5, o.z, 5, awake ? CORONA : NIGHT_COLD, 0.6 * (1 - a / 0.25));
   camShake((awake ? 0.17 : 0.13) * Math.exp(-a * 5));
   if (awake) cracks(s, o, a - STAR_STEP.cracks.wait, brokeAt(o, a));
 };

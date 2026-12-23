@@ -1,5 +1,5 @@
-// The gold of the eclipsed god: the torn fire of his corona, and the veins of it in black stone.
-import { snoise } from '@wc3dev/render';
+// The gold of the eclipsed god: the torn fire of his corona.
+
 import { mix, smoothstep, vec3 } from 'three/tsl';
 import type * as T from 'three/webgpu';
 
@@ -10,6 +10,3 @@ export function coronaMelt(heat: T.Node<'float'>, flow: T.Node<'float'>, fine: T
   const body = mix(skin, vec3(1.45, 0.6, 0.13), smoothstep(0.26, 0.56, k));
   return mix(body, vec3(2.7, 2.05, 1.15), smoothstep(0.46, 0.8, k));
 }
-/** Dark gold that creeps through black stone at `p`, 0..1. */
-export const veins = (p: T.Node<'vec3'>, size: number, wide: number): T.Node<'float'> =>
-  smoothstep(wide, 0, snoise(p.mul(size)).abs());

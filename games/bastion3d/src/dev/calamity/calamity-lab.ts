@@ -62,11 +62,12 @@ const CLOSE: Readonly<Record<string, number>> = {
 const WAKES: readonly CalamityId[] = ['N01'];
 
 /** How high the camera looks at each, and how it sees it come out of its nest. */
+const NIGHTFALL = { ahead: 16, rise: 19, r: 78, yaw: 0.8, pitch: 0.12 } as const;
 const STAGE = {
   M33: { rise: 6, near: 40, birth: { ahead: 22, rise: 6, r: 45, yaw: 1.1, pitch: 0.24 } },
   K24: { rise: 5.5, near: 31, birth: { ahead: 11, rise: 7, r: 50, yaw: 1, pitch: 0.19 } },
-  N01: { rise: 8.5, near: 46, birth: { ahead: 11, rise: 13.5, r: 60, yaw: 1.15, pitch: 0.12 } },
-  N02: { rise: 12, near: 62, birth: { ahead: 11, rise: 13.5, r: 60, yaw: 1.15, pitch: 0.12 } },
+  N01: { rise: 8.5, near: 46, birth: NIGHTFALL },
+  N02: { rise: 12, near: 62, birth: NIGHTFALL },
 } as const satisfies Record<CalamityId, object>;
 class CalamityLab {
   private readonly root = document.createElement('section');

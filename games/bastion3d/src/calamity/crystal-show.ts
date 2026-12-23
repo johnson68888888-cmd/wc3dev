@@ -1,19 +1,22 @@
 // The fallen emperor's nest: splinters of the night sky stream into the crystal over it while he grows; the point of
-// his sword comes through first, then the crystal is gone and he stands in the air where it was.
+// his sword comes through first, then the crystal is gone, he stands in the air where it was, and its blades spread
+// behind him.
 import { smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
+import { bladeFan, FAN } from './blade-fan.ts';
 import type { Brood } from './brood.ts';
 import { NIGHT_COLD, NIGHT_VIOLET, scatter, unit } from './crags.ts';
 import { calamityModel } from './files.ts';
 import { NEST, nestSpot } from './nest.ts';
+import { NightFunnel } from './night-funnel.ts';
 import { TAU } from './show-kit.ts';
 
 /** Seconds after the nest opens at which the sword comes through and at which the crystal bursts. */
 export const THROUGH = 0.9;
-export const STONE_BURSTS = 1.7;
+export const STONE_BURSTS = FAN.from;
 /** Metres: where it floats, ahead of the nest's middle and over the ground, and its height. */
 const AT = { ahead: -2.9, foot: 15, tall: 19.4 } as const;
 const MIDDLE = AT.foot + AT.tall * 0.42;
@@ -22,9 +25,11 @@ type Way = readonly [number, number, number];
 export class NightCrystal {
   readonly group = new T.Group();
   private readonly glow = uniform(0.4);
+  private readonly funnel = new NightFunnel();
   private readonly stone = calamityModel('C02').scene;
   constructor() {
-    this.group.add(this.stone);
+    this.group.add(this.stone, this.funnel.group);
+    this.funnel.group.position.z = AT.ahead;
     this.stone.traverse((o) => {
       if (!(o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial)) return;
       const { map, normalMap } = o.material;
@@ -47,10 +52,12 @@ export class NightCrystal {
     const strain = out ? unit(a / STONE_BURSTS) : 0;
     this.stone.position.set(0.05 * strain * Math.sin(now * 71), AT.foot + 0.35 * Math.sin(now * 0.9), AT.ahead);
     this.glow.value = 0.2 + 0.8 * force * (0.5 + beat) + 2.6 * strain ** 2;
+    this.funnel.show(b < 0 ? force : 1, unit(b / 0.8), strain ** 2);
     if (b < 0 && NEST.state !== 'off') this.streams(s, now, force, strain);
     if (out) {
       this.pierced(s, a - THROUGH);
       this.burst(s, b);
+      bladeFan(s, a, this.middle());
     }
   }
   private middle(): Way {
@@ -117,7 +124,7 @@ export class NightCrystal {
     if (b < 0.4) s.air.glow(x, y, z, 14, NIGHT_VIOLET, 1.8 * (1 - b / 0.4));
     for (let i = 0; i < 9; i++) {
       const p: Way = [x, y - 7 + 1.75 * i, z];
-      scatter(s, p, b, { n: 15, speed: 21, size: 4.6 - 0.35 * Math.abs(i - 4), up: 0.5, heat: 3, life: 3.4 }, i * 131);
+      scatter(s, p, b, { n: 9, speed: 21, size: 4.6 - 0.35 * Math.abs(i - 4), up: 0.5, heat: 3, life: 3.4 }, i * 131);
     }
   }
 }

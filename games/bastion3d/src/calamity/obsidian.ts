@@ -38,18 +38,18 @@ function stoneInk(): T.MeshStandardNodeMaterial {
   const sky = mix(low, vec3(0.13, 0.17, 0.27), smoothstep(0.12, 0.85, up));
   const mirror = sky.mul(graze.mul(graze).mul(graze).mul(0.8).add(0.11)).mul(GU.uNight.oneMinus().mul(0.82).add(0.18));
   const crack = smoothstep(0.055, 0.004, snoise(p.mul(vec3(3.1, 1.7, 3.1)).add(shell.mul(0.12))).abs());
-  const deep = mix(vec3(0.34, 0.08, 0.95), vec3(1.5, 0.52, 0.08), fire.y);
-  const hot = mix(vec3(1.2, 0.9, 2.2), vec3(2.8, 1.9, 0.9), fire.y);
-  const light = mix(deep, hot, crack.mul(crack))
-    .mul(crack)
-    .mul(fire.x.min(2.4))
-    // and a little of it seeps into the glass beside them
-    .add(
-      deep
-        .mul(smoothstep(0.32, 0, snoise(p.mul(vec3(3.1, 1.7, 3.1))).abs()))
-        .mul(fire.x.min(2.4))
-        .mul(0.035),
-    );
+  const heat = fire.x.min(2.4);
+  const seam = smoothstep(0.32, 0, snoise(p.mul(vec3(3.1, 1.7, 3.1))).abs());
+  // the night stands in its cracks, and a little of it seeps into the glass beside them
+  const cold = mix(vec3(0.34, 0.08, 0.95), vec3(1.2, 0.9, 2.2), crack.mul(crack)).mul(crack);
+  const night = cold.add(vec3(0.34, 0.08, 0.95).mul(seam).mul(0.035));
+  // the sun heats it through like iron, whole faces of it and the edges first
+  const patch = smoothstep(-0.35, 0.8, snoise(p.mul(vec3(1.7, 1.1, 1.7)).add(5)));
+  const iron = patch.mul(patch).add(graze.mul(graze).mul(0.45));
+  const day = mix(vec3(0.5, 0.07, 0.006), vec3(1.7, 0.72, 0.16), iron.mul(heat).mul(0.42).min(1))
+    .mul(iron)
+    .mul(0.55);
+  const light = mix(night, day, fire.y).mul(heat);
   m.emissiveNode = mirror.add(light);
   return m;
 }

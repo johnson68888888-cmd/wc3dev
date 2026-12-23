@@ -23,8 +23,8 @@ const WORDS: Record<string, string> = {
   Stagger: '被打断',
   Birth: '出场',
   Death: '死亡',
-  Shroud: '觉醒·结茧',
-  Arise: '觉醒·破茧',
+  Shroud: '觉醒·蚀日',
+  Arise: '觉醒·日冕',
 };
 export class Ledger {
   reach = false;

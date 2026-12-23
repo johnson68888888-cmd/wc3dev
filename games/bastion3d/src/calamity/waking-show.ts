@@ -1,69 +1,126 @@
-// How the fallen emperor wakes: black splinters fly in from all round and shut him into a stone; gold breaks through
-// its cracks, it bursts, and the eclipsed god stands in the fire of his own black sun.
+// How the fallen emperor wakes: all light round him is drawn into his chest, a black sun swells out of it and closes
+// over him, and for a moment there is nothing else. Then it leaps behind him and its corona breaks loose.
+// The black sun itself is drawn with his body, see black-sun.ts.
 import { GROWN } from '../data/calamity-eclipse.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { CORONA, coronaRing, crag, scatter, unit } from './crags.ts';
-import { brokeAt, dustWall, type OmenShow, plates, TAU } from './show-kit.ts';
+import { groundY } from '../world/heights.ts';
+import type { Omen } from './arena.ts';
+import { type Brood, CLOD } from './brood.ts';
+import { CORONA, coronaRing, unit } from './crags.ts';
+import { brokeAt, dustWall, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
-/** Seconds after the first splinter moves at which the stone bursts, and its middle and half width in metres. */
-const BURST = 1.75;
-const STONE = { high: 9.4, tall: 9.6, wide: 4.9 } as const;
-const PARTS = 96;
+/** Metres over the ground the light goes to. */
+const HEART = 9.5;
+/** Seconds the light runs in for. */
+const DRAWN = 1.45;
 
-export const shroudShow: OmenShow = (s, o, a) => {
-  if (a > BURST + 3) return;
-  const cut = brokeAt(o, a);
-  const b = cut >= 0 ? cut : a - BURST;
-  const strain = unit((a - 0.95) / (BURST - 0.95));
-  for (let i = 0; i < PARTS; i++) {
-    const h = 1 - (2 * (i + 0.5)) / PARTS;
-    const turn = i * 2.39996;
-    const r = STONE.wide * Math.sqrt(1 - h * h);
-    const [dx, dz] = [Math.sin(turn), Math.cos(turn)];
-    const u = unit((a - 0.35 * dice(i, 1)) / 0.62) ** 2.4;
-    if (u <= 0) continue;
-    const y = o.y + STONE.high + h * STONE.tall;
-    if (b > 0) {
-      if (i % 2)
-        scatter(
-          s,
-          [o.x + dx * r, y, o.z + dz * r],
-          b,
-          { n: 4, speed: 21, size: 3, up: 0.35, yaw: turn, sun: 1, heat: 3 },
-          i * 9,
-        );
-      continue;
-    }
-    const off = (1 - u) * (9 + 9 * dice(i, 2));
-    const round = turn + (1 - u) * 1.1;
-    const shake = strain * 0.09 * Math.sin(a * 83 + i);
-    const p = [o.x + Math.sin(round) * (r + off + shake), y - off * 0.5, o.z + Math.cos(round) * (r + off + shake)];
-    const spin = (1 - u) * 5;
-    const way = [dx * (h * -0.5) + Math.sin(spin + i) * (1 - u), 1, dz * (h * -0.5) + Math.cos(spin + i) * (1 - u)];
-    const long = 4.6 + 2 * dice(i, 3);
-    s.glass.put('shard', p, way, i, long, long * 1.05, 0.3 + 2 * strain ** 1.5, strain);
+/** Light and clods of earth wind in towards his chest, faster the nearer they come. */
+function drawnIn(s: Brood, o: Omen, a: number): void {
+  for (let i = 0; i < 110; i++) {
+    const t = a - (DRAWN - 0.55) * dice(i, 1);
+    const u = unit(t / 0.55);
+    if (t <= 0 || u >= 1) continue;
+    const near = (1 - u ** 1.8) * (9 + 9 * dice(i, 2));
+    const turn = dice(i, 3) * TAU + 2.6 * u * u;
+    const high = 1 + 17 * dice(i, 4);
+    const y = o.y + high + (HEART - high) * u ** 1.5;
+    const [sn, c] = [Math.sin(turn), Math.cos(turn)];
+    const v = 12 + 34 * u;
+    const size = 0.75 * (0.35 + 0.65 * dice(i, 5)) * unit(u * 6);
+    s.corona.gob(
+      o.x + sn * near,
+      y,
+      o.z + c * near,
+      -sn * v + c * v * 0.5,
+      (HEART - high) * 2,
+      -c * v - sn * v * 0.5,
+      size,
+      0.75 + 0.35 * u,
+    );
   }
-  if (b > 0) return;
-  dustWall(s, o.x, o.z, 1.5, 6, a - 0.6, 20, 1.6, o.seed);
-  camShake(0.05 * strain);
-};
-/** He throws it off. */
-export const ariseShow: OmenShow = (s, o, a) => {
-  if (a > 3.6) return;
-  coronaRing(s, o.x, o.z, a, { r: 2.6, high: 21, out: 3 }, o.seed);
-  coronaRing(s, o.x, o.z, a - 0.09, { r: 5.4, high: 11, out: 5 }, o.seed + 40);
-  for (let i = 0; i < 26; i++) {
-    const j = o.seed + i * 5;
-    const turn = ((i + 0.6 * dice(j, 1)) / 26) * TAU;
-    const r = 6.4 + 2.4 * dice(j, 2);
+  for (let i = 0; i < 40; i++) {
+    const t = a - 0.15 - 0.6 * dice(i, 6);
+    const u = unit(t / 0.75);
+    if (t <= 0 || u >= 1) continue;
+    const r = (5 + 9 * dice(i, 7)) * (1 - u ** 2.4);
+    const turn = dice(i, 8) * TAU + 1.6 * u * u;
     const [x, z] = [o.x + Math.sin(turn) * r, o.z + Math.cos(turn) * r];
-    const long = 3.6 + 4 * dice(j, 3);
-    crag(s, x, z, a - 0.04 - 0.05 * dice(j, 4), { turn, lean: 0.45 + 0.3 * dice(j, 5), long, stands: 1.1, sun: 1 }, j);
+    const long = (0.7 + 1.5 * dice(i, 9) ** 2) * unit((1 - u) * 5);
+    const spin = u * 6 + i;
+    s.air.relics.block.put(
+      [x, groundY(x, z) + HEART * u ** 1.4, z],
+      [Math.sin(spin), Math.cos(spin), Math.cos(i)],
+      i,
+      long,
+      long * 0.8,
+      0,
+    );
+    if (i % 2) s.dust(x, groundY(x, z) + 0.5 + 5 * u, z, 1.6, i, 0.15 + 0.75 * u, CLOD);
+  }
+}
+export const shroudShow: OmenShow = (s, o, a) => {
+  if (a > DRAWN + 0.3 || brokeAt(o, a) >= 0) return;
+  drawnIn(s, o, a);
+  camShake(0.045 * unit(a / DRAWN));
+};
+/** Tongues of fire thrown out of the sun on all sides, long at first and soon spent. */
+function flares(s: Brood, o: Omen, a: number): void {
+  for (let i = 0; i < 150; i++) {
+    const t = a - 0.12 * dice(i, 1);
+    const life = 0.45 + 0.6 * dice(i, 2);
+    if (t <= 0 || t > life) continue;
+    const turn = dice(i, 3) * TAU;
+    const up = -0.35 + 1.75 * dice(i, 4);
+    const v = 24 + 34 * dice(i, 5);
+    const far = 4 + (v * spent(t * 3.4)) / 3.4;
+    const [flat, high] = [Math.cos(up), Math.sin(up)];
+    const y = HEART * GROWN + high * far - 7 * t * t;
+    if (y < 0.5) continue;
+    const now = v * Math.exp(-3.4 * t);
+    const [x, z] = [Math.sin(turn) * flat, Math.cos(turn) * flat];
+    const size = 1.25 * (0.3 + 0.7 * dice(i, 6) ** 2) * unit((life - t) * 3.5);
+    s.corona.gob(
+      o.x + x * far,
+      o.y + y,
+      o.z + z * far,
+      x * now,
+      high * now - 14 * t,
+      z * now,
+      size,
+      1.05 - 0.2 * (t / life),
+    );
+  }
+}
+/** The corona breaks loose: fire out of the sun on all sides, and a wave of it over the ground. */
+export const ariseShow: OmenShow = (s, o, a) => {
+  if (a > 3) return;
+  flares(s, o, a);
+  coronaRing(s, o.x, o.z, a, { r: 2.4, high: 20, out: 2.6 }, o.seed);
+  for (let k = 0; k < 3; k++) {
+    const age = a - 0.07 * k;
+    if (age <= 0) continue;
+    const r = 2.5 + (10 - 2.6 * k) * spent(age * 4.5);
+    const [high, seed] = [4.5 + 3 * k, o.seed + k * 37];
+    s.corona.curtain({
+      x: o.x,
+      z: o.z,
+      yaw: k,
+      rx: r,
+      rz: r,
+      high,
+      out: 2.4,
+      age,
+      rise: 0.08,
+      hang: 0.12,
+      fall: 0.6,
+      run: 0,
+      seed,
+    });
   }
   dustWall(s, o.x, o.z, 3, 14, a, 54, 2.7, o.seed);
   plates(s, o.x, o.z, 6, a, 14, 2.8, o.seed);
-  s.hurl(o.x, o.z, 4, a, 24, 15, 1.6, o.seed);
-  if (a < 0.3) s.air.glow(o.x, o.y + 9 * GROWN, o.z, 9, CORONA, 1.4 * (1 - a / 0.3));
-  camShake(0.2 * Math.exp(-a * 4));
+  s.hurl(o.x, o.z, 4, a, 30, 17, 1.7, o.seed);
+  if (a < 0.35) s.air.glow(o.x, o.y + HEART * GROWN, o.z, 11, CORONA, 1.7 * (1 - a / 0.35));
+  camShake(0.22 * Math.exp(-a * 4));
 };

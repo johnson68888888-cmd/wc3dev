@@ -10,6 +10,7 @@ import {
 } from '../data/calamity-sound.ts';
 import type { SoundRows } from '../data/cast-sound.ts';
 import { ARENA } from './arena.ts';
+import { FAN } from './blade-fan.ts';
 import type { Calamity } from './calamity.ts';
 import { STONE_BURSTS, THROUGH } from './crystal-show.ts';
 import { NEST, nestAge, nestSpot } from './nest.ts';
@@ -21,6 +22,9 @@ const say = (x: number, z: number, k: CalamitySound | undefined): void => {
 const CRYSTAL: SoundRows<CalamitySound> = [
   [THROUGH, 'shiver'],
   [STONE_BURSTS, 'unveil'],
+  [FAN.set, 'shiver'],
+  [FAN.looses + 0.3, 'thorns'],
+  [FAN.sweeps, 'unveil'],
 ];
 /** What the nests give off once they open. */
 const OPENING: Readonly<Record<CalamityId, SoundRows<CalamitySound>>> = {
