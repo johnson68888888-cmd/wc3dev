@@ -1,7 +1,9 @@
 // What the machines of the sky forge do to the horde: one clock, everything in flight, every flash and blast with its
 // time, and the wounds. No drawing here.
+
 import { ZT } from '../data/zombies.ts';
 import { strike } from '../units/projectiles.ts';
+import { ALOFT } from '../zombies/aloft.ts';
 import { zStatusAdd } from '../zombies/status.ts';
 import { shoveZombie } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zBoss, zRowOf } from '../zombies/zombies.ts';
@@ -65,18 +67,18 @@ type NoteKind =
   | 'crush'
   | 'dig'
   | 'shatter'
-  | 'sink'
-  | 'starfall'
   | 'shock'
   | 'squall'
   | 'geyser'
   | 'furrow'
-  | 'greatsword'
-  | 'cross'
-  | 'tear'
-  | 'snap'
+  | 'gash'
+  | 'launch'
+  | 'crater'
+  | 'cleft'
+  | 'weightless'
+  | 'slam'
+  | 'supernova'
   | 'night'
-  | 'end'
   | 'unveil';
 /** Something that happened, drawn from its age. `path`: x, y, z triples it runs along. */
 export interface Note {
@@ -117,6 +119,7 @@ export function clearWar(): void {
   WAR.dealt = WAR.felled = WAR.mended = 0;
   soon.length = 0;
   WAR.held.clear();
+  ALOFT.of = undefined;
 }
 export function note(
   kind: NoteKind,

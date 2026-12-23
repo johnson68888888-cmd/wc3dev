@@ -1,108 +1,198 @@
-// The light the second form carries through his moves: claws, the falling star, four swords, the torn sky, the night.
-import { END, TEAR } from '../data/sky-boss.ts';
+// What the second form carries through his moves: claws, himself as a star, the one sword, the field in his hands, and
+// the sun between his wings.
+import { END, INVERT, STARFALL, VERDICT } from '../data/sky-boss.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
-import { type Aura, CORE_AT, gather, HANDS, lightTrail, MAW, on, out, shaft, TIPS, way } from './aura-kit.ts';
+import { type Aura, CORE_AT, gather, HANDS, lightTrail, on, TIPS, way } from './aura-kit.ts';
 import { out3 } from './blow-show.ts';
-import { hoop } from './boss-show.ts';
-import { maw } from './dragon-show.ts';
-import { BLUE, type Place3, STARLIGHT } from './tones.ts';
+import type { Emperor } from './emperor.ts';
+import type { Body } from './fighter-view.ts';
+import type { Tempest } from './storm.ts';
+import { BLUE, type Place3, part, SOLAR, STARLIGHT } from './tones.ts';
 import { PALE, voltArc } from './volt.ts';
 
+const both = (b: Body): Place3 => part(on(b, HANDS[0]), on(b, HANDS[1]), 0.5);
 const claw =
   (hand: 0 | 1): Aura =>
   (s, f, b) => {
     const p = on(b, HANDS[hand]);
-    s.glow(...p, 2.4, BLUE, 0.9 * way(f.t, 0.1, 0.5) * (1 - way(f.t, 0.7, 0.9)));
-    lightTrail(s, b, 'claw', p, 1.9, f.t > 0.38 && f.t < 0.8 ? 1 : 0, 0.14);
+    s.glow(...p, 2.2, STARLIGHT, 0.9 * way(f.t, 0.1, 0.5) * (1 - way(f.t, 0.6, 0.75)));
+    lightTrail(s, b, 'claw', p, 1.4, f.t > 0.4 && f.t < 0.7 ? 1 : 0, 0.1);
   };
+/** On the ground where he will come down: its light grows, and what is loose on it begins to shake. */
+function doomed(s: Tempest, f: Emperor): void {
+  const { x, z } = f.aim;
+  const y = groundY(x, z);
+  const u = way(f.t, 0.9, STARFALL.strike);
+  s.glow(x, y + 0.4, z, 3 + 6 * u, SOLAR, 0.5 * u * u);
+  // it melts from the middle before he is there
+  s.cosmos.glass(x, z, 1.5 + 7 * u, 0.25 + 0.5 * u * u, 0.85 * way(f.t, 0.9, 1.3));
+  for (let i = 0; i < 26; i++) {
+    const far = 10 * Math.sqrt(dice(i, 1));
+    const [gx, gz] = [x + Math.cos(i * 2.4) * far, z + Math.sin(i * 2.4) * far];
+    const hop = u * (0.5 + 1.6 * dice(i, 2)) * Math.abs(Math.sin(s.time * (9 + 5 * dice(i, 3)) + i));
+    const big = 0.14 + 0.22 * dice(i, 4);
+    s.fire.rock.push(gx, groundY(gx, gz) + hop, gz, big, big, big, i, hop * 2, i, 0);
+  }
+  camShake(0.02 * u * u);
+}
 const dive: Aura = (s, f, b) => {
-  const p = on(b, HANDS[0]);
-  const u = way(f.t, 0.35, 1.8);
-  const g = groundY(f.aim.x, f.aim.z);
-  // the head he calls opens over the crowd, and comes down with him
-  const size = 15 * out3(way(f.t, 0.7, 1.25) * 1.4);
-  const drop = way(f.t, 1.86, 2.05) ** 2;
-  if (f.t < 2.05) maw(s, f.aim.x, f.aim.z, f.yaw, 15 * (1 - drop), size, 0.5 + u);
-  if (f.t < 1.86) {
-    gather(s, p, 13, u, 46, 1.3);
-    hoop(p, s.time * 1.5, 1.2 + 2.6 * (1 - u), 0.14, [0.5, 1.1, 2.1], u, s.time * 4, 3);
-    // the ground under him knows
-    for (let k = 0; k < 2; k++)
-      s.ring(f.aim.x, g, f.aim.z, 10 * (1 - 0.55 * ((f.t * 1.4 + k / 2) % 1)), BLUE, k, 0.75 - 0.45 * u);
+  const p = on(b, CORE_AT.J3);
+  if (f.t < STARFALL.leave) {
+    gather(s, [f.x, groundY(f.x, f.z) + 1, f.z], 7, way(f.t, 0.05, 0.45), 22);
     return;
   }
-  if (f.t > 2.12) return;
-  const h = on(b, CORE_AT.J3);
-  const [dx, dy, dz] = [h[0] - p[0], h[1] - p[1] + 1.5, h[2] - p[2]];
-  const d = Math.hypot(dx, dy, dz) || 1;
-  s.glow(...p, 5, BLUE, 1.2);
-  for (let i = 0; i < 5; i++) {
-    const [wx, wz] = [(dice(i, 2) - 0.5) * 0.8, (dice(i, 3) - 0.5) * 0.8];
-    s.jet(...p, dx / d + wx, dy / d + 0.2, dz / d + wz, 7 + 4 * dice(i, 4), 1.4, i % 4 ? BLUE : STARLIGHT, i, 0.15);
+  if (f.t < 0.9) s.beam([p[0], p[1] - 14, p[2]], p, 2.6, STARLIGHT, 3, 0.2);
+  if (f.t > 0.9 && f.t < STARFALL.strike) doomed(s, f);
+  if (f.t < 2 || f.t > STARFALL.strike) return;
+  // the star, and he in the middle of it
+  s.cosmos.sun(p[0], p[1] - 0.5, p[2], 4.6, s.time, 1, 0.32);
+  s.glow(...p, 9, SOLAR, 1.1);
+  for (let i = 0; i < 9; i++) {
+    const [wx, wz] = [(dice(i, 2) - 0.5) * 0.35, (dice(i, 3) - 0.5) * 0.35];
+    s.jet(
+      p[0] + wx * 5,
+      p[1] + 1,
+      p[2] + wz * 5,
+      wx,
+      1,
+      wz,
+      15 + 9 * dice(i, 4),
+      3.4,
+      i % 3 ? SOLAR : STARLIGHT,
+      i,
+      0.2,
+    );
   }
 };
-const swords: Aura = (s, f, b) => {
+/** Which way the sword points at `t`: radians up from straight ahead. */
+function swing(t: number, high: number): number {
+  const back = 1.62 + 0.42 * way(t, 1.5, 1.98);
+  const low = -Math.asin(Math.min(0.9, (high - 0.4) / VERDICT.blade));
+  const u = way(t, 1.99, VERDICT.falls);
+  return back + (low - back) * u ** 1.7;
+}
+/** The four wings give up their light, feather by feather. */
+function feed(s: Tempest, f: Emperor, b: Body, h: Place3): void {
+  const fed = way(f.t, 0.35, 1.5);
+  if (f.t >= 1.9) return;
   for (const [k, a] of TIPS.J3.entries()) {
-    const due = 0.8 + k * 0.15;
     const p = on(b, a);
-    if (f.t < due) gather(s, p, 3.2, way(f.t, 0.15, due), 8, 0.9);
-    else s.glow(...p, 5, BLUE, 1.6 * (1 - way(f.t, due, due + 0.25)));
+    s.glow(...p, 2.4, STARLIGHT, 0.8 * (1 - fed) + 0.2);
+    for (let i = 0; i < 7; i++) {
+      const v = (s.time * 1.5 + i / 7 + k * 0.13) % 1;
+      const q = part(p, h, v);
+      s.glow(q[0], q[1] + 2.4 * Math.sin(Math.PI * v), q[2], 0.5 + 0.7 * v, STARLIGHT, 1.7 * fed);
+    }
   }
-  const pull = way(f.t, 1.3, 2.05);
-  if (pull > 0 && pull < 1) voltArc(on(b, HANDS[0]), on(b, HANDS[1]), s.time, 3, 1, pull, PALE);
-};
-const rend: Aura = (s, f, b) => {
-  const p = on(b, MAW.J3);
-  if (f.t < TEAR.from) gather(s, p, 7, way(f.t, 0.15, TEAR.from), 26);
-  const v = way(f.t, TEAR.from, TEAR.to);
-  const edge = (u: number): Place3 => {
-    const q = out(f, [f.x, 0, f.z], TEAR.r, f.yaw + TEAR.half * (1 - 2 * u));
-    q[1] = groundY(f.x, f.z) + 4;
-    return q;
+}
+/** The sword goes out in motes that rise off it. */
+function motes(s: Tempest, tip: (t: number, d: number) => Place3, t: number, long: number, gone: number): void {
+  for (let i = 0; i < 44; i++) {
+    const [x, y, z] = tip(t, long * dice(i, 41));
+    const up = gone * (1 + 5 * dice(i, 42));
+    s.glow(
+      x + (dice(i, 43) - 0.5) * 3,
+      y + up,
+      z + (dice(i, 44) - 0.5) * 3,
+      0.5 + 0.7 * dice(i, 45),
+      STARLIGHT,
+      1.7 * (1 - gone),
+    );
+  }
+}
+const verdict: Aura = (s, f, b) => {
+  const h = both(b);
+  feed(s, f, b, h);
+  if (f.t < VERDICT.drawn) return;
+  const broken = way(f.t, 2.85, 3.15);
+  if (broken >= 1) return;
+  const long = VERDICT.blade * way(f.t, VERDICT.drawn, 1.45) ** 0.6;
+  const [fx, fz] = [Math.sin(f.yaw), Math.cos(f.yaw)];
+  const high = h[1] - groundY(f.x, f.z);
+  const tip = (t: number, d: number): Place3 => {
+    const a = swing(t, high);
+    return [h[0] + fx * Math.cos(a) * d, h[1] + Math.sin(a) * d, h[2] + fz * Math.cos(a) * d];
   };
-  if (v > 0 && f.t < TEAR.to + 0.12) shaft(s, p, edge(v), 1.7, 1 - way(f.t, TEAR.to, TEAR.to + 0.12));
-  if (f.t < 1.75 || f.t > TEAR.shut + 0.05) return;
-  // he takes hold of both ends
-  const u = way(f.t, 1.75, 2.3);
-  for (const [k, a] of HANDS.entries()) {
-    const h = on(b, a);
-    for (let i = 0; i < 1; i++)
-      voltArc(h, edge(k ? i * 0.12 : 1 - i * 0.12), s.time, k * 9 + i, 0.9, 0.5 + 0.5 * u, PALE);
-    s.glow(...h, 2.8, BLUE, 1.1 * u);
-  }
+  const end = tip(f.t, 1);
+  const heat = 0.55 + 1.3 * (1 - way(f.t, 1.3, 1.7)) + 1.2 * way(f.t, 1.9, 2.1) * (1 - way(f.t, 2.3, 2.7));
+  s.relics.verdict.put(
+    tip(f.t, long * 0.42),
+    [h[0] - end[0], h[1] - end[1], h[2] - end[2]],
+    f.yaw + Math.PI / 2,
+    long,
+    0.6 * long * (1 - broken),
+    heat,
+  );
+  if (f.t < 1.5) s.glow(...tip(f.t, long), 4, STARLIGHT, 1.3);
+  for (const [i, d] of [0.96, 0.86, 0.76, 0.66, 0.56].entries())
+    lightTrail(s, b, `edge${i}`, tip(f.t, long * d), 3.4 * d, f.t > 1.99 && f.t < 2.2 ? 1 : 0, 0.13);
+  if (broken > 0) motes(s, tip, f.t, long, broken);
+  camShake(0.025 * way(f.t, 1.2, 1.95) * (f.t < 2 ? 1 : 0));
 };
-const finish: Aura = (s, f, b) => {
-  const p = on(b, CORE_AT.J3);
-  if (f.t < END.night) gather(s, p, 9, way(f.t, 0.1, END.night), 30, 1.2);
-  if (f.t > END.burst + 0.1) return;
-  const u = way(f.t, END.still, END.shut);
-  const { x, z } = f.focus;
-  const mid: Place3 = [x, groundY(x, z) + END.high, z];
+const invert: Aura = (s, f, b) => {
+  const u = way(f.t, 0.2, 2.4);
+  const gone = way(f.t, INVERT.down, INVERT.down + 0.3);
   for (const [k, a] of HANDS.entries()) {
-    const h = on(b, a);
-    s.glow(...h, 1.6 + 2.6 * u, BLUE, 0.4 + 0.9 * u);
-    if (u > 0) for (let i = 0; i < 2; i++) voltArc(h, mid, s.time, k * 11 + i * 5, 0.5 + 0.6 * u, 0.3 + 0.7 * u, PALE);
+    const p = on(b, a);
+    s.glow(...p, 1.3 + 0.9 * u, BLUE, (0.5 + 0.7 * u) * (1 - gone));
+    lightTrail(s, b, `palm${k}`, p, 2, f.t > 2.5 && f.t < 2.85 ? 1 : 0, 0.12);
   }
-  for (const a of TIPS.J3) s.glow(...on(b, a), 1.3 + 1.6 * u, BLUE, 0.35 + 0.8 * u);
-  if (f.t > END.press) camShake(0.03 * way(f.t, END.press, END.burst));
+  if (f.t > INVERT.lift && f.t < INVERT.down) camShake(0.02 * u);
+};
+/** The stars on their way into the sun: long threads from all over the sky, more and faster. */
+function drawnIn(s: Tempest, p: Place3, u: number): void {
+  for (let i = 0; i < 46; i++) {
+    const v = (s.time * (0.35 + 0.75 * u) + dice(i, 1)) % 1;
+    const far = 3 + 25 * (1 - v) ** 1.4;
+    const turn = i * 2.4 + v * 1.7;
+    const tilt = -0.35 + 1.5 * dice(i, 2);
+    const at = (r: number): Place3 => [
+      p[0] + Math.cos(turn) * Math.cos(tilt) * r,
+      p[1] + Math.sin(tilt) * r * 0.8,
+      p[2] + Math.sin(turn) * Math.cos(tilt) * r,
+    ];
+    const q = at(far);
+    s.glow(...q, 0.55 + 0.5 * v, STARLIGHT, 1.9 * v * u);
+    if (i % 3 === 0) s.beam(at(far + 1 + 5 * v), q, 0.4, STARLIGHT, i, 1 - 0.75 * v * u);
+  }
+}
+const finish: Aura = (s, f, b) => {
+  const heart = on(b, CORE_AT.J3);
+  if (f.t < END.night) gather(s, heart, 9, way(f.t, 0.1, END.night), 30, 1.2);
+  if (f.t < END.night || f.t > END.burst) return;
+  const u = way(f.t, 1.5, 4.7);
+  const down = way(f.t, 4.72, END.shut) ** 2;
+  const p = part([heart[0], heart[1] + 7.6, heart[2]], both(b), down);
+  const r = (0.3 + 3.9 * u ** 0.8) * (1 - 0.95 * down) + 0.12 * u * Math.sin(s.time * 9);
+  if (f.t > 1.5) s.cosmos.sun(...p, Math.max(0.16, r), s.time, 0.9 + 0.5 * u + down);
+  // a moment without anything: only the point
+  s.glow(...p, down < 1 ? 2.4 * r + 1 : 1.3 + 0.3 * Math.sin(s.time * 70), SOLAR, down < 1 ? 0.35 + 0.65 * u : 1.6);
+  if (down >= 1) return;
+  drawnIn(s, p, way(f.t, 1.4, 2.6) * (1 - down));
+  for (const [k, a] of [...HANDS, ...TIPS.J3].entries()) {
+    const h = on(b, a);
+    s.glow(...h, 1.2 + 1.4 * u, SOLAR, 0.3 + 0.6 * u);
+    if (u > 0.1 && k < 4) voltArc(h, part(p, h, 0.25), s.time, k * 11, 0.5, 0.35 * u, PALE);
+  }
+  if (f.t > END.press) camShake(0.03 * way(f.t, END.press, END.shut));
 };
 const born: Aura = (s, f, b) => {
   for (const [k, a] of TIPS.J3.entries()) {
     const p = on(b, a);
     lightTrail(s, b, `tip${k}`, p, 2.6, f.t > 0.78 && f.t < 1.5 ? 1 : 0, 0.22);
-    s.glow(...p, 2.6, BLUE, 1.2 * (1 - way(f.t, 0.9, 1.8)));
+    s.glow(...p, 2.6, STARLIGHT, 1.2 * (1 - way(f.t, 0.9, 1.8)));
   }
   const p = on(b, CORE_AT.J3);
-  s.glow(...p, 5 + 12 * way(f.t, 0.6, 0.92), BLUE, 1.7 * (1 - way(f.t, 0.92, 1.5)));
+  s.glow(...p, 5 + 12 * out3(way(f.t, 0.6, 0.92)), STARLIGHT, 1.4 * (1 - way(f.t, 0.92, 1.5)));
 };
 export const SECOND_AURAS: Record<string, Aura> = {
   Attack: claw(0),
   AttackL: claw(1),
   Dive: dive,
-  Swords: swords,
-  Rend: rend,
+  Verdict: verdict,
+  Invert: invert,
   End: finish,
   Born: born,
 };

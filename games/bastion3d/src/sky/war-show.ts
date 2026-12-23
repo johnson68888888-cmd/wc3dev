@@ -1,17 +1,16 @@
 // Every shot and blast of the forge by kind: how long it shows, how hard it is felt, and who draws it.
 import { hitstopTrigger } from '../fx/hitstop.ts';
 import { camShake } from '../render/camera.ts';
-import { cross, greatsword, snap, tear } from './ascended-show.ts';
+import { cleft, crater, gash, kickOff, slamDown, weightless } from './ascended-show.ts';
 import { cut, seal } from './blade-show.ts';
 import { fist, gale, quake, rend } from './blow-show.ts';
 import { furrow, geyser, squall, unveil } from './boss-show.ts';
 import { leap, mendLight, pulse, rift } from './cast-show.ts';
 import { fulgur, scythes } from './dragon-show.ts';
 import { crown, gnash, starfire } from './drake-show.ts';
-import { end, night } from './end-show.ts';
+import { night, supernova } from './end-show.ts';
 import { parting, slash, verdict } from './judge-show.ts';
 import { boom, lift, muzzle, pock, spark, tracer } from './powder-show.ts';
-import { sink, starfall } from './sink-show.ts';
 import type { Tempest } from './storm.ts';
 import { crush, dig, shatter } from './titan-show.ts';
 import type { Show } from './tones.ts';
@@ -55,18 +54,18 @@ const SHOWS: Partial<Record<Note['kind'], readonly [life: number, shake: number,
   crush: [2.7, 0.09, crush],
   dig: [2.3, 0.3, dig],
   shatter: [3.2, 0.085, shatter],
-  sink: [2.6, 0.08, sink],
-  starfall: [1.2, 0.05, starfall],
   squall: [1.5, 0.025, squall],
   geyser: [1.9, 0.045, geyser],
   furrow: [4, 0.012, furrow],
   unveil: [1.1, 0.4, unveil],
-  greatsword: [2.2, 0.22, greatsword],
-  cross: [1.7, 0.09, cross],
-  tear: [2.1, 0.03, tear],
-  snap: [1.9, 0.07, snap],
+  gash: [0.85, 0.02, gash],
+  launch: [2.7, 0.08, kickOff],
+  crater: [6, 0.09, crater],
+  cleft: [4, 0.028, cleft],
+  weightless: [2.1, 0.02, weightless],
+  slam: [2.8, 0.09, slamDown],
   night: [6.3, 0.012, night],
-  end: [6, 0.065, end],
+  supernova: [6, 0.065, supernova],
 };
 /** Blows heavy enough to hold the picture for an instant. */
 const STOPS: Partial<Record<Note['kind'], number>> = {
@@ -76,11 +75,11 @@ const STOPS: Partial<Record<Note['kind'], number>> = {
   crown: 0.075,
   crush: 0.035,
   shatter: 0.09,
-  sink: 0.09,
   rift: 0.05,
-  cross: 0.08,
-  snap: 0.06,
-  end: 0.11,
+  crater: 0.09,
+  cleft: 0.1,
+  slam: 0.09,
+  supernova: 0.11,
 };
 let felt = 0;
 /** Draws everything that has happened; `lag` is how far the picture runs behind the clock. */

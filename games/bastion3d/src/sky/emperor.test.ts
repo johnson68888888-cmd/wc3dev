@@ -1,11 +1,12 @@
 // The boss of the sky forge: every great move of both forms lands, the first form turns into the second and never
 // back while it lives, and the sleeper waits to be woken.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type FormId, MOVES, TURNS } from '../data/sky-boss.ts';
+import { type FormId, INVERT, MOVES, TURNS } from '../data/sky-boss.ts';
 import { UNIT, unitClip } from '../data/sky-units.ts';
 import { Range } from '../dev/sky/range-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
+import { ALOFT, aloft } from '../zombies/aloft.ts';
 import { Z } from '../zombies/zombies.ts';
 import { FIGHTERS } from './decoy.ts';
 import type { SkyDrill } from './drills.ts';
@@ -60,6 +61,38 @@ describe('the emperor', () => {
       chains = Math.max(chains, WAR.notes.filter((n) => n.kind === 'chain').length);
     });
     expect(chains).toBeGreaterThan(0);
+  });
+});
+describe('the wings of the second form', () => {
+  it('lights one with every great move, and spends all four on the next', () => {
+    range.drill('J3', 'move1', 'pack');
+    const f = lord();
+    f.charge = 3;
+    let falls = 0;
+    let was = '';
+    let top = 0;
+    run(12, () => {
+      if (f.clip === 'Dive' && was !== 'Dive') falls++;
+      was = f.clip;
+      top = Math.max(top, f.charge);
+      if (f.full) expect(f.charge).toBe(0);
+    });
+    expect(top).toBe(4);
+    expect(falls).toBeGreaterThan(1);
+  });
+  it('takes the crowd off the ground and puts it back', () => {
+    range.drill('J3', 'move3', 'pack');
+    const f = lord();
+    let high = 0;
+    const highest = () => Math.max(0, ...Array.from({ length: Z.n }, (_, i) => aloft(Z.id[i])));
+    run(9, () => {
+      const now = highest();
+      high = Math.max(high, now);
+      if (f.clip === 'Invert' && f.t > INVERT.down + 0.15) expect(now).toBe(0);
+    });
+    expect(high).toBeGreaterThan(4);
+    range.clear();
+    expect(ALOFT.of).toBeUndefined();
   });
 });
 describe('the emperor in the whole fight', () => {

@@ -20,10 +20,15 @@ export const MOVES = {
     },
   ],
   J3: [
-    { clip: 'Dive', name: '星陨突袭', near: 22, note: '冲上高空，群星聚向拳锋，随后化作流星砸穿地面' },
-    { clip: 'Swords', name: '四翼裁决', near: 18, note: '四翼各掷一柄巨剑封住四角，双手一合，十字裁断' },
-    { clip: 'Rend', name: '裂空龙息', near: 10, note: '一线龙息切开天空，裂口吸住敌人，再被双爪合拢引爆' },
-    { clip: 'End', name: '天穹终焉', near: 13, note: '黑夜降临、时间停住，万物被压成一点，再一次放开' },
+    {
+      clip: 'Dive',
+      name: '坠星',
+      near: 24,
+      note: '振翅冲出天外，自己化作一颗星砸下来，地壳一圈圈掀翻，只剩一座发光的琉璃坑',
+    },
+    { clip: 'Verdict', name: '天穹审判', near: 20, note: '四翼的光汇成一柄巨剑，一剑劈到底，大地裂成两半，随后合拢' },
+    { clip: 'Invert', name: '引力倒转', near: 14, note: '双手托起整片尸潮悬在半空，再一把按回地里' },
+    { clip: 'End', name: '天穹终焉', near: 10, note: '摘尽满天星辰聚成一轮太阳，缩成一点，静默，然后全部还回来' },
   ],
 } as const satisfies Record<FormId, readonly Move[]>;
 export const isForm = (id: string): id is FormId => id === 'J2' || id === 'J3';
@@ -31,9 +36,13 @@ export const isForm = (id: string): id is FormId => id === 'J2' || id === 'J3';
 export const SWAP = 2.7;
 /** Share of his life at which the first form gives way. */
 export const TURNS = 0.45;
-/** Seconds of the last skill: the night opens, stops, closes, is a point, bursts. */
-export const END = { night: 1.15, still: 2.5, press: 3.3, shut: 5, burst: 5.45, r: 15, high: 5.2 } as const;
-/** The breath that opens the sky: its circle round him (m), its half width (radians), and its seconds. */
-export const TEAR = { r: 10.5, half: 0.95, from: 1, to: 1.42, shut: 2.5 } as const;
+/** The falling star: he is gone, he is there. */
+export const STARFALL = { leave: 0.55, strike: 2.5 } as const;
+/** The one sword: seconds it is drawn and falls; its length, where the cut begins, how long that is and stays open. */
+export const VERDICT = { drawn: 0.7, falls: 2.15, blade: 38, from: 3, long: 34, shuts: 1.15 } as const;
+/** Gravity turned over: from when until when, and how wide. */
+export const INVERT = { lift: 0.8, down: 2.75, r: 9.5 } as const;
+/** Seconds of the last skill: the night opens, stops, the sun is full, is a point, bursts. */
+export const END = { night: 1.15, still: 2.5, press: 3.3, shut: 5, burst: 5.45, r: 15 } as const;
 /** The cannon's beam: when, how long, how far. */
 export const CANNON = { at: 2.7, lasts: 1.4, long: 44 } as const;

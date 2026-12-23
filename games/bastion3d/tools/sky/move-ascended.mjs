@@ -79,158 +79,193 @@ function rip(m) {
     [1.3, REST],
   ]);
 }
-/** The star's plunge: straight up, the sky holds its breath with him, and he is through it. */
-const STRUCK = 2.05;
-const HANG = {
+/** The falling star: he is gone out of the picture, and comes back as what falls. */
+const LEFT = 0.55;
+const STRUCK = 2.5;
+const HIGH = {
   ...REST,
   ...AIR,
-  hip: [-1, 13, 0],
-  Hips: [-10, 0, 0],
-  Chest: [-14, -20, 0],
-  ...neck(20, 14, 10),
-  ...wings(20, -20, 16, 30, -20, 34),
-  handR: [-2.2, 3.4, 0.6],
-  HandR: [-110, 0, 0],
-  handL: [1.6, 1.0, -0.2],
+  hip: [0, 44, 0],
+  Hips: [70, 0, 0],
+  Chest: [20, 0, 0],
+  ...neck(-50),
+  ...wings(-14, -74, -10, -4, -70, 0),
+  handR: [2.4, 1.4, -1.6],
+  handL: [-1.4, 0.4, -0.4],
 };
 const dive = table(REST, [
   [0, REST],
-  [0.36, { hip: [0, -1.9, 0], Hips: [14, 0, 0], Chest: [18, 0, 0], ...neck(-26), ...wings(24, 12, 20, 40, 10, 44) }],
-  [0.52, { ...HANG, hip: [0, 5, 0], Hips: [-4, 0, 0], ...wings(-34, -10, -10, -16, -10, -8) }],
-  [0.95, HANG],
-  [1.7, { ...HANG, hip: [-1.6, 13.8, 0], Chest: [-20, -30, 0], ...wings(26, -30, 24, 38, -30, 42) }],
   [
-    1.86,
+    0.4,
     {
-      ...HANG,
-      hip: [-0.4, 11, 0],
-      Hips: [56, 0, 0],
-      Chest: [14, 0, 0],
-      ...neck(-40),
-      ...wings(-10, -70, -8, 0, -66, 0),
+      hip: [0, -2.5, 0],
+      Hips: [18, 0, 0],
+      Chest: [26, 0, 0],
+      ...neck(-34),
+      ...wings(34, 10, 28, 48, 8, 52),
+      ...twins('hand', [-1, 0.4, 1]),
     },
   ],
+  [
+    LEFT,
+    {
+      ...REST,
+      ...AIR,
+      hip: [0, 7, 0],
+      Hips: [-8, 0, 0],
+      Chest: [-14, 0, 0],
+      ...neck(16),
+      ...wings(-46, -6, -20, -30, -6, -14),
+      ...twins('hand', [-0.8, -0.4, 0.2]),
+    },
+  ],
+  [0.8, HIGH],
+  [2.2, HIGH],
   [STRUCK, LANDED],
-  [2.5, { ...LANDED, hip: [1.4, -2.62, 0], ...wings(24, -12, 16, 36, -12, 38) }],
-  [3.4, REST],
+  [3.0, { ...LANDED, hip: [1.4, -2.64, 0], ...wings(24, -12, 16, 36, -12, 38) }],
+  [3.5, { ...LANDED, hip: [1.0, -2.0, 0], Chest: [20, 12, 0], ...wings(18, -14, 10, 28, -14, 28) }],
+  [4.2, REST],
 ]);
-/** The verdict of four wings: each lets one sword go, and his hands draw the four together. */
-const SWORDS = [0.8, 0.95, 1.1, 1.25];
-const CROSS = 2.05;
-const RISEN = {
+/** The verdict: all four wings give their light to one sword, and it comes down once. */
+const DRAWN = 0.7;
+const FALLS = 2.15;
+const REARED = {
   ...REST,
   ...AIR,
-  hip: [0, 3.4, 0],
-  Chest: [-10, 0, 0],
-  ...neck(12, 0, 8),
-  ...wings(16, -16, 14, 26, -16, 26),
-  ...twins('hand', [0.4, 1.6, 1.2]),
+  hip: [-0.4, 4.2, 0],
+  Hips: [-6, 0, 0],
+  Chest: [-18, 0, 0],
+  ...neck(18, 0, 8),
+  ...wings(26, -30, 24, 36, -28, 40),
+  ...twins('hand', [0.4, 6.2, -2.6]),
 };
-/** One wing flicked at its moment `k`. */
-const flick = (k, bone, side) => (t) => {
-  const u = (t - SWORDS[k]) / 0.14;
-  const b = Math.exp(-u * u) * 46;
-  return { [`${bone}${side}1`]: [0, side === 'R' ? b : -b, 0], [`${bone}${side}2`]: [0, side === 'R' ? b : -b, 0] };
+const CLEFT = {
+  ...REST,
+  hip: [1.9, -2.0, 0],
+  Hips: [24, 0, 0],
+  Chest: [34, 0, 0],
+  ...neck(-44, 0, -10),
+  ...wings(4, 34, -4, 10, 28, 4),
+  ...twins('hand', [3.4, -0.6, -2.7]),
+  footL: [2.4, 0, -0.2, 0, 0],
+  footR: [-1.5, 0.2, 0.3, -34, 0],
+  ...tail(-16, 0, 0),
 };
-const FLICKS = [flick(0, 'Wing', 'R'), flick(1, 'Wing', 'L'), flick(2, 'Low', 'R'), flick(3, 'Low', 'L')];
-const doom = table(REST, [
+const verdict = table(REST, [
   [0, REST],
-  [0.28, { hip: [0, -1.2, 0], Chest: [12, 0, 0], ...wings(20, 0, 16, 34, 0, 36) }],
-  [0.62, RISEN],
-  [1.4, { ...RISEN, hip: [0, 3.7, 0], ...twins('hand', [0.8, 2.4, 1.6]) }],
   [
-    1.85,
+    0.36,
     {
-      ...RISEN,
-      hip: [-0.4, 4, 0],
-      Chest: [-20, 0, 0],
-      ...twins('hand', [0.6, 3.6, 1.9]),
-      ...wings(30, -34, 26, 40, -30, 44),
+      hip: [0, -1.6, 0],
+      Chest: [16, 0, 0],
+      ...neck(6),
+      ...wings(20, 30, 14, 34, 26, 34),
+      ...twins('hand', [1.2, 0.8, -2.2]),
     },
   ],
+  [DRAWN, { ...REARED, hip: [0, 2.2, 0], ...twins('hand', [1.6, 2.6, -2.6]), Chest: [2, 0, 0] }],
+  [1.5, REARED],
   [
-    CROSS,
+    1.98,
     {
-      ...RISEN,
-      hip: [0.5, 2.9, 0],
-      Hips: [12, 0, 0],
-      Chest: [24, 0, 0],
-      ...neck(-16),
-      handR: [2.2, 0.2, -3.6],
-      handL: [2.2, 0.7, 3.6],
-      ...wings(10, 40, 4, 20, 34, 14),
+      ...REARED,
+      hip: [-1.0, 5, 0],
+      Hips: [-12, 0, 0],
+      Chest: [-28, 0, 0],
+      ...twins('hand', [-0.6, 6.4, -2.6]),
+      ...wings(34, -40, 32, 44, -36, 50),
     },
   ],
-  [2.4, { ...RISEN, hip: [0.4, 2.8, 0], Chest: [22, 0, 0], handR: [2, 0.2, -3.4], handL: [2, 0.7, 3.4] }],
-  [
-    2.95,
-    { hip: [0, -0.9, 0], loose: [0], ...twins('foot', [0, 0, 0.1, 0, 4]), Chest: [8, 0, 0], ...wings(14, -8, 10) },
-  ],
-  [3.5, REST],
+  [FALLS, CLEFT],
+  [2.75, { ...CLEFT, hip: [2.0, -2.2, 0], Chest: [38, 0, 0] }],
+  [3.2, { ...CLEFT, hip: [1.2, -1.4, 0], Chest: [18, 0, 0], ...twins('hand', [2, 0.4, -0.6]), ...wings(14, -6, 10) }],
+  [3.9, REST],
 ]);
-/** The breath that cuts the sky: one hard line from left to right, and his claws close the wound. */
-const LINE = [1.0, 1.42];
-const SHUT = 2.5;
-const rend = table(REST, [
+/** Gravity turned over: he lifts the field in his open hands, holds it, and drives it back into the ground. */
+const LIFT = 0.8;
+const DOWN = 2.75;
+const HELD = {
+  ...REST,
+  ...AIR,
+  hip: [0, 3.6, 0],
+  Chest: [-16, 0, 0],
+  ...neck(-4, 0, 14),
+  ...wings(24, -22, 20, 34, -22, 36),
+  ...twins('hand', [1.6, 3.4, 2.2]),
+  ...twins('Hand', [-60, 0, 0]),
+};
+const invert = table(REST, [
   [0, REST],
   [
-    0.8,
+    0.5,
     {
-      hip: [-0.7, -0.5, 0],
-      Chest: [-20, 34, 0],
-      ...neck(-34, 50, 30),
-      ...wings(18, -34, 18, 30, -30, 34),
-      ...twins('hand', [-1.0, 0.6, 1.0]),
-      ...twins('foot', [0, 0, 0.5, 0, 10]),
-    },
-  ],
-  [LINE[0], { hip: [0.7, -0.8, 0], Hips: [6, 14, 0], Chest: [10, 26, 0], ...neck(-8, 20, 22), ...wings(8, 6, 6) }],
-  [LINE[1], { Hips: [6, -14, 0], Chest: [10, -30, 0], ...neck(-8, -18, 22), ...twins('hand', [-1.0, 0.6, 1.0]) }],
-  [1.75, { Chest: [-6, 0, 0], ...neck(-6), handR: [2.0, 2.6, 1.2], handL: [2.0, 2.6, -1.2] }],
-  [
-    2.3,
-    {
-      hip: [-0.2, -0.6, 0],
-      Chest: [-14, 0, 0],
-      handR: [2.0, 3.0, 1.7],
-      handL: [2.0, 3.0, -1.7],
-      ...wings(14, -30, 14),
+      hip: [0.3, -2.3, 0],
+      Hips: [16, 0, 0],
+      Chest: [28, 0, 0],
+      ...neck(-30),
+      ...twins('hand', [1.8, -1.8, 1.2]),
+      ...wings(-20, 10, -10, -8, 8, 0),
     },
   ],
   [
-    SHUT,
+    LIFT,
     {
-      hip: [0.7, -1.1, 0],
-      Hips: [8, 0, 0],
-      Chest: [22, 0, 0],
-      handR: [2.6, 0.8, -3.0],
-      handL: [2.6, 0.8, 3.0],
-      ...twins('foot', [0, 0, 0.5, 0, 10]),
-      ...wings(8, 34, 2, 18, 30, 14),
+      hip: [0.2, -1.7, 0],
+      Hips: [10, 0, 0],
+      Chest: [18, 0, 0],
+      ...neck(-22),
+      ...twins('hand', [2.2, -0.6, 1.6]),
+      ...twins('Hand', [-50, 0, 0]),
+      ...wings(-10, 0, -4),
     },
   ],
-  [2.8, { hip: [0.7, -1.15, 0], Chest: [24, 0, 0] }],
-  [3.5, REST],
+  [1.9, HELD],
+  [2.35, { ...HELD, hip: [0, 4.1, 0], ...twins('hand', [1.4, 4.2, 2.0]) }],
+  [
+    2.55,
+    {
+      ...HELD,
+      hip: [-0.5, 4.9, 0],
+      Chest: [-28, 0, 0],
+      ...twins('hand', [-0.2, 6, 1.0]),
+      ...twins('Hand', [0, 0, 0]),
+      ...wings(40, -34, 36, 50, -30, 54),
+    },
+  ],
+  [
+    DOWN,
+    {
+      hip: [1.0, -2.6, 0],
+      Hips: [22, 0, 0],
+      Chest: [40, 0, 0],
+      ...neck(-50, 0, -8),
+      ...twins('hand', [2.4, -2.6, 0.4]),
+      ...twins('foot', [0, 0, 0.6, 0, 10]),
+      ...wings(-30, 24, -20, -16, 20, -6),
+    },
+  ],
+  [
+    3.2,
+    {
+      hip: [1.0, -2.75, 0],
+      Hips: [22, 0, 0],
+      Chest: [43, 0, 0],
+      ...neck(-50, 0, -8),
+      ...twins('hand', [2.4, -2.7, 0.4]),
+      ...twins('foot', [0, 0, 0.6, 0, 10]),
+      ...wings(-10, 10, 0, 4, 8, 10),
+    },
+  ],
+  [4.1, REST],
 ]);
 export const ascended = [
   loopOf('Idle', 6, (t) => add(idle(t), living(t, 6, ['Wing', 'Low']))),
   loopOf('Walk', LOOP, glide, { stride: LOOP * 6.4 }),
   once('Attack', 1.3, rip(1), { hits: [RIP] }),
   once('AttackL', 1.3, rip(-1), { hits: [RIP] }),
-  once('Dive', 3.4, dive, { hits: [STRUCK] }),
-  once(
-    'Swords',
-    3.5,
-    (t) =>
-      add(
-        FLICKS.reduce((k, f) => add(k, f(t)), doom(t)),
-        strain(t, ramp(t, 1.4, 1.85) * (t < CROSS)),
-      ),
-    {
-      hits: [...SWORDS, CROSS],
-    },
-  ),
-  once('Rend', 3.5, (t) => add(rend(t), strain(t, ramp(t, 1.8, 2.3) * (t < SHUT))), { hits: [...LINE, SHUT] }),
+  once('Dive', 4.2, dive, { hits: [LEFT, STRUCK] }),
+  once('Verdict', 3.9, (t) => add(verdict(t), strain(t, ramp(t, 1.1, 1.95) * (t < 2) * 1.3)), { hits: [DRAWN, FALLS] }),
+  once('Invert', 4.1, (t) => add(invert(t), strain(t, ramp(t, LIFT, 2.4) * (t < 2.6))), { hits: [LIFT, DOWN] }),
   once('End', END.seconds, (t) => add(ending(t), strain(t, ramp(t, 3.4, 5.2) * (t < END.burst) * 1.6)), {
     hits: [END.night, END.still, END.press, END.shut, END.burst],
   }),

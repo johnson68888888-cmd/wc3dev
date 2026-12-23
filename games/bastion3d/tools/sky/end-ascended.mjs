@@ -15,6 +15,13 @@ const THRONE = {
   ...wings(14, -12, 12, 24, -12, 26),
   ...twins('hand', [0.2, 2.4, 2.0]),
 };
+const BEARING = {
+  Chest: [-18, 0, 0],
+  ...neck(-16, 0, 4),
+  ...twins('hand', [0.8, 5.2, 1.6]),
+  ...twins('Hand', [-70, 0, 0]),
+  ...wings(36, -4, 34, 40, -8, 44),
+};
 export const ending = table(REST, [
   [0, REST],
   [
@@ -23,31 +30,30 @@ export const ending = table(REST, [
   ],
   [0.8, { ...THRONE, hip: [0, 5.5, 0], ...wings(-30, 0, -8, -14, 0, -6), ...twins('hand', [0.6, 0.4, -0.6]) }],
   [END.night, THRONE],
-  [2.2, { ...THRONE, hip: [0, 8.1, 0], handR: [0.8, 4.4, 0.6], HandR: [-90, 0, 0] }],
-  [END.still, { ...THRONE, hip: [0, 7.9, 0], handR: [2.6, 3.2, 0.2], HandR: [-30, 0, 0], ...neck(8, 0, 14) }],
-  [END.press, { ...THRONE, handR: [2.2, 2.0, 1.4], handL: [2.2, 2.0, -1.4], Chest: [-4, 0, 0], ...wings(22, -30, 22) }],
+  [END.still, { ...THRONE, hip: [0, 7.9, 0], ...BEARING }],
+  [END.press, { ...THRONE, hip: [0, 7.4, 0], ...BEARING, ...neck(-20, 0, 6) }],
+  [4.75, { ...THRONE, hip: [0, 6.9, 0], ...BEARING, ...twins('hand', [0.6, 4.6, 2.2]), Chest: [-24, 0, 0] }],
+  // he takes it down into himself, and there is nothing to hear
   [
-    4.9,
+    END.shut,
     {
       ...THRONE,
-      hip: [0, 8.5, 0],
-      handR: [2.6, 1.6, -2.1],
-      handL: [2.6, 1.6, 2.1],
-      Chest: [14, 0, 0],
-      ...neck(20, 0, 18),
-      ...wings(20, 46, 8, 30, 44, 26),
+      hip: [0, 6.6, 0],
+      Chest: [30, 0, 0],
+      ...neck(40, 0, 22),
+      ...wings(10, 70, -10, 22, 64, 8),
+      ...twins('hand', [2.4, 1.2, -2.7]),
     },
   ],
   [
-    5.3,
+    5.38,
     {
       ...THRONE,
-      hip: [0, 8.2, 0],
-      handR: [2.4, 1.5, -2.9],
-      handL: [2.4, 1.5, 2.9],
-      Chest: [24, 0, 0],
-      ...neck(36, 0, 22),
-      ...wings(22, 66, 4, 30, 60, 20),
+      hip: [0, 6.3, 0],
+      Chest: [36, 0, 0],
+      ...neck(46, 0, 24),
+      ...wings(8, 80, -16, 20, 72, 2),
+      ...twins('hand', [2.2, 1.0, -2.9]),
     },
   ],
   [

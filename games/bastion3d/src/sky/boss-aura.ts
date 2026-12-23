@@ -22,11 +22,16 @@ function heart(s: Tempest, f: Emperor, b: Body): void {
     }
     return;
   }
-  for (const a of TIPS.J3) s.glow(...on(b, a), 0.9 + f.charge, BLUE, 0.3 + 0.5 * f.charge);
-  if (f.charge > 0.2) {
-    crawl(...p, 1.7, s.time, 41, Math.round(12 * f.charge), f.charge, PALE);
+  const lit = f.full ? 4 : f.charge;
+  for (const [k, a] of TIPS.J3.entries()) {
+    const q = on(b, a);
+    s.glow(...q, k < lit ? 1.5 : 0.9, BLUE, k < lit ? 1.3 + 0.2 * Math.sin(s.time * 6 + k) : 0.3);
+    if (k < lit) voltArc(part(q, p, 0.55), q, s.time, k * 13, 0.4, 0.7, PALE);
+  }
+  if (lit >= 4) {
+    crawl(...p, 1.7, s.time, 41, 12, 1, PALE);
     const hip = part(p, [f.x, groundY(f.x, f.z) + 2, f.z], 0.6);
-    crawl(...hip, 1.5, s.time, 57, Math.round(8 * f.charge), f.charge);
+    crawl(...hip, 1.5, s.time, 57, 8, 1);
   }
 }
 export function emperorAura(s: Tempest, f: Emperor, b: Body): void {

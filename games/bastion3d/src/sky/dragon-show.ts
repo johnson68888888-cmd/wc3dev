@@ -1,6 +1,4 @@
-// The solid things the emperor calls: the jaws that bite, the claws that tear the sky, the rings of the cannon and of
-// the last night, the blades of his wings, and lightning frozen in glass.
-import { END, TEAR } from '../data/sky-boss.ts';
+// The solid things of the first form: the rings of his cannon, the blades of his wings, lightning frozen in glass.
 import { dice } from '../fx/dice.ts';
 import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { groundY } from '../world/heights.ts';
@@ -8,73 +6,13 @@ import { way } from './aura-kit.ts';
 import { out3, plate } from './blow-show.ts';
 import type { Tempest } from './storm.ts';
 import { BLUE, fade, type Place3, type Show, STARLIGHT } from './tones.ts';
-import type { Note } from './war.ts';
 
 /** `a` turned towards `b`, a unit vector square to it, by `turn` radians. */
 const lean = (a: Place3, b: Place3, turn: number): Place3 => {
   const [c, d] = [Math.cos(turn), Math.sin(turn)];
   return [a[0] * c + b[0] * d, a[1] * c + b[1] * d, a[2] * c + b[2] * d];
 };
-const along = (p: Place3, a: Place3, d: number, b: Place3, e: number): Place3 => [
-  p[0] + a[0] * d + b[0] * e,
-  p[1] + a[1] * d + b[1] * e,
-  p[2] + a[2] * d + b[2] * e,
-];
 const back = (v: Place3): Place3 => [-v[0], -v[1], -v[2]];
-/** The head he calls down on (x, z): level, `high` metres over its bite, its snout along `yaw`. */
-export function maw(s: Tempest, x: number, z: number, yaw: number, high: number, size: number, heat: number): void {
-  const [c, d] = [Math.sin(yaw), Math.cos(yaw)];
-  // it looks down on them until it is there
-  const dip = 0.5 * Math.min(1, high / 9);
-  const fwd = lean([c, 0, d], [0, -1, 0], dip);
-  const up = lean([0, 1, 0], [c, 0, d], dip);
-  const at: Place3 = [x - c * size * 0.24, groundY(x, z) + high + size * 0.17, z - d * size * 0.24];
-  s.relics.bite.pose(at, fwd, up, size, heat);
-}
-/**
- * The bite: the head comes down on the jaw that breaks out of the ground under them, holds, and sinks into the stars.
- */
-export function bitten(s: Tempest, n: Note, a: number, size: number): void {
-  if (a > 1.2) return;
-  const down = way(a, 0.5, 1.2) ** 2;
-  const jolt = 0.25 * Math.exp(-a * 9) * Math.sin(a * 60);
-  const heat = 0.7 + 1.6 * fade(a, 0.3);
-  maw(s, n.x, n.z, n.yaw, jolt - size * 0.85 * down, size, heat);
-  const [c, d] = [Math.sin(n.yaw), Math.cos(n.yaw)];
-  const wide = size * 0.72;
-  const rise = out3(a * 14);
-  const at: Place3 = [n.x - c * 0.6, n.y + 0.9 - 3.5 * (1 - rise) + jolt - size * 0.6 * down, n.z - d * 0.6];
-  s.relics.jaw.pose(at, lean([c, 0, d], [0, 1, 0], 0.12), lean([0, 1, 0], [-c, 0, -d], 0.12), wide, heat);
-}
-/** Out of the last night a head leans over the point, `far` metres off, open. */
-export function devourer(s: Tempest, n: Note, far: number, size: number, heat: number): void {
-  // from the far side: he and the head have it between them
-  const [c, d] = [Math.sin(n.yaw - 2.5), Math.cos(n.yaw - 2.5)];
-  const fwd: Place3 = [c * 0.8, -0.6, d * 0.8];
-  const up: Place3 = [c * 0.6, 0.8, d * 0.6];
-  s.relics.skull.pose(along([n.x, n.y + END.high, n.z], fwd, -far, up, 0), fwd, up, size, heat);
-}
-/** The two hands that come out of the wound: they take its ends, drag them apart, and clap it shut. */
-export function claws(s: Tempest, n: Note, a: number): void {
-  const last = TEAR.shut - TEAR.from;
-  const born = out3(way(a, 0.3, 0.55) * 1.4);
-  const gone = way(a, last + 0.22, last + 0.55);
-  if (born <= 0 || gone >= 1) return;
-  const wide = 0.1 + 0.3 * out3(way(a, 0.45, 1.1) * 1.5);
-  const slam = way(a, last - 0.13, last) ** 2;
-  const shiver = slam > 0 ? 0 : 0.12 * Math.sin(s.time * 47) * way(a, 0.9, last);
-  for (const k of [-1, 1]) {
-    const u = 0.5 + k * (wide * (1 - slam) + 0.06);
-    const turn = n.yaw + TEAR.half * (1 - 2 * u);
-    const [dx, dz] = [Math.sin(turn), Math.cos(turn)];
-    const far = n.size + 0.8 * born - gone * 3;
-    const at: Place3 = [n.x + dx * far, n.y + 5 - 1.8 * slam + shiver, n.z + dz * far];
-    // the palms face each other, the fingers hook over the edge
-    const side: Place3 = [dz * k, 0, -dx * k];
-    const fwd = lean([dx, 0, dz], side, 0.5 * (1 - slam) - 1.1 * slam);
-    s.relics.claw.pose(at, fwd, lean([0, 1, 0], side, -0.35), 9 * born * (1 - gone), 0.8 + 1.4 * slam);
-  }
-}
 /** One ring standing across `fwd`, `r` metres to its rim. */
 export function gunRing(s: Tempest, at: Place3, fwd: Place3, r: number, turn: number, heat: number): void {
   const flat = Math.hypot(fwd[0], fwd[2]) || 1;
@@ -82,19 +20,6 @@ export function gunRing(s: Tempest, at: Place3, fwd: Place3, r: number, turn: nu
   const up: Place3 = [-fwd[1] * side[2], fwd[2] * side[0] - fwd[0] * side[2], fwd[1] * side[0]];
   const true1 = up[1] < 0 ? back(up) : up;
   s.relics.ring.pose(at, fwd, lean(true1, side, turn), r * 2, heat);
-}
-/** Three great rings about the middle of the last night: they turn through each other and close with it. */
-export function orbits(s: Tempest, n: Note, t: number, pull: number, shut: number): void {
-  const mid: Place3 = [n.x, n.y + END.high, n.z];
-  for (let k = 0; k < 3; k++) {
-    const born = out3(way(t, END.still - 0.2 + k * 0.16, END.still + 0.55 + k * 0.16) * 1.3);
-    if (born <= 0) continue;
-    const r = (14 - k * 3) * (1 - 0.5 * pull) * (1 - 0.8 * shut) * born;
-    const spin = t * (0.5 + 2.6 * pull) * (k % 2 ? -1 : 1) + k * 1.05;
-    const tip = 0.5 + 0.45 * k + 0.5 * pull * Math.sin(t * 2 + k);
-    const fwd: Place3 = [Math.cos(spin) * Math.cos(tip), Math.sin(tip), Math.sin(spin) * Math.cos(tip)];
-    gunRing(s, mid, fwd, r, spin * 1.6, 0.6 + 1.5 * pull + shut);
-  }
 }
 /** A spire of glass out of the ground at (x, z), leaning along `turn`; at `ends` it breaks and is gone. */
 export function spire(

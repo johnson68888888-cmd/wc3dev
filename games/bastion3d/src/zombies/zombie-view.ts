@@ -37,6 +37,7 @@ import { SOL } from '../units/units.ts';
 import { MAP } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { zFogFrame, zHiddenByFogFast } from '../world/vision.ts';
+import { aloft } from './aloft.ts';
 import { loadCrowdModels } from './crowd-glb.ts';
 import { poseFather } from './father-view.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
@@ -188,7 +189,7 @@ function zDraw(i: number): void {
   if (!dead || mt < SINK_AFTER) blobPush(x, g, z, ZT[type].rad * BLOB * Z.sc[i]);
   const m = cr.next;
   m.x = x;
-  m.y = y;
+  m.y = y + aloft(Z.id[i]);
   m.z = z;
   m.yaw = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
   m.s = Z.sc[i];

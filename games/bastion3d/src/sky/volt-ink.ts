@@ -51,6 +51,31 @@ export function beamInk(time: F): T.MeshBasicNodeMaterial {
   );
 }
 
+/** A rent in the air, a claw wide: night inside it, white at the lips; it gapes and is gone with its age. */
+export function rentInk(): T.MeshBasicNodeMaterial {
+  return glowing(
+    Fn(() => {
+      const [x, y, u] = [uv().x.mul(2).sub(1), uv().y, age()];
+      const jag = snoise(vec3(y.mul(7), seed(), 2)).mul(0.22);
+      const half = y.mul(Math.PI).sin().max(0).pow(0.7).mul(0.42).mul(u.oneMinus()).max(0.001);
+      const d = half.sub(x.add(jag.mul(half.add(0.15))).abs());
+      const inside = smoothstep(0, 0.03, d);
+      const lip = sstep(0.07, 0, d.abs());
+      const haze = d.min(0).mul(9).exp().mul(inside.oneMinus());
+      const mote = smoothstep(0.62, 0.8, snoise(vec3(x.mul(9), y.mul(26), seed())));
+      const night = vec3(0.01, 0.015, 0.06).add(vec3(0.8, 0.95, 1.5).mul(mote));
+      const on = sstep(1, 0.75, x.abs()).mul(smoothstep(0, 0.03, half));
+      return vec4(
+        night
+          .mul(inside)
+          .add(tint().mul(lip.mul(1.4).add(haze.mul(0.35))))
+          .mul(on),
+        inside.mul(on),
+      );
+    })(),
+  );
+}
+
 /** Exhaust or muzzle fire streaming up its card: hard and pale at the nozzle, torn and coloured at the tip. */
 export function jetInk(time: F): T.MeshBasicNodeMaterial {
   return glowing(

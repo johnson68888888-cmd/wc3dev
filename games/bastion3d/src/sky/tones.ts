@@ -11,6 +11,8 @@ export const MOLTEN: Tint = [2.1, 0.62, 0.1];
 export const GOLD: Tint = [2, 1.25, 0.32];
 export const VIOLET: Tint = [1.05, 0.22, 2];
 export const STARLIGHT: Tint = [1.25, 1.45, 1.9];
+/** The star he becomes, and the sun he gathers. */
+export const SOLAR: Tint = [2.2, 1.35, 0.55];
 export const GREY: Tint = [0.26, 0.25, 0.24];
 /** Draws note `n`, `a` seconds old. */
 export type Show = (s: Tempest, n: Note, a: number) => void;

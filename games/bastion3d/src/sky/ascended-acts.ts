@@ -1,0 +1,127 @@
+// What the second form's blows do. All of it comes out of his own body: claws, his own fall, one sword, his two hands
+// under the whole field, and the sun he carries between his wings.
+import { END, INVERT, VERDICT } from '../data/sky-boss.ts';
+import { UNIT } from '../data/sky-units.ts';
+import { groundY } from '../world/heights.ts';
+import { zBoss } from '../zombies/zombies.ts';
+import { type Acts, body, type P3, passed } from './act-kit.ts';
+import type { Emperor } from './emperor.ts';
+import type { Fighter } from './fighter.ts';
+import { raise } from './lifted.ts';
+import { blast, inDisc, later, note, pull, rake, rowOf, sector, wound } from './war.ts';
+
+export type FormBlow = (f: Emperor, k: number, p: P3) => void;
+const { dmg } = UNIT.J3;
+
+/** The claw goes through the air itself; what it leaves open shuts a moment later, and hard. */
+const claw =
+  (side: number): FormBlow =>
+  (f) => {
+    const { x, z, yaw } = f;
+    sector(x, z, yaw, 8.6, 1.2, dmg * 0.7, { push: 1 });
+    note('gash', x, groundY(x, z), z, yaw, 9.2, [side]);
+    later(0.42, () => sector(x, z, yaw, 9.4, 1.1, dmg * 0.65, { push: 2.4, stun: 0.4 }));
+  };
+/** He is what falls. */
+const plunge: FormBlow = (f, k, p) => {
+  if (k === 0) {
+    note('launch', f.x, groundY(f.x, f.z), f.z, f.yaw, 5);
+    blast(f.x, f.z, 5, dmg * 0.3, { push: 3 });
+    return;
+  }
+  const [x, z] = [p[0], p[2]];
+  note('crater', x, groundY(x, z), z, f.yaw, 11);
+  const struck = new Set<number>();
+  for (let w = 0; w < 4; w++)
+    later(w * 0.07, () => {
+      blast(x, z, 3.5 + w * 2.8, dmg * [4, 2.6, 1.8, 1.2][w], { push: 5, stun: 1.6, rim: 0.8, struck });
+    });
+};
+/** One sword, one line; the ground stands open, and shuts. */
+const verdict: FormBlow = (f, k) => {
+  if (k === 0) return;
+  const { x, z, yaw } = f;
+  const [dx, dz] = [Math.sin(yaw), Math.cos(yaw)];
+  const mid = VERDICT.from + VERDICT.long / 2;
+  const [mx, mz] = [x + dx * mid, z + dz * mid];
+  note('cleft', mx, groundY(mx, mz), mz, yaw, VERDICT.long, [f.full ? 1 : 0]);
+  const lanes: [number, number, number][] = [[mx, mz, yaw]];
+  if (f.full) lanes.push([mx, mz, yaw + Math.PI / 2]);
+  for (const [i, [cx, cz, way]] of lanes.entries()) {
+    const half = VERDICT.long / 2;
+    later(i * 0.2, () => rake(cx, cz, way, -half, half, 2.6, dmg * 4, { push: 1.5, stun: 1.6 }));
+    later(VERDICT.shuts, () => rake(cx, cz, way, -half, half, 4, dmg * 1.6, { push: 2.5, stun: 0.6 }));
+  }
+};
+const invert: FormBlow = (f, k) => {
+  const r = INVERT.r * (f.full ? 1.25 : 1);
+  if (k === 0) {
+    const d = Math.min(16, Math.max(9, Math.hypot(f.aim.x - f.x, f.aim.z - f.z)));
+    Object.assign(f.focus, { x: f.x + Math.sin(f.yaw) * d, z: f.z + Math.cos(f.yaw) * d });
+    const { x, z } = f.focus;
+    note('weightless', x, groundY(x, z), z, f.yaw, r);
+    const all = inDisc(x, z, r).filter((id) => !zBoss(rowOf(id)));
+    blast(x, z, r, dmg * 0.1, { stun: INVERT.down - INVERT.lift + 0.3, rim: 1 });
+    raise(all);
+    return;
+  }
+  const { x, z } = f.focus;
+  note('slam', x, groundY(x, z), z, f.yaw, r);
+  blast(x, z, r, dmg * 4.2, { stun: 1.2, rim: 0.9 });
+};
+/** The last skill: he draws the stars out of the sky, and gives them back at once. */
+const finish: FormBlow = (f, k) => {
+  if (k === 0) {
+    Object.assign(f.focus, { x: f.x, z: f.z });
+    note('night', f.x, groundY(f.x, f.z), f.z, f.yaw, END.r);
+  }
+  const { x, z } = f.focus;
+  const held = END.burst - END.still;
+  if (k === 1) blast(x, z, END.r, dmg * 0.2, { stun: held + 0.2, rim: 1 });
+  if (k === 2)
+    for (let i = 0; i < 16; i++)
+      later(i * 0.1, () => {
+        pull(x, z, END.r + 1, 0.16);
+        for (const id of inDisc(x, z, 9)) wound(id, dmg * 0.06);
+      });
+  if (k !== 4) return;
+  note('supernova', x, groundY(x, z), z, f.yaw, END.r + 2);
+  blast(x, z, END.r + 2, dmg * 6, { push: 8, stun: 2, rim: 0.6 });
+  if (!f.full) return;
+  later(0.75, () => {
+    note('pulse', x, groundY(x, z), z, f.yaw, END.r + 4, [1]);
+    blast(x, z, END.r + 5, dmg * 2, { push: 5, stun: 1, rim: 1 });
+  });
+};
+const arrive: FormBlow = (f, k) => {
+  const y = groundY(f.x, f.z);
+  if (k === 0) {
+    note('pulse', f.x, y, f.z, f.yaw, 16, [1]);
+    blast(f.x, f.z, 13, dmg * 0.6, { push: 6, stun: 1.2, rim: 0.8 });
+    return;
+  }
+  note('quake', f.x, y, f.z, f.yaw, 11, [3, 1]);
+  blast(f.x, f.z, 10, dmg, { push: 3, stun: 1, rim: 0.5 });
+};
+export const SECOND: Record<string, FormBlow> = {
+  Attack: claw(1),
+  AttackL: claw(-1),
+  Dive: plunge,
+  Verdict: verdict,
+  Invert: invert,
+  End: finish,
+  Born: arrive,
+};
+/** While he is out of sight he crosses the field: he comes down on them, wherever they have gone. */
+export const starflight: Acts['during'] = (f: Fighter, was, t) => {
+  if (f.clip !== 'Dive' || !passed(0.85, was, t)) return;
+  const at = body(f.mark);
+  if (at) Object.assign(f.aim, { x: at[0], z: at[2] });
+  const [dx, dz] = [f.aim.x - f.x, f.aim.z - f.z];
+  const d = Math.hypot(dx, dz) || 1;
+  // his fist is what lands on them
+  const by = d - 6;
+  f.x += (dx / d) * by;
+  f.z += (dz / d) * by;
+  f.yaw = Math.atan2(dx, dz);
+};

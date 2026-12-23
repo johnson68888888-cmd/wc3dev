@@ -1,5 +1,5 @@
-// The night the emperor carries: a floor that has become sky, a lens where space is pressed together, a wound in the
-// air with stars behind it. All of it lies in the world and ends at its own rim.
+// The night the emperor carries: a floor that has become sky, a lens where space is pressed together, a small
+// sun. All of it lies in the world and ends at its own rim.
 import { fbm, snoise, sstep } from '@wc3dev/render';
 import {
   cameraPosition,
@@ -18,7 +18,6 @@ import {
   sin,
   smoothstep,
   uniform,
-  uv,
   vec2,
   vec3,
   vec4,
@@ -47,7 +46,7 @@ function stars(p: V2, few: number, time: F): F {
   return smoothstep(0, big.sub(few).mul(0.16).add(0.035), far).oneMinus().mul(on).mul(beat);
 }
 /** The sky as it lies `p` below or behind: dust lanes and three depths of stars. */
-function heaven(p: V2, slip: V2, time: F): V3 {
+export function heaven(p: V2, slip: V2, time: F): V3 {
   const deep = p.add(slip.mul(9));
   const cloud = fbm(vec3(deep.mul(0.11), 3))
     .mul(0.5)
@@ -130,38 +129,25 @@ export function lensInk(life: Dial): T.MeshBasicNodeMaterial {
   })() as T.Node<'vec4'>;
   return m;
 }
-/** The wound in the sky on its strip (u along, v up). `life`: x how far it has run, y how wide it stands, z heat. */
-export function tearInk(life: Dial, time: F): T.MeshBasicNodeMaterial {
-  const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
-  m.forceSinglePass = true;
+/** The little sun: boiling plasma, its rim burning into a haze. `life`: x seconds, y heat, z 0..1 of it gone. */
+export function sunInk(life: Dial): T.MeshBasicNodeMaterial {
+  const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   m.colorNode = Fn(() => {
-    const [u, v] = [uv().x, uv().y.mul(2).sub(1)];
-    const jag = snoise(vec3(u.mul(13), 2, 0))
-      .mul(0.34)
-      .add(snoise(vec3(u.mul(37), v.mul(0.8), 5)).mul(0.17));
-    const run = smoothstep(life.x.sub(0.05), life.x, u).oneMinus();
-    const wide = sin(u.mul(Math.PI)).max(0).pow(0.55).mul(life.y).mul(run).max(0.0001);
-    const lie = v.add(snoise(vec3(u.mul(5), 9, 1)).mul(0.2));
-    const d = lie.abs().sub(wide.mul(jag.add(0.62)));
-    const glow = d
-      .max(0)
-      .mul(-11)
-      .exp()
-      .mul(run)
-      .mul(smoothstep(0.02, 0.12, life.y));
-    Discard(d.greaterThan(0).and(glow.lessThan(0.012)));
-    const eye = look();
-    const sky = heaven(vec2(u.mul(16), v.mul(4)), vec2(eye.x.add(eye.z), eye.y).mul(0.6), time).mul(1.25);
-    const inside = d.lessThan(0).select(float(1), float(0));
-    const lip = sstep(0.07, 0, d.abs());
-    const out = vec3(0.16, 0.62, 2)
-      .mul(glow.mul(inside.oneMinus()))
-      .add(vec3(1.4, 1.7, 2.2).mul(lip))
-      .mul(life.z);
-    const shift = normalView.xy.mul(glow).mul(0.02);
-    const behind = viewportSharedTexture(screenUV.add(shift).add(vec2(glow.mul(jag).mul(0.03), 0))).rgb;
-    const ends = sstep(1, 0.8, v.abs());
-    return vec4(mix(behind, sky, inside).add(out.mul(ends)), inside.max(smoothstep(0.02, 0.3, glow)).mul(ends));
+    const facing = normalWorld.dot(look().negate()).clamp(0, 1);
+    const p = normalWorld.mul(2.4);
+    const flow = fbm(p.add(vec3(0, life.x.mul(0.5), 0))).toVar();
+    const cell = fbm(
+      p
+        .mul(2.6)
+        .add(flow.mul(1.7))
+        .sub(vec3(life.x.mul(0.7), 0, 0)),
+    );
+    const hot = smoothstep(-0.35, 0.6, flow.mul(0.6).add(cell.mul(0.7)));
+    const skin = mix(vec3(1.5, 0.52, 0.08), vec3(2.6, 2.2, 1.55), hot).mul(life.y);
+    const rim = facing.oneMinus().pow(2.2);
+    const light = skin.add(vec3(1.9, 1.35, 0.7).mul(rim).mul(life.y));
+    const thin = smoothstep(life.z.sub(0.15), life.z.add(0.15), rim.mul(0.75).add(hot.mul(0.25)).add(0.001));
+    return vec4(light, mix(float(1), thin.mul(life.z.oneMinus()), smoothstep(0, 0.05, life.z)));
   })() as T.Node<'vec4'>;
   return m;
 }

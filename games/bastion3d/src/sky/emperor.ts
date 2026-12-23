@@ -10,10 +10,12 @@ import { note } from './war.ts';
 const SAFE = ['Sleep', 'Wake', 'Ascend', 'Born'];
 
 export class Emperor extends Fighter {
-  /** First form: blows stored in the heart (three let it go). Second form: 0..1 overload. */
+  /** First form: blows stored in the heart (three let it go). Second form: wings alight, 0..4. */
   charge = 0;
   /** Where a great move's middle lies, once it is cast. */
   readonly focus = { x: 0, z: 0 };
+  /** The second form's running move was cast with all four wings alight. */
+  full = false;
   private readonly first: FormId;
   private turn = 0;
   /** Kneeling until somebody wakes him. */
@@ -39,14 +41,14 @@ export class Emperor extends Fighter {
     this.id = form;
     this.hp = UNIT[form].hp;
     this.charge = 0;
+    this.full = false;
     this.turn = 0;
   }
   override step(dt: number): void {
     if (this.drill === 'wake' && this.clip === 'Sleep' && this.t > 2.4) this.begin('Wake');
     const wild = this.form === 'J3';
-    if (wild) this.charge = Math.max(0, this.charge - dt * 0.035);
     // overload makes the claws faster, never the great moves
-    super.step(wild && this.clip.startsWith('Attack') ? dt * (1 + 0.35 * this.charge) : dt);
+    super.step(wild && this.clip.startsWith('Attack') ? dt * (1 + 0.09 * this.charge) : dt);
   }
   override take(dmg: number): void {
     if (SAFE.includes(this.clip)) return;
@@ -54,6 +56,12 @@ export class Emperor extends Fighter {
     if (this.form === 'J2' && !this.down && this.hp < UNIT.J2.hp * TURNS) this.begin('Ascend');
   }
   protected override over(): void {
+    if (this.clip === 'Dive' && this.full) {
+      // the star falls twice
+      this.full = false;
+      this.begin('Dive');
+      return;
+    }
     if (this.clip !== 'Ascend') {
       if (this.asleep) this.begin('Sleep');
       else super.over();
@@ -102,6 +110,14 @@ export class Emperor extends Fighter {
   protected override strike(clip: string): void {
     const i = this.markRow();
     super.strike(clip === 'Skill' ? this.choose(i < 0 ? 0 : this.gap(i)) : clip);
-    if (clip === 'Skill') this.settle();
+    if (clip !== 'Skill') return;
+    this.settle();
+    this.full = this.form === 'J3' && this.charge >= 4;
+    if (this.full) this.charge = 0;
+  }
+  /** Each great move of the second form leaves one more wing alight. */
+  kindle(k: number): void {
+    const great = MOVES.J3.some((m) => m.clip === this.clip);
+    if (great && k === 1 && !this.full) this.charge = Math.min(4, this.charge + 1);
   }
 }

@@ -1,5 +1,6 @@
 // The solid things the great skills are made of, Tripo pieces in one instanced draw each: the arbiter's feathers, the
-// drake's crystals and core, the titan's hill, the emperor's swords. Nothing here is light; light only plays on them.
+// drake's crystals and core, the titan's hill, the emperor's one sword and the crust he breaks. Nothing here is light;
+// light only plays on them.
 import { showInstances, uploadFirst } from '@wc3dev/render';
 import { attribute, normalView, positionGeometry, positionViewDirection, smoothstep, texture, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
@@ -18,23 +19,35 @@ interface Make {
    * Which way it looks and where its top is, as modelled; it is turned to +z and +y and measured by its longest side.
    */
   readonly faces?: readonly [look: readonly number[], top: readonly number[]];
-  /** The piece it is cut from, when that is not its own, and what of it stays: by the middle of a triangle. */
-  readonly from?: string;
+  /** Modelled aslant: its long way becomes the way up. */
+  readonly slant?: boolean;
+  /** How much of its depth is left. */
+  readonly thin?: number;
+  /** What of it stays: by the middle of a triangle. */
   readonly keep?: (x: number, y: number, z: number) => boolean;
   /** Another colour for its painting. */
   readonly paint?: (ink: Vec) => Vec;
 }
 const AZURE = (i: Vec) => smoothstep(0.1, 0.4, i.b.sub(i.r));
-const SKULL = [
-  [0.38, -0.42, -0.82],
-  [0.15, 0.9, -0.42],
-] as const;
 const MAKES = {
   judgeFeather: { max: 70, mask: (i) => smoothstep(0.08, 0.4, i.r.sub(i.b)), light: [2.6, 1.5, 0.35], rim: 0.5 },
   starCrystal: { max: 110, mask: (i) => smoothstep(0.02, 0.3, i.b.sub(i.g)), light: [1.5, 0.35, 2.6], rim: 0.5 },
   starCore: { max: 24, mask: (i) => smoothstep(0.05, 0.3, i.b.sub(i.g)), light: [2, 0.4, 2.9], rim: 0.35 },
   tornBoulder: { max: 90, mask: (i) => smoothstep(0.14, 0.42, i.r.sub(i.b)), light: [3, 0.95, 0.12], rim: 0 },
-  dragonSword: { max: 8, mask: (i) => smoothstep(0.1, 0.4, i.b.sub(i.r)), light: [0.7, 1.5, 3], rim: 0.25 },
+  verdictBlade: { max: 2, mask: AZURE, light: [0.8, 1.4, 2.6], rim: 0.05, slant: true },
+  // a block of the crust, its paving in front, planed down to a plate
+  crustSlab: {
+    max: 110,
+    mask: AZURE,
+    light: [0.6, 1.2, 2.6],
+    rim: 0,
+    faces: [
+      [0, 1, 0],
+      [0, 0, -1],
+    ],
+    thin: 0.32,
+    paint: (i) => i.mul(vec3(2.5, 2.15, 1.8)).add(vec3(0.02, 0.016, 0.012)),
+  },
   voltSpire: { max: 130, mask: AZURE, light: [0.5, 1.5, 3.2], rim: 0.2 },
   wingBlade: { max: 18, mask: AZURE, light: [0.6, 1.4, 3], rim: 0.08, keep: (_x, y) => y > -0.24 },
   cannonRing: {
@@ -45,37 +58,6 @@ const MAKES = {
     faces: [
       [1, 0, 0],
       [0, 1, 0],
-    ],
-  },
-  dragonSkull: { max: 2, mask: AZURE, light: [0.6, 1.5, 3.4], rim: 0.05, faces: SKULL },
-  // the same head without its lower jaw
-  bite: {
-    max: 2,
-    mask: AZURE,
-    light: [0.6, 1.5, 3.4],
-    rim: 0.05,
-    faces: SKULL,
-    from: 'dragonSkull',
-    keep: (_x, y, z) => z < 0.08 || z > 0.385 || y > (z > 0.24 ? -0.15 : -0.1),
-  },
-  dragonJaw: {
-    max: 2,
-    mask: AZURE,
-    light: [0.6, 1.5, 3.4],
-    rim: 0.05,
-    faces: [
-      [0.35, -0.94, 0],
-      [0.94, 0.35, 0],
-    ],
-  },
-  starClaw: {
-    max: 2,
-    mask: AZURE,
-    light: [0.7, 1.5, 3.2],
-    rim: 0.06,
-    faces: [
-      [0, -0.4, -0.92],
-      [0, 0.92, -0.4],
     ],
   },
   // the shape of the ice spire in the titan's stone, molten at the root
@@ -99,14 +81,16 @@ export async function loadRelics(loader: Parameters<typeof unpack>[1]): Promise<
     raw.set(NAME.exec(file)?.[1] ?? '', await unpack(url, loader)),
   );
   await Promise.all(all);
-  for (const [name, { faces, from, keep }] of Object.entries(MAKES) as [string, Make][]) {
-    const piece = name === 'fang' ? prop('iceSpire', 1) : raw.get(from ?? name);
+  for (const [name, { faces, keep, thin, slant }] of Object.entries(MAKES) as [string, Make][]) {
+    const piece = name === 'fang' ? prop('iceSpire', 1) : raw.get(name);
     if (!piece) throw Error(`Relic ${name} has no file`);
     pieces.set(name, piece);
     if (name === 'fang') continue;
     const geo = piece.geo.clone();
     pieces.set(name, { ...piece, geo });
+    if (slant) upright(geo);
     shape(geo, faces, keep);
+    if (thin) geo.scale(1, 1, thin);
   }
 }
 /** A turned piece is cut by its own axes, a standing one as it was modelled. */
@@ -234,29 +218,23 @@ export class Relics {
   readonly crystal = new Pool('starCrystal');
   readonly core = new Pool('starCore');
   readonly hill = new Pool('tornBoulder');
-  readonly sword = new Pool('dragonSword');
+  readonly verdict = new Pool('verdictBlade');
+  readonly slab = new Pool('crustSlab');
   readonly fang = new Pool('fang');
   readonly spire = new Pool('voltSpire');
   readonly blade = new Pool('wingBlade');
   readonly ring = new Pool('cannonRing');
-  readonly skull = new Pool('dragonSkull');
-  readonly bite = new Pool('bite');
-  readonly jaw = new Pool('dragonJaw');
-  readonly claw = new Pool('starClaw');
   private readonly all = [
     this.feather,
     this.crystal,
     this.core,
     this.hill,
-    this.sword,
+    this.verdict,
+    this.slab,
     this.fang,
     this.spire,
     this.blade,
     this.ring,
-    this.skull,
-    this.bite,
-    this.jaw,
-    this.claw,
   ];
 
   constructor() {

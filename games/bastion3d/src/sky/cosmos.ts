@@ -1,51 +1,63 @@
-// The three pieces of night as meshes. An effect asks for one each frame it needs it; what nobody asked for is gone.
-
+// The pieces of night as meshes. An effect asks for one each frame it needs it; what nobody asked for is gone.
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { TEAR } from '../data/sky-boss.ts';
-import { lensInk, nightFloor, tearInk, vec4Dial } from './cosmos-ink.ts';
+import { lensInk, nightFloor, sunInk, vec4Dial } from './cosmos-ink.ts';
+import { chasmFloor, glassFloor } from './scar-ink.ts';
 
-/** Height of the strip the wound opens in (m). */
-const TALL = 7;
+/** A sheet of ground of its own, with two dials. */
+class Sheet {
+  readonly at = vec4Dial();
+  readonly life = vec4Dial();
+  readonly corner = uniform(new T.Vector2());
+  readonly mesh: T.Mesh;
 
-/** A standing strip on the arc before him, from his left to his right. */
-function arcStrip(): T.BufferGeometry {
-  const g = new T.PlaneGeometry(1, 1, 72, 6);
-  const [at, map] = [g.attributes.position, g.attributes.uv];
-  for (let i = 0; i < at.count; i++) {
-    const a = TEAR.half * (1 - 2 * map.getX(i));
-    at.setXYZ(i, Math.sin(a) * TEAR.r, (map.getY(i) - 0.5) * TALL, Math.cos(a) * TEAR.r);
+  constructor(
+    make: (at: Sheet['at'], life: Sheet['at'], corner: Sheet['corner'], time: T.Node<'float'>) => T.Mesh,
+    time: T.Node<'float'>,
+  ) {
+    this.mesh = make(this.at, this.life, this.corner, time);
   }
-  g.computeVertexNormals();
-  return g;
+  lay(x: number, z: number, c: number, d: number, life: readonly [number, number, number]): T.Mesh {
+    this.at.value.set(x, z, c, d);
+    this.life.value.set(...life, 0);
+    this.corner.value.set(Math.round(x), Math.round(z));
+    return this.mesh;
+  }
 }
 export class Cosmos {
   readonly group = new T.Group();
-  private readonly at = vec4Dial();
-  private readonly mood = vec4Dial();
+  private readonly floor: Sheet;
+  private readonly rift: Sheet;
+  private readonly burnt: Sheet;
   private readonly press = vec4Dial();
-  private readonly wound = vec4Dial();
-  private readonly corner = uniform(new T.Vector2());
-  private readonly floor: T.Mesh;
+  private readonly fire = vec4Dial();
   private readonly lens: T.Mesh;
-  private readonly tear: T.Mesh;
+  private readonly star: T.Mesh;
+  private readonly all: T.Mesh[];
   private readonly asked = new Set<T.Mesh>();
 
   constructor(time: T.Node<'float'>) {
-    this.floor = nightFloor(this.at, this.mood, this.corner, time);
+    this.floor = new Sheet(nightFloor, time);
+    this.rift = new Sheet(chasmFloor, time);
+    this.burnt = new Sheet(glassFloor, time);
     this.lens = new T.Mesh(new T.SphereGeometry(1, 48, 32), lensInk(this.press));
     this.lens.renderOrder = 9;
-    this.tear = new T.Mesh(arcStrip(), tearInk(this.wound, time));
-    this.tear.renderOrder = 7;
-    this.tear.frustumCulled = false;
-    this.group.add(this.floor, this.lens, this.tear);
+    this.star = new T.Mesh(new T.SphereGeometry(1, 48, 32), sunInk(this.fire));
+    this.star.renderOrder = 8;
+    this.all = [this.floor.mesh, this.burnt.mesh, this.rift.mesh, this.lens, this.star];
+    this.group.add(...this.all);
   }
   /** Night over the ground: `r` metres round (x, z), `dark` 0..1, stars, their swirl, light of the rim. */
   night(x: number, z: number, r: number, dark: number, star = 1, swirl = 0, rim = 1): void {
-    this.asked.add(this.floor);
-    this.at.value.set(x, z, r, Math.min(1, dark));
-    this.mood.value.set(star, swirl, rim, 0);
-    this.corner.value.set(Math.round(x), Math.round(z));
+    this.asked.add(this.floor.lay(x, z, r, Math.min(1, dark), [star, swirl, rim]));
+  }
+  /** The ground split along `yaw`, its middle at (x, z): `half` metres to each side; `heat` of its lips. */
+  chasm(x: number, z: number, yaw: number, long: number, half: number, heat: number, crossed: boolean): void {
+    if (half > 0.02) this.asked.add(this.rift.lay(x, z, yaw, long, [half, heat, crossed ? 1 : 0]));
+  }
+  /** Ground burnt to glass; `heat` 1 is white, 0 cold; `on` 0..1 of it still there. */
+  glass(x: number, z: number, r: number, heat: number, on: number): void {
+    if (on > 0.01) this.asked.add(this.burnt.lay(x, z, r, heat, [on, 0, 0]));
   }
   /** A lens `r` metres across its half at (x, y, z). */
   heavy(x: number, y: number, z: number, r: number, weight: number, t: number, heat: number): void {
@@ -55,15 +67,16 @@ export class Cosmos {
     this.lens.scale.setScalar(r);
     this.press.value.set(weight, t, heat, 0);
   }
-  /** The wound round (x, z), `run` 0..1 of its way open and `wide` 0..1 gaping, its middle `y` up. */
-  open(x: number, y: number, z: number, yaw: number, run: number, wide: number, heat: number): void {
-    this.asked.add(this.tear);
-    this.tear.position.set(x, y, z);
-    this.tear.rotation.y = yaw;
-    this.wound.value.set(run, wide, heat, 0);
+  /** The little sun; `gone` 0..1 thins it to a shell and to nothing. */
+  sun(x: number, y: number, z: number, r: number, t: number, heat: number, gone = 0): void {
+    if (r < 0.03 || gone >= 1) return;
+    this.asked.add(this.star);
+    this.star.position.set(x, y, z);
+    this.star.scale.setScalar(r);
+    this.fire.value.set(t, heat, gone, 0);
   }
   end(): void {
-    for (const m of [this.floor, this.lens, this.tear]) m.visible = this.asked.has(m);
+    for (const m of this.all) m.visible = this.asked.has(m);
     this.asked.clear();
   }
 }
