@@ -6,6 +6,7 @@ import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
+import { NightCrystal } from './crystal-show.ts';
 import { calamityModel } from './files.ts';
 import { CitadelGate } from './gate-show.ts';
 import { hatchShow } from './hatch-show.ts';
@@ -16,10 +17,12 @@ export class NestView {
   readonly group = new T.Group();
   private readonly models: Readonly<Record<CalamityId, T.Object3D>>;
   private readonly gate: CitadelGate;
+  private readonly crystal = new NightCrystal();
   constructor() {
-    this.models = { M33: calamityModel('B04').scene, K24: calamityModel('B01').scene };
+    const night = calamityModel('B02').scene;
+    this.models = { M33: calamityModel('B04').scene, K24: calamityModel('B01').scene, N01: night, N02: night };
     this.gate = new CitadelGate(this.models.K24);
-    this.group.add(...Object.values(this.models), this.gate.group);
+    this.group.add(...Object.values(this.models), this.gate.group, this.crystal.group);
   }
   frame(s: Brood, now: number): void {
     const { state, id } = NEST;
@@ -34,10 +37,17 @@ export class NestView {
       NEST.z + quiver * Math.sin(now * 53),
     );
     this.group.rotation.y = NEST.yaw;
-    for (const [k, m] of Object.entries(this.models)) m.visible = k === id;
+    for (const m of Object.values(this.models)) m.visible = false;
+    this.models[id].visible = true;
     this.gate.group.visible = id === 'K24';
+    this.crystal.group.visible = false;
     if (id === 'K24') {
       this.gate.frame(s, a, now, force);
+      return;
+    }
+    this.crystal.group.visible = id === 'N01' || id === 'N02';
+    if (this.crystal.group.visible) {
+      this.crystal.frame(s, a, now, force);
       return;
     }
     if (force > 0) breathe(s, now, force);

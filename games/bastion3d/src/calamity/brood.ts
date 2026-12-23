@@ -14,6 +14,8 @@ import { FingerBones } from './finger-bones.ts';
 import { graveMelt } from './grave-fire.ts';
 import { BILE, ICHOR } from './ichor.ts';
 import { gulletFloor, holeInk, poolInk } from './maw-ink.ts';
+import { NightCut } from './night-cut.ts';
+import { Obsidian } from './obsidian.ts';
 import { Petals } from './petals.ts';
 import { grooveInk, TurfSlab } from './turf-slab.ts';
 
@@ -33,6 +35,9 @@ export class Brood {
   readonly gore: Melt;
   /** The emperor's fire. */
   readonly pyre: Melt;
+  /** The fallen emperor's glass, and what his sword leaves in the air. */
+  readonly glass: Obsidian;
+  readonly cut = new NightCut();
   readonly pit = vec4Dial();
   readonly pitLife = vec4Dial();
   readonly pitBeat = vec4Dial();
@@ -46,6 +51,7 @@ export class Brood {
     this.bile = new Melt(time, 12, 330, BILE);
     this.gore = new Melt(time, 8, 150, ICHOR);
     this.pyre = new Melt(time, 20, 460, graveMelt);
+    this.glass = new Obsidian(time);
     this.pools = new CardPool(poolInk(time), 12, 1, false);
     this.gullet = gulletFloor(this.pit, this.pitLife, this.pitBeat, this.corner, time);
     this.group.add(
@@ -61,16 +67,20 @@ export class Brood {
       this.slab.trench,
       this.slab.mesh,
       this.grooves.mesh,
+      this.glass.group,
+      this.cut.mesh,
     );
   }
   begin(t: number, dt: number, x: number, z: number): void {
     this.air.begin(t, dt, x, z);
     this.petals.mesh.visible = this.gullet.visible = false;
     this.slab.hide();
+    this.cut.mesh.visible = false;
   }
   end(): void {
     this.air.end();
-    for (const p of [this.bile, this.gore, this.pyre, this.holes, this.pools, this.fingers, this.grooves]) p.end();
+    for (const p of [this.bile, this.gore, this.pyre, this.holes, this.pools, this.fingers, this.grooves, this.glass])
+      p.end();
   }
   /** The throat under the petals: x, z, radius, turn; shown until the frame ends. */
   throat(x: number, z: number, r: number, yaw: number): void {

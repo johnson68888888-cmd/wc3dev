@@ -1,6 +1,7 @@
 // The calamities' sounds follow their blows: every sound is mixed and used, a charge fills the time up to its blow.
 import { expect, it } from 'vitest';
 import { SFX_CALAMITY } from '../assets/sfx/sfx-calamity.ts';
+import { eclipseClip, FALLEN_NATURE } from './calamity-eclipse.ts';
 import { CAGE, EMPEROR_NATURE, emperorClip, UPROOT } from './calamity-emperor.ts';
 import { BURROW, JAWS, matriarchClip } from './calamity-matriarch.ts';
 import {
@@ -22,10 +23,15 @@ it('has one recording for each sound and uses every sound', () => {
   expect(all.filter((k) => !used.has(k))).toEqual([]);
 });
 it('builds up to the blow and no further', () => {
-  for (const [clip, rows] of Object.entries(CALAMITY_CHARGES)) {
-    const [hit] = (clip in EMPEROR_NATURE.moves ? emperorClip(clip) : matriarchClip(clip)).hits ?? [];
-    for (const [at, k] of rows) expect(Math.abs(at + length(k) - hit), clip).toBeLessThan(0.06);
-  }
+  // the cocoon has no blow of its own: it bursts in the clip after it
+  const bursts = eclipseClip('Shroud').seconds + 0.28;
+  const clipOf = (clip: string) => {
+    if (clip in EMPEROR_NATURE.moves) return emperorClip(clip);
+    return clip === 'Shroud' || clip in FALLEN_NATURE.moves ? eclipseClip(clip) : matriarchClip(clip);
+  };
+  for (const [clip, rows] of Object.entries(CALAMITY_CHARGES))
+    for (const [i, [at, k]] of rows.entries())
+      expect(Math.abs(at + length(k) - (clipOf(clip).hits?.[i] ?? bursts)), clip).toBeLessThan(0.06);
   expect(Math.abs(length('sunder') - JAWS.bite)).toBeLessThan(0.05);
   expect(Math.abs(length('sprout') - CAGE.shuts)).toBeLessThan(0.05);
   expect(Math.abs(length('wrench') - UPROOT.heave)).toBeLessThan(0.05);

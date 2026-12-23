@@ -33,8 +33,10 @@ async function writeMaps(root, dir) {
   }
   return names;
 }
+/** Pieces cut out of another model's delivery. */
+const PART_OF = { C02: 'B02' };
 async function register(id) {
-  const own = assets.find((a) => a.id === id);
+  const own = assets.find((a) => a.id === (PART_OF[id] ?? id));
   const from = path.join(delivery, path.dirname(own.portable));
   const dir = path.join(ART, 'calamity', id);
   fs.mkdirSync(dir, { recursive: true });

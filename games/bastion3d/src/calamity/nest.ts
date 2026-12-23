@@ -12,6 +12,9 @@ type State = 'none' | 'grow' | 'wait' | 'out' | 'off';
 const NESTS = {
   M33: { mouth: 17, waits: 0, stands: 17, back: 6 },
   K24: { mouth: 16.8, waits: 8.1, stands: 19.4, back: 17 },
+  // he comes down out of the air, over the stairs
+  N01: { mouth: 23, waits: 0, stands: 29.4, back: 20 },
+  N02: { mouth: 23, waits: 0, stands: 29.4, back: 20 },
 } as const satisfies Record<CalamityId, object>;
 /** Metres ahead of the matriarch's nest the ground opens for her. */
 export const HATCH = 26;

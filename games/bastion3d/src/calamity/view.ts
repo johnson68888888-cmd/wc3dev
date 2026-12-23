@@ -6,8 +6,10 @@ import { SIM_HZ } from '../sim/sim.ts';
 import { SOLDIER_LIFT } from '../units/lift.ts';
 import { ARENA } from './arena.ts';
 import { Brood } from './brood.ts';
-import { HUNTERS } from './calamity.ts';
+import { type Calamity, HUNTERS } from './calamity.ts';
 import type { CalamityBody } from './calamity-body.ts';
+import { FallenEmperor } from './eclipse.ts';
+import { EclipseBody } from './eclipse-view.ts';
 import { BoneEmperor } from './emperor.ts';
 import { EmperorBody } from './emperor-view.ts';
 import { hearCalamities } from './heard.ts';
@@ -24,16 +26,19 @@ export class CalamityView {
   readonly brood = new Brood();
   private readonly matriarch = new MatriarchBody();
   private readonly emperor = new EmperorBody();
+  private readonly eclipse = new EclipseBody();
   readonly bodies: Readonly<Record<CalamityId, CalamityBody>> = {
     M33: this.matriarch.body,
     K24: this.emperor.body,
+    N01: this.eclipse.fallen,
+    N02: this.eclipse.god,
   };
   private readonly nest = new NestView();
   /** Effects may be switched off to measure them. */
   effects = true;
 
   constructor() {
-    this.group.add(this.nest.group, this.brood.group);
+    this.group.add(this.nest.group, this.brood.group, this.eclipse.group);
     for (const b of Object.values(this.bodies)) this.group.add(b.root);
     SOLDIER_LIFT.of = (s) => {
       let deep = 0;
@@ -41,24 +46,29 @@ export class CalamityView {
       return Math.max(airOf(s, ARENA.time), slabLift(s.x, s.z, ARENA.time)) - deep;
     };
   }
+  private show(m: Calamity, gdt: number, a: number, lag: number): void {
+    if (m instanceof Matriarch) this.matriarch.show(m, gdt, a, lag);
+    else if (m instanceof BoneEmperor) this.emperor.show(m, gdt, a, lag);
+    else if (m instanceof FallenEmperor) this.eclipse.show(m, gdt, a, lag, this.brood);
+  }
+  private breathe(m: Calamity, now: number): void {
+    if (m instanceof Matriarch) this.matriarch.breathe(this.brood, m, now);
+    else if (m instanceof BoneEmperor) this.emperor.breathe(this.brood, m);
+    else if (m instanceof FallenEmperor) this.eclipse.breathe(this.brood, m);
+  }
   frame(gdt: number, a: number): void {
-    const { brood, matriarch, emperor } = this;
+    const { brood, eclipse } = this;
     const lag = (1 - a) / SIM_HZ;
     const now = ARENA.time - lag;
     for (const b of Object.values(this.bodies)) b.root.visible = false;
+    eclipse.hide();
     brood.begin(now, gdt, CAM.tx, CAM.tz);
-    for (const m of HUNTERS) {
-      if (m instanceof Matriarch) matriarch.show(m, gdt, a, lag);
-      else if (m instanceof BoneEmperor) emperor.show(m, gdt, a, lag);
-    }
+    for (const m of HUNTERS) this.show(m, gdt, a, lag);
     hearCalamities(HUNTERS[0], lag);
     this.nest.frame(brood, now);
     if (this.effects) {
       drawOmens(brood, lag);
-      for (const m of HUNTERS) {
-        if (m instanceof Matriarch) matriarch.breathe(brood, m, now);
-        else if (m instanceof BoneEmperor) emperor.breathe(brood, m);
-      }
+      for (const m of HUNTERS) this.breathe(m, now);
     }
     brood.group.visible = this.effects;
     brood.end();

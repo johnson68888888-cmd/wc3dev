@@ -1,9 +1,11 @@
 // What the calamities sound like: a charge starts at a second of a clip, a blow with what happens in the world.
 import type { Cue } from '@wc3dev/sfx';
+import { CLEAVE, eclipseClip, NIGHT_RIFT, SUNDER } from './calamity-eclipse.ts';
 import { CAGE, RAKE, UPROOT } from './calamity-emperor.ts';
 import { JAWS } from './calamity-matriarch.ts';
 import { blowCue, chargeCue, clipDue, type SoundRows } from './cast-sound.ts';
 
+const STARFALLS = eclipseClip('Starfall').hits?.[1] ?? 0;
 const charge = chargeCue('calamity');
 const blow = blowCue('calamity');
 const strike: Cue = { ...blow, duck: [0.72, 0.5] };
@@ -46,6 +48,26 @@ export const CALAMITY_CUES = {
   portcullis: strike,
   grasp: loose(0.85),
   palm: { ...loose(0.45, 120), jitter: 0.12 },
+  whet: charge,
+  slash: strike,
+  shiver: loose(0.6, 120),
+  whisk: loose(0.8),
+  furrow: strike,
+  shatter: loose(0.85, 120),
+  ruffle: charge,
+  dart: loose(0.7, 60),
+  recall: loose(0.8),
+  furl: charge,
+  vanish: strike,
+  stoop: charge,
+  crash: blow,
+  intone: { ...charge, vol: 1 },
+  rend: strike,
+  pry: { ...charge, vol: 1 },
+  firmament: blow,
+  thorns: loose(0.9, 200),
+  gather: charge,
+  unveil: blow,
 } as const satisfies Record<string, Cue>;
 export type CalamitySound = keyof typeof CALAMITY_CUES;
 
@@ -60,6 +82,15 @@ export const CALAMITY_CHARGES: Readonly<Record<string, SoundRows<CalamitySound>>
   Rake: [[0.2, 'reach']],
   Knell: [[0.03, 'inhale']],
   Uproot: [[0.2, 'delve']],
+  Cleave: [[0.24, 'whet']],
+  Rift: [[0.42, 'whet']],
+  Quills: [[0.32, 'ruffle']],
+  Starfall: [
+    [0.07, 'furl'],
+    [STARFALLS - 0.3, 'stoop'],
+  ],
+  Sunder: [[0.18, 'intone']],
+  Shroud: [[0.16, 'gather']],
 };
 /** By kind of omen, in seconds after it. */
 export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> = {
@@ -101,6 +132,30 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
   ],
   grip: [[0, 'grasp']],
   tread: [[0, 'palm']],
+  cleft: [
+    [0, 'slash'],
+    [CLEAVE.breaks, 'shiver'],
+  ],
+  sliver: [[0.02, 'whisk']],
+  rift: [
+    [0, 'furrow'],
+    [NIGHT_RIFT.over + NIGHT_RIFT.stand, 'shatter'],
+  ],
+  quills: [
+    [0, 'dart'],
+    [0.12, 'dart'],
+    [0.24, 'dart'],
+    [1.26, 'recall'],
+  ],
+  leap: [[0, 'vanish']],
+  crater: [[0, 'crash']],
+  sunder: [
+    [0, 'rend'],
+    [SUNDER.hooked, 'pry'],
+    [SUNDER.slam, 'firmament'],
+  ],
+  thorns: [[0, 'thorns']],
+  arise: [[0, 'unveil']],
 };
 /** Rows start at 0 and the first frame may too, so the span reaches back a hair. */
 export const calamitySoundDue = (

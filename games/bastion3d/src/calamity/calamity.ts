@@ -7,14 +7,14 @@ import { bear } from './husk.ts';
 import { alivePrey, nearestPrey, type Prey } from './prey.ts';
 
 /** What the lab may ask of any of them, beside a move by its name. */
-export type Bearing = 'free' | 'idle' | 'alert' | 'walk' | 'turn' | 'hurt' | 'broken' | 'death' | 'birth';
+export type Bearing = 'free' | 'idle' | 'alert' | 'walk' | 'turn' | 'hurt' | 'broken' | 'death' | 'birth' | 'awaken';
 const STILL = ['Idle', 'Alert', 'Walk', 'Brood'];
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 /** Seconds it lies dead before the lab stands it up again. */
 const RISE = 5;
 
 export abstract class Calamity {
-  readonly nature: Nature;
+  nature: Nature;
   x: number;
   z: number;
   yaw: number;
@@ -214,6 +214,8 @@ export abstract class Calamity {
     else if (this.face(mark.x, mark.z, dt) > 0.08) this.go(mark.x, mark.z, dt);
     else this.start(move);
   }
+  /** Takes on its second form, if it has one. */
+  awaken(): void {}
   /** From how far it starts `move`. */
   protected abstract near(move: string): number;
   /** Its best move in a free fight now, if any. */

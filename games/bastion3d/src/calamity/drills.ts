@@ -20,6 +20,7 @@ const ONCE: Readonly<Record<string, Drill>> = {
   hurt: (m) => m.begin('Hurt'),
   broken: (m) => m.start(m.nature.broken.move),
   death: (m) => m.fall(),
+  awaken: (m) => m.awaken(),
 };
 export function practise(m: Calamity, drill: string, dt: number): void {
   const go = ALWAYS[drill] ?? (m.rest > 0 ? ALWAYS.idle : ONCE[drill]);

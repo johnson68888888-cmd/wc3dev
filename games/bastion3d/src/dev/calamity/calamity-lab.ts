@@ -13,6 +13,7 @@ import { HUNTERS } from '../../calamity/calamity.ts';
 import { loadCalamities } from '../../calamity/files.ts';
 import { CalamityView } from '../../calamity/view.ts';
 import type { CalamityId, Nature } from '../../data/calamity.ts';
+import { FALLEN_NATURE, GOD_NATURE } from '../../data/calamity-eclipse.ts';
 import { EMPEROR_NATURE } from '../../data/calamity-emperor.ts';
 import { MATRIARCH_NATURE } from '../../data/calamity-matriarch.ts';
 import { LAB_PAGES } from '../../data/lab-pages.ts';
@@ -32,7 +33,12 @@ import { emptyPlain, FIELD_MAP, onPlain } from '../sky/field-fixture.ts';
 import { DEN, Proving, QUARRY, QUIET, type TargetKey } from './arena-fixture.ts';
 import { Ledger } from './ledger.ts';
 
-const NATURES: Readonly<Record<CalamityId, Nature>> = { M33: MATRIARCH_NATURE, K24: EMPEROR_NATURE };
+const NATURES: Readonly<Record<CalamityId, Nature>> = {
+  M33: MATRIARCH_NATURE,
+  K24: EMPEROR_NATURE,
+  N01: FALLEN_NATURE,
+  N02: GOD_NATURE,
+};
 const PLAIN: Readonly<Record<string, string>> = {
   birth: '培育出场',
   free: '自由作战',
@@ -43,12 +49,24 @@ const PLAIN: Readonly<Record<string, string>> = {
 };
 const LATER: Readonly<Record<string, string>> = { hurt: '受击', broken: '打断', death: '死亡' };
 /** Moves struck close to the body: metres ahead the camera looks. */
-const CLOSE: Readonly<Record<string, number>> = { Bite: 5, Sweep: 5, Frenzy: 5, Decree: 4, Rake: 5, Knell: 6 };
+const CLOSE: Readonly<Record<string, number>> = {
+  Bite: 5,
+  Sweep: 5,
+  Frenzy: 5,
+  Decree: 4,
+  Rake: 5,
+  Knell: 6,
+  Cleave: 7,
+};
+/** Calamities that have a second form to wake into. */
+const WAKES: readonly CalamityId[] = ['N01'];
 
 /** How high the camera looks at each, and how it sees it come out of its nest. */
 const STAGE = {
   M33: { rise: 6, near: 40, birth: { ahead: 22, rise: 6, r: 45, yaw: 1.1, pitch: 0.24 } },
   K24: { rise: 5.5, near: 31, birth: { ahead: 11, rise: 7, r: 50, yaw: 1, pitch: 0.19 } },
+  N01: { rise: 8.5, near: 46, birth: { ahead: 11, rise: 13.5, r: 60, yaw: 1.15, pitch: 0.12 } },
+  N02: { rise: 8.5, near: 46, birth: { ahead: 11, rise: 13.5, r: 60, yaw: 1.15, pitch: 0.12 } },
 } as const satisfies Record<CalamityId, object>;
 class CalamityLab {
   private readonly root = document.createElement('section');
@@ -113,6 +131,7 @@ class CalamityLab {
     this.moves.replaceChildren();
     for (const [key, name] of Object.entries(PLAIN)) this.move(key, name);
     for (const [key, { name, note }] of Object.entries(NATURES[id].moves)) this.move(key, name, note);
+    if (WAKES.includes(id)) this.move('awaken', '觉醒', '生命低于 55% 时自行觉醒；这里直接演示变身');
     for (const [key, name] of Object.entries(LATER)) this.move(key, name);
     for (const b of this.nav.children)
       if (b instanceof HTMLButtonElement) b.setAttribute('aria-pressed', String(b.dataset.key === id));

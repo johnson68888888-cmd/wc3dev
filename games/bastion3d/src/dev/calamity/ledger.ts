@@ -1,8 +1,11 @@
 // The page's reading glasses: her state in words, wounds as numbers, and with 调试 the reach of the running move.
 import { ARENA } from '../../calamity/arena.ts';
 import { type Calamity, HUNTERS } from '../../calamity/calamity.ts';
+import { FallenEmperor } from '../../calamity/eclipse.ts';
+import { quillLane } from '../../calamity/eclipse-acts.ts';
 import { marked } from '../../calamity/marks.ts';
 import { Matriarch } from '../../calamity/matriarch.ts';
+import { CLEAVE, FACETS, NIGHT_RIFT, QUILLS, STAR_STEP, SUNDER } from '../../data/calamity-eclipse.ts';
 import { CAGE, CLAP, DECREE, RAKE, TOLL, UPROOT } from '../../data/calamity-emperor.ts';
 import { BITE, BURROW, HUNGER, JAWS, SIPHON, SWEEP } from '../../data/calamity-matriarch.ts';
 import { toScreen } from '../../render/camera.ts';
@@ -20,6 +23,8 @@ const WORDS: Record<string, string> = {
   Stagger: '被打断',
   Birth: '出场',
   Death: '死亡',
+  Shroud: '觉醒·结茧',
+  Arise: '觉醒·破茧',
 };
 export class Ledger {
   reach = false;
@@ -70,8 +75,24 @@ export class Ledger {
     }
   }
   private reaches(m: Calamity): void {
-    if (m instanceof Matriarch) this.jaws(m);
+    if (m instanceof FallenEmperor) this.cuts(m);
+    else if (m instanceof Matriarch) this.jaws(m);
     else this.hands(m);
+  }
+  private cuts(m: FallenEmperor): void {
+    const { clip, x, z, yaw } = m;
+    if (clip === 'Cleave') this.fan(m, 0, CLEAVE.reach, CLEAVE.fan);
+    else if (clip === 'Rift') this.strip(x, z, yaw, NIGHT_RIFT.from, NIGHT_RIFT.to, NIGHT_RIFT.half);
+    else if (clip === 'Starfall') this.arc(m.aim.x, m.aim.z, STAR_STEP.r, 0, 7);
+    else if (clip === 'Quills')
+      for (let i = 0; i < QUILLS.each * 2; i++) {
+        const { turn, far } = quillLane(0, i);
+        this.strip(x, z, yaw + turn, 4, far, QUILLS.half);
+      }
+    else if (clip === 'Sunder') {
+      this.strip(x, z, yaw, SUNDER.from, SUNDER.to, SUNDER.half);
+      this.strip(x, z, yaw, SUNDER.from, SUNDER.to, SUNDER.wide);
+    }
   }
   private hands(m: Calamity): void {
     const { clip } = m;
@@ -106,7 +127,7 @@ export class Ledger {
       this.arc(m.aim.x, m.aim.z, JAWS.throat, 0, 7);
     } else if (clip === 'Dive' || clip === 'Under') this.arc(m.aim.x, m.aim.z, BURROW.r, 0, 7);
   }
-  private fan(m: Matriarch, from: number, r: number, half: number, turn = 0): void {
+  private fan(m: Calamity, from: number, r: number, half: number, turn = 0): void {
     const [x, , z] = m.spot([from, 0, 0]);
     this.arc(x, z, r, m.yaw + turn - half, m.yaw + turn + half);
   }
@@ -133,6 +154,7 @@ export class Ledger {
 }
 /** What its passive has gathered. */
 function moodOf(m: Calamity): string {
+  if (m instanceof FallenEmperor) return `缺光 ${m.facets} / ${FACETS.full}`;
   if (!(m instanceof Matriarch)) return `听骨 ${marked().filter((k) => k.n === TOLL.full).length} 人已满`;
   return m.frenzy > 0 ? `饥渊狂暴 ${m.frenzy.toFixed(1)} 秒` : `饥饿 ${m.hunger} / ${HUNGER.full}`;
 }

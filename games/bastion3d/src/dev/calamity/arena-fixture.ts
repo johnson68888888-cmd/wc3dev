@@ -39,11 +39,16 @@ const RANGE: Readonly<Record<string, number>> = {
   Decree: 7,
   Rake: 9,
   Knell: 8,
+  Cleave: 10,
+  Rift: 12,
+  Quills: 14,
+  Starfall: 19,
+  Sunder: 14,
   broken: 13,
   free: 24,
 };
 /** Drills nobody else takes part in. */
-export const QUIET: readonly string[] = ['idle', 'alert', 'walk', 'turn', 'hurt', 'death'];
+export const QUIET: readonly string[] = ['idle', 'alert', 'walk', 'turn', 'hurt', 'death', 'awaken'];
 
 /** A dummy neither fights nor walks, but whatever throws it does; once she is done it goes back to its place. */
 function stay(s: Soldier, [x, z]: readonly [number, number], quiet: boolean): void {

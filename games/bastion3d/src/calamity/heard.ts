@@ -11,12 +11,17 @@ import {
 import type { SoundRows } from '../data/cast-sound.ts';
 import { ARENA } from './arena.ts';
 import type { Calamity } from './calamity.ts';
+import { STONE_BURSTS, THROUGH } from './crystal-show.ts';
 import { NEST, nestAge, nestSpot } from './nest.ts';
 import { BREAKOUT } from './wall-break.ts';
 
 const say = (x: number, z: number, k: CalamitySound | undefined): void => {
   if (k) cueAt(x, z, `calamity:${k}`, CALAMITY_CUES[k]);
 };
+const CRYSTAL: SoundRows<CalamitySound> = [
+  [THROUGH, 'shiver'],
+  [STONE_BURSTS, 'unveil'],
+];
 /** What the nests give off once they open. */
 const OPENING: Readonly<Record<CalamityId, SoundRows<CalamitySound>>> = {
   M33: [
@@ -28,6 +33,8 @@ const OPENING: Readonly<Record<CalamityId, SoundRows<CalamitySound>>> = {
     [0.4, 'portcullis'],
     [BREAKOUT, 'capsize'],
   ],
+  N01: CRYSTAL,
+  N02: CRYSTAL,
 };
 let felt = 0;
 let clip = '';
