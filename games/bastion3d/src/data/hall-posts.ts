@@ -13,7 +13,7 @@ import {
   type HallPost,
 } from './court-wild.ts';
 import type { UnitId } from './sky-units.ts';
-import { EMPEROR, SKY_KEY, SKY_POSTS, SKY_RANK, SKY_STATS, SKY_ZRANK, type SkySite } from './sky-wild.ts';
+import { SKY_EMPEROR, SKY_KEY, SKY_POSTS, SKY_RANK, SKY_STATS, SKY_ZRANK, type SkySite } from './sky-wild.ts';
 
 export type GuardId = CourtId | UnitId;
 export type HallSite = CourtSite | SkySite;
@@ -35,6 +35,6 @@ export function guardRow(rank: number): CourtStats | undefined {
 
 export const HALL_POSTS: Readonly<Record<HallSite, HallPost>> = { ...COURT_POSTS, ...SKY_POSTS };
 export const isHallSite = (key: string | undefined): key is HallSite => !!key && Object.hasOwn(HALL_POSTS, key);
-const LORDLY: Partial<Record<HallSite, string>> = { 'court-palace': EMPRESS, 'sky-palace': EMPEROR };
+const LORDLY: Partial<Record<HallSite, string>> = { 'court-palace': EMPRESS, 'sky-palace': SKY_EMPEROR };
 /** Id of the camp that sleeps before a hall. */
 export const hallCamp = (site: HallSite): string => LORDLY[site] ?? `guard-${site}`;

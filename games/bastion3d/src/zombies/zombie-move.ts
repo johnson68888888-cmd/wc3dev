@@ -61,14 +61,10 @@ function addPush(i: number, j: number, k: number, depth: Float64Array): void {
   SEP[1] += (z - Z.z[j]) * push;
 }
 
-/** Moves sleeper j out by `s` × its offset from (x, z), 1 m at most (a depth taken before somebody moved can be
- *  thousands), unless that lands on a blocked cell; whether it moved. */
+/** Moves sleeper j out by `s` × its offset from (x, z) unless that lands on a blocked cell; whether it moved. */
 function shoveSleeper(j: number, x: number, z: number, s: number): boolean {
-  const ox = Z.x[j] - x;
-  const oz = Z.z[j] - z;
-  const k = Math.min(s, 1 / (Math.sqrt(ox * ox + oz * oz) + 1e-4));
-  const nx = Z.x[j] + ox * k;
-  const nz = Z.z[j] + oz * k;
+  const nx = Z.x[j] + (Z.x[j] - x) * s;
+  const nz = Z.z[j] + (Z.z[j] - z) * s;
   if (blockedCell(Math.floor(nx + HALF), Math.floor(nz + HALF))) return false;
   Z.x[j] = nx;
   Z.z[j] = nz;

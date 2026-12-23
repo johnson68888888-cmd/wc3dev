@@ -7,7 +7,7 @@ import { COURT_PACT } from './court-hires.ts';
 import { COURT_RANK, COURT_STATS, EMPRESS, EMPRESS_ARENA } from './court-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { guardRow } from './hall-posts.ts';
-import { EMPEROR, EMPEROR_ARENA, SKY_RANK, SKY_STATS } from './sky-wild.ts';
+import { EMPEROR_ARENA, SKY_EMPEROR, SKY_RANK, SKY_STATS } from './sky-wild.ts';
 
 /** Camp id of the crowned stag. */
 export const STAG = 'crown-stag';
@@ -55,10 +55,10 @@ export function giantRing(rank: number): number | undefined {
   return lordOf(rank) ? 3.1 : undefined;
 }
 /** A field boss's id by rank: its camp, portrait and icon share it. */
-export function lordId(rank: number): typeof CALDERA | typeof STAG | typeof EMPRESS | typeof EMPEROR | undefined {
+export function lordId(rank: number): typeof CALDERA | typeof STAG | typeof EMPRESS | typeof SKY_EMPEROR | undefined {
   if (rank === LORD_RANK.caldera) return CALDERA;
   if (rank === LORD_RANK.empress) return EMPRESS;
-  if (rank === SKY_RANK.J2 || rank === SKY_RANK.J3) return EMPEROR;
+  if (rank === SKY_RANK.J2 || rank === SKY_RANK.J3) return SKY_EMPEROR;
   return rank === LORD_RANK.stag ? STAG : undefined;
 }
 
@@ -67,7 +67,7 @@ const LORD_CAMPS: Partial<Record<string, { rank: number; arena: number }>> = {
   [CALDERA]: { rank: LORD_RANK.caldera, arena: FURNACE.arena },
   [STAG]: { rank: LORD_RANK.stag, arena: 13 },
   [EMPRESS]: { rank: LORD_RANK.empress, arena: EMPRESS_ARENA },
-  [EMPEROR]: { rank: LORD_RANK.emperor, arena: EMPEROR_ARENA },
+  [SKY_EMPEROR]: { rank: LORD_RANK.emperor, arena: EMPEROR_ARENA },
 };
 export const lordCamp = (id?: string): { rank: number; arena: number } | undefined => LORD_CAMPS[id ?? ''];
 

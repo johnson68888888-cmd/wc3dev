@@ -78,7 +78,7 @@ export const SKY_KEY = {
 } as const satisfies Record<UnitId, string>;
 export type SkyKey = (typeof SKY_KEY)[UnitId];
 /** Camp id, portrait and icon of the emperor. */
-export const EMPEROR = SKY_KEY.J2;
+export const SKY_EMPEROR = SKY_KEY.J2;
 /** Clear ground he needs round him, m. */
 export const EMPEROR_ARENA = 12;
 
