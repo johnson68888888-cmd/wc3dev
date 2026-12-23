@@ -13,6 +13,7 @@ import { batteryFull, emplace } from './battery.ts';
 import { city, counts } from './city-verbs.ts';
 import { playerDeputy } from './control-state.ts';
 import { fixedSite } from './deputy-sites.ts';
+import { sideOf } from './horde-sense.ts';
 import { hordeTier } from './horde-state.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords } from './own-view.ts';
@@ -36,6 +37,8 @@ function wanted(): MechKey[] {
   if (line.length && n < P.guns[hordeTier()] + Math.floor(G.wave / P.grow)) list.push(line[n % line.length]);
   return list;
 }
+/** Away from the side the horde presses hardest: what stands outside the walls there falls again and again. */
+const quiet = (x: number, z: number): boolean => sideOf(x, z) !== playerDeputy().army?.front;
 /** The plants need more room than the city's plots have: sweeps the ground round it, a few spots a think. */
 function settle(key: MechKey, turn: number): boolean {
   if (!pays(key)) return false;
@@ -44,7 +47,7 @@ function settle(key: MechKey, turn: number): boolean {
     const n = turn * P.looks + k;
     const r = P.rings[n % P.rings.length];
     const [x, z] = [OWN.homeX + Math.cos(n * P.sweep) * r, OWN.homeZ + Math.sin(n * P.sweep) * r];
-    if (fixedSite(def, x, z) && !issue({ t: 'build', key, x, z, f: HUMAN })) return true;
+    if (quiet(x, z) && fixedSite(def, x, z) && !issue({ t: 'build', key, x, z, f: HUMAN })) return true;
   }
   return false;
 }
