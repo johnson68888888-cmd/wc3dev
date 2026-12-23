@@ -13,7 +13,7 @@ import { Relics } from './relics.ts';
 import { nightMelt, starMelt } from './scar-ink.ts';
 import { beamInk, groundInk, jetInk, ringInk } from './volt-ink.ts';
 
-/** Metres of ground that remember. */
+/** Metres of ground that remember; under the 41 m of the heat field, past which its marks come round again. */
 const SPAN = 38;
 const DUST: Tint = [0.2, 0.17, 0.13];
 

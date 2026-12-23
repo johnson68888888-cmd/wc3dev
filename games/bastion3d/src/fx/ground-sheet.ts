@@ -26,8 +26,6 @@ export function groundSheet(
   corner: ReturnType<typeof uniform<'vec2', T.Vector2>>,
   ink: (p: V2) => V4,
 ): T.Mesh {
-  // the field repeats every so many metres: a wider sheet would show its marks a second time
-  if (span > HEAT_EDGE * HEAT_CELL) throw Error(`A sheet of ${span} m is wider than the field that inks it`);
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   m.blending = T.CustomBlending;
   m.blendSrc = T.OneFactor;
