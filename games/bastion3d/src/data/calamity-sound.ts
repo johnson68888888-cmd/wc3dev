@@ -234,10 +234,9 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [WALTZ.dances - WALTZ.lays, 'dart'],
     [0.76, 'whisk'],
     [WALTZ.ends - WALTZ.lays, 'shiver'],
-    [WALTZ.claps[0] - WALTZ.lays, 'rap'],
-    [WALTZ.claps[0] - WALTZ.lays + 0.03, 'dart'],
-    [WALTZ.claps[1] - WALTZ.lays, 'rap'],
-    [WALTZ.claps[1] - WALTZ.lays + 0.03, 'slash'],
+    [WALTZ.snap - WALTZ.lays, 'rap'],
+    [WALTZ.snap - WALTZ.lays + 0.03, 'dart'],
+    [WALTZ.snap - WALTZ.lays + 0.2, 'slash'],
   ],
   encore: [
     [0, 'rend'],

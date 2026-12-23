@@ -10,11 +10,11 @@ export const WALTZ = {
   stops: 0.8,
   dances: 0.9,
   ends: 1.55,
-  runs: 2.43,
-  /** When she claps, and the cuts that go through all of them at each clap: `cut` of a blow, but never the last of a
-   *  life, which is for the end. */
-  claps: [1.93, 2.23],
-  strikes: [0.01, 0.07, 0.13],
+  runs: 2.3,
+  /** When she snaps her fingers, and the cuts that go through all of them after it, faster and faster: `cut` of a
+   *  blow, but never the last of a life, which is for the end. */
+  snap: 1.86,
+  strikes: [0.02, 0.11, 0.19, 0.26, 0.32, 0.37],
   cut: 0.35,
   spares: 0.2,
   share: 2.5,
@@ -61,7 +61,7 @@ export interface DanceStep {
   yaw: number;
 }
 /** The second of every cut. */
-export const CUTS: readonly number[] = WALTZ.claps.flatMap((c) => WALTZ.strikes.map((s) => c + s));
+export const CUTS: readonly number[] = WALTZ.strikes.map((s) => WALTZ.snap + s);
 export function danceAt({ x, z, fx, fz }: Floor, t: number): DanceStep {
   const yaw = Math.atan2(x - fx, z - fz);
   const begins = Math.hypot(x - fx, z - fz);

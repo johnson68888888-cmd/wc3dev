@@ -73,7 +73,7 @@ describe('the pale widow', () => {
     const held = stilled();
     expect(SOL.filter((s) => held?.(s)).length).toBeGreaterThan(3);
     expect(held?.(gone)).toBe(false);
-    // her claps cut everyone many times and kill nobody; the end does
+    // the snap of her fingers cuts everyone many times and kill nobody; the end does
     until(() => she().t > WALTZ.runs - 0.05);
     expect(ARENA.dealt).toBeGreaterThan(0);
     expect(ARENA.felled).toBe(0);

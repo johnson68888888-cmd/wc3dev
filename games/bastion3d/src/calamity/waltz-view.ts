@@ -107,7 +107,7 @@ export class WaltzView {
     if (!waltzing(m)) return;
     this.gathers(s, m, palmOf(body), t);
     if (t > SHEDS[0]) this.sheds(s, t);
-    for (const c of WALTZ.claps) clap(s, palmOf(body), t - c);
+    snaps(s, palmOf(body), t - WALTZ.snap);
     if (t < WALTZ.stops) this.lines.clear();
     else if (t < WALTZ.runs) this.cuts(s, m, t);
   }
@@ -173,7 +173,7 @@ export class WaltzView {
     }
   }
   /** A line on each from the moment the ribbon passes; as she stands they light up one after another, and
-   *  each clap draws three more. */
+   *  the snap of her fingers draws six more. */
   private cuts(s: Brood, m: PaleWidow, t: number): void {
     const n = m.drinks.length;
     for (const [i, p] of m.drinks.entries()) {
@@ -187,7 +187,7 @@ export class WaltzView {
       const drawn = unit((t - since) / 0.06);
       if (drawn <= 0) continue;
       const lights = WALTZ.ends + 0.03 + (0.24 * i) / Math.max(1, n);
-      const dims = t > WALTZ.claps[0] ? 0.3 : 1;
+      const dims = t > WALTZ.snap ? 0.3 : 1;
       const lit = dims * (0.75 + 0.9 * Math.exp(-(t - since) * 9) + 1.1 * unit((t - lights) / 0.05));
       slit(s, p, x, z, i, drawn, lit);
       for (const [k, c] of CUTS.entries()) {
@@ -198,8 +198,8 @@ export class WaltzView {
     }
   }
 }
-/** What her palms strike out of the air: a few petals and a breath of blood. */
-function clap(s: Brood, [x, y, z]: readonly [number, number, number], a: number): void {
+/** What her fingers strike out of the air: a few petals and a breath of blood. */
+function snaps(s: Brood, [x, y, z]: readonly [number, number, number], a: number): void {
   if (a <= 0 || a > 0.7) return;
   camShake(0.05 * Math.exp(-a * 14));
   for (let i = 0; i < 9; i++) {

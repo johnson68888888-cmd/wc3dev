@@ -1,5 +1,5 @@
 // The widow's waltz: blood sets as a sword in her palm, she stops the world with its point, goes through the crowd in
-// one long step and one turn, stands with her back to it, lets the sword go and pats her open palm lightly, twice. As
+// one long step and one turn, stands with her back to it, lets the sword go and snaps her fingers, once. As
 // in widow-wing-keys.mjs; where she is and how she turns is in src/data/calamity-waltz.ts, and the seconds follow it.
 import { asIfHeld, lefts, rights } from './widow-hands.mjs';
 
@@ -41,16 +41,23 @@ const TURNS = {
   trail: 0.1,
 };
 const STANDS = { ...SKIRT, ...held([0.0, 0.1, 0.21], 95, 2), y: 0.14, bow: -7, lift: 10, fore: 14, curl: 10, flare: 2 };
-/** Her left palm lies open before her breast; the right hand is `over` it, palm down, and pats it from above. */
-const palms = (over) => ({
-  ...lefts([0.18, 0.12, 0.02], [0.75, 0.1, 0.65], [0, 1, 0], -0.35),
-  ...rights([0.18, 0.12 + over, 0.02], [0.75, 0.15 + over * 2, -0.65], [0, -1, 0], -0.55),
-});
-const CLAPS = { bare: 1, y: 0.15, bow: -8, nod: 6, tilt: 5, lift: 16, fore: 6, curl: 4, flare: 3 };
+/** The left hand up beside her head, thumb on finger; `fist` 1: snapped. */
+const fingers = (left, fist) => lefts(left, [0.2, 1, 0.1], [1, 0, 0.2], fist);
+const LETS = {
+  bare: 1,
+  y: 0.15,
+  bow: -8,
+  nod: 5,
+  lift: 12,
+  fore: 12,
+  curl: 8,
+  flare: 3,
+  ...rights([0.0, 0.05, 0.2], [0.2, -0.95, 0.2], [0, 0, -1], 0.15),
+};
 const OVER = { ...lefts([0.16, 0.09, 0.05], [1, 0, 0], [0, 1, 0]), lift: 26, y: 0.14 };
 export const banquet = {
-  seconds: 3.1,
-  hits: [0.4, 2.43],
+  seconds: 2.95,
+  hits: [0.4, 2.3],
   rows: [
     [0, {}],
     [
@@ -82,15 +89,13 @@ export const banquet = {
     [1.55, STANDS, 'out'],
     [1.7, { ...STANDS, nod: 4 }],
     [1.701, { ...STANDS, ...asIfHeld([0.0, 0.1, 0.21], 95, 2), bare: 1, nod: 4 }],
-    [1.84, { ...CLAPS, ...palms(0.07) }, 'out'],
-    [1.93, { ...CLAPS, ...palms(-0.035), nod: 9 }, 'in'],
-    [2.0, { ...CLAPS, ...palms(-0.025), nod: 8 }],
-    [2.13, { ...CLAPS, ...palms(0.07), tilt: 3, y: 0.155 }, 'out'],
-    [2.23, { ...CLAPS, ...palms(-0.035), tilt: 4, nod: 11 }, 'in'],
-    [2.36, { ...CLAPS, ...palms(-0.032), tilt: 4, nod: 10 }],
-    // the last of them falls: her wings open, her hands part
-    [2.46, { ...CLAPS, ...palms(0.05), nod: 14, lift: 34, fore: -30, curl: -14, y: 0.18 }, 'out'],
-    [2.75, { ...CLAPS, ...palms(0.09), nod: 10, lift: 24, fore: -20, y: 0.16 }],
-    [3.1, {}],
+    [1.8, { ...LETS, ...fingers([0.1, 0.35, 0.14], 0.4), y: 0.155 }, 'out'],
+    [1.835, { ...LETS, ...fingers([0.1, 0.355, 0.14], 0.45), y: 0.155 }],
+    [1.87, { ...LETS, ...fingers([0.125, 0.32, 0.15], 1), nod: 9, tilt: 4 }, 'in'],
+    [2.22, { ...LETS, ...fingers([0.12, 0.315, 0.15], 1), nod: 10, tilt: 4 }],
+    // the last of them falls: her wings open, her hand sinks
+    [2.33, { ...LETS, ...fingers([0.12, 0.29, 0.17], 0.5), nod: 14, lift: 34, fore: -30, curl: -14, y: 0.18 }, 'out'],
+    [2.6, { ...LETS, ...fingers([0.11, 0.2, 0.17], 0.2), nod: 10, lift: 24, fore: -20, y: 0.16 }],
+    [2.95, {}],
   ],
 };
