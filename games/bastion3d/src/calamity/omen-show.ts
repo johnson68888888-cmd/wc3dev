@@ -1,5 +1,7 @@
 // Which picture belongs to which record of the fight.
-import { ARENA, type OmenKind } from './arena.ts';
+import { CAGE, RAKE, UPROOT } from '../data/calamity-emperor.ts';
+import { hitstopTrigger } from '../fx/hitstop.ts';
+import { ARENA, type Omen, type OmenKind } from './arena.ts';
 import type { Brood } from './brood.ts';
 import { cageShow, drawMarks, gripShow, knellShow, prickShow, rakeShow, tollShow, treadShow } from './emperor-show.ts';
 import { MATRIARCH_SHOWS } from './matriarch-show.ts';
@@ -20,10 +22,28 @@ const SHOWS: Record<OmenKind, OmenShow> = {
   grip: gripShow,
   tread: treadShow,
 };
+/** Heavy landings hold the picture for a moment: seconds into the record, seconds held. */
+const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
+  toll: [0, 0.05],
+  rake: [RAKE.burst, 0.06],
+  cage: [CAGE.lasts, 0.08],
+  knell: [0, 0.08],
+  uproot: [UPROOT.slam, 0.12],
+};
+let felt = 0;
+function hold(o: Omen, now: number): void {
+  const [at, held] = HOLDS[o.kind] ?? [];
+  if (at === undefined || held === undefined || o.cut !== undefined) return;
+  if (o.at + at > felt && o.at + at <= now) hitstopTrigger(held);
+}
 export function drawOmens(s: Brood, lag: number): void {
+  const now = ARENA.time - lag;
+  felt = Math.min(felt, now);
   for (const o of ARENA.omens) {
     const a = ARENA.time - lag - o.at;
     if (a > 0) SHOWS[o.kind](s, o, a);
+    hold(o, now);
   }
+  felt = now;
   drawMarks(s, ARENA.time - lag);
 }

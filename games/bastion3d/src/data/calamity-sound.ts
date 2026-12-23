@@ -1,6 +1,6 @@
 // What the calamities sound like: a charge starts at a second of a clip, a blow with what happens in the world.
 import type { Cue } from '@wc3dev/sfx';
-import { CAGE, UPROOT } from './calamity-emperor.ts';
+import { CAGE, RAKE, UPROOT } from './calamity-emperor.ts';
 import { JAWS } from './calamity-matriarch.ts';
 import { blowCue, chargeCue, clipDue, type SoundRows } from './cast-sound.ts';
 
@@ -83,11 +83,14 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
   rage: [[0, 'howl']],
   prick: [[0, 'rap']],
   toll: [[0, 'toll']],
-  rake: [[0, 'scrape']],
+  rake: [
+    [0, 'scrape'],
+    [RAKE.burst, 'uprooted'],
+  ],
   cage: [
     [0, 'sprout'],
     [CAGE.shuts, 'clutch'],
-    [CAGE.lasts, 'crumble'],
+    [CAGE.lasts, 'capsize'],
   ],
   knell: [[0, 'knell']],
   uproot: [

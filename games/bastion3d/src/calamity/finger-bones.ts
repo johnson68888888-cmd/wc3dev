@@ -1,11 +1,13 @@
 // The bone emperor's own middle finger, taken off his model joint by joint: giant ones that break out of the ground,
 // and splinters of it that lie about.
 import { showInstances } from '@wc3dev/render';
+import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { calamityModel } from './files.ts';
+import { graveBone } from './grave-fire.ts';
 
 const JOINTS = ['FR20', 'FR21', 'FR22', 'FR23'] as const;
-const MAX = 64;
+const MAX = 96;
 interface Bone {
   geo: T.BufferGeometry;
   /** Its length as modelled, in metres. */
@@ -102,9 +104,7 @@ export class FingerBones {
     this.bones = JOINTS.map((_, k) => carve(body, own, k));
     this.long = this.bones.reduce((n, b) => n + b.long, 0);
     const src = body.material as T.MeshStandardMaterial;
-    const mat = new T.MeshStandardNodeMaterial();
-    const { map, normalMap, roughnessMap, metalnessMap } = src;
-    Object.assign(mat, { map, normalMap, roughnessMap, metalnessMap, metalness: 0.4, side: T.DoubleSide });
+    const mat = graveBone(src, uniform(0.9));
     this.pools = this.bones.map(({ geo }) => {
       const mesh = new T.InstancedMesh(geo, mat, MAX);
       mesh.frustumCulled = false;

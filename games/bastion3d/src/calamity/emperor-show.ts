@@ -11,6 +11,7 @@ import { BONE, type Brood, CLOD } from './brood.ts';
 import { ridgeShow } from './burrow-show.ts';
 import type { Curl } from './finger-bones.ts';
 import { marked } from './marks.ts';
+import { cageFire, decreeLane, knellFire, prickFire, rakeFire } from './pyre-show.ts';
 import { brokeAt, dustWall, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
 const clip = (u: number) => Math.min(1, Math.max(0, u));
@@ -42,6 +43,8 @@ export const prickShow: OmenShow = (s, o, a) => {
   dustWall(s, o.x, o.z, 0.7, 2.4 * o.size, a, 14, 0.9, o.seed);
   s.air.fire.stand(o.x, o.z, 0);
   throwRock(s.air.fire, 0, 0, a, 14, 0.4, 8, o.seed, 0);
+  prickFire(s, o, a);
+  if (o.size > 1) decreeLane(s, o, a);
 };
 export const tollShow: OmenShow = (s, o, a) => {
   camShake(0.05 * Math.exp(-a * 11));
@@ -62,6 +65,7 @@ export const rakeShow: OmenShow = (s, o, a) => {
     [Math.sin(o.yaw), Math.cos(o.yaw)],
     [Math.cos(o.yaw), -Math.sin(o.yaw)],
   ];
+  rakeFire(s, o, a);
   const long = RAKE.far - RAKE.near;
   const mid = (RAKE.far + RAKE.near) / 2;
   s.grooves.lay(o.x + f[0] * mid, o.y + 0.07, o.z + f[1] * mid, long * 1.08, Math.PI - o.yaw, o.seed, a / 6.5);
@@ -109,14 +113,17 @@ export const cageShow: OmenShow = (s, o, now) => {
   ridgeShow(s, { ...o, x: o.path[0], z: o.path[1], size: 0.32, path: [o.x, o.z] }, now);
   for (const i of ROOTS.keys()) cageFinger(s, o, i, a, broke);
   if (a > 0.15 && a < CAGE.shuts) camShake(0.012);
-  if (broke < 0) clench(s, o, a - CAGE.shuts);
+  if (broke >= 0) return;
+  clench(s, o, a - CAGE.shuts);
+  cageFire(s, o, a);
+  splinters(s, { ...o, y: o.y + 4 }, a - CAGE.lasts, 22, 17, 1.7);
 };
 /**
  * Finger `i` of the fist, `a` seconds into the move, which was broken off `broke` seconds ago if that is not below 0.
  */
 function cageFinger(s: Brood, o: Omen, i: number, a: number, broke: number): void {
   const now = a + Math.max(0, broke);
-  const tall = 9.4;
+  const tall = 13;
   const shut = clip((a - CAGE.shuts + 0.13) / 0.13) ** 3;
   const strain = a < CAGE.lasts ? shut * 0.02 * Math.sin(now * 63) : 0;
   const j = o.seed + i * 11;
@@ -126,22 +133,22 @@ function cageFinger(s: Brood, o: Omen, i: number, a: number, broke: number): voi
   const late = 0.16 + 0.07 * i;
   const g = 1 - Math.exp(-Math.max(0, a - late) * 9);
   const curl = OPEN.map((c, k) => c + (SHUT[k] - c) * shut + strain) as unknown as Curl;
-  const loose = broke >= 0 ? broke : a - CAGE.lasts - i * 0.06;
+  const loose = broke >= 0 ? broke : a - CAGE.lasts - i * 0.015;
   const root = [x, groundY(x, z) - tall * (1.05 - 0.93 * g), z] as const;
   if (a > late && loose < 2.6) s.fingers.finger(root, [0, 1, 0], [-dx, 0, -dz], tall / s.fingers.long, curl, loose);
   const b = now - late;
   for (const k of [-1, 1]) crustPlate(s.air, x + dz * k, z - dx * k, Math.PI / 2 - turn, b, 2.1, j + k, 1.6, 0);
   s.hurl(x, z, 0.4, b, 4, 10, 1.1, j);
-  dustWall(s, x, z, 0.5, 1.8, b, 7, 1.2, j);
+  dustWall(s, x, z, 0.5, 2.6, b, 5, 0.7, j);
 }
 function clench(s: Brood, o: Omen, b: number): void {
   if (b <= 0 || b > 1.8) return;
   camShake(0.07 * Math.exp(-b * 8));
   splinters(s, { ...o, y: o.y + 3 }, b, 12, 10, 1.2);
-  dustWall(s, o.x, o.z, 1.5, 5, b, 26, 1.6, o.seed);
+  dustWall(s, o.x, o.z, 4, 5, b, 20, 0.9, o.seed);
   plates(s, o.x, o.z, 2.6, b, 12, 1.7, o.seed + 60);
-  for (let i = 0; i < 16; i++) {
-    const turn = (i / 16) * TAU;
+  for (let i = 0; i < 6; i++) {
+    const turn = (i / 6) * TAU;
     const r = 1.4 + 1.6 * spent(b * 5);
     s.dust(
       o.x + Math.sin(turn) * r,
@@ -177,6 +184,7 @@ export const knellShow: OmenShow = (s, o, a) => {
   ];
   const [cx, cz] = [o.x + f[0] * 10.8, o.z + f[1] * 10.8];
   clapDust(s, o, a, [cx, cz], f, l);
+  knellFire(s, o, [cx, cz], a);
   for (let i = 0; i < 40; i++) {
     const j = o.seed + 500 + i * 3;
     const side = i % 2 ? 1 : -1;

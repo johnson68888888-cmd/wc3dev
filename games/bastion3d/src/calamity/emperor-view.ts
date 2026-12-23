@@ -5,22 +5,66 @@ import { groundY } from '../world/heights.ts';
 import { BONE, type Brood, CLOD } from './brood.ts';
 import { CalamityBody } from './calamity-body.ts';
 import type { BoneEmperor } from './emperor.ts';
+import { flareDial, graveBone, SOUL } from './grave-fire.ts';
 
-function bone(src: T.MeshStandardMaterial): T.Material {
-  const m = new T.MeshStandardNodeMaterial();
-  const { map, normalMap, roughnessMap, metalnessMap } = src;
-  Object.assign(m, { map, normalMap, roughnessMap, metalnessMap, metalness: 0.5, side: T.DoubleSide });
-  return m;
-}
+/** By clip: when the fire in him starts to rise, and when it is let go. */
+const CHARGE: Readonly<Record<string, readonly [from: number, to: number]>> = {
+  Decree: [0.15, 0.97],
+  Rake: [0.2, 1],
+  Cage: [0.05, 0.5],
+  Knell: [0.1, 1.15],
+  Uproot: [0.2, 2.26],
+  Birth: [0.3, 3.17],
+};
+const TIPS = ['FR03', 'FR13', 'FR23', 'FR33', 'FR43', 'FL03', 'FL13', 'FL23', 'FL33', 'FL43'] as const;
+/** Pictures a fingertip is remembered for, and the speed (m/s) from which it leaves fire behind. */
+const [KEPT, SWIFT] = [9, 15];
 const spot = new T.Vector3();
 export class EmperorBody {
-  readonly body = new CalamityBody('K24', bone);
+  private readonly flare = flareDial();
+  readonly body = new CalamityBody('K24', (src) => graveBone(src, this.flare));
+  private readonly past: Float32Array[] = [];
 
   show(m: BoneEmperor, dt: number, a: number, lag: number): void {
     if (this.body.show(m, dt, a, lag) && !m.down) this.body.mark(m, [0], 3.6);
+    const [from, to] = CHARGE[m.clip] ?? [0, 0];
+    const rise = to && m.t < to ? Math.max(0, (m.t - from) / (to - from)) ** 2 : 0;
+    const spentFire = to && m.t >= to ? Math.exp(-(m.t - to) * 2.4) : 0;
+    this.flare.value = m.down ? 0.4 * Math.exp(-m.t) : 0.4 + 1.5 * rise + 2.4 * spentFire;
+    if (dt > 0) this.remember(dt);
+  }
+  private remember(dt: number): void {
+    const now = new Float32Array(TIPS.length * 4);
+    const last = this.past[0];
+    for (const [i, name] of TIPS.entries()) {
+      const p = this.body.bone(name);
+      const moved = last ? Math.hypot(p.x - last[i * 4], p.y - last[i * 4 + 1], p.z - last[i * 4 + 2]) : 0;
+      now.set([p.x, p.y, p.z, moved > 4 ? 0 : moved / dt], i * 4);
+    }
+    this.past.unshift(now);
+    this.past.length = Math.min(this.past.length, KEPT);
+  }
+  /** Fire torn off his fingertips where they are swift. */
+  private streaks(s: Brood): void {
+    for (let k = 0; k + 1 < this.past.length; k++) {
+      const [a, b] = [this.past[k], this.past[k + 1]];
+      const left = 1 - k / KEPT;
+      for (let i = 0; i < a.length; i += 4) {
+        if (a[i + 3] < SWIFT) continue;
+        const [vx, vy, vz] = [a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]];
+        const far = Math.hypot(vx, vy, vz) || 1;
+        const v = 14 / far;
+        s.pyre.gob(a[i], a[i + 1], a[i + 2], vx * v, vy * v, vz * v, 0.75 * left, 0.35 + 0.65 * left);
+      }
+    }
   }
   breathe(s: Brood, m: BoneEmperor): void {
     const t = m.t;
+    this.streaks(s);
+    if (!m.down) {
+      const p = this.body.bone('Head');
+      s.air.glow(p.x, p.y, p.z, 1.5 + 0.4 * this.flare.value, SOUL, 0.2 + 0.2 * this.flare.value);
+    }
     if (m.clip === 'Knell' && t > 0.55 && t < 1.12) this.drawnIn(s, t - 0.55);
     if (m.clip === 'Uproot' && t > 0.85 && t < 2.2) this.strain(s, t);
   }

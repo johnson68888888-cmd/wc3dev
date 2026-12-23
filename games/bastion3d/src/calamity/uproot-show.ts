@@ -12,6 +12,7 @@ import { BONE, type Brood, CLOD } from './brood.ts';
 import { ridgeShow } from './burrow-show.ts';
 import type { Curl } from './finger-bones.ts';
 import { preyNear } from './prey.ts';
+import { pitFire } from './pyre-show.ts';
 import { brokeAt, type OmenShow, spent } from './show-kit.ts';
 import { THICK } from './turf-slab.ts';
 
@@ -243,4 +244,5 @@ export const uprootShow: OmenShow = (s, o, now) => {
   else camShake(0.1 * Math.exp(-h * 9) + (h < HANGS ? 0.008 : 0));
   pouring(s, o, h, y);
   slammed(s, o, a - SLAM);
+  pitFire(s, o, a);
 };

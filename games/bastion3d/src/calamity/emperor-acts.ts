@@ -6,6 +6,7 @@ import {
   EMPEROR,
   type EmperorMove,
   emperorClip,
+  KNELL_WAVE,
   RAKE,
   TOLL,
   UPROOT,
@@ -34,14 +35,38 @@ function decree(m: BoneEmperor, k: number): void {
     } else if (k) markPrey(p);
     mangle(p, D * share);
   }
+  if (k) lane(m, x, z);
+}
+/** The crack runs on from (x, z), a stretch at a time. */
+function lane(m: BoneEmperor, x: number, z: number): void {
+  const { from, to, half, share, wait, over } = DECREE.lane;
+  const { yaw } = m;
+  const struck = new Set<object>();
+  for (let i = 0; i < 4; i++)
+    after(m, wait + (over * (i + 0.5)) / 4, () => {
+      for (const p of preyNear(x, z, to + 1)) {
+        const who = p.s ?? p.b ?? p;
+        if (struck.has(who) || !inStrip(p, x, z, yaw, from, from + ((to - from) * (i + 1)) / 4, half)) continue;
+        struck.add(who);
+        tossPrey(p, 1.6);
+        mangle(p, D * share);
+      }
+    });
 }
 function rake(m: BoneEmperor): void {
   const [x, , z] = m.spot([0, 0, -RAKE.side]);
-  omen('rake', x, groundY(x, z), z, m.yaw, 1);
+  m.own(omen('rake', x, groundY(x, z), z, m.yaw, 1));
   for (const p of strip(m)) {
     mangle(p, D * (p.kind === 'wall' ? RAKE.wall : RAKE.share));
     markPrey(p);
   }
+  const heap = m.spot([RAKE.heap, 0, -RAKE.side]);
+  after(m, RAKE.burst, () => {
+    for (const p of preyNear(heap[0], heap[2], RAKE.r)) {
+      tossPrey(p, 2.6);
+      mangle(p, D * RAKE.blast);
+    }
+  });
 }
 function cage(m: BoneEmperor, k: number): void {
   if (k) return;
@@ -57,9 +82,15 @@ function cage(m: BoneEmperor, k: number): void {
       markPrey(p);
     }
   });
+  after(m, CAGE.lasts, () => {
+    for (const p of preyNear(x, z, CAGE.r)) {
+      tossPrey(p, CAGE.toss);
+      mangle(p, D * CAGE.burst);
+    }
+  });
 }
 function knell(m: BoneEmperor): void {
-  omen('knell', m.x, groundY(m.x, m.z), m.z, m.yaw, 1);
+  m.own(omen('knell', m.x, groundY(m.x, m.z), m.z, m.yaw, 1));
   const [s, c] = [Math.sin(m.yaw), Math.cos(m.yaw)];
   for (const p of preyNear(m.x, m.z, CLAP.to + 2)) {
     if (!inStrip(p, m.x, m.z, m.yaw, CLAP.from, CLAP.to, CLAP.half)) continue;
@@ -69,10 +100,15 @@ function knell(m: BoneEmperor): void {
     mangle(p, D * CLAP.share);
     markPrey(p);
   }
+  const [x, , z] = m.spot([KNELL_WAVE.ahead, 0, 0]);
+  for (const wait of KNELL_WAVE.tolls)
+    after(m, wait + KNELL_WAVE.over * 0.6, () => {
+      for (const p of preyNear(x, z, KNELL_WAVE.r)) mangle(p, D * KNELL_WAVE.share);
+    });
 }
-const onSlab = (m: BoneEmperor, x: number, z: number, yaw: number): Prey[] =>
+const onSlab = (m: BoneEmperor, x: number, z: number, yaw: number, rim = 0): Prey[] =>
   preyNear(m.x, m.z, UPROOT.far + UPROOT.long + 4).filter((p) =>
-    inStrip(p, x, z, yaw, -UPROOT.long, UPROOT.long, UPROOT.wide),
+    inStrip(p, x, z, yaw, -UPROOT.long - rim, UPROOT.long + rim, UPROOT.wide + rim),
   );
 /** His fingers close on the ground: from here on the place is fixed. */
 function uproot(m: BoneEmperor, k: number): void {
@@ -89,7 +125,10 @@ function uproot(m: BoneEmperor, k: number): void {
     }
   });
   after(m, UPROOT.slam, () => {
-    for (const p of onSlab(m, x, z, yaw)) mangle(p, D * (p.kind === 'wall' ? UPROOT.wall : UPROOT.crush), true);
+    const under = onSlab(m, x, z, yaw);
+    const crushed = new Set(under.map((p) => p.s ?? p.b));
+    for (const p of under) mangle(p, D * (p.kind === 'wall' ? UPROOT.wall : UPROOT.crush), true);
+    for (const p of onSlab(m, x, z, yaw, UPROOT.rim)) if (!crushed.has(p.s ?? p.b)) mangle(p, D * UPROOT.spill);
   });
 }
 const tread = (m: BoneEmperor, p: readonly number[], size: number): void => {

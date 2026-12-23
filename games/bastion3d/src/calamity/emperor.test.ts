@@ -2,7 +2,7 @@
 // where they are, what is cut off does not strike, and he leaves the citadel only by a free way.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
-import { CAGE, EMPEROR, type EmperorMove, UPROOT } from '../data/calamity-emperor.ts';
+import { CAGE, EMPEROR, type EmperorMove, KNELL_WAVE, UPROOT } from '../data/calamity-emperor.ts';
 import { Proving, type TargetKey } from '../dev/calamity/arena-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
@@ -78,6 +78,26 @@ describe('the bone emperor', () => {
     expect(seen.size).toBeGreaterThan(4);
     expect(ARENA.dealt).toBeGreaterThan(EMPEROR.dmg * 10);
     expect(he().hp).toBeLessThan(EMPEROR.hp);
+  });
+});
+describe('the second wave', () => {
+  it('bursts the fist once it has held them, and not if he falls first', () => {
+    drill('Cage');
+    until(() => of('cage').length > 0);
+    run(CAGE.lasts - 0.1);
+    const { dealt } = ARENA;
+    run(0.3);
+    expect(ARENA.dealt).toBeGreaterThan(dealt);
+    drill('Cage');
+    until(() => of('cage').length > 0);
+    run(CAGE.shuts + 0.2);
+    const held = ARENA.dealt;
+    he().fall();
+    run(1.5);
+    expect(ARENA.dealt).toBe(held);
+  });
+  it('sends the toll round nobody who stands behind him', () => {
+    expect(KNELL_WAVE.r).toBeLessThan(KNELL_WAVE.ahead);
   });
 });
 describe('what is cut short', () => {

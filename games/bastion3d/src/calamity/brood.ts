@@ -11,6 +11,7 @@ import { vec4Dial } from '../sky/cosmos-ink.ts';
 import { Tempest } from '../sky/storm.ts';
 import { groundY } from '../world/heights.ts';
 import { FingerBones } from './finger-bones.ts';
+import { graveMelt } from './grave-fire.ts';
 import { BILE, ICHOR } from './ichor.ts';
 import { gulletFloor, holeInk, poolInk } from './maw-ink.ts';
 import { Petals } from './petals.ts';
@@ -30,6 +31,8 @@ export class Brood {
   readonly grooves = new CardPool(grooveInk(), 6, 1, false);
   readonly bile: Melt;
   readonly gore: Melt;
+  /** The emperor's fire. */
+  readonly pyre: Melt;
   readonly pit = vec4Dial();
   readonly pitLife = vec4Dial();
   readonly pitBeat = vec4Dial();
@@ -42,6 +45,7 @@ export class Brood {
     const { time } = this.air.fire;
     this.bile = new Melt(time, 12, 330, BILE);
     this.gore = new Melt(time, 8, 150, ICHOR);
+    this.pyre = new Melt(time, 20, 300, graveMelt);
     this.pools = new CardPool(poolInk(time), 12, 1, false);
     this.gullet = gulletFloor(this.pit, this.pitLife, this.pitBeat, this.corner, time);
     this.group.add(
@@ -49,6 +53,7 @@ export class Brood {
       this.petals.mesh,
       this.bile.group,
       this.gore.group,
+      this.pyre.group,
       this.gullet,
       this.holes.mesh,
       this.pools.mesh,
@@ -65,7 +70,7 @@ export class Brood {
   }
   end(): void {
     this.air.end();
-    for (const p of [this.bile, this.gore, this.holes, this.pools, this.fingers, this.grooves]) p.end();
+    for (const p of [this.bile, this.gore, this.pyre, this.holes, this.pools, this.fingers, this.grooves]) p.end();
   }
   /** The throat under the petals: x, z, radius, turn; shown until the frame ends. */
   throat(x: number, z: number, r: number, yaw: number): void {
