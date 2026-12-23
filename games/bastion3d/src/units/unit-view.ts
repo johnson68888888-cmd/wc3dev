@@ -1,51 +1,45 @@
 // Soldier view: instanced Tripo crowds (coarse shadow casters), smooth view-side pose blending, selection rings.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd } from '@wc3dev/figure';
-import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { PREFS } from '../app/prefs.ts';
 import { wyrmRender } from '../boss/wyrm-view.ts';
-import type { Building } from '../buildings/buildings.ts';
 import { garrisonRender } from '../buildings/garrison-view.ts';
 import { rallyFlags } from '../buildings/rally-view.ts';
 import { drawHire, drawPact } from '../caldera/field-view.ts';
-import { isHire } from '../data/frontier.ts';
+import { type FieldHire, isHire } from '../data/frontier.ts';
 import type { CrowdKey } from '../data/hero-glb.ts';
 import { GLB_HEROES } from '../data/hero-glb.ts';
-import { giantRing, isGiant } from '../data/lords.ts';
+import { isGiant } from '../data/lords.ts';
 import { POSE_BLEND, SOL_FLINCH } from '../data/pose.ts';
 import { MINISTRY } from '../data/priest.ts';
 import { SUMMON_FX } from '../data/summon-fx.ts';
 
 import { UNIT_VIEW } from '../data/view-units.ts';
-import { ZT } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { markerStep, queueLines } from '../fx/order-marker.ts';
 import { glbHeroDraw, glbHeroesBegin, glbHeroesEnd } from '../heroes/hero-glb-view.ts';
 import { heroCastStep } from '../heroes/hero-view.ts';
-import { sel, selZombieRow } from '../input/selection.ts';
+import { sel } from '../input/selection.ts';
 import { CAM } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { detail, scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { inStasis, stasis } from '../sim/stasis.ts';
 import { nightLook } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
-import { Z } from '../zombies/zombies.ts';
 import { emerging } from './exit-view.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
 import { GUEST_VIEW } from './guest-view.ts';
-import { selectionRing } from './selection-ring.ts';
+import { ring, ringKind, ringsBegin, ringsEnd } from './ring-view.ts';
 import { fireThrowPhase, guardSwing, shotEnvelope, strikePhase } from './soldier-clock.ts';
 import { formationDetail, loadSoldierFigures } from './soldier-glb.ts';
 import { torchFrame } from './soldier-torch.ts';
 import { SOL, type Soldier } from './units.ts';
 
-const { ring: RING } = UNIT_VIEW;
 const { rise: RISE } = SUMMON_FX;
 // The installed figures replace this placeholder geometry and material before the first frame.
 const soldiers = (): Crowd =>
@@ -104,76 +98,6 @@ function updateBlend(s: Soldier, dt: number, lag: number): number {
   }
   return shotEnvelope(Math.max(0, s.shotT - lag), s.def.key === 'sniper');
 }
-const RING_MAX = RING.max;
-const ringMesh = new THREE.InstancedMesh(
-  selectionRing(false),
-  new THREE.MeshBasicMaterial({
-    color: new THREE.Color(...RING.color),
-    transparent: true,
-    opacity: RING.opacity,
-    depthWrite: false,
-  }),
-  RING_MAX,
-);
-ringMesh.frustumCulled = false;
-showInstances(ringMesh, 0);
-ringMesh.renderOrder = 3;
-scene.add(ringMesh);
-const dashedRing = new THREE.InstancedMesh(selectionRing(true), ringMesh.material, RING_MAX);
-dashedRing.frustumCulled = false;
-showInstances(dashedRing, 0);
-dashedRing.renderOrder = ringMesh.renderOrder;
-scene.add(dashedRing);
-// the same shader as the selection rings, so no pipeline of its own
-const enemyRing = new THREE.InstancedMesh(
-  ringMesh.geometry,
-  new THREE.MeshBasicMaterial({
-    color: new THREE.Color(...RING.color).setRGB(...UNIT_VIEW.enemyRing.color),
-    transparent: true,
-    opacity: RING.opacity,
-    depthWrite: false,
-  }),
-  RING_MAX,
-);
-enemyRing.frustumCulled = false;
-showInstances(enemyRing, 0);
-enemyRing.renderOrder = 3;
-scene.add(enemyRing);
-/** A red ring follows the selected zombie. */
-function zombieRing(a: number): void {
-  const i = sel.z ? selZombieRow(sel.z) : -1;
-  if (i < 0) return;
-  const x = lerp(Z.px[i], Z.x[i], a);
-  const z = lerp(Z.pz[i], Z.z[i], a);
-  const size = giantRing(Z.rank[i]) ?? ZT[Z.type[i]].rad * Z.sc[i] * UNIT_VIEW.enemyRing.perRad;
-  ring(x, z, size, 'enemy');
-}
-const RINGS = { own: ringMesh, ai: dashedRing, enemy: enemyRing };
-const ringKind = (o: Building | Soldier): keyof typeof RINGS =>
-  !isAlly(HUMAN, o.f) ? 'enemy' : o.f !== HUMAN || o.ai ? 'ai' : 'own';
-const ringN = { own: 0, ai: 0, enemy: 0 };
-function ring(x: number, z: number, r: number, kind: keyof typeof RINGS): void {
-  if (ringN[kind] >= RING_MAX) return;
-  setInstance(RINGS[kind], ringN[kind]++, x, groundY(x, z) + RING.y, z, 0, r);
-}
-function buildingRing(b: Building): void {
-  if (!b.alive) return;
-  const kind = ringKind(b);
-  const r = b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad;
-  if (!b.def.depth) ring(b.x, b.z, r, kind);
-  else if (ringN[kind] < RING_MAX)
-    setInstance(
-      RINGS[kind],
-      ringN[kind]++,
-      b.x,
-      groundY(b.x, b.z) + RING.y,
-      b.z,
-      0,
-      r,
-      1,
-      b.def.depth * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad,
-    );
-}
 let stoppedAt = 0;
 /** Per display frame (dt real seconds, gdt game seconds, a = loop.alpha): soldier crowds, rings, markers. */
 export function uRender(dt: number, gdt: number, a: number): void {
@@ -184,21 +108,18 @@ export function uRender(dt: number, gdt: number, a: number): void {
   heroCastStep(inStasis(field, SOL[G.hero.slot]) ? 0 : dt);
   for (const c of allSolCrowds) c.begin();
   glbHeroesBegin(gdt, a, SIM_HZ);
-  ringN.own = ringN.ai = ringN.enemy = 0;
+  ringsBegin();
   footstepsFrame();
   for (const s of SOL) {
-    if (s.def.guest || (!s.alive && !s.dying)) continue;
-    if (inStasis(field, s)) uDraw(s, 0, 1, 0, true);
+    if (!s.alive && !s.dying) continue;
+    if (s.def.guest) guestRing(s, s.def.guest.body, a);
+    else if (inStasis(field, s)) uDraw(s, 0, 1, 0, true);
     else uDraw(s, dt, a, lag, false);
   }
   GUEST_VIEW.frame(gdt, a);
   wyrmRender(gdt, a);
   garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
-  if (sel.bs.size) sel.bs.forEach(buildingRing);
-  zombieRing(a);
-  showInstances(ringMesh, ringN.own);
-  showInstances(dashedRing, ringN.ai);
-  showInstances(enemyRing, ringN.enemy);
+  ringsEnd(a);
   torchFrame(SOL, a, CAM.tx, CAM.tz, nightLook());
   queueLines(sel.units);
   rallyFlags(sel.bs);
@@ -286,12 +207,16 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob);
   if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
     glbHeroDraw(key, s, x, y - sunk, z, lerpAngle(s.pyaw, s.yaw, a), frozen);
-  else if (isHire(key)) drawHire(key, s, x, y, z, a, lag, frozen);
+  else if (isHire(key)) drawHire(key as FieldHire, s, x, y, z, a, lag, frozen);
   else crowdDraw(s, solCrowds[key], x, y - sunk, z, a, lag, recoil, frozen);
   if (!s.alive || sunk) return;
   footstep(s, x, z);
   if (showHealth(s)) hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);
   if (sel.units.has(s)) ring(x, z, 1, ringKind(s));
+}
+/** The rest of a guest is drawn by whoever brought it (GUEST_VIEW). */
+function guestRing(s: Soldier, body: number, a: number): void {
+  if (s.alive && sel.units.has(s)) ring(lerp(s.px, s.x, a), lerp(s.pz, s.z, a), body * 1.6, ringKind(s));
 }
 function deployed(s: Soldier, a: number, lag: number, frozen: boolean): void {
   const x = lerp(s.px, s.x, a);

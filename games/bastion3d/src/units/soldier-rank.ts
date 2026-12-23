@@ -50,12 +50,12 @@ export function rankedDef(base: UnitDef, rank: number): UnitDef {
 /** Gives a soldier the def its kills earn (hero / summon: none, heroes level and summons scale by skill level). Health
  *  stays as is: for a soldier restored from a save or a garrison, whose hp already counts its rank. */
 export function rankSync(s: Soldier): void {
-  if (!s.def.hero && !s.def.summon && !s.def.guest) s.def = rankedDef(UDEF[s.def.key], rankOf(s.kills));
+  if (!s.def.hero && !s.def.summon) s.def = rankedDef(UDEF[s.def.key], rankOf(s.kills));
 }
 
 /** After a kill: a soldier that just reached a new rank gets its def, the health it adds, and a `promoted` event. */
 export function rankPromote(s: Soldier): void {
-  if (s.def.hero || s.def.summon || s.def.guest) return;
+  if (s.def.hero || s.def.summon) return;
   const r = rankOf(s.kills);
   const d = rankedDef(UDEF[s.def.key], r);
   if (d === s.def) return;

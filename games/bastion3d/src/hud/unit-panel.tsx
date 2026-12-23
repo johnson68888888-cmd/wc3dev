@@ -2,7 +2,7 @@
 
 import { Component, type JSX } from 'preact';
 import type { BuildingDef } from '../data/buildings.ts';
-import { courtOf } from '../data/court-wild.ts';
+import { COURT_KEY, courtOf } from '../data/court-wild.ts';
 import { foeModel } from '../data/crowd-variants.ts';
 import { wildKind } from '../data/frontier.ts';
 import { hostType } from '../data/legion.ts';
@@ -248,12 +248,13 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   if (i < 0) return null;
   const boss = lordId(Z.rank[i]);
   const wild = wildKind(Z.rank[i]);
+  const court = courtOf(Z.rank[i]);
   const model = wild ?? foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
   return (
     <SelCard
       icon={boss ?? wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`}
-      model={hostType(Z.host[i])?.id ?? courtOf(Z.rank[i]) ?? boss ?? model}
-      kind={boss ? t`世界首领` : wild ? t`中立野怪` : courtOf(Z.rank[i]) ? t`中立守军` : undefined}
+      model={hostType(Z.host[i])?.id ?? (court && COURT_KEY[court]) ?? boss ?? model}
+      kind={boss ? t`世界首领` : wild ? t`中立野怪` : court ? t`中立守军` : undefined}
       foe
       name={zombieName(i)}
       main={

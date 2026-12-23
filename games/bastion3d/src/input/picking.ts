@@ -62,9 +62,10 @@ export function soldierAt(x: number, y: number): Soldier | null {
   for (const s of SOL) {
     if (!s.alive || s.f !== HUMAN) continue;
     const [sx, sy, sz] = toScreen(s.x, 1, s.z);
-    const d = isGiant(s.def.key)
-      ? giantRatio(s.x, s.z, s.def.sc, x, y) * soldierPickD2()
-      : (sx - x) ** 2 + (sy - y) ** 2;
+    const d =
+      s.def.guest || isGiant(s.def.key)
+        ? giantRatio(s.x, s.z, s.def.sc, x, y) * soldierPickD2()
+        : (sx - x) ** 2 + (sy - y) ** 2;
     if (sz <= 1 && d < bd) {
       bd = d;
       best = s;

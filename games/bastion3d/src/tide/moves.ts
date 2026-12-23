@@ -3,7 +3,7 @@ import { hypot } from '@wc3dev/core';
 import { beat, COURT, courtClip, TIDE } from '../data/tide.ts';
 import { SLIDE, slideBody } from '../world/grid.ts';
 import { cast, type Member, type Move, splash } from './court.ts';
-import { foe, foesNear, hurt, shove, stun, sunder } from './foes.ts';
+import { foe, foesNear, hurt, shove, stun, sunder, swing } from './foes.ts';
 import { loose } from './shots.ts';
 
 const ahead = (m: Member, far: number, right = 0): [number, number] => {
@@ -27,8 +27,9 @@ function hammer(m: Member): void {
   const H = TIDE.hammer;
   const list = front(m, m.s.def.range + 0.5, H.cone);
   const main = list.find((q) => q.key === m.mark) ?? list[0];
+  const dmg = swing(m);
   for (const q of list) {
-    hurt(m, q, m.s.def.dmg * (q === main ? 1 : H.side));
+    hurt(m, q, dmg * (q === main ? 1 : H.side));
     shove(q.key, Math.sin(m.s.yaw), Math.cos(m.s.yaw), H.push);
   }
   const [x, y, z] = head(m);
@@ -38,7 +39,7 @@ function nip(m: Member): void {
   const list = front(m, m.s.def.range + 0.5, 0.7);
   const q = list.find((o) => o.key === m.mark) ?? list[0];
   if (!q) return;
-  hurt(m, q, m.s.def.dmg);
+  hurt(m, q, swing(m));
   splash('burst', m, q.x, q.y, q.z, 0.5, m.s.yaw);
 }
 function shearBite(m: Member): void {

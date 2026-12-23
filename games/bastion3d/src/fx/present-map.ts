@@ -31,7 +31,7 @@ const bonuses: Record<FrontierSite, string> = {
   'forest-depot': t`每 5 秒获得 9 金币`,
   gate: t`占领两座后，右键点门传送部队`,
   'court-palace': '',
-  'court-temple': t`照亮四周 42 米`,
+  'court-temple': t`解锁雇佣兵营，可招募缄潮祭司、鳐翼伏猎者、绯幕幽母和黑礁王钳`,
   'court-spring': t`附近的部队每秒恢复 9 点生命`,
   'court-vault': '',
   'court-stele': t`英雄技能冷却缩短 10%`,
@@ -44,7 +44,7 @@ const ROT_WARN_R = 40;
 function clearedMsg(gold: number, k: number): string {
   const rank = campLord(k);
   if (rank === LORD_RANK.caldera) return t`焚山之主已倒下！+${gold} 金币，解锁首领祭坛，可招募熔岩巨像和焚山之主`;
-  if (rank === LORD_RANK.empress) return t`深渊女帝已倒下！+${gold} 金币`;
+  if (rank === LORD_RANK.empress) return t`深渊女帝已倒下！+${gold} 金币，解锁首领祭坛，可招募沉舰铁卫和深渊女帝`;
   if (rank === LORD_RANK.stag) return t`荆冠鹿王已倒下！+${gold} 金币，解锁首领祭坛，可招募古树卫士和荆冠鹿王`;
   if (rank) return t`${lordOf(rank)?.name}已倒下！+${gold} 金币`;
   const c = G.camps[k];

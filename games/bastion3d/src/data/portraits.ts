@@ -1,5 +1,6 @@
 // Selection portrait framing in native rig units, relative to the idle head joint.
 
+import type { CourtKey } from './court-wild.ts';
 import type { CROWD_LOOKS } from './crowd-variants.ts';
 import type { UnitKey } from './units.ts';
 
@@ -65,7 +66,12 @@ export const PORTRAITS = {
   father: [1.02, 0.016, -0.31, 0.015, 3.3, 0xb48afe],
   king: [0.8, 0.095, -0.12, -0.54, 3.8, 0xff7145],
 } as const satisfies Record<
-  import('./frontier.ts').Wildlife | 'crown-stag' | UnitKey | (typeof CROWD_LOOKS)[number][number] | 'father' | 'king',
+  | import('./frontier.ts').Wildlife
+  | 'crown-stag'
+  | Exclude<UnitKey, CourtKey>
+  | (typeof CROWD_LOOKS)[number][number]
+  | 'father'
+  | 'king',
   Frame
 >;
 

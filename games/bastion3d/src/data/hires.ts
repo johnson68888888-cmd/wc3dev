@@ -2,7 +2,7 @@
 
 import { t } from '../i18n/t.ts';
 import { FURNACE } from './caldera.ts';
-import type { Hire } from './frontier.ts';
+import type { FieldHire } from './frontier.ts';
 import { CREW } from './siege.ts';
 import type { UnitDef } from './units.ts';
 import type { Vitals } from './vitals.ts';
@@ -103,7 +103,7 @@ export const CONTRACTS = {
     critMul: 2,
   },
   'dwarf-mortar': { ...CREW, name: t`矮人迫击炮手`, gold: 190, wood: 85, hp: 300, dmg: 48, rate: 3, sc: 1.84 },
-} as const satisfies Record<Hire, Omit<UnitDef, 'key' | keyof Vitals>>;
+} as const satisfies Record<FieldHire, Omit<UnitDef, 'key' | keyof Vitals>>;
 
 export const HIRE_WINDUP = {
   'woodland-pikeman': FURNACE.contact,

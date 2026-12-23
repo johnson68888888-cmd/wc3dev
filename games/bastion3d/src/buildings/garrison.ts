@@ -28,7 +28,7 @@ import { BLD, type Building } from './buildings.ts';
 /** Room left in b (0 when it can't hold soldiers now: unfinished, fallen or burning). */
 const room = (b: Building): number => (b.alive && b.done && !bBurning(b) ? (b.st.garrison ?? 0) - b.garN : 0);
 
-const fits = (s: Soldier): boolean => !s.def.hero && !isGiant(s.def.key);
+const fits = (s: Soldier): boolean => !s.def.hero && !s.def.guest && !isGiant(s.def.key);
 /** Why `list` (live soldiers named by the command) can't garrison b, or ''. Heroes don't garrison. */
 export function garrisonCheck(list: readonly Soldier[], b: Building | undefined): string {
   if (!list.some(fits)) return why('noSoldier');

@@ -25,6 +25,8 @@ import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT } from '../data/zombies
 import { hasPowerSplash } from '../gear/upgrade.ts';
 import { t, tr } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
+import { memberOf } from '../tide/court.ts';
+import { wildOf } from '../tide/wild.ts';
 import { critMulOf } from '../units/combat-stats.ts';
 import { rankOf } from '../units/soldier-rank.ts';
 import {
@@ -118,6 +120,7 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
     row(t`移速`, spdBreakdown(s), F_SPD, () => [t`上坡更慢`]),
     row(t`视野`, sightBreakdown(s), F_ONE, () => [SIGHT_NOTE]),
   ];
+  if (d.guest) rows.push(courtMove(memberOf(s), d.guest.id));
   const crit = critBreakdown(s);
   if (crit.final > 0) {
     const mul = critMulOf(s, crit.final);
@@ -181,7 +184,7 @@ export function zombieCombat(i: number): Combat {
     };
   }
   const court = courtOf(Z.rank[i]);
-  if (lord) rows[0] = court ? courtMove(i, court) : lordMove(Z.rank[i]);
+  if (lord) rows[0] = court ? courtMove(wildOf(i), court) : lordMove(Z.rank[i]);
   if (zt.evade) rows.push({ label: t`闪避`, value: pctOf(zt.evade), tip: () => [evadeNote(zt.evade ?? 0)] });
   rows.push({
     label: t`状态`,

@@ -64,9 +64,12 @@ export const STAND = { slack: 0.15, ranged: 3.2 } as const;
 
 /** Radius of a soldier's body in a fight, by kind. */
 export const SOLDIER_BODY = Object.fromEntries(
-  Object.values(UDEF).map((d) => [d.key, isGiant(d.key) ? d.sc * 0.21 : Math.max(SOLDIER.rad, d.sc * 0.25)]),
+  Object.values(UDEF).map((d) => [
+    d.key,
+    d.guest?.body ?? (isGiant(d.key) ? d.sc * 0.21 : Math.max(SOLDIER.rad, d.sc * 0.25)),
+  ]),
 ) as Record<UnitKey, number>;
 /** What a victim's body adds to the reach of whoever attacks it: giants are struck at the hide, not at the heart. */
 export const beyond = ({ key, guest }: UnitDef): number =>
-  guest ? guest.body - SOLDIER.rad : isGiant(key) ? SOLDIER_BODY[key] - SOLDIER.rad : 0;
-export const bodyOf = (d: UnitDef): number => d.guest?.body ?? SOLDIER_BODY[d.key];
+  guest || isGiant(key) ? SOLDIER_BODY[key] - SOLDIER.rad : 0;
+export const bodyOf = (d: UnitDef): number => SOLDIER_BODY[d.key];

@@ -2,6 +2,8 @@
 import { withKeys } from '@wc3dev/core';
 import { t } from '../i18n/t.ts';
 import { GIANT_WINDUP, MAGMA_ELITE, MOUNTAIN_LORD } from './caldera.ts';
+import { COURT_UNITS } from './court-hires.ts';
+import type { CourtId } from './court-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
 import { THROWER } from './firebearer.ts';
@@ -12,9 +14,8 @@ import { CREW, SHIELD_GUARD } from './siege.ts';
 import { VITALS, type Vitals } from './vitals.ts';
 
 interface Guest {
-  id: string;
-  /** Class of weight (data/heft.ts HEFT) and radius of the body, m. */
-  heft: number;
+  id: CourtId;
+  /** Radius of the body, m. */
   body: number;
 }
 export interface UnitDef extends Vitals {
@@ -227,6 +228,7 @@ const TABLE = {
   colossus: MAGMA_ELITE,
   ...CONTRACTS,
   ...FOREST_GIANTS,
+  ...COURT_UNITS,
 } as const satisfies Record<string, Omit<UnitDef, 'key' | keyof Vitals>>;
 export type UnitKey = keyof typeof TABLE;
 const V: Record<UnitKey, Vitals> = VITALS;

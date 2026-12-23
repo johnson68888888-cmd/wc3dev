@@ -1,6 +1,7 @@
 // Hotkey hints for the HUD, read from the action map so a rebinding updates every label.
 import { keyLabel } from '@wc3dev/input';
 import { BDEF } from '../data/buildings.ts';
+import { COURT_TROOPS } from '../data/court-hires.ts';
 import { DWARVES, HIRES, WARDENS } from '../data/frontier.ts';
 import { SKILL } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
@@ -86,7 +87,7 @@ export const commandHelpLines = (): string[] => [
   t`${hotkey('selectArmy')} / ${keyLabel(BINDINGS, 'selectArmy', 1)} 全部士兵 · ${hotkey('selectIdle')} 下一个闲置士兵`,
   list(COMMANDS),
   t`兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
-  t`雇佣兵营 · 矮人：${contractKeys(DWARVES)} · 守林人营地：${contractKeys(WARDENS)}`,
+  t`雇佣兵营 · 矮人：${contractKeys(DWARVES)} · 守林人营地：${contractKeys(WARDENS)} · 潮汐神殿：${contractKeys(COURT_TROOPS)}`,
   t`首领祭坛：${BDEF.lordAltar.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
   t`英雄：${heroKindDef()
     .skills.map((k, i) => `${skillHotkey(i)} ${SKILL[k].name}`)

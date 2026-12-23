@@ -8,7 +8,7 @@ import { ZT, ZTYPE } from './zombies.ts';
 /** Classes of weight, lightest first. The hot loops pass the class, an integer, so that no double is boxed. */
 export const HEFT = { light: 0, melee: 1, hero: 2, heavy: 3, iron: 4, giant: 5 } as const;
 /** Classes of the sunken court. */
-export const COURT_HEFT: Readonly<Record<CourtId, number>> = {
+const COURT_HEFT: Readonly<Record<CourtId, number>> = {
   QE: HEFT.giant,
   T1: HEFT.iron,
   PB: HEFT.light,
@@ -26,6 +26,7 @@ const THROW_BY = 0.3;
 const KIND = Uint8Array.from(ZT, (_, k) => (k === ZTYPE.boss ? HEFT.giant : k === ZTYPE.fat ? HEFT.heavy : HEFT.light));
 
 function classOf(d: UnitDef): number {
+  if (d.guest) return COURT_HEFT[d.guest.id];
   if (d.hero) return d.key === 'iron' ? HEFT.iron : HEFT.hero;
   if (isGiant(d.key)) return HEFT.giant;
   return d.melee && !d.summon ? HEFT.melee : HEFT.light;
@@ -37,7 +38,7 @@ export const UNIT_HEFT = Object.fromEntries(Object.values(UDEF).map((d) => [d.ke
   number
 >;
 
-export const heftOf = (d: UnitDef): number => d.guest?.heft ?? UNIT_HEFT[d.key];
+export const heftOf = (d: UnitDef): number => UNIT_HEFT[d.key];
 
 export function zombieHeft(type: number, rank: number, host: number): number {
   if (host) return hostType(host)?.boss ? HEFT.giant : HEFT.heavy;

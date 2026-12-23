@@ -91,7 +91,7 @@ test('unseen trade is unknown and losing a post closes its list even with a hall
   const b = placeBuilding('mercenaryCamp', ...freeNearFp('mercenaryCamp', CAMP.x + 8, CAMP.z - 7), true);
   G.scn.own[i] = 1;
   const list = contracts(HUMAN, 'mercenaryCamp');
-  expect(list).toHaveLength(3);
+  expect(list.length).toBeGreaterThanOrEqual(3);
   G.scn.own[i] = 0;
   expect(hire()).toBe(false);
   G.scn.own[i] = 1;

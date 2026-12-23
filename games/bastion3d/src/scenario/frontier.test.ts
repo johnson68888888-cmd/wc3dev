@@ -4,6 +4,7 @@ import { placeBuilding } from '../buildings/buildings.ts';
 import { reqMissing } from '../buildings/tech.ts';
 import { keyedTrains, trainingList, trainStep } from '../buildings/train.ts';
 import { BDEF } from '../data/buildings.ts';
+import { COURT_TROOPS } from '../data/court-hires.ts';
 import { COURT_POSTS } from '../data/court-wild.ts';
 import { JEWELS } from '../data/forge.ts';
 import { DWARVES, HIRES, OUTPOSTS, WARDENS, WILDLIFE } from '../data/frontier.ts';
@@ -115,7 +116,7 @@ function occupy() {
   for (const k of guards.keys()) expect(G.scn.own[k], sites[k].appearance).toBe(1);
   return { guards, sites };
 }
-test('held mines pay materials and each lodge independently unlocks its own three hires', () => {
+test('held mines pay materials and each lodge independently unlocks its own hires', () => {
   const { guards, sites } = occupy();
   expect(G.mats.scrap).toBe(2);
   expect(JEWELS.reduce((n, row) => n + G.mats[row[0]], 0)).toBe(1);
@@ -139,13 +140,19 @@ test('held mines pay materials and each lodge independently unlocks its own thre
   raidSite(k);
   for (const unit of DWARVES) expect(command({ t: 'train', id: b.id, unit })).not.toBe('');
   expect(trainingList(b)).toEqual(expect.arrayContaining([...WARDENS]));
-  expect(keyedTrains(b).slice(-WARDENS.length)).toEqual(WARDENS);
+  expect(keyedTrains(b).slice(DWARVES.length, DWARVES.length + WARDENS.length)).toEqual(WARDENS);
   const lodge = sites.findIndex((s) => s.appearance === 'warden-lodge');
   const guard = guards.get(lodge);
   if (!guard) throw Error('Missing lodge guard');
   expect(command({ t: 'train', id: b.id, unit: WARDENS[0] })).toBe('');
   guard.x += 12;
   raidSite(lodge);
+  expect(trainingList(b)).toEqual(COURT_TROOPS);
+  const temple = sites.findIndex((s) => s.appearance === 'court-temple');
+  const keeper = guards.get(temple);
+  if (!keeper) throw Error('Missing temple guard');
+  keeper.x += 12;
+  raidSite(temple);
   expect(trainingList(b)).toEqual([]);
   expect(reqMissing(HUMAN, BDEF.mercenaryCamp)).toBe('');
   expect(b.queue).toEqual([WARDENS[0]]);

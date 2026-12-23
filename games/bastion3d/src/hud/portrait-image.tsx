@@ -40,7 +40,7 @@ export function PortraitImage({ icon, model = icon }: { icon: IconName; model?: 
 }
 
 export function GroupPortrait({ icon, tip }: { icon: IconName; tip?: () => TipContent }): JSX.Element | null {
-  if (!Object.hasOwn(PORTRAITS, icon)) return null;
+  if (!Object.hasOwn(PORTRAITS, icon) && !stills.has(icon)) return null;
   return (
     <div class="portrait well" {...(tip ? tipHandlers(tip) : {})}>
       <PortraitImage icon={icon} />

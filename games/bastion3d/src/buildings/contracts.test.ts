@@ -1,7 +1,7 @@
 // Defeat, build, summon and restore on a map where the two world lords coexist.
 import { expect, test } from 'vitest';
 import { BDEF } from '../data/buildings.ts';
-import { GROVE_PACT, LORD_UNITS, STAG } from '../data/lords.ts';
+import { GROVE_PACT, PACT, STAG } from '../data/lords.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
 import { BLOOD_THIRST, STAG_CAST, STAG_CASTS } from '../data/thornwood-skills.ts';
 import { UDEF } from '../data/units.ts';
@@ -63,7 +63,7 @@ function summon() {
   expect(command(train)).not.toBe('');
   const hotkey = keyedTrains(b).indexOf(STAG);
   defeat(j);
-  expect(trainingList(b)).toEqual(LORD_UNITS);
+  expect(trainingList(b)).toEqual([...PACT, ...GROVE_PACT]);
   expect(keyedTrains(b).indexOf(STAG)).toBe(hotkey);
   trainStep(UDEF[STAG].bt);
   const s = SOL[G.stag?.slot ?? -1];
@@ -86,7 +86,7 @@ test('both pacts persist and losses reopen only the fallen unit', () => {
   loadGame(save);
   runSim(1);
   expect(stateHash()).toBe(hash);
-  expect(trainingList(BLD[b.id])).toEqual(LORD_UNITS);
+  expect(trainingList(BLD[b.id])).toEqual([...PACT, ...GROVE_PACT]);
 });
 test('the allied stag damages enemies and spares his own guard', () => {
   const { s, train } = summon();

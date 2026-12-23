@@ -34,6 +34,16 @@ export const COURT_STATS: Readonly<Record<CourtId, CourtStats>> = {
   JA: row(t`绯幕幽母`, [700, 34, 10, 2.1, 2.7, 2, 3.3, 0.7], 'light', 'magic'),
 };
 export const COURT_RANK = { QE: 20, T1: 21, PB: 22, HB: 23, C2: 24, JA: 25 } as const satisfies Record<CourtId, number>;
+/** The army's name for each of them. */
+export const COURT_KEY = {
+  QE: 'abyss-empress',
+  T1: 'drowned-guard',
+  PB: 'tide-priest',
+  HB: 'ray-hunter',
+  C2: 'reef-pincer',
+  JA: 'scarlet-veil',
+} as const satisfies Record<CourtId, string>;
+export type CourtKey = (typeof COURT_KEY)[CourtId];
 /** The same ranks by the names zombies.ts gives them. */
 export const COURT_ZRANK = {
   empress: COURT_RANK.QE,
@@ -53,7 +63,7 @@ export function courtRow(rank: number): CourtStats | undefined {
 }
 
 /** Camp id of the empress. */
-export const EMPRESS = 'abyss-empress';
+export const EMPRESS = COURT_KEY.QE;
 /** Clear ground she needs round her, m. */
 export const EMPRESS_ARENA = 9;
 /** Below this share of her life the wild empress calls the leviathan. */

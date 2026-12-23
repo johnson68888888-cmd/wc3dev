@@ -1,6 +1,7 @@
 // Every skill of the sunken court in a running match: what it strikes, how often, and what it leaves alone.
 import { beforeEach, expect, test } from 'vitest';
-import { beat, COURT, type CourtId, courtDef, TIDE } from '../data/tide.ts';
+import { COURT_KEY } from '../data/court-wild.ts';
+import { beat, COURT, type CourtId, TIDE } from '../data/tide.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { runSim } from '../dev/test-fixtures.ts';
 import { emptyShore, SHORE_MAP, SHORE as SPOT } from '../dev/tide/shore-fixture.ts';
@@ -21,9 +22,7 @@ beforeEach(() => {
   CRACKED.clear();
 });
 function enlist(id: CourtId, x: number = SPOT.x, z: number = SPOT.z): Member {
-  const s = uSpawn('ranger', x, z, HUMAN);
-  s.def = courtDef(id);
-  s.hp = s.def.hp;
+  const s = uSpawn(COURT_KEY[id], x, z, HUMAN);
   s.yaw = 0;
   return join(s, id);
 }

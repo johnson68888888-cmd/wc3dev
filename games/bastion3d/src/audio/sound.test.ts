@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
 import { SFX_VOICES_EN } from '../assets/sfx/sfx-voices-en.ts';
 import { ACK } from '../data/ack.ts';
+import { COURT_UNITS } from '../data/court-hires.ts';
 import { HORDE_CREATURE_KEYS, HORDE_SPEAKING_KEYS } from '../data/horde-ack.ts';
 import { resolvedVoiceLang } from './sound.ts';
 
@@ -36,6 +37,8 @@ describe('SFX_VOICES_EN overlay manifest', () => {
     const base = SFX_ATLAS as Record<string, readonly (readonly [number, number])[]>;
     const en = SFX_VOICES_EN as Record<string, readonly (readonly [number, number])[]>;
     for (const unit of Object.keys(ACK)) {
+      // the sunken court answers with the synth's own tones
+      if (Object.hasOwn(COURT_UNITS, unit)) continue;
       for (const kind of ['select', 'order'] as const) {
         const key = `ack:${unit}:${kind}`;
         expect(base[key], `base atlas missing ${key}`).toBeDefined();

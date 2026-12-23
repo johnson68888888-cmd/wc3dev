@@ -3,7 +3,7 @@
 import { hypot } from '@wc3dev/core';
 import { TIDE } from '../data/tide.ts';
 import { type Cast, cast, type Member, splash } from './court.ts';
-import { type Foe, foe, foesNear, hurt, type Patient, patients, restore, shove, stun } from './foes.ts';
+import { type Foe, foe, foesNear, hurt, type Patient, patients, restore, shove, stun, swing } from './foes.ts';
 
 const FLIGHT = {
   lance: { ...TIDE.lance, far: 19 },
@@ -67,7 +67,7 @@ export function flyStep(c: Cast, dt: number): void {
   if (c.t * speed > far) c.end = c.t;
 }
 function land(c: Cast, q: Foe): void {
-  const { dmg } = c.by.s.def;
+  const dmg = swing(c.by);
   Object.assign(c, { end: c.t, x: q.x, z: q.z, y: q.y });
   hurt(c.by, q, dmg);
   splash('burst', c.by, q.x, q.y, q.z, c.kind === 'lance' ? 1.6 : 0.8, c.yaw);
@@ -88,7 +88,7 @@ export function arcStep(c: Cast): void {
     c.struck.add(q.key);
     c.path.push(q.x, q.y, q.z, c.t);
     Object.assign(c, { x: q.x, z: q.z, y: q.y });
-    hurt(c.by, q, c.by.s.def.dmg * fade ** c.stage);
+    hurt(c.by, q, swing(c.by) * fade ** c.stage);
     splash('burst', c.by, q.x, q.y, q.z, 0.5);
     c.stage++;
   }

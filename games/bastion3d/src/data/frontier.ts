@@ -1,6 +1,7 @@
 // Shared encounter pool. Dimensions are in grid metres after rotating each building to face +Z.
 
 import { CANYON_MODELS, type CanyonModel } from './canyon-lab.ts';
+import { COURT_TROOPS } from './court-hires.ts';
 import { COURT_POSTS, isCourtSite } from './court-wild.ts';
 import type { MapLayer, SiteKind } from './map-layer.ts';
 import { THORNWOOD_MODELS } from './thornwood-lab.ts';
@@ -89,10 +90,13 @@ export const wildKind = (rank: number): Wildlife | undefined => ranks[rank];
 
 export const DWARVES = ['hammer-guard', 'dwarf-gunner', 'dwarf-mortar'] as const;
 export const WARDENS = ['woodland-pikeman', 'net-hunter', 'ivory-priestess'] as const;
-export const HIRES = [...DWARVES, ...WARDENS] as const;
+/** Hirelings with a figure among the field's own; the court brings its bodies along (tide/view.ts). */
+export type FieldHire = (typeof DWARVES)[number] | (typeof WARDENS)[number];
+export const HIRES = [...DWARVES, ...WARDENS, ...COURT_TROOPS] as const;
 export const RECRUITS: Partial<Record<FrontierSite, readonly Hire[]>> = {
   'mercenary-hall': DWARVES,
   'warden-lodge': WARDENS,
+  'court-temple': COURT_TROOPS,
 };
 export type Hire = (typeof HIRES)[number];
 export function isHire(key: string): key is Hire {

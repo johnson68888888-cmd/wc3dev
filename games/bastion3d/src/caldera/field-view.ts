@@ -10,10 +10,10 @@ import { FURNACE } from '../data/caldera.ts';
 import type { CanyonModel } from '../data/canyon-lab.ts';
 import { isCourtSite } from '../data/court-wild.ts';
 import {
+  type FieldHire,
   type FrontierSite,
   fieldModel,
   frontierSite,
-  type Hire,
   RECRUITS,
   SITE_PARTS,
   WILDLIFE,
@@ -47,7 +47,7 @@ import { finishCanyon, pulseCanyon } from './canyon-surface.ts';
 import { canyonUrl } from './files.ts';
 import { drawGiant, FieldRig } from './view.ts';
 
-type Role = Hire | Wildlife;
+type Role = FieldHire | Wildlife;
 interface Pool {
   key: string;
   root: T.Group;
@@ -203,7 +203,7 @@ export function drawWild(kind: Wildlife, i: number, a: number, far: boolean): vo
 }
 
 export function drawHire(
-  key: Hire | 'tomb-oak',
+  key: FieldHire | 'tomb-oak',
   s: Soldier,
   x: number,
   y: number,

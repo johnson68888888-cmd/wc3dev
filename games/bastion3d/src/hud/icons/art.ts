@@ -1,5 +1,6 @@
 // Painterly WebP sprite-atlas map for portraits (allies, monsters, buildings), items, stones, statuses, skills & stats.
 
+import courtHd from '../../assets/icons/2x/court.webp';
 import forgeHd from '../../assets/icons/2x/forge.webp';
 import frontierHd from '../../assets/icons/2x/frontier.webp';
 import heirloomsHd from '../../assets/icons/2x/heirlooms.webp';
@@ -26,6 +27,7 @@ import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
 import talentsHd from '../../assets/icons/2x/talents.webp';
 import wardHd from '../../assets/icons/2x/ward.webp';
 import woodlandHd from '../../assets/icons/2x/woodland.webp';
+import court from '../../assets/icons/court.webp';
 import forge from '../../assets/icons/forge.webp';
 import frontier from '../../assets/icons/frontier.webp';
 import heirlooms from '../../assets/icons/heirlooms.webp';
@@ -53,6 +55,7 @@ import talents from '../../assets/icons/talents.webp';
 import ward from '../../assets/icons/ward.webp';
 import woodland from '../../assets/icons/woodland.webp';
 import warehouse from '../../assets/warehouse.webp';
+import { COURT_PACT, COURT_TROOPS } from '../../data/court-hires.ts';
 import { MAT_KEYS } from '../../data/forge.ts';
 /** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
 export interface ArtTile {
@@ -213,8 +216,8 @@ const ART: Readonly<Record<string, ArtTile>> = {
     'iron-stag-beetle',
   ]),
   ...grid([stag, stagHd], 1, 1, ['crown-stag']),
-  zombie: UNITS['foe:walker'],
-  ...BUILDINGS,
+  ...grid([court, courtHd], 6, 1, [...COURT_TROOPS, ...COURT_PACT]),
+  ...{ zombie: UNITS['foe:walker'], ...BUILDINGS },
   ...grid([siege2, siege2Hd], 4, 1, ['mortar', 'foe:witch', 'totem', 'pit']),
   ...grid([warehouse, warehouse], 1, 1, ['warehouse']),
   ...grid([masonry, masonryHd], 2, 1, ['house2', 'catapult2']),

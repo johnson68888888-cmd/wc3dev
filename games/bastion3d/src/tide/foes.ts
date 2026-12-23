@@ -7,6 +7,7 @@ import { ZT } from '../data/zombies.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { dazeSoldier, mend, shoveSoldier, sunderSoldier } from '../units/ailments.ts';
+import { rollShot } from '../units/combat-stats.ts';
 import { CRACKED } from '../units/guest.ts';
 import { strike } from '../units/projectiles.ts';
 import { SOL, type Soldier, uDamage } from '../units/units.ts';
@@ -135,6 +136,9 @@ export function sunder(by: Member, q: Foe, points: number, seconds: number): voi
   }
   splash('sunder', by, q.x, q.y, q.z, points);
 }
+
+/** What one ordinary blow of `m` does: a hired one's counts its rank, the forge's work and every other bonus. */
+export const swing = (m: Member): number => (m.proxy ? m.s.def.dmg : rollShot(m.s).dmg);
 
 /** One wound. The empress's wounds fill the foe's tide mark unless they are the mark's own. */
 export function hurt(by: Member, q: Foe, dmg: number, quiet = false): void {

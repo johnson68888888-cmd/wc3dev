@@ -1,11 +1,9 @@
 // The sunken court: what every skill of its six fighters does (who they are: court-wild.ts). Times come from the baked
 // clips (tide-clips.json).
 import { t } from '../i18n/t.ts';
-import { COURT_STATS, type CourtId } from './court-wild.ts';
-import { unitDef } from './def-shape.ts';
-import { COURT_HEFT } from './heft.ts';
+import { COURT_KEY, type CourtId } from './court-wild.ts';
 import CLIPS from './tide-clips.json' with { type: 'json' };
-import { UDEF, type UnitDef, type UnitKey } from './units.ts';
+import { UDEF, type UnitDef } from './units.ts';
 
 export type { CourtId };
 export const COURT_IDS: readonly CourtId[] = ['QE', 'T1', 'PB', 'HB', 'C2', 'JA'];
@@ -38,9 +36,6 @@ export interface Deed {
   note: string;
 }
 interface CourtUnit {
-  /** The army's kind it walks and aims like. */
-  like: UnitKey;
-  taunt?: number;
   /** Ranged fighters give ground to anybody nearer than this. */
   keep?: number;
   weapon?: string;
@@ -59,7 +54,6 @@ const strike = (name: string, range: number, lock: number, note: string): Deed =
 
 export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
   QE: {
-    like: 'ranger',
     weapon: 'E7',
     blow: strike(t`穿潮`, 15, 0.95, t`水矛自中央戟尖射出，命中爆水`),
     skills: {
@@ -86,8 +80,6 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
     },
   },
   T1: {
-    like: 'guardsman',
-    taunt: 6,
     weapon: 'W1',
     blow: strike(t`沉锤斜砸`, 2.8, 0.92, t`主目标重伤，旁边的敌人受余力`),
     skills: {
@@ -103,7 +95,6 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
     },
   },
   PB: {
-    like: 'ranger',
     keep: 4,
     weapon: 'W3',
     blow: strike(t`珠潮`, 12, 0.82, t`水珠命中才结算`),
@@ -112,7 +103,6 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
     },
   },
   HB: {
-    like: 'ranger',
     keep: 5,
     weapon: 'W4',
     blow: strike(t`飞矛`, 14, 0.86, t`长矛离手，命中第一个敌人`),
@@ -121,12 +111,10 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
     },
   },
   C2: {
-    like: 'guardsman',
     blow: strike(t`左右巨钳`, 2.1, 0.76, t`两钳交替，内齿闭合时命中`),
     skills: { shear: { clip: 'Shear', name: t`断甲钳杀`, cd: 7, range: 6, lock: 0.95, note: t`双钳短冲，合拢时破甲` } },
   },
   JA: {
-    like: 'ranger',
     keep: 3,
     blow: strike(t`触须电弧`, 10, 0.95, t`水电弧跳向近旁的敌人`),
     skills: {
@@ -143,31 +131,8 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
   },
 };
 
-const DEFS = new Map<CourtId, UnitDef>();
 /** The army def a court fighter walks with. */
-export function courtDef(id: CourtId): UnitDef {
-  let d = DEFS.get(id);
-  if (!d) {
-    const { like, taunt } = COURT[id];
-    const { sc: _height, body, name, ...stats } = COURT_STATS[id];
-    const melee = UDEF[like].melee;
-    d = unitDef({
-      ...UDEF[like],
-      crit: 0,
-      evade: 0,
-      flee: 0,
-      sight: 20,
-      sc: 1,
-      ...stats,
-      ...(taunt ? { taunt } : {}),
-      name,
-      melee,
-      guest: { id, heft: COURT_HEFT[id], body },
-    });
-    DEFS.set(id, d);
-  }
-  return d;
-}
+export const courtDef = (id: CourtId): UnitDef => UDEF[COURT_KEY[id]];
 
 /** Skill numbers. Lengths in metres, speeds in m/s, damage before armour. */
 export const TIDE = {

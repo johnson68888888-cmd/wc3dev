@@ -9,12 +9,20 @@ import { CALDERA } from '../data/caldera.ts';
 import { isCourtSite } from '../data/court-wild.ts';
 import { HIRES, OUTPOSTS, SITE_PARTS, WILDLIFE, woodlandModel } from '../data/frontier.ts';
 import { THORNWOOD_MODELS } from '../data/thornwood-lab.ts';
+import { UDEF } from '../data/units.ts';
 
 const canyon = new URL('../assets/canyon/', import.meta.url);
 const forest = new URL('thornwood/', import.meta.url);
 const stag = new URL('../assets/thornwood/', import.meta.url);
 const parts = Object.values(SITE_PARTS).flatMap((list) => list.map(([key]) => key));
-const FIELD = [...HIRES, ...Object.keys(WILDLIFE), CALDERA, 'magma-colossus', ...Object.keys(OUTPOSTS), ...parts];
+const FIELD = [
+  ...HIRES.filter((k) => !UDEF[k].guest),
+  ...Object.keys(WILDLIFE),
+  CALDERA,
+  'magma-colossus',
+  ...Object.keys(OUTPOSTS),
+  ...parts,
+];
 
 async function decode(key: string, dir: URL) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);

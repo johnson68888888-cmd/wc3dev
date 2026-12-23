@@ -1,7 +1,8 @@
 // The empress as an enemy of everyone: a soldier of the neutral faction whose wounds arrive through a zombie row,
 // because the army only ever aims at the horde's table. She swims and picks her targets here.
 import { hypot, lerpAngle } from '@wc3dev/core';
-import { COURT, courtDef } from '../data/tide.ts';
+import { COURT_KEY } from '../data/court-wild.ts';
+import { COURT } from '../data/tide.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { NEUTRAL_F } from '../sim/faction.ts';
@@ -17,9 +18,7 @@ const HULL = 1e7;
 const SIGHT = 45;
 
 export function spawnRival(x: number, z: number): Member {
-  const s = uSpawn('ranger', x, z, NEUTRAL_F);
-  s.def = courtDef('QE');
-  s.hp = s.def.hp;
+  const s = uSpawn(COURT_KEY.QE, x, z, NEUTRAL_F);
   const i = zSpawn(ZTYPE.fat, x, z);
   Z.rank[i] = ZRANK.stag;
   Z.f[i] = NEUTRAL_F;

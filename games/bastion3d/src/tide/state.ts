@@ -1,6 +1,6 @@
 // The court in a save and in the state hash: plain rows, with fighters by index and their bodies by id.
 import type { Hasher } from '@wc3dev/core';
-import { courtDef } from '../data/tide.ts';
+import { G } from '../sim/game-state.ts';
 import { CRACKED } from '../units/guest.ts';
 import { SOL } from '../units/units.ts';
 import { type Cast, clearTides, type Member, TIDES } from './court.ts';
@@ -29,20 +29,27 @@ export function courtSave(): CourtSave {
 /** After the soldiers and the horde are back. */
 export function courtLoad(save: CourtSave): void {
   courtReset();
+  // a body too long dead is not in the save: the rows behind it move up
+  const back: number[] = [];
   for (const { body, cd, mode, at, ...m } of save.members) {
     const [x, z, yaw] = at;
     const s = m.wild ? shell(m.id, body, x, z) : SOL.find((q) => q.id === body);
-    if (!s) continue;
-    Object.assign(s, { def: courtDef(m.id) }, m.wild ? { cd, mode, yaw, hp: m.hp, alive: !m.dead } : {});
+    if (!s) {
+      back.push(-1);
+      continue;
+    }
+    if (m.wild) Object.assign(s, { cd, mode, yaw, hp: m.hp, alive: !m.dead });
     TIDES.members.push({ ...m, s });
+    back.push(TIDES.members.length - 1);
   }
   for (const { by, struck, ...c } of save.casts) {
-    const m = TIDES.members[by];
+    const m = TIDES.members[back[by]];
     if (m) TIDES.casts.push({ ...c, by: m, struck: new Set(struck) });
   }
   for (const [k, v] of save.marks) TIDES.marks.set(k, v);
   for (const [k, v] of save.cracked) CRACKED.set(k, v);
   TIDES.serial = save.serial;
+  TIDES.time = G.time;
 }
 export function courtReset(): void {
   clearTides();

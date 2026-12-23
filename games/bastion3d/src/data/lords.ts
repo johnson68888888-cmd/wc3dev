@@ -3,6 +3,7 @@
 
 import { t } from '../i18n/t.ts';
 import { CALDERA, FURNACE, MOUNTAIN_LORD } from './caldera.ts';
+import { COURT_PACT } from './court-hires.ts';
 import { COURT_RANK, COURT_STATS, courtOf, courtRow, EMPRESS, EMPRESS_ARENA } from './court-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 
@@ -47,13 +48,13 @@ export function statsOf(rank: number): Lord | undefined {
   return id ? COURT_STATS[id] : lordOf(rank);
 }
 
-/** A field boss's id by rank: its camp, portrait and icon share it. */
 /** Radius of the ring under a selected boss or court guard, m. */
 export function giantRing(rank: number): number | undefined {
   const court = courtRow(rank);
   if (court) return court.body * 1.6;
   return lordOf(rank) ? 3.1 : undefined;
 }
+/** A field boss's id by rank: its camp, portrait and icon share it. */
 export function lordId(rank: number): typeof CALDERA | typeof STAG | typeof EMPRESS | undefined {
   if (rank === LORD_RANK.caldera) return CALDERA;
   if (rank === LORD_RANK.empress) return EMPRESS;
@@ -71,7 +72,7 @@ export const lordCamp = (id?: string): { rank: number; arena: number } | undefin
 /** The order here fixes the training keys even when the other lord is still alive. */
 export const PACT = ['colossus', CALDERA] as const;
 export const GROVE_PACT = ['tomb-oak', STAG] as const;
-export const LORD_UNITS = [...PACT, ...GROVE_PACT] as const;
+export const LORD_UNITS = [...PACT, ...GROVE_PACT, ...COURT_PACT] as const;
 export type LordUnit = (typeof LORD_UNITS)[number];
 export const isGiant = (key: string): key is LordUnit => LORD_UNITS.includes(key as LordUnit);
 

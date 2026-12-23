@@ -7,6 +7,8 @@ import { SLOT_NAME } from '../data/affixes.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { CALDERA, FLAME_AURA, SPELLS } from '../data/caldera.ts';
+import { UNIT_CAP } from '../data/court-hires.ts';
+import type { CourtId } from '../data/court-wild.ts';
 import {
   ARMOR_NAME,
   ARMOR_TYPES,
@@ -23,8 +25,9 @@ import type { ItemDef } from '../data/items.ts';
 import { isGiant, STAG } from '../data/lords.ts';
 import { MORTAR } from '../data/siege.ts';
 import { SKILL } from '../data/skills.ts';
+import { COURT } from '../data/tide.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
-import { currentLang, t } from '../i18n/t.ts';
+import { currentLang, t, tr } from '../i18n/t.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { reasonText } from '../sim/reason.ts';
 import { pctOf } from './format.ts';
@@ -105,6 +108,15 @@ export const ORDER_TIP = {
   patrol: t`在当前位置和目标点之间来回，遇敌开火`,
 } as const satisfies Record<PointOrder | HaltOrder, string>;
 
+/** A fighter of the sunken court: what it casts by itself. */
+const courtTip = (id: CourtId): string =>
+  joinClauses([
+    t`自动施放${Object.values(COURT[id].skills)
+      .map((s) => tr(s.name))
+      .join(t`、`)}。`,
+    id === 'T1' ? t`站稳后不会被击退。` : '',
+    id === 'QE' ? t`每命中三次，下一次命中引发回流。` : '',
+  ]);
 function pactTip(d: UnitDef): string {
   const ability =
     d.key === CALDERA
@@ -113,7 +125,9 @@ function pactTip(d: UnitDef): string {
         ? t`自动施放荆棘血潮、万棘绽放和血角冲撞。`
         : d.key === 'tomb-oak'
           ? t`古树重击，擅长在前线承受伤害。`
-          : t`重拳近战，擅长攻城。`;
+          : d.guest
+            ? courtTip(d.guest.id)
+            : t`重拳近战，擅长攻城。`;
   return joinClauses([ability, t`${statLine(d)}。招募 ${d.bt} 秒，占 ${d.pop} 人口。限一名，不可驻军。`]);
 }
 /** What sets a soldier apart, from its data: mercenary contract, attack and armour type, taunt, critical hits. */
@@ -121,13 +135,16 @@ function traits(d: UnitDef): string {
   const hire = isHire(d.key)
     ? WARDENS.some((k) => k === d.key)
       ? t`雇佣兵，需占领守林人营地。`
-      : t`雇佣兵，需占领矮人雇佣兵营。`
+      : d.guest
+        ? joinClauses([t`雇佣兵，需占领潮汐神殿。`, courtTip(d.guest.id)])
+        : t`雇佣兵，需占领矮人雇佣兵营。`
     : '';
   const heal = d.key === 'ivory-priestess' ? t`每 2 秒治疗 8 米内生命比例最低的友军 25 点，英雄减半。` : '';
   const kind = t`${ATK_NAME[d.atkType ?? 'normal']}攻击，${ARMOR_NAME[d.armorType]}`;
   const taunt = d.taunt ? t`，吸引 ${d.taunt} 米内的僵尸攻击自己` : '';
   const crit = d.crit ? t`，${pctOf(d.crit)} 几率造成 ×${d.critMul ?? 2} 暴击` : '';
-  return joinClauses([hire, heal, t`${kind}${taunt}${crit}。`]);
+  const cap = UNIT_CAP[d.key];
+  return joinClauses([hire, heal, t`${kind}${taunt}${crit}。`, cap ? t`最多 ${cap} 名。` : '']);
 }
 const soldierTip = (d: UnitDef): string =>
   joinClauses([traits(d), t`${statLine(d)}。${isHire(d.key) ? t`招募` : t`训练`} ${d.bt} 秒，占 ${d.pop} 人口。`]);

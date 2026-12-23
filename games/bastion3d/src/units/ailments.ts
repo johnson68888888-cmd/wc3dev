@@ -2,7 +2,6 @@
 // the one place health is given back, since the crowned stag's aura halves healing.
 
 import { HEFT, heftOf, throwShare } from '../data/heft.ts';
-import { isGiant } from '../data/lords.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
 import { canHit } from '../sim/faction.ts';
@@ -43,7 +42,7 @@ export function ailmentStep(s: Soldier, dt: number): void {
 }
 
 /** Contracted giants are bosses themselves: nothing here moves or weakens them. */
-const steady = (s: Soldier): boolean => isGiant(s.def.key) || s.def.guest?.heft === HEFT.giant;
+const steady = (s: Soldier): boolean => heftOf(s.def) === HEFT.giant;
 
 export function dazeSoldier(s: Soldier, seconds: number): void {
   if (!steady(s)) s.daze = Math.max(s.daze, seconds);

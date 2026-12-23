@@ -56,6 +56,6 @@ test('the mercenaries say where they come from, what sets them apart and use the
   expect(gunner).toContain('穿刺攻击');
   expect(trainTip(UDEF.sniper)).toContain('暴击');
   const keys = HIRES.map((_, i) => trainKey(i));
-  expect(keys).toEqual(['Z', 'X', 'G', 'Y', 'Shift+Y', 'Shift+G']);
+  expect(keys).toEqual(['Z', 'X', 'G', 'Y', 'Shift+Y', 'Shift+G', 'Shift+Z', 'Shift+X', 'Shift+C', 'Shift+Q']);
   expect(BDEF.mercenaryCamp.trains).toEqual(HIRES);
 });

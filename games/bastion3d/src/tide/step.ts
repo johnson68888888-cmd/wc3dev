@@ -8,7 +8,7 @@ import { type GuestRules, setGuests } from '../units/guest.ts';
 import { pushApart } from '../units/soldier-spacing.ts';
 import type { Soldier } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
-import { type Cast, cast, type Member, type Move, memberOf, splash, TIDES } from './court.ts';
+import { type Cast, cast, join, type Member, type Move, memberOf, splash, TIDES } from './court.ts';
 import { foe, foesNear, keyOf } from './foes.ts';
 import { BEATS, forewarn, slideBy } from './moves.ts';
 import { arcStep, flyStep, mendStep, mineStep, wounded } from './shots.ts';
@@ -148,7 +148,7 @@ export function memberStep(m: Member, dt: number): boolean {
 export const RIVAL = { step: memberStep };
 const rules: GuestRules = {
   step(s, dt) {
-    const m = memberOf(s);
+    const m = memberOf(s) ?? (s.def.guest && join(s, s.def.guest.id));
     return !!m && (m.proxy ? RIVAL.step(m, dt) : memberStep(m, dt));
   },
   cast(s, zi) {
@@ -237,7 +237,7 @@ function ageStep(m: Member, dt: number): void {
   if (!m.dead) breakOff(m);
   m.dead += dt;
 }
-/** A fallen guard is forgotten after this many seconds. */
+/** A fallen fighter is forgotten after this many seconds. */
 const GONE = 14;
 /** Once per step, after the soldiers. */
 function tidesStep(dt: number): void {
@@ -253,5 +253,5 @@ function clearSpent({ casts, members }: typeof TIDES): void {
   for (let k = casts.length - 1; k >= 0; k--)
     if (casts[k].end >= 0 && casts[k].t > casts[k].end + (LINGER[casts[k].kind] ?? 1)) casts.splice(k, 1);
   for (let k = members.length - 1; k >= 0; k--)
-    if (members[k].wild && members[k].dead > GONE && !casts.some((c) => c.by === members[k])) members.splice(k, 1);
+    if (members[k].dead > GONE && !casts.some((c) => c.by === members[k])) members.splice(k, 1);
 }

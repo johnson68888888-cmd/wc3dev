@@ -1,5 +1,6 @@
 // The rounds of the lab's coast: who stands where and which move starts. Everything after that is the match's own work.
-import { COURT, type CourtId, courtDef } from '../../data/tide.ts';
+import { COURT_KEY } from '../../data/court-wild.ts';
+import { COURT, type CourtId } from '../../data/tide.ts';
 import type { UnitKey } from '../../data/units.ts';
 import { ZTYPE } from '../../data/zombies.ts';
 import { HUMAN } from '../../sim/faction.ts';
@@ -18,9 +19,7 @@ import { put, targets, woundedTroop } from './targets-fixture.ts';
 
 const EAST = Math.PI / 2;
 function enlist(id: CourtId, x: number, z: number, yaw = EAST): Member {
-  const s = uSpawn('ranger', x, z, HUMAN);
-  s.def = courtDef(id);
-  s.hp = s.def.hp;
+  const s = uSpawn(COURT_KEY[id], x, z, HUMAN);
   s.yaw = s.pyaw = yaw;
   return join(s, id);
 }
