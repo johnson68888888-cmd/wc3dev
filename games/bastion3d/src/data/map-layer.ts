@@ -4,9 +4,9 @@
 // z = v·HALF; -v is north); generation snaps each to the nearest open ground (scenario/layer-gen.ts).
 
 import { t } from '../i18n/t.ts';
-import type { CourtSite } from './court-wild.ts';
 import type { FxRecipe } from './event-fx.ts';
 import type { FrontierSite, Wildlife } from './frontier.ts';
+import type { HallSite } from './hall-posts.ts';
 import type { LootSourceKey } from './loot.ts';
 
 /** [u, v]: -1..1 across the map, x then z. */
@@ -35,8 +35,8 @@ interface SiteDoc {
 }
 interface CampDoc {
   readonly wild?: Wildlife;
-  /** the guards of this landmark of the sunken court */
-  readonly court?: CourtSite;
+  /** the guards of this great hall */
+  readonly hall?: HallSite;
   readonly id?: string;
   readonly at: Anchor;
   /** CAMPS.tiers index: 0 游荡者营地, 1 腐尸巢穴, 2 尸巫祭坛 */
@@ -159,6 +159,11 @@ export const SITE_BODY = {
   'court-spring': [5, 4],
   'court-vault': [4, 3],
   'court-stele': [1, 1],
+  'sky-palace': [10, 11],
+  'sky-hive': [7, 4],
+  'sky-shrine': [5, 4],
+  'sky-works': [5, 8],
+  'sky-vault': [5, 6],
 } as const satisfies Record<SiteKind | NonNullable<SiteDoc['appearance']>, readonly [number, number] | null>;
 
 /** Random maps choose from existing objectives, once the actual base and camps are known. */

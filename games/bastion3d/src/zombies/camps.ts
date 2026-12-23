@@ -14,8 +14,8 @@ import { stagState } from '../thornwood/stag-state.ts';
 import { fDist, nearestFree } from '../world/flow.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, MAP, N } from '../world/grid.ts';
 import { fillCamp } from './camp-guards.ts';
-import { placeCourt } from './court-camp.ts';
 import { prepareGuardRoutes } from './guard-flow.ts';
+import { placeHall } from './hall-camp.ts';
 import { freeCellsInRing } from './waves.ts';
 import { zEmpower } from './zombie-power.ts';
 import { Z, zId, zSpawn } from './zombies.ts';
@@ -90,14 +90,14 @@ function cleared(c: number): boolean {
   return true;
 }
 
-/** Guards of the court this near the command centre are dropped, m. */
-const COURT_NEAR = 16;
+/** Guards of a great hall this near the command centre are dropped, m. */
+const HALL_NEAR = 16;
 /** Camp k's spot, or nothing when the capital is too near it. */
 function campSpot(k: number, d: MapLayer['camps'][number]): { x: number; z: number } | undefined {
   const anchor = LAYER.camps[k];
   const away = hypot(anchor.x - CAMP.x, anchor.z - CAMP.z);
-  // the court's guards belong to their landmark: they stay unless the capital stands on them
-  if (d.court) return away < COURT_NEAR ? undefined : anchor;
+  // a hall's guards belong to their landmark: they stay unless the capital stands on them
+  if (d.hall) return away < HALL_NEAR ? undefined : anchor;
   return away < LAYER_RULE.campNear ? alternateCamp(!!d.wild || !!lordCamp(d.id)) : anchor;
 }
 /** The hand-made map's fixed camps (G.scn.camp: their G.camps rows, -1 for one too close to the command centre);
@@ -108,7 +108,7 @@ function fixedCamps(r: () => number): void {
   G.scn.camp = doc.camps.map((d, k) => {
     const p = campSpot(k, d);
     if (!p) return -1;
-    if (d.court) return placeCourt(p.x, p.z, d.court);
+    if (d.hall) return placeHall(p.x, p.z, d.hall);
     if (d.wild) return placeWild(p.x, p.z, d.wild);
     const lord = lordCamp(d.id);
     if (lord) return placeGuardian(p.x, p.z, d.tier, lord.rank);

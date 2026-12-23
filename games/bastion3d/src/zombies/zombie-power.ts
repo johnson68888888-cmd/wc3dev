@@ -7,8 +7,8 @@ import { BREAKER } from '../data/breaker.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
-import { COURT_RANK, COURT_STATS, type CourtId } from '../data/court-wild.ts';
 import { FATHER } from '../data/father.ts';
+import { GUARD_IDS, GUARD_RANK, GUARD_STATS } from '../data/hall-posts.ts';
 import { CROWN_STAG, statsOf } from '../data/lords.ts';
 import { materialAt } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
@@ -75,8 +75,7 @@ export function zBldPow(i: number, key?: BuildingKey, lv = 1): number {
 export const ZRANK_SPD = new Float64Array(Object.keys(ZRANK).length).fill(1);
 ZRANK_SPD[ZRANK.caldera] = MOUNTAIN_LORD.spd / ZT[ZTYPE.fat].spd;
 ZRANK_SPD[ZRANK.stag] = CROWN_STAG.spd / ZT[ZTYPE.fat].spd;
-for (const id of Object.keys(COURT_RANK) as CourtId[])
-  ZRANK_SPD[COURT_RANK[id]] = COURT_STATS[id].spd / ZT[ZTYPE.fat].spd;
+for (const id of GUARD_IDS) ZRANK_SPD[GUARD_RANK[id]] = GUARD_STATS[id].spd / ZT[ZTYPE.fat].spd;
 ZRANK_SPD[ZRANK.witch] = WITCH.spd / ZT[ZTYPE.walker].spd;
 ZRANK_SPD[ZRANK.spitter] = SPITTER.spd / ZT[ZTYPE.walker].spd;
 ZRANK_SPD[ZRANK.breaker] = BREAKER.speed / ZT[ZTYPE.fat].spd;

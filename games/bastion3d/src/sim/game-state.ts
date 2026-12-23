@@ -67,7 +67,7 @@ interface Camp {
   chief?: import('./ids.ts').ZombieId;
   provoked?: number;
   wild?: import('../data/frontier.ts').Wildlife;
-  court?: import('../data/court-wild.ts').CourtSite;
+  hall?: import('../data/hall-posts.ts').HallSite;
   x: number;
   z: number;
   tier: number;

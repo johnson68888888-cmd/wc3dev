@@ -13,10 +13,10 @@ import {
 import type { Building } from '../buildings/buildings.ts';
 import { WAVE } from '../data/awakening.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
-import { courtOf } from '../data/court-wild.ts';
 import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } from '../data/damage.ts';
 import { verseAt } from '../data/father.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { guardOf } from '../data/hall-posts.ts';
 import { hostDamage, hostType } from '../data/legion.ts';
 import { statsOf } from '../data/lords.ts';
 import { WITCH } from '../data/siege.ts';
@@ -25,6 +25,7 @@ import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT } from '../data/zombies
 import { hasPowerSplash } from '../gear/upgrade.ts';
 import { t, tr } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
+import { fighterOf, machineIn } from '../sky/host.ts';
 import { memberOf } from '../tide/court.ts';
 import { wildOf } from '../tide/wild.ts';
 import { critMulOf } from '../units/combat-stats.ts';
@@ -45,9 +46,9 @@ import { armorCut, type Soldier } from '../units/units.ts';
 import { zAtkBreakdown, zSpdBreakdown } from '../zombies/zombie-breakdown.ts';
 import { zBldPow } from '../zombies/zombie-power.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
-import { courtMove } from './court-move.ts';
 import { atkMatrixLines, buildingInfo, ORDER_NAME } from './describe.ts';
 import { pctOf } from './format.ts';
+import { guardMove } from './guard-move.ts';
 import { lordMove } from './lord-move.ts';
 import type { BigStat, StatRow } from './sel-card.tsx';
 import { evadeNote, ORDER_NOTE, RANGE_NOTE, SIGHT_NOTE } from './stat-notes.ts';
@@ -120,7 +121,7 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
     row(t`移速`, spdBreakdown(s), F_SPD, () => [t`上坡更慢`]),
     row(t`视野`, sightBreakdown(s), F_ONE, () => [SIGHT_NOTE]),
   ];
-  if (d.guest) rows.push(courtMove(memberOf(s), d.guest.id));
+  if (d.guest) rows.push(guardMove(d.guest.id, memberOf(s), fighterOf(s)));
   const crit = critBreakdown(s);
   if (crit.final > 0) {
     const mul = critMulOf(s, crit.final);
@@ -183,8 +184,8 @@ export function zombieCombat(i: number): Combat {
       ],
     };
   }
-  const court = courtOf(Z.rank[i]);
-  if (lord) rows[0] = court ? courtMove(wildOf(i), court) : lordMove(Z.rank[i]);
+  const guard = guardOf(Z.rank[i]);
+  if (lord) rows[0] = guard ? guardMove(guard, wildOf(i), machineIn(i)) : lordMove(Z.rank[i]);
   if (zt.evade) rows.push({ label: t`闪避`, value: pctOf(zt.evade), tip: () => [evadeNote(zt.evade ?? 0)] });
   rows.push({
     label: t`状态`,

@@ -1,7 +1,21 @@
 // Map grid rules: the camp starts clear, the border is forest, wood is always near the camp; bodies slide along walls.
 import { beforeAll, expect, test } from 'vitest';
 import { DEFAULT_MAP, FOREST, GROVES } from '../data/map.ts';
-import { blockedAt, CELL, cellIdx, gBlock, gFire, gFireWords, HALF, SLIDE, slideBody, trees } from './grid.ts';
+import {
+  blockedAt,
+  CELL,
+  cellIdx,
+  gBlock,
+  gFire,
+  gFireWords,
+  gGate,
+  HALF,
+  hordeBlocked,
+  N,
+  SLIDE,
+  slideBody,
+  trees,
+} from './grid.ts';
 import { genMap } from './map-gen.ts';
 
 beforeAll(() => genMap(DEFAULT_MAP));
@@ -10,6 +24,12 @@ test('camp area is clear and the map border is forest', () => {
   expect(trees.some((t) => Math.hypot(t.x, t.z) < FOREST.clearR - 1)).toBe(false);
   for (let x = -HALF; x < HALF; x += 7) expect(blockedAt(x + 0.5, -HALF + 0.5)).toBe(true);
   expect(blockedAt(HALF + 1, 0)).toBe(true);
+});
+
+test('ground beyond the edge is blocked for the horde, whatever stands in the row it would wrap round to', () => {
+  gGate[N + 60] = 2; // a colony building, open to its own side
+  expect(hordeBlocked(N + 60, 0)).toBe(true);
+  gGate[N + 60] = 0;
 });
 
 test('every tree blocks its cell and the groves put wood near the camp', () => {

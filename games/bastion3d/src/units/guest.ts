@@ -1,6 +1,7 @@
 // Soldiers whose fighting belongs to somebody else: a def with a `guest` keeps the army's walking, targeting, armour
 // and crowding, and asks these rules when it would strike, cast or be hit. The sunken court (tide/step.ts) and the sky
 // forge (sky/step.ts) are such houses.
+import type { Building } from '../buildings/buildings.ts';
 import type { Soldier } from './units.ts';
 
 /** A body as others strike it: its radius, and the height of its middle (m). */
@@ -22,10 +23,14 @@ export interface GuestRules {
   firm(s: Soldier): boolean;
   /** Once per step, after every soldier's. */
   after(dt: number): void;
+  /** Zombie row `i`, already ranked and placed, comes to life as one of the house, if it is one. */
+  enrol(i: number): void;
   /** Zombie row `i` stands in for a guest and does not act by itself. */
   holds(i: number): boolean;
   /** Zombie row `i`, one of the house, has `s` for its foe: true when it needs nothing else. */
   strike(i: number, s: Soldier): boolean;
+  /** Row `i`, one of the house, stands before building `b` it is about to strike: true when it needs nothing else. */
+  raze(i: number, b: Building): boolean;
   /** What is left of a wound to row `i`, one of the house. */
   bear(i: number, dmg: number): number;
   /** No throw moves row `i` now. */
@@ -63,12 +68,19 @@ export const GUEST: { rules: GuestRules } = {
     after(dt) {
       for (const h of HOUSES) h.after?.(dt);
     },
+    enrol(i) {
+      for (const h of HOUSES) h.enrol?.(i);
+    },
     holds(i) {
       for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].holds?.(i)) return true;
       return false;
     },
     strike(i, s) {
       for (const h of HOUSES) if (h.strike?.(i, s)) return true;
+      return false;
+    },
+    raze(i, b) {
+      for (const h of HOUSES) if (h.raze?.(i, b)) return true;
       return false;
     },
     bear(i, dmg) {

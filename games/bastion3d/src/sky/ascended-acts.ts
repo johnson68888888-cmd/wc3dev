@@ -6,8 +6,8 @@ import { groundY } from '../world/heights.ts';
 import { type Acts, body, type P3, passed } from './act-kit.ts';
 import { blast, sector, swirl } from './blows.ts';
 import type { Emperor } from './emperor.ts';
-import type { Fighter } from './fighter.ts';
 import { fieldTurn, raise } from './lifted.ts';
+import type { Striker } from './striker.ts';
 import { type Force, type LateBlow, later, note } from './war.ts';
 
 export type FormBlow = (f: Emperor, k: number, p: P3) => void;
@@ -85,7 +85,7 @@ const invert: FormBlow = (f, k) => {
   later(0.12, by, { do: 'blast', x, z, r: r * 1.5, dmg: dmg * 0.6, f: { push: 4, stun: 0.6, rim: 0.7 } });
 };
 /** The ground under the sun he is pressing on. */
-export const underSun = (f: Fighter): [number, number] => [
+export const underSun = (f: Striker): [number, number] => [
   f.x + Math.sin(f.yaw) * END.arm,
   f.z + Math.cos(f.yaw) * END.arm,
 ];
@@ -142,11 +142,10 @@ function follow(f: Emperor, was: number, t: number): void {
   const [dx, dz] = [Math.sin(f.yaw), Math.cos(f.yaw)];
   const left = (f.focus.x - f.x) * dx + (f.focus.z - f.z) * dz - END.arm - short;
   const by = left * Math.min(1, (t - was) / (till - was));
-  f.x += dx * by;
-  f.z += dz * by;
+  f.shift(dx * by, dz * by);
 }
 /** While he is out of sight he crosses the field: he comes down on them, wherever they have gone. */
-export const starflight: Acts['during'] = (f: Fighter, was, t) => {
+export const starflight: Acts['during'] = (f: Striker, was, t) => {
   if (f.clip === 'End') follow(f as Emperor, was, t);
   if (f.clip === 'Invert')
     swirl(
@@ -163,7 +162,6 @@ export const starflight: Acts['during'] = (f: Fighter, was, t) => {
   const d = Math.hypot(dx, dz) || 1;
   // his fist is what lands on them
   const by = d - 6;
-  f.x += (dx / d) * by;
-  f.z += (dz / d) * by;
+  f.alight(f.x + (dx / d) * by, f.z + (dz / d) * by);
   f.yaw = Math.atan2(dx, dz);
 };

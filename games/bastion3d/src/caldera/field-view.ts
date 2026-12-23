@@ -20,6 +20,7 @@ import {
   type Wildlife,
   woodlandModel,
 } from '../data/frontier.ts';
+import { isHallSite } from '../data/hall-posts.ts';
 import { STAG } from '../data/lords.ts';
 import type { MapLayer } from '../data/map-layer.ts';
 import { MINISTRY } from '../data/priest.ts';
@@ -34,6 +35,7 @@ import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
+import { loadForge, needsForge, skyHall } from '../sky/match-view.ts';
 import { forestLod, forestUrl } from '../thornwood/files.ts';
 import { WoodlandLights } from '../thornwood/woodland-lights.ts';
 import { courtHall, loadCourt, needsCourt } from '../tide/match-view.ts';
@@ -122,14 +124,15 @@ export function loadField(): Promise<void> | null {
   if (NO_DRAW || import.meta.env.MODE === 'model-lab' || !LAYER.doc) return null;
   const needed = fieldNeeds(LAYER.doc);
   const field = needed.size ? fetchField(needed) : null;
-  if (!needsCourt()) return field;
-  return Promise.all([field, loadCourt()]).then(() => {});
+  const [court, forge] = [needsCourt(), needsForge()];
+  if (!court && !forge) return field;
+  return Promise.all([field, court && loadCourt(), forge && loadForge()]).then(() => {});
 }
 function fieldNeeds(doc: MapLayer): Set<string> {
   const needed = new Set<string>();
   for (const site of doc.sites) {
     const type = frontierSite(site);
-    if (type && !isCourtSite(type)) requireSite(needed, type);
+    if (type && !isHallSite(type)) requireSite(needed, type);
   }
   for (const camp of doc.camps) {
     if (camp.wild) needed.add(camp.wild);
@@ -142,7 +145,7 @@ function fieldNeeds(doc: MapLayer): Set<string> {
 }
 
 export function fieldBuilding(type: FrontierSite, x: number, y: number, z: number): T.Group {
-  if (isCourtSite(type)) return courtHall(type, x, z) ?? new T.Group();
+  if (isHallSite(type)) return (isCourtSite(type) ? courtHall(type, x, z) : skyHall(type, x, z)) ?? new T.Group();
   const group = new T.Group();
   group.position.set(x, y, z);
   const base = scenery.get(type);

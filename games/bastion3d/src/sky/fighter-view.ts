@@ -8,10 +8,12 @@ import { blobPush, hpPush } from '../fx/bars.ts';
 import { Puppet, shade } from '../legion/puppet.ts';
 import { CAM } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
-import { type Fighter, isStill } from './fighter.ts';
+import type { Fighter } from './fighter.ts';
 import { skyModel } from './files.ts';
 import { glowUniform, lit, seamUniform } from './machine.ts';
 import { FIGHTERS } from './roster.ts';
+import type { Sees } from './sight.ts';
+import { isStill } from './striker.ts';
 import { WAR } from './war.ts';
 
 /** Seconds a clip takes to come out of the one before. */
@@ -133,7 +135,7 @@ export class Crew {
     for (const f of FIGHTERS) n += this.bodyOf(f).triangles;
     return n;
   }
-  frame(dt: number, a: number, lag: number): void {
+  frame(dt: number, a: number, lag: number, sees: Sees): void {
     for (const [f, b] of this.bodies) {
       if (FIGHTERS.includes(f)) continue;
       this.bodies.delete(f);
@@ -145,7 +147,12 @@ export class Crew {
       this.spare.push(b);
     }
     for (const b of this.spare) b.root.visible = false;
-    for (const f of FIGHTERS) this.show(f, this.bodyOf(f), dt, a, lag);
+    for (const f of FIGHTERS)
+      if (sees(f.x, f.z, 12)) this.show(f, this.bodyOf(f), dt, a, lag);
+      else this.hide(f);
+  }
+  private hide(f: Fighter): void {
+    for (const b of [this.bodies.get(f), this.next.get(f)]) if (b) b.root.visible = false;
   }
   /** Both bodies in one shell: a seam of light climbs it, the old one ends there and the new one begins. */
   private change(f: Fighter, b: Body, t: number, y: number, dt: number): void {

@@ -53,7 +53,7 @@ test('the harbour keeps five landmarks with their guards asleep at the door', ()
   for (const [key, post] of Object.entries(COURT_POSTS)) {
     const k = siteOf(key as CourtSite);
     expect(k, key).toBeGreaterThanOrEqual(0);
-    const camp = G.camps.find((c) => c.court === key);
+    const camp = G.camps.find((c) => c.hall === key);
     expect(camp?.left, key).toBe(post.crew.length);
     const p = LAYER.sites[k];
     expect(hypot((camp?.x ?? 0) - p.x, (camp?.z ?? 0) - p.z), key).toBeLessThan(post.out + 6);
@@ -177,7 +177,7 @@ test('on every start of the harbour the landmarks keep their distance and their 
     for (const [n, a] of own.entries())
       for (const b of own.slice(n + 1)) expect(hypot(a.x - b.x, a.z - b.z), `start ${start}`).toBeGreaterThan(18);
     expect(
-      G.camps.filter((c) => c.court && c.left > 0),
+      G.camps.filter((c) => c.hall && c.left > 0),
       `start ${start}`,
     ).toHaveLength(5);
   }

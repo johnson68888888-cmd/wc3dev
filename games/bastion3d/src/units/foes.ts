@@ -40,7 +40,7 @@ const houseOf = (key: number): Building | undefined => {
   const b = key <= HOUSE ? BLD[HOUSE - key] : undefined;
   return b?.alive ? b : undefined;
 };
-const houseKey = (b: Building): number => HOUSE - b.id;
+export const houseKey = (b: Building): number => HOUSE - b.id;
 
 function ofRow(i: number): Foe {
   const t = ZT[Z.type[i]];

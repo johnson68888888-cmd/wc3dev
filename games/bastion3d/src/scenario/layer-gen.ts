@@ -2,9 +2,9 @@
 // camp anchor to the nearest open flat ground, clears trees around them, and fills the zone and landmark cell masks.
 // No three / DOM; no randomness (a map always resolves the same).
 
-import { isCourtSite } from '../data/court-wild.ts';
 import { frontierSite, SITE_PARTS } from '../data/frontier.ts';
 import { battleFront } from '../data/fronts.ts';
+import { isHallSite } from '../data/hall-posts.ts';
 import { lordCamp } from '../data/lords.ts';
 import type { Anchor, MapLayer } from '../data/map-layer.ts';
 import { LAYER_RULE, MAP_SITE, SITE_BODY, ZONE } from '../data/map-layer.ts';
@@ -13,8 +13,8 @@ import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
-import { seated } from './court-sites.ts';
 import { Clearing, openLayer, populate, siteRadius } from './frontier.ts';
+import { seated } from './hall-sites.ts';
 
 export interface Spot {
   x: number;
@@ -167,7 +167,7 @@ export function layerGen(): void {
   const pick = new Clearing();
   const taken: Taken[] = [];
   for (const s of original.sites) {
-    const wide = isCourtSite(s.appearance) ? siteRadius(s) : undefined;
+    const wide = isHallSite(s.appearance) ? siteRadius(s) : undefined;
     const p = snap(pick, s.at, taken, wide ?? PAD);
     taken.push({ ...p, r: wide });
     LAYER.sites.push(seated(s, p));
@@ -225,13 +225,14 @@ export function eachSiteSight(fn: (x: number, z: number, r: number) => void): vo
 
 /** How near its middle a soldier takes or opens landmark k, m. */
 export function siteReach(d: MapLayer['sites'][number]): number {
-  if (d.kind !== 'cache') return MAP_SITE.r;
-  return d.appearance === 'court-vault' ? MAP_SITE.r : MAP_SITE.cache.r;
+  if (d.kind === 'cache' && !isHallSite(d.appearance)) return MAP_SITE.cache.r;
+  const body = SITE_BODY[d.appearance ?? d.kind];
+  return body ? Math.max(MAP_SITE.r, Math.max(...body) + 2) : MAP_SITE.r;
 }
-/** Whether landmark k bars the way: an opened treasure is gone, but the vault stays. */
+/** Whether landmark k bars the way: an opened treasure is gone, but a hall's vault stays. */
 export function siteSolid(k: number): boolean {
   const d = LAYER.doc?.sites[k];
-  return d?.kind !== 'cache' || d.appearance === 'court-vault' || !G.scn.own[k];
+  return d?.kind !== 'cache' || isHallSite(d.appearance) || !G.scn.own[k];
 }
 // Keep the model and its capture notifications on the same map-specific name.
 export function siteName(k: number): string {

@@ -1,7 +1,9 @@
 // The sunken court on a map: the numbers of its six fighters, the ranks its wild guards carry in the horde's table, and
-// who keeps which landmark. Bottom of the import graph: lords.ts, zombies.ts and tide.ts all read it.
+// who keeps which landmark. Bottom of the import graph: hall-posts.ts, lords.ts and tide.ts read it.
 import { t } from '../i18n/t.ts';
 import type { ArmorType, AtkType } from './damage.ts';
+import type { LootSourceKey } from './loot.ts';
+import type { UnitId } from './sky-units.ts';
 
 export type CourtId = 'QE' | 'T1' | 'PB' | 'HB' | 'C2' | 'JA';
 /** `sc`: height, m; `body`: radius of the body, m; `rate`: seconds between two blows. */
@@ -57,10 +59,6 @@ const byRank: (CourtId | undefined)[] = [];
 for (const id of Object.keys(COURT_RANK) as CourtId[]) byRank[COURT_RANK[id]] = id;
 /** Which of the court a zombie row of this rank is. */
 export const courtOf = (rank: number): CourtId | undefined => byRank[rank];
-export function courtRow(rank: number): CourtStats | undefined {
-  const id = byRank[rank];
-  return id && COURT_STATS[id];
-}
 
 /** Camp id of the empress. */
 export const EMPRESS = COURT_KEY.QE;
@@ -70,30 +68,59 @@ export const EMPRESS_ARENA = 9;
 export const EMPRESS_RAGE = 0.6;
 
 export type CourtSite = 'court-palace' | 'court-temple' | 'court-spring' | 'court-vault' | 'court-stele';
-/** `model`: file in assets/tide; `s`: metres per unit of it; `top`: height its name hangs at; `clear`: radius of open
- *  ground wanted for the building and its guards; `crew`: who sleeps at its door, `out` m from its middle. */
-interface CourtPost {
+/** `model`: its file; `s`: metres per unit of it; `top`: height its name hangs at; `clear`: radius of open ground
+ * wanted
+ *  for the building and its guards, `back`: how far behind the middle of that it stands; `crew`: who sleeps at its
+ *  door,
+ *  `out` m from its middle; `hoard`: what a vault pays once its guards are down. */
+export interface HallPost {
   name: string;
-  model: 'B1' | 'B2' | 'B3' | 'B4' | 'B5';
+  model: string;
   s: number;
   top: number;
   clear: number;
-  crew: readonly CourtId[];
+  crew: readonly (CourtId | UnitId)[];
   out: number;
   tier: 1 | 2;
+  back?: number;
+  hoard?: { gold: number; loot: LootSourceKey };
 }
-export const COURT_POSTS: Readonly<Record<CourtSite, CourtPost>> = {
-  'court-palace': { name: t`沉没王庭`, model: 'B1', s: 18, top: 13.6, clear: 17, crew: ['QE'], out: 15, tier: 2 },
+export const COURT_POSTS = {
+  'court-palace': {
+    name: t`沉没王庭`,
+    model: 'B1',
+    s: 18,
+    top: 13.6,
+    clear: 17,
+    back: 6,
+    crew: ['QE'],
+    out: 15,
+    tier: 2,
+  },
   'court-temple': {
     name: t`潮汐神殿`,
-    ...{ model: 'B2', s: 12, top: 8.6, clear: 10, crew: ['PB', 'HB', 'HB'], out: 6.5, tier: 1 },
+    model: 'B2',
+    s: 12,
+    top: 8.6,
+    clear: 10,
+    crew: ['PB', 'HB', 'HB'],
+    out: 6.5,
+    tier: 1,
   },
   'court-spring': { name: t`海神圣泉`, model: 'B3', s: 11, top: 7.8, clear: 10, crew: ['C2'], out: 7.5, tier: 1 },
-  'court-vault': { name: t`深渊宝库`, model: 'B4', s: 10, top: 8.2, clear: 10, crew: ['T1'], out: 7, tier: 1 },
+  'court-vault': {
+    name: t`深渊宝库`,
+    model: 'B4',
+    s: 10,
+    top: 8.2,
+    clear: 10,
+    crew: ['T1'],
+    out: 7,
+    tier: 1,
+    hoard: { gold: 300, loot: 'chief' },
+  },
   'court-stele': { name: t`远古海神石碑`, model: 'B5', s: 9, top: 9, clear: 7, crew: ['JA'], out: 4.5, tier: 1 },
-};
+} as const satisfies Record<CourtSite, HallPost>;
 export const isCourtSite = (key: string | undefined): key is CourtSite => !!key && Object.hasOwn(COURT_POSTS, key);
-/** Id of the camp that sleeps before a landmark of the court. */
-export const courtCamp = (site: CourtSite): string => (site === 'court-palace' ? EMPRESS : `guard-${site}`);
 /** Each stele held takes this share off the hero's cooldowns. */
 export const STELE_CUT = 0.1;

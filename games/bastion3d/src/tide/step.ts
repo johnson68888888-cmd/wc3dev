@@ -14,7 +14,7 @@ import { keyOf } from './foes.ts';
 import { BEATS, forewarn, slideBy } from './moves.ts';
 import { arcStep, flyStep, mendStep, mineStep, wounded } from './shots.ts';
 import { backflowStep, depthsStep, eddyStep, slamStep, spillStep, wallsStep } from './waters.ts';
-import { wildOf, wildStep, wildStrike } from './wild.ts';
+import { enrol, wildOf, wildStep, wildStrike } from './wild.ts';
 
 const TURN = 7;
 export const actOf = (m: Member, move: Move): Deed => (move === 'blow' ? COURT[m.id].blow : COURT[m.id].skills[move]);
@@ -147,7 +147,8 @@ export function memberStep(m: Member, dt: number): boolean {
 
 /** Set by rival.ts: the step of a hostile one. */
 export const RIVAL = { step: memberStep };
-const house: GuestRules = {
+const house: Partial<GuestRules> = {
+  enrol,
   step(s, dt) {
     const m = memberOf(s) ?? (s.def.guest && join(s, s.def.guest.id));
     return !!m && (m.proxy ? RIVAL.step(m, dt) : memberStep(m, dt));

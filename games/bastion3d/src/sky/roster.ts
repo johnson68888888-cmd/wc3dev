@@ -2,6 +2,7 @@
 import { UNIT } from '../data/sky-units.ts';
 import { foe, patients, restore } from '../units/foes.ts';
 import type { Fighter } from './fighter.ts';
+import type { Striker } from './striker.ts';
 import type { Tower } from './tower.ts';
 import { WAR } from './war.ts';
 
@@ -29,7 +30,7 @@ interface Worn extends Mate {
   full: number;
 }
 /** Friends of `by` within `r` metres who have lost blood, the worst first. */
-export function worn(by: Fighter, r: number): Worn[] {
+export function worn(by: Striker, r: number): Worn[] {
   const out: Worn[] = [];
   for (const f of FIGHTERS) {
     const { hp: full, high, body } = UNIT[f.id];

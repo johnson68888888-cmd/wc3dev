@@ -12,7 +12,7 @@ import { BLD } from './buildings.ts';
 
 const fallen = (lord: { camp: number } | null): boolean => !!lord && G.camps[lord.camp]?.left === 0;
 
-const empressFell = (): boolean => G.camps.some((c) => c.court === 'court-palace' && c.left === 0);
+const empressFell = (): boolean => G.camps.some((c) => c.hall === 'court-palace' && c.left === 0);
 
 export function contractNeed(f: number, key: string): string {
   if (key === 'mercenaryCamp' && !G.scn.mercenaries) return why('needLodge');

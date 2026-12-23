@@ -1,13 +1,11 @@
 // What the forge's blows do to whoever stands in them, on either side: circles, wedges, lanes, and the pull of a sun.
-import type { AtkType } from '../data/damage.ts';
 import { daze, drag, type Foe, firm, foesNear, housesNear, lifeOf, shove, soldierOf, wound } from '../units/foes.ts';
 import { type By, type Force, WAR } from './war.ts';
 
-const ATK: AtkType = 'normal';
 /** Foe `key` loses up to `dmg` life. */
 export function hit(by: By, key: number, dmg: number): void {
   if (lifeOf(key) <= 0) return;
-  WAR.dealt += wound(key, dmg, ATK, by.f, soldierOf(by.key));
+  WAR.dealt += wound(key, dmg, by.atk, by.f, soldierOf(by.key));
   if (lifeOf(key) <= 0) WAR.felled++;
 }
 /** The foe nearest to (x, z) between `min` and `max` metres away that is not in `but`; its key or 0. */

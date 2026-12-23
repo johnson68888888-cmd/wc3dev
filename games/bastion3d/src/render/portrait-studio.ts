@@ -36,7 +36,10 @@ export function registerPortrait(key: PortraitKey, source: T.Object3D, clips: T.
   const head =
     key === 'web-spider'
       ? model.getObjectByName('tripoSpine_1')
-      : (model.getObjectByName('head') ?? model.getObjectByName('Head') ?? model.getObjectByName('tripoHead_0'));
+      : (model.getObjectByName('head') ??
+        model.getObjectByName('Head') ??
+        model.getObjectByName('tripoHead_0') ??
+        model.getObjectByName('body'));
   if (!idle || !head) throw new Error(`Missing portrait rig: ${key}`);
   model.traverse((obj) => {
     if (!(obj instanceof T.SkinnedMesh)) return;

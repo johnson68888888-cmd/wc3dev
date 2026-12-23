@@ -1,14 +1,14 @@
 // Full-size fronts and custom maps share the same landmarks, encounters and playable contracts.
 import { expect, test } from 'vitest';
 import { placeBuilding } from '../buildings/buildings.ts';
-import { reqMissing } from '../buildings/tech.ts';
+import { foundBaseCheck, reqMissing } from '../buildings/tech.ts';
 import { keyedTrains, trainingList, trainStep } from '../buildings/train.ts';
 import { BDEF } from '../data/buildings.ts';
 import { COURT_TROOPS } from '../data/court-hires.ts';
-import { COURT_POSTS } from '../data/court-wild.ts';
 import { JEWELS } from '../data/forge.ts';
 import { DWARVES, HIRES, OUTPOSTS, WARDENS, WILDLIFE } from '../data/frontier.ts';
 import { FRONTS } from '../data/fronts.ts';
+import { HALL_POSTS } from '../data/hall-posts.ts';
 import { DEFAULT_MAP, MAX_MAP_EDGE } from '../data/map.ts';
 import { MAP_SITE, RIM } from '../data/map-layer.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
@@ -51,8 +51,8 @@ test.each(cases)('$name start $map.start has a reachable full roster in dense fo
       .sort(),
   ).toEqual(Object.keys(WILDLIFE).sort());
   expect(G.camps.find((c) => c.wild === 'wolf')?.left).toBe(3);
-  for (const [key, { crew }] of Object.entries(COURT_POSTS))
-    expect(G.camps.find((c) => c.court === key)?.left, key).toBe(crew.length);
+  for (const [key, { crew }] of Object.entries(HALL_POSTS))
+    expect(G.camps.find((c) => c.hall === key)?.left, key).toBe(crew.length);
   const s = SOL[0];
   for (const [i, p] of LAYER.sites.entries()) {
     const c = cellIdx(p.x, p.z);
@@ -71,12 +71,14 @@ function start() {
   newGame(1, 1, { ...map, start: 0, spawn: 'center', fog: 'off' });
   expect(N).toBe(512);
 }
+const foundAt = (k: number): [number, number] => [Math.round(LAYER.camps[k].x), Math.round(LAYER.camps[k].z)];
 test('a custom capital on top of an encounter relocates the pack instead of removing it', () => {
   newGame(1, 5, { ...DEFAULT_MAP, size: 'vast', spawn: 'pick' });
-  const k = LAYER.doc?.camps.findIndex((c) => c.wild === 'wolf') ?? -1;
-  const p = LAYER.camps[k];
-  expect(command({ t: 'foundBase', x: Math.round(p.x), z: Math.round(p.z) })).toBe('');
-  expect(G.camps[G.scn.camp[k]]?.wild).toBe('wolf');
+  const camps = LAYER.doc?.camps ?? [];
+  const k = camps.findIndex((c, n) => c.wild && !foundBaseCheck(...foundAt(n)));
+  const { wild } = camps[k];
+  expect(command({ t: 'foundBase', x: foundAt(k)[0], z: foundAt(k)[1] })).toBe('');
+  expect(G.camps[G.scn.camp[k]]?.wild).toBe(wild);
   const moved = G.camps[G.scn.camp[k]];
   expect(Math.hypot(moved.x - CAMP.x, moved.z - CAMP.z)).toBeGreaterThan(30);
 });
@@ -100,6 +102,7 @@ function occupy() {
   start();
   zClear();
   zIndex();
+  for (const c of G.camps) if (c.hall) c.left = 0; // a hall is taken once its guards are down
   const sites = LAYER.doc?.sites;
   if (!sites) throw Error('No objectives');
   const guards = new Map<number, (typeof SOL)[number]>();

@@ -46,7 +46,7 @@ export class Tower {
     this.z = z;
     this.yaw = yaw;
     this.y = groundY(x, z) - 0.04;
-    this.by = { f, who: 0, key: 0 };
+    this.by = { f, who: 0, key: 0, atk: 'normal' };
   }
   /** World point of a spot given ahead, up and to the right of the foot, at the turret's heading and pitch. */
   spot(p: readonly [number, number, number], pitch = this.pitch): [number, number, number] {

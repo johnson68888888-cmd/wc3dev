@@ -1,7 +1,7 @@
 // The ten hand-made map layers resolve: unique ids, every reference names an entry, each landmark and fixed camp
 // lands near its anchor on open ground the horde and our soldiers can walk to.
 import { expect, test } from 'vitest';
-import { courtCamp, isCourtSite } from '../data/court-wild.ts';
+import { hallCamp, isHallSite } from '../data/hall-posts.ts';
 import type { MapAct, MapLayer, Trigger } from '../data/map-layer.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
 import { newGame } from '../sim/game.ts';
@@ -10,9 +10,9 @@ import { foundBaseAt } from '../world/found-base.ts';
 import { CAMP, CELL, cellIdx, gBlock, HALF } from '../world/grid.ts';
 import { LAYER } from './layer-gen.ts';
 
-/** Camps that come with a landmark of the sunken court (court-sites.ts). */
-const courtIds = (l: MapLayer): string[] =>
-  l.sites.flatMap((s) => (isCourtSite(s.appearance) ? [courtCamp(s.appearance)] : []));
+/** Camps that come with a great hall (hall-sites.ts). */
+const hallIds = (l: MapLayer): string[] =>
+  l.sites.flatMap((s) => (isHallSite(s.appearance) ? [hallCamp(s.appearance)] : []));
 /** Every id a trigger or a cache names. */
 function refs(l: MapLayer): { site: string[]; camp: string[]; zone: string[] } {
   const out = { site: [] as string[], camp: [] as string[], zone: [] as string[] };
@@ -40,7 +40,7 @@ test('every layer: unique ids, references resolve, features listed, at most 8 zo
     for (const list of [l.sites, l.camps, l.zones]) expect(new Set(ids(list)).size, p.id).toBe(ids(list).length);
     const r = refs(l);
     for (const id of r.site) expect(ids(l.sites), `${p.id} site ${id}`).toContain(id);
-    for (const id of r.camp) expect([...ids(l.camps), ...courtIds(l)], `${p.id} camp ${id}`).toContain(id);
+    for (const id of r.camp) expect([...ids(l.camps), ...hallIds(l)], `${p.id} camp ${id}`).toContain(id);
     for (const id of r.zone) expect(ids(l.zones), `${p.id} zone ${id}`).toContain(id);
     expect(l.features.length, p.id).toBeGreaterThan(1);
     expect(l.zones.length, p.id).toBeLessThanOrEqual(8);

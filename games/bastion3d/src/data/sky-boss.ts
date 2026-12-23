@@ -1,4 +1,5 @@
 // The emperor of the pale wings, a world boss in two forms: his great moves, in the order he uses them.
+import { t } from '../i18n/t.ts';
 export type FormId = 'J2' | 'J3';
 interface Move {
   /** Its clip. */
@@ -10,34 +11,39 @@ interface Move {
 }
 export const MOVES = {
   J2: [
-    { clip: 'Clap', name: '龙翼轰击', near: 9, note: '双翼后张到极限，向前猛合，月牙风墙把整片尸潮推飞' },
-    { clip: 'Breath', name: '天穹龙息', near: 11, note: '仰首吸气，龙息从左扫到右，烧过的地面随后逐处炸开' },
+    { clip: 'Clap', name: t`龙翼轰击`, near: 9, note: t`双翼后张到极限，向前猛合，月牙风墙把整片敌群推飞` },
+    { clip: 'Breath', name: t`天穹龙息`, near: 11, note: t`仰首吸气，龙息从左扫到右，烧过的地面随后逐处炸开` },
     {
       clip: 'Cannon',
-      name: '苍穹歼灭炮',
+      name: t`苍穹歼灭炮`,
       near: 24,
-      note: '双爪锚地，双翼合成炮轨，三道聚能环逐级锁定，胸口龙核贯穿全场',
+      note: t`双爪锚地，双翼合成炮轨，三道聚能环逐级锁定，胸口龙核贯穿全场`,
     },
   ],
   J3: [
     {
       clip: 'Dive',
-      name: '坠星',
+      name: t`坠星`,
       near: 24,
-      note: '振翅冲出天外，自己化作一颗星砸下来，地壳一圈圈掀翻，只剩一座发光的琉璃坑',
+      note: t`振翅冲出天外，自己化作一颗星砸下来，地壳一圈圈掀翻，只剩一座发光的琉璃坑`,
     },
     {
       clip: 'Verdict',
-      name: '天穹审判',
+      name: t`天穹审判`,
       near: 20,
-      note: '四翼的光汇成一柄巨剑，一剑劈到底，两边的大地整片掀起，裂缝从近到远连环喷发，随后合拢',
+      note: t`四翼的光汇成一柄巨剑，一剑劈到底，两边的大地整片掀起，裂缝从近到远连环喷发，随后合拢`,
     },
-    { clip: 'Invert', name: '引力倒转', near: 14, note: '把整块地面连根拔起，浮岛和尸潮绕着深坑旋转，再一把按回坑里' },
+    {
+      clip: 'Invert',
+      name: t`引力倒转`,
+      near: 14,
+      note: t`把整块地面连根拔起，浮岛和敌群绕着深坑旋转，再一把按回坑里`,
+    },
     {
       clip: 'End',
-      name: '天穹终焉',
+      name: t`天穹终焉`,
       near: 13,
-      note: '摘尽满天星辰，单手托起一轮越来越大的太阳，一掌按到地上，碾着尸潮滚过去，最后猛按一记，大地炸飞',
+      note: t`摘尽满天星辰，单手托起一轮越来越大的太阳，一掌按到地上，碾着敌群滚过去，最后猛按一记，大地炸飞`,
     },
   ],
 } as const satisfies Record<FormId, readonly Move[]>;

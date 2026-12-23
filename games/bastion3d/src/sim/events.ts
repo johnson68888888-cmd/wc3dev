@@ -229,6 +229,8 @@ export const E = {
   sighting: 118,
   /** v = tower projectile kind, id = firing building. Includes intercepted shots. */
   fortContact: 119,
+  /** The wild emperor of the sky forge fell for good, once a match (sky/legacy.ts). x, z = where. */
+  emperorFell: 120,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */
