@@ -1,0 +1,34 @@
+// The calamities' models. Only their lab page asks for them so far.
+import { modelLoader } from '@wc3dev/render';
+import * as T from 'three/webgpu';
+import { menuTurn } from '../app/engine-bridge.ts';
+import { coarseTwins } from '../caldera/canyon-lod.ts';
+import type { Model } from '../legion/puppet.ts';
+import { renderer } from '../render/render.ts';
+import { loadRelics } from '../sky/relics.ts';
+
+const files = import.meta.glob<string>('../assets/calamity/*.glb', { eager: true, query: '?url', import: 'default' });
+const lods = import.meta.glob<string>('../assets/calamity/*.lod', { eager: true, query: '?url', import: 'default' });
+const ready = new Map<string, Model>();
+
+export function calamityModel(id: string): Model {
+  const m = ready.get(id);
+  if (!m) throw Error(`Model ${id} is not loaded`);
+  return m;
+}
+/** Fetches and decodes everything once, before the page opens. */
+export async function loadCalamities(): Promise<void> {
+  if (ready.size) return;
+  const loader = modelLoader(async () => renderer, menuTurn);
+  const all = Object.entries(files).map(async ([file, url]) => {
+    const id = file.slice(file.lastIndexOf('/') + 1, -4);
+    const model = await loader.load(url);
+    model.scene.traverse((o) => {
+      if (o instanceof T.Mesh) o.castShadow = o.receiveShadow = true;
+    });
+    await coarseTwins(model.scene, id, lods[`../assets/calamity/${id}.lod`]);
+    ready.set(id, model);
+  });
+  const relics = loadRelics(loader);
+  await Promise.all([...all, relics, loader.done()]);
+}

@@ -6,7 +6,7 @@ import { padRig } from '../heroes/rig-pad.ts';
 
 interface Lane {
   node: T.Object3D;
-  turn: boolean;
+  kind: 'quaternion' | 'position' | 'scale';
   read: T.Interpolant;
 }
 /** What three's types leave out of a track. */
@@ -43,7 +43,7 @@ export class Puppet {
         const node = this.root.getObjectByName(nodeName);
         if (!node) throw Error(`${clip.name} moves a missing bone: ${nodeName}`);
         nodes.add(node);
-        return { node, turn: propertyName === 'quaternion', read: (track as Sampled).createInterpolant() };
+        return { node, kind: propertyName as Lane['kind'], read: (track as Sampled).createInterpolant() };
       });
       this.lanes.set(clip.name, lanes);
     }
@@ -61,10 +61,10 @@ export class Puppet {
   /** Shows `clip` at `phase` (0..1), `blend` of the way from the held pose. */
   pose(clip: string, phase: number, blend: number): void {
     const t = phase * (this.seconds.get(clip) ?? 0);
-    for (const { node, turn, read } of this.lanes.get(clip) ?? []) {
+    for (const { node, kind, read } of this.lanes.get(clip) ?? []) {
       const v = read.evaluate(t);
-      if (turn) node.quaternion.fromArray(v).normalize();
-      else node.position.fromArray(v);
+      if (kind === 'quaternion') node.quaternion.fromArray(v).normalize();
+      else node[kind].fromArray(v);
     }
     if (blend >= 1) return;
     this.nodes.forEach((n, k) => {

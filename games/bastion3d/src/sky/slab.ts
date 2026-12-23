@@ -14,6 +14,7 @@ export function crustPlate(
   size: number,
   seed: number,
   stands: number,
+  heat = 0.9,
 ): void {
   if (a <= 0 || a > stands + 1.9) return;
   const up = 1 - Math.exp(-a * 15);
@@ -27,5 +28,11 @@ export function crustPlate(
   const under = size * (0.55 * (1 - up) + 0.6 * way(a, stands + 0.7, stands + 1.9) ** 2);
   const mid = size * 0.17;
   const y = groundY(x, z) + hop * (1 - fall) - under;
-  s.relics.slab.pose([x + top[0] * mid, y + top[1] * mid, z + top[2] * mid], face, top, size, 0.9 * Math.exp(-a * 1.2));
+  s.relics.slab.pose(
+    [x + top[0] * mid, y + top[1] * mid, z + top[2] * mid],
+    face,
+    top,
+    size,
+    heat * Math.exp(-a * 1.2),
+  );
 }

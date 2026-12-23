@@ -1,0 +1,90 @@
+// The effect layers of the calamities: the shared dust, rock and crust, and on top of them the matriarch's own flesh,
+// bile and blood.
+import { uniform } from 'three/tsl';
+import * as T from 'three/webgpu';
+import { CardPool } from '../fx/cards.ts';
+import { dice } from '../fx/dice.ts';
+import type { Tint } from '../fx/fire-stage.ts';
+import { Melt } from '../fx/melt.ts';
+import { vec4Dial } from '../sky/cosmos-ink.ts';
+import { Tempest } from '../sky/storm.ts';
+import { groundY } from '../world/heights.ts';
+import { BILE, ICHOR } from './ichor.ts';
+import { gulletFloor, holeInk, poolInk } from './maw-ink.ts';
+import { Petals } from './petals.ts';
+
+export const CLOD: Tint = [0.25, 0.19, 0.13];
+export const OFFAL: Tint = [0.2, 0.022, 0.018];
+export const FUME: Tint = [0.17, 0.17, 0.05];
+export class Brood {
+  readonly group = new T.Group();
+  readonly air = new Tempest();
+  readonly petals = new Petals();
+  readonly bile: Melt;
+  readonly gore: Melt;
+  readonly pit = vec4Dial();
+  readonly pitLife = vec4Dial();
+  readonly pitBeat = vec4Dial();
+  private readonly holes = new CardPool(holeInk(), 10, 1, false);
+  private readonly pools: CardPool;
+  private readonly corner = uniform(new T.Vector2());
+  private readonly gullet: T.Mesh;
+
+  constructor() {
+    const { time } = this.air.fire;
+    this.bile = new Melt(time, 12, 330, BILE);
+    this.gore = new Melt(time, 8, 150, ICHOR);
+    this.pools = new CardPool(poolInk(time), 12, 1, false);
+    this.gullet = gulletFloor(this.pit, this.pitLife, this.pitBeat, this.corner, time);
+    this.group.add(
+      this.air.group,
+      this.petals.mesh,
+      this.bile.group,
+      this.gore.group,
+      this.gullet,
+      this.holes.mesh,
+      this.pools.mesh,
+    );
+  }
+  begin(t: number, dt: number, x: number, z: number): void {
+    this.air.begin(t, dt, x, z);
+    this.petals.mesh.visible = this.gullet.visible = false;
+  }
+  end(): void {
+    this.air.end();
+    for (const p of [this.bile, this.gore, this.holes, this.pools]) p.end();
+  }
+  /** The throat under the petals: x, z, radius, turn; shown until the frame ends. */
+  throat(x: number, z: number, r: number, yaw: number): void {
+    this.pit.value.set(x, z, r, yaw);
+    this.corner.value.set(Math.round(x), Math.round(z));
+    this.gullet.visible = true;
+  }
+  /** Dust on the scale of a body fifteen metres long. */
+  dust(x: number, y: number, z: number, size: number, seed: number, u: number, tint: Tint): void {
+    this.air.dust(x, y, z, size * 1.75, seed, u, tint);
+  }
+  /** Lumps of the crust thrown from round (x, z), turning over as they fly, `b` seconds after. */
+  hurl(x: number, z: number, r: number, b: number, n: number, speed: number, size: number, seed: number): void {
+    if (b <= 0 || b > 2.4) return;
+    for (let i = 0; i < n; i++) {
+      const j = seed + i * 13;
+      const turn = ((i + dice(j, 1)) / n) * Math.PI * 2;
+      const lift = speed * (0.55 + 0.6 * dice(j, 2));
+      const out = r + speed * (0.12 + 0.34 * dice(j, 3)) * b;
+      const [px, pz] = [x + Math.sin(turn) * out, z + Math.cos(turn) * out];
+      const y = groundY(px, pz) + lift * b - 10 * b * b;
+      if (y < groundY(px, pz) - 0.6) continue;
+      const spin = b * (2 + 5 * dice(j, 4)) + i;
+      const [c, s] = [Math.cos(spin), Math.sin(spin)];
+      const long = size * (0.4 + 0.8 * dice(j, 5) ** 2);
+      this.air.relics.block.put([px, y, pz], [s * Math.cos(turn), c, s * Math.sin(turn)], i, long, long * 0.8, 0);
+    }
+  }
+  hole(x: number, y: number, z: number, r: number, seed: number, u: number): void {
+    if (u > 0 && u < 1) this.holes.lay(x, y + 0.06, z, r * 4, seed, seed, u);
+  }
+  pool(x: number, y: number, z: number, r: number, seed: number, u: number): void {
+    if (u > 0 && u < 1) this.pools.lay(x, y + 0.07, z, r * 2.35, seed, seed, u);
+  }
+}
