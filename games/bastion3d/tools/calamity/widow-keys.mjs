@@ -8,14 +8,16 @@ const ALOFT = { grip: [0.05, 0.34, 0.045], az: 0, el: 90 };
 const RAISED = { left: [0.12, 0.27, 0.075], point: [0.25, 1, 0], palm: [1, 0, 0.2], fist: 0.35 };
 const OFFERS = { left: [0.15, 0.13, 0.13], point: [1, 0.25, 0.25], palm: [0, 1, 0], fist: -0.3 };
 const TALON = -0.4;
+/** She too never touches the ground: the hem hangs free of it and is blown back. */
+export const HOVER = { y: 0.14, drift: [-7, 0], flare: -7, trail: 0.5 };
 const idle = {
   seconds: 3.927,
   loop: true,
   turns: 1,
   rows: [
     [0, {}],
-    [1.4, { look: 8, nod: -3, left: [0.07, 0.04, 0.13], roll: 2 }],
-    [2.8, { look: -6, nod: -5, tilt: 4, left: [0.05, 0.03, 0.135] }],
+    [1.4, { y: 0.155, look: 8, nod: -3, left: [0.07, 0.04, 0.13], roll: 2, drift: [-9, 3] }],
+    [2.8, { y: 0.128, look: -6, nod: -5, tilt: 4, left: [0.05, 0.03, 0.135], drift: [-6, -3] }],
   ],
 };
 const alert = {
@@ -28,14 +30,16 @@ const alert = {
   ],
 };
 /** No step to be seen: she glides, and the cloth comes after. */
+/** Leaning into the way she drifts, the umbrella over her, skirt and free arm left behind. */
+const FLOATS = { lean: 13, bow: 3, nod: -13, trail: 0.7, flare: -12, point: [-0.6, -0.8, 0.3] };
 const walk = {
   seconds: 1.9,
   loop: true,
   turns: 1,
   stride: 0.5,
   rows: [
-    [0, { lean: 4, nod: -4, drift: [-15, 3], left: [0.02, 0.03, 0.14] }],
-    [0.95, { lean: 5, nod: -5, drift: [-17, -3], left: [0.0, 0.035, 0.145] }],
+    [0, { ...FLOATS, y: 0.15, drift: [-25, 5], left: [-0.05, 0.05, 0.16], roll: 2 }],
+    [0.95, { ...FLOATS, y: 0.178, lean: 15, drift: [-30, -5], left: [-0.075, 0.065, 0.17], roll: -2 }],
   ],
 };
 const hurt = {
@@ -145,8 +149,8 @@ const shower = {
   hits: [0.56],
   rows: [
     [0, {}],
-    [0.36, { grip: [0.1, 0.05, 0.09], az: 0, el: 78, bow: 14, nod: -14, y: -0.02, flare: 6, spin: -90 }],
-    [0.56, { ...ALOFT, bow: -8, nod: 18, y: 0.015, flare: -6, spin: 270 }, 'in'],
+    [0.36, { grip: [0.1, 0.05, 0.09], az: 0, el: 78, bow: 14, nod: -14, y: 0.1, flare: 6, spin: -90 }],
+    [0.56, { ...ALOFT, bow: -8, nod: 18, y: 0.19, flare: -6, spin: 270 }, 'in'],
     [0.85, { ...ALOFT, ...OFFERS, el: 84, bow: -8, nod: 16, spin: 560 }, 'out'],
     [1.45, { ...ALOFT, ...OFFERS, grip: [0.06, 0.28, 0.06], el: 82, bow: -3, nod: 4, spin: 680 }],
     [1.9, { spin: 720 }],
@@ -159,7 +163,7 @@ const summon = {
   rows: [
     [0, {}],
     [0.26, { ...lefts([0.14, -0.01, 0.1], [1, -0.35, 0], [0, 1, 0], -0.3), bow: 12, nod: -16, lean: 4 }],
-    [0.46, { ...lefts([0.14, 0.28, 0.1], [0.4, 0.9, 0.1], [-0.6, 0.6, 0], 0.4), bow: -9, nod: 8, y: 0.015 }, 'in'],
+    [0.46, { ...lefts([0.14, 0.28, 0.1], [0.4, 0.9, 0.1], [-0.6, 0.6, 0], 0.4), bow: -9, nod: 8, y: 0.18 }, 'in'],
     [0.9, { ...lefts([0.13, 0.27, 0.11], [0.4, 0.9, 0.1], [-0.6, 0.6, 0], 0.6), bow: -8, nod: 5 }, 'out'],
     [1.06, { ...lefts([0.17, 0.18, 0.14], [1, 0.2, 0.3], [0, 1, 0], TALON), bow: 4, nod: -8, drift: [8, 0] }, 'in'],
     [1.55, { ...lefts([0.17, 0.17, 0.14], [1, 0.1, 0.4], [0, 1, 0], -0.3), bow: 4, nod: -8 }, 'out'],
@@ -260,8 +264,8 @@ const birth = {
     [0, { ...SINKS, x: -0.62, y: 0.95 }],
     [2, { ...SINKS, x: -0.62, y: 0.95, flare: 20 }],
     [2.5, { ...SINKS, x: -0.6, y: 0.9, spin: 60, flare: 22, drift: [6, 0] }, 'in'],
-    [4.1, { ...SINKS, x: -0.03, y: 0.03, spin: 300, flare: 18, drift: [-10, 0] }, 'io'],
-    [4.32, { ...SINKS, x: 0, y: -0.02, spin: 330, bow: 12, nod: -18, flare: 30 }, 'out'],
+    [4.1, { ...SINKS, x: -0.03, y: 0.15, spin: 300, flare: 18, drift: [-10, 0] }, 'io'],
+    [4.32, { ...SINKS, x: 0, y: 0.09, spin: 330, bow: 12, nod: -18, flare: 22 }, 'out'],
     [4.7, { grip: [0.13, 0.16, 0.05], az: 0, el: 44, spin: 350, nod: -20, bow: 10, flare: 4 }],
     // the rim goes up, and there is her face
     [4.95, { grip: [0.05, 0.19, 0.09], az: 130, el: 66, spin: 520, nod: 6, bow: -7, flare: 10 }, 'in'],

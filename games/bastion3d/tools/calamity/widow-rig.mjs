@@ -74,7 +74,7 @@ export class PaleWidow {
     const world = { Root: new Matrix4() };
     const shiver = p.shake * sin(t * 61);
     const { hips, waist, chest: heart, head } = trunkOf;
-    const at = new Vector3(p.x, p.y + (this.form.id === 'V13' ? 0.011 * p.sway * sin(t * 1.6) : 0), p.z);
+    const at = new Vector3(p.x, p.y + 0.011 * p.sway * sin(t * 1.6), p.z);
     const root = turned(new Matrix4().makeTranslation(at), hips, q(p.bank, p.yaw, -p.pitch));
     const breath = 0.9 * sin(t * 1.6 - 0.6) * p.sway;
     const pelvis = turned(root, hips, q(p.roll * 0.4, p.twist * 0.25, -p.lean));

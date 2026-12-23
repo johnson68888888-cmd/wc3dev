@@ -1,7 +1,7 @@
 // The pale widow's motions played through: cloth and wings answer everything she does a moment late, each joint later
 // than the one before it.
 import { between } from './play.mjs';
-import { PALE } from './widow-keys.mjs';
+import { HOVER, PALE } from './widow-keys.mjs';
 import { LATE, REST } from './widow-rig.mjs';
 import { AIR, CRIMSON } from './widow-wing-keys.mjs';
 
@@ -31,7 +31,7 @@ function trailing(rows, seconds, loop, winged) {
   return (t) => ({ ...at(t), late: [0, 1, 2, 3, 4].map((k) => soft(t - LAG * k)) });
 }
 export function movesOf(id) {
-  const [keys, base] = id === 'V12' ? [PALE, REST] : [CRIMSON, { ...REST, ...AIR }];
+  const [keys, base] = id === 'V12' ? [PALE, { ...REST, ...HOVER }] : [CRIMSON, { ...REST, ...AIR }];
   return Object.entries(keys).map(([name, { seconds, rows, loop, stride, hits, turns = 0 }]) => {
     const whole = rows.map(([t, pose, how]) => [t, { ...base, ...pose }, how]);
     if (loop) whole.push([seconds, whole[0][1]]);
