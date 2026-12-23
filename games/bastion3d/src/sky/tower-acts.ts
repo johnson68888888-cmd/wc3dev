@@ -90,7 +90,7 @@ function fork(w: Tower): void {
     const path = [...joint(from, [x, y, z]), o.x, y + 0.4, o.z];
     note('fork', o.x, groundY(o.x, o.z) + o.y, o.z, w.yaw, 0.45, path);
   }
-  blast(w.by, x, z, splash, dmg, { stun: 0.7, rim: 0.4 });
+  blast(w.by, x, z, splash, dmg, { stun: 0.3, rim: 0.4 });
 }
 /** The bolt is with each body in turn; the whole path is found as it starts. */
 function chain(w: Tower, k: number): void {
@@ -116,7 +116,7 @@ function lance(w: Tower): void {
   // on through the mark and down to the ground behind it
   const y = Math.max(groundY(x, z) + 0.25, from[1] + ((w.aim.y - from[1]) / d) * (range - 4.6));
   note('lance', from[0], from[1], from[2], w.yaw, 1, [...from, x, y, z]);
-  rake(w.by, w.x, w.z, w.yaw, 3, range, splash, dmg, { push: 1.6, stun: 0.5 });
+  rake(w.by, w.x, w.z, w.yaw, 3, range, splash, dmg, { push: 1.6, stun: 0.3 });
 }
 const rings: Acts['turn'] = (w, dt, run) => {
   const [at] = TOWER.T06.fire;

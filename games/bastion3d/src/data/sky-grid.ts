@@ -177,7 +177,7 @@ const GUNS = {
   }),
   'thunder-spire': gun('T04', 'high', {
     ...{ name: t`雷电塔`, w: 4, h: 5.9, hp: 850, gold: 260, wood: 140, bt: 16, use: 8 },
-    note: t`分叉雷击，并击晕 0.7 秒。`,
+    note: t`分叉雷击，并击晕 0.3 秒。`,
   }),
   'chain-spire': gun('T05', 'high', {
     ...{ name: t`连锁闪电塔`, w: 5, h: 6.1, hp: 950, gold: 420, wood: 180, bt: 20, use: 12 },
@@ -185,7 +185,7 @@ const GUNS = {
   }),
   'rail-lance': gun('T06', 'high', {
     ...{ name: t`聚能电磁炮`, w: 4, h: 4.6, hp: 1000, gold: 520, wood: 240, bt: 22, use: 14 },
-    note: t`三环加速，一线贯穿，并击晕 0.5 秒。`,
+    note: t`三环加速，一线贯穿，并击晕 0.3 秒。`,
   }),
   'rain-battery': gun('T08', 'high', {
     ...{ name: t`暴雨火箭阵列`, w: 5, h: 4.6, hp: 1000, gold: 560, wood: 260, bt: 24, use: 16 },

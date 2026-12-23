@@ -110,10 +110,11 @@ export function planAt(x: number, z: number, w = 0): number {
   return -1;
 }
 
-export function visibleSite(fp: Footprint): boolean {
+/** Every cell is in sight; for a `wide` machine, which clears its own ground, woods and scouted ground will do. */
+export function visibleSite(fp: Footprint, wide = false): boolean {
   for (let i = 0; i < fp.cells.length; i++) {
     const c = fp.cells[i];
-    if (c < 0 || !inSight(cellX(c), cellZ(c))) return false;
+    if (c < 0 || !(inSight(cellX(c), cellZ(c)) || (wide && (gBlock[c] === CELL.tree || known(c))))) return false;
   }
   return true;
 }
@@ -208,7 +209,7 @@ function reserved(def: BuildingDef, fp: Footprint): boolean {
 
 /** Current site verdict for both the deputy and the queue tooltip. */
 export function siteBlock(def: BuildingDef, fp: Footprint): string {
-  if (!visibleSite(fp)) return why('noSight');
+  if (!visibleSite(fp, !!def.mech)) return why('noSight');
   return buildCheck(HUMAN, def, fp) || (keepsRoutes(def, fp) ? '' : why('noRoute'));
 }
 

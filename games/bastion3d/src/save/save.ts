@@ -114,7 +114,7 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 111: the sky forge's war: its fighters, towers and every blow still to come.
 // 112: the forge's halls and guards on the map, and the fall of its emperor.
 // 113: hired machines. 114: the power grid and its machines.
-export const SAVE_VERSION = 114;
+export const SAVE_VERSION = 115;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

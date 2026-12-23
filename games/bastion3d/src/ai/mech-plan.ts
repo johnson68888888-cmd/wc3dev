@@ -9,7 +9,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { mechOf, WORKS } from '../sky/grid.ts';
 import { TOWERS } from '../sky/roster.ts';
-import { emplace } from './battery.ts';
+import { batteryFull, emplace } from './battery.ts';
 import { city, counts } from './city-verbs.ts';
 import { playerDeputy } from './control-state.ts';
 import { fixedSite } from './deputy-sites.ts';
@@ -48,20 +48,31 @@ function settle(key: MechKey, turn: number): boolean {
   }
   return false;
 }
-/** Raises `key`, or a plant when the grid could not feed it. */
-function raise(key: MechKey, turn: number): boolean {
+/** What `key` waits for: a plant when the grid could not feed it, otherwise itself. */
+function next(key: MechKey): MechKey {
   const { mech }: BuildingDef = BDEF[key];
-  if (spare() + (mech?.power ?? 0) < P.spare) return P.plants.some((k) => may(k) && settle(k, turn));
+  if (spare() + (mech?.power ?? 0) >= P.spare) return key;
+  return P.plants.find((k) => may(k) && pays(k)) ?? P.plants[P.plants.length - 1];
+}
+function raise(key: MechKey, turn: number): boolean {
   const gun = GUN_KEYS.find((k) => k === key);
   return (!!gun && emplace(gun, turn)) || settle(key, turn);
+}
+/** Keeps the price of `key` out of the reach of whatever else the city wants this think. */
+function saveFor(key: MechKey): void {
+  OWN.gold = Math.max(0, OWN.gold - BDEF[key].gold);
+  OWN.wood = Math.max(0, OWN.wood - BDEF[key].wood);
 }
 /** One order for the machines. */
 export function raiseMachines(): boolean {
   const d = playerDeputy();
-  if (!d.army || !hasWorks() || counts.tower < P.towers || d.cursor % P.interval) return false;
-  if (city.recover || (city.wave && !city.attacked)) return false;
+  if (!d.army || !hasWorks() || counts.tower < P.towers || !counts.barracks || city.recover) return false;
+  const list = wanted().map(next);
+  if (!list.length) return false;
   const turn = Math.floor(d.cursor / P.interval);
-  return wanted().some((key) => raise(key, turn));
+  if (d.cursor % P.interval === 0 && (!city.wave || city.attacked) && list.some((key) => raise(key, turn))) return true;
+  if (batteryFull() && !pays(list[0])) saveFor(list[0]);
+  return false;
 }
 /** Starts every ready overloader whose towers are in a fight. */
 export function rushMachines(): void {
