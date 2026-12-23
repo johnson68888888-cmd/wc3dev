@@ -39,6 +39,8 @@ export interface GuestRules {
   shape(i: number): Shape | undefined;
   /** It is struck through a zombie row and not by itself. */
   hides(s: Soldier): boolean;
+  /** What a shield over (x, z) lets through of `dmg` that would reach the life of somebody of faction `f`. */
+  ward(f: number, x: number, z: number, dmg: number): number;
 }
 const HOUSES: Partial<GuestRules>[] = [];
 /** Every question goes to the houses in turn; the first that has an answer settles it. No rest arguments: some of these
@@ -102,6 +104,11 @@ export const GUEST: { rules: GuestRules } = {
     hides(s) {
       for (const h of HOUSES) if (h.hides?.(s)) return true;
       return false;
+    },
+    ward(f, x, z, dmg) {
+      let left = dmg;
+      for (const h of HOUSES) if (h.ward) left = h.ward(f, x, z, left);
+      return left;
     },
   },
 };

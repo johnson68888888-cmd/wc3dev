@@ -24,6 +24,7 @@ import { E, EV } from '../sim/events.ts';
 import { builderOf, FLOW_F, HUMAN, isAlly } from '../sim/faction.ts';
 import { DEV, G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
+import { GUEST } from '../units/guest.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, gGate, HALF, inMap, LAYOUT, N, wallTouched } from '../world/grid.ts';
 import { noiseAt } from '../zombies/noise.ts';
 import { garrisonTake, wallSetTake } from './bld-mods.ts';
@@ -202,7 +203,6 @@ function occupy(b: Building): void {
   LAYOUT.ver++;
   if (b.def.wall) wallTouched(b.id);
 }
-
 const garCol = (def: BuildingDef): number[] => Array.from({ length: def.garrison ?? 0 }, () => 0);
 
 function onBuildingDone(b: Building): void {
@@ -230,7 +230,6 @@ export function constructStep(b: Building, dt: number): void {
   onBuildingDone(b);
 }
 
-// ---------------------------------------------------------------- damage / destruction
 /** Damage multiplier of an atk hit on b: its armor type and value (data/units.ts ARMOR_K), and its material. */
 const bTakeMul = (b: Building, atk: AtkType): number =>
   dmgMul(atk, b.def.armorType ?? BUILDING_ARMOR) * materialMul(b.def.key, atk, b.lv) * armorShare(b.def.armor ?? 0);
@@ -238,7 +237,8 @@ const bTakeMul = (b: Building, atk: AtkType): number =>
 /** Damages building b by an atk hit of dmg, scaled by its armor and material. */
 export function bDamage(b: Building, dmg: number, atk: AtkType, source = -1): void {
   if (!b.alive || (DEV.god && isAlly(HUMAN, b.f))) return;
-  b.hp -= dmg * bTakeMul(b, atk) * garrisonTake(b) * (isAlly(HUMAN, b.f) ? wallSetTake() : 1);
+  const loss = dmg * bTakeMul(b, atk) * garrisonTake(b) * (isAlly(HUMAN, b.f) ? wallSetTake() : 1);
+  b.hp -= GUEST.rules.ward(b.f, b.x, b.z, loss);
   if (b.def.alarm && G.time - b.hitT >= 1) noiseAt(b.x, b.z, b.def.alarm / ZOMBIE.noiseR);
   b.hitT = G.time;
   if (b.def.wall) wallTouched(b.id);
@@ -265,9 +265,8 @@ function vacate(b: Building): void {
   for (const o of BLD) if (o.alive && o.done && o.def.key === 'saw') sawClaim(o);
 }
 
-/** Set by sim.ts: collapse.ts's `collapseAt` / `releaseHouse` (collapse.ts needs units.ts, which imports this
- *  module), the build deputy's `deputyFell` (a building fell to damage) and outcome.ts's `buildingLost` (its
- *  faction may be out). */
+/** Set by sim.ts, whose modules import this one: collapse.ts's `collapseAt` / `releaseHouse`, the build deputy's
+ *  `deputyFell` (a building fell to damage) and outcome.ts's `buildingLost` (its faction may be out). */
 export const BLD_HOOK: {
   collapse: (b: Building) => void;
   release: (b: Building, n: number, spread: number) => void;

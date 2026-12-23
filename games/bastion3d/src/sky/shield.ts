@@ -81,7 +81,7 @@ export class Dome {
     this.strength -= weight;
     if (this.strength > 0) return;
     this.broken = 0;
-    note('burst', at.x + d.x * DOME.r, at.y + d.y * DOME.r, at.z + d.z * DOME.r, 0, DOME.r);
+    note('burst', at.x + d.x * DOME.r, at.y + d.y * DOME.r, at.z + d.z * DOME.r, 0, DOME.r, [at.x, at.y, at.z]);
   }
   /** Runs `dt` seconds with `power` 0..1.9 from the tower. */
   step(dt: number, power: number): void {
@@ -104,6 +104,24 @@ export class Dome {
       WAR.time,
       this.strength / DOME.bears,
     );
+  }
+  /** Shows a shield of the match as the simulation has it: how far it is up, the share it can still bear and the
+   *  seconds since it broke (-1: whole). Its dents are the war's notes. */
+  mirror(x: number, z: number, rose: number, share: number, broken: number): void {
+    const { at } = this;
+    at.set(x, groundY(x, z), z);
+    this.mesh.position.copy(at);
+    for (const d of this.dents) d.w = 9;
+    let k = 0;
+    for (let i = WAR.notes.length - 1; i >= 0 && k < DENTS; i--) {
+      const n = WAR.notes[i];
+      if (n.kind !== 'dent' || n.path[0] !== x || n.path[2] !== z) continue;
+      const [dx, dy, dz] = [n.x - x, Math.max(0.6, n.y - at.y) * 4, n.z - z];
+      const l = Math.hypot(dx, dy, dz) || 1;
+      this.dents[k++].set(dx / l, dy / l, dz / l, WAR.time - n.at);
+    }
+    this.life.value.set(rose, Math.max(0, Math.min(1, broken / 0.7)), WAR.time, share);
+    this.mesh.visible = rose > 0.01 || (broken >= 0 && broken < 0.7);
   }
   /** Nobody of the horde walks in: they are set back at the skin, and it rings under their blows. */
   private hold(): void {

@@ -40,7 +40,7 @@ export function bUpdate(dt: number): void {
     }
     if (b.winter > 0) winterStep(b, dt);
     if (b.rep > 0) repairStep(b, dt);
-    if (b.st.range) weaponStep(b, dt);
+    if (b.st.range && !b.def.mech) weaponStep(b, dt);
   }
   if (!FLOW.soft) return;
   FLOW.softT += dt;

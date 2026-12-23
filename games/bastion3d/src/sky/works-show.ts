@@ -7,7 +7,6 @@ import { AMBER, BLUE, CINDER, fade } from './tones.ts';
 import { drawIn } from './tower-show.ts';
 import { crawl, PALE, voltArc } from './volt.ts';
 import { during, type Plant, SEAT, welding } from './works.ts';
-import { YARD } from './yard.ts';
 
 type P3 = readonly [number, number, number];
 const STEAM: Tint = [0.46, 0.48, 0.5];
@@ -196,7 +195,7 @@ const SHOW: Partial<Record<Plant['m']['id'], (s: Tempest, w: Plant) => void>> = 
     }
   },
   P03(s, w) {
-    if (!repairing(w)) return;
+    if (w.idle || !repairing(w)) return;
     weld(s, w.m.tip('foreL', [2.2, -2, 1.4]), 9, run(w));
     const p = w.m.tip('foreR', [1.05, -2.3, -2.9]);
     crawl(p[0], p[1], p[2], 0.45, s.time, 3, 5, run(w));
@@ -230,7 +229,7 @@ const SHOW: Partial<Record<Plant['m']['id'], (s: Tempest, w: Plant) => void>> = 
     const p = w.m.tip('orb', [0, 0.5, 0]);
     s.glow(...p, 4.4, BLUE, 0.45 * run(w));
     crawl(p[0], p[1], p[2], 2.1, s.time, 5, 4, 0.6 * run(w));
-    if (YARD.dome?.up) s.beam(p, [p[0], w.m.root.position.y + 9.4, p[2]], 1.1, BLUE, 4, 0.55);
+    if (w.shield) s.beam(p, [p[0], w.m.root.position.y + 9.4, p[2]], 1.1, BLUE, 4, 0.55);
   },
 };
 const PALE_LIGHT: Tint = [0.8, 1.2, 2];

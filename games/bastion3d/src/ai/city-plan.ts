@@ -31,6 +31,7 @@ import { heroPilot, playerDeputy } from './control-state.ts';
 import { available, grown, recruit, woodGlut } from './deputy-recruit.ts';
 import { investDistrict } from './district.ts';
 import { underArmed } from './forecast.ts';
+import { raiseMachines } from './mech-plan.ts';
 import { OWN } from './own-view.ts';
 import { investStock } from './stock-plan.ts';
 
@@ -213,7 +214,7 @@ function develop() {
   const canStudy = !!playerDeputy().army && G.wave >= CITY.improve;
   const missing = canStudy && ARMY.tech.some((k) => G.tech[k] < TECH_DEF[k].cost.length);
   if (missing && research()) return true;
-  if (investStock() || raiseBattery() || balanceCity()) return true;
+  if (raiseMachines() || investStock() || raiseBattery() || balanceCity()) return true;
   return canStudy && !missing && research();
 }
 function startInfrastructure() {

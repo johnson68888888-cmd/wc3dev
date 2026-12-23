@@ -8,6 +8,7 @@ import { BATTERY as B } from '../data/batteries.ts';
 import { BDEF } from '../data/buildings.ts';
 import { BASE_SIZE } from '../data/map.ts';
 import { TECH_DEF } from '../data/research.ts';
+import type { GUN_KEYS } from '../data/sky-grid.ts';
 import { STORAGE as S } from '../data/storage.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -21,7 +22,7 @@ import { hordeFull, hordeTier } from './horde-state.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords } from './own-view.ts';
 
-type Turret = 'tower' | 'frost' | 'ballista';
+type Turret = 'tower' | 'frost' | 'ballista' | (typeof GUN_KEYS)[number];
 function batteries(key: Turret) {
   const a = playerDeputy().army;
   if (!a) return [];
@@ -37,7 +38,8 @@ function batteries(key: Turret) {
   return [0, 1, 2, 3].sort((u, v) => scores[v] - scores[u]);
 }
 
-function emplace(key: Turret, phase: number) {
+/** One gun at the shoulder of the gate that needs it most. */
+export function emplace(key: Turret, phase: number): boolean {
   const d = BDEF[key];
   if (!ownAffords(d.gold, d.wood + C.wallBuffer)) return false;
   const sides = batteries(key);

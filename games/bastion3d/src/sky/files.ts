@@ -24,6 +24,7 @@ function bust(id: UnitId, { scene, animations }: Model): void {
   turned.add(body);
   registerPortrait(SKY_KEY[id], turned, animations);
 }
+export const hasSky = (id: SkyId): boolean => ready.has(id);
 export function skyModel(id: SkyId): Model {
   const m = ready.get(id);
   if (!m) throw Error(`Model ${id} is not loaded`);

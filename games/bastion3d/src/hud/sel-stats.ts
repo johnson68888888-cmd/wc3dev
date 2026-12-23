@@ -1,6 +1,5 @@
 // Combat columns of the selection panel (sel-card.tsx): 攻击 / 护甲 and the stat table of a soldier or hero, a
-// zombie and a building. Every number comes from a stat breakdown (the sim's own modifier functions), so the white
-// value, the green or red change and the hover's source rows never need a second formula here.
+// zombie and a building. Every number is a stat breakdown of the sim's own modifiers, never a second formula here.
 import type { OrderKind } from '@wc3dev/rts/sim';
 import {
   bldArrowsBreakdown,
@@ -51,10 +50,11 @@ import { atkMatrixLines, buildingInfo, ORDER_NAME } from './describe.ts';
 import { pctOf } from './format.ts';
 import { guardMove } from './guard-move.ts';
 import { lordMove } from './lord-move.ts';
+import { mechRows } from './mech-rows.ts';
 import type { BigStat, StatRow } from './sel-card.tsx';
 import { evadeNote, ORDER_NOTE, RANGE_NOTE, SIGHT_NOTE } from './stat-notes.ts';
 import { type StatFmt, shownStat } from './stat-tip.ts';
-/** A combat column's content: either big row may be missing (a building without a weapon). */
+/** A combat column's content: a building without a weapon has no 攻击 row. */
 export interface Combat {
   atk?: BigStat;
   arm?: BigStat;
@@ -257,7 +257,7 @@ export function buildingCombat(b: Building): Combat {
     atk = atkStat(bldAtkBreakdown(b), b.st.atkType ?? b.def.atkType ?? 'normal', extra);
     rows.push(...weaponRows(b));
   }
-  return { atk, arm: bldArmStat(b), rows: [...rows, ...buildingRows(b)] };
+  return { atk, arm: bldArmStat(b), rows: [...rows, ...mechRows(b), ...buildingRows(b)] };
 }
 /** The garrison tip: range and damage only for a building with its own weapon (b.st.range), the cut taken always. */
 export function garrisonLines(b: Building): string[] {

@@ -11,12 +11,15 @@ import { flyAll } from './flight.ts';
 import { hiredBlow, hiredEnd, hiredStep, hiredTake } from './hired.ts';
 import { buried, garrison, guardBear, guardRaze, guardStep, guardStrike, machineIn } from './host.ts';
 import { settleLifts } from './lifted.ts';
+import { plantsStep, wardTake } from './plants.ts';
 import { FIGHTERS, TOWERS } from './roster.ts';
 import { isStill } from './striker.ts';
 import { forget, WAR } from './war.ts';
 
 export function warStep(dt: number): void {
+  const was = WAR.time;
   WAR.time += dt;
+  plantsStep(dt, was);
   for (let k = 0; k < TOWERS.length; k++) TOWERS[k].step(dt);
   for (let k = 0; k < FIGHTERS.length; k++) {
     const f = FIGHTERS[k];
@@ -40,6 +43,7 @@ addHouse({
   blow: hiredBlow,
   take: hiredTake,
   after: warStep,
+  ward: wardTake,
   enrol: garrison,
   strike: guardStrike,
   raze: guardRaze,

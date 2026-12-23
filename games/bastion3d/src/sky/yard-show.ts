@@ -4,15 +4,20 @@ import { groundY } from '../world/heights.ts';
 import type { Tempest } from './storm.ts';
 import { BLUE, ends, fade, type Show } from './tones.ts';
 import { crawl, PALE, voltArc } from './volt.ts';
-import { FENCE, lineAt, links, stoneAt, YARD } from './yard.ts';
+import { FENCE, lineAt, stoneAt, YARD } from './yard.ts';
 
 type P3 = readonly [number, number, number];
+interface Post {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+/** A line between two posts and how much current it carries, 0..1. */
+export type FenceLine = readonly [Post, Post, number];
 /** Three lines of current between every two posts, sagging and jumping. */
-export function drawFence(s: Tempest): void {
-  for (const [k, [a, b]] of links().entries()) {
-    const on = Math.min(1, a.power, b.power);
+export function drawFence(s: Tempest, lines: readonly FenceLine[]): void {
+  for (const [k, [p, q, on]] of lines.entries()) {
     if (on < 0.05) continue;
-    const [p, q] = [a.m.root.position, b.m.root.position];
     const high = FENCE.high;
     voltArc([p.x, p.y + high, p.z], [q.x, q.y + high, q.z], s.time, k * 31, 1.1, on);
     for (let j = 0; j < 2; j++) {
@@ -42,9 +47,7 @@ export const shock: Show = (s, n, a) => {
 };
 /** The dome gives way: splinters of light thrown off its skin, one hard front along the ground. */
 export const burst: Show = (s, n, a) => {
-  const dome = YARD.dome;
-  if (!dome) return;
-  const { x, y, z } = dome.at;
+  const [x, y, z] = n.path;
   s.glow(n.x, n.y, n.z, 10, BLUE, 1.6 * fade(a, 0.3));
   s.ring(x, y, z, n.size * (0.9 + a * 0.9), BLUE, n.seed, a / 0.5);
   for (let i = 0; i < 90; i++) {

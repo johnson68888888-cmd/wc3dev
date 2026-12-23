@@ -6,6 +6,7 @@ import { HEAL } from './camp-heal.ts';
 import { IDEF } from './items.ts';
 import { LEGEND } from './legend.ts';
 import { LORD_STATUS } from './lord-status.ts';
+import { MECH_STATUS } from './mech-status.ts';
 import { MUTATIONS } from './mutations.ts';
 import { RUNE_DEF } from './runes.ts';
 import { SETS } from './sets.ts';
@@ -239,6 +240,7 @@ export const STATUS = {
     icon: 'set:wall:1',
     on: 'building',
   },
+  ...MECH_STATUS,
   camp: {
     name: t`营地休整`,
     tip: t`每秒恢复最大生命的 ${HEAL.share * 100}%，指挥中心或水井旁为 ${HEAL.core * 100}%`,

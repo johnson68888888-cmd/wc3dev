@@ -28,6 +28,7 @@ import { guarded, type Soldier } from '../units/units.ts';
 import { zStatusLeft, zStatusShare } from '../zombies/status.ts';
 import { Z } from '../zombies/zombies.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
+import { mechStatus } from './mech-rows.ts';
 import { fmt } from './sel-stats.ts';
 import { type TipContent, tipHandlers } from './tooltip.tsx';
 
@@ -130,6 +131,7 @@ export function buildingStatus(b: Building): Shown[] {
   }
   if (b.done && inMendAura(b.x, b.z)) shown.push({ k: 'mend', left: -1, share: 1, n: 1 });
   if (wallSetTake() < 1) shown.push({ k: 'wallset', left: -1, share: 1, n: 1 });
+  shown.push(...mechStatus(b));
   if (bBurning(b)) shown.push({ k: 'fire', left: -1, share: 1, n: 1 });
   if (b.rep > 0) shown.push({ k: 'repair', left: -1, share: 1, n: 1 });
   return shown;

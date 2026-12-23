@@ -18,6 +18,7 @@ import {
   BUILDING_ARMOR,
   dmgMul,
 } from '../data/damage.ts';
+import type { MechDef } from '../data/def-shape.ts';
 import { isHire, isMortar, WARDENS } from '../data/frontier.ts';
 import { ECO_TICK } from '../data/game.ts';
 import type { GuardId } from '../data/hall-posts.ts';
@@ -48,6 +49,7 @@ export function buildingInfo(d: BuildingDef): string {
   const R = BLD_RULES;
   const parts: string[] = [];
   if (d.note) parts.push(d.note);
+  if (d.mech) parts.push(powerLine(d.mech));
   if (d.range) parts.push(t`${statLine(d)}。${atkText(d.atkType ?? 'normal')}。`);
   if (d.pop) parts.push(t`+${d.pop} 人口。`);
   const income = [d.ig ? t`+${d.ig} 金` : '', d.iw ? t`+${d.iw} 木` : ''].filter(Boolean).join(' ');
@@ -61,8 +63,12 @@ export function buildingInfo(d: BuildingDef): string {
   return joinClauses(parts);
 }
 
+/** What a machine gives to or takes from the grid. */
+const powerLine = ({ power }: MechDef): string => (power > 0 ? t`发电 ${power}。` : t`耗电 ${-power}。`);
+
 /** A building's short type under its name: wall, defence, army, economy or support. */
 export function buildingKind(d: BuildingDef): string {
+  if (d.mech) return d.range ? t`机械塔` : t`电力设施`;
   if (d.wall) return t`城墙`;
   if (d.range) return t`防御建筑`;
   if (d.key === 'lordAltar') return t`奇迹建筑`;

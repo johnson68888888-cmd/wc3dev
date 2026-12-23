@@ -13,4 +13,11 @@ export const STATUS_ICON = {
   },
   haste: { d: 'M5 18 L13 6 L16 12 L21 8 L14 21 L11 15 Z', f: 'M5 18 L13 6 L16 12 L21 8 L14 21 L11 15 Z', c: 'gold' },
   dmg2x: { d: 'M4 21 L18 7 M14 5 H21 V12 M7 5 L21 19 M5 14 V21 H12', c: 'ember' },
+  unpowered: { d: 'M15 2 L7 14 H12.5 L10.5 23 L19 11 H13.5 Z M3 5 L23 21', c: 'ember' },
+  switchedOff: { d: `M13 3 V12 M8 6 A8.5 8.5 0 1 0 18 6` },
+  overdrive: {
+    d: 'M9 3 L4 13 H8 L6 22 L13 10 H9 Z M18 3 L13 13 H17 L15 22 L22 10 H18 Z',
+    f: 'M9 3 L4 13 H8 L6 22 L13 10 H9 Z M18 3 L13 13 H17 L15 22 L22 10 H18 Z',
+    c: 'q2',
+  },
 } as const satisfies Record<string, Glyph>;

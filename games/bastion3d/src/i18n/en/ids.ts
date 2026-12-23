@@ -37,5 +37,7 @@ export const EN_IDS: Readonly<Record<string, string>> = {
   防御: 'Defense',
   辅助: 'Support',
   奇迹: 'Wonders',
+  机械: 'Machines',
+  电力: 'Power',
   常用: 'Favorites',
 };

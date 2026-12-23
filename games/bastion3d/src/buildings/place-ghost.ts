@@ -11,6 +11,7 @@ import { hexRgb, pal } from '../render/palette.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { HUMAN, holds } from '../sim/faction.ts';
+import { mechModel } from '../sky/mech-view.ts';
 import { gBlock, HALF, N, terrData } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { modelFor } from './building-models.ts';
@@ -20,7 +21,8 @@ import { WALL_MAT, wallGeos } from './wall-models.ts';
 
 const ghost = new PlacementGhost(scene, { time: GU.uTime, ground: groundY, maxCells: CITY.maxPlans + 400 });
 const ghostModel = (key: BuildingKey): THREE.Object3D => {
-  const g = modelFor(key);
+  const { mech }: BuildingDef = BDEF[key];
+  const g = (mech && mechModel(mech.id)) || modelFor(key);
   if (key === 'ballista') {
     const t = modelFor('ballistaTop');
     t.position.y = BUILDING_FX.turret.y;

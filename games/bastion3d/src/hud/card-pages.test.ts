@@ -4,6 +4,7 @@ import {
   BUILD_GROUPS,
   BUILD_LIMIT,
   BUILD_TABS,
+  buildTabs,
   DEFAULT_FAVORITES,
   nextBuildTab,
   validFavorites,
@@ -22,7 +23,8 @@ test('cardSlots: at least 4 × 4, grows by rows so every command plus the last s
 });
 
 test('build tabs omit empty categories and favorites reject malformed saves', () => {
-  expect(BUILD_TABS).toEqual(['经济', '军事', '防御', '辅助', '奇迹', '常用']);
+  expect(BUILD_TABS).toEqual(['经济', '军事', '防御', '辅助', '奇迹', '机械', '电力', '常用']);
+  expect(buildTabs(false)).toEqual(['经济', '军事', '防御', '辅助', '奇迹', '常用']);
   expect(Object.values(BUILD_GROUPS).flat().sort()).toEqual([...BUILD_ORDER].sort());
   expect(BUILD_GROUPS.防御).toEqual(['wall', 'swall', 'tower', 'ballista', 'catapult', 'lookout', 'frost', 'gate']);
   expect(DEFAULT_FAVORITES).toEqual([...BUILD_ORDER.slice(0, 10), 'frost', 'gate']);
@@ -60,8 +62,8 @@ test('a page with fourteen actions keeps both utility buttons in its fourth row'
   expect(buttons.at(-1)?.act).toBe('demolish');
 });
 test('nextBuildTab cycles forward and backward across BUILD_TABS', () => {
-  expect(nextBuildTab('常用', 1)).toBe('经济');
-  expect(nextBuildTab('经济', 1)).toBe('军事');
-  expect(nextBuildTab('军事', -1)).toBe('经济');
-  expect(nextBuildTab('经济', -1)).toBe('常用');
+  expect(nextBuildTab('常用', 1, BUILD_TABS)).toBe('经济');
+  expect(nextBuildTab('经济', 1, BUILD_TABS)).toBe('军事');
+  expect(nextBuildTab('军事', -1, BUILD_TABS)).toBe('经济');
+  expect(nextBuildTab('经济', -1, BUILD_TABS)).toBe('常用');
 });

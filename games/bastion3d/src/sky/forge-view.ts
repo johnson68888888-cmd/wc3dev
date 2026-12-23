@@ -15,8 +15,8 @@ import { WAR } from './war.ts';
 import { drawWar } from './war-show.ts';
 import type { Plant } from './works.ts';
 import { drawWork } from './works-show.ts';
-import { YARD } from './yard.ts';
-import { drawFence, drawStones } from './yard-show.ts';
+import { links, YARD } from './yard.ts';
+import { drawFence, drawStones, type FenceLine } from './yard-show.ts';
 
 export class ForgeView {
   readonly group = new T.Group();
@@ -25,7 +25,12 @@ export class ForgeView {
   effects = true;
   sees: Sees = () => true;
   /** Halls and plants in the picture. */
-  stage = (_dt: number): readonly Plant[] => YARD.works;
+  stage = (_dt: number): readonly Plant[] => {
+    for (const w of YARD.works) Object.assign(w, { supply: YARD.supply, shield: !!YARD.dome?.up });
+    return YARD.works;
+  };
+  fence = (): readonly FenceLine[] =>
+    links().map(([a, b]) => [a.m.root.position, b.m.root.position, Math.min(1, a.power, b.power)]);
   readonly dome = new Dome();
   readonly crew = new Crew();
   private readonly flight = new FlightView();
@@ -38,6 +43,7 @@ export class ForgeView {
     const { notes, shots } = WAR;
     return (
       FIGHTERS.some((f) => this.sees(f.x, f.z, 12)) ||
+      TOWERS.some((w) => this.sees(w.x, w.z, 9)) ||
       notes.some((n) => this.sees(n.x, n.z, SHOW_REACH)) ||
       shots.some((p) => this.sees(p.x, p.z, 8))
     );
@@ -51,16 +57,16 @@ export class ForgeView {
     if (!busy && !this.group.visible) return;
     this.group.visible = busy;
     for (const w of TOWERS) w.shown = w.t < 0 ? -1 : Math.max(0, w.t - lag);
-    for (const w of works) w.frame(gdt, YARD.supply);
+    for (const w of works) w.frame(gdt);
     this.crew.frame(gdt, a, lag, sees);
     this.dome.show();
     storm.begin(WAR.time - lag, gdt, CAM.tx, CAM.tz);
     if (this.effects) {
-      for (const w of TOWERS) drawTower(storm, w);
+      for (const w of TOWERS) if (sees(w.x, w.z, 9)) drawTower(storm, w);
       drawFighters(storm, this.crew);
       drawWar(storm, lag, sees);
       for (const w of works) drawWork(storm, w);
-      drawFence(storm);
+      drawFence(storm, this.fence());
       drawStones(storm, lag);
     }
     this.flight.draw(storm, lag, sees);

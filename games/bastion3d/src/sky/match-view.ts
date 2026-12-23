@@ -6,6 +6,7 @@ import sfxSkyUrl from '../assets/sfx/sfx-sky.mp3?url';
 import { SFX_SKY } from '../assets/sfx/sfx-sky.ts';
 import { keepAtlas } from '../audio/sound.ts';
 import { isForm } from '../data/sky-boss.ts';
+import { SHOCK } from '../data/sky-grid.ts';
 import { SKY_POSTS, type SkySite } from '../data/sky-wild.ts';
 import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
@@ -13,11 +14,14 @@ import { LAYER } from '../scenario/layer-gen.ts';
 import { siteKnown } from '../scenario/site-known.ts';
 import { G } from '../sim/game-state.ts';
 import { addGuestView } from '../units/guest-view.ts';
+import { groundY } from '../world/heights.ts';
 import { inSight } from '../world/vision.ts';
 import type { Emperor } from './emperor.ts';
 import { loadSky } from './files.ts';
 import { ForgeView } from './forge-view.ts';
 import { Machine } from './machine.ts';
+import { MECH_MODELS, mechFrame, prepareMechs } from './mech-view.ts';
+import { gridLines } from './plants.ts';
 import { FIGHTERS } from './roster.ts';
 import { Plant } from './works.ts';
 
@@ -26,8 +30,6 @@ const DONE = 30;
 const isSkySite = (key: string | undefined): key is SkySite => !!key && Object.hasOwn(SKY_POSTS, key);
 const CREW = Object.values(SKY_POSTS).flatMap((p) => p.crew);
 const HALLS = Object.values(SKY_POSTS).map((p) => p.model);
-/** The barrel in the workshop's claw is a tower's. */
-const PARTS = ['T01'] as const;
 
 const kit: { view?: ForgeView } = {};
 const halls = new Map<SkySite, Plant>();
@@ -41,13 +43,17 @@ export const needsForge = (): boolean =>
   !!LAYER.doc?.sites.some((s) => isSkySite(s.appearance));
 
 export async function loadForge(): Promise<void> {
-  await loadSky([...new Set([...HALLS, ...PARTS, ...CREW, 'J3' as const])]);
+  await loadSky([...new Set([...HALLS, ...MECH_MODELS, ...CREW, 'J3' as const])]);
   if (kit.view) return;
   void keepAtlas(sfxSkyUrl, SFX_SKY);
   const view = new ForgeView();
   view.crew.prepare([...CREW, 'J3']);
   view.sees = (x, z, r) => inSight(x, z) && inView(x, z, r);
-  view.stage = stage;
+  view.stage = (dt) => [...stage(dt), ...mechFrame(dt)];
+  view.fence = () =>
+    gridLines()
+      .filter(([a, b]) => inView((a.x + b.x) / 2, (a.z + b.z) / 2, SHOCK.line))
+      .map(([a, b]) => [foot(a), foot(b), 1]);
   kit.view = view;
   // in the scene from the start, so that their shaders are ready with the map's
   for (const [site, { model }] of Object.entries(SKY_POSTS)) {
@@ -56,10 +62,12 @@ export async function loadForge(): Promise<void> {
     halls.set(site as SkySite, hall);
     scene.add(hall.m.root);
   }
+  prepareMechs();
   scene.add(view.group);
   addGuestView((gdt, a) => view.frame(gdt, a));
 }
 
+const foot = ({ x, z }: { x: number; z: number }) => ({ x, y: groundY(x, z), z });
 /** The landmark `site` at (x, z), or nothing while its model is not there. */
 export function skyHall(site: SkySite, x: number, z: number): T.Group | undefined {
   const k = LAYER.doc?.sites.findIndex((d) => d.appearance === site) ?? -1;

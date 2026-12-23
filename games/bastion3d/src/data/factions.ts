@@ -4,6 +4,7 @@
 import { t } from '../i18n/t.ts';
 import type { BuildingKey } from './buildings.ts';
 import { COLONY_KEYS } from './horde-sites.ts';
+import { MECH_KEYS } from './sky-grid.ts';
 import type { UnitKey } from './units.ts';
 import { ZTYPE } from './zombies.ts';
 
@@ -82,6 +83,7 @@ export const FACTIONS: readonly FactionDef[] = [
       'altar',
       'shop',
       'brazier',
+      ...MECH_KEYS,
     ],
     units: [
       'ranger',

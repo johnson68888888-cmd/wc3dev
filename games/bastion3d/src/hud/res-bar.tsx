@@ -11,6 +11,7 @@ import { siteIncome } from '../scenario/sites.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { fullness, spaceFor, stockLimit } from '../sim/storage.ts';
+import { gridNow, WORKS } from '../sky/grid.ts';
 import { popUsed } from '../units/units.ts';
 import { ZS } from '../zombies/zombies.ts';
 import { focusGame } from './actions.ts';
@@ -18,6 +19,7 @@ import { jumpDamaged, jumpGold, jumpPop, jumpThreat, jumpWood } from './cam-acti
 import { resFlash } from './deny.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { breakdown, earnedLines, type IncomeSource, incomeLines } from './income.ts';
+import { powerLines } from './mech-rows.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 import { WeatherBadge } from './weather-badge.tsx';
 
@@ -100,6 +102,22 @@ function damagedChip(): JSX.Element | null {
   );
 }
 
+/** The power grid, once the player has a machine: red while something waits for current. */
+function powerChip(): JSX.Element | null {
+  if (!WORKS.length) return null;
+  const { made, asked } = gridNow();
+  return (
+    <Res
+      id="c-power"
+      icon="power"
+      label={t`耗电 / 发电`}
+      value={`${asked}/${made}`}
+      warn={asked > made}
+      lines={powerLines}
+    />
+  );
+}
+
 export function Resources(): JSX.Element {
   const w = wallet(HUMAN);
   const inc = G.income[HUMAN];
@@ -135,6 +153,7 @@ export function Resources(): JSX.Element {
         onClick={jumpPop}
         lines={() => [t`点击循环定位民居 / 兵营`]}
       />
+      {powerChip()}
       <Res
         id="c-zombies"
         icon="zombie"

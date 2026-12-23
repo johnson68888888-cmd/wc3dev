@@ -4,6 +4,7 @@ import { line4 } from '@wc3dev/rts/sim';
 import { CITY } from '../data/ai.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { BuildingDef, BuildingKey } from '../data/buildings.ts';
+import { isMech } from '../data/sky-grid.ts';
 import { PLACE_VIEW } from '../data/view.ts';
 import { t } from '../i18n/t.ts';
 import { why } from '../sim/reason.ts';
@@ -181,10 +182,11 @@ export function rowKey(key: BuildingKey, i: number): string {
   return keys[i];
 }
 
-/** A footprint cell shows green: free ground inside the builder's territory (`held`; the camp centre may clear trees
- *  anywhere flat). */
+/** A footprint cell shows green: free ground inside the builder's territory (`held`), trees too for a machine; the
+ *  camp centre may clear trees anywhere flat. */
 export function cellFree(block: number, held: boolean, key: BuildingKey): boolean {
-  return key === 'cc' ? block === CELL.free || block === CELL.tree : block === CELL.free && held;
+  const open = block === CELL.free || (block === CELL.tree && (key === 'cc' || isMech(key)));
+  return open && (held || key === 'cc');
 }
 
 /** Placement tip line of a sawmill spot: claimable trees, the wood they hold (negative = infinite) and tick yield. */

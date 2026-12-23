@@ -1,6 +1,5 @@
 // The blows that land later (war.ts LateBlow), carried out when their time has come.
 import { END } from '../data/sky-boss.ts';
-import { DOOM } from '../data/sky-war.ts';
 import { groundY } from '../world/heights.ts';
 import { body } from './act-kit.ts';
 import { underSun } from './ascended-acts.ts';
@@ -44,8 +43,8 @@ const DOERS: { readonly [K in LateBlow['do']]: Doer<K> } = {
     note('aftershock', x, groundY(x, z), z, yaw, END.r + 5);
     blast(by, x, z, END.r + 5, dmg, { push: 5, stun: 1, rim: 1 });
   },
-  ember(by, { x, z }) {
-    blast(by, x, z, 3, DOOM.ember, { push: 2 });
+  ember(by, { x, z, dmg }) {
+    blast(by, x, z, 3, dmg, { push: 2 });
     note('nova', x, groundY(x, z), z, 0, 2.6);
   },
 };

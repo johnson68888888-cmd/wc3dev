@@ -3,7 +3,15 @@ import { computed, signal } from '@preact/signals';
 import type { PointOrder } from '@wc3dev/rts/sim';
 import { TEST } from '../app/env.ts';
 import { PREFS, setPref } from '../app/prefs.ts';
-import { BUILD_GROUPS, type BuildChoice, type BuildTab, FAVORITES_TAB, nextBuildTab } from '../data/build-tabs.ts';
+import { hasWorks } from '../buildings/contracts.ts';
+import {
+  BUILD_GROUPS,
+  type BuildChoice,
+  type BuildTab,
+  buildTabs,
+  FAVORITES_TAB,
+  nextBuildTab,
+} from '../data/build-tabs.ts';
 import type { Cost } from '../data/buildings.ts';
 import { HELL } from '../data/game.ts';
 import type { MapSpec } from '../data/map.ts';
@@ -95,9 +103,9 @@ export const starting = signal(false);
 /** the build menu is open: the build keys pick a building instead of recalling a control group */
 export const buildMenu = signal<boolean | 'blueprint'>(false);
 export const buildTab = signal<BuildTab>(FAVORITES_TAB);
-/** Cycles the build menu category forward (+1) or backward (-1), wrapping around BUILD_TABS. */
+/** Cycles the build menu category forward (+1) or backward (-1), wrapping around the map's tabs. */
 export function stepBuildTab(dir: -1 | 1): BuildTab {
-  buildTab.value = nextBuildTab(buildTab.value, dir);
+  buildTab.value = nextBuildTab(buildTab.value, dir, buildTabs(hasWorks()));
   return buildTab.value;
 }
 export function visibleBuildings(): readonly BuildChoice[] {
