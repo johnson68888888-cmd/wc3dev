@@ -9,7 +9,7 @@ import { simStep } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import { ARENA } from './arena.ts';
 import { type Calamity, HUNTERS } from './calamity.ts';
-import { marked } from './marks.ts';
+import { TOLLS } from './marks.ts';
 import { GROWS, NEST } from './nest.ts';
 
 const DT = 1 / 30;
@@ -46,11 +46,11 @@ describe('the bone emperor', () => {
     drill('Decree', 'one');
     let most = 0;
     until(() => {
-      for (const m of marked()) most = Math.max(most, m.n);
+      for (const m of TOLLS.all()) most = Math.max(most, m.n);
       return of('toll').length > 0;
     }, 30);
     expect(most).toBe(3);
-    expect(marked()).toHaveLength(0);
+    expect(TOLLS.all()).toHaveLength(0);
   });
   it('hurts nobody before the fist shuts', () => {
     drill('Cage');

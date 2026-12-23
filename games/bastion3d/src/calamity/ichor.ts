@@ -54,5 +54,7 @@ function ichor(deep: Rgb, pale: Rgb): LiquidBody {
     },
   };
 }
+/** The widow's: fresh out of the vein. */
+export const VEIN: LiquidBody = ichor([0.05, 0.001, 0.003], [0.44, 0.008, 0.018]);
 export const BILE = ichor([0.035, 0.036, 0.004], [0.23, 0.2, 0.028]);
 export const ICHOR = ichor([0.014, 0.001, 0.001], [0.1, 0.006, 0.006]);

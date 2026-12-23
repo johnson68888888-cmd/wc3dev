@@ -10,7 +10,7 @@ import type { Omen } from './arena.ts';
 import { BONE, type Brood, CLOD } from './brood.ts';
 import { ridgeShow } from './burrow-show.ts';
 import type { Curl } from './finger-bones.ts';
-import { marked } from './marks.ts';
+import { TOLLS } from './marks.ts';
 import { cageFire, decreeLane, knellFire, prickFire, rakeFire } from './pyre-show.ts';
 import { brokeAt, dustWall, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
@@ -226,7 +226,7 @@ export const treadShow: OmenShow = (s, o, a) => {
 };
 /** Whoever has been struck carries as many claws in the ground round him; a full count trembles. */
 export function drawMarks(s: Brood, now: number): void {
-  for (const { p, n, at } of marked()) {
+  for (const { p, n, at } of TOLLS.all()) {
     const { x, z } = p.s ?? p;
     const age = now - at;
     const sunk = clip((age - TOLL.lasts + 0.6) / 0.6);

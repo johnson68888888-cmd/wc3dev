@@ -2,7 +2,7 @@
 import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
 import { FAR_BODY } from '../caldera/canyon-lod.ts';
-import type { CalamityId } from '../data/calamity.ts';
+import type { CalamityClip, CalamityId, ServantId } from '../data/calamity.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { Puppet, shade } from '../legion/puppet.ts';
 import { CAM } from '../render/camera.ts';
@@ -22,7 +22,13 @@ const FADE: Readonly<Record<string, number>> = {
   Birth: 0.001,
 };
 const FAR = 75;
-const LOOPS = ['Idle', 'Alert', 'Walk', 'Brood'];
+const LOOPS = ['Idle', 'Alert', 'Walk', 'Brood', 'Kneel'];
+/** What a body needs to know of the one it belongs to. `high`: metres it stands above the ground. */
+type Actor = Pick<Calamity, 'x' | 'z' | 'yaw' | 'px' | 'pz' | 'pyaw' | 'clip' | 't' | 'rate' | 'walked'> & {
+  readonly buried: boolean;
+  readonly high?: number;
+  clipOf(): CalamityClip;
+};
 
 export class CalamityBody {
   readonly root: T.Object3D;
@@ -34,7 +40,7 @@ export class CalamityBody {
   private fade = 1;
   private readonly spare = new T.Vector3();
 
-  constructor(id: CalamityId, skin: (src: T.MeshStandardMaterial) => T.Material) {
+  constructor(id: CalamityId | ServantId, skin: (src: T.MeshStandardMaterial) => T.Material) {
     this.rig = new Puppet(calamityModel(id));
     this.root = this.rig.root;
     shade(this.root, false);
@@ -59,7 +65,7 @@ export class CalamityBody {
     if (!b) throw Error(`No bone ${name}`);
     return this.spare.setFromMatrixPosition(b.matrixWorld);
   }
-  private play(m: Calamity, t: number, dt: number): void {
+  private play(m: Actor, t: number, dt: number): void {
     const { clip } = m;
     if (clip !== this.clip) {
       this.fade = this.clip ? 0 : 1;
@@ -74,12 +80,12 @@ export class CalamityBody {
     this.rig.pose(clip, phase, u * u * (3 - 2 * u));
   }
   /** Poses it where the picture is, `lag` seconds behind the fight; false while nothing of it is to be seen. */
-  show(m: Calamity, dt: number, a: number, lag: number): boolean {
+  show(m: Actor, dt: number, a: number, lag: number): boolean {
     const { root } = this;
     root.visible = !m.buried;
     if (m.buried) return false;
     const [x, z] = [lerp(m.px, m.x, a), lerp(m.pz, m.z, a)];
-    root.position.set(x, groundY(x, z), z);
+    root.position.set(x, groundY(x, z) + (m.high ?? 0), z);
     root.rotation.y = lerpAngle(m.pyaw, m.yaw, a) - Math.PI / 2;
     this.play(m, Math.max(0, m.t - lag * m.rate), dt);
     const far = CAM.dist > FAR;

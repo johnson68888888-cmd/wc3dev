@@ -11,7 +11,7 @@ interface Bearer {
   x: number;
   z: number;
   yaw: number;
-  readonly nature: Nature;
+  readonly nature: Pick<Nature, 'trunk'>;
   readonly down: boolean;
   readonly buried: boolean;
   take(dmg: number): void;

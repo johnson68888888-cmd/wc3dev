@@ -15,6 +15,9 @@ const NESTS = {
   // he comes down out of the air, over the stairs
   N01: { mouth: 23, waits: 0, stands: 29.4, back: 20 },
   N02: { mouth: 23, waits: 0, stands: 29.4, back: 20 },
+  // down her stairs, whose foot is 28 metres out
+  V12: { mouth: 28.5, waits: 0, stands: 34, back: 24 },
+  V13: { mouth: 28.5, waits: 0, stands: 34, back: 24 },
 } as const satisfies Record<CalamityId, object>;
 /** Metres ahead of the matriarch's nest the ground opens for her. */
 export const HATCH = 26;
@@ -48,6 +51,13 @@ export const nestAge = (now: number): number => now - NEST.at;
 export function nestSpot(ahead: number, right: number): [x: number, z: number] {
   const [s, c] = [Math.sin(NEST.yaw), Math.cos(NEST.yaw)];
   return [NEST.x + s * ahead - c * right, NEST.z + c * ahead + s * right];
+}
+/** The widow's stairs: metres out at which they begin and end, and how high the door lies. */
+const STAIRS = { from: 15, to: 28.5, high: 8.1 } as const;
+/** How high the floor of her court is at (x, z). */
+export function nestFloor(x: number, z: number): number {
+  const out = (x - NEST.x) * Math.sin(NEST.yaw) + (z - NEST.z) * Math.cos(NEST.yaw);
+  return STAIRS.high * Math.min(1, Math.max(0, (STAIRS.to - out) / (STAIRS.to - STAIRS.from)));
 }
 /** Something built stands in the way out. */
 function nestBlocked(): boolean {

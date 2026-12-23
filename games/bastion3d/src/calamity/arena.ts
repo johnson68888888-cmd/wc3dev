@@ -36,7 +36,28 @@ export type OmenKind =
   | 'pyre'
   | 'blades'
   | 'seven'
-  | 'sever';
+  | 'sever'
+  | 'bloom'
+  | 'needles'
+  | 'shower'
+  | 'coffin'
+  | 'welling'
+  | 'splinters'
+  | 'lunge'
+  | 'bolt'
+  | 'bats'
+  | 'vigil'
+  | 'fangs'
+  | 'redden'
+  | 'unfurl'
+  | 'thrust'
+  | 'wounds'
+  | 'clap'
+  | 'gust'
+  | 'swoop'
+  | 'surge'
+  | 'drink'
+  | 'snap';
 /** One thing to be drawn from its age. `path` as the kind needs it. */
 export interface Omen {
   kind: OmenKind;

@@ -44,6 +44,13 @@ const RANGE: Readonly<Record<string, number>> = {
   Quills: 14,
   Starfall: 19,
   Sunder: 14,
+  Parasol: 12,
+  Shower: 16,
+  Summon: 20,
+  Swap: 3,
+  Banquet: 20,
+  Thrust: 14,
+  Rend: 9,
   broken: 13,
   free: 24,
 };
@@ -205,10 +212,13 @@ export class Proving {
   private march(m: Calamity): void {
     if (Math.floor(ARENA.time * 2) === this.broke || m.buried) return;
     this.broke = Math.floor(ARENA.time * 2);
-    for (let i = 0; i < Z.n; i++) {
-      if (!isHusk(i)) continue;
-      const idle = SOL.filter((s) => s.alive && s.order.kind !== 'attack');
-      if (idle.length) uAttack(idle, Z.id[i]);
+    const foes = Array.from({ length: Z.n }, (_, i) => i).filter(isHusk);
+    const idle = SOL.filter((s) => s.alive && s.order.kind !== 'attack');
+    // each goes for the one nearest to him
+    for (const i of foes) {
+      const own = idle.filter((s) => foes.every((k) => far(s, k) >= far(s, i)));
+      if (own.length) uAttack(own, Z.id[i]);
     }
   }
 }
+const far = (s: { x: number; z: number }, i: number): number => (Z.x[i] - s.x) ** 2 + (Z.z[i] - s.z) ** 2;

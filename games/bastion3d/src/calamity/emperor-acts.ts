@@ -14,7 +14,7 @@ import {
 import { groundY } from '../world/heights.ts';
 import { after, omen } from './arena.ts';
 import type { BoneEmperor } from './emperor.ts';
-import { markPrey, spendMarks } from './marks.ts';
+import { TOLLS } from './marks.ts';
 import { dragPrey, holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
 import { inStrip } from './strip.ts';
 
@@ -29,10 +29,10 @@ function decree(m: BoneEmperor, k: number): void {
   omen('prick', x, groundY(x, z), z, m.yaw, 1 + k * 0.4);
   for (const p of preyNear(x, z, DECREE.r)) {
     let share: number = DECREE.shares[k];
-    if (k && spendMarks(p)) {
+    if (k && TOLLS.spend(p)) {
       share += p.kind === 'wall' ? TOLL.wall : TOLL.extra;
       omen('toll', p.x, groundY(p.x, p.z), p.z, m.yaw, 1);
-    } else if (k) markPrey(p);
+    } else if (k) TOLLS.add(p);
     mangle(p, D * share);
   }
   if (k) lane(m, x, z);
@@ -58,7 +58,7 @@ function rake(m: BoneEmperor): void {
   m.own(omen('rake', x, groundY(x, z), z, m.yaw, 1));
   for (const p of strip(m)) {
     mangle(p, D * (p.kind === 'wall' ? RAKE.wall : RAKE.share));
-    markPrey(p);
+    TOLLS.add(p);
   }
   const heap = m.spot([RAKE.heap, 0, -RAKE.side]);
   after(m, RAKE.burst, () => {
@@ -79,7 +79,7 @@ function cage(m: BoneEmperor, k: number): void {
       dragPrey(p, x, z, 1.2, 1);
       holdPrey(p, CAGE.root);
       mangle(p, D * CAGE.share);
-      markPrey(p);
+      TOLLS.add(p);
     }
   });
   after(m, CAGE.lasts, () => {
@@ -98,7 +98,7 @@ function knell(m: BoneEmperor): void {
     tossPrey(p, 1.4);
     holdPrey(p, CLAP.daze);
     mangle(p, D * CLAP.share);
-    markPrey(p);
+    TOLLS.add(p);
   }
   const [x, , z] = m.spot([KNELL_WAVE.ahead, 0, 0]);
   for (const wait of KNELL_WAVE.tolls)

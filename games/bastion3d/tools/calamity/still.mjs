@@ -21,6 +21,13 @@ const STILLS = {
   C02: { from: 'B02-eclipse', size: 45, turn: 90, triangles: 6000, far: 1500, only: inCrystal, ahead: -0.065 },
   // his sword, held at 0 and pointing up
   W03: { from: 'W03-eclipse', size: 14.3, turn: 0, triangles: 14000, far: 2500, zero: -0.245 },
+  B03: { from: 'B03-widow', size: 75, turn: 90, triangles: 90000, far: 10000 },
+  // her umbrella and her sword, held at 0 and pointing up
+  W14: { from: 'W14-widow', size: 11, turn: 0, triangles: 14000, far: 2500, zero: -0.36 },
+  W15: { from: 'W15-widow', size: 17.5, turn: 0, triangles: 12000, far: 2000, zero: -0.27 },
+  // her retinue's coffin and sword
+  R23: { from: 'R23-retinue', size: 8.4, turn: 90, triangles: 14000, far: 2500 },
+  R24: { from: 'R24-retinue', size: 5.3, turn: 0, triangles: 5000, far: 1200, zero: -0.28 },
   B04: { from: 'B04-matron', size: 36, turn: 90, triangles: 60000, far: 9000 },
 };
 const attrs = { POSITION: 3, NORMAL: 3, TEXCOORD_0: 2 };

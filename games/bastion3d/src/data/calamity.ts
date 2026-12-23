@@ -10,8 +10,10 @@ export interface CalamityClip {
   /** Metres ahead, up and to the right of it where the mouth or the claw is at each hit. */
   at?: readonly (readonly number[])[];
 }
-export type CalamityId = keyof typeof clips;
-export function calamityClip(id: CalamityId, clip: string): CalamityClip {
+/** Those who serve one of them have clips of their own, but no place among them. */
+export type ServantId = 'R21' | 'R22';
+export type CalamityId = Exclude<keyof typeof clips, ServantId>;
+export function calamityClip(id: CalamityId | ServantId, clip: string): CalamityClip {
   const c = (clips[id] as Record<string, CalamityClip>)[clip];
   if (!c) throw Error(`${id} has no clip ${clip}`);
   return c;

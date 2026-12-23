@@ -3,6 +3,7 @@
 import { expect, it } from 'vitest';
 import { SFX_CALAMITY } from '../assets/sfx/sfx-calamity.ts';
 import { calamityClip } from './calamity.ts';
+import { CRIMSON_NATURE } from './calamity-crimson.ts';
 import { eclipseClip, FALLEN_NATURE } from './calamity-eclipse.ts';
 import { CAGE, EMPEROR_NATURE, emperorClip, UPROOT } from './calamity-emperor.ts';
 import { BURROW, JAWS, matriarchClip } from './calamity-matriarch.ts';
@@ -14,6 +15,7 @@ import {
   calamitySoundDue,
 } from './calamity-sound.ts';
 import { GOD_NATURE } from './calamity-sun.ts';
+import { PALE_NATURE, widowClip } from './calamity-widow.ts';
 
 const length = (k: CalamitySound) => SFX_CALAMITY[`calamity:${k}`][0][1];
 
@@ -30,6 +32,8 @@ it('builds up to the blow and no further', () => {
   const bursts = 0.88;
   const clipOf = (clip: string) => {
     if (clip in EMPEROR_NATURE.moves) return emperorClip(clip);
+    if (clip in PALE_NATURE.moves) return widowClip(clip);
+    if (clip in CRIMSON_NATURE.moves) return calamityClip('V13', clip);
     if (clip in GOD_NATURE.moves) return calamityClip('N02', clip);
     return clip === 'Shroud' || clip in FALLEN_NATURE.moves ? eclipseClip(clip) : matriarchClip(clip);
   };

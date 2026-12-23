@@ -26,6 +26,12 @@ const CRYSTAL: SoundRows<CalamitySound> = [
   [FAN.looses + 0.3, 'thorns'],
   [FAN.sweeps, 'unveil'],
 ];
+const STAIRS: SoundRows<CalamitySound> = [
+  [0.05, 'recall'],
+  [1.2, 'gather'],
+  [4.95, 'whisk'],
+  [5.35, 'slash'],
+];
 /** What the nests give off once they open. */
 const OPENING: Readonly<Record<CalamityId, SoundRows<CalamitySound>>> = {
   M33: [
@@ -39,6 +45,8 @@ const OPENING: Readonly<Record<CalamityId, SoundRows<CalamitySound>>> = {
   ],
   N01: CRYSTAL,
   N02: CRYSTAL,
+  V12: STAIRS,
+  V13: STAIRS,
 };
 let felt = 0;
 let clip = '';

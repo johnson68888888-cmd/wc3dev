@@ -8,6 +8,8 @@ Input: the delivery folder `14-五大灾厄-模型` (`models/<id>/source.glb`, `
 node games/bastion3d/tools/calamity/matriarch.mjs <delivery M34> <rigged>   # M33: a skeleton of her own
 node games/bastion3d/tools/calamity/emperor.mjs <delivery> <rigged>         # K24: a skeleton of his own
 node games/bastion3d/tools/calamity/eclipse.mjs <delivery> <rigged> [N01|N02]  # the fallen emperor, asleep and awake
+node games/bastion3d/tools/calamity/widow.mjs <delivery> <rigged> [V12|V13]    # the widow, pale and awake
+node games/bastion3d/tools/calamity/retinue.mjs <delivery> <rigged> [R21|R22]  # those who rise for her
 node games/bastion3d/tools/calamity/still.mjs <delivery> <rigged> [ID ...]           # nests and weapons
 node games/bastion3d/tools/calamity/register.mjs <delivery> <rigged> [ID ...]  # art/calamity and art/manifest.json
 ```

@@ -50,10 +50,11 @@ function fireSheet(a: T.Node<'vec3'>): T.Node<'vec4'> {
     .add(smoothstep(0.9, 0.98, a.x).mul(a.y).mul(0.5));
   return vec4(paleFire(heat).mul(there), there.mul(0.55));
 }
-function sheetInk(sun: Sun): T.Material {
+type Sheet = (a: T.Node<'vec3'>) => T.Node<'vec4'>;
+function sheetInk(sun: Sun, own?: Sheet): T.Material {
   const m = coverInk();
   const a = attribute<'vec3'>('aCut', 'vec3');
-  m.colorNode = mix(coldSheet(a), fireSheet(a), sun);
+  m.colorNode = own ? own(a) : mix(coldSheet(a), fireSheet(a), sun);
   return m;
 }
 export class NightCut {
@@ -66,14 +67,14 @@ export class NightCut {
   private readonly at: T.BufferAttribute;
   private readonly cut: T.BufferAttribute;
 
-  constructor() {
+  constructor(own?: Sheet) {
     const rows = KEPT * FINE;
     this.at = new T.BufferAttribute(new Float32Array(rows * 6), 3).setUsage(T.DynamicDrawUsage);
     this.cut = new T.BufferAttribute(new Float32Array(rows * 6), 3).setUsage(T.DynamicDrawUsage);
     const index: number[] = [];
     for (let k = 0; k + 1 < rows; k++) index.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
     this.geo.setAttribute('position', this.at).setAttribute('aCut', this.cut).setIndex(index);
-    this.mesh = new T.Mesh(this.geo, sheetInk(this.sun));
+    this.mesh = new T.Mesh(this.geo, sheetInk(this.sun, own));
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 6;
   }

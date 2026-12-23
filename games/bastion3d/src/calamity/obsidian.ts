@@ -99,15 +99,15 @@ export class Obsidian {
   readonly group = new T.Group();
   private readonly pools: Record<StoneKind, StonePool>;
 
-  constructor() {
-    const ink = stoneInk();
+  /** Another glass may come in the same pieces; it reads `aFire` as this one does. */
+  constructor(ink: T.Material = stoneInk()) {
     const standing = (geo: T.BufferGeometry) => geo.translate(0, 0.5, 0);
     const make = (kind: StoneKind, geo: T.BufferGeometry) => new StonePool(geo, MOST[kind], ink);
     this.pools = {
-      shard: make('shard', prop('iceShard', 1).geo),
-      spire: make('spire', standing(prop('iceSpire', 1).geo)),
-      thicket: make('thicket', prop('iceThicket', 1, true).geo),
-      crag: make('crag', standing(relicPiece('starCrystal').geo)),
+      shard: make('shard', prop('iceShard', 1).geo.clone()),
+      spire: make('spire', standing(prop('iceSpire', 1).geo.clone())),
+      thicket: make('thicket', prop('iceThicket', 1, true).geo.clone()),
+      crag: make('crag', standing(relicPiece('starCrystal').geo.clone())),
     };
     for (const p of Object.values(this.pools)) this.group.add(p.mesh);
   }

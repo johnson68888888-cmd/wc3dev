@@ -31,9 +31,12 @@ export interface Wreck {
   sun?: number;
   heat?: number;
   life?: number;
+  /** Of the widow's blood, not of black glass. */
+  red?: boolean;
 }
 export function scatter(s: Brood, p: Way, b: number, w: Wreck, seed: number): void {
-  const { n, speed, size, up = 0.7, yaw, sun = 0, heat = 1, life = 2.8 } = w;
+  const { n, speed, size, up = 0.7, yaw, sun = 0, heat = 1, life = 2.8, red } = w;
+  const glass = red ? s.sang.glass : s.glass;
   if (b <= 0 || b > life) return;
   const run = (1 - Math.exp(-1.5 * b)) / 1.5;
   for (let i = 0; i < n; i++) {
@@ -51,7 +54,7 @@ export function scatter(s: Brood, p: Way, b: number, w: Wreck, seed: number): vo
     const spin = Math.min(b, fell) * (3 + 8 * dice(j, 6)) + i;
     const [c, q] = [Math.cos(spin) * (1 - 0.88 * lies), Math.sin(spin)];
     const way = [q * Math.sin(turn + i), c + 0.08, q * Math.cos(turn + i)];
-    s.glass.put('shard', [x, Math.max(floor, y), z], way, j, long, long * 1.15, heat * Math.exp(-b * 1.6), sun);
+    glass.put('shard', [x, Math.max(floor, y), z], way, j, long, long * 1.15, heat * Math.exp(-b * 1.6), sun);
   }
 }
 /** `long` metres high, leaning `lean` towards `turn`, whole for `stands` seconds; `slim`: its width to its height. */
@@ -65,11 +68,12 @@ export interface Crag {
   sun?: number;
   pieces?: number;
   fling?: number;
+  red?: boolean;
 }
 /** One crag at (x, z), `a` seconds after it broke out of the ground. */
 export function crag(s: Brood, x: number, z: number, a: number, c: Crag, seed: number): void {
   if (a <= 0) return;
-  const { kind = 'spire', turn, lean, long, slim = 1, stands, sun = 0, pieces = 7, fling = 7 } = c;
+  const { kind = 'spire', turn, lean, long, slim = 1, stands, sun = 0, pieces = 7, fling = 7, red } = c;
   const way: Way = [Math.sin(turn) * Math.sin(lean), Math.cos(lean), Math.cos(turn) * Math.sin(lean)];
   const y = groundY(x, z);
   const b = a - stands;
@@ -77,14 +81,20 @@ export function crag(s: Brood, x: number, z: number, a: number, c: Crag, seed: n
     const sunk = -long * (1 - jut(a)) - long * 0.07;
     const heat = 0.25 + 2.2 * Math.exp(-a * 5) + 2.4 * unit(1 + b / 0.22) ** 2;
     const p = [x + way[0] * sunk, y + way[1] * sunk, z + way[2] * sunk];
-    s.glass.put(kind, p, way, dice(seed, 9) * TAU, long, long * slim, heat, sun);
+    (red ? s.sang.glass : s.glass).put(kind, p, way, dice(seed, 9) * TAU, long, long * slim, heat, sun);
     return;
   }
   for (let k = 0; k < 2; k++) {
     const h = long * (0.22 + 0.4 * k);
     const p: Way = [x + way[0] * h, y + way[1] * h, z + way[2] * h];
     const n = Math.ceil(pieces / 2);
-    scatter(s, p, b, { n, speed: fling, size: long * 0.42, up: 0.55, yaw: turn, sun, heat: 2 }, seed + k * 91);
+    scatter(
+      s,
+      p,
+      b,
+      { n, speed: fling, size: long * 0.42, up: 0.55, yaw: turn, sun, heat: red ? 0.6 : 2, red },
+      seed + k * 91,
+    );
   }
 }
 /** Fire of the corona torn up from a ring `r` metres wide, `b` seconds after; `long` stretches it along `yaw`. */

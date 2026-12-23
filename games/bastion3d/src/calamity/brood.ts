@@ -10,6 +10,7 @@ import { GU } from '../render/uniforms.ts';
 import { vec4Dial } from '../sky/cosmos-ink.ts';
 import { Tempest } from '../sky/storm.ts';
 import { groundY } from '../world/heights.ts';
+import { BloodWorks } from './blood-works.ts';
 import { coronaMelt } from './corona-ink.ts';
 import { FingerBones } from './finger-bones.ts';
 import { graveMelt } from './grave-fire.ts';
@@ -47,6 +48,8 @@ export class Brood {
   readonly shades = new Shades(this.sunFire);
   /** The cut in the air. */
   readonly rift = new Rift();
+  /** The widow's blood in all it can be. */
+  readonly sang: BloodWorks;
   readonly corona: Melt;
   readonly pit = vec4Dial();
   readonly pitLife = vec4Dial();
@@ -62,6 +65,7 @@ export class Brood {
     this.gore = new Melt(time, 8, 150, ICHOR);
     this.pyre = new Melt(time, 20, 460, graveMelt);
     this.glass = new Obsidian();
+    this.sang = new BloodWorks(time);
     this.corona = new Melt(time, 34, 420, coronaMelt);
     this.pools = new CardPool(poolInk(time), 12, 1, false);
     this.gullet = gulletFloor(this.pit, this.pitLife, this.pitBeat, this.corner, time);
@@ -79,6 +83,7 @@ export class Brood {
       this.slab.mesh,
       this.grooves.mesh,
       this.glass.group,
+      this.sang.group,
       this.corona.group,
       this.shades.group,
       this.rift.group,
@@ -93,6 +98,7 @@ export class Brood {
     this.shades.hide();
     this.rift.hide();
     this.cut.mesh.visible = false;
+    this.sang.hide();
   }
   end(): void {
     this.air.end();
@@ -107,6 +113,7 @@ export class Brood {
       this.glass,
       this.corona,
       this.sunFire,
+      this.sang,
     ])
       p.end();
   }

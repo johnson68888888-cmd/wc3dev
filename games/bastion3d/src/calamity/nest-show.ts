@@ -6,6 +6,7 @@ import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
+import { WidowCourtView } from './court-show.ts';
 import { NightCrystal } from './crystal-show.ts';
 import { calamityModel } from './files.ts';
 import { CitadelGate } from './gate-show.ts';
@@ -18,9 +19,19 @@ export class NestView {
   private readonly models: Readonly<Record<CalamityId, T.Object3D>>;
   private readonly gate: CitadelGate;
   private readonly crystal = new NightCrystal();
+  private readonly court: WidowCourtView;
   constructor() {
     const night = calamityModel('B02').scene;
-    this.models = { M33: calamityModel('B04').scene, K24: calamityModel('B01').scene, N01: night, N02: night };
+    const court = calamityModel('B03').scene.clone(true);
+    this.models = {
+      M33: calamityModel('B04').scene,
+      K24: calamityModel('B01').scene,
+      N01: night,
+      N02: night,
+      V12: court,
+      V13: court,
+    };
+    this.court = new WidowCourtView(court);
     this.gate = new CitadelGate(this.models.K24);
     this.group.add(...Object.values(this.models), this.gate.group, this.crystal.group);
   }
@@ -48,6 +59,10 @@ export class NestView {
     this.crystal.group.visible = id === 'N01' || id === 'N02';
     if (this.crystal.group.visible) {
       this.crystal.frame(s, a, now, force);
+      return;
+    }
+    if (id === 'V12' || id === 'V13') {
+      this.court.frame(s, a, now, force);
       return;
     }
     if (force > 0) breathe(s, now, force);

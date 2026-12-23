@@ -8,7 +8,7 @@
         "tools/duty/{bake,pack}.mjs",
         "tools/tide/{bake,pack}.mjs",
         "tools/sky/{bake,dress,pack,register}.mjs",
-        "tools/calamity/{matriarch,emperor,eclipse,still,register}.mjs",
+        "tools/calamity/{matriarch,emperor,eclipse,widow,retinue,still,register}.mjs",
         "tools/rise/bake.mjs",
         "tools/cliff-tile.mjs",
         "tools/characters/crowd-indices.mjs",

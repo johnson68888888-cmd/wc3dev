@@ -1,9 +1,11 @@
 // What the calamities sound like: a charge starts at a second of a clip, a blow with what happens in the world.
 import type { Cue } from '@wc3dev/sfx';
+import { FANGS, HUNT } from './calamity-crimson.ts';
 import { CLEAVE, eclipseClip, NIGHT_RIFT, SUNDER } from './calamity-eclipse.ts';
 import { CAGE, RAKE, UPROOT } from './calamity-emperor.ts';
 import { JAWS } from './calamity-matriarch.ts';
 import { BLADES, PYRE, REAP, SEVEN } from './calamity-sun.ts';
+import { PARASOL, SHOWER, VIGIL } from './calamity-widow.ts';
 import { blowCue, chargeCue, clipDue, type SoundRows } from './cast-sound.ts';
 
 const STARFALLS = eclipseClip('Starfall').hits?.[1] ?? 0;
@@ -99,6 +101,21 @@ export const CALAMITY_CHARGES: Readonly<Record<string, SoundRows<CalamitySound>>
   Seven: [
     [0.05, 'whet'],
     [1.55, 'whet'],
+  ],
+  Parasol: [[0.16, 'stoop']],
+  Shower: [[0.11, 'furl']],
+  Summon: [[0.12, 'raise']],
+  Swap: [[0.06, 'stoop']],
+  Banquet: [
+    [0.01, 'furl'],
+    [1.45, 'raise'],
+  ],
+  Thrust: [[0.1, 'stoop']],
+  Rend: [[0.01, 'ruffle']],
+  Hunt: [[0.01, 'coil']],
+  Drink: [
+    [0.1, 'stoop'],
+    [0.5, 'inhale'],
   ],
 };
 /** By kind of omen, in seconds after it. */
@@ -199,6 +216,55 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [SEVEN.opens, 'unveil'],
     [SEVEN.shuts, 'firmament'],
   ],
+  needles: [
+    [0, 'dart'],
+    [PARASOL.flight, 'shiver'],
+  ],
+  bloom: [[0, 'thorns']],
+  shower: [
+    [SHOWER.first, 'splash'],
+    [SHOWER.first + SHOWER.beat, 'splash'],
+    [SHOWER.first + SHOWER.beat * 2, 'splash'],
+    [SHOWER.first + SHOWER.beat * 2 + 0.5, 'shatter'],
+  ],
+  coffin: [[0, 'uprooted']],
+  welling: [[0, 'gush']],
+  splinters: [[0, 'shatter']],
+  lunge: [[0, 'whisk']],
+  bolt: [
+    [0, 'dart'],
+    [0.4, 'gush'],
+  ],
+  bats: [
+    [0, 'vanish'],
+    [0.3, 'recall'],
+  ],
+  vigil: [
+    [0.3, 'gather'],
+    [VIGIL.snap, 'gnash'],
+    [VIGIL.lands, 'firmament'],
+    [VIGIL.breaks, 'shatter'],
+  ],
+  fangs: [
+    [0, 'maw'],
+    [FANGS.heart - FANGS.bites, 'unveil'],
+  ],
+  redden: [
+    [0.5, 'draught'],
+    [2.15, 'shatter'],
+  ],
+  unfurl: [[0, 'unveil']],
+  thrust: [[0, 'whisk']],
+  wounds: [[0, 'shatter']],
+  clap: [[0, 'clutch']],
+  gust: [[0, 'crash']],
+  swoop: [[0, 'furrow']],
+  surge: [
+    [0, 'recall'],
+    [HUNT.falls, 'fall'],
+  ],
+  drink: [[0, 'dart']],
+  snap: [[0, 'breach']],
   shroud: [
     [0.85, 'furrow'],
     [1, 'gather'],
