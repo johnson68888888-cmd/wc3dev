@@ -163,7 +163,7 @@ class SkyLab {
     orbitAt(at.x, at.z, at.rise);
     CAM.tx = at.x;
     CAM.tz = at.z;
-    CAM.dist = CAM.tdist = Math.min(60, orbit.r);
+    CAM.dist = CAM.tdist = orbit.r;
   }
   private camera(x: number, z: number, rise: number, r: number, yaw: number, pitch: number): void {
     Object.assign(this.at, { x, z, rise });

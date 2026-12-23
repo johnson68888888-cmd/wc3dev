@@ -1,11 +1,11 @@
-// A calamity on screen: its body posed from the fight, near and far, with its life above it.
+// A calamity on screen: its body posed from the fight, with its life above it. There are few of them, so they are drawn
+// whole at any distance.
+// any distance.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
-import { FAR_BODY } from '../caldera/canyon-lod.ts';
 import type { CalamityClip, CalamityId, ServantId } from '../data/calamity.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { Puppet, shade } from '../legion/puppet.ts';
-import { CAM } from '../render/camera.ts';
 import type { Calamity } from './calamity.ts';
 import { calamityModel } from './files.ts';
 import { floorY, LENS, worldX, worldZ } from './lens.ts';
@@ -21,7 +21,6 @@ const FADE: Readonly<Record<string, number>> = {
   Breach: 0.001,
   Birth: 0.001,
 };
-const FAR = 75;
 const LOOPS = ['Idle', 'Alert', 'Walk', 'Brood', 'Kneel'];
 /** What a body needs to know of the one it belongs to. `high`: metres it stands above the ground. */
 type Actor = Pick<Calamity, 'x' | 'z' | 'yaw' | 'px' | 'pz' | 'pyaw' | 'clip' | 't' | 'rate' | 'walked'> & {
@@ -34,8 +33,6 @@ export class CalamityBody {
   readonly root: T.Object3D;
   readonly triangles: number;
   private readonly rig: Puppet;
-  private readonly near: T.Mesh[] = [];
-  private readonly far: T.Mesh[] = [];
   private clip = '';
   private fade = 1;
   private readonly spare = new T.Vector3();
@@ -48,11 +45,7 @@ export class CalamityBody {
     let mat: T.Material | undefined;
     this.root.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
-      if (o.name === FAR_BODY) this.far.push(o);
-      else if (o.layers.isEnabled(0)) {
-        this.near.push(o);
-        count += (o.geometry.index?.count ?? 0) / 3;
-      }
+      if (o.layers.isEnabled(0)) count += (o.geometry.index?.count ?? 0) / 3;
       if (!(o.material instanceof T.MeshStandardMaterial)) return;
       mat ??= skin(o.material);
       o.material = mat;
@@ -88,9 +81,6 @@ export class CalamityBody {
     root.position.set(x, floorY(x, z) + (m.high ?? 0), z);
     root.rotation.y = lerpAngle(m.pyaw, m.yaw, a) - Math.PI / 2;
     this.play(m, Math.max(0, m.t - lag * m.rate), dt);
-    const far = CAM.dist / LENS.k > FAR;
-    for (const o of this.near) o.visible = !far;
-    for (const o of this.far) o.visible = far;
     root.updateMatrixWorld();
     return true;
   }

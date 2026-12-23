@@ -1,7 +1,7 @@
 // The forge's machines on screen: a rigged body each, posed from its fighter, with its glow, shadow and life bar.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
-import { FAR_BODY } from '../caldera/canyon-lod.ts';
+import { FAR_BODY, swapBodies } from '../caldera/canyon-lod.ts';
 import { isForm, SWAP } from '../data/sky-boss.ts';
 import { STATURE, UNIT, type UnitId, unitClip } from '../data/sky-units.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
@@ -80,9 +80,8 @@ export class Body {
     const phase = isStill(clip) ? (t / seconds) % 1 : Math.min(0.9999, Math.max(0, t / seconds));
     this.rig.pose(clip, phase, u * u * (3 - 2 * u));
   }
-  detail(far: boolean): void {
-    for (const m of this.near) m.visible = !far;
-    for (const m of this.far) m.visible = far;
+  detail(away: boolean): void {
+    swapBodies(this.near, this.far, away);
   }
 }
 

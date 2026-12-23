@@ -1,6 +1,6 @@
 // Coarse twins of the Iron Canyon's heavy Tripo meshes (tools/characters/canyon-indices.mjs). The full mesh always
-// draws; its twin on SHADOW_LAYER casts the shadow. The wolves and the
-// horde's helpers also draw a visible twin beyond the crowd LOD radius.
+// draws; its twin on SHADOW_LAYER casts the shadow. The wolves, the
+// horde's helpers, the sunken court and the sky forge also draw a visible twin beyond the crowd LOD radius.
 import { SHADOW_LAYER } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { loadLod } from '../render/figure-lod.ts';
@@ -12,7 +12,7 @@ const lodUrl = (key: string): string | undefined => lods[`../assets/canyon/${key
 /** Names of the twins, so a cloned root finds its own. */
 export const FAR_BODY = 'coarse-body';
 const CASTER = 'coarse-shadow';
-/** The models whose twin also draws at a distance. */
+/** The models whose twin also draws at a distance. Not the dragon emperor's: his coarse wings melt into one sheet. */
 const FAR_KEYS: ReadonlySet<string> = new Set([
   'wolf',
   'H01',
@@ -26,6 +26,14 @@ const FAR_KEYS: ReadonlySet<string> = new Set([
   'C2',
   'JA',
   'V2',
+  'U01',
+  'U02',
+  'U03',
+  'U04',
+  'U05',
+  'U06',
+  'U07',
+  'U08',
 ]);
 
 const triangles = (m: T.Mesh): number => m.geometry.index?.count ?? 0;
@@ -86,4 +94,11 @@ export async function coarseTwins(root: T.Group, key: string, url = lodUrl(key))
     far.castShadow = false;
     far.visible = false;
   }
+}
+
+/** Shows the distant bodies when `away`, else the whole ones. A model without a distant body is always drawn whole. */
+export function swapBodies(near: readonly T.Mesh[], far: readonly T.Mesh[], away: boolean): void {
+  const on = away && far.length > 0;
+  for (const m of near) m.visible = !on;
+  for (const m of far) m.visible = on;
 }

@@ -1,6 +1,6 @@
 // One body of the court on screen with its weapon in its hand.
 import * as T from 'three/webgpu';
-import { FAR_BODY } from '../caldera/canyon-lod.ts';
+import { FAR_BODY, swapBodies } from '../caldera/canyon-lod.ts';
 import { courtClip } from '../data/tide.ts';
 import { mount, type Prop, Puppet, shade } from '../legion/puppet.ts';
 import { tideModel } from './files.ts';
@@ -63,8 +63,7 @@ export class TideRig {
   shadowed(on: boolean): void {
     for (const m of this.casters) m.castShadow = on;
   }
-  detail(far: boolean): void {
-    for (const m of this.near) m.visible = !far;
-    for (const m of this.far) m.visible = far;
+  detail(away: boolean): void {
+    swapBodies(this.near, this.far, away);
   }
 }
