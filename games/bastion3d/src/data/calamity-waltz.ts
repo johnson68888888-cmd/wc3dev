@@ -6,11 +6,11 @@
  *  time stands and when it goes on; `share`: what opens then; `holds`: a hero shakes it off sooner. */
 export const WALTZ = {
   r: 13,
-  lays: 0.5,
-  stops: 1.35,
-  dances: 1.6,
-  ends: 3.62,
-  runs: 4.15,
+  lays: 0.46,
+  stops: 1,
+  dances: 1.16,
+  ends: 2.02,
+  runs: 2.55,
   share: 4.6,
   far: 17,
   /** Where the sword's point is while she dances: metres ahead of her, up, and to her right. */
@@ -18,19 +18,16 @@ export const WALTZ = {
 } as const;
 
 const P = Math.PI;
-/** Second, turn about the middle (pi: where she came from, -4 pi: straight on), metres from it (the first two are
- *  shares of the way she has to come), and how far she has turned herself. Two slow bars, then circles faster and
- *  wider, and out. She circles with her sword hand inwards, so the ribbon stays among those it is meant for. */
+/** Second, turn about the middle (pi: where she came from, 0: straight on), metres from it (the first two are
+ *  shares of the way she has to come), and how far she has turned herself: one long step in, one turn round the middle
+ *  with her sword hand inwards, one long step out. */
 const STEPS: readonly (readonly [t: number, turn: number, r: number, faces: number])[] = [
-  [1.6, P, 1, 0],
-  [1.95, P - 0.2, 0.5, -0.2],
-  [2.25, P - 0.95, 4.2, -0.6],
-  [2.48, P - 2.1, 3.1, -3.4],
-  [2.7, P - 3.6, 4, -8.3],
-  [2.98, P - 7, 7, -11.6],
-  [3.2, P - 10.6, 9.4, -15.3],
-  [3.4, P - 13.9, 11.6, -18.4],
-  [3.62, -4 * P, WALTZ.far, -6 * P],
+  [1.16, P, 1, 0],
+  [1.36, P - 0.22, 0.34, -0.3],
+  [1.52, P - 1.1, 4.6, -1.7],
+  [1.68, P - 2.2, 5, -4.2],
+  [1.84, 0.12, 10.5, -5.9],
+  [2.02, 0, WALTZ.far, -2 * P],
 ];
 /** A smooth way through the steps; it stands still at both ends. */
 function between(t: number, of: (k: number) => number): number {
@@ -75,7 +72,7 @@ export function tipAt(f: Floor, t: number): [x: number, high: number, z: number]
 export function sliceAt(f: Floor, px: number, pz: number): number {
   let best = Number.POSITIVE_INFINITY;
   let at: number = WALTZ.ends;
-  for (let t = WALTZ.dances + 0.3; t < WALTZ.ends; t += 0.03) {
+  for (let t = WALTZ.dances + 0.12; t < WALTZ.ends; t += 0.01) {
     const [x, , z] = tipAt(f, t);
     const her = danceAt(f, t);
     const d = Math.min(Math.hypot(x - px, z - pz), Math.hypot(her.x - px, her.z - pz));

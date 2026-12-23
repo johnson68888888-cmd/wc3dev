@@ -108,6 +108,6 @@ export const GOD_NATURE: Nature = {
   tall: FALLEN_NATURE.tall * GROWN,
   close: 14,
   frail: ['Pyre'],
-  broken: { move: 'Seven', at: 1.75 },
+  broken: { move: 'Pyre', at: 0.6 },
   moves: SUN_MOVES,
 };

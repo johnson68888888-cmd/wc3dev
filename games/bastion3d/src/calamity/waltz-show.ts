@@ -83,7 +83,7 @@ function frays(s: Brood, f: Floor, a: number, seed: number): void {
   if (b <= 0 || b > 1.3) return;
   for (let i = 0; i < 64; i++) {
     const j = seed + i * 7;
-    const [px, high, pz] = tipAt(f, 1.9 + ((W.ends - 1.9) * (i + dice(j, 1))) / 64);
+    const [px, high, pz] = tipAt(f, 1.3 + ((W.ends - 1.3) * (i + dice(j, 1))) / 64);
     const turn = dice(j, 2) * TAU;
     const [x, z] = [px + Math.sin(turn) * 9 * spent(b * 2), pz + Math.cos(turn) * 9 * spent(b * 2)];
     const y = Math.max(floorY(x, z) + 0.2, floorY(px, pz) + high + 4 * b - 9 * b * b);

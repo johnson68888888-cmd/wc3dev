@@ -1,5 +1,6 @@
 // The widow's rules: every move of both forms lands, the shadow is safe until her fingers snap, her retinue fights and
 // dies with her, her pact is spent once and heals her, and she wakes once with her wounds.
+
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CRIMSON_NATURE, type CrimsonMove } from '../data/calamity-crimson.ts';
 import { WALTZ } from '../data/calamity-waltz.ts';
@@ -16,6 +17,7 @@ import { worldX, worldZ } from './lens.ts';
 import { PACTS } from './marks.ts';
 import { GROWS } from './nest.ts';
 import { airOf, preyNear } from './prey.ts';
+import { NATURES } from './roster.ts';
 import { stilled } from './stilled.ts';
 import type { PaleWidow } from './widow.ts';
 import { callIn } from './widow-kit.ts';
@@ -75,14 +77,14 @@ describe('the pale widow', () => {
     expect(ARENA.dealt).toBeGreaterThan(WIDOW.dmg * 4);
     expect(gone.hp).toBe(whole);
   });
-  it('lets go of them unhurt when her dance is broken off', () => {
+  it('cannot be stopped in her dance by wounds', () => {
     drill('Banquet', 'pack', 'V13');
-    until(() => she().clip === 'Banquet' && she().t > 2.4);
-    she().breakOff();
-    run(0.5);
-    expect(stilled()).toBeUndefined();
-    run(2);
-    expect(ARENA.dealt).toBe(0);
+    until(() => she().clip === 'Banquet' && she().t > WALTZ.dances);
+    she().take(she().nature.hp * 0.2);
+    run(0.2);
+    expect(she().clip).toBe('Banquet');
+    until(() => of('encore').length > 0);
+    expect(ARENA.dealt).toBeGreaterThan(0);
   });
   it('hurts nobody under the court before it lands, and nobody who has left its shadow', () => {
     drill('Banquet');
@@ -96,10 +98,10 @@ describe('the pale widow', () => {
   });
 });
 describe('her blood', () => {
-  it('drops nothing when she is broken off before her fingers snap', () => {
+  it('drops nothing when she falls before her fingers snap', () => {
     drill('Banquet');
     until(() => of('vigil').length > 0);
-    she().breakOff();
+    she().fall();
     run(2.6);
     expect(ARENA.dealt).toBe(0);
   });
@@ -229,4 +231,11 @@ describe('her coming and her waking', () => {
     expect(she().hp).toBeLessThan(WIDOW.hp * 0.8);
     expect(ARENA.felled).toBeGreaterThan(10);
   });
+});
+it('no great move of a calamity can be broken off', () => {
+  for (const { moves, frail, broken } of Object.values(NATURES)) {
+    const longest = Math.max(...Object.values(moves).map((m) => m.wait));
+    for (const key of [...frail, broken.move]) expect(moves[key]?.wait).toBeLessThan(longest);
+    expect(frail).toContain(broken.move);
+  }
 });

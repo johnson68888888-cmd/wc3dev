@@ -61,7 +61,7 @@ const MOVES: Record<CrimsonMove, CalamityMove> = {
   },
   Banquet: {
     name: '永夜圆舞',
-    note: '她翻开手掌，血从四面流来，凝成一柄血剑；剑尖一点，圈里的时间停住，只剩红色。她提裙在静止的人群里跳完一支圆舞，丝带拂过的人身上各留一道白线；屈膝谢幕，抬眼，所有白线同时裂开。时间停住之前走出圈子就安全',
+    note: '掌心凝出血剑，剑尖一点，圈里的时间停住。她一步掠过人群，旋身站定，头也不回地甩剑，所有人身上的白线同时裂开；时间停住前走出圈子就安全，这一招不会被打断',
     wait: 40,
   },
 };
@@ -77,7 +77,7 @@ export const CRIMSON_NATURE: Nature = {
   close: RIP.reach * 0.6,
   scale: 0.32,
   tall: 27,
-  frail: ['Lance', 'Puppets', 'Banquet'],
+  frail: ['Lance', 'Puppets'],
   broken: { move: 'Puppets', at: 1.2 },
   moves: MOVES,
 };

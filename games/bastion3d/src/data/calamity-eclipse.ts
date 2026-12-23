@@ -92,6 +92,6 @@ export const FALLEN_NATURE: Nature = {
   scale: 0.32,
   tall: 18.6,
   frail: ['Rift'],
-  broken: { move: 'Sunder', at: 1.7 },
+  broken: { move: 'Rift', at: 0.6 },
   moves: ECLIPSE_MOVES,
 };

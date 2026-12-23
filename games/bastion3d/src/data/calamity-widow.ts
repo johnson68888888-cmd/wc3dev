@@ -71,6 +71,6 @@ export const PALE_NATURE: Nature = {
   scale: 0.32,
   tall: 24,
   frail: ['Summon', 'Shower'],
-  broken: { move: 'Banquet', at: 1.5 },
+  broken: { move: 'Shower', at: 0.4 },
   moves: MOVES,
 };

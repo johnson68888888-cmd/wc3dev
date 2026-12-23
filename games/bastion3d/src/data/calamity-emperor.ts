@@ -97,6 +97,6 @@ export const EMPEROR_NATURE: Nature = {
   scale: 0.68,
   tall: 14.8,
   frail: ['Cage'],
-  broken: { move: 'Uproot', at: 1.7 },
+  broken: { move: 'Cage', at: 1 },
   moves: EMPEROR_MOVES,
 };

@@ -228,14 +228,13 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
   ],
   // in seconds after the floor is shown
   waltz: [
-    [0.05, 'recall'],
-    [0.42, 'shiver'],
+    [0.02, 'recall'],
+    [0.2, 'shiver'],
     [WALTZ.stops - WALTZ.lays, 'toll'],
-    [1.5, 'whisk'],
-    [2.05, 'whisk'],
-    [2.55, 'dart'],
-    [2.85, 'dart'],
-    [3.25, 'shiver'],
+    [WALTZ.dances - WALTZ.lays, 'dart'],
+    [1, 'whisk'],
+    [WALTZ.ends - WALTZ.lays, 'shiver'],
+    [2, 'whisk'],
   ],
   encore: [
     [0, 'rend'],

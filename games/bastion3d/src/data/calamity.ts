@@ -42,7 +42,7 @@ export interface Nature {
   scale: number;
   /** Height of its life bar. */
   tall: number;
-  /** Clips that enough wounds break off, and the second at which the lab breaks its long one. */
+  /** Clips that enough wounds break off (never its great move), and the second at which the lab breaks one of them. */
   frail: readonly string[];
   broken: { move: string; at: number };
   moves: Readonly<Record<string, CalamityMove>>;

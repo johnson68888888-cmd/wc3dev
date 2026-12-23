@@ -12,7 +12,7 @@ const [ALONG, ACROSS] = [300, 5];
 /** Metres it is wide. */
 const WIDE = 1.9;
 /** The second at which it leaves the sword's point. */
-const BEGINS = 1.85;
+const BEGINS = 1.27;
 export class SilkRibbon {
   readonly mesh: T.Mesh;
   private readonly gone: BloodDial = uniform(0);
@@ -42,7 +42,7 @@ export class SilkRibbon {
   show(f: Floor, t: number, drifts: number): void {
     const tight = unit((t - WALTZ.runs) / 0.07);
     this.gone.value = unit((t - WALTZ.runs - 0.05) / 0.32);
-    this.light.value = 0.1 * unit((t - WALTZ.ends) / 0.5) + 0.5 * tight;
+    this.light.value = 0.1 * unit((t - WALTZ.ends) / 0.3) + 0.5 * tight;
     const upTo = Math.min(t, WALTZ.ends);
     this.mesh.visible = upTo > BEGINS + 0.02 && this.gone.value < 1;
     if (!this.mesh.visible) return;

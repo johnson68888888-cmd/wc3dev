@@ -20,9 +20,9 @@ import { bloodSword } from './waltz-ink.ts';
 import type { PaleWidow } from './widow.ts';
 
 /** Seconds of the clip: the sword sets, her right hand has it, and it falls to petals again. */
-const SETS = [0.44, 0.9] as const;
-const TAKEN = [0.86, 1] as const;
-const SHEDS = [4.35, 4.68] as const;
+const SETS = [0.3, 0.64] as const;
+const TAKEN = [0.6, 0.72] as const;
+const SHEDS = [2.68, 2.98] as const;
 /** The clock of what hangs in stopped time: it all but stands. */
 export function hushed(t: number): number {
   const { stops, runs } = WALTZ;
@@ -76,14 +76,14 @@ export class WaltzView {
   show(m: PaleWidow, body: CalamityBody, t: number): void {
     if (!waltzing(m)) return;
     const { x, z } = m.aim;
-    const rings = spent(unit((t - WALTZ.stops) / 0.3) * 4) / spent(4);
+    const rings = spent(unit((t - WALTZ.stops) / 0.2) * 4) / spent(4);
     const felt = unit((t - WALTZ.stops) / 0.06) * (1 - unit((t - WALTZ.runs) / 0.1));
     hushField.value.set(worldX(x), worldZ(z), Math.max(0.01, WALTZ.r * LENS.k * rings), felt);
-    hushLip.value = felt * (1 - unit((t - WALTZ.stops - 0.22) / 0.2));
+    hushLip.value = felt * (1 - unit((t - WALTZ.stops - 0.14) / 0.14));
     this.ribbon.show(floorOf(m), t, hushed(t));
     this.made.value =
       t < SHEDS[0] ? soft((t - SETS[0]) / (SETS[1] - SETS[0])) : 1 - unit((t - SHEDS[0]) / (SHEDS[1] - SHEDS[0]));
-    this.heat.value = 0.35 + 1.4 * Math.exp(-(((t - 0.95) / 0.12) ** 2)) + 1.1 * soft((t - WALTZ.ends) / 0.5);
+    this.heat.value = 0.35 + 1.4 * Math.exp(-(((t - 0.68) / 0.1) ** 2)) + 1.1 * soft((t - WALTZ.ends) / 0.3);
     this.sword.visible = this.made.value > 0.01;
     if (this.sword.visible) this.lay(body, t);
   }
@@ -113,7 +113,7 @@ export class WaltzView {
   private gathers(s: Brood, m: PaleWidow, [hx, hy, hz]: readonly [number, number, number], t: number): void {
     const { x, z } = m.aim;
     for (let i = 0; i < 90; i++) {
-      const u = (t - 0.12 - 0.42 * dice(i, 1)) / 0.4;
+      const u = (t - 0.06 - 0.26 * dice(i, 1)) / 0.32;
       if (u <= 0 || u >= 1) continue;
       const [turn, r] = [dice(i, 2) * TAU, WALTZ.r * Math.sqrt(dice(i, 3))];
       const [fx, fz] =
@@ -135,7 +135,7 @@ export class WaltzView {
       );
     }
     // the pool in her hand, before it stands up as a sword
-    const pool = unit((t - 0.24) / 0.2) * (1 - unit((t - 0.62) / 0.24));
+    const pool = unit((t - 0.16) / 0.14) * (1 - unit((t - 0.42) / 0.18));
     if (pool > 0)
       for (let i = 0; i < 9; i++) {
         const w = i * 2.4 + t * 9;
@@ -181,9 +181,9 @@ export class WaltzView {
         since = sliceAt(floorOf(m), x, z);
         this.lines.set(p, since);
       }
-      const drawn = unit((t - since) / 0.09);
+      const drawn = unit((t - since) / 0.06);
       if (drawn <= 0) continue;
-      const lights = WALTZ.ends + 0.08 + (0.36 * i) / Math.max(1, n);
+      const lights = WALTZ.ends + 0.05 + (0.3 * i) / Math.max(1, n);
       const lit = 0.75 + 0.9 * Math.exp(-(t - since) * 9) + 1.1 * unit((t - lights) / 0.05);
       slit(s, p, x, z, i, drawn, lit);
     }
