@@ -1,7 +1,14 @@
 // Soldiers whose fighting belongs to somebody else: a def with a `guest` keeps the army's walking, targeting, armour
-// and crowding, and asks these rules when it would strike, cast or be hit. The sunken court sets them (tide/step.ts).
+// and crowding, and asks these rules when it would strike, cast or be hit. The sunken court (tide/step.ts) and the sky
+// forge (sky/step.ts) are such houses.
 import type { Soldier } from './units.ts';
 
+/** A body as others strike it: its radius, and the height of its middle (m). */
+export interface Shape {
+  readonly body: number;
+  readonly high: number;
+}
+/** One house of guests answers for its own soldiers and rows and leaves everybody else's alone. */
 export interface GuestRules {
   /** Start of its step; true: the rules moved it and nothing else happens. */
   step(s: Soldier, dt: number): boolean;
@@ -9,34 +16,87 @@ export interface GuestRules {
   cast(s: Soldier, zi: number): boolean;
   /** It faces zombie row `zi` in reach and is ready to strike. */
   blow(s: Soldier, zi: number): void;
-  /** What is left of a hit. */
-  take(s: Soldier, dmg: number): number;
+  /** What is left of a hit; `share` of that will reach its life. */
+  take(s: Soldier, dmg: number, share: number): number;
   /** No throw moves it now. */
   firm(s: Soldier): boolean;
   /** Once per step, after every soldier's. */
   after(dt: number): void;
   /** Zombie row `i` stands in for a guest and does not act by itself. */
   holds(i: number): boolean;
-  /** Zombie row `i`, one of the court, has `s` for its foe: true when it needs nothing else. */
+  /** Zombie row `i`, one of the house, has `s` for its foe: true when it needs nothing else. */
   strike(i: number, s: Soldier): boolean;
-  /** What is left of a wound to row `i`, one of the court. */
+  /** What is left of a wound to row `i`, one of the house. */
   bear(i: number, dmg: number): number;
   /** No throw moves row `i` now. */
   rooted(i: number): boolean;
+  /** The body row `i` stands for, if it is one of the house. */
+  shape(i: number): Shape | undefined;
+  /** It is struck through a zombie row and not by itself. */
+  hides(s: Soldier): boolean;
 }
-const NONE: GuestRules = {
-  step: () => false,
-  cast: () => false,
-  blow: () => {},
-  take: (_, dmg) => dmg,
-  firm: () => false,
-  after: () => {},
-  holds: () => false,
-  strike: () => false,
-  bear: (_, dmg) => dmg,
-  rooted: () => false,
+const HOUSES: Partial<GuestRules>[] = [];
+/** Every question goes to the houses in turn; the first that has an answer settles it. No rest arguments: some of these
+ *  are asked for every zombie in every step. */
+export const GUEST: { rules: GuestRules } = {
+  rules: {
+    step(s, dt) {
+      for (const h of HOUSES) if (h.step?.(s, dt)) return true;
+      return false;
+    },
+    cast(s, zi) {
+      for (const h of HOUSES) if (h.cast?.(s, zi)) return true;
+      return false;
+    },
+    blow(s, zi) {
+      for (const h of HOUSES) h.blow?.(s, zi);
+    },
+    take(s, dmg, share) {
+      let left = dmg;
+      for (const h of HOUSES) if (h.take) left = h.take(s, left, share);
+      return left;
+    },
+    firm(s) {
+      for (const h of HOUSES) if (h.firm?.(s)) return true;
+      return false;
+    },
+    after(dt) {
+      for (const h of HOUSES) h.after?.(dt);
+    },
+    holds(i) {
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].holds?.(i)) return true;
+      return false;
+    },
+    strike(i, s) {
+      for (const h of HOUSES) if (h.strike?.(i, s)) return true;
+      return false;
+    },
+    bear(i, dmg) {
+      let left = dmg;
+      for (const h of HOUSES) if (h.bear) left = h.bear(i, left);
+      return left;
+    },
+    rooted(i) {
+      for (const h of HOUSES) if (h.rooted?.(i)) return true;
+      return false;
+    },
+    shape(i) {
+      for (const h of HOUSES) {
+        const found = h.shape?.(i);
+        if (found) return found;
+      }
+      return undefined;
+    },
+    hides(s) {
+      for (const h of HOUSES) if (h.hides?.(s)) return true;
+      return false;
+    },
+  },
 };
-export const GUEST = { rules: NONE };
+export function addHouse(rules: Partial<GuestRules>): void {
+  HOUSES.push(rules);
+}
+/** Puts other rules in front of every house: a lab's, which ask the ones before them in turn. */
 export function setGuests(rules: GuestRules): void {
   GUEST.rules = rules;
 }

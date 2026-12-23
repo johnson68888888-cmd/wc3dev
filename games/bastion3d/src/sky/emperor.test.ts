@@ -6,11 +6,11 @@ import { UNIT, unitClip } from '../data/sky-units.ts';
 import { Range } from '../dev/sky/range-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
-import { ALOFT, aloft } from '../zombies/aloft.ts';
+import { aloft } from '../zombies/aloft.ts';
 import { Z } from '../zombies/zombies.ts';
-import { FIGHTERS } from './decoy.ts';
 import type { SkyDrill } from './drills.ts';
 import { Emperor } from './emperor.ts';
+import { FIGHTERS } from './roster.ts';
 import { WAR } from './war.ts';
 
 const DT = 1 / 30;
@@ -92,10 +92,19 @@ describe('the wings of the second form', () => {
     });
     expect(high).toBeGreaterThan(4);
     range.clear();
-    expect(ALOFT.of).toBeUndefined();
+    expect(highest()).toBe(0);
   });
 });
 describe('the emperor in the whole fight', () => {
+  it('always lives to see his second form, however hard the last blow of the first', () => {
+    range.drill('J2', 'free', 'one');
+    const f = lord();
+    f.take(1e9);
+    expect(f.clip).toBe('Ascend');
+    run(unitClip('J2', 'Ascend').seconds + 0.2);
+    expect(f.form).toBe('J3');
+    expect(f.hp).toBe(UNIT.J3.hp);
+  });
   it('turns into his second form, whole again, and cannot be hurt meanwhile', () => {
     range.drill('J2', 'free', 'one');
     const f = lord();
@@ -122,6 +131,8 @@ describe('the emperor in the whole fight', () => {
     expect([...forms]).toEqual(['J2', 'J3']);
     expect(WAR.felled).toBeGreaterThan(40);
   });
+});
+describe('the emperor between two fights', () => {
   it('holds everything still under the last night', () => {
     range.drill('J3', 'move4', 'walk');
     run(1);

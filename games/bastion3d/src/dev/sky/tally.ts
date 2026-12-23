@@ -3,8 +3,7 @@
 import { UNIT } from '../../data/sky-units.ts';
 import { TOWER } from '../../data/sky-war.ts';
 import { toScreen } from '../../render/camera.ts';
-import { FIGHTERS } from '../../sky/decoy.ts';
-import { TOWERS } from '../../sky/forge.ts';
+import { FIGHTERS, TOWERS } from '../../sky/roster.ts';
 import { WAR } from '../../sky/war.ts';
 import { YARD } from '../../sky/yard.ts';
 

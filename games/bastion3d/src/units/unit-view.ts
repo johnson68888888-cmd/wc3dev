@@ -215,7 +215,7 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   if (showHealth(s)) hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);
   if (sel.units.has(s)) ring(x, z, 1, ringKind(s));
 }
-/** The rest of a guest is drawn by whoever brought it (GUEST_VIEW). */
+/** The rest of a guest is drawn by whoever brought it (guest-view.ts). */
 function guestRing(s: Soldier, body: number, a: number): void {
   if (s.alive && sel.units.has(s)) ring(lerp(s.px, s.x, a), lerp(s.pz, s.z, a), body * 1.6, ringKind(s));
 }

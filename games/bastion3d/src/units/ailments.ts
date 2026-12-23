@@ -42,7 +42,7 @@ export function ailmentStep(s: Soldier, dt: number): void {
 }
 
 /** Contracted giants are bosses themselves: nothing here moves or weakens them. */
-const steady = (s: Soldier): boolean => heftOf(s.def) === HEFT.giant;
+export const steady = (s: Soldier): boolean => heftOf(s.def) === HEFT.giant;
 
 export function dazeSoldier(s: Soldier, seconds: number): void {
   if (!steady(s)) s.daze = Math.max(s.daze, seconds);

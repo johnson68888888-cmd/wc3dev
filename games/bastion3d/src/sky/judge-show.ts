@@ -2,15 +2,15 @@
 // condemned, pin them, and come back to him when he has passed. No stone, no current, no fire.
 import { dice } from '../fx/dice.ts';
 import { type Ink, ribbonPoint } from '../fx/strike-batch.ts';
+import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
-import { Z } from '../zombies/zombies.ts';
 import { on, way } from './aura-kit.ts';
 import { out3 } from './blow-show.ts';
 import type { Fighter } from './fighter.ts';
 import type { Body } from './fighter-view.ts';
 import type { Tempest } from './storm.ts';
 import { fade, GOLD, type Place3, part, type Show, STARLIGHT } from './tones.ts';
-import { type Note, rowOf } from './war.ts';
+import type { Note } from './war.ts';
 
 const LEAF = 1.75;
 const WHEEL = 14;
@@ -56,8 +56,7 @@ function ruled(s: Tempest, a: Place3, b: Place3, w: number, seed: number, u: num
  */
 export const verdict: Show = (s, n, a) => {
   const [fx, fy, fz, falls, k, home, hx, hz] = n.path;
-  const i = rowOf(n.size);
-  const [x, z] = i < 0 ? [n.x, n.z] : [Z.x[i], Z.z[i]];
+  const { x, z } = foe(n.size) ?? n;
   const g = groundY(x, z);
   const lean = 0.3 * (dice(n.seed, 1) - 0.5);
   const foot: Place3 = [x + lean, g + LEAF * 0.42, z - lean];

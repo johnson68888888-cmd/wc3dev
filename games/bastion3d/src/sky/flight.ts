@@ -2,16 +2,18 @@
 // whole field, and the great missile that climbs, turns over and dives.
 import { SIEGE } from '../data/sky-war.ts';
 import { dice } from '../fx/dice.ts';
+import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
-import { Z } from '../zombies/zombies.ts';
-import { blast, chest, note, rake, rowOf, type Shot, WAR } from './war.ts';
+import { blast, rake } from './blows.ts';
+import { type By, note, type Shot, WAR } from './war.ts';
 
 type P3 = [number, number, number];
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const glide = (t: number) => t * t * (3 - 2 * t);
 
-/** Looses one. It flies `life` seconds to `to`, following zombie `mark` while that one lives. */
+/** Looses one. It flies `life` seconds to `to`, following foe `mark` while that one lives. */
 export function sendOff(
+  by: By,
   kind: Shot['kind'],
   from: readonly [number, number, number],
   to: readonly [number, number, number],
@@ -25,6 +27,7 @@ export function sendOff(
   const [x, y, z] = from;
   const seed = (WAR.serial++ * 13) % 991;
   WAR.shots.push({
+    by,
     kind,
     from,
     to: [...to],
@@ -85,19 +88,19 @@ function straight(s: Shot, u: number, arc: number): P3 {
   return [mix(s.from[0], s.to[0], u), mix(s.from[1], s.to[1], u) + 4 * u * (1 - u) * arc, mix(s.from[2], s.to[2], u)];
 }
 function follow(s: Shot): void {
-  const i = rowOf(s.mark);
-  if (i < 0) return;
+  const q = foe(s.mark);
+  if (!q) return;
   // the last stretch is flown blind: it strikes where it was going
   const k = s.kind === 'siege' ? 0.12 : 0.35 * (1 - glide(s.t / s.life));
-  s.to[0] = mix(s.to[0], Z.x[i], k);
-  s.to[2] = mix(s.to[2], Z.z[i], k);
-  s.to[1] = groundY(s.to[0], s.to[2]) + (s.kind === 'siege' ? 0.2 : chest(i));
+  s.to[0] = mix(s.to[0], q.x, k);
+  s.to[2] = mix(s.to[2], q.z, k);
+  s.to[1] = groundY(s.to[0], s.to[2]) + (s.kind === 'siege' ? 0.2 : q.y);
 }
 function pierce(s: Shot, x: number, z: number, step: number): void {
   const yaw = Math.atan2(s.vx, s.vz);
-  for (const id of rake(x, z, yaw, -0.4, step + 0.4, s.splash, s.dmg, { push: 2.2, struck: s.struck })) {
-    const i = rowOf(id);
-    if (i >= 0) note('spark', Z.x[i], chest(i) + groundY(Z.x[i], Z.z[i]), Z.z[i], yaw, 1.3);
+  for (const key of rake(s.by, x, z, yaw, -0.4, step + 0.4, s.splash, s.dmg, { push: 2.2, struck: s.struck })) {
+    const q = foe(key);
+    if (q) note('spark', q.x, q.y + groundY(q.x, q.z), q.z, yaw, 1.3);
   }
 }
 export function flyAll(dt: number): void {
@@ -122,6 +125,6 @@ function arrive(s: Shot): void {
     note('pock', x, groundY(x, z), z, Math.atan2(s.vx, s.vz), 2.2);
     return;
   }
-  blast(x, z, s.splash, s.dmg, { push: PUSH[s.kind] ?? 0, stun: s.kind === 'siege' ? 1.4 : 0 });
+  blast(s.by, x, z, s.splash, s.dmg, { push: PUSH[s.kind] ?? 0, stun: s.kind === 'siege' ? 1.4 : 0 });
   note(s.kind === 'sting' ? 'nova' : 'boom', x, groundY(x, z), z, Math.atan2(s.vx, s.vz), s.splash);
 }

@@ -16,6 +16,7 @@ import { LEDGER_START, RS, RUN, RUN_PERIOD } from '../meta/run-stats.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { rngStates } from '../sim/sim-rng.ts';
+import { skyHash } from '../sky/state.ts';
 import { stagHash } from '../thornwood/stag-state.ts';
 import { courtHash } from '../tide/state.ts';
 import { regrowHash } from '../trees/tree-regrow.ts';
@@ -150,6 +151,7 @@ function campHash(h: Hasher): void {
   furnaceHash(h, G.furnace);
   stagHash(h, G.stag);
   courtHash(h);
+  skyHash(h);
   const sc = G.scn;
   if (sc.mercenaries) h.str('mercenaries');
   for (let k = 0; k < sc.own.length; k++) {

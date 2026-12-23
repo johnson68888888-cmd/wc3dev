@@ -1,4 +1,4 @@
-// The crowd the emperor has taken off the ground: who hangs, how high, and when they come down.
+// The crowds the emperor has taken off the ground: who hangs, how high, and when they come down.
 import { INVERT } from '../data/sky-boss.ts';
 import { dice } from '../fx/dice.ts';
 import { ALOFT } from '../zombies/aloft.ts';
@@ -18,9 +18,16 @@ export function hung(k: number, t: number): number {
 }
 /** How far the hanging field has turned (radians) after `t` seconds: slowly, then faster. */
 export const fieldTurn = (t: number): number => INVERT.turns * clip(t / LASTS) ** 1.8;
-/** Lifts these zombies from now on. */
-export function raise(ids: readonly number[]): void {
-  const all = new Set(ids);
-  const from = WAR.time;
-  ALOFT.of = (id) => (all.has(id) ? hung(id, WAR.time - from) : 0);
+/** Lifts these foes (keys) from now on. */
+export function raise(keys: Iterable<number>): void {
+  WAR.lifts.push({ at: WAR.time, keys: new Set(keys) });
 }
+/** Those who are down again are forgotten. */
+export function settleLifts(): void {
+  while (WAR.lifts.length && WAR.time - WAR.lifts[0].at > LASTS + 0.2) WAR.lifts.shift();
+}
+ALOFT.of = (key) => {
+  const { lifts } = WAR;
+  for (let k = 0; k < lifts.length; k++) if (lifts[k].keys.has(key)) return hung(Math.abs(key), WAR.time - lifts[k].at);
+  return 0;
+};

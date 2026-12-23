@@ -1,12 +1,44 @@
-// What the machines of the sky forge do to the horde: one clock, everything in flight, every flash and blast with its
-// time, and the wounds. No drawing here.
+// The sky forge's war as plain data: its clock, everything in flight, every flash and blast with its time, the blows
+// still to come and the crowd that hangs in the air. All of it is saved (state.ts); no rules and no drawing here.
 
-import { ZT } from '../data/zombies.ts';
-import { strike } from '../units/projectiles.ts';
-import { ALOFT } from '../zombies/aloft.ts';
-import { zStatusAdd } from '../zombies/status.ts';
-import { shoveZombie } from '../zombies/zombie-damage.ts';
-import { Z, ZSTATE, zBoss, zRowOf } from '../zombies/zombies.ts';
+/** Who strikes: his faction, his number in the roster (0: a tower or a hall) and his own key as a foe (0: none). */
+export interface By {
+  readonly f: number;
+  readonly who: number;
+  readonly key: number;
+}
+export interface Force {
+  /** Metres it throws them, away from the middle or along the blow. */
+  push?: number;
+  stun?: number;
+  /** Share of the blow left at the rim. */
+  rim?: number;
+  /** Struck already (keys): nobody is struck twice. Several blows of one move share the set, in a save too. */
+  struck?: Set<number>;
+}
+/** A blow that lands later, as data: deeds.ts carries it out. */
+export type LateBlow =
+  | { do: 'blast'; x: number; z: number; r: number; dmg: number; f?: Force }
+  | { do: 'rake'; x: number; z: number; yaw: number; from: number; to: number; half: number; dmg: number; f?: Force }
+  | { do: 'sector'; x: number; z: number; yaw: number; r: number; half: number; dmg: number; f?: Force }
+  | { do: 'wound'; key: number; dmg: number }
+  /** Pressure or heat that breaks out of the ground. */
+  | { do: 'geyser'; x: number; z: number; size: number; dmg: number; f?: Force }
+  /** A sealed foe calls its bolt. */
+  | { do: 'bolt'; key: number; dmg: number }
+  /** A hanging blade comes down on its foe, or where he was. */
+  | { do: 'pin'; key: number; x: number; z: number; dmg: number }
+  /** The sun draws in whoever is near. */
+  | { do: 'draw'; x: number; z: number; dmg: number }
+  /** The sun rolls on under its master's hand. */
+  | { do: 'roll'; dmg: number }
+  | { do: 'aftershock'; x: number; z: number; yaw: number; dmg: number }
+  | { do: 'ember'; x: number; z: number };
+interface Due {
+  at: number;
+  by: By;
+  deed: LateBlow;
+}
 
 type ShotKind = 'shell' | 'sabot' | 'rocket' | 'rain' | 'siege' | 'sting';
 export interface Shot {
@@ -23,8 +55,9 @@ export interface Shot {
   vz: number;
   t: number;
   life: number;
-  /** Zombie it follows, 0: a point. */
+  /** Foe it follows (units/foes.ts key), 0: a point. */
   mark: number;
+  readonly by: By;
   dmg: number;
   splash: number;
   seed: number;
@@ -99,29 +132,25 @@ export const WAR = {
   time: 0,
   shots: [] as Shot[],
   notes: [] as Note[],
+  due: [] as Due[],
+  /** Crowds taken off the ground (keys), and since when (lifted.ts). */
+  lifts: [] as { at: number; keys: Set<number> }[],
   /** Everything dealt since the round began. */
   dealt: 0,
   felled: 0,
   /** Life given back to machines. */
   mended: 0,
   serial: 1,
-  /** Zombie rows (by id) that only stand there: dummies. */
-  held: new Set<number>(),
 };
-const soon: { at: number; run: () => void }[] = [];
-/** Runs `run` in `wait` seconds, unless the round ends first. */
-export function later(wait: number, run: () => void): void {
-  soon.push({ at: WAR.time + wait, run });
-}
-export function runLate(): void {
-  for (let k = soon.length - 1; k >= 0; k--) if (soon[k].at <= WAR.time) soon.splice(k, 1)[0].run();
+/** A number nobody else has had in this war. */
+export const nextSerial = (): number => WAR.serial++;
+/** Lands `deed` in `wait` seconds, unless the round ends first. */
+export function later(wait: number, by: By, deed: LateBlow): void {
+  WAR.due.push({ at: WAR.time + wait, by, deed });
 }
 export function clearWar(): void {
-  WAR.shots.length = WAR.notes.length = 0;
+  WAR.shots.length = WAR.notes.length = WAR.due.length = WAR.lifts.length = 0;
   WAR.dealt = WAR.felled = WAR.mended = 0;
-  soon.length = 0;
-  WAR.held.clear();
-  ALOFT.of = undefined;
 }
 export function note(
   kind: NoteKind,
@@ -135,139 +164,6 @@ export function note(
   WAR.notes.push({ kind, x, y, z, yaw, size, path, at: WAR.time, seed: (WAR.serial++ * 7) % 997 });
 }
 export function forget(): void {
-  WAR.notes = WAR.notes.filter((n) => WAR.time - n.at < LIFE);
-}
-
-export const alive = (i: number): boolean =>
-  i >= 0 && i < Z.n && Z.state[i] !== ZSTATE.dying && Z.state[i] !== ZSTATE.dormant;
-/** Row of zombie `id`, or -1 once it is down. */
-export function rowOf(id: number): number {
-  const i = id > 0 ? zRowOf(id, -1) : -1;
-  return alive(i) ? i : -1;
-}
-export const chest = (i: number): number => ZT[Z.type[i]].hitY * Z.sc[i];
-export const girth = (i: number): number => ZT[Z.type[i]].rad;
-
-/** The nearest zombie to (x, z) between `min` and `max` metres away that is not in `but`; its id or 0. */
-export function nearest(x: number, z: number, max: number, min = 0, but?: ReadonlySet<number>): number {
-  let best = max * max;
-  let id = 0;
-  for (let i = 0; i < Z.n; i++) {
-    const d = (Z.x[i] - x) ** 2 + (Z.z[i] - z) ** 2;
-    if (d >= best || d < min * min || !alive(i) || but?.has(Z.id[i])) continue;
-    best = d;
-    id = Z.id[i];
-  }
-  return id;
-}
-/** Zombie `id` loses up to `dmg` life. */
-export function wound(id: number, dmg: number): void {
-  const i = rowOf(id);
-  if (i < 0) return;
-  const before = Z.hp[i];
-  strike(i, dmg, 'normal', false, undefined);
-  const k = rowOf(id);
-  const lost = before - (k < 0 ? 0 : Math.max(0, Z.hp[k]));
-  WAR.dealt += lost;
-  if (k < 0) WAR.felled++;
-}
-export interface Force {
-  /** Metres it throws them, away from the middle or along the blow. */
-  push?: number;
-  stun?: number;
-  /** Share of the blow left at the rim. */
-  rim?: number;
-  /** Struck already: nobody is struck twice. */
-  struck?: Set<number>;
-}
-function land(id: number, dmg: number, ux: number, uz: number, f: Force): void {
-  f.struck?.add(id);
-  wound(id, dmg);
-  const i = rowOf(id);
-  if (i < 0 || zBoss(i)) return;
-  if (f.push) shoveZombie(i, ux * f.push, uz * f.push, f.push);
-  if (f.stun) zStatusAdd(i, 'stun', f.stun);
-}
-/** Everyone whose body reaches into the circle. */
-export function inDisc(x: number, z: number, r: number, but?: ReadonlySet<number>): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < Z.n; i++)
-    if (alive(i) && !but?.has(Z.id[i]) && Math.hypot(Z.x[i] - x, Z.z[i] - z) <= r + girth(i)) out.push(Z.id[i]);
-  return out;
-}
-export function blast(x: number, z: number, r: number, dmg: number, f: Force = {}): number {
-  const all = inDisc(x, z, r, f.struck);
-  for (const id of all) {
-    const i = rowOf(id);
-    if (i < 0) continue;
-    const [dx, dz] = [Z.x[i] - x, Z.z[i] - z];
-    const d = Math.hypot(dx, dz) || 1;
-    land(id, dmg * (1 - (1 - (f.rim ?? 0.5)) * Math.min(1, d / r)), dx / d, dz / d, f);
-  }
-  return all.length;
-}
-/** Draws everyone within `r` metres `by` metres towards (x, z). */
-export function pull(x: number, z: number, r: number, by: number): void {
-  for (const id of inDisc(x, z, r)) {
-    const i = rowOf(id);
-    const [dx, dz] = [x - Z.x[i], z - Z.z[i]];
-    const d = Math.hypot(dx, dz);
-    if (zBoss(i) || d < 0.6) continue;
-    const step = Math.min(by, d);
-    shoveZombie(i, (dx / d) * step, (dz / d) * step, step);
-  }
-}
-/** Carries everyone within `r` metres of `mid` round it by `by` radians. */
-export function swirl(mid: { x: number; z: number }, r: number, by: number): void {
-  if (by <= 0) return;
-  const [c, s] = [Math.cos(by) - 1, Math.sin(by)];
-  for (const id of inDisc(mid.x, mid.z, r)) {
-    const i = rowOf(id);
-    const [dx, dz] = [Z.x[i] - mid.x, Z.z[i] - mid.z];
-    if (!zBoss(i)) shoveZombie(i, dx * c - dz * s, dx * s + dz * c, 1);
-  }
-}
-/** Everyone in the strip from (x, z) along `yaw` between `from` and `to` metres, `half` to each side, nearest first. */
-function inLane(x: number, z: number, yaw: number, from: number, to: number, half: number): number[] {
-  const [ux, uz] = [Math.sin(yaw), Math.cos(yaw)];
-  const hit: [number, number][] = [];
-  for (let i = 0; i < Z.n; i++) {
-    if (!alive(i)) continue;
-    const [dx, dz] = [Z.x[i] - x, Z.z[i] - z];
-    const a = dx * ux + dz * uz;
-    if (a > from && a < to && Math.abs(dx * uz - dz * ux) <= half + girth(i)) hit.push([a, Z.id[i]]);
-  }
-  return hit.sort((p, q) => p[0] - q[0]).map((p) => p[1]);
-}
-/** Everyone within `r` metres before (x, z), `half` radians to each side of `yaw`. */
-export function sector(
-  x: number,
-  z: number,
-  yaw: number,
-  r: number,
-  half: number,
-  dmg: number,
-  f: Force = {},
-): number[] {
-  const all = inDisc(x, z, r, f.struck).filter((id) => {
-    const i = rowOf(id);
-    const off = Math.atan2(Z.x[i] - x, Z.z[i] - z) - yaw;
-    return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < half;
-  });
-  for (const id of all) land(id, dmg, Math.sin(yaw), Math.cos(yaw), f);
-  return all;
-}
-export function rake(
-  x: number,
-  z: number,
-  yaw: number,
-  from: number,
-  to: number,
-  half: number,
-  dmg: number,
-  f: Force = {},
-): number[] {
-  const all = inLane(x, z, yaw, from, to, half).filter((id) => !f.struck?.has(id));
-  for (const id of all) land(id, dmg, Math.sin(yaw), Math.cos(yaw), f);
-  return all;
+  if (WAR.notes.length && WAR.time - WAR.notes[0].at >= LIFE)
+    WAR.notes = WAR.notes.filter((n) => WAR.time - n.at < LIFE);
 }

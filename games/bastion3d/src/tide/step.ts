@@ -4,12 +4,13 @@ import { COURT_STATS, EMPRESS_RAGE } from '../data/court-wild.ts';
 import { COURT, courtClip, type Deed, TIDE } from '../data/tide.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
-import { type GuestRules, setGuests } from '../units/guest.ts';
+import { foe, foesNear } from '../units/foes.ts';
+import { addHouse, type GuestRules, type Shape } from '../units/guest.ts';
 import { pushApart } from '../units/soldier-spacing.ts';
 import type { Soldier } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
 import { type Cast, cast, join, type Member, type Move, memberOf, splash, TIDES } from './court.ts';
-import { foe, foesNear, keyOf } from './foes.ts';
+import { keyOf } from './foes.ts';
 import { BEATS, forewarn, slideBy } from './moves.ts';
 import { arcStep, flyStep, mendStep, mineStep, wounded } from './shots.ts';
 import { backflowStep, depthsStep, eddyStep, slamStep, spillStep, wallsStep } from './waters.ts';
@@ -146,7 +147,7 @@ export function memberStep(m: Member, dt: number): boolean {
 
 /** Set by rival.ts: the step of a hostile one. */
 export const RIVAL = { step: memberStep };
-const rules: GuestRules = {
+const house: GuestRules = {
   step(s, dt) {
     const m = memberOf(s) ?? (s.def.guest && join(s, s.def.guest.id));
     return !!m && (m.proxy ? RIVAL.step(m, dt) : memberStep(m, dt));
@@ -185,9 +186,19 @@ const rules: GuestRules = {
     const m = wildOf(i);
     return m?.id === 'T1' && m.still > TIDE.ballast.after;
   },
+  shape(i) {
+    const m = TIDES.members.find((q) => q.proxy === Z.id[i]);
+    return m && SHAPES[m.id];
+  },
+  // a hostile one is struck through its zombie row, never twice
+  hides: (s) => TIDES.members.some((m) => m.s === s && m.proxy > 0 && !m.wild),
 };
+const HIGH = 2.6;
+const SHAPES = Object.fromEntries(
+  Object.entries(COURT_STATS).map(([id, { body }]) => [id, { body, high: HIGH }]),
+) as Readonly<Record<Member['id'], Shape>>;
 const ACTS = { clocks, run, breakOff, healer, tryCast, begin };
-setGuests(rules);
+addHouse(house);
 
 /** Her veil takes the blow and keeps its dent; what is too much for it goes through. */
 function soak(m: Member, dmg: number): number {

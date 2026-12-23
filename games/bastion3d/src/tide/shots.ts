@@ -2,8 +2,9 @@
 // water that leap from body to body, and mines that set each other off.
 import { hypot } from '@wc3dev/core';
 import { TIDE } from '../data/tide.ts';
+import { type Foe, foe, foesNear, type Patient, patients, restore, shove } from '../units/foes.ts';
 import { type Cast, cast, type Member, splash } from './court.ts';
-import { type Foe, foe, foesNear, hurt, type Patient, patients, restore, shove, stun, swing } from './foes.ts';
+import { hurt, stun, swing } from './foes.ts';
 
 const FLIGHT = {
   lance: { ...TIDE.lance, far: 19 },
@@ -97,8 +98,8 @@ export function arcStep(c: Cast): void {
 const worst = (a: Patient, b: Patient) => a.share - b.share || b.key - a.key;
 /** The friend within `r` who needs water most; the dead and the whole need none. */
 export function wounded(f: number, x: number, z: number, r: number, but?: ReadonlySet<number>): Patient | undefined {
-  return patients(f)
-    .filter((s) => !but?.has(s.key) && hypot(s.x - x, s.z - z) <= r)
+  return patients(f, x, z, r)
+    .filter((s) => !but?.has(s.key))
     .sort(worst)[0];
 }
 /** The water travels one leap at a time and picks its next patient when it arrives, so nobody healed meanwhile and

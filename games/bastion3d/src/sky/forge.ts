@@ -1,30 +1,15 @@
-// The forge's step: one clock for the towers, everything in flight and every wound that is still to come.
-import { dismiss, stepFighters } from './decoy.ts';
-import { flyAll } from './flight.ts';
-import type { Tower } from './tower.ts';
-import { dropBlasts, dropLate, lateBlasts, lateWounds } from './tower-acts.ts';
-import { clearWar, forget, runLate, WAR } from './war.ts';
+// The forge on its lab page: the war's step and the working yard's, and an empty field for the next round.
+import { clearRoster } from './roster.ts';
+import { warStep } from './step.ts';
+import { clearWar } from './war.ts';
 import { clearYard, yardStep } from './yard.ts';
 
-/** The towers that are in the fight. */
-export const TOWERS: Tower[] = [];
-
 export function stepForge(dt: number): void {
-  WAR.time += dt;
-  for (const w of TOWERS) w.step(dt);
-  stepFighters(dt);
+  warStep(dt);
   yardStep(dt);
-  flyAll(dt);
-  runLate();
-  lateWounds();
-  lateBlasts();
-  forget();
 }
 export function clearForge(): void {
-  TOWERS.length = 0;
+  clearRoster();
   clearWar();
-  dismiss();
   clearYard();
-  dropLate();
-  dropBlasts();
 }

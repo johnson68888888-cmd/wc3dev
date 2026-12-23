@@ -6,18 +6,20 @@ import { isTower, TOWER } from '../../data/sky-war.ts';
 import { ZTYPE } from '../../data/zombies.ts';
 import { HUMAN } from '../../sim/faction.ts';
 import { Bays } from '../../sky/bays.ts';
-import { field, machineOf } from '../../sky/decoy.ts';
 import type { SkyDrill } from '../../sky/drills.ts';
 import { Emperor } from '../../sky/emperor.ts';
 import { Fighter } from '../../sky/fighter.ts';
-import { clearForge, stepForge, TOWERS } from '../../sky/forge.ts';
+import { clearForge } from '../../sky/forge.ts';
+import { TOWERS } from '../../sky/roster.ts';
 import { Tower } from '../../sky/tower.ts';
-import { later, rowOf, WAR } from '../../sky/war.ts';
+import { WAR } from '../../sky/war.ts';
 import type { Plant } from '../../sky/works.ts';
-import { YARD } from '../../sky/yard.ts';
-import { GUEST, setGuests } from '../../units/guest.ts';
+import { YARD, yardStep } from '../../sky/yard.ts';
+import { rowOf } from '../../units/foes.ts';
+import { addHouse } from '../../units/guest.ts';
 import { SOL, uSpawn } from '../../units/units.ts';
 import { Z, type ZType, zIndex, zSpawn } from '../../zombies/zombies.ts';
+import { dismiss, field, herd, machineOf } from './decoy-fixture.ts';
 import { emptyPlain, PLINTH } from './field-fixture.ts';
 
 export const RANGE_AIMS = {
@@ -49,34 +51,36 @@ export class Range {
   private far = 14;
   private next = 0;
   private live = false;
+  /** Zombies (by id) that only stand there. */
+  private readonly held = new Set<number>();
 
   constructor() {
-    const { rules } = GUEST;
-    setGuests({
-      ...rules,
+    addHouse({
       after: (dt) => {
-        rules.after(dt);
-        stepForge(dt);
+        herd();
+        yardStep(dt);
         this.step(dt);
       },
+      holds: (i) => this.held.has(Z.id[i]),
       // the hidden soldier of a machine walks and suffers through the machine
-      step: (s, dt) => !!machineOf(s) || rules.step(s, dt),
-      firm: (s) => !!machineOf(s) || rules.firm(s),
+      step: (s) => !!machineOf(s),
+      firm: (s) => !!machineOf(s),
       take(s, dmg) {
         const f = machineOf(s);
-        if (!f) return rules.take(s, dmg);
-        f.take(dmg);
-        return 0;
+        f?.take(dmg);
+        return f ? 0 : dmg;
       },
-      holds: (i) => WAR.held.has(Z.id[i]) || rules.holds(i),
     });
   }
   clear(): void {
     this.live = false;
+    this.held.clear();
     this.hurting = this.lord = undefined;
     this.bleeding = false;
+    this.waking = -1;
     this.bays.clear();
     clearForge();
+    dismiss();
     emptyPlain();
   }
   /** One tower on the stage against `aim`. */
@@ -122,9 +126,10 @@ export class Range {
     this.lord.sleep();
   }
   rouse(): void {
-    const { lord } = this;
-    if (lord?.asleep) later(1.6, () => lord.rouse());
+    if (this.lord?.asleep) this.waking = 1.6;
   }
+  /** Seconds until the sleeper stirs, below 0: nobody has called him. */
+  private waking = -1;
   private lord: Emperor | undefined;
   private bleeding = false;
   /** Somebody for the healer to mend: a wolf that is never whole for long. */
@@ -207,18 +212,22 @@ export class Range {
   }
   private put(a: number, b: number, still: boolean, hp = DUMMY, type: ZType = ZTYPE.walker): void {
     const i = zSpawn(type, ...this.at(a, b));
-    if (still) WAR.held.add(Z.id[i]);
+    if (still) this.held.add(Z.id[i]);
     if (hp) Z.hp[i] = Z.mhp[i] = hp;
     Z.yaw[i] = this.front[2] + Math.PI;
   }
   private step(dt: number): void {
+    if (this.waking >= 0) {
+      this.waking -= dt;
+      if (this.waking < 0) this.lord?.rouse();
+    }
     this.bays.step(YARD.works);
     const w = this.hurting;
     if (w && w.hp > UNIT.U03.hp * 0.93) w.hp = UNIT.U03.hp * 0.3;
     if (this.bleeding) this.lord?.take(this.lord.def.hp * BLEED * dt);
     if (!this.live) return;
     drive();
-    const up = [...WAR.held].some((id) => rowOf(id) >= 0);
+    const up = [...this.held].some((id) => rowOf(id) >= 0);
     if (up || WAR.time < this.next) return;
     this.next = WAR.time + WAVE;
     SEND[this.aim](this.far, (a, b, still, hp, type) => this.put(a, b, still, hp, type), this.wide);

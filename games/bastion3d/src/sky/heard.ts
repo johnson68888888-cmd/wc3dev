@@ -1,8 +1,7 @@
 // Plays what happens at the sky forge: blows from the war's notes, charges from the clocks of fighters and towers.
 import { cueAt } from '../audio/sound-at.ts';
 import { SKY_CUES, type SkySound, skyNoteSound, skySoundDue } from '../data/sky-sound.ts';
-import { FIGHTERS } from './decoy.ts';
-import { TOWERS } from './forge.ts';
+import { FIGHTERS, TOWERS } from './roster.ts';
 import { WAR } from './war.ts';
 
 const say = (x: number, z: number, k: SkySound | '' | undefined): void => {

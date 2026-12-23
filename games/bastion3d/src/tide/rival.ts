@@ -6,11 +6,11 @@ import { COURT } from '../data/tide.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { NEUTRAL_F } from '../sim/faction.ts';
+import { foesNear } from '../units/foes.ts';
 import { pushApart } from '../units/soldier-spacing.ts';
 import { uDamage, uSpawn } from '../units/units.ts';
 import { Z, zRemove, zRowOf, zSpawn } from '../zombies/zombies.ts';
 import { join, type Member, TIDES } from './court.ts';
-import { foesNear } from './foes.ts';
 import { begin, memberStep, RIVAL, tryCast } from './step.ts';
 
 /** The row never dies of its wounds: they are taken off her instead. */

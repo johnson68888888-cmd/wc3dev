@@ -12,7 +12,7 @@ import { scene } from '../render/render.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
-import { GUEST_VIEW } from '../units/guest-view.ts';
+import { addGuestView } from '../units/guest-view.ts';
 import { groundY } from '../world/heights.ts';
 import { drawTide } from './casts.ts';
 import { type Cast, type Member, type Splash, TIDES } from './court.ts';
@@ -78,7 +78,7 @@ export class CourtView {
       this.group.add(spear);
     }
     scene.add(this.group);
-    GUEST_VIEW.frame = (gdt, a) => this.frame(gdt, a);
+    addGuestView((gdt, a) => this.frame(gdt, a));
   }
   /** Bodies made ahead, so that nobody's first step waits for one. */
   prepare(ids: readonly string[]): void {

@@ -2,8 +2,9 @@
 // Every edge the view draws as a warning is the edge used here.
 import { hypot } from '@wc3dev/core';
 import { beat, courtClip, TIDE, WHALE, whaleAt } from '../data/tide.ts';
+import { drag, type Foe, firm, foesNear, shove, slow } from '../units/foes.ts';
 import { type Cast, splash } from './court.ts';
-import { drag, type Foe, firm, foesNear, hurt, shove, slow, stun } from './foes.ts';
+import { hurt, stun } from './foes.ts';
 
 /** Place of a foe in a cast's own axes: ahead and to the right. */
 function local(c: Cast, q: { x: number; z: number }): [number, number] {

@@ -17,6 +17,7 @@ import { EV } from '../sim/events.ts';
 import { useMap } from '../sim/game.ts';
 import { G, type Game } from '../sim/game-state.ts';
 import { rngStates, setRngStates } from '../sim/sim-rng.ts';
+import { type SkySave, skyLoad, skySave } from '../sky/state.ts';
 import { type CourtSave, courtLoad, courtSave } from '../tide/state.ts';
 import { regrowLoad, regrowSave } from '../trees/tree-regrow.ts';
 import { P, type ProjSave } from '../units/projectiles.ts';
@@ -110,7 +111,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 108: detachments returning for relief.
 // 109: refinement levels past the tech cap, on both sides, and the storm of the hive.
 // 110: the sunken court: its landmarks, its guards and their water.
-export const SAVE_VERSION = 110;
+// 111: the sky forge's war: its fighters, towers and every blow still to come.
+export const SAVE_VERSION = 111;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -139,6 +141,7 @@ export interface Save {
   crush: Fall[];
   regrow: Stump[];
   court: CourtSave;
+  sky: SkySave;
 }
 
 /** Snapshot of the current game (between steps). */
@@ -157,6 +160,7 @@ export function saveGame(): Save {
     crush: crushSave(),
     regrow,
     court: courtSave(),
+    sky: skySave(),
   });
   return {
     ...rest,
@@ -225,6 +229,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   crushLoad(s.crush);
   regrowLoad(s.regrow);
   courtLoad(s.court);
+  skyLoad(s.sky);
   visionLoad(s.vis);
   prepareGuardRoutes();
   prepareMarch();

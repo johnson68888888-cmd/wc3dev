@@ -3,11 +3,12 @@
 import type { Supply } from '../data/sky-lab.ts';
 import { DOME } from '../data/sky-war.ts';
 import { dice } from '../fx/dice.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { daze, foesNear } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
-import { zStatusAdd } from '../zombies/status.ts';
-import { Z, zBoss } from '../zombies/zombies.ts';
+import { hit } from './blows.ts';
 import type { Dome } from './shield.ts';
-import { alive, chest, girth, note, WAR, wound } from './war.ts';
+import { type By, nextSerial, note, WAR } from './war.ts';
 import type { Plant } from './works.ts';
 
 /** The fence: how high its coils sit, seconds between two shocks, and what one costs. */
@@ -28,6 +29,7 @@ export const YARD = {
   bombard: false,
   stones: [] as Stone[],
 };
+const OURS: By = { f: HUMAN, who: 0, key: 0 };
 let shock = 0;
 let thrown = 0;
 
@@ -52,16 +54,15 @@ function fence(dt: number): void {
 function jolt(p: Place3, q: Place3): void {
   const [dx, dz] = [q.x - p.x, q.z - p.z];
   const long = dx * dx + dz * dz;
-  for (let i = 0; i < Z.n; i++) {
-    if (!alive(i)) continue;
-    const u = ((Z.x[i] - p.x) * dx + (Z.z[i] - p.z) * dz) / long;
+  for (const o of foesNear(OURS.f, p.x + dx / 2, p.z + dz / 2, Math.sqrt(long) / 2)) {
+    const u = ((o.x - p.x) * dx + (o.z - p.z) * dz) / long;
     if (u < 0 || u > 1) continue;
     const [x, z] = [p.x + dx * u, p.z + dz * u];
-    if (Math.hypot(Z.x[i] - x, Z.z[i] - z) > girth(i) + 0.55) continue;
-    const y = groundY(Z.x[i], Z.z[i]);
-    note('shock', Z.x[i], y + chest(i), Z.z[i], 0, 1, [x, y + lineAt(u), z, Z.x[i], y + chest(i), Z.z[i]]);
-    if (!zBoss(i)) zStatusAdd(i, 'stun', 0.35);
-    wound(Z.id[i], FENCE.dmg);
+    if (Math.hypot(o.x - x, o.z - z) > o.r + 0.55) continue;
+    const y = groundY(o.x, o.z);
+    note('shock', o.x, y + o.y, o.z, 0, 1, [x, y + lineAt(u), z, o.x, y + o.y, o.z]);
+    daze(o.key, 0.35);
+    hit(OURS, o.key, FENCE.dmg);
   }
 }
 interface Place3 {
@@ -77,7 +78,7 @@ function bombard(dt: number): void {
   if (YARD.bombard) thrown += dt;
   if (thrown > SIEGE_STONES.every) {
     thrown = 0;
-    const seed = WAR.serial++;
+    const seed = nextSerial();
     const [a, b] = [dice(seed, 91) * 1.7 - 0.85, 0.25 + dice(seed, 92) * 0.8];
     const { x, y, z } = dome.at;
     const to = [

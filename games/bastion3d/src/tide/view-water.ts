@@ -1,7 +1,8 @@
 // Water that is nobody's cast: drips and wet trails, the foot of the veil, the marks, and the splash of every hit.
+
+import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
 import { type Member, type Splash, TIDES } from './court.ts';
-import { foe } from './foes.ts';
 import { BALM, LUME, RED, SPUME, type Spray } from './spray.ts';
 
 const s0 = (m: Member): number => m.s.id * 1.3;
