@@ -1,15 +1,17 @@
 // Every shot and blast of the forge by kind: how long it shows, how hard it is felt, and who draws it.
 import { hitstopTrigger } from '../fx/hitstop.ts';
 import { camShake } from '../render/camera.ts';
-import { cleft, crater, kickOff, slamDown, weightless } from './ascended-show.ts';
+import { crater, kickOff } from './ascended-show.ts';
 import { cut, seal } from './blade-show.ts';
 import { fist, gale, quake, rend } from './blow-show.ts';
 import { furrow, geyser, squall, unveil } from './boss-show.ts';
 import { leap, mendLight, pulse, rift } from './cast-show.ts';
 import { maul } from './claw-show.ts';
+import { cleft } from './cleft-show.ts';
 import { fulgur, scythes } from './dragon-show.ts';
 import { crown, gnash, starfire } from './drake-show.ts';
 import { night, sunk, supernova } from './end-show.ts';
+import { slamDown, weightless } from './gravity-show.ts';
 import { parting, slash, verdict } from './judge-show.ts';
 import { boom, lift, muzzle, pock, spark, tracer } from './powder-show.ts';
 import type { Tempest } from './storm.ts';

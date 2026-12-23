@@ -7,8 +7,8 @@ import { zBoss } from '../zombies/zombies.ts';
 import { type Acts, body, type P3, passed } from './act-kit.ts';
 import type { Emperor } from './emperor.ts';
 import type { Fighter } from './fighter.ts';
-import { raise } from './lifted.ts';
-import { blast, inDisc, later, note, pull, rake, rowOf, sector, wound } from './war.ts';
+import { fieldTurn, raise } from './lifted.ts';
+import { blast, inDisc, later, note, pull, rake, rowOf, sector, swirl, wound } from './war.ts';
 
 export type FormBlow = (f: Emperor, k: number, p: P3) => void;
 const { dmg } = UNIT.J3;
@@ -49,8 +49,13 @@ const verdict: FormBlow = (f, k) => {
   if (f.full) lanes.push([mx, mz, yaw + Math.PI / 2]);
   for (const [i, [cx, cz, way]] of lanes.entries()) {
     const half = VERDICT.long / 2;
-    later(i * 0.2, () => rake(cx, cz, way, -half, half, 2.6, dmg * 4, { push: 1.5, stun: 1.6 }));
-    later(VERDICT.shuts, () => rake(cx, cz, way, -half, half, 4, dmg * 1.6, { push: 2.5, stun: 0.6 }));
+    later(i * 0.2, () => rake(cx, cz, way, -half, half, 5, dmg * 4, { push: 1.5, stun: 1.6 }));
+    // it erupts from his feet outwards, then shuts
+    for (let k = 0; k < 4; k++) {
+      const from = -half + (k * half) / 2;
+      later(VERDICT.bursts + k * 0.13, () => rake(cx, cz, way, from, from + half / 2, 5, dmg * 0.8, { stun: 0.6 }));
+    }
+    later(VERDICT.shuts, () => rake(cx, cz, way, -half, half, 5, dmg * 0.8, { push: 2.5, stun: 0.6 }));
   }
 };
 const invert: FormBlow = (f, k) => {
@@ -68,6 +73,8 @@ const invert: FormBlow = (f, k) => {
   const { x, z } = f.focus;
   note('slam', x, groundY(x, z), z, f.yaw, r);
   blast(x, z, r, dmg * 4.2, { stun: 1.2, rim: 0.9 });
+  // the wave of it goes on over the ground outside
+  later(0.12, () => blast(x, z, r * 1.5, dmg * 0.6, { push: 4, stun: 0.6, rim: 0.7 }));
 };
 /** The ground under the sun he is pressing on. */
 const under = (f: Fighter): [number, number] => [f.x + Math.sin(f.yaw) * END.arm, f.z + Math.cos(f.yaw) * END.arm];
@@ -137,6 +144,8 @@ function follow(f: Emperor, was: number, t: number): void {
 /** While he is out of sight he crosses the field: he comes down on them, wherever they have gone. */
 export const starflight: Acts['during'] = (f: Fighter, was, t) => {
   if (f.clip === 'End') follow(f as Emperor, was, t);
+  if (f.clip === 'Invert')
+    swirl((f as Emperor).focus, INVERT.r * 1.3, fieldTurn(t - INVERT.lift) - fieldTurn(was - INVERT.lift));
   if (f.clip !== 'Dive' || !passed(0.85, was, t)) return;
   const at = body(f.mark);
   if (at) Object.assign(f.aim, { x: at[0], z: at[2] });

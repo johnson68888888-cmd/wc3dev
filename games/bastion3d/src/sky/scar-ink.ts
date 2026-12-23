@@ -4,6 +4,7 @@ import {
   cameraPosition,
   cos,
   Discard,
+  dot,
   Fn,
   float,
   length,
@@ -30,7 +31,7 @@ export function starMelt(heat: F, flow: F, fine: F): T.Node<'vec3'> {
 }
 /** What bursts out of torn ground: white, then blue, with a skin of night. */
 export function nightMelt(heat: F, flow: F, fine: F): T.Node<'vec3'> {
-  const k = heat.mul(0.7).add(flow.mul(0.34)).add(fine.mul(0.14)).sub(0.04);
+  const k = heat.mul(0.7).add(flow.mul(0.34)).add(fine.mul(0.14)).sub(0.13);
   const skin = mix(vec3(0.012, 0.02, 0.09), vec3(0.06, 0.3, 1.25), smoothstep(0.2, 0.48, k));
   return mix(skin, vec3(1.1, 1.6, 2.4), smoothstep(0.52, 0.95, k));
 }
@@ -69,6 +70,54 @@ export function chasmFloor(at: Dial, life: Dial, corner: Corner, time: F): T.Mes
       const lip = sstep(0.16, 0, d.abs()).mul(1.5).add(d.min(0).mul(4.5).exp().mul(inside.oneMinus()).mul(0.4));
       const light = vec3(0.95, 1.15, 1.7).mul(lip).mul(life.y);
       return vec4(deep.mul(inside).add(light), inside);
+    })(),
+  );
+}
+/** A pit torn out of the ground, seen into: rock down its sides in layers, the night at the bottom, blue light in it.
+ *  `at`: x, z, radius, depth in metres; `life`: x light of its rim, y light from below. */
+export function pitFloor(at: Dial, life: Dial, corner: Corner, time: F): T.Mesh {
+  return groundSheet(46, corner, (p) =>
+    Fn(() => {
+      const q = p.sub(at.xy);
+      const r = at.z.max(0.01);
+      const jag = snoise(vec3(q.div(length(q).max(0.01)).mul(2.6), 4))
+        .mul(0.5)
+        .add(snoise(vec3(p.mul(0.9), 8)).mul(0.35));
+      const d = r.add(jag).sub(length(q));
+      Discard(d.lessThan(-1).or(at.w.lessThan(0.05)));
+      const inside = smoothstep(0, 0.08, d);
+      // the line of sight goes on down until it meets the side or the bottom
+      const eye = positionWorld.sub(cameraPosition).normalize();
+      const slip = eye.xz.div(eye.y.abs().max(0.3));
+      const a = dot(slip, slip).max(0.001);
+      const b = dot(q, slip);
+      const c = dot(q, q).sub(r.add(jag).pow(2)).min(0);
+      const reach = b
+        .negate()
+        .add(b.mul(b).sub(a.mul(c)).max(0).sqrt())
+        .div(a);
+      const down = reach.min(at.w);
+      const hit = p.add(slip.mul(down));
+      const deep = down.div(at.w);
+      const layers = snoise(vec3(hit.mul(0.35), down.mul(2.4)))
+        .mul(0.5)
+        .add(0.5);
+      const grit = fbm(vec3(hit.mul(1.3), down.mul(1.7)));
+      const rock = mix(vec3(0.2, 0.16, 0.12), vec3(0.035, 0.045, 0.085), deep)
+        .mul(layers.mul(0.9).add(0.4))
+        .mul(grit.mul(0.7).add(0.85));
+      const veins = sstep(0.07, 0, snoise(vec3(hit.mul(0.7), down)).abs()).mul(deep);
+      const side = rock.add(
+        vec3(0.08, 0.3, 1.1)
+          .mul(veins.mul(1.2).add(deep.pow(2).mul(0.35)))
+          .mul(life.y),
+      );
+      const bottom = heaven(p, slip.mul(at.w.mul(0.12)), time)
+        .mul(0.9)
+        .add(vec3(0.006, 0.03, 0.12).mul(life.y));
+      const ink = mix(side, bottom, smoothstep(at.w.mul(0.97), at.w, reach));
+      const lip = sstep(0.14, 0, d.abs()).add(d.min(0).mul(4).exp().mul(inside.oneMinus()).mul(0.35));
+      return vec4(ink.mul(inside).add(vec3(0.3, 0.55, 1.2).mul(lip).mul(life.x)), inside);
     })(),
   );
 }

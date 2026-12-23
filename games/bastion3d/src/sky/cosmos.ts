@@ -2,7 +2,7 @@
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { lensInk, nightFloor, sunInk, vec4Dial } from './cosmos-ink.ts';
-import { chasmFloor, glassFloor } from './scar-ink.ts';
+import { chasmFloor, glassFloor, pitFloor } from './scar-ink.ts';
 
 /** A sheet of ground of its own, with two dials. */
 class Sheet {
@@ -29,6 +29,7 @@ export class Cosmos {
   private readonly floor: Sheet;
   private readonly rift: Sheet;
   private readonly burnt: Sheet;
+  private readonly hole: Sheet;
   private readonly press = vec4Dial();
   private readonly fire = vec4Dial();
   private readonly lens: T.Mesh;
@@ -40,11 +41,12 @@ export class Cosmos {
     this.floor = new Sheet(nightFloor, time);
     this.rift = new Sheet(chasmFloor, time);
     this.burnt = new Sheet(glassFloor, time);
+    this.hole = new Sheet(pitFloor, time);
     this.lens = new T.Mesh(new T.SphereGeometry(1, 48, 32), lensInk(this.press));
     this.lens.renderOrder = 9;
     this.star = new T.Mesh(new T.SphereGeometry(1, 48, 32), sunInk(this.fire));
     this.star.renderOrder = 8;
-    this.all = [this.floor.mesh, this.burnt.mesh, this.rift.mesh, this.lens, this.star];
+    this.all = [this.floor.mesh, this.burnt.mesh, this.rift.mesh, this.hole.mesh, this.lens, this.star];
     this.group.add(...this.all);
   }
   /** Night over the ground: `r` metres round (x, z), `dark` 0..1, stars, their swirl, light of the rim. */
@@ -58,6 +60,10 @@ export class Cosmos {
   /** Ground burnt to glass; `heat` 1 is white, 0 cold; `on` 0..1 of it still there. */
   glass(x: number, z: number, r: number, heat: number, on: number): void {
     if (on > 0.01) this.asked.add(this.burnt.lay(x, z, r, heat, [on, 0, 0]));
+  }
+  /** A pit `deep` metres down; light of its rim and from below. */
+  pit(x: number, z: number, r: number, deep: number, rim: number, below: number): void {
+    if (deep > 0.05) this.asked.add(this.hole.lay(x, z, r, deep, [rim, below, 0]));
   }
   /** A lens `r` metres across its half at (x, y, z). */
   heavy(x: number, y: number, z: number, r: number, weight: number, t: number, heat: number): void {

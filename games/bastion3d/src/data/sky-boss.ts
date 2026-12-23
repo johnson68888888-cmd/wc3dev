@@ -26,8 +26,13 @@ export const MOVES = {
       near: 24,
       note: '振翅冲出天外，自己化作一颗星砸下来，地壳一圈圈掀翻，只剩一座发光的琉璃坑',
     },
-    { clip: 'Verdict', name: '天穹审判', near: 20, note: '四翼的光汇成一柄巨剑，一剑劈到底，大地裂成两半，随后合拢' },
-    { clip: 'Invert', name: '引力倒转', near: 14, note: '双手托起整片尸潮悬在半空，再一把按回地里' },
+    {
+      clip: 'Verdict',
+      name: '天穹审判',
+      near: 20,
+      note: '四翼的光汇成一柄巨剑，一剑劈到底，两边的大地整片掀起，裂缝从近到远连环喷发，随后合拢',
+    },
+    { clip: 'Invert', name: '引力倒转', near: 14, note: '把整块地面连根拔起，浮岛和尸潮绕着深坑旋转，再一把按回坑里' },
     {
       clip: 'End',
       name: '天穹终焉',
@@ -45,10 +50,13 @@ export const TURNS = 0.45;
 export const MAUL = { raised: 0.58, lands: 0.72, out: 1.16, arm: 11 } as const;
 /** The falling star: he is gone, he is there. */
 export const STARFALL = { leave: 0.55, strike: 2.5 } as const;
-/** The one sword: seconds it is drawn and falls; its length, where the cut begins, how long that is and stays open. */
-export const VERDICT = { drawn: 0.7, falls: 2.15, blade: 38, from: 3, long: 34, shuts: 1.15 } as const;
-/** Gravity turned over: from when until when, and how wide. */
-export const INVERT = { lift: 0.8, down: 2.75, r: 9.5 } as const;
+/**
+ * The one sword: seconds it is drawn and falls; its length, where the cut begins, how long that is, when it begins to
+ * erupt and when it shuts.
+ */
+export const VERDICT = { drawn: 0.7, falls: 2.15, blade: 38, from: 3, long: 34, bursts: 0.5, shuts: 1.15 } as const;
+/** Gravity turned over: from when until when, how wide, and how far the field turns meanwhile (radians). */
+export const INVERT = { lift: 0.8, down: 2.75, r: 9.5, turns: 1.5 } as const;
 /** Seconds of the last skill: the night opens, stops, feeds the sun; he bears it down, it lands, is driven in. The
  * sun's
  *  radius, how far before him it rolls, and how far it rolls (m). */

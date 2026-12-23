@@ -16,6 +16,8 @@ export function hung(k: number, t: number): number {
   const last = 0.9 * clip((t - LASTS + 0.35) / 0.25);
   return (high + last) * (1 - clip((t - LASTS) / 0.09) ** 2);
 }
+/** How far the hanging field has turned (radians) after `t` seconds: slowly, then faster. */
+export const fieldTurn = (t: number): number => INVERT.turns * clip(t / LASTS) ** 1.8;
 /** Lifts these zombies from now on. */
 export function raise(ids: readonly number[]): void {
   const all = new Set(ids);

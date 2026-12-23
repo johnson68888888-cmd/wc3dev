@@ -216,6 +216,16 @@ export function pull(x: number, z: number, r: number, by: number): void {
     shoveZombie(i, (dx / d) * step, (dz / d) * step, step);
   }
 }
+/** Carries everyone within `r` metres of `mid` round it by `by` radians. */
+export function swirl(mid: { x: number; z: number }, r: number, by: number): void {
+  if (by <= 0) return;
+  const [c, s] = [Math.cos(by) - 1, Math.sin(by)];
+  for (const id of inDisc(mid.x, mid.z, r)) {
+    const i = rowOf(id);
+    const [dx, dz] = [Z.x[i] - mid.x, Z.z[i] - mid.z];
+    if (!zBoss(i)) shoveZombie(i, dx * c - dz * s, dx * s + dz * c, 1);
+  }
+}
 /** Everyone in the strip from (x, z) along `yaw` between `from` and `to` metres, `half` to each side, nearest first. */
 function inLane(x: number, z: number, yaw: number, from: number, to: number, half: number): number[] {
   const [ux, uz] = [Math.sin(yaw), Math.cos(yaw)];

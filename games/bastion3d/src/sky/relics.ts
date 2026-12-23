@@ -14,28 +14,25 @@ import {
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { type Piece, prop, unpack } from '../render/prop.ts';
+import { type Cut, shape, UP, upright } from './relic-shape.ts';
 
 const files = import.meta.glob<string>('../assets/sky/props/*.glb', { eager: true, query: '?url', import: 'default' });
 type Vec = T.Node<'vec3'>;
-interface Make {
+interface Make extends Cut {
+  /** Whose file it is, when not its own. */
+  readonly file?: string;
   readonly max: number;
   /** Which of its colours burn, and in what light. */
   readonly mask: (ink: Vec) => T.Node<'float'>;
   readonly light: readonly [number, number, number];
   /** Light that gathers at its outline. */
   readonly rim: number;
-  /**
-   * Which way it looks and where its top is, as modelled; it is turned to +z and +y and measured by its longest side.
-   */
-  readonly faces?: readonly [look: readonly number[], top: readonly number[]];
   /** Nothing solid: a shape of light with the night in it. */
   readonly ghost?: boolean;
   /** Modelled aslant: its long way becomes the way up. */
   readonly slant?: boolean;
   /** How much of its depth is left. */
   readonly thin?: number;
-  /** What of it stays: by the middle of a triangle. */
-  readonly keep?: (x: number, y: number, z: number) => boolean;
   /** Another colour for its painting. */
   readonly paint?: (ink: Vec) => Vec;
 }
@@ -60,7 +57,7 @@ const MAKES = {
   },
   // a block of the crust, its paving in front, planed down to a plate
   crustSlab: {
-    max: 110,
+    max: 170,
     mask: AZURE,
     light: [0.6, 1.2, 2.6],
     rim: 0,
@@ -70,6 +67,20 @@ const MAKES = {
     ],
     thin: 0.32,
     paint: (i) => i.mul(vec3(2.5, 2.15, 1.8)).add(vec3(0.02, 0.016, 0.012)),
+  },
+  // the same whole: a lump of the ground with its paving on top
+  crustBlock: {
+    max: 40,
+    file: 'crustSlab',
+    thin: 0.58,
+    mask: AZURE,
+    light: [0.8, 1.8, 3.8],
+    rim: 0,
+    faces: [
+      [0, 1, 0],
+      [0, 0, -1],
+    ],
+    paint: (i) => i.mul(vec3(2.1, 1.85, 1.6)).add(vec3(0.02, 0.016, 0.012)),
   },
   voltSpire: { max: 130, mask: AZURE, light: [0.5, 1.5, 3.2], rim: 0.2 },
   wingBlade: { max: 18, mask: AZURE, light: [0.6, 1.4, 3], rim: 0.08, keep: (_x, y) => y > -0.24 },
@@ -104,8 +115,8 @@ export async function loadRelics(loader: Parameters<typeof unpack>[1]): Promise<
     raw.set(NAME.exec(file)?.[1] ?? '', await unpack(url, loader)),
   );
   await Promise.all(all);
-  for (const [name, { faces, keep, thin, slant }] of Object.entries(MAKES) as [string, Make][]) {
-    const piece = name === 'fang' ? prop('iceSpire', 1) : raw.get(name);
+  for (const [name, { faces, keep, thin, slant, file }] of Object.entries(MAKES) as [string, Make][]) {
+    const piece = name === 'fang' ? prop('iceSpire', 1) : raw.get(file ?? name);
     if (!piece) throw Error(`Relic ${name} has no file`);
     pieces.set(name, piece);
     if (name === 'fang') continue;
@@ -116,65 +127,6 @@ export async function loadRelics(loader: Parameters<typeof unpack>[1]): Promise<
     if (thin) geo.scale(1, 1, thin);
   }
 }
-/** A turned piece is cut by its own axes, a standing one as it was modelled. */
-function shape(geo: T.BufferGeometry, faces: Make['faces'], keep: Make['keep']): void {
-  if (faces) turned(geo, faces);
-  if (keep) cut(geo, keep);
-  if (!faces) tall(geo);
-}
-const spanOf = (geo: T.BufferGeometry): T.Vector3 => {
-  geo.computeBoundingBox();
-  return geo.boundingBox?.getSize(new T.Vector3()) ?? new T.Vector3(1, 1, 1);
-};
-function turned(geo: T.BufferGeometry, [look, top]: NonNullable<Make['faces']>): void {
-  const f = new T.Vector3(...look).normalize();
-  const side = new T.Vector3(...top).cross(f).normalize();
-  const m = new T.Matrix4().makeBasis(side, f.clone().cross(side), f);
-  geo.applyQuaternion(new T.Quaternion().setFromRotationMatrix(m).invert());
-  geo.center();
-  const { x, y, z } = spanOf(geo);
-  geo.scale(1 / Math.max(x, y, z), 1 / Math.max(x, y, z), 1 / Math.max(x, y, z));
-}
-function tall(geo: T.BufferGeometry): void {
-  const { x, y, z } = spanOf(geo);
-  if (Math.max(x, z) > y * 1.3) upright(geo);
-  const long = spanOf(geo).y;
-  geo.scale(1 / long, 1 / long, 1 / long);
-}
-/** Drops the triangles whose middle is not to be kept. */
-function cut(geo: T.BufferGeometry, keep: NonNullable<Make['keep']>): void {
-  const [ix, at] = [geo.index, geo.attributes.position];
-  if (!ix) return;
-  const left: number[] = [];
-  const v = new T.Vector3();
-  const mid = new T.Vector3();
-  for (let i = 0; i < ix.count; i += 3) {
-    const tri = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)];
-    mid.set(0, 0, 0);
-    for (const k of tri) mid.add(v.fromBufferAttribute(at, k));
-    if (keep(mid.x / 3, mid.y / 3, mid.z / 3)) left.push(...tri);
-  }
-  geo.setIndex(left);
-}
-/** Turns a blade modelled aslant: the line between its two ends becomes the way up, the higher end on top. */
-function upright(geo: T.BufferGeometry): void {
-  const at = geo.attributes.position;
-  const far = (from: T.Vector3): T.Vector3 => {
-    const [best, v] = [from.clone(), new T.Vector3()];
-    for (let i = 0; i < at.count; i++) {
-      v.fromBufferAttribute(at, i);
-      if (v.distanceToSquared(from) > best.distanceToSquared(from)) best.copy(v);
-    }
-    return best;
-  };
-  const a = far(new T.Vector3());
-  const b = far(a);
-  const line = a.y > b.y ? a.sub(b) : b.sub(a);
-  geo.applyQuaternion(new T.Quaternion().setFromUnitVectors(UP, line.normalize()).invert());
-  geo.center();
-}
-const UP = new T.Vector3(0, 1, 0);
-
 /** Bright where it turns away from the eye and along its plates, dark blue and thin between; `on` 0..1.5. */
 function ghostly(ink: Vec, on: T.Node<'float'>): T.Material {
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
@@ -272,6 +224,7 @@ export class Relics {
   readonly hill = new Pool('tornBoulder');
   readonly verdict = new Pool('verdictBlade');
   readonly slab = new Pool('crustSlab');
+  readonly block = new Pool('crustBlock');
   readonly fang = new Pool('fang');
   readonly claw = new Pool('starClaw');
   readonly spire = new Pool('voltSpire');
@@ -284,6 +237,7 @@ export class Relics {
     this.hill,
     this.verdict,
     this.slab,
+    this.block,
     this.fang,
     this.claw,
     this.spire,
