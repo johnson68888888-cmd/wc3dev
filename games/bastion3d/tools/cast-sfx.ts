@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { DIR, type Mix, RATE } from './cast-mix.ts';
+import { BONE_MIXES } from './cast-sfx-bone.ts';
 import { MATRIARCH_MIXES } from './cast-sfx-calamity.ts';
 import { COURT_MIXES } from './cast-sfx-court.ts';
 import { LORD_MIXES } from './cast-sfx-lord.ts';
@@ -45,4 +46,4 @@ ${table.join('\n')}
 }
 write('sfx-casts', 'SFX_CASTS', [...named('lord', LORD_MIXES), ...named('court', COURT_MIXES)]);
 write('sfx-sky', 'SFX_SKY', [...named('sky', EMPEROR_MIXES), ...named('sky', ARMS_MIXES)]);
-write('sfx-calamity', 'SFX_CALAMITY', named('calamity', MATRIARCH_MIXES));
+write('sfx-calamity', 'SFX_CALAMITY', [...named('calamity', MATRIARCH_MIXES), ...named('calamity', BONE_MIXES)]);

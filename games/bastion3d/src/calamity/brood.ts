@@ -1,25 +1,33 @@
-// The effect layers of the calamities: the shared dust, rock and crust, and on top of them the matriarch's own flesh,
-// bile and blood.
+// The effect layers of the calamities: the shared dust, rock and crust, and on top of them the matriarch's flesh, bile
+// and blood, the emperor's finger bones and the ground he tears out.
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { CardPool } from '../fx/cards.ts';
 import { dice } from '../fx/dice.ts';
 import type { Tint } from '../fx/fire-stage.ts';
 import { Melt } from '../fx/melt.ts';
+import { GU } from '../render/uniforms.ts';
 import { vec4Dial } from '../sky/cosmos-ink.ts';
 import { Tempest } from '../sky/storm.ts';
 import { groundY } from '../world/heights.ts';
+import { FingerBones } from './finger-bones.ts';
 import { BILE, ICHOR } from './ichor.ts';
 import { gulletFloor, holeInk, poolInk } from './maw-ink.ts';
 import { Petals } from './petals.ts';
+import { grooveInk, TurfSlab } from './turf-slab.ts';
 
 export const CLOD: Tint = [0.25, 0.19, 0.13];
 export const OFFAL: Tint = [0.2, 0.022, 0.018];
 export const FUME: Tint = [0.17, 0.17, 0.05];
+/** Powder of old bone. */
+export const BONE: Tint = [0.46, 0.4, 0.31];
 export class Brood {
   readonly group = new T.Group();
   readonly air = new Tempest();
   readonly petals = new Petals();
+  readonly fingers = new FingerBones();
+  readonly slab = new TurfSlab();
+  readonly grooves = new CardPool(grooveInk(), 6, 1, false);
   readonly bile: Melt;
   readonly gore: Melt;
   readonly pit = vec4Dial();
@@ -44,15 +52,20 @@ export class Brood {
       this.gullet,
       this.holes.mesh,
       this.pools.mesh,
+      this.fingers.group,
+      this.slab.trench,
+      this.slab.mesh,
+      this.grooves.mesh,
     );
   }
   begin(t: number, dt: number, x: number, z: number): void {
     this.air.begin(t, dt, x, z);
     this.petals.mesh.visible = this.gullet.visible = false;
+    this.slab.hide();
   }
   end(): void {
     this.air.end();
-    for (const p of [this.bile, this.gore, this.holes, this.pools]) p.end();
+    for (const p of [this.bile, this.gore, this.holes, this.pools, this.fingers, this.grooves]) p.end();
   }
   /** The throat under the petals: x, z, radius, turn; shown until the frame ends. */
   throat(x: number, z: number, r: number, yaw: number): void {
@@ -62,7 +75,8 @@ export class Brood {
   }
   /** Dust on the scale of a body fifteen metres long. */
   dust(x: number, y: number, z: number, size: number, seed: number, u: number, tint: Tint): void {
-    this.air.dust(x, y, z, size * 1.75, seed, u, tint);
+    const lit = 1 - 0.72 * GU.uNight.value;
+    this.air.dust(x, y, z, size * 1.75, seed, u, [tint[0] * lit, tint[1] * lit, tint[2] * lit]);
   }
   /** Lumps of the crust thrown from round (x, z), turning over as they fly, `b` seconds after. */
   hurl(x: number, z: number, r: number, b: number, n: number, speed: number, size: number, seed: number): void {

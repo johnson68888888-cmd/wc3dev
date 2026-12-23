@@ -18,7 +18,7 @@ function wayOut(a: number): number {
   const k = Math.min(PULLS, Math.floor(u));
   return CREEP + ((WHOLE - CREEP) * (k + (k < PULLS ? 1 - (1 - (u - k)) ** 2.2 : 0))) / PULLS;
 }
-export function comeOut(m: Matriarch, dt: number): void {
+export function climbOut(m: Matriarch, dt: number): void {
   const { state } = NEST;
   if (state !== 'out') {
     m.stand(state === 'wait' ? 'Alert' : 'Idle');

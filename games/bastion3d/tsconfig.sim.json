@@ -14,7 +14,7 @@
     "src/sim/commands.ts",
     "src/tide/rival.ts",
     "src/sky/step.ts",
-    "src/calamity/matriarch.ts",
+    "src/calamity/roster.ts",
     "src/save/state-hash.ts",
     "src/save/replay-play.ts",
     "../../packages/core/src/index.ts"

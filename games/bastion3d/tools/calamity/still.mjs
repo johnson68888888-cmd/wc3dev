@@ -12,6 +12,7 @@ const { reorder, dequantize, prune } = req('@gltf-transform/functions');
 const [delivery, rigged, ...only] = process.argv.slice(2);
 /** `size`: metres to one unit of the art; `turn`: how far the art's front is from +z, in degrees; `far`: its shadow. */
 const STILLS = {
+  B01: { from: 'B01-citadel', size: 55, turn: 90, triangles: 80000, far: 9000 },
   B04: { from: 'B04-matron', size: 36, turn: 90, triangles: 60000, far: 9000 },
 };
 const attrs = { POSITION: 3, NORMAL: 3, TEXCOORD_0: 2 };

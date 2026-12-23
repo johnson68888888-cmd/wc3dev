@@ -21,6 +21,7 @@ import {
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { groundSheet } from '../fx/ground-sheet.ts';
+import { GU } from '../render/uniforms.ts';
 import type { Dial } from '../sky/cosmos-ink.ts';
 import { PETALS } from './petals.ts';
 
@@ -166,7 +167,12 @@ export function holeInk(): T.MeshBasicNodeMaterial {
         .mul(sstep(1, 0.6, age));
       const earth = mix(vec3(0.07, 0.045, 0.028), vec3(0.19, 0.135, 0.085), n.mul(3).add(0.5).clamp(0, 1));
       const cover = spoil.mul(0.85).max(pit);
-      return vec4(mix(earth, vec3(0.008, 0.005, 0.004), pit).mul(cover), cover);
+      return vec4(
+        mix(earth, vec3(0.008, 0.005, 0.004), pit)
+          .mul(GU.uNight.mul(-0.75).add(1))
+          .mul(cover),
+        cover,
+      );
     })(),
   );
 }

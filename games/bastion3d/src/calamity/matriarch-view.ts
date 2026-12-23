@@ -1,102 +1,60 @@
-// The matriarch on screen: her body posed from the fight, its glow, and the places on it the effects start from.
-import { lerp, lerpAngle } from '@wc3dev/core';
-import * as T from 'three/webgpu';
-import { FAR_BODY } from '../caldera/canyon-lod.ts';
-import { HUNGER, MATRIARCH, matriarchClip } from '../data/calamity-matriarch.ts';
-import { blobPush, hpPush } from '../fx/bars.ts';
-import { Puppet, shade } from '../legion/puppet.ts';
-import { CAM } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
-import { calamityModel } from './files.ts';
+// The matriarch on screen: her body, the heat in her throat, and what it gives off by itself.
+import { HUNGER, matriarchClip } from '../data/calamity-matriarch.ts';
+import { dice } from '../fx/dice.ts';
+import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
+import { CalamityBody } from './calamity-body.ts';
 import { hide, hideDials } from './hide.ts';
 import type { Matriarch } from './matriarch.ts';
 
-const FADE: Record<string, number> = {
-  Idle: 0.3,
-  Walk: 0.3,
-  Alert: 0.4,
-  Hurt: 0.06,
-  Stagger: 0.08,
-  Death: 0.15,
-  Breach: 0.001,
-};
-const FAR = 75;
-const LOOPS = ['Idle', 'Alert', 'Walk'];
-
 export class MatriarchBody {
-  readonly root: T.Object3D;
-  readonly triangles: number;
-  readonly dials = hideDials();
-  private readonly rig: Puppet;
-  private readonly near: T.Mesh[] = [];
-  private readonly far: T.Mesh[] = [];
-  private clip = '';
-  private fade = 1;
-  private readonly spare = new T.Vector3();
+  private readonly dials = hideDials();
+  readonly body = new CalamityBody('M33', (src) => hide(src, this.dials));
 
-  constructor() {
-    this.rig = new Puppet(calamityModel('M33'));
-    this.root = this.rig.root;
-    shade(this.root, false);
-    let count = 0;
-    let mat: T.Material | undefined;
-    this.root.traverse((o) => {
-      if (!(o instanceof T.Mesh)) return;
-      if (o.name === FAR_BODY) this.far.push(o);
-      else if (o.layers.isEnabled(0)) {
-        this.near.push(o);
-        count += (o.geometry.index?.count ?? 0) / 3;
-      }
-      if (!(o.material instanceof T.MeshStandardMaterial)) return;
-      mat ??= hide(o.material, this.dials);
-      o.material = mat;
-    });
-    this.triangles = count;
-  }
-  /** World place of a bone as posed now. */
-  bone(name: string): T.Vector3 {
-    const b = this.root.getObjectByName(name);
-    if (!b) throw Error(`The matriarch has no bone ${name}`);
-    return this.spare.setFromMatrixPosition(b.matrixWorld);
-  }
-  private play(m: Matriarch, t: number, dt: number): void {
-    const { clip } = m;
-    if (clip !== this.clip) {
-      this.fade = this.clip ? 0 : 1;
-      this.clip = clip;
-      this.rig.hold();
-    }
-    this.fade = Math.min(1, this.fade + dt / (FADE[clip] ?? 0.14));
-    const { seconds, stride = 1 } = matriarchClip(clip);
-    const at = clip === 'Walk' ? (m.walked / stride) * seconds : t;
-    const phase = LOOPS.includes(clip) ? (at / seconds) % 1 : Math.min(0.9999, Math.max(0, at / seconds));
-    const u = this.fade;
-    this.rig.pose(clip, phase, u * u * (3 - 2 * u));
-  }
   show(m: Matriarch, dt: number, a: number, lag: number): void {
-    const { root, dials } = this;
-    root.visible = !m.buried;
-    if (m.buried) return;
-    const [x, z] = [lerp(m.px, m.x, a), lerp(m.pz, m.z, a)];
+    if (!this.body.show(m, dt, a, lag)) return;
     const t = Math.max(0, m.t - lag * m.rate);
-    const y = groundY(x, z);
-    root.position.set(x, y, z);
-    root.rotation.y = lerpAngle(m.pyaw, m.yaw, a) - Math.PI / 2;
-    this.play(m, t, dt);
-    const far = CAM.dist > FAR;
-    for (const o of this.near) o.visible = !far;
-    for (const o of this.far) o.visible = far;
-    root.updateMatrixWorld();
     const rage = Math.min(1, m.frenzy) * (0.9 + 0.3 * Math.sin(m.t * 9));
-    const { maw, eyes } = dials;
+    const { maw, eyes } = this.dials;
     const want = m.down ? 0 : heat(m, t) + rage + (0.25 * m.hunger) / HUNGER.full;
     maw.value += (want - maw.value) * Math.min(1, dt * 10);
     eyes.value += ((m.down ? Math.max(0, 1 - t * 0.6) : 1 + rage + want * 0.4) - eyes.value) * Math.min(1, dt * 8);
-    const flat = m.clip === 'Dive' || m.clip === 'Breach';
-    if (flat || m.down) return;
-    const [dx, dz] = [Math.sin(m.yaw), Math.cos(m.yaw)];
-    for (const k of [-4, -1, 2.4]) blobPush(x + dx * k, groundY(x + dx * k, z + dz * k), z + dz * k, 2.2);
-    if (m.drill !== 'birth') hpPush(x, y + 9.4, z, 4.4, Math.max(0, m.hp / MATRIARCH.hp));
+    if (m.clip !== 'Dive' && m.clip !== 'Breach' && !m.down) this.body.mark(m, [-4, -1, 2.4], 2.2);
+  }
+  /** Slaver, steam in a rage, earth that runs off her as she comes up. */
+  breathe(brood: Brood, m: Matriarch, now: number): void {
+    if (m.buried) return;
+    if (!m.down) this.slaver(brood, now, m.frenzy > 0 ? 9 : 4);
+    const shed = m.clip === 'Breach' && m.t < 2.2;
+    if (m.frenzy > 0 || shed) this.steam(brood, now, shed);
+  }
+  private slaver(brood: Brood, now: number, wet: number): void {
+    const { body } = this;
+    const { x, y, z } = body.bone('Pharynx');
+    for (let i = 0; i < wet; i++) {
+      const u = (now * 0.8 + i / wet) % 1;
+      const [ox, oz] = [dice(i, 1) - 0.5, dice(i, 2) - 0.5];
+      const drop = y - 1.2 - 8 * u * u;
+      if (drop > 0.05) brood.bile.gob(x + ox * 1.6, drop, z + oz * 1.6, 0, -16 * u, 0, 0.13, 0.9 - u * 0.4);
+    }
+  }
+  private steam(brood: Brood, now: number, shed: boolean): void {
+    const { body } = this;
+    for (let k = 1; k < 10; k++) {
+      const at = body.bone(`Abdomen_${k}`);
+      const u = (now * (shed ? 1.6 : 0.9) + dice(k, 3)) % 1;
+      const y0 = at.y + (shed ? 0.4 - 4 * u * u : 1.2 + 2.6 * u);
+      if (y0 < 0) continue;
+      const side = (dice(k, 5) - 0.5) * 2.4;
+      brood.air.dust(
+        at.x + side,
+        y0,
+        at.z - side,
+        0.9 + u * 1.7,
+        k * 31,
+        0.18 + u * 0.75,
+        shed ? CLOD : k % 2 ? OFFAL : FUME,
+      );
+    }
   }
 }
 /** How hot her throat is: it gathers before a blow and is spent after. */

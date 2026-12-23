@@ -1,0 +1,46 @@
+// What every calamity has: its clips as the bakes wrote them, its body and the table of its moves.
+import clips from './calamity-clips.json' with { type: 'json' };
+
+export interface CalamityClip {
+  seconds: number;
+  stride?: number;
+  leap?: number;
+  hits?: readonly number[];
+  /** Metres ahead, up and to the right of it where the mouth or the claw is at each hit. */
+  at?: readonly (readonly number[])[];
+}
+export type CalamityId = keyof typeof clips;
+export function calamityClip(id: CalamityId, clip: string): CalamityClip {
+  const c = (clips[id] as Record<string, CalamityClip>)[clip];
+  if (!c) throw Error(`${id} has no clip ${clip}`);
+  return c;
+}
+export interface CalamityMove {
+  name: string;
+  note: string;
+  /** Seconds until it may be used again. */
+  wait: number;
+}
+/** Distances in metres, `turn` in radians a second. */
+export interface Nature {
+  id: CalamityId;
+  name: string;
+  hp: number;
+  speed: number;
+  turn: number;
+  /** The body men cannot walk through: from `tail` behind to `head` ahead, `body` to each side. */
+  trunk: { tail: number; head: number; body: number };
+  sight: number;
+  /** Seconds between two moves. */
+  rest: number;
+  /** How close it goes to strike. */
+  close: number;
+  /** Height of its life bar. */
+  tall: number;
+  /** Clips that enough wounds break off, and the second at which the lab breaks its long one. */
+  frail: readonly string[];
+  broken: { move: string; at: number };
+  moves: Readonly<Record<string, CalamityMove>>;
+}
+/** Wounds within one long cast, as a share of its life, that break it off. */
+export const BREAK = 0.045;

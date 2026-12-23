@@ -1,15 +1,35 @@
 // The nest a calamity grows in: it swells, waits while its way out is blocked, lets the creature out, or is called off.
 import { BLD } from '../buildings/buildings.ts';
+import type { CalamityId } from '../data/calamity.ts';
 import { ARENA } from './arena.ts';
 
 /** Seconds of growing, and how long a nest that was called off takes to settle. */
 export const GROWS = 5.5;
 export const SETTLES = 2.5;
 type State = 'none' | 'grow' | 'wait' | 'out' | 'off';
-/**
- * `at`: when the state began. The mouth looks along `yaw`; `mouth` metres ahead of the middle the open ground starts.
- */
-export const NEST = { state: 'none' as State, at: 0, x: 0, z: 0, yaw: 0, mouth: 17 };
+/** `mouth` metres ahead of a nest's middle the open ground starts; its creature waits `waits` ahead of it, and what
+ *  needs a place to come out to `stands` there at the end. `back`: how far behind the den the lab puts it. */
+const NESTS = {
+  M33: { mouth: 17, waits: -5, stands: 17, back: 6 },
+  K24: { mouth: 16.8, waits: 8.1, stands: 19.4, back: 17 },
+} as const satisfies Record<CalamityId, object>;
+/** `at`: when the state began. The mouth looks along `yaw`. */
+export const NEST = {
+  id: 'M33' as CalamityId,
+  state: 'none' as State,
+  at: 0,
+  x: 0,
+  z: 0,
+  yaw: 0,
+  mouth: 17,
+  waits: 0,
+  stands: 0,
+};
+/** Builds the nest of `id` behind (x, z). */
+export function layNest(id: CalamityId, x: number, z: number, yaw: number): void {
+  const { back, ...own } = NESTS[id];
+  Object.assign(NEST, own, { id, yaw, x: x - Math.sin(yaw) * back, z: z - Math.cos(yaw) * back });
+}
 
 export function nestState(state: State): void {
   if (NEST.state === state) return;
