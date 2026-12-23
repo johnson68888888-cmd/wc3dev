@@ -1,6 +1,8 @@
 // What a neutral camp's guards are worth on the units/power.ts scale, for the hero's ranking and the army's push.
 import { CAMPS } from '../data/camps.ts';
+import { GUARD_STATS, HALL_POSTS, type HallSite } from '../data/hall-posts.ts';
 import { type ZombieType, ZT } from '../data/zombies.ts';
+import type { G } from '../sim/game-state.ts';
 import { defPower } from '../units/power.ts';
 
 // Only tier and clearing are public over fog. Estimate a full garrison without inspecting unseen guards.
@@ -16,8 +18,16 @@ function guardPower(t: ZombieType, health: number, hit: number): number {
   });
 }
 /** Each camp tier's guard power (units/power.ts scale). */
-export const CAMP_POWER = CAMPS.tiers.map((t) => {
+const TIER_POWER = CAMPS.tiers.map((t) => {
   let sum = guardPower(ZT[t.leader], t.leaderHp, t.pow);
   for (const k of t.guards) sum += guardPower(ZT[k], t.hpMul, t.pow);
   return sum;
 });
+const HALL_POWER = Object.fromEntries(
+  Object.entries(HALL_POSTS).map(([k, { crew }]) => [
+    k,
+    crew.reduce((sum, id) => sum + defPower({ ...GUARD_STATS[id], range: 0 }), 0),
+  ]),
+) as Readonly<Record<HallSite, number>>;
+/** The full garrison of camp `c`: a hall's by who keeps its door, any other's by its tier. */
+export const campPower = (c: (typeof G.camps)[number]): number => (c.hall ? HALL_POWER[c.hall] : TIER_POWER[c.tier]);

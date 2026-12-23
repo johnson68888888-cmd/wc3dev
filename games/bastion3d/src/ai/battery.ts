@@ -57,6 +57,10 @@ export function emplace(key: Turret, phase: number): boolean {
   return false;
 }
 
+/** All the ordinary guns its tier and wave ask for stand: more money is worth more in the forge's machines. */
+export const batteryFull = (): boolean =>
+  counts.tower + counts.frost + counts.ballista >= Math.min(B.human[hordeTier()], B.first + G.wave * B.coldCost);
+
 export function raiseBattery(): boolean {
   const d = playerDeputy();
   if (!d.army || G.wave < B.mobilize[hordeTier()] || !hordeFull() || counts.tower < C.firstTowers) return false;
