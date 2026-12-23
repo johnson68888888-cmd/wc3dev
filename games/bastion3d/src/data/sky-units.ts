@@ -103,11 +103,11 @@ export const UNIT = {
     cast: 14,
     blow: '光刃裁断',
     skill: '百刃审判',
-    note: '展翼升空，光刃逐一悬在敌人头顶，落指齐坠，再一线突进斩断',
+    note: '十四枚金刃羽在背后排成刃轮，逐一钉死敌人，再一线突进斩断，飞羽全数归鞘',
   },
   U07: {
     hp: 7000,
-    speed: 1.62,
+    speed: 1.26,
     body: 2.2,
     high: 3.4,
     reach: 2.6,
@@ -116,8 +116,8 @@ export const UNIT = {
     wait: 11,
     cast: 8,
     blow: '山岳重锤',
-    skill: '崩山震狱',
-    note: '人立而起，双拳砸地，三道地浪一圈高过一圈向外掀翻',
+    skill: '拔山镇狱',
+    note: '双拳插进地里，拔起一整块山岩举过头顶，砸碎在尸潮中，岩牙一圈高过一圈',
   },
   U08: {
     hp: 6000,
@@ -131,7 +131,7 @@ export const UNIT = {
     cast: 17,
     blow: '龙颚撕咬 / 星火吐息',
     skill: '星陨天坠',
-    note: '振翅升空，龙息犁过地面，随后化作流星砸落',
+    note: '振翅升空，紫焰烧过的地面长出晶簇，随后领着陨星砸落，晶冠破土再整片炸碎',
   },
   J2: {
     hp: 26000,
@@ -196,3 +196,5 @@ export const DASH: Partial<Record<UnitId, Record<string, readonly (readonly [num
   J2: { Cannon: [[2.7, 4.1, -3]] },
   J3: { Dive: [[1.86, 2.05, 'mark']] },
 };
+/** Seconds the drake's crown of crystal stands before it bursts. */
+export const CROWN = 0.95;

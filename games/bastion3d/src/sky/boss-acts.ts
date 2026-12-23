@@ -107,14 +107,17 @@ const plunge: Blow = (f, _k, p) => {
   const { dmg } = UNIT.J3;
   const [x, z] = [p[0], p[2]];
   const y = groundY(x, z);
-  note('star', x, y, z, f.yaw, 9.5);
-  note('quake', x, y, z, f.yaw, 13, [3, 1]);
+  note('sink', x, y, z, f.yaw, 10.5);
   blast(x, z, 10, dmg * 3, { push: 5, stun: 1.6, rim: 0.4 });
   // the stars he gathered come down after him
   for (let k = 0; k < 7; k++) {
     const turn = k * 0.898 + 0.4;
     const r = 7.5 + (k % 2) * 2.5;
-    geyser(0.3 + k * 0.07, x + Math.cos(turn) * r, z + Math.sin(turn) * r, 2.8, dmg * 0.6, { stun: 0.5 });
+    const [sx, sz] = [x + Math.cos(turn) * r, z + Math.sin(turn) * r];
+    later(0.8 + k * 0.07, () => {
+      note('starfall', sx, groundY(sx, sz), sz, 0, 2.8);
+      later(0.16, () => blast(sx, sz, 2.8, dmg * 0.6, { stun: 0.5, push: 1.5 }));
+    });
   }
 };
 const CORNER = 6.2;
@@ -126,7 +129,7 @@ const judge: Blow = (f, k, p) => {
   if (k < 4) {
     const turn = f.yaw + 0.785 + k * 1.571;
     const [cx, cz] = [x + Math.sin(turn) * CORNER, z + Math.cos(turn) * CORNER];
-    note('greatsword', cx, groundY(cx, cz), cz, turn, 1, [...p, BLADE_FALL, 2.05 - f.t]);
+    note('greatsword', cx, groundY(cx, cz), cz, turn, 1, [...p, BLADE_FALL, 2.05 - f.t, x, z]);
     later(BLADE_FALL, () => blast(cx, cz, 2.8, dmg * 0.7, { stun: 1.4, push: 1 }));
     return;
   }

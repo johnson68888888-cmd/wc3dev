@@ -7,12 +7,16 @@ import { unitClip } from '../data/sky-units.ts';
 import { dice } from '../fx/dice.ts';
 import { CAM, camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
+import { plate } from './blow-show.ts';
 import { emperorAura } from './boss-aura.ts';
+import { drakeAura } from './drake-show.ts';
 import type { Emperor } from './emperor.ts';
 import type { Fighter } from './fighter.ts';
 import type { Body, Crew } from './fighter-view.ts';
+import { judgeAura } from './judge-show.ts';
 import type { Tempest } from './storm.ts';
-import { AMBER, BLUE, GREY } from './tones.ts';
+import { titanAura } from './titan-aura.ts';
+import { AMBER, BLUE, GOLD, GREY, STARLIGHT } from './tones.ts';
 import { crawl, PALE, voltArc } from './volt.ts';
 
 type P3 = readonly [number, number, number];
@@ -20,7 +24,7 @@ type P3 = readonly [number, number, number];
 const FEET: Partial<Record<UnitId, { bones: readonly string[]; high: number; weight: number }>> = {
   U01: { bones: ['FootR', 'FootL'], high: 0.42, weight: 0.55 },
   U05: { bones: ['TipR1', 'TipR2', 'TipL1', 'TipL2'], high: 0.32, weight: 0.2 },
-  U07: { bones: ['FootFR', 'FootFL', 'FootBR', 'FootBL'], high: 0.62, weight: 1.3 },
+  U07: { bones: ['FootFR', 'FootFL', 'FootBR', 'FootBL'], high: 0.62, weight: 1.7 },
   U08: { bones: ['PawR', 'PawL', 'PadR', 'PadL'], high: 0.55, weight: 0.85 },
   J2: { bones: ['PadR', 'PadL'], high: 0.83, weight: 1.7 },
   J3: { bones: ['PadR', 'PadL'], high: 1.05, weight: 1.7 },
@@ -34,18 +38,20 @@ const CORE: Partial<Record<UnitId, readonly [bone: string, at: P3][]>> = {
   U03: [['Head', [0.4, -0.25, 0]]],
   U04: [['Dome', [0, -1.35, 0]]],
   U05: [['Tail5', [1.4, -0.15, 0.5]]],
-  U06: [['HandR', [0.15, -0.25, 0]]],
-  U07: [
-    ['HandR', [0.2, -0.55, 0]],
-    ['HandL', [0.2, -0.55, 0]],
-  ],
-  U08: [['Head', [0.9, -0.55, 0]]],
+};
+/** Those whose light is all their own. */
+const OWN: Partial<Record<UnitId, (s: Tempest, f: Fighter, b: Body) => void>> = {
+  U06: judgeAura,
+  U07: titanAura,
+  U08: drakeAura,
 };
 interface Fall {
   x: number;
   z: number;
   at: number;
   weight: number;
+  /** Melt the foot leaves in its print, 0..1. */
+  hot: number;
   seed: number;
 }
 const falls: Fall[] = [];
@@ -61,11 +67,12 @@ export function drawFighters(s: Tempest, crew: Crew): void {
     b.root.updateMatrixWorld();
     walk(s, f, b);
     if (isForm(f.id) && !f.down) emperorAura(s, f as Emperor, b);
+    const own = OWN[f.id];
     if (f.down) wreck(s, f, b);
+    else if (own) own(s, f, b);
     else if (f.clip === 'Skill') gather(s, f, b);
     if (f.id === 'U02') wake(s, f, b);
     if (f.id === 'U06') blade(s, f, b);
-    if (f.id === 'U08' && f.clip === 'Skill') comet(s, f, b);
   }
   steps(s);
 }
@@ -84,10 +91,14 @@ function walk(s: Tempest, f: Fighter, b: Body): void {
     if (up > 0.14) was[k] = true;
     else if (was[k] && up < 0.05) {
       was[k] = false;
-      if (falls.length < 40) falls.push({ x, z, at: s.time, weight: feet.weight, seed: Math.floor(x * 31 + z * 17) });
-      if (CAM.dist < 46) camShake(0.045 * feet.weight ** 2);
+      land(s, f, x, z, feet.weight);
     }
   }
+}
+function land(s: Tempest, f: Fighter, x: number, z: number, weight: number): void {
+  const seed = Math.floor(x * 31 + z * 17);
+  if (falls.length < 40) falls.push({ x, z, at: s.time, weight, hot: f.id === 'U07' ? 0.75 : 0, seed });
+  if (CAM.dist < 46) camShake(0.045 * weight ** 2);
 }
 function steps(s: Tempest): void {
   for (let i = falls.length - 1; i >= 0; i--) {
@@ -98,6 +109,7 @@ function steps(s: Tempest): void {
       continue;
     }
     const y = groundY(x, z);
+    if (weight > 1.2) trodden(s, falls[i], a);
     const n = Math.round(4 + weight * 6);
     for (let k = 0; k < n; k++) {
       const turn = (k / n) * 6.283 + seed;
@@ -128,11 +140,21 @@ function steps(s: Tempest): void {
     }
   }
 }
+/** Under the heaviest the ground gives: slabs tip up round the foot, and the crack stays. */
+function trodden(s: Tempest, { x, z, weight, hot, seed }: Fall, a: number): void {
+  if (a < 0.05) s.fire.field.ring(x, z, 0, 0.75 * weight, 0, hot, 0.8, 0.75);
+  for (let i = 0; i < 7; i++) {
+    const turn = i * 0.898 + seed;
+    const r = weight * (0.55 + 0.25 * dice(seed + i, 1));
+    const size = 0.3 + 0.35 * dice(seed + i, 2);
+    plate(s, x + Math.cos(turn) * r, z + Math.sin(turn) * r, turn, a * 1.9, size, seed + i, 0);
+  }
+}
 /** Light and dust drawn in to the hands, the jaws or the muzzle, faster as the blow comes near. */
 function gather(s: Tempest, f: Fighter, b: Body): void {
   const cores = CORE[f.id];
   const { hits = [1] } = unitClip(f.id, 'Skill');
-  const due = f.id === 'U08' ? 1.45 : hits[0];
+  const [due] = hits;
   if (!cores || f.t > due) return;
   const u = f.t / due;
   for (const [k, [name, at]] of cores.entries()) {
@@ -147,7 +169,7 @@ function gather(s: Tempest, f: Fighter, b: Body): void {
       s.glow(p[0] + Math.cos(turn) * r, y, p[2] + Math.sin(turn) * r, 0.16 + 0.2 * v, BLUE, 1.3 * v * u);
     }
   }
-  if (f.id === 'U07' || f.id === 'U05' || f.id === 'U01') {
+  if (f.id === 'U05' || f.id === 'U01') {
     // the ground feels it: grit lifts and current runs to the feet
     for (let i = 0; i < 8; i++) {
       const turn = i * 0.785 + Math.floor(f.t * 5) * 0.4;
@@ -208,47 +230,9 @@ function blade(s: Tempest, f: Fighter, b: Body): void {
   const on = Math.min(1, (f.t - from) / 0.1) * Math.min(1, (to - f.t) / 0.12);
   const hilt = point(b.bone(hand), [0.12, -0.3, 0]);
   const tip = point(b.bone(hand), [0.55, -0.45 - 2.9 * on, 0]);
-  s.beam(hilt, tip, 0.75, BLUE, 5, 0.12 + 0.6 * (1 - on));
-  s.beam(hilt, tip, 0.28, [1.5, 1.75, 2], 8, 0.1 + 0.8 * (1 - on));
-  s.glow(...hilt, 1.5, BLUE, 0.8 * on);
-}
-/** Wind under its wings, then the drake burns: fire streams off it all the way down, and the ground knows where. */
-function comet(s: Tempest, f: Fighter, b: Body): void {
-  const { x, z } = f.aim;
-  if (f.t > 2.15 && f.t < 2.75) {
-    const u = (f.t - 2.15) / 0.6;
-    for (let k = 0; k < 2; k++)
-      s.ring(x, groundY(x, z), z, 8 * (1 - 0.45 * ((u + k * 0.5) % 1)), k ? AMBER : BLUE, k, 0.25 + 0.4 * (1 - u));
-  }
-  if (f.t > 0.4 && f.t < 1.2)
-    for (let i = 0; i < 10; i++) {
-      const turn = i * 0.628;
-      const r = 2 + ((f.t * 2.2 + dice(i, 1)) % 1) * 6;
-      const [px, pz] = [f.x + Math.cos(turn) * r, f.z + Math.sin(turn) * r];
-      s.dust(px, groundY(px, pz) + 0.5, pz, 1.6 + r * 0.25, i, 0.25 + r * 0.07);
-    }
-  if (f.t > 2.42 && f.t < 2.78) blaze(s, f, b);
-}
-function blaze(s: Tempest, f: Fighter, b: Body): void {
-  const p = point(b.bone('Chest'), [0.6, -0.4, 0]);
-  const [dx, dz] = [Math.sin(f.yaw), Math.cos(f.yaw)];
-  s.glow(...p, 8.5, BLUE, 1.6);
-  for (let i = 0; i < 9; i++) {
-    const [wx, wz] = [(dice(i, 2) - 0.5) * 0.7, (dice(i, 3) - 0.5) * 0.7];
-    s.jet(
-      p[0],
-      p[1],
-      p[2],
-      -dx * 0.75 + wx,
-      0.8,
-      -dz * 0.75 + wz,
-      8 + 4 * dice(i, 4),
-      3.4,
-      i % 3 ? BLUE : AMBER,
-      i,
-      0.2,
-    );
-  }
+  s.beam(hilt, tip, 0.5, GOLD, 5, 0.12 + 0.6 * (1 - on));
+  s.beam(hilt, tip, 0.2, STARLIGHT, 8, 0.1 + 0.8 * (1 - on));
+  s.glow(...hilt, 1.2, GOLD, 0.8 * on);
 }
 /** The light goes out of a wreck in short circuits. */
 function wreck(s: Tempest, f: Fighter, b: Body): void {

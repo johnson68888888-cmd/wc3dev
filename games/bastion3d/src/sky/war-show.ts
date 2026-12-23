@@ -2,13 +2,17 @@
 import { hitstopTrigger } from '../fx/hitstop.ts';
 import { camShake } from '../render/camera.ts';
 import { cross, greatsword, snap, tear } from './ascended-show.ts';
-import { cut, seal, verdict } from './blade-show.ts';
+import { cut, seal } from './blade-show.ts';
 import { fist, gale, quake, rend } from './blow-show.ts';
 import { furrow, geyser, squall, unveil } from './boss-show.ts';
-import { breath, leap, mendLight, pulse, rift, star } from './cast-show.ts';
+import { leap, mendLight, pulse, rift } from './cast-show.ts';
+import { crown, gnash, starfire } from './drake-show.ts';
 import { end, night } from './end-show.ts';
+import { parting, slash, verdict } from './judge-show.ts';
 import { boom, lift, muzzle, pock, spark, tracer } from './powder-show.ts';
+import { sink, starfall } from './sink-show.ts';
 import type { Tempest } from './storm.ts';
+import { crush, dig, shatter } from './titan-show.ts';
 import type { Show } from './tones.ts';
 import { chain, doom, forked, lanceShot, novaBlast, railWake } from './volt-show.ts';
 import { type Note, WAR } from './war.ts';
@@ -40,8 +44,16 @@ const SHOWS: Partial<Record<Note['kind'], readonly [life: number, shake: number,
   pulse: [0.9, 0.05, pulse],
   mend: [1.2, 0, mendLight],
   rift: [4, 0.02, rift],
-  breath: [1.9, 0.012, breath],
-  star: [4, 0.085, star],
+  starfire: [2.2, 0.012, starfire],
+  gnash: [0.5, 0.09, gnash],
+  crown: [3.2, 0.085, crown],
+  slash: [0.35, 0.02, slash],
+  parting: [1, 0.01, parting],
+  crush: [2.7, 0.09, crush],
+  dig: [2.3, 0.3, dig],
+  shatter: [3.2, 0.085, shatter],
+  sink: [2.6, 0.08, sink],
+  starfall: [1.2, 0.05, starfall],
   squall: [1.5, 0.025, squall],
   geyser: [1.9, 0.045, geyser],
   furrow: [4, 0.012, furrow],
@@ -57,7 +69,10 @@ const SHOWS: Partial<Record<Note['kind'], readonly [life: number, shake: number,
 const STOPS: Partial<Record<Note['kind'], number>> = {
   fist: 0.03,
   quake: 0.055,
-  star: 0.075,
+  crown: 0.075,
+  crush: 0.035,
+  shatter: 0.09,
+  sink: 0.09,
   rift: 0.05,
   cross: 0.08,
   snap: 0.06,

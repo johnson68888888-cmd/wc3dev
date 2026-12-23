@@ -20,9 +20,9 @@ const files = import.meta.glob<string>(
   },
 );
 export type Piece = { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial };
-/** The one mesh of a model file, centred, its size as modelled. */
-export async function unpack(url: string): Promise<Piece> {
-  const { scene } = await modelFiles.load(url);
+/** The one mesh of a model file, centred, its size as modelled. `from`: a loader still open. */
+export async function unpack(url: string, from: Pick<typeof modelFiles, 'load'> = modelFiles): Promise<Piece> {
+  const { scene } = await from.load(url);
   await menuTurn();
   scene.updateMatrixWorld(true);
   const mesh = scene.getObjectByProperty('isMesh', true);

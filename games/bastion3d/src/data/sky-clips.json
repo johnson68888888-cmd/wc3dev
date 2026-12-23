@@ -288,8 +288,8 @@
       "seconds": 5.6
     },
     "Walk": {
-      "seconds": 1.6,
-      "stride": 2.6
+      "seconds": 2.3,
+      "stride": 2.9
     },
     "Attack": {
       "seconds": 2,
@@ -302,9 +302,9 @@
       "at": [[3.08, 0.64, 0.35]]
     },
     "Skill": {
-      "seconds": 3.1,
-      "hits": [1.7],
-      "at": [[2.29, 1.12, 0]]
+      "seconds": 3.9,
+      "hits": [0.6, 2.5],
+      "at": [[1.57, 0.67, 0], [2.34, 1.28, 0]]
     },
     "Hurt": {
       "seconds": 0.5

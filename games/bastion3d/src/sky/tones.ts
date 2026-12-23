@@ -6,6 +6,11 @@ import type { Note } from './war.ts';
 export const BLUE: Tint = [0.18, 0.62, 2];
 export const CINDER: Tint = [1.8, 0.6, 0.12];
 export const AMBER: Tint = [2, 1.05, 0.25];
+/** The titan's furnace, the arbiter's gold, the drake's violet, the second form's starlight. */
+export const MOLTEN: Tint = [2.1, 0.62, 0.1];
+export const GOLD: Tint = [2, 1.25, 0.32];
+export const VIOLET: Tint = [1.05, 0.22, 2];
+export const STARLIGHT: Tint = [1.25, 1.45, 1.9];
 export const GREY: Tint = [0.26, 0.25, 0.24];
 /** Draws note `n`, `a` seconds old. */
 export type Show = (s: Tempest, n: Note, a: number) => void;

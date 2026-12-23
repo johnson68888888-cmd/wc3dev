@@ -5,6 +5,7 @@ import { menuTurn } from '../app/engine-bridge.ts';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
 import type { SkyId } from '../data/sky-lab.ts';
 import { renderer } from '../render/render.ts';
+import { loadRelics } from './relics.ts';
 
 const files = import.meta.glob<string>('../assets/sky/*.glb', { eager: true, query: '?url', import: 'default' });
 const lods = import.meta.glob<string>('../assets/sky/*.lod', { eager: true, query: '?url', import: 'default' });
@@ -29,5 +30,7 @@ export async function loadSky(): Promise<void> {
     await coarseTwins(model.scene, id, lods[`../assets/sky/${id}.lod`]);
     ready.set(id, model);
   });
-  await Promise.all([...all, loader.done()]);
+  // the loader closes once everything has been asked of it
+  const relics = loadRelics(loader);
+  await Promise.all([...all, relics, loader.done()]);
 }

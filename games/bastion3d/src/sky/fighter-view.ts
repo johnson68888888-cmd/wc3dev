@@ -17,6 +17,12 @@ import { WAR } from './war.ts';
 /** Seconds a clip takes to come out of the one before. */
 const FADE: Record<string, number> = { Hurt: 0.05, Death: 0.1, Idle: 0.22, Walk: 0.18, Sleep: 0.7 };
 const FAR = 62;
+/** Whose stones burn in a light of their own. */
+const LIGHT: Partial<Record<UnitId, readonly [number, number, number]>> = {
+  U06: [1.5, 0.95, 0.25],
+  U07: [1.7, 0.5, 0.08],
+  U08: [0.95, 0.2, 1.7],
+};
 
 export class Body {
   readonly root: T.Object3D;
@@ -48,7 +54,7 @@ export class Body {
         count += (o.geometry.index?.count ?? 0) / 3;
       }
       if (!(o.material instanceof T.MeshStandardMaterial)) return;
-      mat ??= lit(o.material, this.glow, isForm(id) ? this.seam : undefined);
+      mat ??= lit(o.material, this.glow, isForm(id) ? this.seam : undefined, LIGHT[id]);
       o.material = mat;
     });
     this.triangles = count;

@@ -7,7 +7,7 @@ import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { groundY } from '../world/heights.ts';
 import { out3, quake } from './blow-show.ts';
 import type { Tempest } from './storm.ts';
-import { AMBER, BLUE, fade, type Show } from './tones.ts';
+import { BLUE, fade, type Show, STARLIGHT } from './tones.ts';
 import { PALE, voltArc } from './volt.ts';
 import type { Note } from './war.ts';
 
@@ -134,7 +134,7 @@ function pillar(s: Tempest, n: Note, a: number): void {
   const thin = fade(a, 1);
   s.beam([n.x, y - 0.5, n.z], top, 13 * thin ** 0.6, BLUE, n.seed, a * 0.75);
   s.beam([n.x, y - 0.5, n.z], top, 6 * thin, [1.2, 1.5, 2.2], n.seed + 3, a * 0.8);
-  s.beam([n.x, y - 0.5, n.z], top, 9 * thin, AMBER, n.seed + 7, 0.3 + a * 0.65);
+  s.beam([n.x, y - 0.5, n.z], top, 9 * thin, STARLIGHT, n.seed + 7, 0.3 + a * 0.65);
 }
 function spikes(s: Tempest, n: Note, a: number): void {
   const { y } = n;
@@ -150,7 +150,7 @@ function spikes(s: Tempest, n: Note, a: number): void {
       Math.sin(turn),
       n.size * (0.85 + 0.45 * dice(n.seed + i, 1)) * Math.min(1, a * 11),
       2.7,
-      i % 7 ? BLUE : AMBER,
+      i % 7 ? BLUE : STARLIGHT,
       n.seed + i,
       (a / 0.55) ** 1.5,
     );
@@ -166,7 +166,7 @@ export const end: Show = (s, n, a) => {
   if (a < 0.55) spikes(s, n, a);
   for (let k = 0; k < 3; k++) {
     const b = a - k * 0.09;
-    s.ring(n.x, y + k * 0.6, n.z, 2 + n.size * 1.25 * out3(b * 5), k === 1 ? AMBER : BLUE, n.seed + k, b / 0.7);
+    s.ring(n.x, y + k * 0.6, n.z, 2 + n.size * 1.25 * out3(b * 5), k === 1 ? STARLIGHT : BLUE, n.seed + k, b / 0.7);
   }
   if (a < 0.12)
     for (let i = 0; i < 30; i++) {
@@ -188,6 +188,6 @@ function embers(s: Tempest, n: Note, a: number): void {
     const top = 5 + 13 * dice(n.seed + i, 23);
     const y = groundY(x, z) + Math.max(0.1, top * out3(a * 5) - 0.5 * a * a * (1 + dice(i, 24)) * 1.4);
     const beat = 0.65 + 0.35 * Math.sin(s.time * 11 + i * 3);
-    s.glow(x, y, z, 0.55 + 0.35 * dice(i, 25), i % 5 ? BLUE : AMBER, 1.6 * beat * fade(a, life));
+    s.glow(x, y, z, 0.55 + 0.35 * dice(i, 25), i % 5 ? BLUE : STARLIGHT, 1.6 * beat * fade(a, life));
   }
 }

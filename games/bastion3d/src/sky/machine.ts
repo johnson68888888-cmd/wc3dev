@@ -1,7 +1,7 @@
 // One machine of the sky forge on screen: its cut parts by name, and the sapphires and lenses of its painting, which
 // glow with the current it is given.
 import { snoise } from '@wc3dev/render';
-import { positionWorld, smoothstep, texture, uniform, vec3 } from 'three/tsl';
+import { mix, positionWorld, smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import type { SkyId } from '../data/sky-lab.ts';
 import { GU } from '../render/uniforms.ts';
@@ -16,6 +16,8 @@ export function lit(
   src: T.MeshStandardMaterial,
   glow: ReturnType<typeof uniform<'float', number>>,
   seam?: ReturnType<typeof seamUniform>,
+  /** Another light than the painted blue. */
+  hue?: readonly [number, number, number],
 ): T.MeshStandardNodeMaterial {
   const m = new T.MeshStandardNodeMaterial();
   Object.assign(m, {
@@ -34,7 +36,9 @@ export function lit(
   const ink = texture(src.map);
   // saturated blue only: the painted navy plates and the cool white armour stay unlit
   const stone = smoothstep(0.16, 0.42, ink.b.sub(ink.r.mul(1.1)));
-  const lamp = ink.rgb.mul(stone).mul(glow).mul(GU.uNight.mul(1.1).add(0.75));
+  const shine = hue ? vec3(...hue).mul(ink.b) : ink.rgb;
+  if (hue) m.colorNode = mix(ink.rgb, vec3(...hue).mul(ink.b.mul(0.5)), stone);
+  const lamp = shine.mul(stone).mul(glow).mul(GU.uNight.mul(1.1).add(0.75));
   m.emissiveNode = lamp;
   if (!seam) return m;
   // plate after plate, not a clean cut: the edge follows blocks of the armour

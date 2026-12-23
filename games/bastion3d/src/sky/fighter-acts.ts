@@ -1,5 +1,5 @@
 // What each machine's blows do to the horde, by clip: wounds, throws, stuns, mending, and the notes the picture reads.
-import { UNIT, type UnitId } from '../data/sky-units.ts';
+import { CROWN, UNIT, type UnitId } from '../data/sky-units.ts';
 import { groundY } from '../world/heights.ts';
 import { type Acts, body, muzzleOf, type P3, passed } from './act-kit.ts';
 import { ascended, emperor } from './boss-acts.ts';
@@ -198,7 +198,14 @@ const arbiter: Acts = {
       ];
       f.seals.push(id);
       const from = muzzleOf(f, [-0.4, 5 + (k % 3) * 0.6, (k % 2 ? 1 : -1) * (0.8 + (k % 5) * 0.3)]);
-      note('verdict', q[0], groundY(q[0], q[2]), q[2], f.yaw, id, [...from, 1.45 - t + k * 0.012, k]);
+      note('verdict', q[0], groundY(q[0], q[2]), q[2], f.yaw, id, [
+        ...from,
+        1.45 - t + k * 0.012,
+        k,
+        2.2 - t + k * 0.012,
+        f.x + Math.sin(f.yaw) * 11,
+        f.z + Math.cos(f.yaw) * 11,
+      ]);
       later(1.45 - t + k * 0.012 + 0.09, () => {
         const now = body(id) ?? q;
         blast(now[0], now[2], 1.3, UNIT.U06.dmg * 0.7, { stun: 1 });
@@ -210,33 +217,38 @@ const arbiter: Acts = {
     const y = groundY(f.x, f.z);
     if (clip !== 'Skill') {
       sector(f.x, f.z, f.yaw, 4.2, 1.15, dmg, { push: 1 });
-      note('cut', f.x, y, f.z, f.yaw, 3.6, [clip === 'AttackL' ? -1 : 1]);
+      note('slash', f.x, y, f.z, f.yaw, 3.7, [clip === 'AttackL' ? -1 : 1]);
       return;
     }
     if (k === 0) return;
     // the line he went through opens a moment after him
     const yaw = f.yaw;
     const [x, z] = [f.x - Math.sin(yaw) * 9.5, f.z - Math.cos(yaw) * 9.5];
-    note('cut', f.x, y, f.z, yaw, 4.4, [1]);
-    note('gale', x, y, z, yaw, 13, [0.32, 1]);
+    note('slash', f.x, y, f.z, yaw, 4.6, [1]);
+    note('parting', x, y, z, yaw, 13, [0.32]);
     later(0.32, () => rake(x, z, yaw, 0, 13, 1.7, dmg * 2.4, { push: 1.6 }));
   },
 };
 const titan: Acts = {
-  hit(f, clip, _k, at) {
+  hit(f, clip, k, at) {
     const { dmg } = UNIT.U07;
     const p = muzzleOf(f, at);
     const y = groundY(p[0], p[2]);
     if (clip !== 'Skill') {
       blast(p[0], p[2], 3.1, dmg, { push: 2.6, stun: 0.7, rim: 0.7 });
-      note('quake', p[0], y, p[2], f.yaw, 3.3, [1]);
+      note('crush', p[0], y, p[2], f.yaw, 3.1);
       return;
     }
-    note('quake', p[0], y, p[2], f.yaw, 11, [3, 1]);
+    if (k === 0) {
+      note('dig', p[0], y, p[2], f.yaw, 1);
+      blast(p[0], p[2], 3.4, dmg * 0.5, { push: 1.6, stun: 1.6, rim: 1 });
+      return;
+    }
+    note('shatter', p[0], y, p[2], f.yaw, 11);
     const struck = [new Set<number>(), new Set<number>(), new Set<number>()];
-    for (let k = 0; k < 3; k++)
-      later(k * 0.2, () => {
-        blast(p[0], p[2], 4 + k * 3.5, dmg * [1.5, 0.8, 0.6][k], { push: 3.6, stun: 1.3, rim: 1, struck: struck[k] });
+    for (let w = 0; w < 3; w++)
+      later(w * 0.2, () => {
+        blast(p[0], p[2], 4 + w * 3.5, dmg * [1.5, 0.8, 0.6][w], { push: 3.6, stun: 1.3, rim: 1, struck: struck[w] });
       });
   },
 };
@@ -247,12 +259,12 @@ const drake: Acts = {
     const p = muzzleOf(f, at);
     if (clip === 'Attack') {
       sector(f.x, f.z, f.yaw, 6.6, 0.5, dmg, { push: 1.3, stun: 0.5 });
-      note('rend', ...p, f.yaw, 2);
+      note('gnash', ...p, f.yaw, 1);
       return;
     }
     if (clip === 'Breath') {
       const yaw = f.yaw + 0.42 - k * 0.21;
-      note('breath', ...p, yaw, 9.5, [0.24]);
+      note('starfire', ...p, yaw, 9.5, [0.24]);
       sector(p[0] - Math.sin(yaw) * 1.5, p[2] - Math.cos(yaw) * 1.5, yaw, 11, 0.3, dmg * 0.4, { push: 0.7 });
       return;
     }
@@ -261,13 +273,15 @@ const drake: Acts = {
       const d = Math.hypot(f.aim.x - f.x, f.aim.z - f.z);
       const a = 3.5 + (Math.max(6, d) + 0.5) * (k / 3);
       const [x, z] = [f.x + Math.sin(f.yaw) * a, f.z + Math.cos(f.yaw) * a];
-      note('breath', ...p, f.yaw, 0, [0.24, x, groundY(x, z), z]);
+      note('starfire', ...p, f.yaw, 0, [0.24, x, groundY(x, z), z]);
       blast(x, z, 2.7, dmg * 0.5, { push: 1 });
       return;
     }
     const [x, z] = [f.x + Math.sin(f.yaw) * 2, f.z + Math.cos(f.yaw) * 2];
-    note('star', x, groundY(x, z), z, f.yaw, 8.5);
-    blast(x, z, 8.5, dmg * 2.6, { push: 4.5, stun: 1.6, rim: 0.45 });
+    note('crown', x, groundY(x, z), z, f.yaw, 8.5);
+    blast(x, z, 8.5, dmg * 1.8, { push: 1.2, stun: 1.6, rim: 0.6 });
+    // the crystal holds them, then it bursts
+    later(CROWN, () => blast(x, z, 9, dmg * 0.8, { push: 4.5, rim: 1 }));
   },
 };
 export const ACTS: Record<UnitId, Acts> = {

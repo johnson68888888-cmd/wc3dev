@@ -5,7 +5,7 @@ import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { groundY } from '../world/heights.ts';
 import { out3, plate } from './blow-show.ts';
 import type { Tempest } from './storm.ts';
-import { AMBER, BLUE, CINDER, fade, GREY, type Place3, type Show } from './tones.ts';
+import { BLUE, fade, GREY, type Place3, type Show, STARLIGHT } from './tones.ts';
 import { banks } from './volt-show.ts';
 import type { Note } from './war.ts';
 
@@ -115,7 +115,7 @@ export const geyser: Show = (s, n, a) => {
   if (a < 0.55)
     for (let i = 0; i < 4; i++) {
       const [lx, lz] = [(dice(n.seed + i, 1) - 0.5) * 0.5, (dice(n.seed + i, 2) - 0.5) * 0.5];
-      const tint = i === 1 ? AMBER : i === 3 ? CINDER : BLUE;
+      const tint = i === 3 ? STARLIGHT : BLUE;
       s.jet(
         n.x,
         n.y - 0.2,
@@ -130,7 +130,7 @@ export const geyser: Show = (s, n, a) => {
         (a / 0.55) ** 2,
       );
     }
-  if (a < 0.08) s.fire.field.ring(n.x, n.z, 0, r * 0.6, 1, 0.9);
+  if (a < 0.08) s.fire.field.ring(n.x, n.z, 0, r * 0.6, 1, 0);
   s.glow(n.x, n.y + 1, n.z, r * 2.1, BLUE, 1.4 * fade(a, 0.26));
   s.ring(n.x, n.y, n.z, r * (0.25 + 1.0 * out3(a * 8)), BLUE, n.seed, a / 0.34);
   for (let i = 0; i < 5; i++)
@@ -164,7 +164,7 @@ function vent(s: Tempest, n: Note, b: number, k: number, x: number, z: number): 
   const side = k % 4 > 1 ? 1 : -1;
   const [ox, oz] = [dz * side, -dx * side];
   const [px, pz] = [x + ox * 1.6, z + oz * 1.6];
-  const tint = k % 3 ? BLUE : AMBER;
+  const tint = k % 3 ? BLUE : STARLIGHT;
   s.jet(px, groundY(x, z), pz, ox * 0.45 + dx * 0.5, 0.8, oz * 0.45 + dz * 0.5, h, 1.8, tint, n.seed + k);
 }
 /** What the cannon does to the ground: a trench that opens as the front passes, walls standing up along it. */
@@ -178,7 +178,7 @@ export const furrow: Show = (s, n, a) => {
     const [x, z] = [n.x + dx * u * n.size, n.z + dz * u * n.size];
     const y = groundY(x, z);
     banks(s, n, b, k, x, y, z, dx * 1.25, dz * 1.25);
-    if (b < 1.5) s.fire.field.ring(x, z, 0, 2.2, 1, 1, 0.5);
+    if (b < 1.5) s.fire.field.ring(x, z, 0, 2.2, 1, 0, 0.5);
     if (b < 1.3 && k % 2) vent(s, n, b, k, x, z);
     if (k % 2) s.fire.smoke(x, y + 0.9 + b * 1.7, z, 2 + b * 1.6, n.seed + k, 0.12 + b * 0.35);
     else
@@ -203,7 +203,7 @@ export const unveil: Show = (s, n, a) => {
         d,
         3 + 2 * dice(n.seed + i, 1),
         1.3,
-        i % 4 ? BLUE : AMBER,
+        i % 4 ? BLUE : STARLIGHT,
         n.seed + i,
         0.25,
       );

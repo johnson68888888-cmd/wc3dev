@@ -1,10 +1,9 @@
 // U07, the mountain titan: four pillars and two arms. The legs carry, the trunk turns, and the fists fall like towers.
 import { table, wave } from '../duty/keys.mjs';
-import { add, loopOf, once, pair, step, swing, thud, twins } from './motion.mjs';
+import { add, loopOf, once, pair, swing, twins } from './motion.mjs';
 
 const LEGS = ['FR', 'FL', 'BR', 'BL'];
-const side = (n) => (n.endsWith('R') ? 1 : -1);
-const feet = (f) => Object.fromEntries(LEGS.map((n) => [n, f(n, side(n))]));
+const feet = (f) => Object.fromEntries(LEGS.map((n) => [n, f(n)]));
 const REST = {
   hip: [0, -0.1, 0],
   Hips: [0, 0, 0],
@@ -26,22 +25,45 @@ const idle = table(
   ],
   5.6,
 );
-/** Four beats, three feet always down: every step is a decision. */
-const GAIT = { stride: 2.6, duty: 0.72, lift: 0.5, land: 6, push: 10 };
-const LOOP = 1.6;
+/** Four separate beats. A leg is drawn up slowly, hangs over its place, and is dropped: the ground stops it. */
+const LOOP = 2.3;
+const GAIT = { stride: 2.9, duty: 0.76, lift: 0.62, drop: 0.8 };
 const BEAT = { BR: 0, FR: 0.25, BL: 0.5, FL: 0.75 };
+const ease = (v) => v * v * (3 - 2 * v);
+function stomp(u) {
+  const { stride, duty, lift, drop } = GAIT;
+  const s = u - Math.floor(u);
+  const reach = stride * duty;
+  if (s < duty) return [reach * (0.5 - s / duty), 0, 0, -14 * Math.max(0, s / duty - 0.8) * 5, 0];
+  const w = (s - duty) / (1 - duty);
+  // over its place it no longer moves on the ground, so it falls straight down
+  const over = reach / 2 + stride * (1 - duty) * (1 - Math.max(w, drop));
+  const x = w > drop ? over : -reach / 2 + (over + reach / 2) * ease(w / drop);
+  const up = w < drop ? ease(Math.min(1, w / 0.62)) : 1 - ((w - drop) / (1 - drop)) ** 2;
+  return [x, lift * up, 0, w < 0.3 ? -14 * (1 - w / 0.3) : 9 * Math.sin(Math.PI * Math.min(1, w / drop)), 0];
+}
+/** The blow of a landing run through the body: down hard, up again slower, `late` of a round after the foot. */
+const jolt = (u, late = 0) => {
+  const v = ((((u - late) * 4) % 1) + 1) % 1;
+  return Math.exp(-v * 5) * Math.min(1, v / 0.08);
+};
 function walk(t) {
   const u = t / LOOP;
-  const [s, c] = [swing(u, 0.1), swing(u, 0.35)];
+  // the right legs are in the air round u = 0.02: until then the mass has to be over the left ones
+  const over = -Math.cos(u * 2 * Math.PI);
+  const lag = -Math.cos((u - 0.09) * 2 * Math.PI);
+  const twist = swing(u, 0.12);
   return {
     ...REST,
-    hip: [0.03 * swing(u * 2), -0.16 - 0.1 * thud(u, 4), 0.15 * s],
-    Hips: [2 * swing(u * 2, 0.2), 5 * c, -2.6 * s],
-    Chest: [5 + 3 * thud(u, 4), -11 * c, 3.4 * s],
-    Head: [-5, 6 * c, 0],
-    handR: [0.35 - 0.6 * c, 0.35 + 0.12 * Math.abs(c), 0.1],
-    handL: [0.35 + 0.6 * c, 0.35 + 0.12 * Math.abs(c), -0.1],
-    ...feet((n) => step(u - BEAT[n] + 1, GAIT)),
+    hip: [0.05 * swing(u * 2, 0.1), -0.2 - 0.13 * jolt(u), 0.3 * over],
+    Hips: [1.5 + 2 * jolt(u), 5 * twist, 4.5 * over],
+    Chest: [9 + 4 * jolt(u, 0.02), -13 * swing(u, 0.05), 5.5 * lag],
+    Head: [-9 - 3 * jolt(u, 0.045), 8 * swing(u, 0.05), -7 * lag],
+    handR: [0.35 - 0.75 * swing(u, 0.0), 0.2 - 0.1 * jolt(u, 0.05), 0.22],
+    handL: [0.35 + 0.75 * swing(u, 0.0), 0.2 - 0.1 * jolt(u, 0.05), -0.22],
+    HandR: [-10 * swing(u, -0.1), 0, 0],
+    HandL: [10 * swing(u, -0.1), 0, 0],
+    ...feet((n) => stomp(u - BEAT[n] + 1)),
   };
 }
 /** `m`: +1 the right fist, swung from far behind the hip over the shoulder and straight into the ground ahead. */
@@ -78,68 +100,50 @@ function hammer(m) {
     [2, REST],
   ]);
 }
-/** The skill: he rears on his hind legs with both fists over his head, hangs there, and comes down with everything. */
-const QUAKE = 1.7;
+/** The skill: he drives both fists into the ground, tears a hill out of it, holds it over his head and breaks it. */
+const DIG = 0.6;
+const BREAK = 2.5;
 const REAR = {
-  hip: [-0.55, 0.62, 0],
-  Hips: [-23, 0, 0],
-  Chest: [-14, 0, 0],
-  Head: [20, 0, 0],
-  ...twins('hand', [0.75, 3.5, -0.75]),
+  hip: [-0.5, 0.5, 0],
+  Hips: [-20, 0, 0],
+  Chest: [-13, 0, 0],
+  Head: [18, 0, 0],
+  ...twins('hand', [0.75, 3.4, -0.1]),
   ...pair('Hand', [-120, 0, 0]),
-  FR: [0.35, 1.7, 0.1, 0, 0],
-  FL: [0.55, 1.45, -0.1, 0, 0],
+  FR: [0.35, 1.35, 0.1, 0, 0],
+  FL: [0.55, 1.1, -0.1, 0, 0],
+};
+const deep = {
+  hip: [0.5, -0.85, 0],
+  Hips: [10, 0, 0],
+  Chest: [42, 0, 0],
+  Head: [-38, 0, 0],
+  ...twins('hand', [1.6, 0.15, 0.25]),
+};
+const heave = {
+  hip: [0.1, -0.5, 0],
+  Hips: [4, 0, 0],
+  Chest: [16, 0, 0],
+  Head: [-16, 0, 0],
+  ...twins('hand', [1.7, 1.3, 0.25]),
 };
 const quake = table(REST, [
   [0, REST],
   [
-    0.45,
-    {
-      hip: [0.15, -0.72, 0],
-      Hips: [7, 0, 0],
-      Chest: [22, 0, 0],
-      Head: [-20, 0, 0],
-      ...twins('hand', [-0.5, 0.75, 0.35]),
-    },
+    0.36,
+    { hip: [-0.25, 0.1, 0], Hips: [-6, 0, 0], Chest: [-12, 0, 0], Head: [8, 0, 0], ...twins('hand', [0.9, 2.3, 0.4]) },
   ],
-  [
-    0.72,
-    {
-      hip: [0.12, -0.76, 0],
-      Hips: [8, 0, 0],
-      Chest: [25, 0, 0],
-      Head: [-22, 0, 0],
-      ...twins('hand', [-0.6, 0.8, 0.4]),
-    },
-  ],
-  [1.15, REAR],
-  [1.52, { ...REAR, hip: [-0.6, 0.72, 0], Hips: [-26, 0, 0], Chest: [-18, 0, 0] }],
-  [
-    QUAKE,
-    {
-      hip: [0.6, -0.85, 0],
-      Hips: [10, 0, 0],
-      Chest: [44, 0, 0],
-      Head: [-44, 0, 0],
-      ...twins('hand', [1.75, 0.2, -0.65]),
-      FR: [0.4, 0, 0.25, 0, 0],
-      FL: [0.4, 0, -0.25, 0, 0],
-    },
-  ],
-  [
-    2.15,
-    {
-      hip: [0.6, -0.9, 0],
-      Hips: [10, 0, 0],
-      Chest: [46, 0, 0],
-      Head: [-44, 0, 0],
-      ...twins('hand', [1.75, 0.18, -0.6]),
-      FR: [0.4, 0, 0.25, 0, 0],
-      FL: [0.4, 0, -0.25, 0, 0],
-    },
-  ],
-  [2.7, { ...REST, hip: [0.15, -0.35, 0], Chest: [10, 0, 0], FR: [0.3, 0.2, 0.15, 0, 0], FL: [0.2, 0, -0.12, 0, 0] }],
-  [3.1, REST],
+  [DIG, deep],
+  // it does not come at once
+  [0.86, { ...deep, hip: [0.44, -0.92, 0.04], Chest: [44, 3, 0] }],
+  [1.08, { ...deep, hip: [0.36, -0.8, -0.04], Chest: [37, -3, 0], ...twins('hand', [1.6, 0.35, 0.25]) }],
+  [1.42, heave],
+  [1.8, REAR],
+  [2.28, { ...REAR, hip: [-0.58, 0.6, 0], Hips: [-24, 0, 0], Chest: [-18, 0, 0] }],
+  [BREAK, { ...deep, hip: [0.6, -0.85, 0], Chest: [44, 0, 0], Head: [-44, 0, 0], ...twins('hand', [1.75, 0.2, 0.1]) }],
+  [2.95, { ...deep, hip: [0.6, -0.9, 0], Chest: [46, 0, 0], Head: [-44, 0, 0], ...twins('hand', [1.75, 0.18, 0.15]) }],
+  [3.5, { ...REST, hip: [0.15, -0.35, 0], Chest: [10, 0, 0], FR: [0.3, 0.2, 0.15, 0, 0] }],
+  [3.9, REST],
 ]);
 const hurt = table(REST, [
   [0, REST],
@@ -192,7 +196,7 @@ export const titan = [
   loopOf('Walk', LOOP, walk, { stride: GAIT.stride }),
   once('Attack', 2, hammer(1), { hits: [HIT] }),
   once('AttackL', 2, hammer(-1), { hits: [HIT] }),
-  once('Skill', 3.1, quake, { hits: [QUAKE] }),
+  once('Skill', 3.9, quake, { hits: [DIG, BREAK] }),
   once('Hurt', 0.5, hurt),
   once('Death', 2.2, fall),
 ];

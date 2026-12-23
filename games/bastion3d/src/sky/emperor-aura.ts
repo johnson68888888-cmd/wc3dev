@@ -5,7 +5,7 @@ import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import { type Aura, CORE_AT, gather, HANDS, lightTrail, MAW, on, out, shaft, TIPS, way } from './aura-kit.ts';
 import { hoop } from './boss-show.ts';
-import { AMBER, BLUE } from './tones.ts';
+import { BLUE, STARLIGHT } from './tones.ts';
 import { crawl, PALE, voltArc } from './volt.ts';
 
 const hammer =
@@ -40,7 +40,7 @@ const breath: Aura = (s, f, b) => {
   const q = out(f, [f.x, 0, f.z], 13, yaw);
   q[1] = groundY(q[0], q[2]) + 0.2;
   shaft(s, p, q, 3, f.t < to ? 1 : 1 - way(f.t, to, to + 0.2));
-  if (f.t < to) s.fire.field.ring(q[0], q[2], 0, 1.7, 1, 1, 0.5);
+  if (f.t < to) s.fire.field.ring(q[0], q[2], 0, 1.7, 1, 0, 0.5);
   for (let i = 0; i < 6; i++) {
     const turn = yaw + (i - 2.5) * 0.5;
     s.jet(
@@ -50,7 +50,7 @@ const breath: Aura = (s, f, b) => {
       Math.cos(turn) * 0.8,
       2.4 + 1.8 * dice(i, Math.floor(s.time * 20)),
       1.3,
-      i % 3 ? BLUE : AMBER,
+      i % 3 ? BLUE : STARLIGHT,
       i,
     );
   }

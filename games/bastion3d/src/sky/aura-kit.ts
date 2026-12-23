@@ -5,7 +5,7 @@ import { groundY } from '../world/heights.ts';
 import type { Emperor } from './emperor.ts';
 import type { Body } from './fighter-view.ts';
 import type { Tempest } from './storm.ts';
-import { AMBER, BLUE, type Place3 } from './tones.ts';
+import { BLUE, type Place3 } from './tones.ts';
 import { crawl } from './volt.ts';
 
 // The light the emperor himself carries: his heart, what he gathers before a move, the beams he holds, the trails of
@@ -98,7 +98,7 @@ export function shaft(s: Tempest, from: Place3, to: Place3, w: number, power: nu
   const u = 0.05 + 0.9 * (1 - power);
   s.beam(from, to, w * beat, BLUE, 3, u);
   s.beam(from, to, w * 0.46, WHITE, 7, u);
-  s.beam(from, to, w * 0.7 * beat, AMBER, 11, Math.min(0.98, u + 0.4));
+  s.beam(from, to, w * 0.7 * beat, BLUE, 11, Math.min(0.98, u + 0.4));
   s.glow(...from, w * 1.5 * beat, BLUE, 1.2 * power);
   s.glow(...to, w * 1.7 * beat, BLUE, 1.2 * power);
 }

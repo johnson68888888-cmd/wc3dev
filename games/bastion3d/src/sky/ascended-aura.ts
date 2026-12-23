@@ -5,7 +5,7 @@ import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import { type Aura, CORE_AT, gather, HANDS, lightTrail, MAW, on, out, shaft, TIPS, way } from './aura-kit.ts';
 import { hoop } from './boss-show.ts';
-import { AMBER, BLUE, type Place3 } from './tones.ts';
+import { BLUE, type Place3, STARLIGHT } from './tones.ts';
 import { PALE, voltArc } from './volt.ts';
 
 const claw =
@@ -34,7 +34,7 @@ const dive: Aura = (s, f, b) => {
   s.glow(...p, 9, BLUE, 1.8);
   for (let i = 0; i < 12; i++) {
     const [wx, wz] = [(dice(i, 2) - 0.5) * 0.8, (dice(i, 3) - 0.5) * 0.8];
-    s.jet(...p, dx / d + wx, dy / d + 0.2, dz / d + wz, 9 + 6 * dice(i, 4), 2.6, i % 4 ? BLUE : AMBER, i, 0.15);
+    s.jet(...p, dx / d + wx, dy / d + 0.2, dz / d + wz, 9 + 6 * dice(i, 4), 2.6, i % 4 ? BLUE : STARLIGHT, i, 0.15);
   }
 };
 const swords: Aura = (s, f, b) => {

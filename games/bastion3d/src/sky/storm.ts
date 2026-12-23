@@ -8,6 +8,7 @@ import { FireStage, type Tint } from '../fx/fire-stage.ts';
 import { fieldAt, fieldMap, groundSheet } from '../fx/ground-sheet.ts';
 import { camera } from '../render/render.ts';
 import { Cosmos } from './cosmos.ts';
+import { Relics } from './relics.ts';
 import { beamInk, groundInk, jetInk, ringInk } from './volt-ink.ts';
 
 /** Metres of ground that remember. */
@@ -23,6 +24,7 @@ export class Tempest {
   });
   readonly group = new T.Group();
   readonly cosmos: Cosmos;
+  readonly relics = new Relics();
   private readonly beams: CardPool;
   private readonly jets: CardPool;
   private readonly rings: CardPool;
@@ -40,7 +42,15 @@ export class Tempest {
     this.map = fieldMap(fire.field);
     this.ground = groundSheet(SPAN, this.corner, (p) => groundInk(p, (q) => fieldAt(this.map, q), fire.time));
     this.cosmos = new Cosmos(fire.time);
-    this.group.add(this.cosmos.group, fire.group, this.ground, this.beams.mesh, this.jets.mesh, this.rings.mesh);
+    this.group.add(
+      this.cosmos.group,
+      this.relics.group,
+      fire.group,
+      this.ground,
+      this.beams.mesh,
+      this.jets.mesh,
+      this.rings.mesh,
+    );
   }
   /** Pieces of the next frame, round (x, z): the ground is remembered only there. */
   begin(t: number, dt: number, x: number, z: number): void {
@@ -55,6 +65,7 @@ export class Tempest {
   end(): void {
     this.fire.end();
     this.cosmos.end();
+    this.relics.end();
     this.ground.visible = this.fire.field.alive;
     this.beams.end();
     this.jets.end();

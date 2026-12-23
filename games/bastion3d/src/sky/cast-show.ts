@@ -3,9 +3,8 @@ import { dice } from '../fx/dice.ts';
 import { type Ink, ribbonPoint } from '../fx/strike-batch.ts';
 import { throwSparks } from '../fx/thrown.ts';
 import { groundY } from '../world/heights.ts';
-import { boom } from './powder-show.ts';
 import type { Tempest } from './storm.ts';
-import { AMBER, BLUE, CINDER, fade, GREY, type Show } from './tones.ts';
+import { AMBER, BLUE, fade, GREY, type Show } from './tones.ts';
 import { crawl, PALE, VOLT, voltArc } from './volt.ts';
 import { banks } from './volt-show.ts';
 import type { Note } from './war.ts';
@@ -157,82 +156,3 @@ function column(s: Tempest, n: Note, b: number, far: number, k: number): void {
   s.fire.stand(x, z, 0);
   throwSparks(s.fire, 0, 0, b, 12, 8, n.seed + k);
 }
-const FLAMES = [AMBER, BLUE, BLUE, CINDER];
-/** Star fire out of the drake's jaws. Path: how long, and the point it burns, if it aims at one. */
-export const breath: Show = (s, n, a) => {
-  const [life, tx, ty, tz] = n.path;
-  const [gx, gz] = tx === undefined ? [n.x + Math.sin(n.yaw) * n.size, n.z + Math.cos(n.yaw) * n.size] : [tx, tz];
-  const gy = ty ?? groundY(gx, gz);
-  const [dx, dy, dz] = [gx - n.x, gy + 0.3 - n.y, gz - n.z];
-  const d = Math.hypot(dx, dy, dz) || 1;
-  if (a < life + 0.12) {
-    const u = a < life ? 0.12 : 0.12 + ((a - life) / 0.12) * 0.85;
-    const reach = d * Math.min(1, a / 0.07);
-    for (let i = 0; i < 4; i++) {
-      const j = n.seed + i;
-      const [wx, wy, wz] = [(dice(j, 1) - 0.5) * 0.2, (dice(j, 2) - 0.5) * 0.14, (dice(j, 3) - 0.5) * 0.2];
-      const tint = FLAMES[i];
-      s.jet(n.x, n.y, n.z, dx / d + wx, dy / d + wy, dz / d + wz, reach * (1.12 - i * 0.12), 2.6 + i * 0.5, tint, j, u);
-    }
-    s.beam(
-      [n.x, n.y, n.z],
-      [n.x + (dx / d) * reach, n.y + (dy / d) * reach, n.z + (dz / d) * reach],
-      1.3,
-      BLUE,
-      n.seed,
-      u,
-    );
-    s.glow(n.x, n.y, n.z, 3.6, BLUE, 1.1 * (1 - u));
-  }
-  if (a > 0.07) burn(s, n, a - 0.07, gx, gy, gz);
-};
-function burn(s: Tempest, n: Note, b: number, gx: number, gy: number, gz: number): void {
-  if (b < 1.6) s.fire.field.ring(gx, gz, 0, 2, 0.8, 0.9, 0.5);
-  s.glow(gx, gy + 0.8, gz, 5, BLUE, 1.2 * fade(b, 0.3));
-  s.ring(gx, gy, gz, 0.8 + 2.4 * (1 - Math.exp(-b * 7)), CINDER, n.seed, b / 0.35);
-  for (let i = 0; i < 6; i++) {
-    const turn = i * 1.05 + n.seed;
-    const r = 1.7 * dice(n.seed + i, 4) + b * 0.5;
-    const [x, z] = [gx + Math.cos(turn) * r, gz + Math.sin(turn) * r];
-    const h = (1.6 + 2.2 * dice(n.seed + i, 5)) * Math.min(1, b * 9) * fade(b, 1.5);
-    if (h > 0.1) s.fire.flame(x, gy - 0.1, z, h, 1.6, n.seed + i, 0.8);
-    if (i % 2) s.fire.smoke(x, gy + 0.9 + b * 2, z, 1.4 + b * 1.4, n.seed + i, 0.1 + b * 0.5);
-  }
-}
-/** The drake comes down as a star: the great blast, with its own current over it. */
-export const star: Show = (s, n, a) => {
-  boom(s, n, a);
-  s.glow(n.x, n.y + 2, n.z, n.size * 2, BLUE, 2 * fade(a, 0.22));
-  for (let k = 0; k < 6; k++) {
-    const turn = k * 1.047 + n.seed;
-    if (a < 0.42)
-      s.jet(
-        n.x,
-        n.y,
-        n.z,
-        Math.cos(turn) * 0.75,
-        0.6,
-        Math.sin(turn) * 0.75,
-        n.size * 1.25,
-        4.2,
-        k % 2 ? BLUE : AMBER,
-        n.seed + k,
-        a / 0.42,
-      );
-  }
-  if (a > 1.1) return;
-  for (let i = 0; i < 16; i++) {
-    const turn = i * 0.393 + n.seed;
-    const far = n.size * 1.25 * Math.min(1, a * 5) * (0.7 + 0.4 * dice(n.seed + i, 7));
-    const [x, z] = [n.x + Math.cos(turn) * far, n.z + Math.sin(turn) * far];
-    voltArc(
-      [n.x, n.y + 0.4, n.z],
-      [x, groundY(x, z) + 0.15, z],
-      s.time,
-      n.seed + i * 11,
-      0.85,
-      fade(a, 1.1),
-      i % 4 ? VOLT : PALE,
-    );
-  }
-};

@@ -3,56 +3,65 @@ import { TEAR } from '../data/sky-boss.ts';
 import { dice } from '../fx/dice.ts';
 import { throwRock, throwSparks } from '../fx/thrown.ts';
 import { groundY } from '../world/heights.ts';
-import { sword } from './blade-show.ts';
+import { way } from './aura-kit.ts';
 import { out3, plate } from './blow-show.ts';
 import type { Tempest } from './storm.ts';
-import { AMBER, BLUE, fade, type Place3, type Show } from './tones.ts';
+import { BLUE, fade, type Place3, type Show, STARLIGHT } from './tones.ts';
 import { PALE, voltArc } from './volt.ts';
 import type { Note } from './war.ts';
 
-/** A sword off one of his wings. Path: where it left, how long it falls, how long it stands. */
+const BLADE = 6.4;
+/**
+ * A sword off one of his wings: down on its corner, then all four go through the middle at once.
+ * Path: where it left, how long it falls, how long it stands, the middle of the square.
+ */
 export const greatsword: Show = (s, n, a) => {
-  const [fx, fy, fz, falls, until] = n.path;
-  if (a > until + 0.35) return;
-  const u = Math.min(1, a / falls);
-  const drop = u ** 2.2;
-  const at: Place3 = [fx + (n.x - fx) * u, fy + 3 + (n.y + 3.6 - fy - 3) * drop, fz + (n.z - fz) * u];
-  const gone = a > until ? fade(a - until, 0.35) : 1;
-  sword(at, (1 - u) * 0.8, 5, gone, u >= 1 ? 1 : 0, a, 2.6);
-  s.glow(at[0], at[1], at[2], 5, BLUE, 0.55 * gone);
+  const [fx, fy, fz, falls, until, mx, mz] = n.path;
+  const stood: Place3 = [n.x, n.y + BLADE * 0.36, n.z];
   const b = a - falls;
   if (b <= 0) {
-    s.beam([fx, fy, fz], at, 0.8, BLUE, n.seed, 0.4);
-    s.ring(n.x, n.y, n.z, 2.8 * (1.6 - 0.6 * u), BLUE, n.seed, 0.5);
+    const u = a / falls;
+    const at: Place3 = [fx + (n.x - fx) * u, fy + 3 + (stood[1] - fy - 3) * u ** 2.2, fz + (n.z - fz) * u];
+    s.relics.sword.put(at, [(1 - u) * 0.9, 1, (1 - u) * 0.5], n.yaw + (1 - u) * 6, BLADE, BLADE, 1.4);
+    s.beam([at[0], at[1] + 3, at[2]], [at[0], at[1] + 9, at[2]], 1.1, STARLIGHT, n.seed, 0.4);
+    s.ring(n.x, n.y, n.z, 2.8 * (1.6 - 0.6 * u), STARLIGHT, n.seed, 0.5);
     return;
   }
-  s.ring(n.x, n.y, n.z, 0.6 + 3.4 * out3(b * 8), BLUE, n.seed, b / 0.35);
-  s.glow(n.x, n.y + 0.6, n.z, 6, BLUE, 1.5 * fade(b, 0.18));
-  if (b < 0.06) s.fire.field.ring(n.x, n.z, 0, 1.6, 1, 0.6);
-  for (let i = 0; i < 7; i++)
-    plate(s, n.x + Math.cos(i * 0.898) * 1.4, n.z + Math.sin(i * 0.898) * 1.4, i * 0.898, b, 0.9, n.seed + i, 0.5);
-  s.fire.stand(n.x, n.z, 0);
-  throwRock(s.fire, 0, 0, b, 8, 0.4, 6, n.seed, 0.6);
-  // a wall of current from this corner to the next, tighter as the verdict comes near
-  const yaw = n.yaw + 1.571;
-  const [cx, cz] = [n.x - Math.sin(n.yaw) * 6.2, n.z - Math.cos(n.yaw) * 6.2];
-  const next: Place3 = [cx + Math.sin(yaw) * 6.2, n.y + 1.2, cz + Math.cos(yaw) * 6.2];
-  const full = Math.min(1, a / until);
-  for (let i = 0; i < 2; i++)
-    voltArc(
-      [n.x, n.y + 1 + i * 2.2, n.z],
-      [next[0], next[1] + i * 2.2, next[2]],
-      s.time,
-      n.seed + i * 7,
-      0.45 + full * 0.4,
-      gone * (0.35 + 0.65 * full),
-    );
+  landed(s, n, b);
+  // torn out a moment early, laid flat, and through
+  const go = way(a, until - 0.16, until);
+  const [wx, wz] = [mx - n.x, mz - n.z];
+  if (a < until - 0.16) {
+    const near = way(a, 0.5, until - 0.16);
+    const hum = 0.03 * near * Math.sin(s.time * 60 + n.seed);
+    s.relics.sword.put([stood[0] + hum, stood[1], stood[2]], [0, 1, 0], n.yaw, BLADE, BLADE, 0.4 + 1.3 * near);
+    s.glow(n.x, n.y + 3.2, n.z, 3, STARLIGHT, 0.3 + 0.7 * near);
+    const yaw = n.yaw + 1.571;
+    const next: Place3 = [mx + Math.sin(yaw) * 6.2, n.y + 0.5, mz + Math.cos(yaw) * 6.2];
+    s.beam([n.x, n.y + 0.5, n.z], next, 0.22 + 0.4 * near, STARLIGHT, n.seed, 0.55 - 0.3 * near);
+    return;
+  }
+  const past = a - until;
+  if (past > 0.5) return;
+  const far = 2 * go ** 2 + 1.6 * out3(past * 5);
+  const at: Place3 = [n.x + wx * far, n.y + 1.9 + 0.4 * (n.seed % 3), n.z + wz * far];
+  const size = BLADE * (1 - way(past, 0.25, 0.5));
+  s.relics.sword.put(at, [-wx, 6.2 * (1 - go), -wz], n.yaw, size, size, 1.8);
+  s.beam([n.x, at[1], n.z], at, 1.4 * fade(past, 0.4), STARLIGHT, n.seed, 0.15 + past);
 };
+function landed(s: Tempest, n: Note, b: number): void {
+  s.glow(n.x, n.y + 0.6, n.z, 6, STARLIGHT, 1.5 * fade(b, 0.18));
+  if (b < 0.06) s.fire.field.ring(n.x, n.z, 0, 1.6, 0, 0, 1, 1);
+  for (let i = 0; i < 7; i++)
+    plate(s, n.x + Math.cos(i * 0.898) * 1.4, n.z + Math.sin(i * 0.898) * 1.4, i * 0.898, b, 0.9, n.seed + i, 0);
+  s.fire.stand(n.x, n.z, 0);
+  throwRock(s.fire, 0, 0, b, 8, 0.4, 6, n.seed, 0);
+}
 /** A stretch of the cut: ground stands up on one side, light comes out of the gap. */
 function opened(s: Tempest, n: Note, b: number, k: number, i: number, dx: number, dz: number): void {
   const off = -9.3 + i * 1.33;
   const [x, z] = [n.x + dx * off, n.z + dz * off];
-  if (b < 0.07) s.fire.field.ring(x, z, 0, 0.9, 1, 1);
+  if (b < 0.07) s.fire.field.ring(x, z, 0, 0.9, 0, 0, 1, 1);
   const side = i % 2 ? 1 : -1;
   plate(
     s,
@@ -74,7 +83,7 @@ function opened(s: Tempest, n: Note, b: number, k: number, i: number, dx: number
       -dx * side * 0.4,
       3.6 + 2.5 * dice(i, k + 2),
       1.5,
-      BLUE,
+      STARLIGHT,
       n.seed + i + k * 30,
       b / 0.3,
     );
@@ -86,7 +95,7 @@ function stroke(s: Tempest, n: Note, b: number, k: number, yaw: number): void {
   const long = 20 * Math.min(1, b / 0.05);
   const to: Place3 = [from[0] + dx * long, from[1], from[2] + dz * long];
   if (b < 0.5) {
-    s.beam(from, to, 3.4 * fade(b, 0.55), BLUE, n.seed + k, b / 0.5);
+    s.beam(from, to, 3.4 * fade(b, 0.55), STARLIGHT, n.seed + k, b / 0.5);
     s.beam(from, to, 0.9, [1.6, 1.85, 2.2], n.seed + k + 5, b / 0.5);
   }
   for (let i = 0; i < 15; i++) opened(s, n, b, k, i, dx, dz);
@@ -98,8 +107,8 @@ export const cross: Show = (s, n, a) => {
     const b = a - k * 0.045;
     if (b > 0) stroke(s, n, b, k, n.yaw + turn);
   }
-  s.glow(n.x, n.y + 1.6, n.z, 13, BLUE, 1.9 * fade(a, 0.22));
-  s.ring(n.x, n.y, n.z, 3 + 9 * out3(a * 6), BLUE, n.seed, a / 0.45);
+  s.glow(n.x, n.y + 1.6, n.z, 13, STARLIGHT, 1.9 * fade(a, 0.22));
+  s.ring(n.x, n.y, n.z, 3 + 9 * out3(a * 6), STARLIGHT, n.seed, a / 0.45);
   s.fire.stand(n.x, n.z, 0);
   throwSparks(s.fire, 0, 0, a, 34, 13, n.seed);
 };
@@ -163,7 +172,7 @@ function knot(s: Tempest, n: Note, b: number, i: number, N: number): void {
         oz * way * 0.8,
         5 + 3 * dice(n.seed + i, 5),
         2,
-        i % 4 ? BLUE : AMBER,
+        i % 4 ? BLUE : STARLIGHT,
         n.seed + i + way,
         b / 0.4,
       );
