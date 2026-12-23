@@ -253,11 +253,12 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1, exac
   const h = G.hero;
   if (s.def.hero && (h.st.unbowed > 0 || h.st.bladestorm > 0)) return;
   const wound = s.def.hero ? backlash('wound') : summonTake(s);
-  const hit = s.def.guest ? GUEST.rules.take(s, dmg) : dmg;
+  const share = exact
+    ? 1
+    : wound * dmgMul(atk, s.def.armorType) * armorCut(soldierArmor(s)) * wardTake(s) * bulwarkTake(s);
+  const hit = s.def.guest ? GUEST.rules.take(s, dmg, share) : dmg;
   const was = s.hp;
-  s.hp -= exact
-    ? hit
-    : wound * hit * dmgMul(atk, s.def.armorType) * armorCut(soldierArmor(s)) * wardTake(s) * bulwarkTake(s);
+  s.hp -= hit * share;
   s.hitT = G.time;
   if (s.def.hero) runTaken(was - Math.max(0, s.hp));
   EV.emit(E.soldierHit, s.x, 0, s.z);

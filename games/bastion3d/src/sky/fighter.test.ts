@@ -5,8 +5,7 @@ import { UNIT, UNIT_IDS, unitClip } from '../data/sky-units.ts';
 import { Range } from '../dev/sky/range-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
-import { FIGHTERS } from './decoy.ts';
-import { TOWERS } from './forge.ts';
+import { FIGHTERS, TOWERS } from './roster.ts';
 import { WAR } from './war.ts';
 
 const DT = 1 / 30;

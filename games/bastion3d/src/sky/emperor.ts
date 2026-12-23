@@ -2,6 +2,7 @@
 // first has had enough.
 import { type FormId, MOVES, SWAP, TURNS } from '../data/sky-boss.ts';
 import { UNIT } from '../data/sky-units.ts';
+import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
 import { Fighter } from './fighter.ts';
 import { note } from './war.ts';
@@ -21,8 +22,8 @@ export class Emperor extends Fighter {
   /** Kneeling until somebody wakes him. */
   asleep = false;
 
-  constructor(form: FormId, x: number, z: number, yaw: number) {
-    super(form, x, z, yaw);
+  constructor(form: FormId, x: number, z: number, yaw: number, f?: number) {
+    super(form, x, z, yaw, f);
     this.first = form;
   }
   get form(): FormId {
@@ -51,9 +52,14 @@ export class Emperor extends Fighter {
     super.step(wild && this.clip.startsWith('Attack') ? dt * (1 + 0.09 * this.charge) : dt);
   }
   override take(dmg: number): void {
-    if (SAFE.includes(this.clip)) return;
-    super.take(dmg);
-    if (this.form === 'J2' && !this.down && this.hp < UNIT.J2.hp * TURNS) this.begin('Ascend');
+    if (SAFE.includes(this.clip) || this.down) return;
+    if (this.form === 'J3') {
+      super.take(dmg);
+      return;
+    }
+    // no blow is great enough to spare him his second form
+    super.take(Math.min(dmg, this.hp - 1));
+    if (this.hp < UNIT.J2.hp * TURNS) this.begin('Ascend');
   }
   protected override over(): void {
     if (this.clip === 'Dive' && this.full) {
@@ -108,8 +114,8 @@ export class Emperor extends Fighter {
     return Math.min(12, MOVES[this.form].find((m) => m.clip === clip)?.near ?? 9);
   }
   protected override strike(clip: string): void {
-    const i = this.markRow();
-    super.strike(clip === 'Skill' ? this.choose(i < 0 ? 0 : this.gap(i)) : clip);
+    const q = foe(this.mark);
+    super.strike(clip === 'Skill' ? this.choose(q ? this.gap(q) : 0) : clip);
     if (clip !== 'Skill') return;
     this.settle();
     this.full = this.form === 'J3' && this.charge >= 4;

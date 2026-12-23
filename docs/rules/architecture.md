@@ -48,6 +48,10 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
   player's commands are the only ones logged. Player priority: each player command marks the buildings and cells it
   touched for that step (`ai/touch.ts`); a brain leaves them alone next step and drops its own intents there. AI
   state lives in `G.factions` (saved, hashed); `ai/brain.ts` and `ai/utility.ts` know no faction or game rule.
+- **Fighters on either side** (a wild boss that can be hired): strike through one key for zombies, soldiers and
+  buildings (bastion3d `units/foes.ts`), and answer the army's and the horde's questions as a house of guests
+  (`units/guest.ts` `addHouse`). A blow that lands later is plain data in a saved list (`sky/war.ts` `LateBlow`), never
+  a closure.
 - State, kind and mode codes stored as numbers (typed-array columns, grid cells, event payloads) are named in one
   `as const` object next to their store (bastion3d `ZSTATE`, `ZTYPE`, `CELL`, `ANIM`), never written as bare digits.
 

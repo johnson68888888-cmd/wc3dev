@@ -143,7 +143,8 @@ export const SKY_NOTES: Readonly<Record<string, readonly (readonly [over: number
   ],
   geyser: [[0, 'geyser']],
   furrow: [[0, 'cannon']],
-  verdict: [[-1, 'pin']],
+  // its size is the key of whoever it hangs over, on either side of 0
+  verdict: [[Number.NEGATIVE_INFINITY, 'pin']],
   leap: [[0, 'leap']],
   pulse: [[0, 'pulse']],
   mend: [[0, 'mend']],

@@ -3,21 +3,16 @@ import { withKeys } from '@wc3dev/core';
 import { t } from '../i18n/t.ts';
 import { GIANT_WINDUP, MAGMA_ELITE, MOUNTAIN_LORD } from './caldera.ts';
 import { COURT_UNITS } from './court-hires.ts';
-import type { CourtId } from './court-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
 import { THROWER } from './firebearer.ts';
+import type { Guest } from './guest.ts';
 import { CONTRACTS, HIRE_WINDUP } from './hires.ts';
 import { FOREST_GIANTS, STAG } from './lords.ts';
 import { PRIEST } from './priest.ts';
 import { CREW, SHIELD_GUARD } from './siege.ts';
 import { VITALS, type Vitals } from './vitals.ts';
 
-interface Guest {
-  id: CourtId;
-  /** Radius of the body, m. */
-  body: number;
-}
 export interface UnitDef extends Vitals {
   key: UnitKey;
   name: string;

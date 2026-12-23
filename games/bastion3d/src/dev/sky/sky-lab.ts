@@ -23,7 +23,7 @@ import { loadSky } from '../../sky/files.ts';
 import { ForgeView } from '../../sky/forge-view.ts';
 import { YARD } from '../../sky/yard.ts';
 import { standing } from '../../trees/tree-fall.ts';
-import { GUEST_VIEW } from '../../units/guest-view.ts';
+import { addGuestView } from '../../units/guest-view.ts';
 import { nightSnap } from '../../weather/night-view.ts';
 import { siteMap, siteUpdate } from '../../world/site.ts';
 import { button } from '../lab-compare.ts';
@@ -286,11 +286,7 @@ export async function openSky(): Promise<(dt: number) => void> {
   await compileShaders(drawOnly(all), () => new Promise<void>((done) => requestAnimationFrame(() => done())));
   for (const o of pools) showInstances(o, 0);
   const lab = new SkyLab(park, war);
-  const before = GUEST_VIEW.frame;
-  GUEST_VIEW.frame = (gdt, a) => {
-    before(gdt, a);
-    war.frame(gdt, a);
-  };
+  addGuestView((gdt, a) => war.frame(gdt, a));
   const asked = decodeURIComponent(location.hash.slice(1));
   const id = (Object.keys(SKY) as SkyId[]).find((k) => SKY[k].name === asked);
   lab.open(id ? SKY[id].zone : ((Object.keys(TABS) as Tab[]).find((k) => TABS[k] === asked) ?? 'all'));

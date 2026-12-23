@@ -125,8 +125,8 @@ export const CHAIN = { hop: 0.075, leaps: 5, keep: 0.82 } as const;
 export const SALVO = { rockets: 8, gap: 0.095, wide: 5.4 } as const;
 /** The great missile: lift-off, turning over, dive (s), and how high it climbs. */
 export const SIEGE = { lift: 1.15, over: 0.75, dive: 0.62, high: 24 } as const;
-/** The dragon's cannon: how long it burns, how often it wounds, and its reach. */
-export const DOOM = { lasts: 1.15, tick: 0.115, reach: 38 } as const;
+/** The dragon's cannon: how long it burns, how often it wounds, its reach, and what each patch it ploughed up does. */
+export const DOOM = { lasts: 1.15, tick: 0.115, reach: 38, ember: 90 } as const;
 
 type P3 = readonly [ahead: number, up: number, side: number];
 /** Axis a barrel lifts about and its mouth, both from the foot of a tower whose turret looks ahead. */

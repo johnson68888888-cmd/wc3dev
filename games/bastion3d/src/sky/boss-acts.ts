@@ -1,12 +1,12 @@
 // What the emperor's blows do in his first form, and where those of the second are kept.
 import { CANNON, isForm } from '../data/sky-boss.ts';
-import { UNIT } from '../data/sky-units.ts';
 import { groundY } from '../world/heights.ts';
 import { type Acts, body, muzzleOf } from './act-kit.ts';
 import { type FormBlow, SECOND, starflight } from './ascended-acts.ts';
+import { blast, nearest, sector } from './blows.ts';
 import type { Emperor } from './emperor.ts';
 import type { Fighter } from './fighter.ts';
-import { blast, type Force, later, nearest, note, rake, sector, wound } from './war.ts';
+import { type By, type Force, later, note } from './war.ts';
 
 /** Told by his form: the class itself would close a ring of imports. */
 const his = (f: Fighter): f is Emperor => isForm(f.id);
@@ -15,21 +15,22 @@ const ahead = (f: Fighter, d: number, yaw = f.yaw): [number, number, number] => 
   return [x, groundY(x, z), z];
 };
 /** Pressure or heat that breaks out of the ground at (x, z), `wait` seconds from now. */
-function geyser(wait: number, x: number, z: number, size: number, dmg: number, f: Force = {}): void {
-  later(wait, () => {
-    note('geyser', x, groundY(x, z), z, 0, size);
-    blast(x, z, size, dmg, { push: 2, ...f });
-  });
+function geyser(by: By, wait: number, x: number, z: number, size: number, dmg: number, f: Force = {}): void {
+  later(wait, by, { do: 'geyser', x, z, size, dmg, f: { push: 2, ...f } });
 }
 /** A crescent of wind running out before him. */
 function squall(f: Emperor, size: number, dmg: number, push: number): void {
-  const { x, z, yaw } = f;
+  const { x, z, yaw, by } = f;
   note('squall', x, groundY(x, z), z, yaw, size);
   // the great one is steel, not only wind
   if (size > 15) note('scythes', x, groundY(x, z), z, yaw, size);
   const struck = new Set<number>();
   for (let k = 0; k < 8; k++)
-    later(k * 0.045, () => sector(x, z, yaw, 4 + ((size - 4) * (k + 1)) / 8, 0.95, dmg, { push, stun: 0.6, struck }));
+    later(k * 0.045, by, {
+      do: 'sector',
+      ...{ x, z, yaw, r: 4 + ((size - 4) * (k + 1)) / 8, half: 0.95, dmg },
+      f: { push, stun: 0.6, struck },
+    });
 }
 /** The third blow opens the heart: its current goes from body to body. */
 function heart(f: Emperor): void {
@@ -38,12 +39,12 @@ function heart(f: Emperor): void {
   const struck = new Set<number>();
   let [x, z, r] = [f.x, f.z, 16];
   for (let k = 0; k < 9; k++) {
-    const id = nearest(x, z, r, 0, struck);
+    const id = nearest(f.by, x, z, r, 0, struck);
     const q = body(id);
     if (!q) break;
     struck.add(id);
     path.push(...q);
-    later(k * 0.075, () => wound(id, UNIT.J2.dmg * 0.6));
+    later(k * 0.075, f.by, { do: 'wound', key: id, dmg: f.dmg * 0.6 });
     [x, z, r] = [q[0], q[2], 7];
   }
   if (path.length > 3) note('chain', path[0], path[1], path[2], f.yaw, 1, path);
@@ -52,7 +53,7 @@ const hammer: FormBlow = (f, _k, p) => {
   const y = groundY(p[0], p[2]);
   note('fulgur', p[0], y, p[2], f.yaw, 5);
   note('fork', p[0], y, p[2], 0, 1.6, [p[0] + 2, y + 22, p[2] - 2, p[0], y + 0.1, p[2]]);
-  blast(p[0], p[2], 4.4, UNIT.J2.dmg, { push: 3.2, stun: 1, rim: 0.6 });
+  blast(f.by, p[0], p[2], 4.4, f.dmg, { push: 3.2, stun: 1, rim: 0.6 });
   if (++f.charge < 3) return;
   f.charge = 0;
   heart(f);
@@ -61,30 +62,36 @@ const hammer: FormBlow = (f, _k, p) => {
 const breathe: FormBlow = (f, k) => {
   const yaw = f.yaw + 0.98 - (k * 1.96) / 14;
   const g = ahead(f, 13, yaw);
-  sector(f.x, f.z, yaw, 16, 0.13, UNIT.J2.dmg * 0.32, { push: 0.6 });
-  if (k % 2 === 0) geyser(0.75, g[0], g[2], 3, UNIT.J2.dmg * 0.5);
+  sector(f.by, f.x, f.z, yaw, 16, 0.13, f.dmg * 0.32, { push: 0.6 });
+  if (k % 2 === 0) geyser(f.by, 0.75, g[0], g[2], 3, f.dmg * 0.5);
 };
 const cannon: FormBlow = (f, _k, p) => {
-  const { yaw } = f;
+  const { yaw, by, dmg } = f;
   const [x, z] = [p[0], p[2]];
-  const { dmg } = UNIT.J2;
   note('furrow', x, groundY(x, z), z, yaw, CANNON.long);
   for (let k = 0; k < 14; k++)
-    later(k * 0.1, () => rake(x, z, yaw, -1, Math.min(CANNON.long, (k + 1) * 15), 3.4, dmg * 0.55, { push: 1.2 }));
+    later(k * 0.1, by, {
+      do: 'rake',
+      ...{ x, z, yaw, from: -1, to: Math.min(CANNON.long, (k + 1) * 15), half: 3.4, dmg: dmg * 0.55 },
+      f: { push: 1.2 },
+    });
   // the trench holds the heat for a moment, then gives it back from end to end
   for (let k = 0; k < 10; k++) {
     const d = 5 + k * 4;
-    geyser(1.65 + k * 0.045, x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 3.8, dmg * 0.8, { push: 3.4, stun: 0.8 });
+    geyser(by, 1.65 + k * 0.045, x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 3.8, dmg * 0.8, {
+      push: 3.4,
+      stun: 0.8,
+    });
   }
 };
 const roar: FormBlow = (f) => {
   note('pulse', f.x, groundY(f.x, f.z), f.z, f.yaw, 13, [1]);
-  blast(f.x, f.z, 12, UNIT.J2.dmg * 0.2, { push: 4.5, stun: 1, rim: 1 });
+  blast(f.by, f.x, f.z, 12, f.dmg * 0.2, { push: 4.5, stun: 1, rim: 1 });
 };
 const FIRST: Record<string, FormBlow> = {
   Attack: hammer,
   AttackL: hammer,
-  Clap: (f) => squall(f, 19, UNIT.J2.dmg * 1.1, 5.5),
+  Clap: (f) => squall(f, 19, f.dmg * 1.1, 5.5),
   Breath: breathe,
   Cannon: cannon,
   Wake: roar,

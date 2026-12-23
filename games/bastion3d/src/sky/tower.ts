@@ -1,11 +1,13 @@
-// A tower at work: it picks a zombie, turns its turret (never its base) onto it, lifts its barrel and runs one firing
+// A tower at work: it picks a foe, turns its turret (never its base) onto it, lifts its barrel and runs one firing
 // cycle. Everything on screen is read from this state.
 import { SUPPLY, type Supply } from '../data/sky-lab.ts';
 import { MOUTH, TOWER, type TowerId } from '../data/sky-war.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
-import { Z } from '../zombies/zombies.ts';
+import { nearest } from './blows.ts';
 import { ACTIONS } from './tower-acts.ts';
-import { chest, nearest, rowOf } from './war.ts';
+import type { By } from './war.ts';
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Lowest and highest a barrel may point (rad). */
@@ -16,6 +18,7 @@ export class Tower {
   readonly x: number;
   readonly z: number;
   readonly y: number;
+  readonly by: By;
   /** Heading of the turret in the world, lift of the barrel (rad). */
   yaw: number;
   pitch = 0;
@@ -37,13 +40,13 @@ export class Tower {
   /** Holds fire: only its idle motion runs. */
   calm = false;
 
-  constructor(id: TowerId, x: number, z: number, yaw: number) {
-    Object.assign(this, { x, z, yaw });
+  constructor(id: TowerId, x: number, z: number, yaw: number, f: number = HUMAN) {
     this.id = id;
     this.x = x;
     this.z = z;
     this.yaw = yaw;
     this.y = groundY(x, z) - 0.04;
+    this.by = { f, who: 0, key: 0 };
   }
   /** World point of a spot given ahead, up and to the right of the foot, at the turret's heading and pitch. */
   spot(p: readonly [number, number, number], pitch = this.pitch): [number, number, number] {
@@ -67,14 +70,14 @@ export class Tower {
   }
   private seek(): void {
     const { range } = TOWER[this.id];
-    const i = rowOf(this.mark);
-    const far = i < 0 || Math.hypot(Z.x[i] - this.x, Z.z[i] - this.z) > range + 2;
-    if (far && this.tracking) this.mark = nearest(this.x, this.z, range, 3);
-    const k = rowOf(this.mark);
-    if (k < 0 || !this.tracking) return;
-    this.aim.x = Z.x[k];
-    this.aim.z = Z.z[k];
-    this.aim.y = groundY(Z.x[k], Z.z[k]) + chest(k);
+    let q = foe(this.mark);
+    const far = !q || Math.hypot(q.x - this.x, q.z - this.z) > range + 2;
+    if (far && this.tracking) {
+      this.mark = nearest(this.by, this.x, this.z, range, 3);
+      q = foe(this.mark);
+    }
+    if (!q || !this.tracking) return;
+    Object.assign(this.aim, { x: q.x, y: groundY(q.x, q.z) + q.y, z: q.z });
   }
   /** Turns towards the aim; returns how far off it still is. */
   private point(dt: number): number {
@@ -107,7 +110,7 @@ export class Tower {
     const go = dt * rush;
     this.since += go;
     if (!this.calm) this.seek();
-    const ready = this.mark > 0 && rowOf(this.mark) >= 0;
+    const ready = !!foe(this.mark);
     const off = ready || this.t >= 0 ? this.point(go) : 1;
     if (this.t < 0 && ready && off < 0.06 && !this.calm) {
       this.t = 0;

@@ -2,8 +2,8 @@
 // the repair station until it is whole.
 import { UNIT, type UnitId } from '../data/sky-units.ts';
 import { groundY } from '../world/heights.ts';
-import { FIGHTERS } from './decoy.ts';
 import { Fighter } from './fighter.ts';
+import { FIGHTERS } from './roster.ts';
 import { BAYS, repairing } from './shifts.ts';
 import { note } from './war.ts';
 import type { Plant } from './works.ts';

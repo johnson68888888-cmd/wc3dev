@@ -1,10 +1,9 @@
 // Light with an edge: the arbiter's cuts and hanging blades, and the wolf's seals.
 import { type Ink, ribbonPoint } from '../fx/strike-batch.ts';
+import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
-import { Z } from '../zombies/zombies.ts';
 import { BLUE, fade, type Show } from './tones.ts';
 import { crawl } from './volt.ts';
-import { chest, rowOf } from './war.ts';
 
 const EDGE: Ink = [0.55, 1.05, 2];
 const BODY: Ink = [0.12, 0.4, 1.5];
@@ -44,10 +43,10 @@ export const cut: Show = (s, n, a) => {
 /** A turning mark over a body until its bolt comes. */
 export const seal: Show = (s, n, a) => {
   const [until] = n.path;
-  const i = rowOf(n.size);
-  if (a > until || i < 0) return;
-  const [x, z] = [Z.x[i], Z.z[i]];
-  const y = groundY(x, z) + chest(i);
+  const q = foe(n.size);
+  if (a > until || !q) return;
+  const { x, z } = q;
+  const y = groundY(x, z) + q.y;
   const near = a / until;
   for (let ring = 0; ring < 2; ring++) {
     const r = (ring ? 0.55 : 0.95) * (1.5 - 0.5 * Math.min(1, a * 6)) * (1 - 0.3 * near);

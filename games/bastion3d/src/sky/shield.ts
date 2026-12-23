@@ -23,10 +23,10 @@ import {
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { DOME } from '../data/sky-war.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { foesNear, shove } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
-import { shoveZombie } from '../zombies/zombie-damage.ts';
-import { Z } from '../zombies/zombies.ts';
-import { alive, note, WAR } from './war.ts';
+import { note, WAR } from './war.ts';
 
 const DENTS = 10;
 
@@ -108,13 +108,12 @@ export class Dome {
   /** Nobody of the horde walks in: they are set back at the skin, and it rings under their blows. */
   private hold(): void {
     const { at } = this;
-    for (let i = 0; i < Z.n && this.up; i++) {
-      if (!alive(i)) continue;
-      const [dx, dz] = [Z.x[i] - at.x, Z.z[i] - at.z];
+    for (const q of foesNear(HUMAN, at.x, at.z, DOME.r + 0.2)) {
+      const [dx, dz] = [q.x - at.x, q.z - at.z];
       const d = Math.hypot(dx, dz);
-      if (d > DOME.r + 0.2 || d < 1) continue;
-      shoveZombie(i, dx / d, dz / d, 1.6);
-      this.strike(Z.x[i], at.y + 1, Z.z[i], 0.12);
+      if (!this.up || d > DOME.r + 0.2 || d < 1) continue;
+      shove(q.key, dx / d, dz / d, 1.6);
+      this.strike(q.x, at.y + 1, q.z, 0.12);
     }
   }
   show(): void {

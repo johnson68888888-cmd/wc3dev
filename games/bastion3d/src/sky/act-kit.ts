@@ -1,8 +1,7 @@
 // What every machine's list of blows is written with: where the muzzle is, where a body is, which moment has passed.
+import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
-import { Z } from '../zombies/zombies.ts';
 import type { Fighter } from './fighter.ts';
-import { chest, rowOf } from './war.ts';
 
 export type P3 = [number, number, number];
 export interface Acts {
@@ -26,7 +25,8 @@ export function hillFall(f: Fighter): P3 {
   return [x, groundY(x, z), z];
 }
 export const passed = (at: number, was: number, t: number): boolean => was < at && t >= at;
-export const body = (id: number): P3 | undefined => {
-  const i = rowOf(id);
-  return i < 0 ? undefined : [Z.x[i], groundY(Z.x[i], Z.z[i]) + chest(i), Z.z[i]];
+/** The middle of foe `key`, or nothing once it is down. */
+export const body = (key: number): P3 | undefined => {
+  const q = foe(key);
+  return q && [q.x, groundY(q.x, q.z) + q.y, q.z];
 };

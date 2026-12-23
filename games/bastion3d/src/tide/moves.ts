@@ -1,9 +1,10 @@
 // What lands at each beat of a clip. The clip's own times are the only ones: tide-clips.json is written by the bake.
 import { hypot } from '@wc3dev/core';
 import { beat, COURT, courtClip, TIDE } from '../data/tide.ts';
+import { foe, foesNear, shove } from '../units/foes.ts';
 import { SLIDE, slideBody } from '../world/grid.ts';
 import { cast, type Member, type Move, splash } from './court.ts';
-import { foe, foesNear, hurt, shove, stun, sunder, swing } from './foes.ts';
+import { hurt, stun, sunder, swing } from './foes.ts';
 import { loose } from './shots.ts';
 
 const ahead = (m: Member, far: number, right = 0): [number, number] => {

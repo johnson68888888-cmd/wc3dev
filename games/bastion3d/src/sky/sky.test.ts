@@ -5,10 +5,12 @@ import { type SKY, SKY_IDS } from '../data/sky-lab.ts';
 import { MOUTH, TOWER, type TowerId } from '../data/sky-war.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { freeNear, freshGame } from '../dev/test-fixtures.ts';
+import { rowOf } from '../units/foes.ts';
 import { Z, zIndex, zSpawn } from '../zombies/zombies.ts';
-import { clearForge, stepForge, TOWERS } from './forge.ts';
+import { clearForge, stepForge } from './forge.ts';
+import { TOWERS } from './roster.ts';
 import { Tower } from './tower.ts';
-import { rowOf, WAR } from './war.ts';
+import { WAR } from './war.ts';
 
 function nodes(id: string): string[] {
   const file = readFileSync(new URL(`../assets/sky/${id}.glb`, import.meta.url));

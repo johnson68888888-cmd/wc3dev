@@ -33,7 +33,7 @@ import { nightLook } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
 import { emerging } from './exit-view.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
-import { GUEST_VIEW } from './guest-view.ts';
+import { drawGuests } from './guest-view.ts';
 import { ring, ringKind, ringsBegin, ringsEnd } from './ring-view.ts';
 import { fireThrowPhase, guardSwing, shotEnvelope, strikePhase } from './soldier-clock.ts';
 import { formationDetail, loadSoldierFigures } from './soldier-glb.ts';
@@ -116,7 +116,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
     else if (inStasis(field, s)) uDraw(s, 0, 1, 0, true);
     else uDraw(s, dt, a, lag, false);
   }
-  GUEST_VIEW.frame(gdt, a);
+  drawGuests(gdt, a);
   wyrmRender(gdt, a);
   garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
   ringsEnd(a);
@@ -214,7 +214,7 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   if (showHealth(s)) hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);
   if (sel.units.has(s)) ring(x, z, 1, ringKind(s));
 }
-/** The rest of a guest is drawn by whoever brought it (GUEST_VIEW). */
+/** The rest of a guest is drawn by whoever brought it (guest-view.ts). */
 function guestRing(s: Soldier, body: number, a: number): void {
   if (s.alive && sel.units.has(s)) ring(lerp(s.px, s.x, a), lerp(s.pz, s.z, a), body * 1.6, ringKind(s));
 }

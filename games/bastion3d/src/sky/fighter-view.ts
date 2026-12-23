@@ -8,10 +8,10 @@ import { blobPush, hpPush } from '../fx/bars.ts';
 import { Puppet, shade } from '../legion/puppet.ts';
 import { CAM } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
-import { FIGHTERS } from './decoy.ts';
 import { type Fighter, isStill } from './fighter.ts';
 import { skyModel } from './files.ts';
 import { glowUniform, lit, seamUniform } from './machine.ts';
+import { FIGHTERS } from './roster.ts';
 import { WAR } from './war.ts';
 
 /** Seconds a clip takes to come out of the one before. */
