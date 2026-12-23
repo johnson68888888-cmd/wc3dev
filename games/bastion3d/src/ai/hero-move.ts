@@ -14,7 +14,8 @@ import { inSight, zInSight } from '../world/vision.ts';
 import { Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
 import { freshArmy } from './army-state.ts';
 import type { BrainAction } from './brain.ts';
-import { CAMP_POWER } from './camp-power.ts';
+import { campPower } from './camp-power.ts';
+import { raided, raidPower } from './claim.ts';
 import { survey, travel } from './commander.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
 import { supplyShop } from './hero-kit.ts';
@@ -184,8 +185,9 @@ export const heroFarm: BrainAction = {
 };
 
 function support(s: Soldier, i: number, escort: number): number {
-  if (!escort) return 0;
   const a = playerDeputy().army;
+  if (a && raided(a) === i) return raidPower(a);
+  if (!escort) return 0;
   const camp = G.camps[i];
   return a && (a.camp === i || escortCanReturn(a, s, camp.x, camp.z)) ? escort : 0;
 }
@@ -193,6 +195,7 @@ function support(s: Soldier, i: number, escort: number): number {
 function farmable(i: number, target: number) {
   const camp = G.camps[i];
   const a = playerDeputy().army;
+  if (a && raided(a) >= 0) return raided(a) === i;
   if (!camp.left || (target >= 0 && target !== i)) return false;
   return !a || !camp.chief || a.patrol.hunt.target === camp.chief;
 }
@@ -205,7 +208,7 @@ function rankCamps(c: Candidates, act: number, s: Soldier, target: number): void
     if (!farmable(i, target)) continue;
     if (a && target < 0 && travel(s, camp.x, camp.z) + A.fight > G.nextWave - G.time) continue;
     // An escort that cannot make the round trip must not inflate the hero's odds.
-    const ratio = CAMP_POWER[camp.tier] / (soloPower + support(s, i, escort));
+    const ratio = campPower(camp) / (soloPower + support(s, i, escort));
     if (ratio > A.maxRatio || (target < 0 && spare(s, camp.x, camp.z) < A.fight)) continue;
     const row = addCandidate(c, act, i);
     if (row < 0) break;

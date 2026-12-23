@@ -55,6 +55,10 @@ export function freshArmy(previous: boolean) {
       trips: 0,
       attacks: 0,
     },
+    /** The crew out for a landmark: which one, whether it fights for it, has gathered, whom it shoots
+     *  at, and until when it may try;
+     *  how far each landmark is on foot, measured this wave. */
+    claim: { site: -1, ids: [] as number[], raid: false, met: false, until: 0, foe: 0, wave: -1, ways: [] as number[] },
     sorties: 0,
     orders: 0,
   };

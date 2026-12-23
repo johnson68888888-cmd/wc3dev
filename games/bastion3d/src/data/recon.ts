@@ -66,6 +66,28 @@ export const RECON = {
   limit: 48,
   refresh: 15,
 } as const;
+/** Crews for landmarks (ai/claim.ts). One soldier takes a free one while `home` others stay and `margin` seconds are
+ * left.
+ *  A raid on a hall's guards from `wave` on is `edge` times their power, leaves `keep` of the army at home, gathers
+ *  `muster` m short of the hall (`most` of it within `circle` m), fights whoever stands within `guards` m of it and
+ *  gives up below `fold` times their power or after
+ *  `patience` seconds. Who has less than `health` of its life stays, below `flee` it turns back. */
+export const CLAIM = {
+  range: 170,
+  home: 2,
+  margin: 6,
+  wave: 3,
+  edge: 1.6,
+  keep: 0.4,
+  muster: 32,
+  guards: 24,
+  circle: 10,
+  most: 0.7,
+  fold: 0.5,
+  patience: 150,
+  health: 0.7,
+  flee: 0.35,
+} as const;
 export interface Sighting {
   id: number;
   key: BuildingKey;
