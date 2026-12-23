@@ -1,11 +1,12 @@
 // Every shot and blast of the forge by kind: how long it shows, how hard it is felt, and who draws it.
 import { hitstopTrigger } from '../fx/hitstop.ts';
 import { camShake } from '../render/camera.ts';
-import { cleft, crater, gash, kickOff, slamDown, weightless } from './ascended-show.ts';
+import { cleft, crater, kickOff, slamDown, weightless } from './ascended-show.ts';
 import { cut, seal } from './blade-show.ts';
 import { fist, gale, quake, rend } from './blow-show.ts';
 import { furrow, geyser, squall, unveil } from './boss-show.ts';
 import { leap, mendLight, pulse, rift } from './cast-show.ts';
+import { maul } from './claw-show.ts';
 import { fulgur, scythes } from './dragon-show.ts';
 import { crown, gnash, starfire } from './drake-show.ts';
 import { night, sunk, supernova } from './end-show.ts';
@@ -58,7 +59,7 @@ const SHOWS: Partial<Record<Note['kind'], readonly [life: number, shake: number,
   geyser: [1.9, 0.045, geyser],
   furrow: [4, 0.012, furrow],
   unveil: [1.1, 0.4, unveil],
-  gash: [0.85, 0.02, gash],
+  maul: [2.4, 0.03, maul],
   launch: [2.7, 0.08, kickOff],
   crater: [6, 0.09, crater],
   cleft: [4, 0.028, cleft],
@@ -77,6 +78,7 @@ const STOPS: Partial<Record<Note['kind'], number>> = {
   crush: 0.035,
   shatter: 0.09,
   rift: 0.05,
+  maul: 0.055,
   crater: 0.09,
   cleft: 0.1,
   slam: 0.09,

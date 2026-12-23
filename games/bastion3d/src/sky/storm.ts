@@ -10,8 +10,8 @@ import { Melt } from '../fx/melt.ts';
 import { camera } from '../render/render.ts';
 import { Cosmos } from './cosmos.ts';
 import { Relics } from './relics.ts';
-import { starMelt } from './scar-ink.ts';
-import { beamInk, groundInk, jetInk, rentInk, ringInk } from './volt-ink.ts';
+import { nightMelt, starMelt } from './scar-ink.ts';
+import { beamInk, groundInk, jetInk, ringInk } from './volt-ink.ts';
 
 /** Metres of ground that remember. */
 const SPAN = 56;
@@ -27,12 +27,13 @@ export class Tempest {
   readonly group = new T.Group();
   /** Molten ground on the move: walls of it and gobs. */
   readonly melt = new Melt(this.fire.time, 12, 160, starMelt);
+  /** The same torn out of the ground by his claws, blue. */
+  readonly surge = new Melt(this.fire.time, 24, 60, nightMelt);
   readonly cosmos: Cosmos;
   readonly relics = new Relics();
   private readonly beams: CardPool;
   private readonly jets: CardPool;
   private readonly rings: CardPool;
-  private readonly rents: CardPool;
   private readonly corner = uniform(new T.Vector2());
   private readonly map: T.DataTexture;
   private readonly ground: T.Mesh;
@@ -44,7 +45,6 @@ export class Tempest {
     this.beams = new CardPool(beamInk(fire.time), 64, 7, true);
     this.jets = new CardPool(jetInk(fire.time), 220, 6, true);
     this.rings = new CardPool(ringInk(), 40, 3, false);
-    this.rents = new CardPool(rentInk(), 24, 7, true);
     this.map = fieldMap(fire.field);
     this.ground = groundSheet(SPAN, this.corner, (p) => groundInk(p, (q) => fieldAt(this.map, q), fire.time));
     this.cosmos = new Cosmos(fire.time);
@@ -53,11 +53,11 @@ export class Tempest {
       this.relics.group,
       fire.group,
       this.melt.group,
+      this.surge.group,
       this.ground,
       this.beams.mesh,
       this.jets.mesh,
       this.rings.mesh,
-      this.rents.mesh,
     );
   }
   /** Pieces of the next frame, round (x, z): the ground is remembered only there. */
@@ -74,12 +74,12 @@ export class Tempest {
     this.fire.end();
     this.cosmos.end();
     this.melt.end();
+    this.surge.end();
     this.relics.end();
     this.ground.visible = this.fire.field.alive;
     this.beams.end();
     this.jets.end();
     this.rings.end();
-    this.rents.end();
   }
   /** A shaft from `a` to `b`, `w` metres across with its glow; `u` 0..1 its age. */
   beam(a: readonly number[], b: readonly number[], w: number, tint: Tint, seed: number, u: number): void {
@@ -89,13 +89,6 @@ export class Tempest {
     const d = way.length();
     if (d < 0.05) return;
     this.beams.tint(...tint).along(a[0], a[1], a[2], w, d, way.divideScalar(d), seed, u);
-  }
-  /** A rent in the air from `a` to `b`; `u` 0..1 of it closed again. */
-  rent(a: readonly number[], b: readonly number[], w: number, tint: Tint, seed: number, u: number): void {
-    if (u < 0 || u >= 1) return;
-    const way = this.way.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    const d = way.length();
-    if (d > 0.05) this.rents.tint(...tint).along(a[0], a[1], a[2], w, d, way.divideScalar(d), seed, u);
   }
   /** Fire streaming from (x, y, z) along the unit vector (dx, dy, dz), `long` metres and `w` wide. */
   jet(

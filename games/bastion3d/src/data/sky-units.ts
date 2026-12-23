@@ -157,7 +157,7 @@ export const UNIT = {
     rest: 0.2,
     wait: 3.6,
     cast: 20,
-    blow: '裂空',
+    blow: '裂空龙爪',
     skill: '天穹终焉',
     note: '被动「无限超载」：每放一招点亮一只翅膀，四翼全亮后，下一招化为强化版',
   },
@@ -194,6 +194,7 @@ export const DASH: Partial<Record<UnitId, Record<string, readonly (readonly [num
   U06: { Skill: [[1.84, 1.98, 11]] },
   U08: { Skill: [[2.4, 2.75, 'mark']] },
   J2: { Cannon: [[2.7, 4.1, -3]] },
+  J3: { Attack: [[0.58, 0.72, 2]], AttackL: [[0.58, 0.72, 2]] },
 };
 /** Seconds the drake's crown of crystal stands before it bursts. */
 export const CROWN = 0.95;

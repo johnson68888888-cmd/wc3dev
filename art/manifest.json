@@ -6191,6 +6191,30 @@
       "attachment": false
     },
     {
+      "name": "starClaw",
+      "task": "01a2a116-df47-7c1e-a309-cae8c89935d5",
+      "reference": null,
+      "raw": {
+        "file": "model.glb",
+        "bytes": 38093556,
+        "triangles": 4901814,
+        "path": "tripo/01a2a116-df47-7c1e-a309-cae8c89935d5/model.glb"
+      },
+      "seconds": 313,
+      "game": "sky/props/starClaw.glb",
+      "settings": "B8-text",
+      "dir": "art/sky/props/starClaw",
+      "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 5000,
+      "bytes": 869568,
+      "gameBytes": 685468,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
       "name": "sky-J3",
       "reference": "reference.webp",
       "task": "01a29e31-2303-7397-9304-910ca4d1a375",
@@ -6203,8 +6227,8 @@
       "joints": [39],
       "format": ["KHR_texture_basisu"],
       "triangles": 129399,
-      "bytes": 16252288,
-      "gameBytes": 10993928,
+      "bytes": 16267620,
+      "gameBytes": 11004008,
       "lodBytes": 44341,
       "attachment": false
     }

@@ -1,4 +1,4 @@
-// Where the second form strikes: rents his claws leave in the air, the crater he makes himself, the ground his sword
+// Where the second form strikes: the crater he makes himself, the ground his sword
 // opens, and the field he turns upside down.
 import { INVERT, VERDICT } from '../data/sky-boss.ts';
 import { dice } from '../fx/dice.ts';
@@ -9,33 +9,9 @@ import { out3, plate } from './blow-show.ts';
 import { hung } from './lifted.ts';
 import { crustPlate } from './slab.ts';
 import type { Tempest } from './storm.ts';
-import { BLUE, fade, GREY, type Place3, type Show, SOLAR, STARLIGHT } from './tones.ts';
+import { BLUE, fade, GREY, type Show, SOLAR, STARLIGHT } from './tones.ts';
 import type { Note } from './war.ts';
 
-/** Three rents side by side, bent round him; they hang there, and shut with a crack. Path: which hand. */
-export const gash: Show = (s, n, a) => {
-  const [side] = n.path;
-  const shuts = 0.42;
-  const b = a - shuts;
-  for (let k = 0; k < 3; k++) {
-    const r = n.size - 1.5 * k;
-    const run = way(a, k * 0.02, 0.1 + k * 0.02);
-    const at = (v: number): Place3 => {
-      const turn = n.yaw - side * v * 1.05;
-      return [n.x + Math.sin(turn) * r, n.y + 4.4 + 1.5 * k + side * v * 5, n.z + Math.cos(turn) * r];
-    };
-    const gone = b < 0 ? 0.25 * (1 - run) : way(b, 0, 0.09);
-    s.rent(at(-0.72), at(-0.72 + 1.44 * run), 2.3 - 0.3 * k, STARLIGHT, n.seed + k * 5, gone);
-    if (b < 0 || b > 0.4) continue;
-    for (let i = 0; i < 5; i++) {
-      const p = at(-0.9 + i * 0.45);
-      s.glow(...p, 2.4, STARLIGHT, 1.3 * fade(b, 0.14));
-      const [ox, oz] = [(p[0] - n.x) / r, (p[2] - n.z) / r];
-      s.jet(...p, ox, 0.1, oz, 3.4, 0.7, STARLIGHT, n.seed + i + k * 9, b / 0.3);
-    }
-  }
-  if (b > 0 && b < 0.05) s.fire.stand(n.x, n.z, n.yaw);
-};
 /** The kick that takes him out of the picture. */
 export const kickOff: Show = (s, n, a) => {
   s.ring(n.x, n.y, n.z, 2 + n.size * 1.3 * out3(a * 7), STARLIGHT, n.seed, a / 0.4);

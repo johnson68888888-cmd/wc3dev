@@ -2,7 +2,16 @@
 // drake's crystals and core, the titan's hill, the emperor's one sword and the crust he breaks. Nothing here is light;
 // light only plays on them.
 import { showInstances, uploadFirst } from '@wc3dev/render';
-import { attribute, normalView, positionGeometry, positionViewDirection, smoothstep, texture, vec3 } from 'three/tsl';
+import {
+  attribute,
+  normalView,
+  positionGeometry,
+  positionViewDirection,
+  smoothstep,
+  texture,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import * as T from 'three/webgpu';
 import { type Piece, prop, unpack } from '../render/prop.ts';
 
@@ -19,6 +28,8 @@ interface Make {
    * Which way it looks and where its top is, as modelled; it is turned to +z and +y and measured by its longest side.
    */
   readonly faces?: readonly [look: readonly number[], top: readonly number[]];
+  /** Nothing solid: a shape of light with the night in it. */
+  readonly ghost?: boolean;
   /** Modelled aslant: its long way becomes the way up. */
   readonly slant?: boolean;
   /** How much of its depth is left. */
@@ -35,6 +46,18 @@ const MAKES = {
   starCore: { max: 24, mask: (i) => smoothstep(0.05, 0.3, i.b.sub(i.g)), light: [2, 0.4, 2.9], rim: 0.35 },
   tornBoulder: { max: 90, mask: (i) => smoothstep(0.14, 0.42, i.r.sub(i.b)), light: [3, 0.95, 0.12], rim: 0 },
   verdictBlade: { max: 2, mask: AZURE, light: [0.8, 1.4, 2.6], rim: 0.05, slant: true },
+  // the claw that goes with his own, seen through
+  starClaw: {
+    max: 12,
+    mask: AZURE,
+    light: [0.5, 1.2, 3],
+    rim: 1,
+    faces: [
+      [0, -0.4, -0.92],
+      [0, 0.92, -0.4],
+    ],
+    ghost: true,
+  },
   // a block of the crust, its paving in front, planed down to a plate
   crustSlab: {
     max: 110,
@@ -152,6 +175,23 @@ function upright(geo: T.BufferGeometry): void {
 }
 const UP = new T.Vector3(0, 1, 0);
 
+/** Bright where it turns away from the eye and along its plates, dark blue and thin between; `on` 0..1.5. */
+function ghostly(ink: Vec, on: T.Node<'float'>): T.Material {
+  const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
+  m.blending = T.CustomBlending;
+  m.blendSrc = T.OneFactor;
+  m.blendDst = T.OneMinusSrcAlphaFactor;
+  m.forceSinglePass = true;
+  const turned = normalView.dot(positionViewDirection).abs().oneMinus();
+  const rim = turned.pow(2.2);
+  const plates = ink.dot(vec3(0.3, 0.5, 0.2));
+  const light = vec3(0.05, 0.16, 0.62)
+    .mul(plates.mul(1.6).add(0.25))
+    .add(vec3(0.75, 1.15, 2.1).mul(rim))
+    .add(vec3(0.6, 1.5, 3).mul(AZURE(ink)));
+  m.colorNode = vec4(light.mul(on), on.min(1).mul(rim.mul(0.25).add(0.34)));
+  return m;
+}
 class Pool {
   readonly mesh: T.InstancedMesh;
   private readonly heat: T.InstancedBufferAttribute;
@@ -167,7 +207,7 @@ class Pool {
   constructor(kind: Kind) {
     const piece = pieces.get(kind);
     if (!piece) throw Error(`Relic ${kind} is not loaded`);
-    const { max, mask, light, rim, paint }: Make = MAKES[kind];
+    const { max, mask, light, rim, paint, ghost }: Make = MAKES[kind];
     this.max = max;
     this.heat = new T.InstancedBufferAttribute(new Float32Array(max), 1);
     piece.geo.setAttribute('aHeat', this.heat);
@@ -181,9 +221,10 @@ class Pool {
     mat.emissiveNode = vec3(...light)
       .mul(mask(ink).mul(0.7).add(edge))
       .mul(k);
-    this.mesh = new T.InstancedMesh(piece.geo, mat, max);
+    this.mesh = new T.InstancedMesh(piece.geo, ghost ? ghostly(ink, k) : mat, max);
     this.mesh.frustumCulled = false;
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.mesh.castShadow = this.mesh.receiveShadow = !ghost;
+    if (ghost) this.mesh.renderOrder = 6;
   }
   /** Its middle at (x, y, z), its length along `way`, turned `spin` about it; `heat` 0..2. */
   put(p: readonly number[], way: readonly number[], spin: number, long: number, wide: number, heat: number): void {
@@ -193,13 +234,24 @@ class Pool {
     this.m.compose(this.at.set(p[0], p[1], p[2]), this.q, this.size.set(wide, long, wide));
     this.add(heat);
   }
-  /** Its middle at `p`, looking along `fwd` with its top towards `up`; both unit vectors, square to each other. */
-  pose(p: readonly number[], fwd: readonly number[], up: readonly number[], size: number, heat: number): void {
+  /** Its middle at `p`, looking along `fwd` with its top towards `up`; both unit vectors, square to each other.
+   *  `hand` -1 mirrors it. */
+  pose(
+    p: readonly number[],
+    fwd: readonly number[],
+    up: readonly number[],
+    size: number,
+    heat: number,
+    hand = 1,
+  ): void {
     if (this.n >= this.max || size < 0.02) return;
     const { at, way, size: side } = this;
     way.set(fwd[0], fwd[1], fwd[2]);
     at.set(up[0], up[1], up[2]);
-    this.m.makeBasis(side.crossVectors(at, way), at, way).scale(side.setScalar(size)).setPosition(p[0], p[1], p[2]);
+    this.m
+      .makeBasis(side.crossVectors(at, way).multiplyScalar(hand), at, way)
+      .scale(side.setScalar(size))
+      .setPosition(p[0], p[1], p[2]);
     this.add(heat);
   }
   private add(heat: number): void {
@@ -221,6 +273,7 @@ export class Relics {
   readonly verdict = new Pool('verdictBlade');
   readonly slab = new Pool('crustSlab');
   readonly fang = new Pool('fang');
+  readonly claw = new Pool('starClaw');
   readonly spire = new Pool('voltSpire');
   readonly blade = new Pool('wingBlade');
   readonly ring = new Pool('cannonRing');
@@ -232,6 +285,7 @@ export class Relics {
     this.verdict,
     this.slab,
     this.fang,
+    this.claw,
     this.spire,
     this.blade,
     this.ring,

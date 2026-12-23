@@ -13,14 +13,14 @@ import { blast, inDisc, later, note, pull, rake, rowOf, sector, wound } from './
 export type FormBlow = (f: Emperor, k: number, p: P3) => void;
 const { dmg } = UNIT.J3;
 
-/** The claw goes through the air itself; what it leaves open shuts a moment later, and hard. */
+/** The claw goes through crowd and ground; what it leaves open bursts a moment later, all the way out. */
 const claw =
   (side: number): FormBlow =>
   (f) => {
     const { x, z, yaw } = f;
-    sector(x, z, yaw, 8.6, 1.2, dmg * 0.7, { push: 1 });
-    note('gash', x, groundY(x, z), z, yaw, 9.2, [side]);
-    later(0.42, () => sector(x, z, yaw, 9.4, 1.1, dmg * 0.65, { push: 2.4, stun: 0.4 }));
+    sector(x, z, yaw, 13.5, 0.75, dmg * 0.75, { push: 1.2, stun: 0.6 });
+    note('maul', x, groundY(x, z), z, yaw, 16.5, [side]);
+    later(0.42, () => sector(x, z, yaw, 16.5, 0.5, dmg * 0.65, { push: 3, stun: 0.5 }));
   };
 /** He is what falls. */
 const plunge: FormBlow = (f, k, p) => {

@@ -71,7 +71,7 @@ type NoteKind =
   | 'squall'
   | 'geyser'
   | 'furrow'
-  | 'gash'
+  | 'maul'
   | 'launch'
   | 'crater'
   | 'cleft'

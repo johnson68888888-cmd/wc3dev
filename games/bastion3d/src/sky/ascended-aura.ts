@@ -6,6 +6,7 @@ import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import { type Aura, CORE_AT, gather, HANDS, lightTrail, on, TIPS, way } from './aura-kit.ts';
 import { out3 } from './blow-show.ts';
+import { mauling } from './claw-show.ts';
 import type { Emperor } from './emperor.ts';
 import type { Body } from './fighter-view.ts';
 import type { Tempest } from './storm.ts';
@@ -13,13 +14,6 @@ import { BLUE, type Place3, part, SOLAR, STARLIGHT } from './tones.ts';
 import { PALE, voltArc } from './volt.ts';
 
 const both = (b: Body): Place3 => part(on(b, HANDS[0]), on(b, HANDS[1]), 0.5);
-const claw =
-  (hand: 0 | 1): Aura =>
-  (s, f, b) => {
-    const p = on(b, HANDS[hand]);
-    s.glow(...p, 2.2, STARLIGHT, 0.9 * way(f.t, 0.1, 0.5) * (1 - way(f.t, 0.6, 0.75)));
-    lightTrail(s, b, 'claw', p, 1.4, f.t > 0.4 && f.t < 0.7 ? 1 : 0, 0.1);
-  };
 /** On the ground where he will come down: its light grows, and what is loose on it begins to shake. */
 function doomed(s: Tempest, f: Emperor): void {
   const { x, z } = f.aim;
@@ -262,8 +256,8 @@ const born: Aura = (s, f, b) => {
   s.glow(...p, 5 + 12 * out3(way(f.t, 0.6, 0.92)), STARLIGHT, 1.4 * (1 - way(f.t, 0.92, 1.5)));
 };
 export const SECOND_AURAS: Record<string, Aura> = {
-  Attack: claw(0),
-  AttackL: claw(1),
+  Attack: mauling(0),
+  AttackL: mauling(1),
   Dive: dive,
   Verdict: verdict,
   Invert: invert,

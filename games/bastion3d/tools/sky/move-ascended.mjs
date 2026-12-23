@@ -41,42 +41,46 @@ const glide = (t) =>
     ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((i) => [`Tail${i}`, [2 * wave(t, LOOP, -i * 0.09), 0, 0]])),
   });
 /** The rending claw: a step out of the air and through whatever stands there. */
-const RIP = 0.56;
+const RIP = 0.72;
 function rip(m) {
   const [s, o] = m > 0 ? ['R', 'L'] : ['L', 'R'];
   const back = {
-    hip: [-0.6, -0.4, 0.2 * m],
-    Hips: [2, -20 * m, 0],
-    Chest: [-4, -40 * m, -10 * m],
-    ...neck(-6, 40 * m, 6),
-    [`hand${s}`]: [-2.6, 2.6, 1.0 * m],
-    [`Hand${s}`]: [-70, 0, 0],
-    [`hand${o}`]: [1.7, 1.2, -0.3 * m],
-    [`foot${o}`]: [1.3, 0, 0, 0, 0],
-    [`foot${s}`]: [-1.0, 0, 0.2 * m, 0, -14 * m],
-    ...wings(16, -40, 18, 24, -40, 26),
-    ...tail(0, -40 * m, 0),
+    hip: [-1.0, 0.5, 0.2 * m],
+    Hips: [-6, -22 * m, 0],
+    Chest: [-20, -38 * m, -8 * m],
+    ...neck(8, 34 * m, 8),
+    [`hand${s}`]: [-1.4, 5.4, 0.9 * m],
+    [`Hand${s}`]: [-60, 0, 0],
+    [`hand${o}`]: [2.4, 1.6, -0.2 * m],
+    [`foot${o}`]: [1.5, 0, 0, 0, 0],
+    [`foot${s}`]: [-1.2, 0, 0.2 * m, -10, -14 * m],
+    ...wings(34, -44, 32, 44, -40, 48),
+    ...tail(6, -34 * m, 0),
   };
   const out = {
-    hip: [1.5, -1.5, -0.1 * m],
-    Hips: [26, 22 * m, 0],
-    Chest: [28, 40 * m, 12 * m],
-    ...neck(-40, -40 * m, -10),
-    [`hand${s}`]: [2.4, -0.4, -3.6 * m],
-    [`Hand${s}`]: [-20, 40 * m, 0],
-    [`hand${o}`]: [-2.0, 1.2, 0.8 * m],
-    [`foot${o}`]: [2.2, 0, 0, 0, 0],
-    [`foot${s}`]: [-1.0, 0.12, 0.2 * m, -24, 0],
-    ...wings(10, 30, 0, 24, 20, 20),
-    ...tail(-8, 40 * m, 0),
+    hip: [2.1, -2.7, -0.2 * m],
+    Hips: [34, 20 * m, 0],
+    Chest: [42, 34 * m, 8 * m],
+    ...neck(-52, -32 * m, -12),
+    [`hand${s}`]: [3.4, -2.2, -1.9 * m],
+    [`Hand${s}`]: [20, 10 * m, 0],
+    [`hand${o}`]: [-2.4, 2.0, 0.6 * m],
+    [`foot${o}`]: [2.6, 0, 0, 0, 0],
+    [`foot${s}`]: [-1.5, 0.2, 0.2 * m, -34, 0],
+    ...wings(-16, 34, -14, -4, 28, 2),
+    ...tail(-18, 34 * m, 0),
   };
   return table(REST, [
     [0, REST],
-    [0.26, back],
-    [0.44, { ...back, hip: [-0.75, -0.4, 0.24 * m], Chest: [-6, -48 * m, -12 * m] }],
+    // down into the legs, then up and back with the whole side of the body
+    [0.18, { hip: [0.4, -1.5, 0], Chest: [16, 10 * m, 0], ...wings(-12, 10, -8) }],
+    [0.48, back],
+    [0.6, { ...back, hip: [-1.3, 0.7, 0.24 * m], Chest: [-26, -46 * m, -10 * m] }],
     [RIP, out],
-    [0.74, { ...out, Chest: [30, 48 * m, 13 * m] }],
-    [1.3, REST],
+    // it stays in the ground, and is dragged out of it
+    [0.86, { ...out, hip: [2.2, -2.85, -0.2 * m], Chest: [45, 36 * m, 8 * m] }],
+    [1.05, { ...out, hip: [1.5, -2.2, 0], Chest: [30, 14 * m, 0], [`hand${s}`]: [1.6, -1.2, -0.4 * m] }],
+    [1.5, REST],
   ]);
 }
 /** The falling star: he is gone out of the picture, and comes back as what falls. */
@@ -261,8 +265,8 @@ const invert = table(REST, [
 export const ascended = [
   loopOf('Idle', 6, (t) => add(idle(t), living(t, 6, ['Wing', 'Low']))),
   loopOf('Walk', LOOP, glide, { stride: LOOP * 6.4 }),
-  once('Attack', 1.3, rip(1), { hits: [RIP] }),
-  once('AttackL', 1.3, rip(-1), { hits: [RIP] }),
+  once('Attack', 1.5, rip(1), { hits: [RIP] }),
+  once('AttackL', 1.5, rip(-1), { hits: [RIP] }),
   once('Dive', 4.2, dive, { hits: [LEFT, STRUCK] }),
   once('Verdict', 3.9, (t) => add(verdict(t), strain(t, ramp(t, 1.1, 1.95) * (t < 2) * 1.3)), { hits: [DRAWN, FALLS] }),
   once('Invert', 4.1, (t) => add(invert(t), strain(t, ramp(t, LIFT, 2.4) * (t < 2.6))), { hits: [LIFT, DOWN] }),

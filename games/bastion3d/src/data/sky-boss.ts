@@ -41,6 +41,8 @@ export const isForm = (id: string): id is FormId => id === 'J2' || id === 'J3';
 export const SWAP = 2.7;
 /** Share of his life at which the first form gives way. */
 export const TURNS = 0.45;
+/** The second form's claw: raised by, lands at, is out of the ground at (s); how far before him it comes down (m). */
+export const MAUL = { raised: 0.58, lands: 0.72, out: 1.16, arm: 11 } as const;
 /** The falling star: he is gone, he is there. */
 export const STARFALL = { leave: 0.55, strike: 2.5 } as const;
 /** The one sword: seconds it is drawn and falls; its length, where the cut begins, how long that is and stays open. */

@@ -19,7 +19,7 @@ node games/bastion3d/tools/sky/register.mjs <delivery> <plain> <rigged>   # art/
 - `limp` on a death names the limbs that give way, so that the trunk lies on the ground (`tools/duty/limp.mjs`).
 - After a change of a clip run bake, dress and register, or `scripts/art.test.ts` fails on the sizes.
 - `src/assets/sky/props` are the pieces of the great skills (feather, crystal, core, hill, and the emperor's
-  spire, blade, ring, sword and crust): Tripo text models, cut down and filed under `art/sky/props`, packed with
+  spire, blade, ring, sword, crust and claw): Tripo text models, cut down and filed under `art/sky/props`, packed with
   `tools/pack-art.mjs`. `src/sky/relics.ts` draws them.
 - Each great machine has a matter of its own, and none borrows another's: arbiter gold feathers, drake violet crystal,
   titan stone and melt, emperor blue thunder, then starlight and swords.
