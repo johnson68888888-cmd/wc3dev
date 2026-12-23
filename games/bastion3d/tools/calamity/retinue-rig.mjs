@@ -1,6 +1,7 @@
-// The widow's retinue, two men of one build: skeleton, skinning and body. Lengths are the art's unit, +x ahead, +y up,
-// +z to the right; `loose` cloth hangs behind and before the legs and is not part of them.
+// The widow's retinue, two men of one build and a knight in plate: skeleton, skinning and body. Lengths are the art's
+// unit, +x ahead, +y up, +z to the right; `loose` cloth hangs behind and before the legs and is not part of them.
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { plateShares } from './knight-skin.mjs';
 import { bentAt, heldAt, laid, palmed, turned, turnOf } from './limb.mjs';
 
 const { sin, min, max, abs, PI } = Math;
@@ -10,46 +11,6 @@ const q = (x = 0, y = 0, z = 0) => new Quaternion().setFromEuler(new Euler(x * D
 const smooth = (a, b, x) => {
   const u = min(1, max(0, (x - a) / (b - a)));
   return u * u * (3 - 2 * u);
-};
-/** `edge`: beside it, by height, everything is arm. `leg`: how thick a leg is. `tail`: heights the cloth behind
- *  hangs from and bends at; `back`: behind this x it is that cloth. */
-export const MEN = {
-  R21: {
-    id: 'R21',
-    ahead: 0.035,
-    floor: -0.49,
-    shoulder: [-0.005, 0.3, 0.125],
-    elbow: [0, 0.15, 0.165],
-    wrist: [0.025, 0.03, 0.208],
-    grip: [0.04, -0.03, 0.2],
-    thigh: [0.02, -0.05, 0.065],
-    knee: [0.012, -0.25, 0.104],
-    ankle: [-0.007, -0.43, 0.125],
-    head: [0, 0.34, 0],
-    edge: [0.104, 0.122, 0.17],
-    leg: 0.052,
-    tail: [0.27, 0.0],
-    back: (y) => (y > 0.24 ? -0.09 : -0.05),
-    held: 0.62,
-  },
-  R22: {
-    id: 'R22',
-    ahead: 0.045,
-    floor: -0.49,
-    shoulder: [0, 0.31, 0.1],
-    elbow: [0.005, 0.18, 0.15],
-    wrist: [0.04, 0.07, 0.205],
-    grip: [0.055, 0.015, 0.212],
-    thigh: [0.012, -0.04, 0.05],
-    knee: [-0.006, -0.25, 0.068],
-    ankle: [-0.013, -0.43, 0.085],
-    head: [0, 0.335, 0],
-    edge: [0.09, 0.1, 0.152],
-    leg: 0.036,
-    tail: [0.03, -0.2],
-    back: () => -0.055,
-    held: 0.3,
-  },
 };
 const TRUNK = { hips: [0.01, 0.0, 0], waist: [0.01, 0.06, 0], chest: [0.005, 0.15, 0] };
 export const REST = {
@@ -68,6 +29,8 @@ export const REST = {
   el: -50,
   cut: 0,
   right: null,
+  /** Both hands on what he holds: how far along it the left one is from the right. */
+  second: 0,
   left: [0.03, -0.02, 0.21],
   point: [0.2, -1, 0.05],
   palm: [0, 0, -1],
@@ -104,6 +67,12 @@ function retinueBones(man) {
       ['Foot', 'ankle'],
     ])
       out[name + s] = { up: 'Root', at: m(man[joint], side) };
+  if (man.spread)
+    for (const [s, side] of [
+      ['R', 1],
+      ['L', -1],
+    ])
+      out[`Cap${s}`] = { up: 'Root', at: m(man.shoulder, side) };
   return out;
 }
 const offLine = (p, a, b) => {
@@ -133,6 +102,7 @@ function sleeveShares(man, p, s) {
   return undefined;
 }
 export function retinueShares(man, at) {
+  if (man.spread) return plateShares(man, at);
   const s = at.z >= 0 ? 'R' : 'L';
   const p = new Vector3(at.x, at.y, abs(at.z));
   const [, , , hip, knee, ankle] = jointsOf(man);
@@ -237,7 +207,10 @@ export class Retainer {
     if (p.right) this.free(1, p.right, root, world);
     else this.reach(1, at, turnOf(root).multiply(this.hand(1, edge, along)), world);
     world.Held = turned(new Matrix4().makeTranslation(at.clone().sub(grip)), grip, turnOf(root).multiply(turn));
-    this.free(-1, p, root, world);
+    if (p.second) {
+      const hold = at.clone().addScaledVector(along.clone().applyQuaternion(turnOf(root)), p.second);
+      this.reach(-1, hold, turnOf(root).multiply(this.hand(-1, edge, along)), world);
+    } else this.free(-1, p, root, world);
   }
   free(m, { left, point, palm }, root, world) {
     const f = new Vector3(point[0], point[1], point[2] * m).normalize();
@@ -247,8 +220,9 @@ export class Retainer {
     this.reach(m, new Vector3(left[0], left[1], left[2] * m).applyMatrix4(root), rot, world);
   }
   hand(m, f, ahead) {
-    const own = v3(this.man.grip).sub(v3(this.man.wrist)).setZ(0).normalize();
-    return palmed(own, f, m > 0 ? ahead : ahead);
+    const own = v3(this.man.grip).sub(v3(this.man.wrist));
+    own.z *= this.man.spread ? m : 0;
+    return palmed(own.normalize(), f, ahead);
   }
   reach(m, hold, rot, world) {
     const s = m > 0 ? 'R' : 'L';
@@ -261,6 +235,14 @@ export class Retainer {
     const pole = new Vector3(-0.6, -0.6, m * 0.6).applyQuaternion(like);
     const joint = bentAt(top, hand, shoulder.distanceTo(elbow), elbow.distanceTo(wrist), pole);
     world[`Upper${s}`] = laid(shoulder, elbow, top, joint, like);
+    if (this.man.spread) {
+      // the shoulder plate goes along with only part of what the arm does
+      const own = like
+        .clone()
+        .invert()
+        .multiply(turnOf(world[`Upper${s}`]));
+      world[`Cap${s}`] = turned(world.Chest, shoulder, new Quaternion().slerp(own, 0.5));
+    }
     world[`Fore${s}`] = laid(elbow, wrist, joint, hand, like);
     world[`Hand${s}`] = turned(new Matrix4().makeTranslation(hand.clone().sub(wrist)), wrist, rot);
   }

@@ -17,6 +17,11 @@ export function floorHeight(at: T.Node<'vec2'>): T.Node<'float'> {
   return cornerHeight(at.sub(middle).mul(lens.y).add(middle)).div(lens.y);
 }
 const seen = new T.Vector3();
+/** The groups of this frame stand where the lens is off; what hangs on their bones is placed by them. */
+function settle(o: T.Object3D, deep: number): void {
+  o.updateWorldMatrix(false, false);
+  if (deep) for (const c of o.children) if (c instanceof T.Group) settle(c, deep - 1);
+}
 /** Runs `draw` with `group` and the eye in the calamity's own metres, and puts both back into the world. */
 export function throughLens(group: T.Object3D, draw: () => void): void {
   const { k, x, z } = LENS;
@@ -24,7 +29,7 @@ export function throughLens(group: T.Object3D, draw: () => void): void {
   group.position.set(0, 0, 0);
   group.scale.setScalar(1);
   group.updateMatrix();
-  group.matrixWorld.copy(group.matrix);
+  settle(group, 2);
   seen.copy(camera.position);
   camera.position.set(ownX(seen.x), seen.y / k, ownZ(seen.z));
   camera.updateMatrixWorld();

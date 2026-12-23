@@ -34,7 +34,7 @@ async function writeMaps(root, dir) {
   return names;
 }
 /** Pieces cut out of another model's delivery. */
-const PART_OF = { C02: 'B02' };
+const PART_OF = { C02: 'B02', C23: 'R23' };
 async function register(id) {
   const own = assets.find((a) => a.id === (PART_OF[id] ?? id));
   const from = path.join(delivery, path.dirname(own.portable));
@@ -58,7 +58,7 @@ async function register(id) {
     reference,
     task: own.taskId,
     raw: null,
-    settings: 'B8',
+    settings: own.preset ?? 'B8',
     game: `calamity/${id}.glb`,
     dir: `art/calamity/${id}`,
     maps,

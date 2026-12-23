@@ -4,7 +4,7 @@ import { omen } from './arena.ts';
 import type { Calamity } from './calamity.ts';
 import { floorY } from './lens.ts';
 import { PACTS } from './marks.ts';
-import { alivePrey, mangle, type Prey, throwPrey } from './prey.ts';
+import { alivePrey, mangle, type Prey, throwPrey, whereIs } from './prey.ts';
 
 /** Wounds p and seals one more mark; walls have no blood. */
 export function bloodlet(p: Prey, share: number): void {
@@ -24,3 +24,5 @@ export function drivePrey(p: Prey, x: number, z: number, far: number): void {
   const d = Math.hypot(p.x - x, p.z - z) || 1;
   throwPrey(p, (p.x - x) / d, (p.z - z) / d, far);
 }
+/** Where they are, two numbers each. */
+export const spotsOf = (list: readonly Prey[]): number[] => list.map(whereIs).flatMap((p) => [p.x, p.z]);

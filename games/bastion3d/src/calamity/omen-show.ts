@@ -1,47 +1,29 @@
 // Which picture belongs to which record of the fight.
 
-import { HUNT } from '../data/calamity-crimson.ts';
+import { EVERNIGHT, LANCE, RIP } from '../data/calamity-crimson.ts';
 import { SUNDER } from '../data/calamity-eclipse.ts';
 import { CAGE, RAKE, UPROOT } from '../data/calamity-emperor.ts';
+import { BLOOD_STAR, HARVEST } from '../data/calamity-retinue.ts';
 import { SEVEN } from '../data/calamity-sun.ts';
 import { VIGIL } from '../data/calamity-widow.ts';
 import { hitstopTrigger } from '../fx/hitstop.ts';
 import { ARENA, type Omen, type OmenKind } from './arena.ts';
 import { bladesShow } from './blades-show.ts';
 import type { Brood } from './brood.ts';
-import {
-  clapShow,
-  drinkShow,
-  gustShow,
-  reddenShow,
-  snapShow,
-  surgeShow,
-  swoopShow,
-  thrustShow,
-  unfurlShow,
-  woundsShow,
-} from './crimson-show.ts';
+import { alightShow, crossShow, crushShow, lanceShow, riverShow, stringsShow } from './crimson-show.ts';
 import { cleftShow, craterShow, leapShow, quillsShow, riftShow, sliverShow } from './eclipse-show.ts';
 import { cageShow, drawMarks, gripShow, knellShow, prickShow, rakeShow, tollShow, treadShow } from './emperor-show.ts';
 import { sunderShow } from './firmament-show.ts';
 import { MATRIARCH_SHOWS } from './matriarch-show.ts';
+import { budShow, roseShow, unfurlShow } from './rose-show.ts';
+import { boltShow, harvestShow, lungeShow, moonShow, mowShow, starfallShow } from './servant-show.ts';
 import { sevenShow, severShow } from './seven-show.ts';
 import type { OmenShow } from './show-kit.ts';
 import { flashShow, pyreShow, reapShow, sunburstShow } from './sun-show.ts';
 import { uprootShow } from './uproot-show.ts';
 import { vigilShow } from './vigil-show.ts';
 import { ariseShow, shroudShow } from './waking-show.ts';
-import {
-  batsShow,
-  bloomShow,
-  boltShow,
-  coffinShow,
-  lungeShow,
-  needlesShow,
-  showerShow,
-  splintersShow,
-  wellingShow,
-} from './widow-show.ts';
+import { batsShow, bloomShow, clawShow, clenchShow, coffinShow, showerShow, splintersShow } from './widow-show.ts';
 
 const none: OmenShow = () => {};
 const SHOWS: Record<OmenKind, OmenShow> = {
@@ -73,27 +55,28 @@ const SHOWS: Record<OmenKind, OmenShow> = {
   seven: sevenShow,
   sever: severShow,
   bloom: bloomShow,
-  needles: needlesShow,
+  claw: clawShow,
+  clench: clenchShow,
   shower: showerShow,
   coffin: coffinShow,
-  welling: wellingShow,
   splinters: splintersShow,
   lunge: lungeShow,
   bolt: boltShow,
+  mow: mowShow,
+  moon: moonShow,
+  starfall: starfallShow,
+  harvest: harvestShow,
   bats: batsShow,
   vigil: vigilShow,
-  // drawn with the first court
-  fangs: none,
-  redden: reddenShow,
+  bud: budShow,
   unfurl: unfurlShow,
-  thrust: thrustShow,
-  wounds: woundsShow,
-  clap: clapShow,
-  gust: gustShow,
-  swoop: swoopShow,
-  surge: surgeShow,
-  drink: drinkShow,
-  snap: snapShow,
+  cross: crossShow,
+  lance: lanceShow,
+  river: riverShow,
+  alight: alightShow,
+  strings: stringsShow,
+  crush: crushShow,
+  rose: roseShow,
 };
 /** Heavy landings hold the picture for a moment: seconds into the record, seconds held. */
 const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
@@ -111,12 +94,15 @@ const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
   seven: [SEVEN.strikes[0], 0.035],
   sever: [SEVEN.shuts, 0.1],
   vigil: [VIGIL.lands, 0.1],
-  fangs: [0, 0.09],
-  clap: [0, 0.05],
-  gust: [0, 0.08],
-  wounds: [0, 0.05],
-  surge: [HUNT.falls, 0.06],
-  snap: [0, 0.08],
+  claw: [0, 0.03],
+  clench: [0, 0.05],
+  cross: [RIP.wait, 0.07],
+  lance: [LANCE.flight, 0.07],
+  alight: [0, 0.07],
+  crush: [0.24, 0.09],
+  rose: [EVERNIGHT.stakes, 0.1],
+  starfall: [BLOOD_STAR.bursts, 0.03],
+  harvest: [HARVEST.bursts, 0.05],
   unfurl: [0, 0.1],
 };
 let felt = 0;

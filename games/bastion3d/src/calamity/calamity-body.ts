@@ -1,6 +1,5 @@
 // A calamity on screen: its body posed from the fight, with its life above it. There are few of them, so they are drawn
 // whole at any distance.
-// any distance.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
 import type { CalamityClip, CalamityId, ServantId } from '../data/calamity.ts';

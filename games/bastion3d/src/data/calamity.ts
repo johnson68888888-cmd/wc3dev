@@ -11,7 +11,7 @@ export interface CalamityClip {
   at?: readonly (readonly number[])[];
 }
 /** Those who serve one of them have clips of their own, but no place among them. */
-export type ServantId = 'R21' | 'R22';
+export type ServantId = 'R21' | 'R22' | 'R25';
 export type CalamityId = Exclude<keyof typeof clips, ServantId>;
 export function calamityClip(id: CalamityId | ServantId, clip: string): CalamityClip {
   const c = (clips[id] as Record<string, CalamityClip>)[clip];

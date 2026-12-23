@@ -7,7 +7,8 @@ import { deliver } from './clips.mjs';
 import { reduce } from './kit.mjs';
 import { between } from './play.mjs';
 import { RETINUE } from './retinue-keys.mjs';
-import { MEN, REST, Retainer, retinueShares } from './retinue-rig.mjs';
+import { MEN } from './retinue-men.mjs';
+import { REST, Retainer, retinueShares } from './retinue-rig.mjs';
 import { animate, bind, build } from './skin-bake.mjs';
 
 const { dequantize } = req('@gltf-transform/functions');

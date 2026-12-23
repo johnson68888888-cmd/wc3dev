@@ -13,7 +13,7 @@ function wet(flow: F, fine: F, heat: F, deep: Rgb, pale: Rgb): T.MeshStandardNod
   const m = new T.MeshStandardNodeMaterial({ side: T.DoubleSide });
   const k = smoothstep(0.1, 0.9, flow.mul(0.5).add(0.45).add(fine.mul(0.14)).mul(heat.mul(0.35).add(0.65)));
   m.colorNode = mix(vec3(...deep), vec3(...pale), k);
-  m.roughnessNode = float(0.24).add(fine.abs().mul(0.3));
+  m.roughnessNode = float(0.36).add(fine.abs().mul(0.3));
   m.metalness = 0;
   return m;
 }

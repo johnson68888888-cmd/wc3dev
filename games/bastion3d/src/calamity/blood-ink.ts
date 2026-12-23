@@ -4,7 +4,6 @@ import { fbm, snoise } from '@wc3dev/render';
 import {
   attribute,
   cameraPosition,
-  cos,
   Discard,
   Fn,
   float,
@@ -18,7 +17,6 @@ import {
   texture,
   type uniform,
   uv,
-  vec2,
   vec3,
   vec4,
 } from 'three/tsl';
@@ -32,7 +30,7 @@ type V = T.Node<'vec3'>;
 export type BloodDial = ReturnType<typeof uniform<'float', number>>;
 /** Light in and on red crystal: deep where it is thick, bright along its edges, and the sky on its faces. `p`: the
  *  place in the stone, `heat` 0..2.4. */
-function crystalGlow(face: V, p: V, heat: F): V {
+export function crystalGlow(face: V, p: V, heat: F): V {
   const eye = positionWorld.sub(cameraPosition).normalize();
   const graze = face.dot(eye).abs().min(1).oneMinus();
   const up = reflect(eye, face).y;
@@ -41,12 +39,12 @@ function crystalGlow(face: V, p: V, heat: F): V {
   const inner = snoise(p.mul(2.3)).mul(0.5).add(0.5);
   const deep = mix(vec3(0.035, 0.0005, 0.002), vec3(0.2, 0.004, 0.01), inner.mul(inner));
   return deep
-    .add(vec3(0.34, 0.006, 0.012).mul(graze.mul(graze)))
+    .add(vec3(0.22, 0.004, 0.008).mul(graze.mul(graze)))
     .add(sky.mul(graze.mul(0.35).add(0.05)).mul(day))
-    .add(vec3(0.42, 0.003, 0.008).mul(heat).mul(inner.mul(0.5).add(0.18)));
+    .add(vec3(0.3, 0.002, 0.006).mul(heat).mul(inner.mul(0.5).add(0.18)));
 }
 export function bloodGlass(): T.Material {
-  const m = new T.MeshStandardNodeMaterial({ roughness: 0.16, metalness: 0, flatShading: true });
+  const m = new T.MeshStandardNodeMaterial({ roughness: 0.34, metalness: 0, flatShading: true });
   const p = positionGeometry;
   const shell = vec3(snoise(p.mul(5)), snoise(p.mul(5).add(31)), snoise(p.mul(5).add(67)));
   m.colorNode = vec3(0.17, 0.003, 0.008);
@@ -62,7 +60,7 @@ export interface CourtDials {
   span: ReturnType<typeof uniform<'vec2', T.Vector2>>;
 }
 export function courtGlass(src: T.MeshStandardMaterial, d: CourtDials): T.Material {
-  const m = new T.MeshStandardNodeMaterial({ roughness: 0.18, metalness: 0, side: T.DoubleSide });
+  const m = new T.MeshStandardNodeMaterial({ roughness: 0.4, metalness: 0, side: T.DoubleSide });
   m.normalMap = src.normalMap;
   const lum = src.map ? texture(src.map).rgb.dot(vec3(0.3, 0.5, 0.2)) : float(0.5);
   const rough = snoise(ownPosition.mul(0.35))
@@ -156,58 +154,33 @@ export function gloomInk(): T.Material {
   })();
   return m;
 }
-/** One bat from in front, beating its wings; `aSeed`: seed, how much of it is left 0..1. */
-export function batInk(): T.Material {
-  const m = new T.MeshBasicNodeMaterial({ side: T.DoubleSide });
-  const seed = attribute<'vec2'>('aSeed', 'vec2');
+/** What her claws tear into the air: lines of blood along a crescent, bright inside, each ending where it likes.
+ *  `aRun`: how much is left 0..1, heat, seed, how many lines. */
+export function clawInk(): T.Material {
+  const m = coverInk();
+  const run = attribute<'vec4'>('aRun', 'vec4');
   m.colorNode = Fn(() => {
-    const flat = uv().sub(0.5).mul(2);
-    const roll = sin(seed.x.mul(5.3)).mul(0.55);
-    const [c, s] = [cos(roll), sin(roll)];
-    const p = vec2(flat.x.mul(c).sub(flat.y.mul(s)), flat.x.mul(s).add(flat.y.mul(c))).mul(1.18);
-    const beat = sin(GU.uTime.mul(sin(seed.x.mul(7)).mul(5).add(27)).add(seed.x.mul(3.1)));
-    const x = p.x.abs().div(beat.abs().mul(-0.35).add(1).mul(seed.y.max(0.05)));
-    const y = p.y.sub(x.mul(beat).mul(0.45));
-    const top = x
-      .oneMinus()
-      .mul(0.12)
-      .add(sin(x.mul(3)).mul(0.2));
-    const low = x
-      .oneMinus()
-      .mul(-0.34)
-      .add(sin(x.mul(9.4)).abs().mul(0.17))
-      .sub(0.04);
-    const wing = x.lessThan(0.98).and(y.lessThan(top)).and(y.greaterThan(low));
-    const trunk = vec2(p.x.div(0.12), p.y.div(0.3)).length().lessThan(1);
-    const ears = p.x.abs().sub(0.07).abs().mul(3).lessThan(float(0.44).sub(p.y)).and(p.y.greaterThan(0.2));
-    Discard(
-      wing
-        .or(trunk)
-        .or(ears.and(p.y.lessThan(0.42)))
-        .not(),
-    );
-    const vein = smoothstep(0.05, 0, sin(x.mul(9.4)).abs().sub(0.03)).mul(0.5);
-    const day = GU.uNight.oneMinus().mul(0.6).add(0.4);
-    return vec4(mix(vec3(0.03, 0.002, 0.005), vec3(0.2, 0.008, 0.014), vein.add(x.mul(0.35))).mul(day), 1);
+    const u = uv().x.mul(2).sub(1);
+    const bent = uv().y.add(snoise(vec3(u.mul(2), run.z, 1)).mul(0.02));
+    const lane = bent.mul(run.w);
+    const own = lane.floor();
+    const off = lane.fract().sub(0.5).abs().mul(2);
+    const chance = sin(own.mul(12.9).add(run.z)).mul(0.5).add(0.5);
+    const ends = smoothstep(1, chance.mul(0.3).add(0.35), u.abs());
+    const torn = fbm(vec3(u.mul(6), lane.mul(2), run.z.add(GU.uTime.mul(2))))
+      .mul(0.5)
+      .add(0.5);
+    // it thins to nothing instead of fading
+    const wide = ends
+      .mul(0.86)
+      .mul(run.x.pow(0.35))
+      .sub(torn.mul(0.16).mul(run.x.oneMinus().add(0.4)));
+    const body = smoothstep(wide, wide.sub(0.16), off);
+    Discard(body.lessThan(0.02));
+    const core = smoothstep(wide.mul(0.6), 0, off);
+    const ink = mix(vec3(0.1, 0.001, 0.004), vec3(1.7, 0.02, 0.045), core.mul(run.y));
+    const hot = smoothstep(0.75, 1, core).mul(run.y).mul(run.x);
+    return vec4(ink.add(vec3(1.1, 0.42, 0.4).mul(hot)).mul(body), body);
   })();
   return m;
-}
-/** What her sword leaves in the air: one red line at the point, and a thin wash of blood behind it. */
-export function bloodSheet(a: T.Node<'vec3'>): T.Node<'vec4'> {
-  const torn = fbm(vec3(a.x.mul(9), GU.uTime.mul(6), 4))
-    .mul(0.5)
-    .add(0.5);
-  const there = smoothstep(0.35, 1, a.x.add(torn.mul(0.4)).sub(a.y.oneMinus().mul(0.6)))
-    .mul(a.y)
-    .mul(a.z);
-  const line = smoothstep(0.9, 0.97, a.x)
-    .mul(smoothstep(1, 0.985, a.x))
-    .mul(a.y)
-    .mul(a.z);
-  return vec4(
-    vec3(0.3, 0.004, 0.012)
-      .mul(there)
-      .add(vec3(0.7, 0.008, 0.02).mul(line)),
-    there.mul(0.75),
-  );
 }

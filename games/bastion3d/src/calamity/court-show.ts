@@ -1,15 +1,14 @@
 // The widow's court at work: blood wells out of its door and comes down the stairs like a carpet, bats wheel about its
-// spires, and when it is all laid out she comes down it.
+// spires, and when it is all laid out she comes down it (birth-show.ts).
 import type * as T from 'three/webgpu';
 import { Mesh, MeshStandardMaterial } from 'three/webgpu';
 import { dice } from '../fx/dice.ts';
-import { BLOOD_MIST, batFlight, bloodSpray } from './blood-kit.ts';
+import { BLOOD_MIST, bloodSpray } from './blood-kit.ts';
 import { CourtSkin } from './blood-silk.ts';
 import type { Brood } from './brood.ts';
 import { unit } from './crags.ts';
 import { floorY } from './lens.ts';
 import { GROWS, NEST, nestFloor, nestSpot, SETTLES } from './nest.ts';
-import { TAU } from './show-kit.ts';
 
 export class WidowCourtView {
   private readonly skin = new CourtSkin();
@@ -30,9 +29,10 @@ export class WidowCourtView {
     this.skin.ran.value = this.ran;
     if (this.court.parent)
       this.skin.place(this.court.parent, 0.25 + 0.9 * force + 0.5 * Math.sin(now * 2) ** 2 * force);
-    this.wheel(s, now, state === 'off' ? 1 - unit(a / SETTLES) : 1);
+    // those that wheel here become her
+    this.wheel(s, now, state === 'off' ? 1 - unit(a / SETTLES) : state === 'out' ? 1 - unit(a * 4) : 1);
     this.edge(s, now);
-    this.door(s, a, now);
+    this.door(s, now);
   }
   /** Where the carpet has got to it splashes from step to step. */
   private edge(s: Brood, now: number): void {
@@ -62,26 +62,17 @@ export class WidowCourtView {
       const r = 13 + 9 * dice(i, 2);
       const [x, z] = nestSpot(Math.sin(turn) * r - 3, Math.cos(turn) * r);
       const y = floorY(x, z) + 24 + 18 * dice(i, 3) + 2 * Math.sin(now * 1.7 + i);
-      s.sang.bat(x, y, z, 2 + dice(i, 4), i, left);
+      const on = i % 2 ? 1 : -1;
+      const way = [Math.cos(turn + NEST.yaw) * on, 0.1 * Math.sin(now + i), -Math.sin(turn + NEST.yaw) * on] as const;
+      s.sang.solid.bat([x, y, z], way, (2.6 + 1.3 * dice(i, 4)) * left, i);
     }
   }
-  /** Red mist in the door, and a cloud of bats out of it as she comes. */
-  private door(s: Brood, a: number, now: number): void {
-    const [x, z] = nestSpot(13.5, 0);
-    const y = floorY(x, z) + 8.5;
+  /** Red mist in the door. */
+  private door(s: Brood, now: number): void {
     for (let i = 0; i < 10; i++) {
       const u = (now * 0.3 + dice(i, 1)) % 1;
       const [px, pz] = nestSpot(12 + 7 * u, (dice(i, 2) - 0.5) * 5);
       s.dust(px, floorY(px, pz) + nestFloor(px, pz) + 0.8 + u, pz, 1.4 + 1.6 * u, i, 0.3 + 0.65 * u, BLOOD_MIST);
-    }
-    if (NEST.state !== 'out' || a > 2.6) return;
-    for (let i = 0; i < 80; i++) {
-      const u = (a - 0.5 * dice(i, 3)) / (1.1 + 0.7 * dice(i, 4));
-      if (u <= 0 || u >= 1) continue;
-      const turn = dice(i, 5) * TAU;
-      const [tx, tz] = nestSpot(38 + 8 * Math.sin(turn), 24 * Math.cos(turn));
-      const to = [tx, floorY(tx, tz) + 8 + 22 * dice(i, 6), tz] as const;
-      batFlight(s, [x, y + 3 * dice(i, 7), z], to, u, 5, 2.3, i * 3, unit((1 - u) * 4));
     }
   }
 }

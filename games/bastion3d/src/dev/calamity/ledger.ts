@@ -10,12 +10,12 @@ import { Matriarch } from '../../calamity/matriarch.ts';
 import { laneOf } from '../../calamity/sun-acts.ts';
 import { PaleWidow } from '../../calamity/widow.ts';
 import { showerAt } from '../../calamity/widow-acts.ts';
-import { DRINK, FANGS, HUNT, REND, THRUST } from '../../data/calamity-crimson.ts';
+import { EVERNIGHT, LANCE, PUPPETS, RIP, SWARM } from '../../data/calamity-crimson.ts';
 import { CLEAVE, FACETS, NIGHT_RIFT, QUILLS, STAR_STEP, SUNDER } from '../../data/calamity-eclipse.ts';
 import { CAGE, CLAP, DECREE, RAKE, TOLL, UPROOT } from '../../data/calamity-emperor.ts';
 import { BITE, BURROW, HUNGER, JAWS, SIPHON, SWEEP } from '../../data/calamity-matriarch.ts';
 import { BLADES, FLASH, PYRE, REAP, SEVEN } from '../../data/calamity-sun.ts';
-import { BAT_SWAP, BLOOD_PACT, PARASOL, SHOWER, VIGIL } from '../../data/calamity-widow.ts';
+import { BAT_SWAP, BLOOD_PACT, SHOWER, TALONS, VIGIL } from '../../data/calamity-widow.ts';
 import { toScreen } from '../../render/camera.ts';
 
 const tell = (n: number): string => Math.round(n).toLocaleString('zh-CN');
@@ -32,7 +32,7 @@ const WORDS: Record<string, string> = {
   Death: '死亡',
   Shroud: '觉醒·焚身',
   Arise: '觉醒·拔剑',
-  Redden: '觉醒·血染',
+  Redden: '觉醒·玫瑰合苞',
   Unfurl: '觉醒·血翼加冕',
 };
 export class Ledger {
@@ -123,14 +123,18 @@ export class Ledger {
   }
   private wings(m: PaleWidow): void {
     const { clip, x, z, yaw, aim, left } = m;
-    if (clip === 'Parasol') this.fan(m, 0, PARASOL.reach, PARASOL.fan);
+    if (clip === 'Talons') this.fan(m, 0, TALONS.reach, TALONS.fan);
     else if (clip === 'Shower') for (const i of [0, 1, 2]) this.arc(...showerAt(m, i), SHOWER.r, 0, 7);
     else if (clip === 'Swap') this.arc(left.x, left.z, BAT_SWAP.r, 0, 7);
-    else if (clip === 'Banquet') this.arc(aim.x, aim.z, m.awake ? FANGS.r : VIGIL.r, 0, 7);
-    else if (clip === 'Thrust') this.strip(x, z, yaw, THRUST.from, THRUST.to, THRUST.half);
-    else if (clip === 'Rend') this.fan(m, 0, REND.reach, REND.fan);
-    else if (clip === 'Hunt') this.strip(left.x, left.z, yaw, 0, HUNT.long, HUNT.wide);
-    else if (clip === 'Drink') this.fan(m, 0, DRINK.reach, 1.2);
+    else if (clip === 'Banquet') this.arc(aim.x, aim.z, m.awake ? EVERNIGHT.r : VIGIL.r, 0, 7);
+    else if (clip === 'Rip') {
+      this.fan(m, 0, RIP.reach, RIP.fan);
+      this.strip(x, z, yaw, 0, RIP.long, RIP.half);
+    } else if (clip === 'Lance') {
+      this.strip(x, z, yaw, 3, Math.hypot(aim.x - x, aim.z - z), LANCE.half);
+      this.arc(aim.x, aim.z, LANCE.r, 0, 7);
+    } else if (clip === 'Swarm') this.strip(left.x, left.z, yaw, 0, SWARM.long, SWARM.half);
+    else if (clip === 'Puppets') this.fan(m, 0, PUPPETS.reach, PUPPETS.fan);
   }
   private hands(m: Calamity): void {
     const { clip } = m;

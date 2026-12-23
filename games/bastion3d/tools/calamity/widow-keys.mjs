@@ -1,10 +1,13 @@
 // What the pale widow does under her umbrella: rows of [second, pose, how it gets there]; what a pose leaves out is as
 // in widow-rig.mjs. She hardly moves; when she does it is over at once.
+import { lefts } from './widow-hands.mjs';
+
 const SHUT = { grip: [0.13, 0.15, 0.04], az: 0, el: 36, bow: 6, nod: -10 };
 const ALOFT = { grip: [0.05, 0.34, 0.045], az: 0, el: 90 };
 /** Left hand: raised to snap its fingers; held out, palm up. */
 const RAISED = { left: [0.12, 0.27, 0.075], point: [0.25, 1, 0], palm: [1, 0, 0.2], fist: 0.35 };
 const OFFERS = { left: [0.15, 0.13, 0.13], point: [1, 0.25, 0.25], palm: [0, 1, 0], fist: -0.3 };
+const TALON = -0.4;
 const idle = {
   seconds: 3.927,
   loop: true,
@@ -69,16 +72,71 @@ const death = {
     [3.8, { bow: 36, lean: 10, nod: -42, y: -0.29, grip: [0.14, 0.05, 0.16], az: 50, el: 3, flare: 50, sway: 0 }],
   ],
 };
-/** One turn of the umbrella flings the drops off its rim. */
-const parasol = {
-  seconds: 1.25,
-  hits: [0.46],
+/** Her free hand grows talons: across, back again, and it closes on what they left behind. */
+const ASIDE = { grip: [0.0, 0.17, 0.11], az: 160, el: 58 };
+const talons = {
+  seconds: 1.5,
+  hits: [0.32, 0.56, 0.98],
   rows: [
     [0, {}],
-    [0.27, { grip: [0.0, 0.17, 0.12], az: 176, el: 34, twist: -16, spin: -70, nod: -4, bow: -4 }],
-    [0.46, { grip: [0.16, 0.16, 0.06], az: 0, el: 34, twist: 15, bow: 7, spin: 330, drift: [8, 6] }, 'in'],
-    [0.72, { grip: [0.16, 0.15, 0.06], az: -6, el: 29, twist: 18, bow: 8, spin: 690, drift: [-8, -6] }, 'out'],
-    [1.25, { spin: 720 }],
+    [
+      0.19,
+      { ...ASIDE, ...lefts([-0.05, 0.25, 0.17], [0, 1, 0.5], [1, 0, 0], TALON), twist: 30, bow: -5, nod: -4, x: -0.02 },
+    ],
+    [
+      0.32,
+      {
+        ...ASIDE,
+        ...lefts([0.16, 0.1, -0.03], [0.8, -0.6, -0.5], [-0.4, -0.2, -1], TALON),
+        twist: -30,
+        bow: 13,
+        lean: 7,
+        nod: -10,
+        x: 0.04,
+        drift: [10, -8],
+      },
+      'in',
+    ],
+    [
+      0.42,
+      {
+        ...ASIDE,
+        ...lefts([0.12, 0.06, -0.02], [0.6, -0.8, -0.4], [-0.4, 0, -1], TALON),
+        twist: -36,
+        bow: 13,
+        x: 0.05,
+      },
+      'out',
+    ],
+    [
+      0.56,
+      {
+        ...ASIDE,
+        ...lefts([0.09, 0.25, 0.18], [0.4, 0.7, 0.8], [-0.6, 0, 0.7], TALON),
+        twist: 28,
+        bow: -3,
+        nod: -4,
+        x: 0.04,
+        drift: [4, 12],
+      },
+      'in',
+    ],
+    [
+      0.78,
+      { ...ASIDE, ...lefts([0.16, 0.16, 0.1], [1, 0.3, 0], [0, 1, 0], TALON), twist: 8, bow: 2, nod: -10, x: 0.03 },
+      'out',
+    ],
+    [
+      0.88,
+      { ...ASIDE, ...lefts([0.17, 0.15, 0.1], [1, 0.3, 0], [0, 1, 0], TALON), twist: 8, bow: 4, nod: -12, x: 0.03 },
+    ],
+    [
+      0.98,
+      { ...ASIDE, ...lefts([0.15, 0.2, 0.09], [0.6, 0.9, 0], [-0.8, 0.4, 0], 1), bow: -3, nod: -4, x: 0.02 },
+      'in',
+    ],
+    [1.2, { ...ASIDE, ...lefts([0.15, 0.2, 0.09], [0.6, 0.9, 0], [-0.8, 0.4, 0], 1), bow: -3, nod: -5, x: 0.01 }],
+    [1.5, {}],
   ],
 };
 /** Thrown up it empties itself into the sky; then she has only to look on. */
@@ -94,19 +152,18 @@ const shower = {
     [1.9, { spin: 720 }],
   ],
 };
+/** Up out of the ground with them; then a turn of the hand, and the lids fall. */
 const summon = {
-  seconds: 1.8,
-  hits: [0.72],
+  seconds: 2.2,
+  hits: [0.46],
   rows: [
     [0, {}],
-    [0.34, { left: [0.15, 0.0, 0.1], point: [1, -0.35, 0], palm: [0, -1, 0], fist: -0.3, bow: 9, nod: -14 }],
-    [0.72, { left: [0.15, 0.25, 0.1], point: [0.5, 0.9, 0.1], palm: [-0.7, 0.4, 0], fist: 0.4, bow: -6, nod: 6 }, 'in'],
-    [
-      1.15,
-      { left: [0.14, 0.24, 0.11], point: [0.5, 0.9, 0.1], palm: [-0.7, 0.4, 0], fist: 0.7, bow: -4, nod: 2 },
-      'out',
-    ],
-    [1.8, {}],
+    [0.26, { ...lefts([0.14, -0.01, 0.1], [1, -0.35, 0], [0, 1, 0], -0.3), bow: 12, nod: -16, lean: 4 }],
+    [0.46, { ...lefts([0.14, 0.28, 0.1], [0.4, 0.9, 0.1], [-0.6, 0.6, 0], 0.4), bow: -9, nod: 8, y: 0.015 }, 'in'],
+    [0.9, { ...lefts([0.13, 0.27, 0.11], [0.4, 0.9, 0.1], [-0.6, 0.6, 0], 0.6), bow: -8, nod: 5 }, 'out'],
+    [1.06, { ...lefts([0.17, 0.18, 0.14], [1, 0.2, 0.3], [0, 1, 0], TALON), bow: 4, nod: -8, drift: [8, 0] }, 'in'],
+    [1.55, { ...lefts([0.17, 0.17, 0.14], [1, 0.1, 0.4], [0, 1, 0], -0.3), bow: 4, nod: -8 }, 'out'],
+    [2.2, {}],
   ],
 };
 /** Behind the turning umbrella she is gone. */
@@ -193,22 +250,21 @@ const redden = {
     ],
   ],
 };
-/** Out of the dark of her court and down its stairs. `x`, `y`: along the flight, whose foot is at 0. */
-const DOOR = { x: -1.08, y: 0.4 };
-const FOOT = { x: -0.18, y: 0 };
-const VEILED = { grip: [0.115, 0.17, 0.045], az: 0, el: 56, nod: -8, spin: 0 };
+/** She comes together in the air over her stairs and sinks to their foot under the umbrella. `x`, `y`: along the
+ *  flight, whose foot is at 0. */
+const SINKS = { ...ALOFT, nod: -14, bow: 3, ...lefts([0.06, 0.1, 0.18], [0.4, -0.3, 1], [0, -1, 0]) };
 const birth = {
   seconds: 6.6,
   hits: [4.95],
   rows: [
-    [0, { ...DOOR, ...VEILED }],
-    [0.9, { ...DOOR, ...VEILED, spin: 60 }],
-    [1.4, { ...DOOR, x: -1.02, ...VEILED, spin: 100, drift: [-10, 0], lean: 3 }, 'in'],
-    [3.9, { ...FOOT, ...VEILED, spin: 300, drift: [-13, 0], lean: 3 }, 'line'],
-    [4.3, { ...VEILED, spin: 340, x: -0.03, drift: [6, 0] }, 'out'],
-    [4.7, { ...VEILED, spin: 350, nod: -16, el: 50 }],
+    [0, { ...SINKS, x: -0.62, y: 0.95 }],
+    [2, { ...SINKS, x: -0.62, y: 0.95, flare: 20 }],
+    [2.5, { ...SINKS, x: -0.6, y: 0.9, spin: 60, flare: 22, drift: [6, 0] }, 'in'],
+    [4.1, { ...SINKS, x: -0.03, y: 0.03, spin: 300, flare: 18, drift: [-10, 0] }, 'io'],
+    [4.32, { ...SINKS, x: 0, y: -0.02, spin: 330, bow: 12, nod: -18, flare: 30 }, 'out'],
+    [4.7, { grip: [0.13, 0.16, 0.05], az: 0, el: 44, spin: 350, nod: -20, bow: 10, flare: 4 }],
     // the rim goes up, and there is her face
-    [4.95, { grip: [0.05, 0.19, 0.09], az: 130, el: 66, spin: 520, nod: 6, bow: -6 }, 'in'],
+    [4.95, { grip: [0.05, 0.19, 0.09], az: 130, el: 66, spin: 520, nod: 6, bow: -7, flare: 10 }, 'in'],
     [5.35, { ...OFFERS, grip: [0.045, 0.16, 0.09], az: 145, el: 62, spin: 650, nod: -2, bow: -3 }, 'out'],
     [5.9, { ...OFFERS, left: [0.14, 0.16, 0.16], spin: 700, nod: -5 }],
     [6.6, { spin: 720 }],
@@ -221,7 +277,7 @@ export const PALE = {
   Hurt: hurt,
   Stagger: stagger,
   Death: death,
-  Parasol: parasol,
+  Talons: talons,
   Shower: shower,
   Summon: summon,
   Swap: swap,

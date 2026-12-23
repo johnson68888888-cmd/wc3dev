@@ -6,6 +6,7 @@ import { coarseTwins } from '../caldera/canyon-lod.ts';
 import type { Model } from '../legion/puppet.ts';
 import { renderer } from '../render/render.ts';
 import { loadRelics } from '../sky/relics.ts';
+import { loadBloodSolids } from './blood-solids.ts';
 
 const files = import.meta.glob<string>('../assets/calamity/*.glb', { eager: true, query: '?url', import: 'default' });
 const lods = import.meta.glob<string>('../assets/calamity/*.lod', { eager: true, query: '?url', import: 'default' });
@@ -29,6 +30,5 @@ export async function loadCalamities(): Promise<void> {
     await coarseTwins(model.scene, id, lods[`../assets/calamity/${id}.lod`]);
     ready.set(id, model);
   });
-  const relics = loadRelics(loader);
-  await Promise.all([...all, relics, loader.done()]);
+  await Promise.all([...all, loadRelics(loader), loadBloodSolids(loader), loader.done()]);
 }

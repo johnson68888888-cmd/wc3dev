@@ -35,6 +35,12 @@ export const REST = {
   el: 62,
   cut: 0,
   spin: 0,
+  /** Above a half her right hand holds nothing and is laid like the left one, z out to her right. */
+  bare: 0,
+  right: [0.05, 0.03, 0.13],
+  aims: [0.35, -1, 0.1],
+  faces: [0.1, 0, -1],
+  grasp: 0,
   /** Left hand (z is out to her left), its fingers along `point`, its palm to `palm`; how closed. */
   left: [0.05, 0.03, 0.13],
   point: [0.35, -1, 0.1],
@@ -137,6 +143,21 @@ export class PaleWidow {
     }
   }
   arms(p, root, chest, world) {
+    if (p.bare > 0.5) this.free(1, [p.right, p.aims, p.faces, p.grasp], root, chest, world);
+    else this.hold(p, root, chest, world);
+    this.free(-1, [p.left, p.point, p.palm, p.fist], root, chest, world);
+  }
+  /** A hand at a place, its fingers along `point` and its palm to `palm`; z is out to its own side. */
+  free(m, [place, point, palm, fist], root, chest, world) {
+    const f = vec(point, m).normalize();
+    const to = vec(palm, m);
+    to.addScaledVector(f, -to.dot(f)).normalize();
+    const rot = turnOf(root).multiply(this.palmed(m, f, f.clone().cross(to).multiplyScalar(m)));
+    this.reach(m > 0 ? 'R' : 'L', m, vec(place, m).applyMatrix4(root), rot, chest, world);
+    this.close(m, fist, world);
+    if (m > 0) world.Held = world.HandR.clone();
+  }
+  hold(p, root, chest, world) {
     const { along, edge, turn } = heldAt(p.az, p.el, p.cut);
     const rot = turnOf(root).multiply(this.palmed(1, edge, along));
     const { grip } = this.arm;
@@ -158,12 +179,6 @@ export class PaleWidow {
       .compose(hand, stood, new Vector3(1, 1, 1))
       .multiply(new Matrix4().makeTranslation(grip.clone().negate()));
     this.close(1, 1, world);
-    const f = vec(p.point, -1).normalize();
-    const palm = vec(p.palm, -1);
-    palm.addScaledVector(f, -palm.dot(f)).normalize();
-    const free = turnOf(root).multiply(this.palmed(-1, f, f.clone().cross(palm).negate()));
-    this.reach('L', -1, vec(p.left, -1).applyMatrix4(root), free, chest, world);
-    this.close(-1, p.fist, world);
   }
   palmed(m, f, ahead) {
     const { x, y, z } = this.arm.fingers;

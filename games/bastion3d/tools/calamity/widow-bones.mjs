@@ -48,7 +48,7 @@ export const WIDOWS = {
       [-0.1, -0.035, 0.075, 0.13],
       [-0.26, -0.04, 0.1, 0.2],
     ],
-    held: 0.72,
+    held: -0.06,
   },
 };
 /** Joints of her right wing: elbow, wrist and the longest finger to its claw; the second finger; the third. */
