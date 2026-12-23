@@ -25,23 +25,26 @@ const alert = {
     [2, { ...STALKS, lift: 38, lean: 24, bow: 17, nod: -34, y: 0.075, fist: 0.7, grasp: 0.1, look: 7 }],
   ],
 };
+/** Upright and at her ease, chest first; only the hem and the sleeves are left behind. */
 const ONWARD = {
-  pitch: 30,
-  bow: 4,
-  nod: -26,
-  trail: 0.7,
-  drift: [-16, 0],
-  flare: -14,
-  ...both([-0.03, 0.02, 0.2], [-0.4, -0.8, 0.4], [0, 0, -1], 0.1),
+  pitch: 0,
+  lean: 13,
+  bow: -7,
+  nod: -2,
+  trail: 0.25,
+  drift: [-30, 0],
+  flare: -4,
+  ...both([-0.02, 0.05, 0.2], [-0.35, -0.75, 0.55], [-0.3, 0, -1], 0.1),
 };
+/** Two slow strokes of the wings to a round: they push down and ahead and are drawn back half shut. */
 const walk = {
-  seconds: 1.25,
+  seconds: 1.9,
   loop: true,
-  stride: 0.52,
+  stride: 0.79,
   rows: [
-    [0, { ...ONWARD, y: 0.1, lift: 38, fore: 6 }],
-    [0.42, { ...ONWARD, y: 0.16, lift: -30, fore: -8, curl: 14 }, 'line'],
-    [0.75, { ...ONWARD, y: 0.15, lift: -14, fore: -16, fold: 0.35 }, 'out'],
+    [0, { ...ONWARD, y: 0.045, lift: 30, fore: -46, curl: -12, roll: 2 }],
+    [0.8, { ...ONWARD, y: 0.085, lift: -14, fore: -8, curl: 22, lean: 16, drift: [-36, 0], roll: -2 }],
+    [1.3, { ...ONWARD, y: 0.07, lift: 2, fore: -38, curl: 12, fold: 0.22, roll: -1 }],
   ],
 };
 const hurt = {

@@ -320,8 +320,8 @@
       "seconds": 3.927
     },
     "Walk": {
-      "seconds": 1.25,
-      "stride": 13
+      "seconds": 1.9,
+      "stride": 19.75
     },
     "Hurt": {
       "seconds": 0.5
