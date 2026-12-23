@@ -1,9 +1,10 @@
 // Mixes the bosses' cast sounds: CC0 recordings already in sfx-atlas.mp3, pitched and layered with synthesised ones.
-// Writes sfx-casts.mp3, and sfx-sky.mp3 for the lab page of the sky forge, each with its slice table. Run from
+// Writes sfx-casts.mp3, and sfx-sky.mp3 and sfx-calamity.mp3 for their lab pages, each with its slice table. Run from
 // games/bastion3d (needs ffmpeg): npm run sfx:casts
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { DIR, type Mix, RATE } from './cast-mix.ts';
+import { MATRIARCH_MIXES } from './cast-sfx-calamity.ts';
 import { COURT_MIXES } from './cast-sfx-court.ts';
 import { LORD_MIXES } from './cast-sfx-lord.ts';
 import { EMPEROR_MIXES } from './cast-sfx-sky.ts';
@@ -44,3 +45,4 @@ ${table.join('\n')}
 }
 write('sfx-casts', 'SFX_CASTS', [...named('lord', LORD_MIXES), ...named('court', COURT_MIXES)]);
 write('sfx-sky', 'SFX_SKY', [...named('sky', EMPEROR_MIXES), ...named('sky', ARMS_MIXES)]);
+write('sfx-calamity', 'SFX_CALAMITY', named('calamity', MATRIARCH_MIXES));

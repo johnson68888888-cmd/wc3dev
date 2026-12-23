@@ -1,0 +1,67 @@
+// The army only ever aims at the horde's table, so a calamity stands in it with a row of its own: what that one
+// suffers she suffers. Nobody walks through her trunk.
+import { MATRIARCH } from '../data/calamity-matriarch.ts';
+import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import { FLOW_F } from '../sim/faction.ts';
+import { SOL } from '../units/units.ts';
+import { Z, zRemove, zRowOf, zSpawn } from '../zombies/zombies.ts';
+
+const HULL = 1e7;
+interface Bearer {
+  x: number;
+  z: number;
+  yaw: number;
+  readonly down: boolean;
+  readonly buried: boolean;
+  take(dmg: number): void;
+}
+const rows = new Map<Bearer, number>();
+export const isHusk = (i: number): boolean => {
+  for (const id of rows.values()) if (id === Z.id[i]) return true;
+  return false;
+};
+function raise(b: Bearer): number {
+  const i = zSpawn(ZTYPE.fat, b.x, b.z);
+  Z.rank[i] = ZRANK.stag;
+  Z.f[i] = FLOW_F;
+  Z.hp[i] = Z.mhp[i] = HULL;
+  rows.set(b, Z.id[i]);
+  return i;
+}
+/** Hands `b` its wounds and keeps its row under its chest. */
+export function bear(b: Bearer): void {
+  const id = rows.get(b);
+  let i = id === undefined ? -1 : zRowOf(id, -1);
+  if (b.down || b.buried) {
+    if (i >= 0) zRemove(i);
+    rows.delete(b);
+    return;
+  }
+  if (i < 0) i = raise(b);
+  const taken = HULL - Z.hp[i];
+  Z.hp[i] = HULL;
+  Z.x[i] = b.x + Math.sin(b.yaw) * 3;
+  Z.z[i] = b.z + Math.cos(b.yaw) * 3;
+  Z.yaw[i] = b.yaw;
+  Z.stun[i] = Z.slow[i] = 0;
+  if (taken > 0) b.take(taken);
+}
+export function shedHusks(): void {
+  rows.clear();
+}
+/** Pushes soldiers out of the trunk of `b`. */
+export function partCrowd(b: Bearer): void {
+  if (b.down || b.buried) return;
+  const { tail, head, body } = MATRIARCH.trunk;
+  const [dx, dz] = [Math.sin(b.yaw), Math.cos(b.yaw)];
+  for (const s of SOL) {
+    if (!s.alive) continue;
+    const along = Math.min(head, Math.max(tail, (s.x - b.x) * dx + (s.z - b.z) * dz));
+    const [ox, oz] = [s.x - b.x - dx * along, s.z - b.z - dz * along];
+    const d = Math.hypot(ox, oz) || 0.01;
+    const deep = body + 0.35 - d;
+    if (deep <= 0) continue;
+    s.x += (ox / d) * Math.min(deep, 0.12);
+    s.z += (oz / d) * Math.min(deep, 0.12);
+  }
+}

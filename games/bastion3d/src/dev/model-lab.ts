@@ -14,6 +14,7 @@ import { scene, setGfx } from '../render/render.ts';
 import { command } from '../sim/commands.ts';
 import { standing } from '../trees/tree-fall.ts';
 import { groundY } from '../world/heights.ts';
+import { openCalamity } from './calamity/calamity-lab.ts';
 import { canyonStage } from './canyon-stage.ts';
 import { openDrill } from './drill-lab.ts';
 import { engage, placeExhibits } from './model-lab-fixture.ts';
@@ -58,6 +59,7 @@ export async function openLab(): Promise<(dt: number) => void> {
   if (LAB_PAGE === 'heroes' || LAB_PAGE === 'legion') return openDrill(LAB_PAGE);
   if (LAB_PAGE === 'tide') return openTide();
   if (LAB_PAGE === 'sky') return openSky();
+  if (LAB_PAGE === 'calamity') return openCalamity();
   const canyon = inCanyon(initialExhibit);
   await reset(undefined, canyon);
   for (const row of LAB_ROWS)

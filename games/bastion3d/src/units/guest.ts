@@ -38,7 +38,7 @@ export interface GuestRules {
 const HOUSES: Partial<GuestRules>[] = [];
 /** Every question goes to the houses in turn; the first that has an answer settles it. No rest arguments: some of these
  *  are asked for every zombie in every step. */
-export const GUEST: { readonly rules: GuestRules } = {
+export const GUEST: { rules: GuestRules } = {
   rules: {
     step(s, dt) {
       for (const h of HOUSES) if (h.step?.(s, dt)) return true;
@@ -95,6 +95,10 @@ export const GUEST: { readonly rules: GuestRules } = {
 };
 export function addHouse(rules: Partial<GuestRules>): void {
   HOUSES.push(rules);
+}
+/** Puts other rules in front of every house: a lab's, which ask the ones before them in turn. */
+export function setGuests(rules: GuestRules): void {
+  GUEST.rules = rules;
 }
 
 /** Armour broken off zombies by a guest: zombie id -> points and the game time they come back. */

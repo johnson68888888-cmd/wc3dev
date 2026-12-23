@@ -18,7 +18,13 @@ test('each model is carried by at least one page, and what stands in for the oth
 test('a page leaves out the other collections and keeps the common models', () => {
   const at = (page: (typeof LAB_KEYS)[number], f: string) => labFile(page, `/x/src/${f}`).endsWith(f);
   expect(LAB_KEYS.filter((p) => at(p, 'assets/legion/F01.glb'))).toEqual(['legion']);
-  expect(LAB_KEYS.filter((p) => at(p, 'assets/legion/H03.glb'))).toEqual(['legion', 'heroes', 'tide', 'sky']);
+  expect(LAB_KEYS.filter((p) => at(p, 'assets/legion/H03.glb'))).toEqual([
+    'legion',
+    'heroes',
+    'tide',
+    'sky',
+    'calamity',
+  ]);
   expect(LAB_KEYS.filter((p) => at(p, 'assets/canyon/caldera.glb'))).toEqual(['canyon']);
   expect(LAB_KEYS.filter((p) => at(p, 'dev/neutral-originals/crown-stag.glb'))).toEqual(['thornwood']);
   expect(LAB_KEYS.filter((p) => at(p, 'assets/models/champion.glb'))).toEqual(LAB_KEYS);

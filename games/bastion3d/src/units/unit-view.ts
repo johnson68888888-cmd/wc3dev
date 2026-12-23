@@ -33,7 +33,8 @@ import { nightLook } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
 import { emerging } from './exit-view.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
-import { drawGuests } from './guest-view.ts';
+import { GUEST_VIEW } from './guest-view.ts';
+import { SOLDIER_LIFT } from './lift.ts';
 import { ring, ringKind, ringsBegin, ringsEnd } from './ring-view.ts';
 import { fireThrowPhase, guardSwing, shotEnvelope, strikePhase } from './soldier-clock.ts';
 import { formationDetail, loadSoldierFigures } from './soldier-glb.ts';
@@ -116,7 +117,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
     else if (inStasis(field, s)) uDraw(s, 0, 1, 0, true);
     else uDraw(s, dt, a, lag, false);
   }
-  drawGuests(gdt, a);
+  GUEST_VIEW.frame(gdt, a);
   wyrmRender(gdt, a);
   garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
   ringsEnd(a);
@@ -202,7 +203,7 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
     HERO_AT.z = z;
   }
   if (!inView(x, z, UNIT_VIEW.seen)) return;
-  const y = groundY(x, z);
+  const y = groundY(x, z) + (SOLDIER_LIFT.of?.(s) ?? 0);
   const sunk = s.ttlMax > 0 ? riseDepth(s.ttlMax - s.ttl - lag) : 0;
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob);
   if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
