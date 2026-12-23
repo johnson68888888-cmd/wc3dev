@@ -10,6 +10,7 @@ import { EMPRESS } from '../data/court-wild.ts';
 import { isHire, WARDENS } from '../data/frontier.ts';
 import { STAG } from '../data/lords.ts';
 import { HIRE_PLAN } from '../data/recon.ts';
+import { SKY_EMPEROR } from '../data/sky-wild.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
 import type { Cmd } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -90,7 +91,7 @@ function deploy(key: Hall, list: readonly UnitKey[]): boolean {
   return false;
 }
 
-const priority = (key: UnitKey) => (key === CALDERA || key === STAG || key === EMPRESS ? 0 : 1);
+const priority = (key: UnitKey) => (key === CALDERA || key === STAG || key === EMPRESS || key === SKY_EMPEROR ? 0 : 1);
 const ward = (k: UnitKey) => Number(WARDENS.some((v) => v === k));
 function mercenaries(): boolean {
   if (!G.scn.mercenaries) return false;

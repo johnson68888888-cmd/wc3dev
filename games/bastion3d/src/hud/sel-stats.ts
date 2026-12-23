@@ -25,7 +25,8 @@ import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT } from '../data/zombies
 import { hasPowerSplash } from '../gear/upgrade.ts';
 import { t, tr } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
-import { fighterOf, machineIn } from '../sky/host.ts';
+import { fighterOf } from '../sky/hired.ts';
+import { machineIn } from '../sky/host.ts';
 import { memberOf } from '../tide/court.ts';
 import { wildOf } from '../tide/wild.ts';
 import { critMulOf } from '../units/combat-stats.ts';

@@ -12,6 +12,7 @@ import { HALL_POSTS } from '../data/hall-posts.ts';
 import { DEFAULT_MAP, MAX_MAP_EDGE } from '../data/map.ts';
 import { MAP_SITE, RIM } from '../data/map-layer.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
+import { SKY_TROOPS } from '../data/sky-hires.ts';
 import { freeNearFp, runSim } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -150,13 +151,18 @@ test('held mines pay materials and each lodge independently unlocks its own hire
   expect(command({ t: 'train', id: b.id, unit: WARDENS[0] })).toBe('');
   guard.x += 12;
   raidSite(lodge);
-  expect(trainingList(b)).toEqual(COURT_TROOPS);
-  const temple = sites.findIndex((s) => s.appearance === 'court-temple');
-  const keeper = guards.get(temple);
-  if (!keeper) throw Error('Missing temple guard');
-  keeper.x += 12;
-  raidSite(temple);
-  expect(trainingList(b)).toEqual([]);
+  expect(trainingList(b)).toEqual([...COURT_TROOPS, ...SKY_TROOPS]);
+  for (const [hall, left] of [
+    ['court-temple', SKY_TROOPS],
+    ['sky-hive', []],
+  ] as const) {
+    const at = sites.findIndex((s) => s.appearance === hall);
+    const keeper = guards.get(at);
+    if (!keeper) throw Error(`Missing guard of ${hall}`);
+    keeper.x += 12;
+    raidSite(at);
+    expect(trainingList(b)).toEqual(left);
+  }
   expect(reqMissing(HUMAN, BDEF.mercenaryCamp)).toBe('');
   expect(b.queue).toEqual([WARDENS[0]]);
   trainStep(25);

@@ -13,6 +13,7 @@ import { LEGEND, LEGEND_KEYS } from '../data/legend.ts';
 import { LOOT_SRC, RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
 import { SET_KEYS, SETS } from '../data/sets.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
+import { hiredAs } from '../data/sky-hires.ts';
 import { STATUS, STATUS_KEYS } from '../data/status.ts';
 import { UDEF } from '../data/units.ts';
 import { UPG } from '../data/upgrades.ts';
@@ -174,9 +175,9 @@ function checkHotkeys(): void {
     }
   }
   const trained = new Set(BLDS.flatMap((d) => d.trains ?? []));
-  for (const k of Object.keys(UDEF))
-    if (!UDEF[k as keyof typeof UDEF].summon)
-      gap(`unit:${k} is trained by no building`, trained.has(k as keyof typeof UDEF));
+  // a second form is had by hiring the first
+  const sold = (Object.keys(UDEF) as (keyof typeof UDEF)[]).filter((k) => !UDEF[k].summon && hiredAs(k) === k);
+  for (const k of sold) gap(`unit:${k} is trained by no building`, trained.has(k));
   const heroSkills = new Set<string>();
   for (const k of HERO_KINDS) {
     const h: HeroKindDef = HEROES[k];

@@ -3,6 +3,7 @@
 import { COURT_PACT } from '../data/court-hires.ts';
 import { frontierSite, HIRES, RECRUITS } from '../data/frontier.ts';
 import { GROVE_PACT, type LordUnit, PACT } from '../data/lords.ts';
+import { SKY_PACT } from '../data/sky-hires.ts';
 import type { UnitKey } from '../data/units.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -17,7 +18,7 @@ const empressFell = (): boolean => G.camps.some((c) => c.hall === 'court-palace'
 export function contractNeed(f: number, key: string): string {
   if (key === 'mercenaryCamp' && !G.scn.mercenaries) return why('needLodge');
   if (key !== 'lordAltar') return '';
-  if (!fallen(G.furnace) && !fallen(G.stag) && !empressFell()) return why('needLord');
+  if (!fallen(G.furnace) && !fallen(G.stag) && !empressFell() && !G.scn.emperorFell) return why('needLord');
   return BLD.some((b) => b.alive && b.f === f && b.def.key === key) ? why('oneLordAltar') : '';
 }
 
@@ -28,6 +29,7 @@ export function contracts(f: number, key: string): readonly UnitKey[] {
     if (fallen(G.furnace)) list.push(...PACT);
     if (fallen(G.stag)) list.push(...GROVE_PACT);
     if (empressFell()) list.push(...COURT_PACT);
+    if (G.scn.emperorFell) list.push(...SKY_PACT);
     return list;
   }
   return HIRES.filter((unit) =>

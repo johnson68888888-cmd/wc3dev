@@ -8,6 +8,7 @@ import { addHouse, type Shape } from '../units/guest.ts';
 import { Z } from '../zombies/zombies.ts';
 import { runLate } from './deeds.ts';
 import { flyAll } from './flight.ts';
+import { hiredBlow, hiredEnd, hiredStep, hiredTake } from './hired.ts';
 import { buried, garrison, guardBear, guardRaze, guardStep, guardStrike, machineIn } from './host.ts';
 import { settleLifts } from './lifted.ts';
 import { FIGHTERS, TOWERS } from './roster.ts';
@@ -20,6 +21,7 @@ export function warStep(dt: number): void {
   for (let k = 0; k < FIGHTERS.length; k++) {
     const f = FIGHTERS[k];
     if (f.key > 0) guardStep(f, dt, G.time);
+    else if (f.key < 0) hiredEnd(f, dt);
     else f.step(dt);
   }
   for (let k = FIGHTERS.length - 1; k >= 0; k--) if (buried(FIGHTERS[k])) FIGHTERS.splice(k, 1);
@@ -33,6 +35,10 @@ const SHAPES = Object.fromEntries(Object.entries(UNIT).map(([id, { body, high }]
   Record<UnitId, Shape>
 >;
 addHouse({
+  step: hiredStep,
+  cast: hiredBlow,
+  blow: hiredBlow,
+  take: hiredTake,
   after: warStep,
   enrol: garrison,
   strike: guardStrike,

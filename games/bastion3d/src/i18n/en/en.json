@@ -2820,9 +2820,6 @@
   "连锁水雷": "Chain Mines",
   "五枚水雷，首爆后依距离传导": "Five mines; the first blast sets off the rest by distance",
   "生命低于 {0}% 后才会召来巨鲲": "Calls the leviathan only below {0}% health",
-  "首次占领矮人雇佣兵营、守林人营地或潮汐神殿后解锁。只可招募当前占领营地的佣兵，失守不影响已排队的订单。": "Capture the Dwarven Mercenary Hall, Warden Lodge or Tide Temple to unlock. Losing a post stops new orders for its units. Queued hires still arrive.",
-  "先占领矮人雇佣兵营、守林人营地或潮汐神殿": "Capture the Dwarven Mercenary Hall, Warden Lodge or Tide Temple first",
-  "雇佣兵营 · 矮人：{0} · 守林人营地：{1} · 潮汐神殿：{2}": "Mercenary Camp - Dwarves: {0} - Wardens: {1} - Tide Temple: {2}",
   "{0}最多 {1} 名，在场和排队合计": "No more than {1} of {0}, on the field and queued together",
   "最多 {0} 名。": "No more than {0}.",
   "雇佣兵，需占领潮汐神殿。": "Mercenary. Requires the Tide Temple.",
@@ -2891,5 +2888,12 @@
   "苍翼龙皇·天穹裁决": "Skywing Emperor, Ascended",
   "照亮四周 42 米": "Lights 42 m around it",
   "变身": "Ascension",
-  "生命低于 {0}% 后变身，变身时不受伤害，变身后生命全满": "Changes form below {0}% life; takes no damage while changing and comes back at full life"
+  "生命低于 {0}% 后变身，变身时不受伤害，变身后生命全满": "Changes form below {0}% life; takes no damage while changing and comes back at full life",
+  "首次占领矮人雇佣兵营、守林人营地、潮汐神殿或三联机兵巢后解锁。只可招募当前占领营地的佣兵，失守不影响已排队的订单。": "Capture the Dwarven Mercenary Hall, Warden Lodge, Tide Temple or Triune Machine Hive to unlock. Losing a post stops new orders for its units. Queued hires still arrive.",
+  "先占领矮人雇佣兵营、守林人营地、潮汐神殿或三联机兵巢": "Capture the Dwarven Mercenary Hall, Warden Lodge, Tide Temple or Triune Machine Hive first",
+  "雇佣兵营 · 矮人：{0} · 守林人营地：{1} · 潮汐神殿：{2} · 三联机兵巢：{3}": "Mercenary Camp - Dwarves: {0} - Wardens: {1} - Tide Temple: {2} - Machine Hive: {3}",
+  "解锁雇佣兵营，可招募苍钢近卫、裂空猎鹰、雷牙战狼、浮游修复者和裂地巨蝎": "Unlocks the Mercenary Camp: hire Skysteel Guard, Skyrender Falcon, Thunderfang Wolf, Drifting Mender and Riftmaker Scorpion",
+  "苍翼龙皇已倒下！+{0} 金币，解锁首领祭坛，可招募苍翼裁决者、山岳泰坦、星陨亚龙和苍翼龙皇": "Skywing Emperor has fallen! +{0} gold. Altar of Lords unlocked: recruit Skywing Arbiter, Mountain Titan, Starfall Drake and Skywing Emperor",
+  "自动施放{0}：{1}。": "Casts {0} automatically: {1}.",
+  "雇佣兵，需占领三联机兵巢。": "Mercenary. Requires the Triune Machine Hive."
 }

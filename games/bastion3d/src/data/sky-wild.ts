@@ -26,7 +26,7 @@ function statsOfMachine(id: UnitId): CourtStats {
     hp,
     dmg,
     atkType: atk,
-    range: body + reach,
+    range: Math.round((body + reach) * 100) / 100,
     rate,
     spd: speed,
     sc: tall,

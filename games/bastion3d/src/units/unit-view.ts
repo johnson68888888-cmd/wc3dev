@@ -209,7 +209,8 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
     glbHeroDraw(key, s, x, y - sunk, z, lerpAngle(s.pyaw, s.yaw, a), frozen);
   else if (isHire(key)) drawHire(key as FieldHire, s, x, y, z, a, lag, frozen);
-  else crowdDraw(s, solCrowds[key], x, y - sunk, z, a, lag, recoil, frozen);
+  else if (Object.hasOwn(solCrowds, key))
+    crowdDraw(s, solCrowds[key as CrowdKey], x, y - sunk, z, a, lag, recoil, frozen);
   if (!s.alive || sunk) return;
   footstep(s, x, z);
   if (showHealth(s)) hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);

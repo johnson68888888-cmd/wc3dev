@@ -7,6 +7,7 @@ import { COURT_PACT } from './court-hires.ts';
 import { COURT_RANK, COURT_STATS, EMPRESS, EMPRESS_ARENA } from './court-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { guardRow } from './hall-posts.ts';
+import { hiredAs, SKY_PACT, SKY_UNITS } from './sky-hires.ts';
 import { EMPEROR_ARENA, SKY_EMPEROR, SKY_RANK, SKY_STATS } from './sky-wild.ts';
 
 /** Camp id of the crowned stag. */
@@ -74,9 +75,15 @@ export const lordCamp = (id?: string): { rank: number; arena: number } | undefin
 /** The order here fixes the training keys even when the other lord is still alive. */
 export const PACT = ['colossus', CALDERA] as const;
 export const GROVE_PACT = ['tomb-oak', STAG] as const;
-export const LORD_UNITS = [...PACT, ...GROVE_PACT, ...COURT_PACT] as const;
+export const LORD_UNITS = [...PACT, ...GROVE_PACT, ...COURT_PACT, ...SKY_PACT] as const;
 export type LordUnit = (typeof LORD_UNITS)[number];
-export const isGiant = (key: string): key is LordUnit => LORD_UNITS.includes(key as LordUnit);
+/** By every name they serve under, an ascended emperor's included. */
+const GIANTS: ReadonlySet<string> = new Set(
+  Object.keys(SKY_UNITS)
+    .concat(LORD_UNITS)
+    .filter((k) => LORD_UNITS.includes(hiredAs(k) as LordUnit)),
+);
+export const isGiant = (key: string): key is LordUnit => GIANTS.has(key);
 
 export const FOREST_GIANTS = {
   [STAG]: { ...CROWN_STAG, melee: true, tint: [1, 1, 1], gold: 800, wood: 0, sight: 18, pop: 8, bt: 24 },

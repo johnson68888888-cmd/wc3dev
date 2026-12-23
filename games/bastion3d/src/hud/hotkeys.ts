@@ -4,6 +4,7 @@ import { BDEF } from '../data/buildings.ts';
 import { COURT_TROOPS } from '../data/court-hires.ts';
 import { DWARVES, HIRES, WARDENS } from '../data/frontier.ts';
 import { SKILL } from '../data/skills.ts';
+import { SKY_TROOPS } from '../data/sky-hires.ts';
 import { UDEF } from '../data/units.ts';
 import { t } from '../i18n/t.ts';
 import { BINDINGS, bindingLabel } from '../input/keymap.ts';
@@ -78,6 +79,10 @@ export const cameraHelpLines = (): string[] => [
 
 const contractKeys = (keys: readonly (typeof HIRES)[number][]) =>
   keys.map((k) => `${trainKey(HIRES.indexOf(k))} ${UDEF[k].name}`).join(' ');
+const campHelp = (): string => {
+  const [dwarves, wardens, court, forge] = [DWARVES, WARDENS, COURT_TROOPS, SKY_TROOPS].map((k) => contractKeys(k));
+  return t`雇佣兵营 · 矮人：${dwarves} · 守林人营地：${wardens} · 潮汐神殿：${court} · 三联机兵巢：${forge}`;
+};
 /** Menu key help for commands: build, cancel, groups, repair … load. */
 export const commandHelpLines = (): string[] => [
   t`${buildHelp()} · 右键 / ${hotkey('cancel')} 取消`,
@@ -87,7 +92,7 @@ export const commandHelpLines = (): string[] => [
   t`${hotkey('selectArmy')} / ${keyLabel(BINDINGS, 'selectArmy', 1)} 全部士兵 · ${hotkey('selectIdle')} 下一个闲置士兵`,
   list(COMMANDS),
   t`兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
-  t`雇佣兵营 · 矮人：${contractKeys(DWARVES)} · 守林人营地：${contractKeys(WARDENS)} · 潮汐神殿：${contractKeys(COURT_TROOPS)}`,
+  campHelp(),
   t`首领祭坛：${BDEF.lordAltar.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
   t`英雄：${heroKindDef()
     .skills.map((k, i) => `${skillHotkey(i)} ${SKILL[k].name}`)

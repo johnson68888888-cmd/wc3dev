@@ -112,7 +112,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 109: refinement levels past the tech cap, on both sides, and the storm of the hive.
 // 110: the sunken court: its landmarks, its guards and their water.
 // 111: the sky forge's war: its fighters, towers and every blow still to come.
-export const SAVE_VERSION = 112;
+// 112: the forge's halls and guards on the map, and the fall of its emperor.
+export const SAVE_VERSION = 113;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

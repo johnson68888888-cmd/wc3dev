@@ -10,6 +10,8 @@ import { UNIT_CAP } from '../data/court-hires.ts';
 import { EMPRESS } from '../data/court-wild.ts';
 import { HERO } from '../data/hero.ts';
 import { isGiant, STAG } from '../data/lords.ts';
+import { hiredAs } from '../data/sky-hires.ts';
+import { SKY_EMPEROR } from '../data/sky-wild.ts';
 import { UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
 import { heroSpawned, heroUnit } from '../heroes/hero.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
@@ -47,7 +49,7 @@ export function pactLimit(key: UnitKey): string {
   const cap = UNIT_CAP[key] ?? (isGiant(key) ? 1 : 0);
   if (!cap) return '';
   let n = 0;
-  for (const s of SOL) n += Number(s.alive && s.def.key === key);
+  for (const s of SOL) n += Number(s.alive && hiredAs(s.def.key) === key);
   for (const b of BLD) if (b.alive) for (const k of b.queue) n += Number(k === key);
   if (n < cap) return '';
   return cap > 1 ? why('unitCap', UDEF[key].name, cap) : why('uniqueGiant', UDEF[key].name);
@@ -158,7 +160,8 @@ export function trainStep(dt: number): void {
 }
 
 function exitLane(s: Soldier, b: Building): number {
-  if (s.def.key === CALDERA || s.def.key === STAG || s.def.key === EMPRESS) return b.x + 2.2;
+  if (s.def.key === CALDERA || s.def.key === STAG || s.def.key === EMPRESS || s.def.key === SKY_EMPEROR)
+    return b.x + 2.2;
   if (isGiant(s.def.key)) return b.x - 2.2;
   return b.x + (SR.units() - 0.5) * BLD_RULES.rallySpread;
 }
