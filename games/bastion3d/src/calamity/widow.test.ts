@@ -1,0 +1,164 @@
+// The widow's rules: every move of both forms lands, the shadow is safe until her fingers snap, her retinue fights and
+// dies with her, her pact is spent once and heals her, and she wakes once with her wounds.
+import { beforeEach, describe, expect, it } from 'vitest';
+import { CRIMSON_NATURE, type CrimsonMove } from '../data/calamity-crimson.ts';
+import { BLOOD_PACT, PALE_NATURE, SUMMON, VIGIL, WIDOW, type WidowMove } from '../data/calamity-widow.ts';
+import { Proving, type TargetKey } from '../dev/calamity/arena-fixture.ts';
+import { freshGame } from '../dev/test-fixtures.ts';
+import { simStep } from '../sim/sim.ts';
+import { SOL } from '../units/units.ts';
+import { Z } from '../zombies/zombies.ts';
+import { ARENA } from './arena.ts';
+import { HUNTERS } from './calamity.ts';
+import { isHusk } from './husk.ts';
+import { worldX, worldZ } from './lens.ts';
+import { PACTS } from './marks.ts';
+import { GROWS } from './nest.ts';
+import { preyNear } from './prey.ts';
+import type { PaleWidow } from './widow.ts';
+import { callIn } from './widow-kit.ts';
+
+const DT = 1 / 30;
+let made: Proving | undefined;
+let field: Proving;
+const run = (seconds: number, watch: () => void = () => {}): void => {
+  for (let t = 0; t < seconds; t += DT) {
+    simStep(DT);
+    watch();
+  }
+};
+const until = (done: () => boolean, limit = 20): void => {
+  for (let t = 0; t < limit && !done(); t += DT) simStep(DT);
+  expect(done()).toBe(true);
+};
+const she = (): PaleWidow => HUNTERS[0] as PaleWidow;
+const drill = (d: string, target: TargetKey = 'pack', id: 'V12' | 'V13' = 'V12'): void => field.start(d, target, id);
+const of = (kind: string) => ARENA.omens.filter((o) => o.kind === kind);
+beforeEach(() => {
+  freshGame(true, 'off');
+  made ??= new Proving();
+  field = made;
+  PACTS.forget();
+});
+
+describe('the pale widow', () => {
+  const pale: WidowMove[] = ['Parasol', 'Shower', 'Banquet'];
+  const crimson: CrimsonMove[] = ['Thrust', 'Rend', 'Hunt', 'Drink', 'Banquet'];
+  it.each([...pale.map((m) => ['V12', m] as const), ...crimson.map((m) => ['V13', m] as const)])(
+    'lands a move of %s: %s',
+    (id, move) => {
+      drill(move, 'pack', id);
+      const seen = new Set<string>();
+      run(7, () => seen.add(she().clip));
+      expect(seen).toContain(move);
+      expect(ARENA.dealt).toBeGreaterThan(WIDOW.dmg);
+    },
+  );
+  it('hurts nobody under the court before it lands, and nobody who has left its shadow', () => {
+    drill('Banquet');
+    until(() => of('vigil').length > 0);
+    const [o] = of('vigil');
+    until(() => ARENA.time - o.at > VIGIL.snap);
+    expect(ARENA.dealt).toBe(0);
+    for (const s of SOL) if (s.alive) s.x = s.px = o.x + VIGIL.wave + 6;
+    run(1.2);
+    expect(ARENA.dealt).toBe(0);
+  });
+  it('drops nothing when she is broken off before her fingers snap', () => {
+    drill('Banquet');
+    until(() => of('vigil').length > 0);
+    she().breakOff();
+    run(2.6);
+    expect(ARENA.dealt).toBe(0);
+  });
+  it('calls in a full pact once and drinks of it', () => {
+    drill('idle', 'pack');
+    field.start('Parasol', 'one', 'V12');
+    const m = she();
+    m.hp = 1000;
+    const [p] = preyNear(m.x, m.z, 60);
+    for (let k = 0; k < BLOOD_PACT.full; k++) PACTS.add(p);
+    callIn(m, [p]);
+    expect(ARENA.dealt).toBeGreaterThan(0);
+    expect(m.hp).toBeCloseTo(1000 + ARENA.dealt * BLOOD_PACT.heals, 3);
+    callIn(m, [p]);
+    expect(of('bloom')).toHaveLength(1);
+  });
+  it('scatters into bats and is somewhere else', () => {
+    drill('Swap');
+    until(() => she().clip === 'Swap');
+    const { x, z } = she();
+    until(() => she().clip === 'Swap' && she().buried);
+    until(() => she().clip !== 'Swap');
+    expect(Math.hypot(she().x - x, she().z - z)).toBeGreaterThan(8);
+  });
+});
+describe('her retinue', () => {
+  it('rises, fights, can be struck and goes when its time is up', () => {
+    drill('Summon');
+    until(() => she().retinue.servants.length === 3);
+    expect(
+      she()
+        .retinue.servants.map((s) => s.id)
+        .sort(),
+    ).toEqual(['R21', 'R21', 'R22']);
+    run(6);
+    expect(ARENA.dealt).toBeGreaterThan(0);
+    const [guard] = she().retinue.servants;
+    const before = guard.hp + guard.ward;
+    const row = Array.from({ length: Z.n }, (_, i) => i).filter(
+      (i) => isHusk(i) && Math.hypot(Z.x[i] - worldX(guard.x), Z.z[i] - worldZ(guard.z)) < 0.6,
+    );
+    expect(row).toHaveLength(1);
+    Z.hp[row[0]] -= 500;
+    run(DT * 2);
+    expect(guard.hp + guard.ward).toBeLessThan(before - 400);
+    she().drill = 'idle';
+    run(SUMMON.lasts);
+    expect(she().retinue.servants).toHaveLength(0);
+  });
+  it('comes no more once the coffin is broken', () => {
+    drill('Summon');
+    until(() => she().retinue.stands);
+    const { coffin } = she().retinue;
+    if (!coffin) throw Error('no coffin');
+    coffin.hp = 0;
+    run(2);
+    expect(she().retinue.servants).toHaveLength(0);
+  });
+  it('ends with her, but outlives her waking', () => {
+    drill('Summon');
+    until(() => she().retinue.servants.length === 3);
+    she().drill = 'idle';
+    she().awaken();
+    until(() => she().awake && she().still);
+    expect(she().retinue.servants.length).toBeGreaterThan(0);
+    she().fall();
+    run(3.2);
+    expect(she().retinue.servants).toHaveLength(0);
+  });
+});
+describe('her coming and her waking', () => {
+  it.each(['V12', 'V13'] as const)('comes down the stairs in white between two guards: %s', (id) => {
+    drill('birth', 'army', id);
+    run(GROWS - 0.2);
+    expect(she().retinue.servants.map((s) => s.clip)).toEqual(['Kneel', 'Kneel']);
+    until(() => she().clip === 'Birth');
+    expect(she().nature).toBe(PALE_NATURE);
+    until(() => she().drill === 'free');
+    expect(she().retinue.servants.every((s) => !s.post)).toBe(true);
+  });
+  it('fights an army to an end and wakes in it with her wounds', () => {
+    drill('free', 'army');
+    const seen = new Set<string>();
+    run(6, () => seen.add(she().clip));
+    expect(seen).not.toContain('Redden');
+    she().hp = WIDOW.hp * WIDOW.wakes - 1;
+    run(30, () => seen.add(she().clip));
+    expect(seen).toContain('Redden');
+    expect(seen).toContain('Unfurl');
+    expect(she().nature).toBe(CRIMSON_NATURE);
+    expect(she().hp).toBeLessThan(WIDOW.hp * 0.8);
+    expect(ARENA.felled).toBeGreaterThan(10);
+  });
+});

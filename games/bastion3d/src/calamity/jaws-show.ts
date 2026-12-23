@@ -4,10 +4,10 @@ import { JAWS } from '../data/calamity-matriarch.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { crustPlate } from '../sky/slab.ts';
-import { groundY } from '../world/heights.ts';
 import { ARENA, type Omen } from './arena.ts';
 import { type Brood, CLOD } from './brood.ts';
 import { snapped, swallowed } from './jaws-shut.ts';
+import { floorY } from './lens.ts';
 import { PETALS, type Petals } from './petals.ts';
 
 const clip = (u: number) => Math.min(1, Math.max(0, u));
@@ -98,7 +98,7 @@ function approach(s: Brood, o: Omen, a: number): void {
       hz + (o.z - hz) * u + Math.sin(across) * side * 0.6,
     ];
     crustPlate(s.air, x, z, across + (side < 0 ? Math.PI : 0), b, 1.5 + dice(o.seed + i, 1), o.seed + i, 0.5, 0);
-    if (b > 0 && b < 1) s.air.dust(x, groundY(x, z) + 0.5 + b, z, 1.2 + b * 2.2, o.seed + i, 0.06 + b * 0.85, CLOD);
+    if (b > 0 && b < 1) s.air.dust(x, floorY(x, z) + 0.5 + b, z, 1.2 + b * 2.2, o.seed + i, 0.06 + b * 0.85, CLOD);
   }
 }
 /** Earth pours off the rising petals and is drawn down between them. */

@@ -37,6 +37,8 @@ export class FireStage {
   /** The last point `at` found. */
   readonly spot = new T.Vector3();
   yaw = 0;
+  /** Height of the ground, for whoever has other metres than the world's. */
+  heightAt = groundY;
   /** 0..1: the fire on the ground is drawn down and into him. */
   private ebb = 0;
   private readonly flames: CardPool;
@@ -84,7 +86,7 @@ export class FireStage {
     const s = Math.sin(this.yaw);
     const wx = this.home.x + x * c + z * s;
     const wz = this.home.z + z * c - x * s;
-    return this.spot.set(wx, groundY(wx, wz), wz);
+    return this.spot.set(wx, this.heightAt(wx, wz), wz);
   }
 
   /** A tongue from (x, y, z), `h` tall and `w` wide; it leans into view a little, or streams along `along`. */
@@ -149,7 +151,7 @@ export class FireStage {
         // it burns in drifting clumps, never as an even hedge
         const clump = 0.5 + 0.5 * Math.sin(x * 0.9 + t * 0.5) * Math.sin(z * 0.8 - t * 0.37);
         const h = heat * (0.7 + 1.9 * dice(k, 4) ** 2) * (0.3 + clump) * gust;
-        const y = groundY(x, z);
+        const y = this.heightAt(x, z);
         this.hearth(x, y - 0.2, z, 0.2 + h * 1.5, 0.9 + h * 0.75, dice(k, 5) * 40, 0.15 + 0.4 * heat);
         if (pick < 0.24) this.mote(x, y, z, t, k, heat);
       }

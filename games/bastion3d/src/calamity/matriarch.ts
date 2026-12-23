@@ -15,7 +15,7 @@ import { type Bearing, Calamity } from './calamity.ts';
 import { duringMove, landMove } from './matriarch-acts.ts';
 import { climbOut } from './matriarch-birth.ts';
 import { chooseMove } from './matriarch-wits.ts';
-import { alivePrey, type Prey, thickOf } from './prey.ts';
+import { alivePrey, type Prey, thickOf, whereIs } from './prey.ts';
 
 export type MatriarchDrill = MatriarchMove | Bearing;
 const NEAR: Readonly<Record<string, number>> = { Bite: 7.56, Siphon: SIPHON.reach * 0.8 };
@@ -60,7 +60,7 @@ export class Matriarch extends Calamity {
     const { mark, clip } = this;
     const until = clip === 'Dive' ? BURROW.lock : hit - 0.12;
     if (!mark || this.t >= until || !alivePrey(mark) || clip === 'Sweep' || clip === 'Breach') return;
-    const { x, z } = clip === 'Dive' || clip === 'Devour' ? thickOf(mark) : (mark.s ?? mark);
+    const { x, z } = clip === 'Dive' || clip === 'Devour' ? thickOf(mark) : whereIs(mark);
     if (clip === 'Devour') this.aimJaws();
     else Object.assign(this.aim, { x, z });
     this.face(x, z, dt, 0.8);

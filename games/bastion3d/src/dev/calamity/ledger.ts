@@ -1,12 +1,22 @@
 // The page's reading glasses: her state in words, wounds as numbers, and with 调试 the reach of the running move.
+
 import { ARENA } from '../../calamity/arena.ts';
 import { type Calamity, HUNTERS } from '../../calamity/calamity.ts';
-import { marked } from '../../calamity/marks.ts';
+import { FallenEmperor } from '../../calamity/eclipse.ts';
+import { quillLane } from '../../calamity/eclipse-acts.ts';
+import { floorY, LENS, worldX, worldZ } from '../../calamity/lens.ts';
+import { PACTS, TOLLS } from '../../calamity/marks.ts';
 import { Matriarch } from '../../calamity/matriarch.ts';
+import { laneOf } from '../../calamity/sun-acts.ts';
+import { PaleWidow } from '../../calamity/widow.ts';
+import { showerAt } from '../../calamity/widow-acts.ts';
+import { DRINK, FANGS, HUNT, REND, THRUST } from '../../data/calamity-crimson.ts';
+import { CLEAVE, FACETS, NIGHT_RIFT, QUILLS, STAR_STEP, SUNDER } from '../../data/calamity-eclipse.ts';
 import { CAGE, CLAP, DECREE, RAKE, TOLL, UPROOT } from '../../data/calamity-emperor.ts';
 import { BITE, BURROW, HUNGER, JAWS, SIPHON, SWEEP } from '../../data/calamity-matriarch.ts';
+import { BLADES, FLASH, PYRE, REAP, SEVEN } from '../../data/calamity-sun.ts';
+import { BAT_SWAP, BLOOD_PACT, PARASOL, SHOWER, VIGIL } from '../../data/calamity-widow.ts';
 import { toScreen } from '../../render/camera.ts';
-import { groundY } from '../../world/heights.ts';
 
 const tell = (n: number): string => Math.round(n).toLocaleString('zh-CN');
 const WORDS: Record<string, string> = {
@@ -20,6 +30,10 @@ const WORDS: Record<string, string> = {
   Stagger: '被打断',
   Birth: '出场',
   Death: '死亡',
+  Shroud: '觉醒·焚身',
+  Arise: '觉醒·拔剑',
+  Redden: '觉醒·血染',
+  Unfurl: '觉醒·血翼加冕',
 };
 export class Ledger {
   reach = false;
@@ -63,15 +77,60 @@ export class Ledger {
     for (const o of ARENA.omens) {
       const a = ARENA.time - o.at;
       if (o.kind !== 'hit' || a > 0.9 || o.size < 1) continue;
-      const [x, y, d] = toScreen(o.x, o.y + a * 1.6, o.z);
+      const [x, y, d] = toScreen(worldX(o.x), o.y * LENS.k + a * 1.6, worldZ(o.z));
       if (d > 1) continue;
       pen.fillStyle = `rgba(255, 196, 92, ${1 - a / 0.9})`;
       pen.fillText(tell(o.size), x, y);
     }
   }
   private reaches(m: Calamity): void {
-    if (m instanceof Matriarch) this.jaws(m);
+    if (m instanceof FallenEmperor) this.cuts(m);
+    else if (m instanceof Matriarch) this.jaws(m);
+    else if (m instanceof PaleWidow) this.wings(m);
     else this.hands(m);
+  }
+  private cuts(m: FallenEmperor): void {
+    const { clip, x, z, yaw } = m;
+    if (m.awake) this.suns(m);
+    else if (clip === 'Cleave') this.fan(m, 0, CLEAVE.reach, CLEAVE.fan);
+    else if (clip === 'Rift') this.strip(x, z, yaw, NIGHT_RIFT.from, NIGHT_RIFT.to, NIGHT_RIFT.half);
+    else if (clip === 'Starfall') this.arc(m.aim.x, m.aim.z, STAR_STEP.r, 0, 7);
+    else if (clip === 'Quills')
+      for (let i = 0; i < QUILLS.each * 2; i++) {
+        const { turn, far } = quillLane(0, i);
+        this.strip(x, z, yaw + turn, 4, far, QUILLS.half);
+      }
+    else if (clip === 'Sunder') {
+      this.strip(x, z, yaw, SUNDER.from, SUNDER.to, SUNDER.half);
+      this.strip(x, z, yaw, SUNDER.from, SUNDER.to, SUNDER.wide);
+    }
+  }
+  private suns(m: FallenEmperor): void {
+    const { clip, x, z, yaw, aim } = m;
+    if (clip === 'Reap') this.strip(x, z, yaw, REAP.from, REAP.to, REAP.half);
+    else if (clip === 'Pyre')
+      for (const turn of PYRE.turns)
+        this.strip(x, z, yaw + turn, PYRE.from + PYRE.hop - PYRE.r, PYRE.from + PYRE.hop * PYRE.hops + PYRE.r, PYRE.r);
+    else if (clip === 'Flash') this.arc(aim.x, aim.z, FLASH.r, 0, 7);
+    else if (clip === 'Blades') this.arc(aim.x, aim.z, BLADES.r + 1, 0, 7);
+    else if (clip === 'Seven') {
+      this.strip(aim.x, aim.z, yaw, -SEVEN.deep, SEVEN.deep, SEVEN.wide);
+      for (let i = 0; i < SEVEN.strikes.length; i++) {
+        const lane = laneOf({ ...aim, yaw }, i);
+        this.strip(lane.x, lane.z, lane.turn, 0, SEVEN.long, SEVEN.half);
+      }
+    }
+  }
+  private wings(m: PaleWidow): void {
+    const { clip, x, z, yaw, aim, left } = m;
+    if (clip === 'Parasol') this.fan(m, 0, PARASOL.reach, PARASOL.fan);
+    else if (clip === 'Shower') for (const i of [0, 1, 2]) this.arc(...showerAt(m, i), SHOWER.r, 0, 7);
+    else if (clip === 'Swap') this.arc(left.x, left.z, BAT_SWAP.r, 0, 7);
+    else if (clip === 'Banquet') this.arc(aim.x, aim.z, m.awake ? FANGS.r : VIGIL.r, 0, 7);
+    else if (clip === 'Thrust') this.strip(x, z, yaw, THRUST.from, THRUST.to, THRUST.half);
+    else if (clip === 'Rend') this.fan(m, 0, REND.reach, REND.fan);
+    else if (clip === 'Hunt') this.strip(left.x, left.z, yaw, 0, HUNT.long, HUNT.wide);
+    else if (clip === 'Drink') this.fan(m, 0, DRINK.reach, 1.2);
   }
   private hands(m: Calamity): void {
     const { clip } = m;
@@ -106,7 +165,7 @@ export class Ledger {
       this.arc(m.aim.x, m.aim.z, JAWS.throat, 0, 7);
     } else if (clip === 'Dive' || clip === 'Under') this.arc(m.aim.x, m.aim.z, BURROW.r, 0, 7);
   }
-  private fan(m: Matriarch, from: number, r: number, half: number, turn = 0): void {
+  private fan(m: Calamity, from: number, r: number, half: number, turn = 0): void {
     const [x, , z] = m.spot([from, 0, 0]);
     this.arc(x, z, r, m.yaw + turn - half, m.yaw + turn + half);
   }
@@ -121,7 +180,7 @@ export class Ledger {
     const { pen } = this;
     pen.beginPath();
     for (const [x, z] of points) {
-      const [sx, sy, d] = toScreen(x, groundY(x, z) + 0.1, z);
+      const [sx, sy, d] = toScreen(worldX(x), floorY(x, z) * LENS.k + 0.1, worldZ(z));
       if (d > 1) return;
       pen.lineTo(sx, sy);
     }
@@ -133,6 +192,12 @@ export class Ledger {
 }
 /** What its passive has gathered. */
 function moodOf(m: Calamity): string {
-  if (!(m instanceof Matriarch)) return `听骨 ${marked().filter((k) => k.n === TOLL.full).length} 人已满`;
+  if (m instanceof FallenEmperor) return `缺光 ${m.facets} / ${FACETS.full}`;
+  if (m instanceof PaleWidow) return courtOf(m);
+  if (!(m instanceof Matriarch)) return `听骨 ${TOLLS.all().filter((k) => k.n === TOLL.full).length} 人已满`;
   return m.frenzy > 0 ? `饥渊狂暴 ${m.frenzy.toFixed(1)} 秒` : `饥饿 ${m.hunger} / ${HUNGER.full}`;
+}
+function courtOf(m: PaleWidow): string {
+  const full = PACTS.all().filter((k) => k.n === BLOOD_PACT.full).length;
+  return `血契 ${full} 人已满　随从 ${m.retinue.servants.filter((s) => !s.down).length}`;
 }

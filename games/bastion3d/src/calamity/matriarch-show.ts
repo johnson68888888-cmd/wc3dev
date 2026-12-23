@@ -5,11 +5,11 @@ import { dice } from '../fx/dice.ts';
 import { throwRock } from '../fx/thrown.ts';
 import { camShake } from '../render/camera.ts';
 import { crustPlate } from '../sky/slab.ts';
-import { groundY } from '../world/heights.ts';
 import { ARENA, type Omen, type OmenKind } from './arena.ts';
 import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
 import { breachShow, fallShow, plungeShow, ridgeShow } from './burrow-show.ts';
 import { drawJaws } from './jaws-show.ts';
+import { floorY } from './lens.ts';
 import { dustWall, gushOf, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
 const chomp: OmenShow = (s, o, a) => {
@@ -46,7 +46,7 @@ const lash: OmenShow = (s, o, a) => {
     for (const k of [0, 1]) {
       const r = SWEEP.r * (0.6 + 0.3 * k) + 3.4 * spent(b * 5) * (0.5 + dice(j, k));
       const [x, z] = [o.x + dx * r, o.z + dz * r];
-      s.dust(x, groundY(x, z) + 0.5 + b * (0.8 + k), z, 1.3 + b * 2.5, j + k * 40, 0.05 + b * 0.62, CLOD);
+      s.dust(x, floorY(x, z) + 0.5 + b * (0.8 + k), z, 1.3 + b * 2.5, j + k * 40, 0.05 + b * 0.62, CLOD);
     }
     if (i % 5 === 0) s.hurl(o.x + dx * SWEEP.r * 0.7, o.z + dz * SWEEP.r * 0.7, 0.5, b, 3, 10, 1.3, j);
     if (i % 2) continue;
@@ -124,7 +124,7 @@ const draught: OmenShow = (s, o, a) => {
     const [sx, sz] = [o.x + dx * 3 + Math.sin(turn) * far, o.z + dz * 3 + Math.cos(turn) * far];
     const x = sx + (mx - sx) * w + dz * curl;
     const z = sz + (mz - sz) * w - dx * curl;
-    const y = groundY(sx, sz) * (1 - w) + 0.25 + (my - 0.25) * w ** 1.4 + 0.5 * Math.sin(Math.PI * u);
+    const y = floorY(sx, sz) * (1 - w) + 0.25 + (my - 0.25) * w ** 1.4 + 0.5 * Math.sin(Math.PI * u);
     if (i % 5) s.dust(x, y, z, (2 - 1.3 * w) * (0.7 + 0.5 * dice(j, 5)), j, 0.16 + 0.5 * u, CLOD);
     else {
       const size = 0.35 + 0.9 * dice(j, 6) ** 2;

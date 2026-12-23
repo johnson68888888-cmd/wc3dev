@@ -1,6 +1,5 @@
 // Plates of the world's crust, Tripo's, heaved up on edge: they stand, topple outwards, and go under.
 import { dice } from '../fx/dice.ts';
-import { groundY } from '../world/heights.ts';
 import { way } from './aura-kit.ts';
 import type { Tempest } from './storm.ts';
 
@@ -27,7 +26,7 @@ export function crustPlate(
   const face = [c * cs, -sn, d * cs];
   const under = size * (0.55 * (1 - up) + 0.6 * way(a, stands + 0.7, stands + 1.9) ** 2);
   const mid = size * 0.17;
-  const y = groundY(x, z) + hop * (1 - fall) - under;
+  const y = s.fire.heightAt(x, z) + hop * (1 - fall) - under;
   s.relics.slab.pose(
     [x + top[0] * mid, y + top[1] * mid, z + top[2] * mid],
     face,

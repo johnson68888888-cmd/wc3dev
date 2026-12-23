@@ -1,20 +1,9 @@
 // Thick liquids that take the light: the matriarch's bile and the blood she spills. Dark in the body, wet on the folds.
 import { fbm, snoise } from '@wc3dev/render';
-import {
-  cross,
-  dFdx,
-  dFdy,
-  float,
-  mix,
-  normalize,
-  positionGeometry,
-  positionView,
-  positionWorld,
-  smoothstep,
-  vec3,
-} from 'three/tsl';
+import { cross, dFdx, dFdy, float, mix, normalize, positionGeometry, positionView, smoothstep, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import type { LiquidBody } from '../fx/melt.ts';
+import { ownPosition } from './lens-ink.ts';
 
 type F = T.Node<'float'>;
 type V3 = T.Node<'vec3'>;
@@ -49,10 +38,12 @@ function ichor(deep: Rgb, pale: Rgb): LiquidBody {
     gob(hot) {
       const p = positionGeometry;
       // the lumps are in the mesh; ripples follow the world so that a thrown gob seems to turn over
-      const ripple = snoise(positionWorld.mul(2.6));
+      const ripple = snoise(ownPosition.mul(2.6));
       return wet(fbm(p.mul(1.9)), ripple, hot, deep, pale);
     },
   };
 }
+/** The widow's: fresh out of the vein. */
+export const VEIN: LiquidBody = ichor([0.05, 0.001, 0.003], [0.44, 0.008, 0.018]);
 export const BILE = ichor([0.035, 0.036, 0.004], [0.23, 0.2, 0.028]);
 export const ICHOR = ichor([0.014, 0.001, 0.001], [0.1, 0.006, 0.006]);

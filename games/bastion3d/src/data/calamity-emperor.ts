@@ -94,6 +94,7 @@ export const EMPEROR_NATURE: Nature = {
   sight: 48,
   rest: 0.35,
   close: DECREE.reach * 0.92,
+  scale: 0.68,
   tall: 14.8,
   frail: ['Cage'],
   broken: { move: 'Uproot', at: 1.7 },

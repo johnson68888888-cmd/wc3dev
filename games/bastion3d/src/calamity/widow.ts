@@ -1,0 +1,131 @@
+// The pale widow in the fight: how her moves are aimed, how she leaves the ground and her court, and how she wakes on
+// her own wings. What each move does to its victims is in widow-acts.ts and crimson-acts.ts.
+import type { Nature } from '../data/calamity.ts';
+import { CRIMSON_NATURE, DRINK, HUNT, REND, THRUST } from '../data/calamity-crimson.ts';
+import { BAT_SWAP, PALE_NATURE, PARASOL, SHOWER, WIDOW } from '../data/calamity-widow.ts';
+import { Calamity } from './calamity.ts';
+import { chooseCrimson, duringCrimson, landCrimson } from './crimson-acts.ts';
+import { NEST } from './nest.ts';
+import { alivePrey, type Prey, thickOf } from './prey.ts';
+import { Retinue } from './retinue.ts';
+import { chooseWidow, landWidow } from './widow-acts.ts';
+
+const NEAR: Readonly<Record<string, number>> = {
+  Parasol: PARASOL.reach * 0.7,
+  Shower: SHOWER.far * 0.7,
+  Summon: 24,
+  Swap: BAT_SWAP.r * 0.6,
+  Banquet: 21,
+  Thrust: THRUST.to * 0.65,
+  Rend: REND.reach * 0.55,
+  Hunt: HUNT.long * 0.5,
+  Drink: DRINK.reach * 0.6,
+};
+/** Moves that go for the thick of them, and the second at which the place is settled. */
+const SETTLES: Readonly<Record<string, number>> = { Banquet: 0.45, Shower: 0.5, Hunt: 0.5, Rend: 0.42, Drink: 0.3 };
+
+export class PaleWidow extends Calamity {
+  readonly retinue = new Retinue();
+  /** Where she stood as the running move began. */
+  readonly left = { x: 0, z: 0 };
+  /** Whose threads she holds. */
+  drinks: Prey[] = [];
+  private readonly first: Nature;
+
+  constructor(x: number, z: number, yaw: number, nature = PALE_NATURE) {
+    super(nature, x, z, yaw);
+    this.first = nature;
+  }
+  get awake(): boolean {
+    return this.nature.id === 'V13';
+  }
+  /** In the dark of her court, or nothing but bats. */
+  override get buried(): boolean {
+    if (this.clip === 'Swap') return this.t > 0.36 && this.t < 0.8;
+    return this.drill === 'birth' && this.clip !== 'Birth';
+  }
+  override start(move: string): void {
+    super.start(move);
+    this.settle();
+  }
+  settle(): void {
+    Object.assign(this.left, { x: this.x, z: this.z });
+  }
+  override step(dt: number): void {
+    super.step(dt);
+    if (this.clip === 'Birth' && this.t > (this.clipOf().hits?.[0] ?? 0))
+      for (const s of this.retinue.servants) s.release();
+    this.retinue.step(dt);
+  }
+  override fall(): void {
+    super.fall();
+    this.retinue.end();
+  }
+  protected override follow(dt: number, hit: number): void {
+    const { mark, clip } = this;
+    const by = SETTLES[clip];
+    super.follow(dt, by === undefined ? hit : by + 0.12);
+    if (by !== undefined && mark && this.t < by && alivePrey(mark)) Object.assign(this.aim, thickOf(mark));
+  }
+  /** On show, too, she waits until the last of them have gone. */
+  override approach(move: string, dt: number): void {
+    if (move === 'Summon' && this.retinue.servants.length) this.stand();
+    else super.approach(move, dt);
+  }
+  protected near(move: string): number {
+    return NEAR[move] ?? this.nature.close;
+  }
+  protected choose(mark: Prey): string | undefined {
+    return this.awake ? chooseCrimson(this, mark) : chooseWidow(this, mark);
+  }
+  protected land(k: number): void {
+    if (this.awake) landCrimson(this, k);
+    else landWidow(this, k);
+  }
+  protected during(was: number, dt: number): void {
+    if (this.awake) duringCrimson(this, was, dt);
+  }
+  protected override think(dt: number): void {
+    if (!this.awake && this.drill === 'free' && this.hp < this.nature.hp * WIDOW.wakes) this.awaken();
+    else super.think(dt);
+  }
+  override awaken(): void {
+    if (this.first === CRIMSON_NATURE) this.stand();
+    else {
+      this.nature = PALE_NATURE;
+      this.retinue.swear();
+      this.begin('Redden');
+      landWidow(this, 0);
+    }
+  }
+  protected override finish(): void {
+    if (this.clip === 'Redden') {
+      this.nature = CRIMSON_NATURE;
+      this.begin('Unfurl');
+      return;
+    }
+    if (this.clip === 'Birth') this.drill = 'free';
+    super.finish();
+    if (this.drill === 'awaken') this.rest = 3;
+  }
+  protected override renew(): void {
+    super.renew();
+    this.nature = this.first;
+  }
+  comeOut(): void {
+    this.retinue.escort();
+    if (NEST.state !== 'out') return;
+    // whatever she is to become, she comes out in white
+    this.nature = PALE_NATURE;
+    this.x = NEST.x + Math.sin(this.yaw) * NEST.stands;
+    this.z = NEST.z + Math.cos(this.yaw) * NEST.stands;
+    [this.px, this.pz] = [this.x, this.z];
+    this.begin('Birth');
+  }
+}
+/** The same one, awake from the start. */
+export class CrimsonWidow extends PaleWidow {
+  constructor(x: number, z: number, yaw: number) {
+    super(x, z, yaw, CRIMSON_NATURE);
+  }
+}

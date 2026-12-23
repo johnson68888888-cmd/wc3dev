@@ -9,7 +9,7 @@ import { expect, test, vi } from 'vitest';
 
 // the game fetches `.lod` files by URL; in Node the URL is the file's path
 vi.stubGlobal('fetch', async (url: string) => ({ arrayBuffer: async () => Uint8Array.from(readFileSync(url)).buffer }));
-const { coarseTwins, FAR_BODY, heavyMeshes } = await import('./canyon-lod.ts');
+const { coarseTwins, FAR_BODY, heavyMeshes, swapBodies } = await import('./canyon-lod.ts');
 const { SHADOW_LAYER } = await import('@wc3dev/render');
 
 async function load(key: string): Promise<Group> {
@@ -50,4 +50,14 @@ test('a wolf also carries a hidden coarse body for the distance', async () => {
   expect(far.visible).toBe(false);
   expect(far.castShadow).toBe(false);
   expect(far.layers.mask).toBe(1);
+});
+
+test('from afar a model gives way to its distant body, and one without any stays on screen', () => {
+  const [near, far] = [new Mesh(), new Mesh()];
+  swapBodies([near], [far], true);
+  expect([near.visible, far.visible]).toEqual([false, true]);
+  swapBodies([near], [far], false);
+  expect([near.visible, far.visible]).toEqual([true, false]);
+  swapBodies([near], [], true);
+  expect(near.visible).toBe(true);
 });

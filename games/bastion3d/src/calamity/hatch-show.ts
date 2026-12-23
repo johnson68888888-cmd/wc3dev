@@ -2,9 +2,9 @@
 // open under her, lies about her like a flower while she rises, and falls shut once she has drawn her tail out.
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import { type Brood, CLOD, FUME } from './brood.ts';
 import { dress } from './jaws-show.ts';
+import { floorY } from './lens.ts';
 import { broodAt } from './matriarch-birth.ts';
 import { HATCH, NEST, nestAge, nestSpot } from './nest.ts';
 import { PETALS } from './petals.ts';
@@ -34,7 +34,7 @@ function flung(k: number, a: number): number {
 function shape(s: Brood, now: number, a: number, force: number): number {
   const { petals } = s;
   const [x, z] = nestSpot(HATCH, 0);
-  Object.assign(petals, { x, y: groundY(x, z) + 0.12, z, r: R, yaw: NEST.yaw });
+  Object.assign(petals, { x, y: floorY(x, z) + 0.12, z, r: R, yaw: NEST.yaw });
   const out = NEST.state === 'out';
   const shut = out ? soft(clip((a - CLOSES) / (SHUT - CLOSES))) : 0;
   const t = broodAt(now);
@@ -83,7 +83,7 @@ function stabbed(s: Brood, now: number, force: number): void {
       const turn = i * 2.4;
       const y = 0.6 + b * (1 + 2 * dice(i, 6));
       const [px, pz] = [x + Math.sin(turn) * r, z + Math.cos(turn) * r];
-      s.dust(px, groundY(px, pz) + y, pz, 0.8 + b * 1.6, seed + i, 0.08 + b * 0.66, CLOD);
+      s.dust(px, floorY(px, pz) + y, pz, 0.8 + b * 1.6, seed + i, 0.08 + b * 0.66, CLOD);
     }
   }
 }
@@ -95,7 +95,7 @@ function seep(s: Brood, now: number, force: number): void {
     const r = R * (0.15 + 0.8 * dice(i, 3));
     const [hx, hz] = nestSpot(HATCH, 0);
     const [x, z] = [hx + Math.sin(turn) * r, hz + Math.cos(turn) * r];
-    s.dust(x, groundY(x, z) + 0.5 + u * 3.2 * force, z, 0.6 + u * 1.5, i, 0.35 + u * 0.63, i % 3 ? CLOD : FUME);
+    s.dust(x, floorY(x, z) + 0.5 + u * 3.2 * force, z, 0.6 + u * 1.5, i, 0.35 + u * 0.63, i % 3 ? CLOD : FUME);
   }
 }
 /** Slime hangs from the open petals in strings and drips. */
@@ -118,7 +118,7 @@ function poured(s: Brood, a: number): void {
     const turn = i * 2.4;
     const r = 1.8 + 1.4 * u + dice(i, 3);
     const y = high * dice(i, 4) * (1 - u * u);
-    s.dust(hx + Math.sin(turn) * r, groundY(hx, hz) + y, hz + Math.cos(turn) * r, 1 + 1.3 * u, i, 0.15 + 0.7 * u, CLOD);
+    s.dust(hx + Math.sin(turn) * r, floorY(hx, hz) + y, hz + Math.cos(turn) * r, 1 + 1.3 * u, i, 0.15 + 0.7 * u, CLOD);
   }
 }
 export function hatchShow(s: Brood, a: number, now: number, force: number): void {
@@ -137,7 +137,7 @@ export function hatchShow(s: Brood, a: number, now: number, force: number): void
       const turn = i * 2.4;
       const r = R * (0.4 + 0.6 * dice(i, 1)) + 3 * spent(shut * 4);
       const [px, pz] = [x + Math.sin(turn) * r, z + Math.cos(turn) * r];
-      s.dust(px, groundY(px, pz) + 0.5 + shut, pz, 1.6 + shut * 2.2, i, 0.08 + shut, CLOD);
+      s.dust(px, floorY(px, pz) + 0.5 + shut, pz, 1.6 + shut * 2.2, i, 0.08 + shut, CLOD);
     }
   }
 }

@@ -53,7 +53,7 @@ export const SWAP = 2.7;
 /** Share of his life at which the first form gives way. */
 export const TURNS = 0.45;
 /** The second form's claw: raised by, lands at, is out of the ground at (s); how far before him it comes down (m). */
-export const MAUL = { raised: 0.58, lands: 0.72, out: 1.16, arm: 11 } as const;
+export const MAUL = { raised: 0.58, lands: 0.72, out: 1.16, arm: 8.6 } as const;
 /** The falling star: he is gone, he is there. */
 export const STARFALL = { leave: 0.55, strike: 2.5 } as const;
 /**
@@ -74,8 +74,8 @@ export const END = {
   land: 4.74,
   burst: 6.02,
   r: 15,
-  sun: 5.6,
-  arm: 9.4,
+  sun: 4.4,
+  arm: 7.2,
   rolls: 9,
 } as const;
 /** The cannon's beam: when, how long, how far. */

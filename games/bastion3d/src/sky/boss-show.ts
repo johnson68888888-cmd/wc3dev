@@ -217,12 +217,12 @@ export const furrow: Show = (s, n, a) => {
 /** The old armour goes: light bursts through every seam of the shell while the second body shows. */
 export const unveil: Show = (s, n, a) => {
   if (a > 1.1) return;
-  const line = n.y + 1.5 + (17 * a) / 0.68;
+  const line = n.y + 1.1 + (12.3 * a) / 0.68;
   if (a < 0.72)
     for (let i = 0; i < 12; i++) {
       const turn = i * 0.524 + a * 4;
       const [c, d] = [Math.cos(turn), Math.sin(turn)];
-      const r = 2.6 * Math.sin(Math.min(1, a / 0.7) * 2.6 + 0.4);
+      const r = 2 * Math.sin(Math.min(1, a / 0.7) * 2.6 + 0.4);
       s.jet(
         n.x + c * r,
         line,
@@ -237,7 +237,7 @@ export const unveil: Show = (s, n, a) => {
         0.25,
       );
     }
-  s.glow(n.x, Math.min(line, n.y + 13), n.z, 11, BLUE, 1.5 * fade(a, 0.9));
+  s.glow(n.x, Math.min(line, n.y + 9.5), n.z, 9, BLUE, 1.5 * fade(a, 0.9));
   s.fire.stand(n.x, n.z, 5);
   throwSparks(s.fire, 0, 0, a, 40, 14, n.seed);
 };

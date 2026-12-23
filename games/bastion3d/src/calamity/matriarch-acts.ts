@@ -11,8 +11,8 @@ import {
   SWEEP,
 } from '../data/calamity-matriarch.ts';
 import { dice } from '../fx/dice.ts';
-import { groundY } from '../world/heights.ts';
 import { ARENA, after, type OmenKind, omen } from './arena.ts';
+import { floorY } from './lens.ts';
 import type { Matriarch } from './matriarch.ts';
 import { crackPrey, dragPrey, holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
 
@@ -59,11 +59,11 @@ function spit(m: Matriarch, k: number): void {
   const [dx, dz] = [Math.sin(m.yaw), Math.cos(m.yaw)];
   const x = m.aim.x + dz * side + (dice(ARENA.serial, 1) - 0.5) * 1.4;
   const z = m.aim.z - dx * side + (dice(ARENA.serial, 2) - 0.5) * 1.4;
-  omen('glob', from[0], from[1], from[2], m.yaw, SPIT.flight, [x, groundY(x, z), z]);
+  omen('glob', from[0], from[1], from[2], m.yaw, SPIT.flight, [x, floorY(x, z), z]);
   after({}, SPIT.flight, () => splashDown(x, z));
 }
 function splashDown(x: number, z: number): void {
-  omen('pool', x, groundY(x, z), z, 0, SPIT.r);
+  omen('pool', x, floorY(x, z), z, 0, SPIT.r);
   for (const p of preyNear(x, z, SPIT.r)) mangle(p, D * SPIT.share);
   for (let t = SPIT.tick; t < SPIT.lasts; t += SPIT.tick)
     after({}, t, () => {
@@ -86,12 +86,12 @@ function siphon(m: Matriarch, k: number): void {
 function plunge(m: Matriarch): void {
   const [x, , z] = m.spot(matriarchClip('Dive').at?.[0] ?? [6, 0, 0]);
   Object.assign(m.gate, { x, z });
-  omen('plunge', x, groundY(x, z), z, m.yaw, 1);
+  omen('plunge', x, floorY(x, z), z, m.yaw, 1);
 }
 function erupt(m: Matriarch, k: number): void {
   if (k === 0) {
     const { x, z } = m.aim;
-    omen('breach', x, groundY(x, z), z, m.yaw, BURROW.r);
+    omen('breach', x, floorY(x, z), z, m.yaw, BURROW.r);
     for (const p of preyNear(x, z, BURROW.r)) {
       const d = Math.hypot(p.x - x, p.z - z) || 1;
       throwPrey(p, (p.x - x) / d, (p.z - z) / d, BURROW.push);
@@ -103,7 +103,7 @@ function erupt(m: Matriarch, k: number): void {
   }
   // the front of her comes down like a felled tower
   const [x, , z] = m.spot([0, 0, 0]);
-  omen('fall', x, groundY(x, z), z, m.yaw, BURROW.wide);
+  omen('fall', x, floorY(x, z), z, m.yaw, BURROW.wide);
   const [dx, dz] = [Math.sin(m.yaw), Math.cos(m.yaw)];
   for (const p of preyNear(x, z, 9)) {
     const along = (p.x - x) * dx + (p.z - z) * dz;
@@ -119,7 +119,7 @@ function devour(m: Matriarch, k: number): void {
   m.aimJaws();
   const { x, z } = m.aim;
   const from = m.spot([7.6, 0, 0]);
-  m.own(omen('jaws', x, groundY(x, z), z, m.yaw, JAWS.r, [from[0], from[2]]));
+  m.own(omen('jaws', x, floorY(x, z), z, m.yaw, JAWS.r, [from[0], from[2]]));
   after(m, JAWS.bite, () => {
     for (const p of preyNear(x, z, JAWS.r)) {
       const inner = Math.hypot(p.x - x, p.z - z) < JAWS.throat;
@@ -134,7 +134,7 @@ function hatched(m: Matriarch, k: number): void {
   const { leap = 0 } = matriarchClip('Birth');
   const at = (kind: OmenKind, ahead: number, right: number, size: number): void => {
     const [x, , z] = m.spot([ahead - leap, 0, right]);
-    omen(kind, x, groundY(x, z), z, m.yaw, size);
+    omen(kind, x, floorY(x, z), z, m.yaw, size);
   };
   if (k === 0) at('breach', 0, 0, 3);
   else if (k === 2) at('rage', 0, 0, 1);
@@ -171,7 +171,7 @@ const DURING: Record<string, (m: Matriarch, was: number, dt: number) => void> = 
     omen('ridge', m.gate.x, 0, m.gate.z, m.yaw, back, [m.aim.x, m.aim.z]);
   },
   Death(m, was) {
-    if (crossed(m, was, 1.15)) omen('fall', m.x, groundY(m.x, m.z), m.z, m.yaw, 1);
+    if (crossed(m, was, 1.15)) omen('fall', m.x, floorY(m.x, m.z), m.z, m.yaw, 1);
   },
   Devour(m, _was, dt) {
     const a = m.t - (matriarchClip('Devour').hits?.[0] ?? 0);

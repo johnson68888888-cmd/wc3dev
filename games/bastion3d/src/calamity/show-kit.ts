@@ -2,9 +2,9 @@
 import { dice } from '../fx/dice.ts';
 import type { Melt } from '../fx/melt.ts';
 import { crustPlate } from '../sky/slab.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { type Brood, CLOD } from './brood.ts';
+import { floorY } from './lens.ts';
 
 export const spent = (k: number): number => 1 - Math.exp(-k);
 export const TAU = Math.PI * 2;
@@ -19,7 +19,7 @@ export function gushOf(m: Melt, o: Omen, a: number, n: number, speed: number, wi
     const lift = 1.5 + speed * 0.75 * dice(j, 3);
     const y = o.y + lift * a - 8.5 * a * a;
     const [x, z] = [o.x + Math.sin(turn) * v * a, o.z + Math.cos(turn) * v * a];
-    if (y < groundY(x, z)) continue;
+    if (y < floorY(x, z)) continue;
     m.gob(
       x,
       y,
@@ -50,7 +50,7 @@ export function dustWall(
     const turn = ((i + dice(j, 1)) / n) * TAU;
     const r = from + far * spent(b * 5) * (0.7 + 0.5 * dice(j, 2));
     const [px, pz] = [x + Math.sin(turn) * r, z + Math.cos(turn) * r];
-    s.dust(px, groundY(px, pz) + 0.4 + b, pz, size * (0.7 + 0.5 * dice(j, 3)) + b * 2.2, j, 0.06 + b * 0.55, CLOD);
+    s.dust(px, floorY(px, pz) + 0.4 + b, pz, size * (0.7 + 0.5 * dice(j, 3)) + b * 2.2, j, 0.06 + b * 0.55, CLOD);
   }
 }
 export function plates(

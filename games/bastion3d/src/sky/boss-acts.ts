@@ -34,7 +34,7 @@ function squall(f: Emperor, size: number, dmg: number, push: number): void {
 }
 /** The third blow opens the heart: its current goes from body to body. */
 function heart(f: Emperor): void {
-  const from = f.spot([3.2, 6, 0]);
+  const from = f.spot([2.3, 4.3, 0]);
   const path: number[] = [from[0], from[1] + groundY(f.x, f.z), from[2]];
   const struck = new Set<number>();
   let [x, z, r] = [f.x, f.z, 16];

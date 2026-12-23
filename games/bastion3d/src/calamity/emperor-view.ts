@@ -1,11 +1,11 @@
 // The bone emperor on screen: his body, and the air his hands move.
 import * as T from 'three/webgpu';
 import { dice } from '../fx/dice.ts';
-import { groundY } from '../world/heights.ts';
 import { BONE, type Brood, CLOD } from './brood.ts';
 import { CalamityBody } from './calamity-body.ts';
 import type { BoneEmperor } from './emperor.ts';
 import { flareDial, graveBone, SOUL } from './grave-fire.ts';
+import { floorY } from './lens.ts';
 
 /** By clip: when the fire in him starts to rise, and when it is let go. */
 const CHARGE: Readonly<Record<string, readonly [from: number, to: number]>> = {
@@ -111,7 +111,7 @@ export class EmperorBody {
         x + Math.sin(yaw) * ahead + Math.cos(yaw) * side,
         z + Math.cos(yaw) * ahead - Math.sin(yaw) * side,
       ];
-      s.dust(px, groundY(px, pz) + 0.4 + 4.6 * u * u, pz, 1 - 0.4 * u, i, 0.2 + 0.5 * u, i % 3 ? CLOD : BONE);
+      s.dust(px, floorY(px, pz) + 0.4 + 4.6 * u * u, pz, 1 - 0.4 * u, i, 0.2 + 0.5 * u, i % 3 ? CLOD : BONE);
     }
   }
   /** Dust shaken out of his arms while he pulls. */

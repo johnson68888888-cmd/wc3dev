@@ -5,9 +5,9 @@ import { positionLocal, smoothstep, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import { BONE, type Brood, CLOD } from './brood.ts';
 import { avenue, bonesHome, burstShow, SLAM, strainShow } from './citadel-show.ts';
+import { floorY } from './lens.ts';
 import { NEST, nestSpot } from './nest.ts';
 import { spent } from './show-kit.ts';
 import { BREAKOUT, lumpOf, WallBreak } from './wall-break.ts';
@@ -124,7 +124,7 @@ export class CitadelGate {
       const y = 0.5 + 9 * dice(j, 1) - 4 * b * b;
       const [x, z] = nestSpot(16.2 + b * (0.6 + 1.6 * dice(j, 2)), (dice(j, 3) - 0.5) * 7);
       if (y > 0.2 && b < 0.9)
-        s.dust(x, groundY(x, z) + y, z, 0.6 + b * 1.6, j, 0.1 + b + (1 - force) * 0.3, i % 3 ? CLOD : BONE);
+        s.dust(x, floorY(x, z) + y, z, 0.6 + b * 1.6, j, 0.1 + b + (1 - force) * 0.3, i % 3 ? CLOD : BONE);
     }
   }
   private fallen(s: Brood, b: number, since: number): void {
@@ -133,7 +133,7 @@ export class CitadelGate {
         const [x, z] = nestSpot(15.8 + spent(since * 4) * 5 * dice(i, 1), (dice(i, 2) - 0.5) * 6.4);
         s.dust(
           x,
-          groundY(x, z) + 0.6 + 8 * dice(i, 3) * (1 - since * 0.5),
+          floorY(x, z) + 0.6 + 8 * dice(i, 3) * (1 - since * 0.5),
           z,
           1.4 + since * 2.6,
           i,
@@ -149,7 +149,7 @@ export class CitadelGate {
         15.6 + 12 * ((i >> 1) / 20),
         side * (3.6 + 3.6 * spent(b * 5) * (0.6 + 0.6 * dice(i, 4))),
       );
-      s.dust(x, groundY(x, z) + 0.5 + b, z, 1.3 + b * 2.3, i, 0.05 + b * 0.5, CLOD);
+      s.dust(x, floorY(x, z) + 0.5 + b, z, 1.3 + b * 2.3, i, 0.05 + b * 0.5, CLOD);
     }
     const [x, z] = nestSpot(21.5, 0);
     s.hurl(x, z, 3, b, 12, 8, 0.9, 77);

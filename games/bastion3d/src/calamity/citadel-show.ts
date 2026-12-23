@@ -4,9 +4,9 @@ import { emperorClip } from '../data/calamity-emperor.ts';
 import { dice } from '../fx/dice.ts';
 import { throwRock } from '../fx/thrown.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import { BONE, type Brood, CLOD } from './brood.ts';
 import type { Curl } from './finger-bones.ts';
+import { floorY } from './lens.ts';
 import { nestSpot } from './nest.ts';
 import { spent } from './show-kit.ts';
 import { BREAKOUT } from './wall-break.ts';
@@ -22,7 +22,7 @@ function onItsWay(i: number, u: number): [number, number, number] {
   const [x, z] = nestSpot(15.5 + 34 * far ** 1.25, lane * (1.1 + 8.5 * far) + wind);
   const climbs = Math.max(0, u - 0.84) / 0.16;
   const hop = 0.7 * Math.abs(Math.sin(u * 40 + i)) * (0.35 + 0.65 * dice(i, 2));
-  return [x, groundY(x, z) + 0.18 + hop * (1 - climbs) + climbs * (1 + 7 * dice(i, 3)), z];
+  return [x, floorY(x, z) + 0.18 + hop * (1 - climbs) + climbs * (1 + 7 * dice(i, 3)), z];
 }
 export function bonesHome(s: Brood, now: number, force: number): void {
   // every beat from inside tugs at all of them
@@ -48,7 +48,7 @@ export function burstShow(s: Brood, b: number): void {
     const run = spent(b * 3.4) * (5 + 11 * dice(i, 2));
     const [x, z] = nestSpot(16 + run, side * (6 + run * 0.7));
     const y = 1 + 15 * dice(i, 3) * Math.exp(-b * 1.3);
-    s.dust(x, groundY(x, z) + y, z, 2 + b * 3, i, 0.04 + b * 0.37, i % 4 ? CLOD : BONE);
+    s.dust(x, floorY(x, z) + y, z, 2 + b * 3, i, 0.04 + b * 0.37, i % 4 ? CLOD : BONE);
   }
   for (const [k, side] of [-4, 0, 4].entries()) {
     const [x, z] = nestSpot(18, side);
@@ -62,7 +62,7 @@ export function burstShow(s: Brood, b: number): void {
     if (y < -0.3) continue;
     const [x, z] = nestSpot(17 + v * b, (dice(i, 7) - 0.5) * (9 + 14 * b));
     const spin = b * (6 + 6 * dice(i, 8)) + i;
-    s.fingers.shard([x, groundY(x, z) + y, z], [Math.cos(spin), Math.sin(spin), 0.4], 0.8 + 1.4 * dice(i, 9), i % 4);
+    s.fingers.shard([x, floorY(x, z) + y, z], [Math.cos(spin), Math.sin(spin), 0.4], 0.8 + 1.4 * dice(i, 9), i % 4);
   }
 }
 /** The wall gives round his hands: mortar runs out of every joint, more and more of it. */
@@ -75,9 +75,9 @@ export function strainShow(s: Brood, a: number, strain: number): void {
     const [x, z] = nestSpot(16.4 + 0.8 * dice(i, 4) + u * 0.8, (dice(i, 5) - 0.5) * 15);
     const y = 2 + 14 * dice(i, 6) - 8 * u * u;
     if (y < 0.2) continue;
-    s.dust(x, groundY(x, z) + y, z, 0.5 + 1.1 * u, i, 0.12 + 0.8 * u, i % 3 ? CLOD : BONE);
+    s.dust(x, floorY(x, z) + y, z, 0.5 + 1.1 * u, i, 0.12 + 0.8 * u, i % 3 ? CLOD : BONE);
     const size = 0.16 + 0.34 * dice(i, 7);
-    if (i % 2) s.air.fire.rock.push(x, groundY(x, z) + y, z, size, size, size, i, u * 7, u * 5 + i, 0);
+    if (i % 2) s.air.fire.rock.push(x, floorY(x, z) + y, z, size, size, size, i, u * 7, u * 5 + i, 0);
   }
 }
 const RIBS = 8;
@@ -97,22 +97,14 @@ export function avenue(s: Brood, b: number): void {
     const bow = 0.5 * Math.min(1, t * 1.6) ** 2;
     const curl: Curl = [-0.42 + 0.2 * bow, 0.25 + 0.3 * bow, 0.35 + 0.35 * bow, 0.4 + 0.3 * bow];
     const size = 1.55 + 0.45 * dice(i, 3);
-    const y = groundY(x, z);
+    const y = floorY(x, z);
     s.fingers.finger([x, y - 7 * (1 - up) - 0.4, z], [0, 1, 0], [-rx * side, 0, -rz * side], size, curl, loose);
     if (t > 1.5) continue;
     s.hurl(x, z, 0.5, t, 4, 9, 1.2, 1200 + i * 30);
     for (let n = 0; n < 5; n++) {
       const r = spent(t * 5) * (1 + 2 * dice(i, n + 5));
       const at = [x + Math.sin(n * 2.4) * r, z + Math.cos(n * 2.4) * r];
-      s.dust(
-        at[0],
-        groundY(at[0], at[1]) + 0.5 + t,
-        at[1],
-        1.2 + 2 * t,
-        i * 7 + n,
-        0.06 + t * 0.6,
-        n % 2 ? CLOD : BONE,
-      );
+      s.dust(at[0], floorY(at[0], at[1]) + 0.5 + t, at[1], 1.2 + 2 * t, i * 7 + n, 0.06 + t * 0.6, n % 2 ? CLOD : BONE);
     }
   }
 }

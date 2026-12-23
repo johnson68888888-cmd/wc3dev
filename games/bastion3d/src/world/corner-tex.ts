@@ -24,6 +24,8 @@ export function cornerTexBuild(): void {
   tex.needsUpdate = true;
 }
 
+/** Height of the ground at a point, for whoever has other metres than the world's. */
+export type Relief = (xz: THREE.Node<'vec2'>) => THREE.Node<'float'>;
 /** Ground height at world `xz` (TSL; level 0, so vertex shaders may sample it too). */
 export function cornerHeight(xz: THREE.Node<'vec2'>): THREE.Node<'float'> {
   return texture(tex, xz.add(GU.uMapHalf).add(0.5).div(TN)).level(float(0)).r;

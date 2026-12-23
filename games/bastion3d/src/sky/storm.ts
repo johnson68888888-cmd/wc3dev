@@ -8,6 +8,8 @@ import { FireStage, type Tint } from '../fx/fire-stage.ts';
 import { fieldAt, fieldMap, groundSheet } from '../fx/ground-sheet.ts';
 import { Melt } from '../fx/melt.ts';
 import { camera } from '../render/render.ts';
+import { cornerHeight, type Relief } from '../world/corner-tex.ts';
+import { groundY } from '../world/heights.ts';
 import { Cosmos } from './cosmos.ts';
 import { Relics } from './relics.ts';
 import { nightMelt, starMelt } from './scar-ink.ts';
@@ -26,9 +28,9 @@ export class Tempest {
   });
   readonly group = new T.Group();
   /** Molten ground on the move: walls of it and gobs. */
-  readonly melt = new Melt(this.fire.time, 12, 160, starMelt);
+  readonly melt: Melt;
   /** The same torn out of the ground by his claws, blue. */
-  readonly surge = new Melt(this.fire.time, 24, 60, nightMelt);
+  readonly surge: Melt;
   readonly cosmos: Cosmos;
   readonly relics = new Relics();
   private readonly beams: CardPool;
@@ -36,17 +38,22 @@ export class Tempest {
   private readonly rings: CardPool;
   private readonly corner = uniform(new T.Vector2());
   private readonly map: T.DataTexture;
-  private readonly ground: T.Mesh;
+  private readonly sheet: T.Mesh;
   private readonly way = new T.Vector3();
   time = 0;
 
-  constructor() {
+  /** The ground may be that of other metres than the world's, for shaders and for what is placed here. */
+  constructor(relief: Relief = cornerHeight, ground = groundY) {
     const { fire } = this;
+    fire.heightAt = ground;
+    this.melt = new Melt(fire.time, 12, 160, starMelt, relief);
+    this.surge = new Melt(fire.time, 24, 60, nightMelt, relief);
     this.beams = new CardPool(beamInk(fire.time), 64, 7, true);
     this.jets = new CardPool(jetInk(fire.time), 220, 6, true);
     this.rings = new CardPool(ringInk(), 40, 3, false);
     this.map = fieldMap(fire.field);
-    this.ground = groundSheet(SPAN, this.corner, (p) => groundInk(p, (q) => fieldAt(this.map, q), fire.time));
+    const ink = (p: T.Node<'vec2'>) => groundInk(p, (q) => fieldAt(this.map, q), fire.time);
+    this.sheet = groundSheet(SPAN, this.corner, ink, relief);
     this.cosmos = new Cosmos(fire.time);
     this.group.add(
       this.cosmos.group,
@@ -54,7 +61,7 @@ export class Tempest {
       fire.group,
       this.melt.group,
       this.surge.group,
-      this.ground,
+      this.sheet,
       this.beams.mesh,
       this.jets.mesh,
       this.rings.mesh,
@@ -76,7 +83,7 @@ export class Tempest {
     this.melt.end();
     this.surge.end();
     this.relics.end();
-    this.ground.visible = this.fire.field.alive;
+    this.sheet.visible = this.fire.field.alive;
     this.beams.end();
     this.jets.end();
     this.rings.end();

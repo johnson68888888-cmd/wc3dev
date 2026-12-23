@@ -41,8 +41,8 @@ const dive: Aura = (s, f, b) => {
   if (f.t > 0.9 && f.t < STARFALL.strike) doomed(s, f);
   if (f.t < 2 || f.t > STARFALL.strike) return;
   // the star, and he in the middle of it
-  s.cosmos.sun(p[0], p[1] - 0.5, p[2], 4.6, s.time, 1, 0.32);
-  s.glow(...p, 9, SOLAR, 1.1);
+  s.cosmos.sun(p[0], p[1] - 0.4, p[2], 3.6, s.time, 1, 0.32);
+  s.glow(...p, 7, SOLAR, 1.1);
   for (let i = 0; i < 9; i++) {
     const [wx, wz] = [(dice(i, 2) - 0.5) * 0.35, (dice(i, 3) - 0.5) * 0.35];
     s.jet(
@@ -169,8 +169,8 @@ function grind(s: Tempest, f: Emperor, x: number, z: number, u: number): void {
     const out = side * 13;
     const up = 7 + 12 * dice(i, 5);
     const [px, pz] = [
-      x + dz * (side * 4 + out * a) - dx * (1 + back * a),
-      z - dx * (side * 4 + out * a) - dz * (1 + back * a),
+      x + dz * (side * 3.1 + out * a) - dx * (1 + back * a),
+      z - dx * (side * 3.1 + out * a) - dz * (1 + back * a),
     ];
     const y = g + 0.4 + up * a - 14 * a * a;
     if (y < g) continue;
@@ -182,7 +182,7 @@ function grind(s: Tempest, f: Emperor, x: number, z: number, u: number): void {
   }
   for (let i = 0; i < 10; i++) {
     const side = i % 2 ? 1 : -1;
-    const [px, pz] = [x + dz * side * 4.2, z - dx * side * 4.2];
+    const [px, pz] = [x + dz * side * 3.3, z - dx * side * 3.3];
     const lean = 0.5 + 0.7 * dice(i, 8);
     const flick = (s.time * 3.1 + dice(i, 9)) % 1;
     s.jet(
@@ -213,7 +213,7 @@ function borne(s: Tempest, f: Emperor, b: Body, from: Place3): void {
   s.cosmos.roll(f.yaw, spun(f.t), 0.25 + 0.75 * way(f.t, END.cast, END.land + 0.2));
   s.glow(...p, r * 2.7, SOLAR, 0.35 + 0.3 * u);
   const h = on(b, HANDS[0]);
-  s.glow(...h, 3, STARLIGHT, 0.9);
+  s.glow(...h, 2.3, STARLIGHT, 0.9);
   for (let k = 0; k < 4; k++) voltArc(h, part(p, h, 0.3 + 0.1 * k), s.time, 7 + k * 5, 1.1, 0.9, PALE);
   if (f.t < END.land) return;
   grind(s, f, x, z, u);

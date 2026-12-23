@@ -7,6 +7,7 @@ import { DIR, type Mix, RATE } from './cast-mix.ts';
 import { BONE_MIXES } from './cast-sfx-bone.ts';
 import { MATRIARCH_MIXES } from './cast-sfx-calamity.ts';
 import { COURT_MIXES } from './cast-sfx-court.ts';
+import { GLASS_MIXES } from './cast-sfx-glass.ts';
 import { LORD_MIXES } from './cast-sfx-lord.ts';
 import { EMPEROR_MIXES } from './cast-sfx-sky.ts';
 import { ARMS_MIXES } from './cast-sfx-sky-arms.ts';
@@ -46,4 +47,8 @@ ${table.join('\n')}
 }
 write('sfx-casts', 'SFX_CASTS', [...named('lord', LORD_MIXES), ...named('court', COURT_MIXES)]);
 write('sfx-sky', 'SFX_SKY', [...named('sky', EMPEROR_MIXES), ...named('sky', ARMS_MIXES)]);
-write('sfx-calamity', 'SFX_CALAMITY', [...named('calamity', MATRIARCH_MIXES), ...named('calamity', BONE_MIXES)]);
+write('sfx-calamity', 'SFX_CALAMITY', [
+  ...named('calamity', MATRIARCH_MIXES),
+  ...named('calamity', BONE_MIXES),
+  ...named('calamity', GLASS_MIXES),
+]);

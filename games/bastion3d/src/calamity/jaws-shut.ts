@@ -5,9 +5,9 @@ import { dice } from '../fx/dice.ts';
 import { throwRock } from '../fx/thrown.ts';
 import { camShake } from '../render/camera.ts';
 import { crustPlate } from '../sky/slab.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { type Brood, CLOD, OFFAL } from './brood.ts';
+import { floorY } from './lens.ts';
 import { PETALS } from './petals.ts';
 import { spent, TAU } from './show-kit.ts';
 
@@ -33,7 +33,7 @@ function wave(s: Brood, o: Omen, b: number, slow: number): void {
     const turn = (i / 44) * TAU + dice(j, 2) * 0.12;
     const r = o.size + 0.6 + slow * (5.5 + 2.5 * dice(j, 3));
     const [x, z] = [o.x + Math.sin(turn) * r, o.z + Math.cos(turn) * r];
-    s.air.dust(x, groundY(x, z) + 0.7 + b * 1.1, z, 3.4 + b * 3.4, j, 0.04 + b * 0.5, CLOD);
+    s.air.dust(x, floorY(x, z) + 0.7 + b * 1.1, z, 3.4 + b * 3.4, j, 0.04 + b * 0.5, CLOD);
   }
   for (let i = 0; i < 36; i++) {
     const k = i < 20 ? 0 : 1;
@@ -97,7 +97,7 @@ function lump(s: Brood, o: Omen, a: number): void {
     const side = i % 2 ? 0.75 : -0.75;
     const [x, z] = [o.x + dx * r + Math.cos(across) * side, o.z + dz * r + Math.sin(across) * side];
     crustPlate(s.air, x, z, across + (side < 0 ? Math.PI : 0), b, 2 + dice(j, 21), j + 90, 0.12, 0);
-    s.air.dust(x, groundY(x, z) + 0.7 + b, z, 1.4 + b * 2, j, 0.08 + b * 0.62, CLOD);
+    s.air.dust(x, floorY(x, z) + 0.7 + b, z, 1.4 + b * 2, j, 0.08 + b * 0.62, CLOD);
   }
 }
 export function swallowed(s: Brood, o: Omen, a: number): void {
@@ -111,6 +111,6 @@ export function swallowed(s: Brood, o: Omen, a: number): void {
     const turn = i * 2.4;
     const r = o.size * Math.sqrt(dice(j, 1)) + spent(b * 4) * 2.5;
     const [x, z] = [o.x + Math.sin(turn) * r, o.z + Math.cos(turn) * r];
-    s.air.dust(x, groundY(x, z) + 0.5 + b * 1.3, z, 1.8 + b * 2.4, j, 0.08 + b * 0.56, CLOD);
+    s.air.dust(x, floorY(x, z) + 0.5 + b * 1.3, z, 1.8 + b * 2.4, j, 0.08 + b * 0.56, CLOD);
   }
 }

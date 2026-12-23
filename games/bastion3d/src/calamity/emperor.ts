@@ -1,11 +1,11 @@
 // The bone emperor in the fight: how he goes on his hands, where his moves are aimed, and how he leaves the citadel.
 // What each move does to its victims is in emperor-acts.ts.
 import { CAGE, EMPEROR_NATURE, type EmperorMove, emperorClip, RAKE, UPROOT } from '../data/calamity-emperor.ts';
-import { groundY } from '../world/heights.ts';
 import { omen } from './arena.ts';
 import { Calamity } from './calamity.ts';
 import { chooseStroke, duringStroke, landStroke } from './emperor-acts.ts';
-import { forgetMarks } from './marks.ts';
+import { floorY } from './lens.ts';
+import { TOLLS } from './marks.ts';
 import { NEST } from './nest.ts';
 import { alivePrey, type Prey, thickOf } from './prey.ts';
 
@@ -17,7 +17,7 @@ const { stride = 1 } = emperorClip('Walk');
 export class BoneEmperor extends Calamity {
   constructor(x: number, z: number, yaw: number) {
     super(EMPEROR_NATURE, x, z, yaw);
-    forgetMarks();
+    TOLLS.forget();
   }
   protected override follow(dt: number, hit: number): void {
     const reach = AIMED[this.clip];
@@ -37,7 +37,7 @@ export class BoneEmperor extends Calamity {
     const now = Math.floor((this.walked / stride) * 2);
     if (now === was) return;
     const at = this.spot([4.3, 0, now % 2 ? -4.3 : 4.3]);
-    omen('tread', at[0], groundY(at[0], at[2]), at[2], this.yaw, 0.6);
+    omen('tread', at[0], floorY(at[0], at[2]), at[2], this.yaw, 0.6);
   }
   protected near(move: string): number {
     return NEAR[move] ?? this.nature.close;

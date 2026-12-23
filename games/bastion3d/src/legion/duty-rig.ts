@@ -1,6 +1,6 @@
 // One helper's body and gear on screen (puppet.ts plays the clips).
 import * as T from 'three/webgpu';
-import { FAR_BODY } from '../caldera/canyon-lod.ts';
+import { FAR_BODY, swapBodies } from '../caldera/canyon-lod.ts';
 import { DUTY } from '../data/duty.ts';
 import type { Helper } from '../data/horde-industry.ts';
 import { hostAsset } from './assets.ts';
@@ -71,8 +71,7 @@ export class DutyRig {
     const u = this.fade;
     for (const p of this.puppets) p.pose(clip, phase, u * u * (3 - 2 * u));
   }
-  detail(far: boolean): void {
-    for (const m of this.near) m.visible = !far;
-    for (const m of this.far) m.visible = far;
+  detail(away: boolean): void {
+    swapBodies(this.near, this.far, away);
   }
 }

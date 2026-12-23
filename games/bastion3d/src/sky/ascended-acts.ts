@@ -17,9 +17,9 @@ const claw =
   (side: number): FormBlow =>
   (f) => {
     const { x, z, yaw, by, dmg } = f;
-    sector(by, x, z, yaw, 13.5, 0.75, dmg * 0.75, { push: 1.2, stun: 0.6 });
-    note('maul', x, groundY(x, z), z, yaw, 16.5, [side]);
-    later(0.42, by, { do: 'sector', x, z, yaw, r: 16.5, half: 0.5, dmg: dmg * 0.65, f: { push: 3, stun: 0.5 } });
+    sector(by, x, z, yaw, 11.5, 0.75, dmg * 0.75, { push: 1.2, stun: 0.6 });
+    note('maul', x, groundY(x, z), z, yaw, 14, [side]);
+    later(0.42, by, { do: 'sector', x, z, yaw, r: 14, half: 0.5, dmg: dmg * 0.65, f: { push: 3, stun: 0.5 } });
   };
 /** He is what falls. */
 const plunge: FormBlow = (f, k, p) => {
@@ -104,8 +104,8 @@ const finish: FormBlow = (f, k) => {
   if (k === 2) for (let i = 0; i < 16; i++) later(i * 0.1, by, { do: 'draw', x, z, dmg: dmg * 0.06 });
   if (k === 3) {
     const [sx, sz] = underSun(f);
-    note('sunk', sx, groundY(sx, sz), sz, f.yaw, 7);
-    blast(by, sx, sz, 8, dmg, { stun: 1.4, rim: 0.7 });
+    note('sunk', sx, groundY(sx, sz), sz, f.yaw, 5.6);
+    blast(by, sx, sz, 7, dmg, { stun: 1.4, rim: 0.7 });
     // whoever is in its way is under it
     for (let i = 1; i < 10; i++) later(i * 0.12, by, { do: 'roll', dmg: dmg * 0.25 });
   }
@@ -161,7 +161,7 @@ export const starflight: Acts['during'] = (f: Striker, was, t) => {
   const [dx, dz] = [f.aim.x - f.x, f.aim.z - f.z];
   const d = Math.hypot(dx, dz) || 1;
   // his fist is what lands on them
-  const by = d - 6;
+  const by = d - 4.3;
   f.alight(f.x + (dx / d) * by, f.z + (dz / d) * by);
   f.yaw = Math.atan2(dx, dz);
 };

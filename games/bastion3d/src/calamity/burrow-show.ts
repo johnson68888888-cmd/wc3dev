@@ -4,8 +4,8 @@ import { dice } from '../fx/dice.ts';
 import { throwRock } from '../fx/thrown.ts';
 import { camShake } from '../render/camera.ts';
 import { crustPlate } from '../sky/slab.ts';
-import { groundY } from '../world/heights.ts';
 import { CLOD } from './brood.ts';
+import { floorY } from './lens.ts';
 import { dustWall, gushOf, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
 export const plungeShow: OmenShow = (s, o, a) => {
@@ -51,7 +51,7 @@ export const ridgeShow: OmenShow = (s, o, a) => {
     const off = side * (0.55 + 0.5 * dice(j, 1));
     const [x, z] = [o.x + lx * u + Math.cos(across) * off, o.z + lz * u + Math.sin(across) * off];
     crustPlate(s.air, x, z, across + (side < 0 ? Math.PI : 0), b, 1.5 + 1.1 * dice(j, 2), j, 0.35, 0);
-    if (b < 1.4) s.dust(x, groundY(x, z) + 0.5 + b, z, 1.2 + b * 2.4, j, 0.06 + b * 0.62, CLOD);
+    if (b < 1.4) s.dust(x, floorY(x, z) + 0.5 + b, z, 1.2 + b * 2.4, j, 0.06 + b * 0.62, CLOD);
   }
   // the ground over the end of it shakes before it goes
   const near = Math.max(0, (a - run * 0.7) / (o.size - run * 0.7));
@@ -62,19 +62,8 @@ export const ridgeShow: OmenShow = (s, o, a) => {
     const r = BURROW.r * (0.35 + 0.6 * dice(i, 3));
     const [x, z] = [tx + Math.sin(turn) * r, tz + Math.cos(turn) * r];
     const size = 0.18 + 0.2 * dice(i, 5);
-    s.air.fire.rock.push(
-      x,
-      groundY(x, z) + near * 1.1 * Math.sin(Math.PI * u),
-      z,
-      size,
-      size,
-      size,
-      i,
-      u * 4,
-      u * 2,
-      0,
-    );
-    s.dust(x, groundY(x, z) + 0.3 + u * 0.6, z, 0.8 + u, i, 0.25 + u * 0.6, CLOD);
+    s.air.fire.rock.push(x, floorY(x, z) + near * 1.1 * Math.sin(Math.PI * u), z, size, size, size, i, u * 4, u * 2, 0);
+    s.dust(x, floorY(x, z) + 0.3 + u * 0.6, z, 0.8 + u, i, 0.25 + u * 0.6, CLOD);
   }
 };
 export const breachShow: OmenShow = (s, o, a) => {
@@ -108,7 +97,7 @@ export const fallShow: OmenShow = (s, o, a) => {
     const along = -8 + (i / 44) * 17;
     const r = 1.8 + (3 + 3 * dice(j, 1)) * spent(a * 5);
     const [x, z] = [o.x + dx * along + dz * side * r, o.z + dz * along - dx * side * r];
-    if (a < 1.7) s.dust(x, groundY(x, z) + 0.5 + a * 1.2, z, 1.8 + a * 2.6, j, 0.05 + a * 0.55, CLOD);
+    if (a < 1.7) s.dust(x, floorY(x, z) + 0.5 + a * 1.2, z, 1.8 + a * 2.6, j, 0.05 + a * 0.55, CLOD);
     if (i % 2 === (i >> 1) % 2) continue;
     const off = 2.4 + 1.6 * dice(j, 2);
     const turn = Math.atan2(-dx * side, dz * side);

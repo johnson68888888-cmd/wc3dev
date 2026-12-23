@@ -7,6 +7,9 @@ Input: the delivery folder `14-五大灾厄-模型` (`models/<id>/source.glb`, `
 ```
 node games/bastion3d/tools/calamity/matriarch.mjs <delivery M34> <rigged>   # M33: a skeleton of her own
 node games/bastion3d/tools/calamity/emperor.mjs <delivery> <rigged>         # K24: a skeleton of his own
+node games/bastion3d/tools/calamity/eclipse.mjs <delivery> <rigged> [N01|N02]  # the fallen emperor, asleep and awake
+node games/bastion3d/tools/calamity/widow.mjs <delivery> <rigged> [V12|V13]    # the widow, pale and awake
+node games/bastion3d/tools/calamity/retinue.mjs <delivery> <rigged> [R21|R22]  # those who rise for her
 node games/bastion3d/tools/calamity/still.mjs <delivery> <rigged> [ID ...]           # nests and weapons
 node games/bastion3d/tools/calamity/register.mjs <delivery> <rigged> [ID ...]  # art/calamity and art/manifest.json
 ```
@@ -16,6 +19,9 @@ node games/bastion3d/tools/calamity/register.mjs <delivery> <rigged> [ID ...]  #
   `matriarch-keys.json`; what carries her through the earth is in `matriarch-moves.mjs`. `emperor-bones.mjs` places the
   emperor's joints and weighs his skin, `emperor-rig.mjs` poses arms and fingers by where a hand is and which way it
   looks, `emperor-moves.mjs` has his clips. She faces +X, up is +Y, right is +Z; `SIZE` metres to one unit of the art.
+- `eclipse-*.mjs` do both forms of the fallen emperor with one set of clips: `-bones` places the joints of each form,
+  `-skin` weighs it, `-rig` turns dials into bones, `-poses`, `-keys` (blows), `-life` and `-birth` hold the curves.
+  His sword is a still (`W03`, its grip at the origin) worn on the bone `Blade`; the crystal `C02` is cut out of `B02`.
 - The bake writes seconds, hits, stride and the place of the mouth at each hit to `src/data/calamity-clips.json`. The
   rules and sounds read them: after moving a hit, bake, register, and run `npm run sfx:casts` if a charge no longer
   fits.

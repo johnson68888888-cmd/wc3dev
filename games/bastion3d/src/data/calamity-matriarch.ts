@@ -9,7 +9,8 @@ export const MATRIARCH = {
   name: '裂冕渊母',
   hp: 26000,
   dmg: 150,
-  speed: (WALK.stride ?? 1) / WALK.seconds,
+  // so many times as fast as she was first shown
+  speed: (1.75 * (WALK.stride ?? 1)) / WALK.seconds,
   /** Radians a second she turns on her belly. */
   turn: 1.15,
   /** The trunk, from `tail` behind to `head` ahead, `body` to each side. */
@@ -80,6 +81,7 @@ export const MATRIARCH_NATURE: Nature = {
   ...MATRIARCH,
   id: 'M33',
   close: BITE.reach * 0.92,
+  scale: 0.6,
   tall: 17.6,
   frail: ['Siphon', 'Spit'],
   broken: { move: 'Siphon', at: 1.7 },

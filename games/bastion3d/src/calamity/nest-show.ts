@@ -4,11 +4,13 @@ import * as T from 'three/webgpu';
 import type { CalamityId } from '../data/calamity.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
+import { WidowCourtView } from './court-show.ts';
+import { NightCrystal } from './crystal-show.ts';
 import { calamityModel } from './files.ts';
 import { CitadelGate } from './gate-show.ts';
 import { hatchShow } from './hatch-show.ts';
+import { floorY } from './lens.ts';
 import { GROWS, NEST, nestAge, nestSpot, SETTLES } from './nest.ts';
 
 const clip = (u: number) => Math.min(1, Math.max(0, u));
@@ -16,10 +18,22 @@ export class NestView {
   readonly group = new T.Group();
   private readonly models: Readonly<Record<CalamityId, T.Object3D>>;
   private readonly gate: CitadelGate;
+  private readonly crystal = new NightCrystal();
+  private readonly court: WidowCourtView;
   constructor() {
-    this.models = { M33: calamityModel('B04').scene, K24: calamityModel('B01').scene };
+    const night = calamityModel('B02').scene;
+    const court = calamityModel('B03').scene.clone(true);
+    this.models = {
+      M33: calamityModel('B04').scene,
+      K24: calamityModel('B01').scene,
+      N01: night,
+      N02: night,
+      V12: court,
+      V13: court,
+    };
+    this.court = new WidowCourtView(court);
     this.gate = new CitadelGate(this.models.K24);
-    this.group.add(...Object.values(this.models), this.gate.group);
+    this.group.add(...Object.values(this.models), this.gate.group, this.crystal.group);
   }
   frame(s: Brood, now: number): void {
     const { state, id } = NEST;
@@ -30,14 +44,25 @@ export class NestView {
     const quiver = force * (id === 'M33' ? 0.035 : 0.02);
     this.group.position.set(
       NEST.x + quiver * Math.sin(now * 61),
-      groundY(NEST.x, NEST.z) - 0.1,
+      floorY(NEST.x, NEST.z) - 0.1,
       NEST.z + quiver * Math.sin(now * 53),
     );
     this.group.rotation.y = NEST.yaw;
-    for (const [k, m] of Object.entries(this.models)) m.visible = k === id;
+    for (const m of Object.values(this.models)) m.visible = false;
+    this.models[id].visible = true;
     this.gate.group.visible = id === 'K24';
+    this.crystal.group.visible = false;
     if (id === 'K24') {
       this.gate.frame(s, a, now, force);
+      return;
+    }
+    this.crystal.group.visible = id === 'N01' || id === 'N02';
+    if (this.crystal.group.visible) {
+      this.crystal.frame(s, a, now, force);
+      return;
+    }
+    if (id === 'V12' || id === 'V13') {
+      this.court.frame(s, a, now, force);
       return;
     }
     if (force > 0) breathe(s, now, force);
@@ -57,7 +82,7 @@ function breathe(s: Brood, now: number, force: number): void {
   for (let i = 0; i < 26; i++) {
     const u = (now * (0.35 + 0.25 * dice(i, 1)) + dice(i, 2)) % 1;
     const [x, z] = nestSpot(3 + u * 17, (dice(i, 3) - 0.5) * (4 + 4 * u));
-    const y = groundY(x, z) + 1.6 + 2.6 * dice(i, 4) + u * 1.5;
+    const y = floorY(x, z) + 1.6 + 2.6 * dice(i, 4) + u * 1.5;
     s.dust(
       x,
       y,
@@ -73,6 +98,6 @@ function breathe(s: Brood, now: number, force: number): void {
     const [x, z] = nestSpot(8 + 20 * dice(i, 7), (dice(i, 8) - 0.5) * 17);
     const size = 0.14 + 0.3 * dice(i, 9) ** 2;
     const hop = force * (0.4 + 1.1 * dice(i, 10)) * Math.sin(Math.PI * u);
-    s.air.fire.rock.push(x, groundY(x, z) + 0.1 + hop, z, size, size, size, i, u * 4 * force, i * 2 + u * 3 * force, 0);
+    s.air.fire.rock.push(x, floorY(x, z) + 0.1 + hop, z, size, size, size, i, u * 4 * force, i * 2 + u * 3 * force, 0);
   }
 }

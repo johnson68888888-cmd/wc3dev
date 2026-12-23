@@ -252,3 +252,9 @@ export class Relics {
     for (const p of this.all) p.end();
   }
 }
+/** One of the pieces as it was fetched, for a use of its own. */
+export function relicPiece(name: Kind): Piece {
+  const piece = pieces.get(name);
+  if (!piece) throw Error(`Relic ${name} is not loaded`);
+  return { ...piece, geo: piece.geo.clone() };
+}

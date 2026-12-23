@@ -10,28 +10,57 @@ import { at, reduce } from './kit.mjs';
 
 const { reorder, dequantize, prune } = req('@gltf-transform/functions');
 const [delivery, rigged, ...only] = process.argv.slice(2);
-/** `size`: metres to one unit of the art; `turn`: how far the art's front is from +z, in degrees; `far`: its shadow. */
+/** The crystal that floats over the fallen emperor's nest, by the art's place. */
+const inCrystal = (x, y, z) => y > -0.062 && Math.abs(x + 0.065) < 0.062 && Math.abs(z) < (y > 0.25 ? 0.02 : 0.06);
+/** `size`: metres to one unit of the art; `turn`: how far the art's front is from +z, in degrees; `far`: its shadow;
+ *  `only`: which part of the art; `zero`: the art's height that comes to stand at 0, its lowest point if not given. */
 const STILLS = {
   B01: { from: 'B01-citadel', size: 55, turn: 90, triangles: 80000, far: 9000 },
+  B02: { from: 'B02-eclipse', size: 45, turn: 90, triangles: 80000, far: 9000, only: (...p) => !inCrystal(...p) },
+  // its crystal, standing on its own foot in the middle
+  C02: { from: 'B02-eclipse', size: 45, turn: 90, triangles: 6000, far: 1500, only: inCrystal, ahead: -0.065 },
+  // his sword, held at 0 and pointing up
+  W03: { from: 'W03-eclipse', size: 14.3, turn: 0, triangles: 14000, far: 2500, zero: -0.245 },
+  B03: { from: 'B03-widow', size: 75, turn: 90, triangles: 90000, far: 10000 },
+  // her umbrella and her sword, held at 0 and pointing up
+  W14: { from: 'W14-widow', size: 11, turn: 0, triangles: 14000, far: 2500, zero: -0.36 },
+  W15: { from: 'W15-widow', size: 17.5, turn: 0, triangles: 12000, far: 2000, zero: -0.27 },
+  // her retinue's coffin and sword
+  R23: { from: 'R23-retinue', size: 8.4, turn: 90, triangles: 14000, far: 2500 },
+  R24: { from: 'R24-retinue', size: 5.3, turn: 0, triangles: 5000, far: 1200, zero: -0.28 },
   B04: { from: 'B04-matron', size: 36, turn: 90, triangles: 60000, far: 9000 },
 };
 const attrs = { POSITION: 3, NORMAL: 3, TEXCOORD_0: 2 };
 const GAME = at('src/assets/calamity/');
 
-for (const [id, { from, size, turn, triangles, far }] of Object.entries(STILLS)) {
+/** Keeps the triangles that lie wholly in `part`. */
+function keep(doc, prim, part) {
+  const P = prim.getAttribute('POSITION').getArray();
+  const inside = Array.from({ length: P.length / 3 }, (_, v) => part(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
+  const old = prim.getIndices().getArray();
+  const kept = [];
+  for (let i = 0; i < old.length; i += 3)
+    if (inside[old[i]] && inside[old[i + 1]] && inside[old[i + 2]]) kept.push(old[i], old[i + 1], old[i + 2]);
+  const buffer = doc.getRoot().listBuffers()[0];
+  prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(Uint32Array.from(kept)).setBuffer(buffer));
+}
+for (const [id, { from, size, turn, triangles, far, only: part, zero, ahead = 0 }] of Object.entries(STILLS)) {
   if (only.length && !only.includes(id)) continue;
   const doc = await io.read(path.join(delivery, 'models', from, 'source.glb'));
   await doc.transform(dequantize());
   const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0];
-  reduce(doc, prim, triangles, attrs);
+  if (part) keep(doc, prim, part);
+  const has = prim.getIndices().getCount() / 3;
+  console.log(id, 'has', has);
+  reduce(doc, prim, Math.min(triangles, has), attrs);
   const [P, N] = ['POSITION', 'NORMAL'].map((n) => prim.getAttribute(n));
   const spin = new Matrix4().makeRotationY((-turn * Math.PI) / 180);
   const v = new Vector3();
   const [p, n] = [Float32Array.from(P.getArray()), Float32Array.from(N.getArray())];
-  let floor = 9;
-  for (let i = 1; i < p.length; i += 3) floor = Math.min(floor, p[i]);
+  let floor = zero ?? 9;
+  if (zero === undefined) for (let i = 1; i < p.length; i += 3) floor = Math.min(floor, p[i]);
   for (let i = 0; i < p.length; i += 3) {
-    v.set(p[i], p[i + 1] - floor, p[i + 2])
+    v.set(p[i] - ahead, p[i + 1] - floor, p[i + 2])
       .multiplyScalar(size)
       .applyMatrix4(spin)
       .toArray(p, i);

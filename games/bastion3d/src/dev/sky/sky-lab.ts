@@ -163,7 +163,7 @@ class SkyLab {
     orbitAt(at.x, at.z, at.rise);
     CAM.tx = at.x;
     CAM.tz = at.z;
-    CAM.dist = CAM.tdist = Math.min(60, orbit.r);
+    CAM.dist = CAM.tdist = orbit.r;
   }
   private camera(x: number, z: number, rise: number, r: number, yaw: number, pitch: number): void {
     Object.assign(this.at, { x, z, rise });
@@ -242,7 +242,7 @@ class SkyLab {
     this.again();
     const { top } = SKY[id];
     if (isTower(id)) this.camera(PLINTH.x + 7, PLINTH.z, 2, 21, 0.35, 0.34);
-    else if (isForm(id)) this.camera(PLINTH.x + 7, PLINTH.z, id === 'J3' ? 9 : 5, id === 'J3' ? 56 : 42, 0.5, 0.36);
+    else if (isForm(id)) this.camera(PLINTH.x + 7, PLINTH.z, id === 'J3' ? 6.5 : 3.8, id === 'J3' ? 44 : 32, 0.5, 0.36);
     else if (id === 'B03') this.camera(PLINTH.x + 7, PLINTH.z, 8, 46, 0.75, 0.3);
     else if (isUnit(id)) this.camera(PLINTH.x + 4, PLINTH.z, UNIT[id].high * 0.7, 9 + UNIT[id].body * 6, 0.45, 0.32);
     else if (id === 'P05') this.camera(PLINTH.x + 2, PLINTH.z + 5, 2, 34, 1.1, 0.42);
