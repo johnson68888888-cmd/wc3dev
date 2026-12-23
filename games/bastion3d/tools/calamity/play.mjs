@@ -8,7 +8,7 @@ const EASE = {
   /** Past the mark and back. */
   over: (u) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2,
 };
-const mixed = (a, b, u) => {
+export const mixed = (a, b, u) => {
   if (a === b) return a;
   if (typeof a === 'number') return a + (b - a) * u;
   if (Array.isArray(a)) return a.map((v, i) => v + (b[i] - v) * u);

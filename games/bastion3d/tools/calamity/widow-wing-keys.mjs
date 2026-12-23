@@ -5,18 +5,6 @@ import { unfurl } from './widow-feast-keys.mjs';
 import { both, lefts, rights, SPREAD, WRAPPED } from './widow-hands.mjs';
 import { banquet } from './widow-waltz-keys.mjs';
 
-export const AIR = {
-  y: 0.1,
-  lean: 9,
-  bow: 6,
-  nod: -11,
-  bare: 1,
-  ...both([0.07, 0.05, 0.2], [0.5, -0.8, 0.4], [0.1, 0, -1], 0.2),
-  drift: [-13, 0],
-  flare: -9,
-  lift: 8,
-  fore: -6,
-};
 const idle = {
   seconds: 3.927,
   loop: true,

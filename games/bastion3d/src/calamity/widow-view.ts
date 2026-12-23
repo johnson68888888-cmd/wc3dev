@@ -29,7 +29,7 @@ const CLAWED: Readonly<Record<string, readonly [from: number, to: number]>> = {
   Unfurl: [1.35, 2.3],
 };
 /** Seconds into her death at which she begins to run away, and how long that takes. */
-const RUNS = { V12: 2.6, V13: 4.4, lasts: 2.4 } as const;
+const RUNS = { V12: 2.6, V13: 4.5, lasts: 2.4 } as const;
 function dressed(id: string, skin: (src: T.MeshStandardMaterial) => T.Material): T.Object3D {
   const own = calamityModel(id).scene;
   own.matrixAutoUpdate = false;

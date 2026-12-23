@@ -1,9 +1,10 @@
 // The pale widow's motions played through: cloth and wings answer everything she does a moment late, each joint later
 // than the one before it.
 import { between } from './play.mjs';
+import { AIR } from './widow-hands.mjs';
 import { HOVER, PALE } from './widow-keys.mjs';
 import { LATE, REST } from './widow-rig.mjs';
-import { AIR, CRIMSON } from './widow-wing-keys.mjs';
+import { CRIMSON } from './widow-wing-keys.mjs';
 
 const { max, min, PI } = Math;
 /** Metres of the world per unit of the art. */

@@ -1,7 +1,8 @@
 // The widow's waltz: blood sets as a sword in her palm, she stops the world with its point, goes through the crowd in
 // one long step and one turn, stands with her back to it, lets the sword go and snaps her fingers, once. As
 // in widow-wing-keys.mjs; where she is and how she turns is in src/data/calamity-waltz.ts, and the seconds follow it.
-import { asIfHeld, lefts, rights } from './widow-hands.mjs';
+import { mixed } from './play.mjs';
+import { AIR, asIfHeld, floats, lefts, rights } from './widow-hands.mjs';
 
 const held = (grip, az, el) => ({ bare: 0, grip, az, el });
 /** The right hand while the left one works. */
@@ -42,7 +43,13 @@ const TURNS = {
 };
 const STANDS = { ...SKIRT, ...held([0.0, 0.1, 0.21], 95, 2), y: 0.14, bow: -7, lift: 10, fore: 14, curl: 10, flare: 2 };
 /** The left hand up beside her head, thumb on finger; `fist` 1: snapped. */
-const fingers = (left, fist) => lefts(left, [0.2, 1, 0.1], [1, 0, 0.2], fist);
+const fingers = (left, fist, point = [0.2, 1, 0.1]) => lefts(left, point, [1, 0, 0.2], fist);
+const READY = fingers([0.1, 0.345, 0.15], 0.42);
+/** The way up and down: out before her, palm to the ground. */
+const PAST = lefts([0.17, 0.13, 0.24], [1.3, -0.35, 0.5], [0.1, -1.3, -0.2]);
+const SINKS = lefts(AIR.left, AIR.point, AIR.palm, AIR.fist);
+const LISTENS = { nod: 7, tilt: 5, y: 0.16, lift: 12, fore: 12, curl: 8 };
+const OPENS = { nod: 10, tilt: 3, y: 0.175, lift: 32, fore: -28, curl: -12 };
 const LETS = {
   bare: 1,
   y: 0.15,
@@ -54,9 +61,17 @@ const LETS = {
   flare: 3,
   ...rights([0.0, 0.05, 0.2], [0.2, -0.95, 0.2], [0, 0, -1], 0.15),
 };
+const raised = { ...LETS, ...LISTENS };
+/** Her wings open at once; with the hand all of her comes to rest. */
+function rests(u) {
+  const open = { ...LETS, ...mixed({ ...LISTENS, nod: 9 }, OPENS, Math.min(1, u * 2.6)) };
+  const calm = Object.fromEntries(Object.keys(open).map((k) => [k, AIR[k] ?? 0]));
+  const s = Math.max(0, (u - 0.4) / 0.6);
+  return mixed(open, calm, s * s * (3 - 2 * s));
+}
 const OVER = { ...lefts([0.16, 0.09, 0.05], [1, 0, 0], [0, 1, 0]), lift: 26, y: 0.14 };
 export const banquet = {
-  seconds: 4.4,
+  seconds: 4.5,
   hits: [0.4, 3.16],
   rows: [
     [0, {}],
@@ -89,28 +104,14 @@ export const banquet = {
     [1.55, STANDS, 'out'],
     [1.7, { ...STANDS, nod: 4 }],
     [1.701, { ...STANDS, ...asIfHeld([0.0, 0.1, 0.21], 95, 2), bare: 1, nod: 4 }],
-    // the hand floats out and up, in no hurry, and is held a moment
-    [2.02, { ...LETS, ...lefts([0.09, 0.12, 0.21], [0.6, 0.2, 0.6], [0, 1, 0], -0.1), nod: 2, y: 0.15 }],
-    [2.36, { ...LETS, ...fingers([0.1, 0.28, 0.18], 0.1), nod: 7, tilt: 3, y: 0.158 }],
-    [2.58, { ...LETS, ...fingers([0.1, 0.35, 0.14], 0.42), nod: 6, tilt: 5, y: 0.16 }, 'out'],
-    [2.69, { ...LETS, ...fingers([0.1, 0.355, 0.14], 0.45), nod: 6, tilt: 5, y: 0.16 }],
-    [2.73, { ...LETS, ...fingers([0.125, 0.32, 0.15], 1), nod: 9, tilt: 4 }, 'in'],
-    [3.1, { ...LETS, ...fingers([0.12, 0.315, 0.15], 0.9), nod: 10, tilt: 4 }],
+    // the hand floats up in one breath and is held a moment
+    ...floats([1.701, 2.6], [SKIRT, PAST, READY], (u) => mixed({ ...raised, nod: 4, tilt: 0, y: 0.14 }, raised, u)),
+    [2.67, { ...LETS, ...LISTENS, ...READY }],
+    // a flick of the wrist, not of the arm
+    [2.72, { ...LETS, ...LISTENS, ...fingers([0.112, 0.33, 0.152], 1, [0.6, 0.85, 0.12]), nod: 9 }, 'in'],
+    [2.95, { ...LETS, ...LISTENS, ...fingers([0.105, 0.338, 0.152], 0.75, [0.35, 0.95, 0.12]), nod: 9 }, 'out'],
     // the last of them falls: her wings open, and the hand sinks as slowly as it rose
-    [3.24, { ...LETS, ...fingers([0.12, 0.31, 0.17], 0.4), nod: 14, lift: 34, fore: -30, curl: -14, y: 0.18 }, 'out'],
-    [
-      3.75,
-      {
-        ...LETS,
-        ...lefts([0.12, 0.18, 0.21], [0.8, 0.25, 0.5], [0.2, 1, 0], -0.1),
-        nod: 9,
-        tilt: 3,
-        lift: 26,
-        fore: -20,
-        curl: -8,
-        y: 0.17,
-      },
-    ],
-    [4.4, {}],
+    ...floats([3.12, 4.5], [fingers([0.105, 0.338, 0.152], 0.75, [0.35, 0.95, 0.12]), PAST, SINKS], rests),
+    [4.501, {}],
   ],
 };
