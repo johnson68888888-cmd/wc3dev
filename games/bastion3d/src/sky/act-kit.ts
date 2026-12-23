@@ -19,6 +19,12 @@ export function muzzleOf(f: Fighter, at: readonly number[]): P3 {
   const [x, y, z] = f.spot(at);
   return [x, y + groundY(f.x, f.z), z];
 }
+/** Where the titan's hill comes down: on his mark, never at his own feet. */
+export function hillFall(f: Fighter): P3 {
+  const d = Math.min(9.5, Math.max(5.5, Math.hypot(f.aim.x - f.x, f.aim.z - f.z)));
+  const [x, z] = [f.x + Math.sin(f.yaw) * d, f.z + Math.cos(f.yaw) * d];
+  return [x, groundY(x, z), z];
+}
 export const passed = (at: number, was: number, t: number): boolean => was < at && t >= at;
 export const body = (id: number): P3 | undefined => {
   const i = rowOf(id);

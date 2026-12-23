@@ -145,6 +145,8 @@ export const shatter: Show = (s, n, a) => {
       const turn = ((i + 0.6 * dice(j, 1)) / many) * 6.283;
       const far = r * (0.92 + 0.18 * dice(j, 2));
       const [x, z] = [n.x + Math.cos(turn) * far, n.z + Math.sin(turn) * far];
+      // none under himself
+      if (Math.hypot(x - n.path[0], z - n.path[1]) < 3.6) continue;
       tooth(s, x, z, turn, b - 0.06 * dice(j, 3), (2.1 + 0.8 * k) * (0.75 + 0.5 * dice(j, 4)), j);
     }
     pall(s, { ...n, seed: n.seed + k * 40 }, b, r * 1.15, 10 + k * 5);

@@ -4,11 +4,12 @@ import { unitClip } from '../data/sky-units.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
+import { hillFall } from './act-kit.ts';
 import { on, way } from './aura-kit.ts';
 import type { Fighter } from './fighter.ts';
 import type { Body } from './fighter-view.ts';
 import type { Tempest } from './storm.ts';
-import { GREY, MOLTEN, type Place3 } from './tones.ts';
+import { GREY, MOLTEN, type Place3, part } from './tones.ts';
 
 const STACKS = [
   ['Chest', -0.95, 1.55, 0.95],
@@ -20,7 +21,7 @@ const FISTS = [
 ] as const;
 const HEART = ['Chest', 0.9, 0.35, 0] as const;
 /** The hill leaves the ground, is over his head, and falls, by the skill's clock. */
-const HILL = { from: 0.7, over: 1.75, size: 3.7 };
+const HILL = { from: 0.7, over: 1.75, thrown: 2.3, size: 3.7 };
 
 /** 0..1 how hard the furnace is blown right now. */
 function draught(f: Fighter, b: Body): number {
@@ -111,11 +112,14 @@ function hill(s: Tempest, f: Fighter, b: Body): void {
   const over = way(f.t, 1.3, HILL.over);
   const { size } = HILL;
   const fwd = 0.9 * (1 - over);
-  const p: Place3 = [
+  const held: Place3 = [
     (r[0] + l[0]) / 2 + Math.sin(f.yaw) * fwd,
     (r[1] + l[1]) / 2 + size * (0.32 * over - 0.55 * (1 - out)),
     (r[2] + l[2]) / 2 + Math.cos(f.yaw) * fwd,
   ];
+  // it leaves his hands and flies nearly straight
+  const gone = way(f.t, HILL.thrown, falls);
+  const p = part(held, hillFall(f), gone);
   const near = way(f.t, 1.6, falls);
   const quiver = 0.05 * Math.sin(s.time * 55) * (0.4 + near);
   s.relics.hill.put(

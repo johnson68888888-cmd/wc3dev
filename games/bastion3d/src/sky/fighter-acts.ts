@@ -6,6 +6,7 @@ import { ascended, emperor } from './boss-acts.ts';
 import { FIGHTERS, mended, worn } from './decoy.ts';
 import type { Fighter } from './fighter.ts';
 import { sendOff } from './flight.ts';
+import { titan } from './titan-acts.ts';
 import { blast, inDisc, later, nearest, note, rake, rowOf, sector, wound } from './war.ts';
 
 const guard: Acts = {
@@ -227,29 +228,6 @@ const arbiter: Acts = {
     note('slash', f.x, y, f.z, yaw, 4.6, [1]);
     note('parting', x, y, z, yaw, 13, [0.32]);
     later(0.32, () => rake(x, z, yaw, 0, 13, 1.7, dmg * 2.4, { push: 1.6 }));
-  },
-};
-const titan: Acts = {
-  hit(f, clip, k, at) {
-    const { dmg } = UNIT.U07;
-    const p = muzzleOf(f, at);
-    const y = groundY(p[0], p[2]);
-    if (clip !== 'Skill') {
-      blast(p[0], p[2], 3.1, dmg, { push: 2.6, stun: 0.7, rim: 0.7 });
-      note('crush', p[0], y, p[2], f.yaw, 3.1);
-      return;
-    }
-    if (k === 0) {
-      note('dig', p[0], y, p[2], f.yaw, 1);
-      blast(p[0], p[2], 3.4, dmg * 0.5, { push: 1.6, stun: 1.6, rim: 1 });
-      return;
-    }
-    note('shatter', p[0], y, p[2], f.yaw, 11);
-    const struck = [new Set<number>(), new Set<number>(), new Set<number>()];
-    for (let w = 0; w < 3; w++)
-      later(w * 0.2, () => {
-        blast(p[0], p[2], 4 + w * 3.5, dmg * [1.5, 0.8, 0.6][w], { push: 3.6, stun: 1.3, rim: 1, struck: struck[w] });
-      });
   },
 };
 const drake: Acts = {

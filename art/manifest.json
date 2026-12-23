@@ -6107,8 +6107,8 @@
       "joints": [21],
       "format": ["KHR_texture_basisu"],
       "triangles": 61974,
-      "bytes": 10224492,
-      "gameBytes": 5912680,
+      "bytes": 10230864,
+      "gameBytes": 5927792,
       "lodBytes": 25069,
       "attachment": false
     }
