@@ -14,6 +14,7 @@ import {
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { GU } from '../render/uniforms.ts';
+import { hotSteel } from './sword-fire.ts';
 
 type F = T.Node<'float'>;
 type NightDial = ReturnType<typeof uniform<'float', number>>;
@@ -60,12 +61,15 @@ export function nightStone(src: T.MeshStandardMaterial, look: Night): T.Material
   const rim = graze.mul(graze).mul(graze);
   const night = mix(vec3(0.5, 0.1, 1.15), vec3(1.5, 1.2, 2.4), glow.mul(0.35).min(1)).mul(stone);
   const day = mix(vec3(1.25, 0.34, 0.03), vec3(2.6, 1.7, 0.7), glow.mul(0.35).min(1)).mul(stone.mul(0.05));
-  // awake he is black, and only his sword burns
-  const paint = texture(map).rgb.mul(sun.mul(-0.66).add(1));
+  // awake he is burnished bronze, that shows its own form where no light falls
+  const own = texture(map).rgb;
+  const steel = look.hot && hotSteel(map, hot);
+  const paint = steel ? mix(own, steel.paint, sun) : own.mul(mix(vec3(1), vec3(1.25, 1.05, 0.98), sun));
+  const fill = steel ? steel.light : own.mul(vec3(0.2, 0.15, 0.135)).mul(sun);
   const light = mix(night, day, sun)
     .mul(glow)
-    .add(mix(vec3(0.16, 0.14, 0.3), vec3(0.17, 0.06, 0.015), sun).mul(rim))
-    .add(vec3(1.9, 0.66, 0.1).mul(graze.mul(graze).add(0.09)).mul(hot));
+    .add(mix(vec3(0.16, 0.14, 0.3), vec3(0.34, 0.15, 0.05), sun).mul(rim))
+    .add(fill);
   const b0 = char && wound ? burnt(char, wound) : undefined;
   m.colorNode = b0 ? mix(paint, vec3(0.012, 0.01, 0.01), b0.black) : paint;
   const lit = b0 ? light.mul(b0.black.oneMinus()).add(b0.ember) : light;

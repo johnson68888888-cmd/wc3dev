@@ -4,15 +4,10 @@ import { showInstances, uploadFirst } from '@wc3dev/render';
 import { float } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { calamityModel } from './files.ts';
-import { arcInk, brandInk, crescentInk, sheathInk } from './sun-ink.ts';
+import { arcInk, crescentInk } from './sun-ink.ts';
+import { BRAND, BRANDED, brandInk, sheath, sheathInk } from './sword-fire.ts';
 
 type Way = readonly [number, number, number];
-/** The sword's own measures, metres along +y: where its edge begins, and how far the fire reaches past its point. */
-export const BRAND = { root: 2.9, tip: 10.5, fire: 15.5 } as const;
-
-/** Awake his sword is as many times as thick and as long. */
-export const BRANDED = [1.18, 1.32] as const;
-
 class Pool {
   readonly mesh: T.InstancedMesh;
   private readonly run?: T.InstancedBufferAttribute;
@@ -52,19 +47,6 @@ function crescent(): T.BufferGeometry {
     const r = 1 - 0.46 * (1 - v) * (1 - u * u);
     at.setXYZ(i, Math.sin(turn) * r, 0.16 * (1 - v) * v * 4 * (1 - u * u), Math.cos(turn) * r - 1);
   }
-  return geo;
-}
-/** A hull round the blade, flat like it, that runs out into a point. */
-export function sheath(): T.BufferGeometry {
-  const { root, fire } = BRAND;
-  const geo = new T.CylinderGeometry(1, 1, 1, 24, 28, true);
-  const at = geo.getAttribute('position');
-  for (let i = 0; i < at.count; i++) {
-    const v = at.getY(i) + 0.5;
-    const r = 1.2 * (0.4 + 0.65 * Math.min(1, v * 7)) * (1 - v ** 1.8) + 0.02;
-    at.setXYZ(i, at.getX(i) * r, root + (fire - root) * v, at.getZ(i) * r * 0.7);
-  }
-  geo.computeVertexNormals();
   return geo;
 }
 export class SunFire {

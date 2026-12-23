@@ -1,5 +1,5 @@
-// The fire of the eclipsed god's sword as materials: along an edge, along a leaping arc, and round a blade.
-import { fbm, snoise } from '@wc3dev/render';
+// The fire of the eclipsed god's sword as materials: along an edge, and along a leaping arc.
+import { fbm } from '@wc3dev/render';
 import {
   attribute,
   Discard,
@@ -77,40 +77,5 @@ export function arcInk(): T.Material {
     const k = facing().mul(0.42).add(flow.mul(1.05)).sub(0.5);
     return vec4(goldFire(k).mul(run.z), 1);
   })();
-  return m;
-}
-/** The fire round a blade, streaming from the hilt over the point. */
-export function sheathInk(burn: F): T.Material {
-  const m = coverInk(T.FrontSide);
-  m.colorNode = Fn(() => {
-    const v = uv().y;
-    const p = positionGeometry;
-    const flow = fbm(vec3(p.x.mul(1.3), p.y.mul(0.3).sub(GU.uTime.mul(3.4)), p.z.mul(1.7)))
-      .mul(0.5)
-      .add(0.5);
-    const fine = snoise(vec3(p.x.mul(3.1), p.y.mul(0.8).sub(GU.uTime.mul(7)), p.z.mul(3.4)));
-    const open = facing().oneMinus();
-    const ends = smoothstep(0, 0.35, v);
-    // the sword is seen through its middle; past the point the fire closes
-    const past = smoothstep(0.55, 0.72, v);
-    const ring = smoothstep(0.05, 0.4, open).mul(smoothstep(0.95, 0.55, open));
-    const lick = flow.add(fine.mul(0.3)).sub(v.mul(v).mul(0.45));
-    const there = ring
-      .max(past.mul(facing()))
-      .mul(smoothstep(0.28, 0.56, lick))
-      .mul(ends)
-      .mul(burn);
-    return vec4(goldFire(lick.mul(1.15).sub(0.22)).mul(there), there.mul(0.35));
-  })();
-  return m;
-}
-/** A sword drunk with fire: black, its outline and its hollows glowing. */
-export function brandInk(src: T.MeshStandardMaterial, heat: F): T.Material {
-  const m = new T.MeshStandardNodeMaterial();
-  const { map, normalMap, roughnessMap, metalnessMap } = src;
-  Object.assign(m, { map, normalMap, roughnessMap, metalnessMap, metalness: 0.5 });
-  m.colorNode = vec3(0.02, 0.016, 0.018);
-  const open = facing().oneMinus();
-  m.emissiveNode = vec3(1.7, 0.62, 0.1).mul(open.mul(open).add(0.05)).mul(heat);
   return m;
 }

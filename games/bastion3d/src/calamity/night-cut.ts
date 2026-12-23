@@ -1,12 +1,17 @@
 // What the great sword leaves in the air: a sheet of night behind the blade, black, and at its outer edge one thin cold
-// line. One unbroken ribbon along the way the blade has come; only a blow draws it.
-import { fbm } from '@wc3dev/render';
-import { attribute, mix, positionWorld, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
+// line; awake, a sheet of fire. One unbroken ribbon along the way the blade has come; only a blow draws it.
+import { fbm, snoise } from '@wc3dev/render';
+import { attribute, mix, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { GU } from '../render/uniforms.ts';
+import { coverInk } from './sun-ink.ts';
+import { paleFire } from './sword-fire.ts';
 
-const [KEPT, FINE] = [26, 4];
-const LASTS = 0.2;
+const [KEPT, FINE] = [64, 6];
+/** Seconds it stays: the cold night, and the fire. */
+const [LASTS, BURNS] = [0.2, 0.34];
+/** Metres in one step that are no swing any more. */
+const JUMP = 45;
 interface Trace {
   at: number;
   /** Root and tip of the blade, and how hard it cuts 0..1. */
@@ -14,37 +19,41 @@ interface Trace {
   power: number;
 }
 type Sun = ReturnType<typeof uniform<'float', number>>;
-function sheetInk(sun: Sun): T.MeshBasicNodeMaterial {
-  const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
-  m.blending = T.CustomBlending;
-  m.blendSrc = T.OneFactor;
-  m.blendDst = T.OneMinusSrcAlphaFactor;
-  // across the blade 0..1, seconds left 0..1, power
-  const a = attribute<'vec3'>('aCut', 'vec3');
+/** The night: a dark veil and one thin cold line. `a`: across the blade 0..1, seconds left 0..1, power. */
+function coldSheet(a: T.Node<'vec3'>): T.Node<'vec4'> {
   const left = a.y.mul(a.z);
-  // fire is torn, the night is not
-  const torn = fbm(positionWorld.mul(0.42).sub(vec3(0, GU.uTime.mul(3), 0)))
-    .mul(0.5)
-    .add(0.5);
-  const frays = mix(1, smoothstep(0.1, 0.55, torn.add(a.y.mul(0.55)).sub(0.25)), sun);
-  const edge = smoothstep(sun.mul(-0.07).add(0.94), 0.975, a.x).mul(smoothstep(1, 0.985, a.x));
-  const veil = smoothstep(0.25, 0.95, a.x).mul(left).mul(frays).mul(0.72);
+  const edge = smoothstep(0.94, 0.975, a.x).mul(smoothstep(1, 0.985, a.x));
+  const veil = smoothstep(0.25, 0.95, a.x).mul(left).mul(0.72);
   const glow = smoothstep(0.7, 0.96, a.x).mul(left);
-  const light = mix(
-    vec3(0.012, 0.004, 0.03),
-    mix(vec3(0.3, 0.12, 0.62), vec3(2.6, 0.85, 0.1), sun),
-    glow.mul(sun.mul(0.5).add(0.4)),
-  ).mul(veil);
-  m.colorNode = vec4(
-    light.add(
-      mix(vec3(2.1, 2.2, 2.7), vec3(2.4, 1.3, 0.36), sun)
-        .mul(edge)
-        .mul(frays)
-        .mul(a.y.pow(0.6))
-        .mul(a.z),
-    ),
-    veil,
-  );
+  const light = mix(vec3(0.012, 0.004, 0.03), vec3(0.3, 0.12, 0.62), glow.mul(0.4)).mul(veil);
+  return vec4(light.add(vec3(2.1, 2.2, 2.7).mul(edge).mul(a.y.pow(0.6)).mul(a.z)), veil);
+}
+/** The fire: threads drawn out along the sweep, that thin from the hilt outwards and last longest at the point. */
+function fireSheet(a: T.Node<'vec3'>): T.Node<'vec4'> {
+  const age = a.y.oneMinus();
+  // the moment the blade was there: a thread stays where it was laid, and only drifts
+  const laid = GU.uTime.sub(age.mul(BURNS));
+  const drift = snoise(vec3(a.x.mul(2.5), laid.mul(9), GU.uTime.mul(1.4)))
+    .mul(0.12)
+    .mul(age.add(0.3));
+  const x = a.x.add(drift);
+  const broad = fbm(vec3(x.mul(5), laid.mul(9), 3));
+  const fine = snoise(vec3(x.mul(17), laid.mul(13), 8));
+  // torn into strings from the hilt outwards; the last of it is a thread behind the point
+  const left = broad.mul(0.6).add(fine.mul(0.3)).add(x.mul(1.25)).sub(0.72).sub(age.mul(0.62));
+  const there = smoothstep(0, 0.09, left)
+    .mul(smoothstep(1.02, 0.985, x))
+    .mul(smoothstep(0, 0.25, a.y))
+    .mul(a.z);
+  const heat = smoothstep(0, 0.55, left)
+    .sub(age.mul(0.45))
+    .add(smoothstep(0.9, 0.98, a.x).mul(a.y).mul(0.5));
+  return vec4(paleFire(heat).mul(there), there.mul(0.55));
+}
+function sheetInk(sun: Sun): T.Material {
+  const m = coverInk();
+  const a = attribute<'vec3'>('aCut', 'vec3');
+  m.colorNode = mix(coldSheet(a), fireSheet(a), sun);
   return m;
 }
 export class NightCut {
@@ -68,6 +77,13 @@ export class NightCut {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 6;
   }
+  private get lasts(): number {
+    return this.sun.value > 0.5 ? BURNS : LASTS;
+  }
+  /** He was not to be seen: the next blow begins a new sheet. */
+  forget(): void {
+    this.past = [];
+  }
   /** The blade is now between `root` and `tip`; `blow`: whether it cuts at all. */
   follow(dt: number, root: T.Vector3, tip: T.Vector3, blow: boolean): void {
     if (dt <= 0) return;
@@ -75,10 +91,10 @@ export class NightCut {
     const [last] = this.past;
     const p = [root.x, root.y, root.z, tip.x, tip.y, tip.z];
     const moved = last ? Math.hypot(p[3] - last.p[3], p[4] - last.p[4], p[5] - last.p[5]) : 0;
-    const want = blow && moved < 14 ? Math.min(1, Math.max(0, (moved / dt - 45) / 70)) : 0;
+    const want = blow && moved < JUMP ? Math.min(1, Math.max(0, (moved / dt - 45) / 70)) : 0;
     const was = last?.power ?? 0;
-    this.past.unshift({ at: this.clock, p, power: moved < 14 ? was + (want - was) * (1 - Math.exp(-dt * 40)) : 0 });
-    this.past = this.past.filter((t) => this.clock - t.at < LASTS).slice(0, KEPT);
+    this.past.unshift({ at: this.clock, p, power: moved < JUMP ? was + (want - was) * (1 - Math.exp(-dt * 40)) : 0 });
+    this.past = this.past.filter((t) => this.clock - t.at < this.lasts).slice(0, KEPT);
   }
   draw(): void {
     const { past, at, cut } = this;
@@ -86,12 +102,12 @@ export class NightCut {
     if (!this.mesh.visible) return;
     let n = 0;
     for (let k = 0; k + 1 < past.length; k++) {
-      const four = [past[Math.max(0, k - 1)], past[k], past[k + 1], past[Math.min(past.length - 1, k + 2)]];
+      const four = [past[k - 1] ?? ahead(past), past[k], past[k + 1], past[Math.min(past.length - 1, k + 2)]];
       for (let f = 0; f < FINE; f++) {
         const u = f / FINE;
-        const q = four[1].p.map((_, i) => curve(four[0].p[i], four[1].p[i], four[2].p[i], four[3].p[i], u));
+        const q = four[1].p.map((_, i) => curve(four, i, u));
         const age = this.clock - (four[1].at + (four[2].at - four[1].at) * u);
-        const left = Math.max(0, 1 - age / LASTS);
+        const left = Math.max(0, 1 - age / this.lasts);
         const power = four[1].power + (four[2].power - four[1].power) * u;
         at.setXYZ(n, q[0], q[1], q[2]);
         cut.setXYZ(n++, 0, left, power);
@@ -103,7 +119,15 @@ export class NightCut {
     at.needsUpdate = cut.needsUpdate = true;
   }
 }
-/** Smooth way from b to c. */
-function curve(a: number, b: number, c: number, d: number, u: number): number {
-  return b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
+/** Where the blade goes next if it keeps to its curve: without it the newest stretch would be straight. */
+function ahead([a, b, c = b]: Trace[]): Trace {
+  return { ...a, at: 2 * a.at - b.at, p: a.p.map((v, i) => 3 * v - 3 * b.p[i] + c.p[i]) };
+}
+/** Smooth way of the `i`th measure from the second to the third of `four`; frames are not all of a length. */
+function curve([a, b, c, d]: readonly Trace[], i: number, u: number): number {
+  const span = c.at - b.at;
+  const from = ((c.p[i] - a.p[i]) / (c.at - a.at || 1)) * span;
+  const to = ((d.p[i] - b.p[i]) / (d.at - b.at || 1)) * span;
+  const [u2, u3] = [u * u, u * u * u];
+  return b.p[i] * (2 * u3 - 3 * u2 + 1) + from * (u3 - 2 * u2 + u) + c.p[i] * (3 * u2 - 2 * u3) + to * (u3 - u2);
 }

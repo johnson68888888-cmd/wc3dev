@@ -12,8 +12,8 @@ import type { FallenEmperor } from './eclipse.ts';
 import { calamityModel } from './files.ts';
 import { seamOmen } from './firmament-show.ts';
 import { nightStone } from './night-stone.ts';
-import { BRAND, BRANDED, sheath } from './sun-fire.ts';
-import { sheathInk } from './sun-ink.ts';
+import { BRAND, BRANDED } from './sword-fire.ts';
+import { SwordFlame } from './sword-flame.ts';
 import { WAKING_AT } from './waking-show.ts';
 
 /** Until then in his waking the sword goes from one body to the other and cuts nothing. */
@@ -66,8 +66,7 @@ export class EclipseBody {
   );
   /** His sword's own light goes over to gold with him. */
   private readonly gilt = uniform(0);
-  private readonly burn = uniform(0);
-  private readonly flame = new T.Mesh(sheath(), sheathInk(this.burn));
+  private readonly flame = new SwordFlame();
   private readonly sword = calamityModel('W03').scene;
   private readonly root = new T.Vector3();
   private readonly tip = new T.Vector3();
@@ -81,14 +80,12 @@ export class EclipseBody {
 
   constructor() {
     this.group.add(this.sword);
-    this.flame.frustumCulled = false;
-    this.flame.renderOrder = 5;
     this.sword.matrixAutoUpdate = false;
     this.sword.traverse((o) => {
       if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial)
-        o.material = nightStone(o.material, { glow: this.glow, sun: this.gilt, hot: this.burn });
+        o.material = nightStone(o.material, { glow: this.glow, sun: this.gilt, hot: this.flame.burn });
     });
-    this.sword.add(this.flame);
+    this.sword.add(this.flame.mesh);
   }
   hide(): void {
     this.sword.visible = false;
@@ -106,12 +103,14 @@ export class EclipseBody {
     body.root.visible = !hidden;
     this.sword.visible = !hidden || (clip === 'Birth' && t > 0.86);
     if (!m.down && !hidden && !aloft(clip, t)) body.mark(m, [0], 3.4);
-    this.burn.value += (drunk(m, t) - this.burn.value) * (1 - Math.exp(-dt * 16));
-    this.flame.visible = this.burn.value > 0.01;
+    const { burn } = this.flame;
+    burn.value += (drunk(m, t) - burn.value) * (1 - Math.exp(-dt * 16));
     this.wake(m, t);
     this.hold(body, size, m.awake);
     if (clip === 'Arise') this.torn(t);
     this.reach();
+    this.flame.follow(this.sword.matrix, dt);
+    if (hidden) s.cut.forget();
     this.kindle(m, t, dt);
     s.cut.follow(
       dt,
