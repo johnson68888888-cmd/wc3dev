@@ -15,6 +15,7 @@ import { STAG } from '../../data/lords.ts';
 import { PORTRAITS } from '../../data/portraits.ts';
 import { SET_KEYS } from '../../data/sets.ts';
 import { SKILL_KEYS } from '../../data/skills.ts';
+import { SKY_UNITS } from '../../data/sky-hires.ts';
 import { SKY_KEY } from '../../data/sky-wild.ts';
 import { STATUS, STATUS_KEYS } from '../../data/status.ts';
 import { UDEF } from '../../data/units.ts';
@@ -160,7 +161,8 @@ describe('icons', () => {
 
   it('portraits, items, stones, statuses, combat types and skills all ship painterly artwork', () => {
     const painted: IconName[] = [
-      ...Object.keys(UDEF),
+      // the sky forge has no stills yet: line icons stand in
+      ...Object.keys(UDEF).filter((k) => !Object.hasOwn(SKY_UNITS, k)),
       ...Object.keys(BDEF).filter((k) => !colonySite(k)),
       ...Object.keys(FOE_ICON).map((k) => `foe:${k}`),
       ...SHOP_ORDER,

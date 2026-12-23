@@ -1,6 +1,6 @@
 // The court's rules for the army's step: who starts which move, the clock of each move, and the water let loose.
 import { hypot, lerpAngle } from '@wc3dev/core';
-import { COURT_STATS, EMPRESS_RAGE } from '../data/court-wild.ts';
+import { COURT_STATS, EMPRESS_RAGE, isCourt } from '../data/court-wild.ts';
 import { COURT, courtClip, type Deed, TIDE } from '../data/tide.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
@@ -150,7 +150,9 @@ export const RIVAL = { step: memberStep };
 const house: Partial<GuestRules> = {
   enrol,
   step(s, dt) {
-    const m = memberOf(s) ?? (s.def.guest && join(s, s.def.guest.id));
+    const id = s.def.guest?.id;
+    if (!id || !isCourt(id)) return false;
+    const m = memberOf(s) ?? join(s, id);
     return !!m && (m.proxy ? RIVAL.step(m, dt) : memberStep(m, dt));
   },
   cast(s, zi) {

@@ -10,7 +10,7 @@ export const REASON = {
   noMats: t`材料不足`,
   queueFull: t`队列已满`,
   popCap: t`人口不足，请建造民居`,
-  needLodge: t`先占领矮人雇佣兵营、守林人营地或潮汐神殿`,
+  needLodge: t`先占领矮人雇佣兵营、守林人营地、潮汐神殿或三联机兵巢`,
   needLord: t`先击败一位世界首领`,
   oneLordAltar: t`首领祭坛限建一座（含在建）`,
   uniqueGiant: t`已有{0}在场或正在招募`,

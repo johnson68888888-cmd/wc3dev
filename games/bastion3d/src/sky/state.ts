@@ -38,7 +38,17 @@ export function skyHash(h: Hasher): void {
   if (!FIGHTERS.length && !TOWERS.length && !shots.length && !due.length && !lifts.length) return;
   h.num(WAR.time).num(WAR.serial).num(WAR.dealt);
   for (const f of FIGHTERS) {
-    h.str(f.id).str(f.clip).num(f.who).num(f.key).num(f.t).num(f.hp).num(f.mark).num(f.x).num(f.z).num(f.yaw);
+    h.str(f.id)
+      .str(f.clip)
+      .num(f.who)
+      .num(f.key)
+      .num(f.t)
+      .num(f.hp)
+      .num(f.might)
+      .num(f.mark)
+      .num(f.x)
+      .num(f.z)
+      .num(f.yaw);
     if (f instanceof Emperor) h.num(f.charge).num(Number(f.full));
   }
   for (const w of TOWERS) h.str(w.id).num(w.t).num(w.mark).num(w.yaw).num(w.pitch).num(w.shots);

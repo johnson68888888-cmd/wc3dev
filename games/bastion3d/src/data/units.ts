@@ -11,6 +11,7 @@ import { CONTRACTS, HIRE_WINDUP } from './hires.ts';
 import { FOREST_GIANTS, STAG } from './lords.ts';
 import { PRIEST } from './priest.ts';
 import { CREW, SHIELD_GUARD } from './siege.ts';
+import { SKY_UNITS } from './sky-hires.ts';
 import { VITALS, type Vitals } from './vitals.ts';
 
 export interface UnitDef extends Vitals {
@@ -224,6 +225,7 @@ const TABLE = {
   ...CONTRACTS,
   ...FOREST_GIANTS,
   ...COURT_UNITS,
+  ...SKY_UNITS,
 } as const satisfies Record<string, Omit<UnitDef, 'key' | keyof Vitals>>;
 export type UnitKey = keyof typeof TABLE;
 const V: Record<UnitKey, Vitals> = VITALS;

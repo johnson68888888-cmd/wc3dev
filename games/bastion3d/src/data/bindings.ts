@@ -67,6 +67,7 @@ export const BINDING_DEFAULTS = {
     'key:Shift+KeyQ',
     'key:Shift+KeyW',
     'key:Shift+KeyE',
+    ...['key:Shift+KeyR', 'key:Shift+KeyD', 'key:Shift+KeyA'],
   ],
   repair: ['key:KeyT'],
   upgrade: ['key:KeyU'],

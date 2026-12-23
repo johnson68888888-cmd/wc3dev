@@ -36,7 +36,7 @@ const bonuses: Record<FrontierSite, string> = {
   'court-vault': '',
   'court-stele': t`英雄技能冷却缩短 10%`,
   'sky-palace': '',
-  'sky-hive': t`照亮四周 42 米`,
+  'sky-hive': t`解锁雇佣兵营，可招募苍钢近卫、裂空猎鹰、雷牙战狼、浮游修复者和裂地巨蝎`,
   'sky-shrine': t`照亮四周 42 米`,
   'sky-works': t`照亮四周 42 米`,
   'sky-vault': '',
@@ -51,6 +51,8 @@ function clearedMsg(gold: number, k: number): string {
   if (rank === LORD_RANK.caldera) return t`焚山之主已倒下！+${gold} 金币，解锁首领祭坛，可招募熔岩巨像和焚山之主`;
   if (rank === LORD_RANK.empress) return t`深渊女帝已倒下！+${gold} 金币，解锁首领祭坛，可招募沉舰铁卫和深渊女帝`;
   if (rank === LORD_RANK.stag) return t`荆冠鹿王已倒下！+${gold} 金币，解锁首领祭坛，可招募古树卫士和荆冠鹿王`;
+  if (rank === LORD_RANK.emperor)
+    return t`苍翼龙皇已倒下！+${gold} 金币，解锁首领祭坛，可招募苍翼裁决者、山岳泰坦、星陨亚龙和苍翼龙皇`;
   if (rank) return t`${lordOf(rank)?.name}已倒下！+${gold} 金币`;
   const c = G.camps[k];
   return campClearedMsg(campTitle(c), gold, c?.refilledAt ? 0 : CAMPS.tiers[c?.tier ?? 0].xp);

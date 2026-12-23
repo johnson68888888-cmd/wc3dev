@@ -80,7 +80,7 @@ export const PORTRAITS = {
   | import('./frontier.ts').Wildlife
   | 'crown-stag'
   | SkyKey
-  | Exclude<UnitKey, CourtKey>
+  | Exclude<UnitKey, CourtKey | SkyKey>
   | (typeof CROWD_LOOKS)[number][number]
   | 'father'
   | 'king',

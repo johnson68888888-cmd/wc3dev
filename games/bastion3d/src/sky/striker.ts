@@ -30,6 +30,9 @@ export abstract class Striker extends Posture {
   t = 0;
   private was = 0;
   hp: number;
+  /** Its life when whole, and how many times its kind's blow it strikes: a hired one's grow with its rank. */
+  whole: number;
+  might = 1;
   mark = 0;
   /** Where the running move is aimed. */
   readonly aim = { x: 0, z: 0 };
@@ -52,7 +55,7 @@ export abstract class Striker extends Posture {
     super(id, x, z, yaw);
     this.f = f;
     this.who = WAR.serial++;
-    this.hp = UNIT[id].hp;
+    this.hp = this.whole = UNIT[id].hp;
     this.wait = 2 + (this.who % 5) * 0.7;
   }
   /** What its blows answer to. */
@@ -61,7 +64,7 @@ export abstract class Striker extends Posture {
   }
   /** One ordinary blow; every skill counts in these. */
   get dmg(): number {
-    return this.def.dmg;
+    return this.def.dmg * this.might;
   }
   get down(): boolean {
     return this.clip === 'Death';
@@ -87,14 +90,14 @@ export abstract class Striker extends Posture {
     this.hp -= dmg;
     this.sore += dmg;
     this.calm = 0;
-    if (this.hp <= 0 || this.steady > 0 || this.sore <= this.def.hp * 0.05 || !isStill(this.clip)) return;
+    if (this.hp <= 0 || this.steady > 0 || this.sore <= this.whole * 0.05 || !isStill(this.clip)) return;
     this.sore = 0;
     this.steady = COMPOSED;
     this.begin('Hurt');
   }
   heal(by: number): number {
     if (this.down) return 0;
-    const got = Math.min(by, this.def.hp - this.hp);
+    const got = Math.min(by, this.whole - this.hp);
     this.hp += got;
     return got;
   }

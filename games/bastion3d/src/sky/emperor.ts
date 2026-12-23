@@ -44,7 +44,7 @@ export class Emperor extends Fighter {
   /** The other body, whole again. */
   become(form: FormId): void {
     this.id = form;
-    this.hp = UNIT[form].hp;
+    this.hp = this.whole = UNIT[form].hp;
     this.charge = 0;
     this.full = false;
     this.turn = 0;
@@ -62,7 +62,7 @@ export class Emperor extends Fighter {
   }
   override feel(dmg: number): void {
     super.feel(dmg);
-    if (this.form === 'J2' && this.hp < UNIT.J2.hp * TURNS && this.clip !== 'Ascend') this.begin('Ascend');
+    if (this.form === 'J2' && this.hp < this.whole * TURNS && this.clip !== 'Ascend') this.begin('Ascend');
   }
   /** Asleep in his first form again, whole: nothing he had gathered is left. */
   override calmDown(): void {

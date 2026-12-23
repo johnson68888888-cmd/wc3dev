@@ -31,9 +31,7 @@ export const machineIn = (i: number): Fighter | undefined => {
   for (let k = 0; k < FIGHTERS.length; k++) if (FIGHTERS[k].key === key) return FIGHTERS[k];
   return undefined;
 };
-/** The machine that fights in soldier `s`. */
-export const fighterOf = (s: Soldier): Fighter | undefined => FIGHTERS.find((f) => f.key === -s.id);
-function man(id: UnitId, x: number, z: number, yaw: number, f: number, key: number): Fighter {
+export function man(id: UnitId, x: number, z: number, yaw: number, f: number, key: number): Fighter {
   const m = isForm(id) ? new Emperor(id, x, z, yaw, f) : new Fighter(id, x, z, yaw, f);
   m.key = key;
   FIGHTERS.push(m);
@@ -49,6 +47,7 @@ function pull(m: Fighter, i: number): void {
   [m.px, m.pz, m.pyaw] = [m.x, m.z, m.yaw];
   [m.x, m.z, m.yaw] = [Z.x[i], Z.z[i], Z.yaw[i]];
   m.hp = Z.hp[i];
+  m.whole = Z.mhp[i];
   m.f = Z.f[i];
 }
 function push(m: Fighter, i: number): void {
@@ -64,12 +63,13 @@ function reshape(m: Fighter, i: number): void {
   Z.hp[i] = Z.mhp[i] = UNIT[m.id].hp;
   Z.sc[i] = scaleOf(m.id);
 }
-/** Its row is gone or dying: it falls where it stood. */
-function fall(m: Fighter, dt: number): void {
+/** Whoever lived for it is gone: it falls where it stood. */
+export function fall(m: Fighter, dt: number): void {
   if (!m.down) {
     m.hp = 0;
     m.begin('Death');
-    if (m.id === 'J3') recordEmperor(m.x, m.z);
+    // a hired one's end is nobody's legend
+    if (m.id === 'J3' && m.key > 0) recordEmperor(m.x, m.z);
   }
   m.step(dt);
 }

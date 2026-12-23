@@ -20,11 +20,14 @@ import {
 } from '../data/damage.ts';
 import { isHire, isMortar, WARDENS } from '../data/frontier.ts';
 import { ECO_TICK } from '../data/game.ts';
+import type { GuardId } from '../data/hall-posts.ts';
 import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
 import { isGiant, STAG } from '../data/lords.ts';
 import { MORTAR } from '../data/siege.ts';
 import { SKILL } from '../data/skills.ts';
+import { isForm, MOVES, TURNS } from '../data/sky-boss.ts';
+import { isUnit, UNIT, type UnitId } from '../data/sky-units.ts';
 import { COURT } from '../data/tide.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
 import { currentLang, t, tr } from '../i18n/t.ts';
@@ -109,6 +112,13 @@ export const ORDER_TIP = {
 } as const satisfies Record<PointOrder | HaltOrder, string>;
 
 /** A fighter of the sunken court: what it casts by itself. */
+const forgeTip = (id: UnitId): string =>
+  isForm(id)
+    ? joinClauses([
+        t`自动施放${[...MOVES.J2, ...MOVES.J3].map((s) => s.name).join(t`、`)}。`,
+        t`生命低于 ${Math.round(TURNS * 100)}% 后变身，变身时不受伤害，变身后生命全满`,
+      ])
+    : t`自动施放${UNIT[id].skill}：${UNIT[id].note}。`;
 const courtTip = (id: CourtId): string =>
   joinClauses([
     t`自动施放${Object.values(COURT[id].skills)
@@ -117,6 +127,7 @@ const courtTip = (id: CourtId): string =>
     id === 'T1' ? t`站稳后不会被击退。` : '',
     id === 'QE' ? t`每命中三次，下一次命中引发回流。` : '',
   ]);
+const guardTip = (id: GuardId): string => (isUnit(id) ? forgeTip(id) : courtTip(id));
 function pactTip(d: UnitDef): string {
   const ability =
     d.key === CALDERA
@@ -126,19 +137,21 @@ function pactTip(d: UnitDef): string {
         : d.key === 'tomb-oak'
           ? t`古树重击，擅长在前线承受伤害。`
           : d.guest
-            ? courtTip(d.guest.id)
+            ? guardTip(d.guest.id)
             : t`重拳近战，擅长攻城。`;
   return joinClauses([ability, t`${statLine(d)}。招募 ${d.bt} 秒，占 ${d.pop} 人口。限一名，不可驻军。`]);
 }
+/** Which landmark sells it, and what a guard of a hall casts by itself. */
+function hireTip(d: UnitDef): string {
+  if (!isHire(d.key)) return '';
+  if (WARDENS.some((k) => k === d.key)) return t`雇佣兵，需占领守林人营地。`;
+  if (!d.guest) return t`雇佣兵，需占领矮人雇佣兵营。`;
+  const { id } = d.guest;
+  return joinClauses([isUnit(id) ? t`雇佣兵，需占领三联机兵巢。` : t`雇佣兵，需占领潮汐神殿。`, guardTip(id)]);
+}
 /** What sets a soldier apart, from its data: mercenary contract, attack and armour type, taunt, critical hits. */
 function traits(d: UnitDef): string {
-  const hire = isHire(d.key)
-    ? WARDENS.some((k) => k === d.key)
-      ? t`雇佣兵，需占领守林人营地。`
-      : d.guest
-        ? joinClauses([t`雇佣兵，需占领潮汐神殿。`, courtTip(d.guest.id)])
-        : t`雇佣兵，需占领矮人雇佣兵营。`
-    : '';
+  const hire = hireTip(d);
   const heal = d.key === 'ivory-priestess' ? t`每 2 秒治疗 8 米内生命比例最低的友军 25 点，英雄减半。` : '';
   const kind = t`${ATK_NAME[d.atkType ?? 'normal']}攻击，${ARMOR_NAME[d.armorType]}`;
   const taunt = d.taunt ? t`，吸引 ${d.taunt} 米内的僵尸攻击自己` : '';

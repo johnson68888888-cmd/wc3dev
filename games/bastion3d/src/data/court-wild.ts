@@ -57,6 +57,7 @@ export const COURT_ZRANK = {
 } as const;
 const byRank: (CourtId | undefined)[] = [];
 for (const id of Object.keys(COURT_RANK) as CourtId[]) byRank[COURT_RANK[id]] = id;
+export const isCourt = (id: string): id is CourtId => Object.hasOwn(COURT_STATS, id);
 /** Which of the court a zombie row of this rank is. */
 export const courtOf = (rank: number): CourtId | undefined => byRank[rank];
 
