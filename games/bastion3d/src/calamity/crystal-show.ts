@@ -5,11 +5,11 @@ import { smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import { bladeFan, FAN } from './blade-fan.ts';
 import type { Brood } from './brood.ts';
 import { NIGHT_COLD, NIGHT_VIOLET, scatter, unit } from './crags.ts';
 import { calamityModel } from './files.ts';
+import { floorY } from './lens.ts';
 import { NEST, nestSpot } from './nest.ts';
 import { NightFunnel } from './night-funnel.ts';
 import { TAU } from './show-kit.ts';
@@ -62,7 +62,7 @@ export class NightCrystal {
   }
   private middle(): Way {
     const [x, z] = nestSpot(AT.ahead, 0);
-    return [x, groundY(NEST.x, NEST.z) + MIDDLE, z];
+    return [x, floorY(NEST.x, NEST.z) + MIDDLE, z];
   }
   /** Splinters wind in from all round, slowly at first, and go into the stone. */
   private streams(s: Brood, now: number, force: number, strain: number): void {

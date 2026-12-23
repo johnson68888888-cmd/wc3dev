@@ -38,6 +38,8 @@ export interface Nature {
   rest: number;
   /** How close it goes to strike. */
   close: number;
+  /** World metres to one of those it was choreographed in, which all its tables are in. */
+  scale: number;
   /** Height of its life bar. */
   tall: number;
   /** Clips that enough wounds break off, and the second at which the lab breaks its long one. */

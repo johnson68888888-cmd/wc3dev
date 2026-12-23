@@ -89,6 +89,7 @@ export const FALLEN_NATURE: Nature = {
   sight: 50,
   rest: 0.35,
   close: CLEAVE.reach * 0.7,
+  scale: 0.32,
   tall: 18.6,
   frail: ['Rift'],
   broken: { move: 'Sunder', at: 1.7 },

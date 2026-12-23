@@ -1,7 +1,7 @@
 // Ground that remembers: a terrain-following sheet coloured from a field of marks fixed to world cells.
 import { float, positionGeometry, texture, type uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { cornerHeight } from '../world/corner-tex.ts';
+import { cornerHeight, type Relief } from '../world/corner-tex.ts';
 import { HEAT_CELL, HEAT_EDGE, type HeatField } from './heat-field.ts';
 
 type V2 = T.Node<'vec2'>;
@@ -25,6 +25,7 @@ export function groundSheet(
   span: number,
   corner: ReturnType<typeof uniform<'vec2', T.Vector2>>,
   ink: (p: V2) => V4,
+  ground: Relief = cornerHeight,
 ): T.Mesh {
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   m.blending = T.CustomBlending;
@@ -33,7 +34,7 @@ export function groundSheet(
   m.polygonOffset = true;
   m.polygonOffsetFactor = -3;
   const at = positionGeometry.xz.add(corner);
-  m.positionNode = vec3(at.x, cornerHeight(at).add(0.035), at.y);
+  m.positionNode = vec3(at.x, ground(at).add(0.035), at.y);
   m.colorNode = ink(at.toVarying());
   const geo = new T.PlaneGeometry(span, span, span, span).rotateX(-Math.PI / 2);
   const mesh = new T.Mesh(geo, m);

@@ -4,11 +4,11 @@ import { CAGE, DECREE, KNELL_WAVE, RAKE, UPROOT } from '../data/calamity-emperor
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { crustPlate } from '../sky/slab.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { BONE, type Brood } from './brood.ts';
 import type { Curl } from './finger-bones.ts';
 import { SOUL } from './grave-fire.ts';
+import { floorY } from './lens.ts';
 import { brokeAt, TAU } from './show-kit.ts';
 
 type Spot = readonly [x: number, z: number];
@@ -25,8 +25,8 @@ function embers(s: Brood, [x, z]: Spot, b: number, n: number, speed: number, siz
     const v = speed * (0.2 + 0.5 * dice(j, 2));
     const lift = speed * (0.6 + 0.7 * dice(j, 3));
     const [px, pz] = [x + Math.sin(turn) * v * b, z + Math.cos(turn) * v * b];
-    const y = groundY(px, pz) + 0.5 + lift * b - 10 * b * b;
-    if (y < groundY(px, pz)) continue;
+    const y = floorY(px, pz) + 0.5 + lift * b - 10 * b * b;
+    if (y < floorY(px, pz)) continue;
     const wide = size * (0.35 + 0.65 * dice(j, 4) ** 2) * (1 - 0.45 * b);
     s.pyre.gob(px, y, pz, Math.sin(turn) * v, lift - 20 * b, Math.cos(turn) * v, wide, 1.1 - 0.7 * b);
   }
@@ -51,7 +51,7 @@ function lance(s: Brood, at: Spot, turn: number, tall: number, b: number, stays:
   const [x, z] = at;
   const [dx, dz] = [Math.sin(turn), Math.cos(turn)];
   const up = 1 - Math.exp(-b * 19);
-  const y = groundY(x, z);
+  const y = floorY(x, z);
   const lean = 0.34 + 0.2 * dice(seed, 1);
   s.fingers.finger(
     [x, y - tall * (1.02 - 0.95 * up), z],
@@ -135,7 +135,7 @@ export function rakeFire(s: Brood, o: Omen, a: number): void {
   if (b < 0) {
     // the pile glows through before it goes
     const u = Math.max(0, 1 + b / 0.3);
-    if (u > 0) s.air.glow(at[0], groundY(...at) + 1.2, at[1], 3 + 3 * u, SOUL, 1.3 * u);
+    if (u > 0) s.air.glow(at[0], floorY(...at) + 1.2, at[1], 3 + 3 * u, SOUL, 1.3 * u);
     return;
   }
   camShake(0.1 * Math.exp(-b * 9));
@@ -183,13 +183,13 @@ function tollRing(s: Brood, o: Omen, [x, z]: Spot, k: number, b: number): void {
     const [px, pz] = [x + Math.sin(turn) * r * ring, z + Math.cos(turn) * r * ring];
     const c = b - over * ring;
     crustPlate(s.air, px, pz, Math.atan2(Math.cos(turn), Math.sin(turn)), c, 1.3 + dice(j, 1), j, 0.35, 0);
-    if (c > 0 && c < 1 && !k) s.dust(px, groundY(px, pz) + 0.6 + c, pz, 1.3 + c * 2, j, 0.08 + c * 0.8, BONE);
+    if (c > 0 && c < 1 && !k) s.dust(px, floorY(px, pz) + 0.6 + c, pz, 1.3 + c * 2, j, 0.08 + c * 0.8, BONE);
   }
 }
 /** Out from between his palms the toll goes over the field: fire on its crest, the ground lifted under it. */
 export function knellFire(s: Brood, o: Omen, at: Spot, a: number): void {
   const [x, z] = at;
-  const y = groundY(x, z);
+  const y = floorY(x, z);
   blaze(s, at, a, o.seed + 30, { rx: 0.4, rz: 3.6, high: 13, out: 0.7, hang: 0.06, fall: 0.5, yaw: o.yaw });
   blaze(s, at, a, o.seed + 31, { rx: 1.2, rz: 5, high: 7, out: 1.4, hang: 0.05, fall: 0.4, yaw: o.yaw });
   if (a < 0.4) s.air.glow(x, y + 5.2, z, 7, SOUL, 2 * (1 - a / 0.4));

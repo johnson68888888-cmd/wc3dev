@@ -1,10 +1,10 @@
 // What the blows of the eclipsed god do, and which of them he picks.
 import { ECLIPSE, FACETS } from '../data/calamity-eclipse.ts';
 import { BLADES, FLASH, PYRE, REAP, SEVEN, type SunMove, VAULTS } from '../data/calamity-sun.ts';
-import { groundY } from '../world/heights.ts';
 import { after, omen } from './arena.ts';
 import { ahead, lightFacet, run, worth } from './cut-kit.ts';
 import type { FallenEmperor } from './eclipse.ts';
+import { floorY } from './lens.ts';
 import { dragPrey, holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
 import { inStrip } from './strip.ts';
 
@@ -20,7 +20,7 @@ const reap: Blow = (m, k) => {
   if (armed) m.facets = 0;
   const wide = armed ? 1.4 : 1;
   const { x, z, yaw } = m;
-  omen('reap', x, groundY(x, z), z, yaw, wide, [k]);
+  omen('reap', x, floorY(x, z), z, yaw, wide, [k]);
   const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
   const strip = { ...REAP, half: REAP.half * wide };
   run(m, strip, (p) => {
@@ -35,7 +35,7 @@ const flash: Blow = (m, k) => {
   const { x, z } = m.aim;
   const { r, cuts, first, beat, half } = FLASH;
   if (k) {
-    omen('burst', x, groundY(x, z), z, m.yaw, r);
+    omen('burst', x, floorY(x, z), z, m.yaw, r);
     for (const p of preyNear(x, z, r)) {
       blown(p, x, z, 2.5);
       tossPrey(p, 2.6);
@@ -43,7 +43,7 @@ const flash: Blow = (m, k) => {
     }
     return;
   }
-  m.own(omen('flash', x, groundY(x, z), z, m.yaw, r, [m.x, m.z]));
+  m.own(omen('flash', x, floorY(x, z), z, m.yaw, r, [m.x, m.z]));
   lightFacet(m, preyNear(x, z, r).length);
   for (let i = 0; i < cuts; i++)
     after(m, first + beat * i, () => {
@@ -57,7 +57,7 @@ const flash: Blow = (m, k) => {
 const pyre: Blow = (m) => {
   const { x, z, yaw } = m;
   const { turns, from, hop, hops, beat, r } = PYRE;
-  m.own(omen('pyre', x, groundY(x, z), z, yaw, 1));
+  m.own(omen('pyre', x, floorY(x, z), z, yaw, 1));
   lightFacet(m, ahead(m, from, from + hop * hops, 6).length);
   for (const turn of turns)
     for (let i = 1; i <= hops; i++)
@@ -88,7 +88,7 @@ export const rainAt = (i: number): number =>
   BLADES.falls + (BLADES.lasts - BLADES.falls) * (i / (BLADES.n - 1)) ** 0.65;
 function comeDown(m: FallenEmperor, r: number, share: number): void {
   const { x, z } = m.aim;
-  omen('burst', x, groundY(x, z), z, m.yaw, r);
+  omen('burst', x, floorY(x, z), z, m.yaw, r);
   for (const p of preyNear(x, z, r)) {
     tossPrey(p, 3.5);
     blown(p, x, z, 2.4);
@@ -110,7 +110,7 @@ const blades: Blow = (m, k) => {
         }
       });
   if (k) return;
-  m.own(omen('blades', x, groundY(x, z), z, m.yaw, r));
+  m.own(omen('blades', x, floorY(x, z), z, m.yaw, r));
   lightFacet(m, preyNear(x, z, r + 1).length);
   for (let i = 0; i < n; i++)
     after(m, first + beat * ringOrder(i), () => {
@@ -148,7 +148,7 @@ const across = (m: FallenEmperor, deep: number): Prey[] => {
 };
 function shadows(m: FallenEmperor): void {
   const { x, z } = m.aim;
-  const o = m.own(omen('seven', x, groundY(x, z), z, m.yaw, SEVEN.wide, [m.x, m.z]));
+  const o = m.own(omen('seven', x, floorY(x, z), z, m.yaw, SEVEN.wide, [m.x, m.z]));
   lightFacet(m, preyNear(x, z, SEVEN.r).length);
   for (const [i, at] of SEVEN.strikes.entries())
     after(m, at, () => {
@@ -163,7 +163,7 @@ function shadows(m: FallenEmperor): void {
 const seven: Blow = (m, k) => {
   const { x, z } = m.aim;
   if (k === 0) return shadows(m);
-  if (k === 1) m.own(omen('sever', x, groundY(x, z), z, m.yaw, SEVEN.wide));
+  if (k === 1) m.own(omen('sever', x, floorY(x, z), z, m.yaw, SEVEN.wide));
   for (const p of across(m, SEVEN.deep)) {
     holdPrey(p, k === 1 ? 0.4 : 0.6);
     if (k === 2) {

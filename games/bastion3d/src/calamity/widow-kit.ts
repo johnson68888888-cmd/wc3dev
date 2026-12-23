@@ -1,8 +1,8 @@
 // What the widow's blows have in common: her share of an ordinary blow, the pact it seals, and the pact it calls in.
 import { BLOOD_PACT, WIDOW } from '../data/calamity-widow.ts';
-import { groundY } from '../world/heights.ts';
 import { omen } from './arena.ts';
 import type { Calamity } from './calamity.ts';
+import { floorY } from './lens.ts';
 import { PACTS } from './marks.ts';
 import { alivePrey, mangle, type Prey, throwPrey } from './prey.ts';
 
@@ -15,7 +15,7 @@ export function bloodlet(p: Prey, share: number): void {
 export function callIn(m: Calamity, list: readonly Prey[]): void {
   for (const p of list) {
     if (!PACTS.spend(p)) continue;
-    omen('bloom', p.x, groundY(p.x, p.z), p.z, m.yaw, 1.4);
+    omen('bloom', p.x, floorY(p.x, p.z), p.z, m.yaw, 1.4);
     m.heal(mangle(p, WIDOW.dmg * BLOOD_PACT.share) * BLOOD_PACT.heals);
   }
 }

@@ -2,9 +2,9 @@
 // fan of black blades, follow him down in two rows along his road, and go to pieces at one sweep of his sword.
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import type { Brood } from './brood.ts';
 import { NIGHT_COLD, NIGHT_VIOLET, scatter, stirred, unit } from './crags.ts';
+import { floorY } from './lens.ts';
 import { NEST, nestSpot } from './nest.ts';
 
 /** Seconds after the nest opens: the crystal bursts, the fan snaps shut, the first blade leaves it, his sweep. */
@@ -46,7 +46,7 @@ function bladeOf(i: number, [x, y, z]: Way): Blade {
   return {
     way,
     slot: [x + way[0] * far, y + way[1] * far, z + way[2] * far],
-    mark: [mx, groundY(mx, mz), mz],
+    mark: [mx, floorY(mx, mz), mz],
     stands: [-c * side * 0.2 - s * 0.12, 1, s * side * 0.2 - c * 0.12],
     long,
     order,

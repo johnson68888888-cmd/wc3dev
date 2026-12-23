@@ -62,6 +62,7 @@ export const PALE_NATURE: Nature = {
   sight: 50,
   rest: 0.6,
   close: PARASOL.reach * 0.7,
+  scale: 0.32,
   tall: 24,
   frail: ['Summon', 'Shower'],
   broken: { move: 'Banquet', at: 1.5 },

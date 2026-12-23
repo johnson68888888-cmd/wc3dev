@@ -4,10 +4,10 @@ import { SUNDER } from '../data/calamity-eclipse.ts';
 import { dice } from '../fx/dice.ts';
 import type { Tint } from '../fx/fire-stage.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { type Brood, CLOD } from './brood.ts';
 import { from, jut, NIGHT_COLD, scatter, unit } from './crags.ts';
+import { floorY } from './lens.ts';
 import { brokeAt, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
 const { from: NEAR, to: FAR, wide: WIDE, safe: SAFE, hooked, torn, slam } = SUNDER;
@@ -39,7 +39,7 @@ function rock(s: Brood, o: Omen, k: number, side: number, row: 0 | 1, a: number,
   const strain = unit((a - hooked) / (slam - hooked));
   const d = NEAR + ((FAR - NEAR) * (k + w.along)) / PER;
   const [x, z] = from(o, d, side * (0.9 + (SAFE - 0.5) * strain + w.off));
-  const y = groundY(x, z);
+  const y = floorY(x, z);
   const way = [Math.sin(turn) * Math.sin(lean), Math.cos(lean), Math.cos(turn) * Math.sin(lean)] as const;
   const b = whole ? a - slam : cut;
   if (b <= 0) {
@@ -63,14 +63,14 @@ function seam(s: Brood, o: Omen, a: number): void {
   const [nx, nz] = from(o, NEAR - 1, 0);
   const [fx, fz] = from(o, NEAR + (FAR - NEAR) * unit(a / 0.1), 0);
   const wide = a < 0.25 ? 2.2 : 1.1 + 0.9 * unit((a - hooked) / 0.6);
-  s.air.beam([nx, groundY(nx, nz) + 0.2, nz], [fx, groundY(fx, fz) + 0.2, fz], wide * left, NIGHT_COLD, o.seed, 0.12);
+  s.air.beam([nx, floorY(nx, nz) + 0.2, nz], [fx, floorY(fx, fz) + 0.2, fz], wide * left, NIGHT_COLD, o.seed, 0.12);
   const open = unit((a - hooked) / 0.5);
   if (a > slam || open <= 0) return;
   for (let k = 0; k < 9; k++) {
     const [x, z] = from(o, NEAR + ((FAR - NEAR) * (k + dice(k, 3))) / 9, 0);
     const long = WIDE * (0.25 + 0.4 * dice(k, 9)) * open;
     const light = [0.09, 0.05, 0.24] as const;
-    s.air.jet(x, groundY(x, z), z, 0, 1, 0, long, 1.6 + open, light, k * 7, 0.18);
+    s.air.jet(x, floorY(x, z), z, 0, 1, 0, long, 1.6 + open, light, k * 7, 0.18);
   }
 }
 function crash(s: Brood, o: Omen, b: number): void {
@@ -81,7 +81,7 @@ function crash(s: Brood, o: Omen, b: number): void {
     const d = NEAR + (FAR - NEAR) * dice(i, 1);
     const out = SAFE + (WIDE - SAFE) * dice(i, 2) + spent(b * 4) * 5;
     const [x, z] = from(o, d, side * out);
-    s.dust(x, groundY(x, z) + 0.6 + 1.6 * b, z, 2.2 + b * 3, i, 0.05 + b * 0.45, CLOD);
+    s.dust(x, floorY(x, z) + 0.6 + 1.6 * b, z, 2.2 + b * 3, i, 0.05 + b * 0.45, CLOD);
   }
   for (let k = 0; k < 6; k++) {
     const [x, z] = from(o, NEAR + 4 + (k >> 1) * 7.5, (k % 2 ? 1 : -1) * (WIDE * 0.75));
@@ -113,7 +113,7 @@ export function seamOmen(
   const [sn, c] = [Math.sin(o.yaw), Math.cos(o.yaw)];
   const at = (d: number): [number, number, number] => {
     const [x, z] = [o.x + sn * d, o.z + c * d];
-    return [x, groundY(x, z) + 0.12, z];
+    return [x, floorY(x, z) + 0.12, z];
   };
   s.air.beam(at(near), at(near + (far - near) * unit(u * 1.6)), 0.35 + 0.5 * u, tint, 3, 0.2);
 }

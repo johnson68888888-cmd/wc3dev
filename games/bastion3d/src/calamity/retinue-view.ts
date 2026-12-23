@@ -3,13 +3,13 @@
 import * as T from 'three/webgpu';
 import { COFFIN } from '../data/calamity-widow.ts';
 import { hpPush } from '../fx/bars.ts';
-import { groundY } from '../world/heights.ts';
 import { ARENA } from './arena.ts';
 import { bloodSilk } from './blood-silk.ts';
 import type { Brood } from './brood.ts';
 import { CalamityBody } from './calamity-body.ts';
 import { jut, unit } from './crags.ts';
 import { calamityModel } from './files.ts';
+import { floorY, LENS, worldX, worldZ } from './lens.ts';
 import type { Retinue } from './retinue.ts';
 import type { Servant } from './servant.ts';
 import { TAU } from './show-kit.ts';
@@ -66,7 +66,7 @@ export class RetinueView {
     const { body, sword } = p;
     const shown = { ...pick(s), buried: false, high: s.high - 9 * sunk(s) ** 2, clipOf: () => s.clipOf() };
     body.show(shown, dt, a, lag);
-    if (!s.down && !s.buried) hpPush(s.x, groundY(s.x, s.z) + HIGH, s.z, 1.6, Math.max(0, s.hp / s.full));
+    if (!s.down && !s.buried) lifeAt(s, HIGH, 1.2, Math.max(0, s.hp / s.full));
     if (!sword) return;
     const bone = body.root.getObjectByName('Held');
     if (!bone) return;
@@ -83,9 +83,9 @@ export class RetinueView {
     const t = ARENA.time - lag - c.born;
     const up = jut(t / (COFFIN.rises * 2));
     box.visible = t > 0;
-    box.position.set(c.x, groundY(c.x, c.z) - 0.25 - 8.6 * (1 - up), c.z);
+    box.position.set(c.x, floorY(c.x, c.z) - 0.25 - 8.6 * (1 - up), c.z);
     box.rotation.set(0.03 * Math.sin(t * 40) * Math.exp(-t * 3), c.yaw, 0);
-    if (!c.buried) hpPush(c.x, groundY(c.x, c.z) + 9.6, c.z, 1.8, unit(c.hp / COFFIN.hp));
+    if (!c.buried) lifeAt(c, 9.6, 1.4, unit(c.hp / COFFIN.hp));
   }
   breathe(s: Brood, r: Retinue, now: number): void {
     const all = r.coffin && !r.coffin.down ? [...r.servants, r.coffin] : r.servants;
@@ -93,7 +93,7 @@ export class RetinueView {
       if (p.ward <= 0) continue;
       for (let i = 0; i < 9; i++) {
         const turn = (i / 9) * TAU + now * 2.4;
-        const y = groundY(p.x, p.z) + 3.6 + 1.6 * Math.sin(i * 2.4 + now * 1.5);
+        const y = floorY(p.x, p.z) + 3.6 + 1.6 * Math.sin(i * 2.4 + now * 1.5);
         const [dx, dz] = [Math.sin(turn), Math.cos(turn)];
         s.sang.glass.put('shard', [p.x + dx * 2.3, y, p.z + dz * 2.3], [dx * 0.2, 1, dz * 0.2], turn, 1.9, 1.5, 0.5, 0);
       }
@@ -115,3 +115,7 @@ const pick = ({ x, z, yaw, px, pz, pyaw, clip, t, rate, walked }: Servant) => ({
   rate,
   walked,
 });
+/** A life bar `high` of its own metres above p, `wide` in the world. */
+function lifeAt(p: { x: number; z: number }, high: number, wide: number, share: number): void {
+  hpPush(worldX(p.x), (floorY(p.x, p.z) + high) * LENS.k, worldZ(p.z), wide, share);
+}

@@ -2,6 +2,7 @@
 import { BLD } from '../buildings/buildings.ts';
 import type { CalamityId } from '../data/calamity.ts';
 import { ARENA } from './arena.ts';
+import { ownX, ownZ } from './lens.ts';
 
 /** Seconds of growing, and how long a nest that was called off takes to settle. */
 export const GROWS = 5.5;
@@ -64,7 +65,7 @@ function nestBlocked(): boolean {
   const [s, c] = [Math.sin(NEST.yaw), Math.cos(NEST.yaw)];
   return BLD.some((b) => {
     if (!b?.alive) return false;
-    const [dx, dz] = [b.x - NEST.x, b.z - NEST.z];
+    const [dx, dz] = [ownX(b.x) - NEST.x, ownZ(b.z) - NEST.z];
     const along = dx * s + dz * c;
     return along > 6 && along < NEST.mouth + 9 && Math.abs(dx * c - dz * s) < 4;
   });

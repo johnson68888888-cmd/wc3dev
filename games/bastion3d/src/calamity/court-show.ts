@@ -3,11 +3,11 @@
 import type * as T from 'three/webgpu';
 import { Mesh, MeshStandardMaterial } from 'three/webgpu';
 import { dice } from '../fx/dice.ts';
-import { groundY } from '../world/heights.ts';
 import { BLOOD_MIST, batFlight, bloodSpray } from './blood-kit.ts';
 import { CourtSkin } from './blood-silk.ts';
 import type { Brood } from './brood.ts';
 import { unit } from './crags.ts';
+import { floorY } from './lens.ts';
 import { GROWS, NEST, nestFloor, nestSpot, SETTLES } from './nest.ts';
 import { TAU } from './show-kit.ts';
 
@@ -43,7 +43,7 @@ export class WidowCourtView {
     }
     for (let i = 0; i < 9; i++) {
       const [x, z] = nestSpot(front - 1.5 * dice(i, 1), (dice(i, 2) - 0.5) * 5);
-      const y = groundY(x, z) + nestFloor(x, z) + 0.4;
+      const y = floorY(x, z) + nestFloor(x, z) + 0.4;
       bloodSpray(
         s,
         [x, y, z],
@@ -61,18 +61,18 @@ export class WidowCourtView {
       const turn = now * (0.5 + 0.35 * dice(i, 1)) * (i % 2 ? 1 : -1) + i * 2.4;
       const r = 13 + 9 * dice(i, 2);
       const [x, z] = nestSpot(Math.sin(turn) * r - 3, Math.cos(turn) * r);
-      const y = groundY(x, z) + 24 + 18 * dice(i, 3) + 2 * Math.sin(now * 1.7 + i);
+      const y = floorY(x, z) + 24 + 18 * dice(i, 3) + 2 * Math.sin(now * 1.7 + i);
       s.sang.bat(x, y, z, 2 + dice(i, 4), i, left);
     }
   }
   /** Red mist in the door, and a cloud of bats out of it as she comes. */
   private door(s: Brood, a: number, now: number): void {
     const [x, z] = nestSpot(13.5, 0);
-    const y = groundY(x, z) + 8.5;
+    const y = floorY(x, z) + 8.5;
     for (let i = 0; i < 10; i++) {
       const u = (now * 0.3 + dice(i, 1)) % 1;
       const [px, pz] = nestSpot(12 + 7 * u, (dice(i, 2) - 0.5) * 5);
-      s.dust(px, groundY(px, pz) + nestFloor(px, pz) + 0.8 + u, pz, 1.4 + 1.6 * u, i, 0.3 + 0.65 * u, BLOOD_MIST);
+      s.dust(px, floorY(px, pz) + nestFloor(px, pz) + 0.8 + u, pz, 1.4 + 1.6 * u, i, 0.3 + 0.65 * u, BLOOD_MIST);
     }
     if (NEST.state !== 'out' || a > 2.6) return;
     for (let i = 0; i < 80; i++) {
@@ -80,7 +80,7 @@ export class WidowCourtView {
       if (u <= 0 || u >= 1) continue;
       const turn = dice(i, 5) * TAU;
       const [tx, tz] = nestSpot(38 + 8 * Math.sin(turn), 24 * Math.cos(turn));
-      const to = [tx, groundY(tx, tz) + 8 + 22 * dice(i, 6), tz] as const;
+      const to = [tx, floorY(tx, tz) + 8 + 22 * dice(i, 6), tz] as const;
       batFlight(s, [x, y + 3 * dice(i, 7), z], to, u, 5, 2.3, i * 3, unit((1 - u) * 4));
     }
   }

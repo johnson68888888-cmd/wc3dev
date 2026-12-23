@@ -43,6 +43,7 @@ export const CRIMSON_NATURE: Nature = {
   sight: 55,
   rest: 0.3,
   close: THRUST.to * 0.6,
+  scale: 0.32,
   tall: 27,
   frail: ['Drink'],
   broken: { move: 'Drink', at: 1.2 },

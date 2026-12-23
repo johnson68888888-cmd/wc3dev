@@ -13,7 +13,7 @@ import { BLUE, fade, type Place3, type Show, STARLIGHT } from './tones.ts';
 import { PALE, voltArc } from './volt.ts';
 
 /** Metres across the claw at its full size. */
-const SPAN = 12.5;
+const SPAN = 9.6;
 /** Radians above level at which it stands at `t`: back over his shoulder, then down into the ground. */
 const swing = (t: number): number =>
   1.5 + 0.5 * way(t, 0.2, MAUL.raised) - 2.12 * way(t, MAUL.raised, MAUL.lands) ** 1.7;
@@ -29,7 +29,7 @@ function claw(s: Tempest, f: Emperor, t: number, side: number, power: number): P
   const size = SPAN * (0.35 + 0.65 * out3(way(t, 0.12, MAUL.raised) * 1.4));
   const far = MAUL.arm * (0.62 + 0.38 * down) - 2.6 * drag;
   const g = groundY(f.x, f.z);
-  const p: Place3 = [f.x + dx * c * far, g + 6 * (1 - down) + 2.2 + d * far, f.z + dz * c * far];
+  const p: Place3 = [f.x + dx * c * far, g + 4.4 * (1 - down) + 1.7 + d * far, f.z + dz * c * far];
   // the fingers hook forward and into the ground
   const hook = a - 0.35 * down;
   const fwd: Place3 = [dx * Math.cos(hook), Math.sin(hook), dz * Math.cos(hook)];

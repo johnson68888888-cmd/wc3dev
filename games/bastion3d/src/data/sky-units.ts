@@ -176,14 +176,14 @@ export const UNIT = {
   J2: {
     hp: 11000,
     speed: 2.8,
-    body: 3,
-    high: 5.2,
+    body: 2.3,
+    high: 3.8,
     reach: 3.6,
     dmg: 230,
     atk: 'chaos',
     armor: 8,
     hide: 'hero',
-    tall: 10.4,
+    tall: 7.5,
     rest: 0.45,
     wait: 4.5,
     cast: 22,
@@ -194,14 +194,14 @@ export const UNIT = {
   J3: {
     hp: 11000,
     speed: 6,
-    body: 3.1,
-    high: 5.6,
+    body: 2.4,
+    high: 4.1,
     reach: 3.8,
     dmg: 190,
     atk: 'chaos',
     armor: 8,
     hide: 'hero',
-    tall: 13.9,
+    tall: 10,
     rest: 0.2,
     wait: 3.6,
     cast: 20,
@@ -221,7 +221,23 @@ export interface UnitClip {
   readonly hits?: readonly number[];
   readonly at?: readonly (readonly number[])[];
 }
-const ALL: Record<UnitId, Record<string, UnitClip | undefined>> = CLIPS;
+/** The emperor stands this much smaller than he was modelled: ten metres at the most, wings spread. */
+export const STATURE: Partial<Record<UnitId, number>> = { J2: 0.72, J3: 0.72 };
+type Clips = Record<string, UnitClip | undefined>;
+/** Everything measured in metres, `k` times as great. */
+function resized(clips: Clips, k: number): Clips {
+  const smaller = (c: UnitClip): UnitClip => ({
+    ...c,
+    ...(c.stride && { stride: c.stride * k }),
+    ...(c.at && { at: c.at.map((p) => p.map((v) => v * k)) }),
+  });
+  return Object.fromEntries(Object.entries(clips).map(([name, c]) => [name, c && smaller(c)]));
+}
+const ALL: Record<UnitId, Clips> = {
+  ...CLIPS,
+  J2: resized(CLIPS.J2, STATURE.J2 ?? 1),
+  J3: resized(CLIPS.J3, STATURE.J3 ?? 1),
+};
 export function unitClip(id: UnitId, name: string): UnitClip {
   const c = ALL[id][name];
   if (!c) throw Error(`${id} has no clip ${name}`);

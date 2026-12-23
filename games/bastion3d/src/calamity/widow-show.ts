@@ -3,11 +3,11 @@
 import { BAT_SWAP, PARASOL, SHOWER } from '../data/calamity-widow.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { BLOOD_MIST, batFlight, bloodCrown, bloodSpray, mist, ROSE, shards, thorns } from './blood-kit.ts';
 import type { Brood } from './brood.ts';
 import { stirred, unit } from './crags.ts';
+import { floorY } from './lens.ts';
 import { brokeAt, type OmenShow, TAU } from './show-kit.ts';
 
 /** A needle of crystal at `at`, pointing along `way`. */
@@ -20,7 +20,7 @@ function needle(s: Brood, o: Omen, a: number, i: number, tx: number, tz: number)
   const j = o.seed + i * 13;
   const late = 0.05 * dice(j, 1);
   const u = (a - late) / (PARASOL.flight - late);
-  const ty = groundY(tx, tz) + 1.3;
+  const ty = floorY(tx, tz) + 1.3;
   const side = (i - 4) * 0.9;
   const [s0, c0] = [Math.sin(o.yaw), Math.cos(o.yaw)];
   const from = [o.x - c0 * side, o.y + 1.5 * Math.sin(i * 2), o.z + s0 * side] as const;
@@ -62,7 +62,7 @@ export const bloomShow: OmenShow = (s, o, a) => {
 };
 /** One shower on (x, z), `b` seconds after it strikes; it begins to fall before that. */
 function downpour(s: Brood, o: Omen, x: number, z: number, b: number, i: number): void {
-  const y = groundY(x, z);
+  const y = floorY(x, z);
   const { size: r, seed } = o;
   if (b > -0.32 && b < 0.42)
     for (let k = 0; k < 84; k++) {
@@ -153,7 +153,7 @@ export const lungeShow: OmenShow = (s, o, a) => {
 };
 export const boltShow: OmenShow = (s, o, a) => {
   const [tx, tz] = o.path;
-  const ty = groundY(tx, tz) + 1.2;
+  const ty = floorY(tx, tz) + 1.2;
   const u = a / o.size;
   if (u < 1)
     for (let i = 0; i < 9; i++) {
@@ -167,7 +167,7 @@ export const boltShow: OmenShow = (s, o, a) => {
 /** She comes apart into bats, they bite, and gather where she will be. */
 export const batsShow: OmenShow = (s, o, a) => {
   const [tx, tz] = o.path;
-  const [from, to] = [o.y, groundY(tx, tz)];
+  const [from, to] = [o.y, floorY(tx, tz)];
   const n = 95;
   for (let i = 0; i < n; i++) {
     const j = o.seed + i * 3;

@@ -3,10 +3,10 @@
 // ash.
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import type { Brood } from './brood.ts';
 import { CORONA, coronaRing, from, unit } from './crags.ts';
+import { floorY } from './lens.ts';
 import { brokeAt, dustWall, type OmenShow, plates, TAU } from './show-kit.ts';
 
 /** Seconds from his first move: the sword goes in, his knee strikes the ground, the second body comes, the sword is
@@ -80,7 +80,7 @@ function ashes(s: Brood, o: Omen, a: number): void {
     const run = v * (1 - Math.exp(-2.2 * a)) * 0.5;
     const turn = (dice(i, 2) - 0.5) * 1.3;
     const [x, z] = from(o, run + 2 * (dice(i, 3) - 0.5), 4 * (dice(i, 4) - 0.5), turn);
-    const y = groundY(x, z) + 1 + 8 * dice(i, 5) + 2.5 * a;
+    const y = floorY(x, z) + 1 + 8 * dice(i, 5) + 2.5 * a;
     s.air.dust(x, y, z, 1.6 + 2.6 * dice(i, 6) + a * 2, i, 0.08 + a * 0.5, [0.055, 0.046, 0.044]);
     if (i % 3 === 0 && a < 1) s.corona.gob(x, y, z, 0, 4, 0, 0.45 * dice(i, 7) * (1 - a), 0.7);
   }

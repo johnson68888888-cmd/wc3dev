@@ -132,7 +132,7 @@ export const secondWall: Show = (s, n, a) => {
 /** All of it comes back: a wall of light, the ground in waves before it, and glass where the night lay. */
 export const supernova: Show = (s, n, a) => {
   const { x, y, z } = n;
-  s.cosmos.sun(x, y + 2, z, 6.4 + (n.size * 0.66 - 6.4) * out3(a * 9), s.time, 1.3, way(a, 0.02, 0.3));
+  s.cosmos.sun(x, y + 2, z, 5 + (n.size * 0.66 - 5) * out3(a * 9), s.time, 1.3, way(a, 0.02, 0.3));
   s.glow(x, y + 5, z, n.size * 1.9, SOLAR, 2 * fade(a, 0.3));
   s.cosmos.glass(x, z, END.r * 1.04, Math.exp(-a * 0.5), way(a, 0, 0.08) * (1 - way(a, 4.8, 6)));
   splash(s, n, a);

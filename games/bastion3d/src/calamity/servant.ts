@@ -1,9 +1,9 @@
 // Those who serve the widow: guards with a sword and a warlock, who walk, fight, are wounded and fall like anybody.
 import { type CalamityClip, calamityClip, type ServantId } from '../data/calamity.ts';
 import { BLOOD_GUARD, WARLOCK, WIDOW } from '../data/calamity-widow.ts';
-import { groundY } from '../world/heights.ts';
 import { ARENA, after, callOff, omen } from './arena.ts';
 import { bear, partCrowd } from './husk.ts';
+import { floorY, LENS } from './lens.ts';
 import { nestFloor } from './nest.ts';
 import { alivePrey, mangle, nearestPrey, type Prey, preyNear } from './prey.ts';
 import { inStrip } from './strip.ts';
@@ -134,7 +134,7 @@ export class Servant {
   private think(dt: number, others: readonly Warded[]): void {
     this.rest -= dt;
     this.wards -= dt;
-    this.mark = nearestPrey(this.x, this.z, 40);
+    this.mark = nearestPrey(this.x, this.z, 40 / LENS.k);
     const { mark } = this;
     if (this.id === 'R22' && this.wards <= 0 && mark && weakest(others)) {
       this.wards = WARLOCK.wards;
@@ -154,11 +154,11 @@ export class Servant {
       const w = weakest(others);
       if (w) w.ward = WIDOW.dmg * WARLOCK.ward;
     } else if (this.id === 'R21') {
-      omen('lunge', x, groundY(x, z), z, yaw, BLOOD_GUARD.reach);
+      omen('lunge', x, floorY(x, z), z, yaw, BLOOD_GUARD.reach);
       for (const p of preyNear(x, z, BLOOD_GUARD.reach + 1))
         if (inStrip(p, x, z, yaw, 0, BLOOD_GUARD.reach, BLOOD_GUARD.half)) mangle(p, WIDOW.dmg * BLOOD_GUARD.share);
     } else if (mark && alivePrey(mark)) {
-      omen('bolt', x + Math.sin(yaw) * 2, groundY(x, z) + 4.6, z + Math.cos(yaw) * 2, yaw, 0.4, [mark.x, mark.z]);
+      omen('bolt', x + Math.sin(yaw) * 2, floorY(x, z) + 4.6, z + Math.cos(yaw) * 2, yaw, 0.4, [mark.x, mark.z]);
       after(this, 0.4, () => alivePrey(mark) && mangle(mark, WIDOW.dmg * WARLOCK.share));
     }
   }

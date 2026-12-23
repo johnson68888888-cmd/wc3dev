@@ -24,6 +24,7 @@ import {
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { GU } from '../render/uniforms.ts';
+import { ownPosition } from './lens-ink.ts';
 import { coverInk } from './sun-ink.ts';
 
 type F = T.Node<'float'>;
@@ -64,22 +65,22 @@ export function courtGlass(src: T.MeshStandardMaterial, d: CourtDials): T.Materi
   const m = new T.MeshStandardNodeMaterial({ roughness: 0.18, metalness: 0, side: T.DoubleSide });
   m.normalMap = src.normalMap;
   const lum = src.map ? texture(src.map).rgb.dot(vec3(0.3, 0.5, 0.2)) : float(0.5);
-  const rough = snoise(positionWorld.mul(0.35))
+  const rough = snoise(ownPosition.mul(0.35))
     .mul(0.6)
-    .add(snoise(positionWorld.mul(1.3)).mul(0.25));
-  const h = positionWorld.y.sub(d.span.x).div(d.span.y.sub(d.span.x));
+    .add(snoise(ownPosition.mul(1.3)).mul(0.25));
+  const h = ownPosition.y.sub(d.span.x).div(d.span.y.sub(d.span.x));
   const sets = d.made.mul(1.5).sub(0.25).sub(h.oneMinus()).add(rough.mul(0.2));
   const lasts = h.sub(d.gone.mul(1.6).sub(0.3)).add(rough.mul(0.35));
   // no flat floor: it ends in torn crystal, higher in the middle
-  const teeth = snoise(vec3(positionWorld.xz.mul(0.42), 2))
+  const teeth = snoise(vec3(ownPosition.xz.mul(0.42), 2))
     .mul(0.16)
-    .add(snoise(vec3(positionWorld.xz.mul(1.1), 5)).mul(0.07));
+    .add(snoise(vec3(ownPosition.xz.mul(1.1), 5)).mul(0.07));
   const ends = float(0.8).add(teeth).sub(h);
   m.maskNode = sets.greaterThan(0).and(lasts.greaterThan(0)).and(ends.greaterThan(0));
   m.colorNode = vec3(0.3, 0.004, 0.012).mul(lum.mul(2.2).add(0.12));
   // where it is still setting it is wet and glows
   const rim = smoothstep(0.1, 0, sets.min(lasts));
-  m.emissiveNode = crystalGlow(normalWorld, positionWorld.mul(0.3), d.heat)
+  m.emissiveNode = crystalGlow(normalWorld, ownPosition.mul(0.3), d.heat)
     .mul(lum.mul(1.7).add(0.1))
     .add(vec3(0.75, 0.012, 0.02).mul(rim));
   return m;
@@ -128,7 +129,7 @@ export function spillInk(): T.Material {
       .sub(smoothstep(0.6, 1, seed.y).mul(0.95));
     const body = smoothstep(0, 0.05, left);
     Discard(body.lessThan(0.02));
-    const ripple = snoise(vec3(positionWorld.xz.mul(1.4), GU.uTime.mul(0.4)));
+    const ripple = snoise(vec3(ownPosition.xz.mul(1.4), GU.uTime.mul(0.4)));
     const rim = smoothstep(0.16, 0.02, left);
     const ink = mix(vec3(0.075, 0.002, 0.004), vec3(0.24, 0.006, 0.01), rim.mul(0.7).add(ripple.mul(0.2)));
     const shine = smoothstep(0.55, 0.8, ripple).mul(GU.uNight.oneMinus().mul(0.16).add(0.03));

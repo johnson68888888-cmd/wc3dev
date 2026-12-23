@@ -1,8 +1,8 @@
 // The widow's coffin and whoever has come out of it. While it stands more may come; broken, it ends all that.
 import { COFFIN, SUMMON } from '../data/calamity-widow.ts';
-import { groundY } from '../world/heights.ts';
 import { ARENA, after, callOff, omen } from './arena.ts';
 import { bear } from './husk.ts';
+import { floorY } from './lens.ts';
 import { GROWS, NEST, nestAge, nestSpot } from './nest.ts';
 import { Servant } from './servant.ts';
 
@@ -45,12 +45,12 @@ export class Retinue {
     this.end();
     const coffin = new Coffin(x, z, yaw);
     this.coffin = coffin;
-    omen('coffin', x, groundY(x, z), z, yaw, 1);
+    omen('coffin', x, floorY(x, z), z, yaw, 1);
     const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
     const rise = (id: Servant['id'], wait: number, ahead: number, right: number) =>
       after(coffin, wait, () => {
         const [px, pz] = [x + s * ahead - c * right, z + c * ahead + s * right];
-        omen('welling', px, groundY(px, pz), pz, yaw, 1.7);
+        omen('welling', px, floorY(px, pz), pz, yaw, 1.7);
         this.servants.push(new Servant(id, px, pz, yaw, coffin.born + SUMMON.lasts));
       });
     rise('R21', SUMMON.guards[0], 3.4, 2.6);
@@ -80,7 +80,7 @@ export class Retinue {
     callOff(coffin);
     coffin.ended = ARENA.time;
     bear(coffin);
-    omen('splinters', coffin.x, groundY(coffin.x, coffin.z), coffin.z, coffin.yaw, 1);
+    omen('splinters', coffin.x, floorY(coffin.x, coffin.z), coffin.z, coffin.yaw, 1);
     for (const s of this.servants) s.ward = 0;
   }
   /** Without her there is none of them. */

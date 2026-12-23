@@ -6,7 +6,6 @@ import {
   normalView,
   positionLocal,
   positionViewDirection,
-  positionWorld,
   smoothstep,
   uniform,
   vec3,
@@ -14,6 +13,7 @@ import {
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { GU } from '../render/uniforms.ts';
+import { ownPosition } from './lens-ink.ts';
 import { goldFire } from './sun-ink.ts';
 
 const dials = () => ({
@@ -33,7 +33,7 @@ export function shadeInk(): { ink: T.Material; dials: ShadeDials } {
   const back = d.way.mul(loose.mul(loose).mul(d.smear).negate()).add(vec3(0, loose.mul(d.smear).mul(0.12), 0));
   m.positionNode = positionLocal.add(modelWorldMatrixInverse.mul(vec4(back, 0)).xyz);
   // it frays in threads along its flight
-  const p = positionWorld.sub(d.way.mul(positionWorld.dot(d.way).mul(0.9)));
+  const p = ownPosition.sub(d.way.mul(ownPosition.dot(d.way).mul(0.9)));
   const flow = snoise(vec3(p.x.mul(0.5), p.y.mul(0.28).sub(GU.uTime.mul(2.6)), p.z.mul(0.5)));
   const fine = snoise(p.mul(1.3).sub(vec3(0, GU.uTime.mul(4), 0)));
   const left = flow.mul(0.34).add(fine.mul(0.16)).add(0.5).sub(d.gone.mul(1.15).sub(0.08));

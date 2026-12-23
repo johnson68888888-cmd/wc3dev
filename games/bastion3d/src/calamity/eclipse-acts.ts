@@ -11,10 +11,10 @@ import {
   SUNDER,
 } from '../data/calamity-eclipse.ts';
 import type { SunMove } from '../data/calamity-sun.ts';
-import { groundY } from '../world/heights.ts';
 import { after, omen } from './arena.ts';
 import { ahead, flankOf, lightFacet, run, who, worth } from './cut-kit.ts';
 import type { FallenEmperor } from './eclipse.ts';
+import { floorY } from './lens.ts';
 import { holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
 import { inStrip } from './strip.ts';
 import { chooseSun, SUN_LAND } from './sun-acts.ts';
@@ -25,7 +25,7 @@ const swept = (m: FallenEmperor): Prey[] =>
 function cleave(m: FallenEmperor): void {
   const armed = m.facets >= FACETS.full;
   const { x, z, yaw } = m;
-  m.own(omen('cleft', x, groundY(x, z), z, yaw, CLEAVE.reach));
+  m.own(omen('cleft', x, floorY(x, z), z, yaw, CLEAVE.reach));
   const list = swept(m);
   for (const p of list) {
     throwPrey(p, Math.cos(yaw), -Math.sin(yaw), 1.4);
@@ -37,13 +37,13 @@ function cleave(m: FallenEmperor): void {
   if (!armed) return;
   m.facets = 0;
   const far = CLEAVE.reach + FACETS.longer;
-  omen('sliver', x, groundY(x, z), z, yaw, far);
+  omen('sliver', x, floorY(x, z), z, yaw, far);
   after(m, 0.12, () => {
     for (const p of ahead(m, 2, far, FACETS.half)) mangle(p, D * FACETS.share);
   });
 }
 function rift(m: FallenEmperor): void {
-  m.own(omen('rift', m.x, groundY(m.x, m.z), m.z, m.yaw, 1));
+  m.own(omen('rift', m.x, floorY(m.x, m.z), m.z, m.yaw, 1));
   lightFacet(m, ahead(m, NIGHT_RIFT.from, NIGHT_RIFT.to, NIGHT_RIFT.half).length);
   run(m, NIGHT_RIFT, (p) => {
     tossPrey(p, 2);
@@ -60,7 +60,7 @@ export function quillLane(k: number, i: number): { turn: number; far: number } {
   return { turn, far: QUILLS.far - (QUILLS.far - QUILLS.near) * ((k + n * 0.55) / 4.2) };
 }
 function quills(m: FallenEmperor, k: number): void {
-  if (k === 0) m.own(omen('quills', m.x, groundY(m.x, m.z), m.z, m.yaw, 3));
+  if (k === 0) m.own(omen('quills', m.x, floorY(m.x, m.z), m.z, m.yaw, 3));
   const back = k === 3;
   const volleys = back ? [0, 1, 2] : [k];
   const met = new Map<object, number>();
@@ -84,11 +84,11 @@ function quill(m: FallenEmperor, v: number, i: number, met: Map<object, number>)
 }
 function starfall(m: FallenEmperor, k: number): void {
   if (!k) {
-    omen('leap', m.x, groundY(m.x, m.z), m.z, m.yaw, 1);
+    omen('leap', m.x, floorY(m.x, m.z), m.z, m.yaw, 1);
     return;
   }
   const { x, z } = m.aim;
-  m.own(omen('crater', x, groundY(x, z), z, m.yaw, STAR_STEP.r));
+  m.own(omen('crater', x, floorY(x, z), z, m.yaw, STAR_STEP.r));
   const list = preyNear(x, z, STAR_STEP.r);
   lightFacet(m, list.length);
   for (const p of list) {
@@ -108,7 +108,7 @@ function under(m: FallenEmperor): Prey[] {
 function sunder(m: FallenEmperor, k: number): void {
   if (k) return;
   const { x, z, yaw } = m;
-  m.own(omen('sunder', x, groundY(x, z), z, yaw, 1));
+  m.own(omen('sunder', x, floorY(x, z), z, yaw, 1));
   const list = ahead(m, SUNDER.from, SUNDER.to, SUNDER.half);
   lightFacet(m, list.length);
   for (const p of list) {
@@ -133,7 +133,7 @@ const LAND: Readonly<Record<string, (m: FallenEmperor, k: number) => void>> = {
   Birth(m, k) {
     if (k !== 2) return;
     const [x, , z] = m.spot([8, 0, 0]);
-    omen('crater', x, groundY(x, z), z, m.yaw, STAR_STEP.r);
+    omen('crater', x, floorY(x, z), z, m.yaw, STAR_STEP.r);
   },
 };
 export const landCut = (m: FallenEmperor, k: number): void => (LAND[m.clip] ?? SUN_LAND[m.clip])?.(m, k);
@@ -143,7 +143,7 @@ const TRIES = 2.36;
 /** His second form throws everybody back once, and hurts nobody. */
 export function duringCut(m: FallenEmperor, was: number): void {
   const at = (t: number) => was < t && m.t >= t;
-  const here = [m.x, groundY(m.x, m.z), m.z, m.yaw, 1] as const;
+  const here = [m.x, floorY(m.x, m.z), m.z, m.yaw, 1] as const;
   if (m.clip === 'Shroud' && at(0.03)) m.own(omen('shroud', ...here));
   if (m.clip === 'Arise' && at(TRIES)) {
     omen('arise', ...here);

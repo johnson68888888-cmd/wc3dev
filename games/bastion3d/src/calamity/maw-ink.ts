@@ -23,6 +23,7 @@ import * as T from 'three/webgpu';
 import { groundSheet } from '../fx/ground-sheet.ts';
 import { GU } from '../render/uniforms.ts';
 import type { Dial } from '../sky/cosmos-ink.ts';
+import { floorHeight } from './lens-ink.ts';
 import { PETALS } from './petals.ts';
 
 type F = T.Node<'float'>;
@@ -120,22 +121,26 @@ export function gulletFloor(
   corner: Parameters<typeof groundSheet>[1],
   time: F,
 ): T.Mesh {
-  return groundSheet(34, corner, (p) =>
-    Fn(() => {
-      const q = p.sub(at.xy);
-      const far = length(q);
-      const jag = snoise(vec3(p.mul(1.1), 3))
-        .mul(0.3)
-        .add(snoise(vec3(p.mul(3.1), 5)).mul(0.1));
-      const { line, warm, heart } = seamsOf(far, atan(q.x, q.y).sub(at.w), jag, at, life.y);
-      const mouth = at.z.mul(life.x).mul(jag.mul(0.12).add(0.985));
-      const inside = smoothstep(0, 0.12, mouth.sub(far));
-      Discard(inside.add(line).add(warm).mul(life.z).lessThan(0.004));
-      const crack = vec3(0.012, 0.006, 0.004).add(vec3(0.15, 0.01, 0.0025).mul(heart).mul(life.w));
-      const ink = mix(crack.mul(line), gullet(q, mouth, life.w, beat, time), inside);
-      const cover = inside.max(line).max(warm.mul(0.45)).mul(life.z);
-      return vec4(ink.mul(life.z), cover);
-    })(),
+  return groundSheet(
+    34,
+    corner,
+    (p) =>
+      Fn(() => {
+        const q = p.sub(at.xy);
+        const far = length(q);
+        const jag = snoise(vec3(p.mul(1.1), 3))
+          .mul(0.3)
+          .add(snoise(vec3(p.mul(3.1), 5)).mul(0.1));
+        const { line, warm, heart } = seamsOf(far, atan(q.x, q.y).sub(at.w), jag, at, life.y);
+        const mouth = at.z.mul(life.x).mul(jag.mul(0.12).add(0.985));
+        const inside = smoothstep(0, 0.12, mouth.sub(far));
+        Discard(inside.add(line).add(warm).mul(life.z).lessThan(0.004));
+        const crack = vec3(0.012, 0.006, 0.004).add(vec3(0.15, 0.01, 0.0025).mul(heart).mul(life.w));
+        const ink = mix(crack.mul(line), gullet(q, mouth, life.w, beat, time), inside);
+        const cover = inside.max(line).max(warm.mul(0.45)).mul(life.z);
+        return vec4(ink.mul(life.z), cover);
+      })(),
+    floorHeight,
   );
 }
 function lying(color: T.Node<'vec4'>): T.MeshBasicNodeMaterial {

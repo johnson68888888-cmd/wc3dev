@@ -1,9 +1,9 @@
 // What the widow's shows are built from: drops that fly, crowns of blood, thorns of it, and swarms.
 import { dice } from '../fx/dice.ts';
 import type { Tint } from '../fx/fire-stage.ts';
-import { groundY } from '../world/heights.ts';
 import type { Brood } from './brood.ts';
 import { crag, scatter } from './crags.ts';
+import { floorY } from './lens.ts';
 import { spent, TAU } from './show-kit.ts';
 
 type Point = readonly [number, number, number];
@@ -29,7 +29,7 @@ export function bloodSpray(
     const lift = speed * (0.15 + 0.85 * dice(j, 3));
     const [x, z] = [p[0] + Math.sin(turn) * v * b, p[2] + Math.cos(turn) * v * b];
     const y = p[1] + lift * b - 11 * b * b;
-    if (y < groundY(x, z)) continue;
+    if (y < floorY(x, z)) continue;
     const own = size * (0.25 + 0.75 * dice(j, 4) ** 2);
     s.sang.blood.gob(x, y, z, Math.sin(turn) * v, lift - 22 * b, Math.cos(turn) * v, own, 0.8);
   }

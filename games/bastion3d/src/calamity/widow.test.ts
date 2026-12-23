@@ -11,6 +11,7 @@ import { Z } from '../zombies/zombies.ts';
 import { ARENA } from './arena.ts';
 import { HUNTERS } from './calamity.ts';
 import { isHusk } from './husk.ts';
+import { worldX, worldZ } from './lens.ts';
 import { PACTS } from './marks.ts';
 import { GROWS } from './nest.ts';
 import { preyNear } from './prey.ts';
@@ -106,7 +107,7 @@ describe('her retinue', () => {
     const [guard] = she().retinue.servants;
     const before = guard.hp + guard.ward;
     const row = Array.from({ length: Z.n }, (_, i) => i).filter(
-      (i) => isHusk(i) && Math.hypot(Z.x[i] - guard.x, Z.z[i] - guard.z) < 0.6,
+      (i) => isHusk(i) && Math.hypot(Z.x[i] - worldX(guard.x), Z.z[i] - worldZ(guard.z)) < 0.6,
     );
     expect(row).toHaveLength(1);
     Z.hp[row[0]] -= 500;

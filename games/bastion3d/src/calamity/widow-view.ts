@@ -2,7 +2,6 @@
 // dress, what moves in her wings, and her retinue.
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { groundY } from '../world/heights.ts';
 import { ARENA } from './arena.ts';
 import { type BloodDial, bloodSheet } from './blood-ink.ts';
 import { ROSE } from './blood-kit.ts';
@@ -12,7 +11,9 @@ import { CalamityBody } from './calamity-body.ts';
 import { unit } from './crags.ts';
 import { drip, threadOf } from './crimson-show.ts';
 import { calamityModel } from './files.ts';
+import { floorY, LENS } from './lens.ts';
 import { NightCut } from './night-cut.ts';
+import { whereIs } from './prey.ts';
 import { RetinueView } from './retinue-view.ts';
 import type { PaleWidow } from './widow.ts';
 
@@ -120,9 +121,9 @@ export class WidowBody {
     if (m.clip !== 'Drink' || !m.drinks.length) return;
     const pull = unit((m.t - 0.4) / 1.22);
     const at = this.tip.clone().lerp(this.root, 0.25 + 0.5 * pull);
-    for (const [i, { s: man, x, z }] of m.drinks.entries()) {
-      const [px, pz] = [man?.x ?? x, man?.z ?? z];
-      threadOf(s, at.toArray(), [px, groundY(px, pz) + 1.4, pz], pull, i * 7 + 1, ARENA.time);
+    for (const [i, p] of m.drinks.entries()) {
+      const { x: px, z: pz } = whereIs(p);
+      threadOf(s, at.toArray(), [px, floorY(px, pz) + 1.2 / LENS.k, pz], pull, i * 7 + 1, ARENA.time);
     }
   }
   private eyes(s: Brood, m: PaleWidow): void {

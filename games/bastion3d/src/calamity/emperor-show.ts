@@ -5,12 +5,13 @@ import { dice } from '../fx/dice.ts';
 import { throwRock } from '../fx/thrown.ts';
 import { camShake } from '../render/camera.ts';
 import { crustPlate } from '../sky/slab.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { BONE, type Brood, CLOD } from './brood.ts';
 import { ridgeShow } from './burrow-show.ts';
 import type { Curl } from './finger-bones.ts';
+import { floorY } from './lens.ts';
 import { TOLLS } from './marks.ts';
+import { whereIs } from './prey.ts';
 import { cageFire, decreeLane, knellFire, prickFire, rakeFire } from './pyre-show.ts';
 import { brokeAt, dustWall, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
@@ -25,7 +26,7 @@ function splinters(s: Brood, o: Omen, a: number, n: number, speed: number, long:
     const [dx, dz] = [Math.sin(turn), Math.cos(turn)];
     const y = o.y + (3 + speed * 0.8 * dice(j, 3)) * a - 9 * a * a;
     const [x, z] = [o.x + dx * v * a, o.z + dz * v * a];
-    if (y < groundY(x, z) - 0.2) continue;
+    if (y < floorY(x, z) - 0.2) continue;
     const spin = a * (6 + 9 * dice(j, 4)) + i;
     s.fingers.shard(
       [x, y, z],
@@ -80,7 +81,7 @@ export const rakeShow: OmenShow = (s, o, a) => {
     const dragged = 2.2 * spent(b * 6);
     const [x, z] = [o.x + f[0] * (far - dragged) + l[0] * side, o.z + f[1] * (far - dragged) + l[1] * side];
     crustPlate(s.air, x, z, Math.atan2(-f[1], -f[0]) + (dice(j, 2) - 0.5), b, 0.9 + 1.2 * dice(j, 3), j, 0.25, 0);
-    if (b < 1.4) s.dust(x, groundY(x, z) + 0.4 + b * 1.4, z, 1.1 + b * 2, j, 0.05 + b * 0.66, i % 4 ? CLOD : BONE);
+    if (b < 1.4) s.dust(x, floorY(x, z) + 0.4 + b * 1.4, z, 1.1 + b * 2, j, 0.05 + b * 0.66, i % 4 ? CLOD : BONE);
   }
   for (let i = 0; i < 26; i++) {
     const j = o.seed + 300 + i * 3;
@@ -93,7 +94,7 @@ export const rakeShow: OmenShow = (s, o, a) => {
     const [x, z] = [o.x + f[0] * r + l[0] * side, o.z + f[1] * r + l[1] * side];
     const size = 0.35 + 1.1 * dice(j, 5) ** 2;
     s.air.relics.block.put(
-      [x, groundY(x, z) + y, z],
+      [x, floorY(x, z) + y, z],
       [Math.sin(b * 8 + i), Math.cos(b * 8), 0.4],
       i,
       size,
@@ -134,7 +135,7 @@ function cageFinger(s: Brood, o: Omen, i: number, a: number, broke: number): voi
   const g = 1 - Math.exp(-Math.max(0, a - late) * 9);
   const curl = OPEN.map((c, k) => c + (SHUT[k] - c) * shut + strain) as unknown as Curl;
   const loose = broke >= 0 ? broke : a - CAGE.lasts - i * 0.015;
-  const root = [x, groundY(x, z) - tall * (1.05 - 0.93 * g), z] as const;
+  const root = [x, floorY(x, z) - tall * (1.05 - 0.93 * g), z] as const;
   if (a > late && loose < 2.6) s.fingers.finger(root, [0, 1, 0], [-dx, 0, -dz], tall / s.fingers.long, curl, loose);
   const b = now - late;
   for (const k of [-1, 1]) crustPlate(s.air, x + dz * k, z - dx * k, Math.PI / 2 - turn, b, 2.1, j + k, 1.6, 0);
@@ -193,7 +194,7 @@ export const knellShow: OmenShow = (s, o, a) => {
     const ahead = CLAP.from + ((CLAP.to - CLAP.from) * (i >> 1)) / 20;
     const off = side * (0.4 + (CLAP.half + 1.6) * spent(b * 6));
     const [x, z] = [o.x + f[0] * ahead + l[0] * off, o.z + f[1] * ahead + l[1] * off];
-    s.dust(x, groundY(x, z) + 0.6 + b * 1.2, z, 1.7 + b * 2.4, j, 0.13 + b * 0.43, i % 3 ? BONE : CLOD);
+    s.dust(x, floorY(x, z) + 0.6 + b * 1.2, z, 1.7 + b * 2.4, j, 0.13 + b * 0.43, i % 3 ? BONE : CLOD);
     if (i % 4 < 2) crustPlate(s.air, x, z, Math.atan2(l[1] * side, l[0] * side), b, 1.4 + dice(j, 1), j, 0.7, 0);
   }
   splinters(s, { ...o, x: cx, z: cz, y: o.y + 5 }, a, 14, 13, 1.1);
@@ -227,7 +228,7 @@ export const treadShow: OmenShow = (s, o, a) => {
 /** Whoever has been struck carries as many claws in the ground round him; a full count trembles. */
 export function drawMarks(s: Brood, now: number): void {
   for (const { p, n, at } of TOLLS.all()) {
-    const { x, z } = p.s ?? p;
+    const { x, z } = whereIs(p);
     const age = now - at;
     const sunk = clip((age - TOLL.lasts + 0.6) / 0.6);
     for (let k = 0; k < n; k++) {
@@ -235,7 +236,7 @@ export function drawMarks(s: Brood, now: number): void {
       const r = p.r + 0.55;
       const shiver = n === TOLL.full ? 0.08 * Math.sin(now * 43 + k) : 0;
       const [dx, dz] = [Math.sin(turn), Math.cos(turn)];
-      const root = [x + dx * r, groundY(x, z) + 1.75 - sunk * 2, z + dz * r] as const;
+      const root = [x + dx * r, floorY(x, z) + 1.75 - sunk * 2, z + dz * r] as const;
       s.fingers.shard(root, [-dx * 0.35 + shiver, -1, -dz * 0.35], p.kind === 'wall' ? 2.3 : 1.9);
     }
   }

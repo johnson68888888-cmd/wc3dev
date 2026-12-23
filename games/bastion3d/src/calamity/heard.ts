@@ -13,11 +13,12 @@ import { ARENA } from './arena.ts';
 import { FAN } from './blade-fan.ts';
 import type { Calamity } from './calamity.ts';
 import { STONE_BURSTS, THROUGH } from './crystal-show.ts';
+import { worldX, worldZ } from './lens.ts';
 import { NEST, nestAge, nestSpot } from './nest.ts';
 import { BREAKOUT } from './wall-break.ts';
 
 const say = (x: number, z: number, k: CalamitySound | undefined): void => {
-  if (k) cueAt(x, z, `calamity:${k}`, CALAMITY_CUES[k]);
+  if (k) cueAt(worldX(x), worldZ(z), `calamity:${k}`, CALAMITY_CUES[k]);
 };
 const CRYSTAL: SoundRows<CalamitySound> = [
   [THROUGH, 'shiver'],

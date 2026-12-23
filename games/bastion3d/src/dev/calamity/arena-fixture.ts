@@ -5,8 +5,9 @@ import { BLD, placeBuilding } from '../../buildings/buildings.ts';
 import { ARENA, clearArena, forgetOmens, runDue } from '../../calamity/arena.ts';
 import { type Calamity, HUNTERS, stepHunters } from '../../calamity/calamity.ts';
 import { isHusk, partCrowd, shedHusks } from '../../calamity/husk.ts';
+import { LENS, setLens, worldX, worldZ } from '../../calamity/lens.ts';
 import { layNest, NEST, nestState, stepNest } from '../../calamity/nest.ts';
-import { ROSTER } from '../../calamity/roster.ts';
+import { NATURES, ROSTER } from '../../calamity/roster.ts';
 import type { CalamityId } from '../../data/calamity.ts';
 import type { UnitKey } from '../../data/units.ts';
 import { HUMAN } from '../../sim/faction.ts';
@@ -31,7 +32,7 @@ export const DEN = { x: -34, z: 6 };
 const EAST = Math.PI / 2;
 const DUMMY = 9000;
 const ARMY: readonly UnitKey[] = ['guardsman', 'guardsman', 'sniper', 'guardsman', 'sniper', 'priest'];
-/** Metres the crowd stands ahead of her for a drill. */
+/** How many of its own metres the crowd stands ahead of her for a drill. */
 const RANGE: Readonly<Record<string, number>> = {
   Bite: 9.5,
   Siphon: 11,
@@ -91,6 +92,7 @@ export class Proving {
   }
   start(drill: string, target: TargetKey, id: CalamityId = 'M33'): void {
     this.id = id;
+    setLens(NATURES[id].scale, DEN.x, DEN.z);
     this.drill = drill;
     this.target = target;
     HUNTERS.length = 0;
@@ -121,7 +123,7 @@ export class Proving {
   bar(): void {
     const old = BLD.filter((b) => b?.alive);
     if (old.length) emptyPlain();
-    else for (let k = -2; k <= 2; k++) placeBuilding('wall', NEST.x + NEST.mouth + 4, NEST.z + k, true);
+    else for (let k = -2; k <= 2; k++) placeBuilding('wall', worldX(NEST.x + NEST.mouth + 4), worldZ(NEST.z) + k, true);
   }
   /** Calls the growing off: she dies back into the dark, the ground settles. */
   callOffBirth(): void {
@@ -140,7 +142,7 @@ export class Proving {
     return s;
   }
   private fill(): void {
-    const far = RANGE[this.drill] ?? 17;
+    const far = (RANGE[this.drill] ?? 17) * LENS.k;
     this.again = ARENA.time + 7;
     this.posts.clear();
     const { x, z } = DEN;
@@ -150,7 +152,8 @@ export class Proving {
       hero: () => this.put('hero', far, 0, true, 20000),
       one: () => this.put('guardsman', far, 0, true),
       row: () => {
-        for (let k = 0; k < 9; k++) this.put('guardsman', far - 4 + k * 1.6, (k % 2) - 0.5, true, 260);
+        for (let k = 0; k < 9; k++)
+          this.put('guardsman', far + (k - 2.5) * 1.6 * Math.sqrt(LENS.k), (k % 2) - 0.5, true, 260);
       },
       flee: () => {
         for (let k = 0; k < 8; k++) {
@@ -160,7 +163,7 @@ export class Proving {
       },
       pack: () => {
         for (let k = 0; k < 26; k++) {
-          const [t, d] = [k * 2.4, Math.sqrt(k) * 1.05];
+          const [t, d] = [k * 2.4, Math.sqrt(k) * 1.05 * LENS.k ** 0.4];
           this.put(k % 4 ? 'guardsman' : 'sniper', far + Math.cos(t) * d, Math.sin(t) * d, true, 330);
         }
       },
@@ -173,7 +176,7 @@ export class Proving {
     for (let k = -4; k <= 4; k++) placeBuilding('wall', DEN.x + far, DEN.z + k, true);
     for (let k = 0; k < 5; k++) this.put('guardsman', far + 5, k * 1.6 - 3, true, 400);
   }
-  private army(far = 27): void {
+  private army(far = 27 * LENS.k + 4): void {
     const men: Soldier[] = [];
     for (let k = 0; k < 44; k++)
       men.push(this.put(ARMY[k % ARMY.length], far + Math.floor(k / 11) * 1.7, (k % 11) * 1.7 - 8.5, false));
@@ -202,7 +205,7 @@ export class Proving {
   }
   /** Out of the nest she finds an army before her. */
   private greet(m: Calamity): void {
-    if (m.drill === 'free' && m.t < 0.1 && !SOL.some((s) => s.alive)) this.army(52);
+    if (m.drill === 'free' && m.t < 0.1 && !SOL.some((s) => s.alive)) this.army(52 * LENS.k);
     if (m.drill === 'free') this.march(m);
   }
   private quiet(): boolean {

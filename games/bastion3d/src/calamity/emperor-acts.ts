@@ -11,9 +11,9 @@ import {
   TOLL,
   UPROOT,
 } from '../data/calamity-emperor.ts';
-import { groundY } from '../world/heights.ts';
 import { after, omen } from './arena.ts';
 import type { BoneEmperor } from './emperor.ts';
+import { floorY } from './lens.ts';
 import { TOLLS } from './marks.ts';
 import { dragPrey, holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
 import { inStrip } from './strip.ts';
@@ -26,12 +26,12 @@ const strip = (m: BoneEmperor): Prey[] => {
 /** A finger comes down: a body with a full count breaks. One stroke is counted for both fingers. */
 function decree(m: BoneEmperor, k: number): void {
   const [x, , z] = m.spot(emperorClip('Decree').at?.[k] ?? [5, 0, 0]);
-  omen('prick', x, groundY(x, z), z, m.yaw, 1 + k * 0.4);
+  omen('prick', x, floorY(x, z), z, m.yaw, 1 + k * 0.4);
   for (const p of preyNear(x, z, DECREE.r)) {
     let share: number = DECREE.shares[k];
     if (k && TOLLS.spend(p)) {
       share += p.kind === 'wall' ? TOLL.wall : TOLL.extra;
-      omen('toll', p.x, groundY(p.x, p.z), p.z, m.yaw, 1);
+      omen('toll', p.x, floorY(p.x, p.z), p.z, m.yaw, 1);
     } else if (k) TOLLS.add(p);
     mangle(p, D * share);
   }
@@ -55,7 +55,7 @@ function lane(m: BoneEmperor, x: number, z: number): void {
 }
 function rake(m: BoneEmperor): void {
   const [x, , z] = m.spot([0, 0, -RAKE.side]);
-  m.own(omen('rake', x, groundY(x, z), z, m.yaw, 1));
+  m.own(omen('rake', x, floorY(x, z), z, m.yaw, 1));
   for (const p of strip(m)) {
     mangle(p, D * (p.kind === 'wall' ? RAKE.wall : RAKE.share));
     TOLLS.add(p);
@@ -73,7 +73,7 @@ function cage(m: BoneEmperor, k: number): void {
   const { x, z } = m.aim;
   // it is his left that goes in
   const from = m.spot([4.4, 0, -3.5]);
-  m.own(omen('cage', x, groundY(x, z), z, m.yaw, CAGE.r, [from[0], from[2]]));
+  m.own(omen('cage', x, floorY(x, z), z, m.yaw, CAGE.r, [from[0], from[2]]));
   after(m, CAGE.shuts, () => {
     for (const p of preyNear(x, z, CAGE.r)) {
       dragPrey(p, x, z, 1.2, 1);
@@ -90,7 +90,7 @@ function cage(m: BoneEmperor, k: number): void {
   });
 }
 function knell(m: BoneEmperor): void {
-  m.own(omen('knell', m.x, groundY(m.x, m.z), m.z, m.yaw, 1));
+  m.own(omen('knell', m.x, floorY(m.x, m.z), m.z, m.yaw, 1));
   const [s, c] = [Math.sin(m.yaw), Math.cos(m.yaw)];
   for (const p of preyNear(m.x, m.z, CLAP.to + 2)) {
     if (!inStrip(p, m.x, m.z, m.yaw, CLAP.from, CLAP.to, CLAP.half)) continue;
@@ -115,7 +115,7 @@ function uproot(m: BoneEmperor, k: number): void {
   if (k) return;
   const { yaw } = m;
   const { x, z } = m.aim;
-  m.own(omen('uproot', x, groundY(x, z), z, yaw, 1, [m.x, m.z]));
+  m.own(omen('uproot', x, floorY(x, z), z, yaw, 1, [m.x, m.z]));
   after(m, UPROOT.heave, () => {
     for (const p of onSlab(m, x, z, yaw)) {
       if (p.kind === 'wall') continue;
@@ -133,7 +133,7 @@ function uproot(m: BoneEmperor, k: number): void {
 }
 const tread = (m: BoneEmperor, p: readonly number[], size: number): void => {
   const [x, , z] = m.spot(p);
-  omen('tread', x, groundY(x, z), z, m.yaw, size);
+  omen('tread', x, floorY(x, z), z, m.yaw, size);
 };
 const LAND: Readonly<Record<string, (m: BoneEmperor, k: number) => void>> = {
   Decree: decree,

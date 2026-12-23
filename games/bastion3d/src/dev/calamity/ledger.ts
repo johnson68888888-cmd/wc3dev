@@ -4,6 +4,7 @@ import { ARENA } from '../../calamity/arena.ts';
 import { type Calamity, HUNTERS } from '../../calamity/calamity.ts';
 import { FallenEmperor } from '../../calamity/eclipse.ts';
 import { quillLane } from '../../calamity/eclipse-acts.ts';
+import { floorY, LENS, worldX, worldZ } from '../../calamity/lens.ts';
 import { PACTS, TOLLS } from '../../calamity/marks.ts';
 import { Matriarch } from '../../calamity/matriarch.ts';
 import { laneOf } from '../../calamity/sun-acts.ts';
@@ -16,7 +17,6 @@ import { BITE, BURROW, HUNGER, JAWS, SIPHON, SWEEP } from '../../data/calamity-m
 import { BLADES, FLASH, PYRE, REAP, SEVEN } from '../../data/calamity-sun.ts';
 import { BAT_SWAP, BLOOD_PACT, PARASOL, SHOWER, VIGIL } from '../../data/calamity-widow.ts';
 import { toScreen } from '../../render/camera.ts';
-import { groundY } from '../../world/heights.ts';
 
 const tell = (n: number): string => Math.round(n).toLocaleString('zh-CN');
 const WORDS: Record<string, string> = {
@@ -77,7 +77,7 @@ export class Ledger {
     for (const o of ARENA.omens) {
       const a = ARENA.time - o.at;
       if (o.kind !== 'hit' || a > 0.9 || o.size < 1) continue;
-      const [x, y, d] = toScreen(o.x, o.y + a * 1.6, o.z);
+      const [x, y, d] = toScreen(worldX(o.x), o.y * LENS.k + a * 1.6, worldZ(o.z));
       if (d > 1) continue;
       pen.fillStyle = `rgba(255, 196, 92, ${1 - a / 0.9})`;
       pen.fillText(tell(o.size), x, y);
@@ -180,7 +180,7 @@ export class Ledger {
     const { pen } = this;
     pen.beginPath();
     for (const [x, z] of points) {
-      const [sx, sy, d] = toScreen(x, groundY(x, z) + 0.1, z);
+      const [sx, sy, d] = toScreen(worldX(x), floorY(x, z) * LENS.k + 0.1, worldZ(z));
       if (d > 1) return;
       pen.lineTo(sx, sy);
     }

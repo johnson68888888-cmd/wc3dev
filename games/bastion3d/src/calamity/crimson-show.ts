@@ -3,10 +3,10 @@
 import { HUNT, REND } from '../data/calamity-crimson.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import { BLOOD_MIST, batFlight, bloodCrown, bloodSpray, mist, ROSE, shards, thorns } from './blood-kit.ts';
 import type { Brood } from './brood.ts';
 import { crag, from, stirred, unit } from './crags.ts';
+import { floorY } from './lens.ts';
 import { brokeAt, type OmenShow, spent, TAU } from './show-kit.ts';
 
 /** One stab: a line that is there at once and thins away. */
@@ -32,10 +32,10 @@ export const thrustShow: OmenShow = (s, o, a) => {
     }
   }
   const [x, z] = from(o, far * 0.9, right);
-  bloodSpray(s, [x, groundY(x, z) + 1.2, z], a, 20, 15, 0.8, o.seed, o.yaw);
+  bloodSpray(s, [x, floorY(x, z) + 1.2, z], a, 20, 15, 0.8, o.seed, o.yaw);
   for (let i = 0; i < 6; i++) {
     const [px, pz] = from(o, 5 + i * 3.2, 0);
-    s.dust(px, groundY(px, pz) + 0.4, pz, 1 + a * 3, o.seed + i, 0.25 + a * 0.9, BLOOD_MIST);
+    s.dust(px, floorY(px, pz) + 0.4, pz, 1 + a * 3, o.seed + i, 0.25 + a * 0.9, BLOOD_MIST);
   }
 };
 export const woundsShow: OmenShow = (s, o, a) => {
@@ -44,7 +44,7 @@ export const woundsShow: OmenShow = (s, o, a) => {
     const [x, z] = [o.path[i * 2], o.path[i * 2 + 1]];
     const b = a - 0.05 * dice(o.seed + i, 3);
     thorns(s, x, z, b, { r: 0.7, n: 5, long: 4, stands: 0.2, lean: 0.8 }, o.seed + i * 37);
-    bloodSpray(s, [x, groundY(x, z) + 1.4, z], b, 8, 8, 0.6, o.seed + i * 13);
+    bloodSpray(s, [x, floorY(x, z) + 1.4, z], b, 8, 8, 0.6, o.seed + i * 13);
   }
 };
 /** The way of the claws at each wing's tip, from the side to the front. */
@@ -59,7 +59,7 @@ export const clapShow: OmenShow = (s, o, a) => {
     const [x, z] = from(o, r * Math.cos(w), side * r * Math.sin(w));
     const own = { turn: o.yaw - side * (Math.PI / 2 - w), lean: 0.95, long: 3 + 3.4 * u, slim: 0.75, stands: 0.34 };
     crag(s, x, z, a + 0.09 * (1 - u), { ...own, pieces: 3, red: true }, o.seed + i * 41);
-    if (i % 4 < 2) bloodSpray(s, [x, groundY(x, z) + 1, z], a + 0.09 * (1 - u), 7, 11, 0.6, o.seed + i * 5, own.turn);
+    if (i % 4 < 2) bloodSpray(s, [x, floorY(x, z) + 1, z], a + 0.09 * (1 - u), 7, 11, 0.6, o.seed + i * 5, own.turn);
   }
   for (let i = 0; i < 16; i++) {
     const side = i % 2 ? 1 : -1;
@@ -68,7 +68,7 @@ export const clapShow: OmenShow = (s, o, a) => {
     const b = a - 0.02 * (i >> 1) + 0.1;
     s.dust(
       x,
-      groundY(x, z) + 0.6 + b,
+      floorY(x, z) + 0.6 + b,
       z,
       1.6 + b * 3,
       o.seed + i,
@@ -110,7 +110,7 @@ export const swoopShow: OmenShow = (s, o, a) => {
     const [px, pz] = from(o, HUNT.long * u, 0);
     if (b < 0.2) camShake(0.02);
     s.hurl(px, pz, 0.8, b, 3, 9, 1.3, o.seed + i * 19);
-    bloodSpray(s, [px, groundY(px, pz) + 0.6, pz], b, 7, 10, 0.7, o.seed + i * 23, o.yaw);
+    bloodSpray(s, [px, floorY(px, pz) + 0.6, pz], b, 7, 10, 0.7, o.seed + i * 23, o.yaw);
     if (i % 3 === 1) s.sang.spill(px, pz, 4.6, o.seed + i, b / 6);
   }
 };
@@ -121,9 +121,9 @@ export const surgeShow: OmenShow = (s, o, a) => {
   for (let i = 0; i < 14; i++) {
     const side = i % 2 ? 1 : -1;
     const [x, z] = from(o, HUNT.long * ((i >> 1) + 0.6) * 0.14, side * 7);
-    bloodSpray(s, [x, groundY(x, z) + 0.4, z], b, 9, 11, 0.8, o.seed + i * 11, o.yaw + (side * -Math.PI) / 2);
+    bloodSpray(s, [x, floorY(x, z) + 0.4, z], b, 9, 11, 0.8, o.seed + i * 11, o.yaw + (side * -Math.PI) / 2);
     if (i % 4 < 2) thorns(s, x, z, b - 0.04, { r: 2.8, n: 5, long: 4.2, stands: 0.35, lean: 0.8 }, o.seed + i * 29);
-    s.dust(x, groundY(x, z) + 0.8 + b, z, 2 + b * 4, o.seed + i, 0.12 + b * 0.8, BLOOD_MIST);
+    s.dust(x, floorY(x, z) + 0.8 + b, z, 2 + b * 4, o.seed + i, 0.12 + b * 0.8, BLOOD_MIST);
   }
   const [x, z] = from(o, HUNT.long * 0.5, 0);
   const life = { age: b, rise: 0.08, hang: 0.05, fall: 0.45, run: 0, seed: o.seed + 3 };
@@ -138,7 +138,7 @@ export const snapShow: OmenShow = (s, o, a) => {
   for (let i = 0; i * 2 < o.path.length; i++) {
     const [x, z] = [o.path[i * 2], o.path[i * 2 + 1]];
     const j = o.seed + i * 31;
-    const y = groundY(x, z);
+    const y = floorY(x, z);
     bloodCrown(s, x, z, a, 0.8, 5, j, 2);
     shards(s, [x, y + 1.5, z], a, 6, 9, 1.5, j);
     bloodSpray(s, [x, y + 1.5, z], a, 9, 10, 0.7, j);
@@ -225,7 +225,7 @@ export function drip(s: Brood, x: number, y: number, z: number, now: number, see
     const u = own % 1;
     const [turn, r] = [dice(k, 2) * TAU, 1.2 + 2.6 * dice(k, 3)];
     const [px, pz] = [x + Math.sin(turn) * r, z + Math.cos(turn) * r];
-    const floor = groundY(px, pz);
+    const floor = floorY(px, pz);
     const h = y + 1.2 - floor - 9 * Math.max(0, u - 0.35) ** 2 * 4;
     if (h > 0) s.sang.blood.gob(px, floor + h, pz, 0, u > 0.35 ? -9 : 0, 0, 0.3 * unit(u * 4), 0.9);
     else s.sang.spill(px, pz, 0.7, k, 0.15 + (u - 0.6));

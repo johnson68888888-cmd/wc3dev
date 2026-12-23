@@ -3,10 +3,10 @@
 import { FLASH, PYRE, REAP } from '../data/calamity-sun.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { type Brood, CLOD } from './brood.ts';
 import { CORONA, coronaRing, from, stirred, unit } from './crags.ts';
+import { floorY } from './lens.ts';
 import { brokeAt, dustWall, type OmenShow, plates } from './show-kit.ts';
 import { flashTurn } from './sun-acts.ts';
 
@@ -21,7 +21,7 @@ export const reapShow: OmenShow = (s, o, a) => {
   if (left > 0) {
     const d = REAP.from + 1 + (REAP.to - REAP.from) * u;
     const [x, z] = from(o, d, 0);
-    const p: Way = [x, groundY(x, z) + 2.6 * o.size, z];
+    const p: Way = [x, floorY(x, z) + 2.6 * o.size, z];
     const tilt = (back ? -1 : 1) * 0.34;
     s.sunFire.slash(p, o.yaw, tilt, wide, wide * 1.25, left, 1.15, o.seed);
     // two thinner ones ride above it
@@ -32,7 +32,7 @@ export const reapShow: OmenShow = (s, o, a) => {
     }
     for (let i = 0; i < 7; i++) {
       const [px, pz] = from(o, d - 2 - 4 * dice(i, 1), (i / 6 - 0.5) * 1.6 * wide);
-      if (u < 1) s.dust(px, groundY(px, pz) + 0.6, pz, 1.7, i + o.seed, 0.2 + 0.4 * dice(i, 2), CLOD);
+      if (u < 1) s.dust(px, floorY(px, pz) + 0.6, pz, 1.7, i + o.seed, 0.2 + 0.4 * dice(i, 2), CLOD);
     }
   }
   camShake(0.05 * o.size * Math.exp(-a * 9));
@@ -90,7 +90,7 @@ function leap(s: Brood, o: Omen, turn: number, i: number, t: number, j: number):
   const { from: near, hop, hops, beat } = PYRE;
   const [x, z] = from(o, near + hop * i, 0, turn);
   const head = t / beat;
-  const y = groundY(x, z) - 0.4;
+  const y = floorY(x, z) - 0.4;
   s.sunFire.leap([x, y, z], o.yaw + turn, hop, 5.5 + 2.6 * i, Math.min(1, head), (head - 1.15) / 1.7, 1.1, j);
   const b = t - beat;
   const [px, pz] = from(o, near + hop * (i + 1), 0, turn);

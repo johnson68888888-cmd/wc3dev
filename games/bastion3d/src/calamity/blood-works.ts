@@ -4,11 +4,12 @@ import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { CardPool } from '../fx/cards.ts';
 import { Melt } from '../fx/melt.ts';
-import { groundY } from '../world/heights.ts';
 import { batInk, bloodGlass, type CourtDials, courtGlass, gloomInk, spillInk, strandInk } from './blood-ink.ts';
 import { BloodVeil } from './blood-veil.ts';
 import { calamityModel } from './files.ts';
 import { VEIN } from './ichor.ts';
+import { floorY } from './lens.ts';
+import { floorHeight } from './lens-ink.ts';
 import { Obsidian } from './obsidian.ts';
 
 /** Her court as the game has it, in metres: its floor and its topmost spire above the middle of the model. */
@@ -71,7 +72,7 @@ export class BloodWorks {
   private readonly way = new T.Vector3();
 
   constructor(time: ConstructorParameters<typeof Melt>[0]) {
-    this.blood = new Melt(time, 18, 560, VEIN);
+    this.blood = new Melt(time, 18, 560, VEIN, floorHeight);
     this.group.add(
       this.glass.group,
       this.blood.group,
@@ -103,9 +104,9 @@ export class BloodWorks {
   }
   /** A pool `r` metres wide, `u` 0..1 of its life. */
   spill(x: number, z: number, r: number, seed: number, u: number): void {
-    if (u > 0 && u < 1) this.spills.lay(x, groundY(x, z) + 0.08, z, r * 2.3, seed, seed % 97, u);
+    if (u > 0 && u < 1) this.spills.lay(x, floorY(x, z) + 0.08, z, r * 2.3, seed, seed % 97, u);
   }
   gloom(x: number, z: number, r: number, dark: number): void {
-    if (dark > 0.01) this.glooms.lay(x, groundY(x, z) + 0.12, z, r * 2.15, 0, 1, dark);
+    if (dark > 0.01) this.glooms.lay(x, floorY(x, z) + 0.12, z, r * 2.15, 0, 1, dark);
   }
 }

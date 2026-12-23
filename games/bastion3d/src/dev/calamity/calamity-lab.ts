@@ -11,14 +11,10 @@ import { Snd } from '../../audio/sound.ts';
 import { BLD } from '../../buildings/buildings.ts';
 import { HUNTERS } from '../../calamity/calamity.ts';
 import { loadCalamities } from '../../calamity/files.ts';
+import { LENS, worldX, worldZ } from '../../calamity/lens.ts';
+import { NATURES } from '../../calamity/roster.ts';
 import { CalamityView } from '../../calamity/view.ts';
 import type { CalamityId, Nature } from '../../data/calamity.ts';
-import { CRIMSON_NATURE } from '../../data/calamity-crimson.ts';
-import { FALLEN_NATURE } from '../../data/calamity-eclipse.ts';
-import { EMPEROR_NATURE } from '../../data/calamity-emperor.ts';
-import { MATRIARCH_NATURE } from '../../data/calamity-matriarch.ts';
-import { GOD_NATURE } from '../../data/calamity-sun.ts';
-import { PALE_NATURE } from '../../data/calamity-widow.ts';
 import { LAB_PAGES } from '../../data/lab-pages.ts';
 import { scorchReset } from '../../fire/scorch-view.ts';
 import { SESSION } from '../../hud/state.ts';
@@ -36,14 +32,6 @@ import { emptyPlain, FIELD_MAP, onPlain } from '../sky/field-fixture.ts';
 import { DEN, Proving, QUARRY, QUIET, type TargetKey } from './arena-fixture.ts';
 import { Ledger } from './ledger.ts';
 
-const NATURES: Readonly<Record<CalamityId, Nature>> = {
-  M33: MATRIARCH_NATURE,
-  K24: EMPEROR_NATURE,
-  N01: FALLEN_NATURE,
-  N02: GOD_NATURE,
-  V12: PALE_NATURE,
-  V13: CRIMSON_NATURE,
-};
 const PLAIN: Readonly<Record<string, string>> = {
   birth: '培育出场',
   free: '自由作战',
@@ -200,13 +188,14 @@ class CalamityLab {
   private frame(drill: string, quiet: boolean): void {
     // he outgrows the picture as he wakes
     const { rise, near, birth } = STAGE[(drill === 'awaken' && WOKEN[this.id]) || this.id];
+    const { k } = LENS;
     if (drill === 'birth') {
-      Object.assign(this.at, { x: DEN.x + birth.ahead, z: DEN.z, rise: birth.rise });
-      Object.assign(orbit, { r: birth.r, yaw: birth.yaw, pitch: birth.pitch });
+      Object.assign(this.at, { x: DEN.x + birth.ahead * k, z: DEN.z, rise: birth.rise * k });
+      Object.assign(orbit, { r: birth.r * k, yaw: birth.yaw, pitch: birth.pitch });
       return;
     }
-    Object.assign(this.at, { x: DEN.x + (quiet ? 1 : (CLOSE[drill] ?? 11)), z: DEN.z, rise });
-    Object.assign(orbit, quiet ? { r: near, pitch: 0.26 } : { r: this.far(drill), pitch: 0.5 }, { yaw: 0.45 });
+    Object.assign(this.at, { x: DEN.x + (quiet ? 1 : (CLOSE[drill] ?? 11)) * k, z: DEN.z, rise: rise * k });
+    Object.assign(orbit, quiet ? { r: near * k, pitch: 0.26 } : { r: this.far(drill) * k, pitch: 0.5 }, { yaw: 0.45 });
   }
   private again(): void {
     this.proving.start(this.drill, this.target, this.id);
@@ -224,8 +213,8 @@ class CalamityLab {
     // it covers a lot of ground: the camera goes with it, slowly
     if (m && !m.buried && (m.drill === 'free' || this.drill === 'walk')) {
       const ahead = this.drill === 'walk' ? 1 : 8;
-      this.at.x += (m.x + Math.sin(m.yaw) * ahead - this.at.x) * 0.02;
-      this.at.z += (m.z + Math.cos(m.yaw) * ahead - this.at.z) * 0.02;
+      this.at.x += (worldX(m.x + Math.sin(m.yaw) * ahead) - this.at.x) * 0.02;
+      this.at.z += (worldZ(m.z + Math.cos(m.yaw) * ahead) - this.at.z) * 0.02;
       this.look();
     }
     this.ledger.draw();

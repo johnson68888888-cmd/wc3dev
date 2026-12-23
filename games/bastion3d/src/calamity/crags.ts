@@ -2,9 +2,9 @@
 // the fire of the sun he carries once he is awake.
 import { dice } from '../fx/dice.ts';
 import type { Tint } from '../fx/fire-stage.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { type Brood, CLOD } from './brood.ts';
+import { floorY } from './lens.ts';
 import type { StoneKind } from './obsidian.ts';
 import { TAU } from './show-kit.ts';
 
@@ -46,7 +46,7 @@ export function scatter(s: Brood, p: Way, b: number, w: Wreck, seed: number): vo
     const [x, z] = [p[0] + Math.sin(turn) * v * run, p[2] + Math.cos(turn) * v * run];
     const lift = speed * up * (0.1 + 0.9 * dice(j, 3));
     const long = size * (0.22 + 0.78 * dice(j, 4) ** 2) * unit((life - b - 0.5 * dice(j, 5)) * 2.4);
-    const floor = groundY(x, z) + long * 0.13;
+    const floor = floorY(x, z) + long * 0.13;
     const y = p[1] + lift * b - 10 * b * b;
     // it turns over until it lies, and then it lies flat
     const lies = unit((floor + 0.5 - y) * 1.6);
@@ -75,7 +75,7 @@ export function crag(s: Brood, x: number, z: number, a: number, c: Crag, seed: n
   if (a <= 0) return;
   const { kind = 'spire', turn, lean, long, slim = 1, stands, sun = 0, pieces = 7, fling = 7, red } = c;
   const way: Way = [Math.sin(turn) * Math.sin(lean), Math.cos(lean), Math.cos(turn) * Math.sin(lean)];
-  const y = groundY(x, z);
+  const y = floorY(x, z);
   const b = a - stands;
   if (b <= 0) {
     const sunk = -long * (1 - jut(a)) - long * 0.07;
@@ -115,8 +115,8 @@ export function coronaRing(
     const v = 3 + 9 * dice(j, 2);
     const lift = high * (1.2 + 1.6 * dice(j, 3));
     const [px, pz] = [x + Math.sin(turn) * (r + v * b), z + Math.cos(turn) * (r + v * b)];
-    const y = groundY(px, pz) + lift * b - 11 * b * b;
-    if (y < groundY(px, pz)) continue;
+    const y = floorY(px, pz) + lift * b - 11 * b * b;
+    if (y < floorY(px, pz)) continue;
     const size = 0.75 * (0.3 + 0.7 * dice(j, 4) ** 2) * unit((1.1 - b) * 2.4);
     s.corona.gob(px, y, pz, Math.sin(turn) * v, lift - 22 * b, Math.cos(turn) * v, size * 0.8, 0.75 - 0.2 * b);
   }
@@ -130,6 +130,6 @@ export function stirred(s: Brood, x: number, z: number, b: number, size: number,
       const turn = (i / 3) * TAU + seed;
       const r = size * (0.4 + 1.1 * (1 - Math.exp(-b * 5)));
       const [px, pz] = [x + Math.sin(turn) * r, z + Math.cos(turn) * r];
-      s.dust(px, groundY(px, pz) + 0.4 + b, pz, size * (0.55 + b * 0.7), seed + i, 0.08 + b * 0.8, CLOD);
+      s.dust(px, floorY(px, pz) + 0.4 + b, pz, size * (0.55 + b * 0.7), seed + i, 0.08 + b * 0.8, CLOD);
     }
 }

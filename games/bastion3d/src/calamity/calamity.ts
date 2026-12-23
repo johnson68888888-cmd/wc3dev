@@ -4,7 +4,8 @@ import { BREAK, type CalamityClip, calamityClip, type Nature } from '../data/cal
 import { ARENA, callOff, type Omen } from './arena.ts';
 import { practise } from './drills.ts';
 import { bear } from './husk.ts';
-import { alivePrey, nearestPrey, type Prey } from './prey.ts';
+import { LENS } from './lens.ts';
+import { alivePrey, nearestPrey, type Prey, whereIs } from './prey.ts';
 
 /** What the lab may ask of any of them, beside a move by its name. */
 export type Bearing = 'free' | 'idle' | 'alert' | 'walk' | 'turn' | 'hurt' | 'broken' | 'death' | 'birth' | 'awaken';
@@ -147,7 +148,7 @@ export abstract class Calamity {
   protected follow(dt: number, hit: number): void {
     const { mark } = this;
     if (!mark || this.t >= hit - 0.12 || !alivePrey(mark)) return;
-    const { x, z } = mark.s ?? mark;
+    const { x, z } = whereIs(mark);
     Object.assign(this.aim, { x, z });
     this.face(x, z, dt, 0.8);
   }
@@ -177,7 +178,11 @@ export abstract class Calamity {
   }
   protected think(dt: number): void {
     if (this.calm > 8 && this.drill === 'free') this.heal(this.nature.hp * 0.02 * dt);
-    this.mark = nearestPrey(this.x + Math.sin(this.yaw) * 6, this.z + Math.cos(this.yaw) * 6, this.nature.sight);
+    this.mark = nearestPrey(
+      this.x + Math.sin(this.yaw) * 6,
+      this.z + Math.cos(this.yaw) * 6,
+      this.nature.sight / LENS.k,
+    );
     if (this.drill === 'free') this.hunt(dt);
     else practise(this, this.drill, dt);
   }

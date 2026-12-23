@@ -20,7 +20,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { cornerHeight } from '../world/corner-tex.ts';
+import { cornerHeight, type Relief } from '../world/corner-tex.ts';
 
 type F = T.Node<'float'>;
 const AROUND = 288;
@@ -68,7 +68,7 @@ export function liquidFacing(): { up: F; edge: F } {
 }
 
 /** Where a curtain's vertex stands, and what its material needs to know. */
-function curtain(time: F, calm: number): Sheet & { spot: T.Node<'vec3'> } {
+function curtain(time: F, calm: number, ground: Relief): Sheet & { spot: T.Node<'vec3'> } {
   const place = attribute<'vec3'>('aPlace', 'vec3');
   const shape = attribute<'vec4'>('aShape', 'vec4');
   const life = attribute<'vec4'>('aLife', 'vec4');
@@ -99,7 +99,7 @@ function curtain(time: F, calm: number): Sheet & { spot: T.Node<'vec3'> } {
   // every stretch of the wall stands on its own ground, so a wide wave climbs slopes
   const rise = v.mul(high.add(0.25)).add(wobble.mul(high).mul(0.12)).sub(0.25);
   return {
-    spot: vec3(spot.x, cornerHeight(spot).add(rise), spot.y),
+    spot: vec3(spot.x, ground(spot).add(rise), spot.y),
     at: vec4(foot, v, lift).toVarying(),
     body: vec4(age, drop, seed, high).toVarying(),
   };
@@ -163,9 +163,9 @@ export class Melt {
   private wallCount = 0;
   private gobCount = 0;
 
-  constructor(time: F, walls: number, gobs: number, look: LiquidSkin | LiquidBody) {
+  constructor(time: F, walls: number, gobs: number, look: LiquidSkin | LiquidBody, ground: Relief = cornerHeight) {
     const own = typeof look === 'function' ? undefined : look;
-    const place = curtain(time, own?.calm ?? 0);
+    const place = curtain(time, own?.calm ?? 0, ground);
     const wall = typeof look === 'function' ? curtainSkin(time, place, look) : look.wall(time, place);
     (wall as T.NodeMaterial).positionNode = place.spot;
     const hot = attribute<'float'>('aHeat', 'float');

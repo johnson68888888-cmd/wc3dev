@@ -4,11 +4,11 @@ import { FANGS } from '../data/calamity-crimson.ts';
 import { VIGIL } from '../data/calamity-widow.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { bloodCrown, bloodSpray, mist, ROSE, shards, thorns } from './blood-kit.ts';
 import type { Brood } from './brood.ts';
 import { stirred, unit } from './crags.ts';
+import { floorY } from './lens.ts';
 import { brokeAt, type OmenShow, spent, TAU } from './show-kit.ts';
 
 /** Height of the spires' points while it hangs, how deep they go in, and when it is whole. */
@@ -20,7 +20,7 @@ const soft = (u: number): number => unit(u) ** 2 * (3 - 2 * unit(u));
 /** The drop: down, a stop, and up. */
 function drop(s: Brood, o: Omen, a: number): void {
   const [x, up, z] = o.path;
-  const y0 = up + groundY(x, z);
+  const y0 = up + floorY(x, z);
   const h = a < 0.16 ? y0 - 6 * (a / 0.16) ** 2 : a < 0.32 ? y0 - 6 : y0 - 6 + 60 * (a - 0.32) ** 2;
   const u = soft((a - 0.35) / 0.5);
   if (a < 0.9) {
@@ -41,7 +41,7 @@ function risen(s: Brood, o: Omen, a: number, n: number): void {
     const [x, z] = [o.x + Math.sin(turn) * r, o.z + Math.cos(turn) * r];
     const top = HANGS + 20 * dice(j, 5);
     // it swells on the ground before it lets go
-    const y = groundY(o.x, o.z) + (u < 0.25 ? 0.3 : 0.3 + top * ((u - 0.25) / 0.75) ** 2);
+    const y = floorY(o.x, o.z) + (u < 0.25 ? 0.3 : 0.3 + top * ((u - 0.25) / 0.75) ** 2);
     const size = (0.45 + 0.8 * dice(j, 6) ** 2) * unit(u * 5);
     if (i % 3) s.sang.blood.gob(x, y, z, 0, u < 0.25 ? 0 : 26 * u, 0, size, 0.9);
     else if (u > 0.3) s.sang.strand([x, y - 3.5 * u, z], [x, y + 1.5, z], 0.4, j, 0.3);
@@ -56,7 +56,7 @@ function struck(s: Brood, o: Omen, b: number): void {
     const turn = (i / 9) * TAU;
     const r = o.size * (i % 2 ? 0.75 : 0.4);
     const [x, z] = [o.x + Math.sin(turn) * r, o.z + Math.cos(turn) * r];
-    shards(s, [x, groundY(x, z) + 1, z], b, 7, 11, 2.2, o.seed + i * 41);
+    shards(s, [x, floorY(x, z) + 1, z], b, 7, 11, 2.2, o.seed + i * 41);
     s.hurl(x, z, 0.6, b, 3, 11, 1.7, o.seed + i * 17);
   }
   bloodCrown(s, o.x, o.z, b, o.size * 0.55, 6, o.seed, 5);
@@ -88,7 +88,7 @@ function rain(s: Brood, o: Omen, b: number, lasts: number): void {
     const h = 34 * (1 - (own % 1));
     const [turn, far] = [dice(k, 3) * TAU, 17 * Math.sqrt(dice(k, 4))];
     const [x, z] = [o.x + Math.sin(turn) * far, o.z + Math.cos(turn) * far];
-    const y = groundY(x, z) + h;
+    const y = floorY(x, z) + h;
     s.sang.strand([x, y, z], [x, y + 2.6 + 1.6 * dice(k, 5), z], 0.24, k, 0.15);
   }
 }
@@ -122,7 +122,7 @@ export const vigilShow: OmenShow = (s, o, a) => {
   rain(s, o, a - ends - 0.1, awake ? 3.6 : 2.2);
   if (awake) teeth(s, o, a, gone);
 };
-const handOf = (o: Omen): [number, number, number] => [o.path[3], o.path[4] + groundY(o.path[3], o.path[5]), o.path[5]];
+const handOf = (o: Omen): [number, number, number] => [o.path[3], o.path[4] + floorY(o.path[3], o.path[5]), o.path[5]];
 /** The ground swells and gives way to the lower row. */
 function teeth(s: Brood, o: Omen, a: number, gone: number): void {
   const { risen: below } = s.sang;

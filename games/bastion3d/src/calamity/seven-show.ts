@@ -4,10 +4,10 @@
 import { SEVEN } from '../data/calamity-sun.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import type { Brood } from './brood.ts';
 import { CORONA, coronaRing, from, stirred, unit } from './crags.ts';
+import { floorY } from './lens.ts';
 import type { RiftLook } from './rift.ts';
 import { SHADES } from './shades.ts';
 import { brokeAt, dustWall, type OmenShow, plates, TAU } from './show-kit.ts';
@@ -46,7 +46,7 @@ function darts(s: Brood, o: Omen, i: number, a: number): void {
     clip: STYLES[i].clip,
     t: STYLES[i].hit + t * 0.8,
     x: px,
-    y: groundY(px, pz),
+    y: floorY(px, pz),
     z: pz,
     yaw: turn,
     gone: t < 0 ? 0.3 * rush : unit(t / GOES) ** 2,
@@ -57,7 +57,7 @@ function darts(s: Brood, o: Omen, i: number, a: number): void {
 /** The place of his sword as he draws it back. */
 function hilt(o: Omen): Way {
   const [x, z] = from(o, -SEVEN.stands, 3);
-  return [x, groundY(x, z) + 9, z];
+  return [x, floorY(x, z) + 9, z];
 }
 /** Black and gold, what its flight leaves hanging in the air, until he calls it back into the sword. */
 function residue(s: Brood, o: Omen, i: number, a: number): void {
@@ -75,7 +75,7 @@ function residue(s: Brood, o: Omen, i: number, a: number): void {
   const back = Math.atan2(hx - px, hz - pz);
   const at: Way = [
     px + (hx - px) * w + Math.cos(back) * side,
-    groundY(px, pz) + 5 + 0.6 * i + (hy - groundY(px, pz) - 5) * w,
+    floorY(px, pz) + 5 + 0.6 * i + (hy - floorY(px, pz) - 5) * w,
     pz + (hz - pz) * w - Math.sin(back) * side,
   ];
   const face = u > 0 ? back : turn;
@@ -92,7 +92,7 @@ function strikes(s: Brood, o: Omen, i: number, a: number): void {
   const left = unit(1 - (t - 0.1) / 0.16);
   const [cx, cz] = at(SEVEN.long * (0.5 + 0.35 * unit(t / 0.2)));
   if (left > 0)
-    s.sunFire.slash([cx, groundY(cx, cz) + 6, cz], turn, STYLES[i].cuts[0], 9, 11, left, 1.3, o.seed + i * 5 + 1);
+    s.sunFire.slash([cx, floorY(cx, cz) + 6, cz], turn, STYLES[i].cuts[0], 9, 11, left, 1.3, o.seed + i * 5 + 1);
   for (let k = 0; k < 4; k++) {
     const [px, pz] = at(4 + (SEVEN.long - 6) * (k / 3));
     coronaRing(s, px, pz, t - 0.015 * k, { r: 0.7, long: 2.8, yaw: turn, high: 5.5, out: 0.8 }, o.seed + i * 31 + k);
@@ -112,7 +112,7 @@ function gathers(s: Brood, o: Omen, a: number): void {
     const [x0, z0] = [o.x + Math.sin(turn) * r, o.z + Math.cos(turn) * r];
     const w = u * u;
     const [x, z] = [x0 + (hx - x0) * w, z0 + (hz - z0) * w];
-    const y = groundY(x0, z0) + 0.6 + (hy - groundY(x0, z0)) * w + 3 * Math.sin(u * Math.PI);
+    const y = floorY(x0, z0) + 0.6 + (hy - floorY(x0, z0)) * w + 3 * Math.sin(u * Math.PI);
     const v = 2 * u * 3.5;
     s.corona.gob(x, y, z, (hx - x0) * v, 6, (hz - z0) * v, 0.38 * (0.4 + 0.6 * dice(i, 4)), 0.8);
   }
@@ -124,7 +124,7 @@ function warns(s: Brood, o: Omen, a: number): void {
   for (const ahead of [-SEVEN.deep, SEVEN.deep]) {
     const [ax, az] = from(o, ahead, -SEVEN.wide * u);
     const [bx, bz] = from(o, ahead, SEVEN.wide * u);
-    s.air.beam([ax, groundY(ax, az) + 0.15, az], [bx, groundY(bx, bz) + 0.15, bz], 0.4, CORONA, 5 + ahead, 0.2);
+    s.air.beam([ax, floorY(ax, az) + 0.15, az], [bx, floorY(bx, bz) + 0.15, bz], 0.4, CORONA, 5 + ahead, 0.2);
   }
 }
 export const sevenShow: OmenShow = (s, o, a) => {
@@ -179,7 +179,7 @@ function swallows(s: Brood, o: Omen, a: number, high: number): void {
     const [x1, z1] = from(o, 0, right * 0.85);
     const w = u ** 2.4;
     const [x, z] = [x0 + (x1 - x0) * w, z0 + (z1 - z0) * w];
-    const y = groundY(x0, z0) * (1 - w) + (o.y + high) * w + 1.5 * Math.sin(u * Math.PI);
+    const y = floorY(x0, z0) * (1 - w) + (o.y + high) * w + 1.5 * Math.sin(u * Math.PI);
     const size = (0.35 + 0.9 * dice(i, 4) ** 2) * (1 - 0.6 * w) * unit(u * 6);
     const v = 6 * u;
     if (i % 3 === 0) s.corona.gob(x, y, z, (x1 - x0) * v, 8 * u, (z1 - z0) * v, size * 0.5, 0.75);

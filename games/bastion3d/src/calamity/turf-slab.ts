@@ -22,6 +22,7 @@ import { dice } from '../fx/dice.ts';
 import { groundSheet } from '../fx/ground-sheet.ts';
 import { GU } from '../render/uniforms.ts';
 import { vec4Dial } from '../sky/cosmos-ink.ts';
+import { floorHeight } from './lens-ink.ts';
 
 /** The unlit ground goes dark with the day. */
 const dusk = GU.uNight.mul(-0.75).add(1);
@@ -143,55 +144,55 @@ export class TurfSlab {
 }
 type Dial = ReturnType<typeof vec4Dial>;
 /** `at`: x, z, yaw, depth in metres. `life`: x how far the crack round it has run, y what is left to see. */
-function trenchFloor(at: Dial, life: Dial, corner: Parameters<typeof groundSheet>[1]): T.Mesh {
-  return groundSheet(34, corner, (p) =>
-    Fn(() => {
-      const q = p.sub(at.xy);
-      const [c, s] = [cos(at.z), sin(at.z)];
-      const [ahead, aside] = [q.x.mul(s).add(q.y.mul(c)), q.x.mul(c).sub(q.y.mul(s))];
-      const jag = snoise(vec3(p.mul(0.8), 3))
-        .mul(0.32)
-        .add(snoise(vec3(p.mul(2.6), 5)).mul(0.13));
-      // metres inside the rim
-      const [du, dv] = [float(WIDE).sub(aside.abs()), float(LONG).sub(ahead.abs())];
-      const d = du.min(dv).add(jag);
-      const ran = smoothstep(0, 0.12, life.x.mul(1.15).sub(ahead.div(LONG * 2).add(0.5)));
-      const line = smoothstep(float(0.08).mul(life.x), float(0.34).mul(life.x).add(0.001), d.abs()).oneMinus().mul(ran);
-      const pit = smoothstep(0, 0.1, d).mul(smoothstep(0.02, 0.3, at.w));
-      const spoil = sstep(1.5, 0, d.negate())
-        .mul(smoothstep(0.05, 0.6, at.w))
-        .mul(pit.oneMinus());
-      Discard(line.add(pit).add(spoil).mul(life.y).lessThan(0.004));
-      // the line of sight goes on down to a side or to the floor
-      const eye = positionWorld.sub(cameraPosition).normalize();
-      const slip = eye.xz.div(eye.y.abs().max(0.3));
-      const [ga, gs] = [slip.x.mul(s).add(slip.y.mul(c)), slip.x.mul(c).sub(slip.y.mul(s))];
-      const toU = float(WIDE).sub(aside.mul(gs.sign())).max(0).div(gs.abs().max(0.02));
-      const toV = float(LONG).sub(ahead.mul(ga.sign())).max(0).div(ga.abs().max(0.02));
-      const down = toU.min(toV).min(at.w);
-      const hit = p.add(slip.mul(down));
-      const grit = fbm(vec3(hit.mul(1.2), down.mul(1.8)))
-        .mul(0.5)
-        .add(0.5);
-      const band = sin(down.mul(7).add(snoise(vec3(hit.mul(0.6), down)).mul(2)))
-        .mul(0.5)
-        .add(0.5);
-      const wall = mix(
-        vec3(0.15, 0.1, 0.064),
-        vec3(0.24, 0.21, 0.175),
-        smoothstep(0.3, 0.8, down.div(THICK).add(band.mul(0.2))),
-      );
-      const floor = mix(vec3(0.03, 0.02, 0.014), vec3(0.09, 0.066, 0.046), grit);
-      const shade = down.div(at.w.max(0.1)).mul(0.72).oneMinus();
-      const inner = mix(wall.mul(grit.mul(0.7).add(0.5)), floor, smoothstep(at.w.mul(0.97), at.w, toU.min(toV))).mul(
-        shade,
-      );
-      const earth = mix(vec3(0.06, 0.04, 0.025), vec3(0.17, 0.12, 0.076), grit);
-      const cover = pit.max(line).max(spoil.mul(0.85)).mul(life.y);
-      const ink = mix(mix(earth, vec3(0.01, 0.007, 0.005), line), inner, pit);
-      return vec4(ink.mul(dusk).mul(cover), cover);
-    })(),
-  );
+const trenchFloor = (at: Dial, life: Dial, corner: Parameters<typeof groundSheet>[1]): T.Mesh =>
+  groundSheet(34, corner, (p) => trenchInk(at, life, p), floorHeight);
+function trenchInk(at: Dial, life: Dial, p: T.Node<'vec2'>): T.Node<'vec4'> {
+  return Fn(() => {
+    const q = p.sub(at.xy);
+    const [c, s] = [cos(at.z), sin(at.z)];
+    const [ahead, aside] = [q.x.mul(s).add(q.y.mul(c)), q.x.mul(c).sub(q.y.mul(s))];
+    const jag = snoise(vec3(p.mul(0.8), 3))
+      .mul(0.32)
+      .add(snoise(vec3(p.mul(2.6), 5)).mul(0.13));
+    // metres inside the rim
+    const [du, dv] = [float(WIDE).sub(aside.abs()), float(LONG).sub(ahead.abs())];
+    const d = du.min(dv).add(jag);
+    const ran = smoothstep(0, 0.12, life.x.mul(1.15).sub(ahead.div(LONG * 2).add(0.5)));
+    const line = smoothstep(float(0.08).mul(life.x), float(0.34).mul(life.x).add(0.001), d.abs()).oneMinus().mul(ran);
+    const pit = smoothstep(0, 0.1, d).mul(smoothstep(0.02, 0.3, at.w));
+    const spoil = sstep(1.5, 0, d.negate())
+      .mul(smoothstep(0.05, 0.6, at.w))
+      .mul(pit.oneMinus());
+    Discard(line.add(pit).add(spoil).mul(life.y).lessThan(0.004));
+    // the line of sight goes on down to a side or to the floor
+    const eye = positionWorld.sub(cameraPosition).normalize();
+    const slip = eye.xz.div(eye.y.abs().max(0.3));
+    const [ga, gs] = [slip.x.mul(s).add(slip.y.mul(c)), slip.x.mul(c).sub(slip.y.mul(s))];
+    const toU = float(WIDE).sub(aside.mul(gs.sign())).max(0).div(gs.abs().max(0.02));
+    const toV = float(LONG).sub(ahead.mul(ga.sign())).max(0).div(ga.abs().max(0.02));
+    const down = toU.min(toV).min(at.w);
+    const hit = p.add(slip.mul(down));
+    const grit = fbm(vec3(hit.mul(1.2), down.mul(1.8)))
+      .mul(0.5)
+      .add(0.5);
+    const band = sin(down.mul(7).add(snoise(vec3(hit.mul(0.6), down)).mul(2)))
+      .mul(0.5)
+      .add(0.5);
+    const wall = mix(
+      vec3(0.15, 0.1, 0.064),
+      vec3(0.24, 0.21, 0.175),
+      smoothstep(0.3, 0.8, down.div(THICK).add(band.mul(0.2))),
+    );
+    const floor = mix(vec3(0.03, 0.02, 0.014), vec3(0.09, 0.066, 0.046), grit);
+    const shade = down.div(at.w.max(0.1)).mul(0.72).oneMinus();
+    const inner = mix(wall.mul(grit.mul(0.7).add(0.5)), floor, smoothstep(at.w.mul(0.97), at.w, toU.min(toV))).mul(
+      shade,
+    );
+    const earth = mix(vec3(0.06, 0.04, 0.025), vec3(0.17, 0.12, 0.076), grit);
+    const cover = pit.max(line).max(spoil.mul(0.85)).mul(life.y);
+    const ink = mix(mix(earth, vec3(0.01, 0.007, 0.005), line), inner, pit);
+    return vec4(ink.mul(dusk).mul(cover), cover);
+  })();
 }
 /** Five grooves scraped by claws, each as deep as it likes; drawn from the far end (+y) to the near one. Age 0..1. */
 export function grooveInk(): T.MeshBasicNodeMaterial {

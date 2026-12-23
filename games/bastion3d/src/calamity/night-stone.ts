@@ -1,19 +1,10 @@
 // What the fallen emperor's bodies, his sword and his shadows are made of: painted night whose violet stone holds
 // light; awake black; burnt through from a wound outwards; and gone to ash, or not yet come together out of it.
 import { snoise } from '@wc3dev/render';
-import {
-  float,
-  mix,
-  normalView,
-  positionViewDirection,
-  positionWorld,
-  smoothstep,
-  texture,
-  type uniform,
-  vec3,
-} from 'three/tsl';
+import { float, mix, normalView, positionViewDirection, smoothstep, texture, type uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { GU } from '../render/uniforms.ts';
+import { ownPosition } from './lens-ink.ts';
 import { soulGlow } from './soul-fire.ts';
 import { hotSteel } from './sword-fire.ts';
 
@@ -33,13 +24,13 @@ export interface Night {
 }
 /** The way fire eats outwards from a wound: how black, and how hot, each place is. */
 function burnt(char: NightDial, wound: NonNullable<Night['wound']>): { black: F; ember: T.Node<'vec3'> } {
-  const grain = snoise(positionWorld.mul(0.55))
+  const grain = snoise(ownPosition.mul(0.55))
     .mul(0.1)
-    .add(snoise(positionWorld.mul(1.7)).mul(0.04));
-  const front = char.mul(1.35).sub(positionWorld.distance(wound).div(15)).add(grain);
+    .add(snoise(ownPosition.mul(1.7)).mul(0.04));
+  const front = char.mul(1.35).sub(ownPosition.distance(wound).div(15)).add(grain);
   const black = smoothstep(0, 0.1, front);
   const line = smoothstep(0, 0.05, front).mul(smoothstep(0.2, 0.06, front));
-  const breath = snoise(positionWorld.mul(0.5).sub(vec3(0, GU.uTime.mul(0.9), 0)))
+  const breath = snoise(ownPosition.mul(0.5).sub(vec3(0, GU.uTime.mul(0.9), 0)))
     .mul(0.5)
     .add(0.5);
   const smoulder = black.mul(breath.mul(breath)).mul(0.07);
@@ -80,9 +71,9 @@ export function nightStone(src: T.MeshStandardMaterial, look: Night): T.Material
   const lit = b0 ? light.mul(b0.black.oneMinus()).add(b0.ember) : light;
   m.emissiveNode = lit;
   if (!gone) return m;
-  const eaten = snoise(positionWorld.mul(0.42))
+  const eaten = snoise(ownPosition.mul(0.42))
     .mul(0.36)
-    .add(snoise(positionWorld.mul(1.5)).mul(0.14))
+    .add(snoise(ownPosition.mul(1.5)).mul(0.14))
     .add(0.5);
   const left = eaten.sub(gone.mul(1.12).sub(0.06));
   m.maskNode = left.greaterThan(0);

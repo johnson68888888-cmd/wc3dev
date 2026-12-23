@@ -62,9 +62,9 @@ const breath: Aura = (s, f, b) => {
 };
 /** When each ring of the barrel locks, and how far before him it stands. */
 const RINGS = [
-  [0.9, 2.2],
-  [1.35, 4.1],
-  [1.8, 6.4],
+  [0.9, 1.7],
+  [1.35, 3.1],
+  [1.8, 4.8],
 ] as const;
 function barrel(s: Tempest, f: Emperor, b: Body, p: Place3, done: number): void {
   const { at } = CANNON;
@@ -73,7 +73,7 @@ function barrel(s: Tempest, f: Emperor, b: Body, p: Place3, done: number): void 
     if (born <= 0) continue;
     const c = out(f, p, d);
     const kick = f.t > at ? 0.35 + 0.12 * Math.sin(s.time * 40 + k) : 0;
-    const r = (2.5 - k * 0.45) * (2.4 - 1.4 * born ** 3) + kick;
+    const r = (1.95 - k * 0.35) * (2.4 - 1.4 * born ** 3) + kick;
     const light = born * (1 - done);
     // it comes in wide, spins down, and locks with a jolt
     const spin = 9 * (1 - born) ** 2 + (f.t > at ? s.time * 6 : 0);
@@ -104,7 +104,7 @@ const cannon: Aura = (s, f, b) => {
   }
   const tip = out(f, p, long * way(f.t, at, at + 0.2));
   tip[1] = groundY(tip[0], tip[2]) + 1.4;
-  shaft(s, p, tip, 7.5 * (f.t < at + 0.12 ? 1.5 : 1), 1 - done);
+  shaft(s, p, tip, 6 * (f.t < at + 0.12 ? 1.5 : 1), 1 - done);
   camShake(0.05 * (1 - done));
 };
 const asleep: Aura = (s, _f, b) => s.glow(...on(b, CORE_AT.J2), 1.6, BLUE, 0.22 + 0.12 * Math.sin(s.time * 1.3));
@@ -118,7 +118,7 @@ const ascend: Aura = (s, f, b) => {
   const p = on(b, CORE_AT.J2);
   const u = way(f.t, 0.3, 2.6);
   gather(s, p, 15 - 5 * u, u, 54, 1.4 + u);
-  crawl(p[0], p[1], p[2], 2.4 + 1.4 * u, s.time, 21, Math.round(14 * u), u, PALE);
+  crawl(p[0], p[1], p[2], 1.8 + u, s.time, 21, Math.round(14 * u), u, PALE);
   for (let k = 0; k < 2; k++) {
     const v = (f.t * (0.6 + u) + k / 2) % 1;
     s.ring(f.x, groundY(f.x, f.z), f.z, 11 * (1 - v) + 1.5, BLUE, k, 0.8 - 0.55 * u * v);

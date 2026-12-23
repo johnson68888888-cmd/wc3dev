@@ -3,11 +3,11 @@
 import { CLEAVE, NIGHT_RIFT, QUILLS, STAR_STEP } from '../data/calamity-eclipse.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import { type Brood, CLOD } from './brood.ts';
 import { crag, from, NIGHT_COLD, NIGHT_VIOLET, scatter, stirred, unit } from './crags.ts';
 import { quillLane } from './eclipse-acts.ts';
+import { floorY } from './lens.ts';
 import { brokeAt, dustWall, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
 function sweptDust(s: Brood, o: Omen, a: number, far: number): void {
@@ -16,7 +16,7 @@ function sweptDust(s: Brood, o: Omen, a: number, far: number): void {
     const turn = o.yaw - fan + (i / 25) * 2 * fan;
     const r = 5 + (far - 6) * dice(i, 1) + spent(a * 6) * 2.5;
     const [x, z] = [o.x + Math.sin(turn) * r, o.z + Math.cos(turn) * r];
-    s.dust(x, groundY(x, z) + 0.4 + a, z, 1.2 + a * 2.4, i, 0.1 + a * 0.9, CLOD);
+    s.dust(x, floorY(x, z) + 0.4 + a, z, 1.2 + a * 2.4, i, 0.1 + a * 0.9, CLOD);
   }
 }
 /** A fan of black fangs runs out from under the cut and bursts. */
@@ -54,7 +54,7 @@ export const sliverShow: OmenShow = (s, o, a) => {
   if (a > 0.5) return;
   const [nx, nz] = from(o, 4, 0);
   const [fx, fz] = from(o, 4 + (o.size - 4) * u, 0);
-  s.air.beam([nx, groundY(nx, nz) + 0.2, nz], [fx, groundY(fx, fz) + 0.2, fz], 0.8, NIGHT_COLD, o.seed, a / 0.5);
+  s.air.beam([nx, floorY(nx, nz) + 0.2, nz], [fx, floorY(fx, fz) + 0.2, fz], 0.8, NIGHT_COLD, o.seed, a / 0.5);
 };
 /** Crag `k` of the row behind his point. */
 function tooth(s: Brood, o: Omen, k: number, a: number, cut: number): void {
@@ -84,8 +84,8 @@ export const riftShow: OmenShow = (s, o, a) => {
   if (a < 1.3 && cut < 0) {
     const [x, z] = from(o, near - 1, 0);
     const [fx, fz] = from(o, near + (to - near) * unit(a / over), 0);
-    const foot = [x, groundY(x, z) + 0.12, z];
-    s.air.beam(foot, [fx, groundY(fx, fz) + 0.12, fz], 0.9, NIGHT_VIOLET, o.seed, 0.1 + (a / 1.3) * 0.9);
+    const foot = [x, floorY(x, z) + 0.12, z];
+    s.air.beam(foot, [fx, floorY(fx, fz) + 0.12, fz], 0.9, NIGHT_VIOLET, o.seed, 0.1 + (a / 1.3) * 0.9);
   }
   camShake(0.05 * Math.exp(-a * 6) + (a > over + stand ? 0.06 * Math.exp(-(a - over - stand) * 5) : 0));
 };
@@ -102,7 +102,7 @@ function flightOf(o: Omen, v: number, i: number, high: number): Flight {
   const { turn, far } = quillLane(v, i);
   const [wx, wz] = from(o, -1.4, (i % 2 ? -1 : 1) * (4.5 + 1.2 * (i >> 1)));
   const [x, z] = from(o, far, 0, turn);
-  const [dx, dy, dz] = [x - wx, groundY(x, z) - high, z - wz];
+  const [dx, dy, dz] = [x - wx, floorY(x, z) - high, z - wz];
   const d = Math.hypot(dx, dy, dz);
   return { from: [wx, high, wz], to: [dx / d, dy / d, dz / d], far: d };
 }

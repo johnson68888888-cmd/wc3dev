@@ -1,8 +1,8 @@
 // What the pale widow's moves do when they land, and which of them she picks.
 import { BAT_SWAP, PARASOL, SHOWER, SUMMON, VIGIL, type WidowMove } from '../data/calamity-widow.ts';
-import { groundY } from '../world/heights.ts';
 import { after, omen } from './arena.ts';
 import { worth } from './cut-kit.ts';
+import { floorY } from './lens.ts';
 import { alivePrey, holdPrey, type Prey, preyNear, tossPrey } from './prey.ts';
 import type { PaleWidow } from './widow.ts';
 import { bloodlet, callIn, drivePrey } from './widow-kit.ts';
@@ -62,7 +62,7 @@ function swap(m: PaleWidow, k: number): void {
   if (k) return;
   const { x, z } = m;
   const to = refuge(m);
-  m.own(omen('bats', x, groundY(x, z), z, m.yaw, BAT_SWAP.crosses, to));
+  m.own(omen('bats', x, floorY(x, z), z, m.yaw, BAT_SWAP.crosses, to));
   after(m, 0.12, () => {
     for (const p of preyNear(x, z, BAT_SWAP.r)) {
       drivePrey(p, x, z, 1);
@@ -88,7 +88,7 @@ export function vigil(m: PaleWidow): void {
   // where the drop hangs, and the hand that snaps
   const from = m.spot(m.clipOf().at?.[0] ?? [8, 12, 0]);
   const hand = m.spot(m.awake ? [3.6, 17, -1.9] : [2.7, 12.7, -1.4]);
-  m.own(omen('vigil', x, groundY(x, z), z, m.yaw, VIGIL.r, [...from, ...hand, m.awake ? 1 : 0]));
+  m.own(omen('vigil', x, floorY(x, z), z, m.yaw, VIGIL.r, [...from, ...hand, m.awake ? 1 : 0]));
   after(m, VIGIL.lands, () => {
     for (const p of preyNear(x, z, VIGIL.r)) {
       holdPrey(p, 0.6);
@@ -116,7 +116,7 @@ const LAND: Readonly<Record<string, (m: PaleWidow, k: number) => void>> = {
     if (!k) vigil(m);
   },
   Redden(m) {
-    m.own(omen('redden', m.x, groundY(m.x, m.z), m.z, m.yaw, 1));
+    m.own(omen('redden', m.x, floorY(m.x, m.z), m.z, m.yaw, 1));
   },
 };
 export const landWidow = (m: PaleWidow, k: number): void => LAND[m.clip]?.(m, k);

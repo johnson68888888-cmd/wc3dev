@@ -6,9 +6,9 @@ import type { CalamityClip, CalamityId, ServantId } from '../data/calamity.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { Puppet, shade } from '../legion/puppet.ts';
 import { CAM } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import type { Calamity } from './calamity.ts';
 import { calamityModel } from './files.ts';
+import { floorY, LENS, worldX, worldZ } from './lens.ts';
 
 /** Seconds a clip takes to come in over the one before. */
 const FADE: Readonly<Record<string, number>> = {
@@ -85,10 +85,10 @@ export class CalamityBody {
     root.visible = !m.buried;
     if (m.buried) return false;
     const [x, z] = [lerp(m.px, m.x, a), lerp(m.pz, m.z, a)];
-    root.position.set(x, groundY(x, z) + (m.high ?? 0), z);
+    root.position.set(x, floorY(x, z) + (m.high ?? 0), z);
     root.rotation.y = lerpAngle(m.pyaw, m.yaw, a) - Math.PI / 2;
     this.play(m, Math.max(0, m.t - lag * m.rate), dt);
-    const far = CAM.dist > FAR;
+    const far = CAM.dist / LENS.k > FAR;
     for (const o of this.near) o.visible = !far;
     for (const o of this.far) o.visible = far;
     root.updateMatrixWorld();
@@ -98,7 +98,11 @@ export class CalamityBody {
   mark(m: Calamity, spots: readonly number[], r: number): void {
     const { x, y, z } = this.root.position;
     const [dx, dz] = [Math.sin(m.yaw), Math.cos(m.yaw)];
-    for (const k of spots) blobPush(x + dx * k, groundY(x + dx * k, z + dz * k), z + dz * k, r);
-    if (m.drill !== 'birth') hpPush(x, y + m.nature.tall, z, 4.4, Math.max(0, m.hp / m.nature.hp));
+    const { k } = LENS;
+    for (const s of spots) {
+      const [sx, sz] = [x + dx * s, z + dz * s];
+      blobPush(worldX(sx), floorY(sx, sz) * k, worldZ(sz), r * k);
+    }
+    if (m.drill !== 'birth') hpPush(worldX(x), (y + m.nature.tall) * k, worldZ(z), 3, Math.max(0, m.hp / m.nature.hp));
   }
 }

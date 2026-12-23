@@ -1,10 +1,10 @@
 // What the widow does once she is awake: every move is made with her wings, her sword or her thirst.
 import { type CrimsonMove, DRINK, FANGS, HUNT, REND, THRUST } from '../data/calamity-crimson.ts';
 import { VIGIL, WIDOW } from '../data/calamity-widow.ts';
-import { groundY } from '../world/heights.ts';
 import { after, omen } from './arena.ts';
 import { flankOf, worth } from './cut-kit.ts';
-import { alivePrey, dragPrey, holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
+import { floorY } from './lens.ts';
+import { alivePrey, dragPrey, holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey, whereIs } from './prey.ts';
 import { inStrip } from './strip.ts';
 import type { PaleWidow } from './widow.ts';
 import { vigil } from './widow-acts.ts';
@@ -16,7 +16,7 @@ const lane = (m: PaleWidow, half: number = THRUST.half): Prey[] =>
 function thrust(m: PaleWidow, k: number): void {
   const { x, z, yaw } = m;
   if (k < 3) {
-    m.own(omen('thrust', x, groundY(x, z), z, yaw, THRUST.to, m.clipOf().at?.[k]));
+    m.own(omen('thrust', x, floorY(x, z), z, yaw, THRUST.to, m.clipOf().at?.[k]));
     for (const p of lane(m)) bloodlet(p, THRUST.share);
     return;
   }
@@ -25,7 +25,7 @@ function thrust(m: PaleWidow, k: number): void {
     omen(
       'wounds',
       x,
-      groundY(x, z),
+      floorY(x, z),
       z,
       yaw,
       1,
@@ -40,11 +40,11 @@ const winged = (m: PaleWidow): Prey[] => preyNear(m.x, m.z, REND.reach).filter((
 function rend(m: PaleWidow, k: number): void {
   const [x, z] = heapOf(m);
   if (!k) {
-    m.own(omen('clap', m.x, groundY(m.x, m.z), m.z, m.yaw, REND.reach));
+    m.own(omen('clap', m.x, floorY(m.x, m.z), m.z, m.yaw, REND.reach));
     for (const p of winged(m)) bloodlet(p, REND.share);
     return;
   }
-  m.own(omen('gust', x, groundY(x, z), z, m.yaw, REND.r));
+  m.own(omen('gust', x, floorY(x, z), z, m.yaw, REND.r));
   for (const p of preyNear(x, z, REND.r)) {
     drivePrey(p, x, z, 4);
     tossPrey(p, 3);
@@ -65,9 +65,9 @@ function surge(m: PaleWidow): void {
 }
 function hunt(m: PaleWidow, k: number): void {
   const { x, z } = m.left;
-  if (!k) m.own(omen('swoop', x, groundY(x, z), z, m.yaw, HUNT.long));
+  if (!k) m.own(omen('swoop', x, floorY(x, z), z, m.yaw, HUNT.long));
   else {
-    m.own(omen('surge', x, groundY(x, z), z, m.yaw, HUNT.long));
+    m.own(omen('surge', x, floorY(x, z), z, m.yaw, HUNT.long));
     after(m, HUNT.falls, () => surge(m));
   }
 }
@@ -78,11 +78,11 @@ function drink(m: PaleWidow, k: number): void {
       omen(
         'snap',
         m.x,
-        groundY(m.x, m.z),
+        floorY(m.x, m.z),
         m.z,
         m.yaw,
         1,
-        list.flatMap((p) => [p.s?.x ?? p.x, p.s?.z ?? p.z]),
+        list.map(whereIs).flatMap((p) => [p.x, p.z]),
       ),
     );
     m.drinks = [];
@@ -95,7 +95,7 @@ function drink(m: PaleWidow, k: number): void {
   m.drinks = preyNear(m.x, m.z, DRINK.reach)
     .filter((p) => p.kind !== 'wall' && abs(m.bearing(p)) < 1.2)
     .slice(0, DRINK.most);
-  m.own(omen('drink', m.x, groundY(m.x, m.z), m.z, m.yaw, 1.22));
+  m.own(omen('drink', m.x, floorY(m.x, m.z), m.z, m.yaw, 1.22));
   for (let i = 0; i < DRINK.sips; i++)
     after(m, 0.12 + i * 0.29, () => {
       for (const p of m.drinks) {
@@ -110,7 +110,7 @@ function banquet(m: PaleWidow, k: number): void {
   vigil(m);
   const { x, z } = m.aim;
   after(m, FANGS.bites, () => {
-    omen('fangs', x, groundY(x, z), z, m.yaw, FANGS.r);
+    omen('fangs', x, floorY(x, z), z, m.yaw, FANGS.r);
     for (const p of preyNear(x, z, FANGS.r)) {
       tossPrey(p, 3.5);
       holdPrey(p, 0.5);
@@ -132,7 +132,7 @@ const LAND: Readonly<Record<string, (m: PaleWidow, k: number) => void>> = {
   Banquet: banquet,
   /** Her wings throw everybody back once, and hurt nobody. */
   Unfurl(m) {
-    omen('unfurl', m.x, groundY(m.x, m.z), m.z, m.yaw, 1);
+    omen('unfurl', m.x, floorY(m.x, m.z), m.z, m.yaw, 1);
     for (const p of preyNear(m.x, m.z, 10)) drivePrey(p, m.x, m.z, 4);
   },
 };

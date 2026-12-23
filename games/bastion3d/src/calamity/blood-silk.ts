@@ -1,21 +1,11 @@
 // What the widow, her umbrella, her sword and her court are made of: the art's own paint, white silk that drinks blood
 // from the hem upwards, membranes with blood moving in them, and a carpet of it on her stairs.
 import { fbm, snoise } from '@wc3dev/render';
-import {
-  float,
-  mix,
-  normalView,
-  positionViewDirection,
-  positionWorld,
-  smoothstep,
-  texture,
-  uniform,
-  vec3,
-  vec4,
-} from 'three/tsl';
+import { float, mix, normalView, positionViewDirection, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { GU } from '../render/uniforms.ts';
 import type { BloodDial } from './blood-ink.ts';
+import { ownPosition } from './lens-ink.ts';
 
 type F = T.Node<'float'>;
 type V = T.Node<'vec3'>;
@@ -41,15 +31,15 @@ export function bloodSilk(src: T.MeshStandardMaterial, { foot, dye, gone, flow }
   let light: V = own.mul(0.07).add(vec3(0.24, 0.006, 0.014).mul(graze.mul(graze).mul(graze)).mul(red.add(0.08)));
   if (flow) {
     // broad and soft, like something breathing behind a curtain: never lines, which would look like cracks
-    const run = snoise(positionWorld.mul(0.2).sub(vec3(0, GU.uTime.mul(0.55), 0)));
+    const run = snoise(ownPosition.mul(0.2).sub(vec3(0, GU.uTime.mul(0.55), 0)));
     const swell = smoothstep(-0.5, 0.9, run);
     light = light.add(vec3(0.42, 0.003, 0.009).mul(red).mul(swell.mul(0.85).add(0.1)).mul(flow));
   }
-  const grain = snoise(positionWorld.mul(0.8))
+  const grain = snoise(ownPosition.mul(0.8))
     .mul(0.05)
-    .add(snoise(positionWorld.mul(2.9)).mul(0.02));
+    .add(snoise(ownPosition.mul(2.9)).mul(0.02));
   if (foot && dye) {
-    const line = dye.mul(1.35).sub(0.12).sub(positionWorld.y.sub(foot).div(TALL)).add(grain);
+    const line = dye.mul(1.35).sub(0.12).sub(ownPosition.y.sub(foot).div(TALL)).add(grain);
     const wet = smoothstep(0, 0.05, line);
     const lum = own.dot(vec3(0.3, 0.5, 0.2));
     paint = mix(own, vec3(0.42, 0.006, 0.014).mul(lum.mul(1.1).add(0.12)), wet);
@@ -60,7 +50,7 @@ export function bloodSilk(src: T.MeshStandardMaterial, { foot, dye, gone, flow }
   m.colorNode = paint;
   m.emissiveNode = light;
   if (!gone) return m;
-  const left = snoise(positionWorld.mul(0.6)).mul(0.3).add(grain.mul(3)).add(0.5).sub(gone.mul(1.2).sub(0.1));
+  const left = snoise(ownPosition.mul(0.6)).mul(0.3).add(grain.mul(3)).add(0.5).sub(gone.mul(1.2).sub(0.1));
   m.maskNode = left.greaterThan(0);
   m.emissiveNode = light.add(
     vec3(1.1, 0.04, 0.04)
@@ -75,7 +65,7 @@ export function bloodBlade(src: T.MeshStandardMaterial, hot: F): T.Material {
   if (!src.map) return m;
   const own = texture(src.map).rgb;
   const red = smoothstep(0.08, 0.35, own.r.sub(own.g));
-  const run = snoise(positionWorld.mul(1.1).add(vec3(0, GU.uTime.mul(-2), 0)))
+  const run = snoise(ownPosition.mul(1.1).add(vec3(0, GU.uTime.mul(-2), 0)))
     .mul(0.5)
     .add(0.5);
   m.emissiveNode = own.mul(0.1).add(vec3(0.9, 0.012, 0.02).mul(red).mul(run.mul(0.7).add(0.3)).mul(hot));
@@ -100,7 +90,7 @@ export class CourtSkin {
     Object.assign(m, { map, normalMap, roughnessMap, metalnessMap, metalness: 0.3 });
     if (!map) return m;
     const own = texture(map).rgb;
-    const p = this.inside.mul(vec4(positionWorld, 1)).xyz;
+    const p = this.inside.mul(vec4(ownPosition, 1)).xyz;
     const torn = snoise(vec3(p.z.mul(0.5), p.x.mul(1.2), 3)).mul(0.7);
     const wide = p.z.sub(12).mul(0.11).add(1.9).add(torn);
     // on the stairs, not on the walls beside them

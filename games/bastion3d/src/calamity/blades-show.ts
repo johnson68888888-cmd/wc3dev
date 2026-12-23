@@ -2,10 +2,10 @@
 // and strike one after the other, faster and faster, until he comes down as the last of them.
 import { BLADES } from '../data/calamity-sun.ts';
 import { camShake } from '../render/camera.ts';
-import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import type { Brood } from './brood.ts';
 import { coronaRing, stirred, unit } from './crags.ts';
+import { floorY } from './lens.ts';
 import { brokeAt, type OmenShow } from './show-kit.ts';
 import { rainAt, rainSpot, ringOrder, ringSpot } from './sun-acts.ts';
 
@@ -26,7 +26,7 @@ function planted(s: Brood, o: Omen, i: number, a: number): void {
   const lean = 0.12 + quiver;
   const [sn, c] = [Math.sin(turn), Math.cos(turn)];
   const way: Way = [-sn * Math.sin(lean), -Math.cos(lean), -c * Math.sin(lean)];
-  if (a < FIST) s.sunFire.sword([x, groundY(x, z) - 1.6 + high, z], way, turn, 1.15);
+  if (a < FIST) s.sunFire.sword([x, floorY(x, z) - 1.6 + high, z], way, turn, 1.15);
   if (t <= 0) return;
   stirred(s, x, z, t, 2, 5, i * 23);
   coronaRing(s, x, z, t, { r: 1.1, high: 6.5, out: 1.4 }, i * 23);
@@ -43,7 +43,7 @@ function wheels(s: Brood, o: Omen, i: number, b: number): void {
   const t = b - rainAt(i);
   const f = unit(1 + t / FALLS) ** 1.6;
   const [x, z] = [wx + (tx - wx) * f, wz + (tz - wz) * f];
-  const y = groundY(x, z) - 1.6 + HIGH * up * (1 - f);
+  const y = floorY(x, z) - 1.6 + HIGH * up * (1 - f);
   // its point is on them as it wheels, and it falls straight
   const lean = -0.3 * up * (1 - f);
   const [sn, c] = [Math.sin(turn), Math.cos(turn)];
@@ -62,7 +62,7 @@ function bursts(s: Brood, o: Omen, b: number): void {
     const t = b - 0.03 * i;
     coronaRing(s, x, z, t, { r: 1.4, high: 15 - 0.5 * i, out: 2.6 }, i * 41);
     const left = 1 - t / 0.14;
-    const y = groundY(x, z) - 1.6;
+    const y = floorY(x, z) - 1.6;
     // each is hurled up as its fire goes off, and is gone
     if (left > 0)
       s.sunFire.sword(

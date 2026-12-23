@@ -9,12 +9,13 @@ import { Melt } from '../fx/melt.ts';
 import { GU } from '../render/uniforms.ts';
 import { vec4Dial } from '../sky/cosmos-ink.ts';
 import { Tempest } from '../sky/storm.ts';
-import { groundY } from '../world/heights.ts';
 import { BloodWorks } from './blood-works.ts';
 import { coronaMelt } from './corona-ink.ts';
 import { FingerBones } from './finger-bones.ts';
 import { graveMelt } from './grave-fire.ts';
 import { BILE, ICHOR } from './ichor.ts';
+import { floorY } from './lens.ts';
+import { floorHeight } from './lens-ink.ts';
 import { gulletFloor, holeInk, poolInk } from './maw-ink.ts';
 import { NightCut } from './night-cut.ts';
 import { Obsidian } from './obsidian.ts';
@@ -31,7 +32,7 @@ export const FUME: Tint = [0.17, 0.17, 0.05];
 export const BONE: Tint = [0.46, 0.4, 0.31];
 export class Brood {
   readonly group = new T.Group();
-  readonly air = new Tempest();
+  readonly air = new Tempest(floorHeight, floorY);
   readonly petals = new Petals();
   readonly fingers = new FingerBones();
   readonly slab = new TurfSlab();
@@ -61,12 +62,12 @@ export class Brood {
 
   constructor() {
     const { time } = this.air.fire;
-    this.bile = new Melt(time, 12, 330, BILE);
-    this.gore = new Melt(time, 8, 150, ICHOR);
-    this.pyre = new Melt(time, 20, 460, graveMelt);
+    this.bile = new Melt(time, 12, 330, BILE, floorHeight);
+    this.gore = new Melt(time, 8, 150, ICHOR, floorHeight);
+    this.pyre = new Melt(time, 20, 460, graveMelt, floorHeight);
     this.glass = new Obsidian();
     this.sang = new BloodWorks(time);
-    this.corona = new Melt(time, 34, 420, coronaMelt);
+    this.corona = new Melt(time, 34, 420, coronaMelt, floorHeight);
     this.pools = new CardPool(poolInk(time), 12, 1, false);
     this.gullet = gulletFloor(this.pit, this.pitLife, this.pitBeat, this.corner, time);
     this.group.add(
@@ -137,8 +138,8 @@ export class Brood {
       const lift = speed * (0.55 + 0.6 * dice(j, 2));
       const out = r + speed * (0.12 + 0.34 * dice(j, 3)) * b;
       const [px, pz] = [x + Math.sin(turn) * out, z + Math.cos(turn) * out];
-      const y = groundY(px, pz) + lift * b - 10 * b * b;
-      if (y < groundY(px, pz) - 0.6) continue;
+      const y = floorY(px, pz) + lift * b - 10 * b * b;
+      if (y < floorY(px, pz) - 0.6) continue;
       const spin = b * (2 + 5 * dice(j, 4)) + i;
       const [c, s] = [Math.cos(spin), Math.sin(spin)];
       const long = size * (0.4 + 0.8 * dice(j, 5) ** 2);

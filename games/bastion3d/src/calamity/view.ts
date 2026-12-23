@@ -14,6 +14,8 @@ import { BoneEmperor } from './emperor.ts';
 import { EmperorBody } from './emperor-view.ts';
 import { hearCalamities } from './heard.ts';
 import { openJaws, sunkBy } from './jaws-show.ts';
+import { LENS, ownX, ownZ } from './lens.ts';
+import { throughLens } from './lens-ink.ts';
 import { Matriarch } from './matriarch.ts';
 import { MatriarchBody } from './matriarch-view.ts';
 import { NestView } from './nest-show.ts';
@@ -47,8 +49,9 @@ export class CalamityView {
     for (const b of Object.values(this.bodies)) this.group.add(b.root);
     SOLDIER_LIFT.of = (s) => {
       let deep = 0;
-      for (const o of openJaws()) deep = Math.max(deep, sunkBy(o, Math.hypot(s.x - o.x, s.z - o.z), ARENA.time));
-      return Math.max(airOf(s, ARENA.time), slabLift(s.x, s.z, ARENA.time)) - deep;
+      const [x, z] = [ownX(s.x), ownZ(s.z)];
+      for (const o of openJaws()) deep = Math.max(deep, sunkBy(o, Math.hypot(x - o.x, z - o.z), ARENA.time));
+      return Math.max(airOf(s, ARENA.time), slabLift(x, z, ARENA.time) * LENS.k) - deep * LENS.k;
     };
   }
   private show(m: Calamity, gdt: number, a: number, lag: number): void {
@@ -64,13 +67,16 @@ export class CalamityView {
     else if (m instanceof PaleWidow) this.widow.breathe(this.brood, m, now);
   }
   frame(gdt: number, a: number): void {
+    throughLens(this.group, () => this.draw(gdt, a));
+  }
+  private draw(gdt: number, a: number): void {
     const { brood, eclipse } = this;
     const lag = (1 - a) / SIM_HZ;
     const now = ARENA.time - lag;
     for (const b of Object.values(this.bodies)) b.root.visible = false;
     eclipse.hide();
     this.widow.hide();
-    brood.begin(now, gdt, CAM.tx, CAM.tz);
+    brood.begin(now, gdt, ownX(CAM.tx), ownZ(CAM.tz));
     for (const m of HUNTERS) this.show(m, gdt, a, lag);
     hearCalamities(HUNTERS[0], lag);
     this.nest.frame(brood, now);

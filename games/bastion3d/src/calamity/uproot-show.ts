@@ -6,11 +6,11 @@ import { dice } from '../fx/dice.ts';
 import { throwRock } from '../fx/thrown.ts';
 import { camShake } from '../render/camera.ts';
 import { crustPlate } from '../sky/slab.ts';
-import { groundY } from '../world/heights.ts';
 import { ARENA, type Omen } from './arena.ts';
 import { BONE, type Brood, CLOD } from './brood.ts';
 import { ridgeShow } from './burrow-show.ts';
 import type { Curl } from './finger-bones.ts';
+import { floorY } from './lens.ts';
 import { preyNear } from './prey.ts';
 import { pitFire } from './pyre-show.ts';
 import { brokeAt, type OmenShow, spent } from './show-kit.ts';
@@ -107,7 +107,7 @@ function fingers(s: Brood, o: Omen, a: number, broke: number): void {
     const up = [f[0] * fan, 1, f[1] * fan] as const;
     const into = [-l[0] * side, 0, -l[1] * side] as const;
     const loose = broke >= 0 ? broke : a - CRUMBLES - 0.12 * dice(j, 3);
-    const root = [x, groundY(x, z) - sink * TALL, z] as const;
+    const root = [x, floorY(x, z) - sink * TALL, z] as const;
     if (loose < 2.6) s.fingers.finger(root, up, into, TALL / s.fingers.long, curl as unknown as Curl, loose);
     crustPlate(s.air, x, z, Math.atan2(l[1] * side, l[0] * side), a - late - 0.05, 2 + dice(j, 4), j, 1.4, 0);
     s.hurl(x, z, 0.5, a - late - 0.04, 3, 9, 1.1, j * 7);
@@ -118,7 +118,7 @@ function fingers(s: Brood, o: Omen, a: number, broke: number): void {
 function broken(s: Brood, x: number, z: number, b: number, j: number): void {
   if (b <= 0 || b > 1.1) return;
   for (let q = 0; q < 3; q++) {
-    const y = groundY(x, z) + 0.6 + b * 2 * q;
+    const y = floorY(x, z) + 0.6 + b * 2 * q;
     s.dust(x + (dice(j, q) - 0.5) * 2, y, z, 1.3 + b * 2, j + q, 0.05 + b * 0.8, CLOD);
   }
 }
@@ -127,7 +127,7 @@ function footings(s: Brood, o: Omen): void {
   for (const p of preyNear(o.x, o.z, LONG)) {
     if (p.kind !== 'wall') continue;
     const wide = 1.9 + p.r;
-    s.air.relics.hill.put([p.x, groundY(p.x, p.z) - wide * 0.24, p.z], [0, 1, 0], p.x + p.z, wide, wide, 0);
+    s.air.relics.hill.put([p.x, floorY(p.x, p.z) - wide * 0.24, p.z], [0, 1, 0], p.x + p.z, wide, wide, 0);
   }
 }
 const at = new T.Vector3();
@@ -168,11 +168,11 @@ function pouring(s: Brood, o: Omen, h: number, y: number): void {
     const [x, z] = spotOf(o, frame, ...rimAt((i % 4) + dice(j, 3)));
     const fall = y - 1 - (y + 0.5) * u * u;
     if (fall < 0) continue;
-    if (i % 2) s.dust(x, groundY(x, z) + fall, z, 1 + u * 1.7, j, 0.12 + u * 0.7, CLOD);
+    if (i % 2) s.dust(x, floorY(x, z) + fall, z, 1 + u * 1.7, j, 0.12 + u * 0.7, CLOD);
     else {
       const size = 0.25 + 0.75 * dice(j, 4) ** 2;
       s.air.relics.block.put(
-        [x, groundY(x, z) + fall, z],
+        [x, floorY(x, z) + fall, z],
         [Math.sin(u * 9 + i), Math.cos(u * 9), 0.3],
         i,
         size,
@@ -195,7 +195,7 @@ function slammed(s: Brood, o: Omen, b: number): void {
     const long = Math.hypot(ahead / LONG, left / WIDE);
     const [x, z] = spotOf(o, frame, ahead + (ahead / LONG / long) * out, left + (left / WIDE / long) * out);
     const high = dice(j, 2) ** 2 * 4 * run;
-    s.dust(x, groundY(x, z) + 0.7 + high + b * 0.9, z, 1.7 + b * 1.9, j, 0.12 + b * 0.62, i % 3 ? CLOD : BONE);
+    s.dust(x, floorY(x, z) + 0.7 + high + b * 0.9, z, 1.7 + b * 1.9, j, 0.12 + b * 0.62, i % 3 ? CLOD : BONE);
     if (i % 3) continue;
     const turn = Math.atan2(frame.f[1] * ahead + frame.l[1] * left, frame.f[0] * ahead + frame.l[0] * left);
     const [px, pz] = spotOf(o, frame, ahead * 1.13, left * 1.22);
@@ -221,7 +221,7 @@ function body(s: Brood, o: Omen, a: number, broke: number): number {
   const left = broke >= 0 ? 1 - broke / 2 : (GONE - a) / 2;
   s.slab.open(o.x, o.z, o.yaw, broke >= 0 ? y : pitAt(a), soft(a / 0.5), clip(left));
   if (a > 0.5 && broke < 1 && y > -THICK) {
-    s.slab.pose(o.x, groundY(o.x, o.z) + y + 0.02, o.z, o.yaw, pose.roll * fall, pose.tip * fall);
+    s.slab.pose(o.x, floorY(o.x, o.z) + y + 0.02, o.z, o.yaw, pose.roll * fall, pose.tip * fall);
     if (a > HEAVE) burden(s, o);
     if (a > HEAVE && a < SLAM) footings(s, o);
   }

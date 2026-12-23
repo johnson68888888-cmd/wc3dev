@@ -11,8 +11,9 @@ import { ARENA } from './arena.ts';
 import { HUNTERS } from './calamity.ts';
 import type { FallenEmperor } from './eclipse.ts';
 import { quillLane } from './eclipse-acts.ts';
+import { ownX, ownZ } from './lens.ts';
 import { GROWS, NEST } from './nest.ts';
-import { preyNear } from './prey.ts';
+import { preyNear, whereIs } from './prey.ts';
 import { inStrip } from './strip.ts';
 import { laneOf } from './sun-acts.ts';
 
@@ -34,7 +35,7 @@ const drill = (d: string, target: TargetKey = 'pack', id: 'N01' | 'N02' = 'N01')
 const of = (kind: string) => ARENA.omens.filter((o) => o.kind === kind);
 /** Metres to the side of the line ahead of him. */
 const aside = (p: { x: number; z: number }): number =>
-  Math.abs((p.x - he().x) * Math.cos(he().yaw) - (p.z - he().z) * Math.sin(he().yaw));
+  Math.abs((ownX(p.x) - he().x) * Math.cos(he().yaw) - (ownZ(p.z) - he().z) * Math.sin(he().yaw));
 beforeEach(() => {
   freshGame(true, 'off');
   made ??= new Proving();
@@ -155,7 +156,7 @@ describe('the molten sword', () => {
     const near = preyNear(o.x, o.z, 12).filter((p) => p.s && off(p) > 1.5);
     const before = near.map(off);
     run(SEVEN.shuts - 0.1);
-    for (const [i, p] of near.entries()) if (p.s) expect(off(p.s)).toBeLessThan(before[i]);
+    for (const [i, p] of near.entries()) if (p.s) expect(off(whereIs(p))).toBeLessThan(before[i]);
     he().fall();
     const { dealt } = ARENA;
     run(2);
