@@ -14,6 +14,7 @@ import {
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { GU } from '../render/uniforms.ts';
+import { soulGlow } from './soul-fire.ts';
 import { hotSteel } from './sword-fire.ts';
 
 type F = T.Node<'float'>;
@@ -24,6 +25,8 @@ export interface Night {
   sun?: F;
   hot?: F;
   gone?: NightDial;
+  /** Whether a crystal and eyes burn in it. */
+  soul?: boolean;
   /** How far he is burnt 0..1, and where it began. */
   char?: NightDial;
   wound?: ReturnType<typeof uniform<'vec3', T.Vector3>>;
@@ -65,11 +68,13 @@ export function nightStone(src: T.MeshStandardMaterial, look: Night): T.Material
   const own = texture(map).rgb;
   const steel = look.hot && hotSteel(map, hot);
   const paint = steel ? mix(own, steel.paint, sun) : own.mul(mix(vec3(1), vec3(1.25, 1.05, 0.98), sun));
+  const inner = look.soul ? soulGlow(b.sub(g).mul(3), glow) : vec3(0);
   const fill = steel ? steel.light : own.mul(vec3(0.2, 0.15, 0.135)).mul(sun);
   const light = mix(night, day, sun)
     .mul(glow)
     .add(mix(vec3(0.16, 0.14, 0.3), vec3(0.34, 0.15, 0.05), sun).mul(rim))
-    .add(fill);
+    .add(fill)
+    .add(inner);
   const b0 = char && wound ? burnt(char, wound) : undefined;
   m.colorNode = b0 ? mix(paint, vec3(0.012, 0.01, 0.01), b0.black) : paint;
   const lit = b0 ? light.mul(b0.black.oneMinus()).add(b0.ember) : light;

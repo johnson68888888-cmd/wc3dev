@@ -6,12 +6,13 @@ import { FACETS, GROWN, SUNDER } from '../data/calamity-eclipse.ts';
 import { VAULTS } from '../data/calamity-sun.ts';
 import type { Brood } from './brood.ts';
 import { CalamityBody } from './calamity-body.ts';
-import { CORONA, NIGHT_VIOLET, unit } from './crags.ts';
+import { NIGHT_VIOLET, unit } from './crags.ts';
 import { STONE_BURSTS } from './crystal-show.ts';
 import type { FallenEmperor } from './eclipse.ts';
 import { calamityModel } from './files.ts';
 import { seamOmen } from './firmament-show.ts';
 import { nightStone } from './night-stone.ts';
+import { SoulFire } from './soul-fire.ts';
 import { BRAND, BRANDED } from './sword-fire.ts';
 import { SwordFlame } from './sword-flame.ts';
 import { WAKING_AT } from './waking-show.ts';
@@ -62,8 +63,9 @@ export class EclipseBody {
     nightStone(src, { glow: this.glow, gone: this.ash, char: this.char, wound: this.wound }),
   );
   readonly god = new CalamityBody('N02', (src) =>
-    nightStone(src, { glow: this.glow, sun: float(1), gone: this.unmade }),
+    nightStone(src, { glow: this.glow, sun: float(1), gone: this.unmade, soul: true }),
   );
+  private readonly soul = new SoulFire(this.god.root);
   /** His sword's own light goes over to gold with him. */
   private readonly gilt = uniform(0);
   private readonly flame = new SwordFlame();
@@ -112,6 +114,7 @@ export class EclipseBody {
     this.flame.follow(this.sword.matrix, dt);
     if (hidden) s.cut.forget();
     this.kindle(m, t, dt);
+    if (m.awake) this.soul.follow(Math.min(1.5, 0.62 + this.glow.value * 0.4) * this.lives(m), dt);
     s.cut.follow(
       dt,
       this.root,
@@ -146,6 +149,11 @@ export class EclipseBody {
     this.root.set(0, BRAND.root, 0).applyMatrix4(this.sword.matrix);
     this.tip.set(0, BRAND.tip, 0).applyMatrix4(this.sword.matrix);
   }
+  /** The fire in him comes last of all as he is made, and goes out with him. */
+  private lives(m: FallenEmperor): number {
+    if (m.down) return Math.exp(-m.t * 1.6);
+    return m.clip === 'Arise' ? within(m.t, ARISE.whole, ARISE.whole + 0.5) : 1;
+  }
   /** The light in the stone: with every wound-up blow it rises, and it stays with each facet. */
   private kindle(m: FallenEmperor, t: number, dt: number): void {
     const { clip } = m;
@@ -173,7 +181,11 @@ export class EclipseBody {
   breathe(s: Brood, m: FallenEmperor): void {
     s.cut.draw();
     if (m.down || m.buried || (m.clip === 'Birth' && m.t < STONE_BURSTS)) return;
-    const p = (m.awake ? this.god : this.fallen).bone('Chest');
+    if (m.awake) {
+      if (this.god.root.visible) this.soul.shine(s);
+      return;
+    }
+    const p = this.fallen.bone('Chest');
     const [dx, dz] = [Math.sin(m.yaw), Math.cos(m.yaw)];
     const full = m.facets >= FACETS.full ? 0.35 : 0;
     s.air.glow(
@@ -181,7 +193,7 @@ export class EclipseBody {
       p.y + 0.6,
       p.z + dz * 1.6,
       1.3 + 0.3 * m.facets,
-      m.awake ? CORONA : NIGHT_VIOLET,
+      NIGHT_VIOLET,
       0.12 + 0.12 * m.facets + full,
     );
     const warn = (m.t - SUNDER.warns) / (LOOSE.Sunder - SUNDER.warns);
