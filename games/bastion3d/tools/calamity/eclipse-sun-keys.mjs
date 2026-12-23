@@ -86,19 +86,40 @@ const blades = {
     [4.7, {}],
   ],
 };
-/** The sword goes into his own shadow; he leans on it while the six fight, and goes up with them. */
+/**
+ * Gone with the first blow; back with the sword drawn round to his left hip, one level cut, and he turns his back on
+ * it.
+ */
+const HIP = {
+  y: -0.08,
+  legs: [40, 60, 6, 0, -24, 40, 6, 0],
+  grip: [0.1, 0.0, -0.15],
+  az: -140,
+  el: -8,
+  cut: 88,
+  twist: 46,
+  bow: 22,
+  lean: 10,
+  nod: -14,
+};
+const THROUGH = { grip: [0.1, 0.13, 0.27], az: 116, el: 4, cut: 88, twist: -46, bow: 6, lean: 4 };
 const seven = {
-  seconds: 6.1,
-  hits: [0.55, 4.4],
+  seconds: 4.4,
+  hits: [0.5, 2, 3],
   rows: [
     [0, {}],
-    [0.36, { ...DOWN, grip: [0.14, 0.33, 0.04], y: 0.08, bow: -14, nod: 10, lift: [30, -10], fore: [-34, -26] }],
-    [0.55, { ...LANDED, y: -0.26, bow: 30, lean: 14, nod: -20, lift: [-20, -18] }, 'in'],
-    [0.72, { ...LANDED, y: -0.28, bow: 36, lean: 16, nod: -30, lift: [-26, -20] }, 'out'],
-    [1.3, { ...LANDED, y: -0.27, bow: 24, lean: 12, nod: -36, ...WIDE, shake: 0.5 }],
-    [3.2, { ...LANDED, y: -0.27, bow: 20, lean: 10, nod: -40, ...WIDE, lift: [28, 0], shake: 1 }],
-    ...vault(3.55, 0.72),
-    [6.1, {}],
+    [0.36, { ...HIP, y: -0.12, bow: 30, nod: -26, ...TUCKED }],
+    [0.5, { ...HIP, x: 0.5, y: 0.02, pitch: 40, bow: 12, nod: -28, ...TUCKED }, 'in'],
+    [1.45, { ...HIP, x: -0.3, ...TUCKED }],
+    [1.6, { ...HIP, x: 0, ...WIDE }, 'out'],
+    [1.9, { ...HIP, y: -0.12, twist: 56, bow: 28, az: -152, ...WIDE, lift: [30, -4], shake: 1 }],
+    [2, { grip: [0.32, 0.08, 0.02], az: 4, el: 0, cut: 88, twist: 0, bow: 14, lean: 10, x: 0.14, y: -0.05 }, 'in'],
+    [2.07, { ...THROUGH, x: 0.18, y: -0.03, ...WIDE }, 'line'],
+    [2.3, { ...THROUGH, x: 0.19, y: -0.03, ...WIDE }, 'out'],
+    [2.82, { yaw: 180, grip: [0.12, 0.2, 0.22], az: 60, el: 40, cut: 88, bow: 0, nod: 0, lift: [6, 0], x: 0.1 }],
+    [3, { yaw: 180, grip: [0.14, -0.06, 0.24], az: 30, el: -52, cut: 88, bow: 8, nod: -14, ...WIDE, x: 0.1 }, 'in'],
+    [3.6, { yaw: 180, grip: [0.13, -0.05, 0.24], az: 26, el: -50, cut: 88, bow: 6, nod: -10, ...WIDE, x: 0.1 }],
+    [4.4, { yaw: 360 }],
   ],
 };
 /** What only his shadows do; each is shown from its wound-up pose on. */

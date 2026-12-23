@@ -1,11 +1,11 @@
 // What the blows of the eclipsed god do, and which of them he picks.
 import { ECLIPSE, FACETS } from '../data/calamity-eclipse.ts';
-import { BLADES, FLASH, PYRE, REAP, SEVEN, type SunMove, VAULT_AHEAD, VAULTS } from '../data/calamity-sun.ts';
+import { BLADES, FLASH, PYRE, REAP, SEVEN, type SunMove, VAULTS } from '../data/calamity-sun.ts';
 import { groundY } from '../world/heights.ts';
 import { after, omen } from './arena.ts';
 import { ahead, lightFacet, run, worth } from './cut-kit.ts';
 import type { FallenEmperor } from './eclipse.ts';
-import { holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
+import { dragPrey, holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
 import { inStrip } from './strip.ts';
 
 const { dmg: D } = ECLIPSE;
@@ -128,10 +128,6 @@ export function laneOf(o: Place, i: number): { x: number; z: number; turn: numbe
   const { r, aslant } = SEVEN;
   return { x: o.x + Math.sin(out) * r, z: o.z + Math.cos(out) * r, turn: out + Math.PI + aslant };
 }
-/** Where he himself is on his way over, `a` seconds after the sword went in; `path` holds where he left. */
-export function vaultWay(o: Place & { path: readonly number[] }, a: number): { x: number; z: number } {
-  return vaulted('Seven', SEVEN.stabs + a, { x: o.path[0], z: o.path[1] }, o, o.yaw);
-}
 export function vaulted(
   clip: string,
   t: number,
@@ -139,24 +135,21 @@ export function vaulted(
   aim: { x: number; z: number },
   yaw: number,
 ): { x: number; z: number } {
-  const [from, to] = VAULTS[clip];
+  const [from, to, ahead] = VAULTS[clip];
   const u = Math.min(1, Math.max(0, (t - from) / (to - from)));
   const w = u * u * (3 - 2 * u);
-  const [x, z] = [aim.x - Math.sin(yaw) * VAULT_AHEAD, aim.z - Math.cos(yaw) * VAULT_AHEAD];
+  const [x, z] = [aim.x - Math.sin(yaw) * ahead, aim.z - Math.cos(yaw) * ahead];
   return { x: left.x + (x - left.x) * w, z: left.z + (z - left.z) * w };
 }
-const seven: Blow = (m, k) => {
+/** Those within `deep` metres of the line he cuts across the mark. */
+const across = (m: FallenEmperor, deep: number): Prey[] => {
   const { x, z } = m.aim;
-  const { final, again } = SEVEN;
-  if (k) {
-    comeDown(m, final, SEVEN.burst);
-    after(m, again.wait, () => {
-      for (const p of preyNear(x, z, final)) mangle(p, D * again.share);
-    });
-    return;
-  }
-  const o = m.own(omen('seven', x, groundY(x, z), z, m.yaw, final, [m.x, m.z]));
-  lightFacet(m, preyNear(x, z, final).length);
+  return preyNear(x, z, SEVEN.wide + deep).filter((p) => inStrip(p, x, z, m.yaw, -deep, deep, SEVEN.wide));
+};
+function shadows(m: FallenEmperor): void {
+  const { x, z } = m.aim;
+  const o = m.own(omen('seven', x, groundY(x, z), z, m.yaw, SEVEN.wide, [m.x, m.z]));
+  lightFacet(m, preyNear(x, z, SEVEN.r).length);
   for (const [i, at] of SEVEN.strikes.entries())
     after(m, at, () => {
       const lane = laneOf(o, i);
@@ -166,7 +159,34 @@ const seven: Blow = (m, k) => {
         mangle(p, D * SEVEN.share);
       }
     });
+}
+const seven: Blow = (m, k) => {
+  const { x, z } = m.aim;
+  if (k === 0) return shadows(m);
+  if (k === 1) m.own(omen('sever', x, groundY(x, z), z, m.yaw, SEVEN.wide));
+  for (const p of across(m, SEVEN.deep)) {
+    holdPrey(p, k === 1 ? 0.4 : 0.6);
+    if (k === 2) {
+      const [s, c] = [Math.sin(m.yaw), Math.cos(m.yaw)];
+      const side = (p.x - x) * s + (p.z - z) * c < 0 ? -1 : 1;
+      tossPrey(p, 3.5);
+      throwPrey(p, s * side, c * side, 4);
+    }
+    mangle(p, D * (k === 1 ? SEVEN.severs : SEVEN.slams));
+  }
 };
+/** While the cut stands open it draws them in, the harder the nearer they are. */
+export function duringSever(m: FallenEmperor, dt: number): void {
+  const t = m.t - SEVEN.goes - SEVEN.cut;
+  if (m.clip !== 'Seven' || t < SEVEN.opens || t > SEVEN.shuts) return;
+  const { x, z } = m.aim;
+  const [s, c] = [Math.sin(m.yaw), Math.cos(m.yaw)];
+  for (const p of across(m, SEVEN.pulls)) {
+    const off = (p.x - x) * s + (p.z - z) * c;
+    const speed = SEVEN.drag * (1 - (0.7 * Math.abs(off)) / SEVEN.pulls);
+    dragPrey(p, p.x - s * off, p.z - c * off, speed, dt);
+  }
+}
 export const SUN_LAND: Readonly<Record<string, Blow>> = {
   Reap: reap,
   Flash: flash,
@@ -178,7 +198,7 @@ export function chooseSun(m: FallenEmperor, mark: Prey): SunMove | undefined {
   const d = m.distance(mark);
   if (Math.abs(m.bearing(mark)) > 0.4) return undefined;
   const can = (move: SunMove) => m.waits(move) <= 0;
-  if (can('Seven') && d < 24 && worth(preyNear(mark.x, mark.z, SEVEN.final)) >= 7) return 'Seven';
+  if (can('Seven') && d < 26 && worth(preyNear(mark.x, mark.z, 12)) >= 7) return 'Seven';
   if (can('Flash') && d > 7 && d < FLASH.far) return 'Flash';
   if (can('Blades') && d > 6 && d < 22) return 'Blades';
   if (can('Pyre') && d > 3 && d < 20) return 'Pyre';

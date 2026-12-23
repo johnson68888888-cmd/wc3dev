@@ -45,32 +45,38 @@ export const BLADES = {
   rains: 0.35,
   burst: 1.4,
 } as const;
-/** Six shadows stand up in a ring `r` round the mark, and each cuts once along its lane, `long` metres. Seconds are
- * after
- *  the sword went into the ground, `stabs` seconds into the clip. All seven strike the middle at `slam`. */
+/** He is gone, and six shadows each cut once along a lane through the mark, `long` metres. Seconds are after he
+ * vanished,
+ *  `goes` seconds into the clip. Then he is back `stands` metres before the mark and cuts the air across it, `wide`
+ *  metres to each side: `opens` and `shuts` are seconds after that cut. Within `deep` of the line it cuts and crushes,
+ *  within `pulls` it draws them in. */
 export const SEVEN = {
-  stabs: 0.55,
+  goes: 0.5,
   r: 17,
-  long: 32,
+  long: 34,
   aslant: 0.18,
   half: 1.6,
-  strikes: [1.2, 1.6, 1.94, 2.22, 2.45, 2.64],
-  share: 0.7,
-  crouch: 3,
-  up: 3.5,
-  slam: 3.85,
-  final: 12,
-  burst: 2.6,
-  again: { wait: 0.4, share: 0.6 },
+  strikes: [0.1, 0.34, 0.54, 0.7, 0.82, 0.88],
+  share: 0.6,
+  back: 1,
+  stands: 16,
+  cut: 1.5,
+  opens: 0.26,
+  shuts: 1,
+  wide: 27,
+  deep: 5.5,
+  pulls: 14,
+  drag: 9,
+  severs: 1.2,
+  slams: 2.2,
+  high: 7.5,
+  gape: 2.7,
 } as const;
-/** The clips in which he leaves the ground and comes down on the mark: between which seconds he crosses to it. His
- * point
- *  goes in `VAULT_AHEAD` metres before him. */
-export const VAULTS: Readonly<Record<string, readonly [from: number, to: number]>> = {
-  Blades: [2.5, 3.25],
-  Seven: [3.6, 4.35],
+/** The clips in which he crosses to the mark: between which seconds, and how many metres before it he stands. */
+export const VAULTS: Readonly<Record<string, readonly [from: number, to: number, ahead: number]>> = {
+  Blades: [2.5, 3.25, 6],
+  Seven: [0.6, 1.3, SEVEN.stands],
 };
-export const VAULT_AHEAD = 6;
 export type SunMove = 'Reap' | 'Pyre' | 'Blades' | 'Flash' | 'Seven';
 const SUN_MOVES: Record<SunMove, CalamityMove> = {
   Reap: {
@@ -90,8 +96,8 @@ const SUN_MOVES: Record<SunMove, CalamityMove> = {
     wait: 14,
   },
   Seven: {
-    name: '七影归一',
-    note: '他把剑插进自己的影子，影子裂成六道围住敌群，站起六个分身，一个接一个斩过，越来越快；随后七个他同时跃起，在半空合为一人，一剑砸穿地面',
+    name: '七影断空',
+    note: '他突然消失，六道黑焰影子从不同方向高速斩穿敌群，越来越快；他在敌前现身，残焰倒卷回剑上，一记横斩切开空间，裂口撑开吸入敌人，再猛然合拢炸开',
     wait: 42,
   },
 };
@@ -102,6 +108,6 @@ export const GOD_NATURE: Nature = {
   tall: FALLEN_NATURE.tall * GROWN,
   close: 14,
   frail: ['Pyre'],
-  broken: { move: 'Seven', at: 2 },
+  broken: { move: 'Seven', at: 1.75 },
   moves: SUN_MOVES,
 };

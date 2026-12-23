@@ -19,14 +19,14 @@ import { GU } from '../render/uniforms.ts';
 type F = T.Node<'float'>;
 const facing = (): F => normalView.dot(positionViewDirection).abs().min(1);
 /** From dark ember over orange to white gold. */
-const fire = (k: F): T.Node<'vec3'> =>
+export const goldFire = (k: F): T.Node<'vec3'> =>
   mix(
     mix(vec3(0.16, 0.018, 0.002), vec3(1.15, 0.3, 0.03), smoothstep(0, 0.45, k)),
     vec3(2.1, 1.15, 0.32),
     smoothstep(0.45, 1, k),
   );
 /** Light that also covers what is behind it. */
-function overlay(side: T.Side = T.DoubleSide): T.MeshBasicNodeMaterial {
+export function coverInk(side: T.Side = T.DoubleSide): T.MeshBasicNodeMaterial {
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side, fog: false });
   m.blending = T.CustomBlending;
   m.blendSrc = T.OneFactor;
@@ -35,7 +35,7 @@ function overlay(side: T.Side = T.DoubleSide): T.MeshBasicNodeMaterial {
 }
 /** A blade of night with a burning edge, its fire torn off backwards. `aRun`: how much is left 0..1, heat, seed. */
 export function crescentInk(): T.Material {
-  const m = overlay();
+  const m = coverInk();
   const run = attribute<'vec4'>('aRun', 'vec4');
   m.colorNode = Fn(() => {
     // across 0 at the back .. 1 at the edge, along -1..1
@@ -50,7 +50,7 @@ export function crescentInk(): T.Material {
       .mul(smoothstep(0, 0.35, run.x));
     const edge = smoothstep(0.84, 0.96, v);
     const k = edge.mul(0.9).add(smoothstep(0.35, 0, v.sub(0.42).abs()).mul(torn).mul(0.75));
-    return vec4(fire(k).mul(body).mul(run.y).mul(k.add(0.12)), body.mul(0.9));
+    return vec4(goldFire(k).mul(body).mul(run.y).mul(k.add(0.12)), body.mul(0.9));
   })();
   return m;
 }
@@ -75,13 +75,13 @@ export function arcInk(): T.Material {
         .or(facing().lessThan(thin.mul(0.75).add(flow.mul(0.42)).sub(0.12))),
     );
     const k = facing().mul(0.42).add(flow.mul(1.05)).sub(0.5);
-    return vec4(fire(k).mul(run.z), 1);
+    return vec4(goldFire(k).mul(run.z), 1);
   })();
   return m;
 }
 /** The fire round a blade, streaming from the hilt over the point. */
 export function sheathInk(burn: F): T.Material {
-  const m = overlay(T.FrontSide);
+  const m = coverInk(T.FrontSide);
   m.colorNode = Fn(() => {
     const v = uv().y;
     const p = positionGeometry;
@@ -100,7 +100,7 @@ export function sheathInk(burn: F): T.Material {
       .mul(smoothstep(0.28, 0.56, lick))
       .mul(ends)
       .mul(burn);
-    return vec4(fire(lick.mul(1.15).sub(0.22)).mul(there), there.mul(0.35));
+    return vec4(goldFire(lick.mul(1.15).sub(0.22)).mul(there), there.mul(0.35));
   })();
   return m;
 }

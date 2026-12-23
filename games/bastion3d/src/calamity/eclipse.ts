@@ -18,7 +18,7 @@ import { Calamity } from './calamity.ts';
 import { chooseCut, duringCut, landCut } from './eclipse-acts.ts';
 import { NEST } from './nest.ts';
 import { alivePrey, type Prey, thickOf } from './prey.ts';
-import { vaulted } from './sun-acts.ts';
+import { duringSever, vaulted } from './sun-acts.ts';
 
 const NEAR: Readonly<Record<string, number>> = {
   Cleave: CLEAVE.reach * 0.7,
@@ -90,6 +90,7 @@ export class FallenEmperor extends Calamity {
     if (this.clip === 'Flash' && this.t > GONE[0]) this.slip();
     if (this.clip in VAULTS && this.t > VAULTS[this.clip][0])
       Object.assign(this, vaulted(this.clip, this.t, this.left, this.aim, this.yaw));
+    duringSever(this, this.t - was);
     duringCut(this, was);
   }
   /** Through all of them, and out behind. */

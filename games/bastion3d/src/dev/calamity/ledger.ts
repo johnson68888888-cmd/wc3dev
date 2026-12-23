@@ -107,7 +107,7 @@ export class Ledger {
     else if (clip === 'Flash') this.arc(aim.x, aim.z, FLASH.r, 0, 7);
     else if (clip === 'Blades') this.arc(aim.x, aim.z, BLADES.r + 1, 0, 7);
     else if (clip === 'Seven') {
-      this.arc(aim.x, aim.z, SEVEN.final, 0, 7);
+      this.strip(aim.x, aim.z, yaw, -SEVEN.deep, SEVEN.deep, SEVEN.wide);
       for (let i = 0; i < SEVEN.strikes.length; i++) {
         const lane = laneOf({ ...aim, yaw }, i);
         this.strip(lane.x, lane.z, lane.turn, 0, SEVEN.long, SEVEN.half);

@@ -16,7 +16,7 @@ import * as T from 'three/webgpu';
 import { GU } from '../render/uniforms.ts';
 
 type F = T.Node<'float'>;
-export type NightDial = ReturnType<typeof uniform<'float', number>>;
+type NightDial = ReturnType<typeof uniform<'float', number>>;
 /** `glow` of his stone, `sun` 1 once he is awake, `hot` how much fire is in it, `gone` how much of it is ash 0..1. */
 export interface Night {
   glow: F;

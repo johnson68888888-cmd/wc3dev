@@ -10,7 +10,7 @@ import { cleftShow, craterShow, leapShow, quillsShow, riftShow, sliverShow } fro
 import { cageShow, drawMarks, gripShow, knellShow, prickShow, rakeShow, tollShow, treadShow } from './emperor-show.ts';
 import { sunderShow } from './firmament-show.ts';
 import { MATRIARCH_SHOWS } from './matriarch-show.ts';
-import { sevenShow } from './seven-show.ts';
+import { sevenShow, severShow } from './seven-show.ts';
 import type { OmenShow } from './show-kit.ts';
 import { flashShow, pyreShow, reapShow, sunburstShow } from './sun-show.ts';
 import { uprootShow } from './uproot-show.ts';
@@ -44,6 +44,7 @@ const SHOWS: Record<OmenKind, OmenShow> = {
   pyre: pyreShow,
   blades: bladesShow,
   seven: sevenShow,
+  sever: severShow,
 };
 /** Heavy landings hold the picture for a moment: seconds into the record, seconds held. */
 const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
@@ -58,7 +59,8 @@ const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
   arise: [0, 0.09],
   reap: [0, 0.035],
   burst: [0, 0.1],
-  seven: [SEVEN.strikes[0], 0.04],
+  seven: [SEVEN.strikes[0], 0.035],
+  sever: [SEVEN.shuts, 0.1],
 };
 let felt = 0;
 function hold(o: Omen, now: number): void {

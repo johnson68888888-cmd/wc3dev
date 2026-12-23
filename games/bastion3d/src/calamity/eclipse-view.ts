@@ -30,18 +30,22 @@ const LOOSE: Readonly<Record<string, number>> = {
   Flash: 0.5,
   Pyre: 0.9,
   Blades: 0.8,
-  Seven: 4.4,
+  Seven: 2,
 };
 
 /** Inside the crystal, or too fast to be seen. */
 const unseen = (clip: string, t: number): boolean =>
-  (clip === 'Birth' && t < STONE_BURSTS) || (clip === 'Flash' && t > 0.56 && t < 1.3);
+  (clip === 'Birth' && t < STONE_BURSTS) ||
+  (clip === 'Flash' && t > 0.56 && t < 1.3) ||
+  (clip === 'Seven' && t > 0.55 && t < 1.48);
 const within = (t: number, a: number, b: number): number => unit((t - a) / (b - a));
 /** The second half of his waking: he comes together out of the fire, takes the hilt, and his old body is ash. */
 const ARISE = { whole: 0.75, takes: [1.44, 1.6], ash: [1.5, 2.55] } as const;
-/** How much fire is in his sword 0..1. */
+/** The fire of six shadows comes back into the sword, and goes out of it with the cut. */
+const whitens = (t: number): number => 1 + 2.2 * (t < 2 ? within(t, 1.6, 1.95) : Math.exp(-(t - 2) * 5));
+/** How much fire is in his sword: 1 as a rule. */
 const drunk = (m: FallenEmperor, t: number): number =>
-  !m.awake || m.down ? 0 : m.clip === 'Arise' ? within(t, 1.44, 1.7) : 1;
+  !m.awake || m.down ? 0 : m.clip === 'Arise' ? within(t, 1.44, 1.7) : m.clip === 'Seven' ? whitens(t) : 1;
 const aloft = (clip: string, t: number): boolean =>
   clip === 'Birth' ||
   (clip in VAULTS && t > VAULTS[clip][0] + 0.1 && t < VAULTS[clip][1]) ||
@@ -109,7 +113,12 @@ export class EclipseBody {
     if (clip === 'Arise') this.torn(t);
     this.reach();
     this.kindle(m, t, dt);
-    s.cut.follow(dt, this.root, this.tip, BLOWS.includes(clip) && !hidden && !(clip === 'Arise' && t < TORN));
+    s.cut.follow(
+      dt,
+      this.root,
+      this.tip,
+      BLOWS.includes(clip) && !hidden && !(clip === 'Arise' && t < TORN) && !(clip === 'Seven' && t > 2.4),
+    );
   }
   /** His old body stays where it knelt until it is blown away. */
   private wake(m: FallenEmperor, t: number): void {

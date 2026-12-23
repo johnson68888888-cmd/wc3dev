@@ -96,7 +96,10 @@ export const CALAMITY_CHARGES: Readonly<Record<string, SoundRows<CalamitySound>>
   Pyre: [[0.4, 'whet']],
   Blades: [[0.18, 'ruffle']],
   Flash: [[0.05, 'furl']],
-  Seven: [[0.05, 'whet']],
+  Seven: [
+    [0.05, 'whet'],
+    [1.55, 'whet'],
+  ],
 };
 /** By kind of omen, in seconds after it. */
 export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> = {
@@ -187,10 +190,14 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [1.25 + 1.05, 'shatter'],
   ],
   seven: [
-    [0, 'furrow'],
-    [0.45, 'vanish'],
+    [0, 'vanish'],
     ...SEVEN.strikes.map((at, i) => [at, i % 2 ? 'whisk' : 'slash'] as const),
-    [SEVEN.crouch + 0.1, 'unveil'],
+    [SEVEN.back, 'recall'],
+  ],
+  sever: [
+    [0, 'rend'],
+    [SEVEN.opens, 'unveil'],
+    [SEVEN.shuts, 'firmament'],
   ],
   shroud: [
     [0.85, 'furrow'],

@@ -18,6 +18,7 @@ import { gulletFloor, holeInk, poolInk } from './maw-ink.ts';
 import { NightCut } from './night-cut.ts';
 import { Obsidian } from './obsidian.ts';
 import { Petals } from './petals.ts';
+import { Rift } from './rift.ts';
 import { Shades } from './shades.ts';
 import { SunFire } from './sun-fire.ts';
 import { grooveInk, TurfSlab } from './turf-slab.ts';
@@ -44,6 +45,8 @@ export class Brood {
   /** Awake: what his burning sword throws, his six shadows, and liquid fire. */
   readonly sunFire = new SunFire();
   readonly shades = new Shades(this.sunFire);
+  /** The cut in the air. */
+  readonly rift = new Rift();
   readonly corona: Melt;
   readonly pit = vec4Dial();
   readonly pitLife = vec4Dial();
@@ -78,6 +81,7 @@ export class Brood {
       this.glass.group,
       this.corona.group,
       this.shades.group,
+      this.rift.group,
       this.sunFire.group,
       this.cut.mesh,
     );
@@ -87,6 +91,7 @@ export class Brood {
     this.petals.mesh.visible = this.gullet.visible = false;
     this.slab.hide();
     this.shades.hide();
+    this.rift.hide();
     this.cut.mesh.visible = false;
   }
   end(): void {

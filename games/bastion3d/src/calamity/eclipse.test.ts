@@ -2,7 +2,7 @@
 // wakes once with his wounds, and he leaves the crystal only by a free way.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CLEAVE, ECLIPSE, type EclipseMove, FACETS, QUILLS, STAR_STEP, SUNDER } from '../data/calamity-eclipse.ts';
-import { FLASH, SEVEN, type SunMove, VAULT_AHEAD } from '../data/calamity-sun.ts';
+import { FLASH, SEVEN, type SunMove } from '../data/calamity-sun.ts';
 import { Proving, type TargetKey } from '../dev/calamity/arena-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
@@ -12,6 +12,7 @@ import { HUNTERS } from './calamity.ts';
 import type { FallenEmperor } from './eclipse.ts';
 import { quillLane } from './eclipse-acts.ts';
 import { GROWS, NEST } from './nest.ts';
+import { preyNear } from './prey.ts';
 import { inStrip } from './strip.ts';
 import { laneOf } from './sun-acts.ts';
 
@@ -128,32 +129,40 @@ describe('second waves', () => {
   });
 });
 describe('the molten sword', () => {
-  it('cuts with six shadows and then strikes the middle himself', () => {
+  it('cuts with six shadows, then cuts the air before him', () => {
     drill('Seven', 'pack', 'N02');
     until(() => of('seven').length > 0);
     const [o] = of('seven');
-    const [mx, mz] = o.path;
     let was = ARENA.dealt;
     for (const at of SEVEN.strikes) {
       until(() => ARENA.time - o.at > at + 0.02);
       expect(ARENA.dealt).toBeGreaterThan(was);
       was = ARENA.dealt;
     }
-    expect([he().x, he().z]).toEqual([mx, mz]);
-    until(() => of('burst').length > 0);
-    expect(Math.hypot(he().x - o.x, he().z - o.z)).toBeCloseTo(VAULT_AHEAD, 0);
+    until(() => of('sever').length > 0);
+    expect(Math.hypot(he().x - o.x, he().z - o.z)).toBeCloseTo(SEVEN.stands, 0);
+    expect(ARENA.dealt).toBeGreaterThan(was);
+    was = ARENA.dealt;
+    run(SEVEN.shuts + 0.05);
     expect(ARENA.dealt).toBeGreaterThan(was);
   });
-  it('calls his shadows off when he falls', () => {
+  it('draws in whoever stands near the open cut, and lets it close when he falls', () => {
     drill('Seven', 'pack', 'N02');
-    until(() => of('seven').length > 0);
-    run(SEVEN.strikes[1]);
+    until(() => of('sever').length > 0);
+    const [o] = of('sever');
+    const off = (s: { x: number; z: number }) =>
+      Math.abs((s.x - o.x) * Math.sin(o.yaw) + (s.z - o.z) * Math.cos(o.yaw));
+    const near = preyNear(o.x, o.z, 12).filter((p) => p.s && off(p) > 1.5);
+    const before = near.map(off);
+    run(SEVEN.shuts - 0.1);
+    for (const [i, p] of near.entries()) if (p.s) expect(off(p.s)).toBeLessThan(before[i]);
     he().fall();
     const { dealt } = ARENA;
-    run(3);
+    run(2);
     expect(ARENA.dealt).toBe(dealt);
-    expect(of('burst')).toEqual([]);
   });
+});
+describe('the ground he fights on', () => {
   it('leaves ground between the lanes', () => {
     const lanes = SEVEN.strikes.map((_, i) => laneOf({ x: 0, z: 0, yaw: 0 }, i));
     let free = 0;

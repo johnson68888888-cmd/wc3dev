@@ -1,189 +1,227 @@
-// Seven as one: his shadow runs out from under him in six, they stand up round their prey and cut through it one after
-// the other, faster and faster; all go up together and come down as one stroke.
+// Seven as one: he is gone; six shadows of black fire tear through his prey from every side, faster and faster; he
+// stands before them, their fire runs back into his sword, and he cuts the air itself. The cut opens, swallows, and
+// slams shut.
 import { SEVEN } from '../data/calamity-sun.ts';
-import { blobPush } from '../fx/bars.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 import type { Omen } from './arena.ts';
 import type { Brood } from './brood.ts';
-import { CORONA, coronaRing, stirred, unit } from './crags.ts';
+import { CORONA, coronaRing, from, stirred, unit } from './crags.ts';
+import type { RiftLook } from './rift.ts';
 import { SHADES } from './shades.ts';
-import { brokeAt, dustWall, type OmenShow, plates } from './show-kit.ts';
-import { laneOf, vaultWay } from './sun-acts.ts';
+import { brokeAt, dustWall, type OmenShow, plates, TAU } from './show-kit.ts';
+import { laneOf } from './sun-acts.ts';
 
-/** How each of them strikes: the clip, the second it is wound up at, that of the blow, and the end of its
- * follow-through;
- *  `cuts`: how the fire off its blade lies, 0 level .. pi/2 upright. */
+/** How each of them strikes: the clip and the second of its blow; `cuts`: how the fire off its blade lies, 0 level ..
+ *  pi/2 upright. */
 const STYLES = [
-  { clip: 'Reap', wound: 0.48, hit: 0.6, ends: 0.92, cuts: [0.12] },
-  { clip: 'Stab', wound: 0.36, hit: 0.5, ends: 0.66, cuts: [1.57, 0] },
-  { clip: 'Pyre', wound: 0.72, hit: 0.9, ends: 1.04, cuts: [1.57] },
-  { clip: 'Upcut', wound: 0.36, hit: 0.52, ends: 0.7, cuts: [-1.1] },
-  { clip: 'Whirl', wound: 0.36, hit: 0.56, ends: 0.78, cuts: [0, 0.35] },
-  { clip: 'Reap', wound: 0.98, hit: 1.14, ends: 1.5, cuts: [0.7, -0.7] },
+  { clip: 'Reap', hit: 0.6, cuts: [0.12] },
+  { clip: 'Stab', hit: 0.5, cuts: [1.57] },
+  { clip: 'Upcut', hit: 0.52, cuts: [-1.1] },
+  { clip: 'Pyre', hit: 0.9, cuts: [1.4] },
+  { clip: 'Whirl', hit: 0.56, cuts: [0] },
+  { clip: 'Reap', hit: 1.14, cuts: [-0.7] },
 ] as const;
-const smooth = (u: number): number => u * u * (3 - 2 * u);
-const mixTurn = (a: number, b: number, u: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
-/** Seconds at which shadow `i` begins to rise, and by when it stands. */
-const rises = (i: number): number => 0.38 + 0.05 * i;
-const STANDS = 0.5;
-/** How far along its lane it is, 0 where it stood up .. 1 where it comes to rest. */
-const dashed = (i: number, a: number): number => smooth(unit((a - SEVEN.strikes[i] + 0.12) / 0.2));
+/** Seconds before and after its blow that a shadow is to be seen. */
+const [COMES, GOES] = [0.1, 0.13];
+type Way = readonly [number, number, number];
 
-/** Its shadow on the way out from under his sword. */
-function runs(o: Omen, i: number, a: number): void {
-  const { x, z } = laneOf(o, i);
-  const [mx, mz] = o.path;
-  const [head, tail] = [unit(a / 0.36), unit((a - 0.3) / 0.5)];
-  for (let k = 0; k < 9; k++) {
-    const u = tail + (head - tail) * (k / 8);
-    // it winds like something alive
-    const bend = Math.sin(u * 7 + i * 2 - a * 9) * 1.6 * u * (1 - u) * 2;
-    const [px, pz] = [mx + (x - mx) * u, mz + (z - mz) * u];
-    const d = Math.hypot(x - mx, z - mz) || 1;
-    const [qx, qz] = [px + ((z - mz) / d) * bend, pz - ((x - mx) / d) * bend];
-    if (head > tail) blobPush(qx, groundY(qx, qz), qz, 1.1 + 1.6 * u);
-  }
+/** How far along its lane a shadow is `t` seconds after its blow: in like a bolt, almost still in the blow, and out. */
+function flown(t: number): number {
+  const half = SEVEN.long / 2;
+  const slow = 26 * t;
+  if (Math.abs(t) < 0.045) return half + slow;
+  const u = t < 0 ? unit((-t - 0.045) / (COMES - 0.045)) : unit((t - 0.045) / (GOES - 0.045));
+  return half + slow + Math.sign(t) * (half - 4) * u ** 1.3;
 }
-/** Where it will cut, on the ground, until it has. */
-function warns(s: Brood, o: Omen, i: number, a: number): void {
+function darts(s: Brood, o: Omen, i: number, a: number): void {
   const t = a - SEVEN.strikes[i];
-  if (t < -0.55 || t > 0.12) return;
+  if (t < -COMES || t > GOES) return;
   const { x, z, turn } = laneOf(o, i);
-  const u = unit((t + 0.55) / 0.35);
-  const far = SEVEN.long * u;
-  const [fx, fz] = [x + Math.sin(turn) * far, z + Math.cos(turn) * far];
-  const wide = 0.25 + 0.5 * u * u;
-  s.air.beam([x, groundY(x, z) + 0.15, z], [fx, groundY(fx, fz) + 0.15, fz], wide, CORONA, i + 3, 0.25);
-}
-/** What its blade leaves: fire that flies through, and burns on along the lane. */
-function cuts(s: Brood, o: Omen, i: number, a: number): void {
-  const t = a - SEVEN.strikes[i];
-  if (t <= 0 || t > 1.6) return;
-  const { x, z, turn } = laneOf(o, i);
-  const at = (d: number): [number, number] => [x + Math.sin(turn) * d, z + Math.cos(turn) * d];
-  const left = unit(1 - (t - 0.16) / 0.24);
-  if (left > 0)
-    for (const [k, tilt] of STYLES[i].cuts.entries()) {
-      const [px, pz] = at(6 + SEVEN.long * 0.8 * (1 - Math.exp(-t * 14)));
-      const wide = 9.5 - 1.5 * k;
-      s.sunFire.slash([px, groundY(px, pz) + 6, pz], turn, tilt, wide, wide * 1.5, left, 1.25, o.seed + i * 5 + k);
-    }
-  for (let k = 0; k < 4; k++) {
-    const [px, pz] = at(4 + (SEVEN.long - 6) * (k / 3));
-    const b = t - 0.025 * k;
-    coronaRing(s, px, pz, b, { r: 0.7, long: 2.8, yaw: turn, high: 6.5, out: 0.8 }, o.seed + i * 31 + k);
-    if (k % 2) stirred(s, px, pz, b, 1.8, 4, i * 31 + k);
-  }
-  camShake(0.07 * Math.exp(-t * 9));
-}
-/** Shadow `i` itself, `a` seconds after the sword went into the ground; `cut`: since he was broken off, or -1. */
-function stand(s: Brood, o: Omen, i: number, a: number, cut: number): void {
-  const now = cut >= 0 ? a - cut : a;
-  const b = now - rises(i);
-  if (b <= 0 || cut > 0.45) return;
-  const style = STYLES[i];
-  const strike = SEVEN.strikes[i];
-  const lane = laneOf(o, i);
-  const d = SEVEN.long * dashed(i, now);
-  let [x, z, yaw] = [lane.x + Math.sin(lane.turn) * d, lane.z + Math.cos(lane.turn) * d, lane.turn];
-  const { crouch, up, slam } = SEVEN;
-  const hot = 0.5 + 1.6 * Math.exp(-Math.abs(now - strike) * 5);
-  const gone = Math.max(1 - unit(b / STANDS), cut >= 0 ? unit(cut / 0.45) : 0);
-  const base = { gone, hot };
-  if (now < crouch) {
-    const y = groundY(x, z) - 9 * (1 - smooth(unit(b / STANDS))) ** 2;
-    const blow = style.hit + now - strike;
-    // wound up it goes on drawing back a little; afterwards it holds the end of its stroke and burns
-    const t = Math.min(
-      style.ends + 0.02 * Math.sin(now * 5),
-      Math.max(style.wound - 0.05 * unit((strike - now) / 1.5), blow),
-    );
-    s.shades.show(i, { ...base, clip: style.clip, t, blend: 1, x, y, z, yaw });
-    return;
-  }
-  const middle = Math.atan2(o.x - x, o.z - z);
-  const turned = smooth(unit((now - crouch) / 0.35));
-  yaw = mixTurn(yaw, middle, turned);
-  // over the middle in a ring that closes, and one after the other into him
-  const rise = smooth(unit((now - crouch - 0.3) / (up - crouch - 0.3)));
-  const [cx, cz] = [o.x - Math.sin(middle) * 13, o.z - Math.cos(middle) * 13];
-  [x, z] = [x + (cx - x) * rise, z + (cz - z) * rise];
-  const joins = up + 0.03 + 0.045 * i;
-  const w = unit((now - joins) / 0.1);
-  if (w >= 1 || now > slam) return;
-  const him = vaultWay(o, now);
-  [x, z] = [x + (him.x - x) * w * w, z + (him.z - z) * w * w];
-  yaw = mixTurn(yaw, o.yaw, w);
-  const t = SEVEN.stabs + now;
+  const d = flown(t);
+  const [px, pz] = [x + Math.sin(turn) * d, z + Math.cos(turn) * d];
+  const rush = unit((Math.abs(t) - 0.03) / 0.05);
   s.shades.show(i, {
-    ...base,
-    hot: 1 + 2 * w,
-    clip: 'Seven',
-    t,
-    blend: (now - crouch) / 0.22,
-    x,
-    y: groundY(x, z),
-    z,
-    yaw,
+    clip: STYLES[i].clip,
+    t: STYLES[i].hit + t * 0.8,
+    x: px,
+    y: groundY(px, pz),
+    z: pz,
+    yaw: turn,
+    gone: t < 0 ? 0.3 * rush : unit(t / GOES) ** 2,
+    smear: 9 + 12 * rush,
+    hot: 1.3,
   });
 }
-/** Fire and stones are drawn up after them while they hang there. */
-function drawn(s: Brood, o: Omen, a: number): void {
-  const b = a - SEVEN.crouch - 0.25;
-  const left = unit((SEVEN.slam - a) / 0.15);
-  if (b <= 0 || left <= 0) return;
-  for (let i = 0; i < 70; i++) {
-    const t = b - 0.4 * dice(i, 1);
-    if (t <= 0) continue;
-    const r = 2 + 11 * Math.sqrt(dice(i, 2)) * (1 - 0.35 * unit(t));
-    const turn = dice(i, 3) * 6.28 + 2.2 * t;
-    const [x, z] = [o.x + Math.sin(turn) * r, o.z + Math.cos(turn) * r];
-    const y = groundY(x, z) + 26 * t * t * (0.4 + 0.6 * dice(i, 4));
-    const size = (0.3 + 0.7 * dice(i, 5) ** 2) * left;
-    if (i % 3) s.corona.gob(x, y, z, 0, 9 + 20 * t, 0, size * 0.8, 0.8);
-    else
-      s.air.relics.block.put([x, y, z], [Math.sin(t * 5 + i), Math.cos(t * 5 + i), 0.3], i, size * 1.5, size * 1.2, 0);
-  }
-  camShake(0.03 * unit(b * 2));
+/** The place of his sword as he draws it back. */
+function hilt(o: Omen): Way {
+  const [x, z] = from(o, -SEVEN.stands, 3);
+  return [x, groundY(x, z) + 9, z];
 }
-/** The one stroke of all seven: fire runs outwards wave behind wave, and the crust with it. */
-function crater(s: Brood, o: Omen, b: number): void {
-  if (brokeAt(o, b + SEVEN.slam) >= 0 || b > 2.6) return;
-  if (b < 0.35) s.air.glow(o.x, o.y + 4, o.z, 15, CORONA, 1.2 * (1 - b / 0.35));
-  for (let k = 0; k < 3; k++) {
-    const t = b - 0.02 - 0.14 * k;
-    if (k < 2) coronaRing(s, o.x, o.z, t, { r: 3 + 5 * k, high: 17 - 4 * k, out: 7 }, o.seed + 200 + k * 31);
-    plates(s, o.x, o.z, 5 + 5.5 * k, t, 12 + 6 * k, 3.8 - 0.5 * k, o.seed + 300 + k * 31);
+/** Black and gold, what its flight leaves hanging in the air, until he calls it back into the sword. */
+function residue(s: Brood, o: Omen, i: number, a: number): void {
+  const t = a - SEVEN.strikes[i];
+  if (t < -0.02) return;
+  const { x, z, turn } = laneOf(o, i);
+  const [hx, hy, hz] = hilt(o);
+  const u = unit((a - SEVEN.back - 0.03 * i) / 0.3);
+  if (u >= 1) return;
+  const run = SEVEN.long * (0.35 + 0.6 * unit((t + 0.02) / 0.14));
+  const [px, pz] = [x + Math.sin(turn) * run, z + Math.cos(turn) * run];
+  const w = u * u * u;
+  // it swings round on its way back to him
+  const side = 9 * Math.sin(u * Math.PI) * (i % 2 ? 1 : -1);
+  const back = Math.atan2(hx - px, hz - pz);
+  const at: Way = [
+    px + (hx - px) * w + Math.cos(back) * side,
+    groundY(px, pz) + 5 + 0.6 * i + (hy - groundY(px, pz) - 5) * w,
+    pz + (hz - pz) * w - Math.sin(back) * side,
+  ];
+  const face = u > 0 ? back : turn;
+  const deep = (u > 0 ? 24 : SEVEN.long * 0.9 * unit((t + 0.02) / 0.12)) * (1 - 0.5 * w);
+  const left = 0.42 + 0.58 * Math.exp(-Math.max(0, t) * 5);
+  s.sunFire.slash(at, face, STYLES[i].cuts[0], 2.3 * (1 - 0.6 * w), deep, left, 1.1 + 0.7 * w, o.seed + i * 5);
+}
+/** The blow itself: a crescent off the blade, and the ground alight along the lane. */
+function strikes(s: Brood, o: Omen, i: number, a: number): void {
+  const t = a - SEVEN.strikes[i];
+  if (t <= 0 || t > 1.4) return;
+  const { x, z, turn } = laneOf(o, i);
+  const at = (d: number): [number, number] => [x + Math.sin(turn) * d, z + Math.cos(turn) * d];
+  const left = unit(1 - (t - 0.1) / 0.16);
+  const [cx, cz] = at(SEVEN.long * (0.5 + 0.35 * unit(t / 0.2)));
+  if (left > 0)
+    s.sunFire.slash([cx, groundY(cx, cz) + 6, cz], turn, STYLES[i].cuts[0], 9, 11, left, 1.3, o.seed + i * 5 + 1);
+  for (let k = 0; k < 4; k++) {
+    const [px, pz] = at(4 + (SEVEN.long - 6) * (k / 3));
+    coronaRing(s, px, pz, t - 0.015 * k, { r: 0.7, long: 2.8, yaw: turn, high: 5.5, out: 0.8 }, o.seed + i * 31 + k);
+    if (k % 2) stirred(s, px, pz, t, 1.8, 4, i * 31 + k);
   }
-  dustWall(s, o.x, o.z, 8, 22, b, 60, 3.4, o.seed);
-  s.hurl(o.x, o.z, 3, b, 26, 24, 1.7, o.seed + 400);
-  for (let i = 0; i < SHADES; i++) {
-    // where each of the six went into him the fire breaks out a second time
-    for (let k = 0; k < 2; k++) {
-      const turn = o.yaw + ((i + k / 2) * Math.PI) / 3;
-      const [x, z] = [o.x + Math.sin(turn) * (11 + 5 * k), o.z + Math.cos(turn) * (11 + 5 * k)];
-      coronaRing(s, x, z, b - 0.16 - 0.16 * k, { r: 1.5, high: 13 - 4 * k, out: 2.6 }, o.seed + i * 11 + k * 5);
-    }
+  camShake(0.07 * Math.exp(-t * 11));
+}
+/** Every fire on the field leans over to him and runs into the sword. */
+function gathers(s: Brood, o: Omen, a: number): void {
+  const b = a - SEVEN.back;
+  if (b <= 0 || b > 0.5) return;
+  const [hx, hy, hz] = hilt(o);
+  for (let i = 0; i < 90; i++) {
+    const u = unit((b - 0.2 * dice(i, 1)) / 0.28);
+    if (u <= 0 || u >= 1) continue;
+    const [r, turn] = [16 * Math.sqrt(dice(i, 2)), dice(i, 3) * TAU];
+    const [x0, z0] = [o.x + Math.sin(turn) * r, o.z + Math.cos(turn) * r];
+    const w = u * u;
+    const [x, z] = [x0 + (hx - x0) * w, z0 + (hz - z0) * w];
+    const y = groundY(x0, z0) + 0.6 + (hy - groundY(x0, z0)) * w + 3 * Math.sin(u * Math.PI);
+    const v = 2 * u * 3.5;
+    s.corona.gob(x, y, z, (hx - x0) * v, 6, (hz - z0) * v, 0.38 * (0.4 + 0.6 * dice(i, 4)), 0.8);
   }
-  camShake(0.3 * Math.exp(-b * 3.6));
+}
+/** Where the cut will lie, on the ground. */
+function warns(s: Brood, o: Omen, a: number): void {
+  const u = unit((a - SEVEN.back) / 0.3);
+  if (u <= 0 || a > SEVEN.cut) return;
+  for (const ahead of [-SEVEN.deep, SEVEN.deep]) {
+    const [ax, az] = from(o, ahead, -SEVEN.wide * u);
+    const [bx, bz] = from(o, ahead, SEVEN.wide * u);
+    s.air.beam([ax, groundY(ax, az) + 0.15, az], [bx, groundY(bx, bz) + 0.15, bz], 0.4, CORONA, 5 + ahead, 0.2);
+  }
 }
 export const sevenShow: OmenShow = (s, o, a) => {
-  if (a > SEVEN.slam) return crater(s, o, a - SEVEN.slam);
   const cut = brokeAt(o, a);
+  const on = cut < 0;
+  if (a > SEVEN.cut + 1.4) return;
   const [mx, mz] = o.path;
-  coronaRing(s, mx, mz, a, { r: 1.8, high: 9, out: 2 }, o.seed);
-  plates(s, mx, mz, 3, a, 9, 2.4, o.seed);
-  dustWall(s, mx, mz, 1.5, 8, a, 24, 1.8, o.seed);
-  camShake(0.1 * Math.exp(-a * 6));
+  coronaRing(s, mx, mz, a, { r: 2.2, high: 11, out: 4 }, o.seed);
+  dustWall(s, mx, mz, 1.5, 9, a, 26, 1.8, o.seed);
+  if (on) [gathers, warns].map((f) => f(s, o, a));
   for (let i = 0; i < SHADES; i++) {
-    if (cut < 0 && a < 1) runs(o, i, a);
-    if (cut < 0) warns(s, o, i, a);
-    if (cut < 0 || a - cut > SEVEN.strikes[i]) cuts(s, o, i, a);
-    stand(s, o, i, a, cut);
-    const { x, z } = laneOf(o, i);
-    if (cut < 0) stirred(s, x, z, a - rises(i), 2, 4, i * 17);
+    if (!on && a - cut < SEVEN.strikes[i]) continue;
+    strikes(s, o, i, a);
+    if (!on) continue;
+    darts(s, o, i, a);
+    residue(s, o, i, a);
   }
-  if (cut < 0) drawn(s, o, a);
+};
+/** The cut from the hair to the slam: seconds after it was made. */
+function mouth(a: number): RiftLook {
+  const { opens, shuts } = SEVEN;
+  const drawn = unit(a / 0.06);
+  if (a < opens) {
+    // the world hangs there, cut through; the two halves creep on
+    const slip = 2.6 * (1 - Math.exp(-a * 30)) + 1.5 * a;
+    return { drawn, slip, gape: 0, line: 1 + 0.5 * Math.exp(-a * 12), heat: 0, sucks: 0 };
+  }
+  const t = a - opens;
+  const wide = 1 - Math.exp(-t * 13) * Math.cos(t * 15);
+  const slam = unit((a - shuts + 0.09) / 0.09) ** 2;
+  const gape = SEVEN.gape * wide * (1 + 0.05 * Math.sin(t * 23)) * (1 - slam);
+  return {
+    drawn,
+    slip: 3 * Math.exp(-t * 9),
+    sucks: 3 * wide * (1 - slam),
+    gape,
+    line: Math.exp(-t * 34),
+    heat: 0.7 + 1.2 * Math.exp(-t * 6) + slam,
+  };
+}
+/** Stones, fire and dust off the ground, drawn into it. */
+function swallows(s: Brood, o: Omen, a: number, high: number): void {
+  const b = a - SEVEN.opens;
+  const ends = SEVEN.shuts - SEVEN.opens;
+  if (b <= 0 || b > ends) return;
+  for (let i = 0; i < 120; i++) {
+    const u = (b / 0.42 + dice(i, 1)) % 1;
+    if (b < u * 0.42) continue;
+    const side = i % 2 ? 1 : -1;
+    const right = (dice(i, 2) - 0.5) * 1.7 * SEVEN.wide;
+    const [x0, z0] = from(o, side * (4 + 13 * dice(i, 3)), right);
+    const [x1, z1] = from(o, 0, right * 0.85);
+    const w = u ** 2.4;
+    const [x, z] = [x0 + (x1 - x0) * w, z0 + (z1 - z0) * w];
+    const y = groundY(x0, z0) * (1 - w) + (o.y + high) * w + 1.5 * Math.sin(u * Math.PI);
+    const size = (0.35 + 0.9 * dice(i, 4) ** 2) * (1 - 0.6 * w) * unit(u * 6);
+    const v = 6 * u;
+    if (i % 3 === 0) s.corona.gob(x, y, z, (x1 - x0) * v, 8 * u, (z1 - z0) * v, size * 0.5, 0.75);
+    else if (i % 3 === 1)
+      s.air.relics.block.put([x, y, z], [Math.sin(b * 9 + i), Math.cos(b * 9 + i), 0.4], i, size * 1.6, size * 1.3, 0);
+    else s.dust(x, y, z, 1.3 + size, i, 0.2 + 0.5 * u, [0.16, 0.13, 0.1]);
+  }
+  camShake(0.035);
+}
+/** The two halves of the world meet: along the whole line fire and crust are thrown off to both sides. */
+function slams(s: Brood, o: Omen, b: number, high: number): void {
+  if (b <= 0 || b > 2.4) return;
+  for (let k = 0; k < 9; k++) {
+    const right = ((k - 4) / 4) * SEVEN.wide * 0.9;
+    const late = b - 0.02 * Math.abs(k - 4);
+    const [x, z] = from(o, 0, right);
+    for (const side of [-1, 1]) {
+      const [px, pz] = from(o, side * (3 + 9 * (1 - Math.exp(-Math.max(0, late) * 7))), right);
+      coronaRing(s, px, pz, late, { r: 1.1, long: 3, yaw: o.yaw + Math.PI / 2, high: 11, out: 1.5 }, k * 13 + side);
+    }
+    if (k % 2 === 0) plates(s, x, z, 5, late, 7, 3, o.seed + k * 19);
+    if (k % 4 === 0) dustWall(s, x, z, 4, 15, late, 24, 2.8, o.seed + k);
+  }
+  const flash = 1 - b / 0.22;
+  if (flash > 0) {
+    const lift = Math.sin(s.rift.tilt) * SEVEN.wide;
+    const [ax, az] = from(o, 0, -SEVEN.wide);
+    const [bx, bz] = from(o, 0, SEVEN.wide);
+    const y = o.y + high;
+    s.air.beam([ax, y - lift, az], [bx, y + lift, bz], 5 * flash * flash, CORONA, 9, 1);
+  }
+  s.hurl(o.x, o.z, 6, b, 26, 22, 1.5, o.seed + 70);
+  camShake(0.3 * Math.exp(-b * 4));
+}
+export const severShow: OmenShow = (s, o, a) => {
+  const { high, wide, shuts } = SEVEN;
+  const cut = brokeAt(o, a);
+  // broken off, it closes without a blow
+  const l = mouth(cut < 0 ? a : Math.min(a, a - cut));
+  if (cut >= 0) l.gape *= unit(1 - cut / 0.15);
+  if (cut < 0 ? a < shuts : cut < 0.15) s.rift.show([o.x, o.y + high, o.z], o.yaw, wide, l, o.seed);
+  if (cut >= 0) return;
+  swallows(s, o, a, high);
+  slams(s, o, a - shuts, high);
 };
