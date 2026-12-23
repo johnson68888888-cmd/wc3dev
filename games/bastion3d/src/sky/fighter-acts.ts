@@ -1,12 +1,12 @@
 // What each machine's blows do to the horde, by clip: wounds, throws, stuns, mending, and the notes the picture reads.
-import { CROWN, UNIT, type UnitId } from '../data/sky-units.ts';
+import { CROWN, MEND, UNIT, type UnitId } from '../data/sky-units.ts';
 import { groundY } from '../world/heights.ts';
 import { type Acts, body, muzzleOf, type P3, passed } from './act-kit.ts';
 import { blast, inDisc, nearest, sector } from './blows.ts';
 import { ascended, emperor } from './boss-acts.ts';
-import type { Fighter } from './fighter.ts';
 import { sendOff } from './flight.ts';
 import { mendMate, worn } from './roster.ts';
+import type { Striker } from './striker.ts';
 import { titan } from './titan-acts.ts';
 import { later, note } from './war.ts';
 
@@ -79,7 +79,7 @@ const wolf: Acts = {
   },
 };
 /** Every seal calls its own bolt, nearest first, so close together that the ear hears one. */
-function howl(f: Fighter, p: P3, dmg: number): void {
+function howl(f: Striker, p: P3, dmg: number): void {
   note('pulse', f.x, groundY(f.x, f.z), f.z, f.yaw, 5, [1]);
   const marks = [...new Set(f.seals)].filter((key) => body(key));
   if (marks.length < 3)
@@ -87,7 +87,7 @@ function howl(f: Fighter, p: P3, dmg: number): void {
   for (const [k, key] of marks.entries()) later(0.06 + k * 0.035, f.by, { do: 'bolt', key, dmg: dmg * 1.5 });
   if (!marks.length) note('spark', ...p, f.yaw, 1.5);
 }
-const HEAL = 0.14;
+const mending = ({ share, most }: { share: number; most: number }, full: number) => Math.min(most, full * share);
 /** A beam from the welder to `m`, and the light that runs over it. */
 const weld = (p: P3, m: { x: number; z: number; y: number; r: number }, size: number): void => {
   const y = groundY(m.x, m.z);
@@ -106,7 +106,7 @@ const healer: Acts = {
     if (clip === 'Skill') {
       note('pulse', f.x, groundY(f.x, f.z), f.z, f.yaw, 9, [2]);
       for (const m of worn(f, 11)) {
-        mendMate(m, m.full * 0.45);
+        mendMate(m, mending(MEND.dome, m.full));
         weld(p, m, 1.5);
       }
       blast(by, f.x, f.z, 9, dmg * 1.5, { stun: 2.2, push: 1.2, rim: 1 });
@@ -114,13 +114,13 @@ const healer: Acts = {
     }
     const [ally] = worn(f, 9);
     if (ally) {
-      mendMate(ally, ally.full * HEAL);
+      mendMate(ally, mending(MEND.weld, ally.full));
       weld(p, ally, 1.2);
     } else spark(f, p, dmg);
   },
 };
 /** With nobody to mend its current goes into the horde, from body to body. */
-function spark(f: Fighter, p: P3, dmg: number): void {
+function spark(f: Striker, p: P3, dmg: number): void {
   const path: number[] = [...p];
   const struck = new Set<number>();
   let [x, z, r] = [f.x, f.z, UNIT.U04.reach + 2];
@@ -164,7 +164,7 @@ const scorpion: Acts = {
   },
 };
 const LONG = 24;
-function rift(f: Fighter, p: P3, dmg: number): void {
+function rift(f: Striker, p: P3, dmg: number): void {
   const yaw = f.yaw;
   const [x, z] = [f.x + Math.sin(yaw) * 3.4, f.z + Math.cos(yaw) * 3.4];
   note('muzzle', ...p, yaw, 2.2, [-0.3]);

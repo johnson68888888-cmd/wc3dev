@@ -71,12 +71,26 @@ export const CRESCENT_STRAIT = {
   ],
 } as const satisfies MapLayer;
 
-/** 迷雾高地: fog giants stalk the nights, braziers burn the fog away, a marsh on the western lakes. */
+/** 迷雾高地: fog giants stalk the nights, braziers burn the fog away, a marsh on the western lakes; the sky forge holds
+ *  the heights round the valley. */
 export const MIST_HIGHLANDS = {
   sites: [
     { id: 'fire_nw', kind: 'beacon', at: [-0.5, -0.45], name: t`西北火盆` },
     { id: 'fire_ne', kind: 'beacon', at: [0.3, -0.55], name: t`东北火盆` },
     { id: 'fire_se', kind: 'beacon', at: [0.3, 0.35], name: t`东南火盆` },
+    { id: 'palace', kind: 'seat', appearance: 'sky-palace', at: [-0.85, -0.82], name: t`龙皇神庭` },
+    { id: 'hive', kind: 'beacon', appearance: 'sky-hive', at: [-0.48, 0.81], name: t`三联机兵巢` },
+    { id: 'shrine', kind: 'beacon', appearance: 'sky-shrine', at: [0.81, -0.28], name: t`苍穹能源圣殿` },
+    { id: 'works', kind: 'beacon', appearance: 'sky-works', at: [0.23, 0.8], name: t`龙脊机械工坊` },
+    {
+      id: 'vault',
+      kind: 'cache',
+      appearance: 'sky-vault',
+      at: [0.84, -0.87],
+      name: t`星核宝库`,
+      gold: 500,
+      loot: 'chief',
+    },
   ],
   camps: [
     { at: [-0.35, 0.42], tier: 1 },
@@ -97,6 +111,7 @@ export const MIST_HIGHLANDS = {
     t`三座高地火盆：占领后驱散周围 42 米的浓雾`,
     t`第 2 夜起每隔一夜，迷雾巨尸从雾中袭来`,
     t`西侧湖畔沼泽拖慢一切`,
+    t`苍穹机械神庭盘踞四周高地：苍翼龙皇坐镇神庭，击退守军可占领机兵巢、圣殿和工坊，开启宝库`,
   ],
 } as const satisfies MapLayer;
 

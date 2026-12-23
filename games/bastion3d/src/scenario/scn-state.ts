@@ -12,6 +12,8 @@ export interface Scn {
   own: number[];
   /** A recruiting post was held at least once this match. */
   mercenaries: boolean;
+  /** Game time at which the wild emperor of the sky forge fell for good, in his second form; 0: not yet. */
+  emperorFell: number;
   /** per landmark: capture progress 0..1 */
   prog: number[];
   /** per landmark: tower shot / trap cooldown, s */
@@ -34,6 +36,7 @@ export const freshScn = (): Scn => ({
   rim: [],
   own: [],
   mercenaries: false,
+  emperorFell: 0,
   prog: [],
   cd: [],
   fired: [],

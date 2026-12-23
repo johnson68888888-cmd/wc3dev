@@ -4,8 +4,10 @@
 import { t } from '../i18n/t.ts';
 import { CALDERA, FURNACE, MOUNTAIN_LORD } from './caldera.ts';
 import { COURT_PACT } from './court-hires.ts';
-import { COURT_RANK, COURT_STATS, courtOf, courtRow, EMPRESS, EMPRESS_ARENA } from './court-wild.ts';
+import { COURT_RANK, COURT_STATS, EMPRESS, EMPRESS_ARENA } from './court-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
+import { guardRow } from './hall-posts.ts';
+import { EMPEROR_ARENA, SKY_EMPEROR, SKY_RANK, SKY_STATS } from './sky-wild.ts';
 
 /** Camp id of the crowned stag. */
 export const STAG = 'crown-stag';
@@ -23,7 +25,7 @@ export const CROWN_STAG = {
   armorType: 'heavy',
 } as const;
 
-export const LORD_RANK = { caldera: 10, stag: 15, empress: COURT_RANK.QE } as const;
+export const LORD_RANK = { caldera: 10, stag: 15, empress: COURT_RANK.QE, emperor: SKY_RANK.J2 } as const;
 interface Lord {
   name: string;
   hp: number;
@@ -40,24 +42,23 @@ interface Lord {
 export function lordOf(rank: number): Lord | undefined {
   if (rank === LORD_RANK.caldera) return MOUNTAIN_LORD;
   if (rank === LORD_RANK.empress) return COURT_STATS.QE;
+  if (rank === SKY_RANK.J2 || rank === SKY_RANK.J3) return SKY_STATS[rank === SKY_RANK.J2 ? 'J2' : 'J3'];
   return rank === LORD_RANK.stag ? CROWN_STAG : undefined;
 }
-/** The stat row of a field boss or one of the court's lesser guards. */
-export function statsOf(rank: number): Lord | undefined {
-  const id = courtOf(rank);
-  return id ? COURT_STATS[id] : lordOf(rank);
-}
+/** The stat row of a field boss or of a lesser guard of a great hall. */
+export const statsOf = (rank: number): Lord | undefined => guardRow(rank) ?? lordOf(rank);
 
-/** Radius of the ring under a selected boss or court guard, m. */
+/** Radius of the ring under a selected boss or guard of a hall, m. */
 export function giantRing(rank: number): number | undefined {
-  const court = courtRow(rank);
-  if (court) return court.body * 1.6;
+  const guard = guardRow(rank);
+  if (guard) return guard.body * 1.6;
   return lordOf(rank) ? 3.1 : undefined;
 }
 /** A field boss's id by rank: its camp, portrait and icon share it. */
-export function lordId(rank: number): typeof CALDERA | typeof STAG | typeof EMPRESS | undefined {
+export function lordId(rank: number): typeof CALDERA | typeof STAG | typeof EMPRESS | typeof SKY_EMPEROR | undefined {
   if (rank === LORD_RANK.caldera) return CALDERA;
   if (rank === LORD_RANK.empress) return EMPRESS;
+  if (rank === SKY_RANK.J2 || rank === SKY_RANK.J3) return SKY_EMPEROR;
   return rank === LORD_RANK.stag ? STAG : undefined;
 }
 
@@ -66,6 +67,7 @@ const LORD_CAMPS: Partial<Record<string, { rank: number; arena: number }>> = {
   [CALDERA]: { rank: LORD_RANK.caldera, arena: FURNACE.arena },
   [STAG]: { rank: LORD_RANK.stag, arena: 13 },
   [EMPRESS]: { rank: LORD_RANK.empress, arena: EMPRESS_ARENA },
+  [SKY_EMPEROR]: { rank: LORD_RANK.emperor, arena: EMPEROR_ARENA },
 };
 export const lordCamp = (id?: string): { rank: number; arena: number } | undefined => LORD_CAMPS[id ?? ''];
 

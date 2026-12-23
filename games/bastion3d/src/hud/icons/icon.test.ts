@@ -15,6 +15,7 @@ import { STAG } from '../../data/lords.ts';
 import { PORTRAITS } from '../../data/portraits.ts';
 import { SET_KEYS } from '../../data/sets.ts';
 import { SKILL_KEYS } from '../../data/skills.ts';
+import { SKY_KEY } from '../../data/sky-wild.ts';
 import { STATUS, STATUS_KEYS } from '../../data/status.ts';
 import { UDEF } from '../../data/units.ts';
 import { artOf } from './art.ts';
@@ -86,7 +87,9 @@ const SHEET_OF: Partial<Record<string, string>> = {
 };
 
 it('maps every live model to its own static bust in both portrait sheets', () => {
-  const tiles = Object.keys(PORTRAITS).map((model) =>
+  // the forge's have no still yet: line icons stand in for them
+  const models = Object.keys(PORTRAITS).filter((k) => !Object.values<string>(SKY_KEY).includes(k));
+  const tiles = models.map((model) =>
     artOf(model === STAG || Object.hasOwn(UDEF, model) || Object.hasOwn(WILDLIFE, model) ? model : `foe:${model}`),
   );
   for (const res of ['sheet', 'hd'] as const) {
@@ -95,7 +98,7 @@ it('maps every live model to its own static bust in both portrait sheets', () =>
     expect(base).toBeTruthy();
     expect(siege).toBeTruthy();
     expect(siege).not.toBe(base);
-    Object.keys(PORTRAITS).forEach((model, i) => {
+    models.forEach((model, i) => {
       expect(tiles[i]?.[res]).toBe(
         artOf(SHEET_OF[model] ?? (Object.hasOwn(WILDLIFE, model) ? 'hammer-guard' : 'ranger'))?.[res],
       );

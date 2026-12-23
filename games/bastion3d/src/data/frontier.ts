@@ -2,7 +2,7 @@
 
 import { CANYON_MODELS, type CanyonModel } from './canyon-lab.ts';
 import { COURT_TROOPS } from './court-hires.ts';
-import { COURT_POSTS, isCourtSite } from './court-wild.ts';
+import { HALL_POSTS, isHallSite } from './hall-posts.ts';
 import type { MapLayer, SiteKind } from './map-layer.ts';
 import { THORNWOOD_MODELS } from './thornwood-lab.ts';
 
@@ -20,6 +20,11 @@ export const OUTPOSTS = {
   'court-spring': 'shrine',
   'court-vault': 'cache',
   'court-stele': 'stele',
+  'sky-palace': 'seat',
+  'sky-hive': 'beacon',
+  'sky-shrine': 'beacon',
+  'sky-works': 'beacon',
+  'sky-vault': 'cache',
 } as const satisfies Record<string, SiteKind>;
 export type FrontierSite = keyof typeof OUTPOSTS;
 type Landmark = MapLayer['sites'][number];
@@ -30,9 +35,9 @@ export function frontierSite(d: Landmark): FrontierSite | undefined {
 const woodKeys = new Set(THORNWOOD_MODELS.map((m) => m.model));
 export const woodlandModel = (key: string): boolean => woodKeys.has(key);
 /** Too wide a domain for anything but the vast maps, unless a map places it by hand. */
-export const vastOnly = (key: string): boolean => woodlandModel(key) || isCourtSite(key);
+export const vastOnly = (key: string): boolean => woodlandModel(key) || isHallSite(key);
 export const outpostName = (key: FrontierSite): string =>
-  isCourtSite(key) ? COURT_POSTS[key].name : fieldModel(key).name;
+  isHallSite(key) ? HALL_POSTS[key].name : fieldModel(key).name;
 const FRONTIER_MODELS = new Map([...CANYON_MODELS, ...THORNWOOD_MODELS].map((m) => [m.model, m]));
 export function fieldModel(key: string): CanyonModel {
   const model = FRONTIER_MODELS.get(key);
@@ -61,6 +66,11 @@ export const SITE_PARTS: Record<FrontierSite, readonly Part[]> = {
   'court-spring': [],
   'court-vault': [],
   'court-stele': [],
+  'sky-palace': [],
+  'sky-hive': [],
+  'sky-shrine': [],
+  'sky-works': [],
+  'sky-vault': [],
 };
 export const WILDLIFE = {
   wolf: { rank: 11, tier: 0, hp: 185, count: 3, height: 1.14, range: 1.6 },

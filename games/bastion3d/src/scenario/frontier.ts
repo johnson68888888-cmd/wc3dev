@@ -2,7 +2,6 @@
 import { rng } from '@wc3dev/core';
 import { labelPatches } from '@wc3dev/rts/sim';
 import { CALDERA } from '../data/caldera.ts';
-import { COURT_POSTS, isCourtSite } from '../data/court-wild.ts';
 import {
   type FrontierSite,
   OUTPOSTS,
@@ -12,13 +11,14 @@ import {
   type Wildlife,
   woodlandModel,
 } from '../data/frontier.ts';
+import { HALL_POSTS, isHallSite } from '../data/hall-posts.ts';
 import { lordCamp, STAG } from '../data/lords.ts';
 import { MAP_SIZES } from '../data/map.ts';
 import { type Anchor, type MapLayer, RIM } from '../data/map-layer.ts';
 import { t } from '../i18n/t.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
-import { COURT_VAULT, courtCamps, seated } from './court-sites.ts';
+import { hallCamps, hoardOf, seated } from './hall-sites.ts';
 import type { Spot } from './layer-gen.ts';
 
 type Site = MapLayer['sites'][number];
@@ -29,7 +29,7 @@ const at = (p: Spot): Anchor => [p.x / HALF, p.z / HALF];
 export const openLayer: MapLayer = { sites: [], camps: [], zones: [], features: [], triggers: [] };
 
 export function siteRadius(d: Site): number {
-  if (isCourtSite(d.appearance)) return COURT_POSTS[d.appearance].clear;
+  if (isHallSite(d.appearance)) return HALL_POSTS[d.appearance].clear;
   switch (d.appearance) {
     case 'iron-mine':
       return 15;
@@ -63,7 +63,7 @@ export class Clearing {
   readonly taken: (Spot & { pad: number })[] = [];
   reserve(doc: MapLayer, sites: Spot[], camps: Spot[]): void {
     for (const [k, p] of sites.entries())
-      this.taken.push({ ...p, pad: isCourtSite(doc.sites[k].appearance) ? siteRadius(doc.sites[k]) : 8 });
+      this.taken.push({ ...p, pad: isHallSite(doc.sites[k].appearance) ? siteRadius(doc.sites[k]) : 8 });
     for (const p of camps) this.taken.push({ ...p, pad: 8 });
   }
   // Long distances on vast fronts can leave an authored site inside a separate basin.
@@ -108,7 +108,7 @@ function availableSites(doc: MapLayer): Omit<Site, 'at'>[] {
       appearance,
       kind: OUTPOSTS[appearance],
       name: outpostName(appearance),
-      ...(appearance === 'court-vault' ? COURT_VAULT : {}),
+      ...(isHallSite(appearance) ? hoardOf(appearance) : {}),
     }));
   for (const kind of RIM.kinds) all.push({ id: `field-${kind}`, kind, ...(kind === 'cache' ? RIM.cache : {}) });
   all.push(
@@ -172,7 +172,7 @@ export function populate(doc: MapLayer, sites: Spot[], camps: Spot[], pick: Clea
   if (doc === openLayer && N < MAP_SIZES.large) return doc;
   pick.reserve(doc, sites, camps);
   const all = { ...doc, sites: chooseSites(doc, pick, sites), camps: chooseCamps(doc, pick, camps) };
-  const court = courtCamps(all.sites, sites);
-  camps.push(...court.map((c) => c.spot));
-  return { ...all, camps: [...all.camps, ...court.map((c) => c.camp)] };
+  const halls = hallCamps(all.sites, sites);
+  camps.push(...halls.map((c) => c.spot));
+  return { ...all, camps: [...all.camps, ...halls.map((c) => c.camp)] };
 }

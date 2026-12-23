@@ -23,8 +23,8 @@ import { skyReset } from './state.ts';
 import { Tower } from './tower.ts';
 import { type By, WAR } from './war.ts';
 
-const WILD: By = { f: NEUTRAL_F, who: 0, key: 0 };
-const OURS: By = { f: HUMAN, who: 0, key: 0 };
+const WILD: By = { f: NEUTRAL_F, who: 0, key: 0, atk: 'normal' };
+const OURS: By = { f: HUMAN, who: 0, key: 0, atk: 'normal' };
 let [x, z] = [0, 0];
 beforeEach(() => {
   freshGame(true, 'off');

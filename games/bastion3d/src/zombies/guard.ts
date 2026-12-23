@@ -31,6 +31,8 @@ export function guardLeash(i: number): number {
   if (!tg?.alive || unseen(tg) || (tg.x - c.x) ** 2 + (tg.z - c.z) ** 2 >= r * r) Z.tgt[i] = campIntruder(i, c, r);
   if (Z.tgt[i] >= 0) return GUARD.chase;
   const home = hypot(c.x - Z.x[i], c.z - Z.z[i]) < CAMPS.home;
+  // the master of a great hall forgets an old wound once he is home; any other field boss waits for the assault
+  if (c.hall && home && !hurt) delete c.provoked;
   if (home && !hurt && !(c.chief === Z.id[i] && c.provoked !== undefined)) {
     Z.state[i] = ZSTATE.dormant;
     Z.mode[i] = ANIM.idle;

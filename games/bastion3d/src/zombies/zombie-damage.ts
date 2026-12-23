@@ -5,9 +5,9 @@ import { mutationTake } from '../ai/horde-economy.ts';
 import { bossDied } from '../boss/boss-state.ts';
 import { fatherEnraged, inHell, recordFall } from '../boss/hell.ts';
 import { casualty, warded } from '../buildings/outposts.ts';
-import { courtRow } from '../data/court-wild.ts';
 import { type ArmorType, type AtkType, dmgMul } from '../data/damage.ts';
 import { HELL_FATHER } from '../data/father.ts';
+import { guardRow } from '../data/hall-posts.ts';
 import { throwShare, zombieHeft } from '../data/heft.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
 import { lordOf } from '../data/lords.ts';
@@ -46,7 +46,7 @@ export function zDodges(i: number): boolean {
 }
 function hideOf(type: number, rank: number): ArmorType {
   if (rank === ZRANK.spitter || rank === ZRANK.witch) return 'light';
-  return courtRow(rank)?.armorType ?? ZT[type].armorType;
+  return guardRow(rank)?.armorType ?? ZT[type].armorType;
 }
 /** Damages zombie i by an atk hit × its armor-type multiplier, cut by armor unless `spell`. Returns if it died. */
 export function zDamage(
@@ -75,7 +75,7 @@ export function zDamage(
 export function applyWound(i: number, raw: number, crit = false, fire = false, side = false, tower = false): boolean {
   const type = Z.type[i];
   const before = Z.hp[i];
-  const dmg = Z.rank[i] === ZRANK.empress ? GUEST.rules.bear(i, raw) : raw;
+  const dmg = guardRow(Z.rank[i]) ? GUEST.rules.bear(i, raw) : raw;
   Z.hp[i] -= dmg;
   runDealt(dmg);
   Z.hitT[i] = G.time;
@@ -110,7 +110,7 @@ function areaVisit(i: number, d2: number): void {
 
 /** Throws zombie i by (dx, dz), `len` m long; a heavy body goes less far. */
 export function shoveZombie(i: number, dx: number, dz: number, len: number): void {
-  if (courtRow(Z.rank[i]) && GUEST.rules.rooted(i)) return;
+  if (guardRow(Z.rank[i]) && GUEST.rules.rooted(i)) return;
   const share = throwShare(zombieHeft(Z.type[i], Z.rank[i], Z.host[i]));
   // Walk the shove in <= KNOCK_STEP increments so a one-cell wall between start and end stops it.
   const steps = Math.ceil((len * share) / KNOCK_STEP);

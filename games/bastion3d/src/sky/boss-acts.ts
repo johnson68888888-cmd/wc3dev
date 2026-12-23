@@ -5,12 +5,12 @@ import { type Acts, body, muzzleOf } from './act-kit.ts';
 import { type FormBlow, SECOND, starflight } from './ascended-acts.ts';
 import { blast, nearest, sector } from './blows.ts';
 import type { Emperor } from './emperor.ts';
-import type { Fighter } from './fighter.ts';
+import type { Striker } from './striker.ts';
 import { type By, type Force, later, note } from './war.ts';
 
 /** Told by his form: the class itself would close a ring of imports. */
-const his = (f: Fighter): f is Emperor => isForm(f.id);
-const ahead = (f: Fighter, d: number, yaw = f.yaw): [number, number, number] => {
+const his = (f: Striker): f is Emperor => isForm(f.id);
+const ahead = (f: Striker, d: number, yaw = f.yaw): [number, number, number] => {
   const [x, z] = [f.x + Math.sin(yaw) * d, f.z + Math.cos(yaw) * d];
   return [x, groundY(x, z), z];
 };

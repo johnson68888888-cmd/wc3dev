@@ -35,6 +35,11 @@ const bonuses: Record<FrontierSite, string> = {
   'court-spring': t`附近的部队每秒恢复 9 点生命`,
   'court-vault': '',
   'court-stele': t`英雄技能冷却缩短 10%`,
+  'sky-palace': '',
+  'sky-hive': t`照亮四周 42 米`,
+  'sky-shrine': t`照亮四周 42 米`,
+  'sky-works': t`照亮四周 42 米`,
+  'sky-vault': '',
 };
 
 /** m from the command center the rot warning points at, toward the new nest. */

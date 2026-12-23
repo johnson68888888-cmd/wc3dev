@@ -62,7 +62,7 @@ export function campView(): void {
     camps = G.camps;
   }
   for (let i = 0; i < camps.length; i++) {
-    if (campLord(i) || camps[i].wild || camps[i].court) continue;
+    if (campLord(i) || camps[i].wild || camps[i].hall) continue;
     if (inView(camps[i].x, camps[i].z, CAMP_LOOK.radius)) place(i);
     else if (slots[i] !== undefined) drop(i);
   }

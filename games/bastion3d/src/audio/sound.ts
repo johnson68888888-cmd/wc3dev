@@ -1,5 +1,5 @@
 // The game's sound effects (shared mixer from @wc3dev/sfx + 48 kHz stereo CC0 Foley atlas), at the player's volumes.
-import { Sfx } from '@wc3dev/sfx';
+import { Sfx, type SfxAtlas } from '@wc3dev/sfx';
 import { PREFS } from '../app/prefs.ts';
 import sfxAtlasUrl from '../assets/sfx/sfx-atlas.mp3?url';
 import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
@@ -22,11 +22,19 @@ export function resolvedVoiceLang(pref: VoiceLang = PREFS.voiceLang, ui: Lang = 
   return pref === 'auto' ? ui : pref;
 }
 
+/** Atlases a map brought along: a change of voices drops every overlay, so they are laid on again. */
+const kept = new Map<string, SfxAtlas>();
+export function keepAtlas(url: string, slices: SfxAtlas): Promise<boolean> {
+  kept.set(url, slices);
+  return Snd.addAtlas(url, slices);
+}
+
 /** Applies the chosen unit voice language live (overlays English voices or reverts to the shared Chinese base). */
 export function applyVoiceLang(pref: VoiceLang = PREFS.voiceLang): Promise<boolean> {
   if (import.meta.env.MODE !== 'model-lab' && import.meta.env.MODE !== 'buildings' && resolvedVoiceLang(pref) === 'en')
     return Snd.addAtlas(sfxVoicesEnUrl, SFX_VOICES_EN);
   Snd.clearOverlays();
+  for (const [url, slices] of kept) void Snd.addAtlas(url, slices);
   return Snd.addAtlas(sfxCastsUrl, SFX_CASTS);
 }
 

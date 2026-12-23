@@ -1,9 +1,9 @@
 // Zombie type numbers: hp, speed, damage, attack period, size. Balance changes go here.
 import { t } from '../i18n/t.ts';
-import { COURT_STATS, COURT_ZRANK, courtOf } from './court-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import { FATHER } from './father.ts';
 import { WILD_RANK, WILDLIFE, wildKind } from './frontier.ts';
+import { GUARD_ZRANK, guardOf } from './hall-posts.ts';
 import { LORD_RANK, lordOf, statsOf } from './lords.ts';
 
 export interface ZombieType {
@@ -52,7 +52,7 @@ export const ZRANK = {
   caldera: LORD_RANK.caldera,
   ...WILD_RANK,
   stag: LORD_RANK.stag,
-  ...COURT_ZRANK,
+  ...GUARD_ZRANK,
 } as const;
 export const fieldRank = (rank: number): boolean => !!statsOf(rank) || wildKind(rank) !== undefined;
 export const SPITTER = {
@@ -209,8 +209,8 @@ export function siegeRange(rank: number): number {
 export function guardReach(rank: number, scale: number, rad: number): number {
   const wild = wildKind(rank);
   if (wild) return WILDLIFE[wild].range;
-  // the court strikes by its own rules (tide/wild.ts), never by the crowd's
-  if (courtOf(rank)) return -COURT_STATS.QE.range;
+  // the guards of a hall strike by their house's rules (units/guest.ts), never by the crowd's
+  if (guardOf(rank)) return -15;
   if (lordOf(rank)) return lordOf(rank)?.range ?? 0;
   if (rank === ZRANK.witch) return 6;
   if (rank === ZRANK.spitter) return SPITTER.range + 0.000002;

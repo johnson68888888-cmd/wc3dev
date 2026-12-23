@@ -63,18 +63,19 @@ const point = (o: T.Object3D, p: P3): P3 => {
 };
 
 export function drawFighters(s: Tempest, crew: Crew): void {
-  for (const [f, b] of crew.bodies) {
-    b.root.updateMatrixWorld();
-    walk(s, f, b);
-    if (isForm(f.id) && !f.down) emperorAura(s, f as Emperor, b);
-    const own = OWN[f.id];
-    if (f.down) wreck(s, f, b);
-    else if (own) own(s, f, b);
-    else if (f.clip === 'Skill') gather(s, f, b);
-    if (f.id === 'U02') wake(s, f, b);
-    if (f.id === 'U06') blade(s, f, b);
-  }
+  for (const [f, b] of crew.bodies) if (b.root.visible) drawOne(s, f, b);
   steps(s);
+}
+function drawOne(s: Tempest, f: Fighter, b: Body): void {
+  b.root.updateMatrixWorld();
+  walk(s, f, b);
+  if (isForm(f.id) && !f.down) emperorAura(s, f as Emperor, b);
+  const own = OWN[f.id];
+  if (f.down) wreck(s, f, b);
+  else if (own) own(s, f, b);
+  else if (f.clip === 'Skill') gather(s, f, b);
+  if (f.id === 'U02') wake(s, f, b);
+  if (f.id === 'U06') blade(s, f, b);
 }
 /** A foot that comes down is felt: seen on the bones themselves, whatever the clip. */
 function walk(s: Tempest, f: Fighter, b: Body): void {

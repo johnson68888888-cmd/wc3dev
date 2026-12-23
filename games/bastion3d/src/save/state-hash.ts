@@ -138,7 +138,7 @@ function lootHash(h: Hasher): void {
     gearHash(h, d.gear);
   }
 }
-/** Night, camps left, the map layer's landmarks, triggers and sky. */
+/** Night, camps left and the lords of the wild. */
 function campHash(h: Hasher): void {
   h.num(G.night ? 1 : 0).num(G.dawnAt);
   for (const c of G.camps) {
@@ -152,8 +152,13 @@ function campHash(h: Hasher): void {
   stagHash(h, G.stag);
   courtHash(h);
   skyHash(h);
+  sceneHash(h);
+}
+/** The map layer's landmarks, triggers and sky, and what the match remembers of its lords. */
+function sceneHash(h: Hasher): void {
   const sc = G.scn;
   if (sc.mercenaries) h.str('mercenaries');
+  if (sc.emperorFell) h.str('emperor').num(sc.emperorFell);
   for (let k = 0; k < sc.own.length; k++) {
     // Like terrain, untouched seeded sites need no hash contribution on fixed waves.
     if (sc.rim.length && !sc.own[k] && !sc.prog[k] && !sc.cd[k]) continue;

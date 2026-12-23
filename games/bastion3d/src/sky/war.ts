@@ -1,8 +1,12 @@
 // The sky forge's war as plain data: its clock, everything in flight, every flash and blast with its time, the blows
 // still to come and the crowd that hangs in the air. All of it is saved (state.ts); no rules and no drawing here.
 
-/** Who strikes: his faction, his number in the roster (0: a tower or a hall) and his own key as a foe (0: none). */
+import type { AtkType } from '../data/damage.ts';
+
+/** Who strikes: his faction, his number in the roster (0: a tower or a hall), his own key as a foe (0: none) and what
+ *  kind of blow it is. */
 export interface By {
+  readonly atk: AtkType;
   readonly f: number;
   readonly who: number;
   readonly key: number;

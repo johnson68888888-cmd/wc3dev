@@ -14,6 +14,7 @@ import { night, secondWall, sunk, supernova } from './end-show.ts';
 import { slamDown, weightless } from './gravity-show.ts';
 import { parting, slash, verdict } from './judge-show.ts';
 import { boom, lift, muzzle, pock, spark, tracer } from './powder-show.ts';
+import { type Sees, SHOW_REACH } from './sight.ts';
 import type { Tempest } from './storm.ts';
 import { crush, dig, shatter } from './titan-show.ts';
 import type { Show } from './tones.ts';
@@ -90,12 +91,12 @@ const STOPS: Partial<Record<Note['kind'], number>> = {
 };
 let felt = 0;
 /** Draws everything that has happened; `lag` is how far the picture runs behind the clock. */
-export function drawWar(s: Tempest, lag: number): void {
+export function drawWar(s: Tempest, lag: number, sees: Sees): void {
   const now = WAR.time - lag;
   for (const n of WAR.notes) {
     const show = SHOWS[n.kind];
     const a = now - n.at;
-    if (!show || a < 0 || a > show[0]) continue;
+    if (!show || a < 0 || a > show[0] || !sees(n.x, n.z, SHOW_REACH)) continue;
     if (n.at > felt) camShake(n.kind === 'boom' ? show[1] * n.size ** 1.3 * 0.7 : show[1] * n.size);
     if (n.at > felt && STOPS[n.kind]) hitstopTrigger(STOPS[n.kind] ?? 0);
     show[2](s, n, a);

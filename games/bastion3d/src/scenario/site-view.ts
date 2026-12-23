@@ -7,8 +7,8 @@ import { cartTravel } from '../buildings/work-state.ts';
 import { fieldBuilding } from '../caldera/field-view.ts';
 import { BEACON_FIRE, CAMPFIRE } from '../data/building-flow.ts';
 import { LANDMARK_FINISH } from '../data/building-study.ts';
-import { isCourtSite } from '../data/court-wild.ts';
 import { type FrontierSite, frontierSite } from '../data/frontier.ts';
+import { isHallSite } from '../data/hall-posts.ts';
 import { MAP_LOOK, MAP_SITE, type MapLayer } from '../data/map-layer.ts';
 import { CAMP_LOOK } from '../data/view.ts';
 import { addFlame, type Flame, removeFlame } from '../fire/flames.ts';
@@ -71,7 +71,7 @@ function addField(k: number, type: FrontierSite, y: number): void {
   shown.push({
     label,
     top,
-    cache: type === 'court-vault',
+    cache: LAYER.doc?.sites[k].kind === 'cache',
     field,
     vortex: field.getObjectByName('Vortex'),
     cart: field.getObjectByName('cart'),
@@ -117,7 +117,7 @@ function rebuild(): void {
 }
 
 function displayField(s: Shown, k: number): void {
-  if (s.field && !isCourtSite(LAYER.doc?.sites[k].appearance)) {
+  if (s.field && !isHallSite(LAYER.doc?.sites[k].appearance)) {
     const point = LAYER.sites[k];
     s.field.visible = explored(point.x, point.z);
     if (s.vortex) s.vortex.rotation.z = G.time * 0.48;

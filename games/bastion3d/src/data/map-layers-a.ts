@@ -148,7 +148,6 @@ export const HARBOR_BASTION = {
       name: t`深渊宝库`,
       gold: 300,
       loot: 'chief',
-      guard: 'guard-court-vault',
     },
   ],
   camps: [

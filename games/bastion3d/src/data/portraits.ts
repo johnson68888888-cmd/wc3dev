@@ -2,6 +2,7 @@
 
 import type { CourtKey } from './court-wild.ts';
 import type { CROWD_LOOKS } from './crowd-variants.ts';
+import type { SkyKey } from './sky-wild.ts';
 import type { UnitKey } from './units.ts';
 
 export const STUDIO = {
@@ -16,7 +17,7 @@ export const STUDIO = {
   edge: 3.6,
   fov: 25,
   near: 0.02,
-  far: 10,
+  far: 40,
   speed: 0.85,
 } as const;
 
@@ -43,6 +44,16 @@ export const PORTRAITS = {
   'web-spider': [0.84, 0, -0.25, 0.48, 3.8, 0xda75e4],
   'iron-stag-beetle': [0.62, 0, -0.5, 0.48, 3.9, 0xd3e48a],
   'crown-stag': [0.62, 0.02, -0.5, 0.05, 3.9, 0xd8404a],
+  'steel-guard': [1.25, 0, -0.3, 0.05, 3.9, 0x7fc4ff],
+  'sky-falcon': [1.9, 0, -0.5, 0.08, 3.9, 0x7fc4ff],
+  'storm-wolf': [1.5, 0, -0.55, 0.08, 3.9, 0x7fc4ff],
+  'sky-mender': [2.6, 0, -0.3, 0.05, 3.9, 0x7fc4ff],
+  'rift-scorpion': [4.6, 0, -0.5, 0.3, 3.9, 0x7fc4ff],
+  'sky-arbiter': [1.35, 0, 0.3, 0.04, 3.9, 0x7fc4ff],
+  'mountain-titan': [2.7, 0.1, -0.28, 0.05, 3.9, 0x7fc4ff],
+  'star-drake': [3, 0, -0.55, 0.08, 3.9, 0x7fc4ff],
+  'sky-emperor': [3.6, 0.2, -0.45, 0.02, 3.9, 0x7fc4ff],
+  'sky-ascended': [4, 0.2, 0.4, 0.02, 3.9, 0x7fc4ff],
   colossus: [0.43, 0.05, 0.26, 0.06, 4, 0xff933a],
   ghoul: [0.625, 0.018, -0.21, -0.1, 3.7, 0x85eebe],
   mortar: [0.7, 0.015, 0.34, 0.07, 3.5, 0xffac56],
@@ -68,6 +79,7 @@ export const PORTRAITS = {
 } as const satisfies Record<
   | import('./frontier.ts').Wildlife
   | 'crown-stag'
+  | SkyKey
   | Exclude<UnitKey, CourtKey>
   | (typeof CROWD_LOOKS)[number][number]
   | 'father'

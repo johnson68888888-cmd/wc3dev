@@ -27,7 +27,7 @@ import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { crowdBegin } from './crowd.ts';
 import { aimAt, marchFactor, marchHop } from './front-march.ts';
 import { GUARD, guardLeash } from './guard.ts';
-import { startsCast } from './guard-cast.ts';
+import { startsCast, startsRaze } from './guard-cast.ts';
 import { marchNest } from './nest-march.ts';
 import { faceX, faceZ, inCast, siegeMark } from './siege-cast.ts';
 import { spit } from './spitter.ts';
@@ -114,7 +114,7 @@ function holdBack(): void {
   steer.atkU = null;
 }
 function resolveAttack(i: number, dt: number, T: ZombieType, stunned: boolean): void {
-  if (steer.atkB && Z.rank[i] === ZRANK.spitter) {
+  if (steer.atkB && (Z.rank[i] === ZRANK.spitter || (!stunned && startsRaze(i, steer.atkB)))) {
     steer.atkB = null;
     steer.idle = true;
   }

@@ -29,7 +29,7 @@ export const YARD = {
   bombard: false,
   stones: [] as Stone[],
 };
-const OURS: By = { f: HUMAN, who: 0, key: 0 };
+const OURS: By = { f: HUMAN, who: 0, key: 0, atk: 'normal' };
 let shock = 0;
 let thrown = 0;
 

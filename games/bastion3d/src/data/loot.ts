@@ -61,6 +61,17 @@ export const RANK_LOOT = [
   'camp',
   'chief',
   'chief',
+  // the sky forge, U01 to U08, and its emperor in either form
+  'chief',
+  'camp',
+  'camp',
+  'camp',
+  'chief',
+  'chief',
+  'midBoss',
+  'midBoss',
+  'king',
+  'king',
 ] as const satisfies readonly (LootSourceKey | null)[];
 
 export const LOOT = {

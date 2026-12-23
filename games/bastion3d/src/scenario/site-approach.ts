@@ -13,7 +13,7 @@ export function siteApproach(c: number, x: number, z: number, faction: number): 
   if (!size || from < 0) return -1;
   const p = LAYER.sites[k];
   const region = groundRegion(from, faction);
-  const reach = d.kind === 'seat' ? 12 : siteReach(d);
+  const reach = d.kind === 'seat' ? Math.max(...size) + 4 : siteReach(d);
   const reachable = (j: number) => gBlock[j] === CELL.free && groundRegion(j, faction) === region;
   let best = -1;
   let distance = Number.POSITIVE_INFINITY;

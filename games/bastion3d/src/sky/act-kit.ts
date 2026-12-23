@@ -1,25 +1,25 @@
 // What every machine's list of blows is written with: where the muzzle is, where a body is, which moment has passed.
 import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
-import type { Fighter } from './fighter.ts';
+import type { Striker } from './striker.ts';
 
 export type P3 = [number, number, number];
 export interface Acts {
   /** Blow `k` of `clip` lands; `at`: where the fist or muzzle is, in the machine's axes. */
-  hit(f: Fighter, clip: string, k: number, at: readonly number[]): void;
-  during?(f: Fighter, was: number, t: number): void;
+  hit(f: Striker, clip: string, k: number, at: readonly number[]): void;
+  during?(f: Striker, was: number, t: number): void;
   /** Its own idea of what to do: a place to go, a blow now, or nothing. */
-  mind?(f: Fighter): readonly [number, number] | 'blow' | undefined;
+  mind?(f: Striker): readonly [number, number] | 'blow' | undefined;
   /** A second blow for marks further off. */
   far?: { clip: string; from: number; to: number };
 }
 /** The world point of `at`, on the ground's height. */
-export function muzzleOf(f: Fighter, at: readonly number[]): P3 {
+export function muzzleOf(f: Striker, at: readonly number[]): P3 {
   const [x, y, z] = f.spot(at);
   return [x, y + groundY(f.x, f.z), z];
 }
 /** Where the titan's hill comes down: on his mark, never at his own feet. */
-export function hillFall(f: Fighter): P3 {
+export function hillFall(f: Striker): P3 {
   const d = Math.min(9.5, Math.max(5.5, Math.hypot(f.aim.x - f.x, f.aim.z - f.z)));
   const [x, z] = [f.x + Math.sin(f.yaw) * d, f.z + Math.cos(f.yaw) * d];
   return [x, groundY(x, z), z];

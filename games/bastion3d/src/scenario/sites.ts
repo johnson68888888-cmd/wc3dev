@@ -2,7 +2,8 @@
 // shrine and sanctum healing, trap rockfalls, treasure caches. No three / DOM.
 
 import { frontierSite, RECRUITS } from '../data/frontier.ts';
-import { MAP_SITE, type SiteKind, ZONE } from '../data/map-layer.ts';
+import { hallCamp, isHallSite } from '../data/hall-posts.ts';
+import { MAP_SITE, type MapLayer, type SiteKind, ZONE } from '../data/map-layer.ts';
 import { grantJewel } from '../gear/jewels.ts';
 import { lootRoll } from '../gear/loot.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
@@ -41,7 +42,8 @@ function zombiesNear(x: number, z: number, r: number, awake = false): number {
   return k;
 }
 
-const kindOf = (k: number): SiteKind => (LAYER.doc as NonNullable<typeof LAYER.doc>).sites[k].kind;
+const siteDoc = (k: number): MapLayer['sites'][number] => (LAYER.doc as MapLayer).sites[k];
+const kindOf = (k: number): SiteKind => siteDoc(k).kind;
 
 /** Landmark k changes hands (G.scn.own); mines and lumber camps refresh the income. */
 function setOwn(k: number, own: number): void {
@@ -59,10 +61,11 @@ function setOwn(k: number, own: number): void {
 /** Capture check of landmark k over `dt` s: ours alone there take it, zombies alone there take it back. */
 function capture(k: number, dt: number): void {
   const p = LAYER.sites[k];
-  const us = soldiersNear(p.x, p.z, MAP_SITE.r);
-  const them = zombiesNear(p.x, p.z, MAP_SITE.r);
+  const r = siteReach(siteDoc(k));
+  const us = soldiersNear(p.x, p.z, r);
+  const them = zombiesNear(p.x, p.z, r);
   const sc = G.scn;
-  if (us && !them) {
+  if (us && !them && (sc.own[k] || unguarded(k))) {
     sc.prog[k] = Math.min(1, sc.prog[k] + dt / MAP_SITE.takeT);
     if (!sc.own[k] && sc.prog[k] >= 1) setOwn(k, 1);
   } else if (them && !us && sc.own[k]) {
@@ -71,10 +74,11 @@ function capture(k: number, dt: number): void {
   } else if (!us && !sc.own[k]) sc.prog[k] = Math.max(0, sc.prog[k] - dt / MAP_SITE.loseT);
 }
 
-/** The guard camp of cache k is cleared (or was dropped, or there is none). */
+/** The guards of a hall, or the camp a cache names, have fallen (or were dropped, or there are none). */
 function unguarded(k: number): boolean {
   const doc = LAYER.doc;
-  const g = doc?.sites[k].guard;
+  const site = doc?.sites[k];
+  const g = site && isHallSite(site.appearance) ? hallCamp(site.appearance) : site?.guard;
   if (!doc || !g) return true;
   const row = G.scn.camp[layerIdx(doc.camps, g)] ?? -1;
   return row < 0 || (G.camps[row]?.left ?? 0) <= 0;
@@ -83,7 +87,7 @@ function unguarded(k: number): boolean {
 /** Cache k opens for the first soldier to reach it once its guards are gone: gold and loot. */
 function openCache(k: number): void {
   const p = LAYER.sites[k];
-  const d = (LAYER.doc as NonNullable<typeof LAYER.doc>).sites[k];
+  const d = siteDoc(k);
   if (!unguarded(k) || !soldiersNear(p.x, p.z, siteReach(d))) return;
   G.scn.own[k] = 1;
   siteBody(k, siteSolid(k));
@@ -194,7 +198,7 @@ function siteCheck(k: number, kind: SiteKind, span: number): void {
 /** A raid on landmark k: undefended, it falls at once. */
 export function raidSite(k: number): void {
   const p = LAYER.sites[k];
-  if (G.scn.own[k] && !soldiersNear(p.x, p.z, MAP_SITE.r)) setOwn(k, 0);
+  if (G.scn.own[k] && !soldiersNear(p.x, p.z, siteReach(siteDoc(k)))) setOwn(k, 0);
 }
 
 /** Gold and wood per economy tick from the held mines and lumber camps. */

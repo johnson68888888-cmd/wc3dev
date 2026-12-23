@@ -29,6 +29,10 @@ export class Emperor extends Fighter {
   get form(): FormId {
     return this.id === 'J3' ? 'J3' : 'J2';
   }
+  /** Waking or changing: neither wounds nor stuns reach him. */
+  get sealed(): boolean {
+    return SAFE.includes(this.clip);
+  }
   sleep(): void {
     this.asleep = true;
     this.begin('Sleep');
@@ -45,21 +49,26 @@ export class Emperor extends Fighter {
     this.full = false;
     this.turn = 0;
   }
-  override step(dt: number): void {
+  override live(dt: number): void {
     if (this.drill === 'wake' && this.clip === 'Sleep' && this.t > 2.4) this.begin('Wake');
     const wild = this.form === 'J3';
     // overload makes the claws faster, never the great moves
-    super.step(wild && this.clip.startsWith('Attack') ? dt * (1 + 0.09 * this.charge) : dt);
+    super.live(wild && this.clip.startsWith('Attack') ? dt * (1 + 0.09 * this.charge) : dt);
   }
-  override take(dmg: number): void {
-    if (SAFE.includes(this.clip) || this.down) return;
-    if (this.form === 'J3') {
-      super.take(dmg);
-      return;
-    }
+  override guard(dmg: number): number {
+    if (this.sealed) return 0;
     // no blow is great enough to spare him his second form
-    super.take(Math.min(dmg, this.hp - 1));
-    if (this.hp < UNIT.J2.hp * TURNS) this.begin('Ascend');
+    return super.guard(this.form === 'J2' ? Math.min(dmg, this.hp - 1) : dmg);
+  }
+  override feel(dmg: number): void {
+    super.feel(dmg);
+    if (this.form === 'J2' && this.hp < UNIT.J2.hp * TURNS && this.clip !== 'Ascend') this.begin('Ascend');
+  }
+  /** Asleep in his first form again, whole: nothing he had gathered is left. */
+  override calmDown(): void {
+    super.calmDown();
+    this.become('J2');
+    this.sleep();
   }
   protected override over(): void {
     if (this.clip === 'Dive' && this.full) {

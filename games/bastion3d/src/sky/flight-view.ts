@@ -10,6 +10,7 @@ import { silverRound } from '../fx/metal-shot.ts';
 import { groundY } from '../world/heights.ts';
 import { skyModel } from './files.ts';
 import { lit } from './machine.ts';
+import type { Sees } from './sight.ts';
 import type { Tempest } from './storm.ts';
 import { crawl, VOLT } from './volt.ts';
 import { type Note, type Shot, WAR } from './war.ts';
@@ -63,9 +64,9 @@ export class FlightView {
     body.updateMatrix();
     mesh.setMatrixAt(this.n[k]++, body.matrix);
   }
-  draw(s: Tempest, lag: number): void {
+  draw(s: Tempest, lag: number, sees: Sees): void {
     this.n.fill(0);
-    for (const shot of WAR.shots) this.shot(s, shot, lag);
+    for (const shot of WAR.shots) if (sees(shot.x, shot.z, 8)) this.shot(s, shot, lag);
     for (const n of WAR.notes) if (n.kind === 'tracer') this.casing(n, WAR.time - lag - n.at);
     for (const [k, mesh] of [this.rockets, this.missiles, this.brass].entries()) {
       showInstances(mesh, this.n[k]);
