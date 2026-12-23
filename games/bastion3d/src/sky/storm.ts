@@ -14,7 +14,7 @@ import { nightMelt, starMelt } from './scar-ink.ts';
 import { beamInk, groundInk, jetInk, ringInk } from './volt-ink.ts';
 
 /** Metres of ground that remember. */
-const SPAN = 56;
+const SPAN = 38;
 const DUST: Tint = [0.2, 0.17, 0.13];
 
 export class Tempest {
