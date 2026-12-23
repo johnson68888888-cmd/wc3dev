@@ -58,6 +58,12 @@ test('once its guards are gone one soldier goes, unless too few are home', () =>
   planClaim(b);
   expect(b.claim.site).toBe(-1);
 });
+test('nobody leaves the growing town in the first waves', () => {
+  const a = start(CLAIM.home + 2, CLAIM.wave - 1);
+  camp().left = 0;
+  planClaim(a);
+  expect(a.claim.site).toBe(-1);
+});
 test('a landmark of ours needs nobody', () => {
   const a = start(CLAIM.home + 2);
   camp().left = 0;

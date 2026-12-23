@@ -80,7 +80,7 @@ function lone(crew: readonly Soldier[], way: number): Soldier[] {
  */
 function force(crew: readonly Soldier[], guards: number, way: number): Soldier[] {
   const need = guards * C.edge;
-  if (G.wave < C.wave || power(crew) * (1 - C.keep) < need) return [];
+  if (power(crew) * (1 - C.keep) < need) return [];
   const list = [...crew].sort((u, v) => soldierPower(v) - soldierPower(u) || u.id - v.id);
   if (list.some((s) => way / s.def.spd > left())) return [];
   let n = 1;
@@ -143,7 +143,7 @@ export function planClaim(a: ArmyState): void {
     return;
   }
   Object.assign(c, { site: -1, ids: [], raid: false, met: false, foe: 0 });
-  if (a.phase === PHASE.grow && !G.night && a.breach < 0 && !G.finalSpawned) choose(a);
+  if (G.wave >= C.wave && a.phase === PHASE.grow && !G.night && a.breach < 0 && !G.finalSpawned) choose(a);
 }
 /** Where a raid gathers: short of the hall, on the city's side. */
 function muster(k: number): { x: number; z: number } {
