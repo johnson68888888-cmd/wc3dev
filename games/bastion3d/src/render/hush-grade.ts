@@ -19,7 +19,7 @@ export function hushGrade(
     const lum = rgb.dot(vec3(0.24, 0.62, 0.14));
     const cold = vec3(0.86, 0.94, 1.06).mul(lum.mul(1.12).add(lum.mul(lum).mul(0.5)));
     // blood keeps its colour, earth does not
-    const red = smoothstep(0.42, 0.2, rgb.g.max(rgb.b).div(rgb.r.max(0.0001))).mul(smoothstep(0.004, 0.02, rgb.r));
+    const red = smoothstep(0.3, 0.14, rgb.g.max(rgb.b).div(rgb.r.max(0.0001))).mul(smoothstep(0.004, 0.02, rgb.r));
     const lip = smoothstep(0.16, 0, off.abs()).mul(hushLip);
     out.assign(mix(rgb, mix(cold, rgb.mul(1.25), red), inside).add(vec3(0.75, 0.012, 0.03).mul(lip)));
   });

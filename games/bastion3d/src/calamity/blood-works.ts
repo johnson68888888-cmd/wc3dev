@@ -71,7 +71,7 @@ export class BloodWorks {
   private readonly strands = new CardPool(strandInk(), 620, 6, false);
   private readonly spills = new CardPool(spillInk(), 48, 1, false);
   /** White lines on men. */
-  readonly slits = new CardPool(slitInk(), 90, 7, false);
+  readonly slits = new CardPool(slitInk(), 440, 7, false);
   private readonly glooms = new CardPool(gloomInk(), 4, 2, false);
   private readonly way = new T.Vector3();
 

@@ -23,7 +23,7 @@ const NEAR: Readonly<Record<string, number>> = {
 };
 /** Moves that go for the thick of them, and the second at which the place is settled. */
 const SETTLES: Readonly<Record<string, number>> = {
-  Banquet: 0.45,
+  Banquet: 0.38,
   Shower: 0.5,
   Lance: 0.82,
   Swarm: 0.28,

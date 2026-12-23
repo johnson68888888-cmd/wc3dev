@@ -2,8 +2,9 @@
 // place without colour, and a white line on everyone the ribbon has touched.
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { danceAt, sliceAt, WALTZ } from '../data/calamity-waltz.ts';
+import { CUTS, danceAt, sliceAt, WALTZ } from '../data/calamity-waltz.ts';
 import { dice } from '../fx/dice.ts';
+import { camShake } from '../render/camera.ts';
 import { hushField, hushLip } from '../render/hush-grade.ts';
 import { camera } from '../render/render.ts';
 import type { BloodDial } from './blood-ink.ts';
@@ -20,9 +21,9 @@ import { bloodSword } from './waltz-ink.ts';
 import type { PaleWidow } from './widow.ts';
 
 /** Seconds of the clip: the sword sets, her right hand has it, and it falls to petals again. */
-const SETS = [0.3, 0.64] as const;
-const TAKEN = [0.6, 0.72] as const;
-const SHEDS = [2.68, 2.98] as const;
+const SETS = [0.22, 0.51] as const;
+const TAKEN = [0.47, 0.57] as const;
+const SHEDS = [1.54, 1.72] as const;
 /** The clock of what hangs in stopped time: it all but stands. */
 export function hushed(t: number): number {
   const { stops, runs } = WALTZ;
@@ -83,7 +84,7 @@ export class WaltzView {
     this.ribbon.show(floorOf(m), t, hushed(t));
     this.made.value =
       t < SHEDS[0] ? soft((t - SETS[0]) / (SETS[1] - SETS[0])) : 1 - unit((t - SHEDS[0]) / (SHEDS[1] - SHEDS[0]));
-    this.heat.value = 0.35 + 1.4 * Math.exp(-(((t - 0.68) / 0.1) ** 2)) + 1.1 * soft((t - WALTZ.ends) / 0.3);
+    this.heat.value = 0.35 + 1.4 * Math.exp(-(((t - 0.54) / 0.08) ** 2));
     this.sword.visible = this.made.value > 0.01;
     if (this.sword.visible) this.lay(body, t);
   }
@@ -106,6 +107,7 @@ export class WaltzView {
     if (!waltzing(m)) return;
     this.gathers(s, m, palmOf(body), t);
     if (t > SHEDS[0]) this.sheds(s, t);
+    for (const c of WALTZ.claps) clap(s, palmOf(body), t - c);
     if (t < WALTZ.stops) this.lines.clear();
     else if (t < WALTZ.runs) this.cuts(s, m, t);
   }
@@ -113,7 +115,7 @@ export class WaltzView {
   private gathers(s: Brood, m: PaleWidow, [hx, hy, hz]: readonly [number, number, number], t: number): void {
     const { x, z } = m.aim;
     for (let i = 0; i < 90; i++) {
-      const u = (t - 0.06 - 0.26 * dice(i, 1)) / 0.32;
+      const u = (t - 0.04 - 0.2 * dice(i, 1)) / 0.27;
       if (u <= 0 || u >= 1) continue;
       const [turn, r] = [dice(i, 2) * TAU, WALTZ.r * Math.sqrt(dice(i, 3))];
       const [fx, fz] =
@@ -135,7 +137,7 @@ export class WaltzView {
       );
     }
     // the pool in her hand, before it stands up as a sword
-    const pool = unit((t - 0.16) / 0.14) * (1 - unit((t - 0.42) / 0.18));
+    const pool = unit((t - 0.12) / 0.11) * (1 - unit((t - 0.33) / 0.14));
     if (pool > 0)
       for (let i = 0; i < 9; i++) {
         const w = i * 2.4 + t * 9;
@@ -170,7 +172,8 @@ export class WaltzView {
       s.sang.solid.petal(at, turn, b * 5 + i, 1.7 * unit((0.9 - b) * 3), 1.7, 0.5, i);
     }
   }
-  /** A line on each from the moment the ribbon passes; at her curtsy they light up one after another. */
+  /** A line on each from the moment the ribbon passes; as she stands they light up one after another, and
+   *  each clap draws three more. */
   private cuts(s: Brood, m: PaleWidow, t: number): void {
     const n = m.drinks.length;
     for (const [i, p] of m.drinks.entries()) {
@@ -183,10 +186,31 @@ export class WaltzView {
       }
       const drawn = unit((t - since) / 0.06);
       if (drawn <= 0) continue;
-      const lights = WALTZ.ends + 0.05 + (0.3 * i) / Math.max(1, n);
-      const lit = 0.75 + 0.9 * Math.exp(-(t - since) * 9) + 1.1 * unit((t - lights) / 0.05);
+      const lights = WALTZ.ends + 0.03 + (0.24 * i) / Math.max(1, n);
+      const dims = t > WALTZ.claps[0] ? 0.3 : 1;
+      const lit = dims * (0.75 + 0.9 * Math.exp(-(t - since) * 9) + 1.1 * unit((t - lights) / 0.05));
       slit(s, p, x, z, i, drawn, lit);
+      for (const [k, c] of CUTS.entries()) {
+        const since = t - c - 0.03 * dice(i, k);
+        if (since > 0)
+          slit(s, p, x, z, i + 97 * (k + 1), 0.35 + 1.15 * unit(since / 0.045), 0.22 + 1.7 * Math.exp(-since * 16));
+      }
     }
+  }
+}
+/** What her palms strike out of the air: a few petals and a breath of blood. */
+function clap(s: Brood, [x, y, z]: readonly [number, number, number], a: number): void {
+  if (a <= 0 || a > 0.7) return;
+  camShake(0.05 * Math.exp(-a * 14));
+  for (let i = 0; i < 9; i++) {
+    const turn = ((i + dice(i, 4)) / 9) * TAU;
+    const far = 5 * spent(a * 5);
+    const at = [
+      x + Math.sin(turn) * far,
+      y + 2 * dice(i, 6) * far * 0.3 - 5 * a * a,
+      z + Math.cos(turn) * far,
+    ] as const;
+    s.sang.solid.petal(at, turn, a * 7 + i, 1.5 * unit((0.7 - a) * 4), 1.5, 0.5, i);
   }
 }
 const palmOf = (body: CalamityBody): readonly [number, number, number] => {

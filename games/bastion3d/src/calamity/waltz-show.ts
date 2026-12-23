@@ -25,7 +25,7 @@ export const waltzShow: OmenShow = (s, o, a) => {
 };
 /** Beads that were rising to her hand when time stopped. */
 function drops(s: Brood, o: Omen, t: number, slow: number, left: number): void {
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 130; i++) {
     const j = o.seed + i * 3;
     const own = slow - W.lays - 0.6 * dice(j, 1);
     if (own <= 0) continue;
@@ -38,7 +38,7 @@ function drops(s: Brood, o: Omen, t: number, slow: number, left: number): void {
 }
 /** Petals that were falling. */
 function falling(s: Brood, o: Omen, t: number, slow: number, left: number): void {
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 84; i++) {
     const j = o.seed + i * 11;
     const own = slow - W.lays + 0.2;
     const [turn, r] = [dice(j, 1) * TAU + own * 0.4, o.size * Math.sqrt(dice(j, 2))];
@@ -50,9 +50,10 @@ function falling(s: Brood, o: Omen, t: number, slow: number, left: number): void
 }
 /** Petals laid out on the ground from the middle outwards. */
 const RINGS = [
-  { n: 5, r: 1, long: 6.5, open: 0.75, wait: 0 },
-  { n: 8, r: 3, long: 8.5, open: 1.12, wait: 0.05 },
-  { n: 11, r: 6, long: 9.5, open: 1.38, wait: 0.1 },
+  { n: 5, r: 1.5, long: 9, open: 0.75, wait: 0 },
+  { n: 8, r: 5, long: 11.5, open: 1.12, wait: 0.04 },
+  { n: 11, r: 10.5, long: 13, open: 1.36, wait: 0.08 },
+  { n: 15, r: 16.5, long: 13.5, open: 1.42, wait: 0.12 },
 ] as const;
 function blossom(s: Brood, o: Omen, a: number): void {
   for (const [k, w] of RINGS.entries()) {
@@ -63,7 +64,7 @@ function blossom(s: Brood, o: Omen, a: number): void {
       const turn = ((i + 0.5 * (k % 2)) / w.n) * TAU + k * 0.4;
       const [x, z] = [o.x + Math.sin(turn) * w.r, o.z + Math.cos(turn) * w.r];
       const open = w.open * (0.35 + 0.65 * spent(b * 6));
-      const p = [x, floorY(x, z) + 0.5 - 0.1 * k, z] as const;
+      const p = [x, floorY(x, z) + 1.3 - 0.1 * k, z] as const;
       s.sang.solid.petal(
         p,
         turn + Math.PI,
@@ -83,7 +84,7 @@ function frays(s: Brood, f: Floor, a: number, seed: number): void {
   if (b <= 0 || b > 1.3) return;
   for (let i = 0; i < 64; i++) {
     const j = seed + i * 7;
-    const [px, high, pz] = tipAt(f, 1.3 + ((W.ends - 1.3) * (i + dice(j, 1))) / 64);
+    const [px, high, pz] = tipAt(f, 1 + ((W.ends - 1) * (i + dice(j, 1))) / 64);
     const turn = dice(j, 2) * TAU;
     const [x, z] = [px + Math.sin(turn) * 9 * spent(b * 2), pz + Math.cos(turn) * 9 * spent(b * 2)];
     const y = Math.max(floorY(x, z) + 0.2, floorY(px, pz) + high + 4 * b - 9 * b * b);
@@ -95,13 +96,13 @@ function frays(s: Brood, f: Floor, a: number, seed: number): void {
 export const encoreShow: OmenShow = (s, o, a) => {
   camShake(0.1 * Math.exp(-a * 6));
   const [fx, fz] = o.path;
-  const n = Math.min(30, o.path.length / 2 - 1);
+  const n = Math.min(60, o.path.length / 2 - 1);
   for (let i = 0; i < n; i++) {
     const [x, z] = [o.path[i * 2 + 2], o.path[i * 2 + 3]];
     const p = [x, floorY(x, z) + 3.2, z] as const;
     const flash = 1 - a / 0.13;
     if (flash > 0) slit(s, { kind: 'man' }, x, z, i, 1.3 + a * 9, 3 * flash);
-    petalStorm(s, p, a, { n: 5, r: 0.6, high: 2.5, long: 3.4, speed: 13 }, o.seed + i * 13);
+    petalStorm(s, p, a, { n: n > 30 ? 2 : 5, r: 0.6, high: 2.5, long: 3.4, speed: 13 }, o.seed + i * 13);
     bloodSpray(s, p, a, 9, 14, 0.8, o.seed + i * 17);
     if (i % 2) shards(s, p, a, 4, 12, 1.7, o.seed + i * 29);
     else bloodCrown(s, x, z, a, 1.3, 6 + 3 * dice(i, 2), o.seed + i, 2.5);

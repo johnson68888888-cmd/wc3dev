@@ -5,14 +5,20 @@
 /** `r`: how far time stops round the place she chose; `lays`: when that is shown on the ground; `stops`, `runs`: when
  *  time stands and when it goes on; `share`: what opens then; `holds`: a hero shakes it off sooner. */
 export const WALTZ = {
-  r: 13,
-  lays: 0.46,
-  stops: 1,
-  dances: 1.16,
-  ends: 2.02,
-  runs: 2.55,
-  share: 4.6,
-  far: 17,
+  r: 26,
+  lays: 0.4,
+  stops: 0.8,
+  dances: 0.9,
+  ends: 1.55,
+  runs: 2.43,
+  /** When she claps, and the cuts that go through all of them at each clap: `cut` of a blow, but never the last of a
+   *  life, which is for the end. */
+  claps: [1.93, 2.23],
+  strikes: [0.01, 0.07, 0.13],
+  cut: 0.35,
+  spares: 0.2,
+  share: 2.5,
+  far: 30,
   /** Where the sword's point is while she dances: metres ahead of her, up, and to her right. */
   tip: [-5.4, 10, 13.9],
 } as const;
@@ -22,12 +28,12 @@ const P = Math.PI;
  *  shares of the way she has to come), and how far she has turned herself: one long step in, one turn round the middle
  *  with her sword hand inwards, one long step out. */
 const STEPS: readonly (readonly [t: number, turn: number, r: number, faces: number])[] = [
-  [1.16, P, 1, 0],
-  [1.36, P - 0.22, 0.34, -0.3],
-  [1.52, P - 1.1, 4.6, -1.7],
-  [1.68, P - 2.2, 5, -4.2],
-  [1.84, 0.12, 10.5, -5.9],
-  [2.02, 0, WALTZ.far, -2 * P],
+  [0.9, P, 1, 0],
+  [1.05, P - 0.22, 0.45, -0.3],
+  [1.17, P - 1.1, 9, -1.7],
+  [1.29, P - 2.2, 10, -4.2],
+  [1.41, 0.12, 20, -5.9],
+  [1.55, 0, WALTZ.far, -2 * P],
 ];
 /** A smooth way through the steps; it stands still at both ends. */
 function between(t: number, of: (k: number) => number): number {
@@ -54,6 +60,8 @@ export interface DanceStep {
   z: number;
   yaw: number;
 }
+/** The second of every cut. */
+export const CUTS: readonly number[] = WALTZ.claps.flatMap((c) => WALTZ.strikes.map((s) => c + s));
 export function danceAt({ x, z, fx, fz }: Floor, t: number): DanceStep {
   const yaw = Math.atan2(x - fx, z - fz);
   const begins = Math.hypot(x - fx, z - fz);

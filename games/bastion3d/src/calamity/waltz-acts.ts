@@ -1,8 +1,10 @@
 // The awakened widow's waltz: whom time holds, where the dance carries her, and what opens when it runs again.
-import { danceAt, type Floor, WALTZ } from '../data/calamity-waltz.ts';
+
+import { CUTS, danceAt, type Floor, WALTZ } from '../data/calamity-waltz.ts';
+import { WIDOW } from '../data/calamity-widow.ts';
 import { omen } from './arena.ts';
 import { floorY } from './lens.ts';
-import { alivePrey, holdPrey, preyNear, tossPrey, whereIs } from './prey.ts';
+import { alivePrey, holdPrey, mangle, type Prey, preyNear, tossPrey, whereIs } from './prey.ts';
 import type { PaleWidow } from './widow.ts';
 import { bloodlet, callIn, spotsOf } from './widow-kit.ts';
 
@@ -25,15 +27,28 @@ export function landWaltz(m: PaleWidow, k: number): void {
     bloodlet({ ...p, ...whereIs(p) }, WALTZ.share);
   }
 }
-export function duringWaltz(m: PaleWidow, was: number, dt: number): void {
-  const { t } = m;
-  if (t < WALTZ.dances) m.face(m.aim.x, m.aim.z, dt);
-  if (was < WALTZ.stops && t >= WALTZ.stops) {
+/** One cut through everyone she holds. */
+function cutAll(list: readonly Prey[]): void {
+  for (const p of list) {
+    if (!alivePrey(p)) continue;
+    const left = p.s?.hp ?? p.b?.hp ?? 0;
+    mangle({ ...p, ...whereIs(p) }, Math.min(WIDOW.dmg * WALTZ.cut, left * WALTZ.spares));
+  }
+}
+/** Time stands from `stops` to `runs`: who is held, and her cuts. */
+function whileStill(m: PaleWidow, was: number): void {
+  if (was < WALTZ.stops) {
     m.drinks = preyNear(m.aim.x, m.aim.z, WALTZ.r);
     for (const p of m.drinks) holdPrey(p, 0.35);
   }
-  // held from step to step: if she is stopped, so is this
-  if (t > WALTZ.stops && t < WALTZ.runs) for (const p of m.drinks) if (p.kind !== 'hero') holdPrey(p, 0.12);
+  // held from step to step: if she falls, so does this
+  for (const p of m.drinks) if (p.kind !== 'hero') holdPrey(p, 0.12);
+  for (const c of CUTS) if (was < c && m.t >= c) cutAll(m.drinks);
+}
+export function duringWaltz(m: PaleWidow, was: number, dt: number): void {
+  const { t } = m;
+  if (t < WALTZ.dances) m.face(m.aim.x, m.aim.z, dt);
+  if (t >= WALTZ.stops && t < WALTZ.runs) whileStill(m, was);
   if (t < WALTZ.dances || was >= WALTZ.ends) return;
   Object.assign(m, danceAt(floorOf(m), t));
 }

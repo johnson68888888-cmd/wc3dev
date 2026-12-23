@@ -12,7 +12,7 @@ const [ALONG, ACROSS] = [300, 5];
 /** Metres it is wide. */
 const WIDE = 1.9;
 /** The second at which it leaves the sword's point. */
-const BEGINS = 1.27;
+const BEGINS = 0.98;
 export class SilkRibbon {
   readonly mesh: T.Mesh;
   private readonly gone: BloodDial = uniform(0);

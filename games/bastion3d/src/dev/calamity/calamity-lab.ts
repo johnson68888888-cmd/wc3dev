@@ -181,7 +181,7 @@ class CalamityLab {
   /** Metres from what it does in a drill. */
   private far(drill: string): number {
     if (drill === 'free' || drill === 'Burrow') return 56;
-    if (this.id === 'V13' && drill === 'Banquet') return 66;
+    if (this.id === 'V13' && drill === 'Banquet') return 84;
     if (['N02', 'V13'].includes(this.id) || drill === 'Banquet') return 52;
     return this.id === 'V12' ? 44 : 38;
   }
