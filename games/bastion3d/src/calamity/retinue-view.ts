@@ -5,7 +5,6 @@ import type { ServantId } from '../data/calamity.ts';
 import { COFFIN, SUMMON } from '../data/calamity-widow.ts';
 import { hpPush } from '../fx/bars.ts';
 import { ARENA } from './arena.ts';
-import { ROSE } from './blood-kit.ts';
 import { bloodSilk } from './blood-silk.ts';
 import type { Brood } from './brood.ts';
 import { CalamityBody } from './calamity-body.ts';
@@ -112,12 +111,6 @@ export class RetinueView {
     if (!c.buried) lifeAt(c, 9.8, 1.2, unit(c.hp / COFFIN.hp));
   }
   breathe(s: Brood, r: Retinue, now: number): void {
-    for (const c of r.coffins) {
-      const b = ARENA.time - c.born - SUMMON.lids;
-      if (c.down || b < 0) continue;
-      const k = 0.12 + 0.35 * Math.exp(-b * 2.5);
-      s.air.glow(c.x, floorY(c.x, c.z) + 4.6, c.z, 4.2, ROSE, k);
-    }
     for (const p of r.servants) {
       if (p.down) s.sang.spill(p.x, p.z, 2.6, 7, 0.02 + unit(p.t / 3.4) * 0.9);
       else if (p.id === 'R22' && p.clip === 'Feat' && p.t < (p.clipOf().hits?.[0] ?? 1)) this.gather(s, p, now);

@@ -154,6 +154,16 @@ describe('each of her retinue', () => {
     });
     expect([...seen].sort()).toEqual(['R21', 'R22', 'R25']);
   });
+  it('steps out of her train', () => {
+    drill('Summon');
+    until(() => she().retinue.servants.length === 3 && she().clip !== 'Summon');
+    const [s] = she().retinue.servants;
+    she().drill = 'idle';
+    until(() => !s.buried);
+    Object.assign(s, { x: she().x - Math.sin(she().yaw) * 3, z: she().z - Math.cos(she().yaw) * 3 });
+    run(1.2);
+    expect(Math.hypot(s.x - she().x, s.z - she().z)).toBeGreaterThan(4.5);
+  });
   it('ends with her, but outlives her waking', () => {
     drill('Summon');
     until(() => she().retinue.servants.length === 3);

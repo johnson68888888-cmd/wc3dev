@@ -35,6 +35,25 @@ export class Coffin {
     this.hp -= dmg;
   }
 }
+/** Where she stands, or is gone from. */
+type Lady = { readonly x: number; readonly z: number; readonly yaw: number; readonly buried: boolean };
+/** Her skirt on the ground: how far it reaches behind and before her, how wide it is, and how fast one steps aside. */
+const SKIRT = { back: -5, ahead: 1, r: 5, speed: 9 } as const;
+/** Nobody stands in her train: who is caught in it walks out of it. */
+function makeWay(s: Servant, lady: Lady, dt: number): void {
+  if (s.down || s.buried || lady.buried) return;
+  const [dx, dz] = [Math.sin(lady.yaw), Math.cos(lady.yaw)];
+  const [x, z] = [s.x - lady.x, s.z - lady.z];
+  const along = Math.min(SKIRT.ahead, Math.max(SKIRT.back, x * dx + z * dz));
+  const [ox, oz] = [x - dx * along, z - dz * along];
+  const d = Math.hypot(ox, oz);
+  if (d >= SKIRT.r) return;
+  const by = Math.min(SKIRT.r - d, SKIRT.speed * dt);
+  // right on her line: to her right
+  const [ux, uz] = d > 0.05 ? [ox / d, oz / d] : [-dz, dx];
+  s.x += ux * by;
+  s.z += uz * by;
+}
 export class Retinue {
   readonly servants: Servant[] = [];
   readonly coffins: Coffin[] = [];
@@ -90,14 +109,17 @@ export class Retinue {
     for (const c of this.coffins) this.break(c);
     for (const s of this.servants) s.fall();
   }
-  step(dt: number): void {
+  step(dt: number, lady: Lady): void {
     const { coffins, servants } = this;
     for (const c of coffins) {
       if (c.down) continue;
       bear(c);
       if (c.hp <= 0 || ARENA.time - c.born > SUMMON.lasts) this.break(c);
     }
-    for (const s of servants) s.step(dt);
+    for (const s of servants) {
+      s.step(dt);
+      makeWay(s, lady, dt);
+    }
     for (let i = servants.length - 1; i >= 0; i--) if (servants[i].gone) servants.splice(i, 1);
   }
 }

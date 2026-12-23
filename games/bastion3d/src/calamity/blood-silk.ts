@@ -54,7 +54,7 @@ const TALL = 21;
 export function bloodSilk(src: T.MeshStandardMaterial, { foot, dye, gone, flow, eyes }: SilkDials): T.Material {
   const m = new T.MeshStandardNodeMaterial();
   const { map, normalMap, roughnessMap, metalnessMap } = src;
-  Object.assign(m, { map, normalMap, roughnessMap, metalnessMap, metalness: 0.4, side: T.FrontSide });
+  Object.assign(m, { map, normalMap, roughnessMap, metalnessMap, metalness: 0.4, side: T.DoubleSide });
   if (!map) return m;
   const own = texture(map).rgb;
   const graze = normalView.dot(positionViewDirection).abs().min(1).oneMinus();

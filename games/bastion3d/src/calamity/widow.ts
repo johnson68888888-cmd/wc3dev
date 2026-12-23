@@ -65,7 +65,7 @@ export class PaleWidow extends Calamity {
     super.step(dt);
     if (this.clip === 'Birth' && this.t > (this.clipOf().hits?.[0] ?? 0))
       for (const s of this.retinue.servants) s.release();
-    this.retinue.step(dt);
+    this.retinue.step(dt, this);
   }
   override fall(): void {
     super.fall();

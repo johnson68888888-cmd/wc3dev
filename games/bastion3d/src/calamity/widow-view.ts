@@ -1,5 +1,6 @@
 // The widow on screen: her two bodies, the umbrella, the crystal her fingers grow when she strikes, the lance over her
 // hand, the threads she pulls, the blood that climbs her dress, and her retinue.
+
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { ARENA } from './arena.ts';
@@ -14,16 +15,9 @@ import { calamityModel } from './files.ts';
 import { floorY, LENS } from './lens.ts';
 import { airOf, whereIs } from './prey.ts';
 import { RetinueView } from './retinue-view.ts';
+import { mendUmbrella, umbrellaCloth } from './umbrella.ts';
 import { FORMS, type PaleWidow } from './widow.ts';
 
-/** Taut cloth: the folds painted into its normals do not meet from one scrap of the mesh to the next. */
-function clothOfUmbrella(src: T.MeshStandardMaterial): T.Material {
-  const own = src.clone();
-  own.normalMap = own.roughnessMap = own.metalnessMap = null;
-  const m = bloodSilk(own, {});
-  if (m instanceof T.MeshStandardNodeMaterial) Object.assign(m, { roughness: 0.62, metalness: 0.1 });
-  return m;
-}
 /** Seconds into the first half of her waking at which the umbrella is gone: the bud has shut round it. */
 const SHEDS = 1.3;
 /** Seconds during which her fingers are claws of crystal, by move. */
@@ -54,15 +48,12 @@ export class WidowBody {
   readonly crimson = new CalamityBody('V13', (src) =>
     bloodSilk(src, { gone: this.gone, flow: this.flow, eyes: this.lit }),
   );
-  private readonly umbrella = dressed('W14', clothOfUmbrella);
+  private readonly umbrella = dressed('W14', umbrellaCloth);
   private readonly retinue = new RetinueView();
   private readonly size = new T.Vector3();
 
   constructor() {
-    // its cloth is one skin seen from both sides: its own shadow on itself would only flicker
-    this.umbrella.traverse((o) => {
-      o.receiveShadow = false;
-    });
+    mendUmbrella(this.umbrella);
     this.group.add(this.umbrella, this.retinue.group);
   }
   hide(): void {
