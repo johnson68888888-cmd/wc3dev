@@ -1,0 +1,78 @@
+// A piece of the court that is no figure: a hall, a tower with its loose crystal, or one of its wares.
+import { uniform } from 'three/tsl';
+import * as T from 'three/webgpu';
+import type { ArcaneId } from '../data/arcane-lab.ts';
+import { groundY } from '../world/heights.ts';
+import { coat } from './coat.ts';
+import { arcaneModel } from './files.ts';
+import { gateInk } from './inks.ts';
+
+/** Loose parts: which model, and where it sits on its tower. */
+const LOOSE: Partial<Record<ArcaneId, { id: string; y: number; z: number }>> = {
+  T01: { id: 'C01', y: 0.12, z: -0.57 },
+  T05: { id: 'C05', y: 3.92, z: -0.5 },
+};
+/** The opening of the portal's arch: width, height, foot. */
+const ARCH = { w: 4.7, h: 9.6, y: 1.5 } as const;
+const now = uniform(0);
+const box = new T.Box3();
+
+function portal(): T.Mesh {
+  const geo = new T.PlaneGeometry(ARCH.w, ARCH.h);
+  geo.translate(0, ARCH.y + ARCH.h / 2, 0);
+  geo.setAttribute('aSeed', new T.Float32BufferAttribute([3, 1, 3, 1, 3, 1, 3, 1], 2));
+  geo.setAttribute('aTint', new T.Float32BufferAttribute(new Float32Array(12), 3));
+  const mesh = new T.Mesh(geo, gateInk(now));
+  mesh.renderOrder = 7;
+  return mesh;
+}
+export class CourtPiece {
+  readonly id: ArcaneId;
+  readonly root = new T.Group();
+  readonly power = uniform(0.5);
+  readonly loose: T.Object3D | undefined;
+  triangles = 0;
+  /** Height its foot has over the ground at rest. */
+  private readonly foot: number;
+
+  constructor(id: ArcaneId) {
+    this.id = id;
+    this.root.add(this.dress(id));
+    const part = LOOSE[id];
+    if (part) {
+      this.loose = this.dress(part.id);
+      this.loose.position.set(0, part.y, part.z);
+      this.root.add(this.loose);
+    }
+    if (id === 'B06') this.root.add(portal());
+    this.foot = id.startsWith('W') ? 0.7 - box.setFromObject(this.root).min.y : 0;
+  }
+  private dress(id: string): T.Object3D {
+    const own = arcaneModel(id).scene.clone();
+    let mat: T.Material | undefined;
+    own.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return;
+      if (o.layers.isEnabled(0)) this.triangles += (o.geometry.index?.count ?? 0) / 3;
+      if (!(o.material instanceof T.MeshStandardMaterial)) return;
+      mat ??= coat(o.material, this.power, { warm: id === 'T02' || id === 'W03' || id === 'W06' });
+      o.material = mat;
+    });
+    return own;
+  }
+  place(x: number, z: number, yaw: number): void {
+    this.root.position.set(x, groundY(x, z), z);
+    this.root.rotation.y = yaw;
+  }
+  /** Seconds `t`: what floats drifts, what is on show turns. */
+  drift(t: number): void {
+    now.value = t;
+    const { x, z } = this.root.position;
+    const y = groundY(x, z);
+    if (this.id === 'B01') this.root.position.y = y + 3.4 + 0.45 * Math.sin(t * 0.5);
+    else if (this.id.startsWith('W')) {
+      this.root.position.y = y + this.foot + 0.08 * Math.sin(t * 1.4 + x);
+      this.root.rotation.y = t * 0.6 + x;
+    }
+    if (this.id === 'T01' && this.loose) this.loose.position.y = 0.32 + 0.14 * Math.sin(t * 1.3);
+  }
+}

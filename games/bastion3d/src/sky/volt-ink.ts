@@ -1,9 +1,11 @@
 // The light of the sky forge: beams, exhaust jets, pressure rings and the ground the current runs over. One
 // premultiplied look, blue at the rim and white only at the heart, so a stack of it keeps its colour.
+
 import { fbm, snoise, sstep, voronoiEdge } from '@wc3dev/render';
 import { attribute, Fn, float, If, length, max, mix, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { blaze } from '../caldera/caldera-ink.ts';
+import type { Tint } from '../fx/fire-stage.ts';
 import { GU } from '../render/uniforms.ts';
 
 type F = T.Node<'float'>;
@@ -102,7 +104,12 @@ export function ringInk(): T.MeshBasicNodeMaterial {
 }
 
 /** Heat, char and melt of the ground under a battle of machines: crawling current, soot and glowing seams. */
-export function groundInk(p: V2, at: (q: V2) => T.Node<'vec4'>, time: F): T.Node<'vec4'> {
+export function groundInk(
+  p: V2,
+  at: (q: V2) => T.Node<'vec4'>,
+  time: F,
+  live: Tint = [0.12, 0.5, 1.5],
+): T.Node<'vec4'> {
   return Fn(() => {
     const out = vec4(0).toVar();
     const fray = vec2(snoise(vec3(p.mul(1.3), 2)), snoise(vec3(p.mul(1.3), 6))).mul(0.55);
@@ -119,7 +126,7 @@ export function groundInk(p: V2, at: (q: V2) => T.Node<'vec4'>, time: F): T.Node
       const hot = blaze(seam.mul(0.7).add(rough.mul(0.3)).mul(melt).add(melt.mul(melt).mul(0.28))).mul(
         smoothstep(0.03, 0.4, melt),
       );
-      const blue = vec3(0.12, 0.5, 1.5)
+      const current = vec3(...live)
         .mul(
           arc
             .mul(1.5)
@@ -131,7 +138,7 @@ export function groundInk(p: V2, at: (q: V2) => T.Node<'vec4'>, time: F): T.Node
       const soot = vec3(0.03, 0.029, 0.031)
         .mul(grit.mul(0.4).add(1))
         .mul(mix(float(1), float(0.35), GU.uNight));
-      out.assign(vec4(soot.mul(cover).add(hot).add(blue), cover));
+      out.assign(vec4(soot.mul(cover).add(hot).add(current), cover));
     });
     return out;
   })();

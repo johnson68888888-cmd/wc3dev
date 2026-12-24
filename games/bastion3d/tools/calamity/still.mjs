@@ -6,7 +6,7 @@ import { Matrix4, Vector3 } from 'three';
 import { req } from '../characters/deps.mjs';
 import { toKtx2 } from '../ktx2.mjs';
 import { coarse, io, layout, MeshoptEncoder } from '../pack-kit.mjs';
-import { at, reduce } from './kit.mjs';
+import { at, keep, reduce } from './kit.mjs';
 
 const { reorder, dequantize, prune } = req('@gltf-transform/functions');
 const [delivery, rigged, ...only] = process.argv.slice(2);
@@ -41,17 +41,6 @@ const STILLS = {
 const attrs = { POSITION: 3, NORMAL: 3, TEXCOORD_0: 2 };
 const GAME = at('src/assets/calamity/');
 
-/** Keeps the triangles that lie wholly in `part`, or all but those. */
-function keep(doc, prim, part, all) {
-  const P = prim.getAttribute('POSITION').getArray();
-  const inside = Array.from({ length: P.length / 3 }, (_, v) => part(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
-  const old = prim.getIndices().getArray();
-  const kept = [];
-  for (let i = 0; i < old.length; i += 3)
-    if ((inside[old[i]] && inside[old[i + 1]] && inside[old[i + 2]]) === all) kept.push(old[i], old[i + 1], old[i + 2]);
-  const buffer = doc.getRoot().listBuffers()[0];
-  prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(Uint32Array.from(kept)).setBuffer(buffer));
-}
 for (const [id, { from, size, turn, triangles, far, only: part, less, zero, ahead = 0, aside = 0 }] of Object.entries(
   STILLS,
 )) {

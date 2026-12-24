@@ -4,6 +4,7 @@ import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 
+// a faction that loads its own models when a match or a lab page has it is left out of both lists
 const files = import.meta.glob<string>(
   [
     '../assets/*/*.glb',
@@ -11,6 +12,8 @@ const files = import.meta.glob<string>(
     '!../assets/legion/*.glb',
     '!../assets/tide/*.glb',
     '!../assets/sky/*.glb',
+    '!../assets/calamity/*.glb',
+    '!../assets/arcane/*.glb',
   ],
   {
     eager: true,
@@ -24,7 +27,14 @@ export const modelFiles = modelLoader(() => import('./render.ts').then((m) => m.
 if (BUILDING_ASSETS) modelFiles.start(Object.values(files));
 
 const lods = import.meta.glob<string>(
-  ['../assets/*/*.lod', '!../assets/legion/*.lod', '!../assets/tide/*.lod', '!../assets/sky/*.lod'],
+  [
+    '../assets/*/*.lod',
+    '!../assets/legion/*.lod',
+    '!../assets/tide/*.lod',
+    '!../assets/sky/*.lod',
+    '!../assets/calamity/*.lod',
+    '!../assets/arcane/*.lod',
+  ],
   {
     eager: true,
     query: '?url',

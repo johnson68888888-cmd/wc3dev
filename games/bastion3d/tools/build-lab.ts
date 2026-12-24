@@ -1,11 +1,11 @@
 // Builds the review lab into dist/model-lab: one HTML file per page (src/data/lab-pages.ts), and bastion3d.html, which
 // lists them and sends an old link such as bastion3d.html#<exhibit> to the page that has it.
 // Usage: npm run build:lab -w @wc3dev/bastion3d [-- <page>...]      pages: base canyon thornwood legion heroes tide sky
-// calamity
-//        calamity
+//        calamity arcane
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { build } from 'vite';
+import { ARCANE } from '../src/data/arcane-lab.ts';
 import { EMPEROR } from '../src/data/calamity-emperor.ts';
 import { MATRIARCH } from '../src/data/calamity-matriarch.ts';
 import { FLAME_AURA } from '../src/data/caldera.ts';
@@ -29,6 +29,7 @@ function index(): string {
   for (const { name } of HALLS) owner[name] = LAB_PAGES.tide;
   for (const { name } of Object.values(SKY)) owner[name] = LAB_PAGES.sky;
   for (const { name } of [MATRIARCH, EMPEROR]) owner[name] = LAB_PAGES.calamity;
+  for (const { name } of Object.values(ARCANE)) owner[name] = LAB_PAGES.arcane;
   for (const title of Object.values(LAB_PAGES)) owner[title] = title;
   const links = Object.values(LAB_PAGES).map((t) => `<li><a href="./${t}.html">${t}</a>`);
   return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>模型测试</title>

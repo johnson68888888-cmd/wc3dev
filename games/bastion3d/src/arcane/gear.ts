@@ -1,0 +1,141 @@
+// What floats beside the court and moves by itself: the star goddess's codex, the archon's slab, the nun's scroll,
+// the empress's sun disc. Each follows its place softly, and a move may take it elsewhere.
+import { BLACK_SUN, beatOf } from '../data/arcane.ts';
+import { groundY } from '../world/heights.ts';
+import type { Loom, Ware } from './loom.ts';
+import type { Mage } from './mage.ts';
+import type { MageBody } from './mage-view.ts';
+import { easedTo, HUES, partWay, span, streamer } from './spells.ts';
+
+interface Seat {
+  at: readonly number[];
+  yaw: number;
+  pitch: number;
+  roll: number;
+  size: number;
+  heat: number;
+  /** How hard it holds to its place: 1 at once. */
+  tight: number;
+}
+const WHAT: Partial<Record<Mage['id'], Ware>> = { S03A: 'W02', E03R: 'W05', U06: 'W10', S07: 'W11' };
+const places = new WeakMap<Mage, Seat>();
+const bob = (t: number, k: number): number => Math.sin(t * 1.7 + k) * 0.09;
+
+function codex(m: Mage, b: MageBody, t: number, now: number): Seat {
+  const hand = b.at('HandL');
+  const open = m.clip === 'Idle' || m.clip === 'Walk' ? 0 : 1;
+  const p = m.spot(0.75, 0, 0);
+  const at = [hand[0] * 0.75 + p[0] * 0.25, hand[1] + 0.75 + bob(now, 0), hand[2] * 0.75 + p[2] * 0.25];
+  const spin = m.clip === 'Ultimate' ? t * 2.2 : 0;
+  return {
+    at,
+    yaw: m.yaw + spin,
+    pitch: -0.35,
+    roll: 0.06 * Math.sin(now),
+    size: 0.62,
+    heat: 0.5 + open * 1.5,
+    tight: 0.3,
+  };
+}
+function slab(m: Mage, b: MageBody, t: number, now: number): Seat {
+  const arm = b.at('ForeL');
+  const side = m.spot(0.55, 0, -1.25);
+  const at = [side[0], (arm[1] + groundY(m.x, m.z) + 1.7) / 2 + bob(now, 2), side[2]];
+  const rest: Seat = { at, yaw: m.yaw + 0.25, pitch: 0, roll: 0, size: 1.15, heat: 0.45, tight: 0.22 };
+  const front = (d: number, size: number): Seat => ({
+    ...rest,
+    at: m.spot(d, 1.75, -0.15),
+    yaw: m.yaw,
+    size,
+    heat: 1.8,
+    tight: 0.4,
+  });
+  if (m.clip === 'Law' && t > 0.4 && t < 1.8) return front(1.9, 1.5);
+  if (m.clip === 'Charge' && t > 0.3 && t < 1.6) return front(1.55, 1.45);
+  if (m.clip === 'Ultimate' && t > 0.5 && t < 2.7) return front(2.6, 1.7);
+  return rest;
+}
+function scroll(m: Mage, b: MageBody, _t: number, now: number): Seat {
+  const at = partWay(b.at('HandR'), b.at('HandL'), 0.5);
+  at[1] += 0.16 + bob(now, 4) * 0.4;
+  const sung = m.clip === 'Skill' || m.clip === 'Attack';
+  return { at, yaw: m.yaw, pitch: 0.5, roll: 0, size: sung ? 1.15 : 0.95, heat: sung ? 1.7 : 0.3, tight: 0.5 };
+}
+function disc(l: Loom, m: Mage, _b: MageBody, t: number, now: number): Seat {
+  const home: Seat = {
+    at: m.spot(-0.75, 4.75 + bob(now, 1), 1.35),
+    yaw: m.yaw,
+    pitch: 0,
+    roll: now * 0.35,
+    size: 0.62,
+    heat: 0.4,
+    tight: 0.2,
+  };
+  if (m.clip === 'Attack') return thrown(l, m, t, now, home);
+  if (m.clip === 'Ultimate') return crown(m, t, home);
+  if (m.clip === 'Arise') return { ...home, size: 0.62 * easedTo(t, 1.5, 1.95), heat: 2.4 };
+  return home;
+}
+/** Out along her line and back again, flat and spinning. */
+function thrown(l: Loom, m: Mage, t: number, now: number, home: Seat): Seat {
+  const hit = beatOf('S07', 'Attack');
+  const u = span(t, hit - 0.06, hit + 0.72);
+  if (u <= 0 || u >= 1) return { ...home, heat: u ? 0.8 : 0.4 + 3 * t, tight: 0.35 };
+  const far = 16.5 * Math.sin(Math.PI * Math.min(1, u * 1.04)) ** 0.8;
+  const at = m.spot(far, 1.35, Math.sin(Math.PI * 2 * u) * 0.9);
+  const line = m.spot(17, 0.14, 0);
+  streamer((k) => partWay(m.spot(1, 0.14, 0), line, k), 8, 0.09, HUES.sun, 0.8 * (1 - u), true);
+  streamer((k) => m.spot(Math.max(0.6, far - (1 - k) * 4.2 * (u < 0.5 ? 1 : -1)), 1.35, 0), 10, 0.75, HUES.sun, 0.75);
+  l.storm.glow(...at, 3, HUES.sun, 0.5);
+  return { at, yaw: m.yaw, pitch: Math.PI / 2, roll: now * 22, size: 0.75, heat: 2.6, tight: 1 };
+}
+/** It leaves her shoulder, grows over the field into the crown of the black sun, and comes down on top of it. */
+function crown(m: Mage, t: number, home: Seat): Seat {
+  const { x, z } = m.aim;
+  const up = easedTo(t, 0.1, BLACK_SUN.lift);
+  const away = easedTo(t, BLACK_SUN.land + 0.35, BLACK_SUN.land + 1.2);
+  const y = groundY(x, z) + sunHeight(t) + 3.6 * easedTo(t, 0.5, 1.6);
+  const at = partWay(partWay(home.at, [x, y, z], up), home.at, away);
+  const k = up * (1 - away);
+  return {
+    at,
+    yaw: m.yaw + t * 0.5,
+    pitch: (Math.PI / 2) * k,
+    roll: t * (1 + 2 * k),
+    size: 0.62 + 2.5 * k,
+    heat: 0.5 + 2.4 * k,
+    tight: 1,
+  };
+}
+/** Metres over the ground of the black sun's middle at second `t` of her great move. */
+export function sunHeight(t: number): number {
+  const { snap, land } = BLACK_SUN;
+  const hang = 9.5 + 1.6 * easedTo(t, 0.6, snap);
+  const u = span(t, snap + 0.1, land);
+  return hang + (1.1 - hang) * u * u * u;
+}
+export function drawGear(l: Loom, m: Mage, b: MageBody, t: number, dt: number): void {
+  const id = WHAT[m.id];
+  if (!id || m.down) return;
+  const now = l.time;
+  let want: Seat;
+  if (id === 'W02') want = codex(m, b, t, now);
+  else if (id === 'W05') want = slab(m, b, t, now);
+  else if (id === 'W10') want = scroll(m, b, t, now);
+  else want = disc(l, m, b, t, now);
+  const was = places.get(m);
+  // it keeps up at the same pace whatever the frame rate
+  const u = want.tight >= 1 ? 1 : 1 - (1 - want.tight) ** (dt * 60);
+  const far = !was || Math.hypot(was.at[0] - want.at[0], was.at[2] - want.at[2]) > 9;
+  const s = far
+    ? want
+    : {
+        ...want,
+        at: partWay(was.at, want.at, u),
+        pitch: was.pitch + (want.pitch - was.pitch) * u,
+        size: was.size + (want.size - was.size) * u,
+      };
+  places.set(m, s);
+  const share = m.clip === 'Change' && id === 'W02' ? 1 - span(t, 1.4, 1.9) : 1;
+  l.wares[id].put(s.at, s.yaw, s.pitch, s.roll, s.size * share, s.heat);
+}
