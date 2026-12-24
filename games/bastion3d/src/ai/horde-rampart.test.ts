@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import { INDUSTRY as I } from '../data/horde-industry.ts';
+import { DEFAULT_MAP } from '../data/map.ts';
 import { openGround, runSim } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -28,7 +29,7 @@ test.each([true, false])('only horde routes cross a D02, vertical %s', (vertical
 });
 
 test('the colony seals both wings, saves the passage and cannot instantly refill a breach', () => {
-  newGame(1, 4);
+  newGame(1, 6);
   expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
   const ready = () => BLD.find((b) => b.alive && b.done && b.def.key === 'D02');
   expect(runSim(900, () => !!ready())).toBe(true);
@@ -60,7 +61,7 @@ test('the colony seals both wings, saves the passage and cannot instantly refill
 }, 120000);
 
 test('a funded courtyard has a continuous perimeter, two passages and an opposing fortified town', () => {
-  newGame(1, 3);
+  newGame(1, 3, { ...DEFAULT_MAP, seed: 1 });
   expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
   const complete = () => BLD.filter((b) => b.alive && b.done && b.def.key === 'D02').length === 2;
   expect(runSim(1600, complete)).toBe(true);

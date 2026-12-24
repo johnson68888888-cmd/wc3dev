@@ -6,6 +6,7 @@ import type { MapLayer } from './map-layer.ts';
 
 /** 环谷要塞: four plateau gold mines held against raids, a healing spring in the cross valley. */
 export const RING_FORTRESS = {
+  domains: ['grove', 'canyon'],
   sites: [
     { id: 'mine_nw', kind: 'mine', at: [-0.5, -0.48], name: t`西北金矿` },
     { id: 'mine_ne', kind: 'mine', at: [0.48, -0.5], name: t`东北金矿` },
@@ -40,6 +41,7 @@ export const RING_FORTRESS = {
 
 /** 孤城王座: four corner tower ruins behind altar camps, blood moons every fourth night. */
 export const CITADEL_THRONE = {
+  domains: ['canyon', 'court'],
   sites: [
     { id: 'tower_nw', kind: 'tower', at: [-0.6, -0.6], name: t`西北哨塔` },
     { id: 'tower_ne', kind: 'tower', at: [0.6, -0.6], name: t`东北哨塔` },
@@ -72,6 +74,7 @@ export const CITADEL_THRONE = {
 
 /** 铁血峡谷: waves only from east and west, rockfall traps on the canyon floor, champion giants. */
 export const IRON_CANYON = {
+  domains: ['canyon', 'grove'],
   sites: [
     { id: 'trap_w2', kind: 'trap', at: [-0.7, 0], name: t`西口落石` },
     { id: 'trap_w1', kind: 'trap', at: [-0.35, 0], name: t`西谷落石` },
@@ -83,7 +86,6 @@ export const IRON_CANYON = {
   camps: [
     { at: [-0.6, -0.38], tier: 1 },
     { at: [0.52, 0.56], tier: 1 },
-    { id: 'caldera', at: [0.37, -0.62], tier: 2, boss: true },
   ],
   randomCamps: 0.6,
   zones: [],
@@ -107,13 +109,14 @@ export const IRON_CANYON = {
   features: [
     t`尸潮沿中央峡谷进攻`,
     t`谷底四处落石机关：占领后，僵尸扎堆经过时自动落石，重创并眩晕`,
-    t`东北的焚山之主被击败后，首领祭坛可招募熔岩巨像和焚山之主`,
+    t`熔岩峡谷的焚山之主被击败后，首领祭坛可招募熔岩巨像和焚山之主`,
     t`第 5、8 夜冠军巨尸冲谷`,
   ],
 } as const satisfies MapLayer;
 
 /** 海湾堡垒: the tide floods the shore at night and the drowned climb out, wrecks to plunder, a lighthouse. */
 export const HARBOR_BASTION = {
+  domains: ['court', 'canyon'],
   sites: [
     { id: 'lighthouse', kind: 'beacon', at: [0.72, 0], name: t`海角灯塔` },
     {
@@ -136,19 +139,6 @@ export const HARBOR_BASTION = {
       guard: 'reef',
     },
     { id: 'mine', kind: 'mine', at: [-0.55, -0.45], name: t`山中金矿` },
-    { id: 'court', kind: 'seat', appearance: 'court-palace', at: [0.64, -0.16], name: t`沉没王庭` },
-    { id: 'temple', kind: 'beacon', appearance: 'court-temple', at: [0.67, 0.22], name: t`潮汐神殿` },
-    { id: 'spring', kind: 'shrine', appearance: 'court-spring', at: [0.72, -0.47], name: t`海神圣泉` },
-    { id: 'stele', kind: 'stele', appearance: 'court-stele', at: [0.72, 0.39], name: t`远古海神石碑` },
-    {
-      id: 'vault',
-      kind: 'cache',
-      appearance: 'court-vault',
-      at: [0.61, 0.84],
-      name: t`深渊宝库`,
-      gold: 300,
-      loot: 'chief',
-    },
   ],
   camps: [
     { id: 'reef', at: [0.68, 0.64], tier: 1 },
@@ -188,12 +178,13 @@ export const HARBOR_BASTION = {
     t`第 3 夜起每隔一夜，溺尸从潮水里爬上岸`,
     t`两艘沉船藏着金币和装备，南滩那艘有腐尸巢穴看守`,
     t`海角灯塔：占领后照亮整片海岸`,
-    t`沉没王庭：深渊女帝和她的守军占着海岸，击退守军可占领神殿、圣泉和石碑，开启宝库`,
+    t`沉没王庭：深渊女帝和她的守军占着岸边一整片领地，击退守军可占领神殿、圣泉和石碑，开启宝库`,
   ],
 } as const satisfies MapLayer;
 
 /** 霜脊雪堡: blizzards every third night, campfires that heal, a frozen hoard behind an altar camp. */
 export const FROST_CITADEL = {
+  domains: ['grove', 'canyon'],
   sites: [
     { id: 'fire_nw', kind: 'shrine', appearance: 'campfire', at: [-0.64, -0.6], name: t`西北营火` },
     { id: 'fire_sw', kind: 'shrine', appearance: 'campfire', at: [-0.6, 0.6], name: t`西南营火` },

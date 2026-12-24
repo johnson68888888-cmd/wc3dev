@@ -1,5 +1,5 @@
 // RTS placement preview: the real model in place with a green / red glowing overlay, plus a footprint grid of cells.
-import { opaque, setInstance, showInstances, uRgb } from '@wc3dev/render';
+import { opaque, setInstance, showInstances } from '@wc3dev/render';
 import {
   abs,
   dot,
@@ -12,21 +12,22 @@ import {
   smoothstep,
   uniform,
   uv,
+  vec3,
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 
 type Rgb = readonly [number, number, number];
 type Time = THREE.Node<'float'>;
-type CachedModel = { group: THREE.Group; over: THREE.Mesh[] };
+type CachedModel = { group: THREE.Group; over: THREE.InstancedMesh[] };
 type CachedInst = { base: THREE.InstancedMesh; over: THREE.InstancedMesh; n: number; max: number };
 
 const OK_RGB: Rgb = [0.3, 1.5, 0.4];
 const BAD_RGB: Rgb = [1.8, 0.25, 0.15];
-const WHITE: Rgb = [1, 1, 1];
 
-/** Additive fresnel + scan-line overlay in `col` (instanced meshes multiply in their instance colour). */
-function ghostOverlayMat(time: Time, col: THREE.UniformNode<'color', THREE.Color>): THREE.MeshBasicNodeMaterial {
+/** Additive fresnel + scan-line overlay in the instance colour. Everything it covers is instanced, a single model too:
+ *  a plain mesh would compile the same shader once more. */
+function ghostOverlayMat(time: Time): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   m.blending = THREE.AdditiveBlending;
   m.polygonOffset = true;
@@ -34,8 +35,7 @@ function ghostOverlayMat(time: Time, col: THREE.UniformNode<'color', THREE.Color
   m.polygonOffsetUnits = -2;
   const f = abs(dot(normalView, positionViewDirection)).oneMinus().pow(2);
   const scan = smoothstep(0.75, 1, sin(positionWorld.y.mul(9).sub(time.mul(5))));
-  // colour as a uniform: the ok / bad / instanced overlays share one shader program
-  m.colorNode = opaque(col.mul(f.mul(0.75).add(0.16).add(scan.mul(0.25))));
+  m.colorNode = opaque(vec3(f.mul(0.75).add(0.16).add(scan.mul(0.25))));
   return m;
 }
 
@@ -76,11 +76,7 @@ export class PlacementGhost {
   readonly #maxCells: number;
   readonly #ok: THREE.Color;
   readonly #bad: THREE.Color;
-  readonly #okU: THREE.UniformNode<'color', THREE.Color>;
-  readonly #badU: THREE.UniformNode<'color', THREE.Color>;
-  readonly #overOk: THREE.MeshBasicNodeMaterial;
-  readonly #overBad: THREE.MeshBasicNodeMaterial;
-  readonly #overInst: THREE.MeshBasicNodeMaterial;
+  readonly #over: THREE.MeshBasicNodeMaterial;
   readonly #cells: THREE.InstancedMesh;
   readonly #models = new Map<string, CachedModel>();
   readonly #insts = new Map<string, CachedInst>();
@@ -99,8 +95,6 @@ export class PlacementGhost {
     const bad = o.bad ?? BAD_RGB;
     this.#ok = new THREE.Color(...ok);
     this.#bad = new THREE.Color(...bad);
-    this.#okU = uRgb(ok);
-    this.#badU = uRgb(bad);
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const cells = new THREE.InstancedMesh(plane, cellMaterial(time), this.#maxCells);
     cells.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.#maxCells * 3), 3);
@@ -109,9 +103,7 @@ export class PlacementGhost {
     cells.renderOrder = 5;
     scene.add(cells);
     this.#cells = cells;
-    this.#overOk = ghostOverlayMat(time, this.#okU);
-    this.#overBad = ghostOverlayMat(time, this.#badU);
-    this.#overInst = ghostOverlayMat(time, uRgb(WHITE));
+    this.#over = ghostOverlayMat(time);
   }
 
   /** New ok / bad colours (e.g. a colour-vision palette). Cells and instanced rows already drawn keep the old colour
@@ -119,8 +111,6 @@ export class PlacementGhost {
   setColors(ok: Rgb, bad: Rgb): void {
     this.#ok.setRGB(ok[0], ok[1], ok[2]);
     this.#bad.setRGB(bad[0], bad[1], bad[2]);
-    this.#okU.value.copy(this.#ok);
-    this.#badU.value.copy(this.#bad);
   }
 
   begin(): void {
@@ -149,7 +139,10 @@ export class PlacementGhost {
     m.group.visible = true;
     m.group.position.set(x, this.#ground(x, z), z);
     m.group.rotation.y = ry;
-    for (const ov of m.over) ov.material = ok ? this.#overOk : this.#overBad;
+    for (const ov of m.over) {
+      ov.setColorAt(0, ok ? this.#ok : this.#bad);
+      if (ov.instanceColor) ov.instanceColor.needsUpdate = true;
+    }
     return m.group;
   }
 
@@ -185,7 +178,7 @@ export class PlacementGhost {
 
   #buildModel(base: THREE.Object3D): CachedModel {
     const group = new THREE.Group();
-    const over: THREE.Mesh[] = [];
+    const over: THREE.InstancedMesh[] = [];
     base.traverse((c) => {
       if (!(c instanceof THREE.Mesh)) return;
       c.castShadow = false;
@@ -195,26 +188,31 @@ export class PlacementGhost {
     base.updateMatrixWorld(true);
     base.traverse((c) => {
       if (!(c instanceof THREE.Mesh) || (c.material as THREE.Material).transparent) return;
-      const ov = new THREE.Mesh(c.geometry, this.#overOk);
+      const ov = this.#overlay(c.geometry, 1);
+      setInstance(ov, 0, 0, 0, 0);
       ov.matrixAutoUpdate = false;
       ov.matrix.copy(c.matrixWorld);
-      ov.renderOrder = 6;
       group.add(ov);
       over.push(ov);
     });
     return { group, over };
   }
 
+  #overlay(geo: THREE.BufferGeometry, max: number): THREE.InstancedMesh {
+    const over = new THREE.InstancedMesh(geo, this.#over, max);
+    over.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    over.renderOrder = 6;
+    return over;
+  }
+
   #buildInst(geo: THREE.BufferGeometry, mat: THREE.Material, max: number): CachedInst {
     const base = new THREE.InstancedMesh(geo, mat, max);
-    const over = new THREE.InstancedMesh(geo, this.#overInst, max);
-    over.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    const over = this.#overlay(geo, max);
     for (const im of [base, over]) {
       im.frustumCulled = false;
       showInstances(im, 0);
       this.#scene.add(im);
     }
-    over.renderOrder = 6;
     base.receiveShadow = true;
     return { base, over, n: 0, max };
   }

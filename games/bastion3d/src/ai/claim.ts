@@ -7,7 +7,7 @@ import { isHallSite } from '../data/hall-posts.ts';
 import { CLAIM as C } from '../data/recon.ts';
 import { LAYER, siteReach } from '../scenario/layer-gen.ts';
 import { unguarded } from '../scenario/sites.ts';
-import { HUMAN, isEnemy } from '../sim/faction.ts';
+import { canHit, HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { soldierPower } from '../units/power.ts';
 import { SOL, type Soldier } from '../units/units.ts';
@@ -116,7 +116,7 @@ function mark(a: ArmyState, [lead]: readonly Soldier[]): number {
   let best = C.guards as number;
   let id = 0;
   for (let i = 0; i < Z.n; i++) {
-    if (!isEnemy(HUMAN, Z.f[i]) || Z.state[i] === ZSTATE.dying || !zInSight(i)) continue;
+    if (!canHit(HUMAN, Z.f[i]) || Z.state[i] === ZSTATE.dying || !zInSight(i)) continue;
     if (Math.hypot(Z.x[i] - p.x, Z.z[i] - p.z) > C.guards) continue;
     if (Z.id[i] === a.claim.foe) return Z.id[i];
     const d = Math.hypot(Z.x[i] - lead.x, Z.z[i] - lead.z);

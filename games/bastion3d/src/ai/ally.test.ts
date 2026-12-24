@@ -23,8 +23,10 @@ import { think } from './brain.ts';
 
 const F = FACTION.ally;
 const rules = { ...DEFAULT_RULES, allies: true };
-function start() {
-  newGame(1, 5, DEFAULT_MAP, rules);
+/** Here the ally trains troops before the first wave. */
+const OPEN = { ...DEFAULT_MAP, seed: 9 };
+function start(map = DEFAULT_MAP) {
+  newGame(1, 5, map, rules);
 }
 const troops = () => SOL.filter((s) => s.f === F && s.alive);
 test('allies are opt-in and the solo loss condition is unchanged', () => {
@@ -55,7 +57,7 @@ test('independent training, wallet isolation, control, save and replay', () => {
   think(ALLY_BRAIN);
   expect(wallet(HUMAN).gold).toBe(gold);
   expect(wallet(F).gold).toBeLessThan(gold);
-  start();
+  start(OPEN);
   runSim(G.rules.firstWave, () => troops().length > 0);
   const soldier = troops()[0];
   expect(soldier).toBeDefined();
@@ -72,7 +74,7 @@ test('independent training, wallet isolation, control, save and replay', () => {
   loadGame(save);
   runSim(ALLY_PLAN.interval * 3);
   expect(stateHash()).toBe(expected);
-  replayGame(1, 5, [], step, DEFAULT_MAP, rules);
+  replayGame(1, 5, [], step, OPEN, rules);
   expect(stateHash()).toBe(expected);
 });
 test('the ally upgrades towers and pays for repairs on its own buildings only', () => {

@@ -6,6 +6,7 @@ export const REASON = {
   noRes: t`资源不足`,
   storeFull: t`仓库装不下`,
   siteHere: t`地标上不能建造`,
+  domainHere: t`离中立领地太近，不能在这里建城`,
   noGold: t`金币不足`,
   noMats: t`材料不足`,
   queueFull: t`队列已满`,

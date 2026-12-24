@@ -18,6 +18,7 @@ import { G } from '../sim/game-state.ts';
 import { CAMP, gBlock, gLevel, HALF, MAP, N } from '../world/grid.ts';
 import { terrainImage } from '../world/terrain-image.ts';
 import { drawCamps, drawCradles, drawSites } from './minimap-camps.ts';
+import { domainCache, drawDomainNames, drawDomains } from './minimap-domains.ts';
 import {
   drawAlerts,
   drawBuildings,
@@ -36,6 +37,7 @@ const newCanvas = (): HTMLCanvasElement => document.createElement('canvas');
 const base = document.createElement('canvas');
 const territory = territoryCache();
 const fog = fogCache();
+const domains = domainCache();
 let mini: HTMLCanvasElement;
 let ctx: CanvasRenderingContext2D;
 let wait = 0;
@@ -104,9 +106,11 @@ export function minimapUpdate(dt: number): void {
   drawFire(ctx, scale);
   drawUnits(ctx, scale);
   drawFog(ctx, fog, side, newCanvas);
+  drawDomains(ctx, domains, side, newCanvas);
   drawCamps(ctx, scale);
   drawSites(ctx, scale);
   drawCradles(ctx, scale);
+  drawDomainNames(ctx, side);
   drawAlerts(ctx, scale);
   drawView();
 }

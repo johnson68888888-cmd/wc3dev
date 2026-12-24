@@ -285,14 +285,14 @@ export const BOSS_PHASE = {
 /** A felled tree's fall (view and the sim's crush timer, tree-crush.ts): `dur` s to tip over about its base (`ease`
  *  power), at most `max` at once, its top landing `reach` m (× tree scale) from the base. */
 export const FELL = { dur: 0.8, ease: 2, max: 16, reach: 6 } as const;
-
-/** Narrow ground is a last resort. Wall cost accounts for time spent breaking through. */
+/** Narrow ground is the last resort. Wall cost accounts for time spent breaking through. */
 export const FLOW_DEF = {
   minGap: 0.4,
   wallHpGap: 2,
   wallBase: 6,
   wallHpPer: 45,
   narrow: 1000,
+  domain: 4, // a step through a neutral domain
   localSearch: 512,
 } as const;
 

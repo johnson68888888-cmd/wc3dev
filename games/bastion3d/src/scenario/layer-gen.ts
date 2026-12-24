@@ -2,6 +2,7 @@
 // camp anchor to the nearest open flat ground, clears trees around them, and fills the zone and landmark cell masks.
 // No three / DOM; no randomness (a map always resolves the same).
 
+import { DOMAIN_GAP } from '../data/domains.ts';
 import { frontierSite, SITE_PARTS } from '../data/frontier.ts';
 import { battleFront } from '../data/fronts.ts';
 import { isHallSite } from '../data/hall-posts.ts';
@@ -13,8 +14,11 @@ import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
-import { Clearing, openLayer, populate, siteRadius } from './frontier.ts';
+import { Clearing } from './clearing.ts';
+import { domainTrails } from './domain-fill.ts';
+import { openLayer, populate } from './frontier.ts';
 import { seated } from './hall-sites.ts';
+import { siteRadius } from './site-ground.ts';
 
 export interface Spot {
   x: number;
@@ -193,6 +197,7 @@ export function layerGen(): void {
     });
     if (zn.kind !== 'flood') disc(p.x, p.z, zn.r * LAYER_RULE.zoneClear, clear);
   });
+  domainTrails((x, z) => disc(x, z, DOMAIN_GAP.trail, clear));
   if (felled.size) dropTrees(felled);
 }
 

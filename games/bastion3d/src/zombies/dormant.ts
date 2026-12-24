@@ -5,6 +5,7 @@ import { DORMANT } from '../data/game.ts';
 import { BASE_SIZE } from '../data/map.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { G } from '../sim/game-state.ts';
+import { domainAt } from '../world/domain-ground.ts';
 import { fDist } from '../world/flow.ts';
 import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP, N, NN } from '../world/grid.ts';
 import { spawnable } from './wave-sides.ts';
@@ -91,7 +92,7 @@ function spawnGroup(r: () => number, x: number, z: number): number {
     const rr = Math.sqrt(r()) * DORMANT.radius;
     const px = x + Math.cos(a) * rr;
     const pz = z + Math.sin(a) * rr;
-    if (blockedAt(px, pz) || fDist[cellIdx(px, pz)] === Number.POSITIVE_INFINITY) continue;
+    if (domainAt(px, pz) || blockedAt(px, pz) || fDist[cellIdx(px, pz)] === Number.POSITIVE_INFINITY) continue;
     const type =
       d > DORMANT.fatFrom && r() < DORMANT.fatChance
         ? ZTYPE.fat

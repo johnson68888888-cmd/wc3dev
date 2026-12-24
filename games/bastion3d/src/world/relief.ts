@@ -5,6 +5,7 @@ import { hypot, rng } from '@wc3dev/core';
 import { fbmGrid } from '@wc3dev/kernels';
 import { each4, labelPatches, someAround } from '@wc3dev/rts/sim';
 import { RELIEF as R } from '../data/map.ts';
+import { domainFloor } from './domain-ground.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gHeight, gLevel, HALF, MAP, N, NN } from './grid.ts';
 import { type Mesa, mesaDist, planMesas, reliefEdgePad, reliefSeaPad } from './relief-shapes.ts';
 import { inlandCell } from './waters.ts';
@@ -97,6 +98,7 @@ function rasterizeMesas(mesas: readonly Mesa[], forbid: Uint8Array): void {
   for (let c = 0; c < NN; c++) {
     gLevel[c] = forbid[c] ? 0 : sampleMesas(mesas, cellX(c), cellZ(c), warp[c] * warpAmp);
   }
+  levelDomains();
 }
 
 /** Insets Level-2 keeps cleanly inside Level-1 aprons and removes thin Level-2 slivers. */
@@ -140,6 +142,13 @@ export function genLevels(): void {
   majority();
   for (let k = 0; k < 2 && mergeSmall(); k++);
   for (let c = 0; c < NN; c++) if (forbid[c]) gLevel[c] = 0;
+  levelDomains();
+}
+function levelDomains(): void {
+  for (let c = 0; c < NN; c++) {
+    const lv = domainFloor(c);
+    if (lv >= 0) gLevel[c] = lv;
+  }
 }
 
 /** Level with the highest count in `sum` (four bits per level), `own` on a tie. */

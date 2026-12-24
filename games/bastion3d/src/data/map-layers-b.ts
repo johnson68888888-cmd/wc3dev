@@ -6,16 +6,14 @@ import type { MapLayer } from './map-layer.ts';
 
 /** 绿林台地: plateau lumber camps under ambush, an ancient grove that heals, a thunderstorm that lights the forest. */
 export const EMERALD_MESA = {
+  domains: ['grove', 'court'],
   sites: [
     { id: 'lumber_nw', kind: 'lumber', at: [-0.5, -0.45], name: t`西北伐木营` },
     { id: 'lumber_ne', kind: 'lumber', at: [0.35, -0.45], name: t`东北伐木营` },
     { id: 'lumber_sw', kind: 'lumber', at: [-0.45, 0.4], name: t`西南伐木营` },
     { id: 'chest', kind: 'cache', at: [0.42, 0.42], name: t`林中宝箱`, gold: 200, loot: 'elite', guard: 'grove' },
   ],
-  camps: [
-    { id: 'grove', at: [0.5, 0.5], tier: 2 },
-    { id: 'crown-stag', at: [0, 0.74], tier: 2, boss: true },
-  ],
+  camps: [{ id: 'grove', at: [0.5, 0.5], tier: 2 }],
   randomCamps: 0.7,
   zones: [{ id: 'grove', kind: 'sanctum', at: [0.325, 0.15], r: 12 }],
   triggers: [
@@ -37,12 +35,13 @@ export const EMERALD_MESA = {
     t`第 2 夜起每隔一夜，疾尸伏击已占领的伐木营`,
     t`第 6 夜雷暴：闪电劈向尸潮，林火随时可能燃起`,
     t`林中宝箱由尸巫祭坛看守`,
-    t`南面密林深处有荆冠鹿王：靠近他的部队走得慢、回血减半，击败可得大量金币`,
+    t`荆棘古林深处有荆冠鹿王：靠近他的部队走得慢、回血减半，击败可得大量金币`,
   ],
 } as const satisfies MapLayer;
 
 /** 月牙海峡: storms over the strait, two lighthouses, swampy fords that slow the horde. */
 export const CRESCENT_STRAIT = {
+  domains: ['court', 'canyon'],
   sites: [
     { id: 'light_n', kind: 'beacon', at: [0.7, -0.45], name: t`北岬灯塔` },
     { id: 'light_s', kind: 'beacon', at: [0.7, 0.45], name: t`南岬灯塔` },
@@ -71,26 +70,14 @@ export const CRESCENT_STRAIT = {
   ],
 } as const satisfies MapLayer;
 
-/** 迷雾高地: fog giants stalk the nights, braziers burn the fog away, a marsh on the western lakes; the sky forge holds
- *  the heights round the valley. */
+/** 迷雾高地: fog giants stalk the nights, braziers burn the fog away, a marsh on the western lakes; the sky forge holds a
+ *  domain of its own. */
 export const MIST_HIGHLANDS = {
+  domains: ['sky'],
   sites: [
     { id: 'fire_nw', kind: 'beacon', at: [-0.5, -0.45], name: t`西北火盆` },
     { id: 'fire_ne', kind: 'beacon', at: [0.3, -0.55], name: t`东北火盆` },
     { id: 'fire_se', kind: 'beacon', at: [0.3, 0.35], name: t`东南火盆` },
-    { id: 'palace', kind: 'seat', appearance: 'sky-palace', at: [-0.85, -0.82], name: t`龙皇神庭` },
-    { id: 'hive', kind: 'beacon', appearance: 'sky-hive', at: [-0.48, 0.81], name: t`三联机兵巢` },
-    { id: 'shrine', kind: 'beacon', appearance: 'sky-shrine', at: [0.81, -0.28], name: t`苍穹能源圣殿` },
-    { id: 'works', kind: 'beacon', appearance: 'sky-works', at: [0.23, 0.8], name: t`龙脊机械工坊` },
-    {
-      id: 'vault',
-      kind: 'cache',
-      appearance: 'sky-vault',
-      at: [0.84, -0.87],
-      name: t`星核宝库`,
-      gold: 500,
-      loot: 'chief',
-    },
   ],
   camps: [
     { at: [-0.35, 0.42], tier: 1 },
@@ -111,12 +98,13 @@ export const MIST_HIGHLANDS = {
     t`三座高地火盆：占领后驱散周围 42 米的浓雾`,
     t`第 2 夜起每隔一夜，迷雾巨尸从雾中袭来`,
     t`西侧湖畔沼泽拖慢一切`,
-    t`苍穹机械神庭盘踞四周高地：苍翼龙皇坐镇神庭，击退守军可占领机兵巢、圣殿和工坊，开启宝库`,
+    t`苍穹机械神庭占着一整片领地：苍翼龙皇坐镇神庭，击退守军可占领机兵巢、圣殿和工坊，开启宝库`,
   ],
 } as const satisfies MapLayer;
 
 /** 凛冬长峡: three boss camps guarding hoards across a huge snowfield, outpost towers, a bounty for all three. */
 export const WINTER_GORGE = {
+  domains: ['court', 'canyon'],
   sites: [
     {
       id: 'hoard_nw',

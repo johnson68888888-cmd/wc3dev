@@ -12,7 +12,7 @@ import { CAMP_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { stagState } from '../thornwood/stag-state.ts';
 import { fDist, nearestFree } from '../world/flow.ts';
-import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, MAP, N } from '../world/grid.ts';
+import { CAMP, cellIdx, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
 import { fillCamp } from './camp-guards.ts';
 import { prepareGuardRoutes } from './guard-flow.ts';
 import { placeHall } from './hall-camp.ts';
@@ -67,29 +67,6 @@ export function placeCamps(): void {
   prepareGuardRoutes();
 }
 
-// A manually founded capital may cover a promised encounter. Move its camp, keeping
-// the authored anchor immutable across restarts and leaving the forest intact.
-function alternateCamp(required: boolean): { x: number; z: number } | undefined {
-  if (!required || MAP.size !== 'vast') return;
-  const candidates = freeCellsInRing(CAMPS.near, HALF - CAMPS.edge);
-  for (const c of candidates) {
-    const x = cellX(c);
-    const z = cellZ(c);
-    const close = (p: { x: number; z: number }) => hypot(p.x - x, p.z - z) < CAMPS.spacing;
-    if (G.camps.some(close) || LAYER.camps.some(close) || LAYER.sites.some(close)) continue;
-    if (cleared(c)) return { x, z };
-  }
-  return;
-}
-function cleared(c: number): boolean {
-  for (let dz = -3; dz <= 3; dz++)
-    for (let dx = -3; dx <= 3; dx++) {
-      const p = c + dz * N + dx;
-      if (gBlock[p] !== CELL.free || gLevel[p] !== gLevel[c]) return false;
-    }
-  return true;
-}
-
 /** Guards of a great hall this near the command centre are dropped, m. */
 const HALL_NEAR = 16;
 /** Camp k's spot, or nothing when the capital is too near it. */
@@ -98,7 +75,7 @@ function campSpot(k: number, d: MapLayer['camps'][number]): { x: number; z: numb
   const away = hypot(anchor.x - CAMP.x, anchor.z - CAMP.z);
   // a hall's guards belong to their landmark: they stay unless the capital stands on them
   if (d.hall) return away < HALL_NEAR ? undefined : anchor;
-  return away < LAYER_RULE.campNear ? alternateCamp(!!d.wild || !!lordCamp(d.id)) : anchor;
+  return away < LAYER_RULE.campNear ? undefined : anchor;
 }
 /** The hand-made map's fixed camps (G.scn.camp: their G.camps rows, -1 for one too close to the command centre);
  *  a boss camp's leader is a lot tougher. */

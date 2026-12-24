@@ -81,9 +81,9 @@ export const MAP_PRESETS: readonly MapPreset[] = [
   {
     id: 'mist_highlands',
     name: t`迷雾高地`,
-    tag: t`紧凑快战`,
-    desc: t`192 米紧凑浓雾环谷图，交战节奏更快，善用火盆与高地俯射压制迷雾中逼近的尸潮。`,
-    map: spec({ seed: 9127, size: 'medium', relief: 'highland', water: 'lakes', trees: 'dense', weather: 'fog' }),
+    tag: t`浓雾环谷`,
+    desc: t`浓雾环谷图，苍穹神庭占着谷中一整片高地，善用火盆与高地俯射压制迷雾中逼近的尸潮。`,
+    map: spec({ seed: 9127, relief: 'highland', water: 'lakes', trees: 'dense', weather: 'fog' }),
     layer: MIST_HIGHLANDS,
   },
   {

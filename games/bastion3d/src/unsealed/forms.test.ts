@@ -19,7 +19,8 @@ import { calamitiesLoom, sink, siteOf } from './seal.ts';
 
 /** One of them out of its nest, grown and awake if the form asks for it. */
 function field(form: CalamityId): Calamity {
-  openGame();
+  // a map with open ground before every nest, so each kind of strike comes up in the time given
+  openGame(1.5, 5);
   G.unsealed.closed = true;
   const c = cradle(kindOf(form));
   hasten(c, 5.6);

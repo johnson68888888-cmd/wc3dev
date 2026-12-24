@@ -31,11 +31,13 @@ function shot(x: number, z: number, o: ProjOpts): void {
   P.clear();
 }
 
-/** Only camp 0's sleeping guards; returns a point west of the camp whose nearest guard is `dist` m away. */
+/** The first drawn camp: the packs of the map's neutral domain stand before it. */
+const K = 2;
+/** Only that camp's sleeping guards; returns a point west of the camp whose nearest guard is `dist` m away. */
 function campAt(dist: number): { x: number; z: number; far: number } {
   newGame(1);
   G.nextWave = 1e9;
-  for (let i = Z.n - 1; i >= 0; i--) if (Z.camp[i] !== 1) zRemove(i);
+  for (let i = Z.n - 1; i >= 0; i--) if (Z.camp[i] !== K + 1) zRemove(i);
   const xs = rows().map((i) => Z.x[i]);
   const z = Z.z[0];
   let x = Math.min(...xs) - dist;
@@ -86,7 +88,7 @@ test('waking is staggered through wakeT and raises one camp alert with the count
   const alerts = [...Array(EV.n).keys()].filter((k) => EV.kind[k] === E.noiseWake);
   expect(alerts.length).toBe(1);
   expect(EV.v[alerts[0]]).toBe(n);
-  expect(EV.id[alerts[0]]).toBe(0);
+  expect(EV.id[alerts[0]]).toBe(K);
   expect(rows().every((i) => Z.wakeT[i] > 0 || Z.state[i] !== ZSTATE.dormant)).toBe(true);
   EV.clear();
 });

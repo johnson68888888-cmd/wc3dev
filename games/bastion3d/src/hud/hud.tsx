@@ -1,7 +1,9 @@
 // HUD root: top bar, bottom console (minimap | selection | command card), overlays; refreshes the live parts.
+
 import { type JSX, render } from 'preact';
 import { HUD } from '../data/view.ts';
 import { AiPanel } from '../dev/ai-panel.tsx';
+import { domainWatch } from '../fx/domain-watch.ts';
 import { t } from '../i18n/t.ts';
 import { alertEdgeUpdate } from '../minimap/alert-edge.ts';
 import { minimapInit, minimapUpdate } from '../minimap/minimap.ts';
@@ -92,6 +94,7 @@ export function hudUpdate(dt: number): void {
   wait -= dt;
   if (wait > 0) return;
   wait = HUD.refreshS;
+  domainWatch();
   const sig = hudSignature();
   if (sig === seen && tick.value === seenTick) return;
   seen = sig;

@@ -189,9 +189,9 @@ test('a seeded game with waves called every 400 steps never has a non-finite zom
 // The crowned stag's camp joined the large map; his state is hashed.
 test('dormant spawn: pinned zombie count and state hash (default map, large map), large map within budget', () => {
   newGame(1);
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([643, 7, '36811a48']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([628, 9, '6e05ddab']);
   newGame(1, 1, { ...DEFAULT_MAP, size: 'large' });
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([1414, 21, '7ed5ae21']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([1416, 24, 'b9962169']);
   let best = Number.POSITIVE_INFINITY;
   for (let k = 0; k < 5; k++) {
     zClear();
@@ -224,7 +224,7 @@ test('a seeded night: queue draining keeps the state hash after 400 steps', () =
   newGame(0.6, 7);
   command({ t: 'callWave' });
   for (let s = 0; s < 400; s++) simStep(1 / SIM_HZ);
-  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 585, '7f3ad8e3']);
+  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 599, '5778c015']);
 });
 
 test('no sleeper starts on a cell the flow field cannot reach (it would never wake or move)', () => {

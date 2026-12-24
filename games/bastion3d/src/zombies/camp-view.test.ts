@@ -38,8 +38,9 @@ test('camp instances change only on clear, refill or a replaced map and never oc
   const grid = gBlock.slice();
   const add = vi.spyOn(ModelInstances.prototype, 'add');
   const drop = vi.spyOn(ModelInstances.prototype, 'remove');
-  const c = G.camps[0];
-  const start = G.camps.length;
+  const drawn = G.camps.filter((c) => !c.wild);
+  const [c] = drawn;
+  const start = drawn.length;
   campView();
   expect(add).toHaveBeenCalledTimes(start);
   campView();

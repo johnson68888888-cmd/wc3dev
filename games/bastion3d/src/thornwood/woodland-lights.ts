@@ -1,5 +1,5 @@
 // Clocked material masks and bone sockets for the Thornwood collection.
-import { max, smoothstep, texture, uniform } from 'three/tsl';
+import { dot, max, smoothstep, texture, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { halo, StagHeart, swell } from './woodland-heart.ts';
@@ -74,15 +74,20 @@ function prayer(root: T.Group) {
   };
 }
 
-function threshold(tone: string) {
-  return tone === 'amber' ? 0.52 : tone === 'cyan' ? 0.115 : 0.2;
-}
-function lightMask(c: T.Node<'vec3'>, tone: string) {
-  if (tone === 'red') return c.r.sub(max(c.g, c.b).mul(1.6));
-  if (tone === 'violet') return c.b.sub(c.g.mul(1.45));
-  if (tone === 'cyan') return max(c.b, c.g).sub(c.r.mul(1.65));
-  if (tone === 'green') return c.g.sub(c.b.mul(1.1));
-  return c.r.sub(c.b.mul(3)).mul(smoothstep(0.075, 0.31, c.g));
+/** What shines on a model: colour · `by` + max(green, blue) · `cool`, from `edge` up. Numbers, so that the creatures
+ *  share one shader. */
+const SHINE: Record<string, { by: [number, number, number]; cool: number; edge: number }> = {
+  red: { by: [1, 0, 0], cool: -1.6, edge: 0.2 },
+  violet: { by: [0, -1.45, 1], cool: 0, edge: 0.2 },
+  cyan: { by: [-1.65, 0, 0], cool: 1, edge: 0.115 },
+  green: { by: [0, 1, -1.1], cool: 0, edge: 0.2 },
+};
+function shine(c: T.Node<'vec3'>, tone: string) {
+  const of = SHINE[tone];
+  if (!of) return smoothstep(0.52, 0.73, c.r.sub(c.b.mul(3)).mul(smoothstep(0.075, 0.31, c.g)));
+  const mask = dot(c, uniform(new T.Vector3(...of.by))).add(max(c.g, c.b).mul(uniform(of.cool)));
+  const edge = uniform(of.edge);
+  return smoothstep(edge, edge.add(0.21), mask);
 }
 
 export class WoodlandLights {
@@ -104,9 +109,7 @@ export class WoodlandLights {
       // the beetle's plates are polished chitin: tighter highlights than the bark and fur beside it
       if (key === 'iron-stag-beetle') m.roughness *= 0.55;
       const c = texture(o.material.map).rgb;
-      const mask = lightMask(c, tone);
-      const edge = threshold(tone);
-      m.emissiveNode = c.mul(smoothstep(edge, edge + 0.21, mask)).mul(this.light);
+      m.emissiveNode = c.mul(shine(c, tone)).mul(this.light);
       o.material = m;
     });
     if (key === 'ivory-priestess') this.animate = prayer(root);

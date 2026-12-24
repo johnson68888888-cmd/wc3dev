@@ -35,8 +35,6 @@ export function frontierSite(d: Landmark): FrontierSite | undefined {
 }
 const woodKeys = new Set(THORNWOOD_MODELS.map((m) => m.model));
 export const woodlandModel = (key: string): boolean => woodKeys.has(key);
-/** Too wide a domain for anything but the vast maps, unless a map places it by hand. */
-export const vastOnly = (key: string): boolean => woodlandModel(key) || isHallSite(key);
 export const outpostName = (key: FrontierSite): string =>
   isHallSite(key) ? HALL_POSTS[key].name : fieldModel(key).name;
 const FRONTIER_MODELS = new Map([...CANYON_MODELS, ...THORNWOOD_MODELS].map((m) => [m.model, m]));

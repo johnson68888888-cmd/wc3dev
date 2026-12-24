@@ -58,17 +58,14 @@ function tick(seconds: number): void {
     furnaceStep(c, dt);
   }
 }
-test('each canyon base can reach exactly one guardian in dense forest', () => {
+test('each canyon base can reach exactly one guardian in dense forest, a small canyon has none', () => {
   for (const k of [0, 1, 2]) {
-    const { x, z, i } = start('small', k);
+    const { x, z, i } = start('large', k);
     expect(Z.rank[i]).toBe(ZRANK.caldera);
     expect(Z.rank.subarray(0, Z.n).filter((v) => v === ZRANK.caldera)).toHaveLength(1);
     expect(Number.isFinite(fDist[cellIdx(x, z)])).toBe(true);
-    expect(x).toBeGreaterThan(0);
-    expect(z).toBeLessThan(0);
   }
-  newGame(1);
-  expect(G.furnace).toBeNull();
+  expect(() => start('small')).toThrow('missing guardian');
 });
 test('leaving interrupts the full second of exposure, save and load retain a partial tick', () => {
   const { x, z } = start();

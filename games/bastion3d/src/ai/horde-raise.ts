@@ -9,6 +9,7 @@ import { fedNest, nearPost, watched } from '../buildings/outposts.ts';
 import { buildCheck } from '../buildings/tech.ts';
 import { HORDE_RAISE, RAISE_IN } from '../data/ai.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
+import { DOMAIN_GAP } from '../data/domains.ts';
 import { NESTS, RAISE } from '../data/horde-buildings.ts';
 import { waveLimit } from '../data/rules.ts';
 import { OUTPOST } from '../data/siege.ts';
@@ -17,6 +18,7 @@ import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { canPay } from '../sim/wallet.ts';
 import { foeSol } from '../units/foe-target.ts';
+import { atLarge, nearDomain } from '../world/domain-ground.ts';
 import { CAMP } from '../world/grid.ts';
 import type { BrainAction } from './brain.ts';
 import { hordeMay, planRow } from './horde-plan.ts';
@@ -86,8 +88,9 @@ function spotBy(n: Building, key: BuildingKey, r: readonly number[], away: boole
 /** A new nest's spot keeps off the command center, camps, landmarks and the other nests. */
 function roomForNest(x: number, z: number): boolean {
   if (hypot(x - CAMP.x, z - CAMP.z) < RAISE.ccGap) return false;
-  if (G.camps.some((c) => hypot(c.x - x, c.z - z) < RAISE.campGap)) return false;
-  if (LAYER.sites.some((s) => hypot(s.x - x, s.z - z) < RAISE.siteGap)) return false;
+  if (nearDomain(x, z, DOMAIN_GAP.hive)) return false;
+  if (G.camps.some((c) => atLarge(c) && hypot(c.x - x, c.z - z) < RAISE.campGap)) return false;
+  if (LAYER.sites.some((s) => atLarge(s) && hypot(s.x - x, s.z - z) < RAISE.siteGap)) return false;
   return !BLD.some((b) => isNest(b) && hypot(b.x - x, b.z - z) < NESTS.spacing);
 }
 

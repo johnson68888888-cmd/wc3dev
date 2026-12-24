@@ -28,7 +28,7 @@ import { OWN, senseOwn } from './own-view.ts';
 
 const homes = () => BLD.filter((b) => b.f === HUMAN && b.def.key === 'house' && b.alive);
 function start() {
-  newGame(1, 11);
+  newGame(1, 11, { ...DEFAULT_MAP, seed: 6 });
   expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
   const a = playerDeputy().army;
   if (!a) throw Error('missing commander');
@@ -101,7 +101,7 @@ test('war work respects reserves, visibility and recently destroyed lots', () =>
 }, 60000);
 
 test('industrial projection selects only a missing resource and charges the real director for expansion', () => {
-  newGame(2.2, 11);
+  newGame(2.2, 13, { ...DEFAULT_MAP, seed: 6 });
   const h = horde();
   if (!h) throw Error('missing colony');
   const sites = (key: string) => BLD.filter((b) => b.f === H && b.alive && b.def.key === key);

@@ -23,6 +23,8 @@ import { MAXZ, Z, ZSTATE } from './zombies.ts';
 const every = CAMPS.refill.nights;
 const rows = (k: number): number[] =>
   Array.from({ length: Z.n }, (_, i) => i).filter((i) => Z.camp[i] === k + 1 && Z.state[i] !== ZSTATE.dying);
+/** The first drawn camp: the packs of the map's neutral domain stand before it. */
+const K = 2;
 function clear(k: number): void {
   for (const i of rows(k)) zKill(i);
   expect(G.camps[k].left).toBe(0);
@@ -53,7 +55,7 @@ test('blocked rolls take the nearest available cells and never drop guards', () 
 
 test('a hidden random camp steps up at even dawn, stays at the last tier and never doubles up', () => {
   newGame(1);
-  const k = G.camps.findIndex((c) => c.tier === 0);
+  const k = G.camps.findIndex((c) => c.tier === 0 && !c.wild);
   clear(k);
   dawn(every - 1);
   expect(G.camps[k].left).toBe(0);
@@ -94,10 +96,10 @@ test('a hidden random camp steps up at even dawn, stays at the last tier and nev
 
 test('a saved refill pays reduced gold once, no kill or clear XP, rune, gear or loot roll', () => {
   newGame(1);
-  clear(0);
+  clear(K);
   dawn(every);
   loadGame(saveGame());
-  const c = G.camps[0];
+  const c = G.camps[K];
   expect(c.left).toBeGreaterThan(0);
   Object.assign(G.hero, { slot: 0, x: c.x, z: c.z });
   const xp = G.hero.xp;
@@ -105,7 +107,7 @@ test('a saved refill pays reduced gold once, no kill or clear XP, rune, gear or 
   const runes = structuredClone(G.runes);
   const loot = structuredClone(G.loot);
   const seed = SR.loot.state;
-  clear(0);
+  clear(K);
   expect(wallet(HUMAN).gold - gold).toBe(CAMPS.tiers[c.tier].gold * CAMPS.refill.gold);
   expect(G.hero.xp).toBe(xp);
   expect(G.runes).toEqual(runes);
@@ -115,8 +117,8 @@ test('a saved refill pays reduced gold once, no kill or clear XP, rune, gear or 
 
 test('daylight sight, player territory, an occupied centre or a full store defer a refill', () => {
   newGame(1);
-  const [seen, held, blocked] = G.camps;
-  for (let i = 0; i < 3; i++) clear(i);
+  const [seen, held, blocked] = G.camps.slice(K);
+  for (let i = K; i < K + 3; i++) clear(i);
   SOL[0].x = seen.x;
   SOL[0].z = seen.z;
   const cell = cellIdx(held.x, held.z);
@@ -140,7 +142,7 @@ test('daylight sight, player territory, an occupied centre or a full store defer
 
 test('one guard inside the territory boundary defers the whole formation', () => {
   newGame(1);
-  const k = G.camps.findIndex((c) => c.tier === 0);
+  const k = G.camps.findIndex((c) => c.tier === 0 && !c.wild);
   clear(k);
   const c = G.camps[k];
   const home = cellIdx(c.x, c.z);
@@ -153,9 +155,9 @@ test('one guard inside the territory boundary defers the whole formation', () =>
 
 test('turning off fog leaves no unseen camps', () => {
   newGame(1, 1, { ...DEFAULT_MAP, fog: 'off' });
-  clear(0);
+  clear(K);
   dawn(every);
-  expect(G.camps[0].left).toBe(0);
+  expect(G.camps[K].left).toBe(0);
 });
 
 test.each(['ring_fortress', 'winter_gorge'])('%s fixed camps including bosses stay cleared', (id) => {

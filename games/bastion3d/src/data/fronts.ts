@@ -121,7 +121,7 @@ export const FRONTS: Readonly<Record<number, Front>> = {
   9127: {
     tag: t`近距双口`,
     desc: t`东北角是主巢，尸潮从北面和东面逼近。西南一带可选址。`,
-    size: 'medium',
+    size: 'large',
     bases: [
       [23, 72, t`西南`],
       [23, 44, t`西坡`],

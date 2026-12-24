@@ -4,6 +4,7 @@
 import { horde } from '../ai/horde-state.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
+import { DOMAIN_GAP } from '../data/domains.ts';
 import { FACTIONS } from '../data/factions.ts';
 import { colonySite } from '../data/horde-sites.ts';
 import type { UnitDef } from '../data/units.ts';
@@ -13,6 +14,7 @@ import { FOE_TERR, holds, isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { canPay } from '../sim/wallet.ts';
+import { nearDomain } from '../world/domain-ground.ts';
 import { frontReserved, nestGround, waveMouth } from '../world/front-grid.ts';
 import { CELL, fellTree, gBlock, inMap, N, terrData } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
@@ -116,21 +118,25 @@ export function reqMissing(f: number, def: Gated): string {
 
 const FOUND_EDGE = 8;
 
+function foundCellCheck(c: number): string {
+  if (c < 0) return why('offMap');
+  const ix = c % N;
+  const iz = (c / N) | 0;
+  if (Math.min(ix, iz) < FOUND_EDGE || Math.max(ix, iz) >= N - FOUND_EDGE) return why('nearEdge');
+  if (gBlock[c] !== CELL.free && gBlock[c] !== CELL.tree) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
+  return gSite[c] || waveMouth(c) ? why('siteHere') : '';
+}
 /** Why the command centre cannot be founded at (x, z) during open-map base selection, or ''.
  *  Allows flat lowland or highland plateau cells (trees are auto-cleared on founding). */
 export function foundBaseCheck(x: number, z: number): string {
   if (G.founded) return why('alreadyFounded');
   const fp = footprint(BDEF.cc, x, z);
   for (const c of fp.cells) {
-    if (c < 0) return why('offMap');
-    const ix = c % N;
-    const iz = (c / N) | 0;
-    if (ix < FOUND_EDGE || iz < FOUND_EDGE || ix >= N - FOUND_EDGE || iz >= N - FOUND_EDGE) return why('nearEdge');
-    if (gBlock[c] !== CELL.free && gBlock[c] !== CELL.tree) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
-    if (gSite[c] || waveMouth(c)) return why('siteHere');
+    const no = foundCellCheck(c);
+    if (no) return no;
   }
-  if (!flatCells(fp.cells)) return why('notFlat');
-  return '';
+  if (nearDomain(x, z, DOMAIN_GAP.found)) return why('domainHere');
+  return flatCells(fp.cells) ? '' : why('notFlat');
 }
 
 /** placeCheck plus the faction's build list and tech requirement (handles pre-founding CC placement cleanly). */

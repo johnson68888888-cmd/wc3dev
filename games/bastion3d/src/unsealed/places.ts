@@ -9,6 +9,7 @@ import { SEAL } from '../data/calamity-war.ts';
 import { gSite, LAYER } from '../scenario/layer-gen.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { atLarge, gDomain } from '../world/domain-ground.ts';
 import { fDist } from '../world/flow.ts';
 import { frontReserved, waveMouth } from '../world/front-grid.ts';
 import { CAMP, CELL, cellIdx, gBlock, HALF, MAP, N } from '../world/grid.ts';
@@ -25,7 +26,7 @@ const open = (c: number): boolean => gBlock[c] === CELL.free || gBlock[c] === CE
 const level = (x: number, z: number, h: number): boolean => gCorner[z * (N + 1) + x] === h;
 function sound(x: number, z: number): boolean {
   const c = z * N + x;
-  if (!open(c) || gSite[c] || frontReserved(c) || waveMouth(c)) return false;
+  if (!open(c) || gSite[c] || gDomain[c] || frontReserved(c) || waveMouth(c)) return false;
   const h = gCorner[z * (N + 1) + x];
   return level(x + 1, z, h) && level(x, z + 1, h) && level(x + 1, z + 1, h);
 }
@@ -77,8 +78,8 @@ function clearOf(x: number, z: number, w: number, d: number, taken: readonly Pla
   if (taken.some((p) => hypot(p.x - x, p.z - z) < Math.max(SEAL.apart * share, 27))) return false;
   const near = (r: number) => (o: { x: number; z: number }) =>
     Math.max(Math.abs(o.x - x) - w / 2, Math.abs(o.z - z) - d / 2) < r;
-  if (G.camps.some((c) => c.left && near(SEAL.camp * share)(c))) return false;
-  if (LAYER.sites.some(near(SEAL.camp * share))) return false;
+  if (G.camps.some((c) => c.left && atLarge(c) && near(SEAL.camp * share)(c))) return false;
+  if (LAYER.sites.filter(atLarge).some(near(SEAL.camp * share))) return false;
   const walls = near(SEAL.walls * share);
   return !BLD.some((b) => b.alive && isAlly(HUMAN, b.f) && walls(b));
 }

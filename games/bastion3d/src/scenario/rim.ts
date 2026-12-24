@@ -5,6 +5,7 @@ import { type MapLayer, RIM as R } from '../data/map-layer.ts';
 import { findMapPreset } from '../data/map-presets.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
+import { gDomain } from '../world/domain-ground.ts';
 import { flowGridEdited, groundRegion } from '../world/flow.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, LAYOUT, MAP, N, NN } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -61,7 +62,7 @@ function choose(home: number, draw: () => number, pad: number, occupied: Uint8Ar
   let picked = -1;
   let n = 0;
   for (let c = 0; c < NN; c++) {
-    if (gBlock[c] !== CELL.free) continue;
+    if (gBlock[c] !== CELL.free || gDomain[c]) continue;
     const x = cellX(c);
     const z = cellZ(c);
     const r = Math.max(Math.abs(x), Math.abs(z));

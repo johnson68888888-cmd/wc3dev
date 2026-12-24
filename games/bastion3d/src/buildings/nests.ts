@@ -7,6 +7,7 @@ import { hordeFull } from '../ai/horde-state.ts';
 import { inHell } from '../boss/hell.ts';
 import { HORDE } from '../data/ai.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
+import { DOMAIN_GAP } from '../data/domains.ts';
 import { FATHER } from '../data/father.ts';
 import { battleFront, frontPoint } from '../data/fronts.ts';
 import { NESTS, RAISE } from '../data/horde-buildings.ts';
@@ -15,6 +16,7 @@ import { ZTYPE } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { builderOf } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
+import { atLarge, nearDomain } from '../world/domain-ground.ts';
 import { computeFlow, nearestFree } from '../world/flow.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import {
@@ -36,19 +38,31 @@ import { spawnFather } from '../zombies/father.ts';
 import { freeCellsInRing } from '../zombies/waves.ts';
 import { zSpawn } from '../zombies/zombies.ts';
 import { footprint, placeBuilding } from './buildings.ts';
+import { courtRoom } from './nest-room.ts';
 import { buildCheck } from './tech.ts';
 
 function legalNest(x: number, z: number, out: { x: number; z: number }[], compact = false): boolean {
   const near = (x: number, z: number) => (o: { x: number; z: number }) =>
     hypot(o.x - x, o.z - z) < (compact ? RAISE.campGap : NESTS.campGap);
-  if (G.camps.some(near(x, z)) || LAYER.sites.some(near(x, z))) return false;
+  if (nearDomain(x, z, DOMAIN_GAP.hive)) return false;
+  if (G.camps.filter(atLarge).some(near(x, z)) || LAYER.sites.filter(atLarge).some(near(x, z))) return false;
   if (out.some((o) => hypot(o.x - x, o.z - z) < NESTS.spacing)) return false;
   const fp = footprint(BDEF.hive, x, z);
   if (fp.cells.some(frontReserved) || !safePerimeter('hive', fp)) return false;
   if (buildCheck(builderOf('nest'), BDEF.nest, fp, true, true)) return false;
   return true;
 }
-/** Spots tried for the start nests (fixed per map, like the camps), farthest first. */
+/** The hive wants to be far from the city, with room for its walls and an outer gate. */
+function hiveSpot(r: () => number, cand: readonly number[], out: { x: number; z: number }[]): void {
+  const worth = (x: number, z: number): number =>
+    hypot(x - CAMP.x, z - CAMP.z) / HALF + courtRoom(x, z) * NESTS.roomPull;
+  const best = Array.from({ length: cand.length ? NESTS.scouted : 0 }, () => cand[Math.floor(r() * cand.length)])
+    .map((c) => ({ x: cellX(c), z: cellZ(c), worth: worth(cellX(c), cellZ(c)) }))
+    .sort((p, q) => q.worth - p.worth)
+    .find((p) => foundColony(p.x, p.z, out, true));
+  if (best) out.push({ x: best.x, z: best.z });
+}
+/** Spots tried for the start nests (fixed per map, like the camps), the hive's first. */
 function nestSpots(r: () => number): { x: number; z: number }[] {
   const far = HALF - NESTS.edge;
   const cand = freeCellsInRing(far * NESTS.near, far);
@@ -57,7 +71,7 @@ function nestSpots(r: () => number): { x: number; z: number }[] {
   if (front) {
     const [x, z] = frontPoint(MAP, front.hive);
     out.push({ x, z });
-  }
+  } else hiveSpot(r, cand, out);
   // On a crowded front the last free clearings can be rare. Finish with an exhaustive
   // pass without relaxing landmark spacing or crossing the protected approach.
   const extra = cand.length;
@@ -70,8 +84,7 @@ function nestSpots(r: () => number): { x: number; z: number }[] {
     out.push({ x, z });
   }
   if (!out.length) compactSpot(cand, out);
-  if (front) return out;
-  return out.sort((a, b) => hypot(b.x - CAMP.x, b.z - CAMP.z) - hypot(a.x - CAMP.x, a.z - CAMP.z));
+  return out;
 }
 
 /** Raises the start nests with their guards; the rot ground around them starts full grown. */
@@ -127,9 +140,10 @@ function foundColony(x: number, z: number, out: { x: number; z: number }[], comp
 }
 function clearNest(c: number) {
   const cleared = new Set<number>();
-  for (let dz = -13; dz <= 13; dz++)
-    for (let dx = -13; dx <= 13; dx++) {
-      if (dx * dx + dz * dz > 169) continue;
+  const R = NESTS.clearing;
+  for (let dz = -R; dz <= R; dz++)
+    for (let dx = -R; dx <= R; dx++) {
+      if (dx * dx + dz * dz > R * R) continue;
       if ((c % N) + dx < 0 || (c % N) + dx >= N) continue;
       const k = c + dz * N + dx;
       if (gBlock[k] === CELL.tree) {

@@ -33,13 +33,14 @@ describe('PlacementGhost', () => {
     };
     ghost.begin();
     const g = ghost.model('house', make, 2, 3, true);
-    const overlay = g.children.filter((c) => c.renderOrder === 6) as THREE.Mesh[];
+    const overlay = g.children.filter((c) => c.renderOrder === 6) as THREE.InstancedMesh[];
     expect(overlay).toHaveLength(1);
-    const okMat = overlay[0]?.material;
+    const glow = (): number[] => Array.from(overlay[0]?.instanceColor?.array ?? []);
+    const ok = glow();
     ghost.model('house', make, 4, 5, false, 1);
     expect(made).toBe(1);
     expect(g.position.toArray()).toEqual([4, 0, 5]);
-    expect(overlay[0]?.material).not.toBe(okMat);
+    expect(glow()).not.toEqual(ok);
     ghost.begin();
     expect(g.visible).toBe(false);
   });

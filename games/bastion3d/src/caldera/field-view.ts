@@ -48,6 +48,7 @@ import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { coarseTwins } from './canyon-lod.ts';
 import { finishCanyon, pulseCanyon } from './canyon-surface.ts';
 import { canyonUrl } from './files.ts';
+import { heroLayout } from './rig-layout.ts';
 import { drawGiant, FieldRig } from './view.ts';
 
 type Role = FieldHire | Wildlife;
@@ -84,6 +85,7 @@ async function loadOne(files: ModelLoader, item: CanyonModel): Promise<void> {
   finishCanyon(root, key);
   if ('actor' in item) {
     padRig(root);
+    heroLayout(root);
     if (!item.actor.pacific) registerPortrait(key as Role, root, clips);
   }
   await coarseTwins(root, key, wood ? forestLod(key) : undefined);

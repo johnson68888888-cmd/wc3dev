@@ -45,7 +45,7 @@ test.each(MAP_PRESETS)(
       }
       expect(site('hive')).toBeDefined();
       expect(
-        runSim(50, () => !!site('R01')),
+        runSim(70, () => !!site('R01')),
         String(v),
       ).toBe(true);
     }

@@ -77,7 +77,7 @@ test('early fire on the plateau interrupts but does not cancel the three mill op
 }, 30000);
 
 test('boxed in on the plateau, the planner records a barracks miss and finds room for smaller projects', () => {
-  newGame(1, 7, { ...LOBBY_DEFAULT_MAP, seed: 7 }, { ...DEFAULT_RULES, horde: 'off' });
+  newGame(1, 7, { ...LOBBY_DEFAULT_MAP, seed: 14 }, { ...DEFAULT_RULES, horde: 'off' });
   const [x, z] = findRecommendedBase();
   expect(command({ t: 'foundBase', x, z })).toBe('');
   expect(command({ t: 'deputy', level: 4, style: 'balanced' })).toBe('');

@@ -25,6 +25,7 @@ export const onPlain = (x: number, z: number): boolean => x > PLAIN.x0 && x < PL
 export function emptyPlain(): void {
   emptyField();
   LAYER.sites = [];
+  LAYER.fixed = 0;
   LAYER.doc = { sites: [], camps: [], zones: [], triggers: [], features: [] };
   mapReset();
   for (const b of BLD) if (b?.alive && onPlain(b.x, b.z)) bDestroy(b, true);

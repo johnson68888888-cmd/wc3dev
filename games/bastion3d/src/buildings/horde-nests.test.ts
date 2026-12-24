@@ -15,7 +15,7 @@ import { G } from '../sim/game-state.ts';
 import { reasonKey } from '../sim/reason.ts';
 import { uSpawn } from '../units/units.ts';
 import { cellIdx, gRotBlock, terrData } from '../world/grid.ts';
-import { Z, ZSTATE, zIndex, zSpawn } from '../zombies/zombies.ts';
+import { Z, ZSTATE, zIndex, zRowOf, zSpawn } from '../zombies/zombies.ts';
 import { BLD, type Building, bDamage, bDestroy, footprint, placeBuilding } from './buildings.ts';
 import { buildCheck } from './tech.ts';
 
@@ -78,10 +78,10 @@ test('a horde building off its rot decays; the horde heals on its rot', () => {
   const i = zSpawn(ZTYPE.walker, hive.x + hive.def.w / 2 + 2, hive.z, true);
   Z.f[i] = H;
   Z.hp[i] *= 0.5;
-  const was = Z.hp[i];
+  const [id, was] = [Z.id[i], Z.hp[i]];
   zIndex();
   runSim(3);
-  expect(Z.hp[i]).toBeGreaterThan(was);
+  expect(Z.hp[zRowOf(id, i)]).toBeGreaterThan(was);
 });
 
 test('a ranger with no zombie near shoots an enemy building in range; a hit spike tower wakes its nest guards', () => {

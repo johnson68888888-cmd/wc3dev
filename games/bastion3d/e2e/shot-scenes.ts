@@ -1,12 +1,11 @@
 // The fixed scenes of `npm run shots` (tools/shots.ts). Everything runs on the held page clock
 // (scripts/page-clock.ts), so a scene must not depend on how long a load or a click took.
 import type { Page } from '@playwright/test';
-import { matchStarted, openGame } from '../../../e2e-utils.ts';
-import { holdClock, stepFrames } from '../../../scripts/page-clock.ts';
+import { stepFrames } from '../../../scripts/page-clock.ts';
 import { siege } from '../../../scripts/siege.ts';
-import { HINTS } from '../src/data/hints.ts';
 import { DEFAULT_MAP, type MapSpec } from '../src/data/map.ts';
 import { DEFAULT_RULES } from '../src/data/rules.ts';
+import { dismissHint, frameOn, launcher, match, newGame, SETTLE } from './shot-match.ts';
 import {
   awakenedStrike,
   calamitiesOut,
@@ -47,6 +46,8 @@ export const SCENE_SHOTS = {
   'view-ultra': '战场远景：极致画质',
   'horde-3000': '3000 尸潮：极致画质',
   calamities: '五大灾厄：苏醒面板、五条血条',
+  'domain-hidden': '中立领地：未探索时的小地图',
+  domain: '中立领地：熔岩峡谷全景',
 } as const satisfies Record<string, string>;
 export type ShotName = keyof typeof SCENE_SHOTS;
 
@@ -56,8 +57,6 @@ export interface Scene {
   run(page: Page, take: (name: ShotName) => Promise<void>): Promise<void>;
 }
 
-/** Frames for the camera, HUD refresh, shadows and fades to settle after a change with the match paused. */
-const SETTLE = 90;
 /** Match seconds a battle runs before its shot: the horde has reached the walls, shots and fire are in the air. */
 const BATTLE_S = 5;
 
@@ -66,64 +65,10 @@ const STRIKE_FRAMES = 100;
 
 /** The battles' map: no fog of war, so the whole horde is in the picture. */
 const FIELD: MapSpec = { ...DEFAULT_MAP, fog: 'off' };
+/** Holds all neutral domains. */
+const DOMAINS_MAP: MapSpec = { ...DEFAULT_MAP, size: 'vast' };
 /** The close-ups': few trees in front of what is judged. */
 const CLEARING: MapSpec = { ...FIELD, trees: 'sparse' };
-
-/** Opens the launcher with preset `gfx` on `map`, its preview and pictures loaded. */
-async function launcher(page: Page, gfx: string, map = DEFAULT_MAP, hash = ''): Promise<void> {
-  await page.addInitScript((prefs) => localStorage.setItem('bastion3d.prefs', JSON.stringify(prefs)), {
-    lobbyMap: map,
-    gfx,
-  });
-  await openGame(page, 'bastion3d', hash);
-  await page.locator('#map-preview[data-n]').waitFor();
-  await page.waitForLoadState('networkidle');
-}
-
-/** Starts a match, then holds the clock and restarts what ran on during the load: the animation time, the wind and the
- *  HUD's refresh timers (a panel that opens two frames later shows its portrait's animation two frames behind). */
-async function match(page: Page, gfx: string, map?: MapSpec): Promise<void> {
-  await launcher(page, gfx, map);
-  await page.click('#b-start');
-  await matchStarted(page);
-  // rest the pointer on the minimap: no hover tip, no edge scroll
-  const mini = await page.locator('#mini').boundingBox();
-  if (mini) await page.mouse.move(mini.x + mini.width / 2, mini.y + mini.height / 2);
-  await holdClock(page);
-  await ev(page, '__dbg.GU.uTime.value = 0; __dbg.wind.reset(1, "clear"); __dbg.hudUpdate(1)');
-}
-
-/** Runs `start`, which starts a new game, and waits until it has begun. Rebuilding the map's view waits for the GPU;
- *  no frame runs meanwhile, so how long that takes leaves no trace. The random numbers start over: each mesh built took
- *  some for its id, so a map drawn with more meshes would move every later spark. The camera starts at rest: a glide
- *  left over from the load changes which fires are in view and so how many random numbers their sparks take. */
-async function newGame(page: Page, start: () => Promise<unknown>): Promise<void> {
-  await ev(
-    page,
-    `{ const D = __dbg, start = D.startGame;
-      D.startGame = (...a) => { D.startGame = start; return (window.__begun = start(...a)); }; }`,
-  );
-  await start();
-  await page.evaluate('window.__begun');
-  await page.evaluate('window.__reseed()');
-  await ev(page, '{ const C = __dbg.CAM; C.dist = C.tdist; C.yaw = C.tyaw; }');
-}
-
-/** Pauses, puts the camera `dist` m from (x, z) and lets the picture settle. */
-async function frameOn(page: Page, x: number, z: number, dist: number, yaw = 'C.yaw'): Promise<void> {
-  await ev(
-    page,
-    `{ const C = __dbg.CAM; __dbg.setSpeed(0); __dbg.camFocus(${x}, ${z});
-      C.tyaw = C.yaw = ${yaw}; C.tdist = C.dist = ${dist}; }`,
-  );
-  await stepFrames(page, SETTLE);
-}
-
-async function dismissHint(page: Page): Promise<void> {
-  const hint = page.locator('#hint button');
-  // Closing a tip can show another one queued while the first match loaded.
-  for (let i = 0; i < HINTS.length && (await hint.isVisible()); i++) await hint.dispatchEvent('click');
-}
 
 async function panels(page: Page, take: (name: ShotName) => Promise<void>): Promise<void> {
   await match(page, 'ultra');
@@ -295,6 +240,28 @@ export const SCENES: readonly Scene[] = [
       await battle(page, 0);
       await calamitiesOut(page);
       await take('calamities');
+    },
+  },
+  {
+    shots: ['domain-hidden', 'domain'],
+    async run(page, take) {
+      const begin = (map: MapSpec) =>
+        newGame(page, () => ev(page, `window.__reseed(); __dbg.startGame(1, ${JSON.stringify(map)})`));
+      await match(page, 'ultra', DOMAINS_MAP);
+      await begin(DOMAINS_MAP);
+      await frameOn(page, 0, 6, 34);
+      await dismissHint(page);
+      await take('domain-hidden');
+      await begin({ ...DOMAINS_MAP, fog: 'off' });
+      await frameOn(page, 0, 6, 34);
+      await ev(
+        page,
+        `{ const D = __dbg, k = D.Z.id.indexOf(D.G.furnace.wild);
+          window.__lord = { x: D.Z.x[k], z: D.Z.z[k] }; }`,
+      );
+      await dismissHint(page);
+      await frameOn(page, '__lord.x', '__lord.z', 110);
+      await take('domain');
     },
   },
 ];

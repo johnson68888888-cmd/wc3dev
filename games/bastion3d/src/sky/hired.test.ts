@@ -104,7 +104,7 @@ describe('who sells them', () => {
 describe('a hired machine', () => {
   test.each(UNIT_IDS)('%s finds its own foe and wounds it', (id) => {
     const s = hire(SKY_KEY[id]);
-    const foe = dummy(s, 2);
+    const foe = dummy(s, -2); // no trees that way: a foe knocked in among them is out of sight
     runSim(9);
     expect(fighterOf(s)?.id).toBe(id);
     expect(life(foe)).toBeLessThan(1e5 - 100);

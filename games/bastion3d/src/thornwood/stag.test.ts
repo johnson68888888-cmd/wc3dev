@@ -21,7 +21,7 @@ import { reachedAt } from './pact.ts';
 import { stagCast, stagHeld, stagStep, strikeAfter } from './stag.ts';
 
 const dt = 1 / SIM_HZ;
-const SIZES: readonly MapSize[] = ['small', 'medium', 'large'];
+const SIZES: readonly MapSize[] = ['large', 'huge'];
 function start(size: MapSize = 'large', at = 0) {
   const p = MAP_PRESETS.find((m) => m.id === 'emerald_mesa');
   if (!p) throw Error('missing mesa');
@@ -64,7 +64,7 @@ function clearGround(): void {
   for (let k = 0; k < gBlock.length; k++) if (gBlock[k] === CELL.tree) gBlock[k] = CELL.free;
 }
 
-test('every base on the mesa reaches exactly one stag', () => {
+test('every base on the mesa reaches exactly one stag, a small mesa has none', () => {
   for (const size of SIZES)
     for (const at of [0, 1, 2]) {
       const { c, i } = start(size, at);
@@ -73,8 +73,7 @@ test('every base on the mesa reaches exactly one stag', () => {
       expect(Z.rank.subarray(0, Z.n).filter((v) => v === LORD_RANK.stag)).toHaveLength(1);
       expect(Number.isFinite(fDist[cellIdx(c.x, c.z)]), `${size} ${at}`).toBe(true);
     }
-  newGame(1);
-  expect(G.stag).toBeNull();
+  expect(() => start('small')).toThrow('missing stag');
 });
 
 test('a lone marksman is not worth a skill, a squad round him brings the bloom', () => {

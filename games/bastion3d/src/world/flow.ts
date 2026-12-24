@@ -5,6 +5,7 @@ import { BLD, type Building } from '../buildings/buildings.ts';
 import { SOLDIER } from '../data/units.ts';
 import { FLOW_DEF } from '../data/zombies.ts';
 import { FLOW_F, HUMAN, isAlly, isEnemy } from '../sim/faction.ts';
+import { gDomain } from './domain-ground.ts';
 import {
   bodyBlocked,
   CELL,
@@ -33,7 +34,7 @@ const solid = (c: number): boolean => gBlock[c] !== FREE;
  *  trees, water and cliffs stop them; building interiors are sources only. */
 export function flowEnter(c: number): number {
   const b = gBlock[c];
-  if (b === FREE) return gWide[c] ? 1 : FLOW_DEF.narrow;
+  if (b === FREE) return gWide[c] ? (gDomain[c] ? FLOW_DEF.domain : 1) : FLOW_DEF.narrow;
   if (b !== BUILDING) return Number.POSITIVE_INFINITY;
   const bl = BLD[gBld[c]];
   return bl?.def.wall ? FLOW_DEF.wallBase + bl.hp / FLOW_DEF.wallHpPer : 1;

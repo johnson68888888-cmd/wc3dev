@@ -37,5 +37,6 @@ export function openWidePaths(): void {
     treeCost: WIDE.treeCost,
     pocket: FOREST.pocket,
   });
+  for (const c of felled) gBlock[c] = CELL.free; // the kernel may have worked on the copy
   if (felled.length) dropTrees(new Set(felled));
 }

@@ -68,6 +68,7 @@ function spawn(a: Exhibit) {
 function landmarks(items: readonly Exhibit[]) {
   const sites: MapLayer['sites'][number][] = [];
   LAYER.sites = [];
+  LAYER.fixed = 0;
   for (const a of items)
     if ('site' in a) {
       sites.push({ id: String(sites.length), kind: a.site, appearance: a.appearance, name: a.name, at: [0, 0] });

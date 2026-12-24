@@ -4,6 +4,7 @@
 // z = v·HALF; -v is north); generation snaps each to the nearest open ground (scenario/layer-gen.ts).
 
 import { t } from '../i18n/t.ts';
+import type { DomainId } from './domains.ts';
 import type { FxRecipe } from './event-fx.ts';
 import type { FrontierSite, Wildlife } from './frontier.ts';
 import type { HallSite } from './hall-posts.ts';
@@ -104,6 +105,8 @@ export interface MapLayer {
   readonly sites: readonly SiteDoc[];
   readonly camps: readonly CampDoc[];
   readonly randomCamps?: number;
+  /** the neutral powers that hold a domain here (a vast map has them all) */
+  readonly domains?: readonly DomainId[];
   readonly zones: readonly ZoneDoc[];
   readonly waveSides?: readonly number[];
   readonly triggers: readonly Trigger[];

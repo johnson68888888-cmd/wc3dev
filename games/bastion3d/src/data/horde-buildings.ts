@@ -148,6 +148,12 @@ export const NESTS = {
   tries: 400,
   guards: ['walker', 'walker', 'walker', 'walker', 'runner', 'runner', 'fat'],
   guardR: [4, 9],
+  /** The hive: spots looked at, and what each step of room for its walls (buildings/nest-room.ts) is worth against half
+   *  a map's distance from the city */
+  scouted: 600,
+  roomPull: 0.5,
+  /** trees felled round a colony, m */
+  clearing: 15,
 } as const;
 
 /** How the horde raises buildings (design/horde-buildings.md 5). A tower grows by a nest hit within `threatT` s or with

@@ -7,13 +7,16 @@ import { WAVE_DEF as W } from '../data/game.ts';
 import { BASE_SIZE } from '../data/map.ts';
 import { FLOW_DEF } from '../data/zombies.ts';
 import { G } from '../sim/game-state.ts';
+import { gDomain } from '../world/domain-ground.ts';
 import { fDist, fNext } from '../world/flow.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gWide, HALF, MAP, NN } from '../world/grid.ts';
 import { inSideBand } from '../world/wide-paths.ts';
 
-/** A zombie may appear on cell c: free, on a wide passage to the camp, reached by the flow field. */
+/**
+ * A zombie may appear on cell c: free, on a wide passage to the camp, reached by the flow field, in nobody's domain.
+ */
 export const spawnable = (c: number): boolean =>
-  gBlock[c] === CELL.free && gWide[c] === 1 && fDist[c] < Number.POSITIVE_INFINITY;
+  gBlock[c] === CELL.free && gWide[c] === 1 && !gDomain[c] && fDist[c] < Number.POSITIVE_INFINITY;
 
 /** Cell offset (dx, dz) from CAMP lies in compass quadrant k (DIRS4: east, west, south, north). */
 function inCampSide(k: number, dx: number, dz: number): boolean {

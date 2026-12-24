@@ -4,12 +4,18 @@ import { footprint, placeBuilding } from '../buildings/buildings.ts';
 import { buildCheck } from '../buildings/tech.ts';
 import { ALLY_PLAN as P } from '../data/ally.ts';
 import { BDEF } from '../data/buildings.ts';
+import { DOMAIN_GAP } from '../data/domains.ts';
 import { battleFront, frontAlly } from '../data/fronts.ts';
 import { SUPPORT_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { nearDomain } from './domain-ground.ts';
 import { fDist } from './flow.ts';
 import { CAMP, cellIdx, MAP } from './grid.ts';
 
+function allyGround(x: number, z: number): boolean {
+  const c = cellIdx(x, z);
+  return c >= 0 && Number.isFinite(fDist[c]) && !nearDomain(x, z, DOMAIN_GAP.found);
+}
 function tryRing(radius: number): boolean {
   const f = SUPPORT_F;
   const fp = footprint(BDEF.cc, 0, 0);
@@ -20,8 +26,7 @@ function tryRing(radius: number): boolean {
       const dz = side % 2 ? radius : -t;
       const sign = 1 - 2 * (side >> 1);
       footprint(BDEF.cc, CAMP.x + dx * sign, CAMP.z + dz * sign, fp);
-      const c = cellIdx(fp.cx, fp.cz);
-      if (c < 0 || !Number.isFinite(fDist[c]) || buildCheck(f, BDEF.cc, fp)) continue;
+      if (!allyGround(fp.cx, fp.cz) || buildCheck(f, BDEF.cc, fp)) continue;
       placeBuilding('cc', fp.cx, fp.cz, true, f);
       return true;
     }
