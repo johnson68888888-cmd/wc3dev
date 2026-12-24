@@ -1,6 +1,6 @@
 // The goddess's book in the empress's moves: pages thrown open behind the disc, pages that shut over the well, loose
-// leaves that hang in the held breath and are cut, and great leaves standing round the black sun.
-import { BLACK_SUN, DARKWELL, MOMENT, SUNDISC } from '../data/arcane-lord.ts';
+// leaves that hang in the held breath and are cut, and the ash of leaves after the black sun.
+import { DARKWELL, MOMENT, SUNDISC } from '../data/arcane-lord.ts';
 import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import { SHEET } from './grand/leaves.ts';
@@ -117,37 +117,6 @@ export function cutLeaves(l: Loom, s: S, a: number): void {
       [size * 0.5, size, size],
       2 * flash(a, 0.6),
     );
-  }
-}
-/** Where the great leaves stand round the shadow: none across a lane. */
-const STANDS = [0, 1.08, 1.57, 2.06, Math.PI, -2.06, -1.57, -1.08];
-/** Great leaves of script rise round the shadow and bend towards the sun; what lands blows them over and they burn. */
-export function sunLeaves(l: Loom, s: S, a: number, left: number): void {
-  const { snap, land, r } = BLACK_SUN;
-  if (a > land + 1.2) return;
-  const blown = 1 - (1 - span(a, land, land + 0.22)) ** 2;
-  for (const [k, at] of STANDS.entries()) {
-    const wait = 0.35 + 0.07 * k;
-    const up = easedTo(a, wait, wait + 0.5) * left;
-    if (up <= 0) continue;
-    const turn = s.yaw + at;
-    const tense = easedTo(a, 0.9, snap);
-    // a breath in the paper, held with everything else
-    const breath = 0.05 * Math.sin(Math.min(a, snap) * 3 + k);
-    l.grand.leaves.put({
-      x: s.x + Math.sin(turn) * r * 0.86,
-      z: s.z + Math.cos(turn) * r * 0.86,
-      yaw: turn + Math.PI / 2,
-      side: 1,
-      turn: (1.35 * up + breath) * (1 - blown) + 0.02,
-      bend: (0.35 + 0.75 * tense) * (1 - blown) - 0.5 * Math.sin(Math.PI * blown),
-      wide: 7.5,
-      long: 5.9,
-      sheet: SHEET.chapter,
-      heat: 0.15 + 0.35 * tense + 0.8 * flash(a - land, 0.4),
-      gone: Math.max(1 - easedTo(a, wait, wait + 0.4), 1 - left, easedTo(a, land + 0.3, land + 1.1)),
-      lift: 0.05,
-    });
   }
 }
 /** The ring of leaves is blown out over the field, alight, and comes down slowly. */
