@@ -1,5 +1,6 @@
-// Icon glyphs of the calamities.
-import type { Glyph } from './glyph.ts';
+// Icon glyphs of the calamities and their nests.
+import type { NestKey } from '../../data/calamity-nests.ts';
+import { type Glyph, o } from './glyph.ts';
 
 export const FIENDS = {
   'abyss-mother': { d: 'M3 6L9 9L13 3L17 9L23 6L20 15Q18 22 13 23Q8 22 6 15Z M9 14L11 18L13 14L15 18L17 14' },
@@ -14,3 +15,26 @@ export const FIENDS = {
     d: 'M9 4H17L19 10L16 15H10L7 10Z M13 7V12 M7 10L2 15L5 23 M19 10L24 8L22 17L18 14 M10 15L9 23 M16 15L17 23',
   },
 } as const satisfies Record<string, Glyph>;
+
+export const CRADLE_ICONS: Readonly<Record<NestKey, Glyph>> = {
+  calamityCitadel: {
+    d: 'M3 23V11L6 8V13H9V6L13 2L17 6V13H20V8L23 11V23Z M10 23V17Q13 13 16 17V23 M11 9H15',
+    f: 'M3 23V11L6 8V13H9V6L13 2L17 6V13H20V8L23 11V23Z',
+  },
+  calamityAbyss: {
+    d: `${o(13, 10, 6)} M13 4V16 M7 10H19 M2 23Q6 17 13 18Q20 17 24 23Z M5 5L3 3 M21 5L23 3`,
+    f: 'M2 23Q6 17 13 18Q20 17 24 23Z',
+  },
+  calamityCourt: {
+    d: 'M4 23V10L8 3L12 10V14H14V10L18 3L22 10V23Z M10 23L11 17H15L16 23 M8 12V16 M18 12V16',
+    f: 'M4 23V10L8 3L12 10V14H14V10L18 3L22 10V23Z',
+  },
+  calamityWarren: {
+    d: 'M2 23Q3 8 13 7Q23 8 24 23Z M7 23Q8 14 13 13Q18 14 19 23 M9 16L10.5 19 M13 14V18 M17 16L15.5 19',
+    f: 'M2 23Q3 8 13 7Q23 8 24 23Z',
+  },
+  calamityFurnace: {
+    d: 'M5 23V12L8 9H18L21 12V23Z M8 9V3H11V9 M15 9V5H18V9 M9 23V17H17V23 M13 22Q10 20 13 17Q16 20 13 22',
+    f: 'M5 23V12L8 9H18L21 12V23Z',
+  },
+};

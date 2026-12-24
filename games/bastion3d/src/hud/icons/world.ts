@@ -3,7 +3,7 @@
 import type { BuildingKey } from '../../data/buildings.ts';
 import { COLONY_KEYS, type ColonyKey } from '../../data/horde-sites.ts';
 import type { UnitKey } from '../../data/units.ts';
-import { FIENDS } from './fiends.ts';
+import { CRADLE_ICONS, FIENDS } from './fiends.ts';
 import { type Glyph, o } from './glyph.ts';
 
 const HELM = 'M6 4 H20 V14 Q20 20 13 23 Q6 20 6 14 Z';
@@ -15,6 +15,7 @@ const PODS = [5.5, 8.5, 17.5, 20.5].flatMap((x) => [9, 13].map((y) => o(x, y, 1)
 
 export const WORLD_ICON = {
   ...(Object.fromEntries(COLONY_KEYS.map((k) => [k, { d: ZOMBIE }])) as Record<ColonyKey, Glyph>),
+  ...CRADLE_ICONS,
   hive: {
     d: 'M3 22 Q5 10 13 8 Q21 10 23 22 Z M8 22 Q9 14 13 13 Q17 14 18 22 M13 8 V4 M9 9 L7 5 M17 9 L19 5',
     f: 'M3 22 Q5 10 13 8 Q21 10 23 22 Z',

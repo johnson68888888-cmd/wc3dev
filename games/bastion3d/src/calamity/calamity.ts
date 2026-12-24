@@ -2,17 +2,22 @@
 // is stood up again. What its moves do to their victims is each one's own.
 import { BREAK, type CalamityClip, type CalamityId, calamityClip, type Nature } from '../data/calamity.ts';
 import { NATURES } from '../data/calamity-natures.ts';
+import { GREAT } from '../data/calamity-war.ts';
 import type { FiendId } from '../data/calamity-wild.ts';
 import { ARENA, callOff, type Omen } from './arena.ts';
+import { mayToll, toll } from './chorus.ts';
 import { practise } from './drills.ts';
+import { type Duty, flinches, sips } from './duty.ts';
 import { HAND, type Hand } from './hand.ts';
 import { LENS } from './lens.ts';
 import type { Nest } from './nest.ts';
 import { alivePrey, nearestPrey, type Prey, whereIs } from './prey.ts';
 import type { Actor } from './roll.ts';
+import { hideOf, wage } from './war-mind.ts';
 
 /** What the lab may ask of any of them, beside a move by its name. */
-export type Bearing = 'free' | 'idle' | 'alert' | 'walk' | 'turn' | 'hurt' | 'broken' | 'death' | 'birth' | 'awaken';
+export type Bearing =
+  'free' | 'war' | 'idle' | 'alert' | 'walk' | 'turn' | 'hurt' | 'broken' | 'death' | 'birth' | 'awaken';
 const STILL = ['Idle', 'Alert', 'Walk', 'Brood'];
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 /** Seconds it lies dead before the lab stands it up again. */
@@ -43,16 +48,19 @@ export abstract class Calamity implements Actor {
   /** Where the running move is aimed. */
   readonly aim = { x: 0, z: 0 };
   drill = 'free';
+  /** On a map: what it is there for. */
+  duty: Duty | undefined;
   /** The nest it is still in. */
   den: Nest | undefined;
   /** Everything of its own still going on in the world; it is cut when it is broken off. */
   pending: Omen[] = [];
   /** Metres walked, for the gait. */
   walked = 0;
-  private readonly ready = new Map<string, number>();
+  readonly ready = new Map<string, number>();
   rest = 0;
   protected sore = 0;
-  private calm = 9;
+  /** Seconds since it struck or was struck. */
+  calm = 9;
 
   /** Fights for the hand and through the lens that are there as it is made. */
   constructor(form: CalamityId, x: number, z: number, yaw: number) {
@@ -71,7 +79,7 @@ export abstract class Calamity implements Actor {
     return NATURES[this.form];
   }
   get full(): number {
-    return this.nature.hp;
+    return this.nature.hp * (this.duty?.vigor ?? 1);
   }
   get guard(): FiendId {
     return this.form;
@@ -82,6 +90,10 @@ export abstract class Calamity implements Actor {
   /** Those who serve it. */
   get train(): readonly Actor[] {
     return NOBODY;
+  }
+  /** It does as it pleases, on show or on a map. */
+  get fights(): boolean {
+    return this.drill === 'free' || this.drill === 'war';
   }
   get down(): boolean {
     return this.clip === 'Death';
@@ -103,6 +115,7 @@ export abstract class Calamity implements Actor {
     return calamityClip(this.form, clip);
   }
   waits(move: string): number {
+    if (this.duty && GREAT.has(move) && !mayToll(this)) return 1;
     return Math.max(0, (this.ready.get(move) ?? 0) - ARENA.time);
   }
   /** World point of the art's (ahead, up, right) metres. */
@@ -129,7 +142,11 @@ export abstract class Calamity implements Actor {
     this.calm = 0;
     if (this.hp <= 0) this.fall();
     else if (this.sore > this.full * BREAK && this.nature.frail.includes(this.clip)) this.breakOff();
-    else if (this.sore > this.full * 0.05 && this.still) this.begin('Hurt');
+    else if (this.sore > this.full * 0.05 && this.still && flinches(this.duty, ARENA.time)) this.begin('Hurt');
+  }
+  /** What is left of a blow of `dmg` before it reaches its life. */
+  hide(dmg: number): number {
+    return hideOf(this, dmg);
   }
   private cut(): void {
     callOff(this);
@@ -146,7 +163,7 @@ export abstract class Calamity implements Actor {
   }
   heal(by: number): void {
     if (this.down) return;
-    const got = Math.min(by, this.full - this.hp);
+    const got = Math.min(this.duty ? sips(this.duty, by, this.full, ARENA.time) : by, this.full - this.hp);
     this.hp += got;
     ARENA.healed += got;
   }
@@ -174,14 +191,14 @@ export abstract class Calamity implements Actor {
   }
   protected finish(): void {
     if (this.down) {
-      if (this.t > this.clipOf('Death').seconds + RISE) this.renew();
+      if (!this.duty && this.t > this.clipOf('Death').seconds + RISE) this.renew();
       return;
     }
     if (this.clip === 'Birth') {
-      this.drill = 'free';
+      this.drill = this.duty ? 'war' : 'free';
       this.den = undefined;
     }
-    this.rest = this.drill === 'free' ? this.nature.rest : 0.8;
+    this.rest = this.fights ? this.nature.rest : 0.8;
     this.begin('Idle');
   }
   /** Goes on turning after its mark until shortly before the first blow falls. */
@@ -205,7 +222,7 @@ export abstract class Calamity implements Actor {
   /** Walks towards (x, z), and only as fast as it already faces it. */
   go(x: number, z: number, dt: number): void {
     const off = this.face(x, z, dt);
-    const by = this.nature.speed * this.haste * dt * Math.max(0, Math.cos(off));
+    const by = this.nature.speed * this.haste * (this.duty?.pace ?? 1) * dt * Math.max(0, Math.cos(off));
     this.x += Math.sin(this.yaw) * by;
     this.z += Math.cos(this.yaw) * by;
     // turning on the spot still takes steps
@@ -213,11 +230,17 @@ export abstract class Calamity implements Actor {
     this.stand('Walk');
   }
   start(move: string): void {
+    this.calm = 0;
     this.ready.set(move, ARENA.time + this.nature.moves[move].wait);
     if (this.mark) Object.assign(this.aim, { x: this.mark.x, z: this.mark.z });
     this.begin(move);
+    if (this.duty) toll(this, move);
   }
   protected think(dt: number): void {
+    if (this.drill === 'war' && this.duty) {
+      wage(this, this.duty, dt);
+      return;
+    }
     if (this.calm > 8 && this.drill === 'free') this.heal(this.full * 0.02 * dt);
     this.mark = nearestPrey(
       this.x + Math.sin(this.yaw) * 6,
@@ -265,7 +288,7 @@ export abstract class Calamity implements Actor {
   /** From how far it starts `move`. */
   protected abstract near(move: string): number;
   /** Its best move in a free fight now, if any. */
-  protected abstract choose(mark: Prey): string | undefined;
+  abstract choose(mark: Prey): string | undefined;
   /** What blow `k` of the clip does, and what goes on between the blows. */
   protected abstract land(k: number): void;
   protected abstract during(was: number, dt: number): void;

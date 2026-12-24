@@ -24,6 +24,8 @@ export interface Actor {
   /** Nothing of it can be struck. */
   readonly buried: boolean;
   take(dmg: number): void;
+  /** What is left of a blow of `dmg` before it reaches its life. */
+  hide?(dmg: number): number;
 }
 export const HUNTERS: Calamity[] = [];
 export function actorOf(who: number): Actor | undefined {

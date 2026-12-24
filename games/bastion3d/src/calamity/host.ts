@@ -54,7 +54,7 @@ function settle(b: Actor, i: number): void {
   Z.z[i] = worldZ(b.z + cos(b.yaw) * head * 0.55);
   Z.yaw[i] = b.yaw;
   Z.vx[i] = Z.vz[i] = 0;
-  Z.stun[i] = Z.slow[i] = 0;
+  Z.stun[i] = 0;
 }
 /** Row `i` has been killed: its owner falls with it, and leaves it to the crowd's dead. */
 export function fell(i: number): boolean {

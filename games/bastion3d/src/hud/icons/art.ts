@@ -1,5 +1,6 @@
 // Painterly WebP sprite-atlas map for portraits (allies, monsters, buildings), items, stones, statuses, skills & stats.
 
+import calamityHd from '../../assets/icons/2x/calamity.webp';
 import courtHd from '../../assets/icons/2x/court.webp';
 import forgeHd from '../../assets/icons/2x/forge.webp';
 import frontierHd from '../../assets/icons/2x/frontier.webp';
@@ -27,6 +28,7 @@ import swordmasterHd from '../../assets/icons/2x/swordmaster.webp';
 import talentsHd from '../../assets/icons/2x/talents.webp';
 import wardHd from '../../assets/icons/2x/ward.webp';
 import woodlandHd from '../../assets/icons/2x/woodland.webp';
+import calamity from '../../assets/icons/calamity.webp';
 import court from '../../assets/icons/court.webp';
 import forge from '../../assets/icons/forge.webp';
 import frontier from '../../assets/icons/frontier.webp';
@@ -55,6 +57,7 @@ import talents from '../../assets/icons/talents.webp';
 import ward from '../../assets/icons/ward.webp';
 import woodland from '../../assets/icons/woodland.webp';
 import warehouse from '../../assets/warehouse.webp';
+import { NEST_KEYS } from '../../data/calamity-nests.ts';
 import { COURT_PACT, COURT_TROOPS } from '../../data/court-hires.ts';
 import { MAT_KEYS } from '../../data/forge.ts';
 /** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
@@ -97,14 +100,7 @@ const BUILDINGS = grid([portraitsBuildings, portraitsBuildingsHd], 7, 3, [
   ...'brazier dock hive nest spike pool crest'.split(' '),
 ]);
 const ITEMS_BASIC = grid([itemsBasic, itemsBasicHd], 4, 4, [
-  'sword',
-  'armor',
-  'boots',
-  'scope',
-  'gloves',
-  'blade',
-  'cloak',
-  'potion',
+  ...'sword armor boots scope gloves blade cloak potion'.split(' '),
   ...'gear:bow gear:crossbow gear:mail gear:shield gear:helm gear:amulet gear:ring gear:boots'.split(' '),
 ]);
 const ITEMS_RARE = grid([itemsRare, itemsRareHd], 4, 4, [
@@ -206,17 +202,18 @@ const ART: Readonly<Record<string, ArtTile>> = {
   ),
   ...grid([hiring, hiringHd], 2, 1, ['mercenaryCamp', 'lordAltar']),
   ...grid([pact, pactHd], 2, 1, ['caldera', 'colossus']),
-  ...grid([woodland, woodlandHd], 7, 1, [
-    'woodland-pikeman',
-    'net-hunter',
-    'ivory-priestess',
-    'tomb-oak',
-    'tusk-boar',
-    'web-spider',
-    'iron-stag-beetle',
-  ]),
+  ...grid(
+    [woodland, woodlandHd],
+    7,
+    1,
+    'woodland-pikeman net-hunter ivory-priestess tomb-oak tusk-boar web-spider iron-stag-beetle'.split(' '),
+  ),
   ...grid([stag, stagHd], 1, 1, ['crown-stag']),
   ...grid([court, courtHd], 6, 1, [...COURT_TROOPS, ...COURT_PACT]),
+  ...grid([calamity, calamityHd], 6, 2, [
+    ...NEST_KEYS,
+    ...'bone-emperor abyss-mother fallen-emperor eclipsed-god pale-widow blood-ancestor runaway-god'.split(' '),
+  ]),
   ...{ zombie: UNITS['foe:walker'], ...BUILDINGS },
   ...grid([siege2, siege2Hd], 4, 1, ['mortar', 'foe:witch', 'totem', 'pit']),
   ...grid([warehouse, warehouse], 1, 1, ['warehouse']),
@@ -260,14 +257,12 @@ const ART: Readonly<Record<string, ArtTile>> = {
     2,
     'leg:rift leg:resolve leg:cyclone leg:mirror leg:marrow leg:drake'.split(' '),
   ),
-  ...grid([regalia, regaliaHd], 3, 2, [
-    'set:wind:0',
-    'set:wind:1',
-    'set:wind:2',
-    'set:winter:0',
-    'set:winter:1',
-    'set:winter:2',
-  ]),
+  ...grid(
+    [regalia, regaliaHd],
+    3,
+    2,
+    'wind:0 wind:1 wind:2 winter:0 winter:1 winter:2'.split(' ').map((k) => `set:${k}`),
+  ),
   ...grid([relics, relicsHd], 5, 3, [
     'frostOrb',
     'vampMask',

@@ -3,8 +3,10 @@
 import { guardOf } from '../data/hall-posts.ts';
 import { UNIT, type UnitId } from '../data/sky-units.ts';
 import { SKY_RANK } from '../data/sky-wild.ts';
+import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { addHouse, type Shape } from '../units/guest.ts';
+import { BLAME } from '../zombies/zombie-damage.ts';
 import { Z } from '../zombies/zombies.ts';
 import { runLate } from './deeds.ts';
 import { flyAll } from './flight.ts';
@@ -48,6 +50,11 @@ addHouse({
   strike: guardStrike,
   raze: guardRaze,
   bear: (i, dmg) => (Z.rank[i] < LOWEST ? dmg : guardBear(i, dmg)),
+  fell(i) {
+    // the lock of the five calamities counts as broken only by the player's side
+    if (Z.rank[i] === SKY_RANK.J3 && (BLAME.f < 0 || isAlly(HUMAN, BLAME.f))) G.unsealed.slain = true;
+    return false;
+  },
   holds(i) {
     const m = Z.rank[i] < LOWEST ? undefined : machineIn(i);
     return !!m && !isStill(m.clip);

@@ -82,7 +82,7 @@ function siphon(m: Matriarch, k: number): void {
     mangle(p, D * SIPHON.end, true);
     if (p.kind !== 'wall') m.feed();
   }
-  m.heal((MATRIARCH.hp - m.hp) * SIPHON.heal);
+  m.heal((m.full - m.hp) * SIPHON.heal);
 }
 function plunge(m: Matriarch): void {
   const [x, , z] = m.spot(matriarchClip('Dive').at?.[0] ?? [6, 0, 0]);

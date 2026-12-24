@@ -10,10 +10,11 @@ import { STONE_BURSTS, THROUGH } from './crystal-show.ts';
 import { through, worldX, worldZ } from './lens.ts';
 import { inNest, LAIRS, NEST, nestAge, nestSpot } from './nest.ts';
 import { HUNTERS } from './roll.ts';
+import { SIGHT } from './sight.ts';
 import { BREAKOUT } from './wall-break.ts';
 
 const say = (x: number, z: number, k: CalamitySound | undefined): void => {
-  if (k) cueAt(worldX(x), worldZ(z), `calamity:${k}`, CALAMITY_CUES[k]);
+  if (k && SIGHT.sees(worldX(x), worldZ(z), 30)) cueAt(worldX(x), worldZ(z), `calamity:${k}`, CALAMITY_CUES[k]);
 };
 const CRYSTAL: SoundRows<CalamitySound> = [
   [THROUGH, 'shiver'],

@@ -105,7 +105,7 @@ export class Matriarch extends Calamity {
   protected near(move: string): number {
     return NEAR[move] ?? SPIT.far;
   }
-  protected choose(mark: Prey): string | undefined {
+  choose(mark: Prey): string | undefined {
     return chooseMove(this, mark);
   }
   protected land(k: number): void {

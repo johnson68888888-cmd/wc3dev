@@ -154,6 +154,7 @@ function campHash(h: Hasher): void {
   courtHash(h);
   skyHash(h);
   calamityHash(h);
+  if (G.unsealed.freed || G.unsealed.slain || G.unsealed.kneels) h.str(JSON.stringify(G.unsealed));
   sceneHash(h);
 }
 /** The map layer's landmarks, triggers and sky, and what the match remembers of its lords. */

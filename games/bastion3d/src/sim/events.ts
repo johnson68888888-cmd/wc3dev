@@ -231,6 +231,26 @@ export const E = {
   fortContact: 119,
   /** The wild emperor of the sky forge fell for good, once a match (sky/legacy.ts). x, z = where. */
   emperorFell: 120,
+  /**
+   * The seal of the five calamities broke: v = 1 the emperor fell, 2 the father turned time back (unsealed/seal.ts).
+   */
+  sealBroken: 121,
+  /** x, z = a nest that breaks out of the ground, v = its kind (KINDS index), id = building id. */
+  cradleRose: 122,
+  /** x, z = a nest that sinks back, v = its kind, id = gold for whoever tore it down (-1: nobody did). */
+  cradleSank: 123,
+  /** v = seconds until the first of them comes out, id = bits of their kinds (KINDS index). */
+  calamityDue: 124,
+  /** x, z = where it comes out, v = its kind, id = its number in the fight. */
+  calamityBorn: 125,
+  /** x, z, v = its kind: it takes on its second form. */
+  calamityWoke: 126,
+  /** x, z, v = its kind, id = gold: it fell. */
+  calamityFell: 127,
+  /** id = bits of the kinds that set out together. */
+  calamityMarch: 128,
+  /** x, z = the father, v = 0 he kneels and time gathers, 1 the ground opens. */
+  fatherRewind: 129,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

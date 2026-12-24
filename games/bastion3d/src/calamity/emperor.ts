@@ -42,7 +42,7 @@ export class BoneEmperor extends Calamity {
   protected near(move: string): number {
     return NEAR[move] ?? this.nature.close;
   }
-  protected choose(mark: Prey): EmperorMove | undefined {
+  choose(mark: Prey): EmperorMove | undefined {
     return chooseStroke(this, mark);
   }
   protected land(k: number): void {

@@ -4,6 +4,7 @@ import type { CalamityId } from '../data/calamity.ts';
 import { LANCE, PUPPETS, RIP, SWARM } from '../data/calamity-crimson.ts';
 import { BAT_SWAP, SHOWER, TALONS, WIDOW } from '../data/calamity-widow.ts';
 import { Calamity } from './calamity.ts';
+import { proclaim } from './chorus.ts';
 import { chooseCrimson, duringCrimson, landCrimson } from './crimson-acts.ts';
 import { NEST } from './nest.ts';
 import { alivePrey, type Prey, thickOf } from './prey.ts';
@@ -89,7 +90,7 @@ export class PaleWidow extends Calamity {
   protected near(move: string): number {
     return NEAR[move] ?? this.nature.close;
   }
-  protected choose(mark: Prey): string | undefined {
+  choose(mark: Prey): string | undefined {
     return this.awake ? chooseCrimson(this, mark) : chooseWidow(this, mark);
   }
   protected land(k: number): void {
@@ -100,7 +101,7 @@ export class PaleWidow extends Calamity {
     if (this.awake) duringCrimson(this, was, dt);
   }
   protected override think(dt: number): void {
-    if (!this.awake && this.drill === 'free' && this.wounds > this.full * (1 - WIDOW.wakes)) this.awaken();
+    if (!this.awake && this.fights && this.wounds > this.full * (1 - WIDOW.wakes)) this.awaken();
     else super.think(dt);
   }
   override awaken(): void {
@@ -108,6 +109,7 @@ export class PaleWidow extends Calamity {
     else {
       this.form = 'V12';
       this.retinue.swear();
+      proclaim(this);
       this.begin('Redden');
       landWidow(this, 0);
     }

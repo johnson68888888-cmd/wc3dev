@@ -1,6 +1,8 @@
 // Boss tramples trees: felled trees fall away from the boss and crush units under their fall line when they land.
+
 import { type Hasher, hypot } from '@wc3dev/core';
 import { hordeFull } from '../ai/horde-state.ts';
+import { FIEND_LOWEST } from '../data/calamity-wild.ts';
 import { BOSS_DEF as D, FELL, ZT, ZTYPE } from '../data/zombies.ts';
 import { SOL, uDamage } from '../units/units.ts';
 import { CELL, cellX, cellZ, fellTree, gBlock, HALF, inMap, N, trees } from '../world/grid.ts';
@@ -47,7 +49,8 @@ function segDist(f: Fall, px: number, pz: number): number {
 }
 let cur: Fall = { x: 0, z: 0, dx: 0, dz: 0, len: 0, t: 0, source: -1 };
 function crushVisit(j: number): void {
-  if (Z.state[j] === ZSTATE.dying || Z.type[j] === ZTYPE.boss) return;
+  // whoever fells trees by walking feels none of them
+  if (Z.state[j] === ZSTATE.dying || Z.type[j] === ZTYPE.boss || Z.rank[j] >= FIEND_LOWEST) return;
   if (segDist(cur, Z.x[j], Z.z[j]) - ZT[Z.type[j]].rad <= D.crushW) zDamage(j, D.crushDmg, 'chaos');
 }
 
@@ -60,9 +63,9 @@ function land(f: Fall): void {
 }
 
 /** Fells the tree on cell c falling along (dx, dz), and starts its crush timer. */
-function topple(c: number, tx: number, tz: number, dx: number, dz: number, source: number): void {
+function topple(c: number, tx: number, tz: number, dx: number, dz: number, source: number, r: number): void {
   const dist = hypot(dx, dz);
-  if (dist > D.trampleR) return;
+  if (dist > r) return;
   let s = 1;
   for (const t of trees) if (t.c === c) s = t.s;
   // Only the visual event uses an angle. Save the unit vector directly for deterministic crushing.
@@ -70,18 +73,18 @@ function topple(c: number, tx: number, tz: number, dx: number, dz: number, sourc
   falls.push({ x: tx, z: tz, dx: dist ? dx / dist : 1, dz: dist ? dz / dist : 0, len: FELL.reach * s, t: 0, source });
 }
 
-/** Fells every tree whose cell centre is within trampleR of (x, z), falling away from that point. */
-export function trampleTrees(x: number, z: number, source = -1): void {
+/** Fells every tree whose cell centre is within `reach` m of (x, z), falling away from that point. */
+export function trampleTrees(x: number, z: number, source = -1, reach: number = D.trampleR): void {
   const ix = Math.floor(x + HALF);
   const iz = Math.floor(z + HALF);
-  const r = Math.ceil(D.trampleR);
+  const r = Math.ceil(reach);
   for (let dz = -r; dz <= r; dz++) {
     for (let dx = -r; dx <= r; dx++) {
       const c = (iz + dz) * N + ix + dx;
       if (!inMap(ix + dx, iz + dz) || gBlock[c] !== CELL.tree) continue;
       const tx = cellX(c);
       const tz = cellZ(c);
-      topple(c, tx, tz, tx - x, tz - z, source);
+      topple(c, tx, tz, tx - x, tz - z, source, reach);
     }
   }
 }

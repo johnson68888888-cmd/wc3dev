@@ -22,7 +22,7 @@ import { groundY } from '../world/heights.ts';
 import { shotCellBlocked } from '../world/vision.ts';
 import { noiseAt } from '../zombies/noise.ts';
 import { zStatusAdd } from '../zombies/status.ts';
-import { zDamage, zDamageArea, zDodges } from '../zombies/zombie-damage.ts';
+import { BLAME, zDamage, zDamageArea, zDodges } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { firePotBurst, mortarBurst } from './firebearer.ts';
 import { flightHeight, flightProgress } from './flight.ts';
@@ -228,6 +228,7 @@ function land(i: number): void {
     EV.emit(E.sunOrigin, P.sx[i], P.sy[i], P.sz[i], P.arc[i], sun);
     EV.emit(E.sunImpact, P.x[i], P.y[i], P.z[i], P.crit[i], sun);
   }
+  BLAME.f = P.f[i];
   strike(
     P.zi[i],
     P.dmg[i],
@@ -238,6 +239,7 @@ function land(i: number): void {
     pierce,
     mine && P.own[i] === -1,
   );
+  BLAME.f = -1;
 }
 
 /** Soldier s's atk shot or blow hits zombie zi: a kill counts for s; applies hero legend effects. */

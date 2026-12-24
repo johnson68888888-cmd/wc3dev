@@ -2,6 +2,7 @@
 // it. The emperor's: the citadel, its gate and its wall.
 import * as T from 'three/webgpu';
 import type { CalamityId } from '../data/calamity.ts';
+import { SEAL } from '../data/calamity-war.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
@@ -14,6 +15,8 @@ import { hatchShow } from './hatch-show.ts';
 import { floorY } from './lens.ts';
 import { GROWS, NEST, nestAge, nestSpot, SETTLES } from './nest.ts';
 
+/** Metres of its own a nest comes up from. */
+const DEEP = 30;
 const clip = (u: number) => Math.min(1, Math.max(0, u));
 /** Both forms of one calamity come out of the same nest. */
 export type NestKind = Exclude<CalamityId, 'N02' | 'V13'>;
@@ -67,11 +70,29 @@ export class NestView {
     this.group.visible = true;
     this.group.position.set(
       NEST.x + quiver * Math.sin(now * 61),
-      floorY(NEST.x, NEST.z) - 0.1,
+      floorY(NEST.x, NEST.z) - 0.1 - this.sunk(s, now),
       NEST.z + quiver * Math.sin(now * 53),
     );
     this.group.rotation.y = NEST.yaw;
     this.work(s, a, now, force);
+  }
+  /** Metres it is still under the ground, or already; the earth breaks up round its walls meanwhile. */
+  private sunk(s: Brood, now: number): number {
+    const { rose, sinks } = NEST;
+    const up = rose === undefined ? 1 : clip((now - rose) / SEAL.rises);
+    const down = sinks === undefined ? 0 : clip((now - sinks) / SEAL.sinks);
+    if (up >= 1 && down <= 0) return 0;
+    const u = down > 0 ? 1 - down * down : 1 - (1 - up) ** 3;
+    camShake(0.03 * (1 - u) + 0.01);
+    for (let i = 0; i < 60; i++) {
+      const turn = i * 2.4;
+      const r = DEEP * (0.55 + 0.35 * dice(i, 21));
+      const [x, z] = [NEST.x + Math.sin(turn) * r, NEST.z + Math.cos(turn) * r];
+      const life = (now * (0.7 + 0.5 * dice(i, 22)) + dice(i, 23)) % 1;
+      s.dust(x, floorY(x, z) + 0.6 + 4 * life, z, 1.6 + 3 * life, i, 0.25 + 0.7 * life, CLOD);
+      if (i % 3 === 0) s.hurl(x, z, 2, life * 2, 3, 9, 0.6, i);
+    }
+    return DEEP * (1 - u);
   }
 }
 /** How hard the thing inside works, 0..1. */

@@ -14,6 +14,7 @@ import {
 } from '../data/calamity-eclipse.ts';
 import { FLASH, REAP, type SunMove, VAULTS } from '../data/calamity-sun.ts';
 import { Calamity } from './calamity.ts';
+import { proclaim } from './chorus.ts';
 import { chooseCut, duringCut, landCut } from './eclipse-acts.ts';
 import { NEST } from './nest.ts';
 import { alivePrey, type Prey, thickOf } from './prey.ts';
@@ -78,7 +79,7 @@ export class FallenEmperor extends Calamity {
   protected near(move: string): number {
     return NEAR[move] ?? this.nature.close;
   }
-  protected choose(mark: Prey): EclipseMove | SunMove | undefined {
+  choose(mark: Prey): EclipseMove | SunMove | undefined {
     return chooseCut(this, mark);
   }
   protected land(k: number): void {
@@ -107,13 +108,14 @@ export class FallenEmperor extends Calamity {
     this.z = this.left.z + (this.aim.z - c - this.left.z) * u;
   }
   protected override think(dt: number): void {
-    if (!this.awake && this.drill === 'free' && this.wounds > this.full * (1 - ECLIPSE.wakes)) this.awaken();
+    if (!this.awake && this.fights && this.wounds > this.full * (1 - ECLIPSE.wakes)) this.awaken();
     else super.think(dt);
   }
   override awaken(): void {
     if (this.first === 'N02') this.stand();
     else {
       this.form = 'N01';
+      proclaim(this);
       this.begin('Shroud');
     }
   }

@@ -9,7 +9,7 @@ import { HUNTERS } from './roll.ts';
 import { ROSTER } from './roster.ts';
 
 const lenses = new Map<number, Lens>();
-function matchLens(k: number): Lens {
+export function matchLens(k: number): Lens {
   const lens = lenses.get(k) ?? { k, x: 0, z: 0 };
   lenses.set(k, lens);
   return lens;

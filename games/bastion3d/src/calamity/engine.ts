@@ -73,7 +73,7 @@ export class EngineGod extends Calamity implements Raging {
   protected near(move: string): number {
     return NEAR[move] ?? this.nature.close;
   }
-  protected choose(mark: Prey): EngineMove | undefined {
+  choose(mark: Prey): EngineMove | undefined {
     return chooseWrath(this, mark);
   }
   protected land(k: number): void {

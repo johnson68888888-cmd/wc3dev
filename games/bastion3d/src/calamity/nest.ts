@@ -39,11 +39,18 @@ export interface Nest {
   mouth: number;
   waits: number;
   stands: number;
+  /** What stands in its way out: from 6 to `reach` metres ahead, `half` to each side. */
+  reach: number;
+  half: number;
+  /** On a map: its building, and when it broke out of the ground and when it sinks back. */
+  site?: number;
+  rose?: number;
+  sinks?: number;
 }
 /** A nest of `id` at (x, z), nothing in it yet. */
-function newNest(id: CalamityId, x: number, z: number, yaw: number): Nest {
+export function newNest(id: CalamityId, x: number, z: number, yaw: number): Nest {
   const { mouth, waits, stands } = NESTS[id];
-  return { id, lens: LENS, state: 'none', at: 0, laid: 0, x, z, yaw, mouth, waits, stands };
+  return { id, lens: LENS, state: 'none', at: 0, laid: 0, x, z, yaw, mouth, waits, stands, reach: mouth + 9, half: 4 };
 }
 /** Every nest there is. */
 export const LAIRS: Nest[] = [];
@@ -91,13 +98,19 @@ export function nestFloor(x: number, z: number): number {
   return STAIRS.high * Math.min(1, Math.max(0, (STAIRS.to - out) / (STAIRS.to - STAIRS.from)));
 }
 /** What is built in the present nest's way out. */
-function inTheWay(): typeof BLD {
+export function inTheWay(): typeof BLD {
   const [s, c] = [Math.sin(NEST.yaw), Math.cos(NEST.yaw)];
   return BLD.filter((b) => {
     if (!b?.alive) return false;
     const [dx, dz] = [ownX(b.x) - NEST.x, ownZ(b.z) - NEST.z];
     const along = dx * s + dz * c;
-    return along > 6 && along < NEST.mouth + 9 && Math.abs(dx * c - dz * s) < 4;
+    if (b.id === NEST.site) return false;
+    const aside = Math.sqrt(b.cells.length) / 2 / LENS.k;
+    return (
+      along > 6 &&
+      along - (NEST.site === undefined ? 0 : aside) < NEST.reach &&
+      Math.abs(dx * c - dz * s) - (NEST.site === undefined ? 0 : aside) < NEST.half
+    );
   });
 }
 const blocked = (): boolean => inTheWay().length > 0;

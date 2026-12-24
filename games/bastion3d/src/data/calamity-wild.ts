@@ -131,3 +131,5 @@ export const FIEND_KEY = {
 } as const satisfies Record<FiendId, string>;
 export const isFiend = (id: string | undefined): id is FiendId => !!id && Object.hasOwn(FIEND_STATS, id);
 export const isCalamity = (id: string | undefined): id is CalamityId => !!id && Object.hasOwn(NATURES, id);
+/** The fiends' ranks are the highest of all. */
+export const FIEND_LOWEST = Math.min(...Object.values(FIEND_RANK));

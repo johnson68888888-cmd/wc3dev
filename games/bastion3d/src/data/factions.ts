@@ -3,6 +3,7 @@
 
 import { t } from '../i18n/t.ts';
 import type { BuildingKey } from './buildings.ts';
+import { NEST_KEYS } from './calamity-nests.ts';
 import { COLONY_KEYS } from './horde-sites.ts';
 import { MECH_KEYS } from './sky-grid.ts';
 import type { UnitKey } from './units.ts';
@@ -137,7 +138,7 @@ export const FACTIONS: readonly FactionDef[] = [
     name: t`尸潮`,
     color: '--wave-red',
     res: ['essence', 'bone', 'soul'],
-    builds: ['hive', 'nest', 'spike', 'pool', 'totem', 'pit', ...COLONY_KEYS],
+    builds: ['hive', 'nest', 'spike', 'pool', 'totem', 'pit', ...COLONY_KEYS, ...NEST_KEYS],
     units: [],
     crowd: ALL_CROWD,
     build: 'site',

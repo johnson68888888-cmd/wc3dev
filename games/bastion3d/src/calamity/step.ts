@@ -9,14 +9,18 @@ import type { Calamity } from './calamity.ts';
 import { as } from './hand.ts';
 import { bear, fell, isOurs, LOWEST, partCrowd } from './host.ts';
 import { PACTS, TOLLS } from './marks.ts';
+import { fit, forgetDead, settleDown } from './muster.ts';
 import { inNest, LAIRS, stepNest } from './nest.ts';
 import { landTossed } from './prey.ts';
-import { HUNTERS } from './roll.ts';
+import { actorIn, HUNTERS } from './roll.ts';
 
 function act(m: Calamity, dt: number): void {
+  const { duty } = m;
+  if (duty) fit(m, duty);
   as(m.hand, () => {
     bear(m);
     m.step(dt);
+    if (duty) settleDown(m, duty, dt);
     partCrowd(m);
   });
 }
@@ -29,6 +33,7 @@ function fightStep(dt: number): void {
     if (m.den) inNest(m.den, () => act(m, dt));
     else act(m, dt);
   }
+  forgetDead();
   landTossed();
   TOLLS.forget();
   PACTS.forget();
@@ -43,5 +48,6 @@ addHouse({
   holds: isOurs,
   rooted: isOurs,
   fell,
+  bear: (i, dmg) => (Z.rank[i] < LOWEST ? dmg : (actorIn(Z.id[i])?.hide?.(dmg) ?? dmg)),
   shape: (i) => SHAPES[Z.rank[i]],
 });

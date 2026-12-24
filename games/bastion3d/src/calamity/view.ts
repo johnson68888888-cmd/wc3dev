@@ -3,6 +3,7 @@
 import * as T from 'three/webgpu';
 import type { CalamityId } from '../data/calamity.ts';
 import { CAM } from '../render/camera.ts';
+import { inView } from '../render/in-view.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { SOLDIER_LIFT } from '../units/lift.ts';
 import type { Soldier } from '../units/units.ts';
@@ -19,7 +20,7 @@ import { EngineGod } from './engine.ts';
 import { EngineBody } from './engine-view.ts';
 import { hearCalamities } from './heard.ts';
 import { isOpenJaws, sunkBy } from './jaws-show.ts';
-import { LENS, type Lens, ownX, ownZ, through } from './lens.ts';
+import { LENS, type Lens, ownX, ownZ, through, worldX, worldZ } from './lens.ts';
 import { Pane, throughLens } from './lens-ink.ts';
 import { Matriarch } from './matriarch.ts';
 import { MatriarchBody } from './matriarch-view.ts';
@@ -28,11 +29,21 @@ import { type NestKind, NestView, nestKind } from './nest-show.ts';
 import { drawOmens, holdPicture } from './omen-show.ts';
 import { airOf } from './prey.ts';
 import { HUNTERS } from './roll.ts';
+import { SIGHT } from './sight.ts';
 import { stilled } from './stilled.ts';
 import { slabLift } from './uproot-show.ts';
 import { PaleWidow } from './widow.ts';
 import { WidowBody } from './widow-view.ts';
 
+/** World metres round a body, a record of the fight and a nest within which something of it may be on screen. */
+const BODY_R = 16;
+const OMEN_R = 26;
+const NEST_R = 24;
+const at = (lens: Lens, p: { x: number; z: number }, r: number): boolean =>
+  through(lens, () => SIGHT.sees(worldX(p.x), worldZ(p.z), r));
+/** A nest that was found stays on the map while it stands. */
+const found = (n: Nest): boolean =>
+  SIGHT.knows(n.site) && through(n.lens, () => inView(worldX(n.x), worldZ(n.z), NEST_R));
 const same = (a: Lens, b: Lens): boolean => a.k === b.k && a.x === b.x && a.z === b.z;
 /** The effect layers of one lens. */
 class Layer {
@@ -110,9 +121,9 @@ export class CalamityView {
       }
       return s;
     };
-    for (const m of HUNTERS) of(m.hand.lens).hunters.push(m);
-    for (const n of LAIRS) if (n.state !== 'none') of(n.lens).nests.push(n);
-    for (const o of ARENA.omens) of(o.lens).omens.push(o);
+    for (const m of HUNTERS) if (at(m.hand.lens, m, m.den ? NEST_R : BODY_R)) of(m.hand.lens).hunters.push(m);
+    for (const n of LAIRS) if (n.state !== 'none' && found(n)) of(n.lens).nests.push(n);
+    for (const o of ARENA.omens) if (at(o.lens, o, OMEN_R)) of(o.lens).omens.push(o);
     return all;
   }
   private show(m: Calamity, gdt: number, a: number, lag: number, brood: Brood): void {
