@@ -6,6 +6,7 @@ Input: the delivery folder `万象奥庭/首批模型/portable` (38 pieces). Rea
 ```
 node games/bastion3d/tools/arcane/bake.mjs <portable> <baked>   # skeletons, skin, cloth and clips of the 14 figures
 node games/bastion3d/tools/arcane/pack.mjs <portable> <baked>   # game files, .lod, clip table, art/arcane, manifest
+node games/bastion3d/tools/arcane/spots.mjs <baked>             # points of the skin their effects come off
 ```
 
 - `body-*.mjs` hold joints read off the mesh and what each bone may carry; joint order is at the head of
@@ -18,3 +19,10 @@ node games/bastion3d/tools/arcane/pack.mjs <portable> <baked>   # game files, .l
 - `pieces.mjs` lists halls, towers and weapons, and the parts cut loose: the crystal of C01, the barrel of C05, the
   witch's hat (HAT). Their maps are those of the whole they were cut from.
 - The arcane annihilation tower turns its barrel only. No building turns after its target.
+
+## What they wear
+
+The archmages and the master's forms carry their element all the time: `garb-show.ts` and `regalia-show.ts` in
+`src/arcane`. It comes off points of their own skin (`src/data/arcane-spots.json`), so run `spots.mjs` again after a
+change to a mesh or a skeleton. `wake.ts` keeps what has come off in the air behind them. Called images wear none, and
+their floating gear is drawn half there, like them.

@@ -65,5 +65,5 @@ export function coat(src: T.MeshStandardMaterial, power: T.Node<'float'>, how: C
   return m;
 }
 /** The same for a flock, whose heat comes with every piece. */
-export const flockCoat = (src: T.MeshStandardMaterial): T.MeshStandardNodeMaterial =>
-  coat(src, attribute<'vec2'>('aFire', 'vec2').x);
+export const flockCoat = (src: T.MeshStandardMaterial, ghost = false): T.MeshStandardNodeMaterial =>
+  coat(src, attribute<'vec2'>('aFire', 'vec2').x, { ghost });
