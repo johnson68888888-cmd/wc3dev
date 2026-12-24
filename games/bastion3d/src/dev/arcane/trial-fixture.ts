@@ -4,13 +4,14 @@ import { shoot } from '../../arcane/flight.ts';
 import { Lord } from '../../arcane/lord.ts';
 import { Mage } from '../../arcane/mage.ts';
 import type { MageDrill } from '../../arcane/mage-kit.ts';
+import { WELLS } from '../../arcane/marks.ts';
 import { REALM } from '../../arcane/realm.ts';
 import { MAGES } from '../../arcane/roster.ts';
 import { SPIRES, Spire } from '../../arcane/spires.ts';
 import { clearCourt, stepCourt } from '../../arcane/step.ts';
 import { sheltered } from '../../arcane/weaver.ts';
 import { ARCHMAGES, COURT_RANKS, isLord, isMage, KIN, MAGE_MOVES, type MageId } from '../../data/arcane.ts';
-import { ARCANE, type ArcaneId, isSpire, type SpireId } from '../../data/arcane-lab.ts';
+import { ARCANE, type ArcaneId, isSpire, SENTENCE, type SpireId } from '../../data/arcane-lab.ts';
 import type { UnitKey } from '../../data/units.ts';
 import { ZTYPE } from '../../data/zombies.ts';
 import { FLOW_F, HUMAN } from '../../sim/faction.ts';
@@ -131,19 +132,22 @@ export class CourtTrial {
       m.hp = m.whole * 0.3;
     }
   }
+  /** What the high tower lives on stands round it, and it has all it needs for its first sentence. */
+  private sentence(x: number, z: number): void {
+    for (const [k, a] of [
+      ['T01', -9],
+      ['T04', -13],
+      ['T03', 13],
+    ] as const)
+      SPIRES.push(new Spire(k, x - (k === 'T01' ? 9 : 2), z + (k === 'T01' ? 0 : a), EAST, HUMAN));
+    for (const w of WELLS) w.fed = SENTENCE.needs;
+  }
   tower(id: SpireId, aim: TrialAim): void {
     this.clear();
     const { x, z } = PLINTH;
     SPIRES.push(new Spire(id, x, z, EAST, HUMAN));
     if (id === 'T01') this.relay(x, z, EAST);
-    if (id === 'T07') {
-      for (const [k, a] of [
-        ['T01', -9],
-        ['T04', -13],
-        ['T03', 13],
-      ] as const)
-        SPIRES.push(new Spire(k, x - (k === 'T01' ? 9 : 2), z + (k === 'T01' ? 0 : a), EAST, HUMAN));
-    }
+    if (id === 'T07') this.sentence(x, z);
     this.send(id === 'T06' ? 'volley' : id === 'T01' || id === 'T07' ? 'pack' : aim, x, z, EAST, 22, 16);
   }
   private relay(x: number, z: number, yaw: number): void {

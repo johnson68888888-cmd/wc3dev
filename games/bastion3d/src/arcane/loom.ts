@@ -28,6 +28,8 @@ export class Loom {
   readonly ice = new Obsidian(iceInk());
   readonly pages = new Flock(leaf(), pageInk(), 420);
   readonly wares: Record<Ware, Flock>;
+  /** The slab of a called image: only half there, like him. */
+  readonly shade: Flock;
   readonly eclipse = new Eclipse();
   readonly group = new T.Group();
   private readonly stars = new CardPool(glintInk(), 900, 9, false);
@@ -41,7 +43,10 @@ export class Loom {
       return new Flock(geo, flockCoat(mat), WARES[id]);
     };
     this.wares = { W02: make('W02'), W05: make('W05'), W10: make('W10'), W11: make('W11'), HAT: make('HAT') };
+    const { geo, mat } = arcanePiece('W05');
+    this.shade = new Flock(geo.clone(), flockCoat(mat, true), 4, false);
     this.group.add(
+      this.shade.mesh,
       this.storm.group,
       this.ice.group,
       this.pages.mesh,
@@ -84,6 +89,7 @@ export class Loom {
     this.ice.end();
     this.pages.end();
     for (const w of Object.values(this.wares)) w.end();
+    this.shade.end();
     this.eclipse.end();
     for (const p of [this.stars, this.mouths, this.rimes, this.rents]) p.end();
   }

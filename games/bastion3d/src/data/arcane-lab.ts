@@ -84,19 +84,43 @@ interface SpireDef {
 }
 /** The well's range is its ground: there the towers hand each other their spells. */
 export const SPIRE = {
-  T01: { range: 24, dmg: 0, every: 0, windup: 0, top: 3.4, ahead: 0, note: '泉域内各塔法术接力；域外照常独立攻击' },
+  T01: { range: 34, dmg: 0, every: 0, windup: 0, top: 3.4, ahead: 0, note: '泉域内各塔法术接力；域外照常独立攻击' },
   T02: {
-    range: 26,
-    dmg: 90,
-    every: 2.2,
-    windup: 0.7,
+    range: 38,
+    dmg: 85,
+    every: 4.2,
+    windup: 0.9,
     top: 7.5,
     ahead: 3.5,
-    note: '龙口汇火，火团命中霜印触发蒸汽冲击',
+    note: '龙口喷出火河横扫敌群，留下一片火海；烧到霜印触发蒸汽冲击',
   },
-  T03: { range: 27, dmg: 60, every: 2, windup: 0.5, top: 12.8, ahead: 0, note: '塔尖导电，优先跳向带霜印的敌人' },
-  T04: { range: 26, dmg: 42, every: 1.7, windup: 0.5, top: 13, ahead: 0, note: '三枚冰刺减速并挂霜印' },
-  T05: { range: 30, dmg: 170, every: 2.8, windup: 0.9, top: 6.1, ahead: 5.8, note: '晶体对准，光束击穿一线' },
+  T03: {
+    range: 40,
+    dmg: 95,
+    every: 3.4,
+    windup: 0.8,
+    top: 12.8,
+    ahead: 0,
+    note: '闪电连跳多个敌人，再引一道天雷劈开地面',
+  },
+  T04: {
+    range: 38,
+    dmg: 170,
+    every: 4,
+    windup: 0.8,
+    top: 13,
+    ahead: 0,
+    note: '巨型冰陨砸进敌群，冰林破土而出，减速并挂霜印',
+  },
+  T05: {
+    range: 48,
+    dmg: 120,
+    every: 4,
+    windup: 1,
+    top: 6.1,
+    ahead: 5.8,
+    note: '光束扫过整片扇面，切开的地面随后逐段炸开',
+  },
   T06: {
     range: 0,
     dmg: 0,
@@ -104,9 +128,25 @@ export const SPIRE = {
     windup: 0,
     top: 7,
     ahead: 0,
-    note: '护罩只在飞弹撞上的位置亮起，挡满次数后碎裂，稍后重生',
+    note: '护罩只在飞弹撞上的位置亮起，挡满次数后碎裂，把周围敌人震飞，稍后重生',
   },
-  T07: { range: 38, dmg: 260, every: 3, windup: 0.9, top: 13.6, ahead: 0, note: '积满接力后，对最密的敌群降下五星' },
+  T07: {
+    range: 60,
+    dmg: 260,
+    every: 3,
+    windup: 0.9,
+    top: 13.6,
+    ahead: 0,
+    note: '积满接力后，群星在最密的敌群头顶连成星座，逐颗坠落，最后落下主星',
+  },
 } as const satisfies Record<string, SpireDef>;
+/** What the towers' great spells do: seconds, metres, shares of the tower's damage. */
+export const BREATH = { lasts: 1.2, beats: 9, half: 9, r: 3.6, burns: 4 } as const;
+export const SKYBOLT = { wait: 0.3, r: 6, share: 2.6, links: 6, linked: 9, reach: 9 } as const;
+export const COMET = { falls: 0.85, r: 8 } as const;
+export const BLADE = { lasts: 0.9, half: 0.34, cuts: 9, wide: 1.5, after: 0.45, reach: 52 } as const;
+export const SPIRE_DOME = { r: 15, shots: 40, back: 7, bursts: 18, dmg: 240 } as const;
+/** Pairings the high tower waits for; stars that fall, the last of them much the greatest. */
+export const SENTENCE = { needs: 4, warns: 1.5, r: 12, stars: 9, apart: 0.11, last: 0.75, great: 10 } as const;
 export type SpireId = keyof typeof SPIRE;
 export const isSpire = (id: string): id is SpireId => id in SPIRE;

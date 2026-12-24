@@ -7,12 +7,15 @@ import { crawl } from '../sky/volt.ts';
 import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
 import { firewallAt } from './archmage-show.ts';
+import { ELITE_GARB, type Garb } from './garb-show.ts';
 import type { Loom } from './loom.ts';
 import type { Mage } from './mage.ts';
 import type { MageBody } from './mage-view.ts';
 import { EMBERS, FROST, SEALS } from './marks.ts';
 import { REALM } from './realm.ts';
+import { LORD_GARB } from './regalia-show.ts';
 import { easedTo, HUES, partWay, span, streamer, VIOLET_BOLT } from './spells.ts';
+import { follow, type Worn } from './wake.ts';
 
 const TAU7 = Math.PI * 2;
 type At = [number, number, number];
@@ -107,8 +110,22 @@ function bowstring(m: Mage, b: MageBody, t: number): void {
   const way = b.haft('W09', 0, 0.75) ?? rest;
   streamer((u) => partWay(mid, way, u), 2, 0.035, HUES.star, 1, false);
 }
+const GARB: Partial<Record<Mage['id'], Garb>> = { ...ELITE_GARB, ...LORD_GARB };
+/** What it wears of its element: it comes with her, goes out as she dies or turns, and flares with her spells. */
+function garb(l: Loom, m: Mage, b: MageBody, t: number): void {
+  const wear = GARB[m.id];
+  if (!wear || m.ghost) return;
+  let on = m.down ? 1 - span(t, 0.2, 1.1) : 1;
+  if (m.clip === 'Arise') on = easedTo(t, 0.3, 1.1);
+  if (m.clip === 'Change')
+    on = 1 - easedTo(t, mageClip(m.id, 'Change').seconds - 0.7, mageClip(m.id, 'Change').seconds);
+  const w: Worn = { m, b, t, now: l.time, on, surge: 0.86 + 0.32 * Math.min(3, b.power.value) };
+  follow(w);
+  if (on > 0.02) wear(l, w);
+}
 export function drawAura(l: Loom, m: Mage, b: MageBody, t: number): void {
   if (!b.root.visible) return;
+  garb(l, m, b, t);
   pilot(l, m, b);
   charge(l, m, b, t);
   lights(l, m);

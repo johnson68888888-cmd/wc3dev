@@ -1,23 +1,17 @@
 // The seven towers of the court. Within a spring's ground they hand each other their spells: a frost mark one leaves is
 // what the next one's bolt or flame sets off, and what the high tower counts.
 
-import { SPIRE, type SpireId } from '../data/arcane-lab.ts';
+import { BLADE, SENTENCE, SPIRE, SPIRE_DOME, type SpireId } from '../data/arcane-lab.ts';
 import type { P3 } from '../sky/act-kit.ts';
-import { blast, inDisc, nearest, rake } from '../sky/blows.ts';
+import { blast, nearest } from '../sky/blows.ts';
 import type { By } from '../sky/war.ts';
 import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
-import { DEEDS, LANDS } from './acts.ts';
-import { chainOn } from './acts-rank.ts';
-import { shoot, towards } from './flight.ts';
-import { chill, pair, WELLS, wellAt } from './marks.ts';
-import { fallsDue, nextId, REALM, sign } from './realm.ts';
+import { towards } from './flight.ts';
+import { WELLS, wellAt } from './marks.ts';
+import { nextId, REALM, sign } from './realm.ts';
+import { cutAcross, SPIRE_SPELLS } from './spire-acts.ts';
 import { raiseWard, WARDS, type Ward } from './wards.ts';
-
-const TAU = Math.PI * 2;
-/** Pairings the high tower waits for, and seconds a mark warns before the blow. */
-export const SPIRE_DOOM = { needs: 4, warns: 1.3, r: 6.5 } as const;
-const DOME = { r: 8, shots: 18, back: 7 } as const;
 
 export class Spire {
   readonly id: SpireId;
@@ -38,6 +32,10 @@ export class Spire {
   private rest = 0;
   private dome: Ward | undefined;
   private down = 0;
+  /** The lance's sweep: where it began, and slices cut so far. */
+  private sweep = 0;
+  private cuts = BLADE.cuts as number;
+  private cast = 0;
 
   constructor(id: SpireId, x: number, z: number, yaw: number, f: number) {
     this.id = id;
@@ -71,7 +69,8 @@ export class Spire {
       this.t += dt;
       this.follow(dt, was < def.windup - 0.25);
       if (was < def.windup && this.t >= def.windup) this.fire();
-      if (this.t > def.windup + 0.9) this.t = -1;
+      if (this.id === 'T05' && this.t >= def.windup) this.slice();
+      if (this.t > def.windup + 1.3) this.t = -1;
       return;
     }
     this.rest -= dt;
@@ -107,7 +106,10 @@ export class Spire {
     // broken: it needs a while before it stands again
     if (this.dome) {
       this.dome = undefined;
-      this.down = DOME.back;
+      // what it stopped goes back out at once
+      sign('backlash', this.x, groundY(this.x, this.z), this.z, 0, SPIRE_DOME.bursts);
+      blast(this.by, this.x, this.z, SPIRE_DOME.bursts, SPIRE_DOME.dmg, { rim: 0.6, push: 4, stun: 0.8 });
+      this.down = SPIRE_DOME.back;
     }
     this.down -= dt;
     if (this.down > 0) return;
@@ -117,80 +119,40 @@ export class Spire {
       x: this.x,
       z: this.z,
       yaw: 0,
-      r: DOME.r,
+      r: SPIRE_DOME.r,
       half: 4,
       until: REALM.time + 1e6,
-      left: DOME.shots,
+      left: SPIRE_DOME.shots,
     });
-    sign('domeup', this.x, groundY(this.x, this.z), this.z, 0, DOME.r);
+    sign('domeup', this.x, groundY(this.x, this.z), this.z, 0, SPIRE_DOME.r);
   }
   /** It counts the pairings of the spring it stands by. */
   private gather(): void {
     const w = wellAt(this.f, this.x, this.z);
     if (!w || this.t >= 0) return;
-    this.charge = Math.min(1, w.fed / SPIRE_DOOM.needs);
+    this.charge = Math.min(1, w.fed / SENTENCE.needs);
   }
   private fire(): void {
     const { by, x, z, mark, aim } = this;
     const { dmg } = SPIRE[this.id];
-    const hand = { by, cast: nextId(), dmg };
+    this.cast = nextId();
     const from = this.muzzle();
     const to = towards(mark, aim);
     sign(`cast-${this.id}`, ...from, this.yaw, 1, to);
-    if (this.id === 'T02') shoot('fireball', hand, from, to, { speed: 20, dmg, splash: 2.6, mark, arc: 1.5 });
-    else if (this.id === 'T03') chainOn(hand, from, mark, wellAt(this.f, x, z) ? 5 : 3, 7);
-    else if (this.id === 'T04')
-      for (let k = -1; k <= 1; k++)
-        shoot('shard', hand, from, [to[0] + k * 1.5, to[1], to[2] + (k ? 1 : 0)], {
-          speed: 25,
-          dmg,
-          splash: 1.6,
-          bend: k * 2,
-        });
-    else if (this.id === 'T05') {
-      sign('lancet', ...from, this.yaw, 26, to);
-      rake(by, x, z, this.yaw, 2, 28, 0.9, dmg, { push: 0.8 });
-    } else if (this.id === 'T07') this.doom(dmg, hand.cast);
-  }
-  /** The thickest crowd in reach, warned and then struck by five stars. */
-  private doom(dmg: number, cast: number): void {
-    const { by, x, z } = this;
-    const all = inDisc(by, x, z, SPIRE.T07.range).slice(0, 60);
-    let best = { n: -1, x: this.aim.x, z: this.aim.z };
-    for (const q of all) {
-      const n = all.filter((o) => Math.hypot(o.x - q.x, o.z - q.z) < SPIRE_DOOM.r).length;
-      if (n > best.n) best = { n, x: q.x, z: q.z };
-    }
-    sign('omen', best.x, groundY(best.x, best.z), best.z, 0, SPIRE_DOOM.r, this.muzzle());
-    for (let k = 0; k < 5; k++) {
-      const out = k ? SPIRE_DOOM.r * 0.6 : 0;
-      const turn = (k / 4) * TAU;
-      fallsDue(
-        SPIRE_DOOM.warns + k * 0.13,
-        'doom',
-        by,
-        cast,
-        best.x + Math.sin(turn) * out,
-        best.z + Math.cos(turn) * out,
-        {
-          size: k ? 3 : 4.6,
-          dmg,
-        },
-      );
-    }
+    this.sweep = this.yaw;
+    this.cuts = 0;
+    SPIRE_SPELLS[this.id]?.({ by, cast: this.cast, dmg, from, to, mark, x, z, linked: !!wellAt(this.f, x, z) });
+    if (this.id !== 'T07') return;
     this.charge = 0;
     for (const w of WELLS) if (w === wellAt(this.f, x, z)) w.fed = 0;
   }
+  /** The lance swings through its fan with the beam on, and cuts slice after slice. */
+  private slice(): void {
+    const u = Math.min(1, (this.t - SPIRE.T05.windup) / BLADE.lasts);
+    this.yaw = this.sweep + BLADE.half * (2 * u * u * (3 - 2 * u) - 1);
+    if (this.cuts >= BLADE.cuts || u < (this.cuts + 0.5) / BLADE.cuts) return;
+    this.cuts++;
+    cutAcross(this.by, this.cast, this.x, this.z, this.yaw, SPIRE.T05.dmg);
+  }
 }
 export const SPIRES: Spire[] = [];
-
-DEEDS.doom = ({ by, x, z, size, dmg }) => {
-  sign('doom', x, groundY(x, z), z, 0, size);
-  blast(by, x, z, size, dmg, { push: 1.6, stun: 0.6 });
-};
-LANDS.fireball = (s) => {
-  for (const q of inDisc(s.by, s.x, s.z, s.splash)) if (pair('steam', s.by, q.key, s.dmg, s.cast)) return;
-};
-LANDS.shard = (s) => {
-  for (const q of inDisc(s.by, s.x, s.z, s.splash)) chill(q.key);
-};

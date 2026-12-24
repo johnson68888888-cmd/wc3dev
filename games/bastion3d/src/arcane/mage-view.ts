@@ -5,6 +5,7 @@ import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { FAR_BODY, swapBodies } from '../caldera/canyon-lod.ts';
 import { isLord, LORDS, type MageId, mageClip } from '../data/arcane.ts';
+import SPOTS from '../data/arcane-spots.json' with { type: 'json' };
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { mount, type Prop, Puppet, shade } from '../legion/puppet.ts';
 import { CAM } from '../render/camera.ts';
@@ -22,6 +23,8 @@ const FAR = 62;
 const SEAM = 0.62;
 const WARM: readonly MageId[] = ['E01S', 'U01'];
 const spare = new T.Vector3();
+/** Points of the skin by figure and set: the bone, and where it is on the figure at rest. */
+const SKIN: Readonly<Record<string, Readonly<Record<string, readonly (string | number)[][]>>>> = SPOTS;
 
 export class MageBody {
   readonly root: T.Object3D;
@@ -36,6 +39,8 @@ export class MageBody {
   private readonly far: T.Mesh[] = [];
   private readonly gear = new Map<string, T.Object3D>();
   private readonly bones = new Map<string, T.Object3D>();
+  /** Each set's points as their bones see them. */
+  private readonly skin = new Map<string, { bone: T.Object3D; at: T.Vector3 }[]>();
   private clip = '';
   private fade = 1;
 
@@ -55,6 +60,15 @@ export class MageBody {
       }
     });
     shade(this.root, false);
+    this.root.updateMatrixWorld(true);
+    for (const [name, points] of Object.entries(SKIN[id] ?? {}))
+      this.skin.set(
+        name,
+        points.map(([bone, x, y, z]) => {
+          const own = this.bone(String(bone));
+          return { bone: own, at: own.worldToLocal(new T.Vector3(+x, +y, +z)) };
+        }),
+      );
   }
   private dress(root: T.Object3D): void {
     const how = { warm: WARM.includes(this.id), ghost: this.ghost, seam: isLord(this.id) ? this.seam : undefined };
@@ -83,6 +97,13 @@ export class MageBody {
   at(name: string, up = 0): [number, number, number] {
     const { x, y, z } = this.bone(name).getWorldPosition(spare);
     return [x, y + up, z];
+  }
+  /** Where the points of one set of its skin are in the world. */
+  spots(name: string): [number, number, number][] {
+    return (this.skin.get(name) ?? []).map(({ bone, at }) => {
+      const { x, y, z } = spare.copy(at).applyMatrix4(bone.matrixWorld);
+      return [x, y, z];
+    });
   }
   /** World point `up` metres along the haft of the weapon it holds, and `out` metres the way it strikes. */
   haft(id: string, up: number, out = 0): [number, number, number] | undefined {
@@ -121,7 +142,7 @@ function heat(m: Mage, t: number): number {
   return t < last ? 0.45 + big : 0.45 + big * Math.exp(-(t - last) * 3.5);
 }
 /** 0..1 of an image that is there: it comes and goes in a breath. */
-const ghostly = (m: Mage, now: number): number =>
+export const ghostly = (m: Mage, now: number): number =>
   m.ghost ? Math.min(1, (now - m.ghost.from) / 0.35, (m.ghost.until - now) / 0.35) : 1;
 
 export class Company {

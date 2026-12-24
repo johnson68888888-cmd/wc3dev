@@ -182,7 +182,7 @@ class ArcaneLab {
     const { x, z } = PLINTH;
     const { top } = ARCANE[id];
     if (isMage(id)) this.camera(portrait(id, this.drill));
-    else if (isSpire(id)) this.camera([x + 7, z, 4, 42, 0.35, 0.36]);
+    else if (isSpire(id)) this.camera(id === 'T07' ? [x + 9, z, 7, 76, 0.35, 0.34] : [x + 12, z, 4, 58, 0.35, 0.4]);
     else this.camera([x, z, top * 0.45, top * 1.7 + 3, 1.2, 0.26]);
     this.mark();
   }
