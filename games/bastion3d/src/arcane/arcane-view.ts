@@ -19,6 +19,7 @@ import type { SignShow } from './spells.ts';
 import { drawSpires, SPIRE_SIGNS } from './spire-show.ts';
 import { STARFALL_SIGNS } from './starfall-show.ts';
 import { SUN_SIGNS } from './sun-show.ts';
+import { UPHEAVAL_SIGNS } from './upheaval-show.ts';
 import { VERSE_SIGNS } from './verse-show.ts';
 import { Walls } from './ward-view.ts';
 import { COURT_SIGNS } from './weaver-show.ts';
@@ -37,6 +38,7 @@ const SIGN_SHOWS: Readonly<Record<string, SignShow>> = {
   ...SPIRE_SIGNS,
   ...SIEGE_SIGNS,
   ...STARFALL_SIGNS,
+  ...UPHEAVAL_SIGNS,
 };
 export class ArcaneCourtView {
   readonly group = new T.Group();

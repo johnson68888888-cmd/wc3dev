@@ -167,15 +167,17 @@ export function crackInk(time: F): T.MeshBasicNodeMaterial {
     })(),
   );
 }
-/** Ice as a body: clear at the edges, blue and cloudy inside, bright along its breaks. */
+/** Ice as a body: clear at the edges, blue and cloudy inside, bright along its breaks. `aFire`: x heat, y 1 for the
+ *  amethyst of the great cannon. */
 export function iceInk(): T.MeshStandardNodeMaterial {
   const m = new T.MeshStandardNodeMaterial({ roughness: 0.16, metalness: 0, flatShading: true });
   const fire = attribute<'vec2'>('aFire', 'vec2');
   const p = positionGeometry;
   const cloud = snoise(p.mul(4)).mul(0.5).add(0.5);
+  const gem = fire.y;
   m.colorNode = mix(
-    vec3(0.16, 0.38, 0.58),
-    vec3(0.72, 0.86, 0.96),
+    mix(vec3(0.16, 0.38, 0.58), vec3(0.07, 0.012, 0.2), gem),
+    mix(vec3(0.72, 0.86, 0.96), vec3(0.36, 0.12, 0.68), gem),
     cloud.mul(0.55).add(p.y.add(0.4).mul(0.35)).clamp(0, 1),
   );
   const eye = positionWorld.sub(cameraPosition).normalize();
@@ -188,7 +190,7 @@ export function iceInk(): T.MeshStandardNodeMaterial {
     .mul(graze.pow(2.4).mul(0.9).add(0.1))
     .mul(day)
     .add(
-      vec3(0.14, 0.42, 0.85)
+      mix(vec3(0.14, 0.42, 0.85), vec3(0.62, 0.16, 1.5), gem)
         .mul(crack.mul(0.8).add(graze.mul(graze).mul(0.5)))
         .mul(fire.x.min(2.5)),
     );

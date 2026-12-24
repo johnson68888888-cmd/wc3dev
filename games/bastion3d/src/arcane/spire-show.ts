@@ -102,13 +102,13 @@ function lance(l: Loom, s: Spire, t: number): void {
   const from = s.muzzle(yaw, dip);
   const to = ground(foot[0], foot[1], 0.1);
   const on = easedTo(a, 0, 0.06) * (1 - easedTo(a, BLADE.lasts, BLADE.lasts + 0.1));
-  l.storm.beam(from, to, 3 * on, HUES.arcane, s.x, 0.12);
-  l.storm.beam(from, to, 1.2 * on, HUES.pale, s.x + 1, 0.12);
+  l.storm.beam(from, to, 3.7 * on, HUES.arcane, s.x, 0.12);
+  l.storm.beam(from, to, 1.7 * on, HUES.pale, s.x + 1, 0.12);
   l.glint(from, 5 + Math.sin(t * 60), HUES.arcane, 1.5 * on);
   l.glint([to[0], to[1] + 0.5, to[2]], 6 + Math.sin(t * 47), HUES.arcane, 1.5 * on);
   const n = Math.floor(t * 30);
   for (let k = 0; k < 4; k++) starburst(l, to, 7, 15, 0.5, HUES.arcane, (t * 30 - n + k) / 16, n - k, 0.5, 11);
-  jar(0, 0.06 * on);
+  jar(0, 0.09 * on);
 }
 /** One piece of the cut the lance's foot drew: a glowing furrow, then the ground at its end goes up. */
 const scar: SignShow = (l, s, a) => {

@@ -10,7 +10,7 @@ import { groundY } from '../world/heights.ts';
 import { towards } from './flight.ts';
 import { WELLS, wellAt } from './marks.ts';
 import { nextId, REALM, sign } from './realm.ts';
-import { cutAlong, SPIRE_SPELLS, sweepAt } from './spire-acts.ts';
+import { cutAlong, raiseFurrow, SPIRE_SPELLS, sweepAt } from './spire-acts.ts';
 import { raiseWard, WARDS, type Ward } from './wards.ts';
 
 export class Spire {
@@ -188,6 +188,7 @@ export class Spire {
       cutAlong(this.by, this.cast, this.foot, foot, SPIRE.T05.dmg);
       this.foot = foot;
     }
+    if (this.cuts === BLADE.cuts) raiseFurrow(this.by, this.cast, this.x, this.z, this.sweep, this.far, SPIRE.T05.dmg);
   }
 }
 /** Bow of the lance's barrel for a foot `out` metres off. */

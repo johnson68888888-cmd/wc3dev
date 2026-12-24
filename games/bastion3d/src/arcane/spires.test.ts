@@ -48,6 +48,10 @@ describe('the great spells of the towers', () => {
     }
     trial.tower('T05', 'pack');
     expect(signsOf(3.5).filter((s) => s.kind === 'scar')).toHaveLength(BLADE.cuts);
+    trial.tower('T05', 'pack');
+    const kinds = signsOf(3.5).map((s) => s.kind);
+    expect(kinds.filter((k) => k === 'upheaval')).toHaveLength(1);
+    expect(kinds.indexOf('upheaval')).toBeGreaterThan(kinds.lastIndexOf('scar'));
   });
   it('the dome throws back what it held when it breaks', () => {
     trial.tower('T06', 'volley');

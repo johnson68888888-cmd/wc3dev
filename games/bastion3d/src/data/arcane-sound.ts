@@ -82,6 +82,8 @@ export const ARCANE_SIGNS: Readonly<Record<string, ArcaneNote>> = {
   ray: ['sky:mend', 0.4, 0],
   hymn: ['sky:mend', 0.55, 0],
   'cast-T05': ['sky:rail', 1, 1],
+  swelling: ['sky:gather', 0.6, 1],
+  upheaval: ['sky:doom', 0.9, 1],
   omen: ['sky:gather', 0.7, 1],
   doom: ['sky:siege', 0.7, 0],
   cataclysm: ['sky:doom', 1, 2],

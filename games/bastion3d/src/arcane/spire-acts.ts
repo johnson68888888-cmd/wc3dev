@@ -1,10 +1,11 @@
 // The great spells of the court's towers: a river of fire drawn across a crowd, a bolt out of the sky, a comet of ice,
 // one straight beam drawn through a crowd, and stars that fall one after another. Every blow lands where and when it is
 // seen to.
-import { BLADE, BREATH, COMET, SENTENCE, SKYBOLT, SPIRE, type SpireId } from '../data/arcane-lab.ts';
+import { BLADE, BREATH, COMET, SENTENCE, SKYBOLT, SPIRE, type SpireId, UPHEAVAL } from '../data/arcane-lab.ts';
 import type { P3 } from '../sky/act-kit.ts';
-import { blast, inDisc } from '../sky/blows.ts';
+import { blast, hit, inDisc } from '../sky/blows.ts';
 import type { By } from '../sky/war.ts';
+import { daze, firm, shove } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
 import { DEEDS } from './acts.ts';
 import { chainOn } from './acts-rank.ts';
@@ -114,6 +115,26 @@ export function cutAlong(by: By, cast: number, a: [number, number], b: [number, 
   blast(by, b[0], b[1], BLADE.r, dmg, { rim: 0.7, push: 0.5 });
   fallsDue(BLADE.after, 'rupture', by, cast, b[0], b[1], { size: BLADE.r, dmg: dmg * 0.7 });
 }
+/** The beam has gone out: the furrow swells, and goes up as one. */
+export function raiseFurrow(by: By, cast: number, x: number, z: number, yaw: number, far: number, dmg: number): void {
+  sign('swelling', x, groundY(x, z), z, yaw, far);
+  fallsDue(BLADE.hold, 'upheaval', by, cast, x, z, { yaw, size: far, dmg: dmg * UPHEAVAL.share });
+}
+/** All in the furrow and close behind it, each once. */
+DEEDS.upheaval = ({ by, x, z, yaw, size, dmg }) => {
+  sign('upheaval', x, groundY(x, z), z, yaw, size);
+  const half = sweepAt(size, 1) + 1.5 / size;
+  for (const q of inDisc(by, x, z, size + UPHEAVAL.beyond)) {
+    const [dx, dz] = [q.x - x, q.z - z];
+    const d = Math.hypot(dx, dz) || 1;
+    const off = Math.atan2(dx, dz) - yaw;
+    if (d < size - UPHEAVAL.near || Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > half) continue;
+    hit(by, q.key, dmg);
+    if (firm(q.key)) continue;
+    shove(q.key, dx / d, dz / d, UPHEAVAL.push);
+    daze(q.key, UPHEAVAL.stun);
+  }
+};
 DEEDS.scorch = ({ by, x, z, size, dmg, cast }) => {
   blast(by, x, z, size, dmg, { rim: 0.6, push: 0.4 });
   spend('steam', by, x, z, size, dmg, cast);
