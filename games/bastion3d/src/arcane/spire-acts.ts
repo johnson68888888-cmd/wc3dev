@@ -1,8 +1,9 @@
 // The great spells of the court's towers: a river of fire drawn across a crowd, a bolt out of the sky, a comet of ice,
-// a fan cut by one beam, and stars that fall one after another. Every blow lands where and when it is seen to.
+// one straight beam drawn through a crowd, and stars that fall one after another. Every blow lands where and when it is
+// seen to.
 import { BLADE, BREATH, COMET, SENTENCE, SKYBOLT, SPIRE, type SpireId } from '../data/arcane-lab.ts';
 import type { P3 } from '../sky/act-kit.ts';
-import { blast, inDisc, rake } from '../sky/blows.ts';
+import { blast, inDisc } from '../sky/blows.ts';
 import type { By } from '../sky/war.ts';
 import { groundY } from '../world/heights.ts';
 import { DEEDS } from './acts.ts';
@@ -101,11 +102,20 @@ export const SPIRE_SPELLS: Partial<Record<SpireId, (s: Shot) => void>> = {
   T04: comet,
   T07: starfall,
 };
-/** One slice of the lance's fan: struck at once, and the ground along it goes up a moment later. */
-export function cutAcross(by: By, cast: number, x: number, z: number, yaw: number, dmg: number): void {
-  sign('scar', x, groundY(x, z), z, yaw, BLADE.reach);
-  rake(by, x, z, yaw, 3, BLADE.reach, BLADE.wide, dmg, { push: 0.5 });
-  fallsDue(BLADE.after, 'rupture', by, cast, x, z, { yaw, size: BLADE.reach, dmg: dmg * 0.7 });
+/** Where the foot of the lance's beam stands `u` of the way through: its way off the middle, and how far out. */
+export function footAt(far: number, u: number): { turn: number; out: number } {
+  const half = Math.min(0.5, BLADE.side / far);
+  const ease = (v: number): number => v * v * (3 - 2 * v);
+  if (u < BLADE.turns) return { turn: half * (2 * ease(u / BLADE.turns) - 1), out: far };
+  const v = Math.min(1, (u - BLADE.turns) / (1 - BLADE.turns));
+  return { turn: half * (1 - ease(v)), out: far + Math.max(0, BLADE.reach - far) * v * v };
+}
+/** The beam's foot has gone from `a` to `b`: what stood there is struck, and the ground goes up a moment later. */
+export function cutAlong(by: By, cast: number, a: [number, number], b: [number, number], dmg: number): void {
+  const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
+  sign('scar', a[0], groundY(a[0], a[1]), a[1], yaw, Math.hypot(b[0] - a[0], b[1] - a[1]));
+  blast(by, b[0], b[1], BLADE.r, dmg, { rim: 0.7, push: 0.5 });
+  fallsDue(BLADE.after, 'rupture', by, cast, b[0], b[1], { size: BLADE.r, dmg: dmg * 0.7 });
 }
 DEEDS.scorch = ({ by, x, z, size, dmg, cast }) => {
   blast(by, x, z, size, dmg, { rim: 0.6, push: 0.4 });
@@ -121,8 +131,8 @@ DEEDS.glacier = ({ by, x, z, size, dmg }) => {
   blast(by, x, z, size, dmg, { rim: 0.6, push: 1.2, stun: 0.5 });
   for (const q of inDisc(by, x, z, size)) chill(q.key, 3.5);
 };
-DEEDS.rupture = ({ by, x, z, yaw, size, dmg }) => {
-  rake(by, x, z, yaw, 5, size, 1.8, dmg, { push: 1.4 });
+DEEDS.rupture = ({ by, x, z, size, dmg }) => {
+  blast(by, x, z, size, dmg, { rim: 0.6, push: 1.6 });
 };
 DEEDS.doom = ({ by, x, z, size, dmg }) => {
   sign('doom', x, groundY(x, z), z, 0, size);

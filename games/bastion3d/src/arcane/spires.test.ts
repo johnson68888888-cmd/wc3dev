@@ -1,10 +1,12 @@
 // The towers' great spells: the high tower's sentence in its order, and the dome that gives back what it held.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SENTENCE } from '../data/arcane-lab.ts';
+import { BLADE, SENTENCE } from '../data/arcane-lab.ts';
 import { CourtTrial } from '../dev/arcane/trial-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
 import { REALM } from './realm.ts';
+import { footAt } from './spire-acts.ts';
+import { SPIRES, type Spire } from './spires.ts';
 
 const STEP = 1 / 30;
 let made: CourtTrial | undefined;
@@ -32,9 +34,26 @@ describe('the great spells of the towers', () => {
     expect(kinds.filter((k) => k === 'doom')).toHaveLength(SENTENCE.stars);
     expect(kinds.lastIndexOf('cataclysm')).toBeGreaterThan(kinds.lastIndexOf('doom'));
   });
-  it('the lance cuts its whole fan and the ground goes up after it', () => {
+  it('the lance draws one unbroken cut across the crowd and on to the end of its reach', () => {
+    for (const far of [13, 22, 40]) {
+      const [a, b, c] = [footAt(far, 0), footAt(far, BLADE.turns), footAt(far, 1)];
+      expect(a.turn).toBeCloseTo(-b.turn);
+      expect([a.out, b.out, c.out]).toEqual([far, far, BLADE.reach]);
+      expect(c.turn).toBeCloseTo(0);
+      for (let u = 0; u < 1; u += 0.01) {
+        const [p, q] = [footAt(far, u), footAt(far, u + 0.01)];
+        expect(Math.hypot(q.out - p.out, (q.turn - p.turn) * p.out)).toBeLessThan(1.6);
+      }
+    }
     trial.tower('T05', 'pack');
-    expect(signsOf(3.5).filter((s) => s.kind === 'scar')).toHaveLength(9);
+    const lance = SPIRES.find((s) => s.id === 'T05') as Spire;
+    for (let t = 0; t < 3.5; t += STEP) {
+      simStep(STEP);
+      // the barrel never jumps
+      if (lance.t >= 0) expect(Math.abs(lance.yaw - lance.pyaw)).toBeLessThan(0.16);
+    }
+    trial.tower('T05', 'pack');
+    expect(signsOf(3.5).filter((s) => s.kind === 'scar')).toHaveLength(BLADE.cuts);
   });
   it('the dome throws back what it held when it breaks', () => {
     trial.tower('T06', 'volley');

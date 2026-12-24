@@ -1,6 +1,6 @@
 // The great spells of the court's towers as they are seen: the dragon's breath, the bolt out of the sky, the comet of
 // ice, the ground cut open, the dome that bursts.
-import { BLADE, BREATH, COMET } from '../data/arcane-lab.ts';
+import { BREATH, COMET } from '../data/arcane-lab.ts';
 import { dice } from '../fx/dice.ts';
 import { voltArc } from '../sky/volt.ts';
 import { groundY } from '../world/heights.ts';
@@ -234,34 +234,6 @@ const glacier: SignShow = (l, s, a) => {
     );
   }
 };
-/** One slice of the fan: the ground glows where it was cut, then goes up from near to far. */
-const scar: SignShow = (l, s, a) => {
-  if (a > 2.4) return;
-  const at = (d: number): [number, number] => [s.x + Math.sin(s.yaw) * d, s.z + Math.cos(s.yaw) * d];
-  const heat = 1 - easedTo(a, 0.9, 2.4);
-  for (let k = 0; k < 9; k++) {
-    // it broke open in lengths, none quite in line with the last
-    const d = 9 + k * 4.9 + dice(k + s.seed, 772) * 1.6;
-    if (d > s.size) break;
-    const [p, q] = [at(d), at(d + 2.6 + 2 * dice(k + s.seed, 773))];
-    const off = dice(k + s.seed, 774) - 0.5;
-    const end = [q[0] + Math.cos(s.yaw) * off * 2, q[1] - Math.sin(s.yaw) * off * 2];
-    l.crack(p, end, 1.2, HUES.arcane, heat * 0.62, s.seed + k);
-  }
-  const b = a - BLADE.after;
-  if (b < 0 || b > 0.9) return;
-  jar(b, 0.05);
-  for (let k = 0; k < 7; k++) {
-    const age = b - k * 0.02;
-    if (age <= 0) continue;
-    const [x, z] = at(10 + k * 6.4 + 2 * dice(k + s.seed, 771));
-    const y = groundY(x, z);
-    const long = 5.5 * Math.sin(Math.PI * Math.min(1, age / 0.5) ** 0.4);
-    if (age < 0.5) l.storm.jet(x, y, z, 0, 1, 0, long, 2.3, HUES.arcane, s.seed + k, age * 0.8);
-    starburst(l, [x, y + 0.4, z], 6, 12, 0.5, HUES.arcane, age, s.seed + k, 0.8, 11);
-    l.storm.dust(x, y + 0.6 + age, z, 2.6, s.seed + k, age / 0.88);
-  }
-};
 /** The dome bursts: its panes fly outwards from where they stood, turning, and rain down. */
 const backlash: SignShow = (l, s, a) => {
   if (a > 2) return;
@@ -292,6 +264,5 @@ export const SIEGE_SIGNS: Readonly<Record<string, SignShow>> = {
   skybolt,
   comet,
   glacier,
-  scar,
   backlash,
 };

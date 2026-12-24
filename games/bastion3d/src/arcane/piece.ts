@@ -1,16 +1,17 @@
 // A piece of the court that is no figure: a hall, a tower with its loose crystal, or one of its wares.
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import type { ArcaneId } from '../data/arcane-lab.ts';
+import { type ArcaneId, LANCE_SEAT } from '../data/arcane-lab.ts';
 import { groundY } from '../world/heights.ts';
 import { coat } from './coat.ts';
 import { arcaneModel } from './files.ts';
 import { gateInk } from './inks.ts';
+import { hinge } from './turret.ts';
 
 /** Loose parts: which model, and where it sits on its tower. */
 const LOOSE: Partial<Record<ArcaneId, { id: string; y: number; z: number }>> = {
   T01: { id: 'C01', y: 0.12, z: -0.57 },
-  T05: { id: 'C05', y: 3.92, z: -0.5 },
+  T05: { id: 'C05', ...LANCE_SEAT },
 };
 /** The opening of the portal's arch: width, height, foot. */
 const ARCH = { w: 4.7, h: 9.6, y: 1.5 } as const;
@@ -41,6 +42,7 @@ export class CourtPiece {
     const part = LOOSE[id];
     if (part) {
       this.loose = this.dress(part.id);
+      if (id === 'T05') hinge(this.loose);
       this.loose.position.set(0, part.y, part.z);
       this.root.add(this.loose);
     }
