@@ -4,7 +4,7 @@ import { BLACK_SUN } from '../data/arcane-lord.ts';
 import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import { sunAsh } from './folio-show.ts';
-import { inLight, sunCrown, sunWreck } from './fusion-show.ts';
+import { inLight, sunCrown } from './fusion-show.ts';
 import { sunHeight } from './gear.ts';
 import type { Loom } from './loom.ts';
 import {
@@ -22,6 +22,7 @@ import {
   starburst,
   streamer,
 } from './spells.ts';
+import { sunWreck } from './volley-show.ts';
 
 const TAU2 = Math.PI * 2;
 const { r: R, snap, land } = BLACK_SUN;
@@ -33,7 +34,8 @@ const dusk: SignShow = (l, s, a) => {
   if (left <= 0 || a > land + 2.4) return;
   const { x, z } = s;
   const y = groundY(x, z);
-  const after = easedTo(a, land + 0.25, land + 1.3);
+  // the lanes stay lit until the last of the cards has struck
+  const after = easedTo(a, land + 1.7, land + 2.35);
   const dark = easedTo(a, 0.15, 1.1) * left * (1 - after);
   const tense = easedTo(a, 0.8, snap);
   l.eclipse.shade(x, z, R, dark, s.yaw, (0.55 + 0.45 * tense) * (1 - after), a < land ? tense : 1 - after, a);

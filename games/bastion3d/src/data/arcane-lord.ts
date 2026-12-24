@@ -97,3 +97,12 @@ export const BLACK_SUN = {
   land: beatOf('S07', 'Ultimate'),
 } as const;
 export const inLane = (across: number): boolean => Math.abs(Math.abs(across) - BLACK_SUN.lane) < BLACK_SUN.half;
+/** The cards the black sun leaves standing: ahead and right of its middle, clear of the lanes, the picture on each, and
+ *  the seconds after the fall at which it lets go. */
+export const WRECK = [-13, 13, 72, 90, 108, 167, 193, 252, 270, 288].map((degrees, k) => {
+  const turn = (degrees * Math.PI) / 180;
+  const far = BLACK_SUN.r * (Math.abs(Math.sin(turn)) > 0.5 ? 0.81 : 0.69);
+  return { f: Math.cos(turn) * far, r: Math.sin(turn) * far, art: k % 3, at: 1 + k * 0.08 };
+});
+/** What each of them does: in blows, and how far round where it strikes. */
+export const CARDSHOT = { dmg: 1.6, r: 3.2 } as const;

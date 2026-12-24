@@ -50,6 +50,7 @@ export const ARCANE_SIGNS: Readonly<Record<string, ArcaneNote>> = {
   risen: ['sky:crystal', 1, 2],
   shut: ['sky:shatter', 1, 2],
   disc: ['sky:blade', 0.9, 1],
+  cardshot: ['sky:blast', 0.6, 0],
   suncards: ['sky:swing', 0.7, 1],
   sunice: ['sky:crystal', 0.7, 1],
   well: ['sky:crush', 0.8, 1],

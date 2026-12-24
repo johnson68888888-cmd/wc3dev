@@ -31,6 +31,7 @@ import { TRAP_SIGNS } from './trap-show.ts';
 import { Phantoms } from './trio-view.ts';
 import { TURNING_SIGNS } from './turning-show.ts';
 import { UPHEAVAL_SIGNS } from './upheaval-show.ts';
+import { VOLLEY_SIGNS } from './volley-show.ts';
 import { Walls } from './ward-view.ts';
 import { COURT_SIGNS } from './weaver-show.ts';
 
@@ -46,6 +47,7 @@ const SIGN_SHOWS: Readonly<Record<string, SignShow>> = {
   ...EMPRESS_SIGNS,
   ...FUSION_SIGNS,
   ...SUN_SIGNS,
+  ...VOLLEY_SIGNS,
   ...MOMENT_SIGNS,
   ...ARCHMAGE_SIGNS,
   ...JUDGE_SIGNS,

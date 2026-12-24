@@ -2,7 +2,7 @@
 // she was only follows.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MAGE_MOVES } from '../data/arcane.ts';
-import { BLACK_SUN, inLane, MOMENT } from '../data/arcane-lord.ts';
+import { BLACK_SUN, inLane, MOMENT, WRECK } from '../data/arcane-lord.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { CourtTrial } from '../dev/arcane/trial-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
@@ -51,6 +51,12 @@ describe('the black sun', () => {
     expect(life(mid)).toBeLessThan(1e5);
     expect(life(out)).toBeLessThan(1e5);
     expect(inLane(BLACK_SUN.lane + BLACK_SUN.half + 0.1)).toBe(false);
+    // the cards it leaves strike a second time, and keep to the same lanes
+    const once = WAR.dealt;
+    run(2.6);
+    expect(REALM.signs.filter((s) => s.kind === 'cardshot')).toHaveLength(WRECK.length);
+    expect(WAR.dealt).toBeGreaterThan(once);
+    expect([life(lane), life(other)]).toEqual([1e5, 1e5]);
   });
   it('does not fall once she is dead', () => {
     const m = trial.enter('S07', 0, 0, 0, 'idle');

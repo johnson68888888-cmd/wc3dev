@@ -197,47 +197,4 @@ export function sunCrown(l: Loom, s: S, a: number, h: number, left: number): voi
     l.pages.put([s.x + n * wide, y - n * 2.2, s.z + c * wide], turn, 0.3, dice(k, 1132) - 0.5, 1.6 * on, 1.1);
   }
 }
-/** What wheeled about it is driven into the ground outside the lanes, and ice breaks out between. */
-export function sunWreck(l: Loom, s: S, a: number): void {
-  if (a > 3.4) return;
-  for (let k = 0; k < 14; k++) {
-    const turn = ((k + 0.5) / 14) * ROUND;
-    const far = BLACK_SUN.r * (0.6 + 0.24 * dice(k + s.seed, 1141));
-    const [f, r] = [Math.cos(turn) * far, Math.sin(turn) * far];
-    if (inLight(r, 1.3)) continue;
-    const u = span(a, 0.02, 0.2);
-    const gone = span(a, 1.2 + 0.05 * k, 1.9 + 0.05 * k);
-    if (gone >= 1) continue;
-    const p = partWay([s.x, s.y + 2.5, s.z], ground(...castAhead(s, f, r), 1.9), u);
-    p[1] += Math.sin(Math.PI * u) * 3;
-    l.grand.deck.put(p, s.yaw - turn + (1 - u) * 9, -0.25, 0.3 * (dice(k, 1142) - 0.5), 5.2, [
-      k % 5,
-      0.5 + 2 * flash(a, 0.6),
-      gone,
-      k,
-    ]);
-  }
-  for (let k = 0; k < 40; k++) {
-    const [d1, d2] = [dice(k + s.seed, 1143), dice(k + s.seed, 1144)];
-    const far = BLACK_SUN.r * (0.36 + (0.6 * k) / 40);
-    const [f, r] = [Math.cos(k * 2.4) * far, Math.sin(k * 2.4) * far];
-    if (inLight(r, 0.9)) continue;
-    const wait = 0.03 + far * 0.012;
-    const up = easedTo(a, wait, wait + 0.1) * (1 - easedTo(a, 2.2 + d1 * 0.4, 2.8 + d1 * 0.5));
-    if (up <= 0) continue;
-    const [x, z] = castAhead(s, f, r);
-    const way = [(x - s.x) / far, 1.3, (z - s.z) / far];
-    l.ice.put(
-      k % 3 ? 'spire' : 'crag',
-      ground(x, z, -0.2),
-      way,
-      d1 * 9,
-      (2 + 3.4 * d2) * up,
-      1.3 + d1,
-      0.35 + 2 * flash(a - wait, 0.5),
-      0,
-    );
-  }
-  iceburst(l, [s.x, s.y + 1.5, s.z], 50, 21, 0.8, a, s.seed, 1.7);
-}
 export const FUSION_SIGNS: Readonly<Record<string, SignShow>> = { suncards, sunice };

@@ -1,15 +1,33 @@
 // The empress's judgements: her disc along a line and back, a well that falls in, a walk through them that nobody sees,
 // and the black sun.
-import { BLACK_SUN, DARKWELL, inLane, MOMENT, SUNDISC } from '../data/arcane-lord.ts';
+import { BLACK_SUN, CARDSHOT, DARKWELL, inLane, MOMENT, SUNDISC, WRECK } from '../data/arcane-lord.ts';
 import { blast, hit, inDisc, pull, rake } from '../sky/blows.ts';
 import { daze, firm, shove } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
 import { DEEDS, DURING, MAGE_ACTS } from './acts.ts';
 import type { Mage } from './mage.ts';
 import { chill } from './marks.ts';
-import { fallsDue, sign } from './realm.ts';
+import { type Due, fallsDue, sign } from './realm.ts';
 import { accompany, turnIn } from './trio.ts';
 
+/** Whether `q` stands in a lane of the black sun that fell on (x, z). */
+const spared = (q: { x: number; z: number }, x: number, z: number, yaw: number): boolean =>
+  inLane((q.x - x) * Math.cos(yaw) - (q.z - z) * Math.sin(yaw));
+/** One of the cards left standing strikes at somebody in the shadow; each looks for another. */
+function cardshot({ by, x, z, yaw, dmg, keys: [k] }: Due): void {
+  const { f, r, art } = WRECK[k];
+  const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
+  const from = [x + s * f - c * r, z + c * f + s * r];
+  const all = inDisc(by, x, z, BLACK_SUN.r).filter((q) => !spared(q, x, z, yaw));
+  const at = all[(k * 5) % Math.max(1, all.length)] ?? { x: x + (from[0] - x) * 0.25, z: z + (from[1] - z) * 0.25 };
+  const way = Math.atan2(at.x - from[0], at.z - from[1]);
+  sign('cardshot', at.x, groundY(at.x, at.z), at.z, way, art, [from[0], groundY(from[0], from[1]) + 2.4, from[1]]);
+  for (const q of inDisc(by, at.x, at.z, CARDSHOT.r)) {
+    if (spared(q, x, z, yaw)) continue;
+    hit(by, q.key, dmg);
+    if (!firm(q.key)) daze(q.key, 0.35);
+  }
+}
 /** She leaves: they stand as if struck still while the cuts are laid through them. */
 function stepOut(m: Mage): void {
   const { x, z } = m.aim;
@@ -56,10 +74,12 @@ Object.assign(MAGE_ACTS, {
   },
   'S07.Ultimate'(m) {
     const { x, z } = m.aim;
+    for (const [k, card] of WRECK.entries())
+      fallsDue(card.at, 'cardshot', m.by, m.cast, x, z, { yaw: m.yaw, dmg: m.dmg * CARDSHOT.dmg, keys: [k] });
     sign('sunfall', x, groundY(x, z), z, m.yaw, BLACK_SUN.r);
     for (const q of inDisc(m.by, x, z, BLACK_SUN.r)) {
       const [dx, dz] = [q.x - x, q.z - z];
-      if (inLane(dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw))) continue;
+      if (spared(q, x, z, m.yaw)) continue;
       hit(m.by, q.key, m.dmg * BLACK_SUN.dmg * BLACK_SUN.fed);
       if (firm(q.key)) continue;
       const d = Math.hypot(dx, dz) || 1;
@@ -83,6 +103,7 @@ Object.assign(DURING, {
   },
 } satisfies typeof DURING);
 Object.assign(DEEDS, {
+  cardshot,
   reap({ by, x, z, yaw, dmg, keys }) {
     const all = rake(by, x, z, yaw, 0.6, SUNDISC.far, SUNDISC.reap, dmg);
     if (keys[0] < 0) for (const key of all) if (!firm(key)) chill(key, 2.5);
