@@ -13,6 +13,7 @@ node games/bastion3d/tools/calamity/retinue.mjs <delivery> <rigged> [R21|R22]  #
 node games/bastion3d/tools/calamity/engine.mjs <delivery> <rigged>          # R01: steel on his right, bone on his left
 node games/bastion3d/tools/calamity/still.mjs <delivery> <rigged> [ID ...]           # nests and weapons
 node games/bastion3d/tools/calamity/register.mjs <delivery> <rigged> [ID ...]  # art/calamity and art/manifest.json
+python3 games/bastion3d/tools/calamity/portraits.py                           # HUD icons from the approved pictures
 ```
 
 - `matriarch-bones.mjs` places her joints, cuts the mesh into parts and weighs it; `matriarch-rig.mjs` turns a handful

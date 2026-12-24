@@ -64,7 +64,7 @@ export function fell(i: number): boolean {
   as(b.hand, () => b.take(b.hp));
   return true;
 }
-/** Pushes soldiers out of the trunk of `b`. */
+/** Pushes soldiers out of the trunk of `b`. Runs for every soldier each step: nothing is allocated in the loop. */
 export function partCrowd(b: Actor): void {
   if (b.down || b.buried) return;
   const { tail, head, body } = b.trunk;
@@ -72,10 +72,12 @@ export function partCrowd(b: Actor): void {
   const far = max(-tail, head) + body + 0.35 / LENS.k;
   for (const s of SOL) {
     if (!s.alive) continue;
-    const [x, z] = [ownX(s.x) - b.x, ownZ(s.z) - b.z];
+    const x = ownX(s.x) - b.x;
+    const z = ownZ(s.z) - b.z;
     if (x * x + z * z > far * far) continue;
     const along = min(head, max(tail, x * dx + z * dz));
-    const [ox, oz] = [x - dx * along, z - dz * along];
+    const ox = x - dx * along;
+    const oz = z - dz * along;
     const d = hypot(ox, oz) || 0.01;
     const by = min((body - d) * LENS.k + 0.35, 0.12);
     if (by > 0) nudge(s, (ox / d) * by, (oz / d) * by);

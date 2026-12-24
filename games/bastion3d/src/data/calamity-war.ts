@@ -85,7 +85,7 @@ export const WEIGHT: Readonly<Record<CalamityKind, Weight>> = {
   K24: { life: 3.4, man: 0.28, giant: 1, house: 1, hero: 0.17 },
   N01: { life: 3.6, man: 0.32, giant: 1, house: 1, hero: 0.21 },
   V12: { life: 2.4, man: 0.155, giant: 1, house: 1, hero: 0.1 },
-  M33: { life: 3.3, man: 0.42, giant: 1, house: 1, hero: 0.29 },
+  M33: { life: 3.3, man: 0.42, giant: 1, house: 1, hero: 0.33 },
   R01: { life: 3.4, man: 0.3, giant: 1, house: 1, hero: 0.13 },
 };
 /** What the player's side is paid for one that falls, and for a nest torn down with something in it. */

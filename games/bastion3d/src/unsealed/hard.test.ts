@@ -66,7 +66,7 @@ describe('a hero in full gear', () => {
   ] as [HeroKind, CalamityKind][])('%s falls before %s where he stands', (hero, kind) => {
     const [seconds] = duel(hero, kind, false);
     expect(heroUnit()).toBeUndefined();
-    expect(seconds).toBeLessThan(28);
+    expect(seconds).toBeLessThan(26);
   });
   test('who minds the warnings lives longer and still cannot do it alone in three minutes', () => {
     const [, m] = duel('blademaster', 'M33', true);
