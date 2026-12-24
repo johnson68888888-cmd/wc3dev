@@ -2,15 +2,19 @@
 // the match's own.
 
 import { BLD, placeBuilding } from '../../buildings/buildings.ts';
-import { ARENA, clearArena, forgetOmens, runDue } from '../../calamity/arena.ts';
-import { type Calamity, HUNTERS, stepHunters } from '../../calamity/calamity.ts';
-import { isHusk, partCrowd, shedHusks } from '../../calamity/husk.ts';
+import { ARENA } from '../../calamity/arena.ts';
+import type { Calamity } from '../../calamity/calamity.ts';
+import { isOurs } from '../../calamity/host.ts';
 import { LENS, setLens, worldX, worldZ } from '../../calamity/lens.ts';
-import { layNest, NEST, nestState, stepNest } from '../../calamity/nest.ts';
-import { NATURES, ROSTER } from '../../calamity/roster.ts';
+import { layNest, NEST, nestState } from '../../calamity/nest.ts';
+import { HUNTERS } from '../../calamity/roll.ts';
+import { ROSTER } from '../../calamity/roster.ts';
+import { calamityReset } from '../../calamity/state.ts';
 import type { CalamityId } from '../../data/calamity.ts';
+import { NATURES } from '../../data/calamity-natures.ts';
 import type { UnitKey } from '../../data/units.ts';
 import { HUMAN } from '../../sim/faction.ts';
+import { G } from '../../sim/game-state.ts';
 import { GUEST, setGuests } from '../../units/guest.ts';
 import { uAttack, uOrder } from '../../units/unit-orders.ts';
 import { SOL, type Soldier, uSpawn } from '../../units/units.ts';
@@ -84,15 +88,8 @@ export class Proving {
       ...rules,
       after: (dt) => {
         rules.after(dt);
-        ARENA.time += dt;
-        runDue();
-        stepNest();
-        stepHunters(dt);
-        for (const m of HUNTERS) partCrowd(m);
-        forgetOmens();
         this.step();
       },
-      holds: (i) => isHusk(i) || rules.holds(i),
     });
   }
   start(drill: string, target: TargetKey, id: CalamityId = 'M33'): void {
@@ -100,13 +97,11 @@ export class Proving {
     setLens(NATURES[id].scale, DEN.x, DEN.z);
     this.drill = drill;
     this.target = target;
-    HUNTERS.length = 0;
-    clearArena();
-    shedHusks();
+    calamityReset();
+    ARENA.time = G.time;
     emptyPlain();
     this.posts.clear();
     this.broke = -1;
-    nestState('none');
     if (drill === 'birth') {
       this.grow();
       return;
@@ -118,10 +113,11 @@ export class Proving {
   }
   /** The nest behind her den, and she in the dark of it. */
   private grow(): void {
-    layNest(this.id, DEN.x, DEN.z, EAST);
+    const nest = layNest(this.id, DEN.x, DEN.z, EAST);
     nestState('grow');
     const m = new ROSTER[this.id](NEST.x + NEST.waits, NEST.z, EAST);
     m.drill = 'birth';
+    m.den = nest;
     HUNTERS.push(m);
   }
   /** Walls across the ramp, or away again. */
@@ -220,7 +216,7 @@ export class Proving {
   private march(m: Calamity): void {
     if (Math.floor(ARENA.time * 2) === this.broke || m.buried) return;
     this.broke = Math.floor(ARENA.time * 2);
-    const foes = Array.from({ length: Z.n }, (_, i) => i).filter(isHusk);
+    const foes = Array.from({ length: Z.n }, (_, i) => i).filter(isOurs);
     const idle = SOL.filter((s) => s.alive && s.order.kind !== 'attack');
     // each goes for the one nearest to him
     for (const i of foes) {

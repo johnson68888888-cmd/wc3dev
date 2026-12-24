@@ -144,10 +144,11 @@ function toll(x: number, y: number, z: number, age: number): void {
     }
 }
 
-export function midnight(x: number, z: number, yaw: number, age: number): void {
+/** `grade`: the field about it loses its colour too. */
+export function midnight(x: number, z: number, yaw: number, age: number, grade = true): void {
   if (age < -T.gather || age > 0.93) return;
   const y = groundY(x, z);
-  focus(x, y, z, age);
+  if (grade) focus(x, y, z, age);
   const turn = clamp((-age - T.lock) / (T.gather - T.lock)) ** 1.61;
   const k = clamp((age + T.gather) * 1.33);
   const fracture = clamp(Math.max(0, age) / 0.28);

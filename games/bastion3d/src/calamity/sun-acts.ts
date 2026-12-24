@@ -1,7 +1,7 @@
 // What the blows of the eclipsed god do, and which of them he picks.
 import { ECLIPSE, FACETS } from '../data/calamity-eclipse.ts';
 import { BLADES, FLASH, PYRE, REAP, SEVEN, type SunMove, VAULTS } from '../data/calamity-sun.ts';
-import { after, omen } from './arena.ts';
+import { after, deed, omen } from './arena.ts';
 import { ahead, lightFacet, run, worth } from './cut-kit.ts';
 import type { FallenEmperor } from './eclipse.ts';
 import { floorY } from './lens.ts';
@@ -21,19 +21,23 @@ const reap: Blow = (m, k) => {
   const wide = armed ? 1.4 : 1;
   const { x, z, yaw } = m;
   omen('reap', x, floorY(x, z), z, yaw, wide, [k]);
-  const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
   const strip = { ...REAP, half: REAP.half * wide };
-  run(m, strip, (p) => {
-    throwPrey(p, s, c, 1.6);
-    mangle(p, D * REAP.share * wide);
-  });
-  run(m, strip, (p) => mangle(p, D * REAP.burns.share), REAP.burns.wait);
+  run(m, strip, 'crescent', 0, wide);
+  run(m, strip, 'embers', REAP.burns.wait);
 };
 /** Which way cut `i` crosses the circle, as an angle from the way he came. */
 export const flashTurn = (i: number): number => ((i * 1.93 + 0.5) % Math.PI) - Math.PI / 2;
+const flashCut = deed('flash-cut', (m: FallenEmperor, x: number, z: number, i: number) => {
+  const { r, half } = FLASH;
+  for (const p of preyNear(x, z, r)) {
+    if (!inStrip(p, x, z, m.yaw + flashTurn(i), -r, r, half)) continue;
+    holdPrey(p, 0.35);
+    mangle(p, D * FLASH.share);
+  }
+});
 const flash: Blow = (m, k) => {
   const { x, z } = m.aim;
-  const { r, cuts, first, beat, half } = FLASH;
+  const { r, cuts, first, beat } = FLASH;
   if (k) {
     omen('burst', x, floorY(x, z), z, m.yaw, r);
     for (const p of preyNear(x, z, r)) {
@@ -45,31 +49,26 @@ const flash: Blow = (m, k) => {
   }
   m.own(omen('flash', x, floorY(x, z), z, m.yaw, r, [m.x, m.z]));
   lightFacet(m, preyNear(x, z, r).length);
-  for (let i = 0; i < cuts; i++)
-    after(m, first + beat * i, () => {
-      for (const p of preyNear(x, z, r)) {
-        if (!inStrip(p, x, z, m.yaw + flashTurn(i), -r, r, half)) continue;
-        holdPrey(p, 0.35);
-        mangle(p, D * FLASH.share);
-      }
-    });
+  for (let i = 0; i < cuts; i++) after(m, first + beat * i, flashCut, x, z, i);
 };
+/** Fire comes down for the `i`th time at (x, z). */
+const pyreLands = deed('pyre-lands', (_m: FallenEmperor, x: number, z: number, i: number) => {
+  const last = i === PYRE.hops ? PYRE.last : 0;
+  for (const p of preyNear(x, z, PYRE.r + last * 2)) {
+    tossPrey(p, 2 + last * 2);
+    mangle(p, D * (PYRE.share + last));
+  }
+});
 const pyre: Blow = (m) => {
   const { x, z, yaw } = m;
-  const { turns, from, hop, hops, beat, r } = PYRE;
+  const { turns, from, hop, hops, beat } = PYRE;
   m.own(omen('pyre', x, floorY(x, z), z, yaw, 1));
   lightFacet(m, ahead(m, from, from + hop * hops, 6).length);
   for (const turn of turns)
-    for (let i = 1; i <= hops; i++)
-      after(m, beat * i, () => {
-        const d = from + hop * i;
-        const last = i === hops ? PYRE.last : 0;
-        const [px, pz] = [x + Math.sin(yaw + turn) * d, z + Math.cos(yaw + turn) * d];
-        for (const p of preyNear(px, pz, r + last * 2)) {
-          tossPrey(p, 2 + last * 2);
-          mangle(p, D * (PYRE.share + last));
-        }
-      });
+    for (let i = 1; i <= hops; i++) {
+      const d = from + hop * i;
+      after(m, beat * i, pyreLands, x + Math.sin(yaw + turn) * d, z + Math.cos(yaw + turn) * d, i);
+    }
 };
 /** Where sword `i` of the ring stands. */
 export function ringSpot(i: number, x: number, z: number, yaw: number): [x: number, z: number, turn: number] {
@@ -96,30 +95,28 @@ function comeDown(m: FallenEmperor, r: number, share: number): void {
     mangle(p, D * share);
   }
 }
+const swordRains = deed('blades-rain', (m: FallenEmperor, x: number, z: number, i: number) => {
+  for (const p of preyNear(...rainSpot(i, x, z, m.yaw), BLADES.hit)) {
+    holdPrey(p, 0.3);
+    mangle(p, D * BLADES.rains);
+  }
+});
+const swordStands = deed('blades-stand', (m: FallenEmperor, x: number, z: number, i: number) => {
+  const [px, pz] = ringSpot(i, x, z, m.yaw);
+  for (const p of preyNear(px, pz, BLADES.half + 0.8)) {
+    holdPrey(p, 0.4);
+    mangle(p, D * BLADES.share);
+  }
+});
 const blades: Blow = (m, k) => {
   const { x, z } = m.aim;
-  const { n, r, first, beat, half } = BLADES;
+  const { n, r, first, beat } = BLADES;
   if (k === 2) comeDown(m, r + 1, BLADES.burst);
-  if (k === 1)
-    for (let i = 0; i < n; i++)
-      after(m, rainAt(i), () => {
-        const [px, pz] = rainSpot(i, x, z, m.yaw);
-        for (const p of preyNear(px, pz, BLADES.hit)) {
-          holdPrey(p, 0.3);
-          mangle(p, D * BLADES.rains);
-        }
-      });
+  if (k === 1) for (let i = 0; i < n; i++) after(m, rainAt(i), swordRains, x, z, i);
   if (k) return;
   m.own(omen('blades', x, floorY(x, z), z, m.yaw, r));
   lightFacet(m, preyNear(x, z, r + 1).length);
-  for (let i = 0; i < n; i++)
-    after(m, first + beat * ringOrder(i), () => {
-      const [px, pz] = ringSpot(i, x, z, m.yaw);
-      for (const p of preyNear(px, pz, half + 0.8)) {
-        holdPrey(p, 0.4);
-        mangle(p, D * BLADES.share);
-      }
-    });
+  for (let i = 0; i < n; i++) after(m, first + beat * ringOrder(i), swordStands, x, z, i);
 };
 type Place = Readonly<{ x: number; z: number; yaw: number }>;
 /** Where shadow `i` stands up round `o`, and which way it cuts: past the middle, so that no two lanes are one. */
@@ -148,18 +145,18 @@ const across = (m: FallenEmperor, deep: number): Prey[] => {
 };
 function shadows(m: FallenEmperor): void {
   const { x, z } = m.aim;
-  const o = m.own(omen('seven', x, floorY(x, z), z, m.yaw, SEVEN.wide, [m.x, m.z]));
+  const { yaw } = m.own(omen('seven', x, floorY(x, z), z, m.yaw, SEVEN.wide, [m.x, m.z]));
   lightFacet(m, preyNear(x, z, SEVEN.r).length);
-  for (const [i, at] of SEVEN.strikes.entries())
-    after(m, at, () => {
-      const lane = laneOf(o, i);
-      for (const p of preyNear(x, z, SEVEN.long)) {
-        if (!inStrip(p, lane.x, lane.z, lane.turn, 0, SEVEN.long, SEVEN.half)) continue;
-        holdPrey(p, 0.35);
-        mangle(p, D * SEVEN.share);
-      }
-    });
+  for (const [i, at] of SEVEN.strikes.entries()) after(m, at, shadowCuts, { x, z, yaw }, i);
 }
+const shadowCuts = deed('seven-shadow', (_m: FallenEmperor, o: Place, i: number) => {
+  const lane = laneOf(o, i);
+  for (const p of preyNear(o.x, o.z, SEVEN.long)) {
+    if (!inStrip(p, lane.x, lane.z, lane.turn, 0, SEVEN.long, SEVEN.half)) continue;
+    holdPrey(p, 0.35);
+    mangle(p, D * SEVEN.share);
+  }
+});
 const seven: Blow = (m, k) => {
   const { x, z } = m.aim;
   if (k === 0) return shadows(m);

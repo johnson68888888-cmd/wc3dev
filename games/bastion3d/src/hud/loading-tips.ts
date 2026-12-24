@@ -1,4 +1,5 @@
 // Warcraft III-style loading screen metadata: atmospheric map titles, lore subtitles and tactical tips.
+import { CALAMITY_STORY } from '../data/calamity-lore.ts';
 import type { MapSpec } from '../data/map.ts';
 import { findMapPreset } from '../data/map-presets.ts';
 import { t } from '../i18n/t.ts';
@@ -74,6 +75,21 @@ const LOADING_TIPS: readonly LoadingTip[] = [
     icon: 'foe:king',
     title: t`终局之战 · 尸潮总攻`,
     body: t`地狱难度下，摧毁主巢会直接进入第 12 波。即使在第 1 波拆巢，双首领和全部剩余尸潮也会立刻进攻。`,
+  },
+  {
+    icon: 'bone-emperor',
+    title: t`传说 · 五大灾厄`,
+    body: CALAMITY_STORY[0],
+  },
+  {
+    icon: 'runaway-god',
+    title: t`传说 · 封印之锁`,
+    body: CALAMITY_STORY[1],
+  },
+  {
+    icon: 'calamityCitadel',
+    title: t`灾厄苏醒 · 抢先拆巢`,
+    body: t`封印解开后五座巢穴同时升起。赶在培育完成前拆掉一座，那位灾厄就不会出世；活着的灾厄越多，每一位越强。`,
   },
 ];
 

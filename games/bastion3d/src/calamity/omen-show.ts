@@ -7,21 +7,24 @@ import { BLOOD_STAR, HARVEST } from '../data/calamity-retinue.ts';
 import { SEVEN } from '../data/calamity-sun.ts';
 import { VIGIL } from '../data/calamity-widow.ts';
 import { hitstopTrigger } from '../fx/hitstop.ts';
-import { ARENA, type Omen, type OmenKind } from './arena.ts';
+import { ARENA, type Omen } from './arena.ts';
 import { echoShow, laneShow, slugShow, throbShow } from './beats-show.ts';
 import { bladesShow } from './blades-show.ts';
 import type { Brood } from './brood.ts';
 import { alightShow, crossShow, crushShow, lanceShow, riverShow, stringsShow } from './crimson-show.ts';
 import { cleftShow, craterShow, leapShow, quillsShow, riftShow, sliverShow } from './eclipse-show.ts';
-import { cageShow, drawMarks, gripShow, knellShow, prickShow, rakeShow, tollShow, treadShow } from './emperor-show.ts';
+import { cageShow, gripShow, knellShow, prickShow, rakeShow, tollShow, treadShow } from './emperor-show.ts';
 import { dashShow, digShow, dragShow, hammerShow, jabShow, stampShow, upheaveShow } from './engine-show.ts';
 import { sunderShow } from './firmament-show.ts';
+import { through, worldX, worldZ } from './lens.ts';
 import { MATRIARCH_SHOWS } from './matriarch-show.ts';
+import type { OmenKind } from './omen-kinds.ts';
 import { blowoffShow, homingShow, rearmedShow, uproarShow } from './plates-show.ts';
 import { budShow, unfurlShow } from './rose-show.ts';
 import { boltShow, harvestShow, lungeShow, moonShow, mowShow, starfallShow } from './servant-show.ts';
 import { sevenShow, severShow } from './seven-show.ts';
 import type { OmenShow } from './show-kit.ts';
+import { SIGHT } from './sight.ts';
 import { nooseShow, spikesShow } from './spikes-show.ts';
 import { flashShow, pyreShow, reapShow, sunburstShow } from './sun-show.ts';
 import { uprootShow } from './uproot-show.ts';
@@ -139,20 +142,18 @@ const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
   rearmed: [0, 0.07],
   uproar: [0, 0.07],
 };
+const heardAt = (o: Omen): boolean => through(o.lens, () => SIGHT.sees(worldX(o.x), worldZ(o.z), 0));
 let felt = 0;
-function hold(o: Omen, now: number): void {
-  const [at, held] = HOLDS[o.kind] ?? [];
-  if (at === undefined || held === undefined || o.cut !== undefined) return;
-  if (o.at + at > felt && o.at + at <= now) hitstopTrigger(held);
-}
-export function drawOmens(s: Brood, lag: number): void {
-  const now = ARENA.time - lag;
+/** Once a frame, for everything that has landed since the last. */
+export function holdPicture(now: number): void {
   felt = Math.min(felt, now);
   for (const o of ARENA.omens) {
-    const a = ARENA.time - lag - o.at;
-    if (a > 0) SHOWS[o.kind](s, o, a);
-    hold(o, now);
+    const [at, held] = HOLDS[o.kind] ?? [];
+    if (at === undefined || held === undefined || o.cut !== undefined || !heardAt(o)) continue;
+    if (o.at + at > felt && o.at + at <= now) hitstopTrigger(held);
   }
   felt = now;
-  drawMarks(s, ARENA.time - lag);
+}
+export function drawOmens(s: Brood, omens: readonly Omen[], now: number): void {
+  for (const o of omens) if (now > o.at) SHOWS[o.kind](s, o, now - o.at);
 }

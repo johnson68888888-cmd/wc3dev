@@ -2,6 +2,7 @@
 // Derived from the key, not saved.
 
 import type { BuildingKey } from './buildings.ts';
+import { NEST_KEYS, type NestKey } from './calamity-nests.ts';
 import type { AtkType } from './damage.ts';
 import { COLONY_KEYS, type ColonyKey } from './horde-sites.ts';
 import { MECH_KEYS, type MechKey } from './sky-grid.ts';
@@ -11,6 +12,7 @@ export type Material = 'wood' | 'stone' | 'flesh' | 'metal';
 export const BLD_MATERIAL = {
   ...(Object.fromEntries(COLONY_KEYS.map((k) => [k, 'flesh'])) as Record<ColonyKey, 'flesh'>),
   ...(Object.fromEntries(MECH_KEYS.map((k) => [k, 'metal'])) as Record<MechKey, 'metal'>),
+  ...(Object.fromEntries(NEST_KEYS.map((k) => [k, 'flesh'])) as Record<NestKey, 'flesh'>),
   house: 'wood',
   saw: 'wood',
   mercenaryCamp: 'wood',

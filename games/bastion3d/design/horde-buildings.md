@@ -237,6 +237,11 @@
 | 瘟疫喷射塔 | D03 | 近距喷射 |
 | 灵魂束缚塔 | D04 | 束缚目标 |
 | 巨骸投射塔 | D05 | 远程投射 |
+| 万尸铸城 | calamityCitadel | 培育垂骨帝君（[五大灾厄](calamity-war.md)，下同） |
+| 蚀星深渊 | calamityAbyss | 培育堕落神皇 |
+| 永夜王庭 | calamityCourt | 培育白夜遗后 |
+| 地渊母巢 | calamityWarren | 培育裂冕渊母 |
+| 腐化熔炉 | calamityFurnace | 培育失控神躯 |
 
 
 | 建筑 | 作用 | 生命 / 护甲 | 腐肉花费 | 生长时间 | 数量上限 |

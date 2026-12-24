@@ -15,6 +15,8 @@
     "src/tide/rival.ts",
     "src/sky/step.ts",
     "src/calamity/roster.ts",
+    "src/calamity/step.ts",
+    "src/unsealed/shell.ts",
     "src/save/state-hash.ts",
     "src/save/replay-play.ts",
     "../../packages/core/src/index.ts"

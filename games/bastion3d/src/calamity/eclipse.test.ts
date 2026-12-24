@@ -8,12 +8,12 @@ import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import { ARENA } from './arena.ts';
-import { HUNTERS } from './calamity.ts';
 import type { FallenEmperor } from './eclipse.ts';
 import { quillLane } from './eclipse-acts.ts';
 import { ownX, ownZ } from './lens.ts';
 import { GROWS, NEST } from './nest.ts';
 import { preyNear, whereIs } from './prey.ts';
+import { HUNTERS } from './roll.ts';
 import { inStrip } from './strip.ts';
 import { laneOf } from './sun-acts.ts';
 
@@ -64,7 +64,7 @@ describe('the fallen emperor', () => {
   });
   it('fights an army to an end and wakes in it', () => {
     drill('free', 'army');
-    he().hp = ECLIPSE.hp * (ECLIPSE.wakes + 0.01);
+    he().take(ECLIPSE.hp * (1 - ECLIPSE.wakes - 0.01));
     const seen = new Set<string>();
     run(30, () => seen.add(he().clip));
     expect(seen).toContain('Shroud');
@@ -153,10 +153,10 @@ describe('the molten sword', () => {
     const [o] = of('sever');
     const off = (s: { x: number; z: number }) =>
       Math.abs((s.x - o.x) * Math.sin(o.yaw) + (s.z - o.z) * Math.cos(o.yaw));
-    const near = preyNear(o.x, o.z, 12).filter((p) => p.s && off(p) > 1.5);
+    const near = preyNear(o.x, o.z, 12).filter((p) => p.kind !== 'wall' && off(p) > 1.5);
     const before = near.map(off);
     run(SEVEN.shuts - 0.1);
-    for (const [i, p] of near.entries()) if (p.s) expect(off(whereIs(p))).toBeLessThan(before[i]);
+    for (const [i, p] of near.entries()) expect(off(whereIs(p))).toBeLessThan(before[i]);
     he().fall();
     const { dealt } = ARENA;
     run(2);
@@ -170,7 +170,7 @@ describe('the ground he fights on', () => {
     for (let k = 0; k < 360; k++) {
       const [x, z] = [Math.sin(k / 57.3) * 9.6, Math.cos(k / 57.3) * 9.6];
       const met = lanes.some((l) =>
-        inStrip({ x, z, r: 0.4, kind: 'man' }, l.x, l.z, l.turn, 0, SEVEN.long, SEVEN.half),
+        inStrip({ key: 0, x, z, r: 0.4, kind: 'man' }, l.x, l.z, l.turn, 0, SEVEN.long, SEVEN.half),
       );
       if (!met) free++;
     }

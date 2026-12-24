@@ -32,6 +32,10 @@ import { bossOut } from './boss-lair.ts';
 import { finalBossDown, livingFather, queuedFather } from './hell.ts';
 
 const dt = 1 / SIM_HZ;
+/** What the Father's death sets off has been played out (unsealed/finale.test.ts): he dies like anybody. */
+const chapterClosed = (): void => {
+  G.unsealed.rewound = 1;
+};
 const kill = (i: number) => zDamage(i, 10 * Z.mhp[i], 'normal');
 const count = (kind: number) => Array.from(EV.kind.slice(0, EV.n)).filter((k) => k === kind).length;
 const kings = () => zRowOf(G.bossId, -1);
@@ -56,6 +60,7 @@ function spawnKing() {
 }
 function siege(hp = 1) {
   newGame(HELL.v, 3, DEFAULT_MAP, { ...DEFAULT_RULES, horde: 'off', zombieHp: hp });
+  chapterClosed();
   for (const u of SOL) u.alive = false;
   zClear();
   computeFlow();
@@ -87,6 +92,7 @@ test('Hell fixes the campaign length without changing other custom rules or othe
 
 test('razing all nests before the first wave releases both bosses and still requires clearing the assault', () => {
   newGame(HELL.v, 3);
+  chapterClosed();
   expect(livingFather()).toBe(-1);
   for (const b of BLD) if (b.def.key === 'nest' || b.def.lair) bDestroy(b);
   expect(G.wave).toBe(HELL.waves);
@@ -108,6 +114,7 @@ test('razing all nests before the first wave releases both bosses and still requ
 
 test('a surviving king fights alongside the Father, even if the Father falls first', () => {
   newGame(HELL.v, 5);
+  chapterClosed();
   zClear(); // Ordinary dormant units would also join the final wave and still need to be cleared.
   const king = spawnKing();
   wave(HELL.waves);

@@ -67,6 +67,8 @@ export interface BuildingDef extends Cost, WeaponStats {
   /** the boss waits inside: it comes out at the final wave, and at once, enraged, when this falls */
   lair?: boolean;
   mech?: MechDef;
+  /** the nest of a calamity: it breaks out of the ground and shows its own work (calamity/nest-show.ts) */
+  cradle?: boolean;
 }
 
 /** A copy of `d` with every UnitDef field, in one order (absent options undefined). Base, ranked and hero defs all go
@@ -148,6 +150,7 @@ export function buildingDef(d: BuildingDef): BuildingDef {
     alarm: d.alarm,
     lair: d.lair,
     mech: d.mech,
+    cradle: d.cradle,
     range: d.range,
     minRange: d.minRange,
     dmg: d.dmg,

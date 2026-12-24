@@ -3,6 +3,7 @@ import { createHasher, type Hasher } from '@wc3dev/core';
 import { BOSS } from '../boss/boss-state.ts';
 import { crushHash } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { calamityHash } from '../calamity/state.ts';
 import { furnaceHash } from '../caldera/state.ts';
 import { WAVES } from '../data/game.ts';
 import { HERO, HERO_KINDS } from '../data/hero.ts';
@@ -152,6 +153,8 @@ function campHash(h: Hasher): void {
   stagHash(h, G.stag);
   courtHash(h);
   skyHash(h);
+  calamityHash(h);
+  if (G.unsealed.freed || G.unsealed.slain || G.unsealed.kneels) h.str(JSON.stringify(G.unsealed));
   sceneHash(h);
 }
 /** The map layer's landmarks, triggers and sky, and what the match remembers of its lords. */

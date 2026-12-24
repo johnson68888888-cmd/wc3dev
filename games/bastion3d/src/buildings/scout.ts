@@ -11,7 +11,8 @@ import { recordIntel } from './intel.ts';
 /** Marks enemy buildings that any corner or the middle of is in sight now. */
 export function scoutStep(): void {
   if (G.step % VISION.step !== 0) return;
-  for (const b of BLD) {
+  for (let i = 0; i < BLD.length; i++) {
+    const b = BLD[i];
     if (!b.alive || (b.seen && isAlly(HUMAN, b.f))) continue;
     if (!visibleFootprint(b)) continue;
     b.seen = true;

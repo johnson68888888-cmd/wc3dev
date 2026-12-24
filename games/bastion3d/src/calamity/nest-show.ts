@@ -2,6 +2,7 @@
 // it. The emperor's: the citadel, its gate and its wall.
 import * as T from 'three/webgpu';
 import type { CalamityId } from '../data/calamity.ts';
+import { SEAL } from '../data/calamity-war.ts';
 import { dice } from '../fx/dice.ts';
 import { camShake } from '../render/camera.ts';
 import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
@@ -14,68 +15,84 @@ import { hatchShow } from './hatch-show.ts';
 import { floorY } from './lens.ts';
 import { GROWS, NEST, nestAge, nestSpot, SETTLES } from './nest.ts';
 
+/** Metres of its own a nest comes up from. */
+const DEEP = 30;
 const clip = (u: number) => Math.min(1, Math.max(0, u));
+/** Both forms of one calamity come out of the same nest. */
+export type NestKind = Exclude<CalamityId, 'N02' | 'V13'>;
+export const nestKind = (id: CalamityId): NestKind => (id === 'N02' ? 'N01' : id === 'V13' ? 'V12' : id);
+type Work = (s: Brood, a: number, now: number, force: number) => void;
+/** What is seen of each nest beside its walls, and what goes on in it. */
+const WORKS: Readonly<Record<NestKind, (walls: T.Object3D) => { more?: T.Object3D; frame: Work }>> = {
+  M33: () => ({
+    frame(s, a, now, force) {
+      if (force > 0) breathe(s, now, force);
+      hatchShow(s, a, now, force);
+    },
+  }),
+  K24(walls) {
+    const gate = new CitadelGate(walls);
+    return { more: gate.group, frame: (...now) => gate.frame(...now) };
+  },
+  N01() {
+    const crystal = new NightCrystal();
+    return { more: crystal.group, frame: (...now) => crystal.frame(...now) };
+  },
+  V12(walls) {
+    const court = new WidowCourtView(walls);
+    return { frame: (...now) => court.frame(...now) };
+  },
+  R01(walls) {
+    const furnace = new FurnaceView(walls);
+    return { more: furnace.group, frame: (...now) => furnace.frame(...now) };
+  },
+};
+const MODELS: Readonly<Record<NestKind, string>> = { M33: 'B04', K24: 'B01', N01: 'B02', V12: 'B03', R01: 'B05' };
 export class NestView {
   readonly group = new T.Group();
-  private readonly models: Readonly<Record<CalamityId, T.Object3D>>;
-  private readonly gate: CitadelGate;
-  private readonly crystal = new NightCrystal();
-  private readonly court: WidowCourtView;
-  private readonly furnace: FurnaceView;
-  constructor() {
-    const night = calamityModel('B02').scene;
-    const court = calamityModel('B03').scene.clone(true);
-    this.models = {
-      M33: calamityModel('B04').scene,
-      K24: calamityModel('B01').scene,
-      N01: night,
-      N02: night,
-      V12: court,
-      V13: court,
-      R01: calamityModel('B05').scene,
-    };
-    this.court = new WidowCourtView(court);
-    this.gate = new CitadelGate(this.models.K24);
-    this.furnace = new FurnaceView(this.models.R01);
-    this.group.add(...Object.values(this.models), this.gate.group, this.crystal.group, this.furnace.group);
+  private readonly quiver: number;
+  private readonly work: Work;
+  constructor(kind: NestKind) {
+    const { scene } = calamityModel(MODELS[kind]);
+    // the court is repainted, and other pages show it as it is
+    const walls = kind === 'V12' ? scene.clone(true) : scene;
+    const { more, frame } = WORKS[kind](walls);
+    this.work = frame;
+    this.quiver = kind === 'M33' ? 0.035 : 0.02;
+    this.group.add(walls);
+    if (more) this.group.add(more);
   }
+  /** The present nest. */
   frame(s: Brood, now: number): void {
-    const { state, id } = NEST;
-    this.group.visible = state !== 'none';
-    if (state === 'none') return;
     const a = nestAge(now);
     const force = forceOf(a);
-    const quiver = force * (id === 'M33' ? 0.035 : 0.02);
+    const quiver = force * this.quiver;
+    this.group.visible = true;
     this.group.position.set(
       NEST.x + quiver * Math.sin(now * 61),
-      floorY(NEST.x, NEST.z) - 0.1,
+      floorY(NEST.x, NEST.z) - 0.1 - this.sunk(s, now),
       NEST.z + quiver * Math.sin(now * 53),
     );
     this.group.rotation.y = NEST.yaw;
-    for (const m of Object.values(this.models)) m.visible = false;
-    this.models[id].visible = true;
-    this.gate.group.visible = id === 'K24';
-    this.crystal.group.visible = false;
-    this.furnace.group.visible = id === 'R01';
-    if (id === 'R01') {
-      this.furnace.frame(s, a, now, force);
-      return;
+    this.work(s, a, now, force);
+  }
+  /** Metres it is still under the ground, or already; the earth breaks up round its walls meanwhile. */
+  private sunk(s: Brood, now: number): number {
+    const { rose, sinks } = NEST;
+    const up = rose === undefined ? 1 : clip((now - rose) / SEAL.rises);
+    const down = sinks === undefined ? 0 : clip((now - sinks) / SEAL.sinks);
+    if (up >= 1 && down <= 0) return 0;
+    const u = down > 0 ? 1 - down * down : 1 - (1 - up) ** 3;
+    camShake(0.03 * (1 - u) + 0.01);
+    for (let i = 0; i < 60; i++) {
+      const turn = i * 2.4;
+      const r = DEEP * (0.55 + 0.35 * dice(i, 21));
+      const [x, z] = [NEST.x + Math.sin(turn) * r, NEST.z + Math.cos(turn) * r];
+      const life = (now * (0.7 + 0.5 * dice(i, 22)) + dice(i, 23)) % 1;
+      s.dust(x, floorY(x, z) + 0.6 + 4 * life, z, 1.6 + 3 * life, i, 0.25 + 0.7 * life, CLOD);
+      if (i % 3 === 0) s.hurl(x, z, 2, life * 2, 3, 9, 0.6, i);
     }
-    if (id === 'K24') {
-      this.gate.frame(s, a, now, force);
-      return;
-    }
-    this.crystal.group.visible = id === 'N01' || id === 'N02';
-    if (this.crystal.group.visible) {
-      this.crystal.frame(s, a, now, force);
-      return;
-    }
-    if (id === 'V12' || id === 'V13') {
-      this.court.frame(s, a, now, force);
-      return;
-    }
-    if (force > 0) breathe(s, now, force);
-    hatchShow(s, a, now, force);
+    return DEEP * (1 - u);
   }
 }
 /** How hard the thing inside works, 0..1. */

@@ -1,7 +1,10 @@
 // Minimap neutral camps and map landmarks: uncleared camps ringed by tier colour, landmarks as diamonds (held,
-// free, unopened treasure), painted over the fog of war (minimap.ts).
+// free, unopened treasure), the calamities and their nests, painted over the fog of war (minimap.ts).
 import { TAU } from '@wc3dev/core';
+import { BREED } from '../data/calamity-war.ts';
 import { MINIMAP as MM } from '../data/view.ts';
+import { fiendBars, knownNest } from '../hud/calamity-watch.ts';
+import { pal } from '../render/palette.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { G } from '../sim/game-state.ts';
 import { N } from '../world/grid.ts';
@@ -69,4 +72,36 @@ function refillPulse(at: number): number {
   const pulse = MM.campPulse;
   const age = G.time - at;
   return at && age < pulse.seconds ? (pulse.grow * (1 - Math.cos((TAU * age) / pulse.period))) / 2 : 0;
+}
+
+/** The calamities' nests the player knows of as red rings round a dot, throbbing while one is about to come out; and
+ *  each calamity in sight as a boss. */
+export function drawCradles(ctx: Ctx, scale: number): void {
+  if (!G.unsealed.freed) return;
+  const { r, colour, grow, period } = MM.cradle;
+  const px = (w: number): number => worldToMini(w, N, scale);
+  const rings = new Path2D();
+  for (const c of G.unsealed.cradles) {
+    const at = knownNest(c);
+    if (!at) continue;
+    const soon = c.due > 0 && c.due - G.time <= BREED.shown;
+    const R = r + (soon ? (grow * (1 - Math.cos((TAU * G.time) / period))) / 2 : 0);
+    rings.moveTo(px(at.x) + R, px(at.z));
+    rings.arc(px(at.x), px(at.z), R, 0, TAU);
+  }
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = MM.outline;
+  ctx.stroke(rings);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = colour;
+  ctx.stroke(rings);
+  const s = MM.bossSize;
+  ctx.fillStyle = pal().boss;
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = MM.outline;
+  for (const { at } of fiendBars()) {
+    if (!at) continue;
+    ctx.fillRect(px(at.x) - s / 2, px(at.z) - s / 2, s, s);
+    ctx.strokeRect(px(at.x) - s / 2, px(at.z) - s / 2, s, s);
+  }
 }

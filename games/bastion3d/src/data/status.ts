@@ -2,6 +2,7 @@
 // soldiers stand in (derived each frame, never stored). The HUD shows them as an icon row.
 
 import { t } from '../i18n/t.ts';
+import { CALAMITY_STATUS } from './calamity-status.ts';
 import { HEAL } from './camp-heal.ts';
 import { IDEF } from './items.ts';
 import { LEGEND } from './legend.ts';
@@ -88,6 +89,7 @@ export const STATUS = {
     hold: 'stun',
   },
   ...LORD_STATUS,
+  ...CALAMITY_STATUS,
   burn: {
     name: t`燃烧`,
     tip: t`每秒受到 ${BURN.dps} 点魔法伤害，并点燃身边 ${BURN.radius} 米内的僵尸`,

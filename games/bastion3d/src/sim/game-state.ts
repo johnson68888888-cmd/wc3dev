@@ -24,6 +24,7 @@ import type { Gear } from '../gear/gear.ts';
 import type { RelicZone } from '../heroes/relic-fields.ts';
 import { freshScn, WX } from '../scenario/scn-state.ts';
 import type { StagState } from '../thornwood/stag-state.ts';
+import { freshUnsealed } from '../unsealed/state.ts';
 import type { ZType } from '../zombies/zombies.ts';
 import { E, EV } from './events.ts';
 import { HUMAN, SUPPORT_F } from './faction.ts';
@@ -179,10 +180,15 @@ const freshWave = () => ({
   bossSide: 0,
   waveLeft: 0,
 });
-/** Neutral camps, and the hand-made map's layer state: landmarks, events, the night's blood moon and weather
- *  (scenario/). */
+/** Neutral camps, the calamities, and the map's layer state: landmarks, events, blood moon, weather (scenario/). */
 function freshWild() {
-  return { camps: [] as Camp[], scn: freshScn(), furnace: null as FurnaceState | null, stag: null as StagState | null };
+  return {
+    camps: [] as Camp[],
+    unsealed: freshUnsealed(),
+    scn: freshScn(),
+    furnace: null as FurnaceState | null,
+    stag: null as StagState | null,
+  };
 }
 /** A faction's resources (every key; its registry row says which it uses). */
 export type Wallet = Record<ResKey, number>;
@@ -282,7 +288,7 @@ export function sight(faction: number = HUMAN): number {
 /** Zombies' walking speed factor (rain, snow, a map's blood moon and blizzard). */
 export const zombieSpd = (): number =>
   WEATHER_SIM[G.map.weather].zSpd * (1 + G.scn.surge) * (G.scn.wx === WX.blizzard ? LAYER_RULE.blizZSpd : 1);
-/** Zombies' sight factor: the radius within which they wake to or chase a soldier. */
+/** Zombies' sight factor. */
 export const zombieSee = (): number => WEATHER_SIM[G.map.weather].zSee;
 /** Soldiers' walking speed factor (snow). */
 export const soldierSpd = (): number => WEATHER_SIM[G.map.weather].sSpd;

@@ -6,6 +6,7 @@ import * as T from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
+import { watchCalamities } from '../calamity/match-view.ts';
 import { FURNACE } from '../data/caldera.ts';
 import type { CanyonModel } from '../data/canyon-lab.ts';
 import { isCourtSite } from '../data/court-wild.ts';
@@ -121,6 +122,7 @@ async function fetchField(needed: Set<string>): Promise<void> {
 /** Load only roles and compounds present on this map. A later match can need new
  * textures after the launcher's shared model loader has stopped its workers. */
 export function loadField(): Promise<void> | null {
+  watchCalamities();
   if (NO_DRAW || import.meta.env.MODE === 'model-lab' || !LAYER.doc) return null;
   const needed = fieldNeeds(LAYER.doc);
   const field = needed.size ? fetchField(needed) : null;

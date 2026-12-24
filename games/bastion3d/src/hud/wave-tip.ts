@@ -6,6 +6,7 @@ import { HELL, WAVE_DEF as W } from '../data/game.ts';
 import { waveLimit } from '../data/rules.ts';
 import { t } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
+import { calamitiesLoom, lastChapter } from '../unsealed/seal.ts';
 import { waveDmg, waveHp } from '../zombies/wave-growth.ts';
 import { fatShare, runnerShare, waveSize } from '../zombies/waves.ts';
 import { pctOf } from './format.ts';
@@ -13,6 +14,7 @@ import { pctOf } from './format.ts';
 /** Preview lines of wave k; once the final wave has started there is nothing left to preview. */
 export function waveTipLines(k: number): string[] {
   const waves = waveLimit(G.rules);
+  if (calamitiesLoom() && lastChapter()) return [t`终章：五灾齐世`, t`拆掉巢穴或打倒出世的灾厄，再清完剩余尸潮获胜。`];
   if (G.siege.ruin !== undefined)
     return [t`主巢已毁，剩余波次一齐进攻`, t`待入场 ${G.spawnQ.length} 只，击败双首领并清完尸潮获胜。`];
   if (k > waves)

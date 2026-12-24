@@ -72,6 +72,18 @@ export const RANK_LOOT = [
   'midBoss',
   'king',
   'king',
+  // the calamities in any form; those who serve them carry nothing
+  'king',
+  'king',
+  'king',
+  'king',
+  'king',
+  'king',
+  'king',
+  null,
+  null,
+  null,
+  null,
 ] as const satisfies readonly (LootSourceKey | null)[];
 
 export const LOOT = {

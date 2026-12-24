@@ -3,6 +3,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CRIMSON_NATURE, type CrimsonMove } from '../data/calamity-crimson.ts';
+import { NATURES } from '../data/calamity-natures.ts';
 import { WALTZ } from '../data/calamity-waltz.ts';
 import { BLOOD_PACT, PALE_NATURE, SUMMON, VIGIL, WIDOW, type WidowMove } from '../data/calamity-widow.ts';
 import { Proving, type TargetKey } from '../dev/calamity/arena-fixture.ts';
@@ -11,13 +12,13 @@ import { simStep } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
 import { ARENA } from './arena.ts';
-import { HUNTERS } from './calamity.ts';
-import { isHusk } from './husk.ts';
+
+import { isOurs } from './host.ts';
 import { worldX, worldZ } from './lens.ts';
 import { PACTS } from './marks.ts';
 import { GROWS } from './nest.ts';
-import { airOf, preyNear } from './prey.ts';
-import { NATURES } from './roster.ts';
+import { airOf, manOf, preyNear } from './prey.ts';
+import { HUNTERS } from './roll.ts';
 import { stilled } from './stilled.ts';
 import type { PaleWidow } from './widow.ts';
 import { callIn } from './widow-kit.ts';
@@ -42,7 +43,7 @@ beforeEach(() => {
   freshGame(true, 'off');
   made ??= new Proving();
   field = made;
-  PACTS.forget();
+  PACTS.clear();
 });
 
 describe('the pale widow', () => {
@@ -126,12 +127,13 @@ describe('her blood', () => {
     drill('Puppets', 'pack', 'V13');
     until(() => she().drinks.length > 0);
     const [p] = she().drinks;
-    if (!p.s) throw Error('nobody');
+    const man = manOf(p);
+    if (!man) throw Error('nobody');
     run(0.6);
-    expect(airOf(p.s, ARENA.time)).toBeGreaterThan(0.3);
+    expect(airOf(man, ARENA.time)).toBeGreaterThan(0.3);
     until(() => !she().drinks.length);
     run(1.5);
-    expect(airOf(p.s, ARENA.time)).toBe(0);
+    expect(airOf(man, ARENA.time)).toBe(0);
   });
   it('scatters into bats and is somewhere else', () => {
     drill('Swap');
@@ -156,7 +158,7 @@ describe('her retinue', () => {
     const [guard] = she().retinue.servants;
     const before = guard.hp;
     const row = Array.from({ length: Z.n }, (_, i) => i).filter(
-      (i) => isHusk(i) && Math.hypot(Z.x[i] - worldX(guard.x), Z.z[i] - worldZ(guard.z)) < 0.6,
+      (i) => isOurs(i) && Math.hypot(Z.x[i] - worldX(guard.x), Z.z[i] - worldZ(guard.z)) < 0.6,
     );
     expect(row).toHaveLength(1);
     Z.hp[row[0]] -= 500;
@@ -227,7 +229,7 @@ describe('her coming and her waking', () => {
     const seen = new Set<string>();
     run(6, () => seen.add(she().clip));
     expect(seen).not.toContain('Redden');
-    she().hp = WIDOW.hp * WIDOW.wakes - 1;
+    she().take(WIDOW.hp * (1 - WIDOW.wakes));
     run(30, () => seen.add(she().clip));
     expect(seen).toContain('Redden');
     expect(seen).toContain('Unfurl');

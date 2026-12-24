@@ -11,7 +11,7 @@ import {
   TOLL,
   UPROOT,
 } from '../data/calamity-emperor.ts';
-import { after, omen } from './arena.ts';
+import { after, deed, omen } from './arena.ts';
 import type { BoneEmperor } from './emperor.ts';
 import { floorY } from './lens.ts';
 import { TOLLS } from './marks.ts';
@@ -39,20 +39,22 @@ function decree(m: BoneEmperor, k: number): void {
 }
 /** The crack runs on from (x, z), a stretch at a time. */
 function lane(m: BoneEmperor, x: number, z: number): void {
-  const { from, to, half, share, wait, over } = DECREE.lane;
-  const { yaw } = m;
-  const struck = new Set<object>();
-  for (let i = 0; i < 4; i++)
-    after(m, wait + (over * (i + 0.5)) / 4, () => {
-      for (const p of preyNear(x, z, to + 1)) {
-        const who = p.s ?? p.b ?? p;
-        if (struck.has(who) || !inStrip(p, x, z, yaw, from, from + ((to - from) * (i + 1)) / 4, half)) continue;
-        struck.add(who);
-        tossPrey(p, 1.6);
-        mangle(p, D * share);
-      }
-    });
+  const { wait, over } = DECREE.lane;
+  const struck = new Set<number>();
+  for (let i = 0; i < 4; i++) after(m, wait + (over * (i + 0.5)) / 4, crack, x, z, m.yaw, i, struck);
 }
+const crack = deed(
+  'decree-crack',
+  (_m: BoneEmperor, x: number, z: number, yaw: number, i: number, struck: Set<number>) => {
+    const { from, to, half, share } = DECREE.lane;
+    for (const p of preyNear(x, z, to + 1)) {
+      if (struck.has(p.key) || !inStrip(p, x, z, yaw, from, from + ((to - from) * (i + 1)) / 4, half)) continue;
+      struck.add(p.key);
+      tossPrey(p, 1.6);
+      mangle(p, D * share);
+    }
+  },
+);
 function rake(m: BoneEmperor): void {
   const [x, , z] = m.spot([0, 0, -RAKE.side]);
   m.own(omen('rake', x, floorY(x, z), z, m.yaw, 1));
@@ -61,34 +63,37 @@ function rake(m: BoneEmperor): void {
     TOLLS.add(p);
   }
   const heap = m.spot([RAKE.heap, 0, -RAKE.side]);
-  after(m, RAKE.burst, () => {
-    for (const p of preyNear(heap[0], heap[2], RAKE.r)) {
-      tossPrey(p, 2.6);
-      mangle(p, D * RAKE.blast);
-    }
-  });
+  after(m, RAKE.burst, heapBursts, heap[0], heap[2]);
 }
+const heapBursts = deed('rake-burst', (_m: BoneEmperor, x: number, z: number) => {
+  for (const p of preyNear(x, z, RAKE.r)) {
+    tossPrey(p, 2.6);
+    mangle(p, D * RAKE.blast);
+  }
+});
 function cage(m: BoneEmperor, k: number): void {
   if (k) return;
   const { x, z } = m.aim;
   // it is his left that goes in
   const from = m.spot([4.4, 0, -3.5]);
   m.own(omen('cage', x, floorY(x, z), z, m.yaw, CAGE.r, [from[0], from[2]]));
-  after(m, CAGE.shuts, () => {
-    for (const p of preyNear(x, z, CAGE.r)) {
-      dragPrey(p, x, z, 1.2, 1);
-      holdPrey(p, CAGE.root);
-      mangle(p, D * CAGE.share);
-      TOLLS.add(p);
-    }
-  });
-  after(m, CAGE.lasts, () => {
-    for (const p of preyNear(x, z, CAGE.r)) {
-      tossPrey(p, CAGE.toss);
-      mangle(p, D * CAGE.burst);
-    }
-  });
+  after(m, CAGE.shuts, cageShuts, x, z);
+  after(m, CAGE.lasts, cageBursts, x, z);
 }
+const cageShuts = deed('cage-shuts', (_m: BoneEmperor, x: number, z: number) => {
+  for (const p of preyNear(x, z, CAGE.r)) {
+    dragPrey(p, x, z, 1.2, 1);
+    holdPrey(p, CAGE.root);
+    mangle(p, D * CAGE.share);
+    TOLLS.add(p);
+  }
+});
+const cageBursts = deed('cage-bursts', (_m: BoneEmperor, x: number, z: number) => {
+  for (const p of preyNear(x, z, CAGE.r)) {
+    tossPrey(p, CAGE.toss);
+    mangle(p, D * CAGE.burst);
+  }
+});
 function knell(m: BoneEmperor): void {
   m.own(omen('knell', m.x, floorY(m.x, m.z), m.z, m.yaw, 1));
   const [s, c] = [Math.sin(m.yaw), Math.cos(m.yaw)];
@@ -101,11 +106,11 @@ function knell(m: BoneEmperor): void {
     TOLLS.add(p);
   }
   const [x, , z] = m.spot([KNELL_WAVE.ahead, 0, 0]);
-  for (const wait of KNELL_WAVE.tolls)
-    after(m, wait + KNELL_WAVE.over * 0.6, () => {
-      for (const p of preyNear(x, z, KNELL_WAVE.r)) mangle(p, D * KNELL_WAVE.share);
-    });
+  for (const wait of KNELL_WAVE.tolls) after(m, wait + KNELL_WAVE.over * 0.6, knellWave, x, z);
 }
+const knellWave = deed('knell-wave', (_m: BoneEmperor, x: number, z: number) => {
+  for (const p of preyNear(x, z, KNELL_WAVE.r)) mangle(p, D * KNELL_WAVE.share);
+});
 const onSlab = (m: BoneEmperor, x: number, z: number, yaw: number, rim = 0): Prey[] =>
   preyNear(m.x, m.z, UPROOT.far + UPROOT.long + 4).filter((p) =>
     inStrip(p, x, z, yaw, -UPROOT.long - rim, UPROOT.long + rim, UPROOT.wide + rim),
@@ -116,21 +121,23 @@ function uproot(m: BoneEmperor, k: number): void {
   const { yaw } = m;
   const { x, z } = m.aim;
   m.own(omen('uproot', x, floorY(x, z), z, yaw, 1, [m.x, m.z]));
-  after(m, UPROOT.heave, () => {
-    for (const p of onSlab(m, x, z, yaw)) {
-      if (p.kind === 'wall') continue;
-      tossPrey(p, UPROOT.toss);
-      holdPrey(p, 1);
-      mangle(p, D * UPROOT.share);
-    }
-  });
-  after(m, UPROOT.slam, () => {
-    const under = onSlab(m, x, z, yaw);
-    const crushed = new Set(under.map((p) => p.s ?? p.b));
-    for (const p of under) mangle(p, D * (p.kind === 'wall' ? UPROOT.wall : UPROOT.crush), true);
-    for (const p of onSlab(m, x, z, yaw, UPROOT.rim)) if (!crushed.has(p.s ?? p.b)) mangle(p, D * UPROOT.spill);
-  });
+  after(m, UPROOT.heave, slabHeaves, x, z, yaw);
+  after(m, UPROOT.slam, slabFalls, x, z, yaw);
 }
+const slabHeaves = deed('slab-heaves', (m: BoneEmperor, x: number, z: number, yaw: number) => {
+  for (const p of onSlab(m, x, z, yaw)) {
+    if (p.kind === 'wall') continue;
+    tossPrey(p, UPROOT.toss);
+    holdPrey(p, 1);
+    mangle(p, D * UPROOT.share);
+  }
+});
+const slabFalls = deed('slab-falls', (m: BoneEmperor, x: number, z: number, yaw: number) => {
+  const under = onSlab(m, x, z, yaw);
+  const crushed = new Set(under.map((p) => p.key));
+  for (const p of under) mangle(p, D * (p.kind === 'wall' ? UPROOT.wall : UPROOT.crush), true);
+  for (const p of onSlab(m, x, z, yaw, UPROOT.rim)) if (!crushed.has(p.key)) mangle(p, D * UPROOT.spill);
+});
 const tread = (m: BoneEmperor, p: readonly number[], size: number): void => {
   const [x, , z] = m.spot(p);
   omen('tread', x, floorY(x, z), z, m.yaw, size);

@@ -2,6 +2,7 @@
 
 import { BASINS, FOUNTAIN, STUDY_GEMS as G } from './building-flow.ts';
 import type { BuildingKey } from './buildings.ts';
+import type { NestKey } from './calamity-nests.ts';
 import type { ColonyKey } from './horde-sites.ts';
 import { PORT } from './shots.ts';
 import type { MechKey } from './sky-grid.ts';
@@ -19,7 +20,7 @@ export const CITY_PARTS = {
 export const STUDY_SLOT = BUILDING_STUDY ? 'bastion3d.buildings' : 'bastion3d';
 
 // Local colour cues for stone, timber, bronze, cloth, ice, living tissue and luminous areas.
-export type StudyKey = Exclude<BuildingKey, ColonyKey | MechKey>;
+export type StudyKey = Exclude<BuildingKey, ColonyKey | MechKey | NestKey>;
 /** Landmarks reuse the matching building finish and index LOD. Only the mine and lumber camp have ground props. */
 export const LANDMARK_FINISH = {
   wreck: 'saw',

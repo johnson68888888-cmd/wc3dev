@@ -13,6 +13,7 @@ import { t } from '../i18n/t.ts';
 import { spectating, watchToggle } from '../render/spectator.ts';
 import { G } from '../sim/game-state.ts';
 import { callWave, focusGame, setSpeed, toggleSound } from './actions.ts';
+import { chapterChip } from './calamity-watch.ts';
 import { DeputyBar } from './deputy-bar.tsx';
 import { mmss } from './format.ts';
 import { fullscreenOn, toggleFullscreen } from './fullscreen.ts';
@@ -40,6 +41,8 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
       alarm: left <= WAVE_DEF.warnBefore,
     };
   }
+  const chapter = chapterChip();
+  if (chapter) return chapter;
   if (inHell() && G.bossDead && !finalBossDown()) return { label: t`最终首领`, value: t`天父`, alarm: true };
   if (G.siege.ruin !== undefined) {
     if (!G.bossDead) return { label: t`第 ${waves} 波`, value: t`总攻`, alarm: true };

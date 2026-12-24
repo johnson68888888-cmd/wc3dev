@@ -19,6 +19,7 @@ import { drainedZombie } from '../thornwood/marks.ts';
 import { stagHeld } from '../thornwood/stag.ts';
 import { GUEST } from '../units/guest.ts';
 import { SOL, type Soldier } from '../units/units.ts';
+import { ESCORT, escortStep } from '../unsealed/escort.ts';
 import { fDist, fNext, losFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, gGate, HALF, inMap, N } from '../world/grid.ts';
 import { zombieSlope } from '../world/slope-speed.ts';
@@ -134,7 +135,9 @@ function resolveAttack(i: number, dt: number, T: ZombieType, stunned: boolean): 
   zombieMove(i, dt, T);
 }
 const specialMarch = (i: number) =>
-  ((Z.duty[i] || Z.host[i]) && followDuty(i, ST)) || (Z.sq[i] > SQUADS && marchNest(i, ST));
+  (Z.duty[i] >= ESCORT && escortStep(i, ST)) ||
+  ((Z.duty[i] || Z.host[i]) && followDuty(i, ST)) ||
+  (Z.sq[i] > SQUADS && marchNest(i, ST));
 function seek(i: number, dt: number, T: ZombieType): void {
   pickTarget(i, dt);
   if (specialMarch(i)) {
