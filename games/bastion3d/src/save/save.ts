@@ -5,6 +5,7 @@ import { BOSS } from '../boss/boss-state.ts';
 import { crushLoad, crushSave, type Fall } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { levelStats } from '../buildings/upgrade.ts';
+import { type CalamitySave, calamityLoad, calamitySave } from '../calamity/state.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { oriented } from '../data/footprint.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
@@ -114,7 +115,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 111: the sky forge's war: its fighters, towers and every blow still to come.
 // 112: the forge's halls and guards on the map, and the fall of its emperor.
 // 113: hired machines. 114: the power grid and its machines.
-export const SAVE_VERSION = 115;
+// 116: the five calamities.
+export const SAVE_VERSION = 116;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -144,6 +146,7 @@ export interface Save {
   regrow: Stump[];
   court: CourtSave;
   sky: SkySave;
+  calamity: CalamitySave;
 }
 
 /** Snapshot of the current game (between steps). */
@@ -163,6 +166,7 @@ export function saveGame(): Save {
     regrow,
     court: courtSave(),
     sky: skySave(),
+    calamity: calamitySave(),
   });
   return {
     ...rest,
@@ -232,6 +236,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   regrowLoad(s.regrow);
   courtLoad(s.court);
   skyLoad(s.sky);
+  calamityLoad(s.calamity);
   visionLoad(s.vis);
   prepareGuardRoutes();
   prepareMarch();

@@ -9,6 +9,7 @@ import { revivalStep } from '../boss/revival.ts';
 import { crushReset } from '../boss/tree-crush.ts';
 import { BLD, BLD_HOOK, type Building } from '../buildings/buildings.ts';
 import { sawClaim } from '../buildings/sawmill.ts';
+import { calamityReset } from '../calamity/state.ts';
 import { FACTION_COUNT, RES_KEYS } from '../data/factions.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
@@ -203,6 +204,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rule
   noiseClear();
   courtReset();
   skyReset();
+  calamityReset();
   Object.assign(G, freshState(diff, seed, map, rules));
   refreshMutations();
   restoreRim();

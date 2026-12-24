@@ -1,36 +1,55 @@
-// The calamities' fight on screen, drawn once a frame from the step's records.
+// The calamities' fight on screen, drawn once a frame from the step's records. Everything seen through one lens is
+// drawn together, with effect layers of its own: calamities of different scales never share a pool.
 import * as T from 'three/webgpu';
 import type { CalamityId } from '../data/calamity.ts';
 import { CAM } from '../render/camera.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { SOLDIER_LIFT } from '../units/lift.ts';
-import { ARENA } from './arena.ts';
+import type { Soldier } from '../units/units.ts';
+import { ARENA, type Omen } from './arena.ts';
 import { Brood } from './brood.ts';
-import { type Calamity, HUNTERS } from './calamity.ts';
+import type { Calamity } from './calamity.ts';
 import type { CalamityBody } from './calamity-body.ts';
 import { FallenEmperor } from './eclipse.ts';
 import { EclipseBody } from './eclipse-view.ts';
 import { BoneEmperor } from './emperor.ts';
+import { drawMarks } from './emperor-show.ts';
 import { EmperorBody } from './emperor-view.ts';
 import { EngineGod } from './engine.ts';
 import { EngineBody } from './engine-view.ts';
 import { hearCalamities } from './heard.ts';
-import { openJaws, sunkBy } from './jaws-show.ts';
-import { LENS, ownX, ownZ } from './lens.ts';
-import { throughLens } from './lens-ink.ts';
+import { isOpenJaws, sunkBy } from './jaws-show.ts';
+import { LENS, type Lens, ownX, ownZ, through } from './lens.ts';
+import { Pane, throughLens } from './lens-ink.ts';
 import { Matriarch } from './matriarch.ts';
 import { MatriarchBody } from './matriarch-view.ts';
-import { NestView } from './nest-show.ts';
-import { drawOmens } from './omen-show.ts';
+import { inNest, LAIRS, type Nest } from './nest.ts';
+import { type NestKind, NestView, nestKind } from './nest-show.ts';
+import { drawOmens, holdPicture } from './omen-show.ts';
 import { airOf } from './prey.ts';
+import { HUNTERS } from './roll.ts';
 import { stilled } from './stilled.ts';
 import { slabLift } from './uproot-show.ts';
 import { PaleWidow } from './widow.ts';
 import { WidowBody } from './widow-view.ts';
 
+const same = (a: Lens, b: Lens): boolean => a.k === b.k && a.x === b.x && a.z === b.z;
+/** The effect layers of one lens. */
+class Layer {
+  readonly brood = new Brood();
+  readonly pane = new Pane(this.brood.group);
+  lens: Lens | undefined;
+}
+/** What is to be drawn through one lens this frame. */
+interface Sight {
+  lens: Lens;
+  hunters: Calamity[];
+  nests: Nest[];
+  omens: Omen[];
+}
 export class CalamityView {
   readonly group = new T.Group();
-  readonly brood = new Brood();
+  private readonly layers: Layer[] = [];
   private readonly matriarch = new MatriarchBody();
   private readonly emperor = new EmperorBody();
   private readonly eclipse = new EclipseBody();
@@ -45,54 +64,120 @@ export class CalamityView {
     V13: this.widow.crimson,
     R01: this.engine.body,
   };
-  private readonly nest = new NestView();
+  private readonly panes: Readonly<Record<NestKind, Pane>> = {
+    M33: new Pane(this.matriarch.body.root),
+    K24: new Pane(this.emperor.body.root),
+    N01: new Pane(this.eclipse.group, this.eclipse.fallen.root, this.eclipse.god.root),
+    V12: new Pane(this.widow.group, this.widow.pale.root, this.widow.crimson.root),
+    R01: new Pane(this.engine.body.root),
+  };
+  private readonly nests = Object.fromEntries(
+    (Object.keys(this.panes) as NestKind[]).map((kind) => {
+      const view = new NestView(kind);
+      return [kind, { view, pane: new Pane(view.group) }];
+    }),
+  ) as Readonly<Record<NestKind, { view: NestView; pane: Pane }>>;
   /** Effects may be switched off to measure them. */
   effects = true;
 
-  constructor() {
-    this.group.add(this.nest.group, this.brood.group, this.eclipse.group, this.widow.group);
-    for (const b of Object.values(this.bodies)) this.group.add(b.root);
-    SOLDIER_LIFT.of = (s) => {
-      let deep = 0;
-      const [x, z] = [ownX(s.x), ownZ(s.z)];
-      for (const o of openJaws()) deep = Math.max(deep, sunkBy(o, Math.hypot(x - o.x, z - o.z), ARENA.time));
-      return Math.max(airOf(s, ARENA.time), slabLift(x, z, ARENA.time) * LENS.k) - deep * LENS.k;
-    };
+  /** `scales`: how many lenses there may be at a time. */
+  constructor(scales = 1) {
+    for (let i = 0; i < scales; i++) this.layer();
+    for (const p of Object.values(this.panes)) this.group.add(p.group);
+    for (const { pane } of Object.values(this.nests)) this.group.add(pane.group);
   }
-  private show(m: Calamity, gdt: number, a: number, lag: number): void {
+  private layer(): Layer {
+    const layer = new Layer();
+    this.layers.push(layer);
+    this.group.add(layer.pane.group);
+    return layer;
+  }
+  /** The layers that had this lens before, or some that nobody needs now. */
+  private layerFor({ lens }: Sight, all: readonly Sight[]): Layer {
+    const { layers } = this;
+    const free = ({ lens: old }: Layer) => !old || !all.some((s) => same(s.lens, old));
+    const found = layers.find((l) => l.lens && same(l.lens, lens)) ?? layers.find(free) ?? this.layer();
+    found.lens = lens;
+    return found;
+  }
+  private sights(): Sight[] {
+    const all: Sight[] = [];
+    const of = (lens: Lens): Sight => {
+      let s = all.find((o) => same(o.lens, lens));
+      if (!s) {
+        s = { lens, hunters: [], nests: [], omens: [] };
+        all.push(s);
+      }
+      return s;
+    };
+    for (const m of HUNTERS) of(m.hand.lens).hunters.push(m);
+    for (const n of LAIRS) if (n.state !== 'none') of(n.lens).nests.push(n);
+    for (const o of ARENA.omens) of(o.lens).omens.push(o);
+    return all;
+  }
+  private show(m: Calamity, gdt: number, a: number, lag: number, brood: Brood): void {
     if (m instanceof Matriarch) this.matriarch.show(m, gdt, a, lag);
     else if (m instanceof BoneEmperor) this.emperor.show(m, gdt, a, lag);
-    else if (m instanceof FallenEmperor) this.eclipse.show(m, gdt, a, lag, this.brood);
+    else if (m instanceof FallenEmperor) this.eclipse.show(m, gdt, a, lag, brood);
     else if (m instanceof PaleWidow) this.widow.show(m, gdt, a, lag);
     else if (m instanceof EngineGod) this.engine.show(m, gdt, a, lag);
   }
-  private breathe(m: Calamity, now: number): void {
-    if (m instanceof Matriarch) this.matriarch.breathe(this.brood, m, now);
-    else if (m instanceof BoneEmperor) this.emperor.breathe(this.brood, m);
-    else if (m instanceof FallenEmperor) this.eclipse.breathe(this.brood, m);
-    else if (m instanceof PaleWidow) this.widow.breathe(this.brood, m, now);
-    else if (m instanceof EngineGod) this.engine.breathe(this.brood, m, now);
+  private breathe(m: Calamity, now: number, brood: Brood): void {
+    if (m instanceof Matriarch) this.matriarch.breathe(brood, m, now);
+    else if (m instanceof BoneEmperor) {
+      this.emperor.breathe(brood, m);
+      drawMarks(brood, now);
+    } else if (m instanceof FallenEmperor) this.eclipse.breathe(brood, m);
+    else if (m instanceof PaleWidow) this.widow.breathe(brood, m, now);
+    else if (m instanceof EngineGod) this.engine.breathe(brood, m, now);
   }
   frame(gdt: number, a: number): void {
-    throughLens(this.group, () => this.draw(gdt, a));
-  }
-  private draw(gdt: number, a: number): void {
-    const { brood, eclipse } = this;
     const lag = (1 - a) / SIM_HZ;
-    const now = ARENA.time - lag;
     SOLDIER_LIFT.still = stilled();
+    SOLDIER_LIFT.of = ARENA.lifts.size || ARENA.omens.some((o) => LIFTING.has(o.kind)) ? liftOf : undefined;
     for (const b of Object.values(this.bodies)) b.root.visible = false;
-    eclipse.hide();
+    this.eclipse.hide();
     this.widow.hide();
-    brood.begin(now, gdt, ownX(CAM.tx), ownZ(CAM.tz));
-    for (const m of HUNTERS) this.show(m, gdt, a, lag);
-    hearCalamities(HUNTERS[0], lag);
-    this.nest.frame(brood, now);
-    if (this.effects) {
-      drawOmens(brood, lag);
-      for (const m of HUNTERS) this.breathe(m, now);
-    }
-    brood.group.visible = this.effects;
-    brood.end();
+    for (const { view } of Object.values(this.nests)) view.group.visible = false;
+    const sights = this.sights();
+    for (const l of this.layers) l.brood.group.visible = false;
+    for (const s of sights) this.look(s, this.layerFor(s, sights), gdt, a, lag);
+    holdPicture(ARENA.time - lag);
+    hearCalamities(lag);
   }
+  private look(sight: Sight, { brood, pane }: Layer, gdt: number, a: number, lag: number): void {
+    const { lens, hunters, nests, omens } = sight;
+    const panes = [pane];
+    for (const m of hunters) panes.push(this.panes[nestKind(m.form)]);
+    for (const n of nests) panes.push(this.nests[nestKind(n.id)].pane);
+    const now = ARENA.time - lag;
+    throughLens(lens, panes, () => {
+      brood.begin(now, gdt, ownX(CAM.tx), ownZ(CAM.tz));
+      for (const m of hunters) within(m, () => this.show(m, gdt, a, lag, brood));
+      for (const n of nests) inNest(n, () => this.nests[nestKind(n.id)].view.frame(brood, now));
+      if (this.effects) {
+        drawOmens(brood, omens, now);
+        for (const m of hunters) within(m, () => this.breathe(m, now, brood));
+      }
+      brood.group.visible = this.effects;
+      brood.end();
+    });
+  }
+}
+/** Whoever is still in its nest is drawn with it. */
+const within = (m: Calamity, draw: () => void): void => (m.den ? inNest(m.den, draw) : draw());
+const LIFTING: ReadonlySet<string> = new Set(['jaws', 'uproot']);
+/** World metres a soldier is drawn above his ground, or in it. */
+function liftOf(s: Soldier): number {
+  const now = ARENA.time;
+  let [up, deep] = [airOf(s, now), 0];
+  for (const o of ARENA.omens) {
+    if (!LIFTING.has(o.kind)) continue;
+    through(o.lens, () => {
+      const [x, z] = [ownX(s.x), ownZ(s.z)];
+      if (isOpenJaws(o)) deep = Math.max(deep, sunkBy(o, Math.hypot(x - o.x, z - o.z), now) * LENS.k);
+      else up = Math.max(up, slabLift(o, x, z, now) * LENS.k);
+    });
+  }
+  return up - deep;
 }

@@ -6,10 +6,10 @@ import { CALAMITY_BLOWS, CALAMITY_CHARGES, calamitySoundDue } from '../data/cala
 import type { SoundRows } from '../data/cast-sound.ts';
 import { ARENA } from './arena.ts';
 import { FAN } from './blade-fan.ts';
-import type { Calamity } from './calamity.ts';
 import { STONE_BURSTS, THROUGH } from './crystal-show.ts';
-import { worldX, worldZ } from './lens.ts';
-import { NEST, nestAge, nestSpot } from './nest.ts';
+import { through, worldX, worldZ } from './lens.ts';
+import { inNest, LAIRS, NEST, nestAge, nestSpot } from './nest.ts';
+import { HUNTERS } from './roll.ts';
 import { BREAKOUT } from './wall-break.ts';
 
 const say = (x: number, z: number, k: CalamitySound | undefined): void => {
@@ -58,10 +58,10 @@ const OPENING: Readonly<Record<CalamityId, SoundRows<CalamitySound>>> = {
   ],
 };
 let felt = 0;
-let clip = '';
-let heard = 0;
+/** What has been heard of each of them: the clip, and how far into it. */
+const heard = new Map<number, { clip: string; to: number }>();
 /** `lag`: how far the picture runs behind the clock. */
-export function hearCalamities(m: Calamity | undefined, lag: number): void {
+export function hearCalamities(lag: number): void {
   const now = ARENA.time - lag;
   const from = Math.min(felt, now);
   felt = now;
@@ -69,16 +69,26 @@ export function hearCalamities(m: Calamity | undefined, lag: number): void {
     if (o.cut !== undefined && o.cut < now) continue;
     // a blow that has not happened yet is no blow; one from before the last frame has been heard
     if (now < o.at) continue;
-    say(o.x, o.z, calamitySoundDue(CALAMITY_BLOWS[o.kind], from - o.at, now - o.at));
+    through(o.lens, () => say(o.x, o.z, calamitySoundDue(CALAMITY_BLOWS[o.kind], from - o.at, now - o.at)));
   }
-  if (NEST.state === 'out') {
-    const a = nestAge(now);
-    say(...nestSpot(NEST.mouth, 0), calamitySoundDue(OPENING[NEST.id], a - (now - from), a));
+  hearNests(from, now);
+  hearCharges(lag);
+}
+function hearNests(from: number, now: number): void {
+  for (const nest of LAIRS)
+    if (nest.state === 'out')
+      inNest(nest, () => {
+        const a = nestAge(now);
+        say(...nestSpot(NEST.mouth, 0), calamitySoundDue(OPENING[NEST.id], a - (now - from), a));
+      });
+}
+function hearCharges(lag: number): void {
+  for (const who of heard.keys()) if (!HUNTERS.some((m) => m.who === who)) heard.delete(who);
+  for (const m of HUNTERS) {
+    const t = m.t - lag * m.rate;
+    const was = heard.get(m.who);
+    const to = was?.clip === m.clip && t >= was.to ? was.to : 0;
+    if (t > 0) through(m.hand.lens, () => say(m.x, m.z, calamitySoundDue(CALAMITY_CHARGES[m.clip], to, t)));
+    heard.set(m.who, { clip: m.clip, to: Math.max(0, t) });
   }
-  if (!m) return;
-  const t = m.t - lag * m.rate;
-  if (m.clip !== clip || t < heard) heard = 0;
-  clip = m.clip;
-  if (t > 0) say(m.x, m.z, calamitySoundDue(CALAMITY_CHARGES[clip], heard, t));
-  heard = Math.max(0, t);
 }

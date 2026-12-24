@@ -2,10 +2,21 @@
 import { type CrimsonMove, LANCE, PUPPETS, RIP, SWARM } from '../data/calamity-crimson.ts';
 import { WALTZ } from '../data/calamity-waltz.ts';
 import { WIDOW } from '../data/calamity-widow.ts';
-import { after, omen } from './arena.ts';
+import { after, deed, omen } from './arena.ts';
 import { worth } from './cut-kit.ts';
 import { floorY } from './lens.ts';
-import { alivePrey, dragPrey, hangPrey, holdPrey, mangle, type Prey, preyNear, tossPrey, whereIs } from './prey.ts';
+import {
+  alivePrey,
+  dragPrey,
+  hangPrey,
+  holdPrey,
+  lifeIn,
+  mangle,
+  type Prey,
+  preyNear,
+  tossPrey,
+  whereIs,
+} from './prey.ts';
 import { inStrip } from './strip.ts';
 import { duringWaltz, landWaltz } from './waltz-acts.ts';
 import type { PaleWidow } from './widow.ts';
@@ -23,42 +34,46 @@ function rip(m: PaleWidow, k: number): void {
     return;
   }
   m.own(omen('cross', x, floorY(x, z), z, yaw, RIP.long));
-  const torn = (): Prey[] => preyNear(x, z, RIP.long + 2).filter((p) => inStrip(p, x, z, yaw, 0, RIP.long, RIP.half));
-  const list = torn();
+  const list = torn(x, z, yaw);
   callIn(m, list);
   for (const p of list) {
     if (!alivePrey(p)) continue;
     drivePrey(p, x, z, 1.5);
     bloodlet(p, RIP.cross);
   }
-  after(m, RIP.wait, () => {
-    for (const p of torn()) {
-      tossPrey(p, 2);
-      bloodlet(p, RIP.erupts);
-    }
-  });
+  after(m, RIP.wait, furrowsErupt, x, z, yaw);
 }
+const torn = (x: number, z: number, yaw: number): Prey[] =>
+  preyNear(x, z, RIP.long + 2).filter((p) => inStrip(p, x, z, yaw, 0, RIP.long, RIP.half));
+const furrowsErupt = deed('rip-erupts', (_m: PaleWidow, x: number, z: number, yaw: number) => {
+  for (const p of torn(x, z, yaw)) {
+    tossPrey(p, 2);
+    bloodlet(p, RIP.erupts);
+  }
+});
 /** It goes to the thick of them and stands there; `path`: where it left her hand, and where it stands. */
 function lance(m: PaleWidow): void {
   const [hx, hy, hz] = m.spot(m.clipOf().at?.[0] ?? [5, 18, 0]);
   const { x, z } = m.aim;
   const d = hypot(x - m.x, z - m.z);
   m.own(omen('lance', hx, hy + floorY(m.x, m.z), hz, m.yaw, LANCE.r, [x, z]));
-  after(m, LANCE.flight, () => {
-    for (const p of preyNear(m.x, m.z, d + 4)) {
-      if (!inStrip(p, m.x, m.z, m.yaw, 3, d + 3, LANCE.half)) continue;
-      drivePrey(p, m.x, m.z, 2.5);
-      bloodlet(p, LANCE.share);
-    }
-  });
-  after(m, LANCE.flight + LANCE.blooms, () => {
-    for (const p of preyNear(x, z, LANCE.r)) {
-      tossPrey(p, 2.5);
-      holdPrey(p, 0.6);
-      bloodlet(p, LANCE.forest);
-    }
-  });
+  after(m, LANCE.flight, lanceFlies, d);
+  after(m, LANCE.flight + LANCE.blooms, thornsBloom, x, z);
 }
+const lanceFlies = deed('lance-flies', (m: PaleWidow, d: number) => {
+  for (const p of preyNear(m.x, m.z, d + 4)) {
+    if (!inStrip(p, m.x, m.z, m.yaw, 3, d + 3, LANCE.half)) continue;
+    drivePrey(p, m.x, m.z, 2.5);
+    bloodlet(p, LANCE.share);
+  }
+});
+const thornsBloom = deed('lance-blooms', (_m: PaleWidow, x: number, z: number) => {
+  for (const p of preyNear(x, z, LANCE.r)) {
+    tossPrey(p, 2.5);
+    holdPrey(p, 0.6);
+    bloodlet(p, LANCE.forest);
+  }
+});
 function swarm(m: PaleWidow, k: number): void {
   if (!k) {
     const { x, z } = m.left;
@@ -80,28 +95,29 @@ function puppets(m: PaleWidow, k: number): void {
     m.own(omen('strings', m.x, floorY(m.x, m.z), m.z, m.yaw, 1, spotsOf(m.drinks)));
     const hangs = LET - (m.clipOf().hits?.[0] ?? 0);
     for (const p of m.drinks) hangPrey(p, PUPPETS.high, hangs);
-    for (let i = 0; i < PUPPETS.sips; i++) after(m, 0.1 + (i * hangs) / PUPPETS.sips, () => sip(m, i));
+    for (let i = 0; i < PUPPETS.sips; i++) after(m, 0.1 + (i * hangs) / PUPPETS.sips, sip, i);
     return;
   }
   const [x, z] = ahead(m, PUPPETS.heap);
   m.own(omen('crush', x, floorY(x, z), z, m.yaw, PUPPETS.r));
-  const list = new Set(m.drinks.filter(alivePrey));
+  const list = m.drinks.filter(alivePrey);
+  const held = new Set(list.map((p) => p.key));
   m.drinks = [];
   for (const p of list) bloodlet(p, PUPPETS.crush);
   for (const p of preyNear(x, z, PUPPETS.r)) {
     drivePrey(p, x, z, 4);
     tossPrey(p, 2.5);
-    if (![...list].some((q) => q.s && q.s === p.s)) bloodlet(p, PUPPETS.crush * 0.5);
+    if (!held.has(p.key)) bloodlet(p, PUPPETS.crush * 0.5);
   }
 }
-function sip(m: PaleWidow, i: number): void {
+const sip = deed('puppets-sip', (m: PaleWidow, i: number) => {
   for (const p of m.drinks) {
     if (!alivePrey(p)) continue;
     // a hero shakes it off after the first
     if (p.kind !== 'hero' || !i) holdPrey(p, 0.35);
     m.heal(mangle(p, WIDOW.dmg * PUPPETS.share) * PUPPETS.heals);
   }
-}
+});
 const LAND: Readonly<Record<string, (m: PaleWidow, k: number) => void>> = {
   Rip: rip,
   Lance: lance,
@@ -129,9 +145,9 @@ function flows(m: PaleWidow, was: number): void {
     const far = dx * sin(m.yaw) + dz * cos(m.yaw);
     if (far <= a || far > b || abs(dx * cos(m.yaw) - dz * sin(m.yaw)) > SWARM.half + p.r) continue;
     holdPrey(p, 0.35);
-    const hp = p.s?.hp ?? 0;
+    const hp = lifeIn(p);
     bloodlet(p, SWARM.share);
-    m.heal(max(0, hp - max(0, p.s?.hp ?? 0)) * SWARM.heals);
+    if (p.kind !== 'wall') m.heal(max(0, hp - lifeIn(p)) * SWARM.heals);
   }
 }
 export function duringCrimson(m: PaleWidow, was: number, dt: number): void {

@@ -33,6 +33,8 @@ export interface GuestRules {
   raze(i: number, b: Building): boolean;
   /** What is left of a wound to row `i`, one of the house. */
   bear(i: number, dmg: number): number;
+  /** Row `i`, one of the house, has lost its last life; true when the house sees to what that brings. */
+  fell(i: number): boolean;
   /** No throw moves row `i` now. */
   rooted(i: number): boolean;
   /** The body row `i` stands for, if it is one of the house. */
@@ -89,6 +91,10 @@ export const GUEST: { rules: GuestRules } = {
       let left = dmg;
       for (const h of HOUSES) if (h.bear) left = h.bear(i, left);
       return left;
+    },
+    fell(i) {
+      for (const h of HOUSES) if (h.fell?.(i)) return true;
+      return false;
     },
     rooted(i) {
       for (const h of HOUSES) if (h.rooted?.(i)) return true;

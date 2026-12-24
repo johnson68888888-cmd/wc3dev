@@ -1,12 +1,13 @@
 // What the blows of both forms of the fallen emperor are made of: strips ahead, runs along them, and whom they are
 // worth.
-import { FACETS } from '../data/calamity-eclipse.ts';
-import { after } from './arena.ts';
+import { ECLIPSE, FACETS, NIGHT_RIFT } from '../data/calamity-eclipse.ts';
+import { REAP } from '../data/calamity-sun.ts';
+import { after, deed } from './arena.ts';
 import type { FallenEmperor } from './eclipse.ts';
-import { type Prey, preyNear } from './prey.ts';
+import { mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
 import { inStrip } from './strip.ts';
 
-export const who = (p: Prey): object => p.s ?? p.b ?? p;
+const { dmg: D } = ECLIPSE;
 /** The first blow of a cast that meets somebody lights a facet. */
 export function lightFacet(m: FallenEmperor, met: number): void {
   if (met) m.facets = Math.min(FACETS.full, m.facets + 1);
@@ -17,27 +18,50 @@ export const ahead = (m: FallenEmperor, from: number, to: number, half: number):
 export function flankOf(p: Prey, x: number, z: number, yaw: number): number {
   return (p.x - x) * Math.cos(yaw) - (p.z - z) * Math.sin(yaw) > 0 ? -1 : 1;
 }
-/** Runs along the strip ahead of (x, z) in four stretches, out or back; each body is met once. */
+/** What a run does to each body it meets; `wide`: how much greater than usual the cast is. */
+const STRIKES = {
+  rift(p) {
+    tossPrey(p, 2);
+    mangle(p, D * NIGHT_RIFT.share);
+  },
+  crumble: (p) => void mangle(p, D * NIGHT_RIFT.burst),
+  crescent(p, yaw, wide) {
+    throwPrey(p, Math.sin(yaw), Math.cos(yaw), 1.6);
+    mangle(p, D * REAP.share * wide);
+  },
+  embers: (p) => void mangle(p, D * REAP.burns.share),
+} as const satisfies Record<string, (p: Prey, yaw: number, wide: number) => void>;
+type Strike = keyof typeof STRIKES;
+interface Lane {
+  x: number;
+  z: number;
+  yaw: number;
+  half: number;
+  wide: number;
+  strike: Strike;
+  /** Whom the run has met already. */
+  met: Set<number>;
+}
+const stretch = deed('cut-stretch', (_m: FallenEmperor, lane: Lane, near: number, long: number) => {
+  const { x, z, yaw, half, wide, met } = lane;
+  for (const p of preyNear(x, z, near + long + 2)) {
+    if (met.has(p.key) || !inStrip(p, x, z, yaw, near, near + long, half)) continue;
+    met.add(p.key);
+    STRIKES[lane.strike](p, yaw, wide);
+  }
+});
+/** Runs along the strip ahead of him in four stretches; each body is met once. */
 export function run(
   m: FallenEmperor,
-  way: { from: number; to: number; half: number; over: number; back?: boolean },
-  strike: (p: Prey) => void,
+  way: { from: number; to: number; half: number; over: number },
+  strike: Strike,
   wait = 0,
-  yaw = m.yaw,
-  x = m.x,
-  z = m.z,
+  wide = 1,
 ): void {
-  const met = new Set<object>();
-  const step = (way.to - way.from) / 4;
-  for (let i = 0; i < 4; i++)
-    after(m, wait + (way.over * (i + 0.5)) / 4, () => {
-      const near = way.from + step * (way.back ? 3 - i : i);
-      for (const p of preyNear(x, z, way.to + 2)) {
-        if (met.has(who(p)) || !inStrip(p, x, z, yaw, near, near + step, way.half)) continue;
-        met.add(who(p));
-        strike(p);
-      }
-    });
+  const { x, z, yaw } = m;
+  const lane: Lane = { x, z, yaw, half: way.half, wide, strike, met: new Set() };
+  const long = (way.to - way.from) / 4;
+  for (let i = 0; i < 4; i++) after(m, wait + (way.over * (i + 0.5)) / 4, stretch, lane, way.from + long * i, long);
 }
 const WORTH = { man: 1, hero: 3, giant: 3, wall: 0.6 } as const;
 export const worth = (list: Prey[]): number => list.reduce((n, p) => n + WORTH[p.kind], 0);

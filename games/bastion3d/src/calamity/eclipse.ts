@@ -1,19 +1,18 @@
 // The fallen emperor in the fight: how his moves are aimed, how he leaves the ground and the crystal, and how he wakes
 // as the eclipsed god. What each move does to its victims is in eclipse-acts.ts.
 
-import type { Nature } from '../data/calamity.ts';
+import type { CalamityId } from '../data/calamity.ts';
 import {
   CLEAVE,
   ECLIPSE,
   type EclipseMove,
   eclipseClip,
-  FALLEN_NATURE,
   NIGHT_RIFT,
   QUILLS,
   STAR_STEP,
   SUNDER,
 } from '../data/calamity-eclipse.ts';
-import { FLASH, GOD_NATURE, REAP, type SunMove, VAULTS } from '../data/calamity-sun.ts';
+import { FLASH, REAP, type SunMove, VAULTS } from '../data/calamity-sun.ts';
 import { Calamity } from './calamity.ts';
 import { chooseCut, duringCut, landCut } from './eclipse-acts.ts';
 import { NEST } from './nest.ts';
@@ -47,15 +46,15 @@ export class FallenEmperor extends Calamity {
   facets = 0;
   /** Where he stood as the running move began. */
   readonly left = { x: 0, z: 0 };
-  private readonly first: Nature;
+  private readonly first: CalamityId;
 
-  constructor(x: number, z: number, yaw: number, nature = FALLEN_NATURE) {
-    super(nature, x, z, yaw);
-    this.first = nature;
+  constructor(x: number, z: number, yaw: number, form: CalamityId = 'N01') {
+    super(form, x, z, yaw);
+    this.first = form;
   }
 
   get awake(): boolean {
-    return this.nature.id === 'N02';
+    return this.form === 'N02';
   }
   /** Until the crystal opens there is nobody to strike. */
   override get buried(): boolean {
@@ -108,29 +107,28 @@ export class FallenEmperor extends Calamity {
     this.z = this.left.z + (this.aim.z - c - this.left.z) * u;
   }
   protected override think(dt: number): void {
-    if (!this.awake && this.drill === 'free' && this.hp < this.nature.hp * ECLIPSE.wakes) this.awaken();
+    if (!this.awake && this.drill === 'free' && this.wounds > this.full * (1 - ECLIPSE.wakes)) this.awaken();
     else super.think(dt);
   }
   override awaken(): void {
-    if (this.first === GOD_NATURE) this.stand();
+    if (this.first === 'N02') this.stand();
     else {
-      this.nature = FALLEN_NATURE;
+      this.form = 'N01';
       this.begin('Shroud');
     }
   }
   protected override finish(): void {
     if (this.clip === 'Shroud') {
-      this.nature = GOD_NATURE;
+      this.form = 'N02';
       this.begin('Arise');
       return;
     }
-    if (this.clip === 'Birth') this.drill = 'free';
     super.finish();
     if (this.drill === 'awaken') this.rest = 3;
   }
   protected override renew(): void {
     super.renew();
-    this.nature = this.first;
+    this.form = this.first;
     this.facets = 0;
   }
   comeOut(): void {
@@ -144,6 +142,6 @@ export class FallenEmperor extends Calamity {
 /** The same one, awake from the start. */
 export class EclipsedGod extends FallenEmperor {
   constructor(x: number, z: number, yaw: number) {
-    super(x, z, yaw, GOD_NATURE);
+    super(x, z, yaw, 'N02');
   }
 }

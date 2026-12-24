@@ -1,12 +1,13 @@
 // The page's reading glasses: her state in words, wounds as numbers, and with 调试 the reach of the running move.
 
 import { ARENA } from '../../calamity/arena.ts';
-import { type Calamity, HUNTERS } from '../../calamity/calamity.ts';
+import type { Calamity } from '../../calamity/calamity.ts';
 import { FallenEmperor } from '../../calamity/eclipse.ts';
 import { quillLane } from '../../calamity/eclipse-acts.ts';
 import { floorY, LENS, worldX, worldZ } from '../../calamity/lens.ts';
 import { PACTS, TOLLS } from '../../calamity/marks.ts';
 import { Matriarch } from '../../calamity/matriarch.ts';
+import { HUNTERS } from '../../calamity/roll.ts';
 import { laneOf } from '../../calamity/sun-acts.ts';
 import { PaleWidow } from '../../calamity/widow.ts';
 import { showerAt } from '../../calamity/widow-acts.ts';

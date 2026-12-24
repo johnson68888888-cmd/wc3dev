@@ -111,6 +111,13 @@ export function indexSoldiers(): void {
   for (const s of SOL) if (s.alive) slots.set(s.id, s.slot);
 }
 
+/** The living soldier of that id. */
+export function soldierById(id: number): Soldier | undefined {
+  const slot = slots.get(id as SoldierId);
+  const s = slot === undefined ? undefined : SOL[slot];
+  return s?.alive && s.id === id ? s : undefined;
+}
+
 /** Removes every soldier and restarts ids (new game). */
 export function uClear(): void {
   slots.clear();

@@ -1,13 +1,14 @@
 // The pale widow in the fight: how her moves are aimed, how she leaves the ground and her court, and how she wakes on
 // her own wings. What each move does to its victims is in widow-acts.ts and crimson-acts.ts.
-import type { Nature } from '../data/calamity.ts';
-import { CRIMSON_NATURE, LANCE, PUPPETS, RIP, SWARM } from '../data/calamity-crimson.ts';
-import { BAT_SWAP, PALE_NATURE, SHOWER, TALONS, WIDOW } from '../data/calamity-widow.ts';
+import type { CalamityId } from '../data/calamity.ts';
+import { LANCE, PUPPETS, RIP, SWARM } from '../data/calamity-crimson.ts';
+import { BAT_SWAP, SHOWER, TALONS, WIDOW } from '../data/calamity-widow.ts';
 import { Calamity } from './calamity.ts';
 import { chooseCrimson, duringCrimson, landCrimson } from './crimson-acts.ts';
 import { NEST } from './nest.ts';
 import { alivePrey, type Prey, thickOf } from './prey.ts';
 import { Retinue } from './retinue.ts';
+import type { Actor } from './roll.ts';
 import { chooseWidow, landWidow } from './widow-acts.ts';
 
 const NEAR: Readonly<Record<string, number>> = {
@@ -38,14 +39,17 @@ export class PaleWidow extends Calamity {
   readonly left = { x: 0, z: 0 };
   /** Whose threads she holds. */
   drinks: Prey[] = [];
-  private readonly first: Nature;
+  private readonly first: CalamityId;
 
-  constructor(x: number, z: number, yaw: number, nature = PALE_NATURE) {
-    super(nature, x, z, yaw);
-    this.first = nature;
+  constructor(x: number, z: number, yaw: number, form: CalamityId = 'V12') {
+    super(form, x, z, yaw);
+    this.first = form;
   }
   get awake(): boolean {
-    return this.nature.id === 'V13';
+    return this.form === 'V13';
+  }
+  override get train(): readonly Actor[] {
+    return this.retinue.all;
   }
   /** In the dark of her court, or nothing but bats. */
   override get buried(): boolean {
@@ -96,13 +100,13 @@ export class PaleWidow extends Calamity {
     if (this.awake) duringCrimson(this, was, dt);
   }
   protected override think(dt: number): void {
-    if (!this.awake && this.drill === 'free' && this.hp < this.nature.hp * WIDOW.wakes) this.awaken();
+    if (!this.awake && this.drill === 'free' && this.wounds > this.full * (1 - WIDOW.wakes)) this.awaken();
     else super.think(dt);
   }
   override awaken(): void {
-    if (this.first === CRIMSON_NATURE) this.stand();
+    if (this.first === 'V13') this.stand();
     else {
-      this.nature = PALE_NATURE;
+      this.form = 'V12';
       this.retinue.swear();
       this.begin('Redden');
       landWidow(this, 0);
@@ -110,23 +114,22 @@ export class PaleWidow extends Calamity {
   }
   protected override finish(): void {
     if (this.clip === 'Redden') {
-      this.nature = CRIMSON_NATURE;
+      this.form = 'V13';
       this.begin('Unfurl');
       return;
     }
-    if (this.clip === 'Birth') this.drill = 'free';
     super.finish();
     if (this.drill === 'awaken') this.rest = 3;
   }
   protected override renew(): void {
     super.renew();
-    this.nature = this.first;
+    this.form = this.first;
   }
   comeOut(): void {
     this.retinue.escort();
     if (NEST.state !== 'out') return;
     // whatever she is to become, she comes out in white
-    this.nature = PALE_NATURE;
+    this.form = 'V12';
     this.x = NEST.x + Math.sin(this.yaw) * NEST.stands;
     this.z = NEST.z + Math.cos(this.yaw) * NEST.stands;
     [this.px, this.pz] = [this.x, this.z];
@@ -136,6 +139,6 @@ export class PaleWidow extends Calamity {
 /** The same one, awake from the start. */
 export class CrimsonWidow extends PaleWidow {
   constructor(x: number, z: number, yaw: number) {
-    super(x, z, yaw, CRIMSON_NATURE);
+    super(x, z, yaw, 'V13');
   }
 }

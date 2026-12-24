@@ -1,11 +1,15 @@
 // What all calamities do alike in the fight: how one walks, turns, takes wounds, begins and ends its moves, falls and
 // is stood up again. What its moves do to their victims is each one's own.
-import { BREAK, type CalamityClip, calamityClip, type Nature } from '../data/calamity.ts';
+import { BREAK, type CalamityClip, type CalamityId, calamityClip, type Nature } from '../data/calamity.ts';
+import { NATURES } from '../data/calamity-natures.ts';
+import type { FiendId } from '../data/calamity-wild.ts';
 import { ARENA, callOff, type Omen } from './arena.ts';
 import { practise } from './drills.ts';
-import { bear } from './husk.ts';
+import { HAND, type Hand } from './hand.ts';
 import { LENS } from './lens.ts';
+import type { Nest } from './nest.ts';
 import { alivePrey, nearestPrey, type Prey, whereIs } from './prey.ts';
+import type { Actor } from './roll.ts';
 
 /** What the lab may ask of any of them, beside a move by its name. */
 export type Bearing = 'free' | 'idle' | 'alert' | 'walk' | 'turn' | 'hurt' | 'broken' | 'death' | 'birth' | 'awaken';
@@ -13,9 +17,15 @@ const STILL = ['Idle', 'Alert', 'Walk', 'Brood'];
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 /** Seconds it lies dead before the lab stands it up again. */
 const RISE = 5;
+const NOBODY: readonly Actor[] = [];
 
-export abstract class Calamity {
-  nature: Nature;
+/** All fields are plain data: a save keeps them as they are and gives them their class back (state.ts). */
+export abstract class Calamity implements Actor {
+  /** The form it has now. */
+  form: CalamityId;
+  readonly hand: Hand;
+  key = 0;
+  shown = 0;
   x: number;
   z: number;
   yaw: number;
@@ -27,10 +37,14 @@ export abstract class Calamity {
   /** Seconds into the clip, and a step ago. */
   t = 0;
   hp: number;
+  /** Everything it has suffered, whatever it has drunk since. */
+  wounds = 0;
   mark: Prey | undefined;
   /** Where the running move is aimed. */
   readonly aim = { x: 0, z: 0 };
   drill = 'free';
+  /** The nest it is still in. */
+  den: Nest | undefined;
   /** Everything of its own still going on in the world; it is cut when it is broken off. */
   pending: Omen[] = [];
   /** Metres walked, for the gait. */
@@ -40,13 +54,34 @@ export abstract class Calamity {
   protected sore = 0;
   private calm = 9;
 
-  constructor(nature: Nature, x: number, z: number, yaw: number) {
-    this.nature = nature;
-    this.hp = nature.hp;
+  /** Fights for the hand and through the lens that are there as it is made. */
+  constructor(form: CalamityId, x: number, z: number, yaw: number) {
+    this.form = form;
+    this.hand = { ...HAND, who: ARENA.next++, lens: LENS };
+    this.hp = this.full;
     this.x = this.px = x;
     this.z = this.pz = z;
     this.yaw = this.pyaw = yaw;
     this.home = { x, z, yaw };
+  }
+  get who(): number {
+    return this.hand.who;
+  }
+  get nature(): Nature {
+    return NATURES[this.form];
+  }
+  get full(): number {
+    return this.nature.hp;
+  }
+  get guard(): FiendId {
+    return this.form;
+  }
+  get trunk(): Nature['trunk'] {
+    return this.nature.trunk;
+  }
+  /** Those who serve it. */
+  get train(): readonly Actor[] {
+    return NOBODY;
   }
   get down(): boolean {
     return this.clip === 'Death';
@@ -65,7 +100,7 @@ export abstract class Calamity {
     return 1;
   }
   clipOf(clip = this.clip): CalamityClip {
-    return calamityClip(this.nature.id, clip);
+    return calamityClip(this.form, clip);
   }
   waits(move: string): number {
     return Math.max(0, (this.ready.get(move) ?? 0) - ARENA.time);
@@ -89,11 +124,12 @@ export abstract class Calamity {
   take(dmg: number): void {
     if (this.down || this.buried) return;
     this.hp -= dmg;
+    this.wounds += dmg;
     this.sore += dmg;
     this.calm = 0;
     if (this.hp <= 0) this.fall();
-    else if (this.sore > this.nature.hp * BREAK && this.nature.frail.includes(this.clip)) this.breakOff();
-    else if (this.sore > this.nature.hp * 0.05 && this.still) this.begin('Hurt');
+    else if (this.sore > this.full * BREAK && this.nature.frail.includes(this.clip)) this.breakOff();
+    else if (this.sore > this.full * 0.05 && this.still) this.begin('Hurt');
   }
   private cut(): void {
     callOff(this);
@@ -110,7 +146,7 @@ export abstract class Calamity {
   }
   heal(by: number): void {
     if (this.down) return;
-    const got = Math.min(by, this.nature.hp - this.hp);
+    const got = Math.min(by, this.full - this.hp);
     this.hp += got;
     ARENA.healed += got;
   }
@@ -141,6 +177,10 @@ export abstract class Calamity {
       if (this.t > this.clipOf('Death').seconds + RISE) this.renew();
       return;
     }
+    if (this.clip === 'Birth') {
+      this.drill = 'free';
+      this.den = undefined;
+    }
     this.rest = this.drill === 'free' ? this.nature.rest : 0.8;
     this.begin('Idle');
   }
@@ -155,7 +195,8 @@ export abstract class Calamity {
   protected renew(): void {
     Object.assign(this, this.home);
     [this.px, this.pz, this.pyaw] = [this.x, this.z, this.yaw];
-    this.hp = this.nature.hp;
+    this.hp = this.full;
+    this.wounds = 0;
     this.begin('Idle');
   }
   stand(clip = 'Idle'): void {
@@ -177,7 +218,7 @@ export abstract class Calamity {
     this.begin(move);
   }
   protected think(dt: number): void {
-    if (this.calm > 8 && this.drill === 'free') this.heal(this.nature.hp * 0.02 * dt);
+    if (this.calm > 8 && this.drill === 'free') this.heal(this.full * 0.02 * dt);
     this.mark = nearestPrey(
       this.x + Math.sin(this.yaw) * 6,
       this.z + Math.cos(this.yaw) * 6,
@@ -228,14 +269,6 @@ export abstract class Calamity {
   /** What blow `k` of the clip does, and what goes on between the blows. */
   protected abstract land(k: number): void;
   protected abstract during(was: number, dt: number): void;
-  /** One step of leaving its nest. */
+  /** One step of leaving the present nest. */
   abstract comeOut(): void;
-}
-
-export const HUNTERS: Calamity[] = [];
-export function stepHunters(dt: number): void {
-  for (const m of HUNTERS) {
-    bear(m);
-    m.step(dt);
-  }
 }

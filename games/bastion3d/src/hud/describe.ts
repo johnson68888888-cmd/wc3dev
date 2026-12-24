@@ -21,7 +21,7 @@ import {
 import type { MechDef } from '../data/def-shape.ts';
 import { isHire, isMortar, WARDENS } from '../data/frontier.ts';
 import { ECO_TICK } from '../data/game.ts';
-import type { GuardId } from '../data/hall-posts.ts';
+import type { HallGuard } from '../data/hall-posts.ts';
 import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
 import { isGiant, STAG } from '../data/lords.ts';
@@ -133,7 +133,7 @@ const courtTip = (id: CourtId): string =>
     id === 'T1' ? t`站稳后不会被击退。` : '',
     id === 'QE' ? t`每命中三次，下一次命中引发回流。` : '',
   ]);
-const guardTip = (id: GuardId): string => (isUnit(id) ? forgeTip(id) : courtTip(id));
+const guardTip = (id: HallGuard): string => (isUnit(id) ? forgeTip(id) : courtTip(id));
 function pactTip(d: UnitDef): string {
   const ability =
     d.key === CALDERA

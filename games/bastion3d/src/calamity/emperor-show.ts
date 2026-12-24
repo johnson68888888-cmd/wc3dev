@@ -11,7 +11,7 @@ import { ridgeShow } from './burrow-show.ts';
 import type { Curl } from './finger-bones.ts';
 import { floorY } from './lens.ts';
 import { TOLLS } from './marks.ts';
-import { whereIs } from './prey.ts';
+import { preyOf } from './prey.ts';
 import { cageFire, decreeLane, knellFire, prickFire, rakeFire } from './pyre-show.ts';
 import { brokeAt, dustWall, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
@@ -227,8 +227,10 @@ export const treadShow: OmenShow = (s, o, a) => {
 };
 /** Whoever has been struck carries as many claws in the ground round him; a full count trembles. */
 export function drawMarks(s: Brood, now: number): void {
-  for (const { p, n, at } of TOLLS.all()) {
-    const { x, z } = whereIs(p);
+  for (const { key, n, at } of TOLLS.all()) {
+    const p = preyOf(key);
+    if (!p) continue;
+    const { x, z } = p;
     const age = now - at;
     const sunk = clip((age - TOLL.lasts + 0.6) / 0.6);
     for (let k = 0; k < n; k++) {

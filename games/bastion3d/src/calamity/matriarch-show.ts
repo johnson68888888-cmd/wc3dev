@@ -5,11 +5,12 @@ import { dice } from '../fx/dice.ts';
 import { throwRock } from '../fx/thrown.ts';
 import { camShake } from '../render/camera.ts';
 import { crustPlate } from '../sky/slab.ts';
-import { ARENA, type Omen, type OmenKind } from './arena.ts';
+import { ARENA, type Omen } from './arena.ts';
 import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
 import { breachShow, fallShow, plungeShow, ridgeShow } from './burrow-show.ts';
 import { drawJaws } from './jaws-show.ts';
 import { floorY } from './lens.ts';
+import type { OmenKind } from './omen-kinds.ts';
 import { dustWall, gushOf, type OmenShow, plates, spent, TAU } from './show-kit.ts';
 
 const chomp: OmenShow = (s, o, a) => {

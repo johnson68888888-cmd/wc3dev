@@ -3,6 +3,7 @@
 import type { BuildingKey } from '../../data/buildings.ts';
 import { COLONY_KEYS, type ColonyKey } from '../../data/horde-sites.ts';
 import type { UnitKey } from '../../data/units.ts';
+import { FIENDS } from './fiends.ts';
 import { type Glyph, o } from './glyph.ts';
 
 const HELM = 'M6 4 H20 V14 Q20 20 13 23 Q6 20 6 14 Z';
@@ -214,6 +215,7 @@ export const WORLD_ICON = {
   'star-drake': { d: 'M3 17Q9 16 11 11Q12 5 18 4L23 7L18 9Q17 13 20 17Q15 15 13 18Q10 23 3 17 M18 4L16 1' },
   'sky-emperor': { d: 'M6 16L3 5L9 10L13 3L17 10L23 5L20 16Z M6 20H20 M13 10L11 13L13 16L15 13Z' },
   'sky-ascended': { d: 'M13 24V9 M13 9L10 5L13 1L16 5Z M11 13L1 7L7 15L3 19L11 18 M15 13L25 7L19 15L23 19L15 18' },
+  ...FIENDS,
   'drowned-guard': { d: 'M5 9L9 3H17L21 9V16L17 23H9L5 16Z M9 12H17 M13 12V19' },
   'tide-priest': { d: 'M13 24V11 M13 11Q6 9 9 4Q13 1 16 5Q17 8 13 8 M6 16Q13 13 20 16' },
   'ray-hunter': { d: 'M4 23L21 5 M15 4L23 3L22 11Z M5 7Q11 9 12 15' },
@@ -292,8 +294,5 @@ export const WORLD_ICON = {
   power: { d: 'M15 2 L6 14 H12 L10 24 L20 11 H14 Z', f: 'M15 2 L6 14 H12 L10 24 L20 11 H14 Z' },
   pop: { d: 'M6 15 A7 7 0 0 1 20 15 V17 H6 Z M13 8 V5 M3 21 Q13 17 23 21', f: 'M6 15 A7 7 0 0 1 20 15 V17 H6 Z' },
   kills: { d: 'M5 5 L21 21 M21 5 L5 21 M3.5 9.5 L9.5 3.5 M16.5 3.5 L22.5 9.5' },
-  crest: {
-    d: `${HOLD} M9 10 V17 H17 V10 M9 10 H11 V12 H15 V10 H17`,
-    f: HOLD,
-  },
+  crest: { d: `${HOLD} M9 10 V17 H17 V10 M9 10 H11 V12 H15 V10 H17`, f: HOLD },
 } as const satisfies Record<BuildingKey | UnitKey, Glyph> & Record<string, Glyph>;

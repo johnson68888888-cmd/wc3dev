@@ -170,6 +170,7 @@ export function zKill(i: number, fire = false, tower = false): void {
 function settleKill(i: number): void {
   const camp = Z.camp[i];
   const rank = Z.rank[i];
+  if (guardRow(rank) && GUEST.rules.fell(i)) return;
   if (fromNest(i, rank)) {
     eliteDied(ZRANK.champion, Z.x[i], Z.z[i]);
     return;

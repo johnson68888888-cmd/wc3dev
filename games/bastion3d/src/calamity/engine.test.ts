@@ -15,10 +15,10 @@ import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import { ARENA } from './arena.ts';
-import { HUNTERS } from './calamity.ts';
 import { EngineGod } from './engine.ts';
 import { ownX, ownZ } from './lens.ts';
 import { GROWS, NEST } from './nest.ts';
+import { HUNTERS } from './roll.ts';
 
 const DT = 1 / 30;
 let made: Proving | undefined;

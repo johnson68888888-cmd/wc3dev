@@ -1,10 +1,11 @@
-// The nest a calamity grows in: it swells, waits while its way out is blocked, lets the creature out, or is called off.
+// The nests the calamities grow in. Each swells, waits while its way out is blocked, lets the creature out, or is
+// called off. A nest is plain data; whoever steps or draws one makes it the present one (`at`).
 import { BLD } from '../buildings/buildings.ts';
 import type { CalamityId } from '../data/calamity.ts';
 import { ARENA } from './arena.ts';
-import { ownX, ownZ } from './lens.ts';
+import { LENS, type Lens, ownX, ownZ, through } from './lens.ts';
 
-/** Seconds of growing, and how long a nest that was called off takes to settle. */
+/** Seconds of its last and visible growing, and how long a nest that was called off takes to settle. */
 export const GROWS = 5.5;
 export const SETTLES = 2.5;
 type State = 'none' | 'grow' | 'wait' | 'out' | 'off';
@@ -24,23 +25,50 @@ const NESTS = {
 } as const satisfies Record<CalamityId, object>;
 /** Metres ahead of the matriarch's nest the ground opens for her. */
 export const HATCH = 26;
-/** `at`: when the state began, `laid`: when the growing did. The mouth looks along `yaw`. */
-export const NEST = {
-  id: 'M33' as CalamityId,
-  state: 'none' as State,
-  at: 0,
-  laid: 0,
-  x: 0,
-  z: 0,
-  yaw: 0,
-  mouth: 17,
-  waits: 0,
-  stands: 0,
-};
-/** Builds the nest of `id` behind (x, z). */
-export function layNest(id: CalamityId, x: number, z: number, yaw: number): void {
-  const { back, ...own } = NESTS[id];
-  Object.assign(NEST, own, { id, yaw, x: x - Math.sin(yaw) * back, z: z - Math.cos(yaw) * back });
+/** `at`: when the state began; growing begins `GROWS` before the nest is due, however long it has been breeding.
+ *  `laid`: when the last growing did. The mouth looks along `yaw`. */
+export interface Nest {
+  id: CalamityId;
+  lens: Lens;
+  state: State;
+  at: number;
+  laid: number;
+  x: number;
+  z: number;
+  yaw: number;
+  mouth: number;
+  waits: number;
+  stands: number;
+}
+/** A nest of `id` at (x, z), nothing in it yet. */
+function newNest(id: CalamityId, x: number, z: number, yaw: number): Nest {
+  const { mouth, waits, stands } = NESTS[id];
+  return { id, lens: LENS, state: 'none', at: 0, laid: 0, x, z, yaw, mouth, waits, stands };
+}
+/** Every nest there is. */
+export const LAIRS: Nest[] = [];
+/** The present one. */
+export let NEST: Nest = newNest('M33', 0, 0, 0);
+function useNest(nest: Nest): Nest {
+  NEST = nest;
+  return nest;
+}
+/** Runs `run` with `nest` for the present one, through its lens. */
+export function inNest<T>(nest: Nest, run: () => T): T {
+  const before = NEST;
+  NEST = nest;
+  try {
+    return through(nest.lens, run);
+  } finally {
+    NEST = before;
+  }
+}
+/** Builds the lab's nest of `id` behind (x, z). */
+export function layNest(id: CalamityId, x: number, z: number, yaw: number): Nest {
+  const { back } = NESTS[id];
+  const nest = useNest(newNest(id, x - Math.sin(yaw) * back, z - Math.cos(yaw) * back, yaw));
+  LAIRS.push(nest);
+  return nest;
 }
 
 export function nestState(state: State): void {
@@ -62,18 +90,19 @@ export function nestFloor(x: number, z: number): number {
   const out = (x - NEST.x) * Math.sin(NEST.yaw) + (z - NEST.z) * Math.cos(NEST.yaw);
   return STAIRS.high * Math.min(1, Math.max(0, (STAIRS.to - out) / (STAIRS.to - STAIRS.from)));
 }
-/** Something built stands in the way out. */
-function nestBlocked(): boolean {
+/** What is built in the present nest's way out. */
+function inTheWay(): typeof BLD {
   const [s, c] = [Math.sin(NEST.yaw), Math.cos(NEST.yaw)];
-  return BLD.some((b) => {
+  return BLD.filter((b) => {
     if (!b?.alive) return false;
     const [dx, dz] = [ownX(b.x) - NEST.x, ownZ(b.z) - NEST.z];
     const along = dx * s + dz * c;
     return along > 6 && along < NEST.mouth + 9 && Math.abs(dx * c - dz * s) < 4;
   });
 }
-/** Once a step: grown, it opens as soon as the way is free. */
+const blocked = (): boolean => inTheWay().length > 0;
+/** Once a step for the present nest: grown, it opens as soon as the way is free. */
 export function stepNest(): void {
-  if (NEST.state === 'grow' && nestAge(ARENA.time) >= GROWS) nestState(nestBlocked() ? 'wait' : 'out');
-  else if (NEST.state === 'wait' && !nestBlocked()) nestState('out');
+  if (NEST.state === 'grow' && nestAge(ARENA.time) >= GROWS) nestState(blocked() ? 'wait' : 'out');
+  else if (NEST.state === 'wait' && !blocked()) nestState('out');
 }

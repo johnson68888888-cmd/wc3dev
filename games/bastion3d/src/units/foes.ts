@@ -13,7 +13,7 @@ import { dazeSoldier, mend, shoveSoldier, steady } from './ailments.ts';
 import { edgeDist, foeBld } from './foe-target.ts';
 import { GUEST } from './guest.ts';
 import { strike } from './projectiles.ts';
-import { SOL, type Soldier, uDamage } from './units.ts';
+import { SOL, type Soldier, soldierById, uDamage } from './units.ts';
 
 export interface Foe {
   key: number;
@@ -26,17 +26,13 @@ export interface Foe {
 /** Keys of buildings start here and go down. */
 const HOUSE = -1e9;
 
-export const soldierOf = (key: number): Soldier | undefined => {
-  if (key >= 0 || key <= HOUSE) return;
-  for (const s of SOL) if (s.id === -key) return s.alive ? s : undefined;
-  return;
-};
+export const soldierOf = (key: number): Soldier | undefined => (key < 0 && key > HOUSE ? soldierById(-key) : undefined);
 /** Row of zombie `key` while it is on its feet, or -1. */
 export const rowOf = (key: number): number => {
   const i = key > 0 ? zRowOf(key, -1) : -1;
   return i >= 0 && Z.state[i] !== ZSTATE.dying ? i : -1;
 };
-const houseOf = (key: number): Building | undefined => {
+export const houseOf = (key: number): Building | undefined => {
   const b = key <= HOUSE ? BLD[HOUSE - key] : undefined;
   return b?.alive ? b : undefined;
 };
