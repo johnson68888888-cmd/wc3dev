@@ -1,9 +1,11 @@
 // The black sun as things in the scene: the ball, its corona and the shadow it throws. Asked for frame by frame.
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
+import { Melt } from '../fx/melt.ts';
 import { camera } from '../render/render.ts';
 import { vec4Dial } from '../sky/cosmos-ink.ts';
 import { blackBall, coronaInk, duskFloor, SUN_RIM } from './eclipse-ink.ts';
+import { umbraFire } from './umbra-ink.ts';
 
 export class Eclipse {
   readonly group = new T.Group();
@@ -14,13 +16,16 @@ export class Eclipse {
   private readonly ball = new T.Mesh(new T.SphereGeometry(1, 64, 40), blackBall(this.life));
   private readonly corona = new T.Mesh(new T.PlaneGeometry(2, 2), coronaInk(this.life));
   private readonly floor = duskFloor(this.at, this.mood, this.corner);
+  /** Its fire, which parts at the lanes of the shadow. */
+  readonly fire: Melt;
   private hung = false;
   private dark = false;
 
-  constructor() {
+  constructor(time: T.Node<'float'>) {
+    this.fire = new Melt(time, 10, 240, umbraFire(this.at, this.mood));
     this.corona.renderOrder = 8;
     this.corona.frustumCulled = false;
-    this.group.add(this.ball, this.corona, this.floor);
+    this.group.add(this.fire.group, this.ball, this.corona, this.floor);
   }
   /** The sun `r` metres wide at (x, y, z); `tall` draws it out downwards; `gone` of its corona. */
   sun([x, y, z]: readonly number[], r: number, t: number, heat: number, gone = 0, tall = 1): void {
@@ -42,6 +47,7 @@ export class Eclipse {
     this.corner.value.set(Math.round(x), Math.round(z));
   }
   end(): void {
+    this.fire.end();
     this.ball.visible = this.corona.visible = this.hung;
     this.floor.visible = this.dark;
     this.hung = this.dark = false;

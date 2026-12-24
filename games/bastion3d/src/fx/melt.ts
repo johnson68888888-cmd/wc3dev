@@ -53,9 +53,11 @@ export interface Sheet {
   at: T.Node<'vec4'>;
   body: T.Node<'vec4'>;
 }
-/** Materials of its own for a liquid that is not drawn as glowing ink. `calm` 0..1 evens out the lip. */
+/** Materials of its own for a liquid that is not drawn as glowing ink. `calm` 0..1 evens out the lip, `curl` 0..1 rolls
+ *  it over outwards like a breaker. */
 export interface LiquidBody {
   calm: number;
+  curl?: number;
   wall(time: F, s: Sheet): T.Material;
   gob(hot: F): T.Material;
 }
@@ -68,7 +70,7 @@ export function liquidFacing(): { up: F; edge: F } {
 }
 
 /** Where a curtain's vertex stands, and what its material needs to know. */
-function curtain(time: F, calm: number, ground: Relief): Sheet & { spot: T.Node<'vec3'> } {
+function curtain(time: F, calm: number, curl: number, ground: Relief): Sheet & { spot: T.Node<'vec3'> } {
   const place = attribute<'vec3'>('aPlace', 'vec3');
   const shape = attribute<'vec4'>('aShape', 'vec4');
   const life = attribute<'vec4'>('aLife', 'vec4');
@@ -97,7 +99,8 @@ function curtain(time: F, calm: number, ground: Relief): Sheet & { spot: T.Node<
   const s = sin(place.z);
   const spot = vec2(place.x.add(flat.x.mul(c)).add(flat.y.mul(s)), place.y.add(flat.y.mul(c)).sub(flat.x.mul(s)));
   // every stretch of the wall stands on its own ground, so a wide wave climbs slopes
-  const rise = v.mul(high.add(0.25)).add(wobble.mul(high).mul(0.12)).sub(0.25);
+  const crest = v.pow(4).mul(curl).oneMinus();
+  const rise = v.mul(crest).mul(high.add(0.25)).add(wobble.mul(high).mul(0.12)).sub(0.25);
   return {
     spot: vec3(spot.x, ground(spot).add(rise), spot.y),
     at: vec4(foot, v, lift).toVarying(),
@@ -165,7 +168,7 @@ export class Melt {
 
   constructor(time: F, walls: number, gobs: number, look: LiquidSkin | LiquidBody, ground: Relief = cornerHeight) {
     const own = typeof look === 'function' ? undefined : look;
-    const place = curtain(time, own?.calm ?? 0, ground);
+    const place = curtain(time, own?.calm ?? 0, own?.curl ?? 0, ground);
     const wall = typeof look === 'function' ? curtainSkin(time, place, look) : look.wall(time, place);
     (wall as T.NodeMaterial).positionNode = place.spot;
     const hot = attribute<'float'>('aHeat', 'float');

@@ -148,7 +148,7 @@ export const MAGE_MOVES: Readonly<Record<MageId, readonly MageMove[]>> = {
     {
       clip: 'Ultimate',
       name: '万象终焉·黑日坠世',
-      note: '卡牌和书页绕着黑日旋转，吞光后一起坠落；留在场上的卡牌蓄光一秒，再逐张射出卡面的力量；两条光隙贯穿危险区，站在里面就安全',
+      note: '日轮化成黑日，吞光压暗四周；万物静止一瞬，她按着黑日一起落下，三道日蚀火浪向外翻卷；留在场上的卡牌两两对射，最后一剑收尾；两条光隙贯穿危险区，站在里面就安全',
       cast: 20,
       wait: 24,
       great: true,

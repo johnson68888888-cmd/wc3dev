@@ -15,14 +15,19 @@ const spared = (q: { x: number; z: number }, x: number, z: number, yaw: number):
   inLane((q.x - x) * Math.cos(yaw) - (q.z - z) * Math.sin(yaw));
 /** One of the cards left standing strikes at somebody in the shadow; each looks for another. */
 function cardshot({ by, x, z, yaw, dmg, keys: [k] }: Due): void {
-  const { f, r, art } = WRECK[k];
+  const { f, r, art, dmg: worth } = WRECK[k];
   const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
   const from = [x + s * f - c * r, z + c * f + s * r];
   const all = inDisc(by, x, z, BLACK_SUN.r).filter((q) => !spared(q, x, z, yaw));
   const at = all[(k * 5) % Math.max(1, all.length)] ?? { x: x + (from[0] - x) * 0.25, z: z + (from[1] - z) * 0.25 };
   const way = Math.atan2(at.x - from[0], at.z - from[1]);
-  sign('cardshot', at.x, groundY(at.x, at.z), at.z, way, art, [from[0], groundY(from[0], from[1]) + 2.4, from[1]]);
-  for (const q of inDisc(by, at.x, at.z, CARDSHOT.r)) {
+  sign('cardshot', at.x, groundY(at.x, at.z), at.z, way, art, [
+    from[0],
+    groundY(from[0], from[1]) + 2.4,
+    from[1],
+    worth > 2 ? 1.6 : 1,
+  ]);
+  for (const q of inDisc(by, at.x, at.z, CARDSHOT)) {
     if (spared(q, x, z, yaw)) continue;
     hit(by, q.key, dmg);
     if (!firm(q.key)) daze(q.key, 0.35);
@@ -75,7 +80,7 @@ Object.assign(MAGE_ACTS, {
   'S07.Ultimate'(m) {
     const { x, z } = m.aim;
     for (const [k, card] of WRECK.entries())
-      fallsDue(card.at, 'cardshot', m.by, m.cast, x, z, { yaw: m.yaw, dmg: m.dmg * CARDSHOT.dmg, keys: [k] });
+      fallsDue(card.at, 'cardshot', m.by, m.cast, x, z, { yaw: m.yaw, dmg: m.dmg * card.dmg, keys: [k] });
     sign('sunfall', x, groundY(x, z), z, m.yaw, BLACK_SUN.r);
     for (const q of inDisc(m.by, x, z, BLACK_SUN.r)) {
       const [dx, dz] = [q.x - x, q.z - z];
@@ -94,11 +99,22 @@ Object.assign(MAGE_ACTS, {
     accompany(m);
   },
 } satisfies typeof MAGE_ACTS);
+/** She goes down with her sun, her palm on it all the way. */
+function bear(m: Mage, was: number, t: number): void {
+  const { drops, land, palm } = BLACK_SUN;
+  if (t <= drops || was >= land) return;
+  const [dx, dz] = [m.aim.x - m.x, m.aim.z - m.z];
+  const d = Math.hypot(dx, dz) || 1;
+  const by = Math.max(0, d - palm) * Math.min(1, (t - was) / (land - was));
+  m.x += (dx / d) * by;
+  m.z += (dz / d) * by;
+}
 Object.assign(DURING, {
   'S07.Pull'(m, _was, t, dt) {
     if (t > 0.6 && t < 1.15) pull(m.by, m.aim.x, m.aim.z, DARKWELL.r, 17 * dt, dt);
   },
-  'S07.Ultimate'(m, was) {
+  'S07.Ultimate'(m, was, t) {
+    bear(m, was, t);
     if (was <= 0) sign('dusk', m.aim.x, groundY(m.aim.x, m.aim.z), m.aim.z, m.yaw, BLACK_SUN.r, [m.who]);
   },
 } satisfies typeof DURING);

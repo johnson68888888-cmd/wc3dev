@@ -122,7 +122,7 @@ export function cutLeaves(l: Loom, s: S, a: number): void {
 /** The ring of leaves is blown out over the field, alight, and comes down slowly. */
 export function sunAsh(l: Loom, s: S, a: number): void {
   if (a > 2.8) return;
-  for (let k = 0; k < 130; k++) {
+  for (let k = 0; k < 48; k++) {
     const [d1, d2, d3] = [dice(k + s.seed, 1211), dice(k + s.seed, 1212), dice(k + s.seed, 1213)];
     const way = d1 * WHOLE;
     const out = 3 + (1 - Math.exp(-2.6 * a)) * (5 + 13 * d2) + Math.sin(a * 3 + k) * 0.4;

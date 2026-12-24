@@ -22,33 +22,35 @@ import {
   starburst,
   streamer,
 } from './spells.ts';
+import { sunWaves } from './umbra-show.ts';
 import { sunWreck } from './volley-show.ts';
 
 const TAU2 = Math.PI * 2;
-const { r: R, snap, land } = BLACK_SUN;
+const { r: R, snap, drops, land } = BLACK_SUN;
 
 const dusk: SignShow = (l, s, a) => {
   const cut = cutShort(s.path[0]);
   // broken off: the light runs back at once
   const left = cut < 0 ? 1 : 1 - span(cut, 0, 0.5);
-  if (left <= 0 || a > land + 2.4) return;
+  if (left <= 0 || a > land + 2.6) return;
   const { x, z } = s;
   const y = groundY(x, z);
   // the lanes stay lit until the last of the cards has struck
-  const after = easedTo(a, land + 1.7, land + 2.35);
+  const after = easedTo(a, land + 1.95, land + 2.55);
   const dark = easedTo(a, 0.15, 1.1) * left * (1 - after);
   const tense = easedTo(a, 0.8, snap);
   l.eclipse.shade(x, z, R, dark, s.yaw, (0.55 + 0.45 * tense) * (1 - after), a < land ? tense : 1 - after, a);
   if (a >= land + 0.45) return;
   const h = sunHeight(a);
   const size = 4.4 * easedTo(a, 0.45, 1.5) * (0.35 + 0.65 * left) * (1 - easedTo(a, land + 0.08, land + 0.45));
-  const calm = span(a, snap, snap + 0.05) * (1 - span(a, snap + 0.1, snap + 0.2));
-  const drop = span(a, snap + 0.1, land);
+  const calm = span(a, snap, snap + 0.05) * (1 - span(a, drops, drops + 0.1));
+  const drop = span(a, drops, land);
   l.eclipse.sun([x, y + h, z], size, a, (0.7 + tense * 0.8 + drop) * left, calm * 0.75, 1 + drop * 0.1);
   sunCrown(l, s, a, h, left);
   if (cut >= 0) return;
-  if (a < snap) feed(l, s, a, h, tense);
-  else if (a > snap + 0.1 && a < land) fallen(l, s, a, h);
+  // in the hush all of it hangs where it was
+  if (a < drops) feed(l, s, Math.min(a, snap), h, tense);
+  else if (a < land) fallen(l, s, a, h);
 };
 /** The light it drinks: streams from the rim of its shadow, stars off the ground, the ground itself in lumps. */
 const feed = (l: Loom, s: Parameters<SignShow>[1], a: number, h: number, tense: number): void => {
@@ -88,7 +90,7 @@ function rubble(l: Loom, s: Parameters<SignShow>[1], a: number, h: number, tense
     const turn = d2 * TAU2 + a * 0.12;
     const [dx, dz] = [Math.cos(turn) * out, Math.sin(turn) * out];
     if (inLight(dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw), 0.5)) continue;
-    const u = easedTo(a, 0.7 + d3 * 0.5, snap + 0.2);
+    const u = easedTo(a, 0.7 + d3 * 0.5, drops);
     if (u <= 0) continue;
     const [x, z] = [s.x + dx * (1 - 0.3 * u), s.z + dz * (1 - 0.3 * u)];
     const w = 0.35 + 0.75 * d2;
@@ -109,7 +111,7 @@ function rubble(l: Loom, s: Parameters<SignShow>[1], a: number, h: number, tense
 }
 /** Down with it: the air tears along its sides. */
 const fallen = (_l: Loom, s: Parameters<SignShow>[1], a: number, h: number): void => {
-  const u = span(a, snap + 0.1, land);
+  const u = span(a, drops, land);
   for (let k = 0; k < 14; k++) {
     const turn = (k / 14) * TAU2 + a * 2;
     const [cx, cz] = [Math.cos(turn), Math.sin(turn)];
@@ -151,13 +153,6 @@ function brink(l: Loom, s: Parameters<SignShow>[1], a: number): void {
       1.1 * (1 - easedTo(a, 0.6, 3.4)),
     );
   }
-  for (let k = 0; k < 9; k++) {
-    const turn = dice(k + s.seed, 377) * TAU2;
-    const r = 2.6 * Math.sqrt(dice(k + s.seed, 378));
-    const h = 2.6 * (1 - easedTo(a, 1.4, 3.6)) * easedTo(a, 0.1, 0.3);
-    const [x, z] = [s.x + Math.cos(turn) * r, s.z + Math.sin(turn) * r];
-    if (h > 0.1) l.storm.fire.flame(x, groundY(x, z), z, h, 1.5, s.seed + k + 70, 0.95);
-  }
 }
 /** Which way the cracks run, none along a lane. */
 const RENTS = [-1.05, -0.62, 0.55, 1.02, Math.PI - 0.95, Math.PI - 0.5, Math.PI + 0.58, Math.PI + 1.1, 0, Math.PI];
@@ -167,74 +162,39 @@ const sunfall: SignShow = (l, s, a) => {
   const { x, y, z } = s;
   jar(a, 0.16, 0.5);
   // the first instant is one hard white line of light round it, then fire from the ground
-  if (a < 0.34) {
-    l.storm.glow(x, y + 1.4, z, 17 * (0.5 + a), HUES.sun, 1.5 * flash(a, 0.34));
-    l.storm.glow(x, y + 1.2, z, 7, HUES.pale, 1.6 * flash(a, 0.16));
+  if (a < 0.2) {
+    l.storm.glow(x, y + 1.4, z, 9, HUES.sun, 1.2 * flash(a, 0.2));
+    l.storm.glow(x, y + 1.2, z, 4, HUES.pale, 1.2 * flash(a, 0.12));
   }
   l.storm.ring(x, y, z, R * 1.05, EDGE, s.seed, a / 0.5);
   brink(l, s, a);
   sunWreck(l, s, a);
   sunAsh(l, s, a);
-  l.storm.melt.curtain({
-    x,
-    z,
-    yaw: 0,
-    rx: 3,
-    rz: 3,
-    high: 5.2,
-    out: 6.5,
-    age: a,
-    rise: 0.16,
-    hang: 0.08,
-    fall: 0.5,
-    run: 0.7,
-    seed: s.seed,
-  });
-  l.storm.melt.curtain({
-    x,
-    z,
-    yaw: 0,
-    rx: 1.4,
-    rz: 1.4,
-    high: 9,
-    out: 2.2,
-    age: a - 0.05,
-    rise: 0.14,
-    hang: 0.14,
-    fall: 0.6,
-    run: 0.4,
-    seed: s.seed + 5,
-  });
+  sunWaves(l, s, a);
   if (a < 0.1) l.storm.fire.field.ring(x, z, 0, 4.3, 1, 1);
   thrownUp(l, s, a);
-  starburst(l, [x, y + 1, z], 90, 26, 0.7, HUES.sun, a, s.seed, 1.4, 9);
+  starburst(l, [x, y + 1, z], 44, 24, 0.7, HUES.sun, a, s.seed, 1.4, 9);
   dustWave(l, x, z, R * 1.25, 26, a - 0.04, s.seed, 1.6);
-  for (const [k, turn] of RENTS.entries()) rent(l, s, a, s.yaw + turn, R * (0.8 + 0.25 * dice(k + s.seed, 381)), k);
+  for (const [k, turn] of RENTS.entries()) rent(l, s, a, s.yaw + turn, R * (0.42 + 0.2 * dice(k + s.seed, 381)), k);
 };
-/** One jagged crack from the middle outwards, fire standing in it a while. */
+/** One jagged crack from the middle outwards. */
 function rent(l: Loom, s: Parameters<SignShow>[1], a: number, turn: number, long: number, k: number): void {
   const reach = long * easedTo(a, 0, 0.3);
-  const hot = (1 - easedTo(a, 1.6, 4.6)) * (0.75 + 0.25 * Math.sin(a * 7 + k));
+  const hot = (1 - easedTo(a, 0.9, 2.6)) * (0.75 + 0.25 * Math.sin(a * 7 + k));
   let was: [number, number] = [s.x + Math.sin(turn) * 1.4, s.z + Math.cos(turn) * 1.4];
   for (let i = 1; i <= 4; i++) {
     const far = (long * i) / 4;
     if (far - long / 4 > reach) return;
     const off = (dice(k * 7 + i + s.seed, 391) - 0.5) * 1.5;
     const to = castAhead({ x: s.x, z: s.z, yaw: turn }, Math.min(far, reach), off);
-    l.crack(was, to, 1.75 - i * 0.28, HUES.sun, hot, s.seed + k * 5 + i);
-    const age = a - i * 0.07;
-    if (age > 0 && age < 1.5) {
-      const mid = partWay([...was, 0], [...to, 0], 0.5);
-      const h = 3.4 * Math.sin(Math.PI * Math.min(1, age / 1.5) ** 0.45) * (1.1 - i * 0.16);
-      l.storm.fire.flame(mid[0], groundY(mid[0], mid[1]), mid[1], h, 1.5, s.seed + k * 3 + i, 0.95);
-    }
+    l.crack(was, to, 1.3 - i * 0.2, HUES.coal, hot, s.seed + k * 5 + i);
     was = to;
   }
 }
 /** What was hanging comes down round it, and the ground goes up. */
 function thrownUp(l: Loom, s: Parameters<SignShow>[1], a: number): void {
   if (a > 3) return;
-  for (let k = 0; k < 80; k++) {
+  for (let k = 0; k < 40; k++) {
     const [d1, d2, d3] = [dice(k + s.seed, 401), dice(k + s.seed, 402), dice(k + s.seed, 403)];
     const turn = d1 * TAU2;
     const [vh, vy] = [5 + 13 * d2, 7 + 13 * d3];

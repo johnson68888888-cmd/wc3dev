@@ -74,7 +74,7 @@ export function coronaInk(life: Dial): T.MeshBasicNodeMaterial {
  *  from calm to the last moment, w seconds. */
 export function duskFloor(at: Dial, life: Dial, corner: ReturnType<typeof uniform<'vec2', T.Vector2>>): T.Mesh {
   return groundSheet(
-    40,
+    84,
     corner,
     (p) =>
       Fn(() => {
@@ -95,6 +95,13 @@ export function duskFloor(at: Dial, life: Dial, corner: ReturnType<typeof unifor
           .mul(0.5)
           .add(0.5);
         const dark = inside.mul(lane.oneMinus()).mul(at.w).mul(smoke.mul(0.22).add(0.7));
+        // beyond the rim it only grows dim, less and less
+        const dusk = inside
+          .oneMinus()
+          .mul(sstep(2.5, 1, d))
+          .mul(at.w)
+          .mul(life.z)
+          .mul(0.62);
         const ember = sstep(0.62, 0.9, smoke).mul(life.z).mul(0.5);
         const brim = sstep(0.012, 0, rim.sub(0.99).abs()).add(sstep(0.06, 0, rim.sub(0.975).abs()).mul(0.16));
         const gold = vec3(1.7, 0.98, 0.34);
@@ -106,8 +113,8 @@ export function duskFloor(at: Dial, life: Dial, corner: ReturnType<typeof unifor
               .mul(curb.mul(run.mul(0.7).add(0.5)).add(lane.mul(inside).mul(0.13)))
               .mul(life.y),
           )
-          .mul(smoothstep(0, 0.2, at.w));
-        return vec4(light, dark);
+          .mul(smoothstep(0, 0.7, at.w));
+        return vec4(light, dark.add(dusk));
       })() as T.Node<'vec4'>,
   );
 }

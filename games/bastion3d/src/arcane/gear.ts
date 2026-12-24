@@ -115,29 +115,30 @@ function thrown(l: Loom, m: Mage, t: number, now: number, home: Seat): Seat {
     tight: 1,
   };
 }
-/** It leaves her shoulder, grows over the field into the crown of the black sun, and comes down on top of it. */
+/** It leaves her shoulder for the middle of the field, and the black sun grows out of it; afterwards it is with her
+ *  again. */
 function crown(m: Mage, t: number, home: Seat): Seat {
   const { x, z } = m.aim;
   const up = easedTo(t, 0.1, BLACK_SUN.lift);
-  const away = easedTo(t, BLACK_SUN.land + 0.35, BLACK_SUN.land + 1.2);
-  const y = groundY(x, z) + sunHeight(t) + 3.6 * easedTo(t, 0.5, 1.6);
-  const at = partWay(partWay(home.at, [x, y, z], up), home.at, away);
-  const k = up * (1 - away);
+  if (t > BLACK_SUN.land)
+    return { ...home, size: 0.62 * easedTo(t, BLACK_SUN.land + 0.8, BLACK_SUN.land + 1.3), tight: 1 };
+  const at = partWay(home.at, [x, groundY(x, z) + sunHeight(t), z], up);
+  const k = up;
   return {
     at,
     yaw: m.yaw + t * 0.5,
     pitch: (Math.PI / 2) * k,
     roll: t * (1 + 2 * k),
-    size: 0.62 + 3.2 * k,
+    size: (0.62 + 1.6 * k) * (1 - easedTo(t, 0.75, 1.15)),
     heat: 0.5 + 2.4 * k,
     tight: 1,
   };
 }
 /** Metres over the ground of the black sun's middle at second `t` of her great move. */
 export function sunHeight(t: number): number {
-  const { snap, land } = BLACK_SUN;
+  const { snap, drops, land } = BLACK_SUN;
   const hang = 9.5 + 1.6 * easedTo(t, 0.6, snap);
-  const u = span(t, snap + 0.1, land);
+  const u = span(t, drops, land);
   return hang + (1.1 - hang) * u * u * u;
 }
 export function drawGear(l: Loom, m: Mage, b: MageBody, t: number, dt: number): void {

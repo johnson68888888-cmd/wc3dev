@@ -172,11 +172,11 @@ export function letGo(l: Loom, s: S, a: number): void {
 }
 /** Cards and leaves wheel about the black sun, two rings against each other; they stop as she does and fall with it. */
 export function sunCrown(l: Loom, s: S, a: number, h: number, left: number): void {
-  const { snap, land, r } = BLACK_SUN;
+  const { snap, drops, land, r } = BLACK_SUN;
   const on = easedTo(a, 0.45, 1.3) * left;
   if (on <= 0 || a > land) return;
   const t = Math.min(a, snap);
-  const drop = span(a, snap + 0.1, land);
+  const drop = span(a, drops, land);
   const y = groundY(s.x, s.z) + h;
   const turned = t * 0.8 + 1.6 * easedTo(t, 0.9, snap) ** 2;
   const out = r * 0.46 * (0.4 + 0.6 * on) * (1 - 0.3 * drop);

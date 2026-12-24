@@ -31,7 +31,7 @@ export class Loom {
   readonly wares: Record<Ware, Flock>;
   /** The slab of a called image: only half there, like him. */
   readonly shade: Flock;
-  readonly eclipse = new Eclipse();
+  readonly eclipse = new Eclipse(this.storm.fire.time);
   /** The master's own great things. */
   readonly grand = new Grand();
   readonly group = new T.Group();

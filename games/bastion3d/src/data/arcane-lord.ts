@@ -93,16 +93,34 @@ export const BLACK_SUN = {
   /** What the light of the other two adds to it. */
   fed: 1.35,
   lift: 0.8,
-  snap: 2.12,
+  /** Everything stops, and goes on. */
+  snap: 1.98,
+  drops: 2.24,
+  /** How far before her palm its middle is as she bears it down. */
+  palm: 6,
   land: beatOf('S07', 'Ultimate'),
 } as const;
 export const inLane = (across: number): boolean => Math.abs(Math.abs(across) - BLACK_SUN.lane) < BLACK_SUN.half;
-/** The cards the black sun leaves standing: ahead and right of its middle, clear of the lanes, the picture on each, and
- *  the seconds after the fall at which it lets go. */
-export const WRECK = [-13, 13, 72, 90, 108, 167, 193, 252, 270, 288].map((degrees, k) => {
+/** The cards the black sun leaves standing, clear of the lanes: where each is round its middle (degrees), the picture
+ * on
+ *  it, the seconds after the fall at which it lets go, and how many blows it is worth. Two face to face go together;
+ *  the last is a blade alone. */
+export const WRECK = (
+  [
+    [72, ART.sword, 1, 1.6],
+    [252, ART.sword, 1, 1.6],
+    [108, ART.flame, 1.17, 1.6],
+    [288, ART.flame, 1.17, 1.6],
+    [90, ART.bolt, 1.34, 1.6],
+    [270, ART.bolt, 1.34, 1.6],
+    [13, ART.flame, 1.5, 1.6],
+    [193, ART.flame, 1.5, 1.6],
+    [167, ART.sword, 1.82, 3.2],
+  ] as const
+).map(([degrees, art, at, dmg]) => {
   const turn = (degrees * Math.PI) / 180;
   const far = BLACK_SUN.r * (Math.abs(Math.sin(turn)) > 0.5 ? 0.81 : 0.69);
-  return { f: Math.cos(turn) * far, r: Math.sin(turn) * far, art: k % 3, at: 1 + k * 0.08 };
+  return { f: Math.cos(turn) * far, r: Math.sin(turn) * far, art, at, dmg };
 });
-/** What each of them does: in blows, and how far round where it strikes. */
-export const CARDSHOT = { dmg: 1.6, r: 3.2 } as const;
+/** How far round where one of them strikes. */
+export const CARDSHOT = 3.2;
