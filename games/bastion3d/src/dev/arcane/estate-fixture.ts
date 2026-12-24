@@ -1,10 +1,11 @@
 // The halls, towers and wares of the court on its lab page: where each stands, what shows, their names.
-import { lerpAngle } from '@wc3dev/core';
+import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
 import { HALL_SHOWS } from '../../arcane/hall-show.ts';
 import type { Loom } from '../../arcane/loom.ts';
 import { CourtPiece } from '../../arcane/piece.ts';
 import { SPIRES } from '../../arcane/spires.ts';
+import { bow } from '../../arcane/turret.ts';
 import { isMage } from '../../data/arcane.ts';
 import { ARCANE, ARCANE_IDS, type ArcaneId, type ArcaneZone, isSpire, SPIRE } from '../../data/arcane-lab.ts';
 import { MAP_LOOK } from '../../data/map-layer.ts';
@@ -82,7 +83,9 @@ export class Estate {
       p.place(s.x, s.z, s.front);
       const { windup } = SPIRE[s.id];
       p.power.value = 0.6 + (s.t >= 0 && s.t < windup ? 2 * (s.t / windup) : 0) + s.charge;
-      if (s.id === 'T05' && p.loose) p.loose.rotation.y = lerpAngle(s.pyaw, s.yaw, a) - s.front;
+      if (s.id !== 'T05' || !p.loose) continue;
+      p.loose.rotation.y = lerpAngle(s.pyaw, s.yaw, a) - s.front;
+      bow.value = lerp(s.pdip, s.dip, a);
     }
   }
   private working(): number {

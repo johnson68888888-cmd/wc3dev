@@ -3,6 +3,7 @@ import { BLADE, SENTENCE, SPIRE } from '../data/arcane-lab.ts';
 import { dice } from '../fx/dice.ts';
 import { crawl } from '../sky/volt.ts';
 import { groundY } from '../world/heights.ts';
+import { rubble } from './debris.ts';
 import type { Loom } from './loom.ts';
 import { WELLS } from './marks.ts';
 import {
@@ -93,26 +94,54 @@ function sentence(l: Loom, s: Spire, x: number, y: number, z: number): void {
     );
   }
 }
-/** The beam of the lance while it swings, from its crystal to the ground at the end of its reach. */
+/** The lance's beam: one straight line from its crystal to the foot that draws the cut. */
 function lance(l: Loom, s: Spire, t: number): void {
   const a = t - SPIRE.T05.windup;
-  if (a < 0 || a > BLADE.lasts) return;
-  const from = s.muzzle();
-  const far = ground(s.x + Math.sin(s.yaw) * BLADE.reach, s.z + Math.cos(s.yaw) * BLADE.reach, 0.3);
-  const near = ground(s.x + Math.sin(s.yaw) * 11, s.z + Math.cos(s.yaw) * 11, 0.3);
-  const on = easedTo(a, 0, 0.08) * (1 - easedTo(a, BLADE.lasts - 0.12, BLADE.lasts));
-  // it comes down close before him and lies along the ground to its end
-  l.storm.beam(from, near, 3.2 * on, HUES.arcane, s.x, 0.12);
-  l.storm.beam(near, far, 3.6 * on, HUES.arcane, s.z, 0.12);
-  l.storm.beam(from, near, 1.3 * on, HUES.pale, s.x + 1, 0.12);
-  l.storm.beam(near, far, 1.5 * on, HUES.pale, s.z + 1, 0.12);
-  l.glint(from, 6 + Math.sin(t * 60), HUES.arcane, 1.6 * on);
-  for (let k = 0; k < 14; k++) {
-    const p = partWay(near, far, dice(k + Math.floor(t * 24) * 17, 636));
-    starburst(l, p, 3, 11, 0.55, HUES.arcane, ((t * 24) % 1) / 6, k + Math.floor(t * 24), 0.4, 8);
-  }
-  jar(0, 0.05 * on);
+  if (a < 0 || a > BLADE.lasts + 0.1) return;
+  const { yaw, dip, foot } = s.beamAt(Math.min(1, a / BLADE.lasts));
+  const from = s.muzzle(yaw, dip);
+  const to = ground(foot[0], foot[1], 0.1);
+  const on = easedTo(a, 0, 0.06) * (1 - easedTo(a, BLADE.lasts, BLADE.lasts + 0.1));
+  l.storm.beam(from, to, 3 * on, HUES.arcane, s.x, 0.12);
+  l.storm.beam(from, to, 1.2 * on, HUES.pale, s.x + 1, 0.12);
+  l.glint(from, 5 + Math.sin(t * 60), HUES.arcane, 1.5 * on);
+  l.glint([to[0], to[1] + 0.5, to[2]], 6 + Math.sin(t * 47), HUES.arcane, 1.5 * on);
+  const n = Math.floor(t * 30);
+  for (let k = 0; k < 4; k++) starburst(l, to, 7, 15, 0.5, HUES.arcane, (t * 30 - n + k) / 16, n - k, 0.5, 11);
+  jar(0, 0.06 * on);
 }
+/** One piece of the cut the lance's foot drew: a glowing furrow, then the ground at its end goes up. */
+const scar: SignShow = (l, s, a) => {
+  if (a > 2.6) return;
+  const { x, z, yaw, size, seed } = s;
+  const end = [x + Math.sin(yaw) * size, z + Math.cos(yaw) * size];
+  const heat = 1 - easedTo(a, 0.8, 2.6);
+  l.crack([x, z], end, 1.7, HUES.arcane, heat, seed);
+  // splits running off to one side and the other
+  const off = yaw + (seed % 2 ? 1 : -1) * (0.7 + 0.5 * dice(seed, 771));
+  const long = 1.4 + 1.6 * dice(seed, 772);
+  l.crack(end, [end[0] + Math.sin(off) * long, end[1] + Math.cos(off) * long], 0.7, HUES.arcane, heat * 0.6, seed + 1);
+  const b = a - BLADE.after;
+  if (b < 0) return;
+  const at = { ...s, x: end[0], z: end[1] };
+  const y = groundY(at.x, at.z);
+  jar(b, 0.05);
+  rubble(l, at, 13, 13, 0.8, b, 0);
+  l.storm.glow(at.x, y + 1.2, at.z, 5.5, HUES.arcane, 0.9 * flash(b, 0.35));
+  l.glint([at.x, y + 1, at.z], 10, HUES.arcane, 1.7 * flash(b, 0.3));
+  starburst(l, [at.x, y + 0.3, at.z], 26, 21, 0.7, HUES.arcane, b, seed, 1.6, 16);
+  for (let k = 0; k < 4; k++) {
+    const turn = dice(k + seed, 773) * Math.PI * 2;
+    l.storm.dust(
+      at.x + Math.cos(turn) * (0.6 + b),
+      y + 0.9 + 3.6 * b,
+      at.z + Math.sin(turn) * (0.6 + b),
+      3.8 + 3 * b,
+      seed + k,
+      b / 1.3,
+    );
+  }
+};
 export function drawSpires(l: Loom, lag: number): void {
   for (const s of SPIRES) {
     if (s.id === 'T01') spring(l, s);
@@ -138,4 +167,5 @@ export const SPIRE_SIGNS: Readonly<Record<string, SignShow>> = {
   'cast-T05': leaves(HUES.arcane),
   'cast-T07': leaves(HUES.arcane),
   domeup,
+  scar,
 };
