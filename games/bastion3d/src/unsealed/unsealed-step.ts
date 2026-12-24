@@ -16,6 +16,7 @@ import { musterGuards, relieve } from './escort.ts';
 import { warHostStep } from './host.ts';
 import { rewindStep } from './rewind.ts';
 import { breakSeal, calamitiesFree, forgetSunk, lastChapter, lose, sink, siteOf } from './seal.ts';
+import './shell.ts';
 import type { Cradle } from './state.ts';
 
 /** Steps between two orders to them. */

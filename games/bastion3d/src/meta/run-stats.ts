@@ -52,14 +52,20 @@ export const leakSlot = (w: number): number => (w <= WAVES ? RS.leak + w : RS.ex
 export const RUN = new Float64Array(RUN_SIZE);
 
 let src: Src = SRC.other;
+/** Somebody the hero has summoned deals it. */
+let called = false;
 let lastGold = 0;
 let lastWood = 0;
 /** Gains booked by `runGain` since the last settle, per source. */
 const pendG = new Float64Array(IN_COUNT);
 const pendW = new Float64Array(IN_COUNT);
 
-export const setSrc = (s: Src): void => {
+const ofHero = (): boolean => src === SRC.hero || src === SRC.skill;
+/** The hero deals it, by hand, by a skill or by those he summoned. */
+export const byHero = (): boolean => called || ofHero();
+export const setSrc = (s: Src, summoned = false): void => {
   src = s;
+  called = summoned;
 };
 
 /** Zombie killed by the current source (also counts G.kills). */
@@ -69,7 +75,7 @@ export function runKill(): void {
 }
 /** The current source dealt `dmg` to a zombie. */
 export function runDealt(dmg: number): void {
-  if (src === SRC.hero || src === SRC.skill) RUN[RS.dealt] += dmg;
+  if (ofHero()) RUN[RS.dealt] += dmg;
 }
 export function runTaken(dmg: number): void {
   RUN[RS.taken] += dmg;
@@ -131,7 +137,7 @@ export function runSettle(): void {
 
 /** Start of a sim step. */
 export function runStepStart(): void {
-  src = SRC.other;
+  setSrc(SRC.other);
 }
 
 /** New game (after G is reset) or a loaded one (`saved`: its counters). */

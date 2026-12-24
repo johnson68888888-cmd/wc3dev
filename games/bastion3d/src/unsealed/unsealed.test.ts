@@ -5,7 +5,7 @@ import { HORDE_F } from '../ai/horde-state.ts';
 import { BLD, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import { HUNTERS } from '../calamity/roll.ts';
 import { CRADLES, KINDS } from '../data/calamity-nests.ts';
-import { BREED, HARD, SEAL } from '../data/calamity-war.ts';
+import { BREED, HARD, SEAL, WEIGHT } from '../data/calamity-war.ts';
 import { INDUSTRY } from '../data/horde-industry.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
 import { cradle, fiendOf, hasten, openGame, pass, placeOf, sealGame } from '../dev/seal-fixture.ts';
@@ -207,7 +207,7 @@ describe('the way to the city', () => {
     pass(14);
     const m = fiendOf(c);
     expect(m.hand.lens.k).toBe(m.nature.scale);
-    expect(m.full).toBe(m.nature.hp * HARD.life[tier()]);
+    expect(m.full).toBe(m.nature.hp * WEIGHT.K24.life * HARD.life[tier()]);
     c.born = -1000;
     const reached = pass(120, () => hypot(placeOf(m)[0] - CAMP.x, placeOf(m)[1] - CAMP.z) < 14);
     expect(reached).toBe(true);

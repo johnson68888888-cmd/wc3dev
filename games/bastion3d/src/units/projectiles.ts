@@ -253,7 +253,7 @@ export function strike(
   pierce = false,
   tower = false,
 ): void {
-  if (s) setSrc(s.def.hero ? SRC.hero : SRC.soldier);
+  if (s) setSrc(s.def.hero ? SRC.hero : SRC.soldier, !!s.def.summon);
   const hit = s?.def.hero || s?.def.summon ? winterHit(zi, dmg, s.def.summon) : dmg;
   const kill = zDamage(zi, hit, atk, crit, false, false, side, pierce, tower);
   if (!s) {
@@ -267,7 +267,7 @@ export function strike(
     return;
   }
   if (kill) heroKill(zi);
-  heroSteal(dmg);
+  heroSteal(dmg * BLAME.share);
   heroShotLanded(zi, crit, dmg);
 }
 

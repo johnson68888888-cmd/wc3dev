@@ -27,7 +27,7 @@ const row = (name: string, w: number, depth: number, h: number, note: string) =>
     depth,
     h,
     note,
-    hp: 5200,
+    hp: 12000,
     gold: 0,
     wood: 0,
     bt: 0,

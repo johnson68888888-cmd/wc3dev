@@ -33,6 +33,8 @@ export interface Cradle {
   /** Side of the city it comes from in the assault (-1: none), and when it sets out from there (0: not yet). */
   lane: number;
   goes: number;
+  /** Life its walls have lost since `at` (SEAL.shell). */
+  worn: { at: number; got: number };
   /** Its guards, by zombie id. */
   guards: number[];
 }
@@ -95,5 +97,6 @@ export const freshCradle = (kind: CalamityKind, x: number, z: number, yaw: numbe
   flees: false,
   lane: -1,
   goes: 0,
+  worn: { at: 0, got: 0 },
   guards: [],
 });

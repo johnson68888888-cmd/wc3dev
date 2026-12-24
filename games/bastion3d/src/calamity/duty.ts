@@ -36,6 +36,8 @@ export interface Duty {
   wrath: number;
   /** Life it has drunk since `at`. */
   drunk: { at: number; got: number };
+  /** Life one hero has taken from it since `at`. */
+  duel: { at: number; got: number };
   /** Where it last got on, and when. */
   stood: { x: number; z: number; at: number };
   /** It is still growing from the scale of its nest to its own. */
@@ -58,16 +60,29 @@ export const newDuty = (vigor: number, might: number, x: number, z: number, now:
   pace: 1,
   wrath: 0,
   drunk: { at: now, got: 0 },
+  duel: { at: now, got: 0 },
   stood: { x, z, at: now },
   swells: undefined,
 });
 
 /** What of `by` it may drink now, by its table of so much within so long. */
 export function sips(duty: Duty, by: number, full: number, now: number): number {
-  const { share, within } = HARD.drinks;
-  if (now - duty.drunk.at >= within) duty.drunk = { at: now, got: 0 };
-  const got = Math.min(by, Math.max(0, full * share - duty.drunk.got));
-  duty.drunk.got += got;
+  return ration(duty.drunk, by, full, now, HARD.drinks);
+}
+/** What of a hero's blow of `by` reaches its life now: nobody cuts one of them down by himself. */
+export const duels = (duty: Duty, by: number, full: number, now: number): number =>
+  ration(duty.duel, by, full, now, HARD.duel);
+/** Of `by`, what may still be taken within this while; `used` keeps count. */
+export function ration(
+  used: { at: number; got: number },
+  by: number,
+  full: number,
+  now: number,
+  { share, within }: { share: number; within: number },
+): number {
+  if (now - used.at >= within) Object.assign(used, { at: now, got: 0 });
+  const got = Math.min(by, Math.max(0, full * share - used.got));
+  used.got += got;
   return got;
 }
 /** Whether a wound makes it start now: on a map a crowd that shoots all the time does not keep it from walking. */

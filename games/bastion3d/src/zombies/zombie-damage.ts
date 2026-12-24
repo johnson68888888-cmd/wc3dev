@@ -36,8 +36,9 @@ import { MAX_RAD, Z, ZSTATE, type ZType, zEach, zWake } from './zombies.ts';
 const zTake = (i: number, pierce: boolean): number =>
   armorShare(pierce ? Math.max(0, zArmor(i) - PIERCE_IGNORE) : zArmor(i));
 const PIERCE_IGNORE = 5;
-/** Whose blow is falling, by faction, while somebody's is; -1: the player's side or nobody's. */
-export const BLAME = { f: -1 };
+/** Whose blow is falling, by faction, while somebody's is (-1: the player's side or nobody's), and the share of the last
+ *  wound that a calamity's hide let through. */
+export const BLAME = { f: -1, share: 1 };
 const Z_EVADE = ZT.map((t: ZombieType) => t.evade ?? 0);
 /** A single-target shot at zombie i misses by its evasion odds (the zombies stream); a miss shows as 闪避. */
 export function zDodges(i: number): boolean {
@@ -77,6 +78,7 @@ export function zDamage(
 export function applyWound(i: number, raw: number, crit = false, fire = false, side = false, tower = false): boolean {
   const type = Z.type[i];
   const before = Z.hp[i];
+  BLAME.share = 1;
   const dmg = guardRow(Z.rank[i]) ? GUEST.rules.bear(i, raw) : raw;
   Z.hp[i] -= dmg;
   runDealt(dmg);

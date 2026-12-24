@@ -10,6 +10,7 @@ import { blockedAt } from '../world/grid.ts';
 import { ARENA, omen } from './arena.ts';
 import { HAND } from './hand.ts';
 import { floorY, LENS, manly, ownX, ownZ } from './lens.ts';
+import { onHouse, onMan } from './weight.ts';
 
 type Kind = 'man' | 'hero' | 'giant' | 'wall';
 /** Where it was when it was found, in the metres of the lens then looked through; `key` as in units/foes.ts. */
@@ -108,8 +109,8 @@ export function mangle(p: Prey, dmg: number, swallow = false): number {
   const s = manOf(p);
   const b = s ? undefined : houseOf(p.key);
   const was = (s ?? b)?.hp ?? 0;
-  if (s) uDamage(s, dmg * HAND.might, 'siege', HAND.f);
-  else if (b) bDamage(b, dmg * HAND.might, 'siege', HAND.f);
+  if (s) uDamage(s, onMan(s, dmg, p.kind === 'giant'), 'siege', HAND.f);
+  else if (b) bDamage(b, onHouse(dmg), 'siege', HAND.f);
   const dead = !(s ?? b)?.alive;
   const cost = was - (dead ? 0 : Math.max(0, (s ?? b)?.hp ?? 0));
   ARENA.dealt += cost;

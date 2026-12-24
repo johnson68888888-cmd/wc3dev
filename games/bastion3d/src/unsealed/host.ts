@@ -76,11 +76,6 @@ function assign(c: Cradle, m: Calamity): void {
 }
 /** World metres a second of m on the march. */
 const paceOf = (m: Calamity): number => m.nature.speed * m.hand.lens.k;
-const wayLeft = (p: Spot): number => {
-  const c = cellIdx(p.x, p.z);
-  const d = c < 0 ? Number.POSITIVE_INFINITY : fDist[c];
-  return Number.isFinite(d) ? Math.min(d, 3 * WARHOST.stage) : WARHOST.stage;
-};
 interface Marcher {
   c: Cradle;
   m: Calamity;
@@ -107,12 +102,13 @@ function storm(alive: readonly Cradle[]): void {
   const u = G.unsealed;
   const host = line(alive);
   if (!u.storms) rally(host);
-  const time = ({ m, stage }: Marcher): number => wayLeft(stage) / paceOf(m);
+  const time = ({ m, stage }: Marcher): number => gap(stage, CAMP) / paceOf(m);
   const slowest = Math.max(...host.map(time));
   for (const h of host) {
     const { c, m, stage } = h;
     if (u.storms && !c.goes) {
-      if (gap(placeOf(m), stage) < WARHOST.near + 4) c.goes = Math.max(G.time, u.storms + slowest - time(h));
+      if (gap(placeOf(m), stage) < WARHOST.near + 4)
+        c.goes = Math.max(G.time, u.storms + Math.min(WARHOST.lead, slowest - time(h)));
       // whoever came late goes on by himself
       else if (G.time - u.storms > WARHOST.late) c.goes = G.time;
     }

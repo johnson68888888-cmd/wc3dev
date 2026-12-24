@@ -6,6 +6,8 @@ import { price } from './horde-sites.ts';
 
 /** How the five come back. */
 export const SEAL = {
+  /** Share of its walls a nest can lose within so many seconds, whoever beats on them. */
+  shell: { share: 0.032, within: 2 },
   /** Seconds a nest takes to break out of the ground, and to sink into it. */
   rises: 5,
   sinks: 4,
@@ -58,6 +60,8 @@ export const HARD = {
   slowed: 0.8,
   /** Share of its life one wound costs at most. */
   wound: 0.03,
+  /** Share of its life one hero can take from it within so many seconds. */
+  duel: { share: 0.045, within: 10 },
   /** Seconds out of the fight before it mends, and the share of its life a second mends. */
   calm: 15,
   mends: 0.005,
@@ -66,6 +70,24 @@ export const HARD = {
   /** Seconds between two flinches of one that stands. */
   flinch: 12,
 } as const;
+/** How each stands in a match before the difficulty: times the life it has in the lab, times the damage its blows do
+ *  there to men, giants and buildings; and the share of his own life that a blow of WOUNDS.of costs a hero at least,
+ *  whatever he wears, up to WOUNDS.most. */
+export interface Weight {
+  life: number;
+  man: number;
+  giant: number;
+  house: number;
+  hero: number;
+}
+export const WOUNDS = { of: 150, most: 0.45 } as const;
+export const WEIGHT: Readonly<Record<CalamityKind, Weight>> = {
+  K24: { life: 3.4, man: 0.28, giant: 1, house: 1, hero: 0.17 },
+  N01: { life: 3.6, man: 0.32, giant: 1, house: 1, hero: 0.21 },
+  V12: { life: 2.4, man: 0.155, giant: 1, house: 1, hero: 0.1 },
+  M33: { life: 3.3, man: 0.42, giant: 1, house: 1, hero: 0.29 },
+  R01: { life: 3.4, man: 0.3, giant: 1, house: 1, hero: 0.13 },
+};
 /** What the player's side is paid for one that falls, and for a nest torn down with something in it. */
 export const SPOILS = { gold: 1200, xp: 900, rolls: 2, nest: 180 } as const;
 
@@ -101,19 +123,21 @@ export const HUNT = {
   gives: 12,
   /** Seconds it leaves such a mark alone. */
   spurns: 8,
-  /** A healer, a weak hero and a gun nobody guards are worth so many times more. */
+  /** A healer, a weak hero and a gun nobody guards are worth so many times more, the command centre less. */
   healer: 1.6,
   weak: 1.6,
   weakAt: 0.4,
   bare: 1.4,
   bareR: 9,
+  heart: 0.3,
   /** Worth falls by half every so many metres; a new mark must be so much better. */
   half: 14,
   better: 1.35,
 } as const;
 /** Walking on a map: seconds between two plans of a way, how near a waypoint counts, and how fast it hurries where
- *  nobody is about. */
-export const WAY = { plan: 3, near: 1.4, far: 70, hurry: 1.9, out: 6, stuck: 14, lost: 40 } as const;
+ *  nobody is about; seconds until it is set free where it does not get on: from ground that leads nowhere, from other
+ *  ground, and where a leap has carried it into a pocket. */
+export const WAY = { plan: 3, near: 1.4, far: 70, hurry: 1.9, out: 6, stuck: 14, lost: 40, shut: 0.8 } as const;
 
 /** The slighter forms reach so many times further with all but their great moves; the pictures go with it. */
 export const LONGER = { forms: new Set<CalamityId>(['N01', 'N02', 'V12', 'V13']), by: 1.5 } as const;
@@ -138,6 +162,8 @@ export const WARHOST = {
   stage: 44,
   near: 9,
   late: 45,
+  /** Seconds one sets out after another at the most. */
+  lead: 8,
   /** From this difficulty on, two at most come from one side, and one that is alone and this weak goes home once. */
   wits: 2,
   perSide: 2,

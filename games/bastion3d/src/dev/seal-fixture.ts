@@ -30,15 +30,25 @@ export function openGame(diff = 1.5, seed = 3, map: Partial<MapSpec> = {}): void
   sealGame(diff, seed, map);
   breakSeal('emperor');
 }
-/** Steps on; the city never falls. */
-export function pass(seconds: number, until?: () => boolean): boolean {
+/** Steps on for so long or until `until`. */
+export function run(seconds: number, until?: () => boolean): boolean {
   for (let k = 0; k < seconds * SIM_HZ; k++) {
-    BLD[0].hp = BLD[0].mhp;
     simStep(1 / SIM_HZ);
     EV.clear();
     if (until?.()) return true;
   }
   return !!until?.();
+}
+/** The same, and the city never falls. */
+export function pass(seconds: number, until?: () => boolean): boolean {
+  const mend = (): void => {
+    BLD[0].hp = BLD[0].mhp;
+  };
+  mend();
+  return run(seconds, () => {
+    mend();
+    return !!until?.();
+  });
 }
 export function cradle(kind: CalamityKind): Cradle {
   const c = G.unsealed.cradles.find((o) => o.kind === kind);

@@ -1,7 +1,8 @@
 // A calamity of a match from its first stir in the nest to its grave: bred at the scale of its nest, let out, grown to
 // its own, kept fit for the map each step, and forgotten once it has lain dead a while.
 import { NATURES } from '../data/calamity-natures.ts';
-import { BOND, HARD, WAY } from '../data/calamity-war.ts';
+import { kindOf } from '../data/calamity-nests.ts';
+import { BOND, HARD, WAY, WEIGHT } from '../data/calamity-war.ts';
 import { slowSpeed } from '../zombies/status.ts';
 import { Z, zRowOf } from '../zombies/zombies.ts';
 import { ARENA } from './arena.ts';
@@ -23,8 +24,11 @@ const LIES = 7;
 /** Stirs in `nest`, which is about to open: nobody sees or strikes it yet. */
 export function conceive(nest: Nest, f: number, vigor: number, might: number): Calamity {
   return inNest(nest, () => {
-    const m = as({ who: 0, f, might, lens: nest.lens }, () => new ROSTER[nest.id](nest.x, nest.z, nest.yaw));
-    m.duty = newDuty(vigor, might, worldX(nest.x), worldZ(nest.z), ARENA.time);
+    const m = as(
+      { who: 0, f, might, war: WEIGHT[kindOf(nest.id)], lens: nest.lens },
+      () => new ROSTER[nest.id](nest.x, nest.z, nest.yaw),
+    );
+    m.duty = newDuty(vigor * WEIGHT[kindOf(nest.id)].life, might, worldX(nest.x), worldZ(nest.z), ARENA.time);
     m.hp = m.full;
     m.drill = 'birth';
     m.den = nest;
@@ -65,7 +69,7 @@ export function fit(m: Calamity, d: Duty): void {
 /** After its step, looking through its lens. */
 export function settleDown(m: Calamity, d: Duty, dt: number): void {
   footing(m, dt);
-  unstick(m, d);
+  unstick(m, d, dt);
 }
 /** Those who have lain dead long enough. */
 export function forgetDead(): void {

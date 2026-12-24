@@ -160,15 +160,21 @@ function standOff(m: Calamity, x: number, z: number, r: number, dt: number): voi
   if (passes(cellIdx(nx, nz))) put(m, nx, nz);
 }
 /** It wants to walk and does not get on: back to the nearest ground that leads to the city. */
-export function unstick(m: Calamity, d: Duty): void {
+export function unstick(m: Calamity, d: Duty, dt: number): void {
   const now = ARENA.time;
   const [x, z] = [worldX(m.x), worldZ(m.z)];
-  if (m.clip !== 'Walk' || m.den || hypot(x - d.stood.x, z - d.stood.z) > 2) {
+  const c = cellIdx(x, z);
+  const lost = c < 0 || !Number.isFinite(fDist[c]);
+  if (m.den) return;
+  // a leap has put it into a wood or a pocket where nobody can come or go: out of there
+  if (lost && m.clip === 'Idle' && !m.mark && passes(c)) {
+    if (now - d.stood.at > WAY.shut) slideOut(m, x, z, dt);
+    return;
+  }
+  if (m.clip !== 'Walk' || hypot(x - d.stood.x, z - d.stood.z) > 2) {
     d.stood = { x, z, at: now };
     return;
   }
-  const c = cellIdx(x, z);
-  const lost = c < 0 || !Number.isFinite(fDist[c]);
   if (now - d.stood.at < (lost ? WAY.stuck : WAY.lost)) return;
   const free = c < 0 ? -1 : nearestLed(c);
   if (free >= 0) put(m, cellX(free), cellZ(free));

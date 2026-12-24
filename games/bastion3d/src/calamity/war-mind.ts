@@ -5,13 +5,14 @@ import type { Building } from '../buildings/buildings.ts';
 import { kindOf } from '../data/calamity-nests.ts';
 import { BOND, HARD, HUNT, TASTES, type Taste } from '../data/calamity-war.ts';
 import { HEFT, heftOf } from '../data/heft.ts';
+import { byHero } from '../meta/run-stats.ts';
 import { G } from '../sim/game-state.ts';
 import { houseKey, houseOf, soldierOf } from '../units/foes.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { ARENA } from './arena.ts';
 import type { Calamity } from './calamity.ts';
 import { answer } from './chorus.ts';
-import type { Duty } from './duty.ts';
+import { type Duty, duels } from './duty.ts';
 import { LENS, worldX, worldZ } from './lens.ts';
 import { alivePrey, type Prey, preyNear, preyOf, whereIs } from './prey.ts';
 import { choice } from './reach.ts';
@@ -23,15 +24,20 @@ const { hypot, max, min } = Math;
 export const kindred = (): Calamity[] => HUNTERS.filter((m) => m.duty && !m.down && !m.den);
 const bond = (m: Calamity): number => (m.duty && !m.den ? max(0, kindred().length - 1) : 0);
 
-/** What a wound costs it: less while its kin live, and never more than a small share of its life at once. */
+/** What a wound costs it: less while its kin live, never more than a small share of its life at once, and
+ *  from a hero only so much within a while. */
 export function hideOf(m: Calamity, dmg: number): number {
-  return m.duty ? min(dmg * (1 - BOND.hide * bond(m)), m.full * HARD.wound) : dmg;
+  if (!m.duty) return dmg;
+  const wound = min(dmg * (1 - BOND.hide * bond(m)), m.full * HARD.wound);
+  return byHero() ? duels(m.duty, wound, m.full, ARENA.time) : wound;
 }
 export const bondMight = (m: Calamity): number => 1 + BOND.might * bond(m);
 
 const tasteOfHouse = (b: Building, taste: Taste, guarded: boolean): number => {
   const { def, st } = b;
   if (def.wall) return taste.wall;
+  // the heart of the city falls when little else stands about it
+  if (def.key === 'cc') return taste.house * HUNT.heart;
   if (st.dmg) return taste.gun * (guarded ? 1 : HUNT.bare);
   return def.ig || def.iw || def.key === 'saw' ? taste.work : taste.house;
 };

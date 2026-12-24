@@ -3,6 +3,7 @@
 import { GUARD_STATS, guardOf } from '../data/hall-posts.ts';
 import { G } from '../sim/game-state.ts';
 import { addHouse, type Shape } from '../units/guest.ts';
+import { BLAME } from '../zombies/zombie-damage.ts';
 import { Z } from '../zombies/zombies.ts';
 import { ARENA, forgetOmens, runDue, setClock } from './arena.ts';
 import type { Calamity } from './calamity.ts';
@@ -43,11 +44,17 @@ const SHAPES: readonly (Shape | undefined)[] = Array.from({ length: 64 }, (_, ra
   const id = guardOf(rank);
   return rank >= LOWEST && id ? { body: GUARD_STATS[id].body, high: GUARD_STATS[id].sc / 2 } : undefined;
 });
+/** What of a blow on row `i` reaches the life behind it. */
+function wound(i: number, dmg: number): number {
+  const left = Z.rank[i] < LOWEST ? dmg : (actorIn(Z.id[i])?.hide?.(dmg) ?? dmg);
+  if (left < dmg) BLAME.share = left / dmg;
+  return left;
+}
 addHouse({
   after: fightStep,
   holds: isOurs,
   rooted: isOurs,
   fell,
-  bear: (i, dmg) => (Z.rank[i] < LOWEST ? dmg : (actorIn(Z.id[i])?.hide?.(dmg) ?? dmg)),
+  bear: wound,
   shape: (i) => SHAPES[Z.rank[i]],
 });
