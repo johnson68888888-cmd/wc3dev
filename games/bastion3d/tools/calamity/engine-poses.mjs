@@ -20,8 +20,8 @@ export const FLUNG = {
   nod: 26,
   R: { at: [-0.06, 0.02, 0.31], ...thrown, curl: -0.4, elbow: -0.2 },
   L: { at: [-0.06, 0.06, 0.31], ...thrown, curl: -0.9, elbow: -0.2 },
-  WR: { lift: 24, fore: -24, fan: 0.9, rail: 0 },
-  WL: { lift: 26, fore: -26, fan: 0.9, rail: 0 },
+  WR: { lift: 24, fore: -24, fan: 0.9 },
+  WL: { lift: 26, fore: -26, fan: 0.9 },
 };
 /** Drawn together over the heart. */
 export const HUGGED = {
@@ -30,10 +30,10 @@ export const HUGGED = {
   nod: -20,
   R: { at: [0.17, -0.12, -0.16], f: [0.25, 0.5, -0.8], p: [-1, 0, -0.2], curl: 1 },
   L: { at: [0.2, -0.1, -0.14], f: [0.25, 0.5, -0.8], p: [-1, 0, -0.2], curl: 0.8 },
-  WR: { lift: -14, fore: 26, fan: -0.5, rail: 0 },
-  WL: { lift: -14, fore: 26, fan: -0.4, rail: 0 },
+  WR: { lift: -14, fore: 26, fan: -0.5 },
+  WL: { lift: -14, fore: 26, fan: -0.4 },
 };
-const SWEPT = { lift: 6, fore: -34, fan: -0.7, rail: 0 };
+const SWEPT = { lift: 6, fore: -34, fan: -0.7 };
 /** Head down, the steel shoulder first, carried by the jet of his wing. */
 export const RAMMING = {
   hang: 1,
@@ -61,10 +61,10 @@ export const DUG = {
   R: { at: [-0.06, -0.02, 0.28], f: [0, 0.1, 1], p: [0.6, -1, 0], curl: 0.3 },
   FR: [0.02, 0, 0.12, 0, 24],
   FL: [-0.08, 0, 0.05, 20, 14],
-  WR: { lift: 16, fore: -6, fan: 0.8, rail: 0 },
-  WL: { lift: 24, fore: 10, fan: 0.7, rail: 0 },
+  WR: { lift: 16, fore: -6, fan: 0.8 },
+  WL: { lift: 24, fore: 10, fan: 0.7 },
 };
-/** Feet set wide and locked; a wing on each side of the breast makes the rails. */
+/** He is the gun: feet set wide and locked, both wings braced against the ground behind him. */
 export const GUN = {
   y: -0.1,
   lean: 6,
@@ -72,8 +72,8 @@ export const GUN = {
   nod: 2,
   FR: [0.05, 0, 0.07, 0, 14],
   FL: [-0.09, 0, 0.06, 0, 22],
-  R: { at: [0.17, -0.16, 0.07], f: [1, 0.2, -0.1], p: [0, 0.6, -1], curl: 0.6 },
+  R: { at: [0.07, -0.24, 0.13], f: [0.35, -1, -0.1], p: [-0.3, 0, -1], curl: 1 },
   L: { at: [0.02, -0.26, 0.16], f: [0.3, -1, 0.2], p: [-0.5, 0, -1], curl: 0.2 },
-  WR: { lift: 0, fore: 0, fan: 0, rail: 1 },
-  WL: { lift: 0, fore: 0, fan: 0, rail: 1 },
+  WR: { lift: -22, fore: -26, fan: 0.8 },
+  WL: { lift: -22, fore: -26, fan: 0.5 },
 };

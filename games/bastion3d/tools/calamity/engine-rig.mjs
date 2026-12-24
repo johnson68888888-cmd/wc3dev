@@ -45,9 +45,9 @@ export const REST = {
   FL: STAND,
   /** 1: his feet hang from him, 0: they stay where they stand. */
   hang: 0,
-  /** Each wing: raised, swung ahead, spread (+) or folded, and 1 as a rail beside his breast. */
-  WR: { lift: 0, fore: 0, fan: 0, rail: 0 },
-  WL: { lift: 0, fore: 0, fan: 0, rail: 0 },
+  /** Each wing: raised, swung ahead, spread (+) or folded. */
+  WR: { lift: 0, fore: 0, fan: 0 },
+  WL: { lift: 0, fore: 0, fan: 0 },
   /** The heart swells (+). */
   heart: 0,
   sway: 1,
@@ -61,11 +61,6 @@ function frame(f, p) {
   const x = p.clone().addScaledVector(y, -p.dot(y)).normalize();
   return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, x.clone().cross(y)));
 }
-/** Where a wing points when it lies as a rail: along the breast, its flat side to the other one. */
-const RAIL = {
-  R: { arm: { lift: -46, fore: 58 }, way: [1, -0.03, -0.09], flat: [0, 0.3, 1] },
-  L: { arm: { lift: -44, fore: 62 }, way: [1, -0.03, 0.1], flat: [0, 0.3, -1] },
-};
 export class GodBody {
   constructor() {
     this.bones = skeleton();
@@ -179,22 +174,11 @@ export class GodBody {
     const own = (k) => (p.late?.[k] ?? p)[`W${s}`];
     const beat = (k) => p.sway * sin(t * 1.6 - k * 0.7 - (m > 0 ? 0 : 0.6));
     const [first, inner] = [own(0), own(1)];
-    const { arm, way, flat } = RAIL[s];
-    const r = first.rail;
-    const lift = first.lift * (1 - r) + arm.lift * r + 1.4 * beat(0);
-    const fore = first.fore * (1 - r) + arm.fore * r;
     const name = `W${s}`;
-    const up = turn(chest, name, q(-m * lift, m * fore, 0));
+    const up = turn(chest, name, q(-m * (first.lift + 1.4 * beat(0)), m * first.fore, 0));
     const hub = this.bones[`${name}h`].at;
     const lines = WINGS[s].slice(1);
-    const tip = lines[s === 'R' ? 3 : 2][2];
-    const run = tip.clone().sub(hub);
-    const own0 = frame(run, new Vector3(0.9, 0, m * 0.5));
-    const free = turnOf(up).multiply(q(-m * (inner.lift * 0.35 + 2 * beat(1)), m * inner.fore * 0.45, 0));
-    const aimed = turnOf(chest)
-      .multiply(frame(new Vector3(...way), new Vector3(...flat)))
-      .multiply(own0.invert());
-    const rot = free.slerp(aimed, inner.rail);
+    const rot = turnOf(up).multiply(q(-m * (inner.lift * 0.35 + 2 * beat(1)), m * inner.fore * 0.45, 0));
     const h = new Matrix4()
       .compose(hub.clone().applyMatrix4(up), rot, ONE)
       .multiply(new Matrix4().makeTranslation(hub.clone().negate()));
@@ -203,14 +187,13 @@ export class GodBody {
     if (s === 'R') {
       // folded, all feathers lie on the longest one
       for (const [i, [n]] of lines.entries()) {
-        const { fan, rail } = own(1 + (i % 3));
+        const { fan } = own(1 + (i % 3));
         const open = [38, 25, 11, 0, -7][i];
-        const spread = fan * (1 - rail) - rail * 0.8;
-        turnAt(h, this.bones[n].at, about(plane, open * spread + 1.5 * beat(2 + i * 0.3)), n, world);
+        turnAt(h, this.bones[n].at, about(plane, open * fan + 1.5 * beat(2 + i * 0.3)), n, world);
       }
       return;
     }
-    const bend = [30, 34, 26].map((d, i) => -d * own(1 + i).fan * (1 - own(1).rail));
+    const bend = [30, 34, 26].map((d, i) => -d * own(1 + i).fan);
     let last = h;
     for (const [i, k] of ['a', 'b', 'c'].entries())
       last = turnAt(last, this.bones[name + k].at, about(plane, -bend[i] - 2 * beat(1 + i)), name + k, world);

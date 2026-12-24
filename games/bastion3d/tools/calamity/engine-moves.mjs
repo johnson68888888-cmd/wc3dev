@@ -25,8 +25,7 @@ function trailing(at) {
     return Object.fromEntries(
       WINGS.map((k) => {
         const w = p[k];
-        const free = 1 - w.rail;
-        return [k, { ...w, lift: w.lift - 120 * rise * free, fore: w.fore - 110 * run * free }];
+        return [k, { ...w, lift: w.lift - 120 * rise, fore: w.fore - 110 * run }];
       }),
     );
   };

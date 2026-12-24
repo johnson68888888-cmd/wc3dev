@@ -16,7 +16,7 @@ export const ram = {
         lean: 26,
         FR: [-0.12, 0, 0.04, 24, 10],
         FL: [0.1, 0, 0.03, 0, 6],
-        WR: { lift: 26, fore: -40, fan: 0.6, rail: 0 },
+        WR: { lift: 26, fore: -40, fan: 0.6 },
         shake: 0.5,
       },
     ],
@@ -30,7 +30,7 @@ export const ram = {
         lean: 26,
         FR: [-0.12, 0, 0.04, 24, 10],
         FL: [0.1, 0, 0.03, 0, 6],
-        WR: { lift: 28, fore: -44, fan: 0.7, rail: 0 },
+        WR: { lift: 28, fore: -44, fan: 0.7 },
         shake: 1.2,
       },
     ],
@@ -71,84 +71,31 @@ export const overload = {
   ],
 };
 /** Three beats of the heart; the third fires. Then the recoil has him on one knee. */
+const COVER = { at: [0.165, -0.08, -0.075], f: [0.1, 0.1, -1], p: [-1, 0, -0.1], curl: 0.25 };
+const SEIZE = { at: [0.235, -0.09, -0.11], f: [-0.3, 0.1, -1], p: [-1, 0, 0.3], curl: 0.8 };
+const TORN = { at: [0.165, -0.24, -0.05], f: [0.4, -0.5, -0.8], p: [-1, 0, -0.4], curl: 0.5 };
+const TEAR = { at: [0.215, -0.22, -0.11], f: [-0.3, -0.1, -1], p: [-1, 0, 0.3], curl: 1 };
+const DRAWN = { at: [-0.05, -0.2, 0.19], f: [0.2, -0.9, 0.4], p: [0.8, 0, -0.6], curl: -0.3, elbow: -0.1 };
 export const beats = {
   seconds: 5.3,
   hits: [0.66, 1.3, 2.02, 2.62],
   rows: [
     [0, {}],
-    [0.28, { y: 0.02, bow: -10, FR: [0.05, 0.09, 0.07, 0, 14], WR: { lift: 20, fore: -20, fan: 0.8, rail: 0 } }],
-    [0.42, { ...GUN, WR: { ...GUN.WR, rail: 0.7 }, WL: { ...GUN.WL, rail: 0.6 }, heart: -0.4 }, 'in'],
+    [0.28, { y: 0.02, bow: -10, FR: [0.05, 0.09, 0.07, 0, 14], WR: { lift: 20, fore: -20, fan: 0.8 } }],
+    [0.42, { ...GUN, heart: -0.4 }, 'in'],
     [0.6, { ...GUN, bow: 8, heart: -0.8 }],
     [0.66, { ...GUN, bow: -7, heart: 1.5 }, 'in'],
-    [0.9, { ...GUN, bow: 3, heart: 0 }, 'out'],
-    // the claw goes across and takes hold of the steel rail
-    [
-      1.08,
-      { ...GUN, twist: 24, bow: 4, L: { at: [0.19, -0.02, -0.27], f: [0.4, 0.3, -1], p: [-0.3, -1, 0], curl: -0.6 } },
-    ],
-    [
-      1.24,
-      {
-        ...GUN,
-        twist: 20,
-        roll: -4,
-        heart: -0.8,
-        shakeL: 1.4,
-        L: { at: [0.19, -0.02, -0.27], f: [0.4, 0.3, -1], p: [-0.3, -1, 0], curl: 0.9 },
-      },
-    ],
-    [
-      1.3,
-      {
-        ...GUN,
-        twist: 34,
-        roll: -9,
-        bow: -4,
-        heart: 1.7,
-        shakeL: 2,
-        WR: { ...GUN.WR, rail: 0.84 },
-        L: { at: [0.16, -0.02, -0.21], f: [0.4, 0.3, -1], p: [-0.3, -1, 0], curl: 1 },
-      },
-      'in',
-    ],
-    [
-      1.6,
-      {
-        ...GUN,
-        twist: 14,
-        roll: -3,
-        bow: 8,
-        shakeL: 1.2,
-        shake: 0.4,
-        L: { at: [0.18, -0.03, -0.24], f: [0.4, 0.3, -1], p: [-0.3, -1, 0], curl: 1 },
-      },
-    ],
-    // everything stands still but the ribs that close on the heart
-    [
-      1.72,
-      {
-        ...GUN,
-        y: -0.125,
-        lean: 10,
-        bow: 14,
-        heart: -1.4,
-        L: { at: [0.05, -0.22, 0.15], f: [0.4, -1, 0.2], p: [-0.5, 0, -1], curl: 0.6 },
-      },
-      'out',
-    ],
-    [
-      1.98,
-      {
-        ...GUN,
-        y: -0.135,
-        lean: 11,
-        bow: 17,
-        heart: -2.2,
-        L: { at: [0.05, -0.22, 0.15], f: [0.4, -1, 0.2], p: [-0.5, 0, -1], curl: 0.6 },
-      },
-      'line',
-    ],
-    [2.02, { ...GUN, y: -0.11, lean: 0, bow: -10, heart: 2.6 }, 'in'],
+    // the steel hand covers the heart to hold it in; the claw takes that hand by the wrist
+    [0.9, { ...GUN, bow: 8, heart: 0, R: COVER }, 'io'],
+    [1.08, { ...GUN, bow: 8, twist: 5, R: COVER, L: { ...SEIZE, curl: -0.6 } }],
+    [1.22, { ...GUN, bow: 11, heart: -0.8, shakeL: 1, shake: 0.3, R: COVER, L: SEIZE }],
+    // and tears it down off the light
+    [1.3, { ...GUN, twist: -9, roll: -5, bow: 0, heart: 1.7, shakeL: 1.4, R: TORN, L: TEAR }, 'in'],
+    [1.52, { ...GUN, twist: -4, roll: -2, bow: 8, shakeL: 1.2, shake: 0.4, R: TORN, L: TEAR }],
+    // everything stands still, the breast laid open, but the ribs that close on the heart
+    [1.72, { ...GUN, y: -0.125, lean: 10, bow: 12, heart: -1.4, R: DRAWN, L: DRAWN }, 'out'],
+    [1.98, { ...GUN, y: -0.135, lean: 11, bow: 15, heart: -2.2, R: DRAWN, L: DRAWN }, 'line'],
+    [2.02, { ...GUN, y: -0.11, lean: 0, bow: -10, heart: 2.6, R: FLUNG.R, L: FLUNG.L }, 'in'],
     [
       2.14,
       {
@@ -159,8 +106,10 @@ export const beats = {
         bow: -18,
         nod: 26,
         heart: 1,
-        WR: { lift: 30, fore: -10, fan: 0.9, rail: 0.3 },
-        WL: { lift: 30, fore: -10, fan: 0.8, rail: 0.3 },
+        R: FLUNG.R,
+        L: FLUNG.L,
+        WR: { lift: 14, fore: -26, fan: 1 },
+        WL: { lift: 14, fore: -26, fan: 0.8 },
         FR: [0.09, 0, 0.07, -8, 14],
         FL: [-0.05, 0, 0.06, 0, 22],
       },
@@ -175,8 +124,8 @@ export const beats = {
         lean: 4,
         bow: 16,
         nod: -6,
-        WR: { lift: 20, fore: -30, fan: 1.1, rail: 0 },
-        WL: { lift: 10, fore: -30, fan: 0.6, rail: 0 },
+        WR: { lift: 20, fore: -30, fan: 1.1 },
+        WL: { lift: 10, fore: -30, fan: 0.6 },
         R: { at: [0.08, -0.2, 0.14], f: [0.4, -1, 0], p: [-0.6, 0, -1], curl: 0.6 },
       },
     ],
@@ -196,8 +145,8 @@ export const beats = {
         shake: [0.8, 0.3, 0.2][i],
         R: { at: [0.18, -0.2, 0.02], f: [0.2, -1, 0], p: [-1, 0, -0.2], curl: 1, plant: 1, up: 0.13 },
         L: { at: [0.1, -0.2, 0.0], f: [0.5, -0.6, -0.4], p: [-0.5, -0.4, -0.6], curl: 0.3 },
-        WR: { lift: [-10, -20, -4][i], fore: -16, fan: [1.2, 1, 0.5][i], rail: 0 },
-        WL: { lift: [-14, -26, -8][i], fore: -14, fan: [0.3, 0.1, 0.2][i], rail: 0 },
+        WR: { lift: [-10, -20, -4][i], fore: -16, fan: [1.2, 1, 0.5][i] },
+        WL: { lift: [-14, -26, -8][i], fore: -14, fan: [0.3, 0.1, 0.2][i] },
       },
       how,
     ]),

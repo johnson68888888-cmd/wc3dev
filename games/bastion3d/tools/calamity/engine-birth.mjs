@@ -17,7 +17,7 @@ const LOW = {
   FR: [0.08, 0, 0.02, 0, 8],
   FL: [-0.1, 0, 0.02, 14, 10],
 };
-const SHUT = { lift: -10, fore: 10, fan: -0.6, rail: 0 };
+const SHUT = { lift: -10, fore: -4, fan: -0.6 };
 const PACKED = { WR: SHUT, WL: SHUT };
 const DANGLE = { FR: [-0.03, 0.03, 0, 40, 0], FL: [-0.12, 0.09, 0.01, 56, 0] };
 export const birth = {
@@ -74,8 +74,8 @@ export const birth = {
         ...DANGLE,
         R: { at: [-0.05, -0.29, 0.12], curl: 1 },
         L: { at: [-0.05, -0.28, 0.14], curl: -0.6 },
-        WR: { lift: -16, fore: -10, fan: -0.5, rail: 0 },
-        WL: { lift: -16, fore: -10, fan: -0.4, rail: 0 },
+        WR: { lift: -16, fore: -10, fan: -0.5 },
+        WL: { lift: -16, fore: -10, fan: -0.4 },
       },
       'out',
     ],
@@ -92,8 +92,8 @@ export const birth = {
         x: MOUTH + 1.12,
         y: HIGH + 0.05,
         ...DANGLE,
-        WR: { lift: 20, fore: -30, fan: 0.2, rail: 0 },
-        WL: { lift: 20, fore: -30, fan: 0.2, rail: 0 },
+        WR: { lift: 20, fore: -30, fan: 0.2 },
+        WL: { lift: 20, fore: -30, fan: 0.2 },
       },
     ],
     [
@@ -110,8 +110,8 @@ export const birth = {
         y: -0.19,
         FR: [0.1, 0, 0.03, 0, 10],
         FL: [-0.1, 0, 0.03, 20, 12],
-        WR: { lift: 26, fore: -10, fan: 0.9, rail: 0 },
-        WL: { lift: 28, fore: -10, fan: 0.8, rail: 0 },
+        WR: { lift: 26, fore: -10, fan: 0.9 },
+        WL: { lift: 28, fore: -10, fan: 0.8 },
       },
       'out',
     ],
