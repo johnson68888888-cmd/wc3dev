@@ -1,6 +1,7 @@
 // How the empress stands and walks.
+
+import { tread } from '../duty/biped.mjs';
 import { TAU, table } from '../duty/keys.mjs';
-import { gait } from '../tide/steps.mjs';
 
 export const REST = {
   hip: [0, -0.02, 0],
@@ -34,16 +35,24 @@ export const idle = table(
   ],
   LOOP,
 );
-export const WALK = { stride: 1.2, duty: 0.64, lift: 0.06, land: 12, push: 26, sink: -0.03, drop: 0.014, sway: 0.028 };
-export const walkLoop = 1.15;
+export const WALK = { stride: 1.05, duty: 0.63, lift: 0.05, land: 8, push: 20 };
+export const walkLoop = 1.12;
+/** Long level steps. Whatever the hips do the back takes up again: her head is carried along as on a line. */
 export function walk(u) {
-  const c = Math.cos(u * TAU);
-  const key = gait({ ...REST, hips: [0, 0, 0], chest: [-4, 0, 0], head: [4, 0, 0] }, u, WALK);
+  const [s, c] = [Math.sin(u * TAU), Math.cos(u * TAU)];
+  const [R, L] = [tread(u, WALK), tread(u + 0.5, WALK)];
   return {
-    ...key,
-    handR: [0.06 - 0.14 * c, -0.5, 0.16],
-    handL: [0.06 + 0.14 * c, -0.5, 0.16],
+    ...REST,
+    hip: [0, -0.045 - 0.007 * Math.cos(u * TAU * 2 - 0.5), 0.02 * Math.sin(u * TAU - 0.2)],
+    hips: [0, 5 * c, -0.9 * s],
+    waist: [0, -3 * c, 0.5 * s],
+    chest: [-4, -4 * c, 0.4 * s],
+    head: [4, 2 * c, 0],
+    handR: [0.06 - 0.07 * c, -0.49, 0.18],
+    handL: [0.06 + 0.07 * c, -0.49, 0.18],
     wristL: [0, 0, 14],
     poleL: [-0.7, -0.4, 0.6],
+    footR: [R[0], R[1], -0.06, R[2], 4],
+    footL: [L[0], L[1], -0.06, L[2], 4],
   };
 }

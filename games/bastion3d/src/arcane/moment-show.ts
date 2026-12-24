@@ -4,6 +4,7 @@ import { MOMENT, TRINE } from '../data/arcane-lord.ts';
 import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import { rends, rubble } from './debris.ts';
+import { cutLeaves, heldLeaves } from './folio-show.ts';
 import { heldBreath, letGo } from './fusion-show.ts';
 import type { Loom } from './loom.ts';
 import {
@@ -64,6 +65,7 @@ const thousand: SignShow = (l, s, a) => {
   const left = cut < 0 || a > MOMENT.snap ? 1 : 1 - easedTo(cut, 0, 0.25);
   if (left <= 0) return;
   heldBreath(l, s, a, left);
+  heldLeaves(l, s, a, left);
   for (let k = 0; k < MOMENT.cuts; k++) oneCut(l, s, a, k, left);
   if (a < MOMENT.cuts * MOMENT.every) jar(a % MOMENT.every, 0.025, MOMENT.every);
   // the light goes out of the ground they stand on
@@ -80,6 +82,7 @@ const sundered: SignShow = (l, s, a) => {
   const { x, y, z, size } = s;
   jar(a, 0.18, 0.45);
   letGo(l, s, a);
+  cutLeaves(l, s, a);
   l.storm.glow(x, y + 1.8, z, 9, HUES.sun, 1.1 * flash(a - 0.03, 0.2));
   rends(l, s, 11, size * 1.25, HUES.sun, a, 2.2);
   rubble(l, s, 80, 17, 0.75, a, 0.8);

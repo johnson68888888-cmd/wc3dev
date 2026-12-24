@@ -5,9 +5,8 @@ import { breathe } from '../tide/steps.mjs';
 import { witch as body } from './body-lord.mjs';
 import { between, flinch } from './shared.mjs';
 import { CARD_CLIPS } from './witch-cards.mjs';
-import { idle, LOOP, REST, WALK, walk, walkLoop } from './witch-stand.mjs';
+import { flit, flitLoop, idle, LOOP, REST, STRIDE } from './witch-stand.mjs';
 
-Object.assign(WALK, { turn: 11, lean: 5, wide: -0.05, toes: 6 });
 const TURNS = 1.6;
 /** Her power runs over: lifted by the stars she stole, hat and staff break into light. Ends spread in the air. */
 const change = table(REST, [
@@ -32,7 +31,7 @@ export const witch = {
   ...body,
   clips: [
     { name: 'Idle', seconds: LOOP, loop: true, key: (t) => breathe(idle(t), t, 2.8, 1) },
-    { name: 'Walk', seconds: walkLoop, loop: true, stride: WALK.stride, key: (t) => walk(t / walkLoop) },
+    { name: 'Walk', seconds: flitLoop, loop: true, stride: STRIDE, key: flit },
     ...CARD_CLIPS,
     {
       name: 'Change',

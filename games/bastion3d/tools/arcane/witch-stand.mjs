@@ -1,6 +1,6 @@
 // How the hatted witch stands and skips.
-import { TAU, table } from '../duty/keys.mjs';
-import { gait } from '../tide/steps.mjs';
+import { plus, table, wave } from '../duty/keys.mjs';
+import { afloat } from './shared.mjs';
 
 export const REST = {
   hip: [0, -0.02, 0.03],
@@ -34,20 +34,31 @@ export const idle = table(
   ],
   LOOP,
 );
-export const WALK = { stride: 1.45, duty: 0.52, lift: 0.13, land: 8, push: 42, sink: -0.02, drop: 0.02, sway: 0.02 };
-export const walkLoop = 0.82;
-export function walk(u) {
-  const c = Math.cos(u * TAU);
-  const spring = Math.max(0, Math.sin((u * 2 + 0.55) * TAU)) * 0.035;
-  const key = gait({ ...REST, hips: [0, 0, 0], chest: [0, 0, 0], head: [-2, 0, 0] }, u, WALK);
-  key.hip[1] += spring;
-  return {
-    ...key,
-    handR: [0.18 - 0.1 * c, -0.24 + 0.03 * Math.cos(u * TAU * 2), 0.24],
-    haft: [-0.35 - 0.1 * c, 0.9, 0.2],
-    handL: [0.02 + 0.2 * c, -0.32 + 0.03 * Math.cos(u * TAU * 2), 0.26],
-    wristL: [0, 10, 25],
-    curlL: [0.15],
-    poleL: [-0.8, -0.3, 0.5],
-  };
-}
+export const flitLoop = 2.2;
+/** What she covers in one breath of it, at her own pace. */
+export const STRIDE = 3.85;
+const UP = 0.11;
+/** A hand's breadth over the grass: one toe trailing, the other knee drawn up, the staff held back out of the wind. */
+const FLIT = {
+  hip: [0, UP, 0],
+  hips: [7, 0, 0],
+  waist: [1, 0, 0],
+  chest: [-2, 0, 0],
+  head: [-5, 0, 0],
+  handR: [0.02, -0.3, 0.32],
+  haft: [0.3, 0.94, 0.14],
+  handL: [-0.08, -0.32, 0.34],
+  wristL: [0, 10, 30],
+  curlL: [0.15],
+  poleL: [-0.8, -0.3, 0.5],
+  footR: [-0.12, UP + 0.02, -0.04, -36, 5],
+  footL: [-0.24, UP + 0.17, -0.04, -58, 5],
+};
+/** She leans from one side to the other as she goes, slowly, and never all at once. */
+export const flit = (t) =>
+  plus(afloat({ ...REST, ...FLIT }, t, flitLoop, 0.02), {
+    hips: [1 * wave(t, flitLoop, 0.1), 0, 2.4 * wave(t, flitLoop, 0.25)],
+    chest: [0, 0, -1.4 * wave(t, flitLoop, 0.2)],
+    head: [0, 0, -1 * wave(t, flitLoop, 0.2)],
+    handL: [0.02 * wave(t, flitLoop, 0.3), 0.03 * wave(t, flitLoop, 0.1), 0],
+  });

@@ -14,8 +14,8 @@
       "seconds": 5.6
     },
     "Walk": {
-      "seconds": 0.82,
-      "stride": 3.48
+      "seconds": 2.2,
+      "stride": 9.24
     },
     "Attack": {
       "seconds": 1,
@@ -84,8 +84,8 @@
       "seconds": 6.4
     },
     "Walk": {
-      "seconds": 1.15,
-      "stride": 3.84
+      "seconds": 1.12,
+      "stride": 3.36
     },
     "Attack": {
       "seconds": 1.25,

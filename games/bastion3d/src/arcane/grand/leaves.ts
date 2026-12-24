@@ -107,6 +107,24 @@ function paper(): T.MeshStandardNodeMaterial {
   Object.assign(m, skin(map, vec2(u, v.add(0.5)), seat.w, look, top));
   return m;
 }
+/** Lines of script and a thin gilt frame, on a loose leaf only. */
+function writing(p: T.Node<'vec2'>, loose: T.Node<'float'>): Record<'script' | 'gilt', T.Node<'float'>> {
+  const line = p.y.mul(64);
+  const word = snoise(vec3(p.x.mul(60), line.floor().mul(7.3), 2));
+  const margin = sstep(0.07, 0.1, p.x)
+    .mul(sstep(0.93, 0.9, p.x))
+    .mul(sstep(0.06, 0.08, p.y))
+    .mul(sstep(0.94, 0.92, p.y));
+  const script = sstep(0.34, 0.2, line.fract().sub(0.5).abs())
+    .mul(sstep(-0.1, 0.12, word))
+    .mul(margin)
+    .mul(loose);
+  const edge = max(p.x.sub(0.5).abs(), p.y.sub(0.5).abs());
+  const gilt = sstep(0.462, 0.468, edge)
+    .mul(sstep(0.48, 0.474, edge))
+    .mul(loose);
+  return { script, gilt };
+}
 function skin(
   map: T.Texture,
   p: T.Node<'vec2'>,
@@ -128,21 +146,12 @@ function skin(
     .add(0.5);
   const grass = smoothstep(0.42, 0.62, soil.add(grit.mul(0.1)));
   const earth = mix(vec3(0.15, 0.108, 0.07), vec3(0.075, 0.105, 0.035), grass).mul(grit.mul(1.1).add(1.1));
-  const line = p.y.mul(64);
-  const word = snoise(vec3(p.x.mul(60), line.floor().mul(7.3), 2));
-  const margin = sstep(0.07, 0.1, p.x)
-    .mul(sstep(0.93, 0.9, p.x))
-    .mul(sstep(0.06, 0.08, p.y))
-    .mul(sstep(0.94, 0.92, p.y));
   const loose = cell.equal(SHEET.chapter).select(float(1), float(0));
-  const script = sstep(0.34, 0.2, line.fract().sub(0.5).abs())
-    .mul(sstep(-0.1, 0.12, word))
-    .mul(margin)
-    .mul(loose);
+  const { script, gilt } = writing(p, loose);
   // roots and torn turf along its edges, still wet with light
   const rimmed = min(min(p.x, p.x.oneMinus()), min(p.y, p.y.oneMinus())).add(grit.mul(0.02));
   const veins = sstep(0.045, 0.01, rimmed).mul(loose.oneMinus());
-  const back = mix(earth, vec3(0.62, 0.58, 0.5), loose).mul(script.mul(-0.8).add(1));
+  const back = mix(earth, vec3(0.075, 0.06, 0.17), loose).add(vec3(0.34, 0.25, 0.12).mul(gilt));
   const pictured = top.or(cell.equal(SHEET.binding));
   const n = snoise(vec3(p.mul(5), 3))
     .mul(0.34)
@@ -156,7 +165,15 @@ function skin(
     emissiveNode: select(
       pictured,
       art.mul(lit).add(art.mul(art).mul(look.y)),
-      vec3(0.2, 0.5, 1.5).mul(veins).mul(look.y),
+      vec3(0.2, 0.5, 1.5)
+        .mul(veins)
+        .mul(look.y)
+        .add(
+          vec3(0.62, 0.5, 1.7)
+            .mul(script)
+            .add(vec3(0.7, 0.45, 0.18).mul(gilt))
+            .mul(look.y.mul(0.8).add(0.35)),
+        ),
     ).add(vec3(0.5, 0.95, 1.9).mul(burn)),
     maskNode: left.greaterThan(max(float(0), float(0))),
   };

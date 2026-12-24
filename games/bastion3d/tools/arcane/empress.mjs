@@ -7,7 +7,6 @@ import { FLASHES, flash } from './empress-flash.mjs';
 import { idle, LOOP, REST, WALK, walk, walkLoop } from './empress-stand.mjs';
 import { between, collapse, dying, flinch } from './shared.mjs';
 
-Object.assign(WALK, { turn: 7, lean: 0, wide: -0.06, toes: 4 });
 /** Draws a line of sunlight with two fingers, from her left shoulder out to the right. */
 const LINE = 0.5;
 const line = table(REST, [

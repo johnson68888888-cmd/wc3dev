@@ -27,7 +27,7 @@ const way = new T.Vector3();
 export class Loom {
   readonly storm = new Tempest(undefined, undefined, [0.45, 0.13, 0.02]);
   readonly ice = new Obsidian(iceInk());
-  readonly pages = new Flock(leaf(), pageInk(), 420);
+  readonly pages = new Flock(leaf(), pageInk(), 520);
   readonly wares: Record<Ware, Flock>;
   /** The slab of a called image: only half there, like him. */
   readonly shade: Flock;

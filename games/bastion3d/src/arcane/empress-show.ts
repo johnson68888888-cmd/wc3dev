@@ -1,5 +1,6 @@
 // The well the empress opens: it draws in all round it and falls in upon itself.
 import { dice } from '../fx/dice.ts';
+import { wellPages } from './folio-show.ts';
 import { wellCards, wellIce } from './fusion-show.ts';
 import { dustWave, easedTo, flash, HUES, jar, type SignShow, starburst, streamer } from './spells.ts';
 
@@ -7,6 +8,7 @@ const TAU4 = Math.PI * 2;
 const well: SignShow = (l, s, a) => {
   if (a > 0.62) return;
   wellCards(l, s, a);
+  wellPages(l, s, a, false);
   const p = [s.x, s.y + 1.5, s.z];
   const on = easedTo(a, 0, 0.15);
   l.eclipse.sun(p, 1.35 * on * (1 + 0.05 * Math.sin(a * 50)) * (1 - 0.6 * easedTo(a, 0.5, 0.6)), a, 1.1 * on);
@@ -46,6 +48,7 @@ const collapse: SignShow = (l, s, a) => {
   if (a > 2.4) return;
   jar(a, 0.1, 0.35);
   wellIce(l, s, a);
+  wellPages(l, s, a, true);
   const { x, y, z, size } = s;
   l.storm.glow(x, y + 1.4, z, 10, HUES.sun, 1.5 * flash(a, 0.26));
   l.storm.ring(x, y, z, size, HUES.sun, s.seed, a / 0.4);

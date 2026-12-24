@@ -3,6 +3,7 @@
 import { BLACK_SUN } from '../data/arcane-lord.ts';
 import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
+import { sunAsh, sunLeaves } from './folio-show.ts';
 import { inLight, sunCrown, sunWreck } from './fusion-show.ts';
 import { sunHeight } from './gear.ts';
 import type { Loom } from './loom.ts';
@@ -36,6 +37,7 @@ const dusk: SignShow = (l, s, a) => {
   const dark = easedTo(a, 0.15, 1.1) * left * (1 - after);
   const tense = easedTo(a, 0.8, snap);
   l.eclipse.shade(x, z, R, dark, s.yaw, (0.55 + 0.45 * tense) * (1 - after), a < land ? tense : 1 - after, a);
+  sunLeaves(l, s, a, left);
   if (a >= land + 0.45) return;
   const h = sunHeight(a);
   const size = 4.4 * easedTo(a, 0.45, 1.5) * (0.35 + 0.65 * left) * (1 - easedTo(a, land + 0.08, land + 0.45));
@@ -171,6 +173,7 @@ const sunfall: SignShow = (l, s, a) => {
   l.storm.ring(x, y, z, R * 1.05, EDGE, s.seed, a / 0.5);
   brink(l, s, a);
   sunWreck(l, s, a);
+  sunAsh(l, s, a);
   l.storm.melt.curtain({
     x,
     z,

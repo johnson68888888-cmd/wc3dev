@@ -4,6 +4,7 @@ import { BLACK_SUN, DARKWELL, MOMENT, SUNDISC } from '../data/arcane-lord.ts';
 import { dice } from '../fx/dice.ts';
 import { voltArc } from '../sky/volt.ts';
 import { groundY } from '../world/heights.ts';
+import { discPages } from './folio-show.ts';
 import { CUTWISE } from './grand/cuts.ts';
 import type { Loom } from './loom.ts';
 import {
@@ -56,9 +57,10 @@ const suncards: SignShow = (l, s, a) => {
     starburst(l, mid, 14, 13, 0.5, HUES.arcane, b, s.seed + k, 0.5, 6);
   }
 };
-/** The line she cut freezes behind the disc and bursts as it comes home. */
+/** Pages open behind the disc and ice stands up out of them; all of it bursts as it comes home. */
 const sunice: SignShow = (l, s, a) => {
   if (a > 1.8) return;
+  discPages(l, s, a);
   for (let k = 0; k < 30; k++) {
     const [d1, d2] = [dice(k + s.seed, 1101), dice(k + s.seed, 1102)];
     const f = ((k + d1) / 30) * s.size;
@@ -80,7 +82,7 @@ const sunice: SignShow = (l, s, a) => {
 export function wellCards(l: Loom, s: S, a: number): void {
   const heart = [s.x, s.y + 1.6, s.z];
   const down = 1 - (1 - span(a, 0, 0.13)) ** 3;
-  const taken = span(a, 0.34, 0.55) ** 2;
+  const taken = span(a, 0.22, 0.42) ** 2;
   if (taken >= 1) return;
   for (let k = 0; k < DARKWELL.cards; k++) {
     const turn = s.yaw + ((k + 0.5) / DARKWELL.cards) * ROUND + a * 0.35;
@@ -192,7 +194,7 @@ export function sunCrown(l: Loom, s: S, a: number, h: number, left: number): voi
     const turn = (k / 44) * ROUND - turned * 1.3;
     const [c, n] = [Math.cos(turn), Math.sin(turn)];
     const wide = out * (1.3 + 0.12 * dice(k, 1131));
-    l.pages.put([s.x + n * wide, y - n * 2.2, s.z + c * wide], turn, 0.3, dice(k, 1132) - 0.5, 1.15 * on, 1.1);
+    l.pages.put([s.x + n * wide, y - n * 2.2, s.z + c * wide], turn, 0.3, dice(k, 1132) - 0.5, 1.6 * on, 1.1);
   }
 }
 /** What wheeled about it is driven into the ground outside the lanes, and ice breaks out between. */

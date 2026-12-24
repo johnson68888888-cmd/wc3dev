@@ -12,7 +12,7 @@ export class Grand {
   readonly group = new T.Group();
   readonly deck = deckOf(64);
   readonly chains = chainOf(460);
-  readonly leaves = new Leaves(14);
+  readonly leaves = new Leaves(20);
   readonly castle = new Castle();
   readonly carving = new Carving();
   readonly sigils = sigils(3);
