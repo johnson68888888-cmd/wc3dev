@@ -47,79 +47,79 @@ export interface GuestRules {
   ward(f: number, x: number, z: number, dmg: number): number;
 }
 const HOUSES: Partial<GuestRules>[] = [];
-/** Every question goes to the houses in turn; the first that has an answer settles it. No rest arguments: some of these
- *  are asked for every zombie in every step. */
+/** Every question goes to the houses in turn; the first that has an answer settles it. No rest arguments and no
+ *  iterators: some of these are asked for every zombie in every step. */
 export const GUEST: { rules: GuestRules } = {
   rules: {
     step(s, dt) {
-      for (const h of HOUSES) if (h.step?.(s, dt)) return true;
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].step?.(s, dt)) return true;
       return false;
     },
     cast(s, zi) {
-      for (const h of HOUSES) if (h.cast?.(s, zi)) return true;
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].cast?.(s, zi)) return true;
       return false;
     },
     blow(s, zi) {
-      for (const h of HOUSES) h.blow?.(s, zi);
+      for (let k = 0; k < HOUSES.length; k++) HOUSES[k].blow?.(s, zi);
     },
     take(s, dmg, share) {
       let left = dmg;
-      for (const h of HOUSES) if (h.take) left = h.take(s, left, share);
+      for (let k = 0; k < HOUSES.length; k++) left = HOUSES[k].take?.(s, left, share) ?? left;
       return left;
     },
     firm(s) {
-      for (const h of HOUSES) if (h.firm?.(s)) return true;
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].firm?.(s)) return true;
       return false;
     },
     after(dt) {
-      for (const h of HOUSES) h.after?.(dt);
+      for (let k = 0; k < HOUSES.length; k++) HOUSES[k].after?.(dt);
     },
     enrol(i) {
-      for (const h of HOUSES) h.enrol?.(i);
+      for (let k = 0; k < HOUSES.length; k++) HOUSES[k].enrol?.(i);
     },
     holds(i) {
       for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].holds?.(i)) return true;
       return false;
     },
     strike(i, s) {
-      for (const h of HOUSES) if (h.strike?.(i, s)) return true;
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].strike?.(i, s)) return true;
       return false;
     },
     raze(i, b) {
-      for (const h of HOUSES) if (h.raze?.(i, b)) return true;
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].raze?.(i, b)) return true;
       return false;
     },
     bear(i, dmg) {
       let left = dmg;
-      for (const h of HOUSES) if (h.bear) left = h.bear(i, left);
+      for (let k = 0; k < HOUSES.length; k++) left = HOUSES[k].bear?.(i, left) ?? left;
       return left;
     },
     fell(i) {
-      for (const h of HOUSES) if (h.fell?.(i)) return true;
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].fell?.(i)) return true;
       return false;
     },
     spared(i) {
-      for (const h of HOUSES) if (h.spared?.(i)) return true;
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].spared?.(i)) return true;
       return false;
     },
     rooted(i) {
-      for (const h of HOUSES) if (h.rooted?.(i)) return true;
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].rooted?.(i)) return true;
       return false;
     },
     shape(i) {
-      for (const h of HOUSES) {
-        const found = h.shape?.(i);
+      for (let k = 0; k < HOUSES.length; k++) {
+        const found = HOUSES[k].shape?.(i);
         if (found) return found;
       }
       return undefined;
     },
     hides(s) {
-      for (const h of HOUSES) if (h.hides?.(s)) return true;
+      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].hides?.(s)) return true;
       return false;
     },
     ward(f, x, z, dmg) {
       let left = dmg;
-      for (const h of HOUSES) if (h.ward) left = h.ward(f, x, z, left);
+      for (let k = 0; k < HOUSES.length; k++) left = HOUSES[k].ward?.(f, x, z, left) ?? left;
       return left;
     },
   },
