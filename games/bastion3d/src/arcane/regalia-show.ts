@@ -66,7 +66,8 @@ const galaxy: Garb = (l, w) => {
     const even = Math.min(1, 7 * u, 5 * (1 - u));
     l.glint(p, 0.3 + 0.3 * dice(k, 707), k % 4 ? HUES.frost : HUES.pale, 1.5 * even * on);
   }
-  leafstorm(l, m.spot(0, 0.7, 0), 12, 1.95, 3.4, now, 0.3 * on, 0.9 * surge, m.who);
+  // below her sleeves and outside her skirts
+  leafstorm(l, m.spot(0, 0.3, 0), 12, 2.9, 1.9, now, 0.3 * on, 0.9 * surge, m.who);
   for (const [k, p] of b.spots('hair').entries())
     streamer(tail(w, `h${k}`, p, 0.8, windOf(w, 0.8, 0.12), 0.35), 9, 0.07, k % 2 ? HUES.arcane : HUES.frost, 0.7 * on);
   for (const p of b.spots('crown')) l.glint(p, 0.42, HUES.star, 0.9 * on);

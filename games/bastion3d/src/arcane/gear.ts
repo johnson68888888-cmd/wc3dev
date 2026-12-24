@@ -2,7 +2,7 @@
 // the empress's sun disc. Each follows its place softly, and a move may take it elsewhere.
 
 import { lerpAngle } from '@wc3dev/core';
-import { beatOf } from '../data/arcane.ts';
+import { beatOf, mageClip } from '../data/arcane.ts';
 import { BLACK_SUN } from '../data/arcane-lord.ts';
 import { groundY } from '../world/heights.ts';
 import type { Loom, Ware } from './loom.ts';
@@ -32,18 +32,18 @@ export function floatAt(m: Mage): [number, number, number] | undefined {
 }
 const bob = (t: number, k: number): number => Math.sin(t * 1.7 + k) * 0.09;
 
-function codex(m: Mage, b: MageBody, now: number): Seat {
-  const hand = b.at('HandL');
-  const open = m.clip === 'Idle' || m.clip === 'Walk' ? 0 : 1;
-  const p = m.spot(0.75, 0, 0);
-  const at = [hand[0] * 0.75 + p[0] * 0.25, hand[1] + 0.75 + bob(now, 0), hand[2] * 0.75 + p[2] * 0.25];
+/** It stands upright at her left, its cover to whoever she faces, farther out than her arms and sleeves ever reach; as
+ *  she casts it rises a little and burns. */
+function codex(m: Mage, t: number, now: number): Seat {
+  const { hits, seconds } = mageClip(m.id, m.clip);
+  const cast = hits ? easedTo(t, 0, 0.3) * (1 - easedTo(t, seconds - 0.5, seconds)) : 0;
   return {
-    at,
-    yaw: m.yaw,
-    pitch: -0.35,
-    roll: 0.06 * Math.sin(now),
+    at: m.spot(0.2, 4 + 0.35 * cast + bob(now, 0), -2.6),
+    yaw: m.yaw + 0.16 * Math.sin(now * 0.6),
+    pitch: 1.36 + 0.06 * Math.sin(now * 0.9),
+    roll: 0,
     size: 0.62,
-    heat: 0.5 + open * 1.5,
+    heat: 0.5 + 1.5 * cast,
     tight: 0.3,
   };
 }
@@ -140,7 +140,7 @@ export function drawGear(l: Loom, m: Mage, b: MageBody, t: number, dt: number): 
   }
   const now = l.time;
   let want: Seat;
-  if (id === 'W02') want = codex(m, b, now);
+  if (id === 'W02') want = codex(m, t, now);
   else if (id === 'W05') want = slab(m, t, now, dt);
   else if (id === 'W10') want = scroll(m, b, t, now);
   else want = disc(l, m, t, now);

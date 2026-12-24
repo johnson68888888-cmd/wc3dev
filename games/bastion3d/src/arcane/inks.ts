@@ -204,8 +204,8 @@ export function pageInk(): T.MeshStandardNodeMaterial {
   const m = new T.MeshStandardNodeMaterial({ roughness: 0.7, metalness: 0, side: T.DoubleSide });
   const heat = attribute<'vec2'>('aFire', 'vec2').x;
   const p = uv();
-  const line = p.y.mul(13);
-  const word = snoise(vec3(p.x.mul(16), line.floor().mul(7.3), 2));
+  const line = p.y.mul(22);
+  const word = snoise(vec3(p.x.mul(38), line.floor().mul(7.3), 2));
   const margin = sstep(0.1, 0.14, p.x)
     .mul(sstep(0.9, 0.86, p.x))
     .mul(sstep(0.08, 0.11, p.y))
@@ -216,7 +216,7 @@ export function pageInk(): T.MeshStandardNodeMaterial {
   const rim = max(p.x.sub(0.5).abs(), p.y.sub(0.5).abs());
   const gilt = sstep(0.455, 0.475, rim);
   m.colorNode = mix(mix(vec3(0.78, 0.72, 0.6), vec3(0.16, 0.12, 0.2), script.mul(0.85)), vec3(0.62, 0.47, 0.2), gilt);
-  m.emissiveNode = vec3(0.5, 0.42, 1.5)
+  m.emissiveNode = vec3(0.2, 0.16, 0.6)
     .mul(script)
     .add(vec3(0.75, 0.6, 1.3).mul(gilt).mul(0.7))
     .mul(heat);
