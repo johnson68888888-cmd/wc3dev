@@ -11,9 +11,10 @@ import {
   SWEEP,
 } from '../data/calamity-matriarch.ts';
 import { dice } from '../fx/dice.ts';
-import { ARENA, after, type OmenKind, omen } from './arena.ts';
+import { ARENA, after, deed, omen } from './arena.ts';
 import { floorY } from './lens.ts';
 import type { Matriarch } from './matriarch.ts';
+import type { OmenKind } from './omen-kinds.ts';
 import { crackPrey, dragPrey, holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
 
 const { dmg: D } = MATRIARCH;
@@ -60,16 +61,16 @@ function spit(m: Matriarch, k: number): void {
   const x = m.aim.x + dz * side + (dice(ARENA.serial, 1) - 0.5) * 1.4;
   const z = m.aim.z - dx * side + (dice(ARENA.serial, 2) - 0.5) * 1.4;
   omen('glob', from[0], from[1], from[2], m.yaw, SPIT.flight, [x, floorY(x, z), z]);
-  after({}, SPIT.flight, () => splashDown(x, z));
+  after(undefined, SPIT.flight, splashDown, x, z);
 }
-function splashDown(x: number, z: number): void {
+const simmer = deed('spit-simmer', (_: undefined, x: number, z: number) => {
+  for (const p of preyNear(x, z, SPIT.r)) if (p.kind !== 'wall') mangle(p, D * SPIT.burn);
+});
+const splashDown = deed('spit-splash', (_: undefined, x: number, z: number) => {
   omen('pool', x, floorY(x, z), z, 0, SPIT.r);
   for (const p of preyNear(x, z, SPIT.r)) mangle(p, D * SPIT.share);
-  for (let t = SPIT.tick; t < SPIT.lasts; t += SPIT.tick)
-    after({}, t, () => {
-      for (const p of preyNear(x, z, SPIT.r)) if (p.kind !== 'wall') mangle(p, D * SPIT.burn);
-    });
-}
+  for (let t = SPIT.tick; t < SPIT.lasts; t += SPIT.tick) after(undefined, t, simmer, x, z);
+});
 function siphon(m: Matriarch, k: number): void {
   if (k < 6) {
     for (const p of fanned(m, BITE.from, SIPHON.reach, SIPHON.fan)) mangle(p, D * SIPHON.share);
@@ -81,7 +82,7 @@ function siphon(m: Matriarch, k: number): void {
     mangle(p, D * SIPHON.end, true);
     if (p.kind !== 'wall') m.feed();
   }
-  m.heal((MATRIARCH.hp - m.hp) * SIPHON.heal);
+  m.heal((m.full - m.hp) * SIPHON.heal);
 }
 function plunge(m: Matriarch): void {
   const [x, , z] = m.spot(matriarchClip('Dive').at?.[0] ?? [6, 0, 0]);
@@ -120,15 +121,16 @@ function devour(m: Matriarch, k: number): void {
   const { x, z } = m.aim;
   const from = m.spot([7.6, 0, 0]);
   m.own(omen('jaws', x, floorY(x, z), z, m.yaw, JAWS.r, [from[0], from[2]]));
-  after(m, JAWS.bite, () => {
-    for (const p of preyNear(x, z, JAWS.r)) {
-      const inner = Math.hypot(p.x - x, p.z - z) < JAWS.throat;
-      holdPrey(p, JAWS.daze);
-      mangle(p, D * (inner ? JAWS.swallow : JAWS.share), true);
-      if (p.kind !== 'wall') m.feed();
-    }
-  });
+  after(m, JAWS.bite, shut, x, z);
 }
+const shut = deed('jaws-shut', (m: Matriarch, x: number, z: number) => {
+  for (const p of preyNear(x, z, JAWS.r)) {
+    const inner = Math.hypot(p.x - x, p.z - z) < JAWS.throat;
+    holdPrey(p, JAWS.daze);
+    mangle(p, D * (inner ? JAWS.swallow : JAWS.share), true);
+    if (p.kind !== 'wall') m.feed();
+  }
+});
 /** Out of the nest: the ground bursts, both great scythes come down on its rim, and she screams over them all. */
 function hatched(m: Matriarch, k: number): void {
   const { leap = 0 } = matriarchClip('Birth');

@@ -1,8 +1,8 @@
 // The scale of a calamity: its own metres and the world's agree at the den, and what it does to a man keeps its reach.
 import { afterEach, expect, it } from 'vitest';
 import type { CalamityId } from '../data/calamity.ts';
+import { NATURES } from '../data/calamity-natures.ts';
 import { LENS, manly, ownX, ownZ, setLens, worldX, worldZ } from './lens.ts';
-import { NATURES } from './roster.ts';
 
 /** Metres they were modelled at, to the top of the head or the wings. */
 const MODELLED: Readonly<Record<CalamityId, number>> = {

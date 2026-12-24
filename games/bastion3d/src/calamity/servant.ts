@@ -1,19 +1,25 @@
 // Those who serve the widow: a guard, a warlock and an executioner, who walk, fight, are wounded and fall like anybody.
 import { type CalamityClip, calamityClip, type ServantId } from '../data/calamity.ts';
 import { HARVEST, MOONS, SERVITORS } from '../data/calamity-retinue.ts';
+import type { FiendId } from '../data/calamity-wild.ts';
 import { ARENA, callOff } from './arena.ts';
-import { bear, partCrowd } from './husk.ts';
+import { HAND, type Hand } from './hand.ts';
+import { bear, partCrowd } from './host.ts';
 import { LENS } from './lens.ts';
 import { nestFloor } from './nest.ts';
 import { alivePrey, nearestPrey, type Prey, thickOf, whereIs } from './prey.ts';
+import type { Actor } from './roll.ts';
 import { landServant } from './servant-acts.ts';
 
 const STILL = ['Idle', 'Walk', 'Kneel'];
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 /** Out of the coffin: he stands in it until `from`, and is `far` metres before it at `to`. */
 const STEPS = { from: 0.28, to: 0.95, far: 6 } as const;
-export class Servant {
-  readonly nature = { trunk: { tail: -0.2, head: 0.2, body: 0.9 } };
+const TRUNK = { tail: -0.2, head: 0.2, body: 0.9 } as const;
+export class Servant implements Actor {
+  readonly hand: Hand;
+  key = 0;
+  shown = 0;
   readonly id: ServantId;
   readonly rate = 1;
   x: number;
@@ -40,12 +46,22 @@ export class Servant {
 
   constructor(id: ServantId, x: number, z: number, yaw: number, until: number) {
     this.id = id;
+    this.hand = { ...HAND, who: ARENA.next++, lens: LENS };
     this.x = this.px = x;
     this.z = this.pz = z;
     this.yaw = this.pyaw = yaw;
     this.hp = this.own.hp;
     this.until = until;
     this.skill = 0.3 + 0.5 * ['R25', 'R21', 'R22'].indexOf(id);
+  }
+  get who(): number {
+    return this.hand.who;
+  }
+  get guard(): FiendId {
+    return this.id;
+  }
+  get trunk(): Actor['trunk'] {
+    return TRUNK;
   }
   private get own() {
     return SERVITORS[this.id];

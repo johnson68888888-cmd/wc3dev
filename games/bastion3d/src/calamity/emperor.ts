@@ -1,6 +1,6 @@
 // The bone emperor in the fight: how he goes on his hands, where his moves are aimed, and how he leaves the citadel.
 // What each move does to its victims is in emperor-acts.ts.
-import { CAGE, EMPEROR_NATURE, type EmperorMove, emperorClip, RAKE, UPROOT } from '../data/calamity-emperor.ts';
+import { CAGE, type EmperorMove, emperorClip, RAKE, UPROOT } from '../data/calamity-emperor.ts';
 import { omen } from './arena.ts';
 import { Calamity } from './calamity.ts';
 import { chooseStroke, duringStroke, landStroke } from './emperor-acts.ts';
@@ -16,8 +16,8 @@ const { stride = 1 } = emperorClip('Walk');
 
 export class BoneEmperor extends Calamity {
   constructor(x: number, z: number, yaw: number) {
-    super(EMPEROR_NATURE, x, z, yaw);
-    TOLLS.forget();
+    super('K24', x, z, yaw);
+    TOLLS.clear();
   }
   protected override follow(dt: number, hit: number): void {
     const reach = AIMED[this.clip];
@@ -42,7 +42,7 @@ export class BoneEmperor extends Calamity {
   protected near(move: string): number {
     return NEAR[move] ?? this.nature.close;
   }
-  protected choose(mark: Prey): EmperorMove | undefined {
+  choose(mark: Prey): EmperorMove | undefined {
     return chooseStroke(this, mark);
   }
   protected land(k: number): void {
@@ -61,9 +61,5 @@ export class BoneEmperor extends Calamity {
     this.z = NEST.z + Math.cos(this.yaw) * NEST.stands;
     [this.px, this.pz] = [this.x, this.z];
     this.begin('Birth');
-  }
-  protected override finish(): void {
-    if (this.clip === 'Birth') this.drill = 'free';
-    super.finish();
   }
 }

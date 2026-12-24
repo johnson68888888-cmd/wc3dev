@@ -17,7 +17,7 @@ function below(center: number, top: number, s: number): { x: number; y: number }
   let y = top;
   const half = MARGIN * s;
   const gap = GAP * s;
-  for (const el of document.querySelectorAll('#c-wave,#b-call-wave,#bossbar:not([hidden])')) {
+  for (const el of document.querySelectorAll('#c-wave,#b-call-wave,#bossbar:not([hidden]),#fiendbars')) {
     const r = el.getBoundingClientRect();
     if (!r.width || y >= r.bottom + gap || x + half <= r.left - gap || x - half >= r.right + gap) continue;
     const left = r.left - gap - half;

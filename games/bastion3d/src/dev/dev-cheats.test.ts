@@ -11,7 +11,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { DEV, G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { SOL, uDamage } from '../units/units.ts';
-import { Z } from '../zombies/zombies.ts';
+import { Z, ZSTATE, zSpawn } from '../zombies/zombies.ts';
 import { devMode, parseCheat, runCheat } from './dev-cheats.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 
@@ -38,6 +38,18 @@ test('parse: every verb gives a cheat command', () => {
   expect(parseCheat('heal')).toEqual({ t: 'cheat', op: { k: 'heal' } });
   expect(parseCheat('god')).toEqual({ t: 'cheat', op: { k: 'god', on: true } });
   expect(parseCheat('god off')).toEqual({ t: 'cheat', op: { k: 'god', on: false } });
+});
+
+test('seal brings all five calamities in so many seconds; slay fells the king and the father', () => {
+  freshGame();
+  for (const line of ['seal 5', 'seal 9 9', 'slay now']) expect(typeof parseCheat(line), line).toBe('string');
+  expect(cheat('seal 20')).toBe('');
+  expect(G.unsealed.cradles.map((c) => c.due - G.time)).toEqual([20, 20, 20, 20, 20]);
+  expect(cheat('seal')).toBe('');
+  expect(G.unsealed.cradles).toHaveLength(5);
+  const king = zSpawn(ZTYPE.boss, 40, 40);
+  expect(cheat('slay')).toBe('');
+  expect(Z.state[king]).toBe(ZSTATE.dying);
 });
 
 test('parse: unknown or malformed lines return an error string, never throw', () => {

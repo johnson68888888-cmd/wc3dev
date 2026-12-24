@@ -1,29 +1,24 @@
 /* Messages, the bottom console (minimap | selection | command card), box select, aiming cursor. */
-#msgs {
+/* Under the wave plaque, one below the other: the boss bar, the calamities' bars, the messages. */
+#mid {
   left: 50%;
   transform: translateX(-50%);
   top: 162px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
   pointer-events: none;
-  width: min(640px, 90vw);
 }
-#hud:has(#b-call-wave) #msgs {
+#hud:has(#b-call-wave) #mid {
   top: 184px;
 }
-#hud:has(#bossbar:not([hidden])) #msgs {
-  top: 244px;
-}
-#hud:has(#bossbar .other-boss) #msgs {
-  top: 278px;
-}
-#hud:has(#b-call-wave):has(#bossbar:not([hidden])) #msgs {
-  top: 266px;
-}
-#hud:has(#b-call-wave):has(#bossbar .other-boss) #msgs {
-  top: 300px;
+#msgs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: min(640px, 90vw);
 }
 .msg {
   padding: 5px 24px;

@@ -11,7 +11,7 @@ describe('site view logic', () => {
     const defs = Object.values(BDEF) as BuildingDef[];
     expect([...SITE_KEYS].sort()).toEqual(
       defs
-        .filter((d) => !d.wall && !d.mech)
+        .filter((d) => !d.wall && !d.mech && !d.cradle)
         .map((d) => d.key)
         .sort(),
     );

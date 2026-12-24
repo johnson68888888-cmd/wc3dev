@@ -2,9 +2,10 @@
 
 import { Component, type JSX } from 'preact';
 import type { BuildingDef } from '../data/buildings.ts';
+import { FIEND_KEY, isCalamity, isFiend } from '../data/calamity-wild.ts';
 import { foeModel } from '../data/crowd-variants.ts';
 import { wildKind } from '../data/frontier.ts';
-import { GUARD_KEY, guardOf } from '../data/hall-posts.ts';
+import { GUARD_KEY, type GuardId, guardOf } from '../data/hall-posts.ts';
 import { hostType } from '../data/legion.ts';
 import { lordId } from '../data/lords.ts';
 import { RANKS, type UnitDef } from '../data/units.ts';
@@ -242,6 +243,12 @@ export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Elemen
   return <GroupPanel cells={cellList} rows={groupRows(units)} />;
 }
 
+function foeKind(boss: unknown, wild: unknown, guard: GuardId | undefined): string | undefined {
+  if (isCalamity(guard)) return t`灾厄`;
+  if (boss) return t`世界首领`;
+  if (wild) return t`中立野怪`;
+  return guard && !isFiend(guard) ? t`中立守军` : undefined;
+}
 /** A selected zombie: looked at only, it takes no orders. */
 function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const i = selZombieRow(r);
@@ -250,11 +257,12 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const wild = wildKind(Z.rank[i]);
   const guard = guardOf(Z.rank[i]);
   const model = wild ?? foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
+  const fiend = isCalamity(guard) ? FIEND_KEY[guard] : undefined;
   return (
     <SelCard
-      icon={boss ?? wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`}
+      icon={fiend ?? boss ?? wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`}
       model={hostType(Z.host[i])?.id ?? (guard && GUARD_KEY[guard]) ?? boss ?? model}
-      kind={boss ? t`世界首领` : wild ? t`中立野怪` : guard ? t`中立守军` : undefined}
+      kind={foeKind(boss, wild, guard)}
       foe
       name={zombieName(i)}
       main={

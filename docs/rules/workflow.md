@@ -37,7 +37,7 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
   with the GPU takes them, generates difference images and checks the changed ones itself; only shots with a real
   difference go to the user.
 - **Every UI or art change**: run `npm run shots` on the PC with the GPU before merging (half a minute, three
-  browsers at once). It shoots 21 fixed scenes (launcher, loading, ops console, unit / hero / building panels, tech
+  browsers at once). It shoots 26 fixed scenes (launcher, loading, ops console, unit / hero / building panels, tech
   pages, every building, site and camp close up, each awakened hero's strike, the battlefield at low / mid / high /
   ultra, the 3000 horde) and compares each with `games/bastion3d/e2e/baselines/`. A new building or hero appears in
   these by itself. Each line gives the changed share of the picture and of its worst 32 × 32 px square. A shot above

@@ -31,6 +31,8 @@ function endText(win: boolean): string {
     const result = win ? t`主巢已毁` : t`孤城陷落`;
     return t`无尽试炼 · ${result} · 第 ${G.wave} 波 · ${m} 分 ${s} 秒 · 击杀尸王 ${n?.king ?? 0} 次、天父 ${n?.father ?? 0} 次`;
   }
+  if (win && G.unsealed.rewound)
+    return t`你送走了尸王与哀恸天父，又熬过终章「五灾齐世」，地狱之战就此落幕。用时 ${m} 分 ${s} 秒，击杀 ${G.kills} 只僵尸。`;
   if (win && inHell()) return t`你击败了尸王与哀恸天父，赢得地狱之战。用时 ${m} 分 ${s} 秒，击杀 ${G.kills} 只僵尸。`;
   return win
     ? t`你击败了尸王，撑过了全部 ${G.rules.waves} 波尸潮。用时 ${m} 分 ${s} 秒，击杀 ${G.kills} 只僵尸。`

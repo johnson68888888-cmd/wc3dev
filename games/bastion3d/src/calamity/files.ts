@@ -1,4 +1,4 @@
-// The calamities' models. Only their lab page asks for them so far.
+// The calamities' models, fetched when their test page or a match (match-view.ts) asks for them.
 import { modelLoader } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';
@@ -17,7 +17,7 @@ export function calamityModel(id: string): Model {
   if (!m) throw Error(`Model ${id} is not loaded`);
   return m;
 }
-/** Fetches and decodes everything once, before the page opens. */
+/** Fetches and decodes everything once. */
 export async function loadCalamities(): Promise<void> {
   if (ready.size) return;
   const loader = modelLoader(async () => renderer, menuTurn);

@@ -12,7 +12,7 @@ import {
   RECOIL,
   SPIKES,
 } from '../data/calamity-engine.ts';
-import { after, omen } from './arena.ts';
+import { after, deed, omen } from './arena.ts';
 import type { Calamity } from './calamity.ts';
 import { floorY } from './lens.ts';
 import { alivePrey, dragPrey, holdPrey, mangle, type Prey, preyNear, thickOf, throwPrey, tossPrey } from './prey.ts';
@@ -22,13 +22,12 @@ import { inStrip } from './strip.ts';
 export interface Raging extends Pick<Calamity, keyof Calamity> {
   grip: number;
   both: boolean;
-  readonly struck: Set<object>;
+  readonly struck: Set<number>;
   run: number;
   readonly gap: number;
   push(ahead: number): void;
 }
 const { dmg: D } = ENGINE;
-const whoIs = (p: Prey): object => p.s ?? p.b ?? p;
 const away = (p: Prey, x: number, z: number): [number, number] => {
   const d = Math.hypot(p.x - x, p.z - z) || 1;
   return [(p.x - x) / d, (p.z - z) / d];
@@ -86,12 +85,13 @@ function spikes(m: Raging, k: number): void {
   const from = m.spot(engineClip('Spikes').at?.[0] ?? [6, 10, 3]);
   m.own(omen('spikes', x, floorY(x, z), z, m.yaw, 1, [from[0], from[1] + floorY(from[0], from[2]), from[2], m.gap]));
   for (const [i, [px, pz]] of spikeSpots(x, z, m.yaw).entries())
-    after(m, SPIKES.flight + i * 0.035, () => {
-      for (const p of preyNear(px, pz, SPIKES.bite)) mangle(p, D * SPIKES.share);
-      // the sinews shut whoever stands between them in
-      if (i === 2) for (const p of preyNear(x, z, SPIKES.r)) holdPrey(p, SPIKES.hold);
-    });
+    after(m, SPIKES.flight + i * 0.035, spikeLands, px, pz, i === 2 ? [x, z] : undefined);
 }
+/** With the last of them the sinews shut in whoever stands between them, round `middle`. */
+const spikeLands = deed('spike-lands', (_m: Raging, x: number, z: number, middle?: [number, number]) => {
+  for (const p of preyNear(x, z, SPIKES.bite)) mangle(p, D * SPIKES.share);
+  if (middle) for (const p of preyNear(...middle, SPIKES.r)) holdPrey(p, SPIKES.hold);
+});
 /** Turns him for pass `k` and measures how far it goes. */
 function dash(m: Raging, k: number): void {
   const { mark } = m;
@@ -108,8 +108,8 @@ function ramOn(m: Raging, k: number, step: number): void {
   m.push(step);
   const [s, c] = [Math.sin(m.yaw), Math.cos(m.yaw)];
   for (const p of preyNear(m.x, m.z, step + CHARGE_THRICE.half + 3)) {
-    if (m.struck.has(whoIs(p)) || !inStrip(p, m.x, m.z, m.yaw, -step - 1.5, 2.5, CHARGE_THRICE.half)) continue;
-    m.struck.add(whoIs(p));
+    if (m.struck.has(p.key) || !inStrip(p, m.x, m.z, m.yaw, -step - 1.5, 2.5, CHARGE_THRICE.half)) continue;
+    m.struck.add(p.key);
     const side = (p.x - m.x) * c - (p.z - m.z) * s > 0 ? 1 : -1;
     throwPrey(p, s * 0.5 + c * side, c * 0.5 - s * side, CHARGE_THRICE.push);
     tossPrey(p, 2.6);
@@ -153,12 +153,12 @@ function heave(p: Prey, x: number, z: number, yaw: number, by: number): void {
   throwPrey(p, Math.cos(yaw) * side, -Math.sin(yaw) * side, by);
   tossPrey(p, HEARTBEATS.toss);
 }
-type Lane = { x: number; z: number; yaw: number; share: number; back: boolean; struck: Set<object> };
+type Lane = { x: number; z: number; yaw: number; share: number; back: boolean; struck: Set<number> };
 /** One stretch of the lane, from `near` on; each is struck once. */
 function stretch({ x, z, yaw, share, back, struck }: Lane, near: number, long: number): void {
   for (const p of preyNear(x, z, HEARTBEATS.to + 2)) {
-    if (struck.has(whoIs(p)) || !inStrip(p, x, z, yaw, near, near + long, HEARTBEATS.half)) continue;
-    struck.add(whoIs(p));
+    if (struck.has(p.key) || !inStrip(p, x, z, yaw, near, near + long, HEARTBEATS.half)) continue;
+    struck.add(p.key);
     heave(p, x, z, yaw, back ? 1 : 2.4);
     mangle(p, D * (p.kind === 'wall' && !back ? HEARTBEATS.wall : share));
   }
@@ -169,10 +169,11 @@ function plough(m: Raging, share: number, over: number, back: boolean): void {
   const parts = 8;
   const long = (HEARTBEATS.to - HEARTBEATS.from) / parts;
   for (let i = 0; i < parts; i++)
-    after(m, (over * (i + 0.5)) / parts, () =>
-      stretch(lane, HEARTBEATS.from + long * (back ? parts - 1 - i : i), long),
-    );
+    after(m, (over * (i + 0.5)) / parts, ploughOn, lane, HEARTBEATS.from + long * (back ? parts - 1 - i : i), long);
 }
+const ploughOn = deed('beats-plough', (_m: Raging, lane: Lane, near: number, long: number) =>
+  stretch(lane, near, long),
+);
 function beats(m: Raging, k: number): void {
   const [x, y, z] = [m.x, floorY(m.x, m.z), m.z];
   if (k < 2) {

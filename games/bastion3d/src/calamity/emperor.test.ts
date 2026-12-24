@@ -8,9 +8,10 @@ import { freshGame } from '../dev/test-fixtures.ts';
 import { simStep } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import { ARENA } from './arena.ts';
-import { type Calamity, HUNTERS } from './calamity.ts';
+import type { Calamity } from './calamity.ts';
 import { TOLLS } from './marks.ts';
 import { GROWS, NEST } from './nest.ts';
+import { HUNTERS } from './roll.ts';
 
 const DT = 1 / 30;
 let made: Proving | undefined;

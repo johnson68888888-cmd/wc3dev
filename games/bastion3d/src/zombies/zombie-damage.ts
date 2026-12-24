@@ -36,6 +36,9 @@ import { MAX_RAD, Z, ZSTATE, type ZType, zEach, zWake } from './zombies.ts';
 const zTake = (i: number, pierce: boolean): number =>
   armorShare(pierce ? Math.max(0, zArmor(i) - PIERCE_IGNORE) : zArmor(i));
 const PIERCE_IGNORE = 5;
+/** Whose blow is falling, by faction, while somebody's is (-1: the player's side or nobody's); and the share of the
+ *  last wound that a calamity's hide let through. */
+export const BLAME = { f: -1, share: 1 };
 const Z_EVADE = ZT.map((t: ZombieType) => t.evade ?? 0);
 /** A single-target shot at zombie i misses by its evasion odds (the zombies stream); a miss shows as 闪避. */
 export function zDodges(i: number): boolean {
@@ -75,6 +78,7 @@ export function zDamage(
 export function applyWound(i: number, raw: number, crit = false, fire = false, side = false, tower = false): boolean {
   const type = Z.type[i];
   const before = Z.hp[i];
+  BLAME.share = 1;
   const dmg = guardRow(Z.rank[i]) ? GUEST.rules.bear(i, raw) : raw;
   Z.hp[i] -= dmg;
   runDealt(dmg);
@@ -88,7 +92,7 @@ export function applyWound(i: number, raw: number, crit = false, fire = false, s
     return false;
   }
   zKill(i, fire, tower);
-  return true;
+  return Z.state[i] === ZSTATE.dying;
 }
 
 const KNOCK_STEP = 0.5;
@@ -149,10 +153,16 @@ export function zDamageArea(
   area.dmg = dmg;
   area.atk = atk;
   area.k = 0;
+  BLAME.f = f;
   zEach(x, z, r + MAX_RAD, areaVisit);
+  BLAME.f = -1;
   return area.k;
 }
 export function zKill(i: number, fire = false, tower = false): void {
+  if (GUEST.rules.spared(i)) {
+    Z.hp[i] = 1;
+    return;
+  }
   EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
   if (Z.host[i]) delete G.cohorts[Z.id[i]];
   Z.state[i] = ZSTATE.dying;
@@ -170,6 +180,7 @@ export function zKill(i: number, fire = false, tower = false): void {
 function settleKill(i: number): void {
   const camp = Z.camp[i];
   const rank = Z.rank[i];
+  if (guardRow(rank) && GUEST.rules.fell(i)) return;
   if (fromNest(i, rank)) {
     eliteDied(ZRANK.champion, Z.x[i], Z.z[i]);
     return;

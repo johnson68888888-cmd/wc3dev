@@ -11,13 +11,14 @@ import { achName, check, type RunFacts, runFacts } from './achievements.ts';
 import { legacy, settleRun } from './legacy.ts';
 import { RS, RUN } from './run-stats.ts';
 
-const base: RunFacts = { win: false, diff: DIFFICULTIES[0].v, kills: 0, lost: 1, legendary: 0 };
+const base: RunFacts = { win: false, diff: DIFFICULTIES[0].v, kills: 0, lost: 1, legendary: 0, finale: false };
 const need = (id: string): { kind: string; n: number } => ACHIEVEMENTS.find((a) => a.id === id) as never;
 
 test('each achievement unlocks from its facts and not below', () => {
   expect(check(base, [])).toEqual([]);
   const hell = DIFFICULTIES[need('hell').n].v;
-  expect(check({ ...base, win: true, diff: hell }, [])).toEqual(['firstWin', 'nightmare', 'hell']);
+  expect(check({ ...base, win: true, diff: hell, finale: true }, [])).toEqual(['firstWin', 'nightmare', 'hell']);
+  expect(check({ ...base, win: true, diff: hell }, [])).toEqual(['firstWin', 'nightmare']);
   expect(check({ ...base, diff: hell }, [])).toEqual([]);
   const top = DIFFICULTIES[need('nightmare').n].v;
   expect(check({ ...base, win: true, diff: top }, [])).toEqual(['firstWin', 'nightmare']);

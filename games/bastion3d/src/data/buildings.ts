@@ -3,6 +3,7 @@
 import { withKeys } from '@wc3dev/core';
 import { t } from '../i18n/t.ts';
 import { CITY_SCALE, CITY_WIDTH } from './building-study.ts';
+import { CALAMITY_TABLE } from './calamity-nests.ts';
 import { type BuildingDef, buildingDef, type Cost, type WeaponStats } from './def-shape.ts';
 import { DEFENSE_TABLE } from './defense-buildings.ts';
 import { HORDE_TABLE } from './horde-buildings.ts';
@@ -254,6 +255,7 @@ const TABLE = {
     note: t`火光照亮四周：20 米视野夜里不缩小，提供温暖与夜间瞄准照明。`,
   },
   ...MECH_TABLE,
+  ...CALAMITY_TABLE,
   ...COLONY,
   hive: { ...HORDE_TABLE.hive, h: 3.77 },
   nest: { ...HORDE_TABLE.nest, h: 2.44 },

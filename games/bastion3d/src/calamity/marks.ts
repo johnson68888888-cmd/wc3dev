@@ -2,43 +2,45 @@
 // in.
 import { TOLL } from '../data/calamity-emperor.ts';
 import { BLOOD_PACT } from '../data/calamity-widow.ts';
-import { ARENA } from './arena.ts';
-import { alivePrey, type Prey } from './prey.ts';
+import { houseOf, soldierOf } from '../units/foes.ts';
+import { ARENA, type Mark } from './arena.ts';
+import type { Prey } from './prey.ts';
 
-interface Mark {
-  p: Prey;
-  n: number;
-  at: number;
-}
-const keyOf = (p: Prey): object => p.s ?? p.b ?? p;
 class MarkBook {
-  private readonly marks = new Map<object, Mark>();
+  private readonly of: () => Map<number, Mark>;
   private readonly full: number;
   private readonly lasts: number;
-  constructor({ full, lasts }: { full: number; lasts: number }) {
+  constructor(of: () => Map<number, Mark>, { full, lasts }: { full: number; lasts: number }) {
+    this.of = of;
     this.full = full;
     this.lasts = lasts;
   }
-  add(p: Prey): void {
-    const old = this.marks.get(keyOf(p));
+  add({ key }: Prey): void {
+    const old = this.of().get(key);
     const n = old && ARENA.time - old.at < this.lasts ? old.n : 0;
-    this.marks.set(keyOf(p), { p, n: Math.min(this.full, n + 1), at: ARENA.time });
+    this.of().set(key, { key, n: Math.min(this.full, n + 1), at: ARENA.time });
   }
   /** Takes a full count off p; false when it was not full. */
-  spend(p: Prey): boolean {
-    const own = this.marks.get(keyOf(p));
+  spend({ key }: Prey): boolean {
+    const own = this.of().get(key);
     if (!own || own.n < this.full || ARENA.time - own.at > this.lasts) return false;
-    return this.marks.delete(keyOf(p));
+    return this.of().delete(key);
+  }
+  private spent({ key, at }: Mark): boolean {
+    return ARENA.time - at > this.lasts || !(soldierOf(key) ?? houseOf(key));
   }
   /** Every body that carries a mark now. */
   all(): Mark[] {
-    for (const [k, m] of this.marks) if (!alivePrey(m.p) || ARENA.time - m.at > this.lasts) this.marks.delete(k);
-    return [...this.marks.values()];
+    return [...this.of().values()].filter((m) => !this.spent(m));
   }
+  /** Lets go of the dead and of what is too old. */
   forget(): void {
-    this.marks.clear();
+    for (const m of this.of().values()) if (this.spent(m)) this.of().delete(m.key);
+  }
+  clear(): void {
+    this.of().clear();
   }
 }
 /** The strokes of the bone emperor, and the widow's pact. */
-export const TOLLS: MarkBook = new MarkBook(TOLL);
-export const PACTS: MarkBook = new MarkBook(BLOOD_PACT);
+export const TOLLS: MarkBook = new MarkBook(() => ARENA.tolls, TOLL);
+export const PACTS: MarkBook = new MarkBook(() => ARENA.pacts, BLOOD_PACT);

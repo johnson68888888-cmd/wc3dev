@@ -92,6 +92,6 @@ export class CalamityBody {
       const [sx, sz] = [x + dx * s, z + dz * s];
       blobPush(worldX(sx), floorY(sx, sz) * k, worldZ(sz), r * k);
     }
-    if (m.drill !== 'birth') hpPush(worldX(x), (y + m.nature.tall) * k, worldZ(z), 3, Math.max(0, m.hp / m.nature.hp));
+    if (m.drill !== 'birth') hpPush(worldX(x), (y + m.nature.tall) * k, worldZ(z), 3, Math.max(0, m.hp / m.full));
   }
 }

@@ -133,7 +133,8 @@ function heal(t: number): void {
 /** Buildings of a spreading faction with no claim of their own (towers, pools) decay off its ground. */
 function decay(t: number): void {
   for (const b of BLD) {
-    if (!b.alive || SPREADS[b.f] === 0 || b.def.terr > 0 || holds(terrData, cellIdx(b.x, b.z), b.f)) continue;
+    if (!b.alive || SPREADS[b.f] === 0 || b.def.terr > 0 || b.def.cradle || holds(terrData, cellIdx(b.x, b.z), b.f))
+      continue;
     b.hp -= ROT.decay * b.mhp * t;
     if (b.hp <= 0) bDestroy(b);
   }

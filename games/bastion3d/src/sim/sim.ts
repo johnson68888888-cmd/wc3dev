@@ -31,6 +31,7 @@ import { itemStep } from '../heroes/hero.ts';
 import { RUN_PERIOD, runSample, runSettle, runStepStart } from '../meta/run-stats.ts';
 import { streakStep } from '../meta/tech-bonuses.ts';
 import { mapStep } from '../scenario/triggers.ts';
+import '../calamity/step.ts';
 import '../sky/step.ts';
 import '../tide/step.ts';
 import { stagStep } from '../thornwood/stag.ts';
@@ -41,6 +42,7 @@ import { solIndex } from '../units/soldier-grid.ts';
 import { uStuckReset } from '../units/unit-orders.ts';
 import { uUpdate } from '../units/unit-step.ts';
 import { popUsed, uKeepPrev } from '../units/units.ts';
+import { unsealedStep } from '../unsealed/unsealed-step.ts';
 import { lightningStep } from '../weather/lightning-strike.ts';
 import { wetStep } from '../weather/wetness.ts';
 import { computeFlow } from '../world/flow.ts';
@@ -152,6 +154,7 @@ export function replayGame(
   CMD.flush(G, G.step);
 }
 function researchHorde(dt: number) {
+  unsealedStep(dt);
   mutationStep(dt);
   industryStep(dt);
 }

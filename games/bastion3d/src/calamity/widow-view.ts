@@ -13,7 +13,7 @@ import { unit } from './crags.ts';
 import { drip, threadOf } from './crimson-show.ts';
 import { calamityModel } from './files.ts';
 import { floorY, LENS } from './lens.ts';
-import { airOf, whereIs } from './prey.ts';
+import { airOf, manOf, whereIs } from './prey.ts';
 import { RetinueView } from './retinue-view.ts';
 import { mendUmbrella, umbrellaCloth } from './umbrella.ts';
 import { WaltzView } from './waltz-view.ts';
@@ -204,7 +204,8 @@ export class WidowBody {
         .clone()
         .addScaledVector(side, (((i >> 1) % 5) - 2) * 0.55)
         .addScaledVector(way, 3.2);
-      const up = p.s ? airOf(p.s, ARENA.time) : 0;
+      const man = manOf(p);
+      const up = man ? airOf(man, ARENA.time) : 0;
       const to = [px, floorY(px, pz) + (1.4 + up) / LENS.k, pz];
       threadOf(s, from.toArray(), to, tight, i * 7 + 1, ARENA.time);
     }

@@ -163,5 +163,4 @@ export function drawJaws(s: Brood, o: Omen, now: number): void {
   snapped(s, o, a);
   swallowed(s, o, a);
 }
-export const openJaws = (): Omen[] =>
-  ARENA.omens.filter((o) => o.kind === 'jaws' && ARENA.time - o.at < JAWS.bite + 0.1);
+export const isOpenJaws = (o: Omen): boolean => o.kind === 'jaws' && ARENA.time - o.at < JAWS.bite + 0.1;

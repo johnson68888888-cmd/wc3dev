@@ -11,8 +11,8 @@ import {
   SUNDER,
 } from '../data/calamity-eclipse.ts';
 import type { SunMove } from '../data/calamity-sun.ts';
-import { after, omen } from './arena.ts';
-import { ahead, flankOf, lightFacet, run, who, worth } from './cut-kit.ts';
+import { after, deed, omen } from './arena.ts';
+import { ahead, flankOf, lightFacet, run, worth } from './cut-kit.ts';
 import type { FallenEmperor } from './eclipse.ts';
 import { floorY } from './lens.ts';
 import { holdPrey, mangle, type Prey, preyNear, throwPrey, tossPrey } from './prey.ts';
@@ -31,26 +31,25 @@ function cleave(m: FallenEmperor): void {
     throwPrey(p, Math.cos(yaw), -Math.sin(yaw), 1.4);
     mangle(p, D * CLEAVE.share);
   }
-  after(m, CLEAVE.breaks, () => {
-    for (const p of swept(m)) mangle(p, D * CLEAVE.shards);
-  });
+  after(m, CLEAVE.breaks, airBreaks);
   if (!armed) return;
   m.facets = 0;
   const far = CLEAVE.reach + FACETS.longer;
   omen('sliver', x, floorY(x, z), z, yaw, far);
-  after(m, 0.12, () => {
-    for (const p of ahead(m, 2, far, FACETS.half)) mangle(p, D * FACETS.share);
-  });
+  after(m, 0.12, sliver);
 }
+const airBreaks = deed('cleave-breaks', (m: FallenEmperor) => {
+  for (const p of swept(m)) mangle(p, D * CLEAVE.shards);
+});
+const sliver = deed('cleave-sliver', (m: FallenEmperor) => {
+  for (const p of ahead(m, 2, CLEAVE.reach + FACETS.longer, FACETS.half)) mangle(p, D * FACETS.share);
+});
 function rift(m: FallenEmperor): void {
   m.own(omen('rift', m.x, floorY(m.x, m.z), m.z, m.yaw, 1));
   lightFacet(m, ahead(m, NIGHT_RIFT.from, NIGHT_RIFT.to, NIGHT_RIFT.half).length);
-  run(m, NIGHT_RIFT, (p) => {
-    tossPrey(p, 2);
-    mangle(p, D * NIGHT_RIFT.share);
-  });
+  run(m, NIGHT_RIFT, 'rift');
   const wait = NIGHT_RIFT.over + NIGHT_RIFT.stand;
-  run(m, { ...NIGHT_RIFT, over: 0.1 }, (p) => mangle(p, D * NIGHT_RIFT.burst), wait);
+  run(m, { ...NIGHT_RIFT, over: 0.1 }, 'crumble', wait);
 }
 /** Turn and distance of blade `i` of wing pair `k`: the upper pairs throw farther, no two lanes lie on each other. */
 export function quillLane(k: number, i: number): { turn: number; far: number } {
@@ -63,25 +62,22 @@ function quills(m: FallenEmperor, k: number): void {
   if (k === 0) m.own(omen('quills', m.x, floorY(m.x, m.z), m.z, m.yaw, 3));
   const back = k === 3;
   const volleys = back ? [0, 1, 2] : [k];
-  const met = new Map<object, number>();
+  const met = new Map<number, number>();
   for (const v of volleys)
-    for (let i = 0; i < QUILLS.each * 2; i++)
-      after(m, QUILLS.flight * 0.7, () => {
-        const fresh = met.size === 0;
-        quill(m, v, i, met);
-        if (fresh && k === 0) lightFacet(m, met.size);
-      });
+    for (let i = 0; i < QUILLS.each * 2; i++) after(m, QUILLS.flight * 0.7, quill, v, i, met, k === 0);
 }
 /** Blade `i` of pair `v` on its way out or home; `met`: how often this volley has cut whom. */
-function quill(m: FallenEmperor, v: number, i: number, met: Map<object, number>): void {
+const quill = deed('quill', (m: FallenEmperor, v: number, i: number, met: Map<number, number>, first: boolean) => {
+  const fresh = met.size === 0;
   const { turn, far } = quillLane(v, i);
   for (const p of preyNear(m.x, m.z, far + 1)) {
-    const n = met.get(who(p)) ?? 0;
+    const n = met.get(p.key) ?? 0;
     if (n >= QUILLS.most || !inStrip(p, m.x, m.z, m.yaw + turn, 4, far, QUILLS.half)) continue;
-    met.set(who(p), n + 1);
+    met.set(p.key, n + 1);
     mangle(p, D * QUILLS.share);
   }
-}
+  if (fresh && first) lightFacet(m, met.size);
+});
 function starfall(m: FallenEmperor, k: number): void {
   if (!k) {
     omen('leap', m.x, floorY(m.x, m.z), m.z, m.yaw, 1);
@@ -115,15 +111,16 @@ function sunder(m: FallenEmperor, k: number): void {
     holdPrey(p, 0.4);
     mangle(p, D * SUNDER.share);
   }
-  after(m, SUNDER.slam, () => {
-    for (const p of under(m)) {
-      const side = flankOf(p, x, z, yaw);
-      throwPrey(p, -Math.cos(yaw) * side, Math.sin(yaw) * side, 1.5);
-      holdPrey(p, 0.8);
-      mangle(p, D * SUNDER.pane);
-    }
-  });
+  after(m, SUNDER.slam, panesFall, x, z, yaw);
 }
+const panesFall = deed('sunder-panes', (m: FallenEmperor, x: number, z: number, yaw: number) => {
+  for (const p of under(m)) {
+    const side = flankOf(p, x, z, yaw);
+    throwPrey(p, -Math.cos(yaw) * side, Math.sin(yaw) * side, 1.5);
+    holdPrey(p, 0.8);
+    mangle(p, D * SUNDER.pane);
+  }
+});
 const LAND: Readonly<Record<string, (m: FallenEmperor, k: number) => void>> = {
   Cleave: cleave,
   Rift: rift,

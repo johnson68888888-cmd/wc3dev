@@ -1,6 +1,6 @@
 // The runaway god-body in the fight: how his ribs close on his heart, where his moves are aimed, how he rams his way
 // over the field and how he leaves the furnace. What each move does to its victims is in engine-acts.ts.
-import { ENGINE_NATURE, type EngineMove, engineClip, GRIP, SPIKES } from '../data/calamity-engine.ts';
+import { type EngineMove, engineClip, GRIP, SPIKES } from '../data/calamity-engine.ts';
 import { omen } from './arena.ts';
 import { Calamity } from './calamity.ts';
 import { chooseWrath, duringWrath, landWrath, type Raging } from './engine-acts.ts';
@@ -17,12 +17,12 @@ export class EngineGod extends Calamity implements Raging {
   /** This move has both its waves at once. */
   both = false;
   /** Whom the pass or the swing now going on has already struck. */
-  readonly struck = new Set<object>();
+  readonly struck = new Set<number>();
   /** Metres the pass now going on covers. */
   run = 0;
 
   constructor(x: number, z: number, yaw: number) {
-    super(ENGINE_NATURE, x, z, yaw);
+    super('R01', x, z, yaw);
   }
   override get rate(): number {
     if (!this.both) return 1;
@@ -73,7 +73,7 @@ export class EngineGod extends Calamity implements Raging {
   protected near(move: string): number {
     return NEAR[move] ?? this.nature.close;
   }
-  protected choose(mark: Prey): EngineMove | undefined {
+  choose(mark: Prey): EngineMove | undefined {
     return chooseWrath(this, mark);
   }
   protected land(k: number): void {
@@ -100,9 +100,5 @@ export class EngineGod extends Calamity implements Raging {
     this.z = NEST.z + Math.cos(this.yaw) * NEST.stands;
     [this.px, this.pz] = [this.x, this.z];
     this.begin('Birth');
-  }
-  protected override finish(): void {
-    if (this.clip === 'Birth') this.drill = 'free';
-    super.finish();
   }
 }

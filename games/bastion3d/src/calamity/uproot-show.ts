@@ -6,7 +6,7 @@ import { dice } from '../fx/dice.ts';
 import { throwRock } from '../fx/thrown.ts';
 import { camShake } from '../render/camera.ts';
 import { crustPlate } from '../sky/slab.ts';
-import { ARENA, type Omen } from './arena.ts';
+import type { Omen } from './arena.ts';
 import { BONE, type Brood, CLOD } from './brood.ts';
 import { ridgeShow } from './burrow-show.ts';
 import type { Curl } from './finger-bones.ts';
@@ -77,18 +77,14 @@ const spotOf = (o: Omen, { f, l }: Frame, ahead: number, left: number): [number,
   o.x + f[0] * ahead + l[0] * left,
   o.z + f[1] * ahead + l[1] * left,
 ];
-/** Metres the slab lifts whoever stands at (x, z) at `now`. */
-export function slabLift(x: number, z: number, now: number): number {
-  let up = 0;
-  for (const o of ARENA.omens) {
-    const a = now - o.at;
-    if (o.kind !== 'uproot' || o.cut !== undefined || a < 0.5 || a > HEAVE + HANGS) continue;
-    const { f, l } = frameOf(o.yaw);
-    const [dx, dz] = [x - o.x, z - o.z];
-    if (Math.abs(dx * f[0] + dz * f[1]) > LONG || Math.abs(dx * l[0] + dz * l[1]) > WIDE) continue;
-    up = Math.max(up, slabAt(a).y);
-  }
-  return up;
+/** Metres the slab `o` lifts whoever stands at (x, z) at `now`. */
+export function slabLift(o: Omen, x: number, z: number, now: number): number {
+  const a = now - o.at;
+  if (o.kind !== 'uproot' || o.cut !== undefined || a < 0.5 || a > HEAVE + HANGS) return 0;
+  const { f, l } = frameOf(o.yaw);
+  const [dx, dz] = [x - o.x, z - o.z];
+  if (Math.abs(dx * f[0] + dz * f[1]) > LONG || Math.abs(dx * l[0] + dz * l[1]) > WIDE) return 0;
+  return Math.max(0, slabAt(a).y);
 }
 
 /** `a` seconds into the move, which was broken off `broke` seconds ago if that is not below 0. */

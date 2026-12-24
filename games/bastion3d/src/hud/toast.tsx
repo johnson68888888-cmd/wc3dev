@@ -5,7 +5,7 @@ import { isFading, toasts } from './toast.ts';
 export function Toasts(): JSX.Element {
   const now = performance.now();
   return (
-    <div id="msgs" class="hud" role="status">
+    <div id="msgs" role="status">
       {toasts.value.map((t) => (
         <div key={t.id} class={`msg ${t.cls}`} style={isFading(t, now) ? { opacity: 0 } : undefined}>
           {t.text}

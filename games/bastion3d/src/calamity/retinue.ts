@@ -1,16 +1,23 @@
 // The widow's three coffins and whoever steps out of them. One that is broken before its lid falls lets nobody out.
 import type { ServantId } from '../data/calamity.ts';
 import { COFFIN, SUMMON } from '../data/calamity-widow.ts';
-import { ARENA, after, callOff, omen } from './arena.ts';
-import { bear } from './husk.ts';
-import { floorY } from './lens.ts';
+import type { FiendId } from '../data/calamity-wild.ts';
+import { ARENA, after, callOff, deed, omen } from './arena.ts';
+import { HAND, type Hand } from './hand.ts';
+import { bear } from './host.ts';
+import { floorY, LENS } from './lens.ts';
 import { GROWS, NEST, nestAge, nestSpot } from './nest.ts';
 import { preyNear } from './prey.ts';
+import { type Actor, actorOf } from './roll.ts';
 import { Servant } from './servant.ts';
+import type { PaleWidow } from './widow.ts';
 import { drivePrey } from './widow-kit.ts';
 
-export class Coffin {
-  readonly nature = { trunk: { tail: 0, head: 0, body: 1.3 } };
+const STONE = { tail: 0, head: 0, body: 1.3 } as const;
+export class Coffin implements Actor {
+  readonly hand: Hand = { ...HAND, who: ARENA.next++, lens: LENS };
+  key = 0;
+  shown = 0;
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
@@ -24,6 +31,18 @@ export class Coffin {
     this.z = z;
     this.yaw = yaw;
     this.holds = holds;
+  }
+  get who(): number {
+    return this.hand.who;
+  }
+  get full(): number {
+    return COFFIN.hp;
+  }
+  get guard(): FiendId {
+    return 'coffin';
+  }
+  get trunk(): Actor['trunk'] {
+    return STONE;
   }
   get down(): boolean {
     return this.ended !== undefined;
@@ -54,12 +73,27 @@ function makeWay(s: Servant, lady: Lady, dt: number): void {
   s.x += ux * by;
   s.z += uz * by;
 }
+/** Its lid falls: he who lies in it steps out. */
+const lidFalls = deed('coffin-lid', (c: Coffin, lady: number) => {
+  const m = actorOf(lady) as PaleWidow | undefined;
+  m?.retinue.join(new Servant(c.holds, c.x, c.z, c.yaw, c.born + SUMMON.lasts));
+});
 export class Retinue {
   readonly servants: Servant[] = [];
   readonly coffins: Coffin[] = [];
+  /** All of them who can be struck. */
+  all: readonly Actor[] = [];
+
+  muster(): void {
+    this.all = [...this.servants, ...this.coffins.filter((c) => !c.down)];
+  }
+  join(s: Servant): void {
+    this.servants.push(s);
+    this.muster();
+  }
 
   /** All three break out before her at once, open at once, and he who lies in each steps out. */
-  call(m: { x: number; z: number; yaw: number }): void {
+  call(m: PaleWidow): void {
     this.end();
     this.coffins.length = 0;
     const [s, c] = [Math.sin(m.yaw), Math.cos(m.yaw)];
@@ -72,10 +106,9 @@ export class Retinue {
       this.coffins.push(coffin);
       for (const p of preyNear(x, z, 6)) drivePrey(p, m.x, m.z, 2.6);
       omen('coffin', x, floorY(x, z), z, m.yaw, 1);
-      after(coffin, SUMMON.lids, () => {
-        this.servants.push(new Servant(id, x, z, m.yaw, coffin.born + SUMMON.lasts));
-      });
+      after(coffin, SUMMON.lids, lidFalls, m.who);
     }
+    this.muster();
   }
   /** Two guards come down the stairs before her while the nest still grows. */
   escort(): void {
@@ -89,7 +122,7 @@ export class Retinue {
       const [px, pz] = nestSpot(NEST.stands - 3, side * 9);
       own.post = { x: px, z: pz };
       own.clip = 'Walk';
-      this.servants.push(own);
+      this.join(own);
     }
   }
   /** They swear themselves to what she has become, and are not called back any more. */
@@ -121,5 +154,6 @@ export class Retinue {
       makeWay(s, lady, dt);
     }
     for (let i = servants.length - 1; i >= 0; i--) if (servants[i].gone) servants.splice(i, 1);
+    if (this.all.length) this.muster();
   }
 }

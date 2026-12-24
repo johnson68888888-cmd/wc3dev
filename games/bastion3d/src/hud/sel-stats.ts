@@ -48,7 +48,7 @@ import { zBldPow } from '../zombies/zombie-power.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { atkMatrixLines, buildingInfo, ORDER_NAME } from './describe.ts';
 import { pctOf } from './format.ts';
-import { guardMove } from './guard-move.ts';
+import { fiendClip, guardMove } from './guard-move.ts';
 import { lordMove } from './lord-move.ts';
 import { mechRows } from './mech-rows.ts';
 import type { BigStat, StatRow } from './sel-card.tsx';
@@ -186,7 +186,7 @@ export function zombieCombat(i: number): Combat {
     };
   }
   const guard = guardOf(Z.rank[i]);
-  if (lord) rows[0] = guard ? guardMove(guard, wildOf(i), machineIn(i)) : lordMove(Z.rank[i]);
+  if (lord) rows[0] = guard ? guardMove(guard, wildOf(i), machineIn(i), fiendClip(i)) : lordMove(Z.rank[i]);
   if (zt.evade) rows.push({ label: t`闪避`, value: pctOf(zt.evade), tip: () => [evadeNote(zt.evade ?? 0)] });
   rows.push({
     label: t`状态`,

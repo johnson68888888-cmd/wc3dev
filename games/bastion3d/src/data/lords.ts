@@ -2,11 +2,13 @@
 // read the row through `lordOf`, so a new boss needs no check of its own in them.
 
 import { t } from '../i18n/t.ts';
+import type { CalamityId } from './calamity.ts';
+import { FIEND_KEY, isCalamity } from './calamity-wild.ts';
 import { CALDERA, FURNACE, MOUNTAIN_LORD } from './caldera.ts';
 import { COURT_PACT } from './court-hires.ts';
 import { COURT_RANK, COURT_STATS, EMPRESS, EMPRESS_ARENA } from './court-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
-import { guardRow } from './hall-posts.ts';
+import { guardOf, guardRow } from './hall-posts.ts';
 import { hiredAs, SKY_PACT, SKY_UNITS } from './sky-hires.ts';
 import { EMPEROR_ARENA, SKY_EMPEROR, SKY_RANK, SKY_STATS } from './sky-wild.ts';
 
@@ -44,7 +46,7 @@ export function lordOf(rank: number): Lord | undefined {
   if (rank === LORD_RANK.caldera) return MOUNTAIN_LORD;
   if (rank === LORD_RANK.empress) return COURT_STATS.QE;
   if (rank === SKY_RANK.J2 || rank === SKY_RANK.J3) return SKY_STATS[rank === SKY_RANK.J2 ? 'J2' : 'J3'];
-  return rank === LORD_RANK.stag ? CROWN_STAG : undefined;
+  return rank === LORD_RANK.stag ? CROWN_STAG : isCalamity(guardOf(rank)) ? guardRow(rank) : undefined;
 }
 /** The stat row of a field boss or of a lesser guard of a great hall. */
 export const statsOf = (rank: number): Lord | undefined => guardRow(rank) ?? lordOf(rank);
@@ -56,10 +58,13 @@ export function giantRing(rank: number): number | undefined {
   return lordOf(rank) ? 3.1 : undefined;
 }
 /** A field boss's id by rank: its camp, portrait and icon share it. */
-export function lordId(rank: number): typeof CALDERA | typeof STAG | typeof EMPRESS | typeof SKY_EMPEROR | undefined {
+type LordId = typeof CALDERA | typeof STAG | typeof EMPRESS | typeof SKY_EMPEROR | (typeof FIEND_KEY)[CalamityId];
+export function lordId(rank: number): LordId | undefined {
   if (rank === LORD_RANK.caldera) return CALDERA;
   if (rank === LORD_RANK.empress) return EMPRESS;
   if (rank === SKY_RANK.J2 || rank === SKY_RANK.J3) return SKY_EMPEROR;
+  const guard = guardOf(rank);
+  if (isCalamity(guard)) return FIEND_KEY[guard];
   return rank === LORD_RANK.stag ? STAG : undefined;
 }
 

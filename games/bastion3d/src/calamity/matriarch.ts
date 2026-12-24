@@ -4,7 +4,6 @@ import {
   BURROW,
   HUNGER,
   JAWS,
-  MATRIARCH_NATURE,
   type MatriarchMove,
   matriarchClip,
   SIPHON,
@@ -27,7 +26,7 @@ export class Matriarch extends Calamity {
   frenzy = 0;
 
   constructor(x: number, z: number, yaw: number) {
-    super(MATRIARCH_NATURE, x, z, yaw);
+    super('M33', x, z, yaw);
   }
   override get buried(): boolean {
     return this.clip === 'Under';
@@ -52,7 +51,6 @@ export class Matriarch extends Calamity {
     else if (this.t >= BURROW.under) this.rise();
   }
   protected override finish(): void {
-    if (this.clip === 'Birth') this.drill = 'free';
     if (this.clip === 'Dive') this.begin('Under');
     else super.finish();
   }
@@ -107,7 +105,7 @@ export class Matriarch extends Calamity {
   protected near(move: string): number {
     return NEAR[move] ?? SPIT.far;
   }
-  protected choose(mark: Prey): string | undefined {
+  choose(mark: Prey): string | undefined {
     return chooseMove(this, mark);
   }
   protected land(k: number): void {

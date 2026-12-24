@@ -16,7 +16,7 @@ vi.mock('../audio/sound.ts', () => ({ Snd: { alert: () => {} } }));
 vi.mock('../world/terrain-image.ts', () => ({ terrainImage: () => ({}) }));
 const drawTerritory = vi.fn();
 const drawFog = vi.fn();
-vi.mock('./minimap-camps.ts', () => ({ drawCamps: () => {}, drawSites: () => {} }));
+vi.mock('./minimap-camps.ts', () => ({ drawCamps: () => {}, drawCradles: () => {}, drawSites: () => {} }));
 vi.mock('./minimap-draw.ts', () => ({
   drawAlerts: () => {},
   drawBuildings: () => {},

@@ -5,6 +5,7 @@ import { horde } from '../ai/horde-state.ts';
 import { finalBossDown, inHell } from '../boss/hell.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { FACTION_COUNT, FACTIONS } from '../data/factions.ts';
+import { calamitiesLoom } from '../unsealed/seal.ts';
 import { fDist } from '../world/flow.ts';
 import { cellIdx } from '../world/grid.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
@@ -30,7 +31,8 @@ function knockOut(f: number): void {
 }
 
 /** After a Hell breach only wavesSpent can end the siege, even if both bosses die first. */
-const razeBlocked = (): boolean => G.siege.ruin !== undefined || ((G.bossId >= 0 || inHell()) && !finalBossDown());
+const razeBlocked = (): boolean =>
+  calamitiesLoom() || G.siege.ruin !== undefined || ((G.bossId >= 0 || inHell()) && !finalBossDown());
 
 /** Building b fell (bDestroy, not a quiet removal): its faction is out if b was the last of a 'fallen' rule's keys
  *  (with `boss`, once the boss is also down). */
@@ -57,7 +59,7 @@ function cutOff(i: number): boolean {
  *  (G.waveLeft counts them once the rest holds). */
 function wavesSpent(): boolean {
   if (G.rules.endless) return false;
-  if (!G.finalSpawned || G.spawnQ.length || !finalBossDown()) return false;
+  if (!G.finalSpawned || G.spawnQ.length || !finalBossDown() || calamitiesLoom()) return false;
   // Finished products may still be queued at their doors while the crowd is full.
   let left = horde()?.industry.jobs.length ?? 0;
   for (let i = 0; i < Z.n; i++) if (Z.wave[i] > 0 && Z.state[i] !== ZSTATE.dying && !cutOff(i)) left++;
