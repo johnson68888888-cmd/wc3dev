@@ -119,7 +119,7 @@ export const SPIRE = {
     windup: 1,
     top: 6.1,
     ahead: 5.8,
-    note: '光束笔直打到地面，横切敌群后一路犁向远处，灼痕随后逐段炸开',
+    note: '光束笔直打到地面，横扫敌群，扫过的地面当场犁开掀起',
   },
   T06: {
     range: 0,
@@ -148,8 +148,8 @@ export const COMET = { falls: 0.85, r: 8 } as const;
 export const LANCE_SEAT = { y: 3.92, z: -0.5 } as const;
 /** What its barrel tips about, from there. */
 export const LANCE_HINGE = { y: 1.6, z: 0 } as const;
-/** The lance's one straight beam: its foot crosses the crowd over `side` metres each way, then races out to `reach`. */
-export const BLADE = { lasts: 1, turns: 0.48, side: 7, cuts: 15, r: 3.2, after: 0.45, reach: 48, dip: 0.22 } as const;
+/** The lance's one straight beam: its foot ploughs across the crowd, `side` metres to each hand of its foe. */
+export const BLADE = { lasts: 0.8, side: 14, cuts: 15, r: 4, after: 0.12, dip: 0.22 } as const;
 export const SPIRE_DOME = { r: 15, shots: 40, back: 7, bursts: 18, dmg: 240 } as const;
 /** Pairings the high tower waits for; stars that fall, the last of them much the greatest. */
 export const SENTENCE = { needs: 4, warns: 1.5, r: 12, stars: 9, apart: 0.11, last: 0.75, great: 10 } as const;

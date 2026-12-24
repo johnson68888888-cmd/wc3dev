@@ -102,13 +102,10 @@ export const SPIRE_SPELLS: Partial<Record<SpireId, (s: Shot) => void>> = {
   T04: comet,
   T07: starfall,
 };
-/** Where the foot of the lance's beam stands `u` of the way through: its way off the middle, and how far out. */
-export function footAt(far: number, u: number): { turn: number; out: number } {
-  const half = Math.min(0.5, BLADE.side / far);
-  const ease = (v: number): number => v * v * (3 - 2 * v);
-  if (u < BLADE.turns) return { turn: half * (2 * ease(u / BLADE.turns) - 1), out: far };
-  const v = Math.min(1, (u - BLADE.turns) / (1 - BLADE.turns));
-  return { turn: half * (1 - ease(v)), out: far + Math.max(0, BLADE.reach - far) * v * v };
+/** How far off the middle the lance looks `u` of the way through its sweep: slow to bite, then hard across. */
+export function sweepAt(far: number, u: number): number {
+  const half = Math.min(0.75, BLADE.side / far);
+  return half * (2 * u * u * (3 - 2 * u) - 1);
 }
 /** The beam's foot has gone from `a` to `b`: what stood there is struck, and the ground goes up a moment later. */
 export function cutAlong(by: By, cast: number, a: [number, number], b: [number, number], dmg: number): void {

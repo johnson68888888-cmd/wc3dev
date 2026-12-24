@@ -10,7 +10,7 @@ import { groundY } from '../world/heights.ts';
 import { towards } from './flight.ts';
 import { WELLS, wellAt } from './marks.ts';
 import { nextId, REALM, sign } from './realm.ts';
-import { cutAlong, footAt, SPIRE_SPELLS } from './spire-acts.ts';
+import { cutAlong, SPIRE_SPELLS, sweepAt } from './spire-acts.ts';
 import { raiseWard, WARDS, type Ward } from './wards.ts';
 
 export class Spire {
@@ -69,8 +69,8 @@ export class Spire {
   }
   /** Way, bow of the barrel and foot of the beam `u` of the way through its cut. */
   beamAt(u: number): { yaw: number; dip: number; foot: [number, number] } {
-    const { turn, out } = footAt(this.far, u);
-    const yaw = this.sweep + turn;
+    const out = this.far;
+    const yaw = this.sweep + sweepAt(out, u);
     return { yaw, dip: bowed(out), foot: [this.x + Math.sin(yaw) * out, this.z + Math.cos(yaw) * out] };
   }
   /** The barrier is up. */
@@ -120,7 +120,7 @@ export class Spire {
     const off = Math.atan2(q.x - this.x, q.z - this.z) - this.yaw;
     const turn = Math.atan2(Math.sin(off), Math.cos(off));
     this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), 2.6 * dt);
-    this.far = Math.min(40, Math.max(13, Math.hypot(q.x - this.x, q.z - this.z) + 2.5));
+    this.far = Math.min(SPIRE.T05.range, Math.max(13, Math.hypot(q.x - this.x, q.z - this.z) + 2.5));
     this.dip += (bowed(this.far) - this.dip) * Math.min(1, 5 * dt);
   }
   private shelter(dt: number): void {
@@ -174,7 +174,7 @@ export class Spire {
     else if (left >= 0.25) this.sweep = this.yaw;
     else {
       const u = 1 - left / 0.25;
-      this.yaw = this.sweep + footAt(this.far, 0).turn * u * u * (3 - 2 * u);
+      this.yaw = this.sweep + sweepAt(this.far, 0) * u * u * (3 - 2 * u);
     }
   }
   /** The foot of the beam goes its way and cuts piece after piece. */
