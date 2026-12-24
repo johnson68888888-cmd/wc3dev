@@ -71,7 +71,13 @@ export class MageBody {
       );
   }
   private dress(root: T.Object3D): void {
-    const how = { warm: WARM.includes(this.id), ghost: this.ghost, seam: isLord(this.id) ? this.seam : undefined };
+    const gleam = this.id === 'S03A' ? ([0.12, 0.5, 1.3] as const) : undefined;
+    const how = {
+      gleam,
+      warm: WARM.includes(this.id),
+      ghost: this.ghost,
+      seam: isLord(this.id) ? this.seam : undefined,
+    };
     let mat: T.Material | undefined;
     root.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
@@ -227,7 +233,7 @@ export class Company {
     if (root.visible && m.clip === 'Walk' && moved < 3) b.walked += moved;
     const t = Math.max(0, m.t - lag);
     const sink = m.down ? Math.max(0, t - mageClip(m.id, 'Death').seconds - 1.2) * 0.9 : 0;
-    root.visible = !hidden(m, t);
+    root.visible = true;
     root.position.set(x, y - sink, z);
     root.rotation.y = lerpAngle(m.pyaw, m.yaw, a) - Math.PI / 2;
     root.scale.setScalar(Math.max(0.02, ghostly(m, REALM.time - lag)));
@@ -243,9 +249,4 @@ export class Company {
     blobPush(x, y, z, body * 1.15);
     if (!m.ghost) hpPush(x, y + tall + 0.45, z, 0.7 + body, Math.max(0, m.hp / m.whole));
   }
-}
-/** The witch is behind her hats, or on her way through a star. */
-function hidden(m: Mage, t: number): boolean {
-  if (m.clip === 'Ultimate' && m.id === 'F1') return t > 1.05 && t < 1.98;
-  return m.clip === 'Swap' && t > 0.62 && t < 0.86;
 }

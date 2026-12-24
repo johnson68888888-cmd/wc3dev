@@ -34,14 +34,6 @@ const FLY: Record<ShotKind, Fly> = {
       l.glint([q[0] + off, q[1] - k * 0.07, q[2] + off], 0.34, HUES.star, 0.9 - k * 0.15);
     }
   },
-  chaser(l, s, p, _w, t) {
-    tail(s, t, 0.42, 0.34, HUES.arcane);
-    tail(s, t, 0.26, 0.2, HUES.star);
-    // it burns brighter when it has made up its mind
-    const set = s.life - t < s.lock ? 1 : 0;
-    l.glint(p, 2.4 + set * 0.8 * Math.abs(Math.sin(t * 40)), HUES.star, 1.6 + set * 0.6);
-    l.storm.glow(p[0], p[1], p[2], 1.6, HUES.arcane, 0.6);
-  },
   page(l, s, p, way, t) {
     tail(s, t, 0.16, 0.36, HUES.arcane, 0.8);
     l.pages.put(p, Math.atan2(way[0], way[2]) + Math.PI / 2, 0.15, t * 16, [1.1, 1.3, 1.1], 2.2);

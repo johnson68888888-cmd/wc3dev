@@ -5,6 +5,7 @@ import type { Loom } from './loom.ts';
 import { easedTo, type HUES, type SignShow } from './spells.ts';
 
 const FULL9 = Math.PI * 2;
+const STEPS = 5;
 type S = Parameters<SignShow>[1];
 /** Stone thrown up out of the ground: `n` lumps, `fast` m/s. */
 export function rubble(l: Loom, s: S, n: number, fast: number, size: number, a: number, heat: number): void {
@@ -30,7 +31,7 @@ export function rubble(l: Loom, s: S, n: number, fast: number, size: number, a: 
     );
   }
 }
-/** Cracks running out from the middle to `r` metres, forked once. */
+/** Cracks running out from the middle to `r` metres, forked here and there. */
 export function rends(
   l: Loom,
   s: S,
@@ -45,11 +46,19 @@ export function rends(
   for (let k = 0; k < n; k++) {
     let turn = ((k + 0.6 * dice(k + s.seed, 731)) / n) * FULL9;
     let was = [s.x + Math.cos(turn) * 0.4, s.z + Math.sin(turn) * 0.4];
-    for (let j = 1; j <= 3; j++) {
-      const out = (r * j * (0.75 + 0.35 * dice(k * 5 + j + s.seed, 732))) / 3;
-      turn += (dice(k * 5 + j + s.seed, 733) - 0.5) * 0.5;
+    const long = r * (0.55 + 0.55 * dice(k + s.seed, 734));
+    for (let j = 1; j <= STEPS; j++) {
+      const roll = dice(k * 5 + j + s.seed, 733) - 0.5;
+      turn += roll * 0.34;
+      const out = (long * j) / STEPS;
       const to = [s.x + Math.cos(turn) * out, s.z + Math.sin(turn) * out];
-      if (a > (j - 1) * 0.04) l.crack(was, to, 1.15 - j * 0.25, tint, heat, s.seed + k * 5 + j);
+      const wide = 1.2 * (1 - (j - 1) / STEPS) + 0.2;
+      if (a > (j - 1) * 0.025) l.crack(was, to, wide, tint, heat, s.seed + k * 5 + j);
+      if (Math.abs(roll) > 0.3 && a > j * 0.03) {
+        const fork = turn - Math.sign(roll) * 0.8;
+        const end = [to[0] + Math.cos(fork) * r * 0.16, to[1] + Math.sin(fork) * r * 0.16];
+        l.crack(to, end, wide * 0.6, tint, heat * 0.8, s.seed + k * 9 + j);
+      }
       was = to;
     }
   }

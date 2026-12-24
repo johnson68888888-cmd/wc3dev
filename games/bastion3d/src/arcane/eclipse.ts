@@ -1,37 +1,19 @@
-// The black sun as things in the scene: the ball, its corona and the shadow it throws. Asked for frame by frame.
+// The shadow of the dead star on the ground, with two lanes of sun left through it. Asked for frame by frame.
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { camera } from '../render/render.ts';
 import { vec4Dial } from '../sky/cosmos-ink.ts';
-import { blackBall, coronaInk, duskFloor, SUN_RIM } from './eclipse-ink.ts';
+import { duskFloor } from './eclipse-ink.ts';
 
 export class Eclipse {
   readonly group = new T.Group();
-  private readonly life = vec4Dial();
   private readonly at = vec4Dial();
   private readonly mood = vec4Dial();
   private readonly corner = uniform(new T.Vector2());
-  private readonly ball = new T.Mesh(new T.SphereGeometry(1, 64, 40), blackBall(this.life));
-  private readonly corona = new T.Mesh(new T.PlaneGeometry(2, 2), coronaInk(this.life));
   private readonly floor = duskFloor(this.at, this.mood, this.corner);
-  private hung = false;
   private dark = false;
 
   constructor() {
-    this.corona.renderOrder = 8;
-    this.corona.frustumCulled = false;
-    this.group.add(this.ball, this.corona, this.floor);
-  }
-  /** The sun `r` metres wide at (x, y, z); `tall` draws it out downwards; `gone` of its corona. */
-  sun([x, y, z]: readonly number[], r: number, t: number, heat: number, gone = 0, tall = 1): void {
-    if (r < 0.03) return;
-    this.hung = true;
-    this.ball.position.set(x, y, z);
-    this.ball.scale.set(r / Math.sqrt(tall), r * tall, r / Math.sqrt(tall));
-    this.corona.position.copy(this.ball.position);
-    this.corona.quaternion.copy(camera.quaternion);
-    this.corona.scale.setScalar(r / SUN_RIM);
-    this.life.value.set(t, heat, gone, 0);
+    this.group.add(this.floor);
   }
   /** Its shadow `r` metres round (x, z), `dark` 0..1; lanes along `yaw` as bright as `lane`, `tense` 0..1. */
   shade(x: number, z: number, r: number, dark: number, yaw: number, lane: number, tense: number, t: number): void {
@@ -42,8 +24,7 @@ export class Eclipse {
     this.corner.value.set(Math.round(x), Math.round(z));
   }
   end(): void {
-    this.ball.visible = this.corona.visible = this.hung;
     this.floor.visible = this.dark;
-    this.hung = this.dark = false;
+    this.dark = false;
   }
 }

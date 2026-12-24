@@ -1,12 +1,14 @@
 // The master of the arcane court: one body in three forms. At two shares of her life she becomes the next, in order and
 // once each, whatever struck her: what a blow had left over waits until the change is done.
-import { LORD_TURNS, LORDS, type LordId, type MageId, moveOf } from '../data/arcane.ts';
+import { LORD_TURNS, LORDS, type LordId, type MageId, type MageMove, moveOf } from '../data/arcane.ts';
 import type { FactionId } from '../data/factions.ts';
 import { nearest } from '../sky/blows.ts';
 import { groundY } from '../world/heights.ts';
 import { Mage } from './mage.ts';
 import { atEase } from './mage-kit.ts';
 import { sign, voidOf } from './realm.ts';
+import { slipAway } from './traps.ts';
+import { followed } from './trio.ts';
 
 export class Lord extends Mage {
   private readonly first: LordId;
@@ -37,6 +39,10 @@ export class Lord extends Mage {
     this.hp = line;
     this.ripe = true;
     if (!moveOf(this.id, this.clip)?.great) this.turn();
+  }
+  override strike(m: MageMove): void {
+    super.strike(m);
+    followed(this, m);
   }
   /** Leaves what she was doing and changes. */
   private turn(): void {
@@ -73,6 +79,7 @@ export class Lord extends Mage {
   }
   override step(dt: number): void {
     super.step(dt);
+    slipAway(this);
     if (this.drill !== 'turn' || !atEase(this.clip) || this.rest > 0) return;
     // the same way as in a fight: a wound that takes her across the line
     this.take(this.hp - (LORD_TURNS[this.turned] ?? 0) * this.whole + 1);

@@ -1,0 +1,281 @@
+// The hatted witch plays her cards: she deals one, lays three face down, nails one into the ground and calls the
+// beast out of it, and fans five before her that become one.
+import { table } from '../duty/keys.mjs';
+import { REST } from './witch-stand.mjs';
+
+/** Off the deck, across the breast, gone. */
+const DEAL = 0.36;
+const dealt = {
+  hip: [0.08, -0.06, 0],
+  hips: [4, -14, 0],
+  chest: [6, -20, 0],
+  head: [-2, 30, 0],
+  clavL: [2, 8],
+  handL: [0.5, 0.04, 0.2],
+  wristL: [0, 0, -30],
+  curlL: [0.1],
+  handR: [0.02, -0.12, 0.42],
+  haft: [-0.4, 0.86, 0.3],
+  footL: [0.24, 0, -0.02, 0, 3],
+  footR: [-0.12, 0, -0.02, -28, 18],
+};
+const deal = table(REST, [
+  [0, REST],
+  [
+    0.17,
+    {
+      hip: [-0.04, -0.04, 0.03],
+      hips: [0, 18, 0],
+      chest: [-4, 18, 0],
+      head: [4, -30, 0],
+      handL: [0.26, 0.04, -0.22],
+      poleL: [-0.2, -0.5, 1],
+      wristL: [0, 0, 20],
+      curlL: [0.55],
+      footL: [0.14, 0.05, -0.02, 6, 4],
+    },
+  ],
+  [0.27, { handL: [0.22, 0.09, -0.26], hips: [0, 22, 0], chest: [-6, 23, 0] }],
+  [DEAL, dealt],
+  [0.52, { handL: [0.44, 0, 0.36], chest: [5, -26, 0], hips: [4, -18, 0] }],
+  [1, REST],
+]);
+/** Three at once, high over the head and flat onto the ground. */
+const LAY = 0.45;
+const lay = table(REST, [
+  [0, REST],
+  [
+    0.24,
+    {
+      hip: [-0.06, 0.03, 0],
+      hips: [-4, 12, 0],
+      chest: [-16, 12, 0],
+      head: [-4, -18, 0],
+      handL: [0.1, 0.46, 0.26],
+      poleL: [-0.3, -0.4, 1],
+      wristL: [0, 0, 20],
+      curlL: [0.55],
+      handR: [0.02, -0.06, 0.42],
+      haft: [-0.5, 0.8, 0.3],
+      footL: [0.12, 0.08, -0.02, 10, 4],
+    },
+  ],
+  [0.35, { handL: [0.06, 0.48, 0.27], chest: [-19, 15, 0] }],
+  [
+    LAY,
+    {
+      hip: [0.12, -0.16, 0],
+      hips: [12, -8, 0],
+      chest: [24, -12, 0],
+      head: [-20, 14, 0],
+      handL: [0.46, -0.26, 0.16],
+      wristL: [0, 0, -50],
+      curlL: [0],
+      footL: [0.34, 0, -0.02, 0, 3],
+      footR: [-0.16, 0, 0, -34, 18],
+    },
+  ],
+  [0.62, { handL: [0.42, -0.3, 0.3], chest: [24, -20, 0] }],
+  [0.95, { handL: [0.24, 0.1, 0.3], wristL: [0, 0, -20], chest: [2, -4, 0], hips: [2, -8, 0], hip: [0, -0.04, 0.02] }],
+  [1.4, REST],
+]);
+/** Tossed up, driven down with the head of the staff, held there; then the staff tears it open. */
+const NAIL = [0.3, 0.72];
+const nail = table(REST, [
+  [0, REST],
+  [
+    0.18,
+    {
+      hip: [0, -0.1, 0],
+      hips: [6, 0, 0],
+      chest: [14, 0, 0],
+      head: [6, 0, 0],
+      handL: [0.3, -0.26, 0.04],
+      wristL: [0, 0, 20],
+      curlL: [0.6],
+    },
+  ],
+  [
+    NAIL[0],
+    {
+      hip: [0, 0.05, 0],
+      hips: [-4, 0, 0],
+      chest: [-14, 0, 0],
+      head: [-24, 0, 0],
+      handL: [0.34, 0.38, 0.12],
+      poleL: [-0.2, -0.5, 1],
+      wristL: [0, 0, -40],
+      curlL: [0],
+      handR: [0.1, 0.06, 0.34],
+      haft: [-0.2, 0.95, 0.2],
+    },
+  ],
+  [
+    0.55,
+    {
+      hip: [0.04, 0.42, 0],
+      hips: [-8, 10, 0],
+      chest: [-22, 12, 0],
+      head: [-6, -10, 0],
+      handR: [-0.02, 0.52, 0.16],
+      poleR: [-0.4, -0.3, 1],
+      haft: [-0.66, 0.72, 0.1],
+      handL: [0.2, 0.2, 0.36],
+      footR: [-0.16, 0.42, 0, -60, 10],
+      footL: [0.1, 0.56, -0.03, -30, 4],
+    },
+  ],
+  [0.62, { handR: [0.16, 0.48, 0.12], haft: [0.24, 0.96, 0.06] }],
+  [0.67, { handR: [0.36, 0.26, 0.06], haft: [0.94, 0.3, 0] }],
+  [
+    NAIL[1],
+    {
+      hip: [0.06, -0.3, 0],
+      hips: [16, -6, 0],
+      waist: [8, 0, 0],
+      chest: [26, -8, 0],
+      head: [-26, 8, 0],
+      handR: [0.44, -0.02, 0.06],
+      poleR: [-0.5, -0.3, 0.8],
+      haft: [0.62, -0.78, 0.02],
+      handL: [-0.2, 0.02, 0.42],
+      wristL: [0, 0, -20],
+      footL: [0.3, 0, -0.02, 0, 3],
+      footR: [-0.24, 0, 0, -44, 18],
+    },
+  ],
+  [0.86, { hip: [0.07, -0.34, 0], chest: [28, -8, 0] }],
+  [1.4, { hip: [0.06, -0.33, 0], chest: [27, -8, 0], head: [-30, 8, 0], haft: [0.6, -0.8, 0.02] }],
+  [
+    1.66,
+    {
+      hip: [-0.02, 0.05, 0],
+      hips: [-6, 14, 0],
+      waist: [-2, 0, 0],
+      chest: [-18, 16, 0],
+      head: [-10, -20, 0],
+      handR: [0.2, 0.46, 0.24],
+      haft: [0.3, 0.92, 0.2],
+      handL: [0.06, -0.1, 0.42],
+      footL: [0.18, 0, -0.03, 0, 4],
+      footR: [-0.1, 0, -0.02, -20, 16],
+    },
+  ],
+  [1.84, { handR: [0.16, 0.48, 0.26], chest: [-20, 18, 0] }],
+  [2.4, REST],
+]);
+/** Five fanned from side to side; clapped into one; she points and it goes; she catches what is left of it. */
+const FIVE = [1.2, 1.9, 2.25, 2.8];
+const five = table(REST, [
+  [0, REST],
+  [
+    0.16,
+    {
+      hip: [-0.03, -0.04, 0],
+      hips: [0, 18, 0],
+      chest: [2, 20, 0],
+      head: [6, -20, 0],
+      handL: [0.3, 0.02, -0.26],
+      poleL: [-0.2, -0.5, 1],
+      wristL: [0, 0, 20],
+      curlL: [0.5],
+      handR: [0, -0.1, 0.4],
+      haft: [-0.3, 0.9, 0.3],
+    },
+  ],
+  [
+    0.42,
+    {
+      hip: [0, 0, 0],
+      hips: [0, -16, 0],
+      chest: [-4, -22, 0],
+      head: [-2, 26, 0],
+      handL: [0.34, 0.1, 0.44],
+      wristL: [0, 0, -30],
+      curlL: [0],
+    },
+  ],
+  [0.8, { handL: [0.3, 0.12, 0.46], head: [-4, 6, 0] }],
+  [
+    1.02,
+    {
+      hip: [-0.04, 0.24, 0],
+      hips: [-6, 0, 0],
+      chest: [-22, 0, 0],
+      head: [-20, 0, 0],
+      handL: [0.12, 0.46, 0.28],
+      handR: [0.1, 0.44, 0.3],
+      haft: [-0.3, 0.94, 0],
+      footR: [-0.12, 0.26, 0, -50, 10],
+      footL: [0.04, 0.36, -0.03, -40, 4],
+    },
+  ],
+  [
+    FIVE[0],
+    {
+      hip: [0.08, -0.16, 0],
+      hips: [8, -8, 0],
+      chest: [16, -10, 0],
+      head: [-14, 12, 0],
+      handL: [0.5, 0.02, 0.1],
+      wristL: [0, 0, -60],
+      handR: [-0.02, -0.12, 0.44],
+      haft: [-0.7, 0.6, 0.3],
+      footL: [0.28, 0, -0.02, 0, 3],
+      footR: [-0.16, 0, 0, -30, 18],
+    },
+  ],
+  [1.4, { chest: [14, -12, 0], head: [-10, 12, 0] }],
+  [FIVE[1], { hip: [0.08, -0.12, 0], chest: [10, -12, 0], handL: [0.5, 0.08, 0.12] }],
+  [FIVE[2], { hip: [0.1, -0.14, 0], chest: [14, -12, 0], handL: [0.51, 0.04, 0.1], head: [-14, 12, 0] }],
+  [
+    2.6,
+    {
+      hip: [-0.05, -0.04, 0],
+      hips: [-2, 22, 0],
+      chest: [-8, 26, 0],
+      head: [-4, -40, 0],
+      handL: [0.3, 0.12, -0.24],
+      poleL: [-0.2, -0.4, 1],
+      wristL: [0, 0, 0],
+      curlL: [0.2],
+    },
+  ],
+  [
+    FIVE[3],
+    {
+      hip: [0.1, -0.14, 0],
+      hips: [6, -20, 0],
+      chest: [14, -28, 0],
+      head: [-8, 36, 0],
+      handL: [0.4, -0.12, 0.42],
+      wristL: [0, 0, -30],
+      curlL: [0],
+    },
+  ],
+  [3, { chest: [12, -32, 0], handL: [0.34, -0.14, 0.44] }],
+  [
+    3.45,
+    {
+      hip: [0, 0, 0.05],
+      hips: [0, -14, -5],
+      chest: [-6, -8, 4],
+      head: [4, 16, -10],
+      handL: [0.36, 0.17, 0.2],
+      wristL: [0, 20, 10],
+      curlL: [0.45],
+      footL: [0.1, 0, -0.04, 0, 4],
+      footR: [-0.05, 0, -0.03, 0, 14],
+      handR: [0.12, -0.16, 0.3],
+      haft: [0.04, 0.99, 0.12],
+    },
+  ],
+  [3.62, { handL: [0.35, 0.15, 0.19], curlL: [0.75], head: [6, 14, -12] }],
+  [4.3, REST],
+]);
+export const CARD_CLIPS = [
+  { name: 'Attack', seconds: 1, loop: false, hits: [DEAL], key: deal },
+  { name: 'Lay', seconds: 1.4, loop: false, hits: [LAY], key: lay },
+  { name: 'Summon', seconds: 2.4, loop: false, hits: NAIL, key: nail },
+  { name: 'Ultimate', seconds: 4.3, loop: false, hits: FIVE, key: five },
+];

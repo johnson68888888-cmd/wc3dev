@@ -58,11 +58,13 @@ interface Clip {
   readonly hits?: readonly number[];
   readonly tip?: readonly (readonly number[])[];
 }
-export function mageClip(id: MageId, clip: string): Clip {
+/** The motion `clip` of a figure, or of the beast she calls. */
+export function clipOf(id: string, clip: string): Clip {
   const c = (CLIPS as Record<string, Record<string, Clip>>)[id]?.[clip];
   if (!c) throw Error(`${id} has no clip ${clip}`);
   return c;
 }
+export const mageClip = (id: MageId, clip: string): Clip => clipOf(id, clip);
 /** The second blow `k` of `clip` lands at. */
 export const beatOf = (id: MageId, clip: string, k = 0): number => mageClip(id, clip).hits?.[k] ?? 0;
 
@@ -80,39 +82,63 @@ const blow = (name: string, cast: number, note: string): MageMove => ({ clip: 'A
 /** The first is the ordinary blow, the last the greatest. */
 export const MAGE_MOVES: Readonly<Record<MageId, readonly MageMove[]>> = {
   F1: [
-    blow('弹星', 13, '杖尖甩出一颗弧线星弹，落地炸成星砂'),
-    { clip: 'Swap', name: '摘星换位', note: '掷出星光，人随星走，原地留下的帽影随后塌落炸开', cast: 14, wait: 9 },
-    { clip: 'Chase', name: '顽星追逐', note: '三颗星错峰追击，临近才锁定落点，可横向躲开', cast: 16, wait: 7 },
+    blow('翻牌', 13, '甩出一张牌，在敌人面前翻成一人高：剑、炎、雷三张轮着来'),
     {
-      clip: 'Ultimate',
-      name: '偷星戏法',
-      note: '三顶巨帽从天扣下，一真两假；星潮喷满全场，只有真身那一侧留着通道',
+      clip: 'Lay',
+      name: '盖放·伏卡',
+      note: '三张大牌扣在地上，踩中就立起，锁链拖人再炸开；被近身时与牌换位',
       cast: 15,
-      wait: 18,
-      great: true,
+      wait: 9,
     },
-  ],
-  S03A: [
-    blow('星页飞刃', 14, '法典翻开，三张书页化作飞刃贯穿一线'),
-    { clip: 'Road', name: '霜星引路', note: '冰径一段段向前冻结，沿途减速并挂上霜印', cast: 15, wait: 7 },
-    { clip: 'Signs', name: '雷星追印', note: '雷星沿霜印依次弹跳，逐个引爆', cast: 17, wait: 7 },
+    { clip: 'Summon', name: '召唤·星兽', note: '法杖把牌钉进地里，星轮法阵裂开，星狮跃出扑进人群', cast: 16, wait: 12 },
     {
       clip: 'Ultimate',
-      name: '星河连咏',
-      note: '前三拍冻出三条冰径，后三拍雷星沿径追击，最后在交汇点掀起冰爆',
-      cast: 16,
+      name: '五卡归一',
+      note: '五张牌合成一张巨牌，星兽真身从牌里走出：落地、咆哮、横扫',
+      cast: 17,
       wait: 20,
       great: true,
     },
   ],
-  S07: [
-    blow('日冕裁线', 15, '日轮脱手，沿指尖金线裁过去再飞回来'),
-    { clip: 'Pull', name: '蚀光牵引', note: '小黑日把敌人拽到一处，随即坍缩', cast: 15, wait: 8 },
-    { clip: 'Rift', name: '王权裂隙', note: '两道金缝划开地面，停一拍后沿缝喷发', cast: 16, wait: 8 },
+  S03A: [
+    blow('落笔', 14, '指尖一划，星墨化成十米长的刀锋'),
+    {
+      clip: 'Winter',
+      name: '翻页·凛冬',
+      note: '整片地面像书页一样翻过来拍下，背面是冰原，留下霜印',
+      cast: 16,
+      wait: 8,
+    },
+    {
+      clip: 'Thunder',
+      name: '翻页·雷原',
+      note: '书页拍下，山峰从纸上弹起，雷在峰与敌人之间连跳三轮',
+      cast: 16,
+      wait: 8,
+    },
     {
       clip: 'Ultimate',
-      name: '万象终焉·黑日坠世',
-      note: '黑日吞光后坠落；两条光隙贯穿危险区，站在里面就安全',
+      name: '终章',
+      note: '巨书在敌人脚下摊开，冰雪城堡立起来；她合上书，连城带人一起夹碎',
+      cast: 17,
+      wait: 22,
+      great: true,
+    },
+  ],
+  S07: [
+    blow('日蚀斩', 15, '一道黑弧切过去，半拍后切口才烧起来'),
+    { clip: 'Pull', name: '蚀光牵引', note: '握拳，把地面连人扯成一团，举高，再砸回去', cast: 15, wait: 8 },
+    {
+      clip: 'Trinity',
+      name: '三相同台',
+      note: '前两个形态的虚影浮在身后，跟着她的下三次出手各补一招',
+      cast: 17,
+      wait: 18,
+    },
+    {
+      clip: 'Ultimate',
+      name: '黑日坠世',
+      note: '单手拽下一颗死星，砸进地里，停一拍再炸开；两道阳光照着的地方是安全的',
       cast: 20,
       wait: 24,
       great: true,
@@ -207,22 +233,6 @@ export const moveOf = (id: MageId, clip: string): MageMove | undefined => MAGE_M
 export const LORD_TURNS = [0.65, 0.3] as const;
 /** Lights of the passive that make it repeat the last pairing. */
 export const LIGHTS = 6;
-/** The black sun: metres of the ground it takes, how far to each side of its middle the two safe lanes run, and
- *  half their width; and what of the clip is what. */
-export const BLACK_SUN = {
-  r: 12,
-  lane: 6,
-  half: 1.5,
-  dmg: 9,
-  lift: 0.8,
-  snap: 2.12,
-  land: beatOf('S07', 'Ultimate'),
-} as const;
-export const inLane = (across: number): boolean => Math.abs(Math.abs(across) - BLACK_SUN.lane) < BLACK_SUN.half;
-/** The hats: how far from the middle they come down, how far the stars reach, half the way out beside the true one. */
-export const HATS = { out: 7, r: 9.5, half: 1.8, falls: [0.3, 0.52, 0.74], dmg: 4.5 } as const;
-/** The six beats: radius of the three roads' ends, half a road's width. */
-export const VERSE_BEATS = { long: 17, half: 1.5, fan: 0.5, burst: 6 } as const;
 export const ECHO = {
   every: 3,
   clones: 12,

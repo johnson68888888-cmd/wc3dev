@@ -1,7 +1,9 @@
 // The court's step: one clock for its fighters, its towers, everything in flight and every blow still to come.
 import './acts-elite.ts';
-import './acts-lord.ts';
+import './acts-empress.ts';
+import './acts-goddess.ts';
 import './acts-rank.ts';
+import './acts-witch.ts';
 import { rake } from '../sky/blows.ts';
 import { clearWar } from '../sky/war.ts';
 import { DEEDS } from './acts.ts';
@@ -12,6 +14,7 @@ import { clearMarks, pair } from './marks.ts';
 import { clearRealm, forgetSigns, REALM } from './realm.ts';
 import { MAGES, mageBy } from './roster.ts';
 import { SPIRES } from './spires.ts';
+import { TRIOS } from './trio.ts';
 import { dropWards, stepWards } from './wards.ts';
 import { fadeGhosts, SHELTER } from './weaver.ts';
 
@@ -72,5 +75,6 @@ export function clearCourt(): void {
   clearMarks();
   clearRealm();
   SHELTER.clear();
+  TRIOS.clear();
   clearWar();
 }

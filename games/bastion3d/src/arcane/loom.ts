@@ -1,5 +1,5 @@
 // Everything the court's effects are woven of, in capped pools: fire, light and dust of the shared storm, ice, leaves
-// of the codex, glints, rifts, frost and cracks on the ground, the floating gear, the hats and the black sun.
+// of the codex, glints, rifts, frost and cracks on the ground, the floating gear and the shadow of the dead star.
 import * as T from 'three/webgpu';
 import { Obsidian } from '../calamity/obsidian.ts';
 import { CardPool } from '../fx/cards.ts';
@@ -10,9 +10,10 @@ import { flockCoat } from './coat.ts';
 import { Eclipse } from './eclipse.ts';
 import { arcanePiece } from './files.ts';
 import { Flock } from './flock.ts';
+import { Grand } from './grand/grand.ts';
 import { crackInk, gateInk, glintInk, iceInk, pageInk, rimeInk } from './inks.ts';
 
-const WARES = { W02: 4, W05: 14, W10: 10, W11: 4, HAT: 12 } as const;
+const WARES = { W02: 4, W05: 14, W10: 10, W11: 4 } as const;
 export type Ware = keyof typeof WARES;
 function leaf(): T.BufferGeometry {
   const geo = new T.PlaneGeometry(0.72, 1, 6, 1);
@@ -31,18 +32,20 @@ export class Loom {
   /** The slab of a called image: only half there, like him. */
   readonly shade: Flock;
   readonly eclipse = new Eclipse();
+  /** The master's own great things. */
+  readonly grand = new Grand();
   readonly group = new T.Group();
   private readonly stars = new CardPool(glintInk(), 900, 9, false);
   private readonly mouths = new CardPool(gateInk(this.storm.fire.time), 26, 7, true);
   private readonly rimes = new CardPool(rimeInk(), 70, 2, false);
-  private readonly rents = new CardPool(crackInk(this.storm.fire.time), 160, 2, true);
+  private readonly rents = new CardPool(crackInk(this.storm.fire.time), 320, 2, true);
 
   constructor() {
     const make = (id: Ware): Flock => {
       const { geo, mat } = arcanePiece(id);
       return new Flock(geo, flockCoat(mat), WARES[id]);
     };
-    this.wares = { W02: make('W02'), W05: make('W05'), W10: make('W10'), W11: make('W11'), HAT: make('HAT') };
+    this.wares = { W02: make('W02'), W05: make('W05'), W10: make('W10'), W11: make('W11') };
     const { geo, mat } = arcanePiece('W05');
     this.shade = new Flock(geo.clone(), flockCoat(mat, true), 4, false);
     this.group.add(
@@ -52,6 +55,7 @@ export class Loom {
       this.pages.mesh,
       ...Object.values(this.wares).map((w) => w.mesh),
       this.eclipse.group,
+      this.grand.group,
       this.stars.mesh,
       this.mouths.mesh,
       this.rimes.mesh,
@@ -91,6 +95,7 @@ export class Loom {
     for (const w of Object.values(this.wares)) w.end();
     this.shade.end();
     this.eclipse.end();
+    this.grand.end();
     for (const p of [this.stars, this.mouths, this.rimes, this.rents]) p.end();
   }
 }

@@ -4,6 +4,7 @@ import { table } from '../duty/keys.mjs';
 import { breathe } from '../tide/steps.mjs';
 import { empress as body } from './body-empress.mjs';
 import { idle, LOOP, REST, WALK, walk, walkLoop } from './empress-stand.mjs';
+import { lifted, SUN, sunfall } from './empress-star.mjs';
 import { collapse, dying, flinch } from './shared.mjs';
 
 Object.assign(WALK, { turn: 7, lean: 0, wide: -0.06, toes: 4 });
@@ -44,7 +45,7 @@ const line = table(REST, [
   [0.66, { handR: [0.3, 0.04, 0.44], chest: [6, -24, 0], hips: [2, -18, 0], head: [0, 40, 0] }],
   [1.25, REST],
 ]);
-/** An open hand, a closing fist: everything in reach is dragged to it. */
+/** An open hand, a closing fist: ground and all is torn up by it, held high, and flung down. */
 const PULL = [0.6, 1.15];
 const pull = table(REST, [
   [0, REST],
@@ -63,26 +64,38 @@ const pull = table(REST, [
     },
   ],
   [PULL[0], { handR: [0.5, 0.1, 0.16], curlR: [0.2] }],
-  [0.85, { curlR: [1], wristR: [0, 0, 0], handR: [0.46, 0.08, 0.14] }],
+  [0.72, { curlR: [1], wristR: [0, 0, 0], handR: [0.44, 0.0, 0.14] }],
+  [
+    0.92,
+    {
+      hip: [-0.05, 0.02, 0],
+      hips: [-6, -8, 0],
+      chest: [-18, -6, 0],
+      head: [-4, 14, 0],
+      handR: [0.12, 0.52, 0.16],
+      poleR: [-0.4, -0.4, 1],
+    },
+  ],
+  [1.05, { handR: [0.08, 0.54, 0.16], chest: [-20, -6, 0] }],
   [
     PULL[1],
     {
-      hip: [-0.1, -0.1, 0],
-      hips: [-4, 6, 0],
-      chest: [-12, 4, 0],
-      head: [8, -10, 0],
-      handR: [0.12, -0.2, 0.2],
-      poleR: [-0.9, -0.2, 0.5],
-      footL: [0.2, 0, -0.03, 10, 4],
-      footR: [-0.14, 0, 0, 0, 16],
+      hip: [0.08, -0.16, 0],
+      hips: [12, 2, 0],
+      chest: [26, 4, 0],
+      head: [-18, -6, 0],
+      handR: [0.44, -0.34, 0.12],
+      footL: [0.26, 0, -0.03, 0, 4],
+      footR: [-0.14, 0, 0, -18, 16],
     },
   ],
-  [1.4, { hip: [-0.08, -0.08, 0], handR: [0.1, -0.24, 0.2] }],
+  [1.36, { handR: [0.42, -0.36, 0.14], chest: [24, 4, 0], curlR: [1] }],
+  [1.5, { curlR: [0.2] }],
   [1.9, REST],
 ]);
-/** Both arms part as if tearing cloth: the ground opens along the line between them. */
-const RIFT = 0.82;
-const rift = table(REST, [
+/** Both arms part as if drawing a curtain: who she was steps out from behind her, on either side. */
+const TRINE = 0.82;
+const trine = table(REST, [
   [0, REST],
   [
     0.45,
@@ -103,7 +116,7 @@ const rift = table(REST, [
   ],
   [0.68, { handR: [0.34, 0.3, -0.18], handL: [0.34, 0.3, -0.18], chest: [-12, 0, 0], hip: [-0.05, 0.03, 0] }],
   [
-    RIFT,
+    TRINE,
     {
       hip: [0.08, -0.12, 0],
       hips: [8, 0, 0],
@@ -119,97 +132,6 @@ const rift = table(REST, [
   ],
   [1.1, { handR: [0.14, -0.28, 0.42], handL: [0.14, -0.28, 0.42], chest: [14, 0, 0], curlR: [0.4], curlL: [0.4] }],
   [1.8, REST],
-]);
-/** The black sun. Calls it up, holds the sky on one palm, one breath of nothing, and presses it down. */
-const SUN = 2.5;
-const lifted = (up) => ({ footR: [-0.04, up, -0.05, -42, 5], footL: [-0.16, up + 0.12, -0.05, -56, 5] });
-const sunfall = table(REST, [
-  [0, REST],
-  [
-    0.45,
-    {
-      hip: [-0.03, -0.1, 0],
-      hips: [6, 0, 0],
-      chest: [16, 0, 0],
-      head: [8, 0, 0],
-      handR: [0.24, -0.42, 0.14],
-      handL: [0.24, -0.42, 0.14],
-      poleL: [-0.7, -0.4, 0.6],
-      wristR: [0, 0, -60],
-      wristL: [0, 0, -60],
-      curlR: [0],
-      curlL: [0],
-    },
-  ],
-  [
-    0.95,
-    {
-      hip: [0, 0.34, 0],
-      hips: [-4, 0, 0],
-      chest: [-16, 0, 0],
-      head: [-16, 0, 0],
-      handR: [0.12, 0.34, 0.36],
-      handL: [0.12, 0.34, 0.36],
-      poleR: [-0.4, -0.5, 0.8],
-      poleL: [-0.4, -0.5, 0.8],
-      wristR: [0, 0, -40],
-      wristL: [0, 0, -40],
-      ...lifted(0.36),
-    },
-  ],
-  [
-    2.1,
-    {
-      hip: [0, 0.62, 0],
-      chest: [-24, -4, 0],
-      head: [-24, 4, 0],
-      handR: [0.04, 0.55, 0.1],
-      handL: [0.0, 0.1, 0.44],
-      wristL: [0, 0, 0],
-      ...lifted(0.64),
-    },
-  ],
-  // the hush: only the arm rises that last hand's breadth, and she looks down at them
-  [
-    2.36,
-    {
-      hip: [-0.02, 0.68, 0],
-      hips: [-6, -8, 0],
-      chest: [-24, -10, 0],
-      head: [16, 16, 0],
-      handR: [-0.06, 0.56, 0.1],
-      ...lifted(0.7),
-    },
-  ],
-  [
-    SUN,
-    {
-      hip: [0.1, 0.42, 0],
-      hips: [12, 8, 0],
-      waist: [6, 0, 0],
-      chest: [28, 10, 0],
-      head: [-14, -14, 0],
-      handR: [0.46, -0.24, 0.1],
-      wristR: [0, 0, -76],
-      handL: [-0.22, 0.08, 0.42],
-      footR: [-0.2, 0.46, -0.05, -44, 5],
-      footL: [-0.36, 0.62, -0.05, -60, 5],
-    },
-  ],
-  [2.66, { hip: [0.12, 0.34, 0], chest: [32, 12, 0], handR: [0.44, -0.34, 0.1] }],
-  [3.2, { hip: [0.06, 0.24, 0], chest: [14, 4, 0], head: [0, 0, 0], handR: [0.4, -0.3, 0.16], ...lifted(0.26) }],
-  [
-    3.8,
-    {
-      hip: [0, -0.06, 0],
-      hips: [2, -4, 0],
-      chest: [4, -2, 0],
-      head: [2, 8, 0],
-      footR: [-0.06, 0, -0.02, 0, 10],
-      footL: [0.06, 0, -0.03, 0, 4],
-    },
-  ],
-  [4.3, REST],
 ]);
 /** The sun opens behind her while she is still falling; she lands on it and is crowned. */
 const arise = table(REST, [
@@ -271,8 +193,8 @@ export const empress = {
     { name: 'Walk', seconds: walkLoop, loop: true, stride: WALK.stride, key: (t) => walk(t / walkLoop) },
     { name: 'Attack', seconds: 1.25, loop: false, hits: [LINE], key: line },
     { name: 'Pull', seconds: 1.9, loop: false, hits: PULL, key: pull },
-    { name: 'Rift', seconds: 1.8, loop: false, hits: [RIFT], key: rift },
-    { name: 'Ultimate', seconds: 4.3, loop: false, hits: [SUN], key: sunfall },
+    { name: 'Trinity', seconds: 1.8, loop: false, hits: [TRINE], key: trine },
+    { name: 'Ultimate', seconds: 4.8, loop: false, hits: SUN, key: sunfall },
     { name: 'Arise', seconds: 2.8, loop: false, hits: [0.95, 1.8], key: arise },
     { name: 'Hurt', seconds: 0.5, loop: false, key: flinch(REST, 0.6) },
     dying(collapse(REST)),

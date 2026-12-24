@@ -15,6 +15,7 @@ import {
 import * as T from 'three/webgpu';
 import { GU } from '../render/uniforms.ts';
 
+const GLEAM = [0.42, 0.3, 1.25] as const;
 export type Seam = ReturnType<typeof uniform<'vec2', T.Vector2>>;
 export interface Coat {
   /** What burns in the painting: its violet and blue stones, or its embers. */
@@ -22,6 +23,8 @@ export interface Coat {
   /** x: height of the seam in the world, y: +1 whole above it, -1 whole below, 0 whole. */
   seam?: Seam;
   ghost?: boolean;
+  /** Colour of an image's own light. */
+  gleam?: readonly [number, number, number];
 }
 export function coat(src: T.MeshStandardMaterial, power: T.Node<'float'>, how: Coat = {}): T.MeshStandardNodeMaterial {
   const m = new T.MeshStandardNodeMaterial();
@@ -47,7 +50,7 @@ export function coat(src: T.MeshStandardMaterial, power: T.Node<'float'>, how: C
     const rim = normalWorld.dot(eye).abs().min(1).oneMinus();
     m.transparent = true;
     m.opacityNode = rim.mul(0.5).add(0.36);
-    light = light.add(vec3(0.42, 0.3, 1.25).mul(rim.mul(rim).mul(1.1).add(0.1)));
+    light = light.add(vec3(...(how.gleam ?? GLEAM)).mul(rim.mul(rim).mul(1.1).add(0.1)));
   }
   if (how.seam) {
     const cell = positionWorld.mul(2.6);

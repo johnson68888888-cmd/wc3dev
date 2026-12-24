@@ -3,7 +3,7 @@
 import type { Tint } from '../fx/fire-stage.ts';
 import { groundY } from '../world/heights.ts';
 import type { ShotKind } from './realm.ts';
-import { flash, HUES, iceburst, jar, type SignShow, starburst } from './spells.ts';
+import { flash, HUES, iceburst, type SignShow, starburst } from './spells.ts';
 
 const stars =
   (tint: Tint, n: number, fast: number, big: number): SignShow =>
@@ -34,11 +34,6 @@ const ices =
   };
 const HITS: Record<ShotKind, SignShow> = {
   star: stars(HUES.star, 20, 9, 1),
-  chaser: (l, s, a) => {
-    jar(a, 0.02, 0.15);
-    stars(HUES.star, 30, 12, 1.4)(l, s, a);
-    stars(HUES.arcane, 12, 7, 1.2)(l, { ...s, seed: s.seed + 9, size: 1 }, a);
-  },
   page: stars(HUES.arcane, 7, 6, 0.7),
   feather: flames(1),
   cone: ices(7, 0.4),

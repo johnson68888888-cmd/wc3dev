@@ -6,6 +6,7 @@ import { camShake } from '../render/camera.ts';
 import { camera } from '../render/render.ts';
 import { groundY } from '../world/heights.ts';
 import type { Loom } from './loom.ts';
+import { wrap } from './mage-kit.ts';
 import type { Sign } from './realm.ts';
 import { mageBy } from './roster.ts';
 
@@ -18,6 +19,12 @@ export const HUES = {
   fire: [2, 0.72, 0.12],
   pale: [1.25, 1.3, 1.5],
   dawn: [1.5, 1.25, 0.75],
+  ink: [0.22, 0.6, 1.9],
+  blood: [1.7, 0.2, 0.09],
+  /** The same three as they stand in broken ground, not in the air. */
+  gloom: [0.36, 0.17, 0.95],
+  coal: [0.72, 0.06, 0.03],
+  rift: [0.16, 0.36, 0.85],
 } as const satisfies Record<string, Tint>;
 export const VIOLET_BOLT: Ink = [0.62, 0.5, 2.1];
 const TURN = Math.PI * 2;
@@ -41,6 +48,16 @@ export const partWay = (a: readonly number[], b: readonly number[], u: number): 
   a[1] + (b[1] - a[1]) * u,
   a[2] + (b[2] - a[2]) * u,
 ];
+/** `yaw`, or the other way round, and then most of the way to the eye: a picture is turned to whoever looks at it. */
+export function facing(yaw: number, x: number, z: number): number {
+  const eye = Math.atan2(camera.position.x - x, camera.position.z - z);
+  const off = wrap(eye - yaw);
+  const base = Math.abs(off) > Math.PI / 2 ? yaw + Math.PI : yaw;
+  return base + wrap(eye - base) * 0.62;
+}
+/** The roll that tips a flat edge at (x, z), flying along `yaw`, towards whoever looks at it. */
+export const leaning = (yaw: number, x: number, z: number, tilt: number): number =>
+  Math.cos(yaw) * (camera.position.x - x) - Math.sin(yaw) * (camera.position.z - z) > 0 ? -tilt : tilt;
 /** A jolt of the view just after a blow. */
 export function jar(a: number, force: number, lasts = 0.25): void {
   if (a >= 0 && a < lasts) camShake(force * (1 - a / lasts));

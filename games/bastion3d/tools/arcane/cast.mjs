@@ -1,6 +1,7 @@
 // Who the arcane court is: every figure with its body, its weapon and its clips.
 import { archer } from './archer.mjs';
 import { archon } from './archon.mjs';
+import { beast } from './beast.mjs';
 import { empress } from './empress.mjs';
 import { fire } from './fire.mjs';
 import { frost } from './frost.mjs';
@@ -29,4 +30,5 @@ export const CAST = [
   archer,
   warden,
   nun,
+  beast,
 ];

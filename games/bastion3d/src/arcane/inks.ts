@@ -159,9 +159,12 @@ export function crackInk(time: F): T.MeshBasicNodeMaterial {
         .exp()
         .mul(sstep(1, 0.6, x.abs()));
       const k = age();
+      // only a strong light is white at heart
+      const bright = max(tint().x, max(tint().y, tint().z));
+      const heart = mix(tint().mul(0.7), vec3(1.5, 1.35, 1.1), smoothstep(1, 1.8, bright));
       const light = tint()
         .mul(deep.mul(flow).mul(1.7).add(halo.mul(0.4)))
-        .add(vec3(1.5, 1.35, 1.1).mul(deep.mul(deep).mul(deep)).mul(k))
+        .add(heart.mul(deep.mul(deep).mul(deep)).mul(k))
         .mul(k);
       return vec4(light, lip.mul(0.8).mul(smoothstep(0, 0.12, k)));
     })(),

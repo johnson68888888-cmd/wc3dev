@@ -19,18 +19,7 @@ export interface Sign {
   readonly path: readonly number[];
 }
 export type ShotKind =
-  | 'star'
-  | 'chaser'
-  | 'page'
-  | 'feather'
-  | 'cone'
-  | 'thread'
-  | 'ember'
-  | 'icicle'
-  | 'arrow'
-  | 'boulder'
-  | 'fireball'
-  | 'shard';
+  'star' | 'page' | 'feather' | 'cone' | 'thread' | 'ember' | 'icicle' | 'arrow' | 'boulder' | 'fireball' | 'shard';
 export interface ArcaneShot {
   readonly kind: ShotKind;
   readonly by: By;

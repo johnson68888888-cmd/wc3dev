@@ -3,7 +3,7 @@
 // Usage (GLTF_TOOLS and KTX_CLI set): node tools/arcane/pack.mjs <delivery>/portable <baked folder> [id...]
 import fs from 'node:fs';
 import path from 'node:path';
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { at, keep, reduce } from '../calamity/kit.mjs';
 import { req, sharp } from '../characters/deps.mjs';
 import { toKtx2 } from '../ktx2.mjs';
@@ -17,7 +17,7 @@ const GAME = at('src/assets/arcane/');
 const SOLID = { POSITION: 3, NORMAL: 3, TEXCOORD_0: 2 };
 const SKIN = { ...SOLID, JOINTS_0: 4, WEIGHTS_0: 4 };
 /** Texture edge: what fills the picture keeps the delivered 2K. */
-const tile = (id) => (/^[BFSH]/.test(id) ? 2048 : 1024);
+const tile = (id) => (/^([BFS]|DECK|CASTLE)/.test(id) ? 2048 : 1024);
 const TINT = { F1: [1.08, 1.02], S03A: [1, 1], S07: [1.16, 1.06] };
 
 const largest = (doc) =>
@@ -28,18 +28,9 @@ const largest = (doc) =>
     .sort((a, b) => b.getIndices().getCount() - a.getIndices().getCount())[0];
 
 /** Sets a still piece on its own ground, in metres, its front to +z. */
-function place(prim, { size, turn, zero, ahead = 0, level }) {
+function place(prim, { size, turn, zero, ahead = 0 }) {
   const [P, N] = ['POSITION', 'NORMAL'].map((n) => prim.getAttribute(n));
   const spin = new Matrix4().makeRotationY((-turn * Math.PI) / 180);
-  if (level)
-    spin.multiply(
-      new Matrix4().makeRotationFromQuaternion(
-        new Quaternion().setFromUnitVectors(
-          new Vector3(-level.ahead, 1, -level.right).normalize(),
-          new Vector3(0, 1, 0),
-        ),
-      ),
-    );
   const [p, n] = [Float32Array.from(P.getArray()), Float32Array.from(N.getArray())];
   let floor = zero ?? 9;
   if (zero === undefined) for (let i = 1; i < p.length; i += 3) floor = Math.min(floor, p[i]);
@@ -134,9 +125,9 @@ async function install(id) {
   return {
     name: `arcane-${id}`,
     reference: from === id ? 'reference.jpeg' : null,
-    task: taskId,
+    task: taskId ?? '缺',
     raw: null,
-    settings: 'B8',
+    settings: taskId ? 'B8' : 'GPT Image 2.5',
     game: `arcane/${id}.glb`,
     dir: `art/arcane/${id}`,
     maps,

@@ -27,9 +27,9 @@ interface Focus {
   size: number;
 }
 const FOCI: Record<Mage['id'], Focus> = {
-  F1: { gear: 'W01', up: 1.55, tint: HUES.star, size: 1.5 },
-  S03A: { tint: HUES.arcane, size: 1.4 },
-  S07: { tint: HUES.sun, size: 1.5 },
+  F1: { gear: 'W01', up: 1.55, tint: HUES.star, size: 1 },
+  S03A: { tint: HUES.ink, size: 0.6 },
+  S07: { tint: HUES.blood, size: 0.6 },
   E01S: { gear: 'W03', up: 1.2, tint: HUES.fire, size: 1.1 },
   E02R: { gear: 'W04', up: 1.2, tint: HUES.frost, size: 1.1 },
   E03R: { tint: HUES.arcane, size: 0.9 },
