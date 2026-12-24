@@ -8,6 +8,7 @@ import '../style/base.css';
 import '../style/chooser.css';
 import '../style/top-bar.css';
 import '../style/deputy.css';
+import '../style/calamity.css';
 import '../style/bottom.css';
 import '../style/technology.css';
 import '../style/study-grid.css';

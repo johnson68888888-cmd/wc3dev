@@ -7,6 +7,9 @@ import { HORDE_F, horde } from '../ai/horde-state.ts';
 import { wallSetTake } from '../buildings/bld-mods.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { inspectable } from '../buildings/scout.ts';
+import { HUNTERS } from '../calamity/roll.ts';
+import { bond } from '../calamity/war-mind.ts';
+import { BOND } from '../data/calamity-war.ts';
 import { CALDERA, CALDERA_BLOW } from '../data/caldera.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
@@ -66,6 +69,15 @@ function heatStatus(id: number, boss: boolean, soldier: boolean): void {
     shown.push({ k: 'scorched', left: -1, share: 1, n: 1 });
 }
 
+/** What the kin of a calamity in row i give it. */
+function calamityStatus(i: number): void {
+  const m = HUNTERS.find((o) => o.key === Z.id[i]);
+  if (!m?.duty) return;
+  const n = bond(m);
+  if (n) shown.push({ k: 'resonance', left: -1, share: 1, n });
+  const left = m.duty.wrath - G.time;
+  if (left > 0) shown.push({ k: 'grudge', left, share: left / BOND.wrath, n: 1 });
+}
 /** Statuses on zombie row i. */
 export function zombieStatus(i: number): Shown[] {
   shown.length = 0;
@@ -74,6 +86,7 @@ export function zombieStatus(i: number): Shown[] {
   if (drainedZombie(i)) shown.push({ k: 'drained', left: -1, share: 1, n: 1 });
   const left = sunderLeft(i);
   if (left) shown.push({ k: 'sundered', left, share: Math.min(1, left / STAG_CASTS[STAG_CAST.rush].sunderTime), n: 1 });
+  calamityStatus(i);
   const done = horde()?.mutations;
   if (done && Z.f[i] === HORDE_F) for (const k of done) shown.push({ k, left: -1, share: 1, n: 1 });
   for (const k of Z_STATUS) {

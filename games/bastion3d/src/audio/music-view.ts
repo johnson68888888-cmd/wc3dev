@@ -6,6 +6,7 @@ import type { MusicMood } from '@wc3dev/sfx';
 import { BLD } from '../buildings/buildings.ts';
 import { MOOD } from '../data/music.ts';
 import { heroUnit } from '../heroes/hero.ts';
+import { fiendBars } from '../hud/calamity-watch.ts';
 import { bossShown, SESSION } from '../hud/state.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -37,7 +38,7 @@ export function musicView(): void {
 
 function sample(night: boolean): void {
   input.over = G.over;
-  input.boss = bossShown.value;
+  input.boss = bossShown.value || fiendBars().some((b) => b.at);
   input.night = night;
   input.waveOn = G.spawnQ.length > 0;
   const cols = N / NEAR_CELL;

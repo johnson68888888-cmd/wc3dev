@@ -276,3 +276,11 @@ export const STAG_FX = {
     { sound: 'castWind', thump: 0.7, dust: [12, 2.4, 1], shake: 0.25, seenR: 10 },
   ],
 } as const satisfies Record<string, readonly FxRecipe[]>;
+
+/** The five calamities: a nest that comes up or goes down in sight or sets its creature free, and the father's bell as
+ *  he turns time back. */
+export const CALAMITY_FX = {
+  rise: { sound: 'crash', dust: [30, 3.2, 1.6, 1.8], debris: [10, 4, 0.16], shake: 0.4, seenR: 24 },
+  sink: { sound: 'slam', dust: [30, 2.6, 1.8, 2], shake: 0.3, seenR: 20 },
+  toll: { sound: 'bell', dust: [12, 3, 0.6], flash: [1, 26], shake: 0.2, seenR: 16 },
+} as const satisfies Record<string, FxRecipe>;

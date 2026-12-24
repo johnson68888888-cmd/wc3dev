@@ -22,7 +22,8 @@ import { barrier, clearTo, tread } from './war-path.ts';
 const { hypot, max, min } = Math;
 /** Those who fight on the map now and may be struck. */
 export const kindred = (): Calamity[] => HUNTERS.filter((m) => m.duty && !m.down && !m.den);
-const bond = (m: Calamity): number => (m.duty && !m.den ? max(0, kindred().length - 1) : 0);
+/** How many of its kin strengthen it. */
+export const bond = (m: Calamity): number => (m.duty && !m.den ? max(0, kindred().length - 1) : 0);
 
 /** What a wound costs it: less while its kin live, never more than a small share of its life at once, and
  *  from a hero only so much within a while. */

@@ -59,7 +59,7 @@ export function breedCheck(c: Cradle): string {
   const u = G.unsealed;
   if (!u.freed || u.closed || !siteOf(c) || c.who || c.due || c.until > G.time) return why('badMutation');
   if (lastChapter() && c.dead) return why('badMutation');
-  if (u.cradles.filter((o) => o.due).length >= slots()) return why('badMutation');
+  if (breeding() >= slots()) return why('badMutation');
   return !u.gift || affords(taxOf(c)) ? '' : why('noRes');
 }
 /** Begins to breed c; the first of a match costs nothing. */
@@ -84,16 +84,23 @@ function rebuild(c: Cradle): void {
   spend(cost);
   c.until = G.time + BREED.again;
 }
-/** One order at most: those who never came come first, then as the city looks. */
-function command(): void {
-  const { cradles } = G.unsealed;
+/** The nests in the order they are wanted: those who never came come first, then as the city looks. */
+function wanted(): Cradle[] {
   const wish = order();
-  const list = [...cradles].sort((a, b) => a.dead - b.dead || wish.indexOf(a.kind) - wish.indexOf(b.kind));
-  for (const c of list) {
-    if (c.who || c.due || (lastChapter() && c.dead)) continue;
-    // whoever is wanted most is saved for
-    if (!breed(c)) return;
-    if (siteOf(c) && c.until <= G.time) return;
+  return [...G.unsealed.cradles].sort((a, b) => a.dead - b.dead || wish.indexOf(a.kind) - wish.indexOf(b.kind));
+}
+const fit = (c: Cradle): boolean => !!siteOf(c) && !c.who && !c.due && c.until <= G.time && !(lastChapter() && c.dead);
+const breeding = (): number => G.unsealed.cradles.filter((o) => o.due).length;
+/** Whom the horde would breed now if only it had the grief. */
+export const savedFor = (): Cradle | undefined =>
+  G.unsealed.closed || breeding() >= slots() ? undefined : wanted().find(fit);
+/** One order at most: whoever is wanted most is saved for. */
+function command(): void {
+  const list = wanted();
+  const next = list.find(fit);
+  if (next) {
+    breed(next);
+    return;
   }
   const lost = list.find((c) => !siteOf(c) && !c.who);
   if (lost) rebuild(lost);

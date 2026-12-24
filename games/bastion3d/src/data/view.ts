@@ -248,6 +248,8 @@ export const MINIMAP = {
    *  treasure. */
   siteR: 4.5,
   site: { ours: '#6cc8ff', free: '#e8e2d0', cache: '#ffcf4a' },
+  /** A calamity's nest: ring radius (px) and colour; it swells and shrinks in the last seconds of a breeding. */
+  cradle: { r: 6, colour: '#d8402c', grow: 4, period: 1 },
   loot: '#7fe7ff',
   lootSize: 2.6,
   soldierSize: 2.4,

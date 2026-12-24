@@ -5,6 +5,7 @@ import { AiPanel } from '../dev/ai-panel.tsx';
 import { t } from '../i18n/t.ts';
 import { alertEdgeUpdate } from '../minimap/alert-edge.ts';
 import { minimapInit, minimapUpdate } from '../minimap/minimap.ts';
+import { CalamityWatch, FiendBars } from './calamity-panel.tsx';
 import { CommandCard } from './command-card.tsx';
 import { EndScreen } from './end-screen.tsx';
 import { FollowBadge } from './follow-badge.tsx';
@@ -37,11 +38,15 @@ function Hud(): JSX.Element {
       {import.meta.env.DEV && location.hash === '#ai' && <AiPanel />}
       <FoundBaseBanner />
       <HeroDock />
-      <BossBar />
+      <CalamityWatch />
+      <div id="mid" class="hud">
+        <BossBar />
+        <FiendBars />
+        <Toasts />
+      </div>
       <StreakBadge />
       <LootBanner />
       <BossChoice />
-      <Toasts />
       <MsgLog />
       <WaveBanner />
       <Hint />

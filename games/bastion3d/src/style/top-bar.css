@@ -171,9 +171,7 @@
   }
 }
 #bossbar {
-  left: 50%;
-  transform: translateX(-50%);
-  top: 162px;
+  pointer-events: auto;
   width: min(540px, 80vw);
   padding: 6px 14px 10px;
   border-radius: 8px;
@@ -184,9 +182,6 @@
     inset 0 1px 0 rgb(255 180 160 / 0.14);
   backdrop-filter: blur(8px);
   text-align: center;
-}
-#hud:has(#b-call-wave) #bossbar {
-  top: 184px;
 }
 #bossbar .other-boss {
   display: grid;

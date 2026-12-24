@@ -1,0 +1,161 @@
+/* The five calamities on the HUD (hud/calamity-panel.tsx): 灾厄苏醒 at the right edge, their boss bars side by side
+   under the wave plaque, their page in the codex. Red only for the last seconds and what is out. */
+#calamity-watch {
+  top: 132px;
+  right: 12px;
+  width: 250px;
+  padding: 8px 6px 6px;
+  border-radius: 6px;
+  & h4 {
+    margin: 0 6px 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+    font: 900 15px var(--f-title);
+    color: var(--title);
+    text-shadow: var(--shadow-title);
+  }
+}
+.cw-row {
+  display: grid;
+  grid-template: "ic name left" auto "ic fate left" auto / 34px 1fr auto;
+  column-gap: 9px;
+  align-items: center;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--bone);
+  text-align: left;
+  cursor: pointer;
+  &:hover {
+    background: rgb(from var(--trim) r g b / 0.12);
+  }
+  &[aria-disabled] {
+    cursor: default;
+  }
+  & .ic {
+    grid-area: ic;
+    width: 34px;
+    height: 34px;
+  }
+  & b {
+    grid-area: name;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  & small {
+    grid-area: fate;
+    font-size: 11.5px;
+    color: var(--bone-dim);
+  }
+  & .num {
+    grid-area: left;
+    font-size: 17px;
+    color: var(--warm-ink);
+  }
+  &.grows small,
+  &.barred small {
+    color: var(--ember);
+  }
+  &.out small,
+  &.soon .num {
+    color: var(--blood);
+  }
+}
+#fiendbars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.fb {
+  position: relative;
+  display: grid;
+  grid-template: "ic name bond" 18px "ic bar bar" 8px / 28px 1fr auto;
+  gap: 3px 7px;
+  align-items: center;
+  width: 152px;
+  padding: 5px 8px 6px 5px;
+  border: 1px solid rgb(from var(--blood) r g b / 0.4);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgb(20 10 9 / 0.84), rgb(10 7 7 / 0.92));
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.6);
+  color: var(--bone);
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+  &:hover {
+    border-color: rgb(from var(--blood) r g b / 0.75);
+  }
+  & .ic {
+    grid-area: ic;
+    width: 28px;
+    height: 28px;
+  }
+  & b {
+    grid-area: name;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  &.woken b {
+    color: var(--accent-lt);
+  }
+  & i {
+    grid-area: bond;
+    min-width: 16px;
+    padding: 0 3px;
+    border: 1px solid var(--trim);
+    border-radius: 3px;
+    font-size: 11px;
+    font-style: normal;
+    line-height: 14px;
+    text-align: center;
+    color: var(--warm-ink);
+  }
+  & .bar {
+    grid-area: bar;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgb(22 8 6 / 0.95);
+    box-shadow: inset 0 0 0 1px rgb(from var(--trim) r g b / 0.35);
+  }
+  & .fill {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, rgb(120 18 10), var(--hp-low));
+    transition: width 0.14s ease-out;
+  }
+}
+.codex {
+  & .codex-story {
+    margin: 4px 0 8px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--bone);
+  }
+  & .fiend {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    & .ic {
+      width: 26px;
+      height: 26px;
+    }
+  }
+}
+.cw-row.dead,
+.cw-row.razed {
+  & .ic {
+    filter: grayscale(1) brightness(0.55);
+  }
+  & b {
+    color: var(--faint);
+  }
+}

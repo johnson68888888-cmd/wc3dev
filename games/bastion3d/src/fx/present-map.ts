@@ -19,6 +19,7 @@ import { CAMP } from '../world/grid.ts';
 import { inSight } from '../world/vision.ts';
 import { campLord } from '../zombies/lord-camps.ts';
 import { type OnEvent, play } from './fx-play.ts';
+import { CALAMITY_ON } from './present-calamity.ts';
 import { campClearedMsg, hordeChargeMsg, rotSpreadMsg } from './present-logic.ts';
 
 const bonuses: Record<FrontierSite, string> = {
@@ -157,4 +158,5 @@ export const MAP_ON: readonly [number, OnEvent][] = [
     },
   ],
   [E.mapSky, (x, y, z, sky) => sky >= 0 && play(MAP_FX.sky, x, y, z)],
+  ...CALAMITY_ON,
 ];

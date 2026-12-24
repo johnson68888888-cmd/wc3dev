@@ -26,7 +26,7 @@ function bossLabel(): string {
 export function BossBar(): JSX.Element {
   void tick.value;
   return (
-    <div id="bossbar" class="hud" hidden={!bossShown.value}>
+    <div id="bossbar" hidden={!bossShown.value}>
       {fatherShown.value && kingHp.value >= 0 && (
         <div class="other-boss">
           <span>{kingLabel()}</span>

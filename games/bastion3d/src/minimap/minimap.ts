@@ -17,7 +17,7 @@ import { CAM, camFocus, groundAt } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
 import { CAMP, gBlock, gLevel, HALF, MAP, N } from '../world/grid.ts';
 import { terrainImage } from '../world/terrain-image.ts';
-import { drawCamps, drawSites } from './minimap-camps.ts';
+import { drawCamps, drawCradles, drawSites } from './minimap-camps.ts';
 import {
   drawAlerts,
   drawBuildings,
@@ -106,6 +106,7 @@ export function minimapUpdate(dt: number): void {
   drawFog(ctx, fog, side, newCanvas);
   drawCamps(ctx, scale);
   drawSites(ctx, scale);
+  drawCradles(ctx, scale);
   drawAlerts(ctx, scale);
   drawView();
 }

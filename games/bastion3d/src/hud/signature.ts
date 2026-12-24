@@ -29,6 +29,7 @@ import { restHps } from '../units/unit-orders.ts';
 import { guarded, popUsed, type Soldier } from '../units/units.ts';
 import { zStatusLeft } from '../zombies/status.ts';
 import { Z, ZS } from '../zombies/zombies.ts';
+import { calamitySign } from './calamity-watch.ts';
 import { resFlash } from './deny.ts';
 import { SESSION } from './state.ts';
 
@@ -210,6 +211,7 @@ export function hudSignature(): number {
   if (G.wave < waveLimit(G.rules)) mix(Math.floor((left / waveIntervalSeconds(G.rules, G.wave)) * 100));
   mix(G.waveLeft || 0);
   mix((G.bossDead ? 1 : 0) | (G.night ? 2 : 0) | (G.over ? 4 : 0) | (Snd.on ? 8 : 0) | (G.founded ? 16 : 0));
+  calamitySign(mix);
   mix(SESSION.speed);
   mix(innerWidth * 4096 + innerHeight);
   if (place.key) mixText(place.key);
