@@ -5,12 +5,12 @@ import { BOND, HARD, WAY } from '../data/calamity-war.ts';
 import { slowSpeed } from '../zombies/status.ts';
 import { Z, zRowOf } from '../zombies/zombies.ts';
 import { ARENA } from './arena.ts';
-import { matchLens } from './bring.ts';
 import type { Calamity } from './calamity.ts';
 import { type Duty, newDuty } from './duty.ts';
 import { as } from './hand.ts';
-import { ownX, ownZ, through, worldX, worldZ } from './lens.ts';
+import { matchLens, through, worldX, worldZ } from './lens.ts';
 import { inNest, type Nest } from './nest.ts';
+import { recast } from './reach.ts';
 import { HUNTERS } from './roll.ts';
 import { ROSTER } from './roster.ts';
 import { bondMight } from './war-mind.ts';
@@ -34,17 +34,11 @@ export function conceive(nest: Nest, f: number, vigor: number, might: number): C
   });
 }
 const smooth = (u: number): number => u * u * (3 - 2 * u);
-/** Everything it keeps in its own metres, seen through another lens. */
+/** It is seen from now on through a lens of scale k about the world point (x, z). */
 function look(m: Calamity, k: number, x: number, z: number): void {
   const old = m.hand.lens;
-  const points: { x: number; z: number }[] = [m, m.home, m.aim];
-  const world = through(old, () => points.map((p) => [worldX(p.x), worldZ(p.z)]));
-  const [px, pz] = through(old, () => [worldX(m.px), worldZ(m.pz)]);
   m.hand.lens = k === NATURES[m.form].scale ? matchLens(k) : { k, x, z };
-  through(m.hand.lens, () => {
-    for (const [i, p] of points.entries()) [p.x, p.z] = [ownX(world[i][0]), ownZ(world[i][1])];
-    [m.px, m.pz] = [ownX(px), ownZ(pz)];
-  });
+  recast(m, old, m.hand.lens);
   for (const a of m.train) a.hand.lens = m.hand.lens;
 }
 /** Out of its nest it swells until it has the size it fights at. */

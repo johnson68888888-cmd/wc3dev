@@ -87,7 +87,10 @@ export function runDue(): void {
   for (const { hand, do: name, args } of due) {
     const by = hand.who ? actorOf(hand.who) : undefined;
     if (hand.who && !by) continue;
-    as(hand, () => DEEDS.get(name)?.run(by as never, ...args));
+    const run = (): void => DEEDS.get(name)?.run(by as never, ...args);
+    // it may have been called for through another lens than its caller has now
+    if (by?.within) as({ ...hand, lens: by.hand.lens }, () => by.within?.(hand.lens, run));
+    else as(hand, run);
   }
 }
 /** The fight goes by the clock of the match. */

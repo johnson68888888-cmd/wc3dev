@@ -77,7 +77,8 @@ const regathers = deed('swap-regathers', (m: PaleWidow, to: [number, number]) =>
 /** Beside her coffin, or away from who presses her. */
 function refuge(m: PaleWidow): [number, number] {
   const coffin = m.retinue.coffins.find((c) => !c.down);
-  if (coffin) return [coffin.x - sin(coffin.yaw) * 4, coffin.z - cos(coffin.yaw) * 4];
+  // the coffins stand in her own metres, whatever she reaches
+  if (coffin) return [coffin.x / m.reach - sin(coffin.yaw) * 4, coffin.z / m.reach - cos(coffin.yaw) * 4];
   const { mark } = m;
   const back = mark ? Math.atan2(m.x - mark.x, m.z - mark.z) + 0.5 : m.yaw + Math.PI;
   return [m.x + sin(back) * BAT_SWAP.far, m.z + cos(back) * BAT_SWAP.far];

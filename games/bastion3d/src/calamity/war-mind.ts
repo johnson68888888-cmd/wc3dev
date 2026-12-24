@@ -14,6 +14,7 @@ import { answer } from './chorus.ts';
 import type { Duty } from './duty.ts';
 import { LENS, worldX, worldZ } from './lens.ts';
 import { alivePrey, type Prey, preyNear, preyOf, whereIs } from './prey.ts';
+import { choice } from './reach.ts';
 import { HUNTERS } from './roll.ts';
 import { barrier, clearTo, tread } from './war-path.ts';
 
@@ -55,9 +56,9 @@ function worthOf(m: Calamity, p: Prey, taste: Taste): number {
 const CARE: Readonly<Record<Duty['post']['how'], number>> = { hold: 34, march: 13, storm: 48, flee: 0 };
 function within(m: Calamity, d: Duty, p: Prey): boolean {
   const { how, x, z } = d.post;
-  const r = CARE[how];
-  if (how === 'hold') return hypot(worldX(p.x) - x, worldZ(p.z) - z) < r;
-  return m.distance(p) * LENS.k < r;
+  // whoever comes close is dealt with, wherever the post is
+  const r = how === 'hold' ? CARE.march : CARE[how];
+  return m.distance(p) * LENS.k < r || (how === 'hold' && hypot(worldX(p.x) - x, worldZ(p.z) - z) < CARE.hold);
 }
 /** The best victim in its care. It keeps the one it has unless another is much better. */
 function pick(m: Calamity, d: Duty): Prey | undefined {
@@ -129,7 +130,7 @@ function close(m: Calamity, d: Duty, mark: Prey, dt: number): void {
 /** Moves for which nothing between it and its mark matters. */
 const OVER: ReadonlySet<string> = new Set(['Burrow', 'Starfall', 'Swap']);
 function attack(m: Calamity, d: Duty, mark: Prey, dt: number): void {
-  const move = m.rest <= 0 ? m.choose(mark) : undefined;
+  const move = m.rest <= 0 ? choice(m) : undefined;
   if (move && (d.sees || OVER.has(move))) m.start(move);
   else if (!d.sees || m.distance(mark) > m.nature.close) close(m, d, mark, dt);
   else if (m.face(mark.x, mark.z, dt) > 0.2) m.go(mark.x, mark.z, dt);

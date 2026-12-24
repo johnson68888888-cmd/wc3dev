@@ -2,7 +2,7 @@
 // the ground at once and for nothing, and a nest that is torn down or left sinks back.
 import { HORDE_F } from '../ai/horde-state.ts';
 import { BLD, type Building, bDestroy, placeBuilding } from '../buildings/buildings.ts';
-import { matchLens } from '../calamity/bring.ts';
+import { matchLens } from '../calamity/lens.ts';
 import { miscarry } from '../calamity/muster.ts';
 import { LAIRS, type Nest, newNest } from '../calamity/nest.ts';
 import { CALAMITY_TABLE, CRADLES, KINDS } from '../data/calamity-nests.ts';

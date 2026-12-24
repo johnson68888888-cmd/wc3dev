@@ -9,9 +9,10 @@ import { mayToll, toll } from './chorus.ts';
 import { practise } from './drills.ts';
 import { type Duty, flinches, sips } from './duty.ts';
 import { HAND, type Hand } from './hand.ts';
-import { LENS } from './lens.ts';
+import { LENS, type Lens } from './lens.ts';
 import type { Nest } from './nest.ts';
 import { alivePrey, nearestPrey, type Prey, whereIs } from './prey.ts';
+import { reaching, reachThrough } from './reach.ts';
 import type { Actor } from './roll.ts';
 import { hideOf, wage } from './war-mind.ts';
 
@@ -58,6 +59,8 @@ export abstract class Calamity implements Actor {
   walked = 0;
   readonly ready = new Map<string, number>();
   rest = 0;
+  /** How much further than its size says the move it now plans or lands goes (reach.ts). */
+  reach = 1;
   protected sore = 0;
   /** Seconds since it struck or was struck. */
   calm = 9;
@@ -115,21 +118,22 @@ export abstract class Calamity implements Actor {
     return calamityClip(this.form, clip);
   }
   waits(move: string): number {
-    if (this.duty && GREAT.has(move) && !mayToll(this)) return 1;
+    if (this.duty && GREAT.has(move) && (this.reach > 1 || !mayToll(this))) return 1;
     return Math.max(0, (this.ready.get(move) ?? 0) - ARENA.time);
+  }
+  within<T>(lens: Lens, run: () => T): T {
+    return reachThrough(this, lens, run);
   }
   /** World point of the art's (ahead, up, right) metres. */
   spot(p: readonly number[]): [x: number, y: number, z: number] {
     const [s, c] = [Math.sin(this.yaw), Math.cos(this.yaw)];
-    return [this.x + s * p[0] - c * p[2], p[1], this.z + c * p[0] + s * p[2]];
+    const [ahead, up, right] = p.map((v) => v / this.reach);
+    return [this.x + s * ahead - c * right, up, this.z + c * ahead + s * right];
   }
   begin(clip: string): void {
-    this.clip = clip;
-    this.t = 0;
-    this.pending = [];
-    this.sore = 0;
+    Object.assign(this, { clip, t: 0, pending: [], sore: 0 });
   }
-  /** Something of its own that must stop with it. */
+  /** o must stop with it. */
   own(o: Omen): Omen {
     this.pending.push(o);
     return o;
@@ -180,7 +184,7 @@ export abstract class Calamity implements Actor {
     this.rest -= dt;
     this.calm += dt;
     if (this.still) this.think(dt);
-    else this.act(was, dt);
+    else reaching(this, () => this.act(was, dt));
   }
   protected act(was: number, dt: number): void {
     const { seconds, hits = [] } = this.clipOf();
@@ -255,12 +259,9 @@ export abstract class Calamity implements Actor {
   }
   hunt(dt: number): void {
     const { mark } = this;
-    if (!mark) {
-      this.back(dt);
-      return;
-    }
-    const move = this.rest <= 0 ? this.choose(mark) : undefined;
-    if (move) this.start(move);
+    const move = mark && this.rest <= 0 ? this.choose(mark) : undefined;
+    if (!mark) this.back(dt);
+    else if (move) this.start(move);
     else if (this.distance(mark) > this.nature.close) this.go(mark.x, mark.z, dt);
     else if (this.face(mark.x, mark.z, dt) > 0.2) this.go(mark.x, mark.z, dt);
     else this.stand();

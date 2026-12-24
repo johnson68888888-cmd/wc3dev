@@ -3,6 +3,7 @@
 import type { FiendId } from '../data/calamity-wild.ts';
 import type { Calamity } from './calamity.ts';
 import type { Hand } from './hand.ts';
+import type { Lens } from './lens.ts';
 
 /** Somebody with a body in the horde's table (host.ts). */
 export interface Actor {
@@ -23,6 +24,8 @@ export interface Actor {
   readonly down: boolean;
   /** Nothing of it can be struck. */
   readonly buried: boolean;
+  /** Runs `run` as if it were as great as `lens` says (reach.ts). */
+  within?<T>(lens: Lens, run: () => T): T;
   take(dmg: number): void;
   /** What is left of a blow of `dmg` before it reaches its life. */
   hide?(dmg: number): number;

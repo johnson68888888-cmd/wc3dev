@@ -114,6 +114,8 @@ export const HUNT = {
  *  nobody is about. */
 export const WAY = { plan: 3, near: 1.4, far: 70, hurry: 1.9, out: 6, stuck: 14, lost: 40 } as const;
 
+/** The slighter forms reach so many times further with all but their great moves; the pictures go with it. */
+export const LONGER = { forms: new Set<CalamityId>(['N01', 'N02', 'V12', 'V13']), by: 1.5 } as const;
 /** The move of each form that nothing breaks off. */
 export const GREAT: ReadonlySet<string> = new Set(['Devour', 'Uproot', 'Sunder', 'Seven', 'Banquet', 'Beats']);
 /** Great moves over one place follow each other: metres within which two share a place, seconds from one's last blow

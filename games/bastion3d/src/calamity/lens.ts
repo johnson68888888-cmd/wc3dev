@@ -33,3 +33,10 @@ export const worldZ = (z: number): number => LENS.z + (z - LENS.z) * LENS.k;
 export const floorY = (x: number, z: number): number => groundY(worldX(x), worldZ(z)) / LENS.k;
 /** What is done to a man, or drawn on him, is not made smaller by as much: he has his size whatever strikes him. */
 export const manly = (own: number): number => own / LENS.k ** 0.55;
+/** The lenses of a match: one for each scale, about the middle of the map, so that all of one scale share one space. */
+const lenses = new Map<number, Lens>();
+export function matchLens(k: number): Lens {
+  const lens = lenses.get(k) ?? { k, x: 0, z: 0 };
+  lenses.set(k, lens);
+  return lens;
+}
