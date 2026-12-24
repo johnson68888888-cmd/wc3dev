@@ -79,6 +79,24 @@ export const dying = (key) => ({
 });
 
 /** Feet hanging under a body that hovers: `up` metres off the ground, one knee a little drawn in. */
+/** How each form of the master leaves and how the next one comes: open to the sky, so that the seam runs over one
+ *  figure and not over two. `up`: how high her hips have risen. */
+export const between = (up) => ({
+  hip: [0, up, 0],
+  hips: [-5, 0, 0],
+  waist: [-2, 0, 0],
+  chest: [-20, 0, 0],
+  head: [-18, 0, 0],
+  handR: [0, 0.12, 0.44],
+  handL: [0, 0.12, 0.44],
+  poleR: [-0.5, -0.5, 0.8],
+  poleL: [-0.5, -0.5, 0.8],
+  wristR: [0, 0, 0],
+  wristL: [0, 0, 0],
+  curlR: [0.1],
+  curlL: [0.1],
+  ...hung(up),
+});
 export const hung = (up, sway = 0) => ({
   footR: [-0.05 + sway, up, -0.05, -38, 5],
   footL: [-0.16 + sway, up + 0.1, -0.05, -52, 5],

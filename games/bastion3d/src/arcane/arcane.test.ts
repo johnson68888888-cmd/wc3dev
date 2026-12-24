@@ -112,7 +112,7 @@ describe('the master', () => {
       if (m.clip === 'Ultimate' && m.t > 0.3 && m.turned === 0) m.take(m.whole * 0.5);
     });
     expect(REALM.signs.some((s) => s.kind === 'swept')).toBe(true);
-    run(5);
+    run(3);
     expect(m.id).toBe('S03A');
   });
 });

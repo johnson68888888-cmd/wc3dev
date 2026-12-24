@@ -3,6 +3,12 @@ import type { FactionId } from '../data/factions.ts';
 import { type Foe, foesNear } from '../units/foes.ts';
 
 export const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+/** Seconds before the end of a change at which the seam between two forms starts to climb. */
+const SEAM = 0.75;
+/** How far over her feet the seam is with `left` seconds of the change to go, on one `tall` metres high who has
+ *  risen; none before it starts. */
+export const seamUp = (left: number, tall: number): number | undefined =>
+  left > SEAM ? undefined : 1 + (tall + 3.8) * (1 - left / SEAM);
 export const atEase = (clip: string): boolean => clip === 'Idle' || clip === 'Walk';
 /** What a lab has it practise: `move<k>` is its k-th move again and again. */
 export type MageDrill = 'free' | 'idle' | 'walk' | 'hurt' | 'fall' | 'turn' | `move${number}`;

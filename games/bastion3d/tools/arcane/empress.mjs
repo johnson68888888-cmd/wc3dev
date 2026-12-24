@@ -5,7 +5,7 @@ import { breathe } from '../tide/steps.mjs';
 import { empress as body } from './body-empress.mjs';
 import { FLASHES, flash } from './empress-flash.mjs';
 import { idle, LOOP, REST, WALK, walk, walkLoop } from './empress-stand.mjs';
-import { collapse, dying, flinch } from './shared.mjs';
+import { between, collapse, dying, flinch } from './shared.mjs';
 
 Object.assign(WALK, { turn: 7, lean: 0, wide: -0.06, toes: 4 });
 /** Draws a line of sunlight with two fingers, from her left shoulder out to the right. */
@@ -172,58 +172,45 @@ const sunfall = table(REST, [
   ],
   [4.3, REST],
 ]);
-/** The sun opens behind her while she is still falling; she lands on it and is crowned. */
+/** All of it draws in to her while she hangs there; she comes down with it and is crowned as she lands. */
+const CROWNED = [0.1, 0.95];
 const arise = table(REST, [
+  [0, between(0.5)],
   [
-    0,
+    0.42,
     {
-      hip: [0, 0.9, 0],
-      hips: [6, 0, 0],
-      waist: [10, 0, 0],
-      chest: [30, 0, 0],
-      head: [34, 0, 0],
-      handR: [0.26, -0.1, -0.22],
-      handL: [0.26, -0.04, -0.22],
-      poleL: [-0.5, -0.5, 0.8],
-      wristL: [0, 0, 0],
-      wristR: [0, 0, 0],
-      curlR: [0.4],
-      curlL: [0.4],
-      ...lifted(0.94),
+      hip: [0, 0.6, 0],
+      hips: [3, 0, 0],
+      waist: [3, 0, 0],
+      chest: [12, 0, 0],
+      head: [18, 0, 0],
+      handR: [0.24, -0.08, -0.08],
+      handL: [0.24, -0.04, -0.08],
+      curlR: [0.5],
+      curlL: [0.5],
+      ...lifted(0.62),
     },
   ],
-  [0.6, { chest: [34, 0, 0], head: [38, 0, 0] }],
+  [0.7, { ...between(0.56), handR: [0.02, 0.26, 0.42], handL: [0.02, 0.26, 0.42], ...lifted(0.6) }],
   [
-    0.95,
+    CROWNED[1],
     {
-      hip: [0, 0.94, 0],
-      hips: [-6, 0, 0],
-      waist: [-2, 0, 0],
-      chest: [-24, 0, 0],
-      head: [-10, 0, 0],
-      handR: [-0.06, 0.12, 0.46],
-      handL: [-0.06, 0.12, 0.46],
+      hip: [0, -0.14, 0],
+      hips: [6, 0, 0],
+      waist: [2, 0, 0],
+      chest: [12, 0, 0],
+      head: [6, 0, 0],
+      handR: [0.08, -0.32, 0.38],
+      handL: [0.08, -0.32, 0.38],
       curlR: [0],
       curlL: [0],
-      ...lifted(0.98),
-    },
-  ],
-  [1.5, { hip: [0, 0.8, 0], chest: [-14, 0, 0], ...lifted(0.84) }],
-  [
-    1.8,
-    {
-      hip: [0, -0.2, 0],
-      hips: [8, 0, 0],
-      chest: [16, 0, 0],
-      head: [12, 0, 0],
-      handR: [0.1, -0.34, 0.38],
-      handL: [0.1, -0.34, 0.38],
       footR: [-0.12, 0, -0.01, -14, 12],
       footL: [0.14, 0, -0.02, 0, 4],
     },
   ],
-  [2.0, { hip: [0, -0.22, 0], head: [16, 0, 0] }],
-  [2.8, REST],
+  [1.12, { hip: [0, -0.16, 0] }],
+  [1.55, { hip: [0, 0, 0], hips: [0, 0, 0], chest: [-10, 0, 0], head: [-4, 0, 0], handR: [0.06, -0.24, 0.42] }],
+  [2.2, REST],
 ]);
 export const empress = {
   ...body,
@@ -234,7 +221,7 @@ export const empress = {
     { name: 'Pull', seconds: 1.9, loop: false, hits: PULL, key: pull },
     { name: 'Flash', seconds: 2.4, loop: false, hits: FLASHES, key: flash },
     { name: 'Ultimate', seconds: 4.3, loop: false, hits: [SUN], key: sunfall },
-    { name: 'Arise', seconds: 2.8, loop: false, hits: [0.95, 1.8], key: arise },
+    { name: 'Arise', seconds: 2.2, loop: false, hits: CROWNED, key: arise },
     { name: 'Hurt', seconds: 0.5, loop: false, key: flinch(REST, 0.6) },
     dying(collapse(REST)),
   ],

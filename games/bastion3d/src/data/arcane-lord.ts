@@ -63,18 +63,32 @@ export const GRIMOIRE = {
 } as const;
 /** Strokes that run over the ground: how far, half their width, seconds on the way. */
 export const STROKE = { far: 16, ink: 4.2, lasts: 0.3 } as const;
-/** Who she was, beside her always: with what share of a blow they follow, and where they float. */
-export const TRINE = { share: 0.4, back: 2.4, side: 4.8, up: 1.4 } as const;
+/** Who she was, beside her always: where they float. */
+export const TRINE = { back: 2.4, side: 4.8, up: 1.4 } as const;
+/** Her disc: how far it flies, half its width going out and coming home, the seconds after which it turns, strikes
+ *  again and is home. */
+export const SUNDISC = { far: 20, half: 2.6, reap: 4.2, turn: 0.32, again: 0.46, home: 0.72 } as const;
+/** Her well: how far it draws, how many cards hold its rim, how far its fall reaches. */
+export const DARKWELL = { r: 13, cards: 6, blast: 9 } as const;
 /** She crosses the field unseen: how far from its middle the cuts reach, how far beyond it she stands afterwards, how
  *  many cuts hang there and how close upon each other, and the seconds from the first until her fingers snap. */
 const [GONE = 0, BACK = 0, SNAP = 0] = clipOf('S07', 'Flash').hits ?? [];
-export const MOMENT = { r: 8, past: 10, cuts: 9, every: 0.066, gone: GONE, back: BACK, snap: SNAP - GONE } as const;
+export const MOMENT = {
+  r: 12,
+  past: 13.5,
+  cuts: 13,
+  cards: 10,
+  every: 0.046,
+  gone: GONE,
+  back: BACK,
+  snap: SNAP - GONE,
+} as const;
 /** The black sun: metres of the ground it takes, how far to each side of its middle the two safe lanes run, and half
  *  their width; and what of the clip is what. */
 export const BLACK_SUN = {
-  r: 12,
-  lane: 6,
-  half: 1.5,
+  r: 16,
+  lane: 8,
+  half: 1.7,
   dmg: 9,
   /** What the light of the other two adds to it. */
   fed: 1.35,

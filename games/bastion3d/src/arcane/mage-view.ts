@@ -4,7 +4,7 @@ import { lerp, lerpAngle } from '@wc3dev/core';
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { FAR_BODY, swapBodies } from '../caldera/canyon-lod.ts';
-import { isLord, LORDS, type MageId, mageClip } from '../data/arcane.ts';
+import { beatOf, isLord, LORDS, type MageId, mageClip } from '../data/arcane.ts';
 import { MOMENT } from '../data/arcane-lord.ts';
 import SPOTS from '../data/arcane-spots.json' with { type: 'json' };
 import { blobPush, hpPush } from '../fx/bars.ts';
@@ -15,15 +15,27 @@ import { groundY } from '../world/heights.ts';
 import { coat, type Seam } from './coat.ts';
 import { arcaneModel } from './files.ts';
 import type { Mage } from './mage.ts';
-import { atEase } from './mage-kit.ts';
+import { atEase, seamUp } from './mage-kit.ts';
 import { REALM } from './realm.ts';
 import { MAGES } from './roster.ts';
 import { type Glow, shadowCoat } from './shadow-coat.ts';
+import { easedTo } from './spells.ts';
 
 const FADE: Record<string, number> = { Hurt: 0.05, Death: 0.1, Idle: 0.24, Walk: 0.18 };
 const FAR = 62;
-/** Seconds before the end of `Change` at which the seam starts to climb. */
-const SEAM = 0.62;
+/** Second of a change at which she begins to turn round herself. */
+const WHIRLS = 0.3;
+/** One whole turn, from the old form's rise until the new one's power breaks out. */
+function whirl(m: Mage, t: number): number {
+  const rising = m.clip === 'Arise';
+  const old = LORDS[m.turned - (rising ? 1 : 0)];
+  const next = LORDS[m.turned + (rising ? 0 : 1)];
+  if (!m.turning || !old || !next) return 0;
+  const { seconds } = mageClip(old, 'Change');
+  return (
+    Math.PI * 2 * easedTo(t + (rising ? seconds : 0), WHIRLS, seconds + beatOf(next, 'Arise', next === 'S07' ? 1 : 0))
+  );
+}
 const WARM: readonly MageId[] = ['E01S', 'U01'];
 const spare = new T.Vector3();
 /** Points of the skin by figure and set: the bone, and where it is on the figure at rest. */
@@ -214,13 +226,14 @@ export class Company {
   /** Both in one place: the seam climbs from the feet, the new one whole below it, the old one above. */
   private change(m: Mage, b: MageBody, t: number, y: number, dt: number): void {
     const left = m.clip === 'Change' ? mageClip(m.id, 'Change').seconds - t : 9;
-    if (left > SEAM) {
+    const up = seamUp(left, m.kin.tall);
+    if (up === undefined) {
       b.seam.value.set(0, 0);
       return;
     }
     const to = LORDS[m.turned + 1];
     if (!to) return;
-    const line = y - 0.7 + (m.kin.tall + 2.6) * (1 - left / SEAM);
+    const line = y + up;
     b.seam.value.set(line, 1);
     let n = this.next.get(m);
     if (!n) {
@@ -245,7 +258,7 @@ export class Company {
     const sink = m.down ? Math.max(0, t - mageClip(m.id, 'Death').seconds - 1.2) * 0.9 : 0;
     root.visible = !unseen(m, t);
     root.position.set(x, y - sink, z);
-    root.rotation.y = lerpAngle(m.pyaw, m.yaw, a) - Math.PI / 2;
+    root.rotation.y = lerpAngle(m.pyaw, m.yaw, a) - Math.PI / 2 + whirl(m, t);
     root.scale.setScalar(Math.max(0.02, ghostly(m, REALM.time - lag)));
     const { stride = 1, seconds } = mageClip(m.id, 'Walk');
     if (m.clip === 'Walk') b.play('Walk', (b.walked / stride) * seconds, dt);

@@ -3,6 +3,7 @@
 import { BLACK_SUN } from '../data/arcane-lord.ts';
 import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
+import { inLight, sunCrown, sunWreck } from './fusion-show.ts';
 import { sunHeight } from './gear.ts';
 import type { Loom } from './loom.ts';
 import {
@@ -22,8 +23,7 @@ import {
 } from './spells.ts';
 
 const TAU2 = Math.PI * 2;
-const { r: R, snap, land, lane, half } = BLACK_SUN;
-const inLight = (across: number, spareWidth = 0): boolean => Math.abs(Math.abs(across) - lane) < half + spareWidth;
+const { r: R, snap, land } = BLACK_SUN;
 
 const dusk: SignShow = (l, s, a) => {
   const cut = cutShort(s.path[0]);
@@ -38,10 +38,11 @@ const dusk: SignShow = (l, s, a) => {
   l.eclipse.shade(x, z, R, dark, s.yaw, (0.55 + 0.45 * tense) * (1 - after), a < land ? tense : 1 - after, a);
   if (a >= land + 0.45) return;
   const h = sunHeight(a);
-  const size = 3.5 * easedTo(a, 0.45, 1.5) * (0.35 + 0.65 * left) * (1 - easedTo(a, land + 0.08, land + 0.45));
+  const size = 4.4 * easedTo(a, 0.45, 1.5) * (0.35 + 0.65 * left) * (1 - easedTo(a, land + 0.08, land + 0.45));
   const calm = span(a, snap, snap + 0.05) * (1 - span(a, snap + 0.1, snap + 0.2));
   const drop = span(a, snap + 0.1, land);
   l.eclipse.sun([x, y + h, z], size, a, (0.7 + tense * 0.8 + drop) * left, calm * 0.75, 1 + drop * 0.1);
+  sunCrown(l, s, a, h, left);
   if (cut >= 0) return;
   if (a < snap) feed(l, s, a, h, tense);
   else if (a > snap + 0.1 && a < land) fallen(l, s, a, h);
@@ -131,7 +132,7 @@ function brink(l: Loom, s: Parameters<SignShow>[1], a: number): void {
   for (let k = 0; k < 30; k++) {
     const [d1, d2] = [dice(k + s.seed, 375), dice(k + s.seed, 376)];
     const turn = (k / 30) * TAU2 + d1 * 0.12;
-    const out = 3.6 + (k % 3) * 0.75 + d2 * 0.5;
+    const out = 4.6 + (k % 3) * 0.75 + d2 * 0.5;
     const [x, z] = [s.x + Math.cos(turn) * out, s.z + Math.sin(turn) * out];
     const w = 1.1 + 0.9 * d2;
     l.storm.fire.rock.push(
@@ -168,8 +169,8 @@ const sunfall: SignShow = (l, s, a) => {
     l.storm.glow(x, y + 1.2, z, 7, HUES.pale, 1.6 * flash(a, 0.16));
   }
   l.storm.ring(x, y, z, R * 1.05, EDGE, s.seed, a / 0.5);
-  l.storm.ring(x, y, z, R * 0.7, HUES.sun, s.seed + 1, (a - 0.06) / 0.4);
   brink(l, s, a);
+  sunWreck(l, s, a);
   l.storm.melt.curtain({
     x,
     z,

@@ -3,7 +3,7 @@
 
 import { lerpAngle } from '@wc3dev/core';
 import { beatOf, mageClip } from '../data/arcane.ts';
-import { BLACK_SUN } from '../data/arcane-lord.ts';
+import { BLACK_SUN, SUNDISC } from '../data/arcane-lord.ts';
 import { groundY } from '../world/heights.ts';
 import type { Loom, Ware } from './loom.ts';
 import type { Mage } from './mage.ts';
@@ -42,7 +42,7 @@ function codex(m: Mage, t: number, now: number): Seat {
     yaw: m.yaw + 0.16 * Math.sin(now * 0.6),
     pitch: 1.36 + 0.06 * Math.sin(now * 0.9),
     roll: 0,
-    size: 0.62,
+    size: m.clip === 'Arise' ? 0.62 * easedTo(t, 0.55, 0.95) : 0.62,
     heat: 0.5 + 1.5 * cast,
     tight: 0.3,
   };
@@ -91,7 +91,7 @@ function disc(l: Loom, m: Mage, t: number, now: number): Seat {
   if (m.clip === 'Attack') return thrown(l, m, t, now, home);
   if (m.clip === 'Ultimate') return crown(m, t, home);
   if (unseen(m, t)) return { ...home, size: 0, tight: 0.5 };
-  if (m.clip === 'Arise') return { ...home, size: 0.62 * easedTo(t, 1.5, 1.95), heat: 2.4 };
+  if (m.clip === 'Arise') return { ...home, size: 0.62 * easedTo(t, 0.8, 1.1), heat: 2.4 };
   return home;
 }
 /** Out along her line and back again, flat and spinning. */
@@ -99,13 +99,21 @@ function thrown(l: Loom, m: Mage, t: number, now: number, home: Seat): Seat {
   const hit = beatOf('S07', 'Attack');
   const u = span(t, hit - 0.06, hit + 0.72);
   if (u <= 0 || u >= 1) return { ...home, heat: u ? 0.8 : 0.4 + 3 * t, tight: 0.35 };
-  const far = 16.5 * Math.sin(Math.PI * Math.min(1, u * 1.04)) ** 0.8;
+  const far = SUNDISC.far * Math.sin(Math.PI * Math.min(1, u * 1.04)) ** 0.8;
   const at = m.spot(far, 1.35, Math.sin(Math.PI * 2 * u) * 0.9);
-  const line = m.spot(17, 0.14, 0);
+  const line = m.spot(SUNDISC.far + 0.5, 0.14, 0);
   streamer((k) => partWay(m.spot(1, 0.14, 0), line, k), 8, 0.09, HUES.sun, 0.8 * (1 - u), true);
-  streamer((k) => m.spot(Math.max(0.6, far - (1 - k) * 4.2 * (u < 0.5 ? 1 : -1)), 1.35, 0), 10, 0.75, HUES.sun, 0.75);
+  streamer((k) => m.spot(Math.max(0.6, far - (1 - k) * 4.2 * (u < 0.5 ? 1 : -1)), 1.35, 0), 10, 1.3, HUES.sun, 0.75);
   l.storm.glow(...at, 3, HUES.sun, 0.5);
-  return { at, yaw: m.yaw, pitch: Math.PI / 2, roll: now * 22, size: 0.75, heat: 2.6, tight: 1 };
+  return {
+    at,
+    yaw: m.yaw,
+    pitch: Math.PI / 2,
+    roll: now * 22,
+    size: 0.75 + 0.4 * Math.sin(Math.PI * u),
+    heat: 2.6,
+    tight: 1,
+  };
 }
 /** It leaves her shoulder, grows over the field into the crown of the black sun, and comes down on top of it. */
 function crown(m: Mage, t: number, home: Seat): Seat {
@@ -120,7 +128,7 @@ function crown(m: Mage, t: number, home: Seat): Seat {
     yaw: m.yaw + t * 0.5,
     pitch: (Math.PI / 2) * k,
     roll: t * (1 + 2 * k),
-    size: 0.62 + 2.5 * k,
+    size: 0.62 + 3.2 * k,
     heat: 0.5 + 2.4 * k,
     tight: 1,
   };
@@ -158,7 +166,7 @@ export function drawGear(l: Loom, m: Mage, b: MageBody, t: number, dt: number): 
         size: was.size + (want.size - was.size) * u,
       };
   places.set(m, s);
-  const share = m.clip === 'Change' && id === 'W02' ? 1 - span(t, 1.4, 1.9) : 1;
+  const share = m.clip === 'Change' && id === 'W02' ? 1 - span(t, 0.6, 1.1) : 1;
   const pool = m.ghost && id === 'W05' ? l.shade : l.wares[id];
   pool.put(s.at, s.yaw, s.pitch, s.roll, s.size * share * ghostly(m, REALM.time), s.heat);
 }

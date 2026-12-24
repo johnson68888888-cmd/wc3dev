@@ -1,13 +1,14 @@
 // The empress's judgements: her disc along a line and back, a well that falls in, a walk through them that nobody sees,
 // and the black sun.
-import { BLACK_SUN, inLane, MOMENT } from '../data/arcane-lord.ts';
+import { BLACK_SUN, DARKWELL, inLane, MOMENT, SUNDISC } from '../data/arcane-lord.ts';
 import { blast, hit, inDisc, pull, rake } from '../sky/blows.ts';
 import { daze, firm, shove } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
 import { DEEDS, DURING, MAGE_ACTS } from './acts.ts';
 import type { Mage } from './mage.ts';
+import { chill } from './marks.ts';
 import { fallsDue, sign } from './realm.ts';
-import { accompany } from './trio.ts';
+import { accompany, turnIn } from './trio.ts';
 
 /** She leaves: they stand as if struck still while the cuts are laid through them. */
 function stepOut(m: Mage): void {
@@ -22,16 +23,19 @@ function stepOut(m: Mage): void {
 }
 Object.assign(MAGE_ACTS, {
   'S07.Attack'(m) {
-    sign('disc', ...m.spot(0.8, 2.2, 0), m.yaw, 16);
-    rake(m.by, m.x, m.z, m.yaw, 0.6, 16.5, 1.4, m.dmg);
-    fallsDue(0.42, 'disc', m.by, m.cast, m.x, m.z, { yaw: m.yaw, dmg: m.dmg * 0.7 });
+    const side = turnIn(m.who);
+    sign('disc', ...m.spot(0.8, 2.2, 0), m.yaw, SUNDISC.far);
+    sign(side > 0 ? 'suncards' : 'sunice', m.x, groundY(m.x, m.z), m.z, m.yaw, SUNDISC.far);
+    rake(m.by, m.x, m.z, m.yaw, 0.6, SUNDISC.far, SUNDISC.half, m.dmg);
+    fallsDue(SUNDISC.again, 'reap', m.by, m.cast, m.x, m.z, { yaw: m.yaw, dmg: m.dmg * 1.1, keys: [side] });
   },
   'S07.Pull'(m, k) {
     const { x, z } = m.aim;
-    if (k === 0) sign('well', x, groundY(x, z), z, m.yaw, 8);
+    if (k === 0) sign('well', x, groundY(x, z), z, m.yaw, DARKWELL.r);
     else {
-      sign('collapse', x, groundY(x, z), z, m.yaw, 4.6);
-      blast(m.by, x, z, 4.6, m.dmg * 2.2, { rim: 0.7, push: 1.6, stun: 0.8 });
+      sign('collapse', x, groundY(x, z), z, m.yaw, DARKWELL.blast);
+      blast(m.by, x, z, DARKWELL.blast, m.dmg * 2.8, { rim: 0.7, push: 1.6, stun: 0.8 });
+      for (const q of inDisc(m.by, x, z, DARKWELL.blast)) if (!firm(q.key)) chill(q.key, 3);
     }
   },
   'S07.Flash'(m, k) {
@@ -48,7 +52,7 @@ Object.assign(MAGE_ACTS, {
     }
     const { x, z } = m.aim;
     sign('sundered', x, groundY(x, z), z, m.yaw, MOMENT.r);
-    blast(m.by, x, z, MOMENT.r, m.dmg * 3.4, { rim: 0.8, push: 2.2, stun: 1 });
+    blast(m.by, x, z, MOMENT.r, m.dmg * 4, { rim: 0.8, push: 2.2, stun: 1 });
   },
   'S07.Ultimate'(m) {
     const { x, z } = m.aim;
@@ -72,13 +76,16 @@ Object.assign(MAGE_ACTS, {
 } satisfies typeof MAGE_ACTS);
 Object.assign(DURING, {
   'S07.Pull'(m, _was, t, dt) {
-    if (t > 0.6 && t < 1.15) pull(m.by, m.aim.x, m.aim.z, 8, 9 * dt, dt);
+    if (t > 0.6 && t < 1.15) pull(m.by, m.aim.x, m.aim.z, DARKWELL.r, 17 * dt, dt);
   },
   'S07.Ultimate'(m, was) {
     if (was <= 0) sign('dusk', m.aim.x, groundY(m.aim.x, m.aim.z), m.aim.z, m.yaw, BLACK_SUN.r, [m.who]);
   },
 } satisfies typeof DURING);
 Object.assign(DEEDS, {
-  disc: ({ by, x, z, yaw, dmg }) => void rake(by, x, z, yaw, 0.6, 16.5, 1.4, dmg),
+  reap({ by, x, z, yaw, dmg, keys }) {
+    const all = rake(by, x, z, yaw, 0.6, SUNDISC.far, SUNDISC.reap, dmg);
+    if (keys[0] < 0) for (const key of all) if (!firm(key)) chill(key, 2.5);
+  },
   nick: ({ by, x, z, size, dmg }) => void blast(by, x, z, size, dmg, {}),
 } satisfies typeof DEEDS);

@@ -58,7 +58,7 @@ const trapgone: SignShow = (l, s, a) => {
   starburst(l, [s.x, s.y + 0.3, s.z], 20, 4, 0.4, HUES.arcane, a, s.seed, 0.7, 1);
 };
 /** One chain, link by link, from the lock on the card to who it holds. */
-function chain(l: Loom, from: readonly number[], to: readonly number[], out: number, heat: number): void {
+export function cardChain(l: Loom, from: readonly number[], to: readonly number[], out: number, heat: number): void {
   const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
   const d = Math.hypot(dx, dy, dz) * out;
   const way = [dx, dy, dz];
@@ -102,7 +102,7 @@ const sprung: SignShow = (l, s, a) => {
   for (let k = 0; k + 3 < s.path.length; k += 4) {
     const q = foe(s.path[k + 3]);
     const to = q ? [q.x, groundY(q.x, q.z) + q.y, q.z] : s.path.slice(k, k + 3);
-    chain(l, [mid[0], mid[1] - 0.2, mid[2]], to, out, 0.03 + heat * 0.1);
+    cardChain(l, [mid[0], mid[1] - 0.2, mid[2]], to, out, 0.03 + heat * 0.1);
     if (out >= 1) l.glint(to, 1.6, HUES.arcane, 1.4 * flash(a - 0.25, 0.3));
   }
 };

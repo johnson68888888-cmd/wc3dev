@@ -10,7 +10,7 @@ import { pair } from './marks.ts';
 import { type Due, fallsDue, REALM, sign } from './realm.ts';
 
 /** Deals card `art` from `from` to a place just short of (x, z); it turns over there and its spell breaks out. */
-export function dealCard(
+function dealCard(
   hand: Pick<Mage, 'by' | 'cast'>,
   from: readonly number[],
   [x, z]: readonly [number, number],

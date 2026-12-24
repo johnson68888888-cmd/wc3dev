@@ -9,6 +9,7 @@ import { CARD_SIGNS } from './card-show.ts';
 import { CODEX_SIGNS } from './codex-show.ts';
 import { EMPRESS_SIGNS } from './empress-show.ts';
 import { FIVE_SIGNS } from './five-show.ts';
+import { FUSION_SIGNS } from './fusion-show.ts';
 import { drawGear } from './gear.ts';
 import { hearCourt } from './hear.ts';
 import { drawHeld } from './held-card.ts';
@@ -43,6 +44,7 @@ const SIGN_SHOWS: Readonly<Record<string, SignShow>> = {
   ...PAGE_SIGNS,
   ...CODEX_SIGNS,
   ...EMPRESS_SIGNS,
+  ...FUSION_SIGNS,
   ...SUN_SIGNS,
   ...MOMENT_SIGNS,
   ...ARCHMAGE_SIGNS,

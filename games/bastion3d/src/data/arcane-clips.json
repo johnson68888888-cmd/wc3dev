@@ -38,7 +38,7 @@
       "tip": [[-0.93, 4.88, 2.08], [-0.42, 4.91, 2.26], [0.48, 4.98, 2.2], [-0.14, 5.02, 1.76]]
     },
     "Change": {
-      "seconds": 2.2
+      "seconds": 1.6
     },
     "Hurt": {
       "seconds": 0.5
@@ -69,11 +69,11 @@
       "hits": [0.7, 1.25, 2.6]
     },
     "Arise": {
-      "seconds": 2.4,
-      "hits": [0.8]
+      "seconds": 1.9,
+      "hits": [0.55]
     },
     "Change": {
-      "seconds": 2.4
+      "seconds": 1.7
     },
     "Hurt": {
       "seconds": 0.5
@@ -104,8 +104,8 @@
       "hits": [2.5]
     },
     "Arise": {
-      "seconds": 2.8,
-      "hits": [0.95, 1.8]
+      "seconds": 2.2,
+      "hits": [0.1, 0.95]
     },
     "Hurt": {
       "seconds": 0.5

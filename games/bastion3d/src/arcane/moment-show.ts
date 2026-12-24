@@ -4,6 +4,7 @@ import { MOMENT, TRINE } from '../data/arcane-lord.ts';
 import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
 import { rends, rubble } from './debris.ts';
+import { heldBreath, letGo } from './fusion-show.ts';
 import type { Loom } from './loom.ts';
 import {
   castAhead,
@@ -27,7 +28,7 @@ function cutOf(s: S, k: number): { p: [number, number, number]; half: number; ro
   const d = (n: number): number => dice(k + s.seed, 1000 + n);
   const [x, z] = castAhead(s, (d(1) - 0.5) * s.size * 1.05, (d(2) - 0.5) * s.size * 1.05);
   const roll = (k % 2 ? 1 : -1) * (0.1 + 0.95 * d(3) ** 1.3);
-  return { p: ground(x, z, 1.5 + 1.9 * d(4)), half: 5.4 + 3 * d(5), roll };
+  return { p: ground(x, z, 1.5 + 1.9 * d(4)), half: 7.4 + 4.4 * d(5), roll };
 }
 /** The point `u` -1..1 along a cut, turned to the eye as it is. */
 function along({ p, half, roll }: ReturnType<typeof cutOf>, yaw: number, u: number): [number, number, number] {
@@ -62,6 +63,7 @@ const thousand: SignShow = (l, s, a) => {
   const cut = cutShort(s.path[0]);
   const left = cut < 0 || a > MOMENT.snap ? 1 : 1 - easedTo(cut, 0, 0.25);
   if (left <= 0) return;
+  heldBreath(l, s, a, left);
   for (let k = 0; k < MOMENT.cuts; k++) oneCut(l, s, a, k, left);
   if (a < MOMENT.cuts * MOMENT.every) jar(a % MOMENT.every, 0.025, MOMENT.every);
   // the light goes out of the ground they stand on
@@ -76,7 +78,8 @@ const thousand: SignShow = (l, s, a) => {
 const sundered: SignShow = (l, s, a) => {
   if (a > 2.6) return;
   const { x, y, z, size } = s;
-  jar(a, 0.16, 0.42);
+  jar(a, 0.18, 0.45);
+  letGo(l, s, a);
   l.storm.glow(x, y + 1.8, z, 9, HUES.sun, 1.1 * flash(a - 0.03, 0.2));
   rends(l, s, 11, size * 1.25, HUES.sun, a, 2.2);
   rubble(l, s, 80, 17, 0.75, a, 0.8);

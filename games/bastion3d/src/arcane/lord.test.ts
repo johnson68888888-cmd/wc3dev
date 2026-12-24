@@ -38,7 +38,7 @@ describe('the black sun', () => {
   it('spares whoever stands in a lane and nobody beside it', () => {
     const m = trial.enter('S07', 0, 0, 0, 'idle');
     const at = (x: number) => dummy(x, 10);
-    const [mid, lane, other, out] = [at(0), at(BLACK_SUN.lane), at(-BLACK_SUN.lane), at(8.8)];
+    const [mid, lane, other, out] = [at(0), at(BLACK_SUN.lane), at(-BLACK_SUN.lane), at(11.5)];
     // the crowd she aims at the heart of
     for (const k of [-1, 1]) dummy(k, 10);
     m.mark = mid;
@@ -107,24 +107,21 @@ describe("the witch's cards", () => {
 
 describe('the empress', () => {
   const count = (kind: string): number => REALM.signs.filter((s) => s.kind === kind).length;
-  it('is followed by who she was, one after a blow and both after a greater move', () => {
+  it('takes who she was into her blows, one after the other', () => {
     const m = trial.enter('S07', 0, 0, 0, 'idle');
     const mark = dummy(0, 9);
     run(0.2);
     expect(TRIOS.has(m.who)).toBe(true);
-    const [cut, pull] = MAGE_MOVES.S07;
-    m.mark = mark;
-    m.strike(cut);
-    run(1.6);
-    expect([count('dealt'), count('stroke')]).toEqual([1, 0]);
-    m.mark = mark;
-    m.strike(cut);
-    run(1.6);
-    expect([count('dealt'), count('stroke')]).toEqual([1, 1]);
-    m.mark = mark;
-    m.strike(pull);
-    run(2.2);
-    expect([count('dealt'), count('stroke')]).toEqual([2, 2]);
+    const [cut] = MAGE_MOVES.S07;
+    for (const want of [
+      [1, 0],
+      [1, 1],
+    ]) {
+      m.mark = mark;
+      m.strike(cut);
+      run(1.6);
+      expect([count('suncards'), count('sunice')]).toEqual(want);
+    }
     m.take(m.whole * 2);
     run(0.1);
     expect(TRIOS.size).toBe(0);

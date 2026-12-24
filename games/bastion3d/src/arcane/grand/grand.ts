@@ -11,7 +11,7 @@ import { Carving, hoops, sigils } from './seal.ts';
 export class Grand {
   readonly group = new T.Group();
   readonly deck = deckOf(64);
-  readonly chains = chainOf(260);
+  readonly chains = chainOf(460);
   readonly leaves = new Leaves(14);
   readonly castle = new Castle();
   readonly carving = new Carving();
