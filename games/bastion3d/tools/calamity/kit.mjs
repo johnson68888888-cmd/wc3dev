@@ -39,3 +39,15 @@ export function reduce(doc, prim, triangles, attrs) {
   const out = Uint32Array.from(kept, (v) => slot.get(v));
   prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(out).setBuffer(doc.getRoot().listBuffers()[0]));
 }
+
+/** Keeps the triangles that lie wholly in `part`, or all but those. */
+export function keep(doc, prim, part, all) {
+  const P = prim.getAttribute('POSITION').getArray();
+  const inside = Array.from({ length: P.length / 3 }, (_, v) => part(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
+  const old = prim.getIndices().getArray();
+  const kept = [];
+  for (let i = 0; i < old.length; i += 3)
+    if ((inside[old[i]] && inside[old[i + 1]] && inside[old[i + 2]]) === all) kept.push(old[i], old[i + 1], old[i + 2]);
+  const buffer = doc.getRoot().listBuffers()[0];
+  prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(Uint32Array.from(kept)).setBuffer(buffer));
+}

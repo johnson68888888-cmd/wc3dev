@@ -1,6 +1,7 @@
 // Coarse twins of the Iron Canyon's heavy Tripo meshes (tools/characters/canyon-indices.mjs). The full mesh always
 // draws; its twin on SHADOW_LAYER casts the shadow. The wolves, the
-// horde's helpers, the sunken court and the sky forge also draw a visible twin beyond the crowd LOD radius.
+// horde's helpers, the sunken court, the sky forge and the arcane court also draw a visible twin beyond the crowd LOD
+// radius.
 import { SHADOW_LAYER } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { loadLod } from '../render/figure-lod.ts';
@@ -34,6 +35,11 @@ const FAR_KEYS: ReadonlySet<string> = new Set([
   'U06',
   'U07',
   'U08',
+  'E01S',
+  'E02R',
+  'E03R',
+  'E04R',
+  'E05R',
 ]);
 
 const triangles = (m: T.Mesh): number => m.geometry.index?.count ?? 0;

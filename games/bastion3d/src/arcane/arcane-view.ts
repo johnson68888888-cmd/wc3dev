@@ -1,0 +1,70 @@
+// The court's whole picture, once a frame from the step's records.
+import * as T from 'three/webgpu';
+import { CAM } from '../render/camera.ts';
+import { SIM_HZ } from '../sim/sim.ts';
+import { ARCHMAGE_SIGNS } from './archmage-show.ts';
+import { drawAura, drawHexes } from './aura-show.ts';
+import { EMPRESS_SIGNS } from './empress-show.ts';
+import { drawGear } from './gear.ts';
+import { hearCourt } from './hear.ts';
+import { HIT_SIGNS } from './impact-show.ts';
+import { JUDGE_SIGNS } from './judge-show.ts';
+import { Loom } from './loom.ts';
+import { Company } from './mage-view.ts';
+import { RANK_SIGNS } from './rank-show.ts';
+import { REALM } from './realm.ts';
+import { drawShots } from './shot-show.ts';
+import type { SignShow } from './spells.ts';
+import { drawSpires, SPIRE_SIGNS } from './spire-show.ts';
+import { SUN_SIGNS } from './sun-show.ts';
+import { VERSE_SIGNS } from './verse-show.ts';
+import { Walls } from './ward-view.ts';
+import { COURT_SIGNS } from './weaver-show.ts';
+import { WITCH_SIGNS } from './witch-show.ts';
+
+const SIGN_SHOWS: Readonly<Record<string, SignShow>> = {
+  ...HIT_SIGNS,
+  ...WITCH_SIGNS,
+  ...VERSE_SIGNS,
+  ...EMPRESS_SIGNS,
+  ...SUN_SIGNS,
+  ...ARCHMAGE_SIGNS,
+  ...JUDGE_SIGNS,
+  ...COURT_SIGNS,
+  ...RANK_SIGNS,
+  ...SPIRE_SIGNS,
+};
+export class ArcaneCourtView {
+  readonly group = new T.Group();
+  readonly loom = new Loom();
+  readonly company = new Company();
+  /** Effects may be left out to measure them. */
+  effects = true;
+  private readonly walls = new Walls();
+  /** More to draw into the same pools: the halls at work. */
+  more: (l: Loom) => void = () => {};
+
+  constructor() {
+    this.group.add(this.loom.group, this.company.group, this.walls.group);
+  }
+  frame(gdt: number, a: number): void {
+    const { loom } = this;
+    const lag = (1 - a) / SIM_HZ;
+    const now = Math.max(0, REALM.time - lag);
+    this.company.frame(gdt, a, lag);
+    hearCourt(lag);
+    loom.begin(now, gdt, CAM.tx, CAM.tz);
+    for (const [m, b] of this.company.bodies) drawGear(loom, m, b, Math.max(0, m.t - lag), gdt);
+    if (this.effects) {
+      for (const [m, b] of this.company.bodies) drawAura(loom, m, b, Math.max(0, m.t - lag));
+      drawHexes(loom);
+      for (const s of REALM.signs) if (now >= s.at) SIGN_SHOWS[s.kind]?.(loom, s, now - s.at);
+      drawSpires(loom, lag);
+      this.more(loom);
+    }
+    drawShots(loom, lag);
+    this.walls.draw(now);
+    this.walls.group.visible = this.effects;
+    loom.end();
+  }
+}

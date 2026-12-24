@@ -42,8 +42,9 @@ export class Tempest {
   private readonly way = new T.Vector3();
   time = 0;
 
-  /** The ground may be that of other metres than the world's, for shaders and for what is placed here. */
-  constructor(relief: Relief = cornerHeight, ground = groundY) {
+  /** The ground may be that of other metres than the world's, for shaders and for what is placed here; `live`: colour
+   *  of what still runs in ground that was struck. */
+  constructor(relief: Relief = cornerHeight, ground = groundY, live?: Tint) {
     const { fire } = this;
     fire.heightAt = ground;
     this.melt = new Melt(fire.time, 12, 160, starMelt, relief);
@@ -52,7 +53,7 @@ export class Tempest {
     this.jets = new CardPool(jetInk(fire.time), 220, 6, true);
     this.rings = new CardPool(ringInk(), 40, 3, false);
     this.map = fieldMap(fire.field);
-    const ink = (p: T.Node<'vec2'>) => groundInk(p, (q) => fieldAt(this.map, q), fire.time);
+    const ink = (p: T.Node<'vec2'>) => groundInk(p, (q) => fieldAt(this.map, q), fire.time, live);
     this.sheet = groundSheet(SPAN, this.corner, ink, relief);
     this.cosmos = new Cosmos(fire.time);
     this.group.add(

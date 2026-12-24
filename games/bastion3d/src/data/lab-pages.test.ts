@@ -24,6 +24,7 @@ test('a page leaves out the other collections and keeps the common models', () =
     'tide',
     'sky',
     'calamity',
+    'arcane',
   ]);
   expect(LAB_KEYS.filter((p) => at(p, 'assets/canyon/caldera.glb'))).toEqual(['canyon']);
   expect(LAB_KEYS.filter((p) => at(p, 'dev/neutral-originals/crown-stag.glb'))).toEqual(['thornwood']);
