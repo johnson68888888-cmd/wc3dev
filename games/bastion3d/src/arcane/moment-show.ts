@@ -3,7 +3,7 @@
 import { MOMENT, TRINE } from '../data/arcane-lord.ts';
 import { dice } from '../fx/dice.ts';
 import { groundY } from '../world/heights.ts';
-import { rends, rubble } from './debris.ts';
+import { rubble } from './debris.ts';
 import { cutLeaves, heldLeaves } from './folio-show.ts';
 import { heldBreath, letGo } from './fusion-show.ts';
 import type { Loom } from './loom.ts';
@@ -20,6 +20,7 @@ import {
   type SignShow,
   starburst,
 } from './spells.ts';
+import { cutFires } from './tide-show.ts';
 import { arrival } from './trio-view.ts';
 
 type S = Parameters<SignShow>[1];
@@ -84,19 +85,10 @@ const sundered: SignShow = (l, s, a) => {
   letGo(l, s, a);
   cutLeaves(l, s, a);
   l.storm.glow(x, y + 1.8, z, 9, HUES.sun, 1.1 * flash(a - 0.03, 0.2));
-  rends(l, s, 11, size * 1.25, HUES.sun, a, 2.2);
-  rubble(l, s, 80, 17, 0.75, a, 0.8);
+  // a beat of nothing but the open cuts, then the ground
+  cutFires(l, s, a - 0.07);
+  rubble(l, s, 36, 15, 0.7, a - 0.07, 0.8);
   dustWave(l, x, z, size * 1.35, 22, a, s.seed, 1.3);
-  if (a > 1.2) return;
-  for (let k = 0; k < 14; k++) {
-    const turn = k * 2.4;
-    const r = size * 0.85 * Math.sqrt((k + 0.5) / 14);
-    const u = (a - 0.05 - 0.09 * dice(k, 1011)) / (0.55 + 0.4 * dice(k, 1012));
-    if (u <= 0 || u >= 1) continue;
-    const [px, pz] = [x + Math.cos(turn) * r, z + Math.sin(turn) * r];
-    const h = 4.4 * Math.sin(Math.PI * u ** 0.4) * (0.6 + 0.6 * dice(k, 1013));
-    l.storm.fire.flame(px, groundY(px, pz) - 0.4, pz, h, 1.8, s.seed + k, 0.92);
-  }
 };
 /** What is left where she stood, and what gathers where she stands again. */
 const stepout: SignShow = (l, s, a) => {

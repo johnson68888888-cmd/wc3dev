@@ -20,6 +20,7 @@ import {
   starburst,
   VIOLET_BOLT,
 } from './spells.ts';
+import { discTides } from './tide-show.ts';
 import { cardChain } from './trap-show.ts';
 
 type S = Parameters<SignShow>[1];
@@ -30,7 +31,8 @@ export const inLight = (across: number, spare = 0): boolean =>
 
 /** Cards stand up in two rows as the disc goes out; on its way home each pair is cut open, right across the line. */
 const suncards: SignShow = (l, s, a) => {
-  if (a > 1.3) return;
+  if (a > 1.9) return;
+  discTides(l, s, a, false);
   const pairs = 5;
   for (let k = 0; k < pairs; k++) {
     const f = ((k + 0.8) / pairs) * s.size;
@@ -57,25 +59,17 @@ const suncards: SignShow = (l, s, a) => {
     starburst(l, mid, 14, 13, 0.5, HUES.arcane, b, s.seed + k, 0.5, 6);
   }
 };
-/** Pages open behind the disc and ice stands up out of them; all of it bursts as it comes home. */
+/** Pages open behind the disc and frost rolls out from under them; the fire that comes home with it takes it all. */
 const sunice: SignShow = (l, s, a) => {
-  if (a > 1.8) return;
+  if (a > 1.9) return;
   discPages(l, s, a);
-  for (let k = 0; k < 30; k++) {
-    const [d1, d2] = [dice(k + s.seed, 1101), dice(k + s.seed, 1102)];
-    const f = ((k + d1) / 30) * s.size;
+  discTides(l, s, a, true);
+  for (let k = 0; k < 6; k++) {
+    const f = ((k + 0.5) / 6) * s.size;
     const [out, home] = [(f / s.size) * SUNDISC.turn, SUNDISC.home - (f / s.size) * (SUNDISC.home - SUNDISC.turn)];
-    const up = easedTo(a, out, out + 0.09) * (1 - span(a, home, home + 0.06));
-    const r = (k % 2 ? 1 : -1) * (0.9 + (SUNDISC.reap - 1.2) * d2);
-    const [x, z] = castAhead(s, f, r);
-    if (up > 0) {
-      const way = [-Math.cos(s.yaw) * r * 0.16, 1, Math.sin(s.yaw) * r * 0.16];
-      l.ice.put(k % 3 ? 'spire' : 'crag', ground(x, z, -0.1), way, d1 * 9, (1.8 + 2.4 * d2) * up, 1 + d1, 0.8, 0);
-    }
-    if (k % 5 === 0) {
-      l.rime(x, z, 3.4, easedTo(a, out, out + 0.2), easedTo(a, 0.9, 1.7), s.seed + k);
-      iceburst(l, ground(x, z, 0.8), 9, 10, 0.55, a - home, s.seed + k, 1);
-    }
+    const [x, z] = castAhead(s, f, 0);
+    l.rime(x, z, 4, easedTo(a, out, out + 0.25), easedTo(a, home, home + 0.7), s.seed + k);
+    starburst(l, ground(x, z, 0.8), 6, 9, 0.5, HUES.frost, a - home, s.seed + k, 0.5, 5);
   }
 };
 /** Six great cards round the rim, a chain from each to the heart; at the last they are dragged in themselves. */
@@ -99,67 +93,33 @@ export function wellCards(l: Loom, s: S, a: number): void {
     if (out > 0) cardChain(l, p, heart, out, 0.25 + 0.5 * easedTo(a, 0.2, 0.5));
   }
 }
-/** It falls in, and the cold that was in it stands out of the ground all round. */
-export function wellIce(l: Loom, s: S, a: number): void {
-  if (a > 2.2) return;
-  for (let k = 0; k < 28; k++) {
-    const [d1, d2] = [dice(k + s.seed, 1111), dice(k + s.seed, 1112)];
-    const turn = (k / 28) * ROUND * 3 + d1 * 0.5;
-    const r = s.size * (0.22 + (0.7 * k) / 28);
-    const wait = 0.02 + r * 0.013;
-    const up = easedTo(a, wait, wait + 0.08) * (1 - easedTo(a, 1.3 + 0.3 * d2, 1.7 + 0.4 * d2));
-    if (up <= 0) continue;
-    const [dx, dz] = [Math.cos(turn), Math.sin(turn)];
-    const p = ground(s.x + dx * r, s.z + dz * r, -0.15);
-    const tall = (2 + 3 * d2) * (0.6 + (0.6 * r) / s.size) * up;
-    l.ice.put(
-      k % 3 ? 'spire' : 'crag',
-      p,
-      [dx * 0.65, 1, dz * 0.65],
-      d1 * 9,
-      tall,
-      1.1 + d1,
-      0.4 + 2 * flash(a - wait, 0.4),
-      0,
-    );
-    if (k % 7 === 0) l.rime(p[0], p[2], 4, easedTo(a, 0, 0.2), easedTo(a, 1.3, 2.1), s.seed + k);
-  }
-  iceburst(l, [s.x, s.y + 1, s.z], 40, 15, 0.7, a, s.seed, 1.5);
-}
 /** Where the card `k` hangs over them. */
 function hanging(s: S, k: number): { p: [number, number, number]; turn: number } {
   const turn = s.yaw + ((k + 0.5) / MOMENT.cards) * ROUND;
   const r = s.size * 0.86;
   return { p: ground(s.x + Math.sin(turn) * r, s.z + Math.cos(turn) * r, 6.6 + (k % 2)), turn };
 }
-/** Time stands: frost runs over the ground and up out of it, and one card after the other looks down on them. */
+/** Time stands: frost runs over the ground, and one card after the other looks down on them. */
 export function heldBreath(l: Loom, s: S, a: number, left: number): void {
   const { snap } = MOMENT;
-  const melt = easedTo(a, snap, snap + 0.6);
+  const melt = easedTo(a, snap, snap + 0.3);
   for (let k = 0; k < 9; k++) {
     const r = k ? s.size * 0.62 : 0;
     const [x, z] = [s.x + Math.cos(k * 0.785) * r, s.z + Math.sin(k * 0.785) * r];
     l.rime(x, z, 5, easedTo(a, 0.03 + 0.02 * k, 0.4 + 0.02 * k), Math.max(melt, 1 - left), s.seed + k);
   }
   if (a > snap) return;
-  for (let k = 0; k < 34; k++) {
-    const [d1, d2] = [dice(k + s.seed, 1121), dice(k + s.seed, 1122)];
-    const r = s.size * Math.sqrt((k + 0.5) / 34);
-    const [x, z] = [s.x + Math.cos(k * 2.4) * r, s.z + Math.sin(k * 2.4) * r];
-    const up = easedTo(a, 0.1 + 0.03 * r, 0.22 + 0.03 * r) * left;
-    l.ice.put('spire', ground(x, z, -0.1), [d1 - 0.5, 1.4, d2 - 0.5], d1 * 9, (0.8 + 1.6 * d2) * up, 0.9, 0.7, 0);
-  }
   for (let k = 0; k < MOMENT.cards; k++) {
     const { p, turn } = hanging(s, k);
-    const u = easedTo(a, 0.08 + k * 0.045, 0.24 + k * 0.045) * left;
+    const u = easedTo(a, 0.08 + k * 0.08, 0.24 + k * 0.08) * left;
     if (u <= 0) continue;
-    const heat = 0.4 + 1.6 * flash(a - 0.2 - k * 0.045, 0.25) + 1.2 * easedTo(a, snap - 0.35, snap);
+    const heat = 0.4 + 1.6 * flash(a - 0.2 - k * 0.08, 0.25) + 1.2 * easedTo(a, snap - 0.35, snap);
     l.grand.deck.put(p, turn + Math.PI + (1 - u) * 6, 0.75, 0, 3 * u, [k % 3, heat, 0, k]);
   }
 }
 /** Her fingers snap: every card lets its lightning go, all at once, and the frost goes to pieces. */
 export function letGo(l: Loom, s: S, a: number): void {
-  iceburst(l, [s.x, s.y + 0.6, s.z], 60, 20, 0.7, a, s.seed, 1.5);
+  iceburst(l, [s.x, s.y + 0.6, s.z], 24, 16, 0.7, a, s.seed, 1.5);
   if (a > 0.55) return;
   for (let k = 0; k < MOMENT.cards; k++) {
     const { p, turn } = hanging(s, k);

@@ -79,7 +79,11 @@ function curtain(time: F, calm: number, curl: number, ground: Relief): Sheet & {
   const v = positionGeometry.y;
   const seed = extra.y;
   const round = vec2(sin(turn), cos(turn));
-  const foot = round.mul(shape.xy);
+  // a breaker is never a true circle: it runs ahead here and lags there
+  const stray = snoise(vec3(round.mul(1.7), extra.y))
+    .mul(0.16)
+    .add(snoise(vec3(round.mul(5), extra.y)).mul(0.05));
+  const foot = round.mul(shape.xy).mul(stray.mul(curl).add(1));
   const age = life.x.sub(extra.x.mul(round.y.mul(0.5).add(0.5)));
   // thrown up fast, held, then pulled down harder and harder
   const drop = age.sub(life.y).sub(life.z).max(0).div(life.w);

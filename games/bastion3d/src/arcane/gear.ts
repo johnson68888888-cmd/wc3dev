@@ -103,7 +103,7 @@ function thrown(l: Loom, m: Mage, t: number, now: number, home: Seat): Seat {
   const at = m.spot(far, 1.35, Math.sin(Math.PI * 2 * u) * 0.9);
   const line = m.spot(SUNDISC.far + 0.5, 0.14, 0);
   streamer((k) => partWay(m.spot(1, 0.14, 0), line, k), 8, 0.09, HUES.sun, 0.8 * (1 - u), true);
-  streamer((k) => m.spot(Math.max(0.6, far - (1 - k) * 4.2 * (u < 0.5 ? 1 : -1)), 1.35, 0), 10, 1.3, HUES.sun, 0.75);
+  streamer((k) => m.spot(Math.max(0.6, far - (1 - k) * 4.2 * (u < 0.5 ? 1 : -1)), 1.35, 0), 10, 0.5, HUES.sun, 0.75);
   l.storm.glow(...at, 3, HUES.sun, 0.5);
   return {
     at,

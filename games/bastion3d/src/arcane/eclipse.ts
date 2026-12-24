@@ -22,7 +22,7 @@ export class Eclipse {
   private dark = false;
 
   constructor(time: T.Node<'float'>) {
-    this.fire = new Melt(time, 10, 240, umbraFire(this.at, this.mood));
+    this.fire = new Melt(time, 14, 260, umbraFire(this.at, this.mood));
     this.corona.renderOrder = 8;
     this.corona.frustumCulled = false;
     this.group.add(this.fire.group, this.ball, this.corona, this.floor);
@@ -50,6 +50,7 @@ export class Eclipse {
     this.fire.end();
     this.ball.visible = this.corona.visible = this.hung;
     this.floor.visible = this.dark;
+    if (!this.dark) this.at.value.w = 0;
     this.hung = this.dark = false;
   }
 }

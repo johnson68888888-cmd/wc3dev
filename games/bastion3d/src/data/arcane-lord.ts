@@ -77,7 +77,7 @@ export const MOMENT = {
   r: 12,
   past: 13.5,
   cuts: 13,
-  cards: 10,
+  cards: 6,
   every: 0.046,
   gone: GONE,
   back: BACK,

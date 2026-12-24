@@ -1,9 +1,11 @@
 // Everything the court's effects are woven of, in capped pools: fire, light and dust of the shared storm, ice, leaves
 // of the codex, glints, rifts, frost and cracks on the ground, the floating gear and the black sun.
+
 import * as T from 'three/webgpu';
 import { Obsidian } from '../calamity/obsidian.ts';
 import { CardPool } from '../fx/cards.ts';
 import type { Tint } from '../fx/fire-stage.ts';
+import { Melt } from '../fx/melt.ts';
 import { Tempest } from '../sky/storm.ts';
 import { groundY } from '../world/heights.ts';
 import { flockCoat } from './coat.ts';
@@ -12,6 +14,7 @@ import { arcanePiece } from './files.ts';
 import { Flock } from './flock.ts';
 import { Grand } from './grand/grand.ts';
 import { crackInk, gateInk, glintInk, iceInk, pageInk, rimeInk } from './inks.ts';
+import { frostTide } from './umbra-ink.ts';
 
 const WARES = { W02: 4, W05: 14, W10: 10, W11: 4 } as const;
 export type Ware = keyof typeof WARES;
@@ -32,6 +35,8 @@ export class Loom {
   /** The slab of a called image: only half there, like him. */
   readonly shade: Flock;
   readonly eclipse = new Eclipse(this.storm.fire.time);
+  /** Frost that rolls like a sea. */
+  readonly tide = new Melt(this.storm.fire.time, 6, 40, frostTide());
   /** The master's own great things. */
   readonly grand = new Grand();
   readonly group = new T.Group();
@@ -55,6 +60,7 @@ export class Loom {
       this.pages.mesh,
       ...Object.values(this.wares).map((w) => w.mesh),
       this.eclipse.group,
+      this.tide.group,
       this.grand.group,
       this.stars.mesh,
       this.mouths.mesh,
@@ -95,6 +101,7 @@ export class Loom {
     for (const w of Object.values(this.wares)) w.end();
     this.shade.end();
     this.eclipse.end();
+    this.tide.end();
     this.grand.end();
     for (const p of [this.stars, this.mouths, this.rimes, this.rents]) p.end();
   }

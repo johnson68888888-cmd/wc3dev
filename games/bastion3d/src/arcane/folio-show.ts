@@ -43,7 +43,7 @@ export function discPages(l: Loom, s: S, a: number): void {
 /** Six pages rise at the rim and shut over whoever was dragged in, just as it falls in; then they burst. */
 export function wellPages(l: Loom, s: S, a: number, burst: boolean): void {
   const n = DARKWELL.cards;
-  const shut = burst ? 1 : slam(a, 0.2, 0.55);
+  const shut = burst ? 1 : slam(a, 0.26, 0.43);
   const gone = burst ? easedTo(a, 0, 0.42) : 1 - easedTo(a, 0.08, 0.26);
   if (gone >= 1) return;
   const rim = DARKWELL.blast;
@@ -95,7 +95,7 @@ export function heldLeaves(l: Loom, s: S, a: number, left: number): void {
 /** Cut through and flung out: each leaf in two halves that flutter down. */
 export function cutLeaves(l: Loom, s: S, a: number): void {
   if (a > 1.7) return;
-  for (let k = 0; k < 220; k++) {
+  for (let k = 0; k < 120; k++) {
     const half = k % 2 ? 1 : -1;
     const i = k >> 1;
     const p = hung(s, i);
