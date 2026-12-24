@@ -108,13 +108,13 @@ const gather: SignShow = (l, s, a) => {
     else if (k % 3 === 1) l.pages.put(at, s.yaw, a * 4, turn, 0.7, 2.4);
     else l.glint(at, 0.9, HUES.thunder, 1.4);
   }
-  l.storm.glow(p[0], p[1], p[2], 2 + 4 * u, HUES.blood, 0.9 * u);
+  l.storm.glow(p[0], p[1], p[2], 2 + 4 * u, HUES.sun, 0.9 * u);
 };
 const crowned: SignShow = (l, s, a) => {
   if (a > 2.2) return;
   const { x, y, z } = s;
   jar(a, 0.13, 0.5);
-  l.storm.glow(x, y + 4.4, z, 14, HUES.blood, 1.5 * flash(a, 0.4));
+  l.storm.glow(x, y + 4.4, z, 14, HUES.sun, 1.5 * flash(a, 0.4));
   l.storm.glow(x, y + 4.4, z, 6, HUES.pale, 1.5 * flash(a, 0.2));
   for (let k = 0; k < 3; k++)
     l.storm.ring(
@@ -122,7 +122,7 @@ const crowned: SignShow = (l, s, a) => {
       y,
       z,
       s.size * (1.1 - k * 0.22),
-      k === 1 ? HUES.arcane : HUES.blood,
+      k === 1 ? HUES.arcane : HUES.sun,
       s.seed + k,
       (a - k * 0.09) / 0.7,
     );
@@ -138,11 +138,11 @@ const crowned: SignShow = (l, s, a) => {
       ],
       4,
       0.3,
-      HUES.blood,
+      HUES.sun,
       1 - span(a, 0.2, 0.8),
     );
   }
-  starburst(l, [x, y + 4, z], 80, 20, 0.7, HUES.blood, a, s.seed, 1.3, 7);
+  starburst(l, [x, y + 4, z], 80, 20, 0.7, HUES.sun, a, s.seed, 1.3, 7);
   iceburst(l, [x, y + 4, z], 26, 11, 0.6, a, s.seed, 1.8);
   dustWave(l, x, z, s.size * 1.2, 20, a, s.seed, 1.4);
 };

@@ -1,8 +1,8 @@
-// The master's own magic: the dead star spares its two lanes, cards wait for a step and change places with her, and who
+// The master's own magic: the black sun spares its two lanes, cards wait for a step and change places with her, and who
 // she was only follows.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MAGE_MOVES } from '../data/arcane.ts';
-import { DEAD_STAR, inLane, TRINE } from '../data/arcane-lord.ts';
+import { BLACK_SUN, inLane, MOMENT } from '../data/arcane-lord.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { CourtTrial } from '../dev/arcane/trial-fixture.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
@@ -34,23 +34,23 @@ beforeEach(() => {
   trial = made;
   trial.clear();
 });
-describe('the dead star', () => {
+describe('the black sun', () => {
   it('spares whoever stands in a lane and nobody beside it', () => {
     const m = trial.enter('S07', 0, 0, 0, 'idle');
     const at = (x: number) => dummy(x, 10);
-    const [mid, lane, other, out] = [at(0), at(DEAD_STAR.lane), at(-DEAD_STAR.lane), at(8.8)];
+    const [mid, lane, other, out] = [at(0), at(BLACK_SUN.lane), at(-BLACK_SUN.lane), at(8.8)];
     // the crowd she aims at the heart of
     for (const k of [-1, 1]) dummy(k, 10);
     m.mark = mid;
     m.strike(MAGE_MOVES.S07[3]);
-    run(3.6);
+    run(3);
     expect(foe(mid)).toBeDefined();
     const life = (key: number): number => Z.hp[Array.from(Z.id).indexOf(key)];
     expect(life(lane)).toBe(1e5);
     expect(life(other)).toBe(1e5);
     expect(life(mid)).toBeLessThan(1e5);
     expect(life(out)).toBeLessThan(1e5);
-    expect(inLane(DEAD_STAR.lane + DEAD_STAR.half + 0.1)).toBe(false);
+    expect(inLane(BLACK_SUN.lane + BLACK_SUN.half + 0.1)).toBe(false);
   });
   it('does not fall once she is dead', () => {
     const m = trial.enter('S07', 0, 0, 0, 'idle');
@@ -105,21 +105,42 @@ describe("the witch's cards", () => {
   });
 });
 
-describe('who she was', () => {
-  it('follow three moves and are gone', () => {
+describe('the empress', () => {
+  const count = (kind: string): number => REALM.signs.filter((s) => s.kind === kind).length;
+  it('is followed by who she was, one after a blow and both after a greater move', () => {
     const m = trial.enter('S07', 0, 0, 0, 'idle');
-    m.mark = dummy(0, 9);
-    const [cut, , trinity] = MAGE_MOVES.S07;
-    m.strike(trinity);
-    run(2);
-    expect(TRIOS.get(m.who)?.left).toBe(TRINE.moves);
-    const count = (kind: string): number => REALM.signs.filter((s) => s.kind === kind).length;
-    expect(count('dealt') + count('stroke')).toBe(0);
-    for (let k = 0; k < 4; k++) {
-      m.strike(cut);
-      run(1.6);
-    }
-    expect(count('dealt')).toBe(TRINE.moves);
-    expect(count('stroke')).toBe(TRINE.moves);
+    const mark = dummy(0, 9);
+    run(0.2);
+    expect(TRIOS.has(m.who)).toBe(true);
+    const [cut, pull] = MAGE_MOVES.S07;
+    m.mark = mark;
+    m.strike(cut);
+    run(1.6);
+    expect([count('dealt'), count('stroke')]).toEqual([1, 0]);
+    m.mark = mark;
+    m.strike(cut);
+    run(1.6);
+    expect([count('dealt'), count('stroke')]).toEqual([1, 1]);
+    m.mark = mark;
+    m.strike(pull);
+    run(2.2);
+    expect([count('dealt'), count('stroke')]).toEqual([2, 2]);
+    m.take(m.whole * 2);
+    run(0.1);
+    expect(TRIOS.size).toBe(0);
+  });
+  it('walks through them, stands behind them and only then are they cut', () => {
+    const m = trial.enter('S07', 0, 0, 0, 'idle');
+    const mark = dummy(0, 9);
+    m.mark = mark;
+    m.strike(MAGE_MOVES.S07[2]);
+    run(1.2);
+    expect(m.z).toBeGreaterThan(9 + MOMENT.past - 1);
+    expect(Math.abs(m.yaw)).toBeLessThan(0.1);
+    const nicked = WAR.dealt;
+    expect(count('sundered')).toBe(0);
+    run(0.4);
+    expect(count('sundered')).toBe(1);
+    expect(WAR.dealt).toBeGreaterThan(nicked * 2);
   });
 });

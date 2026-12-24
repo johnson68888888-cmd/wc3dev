@@ -1,5 +1,5 @@
 // Everything the court's effects are woven of, in capped pools: fire, light and dust of the shared storm, ice, leaves
-// of the codex, glints, rifts, frost and cracks on the ground, the floating gear and the shadow of the dead star.
+// of the codex, glints, rifts, frost and cracks on the ground, the floating gear and the black sun.
 import * as T from 'three/webgpu';
 import { Obsidian } from '../calamity/obsidian.ts';
 import { CardPool } from '../fx/cards.ts';

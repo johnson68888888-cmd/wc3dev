@@ -7660,24 +7660,6 @@
       "attachment": false
     },
     {
-      "name": "arcane-STAR",
-      "reference": "reference.jpeg",
-      "task": "01a2a7f8-1630-761f-a7e2-63e67d95ab27",
-      "raw": null,
-      "settings": "B8",
-      "game": "arcane/STAR.glb",
-      "dir": "art/arcane/STAR",
-      "maps": ["baseColor.jpeg", "metallicRoughness.jpeg", "normal.png"],
-      "clips": [],
-      "joints": [],
-      "format": ["KHR_texture_basisu"],
-      "triangles": 35992,
-      "bytes": 8147560,
-      "gameBytes": 3068268,
-      "lodBytes": 13314,
-      "attachment": false
-    },
-    {
       "name": "arcane-DECK",
       "reference": "reference.jpeg",
       "task": "缺",
@@ -7722,12 +7704,12 @@
       "game": "arcane/S07.glb",
       "dir": "art/arcane/S07",
       "maps": ["baseColor.png", "metallicRoughness.png", "normal.png"],
-      "clips": ["Idle", "Walk", "Attack", "Pull", "Trinity", "Ultimate", "Arise", "Hurt", "Death"],
+      "clips": ["Idle", "Walk", "Attack", "Pull", "Flash", "Ultimate", "Arise", "Hurt", "Death"],
       "joints": [86],
       "format": ["KHR_texture_basisu"],
       "triangles": 99991,
-      "bytes": 22231032,
-      "gameBytes": 8768496,
+      "bytes": 22216160,
+      "gameBytes": 8753624,
       "lodBytes": 25599,
       "attachment": false
     }

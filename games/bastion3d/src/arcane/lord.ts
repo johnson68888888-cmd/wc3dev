@@ -8,7 +8,7 @@ import { Mage } from './mage.ts';
 import { atEase } from './mage-kit.ts';
 import { sign, voidOf } from './realm.ts';
 import { slipAway } from './traps.ts';
-import { followed } from './trio.ts';
+import { accompany, followed } from './trio.ts';
 
 export class Lord extends Mage {
   private readonly first: LordId;
@@ -80,6 +80,7 @@ export class Lord extends Mage {
   override step(dt: number): void {
     super.step(dt);
     slipAway(this);
+    if (!this.turning) accompany(this);
     if (this.drill !== 'turn' || !atEase(this.clip) || this.rest > 0) return;
     // the same way as in a fight: a wound that takes her across the line
     this.take(this.hp - (LORD_TURNS[this.turned] ?? 0) * this.whole + 1);

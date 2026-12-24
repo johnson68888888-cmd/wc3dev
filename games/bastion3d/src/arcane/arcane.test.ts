@@ -56,7 +56,7 @@ describe('every move', () => {
     expect(kinds.size).toBeGreaterThan(0);
     const clip = MAGE_MOVES[id][k].clip;
     const mends = id === 'U06' || (id === 'E05R' && clip === 'Ultimate');
-    const holds = (id === 'E03R' && clip === 'Law') || (id === 'U05' && clip === 'Skill') || clip === 'Trinity';
+    const holds = (id === 'E03R' && clip === 'Law') || (id === 'U05' && clip === 'Skill');
     if (mends) expect(REALM.healed).toBeGreaterThan(20);
     else if (!holds) expect(WAR.dealt).toBeGreaterThan(20);
     for (const m of MAGES) expect(Number.isFinite(m.x + m.z + m.yaw + m.hp)).toBe(true);

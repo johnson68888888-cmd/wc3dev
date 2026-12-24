@@ -57,7 +57,6 @@ export const STILLS = {
   T07: { size: 16, turn: 90, triangles: 34000, far: 5000 },
   // what the master's great moves bring: a castle, a dead star, and the painted sheets of her cards and pages
   CASTLE: { size: 13, turn: 90, triangles: 70000, far: 9000 },
-  STAR: { size: 2.04, turn: 0, triangles: 36000, far: 5000, zero: 0 },
   DECK: { size: 1, turn: 0, triangles: 2, far: 2, zero: 0 },
   FOLIO: { size: 1, turn: 0, triangles: 2, far: 2, zero: 0 },
   W02: { size: 1.7, turn: 90, triangles: 9000, far: 1500, zero: 0 },

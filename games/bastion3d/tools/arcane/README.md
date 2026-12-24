@@ -1,7 +1,7 @@
 # The arcane court: cut, bind, animate, pack
 
-Input: the delivery folder `万象奥庭/首批模型/portable` (43 pieces). Read only. `GLTF_TOOLS` and `KTX_CLI` as for
-`tools/pack-art.mjs`. Both tools take ids at the end to do only those.
+Input: the delivery folder `万象奥庭/首批模型/portable` (43 pieces, the dead star of them unused). Read only. `GLTF_TOOLS` and
+`KTX_CLI` as for `tools/pack-art.mjs`. Both tools take ids at the end to do only those.
 
 ```
 node games/bastion3d/tools/arcane/bake.mjs <portable> <baked>   # skeletons, skin, cloth and clips of the 15 figures
@@ -18,9 +18,9 @@ node games/bastion3d/tools/arcane/spots.mjs <baked>             # points of the 
   the rules read them, so change a hit in the clip and bake again.
 - `pieces.mjs` lists halls, towers and weapons, and the parts cut loose: the crystal of C01 and the
   barrel of C05. Their maps are those of the whole they were cut from.
-- The master's three forms cast with solids of their own: the star beast (BEAST, a figure), the ice castle (CASTLE), the
-  dead star (STAR), and two picture sheets with no mesh, the cards (DECK) and the pages of the codex (FOLIO). Their
-  clips are in `witch-cards.mjs`, `goddess-book.mjs`, `empress-star.mjs` and `beast.mjs`.
+- The master's three forms cast with solids of their own: the star beast (BEAST, a figure), the ice castle (CASTLE),
+  and two picture sheets with no mesh, the cards (DECK) and the pages of the codex (FOLIO). Their
+  clips are in `witch-cards.mjs`, `goddess-book.mjs`, `empress-flash.mjs` and `beast.mjs`.
 - The arcane annihilation tower turns its barrel only. No building turns after its target.
 
 ## What they wear

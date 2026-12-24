@@ -5,10 +5,12 @@ import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { FAR_BODY, swapBodies } from '../caldera/canyon-lod.ts';
 import { isLord, LORDS, type MageId, mageClip } from '../data/arcane.ts';
+import { MOMENT } from '../data/arcane-lord.ts';
 import SPOTS from '../data/arcane-spots.json' with { type: 'json' };
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { mount, type Prop, Puppet, shade } from '../legion/puppet.ts';
 import { CAM } from '../render/camera.ts';
+import { vec4Dial } from '../sky/cosmos-ink.ts';
 import { groundY } from '../world/heights.ts';
 import { coat, type Seam } from './coat.ts';
 import { arcaneModel } from './files.ts';
@@ -16,6 +18,7 @@ import type { Mage } from './mage.ts';
 import { atEase } from './mage-kit.ts';
 import { REALM } from './realm.ts';
 import { MAGES } from './roster.ts';
+import { type Glow, shadowCoat } from './shadow-coat.ts';
 
 const FADE: Record<string, number> = { Hurt: 0.05, Death: 0.1, Idle: 0.24, Walk: 0.18 };
 const FAR = 62;
@@ -31,6 +34,9 @@ export class MageBody {
   readonly id: MageId;
   readonly ghost: boolean;
   readonly power = uniform(0.4);
+  /** Of a shape of shadow: height of its feet, 0..1 of it there, 0..1 of its true colours, seconds. */
+  readonly veil = vec4Dial();
+  private readonly shadow: Glow | undefined;
   readonly seam: Seam = uniform(new T.Vector2());
   triangles = 0;
   walked = 0;
@@ -44,7 +50,8 @@ export class MageBody {
   private clip = '';
   private fade = 1;
 
-  constructor(id: MageId, ghost: boolean) {
+  constructor(id: MageId, ghost: boolean, shadow?: Glow) {
+    this.shadow = shadow;
     this.id = id;
     this.ghost = ghost;
     const model = arcaneModel(id);
@@ -71,9 +78,7 @@ export class MageBody {
       );
   }
   private dress(root: T.Object3D): void {
-    const gleam = this.id === 'S03A' ? ([0.12, 0.5, 1.3] as const) : undefined;
     const how = {
-      gleam,
       warm: WARM.includes(this.id),
       ghost: this.ghost,
       seam: isLord(this.id) ? this.seam : undefined,
@@ -88,7 +93,9 @@ export class MageBody {
       }
       if (this.ghost) o.castShadow = false;
       if (!(o.material instanceof T.MeshStandardMaterial)) return;
-      mat ??= coat(o.material, this.power, how);
+      mat ??= this.shadow
+        ? shadowCoat(o.material, this.power, this.veil, this.shadow)
+        : coat(o.material, this.power, how);
       o.material = mat;
     });
   }
@@ -150,6 +157,9 @@ function heat(m: Mage, t: number): number {
 /** 0..1 of an image that is there: it comes and goes in a breath. */
 export const ghostly = (m: Mage, now: number): number =>
   m.ghost ? Math.min(1, (now - m.ghost.from) / 0.35, (m.ghost.until - now) / 0.35) : 1;
+
+/** She has stepped into her own shadow and is nowhere to be seen. */
+export const unseen = (m: Mage, t: number): boolean => m.clip === 'Flash' && t >= MOMENT.gone && t < MOMENT.back;
 
 export class Company {
   readonly group = new T.Group();
@@ -233,7 +243,7 @@ export class Company {
     if (root.visible && m.clip === 'Walk' && moved < 3) b.walked += moved;
     const t = Math.max(0, m.t - lag);
     const sink = m.down ? Math.max(0, t - mageClip(m.id, 'Death').seconds - 1.2) * 0.9 : 0;
-    root.visible = true;
+    root.visible = !unseen(m, t);
     root.position.set(x, y - sink, z);
     root.rotation.y = lerpAngle(m.pyaw, m.yaw, a) - Math.PI / 2;
     root.scale.setScalar(Math.max(0.02, ghostly(m, REALM.time - lag)));

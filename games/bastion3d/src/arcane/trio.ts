@@ -1,7 +1,7 @@
-// Who she was, beside the empress: the witch and the goddess float behind her, untouchable, and follow her next moves
-// each with one of their own.
+// Who she was, beside the empress as long as she stands: the witch and the goddess float behind her, untouchable, and
+// follow her moves with their own. Her ordinary blow one of them in turn, a greater move both.
 import { beatOf, type MageMove } from '../data/arcane.ts';
-import { STROKE, TRINE } from '../data/arcane-lord.ts';
+import { MOMENT, STROKE, TRINE } from '../data/arcane-lord.ts';
 import type { P3 } from '../sky/act-kit.ts';
 import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
@@ -12,38 +12,62 @@ import { sweepOut } from './page-blows.ts';
 import { fallsDue, REALM, sign } from './realm.ts';
 import { mageBy } from './roster.ts';
 
+/** 1 the witch, on her right; -1 the goddess. */
+export type Side = 1 | -1;
 interface Trio {
   readonly from: number;
-  until: number;
-  left: number;
-  /** When the witch deals and when the goddess writes. */
-  readonly beats: [witch: number, goddess: number][];
+  /** How many ordinary blows and how many cards they have answered with. */
+  blows: number;
+  cards: number;
+  /** When which of them strikes. */
+  beats: { at: number; side: Side }[];
 }
 /** By the empress they belong to. */
 export const TRIOS = new Map<number, Trio>();
-export function trioOf(m: Pick<Mage, 'who' | 'down'>): Trio | undefined {
-  const t = TRIOS.get(m.who);
-  return t && t.until > REALM.time && !m.down ? t : undefined;
+/** Where one of them floats. */
+export function phantomAt(m: Pick<Mage, 'spot' | 'clip' | 't'>, side: Side): P3 {
+  // with her back to them she has the crowd behind her: they stand level with her
+  const back = m.clip === 'Flash' && m.t >= MOMENT.gone ? 0 : TRINE.back;
+  return m.spot(-back, TRINE.up, side * TRINE.side);
 }
-/** Where one of them floats: `side` 1 the witch, -1 the goddess. */
-export const phantomAt = (m: Pick<Mage, 'spot'>, side: number): P3 => m.spot(-TRINE.back, TRINE.up, side * TRINE.side);
-export function callTrio(m: Mage): void {
-  TRIOS.set(m.who, { from: REALM.time, until: REALM.time + TRINE.lasts, left: TRINE.moves, beats: [] });
+/** They are with her from now on; gone when she falls or is another. */
+export function accompany(m: Mage): void {
+  if (m.id !== 'S07' || m.down) TRIOS.delete(m.who);
+  else if (!TRIOS.has(m.who)) {
+    TRIOS.set(m.who, { from: REALM.time, blows: 0, cards: 0, beats: [] });
+    sign('trinity', m.x, groundY(m.x, m.z), m.z, m.yaw);
+  }
 }
-/** What each of her moves is worth when it is followed, in ordinary blows. */
-const WORTH: Readonly<Record<string, number>> = { Attack: 1, Pull: 2, Ultimate: 4 };
-/** She begins `move`: half a beat after its blow the witch deals, and after her the goddess writes. */
-export function followed(m: Mage, move: MageMove): void {
-  const t = trioOf(m);
-  const worth = WORTH[move.clip];
-  if (!t?.left || m.id !== 'S07' || !worth) return;
-  const beat = beatOf('S07', move.clip, move.clip === 'Attack' ? 0 : 1);
-  t.left--;
-  t.beats.push([REALM.time + beat + 0.12, REALM.time + beat + 0.5]);
+/** Which blow of a move they answer, and what that is worth in ordinary ones. Into the black sun they only pour their
+ *  light: whoever stands in a lane is safe from them too. */
+const ANSWERS: Readonly<Record<string, readonly [blow: number, worth: number]>> = {
+  Attack: [0, 1],
+  Pull: [1, 1.6],
+  Flash: [2, 2],
+  Ultimate: [0, 0],
+};
+function answer(m: Mage, t: Trio, side: Side, at: number, worth: number): void {
+  t.beats.push({ at: REALM.time + at, side });
+  if (!worth) return;
+  const keys = [m.mark, side > 0 ? t.cards++ % 3 : 0];
   const dmg = m.dmg * TRINE.share * worth;
-  fallsDue(beat + 0.12, 'witchfollows', m.by, m.cast, m.x, m.z, { size: t.left % 3, dmg, keys: [m.mark] });
-  fallsDue(beat + 0.5, 'goddessfollows', m.by, m.cast, m.x, m.z, { dmg, keys: [m.mark] });
-  if (!t.left) t.until = Math.min(t.until, REALM.time + beat + 1.7);
+  fallsDue(at, side > 0 ? 'witchfollows' : 'goddessfollows', m.by, m.cast, m.x, m.z, { dmg, keys });
+}
+/** She begins `move`. */
+export function followed(m: Mage, move: MageMove): void {
+  const own = ANSWERS[move.clip];
+  if (m.id !== 'S07' || !own) return;
+  accompany(m);
+  const t = TRIOS.get(m.who);
+  if (!t) return;
+  const [blow, worth] = own;
+  const beat = beatOf('S07', move.clip, blow);
+  t.beats = t.beats.filter((b) => b.at > REALM.time - 3);
+  if (move.clip === 'Attack') answer(m, t, t.blows++ % 2 ? -1 : 1, beat + 0.2, worth);
+  else {
+    answer(m, t, 1, worth ? beat + 0.16 : beat, worth);
+    answer(m, t, -1, worth ? beat + 0.5 : beat, worth);
+  }
 }
 /** The one they go for now, or where she aimed. */
 function goalOf(m: Mage, key: number): [number, number] {
@@ -51,11 +75,11 @@ function goalOf(m: Mage, key: number): [number, number] {
   return q ? [q.x, q.z] : [m.aim.x, m.aim.z];
 }
 Object.assign(DEEDS, {
-  witchfollows({ by, cast, size, dmg, keys }) {
+  witchfollows({ by, cast, dmg, keys }) {
     const m = mageBy(by.who);
     if (!m) return;
     const [x, y, z] = phantomAt(m, 1);
-    dealCard({ by, cast }, [x, y + 2.8, z], goalOf(m, keys[0]), size, dmg, keys[0]);
+    dealCard({ by, cast }, [x, y + 2.8, z], goalOf(m, keys[0]), keys[1], dmg, keys[0]);
   },
   goddessfollows({ by, cast, dmg, keys }) {
     const m = mageBy(by.who);

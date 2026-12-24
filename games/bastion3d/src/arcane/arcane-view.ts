@@ -16,6 +16,7 @@ import { HIT_SIGNS } from './impact-show.ts';
 import { JUDGE_SIGNS } from './judge-show.ts';
 import { Loom } from './loom.ts';
 import { Company } from './mage-view.ts';
+import { MOMENT_SIGNS } from './moment-show.ts';
 import { PAGE_SIGNS } from './page-show.ts';
 import { RANK_SIGNS } from './rank-show.ts';
 import { REALM } from './realm.ts';
@@ -23,8 +24,8 @@ import { drawShots } from './shot-show.ts';
 import { SIEGE_SIGNS } from './siege-show.ts';
 import type { SignShow } from './spells.ts';
 import { drawSpires, SPIRE_SIGNS } from './spire-show.ts';
-import { STAR_SIGNS } from './star-show.ts';
 import { STARFALL_SIGNS } from './starfall-show.ts';
+import { SUN_SIGNS } from './sun-show.ts';
 import { TRAP_SIGNS } from './trap-show.ts';
 import { Phantoms } from './trio-view.ts';
 import { TURNING_SIGNS } from './turning-show.ts';
@@ -42,7 +43,8 @@ const SIGN_SHOWS: Readonly<Record<string, SignShow>> = {
   ...PAGE_SIGNS,
   ...CODEX_SIGNS,
   ...EMPRESS_SIGNS,
-  ...STAR_SIGNS,
+  ...SUN_SIGNS,
+  ...MOMENT_SIGNS,
   ...ARCHMAGE_SIGNS,
   ...JUDGE_SIGNS,
   ...COURT_SIGNS,

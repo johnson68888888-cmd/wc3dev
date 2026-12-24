@@ -95,13 +95,13 @@
       "seconds": 1.9,
       "hits": [0.6, 1.15]
     },
-    "Trinity": {
-      "seconds": 1.8,
-      "hits": [0.82]
+    "Flash": {
+      "seconds": 2.4,
+      "hits": [0.36, 1.02, 1.5]
     },
     "Ultimate": {
-      "seconds": 4.8,
-      "hits": [2.5, 3]
+      "seconds": 4.3,
+      "hits": [2.5]
     },
     "Arise": {
       "seconds": 2.8,

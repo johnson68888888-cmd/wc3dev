@@ -1,4 +1,4 @@
-// The master's moves in numbers: the witch's cards, the goddess's pages, the empress's dead star. Metres and seconds;
+// The master's moves in numbers: the witch's cards, the goddess's pages, the empress's black sun. Metres and seconds;
 // damage in her ordinary blows.
 import { beatOf, clipOf } from './arcane.ts';
 
@@ -62,20 +62,24 @@ export const GRIMOIRE = {
   shut: beatOf('S03A', 'Ultimate', 2),
 } as const;
 /** Strokes that run over the ground: how far, half their width, seconds on the way. */
-export const STROKE = { far: 16, ink: 4.2, night: 5, lasts: 0.3 } as const;
-/** Who she was, beside her: how long they stay, how many of her moves they follow, and with what share. */
-export const TRINE = { lasts: 14, moves: 3, share: 0.4, back: 2.4, side: 4.3, up: 1.3 } as const;
-/** The dead star: metres of ground it takes, how far to each side of its middle the two sunbeams run and half their
- *  width, its own size, when it is caught, let fall, down, and broken. */
-export const DEAD_STAR = {
-  r: 12.5,
+export const STROKE = { far: 16, ink: 4.2, lasts: 0.3 } as const;
+/** Who she was, beside her always: with what share of a blow they follow, and where they float. */
+export const TRINE = { share: 0.4, back: 2.4, side: 4.8, up: 1.4 } as const;
+/** She crosses the field unseen: how far from its middle the cuts reach, how far beyond it she stands afterwards, how
+ *  many cuts hang there and how close upon each other, and the seconds from the first until her fingers snap. */
+const [GONE = 0, BACK = 0, SNAP = 0] = clipOf('S07', 'Flash').hits ?? [];
+export const MOMENT = { r: 8, past: 10, cuts: 9, every: 0.066, gone: GONE, back: BACK, snap: SNAP - GONE } as const;
+/** The black sun: metres of the ground it takes, how far to each side of its middle the two safe lanes run, and half
+ *  their width; and what of the clip is what. */
+export const BLACK_SUN = {
+  r: 12,
   lane: 6,
   half: 1.5,
-  size: 4.2,
-  high: 13.5,
-  caught: 1.45,
-  falls: 2.3,
+  dmg: 9,
+  /** What the light of the other two adds to it. */
+  fed: 1.35,
+  lift: 0.8,
+  snap: 2.12,
   land: beatOf('S07', 'Ultimate'),
-  breaks: beatOf('S07', 'Ultimate', 1),
 } as const;
-export const inLane = (across: number): boolean => Math.abs(Math.abs(across) - DEAD_STAR.lane) < DEAD_STAR.half;
+export const inLane = (across: number): boolean => Math.abs(Math.abs(across) - BLACK_SUN.lane) < BLACK_SUN.half;

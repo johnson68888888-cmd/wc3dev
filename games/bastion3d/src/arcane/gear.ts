@@ -2,11 +2,14 @@
 // the empress's sun disc. Each follows its place softly, and a move may take it elsewhere.
 
 import { lerpAngle } from '@wc3dev/core';
+import { beatOf } from '../data/arcane.ts';
+import { BLACK_SUN } from '../data/arcane-lord.ts';
+import { groundY } from '../world/heights.ts';
 import type { Loom, Ware } from './loom.ts';
 import type { Mage } from './mage.ts';
-import { ghostly, type MageBody } from './mage-view.ts';
+import { ghostly, type MageBody, unseen } from './mage-view.ts';
 import { REALM } from './realm.ts';
-import { easedTo, partWay, span } from './spells.ts';
+import { easedTo, HUES, partWay, span, streamer } from './spells.ts';
 
 interface Seat {
   at: readonly number[];
@@ -75,7 +78,7 @@ function scroll(m: Mage, b: MageBody, _t: number, now: number): Seat {
   const sung = m.clip === 'Skill' || m.clip === 'Attack';
   return { at, yaw: m.yaw, pitch: 0.5, roll: 0, size: sung ? 1.15 : 0.95, heat: sung ? 1.7 : 0.3, tight: 0.5 };
 }
-function disc(m: Mage, t: number, now: number): Seat {
+function disc(l: Loom, m: Mage, t: number, now: number): Seat {
   const home: Seat = {
     at: m.spot(-0.75, 4.75 + bob(now, 1), 1.35),
     yaw: m.yaw,
@@ -85,8 +88,49 @@ function disc(m: Mage, t: number, now: number): Seat {
     heat: 0.4,
     tight: 0.2,
   };
+  if (m.clip === 'Attack') return thrown(l, m, t, now, home);
+  if (m.clip === 'Ultimate') return crown(m, t, home);
+  if (unseen(m, t)) return { ...home, size: 0, tight: 0.5 };
   if (m.clip === 'Arise') return { ...home, size: 0.62 * easedTo(t, 1.5, 1.95), heat: 2.4 };
   return home;
+}
+/** Out along her line and back again, flat and spinning. */
+function thrown(l: Loom, m: Mage, t: number, now: number, home: Seat): Seat {
+  const hit = beatOf('S07', 'Attack');
+  const u = span(t, hit - 0.06, hit + 0.72);
+  if (u <= 0 || u >= 1) return { ...home, heat: u ? 0.8 : 0.4 + 3 * t, tight: 0.35 };
+  const far = 16.5 * Math.sin(Math.PI * Math.min(1, u * 1.04)) ** 0.8;
+  const at = m.spot(far, 1.35, Math.sin(Math.PI * 2 * u) * 0.9);
+  const line = m.spot(17, 0.14, 0);
+  streamer((k) => partWay(m.spot(1, 0.14, 0), line, k), 8, 0.09, HUES.sun, 0.8 * (1 - u), true);
+  streamer((k) => m.spot(Math.max(0.6, far - (1 - k) * 4.2 * (u < 0.5 ? 1 : -1)), 1.35, 0), 10, 0.75, HUES.sun, 0.75);
+  l.storm.glow(...at, 3, HUES.sun, 0.5);
+  return { at, yaw: m.yaw, pitch: Math.PI / 2, roll: now * 22, size: 0.75, heat: 2.6, tight: 1 };
+}
+/** It leaves her shoulder, grows over the field into the crown of the black sun, and comes down on top of it. */
+function crown(m: Mage, t: number, home: Seat): Seat {
+  const { x, z } = m.aim;
+  const up = easedTo(t, 0.1, BLACK_SUN.lift);
+  const away = easedTo(t, BLACK_SUN.land + 0.35, BLACK_SUN.land + 1.2);
+  const y = groundY(x, z) + sunHeight(t) + 3.6 * easedTo(t, 0.5, 1.6);
+  const at = partWay(partWay(home.at, [x, y, z], up), home.at, away);
+  const k = up * (1 - away);
+  return {
+    at,
+    yaw: m.yaw + t * 0.5,
+    pitch: (Math.PI / 2) * k,
+    roll: t * (1 + 2 * k),
+    size: 0.62 + 2.5 * k,
+    heat: 0.5 + 2.4 * k,
+    tight: 1,
+  };
+}
+/** Metres over the ground of the black sun's middle at second `t` of her great move. */
+export function sunHeight(t: number): number {
+  const { snap, land } = BLACK_SUN;
+  const hang = 9.5 + 1.6 * easedTo(t, 0.6, snap);
+  const u = span(t, snap + 0.1, land);
+  return hang + (1.1 - hang) * u * u * u;
 }
 export function drawGear(l: Loom, m: Mage, b: MageBody, t: number, dt: number): void {
   const id = WHAT[m.id];
@@ -99,7 +143,7 @@ export function drawGear(l: Loom, m: Mage, b: MageBody, t: number, dt: number): 
   if (id === 'W02') want = codex(m, b, now);
   else if (id === 'W05') want = slab(m, t, now, dt);
   else if (id === 'W10') want = scroll(m, b, t, now);
-  else want = disc(m, t, now);
+  else want = disc(l, m, t, now);
   const was = places.get(m);
   // it keeps up at the same pace whatever the frame rate
   const u = want.tight >= 1 ? 1 : 1 - (1 - want.tight) ** (dt * 60);
