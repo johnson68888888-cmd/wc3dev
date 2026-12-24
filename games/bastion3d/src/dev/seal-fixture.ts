@@ -31,7 +31,7 @@ export function openGame(diff = 1.5, seed = 3, map: Partial<MapSpec> = {}): void
   breakSeal('emperor');
 }
 /** Steps on for so long or until `until`. */
-export function run(seconds: number, until?: () => boolean): boolean {
+export function elapse(seconds: number, until?: () => boolean): boolean {
   for (let k = 0; k < seconds * SIM_HZ; k++) {
     simStep(1 / SIM_HZ);
     EV.clear();
@@ -45,7 +45,7 @@ export function pass(seconds: number, until?: () => boolean): boolean {
     BLD[0].hp = BLD[0].mhp;
   };
   mend();
-  return run(seconds, () => {
+  return elapse(seconds, () => {
     mend();
     return !!until?.();
   });

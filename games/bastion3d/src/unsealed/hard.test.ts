@@ -6,8 +6,8 @@ import type { Calamity } from '../calamity/calamity.ts';
 import { HUNTERS } from '../calamity/roll.ts';
 import { type CalamityKind, KINDS } from '../data/calamity-nests.ts';
 import type { HeroKind } from '../data/hero.ts';
-import { champion, grownArmy, grownCity, living, playHero, setOn } from '../dev/calamity-trial.ts';
-import { cradle, fiendOf, hasten, openGame, pass, placeOf, run } from '../dev/seal-fixture.ts';
+import { champion, grownArmy, grownCity, living, playHero, setOn } from '../dev/calamity-trial-fixture.ts';
+import { cradle, elapse, fiendOf, hasten, openGame, pass, placeOf } from '../dev/seal-fixture.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
@@ -125,7 +125,7 @@ test('five of them take a grown city that nobody defends within three minutes, o
   G.unsealed.closed = true;
   let from = 0;
   const [cc] = BLD;
-  run(260, () => {
+  elapse(260, () => {
     if (!from && G.unsealed.storms) from = G.time;
     return !cc.alive;
   });

@@ -18,7 +18,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { heroPower } from '../units/power.ts';
-import { SOL, type Soldier, uSpawn } from '../units/units.ts';
+import { type Soldier, uSpawn } from '../units/units.ts';
 import { computeFlow } from '../world/flow.ts';
 import { CAMP, CELL, gBlock, HALF } from '../world/grid.ts';
 import { Z, zRowOf } from '../zombies/zombies.ts';
@@ -138,4 +138,3 @@ export function grownCity(half = 17): Building[] {
   return [...ring, ...built];
 }
 export const living = (men: readonly Soldier[]): number => men.filter((s) => s.alive).length;
-export const everybody = (): Soldier[] => SOL.filter((s) => s.alive);
