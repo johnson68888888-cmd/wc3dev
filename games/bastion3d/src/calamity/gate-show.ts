@@ -20,7 +20,10 @@ const [GIVES, LIES] = [0.38, 0.72];
 const clip = (u: number) => Math.min(1, Math.max(0, u));
 
 /** Takes the triangles of `mesh` that `own` names, by their middle in the model, as meshes of their own. */
-function cutOut(mesh: T.Mesh, own: (x: number, y: number, z: number) => string | number | undefined) {
+export function cutOut(
+  mesh: T.Mesh,
+  own: (x: number, y: number, z: number) => string | number | undefined,
+): Map<string | number, T.Mesh> {
   const ix = mesh.geometry.index as T.BufferAttribute;
   const [v, mid] = [new T.Vector3(), new T.Vector3()];
   const kept: number[] = [];

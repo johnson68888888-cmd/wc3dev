@@ -45,6 +45,17 @@ const OPENING: Readonly<Record<CalamityId, SoundRows<CalamitySound>>> = {
   N02: CRYSTAL,
   V12: STAIRS,
   V13: STAIRS,
+  R01: [
+    [0.01, 'clutch'],
+    [0.5, 'toll'],
+    [1.12, 'portcullis'],
+    [1.72, 'breach'],
+    [2.05, 'vanish'],
+    [2.7, 'rap'],
+    [2.95, 'rap'],
+    [3.2, 'rap'],
+    [5.4, 'grasp'],
+  ],
 };
 let felt = 0;
 let clip = '';

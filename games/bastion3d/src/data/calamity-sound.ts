@@ -4,6 +4,7 @@ import { LANCE, RIP } from './calamity-crimson.ts';
 import type { CalamitySound } from './calamity-cues.ts';
 import { CLEAVE, eclipseClip, NIGHT_RIFT, SUNDER } from './calamity-eclipse.ts';
 import { CAGE, RAKE, UPROOT } from './calamity-emperor.ts';
+import { ENGINE_BLOWS, ENGINE_CHARGES } from './calamity-engine-sound.ts';
 import { JAWS } from './calamity-matriarch.ts';
 import { BLOOD_STAR, HARVEST } from './calamity-retinue.ts';
 import { BLADES, PYRE, REAP, SEVEN } from './calamity-sun.ts';
@@ -56,6 +57,7 @@ export const CALAMITY_CHARGES: Readonly<Record<string, SoundRows<CalamitySound>>
     [0.06, 'stoop'],
     [0.66, 'inhale'],
   ],
+  ...ENGINE_CHARGES,
 };
 /** By kind of omen, in seconds after it. */
 export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> = {
@@ -249,6 +251,7 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [2.65, 'thorns'],
     [4.05, 'unveil'],
   ],
+  ...ENGINE_BLOWS,
 };
 /** Rows start at 0 and the first frame may too, so the span reaches back a hair. */
 export const calamitySoundDue = (

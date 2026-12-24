@@ -8,6 +8,7 @@ import { type Brood, CLOD, FUME, OFFAL } from './brood.ts';
 import { WidowCourtView } from './court-show.ts';
 import { NightCrystal } from './crystal-show.ts';
 import { calamityModel } from './files.ts';
+import { FurnaceView } from './furnace-show.ts';
 import { CitadelGate } from './gate-show.ts';
 import { hatchShow } from './hatch-show.ts';
 import { floorY } from './lens.ts';
@@ -20,6 +21,7 @@ export class NestView {
   private readonly gate: CitadelGate;
   private readonly crystal = new NightCrystal();
   private readonly court: WidowCourtView;
+  private readonly furnace: FurnaceView;
   constructor() {
     const night = calamityModel('B02').scene;
     const court = calamityModel('B03').scene.clone(true);
@@ -30,10 +32,12 @@ export class NestView {
       N02: night,
       V12: court,
       V13: court,
+      R01: calamityModel('B05').scene,
     };
     this.court = new WidowCourtView(court);
     this.gate = new CitadelGate(this.models.K24);
-    this.group.add(...Object.values(this.models), this.gate.group, this.crystal.group);
+    this.furnace = new FurnaceView(this.models.R01);
+    this.group.add(...Object.values(this.models), this.gate.group, this.crystal.group, this.furnace.group);
   }
   frame(s: Brood, now: number): void {
     const { state, id } = NEST;
@@ -52,6 +56,11 @@ export class NestView {
     this.models[id].visible = true;
     this.gate.group.visible = id === 'K24';
     this.crystal.group.visible = false;
+    this.furnace.group.visible = id === 'R01';
+    if (id === 'R01') {
+      this.furnace.frame(s, a, now, force);
+      return;
+    }
     if (id === 'K24') {
       this.gate.frame(s, a, now, force);
       return;

@@ -8,17 +8,21 @@ import { SEVEN } from '../data/calamity-sun.ts';
 import { VIGIL } from '../data/calamity-widow.ts';
 import { hitstopTrigger } from '../fx/hitstop.ts';
 import { ARENA, type Omen, type OmenKind } from './arena.ts';
+import { echoShow, laneShow, slugShow, throbShow } from './beats-show.ts';
 import { bladesShow } from './blades-show.ts';
 import type { Brood } from './brood.ts';
 import { alightShow, crossShow, crushShow, lanceShow, riverShow, stringsShow } from './crimson-show.ts';
 import { cleftShow, craterShow, leapShow, quillsShow, riftShow, sliverShow } from './eclipse-show.ts';
 import { cageShow, drawMarks, gripShow, knellShow, prickShow, rakeShow, tollShow, treadShow } from './emperor-show.ts';
+import { dashShow, digShow, dragShow, hammerShow, jabShow, stampShow, upheaveShow } from './engine-show.ts';
 import { sunderShow } from './firmament-show.ts';
 import { MATRIARCH_SHOWS } from './matriarch-show.ts';
+import { blowoffShow, homingShow, rearmedShow, uproarShow } from './plates-show.ts';
 import { budShow, unfurlShow } from './rose-show.ts';
 import { boltShow, harvestShow, lungeShow, moonShow, mowShow, starfallShow } from './servant-show.ts';
 import { sevenShow, severShow } from './seven-show.ts';
 import type { OmenShow } from './show-kit.ts';
+import { nooseShow, spikesShow } from './spikes-show.ts';
 import { flashShow, pyreShow, reapShow, sunburstShow } from './sun-show.ts';
 import { uprootShow } from './uproot-show.ts';
 import { vigilShow } from './vigil-show.ts';
@@ -79,6 +83,23 @@ const SHOWS: Record<OmenKind, OmenShow> = {
   crush: crushShow,
   waltz: waltzShow,
   encore: encoreShow,
+  stamp: stampShow,
+  drag: dragShow,
+  jab: jabShow,
+  upheave: upheaveShow,
+  hammer: hammerShow,
+  spikes: spikesShow,
+  noose: nooseShow,
+  dash: dashShow,
+  dig: digShow,
+  blowoff: blowoffShow,
+  homing: homingShow,
+  throb: throbShow,
+  lane: laneShow,
+  slug: slugShow,
+  echo: echoShow,
+  rearmed: rearmedShow,
+  uproar: uproarShow,
 };
 /** Heavy landings hold the picture for a moment: seconds into the record, seconds held. */
 const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
@@ -106,6 +127,17 @@ const HOLDS: Partial<Record<OmenKind, readonly [at: number, held: number]>> = {
   starfall: [BLOOD_STAR.bursts, 0.03],
   harvest: [HARVEST.bursts, 0.05],
   unfurl: [0, 0.1],
+  jab: [0, 0.05],
+  upheave: [0, 0.04],
+  hammer: [0, 0.08],
+  noose: [0, 0.09],
+  blowoff: [0, 0.05],
+  homing: [0, 0.08],
+  throb: [0, 0.05],
+  lane: [0, 0.05],
+  slug: [0, 0.12],
+  rearmed: [0, 0.07],
+  uproar: [0, 0.07],
 };
 let felt = 0;
 function hold(o: Omen, now: number): void {

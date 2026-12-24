@@ -50,6 +50,9 @@ const CLOSE: Readonly<Record<string, number>> = {
   Rake: 5,
   Knell: 6,
   Cleave: 7,
+  Fury: 7,
+  Overload: 4,
+  Beats: 21,
 };
 /** Calamities that have a second form to wake into. */
 const WAKES: readonly CalamityId[] = ['N01', 'V12'];
@@ -65,6 +68,7 @@ const STAGE = {
   N02: { rise: 12, near: 62, birth: NIGHTFALL },
   V12: { rise: 9.5, near: 48, birth: DESCENT },
   V13: { rise: 11.5, near: 60, birth: DESCENT },
+  R01: { rise: 7, near: 38, birth: { ahead: 26, rise: 12, r: 57, yaw: 1.05, pitch: 0.13 } },
 } as const satisfies Record<CalamityId, object>;
 class CalamityLab {
   private readonly root = document.createElement('section');
@@ -182,6 +186,9 @@ class CalamityLab {
   private far(drill: string): number {
     if (drill === 'free' || drill === 'Burrow') return 56;
     if (this.id === 'V13' && drill === 'Banquet') return 84;
+    if (drill === 'Beats') return 66;
+    if (drill === 'Ram') return 62;
+    if (this.id === 'R01') return 46;
     if (['N02', 'V13'].includes(this.id) || drill === 'Banquet') return 52;
     return this.id === 'V12' ? 44 : 38;
   }

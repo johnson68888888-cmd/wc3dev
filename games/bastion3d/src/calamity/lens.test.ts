@@ -12,13 +12,14 @@ const MODELLED: Readonly<Record<CalamityId, number>> = {
   N02: 21.1,
   V12: 15.1,
   V13: 21.1,
+  R01: 15.1,
 };
 afterEach(() => setLens(1, 0, 0));
 
 it.each(['N01', 'N02', 'V12', 'V13'] as CalamityId[])('has %s about six metres tall', (id) => {
   expect(Math.abs(MODELLED[id] * NATURES[id].scale - 6)).toBeLessThan(1.3);
 });
-it.each(['M33', 'K24'] as CalamityId[])('has %s about ten metres tall', (id) => {
+it.each(['M33', 'K24', 'R01'] as CalamityId[])('has %s about ten metres tall', (id) => {
   expect(MODELLED[id] * NATURES[id].scale).toBeCloseTo(10, 0);
 });
 it('goes to its own metres and back', () => {

@@ -70,7 +70,8 @@ export function build(doc, prim, body) {
   scene.addChild(joints.Root).addChild(node);
   return list;
 }
-/** Writes `moves`; returns their times and where the tip of the bone `move.point` is at every hit. `turn`: how far the
+/** Writes `moves`; returns their times and where the tip of the bone `move.point` (or its own for each hit) is. `turn`:
+ * how far the
  *  body's own clock runs in one round of a loop. */
 export function animate(doc, prim, joints, body, moves, turn) {
   const { bones, rest } = body;
@@ -89,14 +90,16 @@ export function animate(doc, prim, joints, body, moves, turn) {
     writeClip(doc, joints, move, poses);
     const frame = (t) => worldOf(joints, poses[Math.min(last, Math.round(t * FPS))]);
     const { seconds, stride, hits, point, leap } = move;
-    const tip = (t) =>
-      bones[point].along
+    const tip = (t, k) => {
+      const own = [point].flat()[k] ?? [point].flat()[0];
+      return bones[own].along
         .clone()
         .applyMatrix4(metresOf(body))
-        .applyMatrix4(inverse[point])
-        .applyMatrix4(frame(t).get(point))
+        .applyMatrix4(inverse[own])
+        .applyMatrix4(frame(t).get(own))
         .toArray()
         .map((n) => +n.toFixed(2));
+    };
     times[move.name] = {
       ...(leap && { leap }),
       seconds,

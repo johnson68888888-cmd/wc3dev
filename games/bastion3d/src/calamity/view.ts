@@ -12,6 +12,8 @@ import { FallenEmperor } from './eclipse.ts';
 import { EclipseBody } from './eclipse-view.ts';
 import { BoneEmperor } from './emperor.ts';
 import { EmperorBody } from './emperor-view.ts';
+import { EngineGod } from './engine.ts';
+import { EngineBody } from './engine-view.ts';
 import { hearCalamities } from './heard.ts';
 import { openJaws, sunkBy } from './jaws-show.ts';
 import { LENS, ownX, ownZ } from './lens.ts';
@@ -33,6 +35,7 @@ export class CalamityView {
   private readonly emperor = new EmperorBody();
   private readonly eclipse = new EclipseBody();
   private readonly widow = new WidowBody();
+  private readonly engine = new EngineBody();
   readonly bodies: Readonly<Record<CalamityId, CalamityBody>> = {
     M33: this.matriarch.body,
     K24: this.emperor.body,
@@ -40,6 +43,7 @@ export class CalamityView {
     N02: this.eclipse.god,
     V12: this.widow.pale,
     V13: this.widow.crimson,
+    R01: this.engine.body,
   };
   private readonly nest = new NestView();
   /** Effects may be switched off to measure them. */
@@ -60,12 +64,14 @@ export class CalamityView {
     else if (m instanceof BoneEmperor) this.emperor.show(m, gdt, a, lag);
     else if (m instanceof FallenEmperor) this.eclipse.show(m, gdt, a, lag, this.brood);
     else if (m instanceof PaleWidow) this.widow.show(m, gdt, a, lag);
+    else if (m instanceof EngineGod) this.engine.show(m, gdt, a, lag);
   }
   private breathe(m: Calamity, now: number): void {
     if (m instanceof Matriarch) this.matriarch.breathe(this.brood, m, now);
     else if (m instanceof BoneEmperor) this.emperor.breathe(this.brood, m);
     else if (m instanceof FallenEmperor) this.eclipse.breathe(this.brood, m);
     else if (m instanceof PaleWidow) this.widow.breathe(this.brood, m, now);
+    else if (m instanceof EngineGod) this.engine.breathe(this.brood, m, now);
   }
   frame(gdt: number, a: number): void {
     throughLens(this.group, () => this.draw(gdt, a));

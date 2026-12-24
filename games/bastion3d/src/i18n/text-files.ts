@@ -12,7 +12,7 @@ const DEV = [
   /\.(test|bench|spec)\.tsx?$/,
   /data\/(model-lab|lab-pages|canyon-lab|thornwood-lab|tide-lab|debug)\.ts$/,
   /data\/(sky-lab|sky-war)\.ts$/,
-  /data\/calamity-(matriarch|emperor|eclipse|sun|widow|crimson)\.ts$/,
+  /data\/calamity-(matriarch|emperor|eclipse|sun|widow|crimson|engine)\.ts$/,
   /\/i18n\//,
   /core\/src\/i18n\.ts$/,
 ];

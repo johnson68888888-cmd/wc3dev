@@ -52,6 +52,11 @@ const RANGE: Readonly<Record<string, number>> = {
   Banquet: 20,
   Thrust: 14,
   Rend: 9,
+  Fury: 8,
+  Spikes: 17,
+  Ram: 17,
+  Overload: 5,
+  Beats: 22,
   broken: 13,
   free: 24,
 };

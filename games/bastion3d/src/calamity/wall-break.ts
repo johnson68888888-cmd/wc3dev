@@ -1,36 +1,46 @@
-// The wall round the citadel's gate, cut into lumps: blows from inside drive it out bit by bit, and his shoulders burst
-// it over the forecourt, where it lies until it sinks.
+// The wall round a nest's gate, cut into lumps: blows from inside drive it out bit by bit, and shoulders burst it over
+// the forecourt, where it lies until it sinks.
 import * as T from 'three/webgpu';
 import { dice } from '../fx/dice.ts';
 
-/** Seconds after the nest opens at which his shoulders go through. */
+/** Seconds after the citadel opens at which the bone emperor's shoulders go through. */
 export const BREAKOUT = 2.6;
 const SINKS = [5.5, 8] as const;
 const G = 21;
-/** The part that goes: half its width, its foot, its top, and how deep it reaches; the gate stands within. */
-const WALL = { half: 8, foot: 1.2, top: 15.8, back: 12.4, front: 20.5 };
-const [ACROSS, UP] = [6, 7];
-const COUNT = ACROSS * UP;
-/** Jittered middles of the lumps. */
-const SEEDS = Array.from({ length: COUNT }, (_, i) => {
-  const [c, r] = [i % ACROSS, Math.floor(i / ACROSS)];
-  return [
-    ((c + 0.5 + 0.7 * (dice(i, 1) - 0.5)) / ACROSS - 0.5) * 2 * WALL.half,
-    WALL.foot + ((r + 0.5 + 0.7 * (dice(i, 2) - 0.5)) / UP) * (WALL.top - WALL.foot),
-  ] as const;
-});
-/** Which lump a point of the wall belongs to; undefined: it stays. */
-export function lumpOf(x: number, y: number, z: number): number | undefined {
-  // a torn edge, not a doorway
-  const [half, top] = [WALL.half + 0.9 * Math.sin(y * 1.9 + x) - 0.6, WALL.top + 0.8 * Math.sin(x * 1.4) - 0.9];
-  if (Math.abs(x) > half || y < WALL.foot || y > top || z < WALL.back || z > WALL.front) return undefined;
-  let [best, near] = [0, Number.POSITIVE_INFINITY];
-  for (const [i, [sx, sy]] of SEEDS.entries()) {
-    const d = (x - sx) ** 2 + (y - sy) ** 2;
-    if (d < near) [best, near] = [i, d];
-  }
-  return best;
+/** The part that goes: half its width, its foot, its top, how deep it reaches, and into how many lumps. */
+interface Breach {
+  half: number;
+  foot: number;
+  top: number;
+  back: number;
+  front: number;
+  cut: readonly [across: number, up: number];
 }
+type LumpOf = (x: number, y: number, z: number) => number | undefined;
+/** Which lump a point of the wall belongs to; undefined: it stays. */
+export function lumpsOf(wall: Breach): LumpOf {
+  const [across, up] = wall.cut;
+  /** Jittered middles of the lumps. */
+  const seeds = Array.from({ length: across * up }, (_, i) => {
+    const [c, r] = [i % across, Math.floor(i / across)];
+    return [
+      ((c + 0.5 + 0.7 * (dice(i, 1) - 0.5)) / across - 0.5) * 2 * wall.half,
+      wall.foot + ((r + 0.5 + 0.7 * (dice(i, 2) - 0.5)) / up) * (wall.top - wall.foot),
+    ] as const;
+  });
+  return (x, y, z) => {
+    // a torn edge, not a doorway
+    const [half, top] = [wall.half + 0.9 * Math.sin(y * 1.9 + x) - 0.6, wall.top + 0.8 * Math.sin(x * 1.4) - 0.9];
+    if (Math.abs(x) > half || y < wall.foot || y > top || z < wall.back || z > wall.front) return undefined;
+    let [best, near] = [0, Number.POSITIVE_INFINITY];
+    for (const [i, [sx, sy]] of seeds.entries()) {
+      const d = (x - sx) ** 2 + (y - sy) ** 2;
+      if (d < near) [best, near] = [i, d];
+    }
+    return best;
+  };
+}
+export const lumpOf: LumpOf = lumpsOf({ half: 8, foot: 1.2, top: 15.8, back: 12.4, front: 20.5, cut: [6, 7] });
 interface Lump {
   pivot: T.Group;
   home: T.Vector3;
@@ -39,6 +49,14 @@ const clip = (u: number) => Math.min(1, Math.max(0, u));
 export class WallBreak {
   readonly group = new T.Group();
   private readonly lumps: Lump[] = [];
+  /** Height of the wall's middle, and how high the ground lies `z` metres out. */
+  private readonly middle: number;
+  private readonly ground: (z: number) => number;
+
+  constructor(middle = 8, ground: (z: number) => number = () => 0) {
+    this.middle = middle;
+    this.ground = ground;
+  }
 
   /** `mesh`: a lump where it stands in the citadel. */
   add(mesh: T.Mesh): void {
@@ -60,7 +78,7 @@ export class WallBreak {
   frame(now: number, knock: number, strain: number, b: number): void {
     for (const [i, l] of this.lumps.entries()) {
       const { pivot, home } = l;
-      const off = Math.hypot(home.x, home.y - 8) / 9;
+      const off = Math.hypot(home.x, home.y - this.middle) / 9;
       const late = b - 0.09 * off;
       pivot.visible = late < SINKS[1];
       if (late > 0) {
@@ -76,7 +94,7 @@ export class WallBreak {
   private fly({ pivot, home }: Lump, i: number, b: number): void {
     const side = Math.sign(home.x) * (3 + 5 * dice(i, 6)) + home.x * 0.45;
     const [ahead, lift] = [6 + 11 * dice(i, 7), 2.5 + 6 * dice(i, 8)];
-    const floor = 0.35;
+    const floor = 0.35 + this.ground(home.z + ahead);
     const down = (lift + Math.sqrt(lift * lift + 2 * G * Math.max(0, home.y - floor))) / G;
     const t = Math.min(b, down);
     const slid = 0.22 * (1 - Math.exp(-Math.max(0, b - down) * 6));

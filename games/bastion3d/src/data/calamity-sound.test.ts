@@ -7,6 +7,7 @@ import { CRIMSON_NATURE } from './calamity-crimson.ts';
 import { CALAMITY_CUES, type CalamitySound } from './calamity-cues.ts';
 import { eclipseClip, FALLEN_NATURE } from './calamity-eclipse.ts';
 import { CAGE, EMPEROR_NATURE, emperorClip, UPROOT } from './calamity-emperor.ts';
+import { ENGINE_NATURE, engineClip } from './calamity-engine.ts';
 import { BURROW, JAWS, matriarchClip } from './calamity-matriarch.ts';
 import { CALAMITY_BLOWS, CALAMITY_CHARGES, calamitySoundDue } from './calamity-sound.ts';
 import { GOD_NATURE } from './calamity-sun.ts';
@@ -29,6 +30,7 @@ it('builds up to the blow and no further', () => {
     if (clip in EMPEROR_NATURE.moves) return emperorClip(clip);
     if (clip in PALE_NATURE.moves) return widowClip(clip);
     if (clip in CRIMSON_NATURE.moves) return calamityClip('V13', clip);
+    if (clip in ENGINE_NATURE.moves) return engineClip(clip);
     if (clip in GOD_NATURE.moves) return calamityClip('N02', clip);
     return clip === 'Shroud' || clip in FALLEN_NATURE.moves ? eclipseClip(clip) : matriarchClip(clip);
   };

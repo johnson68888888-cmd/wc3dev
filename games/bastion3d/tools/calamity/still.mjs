@@ -35,6 +35,8 @@ const STILLS = {
   R24: { from: 'R24-retinue', size: 5.3, turn: 0, triangles: 5000, far: 1200, zero: -0.28 },
   R26: { from: 'R26-retinue', size: 8, turn: 180, triangles: 7000, far: 1500, zero: -0.1, aside: 0.11 },
   B04: { from: 'B04-matron', size: 36, turn: 90, triangles: 60000, far: 9000 },
+  // the furnace the god-body breaks out of, its mouth in the middle
+  B05: { from: 'B05-engine', size: 64, turn: 90, triangles: 90000, far: 9000, aside: -0.022 },
 };
 const attrs = { POSITION: 3, NORMAL: 3, TEXCOORD_0: 2 };
 const GAME = at('src/assets/calamity/');

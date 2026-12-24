@@ -19,6 +19,8 @@ const NESTS = {
   // down her stairs, whose foot is 28 metres out
   V12: { mouth: 28.5, waits: 0, stands: 34, back: 24 },
   V13: { mouth: 28.5, waits: 0, stands: 34, back: 24 },
+  // out over the ramp, down before its foot
+  R01: { mouth: 30.5, waits: 0, stands: 33, back: 24 },
 } as const satisfies Record<CalamityId, object>;
 /** Metres ahead of the matriarch's nest the ground opens for her. */
 export const HATCH = 26;

@@ -24,13 +24,18 @@ const files = import.meta.glob<string>('../assets/calamity/props/*.glb', {
   query: '?url',
   import: 'default',
 });
-/** How each is turned: a bat flies along +z with its back up; a petal stands on its foot, hollow side to +z. */
+/** How each is turned: a bat flies along +z with its back up; a petal stands on its foot, hollow side to +z; a plate
+ *  of the god-body's looks along +z with its painted side. */
 const FACES: Readonly<Record<string, Cut['faces']>> = {
   bloodBat: [
     [0, 1, 0],
     [-1, 0, 0],
   ],
   rosePetal: [
+    [1, 0, 0],
+    [0, 1, 0],
+  ],
+  shedPlate: [
     [1, 0, 0],
     [0, 1, 0],
   ],
@@ -45,7 +50,7 @@ export async function loadBloodSolids(loader: ReturnType<typeof modelLoader>): P
   });
   await Promise.all(all);
 }
-function pieceOf(name: string): Piece {
+export function pieceOf(name: string): Piece {
   const p = pieces.get(name);
   if (!p) throw Error(`Piece ${name} is not loaded`);
   return { geo: p.geo.clone(), mat: p.mat };

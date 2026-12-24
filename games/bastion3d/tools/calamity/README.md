@@ -10,6 +10,7 @@ node games/bastion3d/tools/calamity/emperor.mjs <delivery> <rigged>         # K2
 node games/bastion3d/tools/calamity/eclipse.mjs <delivery> <rigged> [N01|N02]  # the fallen emperor, asleep and awake
 node games/bastion3d/tools/calamity/widow.mjs <delivery> <rigged> [V12|V13]    # the widow, pale and awake
 node games/bastion3d/tools/calamity/retinue.mjs <delivery> <rigged> [R21|R22]  # those who rise for her
+node games/bastion3d/tools/calamity/engine.mjs <delivery> <rigged>          # R01: steel on his right, bone on his left
 node games/bastion3d/tools/calamity/still.mjs <delivery> <rigged> [ID ...]           # nests and weapons
 node games/bastion3d/tools/calamity/register.mjs <delivery> <rigged> [ID ...]  # art/calamity and art/manifest.json
 ```
@@ -22,6 +23,9 @@ node games/bastion3d/tools/calamity/register.mjs <delivery> <rigged> [ID ...]  #
 - `eclipse-*.mjs` do both forms of the fallen emperor with one set of clips: `-bones` places the joints of each form,
   `-skin` weighs it, `-rig` turns dials into bones, `-poses`, `-keys` (blows), `-life` and `-birth` hold the curves.
   His sword is a still (`W03`, its grip at the origin) worn on the bone `Blade`; the crystal `C02` is cut out of `B02`.
+- `engine-*.mjs` do the runaway god-body the same way: `-keys` has his blows, `-birth` how he leaves the furnace. While
+  he rams, the fight turns and moves him; the clip only leans and digs in. His spikes, plates and shell are
+  `src/assets/calamity/props`.
 - The bake writes seconds, hits, stride and the place of the mouth at each hit to `src/data/calamity-clips.json`. The
   rules and sounds read them: after moving a hit, bake, register, and run `npm run sfx:casts` if a charge no longer
   fits.

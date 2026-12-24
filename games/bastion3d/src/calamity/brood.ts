@@ -14,6 +14,7 @@ import { coronaMelt } from './corona-ink.ts';
 import { FingerBones } from './finger-bones.ts';
 import { graveMelt } from './grave-fire.ts';
 import { BILE, ICHOR } from './ichor.ts';
+import { IronWorks } from './iron-works.ts';
 import { floorY } from './lens.ts';
 import { floorHeight } from './lens-ink.ts';
 import { gulletFloor, holeInk, poolInk } from './maw-ink.ts';
@@ -52,6 +53,8 @@ export class Brood {
   /** The widow's blood in all it can be. */
   readonly sang: BloodWorks;
   readonly corona: Melt;
+  /** The god-body's steel and the sinews he ties with. */
+  readonly iron = new IronWorks();
   readonly pit = vec4Dial();
   readonly pitLife = vec4Dial();
   readonly pitBeat = vec4Dial();
@@ -86,6 +89,7 @@ export class Brood {
       this.glass.group,
       this.sang.group,
       this.corona.group,
+      this.iron.group,
       this.shades.group,
       this.rift.group,
       this.sunFire.group,
@@ -115,6 +119,7 @@ export class Brood {
       this.corona,
       this.sunFire,
       this.sang,
+      this.iron,
     ])
       p.end();
   }
