@@ -4,24 +4,25 @@ import { BLD } from '../buildings/buildings.ts';
 import { HERO } from '../data/hero.ts';
 import { Q } from '../data/quality.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
-import { ZTYPE } from '../data/zombies.ts';
+import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { dropGear } from '../gear/loot.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { callWaveNow, DEV, G, wallet } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SOL, uSpawn } from '../units/units.ts';
+import { breakSeal } from '../unsealed/seal.ts';
 import { CAMP } from '../world/grid.ts';
-import { type ZType, zIndex, zSpawn } from '../zombies/zombies.ts';
+import { zKill } from '../zombies/zombie-damage.ts';
+import { Z, type ZType, zIndex, zSpawn } from '../zombies/zombies.ts';
 
 /** What a cheat does; `parseCheat` builds these, `cheatApply` runs them. */
 export type CheatOp =
-  | { k: 'gold' | 'wood'; n: number }
-  | { k: 'wave' | 'levelup'; n: number }
+  | { k: 'gold' | 'wood' | 'wave' | 'levelup' | 'seal'; n: number }
   | { k: 'spawnZ'; type: ZType; n: number }
   | { k: 'spawnU'; unit: UnitKey; n: number }
   | { k: 'loot'; pile: boolean }
-  | { k: 'heal' }
+  | { k: 'heal' | 'slay' }
   | { k: 'god'; on: boolean };
 
 export interface CheatCmd {
@@ -35,8 +36,10 @@ const SPAWN_ROW = 20;
 const SPAWN_GAP = 1.2;
 const SPAWN_AHEAD = 10;
 
-const USAGE =
-  'usage: gold|wood <n> | wave <1..N> | levelup [n] | spawn zombie|unit <kind> [n] | loot [pile] | heal | god [on|off]';
+const USAGE = [
+  'usage: gold|wood <n> | wave <1..N> | levelup [n] | spawn zombie|unit <kind> [n] | loot [pile] | heal | god [on|off]',
+  'seal [seconds until all five calamities] | slay (king and father)',
+].join(' | ');
 
 /** `__dbg.cheat` is live only with `?dev` in the URL or under WebDriver (e2e). */
 export const devMode = (search: string, webdriver: boolean): boolean =>
@@ -65,28 +68,31 @@ function parseLoot(args: string[]): CheatOp | null {
   return !args.length || (args.length === 1 && args[0] === 'pile') ? { k: 'loot', pile: !!args.length } : null;
 }
 
+/** Verbs that take one number: the least, the most and what it is when left out. */
+const NUMBERS = {
+  gold: () => [-MAX_RES, MAX_RES],
+  wood: () => [-MAX_RES, MAX_RES],
+  wave: () => [1, G.rules.waves],
+  levelup: () => [1, HERO.maxLevel - 1, 1],
+  seal: () => [6, 600, 0],
+} as const satisfies Record<string, () => readonly [number, number, number?]>;
+const isNumbered = (verb: string): verb is keyof typeof NUMBERS => Object.hasOwn(NUMBERS, verb);
+
 function parseOp(verb: string, args: string[]): CheatOp | null {
   const [a, b] = args;
+  if (isNumbered(verb)) {
+    const [lo, hi, def]: readonly [number, number, number?] = NUMBERS[verb]();
+    const n = int(a, lo, hi, def);
+    return n === null || b !== undefined ? null : { k: verb, n };
+  }
   switch (verb) {
-    case 'gold':
-    case 'wood': {
-      const n = int(a, -MAX_RES, MAX_RES);
-      return n === null || b !== undefined ? null : { k: verb, n };
-    }
-    case 'wave': {
-      const n = int(a, 1, G.rules.waves);
-      return n === null || b !== undefined ? null : { k: 'wave', n };
-    }
-    case 'levelup': {
-      const n = int(a, 1, HERO.maxLevel - 1, 1);
-      return n === null || b !== undefined ? null : { k: 'levelup', n };
-    }
     case 'spawn':
       return parseSpawn(args);
     case 'loot':
       return parseLoot(args);
     case 'heal':
-      return args.length ? null : { k: 'heal' };
+    case 'slay':
+      return args.length ? null : { k: verb };
     case 'god':
       return a === undefined || a === 'on' || a === 'off' ? { k: 'god', on: a !== 'off' } : null;
     default:
@@ -111,6 +117,17 @@ function spawnAt(i: number): [number, number] {
   const h = heroUnit();
   const [ax, az] = h ? [h.x, h.z] : [CAMP.x, CAMP.z];
   return [ax + ((i % SPAWN_ROW) - SPAWN_ROW / 2) * SPAWN_GAP, az + SPAWN_AHEAD + Math.floor(i / SPAWN_ROW) * SPAWN_GAP];
+}
+
+/** Breaks the seal of the five calamities; `n` seconds later all of them come out (0: as the horde can pay). */
+function unseal(n: number): void {
+  breakSeal('emperor');
+  if (!n) return;
+  G.unsealed.gift = true;
+  for (const c of G.unsealed.cradles) if (!c.who) Object.assign(c, { start: G.time, due: G.time + n, told: 0 });
+}
+function slay(): void {
+  for (let i = Z.n - 1; i >= 0; i--) if (Z.type[i] === ZTYPE.boss || Z.rank[i] === ZRANK.father) zKill(i);
 }
 
 function heal(): void {
@@ -159,6 +176,12 @@ export function cheatApply(op: CheatOp): void {
     }
     case 'heal':
       heal();
+      break;
+    case 'seal':
+      unseal(op.n);
+      break;
+    case 'slay':
+      slay();
       break;
     case 'god':
       DEV.god = op.on;

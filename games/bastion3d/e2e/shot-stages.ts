@@ -6,9 +6,13 @@ import { stepFrames } from '../../../scripts/page-clock.ts';
 import { BDEF } from '../src/data/buildings.ts';
 import { UPGRADE } from '../src/data/forge.ts';
 import { COLONY_KEYS } from '../src/data/horde-sites.ts';
+import { MELEE_WEAPON } from '../src/data/items.ts';
 import { Q } from '../src/data/quality.ts';
 import { UPG } from '../src/data/upgrades.ts';
 import { ev } from './view.ts';
+
+/** The awakened heroes and the weapon each strikes with. */
+export const HERO_WEAPONS = { hero: 'bow', ...MELEE_WEAPON } as const;
 
 const ROW = 8;
 const STEP = 4.5;
@@ -94,3 +98,16 @@ export const awakenedStrike = (page: Page, kind: string, weapon: string): Promis
       }
       d.setSpeed(1); }`,
   );
+
+/** Match seconds from the seal until all five calamities are out of their nests. */
+const CALAMITIES_S = 20;
+/** Breaks the seal, waits until the five are out and looks at the first of them, paused. */
+export async function calamitiesOut(page: Page): Promise<void> {
+  await ev(page, '__dbg.cheat("seal 12")');
+  // their files are fetched only now
+  await page.waitForLoadState('networkidle');
+  await ev(page, '__dbg.setSpeed(1)');
+  await stepFrames(page, CALAMITIES_S * 60);
+  await ev(page, "__dbg.setSpeed(0); document.querySelector('#fiendbars button')?.click()");
+  await stepFrames(page, 90);
+}
