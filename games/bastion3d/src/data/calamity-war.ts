@@ -46,8 +46,9 @@ export const BREED = {
   told: [60, 30, 10],
   shown: 30,
 } as const;
-/** After the father turned time back. */
-export const REWIND = { first: 90, each: 90, all: 360 } as const;
+/** The father turns time back: seconds from his knees until the ground opens and until he is dust; then the breeding
+ *  that follows, as in BREED. */
+export const REWIND = { opens: 3, dust: 6, first: 90, each: 90, all: 360 } as const;
 /** Everything about how hard they are, by difficulty. Nothing else of the difficulty touches them. */
 export const HARD = {
   life: [0.7, 0.85, 1, 1.3, 1.6],

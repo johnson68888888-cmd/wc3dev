@@ -249,7 +249,7 @@ export const E = {
   calamityFell: 127,
   /** id = bits of the kinds that set out together. */
   calamityMarch: 128,
-  /** x, z = the father, v = 0 he kneels and time gathers, 1 the ground opens. */
+  /** x, z = the father, v = 0 he kneels and time gathers, 1 the ground opens, 2 he is dust. */
   fatherRewind: 129,
 } as const;
 

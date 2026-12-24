@@ -35,6 +35,8 @@ export interface GuestRules {
   bear(i: number, dmg: number): number;
   /** Row `i`, one of the house, has lost its last life; true when the house sees to what that brings. */
   fell(i: number): boolean;
+  /** Row `i`, whoever it is, has been struck down and yet does not die. */
+  spared(i: number): boolean;
   /** No throw moves row `i` now. */
   rooted(i: number): boolean;
   /** The body row `i` stands for, if it is one of the house. */
@@ -94,6 +96,10 @@ export const GUEST: { rules: GuestRules } = {
     },
     fell(i) {
       for (const h of HOUSES) if (h.fell?.(i)) return true;
+      return false;
+    },
+    spared(i) {
+      for (const h of HOUSES) if (h.spared?.(i)) return true;
       return false;
     },
     rooted(i) {

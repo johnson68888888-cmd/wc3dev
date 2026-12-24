@@ -14,6 +14,7 @@ import { emperorFell } from '../sky/legacy.ts';
 import { breedStep } from './breed.ts';
 import { musterGuards, relieve } from './escort.ts';
 import { warHostStep } from './host.ts';
+import { rewindStep } from './rewind.ts';
 import { breakSeal, calamitiesFree, forgetSunk, lastChapter, lose, sink, siteOf } from './seal.ts';
 import type { Cradle } from './state.ts';
 
@@ -53,6 +54,7 @@ function watch(c: Cradle): void {
 export function unsealedStep(dt: number): void {
   const u = G.unsealed;
   if (!u.freed && u.slain && emperorFell()) breakSeal('emperor');
+  rewindStep();
   if (!calamitiesFree()) return;
   breedStep(dt);
   for (const c of u.cradles) watch(c);

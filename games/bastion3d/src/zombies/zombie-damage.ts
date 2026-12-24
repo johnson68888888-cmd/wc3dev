@@ -90,7 +90,7 @@ export function applyWound(i: number, raw: number, crit = false, fire = false, s
     return false;
   }
   zKill(i, fire, tower);
-  return true;
+  return Z.state[i] === ZSTATE.dying;
 }
 
 const KNOCK_STEP = 0.5;
@@ -157,6 +157,10 @@ export function zDamageArea(
   return area.k;
 }
 export function zKill(i: number, fire = false, tower = false): void {
+  if (GUEST.rules.spared(i)) {
+    Z.hp[i] = 1;
+    return;
+  }
   EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
   if (Z.host[i]) delete G.cohorts[Z.id[i]];
   Z.state[i] = ZSTATE.dying;
