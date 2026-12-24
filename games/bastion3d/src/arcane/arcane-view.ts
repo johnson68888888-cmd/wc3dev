@@ -14,8 +14,10 @@ import { Company } from './mage-view.ts';
 import { RANK_SIGNS } from './rank-show.ts';
 import { REALM } from './realm.ts';
 import { drawShots } from './shot-show.ts';
+import { SIEGE_SIGNS } from './siege-show.ts';
 import type { SignShow } from './spells.ts';
 import { drawSpires, SPIRE_SIGNS } from './spire-show.ts';
+import { STARFALL_SIGNS } from './starfall-show.ts';
 import { SUN_SIGNS } from './sun-show.ts';
 import { VERSE_SIGNS } from './verse-show.ts';
 import { Walls } from './ward-view.ts';
@@ -33,6 +35,8 @@ const SIGN_SHOWS: Readonly<Record<string, SignShow>> = {
   ...COURT_SIGNS,
   ...RANK_SIGNS,
   ...SPIRE_SIGNS,
+  ...SIEGE_SIGNS,
+  ...STARFALL_SIGNS,
 };
 export class ArcaneCourtView {
   readonly group = new T.Group();

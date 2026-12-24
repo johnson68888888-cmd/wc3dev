@@ -81,9 +81,15 @@ export const ARCANE_SIGNS: Readonly<Record<string, ArcaneNote>> = {
   guard: ['sky:pulse', 0.4, 0],
   ray: ['sky:mend', 0.4, 0],
   hymn: ['sky:mend', 0.55, 0],
-  lancet: ['sky:rail', 0.7, 0],
+  'cast-T05': ['sky:rail', 1, 1],
   omen: ['sky:gather', 0.7, 1],
   doom: ['sky:siege', 0.7, 0],
+  cataclysm: ['sky:doom', 1, 2],
+  breath: ['sky:flame', 1, 1],
+  skybolt: ['sky:bolt', 1, 1],
+  comet: ['sky:gust', 0.7, 0],
+  glacier: ['sky:slam', 1, 1],
+  backlash: ['sky:slam', 1, 1],
   domeup: ['sky:pulse', 0.6, 0],
 };
 export const ARCANE_MOVES: Readonly<Record<string, SoundRows<ArcaneNote>>> = {

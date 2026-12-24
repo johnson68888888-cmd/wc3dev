@@ -118,7 +118,8 @@ export class Walls {
   draw(now: number): void {
     for (const [k, w] of this.all.entries()) {
       const own = WARDS[k];
-      if (own) w.show(own, now);
+      // one that has stopped its last shot is broken, whoever still remembers it
+      if (own && own.left > 0) w.show(own, now);
       else w.mesh.visible = false;
     }
   }
