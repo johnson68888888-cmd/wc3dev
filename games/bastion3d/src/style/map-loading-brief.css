@@ -18,7 +18,7 @@
     text-shadow: var(--shadow-title);
   }
   & small {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--faint);
   }
 }
@@ -77,12 +77,12 @@
     padding-left: 10px;
   }
   & dt {
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--faint);
   }
   & dd {
     margin: 3px 0 0;
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 600;
     color: var(--bone);
   }
@@ -96,7 +96,7 @@
   gap: 10px;
   padding-top: 14px;
   border-top: 1px solid rgb(from var(--trim) r g b / 0.25);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--faint);
   & span:first-child {
     flex: none;

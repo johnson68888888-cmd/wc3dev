@@ -33,6 +33,7 @@ import '../style/hero-slots.css';
 import '../style/cooldown.css';
 import '../style/overlays.css';
 import '../style/legacy.css';
+import '../style/vault.css';
 import '../style/launcher-nav.css';
 import '../style/lobby.css';
 import '../style/launcher-play.css';

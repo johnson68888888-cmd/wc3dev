@@ -67,8 +67,8 @@ export function RunTable(): JSX.Element | null {
   );
 }
 
-/** Best grade of a map + difficulty, e.g. `最佳 A`; null when never finished (lobby). */
+/** Best grade of a map + difficulty, e.g. `A · 评分 86`; null when never finished (lobby). */
 export function bestLabel(m: Parameters<typeof bestScore>[0], diff: number): string | null {
   const s = bestScore(m, diff);
-  return s < 0 ? null : t`最佳 ${gradeOf(s)}（${s}）`;
+  return s < 0 ? null : t`${gradeOf(s)} · 评分 ${s}`;
 }

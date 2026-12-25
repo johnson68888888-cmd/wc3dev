@@ -12,6 +12,11 @@ const tab = async (page: Page, name: string): Promise<void> => {
   }
   await page.click(`#game-menu [data-tab="${name}"]`);
 };
+/** 恢复本页默认 asks once more before it resets. */
+const resetPage = async (page: Page): Promise<void> => {
+  await page.click('#game-menu [data-act="reset-page"]');
+  await page.click('#game-menu [data-act="reset-page"]');
+};
 const closeMenu = async (page: Page): Promise<void> => {
   if (await page.locator('#game-menu [data-act="back"]').isVisible()) {
     await page.click('#game-menu [data-act="back"]');
@@ -54,7 +59,7 @@ test('keys: rebinding swaps, relabels the card and orders with the new key; kept
   await matchStarted(page);
   await tab(page, 'keys');
   await expect(page.locator('#game-menu [data-key="move.0"]')).toHaveText('A');
-  await page.click('#game-menu .keys ~ button');
+  await resetPage(page);
   await expect(page.locator('#game-menu [data-key="move.0"]')).toHaveText('M');
   expect(await stored(page)).toMatchObject({ keys: {} });
   expect(errors).toEqual([]);
@@ -163,7 +168,7 @@ test('camera heights preview, limit wheel and bookmarks, survive reload and rese
   expect(await distance()).toBe(55);
   await tab(page, 'control');
   await expect(max).toHaveValue('72');
-  await page.click('#game-menu [data-act="reset-camera"]');
+  await resetPage(page);
   expect(await stored(page)).toMatchObject({ camDefault: 42, camMax: 130 });
   await expect.poll(distance).toBe(42);
   expect(errors).toEqual([]);

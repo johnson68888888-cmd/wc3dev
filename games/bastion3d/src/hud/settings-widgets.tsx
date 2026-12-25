@@ -1,7 +1,8 @@
 // Settings rows, the one layout every settings tab uses: a titled group of rows, each a name on the left and its
-// control (choice buttons, check box, slider or action buttons) in one shared column on the right.
+// control (choice buttons, switch, slider or action buttons) in one shared column on the right.
 import type { ComponentChildren, JSX } from 'preact';
-import { PREFS, type Prefs, setPref } from '../app/prefs.ts';
+import { PREF_DEFAULTS, PREFS, type Prefs, setPref } from '../app/prefs.ts';
+import { t } from '../i18n/t.ts';
 import { pressed, refresh } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -15,12 +16,17 @@ export function SetGroup({ title, children }: { title: string; children: Compone
   );
 }
 
-/** The name cell of a row; its explanation, if any, lives in the tooltip. */
-function RowName({ label, tip }: { label: string; tip?: string }): JSX.Element {
-  if (!tip) return <span class="set-name">{label}</span>;
+/** The name cell of a row: marked when the value is off its default; the tooltip explains it and names the default. */
+function RowName(p: { label: string; tip?: string; def?: string; changed?: boolean }): JSX.Element {
+  const lines = [...(p.tip ? [p.tip] : []), ...(p.def === undefined ? [] : [t`默认：${p.def}`])];
+  if (!lines.length) return <span class="set-name">{p.label}</span>;
   return (
-    <span class="set-name has-tip" {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
-      {label}
+    <span
+      class="set-name has-tip"
+      data-changed={p.changed ? 'true' : undefined}
+      {...tipHandlers(tipOf(p.label, undefined, () => lines))}
+    >
+      {p.label}
     </span>
   );
 }
@@ -34,9 +40,11 @@ export function PickRow<T extends string | number>(p: {
   now: T;
   set: (v: T) => void;
 }): JSX.Element {
+  const def = p.name === 'lang' ? p.now : PREF_DEFAULTS[p.name];
+  const defName = p.name === 'lang' ? undefined : p.rows.find((r) => r.key === def)?.name;
   return (
     <div class="set-row">
-      <RowName label={p.label} tip={p.tip} />
+      <RowName label={p.label} tip={p.tip} def={defName} changed={p.now !== def} />
       <fieldset class="set-seg" aria-label={p.label}>
         {p.rows.map((r) => (
           <button
@@ -64,15 +72,22 @@ export function CheckRow(p: {
   tip?: string;
   act?: string;
   pref?: keyof Prefs;
+  /** what a fresh install has */
+  def?: boolean;
   on: boolean;
   set: (on: boolean) => void;
 }): JSX.Element {
   return (
     <label class="set-row">
-      <RowName label={p.label} tip={p.tip} />
+      <RowName
+        label={p.label}
+        tip={p.tip}
+        def={p.def === undefined ? undefined : p.def ? t`开` : t`关`}
+        changed={p.def !== undefined && p.on !== p.def}
+      />
       <input
         type="checkbox"
-        class="set-check"
+        class="switch"
         data-act={p.act}
         data-pref={p.pref}
         checked={p.on}
@@ -87,7 +102,16 @@ export function CheckRow(p: {
 
 /** An on / off row for one boolean pref. */
 export function PrefCheck({ name, label, tip }: { name: keyof Prefs; label: string; tip?: string }): JSX.Element {
-  return <CheckRow label={label} tip={tip} pref={name} on={PREFS[name] as boolean} set={(on) => setPref(name, on)} />;
+  return (
+    <CheckRow
+      label={label}
+      tip={tip}
+      pref={name}
+      def={PREF_DEFAULTS[name] as boolean}
+      on={PREFS[name] as boolean}
+      set={(on) => setPref(name, on)}
+    />
+  );
 }
 
 /** A slider row with its value at the end. */
@@ -99,13 +123,16 @@ export function RangeRow(p: {
   max: number;
   step?: number;
   now: number;
-  shown: number;
+  /** the value as shown at the end of the row */
+  show?: (v: number) => number;
   set: (v: number) => void;
 }): JSX.Element {
+  const def = PREF_DEFAULTS[p.name] as number;
+  const show = p.show ?? ((v: number) => v);
   const fill = ((p.now - p.min) / (p.max - p.min)) * 100;
   return (
     <label class="set-row">
-      <RowName label={p.label} tip={p.tip} />
+      <RowName label={p.label} tip={p.tip} def={String(show(def))} changed={p.now !== def} />
       <span class="set-range">
         <input
           type="range"
@@ -120,7 +147,7 @@ export function RangeRow(p: {
             refresh();
           }}
         />
-        <b class="num">{p.shown}</b>
+        <b class="num">{show(p.now)}</b>
       </span>
     </label>
   );

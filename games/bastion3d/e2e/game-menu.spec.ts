@@ -2,7 +2,7 @@
 // page, a slot save that enables 读档, and back to the start menu.
 import { expect, test } from '@playwright/test';
 import { openGame, watchErrors } from '../../../e2e-utils.ts';
-import { ev, open } from './view.ts';
+import { ev, open, putLegacy } from './view.ts';
 
 test('Esc game menu: pause, resume, settings page, save, back to the start menu', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));
@@ -54,36 +54,7 @@ test('Esc game menu: pause, resume, settings page, save, back to the start menu'
 test('launcher vault drop requires confirmation', async ({ page }) => {
   const errors = await watchErrors(page);
   await openGame(page, 'bastion3d', '#nodraw');
-  await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((res, rej) => {
-      const r = indexedDB.open('bastion3d-legacy', 1);
-      r.onupgradeneeded = () => {
-        if (!r.result.objectStoreNames.contains('saves')) r.result.createObjectStore('saves');
-      };
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-    await new Promise<void>((res, rej) => {
-      const tx = db.transaction('saves', 'readwrite');
-      tx.objectStore('saves').put(
-        {
-          v: 1,
-          shards: 0,
-          vault: [{ base: 'bow', q: 3, lv: 5, aff: [] }],
-          tree: {},
-          trial: 0,
-          codex: [],
-          paid: [],
-          ach: [],
-        },
-        'legacy',
-      );
-      tx.oncomplete = () => res();
-      tx.onerror = () => rej(tx.error);
-    });
-    db.close();
-  });
-  await page.reload();
+  await putLegacy(page, { vault: [{ base: 'bow', q: 3, lv: 5, aff: [] }] });
   await page.click('#menu [data-tab="legacy"]');
   await expect(page.locator('#menu [data-vault="0"]')).toBeVisible({ timeout: 10_000 });
   await page.locator('#menu .vault-body .x').click();

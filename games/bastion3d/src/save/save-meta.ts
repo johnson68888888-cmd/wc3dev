@@ -29,6 +29,8 @@ function mapLabel(map: MapSpec): string {
 export function difficultyName(diff: number): string {
   return DIFFICULTIES.find((d) => d.v === diff)?.name ?? `×${diff}`;
 }
+/** Where a game stands: before the first wave it is still preparing. */
+export const waveName = (wave: number): string => (wave ? t`第 ${wave} 波` : t`备战中`);
 export function slotMeta(save: Save, time: number): SaveMeta {
   const { g } = save;
   return {

@@ -30,7 +30,7 @@ export function SoundTab(): JSX.Element {
             max={1}
             step={VOLUME_STEP}
             now={PREFS[v.pref]}
-            shown={Math.round(PREFS[v.pref] * 100)}
+            show={(x) => Math.round(x * 100)}
             set={(x) => {
               setPref(v.pref, x);
               Snd.setVolume(v.bus, x);

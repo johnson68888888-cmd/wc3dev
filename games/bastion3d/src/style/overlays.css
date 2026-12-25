@@ -24,56 +24,67 @@
   padding: 26px 28px 22px;
   border-radius: 8px;
 }
-.sheet h1 {
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: clamp(46px, 9vw, 70px);
-  line-height: 1;
-  margin: 0;
-  letter-spacing: 0.06em;
-  color: var(--trim);
-  text-shadow:
-    0 2px 0 #000,
-    0 0 24px rgb(from var(--trim) r g b / 0.25);
-}
-.sheet .tag {
-  color: var(--ember);
-  letter-spacing: 0.24em;
-  font-size: 13px;
-  margin: 8px 0 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--trim-dim);
-}
 .sheet p {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   color: var(--bone);
   margin: 0 0 10px;
 }
-.diff {
+/* end screen: the outcome, the grade and the run's numbers, then again / back / replay */
+#end .sheet {
+  box-sizing: border-box;
+  width: min(680px, 100%);
+  max-height: calc(100vh / var(--ui-scale) - 32px);
+  overflow-y: auto;
+  padding: 32px 40px 34px;
+  border-radius: 2px;
+}
+.end-head {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 16px 0;
+  align-items: baseline;
+  gap: 18px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--trim-dim);
+  & h2 {
+    margin: 0;
+    font: 900 52px / 1.2 var(--f-title);
+    letter-spacing: 0.12em;
+    color: var(--bone-dim);
+    text-shadow: var(--shadow-title);
+  }
+  & span {
+    font-size: 16px;
+    letter-spacing: 0.2em;
+    color: var(--bone-dim);
+  }
+  &[data-win] h2 {
+    color: var(--accent-lt);
+  }
 }
-.diff button {
-  flex: 1;
-  min-width: 90px;
-  padding: 9px 6px;
-  font-size: 14px;
+#end .go {
+  height: 62px;
+  margin-top: 14px;
+  &:disabled {
+    font: 900 20px / 1.2 var(--f-title);
+  }
 }
-.diff button small {
+.end-stage {
   display: block;
+  margin-top: 12px;
+  text-align: center;
+  font-size: 13.5px;
   color: var(--bone-dim);
-  font-size: 11px;
 }
-#end h1 {
-  color: var(--ember);
-}
-.bev.wide {
-  width: 100%;
-  margin-top: 6px;
-  padding: 9px;
+.end-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+  & button {
+    height: 46px;
+    font-size: 15px;
+  }
 }
 .run-stats {
   & .grade {
@@ -92,6 +103,7 @@
   }
   & table {
     width: 100%;
+    font-size: 15px;
     margin: 10px 0;
     border-collapse: collapse;
     text-align: left;
@@ -101,13 +113,13 @@
     border-top: 1px solid rgb(from var(--trim) r g b / 0.14);
   }
   & th {
-    padding: 4px 10px 4px 0;
+    padding: 7px 10px 7px 0;
     color: var(--bone-dim);
     font-weight: 400;
     white-space: nowrap;
   }
   & td {
-    padding: 4px 0;
+    padding: 7px 0;
     text-align: right;
   }
 }

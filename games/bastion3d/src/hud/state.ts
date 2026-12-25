@@ -86,6 +86,7 @@ export const mapChoice = signal<MapSpec>({ ...PREFS.lobbyMap });
 export function setMapChoice(next: MapSpec): void {
   mapChoice.value = next;
   setPref('lobbyMap', next);
+  if (next.start === undefined) setPref('lobbyCustom', next);
 }
 /** customizable ARK-style match rules picked in the launcher (persisted in PREFS.rules) */
 const selectedRules = signal<GameRules>({ ...PREFS.rules });

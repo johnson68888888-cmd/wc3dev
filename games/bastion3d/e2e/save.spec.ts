@@ -53,9 +53,9 @@ test('launcher save manager lists all 6 manual slots, deletes a slot, and loads 
   await page.locator('#top [data-act="menu"]').click();
   await page.locator('#game-menu [data-act="slots"]').click();
   await page.locator('#game-menu [data-slot="1"] [data-act="save"]').click();
-  await expect(page.locator('#game-menu [data-slot="1"]')).toContainText('第 0 波', { timeout: 20_000 });
+  await expect(page.locator('#game-menu [data-slot="1"]')).toContainText('备战中', { timeout: 20_000 });
   await page.locator('#game-menu [data-slot="2"] [data-act="save"]').click();
-  await expect(page.locator('#game-menu [data-slot="2"]')).toContainText('第 0 波', { timeout: 20_000 });
+  await expect(page.locator('#game-menu [data-slot="2"]')).toContainText('备战中', { timeout: 20_000 });
 
   // cold reload into launcher and open Save Manager beside Continue
   await page.reload();

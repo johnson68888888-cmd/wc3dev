@@ -180,7 +180,7 @@ export const SCENES: readonly Scene[] = [
     async run(page, take) {
       await launcher(page, 'ultra');
       await page.click('#menu [data-tab="rules"]');
-      await page.click('[data-rule="dayCycle"]');
+      await page.click('[data-rule="dayCycle:true"]');
       await take('sandbox-clock');
     },
   },

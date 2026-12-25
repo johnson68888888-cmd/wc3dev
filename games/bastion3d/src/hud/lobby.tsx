@@ -1,108 +1,91 @@
-// Launcher Play pane: live map preview with terrain legend, seed, quick presets, difficulty/trial, map options & tips.
+// Launcher play page: the maps in one strip, then the preview, the map's options and the battle setup side by side.
 import type { JSX } from 'preact';
 import { battleFront } from '../data/fronts.ts';
 import { HELL } from '../data/game.ts';
-import { LOBBY_DEFAULT_MAP, MAP_CHOICES, MAP_SIZES, type MapField, type MapSpec } from '../data/map.ts';
-import { findMapPreset, MAP_PRESETS } from '../data/map-presets.ts';
+import { LOBBY_DEFAULT_MAP, type MapField } from '../data/map.ts';
+import { findMapPreset } from '../data/map-presets.ts';
 import { t } from '../i18n/t.ts';
-import { BattleGallery, deployMap } from './front-preview.tsx';
-import { Choice, Difficulty, Preview } from './lobby-choices.tsx';
-import { PresetStrip, RuleRow } from './rules-panel.tsx';
-import { difficulty, mapChoice, pressed, rulesChoice, setMapChoice } from './state.ts';
-import { tipHandlers, tipOf } from './tooltip.tsx';
+import { deployMap, StartStrip } from './front-preview.tsx';
+import { Choice, Difficulty } from './lobby-choices.tsx';
+import { Preview } from './lobby-preview.tsx';
+import { BattleGallery } from './map-gallery.tsx';
+import { RuleRow } from './rule-row.tsx';
+import { activePresetKey, PresetStrip } from './rules-panel.tsx';
+import { SeedRow } from './seed-row.tsx';
+import { difficulty, mapChoice, rulesChoice, setMapChoice } from './state.ts';
 import { TrialPanel } from './trial-panel.tsx';
 
-const FIELDS = Object.keys(MAP_CHOICES) as MapField[];
-const SEED_MAX = 2 ** 31 - 1;
+/** The order follows what the preview shows first: ground, then growth, then sky. */
+const CUSTOM_FIELDS: readonly MapField[] = ['size', 'relief', 'water', 'trees', 'biome', 'weather', 'spawn', 'fog'];
+const FRONT_FIELDS: readonly MapField[] = ['size', 'trees', 'weather', 'fog'];
 
-const pick = (patch: Partial<MapSpec>): void => setMapChoice({ ...mapChoice.value, ...patch });
-const roll = (): void => pick({ seed: Math.floor(Math.random() * SEED_MAX) });
-function typed(e: Event): void {
-  const v = Math.trunc(Math.abs(Number((e.currentTarget as HTMLInputElement).value)));
-  if (Number.isFinite(v)) pick({ seed: Math.min(v, SEED_MAX) });
-}
-
-function SeedInput(): JSX.Element {
-  const m = mapChoice.value;
-  return (
-    <label class="seed">
-      <span>{t`种子`}</span>
-      <input id="map-seed" type="number" min={0} max={SEED_MAX} value={m.seed} onChange={typed} />
-      <button type="button" class="bev" id="b-roll" onClick={roll} {...tipHandlers(tipOf(t`随机地图种子`))}>
-        {t`随机`}
-      </button>
-    </label>
-  );
-}
-function BattleLibrary(): JSX.Element {
-  return (
-    <div class="battle-library">
-      <header class="lcard-head">
-        <h3>{t`战役地图`}</h3>
-        <small class="lcard-sub">{t`共 ${MAP_PRESETS.length} 张`}</small>
-      </header>
-      <BattleGallery />
-      <button
-        type="button"
-        class="bev"
-        id="b-custom"
-        aria-pressed={pressed(mapChoice.value.start === undefined)}
-        onClick={() => setMapChoice({ ...LOBBY_DEFAULT_MAP })}
-      >
-        {t`自定义地图`}
-      </button>
-    </div>
-  );
-}
-export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Element {
+function MapOptions(): JSX.Element {
   const m = mapChoice.value;
   const f = battleFront(m);
-  const activePreset = f ? findMapPreset(m) : undefined;
-  const reset = () => (activePreset ? deployMap(activePreset) : setMapChoice({ ...LOBBY_DEFAULT_MAP }));
+  const preset = f ? findMapPreset(m) : undefined;
+  return (
+    <section class="battle-map">
+      <header class="lcard-head">
+        <h3>{t`地图选项`}</h3>
+        <button
+          type="button"
+          class="link-btn"
+          id="b-map-reset"
+          onClick={() => (preset ? deployMap(preset) : setMapChoice({ ...LOBBY_DEFAULT_MAP }))}
+        >
+          {t`恢复地图默认`}
+        </button>
+      </header>
+      {f ? <StartStrip front={f} /> : <SeedRow />}
+      {(f ? FRONT_FIELDS : CUSTOM_FIELDS).map((field) => (
+        <Choice key={field} field={field} />
+      ))}
+      {f && (
+        <ul class="map-desc">
+          {[f.desc, ...(preset?.layer.features ?? [])].map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function goalText(): string {
+  if (rulesChoice.value.endless) return t`无尽试炼 · 摧毁主巢获胜`;
+  if (difficulty.value === HELL.v) return t`第 9 波尸王 · 第 12 波哀恸天父`;
+  return t`共 ${rulesChoice.value.waves} 波`;
+}
+
+function BattleSetup({ onOpenRules }: { onOpenRules: () => void }): JSX.Element {
+  return (
+    <section class="battle-picks">
+      <header class="lcard-head">
+        <h3>{t`战役难度`}</h3>
+        <small class="lcard-sub">{goalText()}</small>
+      </header>
+      <Difficulty />
+      <TrialPanel />
+      <header class="lcard-head">
+        <h3>{t`规则预设`}</h3>
+        <button type="button" class="link-btn" id="b-open-rules" onClick={onOpenRules}>
+          {activePresetKey() ? t`自定义 →` : t`已定制，查看 →`}
+        </button>
+      </header>
+      <PresetStrip compact />
+      <RuleRow k="allies" />
+    </section>
+  );
+}
+
+export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Element {
   return (
     <div class="battle-layout">
-      <BattleLibrary />
-      <div class="battle-preview">
-        <header class="lcard-head">
-          <h3>{activePreset?.name ?? t`自定义地图`}</h3>
-          <small>{m.size === 'vast' ? t`全中立` : (f?.tag ?? MAP_CHOICES.relief.options[m.relief])}</small>
-          <small class="lcard-sub">{t`${MAP_SIZES[m.size]} × ${MAP_SIZES[m.size]} 米`}</small>
-        </header>
+      <BattleGallery />
+      <div class="battle-cols">
         <Preview />
-        {f ? <span>{f.desc}</span> : <SeedInput />}
-      </div>
-      <div class="play-right battle-picks">
-        <header class="lcard-head">
-          <h3>{t`战场设置`}</h3>
-          <button type="button" class="link-btn lcard-sub" id="b-map-reset" onClick={reset}>
-            {t`恢复地图默认`}
-          </button>
-        </header>
-        <div class={f ? 'picks' : 'picks custom-fields'}>
-          {(f ? (['size', 'weather', 'trees', 'fog'] as const) : FIELDS).map((field) => (
-            <Choice key={field} field={field} />
-          ))}
-        </div>
-        <RuleRow k="allies" label={t`盟友`} tip={t`盟友在附近建城，独立发展并驰援。`} />
-        <header class="lcard-head">
-          <h3>{t`战役难度`}</h3>
-          <small class="lcard-sub">
-            {rulesChoice.value.endless
-              ? t`无尽试炼 · 摧毁主巢获胜`
-              : difficulty.value === HELL.v
-                ? t`第 9 波尸王 · 第 12 波哀恸天父`
-                : t`共 ${rulesChoice.value.waves} 波`}
-          </small>
-        </header>
-        <Difficulty />
-        <TrialPanel />
-        <div class="qp-head">
-          <span>{t`规则预设`}</span>
-          <button type="button" class="link-btn" onClick={onOpenRules}>
-            {t`自定义 →`}
-          </button>
-        </div>
-        <PresetStrip compact />
+        <MapOptions />
+        <BattleSetup onOpenRules={onOpenRules} />
       </div>
     </div>
   );

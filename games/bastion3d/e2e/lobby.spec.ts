@@ -21,7 +21,6 @@ test('lobby: pick size, water, relief, biome, weather and seed; preview; start b
     await expect(page.locator(`[data-map="${k}"]`)).toHaveAttribute('aria-pressed', 'true');
   }
   await page.fill('#map-seed', '42');
-  await page.press('#map-seed', 'Enter');
   await expect(preview).toHaveAttribute('data-n', '144', { timeout: 60_000 });
   await page.click('#b-start');
   await expect(page.locator('#menu')).not.toHaveAttribute('open', '', { timeout: 120_000 });
@@ -40,18 +39,23 @@ test('lobby: pick size, water, relief, biome, weather and seed; preview; start b
   // the end screen: 返回登录器 goes back to the launcher, which keeps the picked map
   await page.evaluate('__dbg.gameOver(false)');
   await expect(page.locator('#end')).toHaveAttribute('open', '', { timeout: 20_000 });
+  // whatever was being placed is put away with its tip
+  await expect(page.locator('#tip')).toBeHidden();
+  expect(await page.evaluate('__dbg.place.key')).toBeNull();
   await page.click('#b-other');
   await expect(page.locator('#menu')).toHaveAttribute('open', '');
   await expect(page.locator('#map-seed')).toHaveValue('42');
   await page.click('#b-roll');
   await expect(page.locator('#map-seed')).not.toHaveValue('42');
+  await page.click('#b-seed-back');
+  await expect(page.locator('#map-seed')).toHaveValue('42');
   expect(errors).toEqual([]);
 });
 
 /** Launcher layout facts: aligned pick labels, labels past one line, elements outside the sheet. */
 function menuLayout(): { labels: number[]; wrapped: string[]; spill: string[] } {
   const box = (e: Element): DOMRect => e.getBoundingClientRect();
-  const labels = [...document.querySelectorAll('#menu .pick > legend')];
+  const labels = [...document.querySelectorAll('#menu .battle-map .opt-name')];
   const sheet = box(document.querySelector('#menu .sheet') as Element);
   return {
     labels: labels.map((e) => Math.round(box(e).width)),
@@ -108,7 +112,7 @@ test('sandbox clock: configure independent phases and start on that clock', asyn
   await page.click('[data-map="spawn:center"]');
   await page.click('#menu [data-tab="rules"]');
   await expect(page.locator('[data-rule="firstWave:120"]')).toBeVisible();
-  await page.click('[data-rule="dayCycle"]');
+  await page.click('[data-rule="dayCycle:true"]');
   await expect(page.locator('[data-rule="firstWave:120"]')).toHaveCount(0);
   const day = page.getByRole('spinbutton', { name: /白天秒数/ });
   const night = page.getByRole('spinbutton', { name: /夜晚秒数/ });
@@ -135,9 +139,9 @@ test('sandbox clock: configure independent phases and start on that clock', asyn
   await menu.locator('[data-act="confirm-quit"]').click();
   await expect(page.locator('#b-load')).toContainText('继续沙盒');
   await page.click('#menu [data-tab="rules"]');
-  await page.click('[data-rule="dayCycle"]');
+  await page.click('[data-rule="dayCycle:false"]');
   await expect(page.locator('#b-load')).toBeHidden();
-  await page.click('[data-rule="dayCycle"]');
+  await page.click('[data-rule="dayCycle:true"]');
   await expect(page.locator('#b-load')).toBeVisible();
   await page.click('#b-load');
   await expect(page.locator('#menu')).not.toHaveAttribute('open', '', { timeout: 120_000 });

@@ -113,6 +113,13 @@ test('launcher map and difficulty prefs persist valid values and reject unknown 
   expect(bad.lobbyMap).toEqual(PREF_DEFAULTS.lobbyMap);
 });
 
+test('the remembered custom map is a map without a campaign front', () => {
+  const custom = { ...PREF_DEFAULTS.lobbyMap, seed: 31, relief: 'ridge' } as const;
+  expect(parsePrefs(JSON.stringify({ lobbyCustom: custom })).lobbyCustom).toEqual(custom);
+  expect(parsePrefs(JSON.stringify({ lobbyCustom: { ...custom, start: 1 } })).lobbyCustom).not.toHaveProperty('start');
+  expect(parsePrefs(JSON.stringify({ lobbyCustom: 7 })).lobbyCustom).toEqual(PREF_DEFAULTS.lobbyCustom);
+});
+
 test('voice language defaults to auto and accepts only listed voice languages', () => {
   expect(PREF_DEFAULTS.voiceLang).toBe('auto');
   for (const ok of ['auto', 'zh', 'en']) expect(parsePrefs(JSON.stringify({ voiceLang: ok })).voiceLang).toBe(ok);

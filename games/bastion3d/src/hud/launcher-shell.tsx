@@ -41,12 +41,12 @@ function LauncherMenu(): JSX.Element {
           <VaultDropConfirm onClose={closeLauncherMenu} />
         ) : page === 'slots' ? (
           <SlotsSheet
-            hint={t`返回登录器`}
+            hint={t`返回主菜单`}
             onBack={closeLauncherMenu}
             onLoad={(n, meta) => void loadSlotFromLauncher(n, meta, closeLauncherMenu)}
           />
         ) : (
-          <SettingsSheet hint={t`返回登录器`} onBack={closeLauncherMenu} />
+          <SettingsSheet hint={t`返回主菜单`} onBack={closeLauncherMenu} />
         )}
       </div>
     </dialog>

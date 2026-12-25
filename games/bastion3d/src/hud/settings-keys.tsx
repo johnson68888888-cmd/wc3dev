@@ -6,7 +6,7 @@ import { useEffect } from 'preact/hooks';
 import { rebindInputLive } from '../app/engine-bridge.ts';
 import { slotId } from '../app/prefs.ts';
 import { KEY_GROUPS, KEY_SLOTS, type KeySlot } from '../data/settings.ts';
-import { t } from '../i18n/t.ts';
+import { currentLang, t } from '../i18n/t.ts';
 import { bindingLabel, defaultLabel, isKeyDefault, rebindKey, resetKey, resetKeys } from '../input/keymap.ts';
 import { refresh, tick } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
@@ -14,6 +14,10 @@ import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 /** The slot waiting for a key press, and the last result line. */
 const waiting = signal<KeySlot | null>(null);
 const note = signal('');
+
+/** A longer name (a skill slot names every hero's skill) takes the whole width of the group; Latin letters are half
+ *  as wide. */
+const LONG_NAME = currentLang() === 'en' ? 24 : 10;
 
 const label = (s: KeySlot): string => bindingLabel(s.action, s.n);
 
@@ -56,7 +60,7 @@ function restoreOne(s: KeySlot): void {
   hideTip();
   const r = resetKey(s);
   if (r === 'fixed') {
-    note.value = t`无法单独恢复 ${s.name}：默认键 ${defaultLabel(s)} 正被组合键占用，请先调整或点「恢复默认」`;
+    note.value = t`无法单独恢复 ${s.name}：默认键 ${defaultLabel(s)} 正被组合键占用，请先调整或点「恢复本页默认」`;
     return;
   }
   note.value = r
@@ -65,12 +69,20 @@ function restoreOne(s: KeySlot): void {
   changed();
 }
 
+/** Every key back to its default. */
+export function resetAllKeys(): void {
+  wait(null);
+  resetKeys();
+  note.value = t`已恢复全部默认按键`;
+  changed();
+}
+
 function KeyRow({ s }: { s: KeySlot }): JSX.Element {
   // reading waiting (a signal) lets @preact/signals skip this row on parent re-renders unless it also reads tick
   void tick.value;
   const dirty = !isKeyDefault(s);
   return (
-    <div class="key-row">
+    <div class={s.name.length > LONG_NAME ? 'key-row long' : 'key-row'}>
       <label>
         <span>{s.name}</span>
         <button
@@ -111,6 +123,9 @@ export function KeyList(): JSX.Element {
   useEffect(() => () => wait(null), []);
   return (
     <div class="keys-wrap">
+      <p class="note" aria-live="polite">
+        {note.value || t`点击按键后按下新键，Esc 取消；按到已占用的键会自动交换，改动过的键可点「还原」单项恢复。`}
+      </p>
       <div class="keys">
         {KEY_GROUPS.map((g) => (
           <section key={g.key} class="set-group" data-group={g.key}>
@@ -123,22 +138,6 @@ export function KeyList(): JSX.Element {
           </section>
         ))}
       </div>
-      <p class="note" aria-live="polite">
-        {note.value || t`点击按键后按下新键，Esc 取消；按到已占用的键会自动交换，改动过的键可点「还原」单项恢复。`}
-      </p>
-      <button
-        type="button"
-        class="bev key-reset"
-        data-act="reset-keys"
-        onClick={() => {
-          wait(null);
-          resetKeys();
-          note.value = t`已恢复全部默认按键`;
-          changed();
-        }}
-      >
-        {t`恢复默认`}
-      </button>
     </div>
   );
 }

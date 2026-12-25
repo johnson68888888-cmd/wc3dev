@@ -205,8 +205,9 @@ export const HUD = {
   holdMs: { delay: 350, repeat: 120 }, // mouse held on gear in upgrade mode: upgrades after delay, then every repeat
 } as const;
 /** Lobby: the preview is laid out once the settings rest for `previewWait` ms; the camp dot is `campDot` × the
- *  preview's width on each side of the centre. */
-export const LOBBY = { previewWait: 120, campDot: 0.02 } as const;
+ *  preview's width on each side of the centre; 「上一个」 goes back through `seedHistory` seeds; 「已复制」 shows for
+ *  `copiedMs`. */
+export const LOBBY = { previewWait: 16, campDot: 0.02, seedHistory: 20, copiedMs: 1500 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 25_000;
 /** Building placement: the range ring (width inside the reach in m, colour, opacity, y m), how near (px) a click must

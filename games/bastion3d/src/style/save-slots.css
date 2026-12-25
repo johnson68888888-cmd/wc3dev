@@ -1,37 +1,40 @@
-/* Unified game menu: compact main pause sheet and adaptive fixed-size settings/slots sheet (no height jumping). */
+/* Menu sheets: the pause page, confirmation pages, and the fixed-size settings and save sheets (no height jumping). */
 #game-menu {
+  background: rgb(5 6 8 / 0.72);
   & .sheet {
-    width: min(440px, calc(100vw / var(--ui-scale) - 32px));
+    box-sizing: border-box;
+    width: min(520px, calc(100vw / var(--ui-scale) - 32px));
     max-height: calc(100vh / var(--ui-scale) - 32px);
-    padding: 24px 26px 22px;
+    padding: 30px 36px 32px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #1c1814, #0d0b0a);
   }
   & .sheet.fixed-sheet {
-    box-sizing: border-box;
-    width: min(960px, calc(100vw / var(--ui-scale) - 40px));
-    height: min(640px, calc(100vh / var(--ui-scale) - 44px));
+    width: min(1180px, calc(100vw / var(--ui-scale) - 40px));
+    height: min(800px, calc(100vh / var(--ui-scale) - 44px));
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 16px 22px 14px;
+    gap: 18px;
+    padding: 24px 32px 20px;
     overflow: hidden;
   }
   & .sheet-head {
     flex: none;
     display: flex;
     align-items: baseline;
-    gap: 12px;
-    padding-bottom: 8px;
+    gap: 16px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--trim-dim);
-    text-align: left;
     & h2 {
       margin: 0;
-      font: 900 22px / 1.2 var(--f-title);
+      font: 900 28px / 1.2 var(--f-title);
       color: var(--title);
+      letter-spacing: 0.06em;
+      text-shadow: var(--shadow-title);
     }
     & .sheet-sub {
-      font-size: 12px;
+      font-size: 14px;
       color: var(--bone-dim);
-      letter-spacing: 0.1em;
     }
   }
   & .sheet-body {
@@ -43,49 +46,82 @@
     flex: none;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
-    padding-top: 10px;
+    padding-top: 16px;
     border-top: 1px solid var(--trim-dim);
     & .foot-hint {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 8px;
+      margin-right: auto;
+      font-size: 14px;
       color: var(--bone-dim);
       & kbd {
-        padding: 1px 6px;
+        padding: 2px 8px;
         border: 1px solid rgb(from var(--trim) r g b / 0.4);
-        border-radius: 3px;
-        background: rgb(0 0 0 / 0.45);
-        font: 11px var(--f-mono);
-        color: var(--trim);
+        border-radius: 2px;
+        background: var(--well);
+        font: 13px var(--f-mono);
+        color: var(--warm-ink);
       }
     }
     & button {
-      min-width: 112px;
-      padding: 8px 20px;
-      font-size: 14px;
+      min-width: 128px;
+      height: 42px;
+      padding: 0 20px;
+      font-size: 15px;
+    }
+  }
+  & .menu-title,
+  & .ask-title {
+    margin: 0;
+    font: 900 40px / 1.2 var(--f-title);
+    color: var(--title);
+    letter-spacing: 0.1em;
+    text-shadow: var(--shadow-title);
+  }
+  & .ask-title {
+    font-size: 28px;
+    letter-spacing: 0.04em;
+  }
+  & .menu-line,
+  & .ask-text {
+    margin: 6px 0 22px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--bone-dim);
+  }
+  & .go {
+    height: 62px;
+    margin: 0 0 6px;
+  }
+  & .menu-grid,
+  & .ask-acts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    & button {
+      height: 48px;
+      font-size: 15.5px;
     }
   }
   & .menu-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 10px;
+    margin-top: 14px;
     & [data-act="exit"] {
       grid-column: 1 / -1;
     }
-    & button {
-      padding: 10px 12px;
-      font-size: 14px;
-    }
+  }
+  /* leaving the match stands apart from the rest */
+  & .leave {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  & .ask-acts [data-act="save-first"] {
+    grid-column: 1 / -1;
   }
   & .slots {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-    gap: 10px 12px;
-    text-align: left;
   }
   & .slot {
     width: auto;
@@ -94,31 +130,60 @@
     display: flex;
     gap: 8px;
     align-items: center;
-    padding: 10px 14px;
-    border: 1px solid rgb(from var(--trim) r g b / 0.25);
-    border-radius: 6px;
-    background: rgb(0 0 0 / 0.28);
+    min-height: 74px;
+    padding: 0 10px;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid rgb(from var(--trim) r g b / 0.16);
+    border-radius: 0;
     box-shadow: none;
-    &[data-slot="0"] {
-      grid-column: 1 / -1;
-      border-color: rgb(from var(--gold) r g b / 0.45);
+    &:hover {
+      background: rgb(from var(--trim) r g b / 0.07);
     }
     & button {
       flex: none;
-      padding: 5px 11px;
-      font-size: 13px;
+      min-width: 78px;
+      height: 38px;
+      padding: 0 14px;
+      font-size: 14.5px;
+    }
+  }
+  & .slot-name {
+    flex: none;
+    width: 172px;
+    font: 900 17px var(--f-title);
+    color: var(--title);
+    & em {
+      margin-left: 10px;
+      padding: 1px 7px;
+      border: 1px solid rgb(from var(--trim) r g b / 0.6);
+      font: 400 13px var(--f-body);
+      color: var(--accent-lt);
     }
   }
   & .slot-info {
     flex: 1;
     min-width: 0;
     display: grid;
-    gap: 2px;
-    font-size: 12.5px;
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+    margin-right: 14px;
+    font-size: 14.5px;
     color: var(--bone-dim);
     & b {
+      font-size: 16px;
       color: var(--bone);
-      font-size: 13.5px;
+    }
+    & time {
+      font-variant-numeric: tabular-nums;
+    }
+    &.empty {
+      color: var(--faint);
     }
   }
+}
+/* a button that throws something away: the same iron, dull red ink */
+.bev.danger {
+  color: #d98a7c;
 }

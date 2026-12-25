@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { matchStarted, nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
 import { DEFAULT_MAP } from '../src/data/map.ts';
+import type { LegacyRec } from '../src/meta/legacy.ts';
 
 export type Pt = [number, number];
 export const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
@@ -48,3 +49,25 @@ export const project = (page: Page, points: string): Promise<Pt[]> =>
   );
 export const soldierPoints = (page: Page): Promise<Pt[]> =>
   project(page, '__dbg.SOL.filter((s) => s.alive).map((s) => [s.x, 1, s.z])');
+
+/** Gives the player this legacy record (meta/legacy.ts; fields left out as in a new one) and opens the page again. */
+export async function putLegacy(page: Page, rec: Partial<LegacyRec>): Promise<void> {
+  const fresh: LegacyRec = { v: 1, shards: 0, vault: [], tree: {}, trial: 0, codex: [], paid: [], ach: [] };
+  await page.evaluate(
+    async (rec) => {
+      const { promise, resolve } = Promise.withResolvers<IDBDatabase>();
+      const req = indexedDB.open('bastion3d-legacy', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('saves');
+      req.onsuccess = () => resolve(req.result);
+      const db = await promise;
+      const done = Promise.withResolvers<void>();
+      const tx = db.transaction('saves', 'readwrite');
+      tx.objectStore('saves').put(rec, 'legacy');
+      tx.oncomplete = () => done.resolve();
+      await done.promise;
+      db.close();
+    },
+    { ...fresh, ...rec },
+  );
+  await page.reload();
+}

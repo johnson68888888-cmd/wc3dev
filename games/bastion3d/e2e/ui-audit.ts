@@ -3,9 +3,9 @@
 import type { Page } from '@playwright/test';
 import { nextFrames } from '../../../e2e-utils.ts';
 
-/** base.css: --chosen-ink, --unchosen, --trim */
+/** base.css: --chosen-ink, --unchosen (brighter in the menus: launcher-play.css), --trim */
 const CHOSEN_INK = 'rgb(240, 207, 146)';
-const UNCHOSEN_INK = 'rgb(140, 132, 117)';
+const UNCHOSEN_INK = { hud: 'rgb(140, 132, 117)', menu: 'rgb(172, 162, 143)' };
 const TRIM = 'rgb(184, 149, 90)';
 const CONTROLS = 'button, a[href], input, select, summary, [role="tab"]';
 const CHOOSER = ':is(fieldset, nav, [role="tablist"], [role="group"])';
@@ -205,21 +205,26 @@ interface OptLook {
   key: string;
   on: boolean;
   color: string;
+  /** what an unchosen option should show here */
+  dim: string;
   shadow: string;
   label: string;
 }
 const groupLooks = (page: Page, g: number): Promise<OptLook[]> =>
-  page.locator(`[data-chooser^="${g}."]`).evaluateAll((bs) =>
-    bs.map((b) => {
-      const s = getComputedStyle(b);
-      return {
-        key: (b as HTMLElement).dataset.chooser ?? '',
-        on: (b.getAttribute('aria-pressed') ?? b.getAttribute('aria-selected')) === 'true',
-        color: s.color,
-        shadow: s.boxShadow,
-        label: (b.textContent ?? '').trim().slice(0, 16),
-      };
-    }),
+  page.locator(`[data-chooser^="${g}."]`).evaluateAll(
+    (bs, ink) =>
+      bs.map((b) => {
+        const s = getComputedStyle(b);
+        return {
+          key: (b as HTMLElement).dataset.chooser ?? '',
+          on: (b.getAttribute('aria-pressed') ?? b.getAttribute('aria-selected')) === 'true',
+          color: s.color,
+          dim: b.closest('#menu, #game-menu') ? ink.menu : ink.hud,
+          shadow: s.boxShadow,
+          label: (b.textContent ?? '').trim().slice(0, 16),
+        };
+      }),
+    UNCHOSEN_INK,
   );
 
 /** The chosen option alone is `key`, and chosen / unchosen options look it (the mouse rests off them). */
@@ -230,7 +235,7 @@ function checkGroup(screen: string, looks: readonly OptLook[], key: string): voi
   for (const l of looks) {
     if (l.on && (l.color !== CHOSEN_INK || !l.shadow.includes(TRIM)))
       add(screen, 'chosen-look', `「${l.label}」 ${l.color} ${l.shadow.slice(0, 60)}`);
-    if (!l.on && l.color !== UNCHOSEN_INK) add(screen, 'unchosen-look', `「${l.label}」 ${l.color}`);
+    if (!l.on && l.color !== l.dim) add(screen, 'unchosen-look', `「${l.label}」 ${l.color}`);
   }
 }
 

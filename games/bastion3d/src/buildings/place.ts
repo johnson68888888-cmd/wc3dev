@@ -169,6 +169,7 @@ export function placeUpdate(): void {
     prunedStep = G.step;
     if (selPrune(SOL, BLD)) refresh(); // the sim killed or destroyed something selected
   }
+  if (place.key && G.over) cancelPlace();
   if (!place.key) {
     if (redraw) {
       beginGhosts();

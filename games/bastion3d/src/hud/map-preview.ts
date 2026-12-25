@@ -16,9 +16,12 @@ let worker: Worker | null = null;
 let asked = 0;
 let cached: CachedPreview | null = null;
 
+/** Weather and fog only wash over the picture (FrontPins), so changing them keeps it. */
+const keyOf = (m: MapSpec): string => JSON.stringify({ ...m, weather: 'clear', fog: 'on' } satisfies MapSpec);
+
 /** Returns the cached preview image if it matches `map`, else null. */
 export function getCachedPreview(map: MapSpec): CachedPreview | null {
-  return cached && cached.key === JSON.stringify(map) ? cached : null;
+  return cached && cached.key === keyOf(map) ? cached : null;
 }
 
 /** Paints `img` and the glowing camp beacon onto `cv` and stamps `data-n` with its grid size. */
@@ -48,7 +51,7 @@ export function paintMapPreview(
 
 /** Lays `map` out in the worker, caches it, then calls `draw` with its picture and camp cell (latest ask wins). */
 export function previewMap(map: MapSpec, draw: (img: ImageData, campX: number, campZ: number) => void): void {
-  const key = JSON.stringify(map);
+  const key = keyOf(map);
   if (cached && cached.key === key) {
     draw(cached.img, cached.cx, cached.cz);
     return;

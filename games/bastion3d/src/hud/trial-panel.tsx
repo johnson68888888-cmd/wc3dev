@@ -22,20 +22,23 @@ export function TrialPanel(): JSX.Element | null {
   const levels = Array.from({ length: top + 1 }, (_, k) => k);
   return (
     <fieldset class="trials" aria-label={t`试炼`}>
-      <legend>{t`试炼（已解锁 ${top}/${TRIALS.max}）`}</legend>
+      <legend>
+        {t`试炼`} <small>{t`已解锁 ${top}/${TRIALS.max}`}</small>
+      </legend>
       {levels.map((k) => (
         <button
           type="button"
           class="bev"
           key={k}
           data-trial={k}
+          aria-label={k ? t`试炼 ${k}` : t`无`}
           aria-pressed={pressed(Math.min(trialPick.value, top) === k)}
           {...tipHandlers(tipOf(k ? trialText(k) : t`普通对局`))}
           onClick={() => {
             trialPick.value = k;
           }}
         >
-          {k ? t`试炼 ${k}` : t`无`}
+          {k || t`无`}
         </button>
       ))}
     </fieldset>
