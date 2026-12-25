@@ -1,10 +1,14 @@
-// Mouse over a building in the world: its tip (hud/building-hover-text.ts) follows the pointer; view only.
+// Mouse over a building or a neutral landmark in the world: its tip follows the pointer; view only.
 import { bBurning } from '../fire/building-fire.ts';
 import { buildingHoverText } from '../hud/building-hover-text.ts';
-import { aim, SESSION, type TipState, tip } from '../hud/state.ts';
+import { siteHoverText } from '../hud/site-hover-text.ts';
+import { aim, type RichTip, SESSION, type TipState, tip } from '../hud/state.ts';
 import { hideTip, moveTip } from '../hud/tooltip.tsx';
-import { buildingAt, soldierAt, zombieHover } from '../input/picking.ts';
+import { placeUnder } from '../input/building-pick.ts';
+import { soldierAt, zombieHover } from '../input/picking.ts';
 import { input, pointerOnWorld } from '../render/camera.ts';
+import { LAYER, siteName } from '../scenario/layer-gen.ts';
+import { G } from '../sim/game-state.ts';
 import { place } from './place.ts';
 
 const HOVER_REFRESH_FRAMES = 8;
@@ -26,7 +30,17 @@ function clear(): void {
   shown = '';
 }
 
-/** Per frame: the building under the mouse (looked up when the pointer moved, else every few frames: its heat
+/** Tip of what is drawn nearest under the pointer: a body in front has none. */
+function tipAt(x: number, y: number): RichTip | null {
+  if (soldierAt(x, y) || zombieHover(x, y) >= 0) return null;
+  const { b, site } = placeUnder(x, y);
+  if (b) return buildingHoverText(b, bBurning(b));
+  const d = LAYER.doc?.sites[site];
+  return d ? siteHoverText(siteName(site), d, !!G.scn.own[site]) : null;
+}
+
+/** Per frame: the building or landmark under the mouse (looked up when the pointer moved, else every few frames: its
+ * heat
  *  changes); none while placing, aiming, dragging or while another tip shows. */
 export function buildingHoverUpdate(): void {
   const p = input.pointer;
@@ -49,12 +63,11 @@ export function buildingHoverUpdate(): void {
   }
   last.x = p.x;
   last.y = p.y;
-  const b = soldierAt(p.x, p.y) || zombieHover(p.x, p.y) >= 0 ? null : buildingAt(p.x, p.y);
-  if (!b?.alive) {
+  const rich = tipAt(p.x, p.y);
+  if (!rich) {
     clear();
     return;
   }
-  const rich = buildingHoverText(b, bBurning(b));
   const text = `${rich.title}|${rich.lines?.join('|')}`;
   if (text !== shown) {
     shown = text;

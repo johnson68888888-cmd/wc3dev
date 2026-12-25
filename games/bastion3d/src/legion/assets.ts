@@ -5,6 +5,7 @@ import { NO_DRAW } from '../app/env.ts';
 import { buildingDetail, buildingGeometry, decodeLevels } from '../buildings/building-lod.ts';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
 import { DUTY } from '../data/duty.ts';
+import { hasPortrait } from '../data/portraits.ts';
 import { loadLod } from '../render/figure-lod.ts';
 import { lodFile } from '../render/gltf.ts';
 import { detail } from '../render/render.ts';
@@ -20,12 +21,17 @@ const levels = import.meta.glob<string>('../assets/legion/*.lod', { eager: true,
 type Model = Awaited<ReturnType<typeof legionFile>>;
 const ready = new Map<string, Model>();
 const loading = new Set<string>();
+/** The panel's live portrait, taken before the surface is changed. The studio needs a page: fetched only here. */
+async function frame(id: string, data: Model): Promise<void> {
+  if (hasPortrait(id)) (await import('../render/portrait-studio.ts')).registerTurned(id, data);
+}
 export function hostAsset(id: string): Model | undefined {
   if (NO_DRAW) return;
   if (!loading.has(id)) {
     loading.add(id);
     void legionFile(id)
       .then(async (data) => {
+        await frame(id, data);
         markLate(data.scene);
         if (relicIds.has(id)) {
           const mesh = data.scene.getObjectByProperty('isMesh', true) as T.Mesh;

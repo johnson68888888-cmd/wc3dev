@@ -1,7 +1,7 @@
 // Selection portrait framing in native rig units, relative to the idle head joint.
 
-import type { CourtKey } from './court-wild.ts';
 import type { CROWD_LOOKS } from './crowd-variants.ts';
+import { HORDE_PORTRAITS, type HordePortrait } from './portraits-horde.ts';
 import type { SkyKey } from './sky-wild.ts';
 import type { UnitKey } from './units.ts';
 
@@ -24,6 +24,7 @@ export const STUDIO = {
 // Field height, down from head, camera yaw and elevation in radians, key light strength and rim tint.
 type Frame = readonly [span: number, drop: number, yaw: number, pitch: number, key: number, rim: number];
 export const PORTRAITS = {
+  ...HORDE_PORTRAITS,
   hero: [0.7, 0.006, -0.24, 0.035, 3.3, 0xffb967],
   iron: [0.93, -0.004, 0.24, 0.025, 3.2, 0x8ecaff],
   blademaster: [0.64, 0.002, -0.41, 0.022, 3.1, 0x65d5ff],
@@ -47,13 +48,19 @@ export const PORTRAITS = {
   'steel-guard': [1.25, 0, -0.3, 0.05, 3.9, 0x7fc4ff],
   'sky-falcon': [1.9, 0, -0.5, 0.08, 3.9, 0x7fc4ff],
   'storm-wolf': [1.5, 0, -0.55, 0.08, 3.9, 0x7fc4ff],
-  'sky-mender': [2.6, 0, -0.3, 0.05, 3.9, 0x7fc4ff],
-  'rift-scorpion': [4.6, 0, -0.5, 0.3, 3.9, 0x7fc4ff],
+  'sky-mender': [2.6, 0.35, -0.3, 0.05, 3.9, 0x7fc4ff],
+  'rift-scorpion': [5.4, -0.3, -0.5, 0.3, 3.9, 0x7fc4ff],
   'sky-arbiter': [1.35, 0, 0.3, 0.04, 3.9, 0x7fc4ff],
   'mountain-titan': [2.7, 0.1, -0.28, 0.05, 3.9, 0x7fc4ff],
   'star-drake': [3, 0, -0.55, 0.08, 3.9, 0x7fc4ff],
   'sky-emperor': [3.6, 0.2, -0.45, 0.02, 3.9, 0x7fc4ff],
   'sky-ascended': [4, 0.2, 0.4, 0.02, 3.9, 0x7fc4ff],
+  'drowned-guard': [0.95, 0, -0.28, 0.05, 3.9, 0x6fe0d0],
+  'tide-priest': [0.8, 0, 0.28, 0.05, 3.9, 0x6fe0d0],
+  'ray-hunter': [0.8, 0, -0.3, 0.05, 3.9, 0x6fe0d0],
+  'reef-pincer': [1.8, 0, -0.5, 0.3, 3.9, 0xff6a50],
+  'scarlet-veil': [2.4, 0.4, -0.3, 0.08, 3.9, 0xff6a50],
+  'abyss-empress': [1.8, 0, 0.26, 0.03, 3.9, 0xff6a50],
   colossus: [0.43, 0.05, 0.26, 0.06, 4, 0xff933a],
   ghoul: [0.625, 0.018, -0.21, -0.1, 3.7, 0x85eebe],
   mortar: [0.7, 0.015, 0.34, 0.07, 3.5, 0xffac56],
@@ -79,8 +86,9 @@ export const PORTRAITS = {
 } as const satisfies Record<
   | import('./frontier.ts').Wildlife
   | 'crown-stag'
+  | HordePortrait
   | SkyKey
-  | Exclude<UnitKey, CourtKey | SkyKey>
+  | Exclude<UnitKey, SkyKey>
   | (typeof CROWD_LOOKS)[number][number]
   | 'father'
   | 'king',
@@ -88,3 +96,17 @@ export const PORTRAITS = {
 >;
 
 export type PortraitKey = keyof typeof PORTRAITS;
+export const hasPortrait = (key: string): key is PortraitKey => Object.hasOwn(PORTRAITS, key);
+/** The joint framed on a body without a head. */
+export const HEADLESS: Partial<Record<PortraitKey, string>> = {
+  'web-spider': 'tripoSpine_1',
+  'rift-scorpion': 'Hull',
+  'sky-mender': 'Dome',
+  'reef-pincer': 'Hull',
+  'scarlet-veil': 'Crown',
+  S06: 'RHead',
+  U04: 'RJaw',
+  E04: 'RHead',
+  F04: 'Head_2',
+  F06: 'Skull0',
+};

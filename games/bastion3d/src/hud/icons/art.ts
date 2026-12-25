@@ -60,6 +60,7 @@ import warehouse from '../../assets/warehouse.webp';
 import { NEST_KEYS } from '../../data/calamity-nests.ts';
 import { COURT_PACT, COURT_TROOPS } from '../../data/court-hires.ts';
 import { MAT_KEYS } from '../../data/forge.ts';
+import { STILLS } from './stills.ts';
 /** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
 export interface ArtTile {
   readonly viewBox: string;
@@ -209,6 +210,7 @@ const ART: Readonly<Record<string, ArtTile>> = {
     'woodland-pikeman net-hunter ivory-priestess tomb-oak tusk-boar web-spider iron-stag-beetle'.split(' '),
   ),
   ...grid([stag, stagHd], 1, 1, ['crown-stag']),
+  ...Object.assign({}, ...STILLS.map((s) => grid(...s))),
   ...grid([court, courtHd], 6, 1, [...COURT_TROOPS, ...COURT_PACT]),
   ...grid([calamity, calamityHd], 6, 2, [
     ...NEST_KEYS,

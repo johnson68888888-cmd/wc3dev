@@ -47,7 +47,6 @@ export const COURT_KEY = {
   C2: 'reef-pincer',
   JA: 'scarlet-veil',
 } as const satisfies Record<CourtId, string>;
-export type CourtKey = (typeof COURT_KEY)[CourtId];
 /** The same ranks by the names zombies.ts gives them. */
 export const COURT_ZRANK = {
   empress: COURT_RANK.QE,

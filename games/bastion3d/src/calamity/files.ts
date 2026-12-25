@@ -3,7 +3,10 @@ import { modelLoader } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
+import { FIEND_KEY, isFiend } from '../data/calamity-wild.ts';
+import { hasPortrait } from '../data/portraits.ts';
 import type { Model } from '../legion/puppet.ts';
+import { registerTurned } from '../render/portrait-studio.ts';
 import { renderer } from '../render/render.ts';
 import { loadRelics } from '../sky/relics.ts';
 import { loadBloodSolids } from './blood-solids.ts';
@@ -24,6 +27,8 @@ export async function loadCalamities(): Promise<void> {
   const all = Object.entries(files).map(async ([file, url]) => {
     const id = file.slice(file.lastIndexOf('/') + 1, -4);
     const model = await loader.load(url);
+    const key = isFiend(id) ? FIEND_KEY[id] : '';
+    if (hasPortrait(key)) registerTurned(key, model);
     model.scene.traverse((o) => {
       if (o instanceof T.Mesh) o.castShadow = o.receiveShadow = true;
     });

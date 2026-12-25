@@ -14,6 +14,14 @@ export const FIENDS = {
   'runaway-god': {
     d: 'M9 4H17L19 10L16 15H10L7 10Z M13 7V12 M7 10L2 15L5 23 M19 10L24 8L22 17L18 14 M10 15L9 23 M16 15L17 23',
   },
+  'blood-guard': { d: 'M7 4L4 1V9L6 15L13 22L20 15L22 9V1L19 4L13 2Z M8 11H18 M13 11V17' },
+  'blood-warlock': { d: 'M13 2Q4 6 5 23H21Q22 6 13 2Z M9 11Q13 6 17 11V16L13 19L9 16Z' },
+  'blood-headsman': { d: 'M7 5H19V14L13 19L7 14Z M9 10H17 M3 23L23 3 M23 3Q14 1 9 6' },
+  'blood-coffin': { d: 'M9 2H17L21 9L17 24H9L5 9Z M13 6V18 M9 11H17' },
+  H01: { d: `${o(13, 7, 5)} M5 23V17Q13 11 21 17V23 M10 7H11 M15 7H16` },
+  H02: { d: 'M2 14L6 8L16 7L23 11V22H19V16H10V22H6V17Z M2 14L4 18 M12 7V13' },
+  H03: { d: `${o(9, 9, 6)} ${o(9, 9, 2)} M13 13L22 15V23 M12 15V23 M9 3L15 1` },
+  H04: { d: 'M7 6L9 2L13 5L17 2L19 6V13L13 18L7 13Z M4 23Q13 15 22 23' },
 } as const satisfies Record<string, Glyph>;
 
 export const CRADLE_ICONS: Readonly<Record<NestKey, Glyph>> = {

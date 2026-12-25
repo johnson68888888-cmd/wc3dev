@@ -16,7 +16,7 @@ import { activeGhouls } from '../heroes/ghouls.ts';
 import type { Carried } from '../heroes/hero.ts';
 import { skillPoints } from '../heroes/hero-skills.ts';
 import { t } from '../i18n/t.ts';
-import { shopAt } from '../input/picking.ts';
+import { shopAt } from '../input/building-pick.ts';
 import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
 import { gearGain, heroPower } from '../units/power.ts';

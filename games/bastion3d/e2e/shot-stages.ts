@@ -3,7 +3,7 @@
 
 import type { Page } from '@playwright/test';
 import { stepFrames } from '../../../scripts/page-clock.ts';
-import { BDEF } from '../src/data/buildings.ts';
+import { BDEF, type BuildingDef } from '../src/data/buildings.ts';
 import { UPGRADE } from '../src/data/forge.ts';
 import { COLONY_KEYS } from '../src/data/horde-sites.ts';
 import { MELEE_WEAPON } from '../src/data/items.ts';
@@ -58,8 +58,12 @@ export async function warmColony(page: Page): Promise<void> {
   await ev(page, '__dbg.GU.uTime.value = 0; __dbg.wind.reset(1, "clear")');
 }
 
-// a gate is cut into a finished wall: it has no site
-const started = keys.filter((k) => k !== 'gate').map((k): [string, number] => [k, 1]);
+// a gate is cut into a finished wall: it has no site; machines and calamity nests have models only on their own maps
+const noSite = (k: keyof typeof BDEF): boolean => {
+  const d: BuildingDef = BDEF[k];
+  return k === 'gate' || !!d.mech || !!d.cradle;
+};
+const started = keys.filter((k) => !noSite(k)).map((k): [string, number] => [k, 1]);
 
 /** Every building half built (cut shells), and the three camps held and cleared in front. */
 export const sitesAndCamps = (page: Page): Promise<void> =>

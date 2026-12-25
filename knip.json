@@ -3,6 +3,7 @@
     "games/bastion3d": {
       "entry": [
         "tools/pack-art.mjs",
+        "tools/still-atlas.mjs",
         "tools/i18n.ts",
         "tools/pack-canyon.mjs",
         "tools/duty/{bake,pack}.mjs",

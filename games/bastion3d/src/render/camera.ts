@@ -194,6 +194,16 @@ const pickGround = groundPicker(camera, 0, { at: groundY, span: RELIEF_SPAN });
 export function groundAt(sx: number, sy: number, out = new THREE.Vector3()): THREE.Vector3 | null {
   return pickGround(sx, sy, out);
 }
+const _dir = new THREE.Vector3();
+const _ray = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
+/** The view ray through screen point (sx, sy), `d` one metre long; the object is reused. */
+export function rayAt(sx: number, sy: number): typeof _ray {
+  const { x, y, z } = camera.getWorldPosition(_dir);
+  Object.assign(_ray, { x, y, z });
+  _dir.set((sx / innerWidth) * 2 - 1, 1 - (sy / innerHeight) * 2, 0.5).unproject(camera);
+  _dir.set(_dir.x - x, _dir.y - y, _dir.z - z).normalize();
+  return Object.assign(_ray, { dx: _dir.x, dy: _dir.y, dz: _dir.z });
+}
 const _proj = new THREE.Vector3();
 const _screen: [number, number, number] = [0, 0, 0];
 /** Screen x, y (CSS px) and depth (> 1 behind the camera) of the point `dy` above the ground at (x, z); the array is

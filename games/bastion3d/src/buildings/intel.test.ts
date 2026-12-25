@@ -16,7 +16,7 @@ import { inspectable, scoutStep } from './scout.ts';
 
 test('unseen production never alerts and a stale report cannot reveal later progress', () => {
   newGame(1, 4);
-  openGround(42, 42, 11);
+  openGround(42, 44, 14);
   const b = placeBuilding('F03', 42, 45, true, H);
   Object.assign(wallet(H), { essence: 400, bone: 200, soul: 200 });
   workApply(b.id, 'F03');
