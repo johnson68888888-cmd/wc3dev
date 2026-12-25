@@ -149,6 +149,9 @@ export const DOMAIN_GAP = {
   peak: 0.6,
   /** Beyond this much room more is not better. */
   enough: 14,
+  /** Metres the base wants to itself on the vast map, and points lost per metre short of them. */
+  open: 97,
+  near: 0.3,
   /** Points for standing on its own side of the map, so that the domains lie all round it. */
   side: 12,
   /** Nobody founds a capital nearer than this. */
