@@ -69,6 +69,26 @@ export abstract class Striker extends Posture {
   get down(): boolean {
     return this.clip === 'Death';
   }
+  get still(): boolean {
+    return isStill(this.clip);
+  }
+  get restless(): boolean {
+    return !!this.mark;
+  }
+  get arm(): number {
+    return Math.max(this.def.cast, this.def.reach) + this.def.body;
+  }
+  get blow(): number {
+    return this.def.dmg;
+  }
+  /** Only a lord sleeps for good, or is out of reach while he changes. */
+  get sealed(): boolean {
+    return false;
+  }
+  asleep = false;
+  rouse(): void {
+    this.asleep = false;
+  }
   begin(clip: string): void {
     this.clip = clip;
     this.t = 0;
@@ -213,7 +233,7 @@ export abstract class Striker extends Posture {
     const q = foe(key);
     if (!q) return false;
     const gap = this.gap(q);
-    const clip = this.wait <= 0 && gap < this.def.cast ? 'Skill' : this.rest <= 0 ? this.blow(gap) : '';
+    const clip = this.wait <= 0 && gap < this.def.cast ? 'Skill' : this.rest <= 0 ? this.pick(gap) : '';
     if (!clip && gap > this.def.reach * 0.8) return false;
     if (this.face(q.x, q.z, dt) > 0.35 || !clip) return true;
     this.mark = key;
@@ -245,7 +265,7 @@ export abstract class Striker extends Posture {
     if (clip === 'Skill') this.settle();
   }
   /** The blow for a mark `gap` metres away, or none. */
-  protected blow(gap: number): string {
+  protected pick(gap: number): string {
     const far = ACTS[this.id].far;
     if (far && gap > far.from && gap < far.to) return far.clip;
     if (gap > this.def.reach) return '';

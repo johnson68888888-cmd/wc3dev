@@ -19,8 +19,10 @@ export class Emperor extends Fighter {
   full = false;
   private readonly first: FormId;
   private turn = 0;
-  /** Kneeling until somebody wakes him. */
-  asleep = false;
+  /** He kneels until somebody wakes him. */
+  override get restless(): boolean {
+    return !this.asleep;
+  }
 
   constructor(form: FormId, x: number, z: number, yaw: number, f?: number) {
     super(form, x, z, yaw, f);
@@ -30,14 +32,14 @@ export class Emperor extends Fighter {
     return this.id === 'J3' ? 'J3' : 'J2';
   }
   /** Waking or changing: neither wounds nor stuns reach him. */
-  get sealed(): boolean {
+  override get sealed(): boolean {
     return SAFE.includes(this.clip);
   }
   sleep(): void {
     this.asleep = true;
     this.begin('Sleep');
   }
-  rouse(): void {
+  override rouse(): void {
     this.asleep = false;
     this.begin('Wake');
   }
