@@ -47,7 +47,8 @@ Work now is optimisation and new content.
   original Iron Canyon meshes and the Thornwood ones, except the crowned stag's (`thornwood/`), which matches use.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
   (local WebGPU): bastion3d 123 of 199 shaders. A match opens 4.6 s after the first start of a new build, 3.5 s after
-  later ones, 0.2 s from a rested menu (RX 9070 XT, `npm run loadtime`).
+  later ones, 0.2 s from a rested menu (RX 9070 XT, `npm run loadtime`); the desktop client takes 5.9 s, 4.3 to 5 s and
+  0.5 s (`npm run loadtime:client`).
 
 ## Numbers
 

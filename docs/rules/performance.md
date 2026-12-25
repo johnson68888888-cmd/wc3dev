@@ -192,7 +192,8 @@ seconds at the menu. To keep it so:
   Use `npm run gpu-perf -- --uncapped --size 1920x1080,3840x2160 --steps 0` for two resolutions in one browser.
   Each size starts a new match and waits for fresh HUD samples. Use separate invocations to compare cold starts.
   A requested horde above the build's capacity fails the run.
-- Load time: `npm run loadtime` (real GPU, ≈ 1.5 minutes, needs a build; exits with 1 over a limit). See "Loading".
+- Load time of the desktop client: `npm run loadtime:client` (≈ 2.5 minutes, no limits; quiet machine). Page:
+  `npm run loadtime` (real GPU, ≈ 1.5 minutes, needs a build; exits with 1 over a limit). See "Loading".
 - Sim hot spots: every game has a `sim.bench.ts` (`npm run bench`, CI runs it) over a scenario module
   (exporting setup / step; bastion3d `siege-fixture.ts`: `siege` towers only, `army` with
   soldiers and a geared hero) that fails over the step-time budget and

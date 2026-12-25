@@ -9,6 +9,7 @@
 npm install
 npm run dev      # bastion3d 开发服务器
 npm run check:quick  # 改动中随时跑：同 check，但不跑整局长测试
+npm run loadtime:client # 量桌面客户端 exe 的加载时间（用单独的数据目录，不碰玩家存档）
 npm run loadtime # 改了着色器、材质、模型或启动代码，合并前在真显卡上跑：量加载时间，超过上限报错
 npm run shots    # 改了界面或美术，合并前在真显卡上跑：固定场景截图和基准图逐张比，约半分钟
 npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + Vitest，全部通过只输出一行；上次通过后没变的测试自动跳过，-- --all 全跑

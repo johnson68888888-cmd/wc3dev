@@ -54,8 +54,9 @@
   displace an old build's, so every start recompiled; the client empties the cache once per new exe
   (`shader_cache.rs`). `--gpu-disk-cache-size-kb` has no effect. wry's own arguments override
   `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`: use `additionalBrowserArgs` in `tauri.conf.json`.
-- The client's later starts stay 2 s behind Chrome's: WebView2's GPU sandbox keeps AMD's driver from writing its own
-  cache. Turning the sandbox off (`--disable-gpu-sandbox`) gains 1.3 s and is a security setting: not done.
+- The client's later starts stay 0.5 to 1 s behind Chrome's (2 s before 2026-12-25): WebView2's GPU sandbox keeps AMD's
+  driver from writing its own cache. Turning the sandbox off (`--disable-gpu-sandbox`) gains 1.3 s and is a security
+  setting: not done.
 - `PassNode.compileAsync(renderer)` (scene pass) before `warmUp`'s frame: since the light set stays fixed, the frame
   reuses all of its pipelines (bastion3d: 31 async + 20 in the frame, 51 as before), ready 9 % sooner in SwiftShader
   (polling `__ready` every 50 ms; rAF polling showed a false 37 %). But the boss page then hangs CI's headless-shell
