@@ -71,7 +71,6 @@ function kindle(kind: Pair, by: By, cast: number): void {
   for (const m of MAGES) {
     if (!isLord(m.id) || m.f !== by.f || m.down || m.ghost || m.lit === cast) continue;
     m.lit = cast;
-    m.last = kind;
     m.lights++;
     if (m.lights < LIGHTS) continue;
     m.lights = 0;

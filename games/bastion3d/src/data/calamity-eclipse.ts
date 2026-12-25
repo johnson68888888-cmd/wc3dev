@@ -13,7 +13,7 @@ export const GROWN = 1.32;
 /** Each cast that hits lights one facet of the stone in his chest; with all three the next slash throws a blade. */
 export const FACETS = { full: 3, share: 0.55, longer: 5, half: 0.85 } as const;
 /** `breaks`: seconds after the cut at which the air he cut falls to pieces. */
-export const CLEAVE = { from: 3, reach: 15.5, fan: 0.83, share: 1, breaks: 0.38, shards: 0.3 } as const;
+export const CLEAVE = { reach: 15.5, fan: 0.83, share: 1, breaks: 0.38, shards: 0.3 } as const;
 /** Mirrors stand up one after the other from `from` to `to` in `over` seconds; `stand` seconds later they burst. */
 export const NIGHT_RIFT = {
   from: 5,
@@ -80,7 +80,6 @@ const ECLIPSE_MOVES: Record<EclipseMove, CalamityMove> = {
   },
 };
 export const FALLEN_NATURE: Nature = {
-  id: 'N01',
   name: '天穹断层·堕落神皇',
   hp: ECLIPSE.hp,
   speed: (WALK.stride ?? 1) / WALK.seconds,

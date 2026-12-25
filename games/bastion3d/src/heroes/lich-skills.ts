@@ -39,17 +39,14 @@ export function lichCast(key: SkillKey, s: Soldier, x: number, z: number, lv: nu
   else if (key === 'frostwyrm') castWyrm(s, lv);
 }
 
-const nv = { x: 0, z: 0, r: 0, dmg: 0, stun: 0, slow: 0, shatter: false, stunned: 0 };
+const nv = { x: 0, z: 0, r: 0, dmg: 0, stun: 0, slow: 0, shatter: false };
 function novaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying) return;
   if (Math.sqrt(d2) - ZT[Z.type[i]].rad > nv.r) return;
   const chilled = Z.slow[i] > 0 || Z.stun[i] > 0;
   const mul = nv.shatter && chilled ? 1 + PERK_VAL.novaShatter : 1;
   zStatusAdd(i, 'slow', nv.slow);
-  if (Z.type[i] !== ZTYPE.boss) {
-    zStatusAdd(i, 'stun', nv.stun * chillScale(Z.f[i]));
-    nv.stunned++;
-  }
+  if (Z.type[i] !== ZTYPE.boss) zStatusAdd(i, 'stun', nv.stun * chillScale(Z.f[i]));
   heroHit(i, nv.dmg * mul, SKILL.frostnova.atkType);
 }
 
@@ -63,7 +60,6 @@ function castNova(x: number, z: number, lv: number): void {
   nv.stun = N.stun[lv - 1] + (art ? FROSTCROWN.freezeAdd : 0);
   nv.slow = N.slow;
   nv.shatter = hasPerk('novaShatter');
-  nv.stunned = 0;
   zEach(x, z, nv.r + MAX_RAD, novaVisit);
   if (legendOn('glacier')) {
     const { r, dmg } = LEGEND.glacier;

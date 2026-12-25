@@ -1,7 +1,7 @@
 // The pieces of night as meshes. An effect asks for one each frame it needs it; what nobody asked for is gone.
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { lensInk, nightFloor, sunInk, vec4Dial } from './cosmos-ink.ts';
+import { nightFloor, sunInk, vec4Dial } from './cosmos-ink.ts';
 import { chasmFloor, glassFloor, pitFloor } from './scar-ink.ts';
 
 /** A sheet of ground of its own, with two dials. */
@@ -30,9 +30,7 @@ export class Cosmos {
   private readonly rift: Sheet;
   private readonly burnt: Sheet;
   private readonly hole: Sheet;
-  private readonly press = vec4Dial();
   private readonly fire = vec4Dial();
-  private readonly lens: T.Mesh;
   private readonly star: T.Mesh;
   private readonly all: T.Mesh[];
   private readonly asked = new Set<T.Mesh>();
@@ -42,11 +40,9 @@ export class Cosmos {
     this.rift = new Sheet(chasmFloor, time);
     this.burnt = new Sheet(glassFloor, time);
     this.hole = new Sheet(pitFloor, time);
-    this.lens = new T.Mesh(new T.SphereGeometry(1, 48, 32), lensInk(this.press));
-    this.lens.renderOrder = 9;
     this.star = new T.Mesh(new T.SphereGeometry(1, 48, 32), sunInk(this.fire));
     this.star.renderOrder = 8;
-    this.all = [this.floor.mesh, this.burnt.mesh, this.rift.mesh, this.hole.mesh, this.lens, this.star];
+    this.all = [this.floor.mesh, this.burnt.mesh, this.rift.mesh, this.hole.mesh, this.star];
     this.group.add(...this.all);
   }
   /** Night over the ground: `r` metres round (x, z), `dark` 0..1, stars, their swirl, light of the rim. */
@@ -64,14 +60,6 @@ export class Cosmos {
   /** A pit `deep` metres down; light of its rim and from below. */
   pit(x: number, z: number, r: number, deep: number, rim: number, below: number): void {
     if (deep > 0.05) this.asked.add(this.hole.lay(x, z, r, deep, [rim, below, 0]));
-  }
-  /** A lens `r` metres across its half at (x, y, z). */
-  heavy(x: number, y: number, z: number, r: number, weight: number, t: number, heat: number): void {
-    if (r < 0.05) return;
-    this.asked.add(this.lens);
-    this.lens.position.set(x, y, z);
-    this.lens.scale.setScalar(r);
-    this.press.value.set(weight, t, heat, 0);
   }
   /** The little sun; `gone` 0..1 thins it to a shell and to nothing. */
   sun(x: number, y: number, z: number, r: number, t: number, heat: number, gone = 0): void {

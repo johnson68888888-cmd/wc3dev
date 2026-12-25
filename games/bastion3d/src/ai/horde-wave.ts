@@ -25,7 +25,6 @@ const P = {
   cnt: [] as number[],
   feint: -1,
   feintSlot: -1,
-  feintCnt: 0,
   n: 0,
 };
 
@@ -90,7 +89,6 @@ export function hordePlan(k: number, final: boolean): readonly number[] | null {
   P.share = shares(nMain, final);
   P.cnt = P.mains.map(() => 0);
   P.n = 0;
-  P.feintCnt = 0;
   const base = ((k - 1) % HORDE.waveSlots) * PER_WAVE;
   const feint =
     !final &&
@@ -119,7 +117,6 @@ export function hordeQueue(i: number, total: number, type: number, spread: numbe
   if (P.feint >= 0 && Math.floor((i + 1) * f) > Math.floor(i * f)) {
     const t = G.time + (i / total) * spread * HORDE.feintSpread;
     G.spawnQ.push({ side: P.feint, type: type as ZType, t, elite: 0, wave: k, sq: P.feintSlot + 1 });
-    P.feintCnt++;
     return;
   }
   let j = 0;

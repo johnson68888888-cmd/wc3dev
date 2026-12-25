@@ -9,7 +9,7 @@ import { follow, lagOf, steps, tail, type Worn } from './wake.ts';
 const worn = (m: Mage, x: number, now: number): Worn => {
   const root = new T.Object3D();
   root.position.set(x, 0, 0);
-  return { m, b: { root } as unknown as MageBody, t: 0, now, on: 1, surge: 1 };
+  return { m, b: { root } as unknown as MageBody, now, on: 1, surge: 1 };
 };
 const walk = (m: Mage, seconds: number, speed: number): Worn => {
   let w = worn(m, 0, 0);

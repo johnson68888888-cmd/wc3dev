@@ -23,7 +23,6 @@ export class Mage extends MageBody {
    *  changes are behind her, and how many cards she has dealt. */
   lights = 0;
   lit = 0;
-  last: 'conduct' | 'steam' = 'conduct';
   turned = 0;
   dealt = 0;
   /** Wounds that wait until a change of form is over. */

@@ -17,7 +17,7 @@ import { CourtView } from './view.ts';
 const DONE = 30;
 const CREW = ['QE', 'T1', 'PB', 'HB', 'HB', 'C2', 'JA'] as const;
 
-const kit: { view?: CourtView; halls?: HallKit; own: Uint8Array | null } = { own: null };
+const kit: { view?: CourtView; halls?: HallKit } = {};
 const standing = new Map<number, Hall>();
 
 export const needsCourt = (): boolean =>

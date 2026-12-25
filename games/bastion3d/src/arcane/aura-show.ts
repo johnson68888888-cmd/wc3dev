@@ -119,7 +119,7 @@ function garb(l: Loom, m: Mage, b: MageBody, t: number): void {
   if (m.clip === 'Arise') on = easedTo(t, 0, 0.6);
   if (m.clip === 'Change')
     on = 1 - easedTo(t, mageClip(m.id, 'Change').seconds - 0.7, mageClip(m.id, 'Change').seconds);
-  const w: Worn = { m, b, t, now: l.time, on, surge: 0.86 + 0.32 * Math.min(3, b.power.value) };
+  const w: Worn = { m, b, now: l.time, on, surge: 0.86 + 0.32 * Math.min(3, b.power.value) };
   follow(w);
   if (on > 0.02) wear(l, w);
 }

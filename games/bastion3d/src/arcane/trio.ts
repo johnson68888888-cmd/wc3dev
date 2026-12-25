@@ -10,7 +10,6 @@ import { REALM, sign } from './realm.ts';
 /** 1 the witch, on her right; -1 the goddess. */
 export type Side = 1 | -1;
 interface Trio {
-  readonly from: number;
   /** How many ordinary blows they have had a hand in. */
   blows: number;
   /** When which of them strikes. */
@@ -28,7 +27,7 @@ export function phantomAt(m: Pick<Mage, 'spot' | 'clip' | 't'>, side: Side): P3 
 export function accompany(m: Mage): void {
   if (m.id !== 'S07' || m.down) TRIOS.delete(m.who);
   else if (!TRIOS.has(m.who)) {
-    TRIOS.set(m.who, { from: REALM.time, blows: 0, beats: [] });
+    TRIOS.set(m.who, { blows: 0, beats: [] });
     sign('trinity', m.x, groundY(m.x, m.z), m.z, m.yaw);
   }
 }

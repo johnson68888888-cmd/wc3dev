@@ -18,7 +18,6 @@
     "@wc3dev/devtools": "*",
     "@wc3dev/input": "*",
     "@wc3dev/render": "*",
-    "@wc3dev/brute": "*",
     "@wc3dev/sfx": "*",
     "three": "*",
     "@preact/signals": "*",

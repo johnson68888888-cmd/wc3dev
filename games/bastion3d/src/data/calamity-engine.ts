@@ -88,7 +88,6 @@ const ENGINE_MOVES: Record<EngineMove, CalamityMove> = {
 };
 export const ENGINE_NATURE: Nature = {
   ...ENGINE,
-  id: 'R01',
   speed: (WALK.stride ?? 1) / WALK.seconds,
   turn: 1.05,
   trunk: { tail: -1.2, head: 1.6, body: 2.4 },

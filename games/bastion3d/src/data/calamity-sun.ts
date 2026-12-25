@@ -7,7 +7,6 @@ export const REAP = { from: 4, to: 25, half: 8, over: 0.36, share: 0.75, burns: 
 /** Cuts across a circle while he is out of sight, `beat` seconds apart from `first` on; all burst at his second blow.
  *  He comes back `past` metres beyond its middle. */
 export const FLASH = {
-  near: 9,
   far: 24,
   r: 9,
   past: 14,
@@ -103,7 +102,6 @@ const SUN_MOVES: Record<SunMove, CalamityMove> = {
 };
 export const GOD_NATURE: Nature = {
   ...FALLEN_NATURE,
-  id: 'N02',
   name: '天穹断层·蚀星之神',
   tall: FALLEN_NATURE.tall * GROWN,
   close: 14,

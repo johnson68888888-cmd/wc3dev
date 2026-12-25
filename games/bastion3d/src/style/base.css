@@ -3,7 +3,6 @@
 :root {
   --ui-scale: 1;
   --ground: #07090c;
-  --panel: rgba(14, 12, 10, 0.86);
   --panel-solid: #100e0c;
   --line: rgb(184 149 90 / 0.22);
   /* ink: body text; dim: labels; faint: growth, units */
@@ -52,7 +51,6 @@
   --iron-b: #0e0605;
   --blood-core: #96180a;
   --bone-label: #e6d3ab;
-  --frost: #62d8ff;
   /* item qualities (data/quality.ts order): green, blue, purple, orange; white uses the plain slot */
   --q1: #4fdc5a;
   --q2: #4f8cff;

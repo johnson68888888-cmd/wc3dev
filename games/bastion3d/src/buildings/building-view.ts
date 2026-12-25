@@ -43,7 +43,6 @@ livingParts.set(POD, [siteProp('growthPod', 1)]);
 const living = new ModelInstances(livingParts, {
   capacity: 16,
   shadowLayer: SHADOW_LAYER,
-  floats: BUILDING_ASSETS ? [] : [HORDE_ART.growth],
 });
 scene.add(models.group, living.group);
 export const buildingMeshes: THREE.Object3D = models.group;
@@ -112,7 +111,6 @@ function place(v: BuildingView): void {
   models.set(v.topSlot, v.site ? HIDDEN : _m.multiplyMatrices(v.group.matrix, v.top.matrix));
 }
 function scaleLiving(v: BuildingView, s: number): void {
-  if (!BUILDING_ASSETS) living.setFloat(v.slot, HORDE_ART.growth, s);
   const scale = Math.abs(s) || 1;
   v.group.scale.set(scale, s < 0 ? scale * scale : scale, scale);
   place(v);
