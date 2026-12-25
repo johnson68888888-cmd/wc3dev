@@ -1,6 +1,6 @@
 // Preview props, originals and the shared Thornwood field models.
 import { modelFiles } from '../render/gltf.ts';
-import { forestLod, forestUrl, startForest } from '../thornwood/files.ts';
+import { forestLod, forestUrl } from '../thornwood/files.ts';
 
 const forest = import.meta.glob<string>('./thornwood/*.glb', { eager: true, query: '?url', import: 'default' });
 const shadows = import.meta.glob<string>('./thornwood/*.lod', { eager: true, query: '?url', import: 'default' });
@@ -13,11 +13,6 @@ const props = import.meta.glob<string>('./thornwood/props/*.glb', { eager: true,
 export const woodlandShadow = (key: string): string => forestLod(key) ?? shadows[`./thornwood/${key}.lod`];
 export function originalFile(key: string): ReturnType<typeof modelFiles.load> {
   return modelFiles.load(masters[`./neutral-originals/${key}.glb`]);
-}
-
-export function startWoodland(): void {
-  startForest(modelFiles);
-  modelFiles.start([...Object.values(forest), ...Object.values(masters), ...Object.values(props)]);
 }
 
 export function woodlandFile(key: string): ReturnType<typeof modelFiles.load> {

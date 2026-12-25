@@ -1,34 +1,26 @@
 // The lab page 苍穹机械神庭: the whole faction in five zones, and every machine by itself on the stage.
 
-import { hideInstance, showInstances } from '@wc3dev/render';
-import { Group, InstancedMesh } from 'three/webgpu';
-import { startGame } from '../../app/session.ts';
-import { compileShaders, drawOnly } from '../../app/shader-stage.ts';
+import { Group } from 'three/webgpu';
 import sfxSkyUrl from '../../assets/sfx/sfx-sky.mp3?url';
 import { SFX_SKY } from '../../assets/sfx/sfx-sky.ts';
 import { Snd } from '../../audio/sound.ts';
-import { BLD } from '../../buildings/buildings.ts';
-import { LAB_PAGES } from '../../data/lab-pages.ts';
 import { isForm } from '../../data/sky-boss.ts';
 import { inZone, SKY, type SkyId, type SkyZone, SUPPLY, type Supply, ZONES } from '../../data/sky-lab.ts';
 import { FORGE_SIZE, isUnit, UNIT, UNIT_IDS } from '../../data/sky-units.ts';
 import { isTower } from '../../data/sky-war.ts';
-import { scorchReset } from '../../fire/scorch-view.ts';
 import { CAM } from '../../render/camera.ts';
 import { scene } from '../../render/render.ts';
-import { command } from '../../sim/commands.ts';
-import { loadSky } from '../../sky/files.ts';
 import { ForgeView } from '../../sky/forge-view.ts';
 import { YARD } from '../../sky/yard.ts';
-import { standing } from '../../trees/tree-fall.ts';
 import { addGuestView } from '../../units/guest-view.ts';
-import { siteMap, siteUpdate } from '../../world/site.ts';
 import { button, toggle } from '../lab-compare.ts';
+import { houseFiles } from '../lab-files.ts';
 import { keyed, LabFrame, markKey } from '../lab-frame.ts';
 import type { Shelf } from '../lab-nav.ts';
 import { orbit, orbitAt } from '../lab-orbit.ts';
+import { drawOnce, plainVisit, type Visit } from '../lab-visit.ts';
 import { DrillBar } from './drill-bar.ts';
-import { emptyPlain, FIELD_MAP, onPlain, PLINTH } from './field-fixture.ts';
+import { PLINTH } from './field-fixture.ts';
 import { Park } from './park.ts';
 import { RANGE_AIMS, Range, type RangeAim } from './range-fixture.ts';
 import { Tally } from './tally.ts';
@@ -75,7 +67,7 @@ const SHELVES: readonly Shelf<Stand>[] = [
 ];
 
 class SkyLab {
-  private readonly page = new LabFrame<Stand>(SHELVES, {
+  readonly page = new LabFrame<Stand>('sky', SHELVES, {
     look: () => this.look(),
     again: () => this.again(),
     choose: (s) => this.open(s),
@@ -214,32 +206,18 @@ class SkyLab {
   }
 }
 
-export async function openSky(): Promise<(dt: number) => void> {
-  await Promise.all([startGame(1, FIELD_MAP), loadSky()]);
-  command({ t: 'deputy', on: false });
-  document.title = LAB_PAGES.sky;
+export async function openSky(): Promise<Visit> {
+  await houseFiles('sky');
   void Snd.addAtlas(sfxSkyUrl, SFX_SKY);
-  for (const t of standing.values()) if (onPlain(t.x, t.z)) for (const cell of t.cells) hideInstance(cell, t.id);
-  emptyPlain();
-  // no needles where the trees stood
-  siteMap();
-  siteUpdate(BLD);
-  scorchReset();
   const war = new ForgeView();
   war.crew.prepare([...UNIT_IDS, 'U03', 'J2', 'J3']);
   const park = new Park(war.crew);
   const all = new Group().add(park.group, war.group);
   scene.add(all);
-  // every pool shows one piece while the shaders are built
-  const pools: InstancedMesh[] = [];
-  war.group.traverse((o) => {
-    if (o instanceof InstancedMesh) pools.push(o);
-  });
-  for (const o of pools) showInstances(o, 1);
-  await compileShaders(drawOnly(all), () => new Promise<void>((done) => requestAnimationFrame(() => done())));
-  for (const o of pools) showInstances(o, 0);
+  await drawOnce(all);
   const lab = new SkyLab(park, war);
-  addGuestView((gdt, a) => war.frame(gdt, a));
-  lab.open();
-  return (dt) => lab.step(dt);
+  addGuestView((gdt, a) => {
+    if (all.visible) war.frame(gdt, a);
+  });
+  return plainVisit(all, lab);
 }

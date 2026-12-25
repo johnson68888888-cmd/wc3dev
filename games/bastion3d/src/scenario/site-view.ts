@@ -86,7 +86,7 @@ function rebuild(): void {
   for (const s of shown) {
     if (s.flame) removeFlame(s.flame);
     if (s.wagon) models.remove(s.wagon.slot);
-    if (s.slot) models.remove(s.slot);
+    if (s.slot !== undefined) models.remove(s.slot);
     s.label.geometry.dispose();
   }
   clearGroundProps(models);
@@ -128,7 +128,7 @@ function displayField(s: Shown, k: number): void {
 }
 function paint(s: Shown, k: number): void {
   displayField(s, k);
-  if (s.cache && s.slot && !!G.scn.own[k] !== !!s.collected) {
+  if (s.cache && s.slot !== undefined && !!G.scn.own[k] !== !!s.collected) {
     s.collected = !!G.scn.own[k];
     const p = LAYER.sites[k];
     const pose = new THREE.Matrix4().setPosition(p.x, groundY(p.x, p.z), p.z);

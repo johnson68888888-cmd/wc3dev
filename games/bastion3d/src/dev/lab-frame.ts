@@ -3,11 +3,13 @@
 import './model-lab.css';
 import { interceptKeys } from '@wc3dev/input';
 import { Snd } from '../audio/sound.ts';
+import { LAB_PAGES, type LabPage } from '../data/lab-pages.ts';
 import { SESSION } from '../hud/state.ts';
 import { nightSnap } from '../weather/night-view.ts';
 import { button, toggle } from './lab-compare.ts';
 import { pageLinks, type Shelf, shelfButtons } from './lab-nav.ts';
 import { orbitSurface } from './lab-orbit.ts';
+import { askedName } from './lab-visit.ts';
 import { toggleLabNight } from './model-lab-fixture.ts';
 
 type Switch = (on: boolean) => void;
@@ -38,24 +40,25 @@ export class LabFrame<T extends { name: string }> {
   readonly note = document.createElement('span');
   rate = 1;
   private readonly shelves: readonly Shelf<T>[];
+  private readonly home: LabPage;
   private readonly page: Page<T>;
   private readonly marked: (now: T) => void;
   private readonly playing: HTMLButtonElement;
   private readonly half: HTMLButtonElement;
   private now: T;
 
-  constructor(shelves: readonly Shelf<T>[], page: Page<T>) {
+  constructor(home: LabPage, shelves: readonly Shelf<T>[], page: Page<T>) {
+    this.home = home;
     this.shelves = shelves;
     this.page = page;
     this.now = shelves[0].items[0];
     const { root } = this;
     root.id = 'model-lab';
-    document.body.append(root);
     orbitSurface(root, () => page.look());
     const nav = document.createElement('nav');
     const tools = document.createElement('footer');
     root.append(nav, tools);
-    pageLinks(root);
+    pageLinks(root, home);
     this.marked = shelfButtons(nav, shelves, (item) => page.choose(item));
     const bar = row();
     tools.append(this.moves, this.aims, this.states, bar);
@@ -75,6 +78,7 @@ export class LabFrame<T extends { name: string }> {
   }
 
   private key(e: KeyboardEvent): boolean {
+    if (!this.root.isConnected) return false;
     const by = e.code === 'ArrowLeft' ? -1 : e.code === 'ArrowRight' ? 1 : 0;
     if (by) {
       const items = this.shelves.flatMap((s) => s.items);
@@ -84,6 +88,14 @@ export class LabFrame<T extends { name: string }> {
     else if (e.code === 'KeyH') this.root.classList.toggle('clean');
     else return this.page.key?.(e) ?? false;
     return true;
+  }
+  /** Its controls on the screen, at full pace; or off it. */
+  enter(): void {
+    document.body.append(this.root);
+    this.speed(1);
+  }
+  leave(): void {
+    this.root.remove();
   }
   speed(s: number): void {
     this.rate = s;
@@ -99,8 +111,10 @@ export class LabFrame<T extends { name: string }> {
   }
   /** What the address names, an exhibit or a shelf; else the first. */
   asked(): T {
-    const name = decodeURIComponent(location.hash.slice(1));
+    const name = askedName();
     const items = this.shelves.flatMap((s) => s.items);
+    // a page may bear the name of one of its halls
+    if (name === LAB_PAGES[this.home]) return items[0];
     return (
       items.find((i) => i.name === name) ?? (this.shelves.find((s) => s.name === name) ?? this.shelves[0]).items[0]
     );

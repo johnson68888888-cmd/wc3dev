@@ -5,15 +5,17 @@ import { BLD } from '../buildings/buildings.ts';
 import { CANYON_MODELS, CANYON_VIEW, STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { garrisonPerch } from '../data/garrison-slots.ts';
 import { EXHIBITS } from '../data/model-lab.ts';
+import { CAMPS_ON_PARADE, type ParadeRow } from '../data/parade.ts';
 import { THORNWOOD_MODELS, THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { G } from '../sim/game-state.ts';
 import { placeExhibits } from './model-lab-fixture.ts';
+import { zoneParade } from './parade-fixture.ts';
+import { emptyPlain } from './sky/field-fixture.ts';
 import { freshGame } from './test-fixtures.ts';
 
 test('the lab can address each model by name and has a usable orbit frame', () => {
   expect(new Set(EXHIBITS.map((a) => a.name)).size).toBe(EXHIBITS.length);
-  expect(EXHIBITS.filter((a) => 'overview' in a && a.overview === 'duel')).toHaveLength(1);
   const slots = new Set<string>();
   for (const a of EXHIBITS) {
     expect([a.x, a.z, ...a.frame].every(Number.isFinite)).toBe(true);
@@ -46,17 +48,18 @@ test('Iron Canyon is a separate page with a unique rig or model per stand', () =
 
 test('the canyon scene and original site labels never share a view', () => {
   freshGame();
-  placeExhibits(undefined, true);
+  placeExhibits([]);
   expect(LAYER.sites).toHaveLength(0);
   expect(G.runes).toHaveLength(0);
-  placeExhibits();
+  placeExhibits(EXHIBITS);
   expect(LAYER.sites.length).toBeGreaterThan(0);
 });
 
-test('city comparison reuses the snapped starting HQ and has distinct posts for every level', () => {
+test('the parade shows the command centre at every level, each with posts of its own', () => {
   freshGame();
-  placeExhibits();
-  const cities = BLD.filter((b) => b.def.key === 'cc').sort((a, b) => a.x - b.x);
+  emptyPlain();
+  zoneParade(CAMPS_ON_PARADE.human.zones.at(-1) as ParadeRow).play(0);
+  const cities = BLD.filter((b) => b.alive && b.def.key === 'cc').sort((a, b) => a.x - b.x);
   expect(cities.map((b) => b.lv)).toEqual([1, 2, 3]);
   let guards: ReturnType<typeof garrisonPerch>[] = [];
   for (const b of cities) {

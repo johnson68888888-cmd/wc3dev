@@ -1,6 +1,7 @@
 // What the cast pages of the lab need to know about an actor.
 import { BLD, bDestroy } from '../buildings/buildings.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
+import type { Paraded, ParadeRow } from '../data/parade.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { uClear } from '../units/units.ts';
@@ -21,10 +22,9 @@ export const SPOT = { x: -18, z: -24 };
 
 export interface Drill {
   name: string;
-  /** The shelf it stands on; a page whose drills name none has no shelves. */
-  shelf?: string;
-  /** `seconds`: game time until the round starts again. `near`: the camera comes this close and follows the hero. */
-  moves: readonly { name: string; seconds: number; near?: number }[];
+  /** `seconds`: game time until the round starts again. `near`: the camera comes this close, on the hero. `out`:
+   *  it draws back this far, to have what is ahead in the picture. */
+  moves: readonly { name: string; seconds: number; near?: number; out?: number }[];
   /** Orbit distance, height aimed at, yaw, pitch, and how far right of the actor the camera looks (m). */
   view: readonly [r: number, rise: number, yaw: number, pitch: number, ahead: number];
   /** Puts the actor into a fresh, empty match. */
@@ -32,6 +32,11 @@ export interface Drill {
   /** Sets up a new round and starts move `k`. */
   play(k: number): void;
   step?(): void;
+  /** A parade: where its camera looks instead of SPOT, and who stands in it. */
+  plain?: { x: number; z: number };
+  posts?: readonly Paraded[];
+  /** The whole camp: the rows bear their shelves' names. */
+  zones?: readonly ParadeRow[];
   /** Whom the camera follows; without it a close camera follows the hero. */
   focus?(): { x: number; z: number };
 }

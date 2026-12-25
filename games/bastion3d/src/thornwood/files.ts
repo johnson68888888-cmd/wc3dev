@@ -19,9 +19,6 @@ export const forestLod = (key: string): string => shadows[`../assets/thornwood/$
 export const stagUrl = forestUrl(STAG);
 export const stagShadow = forestLod(STAG);
 
-export function startForest(loader: ModelLoader): void {
-  loader.start([...Object.values(field), ...Object.values(files)]);
-}
 export function startStag(loader: ModelLoader): void {
   if (!NO_DRAW) loader.start([stagUrl, ...Object.values(files)]);
 }

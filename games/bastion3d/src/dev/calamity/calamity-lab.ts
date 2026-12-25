@@ -1,30 +1,21 @@
 // The lab page 五大灾厄: each calamity by itself, its every move against a choice of targets, and the whole fight.
-import { hideInstance, showInstances } from '@wc3dev/render';
-import { InstancedMesh } from 'three/webgpu';
-import { startGame } from '../../app/session.ts';
-import { compileShaders, drawOnly } from '../../app/shader-stage.ts';
+import { Group } from 'three/webgpu';
 import sfxUrl from '../../assets/sfx/sfx-calamity.mp3?url';
 import { SFX_CALAMITY } from '../../assets/sfx/sfx-calamity.ts';
 import { Snd } from '../../audio/sound.ts';
-import { BLD } from '../../buildings/buildings.ts';
-import { loadCalamities } from '../../calamity/files.ts';
 import { LENS, worldX, worldZ } from '../../calamity/lens.ts';
 import { HUNTERS } from '../../calamity/roll.ts';
 import { CalamityView } from '../../calamity/view.ts';
 import type { CalamityId } from '../../data/calamity.ts';
 import { NATURES } from '../../data/calamity-natures.ts';
-import { LAB_PAGES } from '../../data/lab-pages.ts';
-import { scorchReset } from '../../fire/scorch-view.ts';
 import { CAM } from '../../render/camera.ts';
 import { scene } from '../../render/render.ts';
-import { command } from '../../sim/commands.ts';
-import { standing } from '../../trees/tree-fall.ts';
-import { GUEST_VIEW } from '../../units/guest-view.ts';
-import { siteMap, siteUpdate } from '../../world/site.ts';
+import { addGuestView } from '../../units/guest-view.ts';
 import { button } from '../lab-compare.ts';
+import { houseFiles } from '../lab-files.ts';
 import { keyed, LabFrame, markKey } from '../lab-frame.ts';
 import { orbit, orbitAt } from '../lab-orbit.ts';
-import { emptyPlain, FIELD_MAP, onPlain } from '../sky/field-fixture.ts';
+import { drawOnce, plainVisit, type Visit } from '../lab-visit.ts';
 import { DEN, Proving, QUARRY, QUIET, type TargetKey } from './arena-fixture.ts';
 import { Ledger } from './ledger.ts';
 
@@ -78,7 +69,7 @@ const SHELVES = Object.entries(
   ),
 ).map(([name, items = []]) => ({ name, items }));
 class CalamityLab {
-  private readonly page = new LabFrame<Stand>(SHELVES, {
+  readonly page = new LabFrame<Stand>('calamity', SHELVES, {
     look: () => this.look(),
     again: () => this.again(),
     choose: (s) => this.pick(s),
@@ -121,12 +112,12 @@ class CalamityLab {
     if (WAKES.includes(id)) this.move('awaken', '觉醒', '生命过半时自行觉醒；这里直接演示变身');
     for (const [key, name] of Object.entries(LATER)) this.move(key, name);
     this.page.triangles(this.view.bodies[id].triangles);
-    this.open('free');
+    this.start('free');
   }
   private move(key: string, name: string, note = ''): void {
-    keyed(this.page.moves, key, name, () => this.open(key), note);
+    keyed(this.page.moves, key, name, () => this.start(key), note);
   }
-  asked(): void {
+  open(): void {
     this.pick(this.page.asked());
   }
   private look(): void {
@@ -136,7 +127,7 @@ class CalamityLab {
     CAM.tz = at.z;
     CAM.dist = CAM.tdist = Math.min(60, orbit.r);
   }
-  private open(drill: string): void {
+  private start(drill: string): void {
     const quiet = QUIET.includes(drill);
     // a drill by itself is for one crowd, the free fight for an army
     if (drill === 'free') this.target = 'army';
@@ -195,33 +186,19 @@ class CalamityLab {
   }
 }
 
-export async function openCalamity(): Promise<(dt: number) => void> {
-  await Promise.all([startGame(1, FIELD_MAP), loadCalamities()]);
-  command({ t: 'deputy', on: false });
-  document.title = LAB_PAGES.calamity;
-  for (const t of standing.values()) if (onPlain(t.x, t.z)) for (const cell of t.cells) hideInstance(cell, t.id);
-  emptyPlain();
+export async function openCalamity(): Promise<Visit> {
+  await houseFiles('calamity');
   void Snd.addAtlas(sfxUrl, SFX_CALAMITY);
-  siteMap();
-  siteUpdate(BLD);
-  scorchReset();
   const view = new CalamityView();
-  scene.add(view.group);
-  // every pool shows one piece while the shaders are built
-  const pools: InstancedMesh[] = [];
+  const all = new Group().add(view.group);
+  scene.add(all);
   view.group.traverse((o) => {
     o.visible = true;
-    if (o instanceof InstancedMesh) pools.push(o);
   });
-  for (const o of pools) showInstances(o, 1);
-  await compileShaders(drawOnly(view.group), () => new Promise<void>((done) => requestAnimationFrame(() => done())));
-  for (const o of pools) showInstances(o, 0);
+  await drawOnce(all);
   const lab = new CalamityLab(view);
-  const before = GUEST_VIEW.frame;
-  GUEST_VIEW.frame = (gdt, a) => {
-    before(gdt, a);
-    view.frame(gdt, a);
-  };
-  lab.asked();
-  return () => lab.step();
+  addGuestView((gdt, a) => {
+    if (all.visible) view.frame(gdt, a);
+  });
+  return plainVisit(all, lab);
 }

@@ -5,7 +5,6 @@ import { loadBossGlb } from '../boss/boss-view.ts';
 import { loadWyrm } from '../boss/wyrm-glb.ts';
 import { buildingMeshes } from '../buildings/building-view.ts';
 import { loadField } from '../caldera/field-view.ts';
-import { loadCanyonFiles } from '../caldera/files.ts';
 import { loadGuardians, needsGuardians } from '../caldera/view.ts';
 import { loadGlbHeroes } from '../heroes/hero-glb-view.ts';
 import { difficulty, mapChoice, rulesChoice } from '../hud/state.ts';
@@ -36,10 +35,6 @@ const drawAll = (): void => {
 };
 
 async function run(): Promise<void> {
-  if (import.meta.env.MODE === 'model-lab') {
-    loadCanyonFiles();
-    (await import('../dev/woodland-files.ts')).startWoodland();
-  }
   // the slowest shader of all, so it goes first
   const buildings = NO_DRAW ? null : compileShaders(drawOnly(buildingMeshes));
   const models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb(), loadSoldierModels(), loadZombieModels()]);

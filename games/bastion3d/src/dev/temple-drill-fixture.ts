@@ -37,7 +37,6 @@ export function templeDrills(): Drill[] {
     let start = 0;
     return {
       name: `${unit.name}·培育`,
-      shelf: '培育出场',
       moves: rounds,
       view: [unit.id === 'F06' ? 21 : 19, 2.9, 3.69, 0.27, 0],
       enter() {

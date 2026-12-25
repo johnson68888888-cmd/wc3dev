@@ -10,7 +10,7 @@ const ROOT = path.resolve(import.meta.dirname, '../../../..');
 const DEV = [
   /\/dev\//,
   /\.(test|bench|spec)\.tsx?$/,
-  /data\/(model-lab|lab-pages|lab-index|canyon-lab|thornwood-lab|tide-lab|debug)\.ts$/,
+  /data\/(model-lab|lab-pages|lab-index|parade|canyon-lab|thornwood-lab|tide-lab|debug)\.ts$/,
   /data\/arcane-lab\.ts$/,
   /data\/(sky-lab|sky-war)\.ts$/,
   /data\/calamity-(matriarch|emperor|eclipse|sun|widow|crimson|engine)\.ts$/,

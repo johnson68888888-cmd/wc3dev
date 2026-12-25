@@ -14,10 +14,8 @@ test('only fire shrines and wreck caches opt into the preset-specific models', (
   expect(ships.every((s) => s.kind === 'cache' && s.loot)).toBe(true);
   expect(ships[1].guard).toBe('reef');
 });
-test('lab ownership toggles identify each appearance separately, and all four awakened heroes are present', () => {
+test('lab ownership toggles identify each appearance separately', () => {
   const sites = EXHIBITS.flatMap((a) => ('site' in a ? [`${a.site}-${a.appearance ?? 'default'}`] : []));
   expect(new Set(sites).size).toBe(sites.length);
   expect(sites).toEqual(expect.arrayContaining(['shrine-default', 'shrine-campfire', 'cache-default', 'cache-wreck']));
-  const units = EXHIBITS.flatMap((a) => ('unit' in a ? [a.unit] : []));
-  expect(units).toEqual(expect.arrayContaining(['hero', 'iron', 'lichking', 'blademaster']));
 });

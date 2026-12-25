@@ -7,6 +7,7 @@ body:has(#model-lab) #hud {
   --lab-edge: #947448;
   --lab-note: #baa98d;
   --lab-link: #d9b777;
+  --lab-bright: #fff0c3;
   --lab-lit: #ffe0a3;
   --lab-on: #49351d;
   position: fixed;
@@ -117,7 +118,7 @@ body:has(#model-lab) #hud {
 #model-lab .lab-canyon {
   background: #774320;
   border-color: #dc9c4a;
-  color: #fff0c3;
+  color: var(--lab-bright);
 }
 #model-lab .lab-canyon[aria-pressed="true"] {
   box-shadow: inset 0 -3px currentColor;
@@ -155,4 +156,41 @@ body:has(#model-lab) #hud {
   color: var(--lab-note);
   font-size: 0.72em;
   white-space: pre;
+}
+#lab-wait {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  display: grid;
+  place-items: center;
+  color: #e8cf9c;
+  font:
+    500 22px "Microsoft YaHei",
+    sans-serif;
+  background: rgb(10 9 8 / 55%);
+}
+#model-lab .lab-names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#model-lab .lab-names button {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #e6d3a6;
+  font-size: 0.86em;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 2px #000;
+  pointer-events: auto;
+}
+#model-lab .lab-names button:hover {
+  color: var(--lab-bright);
+}
+#model-lab.clean .lab-names {
+  display: none;
 }

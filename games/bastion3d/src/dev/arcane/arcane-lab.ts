@@ -1,32 +1,24 @@
 // The lab page 万象奥庭: the whole court in its zones, every piece by itself, and its fights.
 
-import { hideInstance, showInstances } from '@wc3dev/render';
-import { Group, InstancedMesh } from 'three/webgpu';
-import { startGame } from '../../app/session.ts';
-import { compileShaders, drawOnly } from '../../app/shader-stage.ts';
+import { Group } from 'three/webgpu';
 import { ArcaneCourtView } from '../../arcane/arcane-view.ts';
-import { loadArcane } from '../../arcane/files.ts';
 import type { MageDrill } from '../../arcane/mage-kit.ts';
 import { MAGES } from '../../arcane/roster.ts';
 import sfxSkyUrl from '../../assets/sfx/sfx-sky.mp3?url';
 import { SFX_SKY } from '../../assets/sfx/sfx-sky.ts';
 import { Snd } from '../../audio/sound.ts';
-import { BLD } from '../../buildings/buildings.ts';
 import { ARCHMAGES, COURT_RANKS, isLord, isMage, LORDS, MAGE_IDS, MAGE_MOVES, type MageId } from '../../data/arcane.ts';
 import { ARCANE, ARCANE_IDS, type ArcaneId, inArcane, isSpire } from '../../data/arcane-lab.ts';
-import { LAB_PAGES } from '../../data/lab-pages.ts';
-import { scorchReset } from '../../fire/scorch-view.ts';
 import { CAM } from '../../render/camera.ts';
 import { scene } from '../../render/render.ts';
-import { command } from '../../sim/commands.ts';
-import { standing } from '../../trees/tree-fall.ts';
 import { addGuestView } from '../../units/guest-view.ts';
-import { siteMap, siteUpdate } from '../../world/site.ts';
 import { button, toggle } from '../lab-compare.ts';
+import { houseFiles } from '../lab-files.ts';
 import { keyed, LabFrame, markKey } from '../lab-frame.ts';
 import type { Shelf } from '../lab-nav.ts';
 import { orbit, orbitAt } from '../lab-orbit.ts';
-import { emptyPlain, FIELD_MAP, onPlain, PLINTH } from '../sky/field-fixture.ts';
+import { drawOnce, plainVisit, type Visit } from '../lab-visit.ts';
+import { PLINTH } from '../sky/field-fixture.ts';
 import { Estate } from './estate-fixture.ts';
 import { CourtLedger } from './ledger-fixture.ts';
 import {
@@ -66,7 +58,7 @@ const SHELVES: readonly Shelf<Stand>[] = [
 ];
 
 class ArcaneLab {
-  private readonly page = new LabFrame<Stand>(SHELVES, {
+  readonly page = new LabFrame<Stand>('arcane', SHELVES, {
     look: () => this.look(),
     again: () => this.again(),
     choose: (s) => this.open(s),
@@ -201,17 +193,9 @@ class ArcaneLab {
     this.page.triangles(this.view.company.triangles() + this.estate.triangles());
   }
 }
-export async function openArcane(): Promise<(dt: number) => void> {
-  await Promise.all([startGame(1, FIELD_MAP), loadArcane()]);
-  command({ t: 'deputy', on: false });
-  document.title = LAB_PAGES.arcane;
+export async function openArcane(): Promise<Visit> {
+  await houseFiles('arcane');
   void Snd.addAtlas(sfxSkyUrl, SFX_SKY);
-  for (const t of standing.values()) if (onPlain(t.x, t.z)) for (const cell of t.cells) hideInstance(cell, t.id);
-  emptyPlain();
-  // no needles where the trees stood
-  siteMap();
-  siteUpdate(BLD);
-  scorchReset();
   const view = new ArcaneCourtView();
   view.company.prepare([...MAGE_IDS, ...LORDS.slice(1)]);
   view.company.prepare([...ARCHMAGES, 'E05R'], true);
@@ -220,19 +204,12 @@ export async function openArcane(): Promise<(dt: number) => void> {
   view.more = (l) => estate.draw(l);
   const all = new Group().add(estate.group, view.group);
   scene.add(all);
-  // every pool shows one piece while the shaders are built
-  const pools: InstancedMesh[] = [];
-  view.group.traverse((o) => {
-    if (o instanceof InstancedMesh) pools.push(o);
-  });
-  for (const o of pools) showInstances(o, 1);
-  await compileShaders(drawOnly(all), () => new Promise<void>((done) => requestAnimationFrame(() => done())));
-  for (const o of pools) showInstances(o, 0);
+  await drawOnce(all);
   const lab = new ArcaneLab(estate, view);
   addGuestView((gdt, a) => {
+    if (!all.visible) return;
     estate.frame(gdt, a);
     view.frame(gdt, a);
   });
-  lab.open();
-  return () => lab.step();
+  return plainVisit(all, lab);
 }

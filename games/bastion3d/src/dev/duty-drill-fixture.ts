@@ -49,7 +49,6 @@ const SQUARE = [
 
 class DutyDrill implements Drill {
   readonly name: string;
-  readonly shelf = '后勤';
   readonly moves: Drill['moves'];
   readonly view: Drill['view'];
   private readonly job: Helper;

@@ -1,9 +1,9 @@
 // How every lab page is found one's way in: the menu of pages by side, and a page's own exhibits on named shelves.
-import { LAB_PAGE, LAB_PAGES, LAB_SIDES } from '../data/lab-pages.ts';
+import { LAB_PAGES, LAB_SIDES, type LabPage } from '../data/lab-pages.ts';
 import { button } from './lab-compare.ts';
 
-/** The menu of all lab pages, which lie beside this one, down the left edge. */
-export function pageLinks(root: HTMLElement): void {
+/** The menu of all lab pages down the left edge, `home` lit. */
+export function pageLinks(root: HTMLElement, home: LabPage): void {
   const menu = document.createElement('menu');
   for (const [side, pages] of Object.entries(LAB_SIDES)) {
     const title = document.createElement('b');
@@ -12,8 +12,8 @@ export function pageLinks(root: HTMLElement): void {
     for (const key of pages) {
       const a = document.createElement('a');
       a.textContent = LAB_PAGES[key];
-      if (key === LAB_PAGE) a.setAttribute('aria-current', 'page');
-      else a.href = `./${encodeURIComponent(LAB_PAGES[key])}.html`;
+      if (key === home) a.setAttribute('aria-current', 'page');
+      else a.href = `#${encodeURIComponent(LAB_PAGES[key])}`;
       menu.append(a);
     }
   }

@@ -1,27 +1,20 @@
 // The lab page 沉没王庭: the court and its landmarks on a beach, every move against the target one likes, two battles.
-import { hideInstance } from '@wc3dev/render';
-import { startGame } from '../../app/session.ts';
-import { compileShaders, drawOnly } from '../../app/shader-stage.ts';
-import { BLD } from '../../buildings/buildings.ts';
+import { Group } from 'three/webgpu';
 import { COURT_STATS } from '../../data/court-wild.ts';
-import { LAB_PAGES } from '../../data/lab-pages.ts';
 import { COURT_IDS, type CourtId } from '../../data/tide.ts';
 import { ARMS, HALLS } from '../../data/tide-lab.ts';
-import { scorchReset } from '../../fire/scorch-view.ts';
 import { CAM } from '../../render/camera.ts';
 import { scene } from '../../render/render.ts';
-import { command } from '../../sim/commands.ts';
 import { G } from '../../sim/game-state.ts';
-import { loadTide } from '../../tide/files.ts';
 import { HallKit } from '../../tide/halls.ts';
 import { CourtView } from '../../tide/view.ts';
-import { standing } from '../../trees/tree-fall.ts';
 import { groundY } from '../../world/heights.ts';
-import { siteMap, siteUpdate } from '../../world/site.ts';
 import { button, toggle } from '../lab-compare.ts';
+import { houseFiles } from '../lab-files.ts';
 import { keyed, LabFrame, markKey } from '../lab-frame.ts';
 import type { Shelf } from '../lab-nav.ts';
 import { orbit, orbitAt } from '../lab-orbit.ts';
+import { drawOnce, groundVisit, openGround, type Visit } from '../lab-visit.ts';
 import { HallRow } from './hall-row.ts';
 import { Rack } from './rack.ts';
 import { Readout } from './readout.ts';
@@ -61,7 +54,7 @@ const SHELVES: readonly Shelf<Tab>[] = [
 ];
 
 class TideLab {
-  private readonly page = new LabFrame<Tab>(SHELVES, {
+  readonly page = new LabFrame<Tab>('tide', SHELVES, {
     look: () => this.look(),
     again: () => {
       this.target = '';
@@ -217,26 +210,17 @@ class TideLab {
   }
 }
 
-export async function openTide(): Promise<(dt: number) => void> {
-  await Promise.all([startGame(1, SHORE_MAP), loadTide()]);
-  command({ t: 'deputy', on: false });
-  document.title = LAB_PAGES.tide;
-  for (const t of standing.values()) if (onSand(t.x, t.z)) for (const cell of t.cells) hideInstance(cell, t.id);
-  emptyShore();
-  // no needles where the trees stood
-  siteMap();
-  siteUpdate(BLD);
-  scorchReset();
+export async function openTide(): Promise<Visit> {
+  await houseFiles('tide');
   const view = new CourtView();
   view.prepare([...COURT_IDS, 'T1', 'C2', 'PB', 'HB', 'JA']);
   const halls = new HallRow(new HallKit(view.spray.time));
   const rack = new Rack();
   const beach = surf(view.spray.time, 2, -42);
   beach.renderOrder = 0;
-  scene.add(beach, halls.group, rack.group);
-  const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
-  for (const g of [view.group, halls.group, rack.group]) await compileShaders(drawOnly(g), frame);
+  const all = new Group().add(view.group, beach, halls.group, rack.group);
+  scene.add(all);
+  await drawOnce(all);
   const lab = new TideLab(view, halls, rack);
-  lab.open();
-  return (dt) => lab.step(dt);
+  return groundVisit({ all, lab, ground: () => openGround(SHORE_MAP, onSand, emptyShore) });
 }

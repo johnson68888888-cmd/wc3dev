@@ -44,6 +44,9 @@ export function emptyTexture({ width, height, levels }: TextureSize): Compressed
   return tex;
 }
 
+/** Set before the first model is read by a page that cannot fetch its files: gives a URL it can fetch instead. */
+export const MODEL_SOURCE: { find?: (url: string) => Promise<string> } = {};
+
 /** One file on its way through a worker. */
 interface Job {
   open(model: ArrayBuffer, sizes: TextureSize[]): void;
@@ -77,7 +80,9 @@ function pool(size: number, unpack: boolean): { read(url: string, job: Job): voi
       const id = next++;
       reading++;
       jobs.set(id, job);
-      post(workers[id % size], { id, url: new URL(url, location.href).href });
+      const send = (from: string) => post(workers[id % size], { id, url: new URL(from, location.href).href });
+      if (MODEL_SOURCE.find) void MODEL_SOURCE.find(url).then(send, (e: Error) => job.fail(e));
+      else send(url);
     },
     stop() {
       for (const worker of workers) worker.terminate();

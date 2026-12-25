@@ -1,47 +1,49 @@
-// The lab pages that play casts in a running match: one actor on open ground, fresh targets for each round, the camera
-// on an orbit round it. Blows, camera shake and the short hold of the picture are the match's own.
-import { hideInstance } from '@wc3dev/render';
-import { startGame } from '../app/session.ts';
-import { DUTY } from '../data/duty.ts';
-import { LAB_PAGES } from '../data/lab-pages.ts';
-import { HOST, HOST_WEAPONS } from '../data/legion.ts';
-import { RISE } from '../data/rise.ts';
-import { hostAsset } from '../legion/assets.ts';
-import { relicIds } from '../legion/birth.ts';
+// The lab pages of the two armies: each on parade with its buildings behind it, and each piece by itself playing its
+// moves in a running match. Blows, camera shake and the short hold of the picture are the match's own.
+
+import { BDEF } from '../data/buildings.ts';
+import { HOST } from '../data/legion.ts';
+import { CAMPS_ON_PARADE, type Paraded, type ParadeRow } from '../data/parade.ts';
 import { CAM } from '../render/camera.ts';
-import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
-import { standing } from '../trees/tree-fall.ts';
 import { nightSnap } from '../weather/night-view.ts';
-import { type Drill, emptyField, LAB_MAP, SPOT } from './drill-fixture.ts';
+import { type Drill, SPOT } from './drill-fixture.ts';
 import { dutyDrills } from './duty-drill-fixture.ts';
 import { heroDrills } from './hero-drill-fixture.ts';
+import { houseFiles } from './lab-files.ts';
 import { keyed, LabFrame, markKey } from './lab-frame.ts';
+import { type Named, NameTags } from './lab-names.ts';
+import type { Shelf } from './lab-nav.ts';
 import { orbit, orbitAt } from './lab-orbit.ts';
+import { openPlain, type Visit } from './lab-visit.ts';
 import { legionDrills } from './legion-drill-fixture.ts';
 import { toggleLabNight } from './model-lab-fixture.ts';
+import { campParade, zoneParade } from './parade-fixture.ts';
+import { postDrills } from './post-drill-fixture.ts';
 import { templeDrills } from './temple-drill-fixture.ts';
 
-const CLEAR = 24;
+type Side = keyof typeof CAMPS_ON_PARADE;
 
-async function arena(): Promise<void> {
-  await startGame(1, LAB_MAP);
-  command({ t: 'deputy', on: false });
-  emptyField();
-  for (const t of standing.values())
-    if (Math.hypot(t.x - SPOT.x, t.z - SPOT.z) < CLEAR) for (const cell of t.cells) hideInstance(cell, t.id);
+/** Where the name of a post hangs. */
+function tagged(p: Paraded): Named {
+  const high = (): number => {
+    if ('host' in p) return HOST.find((h) => h.id === p.host)?.height ?? 3;
+    if ('enemy' in p) return p.enemy === 'boss' || p.rank === 'father' ? 5.4 : 2.7;
+    return 2.3;
+  };
+  const top = 'building' in p ? (BDEF[p.building] as { h?: number }).h : undefined;
+  return { name: p.name, x: p.x, z: p.z, top: (top ?? high()) + 0.5 };
 }
 
-/** Waits for the models: a match fetches each one only when it first shows. */
-async function legionModels(): Promise<void> {
-  const files = HOST.flatMap((u) => [u.id, u.site, HOST_WEAPONS[u.id] ?? u.id]);
-  files.push(...relicIds, ...Object.keys(RISE).map((id) => `${id}R`));
-  for (const [id, { gear }] of Object.entries(DUTY)) files.push(id, ...gear.map((g) => g.id));
-  while (files.some((id) => !hostAsset(id))) await new Promise((done) => setTimeout(done, 50));
+/** The name of a row, off its left end. */
+function titled({ name, posts }: ParadeRow): Named {
+  const left = posts.reduce((a, p) => (p.x < a.x ? p : a));
+  return { name, x: left.x - 7, z: left.z, top: 1 };
 }
 
 class DrillLab {
   private readonly page: LabFrame<Drill>;
+  private readonly tags: NameTags;
   private actor: Drill;
   private move = 0;
   /** Where a close camera looks. */
@@ -49,25 +51,27 @@ class DrillLab {
   private until = 0;
   private busy = false;
 
-  constructor(drills: readonly Drill[]) {
-    this.actor = drills[0];
-    const shelves = [...new Set(drills.map((d) => d.shelf ?? ''))].map((name) => ({
-      name,
-      items: drills.filter((d) => (d.shelf ?? '') === name),
-    }));
-    this.page = new LabFrame(shelves, {
+  constructor(side: Side, shelves: readonly Shelf<Drill>[]) {
+    this.actor = shelves[0].items[0];
+    this.page = new LabFrame(side, shelves, {
       look: () => this.frame(),
       again: () => this.cast(this.move),
-      choose: (d) => void this.enter(d),
+      choose: (d) => void this.show(d),
+    });
+    const drills = shelves.flatMap((s) => s.items);
+    this.tags = new NameTags(this.page.root, (name) => {
+      const d = shelves.find((s) => s.name === name)?.items[0] ?? drills.find((x) => x.name === name);
+      if (d) void this.show(d);
     });
   }
 
   private frame(): void {
-    const { at } = this;
-    const near = this.actor.moves[this.move]?.near;
+    const { at, actor } = this;
+    const { near, out } = actor.moves[this.move] ?? {};
+    const spot = actor.plain ?? SPOT;
     if (near) orbitAt(at.x, at.z, near * 0.18);
-    else if (this.actor.focus) orbitAt(at.x, at.z, this.actor.view[1]);
-    else orbitAt(SPOT.x + this.actor.view[4], SPOT.z, this.actor.view[1]);
+    else if (actor.focus) orbitAt(at.x, at.z, actor.view[1]);
+    else orbitAt(spot.x + (out ? out * 0.26 : actor.view[4]), spot.z, actor.view[1]);
   }
 
   /** Keeps a close camera on its actor, smoothly: he moves in steps of the match, not of the picture. */
@@ -82,8 +86,9 @@ class DrillLab {
   }
 
   private cast(k: number): void {
-    const { near } = this.actor.moves[k];
-    if (near !== this.actor.moves[this.move]?.near) orbit.r = near ?? this.actor.view[0];
+    const { near, out } = this.actor.moves[k];
+    const last = this.actor.moves[this.move];
+    if (near !== last?.near || out !== last?.out) orbit.r = near ?? out ?? this.actor.view[0];
     this.move = k;
     Object.assign(this.at, SPOT);
     this.frame();
@@ -92,19 +97,19 @@ class DrillLab {
     markKey(this.page.moves, String(k));
   }
 
-  async enter(next: Drill = this.page.asked()): Promise<void> {
+  private async show(next: Drill): Promise<void> {
     if (this.busy) return;
     const { page } = this;
     this.busy = page.root.inert = true;
     try {
       this.actor = next;
       const { night } = G;
-      await arena();
+      await openPlain();
       if (night) toggleLabNight();
       nightSnap();
       next.enter();
       this.move = 0;
-      this.show(next);
+      this.present(next);
       page.speed(page.rate);
       this.cast(0);
     } finally {
@@ -112,44 +117,61 @@ class DrillLab {
     }
   }
 
-  private show(drill: Drill): void {
+  private present(drill: Drill): void {
     const { page } = this;
-    const { moves, view } = drill;
+    const { moves, view, posts = [], zones } = drill;
     page.show(drill);
+    this.tags.show(zones ? zones.map(titled) : posts.map(tagged));
     page.moves.replaceChildren();
-    for (const [k, m] of moves.entries())
-      keyed(page.moves, String(k), m.name, () => {
-        if (!page.rate) page.speed(1);
-        this.cast(k);
-      });
+    if (!drill.plain)
+      for (const [k, m] of moves.entries())
+        keyed(page.moves, String(k), m.name, () => {
+          if (!page.rate) page.speed(1);
+          this.cast(k);
+        });
     const [r, , yaw, pitch] = view;
     Object.assign(orbit, { r, yaw, pitch });
     this.frame();
     // the shadows follow the battle camera, not the orbit
-    CAM.tx = SPOT.x;
-    CAM.tz = SPOT.z;
+    const { x, z } = drill.plain ?? SPOT;
+    CAM.tx = x;
+    CAM.tz = z;
     CAM.dist = CAM.tdist = r;
   }
 
+  async enter(): Promise<void> {
+    this.page.enter();
+    await this.show(this.page.asked());
+  }
+  leave(): void {
+    this.page.leave();
+  }
+  turn(): void {
+    void this.show(this.page.asked());
+  }
   step(dt: number): void {
     if (this.busy) return;
     this.follow(dt);
+    this.tags.draw();
     if (G.time >= this.until) this.cast(this.move);
     else this.actor.step?.();
   }
 }
 
-/** Down the ranks from the bosses to the helpers, then how a boss is bred. */
-function legionPage(): Drill[] {
-  const [bosses, others] = [true, false].map((top) => legionDrills().filter((d) => (d.shelf === '首领') === top));
-  const elites = others.filter((d) => d.shelf === '精英');
-  return [...bosses, ...elites, ...others.filter((d) => !elites.includes(d)), ...dutyDrills(), ...templeDrills()];
+/** The parade, then shelf by shelf its row and each piece of it; how a boss is bred comes last. */
+function campShelves(side: Side): Shelf<Drill>[] {
+  const camp = CAMPS_ON_PARADE[side];
+  const own = side === 'human' ? heroDrills() : [...legionDrills(), ...dutyDrills()];
+  const shelves = camp.zones.map((zone) => {
+    const single = [...own, ...postDrills(zone)];
+    // in the order they stand in, each once
+    const items = zone.posts.flatMap((p) => single.find((d) => d.name === p.name) ?? []);
+    return { name: zone.name, items: [zoneParade(zone), ...new Set(items)] };
+  });
+  const bred = side === 'legion' ? [{ name: '培育出场', items: templeDrills() }] : [];
+  return [{ name: '全景', items: [campParade(camp)] }, ...shelves, ...bred];
 }
-export async function openDrill(page: 'heroes' | 'legion'): Promise<(dt: number) => void> {
-  if (page === 'legion') await legionModels();
-  const drills = page === 'heroes' ? heroDrills() : legionPage();
-  document.title = LAB_PAGES[page];
-  const lab = new DrillLab(drills);
-  await lab.enter();
-  return (dt) => lab.step(dt);
+export async function openCamp(side: Side): Promise<Visit> {
+  if (side === 'legion') await houseFiles('legion');
+  return new DrillLab(side, campShelves(side));
 }
