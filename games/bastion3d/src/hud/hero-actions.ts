@@ -4,7 +4,7 @@ import { PREFS } from '../app/prefs.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { fxMarker } from '../fx/order-marker.ts';
 import { heroUnit } from '../heroes/hero.ts';
-import { castCheck } from '../heroes/hero-skills.ts';
+import { castCheck, learnCheck } from '../heroes/hero-skills.ts';
 import { selectNone } from '../input/picking.ts';
 import { inSubgroup, sel } from '../input/selection.ts';
 import { command } from '../sim/commands.ts';
@@ -61,10 +61,18 @@ export const learnSkill = (skill: SkillKey): void => report(command({ t: 'learn'
 export const craftArtifact = (): void => report(command({ t: 'craft' }));
 export const pickTalent = (tier: number, pick: number): void => report(command({ t: 'talent', tier, pick }));
 
-/** Card / hotkey: a point skill waits for a target click, a self skill goes at once; refusals show as messages. */
+/**
+ * Card / hotkey: an unknown skill is learned if there is a point for it; a point skill waits for a target click, a self
+ * skill goes at once; refusals show as messages.
+ */
 export function castSkill(skill: SkillKey): void {
   const h = selHero();
   if (!h) return;
+  // not learned yet, and a point to spend: the click on its icon means that
+  if (!G.hero.skills[skill] && !learnCheck(skill)) {
+    learnSkill(skill);
+    return;
+  }
   const why = castCheck(skill, h.x, h.z);
   if (why) report(why);
   else if (SKILL[skill].use === 'point') aim.value = skill;

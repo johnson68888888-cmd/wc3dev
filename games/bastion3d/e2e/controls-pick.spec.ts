@@ -63,6 +63,16 @@ test('friend and foe side by side: the click takes the one it rests on', async (
     expect(await picked(page)).toBe(null);
     expect(await ev(page, `__dbg.sel.units.has(${RANGER})`)).toBe(true);
   }
+  // a hand that slips a little still clicks, and a box with none of ours in it takes the foe
+  const [foe] = await project(page, '[[11.4, 1, 6]]');
+  for (const slip of [10, 60]) {
+    await ev(page, 'void (__dbg.sel.z = null)');
+    await page.mouse.move(foe[0] - slip / 2 + 5, foe[1] - slip / 2 + 5);
+    await page.mouse.down();
+    await page.mouse.move(foe[0] + slip / 2, foe[1] + slip / 2, { steps: 4 });
+    await page.mouse.up();
+    expect(await picked(page), `slip of ${slip} px`).toBe(0);
+  }
   // head and feet count as well as the chest
   await zoom(page, 18);
   for (const p of await project(page, '[[10, 1.8, 6], [10, 0.15, 6]]')) {

@@ -2,7 +2,6 @@
 // Mouse: left click selects (or gives an aimed order), left drag box-selects, right click orders, middle drag rotates,
 // wheel zooms.
 import type { Gesture } from '@wc3dev/input';
-import { V3 } from '@wc3dev/procgeo';
 import { playerDeputy } from '../ai/control-state.ts';
 import { planAt } from '../ai/deputy-sites.ts';
 import { PREFS } from '../app/prefs.ts';
@@ -12,16 +11,13 @@ import { muteBuildingHover } from '../buildings/building-hover.ts';
 import { _gp, cancelPlace, commitPlace, place, startPlace } from '../buildings/place.ts';
 import { keyedTrains } from '../buildings/train.ts';
 import { POT0 } from '../data/hero.ts';
-import { SKILL } from '../data/skills.ts';
 import { CAMERA } from '../data/view.ts';
-import { castCheck } from '../heroes/hero-skills.ts';
 import * as act from '../hud/actions.ts';
 import { camBookmark, camHome, focusKey } from '../hud/cam-actions.ts';
 import { controlKey } from '../hud/control-ui.tsx';
 import { hotkeysBlocked } from '../hud/esc.ts';
 import { escPress } from '../hud/esc-press.ts';
-import { pickAround, selHeroAny, skillKey, takeForge } from '../hud/hero-actions.ts';
-import { dragging } from '../hud/inv-drag.ts';
+import { pickAround, skillKey, takeForge } from '../hud/hero-actions.ts';
 import { overloadSelected, switchSelected } from '../hud/mech-card.ts';
 import { toggleMsgLog } from '../hud/msg-log.tsx';
 import {
@@ -37,24 +33,18 @@ import {
   visibleBuildings,
 } from '../hud/state.ts';
 import { hideTip } from '../hud/tooltip.tsx';
-import { CAM, camWheel, groundAt, input, pointerOnWorld } from '../render/camera.ts';
+import { CAM, camWheel, groundAt, input } from '../render/camera.ts';
 import { canvas } from '../render/render.ts';
 import { watchToggle } from '../render/spectator.ts';
 import { command } from '../sim/commands.ts';
-import { HUMAN, isEnemy } from '../sim/faction.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
-import { Z } from '../zombies/zombies.ts';
-import { bodyAt } from './body-pick.ts';
-import { buildingAt } from './building-pick.ts';
-import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
+import { cursorUpdate } from './cursor-update.ts';
 import { BINDINGS, trainIndex } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
-import { clickSelect, dropAt, selectInRect } from './picking.ts';
-import { POINTED } from './pointed.ts';
+import { clickSelect, selectInRect } from './picking.ts';
 import { ccSelected, hasGroup, mainBuilding, sel } from './selection.ts';
 
-const _ta = new V3();
 /** Wraps a handler so it only runs during a game with no menu open over it. */
 const live =
   (f: (g: Gesture) => void) =>
@@ -90,6 +80,8 @@ function select(g: Gesture): void {
   refresh();
 }
 
+/** A box smaller than this either way is a click whose hand slipped. */
+const SLIP_PX = 16;
 function boxSelect(g: Gesture): void {
   if (place.key) {
     if (g.phase === 'end' && place.drag) commitPlace();
@@ -109,6 +101,10 @@ function boxSelect(g: Gesture): void {
     return;
   }
   selBox.value = null;
+  if (x1 - x0 < SLIP_PX && y1 - y0 < SLIP_PX) {
+    select(g);
+    return;
+  }
   selectInRect(x0, y0, x1, y1, g.shift);
   refresh();
 }
@@ -254,44 +250,4 @@ export function controlsUiUpdate(): void {
     buildMenu.value = false;
     refresh();
   }
-}
-
-function cursorHit(x: number, y: number): CursorHit {
-  const { s, row } = bodyAt(x, y);
-  POINTED.s = s;
-  POINTED.id = row < 0 ? -1 : Z.id[row];
-  if (s) return 'own';
-  if (row >= 0) return sel.units.size > 0 ? 'enemy' : 'none';
-  if (dropAt(x, y) >= 0 && selHeroAny()) return 'drop';
-  const b = buildingAt(x, y);
-  if (!b) return 'none';
-  if (isEnemy(HUMAN, b.f)) return sel.units.size ? 'enemy' : 'none';
-  return 'own';
-}
-function cursorMode(x: number, y: number): CursorMode {
-  if (place.key) return place.ok ? 'place' : 'placeBlocked';
-  const a = aim.value;
-  if (!a) return 'normal';
-  return a in SKILL && groundAt(x, y, _ta) && castCheck(a, _ta.x, _ta.z) ? 'aimBlocked' : 'aim';
-}
-const cursorMoved = { x: -1, y: -1, frame: 0 };
-const CURSOR_REFRESH_FRAMES = 8;
-/** Per frame: the mouse cursor for what is under the pointer and the input mode (cursor.ts). A
- *  locked pointer is drawn as #vcursor, so a HUD panel under it counts as no hit. The hit search runs when the pointer
- *  moved, else every few frames (zombies walk, the selection changes). */
-function cursorUpdate(): void {
-  const p = input.pointer;
-  const c = cursorMoved;
-  c.frame++;
-  if (p.x === c.x && p.y === c.y && c.frame % CURSOR_REFRESH_FRAMES) return;
-  c.x = p.x;
-  c.y = p.y;
-  let s: CursorState = 'default';
-  POINTED.s = null;
-  POINTED.id = -1;
-  if (SESSION.started && p.inside && !dragging() && (!input.locked || pointerOnWorld())) {
-    const mode = cursorMode(p.x, p.y);
-    s = cursorFor(mode === 'normal' ? cursorHit(p.x, p.y) : 'none', mode);
-  }
-  cursorApply(s);
 }

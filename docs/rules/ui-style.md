@@ -140,6 +140,11 @@ progress; do not fill it with text.
 - A greyed button still shows its tooltip with the reason: use `aria-disabled` and block the click in code, never
   `disabled` with `pointer-events: none`.
 
+## Targets
+
+- A control that must look small still answers at least 24 px each way at 1080p: list it in `style/reach.css`, which
+  extends its target into the gap round it. `ui-audit.spec.ts` measures the targets of the match screens.
+
 ## Names and small HUD parts
 
 - A name takes one line; a longer one ends in an ellipsis and shows in full in the tooltip. A name never pushes

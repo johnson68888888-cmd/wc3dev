@@ -1,0 +1,36 @@
+/* Small controls answer a few pixels beyond their edge, into the gap round them: the look stays small, the target does
+   not. --reach: top, right, bottom, left; it stops half way to the neighbour. ui-audit.spec.ts measures the targets. */
+:where(
+  .inv-head button,
+  .forge-bar .bev,
+  #b-call-wave,
+  #hero-dock .ctl-icon,
+  #mini-ops .mops-btn,
+  #hint button,
+  .handover
+) {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: var(--reach, -5px -2px);
+  }
+}
+#b-call-wave {
+  --reach: -4px -6px -8px;
+}
+#hero-dock .ctl-icon {
+  --reach: -8px -8px -8px -4px;
+}
+.inv-head button {
+  --reach: -9px -2px -3px;
+}
+.inv-head.bag-head button {
+  --reach: -5px -2px -6px;
+}
+.forge-bar .bev {
+  --reach: -3px 0;
+}
+#hint button {
+  --reach: -8px;
+}

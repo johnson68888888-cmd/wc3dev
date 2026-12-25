@@ -13,7 +13,8 @@ import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { ackSelected } from '../units/unit-ack.ts';
 import { SOL, type Soldier } from '../units/units.ts';
-import { Z } from '../zombies/zombies.ts';
+import { zInSight } from '../world/vision.ts';
+import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { bodyAt } from './body-pick.ts';
 import { buildingAt } from './building-pick.ts';
 import { boxSelect, clickClears, clickOne, dropPickRatio, inRect, type Rect } from './picking-logic.ts';
@@ -73,16 +74,31 @@ export function clickSelect(x: number, y: number, add: boolean, taps = 1): void 
   const b = zi < 0 ? buildingAt(x, y) : null;
   if (b) clickOne(sel.bs, b, add, taps, !!sel.z, selClear, () => buildingsIn(SCREEN(), b));
   else if (clickClears(add, zi >= 0)) selClear();
-  if (zi >= 0) {
-    sel.z = { id: Z.id[zi] as ZombieId, row: zi };
-    ackZombie(zi);
-  }
+  selectFoe(zi);
 }
 
-/** Box select: the soldiers drawn inside the rectangle, or the buildings when it holds no soldier (WC3 order);
+function selectFoe(row: number): void {
+  if (row < 0) return;
+  sel.z = { id: Z.id[row] as ZombieId, row };
+  ackZombie(row);
+}
+/** The strongest foe in sight inside the rectangle, else -1. */
+function foeIn(r: Rect): number {
+  let best = -1;
+  for (let i = 0; i < Z.n; i++) {
+    if (Z.state[i] === ZSTATE.dying || (best >= 0 && Z.mhp[i] <= Z.mhp[best])) continue;
+    if (zInSight(i) && onScreen(Z.x[i], Z.z[i], r)) best = i;
+  }
+  return best;
+}
+
+/** Box select: the soldiers drawn inside the rectangle, or the buildings when it holds no soldier (WC3 order), or the
+ *  strongest foe when it holds nothing of the player's;
  *  added to the selection with `add` when they are the same sort. */
 export function selectInRect(x0: number, y0: number, x1: number, y1: number, add: boolean): void {
   const r: Rect = [x0, y0, x1, y1];
   boxSelect(sel, soldiersIn(r, null), () => buildingsIn(r, null), add, selClear);
-  if (!add && sel.units.size) ackSelected('select');
+  if (add || sel.bs.size) return;
+  if (sel.units.size) ackSelected('select');
+  else selectFoe(foeIn(r));
 }

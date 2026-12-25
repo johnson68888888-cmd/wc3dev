@@ -18,7 +18,7 @@ export interface Finding {
 export const findings: Finding[] = [];
 export const add = (screen: string, kind: string, what: string): number => findings.push({ screen, kind, what });
 
-interface Ctl {
+export interface Ctl {
   name: string;
   box: { l: number; t: number; r: number; b: number };
   /** the first clipping box (overflow hidden / clip) that does not hold the whole control: its class */

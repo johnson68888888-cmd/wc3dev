@@ -11,6 +11,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
 import { add, bars, cardSpacing, choosers, findings, hovers, layout } from './ui-audit.ts';
 import { select, stage } from './ui-scenes.ts';
+import { targets } from './ui-targets.ts';
 import { classicMap, ev, open } from './view.ts';
 
 const OUT = path.join(import.meta.dirname, '..', '..', '..', 'shots', 'ui-audit');
@@ -19,7 +20,9 @@ async function audit(page: Page, screen: string, root: string, clicks = true): P
   await nextFrames(page, 3);
   await page.screenshot({ path: path.join(OUT, `${screen}.png`) });
   if (clicks) await choosers(page, screen, root);
-  await hovers(page, screen, await layout(page, screen, root));
+  const controls = await layout(page, screen, root);
+  if (screen.startsWith('console') || screen === 'top-bar') await targets(page, screen, controls);
+  await hovers(page, screen, controls);
   if (await page.locator('#card button').first().isVisible()) await cardSpacing(page, screen);
   await bars(page, screen);
 }
