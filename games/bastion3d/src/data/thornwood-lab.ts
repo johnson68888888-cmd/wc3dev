@@ -68,9 +68,9 @@ const actors: readonly CanyonModel[] = [
     model: 'iron-stag-beetle',
     x: -9.8,
     z: 45,
-    scale: 2.47,
-    frame: [4.8, 0.38, -0.42, 0.68],
-    actor: { stride: 0.174, strikeView: [5, 0.45, -0.27, 0.93], contact: [0.006, 0.05, 0.601], dust: [] },
+    scale: 4.1,
+    frame: [8, 0.63, -0.42, 0.68],
+    actor: { stride: 0.174, strikeView: [8.3, 0.75, -0.27, 0.93], contact: [0.006, 0.05, 0.601], dust: [] },
   },
   {
     name: '林地枪卫',

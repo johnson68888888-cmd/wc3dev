@@ -89,7 +89,7 @@ export const WILDLIFE = {
   'tomb-oak': { rank: 16, tier: 2, hp: 2400, count: 1, height: 4.42, range: 2.55 },
   'tusk-boar': { rank: 17, tier: 1, hp: 520, count: 2, height: 1.94, range: 2.15 },
   'web-spider': { rank: 18, tier: 0, hp: 245, count: 2, height: 1.74, range: 1.6 },
-  'iron-stag-beetle': { rank: 19, tier: 1, hp: 950, count: 1, height: 1.0, range: 1.6 },
+  'iron-stag-beetle': { rank: 19, tier: 1, hp: 950, count: 1, height: 1.66, range: 2.4 },
 } as const;
 export const WILD_RANK = {
   wolf: WILDLIFE.wolf.rank,
