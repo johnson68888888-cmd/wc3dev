@@ -1,6 +1,6 @@
 // Shared instanced trail for acid and holy bolts.
 
-import { setInstance, showInstances } from '@wc3dev/render';
+import { setInstance, showInstances, whiteCopies } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { SPITTER } from '../data/zombies.ts';
 import { prop } from '../render/prop.ts';
@@ -14,7 +14,7 @@ function trail(color: number, emissive: THREE.Color, capacity: number): THREE.In
     new THREE.MeshStandardNodeMaterial({ map: drop.mat.map, color, emissive, roughness: 0.22 }),
     capacity * 3,
   );
-  mesh.receiveShadow = true;
+  whiteCopies(mesh).receiveShadow = true;
   mesh.frustumCulled = false;
   showInstances(mesh, 0);
   scene.add(mesh);

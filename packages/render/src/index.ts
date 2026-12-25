@@ -1,4 +1,5 @@
 // @wc3dev/render: WebGPU renderer start-up and shared TSL pieces (noise, materials, sky, particles, post).
+export { blankMaps, whiteCopies } from './blank-maps.ts';
 export { type CellLevel, type CellOpts, type CellPart, type Eye, InstanceCells, SHADOW_LAYER } from './cells.ts';
 export { hideInstance, showInstance } from './cells-hide.ts';
 export { compileAhead, compileLate, markLate } from './compile-ahead.ts';

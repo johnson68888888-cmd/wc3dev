@@ -46,7 +46,7 @@ Work now is optimisation and new content.
   separate indices (`caldera/canyon-lod.ts`). Distant wolves also draw that index. The model lab alone loads the
   original Iron Canyon meshes and the Thornwood ones, except the crowned stag's (`thornwood/`), which matches use.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
-  (local WebGPU): bastion3d 132 of 223 shaders. A match opens 4.6 s after the first start of a new build, 3.4 s after
+  (local WebGPU): bastion3d 123 of 199 shaders. A match opens 4.6 s after the first start of a new build, 3.5 s after
   later ones, 0.2 s from a rested menu (RX 9070 XT, `npm run loadtime`).
 
 ## Numbers

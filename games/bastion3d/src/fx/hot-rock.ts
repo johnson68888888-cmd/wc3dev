@@ -3,31 +3,39 @@
 import { fbm, perMaterial, showInstances, sstep, uploadFirst, voronoiEdge } from '@wc3dev/render';
 import { attribute, max, mix, normalWorld, positionGeometry, smoothstep, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
+import { blaze } from '../caldera/caldera-ink.ts';
 import { prop } from '../render/prop.ts';
+import { seep } from '../scar/ink.ts';
 
 type F = T.Node<'float'>;
 export type RockPiece = { geo: T.BufferGeometry; mat: T.MeshStandardMaterial };
-/** `glow` colours the seams by heat 0..1; a `tinted` look reads `aTint`; `shade` darkens the stone; `piece` is the
- *  Tripo prop thrown (schist when left out) or a mesh of its own. `dress` replaces the hot seams: it paints the
- *  material from the same 0..1 attribute; `src` is the piece's own material. A `great` stone, metres across, keeps its
- *  modelled surface and has finer seams. */
-export type RockLook = { max: number; shade: number; tinted: boolean; piece?: string | RockPiece; great?: boolean } & (
-  | { glow: Glow }
-  | { dress: (mat: T.MeshStandardNodeMaterial, k: F, src: T.MeshStandardMaterial) => void }
-);
+/** The seams glow by heat 0..1: like lava, or in `aTint` for a `tinted` look; `glow` is a colour of its own. `shade`
+ *  darkens the stone; `piece` is the Tripo prop thrown (schist when left out) or a mesh of its own. `dress` replaces
+ *  the hot seams: it paints the material from the same 0..1 attribute; `src` is the piece's own material. A `great`
+ *  stone,
+ *  metres across, keeps its modelled surface and has finer seams. */
+export interface RockLook {
+  max: number;
+  shade: number;
+  tinted: boolean;
+  piece?: string | RockPiece;
+  great?: boolean;
+  glow?: Glow;
+  dress?: (mat: T.MeshStandardNodeMaterial, k: F, src: T.MeshStandardMaterial) => void;
+}
 
 type Glow = (k: F) => T.Node<'vec3'>;
 const heat = attribute<'float'>('aHeat', 'float');
-/** Where the bolides of the drawn pool fall. */
+/** Where the bolides of the drawn pool fall, and whether its seams glow in `aTint`. */
 const falling = perMaterial(uniform(new T.Vector3(0, -1, 0)), (m) => m.userData.fall as T.Vector3);
-/** One graph per colour of the seams and size of the stone, however many pools have it: three writes a shader for each
- *  graph. */
-const graphs = new Map<Glow, T.Node<'vec3'>[]>();
-function seams(glow: Glow, great: boolean): T.Node<'vec3'> {
-  const made = graphs.get(glow) ?? [];
-  graphs.set(glow, made);
-  made[+great] ??= seamGraph(glow, great);
-  return made[+great];
+const tinted = perMaterial(uniform(0), (m) => +m.userData.tinted);
+/** Both colours on one graph: a pool more is no shader more. */
+const ember: Glow = (k) => mix(blaze(k), seep(attribute<'vec3'>('aTint', 'vec3'), k), tinted);
+/** One graph per size of the stone. */
+const graphs: T.Node<'vec3'>[] = [];
+function seams(great: boolean): T.Node<'vec3'> {
+  graphs[+great] ??= seamGraph(ember, great);
+  return graphs[+great];
 }
 function seamGraph(glow: Glow, great: boolean): T.Node<'vec3'> {
   const p = positionGeometry.mul(great ? 3.6 : 2.1);
@@ -61,7 +69,8 @@ export class HotRock {
     this.look = look;
     this.heat = new T.InstancedBufferAttribute(new Float32Array(look.max), 1);
     geo.setAttribute('aHeat', this.heat);
-    if (look.tinted) {
+    // the common seams read it either way
+    if (look.tinted || !(look.dress || look.glow)) {
       this.tints = new T.InstancedBufferAttribute(new Float32Array(look.max * 3), 3);
       geo.setAttribute('aTint', this.tints);
     }
@@ -78,12 +87,14 @@ export class HotRock {
     mat.roughness = 0.94;
     mat.flatShading = !this.look.great; // fresh breaks have hard edges
     mat.color.copy(src.color).multiplyScalar(this.look.shade);
-    if ('dress' in this.look) {
+    if (this.look.dress) {
       this.look.dress(mat, heat, src);
       return mat;
     }
     mat.userData.fall = this.fall;
-    mat.emissiveNode = seams(this.look.glow, !!this.look.great);
+    mat.userData.tinted = this.look.tinted;
+    const { glow, great = false } = this.look;
+    mat.emissiveNode = glow ? seamGraph(glow, great) : seams(great);
     return mat;
   }
   /** `aTint` of the pieces pushed next, for a `tinted` look. */

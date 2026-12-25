@@ -1,4 +1,4 @@
-// Shared by both wall batches. Read the existing instance tint. Previews and junctions keep the base material.
+// Cracks that split a damaged wall, read from its darkening instance colour. White, or none at all, is whole.
 import { abs, instanceColor, positionGeometry as p, sin, smoothstep } from 'three/tsl';
 import { type Material, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 
@@ -7,7 +7,7 @@ export function wornWall(source: Material): Material {
   const m = source.clone();
   let color = worn.get(source.colorNode);
   if (!color) {
-    color = cracks(source.colorNode as Node<'vec3'>);
+    color = cracked(source.colorNode as Node<'vec3'>);
     worn.set(source.colorNode, color);
   }
   m.colorNode = color;
@@ -16,8 +16,9 @@ export function wornWall(source: Material): Material {
 
 /** Kept per base graph: walls sharing it share the cracked one. */
 const worn = new WeakMap<Node, Node<'vec3'>>();
-function cracks(base: Node<'vec3'>): Node<'vec3'> {
-  const wear = instanceColor.r.oneMinus().div(0.55);
+export function cracked(base: Node<'vec3'>): Node<'vec3'> {
+  // a mesh without an instance colour reads 0
+  const wear = instanceColor.r.equal(0).select(0, instanceColor.r.oneMinus().div(0.55));
   const fracture = smoothstep(0.31, 0.37, wear);
   const split = smoothstep(0.61, 0.67, wear);
   const seam = sin(p.y.mul(13))

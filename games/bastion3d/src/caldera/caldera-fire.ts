@@ -3,16 +3,16 @@ import { FireStage } from '../fx/fire-stage.ts';
 import { HotRock } from '../fx/hot-rock.ts';
 import { Melt } from '../fx/melt.ts';
 import { groundY } from '../world/heights.ts';
-import { blaze, lava } from './caldera-ink.ts';
+import { lava } from './caldera-ink.ts';
 import { Scorch } from './scorch.ts';
 
 export class CalderaFire extends FireStage {
-  readonly bomb = new HotRock({ max: 3, shade: 0.8, tinted: false, glow: blaze, piece: 'lavaBomb', great: true });
+  readonly bomb = new HotRock({ max: 3, shade: 0.8, tinted: false, piece: 'lavaBomb', great: true });
   readonly melt = new Melt(this.time, 14, 220, lava);
   readonly scorch: Scorch;
 
   constructor() {
-    super({ rock: 260, crust: 90, seams: { shade: 0.7, tinted: false, glow: blaze } });
+    super({ rock: 260, crust: 90, seams: { shade: 0.7, tinted: false } });
     this.scorch = new Scorch(this.field, this.time);
     this.group.add(this.scorch.mesh, this.bomb.mesh, this.melt.group);
   }

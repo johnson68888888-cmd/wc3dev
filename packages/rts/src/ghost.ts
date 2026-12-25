@@ -1,5 +1,5 @@
 // RTS placement preview: the real model in place with a green / red glowing overlay, plus a footprint grid of cells.
-import { opaque, setInstance, showInstances } from '@wc3dev/render';
+import { opaque, setInstance, showInstances, whiteCopies } from '@wc3dev/render';
 import {
   abs,
   dot,
@@ -207,6 +207,8 @@ export class PlacementGhost {
 
   #buildInst(geo: THREE.BufferGeometry, mat: THREE.Material, max: number): CachedInst {
     const base = new THREE.InstancedMesh(geo, mat, max);
+    // white, as the placed ones have: no shader of its own
+    whiteCopies(base);
     const over = this.#overlay(geo, max);
     for (const im of [base, over]) {
       im.frustumCulled = false;

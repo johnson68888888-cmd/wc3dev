@@ -1,7 +1,7 @@
 // The stage all four heroes cast on: one set of capped pools and one patch of ground that remembers. Each cast is an
 // age and a place; its pieces are worked out from those every frame (rites-*.ts), only the marks on the ground keep
 // state.
-import { attribute, mix, smoothstep, vec3 } from 'three/tsl';
+import { mix, smoothstep, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { blaze } from '../caldera/caldera-ink.ts';
 import { between } from '../data/cast-beat.ts';
@@ -15,7 +15,6 @@ import { hitstopTrigger } from '../fx/hitstop.ts';
 import { HotRock } from '../fx/hot-rock.ts';
 import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
-import { seep } from '../scar/ink.ts';
 import { RiteGround } from './rite-ground.ts';
 
 export const DUST: Tint = [0.26, 0.2, 0.145];
@@ -62,19 +61,13 @@ export interface Rite {
 
 const MAX_RITES = 22;
 
-/** The same stone as the scar king's, so all of it shares a pipeline. */
-const SEAMS = {
-  tinted: true,
-  glow: (k: T.Node<'float'>): T.Node<'vec3'> => seep(attribute<'vec3'>('aTint', 'vec3'), k),
-};
-
 export class HeroStage extends FireStage {
   readonly blades = new Crescents(this.time, 48, edgeInk);
   readonly ground = new RiteGround(this.field);
   readonly live: Rite[] = [];
   private readonly columns: CardPool;
   /** Frozen turf with bones and coffin wood in its broken side. */
-  readonly sod = new HotRock({ max: 40, shade: 1.5, ...SEAMS, piece: 'graveSod' });
+  readonly sod = new HotRock({ max: 40, shade: 1.5, tinted: true, piece: 'graveSod' });
   private clock = 0;
   private count = 0;
   private cx = 0;
@@ -84,7 +77,7 @@ export class HeroStage extends FireStage {
     super({
       rock: 420,
       crust: 110,
-      seams: { shade: 1.7, ...SEAMS },
+      seams: { shade: 1.7, tinted: true },
       fade: [0.95, 5.5, 2.6],
     });
     this.group.add(this.sod.mesh);

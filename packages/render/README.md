@@ -4,7 +4,7 @@ WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / 
 rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl ok; looped point lights
 // MODEL_SOURCE.find: set it where a page cannot fetch its files
 modelLoader(Promise<renderer>, turn, textures?): { start(urls), load(url): Promise<GLTF>, done(): Promise } // 1 a page,
-  // geometry first, textures land until `done`; lightMap(m); floatAttribute(attr, size?), worldGeometry(mesh, sizes)
+  // blankMaps(mesh), whiteCopies: no own shader; lightMap(m); floatAttribute(attr, n?), worldGeometry(mesh, sizes)
 groundPicker(camera, y = 0, relief?: Relief)(cx, cy, out) // ground at a client point; Relief { at(x, z), span }
 warmUp(scene, () => post.render()); await gpuIdle(renderer) // after it in compileAhead; in play: compileLate, markLate
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // fitWindow(renderer, camera)
@@ -25,7 +25,7 @@ new Debris(geo, mat, n, rng, grav?, ground?) // .mesh; burst(x, y, z, n, spd, s0
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs
   // new FxInstances(geo, mat({ t, seed }), n, shape?).mesh; fire(FxShot), step, clear; glowFamily / spellFamily mats
 weatherFall(time): { sprite, centre, show(FallLook | null, 0..1) } // rain / snow (one pipeline) around `centre`
-new ModelInstances(Map<key, ModelPart[]>, { capacity?, castShadow?, shadowLayer?, floats? }) // {geo, mat, shadow?}
+new ModelInstances(Map<key, ModelPart[]>, { capacity?, castShadow?, shadowLayer?, floats?, tint? }) // {geo, mat, ...}
   // → slot, set(slot, m4), setFloat(slot, float, v), remove(slot), update(); cut*: below / above an instance float
 cutModel(parts, shell, float): below / above copies per material plus one merged shell
 pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl?, wind? } } },

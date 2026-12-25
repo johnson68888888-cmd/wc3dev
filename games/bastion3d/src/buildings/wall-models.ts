@@ -11,7 +11,6 @@ import { gBld, LAYOUT, N, WALL_TOUCHED } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { studyModels } from './building-glb.ts';
 import { BLD, type Building } from './buildings.ts';
-import { wornWall } from './wall-damage.ts';
 
 const WALL_MAX = 2000;
 /** Depth an unbuilt segment sinks, m (rises with construction progress). */
@@ -83,7 +82,7 @@ for (const key of WALL_KEYS) {
     WALL_MAT[key] = part.mat;
     wallProxyGeos[key] = new THREE.BoxGeometry(1, 0.9, key === 'wall' ? 0.22 : 0.37).translate(0, 0.45, 0);
   }
-  const im = new THREE.InstancedMesh(wallGeos[key], wornWall(WALL_MAT[key]), WALL_MAX);
+  const im = new THREE.InstancedMesh(wallGeos[key], WALL_MAT[key], WALL_MAX);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WALL_MAX * 3).fill(1), 3);
   im.receiveShadow = true;
   showInstances(im, 0);
@@ -109,7 +108,7 @@ const grow = new THREE.Sphere();
 // A crossing reuses the vertical wall mesh, shortened to the connected half for a corner or T.
 const joints = new ModelInstances(
   new Map(WALL_KEYS.map((key) => [key, studyModels.get(key) ?? []] as const).filter(([, p]) => p.length)),
-  { shadowLayer: SHADOW_LAYER },
+  { shadowLayer: SHADOW_LAYER, tint: true },
 );
 scene.add(joints.group);
 const slots = new Map<Building, ModelSlot>();

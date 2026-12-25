@@ -28,6 +28,13 @@ interface Bust {
 const cache = new Map<PortraitKey, Bust>();
 let active: Bust | undefined;
 
+/** The same buffers without the shapes that only its blows take on: a shader fewer. */
+function unmorphed(from: T.BufferGeometry): T.BufferGeometry {
+  const geo = new T.BufferGeometry().setIndex(from.index);
+  for (const [name, a] of Object.entries(from.attributes)) geo.setAttribute(name, a);
+  return geo;
+}
+
 export function registerPortrait(key: PortraitKey, source: T.Object3D, clips: T.AnimationClip[]): void {
   if (!('isWebGPUBackend' in renderer.backend) || cache.has(key)) return;
   const model = clone(source);
@@ -47,6 +54,7 @@ export function registerPortrait(key: PortraitKey, source: T.Object3D, clips: T.
     const map = (obj.material as T.MeshStandardMaterial).map;
     obj.material = new T.MeshStandardMaterial({ map, side: T.DoubleSide });
     obj.frustumCulled = false;
+    if (obj.geometry.morphAttributes.position) obj.geometry = unmorphed(obj.geometry);
   });
   mixer.clipAction(idle).play();
   mixer.update(0);

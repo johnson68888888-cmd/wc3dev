@@ -1,7 +1,9 @@
 // Preserve the Tripo PBR maps. Select only the warm fissures, turquoise veins and blue inlays for emission.
+import { blankMaps } from '@wc3dev/render';
 import { mix, sin, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { CALDERA } from '../data/caldera.ts';
+import { glowingVeins } from '../thornwood/glowing-veins.ts';
 
 function lightMask(mat: T.MeshStandardMaterial, key: string) {
   if (!mat.map) return mat;
@@ -85,13 +87,22 @@ function vortex(): T.Mesh {
   return mesh;
 }
 
+const DARK = { value: 0 };
+/** The surface as it is, on the Thornwood creatures' shader. */
+function unlit(part: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>): T.Material {
+  blankMaps(part);
+  return glowingVeins(part.material, 'none', DARK) ?? part.material;
+}
+
 export function finishCanyon(root: T.Group, key: string): T.Mesh | undefined {
   const emissive = [CALDERA, 'magma-colossus', 'gem-mine', 'gate'].includes(key);
   root.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;
     o.castShadow = o.receiveShadow = true;
     if (o instanceof T.SkinnedMesh) o.frustumCulled = false;
-    if (emissive && o.material instanceof T.MeshStandardMaterial) o.material = lightMask(o.material, key);
+    if (!(o.material instanceof T.MeshStandardMaterial)) return;
+    if (emissive) o.material = lightMask(o.material, key);
+    else o.material = unlit(o as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>);
   });
   if (key === 'rails') {
     const extension = root.clone();

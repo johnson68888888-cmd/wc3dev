@@ -98,6 +98,7 @@ export async function coarseTwins(root: T.Group, key: string, url = lodUrl(key))
     if (!FAR_KEYS.has(key)) continue;
     const far = twin(body, geo, FAR_BODY);
     far.castShadow = false;
+    far.receiveShadow = body.receiveShadow;
     far.visible = false;
   }
 }

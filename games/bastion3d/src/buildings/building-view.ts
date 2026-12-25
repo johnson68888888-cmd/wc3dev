@@ -38,6 +38,7 @@ const parts = (key: string) => [key, modelParts(key)] as const;
 const models = new ModelInstances(new Map(MODEL_KEYS.filter((key) => !isHordeModel(key)).map(parts)), {
   capacity: 32,
   shadowLayer: SHADOW_LAYER,
+  tint: true,
 });
 const POD = '#growthPod';
 const livingParts = new Map(MODEL_KEYS.filter(isHordeModel).map(parts));
@@ -45,6 +46,7 @@ livingParts.set(POD, [siteProp('growthPod', 1)]);
 const living = new ModelInstances(livingParts, {
   capacity: 16,
   shadowLayer: SHADOW_LAYER,
+  tint: true,
 });
 scene.add(models.group, living.group);
 export const buildingMeshes: THREE.Object3D = models.group;

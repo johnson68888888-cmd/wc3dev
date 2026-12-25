@@ -37,6 +37,7 @@ import {
 } from './building-lights.ts';
 import { basins, buildingWater } from './building-water.ts';
 import { recruitmentPosition } from './recruitment-motion.ts';
+import { cracked } from './wall-damage.ts';
 
 type Mat = THREE.MeshStandardNodeMaterial;
 // Pick out the silver relief over the door, the roof flashing and the metal trim. Keep snow and cloth matte.
@@ -284,5 +285,6 @@ function surfaceGraph(first: Mat): Mat {
   const drift = cloth.select(standardMotion(city), pier.select(harbourMotion(), rest));
   mat.positionNode = cold.select(floatingIce(rank), drift);
   buildingWater(mat, first, trait('basin'), c.pigment, c.base.rgb);
+  mat.colorNode = cracked(mat.colorNode as THREE.Node<'vec3'>);
   return mat;
 }

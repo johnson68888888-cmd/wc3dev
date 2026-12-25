@@ -86,8 +86,8 @@ export class WoodlandLights {
     }
     root.traverse((o) => {
       if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial)) return;
-      const tone = key === 'ivory-priestess' && !(o instanceof T.SkinnedMesh) ? 'amber' : channels[key];
-      const m = tone && glowingVeins(o.material, tone, this.light);
+      const tone = key === 'ivory-priestess' && !(o instanceof T.SkinnedMesh) ? 'amber' : (channels[key] ?? 'none');
+      const m = glowingVeins(o.material, tone, this.light);
       if (!m) return;
       // the beetle's plates are polished chitin: tighter highlights than the bark and fur beside it
       if (key === 'iron-stag-beetle') m.roughness *= 0.55;

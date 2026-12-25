@@ -1,6 +1,6 @@
 // Building models by key: the Tripo GLB parts (building-glb.ts); Node tests, which load no assets, get a stand-in box.
 
-import type { ModelPart } from '@wc3dev/render';
+import { type ModelPart, setInstance, whiteCopies } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { CITY_SCALE } from '../data/building-study.ts';
 import { FIRE_SCALE } from '../data/shots.ts';
@@ -96,7 +96,9 @@ export function modelTop(key: string): number {
 export function modelFor(key: string): THREE.Group {
   const g = new THREE.Group();
   for (const { mat, geo } of modelParts(key)) {
-    const m = new THREE.Mesh(geo, mat);
+    const m = new THREE.InstancedMesh(geo, mat, 1);
+    setInstance(m, 0, 0, 0, 0);
+    whiteCopies(m);
     m.castShadow = true;
     m.receiveShadow = true;
     g.add(m);

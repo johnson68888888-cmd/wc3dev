@@ -2,7 +2,6 @@
 // its own beams, jets, pressure rings and charged ground.
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { blaze } from '../caldera/caldera-ink.ts';
 import { CardPool } from '../fx/cards.ts';
 import { FireStage, type Tint } from '../fx/fire-stage.ts';
 import { fieldAt, fieldMap, groundSheet } from '../fx/ground-sheet.ts';
@@ -23,7 +22,7 @@ export class Tempest {
   readonly fire = new FireStage({
     rock: 220,
     crust: 260,
-    seams: { shade: 0.9, tinted: false, glow: blaze },
+    seams: { shade: 0.9, tinted: false },
     fade: [0.5, 5, 0.75],
   });
   readonly group = new T.Group();

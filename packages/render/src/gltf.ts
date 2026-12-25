@@ -5,17 +5,16 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   CompressedTexture,
-  DataTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
   MeshStandardMaterial,
   RepeatWrapping,
   RGBA_BPTC_Format,
-  SRGBColorSpace,
   type Texture,
   type WebGPURenderer,
 } from 'three/webgpu';
+import { WHITE } from './blank-maps.ts';
 import type { FromModelWorker, TextureSize, ToModelWorker } from './gltf-worker.ts';
 import ModelWorker from './gltf-worker.ts?worker&inline';
 
@@ -98,20 +97,16 @@ function pool(size: number, unpack: boolean): { read(url: string, job: Job): voi
   };
 }
 
-const white = new DataTexture(new Uint8Array(4).fill(255), 1, 1);
-white.colorSpace = SRGBColorSpace;
-white.magFilter = white.minFilter = LinearFilter; // as the real ones: nearest is read by other code
-white.needsUpdate = true;
 /** A model without a map of its light gets a white one, which changes nothing: with and without were two shaders. */
 function fillMaps({ scene }: GLTF): void {
   scene.traverse((o) => {
     const mat = o instanceof Mesh && o.material;
-    if (mat instanceof MeshStandardMaterial && mat.map) mat.emissiveMap ??= white;
+    if (mat instanceof MeshStandardMaterial && mat.map) mat.emissiveMap ??= WHITE;
   });
 }
 
 /** The model's own map of its light, if it came with one. */
-export const lightMap = (m: MeshStandardMaterial): Texture | null => (m.emissiveMap === white ? null : m.emissiveMap);
+export const lightMap = (m: MeshStandardMaterial): Texture | null => (m.emissiveMap === WHITE ? null : m.emissiveMap);
 
 async function parse(model: ArrayBuffer, textures: CompressedTexture[]): Promise<GLTF> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(({ json }) => ({

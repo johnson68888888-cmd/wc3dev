@@ -1,6 +1,6 @@
 // The stage of all the court's water: curtains and gobs with a body, spray, mist and light on cards, stones, and the
 // wet ground. Everything is placed anew each frame from the age of its cast.
-import { uniform, vec3 } from 'three/tsl';
+import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { airInk } from '../fx/air-ink.ts';
 import { type CardPool, faceCamera } from '../fx/cards.ts';
@@ -30,7 +30,8 @@ export class Spray {
   readonly field = new HeatField(DRY);
   readonly ground = new WetGround(this.field, this.time);
   readonly melt = new Melt(this.time, 40, 900, seaBody);
-  readonly stones = new HotRock({ max: 90, shade: 0.55, tinted: false, glow: (k) => vec3(k.mul(0)) });
+  /** Cold and wet: tinted, and never given a tint. */
+  readonly stones = new HotRock({ max: 90, shade: 0.55, tinted: true });
   /** Frame length, game seconds. */
   dt = 0;
   private readonly mists: CardPool;

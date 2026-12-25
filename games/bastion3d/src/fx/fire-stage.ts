@@ -23,7 +23,7 @@ const CATCH = 0.5;
 export interface StageLook {
   rock: number;
   crust: number;
-  seams: Pick<RockLook, 'shade' | 'tinted'> & { glow: (k: T.Node<'float'>) => T.Node<'vec3'> };
+  seams: Pick<RockLook, 'shade' | 'tinted'>;
   fade?: readonly [number, number, number];
 }
 

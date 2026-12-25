@@ -33,7 +33,7 @@ scene.add(sample);
 const catalog = new Map(
   [...Object.keys(LANDMARK_FINISH), 'brazier', 'oreCart'].map((key) => [key, modelParts(key)] as const),
 );
-const models = new ModelInstances(catalog, { capacity: CAMP_LOOK.capacity, shadowLayer: SHADOW_LAYER });
+const models = new ModelInstances(catalog, { capacity: CAMP_LOOK.capacity, shadowLayer: SHADOW_LAYER, tint: true });
 scene.add(models.group);
 const root = new THREE.Group();
 scene.add(root);

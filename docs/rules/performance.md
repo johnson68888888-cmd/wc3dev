@@ -145,8 +145,10 @@ seconds at the menu. To keep it so:
   are first drawn. Work nobody sees yet waits too: a landmark's name is cut when it first shows.
 - Shaders that differ only in three's variable numbers count as one (`plainNames`, @wc3dev/render). One kind of model
   keeps one graph and one vertex layout: all buildings share one (`building-finish.ts`), a model without a light map
-  gets a white one (`lightMap(material)` tells them apart), and weights of 0 and 1 pick a branch where `select` would
+  gets a white one (`lightMap(material)` tells them apart), a creature's untextured part `blankMaps`, a batch without
+  tints `whiteCopies` (or `tint` in `ModelInstances`), and weights of 0 and 1 pick a branch where `select` would
   write both sides' code out again.
+- Post nodes used by several variants are set up once (`withAo`): a second set-up throws the pipeline away.
 - Pictures go through `fillPicture`: an `<img>` is decoded on the main thread at its upload, 15–20 ms each.
 - On the main thread: no fetch or parse of model files, no `getX` / `applyMatrix4` per vertex (`worldGeometry`,
   `floatAttribute`), no await of one model after another at module level.

@@ -73,6 +73,13 @@ const bloom = (c: THREE.Node<'vec4'>, s: number, r: number, t: number): BloomNod
 function withAo(color: THREE.Node<'vec4'>, depth: THREE.Node, camera: THREE.Camera): THREE.Node<'vec4'> {
   const g = ao(depth, null as unknown as THREE.Node, camera); // null normals: rebuilt from depth (types say non-null)
   g.resolutionScale = 0.5;
+  // each variant sets it up again, which would throw its pipeline away and compile the same one once more
+  const setup = g.setup.bind(g);
+  let made: ReturnType<typeof setup> | undefined;
+  g.setup = (builder) => {
+    made ??= setup(builder);
+    return made;
+  };
   return color.mul(vec4(vec3(g.getTextureNode().r), 1));
 }
 

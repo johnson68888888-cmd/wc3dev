@@ -1,5 +1,6 @@
 // Instanced models: many copies of a few multi-material models, one InstancedMesh per (model, part), growing slots.
 import * as THREE from 'three/webgpu';
+import { whiteCopies } from './blank-maps.ts';
 import { showInstances, uploadFirst, uploadItem } from './instance.ts';
 import { coverCopy, fitCopies, modelSphere } from './model-bounds.ts';
 import { type DrawPart, drawParts, type ModelPart, withAttributes } from './model-geo.ts';
@@ -17,6 +18,8 @@ export interface ModelInstancesOpts {
   shadowLayer?: number;
   /** Per-instance float attributes (0 when added, `setFloat`), read by the materials as `attribute(name)`. */
   floats?: readonly string[];
+  /** Gives every copy an instance colour, white: its materials then share their shaders with meshes that use one. */
+  tint?: boolean;
 }
 
 interface Batch {
@@ -61,7 +64,7 @@ export class ModelInstances {
   private readonly opts: Required<Omit<ModelInstancesOpts, 'shadowLayer'>> & ModelInstancesOpts;
 
   constructor(models: ReadonlyMap<string, readonly ModelPart[]>, opts: ModelInstancesOpts = {}) {
-    this.opts = { capacity: 8, castShadow: true, receiveShadow: true, floats: [], ...opts };
+    this.opts = { capacity: 8, castShadow: true, receiveShadow: true, floats: [], tint: false, ...opts };
     this.floatIndex = new Map(this.opts.floats.map((n, k) => [n, k]));
     for (const [key, parts] of models) {
       const drawn = drawParts(parts, this.opts.shadowLayer, this.opts.castShadow);
@@ -195,6 +198,7 @@ export class ModelInstances {
       m.receiveShadow = p.layer === undefined && this.opts.receiveShadow;
       if (p.layer !== undefined) m.layers.set(p.layer);
       m.boundingSphere = b.sphere;
+      if (this.opts.tint && p.layer === undefined) whiteCopies(m);
       const prev = old[k];
       if (prev) m.instanceMatrix.array.set(prev.instanceMatrix.array.subarray(0, b.count * 16));
       this.group.add(m);

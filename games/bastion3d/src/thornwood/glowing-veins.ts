@@ -1,5 +1,5 @@
 // Light in the veins, eyes and gems of the Thornwood's creatures, found by colour on their own surface map. One node
-// graph for all of them: what differs is numbers, so they share one shader.
+// graph for all of them and for the canyon's, which have none: what differs is numbers, so they share one shader.
 import { perMaterial } from '@wc3dev/render';
 import { dot, max, mix, smoothstep, texture, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
@@ -17,6 +17,7 @@ const SHINE = {
   cyan: { by: [-1.65, 0, 0], cool: 1, edge: 0.115, gate: 0 },
   green: { by: [0, 1, -1.1], cool: 0, edge: 0.2, gate: 0 },
   amber: { by: [1, 0, -3], cool: 0, edge: 0.52, gate: 1 },
+  none: { by: [0, 0, 0], cool: 0, edge: 1, gate: 0 },
 } as const satisfies Record<string, Shine>;
 export type Tone = keyof typeof SHINE;
 
