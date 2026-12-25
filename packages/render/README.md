@@ -15,11 +15,9 @@ bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer
   // tiling { alb, nrm }, drawn by bakeQueued(renderer); raw: bakeTarget, bakePass(r, rt, node | bakeMaterial(node))
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, imp): vec4 → crackGlow(vec4): vec3
 sstep(a, b, x): float; uRgb([r, g, b]): uniform; opaque(rgb): colorNode; casterFrustum(view, toLight, drop, out)
-surfMat(o, { uTime, uRage }): MeshPhysicalNodeMaterial; bumpNormal(h, scale): vec3; normalVariance(n): roughness AA
-imageTexture(), loadImage(tex, url): detail map; triplanar(tex, restPos, restNormal, scale): vec4 (no UVs)
 perMaterial(node, read), shareGraph(from, to) // one graph = one generated shader per kind; each draw reads its values
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, fogLook, moonDir, drawn, follow(x, y, z),
-  // shadowFrustum() }; tone mapping, fog (fogLook uniforms), env, hemi, moon, key light, sky; skipHiddenMatrices(scene)
+  // shadowFrustum() }; tone mapping, fog (fogLook uniforms), env, hemi, moon, key light, sky
 gradedPipeline(renderer, scene, camera, { time, bloom?, variants?, finish?(rgb, src) }): { set, render, renderAll }
 new ShockRings(n, HOT_RING | DUST_RING, segs?).mesh, new FlashLights({ n, color, range, decay }).group: fire(color?)
 new Debris(geo, mat, n, rng, grav?, ground?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks

@@ -89,4 +89,14 @@ const forest: Pattern = (uv: V2) => {
   return { alb: c, h: needles.mul(0.3).add(n.mul(0.15)).add(0.4), r: float(0.9) };
 };
 
-export const GROUND_PATTERNS = { rock, dirt, grass, mud, cobble, forest } as const;
+const bark: Pattern = (uv: V2) => {
+  const w = tileFbm(vec2(uv.x.mul(10), uv.y.mul(3)).add(2), vec2(10, 3), 3);
+  const f = abs(tileNoise(vec2(uv.x.mul(10).add(w.mul(1.5)), uv.y.mul(1.5)), vec2(10, 1.5)));
+  const ridge = smoothstep(0, 0.35, f);
+  const fine = tileFbm(uv.mul(vec2(40, 16)), vec2(40, 16), 3);
+  const c = mix(vec3(0.05, 0.04, 0.035), vec3(0.2, 0.16, 0.12), ridge).mul(fine.mul(0.3).add(0.85));
+  const moss = smoothstep(0.25, 0.6, tileFbm(uv.mul(vec2(4, 2)).add(5), vec2(4, 2), 4)).mul(ridge);
+  return { alb: mix(c, vec3(0.09, 0.13, 0.05), moss.mul(0.7)), h: ridge.mul(0.8).add(fine.mul(0.15)), r: float(0.85) };
+};
+
+export const GROUND_PATTERNS = { rock, bark, dirt, grass, mud, cobble, forest } as const;

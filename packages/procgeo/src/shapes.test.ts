@@ -1,20 +1,7 @@
-// Shape builders and mesh ops: sizes, placement, seams, two-sided shells, transformed copies, merging.
+// Shape builders and mesh ops: sizes, placement, seams, transformed copies, merging.
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import {
-  beamGeo,
-  blobGeo,
-  deform,
-  lumpy,
-  merge,
-  prismGeo,
-  ragGeo,
-  roughBox,
-  stakeGeo,
-  triCount,
-  twoSided,
-  xf,
-} from './index.ts';
+import { beamGeo, blobGeo, deform, lumpy, merge, roughBox, stakeGeo, triCount, xf } from './index.ts';
 
 const box = (g: THREE.BufferGeometry): THREE.Box3 => {
   g.computeBoundingBox();
@@ -35,33 +22,12 @@ describe('shapes', () => {
     expect(pts.size).toBe(98);
   });
 
-  it('prismGeo stands on y = 0, peaks at h and overhangs by `over` on each side', () => {
-    const b = box(prismGeo(2, 1.5, 3, 0.25));
-    expect(b.min.toArray()).toEqual([-1.25, 0, -1.75]);
-    expect(b.max.toArray()).toEqual([1.25, 1.5, 1.75]);
-  });
-
   it('beamGeo spans the two points with its cross-section', () => {
     const g = beamGeo([0, 0, 0], [0, 4, 0], 0.2, 0.2, 0);
     const b = box(g);
     expect(b.min.y).toBeCloseTo(0);
     expect(b.max.y).toBeCloseTo(4);
     expect(b.max.x - b.min.x).toBeCloseTo(0.2);
-  });
-
-  it('ragGeo hangs from y = 0 to about -h and is two-sided', () => {
-    const g = ragGeo(0.3, 0.5, 1, { seg: 10, rows: 2 });
-    const b = box(g);
-    expect(b.max.y).toBeCloseTo(0, 2);
-    expect(b.min.y).toBeCloseTo(-1, 2);
-    expect(triCount(g)).toBe(2 * 2 * 10 * 2);
-  });
-
-  it('a jagged, open rag hangs lower and leaves its front gap', () => {
-    const g = ragGeo(0.3, 0.5, 1, { jag: 0.2, open: 1 });
-    expect(box(g).min.y).toBeLessThan(-1);
-    const p = g.getAttribute('position');
-    for (let i = 0; i < p.count; i++) expect(Math.atan2(p.getX(i), p.getZ(i)) ** 2).toBeGreaterThan(0.24);
   });
 
   it('blobGeo with lumpy is a seamless, scaled ellipsoid', () => {
@@ -84,18 +50,6 @@ describe('mesh ops', () => {
     expect(n.getX(4)).toBeCloseTo(-Math.SQRT1_2);
     expect(n.getY(4)).toBeCloseTo(0);
     expect(n.getZ(4)).toBeCloseTo(Math.SQRT1_2);
-  });
-
-  it('twoSided doubles the triangles with an inset, flipped copy', () => {
-    const one = new THREE.PlaneGeometry(1, 1);
-    const g = twoSided(one, 0.01);
-    expect(triCount(g)).toBe(2 * triCount(one));
-    const n = g.getAttribute('normal');
-    const z = g.getAttribute('position');
-    const last = n.count - 1;
-    expect(n.getZ(0)).toBe(1);
-    expect(n.getZ(last)).toBe(-1);
-    expect(z.getZ(last)).toBeCloseTo(-0.01);
   });
 
   it('xf moves, turns and scales a copy and leaves the source alone', () => {

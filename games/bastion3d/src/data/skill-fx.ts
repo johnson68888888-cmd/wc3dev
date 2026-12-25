@@ -28,7 +28,7 @@ export const FLARE_FX = {
 /** Dawn: a narrow shaft between the wings with pools of light under the falling feathers. */
 export const DAWN_FX = {
   pillar: { life: 1.27, h: 17, r0: 0.47, r1: 1.46, rise: 0.14, color: [1.53, 0.95, 0.47] },
-  core: { r0: 0.2, r1: 0.57 },
+  core: { r0: 0.2 },
   disc: { life: 2.4, grow: 0.22, y: 0.15, color: [1.15, 0.69, 0.18] },
   motes: 90,
   moteJet: { speed: [2.5, 6], jitter: 1.2, life: [1.2, 2.4], size: [0.06, 0.14] },

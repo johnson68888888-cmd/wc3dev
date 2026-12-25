@@ -4,10 +4,9 @@
 import { canHit } from '../sim/faction.ts';
 import type { P3 } from '../sky/act-kit.ts';
 import { groundY } from '../world/heights.ts';
-import { type ArcaneShot, nextId, REALM, sign } from './realm.ts';
+import { type ArcaneShot, REALM, sign } from './realm.ts';
 
 export interface Ward {
-  readonly id: number;
   readonly who: number;
   readonly f: number;
   /** Part of a ball of radius `r` round (x, z): `half` radians to each side of `yaw`. */
@@ -24,8 +23,8 @@ export interface Ward {
   held: number;
 }
 export const WARDS: Ward[] = [];
-export function raiseWard(w: Omit<Ward, 'id' | 'from' | 'held'>): Ward {
-  const own = { ...w, id: nextId(), from: REALM.time, held: 0 };
+export function raiseWard(w: Omit<Ward, 'from' | 'held'>): Ward {
+  const own = { ...w, from: REALM.time, held: 0 };
   WARDS.push(own);
   return own;
 }

@@ -4,11 +4,8 @@ import type { ModelPart } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { CITY_SCALE } from '../data/building-study.ts';
 import { FIRE_SCALE } from '../data/shots.ts';
-import { HORDE_MAT, SURF_MAT } from '../render/materials.ts';
-import { LAYER_ATTR } from '../render/tri-mat.ts';
 import { studyModels } from './building-glb.ts';
 import { siegeKeys } from './siege-parts.ts';
-import { isHordeModel } from './site-logic.ts';
 import { gateFlags } from './site-props.ts';
 
 /** A flame on a building (any level), model space m: size `s`, `lit` casts light. */
@@ -60,20 +57,15 @@ export const MODEL_KEYS: readonly string[] = [
     studyModels.has(k),
   ),
 ];
-/** Stand-in for a model without a GLB (Node tests): a 1 m box on the ground, layer 0 of the shared surface. */
-function standIn(key: string): ModelPart[] {
-  const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  geo.setAttribute(
-    LAYER_ATTR,
-    new THREE.Float32BufferAttribute(new Float32Array(geo.getAttribute('position').count), 1),
-  );
-  return [{ geo, mat: isHordeModel(key) ? HORDE_MAT : SURF_MAT }];
-}
+/** Stand-in for a model without a GLB (Node tests): a 1 m box on the ground. */
+const standIn = (): ModelPart[] => [
+  { geo: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), mat: new THREE.MeshStandardNodeMaterial() },
+];
 /** Parts of model `key`, shared geometry built once. */
 export function modelParts(key: string): ModelPart[] {
   let parts = MODEL_CACHE.get(key);
   if (!parts) {
-    parts = standIn(key);
+    parts = standIn();
     MODEL_CACHE.set(key, parts);
   }
   if (key === 'gate' && !MODEL_CACHE.has('gatePennants')) {

@@ -9,7 +9,7 @@ export const WIDOW = { hp: 24000, dmg: 150, wakes: 0.5 } as const;
 /** Every wound of hers leaves a mark on the living; three of them are spent by her next ordinary blow. */
 export const BLOOD_PACT = { full: 3, lasts: 7, share: 0.55, heals: 0.3 } as const;
 /** Her bare hand: across, back, and shut; what it left in the ground bursts as it shuts. */
-export const TALONS = { from: 2, reach: 17, fan: 0.95, share: 0.42, opens: 0.75 } as const;
+export const TALONS = { reach: 17, fan: 0.95, share: 0.42, opens: 0.75 } as const;
 /** Showers one after the other along the line of the crowd; thorns stand where they fell. */
 export const SHOWER = {
   far: 24,
@@ -59,7 +59,6 @@ const MOVES: Record<WidowMove, CalamityMove> = {
   },
 };
 export const PALE_NATURE: Nature = {
-  id: 'V12',
   name: '白夜终宴·白夜遗后',
   hp: WIDOW.hp,
   speed: (WALK.stride ?? 1) / WALK.seconds,

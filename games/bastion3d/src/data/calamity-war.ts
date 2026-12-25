@@ -137,7 +137,7 @@ export const HUNT = {
 /** Walking on a map: seconds between two plans of a way, how near a waypoint counts, and how fast it hurries where
  *  nobody is about; seconds until it is set free where it does not get on: from ground that leads nowhere, from other
  *  ground, and where a leap has carried it into a pocket. */
-export const WAY = { plan: 3, near: 1.4, far: 70, hurry: 1.9, out: 6, stuck: 14, lost: 40, shut: 0.8 } as const;
+export const WAY = { plan: 3, near: 1.4, hurry: 1.9, out: 6, stuck: 14, lost: 40, shut: 0.8 } as const;
 
 /** The slighter forms reach so many times further with all but their great moves; the pictures go with it. */
 export const LONGER = { forms: new Set<CalamityId>(['N01', 'N02', 'V12', 'V13']), by: 1.5 } as const;

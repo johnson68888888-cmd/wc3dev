@@ -10,7 +10,6 @@ interface Was {
   p: At;
 }
 interface Step extends Was {
-  yaw: number;
   seed: number;
 }
 interface Past {
@@ -22,7 +21,6 @@ interface Past {
 export interface Worn {
   readonly m: Mage;
   readonly b: MageBody;
-  readonly t: number;
   readonly now: number;
   /** 0..1: how much of it there is; it goes out with her. */
   readonly on: number;
@@ -90,7 +88,7 @@ export function steps(w: Worn, gap: number, lasts: number, draw: (s: Step, age: 
   const last = own[own.length - 1];
   if (last && w.now < last.t) own.length = 0;
   if (!own.length || Math.hypot(x - last.p[0], z - last.p[2]) > gap)
-    own.push({ t: w.now, p: [x, y, z], yaw: w.m.yaw, seed: (last?.seed ?? w.m.who) + 1 });
+    own.push({ t: w.now, p: [x, y, z], seed: (last?.seed ?? w.m.who) + 1 });
   // the mark under it lasts as long as it stands there
   else last.t = Math.max(last.t, w.now - lasts * 0.45);
   while (own.length > 1 && w.now - own[0].t > lasts) own.shift();

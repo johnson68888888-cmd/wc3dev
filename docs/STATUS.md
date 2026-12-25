@@ -22,7 +22,7 @@ Work now is optimisation and new content.
   no import cycles, no parameter reassignment, no floating promises, sorted imports. The other CLAUDE.md rules are
   text scans in `scripts/docs.test.ts` (docs match the code) and `scripts/rules.test.ts` (code rules); each file's
   header lists what it checks.
-- **Packages**: `core`, `input`, `procgeo`, `figure`, `brute`, `sfx`, `rts`, `render`, `devtools`, `kernels`
+- **Packages**: `core`, `input`, `procgeo`, `figure`, `sfx`, `rts`, `render`, `devtools`, `kernels`
   (Rust → WebAssembly flow field and wide-path search; API in each README). No `ui` package yet (CLAUDE.md §3): extract
   one when a second game shares a HUD component.
 - **bastion3d**: sim is strict TS without DOM / three (`tsconfig.sim.json`, checked); every change goes through

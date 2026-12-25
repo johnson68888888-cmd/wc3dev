@@ -23,7 +23,7 @@ export function castEvent(key: SkillKey, x: number, z: number, lv: number): void
   noiseAt(x, z, ZOMBIE.noiseSkill);
 }
 
-// area query scratch: a module-level visitor, no closure per cast; stunned / killed count the last call's stuns / kills
+// area query scratch: a module-level visitor, no closure per cast; killed counts the last call's kills
 type AreaSource = 'hero' | 'summon' | 'decay';
 export const area = {
   x: 0,
@@ -33,8 +33,6 @@ export const area = {
   stun: 0,
   slow: 0,
   burn: 0,
-  hits: 0,
-  stunned: 0,
   killed: 0,
   skip: -1,
   source: 'hero' as AreaSource,
@@ -45,13 +43,9 @@ function areaVisit(i: number, d2: number): void {
   const dist = Math.sqrt(d2);
   const rad = ZT[Z.type[i]].rad;
   if (dist - rad > area.r) return;
-  area.hits++;
   if (area.slow > 0) zStatusAdd(i, 'slow', area.slow);
   if (area.burn > 0) zStatusAdd(i, 'burn', area.burn);
-  if (area.stun > 0 && Z.type[i] !== ZTYPE.boss) {
-    zStatusAdd(i, 'stun', area.stun);
-    area.stunned++;
-  }
+  if (area.stun > 0 && Z.type[i] !== ZTYPE.boss) zStatusAdd(i, 'stun', area.stun);
   const before = Z.hp[i];
   heroHit(i, area.dmg, area.atk, area.burn > 0, area.source === 'summon');
   if (Z.state[i] === ZSTATE.dying) area.killed++;
@@ -89,8 +83,6 @@ export function heroArea(
   area.burn = burn;
   area.skip = skip;
   area.source = source;
-  area.hits = 0;
-  area.stunned = 0;
   area.killed = 0;
   zEach(x, z, r + MAX_RAD, areaVisit);
 }

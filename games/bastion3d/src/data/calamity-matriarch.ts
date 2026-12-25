@@ -79,7 +79,6 @@ const MATRIARCH_MOVES: Record<MatriarchMove, CalamityMove> = {
 };
 export const MATRIARCH_NATURE: Nature = {
   ...MATRIARCH,
-  id: 'M33',
   close: BITE.reach * 0.92,
   scale: 0.6,
   tall: 17.6,

@@ -11,18 +11,15 @@ import {
   fract,
   length,
   mix,
-  normalView,
   normalWorld,
   positionGeometry,
   positionWorld,
-  screenUV,
   sin,
   smoothstep,
   uniform,
   vec2,
   vec3,
   vec4,
-  viewportSharedTexture,
 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { groundSheet } from '../fx/ground-sheet.ts';
@@ -100,35 +97,6 @@ export function nightFloor(
       return vec4(light.mul(smoothstep(0, 0.2, at.w)), inside.mul(at.w));
     })(),
   );
-}
-/** Where space is pressed together: what lies behind is drawn round a black heart with a burning edge.
- *  `life`: x the weight 0..1, y seconds, z heat of the edge. */
-export function lensInk(life: Dial): T.MeshBasicNodeMaterial {
-  const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  m.colorNode = Fn(() => {
-    const facing = normalWorld.dot(look().negate()).clamp(0, 1);
-    // distance from the middle as it is seen: 0 the heart, 1 the rim
-    const b = facing.mul(facing).oneMinus().max(0).sqrt();
-    const way = normalView.xy;
-    const hold = b.oneMinus().pow(1.4).mul(life.x);
-    const twist = hold.mul(2.6);
-    const [c, s] = [cos(twist), sin(twist)];
-    const bent = vec2(way.x.mul(c).sub(way.y.mul(s)), way.x.mul(s).add(way.y.mul(c)));
-    const behind = viewportSharedTexture(screenUV.sub(bent.mul(vec2(0.1, -0.16)).mul(hold))).rgb;
-    const heart = life.x.mul(0.34);
-    const dark = smoothstep(heart.mul(0.92), heart.mul(1.1), b);
-    const angle = way.y.atan(way.x);
-    const grain = snoise(vec3(vec2(cos(angle.sub(life.y.mul(5))), sin(angle.sub(life.y.mul(5)))).mul(2.4), b.mul(9)));
-    const ring = sstep(0.045, 0, b.sub(heart.mul(1.16)).abs());
-    const halo = b.sub(heart.mul(1.16)).max(0).mul(-9).exp().mul(grain.mul(0.45).add(0.6));
-    const hot = mix(vec3(0.16, 0.6, 2), vec3(1.7, 1.9, 2.3), ring);
-    const light = hot
-      .mul(ring.mul(1.5).add(halo.mul(0.55)))
-      .mul(life.z)
-      .mul(sstep(1, 0.75, b));
-    return vec4(behind.mul(dark).add(light.mul(dark.mul(0.75).add(0.25))), 1);
-  })() as T.Node<'vec4'>;
-  return m;
 }
 /** The little sun: boiling plasma that turns with its ball, drawn out into bands when it whirls. `life`: x seconds,
  *  y heat, z 0..1 of it gone, w how fast it whirls. */

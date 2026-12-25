@@ -1,6 +1,6 @@
-// Tree geometry: fir trunks with alpha-card branch whorls, and a bare dead tree.
+// Tree geometry: alpha-card branch whorls of the fir, and a bare dead tree.
 import { rng, TAU } from '@wc3dev/core';
-import { type BranchShape, branchGeos, merge, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
+import { type BranchShape, branchGeos, merge, V3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 
 /** Growing index / attribute lists for the branch cards. */
@@ -69,7 +69,6 @@ class Cards {
 
 export interface PineGeo {
   fol: THREE.BufferGeometry;
-  trunk: THREE.BufferGeometry;
   H: number;
 }
 /** Card segments (along, across) per LOD: 0 near, 1 far, 2 distant shadow proxy (flat cards, half the triangles). */
@@ -105,13 +104,7 @@ export function pineGeos(seed: number, whorls = 9, lod: 0 | 1 | 2 = 0): PineGeo 
   }
   C.vcard(0.3, H - 0.25, 0.75, 0.5);
   C.vcard(0.3 + Math.PI / 2, H - 0.25, 0.75, 0.5);
-  const spine: Vec3[] = [
-    [0, -0.3, 0],
-    [0.04, H * 0.5, 0],
-    [0, H + 0.2, 0],
-  ];
-  const trunk = tubeGeo(spine, (t) => 0.2 * (1 - t) + 0.03, { tub: 5, rad: 7, lump: 0.08, cap0: false });
-  return { fol: C.geometry(), trunk, H };
+  return { fol: C.geometry(), H };
 }
 
 /** Tube segments (along, around trunk, around branches) per LOD: 0 near, 1 far, 2 distant shadow proxy. */

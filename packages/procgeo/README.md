@@ -9,10 +9,7 @@ points / rotations are `Vec3 = readonly [x, y, z]`, scales `number | Vec3`.
 - `deform(geo, fn(v))` moves every vertex in place + smooth normals; `blobGeo(fn, w, h)` deformed sphere;
   `lumpy(sx, sy, sz, amt, freq, seed)` ready-made deform.
 - `stakeGeo(h, r, seed, tip?)` sharpened stake, base at y = 0 (palisades).
-- `roughBox(w, h, d, amt, seg, seed)` noisy box; `prismGeo(w, h, d, over)` solid gable prism;
-  `beamGeo(a, b, w, h, amt)` box stretched between two points;
-  `ragGeo(r0, r1, h, {jag, open, sz, flare, folds, foldAmp, seed})` two-sided hanging shell (skirts, coat tails, torn
-  sleeves, capes); `twoSided(geo, inset)`.
+- `roughBox(w, h, d, amt, seg, seed)` noisy box; `beamGeo(a, b, w, h, amt)` box stretched between two points.
 - `branchGeos(rng, BranchShape { segs, bend, maxDepth, children(d), at, spread, shorten(), taper, childRad(t),
   tube(d) }, base, dir, len, rad)` bare branching tree → one tube per branch (merge them).
 - `heightField({ half, inner, step, outerStep }, (x, z) => y)` terrain grid on XZ: `step` spacing within ±inner,
@@ -20,6 +17,3 @@ points / rotations are `Vec3 = readonly [x, y, z]`, scales `number | Vec3`.
   bumpy flat ground rising into noise hills (Hills: bump, bumpK, bumpOct, from, full, hillK, amp, base).
 - `xf(geo, pos, rot, scale)` transformed copy (drops uv); `merge(geos)`; `instancedGeo(geo, count = 0)` instanced copy;
   `triCount(geo | object)` triangles (instanced meshes × their count).
-- `smoothNormals(geo)` three's `computeVertexNormals` result bit for bit, ~7x faster: use it for built geometry.
-- Crowd tagging: `tag(geo, part, rgb, skin)` and `tagBy(geo, part, (x, y, z) => [r, g, b, skin])` add
-  `color`, `aPart`, `aSkin` attributes.

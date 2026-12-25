@@ -48,7 +48,7 @@
 - **数据和逻辑分离**：所有数值在 `games/bastion3d/src/data/*.ts`；`design.test.ts` 等测试核对设计文档（DESIGN.md 和
   `design/*.md`）里的数字与数据表一致，所以改数值要同时改设计文档。
 - 大量实体用 `core` 的 packed 存储（僵尸 `zombies.ts`），实体之间只用 branded 整数 id（`ids.ts`）。
-- 共享包在 `packages/`（core、input、render、procgeo、figure、brute、sfx、rts、devtools），
+- 共享包在 `packages/`（core、input、render、procgeo、figure、sfx、rts、devtools），
   每个包的 README ≤ 40 行写导出 API；游戏只写规则、数据、内容。文件索引：`npm run codemap` 生成 `docs/CODEMAP.md`。
 
 ## 3. 各系统速查（bastion3d，路径相对 `games/bastion3d/src/`）
@@ -104,8 +104,7 @@
   （`SNOW_UP`）。源图、`tools/build.mjs`（减面、LOD、压缩）和 `tools/view.mjs`（多角度预览）在仓库外 `D:\hunyuan_tree`。
 - 冰霜巨龙使用 `frost-wyrm.glb` 和独立骨架。`wyrm-glb.ts` 按速度混合飞行和悬停，在头颈上叠加吐息，
   `wyrm-motion.ts` 用下颌的 Mouth 挂点同步吐息起点。模型和动作由 `dragon.mjs` 制作。
-- 管线：加性实例特效统一走 `glowFamily`（`glows.ts`，一个程序，按 uniform 选分支），`surfMat` 的种类和参数
-  都是 uniform（首领全身一个程序）。新加特效先放进 `GLOW`，不要再单独建材质。
+- 管线：加性实例特效统一走 `glowFamily`（`glows.ts`，一个程序，按 uniform 选分支）。新加特效先放进 `GLOW`，不要再单独建材质。
 - 通道约定：士兵 b0 行走、b1 攻击、b2 后坐，b3 = 风格 id（弩 0、步枪 1、英雄 2）+ 受击 × 0.4（两个值打包在
   一个通道，比较脆弱，新增风格或通道前先改编码）；僵尸 b0 是受击闪白。实例顶点缓冲已用 6 个，上限 8。
 - 动作源表的检查走 CPU：`packages/figure/src/fk.ts` 的 `evalPosePoint` / `zeroPose` / `armClash` 断言握持和手臂不穿胸

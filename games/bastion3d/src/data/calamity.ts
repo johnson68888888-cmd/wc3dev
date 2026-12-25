@@ -26,7 +26,6 @@ export interface CalamityMove {
 }
 /** Distances in metres, `turn` in radians a second. */
 export interface Nature {
-  id: CalamityId;
   name: string;
   hp: number;
   speed: number;

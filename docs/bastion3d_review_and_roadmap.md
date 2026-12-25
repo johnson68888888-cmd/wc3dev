@@ -4,6 +4,7 @@
 设计和数值以 `games/bastion3d/DESIGN.md` 和 `design/` 为准；清理规则见 [`docs/rules/housekeeping.md`](rules/housekeeping.md)。
 2026-12-19 整理：已完成的条目和当初的分析都删了，要查当时怎么想的看 `git log -- docs/bastion3d_review_and_roadmap.md`。
 2026-12-22 两次复核：上午对着 e751a48，傍晚对着 11c3d6cf，删掉已做完的，补上漏记的，过时文档已全部改完。
+2026-12-25 又清了一轮没人用的代码和数据（对着 38fd9e2），下面的条目没有新增做完的。
 
 不变的约束：
 
@@ -19,7 +20,7 @@
 | 兵种与怪物技能开工 | [`design/unit-skills.md`](../games/bastion3d/design/unit-skills.md) 第 8 节 | 方案已定、代码未开工；说开工就分四步，每步单独合并。荆棘古林的四种野怪和三名雇佣兵已进对局，专属技能（第 3.5 节）也在这批里；鹿王三招一光环已做 |
 | 装备区重排 | `hud/hero-panel.tsx`、`ready-panel.tsx`、`material-shelf.tsx`、`wish-panel.tsx` | 只做了抽屉互斥。还没做：入口合并（「换上更好的」头尾各一个，整备的「分解多余」和「一键分解」口径不同）、版面重新分组 |
 | 技能升级「＋」单独一排 | `style/hero-slots.css` 的 `[data-act="learn"]` | 现在在技能格右上角，约 25 px，点偏会放出技能；原位加号是用户在 R-070 确认过的 |
-| 两张没人用的地标原图 | `art/terrain/landmarks128.webp`、`landmarks256.webp` | C-063 地标头像的底图，代码和清单都没引用；留着当原件还是删 |
+| 没人用的美术原件 | `art/terrain/landmarks128.webp`、`landmarks256.webp`（共 0.2 MB），`art/legion/A03`（三首龙骸，21.5 MB） | 前两张是 C-063 地标头像的底图，代码和清单都没引用；A03 已停用，游戏里没有对应模型。留着当原件还是删 |
 
 ## 二、玩法与内容
 

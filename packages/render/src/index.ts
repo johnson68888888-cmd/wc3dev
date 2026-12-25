@@ -1,5 +1,4 @@
 // @wc3dev/render: WebGPU renderer start-up and shared TSL pieces (noise, materials, sky, particles, post).
-export { bumpNormal, normalVariance } from './bump.ts';
 export { type CellLevel, type CellOpts, type CellPart, type Eye, InstanceCells, SHADOW_LAYER } from './cells.ts';
 export { hideInstance, showInstance } from './cells-hide.ts';
 export { compileAhead, compileLate, markLate } from './compile-ahead.ts';
@@ -8,7 +7,6 @@ export { type CutSide, cutModel } from './cut-model.ts';
 export { EMBERS, SPARKS } from './data/fire.ts';
 export { DUST_RING, HOT_RING } from './data/rings.ts';
 export { Debris } from './debris.ts';
-export { imageTexture, loadImage, triplanar } from './detail-map.ts';
 export { Flames } from './flames.ts';
 export { FlashLights, type FlashPool } from './flash-lights.ts';
 export { floatAttribute, worldGeometry } from './float-attribute.ts';
@@ -46,10 +44,8 @@ export {
 } from './quality.ts';
 export { release } from './release.ts';
 export { type RingLook, ShockRings } from './shock-rings.ts';
-export { skipHiddenMatrices } from './shown-matrices.ts';
 export type { NightSkyOpts } from './sky.ts';
 export { type NightStage, type NightStageOpts, nightStage } from './stage.ts';
-export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat } from './surf-mat.ts';
 export {
   type Baked,
   bakeLayers,
