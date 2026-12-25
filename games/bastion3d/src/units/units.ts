@@ -18,6 +18,7 @@ import { backlash } from '../gear/backlash.ts';
 import { weaponBonus } from '../gear/gems.ts';
 import { setLive } from '../gear/sets.ts';
 import { runTaken } from '../meta/run-stats.ts';
+import { domainBoon } from '../scenario/domain-won.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
 import { fielderOf, HUMAN } from '../sim/faction.ts';
@@ -259,10 +260,9 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1, exac
   if (!s.alive || DEV.god) return;
   const h = G.hero;
   if (s.def.hero && (h.st.unbowed > 0 || h.st.bladestorm > 0)) return;
-  const wound = s.def.hero ? backlash('wound') : summonTake(s);
-  const share = exact
-    ? 1
-    : wound * dmgMul(atk, s.def.armorType) * armorCut(soldierArmor(s)) * wardTake(s) * bulwarkTake(s);
+  const wound = (s.def.hero ? backlash('wound') : summonTake(s)) * (1 - domainBoon('court'));
+  const held = dmgMul(atk, s.def.armorType) * armorCut(soldierArmor(s)) * wardTake(s) * bulwarkTake(s);
+  const share = exact ? 1 : wound * held;
   const hit = s.def.guest ? GUEST.rules.take(s, dmg, share) : dmg;
   const was = s.hp;
   s.hp -= GUEST.rules.ward(s.f, s.x, s.z, hit * share);

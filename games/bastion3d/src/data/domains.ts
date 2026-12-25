@@ -161,7 +161,7 @@ export const DOMAIN_GAP = {
   trail: 4.5,
 } as const;
 /** A domain on the minimap: opacity of its ground and border (0 to 255), the border's width in cells, and its name
- *  (bone once known, dim before) over a dark edge. */
+ *  (bone once known, dim before, gold once won) over a dark edge. */
 export const DOMAIN_INK = {
   fill: 74,
   edge: 220,
@@ -169,5 +169,6 @@ export const DOMAIN_INK = {
   font: '900 12px "Noto Serif SC", serif',
   ink: '#ece3d0',
   dim: '#9d9384',
+  won: '#ffdd00',
   shade: 'rgba(0,0,0,0.8)',
 } as const;

@@ -1,7 +1,7 @@
 // Mouse over a building or a neutral landmark in the world: its tip follows the pointer; view only.
 import { bBurning } from '../fire/building-fire.ts';
 import { buildingHoverText } from '../hud/building-hover-text.ts';
-import { siteHoverText } from '../hud/site-hover-text.ts';
+import { domainLines, siteHoverText } from '../hud/site-hover-text.ts';
 import { aim, type RichTip, SESSION, type TipState, tip } from '../hud/state.ts';
 import { hideTip, moveTip } from '../hud/tooltip.tsx';
 import { placeUnder } from '../input/building-pick.ts';
@@ -36,7 +36,7 @@ function tipAt(x: number, y: number): RichTip | null {
   const { b, site } = placeUnder(x, y);
   if (b) return buildingHoverText(b, bBurning(b));
   const d = LAYER.doc?.sites[site];
-  return d ? siteHoverText(siteName(site), d, !!G.scn.own[site]) : null;
+  return d ? siteHoverText(siteName(site), d, !!G.scn.own[site], domainLines(site)) : null;
 }
 
 /** Per frame: the building or landmark under the mouse (looked up when the pointer moved, else every few frames: its

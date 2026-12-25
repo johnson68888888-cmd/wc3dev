@@ -15,6 +15,7 @@ import { isDefaultRules } from '../data/rules.ts';
 import { SKILL_KEYS } from '../data/skills.ts';
 import type { Gear } from '../gear/gear.ts';
 import { LEDGER_START, RS, RUN, RUN_PERIOD } from '../meta/run-stats.ts';
+import { sceneHash } from '../scenario/scn-hash.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { rngStates } from '../sim/sim-rng.ts';
@@ -155,20 +156,6 @@ function campHash(h: Hasher): void {
   for (const hash of [courtHash, skyHash, arcaneHash, calamityHash]) hash(h);
   if (G.unsealed.freed || G.unsealed.slain || G.unsealed.kneels) h.str(JSON.stringify(G.unsealed));
   sceneHash(h);
-}
-/** The map layer's landmarks, triggers and sky, and what the match remembers of its lords. */
-function sceneHash(h: Hasher): void {
-  const sc = G.scn;
-  if (sc.mercenaries) h.str('mercenaries');
-  if (sc.emperorFell) h.str('emperor').num(sc.emperorFell);
-  for (let k = 0; k < sc.own.length; k++) {
-    // Like terrain, untouched seeded sites need no hash contribution on fixed waves.
-    if (sc.rim.length && !sc.own[k] && !sc.prog[k] && !sc.cd[k]) continue;
-    if (sc.rim.length) h.num(sc.rim[k].cell).str(sc.rim[k].kind);
-    h.num(sc.own[k]).num(sc.prog[k]).num(sc.cd[k]);
-  }
-  for (const f of sc.fired) h.num(f ? 1 : 0);
-  h.num(sc.zones).num(sc.surge).num(sc.wx).num(sc.stormT);
 }
 /** Forge materials, custom rules (only when non-default) and what the legacy start command brought. */
 function metaHash(h: Hasher): void {

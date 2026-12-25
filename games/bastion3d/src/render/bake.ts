@@ -2,9 +2,10 @@
 import { type Baked, bakeLayers, bakeQueued, bakeTexture } from '@wc3dev/render';
 import { ALPHA_PATTERNS } from './bake-alpha.ts';
 import { GROUND_PATTERNS } from './bake-ground.ts';
+import { SOIL_PATTERNS } from './bake-soil.ts';
 import { renderer } from './render.ts';
 
-const PATTERNS = { ...GROUND_PATTERNS, ...ALPHA_PATTERNS };
+const PATTERNS = { ...GROUND_PATTERNS, ...SOIL_PATTERNS, ...ALPHA_PATTERNS };
 /** Patterns of the triplanar surface materials: one 512² array texture pair, layer = index here. */
 export const SURF_NAMES = ['rock', 'bark'] as const;
 export type SurfName = (typeof SURF_NAMES)[number];
@@ -13,7 +14,7 @@ export type SurfName = (typeof SURF_NAMES)[number];
  * of one pair per layer, which kept it over WebGPU's default limit of 16 sampled textures per stage.
  */
 const GROUND_SETS = {
-  fine: { size: 1024, layers: { dirt: 3, grass: 2.5 } },
+  fine: { size: 1024, layers: { dirt: 3, grass: 2.5, cinder: 4, mould: 3, seabed: 3, marble: 1.6, astral: 1.6 } },
   coarse: { size: 512, layers: { forest: 2.5, mud: 2, cobble: 4 } },
 } as const;
 type GroundSet = keyof typeof GROUND_SETS;

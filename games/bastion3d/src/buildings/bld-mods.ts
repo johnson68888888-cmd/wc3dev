@@ -5,6 +5,7 @@ import { SETS } from '../data/sets.ts';
 import { GARRISON } from '../data/units.ts';
 import { setLive } from '../gear/sets.ts';
 import { legionDmg, legionRate, techBldRange, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
+import { domainBoon } from '../scenario/domain-won.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { sight } from '../sim/game-state.ts';
 import type { Building } from './buildings.ts';
@@ -16,7 +17,7 @@ export const bldRange = (b: Building): number =>
 /** Building b's shot damage now: own damage and its garrison's, × weapon tech. */
 export const bldDmg = (b: Building): number =>
   ((b.st.dmg ?? 0) + GARRISON.dmg * b.garN) *
-  (b.f === HUMAN ? techDmgMul() * legionDmg() : hordeRefined(b.f, 'weapon'));
+  (b.f === HUMAN ? techDmgMul() * legionDmg() * (1 + domainBoon('sky')) : hordeRefined(b.f, 'weapon'));
 
 export const bldRate = (b: Building): number => (b.st.rate ?? 1) * (b.f === HUMAN ? techRateMul() * legionRate() : 1);
 

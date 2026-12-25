@@ -9,18 +9,23 @@ import {
   clamp,
   int,
   max,
+  min,
   mix,
   normalize,
   normalWorldGeometry,
   positionWorld,
+  sin,
   smoothstep,
   step,
   texture,
+  uniformArray,
   vec2,
   vec3,
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { DOMAIN_SOIL, SOIL_LOOK } from '../data/domain-soil.ts';
+import { DOMAIN_IDS } from '../data/domains.ts';
 import { CLIFF_LOOK, GROUND, GROUND_LOOK, groundGrid, hillsFor } from '../data/terrain.ts';
 import { SNOW_LOOK, WET } from '../data/weather.ts';
 import { type GroundName, groundLayer } from '../render/bake.ts';
@@ -28,6 +33,7 @@ import { scene } from '../render/render.ts';
 import { GU, IMPACTS } from '../render/uniforms.ts';
 import { zoneTint } from '../scenario/zone-tex.ts';
 import { cliffRock } from './cliff-rock.ts';
+import { domainTex, ROW_STEP } from './domain-tex.ts';
 import { fogLight } from './fog-tex.ts';
 import { HALF } from './grid.ts';
 import { groundY } from './heights.ts';
@@ -49,6 +55,11 @@ export function groundH(x: number, z: number): number {
 }
 
 const xz = positionWorld.xz;
+const soils = DOMAIN_IDS.map((id) => DOMAIN_SOIL[id]);
+/** Per domain: metres of a tile, whether it lies loose, and its layer among the fine ones. */
+const SIZES = uniformArray<'float'>(soils.map((s) => s.size));
+const LOOSE = uniformArray<'float'>(soils.map((s) => (s.loose ? 1 : 0)));
+const LAYERS = uniformArray<'float'>(soils.map((s) => groundLayer(s.tile).layer));
 const sp = texture(splatTex, xz.add(splatWidth.mul(0.5)).div(splatWidth));
 const st = texture(siteTex, mapUV(xz));
 const inMapE = smoothstep(GU.uMapHalf.sub(2), GU.uMapHalf.add(2), max(abs(xz.x), abs(xz.y))).oneMinus();
@@ -84,6 +95,27 @@ function layers(): [V4, V4] {
   const c = tex('cobble', xz.mul(0.55));
   return layer(acc, c[0], c[1], sp.b);
 }
+/** The ground of a neutral domain laid over all that: its own tile, taking over raggedly inside the border. */
+function soil(acc: [V4, V4]): { acc: [V4, V4]; on: F; lit: F } {
+  const own = texture(domainTex, mapUV(xz)).toVar();
+  const row = int(own.g.mul(255 / ROW_STEP).add(0.5)).toVar();
+  const { tx } = groundLayer('dirt');
+  const u = xz.div(SIZES.element(row));
+  const at = int(LAYERS.element(row));
+  // loose ground lies at a second size too, patch by patch, so that it never seems to repeat
+  const far = vec2(dotXZ(0.8, 0.6), dotXZ(-0.6, 0.8)).div(SIZES.element(row).mul(1.73)).add(0.37);
+  const patch = smoothstep(0.3, 0.6, sp.r.mul(0.5).add(sp.a.mul(0.5))).mul(LOOSE.element(row));
+  const a = mix(texture(tx.alb, u).depth(at), texture(tx.alb, far).depth(at), patch).toVar();
+  const n = mix(texture(tx.nrm, u).depth(at), texture(tx.nrm, far).depth(at), patch);
+  // stone by stone and clod by clod: the higher ones reach further out
+  const lie = a.a.sub(0.5).add(sp.r.sub(0.5).mul(0.3)).mul(SOIL_LOOK.ragged);
+  const on = clamp(own.r.mul(2).sub(0.5).add(lie.mul(own.r.oneMinus())), 0, 1)
+    .mul(step(0.004, own.r))
+    .toVar();
+  // a tile's embers and inlays: one colour far above the others (stored as square roots)
+  const lit = smoothstep(0.4, 0.62, max(a.r, a.b).sub(min(a.r, a.b)));
+  return { acc: [mix(acc[0], a, on), mix(acc[1], n, on)], on, lit: lit.mul(on) };
+}
 function dotXZ(a: number, b: number): F {
   return xz.x.mul(a).add(xz.y.mul(b));
 }
@@ -103,7 +135,8 @@ function snowCover(rock: { nw: V3; on: F }): F {
 
 function groundMat(): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
-  const [acc, accN] = layers().map((n) => n.toVar());
+  const own = soil(layers());
+  const [acc, accN] = own.acc.map((n) => n.toVar());
   const tn = accN.xyz.mul(2).sub(1);
   const wn = normalWorldGeometry;
   const flat = normalize(vec3(tn.x.mul(1.2).add(wn.x), wn.y.mul(tn.z), tn.y.mul(1.2).add(wn.z)));
@@ -112,7 +145,9 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   let col: V3 = rgb.mul(rgb).mul(sp.a.mul(0.36).add(0.82));
   col = col.mul(mix(1, 0.45, st.g.mul(inMapE)));
   col = col.mul(mix(1, GROUND_LOOK.wet, smoothstep(GROUND_LOOK.wetFrom, GROUND_LOOK.wetTo, positionWorld.y)));
-  const snow = snowCover(rock).toVar();
+  const snow = snowCover(rock)
+    .mul(mix(1, SOIL_LOOK.snow, own.on))
+    .toVar();
   col = mix(col.mul(mix(1, WET.dark, GU.uWet)), vec3(...SNOW_LOOK.ground), snow);
   const hit = impactCracks(zoneTint(col, xz), xz, GU.uTime, IMPACTS).toVar();
   const terr = texture(terrTex, mapUV(xz)).r;
@@ -132,7 +167,11 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   const line = smoothstep(0.3, 0.45, terr)
     .mul(sstep(0.6, 0.45, terr))
     .mul(show);
-  m.emissiveNode = crackGlow(hit).add(vec3(...GROUND_LOOK.line).mul(line));
+  const pulse = sin(GU.uTime.mul(SOIL_LOOK.rate).add(xz.x.mul(0.21)).add(xz.y.mul(0.17)));
+  const ember = rgb.mul(rgb).mul(own.lit).mul(pulse.mul(SOIL_LOOK.breath).add(1).mul(SOIL_LOOK.glow));
+  m.emissiveNode = crackGlow(hit)
+    .add(ember.mul(rock.on.oneMinus()).mul(fogLight(xz)))
+    .add(vec3(...GROUND_LOOK.line).mul(line));
   return m;
 }
 
