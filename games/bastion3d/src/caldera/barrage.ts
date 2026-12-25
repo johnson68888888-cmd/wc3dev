@@ -79,7 +79,7 @@ function bolide(f: CalderaFire, x: number, z: number, age: number, land: number,
     .sub(f.at(x, z))
     .setY(SKY.high)
     .normalize();
-  f.bomb.fall.value.copy(trail).negate();
+  f.bomb.fall.copy(trail).negate();
   const rush = clamp(fall * 3);
   // it never stops growing until the hand comes down, and swells with every beat
   const size = SKY.size * (0.16 + 0.84 * grown ** 1.25) * (1 + 0.1 * dice(k, 144)) * (1 + 0.07 * throb);

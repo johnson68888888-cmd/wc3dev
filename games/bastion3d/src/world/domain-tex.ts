@@ -4,8 +4,8 @@ import * as THREE from 'three/webgpu';
 import { DOMAIN_SOIL, type DomainSoil, SOIL_LOOK } from '../data/domain-soil.ts';
 import { DOMAIN_IDS } from '../data/domains.ts';
 import { MAX_MAP_EDGE } from '../data/map.ts';
-import { DOMAINS, type DomainSpot, domainRounds } from './domain-ground.ts';
-import { cellX, cellZ, N, NN } from './grid.ts';
+import { cellsRound, DOMAINS, type DomainSpot, domainRounds } from './domain-ground.ts';
+import { cellX, cellZ, N } from './grid.ts';
 
 const TEX_N = MAX_MAP_EDGE;
 const data = new Uint8Array(TEX_N * TEX_N * 2);
@@ -30,18 +30,21 @@ export function domainTexBuild(): void {
   data.fill(0);
   for (const d of DOMAINS) {
     const row = DOMAIN_IDS.indexOf(d.id) * ROW_STEP;
-    for (let c = 0; c < NN; c++) {
-      const [x, z] = [cellX(c), cellZ(c)];
-      if (depthIn(d, x, z) < -SKIRT) continue;
+    const paint = (c: number): void => {
       const k = (((c / N) | 0) * TEX_N + (c % N)) * 2;
-      data[k] = soilCover(d, x, z) * 255;
+      data[k] = soilCover(d, cellX(c), cellZ(c)) * 255;
       data[k + 1] = row;
-    }
+    };
+    for (const { x, z, r } of domainRounds(d)) cellsRound({ x, z, r: r + SKIRT }, paint);
   }
   domainTex.needsUpdate = true;
 }
 /** The soil at (x, z) once a domain's ground covers most of it. */
 export function soilAt(x: number, z: number): DomainSoil | undefined {
-  const d = DOMAINS.find((o) => soilCover(o, x, z) > 0.5);
-  return d && DOMAIN_SOIL[d.id];
+  for (const d of DOMAINS)
+    for (const o of domainRounds(d)) {
+      const r = o.r - SOIL_LOOK.fade / 2;
+      if (r > 0 && (o.x - x) ** 2 + (o.z - z) ** 2 < r * r) return DOMAIN_SOIL[d.id];
+    }
+  return undefined;
 }

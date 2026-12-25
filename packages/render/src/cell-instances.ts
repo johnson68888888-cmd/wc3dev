@@ -4,22 +4,34 @@ import {
   BufferGeometry,
   type Color,
   InstancedBufferAttribute,
-  type InstancedMesh,
+  InstancedMesh,
+  type Material,
   type Matrix4,
   Vector3,
 } from 'three/webgpu';
 
-/** Writes the matrices (and colours) of `own` into im's instance buffers. */
+/** An instanced mesh without a buffer yet: three's constructor writes an identity matrix per instance, which every
+ *  caller here replaces at once (a third of a second of bastion3d's start). */
+export function bareInstances(geo: BufferGeometry, mat: Material, count: number): InstancedMesh {
+  const im = new InstancedMesh(geo, mat, 0);
+  im.count = count;
+  return im;
+}
+
+/** Gives im its instance buffers: the matrices (and colours) of `own`. */
 export function fill(
   im: InstancedMesh,
   own: readonly number[],
   matrices: readonly Matrix4[],
   colors: readonly Color[] | null,
 ): void {
+  const at = new Float32Array(own.length * 16);
   for (let i = 0; i < own.length; i++) {
-    im.setMatrixAt(i, matrices[own[i]]);
-    if (colors) im.setColorAt(i, colors[own[i]]);
+    const e = matrices[own[i]].elements;
+    for (let k = 0; k < 16; k++) at[i * 16 + k] = e[k];
   }
+  im.instanceMatrix = new InstancedBufferAttribute(at, 16);
+  if (colors) for (let i = 0; i < own.length; i++) im.setColorAt(i, colors[own[i]]);
 }
 
 /** The ids of `ids` whose variant is `variant`. */

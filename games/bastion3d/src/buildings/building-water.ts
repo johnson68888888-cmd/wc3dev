@@ -169,9 +169,10 @@ export function buildingWater(
   const select = (pick: (sample: ReturnType<typeof liquidAt>) => RGB) =>
     Fn(() => {
       const value = vec3(0).toVar();
+      const [dye, own, lit] = [pigment.toVar(), base.toVar(), light.toVar()];
       for (const k of basins)
         If(id.equal(basins.indexOf(k)), () => {
-          value.assign(pick(liquidAt(k, pigment, base, light)));
+          value.assign(pick(liquidAt(k, dye, own, lit)));
         });
       return value;
     })();

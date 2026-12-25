@@ -1,5 +1,5 @@
 // FxInstances: pool of short-lived instanced effect meshes (streaks, discs, beams) moving in lines, one draw.
-import { instancedDynamicBufferAttribute } from 'three/tsl';
+import { attribute } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { aimMatrix, showInstances, uploadFirst } from './instance.ts';
 
@@ -8,6 +8,11 @@ export interface FxIn {
   t: THREE.Node<'float'>;
   seed: THREE.Node<'float'>;
 }
+
+/** The inputs of every pool: each reads them from its own geometry, so pools with one material look share a shader. */
+const LIVE = 'aFx';
+const live = attribute<'vec2'>(LIVE, 'vec2');
+const INPUTS: FxIn = { t: live.x, seed: live.y };
 
 // slot layout: position, velocity, aim direction, scale, age, life, seed
 const P = 0;
@@ -58,8 +63,9 @@ export class FxInstances {
     // every slot starts spent: age = life = 1
     for (let i = 0; i < n; i++) this.s.fill(1, i * STRIDE + AGE, i * STRIDE + LIFE + 1);
     this.ts = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
-    const tv = instancedDynamicBufferAttribute<'vec2'>(this.ts, 'vec2');
-    this.mesh = new THREE.InstancedMesh(geo, mat({ t: tv.x, seed: tv.y }), n);
+    // another pool draws the same geometry
+    const own = geo.hasAttribute(LIVE) ? geo.clone() : geo;
+    this.mesh = new THREE.InstancedMesh(own.setAttribute(LIVE, this.ts), mat(INPUTS), n);
     this.mesh.frustumCulled = false;
     showInstances(this.mesh, 0);
   }

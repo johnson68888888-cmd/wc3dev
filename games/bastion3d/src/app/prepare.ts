@@ -11,7 +11,8 @@ import { difficulty, mapChoice, rulesChoice } from '../hud/state.ts';
 import { baked } from '../render/bake.ts';
 import { modelFiles } from '../render/gltf.ts';
 import { warmPortraits } from '../render/portrait-studio.ts';
-import { renderer, stage } from '../render/render.ts';
+import { renderer, scene, stage } from '../render/render.ts';
+import { texturesLanded } from '../render/textures-later.ts';
 import { newGame } from '../sim/game.ts';
 import { loadStag, needsStag } from '../thornwood/view.ts';
 import { loadSoldierModels } from '../units/unit-view.ts';
@@ -39,6 +40,8 @@ async function run(): Promise<void> {
   if (LAB) void import('../dev/lab-files.ts').then((m) => m.readFirst());
   // the slowest shader of all, so it goes first
   const buildings = NO_DRAW ? null : compileShaders(drawOnly(buildingMeshes));
+  // what stands in the scene without a model of its own: the effects of heroes and bosses, slow ones among them
+  const effects = NO_DRAW || LAB ? null : compileShaders(drawOnly(scene));
   const models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb(), loadSoldierModels(), loadZombieModels()]);
   await menuTurn();
   // a match on this map then needs no rebuild; test pages keep the default map
@@ -49,13 +52,22 @@ async function run(): Promise<void> {
   if (NO_DRAW) return;
   if (LAB) {
     // its first page builds what it shows, and the rest once it is open
-    await Promise.all([modelFiles.done(), baked, cliffReady, stage.drawn]);
+    await Promise.all([modelFiles.done(), texturesLanded(), baked, cliffReady, stage.drawn]);
     compileLate(renderer);
     return;
   }
   await shaderStage();
   await compileShaders(drawAll);
-  await Promise.all([buildings, earlyShaders, modelFiles.done(), baked, cliffReady, stage.drawn]);
+  await Promise.all([
+    buildings,
+    effects,
+    earlyShaders,
+    modelFiles.done(),
+    texturesLanded(),
+    baked,
+    cliffReady,
+    stage.drawn,
+  ]);
   drawAll();
   await gpuIdle(renderer);
   // models that arrive during a match compile without freezing it (tests wait for complete frames instead)
@@ -75,6 +87,7 @@ export function matchView(): Promise<void> | null {
   return Promise.all([world, field, giants && loadLords()])
     .then(async () => {
       await compileShaders(drawAll);
+      await texturesLanded();
       drawAll();
       await gpuIdle(renderer);
     })

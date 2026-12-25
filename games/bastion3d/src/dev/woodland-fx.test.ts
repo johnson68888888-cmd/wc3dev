@@ -118,7 +118,7 @@ test('the thrown net has frayed away before the next cast begins', async () => {
 });
 
 // The effects scale and sink these pieces by metres, so a re-export must keep the unit size and the ground plane.
-const props = ['thornwood/props', '../assets/thornwood/props'].flatMap((folder) =>
+const props = ['thornwood/props', '../assets/thornwood/props', '../assets/spoils'].flatMap((folder) =>
   readdirSync(new URL(folder, import.meta.url))
     .filter((f) => f.endsWith('.glb'))
     .map((file) => [file, folder] as const),

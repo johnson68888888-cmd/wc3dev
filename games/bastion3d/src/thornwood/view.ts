@@ -22,6 +22,7 @@ import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { camera, renderer, scene } from '../render/render.ts';
+import { texturesLater } from '../render/textures-later.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
@@ -161,7 +162,8 @@ export function needsStag(): boolean {
 export async function loadStag(): Promise<void> {
   const files = modelLoader(async () => renderer, menuTurn);
   startStag(files);
-  const [model, pools] = await Promise.all([files.load(stagUrl), thornPools(files), files.done()]);
+  texturesLater(files.done());
+  const [model, pools] = await Promise.all([files.load(stagUrl), thornPools(files)]);
   model.scene.rotation.y = -Math.PI / 2;
   const root = new T.Group();
   root.add(model.scene);

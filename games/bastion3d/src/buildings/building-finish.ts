@@ -26,7 +26,7 @@ import { BUILDING_SURFACES, CITY_SCALE, STUDY_FINISH as F } from '../data/buildi
 import { PORT } from '../data/shots.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { GU } from '../render/uniforms.ts';
-import { type Channels, channels, type Traits, trait } from './building-channels.ts';
+import { type Channels, channels, settled, type Traits, trait } from './building-channels.ts';
 import {
   bannerPosition,
   buildingLamps,
@@ -174,9 +174,10 @@ function highlights(c: Channels, metal: THREE.Node<'float'>, rough: THREE.Node<'
 // One program across buildings. The material's number selects the finish and local sources.
 const designs = Object.keys(BUILDING_SURFACES) as BuildingKey[];
 const finishes = Map.groupBy(designs, (k) => (k === 'cc' ? k : BUILDING_SURFACES[k][0]));
-function shade(c: Channels, rank: THREE.Node<'float'>, portScale: THREE.Node<'float'>) {
+function shade(all: Channels, rank: THREE.Node<'float'>, portScale: THREE.Node<'float'>) {
   const id = trait('finish');
   const response = Fn(() => {
+    const c = settled(all);
     const result = vec2(0).toVar();
     for (const [k, ...others] of finishes.values()) {
       let use = id.equal(designs.indexOf(k));
@@ -189,6 +190,7 @@ function shade(c: Channels, rank: THREE.Node<'float'>, portScale: THREE.Node<'fl
     return result;
   })();
   const emission = Fn(() => {
+    const c = settled(all);
     const result = vec3(0).toVar();
     for (const k of designs)
       If(id.equal(designs.indexOf(k)), () => {

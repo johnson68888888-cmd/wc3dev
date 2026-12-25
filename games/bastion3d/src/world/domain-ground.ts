@@ -2,7 +2,7 @@
 // the terrain, which stays low, level and dry there; its border follows once its landmarks stand.
 import type { DomainId } from '../data/domains.ts';
 import { frontReserved } from './front-grid.ts';
-import { cellIdx, cellX, cellZ, NN } from './grid.ts';
+import { cellIdx, cellX, cellZ, HALF, N, NN } from './grid.ts';
 
 export interface DomainSpot {
   readonly id: DomainId;
@@ -40,14 +40,29 @@ export function domainFloor(c: number): number {
 /** The circles that make up domain `d`. */
 export const domainRounds = (d: DomainSpot): readonly { x: number; z: number; r: number }[] =>
   d.whole ? [d, ...d.held] : d.held;
+/** Calls `visit` for every cell whose middle lies less than `r` metres from (x, z). */
+export function cellsRound({ x, z, r }: { x: number; z: number; r: number }, visit: (c: number) => void): void {
+  if (r <= 0) return;
+  const near = (v: number): [number, number] => [
+    Math.max(0, Math.floor(v - r + HALF)),
+    Math.min(N - 1, Math.floor(v + r + HALF)),
+  ];
+  const [x0, x1] = near(x);
+  const [z0, z1] = near(z);
+  for (let j = z0; j <= z1; j++)
+    for (let i = x0; i <= x1; i++) {
+      const c = j * N + i;
+      if ((x - cellX(c)) ** 2 + (z - cellZ(c)) ** 2 < r ** 2) visit(c);
+    }
+}
 export function drawBorders(): void {
   gDomain.fill(0);
-  for (let c = 0; c < NN; c++) {
-    if (frontReserved(c)) continue;
-    const [x, z] = [cellX(c), cellZ(c)];
-    const inside = (o: { x: number; z: number; r: number }): boolean => (o.x - x) ** 2 + (o.z - z) ** 2 < o.r ** 2;
-    gDomain[c] = DOMAINS.findIndex((d) => domainRounds(d).some(inside)) + 1;
-  }
+  // where two meet, the first keeps the ground
+  for (let k = DOMAINS.length - 1; k >= 0; k--)
+    for (const round of domainRounds(DOMAINS[k]))
+      cellsRound(round, (c) => {
+        if (!frontReserved(c)) gDomain[c] = k + 1;
+      });
 }
 export function domainAt(x: number, z: number): DomainSpot | undefined {
   const c = cellIdx(x, z);

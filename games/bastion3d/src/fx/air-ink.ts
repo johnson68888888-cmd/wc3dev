@@ -16,9 +16,10 @@ const STANDING: readonly AirLayer[] = ['flame', 'hearth', 'plume', 'dust', 'spla
 /** The layers on one clock: makes a capped pool of one of them, drawn at `order`. */
 export function airInk(time: F): (kind: AirLayer, max: number, order: number) => CardPool {
   const layers = family(time);
+  const data = attribute<'vec2'>('aSeed', 'vec2');
+  const inputs = { t: data.y, seed: data.x };
   return (kind, max, order) => {
-    const data = attribute<'vec2'>('aSeed', 'vec2');
-    const mat = layers[kind]({ t: data.y, seed: data.x });
+    const mat = layers[kind](inputs);
     mat.polygonOffset = false;
     return new CardPool(mat, max, order, STANDING.includes(kind));
   };

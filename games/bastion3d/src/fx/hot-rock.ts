@@ -1,6 +1,6 @@
 // Rock thrown up by boss spells: Tripo schist in one instanced draw. Each piece carries its own heat, so slabs glow in
 // their seams when they break through and go dark as they cool; a falling bolide burns on its leading face.
-import { fbm, showInstances, sstep, uploadFirst, voronoiEdge } from '@wc3dev/render';
+import { fbm, perMaterial, showInstances, sstep, uploadFirst, voronoiEdge } from '@wc3dev/render';
 import { attribute, max, mix, normalWorld, positionGeometry, smoothstep, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { prop } from '../render/prop.ts';
@@ -12,14 +12,43 @@ export type RockPiece = { geo: T.BufferGeometry; mat: T.MeshStandardMaterial };
  *  material from the same 0..1 attribute; `src` is the piece's own material. A `great` stone, metres across, keeps its
  *  modelled surface and has finer seams. */
 export type RockLook = { max: number; shade: number; tinted: boolean; piece?: string | RockPiece; great?: boolean } & (
-  | { glow: (k: F) => T.Node<'vec3'> }
+  | { glow: Glow }
   | { dress: (mat: T.MeshStandardNodeMaterial, k: F, src: T.MeshStandardMaterial) => void }
 );
+
+type Glow = (k: F) => T.Node<'vec3'>;
+const heat = attribute<'float'>('aHeat', 'float');
+/** Where the bolides of the drawn pool fall. */
+const falling = perMaterial(uniform(new T.Vector3(0, -1, 0)), (m) => m.userData.fall as T.Vector3);
+/** One graph per colour of the seams and size of the stone, however many pools have it: three writes a shader for each
+ *  graph. */
+const graphs = new Map<Glow, T.Node<'vec3'>[]>();
+function seams(glow: Glow, great: boolean): T.Node<'vec3'> {
+  const made = graphs.get(glow) ?? [];
+  graphs.set(glow, made);
+  made[+great] ??= seamGraph(glow, great);
+  return made[+great];
+}
+function seamGraph(glow: Glow, great: boolean): T.Node<'vec3'> {
+  const p = positionGeometry.mul(great ? 3.6 : 2.1);
+  const rough = fbm(p.mul(2.1));
+  const seam = voronoiEdge(p.xy.add(p.z.mul(0.63)).add(rough.mul(0.5)));
+  const crack = sstep(0.07, 0, seam)
+    .mul(smoothstep(-0.1, 0.3, rough.add(heat.mul(0.3)).sub(0.2)))
+    .mul(smoothstep(0.05, 0.6, heat));
+  const face = smoothstep(-0.25, 0.95, normalWorld.dot(falling)).mul(smoothstep(1, 2, heat));
+  // the melt under a slab lights whatever faces down to it
+  const under = smoothstep(0.35, -0.7, normalWorld.y).mul(heat.min(1)).mul(0.3);
+  const k = mix(max(crack.mul(heat.min(1)).mul(0.85), under), rough.mul(0.35).add(0.78), face);
+  return glow(k)
+    .mul(smoothstep(0.02, 0.25, k))
+    .mul(1.5);
+}
 
 export class HotRock {
   readonly mesh: T.InstancedMesh;
   /** Where the bolides are falling, unit world vector. */
-  readonly fall = uniform(new T.Vector3(0, -1, 0));
+  readonly fall = new T.Vector3(0, -1, 0);
   private readonly look: RockLook;
   private readonly heat: T.InstancedBufferAttribute;
   private readonly tints: T.InstancedBufferAttribute | null = null;
@@ -49,28 +78,14 @@ export class HotRock {
     mat.roughness = 0.94;
     mat.flatShading = !this.look.great; // fresh breaks have hard edges
     mat.color.copy(src.color).multiplyScalar(this.look.shade);
-    const heat = attribute<'float'>('aHeat', 'float');
     if ('dress' in this.look) {
       this.look.dress(mat, heat, src);
       return mat;
     }
-    const p = positionGeometry.mul(this.look.great ? 3.6 : 2.1);
-    const rough = fbm(p.mul(2.1));
-    const seam = voronoiEdge(p.xy.add(p.z.mul(0.63)).add(rough.mul(0.5)));
-    const crack = sstep(0.07, 0, seam)
-      .mul(smoothstep(-0.1, 0.3, rough.add(heat.mul(0.3)).sub(0.2)))
-      .mul(smoothstep(0.05, 0.6, heat));
-    const face = smoothstep(-0.25, 0.95, normalWorld.dot(this.fall)).mul(smoothstep(1, 2, heat));
-    // the melt under a slab lights whatever faces down to it
-    const under = smoothstep(0.35, -0.7, normalWorld.y).mul(heat.min(1)).mul(0.3);
-    const k = mix(max(crack.mul(heat.min(1)).mul(0.85), under), rough.mul(0.35).add(0.78), face);
-    mat.emissiveNode = this.look
-      .glow(k)
-      .mul(smoothstep(0.02, 0.25, k))
-      .mul(1.5);
+    mat.userData.fall = this.fall;
+    mat.emissiveNode = seams(this.look.glow, !!this.look.great);
     return mat;
   }
-
   /** `aTint` of the pieces pushed next, for a `tinted` look. */
   tint([r, g, b]: readonly [number, number, number]): void {
     this.hue.setRGB(r, g, b);

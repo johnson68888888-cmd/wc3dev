@@ -1,10 +1,83 @@
 // TSL noise: fbm on MaterialX gradient noise, 2D hashes and a voronoi edge distance (real shader functions).
-import { dot, Fn, float, fract, If, Loop, min, mx_noise_float, normalize, sin, vec2, vec3 } from 'three/tsl';
+import {
+  dot,
+  Fn,
+  float,
+  floor,
+  fract,
+  If,
+  ivec3,
+  Loop,
+  min,
+  mix,
+  normalize,
+  select,
+  sin,
+  uint,
+  uvec3,
+  vec2,
+  vec3,
+} from 'three/tsl';
 import type { Node } from 'three/webgpu';
+
+/** MaterialX's constant for a hash of three integers. */
+const SEED = 0xdeadbeef + 25;
+/** Its final mix (Bob Jenkins' lookup3): [changed, by, bits turned left]. */
+const MIX = [
+  [2, 1, 14],
+  [0, 2, 11],
+  [1, 0, 25],
+  [2, 1, 16],
+  [0, 2, 4],
+  [1, 0, 14],
+  [2, 1, 24],
+] as const;
+
+const product = (v: Node<'vec3'>): Node<'float'> => v.x.mul(v.y).mul(v.z);
+/** One of the 16 gradients, picked by the hash, times the way `d` from its corner. Without `uniformFlow` TSL writes a
+ *  `select` as branches: a fifth more GPU time. */
+function slope(hash: Node<'uint'>, d: Node<'vec3'>): Node<'float'> {
+  const h = hash.bitAnd(uint(15)).toVar();
+  const u = select(h.lessThan(uint(8)), d.x, d.y)
+    .uniformFlow()
+    .toVar();
+  const side = select(h.equal(uint(12)).or(h.equal(uint(14))), d.x, d.z).uniformFlow();
+  const v = select(h.lessThan(uint(4)), d.y, side)
+    .uniformFlow()
+    .toVar();
+  const flip = (bit: number, x: Node<'float'>) =>
+    select(h.bitAnd(uint(bit)).equal(uint(0)), x, x.negate()).uniformFlow();
+  return flip(1, u).add(flip(2, v));
+}
+
+/** The same values as MaterialX's `mx_noise_float`, with the eight corners in a loop: that one writes its hash out
+ *  eight times a call and the compiler copies every call, most of the time a shader with noise takes to compile. */
+const noiseFn = Fn(([p]: [Node<'vec3'>]) => {
+  const cell = floor(p).toVar();
+  const f = p.sub(cell).toVar();
+  const w = f
+    .mul(f)
+    .mul(f)
+    .mul(f.mul(f.mul(6).sub(15)).add(10))
+    .toVar();
+  const sum = float(0).toVar();
+  Loop(8, ({ i }: { i: Node<'int'> }) => {
+    const at = ivec3(i.bitAnd(1), i.shiftRight(1).bitAnd(1), i.shiftRight(2)).toVar();
+    const side = vec3(at).toVar();
+    const start = uvec3(ivec3(cell).add(at)).add(uint(SEED));
+    const h = [start.x.toVar(), start.y.toVar(), start.z.toVar()] as const;
+    for (const [to, by, bits] of MIX) {
+      h[to].bitXorAssign(h[by]);
+      h[to].subAssign(h[by].shiftLeft(uint(bits)).bitOr(h[by].shiftRight(uint(32 - bits))));
+    }
+    sum.addAssign(slope(h[2], f.sub(side).toVar()).mul(product(mix(vec3(1).sub(w), w, side))));
+  });
+  return sum.mul(0.982);
+}).setLayout({ name: 'noise3', type: 'float', inputs: [{ name: 'p', type: 'vec3' }] });
 
 /** Gradient noise in about [-1, 1]. */
 export function snoise(p: Node<'vec3'>): Node<'float'> {
-  return mx_noise_float(p);
+  return noiseFn(p);
 }
 
 const fbmFn = Fn(([p0]: [Node<'vec3'>]) => {

@@ -158,6 +158,9 @@ export function bloodSkin(heat: F, flow: F, fine: F): T.Node<'vec3'> {
 export type WoodLayer = 'dust' | 'vapour' | 'miasma' | 'spark' | 'streak' | 'ribbon' | 'leaf' | 'drop';
 const STANDING: readonly WoodLayer[] = ['streak', 'ribbon'];
 
+const data = attribute<'vec2'>('aSeed', 'vec2');
+const PIECE = { t: data.y, seed: data.x };
+
 export class WoodlandInk {
   private readonly layers;
 
@@ -175,8 +178,7 @@ export class WoodlandInk {
   }
 
   pool(kind: WoodLayer, max: number, order: number): CardPool {
-    const data = attribute<'vec2'>('aSeed', 'vec2');
-    const mat = this.layers[kind]({ t: data.y, seed: data.x });
+    const mat = this.layers[kind](PIECE);
     mat.polygonOffset = false;
     return new CardPool(mat, max, order, STANDING.includes(kind));
   }

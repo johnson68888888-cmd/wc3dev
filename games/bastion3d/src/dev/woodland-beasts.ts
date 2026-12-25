@@ -3,12 +3,12 @@
 // Yak: breath and hoof dust only.
 import * as T from 'three/webgpu';
 import { dice } from '../fx/dice.ts';
+import { WebPatch } from '../legion/web-patch.ts';
 import { EARTH, type Moment, type Rgb } from '../thornwood/woodland-fx.ts';
 import { splatter } from '../thornwood/woodland-thorns.ts';
 import { anchor, History, Swing } from '../thornwood/woodland-track.ts';
 import { groundY } from '../world/heights.ts';
 import { Blow, Breath, type LabFx, strikeAge, Treads, type Work } from './woodland-kit.ts';
-import { WebPatch } from './woodland-web.ts';
 
 const IVORY: Rgb = [0.5, 0.47, 0.4];
 const VENOM: Rgb = [0.1, 0.024, 0.15];

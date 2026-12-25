@@ -18,6 +18,7 @@ import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { renderer, scene } from '../render/render.ts';
+import { texturesLater } from '../render/textures-later.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
@@ -169,7 +170,9 @@ export function needsGuardians(): boolean {
 }
 export async function loadGuardians(): Promise<void> {
   const files = modelLoader(async () => renderer, menuTurn);
-  const [boss, guard] = await Promise.all([load(files, CALDERA), load(files, 'colossus'), files.done()]);
+  const both = Promise.all([load(files, CALDERA), load(files, 'colossus')]);
+  texturesLater(files.done());
+  const [boss, guard] = await both;
   lord = boss;
   elite = guard;
 }

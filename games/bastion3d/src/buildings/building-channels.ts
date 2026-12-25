@@ -39,3 +39,8 @@ export function channels(source: Mat) {
   return { base, mr, ao, luma, pigment, gold, red, blue, green, aqua };
 }
 export type Channels = ReturnType<typeof channels>;
+
+/** The same channels worked out once, here: call it at the top of an `Fn` that branches. Left to themselves the
+ *  textures are sampled again in every branch (79 samples in the wet buildings' shader). */
+export const settled = (c: Channels): Channels =>
+  Object.fromEntries(Object.entries(c).map(([k, v]) => [k, (v as THREE.Node<'vec4'>).toVar()])) as unknown as Channels;

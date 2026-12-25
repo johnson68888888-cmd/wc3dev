@@ -6,12 +6,13 @@ import {
   type Frustum,
   Group,
   type InstancedBufferAttribute,
-  InstancedMesh,
+  type InstancedMesh,
   type Material,
   type Matrix4,
   Sphere,
 } from 'three/webgpu';
 import {
+  bareInstances,
   type Cell,
   type CellRect,
   cellGeometry,
@@ -247,7 +248,7 @@ export class InstanceCells {
       const whole = own.length === ids.length;
       // A filtered draw uses a compacted matrix buffer. Its vertex attributes must follow the same ids.
       const attrs = attrsFor(own);
-      const im = new InstancedMesh(attrs ? this.track(cellGeometry(p.geo, attrs)) : p.geo, p.mat, own.length);
+      const im = bareInstances(attrs ? this.track(cellGeometry(p.geo, attrs)) : p.geo, p.mat, own.length);
       if (shared && whole) {
         // every level of a cell draws the same instances: one matrix / colour buffer
         im.instanceMatrix = shared.instanceMatrix;

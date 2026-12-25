@@ -2,6 +2,7 @@
 import { Fn, If, uniform, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { FxIn } from './fx-instances.ts';
+import { perMaterial } from './per-material.ts';
 
 type V3 = THREE.Node<'vec3'>;
 /** An effect's colour (added to the screen) from its instance's progress and seed. */
@@ -43,22 +44,30 @@ export function spellFamily<K extends string>(spells: Readonly<Record<K, SpellFn
 
 function family<K extends string>(glows: Readonly<Record<K, SpellFn>>, blend: Blend): Record<K, GlowMat> {
   const keys = Object.keys(glows) as K[];
+  const kind = perMaterial(uniform(0), (m) => m.userData.effect as number);
+  const graph = (i: FxIn): THREE.Node<'vec4'> =>
+    Fn(() => {
+      const out = vec4(0).toVar();
+      let chain = If(kind.equal(0), () => {
+        out.assign(glows[keys[0] as K](i));
+      });
+      for (let j = 1; j < keys.length; j++) {
+        chain = chain.ElseIf(kind.equal(j), () => {
+          out.assign(glows[keys[j] as K](i));
+        });
+      }
+      return out;
+    })();
+  // one graph for all who pass the same input nodes: three writes a shader per graph, 10 ms each
+  const graphs = new Map<FxIn['t'], { seed: FxIn['seed']; colour: THREE.Node<'vec4'> }>();
   const make =
     (k: K): GlowMat =>
     (i) => {
-      const kind = uniform(keys.indexOf(k));
-      const colour = Fn(() => {
-        const out = vec4(0).toVar();
-        let chain = If(kind.equal(0), () => {
-          out.assign(glows[keys[0] as K](i));
-        });
-        for (let j = 1; j < keys.length; j++) {
-          chain = chain.ElseIf(kind.equal(j), () => {
-            out.assign(glows[keys[j] as K](i));
-          });
-        }
-        return out;
-      })();
+      let g = graphs.get(i.t);
+      if (g?.seed !== i.seed) {
+        g = { seed: i.seed, colour: graph(i) };
+        graphs.set(i.t, g);
+      }
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
       m.side = THREE.DoubleSide;
       blend(m);
@@ -66,7 +75,8 @@ function family<K extends string>(glows: Readonly<Record<K, SpellFn>>, blend: Bl
       m.forceSinglePass = true;
       m.polygonOffset = true;
       m.polygonOffsetFactor = GROUND_BIAS;
-      m.colorNode = colour;
+      m.colorNode = g.colour;
+      m.userData.effect = keys.indexOf(k);
       return m;
     };
   return Object.fromEntries(keys.map((k) => [k, make(k)])) as Record<K, GlowMat>;

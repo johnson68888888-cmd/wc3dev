@@ -97,7 +97,8 @@ sieging the camp within budget; `smoke.spec.ts`).
 - **One node graph per kind of material.** three keys shaders by node identity: the same graph built again per material
   generates the same shader again (10–30 ms each). Build it once, hand it to each material with `shareGraph`, and read
   what differs (textures, numbers) with `perMaterial` (bastion3d: 267 builds → 106, loading 1.2 s shorter). Values
-  of materials that get `clone()`d are plain numbers in `userData`.
+  of materials that get `clone()`d are plain numbers in `userData`. `glowFamily` / `spellFamily` share by the input
+  nodes: pass the same `t` and `seed` nodes, not new ones per pool (45 repeated builds → 0).
 - The joint count of a skinned model is in its shader: pad every GLB rig to `RIG_JOINTS` (bastion3d:
   `heroes/rig-pad.ts`), or each count costs its own colour and shadow pipeline (81 → 79 after load, limit 81).
 - The vertex layout and the culled side are in the pipeline too: field creatures store their normals like the heroes
@@ -142,7 +143,15 @@ seconds at the menu. To keep it so:
 - Compare two builds run in turn (`npm run loadtime -- <old.html> <new.html>`): the PC's speed drifts 10–20 % within
   minutes. Keep the browser's sandbox on: without it the driver uses a shader cache no player has.
 - Measured, no gain: more than 4 texture workers (they take cores from the shaders), uploads held until the end.
-- Keep models out of the HTML (`?url`): the page is parsed on every start.
+- Whoever builds a model does not wait for its textures: `texturesLater(files.done())` (`render/textures-later.ts`), and
+  `prepare.ts` waits for them all once, at the end.
+- Effects without a model (families of heroes and bosses) compile first, beside the buildings (`drawOnly(scene)`). It
+  skips stand-ins without vertices, or a shader nobody uses compiles.
+- The game never imports from `src/dev/` (`dev/lab-apart.test.ts`): an awaited lab module cost every start up to 1 s and
+  105 MB of files.
+- Instances start with `bareInstances` and are written whole; three's `InstancedMesh` fills identity matrices first.
+- Keep models, sounds and pictures out of the HTML (`?url`; `BESIDE` in `vite.config.ts`): the page is parsed on every
+  start (28.7 → 7.9 MB).
 
 ## Measuring
 

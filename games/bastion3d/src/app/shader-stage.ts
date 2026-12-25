@@ -1,6 +1,6 @@
 // Compiles the shaders of everything in the scene: at full speed for a waiting player, in short slices behind the menu.
 import { compileAhead, warmUp } from '@wc3dev/render';
-import type { Light, Object3D } from 'three/webgpu';
+import type { Light, Mesh, Object3D } from 'three/webgpu';
 import { LOAD } from '../data/load.ts';
 import { t } from '../i18n/t.ts';
 import { post, renderer, scene } from '../render/render.ts';
@@ -16,10 +16,15 @@ export function drawOnly(root: Object3D): () => void {
   root.traverse((o) => keep.add(o));
   return () => drawKept(keep);
 }
+/** A stand-in: its model hasn't come yet, so what would compile is a shader nobody uses. */
+function empty(o: Object3D): boolean {
+  const { geometry } = o as Partial<Mesh>;
+  return !!geometry && !geometry.hasAttribute('position');
+}
 function drawKept(keep: ReadonlySet<Object3D>): void {
   const masks = new Map<Object3D, number>();
   scene.traverse((o) => {
-    if (!keep.has(o) && !(o as Partial<Light>).isLight) masks.set(o, o.layers.mask);
+    if ((!keep.has(o) && !(o as Partial<Light>).isLight) || empty(o)) masks.set(o, o.layers.mask);
   });
   for (const o of masks.keys()) o.layers.mask = 0;
   drawScene();

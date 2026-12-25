@@ -36,6 +36,7 @@ import { livenIdle } from '../render/idle-sway.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { renderer } from '../render/render.ts';
+import { texturesLater } from '../render/textures-later.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
@@ -123,7 +124,8 @@ function requireSite(needed: Set<string>, type: FrontierSite): void {
 async function fetchField(needed: Set<string>): Promise<void> {
   const files = modelLoader(async () => renderer, menuTurn);
   const tasks = [...needed].map((key) => loadOne(files, fieldModel(key)));
-  await Promise.all([...tasks, files.done()]);
+  texturesLater(files.done());
+  await Promise.all(tasks);
 }
 
 /** Load only roles and compounds present on this map. A later match can need new

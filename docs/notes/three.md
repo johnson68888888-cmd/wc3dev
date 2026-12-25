@@ -104,3 +104,14 @@ Run in headless Chromium + SwiftShader with `new WebGPURenderer({ forceWebGL: tr
 - A two-layer mixer: per clip, one paused action of the upper-body tracks and one of the rest; set `action.time` and
   `setEffectiveWeight` each frame, then `mixer.update(0)`. Skinned meshes need `frustumCulled = false`
   (the bind-pose bounds miss the posed body).
+
+## Shader compile time
+
+Measured one pipeline at a time on the real GPU, in Chrome.
+
+- `mx_noise_float` writes out its 8 corners, and every call is inlined: the driver spends most of its compile time
+  there. `snoise` (packages/render) has the same values with the corners in a `Loop(8)`: −60 % compile time, equal GPU
+  time.
+- `select()` becomes a branch. `.uniformFlow()` makes it a WGSL `select` (the branches cost noise 14–22 % GPU time).
+- A `Fn` parameter that is an expression is written out at each use: `.toVar()` it once (`settled` in
+  `building-channels.ts`: the altar's shader 172 → 67 KB, 79 → 16 texture samples).

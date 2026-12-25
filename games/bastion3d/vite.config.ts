@@ -30,9 +30,11 @@ function modelScripts(): Plugin {
   };
 }
 
+/** What the page fetches when it needs it: all but the launcher's own picture, which the first paint shows. */
+const BESIDE = /\.(glb|lod|mp3|jpg)$|(?<!loading-bg|loading-bg-2x)\.webp$/;
+
 export default defineConfig(({ mode }) => {
-  if (mode !== 'model-lab')
-    return gameConfig(import.meta.dirname, mode === 'production' ? /\.(glb|lod|mp3)$/ : undefined);
+  if (mode !== 'model-lab') return gameConfig(import.meta.dirname, mode === 'production' ? BESIDE : undefined);
   const config = gameConfig(import.meta.dirname, /\.(glb|lod)$/, '测试地图');
   return { ...config, plugins: [...(config.plugins ?? []), modelScripts()] };
 });

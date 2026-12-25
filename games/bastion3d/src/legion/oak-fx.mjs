@@ -2,15 +2,15 @@
 
 import { markLate } from '@wc3dev/render';
 import { float, normalView, positionViewDirection, vec3 } from 'three/tsl';
-import { propPools } from '../dev/woodland-props.ts';
-import { WebPatch } from '../dev/woodland-web.ts';
 import { HotRock } from '../fx/hot-rock.ts';
 import { WoodlandFx } from '../thornwood/woodland-fx.ts';
 import { groundY } from '../world/heights.ts';
 import { ease, ink, vector } from './geometry.mjs';
 import { SheetPool } from './oak-sheet.mjs';
+import { spoilPools } from './spoils.ts';
 import { active, arena, noise } from './stage.mjs';
 import { setupStamps } from './stamps.mjs';
+import { WebPatch } from './web-patch.ts';
 
 let fx;
 let net;
@@ -18,7 +18,7 @@ let sheets;
 
 function setupBattle() {
   if (!fx) {
-    const { gob, shard, bark } = propPools();
+    const { gob, shard, bark } = spoilPools();
     // The horde's acidic bile keeps the Thornwood clot normals and wetness, but catches yellow-green rim light.
     const slime = gob.mesh.material;
     const value = slime.colorNode.r.mul(1.72).add(slime.colorNode.b.mul(0.71));
