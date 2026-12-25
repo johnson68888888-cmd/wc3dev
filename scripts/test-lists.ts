@@ -31,6 +31,7 @@ export const LONG = [
 /** Shorter tests that step the sim for seconds: natively they run 2–3× faster, which outweighs the ≈ 0.8 s more a
  *  native file takes to import. A test of a few hundred ms gains nothing here. Same import limits as LONG. */
 export const NATIVE = [
+  'games/bastion3d/src/world/sea-layout.test.ts',
   'games/bastion3d/src/ai/ally.test.ts',
   'games/bastion3d/src/ai/army.test.ts',
   'games/bastion3d/src/ai/campaign.test.ts',
