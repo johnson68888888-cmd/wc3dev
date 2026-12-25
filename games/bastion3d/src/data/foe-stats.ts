@@ -4,27 +4,17 @@
 // data/foes.ts puts all of them behind one lookup.
 import { t } from '../i18n/t.ts';
 import type { ArmorType, AtkType } from './damage.ts';
+import type { Worth } from './fighter.ts';
 
 /** Classes of weight, lightest first (data/heft.ts). The hot loops pass the class, an integer. */
 export const HEFT = { light: 0, melee: 1, hero: 2, heavy: 3, iron: 4, giant: 5 } as const;
 type FoeTier = 'common' | 'special' | 'troop' | 'elite' | 'boss' | 'wild';
 
-export interface FoeStats {
-  name: string;
+/** `range` 0: at arm's length (its body and ZOMBIE.reachSoldier). */
+export interface FoeStats extends Worth {
   tier: FoeTier;
-  hp: number;
-  /** One basic blow on a soldier, and on a building. */
-  dmg: number;
+  /** One basic blow on a building; `dmg` is the one on a soldier. */
   bdmg: number;
-  /** m from its own middle to the victim's; 0: at arm's length (its body and ZOMBIE.reachSoldier). */
-  range: number;
-  /** Seconds from one basic blow to the next. */
-  rate: number;
-  /** m/s */
-  spd: number;
-  armor: number;
-  armorType: ArmorType;
-  atkType: AtkType;
   /** Radius (m) of the room it takes in a fight. */
   body: number;
   heft: number;

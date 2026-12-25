@@ -2,80 +2,36 @@
 // who keeps which landmark. Their numbers: sky-units.ts. As low in the import graph as court-wild.ts.
 import { t } from '../i18n/t.ts';
 import type { CourtStats, HallPost } from './court-wild.ts';
+import { type Line, roster } from './fighter.ts';
 import { FORGE_SIZE, UNIT, type UnitId, unitClip } from './sky-units.ts';
 
-const NAME: Readonly<Record<UnitId, string>> = {
-  U01: t`苍钢近卫`,
-  U02: t`裂空猎鹰`,
-  U03: t`雷牙战狼`,
-  U04: t`浮游修复者`,
-  U05: t`裂地巨蝎`,
-  U06: t`苍翼裁决者`,
-  U07: t`山岳泰坦`,
-  U08: t`星陨亚龙`,
-  J2: t`苍翼龙皇`,
-  J3: t`苍翼龙皇·天穹裁决`,
-};
 const IDS = Object.keys(UNIT) as UnitId[];
 /** Its row as panels, the crowd and the army read it; `range` from middle to hide, `rate` one blow and the rest. */
 function statsOfMachine(id: UnitId): CourtStats {
-  const { hp, dmg, atk, armor, hide, speed, tall, body, reach, rest } = UNIT[id];
+  const { name, hp, dmg, spd, armor, armorType, atkType, tall, body, reach, rest } = UNIT[id];
   const rate = Math.round((unitClip(id, 'Attack').seconds + rest) * 100) / 100;
-  return {
-    name: NAME[id],
-    hp,
-    dmg,
-    atkType: atk,
-    range: Math.round((body + reach) * 100) / 100,
-    rate,
-    spd: speed,
-    sc: tall,
-    body,
-    armor,
-    armorType: hide,
-  };
+  const range = Math.round((body + reach) * 100) / 100;
+  return { name, hp, dmg, range, rate, spd, armor, armorType, atkType, sc: tall, body };
 }
 export const SKY_STATS = Object.fromEntries(IDS.map((id) => [id, statsOfMachine(id)])) as Readonly<
   Record<UnitId, CourtStats>
 >;
-export const SKY_RANK = {
-  U01: 26,
-  U02: 27,
-  U03: 28,
-  U04: 29,
-  U05: 30,
-  U06: 31,
-  U07: 32,
-  U08: 33,
-  J2: 34,
-  J3: 35,
-} as const satisfies Record<UnitId, number>;
-/** The same ranks by the names zombies.ts gives them. */
-export const SKY_ZRANK = {
-  steelGuard: SKY_RANK.U01,
-  skyFalcon: SKY_RANK.U02,
-  stormWolf: SKY_RANK.U03,
-  mender: SKY_RANK.U04,
-  riftScorpion: SKY_RANK.U05,
-  arbiter: SKY_RANK.U06,
-  titan: SKY_RANK.U07,
-  starDrake: SKY_RANK.U08,
-  emperor: SKY_RANK.J2,
-  ascended: SKY_RANK.J3,
-} as const;
-/** The army's name for each of them. */
-export const SKY_KEY = {
-  U01: 'steel-guard',
-  U02: 'sky-falcon',
-  U03: 'storm-wolf',
-  U04: 'sky-mender',
-  U05: 'rift-scorpion',
-  U06: 'sky-arbiter',
-  U07: 'mountain-titan',
-  U08: 'star-drake',
-  J2: 'sky-emperor',
-  J3: 'sky-ascended',
-} as const satisfies Record<UnitId, string>;
+export const {
+  rank: SKY_RANK,
+  call: SKY_ZRANK,
+  key: SKY_KEY,
+} = roster({
+  U01: [26, 'steelGuard', 'steel-guard'],
+  U02: [27, 'skyFalcon', 'sky-falcon'],
+  U03: [28, 'stormWolf', 'storm-wolf'],
+  U04: [29, 'mender', 'sky-mender'],
+  U05: [30, 'riftScorpion', 'rift-scorpion'],
+  U06: [31, 'arbiter', 'sky-arbiter'],
+  U07: [32, 'titan', 'mountain-titan'],
+  U08: [33, 'starDrake', 'star-drake'],
+  J2: [34, 'emperor', 'sky-emperor'],
+  J3: [35, 'ascended', 'sky-ascended'],
+} as const satisfies Record<UnitId, Line>);
 export type SkyKey = (typeof SKY_KEY)[UnitId];
 /** Camp id, portrait and icon of the emperor. */
 export const SKY_EMPEROR = SKY_KEY.J2;

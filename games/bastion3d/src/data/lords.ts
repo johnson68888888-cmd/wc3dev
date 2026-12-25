@@ -9,7 +9,7 @@ import { FIEND_KEY, isCalamity } from './calamity-wild.ts';
 import { CALDERA, FURNACE, MOUNTAIN_LORD } from './caldera.ts';
 import { COURT_PACT } from './court-hires.ts';
 import { COURT_RANK, COURT_STATS, EMPRESS, EMPRESS_ARENA } from './court-wild.ts';
-import type { ArmorType, AtkType } from './damage.ts';
+import type { Worth } from './fighter.ts';
 import { GUARD_ZRANK, guardOf, guardRow } from './hall-posts.ts';
 import { hiredAs, SKY_PACT, SKY_UNITS } from './sky-hires.ts';
 import { EMPEROR_ARENA, SKY_EMPEROR, SKY_RANK, SKY_STATS } from './sky-wild.ts';
@@ -38,17 +38,8 @@ export const LORD_RANK = {
   arcane: ARCANE_RANK['arc-F1'],
 } as const;
 const isMaster = (rank: number): boolean => rank >= LORD_RANK.arcane && isArcaneGuard(guardOf(rank) ?? '');
-interface Lord {
-  name: string;
-  hp: number;
-  armor: number;
-  dmg: number;
-  range: number;
-  rate: number;
-  spd: number;
+interface Lord extends Worth {
   sc: number;
-  atkType: AtkType;
-  armorType: ArmorType;
 }
 function lordRow(rank: number): Lord | undefined {
   if (rank === LORD_RANK.caldera) return MOUNTAIN_LORD;

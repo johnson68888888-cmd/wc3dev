@@ -3,21 +3,13 @@
 import { t } from '../i18n/t.ts';
 import type { ArcaneGuard } from './arcane-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
+import { type Line, roster, type Worth } from './fighter.ts';
 import type { LootSourceKey } from './loot.ts';
 import type { UnitId } from './sky-units.ts';
 
 export type CourtId = 'QE' | 'T1' | 'PB' | 'HB' | 'C2' | 'JA';
-/** `sc`: height, m; `body`: radius of the body, m; `rate`: seconds between two blows. */
-export interface CourtStats {
-  name: string;
-  hp: number;
-  dmg: number;
-  range: number;
-  rate: number;
-  spd: number;
-  armor: number;
-  armorType: ArmorType;
-  atkType: AtkType;
+/** `sc`: height, m; `body`: radius of the body, m. */
+export interface CourtStats extends Worth {
   sc: number;
   body: number;
 }
@@ -38,25 +30,18 @@ export const COURT_STATS: Readonly<Record<CourtId, CourtStats>> = {
 };
 /** Metres per metre of a file whose body was made to another scale. */
 export const COURT_SCALE: Partial<Record<string, number>> = { C2: 1.6 };
-export const COURT_RANK = { QE: 20, T1: 21, PB: 22, HB: 23, C2: 24, JA: 25 } as const satisfies Record<CourtId, number>;
-/** The army's name for each of them. */
-export const COURT_KEY = {
-  QE: 'abyss-empress',
-  T1: 'drowned-guard',
-  PB: 'tide-priest',
-  HB: 'ray-hunter',
-  C2: 'reef-pincer',
-  JA: 'scarlet-veil',
-} as const satisfies Record<CourtId, string>;
-/** The same ranks by the names zombies.ts gives them. */
-export const COURT_ZRANK = {
-  empress: COURT_RANK.QE,
-  drownedGuard: COURT_RANK.T1,
-  tidePriest: COURT_RANK.PB,
-  rayHunter: COURT_RANK.HB,
-  reefPincer: COURT_RANK.C2,
-  scarletVeil: COURT_RANK.JA,
-} as const;
+export const {
+  rank: COURT_RANK,
+  call: COURT_ZRANK,
+  key: COURT_KEY,
+} = roster({
+  QE: [20, 'empress', 'abyss-empress'],
+  T1: [21, 'drownedGuard', 'drowned-guard'],
+  PB: [22, 'tidePriest', 'tide-priest'],
+  HB: [23, 'rayHunter', 'ray-hunter'],
+  C2: [24, 'reefPincer', 'reef-pincer'],
+  JA: [25, 'scarletVeil', 'scarlet-veil'],
+} as const satisfies Record<CourtId, Line>);
 const byRank: (CourtId | undefined)[] = [];
 for (const id of Object.keys(COURT_RANK) as CourtId[]) byRank[COURT_RANK[id]] = id;
 export const isCourt = (id: string): id is CourtId => Object.hasOwn(COURT_STATS, id);

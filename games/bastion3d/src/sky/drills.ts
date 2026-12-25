@@ -8,7 +8,7 @@ export type SkyDrill =
 /** Round and round its post. */
 function patrol(f: Fighter, dt: number): void {
   const { x, z } = f.home;
-  const on = 0.5 + f.def.speed * 0.05;
+  const on = 0.5 + f.def.spd * 0.05;
   const turn = Math.hypot(f.x - x, f.z - z) < 1 ? 0 : Math.atan2(f.z - z, f.x - x) + on;
   f.go(x + Math.cos(turn) * 7, z + Math.sin(turn) * 7, dt);
 }

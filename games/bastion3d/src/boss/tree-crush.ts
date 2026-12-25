@@ -2,7 +2,8 @@
 
 import { type Hasher, hypot } from '@wc3dev/core';
 import { hordeFull } from '../ai/horde-state.ts';
-import { FIEND_LOWEST } from '../data/calamity-wild.ts';
+import { isFiend } from '../data/calamity-wild.ts';
+import { guardOf } from '../data/hall-posts.ts';
 import { BOSS_DEF as D, FELL, ZT, ZTYPE } from '../data/zombies.ts';
 import { SOL, uDamage } from '../units/units.ts';
 import { CELL, cellX, cellZ, fellTree, gBlock, HALF, inMap, N, trees } from '../world/grid.ts';
@@ -50,7 +51,7 @@ function segDist(f: Fall, px: number, pz: number): number {
 let cur: Fall = { x: 0, z: 0, dx: 0, dz: 0, len: 0, t: 0, source: -1 };
 function crushVisit(j: number): void {
   // whoever fells trees by walking feels none of them
-  if (Z.state[j] === ZSTATE.dying || Z.type[j] === ZTYPE.boss || Z.rank[j] >= FIEND_LOWEST) return;
+  if (Z.state[j] === ZSTATE.dying || Z.type[j] === ZTYPE.boss || isFiend(guardOf(Z.rank[j]))) return;
   if (segDist(cur, Z.x[j], Z.z[j]) - ZT[Z.type[j]].rad <= D.crushW) zDamage(j, D.crushDmg, 'chaos');
 }
 

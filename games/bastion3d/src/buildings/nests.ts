@@ -41,12 +41,14 @@ import { footprint, placeBuilding } from './buildings.ts';
 import { courtRoom } from './nest-room.ts';
 import { buildCheck } from './tech.ts';
 
-function legalNest(x: number, z: number, out: { x: number; z: number }[], compact = false): boolean {
-  const near = (x: number, z: number) => (o: { x: number; z: number }) =>
-    hypot(o.x - x, o.z - z) < (compact ? RAISE.campGap : NESTS.campGap);
-  if (nearDomain(x, z, DOMAIN_GAP.hive)) return false;
-  if (G.camps.filter(atLarge).some(near(x, z)) || LAYER.sites.filter(atLarge).some(near(x, z))) return false;
+/** Far enough from the domains, the camps and landmarks outside them, and the nests chosen before. */
+function apart(x: number, z: number, out: { x: number; z: number }[], compact: boolean): boolean {
+  const gap = compact ? RAISE.campGap : NESTS.campGap;
+  const near = (o: { x: number; z: number }): boolean => hypot(o.x - x, o.z - z) < gap && atLarge(o);
   if (out.some((o) => hypot(o.x - x, o.z - z) < NESTS.spacing)) return false;
+  return !nearDomain(x, z, DOMAIN_GAP.hive) && !G.camps.some(near) && !LAYER.sites.some(near);
+}
+function legalNest(x: number, z: number): boolean {
   const fp = footprint(BDEF.hive, x, z);
   if (fp.cells.some(frontReserved) || !safePerimeter('hive', fp)) return false;
   if (buildCheck(builderOf('nest'), BDEF.nest, fp, true, true)) return false;
@@ -121,6 +123,7 @@ function guards(r: () => number, x: number, z: number): void {
 
 // Preview the same forest clearing as player founding. Water, heights, landmarks and terrain rules stay intact.
 function foundColony(x: number, z: number, out: { x: number; z: number }[], compact = false): boolean {
+  if (!apart(x, z, out, compact)) return false;
   const cells: number[] = [];
   const c = cellIdx(x, z);
   const R = BDEF.hive.w / 2 + 1;
@@ -133,7 +136,7 @@ function foundColony(x: number, z: number, out: { x: number; z: number }[], comp
         gBlock[k] = CELL.free;
       }
     }
-  const valid = legalNest(x, z, out, compact);
+  const valid = legalNest(x, z);
   for (const k of cells) gBlock[k] = CELL.tree;
   if (!valid) return false;
   clearNest(c);

@@ -144,14 +144,22 @@ let scanOut = 0;
 /** Whether the last scan met any fire. */
 let scanFire = false;
 
+/** The first word with fire in it from `w` on. Most of the map never burns: 16 cells at a time. */
+function nextFire(from: number): number {
+  const words = gFireWords;
+  let w = from;
+  while (w + 3 < words.length && (words[w] | words[w + 1] | words[w + 2] | words[w + 3]) === 0) w += 4;
+  while (w < words.length && words[w] === 0) w++;
+  return w;
+}
+
 /** Visits the burning cells in index order, skipping 4-cell words that are all zero. Cells lit during the scan are
  *  `fresh` and skipped, so a word read as zero never needs a revisit. */
 function scanBurning(odds: number, ticks: number): void {
   let nLit = 0;
   let nOut = 0;
   scanFire = false;
-  for (let w = 0; w < gFireWords.length; w++) {
-    if (gFireWords[w] === 0) continue;
+  for (let w = nextFire(0); w < gFireWords.length; w = nextFire(w + 1)) {
     scanFire = true;
     for (let c = w << 2; c < (w << 2) + 4; c++) {
       if (gFire[c] === 0 || fresh[c] === 1) continue;

@@ -1,9 +1,9 @@
 // The arcane court on a map: what its fighters weigh in the horde's table and in the army, the ranks its wild guards
 // carry, and who keeps which landmark. Their numbers: arcane.ts. As low in the import graph as court-wild.ts.
 import { t } from '../i18n/t.ts';
-import { isLord, KIN, MAGE_IDS, MAGE_MOVES, type MageId, mageClip } from './arcane.ts';
+import { KIN, MAGE_IDS, MAGE_MOVES, type MageId, mageClip } from './arcane.ts';
 import type { CourtStats, HallPost } from './court-wild.ts';
-import type { ArmorType } from './damage.ts';
+import { type Line, roster } from './fighter.ts';
 
 /** The forge's machines have the same short names, so the court's guards carry a mark. */
 export type ArcaneGuard = `arc-${MageId}`;
@@ -13,11 +13,6 @@ export const mageOfGuard = (id: ArcaneGuard): MageId => id.slice(4) as MageId;
 const each = <T>(of: (id: MageId) => T): Readonly<Record<ArcaneGuard, T>> =>
   Object.fromEntries(MAGE_IDS.map((id) => [guardOfMage(id), of(id)])) as Record<ArcaneGuard, T>;
 
-const HIDE: Partial<Record<MageId, readonly [number, ArmorType]>> = { U05: [7, 'heavy'], E03R: [8, 'heavy'] };
-function hideOf(id: MageId): readonly [number, ArmorType] {
-  if (isLord(id)) return [6, 'hero'];
-  return HIDE[id] ?? (id.startsWith('E') ? [3, 'medium'] : [1, 'light']);
-}
 const FORM: Partial<Record<MageId, string>> = {
   F1: t`万法之主`,
   S03A: t`万法之主·奥术星神`,
@@ -26,72 +21,35 @@ const FORM: Partial<Record<MageId, string>> = {
 const round = (v: number): number => Math.round(v * 100) / 100;
 /** Its row as panels, the crowd and the army read it; `range` from middle to hide, `rate` one blow and the rest. */
 export const ARCANE_STATS = each((id): CourtStats => {
-  const { name, hp, dmg, atk, speed, tall, body, rest } = KIN[id];
-  const [armor, armorType] = hideOf(id);
+  const { name, hp, dmg, spd, armor, armorType, atkType, tall, body, rest } = KIN[id];
   return {
+    ...{ hp, dmg, spd, armor, armorType, atkType, body },
     name: FORM[id] ?? name,
-    hp,
-    dmg,
-    atkType: atk,
     range: round(MAGE_MOVES[id][0].cast + body),
     rate: round(mageClip(id, 'Attack').seconds + rest),
-    spd: speed,
     sc: tall,
-    body,
-    armor,
-    armorType,
   };
 });
-export const ARCANE_RANK = {
-  'arc-U01': 47,
-  'arc-U02': 48,
-  'arc-U03': 49,
-  'arc-U04': 50,
-  'arc-U05': 51,
-  'arc-U06': 52,
-  'arc-E01S': 53,
-  'arc-E02R': 54,
-  'arc-E03R': 55,
-  'arc-E04R': 56,
-  'arc-E05R': 57,
-  'arc-F1': 58,
-  'arc-S03A': 59,
-  'arc-S07': 60,
-} as const satisfies Record<ArcaneGuard, number>;
-/** The same ranks by the names zombies.ts gives them. */
-export const ARCANE_ZRANK = {
-  flameAdept: ARCANE_RANK['arc-U01'],
-  stormAdept: ARCANE_RANK['arc-U02'],
-  frostAdept: ARCANE_RANK['arc-U03'],
-  starArcher: ARCANE_RANK['arc-U04'],
-  runeGuard: ARCANE_RANK['arc-U05'],
-  dawnSister: ARCANE_RANK['arc-U06'],
-  pyreMagister: ARCANE_RANK['arc-E01S'],
-  frostSaint: ARCANE_RANK['arc-E02R'],
-  starArchon: ARCANE_RANK['arc-E03R'],
-  thunderArbiter: ARCANE_RANK['arc-E04R'],
-  timeWeaver: ARCANE_RANK['arc-E05R'],
-  arcaneLord: ARCANE_RANK['arc-F1'],
-  arcaneGoddess: ARCANE_RANK['arc-S03A'],
-  arcaneEmpress: ARCANE_RANK['arc-S07'],
-} as const;
-/** The army's name for each of them. */
-export const ARCANE_KEY = {
-  'arc-U01': 'flame-adept',
-  'arc-U02': 'storm-adept',
-  'arc-U03': 'frost-adept',
-  'arc-U04': 'star-archer',
-  'arc-U05': 'rune-guard',
-  'arc-U06': 'dawn-sister',
-  'arc-E01S': 'pyre-magister',
-  'arc-E02R': 'frost-saint',
-  'arc-E03R': 'star-archon',
-  'arc-E04R': 'thunder-arbiter',
-  'arc-E05R': 'time-weaver',
-  'arc-F1': 'arcane-lord',
-  'arc-S03A': 'arcane-goddess',
-  'arc-S07': 'arcane-empress',
-} as const satisfies Record<ArcaneGuard, string>;
+export const {
+  rank: ARCANE_RANK,
+  call: ARCANE_ZRANK,
+  key: ARCANE_KEY,
+} = roster({
+  'arc-U01': [47, 'flameAdept', 'flame-adept'],
+  'arc-U02': [48, 'stormAdept', 'storm-adept'],
+  'arc-U03': [49, 'frostAdept', 'frost-adept'],
+  'arc-U04': [50, 'starArcher', 'star-archer'],
+  'arc-U05': [51, 'runeGuard', 'rune-guard'],
+  'arc-U06': [52, 'dawnSister', 'dawn-sister'],
+  'arc-E01S': [53, 'pyreMagister', 'pyre-magister'],
+  'arc-E02R': [54, 'frostSaint', 'frost-saint'],
+  'arc-E03R': [55, 'starArchon', 'star-archon'],
+  'arc-E04R': [56, 'thunderArbiter', 'thunder-arbiter'],
+  'arc-E05R': [57, 'timeWeaver', 'time-weaver'],
+  'arc-F1': [58, 'arcaneLord', 'arcane-lord'],
+  'arc-S03A': [59, 'arcaneGoddess', 'arcane-goddess'],
+  'arc-S07': [60, 'arcaneEmpress', 'arcane-empress'],
+} as const satisfies Record<ArcaneGuard, Line>);
 export type ArcaneKey = (typeof ARCANE_KEY)[ArcaneGuard];
 /** Camp id, portrait and icon of the master. */
 export const ARCANE_LORD = ARCANE_KEY['arc-F1'];

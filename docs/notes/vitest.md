@@ -39,3 +39,6 @@
   `npm run check -- --all` can reuse compiled code, but always runs every test. Set `NODE_DISABLE_COMPILE_CACHE=1`
   to compare without it. CI leaves the compile cache off because the first run is slower.
 - Heap readings in a test: take the least of ≈ 20 windows. V8's background compiler adds hundreds of KB to some.
+- `npm run check` with nothing changed takes about 5 s. A test that reaches `node:fs` runs every time: keep file access
+  out of modules that slow tests import, or list a module that only writes reports in `NAMED_ONLY`
+  (`scripts/test-cache.ts`).

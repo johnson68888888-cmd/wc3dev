@@ -25,8 +25,13 @@ const TYPE_IMPORT = /\b(?:import|export)\s+type\s[\w\s{},*$]*?from\s*['"][^'"]+[
 const NAMED = /['"]((?:games|packages|scripts)\/[\w./-]+\.ts)['"]/g;
 /** Reads what no import names (files, other programs, computed imports): such a test always runs. */
 const UNTRACKED = /['"]node:(?:fs|child_process)|\bimport\(\s*[^'"\s)]/;
-/** These use files and programs, but only on modules named to them. */
-const NAMED_ONLY = new Set(['packages/devtools/bench.ts', 'scripts/sim-alloc.ts', 'scripts/bundle.ts']);
+/** These use files and programs, but only on modules named to them, or only write a report. */
+const NAMED_ONLY = new Set([
+  'packages/devtools/bench.ts',
+  'scripts/sim-alloc.ts',
+  'scripts/bundle.ts',
+  'games/bastion3d/tools/horde-report.ts',
+]);
 const GLOB = /import\.meta\.glob\b[^;]*/g;
 
 interface Node {

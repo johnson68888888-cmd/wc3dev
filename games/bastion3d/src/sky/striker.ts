@@ -60,7 +60,7 @@ export abstract class Striker extends Posture {
   }
   /** What its blows answer to. */
   get by(): By {
-    return { f: this.f, who: this.who, key: this.key, atk: this.def.atk };
+    return { f: this.f, who: this.who, key: this.key, atk: this.def.atkType };
   }
   /** One ordinary blow; every skill counts in these. */
   get dmg(): number {
@@ -133,7 +133,7 @@ export abstract class Striker extends Posture {
     const off = this.face(x, z, dt);
     const d = Math.hypot(x - this.x, z - this.z);
     // it leans into the first step and never slides sideways
-    this.pace = Math.min(this.def.speed, this.pace + this.def.speed * 2.5 * dt);
+    this.pace = Math.min(this.def.spd, this.pace + this.def.spd * 2.5 * dt);
     // it slows for a turn, so that it cannot circle its mark for ever
     const by = Math.min(d, this.pace * dt * Math.max(0.12, Math.cos(off)));
     this.x += Math.sin(this.yaw) * by;

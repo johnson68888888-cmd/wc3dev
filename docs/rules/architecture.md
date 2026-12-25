@@ -60,7 +60,10 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 - Every fighter of the horde and the wild has one row in `src/data/foe-stats.ts`, with every field of `FoeStats` filled
   in: hp, damage to soldiers and buildings, range, rate, speed, armour, both damage types, body and weight. Values are
   absolute. Never "× of another unit", and never a number that lives in a rank's or a skill's file. Neutral halls and
-  hired guests keep their `CourtStats` rows with the same field names.
+  hired guests keep their `CourtStats` rows. Every kind of row extends `Worth` (`src/data/fighter.ts`): one name per
+  number (`spd`, `atkType`, `armorType`), the same in a power's own table (`UNIT`, `KIN`).
+- A guard's rank, its `ZRANK` name and its army key stand on one line of its power's `roster`. Ask what somebody is
+  (`isFiend(guardOf(rank))`), never whether a rank is above another: the next power's ranks are higher.
 - Read a live zombie's row with `foeOf(i)`, a kind's with `foeRow(type, rank, host)`. Never read `ZT[type]` for the
   numbers of somebody who may have a rank or an actor: that is the body it borrows, not its worth.
 - Growth has one home, `src/zombies/zombie-power.ts`: `zOutfit` (health on spawning), `zPow` / `zBldPow` (hits),

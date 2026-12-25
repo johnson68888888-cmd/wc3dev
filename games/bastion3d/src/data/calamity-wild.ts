@@ -10,6 +10,7 @@ import { NATURES } from './calamity-natures.ts';
 import { SERVITORS } from './calamity-retinue.ts';
 import { COFFIN, WIDOW } from './calamity-widow.ts';
 import type { CourtStats } from './court-wild.ts';
+import { type Line, roster } from './fighter.ts';
 
 /** Everything of theirs that can be struck: seven forms, three servants and the widow's coffins. */
 export type FiendId = CalamityId | ServantId | 'coffin';
@@ -88,48 +89,22 @@ export const FIEND_STATS: Readonly<Record<FiendId, CourtStats>> = {
   R25: servantRow('R25', t`血镰行刑官`),
   coffin: { name: t`猩红石棺`, hp: COFFIN.hp, dmg: 0, range: 0, rate: 0, spd: 0, sc: 3, body: 0.5, ...HIDE },
 };
-export const FIEND_RANK = {
-  M33: 36,
-  K24: 37,
-  N01: 38,
-  N02: 39,
-  V12: 40,
-  V13: 41,
-  R01: 42,
-  R21: 43,
-  R22: 44,
-  R25: 45,
-  coffin: 46,
-} as const satisfies Record<FiendId, number>;
-/** The same ranks by the names zombies.ts gives them. */
-export const FIEND_ZRANK = {
-  abyssMother: FIEND_RANK.M33,
-  boneEmperor: FIEND_RANK.K24,
-  fallenEmperor: FIEND_RANK.N01,
-  eclipsedGod: FIEND_RANK.N02,
-  paleWidow: FIEND_RANK.V12,
-  bloodAncestor: FIEND_RANK.V13,
-  runawayGod: FIEND_RANK.R01,
-  bloodGuard: FIEND_RANK.R21,
-  bloodWarlock: FIEND_RANK.R22,
-  bloodHeadsman: FIEND_RANK.R25,
-  bloodCoffin: FIEND_RANK.coffin,
-} as const;
-/** The game's name for each of them, and that of its portrait. */
-export const FIEND_KEY = {
-  M33: 'abyss-mother',
-  K24: 'bone-emperor',
-  N01: 'fallen-emperor',
-  N02: 'eclipsed-god',
-  V12: 'pale-widow',
-  V13: 'blood-ancestor',
-  R01: 'runaway-god',
-  R21: 'blood-guard',
-  R22: 'blood-warlock',
-  R25: 'blood-headsman',
-  coffin: 'blood-coffin',
-} as const satisfies Record<FiendId, string>;
+export const {
+  rank: FIEND_RANK,
+  call: FIEND_ZRANK,
+  key: FIEND_KEY,
+} = roster({
+  M33: [36, 'abyssMother', 'abyss-mother'],
+  K24: [37, 'boneEmperor', 'bone-emperor'],
+  N01: [38, 'fallenEmperor', 'fallen-emperor'],
+  N02: [39, 'eclipsedGod', 'eclipsed-god'],
+  V12: [40, 'paleWidow', 'pale-widow'],
+  V13: [41, 'bloodAncestor', 'blood-ancestor'],
+  R01: [42, 'runawayGod', 'runaway-god'],
+  R21: [43, 'bloodGuard', 'blood-guard'],
+  R22: [44, 'bloodWarlock', 'blood-warlock'],
+  R25: [45, 'bloodHeadsman', 'blood-headsman'],
+  coffin: [46, 'bloodCoffin', 'blood-coffin'],
+} as const satisfies Record<FiendId, Line>);
 export const isFiend = (id: string | undefined): id is FiendId => !!id && Object.hasOwn(FIEND_STATS, id);
 export const isCalamity = (id: string | undefined): id is CalamityId => !!id && Object.hasOwn(NATURES, id);
-/** The fiends' ranks are the highest of all. */
-export const FIEND_LOWEST = Math.min(...Object.values(FIEND_RANK));

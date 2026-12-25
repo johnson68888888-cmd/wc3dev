@@ -2,68 +2,40 @@
 // lands within its clip and where the weapon's head is then is measured from the motions (arcane-clips.json).
 import { t } from '../i18n/t.ts';
 import CLIPS from './arcane-clips.json' with { type: 'json' };
-import type { AtkType } from './damage.ts';
+import type { ArmorType, AtkType } from './damage.ts';
+import type { Worth } from './fighter.ts';
 
-interface Kin {
-  readonly name: string;
-  readonly hp: number;
-  readonly speed: number;
+/** `dmg`: one ordinary blow; every skill counts in these. */
+interface Kin extends Omit<Worth, 'range' | 'rate'> {
   /** Radius of the body, height of the chest, and of the whole. */
   readonly body: number;
   readonly high: number;
   readonly tall: number;
-  /** One ordinary blow; every skill counts in these. */
-  readonly dmg: number;
-  readonly atk: AtkType;
   /** Rest between two moves. */
   readonly rest: number;
 }
+const kin = (
+  name: string,
+  [hp, dmg, spd, armor, body, high, tall, rest]: readonly number[],
+  armorType: ArmorType,
+  atkType: AtkType,
+): Kin => ({ name, hp, dmg, spd, armor, armorType, atkType, body, high, tall, rest });
 export const KIN = {
-  F1: { name: t`星帽魔女`, hp: 26000, speed: 4.2, body: 1.1, high: 2.6, tall: 4.8, dmg: 150, atk: 'magic', rest: 0.5 },
-  S03A: { name: t`奥术星神`, hp: 26000, speed: 3, body: 1.3, high: 3.1, tall: 5.8, dmg: 170, atk: 'magic', rest: 0.6 },
-  S07: { name: t`蚀日女皇`, hp: 26000, speed: 2.6, body: 1.4, high: 3.5, tall: 6.4, dmg: 210, atk: 'magic', rest: 0.5 },
-  E01S: {
-    name: t`炽焰大魔导师`,
-    hp: 2600,
-    speed: 2.5,
-    body: 0.8,
-    high: 1.8,
-    tall: 3.3,
-    dmg: 80,
-    atk: 'magic',
-    rest: 0.5,
-  },
-  E02R: { name: t`极寒圣女`, hp: 2300, speed: 2.3, body: 0.8, high: 1.9, tall: 3.4, dmg: 66, atk: 'magic', rest: 0.6 },
-  E03R: {
-    name: t`奥术执政官`,
-    hp: 4200,
-    speed: 1.9,
-    body: 1,
-    high: 1.9,
-    tall: 3.5,
-    dmg: 105,
-    atk: 'normal',
-    rest: 0.5,
-  },
-  E04R: { name: t`雷霆裁决者`, hp: 2500, speed: 3, body: 0.8, high: 1.8, tall: 3.3, dmg: 74, atk: 'magic', rest: 0.4 },
-  E05R: {
-    name: t`时隙织命师`,
-    hp: 2200,
-    speed: 2.3,
-    body: 0.8,
-    high: 1.9,
-    tall: 3.4,
-    dmg: 60,
-    atk: 'magic',
-    rest: 0.6,
-  },
-  U01: { name: t`火焰术士`, hp: 420, speed: 2.3, body: 0.45, high: 1.1, tall: 2, dmg: 26, atk: 'magic', rest: 0.7 },
-  U02: { name: t`雷霆术士`, hp: 400, speed: 2.5, body: 0.45, high: 1.1, tall: 2, dmg: 22, atk: 'magic', rest: 0.7 },
-  U03: { name: t`寒霜法师`, hp: 400, speed: 2.2, body: 0.45, high: 1.1, tall: 2, dmg: 22, atk: 'magic', rest: 0.7 },
-  U04: { name: t`奥术射手`, hp: 360, speed: 2.6, body: 0.45, high: 1.1, tall: 2, dmg: 40, atk: 'pierce', rest: 0.6 },
-  U05: { name: t`魔铠守卫`, hp: 1100, speed: 2.1, body: 0.55, high: 1.2, tall: 2.2, dmg: 34, atk: 'normal', rest: 0.5 },
-  U06: { name: t`秘法修女`, hp: 380, speed: 2.2, body: 0.45, high: 1.1, tall: 2, dmg: 44, atk: 'magic', rest: 0.9 },
-} as const satisfies Record<string, Kin>;
+  F1: kin(t`星帽魔女`, [26000, 150, 4.2, 6, 1.1, 2.6, 4.8, 0.5], 'hero', 'magic'),
+  S03A: kin(t`奥术星神`, [26000, 170, 3, 6, 1.3, 3.1, 5.8, 0.6], 'hero', 'magic'),
+  S07: kin(t`蚀日女皇`, [26000, 210, 2.6, 6, 1.4, 3.5, 6.4, 0.5], 'hero', 'magic'),
+  E01S: kin(t`炽焰大魔导师`, [2600, 80, 2.5, 3, 0.8, 1.8, 3.3, 0.5], 'medium', 'magic'),
+  E02R: kin(t`极寒圣女`, [2300, 66, 2.3, 3, 0.8, 1.9, 3.4, 0.6], 'medium', 'magic'),
+  E03R: kin(t`奥术执政官`, [4200, 105, 1.9, 8, 1, 1.9, 3.5, 0.5], 'heavy', 'normal'),
+  E04R: kin(t`雷霆裁决者`, [2500, 74, 3, 3, 0.8, 1.8, 3.3, 0.4], 'medium', 'magic'),
+  E05R: kin(t`时隙织命师`, [2200, 60, 2.3, 3, 0.8, 1.9, 3.4, 0.6], 'medium', 'magic'),
+  U01: kin(t`火焰术士`, [420, 26, 2.3, 1, 0.45, 1.1, 2, 0.7], 'light', 'magic'),
+  U02: kin(t`雷霆术士`, [400, 22, 2.5, 1, 0.45, 1.1, 2, 0.7], 'light', 'magic'),
+  U03: kin(t`寒霜法师`, [400, 22, 2.2, 1, 0.45, 1.1, 2, 0.7], 'light', 'magic'),
+  U04: kin(t`奥术射手`, [360, 40, 2.6, 1, 0.45, 1.1, 2, 0.6], 'light', 'pierce'),
+  U05: kin(t`魔铠守卫`, [1100, 34, 2.1, 7, 0.55, 1.2, 2.2, 0.5], 'heavy', 'normal'),
+  U06: kin(t`秘法修女`, [380, 44, 2.2, 1, 0.45, 1.1, 2, 0.9], 'light', 'magic'),
+};
 export type MageId = keyof typeof KIN;
 export const MAGE_IDS = Object.keys(KIN) as MageId[];
 export const isMage = (id: string): id is MageId => id in KIN;

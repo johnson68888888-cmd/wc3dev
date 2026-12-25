@@ -31,12 +31,13 @@ export function domainsReset(plan: readonly DomainSpot[]): void {
   DOMAINS.length = 0;
   DOMAINS.push(...plan);
   gDomain = new Uint8Array(NN);
+  floor = new Int8Array(NN).fill(-1);
+  // where two meet, the first keeps the ground
+  for (const d of DOMAINS.toReversed()) cellsRound({ x: d.x, z: d.z, r: d.r + 3 }, (c) => (floor[c] = d.lv));
 }
+let floor = new Int8Array(0);
 /** The level of the ground kept even and dry for a domain, -1: none is. */
-export function domainFloor(c: number): number {
-  const [x, z] = [cellX(c), cellZ(c)];
-  return DOMAINS.find((d) => (d.x - x) ** 2 + (d.z - z) ** 2 < (d.r + 3) ** 2)?.lv ?? -1;
-}
+export const domainFloor = (c: number): number => floor[c];
 /** The circles that make up domain `d`. */
 export const domainRounds = (d: DomainSpot): readonly { x: number; z: number; r: number }[] =>
   d.whole ? [d, ...d.held] : d.held;

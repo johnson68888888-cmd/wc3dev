@@ -48,28 +48,50 @@ function clear(c: number, pad: number, occupied: Uint8Array): boolean {
   return true;
 }
 
-function spaced(x: number, z: number): boolean {
+/** Far enough from the city, the landmarks, the camps and the buildings. */
+function spaced(x: number, z: number, taken: readonly Spot[]): boolean {
   if ((x - CAMP.x) ** 2 + (z - CAMP.z) ** 2 < R.walk ** 2) return false;
-  for (const p of LAYER.sites) if ((x - p.x) ** 2 + (z - p.z) ** 2 < R.campGap ** 2) return false;
-  for (const p of G.camps) if ((x - p.x) ** 2 + (z - p.z) ** 2 < R.campGap ** 2) return false;
-  for (const b of BLD) if ((x - b.x) ** 2 + (z - b.z) ** 2 < R.campGap ** 2) return false;
-  for (const { cell } of G.scn.rim) if ((x - cellX(cell)) ** 2 + (z - cellZ(cell)) ** 2 < R.apart ** 2) return false;
+  for (const p of taken) if ((x - p.x) ** 2 + (z - p.z) ** 2 < R.campGap ** 2) return false;
   return true;
 }
+interface Spot {
+  x: number;
+  z: number;
+}
 
-/** Reservoir sample. Prefer a full clearing, then a smaller clearing on unusually dense maps. */
-function choose(home: number, draw: () => number, pad: number, occupied: Uint8Array): number {
-  let picked = -1;
-  let n = 0;
+/** Every cell a landmark may stand on, in grid order, and the largest clearing around it (R.pad to R.pad + 2). */
+function openSpots(home: number, occupied: Uint8Array): { cells: number[]; room: number[] } {
+  const taken: Spot[] = [...LAYER.sites, ...G.camps, ...BLD];
+  const cells: number[] = [];
+  const room: number[] = [];
   for (let c = 0; c < NN; c++) {
     if (gBlock[c] !== CELL.free || gDomain[c]) continue;
     const x = cellX(c);
     const z = cellZ(c);
     const r = Math.max(Math.abs(x), Math.abs(z));
     if (r < HALF * R.outer || r > HALF - R.edge) continue;
-    if (groundRegion(c) === home && spaced(x, z) && clear(c, pad, occupied) && draw() * ++n < 1) picked = c;
+    if (groundRegion(c) !== home || !clear(c, R.pad, occupied) || !spaced(x, z, taken)) continue;
+    let pad: number = R.pad;
+    while (pad < R.pad + 2 && clear(c, pad + 1, occupied)) pad++;
+    cells.push(c);
+    room.push(pad);
   }
+  return { cells, room };
+}
+
+/** Reservoir sample. Prefer a full clearing, then a smaller clearing on unusually dense maps. */
+function choose({ cells, room }: ReturnType<typeof openSpots>, draw: () => number, pad: number): number {
+  let picked = -1;
+  let n = 0;
+  cells.forEach((c, k) => {
+    if (room[k] >= pad && apart(c) && draw() * ++n < 1) picked = c;
+  });
   return picked;
+}
+function apart(c: number): boolean {
+  const x = cellX(c);
+  const z = cellZ(c);
+  return G.scn.rim.every(({ cell }) => (x - cellX(cell)) ** 2 + (z - cellZ(cell)) ** 2 >= R.apart ** 2);
 }
 
 export function placeRim(): void {
@@ -80,9 +102,10 @@ export function placeRim(): void {
   const occupied = new Uint8Array(NN);
   for (let i = 0; i < Z.n; i++) occupied[cellIdx(Z.x[i], Z.z[i])] = 1;
   for (const r of G.runes) occupied[cellIdx(r.x, r.z)] = 1;
+  const spots = openSpots(home, occupied);
   for (let k = 0; k < R.count[MAP.size]; k++) {
     let cell = -1;
-    for (let pad = R.pad + 2; pad >= R.pad && cell < 0; pad--) cell = choose(home, draw, pad, occupied);
+    for (let pad = R.pad + 2; pad >= R.pad && cell < 0; pad--) cell = choose(spots, draw, pad);
     if (cell < 0) break;
     const kind = kinds.splice(Math.floor(draw() * kinds.length), 1)[0];
     G.scn.rim.push({ cell, kind });

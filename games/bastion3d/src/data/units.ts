@@ -4,8 +4,8 @@ import { t } from '../i18n/t.ts';
 import { ARCANE_UNITS } from './arcane-hires.ts';
 import { GIANT_WINDUP, MAGMA_ELITE, MOUNTAIN_LORD } from './caldera.ts';
 import { COURT_UNITS } from './court-hires.ts';
-import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
+import type { Worth } from './fighter.ts';
 import { THROWER } from './firebearer.ts';
 import type { Guest } from './guest.ts';
 import { CONTRACTS, HIRE_WINDUP } from './hires.ts';
@@ -15,21 +15,15 @@ import { CREW, SHIELD_GUARD } from './siege.ts';
 import { SKY_UNITS } from './sky-hires.ts';
 import { VITALS, type Vitals } from './vitals.ts';
 
-export interface UnitDef extends Vitals {
+export interface UnitDef extends Vitals, Omit<Worth, 'armor'> {
   key: UnitKey;
-  name: string;
   gold: number;
   wood: number;
   pop: number;
   /** BuildingKeys of finished buildings that must stand to train it (tech.ts) */
   requires?: readonly string[];
-  hp: number;
-  range: number;
   /** vision radius, m (vision.ts; × night factor like range) */
   sight: number;
-  dmg: number;
-  rate: number;
-  spd: number;
   bt: number;
   tint: readonly [number, number, number];
   sc: number;
@@ -37,10 +31,6 @@ export interface UnitDef extends Vitals {
   hero?: boolean;
   /** temporary summoned unit (e.g. frost knight's Ghoul): never trained at buildings, 0 pop, dissolves on death */
   summon?: boolean;
-  /** WC3 attack and armor types (data/damage.ts MATRIX) */
-  atkType: AtkType;
-  armorType: ArmorType;
-  /** WC3 armor: damage taken is cut by armor × ARMOR_K / (1 + armor × ARMOR_K) */
   armor?: number;
   /** odds that a shot deals critMul × damage */
   crit?: number;

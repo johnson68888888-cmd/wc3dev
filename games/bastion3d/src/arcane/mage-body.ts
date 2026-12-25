@@ -60,7 +60,7 @@ export abstract class MageBody {
     return KIN[this.id];
   }
   get by(): By {
-    return { f: this.f, who: this.who, key: this.key, atk: this.kin.atk };
+    return { f: this.f, who: this.who, key: this.key, atk: this.kin.atkType };
   }
   get dmg(): number {
     return this.kin.dmg * this.might * (this.ghost?.share ?? 1);
@@ -155,7 +155,7 @@ export abstract class MageBody {
   }
   go(x: number, z: number, dt: number): void {
     const off = this.face(x, z, dt);
-    const by = Math.min(Math.hypot(x - this.x, z - this.z), this.kin.speed * dt * Math.max(0.1, Math.cos(off)));
+    const by = Math.min(Math.hypot(x - this.x, z - this.z), this.kin.spd * dt * Math.max(0.1, Math.cos(off)));
     this.shift(Math.sin(this.yaw) * by, Math.cos(this.yaw) * by);
     if (this.clip !== 'Walk') this.begin('Walk');
   }

@@ -15,15 +15,18 @@ const claimTerritory = (c: number): void => {
 /** Recomputes the territory mask from the finished buildings in `blds`. */
 export function territoryUpdate(blds: readonly Building[]): void {
   const mul = G.rules.terrMul;
-  for (let c = 0; c < terrData.length; c++) terrData[c] = mul <= 0 ? terrData[c] | TERR_RING : terrData[c] & ~TERR_RING;
+  LAYOUT.terrVer++;
+  // four cells at a time: every finished building clears the whole map's rings
+  const words = new Int32Array(terrData.buffer, terrData.byteOffset, terrData.length >> 2);
+  const ring = TERR_RING * 0x01010101;
   if (mul <= 0) {
-    LAYOUT.terrVer++;
+    for (let w = 0; w < words.length; w++) words[w] |= ring;
     return;
   }
+  for (let w = 0; w < words.length; w++) words[w] &= ~ring;
   for (const b of blds) {
     if (!b.alive || !b.done || !b.st.terr || FACTIONS[b.f].terr !== 'ring') continue;
     claimBit = terrBit(b.f);
     eachDiscCell(N, Math.floor(b.x + HALF), Math.floor(b.z + HALF), b.st.terr * mul + b.def.w / 2, claimTerritory);
   }
-  LAYOUT.terrVer++;
 }
