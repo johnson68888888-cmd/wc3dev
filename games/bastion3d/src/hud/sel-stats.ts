@@ -16,10 +16,12 @@ import { WAVE } from '../data/awakening.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } from '../data/damage.ts';
 import { verseAt } from '../data/father.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { guardOf } from '../data/hall-posts.ts';
-import { hostDamage, hostType } from '../data/legion.ts';
+import { HOST_SIEGE, hostDamage, hostType } from '../data/legion.ts';
 import { statsOf } from '../data/lords.ts';
+import { WITCH } from '../data/siege.ts';
 import { GARRISON, RANKS } from '../data/units.ts';
 import { ZRANK } from '../data/zombies.ts';
 import { hasPowerSplash } from '../gear/upgrade.ts';
@@ -177,11 +179,11 @@ export function zombieCombat(i: number): Combat {
     const move = actor.moves[G.cohorts[Z.id[i]]?.move] ?? actor.moves[0];
     rows[0] = {
       label: t`招式`,
-      value: tr(move.skill.name),
+      value: move.skill.name,
       tip: () => [
-        t`基础伤害 × ${fmt(hostDamage(G.diff), 2)}，对建筑再 × 0.45`,
-        tr(actor.passive?.text ?? actor.name),
-        ...actor.moves.map((m) => `${tr(m.skill.name)} ${m.skill.text ? tr(m.skill.text) : m.skill.amount}`),
+        t`基础伤害 × ${fmt(hostDamage(G.diff), 2)}，对建筑再 × ${HOST_SIEGE}`,
+        actor.passive?.text ?? tr(actor.name),
+        ...actor.moves.map((m) => `${m.skill.name} ${m.skill.text ?? m.skill.amount}`),
       ],
     };
   }
@@ -273,7 +275,10 @@ function enemyClock(i: number): number {
   return Z.tgt[i] < -1 ? 0 : Z.mt[i];
 }
 function attackNotes(witch: boolean, acid: boolean, building: number, final: number): string[] {
-  if (witch) return [t`每 8 秒复活 6 米内至多 3 具尸体，每波上限 30`];
+  if (witch)
+    return [
+      t`每 ${SPECIAL_STATS.witch.rate} 秒复活 ${SPECIAL_STATS.witch.range} 米内至多 ${WITCH.count} 具尸体，每波上限 ${WITCH.limit}`,
+    ];
   if (acid) return [t`只攻击士兵和英雄，可越墙`];
   return building !== final ? [t`对建筑攻击 ${Math.round(building)}`] : [];
 }

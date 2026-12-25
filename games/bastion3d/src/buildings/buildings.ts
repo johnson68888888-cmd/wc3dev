@@ -12,7 +12,7 @@ import { INDUSTRY } from '../data/horde-industry.ts';
 import { materialMul } from '../data/material.ts';
 import { FEED } from '../data/mutations.ts';
 import { BUILD_NOISE } from '../data/noise-carry.ts';
-import { isProject } from '../data/studies.ts';
+import { DOCTRINE_FX, isProject } from '../data/studies.ts';
 import { armorShare, type UnitKey } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
 import { UPG } from '../data/upgrades.ts';
@@ -123,7 +123,7 @@ const emptyFootprint = (): Footprint => ({ ix0: 0, iz0: 0, cells: [], cx: 0, cz:
 export function levelStats(key: BuildingKey, lv: number, f = HUMAN, base: BuildingDef = BDEF[key]): Stats {
   const st = lv <= 1 ? base : { ...base, ...UPG[key]?.[lv - 2] };
   return f === HUMAN && G.doctrines.merlon && (key === 'tower' || key === 'lookout')
-    ? { ...st, garrison: (st.garrison ?? 0) + 1 }
+    ? { ...st, garrison: (st.garrison ?? 0) + DOCTRINE_FX.merlon.posts }
     : st;
 }
 

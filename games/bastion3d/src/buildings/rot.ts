@@ -10,6 +10,7 @@ import { horde } from '../ai/horde-state.ts';
 import { BDEF } from '../data/buildings.ts';
 import { FACTION_COUNT, FACTIONS } from '../data/factions.ts';
 import { RAISE, ROT } from '../data/horde-buildings.ts';
+import { DOCTRINE_FX } from '../data/studies.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { holds, TERR_SPREAD, terrBit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -112,7 +113,7 @@ function burnBack(): boolean {
     if (gFireWords[w] === 0) continue;
     for (let c = w * 4; c < w * 4 + 4; c++) {
       if (gFire[c] === 0 || (terrData[c] & TERR_SPREAD) === 0) continue;
-      gRotBlock[c] = G.time + (G.doctrines.alchemy ? 25 : ROT.burnBlock);
+      gRotBlock[c] = G.time + (G.doctrines.alchemy ? DOCTRINE_FX.alchemy.barren : ROT.burnBlock);
       any = true;
     }
   }

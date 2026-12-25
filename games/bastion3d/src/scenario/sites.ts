@@ -175,11 +175,11 @@ export function siteStep(dt: number): void {
 function mineYield(k: number): void {
   const mine = LAYER.doc?.sites[k].appearance;
   if (mine === 'iron-mine') {
-    G.mats.scrap += 2;
-    G.scn.cd[k] = 30;
+    G.mats.scrap += MAP_SITE.iron.scrap;
+    G.scn.cd[k] = MAP_SITE.iron.cd;
   } else if (mine === 'gem-mine') {
     grantJewel();
-    G.scn.cd[k] = 60;
+    G.scn.cd[k] = MAP_SITE.gem.cd;
   } else if (mine === 'arcane-mine') {
     grantJewel();
     G.scn.cd[k] = ARCANE_BOON.mine.shard;

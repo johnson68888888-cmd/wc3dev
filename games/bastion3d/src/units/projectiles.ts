@@ -7,6 +7,7 @@ import { FIRE } from '../data/fire.ts';
 import { FLIGHT } from '../data/game.ts';
 import { WIND_PROJ } from '../data/proj-wind.ts';
 import { SHOTS } from '../data/shots.ts';
+import { DOCTRINE_FX } from '../data/studies.ts';
 import { FIRE_STONE } from '../data/upgrades.ts';
 import { ZOMBIE } from '../data/zombies.ts';
 import { lightGround } from '../fire/fire-spread.ts';
@@ -38,6 +39,7 @@ import {
   type ProjOpts,
   RAY,
   shotKind,
+  shotNoise,
   TK,
 } from './proj-store.ts';
 import { rankPromote } from './soldier-rank.ts';
@@ -220,8 +222,13 @@ function land(i: number): void {
   const mine = P.f[i] === HUMAN;
   const pierce = mine && !!G.doctrines.pierce && shotKind(i) === RAY.sniper;
   if (target(i) < 0 || (!pierce && zDodges(P.zi[i]))) return;
-  if (mine && G.doctrines.barb && shotKind(i) === RAY.steel && (!Z.slow[P.zi[i]] || Z.slowK[P.zi[i]] >= 0.85))
-    zStatusAdd(P.zi[i], 'slow', 1.5, 0.85);
+  if (
+    mine &&
+    G.doctrines.barb &&
+    shotKind(i) === RAY.steel &&
+    (!Z.slow[P.zi[i]] || Z.slowK[P.zi[i]] >= DOCTRINE_FX.barb.pace)
+  )
+    zStatusAdd(P.zi[i], 'slow', DOCTRINE_FX.barb.time, DOCTRINE_FX.barb.pace);
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
   const sun = P.sun[i];
   if (sun) {
@@ -274,5 +281,5 @@ export function strike(
 function splashAt(i: number, x: number, z: number, splash: number): void {
   const pot = explode(i, x, z, splash);
   EV.emit(E.splash, x, 0, z, splash, isFrostShot(i) ? 2 : Number(pot));
-  noiseAt(x, z, ZOMBIE.noiseImpact * (G.doctrines.quiet && P.f[i] === HUMAN ? 0.6 : 1));
+  noiseAt(x, z, ZOMBIE.noiseImpact * shotNoise(P.f[i]));
 }

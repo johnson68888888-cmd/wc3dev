@@ -17,7 +17,7 @@ import type { RuneKey } from '../data/runes.ts';
 import { freshSiege } from '../data/siege.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
 import { HERO_STATUS, type HeroStatusKey } from '../data/status.ts';
-import type { Doctrine, Project, ResearchKey } from '../data/studies.ts';
+import { DOCTRINE_FX, type Doctrine, type Project, type ResearchKey } from '../data/studies.ts';
 import { TRIAL_RULES, type TrialRule } from '../data/trials.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import type { Gear } from '../gear/gear.ts';
@@ -282,7 +282,7 @@ export const ruleOn = (k: TrialRule): boolean => G.trial >= TRIAL_RULES[k].at;
 /** Soldiers' and towers' target range factor: sight shrinks in rain and fog and at night, more on a dark trial. */
 export function sight(faction: number = HUMAN): number {
   const w = WEATHER_SIM[G.map.weather].sight * (G.scn.wx === WX.blizzard ? LAYER_RULE.blizSight : 1);
-  const night = faction === HUMAN && G.doctrines.beacon ? 0.9 : NIGHT.sight;
+  const night = faction === HUMAN && G.doctrines.beacon ? DOCTRINE_FX.beacon.sight : NIGHT.sight;
   return G.night ? w * night * (ruleOn('dark') ? TRIAL_RULES.dark.mul : 1) : w;
 }
 /** Zombies' walking speed factor (rain, snow, a map's blood moon and blizzard). */

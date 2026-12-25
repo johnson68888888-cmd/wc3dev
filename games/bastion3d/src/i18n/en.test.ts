@@ -4,6 +4,7 @@ import { expect, test } from 'vitest';
 import { BUILD_GROUPS, FAVORITES_TAB } from '../data/build-tabs.ts';
 import { HEROES } from '../data/hero.ts';
 import { HOST } from '../data/legion.ts';
+import tracks from '../data/legion-tracks.json';
 import { skillBody } from '../hud/skill-text.ts';
 import { EN } from './en/index.ts';
 import { textFiles } from './text-files.ts';
@@ -12,11 +13,11 @@ const used = new Set(textFiles().flatMap((f) => f.keys));
 /** Chinese ids shown through tr(): talent names and build tab names. */
 const ids = new Set<string>([
   ...Object.values(HEROES).flatMap((h) => h.talents.flatMap((tier) => tier.picks.map((p) => p.name))),
-  ...HOST.flatMap((u) => [
-    u.name,
+  ...HOST.map((u) => u.name),
+  ...tracks.flatMap((u) => [
     u.title,
     ...(u.passive ? [u.passive.name, u.passive.text] : []),
-    ...u.moves.flatMap((m) => (m.skill.text ? [m.skill.name, m.skill.text] : [m.skill.name])),
+    ...u.moves.flatMap(({ skill }) => ('text' in skill && skill.text ? [skill.name, skill.text] : [skill.name])),
   ]),
   ...Object.keys(BUILD_GROUPS),
   FAVORITES_TAB,

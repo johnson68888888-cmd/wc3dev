@@ -7,7 +7,7 @@ import { BDEF, type BuildingKey, type WeaponStats } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { MAX_MAP_EDGE } from '../data/map.ts';
 import { isProject, PROJECTS } from '../data/studies.ts';
-import { GATE_CONVERT, type LevelDef, UPG, WALL_UP, WINTER_TIME } from '../data/upgrades.ts';
+import { FIRE_STONE, GATE_CONVERT, type LevelDef, UPG, WALL_UP, WINTER_TIME } from '../data/upgrades.ts';
 import { t } from '../i18n/t.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { costText } from '../sim/cost-text.ts';
@@ -61,7 +61,7 @@ export function upgradeTip(key: BuildingKey, lv: number, nx: LevelDef): string {
   if (st.range) parts.push(statLine(st));
   parts.push(t`血量 ${nx.hp}`);
   if (key === 'house') parts.push(t`石质防火，攻破时涌出两只行尸`);
-  if (key === 'catapult') parts.push(t`落点留下半径 2 米的地火，持续 4 秒`);
+  if (key === 'catapult') parts.push(t`落点留下半径 ${FIRE_STONE.radius} 米的地火，持续 ${FIRE_STONE.duration} 秒`);
   return t`${nx.name ?? BDEF[key].name} ${lv} 级：${parts.join(t`，`)}`;
 }
 
@@ -72,7 +72,7 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
       ...GATE_CONVERT,
       run: null,
       label: t`改城门`,
-      tip: t`将中间与两侧完好石墙改成一座城门，耗时 10 秒。我方可过，敌人当墙。`,
+      tip: t`将中间与两侧完好石墙改成一座城门，耗时 ${GATE_CONVERT.bt} 秒。我方可过，敌人当墙。`,
       need: reqMissing(b.f, BDEF.gate) || (gateRun(b) ? '' : why('gateWalls')),
     };
   }

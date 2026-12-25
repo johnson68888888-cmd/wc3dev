@@ -3,7 +3,7 @@
 import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR, SLOT_NAME, STAT_CAP } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
 import { AWAKENING, WAVE } from '../data/awakening.ts';
-import { MAT_KEYS, MATS, type MatCost, type MatKey, UPGRADE } from '../data/forge.ts';
+import { BLOOD, MAT_KEYS, MATS, type MatCost, type MatKey, UPGRADE } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import type { HeroKind } from '../data/hero.ts';
 import { type ItemDef, isConsumable } from '../data/items.ts';
@@ -11,9 +11,9 @@ import { TREE, type TreeKey } from '../data/legacy.ts';
 import { jewelText } from '../gear/gems.ts';
 import { socketCount } from '../gear/jewels.ts';
 import { effective, finalTier, scalesWithBlow, slotLevel } from '../gear/upgrade.ts';
-import { legendText } from './legend-text.ts';
+import { legendText, setText } from './legend-text.ts';
 
-export { legendText } from './legend-text.ts';
+export { legendText, setText } from './legend-text.ts';
 
 import { QUALITY } from '../data/quality.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
@@ -57,30 +57,14 @@ function affixNum(k: AffixKey, v: number): string {
 export const bloodLabel = {
   temper: t`淬火 · 一条词条升至 T1`,
   grow: t`增生 · 新增一条词条`,
-  wound: t`反噬 · 受到伤害 +8%，可花 3 颗铭刻石洗去`,
-  wither: t`反噬 · 生命恢复 -50%，可花 3 颗铭刻石洗去`,
+  wound: t`反噬 · 受到伤害 +${pctOf(BLOOD.wound - 1)}，可花 ${BLOOD.wash} 颗铭刻石洗去`,
+  wither: t`反噬 · 生命恢复 -${pctOf(1 - BLOOD.wither)}，可花 ${BLOOD.wash} 颗铭刻石洗去`,
   washed: t`已洗去反噬 · 保留增生`,
 };
 export const affixText = (k: AffixKey, v: number): string => {
   const name = k === 'main' ? t`主属性（${ATTR_NAME[heroPrimary()]}）` : AFFIX[k].name;
   return `${name} ${affixNum(k, v)}${k === 'splash' ? t`（${SKILL.cleave.r} 米）` : ''}`;
 };
-
-const S = SETS;
-/** What each set gives at two and three distinct pieces, in words. */
-const SET_TEXT: Record<SetKey, readonly [string, string]> = {
-  wind: [t`英雄攻速 +10%`, t`疾风步破隐或剑刃风暴首击，向目标 4 米内另一敌人追加一次 50% 普攻伤害的风刃`],
-  winter: [t`召唤物受伤减少 15%`, t`召唤物命中后 2 秒内，该敌人受到骑士及其召唤物的伤害 +10%，刷新不叠加`],
-  hunter: [
-    t`英雄暴击几率 +${pctOf(S.hunter.crit)}`,
-    t`英雄暴击时向目标 ${S.hunter.homingR} 米内另一个僵尸射出追踪箭，造成 ${pctOf(S.hunter.homing)} 伤害`,
-  ],
-  wall: [
-    t`建筑受到的伤害减少 ${pctOf(1 - S.wall.bldTake)}`,
-    t`英雄在城墙 ${S.wall.wallR} 米内时，英雄 ${S.wall.armorR} 米内的士兵护甲 +${S.wall.armor}`,
-  ],
-};
-export const setText = (k: SetKey): readonly [string, string] => SET_TEXT[k];
 
 /** What hero kind `kind`'s artifact does (default: the active hero's kind). */
 export function artText(kind: HeroKind = G.hero.kind): string {

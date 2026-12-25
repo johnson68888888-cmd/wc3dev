@@ -1,5 +1,7 @@
 // What the horde's elites and troops do beyond a plain blow: choosing a skill, crossing the ground, marks, last cries.
+
 import { beyond, STAND } from '../data/girth.ts';
+import { HOST_AILMENT } from '../data/host-blows.ts';
 import { ELITE_PASSIVE } from '../data/host-skills.ts';
 import { type HostState, type HostType, hostDamage, hostType, type Strike, type Technique } from '../data/legion.ts';
 import { ZTYPE } from '../data/zombies.ts';
@@ -21,8 +23,7 @@ import { HALF, hordeBlocked } from '../world/grid.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { CRIES } from './cries.ts';
 
-const SUNDER = { most: 6, time: 5 };
-const POOL = { ticks: 6, every: 0.5, r: 2.25 };
+const { sunder: SUNDER, pool: POOL } = HOST_AILMENT;
 const WISP = { first: 0.55, every: 0.3, r: 1.4, out: 1.1 };
 
 const reaches = (m: Technique, unit: HostType, d: number): boolean =>

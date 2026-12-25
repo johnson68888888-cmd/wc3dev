@@ -1,5 +1,6 @@
 // What the horde's elites leave on a soldier, as rows of the status table (status.ts).
 import { t } from '../i18n/t.ts';
+import { HOST_AILMENT } from './host-blows.ts';
 import { ELITE_PASSIVE } from './host-skills.ts';
 
 export const HOST_STATUS = {
@@ -25,6 +26,6 @@ export const HOST_STATUS = {
     icon: 'status:slow',
     on: 'soldier',
     from: t`敌人的声浪和冲击`,
-    tip: t`移动速度 -40%。`,
+    tip: t`移动速度 -${Math.round((1 - HOST_AILMENT.bind) * 100)}%。`,
   },
 } as const;

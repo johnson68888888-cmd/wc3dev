@@ -130,6 +130,9 @@ export const MAP_SITE = {
   /** steps between capture checks */
   every: 5,
   mine: { name: t`金矿`, gold: 9 },
+  /** what an iron and a gem mine hand over, and the seconds between: `scrap` 精铁, one shard of a jewel */
+  iron: { scrap: 2, cd: 30 },
+  gem: { cd: 60 },
   lumber: { name: t`伐木营地`, wood: 7 },
   tower: { name: t`哨塔废墟`, range: 20, dmg: 45, period: 1.4, vision: 24, atk: 'pierce' },
   beacon: { name: t`烽火台`, vision: 42 },

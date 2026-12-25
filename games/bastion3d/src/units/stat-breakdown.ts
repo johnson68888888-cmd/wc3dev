@@ -8,6 +8,7 @@ import { SETS } from '../data/sets.ts';
 import { PERK_VAL, SKILL } from '../data/skills.ts';
 import { STATUS } from '../data/status.ts';
 import { STREAK_TIERS } from '../data/streak.ts';
+import { DOCTRINE_FX } from '../data/studies.ts';
 import type { TalentDef, TalentPerk } from '../data/talents.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
@@ -93,7 +94,7 @@ export const weatherLabel = (): string => WEATHER_LABEL[G.map.weather];
 export function sightParts(a: StatAcc): StatAcc {
   a.mul(weatherLabel(), WEATHER_SIM[G.map.weather].sight);
   if (!G.night) return a;
-  a.mul(G.doctrines.beacon ? t`夜晚 · 哨火` : t`夜晚`, G.doctrines.beacon ? 0.9 : NIGHT.sight);
+  a.mul(G.doctrines.beacon ? t`夜晚 · 哨火` : t`夜晚`, G.doctrines.beacon ? DOCTRINE_FX.beacon.sight : NIGHT.sight);
   return ruleOn('dark') ? a.mul(t`试炼 更暗的夜`, TRIAL_RULES.dark.mul) : a;
 }
 

@@ -3,6 +3,7 @@
 
 import { HEFT } from '../data/foe-stats.ts';
 import { heftOf, throwShare } from '../data/heft.ts';
+import { HOST_AILMENT } from '../data/host-blows.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
 import { canHit } from '../sim/faction.ts';
@@ -93,7 +94,8 @@ export function bloodDrained(s: Soldier): boolean {
   if (!c?.alive || steady(s) || !canHit(c.f, s.f)) return false;
   return (s.x - c.x) ** 2 + (s.z - c.z) ** 2 <= BLOOD_THIRST.radius ** 2;
 }
-export const drainedSpeed = (s: Soldier): number => (bloodDrained(s) ? BLOOD_THIRST.spd : 1) * (s.bind > 0 ? 0.6 : 1);
+export const drainedSpeed = (s: Soldier): number =>
+  (bloodDrained(s) ? BLOOD_THIRST.spd : 1) * (s.bind > 0 ? HOST_AILMENT.bind : 1);
 export const healTaken = (s: Soldier): number => (bloodDrained(s) ? BLOOD_THIRST.heal : 1);
 
 /** Gives s back up to `amount` health; returns how much it took. Every heal of a soldier goes through here. */

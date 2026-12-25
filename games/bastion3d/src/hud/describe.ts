@@ -27,6 +27,7 @@ import type { HallGuard } from '../data/hall-posts.ts';
 import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
 import { isGiant, STAG } from '../data/lords.ts';
+import { MINISTRY } from '../data/priest.ts';
 import { MORTAR } from '../data/siege.ts';
 import { SKILL } from '../data/skills.ts';
 import { isForm, MOVES, TURNS } from '../data/sky-boss.ts';
@@ -174,7 +175,10 @@ function hireTip(d: UnitDef): string {
 /** What sets a soldier apart, from its data: mercenary contract, attack and armour type, taunt, critical hits. */
 function traits(d: UnitDef): string {
   const hire = hireTip(d);
-  const heal = d.key === 'ivory-priestess' ? t`每 2 秒治疗 8 米内生命比例最低的友军 25 点，英雄减半。` : '';
+  const heal =
+    d.key === 'ivory-priestess'
+      ? t`每 ${MINISTRY.interval} 秒治疗 ${MINISTRY.radius} 米内生命比例最低的友军 ${MINISTRY.amount} 点，英雄减半。`
+      : '';
   const kind = t`${ATK_NAME[d.atkType ?? 'normal']}攻击，${ARMOR_NAME[d.armorType]}`;
   const taunt = d.taunt ? t`，吸引 ${d.taunt} 米内的僵尸攻击自己` : '';
   const crit = d.crit ? t`，${pctOf(d.crit)} 几率造成 ×${d.critMul ?? 2} 暴击` : '';

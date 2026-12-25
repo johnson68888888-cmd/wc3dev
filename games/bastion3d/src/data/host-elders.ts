@@ -1,7 +1,7 @@
 // What the two elders of the horde do besides their basic blow: the corrupted prelate (C01), who leads night waves, and
 // the brood mother (C02), who holds the camps and the nests.
 import { t } from '../i18n/t.ts';
-import { blowAhead, blowAt, CLIP, type HostMove, type HostSkills } from './host-blows.ts';
+import { blowAhead, blowAt, CLIP, HOST_AILMENT, type HostMove, type HostSkills } from './host-blows.ts';
 
 const SUNFALL: HostMove = {
   index: CLIP.cast,
@@ -164,7 +164,10 @@ export const ELDER_SKILLS: Readonly<Record<string, HostSkills>> = {
     moves: [SUNFALL, FIREWAVE, PYRE],
   },
   C02: {
-    passive: { name: t`蚀甲毒镰`, text: t`技能每命中一次，目标护甲减 1，最多减 6，持续 5 秒。` },
+    passive: {
+      name: t`蚀甲毒镰`,
+      text: t`技能每命中一次，目标护甲减 1，最多减 ${HOST_AILMENT.sunder.most}，持续 ${HOST_AILMENT.sunder.time} 秒。`,
+    },
     blow: { fx: 'pierce' },
     moves: [FLURRY, SNARL, DESCEND],
   },

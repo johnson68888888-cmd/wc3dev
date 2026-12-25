@@ -8,6 +8,7 @@ import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
 import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { hostType } from '../data/legion.ts';
+import { DOCTRINE_FX } from '../data/studies.ts';
 import { ZOMBIE, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, HUMAN, hitRow } from '../sim/faction.ts';
@@ -61,7 +62,7 @@ export function campIntruder(i: number, c: { readonly x: number; readonly z: num
   const cz = c.z;
   SQ[0] = cx;
   SQ[1] = cz;
-  SQ[2] = G.doctrines.shield ? Math.max(r, 8) : r;
+  SQ[2] = G.doctrines.shield ? Math.max(r, DOCTRINE_FX.shield.taunt) : r;
   const n = solGather();
   const hits = solHits();
   let best = -1;
@@ -120,13 +121,15 @@ export function nearestSoldier(i: number): number {
   return hero?.alive && hero.def.hero && !unseen(hero) && CAN_HIT[hitRow(Z.f[i]) + hero.f] ? hero.slot : -1;
 }
 export function tauntRange(s: Soldier): number {
-  return G.doctrines.shield && s.f === HUMAN && s.def.key === 'guardsman' ? 8 : (s.def.taunt ?? 0);
+  return G.doctrines.shield && s.f === HUMAN && s.def.key === 'guardsman'
+    ? DOCTRINE_FX.shield.taunt
+    : (s.def.taunt ?? 0);
 }
 function nearbySoldier(i: number): number {
   SQ[0] = Z.x[i];
   SQ[1] = Z.z[i];
   const r = sight(i);
-  SQ[2] = G.doctrines.shield ? Math.max(8, r) : r;
+  SQ[2] = G.doctrines.shield ? Math.max(DOCTRINE_FX.shield.taunt, r) : r;
   sees[0] = r;
   return closestFoe(i);
 }

@@ -12,6 +12,7 @@ import { COLONY } from './horde-sites.ts';
 import { OIL } from './oil.ts';
 import { RECRUITMENT } from './recruitment.ts';
 import { MECH_KEYS, MECH_TABLE } from './sky-grid.ts';
+import { STORAGE } from './storage.ts';
 
 export type { BuildingDef, Cost, WeaponStats };
 
@@ -173,7 +174,7 @@ const TABLE = {
     terr: 9,
     sight: 10,
     flammable: 0.75,
-    note: t`完工后金币上限增加 1500，木材上限增加 750。失守后保留库存，超额时暂停入库。`,
+    note: t`完工后金币上限增加 ${STORAGE.gold[1]}，木材上限增加 ${STORAGE.wood[1]}。失守后保留库存，超额时暂停入库。`,
   },
   lookout: {
     name: t`瞭望塔`,

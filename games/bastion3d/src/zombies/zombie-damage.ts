@@ -13,6 +13,7 @@ import { RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
 import { lordOf } from '../data/lords.ts';
 import { SHOTS } from '../data/shots.ts';
 import { OUTPOST } from '../data/siege.ts';
+import { DOCTRINE_FX } from '../data/studies.ts';
 import { armorShare } from '../data/units.ts';
 import { ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { lootRoll } from '../gear/loot.ts';
@@ -34,10 +35,9 @@ import { knockShove, SHOVE } from './zombie-knock.ts';
 import { foeOf, zArmor } from './zombie-power.ts';
 import { MAX_RAD, Z, ZSTATE, type ZType, zEach, zWake } from './zombies.ts';
 
-/** Share of a hit zombie i takes through its armor (a piercing shot ignores PIERCE_IGNORE points). */
+/** Share of a hit zombie i takes through its armor (a piercing shot ignores some of its points). */
 const zTake = (i: number, pierce: boolean): number =>
-  armorShare(pierce ? Math.max(0, zArmor(i) - PIERCE_IGNORE) : zArmor(i));
-const PIERCE_IGNORE = 5;
+  armorShare(pierce ? Math.max(0, zArmor(i) - DOCTRINE_FX.pierce.armor) : zArmor(i));
 /** Whose blow is falling, by faction, while somebody's is (-1: the player's side or nobody's); and the share of the
  *  last wound that a calamity's hide let through. */
 export const BLAME = { f: -1, share: 1 };

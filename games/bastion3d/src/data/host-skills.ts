@@ -227,20 +227,24 @@ export const ELITE_PASSIVE = {
   cry: { r: 5, amount: 110, push: 2.5 },
   bleedTime: 4,
 } as const;
+const pct = (share: number): number => Math.round(share * 100);
 /** By actor id: what it casts besides its basic blow, the later ones first when several are ready. */
 export const HOST_SKILLS: Readonly<Record<string, HostSkills>> = {
   E02: {
     height: 3.9,
-    passive: { name: t`热铆`, text: t`生命越低，铆钉越红，受到的伤害越少，最多减少 40%。` },
+    passive: { name: t`热铆`, text: t`生命越低，铆钉越红，受到的伤害越少，最多减少 ${pct(ELITE_PASSIVE.hide)}%。` },
     moves: [BEHEAD, DRAG, QUAKE],
   },
   E04: {
     height: 3.2,
-    passive: { name: t`嗅血`, text: t`追击流血的敌人时，移动速度 +40%。` },
+    passive: { name: t`嗅血`, text: t`追击流血的敌人时，移动速度 +${pct(ELITE_PASSIVE.scent - 1)}%。` },
     moves: [MAUL, POUNCE, HOWL],
   },
   E06: {
-    passive: { name: t`绝唱`, text: t`死亡时爆出最后一声尖啸，5 米内受 110 伤害并被推开 2.5 米。` },
+    passive: {
+      name: t`绝唱`,
+      text: t`死亡时爆出最后一声尖啸，${ELITE_PASSIVE.cry.r} 米内受 ${ELITE_PASSIVE.cry.amount} 伤害并被推开 ${ELITE_PASSIVE.cry.push} 米。`,
+    },
     moves: [WAIL, SEVER, DIRGE],
   },
   ...ELDER_SKILLS,

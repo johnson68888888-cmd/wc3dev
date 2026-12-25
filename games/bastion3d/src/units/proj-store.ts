@@ -3,6 +3,7 @@ import { createPacked, hypot, type Packed, type PackedSave, type PackedSchema } 
 import { ATTACK_TYPES, type AtkType, highGroundMul } from '../data/damage.ts';
 import { FLIGHT } from '../data/game.ts';
 import { WIND_PROJ } from '../data/proj-wind.ts';
+import { DOCTRINE_FX } from '../data/studies.ts';
 import { SOLDIER } from '../data/units.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -170,5 +171,5 @@ export function launch(
   noiseAt(sx, sz, (o.noise ?? 1) * shotNoise(f));
 }
 export function shotNoise(f: number): number {
-  return G.doctrines.quiet && f === HUMAN ? 0.6 : 1;
+  return G.doctrines.quiet && f === HUMAN ? DOCTRINE_FX.quiet.noise : 1;
 }

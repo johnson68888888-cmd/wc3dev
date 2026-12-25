@@ -7,7 +7,8 @@ export const MUTATION_CAP = { nightmare: 4, hell: 5 } as const;
 export const FEED = { perPop: 6, house: 30 } as const;
 
 const status = { kind: 'buff', on: 'mutation', from: t`尸潮孵化池` } as const;
-const reduction = (factor: number): string => `−${Math.round((1 - factor) * 100)}%`;
+const cut = (factor: number): string => `${Math.round((1 - factor) * 100)}%`;
+const reduction = (factor: number): string => `−${cut(factor)}`;
 
 export const MUTATIONS = {
   hide: {
@@ -64,7 +65,9 @@ export const MUTATIONS = {
     time: 60,
     factor: 0.75,
     chill: 0.5,
-    tip: t`魔法伤害降低25%，减速、冰冻时间减半`,
+    get tip() {
+      return t`魔法伤害降低${cut(this.factor)}，减速、冰冻时间减半`;
+    },
   },
   rotblood: {
     ...status,
@@ -73,7 +76,9 @@ export const MUTATIONS = {
     essence: 140,
     time: 60,
     factor: 0.8,
-    tip: t`普通攻击伤害降低20%`,
+    get tip() {
+      return t`普通攻击伤害降低${cut(this.factor)}`;
+    },
   },
   giantnest: {
     ...status,
@@ -83,7 +88,9 @@ export const MUTATIONS = {
     time: 60,
     factor: 1.5,
     shots: 2,
-    tip: t`尸巢产能和腐土蔓延速度提高50%，骨刺塔双发`,
+    get tip() {
+      return t`尸巢产能和腐土蔓延速度提高${Math.round((this.factor - 1) * 100)}%，骨刺塔双发`;
+    },
   },
   hatch: {
     ...status,
@@ -92,7 +99,9 @@ export const MUTATIONS = {
     essence: 180,
     time: 60,
     cost: 120,
-    tip: t`每座尸巢可花120腐肉孵化一只蜘蛛首领或剥日祭司`,
+    get tip() {
+      return t`每座尸巢可花${this.cost}腐肉孵化一只蜘蛛首领或剥日祭司`;
+    },
   },
 } as const;
 

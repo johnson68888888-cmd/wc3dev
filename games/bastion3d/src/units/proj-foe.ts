@@ -2,6 +2,7 @@
 
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
 import { ATTACK_TYPES, type AtkType } from '../data/damage.ts';
+import { DOCTRINE_FX } from '../data/studies.ts';
 import { E, EV } from '../sim/events.ts';
 import { canHit, HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -77,7 +78,7 @@ export function foeLand(i: number): void {
     if (P.own[i] === PERCH_SOURCE.D04) s.bind = Math.max(s.bind, 2);
     if (P.own[i] === PERCH_SOURCE.D03 || P.own[i] === PERCH_SOURCE.D05) blast(i, atk);
     const shield = s.f === HUMAN && s.def.key === 'guardsman' && G.doctrines.shield;
-    uDamage(s, P.dmg[i] * (shield ? 0.6 : 1), atk, P.f[i]);
+    uDamage(s, P.dmg[i] * (shield ? DOCTRINE_FX.shield.shot : 1), atk, P.f[i]);
   }
 }
 

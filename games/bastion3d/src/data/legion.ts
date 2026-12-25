@@ -1,4 +1,5 @@
 // Contact paths sampled from the shipped rigs. X points forward, Z to the attacker's left.
+import { tr } from '../i18n/t.ts';
 import { LEGION_STATS, type LegionId } from './foe-stats.ts';
 import { HOST_SKILLS } from './host-skills.ts';
 import tracks from './legion-tracks.json' with { type: 'json' };
@@ -78,11 +79,16 @@ export interface HostType {
   moves: readonly Technique[];
 }
 type Track = (typeof tracks)[number];
+/** Words out of the track file, in the player's language. */
+const said = (w: { name: string; text?: string }) => ({ name: tr(w.name), ...(w.text && { text: tr(w.text) }) });
 /** The track's clock and contacts with the table's numbers: the basic blow takes its amount from the row. */
 function dressed(track: Track): HostType {
   const { name, hp, dmg, range, spd } = LEGION_STATS[track.id as LegionId];
   const own = HOST_SKILLS[track.id];
-  const [basic, ...rest] = track.moves as readonly Technique[];
+  const [basic, ...rest] = (track.moves as readonly Technique[]).map((m) => ({
+    ...m,
+    skill: { ...m.skill, ...said(m.skill) },
+  }));
   const plain: Technique = {
     ...basic,
     skill: { ...basic.skill, amount: dmg },
@@ -95,7 +101,7 @@ function dressed(track: Track): HostType {
     ...{ name, hp, range, speed: spd },
     sight: Math.max(range, ...more.map((m) => m.range ?? 0)),
     height: own?.height ?? track.height,
-    passive: own?.passive ?? track.passive,
+    passive: own?.passive ?? (track.passive && { name: tr(track.passive.name), text: tr(track.passive.text) }),
     moves: [plain, ...rest, ...more],
   };
 }
@@ -128,9 +134,11 @@ export interface Aftermath {
   spent?: number;
 }
 
+/** What the legion's blows are worth against a building. */
+export const HOST_SIEGE = 0.45;
 // Combat and HUD apply the same scaling before armour and wave bonuses.
 export const hostDamage = (difficulty: number, siege = false): number =>
-  Math.min(1, difficulty * 0.42) * (siege ? 0.45 : 1);
+  Math.min(1, difficulty * 0.42) * (siege ? HOST_SIEGE : 1);
 export function strikeDistance(unit: HostType, e: Strike, reach: number): number {
   if (unit.id === 'F04') return (e.x * reach) / unit.range;
   return unit.boss || e.fix ? e.x : reach;
