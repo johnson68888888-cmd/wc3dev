@@ -116,9 +116,9 @@ export const WILD_RANK = {
 } as const;
 export type Wildlife = keyof typeof WILDLIFE;
 
-const ranks: (Wildlife | undefined)[] = [];
+const ranks: (Wildlife | undefined)[] = Array.from({ length: 20 }, () => undefined);
 for (const key of Object.keys(WILDLIFE) as Wildlife[]) ranks[WILDLIFE[key].rank] = key;
-export const wildKind = (rank: number): Wildlife | undefined => ranks[rank];
+export const wildKind = (rank: number): Wildlife | undefined => (rank < ranks.length ? ranks[rank] : undefined);
 
 export const DWARVES = ['hammer-guard', 'dwarf-gunner', 'dwarf-mortar'] as const;
 export const WARDENS = ['woodland-pikeman', 'net-hunter', 'ivory-priestess'] as const;

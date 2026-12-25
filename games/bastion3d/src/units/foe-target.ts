@@ -24,6 +24,8 @@ export function targetCheck(id: number): string | null {
 
 /** Living building ids of each faction (index = faction id). */
 const OF: number[][] = FACTIONS.map(() => []);
+/** Beside each id of OF: its middle and half its sides, four numbers a building. */
+const BOX = FACTIONS.map(() => new Float64Array(4 * 64));
 /** foeIndex: ids written into each OF list so far. */
 const ofN = new Uint32Array(FACTIONS.length);
 
@@ -33,9 +35,24 @@ export function foeIndex(): void {
   ofN.fill(0);
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (b.alive && b.f < OF.length) OF[b.f][ofN[b.f]++] = b.id;
+    if (b.alive && b.f < OF.length) list(b);
   }
   for (let f = 0; f < OF.length; f++) OF[f].length = ofN[f];
+}
+
+function list(b: Building): void {
+  const n = ofN[b.f]++;
+  OF[b.f][n] = b.id;
+  if (BOX[b.f].length < 4 * (n + 1)) {
+    const more = new Float64Array(2 * BOX[b.f].length);
+    more.set(BOX[b.f]);
+    BOX[b.f] = more;
+  }
+  const box = BOX[b.f];
+  box[4 * n] = b.x;
+  box[4 * n + 1] = b.z;
+  box[4 * n + 2] = b.def.w / 2;
+  box[4 * n + 3] = (b.def.depth ?? b.def.w) / 2;
 }
 
 /** Distance from (x, z) to building b's footprint edge (0 inside it). */
@@ -54,9 +71,19 @@ export function fireSafe(f: number, x: number, z: number): boolean {
       return false;
   return true;
 }
-function priority(b: Building): number {
+function priority(b: Building, ai: boolean): number {
+  if (!ai) return 0;
   const key = b.def.key;
   return key === 'spike' ? 4 : key === 'totem' ? 3 : key === 'pit' ? 2 : key === 'nest' || key === 'hive' ? 1 : 0;
+}
+/** Distance from (x, z) to the edge of building k of a BOX list, or -1 past r: most are far off, and the box tells
+ *  without looking at the building. */
+function boxDist(box: Float64Array, k: number, x: number, z: number, r: number): number {
+  const dx = Math.abs(x - box[4 * k]) - box[4 * k + 2];
+  const dz = Math.abs(z - box[4 * k + 1]) - box[4 * k + 3];
+  if (dx > r || dz > r) return -1;
+  const d = hypot(Math.max(0, dx), Math.max(0, dz));
+  return d > r ? -1 : d;
 }
 /** Id of the nearest building faction f may attack within r of (x, z) (to its edge), or -1. */
 export function foeBld(x: number, z: number, r: number, f: number, siege = false, ai = false): number {
@@ -65,11 +92,13 @@ export function foeBld(x: number, z: number, r: number, f: number, siege = false
   let bd = r;
   for (let g = 0; g < OF.length; g++) {
     if (!canHit(f, g)) continue;
-    for (const id of OF[g] as number[]) {
+    for (let k = 0; k < OF[g].length; k++) {
+      const d = boxDist(BOX[g], k, x, z, r);
+      if (d < 0) continue;
+      const id = OF[g][k];
       const b = BLD[id] as Building;
-      const d = edgeDist(b, x, z);
-      if (d > r || !eligible(f, b, siege, ai, d)) continue;
-      const p = ai ? priority(b) : 0;
+      if (!eligible(f, b, siege, ai, d)) continue;
+      const p = priority(b, ai);
       if (better(p, rank, d, bd)) {
         rank = p;
         bd = d;

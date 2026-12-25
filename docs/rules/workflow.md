@@ -64,7 +64,7 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
   `-- --all` and CI run every test and bypass the TypeScript and knip caches. Use this after a change to the machine
   itself or when a result looks wrong.
 - **While working**: `npm run check:quick`: Biome, TypeScript, knip and the tests without the long whole-game runs
-  (`LONG` in `vitest.config.ts`).
+  (`LONG` in `scripts/test-lists.ts`).
 - **Before merging or pushing to `main`**: the full `npm run check` and `npm run build`. CI runs every test, the
   benchmarks, the build and the browser smoke tests on every PR and push. `check:quick` never replaces
   them. Add `-- --timings` to either check command to print wall time by stage; the stages still run in parallel.

@@ -1,5 +1,8 @@
 {
   "workspaces": {
+    ".": {
+      "entry": ["scripts/test-bundle-hook.ts"]
+    },
     "games/bastion3d": {
       "entry": [
         "tools/pack-art.mjs",

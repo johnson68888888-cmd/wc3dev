@@ -100,7 +100,9 @@ function dressed(track: Track): HostType {
   };
 }
 export const HOST: readonly HostType[] = tracks.map(dressed);
-export const hostType = (slot: number): HostType | undefined => HOST[slot - 1];
+/** By slot, with an entry for 0 (no actor): an index outside an array costs the zombie loops a slow lookup. */
+const BY_SLOT: readonly (HostType | undefined)[] = [undefined, ...HOST];
+export const hostType = (slot: number): HostType | undefined => BY_SLOT[slot];
 export const HOST_WEAPONS: Record<string, string> = { F02: 'W03', U05: 'W01', E02: 'W02', C01: 'W04' };
 export interface HostState {
   move: number;

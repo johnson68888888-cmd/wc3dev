@@ -13,15 +13,14 @@
   doubled our sim step (6.8 ms vs 1.9 ms). `vitest.bench.config.ts` sets
   `test.experimental.viteModuleRunner: false` so Node imports the `.ts` files natively (type stripping).
   That only works for erasable TS syntax (no enums / parameter properties), which Biome and our style already avoid.
-- `vitest.config.ts` runs the same way for the long whole-game sim tests in its `LONG` (left out of `check:quick`)
-  and for shorter tests that step the sim for seconds in its `NATIVE`: the full suite went from 302 s to 194 s on a
-  4-core machine (3 workers) with the same 2913 tests. Add a test there only if its imports need no Vite (no `.tsx`,
-  `?url`, `import.meta.glob` or asset files).
-- A native file costs ≈ 0.8 s more to import than one through Vite (every file re-reads and type-strips its whole
-  graph; Node's compile cache did not help on Node 22), so `NATIVE` only pays off for tests that run for seconds.
-  Running every file natively was no faster than running none; the 54 files with the largest gain took the full
-  suite from ≈ 208 s to ≈ 186 s (4 workers, mean of two runs each, 2026-12-19). `pool: 'threads'` (+ 8 %) and
-  `pool: 'vmForks'` (slower, and some tests fail) lost to the default forks.
+- `vitest.config.ts` runs the long whole-game sim tests (`LONG`, left out of `check:quick`) and every shorter test that
+  steps the sim for a second or more (`NATIVE`; both in `scripts/test-lists.ts`) the same way, 2–4× faster. Add a test
+  there only if its imports need no Vite (no `.tsx`, `?url`, `import.meta.glob` or asset files) and it mocks nothing.
+- Natively imported files load from bundles: `scripts/test-bundle.ts` bundles all of them with rolldown when Vitest
+  starts (0.2 s together), and `scripts/test-bundle-hook.ts` answers a test file's import with its bundle. Importing
+  the sim falls from 340 ms (400 modules read and type-stripped) to 35 ms a file. Whole suite on 16 threads,
+  2026-12-25: 107 s → 77 s, 1309 → 922 s of test time. Failures still show the source line (source maps).
+- `pool: 'threads'` (+ 8 %) and `pool: 'vmForks'` (slower, and some tests fail) lost to the default forks.
 - Every other file runs in `shared` (`isolate: false`: worker processes take file after file and keep node_modules
   loaded; `scripts/vitest-page.ts` resets the module registry, so each file still gets fresh game modules) or, when
   its text matches `OWN_MARKS` (mocks, fake clocks, page globals, memory readings), in `own` with a process per file.

@@ -1,10 +1,10 @@
-// The scripted player wins whole 简单 games on several seeds: every wave ends, the boss dies, nothing stays stuck off
-// the map.
+// The scripted player wins whole 简单 games on several seeds (two more in playtest-more.test.ts, to run beside these):
+// every wave ends, the boss dies, nothing stays stuck off the map.
 import { expect, test } from 'vitest';
 import { DIFFICULTIES, WAVES } from '../data/game.ts';
 import { playGame } from './playtest.ts';
 
-test.each([1, 2, 4, 5])(
+test.each([1, 2])(
   'a whole game played by the scripted player on seed %i ends in a win',
   (seed) => {
     const r = playGame(seed, DIFFICULTIES[0].v);

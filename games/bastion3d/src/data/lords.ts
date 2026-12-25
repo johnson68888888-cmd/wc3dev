@@ -10,7 +10,7 @@ import { CALDERA, FURNACE, MOUNTAIN_LORD } from './caldera.ts';
 import { COURT_PACT } from './court-hires.ts';
 import { COURT_RANK, COURT_STATS, EMPRESS, EMPRESS_ARENA } from './court-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
-import { guardOf, guardRow } from './hall-posts.ts';
+import { GUARD_ZRANK, guardOf, guardRow } from './hall-posts.ts';
 import { hiredAs, SKY_PACT, SKY_UNITS } from './sky-hires.ts';
 import { EMPEROR_ARENA, SKY_EMPEROR, SKY_RANK, SKY_STATS } from './sky-wild.ts';
 
@@ -50,16 +50,21 @@ interface Lord {
   atkType: AtkType;
   armorType: ArmorType;
 }
-/** The stat row of a field boss's rank; undefined for everyone else. */
-export function lordOf(rank: number): Lord | undefined {
+function lordRow(rank: number): Lord | undefined {
   if (rank === LORD_RANK.caldera) return MOUNTAIN_LORD;
   if (rank === LORD_RANK.empress) return COURT_STATS.QE;
   if (rank === SKY_RANK.J2 || rank === SKY_RANK.J3) return SKY_STATS[rank === SKY_RANK.J2 ? 'J2' : 'J3'];
   if (isMaster(rank)) return guardRow(rank);
   return rank === LORD_RANK.stag ? CROWN_STAG : isCalamity(guardOf(rank)) ? guardRow(rank) : undefined;
 }
+// answered from tables: the crowd's loops ask for every zombie
+const RANKS = 1 + Math.max(...Object.values(LORD_RANK), ...Object.values(GUARD_ZRANK));
+const LORDS = Array.from({ length: RANKS }, (_, rank) => lordRow(rank));
+const ROWS = LORDS.map((lord, rank) => guardRow(rank) ?? lord);
+/** The stat row of a field boss's rank; undefined for everyone else. */
+export const lordOf = (rank: number): Lord | undefined => LORDS[rank];
 /** The stat row of a field boss or of a lesser guard of a great hall. */
-export const statsOf = (rank: number): Lord | undefined => guardRow(rank) ?? lordOf(rank);
+export const statsOf = (rank: number): Lord | undefined => ROWS[rank];
 
 /** Radius of the ring under a selected boss or guard of a hall, m. */
 export function giantRing(rank: number): number | undefined {

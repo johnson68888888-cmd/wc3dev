@@ -49,7 +49,11 @@ export const GUARD_RANK: Readonly<Record<GuardId, number>> = {
 export const GUARD_KEY = { ...COURT_KEY, ...SKY_KEY, ...FIEND_KEY, ...ARCANE_KEY } as const;
 /** The same ranks by the names zombies.ts gives them. */
 export const GUARD_ZRANK = { ...COURT_ZRANK, ...SKY_ZRANK, ...FIEND_ZRANK, ...ARCANE_ZRANK } as const;
-const byRank: (GuardId | undefined)[] = [];
+/** Whole from the first rank on: a hole or an index past its end is a slow lookup. */
+const byRank: (GuardId | undefined)[] = Array.from(
+  { length: 1 + Math.max(...Object.values(GUARD_RANK)) },
+  () => undefined,
+);
 for (const id of GUARD_IDS) byRank[GUARD_RANK[id]] = id;
 /** Which guard of a hall a zombie row of this rank is. */
 export const guardOf = (rank: number): GuardId | undefined => byRank[rank];

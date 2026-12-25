@@ -8,7 +8,13 @@ import path from 'node:path';
 export const TESTS = ['packages/*/src/**/*.test.{ts,js}', 'games/*/src/**/*.test.{ts,js}', 'scripts/*.test.ts'];
 const STORE = 'node_modules/.cache/wc3dev/tests.json';
 /** Anything here changes what every test may do: the installed packages, the runner's setup, Node. */
-const SALT = ['node_modules/.package-lock.json', 'vitest.config.ts', 'scripts/vitest-page.ts', 'tsconfig.json'];
+const SALT = [
+  'node_modules/.package-lock.json',
+  'vitest.config.ts',
+  'scripts/test-lists.ts',
+  'scripts/vitest-page.ts',
+  'tsconfig.json',
+];
 /** Passed states kept per test file, newest first: switching branches back and forth reruns nothing. */
 const KEEP = 6;
 
