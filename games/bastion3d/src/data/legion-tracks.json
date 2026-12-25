@@ -1932,5 +1932,81 @@
         ]
       }
     ]
+  },
+  {
+    "id": "C01",
+    "name": "腐化巨尸",
+    "title": "蚀日祭司",
+    "height": 4.1,
+    "stride": 2.04,
+    "range": 3,
+    "speed": 1.75,
+    "hp": 1500,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.75,
+        "start": 0,
+        "skill": {
+          "name": "日杖重击",
+          "amount": 62,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 0.8225,
+            "x": 3,
+            "z": 0,
+            "r": 1.35,
+            "kind": "strike",
+            "amount": 62
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "C02",
+    "name": "营地首领",
+    "title": "织喉蛛母",
+    "height": 3.5,
+    "stride": 2.644,
+    "range": 2.6,
+    "speed": 2.2,
+    "hp": 1300,
+    "boss": false,
+    "moves": [
+      {
+        "key": "A",
+        "index": 2,
+        "duration": 1.55,
+        "start": 0,
+        "skill": {
+          "name": "镰肢连刺",
+          "amount": 34,
+          "cd": 0
+        },
+        "events": [
+          {
+            "time": 0.7285,
+            "x": 2.6,
+            "z": 0,
+            "r": 1,
+            "kind": "strike",
+            "amount": 34
+          },
+          {
+            "time": 0.868,
+            "x": 2.6,
+            "z": 0,
+            "r": 1,
+            "kind": "strike",
+            "amount": 34
+          }
+        ]
+      }
+    ]
   }
 ]

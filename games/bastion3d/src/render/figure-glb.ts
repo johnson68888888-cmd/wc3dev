@@ -41,7 +41,6 @@ interface FigureLook {
   rim: readonly [number, number, number];
   zombie?: boolean;
   relief?: boolean;
-  spider?: boolean;
 }
 
 /** What differs between figures on one node graph. */
@@ -182,7 +181,7 @@ export async function installFigure(crowd: Crowd, key: PortraitKey, url: string,
   }
   geo.setIndex(source.index);
   geo.computeBoundingSphere();
-  const tex = bakeSkin(scene, mesh.skeleton, animations, look.spider);
+  const tex = bakeSkin(scene, mesh.skeleton, animations);
   const rim = new THREE.Color(...look.rim);
   crowd.mesh.material = painted({ tex, map, surface: metalnessMap, rim, rate: look.rate ?? 1 }, look);
   mesh.material.dispose();

@@ -2,6 +2,7 @@
 import { groundY } from '../world/heights.ts';
 import { ease, ink, lightHex, tones, vector } from './geometry.mjs';
 import { curve, fx, halo, spray } from './oak-fx.mjs';
+import { embers } from './prelate-skills.mjs';
 import { active, noise } from './stage.mjs';
 import { BILE, puff, spill } from './stamps.mjs';
 
@@ -61,8 +62,8 @@ function drawAftermath(list, now) {
   const solo = active.length < 5;
   for (const p of list) {
     if (p.kind === 'wisp') wisp(p, p.time - now);
-    if (p.kind !== 'pool' || p.time - p.from < LAST_TICK) continue;
-    pool(p, now - p.from, 1 - ease((now - p.time) / 0.45), solo);
+    if (!(p.kind === 'pool' || p.kind === 'fire') || p.time - p.from < LAST_TICK) continue;
+    (p.kind === 'fire' ? embers : pool)(p, now - p.from, 1 - ease((now - p.time) / 0.45), solo);
   }
 }
 

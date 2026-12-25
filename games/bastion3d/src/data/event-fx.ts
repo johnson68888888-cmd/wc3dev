@@ -65,7 +65,7 @@ export const EVENT_FX = {
   requiem: { flash: [1, 22], dust: [10, 3, 0.5], sound: 'bell', shake: 0.155, seenR: 10 },
   lament: { thump: 0.45 },
   sniperShot: { sparks: [0, 6, 3.2], flash: [0, 8] },
-  splash: { dust: [10, 2.5, 0.7], sparks: [0.5, 12, 5], flash: [1, 25], sound: 'boom' },
+  splash: { dust: [10, 2.5, 0.7], sparks: [0.5, 12, 5], sound: 'boom' },
   placed: { dust: [14, 1.2, 0.9], sound: 'build' },
   wallPlaced: { dust: [3, 1.2, 0.5], sound: 'build' },
   bldHitDust: { dust: [2, 1, 0.5] },
@@ -183,11 +183,13 @@ export const EVENT_FX = {
   cleaveHit: { sparks: [0.8, 8, 3], dust: [4, 1, 0.5], sound: 'slash' },
   treeFell: { dust: [5, 0.8, 0.5] },
   treeLand: { dust: [8, 1.4, 0.7], thump: 0.25, shake: 0.05, seenR: 4 },
-  /** a bloater bursts: shock ring × the burst radius; a burning one also throws flame */
+  /** a corpse the witch calls up */
+  deadRise: { dust: [6, 1.1, 0.6], sound: 'castDark' },
+  breakerBurst: { debris: [8, 4, 0.14], dust: [14, 2.2, 1, 1.4], sound: 'boom', thump: 0.4, shake: 0.14, seenR: 6 },
+  /** a bloater bursts; a burning one also throws flame (the picture: legion/bursts.mjs) */
   bloatBurst: {
     blood: [0.8, 30, 3.5],
     dust: [14, 2, 1, 1.4],
-    shock: [1, false],
     sound: 'splat',
     shake: 0.08,
     seenR: 6,
@@ -195,8 +197,6 @@ export const EVENT_FX = {
   bloatBurstBurning: {
     blood: [0.8, 30, 3.5],
     dust: [14, 2, 1, 1.4],
-    shock: [1, true],
-    flash: [1, 40],
     embers: [10, 0.4],
     sound: 'splatFire',
     shake: 0.08,

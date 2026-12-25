@@ -112,7 +112,7 @@ function hasModel(id: string, b: Building) {
 }
 export function showSite(b: Building, group: T.Group, dt: number): boolean {
   if (!BUILDING_ASSETS || !b.done) return false;
-  const id = b.host ? HOST[b.host - 1].site : b.def.key;
+  const id = HOST[(b.host ?? 0) - 1]?.site ?? b.def.key;
   if (!hasModel(id, b)) return false;
   const visible = inView(b.x, b.z, b.def.w + 4);
   const current = sites.get(group);

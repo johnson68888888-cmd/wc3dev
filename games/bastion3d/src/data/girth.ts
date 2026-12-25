@@ -31,6 +31,8 @@ const HOST_BODY: Readonly<Record<string, number>> = {
   E02: 0.8,
   E04: 0.7,
   E06: 0.6,
+  C01: 0.8,
+  C02: 0.7,
 };
 /** The helpers' blows, measured on their attack clips: hammer, shoulder, jaws and axe. */
 const HELPER: Readonly<Record<Helper, Girth>> = {

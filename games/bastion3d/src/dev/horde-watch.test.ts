@@ -99,6 +99,8 @@ function readRoles(facilities: Set<string>, roles: Set<string>) {
   for (let i = 0; i < Z.n; i++)
     if (Z.host[i]) {
       const role = HOST[Z.host[i] - 1];
+      // the prelate and the brood mother come with the waves and the nests
+      if (!role.site) continue;
       if (!facilities.has(role.site)) throw Error(role.site);
       roles.add(role.id);
     }

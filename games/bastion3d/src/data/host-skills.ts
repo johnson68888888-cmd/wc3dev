@@ -1,7 +1,8 @@
 // The skills and passives of the horde's elites (host-troops.ts: the rank and file). The skeletons bring one swing and
 // one cast each: a technique plays them on its own `beat`, so a wind-up hangs and the blow lands at once.
 import { t } from '../i18n/t.ts';
-import { blowAhead, blowAt, CLIP, type HostMove } from './host-blows.ts';
+import { blowAhead, blowAt, CLIP, type HostMove, type HostSkills } from './host-blows.ts';
+import { ELDER_SKILLS } from './host-elders.ts';
 import { TROOP_SKILLS } from './host-troops.ts';
 import type { Strike } from './legion.ts';
 
@@ -215,11 +216,6 @@ const DIRGE: HostMove = {
   events: [blowAhead('dirge', 1.05, 0, 6.5, 60, { hush: 3 }), blowAhead('dirge', 1.5, 0, 6.5, 60, { hush: 3 })],
 };
 
-interface HostSkills {
-  height?: number;
-  passive?: { name: string; text: string };
-  moves: readonly HostMove[];
-}
 /**
  * Passives in numbers: the guard's hide at no health left, the hunter's pace after the bleeding, the siren's last cry.
  */
@@ -247,5 +243,6 @@ export const HOST_SKILLS: Readonly<Record<string, HostSkills>> = {
     passive: { name: t`绝唱`, text: t`死亡时爆出最后一声尖啸，5 米内受 110 伤害并被推开 2.5 米。` },
     moves: [WAIL, SEVER, DIRGE],
   },
+  ...ELDER_SKILLS,
   ...TROOP_SKILLS,
 };

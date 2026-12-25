@@ -46,7 +46,7 @@ import { treeRegrow } from '../trees/tree-regrow-view.ts';
 import { eliteCount, hasChampion } from '../weather/night.ts';
 import { cellX, cellZ } from '../world/grid.ts';
 import { clearAwakening } from './awakening-view.ts';
-import { acidMark, fxDecal } from './blood-view.ts';
+import { fxDecal } from './blood-view.ts';
 import { clearVerses, keepVerse } from './father-rites.ts';
 import { clearImpacts } from './fx.ts';
 import { type OnEvent, play } from './fx-play.ts';
@@ -79,7 +79,7 @@ import { RANK_ON } from './present-rank.ts';
 import { WC3_ON } from './present-wc3.ts';
 import { clearHeroRites } from './ritual-heroes.ts';
 import { clearShortShots, queueShortShot } from './short-shots.ts';
-import { clearStrikes, strikeFx } from './siege-strokes.ts';
+import { burstFx, clearStrikes } from './siege-strokes.ts';
 
 let lastRiseMsg = -99;
 let wallDust = 0;
@@ -130,7 +130,6 @@ ON[E.heroFell] = (x, y, z) => {
   msg(t`${UDEF[heroKindDef().unit].name}阵亡了，可在英雄祭坛复活`, 'bad');
 };
 ON[E.fortContact] = volley.contact;
-ON[E.acidLand] = (x, _y, z) => acidMark(x, z);
 ON[E.heroHeal] = (x, y, z) => play(EVENT_FX.heroHeal, x, y, z);
 ON[E.itemTrade] = (x, y, z, item, bought) => {
   play(EVENT_FX.itemTrade, x, y, z);
@@ -181,7 +180,7 @@ ON[E.talentPick] = talentPick;
 ON[E.splash] = (x, _y, z, r, pot) => {
   if (pot === 2) return towerFrostHit(x, z, r);
   play(EVENT_FX.splash, x, 0, z, r);
-  if (pot) strikeFx(E.splash, x, z, 0, r);
+  if (pot) burstFx('fire', x, z, r);
 };
 ON[E.bldHit] = (x, _y, z, dmg, id) => {
   buildingHit(x, z, dmg, id);

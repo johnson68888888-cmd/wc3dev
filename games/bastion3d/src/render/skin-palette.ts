@@ -24,7 +24,6 @@ import { SOL_FLINCH } from '../data/pose.ts';
 import { CORPSE_SINK } from '../data/view.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { captureFather, FATHER_CLIPS } from './father-pose.ts';
-import { capturePalms } from './silk-pose.ts';
 import { GU } from './uniforms.ts';
 
 type F = T.Node<'float'>;
@@ -40,16 +39,7 @@ function writeFrame(skin: T.Skeleton, data: Uint16Array, base: number, mat: T.Ma
     }
   }
 }
-function captureJoints(skin: T.Skeleton, idx: number, f: number, father: boolean, palms: boolean): void {
-  if (father) captureFather(skin, idx, f);
-  if (palms) capturePalms(skin, f);
-}
-export function bakeSkin(
-  scene: T.Group,
-  skin: T.Skeleton,
-  animations: T.AnimationClip[],
-  spider = false,
-): T.DataTexture {
+export function bakeSkin(scene: T.Group, skin: T.Skeleton, animations: T.AnimationClip[]): T.DataTexture {
   const rows = skin.bones.length * 3;
   const father = animations.some((clip) => clip.name === 'Knell');
   const names = father ? FATHER_CLIPS : clips;
@@ -66,11 +56,10 @@ export function bakeSkin(
       const dst = prop === 'position' ? bone.position : bone.quaternion;
       return { dst, values: t.values, size: t.getValueSize() };
     });
-    const palms = spider && name === 'Attack';
     for (let f = 0; f < frames; f++) {
       for (const t of tracks) t.dst.fromArray(t.values, f * t.size);
       scene.updateMatrixWorld(true);
-      captureJoints(skin, idx, f, father, palms);
+      if (father) captureFather(skin, idx, f);
       writeFrame(skin, data, idx * rows * frames + f, mat);
     }
   }

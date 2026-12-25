@@ -4,6 +4,7 @@ import { BLD, type Building } from '../buildings/buildings.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { BRANCHES, DISCIPLINES, type Discipline, INDUSTRY as I } from '../data/horde-industry.ts';
 import { FACTORIES, type FactoryKey, factoryKey } from '../data/horde-sites.ts';
+import { hostType } from '../data/legion.ts';
 import { STORAGE as S } from '../data/storage.ts';
 import { isEnemy } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
@@ -113,7 +114,8 @@ function strength() {
   let total = 0;
   for (const id in G.cohorts) {
     const i = zRowOf(+id, -1);
-    if (i < 0 || Z.state[i] === ZSTATE.dying) continue;
+    // elders of the camps and the night waves take no place in the colony's ranks
+    if (i < 0 || Z.state[i] === ZSTATE.dying || !hostType(Z.host[i])?.site) continue;
     total++;
     alive.set(Z.host[i], (alive.get(Z.host[i]) ?? 0) + 1);
   }

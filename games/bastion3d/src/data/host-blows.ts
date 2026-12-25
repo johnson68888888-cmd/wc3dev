@@ -3,6 +3,13 @@ import type { Strike, Technique } from './legion.ts';
 
 type Extra = Partial<Omit<Strike, 'kind' | 'time' | 'amount' | 'r'>>;
 export type HostMove = Omit<Technique, 'key'>;
+export interface HostSkills {
+  height?: number;
+  passive?: { name: string; text: string };
+  /** Said of the basic blow besides its track. */
+  blow?: Pick<Technique, 'fx' | 'beat'>;
+  moves: readonly HostMove[];
+}
 /** A blow at the spot aimed for, `r` metres round it. */
 export const blowAt = (time: number, r: number, amount: number, more: Extra = {}): Strike => ({
   kind: 'strike',

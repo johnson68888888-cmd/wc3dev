@@ -2,6 +2,7 @@
 import { WITCH as W } from '../data/siege.ts';
 import { ZOMBIE, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { cellIdx, gFire } from '../world/grid.ts';
 import { Z, ZSTATE, zSpawn } from './zombies.ts';
@@ -32,6 +33,7 @@ export function raiseDead(i: number): number {
     Z.f[j] = Z.f[i];
     Z.hp[j] = Z.mhp[j] / 2;
     Z.mt[c] = ZOMBIE.corpseT + 1;
+    EV.emit(E.deadRise, Z.x[c], 0, Z.z[c]);
     s.raised++;
     n++;
   }

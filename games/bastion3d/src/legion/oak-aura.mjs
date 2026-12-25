@@ -2,12 +2,14 @@
 import * as T from 'three/webgpu';
 import { groundY } from '../world/heights.ts';
 import { BILE, GOLD, SOOT, SOUL } from './aura-colors.mjs';
+import { broodAura } from './brood-skills.mjs';
 import { crownFlames, weaverPulse } from './crown-aura.mjs';
 import { dragonFire, prisonBile } from './dragon-aura.mjs';
 import { guardAura, hunterAura, sirenAura } from './elite-aura.mjs';
 import { bell, ease, ink, vector } from './geometry.mjs';
 import { curve, fx } from './oak-fx.mjs';
 import { tongue } from './plume.mjs';
+import { prelateAura } from './prelate-skills.mjs';
 import paths from './sockets.json';
 import { active, noise } from './stage.mjs';
 
@@ -68,6 +70,9 @@ function oakAura(a, root, index, t, duration) {
     prisonBile(P, phase, h, alive, fury, crowd, side, forward, drip, rise, duration, t, solo);
     return;
   }
+  const elder = { P, h, fury, wound: a.wound ?? 0, alive, tools, lick, trail, side, wind, t, duration };
+  if (id === 'C01') return prelateAura(elder);
+  if (id === 'C02') return broodAura(elder);
   if (id === 'E02') {
     // Fresh blood runs off the axe; the rivets driven through the bone are still hot.
     guardAura(P, a.wound ?? 0, fury, flame, h, rise, alive, crowd, drip, lick, forward);

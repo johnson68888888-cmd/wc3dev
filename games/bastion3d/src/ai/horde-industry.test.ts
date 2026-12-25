@@ -94,7 +94,7 @@ test('a destroyed farm reduces income immediately and the director pays to repla
   expect(site('R01')?.id).not.toBe(farm.id);
 });
 test('breaking a temple or breaching the hive cancels incubation. A deployed boss survives both', () => {
-  newGame(HELL.v, 4, DEFAULT_MAP, DEFAULT_RULES);
+  newGame(HELL.v, 5, DEFAULT_MAP, DEFAULT_RULES);
   command({ t: 'deputy', level: 4, on: true });
   const current = () => horde()?.industry.jobs.find((o) => o.product.startsWith('F'));
   expect(runSim(900, () => !!current())).toBe(true);

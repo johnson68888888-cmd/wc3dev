@@ -13,7 +13,7 @@ import { askedName, pageOf } from './lab-address.ts';
 
 /** A match fetches each of the legion's models only when it first shows; here all are asked for at once. */
 async function loadLegion(): Promise<void> {
-  const files = HOST.flatMap((u) => [u.id, u.site, HOST_WEAPONS[u.id] ?? u.id]);
+  const files = HOST.flatMap((u) => [u.id, u.site ?? u.id, HOST_WEAPONS[u.id] ?? u.id]);
   files.push(...COLONY_KEYS, ...relicIds, ...Object.keys(RISE).map((id) => `${id}R`));
   for (const [id, { gear }] of Object.entries(DUTY)) files.push(id, ...gear.map((g) => g.id));
   while (files.filter((id) => !hostAsset(id)).length) await new Promise((done) => setTimeout(done, 50));

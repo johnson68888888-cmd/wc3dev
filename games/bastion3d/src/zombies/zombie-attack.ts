@@ -29,7 +29,7 @@ export function zombieAttack(
   if (contactTick(i, dt, T, rank)) {
     if (steer.atkU) {
       const damage = T.dmg * zPow(i);
-      if (burstRank(rank)) rankBurst(i, steer.atkU, damage, T.atkType);
+      if (burstRank(rank)) rankBurst(i, steer.atkU);
       shieldStruck(steer.atkU, i);
       blowOn(steer.atkU, damage, T.atkType, Z.f[i]);
       frostArmorHit(steer.atkU, i);

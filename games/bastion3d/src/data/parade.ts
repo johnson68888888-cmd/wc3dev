@@ -7,11 +7,10 @@ import { BDEF, type BuildingKey } from './buildings.ts';
 import { FATHER } from './father.ts';
 import { HELPERS, type Helper } from './horde-industry.ts';
 import { HOST } from './legion.ts';
-import { ELITE } from './night.ts';
 import { RAM } from './ram.ts';
 import { WITCH } from './siege.ts';
 import { UDEF, type UnitKey } from './units.ts';
-import { SPITTER, ZRANK, ZT, type ZTYPE } from './zombies.ts';
+import { SPITTER, type ZRANK, ZT, type ZTYPE } from './zombies.ts';
 
 type Kind =
   | { building: BuildingKey; level?: number }
@@ -100,7 +99,7 @@ const HUMAN_CAMP: Camp = {
   ],
 };
 const HORDE_CAMP: Camp = {
-  view: [0, -28, 0, 72, 0.38],
+  view: [0, -31, 0, 78, 0.38],
   zones: [
     {
       name: '首领',
@@ -114,15 +113,7 @@ const HORDE_CAMP: Camp = {
     {
       name: '精英',
       view: [0, -15, 1.4, 38, 0.26],
-      posts: line(-15, 2.2, [
-        ...hosts(['E02', 'E04', 'E06'], 3),
-        dead(`精英${ZT[0].name}`, 'walker', 2, 'elite'),
-        dead(ELITE[ZRANK.champion]?.name ?? '', 'fat', 3, 'champion'),
-        dead('营地首领', 'walker', 2.4, 'leader'),
-        dead(WITCH.name, 'walker', 2, 'witch'),
-        dead(BREAKER.name, 'fat', 2.6, 'breaker'),
-        dead(RAM.name, 'fat', 3, 'ram'),
-      ]),
+      posts: line(-15, 4, hosts(['E02', 'E04', 'E06', 'C01', 'C02'], 3.4)),
     },
     {
       name: '兵种',
@@ -132,17 +123,27 @@ const HORDE_CAMP: Camp = {
         ...line(-28, 3, [
           dead(ZT[0].name, 'walker', 3.4),
           dead(ZT[1].name, 'runner', 3.4),
+          dead(`精英${ZT[1].name}`, 'runner', 2.4, 'elite'),
           dead(ZT[2].name, 'fat', 4.4),
-          dead(BLOAT.name, 'fat', 4.4, 'bloat'),
-          dead(SPITTER.name, 'walker', 3.4, 'spitter'),
         ]),
       ],
     },
     {
+      name: '特殊兵',
+      view: [0, -34.5, 1.1, 30, 0.28],
+      posts: line(-34.5, 3, [
+        dead(WITCH.name, 'walker', 2.4, 'witch'),
+        dead(SPITTER.name, 'walker', 2.4, 'spitter'),
+        dead(BLOAT.name, 'walker', 2.6, 'bloat'),
+        dead(BREAKER.name, 'fat', 3, 'breaker'),
+        dead(RAM.name, 'walker', 3, 'ram'),
+      ]),
+    },
+    {
       name: '后勤',
-      view: [0, -34, 0.9, 20, 0.26],
+      view: [0, -41, 0.9, 20, 0.26],
       posts: line(
-        -34,
+        -41,
         2.6,
         (Object.keys(HELPERS) as Helper[]).map((helper) => ({ name: HELPERS[helper].name, helper, wide: 2 })),
       ),
@@ -150,26 +151,26 @@ const HORDE_CAMP: Camp = {
     {
       name: '城防',
       built: true,
-      view: [0, -41, 1.4, 46, 0.4],
-      posts: line(-41, 2.8, all(['D01', 'D02', 'D03', 'D04', 'D05', 'spike', 'totem', 'pit', 'pool'])),
+      view: [0, -48, 1.4, 46, 0.4],
+      posts: line(-48, 2.8, all(['D01', 'D02', 'D03', 'D04', 'D05', 'spike', 'totem', 'pit', 'pool'])),
     },
     {
       name: '兵工',
       built: true,
-      view: [0, -50, 1.8, 66, 0.4],
-      posts: line(-50, 2.4, all(['S01', 'S03', 'S05', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'E01', 'E03', 'E05'])),
+      view: [0, -57, 1.8, 66, 0.4],
+      posts: line(-57, 2.4, all(['S01', 'S03', 'S05', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'E01', 'E03', 'E05'])),
     },
     {
       name: '资源与研究',
       built: true,
-      view: [0, -59, 1.8, 62, 0.4],
-      posts: line(-59, 2.4, all(['R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'T01', 'T02', 'T03', 'T04', 'T05'])),
+      view: [0, -66, 1.8, 62, 0.4],
+      posts: line(-66, 2.4, all(['R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'T01', 'T02', 'T03', 'T04', 'T05'])),
     },
     {
       name: '神殿与巢穴',
       built: true,
-      view: [0, -71, 3.5, 74, 0.34],
-      posts: line(-71, 3.4, all(['F01', 'F03', 'hive', 'nest', 'F05', 'F07'])),
+      view: [0, -78, 3.5, 74, 0.34],
+      posts: line(-78, 3.4, all(['F01', 'F03', 'hive', 'nest', 'F05', 'F07'])),
     },
   ],
 };

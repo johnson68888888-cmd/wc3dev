@@ -9,39 +9,6 @@ import { TONE } from './ritual-mats.ts';
 import { CHAR } from './ritual-motion.ts';
 import { ribbonPoint } from './strike-batch.ts';
 
-interface Tip {
-  x: number;
-  y: number;
-  z: number;
-  t: number;
-  ox: number;
-  oy: number;
-  oz: number;
-}
-
-/** Two strands wind around the projectile, with a tight knot at the leading end. */
-export function venomBolt(tip: Tip, yaw: number, scale: number): void {
-  const { x: px, y: py, z: pz, t } = tip;
-  const co = Math.cos(yaw);
-  const si = Math.sin(yaw);
-  const { ox, oz, oy: head } = tip;
-  RITE.star.face(px, py, pz, 0.52 * scale, 0.88, TONE.venom);
-  for (let j = -1; j <= 1; j += 2) {
-    for (let k = 0; k <= 14; k++) {
-      const u = k / 14;
-      const f = 1 - u * Math.min(1, 0.48 / t);
-      const a = 9 * u + t * 11;
-      const r = 0.17 * j * Math.sin(u * Math.PI) * scale;
-      const tx = ox + (px - ox) * f + co * Math.cos(a) * r;
-      const ty = head + (py - head) * f + 1.24 * t * t * f * (1 - f) + Math.sin(a) * r;
-      const tz = oz + (pz - oz) * f - si * Math.cos(a) * r;
-      const w = 0.085 * scale * (1 - u);
-      ribbonPoint(k === 0, tx, ty, tz, w * co, w, -w * si, CHAR.silk, 1 - u);
-      if (k === 5 || k === 10) RITE.star.face(tx, ty, tz, 0.18, 1 - u, TONE.venom);
-    }
-  }
-}
-
 const pot = { tint: CHAR.fire, hue: TONE.magma, span: 2.2, size: 0.82, width: 0.19, steps: 12 };
 const stone = { ...pot, span: 3.55, size: 1.42, width: 0.34, steps: 16 };
 const dart = { tint: CHAR.gold, hue: TONE.wind, span: 1.75, size: 0.21, width: 0.052, steps: 5 };

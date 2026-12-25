@@ -29,6 +29,8 @@ const tones = {
   E02: [1, 0.33, 0.044],
   E04: [1, 0.072, 0.039],
   E06: [0.635, 0.283, 1],
+  C01: [1, 0.3, 0.04],
+  C02: [1, 0.5, 0.1],
 };
 
 const lightHex = {
@@ -48,6 +50,8 @@ const lightHex = {
   E02: 0xef8d2b,
   E04: 0xfe2b41,
   E06: 0xb754fe,
+  C01: 0xff7a22,
+  C02: 0xf2a03a,
 };
 
 function localSample(a, root) {

@@ -1,6 +1,7 @@
 // Production campaign waves, saved casts and hit timing.
 import { expect, test } from 'vitest';
 import { DIFFICULTIES, HELL } from '../data/game.ts';
+import { HOST } from '../data/legion.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -24,7 +25,9 @@ test.each(DIFFICULTIES)('the $name wave clock cannot produce unpaid legion units
   newGame(v, 3);
   for (let k = 0; k < G.rules.waves; k++) advance();
   spawnFromQueue();
-  expect(Object.keys(G.cohorts)).toHaveLength(0);
+  // the elders of the camps and the night waves are nobody's recruits
+  const slots = Array.from(Z.host.slice(0, Z.n)).filter(Boolean);
+  expect(slots.filter((h) => HOST[h - 1].site)).toEqual([]);
   expect(G.spawnQ.some((q) => 'host' in q)).toBe(false);
 });
 test('Hell breach never awards a legion', { timeout: 10000 }, () => {

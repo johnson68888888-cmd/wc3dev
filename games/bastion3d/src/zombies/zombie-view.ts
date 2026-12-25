@@ -15,14 +15,11 @@ import { lordOf } from '../data/lords.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
 import { impactWeight, statusPose, ZSTYLE } from '../data/zombie-pose.ts';
-import { guardOffset, guardReach, SPITTER, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { guardOffset, SPITTER, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { drawVerses } from '../fx/father-rites.ts';
 import { awaitingRound } from '../fx/line-impact.ts';
 import { fxDust, R } from '../fx/particles.ts';
-import { sunfall } from '../fx/ritual-motion.ts';
-import { Silk } from '../fx/silk.ts';
-import { venomBolt } from '../fx/tracers.ts';
 import { beginDuty, endDuty, showDuty } from '../legion/duty-view.ts';
 import { finishHostView, resetHostView, showHost } from '../legion/view.ts';
 import { FATHER_SOCKETS } from '../render/father-pose.ts';
@@ -33,7 +30,6 @@ import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { drawStag } from '../thornwood/view.ts';
-import { SOL } from '../units/units.ts';
 import { MAP } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { zFogFrame, zHiddenByFogFast } from '../world/vision.ts';
@@ -41,12 +37,9 @@ import { aloft } from './aloft.ts';
 import { loadCrowdModels } from './crowd-glb.ts';
 import { poseFather } from './father-view.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
-import { faceX, faceZ, siegeMark } from './siege-cast.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
-const silk = new Silk();
-scene.add(silk.mesh);
 const { camY: CAM_Y, seen: SEEN, blob: BLOB, barT: BAR_T, barY, barW } = ZV;
 const { after: SINK_AFTER, fat: SINK } = CORPSE_SINK;
 // The installed figures replace this placeholder geometry and material before the first frame.
@@ -91,7 +84,6 @@ export function zRender(a: number): void {
   endDuty();
   if (distant.length) drawRemains(distant[ZTYPE.walker][0]);
   for (const c of allCrowds) c.end();
-  silk.end();
   drawVerses(a);
   hordeDust();
 }
@@ -170,6 +162,11 @@ function tint(i: number, dead: boolean, m: Crowd['next']): void {
   m.g = Z.tint[k + 1] * (frozen ? 1.22 : chilled ? 0.98 : 1);
   m.b = Z.tint[k + 2] * (frozen ? 1.95 : chilled ? 1.32 : 1);
 }
+function drawFather(i: number, m: Crowd['next'], father: boolean): void {
+  if (!father) return;
+  m.b0 *= 0.29;
+  poseFather(i, m, fv.a);
+}
 function zDraw(i: number): void {
   const a = fv.a;
   const type = Z.type[i];
@@ -205,36 +202,12 @@ function zDraw(i: number): void {
 
   zResponse(i, dead, m);
   m.b1 = zombieStyle(type, Z.rank[i]);
-  renderSpecial(i, m, track, father);
+  drawFather(i, m, father);
   cr.add();
   if (!dead && barShown(i)) {
     const top = father ? FATHER_SOCKETS[2].y + 1.38 * m.s : g + barY[type] * m.s;
     hpPush(x, top, z, barW[type], Z.hp[i] / Z.mhp[i]);
   }
-}
-function renderSpecial(i: number, m: Crowd['next'], track: number, father: boolean): void {
-  if (father) {
-    m.b0 *= 0.29;
-    poseFather(i, m, fv.a);
-  } else if (m.mode === ANIM.attack) ranged(i, m.x, m.y, m.z, m.yaw, m.mt, track);
-}
-function ranged(i: number, x: number, y: number, z: number, yaw: number, mt: number, track: number): void {
-  if (track !== 8 && Z.rank[i] !== ZRANK.champion) return;
-  const type = ZT[Z.type[i]];
-  const target = SOL[Z.tgt[i]];
-  const phase = (mt / type.atk + guardOffset(Z.rank[i], Z.vr[i])) % 1;
-  const reach = guardReach(Z.rank[i], Z.sc[i], type.rad);
-  const close = target?.alive && (target.x - x) ** 2 + (target.z - z) ** 2 < (reach + 0.2) ** 2;
-  const b = siegeMark(i);
-  if (!close && !b?.alive) return;
-  const tx = b ? faceX(i, b) : lerp(target.px, target.x, fv.a);
-  const tz = b ? faceZ(i, b) : lerp(target.pz, target.z, fv.a);
-  if (Z.rank[i] === ZRANK.champion) {
-    if (phase < ZOMBIE.hitAt) sunfall(tx, tz, phase, Math.atan2(tx - x, tz - z));
-    return;
-  }
-  silk.cast(phase, x, y, z, yaw, Z.sc[i], tx, groundY(tx, tz) + (b ? 1 : target.def.sc), tz, type.atk);
-  if (silk.tip.t > 0 && silk.tip.t < 1) venomBolt(silk.tip, yaw, Z.sc[i]);
 }
 /** Health bar setting: all zombies, recently hit hurt ones, or none (hero only). */
 function barShown(i: number): boolean {

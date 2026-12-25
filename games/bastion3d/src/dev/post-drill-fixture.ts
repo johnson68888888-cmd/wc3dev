@@ -3,7 +3,7 @@
 import { type Building, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import { setLevel } from '../buildings/upgrade.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
-import type { Paraded, ParadeRow } from '../data/parade.ts';
+import type { ParadeRow } from '../data/parade.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
 import { UPG } from '../data/upgrades.ts';
 import { ZTYPE } from '../data/zombies.ts';
@@ -13,8 +13,9 @@ import { G } from '../sim/game-state.ts';
 import { uHalt } from '../units/unit-orders.ts';
 import { type Soldier, UNIT_KEYS, uClear, uSpawn } from '../units/units.ts';
 import { Z, zClear, zIndex, zSpawn } from '../zombies/zombies.ts';
+import { deadDrill } from './dead-drill-fixture.ts';
 import { type Drill, SPOT } from './drill-fixture.ts';
-import { alone, rise } from './parade-fixture.ts';
+import { alone } from './parade-fixture.ts';
 
 const LEVELS = ['一级', '二级', '三级'];
 const TOUGH = 1e6;
@@ -168,40 +169,6 @@ function soldierDrill(unit: UnitKey): Drill {
       if (k === 1) march(s);
       if (k === 2) {
         spar(def.range > 3 ? Math.min(9, def.range * 0.7) : 1.3);
-      }
-      zIndex();
-    },
-  };
-}
-/** Walks up to a line of guardsmen and does to them what it does in a match. */
-function deadDrill(p: Extract<Paraded, { enemy: string }>): Drill {
-  const big = p.enemy === 'boss' || p.rank === 'father';
-  return {
-    name: p.name,
-    moves: [
-      { name: '待机', seconds: 12 },
-      { name: '进攻', seconds: big ? 18 : 10 },
-    ],
-    view: [
-      p.rank === 'father' ? 25 : big ? 19 : 8,
-      p.rank === 'father' ? 4 : big ? 2.6 : 1.1,
-      0.6,
-      0.28,
-      big ? 3 : 1.5,
-    ],
-    enter() {},
-    play(k) {
-      zClear();
-      uClear();
-      const row = rise(p, SPOT.x, SPOT.z, !!k);
-      Z.yaw[row] = Z.pyaw[row] = k ? Math.PI / 2 : 0.5;
-      if (k) {
-        const men = [-3, -1.5, 0, 1.5, 3].map((dz) => uSpawn('guardsman', SPOT.x + (big ? 9 : 5), SPOT.z + dz));
-        uHalt(men, 'hold');
-        for (const s of men) {
-          s.yaw = s.pyaw = -Math.PI / 2;
-          s.hp = big ? s.hp : TOUGH;
-        }
       }
       zIndex();
     },

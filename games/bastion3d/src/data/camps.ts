@@ -44,6 +44,8 @@ export const CAMPS = {
   home: 3,
   /** Local return field extends beyond the longest chase to leave room for detours. */
   detour: 12,
+  /** Share of the brood mother's blows where the leader is of a walker's rank. */
+  young: 0.35,
   /** Random camps regroup at dawn. Repeat clears only pay this share of tier gold. */
   refill: { nights: 2, gold: 0.5 },
   /** a guard hit in the last `t` s chases soldiers up to `r` m from the centre and stays awake at home: shooting

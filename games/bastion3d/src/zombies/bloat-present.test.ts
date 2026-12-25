@@ -4,7 +4,9 @@ import { EVENT_FX } from '../data/event-fx.ts';
 import { ZRANK } from '../data/zombies.ts';
 
 const strokes = vi.fn();
-vi.mock('../fx/siege-strokes.ts', () => ({ strikeFx: strokes }));
+const bursts = vi.fn();
+vi.mock('../fx/siege-strokes.ts', () => ({ strikeFx: strokes, burstFx: bursts }));
+vi.mock('../fx/blood-view.ts', () => ({ acidMark: vi.fn() }));
 const rankCalls = vi.fn();
 vi.mock('../audio/horde-voice.ts', () => ({ hordeRankCall: rankCalls }));
 const played: unknown[][] = [];
@@ -19,13 +21,15 @@ test('bloatBurst plays the plain recipe, or the burning one with flames, at the 
   expect(handler).toBeDefined();
   handler?.(3, 0, 4, 2.5, 0);
   handler?.(5, 0, 6, 2.5, 1);
+  handler?.(7, 0, 8, 2.5, 2);
   expect(played).toEqual([
     [EVENT_FX.bloatBurst, 3, 0, 4, 2.5],
     [EVENT_FX.bloatBurstBurning, 5, 0, 6, 2.5],
+    [EVENT_FX.breakerBurst, 7, 0, 8, 2.5],
   ]);
   expect(EVENT_FX.bloatBurstBurning).toHaveProperty('embers');
   expect(EVENT_FX.bloatBurst).not.toHaveProperty('embers');
-  expect(strokes).not.toHaveBeenCalled();
+  expect(bursts.mock.calls.map(([kind]) => kind)).toEqual(['venom', 'fireVenom', 'rubble']);
 });
 
 test('the rank effect keeps position, facing and actor scale in the proper slots', () => {

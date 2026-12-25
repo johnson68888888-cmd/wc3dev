@@ -35,6 +35,8 @@ export interface Strike {
   sunder?: number;
   /** Left on the ground: damage of each tick of a pool, of each ghost fire that follows. */
   pool?: number;
+  /** The pool burns. */
+  fire?: 1;
   wisps?: number;
 }
 export interface Technique {
@@ -60,7 +62,8 @@ export interface Technique {
 export interface HostType {
   id: string;
   name: string;
-  site: string;
+  /** The hall that raises it; the two whom the horde brings with it have none. */
+  site?: string;
   title: string;
   height: number;
   stride: number;
@@ -76,18 +79,23 @@ export interface HostType {
 /** The tracks measure how far a blow goes; those who strike with their own limbs stop this much (m) further off, at
  *  the victim's skin and not at the middle of its body. */
 const SKIN = 0.3;
-const BY_HAND = new Set(['U01', 'U03', 'U04', 'S02', 'S04', 'S06', 'E02', 'E04']);
+const BY_HAND = new Set(['U01', 'U03', 'U04', 'S02', 'S04', 'S06', 'E02', 'E04', 'C02']);
 const dressed = (track: Omit<HostType, 'sight'>): HostType => {
   const raw = BY_HAND.has(track.id) ? { ...track, range: track.range + SKIN } : track;
   const own = HOST_SKILLS[raw.id];
   const u = { ...raw, sight: Math.max(raw.range, ...(own?.moves ?? []).map((m) => m.range ?? 0)) };
   if (!own) return u;
   const more = own.moves.map((m, i) => ({ ...m, key: 'QWE'[i] }));
-  return { ...u, height: own.height ?? u.height, passive: own.passive, moves: [...u.moves, ...more] };
+  return {
+    ...u,
+    height: own.height ?? u.height,
+    passive: own.passive,
+    moves: [...u.moves.map((m) => ({ ...m, ...own.blow })), ...more],
+  };
 };
 export const HOST: readonly HostType[] = tracks.map(dressed);
 export const hostType = (slot: number): HostType | undefined => HOST[slot - 1];
-export const HOST_WEAPONS: Record<string, string> = { F02: 'W03', U05: 'W01', E02: 'W02' };
+export const HOST_WEAPONS: Record<string, string> = { F02: 'W03', U05: 'W01', E02: 'W02', C01: 'W04' };
 export interface HostState {
   move: number;
   ready: number[];
@@ -106,7 +114,7 @@ export interface Aftermath {
   time: number;
   r: number;
   amount: number;
-  kind?: 'pool' | 'wisp';
+  kind?: 'pool' | 'fire' | 'wisp';
   from?: number;
   /** Gone off already. */
   spent?: number;

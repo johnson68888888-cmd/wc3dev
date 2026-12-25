@@ -50,7 +50,7 @@ function burst(x: number, z: number, burning: boolean, f: number): void {
 
 /** Distance to the closest footprint point. Each building is hit once, even across multiple occupied cells. */
 function shatter(x: number, z: number, f: number): void {
-  EV.emit(E.bloatBurst, x, 0, z, B.radius, 0);
+  EV.emit(E.bloatBurst, x, 0, z, B.radius, 2);
   for (const b of BLD) {
     if (!b.alive || !canHit(f, b.f)) continue;
     const dx = Math.max(0, Math.abs(b.x - x) - b.def.w / 2);

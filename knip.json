@@ -7,6 +7,7 @@
         "tools/i18n.ts",
         "tools/pack-canyon.mjs",
         "tools/duty/{bake,pack}.mjs",
+        "tools/elders/{bake,pack}.mjs",
         "tools/tide/{bake,pack}.mjs",
         "tools/dress/pack.mjs",
         "tools/sky/{bake,dress,pack,register}.mjs",

@@ -2,8 +2,16 @@
 import { hordeRankCall } from '../audio/horde-voice.ts';
 import { EVENT_FX } from '../data/event-fx.ts';
 import { E } from '../sim/events.ts';
+import { acidMark } from './blood-view.ts';
 import { type OnEvent, play } from './fx-play.ts';
-import { strikeFx } from './siege-strokes.ts';
+import { burstFx, strikeFx } from './siege-strokes.ts';
+
+/** By what died: a bloater, one on fire, a stone breaker. */
+const BURSTS = [
+  [EVENT_FX.bloatBurst, 'venom'],
+  [EVENT_FX.bloatBurstBurning, 'fireVenom'],
+  [EVENT_FX.breakerBurst, 'rubble'],
+] as const;
 
 export const PLAY_ON: readonly [number, OnEvent][] = [
   [
@@ -24,7 +32,25 @@ export const PLAY_ON: readonly [number, OnEvent][] = [
   [E.bossRoar, () => play(EVENT_FX.bossRoar, 0, 0, 0)],
   [
     E.bloatBurst,
-    (x, _y, z, r, burning) => play(burning ? EVENT_FX.bloatBurstBurning : EVENT_FX.bloatBurst, x, 0, z, r),
+    (x, _y, z, r, how) => {
+      const [recipe, kind] = BURSTS[how];
+      play(recipe, x, 0, z, r);
+      burstFx(kind, x, z, r);
+    },
+  ],
+  [
+    E.deadRise,
+    (x, _y, z) => {
+      play(EVENT_FX.deadRise, x, 0, z);
+      burstFx('grave', x, z, 1);
+    },
+  ],
+  [
+    E.acidLand,
+    (x, _y, z) => {
+      acidMark(x, z);
+      burstFx('acid', x, z, 0.9);
+    },
   ],
   [E.lightning, (x, _y, z) => play(EVENT_FX.lightning, x, 0, z)],
 ];

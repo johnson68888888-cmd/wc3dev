@@ -1,4 +1,4 @@
-// The horde legion's sixteen fighters beside the outpost each comes from, striking a squad of guardsmen.
+// The horde legion's fighters, each beside the outpost he comes from if he has one, striking a squad of guardsmen.
 import { placeBuilding } from '../buildings/buildings.ts';
 import { HOST, type HostType } from '../data/legion.ts';
 import { ZTYPE } from '../data/zombies.ts';
@@ -20,11 +20,13 @@ function drill(unit: HostType, slot: number): Drill {
   // where a match has them stand: a blow by hand is struck from the edge of its reach
   const from = (range: number) => (range < 5 ? range - 0.1 : range * 0.92);
   let reach = from(unit.range);
+  const far = Math.max(reach, ...unit.moves.map((m) => from(m.range ?? 0)));
   return {
     name: unit.name,
     moves: unit.moves.map((m) => ({ name: m.skill.name, seconds: m.duration + 1.4 })),
-    view: [8 + unit.height * 2.4, unit.height * 0.42, 0.5, 0.36, reach * 0.45],
+    view: [8 + unit.height * 2.4 + (far - reach) * 0.4, unit.height * 0.42, 0.5, 0.36, far * 0.45],
     enter() {
+      if (!unit.site) return;
       const post = placeBuilding(unit.boss ? 'nest' : 'pool', SPOT.x - (unit.boss ? 11.5 : 6.5), SPOT.z - 7.5, true);
       post.host = slot;
       post.seen = true;

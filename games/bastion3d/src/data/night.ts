@@ -19,7 +19,7 @@ export const NIGHT = {
 export const ELITE = [
   null,
   { name: t`精英`, type: ZTYPE.runner, hp: 4, pow: 1.6, sc: 1.2, gold: 8 },
-  { name: t`腐化巨尸`, type: ZTYPE.fat, hp: 12, pow: 2.2, sc: 1.75, gold: 120 },
+  { name: t`腐化巨尸`, type: ZTYPE.fat, hp: 12, pow: 1, sc: 1.75, gold: 120 },
   null,
 ] as const;
 

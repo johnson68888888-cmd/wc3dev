@@ -1,5 +1,5 @@
 // Textured appearances in CROWD_LOOKS type/variant order, each with a coarse distant twin and shadow caster.
-// Both camp tiers share the spider matriarch.
+// The leader and the champion stand in until their actors of the legion have loaded.
 import type { Crowd } from '@wc3dev/figure';
 import bloat from '../assets/models/bloat.glb?url';
 import bloatLow from '../assets/models/bloat.lod?url';
@@ -64,7 +64,6 @@ export async function loadCrowdModels(crowds: Crowd[][], winged: Crowd): Promise
             installFigure(crowds[t][i], key, models[key], {
               rate: ZT[t].atk,
               rim: rims[t],
-              spider: Z_TRACK_ID[t][i] === 8,
               relief: Z_TRACK_ID[t][i] >= 6,
               zombie: true,
             }),

@@ -1,7 +1,8 @@
 // Camp formations at placement and on even dawns. Check the entire group before spawning anyone.
 import { TAU } from '@wc3dev/core';
-import { CAMPS } from '../data/camps.ts';
+import { CAMPS, type CampTier } from '../data/camps.ts';
 import { ZRANK } from '../data/zombies.ts';
+import { enthrone } from '../legion/wave.ts';
 import { CAMP_F, HUMAN, holds } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -9,7 +10,7 @@ import { fDist, nearestFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, terrData } from '../world/grid.ts';
 import { fogOn, inSight, visionUpdate } from '../world/vision.ts';
 import { zEmpower } from './zombie-power.ts';
-import { MAXZ, Z, zSpawn } from './zombies.ts';
+import { MAXZ, Z, type ZType, zSpawn } from './zombies.ts';
 
 const size = 1 + Math.max(...CAMPS.tiers.map((t) => t.guards.length));
 const xs = new Float64Array(size);
@@ -35,6 +36,17 @@ function spot(j: number, px: number, pz: number, refill: boolean): boolean {
   return true;
 }
 
+/** Puts one body of camp k at place j: the leader at place 0, his guards after him. */
+function post(k: number, type: ZType, j: number, T: CampTier): void {
+  const lead = j === 0;
+  const i = zSpawn(type, xs[j], zs[j], false);
+  Z.camp[i] = k + 1;
+  Z.f[i] = CAMP_F;
+  if (lead) Z.rank[i] = ZRANK.leader;
+  zEmpower(i, lead ? T.leaderHp * T.hpMul : T.hpMul, lead ? T.leaderSc : 1, lead);
+  if (lead) enthrone(i, 'C02');
+}
+
 /** Returns the leader row or -1 if the formation cannot be placed. */
 export function fillCamp(k: number, tier: number, r: () => number, refill: boolean): number {
   const c = G.camps[k];
@@ -49,12 +61,7 @@ export function fillCamp(k: number, tier: number, r: () => number, refill: boole
   }
   const leader = Z.n;
   for (let j = 0; j <= T.guards.length; j++) {
-    const lead = j === 0;
-    const i = zSpawn(lead ? T.leader : T.guards[j - 1], xs[j], zs[j], false);
-    Z.camp[i] = k + 1;
-    Z.f[i] = CAMP_F;
-    if (lead) Z.rank[i] = ZRANK.leader;
-    zEmpower(i, lead ? T.leaderHp * T.hpMul : T.hpMul, lead ? T.leaderSc : 1, lead);
+    post(k, j ? T.guards[j - 1] : T.leader, j, T);
   }
   c.tier = tier;
   c.left = T.guards.length + 1;

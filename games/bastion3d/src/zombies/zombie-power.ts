@@ -16,6 +16,7 @@ import { RAM } from '../data/ram.ts';
 import { WITCH } from '../data/siege.ts';
 import { STAG_CAST, STAG_CASTS } from '../data/thornwood-skills.ts';
 import { SPITTER, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { enthrone } from '../legion/wave.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
 import { sunderLeft } from '../thornwood/marks.ts';
@@ -45,6 +46,16 @@ function giantPower(dmg: number, bld: boolean): number {
   const t = ZT[ZTYPE.fat];
   return dmg / (bld ? t.bdmg : t.dmg);
 }
+/** The brood mother of the weakest camps, a walker's rank, has yet to grow into her blades. */
+const youth = (i: number): number => (Z.host[i] && Z.type[i] === ZTYPE.walker ? CAMPS.young : 1);
+/** What its elite kind or its camp's tier multiplies a zombie's hits by. */
+function kindPower(i: number): number {
+  const e = ELITE[Z.rank[i]];
+  if (e) return e.pow;
+  const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
+  if (c) return CAMPS.tiers[c.tier].pow * youth(i);
+  return Z.rank[i] === ZRANK.father ? fatherPower(i) : 1;
+}
 /** Hit multiplier of zombie i on soldiers (on buildings with `bld`): its elite kind (rank) or camp tier, night and
  *  wave growth. */
 export function zPow(i: number, bld = false): number {
@@ -53,9 +64,7 @@ export function zPow(i: number, bld = false): number {
   const father = Z.rank[i] === ZRANK.father;
   const grow = (father ? 1 : waveDmg(Z.lvl[i], bld)) * hordeRefined(Z.f[i], 'weapon');
   if (!Z.camp[i] && Z.rank[i] === ZRANK.leader) return CAMPS.tiers[2].pow * (G.night ? NIGHT.dmg : 1) * grow;
-  const e = ELITE[Z.rank[i]];
-  const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
-  const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : father ? fatherPower(i) : 1;
+  const p = kindPower(i);
   return (G.night ? p * NIGHT.dmg : p) * grow;
 }
 
@@ -92,6 +101,7 @@ export function makeElite(i: number, e: number, nest?: number): void {
     const tier = CAMPS.tiers[2];
     Z.rank[i] = e;
     zEmpower(i, tier.hpMul * tier.leaderHp, tier.leaderSc, true);
+    enthrone(i, 'C02');
     return;
   }
   if (e === ZRANK.ram) {
@@ -103,5 +113,6 @@ export function makeElite(i: number, e: number, nest?: number): void {
   if (!d) return;
   Z.rank[i] = e;
   zEmpower(i, d.hp, d.sc, true);
+  if (e === ZRANK.champion) enthrone(i, 'C01');
   if (e === ZRANK.champion && nest === undefined) EV.emit(E.champion, Z.x[i], 0, Z.z[i]);
 }

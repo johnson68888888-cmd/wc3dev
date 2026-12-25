@@ -221,6 +221,10 @@ function within(haft, forearm) {
 }
 
 function curl(pose, s, m, how) {
+  if (!pose.index.has(`Mid1${s}`)) {
+    mitten(pose, s, m, how);
+    return;
+  }
   const axis = pose
     .rest(`Index1${s}`)
     .clone()
@@ -241,6 +245,18 @@ function curl(pose, s, m, how) {
   const thumb = (deg) => new Quaternion().setFromAxisAngle(across, ((deg * Math.PI) / 180) * m * how);
   [18, 26, 22].forEach((deg, i) => {
     pose.q[pose.id(`Thumb${i + 1}${s}`)].copy(thumb(deg));
+  });
+}
+
+/** A hand whose fingers share one chain closes towards the thigh it hangs beside. */
+function mitten(pose, s, m, how) {
+  const line = pose
+    .rest(`Index2${s}`)
+    .clone()
+    .sub(pose.rest(`Hand${s}`));
+  const axis = line.cross(new Vector3(0, 0, -m)).normalize();
+  [40, 45, 35].forEach((deg, i) => {
+    pose.q[pose.id(`Index${i + 1}${s}`)].setFromAxisAngle(axis, ((deg * Math.PI) / 180) * how);
   });
 }
 

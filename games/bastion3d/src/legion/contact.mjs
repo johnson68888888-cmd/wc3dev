@@ -1,16 +1,21 @@
 // Route footfalls, death effects and attack trails to the visible rig.
 import { groundY } from '../world/heights.ts';
-import { ACTS } from './elite-skills.mjs';
+import { BROOD_ACTS } from './brood-skills.mjs';
+import { ELITE_ACTS } from './elite-skills.mjs';
 import { lastCry } from './elite-voice.mjs';
 import { ease, lightHex, localSample, tones, vector } from './geometry.mjs';
 import { makeImpact, makeVenom } from './impact.mjs';
 import { drawClaws, heavySwing } from './melee.mjs';
 import { auraPoints } from './oak-aura.mjs';
 import { debris, fx } from './oak-fx.mjs';
+import { PRELATE_ACTS } from './prelate-skills.mjs';
 import { rangedCast } from './ranged.mjs';
 import paths from './sockets.json';
 import { active, noise } from './stage.mjs';
+import { TROOP_ACTS } from './troop-skills.mjs';
 import { cutRibbon, edgeTiming, makeEdge, makeTip, warmGrip } from './weapon-trail.mjs';
+
+const ACTS = { ...ELITE_ACTS, ...PRELATE_ACTS, ...BROOD_ACTS, ...TROOP_ACTS };
 
 function oakDraw(a, root, index, t, duration, travel, act) {
   const { id, height: h } = a;

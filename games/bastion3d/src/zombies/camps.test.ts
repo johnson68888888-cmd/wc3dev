@@ -10,7 +10,7 @@ import { LOOT_SRC } from '../data/loot.ts';
 import { NIGHT } from '../data/night.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { UDEF } from '../data/units.ts';
-import { ZRANK, ZT } from '../data/zombies.ts';
+import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { findSpot, runSim } from '../dev/test-fixtures.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
@@ -86,7 +86,7 @@ test('a new map has its camps: tier by distance, sleeping guards that are toughe
 test('guards hit harder by tier, more at night', () => {
   newGame(1);
   const [i] = guards(K);
-  const pow = CAMPS.tiers[G.camps[K].tier].pow;
+  const pow = CAMPS.tiers[G.camps[K].tier].pow * (Z.host[i] && Z.type[i] === ZTYPE.walker ? CAMPS.young : 1);
   expect(zPow(i)).toBe(pow);
   G.night = true;
   expect(zPow(i)).toBeCloseTo(pow * NIGHT.dmg);

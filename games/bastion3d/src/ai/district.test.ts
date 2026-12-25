@@ -27,7 +27,7 @@ import { industryShortfall } from './horde-stock.ts';
 import { OWN, senseOwn } from './own-view.ts';
 
 const homes = () => BLD.filter((b) => b.f === HUMAN && b.def.key === 'house' && b.alive);
-function start(seed = 6) {
+function start(seed = 5) {
   newGame(1, 11, { ...DEFAULT_MAP, seed });
   expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
   const a = playerDeputy().army;

@@ -99,7 +99,15 @@ export function leaveBehind(i: number, state: HostState, e: Strike, x: number, z
   const from = G.time;
   if (e.pool)
     for (let k = 1; k <= POOL.ticks; k++)
-      state.after.push({ x, z, r: POOL.r, amount: e.pool, time: from + k * POOL.every, kind: 'pool', from });
+      state.after.push({
+        x,
+        z,
+        r: POOL.r,
+        amount: e.pool,
+        time: from + k * POOL.every,
+        kind: e.fire ? 'fire' : 'pool',
+        from,
+      });
   if (e.wisps)
     for (let k = 0; k < 3; k++) {
       const a = Z.yaw[i] + k * 2.1;

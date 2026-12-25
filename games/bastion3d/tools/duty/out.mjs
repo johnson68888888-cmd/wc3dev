@@ -21,8 +21,8 @@ export async function writeActor(file, body, clips, extras = {}) {
   prim.setAttribute('NORMAL', add('VEC3', body.normal));
   prim.setAttribute('TEXCOORD_0', add('VEC2', body.uv));
   const mesh = doc.createMesh('body').addPrimitive(prim);
-  const scene = doc.createScene();
-  const root = doc.createNode('actor').setExtras(extras);
+  const scene = doc.createScene().setExtras(extras);
+  const root = doc.createNode('actor');
   const shape = doc.createNode('body').setMesh(mesh);
   scene.addChild(root);
   root.addChild(shape);

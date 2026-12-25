@@ -62,11 +62,16 @@ export function fieldOrders(h: Horde): void {
   }
 }
 
+/** Awake, and raised by the colony: no lord, no elder of a camp or a night wave. */
+function enlisted(i: number): boolean {
+  const unit = hostType(Z.host[i]);
+  return Z.state[i] === ZSTATE.active && !!unit?.site && !unit.boss;
+}
 function available(h: Horde) {
   const list: number[] = [];
   for (const id in G.cohorts) {
     const i = zRowOf(+id, -1);
-    if (i < 0 || Z.state[i] !== ZSTATE.active || hostType(Z.host[i])?.boss) continue;
+    if (i < 0 || !enlisted(i)) continue;
     const sq = h.sq[Z.sq[i] - 1];
     if (sq?.nest !== undefined && !sq.hold && hostType(BLD[sq.nest].host ?? 0)?.boss && h.industry.order !== 'return')
       continue;
@@ -87,7 +92,7 @@ export function assemble(h: Horde, q: number): number {
   let n = 0;
   for (const id in G.cohorts) {
     const i = zRowOf(+id, -1);
-    if (i < 0 || Z.state[i] !== ZSTATE.active || hostType(Z.host[i])?.boss) continue;
+    if (i < 0 || !enlisted(i)) continue;
     const other = h.sq[Z.sq[i] - 1];
     if (other?.nest !== undefined && Z.sq[i] !== q + 1 && hostType(BLD[other.nest].host ?? 0)?.boss) continue;
     if (Math.hypot(Z.x[i] - Z.x[leader], Z.z[i] - Z.z[leader]) > I.escortRadius) continue;

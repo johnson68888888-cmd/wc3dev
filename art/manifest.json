@@ -8303,6 +8303,69 @@
       "gameBytes": 707892,
       "lodBytes": 3126,
       "attachment": false
+    },
+    {
+      "name": "legion-C01",
+      "reference": "../../../art/units/champion/reference.webp",
+      "task": "01a27dda-ac82-7ae5-bf2b-0ba3d0a0d7cb",
+      "raw": {
+        "file": "17B.glb",
+        "path": "tripo/01a27dda-ac82-7ae5-bf2b-0ba3d0a0d7cb/17B.glb"
+      },
+      "settings": "B8",
+      "game": "legion/C01.glb",
+      "dir": "art/legion/C01",
+      "maps": ["color.jpeg", "rough.jpeg", "normal.png"],
+      "clips": ["Idle", "Walk", "Attack", "Cast", "Death"],
+      "joints": [42],
+      "format": ["KHR_texture_basisu"],
+      "triangles": 31111,
+      "bytes": 8767432,
+      "gameBytes": 4360848,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "legion-C02",
+      "reference": "../../../art/units/camp-leader/reference.webp",
+      "task": "01a27ddb-1f68-7e6b-9567-bb8e2b5379b2",
+      "raw": {
+        "file": "18C.glb",
+        "path": "tripo/01a27ddb-1f68-7e6b-9567-bb8e2b5379b2/18C.glb"
+      },
+      "settings": "B8",
+      "game": "legion/C02.glb",
+      "dir": "art/legion/C02",
+      "maps": ["color.jpeg", "rough.jpeg", "normal.png"],
+      "clips": ["Idle", "Walk", "Attack", "Cast", "Death"],
+      "joints": [51],
+      "format": ["KHR_texture_basisu"],
+      "triangles": 33982,
+      "bytes": 7722988,
+      "gameBytes": 3453128,
+      "lodBytes": 0,
+      "attachment": false
+    },
+    {
+      "name": "legion-W04",
+      "reference": null,
+      "task": "01a27ee0-83cb-7c6b-8f3a-0bafb4fdd68c",
+      "raw": {
+        "file": "E8.glb",
+        "path": "tripo/01a27ee0-83cb-7c6b-8f3a-0bafb4fdd68c/E8.glb"
+      },
+      "settings": "B8",
+      "game": "legion/W04.glb",
+      "dir": "art/legion/W04",
+      "maps": ["color.jpeg", "rough.jpeg", "normal.png"],
+      "clips": [],
+      "joints": [],
+      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "triangles": 4500,
+      "bytes": 5770844,
+      "gameBytes": 1215652,
+      "lodBytes": 0,
+      "attachment": false
     }
   ],
   "thornwoodLab": {

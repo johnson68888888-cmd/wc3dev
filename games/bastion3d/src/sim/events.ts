@@ -123,7 +123,9 @@ export const E = {
    * x, z = the tree's cell centre, id = cell index: soldiers beat out a burning tree, it stands unburnt (fire-fight.ts)
    */
   treeDoused: 61,
-  /** x, z = where it died, v = burst radius, id = 1 if it was burning: a bloater burst (bloat.ts) */
+  /** x, z = where a witch called a corpse up again (witch.ts) */
+  deadRise: 131,
+  /** x, z = where it died, v = burst radius, id = 1 if it was burning, 2 a stone breaker: a bloater burst (bloat.ts) */
   bloatBurst: 62,
   /** x, z = the sawmill, id = building id: its wood ran out (once per sawmill, game.ts sawDeplete) */
   sawDry: 63,

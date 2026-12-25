@@ -2,7 +2,6 @@
 import { uploadFirst } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { scene } from '../render/render.ts';
-import { groundY } from '../world/heights.ts';
 
 import { lightSpirit, strokeMaterial } from './spirit-ink.ts';
 
@@ -97,54 +96,4 @@ export function flushStrikes(): void {
   indices.addUpdateRange(fixed, used);
   indices.needsUpdate = true;
   rows = used = 0;
-}
-
-// Tapered shard reaching from radius r to radius end along angle a.
-export function shard(
-  x: number,
-  z: number,
-  a: number,
-  r: number,
-  end: number,
-  h: number,
-  top: number,
-  w: number,
-  c: Ink,
-  alpha: number,
-): void {
-  const dx = Math.sin(a);
-  const dz = Math.cos(a);
-  const ox = x + r * dx;
-  const oz = z + r * dz;
-  const ex = x + end * dx;
-  const ez = z + end * dz;
-  const y0 = groundY(ox, oz) + h;
-  const y1 = groundY(ex, ez) + top;
-  ribbonPoint(true, ox, y0, oz, dz * w, 0, -dx * w, c, alpha);
-  ribbonPoint(
-    false,
-    ox + (ex - ox) * 0.32,
-    y0 + (y1 - y0) * 0.36,
-    oz + (ez - oz) * 0.32,
-    dz * w * 0.66,
-    w * 0.32,
-    -dx * w * 0.66,
-    c,
-    alpha,
-  );
-  ribbonPoint(false, ex, y1, ez, 0, 0, 0, c, alpha * 0.42);
-}
-
-export function talon(x: number, z: number, yaw: number, size: number, c: Ink, alpha: number): void {
-  for (let j = -1; j <= 1; j++) {
-    for (let i = 0; i <= 16; i++) {
-      const t = i / 16 - 0.5;
-      const u = t * 1.55 * size;
-      const v = (0.25 - 1.6 * t * t) * size;
-      const px = x + Math.cos(yaw) * u + Math.sin(yaw) * v;
-      const pz = z - Math.sin(yaw) * u + Math.cos(yaw) * v;
-      const width = (1 - 4 * t * t) * 0.117 * size;
-      ribbonPoint(i === 0, px, groundY(px, pz) + 1.1 + size * (j * 0.15 - t * 0.91), pz, 0, width, 0, c, alpha);
-    }
-  }
 }
