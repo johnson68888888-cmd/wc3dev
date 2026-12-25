@@ -209,3 +209,5 @@ Record the following in the task report. Mark inapplicable items explicitly. Fla
   one.
 - Every neutral body also has a live portrait (`registerTurned`, frame in `data/portraits.ts`). A body without a head
   names its joint in `HEADLESS`, else the frame looks at its feet. Look at each one in the selection panel.
+- A hall stands taller than what it raises. A horde plot's `h` in `data/horde-sites.ts` is the drawn model's height:
+  the pointer, the health bar and the tip all read it (`horde-sites.test.ts`).
