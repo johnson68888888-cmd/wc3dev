@@ -27,7 +27,7 @@ export function WeatherBadge(): JSX.Element {
   return (
     <div class="weather" id="c-weather">
       <span class="wx" {...tipHandlers(tipOf(WEATHER_NAME[w], undefined, () => weatherTipLines(w)))}>
-        {WEATHER_GLYPH[w]} {WEATHER_NAME[w]}
+        {WEATHER_GLYPH[w]} <span class="wx-name">{WEATHER_NAME[w]}</span>
       </span>
       <span
         class="wx"
@@ -41,7 +41,7 @@ export function WeatherBadge(): JSX.Element {
         <i class="wind-arrow" style={{ rotate: `${windArrowDeg(dir, CAM.yaw)}deg`, opacity: 0.35 + 0.65 * amp }}>
           ➤
         </i>
-        {windName(amp)}
+        <span class="wx-name">{windName(amp)}</span>
         {forecastMark(fc)}
       </span>
       {isCold() && (

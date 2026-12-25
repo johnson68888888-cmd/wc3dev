@@ -287,5 +287,7 @@ export const LOOT_VIEW = {
 export const REPLAY = { speeds: [0.5, 1, 2, 4, 8], keyEvery: 1200, seekMs: 20 } as const;
 /** HUD zoom (hud/ui-zoom.ts): the HUD is laid out on a canvas `baseH` CSS px tall and scaled to the window's height
  *  (CSS px already carry the OS display scale, so it is never applied twice), never below `min`. Above `hiDpi` device
- *  px per layout px the icons and pictures use their 2× art. */
-export const UI_ZOOM = { baseH: 1080, min: 0.55, hiDpi: 1.25 } as const;
+ *  px per layout px the icons and pictures use their 2× art. The console holds all it shows from `consoleW`, the top
+ *  bar from `topW` layout
+ *  px of width on: enlarged past that they stay as wide as the window. */
+export const UI_ZOOM = { baseH: 1080, min: 0.55, hiDpi: 1.25, consoleW: 1740, topW: 1420 } as const;

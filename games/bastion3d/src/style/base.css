@@ -2,6 +2,8 @@
    Layout: full-bleed battlefield, resource strip + wave plaque on top, a WC3-style console along the bottom. */
 :root {
   --ui-scale: 1;
+  --console-fit: 1;
+  --top-fit: 1;
   --ground: #07090c;
   --panel-solid: #100e0c;
   --line: rgb(184 149 90 / 0.22);

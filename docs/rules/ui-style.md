@@ -150,6 +150,12 @@ progress; do not fill it with text.
 - A control that must look small still answers at least 24 px each way at 1080p: list it in `style/reach.css`, which
   extends its target into the gap round it. `ui-audit.spec.ts` measures the targets of the match screens.
 
+## Interface size and window shape
+
+- 界面缩放 enlarges the whole HUD. The console and the top bar need `UI_ZOOM.consoleW` / `topW` layout px (data/view.ts);
+  with less they shrink to the window's width (`--console-fit`, `--top-fit`), so their parts never run into each other.
+  A wider panel in either raises its number. `ui-scale.spec.ts` checks every size, four window shapes, both languages.
+
 ## Names and small HUD parts
 
 - A name takes one line; a longer one ends in an ellipsis and shows in full in the tooltip. A name never pushes

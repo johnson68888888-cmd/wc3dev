@@ -14,16 +14,26 @@ export function zoomFor(h: number, pref: number): number {
   return Math.max(UI_ZOOM.min, h / UI_ZOOM.baseH) * pref;
 }
 
+/** The own zoom of a full-width bar that needs `need` layout px, within a HUD zoomed `z` times in a window `w` CSS px
+ *  wide: it shrinks rather than have its parts run into each other. */
+export const barFit = (w: number, z: number, need: number): number => Math.min(1, w / z / need);
+
 /** Whether a HUD px covers enough device px (`dpr` × `zoom`) that 1× art would look soft. */
 export const denseArt = (dpr: number, zoom: number): boolean => dpr * zoom > UI_ZOOM.hiDpi;
 
 /** The current HUD zoom: elements placed at viewport px divide their insets by it. */
 export const uiZoom = (): number => zoom;
 
-/** Sets `--ui-scale` (zooms #hud, style/base.css) and the 2× art switch for the window as it is now. */
+/**
+ * Sets `--ui-scale` (zooms #hud, style/base.css), `--console-fit` and `--top-fit` (style/bottom.css, top-bar.css) and
+ * the 2× art switch for the window as it is now.
+ */
 export function applyZoom(): void {
   zoom = zoomFor(innerHeight, PREFS.uiScale);
-  document.documentElement.style.setProperty('--ui-scale', String(zoom));
+  const { style } = document.documentElement;
+  style.setProperty('--ui-scale', String(zoom));
+  style.setProperty('--console-fit', String(barFit(innerWidth, zoom, UI_ZOOM.consoleW)));
+  style.setProperty('--top-fit', String(barFit(innerWidth, zoom, UI_ZOOM.topW)));
   hiDpi.value = denseArt(devicePixelRatio, zoom);
 }
 

@@ -33,6 +33,11 @@
     padding: 0 3px;
     letter-spacing: -0.02em;
   }
+  & .build-tabs .bev {
+    font: 600 11px / 1 var(--f-body);
+    letter-spacing: 0;
+    text-indent: 0;
+  }
   & .selc.with-slots {
     grid-template-columns: 168px minmax(230px, 390px) 1px minmax(208px, 264px) 1px 248px;
   }

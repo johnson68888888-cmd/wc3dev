@@ -1,5 +1,6 @@
 /* Top bar: resource strip (left), hanging wave plaque (centre), speed and sound (right); the boss health bar. */
 #top {
+  zoom: var(--top-fit);
   left: 0;
   right: 0;
   top: 0;

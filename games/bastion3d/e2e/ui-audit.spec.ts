@@ -10,7 +10,7 @@ import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
 import { add, bars, cardSpacing, choosers, findings, hovers, layout } from './ui-audit.ts';
-import { select, stage } from './ui-scenes.ts';
+import { PICKS, select, stage } from './ui-scenes.ts';
 import { targets } from './ui-targets.ts';
 import { classicMap, ev, open } from './view.ts';
 
@@ -78,17 +78,6 @@ async function topBar(page: Page): Promise<void> {
     if (hint && tabs) expect(hint.x + hint.width).toBeLessThanOrEqual(tabs.x);
   }
 }
-
-const PICKS: readonly [string, string, boolean][] = [
-  ['none', '[]', false],
-  ['group', '__dbg.SOL.filter((s) => s.alive && !s.def.hero && !s.inside).slice(-12)', false],
-  ['soldier', "__dbg.SOL.filter((s) => s.alive && s.def.key === 'sniper').slice(0, 1)", false],
-  ['hero', '[__dbg.heroUnit()]', false],
-  ['cc', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'cc').slice(0, 1)", true],
-  ['tower', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'tower')", true],
-  ['shop', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'shop')", true],
-  ['buildings', "__dbg.BLD.filter((b) => b.alive && (b.def.key === 'tower' || b.def.key === 'shop'))", true],
-];
 
 /** The console with each kind of selection, the game menu and its settings, the message log. */
 async function inGame(page: Page): Promise<void> {

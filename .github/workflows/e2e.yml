@@ -30,7 +30,7 @@ jobs:
           - { part: replay + lobby + hero, args: e2e/determinism e2e/lobby e2e/launcher-ui e2e/hero e2e/game-menu }
           # model shots (key units / heroes at fixed cameras) and interface shots, uploaded for review
           - { part: model shots, args: e2e/shots }
-          - { part: ui shots + audit, args: e2e/ui-shots e2e/ui-audit }
+          - { part: ui shots + audit, args: e2e/ui-shots e2e/ui-audit e2e/ui-scale }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

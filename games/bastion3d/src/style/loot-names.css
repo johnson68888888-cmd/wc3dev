@@ -253,3 +253,9 @@
     color: var(--xp);
   }
 }
+/* the names of weather and wind do not fit beside the wave plaque: the glyphs stay, with their tips */
+@container hud (width < 1720px) {
+  .wx-name {
+    display: none;
+  }
+}

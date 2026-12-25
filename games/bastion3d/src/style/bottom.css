@@ -98,6 +98,7 @@
   --console-max: 1780px;
   --console-h: 308px;
   --console-side: max(16px, (100% - var(--console-max)) / 2);
+  zoom: var(--console-fit);
   left: 0;
   right: 0;
   bottom: 0;

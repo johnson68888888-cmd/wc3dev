@@ -71,3 +71,15 @@ export async function waveWarning(page: Page): Promise<void> {
   if (await hint.isVisible()) await hint.click();
   await page.waitForTimeout(1200);
 }
+
+/** Every kind of selection the console shows: name, the units or buildings picked, whether they are buildings. */
+export const PICKS: readonly [string, string, boolean][] = [
+  ['none', '[]', false],
+  ['group', '__dbg.SOL.filter((s) => s.alive && !s.def.hero && !s.inside).slice(-12)', false],
+  ['soldier', "__dbg.SOL.filter((s) => s.alive && s.def.key === 'sniper').slice(0, 1)", false],
+  ['hero', '[__dbg.heroUnit()]', false],
+  ['cc', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'cc').slice(0, 1)", true],
+  ['tower', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'tower')", true],
+  ['shop', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'shop')", true],
+  ['buildings', "__dbg.BLD.filter((b) => b.alive && (b.def.key === 'tower' || b.def.key === 'shop'))", true],
+];
