@@ -41,36 +41,46 @@ function CardPins({ f }: { f: Front }): JSX.Element {
   );
 }
 const tiles = new Map<number, ImageData>();
+/** Workers that draw the thumbnails side by side: ten maps one after the other kept the last ones black for seconds. */
+const PAINTERS = 3;
+/** One worker drawing the maps still in `todo` until none is left. */
+function painter(todo: number[], show: (id: number) => void): Worker {
+  const worker = new PreviewWorker();
+  const next = (): void => {
+    const id = todo.shift();
+    if (id === undefined) {
+      worker.terminate();
+      return;
+    }
+    const map: MapSpec = { ...gallery[id].map, size: 'large', spawn: 'center', start: 0 };
+    worker.onmessage = (e: MessageEvent<PreviewMap>) => {
+      const v = e.data;
+      tiles.set(id, v.art ?? terrainImage(v.block, v.level, v.n, map, v.campX, v.campZ));
+      show(id);
+      next();
+    };
+    worker.postMessage({ id, map, small: true });
+  };
+  next();
+  return worker;
+}
 export function BattleGallery(): JSX.Element {
   const ref = useRef<HTMLFieldSetElement>(null);
   const custom = mapChoice.value.start === undefined;
   useEffect(() => {
     if (typeof Worker === 'undefined') return;
-    const worker = new PreviewWorker();
     const canvases = ref.current?.querySelectorAll('canvas');
-    function fill(id: number): void {
-      const p = gallery[id];
-      if (!p) {
-        if (ref.current) ref.current.dataset.ready = '1';
-        worker.terminate();
-        return;
-      }
+    const show = (id: number): void => {
       const img = tiles.get(id);
-      if (img) {
-        canvases?.[id].getContext('2d')?.putImageData(img, 0, 0);
-        fill(id + 1);
-        return;
-      }
-      const map: MapSpec = { ...p.map, size: 'large', spawn: 'center', start: 0 };
-      worker.onmessage = (e: MessageEvent<PreviewMap>) => {
-        const v = e.data;
-        tiles.set(id, v.art ?? terrainImage(v.block, v.level, v.n, map, v.campX, v.campZ));
-        fill(id);
-      };
-      worker.postMessage({ id, map, small: true });
-    }
-    fill(0);
-    return () => worker.terminate();
+      if (img) canvases?.[id].getContext('2d')?.putImageData(img, 0, 0);
+      if (tiles.size === gallery.length && ref.current) ref.current.dataset.ready = '1';
+    };
+    const todo = gallery.map((_, id) => id).filter((id) => !tiles.has(id));
+    for (const id of tiles.keys()) show(id);
+    const workers = Array.from({ length: Math.min(PAINTERS, todo.length) }, () => painter(todo, show));
+    return () => {
+      for (const w of workers) w.terminate();
+    };
   }, []);
   return (
     <fieldset ref={ref} class="battle-gallery" aria-label={t`战役地图`}>

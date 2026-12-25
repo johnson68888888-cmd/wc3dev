@@ -86,6 +86,9 @@ rings.
   Skip empty ground early in the shader. Load everything before `compileAhead`: 0 pipelines compiled in play.
 - Surfaces and solid pieces come from Tripo. Code makes fire, smoke, light, cracks and motion.
 
+- Random numbers of an effect come from `fxRandom` (`R` in `fx/particles.ts`), never `Math.random`: three draws from
+  that for every object's id, so models still arriving would move each spark and no shot could be repeated.
+
 ## 8. Accept
 
 - [ ] Compare old and new in the model lab from the same camera: idle, walking, and each cast at five or more ages.

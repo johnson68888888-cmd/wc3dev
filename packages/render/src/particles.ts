@@ -1,6 +1,7 @@
 // CPU-stepped particle pools drawn as instanced camera-facing sprites (soft discs); no per-frame allocation.
 import { instancedBufferAttribute, length, uniform, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { fxRandom } from './fx-random.ts';
 import { uploadFirst } from './instance.ts';
 import { sstep } from './math.ts';
 import { oneBlend } from './one-blend.ts';
@@ -121,7 +122,7 @@ export interface BurstShape {
   readonly rise?: number;
 }
 
-const pick = (r: readonly [number, number], k: number): number => k * (r[0] + Math.random() * (r[1] - r[0]));
+const pick = (r: readonly [number, number], k: number): number => k * (r[0] + fxRandom() * (r[1] - r[0]));
 
 /** Emits n particles flying out from (x, y, z); `spd`, `size`, `life` scale the shape. Visual randomness. */
 export function burst(
@@ -136,12 +137,12 @@ export function burst(
   life = 1,
 ): void {
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2;
+    const a = fxRandom() * Math.PI * 2;
     const c = Math.cos(a);
     const sn = Math.sin(a);
     const s = pick(b.speed, spd);
-    const d = Math.random() * (b.spread ?? 0);
-    const py = y + Math.random() * (b.rise ?? 0);
+    const d = fxRandom() * (b.spread ?? 0);
+    const py = y + fxRandom() * (b.rise ?? 0);
     emit(ps, x + c * d, py, z + sn * d, c * s, pick(b.up, spd), sn * s, pick(b.life, life), pick(b.size, size));
   }
 }
@@ -172,9 +173,9 @@ export function jet(
 ): void {
   for (let i = 0; i < n; i++) {
     const s = pick(j.speed, 1);
-    const vx = dx * s + (Math.random() - 0.5) * j.jitter;
+    const vx = dx * s + (fxRandom() - 0.5) * j.jitter;
     const vy = dy * s + (j.up ? pick(j.up, 1) : 0);
-    const vz = dz * s + (Math.random() - 0.5) * j.jitter;
+    const vz = dz * s + (fxRandom() - 0.5) * j.jitter;
     emit(ps, x, y, z, vx, vy, vz, pick(j.life, 1), pick(j.size, 1));
   }
 }

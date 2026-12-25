@@ -2,6 +2,7 @@
 import { ACK_GAP, type AckKind, type AckVoice, cachedAckSpec, chokeVoice, type LiveVoice } from './ack.ts';
 import type { AmbienceKind } from './ambience.ts';
 import { type BakeSpec, type SfxAtlas, SfxBank } from './bank.ts';
+import { chance } from './chance.ts';
 import { FireBed } from './fire-bed.ts';
 import { CUES, type Cue, type CueKey, castCue, fanfareCue, lootCue, stepCue } from './fx-cue.ts';
 import type { CastKind } from './fx-magic.ts';
@@ -176,7 +177,7 @@ export class Sfx {
     if (!buf) return;
     const src = c.createBufferSource();
     src.buffer = buf;
-    const rate = cue.jitter > 0 ? 1 + (Math.random() * 2 - 1) * cue.jitter : 1;
+    const rate = cue.jitter > 0 ? 1 + (chance() * 2 - 1) * cue.jitter : 1;
     src.playbackRate.value = rate;
     const g = c.createGain();
     g.gain.value = Math.max(0.001, cue.vol * scale);
@@ -198,7 +199,7 @@ export class Sfx {
 
   private begin(src: AudioScheduledSourceNode, t: number, dur: number, loopOffset = true): void {
     this.vox.track(src);
-    if (loopOffset && 'buffer' in src) (src as AudioBufferSourceNode).start(t, Math.random() * NOISE_SEC);
+    if (loopOffset && 'buffer' in src) (src as AudioBufferSourceNode).start(t, chance() * NOISE_SEC);
     else src.start(t);
     src.stop(t + dur);
   }

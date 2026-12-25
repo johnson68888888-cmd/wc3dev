@@ -56,6 +56,7 @@ import '../style/en-layout.css';
 import { LOAD } from '../data/load.ts';
 import { debugViewOn } from '../dev/debug-path-logic.ts';
 import { initFullscreen } from '../hud/fullscreen.ts';
+import { warmIcons } from '../hud/icons/warm.ts';
 import { mountLauncherHud } from '../hud/launcher-shell.tsx';
 import { menuOpen } from '../hud/state.ts';
 import { currentLang, t } from '../i18n/t.ts';
@@ -138,6 +139,7 @@ if (!ALLOW_WEBGL && !(await hasWebGPU())) {
 } else {
   mountLauncherHud(hud);
   void offerContinue();
+  void warmIcons();
   void loadLegacy();
   window.__ready = true;
   hideLoading(loading);

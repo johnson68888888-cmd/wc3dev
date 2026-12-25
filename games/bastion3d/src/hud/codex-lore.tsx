@@ -1,69 +1,116 @@
 // Codex pages that need nothing collected: siege and city defence, the horde's mutations, the story of the calamities.
-import type { JSX } from 'preact';
+// Every entry is a card with its picture, name and what it does, the numbers taken from the rules' own tables.
+import type { ComponentChildren, JSX } from 'preact';
+import { statLine } from '../buildings/upgrade.ts';
+import { BLOAT } from '../data/bloat.ts';
+import { BREAKER } from '../data/breaker.ts';
+import { BDEF, type BuildingDef } from '../data/buildings.ts';
 import { CALAMITY_DEEDS, CALAMITY_STORY } from '../data/calamity-lore.ts';
 import { CALAMITY_TABLE, CRADLES, KINDS } from '../data/calamity-nests.ts';
 import { FIEND_KEY, FIEND_STATS } from '../data/calamity-wild.ts';
-import { MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
+import { MUTATION_CAP, MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
+import { RAM } from '../data/ram.ts';
 import { t } from '../i18n/t.ts';
-import { Icon } from './icons/icon.tsx';
-import { tipHandlers, tipOf } from './tooltip.tsx';
+
+import { joinClauses } from './describe.ts';
+import { Icon, type IconName } from './icons/icon.tsx';
+
+interface Entry {
+  readonly icon: IconName;
+  readonly name: string;
+  readonly sub?: string;
+  readonly text: string;
+}
+/** One group of cards under its heading. */
+function Cards({ title, list, children }: { title: string; list: readonly Entry[]; children?: ComponentChildren }) {
+  return (
+    <div class="page">
+      <b>{title}</b>
+      {children}
+      <div class="lore-cards">
+        {list.map((e) => (
+          <article key={e.name}>
+            <Icon name={e.icon} />
+            <h4>
+              {e.name}
+              {e.sub && <span class="lore-sub">{e.sub}</span>}
+            </h4>
+            <p>{e.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** What a building of the defence does, then its weapon. */
+const workText = (d: BuildingDef): string => joinClauses([d.note ?? '', d.range ? t`${statLine(d)}。` : '']);
+const WORKS = ['swall', 'gate', 'tower', 'frost', 'ballista', 'catapult'] as const;
+const BREAKERS: readonly Entry[] = [
+  {
+    icon: 'foe:ram',
+    name: SPECIAL_STATS.ram.name,
+    sub: t`第 ${RAM.from} 波起`,
+    text: t`对木质建筑伤害 ×${RAM.woodMul}。要害处用石墙，见到先集火。`,
+  },
+  {
+    icon: 'foe:breaker',
+    name: SPECIAL_STATS.breaker.name,
+    sub: t`第 ${BREAKER.from} 波起`,
+    text: t`碰到建筑或死亡时炸开，${BREAKER.radius} 米内建筑受 ${BREAKER.building}、士兵受 ${BREAKER.soldier} 伤害。在墙外打掉。`,
+  },
+  {
+    icon: 'foe:bloat',
+    name: SPECIAL_STATS.bloat.name,
+    sub: t`第 ${BLOAT.from} 波起`,
+    text: t`死时炸伤 ${BLOAT.r} 米内的士兵，每人 ${BLOAT.dmg} 点魔法伤害。近战别贴着打。`,
+  },
+  {
+    icon: 'foe:spitter',
+    name: SPECIAL_STATS.spitter.name,
+    text: t`${SPECIAL_STATS.spitter.range} 米外吐腐液，专打士兵，伤不到建筑。让箭塔和狙击手先点掉。`,
+  },
+];
 
 function SiegePage(): JSX.Element {
   return (
-    <div class="page">
-      <b>{t`城防与破城`}</b>
-      <div class="codex-list">
-        <span class="lit">{t`城门 · 三格石门，我方可过，敌人当墙。三段完好石墙可改造。`}</span>
-        <span class="lit">{t`寒霜塔 · 魔法溅射，减速 30%，升级凛冬后减速 40%。`}</span>
-        <span class="lit">{t`裂石爆尸 · 接触建筑或死亡时炸伤 2.5 米内的建筑和士兵。`}</span>
-      </div>
-    </div>
+    <>
+      <Cards title={t`守城`} list={WORKS.map((k) => ({ icon: k, name: BDEF[k].name, text: workText(BDEF[k]) }))} />
+      <Cards title={t`破城的尸潮`} list={BREAKERS} />
+    </>
   );
 }
 function MutationPage(): JSX.Element {
   return (
-    <div class="page">
-      <b>{t`噩梦 4 项 · 地狱 5 项`}</b>
-      <div class="codex-list">
-        {MUTATION_KEYS.map((k) => {
-          const d = MUTATIONS[k];
-          return (
-            <span class="lit" key={k} {...tipHandlers(tipOf(t`${d.essence} 腐肉 · ${d.time} 秒 · ${d.tip}`))}>
-              {d.name}
-            </span>
-          );
-        })}
-      </div>
-    </div>
+    <Cards
+      title={t`尸潮用腐肉研究变异`}
+      list={MUTATION_KEYS.map((k) => {
+        const d = MUTATIONS[k];
+        return { icon: d.icon, name: d.name, sub: t`${d.essence} 腐肉 · ${d.time} 秒`, text: d.tip };
+      })}
+    >
+      <p class="lore-intro">{t`只在完整尸潮阵营出现：噩梦最多 ${MUTATION_CAP.nightmare} 项，地狱最多 ${MUTATION_CAP.hell} 项。`}</p>
+    </Cards>
   );
 }
 function CalamityPage(): JSX.Element {
   return (
-    <div class="page">
-      <b>{t`封印之下的五个孩子`}</b>
+    <Cards
+      title={t`封印之下的五个孩子`}
+      list={KINDS.map((k) => ({
+        icon: FIEND_KEY[k],
+        name: FIEND_STATS[k].name,
+        sub: CALAMITY_TABLE[CRADLES[k].key].name,
+        text: CALAMITY_DEEDS[k],
+      }))}
+    >
       {CALAMITY_STORY.map((p) => (
-        <p key={p} class="codex-story">
+        <p key={p} class="lore-intro">
           {p}
         </p>
       ))}
-      <div class="codex-list">
-        {KINDS.map((k) => {
-          const { name } = FIEND_STATS[k];
-          return (
-            <span
-              class="lit fiend"
-              key={k}
-              {...tipHandlers(
-                tipOf(`${CALAMITY_TABLE[CRADLES[k].key].name} · ${name}`, undefined, () => [CALAMITY_DEEDS[k]]),
-              )}
-            >
-              <Icon name={FIEND_KEY[k]} />
-              {name}
-            </span>
-          );
-        })}
-      </div>
-    </div>
+    </Cards>
   );
 }
 /** Each page by its button's label, its heading and what the button says when hovered. */

@@ -40,7 +40,7 @@ import { pctOf } from './format.ts';
 import { trainKey } from './hotkeys.ts';
 
 /** Joins non-empty sentence clauses with a space in English and tightly in Chinese. */
-const joinClauses = (parts: readonly string[]): string =>
+export const joinClauses = (parts: readonly string[]): string =>
   parts
     .map((p) => p.trim())
     .filter(Boolean)

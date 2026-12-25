@@ -1,6 +1,7 @@
 // FxInstances: pool of short-lived instanced effect meshes (streaks, discs, beams) moving in lines, one draw.
 import { attribute } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { fxRandom } from './fx-random.ts';
 import { aimMatrix, showInstances, uploadFirst } from './instance.ts';
 
 /** Per-instance shader inputs: `t` 0 when fired, 1 at the end of its life; `seed` a random number in [0, 1). */
@@ -71,7 +72,7 @@ export class FxInstances {
   }
 
   /** Starts one instance; returns its seed. */
-  fire(o: FxShot, seed = Math.random()): number {
+  fire(o: FxShot, seed = fxRandom()): number {
     const b = this.next * STRIDE;
     this.next = (this.next + 1) % (this.s.length / STRIDE);
     const s = this.s;

@@ -121,7 +121,7 @@ H01 至 H04 的动作由 `tools/duty` 制作，游戏按 `src/data/duty.ts` 选�
 ## 当前接入点
 
 - 建筑定义在 data/horde-sites.ts，功能兵、首领路线和附件在 data/horde-industry.ts。
-- 可见建筑读取 legion/production.ts 的 productionPose(b)，调试入口为 __dbg.productionPose(b)。
+- 可见建筑读取 legion/production.ts 的 productionPose(b)。
   facing 从世界 +X 向 +Z 计弧度，exitCell 是地面格。attachmentId 只在培育期间出现，进度范围 0 至 1。
 - sim/events.ts 的 jobStart、jobCancel、unitExit 以 id 传建筑序号，v 传工单号，x/z 传位置。
   unitExit 的 y 槽传出场单位稳定 ID。拆毁用 bldDestroyed，冲锋用 hordeCharge，回防与集结读当前战略命令。

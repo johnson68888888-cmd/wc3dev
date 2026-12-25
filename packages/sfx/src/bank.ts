@@ -1,5 +1,6 @@
 // Multi-variation AudioBuffer bank: supports studio-mixed audio atlases with lazy procedural fallback.
 import { rng } from '@wc3dev/core';
+import { chance } from './chance.ts';
 
 /** Sample generator for one variation: fills `data` at `rate` Hz using deterministic `rnd`. */
 type BakeFn = (data: Float32Array, rate: number, rnd: () => number, variant: number) => void;
@@ -198,7 +199,7 @@ export class SfxBank {
   private choose(entry: Entry): AudioBuffer {
     const n = entry.bufs.length;
     if (n === 1) return entry.bufs[0];
-    let idx = Math.floor(Math.random() * n);
+    let idx = Math.floor(chance() * n);
     if (idx === entry.last) idx = (idx + 1) % n;
     entry.last = idx;
     return entry.bufs[idx];

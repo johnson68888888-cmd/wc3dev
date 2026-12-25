@@ -8,6 +8,8 @@ import { ev } from './view.ts';
 
 /** Frames for the camera, HUD refresh, shadows and fades to settle after a change with the match paused. */
 export const SETTLE = 90;
+/** What the effects' random numbers start from, so sparks fly alike on every run. */
+const FX_SEED = 1;
 
 /** Opens the launcher with preset `gfx` on `map`, its preview and pictures loaded. */
 export async function launcher(page: Page, gfx: string, map = DEFAULT_MAP, hash = ''): Promise<void> {
@@ -32,7 +34,10 @@ export async function match(page: Page, gfx: string, map?: MapSpec): Promise<voi
   // those that follow during play would take random numbers from the sparks
   await page.evaluate('__dbg.allTextures()');
   await holdClock(page);
-  await ev(page, '__dbg.GU.uTime.value = 0; __dbg.wind.reset(1, "clear"); __dbg.hudUpdate(1)');
+  await ev(
+    page,
+    `__dbg.GU.uTime.value = 0; __dbg.fxRandom.state = ${FX_SEED}; __dbg.wind.reset(1, "clear"); __dbg.hudUpdate(1)`,
+  );
 }
 
 /** Runs `start`, which starts a new game, and waits until it has begun. Rebuilding the map's view waits for the GPU;
@@ -49,6 +54,7 @@ export async function newGame(page: Page, start: () => Promise<unknown>): Promis
   await start();
   await page.evaluate('window.__begun');
   await page.evaluate('window.__reseed()');
+  await ev(page, `__dbg.fxRandom.state = ${FX_SEED}`);
   await ev(page, '{ const C = __dbg.CAM; C.dist = C.tdist; C.yaw = C.tyaw; }');
 }
 

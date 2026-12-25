@@ -1,5 +1,12 @@
 /* English-only layout tweaks (:root:lang(en)) so longer Latin strings never clip, wrap out of frames or overlap. */
 :root:lang(en) {
+  /* the name on one line of the launcher's narrow column */
+  & .lbrand h1 {
+    font-size: 60px;
+    letter-spacing: 0;
+    padding-left: 0;
+    white-space: nowrap;
+  }
   & .go {
     letter-spacing: 0.08em;
     padding-inline: 16px;

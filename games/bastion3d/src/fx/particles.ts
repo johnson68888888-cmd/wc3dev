@@ -1,6 +1,6 @@
 // Particle pools of the game (dust, blood, sparks, embers, breath) and helpers that emit bursts.
 import { TAU } from '@wc3dev/core';
-import { burst, jet, pointPools } from '@wc3dev/render';
+import { burst, fxRandom, jet, pointPools } from '@wc3dev/render';
 import { BURSTS, EMBER, POOLS } from '../data/fx.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
@@ -16,7 +16,7 @@ export function stepParticles(dt: number): void {
 }
 
 /** Visual-only randomness (never used by the simulation). */
-export const R = Math.random;
+export const R = fxRandom;
 /** Uniform random number in [r[0], r[1]). */
 export const randIn = (r: readonly [number, number]): number => r[0] + R() * (r[1] - r[0]);
 /** The point randDisc last picked (reused: read it before the next call). */

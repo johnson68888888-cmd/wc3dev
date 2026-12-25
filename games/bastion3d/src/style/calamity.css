@@ -1,5 +1,5 @@
 /* The five calamities on the HUD (hud/calamity-panel.tsx): 灾厄苏醒 at the right edge, their boss bars side by side
-   under the wave plaque, their page in the codex. Red only for the last seconds and what is out. */
+   under the wave plaque. Red only for the last seconds and what is out. */
 #calamity-watch {
   top: 132px;
   right: 12px;
@@ -131,23 +131,6 @@
     height: 100%;
     background: linear-gradient(90deg, rgb(120 18 10), var(--hp-low));
     transition: width 0.14s ease-out;
-  }
-}
-.codex {
-  & .codex-story {
-    margin: 4px 0 8px;
-    font-size: 13px;
-    line-height: 1.7;
-    color: var(--bone);
-  }
-  & .fiend {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    & .ic {
-      width: 26px;
-      height: 26px;
-    }
   }
 }
 .cw-row.dead,

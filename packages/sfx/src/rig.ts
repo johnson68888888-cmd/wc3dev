@@ -1,5 +1,6 @@
 // Convolution reverb with early reflections and darkening stereo tail from a synthetic impulse (no audio files).
 import { rng } from '@wc3dev/core';
+import { chance } from './chance.ts';
 
 import { MASTER, NOISE_SEC } from './sfx-data.ts';
 
@@ -49,7 +50,7 @@ export function buildMixerRig(
   musicDuck.connect(bus.music);
   const noise = c.createBuffer(1, c.sampleRate * NOISE_SEC, c.sampleRate);
   const d = noise.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < d.length; i++) d[i] = chance() * 2 - 1;
   return { master, bus, fxWet, musicDuck, noise };
 }
 

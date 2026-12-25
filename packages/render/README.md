@@ -17,6 +17,7 @@ bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, imp): vec4 → crackGlow(vec4): vec3
 sstep(a, b, x): float; uRgb([r, g, b]): uniform; opaque(rgb): colorNode; casterFrustum(view, toLight, drop, out)
 perMaterial(node, read), shareGraph(from, to) // one graph = one generated shader per kind; each draw reads its values
+fxRandom() // the effects' own random numbers: ids of late models take Math.random's; `.state` seeds a shot
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, fogLook, moonDir, drawn, follow(x, y, z),
   // shadowFrustum() }; tone mapping, fog (fogLook uniforms), env, hemi, moon, key light, sky
 gradedPipeline(renderer, scene, camera, { time, bloom?, variants?, finish?(rgb, src) }): { set, render, renderAll }

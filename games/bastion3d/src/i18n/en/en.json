@@ -1196,12 +1196,6 @@
   "装备": "Gear",
   "查看尸潮变异图鉴": "View the Horde mutation Codex",
   "变异": "Mutations",
-  "噩梦 4 项 · 地狱 5 项": "Nightmare 4 · Hell 5",
-  "{0} 腐肉 · {1} 秒 · {2}": "{0} Carrion · {1} s · {2}",
-  "城防与破城": "Defense and Siege",
-  "城门 · 三格石门，我方可过，敌人当墙。三段完好石墙可改造。": "Gate · A 3-tile stone gate; Defenders pass, enemies treat it as a wall. Converts from 3 intact Stone Wall sections.",
-  "寒霜塔 · 魔法溅射，减速 30%，升级凛冬后减速 40%。": "Frost Tower · Magic splash, 30% slow; 40% after the Winter upgrade.",
-  "裂石爆尸 · 接触建筑或死亡时炸伤 2.5 米内的建筑和士兵。": "Stonecrack Burster · Explodes on touching a building or on death, hurting buildings and soldiers within 2.5 m.",
   "集齐一页得 {0} 传承碎片": "Complete a page for {0} Legacy Shards",
   "？？？": "???",
   "英雄带过一件后点亮": "Lights up once a hero has carried one",
@@ -3263,5 +3257,14 @@
   "备战中": "Preparing",
   "这一页没有改动过的设置": "Nothing on this page was changed",
   "恢复本页默认": "Reset This Page",
-  "只恢复这一页，其他页不变": "Only this page; the others stay as they are"
+  "只恢复这一页，其他页不变": "Only this page; the others stay as they are",
+  "第 {0} 波起": "From wave {0}",
+  "对木质建筑伤害 ×{0}。要害处用石墙，见到先集火。": "×{0} damage to wooden buildings. Use stone at key points and focus it first.",
+  "碰到建筑或死亡时炸开，{0} 米内建筑受 {1}、士兵受 {2} 伤害。在墙外打掉。": "Bursts on touching a building or dying: {1} damage to buildings and {2} to soldiers within {0} m. Kill it outside the walls.",
+  "死时炸伤 {0} 米内的士兵，每人 {1} 点魔法伤害。近战别贴着打。": "Bursts on death: {1} magic damage to every soldier within {0} m. Keep melee away.",
+  "{0} 米外吐腐液，专打士兵，伤不到建筑。让箭塔和狙击手先点掉。": "Spits bile from {0} m at soldiers; cannot hurt buildings. Let towers and snipers pick it off.",
+  "破城的尸潮": "Wall breakers",
+  "尸潮用腐肉研究变异": "The Horde studies mutations with carrion",
+  "{0} 腐肉 · {1} 秒": "{0} Carrion · {1} s",
+  "只在完整尸潮阵营出现：噩梦最多 {0} 项，地狱最多 {1} 项。": "Only with the full Horde faction: up to {0} on Nightmare, {1} on Hell."
 }

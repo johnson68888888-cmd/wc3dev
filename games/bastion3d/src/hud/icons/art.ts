@@ -291,6 +291,8 @@ const ART: Readonly<Record<string, ArtTile>> = {
       .map((k) => `talent:${k}`),
   ),
 };
+/** Every atlas once, in the density asked for. */
+export const sheets = (hd: boolean): string[] => [...new Set(Object.values(ART).map((t) => (hd ? t.hd : t.sheet)))];
 /** Returns the painterly WebP atlas tile for `name`, or undefined for pure vector UI icons. */
 export function artOf(name: string): ArtTile | undefined {
   return ART[name];

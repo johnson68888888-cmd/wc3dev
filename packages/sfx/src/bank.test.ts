@@ -13,6 +13,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const drawn = vi.hoisted(() => vi.fn(() => 0.5));
+vi.mock('./chance.ts', () => ({ chance: drawn }));
+
 const sources = (nodes: FakeNode[]): FakeNode[] => nodes.filter((n) => n.kind === 'osc' || n.kind === 'source');
 
 function assertCleanBuffer(buf: AudioBuffer): void {
@@ -99,8 +102,8 @@ describe('baked SFX signal quality', () => {
 
 describe('baked SFX variant rotation', () => {
   it('cycles across baked buffer variants without immediate repeats', () => {
-    let turn = 0; // the picks come from Math.random: twelve real draws leave a variant out in about 3 % of runs
-    vi.spyOn(Math, 'random').mockImplementation(() => (turn++ * 0.37) % 1);
+    let turn = 0; // the picks come from chance.ts: twelve real draws leave a variant out in about 3 % of runs
+    drawn.mockImplementation(() => (turn++ * 0.37) % 1);
     const s = new Sfx();
     s.toggle();
     const c = FakeContext.last;
