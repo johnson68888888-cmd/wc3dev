@@ -19,6 +19,7 @@ import { G } from '../sim/game-state.ts';
 import { CAMP } from '../world/grid.ts';
 import { inSight } from '../world/vision.ts';
 import { campLord } from '../zombies/lord-camps.ts';
+import { domainHerald } from './domain-watch.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { CALAMITY_ON } from './present-calamity.ts';
 import { campClearedMsg, hordeChargeMsg, rotSpreadMsg } from './present-logic.ts';
@@ -111,6 +112,13 @@ export const MAP_ON: readonly [number, OnEvent][] = [
     (x, y, z, _v, k) => {
       play(MAP_FX.siteLost, x, y, z);
       msg(t`${siteName(k)}被尸潮夺走了`, 'warn', { x, z });
+    },
+  ],
+  [
+    E.domainWon,
+    (x, y, z, gold, row) => {
+      play(MAP_FX.siteTaken, x, y, z);
+      domainHerald(gold, row);
     },
   ],
   [E.siteShot, (x, y, z) => play(MAP_FX.siteShot, x, y, z)],

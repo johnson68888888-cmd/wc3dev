@@ -2,6 +2,7 @@
 // name once the player has seen the place.
 import { DOMAIN, DOMAIN_INK } from '../data/domains.ts';
 import { t } from '../i18n/t.ts';
+import { domainWon } from '../scenario/domain-won.ts';
 import { siteKnown } from '../scenario/site-known.ts';
 import { DOMAINS, type DomainSpot, domainRounds, gDomain } from '../world/domain-ground.ts';
 import { LAYOUT, N } from '../world/grid.ts';
@@ -63,7 +64,7 @@ export function drawDomainNames(ctx: Ctx, side: number): void {
     const u = Math.min(side - half, Math.max(half, worldToMini(x, N, side / N)));
     const v = worldToMini(z, N, side / N);
     ctx.strokeText(text, u, v);
-    ctx.fillStyle = known ? DOMAIN_INK.ink : DOMAIN_INK.dim;
+    ctx.fillStyle = domainWon(d) ? DOMAIN_INK.won : known ? DOMAIN_INK.ink : DOMAIN_INK.dim;
     ctx.fillText(text, u, v);
   }
 }

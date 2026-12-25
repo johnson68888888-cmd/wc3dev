@@ -7,6 +7,7 @@ import { auraRate } from '../heroes/hero-skills.ts';
 import { deathAuraRate } from '../heroes/lich-skills.ts';
 import { OVER } from '../heroes/shield-ring.ts';
 import { legionDmg, legionRate, streakMul, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
+import { domainBoon } from '../scenario/domain-won.ts';
 import { G, sight } from '../sim/game-state.ts';
 import type { Soldier } from './units.ts';
 
@@ -28,7 +29,7 @@ export const forgedRate = (s: Soldier): number => (s.def.hero || s.def.summon ? 
 export function shotDmg(s: Soldier, raw: number): number {
   let d = raw * (techDmgMul() * streakMul());
   d *= avatarMul(s);
-  return d * runeDmgMul() * forgedDmg(s);
+  return d * runeDmgMul() * forgedDmg(s) * (1 + domainBoon('canyon'));
 }
 
 /** Seconds between soldier s's attacks now: its own interval × the hero's aura (a Ghoul: also the Death Aura) × the

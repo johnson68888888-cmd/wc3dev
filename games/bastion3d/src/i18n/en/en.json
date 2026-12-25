@@ -3180,5 +3180,15 @@
   "万法之主已倒下！+{0} 金币，解锁首领祭坛，可招募五位大魔导和万法之主": "The Archmage has fallen! +{0} gold. The Altar of Lords is unlocked and can hire the five magisters and the Archmage",
   "生命低于 {0}% 和 {1}% 时变身，变身时不受伤害": "Changes form below {0}% and {1}% life and takes no damage while changing",
   "雇佣兵，需占领星律学院。": "Mercenary. Requires holding the Astral College.",
-  "雇佣兵营 · 矮人：{0} · 守林人营地：{1} · 潮汐神殿：{2} · 三联机兵巢：{3} · 星律学院：{4}": "Mercenary Camp - Dwarves: {0} - Wardens: {1} - Tide Temple: {2} - Machine Hive: {3} - Astral College: {4}"
+  "雇佣兵营 · 矮人：{0} · 守林人营地：{1} · 潮汐神殿：{2} · 三联机兵巢：{3} · 星律学院：{4}": "Mercenary Camp - Dwarves: {0} - Wardens: {1} - Tide Temple: {2} - Machine Hive: {3} - Astral College: {4}",
+  "全军攻击伤害 +{0}%": "All troops deal +{0}% attack damage",
+  "全军每秒额外恢复 {0} 点生命": "All troops regain {0} more health per second",
+  "全军受到的伤害 -{0}%": "All troops take {0}% less damage",
+  "防御建筑伤害 +{0}%": "Defensive buildings deal +{0}% damage",
+  "英雄技能冷却再缩短 {0}%": "Hero skill cooldowns shortened by another {0}%",
+  "整片领地已拿下": "Domain taken",
+  "拿下整片{0}！+{1} 金币，本局{2}": "{0} is all yours! +{1} gold. For this match: {2}",
+  "已拿下整片{0}：{1}": "{0} is all yours: {1}",
+  "拿下整片{0}：{1}": "Take all of {0}: {1}",
+  "还差 {0} 处守军、{1} 座建筑": "Still to do: {0} guard posts, {1} landmarks"
 }

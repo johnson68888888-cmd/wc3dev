@@ -1,12 +1,14 @@
 // Where a building's live weapon, cover and healing come from: base, final and each source's share, built from the
 // modifier functions the sim uses (bld-mods.ts, repair.ts, iron-skills.ts). Panels show these.
 import { hordeRefined } from '../ai/horde-economy.ts';
+import { DOMAIN } from '../data/domains.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { GARRISON } from '../data/units.ts';
 import { inMendAura, mendHps } from '../heroes/iron-skills.ts';
 import { t } from '../i18n/t.ts';
 import { legionDmg, legionRate, techBldRange, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
+import { domainBoon } from '../scenario/domain-won.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { StatAcc, type StatBreakdown, sightParts, techLabel } from '../units/stat-breakdown.ts';
 import { bldDmg, bldRange, bldRate, bldSplash, garrisonTake, towerExtra, wallSetTake } from './bld-mods.ts';
@@ -18,7 +20,10 @@ const GAR = t`驻军`;
 /** Damage of one shot. */
 export function bldAtkBreakdown(b: Building): StatBreakdown {
   const a = new StatAcc(b.st.dmg ?? 0).add(GAR, GARRISON.dmg * b.garN);
-  if (b.f === HUMAN) a.mul(techLabel('weapon'), techDmgMul()).mul(t`军团锻造`, legionDmg());
+  if (b.f === HUMAN)
+    a.mul(techLabel('weapon'), techDmgMul())
+      .mul(t`军团锻造`, legionDmg())
+      .mul(DOMAIN.sky.name, 1 + domainBoon('sky'));
   else a.mul(t`尸潮精研`, hordeRefined(b.f, 'weapon'));
   return a.done(bldDmg(b));
 }

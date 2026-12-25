@@ -31,6 +31,7 @@ import { prop } from '../render/prop.ts';
 import { camera, detail, onDetail, scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { windSway } from '../weather/wind.ts';
+import { soilAt } from './domain-tex.ts';
 import { fogLight } from './fog-tex.ts';
 import { CELL, cellIdx, gBlock, HALF } from './grid.ts';
 import { groundY } from './heights.ts';
@@ -77,7 +78,8 @@ function tufts(seed: number): THREE.Matrix4[] {
   for (let i = 0; i < tries && out.length < GRASS.max; i++) {
     const x = (r() - 0.5) * span;
     const z = (r() - 0.5) * span;
-    const g = splatAt(x, z, 0);
+    const soil = soilAt(x, z);
+    const g = splatAt(x, z, 0) * (soil && Math.abs(x * 7.31) % 1 > soil.grass ? 0 : 1);
     const cc = cellIdx(x, z);
     if (
       cc < 0 ||
@@ -93,7 +95,7 @@ function tufts(seed: number): THREE.Matrix4[] {
     const n = out.length;
     const y = groundY(x, z);
     const edge = gBlock[cc + 1] === CELL.tree || gBlock[cc - 1] === CELL.tree;
-    const sy = (edge ? 1.05 : 0.31 + 0.75 * cover * g) * (0.84 + 0.36 * ((a * 5.3) % 1));
+    const sy = (edge ? 1.05 : 0.31 + 0.75 * cover * g) * (0.84 + 0.36 * ((a * 5.3) % 1)) * (soil?.height ?? 1);
     variants[n] = plantVariant(edge, a, cover);
     species[n] = variants[n] !== 4 ? variants[n] : Number((a * 2.8) % 1 < 0.13);
     aAt.set([x, z, s, a], n * 4);

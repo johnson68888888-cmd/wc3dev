@@ -7,6 +7,7 @@ import { M } from '../render/materials.ts';
 import { prop } from '../render/prop.ts';
 import { scene } from '../render/render.ts';
 import { firMat } from '../trees/fir-glb.ts';
+import { soilAt } from './domain-tex.ts';
 import { CAMP, CELL, cellIdx, gBlock, HALF, MAP } from './grid.ts';
 import { groundY } from './heights.ts';
 import { splatAt } from './splat.ts';
@@ -39,6 +40,7 @@ export function rocksBuild(): void {
     const z = (r() - 0.5) * span;
     const near = hypot(x - CAMP.x, z - CAMP.z) < ROCKS.campR;
     if (near || splatAt(x, z, 2) > ROCKS.road || gBlock[cellIdx(x, z)] !== CELL.free) continue;
+    if (soilAt(x, z)?.rocks === false) continue;
     const s = ROCKS.minSize + r() * r() * ROCKS.sizeRange;
     _dummy.position.set(x, groundY(x, z) - s * ROCKS.sink, z);
     _dummy.rotation.set(r(), r() * 6, r());

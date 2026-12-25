@@ -18,6 +18,7 @@ import { flowGridEdited } from '../world/flow.ts';
 import { cellIdx, FLOW, LAYOUT } from '../world/grid.ts';
 import { zDamage, zDamageArea } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
+import { domainStep } from './domain-won.ts';
 import { gZone, LAYER, layerIdx, siteBody, siteReach, siteSolid } from './layer-gen.ts';
 
 /** Our living soldiers within r of (x, z). */
@@ -165,7 +166,9 @@ export function siteStep(dt: number): void {
     if (kind === 'tower' && sc.own[k] && sc.cd[k] <= 0) towerShot(k);
     if (check) siteCheck(k, kind, span);
   }
-  if (check && sc.zones) sanctums(span);
+  if (!check) return;
+  domainStep();
+  if (sc.zones) sanctums(span);
 }
 
 // A lost vein keeps its cooldown, so repeated captures cannot mint a second reward.

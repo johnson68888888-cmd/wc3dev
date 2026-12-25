@@ -84,6 +84,20 @@
     text-shadow: 0 1px 2px #000;
   }
 }
+/* a neutral domain won: gold title in the face that has every character, no blood round the edge */
+#wave-banner.won {
+  & .vig {
+    display: none;
+  }
+  & strong {
+    font: 900 76px / 1.25 var(--f-title);
+    color: #ffdd00;
+  }
+  & .elites {
+    font: 900 24px / 1.3 var(--f-title);
+    color: var(--bone);
+  }
+}
 @keyframes wave-life {
   0% {
     opacity: 0;

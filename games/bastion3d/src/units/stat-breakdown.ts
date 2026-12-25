@@ -1,5 +1,6 @@
 // Where a soldier's or the hero's live stats come from: base, final and each source's share, built from the same
 // modifier functions the sim uses (stat-mods.ts, combat-stats.ts, units.ts). Panels show these, never own formulas.
+import { DOMAIN } from '../data/domains.ts';
 import { HERO } from '../data/hero.ts';
 import { NIGHT } from '../data/night.ts';
 import { SPECIALTY, TECH_DEF } from '../data/research.ts';
@@ -21,6 +22,7 @@ import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
 import { deathAuraHps, deathAuraRate, deathAuraSpeed, inDeathAura } from '../heroes/lich-skills.ts';
 import { t, tr } from '../i18n/t.ts';
 import { streakMul, techArmorAdd, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
+import { domainBoon } from '../scenario/domain-won.ts';
 import { G, heroKindDef, ruleOn, sight, soldierSpd } from '../sim/game-state.ts';
 import { runeSpdMul, soldierSpeedMul } from '../world/slope-speed.ts';
 import { brokenArmor, drainedSpeed, healTaken } from './ailments.ts';
@@ -140,6 +142,7 @@ function dmgFactors(s: Soldier): [string, number][] {
   if (G.streakTier >= 0) out.push([t`连杀 ${STREAK_TIERS[G.streakTier].name}`, streakMul()]);
   out.push([perkLabel('avatar'), avatarMul(s)]);
   out.push([STATUS.dmg2x.name, runeDmgMul()], [t`军团锻造`, forgedDmg(s)]);
+  out.push([DOMAIN.canyon.name, 1 + domainBoon('canyon')]);
   return out;
 }
 
@@ -218,6 +221,7 @@ export function regenBreakdown(s: Soldier): StatBreakdown {
   const a = new StatAcc(base).add(ownLabel(s), s.def.regen - base);
   if (inDeathAura(s)) a.add(SKILL.deathaura.name, deathAuraHps());
   if (inMendAura(s.x, s.z)) a.add(perkLabel('mendBoost'), mendBoostHps());
+  a.add(DOMAIN.grove.name, domainBoon('grove'));
   a.add(t`营地休整`, campHps(s)).add(t`撤退休整`, restHps(s)).mul(BLOOD_THIRST.name, healTaken(s));
   return a.done(a.v);
 }

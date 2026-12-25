@@ -10,6 +10,7 @@ import { loadFir } from '../trees/fir-glb.ts';
 import { forestBuild, PINE_H } from '../trees/trees.ts';
 import { weatherBuild } from '../weather/weather-view.ts';
 import { cornerTexBuild } from './corner-tex.ts';
+import { domainTexBuild } from './domain-tex.ts';
 import { grassBuild } from './grass.ts';
 import { HALF, LAYOUT, MAP } from './grid.ts';
 import { groundBuild } from './ground.ts';
@@ -30,6 +31,7 @@ async function rebuild(): Promise<void> {
   await loadTick(70, t`烘焙地表与迷雾…`);
   await splatBake(MAP.seed);
   siteMap();
+  domainTexBuild();
   siteUpdate(BLD);
   await loadTick(80, t`种植树木与草地…`);
   await loadFir(PINE_H);

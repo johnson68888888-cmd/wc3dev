@@ -9,6 +9,8 @@ export interface BannerText {
   /** elite kinds, shown in brush between red diamonds */
   elites: readonly string[];
   filler: string;
+  /** good news: gold instead of blood */
+  won?: boolean;
 }
 /** a new id restarts the CSS animation */
 const banner = signal<(BannerText & { id: number }) | null>(null);
@@ -31,6 +33,7 @@ export function WaveBanner(): JSX.Element | null {
     <div
       key={b.id}
       id="wave-banner"
+      class={b.won ? 'won' : undefined}
       role="status"
       onAnimationEnd={(e) => {
         if (e.target === e.currentTarget && banner.value?.id === b.id) banner.value = null;
