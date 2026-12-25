@@ -10,6 +10,8 @@ import {
   validFavorites,
 } from '../data/build-tabs.ts';
 import { BDEF, BUILD_ORDER } from '../data/buildings.ts';
+import { HIRES } from '../data/frontier.ts';
+import { LORD_UNITS } from '../data/lords.ts';
 import { type CardCmd, cardSlots, packCard } from './card-cmd.ts';
 
 const cmd = (act: string): CardCmd => ({ act, icon: 'build', name: act, key: '', tip: '', run: () => {} });
@@ -20,6 +22,12 @@ test('cardSlots: at least 4 × 4, grows by rows so every command plus the last s
   expect(cardSlots(16)).toBe(20);
   expect(cardSlots(BUILD_LIMIT)).toBe(16);
   for (const page of Object.values(BUILD_GROUPS)) expect(page.length).toBeLessThanOrEqual(BUILD_LIMIT);
+});
+
+test('every mercenary of the largest map and every lord fit the dense card beside its other buttons', () => {
+  // five rows of five (card.css `.dense`): repair and demolish too, and no last slot of its own
+  expect(cardSlots(HIRES.length + 1)).toBeLessThanOrEqual(25);
+  expect(cardSlots(LORD_UNITS.length + 1)).toBeLessThanOrEqual(25);
 });
 
 test('build tabs omit empty categories and favorites reject malformed saves', () => {

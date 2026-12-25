@@ -7,7 +7,7 @@ import { buildTabs } from '../data/build-tabs.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { t, tr } from '../i18n/t.ts';
 import { focusGame } from './actions.ts';
-import type { CardCmd } from './card-cmd.ts';
+import { CARD_SLOTS, type CardCmd } from './card-cmd.ts';
 import { cardPage, showingBuildGrid } from './card-pages.ts';
 import { CooldownSweep } from './cooldown.tsx';
 import { planButtons, planStatus } from './deputy-card.ts';
@@ -193,7 +193,7 @@ export function CommandCard(): JSX.Element {
       <BlueprintBar />
       {building && <BuildTabs />}
       {building && !first && <span class="build-empty">{t`右键其他分类的建筑加入常用`}</span>}
-      <div id="card" class="well" role="toolbar" aria-label={t`指令`}>
+      <div id="card" class={page.length > CARD_SLOTS ? 'well dense' : 'well'} role="toolbar" aria-label={t`指令`}>
         {page.map((c, i) => {
           if (!c) return <span key={i} class="slot" />;
           if ('tier' in c) return <TalentSlot key={i} tier={c.tier} />;
