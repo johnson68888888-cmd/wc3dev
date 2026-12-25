@@ -26,7 +26,7 @@ import { type Tree, trees } from '../world/grid.ts';
 import { groundH } from '../world/ground.ts';
 import { RELIEF_SPAN } from '../world/heights.ts';
 import { rocksBuild } from '../world/rocks-view.ts';
-import { firFar, firMat, firNear, sway } from './fir-glb.ts';
+import { firFar, firNear, firSkin, sway } from './fir-glb.ts';
 import { farRing, type TreeAt } from './forest-ring.ts';
 import { createFall, fallReset, fallStep, standing } from './tree-fall.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
@@ -138,15 +138,14 @@ const ringPine = pineGeos(RING_PINE.seed, RING_PINE.whorls, 1);
 const folMat = foliageMat(TX.needles);
 /** Pine height: the fir GLB is baked to it (fir-glb.ts loadFir) so one instance matrix fits both. */
 export const PINE_H = far.H;
-const firM = firMat();
-createFall([[{ geo: firNear, mat: firM, tinted: true }], [{ geo: DEAD[0], mat: barkFog, tinted: false }]]);
+createFall([[{ geo: firNear, mat: firSkin, tinted: true }], [{ geo: DEAD[0], mat: barkFog, tinted: false }]]);
 
 function pineForest(list: readonly Tree[], fol: THREE.Material): void {
   const m = list.map(matrixOf);
   const opts = { size: FOREST_CELLS.cell, farSize: FOREST_CELLS.farCell, receiveShadow: true };
   const fols = [
-    { parts: [{ geo: firNear, mat: firM }], until: FOREST_CELLS.farAt },
-    { parts: [{ geo: firFar, mat: firM }], until: FOREST_CELLS.farthestAt },
+    { parts: [{ geo: firNear, mat: firSkin }], until: FOREST_CELLS.farAt },
+    { parts: [{ geo: firFar, mat: firSkin }], until: FOREST_CELLS.farthestAt },
     { parts: [{ geo: distant.fol, mat: fol }], until: Number.POSITIVE_INFINITY },
   ];
   const tints = list.map(tintOf);

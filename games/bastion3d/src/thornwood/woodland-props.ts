@@ -1,6 +1,6 @@
 // The crowned stag's thorns: four Tripo pieces from assets/thornwood/props/, how each is painted, and one instanced
 // pool per piece. Every model stands on y = 0, is one unit long and grows up +Y.
-import { fbm, type ModelLoader, sstep, worldGeometry } from '@wc3dev/render';
+import { fbm, type ModelLoader, perMaterial, shareGraph, sstep, worldGeometry } from '@wc3dev/render';
 import {
   attribute,
   materialColor,
@@ -43,32 +43,40 @@ export function own(mat: T.MeshStandardNodeMaterial, src: T.MeshStandardMaterial
 
 /** Black wood and pale bone. Above 0, `k` is the blood that runs down them in streaks, never one red mass; below 0 it
  *  is how far the thorn has withered: the wood greys from the tip, then frays and crumbles away. `span` weighs height,
- *  hook (+Z) and spread into the way from root to tip, and gives its length at the tip; it is a uniform, so that all
- *  thorns share one shader. `aTint` is how far the tip has drooped, in world metres. */
+ *  hook (+Z) and spread into the way from root to tip, and gives its length at the tip. `aTint` is how far the tip has
+ *  drooped, in world metres. */
+function thornGraph(k: F): T.MeshStandardNodeMaterial {
+  const mat = new T.MeshStandardNodeMaterial();
+  const p = positionGeometry;
+  const wet = k.max(0);
+  const dry = k.negate().max(0);
+  const w = perMaterial(uniform(new T.Vector4()), (m) => m.userData.span as T.Vector4);
+  const reach = p.y.mul(w.x).add(p.z.max(0).mul(w.y)).add(p.xz.length().mul(w.z));
+  const fray = fbm(p.mul(vec3(15, 5, 15)));
+  mat.positionNode = positionLocal.add(attribute<'vec3'>('aTint', 'vec3').mul(p.y.mul(p.y)));
+  mat.maskNode = reach.add(fray.mul(0.3)).lessThan(mix(w.w.add(0.35), -0.35, smoothstep(0.3, 1, dry)));
+  const ink = materialColor.rgb;
+  const run = fbm(p.mul(vec3(9, 1.6, 9)));
+  const streak = smoothstep(0.05, 0.3, run.add(wet.mul(0.4)).sub(p.y.mul(0.25)).sub(0.24)).mul(wet.min(1));
+  // the model's own red is the raw wood between the strands: keep it deep down, near black outside
+  const raw = smoothstep(0.02, 0.12, ink.r.sub(ink.g));
+  const char = ink.dot(vec3(0.3, 0.6, 0.1)).mul(vec3(0.62, 0.5, 0.5));
+  const wood = mix(ink.mul(1.1), char, raw.mul(0.9));
+  const live = mix(wood, vec3(0.085, 0.004, 0.006), streak.mul(0.8));
+  const grey = smoothstep(0, 0.35, dry.mul(1.7).sub(reach.div(w.w).oneMinus().mul(0.6)).add(fray.mul(0.25)));
+  const husk = vec3(0.062, 0.05, 0.04).mul(fray.mul(1.3).add(0.6));
+  mat.colorNode = mix(live, husk, grey.mul(0.85));
+  mat.roughnessNode = mix(mix(materialRoughness.max(0.55), 0.22, streak), 0.95, grey);
+  return mat;
+}
+let graph: T.MeshStandardNodeMaterial | undefined;
 const thorn =
   (...span: [up: number, hook: number, wide: number, tip: number]): Dress =>
   (mat, k, src) => {
     own(mat, src);
-    const p = positionGeometry;
-    const wet = k.max(0);
-    const dry = k.negate().max(0);
-    const w = uniform(new T.Vector4(...span));
-    const reach = p.y.mul(w.x).add(p.z.max(0).mul(w.y)).add(p.xz.length().mul(w.z));
-    const fray = fbm(p.mul(vec3(15, 5, 15)));
-    mat.positionNode = positionLocal.add(attribute<'vec3'>('aTint', 'vec3').mul(p.y.mul(p.y)));
-    mat.maskNode = reach.add(fray.mul(0.3)).lessThan(mix(w.w.add(0.35), -0.35, smoothstep(0.3, 1, dry)));
-    const ink = materialColor.rgb;
-    const run = fbm(p.mul(vec3(9, 1.6, 9)));
-    const streak = smoothstep(0.05, 0.3, run.add(wet.mul(0.4)).sub(p.y.mul(0.25)).sub(0.24)).mul(wet.min(1));
-    // the model's own red is the raw wood between the strands: keep it deep down, near black outside
-    const raw = smoothstep(0.02, 0.12, ink.r.sub(ink.g));
-    const char = ink.dot(vec3(0.3, 0.6, 0.1)).mul(vec3(0.62, 0.5, 0.5));
-    const wood = mix(ink.mul(1.1), char, raw.mul(0.9));
-    const live = mix(wood, vec3(0.085, 0.004, 0.006), streak.mul(0.8));
-    const grey = smoothstep(0, 0.35, dry.mul(1.7).sub(reach.div(w.w).oneMinus().mul(0.6)).add(fray.mul(0.25)));
-    const husk = vec3(0.062, 0.05, 0.04).mul(fray.mul(1.3).add(0.6));
-    mat.colorNode = mix(live, husk, grey.mul(0.85));
-    mat.roughnessNode = mix(mix(materialRoughness.max(0.55), 0.22, streak), 0.95, grey);
+    mat.userData.span = new T.Vector4(...span);
+    graph ??= thornGraph(k);
+    shareGraph(graph, mat);
   };
 
 const THORNS = {

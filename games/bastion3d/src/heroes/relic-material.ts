@@ -1,7 +1,7 @@
 // One shader for the steel a hero wears or raises at his best: the iron guard's wall of shields and the +10 ornaments.
 // `aTint` and `aHeat` light runes and rim (shields); `blood` turns on the lit edge and the blood creeping down the flat
 // (the blademaster's swords); `glow` is an even light of its own (feathers, crystals).
-import { fbm, lightMap } from '@wc3dev/render';
+import { fbm, lightMap, perMaterial, shareGraph } from '@wc3dev/render';
 import {
   attribute,
   exp,
@@ -74,6 +74,25 @@ function wound(): T.Node<'vec3'> {
     .add(vec3(0.012, 0, 0.001));
 }
 
+interface Steel {
+  runes: T.Texture;
+  blood: number;
+  glow: T.Color;
+}
+const steel = (m: T.Material) => m.userData as Steel;
+/** The one graph of them all. */
+function steelGraph(): T.MeshStandardNodeMaterial {
+  const m = new T.MeshStandardNodeMaterial();
+  const rim = normalView.z.abs().oneMinus().pow(2.4);
+  const runes = perMaterial(texture(dark), (o) => steel(o).runes).rgb.dot(vec3(0.34));
+  m.emissiveNode = attribute<'vec3'>('aTint', 'vec3')
+    .mul(mix(rim.mul(0.55), rim.add(0.4), runes.saturate()))
+    .mul(attribute<'float'>('aHeat', 'float'))
+    .add(wound().mul(perMaterial(uniform(0), (o) => steel(o).blood)))
+    .add(perMaterial(uniform(new T.Color()), (o) => steel(o).glow));
+  return m;
+}
+let graph: T.MeshStandardNodeMaterial | undefined;
 /** Paints `m` from the model's own maps. The geometry needs `aHalf` (edgeWidths), `aTint` and `aHeat`. */
 export function steelSkin(m: T.MeshStandardNodeMaterial, src: T.MeshStandardMaterial, look: SteelLook): void {
   m.map = src.map;
@@ -84,13 +103,13 @@ export function steelSkin(m: T.MeshStandardNodeMaterial, src: T.MeshStandardMate
   m.color.set(look.tint);
   m.metalness = look.metal;
   m.roughness = look.rough;
-  const rim = normalView.z.abs().oneMinus().pow(2.4);
-  const runes = texture(lightMap(src) ?? dark).rgb.dot(vec3(0.34));
-  m.emissiveNode = attribute<'vec3'>('aTint', 'vec3')
-    .mul(mix(rim.mul(0.55), rim.add(0.4), runes.saturate()))
-    .mul(attribute<'float'>('aHeat', 'float'))
-    .add(wound().mul(uniform(look.blood ?? 0)))
-    .add(uniform(new T.Color(look.glow ?? 0)));
+  m.userData = {
+    runes: lightMap(src) ?? dark,
+    blood: look.blood ?? 0,
+    glow: new T.Color(look.glow ?? 0),
+  } satisfies Steel;
+  graph ??= steelGraph();
+  shareGraph(graph, m);
 }
 
 /** An ornament of `max` instances at most, its runes dark. */

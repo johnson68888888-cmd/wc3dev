@@ -1,10 +1,12 @@
 // The horde's buildings (design/horde-buildings.md 4): nests (尸巢, the Horde King's is the main nest 主巢), bone-spike
 // towers (骨刺塔) and spawning pools (孵化池), all of medium flesh armor and weak to fire; and its rot ground (腐土).
 // Merged into data/buildings.ts's table, so they are ordinary buildings of the faction that lists them.
-
-/** Building rows, merged into data/buildings.ts TABLE (the fields are BuildingDef's). */
 import { t } from '../i18n/t.ts';
+import { ECO_TICK } from './game.ts';
 
+/** Carrion a nest yields each economy tick, before the difficulty (INDUSTRY.rate) */
+const FLESH = 4;
+/** Building rows, merged into data/buildings.ts TABLE (the fields are BuildingDef's). */
 export const HORDE_TABLE = {
   hive: {
     name: t`主巢`,
@@ -17,14 +19,14 @@ export const HORDE_TABLE = {
     bt: 45,
     terr: 16,
     h: 6.5,
-    ie: 4,
+    ie: FLESH,
     alarm: 20,
     armorType: 'medium',
     armor: 5,
     flammable: 0.6,
     burnPct: 0.01,
     lair: true,
-    note: t`每 5 秒产 4 腐肉，周围长腐土。拆巢引出尸王，地狱下天父和剩余尸潮也会立即出战。`,
+    note: t`每 ${ECO_TICK} 秒产 ${FLESH} 腐肉，难度越高产得越多，周围长腐土。拆巢引出尸王，地狱下天父和剩余尸潮也会立即出战。`,
   },
   nest: {
     name: t`尸巢`,
@@ -38,7 +40,7 @@ export const HORDE_TABLE = {
     bt: 45,
     terr: 16,
     h: 5,
-    ie: 4,
+    ie: FLESH,
     alarm: 20,
     foeGap: 45,
     siteHp: 0.3,
@@ -46,7 +48,7 @@ export const HORDE_TABLE = {
     armor: 5,
     flammable: 0.6,
     burnPct: 0.01,
-    note: t`尸潮的据点。每 5 秒产 4 腐肉，周围长腐土，旁边睡着守卫。所有尸巢被毁即提前获胜。`,
+    note: t`尸潮的据点。每 ${ECO_TICK} 秒产 ${FLESH} 腐肉，难度越高产得越多，周围长腐土，旁边睡着守卫。所有尸巢被毁即提前获胜。`,
   },
   totem: {
     name: t`嚎叫图腾`,

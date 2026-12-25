@@ -1,6 +1,6 @@
 // Geometries and TSL for the frost knight's ice: spire and prison materials, and the glows (glowFamily members) of
 // shards, cryo slashes and the frost nova.
-import { type FxIn, fbm, sstep, uRgb } from '@wc3dev/render';
+import { type FxIn, fbm, shareGraph, sstep, uRgb } from '@wc3dev/render';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   abs,
@@ -67,25 +67,32 @@ export function icePrisonGeo(): THREE.BufferGeometry {
 
 /** Solid glacier ice over a Tripo piece's own maps: white cracks inside, light that gathers in the thin edges and the
  *  tips, frozen dirt at the root. It flares as it breaks out, then settles. */
+function spireGraph({ t, seed }: FxIn): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial();
+  const skin = materialColor;
+  const pale = skin.dot(vec3(0.3, 0.5, 0.2));
+  const clear = smoothstep(0.1, 0.35, pale);
+  const rim = pow(abs(normalView.z).oneMinus(), 3);
+  const thin = smoothstep(0, 1.1, positionGeometry.y);
+  const deep = fbm(positionGeometry.mul(3.4).add(seed.mul(13)))
+    .mul(0.5)
+    .add(0.5);
+  // frost lies in the bright parts of the map, the rest looks down into blue
+  const frost = smoothstep(0.5, 0.95, pale.add(deep.sub(0.5).mul(0.5))).mul(thin.mul(0.55).add(0.3));
+  m.colorNode = mix(skin.mul(0.45), mix(uRgb([0.012, 0.085, 0.2]), uRgb([0.3, 0.52, 0.66]), frost), clear);
+  m.roughnessNode = mix(float(0.9), mix(float(0.1), float(0.42), frost), clear);
+  const birth = sstep(0.16, 0, t);
+  m.emissiveNode = mix(uRgb([0.004, 0.06, 0.16]), uRgb([0.3, 0.72, 1.05]), rim)
+    .mul(deep.mul(0.7).add(0.3).add(birth.mul(1.6)))
+    .mul(clear);
+  return m;
+}
+let graph: THREE.MeshStandardNodeMaterial | undefined;
 export function spireMat(src: THREE.MeshStandardMaterial): (i: FxIn) => THREE.MeshStandardNodeMaterial {
-  return ({ t, seed }) => {
+  return (i) => {
     const m = new THREE.MeshStandardNodeMaterial({ map: src.map, normalMap: src.normalMap, metalness: 0 });
-    const skin = materialColor;
-    const pale = skin.dot(vec3(0.3, 0.5, 0.2));
-    const clear = smoothstep(0.1, 0.35, pale);
-    const rim = pow(abs(normalView.z).oneMinus(), 3);
-    const thin = smoothstep(0, 1.1, positionGeometry.y);
-    const deep = fbm(positionGeometry.mul(3.4).add(seed.mul(13)))
-      .mul(0.5)
-      .add(0.5);
-    // frost lies in the bright parts of the map, the rest looks down into blue
-    const frost = smoothstep(0.5, 0.95, pale.add(deep.sub(0.5).mul(0.5))).mul(thin.mul(0.55).add(0.3));
-    m.colorNode = mix(skin.mul(0.45), mix(uRgb([0.012, 0.085, 0.2]), uRgb([0.3, 0.52, 0.66]), frost), clear);
-    m.roughnessNode = mix(float(0.9), mix(float(0.1), float(0.42), frost), clear);
-    const birth = sstep(0.16, 0, t);
-    m.emissiveNode = mix(uRgb([0.004, 0.06, 0.16]), uRgb([0.3, 0.72, 1.05]), rim)
-      .mul(deep.mul(0.7).add(0.3).add(birth.mul(1.6)))
-      .mul(clear);
+    graph ??= spireGraph(i);
+    shareGraph(graph, m);
     return m;
   };
 }

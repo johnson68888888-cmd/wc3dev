@@ -1,6 +1,6 @@
 // Instanced meadow patches. Each level keeps the same roots, dropping the smaller sedge strips first.
 import { rng, TAU } from '@wc3dev/core';
-import { InstanceCells, yawMatrix } from '@wc3dev/render';
+import { InstanceCells, perMaterial, shareGraph, yawMatrix } from '@wc3dev/render';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   attribute,
@@ -129,12 +129,14 @@ function grassPosition(): THREE.Node<'vec3'> {
   return vec3(c.mul(q.x).add(s.mul(q.z)).add(at.x), y, s.negate().mul(q.x).add(c.mul(q.z)).add(at.y)).add(w);
 }
 
-function grassMat(map: THREE.Texture, card: boolean): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.9, alphaTest: 0.31 });
-  m.alphaToCoverage = true;
+/** `first` gives the type of the map; `card`: a strip of the sheet, by its kind. */
+function grassGraph(first: THREE.Texture): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial();
+  const card = perMaterial(uniform(0), (o) => o.userData.card as number);
   const idx = attribute<'float'>('kind', 'float');
-  const coord = mix(uv(), vec2(idx.add(uv().x).mul(0.25), uv().y.oneMinus()), uniform(Number(card)));
-  const tc = texture(map, coord);
+  const coord = mix(uv(), vec2(idx.add(uv().x).mul(0.25), uv().y.oneMinus()), card);
+  const map = (o: THREE.MeshStandardMaterial): THREE.Texture => o.map ?? first;
+  const tc = perMaterial(texture(first, coord), map);
   const tip = positionGeometry.y.div(GRASS.cardH).clamp();
   const tint = attribute<'vec4'>('aCol', 'vec4').rgb;
   const value = tc.rgb.dot(vec3(0.25, 0.62, 0.13));
@@ -145,6 +147,15 @@ function grassMat(map: THREE.Texture, card: boolean): THREE.MeshStandardNodeMate
   m.positionNode = grassPosition();
   // lit like the ground under it
   m.normalNode = normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz);
+  return m;
+}
+let graph: THREE.MeshStandardNodeMaterial | undefined;
+function grassMat(map: THREE.Texture, card: boolean): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ map, side: THREE.DoubleSide, roughness: 0.9, alphaTest: 0.31 });
+  m.alphaToCoverage = true;
+  m.userData.card = Number(card);
+  graph ??= grassGraph(map);
+  shareGraph(graph, m);
   return m;
 }
 

@@ -2,7 +2,7 @@
 // the shared instance matrices fit it. Geometries are filled in place once loaded (cells and the fall meshes hold
 // them).
 
-import { worldGeometry } from '@wc3dev/render';
+import { perMaterial, shareGraph, worldGeometry } from '@wc3dev/render';
 import {
   dot,
   max,
@@ -30,8 +30,6 @@ const WIDEN = 1.4;
 
 export const firNear = new THREE.BufferGeometry();
 export const firFar = new THREE.BufferGeometry();
-/** The fir's own map: an empty texture until `loadFir` points the node at the loaded one. */
-const bark = texture(new THREE.Texture(), uv());
 
 /**
  * Snow lies on faces whose normal's up component is past SNOW_UP[0], fully past SNOW_UP[1] (steep sides stay green).
@@ -48,17 +46,29 @@ export const sway = (): THREE.Node<'vec3'> => {
   return p.add(windSway(p.x, p.z, h, WIND.tree));
 };
 
-/** Painted bark and needles (graded), snow frost on up-facing surfaces, fog of war; `position` sways with the wind. */
-export function firMat(albedo?: THREE.Texture): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0 });
+/** Painted bark and needles (graded), snow frost on up-facing surfaces, fog of war; `position` sways with the wind.
+ *  `first` gives the type of the map. */
+function firGraph(first: THREE.Texture): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial();
   const frost = GU.uSnow.mul(SNOW_LOOK.trees).mul(smoothstep(SNOW_UP[0], SNOW_UP[1], normalLocal.y));
-  const tex = (albedo ? texture(albedo, uv()) : bark).rgb;
+  const map = (o: THREE.MeshStandardMaterial): THREE.Texture => o.map ?? first;
+  const tex = perMaterial(texture(first, uv()), map).rgb;
   const graded = mix(vec3(dot(tex, vec3(0.3, 0.59, 0.11))), tex, GRADE.sat).mul(GRADE.gain);
   const rgb = mix(graded, vec3(...SNOW_LOOK.frost), frost);
   m.colorNode = rgb.mul(fogLight(positionWorld.xz));
   m.positionNode = sway();
   return m;
 }
+let graph: THREE.MeshStandardNodeMaterial | undefined;
+/** What grows and lies in the forest, painted from its own map: an empty one until the model is here. */
+export function firMat(map = new THREE.Texture()): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ map, roughness: 0.85, metalness: 0 });
+  graph ??= firGraph(map);
+  shareGraph(graph, m);
+  return m;
+}
+/** The firs' own, every forest's. */
+export const firSkin = firMat();
 
 function bake(src: THREE.Mesh, into: THREE.BufferGeometry, height: number): void {
   const g = worldGeometry(src, { position: 3, normal: 3, uv: 2 });
@@ -83,7 +93,7 @@ export function loadFir(height: number): Promise<void> {
     bake(mesh('lod1'), firFar, height);
     const src = (mesh('lod0').material as THREE.MeshStandardMaterial).map as THREE.Texture;
     src.anisotropy = 4;
-    bark.value = src;
+    firSkin.map = src;
   });
   return loaded;
 }

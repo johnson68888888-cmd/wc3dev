@@ -1,5 +1,5 @@
 // Preserve the Tripo PBR maps. Select only the warm fissures, turquoise veins and blue inlays for emission.
-import { blankMaps } from '@wc3dev/render';
+import { blankMaps, perMaterial } from '@wc3dev/render';
 import { mix, sin, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { CALDERA } from '../data/caldera.ts';
@@ -17,10 +17,20 @@ function lightMask(mat: T.MeshStandardMaterial, key: string) {
   m.metalness = mat.metalness;
   m.side = mat.side;
   m.color.copy(mat.color);
-  const { r, g, b } = texture(mat.map);
-  if (key === CALDERA || key === 'magma-colossus') {
-    m.shadowSide = T.DoubleSide;
-    const boss = uniform(key === CALDERA ? 1 : 0);
+  const molten = key === CALDERA || key === 'magma-colossus';
+  if (molten) m.shadowSide = T.DoubleSide;
+  m.userData.boss = Number(key === CALDERA);
+  const kind = molten ? 'molten' : key === 'gem-mine' ? 'gems' : 'inlay';
+  m.emissiveNode = lights[kind] ??= lightGraph(mat.map, kind);
+  return m;
+}
+type Lit = 'molten' | 'gems' | 'inlay';
+/** One graph of each kind; `first` gives the type of the map. */
+const lights: Partial<Record<Lit, T.Node<'vec3'>>> = {};
+function lightGraph(first: T.Texture, kind: Lit): T.Node<'vec3'> {
+  const { r, g, b } = perMaterial(texture(first), (m: T.MeshStandardMaterial) => m.map ?? first);
+  if (kind === 'molten') {
+    const boss = perMaterial(uniform(0), (m) => m.userData.boss as number);
     const ember = smoothstep(0.39, 0.9, r).mul(smoothstep(0.14, 0.48, r.sub(g.mul(1.32))));
     const pulse = sin(uv().y.mul(52).add(uv().x.mul(37)).sub(corePhase.mul(4.6)))
       .mul(0.31)
@@ -31,15 +41,14 @@ function lightMask(mat: T.MeshStandardMaterial, key: string) {
       .mul(coreHeat)
       .mul(pulse);
     const mask = smoothstep(0.16, 0.74, r).mul(smoothstep(0.045, 0.22, r.sub(g.mul(1.6))));
-    m.emissiveNode = mix(vec3(1, 0.155, 0.014).mul(mask).mul(heat), molten, boss);
-  } else if (key === 'gem-mine') {
-    const mask = smoothstep(0.015, 0.17, g.sub(r)).mul(smoothstep(0.01, 0.125, b.sub(r)));
-    m.emissiveNode = vec3(0.05, 0.9, 0.84).mul(mask).mul(glimmer);
-  } else {
-    const mask = smoothstep(0.016, 0.08, b.sub(r)).mul(smoothstep(0.018, 0.105, b.sub(g)));
-    m.emissiveNode = vec3(0.055, 0.29, 0.95).mul(mask).mul(glimmer);
+    return mix(vec3(1, 0.155, 0.014).mul(mask).mul(heat), molten, boss);
   }
-  return m;
+  if (kind === 'gems') {
+    const mask = smoothstep(0.015, 0.17, g.sub(r)).mul(smoothstep(0.01, 0.125, b.sub(r)));
+    return vec3(0.05, 0.9, 0.84).mul(mask).mul(glimmer);
+  }
+  const mask = smoothstep(0.016, 0.08, b.sub(r)).mul(smoothstep(0.018, 0.105, b.sub(g)));
+  return vec3(0.055, 0.29, 0.95).mul(mask).mul(glimmer);
 }
 
 export const coreHeat = uniform(1.65);

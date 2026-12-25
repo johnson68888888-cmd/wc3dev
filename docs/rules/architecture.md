@@ -53,8 +53,8 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
   (`units/guest.ts` `addHouse`). A blow that lands later is plain data in a saved list (`sky/war.ts` `LateBlow`), never
   a closure.
 - A number a player reads comes from the table the rule reads: write `${FX.shield.taunt} 米` in the text, never the
-  digits again. The move texts of the legion stay whole sentences; `data/host-words.test.ts` fails when one names a
-  number its move does not have.
+  digits again. Texts that stay whole sentences (the moves of the legion and the court, horde buildings,
+  map layers) are held to their data by `data/words.test.ts`.
 - State, kind and mode codes stored as numbers (typed-array columns, grid cells, event payloads) are named in one
   `as const` object next to their store (bastion3d `ZSTATE`, `ZTYPE`, `CELL`, `ANIM`), never written as bare digits.
 

@@ -127,8 +127,8 @@ seconds at the menu. To keep it so:
 - A new model or effect a match can show is loaded and in the scene before `compileAhead` in `prepare.ts`. One added
   later compiles in play (`late`) and stutters. Models loaded on demand (the horde's) call `markLate`: they stay out of
   the frame until `compileLate` has built them in the background. Their lamps go through `borrowFirelight`.
-- `shaders` over the limit: materials of one kind each build their own graph (`shareGraph`), or something compiles
-  twice. A stand-in mesh needs its final attributes and a material its final nodes before the first compile.
+- `graphs` or `shaders` over the limit: materials of one kind each build their own graph (`shareGraph`), or something
+  compiles twice. A stand-in mesh needs its final attributes and a material its final nodes before the first compile.
 - `single` over the limit: pipelines skip the parallel path. Each holds the GPU process, the menu and every request
   behind it (the sky's reflection filter alone: 550 ms); bakes and one-off passes go through `compileAhead` too. `wgsl`
   over the limit: a TSL helper repeats a heavy call (write it as `Loop`, `docs/notes/three.md`) or a material has

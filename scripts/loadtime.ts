@@ -31,8 +31,10 @@ interface Start {
   load: number;
   /** pipelines compiled one by one (the GPU waits for each) instead of through `compileAhead` */
   single: number;
-  /** shaders generated: materials of one kind share theirs (`shareGraph`), nothing is built twice */
+  /** shader modules handed to the browser; the same code counts once */
   shaders: number;
+  /** node graphs turned into code, 3-15 ms of the page each: materials of one kind share theirs (`shareGraph`) */
+  graphs: number;
   /** KB of WGSL handed to the compiler: a helper that repeats a heavy call grows it */
   wgsl: number;
   /** pipelines compiled in play: each one is a stutter */
@@ -43,9 +45,9 @@ interface Start {
 type Case = 'first' | 'later' | 'rested';
 /** Seconds are for the user's PC (RX 9070 XT), about a third above the last result; the rest holds on any machine. */
 const LIMIT: Record<Case, Start> = {
-  first: { open: 1, load: 6.2, single: 15, shaders: 200, wgsl: 1750, late: 0, menu: 250 },
-  later: { open: 1, load: 3.6, single: 15, shaders: 200, wgsl: 1750, late: 0, menu: 250 },
-  rested: { open: 1, load: 0.5, single: 15, shaders: 200, wgsl: 1750, late: 0, menu: 250 },
+  first: { open: 1, load: 6.2, single: 15, shaders: 200, graphs: 170, wgsl: 1750, late: 0, menu: 250 },
+  later: { open: 1, load: 3.6, single: 15, shaders: 200, graphs: 170, wgsl: 1750, late: 0, menu: 250 },
+  rested: { open: 1, load: 0.5, single: 15, shaders: 200, graphs: 170, wgsl: 1750, late: 0, menu: 250 },
 };
 
 interface Counts {
@@ -58,7 +60,7 @@ interface Counts {
 type W = Window & {
   __counts: Counts;
   __ready?: boolean;
-  __dbg: { renderer: { backend: { device: GPUDevice } } };
+  __dbg: { renderer: { backend: { device: GPUDevice }; _nodes: { nodeBuilderCache: Map<number, unknown> } } };
 };
 
 /** Runs in the page before its scripts: counts what the page asks of the GPU and times the launcher's frames. */
@@ -111,7 +113,8 @@ async function start(url: string, profile: string, rest: number): Promise<Start>
     const w = window as unknown as W;
     // a picture frozen behind shaders still compiling is not a started match
     await w.__dbg.renderer.backend.device.queue.onSubmittedWorkDone();
-    return [performance.now(), { ...w.__counts }] as const;
+    const graphs = w.__dbg.renderer._nodes.nodeBuilderCache.size;
+    return [performance.now(), { ...w.__counts, graphs }] as const;
   });
   await page.waitForTimeout(PLAY_MS);
   const end = await page.evaluate(() => (window as unknown as W).__counts);
@@ -121,6 +124,7 @@ async function start(url: string, profile: string, rest: number): Promise<Start>
     load: (t1 - t0) / 1000,
     single: loaded.single,
     shaders: loaded.shaders,
+    graphs: loaded.graphs,
     wgsl: loaded.wgsl,
     late: end.single + end.async - loaded.single - loaded.async,
     menu,
