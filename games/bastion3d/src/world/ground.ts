@@ -29,6 +29,7 @@ import { DOMAIN_IDS } from '../data/domains.ts';
 import { CLIFF_LOOK, GROUND, GROUND_LOOK, groundGrid, hillsFor } from '../data/terrain.ts';
 import { SNOW_LOOK, WET } from '../data/weather.ts';
 import { type GroundName, groundLayer } from '../render/bake.ts';
+import { MatteMaterial } from '../render/matte-mat.ts';
 import { scene } from '../render/render.ts';
 import { GU, IMPACTS } from '../render/uniforms.ts';
 import { zoneTint } from '../scenario/zone-tex.ts';
@@ -134,7 +135,7 @@ function snowCover(rock: { nw: V3; on: F }): F {
 }
 
 function groundMat(): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+  const m = new MatteMaterial({ roughness: 1, metalness: 0 });
   const own = soil(layers());
   const [acc, accN] = own.acc.map((n) => n.toVar());
   const tn = accN.xyz.mul(2).sub(1);

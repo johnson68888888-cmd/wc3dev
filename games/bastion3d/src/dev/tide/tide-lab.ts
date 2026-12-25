@@ -156,7 +156,7 @@ class TideLab {
     this.page.note.textContent = '';
     if (show.kind === 'all') {
       this.trial.parade();
-      this.camera(1, -38, 5, 50, 0, 0.36);
+      this.camera(-3, -38, 5, 58, 0, 0.36);
     } else if (show.kind === 'battle') {
       this.trial.battle();
       this.until = G.time + 55;

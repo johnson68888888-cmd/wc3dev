@@ -17,6 +17,7 @@ import { fireViewReset } from '../fire/tree-fire-view.ts';
 import { TX } from '../render/bake.ts';
 import { IN_VIEW, viewFrustum } from '../render/camera.ts';
 import { M } from '../render/materials.ts';
+import { MatteMaterial } from '../render/matte-mat.ts';
 import { camera, detail, moon, scene, stage } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { footprintReset } from '../units/footprint-view.ts';
@@ -44,7 +45,7 @@ const leafEmissive = (rgb: THREE.Node<'vec3'>, u: THREE.Node<'float'>): THREE.No
 
 /** Alpha-tested branch cards; alpha sharpened by its screen derivative (crisp at any distance with coverage AA). */
 function foliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.82, alphaTest: 0.5 });
+  const m = new MatteMaterial({ side: THREE.DoubleSide, roughness: 0.82, alphaTest: 0.5 });
   m.alphaToCoverage = true;
   const tc = texture(T.alb, uv());
   const u = uv().x;

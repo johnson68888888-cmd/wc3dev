@@ -17,9 +17,9 @@ export const ROWS: Record<Tab, LabShot> = {
   lord: [0, -41, 3, 24, 0, 0.16],
   elite: [0, -26, 2, 30, 0, 0.2],
   rank: [0, -14, 1.2, 21, 0, 0.22],
-  hall: [0, -62, 8, 92, 0, 0.3],
-  spire: [0, -30, 4, 78, 0, 0.42],
-  relic: [0, -4, 1.6, 27, 0, 0.16],
+  hall: [-9, -62, 8, 118, 0, 0.3],
+  spire: [-8, -30, 4, 112, 0, 0.42],
+  relic: [-2, -4, 1.6, 33, 0, 0.16],
 };
 const STAGE: LabShot = [PLINTH.x + 10, PLINTH.z, 2.5, 40, 0.35, 0.42];
 export interface Battle {

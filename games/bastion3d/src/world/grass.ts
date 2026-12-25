@@ -27,6 +27,7 @@ import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { GRASS, meadowCover, WIND } from '../data/terrain.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { IN_VIEW } from '../render/camera.ts';
+import { MatteMaterial } from '../render/matte-mat.ts';
 import { fillPicture } from '../render/picture.ts';
 import { prop } from '../render/prop.ts';
 import { camera, detail, onDetail, scene } from '../render/render.ts';
@@ -131,7 +132,7 @@ function grassPosition(): THREE.Node<'vec3'> {
 
 /** `first` gives the type of the map; `card`: a strip of the sheet, by its kind. */
 function grassGraph(first: THREE.Texture): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial();
+  const m = new MatteMaterial();
   const card = perMaterial(uniform(0), (o) => o.userData.card as number);
   const idx = attribute<'float'>('kind', 'float');
   const coord = mix(uv(), vec2(idx.add(uv().x).mul(0.25), uv().y.oneMinus()), card);
@@ -151,7 +152,7 @@ function grassGraph(first: THREE.Texture): THREE.MeshStandardNodeMaterial {
 }
 let graph: THREE.MeshStandardNodeMaterial | undefined;
 function grassMat(map: THREE.Texture, card: boolean): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({ map, side: THREE.DoubleSide, roughness: 0.9, alphaTest: 0.31 });
+  const m = new MatteMaterial({ map, side: THREE.DoubleSide, roughness: 0.9, alphaTest: 0.31 });
   m.alphaToCoverage = true;
   m.userData.card = Number(card);
   graph ??= grassGraph(map);

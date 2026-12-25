@@ -31,8 +31,8 @@ const TABS: Record<Tab, string> = { all: '全景', ...ZONES };
 /** Camera of each tab's row: x, z, height looked at, distance, pitch. */
 const ROWS: Record<Tab, readonly [number, number, number, number, number]> = {
   all: [0, -36, 6, 92, 0.42],
-  hall: [0, -64, 7, 62, 0.3],
-  power: [0, -34, 3, 46, 0.5],
+  hall: [-9, -64, 7, 100, 0.3],
+  power: [-4, -34, 3, 56, 0.5],
   tower: [0, -16, 2, 46, 0.52],
   unit: [0, -9, 2.5, 44, 0.36],
   boss: [0, -46, 6.5, 32, 0.16],

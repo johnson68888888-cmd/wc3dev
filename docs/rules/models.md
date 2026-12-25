@@ -155,6 +155,8 @@ simulation. Compare actual GPU captures and horde budgets, including pipeline co
 ## 4. Material response
 
 Turn the camera under the same daylight and night lighting. Check dry and wet surfaces where applicable.
+- Wide surfaces whose normals all point up (ground, grass, card foliage) use `MatteMaterial` (`src/render/matte-mat.ts`):
+  a standard material turns white against a low sun.
 
 | Surface | What to look for |
 |---|---|
