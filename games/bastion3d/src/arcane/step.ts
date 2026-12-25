@@ -40,7 +40,7 @@ const ROOM = 1.15;
 const GIVES = 3;
 /** Nobody stands in a comrade: the lighter gives way, whoever is striking holds the ground. */
 function spread(dt: number): void {
-  const all = MAGES.filter((m) => !m.down);
+  const all = MAGES.filter((m) => !m.down && !m.key);
   for (const [k, m] of all.entries()) for (const o of all.slice(k + 1)) shove(m, o, dt);
 }
 function shove(m: Mage, o: Mage, dt: number): void {
@@ -51,16 +51,15 @@ function shove(m: Mage, o: Mage, dt: number): void {
   const push = Math.min(over, GIVES * dt) / d;
   const [a, b] = [atEase(m.clip) ? o.kin.body : 0, atEase(o.clip) ? m.kin.body : 0];
   if (!(a + b)) return;
-  m.x -= (dx * push * a) / (a + b);
-  m.z -= (dz * push * a) / (a + b);
-  o.x += (dx * push * b) / (a + b);
-  o.z += (dz * push * b) / (a + b);
+  m.shift((-dx * push * a) / (a + b), (-dz * push * a) / (a + b));
+  o.shift((dx * push * b) / (a + b), (dz * push * b) / (a + b));
 }
-export function stepCourt(dt: number): void {
+/** `live`: one step of a fighter, who may have a body in the match (house.ts). */
+export function stepCourt(dt: number, live: (m: Mage, dt: number) => void): void {
   REALM.time += dt;
   stepWards();
   // whoever is called during the step takes his first one in the next
-  for (const m of [...MAGES]) m.step(dt);
+  for (const m of [...MAGES]) live(m, dt);
   spread(dt);
   fadeGhosts();
   for (const s of SPIRES) s.step(dt);
@@ -69,12 +68,16 @@ export function stepCourt(dt: number): void {
   burn();
   forgetSigns();
 }
-export function clearCourt(): void {
+/** Nobody of the court is left, nor anything of what they did. */
+export function clearRoll(): void {
   MAGES.length = SPIRES.length = 0;
   dropWards();
   clearMarks();
   clearRealm();
   SHELTER.clear();
   TRIOS.clear();
+}
+export function clearCourt(): void {
+  clearRoll();
   clearWar();
 }

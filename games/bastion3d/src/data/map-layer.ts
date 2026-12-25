@@ -173,6 +173,12 @@ export const SITE_BODY = {
   'sky-shrine': [3, 3],
   'sky-works': [4, 5],
   'sky-vault': [4, 4],
+  'arcane-palace': [5, 5],
+  'arcane-college': [5, 5],
+  'arcane-altar': [5, 5],
+  'arcane-mine': [5, 4],
+  'arcane-library': [4, 4],
+  'arcane-portal': [4, 2],
 } as const satisfies Record<SiteKind | NonNullable<SiteDoc['appearance']>, readonly [number, number] | null>;
 
 /** Random maps choose from existing objectives, once the actual base and camps are known. */

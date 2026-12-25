@@ -1,5 +1,6 @@
 // Hotkey hints for the HUD, read from the action map so a rebinding updates every label.
 import { keyLabel } from '@wc3dev/input';
+import { ARCANE_TROOPS } from '../data/arcane-hires.ts';
 import { BDEF } from '../data/buildings.ts';
 import { COURT_TROOPS } from '../data/court-hires.ts';
 import { DWARVES, HIRES, WARDENS } from '../data/frontier.ts';
@@ -80,8 +81,9 @@ export const cameraHelpLines = (): string[] => [
 const contractKeys = (keys: readonly (typeof HIRES)[number][]) =>
   keys.map((k) => `${trainKey(HIRES.indexOf(k))} ${UDEF[k].name}`).join(' ');
 const campHelp = (): string => {
-  const [dwarves, wardens, court, forge] = [DWARVES, WARDENS, COURT_TROOPS, SKY_TROOPS].map((k) => contractKeys(k));
-  return t`雇佣兵营 · 矮人：${dwarves} · 守林人营地：${wardens} · 潮汐神殿：${court} · 三联机兵巢：${forge}`;
+  const all = [DWARVES, WARDENS, COURT_TROOPS, SKY_TROOPS, ARCANE_TROOPS].map((k) => contractKeys(k));
+  const [dwarves, wardens, court, forge, arcane] = all;
+  return t`雇佣兵营 · 矮人：${dwarves} · 守林人营地：${wardens} · 潮汐神殿：${court} · 三联机兵巢：${forge} · 星律学院：${arcane}`;
 };
 /** Menu key help for commands: build, cancel, groups, repair … load. */
 export const commandHelpLines = (): string[] => [

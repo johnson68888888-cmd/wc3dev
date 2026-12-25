@@ -22,4 +22,10 @@ export const SITE_BONUS: Record<FrontierSite, string> = {
   'sky-shrine': t`照亮四周 42 米`,
   'sky-works': t`照亮四周 42 米`,
   'sky-vault': '',
+  'arcane-palace': '',
+  'arcane-college': t`解锁雇佣兵营，可招募火焰术士、雷霆术士、寒霜法师、奥术射手、魔铠守卫和秘法修女`,
+  'arcane-altar': t`我方魔法伤害提高 10%`,
+  'arcane-mine': t`每 5 秒获得 9 金币，每 50 秒获得 1 枚宝石碎片`,
+  'arcane-library': '',
+  'arcane-portal': t`右键点门庭，把门前的部队送回指挥中心`,
 };

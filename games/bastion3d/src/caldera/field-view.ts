@@ -6,7 +6,9 @@ import * as T from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
+import { arcaneHall, loadCourtHouse, needsArcane } from '../arcane/match-view.ts';
 import { watchCalamities } from '../calamity/match-view.ts';
+import { isArcaneSite } from '../data/arcane-wild.ts';
 import { FURNACE } from '../data/caldera.ts';
 import type { CanyonModel } from '../data/canyon-lab.ts';
 import { isCourtSite } from '../data/court-wild.ts';
@@ -22,7 +24,7 @@ import {
   type Wildlife,
   woodlandModel,
 } from '../data/frontier.ts';
-import { isHallSite } from '../data/hall-posts.ts';
+import { type HallSite, isHallSite } from '../data/hall-posts.ts';
 import { STAG } from '../data/lords.ts';
 import type { MapLayer } from '../data/map-layer.ts';
 import { MINISTRY } from '../data/priest.ts';
@@ -131,9 +133,9 @@ export function loadField(): Promise<void> | null {
   if (NO_DRAW || import.meta.env.MODE === 'model-lab' || !LAYER.doc) return null;
   const needed = fieldNeeds(LAYER.doc);
   const field = needed.size ? fetchField(needed) : null;
-  const [court, forge] = [needsCourt(), needsForge()];
-  if (!court && !forge) return field;
-  return Promise.all([field, court && loadCourt(), forge && loadForge()]).then(() => {});
+  const [court, forge, arcane] = [needsCourt(), needsForge(), needsArcane()];
+  if (!court && !forge && !arcane) return field;
+  return Promise.all([field, court && loadCourt(), forge && loadForge(), arcane && loadCourtHouse()]).then(() => {});
 }
 function fieldNeeds(doc: MapLayer): Set<string> {
   const needed = new Set<string>();
@@ -151,9 +153,12 @@ function fieldNeeds(doc: MapLayer): Set<string> {
   return needed;
 }
 
+function hall(type: HallSite, x: number, z: number, yaw: number): T.Group | undefined {
+  if (isCourtSite(type)) return courtHall(type, x, z, yaw);
+  return isArcaneSite(type) ? arcaneHall(type, x, z, yaw) : skyHall(type, x, z, yaw);
+}
 export function fieldBuilding(type: FrontierSite, x: number, y: number, z: number, yaw: number): T.Group {
-  if (isHallSite(type))
-    return (isCourtSite(type) ? courtHall(type, x, z, yaw) : skyHall(type, x, z, yaw)) ?? new T.Group();
+  if (isHallSite(type)) return hall(type, x, z, yaw) ?? new T.Group();
   const group = new T.Group();
   const k = HOUSE_SIZE[type] ?? 1;
   group.position.set(x, y, z);

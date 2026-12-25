@@ -1,7 +1,10 @@
 // The 招式 row of a selected guard of a great hall, wild or in the player's pay: the move it is making, and what all of
 // its moves do.
 
+import { mageIn } from '../arcane/house.ts';
 import { HUNTERS } from '../calamity/roll.ts';
+import { isLord, LORD_TURNS, MAGE_MOVES, type MageId, moveOf } from '../data/arcane.ts';
+import { isArcaneGuard, mageOfGuard } from '../data/arcane-wild.ts';
 import { NATURES } from '../data/calamity-natures.ts';
 import { SERVITORS } from '../data/calamity-retinue.ts';
 import { type FiendId, isCalamity, isFiend } from '../data/calamity-wild.ts';
@@ -16,9 +19,23 @@ import type { Member } from '../tide/court.ts';
 import { Z } from '../zombies/zombies.ts';
 import type { StatRow } from './sel-card.tsx';
 
-/** `clip`: what a calamity is doing. */
-export const guardMove = (id: GuardId, m: Member | undefined, f: Fighter | undefined, clip = ''): StatRow =>
-  isUnit(id) ? forgeMove(id, f) : isFiend(id) ? fiendMove(id, clip) : courtMove(id, m);
+/** `clip`: what a calamity or one of the arcane court is doing. */
+export function guardMove(id: GuardId, m: Member | undefined, f: Fighter | undefined, clip = ''): StatRow {
+  if (isArcaneGuard(id)) return mageMove(mageOfGuard(id), clip);
+  if (isUnit(id)) return forgeMove(id, f);
+  return isFiend(id) ? fiendMove(id, clip) : courtMove(id, m);
+}
+/** One of the arcane court; its master tells of the two changes ahead of her. */
+function mageMove(id: MageId, clip: string): StatRow {
+  const all = MAGE_MOVES[id];
+  const turns = clip === 'Change' || clip === 'Arise';
+  const [second, third] = LORD_TURNS.map((share) => Math.round(share * 100));
+  return {
+    label: t`招式`,
+    value: turns ? t`变身` : (moveOf(id, clip) ?? all[0]).name,
+    tip: () => [...all.map(line), ...(isLord(id) ? [t`生命低于 ${second}% 和 ${third}% 时变身，变身时不受伤害`] : [])],
+  };
+}
 
 const line = (d: { name: string; note: string }): string => `${tr(d.name)} · ${tr(d.note)}`;
 function courtMove(id: CourtId, m: Member | undefined): StatRow {
@@ -57,5 +74,5 @@ function forgeMove(id: UnitId, f: Fighter | undefined): StatRow {
     ],
   };
 }
-/** What the calamity in row i is doing. */
-export const fiendClip = (i: number): string => HUNTERS.find((m) => m.key === Z.id[i])?.clip ?? '';
+/** What the calamity or the mage in row i is doing. */
+export const guardClip = (i: number): string => mageIn(i)?.clip ?? HUNTERS.find((m) => m.key === Z.id[i])?.clip ?? '';

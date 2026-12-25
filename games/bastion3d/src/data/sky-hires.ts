@@ -1,5 +1,6 @@
 // The sky forge in the player's pay: what each machine costs and who sells it. Their numbers are the wild guards' own
 // (sky-units.ts); only the lords' altar limits how many may serve.
+import { courtHire } from './arcane-hires.ts';
 import type { UnitId } from './sky-units.ts';
 import { SKY_KEY, SKY_STATS } from './sky-wild.ts';
 
@@ -7,8 +8,8 @@ import { SKY_KEY, SKY_STATS } from './sky-wild.ts';
 export const SKY_TROOPS = [SKY_KEY.U01, SKY_KEY.U02, SKY_KEY.U03, SKY_KEY.U04, SKY_KEY.U05] as const;
 /** The lords' altar raises these once the emperor's second form has fallen. */
 export const SKY_PACT = [SKY_KEY.U06, SKY_KEY.U07, SKY_KEY.U08, SKY_KEY.J2] as const;
-/** The name a unit was hired under: the ascended emperor is still the one emperor. */
-export const hiredAs = (key: string): string => (key === SKY_KEY.J3 ? SKY_KEY.J2 : key);
+/** The name a unit was hired under: whatever form a lord is in, there is one of him. */
+export const hiredAs = (key: string): string => (key === SKY_KEY.J3 ? SKY_KEY.J2 : courtHire(key));
 
 const ARMS: readonly UnitId[] = ['U01', 'U02', 'U03', 'U05', 'U06', 'U07', 'J2', 'J3'];
 const pay = (id: UnitId, gold: number, pop: number, bt: number) => ({

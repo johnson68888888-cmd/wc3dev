@@ -2,6 +2,8 @@
 // read the row through `lordOf`, so a new boss needs no check of its own in them.
 
 import { t } from '../i18n/t.ts';
+import { ARCANE_PACT, ARCANE_UNITS } from './arcane-hires.ts';
+import { ARCANE_ARENA, ARCANE_LORD, ARCANE_RANK, isArcaneGuard } from './arcane-wild.ts';
 import type { CalamityId } from './calamity.ts';
 import { FIEND_KEY, isCalamity } from './calamity-wild.ts';
 import { CALDERA, FURNACE, MOUNTAIN_LORD } from './caldera.ts';
@@ -28,7 +30,14 @@ export const CROWN_STAG = {
   armorType: 'heavy',
 } as const;
 
-export const LORD_RANK = { caldera: 10, stag: 15, empress: COURT_RANK.QE, emperor: SKY_RANK.J2 } as const;
+export const LORD_RANK = {
+  caldera: 10,
+  stag: 15,
+  empress: COURT_RANK.QE,
+  emperor: SKY_RANK.J2,
+  arcane: ARCANE_RANK['arc-F1'],
+} as const;
+const isMaster = (rank: number): boolean => rank >= LORD_RANK.arcane && isArcaneGuard(guardOf(rank) ?? '');
 interface Lord {
   name: string;
   hp: number;
@@ -46,6 +55,7 @@ export function lordOf(rank: number): Lord | undefined {
   if (rank === LORD_RANK.caldera) return MOUNTAIN_LORD;
   if (rank === LORD_RANK.empress) return COURT_STATS.QE;
   if (rank === SKY_RANK.J2 || rank === SKY_RANK.J3) return SKY_STATS[rank === SKY_RANK.J2 ? 'J2' : 'J3'];
+  if (isMaster(rank)) return guardRow(rank);
   return rank === LORD_RANK.stag ? CROWN_STAG : isCalamity(guardOf(rank)) ? guardRow(rank) : undefined;
 }
 /** The stat row of a field boss or of a lesser guard of a great hall. */
@@ -58,11 +68,18 @@ export function giantRing(rank: number): number | undefined {
   return lordOf(rank) ? 3.1 : undefined;
 }
 /** A field boss's id by rank: its camp, portrait and icon share it. */
-type LordId = typeof CALDERA | typeof STAG | typeof EMPRESS | typeof SKY_EMPEROR | (typeof FIEND_KEY)[CalamityId];
+type LordId =
+  | typeof CALDERA
+  | typeof STAG
+  | typeof EMPRESS
+  | typeof SKY_EMPEROR
+  | typeof ARCANE_LORD
+  | (typeof FIEND_KEY)[CalamityId];
 export function lordId(rank: number): LordId | undefined {
   if (rank === LORD_RANK.caldera) return CALDERA;
   if (rank === LORD_RANK.empress) return EMPRESS;
   if (rank === SKY_RANK.J2 || rank === SKY_RANK.J3) return SKY_EMPEROR;
+  if (isMaster(rank)) return ARCANE_LORD;
   const guard = guardOf(rank);
   if (isCalamity(guard)) return FIEND_KEY[guard];
   return rank === LORD_RANK.stag ? STAG : undefined;
@@ -74,17 +91,18 @@ const LORD_CAMPS: Partial<Record<string, { rank: number; arena: number }>> = {
   [STAG]: { rank: LORD_RANK.stag, arena: 13 },
   [EMPRESS]: { rank: LORD_RANK.empress, arena: EMPRESS_ARENA },
   [SKY_EMPEROR]: { rank: LORD_RANK.emperor, arena: EMPEROR_ARENA },
+  [ARCANE_LORD]: { rank: LORD_RANK.arcane, arena: ARCANE_ARENA },
 };
 export const lordCamp = (id?: string): { rank: number; arena: number } | undefined => LORD_CAMPS[id ?? ''];
 
 /** The order here fixes the training keys even when the other lord is still alive. */
 export const PACT = ['colossus', CALDERA] as const;
 export const GROVE_PACT = ['tomb-oak', STAG] as const;
-export const LORD_UNITS = [...PACT, ...GROVE_PACT, ...COURT_PACT, ...SKY_PACT] as const;
+export const LORD_UNITS = [...PACT, ...GROVE_PACT, ...COURT_PACT, ...SKY_PACT, ...ARCANE_PACT] as const;
 export type LordUnit = (typeof LORD_UNITS)[number];
 /** By every name they serve under, an ascended emperor's included. */
 const GIANTS: ReadonlySet<string> = new Set(
-  Object.keys(SKY_UNITS)
+  Object.keys({ ...SKY_UNITS, ...ARCANE_UNITS })
     .concat(LORD_UNITS)
     .filter((k) => LORD_UNITS.includes(hiredAs(k) as LordUnit)),
 );

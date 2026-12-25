@@ -193,8 +193,7 @@ Object.assign(DURING, {
   'E03R.Charge'(m, _was, t, dt) {
     if (t < 0.55 || t > 1.35) return;
     const by = 8 * dt;
-    m.x += Math.sin(m.yaw) * by;
-    m.z += Math.cos(m.yaw) * by;
+    m.shift(Math.sin(m.yaw) * by, Math.cos(m.yaw) * by);
     for (const q of inDisc(m.by, m.x + Math.sin(m.yaw) * 1.6, m.z + Math.cos(m.yaw) * 1.6, 1.8))
       if (!firm(q.key)) shove(q.key, Math.sin(m.yaw), Math.cos(m.yaw), by * 1.15);
   },
@@ -204,8 +203,7 @@ Object.assign(DURING, {
     const d = Math.hypot(m.aim.x - m.x, m.aim.z - m.z);
     if (d < 3.2) return;
     const by = Math.min(d - 3.2, 14 * dt);
-    m.x += ((m.aim.x - m.x) / d) * by;
-    m.z += ((m.aim.z - m.z) / d) * by;
+    m.shift(((m.aim.x - m.x) / d) * by, ((m.aim.z - m.z) / d) * by);
   },
 } satisfies typeof DURING);
 

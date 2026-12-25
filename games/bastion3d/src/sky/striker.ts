@@ -69,6 +69,9 @@ export abstract class Striker extends Posture {
   get down(): boolean {
     return this.clip === 'Death';
   }
+  get guardId(): UnitId {
+    return this.id;
+  }
   get still(): boolean {
     return isStill(this.clip);
   }

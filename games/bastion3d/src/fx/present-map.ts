@@ -34,6 +34,7 @@ function clearedMsg(gold: number, k: number): string {
   if (rank === LORD_RANK.stag) return t`荆冠鹿王已倒下！+${gold} 金币，解锁首领祭坛，可招募古树卫士和荆冠鹿王`;
   if (rank === LORD_RANK.emperor)
     return t`苍翼龙皇已倒下！+${gold} 金币，解锁首领祭坛，可招募苍翼裁决者、山岳泰坦、星陨亚龙和苍翼龙皇`;
+  if (rank === LORD_RANK.arcane) return t`万法之主已倒下！+${gold} 金币，解锁首领祭坛，可招募五位大魔导和万法之主`;
   if (rank) return t`${lordOf(rank)?.name}已倒下！+${gold} 金币`;
   const c = G.camps[k];
   return campClearedMsg(campTitle(c), gold, c?.refilledAt ? 0 : CAMPS.tiers[c?.tier ?? 0].xp);

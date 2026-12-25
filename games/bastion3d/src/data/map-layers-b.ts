@@ -73,7 +73,7 @@ export const CRESCENT_STRAIT = {
 /** 迷雾高地: fog giants stalk the nights, braziers burn the fog away, a marsh on the western lakes; the sky forge holds a
  *  domain of its own. */
 export const MIST_HIGHLANDS = {
-  domains: ['sky'],
+  domains: ['sky', 'arcane'],
   sites: [
     { id: 'fire_nw', kind: 'beacon', at: [-0.5, -0.45], name: t`西北火盆` },
     { id: 'fire_ne', kind: 'beacon', at: [0.3, -0.55], name: t`东北火盆` },

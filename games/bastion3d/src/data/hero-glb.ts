@@ -11,7 +11,11 @@ export const RIG_JOINTS = 65;
 /** Units drawn as instanced crowd figures: all but the skinned GLB heroes. */
 export type CrowdKey = Exclude<
   UnitKey,
-  GlbHeroKey | import('./frontier.ts').Hire | import('./lords.ts').LordUnit | import('./sky-wild.ts').SkyKey
+  | GlbHeroKey
+  | import('./frontier.ts').Hire
+  | import('./lords.ts').LordUnit
+  | import('./sky-wild.ts').SkyKey
+  | import('./arcane-wild.ts').ArcaneKey
 >;
 
 /** One prop mounted on a rig bone: local +Y (`up`) and +Z (`front`) axes in bone space, offset (m), scale, glow. */

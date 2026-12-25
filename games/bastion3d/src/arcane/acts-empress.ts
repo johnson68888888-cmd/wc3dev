@@ -106,8 +106,7 @@ function bear(m: Mage, was: number, t: number): void {
   const [dx, dz] = [m.aim.x - m.x, m.aim.z - m.z];
   const d = Math.hypot(dx, dz) || 1;
   const by = Math.max(0, d - palm) * Math.min(1, (t - was) / (land - was));
-  m.x += (dx / d) * by;
-  m.z += (dz / d) * by;
+  m.shift((dx / d) * by, (dz / d) * by);
 }
 Object.assign(DURING, {
   'S07.Pull'(m, _was, t, dt) {

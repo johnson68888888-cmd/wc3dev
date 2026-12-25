@@ -33,7 +33,7 @@ export class Hired<T extends Tenant> {
     const dazed = s.daze > 0 && !m.sealed;
     if (dazed && !m.still) m.begin('Idle');
     m.live(dt);
-    reshape(m, s);
+    this.reshape(m, s);
     if (dazed || (m.still && !m.tend())) return false;
     [s.x, s.z, s.yaw] = [m.x, m.z, m.yaw];
     s.vx = s.vz = 0;
@@ -42,6 +42,12 @@ export class Hired<T extends Tenant> {
     s.cd = Math.max(s.cd, STEP);
     pushApart(s, dt);
     return true;
+  }
+  /** The soldier takes the shape of the form the lord is in now. */
+  private reshape(m: T, s: Soldier): void {
+    if (s.def.guest?.id === m.guardId) return;
+    s.def = rankedDef(UDEF[GUARD_KEY[m.guardId] as keyof typeof UDEF], rankOf(s.kills));
+    s.hp = this.house.carries?.(m)[0] ?? s.def.hp;
   }
   /** Before zombie row `zi`: true once a blow runs or it only turns to face him. */
   blow(s: Soldier, zi: number): boolean {
@@ -77,10 +83,4 @@ function follow(m: Tenant, s: Soldier): void {
   [m.x, m.z, m.yaw] = [s.x, s.z, s.yaw];
   m.hp = s.hp;
   m.whole = s.def.hp;
-}
-/** The soldier takes the shape of the form the lord is in now, whole. */
-function reshape(m: Tenant, s: Soldier): void {
-  if (s.def.guest?.id === m.id) return;
-  s.def = rankedDef(UDEF[GUARD_KEY[m.id] as keyof typeof UDEF], rankOf(s.kills));
-  s.hp = s.def.hp;
 }

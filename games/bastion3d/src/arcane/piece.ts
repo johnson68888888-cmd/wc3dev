@@ -66,11 +66,11 @@ export class CourtPiece {
     this.root.rotation.y = yaw;
   }
   /** Seconds `t`: what floats drifts, what is on show turns. */
-  drift(t: number): void {
+  drift(t: number, size = 1): void {
     now.value = t;
     const { x, z } = this.root.position;
     const y = groundY(x, z);
-    if (this.id === 'B01') this.root.position.y = y + 3.4 + 0.45 * Math.sin(t * 0.5);
+    if (this.id === 'B01') this.root.position.y = y + (3.4 + 0.45 * Math.sin(t * 0.5)) * size;
     else if (this.id.startsWith('W')) {
       this.root.position.y = y + this.foot + 0.08 * Math.sin(t * 1.4 + x);
       this.root.rotation.y = t * 0.6 + x;

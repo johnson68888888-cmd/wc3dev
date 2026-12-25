@@ -2,6 +2,7 @@
 
 import { nestGrowth, refreshMutations } from '../ai/horde-economy.ts';
 import { industryIncome, payIndustry } from '../ai/horde-income.ts';
+import { arcaneReset } from '../arcane/state.ts';
 import { lairFell } from '../boss/boss-lair.ts';
 import { bossReset } from '../boss/boss-state.ts';
 import { inHell } from '../boss/hell.ts';
@@ -204,6 +205,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rule
   noiseClear();
   courtReset();
   skyReset();
+  arcaneReset();
   calamityReset();
   Object.assign(G, freshState(diff, seed, map, rules));
   refreshMutations();

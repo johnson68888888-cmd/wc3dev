@@ -1,5 +1,6 @@
 // Shared encounter pool. Dimensions are in grid metres after rotating each building to face +Z.
 
+import { ARCANE_TROOPS } from './arcane-hires.ts';
 import { CANYON_MODELS, type CanyonModel } from './canyon-lab.ts';
 import { COURT_TROOPS } from './court-hires.ts';
 import { HALL_POSTS, isHallSite } from './hall-posts.ts';
@@ -26,6 +27,12 @@ export const OUTPOSTS = {
   'sky-shrine': 'beacon',
   'sky-works': 'beacon',
   'sky-vault': 'cache',
+  'arcane-palace': 'seat',
+  'arcane-college': 'beacon',
+  'arcane-altar': 'beacon',
+  'arcane-mine': 'mine',
+  'arcane-library': 'cache',
+  'arcane-portal': 'beacon',
 } as const satisfies Record<string, SiteKind>;
 export type FrontierSite = keyof typeof OUTPOSTS;
 type Landmark = MapLayer['sites'][number];
@@ -80,6 +87,12 @@ export const SITE_PARTS: Record<FrontierSite, readonly Part[]> = {
   'sky-shrine': [],
   'sky-works': [],
   'sky-vault': [],
+  'arcane-palace': [],
+  'arcane-college': [],
+  'arcane-altar': [],
+  'arcane-mine': [],
+  'arcane-library': [],
+  'arcane-portal': [],
 };
 export const WILDLIFE = {
   wolf: { rank: 11, tier: 0, hp: 185, count: 3, height: 1.14, range: 1.6 },
@@ -111,12 +124,13 @@ export const DWARVES = ['hammer-guard', 'dwarf-gunner', 'dwarf-mortar'] as const
 export const WARDENS = ['woodland-pikeman', 'net-hunter', 'ivory-priestess'] as const;
 /** Hirelings with a figure among the field's own; the court brings its bodies along (tide/view.ts). */
 export type FieldHire = (typeof DWARVES)[number] | (typeof WARDENS)[number];
-export const HIRES = [...DWARVES, ...WARDENS, ...COURT_TROOPS, ...SKY_TROOPS] as const;
+export const HIRES = [...DWARVES, ...WARDENS, ...COURT_TROOPS, ...SKY_TROOPS, ...ARCANE_TROOPS] as const;
 export const RECRUITS: Partial<Record<FrontierSite, readonly Hire[]>> = {
   'mercenary-hall': DWARVES,
   'warden-lodge': WARDENS,
   'court-temple': COURT_TROOPS,
   'sky-hive': SKY_TROOPS,
+  'arcane-college': ARCANE_TROOPS,
 };
 export type Hire = (typeof HIRES)[number];
 export function isHire(key: string): key is Hire {

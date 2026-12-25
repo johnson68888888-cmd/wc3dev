@@ -3,6 +3,9 @@ import { modelLoader } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
+import { isMage } from '../data/arcane.ts';
+import { ARCANE_KEY, guardOfMage } from '../data/arcane-wild.ts';
+import { registerTurned } from '../render/portrait-studio.ts';
 import { renderer } from '../render/render.ts';
 import { loadRelics } from '../sky/relics.ts';
 
@@ -16,13 +19,15 @@ export function arcaneModel(id: string): Model {
   return m;
 }
 const nameOf = (file: string): string => file.slice(file.lastIndexOf('/') + 1, -4);
-/** Fetches and decodes everything once, before the page opens. */
-export async function loadArcane(): Promise<void> {
+/** Fetches and decodes once whatever `wants` names, before the page or the map opens. */
+export async function loadArcane(wants: (id: string) => boolean = () => true): Promise<void> {
   if (ready.size) return;
   const loader = modelLoader(async () => renderer, menuTurn);
-  const all = Object.entries(files).map(async ([file, url]) => {
+  const own = Object.entries(files).filter(([file]) => wants(nameOf(file)));
+  const all = own.map(async ([file, url]) => {
     const id = nameOf(file);
     const model = await loader.load(url);
+    if (isMage(id)) registerTurned(ARCANE_KEY[guardOfMage(id)], model);
     model.scene.traverse((o) => {
       if (o instanceof T.Mesh) o.castShadow = o.receiveShadow = true;
     });

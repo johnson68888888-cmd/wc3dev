@@ -1,5 +1,5 @@
 // The court's proving ground: who stands on the field for each page of the lab, and what is sent against them.
-import '../../arcane/step.ts';
+import '../../arcane/house.ts';
 import { shoot } from '../../arcane/flight.ts';
 import { Lord } from '../../arcane/lord.ts';
 import { Mage } from '../../arcane/mage.ts';
@@ -8,8 +8,7 @@ import { WELLS } from '../../arcane/marks.ts';
 import { REALM } from '../../arcane/realm.ts';
 import { MAGES } from '../../arcane/roster.ts';
 import { SPIRES, Spire } from '../../arcane/spires.ts';
-import { clearCourt, stepCourt } from '../../arcane/step.ts';
-import { sheltered } from '../../arcane/weaver.ts';
+import { clearCourt } from '../../arcane/step.ts';
 import { ARCHMAGES, COURT_RANKS, isLord, isMage, KIN, MAGE_MOVES, type MageId } from '../../data/arcane.ts';
 import { ARCANE, type ArcaneId, isSpire, SENTENCE, type SpireId } from '../../data/arcane-lab.ts';
 import type { UnitKey } from '../../data/units.ts';
@@ -21,7 +20,7 @@ import { type Soldier, uSpawn } from '../../units/units.ts';
 import { groundY } from '../../world/heights.ts';
 import { Z, zIndex, zSpawn } from '../../zombies/zombies.ts';
 import { emptyPlain, PLINTH } from '../sky/field-fixture.ts';
-import { dismissAll, isStandIn, mageOf, shapeIn, standIn } from './stand-in-fixture.ts';
+import { dismissAll, heldBy, isStandIn, shapeIn, standIn } from './stand-in-fixture.ts';
 import { COMERS, type Comer, drive, leadMen, type TrialAim } from './waves-fixture.ts';
 
 const EAST = Math.PI / 2;
@@ -54,21 +53,19 @@ export class CourtTrial {
   constructor() {
     addHouse({
       after: (dt) => {
-        stepCourt(dt);
         standIn();
         this.step(dt);
       },
       holds: (i) => this.held.has(Z.id[i]) || isStandIn(i),
-      step: (s) => !!mageOf(s) || this.posts.has(s),
-      firm: (s) => !!mageOf(s),
+      step: (s) => !!heldBy(s) || this.posts.has(s),
+      firm: (s) => !!heldBy(s),
       shape: shapeIn,
       rooted: isStandIn,
       take(s, dmg) {
-        const m = mageOf(s);
+        const m = heldBy(s);
         m?.take(dmg);
         return m ? 0 : dmg;
       },
-      ward: (_f, x, z, dmg) => sheltered(x, z, dmg),
     });
   }
   clear(): void {

@@ -2,7 +2,7 @@
 // its camp wakes, leashes and walks home like any other, or a hired one in a soldier (lodge-hired.ts). The body walks,
 // picks its foe and counts its wounds; the tenant follows it, strikes by its own clips, and moves it while a move runs.
 import type { Building } from '../buildings/buildings.ts';
-import { type GuardId, guardOf } from '../data/hall-posts.ts';
+import { GUARD_STATS, type GuardId, guardOf } from '../data/hall-posts.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { losFree } from '../world/flow.ts';
 import { scaleOf } from '../zombies/hall-camp.ts';
@@ -17,7 +17,7 @@ export const STEP = 0.05;
 
 export interface Tenant {
   /** Which guard it is now: a lord changes. */
-  readonly id: GuardId;
+  readonly guardId: GuardId;
   /** Its key as a foe: a zombie's id, a soldier's below zero, 0 for one that lives by itself in a lab. */
   key: number;
   f: number;
@@ -59,7 +59,8 @@ export interface House<T extends Tenant> {
   readonly tenants: T[];
   make(id: GuardId, x: number, z: number, yaw: number, f: number): T | undefined;
   readonly ranks: Readonly<Record<string, number>>;
-  whole(m: T): number;
+  /** Life and whole life of the body once it takes the form `m` has now; without it that form's own, whole. */
+  carries?(m: T): readonly [number, number];
   /** It has just fallen, before its clip begins. */
   fallen?(m: T): void;
 }
@@ -137,15 +138,16 @@ export class Wild<T extends Tenant> {
     m.live(dt);
     if (!dazed && !busy && !m.tend()) avenge(m, i, dt, now);
     this.reshape(m, i);
-    if (busy || !m.still) push(m, i);
+    if (busy || !m.still || m.x !== Z.x[i] || m.z !== Z.z[i]) push(m, i);
   }
   /** The body takes the shape of the form it is in now, whole. */
   private reshape(m: T, i: number): void {
-    const rank = this.house.ranks[m.id];
+    const rank = this.house.ranks[m.guardId];
     if (Z.rank[i] === rank) return;
     Z.rank[i] = rank;
-    Z.hp[i] = Z.mhp[i] = this.house.whole(m);
-    Z.sc[i] = scaleOf(m.id);
+    const own = GUARD_STATS[m.guardId].hp;
+    [Z.hp[i], Z.mhp[i]] = this.house.carries?.(m) ?? [own, own];
+    Z.sc[i] = scaleOf(m.guardId);
   }
   /** Row `i` has a living soldier before it: true while the guard sees to him. */
   strike(i: number, s: Soldier): boolean {

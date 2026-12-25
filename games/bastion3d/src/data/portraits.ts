@@ -1,6 +1,7 @@
 // Selection portrait framing in native rig units, relative to the idle head joint.
 
 import type { CROWD_LOOKS } from './crowd-variants.ts';
+import { ARCANE_PORTRAITS } from './portraits-arcane.ts';
 import { HORDE_PORTRAITS, type HordePortrait } from './portraits-horde.ts';
 import type { SkyKey } from './sky-wild.ts';
 import type { UnitKey } from './units.ts';
@@ -55,6 +56,7 @@ export const PORTRAITS = {
   'star-drake': [3, 0, -0.55, 0.08, 3.9, 0x7fc4ff],
   'sky-emperor': [3.6, 0.2, -0.45, 0.02, 3.9, 0x7fc4ff],
   'sky-ascended': [4, 0.2, 0.4, 0.02, 3.9, 0x7fc4ff],
+  ...ARCANE_PORTRAITS,
   'drowned-guard': [0.95, 0, -0.28, 0.05, 3.9, 0x6fe0d0],
   'tide-priest': [0.8, 0, 0.28, 0.05, 3.9, 0x6fe0d0],
   'ray-hunter': [0.8, 0, -0.3, 0.05, 3.9, 0x6fe0d0],

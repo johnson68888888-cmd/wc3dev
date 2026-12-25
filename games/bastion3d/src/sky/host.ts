@@ -1,6 +1,6 @@
 // The forge's machines in a match: who lives in which body (units/lodge.ts), and what their falls leave behind.
 import { isForm } from '../data/sky-boss.ts';
-import { isUnit, UNIT, unitClip } from '../data/sky-units.ts';
+import { isUnit, unitClip } from '../data/sky-units.ts';
 import { SKY_RANK } from '../data/sky-wild.ts';
 import { type House, Wild } from '../units/lodge.ts';
 import { Hired } from '../units/lodge-hired.ts';
@@ -20,7 +20,6 @@ const FORGE: House<Fighter> = {
     if (!isUnit(id)) return;
     return isForm(id) ? new Emperor(id, x, z, yaw, f) : new Fighter(id, x, z, yaw, f);
   },
-  whole: (m) => UNIT[m.id].hp,
   fallen(m) {
     // a hired one's end is nobody's legend
     if (m.id === 'J3' && m.key > 0) recordEmperor(m.x, m.z);

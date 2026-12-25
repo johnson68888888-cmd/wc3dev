@@ -1,6 +1,7 @@
 // Landmarks of a map (data/map-layer.ts MAP_SITE): capture and loss, mine / lumber income, tower bolts,
 // shrine and sanctum healing, trap rockfalls, treasure caches. No three / DOM.
 
+import { ARCANE_BOON } from '../data/arcane-wild.ts';
 import { frontierSite, RECRUITS } from '../data/frontier.ts';
 import { hallCamp, isHallSite } from '../data/hall-posts.ts';
 import { MAP_SITE, type MapLayer, type SiteKind, ZONE } from '../data/map-layer.ts';
@@ -176,6 +177,9 @@ function mineYield(k: number): void {
   } else if (mine === 'gem-mine') {
     grantJewel();
     G.scn.cd[k] = 60;
+  } else if (mine === 'arcane-mine') {
+    grantJewel();
+    G.scn.cd[k] = ARCANE_BOON.mine.shard;
   }
 }
 

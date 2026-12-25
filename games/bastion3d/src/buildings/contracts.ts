@@ -1,5 +1,6 @@
 // A post grants building rights once, but sells its troops only while held. Lords stay defeated.
 
+import { ARCANE_PACT } from '../data/arcane-hires.ts';
 import { COURT_PACT } from '../data/court-hires.ts';
 import type { BuildingDef } from '../data/def-shape.ts';
 import { type FrontierSite, frontierSite, HIRES, RECRUITS } from '../data/frontier.ts';
@@ -14,12 +15,19 @@ import { BLD } from './buildings.ts';
 
 const fallen = (lord: { camp: number } | null): boolean => !!lord && G.camps[lord.camp]?.left === 0;
 
-const empressFell = (): boolean => G.camps.some((c) => c.hall === 'court-palace' && c.left === 0);
+const masterFell = (hall: 'court-palace' | 'arcane-palace'): boolean =>
+  G.camps.some((c) => c.hall === hall && c.left === 0);
+const anyLordFell = (): boolean =>
+  fallen(G.furnace) ||
+  fallen(G.stag) ||
+  masterFell('court-palace') ||
+  masterFell('arcane-palace') ||
+  !!G.scn.emperorFell;
 
 export function contractNeed(f: number, key: string): string {
   if (key === 'mercenaryCamp' && !G.scn.mercenaries) return why('needLodge');
   if (key !== 'lordAltar') return '';
-  if (!fallen(G.furnace) && !fallen(G.stag) && !empressFell() && !G.scn.emperorFell) return why('needLord');
+  if (!anyLordFell()) return why('needLord');
   return BLD.some((b) => b.alive && b.f === f && b.def.key === key) ? why('oneLordAltar') : '';
 }
 
@@ -48,8 +56,9 @@ export function contracts(f: number, key: string): readonly UnitKey[] {
     const list: LordUnit[] = [];
     if (fallen(G.furnace)) list.push(...PACT);
     if (fallen(G.stag)) list.push(...GROVE_PACT);
-    if (empressFell()) list.push(...COURT_PACT);
+    if (masterFell('court-palace')) list.push(...COURT_PACT);
     if (G.scn.emperorFell) list.push(...SKY_PACT);
+    if (masterFell('arcane-palace')) list.push(...ARCANE_PACT);
     return list;
   }
   return HIRES.filter((unit) =>

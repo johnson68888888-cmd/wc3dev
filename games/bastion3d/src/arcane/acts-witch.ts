@@ -26,9 +26,8 @@ function dealCard(
   sign('dealt', px, groundY(px, pz), pz, yaw, art, from);
   fallsDue(DEAL.flip, 'spell', hand.by, hand.cast, px, pz, { yaw, size: art, dmg, keys: [mark] });
 }
-/** How many cards each witch has dealt: sword, flame and bolt come in turn. */
-const DEALT = new WeakMap<object, number>();
-export const nextCard = (m: object): number => (DEALT.get(m) ?? 0) % 3;
+/** Sword, flame and bolt come in turn. */
+export const nextCard = (m: { readonly dealt: number }): number => m.dealt % 3;
 const SPELLS: Record<number, (d: Due) => void> = {
   [ART.sword]({ by, x, z, yaw, dmg }) {
     sign('cardblade', x, groundY(x, z), z, yaw, DEAL.sword);
@@ -80,7 +79,7 @@ Object.assign(MAGE_ACTS, {
   'F1.Attack'(m) {
     const q = foe(m.mark);
     dealCard(m, m.spot(1.6, 3.1, -0.9), q ? [q.x, q.z] : [m.aim.x, m.aim.z], nextCard(m), m.dmg, m.mark);
-    DEALT.set(m, nextCard(m) + 1);
+    m.dealt++;
   },
   'F1.Lay'(m) {
     const from = m.spot(1.4, 2.4, -0.8);

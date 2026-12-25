@@ -1,5 +1,5 @@
-// Compact binary packer for Save / SaveMeta over Tauri Rust IPC: preserves TypedArrays and non-finite numbers
-// (Infinity / -Infinity / NaN) with 8-byte alignment and zero base64 / JSON-array bloat.
+// Compact binary packer for Save / SaveMeta over Tauri Rust IPC: preserves TypedArrays, maps, sets and non-finite
+// numbers (Infinity / -Infinity / NaN) with 8-byte alignment and zero base64 / JSON-array bloat.
 
 type TypedArray =
   Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Float32Array | Float64Array;
@@ -32,16 +32,19 @@ function taTag(v: unknown): number {
 
 const align = (n: number, a: number): number => Math.ceil(n / a) * a;
 
+/** What JSON would lose: numbers without end, maps and sets. */
+function plain(v: unknown): unknown {
+  if (typeof v === 'number' && !Number.isFinite(v)) return { __nf: Number.isNaN(v) ? 0 : v > 0 ? 1 : -1 };
+  if (v instanceof Map) return { __map: [...v] };
+  return v instanceof Set ? { __set: [...v] } : v;
+}
 /** Packs any JSON + TypedArray object into `[MAGIC, jsonLen, jsonBytes, pad8, ...alignedBlobs]`. */
 export function packBinary(value: unknown): Uint8Array {
   const blobs: BlobRef[] = [];
   let cursor = 0;
   const json = JSON.stringify(value, (_k, v: unknown) => {
-    if (typeof v === 'number' && !Number.isFinite(v)) {
-      return { __nf: Number.isNaN(v) ? 0 : v > 0 ? 1 : -1 };
-    }
     const tag = taTag(v);
-    if (tag < 0) return v;
+    if (tag < 0) return plain(v);
     const ta = v as TypedArray;
     const off = align(cursor, ta.BYTES_PER_ELEMENT);
     cursor = off + ta.byteLength;
@@ -70,6 +73,8 @@ function reviveSpecial(rec: Record<string, unknown>, bytes: Uint8Array, blobBase
     const f = rec.__nf;
     return f === 1 ? Number.POSITIVE_INFINITY : f === -1 ? Number.NEGATIVE_INFINITY : Number.NaN;
   }
+  if (Array.isArray(rec.__map)) return new Map(rec.__map as [unknown, unknown][]);
+  if (Array.isArray(rec.__set)) return new Set(rec.__set as unknown[]);
   if ('__ta' in rec) {
     const { __ta: tag, o, n } = rec;
     if (!natural(tag) || !natural(o) || !natural(n)) throw new RangeError();

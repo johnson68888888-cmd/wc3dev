@@ -1,6 +1,8 @@
 // The weaver of time: her two mirror images, the shapes of other archmages she calls, and the friends she brings home
 // through the rift. Images and shapes are new bodies with an end; whoever is brought home is himself, only elsewhere.
 import { ARCHMAGES, ECHO, type MageId } from '../data/arcane.ts';
+import { restore } from '../units/foes.ts';
+import { relocate } from '../units/relocate.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { blockedAt } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
@@ -30,6 +32,7 @@ function conjure(m: Mage, id: MageId, [x, , z]: readonly number[], share: number
   const g = new Mage(id, x, z, m.yaw, m.f);
   g.ghost = { of: m.who, share, from: REALM.time, until: REALM.time + lasts };
   g.hp = g.whole * 0.5;
+  g.might = m.might;
   g.mark = m.mark;
   MAGES.push(g);
 }
@@ -59,14 +62,21 @@ interface Friend {
   readonly r: number;
   readonly share: number;
 }
+/** Share of life under which a friend in a match is fetched. */
+const HURT = 0.5;
 /** Friends on their feet who can be moved: no image, no building, nobody already at her side. */
 function strays(m: Mage): Friend[] {
   const far = (x: number, z: number) => {
     const d = Math.hypot(x - m.x, z - m.z);
     return d > 7 && d < ECHO.recall;
   };
-  const own = MAGES.filter((o) => o !== m && o.f === m.f && !o.down && !o.ghost && !o.turning && far(o.x, o.z));
-  const men = SOL.filter((s) => s.alive && s.f === m.f && !s.def.guest && far(s.x, s.z));
+  // in a match nobody is taken from his post unless he is badly hurt
+  const due = (hp: number, whole: number) => !m.key || hp < whole * HURT;
+  const own = MAGES.filter(
+    (o) =>
+      o !== m && o.f === m.f && !(o.down || o.ghost || o.sealed || o.asleep) && far(o.x, o.z) && due(o.hp, o.whole),
+  );
+  const men = SOL.filter((s) => s.alive && s.f === m.f && !s.def.guest && far(s.x, s.z) && due(s.hp, s.def.hp));
   return [
     ...own.map((o): Friend => ({ mage: o, x: o.x, z: o.z, r: o.kin.body, share: o.hp / o.whole })),
     ...men.map((s): Friend => ({ man: s, x: s.x, z: s.z, r: 0.4, share: s.hp / s.def.hp })),
@@ -106,13 +116,13 @@ function bringHome(m: Mage): void {
     sign('homecome', x, groundY(x, z), z, m.yaw, q.r * 4 + 0.6, [q.x, groundY(q.x, q.z), q.z]);
     if (q.mage) {
       q.mage.place(x, z);
-      q.mage.heal(q.mage.whole * ECHO.heal);
+      if (q.mage.key) REALM.healed += restore(q.mage.key, q.mage.whole * ECHO.heal);
+      else q.mage.heal(q.mage.whole * ECHO.heal);
       q.mage.shield = ownShield(q.mage.whole);
       q.mage.shieldEnds = REALM.time + 6;
     } else if (q.man) {
       const s = q.man;
-      s.x = s.px = x;
-      s.z = s.pz = z;
+      relocate(-s.id, x, z);
       const got = Math.min(s.def.hp * ECHO.heal, s.def.hp - s.hp);
       s.hp += got;
       REALM.healed += got;

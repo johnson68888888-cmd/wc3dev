@@ -52,6 +52,8 @@ export class MageBody {
   readonly seam: Seam = uniform(new T.Vector2());
   triangles = 0;
   walked = 0;
+  /** The player sees where it stands. */
+  shown = true;
   private readonly rig: Puppet;
   private readonly near: T.Mesh[] = [];
   private readonly far: T.Mesh[] = [];
@@ -179,6 +181,9 @@ export class Company {
   private readonly spare: MageBody[] = [];
   private readonly next = new Map<Mage, MageBody>();
 
+  /** What of the field the player sees: the middle of something and its radius. */
+  sees: (x: number, z: number, r: number) => boolean = () => true;
+
   prepare(ids: readonly MageId[], ghost = false): void {
     for (const id of ids) this.spare.push(this.make(id, ghost));
   }
@@ -252,6 +257,11 @@ export class Company {
     const [x, z] = [lerp(m.px, m.x, a), lerp(m.pz, m.z, a)];
     const y = groundY(x, z);
     const { root } = b;
+    b.shown = this.sees(x, z, m.kin.tall + 4);
+    if (!b.shown) {
+      root.visible = false;
+      return;
+    }
     const moved = Math.hypot(x - root.position.x, z - root.position.z);
     if (root.visible && m.clip === 'Walk' && moved < 3) b.walked += moved;
     const t = Math.max(0, m.t - lag);

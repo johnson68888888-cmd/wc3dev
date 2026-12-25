@@ -36,6 +36,20 @@ const GUARD_HEFT: Readonly<Record<GuardId, number>> = {
   R22: HEFT.iron,
   R25: HEFT.iron,
   coffin: HEFT.giant,
+  'arc-U01': HEFT.light,
+  'arc-U02': HEFT.light,
+  'arc-U03': HEFT.light,
+  'arc-U04': HEFT.light,
+  'arc-U05': HEFT.heavy,
+  'arc-U06': HEFT.light,
+  'arc-E01S': HEFT.heavy,
+  'arc-E02R': HEFT.heavy,
+  'arc-E03R': HEFT.iron,
+  'arc-E04R': HEFT.heavy,
+  'arc-E05R': HEFT.heavy,
+  'arc-F1': HEFT.giant,
+  'arc-S03A': HEFT.giant,
+  'arc-S07': HEFT.giant,
 };
 /** Weight of each class. */
 const WEIGHT = [1, 2, 2.5, 4, 5, 40] as const;
