@@ -154,7 +154,14 @@ seconds at the menu. To keep it so:
   `floatAttribute`), no await of one model after another at module level.
 - Compare two builds run in turn (`npm run loadtime -- <old.html> <new.html>`): the PC's speed drifts 10–20 % within
   minutes. Keep the browser's sandbox on: without it the driver uses a shader cache no player has.
-- Measured, no gain: more than 4 texture workers (they take cores from the shaders), uploads held until the end.
+- Measured, no gain: more than 4 texture workers (they take cores from the shaders), uploads held until the end. Nor in
+  the total, which the main thread and the shaders set: sending only the textures in view at the start, no GPU texture
+  until its blocks are here, mounting the HUD before the shaders. The first frame of a match waits 0.3 s for the
+  browser to compile its own shaders for the HUD's panels; earlier, they hold up the game's own instead.
+- Model files are unpacked in their worker (`glb-split.ts`), and their skin weights are stored summing to 1
+  (`render/weights.test.ts`): the page neither decodes nor normalises them.
+- Long steps behind the launcher go one by one through `menuTurn` (`inTurns`, `drawParts`): a waiting player's load
+  runs them through.
 - Whoever builds a model does not wait for its textures: `texturesLater(files.done())` (`render/textures-later.ts`), and
   `prepare.ts` waits for them all once, at the end.
 - Effects without a model (families of heroes and bosses) compile first, beside the buildings (`drawOnly(scene)`). It

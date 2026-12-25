@@ -6,6 +6,8 @@ export const LOAD = {
   prepareIdleMs: 500,
   /** ms of shader work per frame behind the launcher */
   sliceMs: 10,
+  /** objects drawn for the first time per frame there: each sends its vertices, about 1 ms */
+  drawn: 24,
   /** the same at the loading screen, whose bar keeps moving */
   rushMs: 150,
   /** MB of model textures per frame that follow once the match runs; what comes into view goes at once */

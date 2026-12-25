@@ -135,7 +135,7 @@ test.each(Object.keys(BUILDING_SURFACES) as BuildingKey[])(
     expect(j.accessors[mesh.attributes.COLOR_0].normalized).toBe(true);
     expect(j.accessors[mesh.indices].count / 3).toBeLessThanOrEqual(triangles[key]);
     await MeshoptDecoder.ready;
-    const levels = decodeLevels(
+    const levels = await decodeLevels(
       Uint8Array.from(readFileSync(resolve(import.meta.dirname, '../assets/buildings', `${key}.lod`))).buffer,
     );
     expect(levels.shadow.length).toBeLessThan(levels.low.length);

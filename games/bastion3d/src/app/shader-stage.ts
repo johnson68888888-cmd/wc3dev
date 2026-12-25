@@ -19,6 +19,17 @@ export function drawOnly(root: Object3D): () => void {
   root.traverse((o) => keep.add(o));
   return () => drawKept(keep);
 }
+/** The same as `drawScene`, `size` objects at a time. */
+export function drawParts(size: number): (() => void)[] {
+  const bodies: Object3D[] = [];
+  scene.traverse((o) => {
+    if ((o as Partial<Mesh>).geometry) bodies.push(o);
+  });
+  return Array.from({ length: Math.ceil(bodies.length / size) }, (_, i) => {
+    const keep = new Set(bodies.slice(i * size, (i + 1) * size));
+    return () => drawKept(keep);
+  });
+}
 /** A stand-in: its model hasn't come yet, so what would compile is a shader nobody uses. */
 function empty(o: Object3D): boolean {
   const { geometry } = o as Partial<Mesh>;

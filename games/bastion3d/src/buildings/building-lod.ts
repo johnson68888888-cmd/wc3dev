@@ -20,7 +20,8 @@ function decode(data: Uint8Array, count: number) {
   return array;
 }
 /** Header is three little-endian u32s, then the two meshopt streams in order. */
-export function decodeLevels(bytes: ArrayBuffer): DetailLevels {
+export async function decodeLevels(bytes: ArrayBuffer): Promise<DetailLevels> {
+  await MeshoptDecoder.ready;
   const [count, size, shadows] = new Uint32Array(bytes, 0, 3);
   return {
     low: decode(new Uint8Array(bytes, 12, size), count),

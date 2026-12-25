@@ -6,6 +6,7 @@ import { loadWyrm } from '../boss/wyrm-glb.ts';
 import { buildingMeshes } from '../buildings/building-view.ts';
 import { loadField } from '../caldera/field-view.ts';
 import { loadGuardians, needsGuardians } from '../caldera/view.ts';
+import { LOAD } from '../data/load.ts';
 import { loadGlbHeroes } from '../heroes/hero-glb-view.ts';
 import { difficulty, mapChoice, rulesChoice } from '../hud/state.ts';
 import { baked } from '../render/bake.ts';
@@ -22,7 +23,7 @@ import { worldBuilding, worldView } from '../world/world.ts';
 import { loadZombieModels } from '../zombies/zombie-view.ts';
 import { menuTurn, playerWaits } from './engine-bridge.ts';
 import { ALLOW_WEBGL, NO_DRAW, TEST } from './env.ts';
-import { compileShaders, drawOnly, drawScene, drawShown, rushShaders, shaderStage } from './shader-stage.ts';
+import { compileShaders, drawOnly, drawParts, drawScene, drawShown, rushShaders, shaderStage } from './shader-stage.ts';
 import { earlyShaders } from './shaders-early.ts';
 
 const LAB = import.meta.env.MODE === 'model-lab';
@@ -48,9 +49,15 @@ const drawAll = (): void => {
   warmPortraits();
 };
 
-/** A last real draw: for a waiting player only of what is shown, else of everything, so that nothing is left to
- *  send. */
-const drawReady = (): void => (playerWaits() ? drawShown() : drawAll());
+/** A last real draw, so that nothing is left to send: of everything, a few objects a frame behind the menu; for a
+ *  waiting player only of what is shown. */
+async function drawReady(): Promise<void> {
+  for (const draw of [...drawParts(LOAD.drawn), warmPortraits]) {
+    await menuTurn();
+    if (playerWaits()) return drawShown();
+    draw();
+  }
+}
 
 async function run(): Promise<void> {
   if (LAB) void import('../dev/lab-files.ts').then((m) => m.readFirst());
@@ -75,7 +82,7 @@ async function run(): Promise<void> {
   await shaderStage();
   await compileShaders(drawAll);
   await Promise.all([buildings, effects, earlyShaders, pictureReady(), baked, cliffReady, stage.drawn]);
-  drawReady();
+  await drawReady();
   await gpuIdle(renderer);
   // models that arrive during a match compile without freezing it (tests wait for complete frames instead)
   if (!TEST) compileLate(renderer);
@@ -95,7 +102,7 @@ export function matchView(): Promise<void> | null {
     .then(async () => {
       await compileShaders(drawAll);
       await texturesReady(texturesLanded());
-      drawReady();
+      await drawReady();
       await gpuIdle(renderer);
     })
     .finally(() => {

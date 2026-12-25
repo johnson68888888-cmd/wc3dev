@@ -69,6 +69,13 @@ function plantVariant(edge: boolean, angle: number, cover: number): number {
   return (edge ? 2 : 0) + Number(angle > Math.PI);
 }
 
+const open = (c: number): boolean => c >= 0 && (gBlock[c] === CELL.free || gBlock[c] === CELL.building);
+/** How grassy the ground is at (x, z); 0: under `least`, or paved. */
+function meadowAt(x: number, z: number, least: number): number {
+  const g = splatAt(x, z, 0);
+  return g < least || splatAt(x, z, 2) > GRASS.maxCobble ? 0 : g;
+}
+
 /** Tufts of the map on the grid, in random order; returns their cell matrices (position, yaw and size for the
  *  cell boxes; the material places each tuft from the attributes). */
 function tufts(seed: number): THREE.Matrix4[] {
@@ -79,16 +86,13 @@ function tufts(seed: number): THREE.Matrix4[] {
   for (let i = 0; i < tries && out.length < GRASS.max; i++) {
     const x = (r() - 0.5) * span;
     const z = (r() - 0.5) * span;
-    const soil = soilAt(x, z);
-    const g = splatAt(x, z, 0) * (soil && Math.abs(x * 7.31) % 1 > soil.grass ? 0 : 1);
     const cc = cellIdx(x, z);
-    if (
-      cc < 0 ||
-      (gBlock[cc] !== CELL.free && gBlock[cc] !== CELL.building) ||
-      g < GRASS.minGrass + r() * GRASS.grassRange ||
-      splatAt(x, z, 2) > GRASS.maxCobble
-    )
-      continue;
+    if (!open(cc)) continue;
+    const g = meadowAt(x, z, GRASS.minGrass + r() * GRASS.grassRange);
+    if (!g) continue;
+    // the dearest question last: most tries are out by now
+    const soil = soilAt(x, z);
+    if (soil && Math.abs(x * 7.31) % 1 > soil.grass) continue;
     const cover = meadowCover(x, z);
     const s = GRASS.scale + r() * GRASS.scaleRange * g;
     const a = r() * TAU;

@@ -1,7 +1,7 @@
 // Map view: rebuilds what the map shapes (terrain, water, splat, forest, grass, ground textures, minimap,
 // weather) when it changes.
 
-import { loadTick } from '../app/engine-bridge.ts';
+import { loadTick, menuTurn } from '../app/engine-bridge.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { t } from '../i18n/t.ts';
 import { minimapBase } from '../minimap/minimap.ts';
@@ -21,24 +21,24 @@ import { waterBuild } from './water-view.ts';
 let built = -1;
 let building: Promise<void> | null = null;
 
+/** One after the other, sharing out over frames behind the launcher. */
+async function inTurns(...steps: (() => void)[]): Promise<void> {
+  for (const step of steps) {
+    await menuTurn();
+    step();
+  }
+}
 async function rebuild(): Promise<void> {
   built = LAYOUT.mapVer;
   GU.uMapHalf.value = HALF;
   await loadTick(56, t`构建地形网格…`);
-  groundBuild();
-  cornerTexBuild();
-  waterBuild();
+  await inTurns(groundBuild, cornerTexBuild, waterBuild);
   await loadTick(70, t`烘焙地表与迷雾…`);
   await splatBake(MAP.seed);
-  siteMap();
-  domainTexBuild();
-  siteUpdate(BLD);
+  await inTurns(siteMap, domainTexBuild, () => siteUpdate(BLD));
   await loadTick(80, t`种植树木与草地…`);
   await loadFir(PINE_H);
-  forestBuild();
-  grassBuild(MAP.seed);
-  minimapBase();
-  weatherBuild();
+  await inTurns(forestBuild, () => grassBuild(MAP.seed), minimapBase, weatherBuild);
 }
 
 /** Brings the view up to the map on the grid; null when it already shows it, else resolves once rebuilt. */

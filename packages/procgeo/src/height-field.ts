@@ -36,7 +36,12 @@ export function heightField(g: FieldGrid, h: (x: number, z: number) => number): 
   const s = fieldStops(g);
   const n = s.length;
   const pos = new Float32Array(n * n * 3);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) pos.set([s[i], h(s[i], s[j]), s[j]], (j * n + i) * 3);
+  for (let j = 0, k = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      pos[k++] = s[i];
+      pos[k++] = h(s[i], s[j]);
+      pos[k++] = s[j];
+    }
   return smoothGeo(pos, gridIndex(n - 1, n - 1, n));
 }
 
@@ -55,5 +60,6 @@ export interface Hills {
 /** Height at (x, z) for edge distance `e` (the caller picks the metric: square or round arena). */
 export function hillsH(x: number, z: number, e: number, h: Hills): number {
   const bump = h.bump * fbm3(x * h.bumpK, 0, z * h.bumpK, h.bumpOct);
-  return bump + smooth(h.from, h.full, e) * (fbm3(x * h.hillK, 5, z * h.hillK, 3) * h.amp + h.base);
+  const rise = smooth(h.from, h.full, e);
+  return rise ? bump + rise * (fbm3(x * h.hillK, 5, z * h.hillK, 3) * h.amp + h.base) : bump;
 }

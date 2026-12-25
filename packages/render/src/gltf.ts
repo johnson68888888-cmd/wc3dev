@@ -1,7 +1,6 @@
 // The page's one model loader: workers read the files, unpack the KTX2 textures to BC7 and send the geometry first. A
 // model is handed over before its textures are ready: geometry, materials and shaders need their sizes only.
 import transcoderUrl from 'three/addons/libs/basis/basis_transcoder.wasm?url';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   CompressedTexture,
@@ -11,12 +10,16 @@ import {
   MeshStandardMaterial,
   RepeatWrapping,
   RGBA_BPTC_Format,
+  SkinnedMesh,
   type Texture,
   type WebGPURenderer,
 } from 'three/webgpu';
 import { WHITE } from './blank-maps.ts';
 import type { FromModelWorker, TextureSize, ToModelWorker } from './gltf-worker.ts';
 import ModelWorker from './gltf-worker.ts?worker&inline';
+
+// the loader's own pass over every weight: they are stored summing to 1 (bastion3d's assets test holds them to it)
+SkinnedMesh.prototype.normalizeSkinWeights = () => {};
 
 const BASISU = 'KHR_texture_basisu';
 /** More would take the cores from the shaders compiling meanwhile and slow the load down (measured 2 to 14). */
@@ -109,7 +112,7 @@ function fillMaps({ scene }: GLTF): void {
 export const lightMap = (m: MeshStandardMaterial): Texture | null => (m.emissiveMap === WHITE ? null : m.emissiveMap);
 
 async function parse(model: ArrayBuffer, textures: CompressedTexture[]): Promise<GLTF> {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(({ json }) => ({
+  const loader = new GLTFLoader().register(({ json }) => ({
     name: BASISU,
     loadTexture: (i) => Promise.resolve(textures[json.textures[i].extensions[BASISU].source] as CompressedTexture),
   }));

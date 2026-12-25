@@ -1,6 +1,7 @@
 // Reads models off the main thread: hands over each one's geometry as soon as it is here, then its textures as BC7.
-// Receiving and parsing the files on the page would hold it for longer than building the geometry does.
+// Receiving, unpacking and parsing the files on the page would hold it for longer than building the geometry does.
 import BASIS, { type Basis } from 'three/addons/libs/basis/basis_transcoder.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { splitGlb } from './glb-split.ts';
 
 const BC7 = 7;
@@ -48,7 +49,9 @@ function transcode({ KTX2File }: Basis, ktx2: Uint8Array): Uint8Array<ArrayBuffe
 async function read(id: number, url: string): Promise<void> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  const { model, images } = splitGlb(await response.arrayBuffer());
+  const bytes = await response.arrayBuffer();
+  await MeshoptDecoder.ready;
+  const { model, images } = splitGlb(bytes, MeshoptDecoder.decodeGltfBuffer);
   const turn = new Promise<void>((resolve) => waiting.push(resolve));
   send({ id, model, sizes: images.map(sizeOf) }, [model]);
   await turn;

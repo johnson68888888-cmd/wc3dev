@@ -43,7 +43,7 @@ export function hostAsset(id: string): Model | undefined {
         }
         const lod =
           works.includes(id) || forts.includes(id)
-            ? decodeLevels(await lodFile(levels[`../assets/legion/${id}.lod`]))
+            ? await decodeLevels(await lodFile(levels[`../assets/legion/${id}.lod`]))
             : undefined;
         if (lod && forts.includes(id)) {
           forts.prepare(data.scene, id, lod);

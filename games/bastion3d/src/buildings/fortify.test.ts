@@ -27,7 +27,7 @@ async function packed(key: string) {
   for (let i = 0; i < p.count; i++) pos.setXYZ(i, p.getX(i), p.getY(i), p.getZ(i));
   geo.setAttribute('position', pos).setIndex(mesh.geometry.index).applyMatrix4(mesh.matrixWorld);
   geo.translate(0, STUDY_FINISH.bury, 0);
-  const lod = decodeLevels(file('lod'));
+  const lod = await decodeLevels(file('lod'));
   return { geo, lod, mat };
 }
 async function part(key: 'cc' | 'cc2' | 'cc3'): Promise<ModelPart> {

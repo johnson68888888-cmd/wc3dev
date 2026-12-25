@@ -11,7 +11,7 @@ import { UPGRADE_PARTS } from '../data/upgrade-parts.ts';
 import { UPG } from '../data/upgrades.ts';
 import { lodFile, modelFiles } from '../render/gltf.ts';
 import { buildingFinish } from './building-finish.ts';
-import { buildingGeometry, decodeLevels } from './building-lod.ts';
+import { buildingGeometry, type DetailLevels, decodeLevels } from './building-lod.ts';
 import { fitPort } from './dock-fit.ts';
 import { assembleCity, cityPart, upgradeSection } from './fortify.ts';
 import { bindRecruitment } from './recruitment-motion.ts';
@@ -53,7 +53,7 @@ export function seatPit(geo: THREE.BufferGeometry): void {
 function addSections(
   model: string,
   raw: THREE.BufferGeometry,
-  lod: ReturnType<typeof decodeLevels>,
+  lod: DetailLevels,
   mat: ModelPart['mat'],
   parts: Map<string, ModelPart[]>,
 ) {
@@ -63,7 +63,7 @@ function addSections(
     for (const target of a.targets) parts.set(target, [...(parts.get(target) ?? []), piece]);
   }
 }
-function component(model: string, geo: THREE.BufferGeometry, lod: ReturnType<typeof decodeLevels>) {
+function component(model: string, geo: THREE.BufferGeometry, lod: DetailLevels) {
   fitPort(model, geo);
   if (model === 'pit') seatPit(geo);
   if (model === 'gate') arch(geo);
@@ -73,7 +73,7 @@ function component(model: string, geo: THREE.BufferGeometry, lod: ReturnType<typ
 }
 // Lift the intact upper shaft and deck at the stone joint just above the door.
 // The new masonry overlaps the seam. All three index sets share the raised positions.
-function raisedTower(raw: THREE.BufferGeometry, lod: ReturnType<typeof decodeLevels>, level: number) {
+function raisedTower(raw: THREE.BufferGeometry, lod: DetailLevels, level: number) {
   const geo = raw.clone();
   const p = geo.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
@@ -115,7 +115,7 @@ function registerModel(
   key: BuildingKey,
   mesh: THREE.Mesh,
   material: THREE.MeshStandardMaterial,
-  lod: ReturnType<typeof decodeLevels>,
+  lod: DetailLevels,
   models: Map<string, ModelPart[]>,
   attachments: Map<string, ModelPart[]>,
 ) {
@@ -177,7 +177,7 @@ async function loadBuildings(): Promise<Map<string, ModelPart[]>> {
         lodFile(levels[`${path}.lod`]),
       ]);
       await menuTurn();
-      const lod = decodeLevels(bytes);
+      const lod = await decodeLevels(bytes);
       root.updateMatrixWorld(true);
       const mesh = root.getObjectByProperty('isMesh', true);
       if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial))

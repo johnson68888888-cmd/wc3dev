@@ -43,6 +43,7 @@ describe('splitGlb', () => {
         },
         [1, 2, 3, 0, 91, 92, 93, 94, 7, 8, 0, 0],
       ),
+      () => expect.fail('nothing is packed'),
     );
     expect(images.map((i) => [...i])).toEqual([[91, 92, 93, 94]]);
     const { json, bin } = read(model);
@@ -50,26 +51,32 @@ describe('splitGlb', () => {
     expect(views.map((v) => bin(v.byteOffset, v.byteLength))).toEqual([[1, 2, 3], [], [7, 8]]);
   });
 
-  it('follows the packed bytes of a meshopt view, not its empty fallback', () => {
-    const packed = { buffer: 0, byteOffset: 4, byteLength: 4 };
+  it('unpacks a meshopt view and leaves no trace of the extension', () => {
+    const packed = { buffer: 0, byteOffset: 4, byteLength: 4, count: 3, byteStride: 2, mode: 'ATTRIBUTES' };
     const { model, images } = splitGlb(
       glb(
         {
+          extensionsUsed: ['EXT_meshopt_compression', 'KHR_mesh_quantization'],
           buffers: [{ byteLength: 8 }, { byteLength: 64 }],
           bufferViews: [
             { buffer: 0, byteOffset: 0, byteLength: 2 },
-            { buffer: 1, byteOffset: 0, byteLength: 64, extensions: { EXT_meshopt_compression: packed } },
+            { buffer: 1, byteOffset: 0, byteLength: 6, extensions: { EXT_meshopt_compression: packed } },
           ],
           images: [{ bufferView: 0 }],
         },
         [50, 51, 0, 0, 1, 2, 3, 4],
       ),
+      (out, count, size, source, mode) => {
+        expect([count, size, mode, ...source]).toEqual([3, 2, 'ATTRIBUTES', 1, 2, 3, 4]);
+        out.fill(9);
+      },
     );
     expect([...(images[0] ?? [])]).toEqual([50, 51]);
     const { json, bin } = read(model);
-    const view = (json.bufferViews as { byteLength: number; extensions: Record<string, typeof packed> }[])[1];
-    expect(view?.byteLength).toBe(64);
-    const kept = view?.extensions.EXT_meshopt_compression as typeof packed;
-    expect(bin(kept.byteOffset, kept.byteLength)).toEqual([1, 2, 3, 4]);
+    expect(json.extensionsUsed).toEqual(['KHR_mesh_quantization']);
+    expect(json.buffers).toHaveLength(1);
+    const view = (json.bufferViews as { buffer: number; byteOffset: number; byteLength: number }[])[1];
+    expect(view).toEqual({ buffer: 0, byteOffset: 0, byteLength: 6 });
+    expect(bin(0, 6)).toEqual([9, 9, 9, 9, 9, 9]);
   });
 });
