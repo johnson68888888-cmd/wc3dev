@@ -80,6 +80,9 @@ model to it. Never keep a model's own size because it was made that way.
   `HOUSE_SIZE` (`src/data/frontier.ts`) scales the canyon's and the grove's houses. Change footprints with them.
 - Scale reach, chest height, hit radius and effect sockets with the body, then watch the skills once.
 
+- Give each new body its row in `data/body-shape.ts` (metres behind, ahead, to the side, low and top, measured on the
+  idle pose at game size). Clicks and the ring under the pointer use it; a test fails while the row is missing.
+
 ## 3. Building upgrades
 
 Use the same ground footprint, foundation, entrance and facing. Add fitted structural parts to the approved

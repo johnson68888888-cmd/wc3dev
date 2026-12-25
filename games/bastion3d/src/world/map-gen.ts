@@ -9,6 +9,7 @@ import { planDomains } from './domain-plan.ts';
 import { clearFront, keepFront, planFront } from './front-grid.ts';
 import { allocGrid, CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, LAYOUT, MAP, N, NN } from './grid.ts';
 import { cornerHeights } from './heights.ts';
+import { keepMap } from './map-copy.ts';
 import { genRamps } from './ramps.ts';
 import { genCliffs, genLevels, lowerStranded } from './relief.ts';
 import { genWater, inland, seaPlan } from './waters.ts';
@@ -101,4 +102,5 @@ export function genMap(m: MapSpec): void {
   openWidePaths();
   LAYOUT.reused = -1;
   LAYOUT.mapVer++;
+  keepMap();
 }

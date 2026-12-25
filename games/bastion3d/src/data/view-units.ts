@@ -18,6 +18,8 @@ export const UNIT_VIEW = {
   ring: { max: 400, segments: 48, inner: 0.48, outer: 0.52, color: [0.37, 1.42, 0.35], opacity: 0.84, y: 0.07 },
   /** ring under a selected zombie: red, its radius per m of body radius */
   enemyRing: { color: [2.2, 0.35, 0.25], perRad: 2.6 },
+  /** ring under whoever a click would select */
+  hoverRing: { own: [0.8, 1.2, 0.8], foe: [1.6, 0.7, 0.6], opacity: 0.45 },
   /** order marker: a ring of radius `size` m closing to `end` × size over `life` s; move / attack colours */
   marker: { size: 1.1, end: 0.3, life: 0.6, y: 0.08, move: [0.5, 2.2, 0.45], attack: [2.4, 0.45, 0.3] },
   /** Shift-queued waypoints of selected soldiers: a line of at most `max` segments, `y` m over the ground */

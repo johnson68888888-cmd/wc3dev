@@ -35,7 +35,7 @@ import { emerging } from './exit-view.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
 import { GUEST_VIEW } from './guest-view.ts';
 import { SOLDIER_LIFT } from './lift.ts';
-import { ring, ringKind, ringsBegin, ringsEnd } from './ring-view.ts';
+import { drawRings } from './ring-view.ts';
 import { fireThrowPhase, guardSwing, shotEnvelope, strikePhase } from './soldier-clock.ts';
 import { formationDetail, loadSoldierFigures } from './soldier-glb.ts';
 import { torchFrame } from './soldier-torch.ts';
@@ -110,18 +110,18 @@ export function uRender(dt: number, gdt: number, a: number): void {
   heroCastStep(inStasis(field, SOL[G.hero.slot]) ? 0 : dt);
   for (const c of allSolCrowds) c.begin();
   glbHeroesBegin(gdt, a, SIM_HZ);
-  ringsBegin();
   footstepsFrame();
   for (const s of SOL) {
     if (!s.alive && !s.dying) continue;
-    if (s.def.guest) guestRing(s, s.def.guest.body, a);
-    else if (inStasis(field, s) || still?.(s)) uDraw(s, 0, 1, 0, true);
+    // whoever brought a guest draws it (guest-view.ts)
+    if (s.def.guest) continue;
+    if (inStasis(field, s) || still?.(s)) uDraw(s, 0, 1, 0, true);
     else uDraw(s, dt, a, lag, false);
   }
   GUEST_VIEW.frame(gdt, a);
   wyrmRender(gdt, a);
   garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
-  ringsEnd(a);
+  drawRings(a);
   torchFrame(SOL, a, CAM.tx, CAM.tz, nightLook());
   queueLines(sel.units);
   rallyFlags(sel.bs);
@@ -215,14 +215,9 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   if (!s.alive || sunk) return;
   footstep(s, x, z);
   if (showHealth(s)) hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);
-  if (sel.units.has(s)) ring(x, z, 1, ringKind(s));
-}
-/** The rest of a guest is drawn by whoever brought it (guest-view.ts). */
-function guestRing(s: Soldier, body: number, a: number): void {
-  if (s.alive && sel.units.has(s)) ring(lerp(s.px, s.x, a), lerp(s.pz, s.z, a), body * 1.6, ringKind(s));
 }
 function deployed(s: Soldier, a: number, lag: number, frozen: boolean): void {
   const x = lerp(s.px, s.x, a);
   const z = lerp(s.pz, s.z, a);
-  if (drawPact(s, x, groundY(x, z), z, a, lag, frozen) && sel.units.has(s)) ring(x, z, s.def.sc * 0.4, ringKind(s));
+  drawPact(s, x, groundY(x, z), z, a, lag, frozen);
 }

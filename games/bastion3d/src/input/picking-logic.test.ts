@@ -1,7 +1,6 @@
 // Vitest: pick radii, screen rectangles, click and box selection rules.
 import { describe, expect, it } from 'vitest';
-import { SOLDIER } from '../data/units.ts';
-import { LOOT_VIEW, PLACE_VIEW } from '../data/view.ts';
+import { LOOT_VIEW } from '../data/view.ts';
 import {
   boxSelect,
   clickClears,
@@ -11,8 +10,6 @@ import {
   type PickSel,
   pickRatio,
   smartTarget,
-  zombieAimY,
-  zombiePickR,
 } from './picking-logic.ts';
 
 const mk = (): PickSel<string, string> => ({ units: new Set(), bs: new Set(), z: null });
@@ -23,18 +20,9 @@ const clear = (s: PickSel<string, string>) => () => {
 };
 
 describe('pick distances', () => {
-  it('small bodies pick at the base radius, big ones from further away', () => {
-    expect(zombiePickR(SOLDIER.rad / 2)).toBe(PLACE_VIEW.pickPx);
-    expect(zombiePickR(SOLDIER.rad * 3)).toBeCloseTo(PLACE_VIEW.pickPx * 3);
-  });
-
   it('ratio is 1 at the pick radius edge and 0 on the point', () => {
     expect(pickRatio(10, 10, 10, 10, 5)).toBe(0);
     expect(pickRatio(15, 10, 10, 10, 5)).toBe(1);
-  });
-
-  it('aims at the chest of the zombie, scaled with its size', () => {
-    expect(zombieAimY(2, 1.5)).toBeCloseTo(2 * 1.5 * PLACE_VIEW.zombiePickY);
   });
 });
 

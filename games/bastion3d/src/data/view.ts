@@ -219,8 +219,6 @@ export const PLACE_VIEW = {
   okGain: 1.5,
   badGain: 1.8,
   pickPx: 26,
-  /** a zombie is picked around this share of its hit height (its chest) */
-  zombiePickY: 0.6,
   terrFade: 8,
   rowMax: 20,
 } as const;

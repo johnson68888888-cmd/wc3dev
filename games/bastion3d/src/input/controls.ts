@@ -44,11 +44,14 @@ import { command } from '../sim/commands.ts';
 import { HUMAN, isEnemy } from '../sim/faction.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
+import { Z } from '../zombies/zombies.ts';
+import { bodyAt } from './body-pick.ts';
 import { buildingAt } from './building-pick.ts';
 import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
 import { BINDINGS, trainIndex } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
-import { clickSelect, dropAt, selectInRect, soldierAt, zombieHover } from './picking.ts';
+import { clickSelect, dropAt, selectInRect } from './picking.ts';
+import { POINTED } from './pointed.ts';
 import { ccSelected, hasGroup, mainBuilding, sel } from './selection.ts';
 
 const _ta = new V3();
@@ -254,8 +257,11 @@ export function controlsUiUpdate(): void {
 }
 
 function cursorHit(x: number, y: number): CursorHit {
-  if (soldierAt(x, y)) return 'own';
-  if (zombieHover(x, y) >= 0) return sel.units.size > 0 ? 'enemy' : 'none';
+  const { s, row } = bodyAt(x, y);
+  POINTED.s = s;
+  POINTED.id = row < 0 ? -1 : Z.id[row];
+  if (s) return 'own';
+  if (row >= 0) return sel.units.size > 0 ? 'enemy' : 'none';
   if (dropAt(x, y) >= 0 && selHeroAny()) return 'drop';
   const b = buildingAt(x, y);
   if (!b) return 'none';
@@ -281,6 +287,8 @@ function cursorUpdate(): void {
   c.x = p.x;
   c.y = p.y;
   let s: CursorState = 'default';
+  POINTED.s = null;
+  POINTED.id = -1;
   if (SESSION.started && p.inside && !dragging() && (!input.locked || pointerOnWorld())) {
     const mode = cursorMode(p.x, p.y);
     s = cursorFor(mode === 'normal' ? cursorHit(p.x, p.y) : 'none', mode);

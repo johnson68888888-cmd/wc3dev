@@ -47,6 +47,7 @@ import {
   terrData,
   trees,
 } from '../world/grid.ts';
+import { restoreMap } from '../world/map-copy.ts';
 import { genMap } from '../world/map-gen.ts';
 import { visionReset, visionUpdate } from '../world/vision.ts';
 import { crowdInit } from '../zombies/crowd.ts';
@@ -172,10 +173,15 @@ export function gameUpdate(dt: number): void {
   outcomeStep();
 }
 
-/** Puts map `m` on the grid (a no-op when it is there already) and sizes the systems that index it. */
+/**
+ * Puts map `m` on the grid (a no-op when it is there already, only the forest put back when trees fell) and sizes the
+ * systems that index it.
+ */
 export function useMap(m: MapSpec): void {
-  if (N > 0 && isMap(m) && !TREE_FELLS.felled) return;
-  genMap(m);
+  const same = N > 0 && isMap(m);
+  if (same && !TREE_FELLS.felled) return;
+  if (same) restoreMap();
+  else genMap(m);
   zGridInit();
   crowdInit();
   flowInit();

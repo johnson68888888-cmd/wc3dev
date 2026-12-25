@@ -4,8 +4,8 @@ import { buildingHoverText } from '../hud/building-hover-text.ts';
 import { domainLines, siteHoverText } from '../hud/site-hover-text.ts';
 import { aim, type RichTip, SESSION, type TipState, tip } from '../hud/state.ts';
 import { hideTip, moveTip } from '../hud/tooltip.tsx';
+import { bodyAt } from '../input/body-pick.ts';
 import { placeUnder } from '../input/building-pick.ts';
-import { soldierAt, zombieHover } from '../input/picking.ts';
 import { input, pointerOnWorld } from '../render/camera.ts';
 import { LAYER, siteName } from '../scenario/layer-gen.ts';
 import { G } from '../sim/game-state.ts';
@@ -32,7 +32,8 @@ function clear(): void {
 
 /** Tip of what is drawn nearest under the pointer: a body in front has none. */
 function tipAt(x: number, y: number): RichTip | null {
-  if (soldierAt(x, y) || zombieHover(x, y) >= 0) return null;
+  const { s, row } = bodyAt(x, y);
+  if (s || row >= 0) return null;
   const { b, site } = placeUnder(x, y);
   if (b) return buildingHoverText(b, bBurning(b));
   const d = LAYER.doc?.sites[site];

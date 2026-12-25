@@ -1,17 +1,8 @@
 // Selection decisions without DOM or camera: pick radii, screen rectangles, click and box selection rules.
-import { SOLDIER } from '../data/units.ts';
-import { LOOT_VIEW, PLACE_VIEW } from '../data/view.ts';
+import { LOOT_VIEW } from '../data/view.ts';
 
 /** Screen rectangle [x0, y0, x1, y1], px. */
 export type Rect = readonly [x0: number, y0: number, x1: number, y1: number];
-
-/** Squared screen distance a soldier pick may reach. */
-export const soldierPickD2 = (): number => PLACE_VIEW.pickPx ** 2;
-
-/** Pick radius, px, of a zombie of body radius `rad`: bigger bodies are picked from further away. */
-export function zombiePickR(rad: number): number {
-  return PLACE_VIEW.pickPx * Math.max(1, rad / SOLDIER.rad);
-}
 
 /** Squared distance from (sx, sy) to (x, y), in units of the pick radius `r` squared (1 = at the edge). */
 export function pickRatio(sx: number, sy: number, x: number, y: number, r: number): number {
@@ -29,11 +20,6 @@ export function dropPickRatio(sx: number, sy: number, sz: number, x: number, y: 
 export function smartTarget(zombieHit: boolean, dropHit: boolean): 'zombie' | 'drop' | 'ground' {
   if (zombieHit) return 'zombie';
   return dropHit ? 'drop' : 'ground';
-}
-
-/** Height above the ground, m, a zombie is aimed at: its chest. */
-export function zombieAimY(hitY: number, scale: number): number {
-  return hitY * scale * PLACE_VIEW.zombiePickY;
 }
 
 /** Screen point (sx, sy) with depth `sz` is in front of the camera and inside the rectangle. */

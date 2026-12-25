@@ -13,8 +13,9 @@ import { HUMAN, isEnemy } from '../sim/faction.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { ackSelected } from '../units/unit-ack.ts';
 import { Z } from '../zombies/zombies.ts';
+import { soldierAt, zombieAt } from './body-pick.ts';
 import { buildingAt } from './building-pick.ts';
-import { dropAt, soldierAt, zombieAt } from './picking.ts';
+import { dropAt } from './picking.ts';
 import { smartTarget } from './picking-logic.ts';
 import { sel } from './selection.ts';
 

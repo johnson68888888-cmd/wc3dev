@@ -219,15 +219,21 @@ export function allocGrid(m: MapSpec): void {
   gCut = new Uint16Array(NN);
   gFire = new Uint8Array(NN);
   gFireWords = new Uint32Array(gFire.buffer, 0, NN >> 2);
-  TREE_FELLS.felled = 0;
-  TREE_FELLS.cells.length = 0;
-  TREE_FELLS.fresh.length = 0;
-  TREE_FELLS.queue.length = 0;
   terrData = new Uint8Array(NN);
   gRotBlock = new Float32Array(NN);
   gLevel = new Uint8Array(NN);
   gWide = new Uint8Array(NN);
   gHeight = new Float32Array(NN);
-  treePos = new Int32Array(NN).fill(-1);
+  treePos = new Int32Array(NN);
+  replant([]);
+}
+/** Puts `forest` in place of the trees and forgets every felling. */
+export function replant(forest: readonly Tree[]): void {
+  treePos.fill(-1);
   trees.length = 0;
+  for (const t of forest) trees.push(t);
+  TREE_FELLS.felled = 0;
+  TREE_FELLS.cells.length = 0;
+  TREE_FELLS.fresh.length = 0;
+  TREE_FELLS.queue.length = 0;
 }
