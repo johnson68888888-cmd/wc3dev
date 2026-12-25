@@ -13,6 +13,7 @@ import { G } from '../sim/game-state.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
 import { Clearing } from './clearing.ts';
+import { dressDomains } from './domain-dress.ts';
 import { clearDomains } from './domain-fill.ts';
 import { openLayer, populate } from './frontier.ts';
 import { siteBoxes, siteRadius } from './site-ground.ts';
@@ -189,6 +190,7 @@ export function layerGen(): void {
   });
   clearDomains((x, z, r) => disc(x, z, r, clear));
   if (felled.size) dropTrees(felled);
+  dressDomains(gSite, LAYER.camps);
 }
 
 /** Index of the doc entry with this id in a layer list, or -1. */

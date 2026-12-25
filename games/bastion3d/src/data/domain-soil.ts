@@ -16,7 +16,7 @@ export interface DomainSoil {
 }
 export const DOMAIN_SOIL: Readonly<Record<DomainId, DomainSoil>> = {
   canyon: { tile: 'cinder', size: 9, loose: false, grass: 0, height: 1, rocks: true },
-  grove: { tile: 'mould', size: 7, loose: true, grass: 1, height: 1.5, rocks: true },
+  grove: { tile: 'mould', size: 9, loose: true, grass: 1, height: 1.5, rocks: true },
   court: { tile: 'seabed', size: 9, loose: true, grass: 0.06, height: 0.8, rocks: false },
   sky: { tile: 'marble', size: 10, loose: false, grass: 0.03, height: 0.7, rocks: false },
   arcane: { tile: 'astral', size: 10, loose: false, grass: 0.03, height: 0.7, rocks: false },

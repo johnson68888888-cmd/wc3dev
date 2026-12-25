@@ -187,11 +187,12 @@ test('a seeded game with waves called every 400 steps never has a non-finite zom
 // Camp tier and refill time are hashed. Five more guards find free cells on the large map.
 // Rune positions now use deterministic trigonometry. The counts and budgets stay unchanged.
 // The crowned stag's camp joined the large map; his state is hashed.
+// What dresses the domains stands on the ground the camps and sleepers are drawn from.
 test('dormant spawn: pinned zombie count and state hash (default map, large map), large map within budget', () => {
   newGame(1);
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([679, 9, '2b66d2dd']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([679, 9, '61759c62']);
   newGame(1, 1, { ...DEFAULT_MAP, size: 'large' });
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([1364, 21, 'a6a49259']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([1423, 22, '64b7c4ac']);
   let best = Number.POSITIVE_INFINITY;
   for (let k = 0; k < 5; k++) {
     zClear();
@@ -224,7 +225,7 @@ test('a seeded night: queue draining keeps the state hash after 400 steps', () =
   newGame(0.6, 7);
   command({ t: 'callWave' });
   for (let s = 0; s < 400; s++) simStep(1 / SIM_HZ);
-  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 579, '4328cc5f']);
+  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 579, '35e202dc']);
 });
 
 test('no sleeper starts on a cell the flow field cannot reach (it would never wake or move)', () => {

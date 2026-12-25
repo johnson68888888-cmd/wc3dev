@@ -35,7 +35,8 @@ export function fillDomains(pick: Clearing, out: Field): void {
   for (const d of DOMAINS) settle(d, pick, out);
 }
 /** Which way the gate of `d` looks: the quarter nearest to the player's base. */
-const gateOf = (d: DomainSpot): Quarter => (((Math.round((d.away + Math.PI) / (Math.PI / 2)) % 4) + 4) % 4) as Quarter;
+export const gateOf = (d: DomainSpot): Quarter =>
+  (((Math.round((d.away + Math.PI) / (Math.PI / 2)) % 4) + 4) % 4) as Quarter;
 function settle(d: DomainSpot, pick: Clearing, out: Field): void {
   const def = DOMAIN[d.id];
   const { sites, packs } = (d.march && def.march) || def;

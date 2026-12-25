@@ -29,6 +29,10 @@ ETC1S and takes UASTC for a map whose error is too high for it (`ETC1S_FROM`). T
 `node games/bastion3d/tools/ktx2.mjs <file.glb>...` converts a GLB packed by another tool in place.
 The cliffs of every map wear `terrain/cliff` as a tiling rock face: `node games/bastion3d/tools/cliff-tile.mjs` draws
 both sides of its source.glb straight on into `src/assets/ground/cliff*.webp` (needs `GLTF_TOOLS` only).
+`dress/` holds what dresses the neutral domains and the horde's camps: `node games/bastion3d/tools/dress/pack.mjs
+<delivery folder>` reduces, packs and files them. The five domain grounds (`ground/cinder`, `mould`, `seabed`,
+`marble`, `astral`) are images only, from Tripo's image generator: `reference.webp` is the full-size original of
+`src/assets/ground/<name>.webp`.
 The original Tripo downloads stay outside Git. Raw paths are relative to D:\w3cdev-art. Use the task id
 to identify the source, including previously text-generated props with no image. Legacy assets without a
 verified Tripo task are recorded separately. Unknown history is left empty.

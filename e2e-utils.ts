@@ -79,7 +79,7 @@ export const BUDGET = { drawCalls: 300, triangles: 10_000_000 } as const;
 /** Cheapest-quality-step budgets (weak integrated GPUs; counts need no GPU). */
 export const LOW_BUDGET = { drawCalls: 150, triangles: 3_000_000 } as const;
 /** Most render pipelines a game may compile (each is a shader compile at load, on every device). */
-const PIPELINE_BUDGET = 80;
+const PIPELINE_BUDGET = 81;
 
 type PipelineDbg = {
   __dbg: { renderer: { _pipelines: { caches: Map<unknown, unknown> }; backend: Record<string, unknown> } };

@@ -20,6 +20,7 @@ import { M } from '../render/materials.ts';
 import { camera, detail, moon, scene, stage } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { footprintReset } from '../units/footprint-view.ts';
+import { dressCells } from '../world/dress-view.ts';
 import { foggedMat, fogLight } from '../world/fog-tex.ts';
 import { type Tree, trees } from '../world/grid.ts';
 import { groundH } from '../world/ground.ts';
@@ -194,6 +195,9 @@ export function forestBuild(): void {
   forest();
   regrowViewReset();
   rocksBuild();
+  const dress = dressCells();
+  for (const c of dress.seen) add(c);
+  for (const c of dress.cast) add(c, shadowOnly);
 }
 
 function topOf(g: THREE.BufferGeometry): number {

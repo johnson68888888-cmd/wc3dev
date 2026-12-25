@@ -3,7 +3,7 @@ import { type Baked, bakeLayers, bakeQueued, bakeTexture } from '@wc3dev/render'
 import { ALPHA_PATTERNS } from './bake-alpha.ts';
 import { BUILD_PATTERNS } from './bake-build.ts';
 import { GROUND_PATTERNS } from './bake-ground.ts';
-import { SOIL_PATTERNS } from './bake-soil.ts';
+import { SOIL_PATTERNS, soilReady } from './bake-soil.ts';
 import { renderer } from './render.ts';
 
 const PATTERNS = { ...BUILD_PATTERNS, ...GROUND_PATTERNS, ...SOIL_PATTERNS, ...ALPHA_PATTERNS };
@@ -71,7 +71,7 @@ const GROUND_BAKED = Object.fromEntries(
   ]),
 ) as Record<GroundSet, Baked>;
 /** Settles once all of them are drawn; materials can be built before. */
-export const baked: Promise<void> = bakeQueued(renderer);
+export const baked: Promise<void> = soilReady.then(() => bakeQueued(renderer));
 /** A ground layer: its array texture pair and layer index (sample with `.depth(layer)`). */
 export function groundLayer(name: GroundName): { tx: Baked; layer: number } {
   for (const [k, set] of Object.entries(GROUND_SETS)) {

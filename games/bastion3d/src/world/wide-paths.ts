@@ -5,6 +5,7 @@ import { widePaths } from '@wc3dev/kernels';
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { WAVE_DEF } from '../data/game.ts';
 import { FOREST, WIDE } from '../data/map.ts';
+import { DRESSED } from '../scenario/domain-dress.ts';
 import { LAYER, siteBody } from '../scenario/layer-gen.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gWide, HALF, N } from './grid.ts';
 
@@ -25,8 +26,8 @@ export function openWidePaths(): void {
   const e = WAVE_DEF.edge;
   // The path kernel treats cliffs and water as permanent blockers. Give it the actual
   // footprint before joining clearings, without baking owners or opened caches into terrain.
-  const terrain = LAYER.fixed ? gBlock.slice() : gBlock;
-  if (LAYER.fixed) {
+  const terrain = LAYER.fixed || DRESSED.length ? gBlock.slice() : gBlock;
+  if (terrain !== gBlock) {
     for (let k = 0; k < LAYER.fixed; k++) siteBody(k, true, terrain);
     for (let c = 0; c < terrain.length; c++) if (terrain[c] === CELL.site) terrain[c] = CELL.cliff;
   }

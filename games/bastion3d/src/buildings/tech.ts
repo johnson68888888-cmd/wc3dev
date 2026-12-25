@@ -39,6 +39,7 @@ const BLOCKED_BY: Record<number, string> = {
   [CELL.building]: why('occupied'),
   [CELL.water]: why('water'),
   [CELL.cliff]: why('cliff'),
+  [CELL.site]: why('siteHere'),
 };
 export const SHORE_REACH = 3;
 

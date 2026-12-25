@@ -14,7 +14,7 @@ import { heroPilot } from './control-state.ts';
 
 test('ordinary game keeps its state hash', () => {
   replayGame(1, 5, [], 500);
-  expect(stateHash()).toBe('2f4b3efc');
+  expect(stateHash()).toBe('5a86cb7b');
 });
 
 function until(step: number): void {
