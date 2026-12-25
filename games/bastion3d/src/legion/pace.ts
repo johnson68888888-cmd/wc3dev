@@ -8,7 +8,6 @@ import { Z } from '../zombies/zombies.ts';
 export function paceOf(i: number, plain: number): number {
   const howled = Z.rage[i] > G.time ? ELITE_PASSIVE.howl.pace : 1;
   const unit = hostType(Z.host[i]);
-  if (!unit) return plain * howled;
-  const prey = unit.id === 'E04' && Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : undefined;
-  return unit.speed * Math.max(howled, prey && prey.bleed > 0 ? ELITE_PASSIVE.scent : 1);
+  const prey = unit?.id === 'E04' && Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : undefined;
+  return plain * Math.max(howled, prey && prey.bleed > 0 ? ELITE_PASSIVE.scent : 1);
 }

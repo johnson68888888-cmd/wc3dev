@@ -86,7 +86,7 @@ test('the pounce lands beside the farthest man in reach and opens a wound', () =
   for (let t = 0; t < 1; t += DT) woundStep(far, DT);
   expect(far.hp).toBeLessThan(hp);
   Z.tgt[row] = far.slot;
-  expect(paceOf(row, 1)).toBeCloseTo(HOST[Z.host[row] - 1].speed * ELITE_PASSIVE.scent, 5);
+  expect(paceOf(row, 1)).toBeCloseTo(ELITE_PASSIVE.scent, 5);
 });
 test('the howl drives runners on, not walkers', () => {
   actor('E04');

@@ -1,4 +1,5 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages.
+
 import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
 import { hordeCallAt, hordeVoiceReset } from '../audio/horde-voice.ts';
@@ -11,10 +12,10 @@ import { campTitle } from '../data/camps.ts';
 import { CODEX } from '../data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from '../data/event-fx.ts';
 import { CANTICLE, HELL_FATHER } from '../data/father.ts';
+import { LEGION_STATS } from '../data/foe-stats.ts';
 import { HELL } from '../data/game.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
-import { ELITE } from '../data/night.ts';
 import { Q } from '../data/quality.ts';
 import { waveLimit } from '../data/rules.ts';
 import { SETS } from '../data/sets.ts';
@@ -235,12 +236,12 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
 ON[E.eliteDie] = (x, _y, z, gold, e) => {
   if (e !== 2) return;
   play(EVENT_FX.championDie, x, 0, z);
-  msg(t`${ELITE[2].name}倒下了：+${gold} 金币，掉落了物品`, 'good');
+  msg(t`${LEGION_STATS.C01.name}倒下了：+${gold} 金币，掉落了物品`, 'good');
 };
 ON[E.champion] = (x, _y, z) => {
   play(EVENT_FX.champion, x, 0, z);
   hordeCallAt('champion', 'select', x, z);
-  msg(t`${ELITE[2].name}领着尸潮来了！`, 'warn');
+  msg(t`${LEGION_STATS.C01.name}领着尸潮来了！`, 'warn');
 };
 ON[E.nightFall] = (_x, _y, _z, k) => {
   meltFlush();

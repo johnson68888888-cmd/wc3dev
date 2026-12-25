@@ -1,8 +1,9 @@
 // The champion of a night wave and the leader of a camp or a nest fight as the prelate and the brood mother; their
 // rank goes on deciding health, bounty and names.
+
 import { expect, test } from 'vitest';
+import { LEGION_STATS } from '../data/foe-stats.ts';
 import { hostType } from '../data/legion.ts';
-import { ELITE } from '../data/night.ts';
 import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { freshGame, runSim } from '../dev/test-fixtures.ts';
 import { zombieName } from '../hud/zombie-name.ts';
@@ -47,7 +48,7 @@ test('a champion keeps the health of its rank', () => {
   const i = zSpawn(ZTYPE.fat, 0, 10);
   const was = Z.mhp[i];
   makeElite(i, ZRANK.champion);
-  expect(Z.mhp[i] / was).toBeCloseTo(ELITE[ZRANK.champion].hp);
-  expect(zombieName(i)).toBe(ELITE[ZRANK.champion].name);
+  expect(Z.mhp[i]).toBeCloseTo((was / ZT[ZTYPE.fat].hp) * LEGION_STATS.C01.hp);
+  expect(zombieName(i)).toBe(LEGION_STATS.C01.name);
   expect(ZT[Z.type[i]].hp).toBeGreaterThan(0);
 });

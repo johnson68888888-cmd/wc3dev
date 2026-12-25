@@ -95,14 +95,14 @@ export const SITE_PARTS: Record<FrontierSite, readonly Part[]> = {
   'arcane-portal': [],
 };
 export const WILDLIFE = {
-  wolf: { rank: 11, tier: 0, hp: 185, count: 3, height: 1.14, range: 1.6 },
-  bear: { rank: 12, tier: 1, hp: 1050, count: 1, height: 1.95, range: 1.85 },
-  ogre: { rank: 13, tier: 1, hp: 1300, count: 1, height: 2.92, range: 2.42 },
-  'stone-warden': { rank: 14, tier: 2, hp: 2200, count: 1, height: 3.1, range: 2.65 },
-  'tomb-oak': { rank: 16, tier: 2, hp: 2400, count: 1, height: 4.42, range: 2.55 },
-  'tusk-boar': { rank: 17, tier: 1, hp: 520, count: 2, height: 1.94, range: 2.15 },
-  'web-spider': { rank: 18, tier: 0, hp: 245, count: 2, height: 1.74, range: 1.6 },
-  'iron-stag-beetle': { rank: 19, tier: 1, hp: 950, count: 1, height: 1.66, range: 2.4 },
+  wolf: { rank: 11, tier: 0, count: 3, height: 1.14 },
+  bear: { rank: 12, tier: 1, count: 1, height: 1.95 },
+  ogre: { rank: 13, tier: 1, count: 1, height: 2.92 },
+  'stone-warden': { rank: 14, tier: 2, count: 1, height: 3.1 },
+  'tomb-oak': { rank: 16, tier: 2, count: 1, height: 4.42 },
+  'tusk-boar': { rank: 17, tier: 1, count: 2, height: 1.94 },
+  'web-spider': { rank: 18, tier: 0, count: 2, height: 1.74 },
+  'iron-stag-beetle': { rank: 19, tier: 1, count: 1, height: 1.66 },
 } as const;
 export const WILD_RANK = {
   wolf: WILDLIFE.wolf.rank,

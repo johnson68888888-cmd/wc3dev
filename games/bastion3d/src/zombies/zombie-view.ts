@@ -1,4 +1,5 @@
 // Zombie view: instanced Tripo crowds (near and coarse distant), blob shadows and health bars.
+
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd } from '@wc3dev/figure';
 import * as THREE from 'three/webgpu';
@@ -8,6 +9,7 @@ import { beginField, drawWild } from '../caldera/field-view.ts';
 import { drawGuardian } from '../caldera/view.ts';
 import { CROWD_LOOKS, crowdVariant } from '../data/crowd-variants.ts';
 import { DUTY_VIEW } from '../data/duty.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { wildKind } from '../data/frontier.ts';
 import { guardOf } from '../data/hall-posts.ts';
 import { HORDE_DUST } from '../data/horde-dust.ts';
@@ -15,7 +17,7 @@ import { lordOf } from '../data/lords.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
 import { impactWeight, statusPose, ZSTYLE } from '../data/zombie-pose.ts';
-import { guardOffset, SPITTER, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { guardOffset, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { drawVerses } from '../fx/father-rites.ts';
 import { awaitingRound } from '../fx/line-impact.ts';
@@ -145,7 +147,7 @@ function zombieStyle(type: number, rank: number): number {
 }
 function zResponse(i: number, dead: boolean, m: Crowd['next']): void {
   if (Z.rank[i] === ZRANK.spitter && m.mode === ANIM.attack) {
-    m.mt *= ZT[Z.type[i]].atk / SPITTER.atk;
+    m.mt *= ZT[Z.type[i]].rate / SPECIAL_STATS.spitter.rate;
     m.vr = 0;
   }
   const age = G.time - Z.hitT[i];

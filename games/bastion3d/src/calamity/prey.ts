@@ -1,7 +1,8 @@
 // Whom a calamity hunts: soldiers, heroes and buildings behind one shape, and what it may do to each. Heroes are thrown
 // half as far and held a moment at most; giants, bosses and walls only bleed.
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
-import { HEFT, heftOf } from '../data/heft.ts';
+import { HEFT } from '../data/foe-stats.ts';
+import { heftOf } from '../data/heft.ts';
 import { canHit } from '../sim/faction.ts';
 import { dazeSoldier, shoveSoldier, sunderSoldier } from '../units/ailments.ts';
 import { houseKey, houseOf, soldierOf } from '../units/foes.ts';

@@ -1,7 +1,8 @@
 // What enemy skills leave on a soldier: dazed (stands still), slowed, bleeding, silenced, sundered (less armour) and
 // being thrown. Also the one place health is given back, since the crowned stag's aura halves healing.
 
-import { HEFT, heftOf, throwShare } from '../data/heft.ts';
+import { HEFT } from '../data/foe-stats.ts';
+import { heftOf, throwShare } from '../data/heft.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
 import { canHit } from '../sim/faction.ts';

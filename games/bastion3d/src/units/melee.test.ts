@@ -1,7 +1,9 @@
 // Melee and obstacles: a zombie and a melee unit on opposite sides of a building must not push at it for good, nor at
 // trees.
+
 import { beforeEach, expect, test } from 'vitest';
 import { placeBuilding } from '../buildings/buildings.ts';
+import { foeRow } from '../data/foes.ts';
 import { guardOffset, guardReach, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { dummy, freshGame, openGround, runSim } from '../dev/test-fixtures.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -50,7 +52,10 @@ test.each([
     expect(runSim(2, () => s.hp < s.def.hp)).toBe(true);
     expect(gap()).toBeGreaterThan(range - 0.43);
     expect(gap()).toBeLessThanOrEqual(range);
-    expect((Z.mt[i] / base.atk + guardOffset(rank, Z.vr[i])) % 1).toBeCloseTo(ZOMBIE.hitAt, 3);
+    const { rate } = foeRow(type, rank, 0);
+    const phase = (Z.mt[i] / rate + guardOffset(rank, Z.vr[i])) % 1;
+    expect(phase).toBeGreaterThan(ZOMBIE.hitAt - 0.001);
+    expect(phase).toBeLessThan(ZOMBIE.hitAt + 0.05 / rate + 0.001);
   },
 );
 

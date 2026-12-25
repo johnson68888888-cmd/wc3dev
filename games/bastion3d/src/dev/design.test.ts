@@ -191,7 +191,7 @@ test('DESIGN.md zombie table and waking rules match ZT / ZOMBIE', () => {
     expect(row(rows, t.name).slice(1)).toEqual([
       `${t.hp}`,
       `${t.spd}`,
-      `${t.dmg} / ${t.atk} 秒`,
+      `${t.dmg} / ${t.rate} 秒`,
       i ? `第 ${from[i]} 波起` : '一直',
     ]);
   }

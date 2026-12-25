@@ -1,14 +1,10 @@
 [
   {
     "id": "F02",
-    "name": "断日傀皇",
     "site": "F01",
     "title": "万骸王庭",
     "height": 6.4,
     "stride": 2.069,
-    "range": 6.49,
-    "speed": 1.83,
-    "hp": 3270,
     "boss": true,
     "passive": {
       "name": "余烬王冠",
@@ -25,7 +21,6 @@
         "duration": 2.15,
         "skill": {
           "name": "王锤重击",
-          "amount": 78,
           "hit": 0.471,
           "r": 2.01
         },
@@ -37,8 +32,7 @@
             "time": 1.01265,
             "x": 6.20164,
             "z": -1.35022,
-            "r": 2.01,
-            "amount": 78
+            "r": 2.01
           }
         ]
       },
@@ -334,14 +328,10 @@
   },
   {
     "id": "F04",
-    "name": "血茧圣母",
     "site": "F03",
     "title": "血茧圣殿",
     "height": 6,
     "stride": 1.653,
-    "range": 10.5,
-    "speed": 1.66,
-    "hp": 3270,
     "boss": true,
     "passive": {
       "name": "凝血成茧",
@@ -358,7 +348,6 @@
         "duration": 1.94,
         "skill": {
           "name": "血丝刺",
-          "amount": 70,
           "release": 0.38,
           "hit": 0.703,
           "r": 1.4
@@ -372,7 +361,6 @@
             "x": 10.5,
             "z": 0,
             "r": 1.4,
-            "amount": 70,
             "origin": [2.754, 4.2384, 0.6856],
             "release": 0.7372
           }
@@ -600,14 +588,10 @@
   },
   {
     "id": "F06",
-    "name": "三首噬魂龙",
     "site": "F05",
     "title": "葬龙大墓",
     "height": 5.8,
     "stride": 1.555,
-    "range": 5.92,
-    "speed": 1.53,
-    "hp": 3270,
     "boss": true,
     "passive": {
       "name": "三魂共鸣",
@@ -624,7 +608,6 @@
         "duration": 1.65,
         "skill": {
           "name": "噬魂撕咬",
-          "amount": 92,
           "hit": 0.448,
           "r": 1.55
         },
@@ -637,7 +620,6 @@
             "x": 5.84926,
             "z": -0.42554,
             "r": 1.55,
-            "amount": 92,
             "head": 1
           }
         ]
@@ -1240,14 +1222,10 @@
   },
   {
     "id": "F08",
-    "name": "断枷狱主",
     "site": "F07",
     "title": "断枷地牢",
     "height": 6.1,
     "stride": 2.166,
-    "range": 5.51,
-    "speed": 1.86,
-    "hp": 3270,
     "boss": true,
     "passive": {
       "name": "腐毒入髓",
@@ -1263,7 +1241,6 @@
         "duration": 1.98,
         "skill": {
           "name": "狱主重拳",
-          "amount": 93,
           "hit": 0.468,
           "r": 1.5
         },
@@ -1275,8 +1252,7 @@
             "time": 0.92664,
             "x": 5.66066,
             "z": 0.6214,
-            "r": 1.5,
-            "amount": 93
+            "r": 1.5
           }
         ]
       },
@@ -1515,14 +1491,10 @@
   },
   {
     "id": "U01",
-    "name": "负城巨尸",
     "site": "B01",
     "title": "铸骨熔炉",
     "height": 3.25,
     "stride": 1.063,
-    "range": 2.84,
-    "speed": 1.64,
-    "hp": 795,
     "boss": false,
     "moves": [
       {
@@ -1532,7 +1504,6 @@
         "start": 0,
         "skill": {
           "name": "重拳",
-          "amount": 57,
           "cd": 0
         },
         "events": [
@@ -1541,8 +1512,7 @@
             "x": 2.84,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 57
+            "kind": "strike"
           }
         ]
       }
@@ -1550,14 +1520,10 @@
   },
   {
     "id": "U02",
-    "name": "腐囊炮兽",
     "site": "B02",
     "title": "瘟疫酿坊",
     "height": 2.25,
     "stride": 0.7155,
-    "range": 7.9,
-    "speed": 1.55,
-    "hp": 795,
     "boss": false,
     "moves": [
       {
@@ -1567,7 +1533,6 @@
         "start": 0,
         "skill": {
           "name": "抛射",
-          "amount": 57,
           "cd": 0
         },
         "events": [
@@ -1576,8 +1541,7 @@
             "x": 7.9,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 57
+            "kind": "strike"
           }
         ]
       }
@@ -1585,14 +1549,10 @@
   },
   {
     "id": "U03",
-    "name": "骨面夜枭",
     "site": "B03",
     "title": "丧钟楼",
     "height": 2.85,
     "stride": 5.244,
-    "range": 2.31,
-    "speed": 2.65,
-    "hp": 795,
     "boss": false,
     "moves": [
       {
@@ -1602,7 +1562,6 @@
         "start": 0,
         "skill": {
           "name": "掠击",
-          "amount": 57,
           "cd": 0
         },
         "events": [
@@ -1611,8 +1570,7 @@
             "x": 2.31,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 57
+            "kind": "strike"
           }
         ]
       }
@@ -1620,14 +1578,10 @@
   },
   {
     "id": "U04",
-    "name": "裂地潜虫",
     "site": "B04",
     "title": "地喉井",
     "height": 1.65,
     "stride": 0.7161,
-    "range": 1.72,
-    "speed": 1.6,
-    "hp": 795,
     "boss": false,
     "moves": [
       {
@@ -1637,7 +1591,6 @@
         "start": 0,
         "skill": {
           "name": "夹击",
-          "amount": 57,
           "cd": 0
         },
         "events": [
@@ -1646,8 +1599,7 @@
             "x": 1.72,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 57
+            "kind": "strike"
           }
         ]
       }
@@ -1655,14 +1607,10 @@
   },
   {
     "id": "U05",
-    "name": "绯纱殓母",
     "site": "B05",
     "title": "缝尸工坊",
     "height": 2.45,
     "stride": 2.842,
-    "range": 6.4,
-    "speed": 2.25,
-    "hp": 795,
     "boss": false,
     "moves": [
       {
@@ -1672,7 +1620,6 @@
         "start": 0,
         "skill": {
           "name": "飞针",
-          "amount": 57,
           "cd": 0
         },
         "events": [
@@ -1681,8 +1628,7 @@
             "x": 6.4,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 57
+            "kind": "strike"
           }
         ]
       }
@@ -1690,14 +1636,10 @@
   },
   {
     "id": "U06",
-    "name": "引魂魇",
     "site": "B06",
     "title": "引魂灯塔",
     "height": 2.63,
     "stride": 3.0508,
-    "range": 6.1,
-    "speed": 2.25,
-    "hp": 795,
     "boss": false,
     "moves": [
       {
@@ -1707,7 +1649,6 @@
         "start": 0,
         "skill": {
           "name": "魂火",
-          "amount": 57,
           "cd": 0
         },
         "events": [
@@ -1716,8 +1657,7 @@
             "x": 6.1,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 57
+            "kind": "strike"
           }
         ]
       }
@@ -1725,14 +1665,10 @@
   },
   {
     "id": "S02",
-    "name": "错臂缝尸",
     "site": "S01",
     "title": "拼尸作坊",
     "height": 2.25,
     "stride": 1.098,
-    "range": 1.86,
-    "speed": 2.21,
-    "hp": 795,
     "boss": false,
     "moves": [
       {
@@ -1742,7 +1678,6 @@
         "start": 0,
         "skill": {
           "name": "挥击",
-          "amount": 57,
           "cd": 0
         },
         "events": [
@@ -1751,8 +1686,7 @@
             "x": 1.86,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 57
+            "kind": "strike"
           }
         ]
       }
@@ -1760,14 +1694,10 @@
   },
   {
     "id": "S04",
-    "name": "拼骨尸犬",
     "site": "S03",
     "title": "兽骨缝棚",
     "height": 1.67,
     "stride": 1.032,
-    "range": 1.65,
-    "speed": 3.67,
-    "hp": 795,
     "boss": false,
     "moves": [
       {
@@ -1777,7 +1707,6 @@
         "start": 0,
         "skill": {
           "name": "撕咬",
-          "amount": 57,
           "cd": 0
         },
         "events": [
@@ -1786,8 +1715,7 @@
             "x": 1.65,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 57
+            "kind": "strike"
           }
         ]
       }
@@ -1795,14 +1723,10 @@
   },
   {
     "id": "S06",
-    "name": "双生缝尸",
     "site": "S05",
     "title": "双生孵床",
     "height": 2.7,
     "stride": 1.061,
-    "range": 1.95,
-    "speed": 1.98,
-    "hp": 795,
     "boss": false,
     "moves": [
       {
@@ -1812,7 +1736,6 @@
         "start": 0,
         "skill": {
           "name": "重击",
-          "amount": 57,
           "cd": 0
         },
         "events": [
@@ -1821,8 +1744,7 @@
             "x": 1.95,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 57
+            "kind": "strike"
           }
         ]
       }
@@ -1830,14 +1752,10 @@
   },
   {
     "id": "E02",
-    "name": "铆骨刑卫",
     "site": "E01",
     "title": "铆骨重铸场",
     "height": 3.7,
     "stride": 1.373,
-    "range": 4.17,
-    "speed": 1.98,
-    "hp": 1110,
     "boss": false,
     "moves": [
       {
@@ -1847,7 +1765,6 @@
         "start": 0,
         "skill": {
           "name": "横劈",
-          "amount": 83,
           "cd": 0
         },
         "events": [
@@ -1856,8 +1773,7 @@
             "x": 4.17,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 83
+            "kind": "strike"
           }
         ]
       }
@@ -1865,14 +1781,10 @@
   },
   {
     "id": "E04",
-    "name": "双首猎爵",
     "site": "E03",
     "title": "猎骸囚笼",
     "height": 2.8,
     "stride": 1.383,
-    "range": 2.91,
-    "speed": 2.65,
-    "hp": 1110,
     "boss": false,
     "moves": [
       {
@@ -1882,7 +1794,6 @@
         "start": 0,
         "skill": {
           "name": "扑咬",
-          "amount": 83,
           "cd": 0
         },
         "events": [
@@ -1891,8 +1802,7 @@
             "x": 2.91,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 83
+            "kind": "strike"
           }
         ]
       }
@@ -1900,14 +1810,10 @@
   },
   {
     "id": "E06",
-    "name": "裂音女妖",
     "site": "E05",
     "title": "哀鸣风琴塔",
     "height": 3.2,
     "stride": 3.712,
-    "range": 7.3,
-    "speed": 2.25,
-    "hp": 1110,
     "boss": false,
     "moves": [
       {
@@ -1917,7 +1823,6 @@
         "start": 0,
         "skill": {
           "name": "音刃",
-          "amount": 83,
           "cd": 0
         },
         "events": [
@@ -1926,8 +1831,7 @@
             "x": 7.3,
             "z": 0,
             "r": 1.16,
-            "kind": "strike",
-            "amount": 83
+            "kind": "strike"
           }
         ]
       }
@@ -1935,13 +1839,9 @@
   },
   {
     "id": "C01",
-    "name": "腐化巨尸",
     "title": "蚀日祭司",
     "height": 4.1,
     "stride": 2.04,
-    "range": 3,
-    "speed": 1.75,
-    "hp": 1500,
     "boss": false,
     "moves": [
       {
@@ -1951,7 +1851,6 @@
         "start": 0,
         "skill": {
           "name": "日杖重击",
-          "amount": 62,
           "cd": 0
         },
         "events": [
@@ -1960,8 +1859,7 @@
             "x": 3,
             "z": 0,
             "r": 1.35,
-            "kind": "strike",
-            "amount": 62
+            "kind": "strike"
           }
         ]
       }
@@ -1969,13 +1867,9 @@
   },
   {
     "id": "C02",
-    "name": "营地首领",
     "title": "织喉蛛母",
     "height": 3.5,
     "stride": 2.644,
-    "range": 2.6,
-    "speed": 2.2,
-    "hp": 1300,
     "boss": false,
     "moves": [
       {
@@ -1985,7 +1879,6 @@
         "start": 0,
         "skill": {
           "name": "镰肢连刺",
-          "amount": 34,
           "cd": 0
         },
         "events": [
@@ -1994,16 +1887,14 @@
             "x": 2.6,
             "z": 0,
             "r": 1,
-            "kind": "strike",
-            "amount": 34
+            "kind": "strike"
           },
           {
             "time": 0.868,
             "x": 2.6,
             "z": 0,
             "r": 1,
-            "kind": "strike",
-            "amount": 34
+            "kind": "strike"
           }
         ]
       }

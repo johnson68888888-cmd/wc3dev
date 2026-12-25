@@ -1,8 +1,9 @@
 // Short-range separation before applying the terrain slide.
 import { hypot } from '@wc3dev/core';
 import { MOUNTAIN_LORD } from '../data/caldera.ts';
+import { foeRow } from '../data/foes.ts';
 import { BODY, bodyOf } from '../data/girth.ts';
-import { HEFTS, heftOf, YIELD, zombieHeft } from '../data/heft.ts';
+import { HEFTS, heftOf, YIELD } from '../data/heft.ts';
 import { isGiant } from '../data/lords.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZOMBIE, ZRANK, ZT } from '../data/zombies.ts';
@@ -44,7 +45,7 @@ function zombiePush(s: Soldier, dt: number): void {
     const d2 = hd2[k];
     if (d2 >= rr * rr || d2 <= 1e-6) continue;
     const d = Math.sqrt(d2);
-    const share = YIELD[own + zombieHeft(Z.type[j], Z.rank[j], Z.host[j])];
+    const share = YIELD[own + foeRow(Z.type[j], Z.rank[j], Z.host[j]).heft];
     let p = ((rr - d) / d) * share;
     if (focus && Z.id[j] !== s.order.target && !zBoss(j) && Z.rank[j] !== ZRANK.leader) {
       makeRoom(s, j, rr - d, dt);

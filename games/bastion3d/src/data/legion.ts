@@ -1,4 +1,5 @@
 // Contact paths sampled from the shipped rigs. X points forward, Z to the attacker's left.
+import { LEGION_STATS, type LegionId } from './foe-stats.ts';
 import { HOST_SKILLS } from './host-skills.ts';
 import tracks from './legion-tracks.json' with { type: 'json' };
 export interface Strike {
@@ -76,23 +77,28 @@ export interface HostType {
   passive?: { name: string; text: string };
   moves: readonly Technique[];
 }
-/** The tracks measure how far a blow goes; those who strike with their own limbs stop this much (m) further off, at
- *  the victim's skin and not at the middle of its body. */
-const SKIN = 0.3;
-const BY_HAND = new Set(['U01', 'U03', 'U04', 'S02', 'S04', 'S06', 'E02', 'E04', 'C02']);
-const dressed = (track: Omit<HostType, 'sight'>): HostType => {
-  const raw = BY_HAND.has(track.id) ? { ...track, range: track.range + SKIN } : track;
-  const own = HOST_SKILLS[raw.id];
-  const u = { ...raw, sight: Math.max(raw.range, ...(own?.moves ?? []).map((m) => m.range ?? 0)) };
-  if (!own) return u;
-  const more = own.moves.map((m, i) => ({ ...m, key: 'QWE'[i] }));
-  return {
-    ...u,
-    height: own.height ?? u.height,
-    passive: own.passive,
-    moves: [...u.moves.map((m) => ({ ...m, ...own.blow })), ...more],
+type Track = (typeof tracks)[number];
+/** The track's clock and contacts with the table's numbers: the basic blow takes its amount from the row. */
+function dressed(track: Track): HostType {
+  const { name, hp, dmg, range, spd } = LEGION_STATS[track.id as LegionId];
+  const own = HOST_SKILLS[track.id];
+  const [basic, ...rest] = track.moves as readonly Technique[];
+  const plain: Technique = {
+    ...basic,
+    skill: { ...basic.skill, amount: dmg },
+    events: basic.events.map((e) => ({ ...e, amount: dmg })),
+    ...own?.blow,
   };
-};
+  const more = own?.moves.map((m, i) => ({ ...m, key: 'QWE'[i] })) ?? [];
+  return {
+    ...track,
+    ...{ name, hp, range, speed: spd },
+    sight: Math.max(range, ...more.map((m) => m.range ?? 0)),
+    height: own?.height ?? track.height,
+    passive: own?.passive ?? track.passive,
+    moves: [plain, ...rest, ...more],
+  };
+}
 export const HOST: readonly HostType[] = tracks.map(dressed);
 export const hostType = (slot: number): HostType | undefined => HOST[slot - 1];
 export const HOST_WEAPONS: Record<string, string> = { F02: 'W03', U05: 'W01', E02: 'W02', C01: 'W04' };

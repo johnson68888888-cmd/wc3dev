@@ -70,7 +70,7 @@ export function zNearestScan(
     const d = Math.sqrt(hd2[k] as number) - ZT[Z.type[i]].rad;
     if (d > range) continue;
     const t = ZT[Z.type[i]];
-    const near = focus ? (Z.hp[i] * t.atk) / t.dmg + d * ARMY.focusNear : d;
+    const near = focus ? (Z.hp[i] * t.rate) / t.dmg + d * ARMY.focusNear : d;
     const s = score(i, near);
     // the filter runs only for a candidate that beats the best so far: at most one ray per zombie per scan
     if (s < bd && (reach === null || reach(i)) && (ok === null || ok(i))) {

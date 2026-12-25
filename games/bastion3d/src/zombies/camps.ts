@@ -1,7 +1,9 @@
 // Neutral camps (data/camps.ts): placed on a new map with their sleeping guards (gear: loot.ts, pickup.ts).
+
 import { hypot, rng } from '@wc3dev/core';
 import { furnaceState } from '../caldera/state.ts';
 import { CAMPS } from '../data/camps.ts';
+import { WILD_STATS } from '../data/foe-stats.ts';
 import { WILDLIFE, type Wildlife } from '../data/frontier.ts';
 import { LORD_RANK, lordCamp, lordOf } from '../data/lords.ts';
 import { BASE_SIZE, MAP_SIZES } from '../data/map.ts';
@@ -17,7 +19,7 @@ import { fillCamp } from './camp-guards.ts';
 import { prepareGuardRoutes } from './guard-flow.ts';
 import { placeHall } from './hall-camp.ts';
 import { freeCellsInRing } from './waves.ts';
-import { zEmpower } from './zombie-power.ts';
+import { zEmpower, zOutfit } from './zombie-power.ts';
 import { Z, zId, zSpawn } from './zombies.ts';
 
 /**
@@ -123,7 +125,7 @@ function placeGuardian(cx: number, cz: number, tier: number, rank: number): numb
   Z.f[i] = CAMP_F;
   Z.sc[i] = (lord.sc * 0.56) / ZT[ZTYPE.fat].hitY;
   Z.yaw[i] = Z.pyaw[i] = Math.atan2(CAMP.x - x, CAMP.z - z);
-  zEmpower(i, lord.hp / ZT[ZTYPE.fat].hp, 1, false);
+  zOutfit(i, lord.hp, 1, false);
   if (rank === LORD_RANK.stag) G.stag = stagState(k, zId(i), CAMP_F);
   else G.furnace = furnaceState(k, zId(i));
   return k;
@@ -144,7 +146,7 @@ function placeWild(x: number, z: number, wild: Wildlife): number {
     Z.rank[i] = def.rank;
     Z.camp[i] = k + 1;
     Z.f[i] = CAMP_F;
-    Z.hp[i] = Z.mhp[i] = def.hp;
+    Z.hp[i] = Z.mhp[i] = WILD_STATS[wild].hp;
     Z.sc[i] = (def.height * 0.58) / ZT[type].hitY;
     Z.yaw[i] = Z.pyaw[i] = Math.atan2(CAMP.x - x, CAMP.z - z);
   }

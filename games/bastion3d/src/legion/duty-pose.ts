@@ -78,7 +78,7 @@ export function stance(
   if (Z.state[i] === ZSTATE.dying) return { clip: 'Death', phase: Math.min(1, mt / (clips.get('Death') ?? 1)) };
   if (Z.mode[i] !== ANIM.idle) m.stood = 0;
   if (Z.mode[i] === ANIM.attack)
-    return { clip: 'Attack', phase: (mt / ZT[Z.type[i]].atk + guardOffset(Z.rank[i], Z.vr[i])) % 1 };
+    return { clip: 'Attack', phase: (mt / ZT[Z.type[i]].rate + guardOffset(Z.rank[i], Z.vr[i])) % 1 };
   if (Z.mode[i] === ANIM.idle) return standing(i, m, clips);
   const gait = moving(m, speed);
   m.gait = (m.gait + went / gait.stride) % 1;

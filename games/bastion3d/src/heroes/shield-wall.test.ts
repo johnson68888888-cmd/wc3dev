@@ -1,7 +1,8 @@
 // Weight and the ring of shields: who gives way to whom, what the shields keep out, and that the hero stands firm.
 import { hypot } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { HEFTS, throwShare, UNIT_HEFT, YIELD, zombieHeft } from '../data/heft.ts';
+import { CROWD_STATS } from '../data/foe-stats.ts';
+import { HEFTS, throwShare, UNIT_HEFT, YIELD } from '../data/heft.ts';
 import { HEROES } from '../data/hero.ts';
 import { SHIELD_RING } from '../data/shield-ring.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
@@ -34,12 +35,12 @@ function crowd(s: Soldier, n: number, d: number, type: ZType = ZTYPE.walker): nu
 const gap = (s: Soldier, i: number): number => hypot(Z.x[i] - s.x, Z.z[i] - s.z) - ZT[Z.type[i]].rad;
 
 test('two bodies share the room by weight; four times the weight does not budge', () => {
-  const walker = zombieHeft(ZTYPE.walker, 0, 0);
+  const walker = CROWD_STATS.walker.heft;
   expect(YIELD[UNIT_HEFT.ranger * HEFTS + walker]).toBe(0.5);
   expect(YIELD[UNIT_HEFT.hero * HEFTS + walker]).toBeLessThan(0.5);
   expect(YIELD[UNIT_HEFT.iron * HEFTS + walker]).toBe(0);
-  expect(YIELD[UNIT_HEFT.iron * HEFTS + zombieHeft(ZTYPE.fat, 0, 0)]).toBeGreaterThan(0.3);
-  expect(YIELD[UNIT_HEFT.iron * HEFTS + zombieHeft(ZTYPE.boss, 0, 0)]).toBe(1);
+  expect(YIELD[UNIT_HEFT.iron * HEFTS + CROWD_STATS.fat.heft]).toBeGreaterThan(0.3);
+  expect(YIELD[UNIT_HEFT.iron * HEFTS + CROWD_STATS.boss.heft]).toBe(1);
   expect(throwShare(UNIT_HEFT.iron)).toBeLessThan(throwShare(UNIT_HEFT.hero));
 });
 

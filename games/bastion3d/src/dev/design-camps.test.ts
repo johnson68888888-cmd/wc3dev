@@ -1,7 +1,9 @@
 // DESIGN.md's camp and night sections match data/camps.ts and data/night.ts.
+
 import { expect, test } from 'vitest';
 import { HEAL } from '../data/camp-heal.ts';
 import { CAMPS } from '../data/camps.ts';
+import { BROOD_STATS, LEGION_STATS, SPECIAL_STATS } from '../data/foe-stats.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from '../data/night.ts';
 import { ZT } from '../data/zombies.ts';
 import { DESIGN_MD } from './design-doc.ts';
@@ -39,8 +41,8 @@ test('DESIGN.md camp table and rules match CAMPS', () => {
       Number.isFinite(T.upTo) ? `营地带内 ${Math.round(T.upTo * 100)}%` : '更远',
       guardText(T.guards),
       ZT[T.leader].name,
-      `×${T.hpMul}（首领再 ×${T.leaderHp}）`,
-      `×${T.pow}`,
+      `×${T.hpMul}（首领 ${BROOD_STATS[k].hp}）`,
+      `×${T.pow}（首领 ×${T.leaderPow}）`,
       `${T.gold}`,
       `${T.xp}`,
     ]);
@@ -66,15 +68,13 @@ test('DESIGN.md night rules and elite table match NIGHT / ELITE / NIGHT_WAVE', (
   const W = NIGHT_WAVE;
   expect(md).toContain(`从第 ${W.from} 波起尸潮里混有精英，数量 \`(${W.base} + k) × 难度\``);
   expect(W.perWave).toBe(1); // DESIGN.md: (base + k)
-  expect(md).toContain(`每 ${W.champEvery} 波（第 ${W.champEvery}、${W.champEvery * 2} 波）由一只${ELITE[2].name}领队`);
+  expect(md).toContain(
+    `每 ${W.champEvery} 波（第 ${W.champEvery}、${W.champEvery * 2} 波）由一只${LEGION_STATS.C01.name}领队`,
+  );
   const rows = table('夜晚');
-  for (const e of ELITE.slice(1))
-    if (e)
-      expect(rows.find((r) => r[0] === e.name)).toEqual([
-        e.name,
-        ZT[e.type].name,
-        `×${e.hp}`,
-        `×${e.pow}`,
-        `${e.gold}`,
-      ]);
+  for (const [e, r] of [
+    [ELITE[1], SPECIAL_STATS.elite],
+    [ELITE[2], LEGION_STATS.C01],
+  ] as const)
+    expect(rows.find((c) => c[0] === r.name)).toEqual([r.name, ZT[e.type].name, `${r.hp}`, `${r.dmg}`, `${e.gold}`]);
 });

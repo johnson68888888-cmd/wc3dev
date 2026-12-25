@@ -55,6 +55,19 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 - State, kind and mode codes stored as numbers (typed-array columns, grid cells, event payloads) are named in one
   `as const` object next to their store (bastion3d `ZSTATE`, `ZTYPE`, `CELL`, `ANIM`), never written as bare digits.
 
+## One table for what a fighter is worth (bastion3d)
+
+- Every fighter of the horde and the wild has one row in `src/data/foe-stats.ts`, with every field of `FoeStats` filled
+  in: hp, damage to soldiers and buildings, range, rate, speed, armour, both damage types, body and weight. Values are
+  absolute. Never "× of another unit", and never a number that lives in a rank's or a skill's file. Neutral halls and
+  hired guests keep their `CourtStats` rows with the same field names.
+- Read a live zombie's row with `foeOf(i)`, a kind's with `foeRow(type, rank, host)`. Never read `ZT[type]` for the
+  numbers of somebody who may have a rank or an actor: that is the body it borrows, not its worth.
+- Growth has one home, `src/zombies/zombie-power.ts`: `zOutfit` (health on spawning), `zPow` / `zBldPow` (hits),
+  `zArmor`, `zWalkK`. Difficulty, night, waves and camp tiers multiply there, once each.
+- A new kind of fighter: add its row, its rank (`ZRANK`) or actor (`HOST`), then its moves. `src/data/foes.test.ts`
+  fails while a row is missing, incomplete, or a number is declared a second time.
+
 ## Determinism
 
 - Fixed step (default 20 Hz); time comes from the step counter. No `Math.random`, `Date.now`, `performance.now` in sim

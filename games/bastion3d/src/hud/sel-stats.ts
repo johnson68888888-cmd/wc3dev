@@ -1,5 +1,6 @@
 // Combat columns of the selection panel (sel-card.tsx): 攻击 / 护甲 and the stat table of a soldier or hero, a
 // zombie and a building. Every number is a stat breakdown of the sim's own modifiers, never a second formula here.
+
 import type { OrderKind } from '@wc3dev/rts/sim';
 import { mageOf } from '../arcane/house.ts';
 import {
@@ -19,9 +20,8 @@ import { ECO_TICK } from '../data/game.ts';
 import { guardOf } from '../data/hall-posts.ts';
 import { hostDamage, hostType } from '../data/legion.ts';
 import { statsOf } from '../data/lords.ts';
-import { WITCH } from '../data/siege.ts';
 import { GARRISON, RANKS } from '../data/units.ts';
-import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT } from '../data/zombies.ts';
+import { ZRANK } from '../data/zombies.ts';
 import { hasPowerSplash } from '../gear/upgrade.ts';
 import { t, tr } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
@@ -44,7 +44,7 @@ import {
 } from '../units/stat-breakdown.ts';
 import { armorCut, type Soldier } from '../units/units.ts';
 import { zAtkBreakdown, zSpdBreakdown } from '../zombies/zombie-breakdown.ts';
-import { zBldPow } from '../zombies/zombie-power.ts';
+import { foeOf, zArmor, zBldPow } from '../zombies/zombie-power.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { atkMatrixLines, buildingInfo, ORDER_NAME } from './describe.ts';
 import { pctOf } from './format.ts';
@@ -151,18 +151,18 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
 export function zombieCombat(i: number): Combat {
   const acid = Z.rank[i] === ZRANK.spitter;
   const witch = Z.rank[i] === ZRANK.witch;
-  const zt = enemyType(i, witch, acid);
+  const zt = foeOf(i);
   const lord = statsOf(Z.rank[i]);
   const asleep = Z.state[i] === ZSTATE.dormant;
   const attack = zAtkBreakdown(i);
-  const building = zt.bdmg * zBldPow(i);
+  const building = zt.bdmg * (Z.host[i] ? hostDamage(G.diff) : 1) * zBldPow(i);
   const extra = attackNotes(witch, acid, building, attack.final);
   const rows: StatRow[] = [
-    { label: t`攻速`, value: `${zt.atk}s`, tip: () => [t`每 ${zt.atk} 秒攻击一次`] },
+    { label: t`攻速`, value: `${zt.rate}s`, tip: () => [t`每 ${zt.rate} 秒攻击一次`] },
     row(t`移速`, zSpdBreakdown(i), F_SPD, () => [t`夜晚、军衔和减速都会改变`]),
   ];
   const father = Z.rank[i] === ZRANK.father;
-  const range = enemyRange(i);
+  const range = zt.range;
   if (range) rows.push({ label: t`射程`, value: t`${range} 米`, tip: () => [t`远程攻击的最远距离`] });
   if (father) {
     const v = verseAt(asleep ? 0 : enemyClock(i));
@@ -193,8 +193,7 @@ export function zombieCombat(i: number): Combat {
     value: asleep ? t`沉睡` : t`进攻`,
     tip: () => [asleep ? t`听到枪声、火声或有人靠近会惊醒` : t`正在进攻`],
   });
-  const armour = lord?.armor ?? zt.armor ?? 0;
-  const arm = { base: armour, final: armour, parts: [] };
+  const arm = { base: zt.armor, final: zArmor(i), parts: [] };
   return { atk: atkStat(attack, father ? 'magic' : zt.atkType, extra), arm: armStat(arm, zt.armorType), rows };
 }
 /** Income, population and the special rule of a building, as table rows. */
@@ -270,28 +269,8 @@ export function garrisonLines(b: Building): string[] {
     t`着火时自动撤出`,
   ];
 }
-function enemyRange(i: number): number {
-  if (Z.host[i]) return hostType(Z.host[i])?.range ?? 0;
-  const lord = statsOf(Z.rank[i]);
-  if (lord) return lord.range;
-  return Z.rank[i] === ZRANK.spitter ? SPITTER.range : siegeRange(Z.rank[i]);
-}
 function enemyClock(i: number): number {
   return Z.tgt[i] < -1 ? 0 : Z.mt[i];
-}
-function enemyType(i: number, witch: boolean, acid: boolean): ZombieType {
-  const unit = hostType(Z.host[i]);
-  if (unit)
-    return {
-      ...ZT[Z.type[i]],
-      bdmg: unit.moves[0].skill.amount * hostDamage(G.diff, true),
-      atk: unit.moves[0].duration,
-    };
-  return witch
-    ? { ...ZT[Z.type[i]], ...WITCH, armorType: 'light' }
-    : acid
-      ? { ...ZT[Z.type[i]], ...SPITTER, atkType: 'magic', armorType: 'light', bdmg: 0 }
-      : ZT[Z.type[i]];
 }
 function attackNotes(witch: boolean, acid: boolean, building: number, final: number): string[] {
   if (witch) return [t`每 8 秒复活 6 米内至多 3 具尸体，每波上限 30`];

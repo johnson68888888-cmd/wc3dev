@@ -1,16 +1,13 @@
 // The two armies as the lab parades them, like the neutral courts: the troops in front, what they built behind them,
 // row by row. x, z in metres; everybody faces the camera, +z.
 
-import { BLOAT } from './bloat.ts';
-import { BREAKER } from './breaker.ts';
 import { BDEF, type BuildingKey } from './buildings.ts';
 import { FATHER } from './father.ts';
+import { SPECIAL_STATS } from './foe-stats.ts';
 import { HELPERS, type Helper } from './horde-industry.ts';
 import { HOST } from './legion.ts';
-import { RAM } from './ram.ts';
-import { WITCH } from './siege.ts';
 import { UDEF, type UnitKey } from './units.ts';
-import { SPITTER, type ZRANK, ZT, type ZTYPE } from './zombies.ts';
+import { type ZRANK, ZT, type ZTYPE } from './zombies.ts';
 
 type Kind =
   | { building: BuildingKey; level?: number }
@@ -123,7 +120,7 @@ const HORDE_CAMP: Camp = {
         ...line(-28, 3, [
           dead(ZT[0].name, 'walker', 3.4),
           dead(ZT[1].name, 'runner', 3.4),
-          dead(`精英${ZT[1].name}`, 'runner', 2.4, 'elite'),
+          dead(SPECIAL_STATS.elite.name, 'runner', 2.4, 'elite'),
           dead(ZT[2].name, 'fat', 4.4),
         ]),
       ],
@@ -132,11 +129,11 @@ const HORDE_CAMP: Camp = {
       name: '特殊兵',
       view: [0, -34.5, 1.1, 30, 0.28],
       posts: line(-34.5, 3, [
-        dead(WITCH.name, 'walker', 2.4, 'witch'),
-        dead(SPITTER.name, 'walker', 2.4, 'spitter'),
-        dead(BLOAT.name, 'walker', 2.6, 'bloat'),
-        dead(BREAKER.name, 'fat', 3, 'breaker'),
-        dead(RAM.name, 'walker', 3, 'ram'),
+        dead(SPECIAL_STATS.witch.name, 'walker', 2.4, 'witch'),
+        dead(SPECIAL_STATS.spitter.name, 'walker', 2.4, 'spitter'),
+        dead(SPECIAL_STATS.bloat.name, 'walker', 2.6, 'bloat'),
+        dead(SPECIAL_STATS.breaker.name, 'fat', 3, 'breaker'),
+        dead(SPECIAL_STATS.ram.name, 'walker', 3, 'ram'),
       ]),
     },
     {

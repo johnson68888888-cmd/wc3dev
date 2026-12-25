@@ -1,8 +1,10 @@
 // Boss sim: picks targets, times attacks and roars, walks the flow field. The view animates what it decides.
+
 import { angDiff, hypot, lerpAngle, rearm, smooth, TAU } from '@wc3dev/core';
 import { kingChoice } from '../ai/horde-king.ts';
 import { horde } from '../ai/horde-state.ts';
 import { BLD, bDamage } from '../buildings/buildings.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { ELITE } from '../data/night.ts';
 import { BOSS_PHASE as BP, BOSS_DEF as D, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';
@@ -12,7 +14,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { SOL, uDamage } from '../units/units.ts';
 import { fNext } from '../world/flow.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, gGate, HALF, inMap, N } from '../world/grid.ts';
-import { zBldPow, zEmpower } from '../zombies/zombie-power.ts';
+import { zBldPow, zOutfit } from '../zombies/zombie-power.ts';
 import { distToCell, Z, ZSTATE, zEach, zRowOf, zSpawn } from '../zombies/zombies.ts';
 import { aftershock, slamPoint } from './boss-echo.ts';
 import { BOSS, bossPace, bossPlay } from './boss-state.ts';
@@ -117,7 +119,7 @@ function spawnPhaseGuards(bx: number, bz: number): void {
     const j = zSpawn(el.type, gx, gz, true, G.wave);
     if (j < 0) continue;
     Z.rank[j] = ZRANK.elite;
-    zEmpower(j, el.hp, el.sc, true);
+    zOutfit(j, SPECIAL_STATS.elite.hp, el.sc, true);
   }
 }
 

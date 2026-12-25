@@ -5,11 +5,9 @@ export const FATHER_TRACK = 10;
 export const CANTICLE = { bolt: 0, ribs: 1, harvest: 2, knell: 3 } as const;
 export const FATHER = {
   name: t`哀恸天父`,
-  health: 8,
   /** 7 m to the tips of his wings (his clock stands up to 9.2 m), the same on every difficulty. */
   scale: 3.12,
-  /** Radius (m) of the ground he takes, and what he floats in one bob of the walk. */
-  body: 1.1,
+  /** What he floats in one bob of the walk, m. */
   stride: 3,
   // Centre and interpolated skin weights of the ruby in the bind pose, measured from the 2K colour atlas.
   ruby: {
@@ -22,18 +20,16 @@ export const FATHER = {
     ],
   },
   crown: { radius: 0.74, rise: 0.47, back: 0.32 },
-  range: 10,
   sight: 12.5,
-  pace: 1.34,
   contact: 0.55,
   drain: 0.56,
   drainCap: 95,
   home: 6.2,
 } as const;
-/** The Hell successor uses fat-unit base stats and the same signed spell clock as the hive hero. */
+/** The last boss of 地狱 is the father with more health, the same signed spell clock as the hive hero. */
 export const HELL_FATHER = {
   delay: 6,
-  health: 80,
+  hp: 25600,
   power: 1.8,
   furyAt: 0.5,
   fury: 1.25,

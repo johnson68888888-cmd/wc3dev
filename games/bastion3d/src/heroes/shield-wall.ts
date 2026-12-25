@@ -1,8 +1,9 @@
 // The iron guard's ring of shields (盾墙, 不屈): while it stands no lesser zombie is inside it. It throws them out when
 // it lands and once more as it bursts; in between they can only beat on the steel.
 
+import { HEFT } from '../data/foe-stats.ts';
+import { foeRow } from '../data/foes.ts';
 import { BODY } from '../data/girth.ts';
-import { HEFT, zombieHeft } from '../data/heft.ts';
 import { SHIELD_RING } from '../data/shield-ring.ts';
 import { ZT } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';
@@ -36,7 +37,7 @@ export function shieldWallStep(dt: number): void {
   for (let k = 0; k < n; k++) {
     const i = hits[k];
     if (Z.state[i] === DYING || !canHit(Z.f[i], s.f)) continue;
-    const heft = zombieHeft(Z.type[i], Z.rank[i], Z.host[i]);
+    const heft = foeRow(Z.type[i], Z.rank[i], Z.host[i]).heft;
     if (heft >= HEFT.giant) continue;
     const heavy = heft >= HEFT.heavy;
     putOut(i, s, heavy ? out : rim, dt * (heavy ? SHIELD_RING.heavySpeed : SHIELD_RING.speed));

@@ -1,11 +1,13 @@
 // Full-screen map loading screen shown while booting the 3D engine, generating the map, baking terrain and warming
 // shaders: the castle painting, map title and one tip (a featured map's features instead) at the left, the brief
 // (map, facts, horde) at the right, progress.
+
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { type LoadScreenState, loadScreen } from '../app/engine-bridge.ts';
 import { BLOAT } from '../data/bloat.ts';
 import { FATHER } from '../data/father.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { DIFFICULTIES, HELL } from '../data/game.ts';
 import { MAP_CHOICES, MAP_SIZES, type MapSpec } from '../data/map.ts';
 import { findMapPreset } from '../data/map-presets.ts';
@@ -66,8 +68,8 @@ function hordeOf(waves: number, hell: boolean): { icon: IconName; name: string }
     { icon: 'foe:runner', name: ZT[ZTYPE.runner].name },
     { icon: 'foe:fat', name: ZT[ZTYPE.fat].name },
   ];
-  if (waves >= BLOAT.from) out.push({ icon: 'foe:bloat', name: BLOAT.name });
-  if (waves >= RAM.from) out.push({ icon: 'foe:ram', name: RAM.name });
+  if (waves >= BLOAT.from) out.push({ icon: 'foe:bloat', name: SPECIAL_STATS.bloat.name });
+  if (waves >= RAM.from) out.push({ icon: 'foe:ram', name: SPECIAL_STATS.ram.name });
   out.push({ icon: 'foe:king', name: ZT[ZTYPE.boss].name });
   if (hell) out.push({ icon: 'foe:father', name: FATHER.name });
   return out;

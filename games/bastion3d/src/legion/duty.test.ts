@@ -48,9 +48,9 @@ test.each(JOBS)('%s has every clip and socket the table names, on a rig the shar
 });
 
 test.each(JOBS)('%s lands its blow when the simulation deals the damage, and lies still before it sinks', (job) => {
-  const { atk } = ZT[HELPERS[job].type];
-  expect(clips[job].get('Attack')).toBeCloseTo(atk, 2);
-  expect(DUTY[job].blow.at).toBeCloseTo(atk * ZOMBIE.hitAt, 2);
+  const { rate } = ZT[HELPERS[job].type];
+  expect(clips[job].get('Attack')).toBeCloseTo(rate, 2);
+  expect(DUTY[job].blow.at).toBeCloseTo(rate * ZOMBIE.hitAt, 2);
   expect(clips[job].get('Death')).toBeLessThan(DUTY[job].sink);
   expect(DUTY[job].sink).toBeLessThan(ZOMBIE.corpseT);
 });

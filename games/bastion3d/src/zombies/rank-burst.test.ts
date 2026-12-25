@@ -1,8 +1,9 @@
 // Whoever strikes from afar stops at the wall's face and hits what stands there.
+
 import { expect, test } from 'vitest';
 import { bDestroy, placeBuilding } from '../buildings/buildings.ts';
-import { FATHER } from '../data/father.ts';
-import { guardOffset, ZOMBIE, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
+import { guardOffset, ZOMBIE, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { E, EV } from '../sim/events.ts';
 import { solIndex } from '../units/soldier-grid.ts';
@@ -11,7 +12,7 @@ import { siegeMark } from './siege-cast.ts';
 import { zUpdate } from './zombie-step.ts';
 import { Z, zSpawn } from './zombies.ts';
 
-test.each([[ZRANK.father, FATHER.range]])(
+test.each([[ZRANK.father, SPECIAL_STATS.father.range]])(
   'rank %i stops at the wall face, winds up and hits the same point',
   (rank, range) => {
     freshGame(true);
@@ -21,7 +22,7 @@ test.each([[ZRANK.father, FATHER.range]])(
     const i = zSpawn(ZTYPE.fat, x, b.z);
     Z.rank[i] = rank;
     Z.think[i] = 0;
-    const t = ZT[ZTYPE.fat].atk * (ZOMBIE.hitAt - guardOffset(rank, Z.vr[i]));
+    const t = SPECIAL_STATS.father.rate * (ZOMBIE.hitAt - guardOffset(rank, Z.vr[i]));
     const hp = b.hp;
     for (let k = 1; k * 0.05 < t - 1e-6; k++) zUpdate(0.05);
     expect(siegeMark(i)).toBe(b);

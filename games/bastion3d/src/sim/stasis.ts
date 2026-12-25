@@ -1,7 +1,8 @@
 // One hive hero. Re-read the packed row and its live attack clock, so a save or a broken cast needs no extra timer.
 
 import { livingFather } from '../boss/hell.ts';
-import { FATHER, KNELL, TIME_BREAK } from '../data/father.ts';
+import { KNELL, TIME_BREAK } from '../data/father.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { losFree } from '../world/flow.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -19,7 +20,7 @@ export function stasis(): Soldier | null {
   const s = SOL[Z.tgt[i]];
   if (!s?.alive || !canHit(Z.f[i], s.f)) return null;
   const d2 = (Z.x[i] - s.x) ** 2 + (Z.z[i] - s.z) ** 2;
-  return d2 < FATHER.range ** 2 && losFree(Z.x[i], Z.z[i], s.x, s.z) ? s : null;
+  return d2 < SPECIAL_STATS.father.range ** 2 && losFree(Z.x[i], Z.z[i], s.x, s.z) ? s : null;
 }
 
 export function inStasis(field: Soldier | null, s: Soldier | undefined): boolean {

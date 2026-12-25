@@ -21,13 +21,6 @@ export const OUTPOST = {
   memory: 60,
 } as const;
 export const WITCH = {
-  name: t`唤尸骨巫`,
-  hp: 150,
-  spd: 1.5,
-  atk: 8,
-  dmg: 0,
-  bdmg: 0,
-  range: 6,
   count: 3,
   limit: 30,
   price: 40,

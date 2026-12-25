@@ -5,6 +5,7 @@ import { G } from '../sim/game-state.ts';
 import { Z } from '../zombies/zombies.ts';
 
 export function enlist(i: number, slot: number): void {
+  // the colony's own troops: a share of their health by the difficulty
   Z.hp[i] = Z.mhp[i] = (Z.mhp[i] * HOST[slot - 1].hp * Math.min(1, 0.35 * G.diff)) / ZT[Z.type[i]].hp;
   embody(i, slot);
 }

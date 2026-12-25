@@ -4,7 +4,8 @@
 import type { Building } from '../buildings/buildings.ts';
 import { kindOf } from '../data/calamity-nests.ts';
 import { BOND, HARD, HUNT, TASTES, type Taste } from '../data/calamity-war.ts';
-import { HEFT, heftOf } from '../data/heft.ts';
+import { HEFT } from '../data/foe-stats.ts';
+import { heftOf } from '../data/heft.ts';
 import { byHero } from '../meta/run-stats.ts';
 import { G } from '../sim/game-state.ts';
 import { houseKey, houseOf, soldierOf } from '../units/foes.ts';

@@ -1,20 +1,12 @@
-// Zombie type numbers: hp, speed, damage, attack period, size. Balance changes go here.
-import { t } from '../i18n/t.ts';
-import type { ArmorType, AtkType } from './damage.ts';
-import { FATHER } from './father.ts';
-import { WILD_RANK, WILDLIFE, wildKind } from './frontier.ts';
+// The crowd's types and ranks, the bodies they walk in and how they behave. What each is worth: data/foe-stats.ts.
+import { CROWD_STATS, type FoeStats, SPECIAL_STATS, WILD_STATS } from './foe-stats.ts';
+import { WILD_RANK, wildKind } from './frontier.ts';
 import { GUARD_ZRANK, guardOf } from './hall-posts.ts';
 import { LORD_RANK, lordOf, statsOf } from './lords.ts';
 
-export interface ZombieType {
-  name: string;
-  hp: number;
-  /** m/s */
-  spd: number;
-  dmg: number;
-  bdmg: number;
-  atk: number;
-  /** body radius, m */
+/** A row of the table (data/foe-stats.ts) with the body the crowd lends it. */
+export interface ZombieType extends FoeStats {
+  /** radius (m) it is steered by in passages and hit by; `body` is the room it takes in a fight */
   rad: number;
   /** m per walk cycle (animation) */
   stride: number;
@@ -26,11 +18,6 @@ export interface ZombieType {
   tint: readonly [number, number, number];
   /** random tint shift per zombie, RGB, times a 0..1 roll (absent: no roll) */
   tintVary?: readonly [number, number, number];
-  /** WC3 attack and armor types (data/damage.ts MATRIX) */
-  atkType: AtkType;
-  armorType: ArmorType;
-  /** WC3 armor against every hit (ARMOR_K in data/units.ts) */
-  armor?: number;
   /** odds that a single-target shot misses (splash and hero skills always land) */
   evade?: number;
 }
@@ -55,13 +42,8 @@ export const ZRANK = {
   ...GUARD_ZRANK,
 } as const;
 export const fieldRank = (rank: number): boolean => !!statsOf(rank) || wildKind(rank) !== undefined;
+/** The acid thrower's rules; its numbers: data/foe-stats.ts. */
 export const SPITTER = {
-  name: t`腐液喷吐者`,
-  hp: 90,
-  spd: 1.6,
-  dmg: 14,
-  atk: 2,
-  range: 10,
   max: 40,
   from: 5,
   share: 0.04,
@@ -71,71 +53,12 @@ export const SPITTER = {
 } as const;
 /** Shared by walkers and the boss: greyish skin rolling toward green. */
 const PALE = { tint: [0.95, 1, 0.95], tintVary: [0.075, 0.05, -0.075] } as const;
-/** Zombie types by ZTYPE index. hp / dmg per hit, bdmg vs buildings, atk = attack period s. */
+/** The crowd's four types by ZTYPE index. */
 export const ZT = [
-  {
-    name: t`行尸`,
-    atkType: 'normal',
-    armorType: 'heavy',
-    hp: 40,
-    spd: 1.7,
-    dmg: 8,
-    bdmg: 8,
-    atk: 1.3,
-    rad: 0.34,
-    stride: 1.7,
-    hitY: 1.2,
-    sc: [1.02, 1.26],
-    ...PALE,
-  },
-  {
-    name: t`疾尸`,
-    atkType: 'normal',
-    armorType: 'light',
-    hp: 25,
-    spd: 4.6,
-    dmg: 5,
-    bdmg: 5,
-    atk: 0.8,
-    rad: 0.32,
-    stride: 2.7,
-    hitY: 1.2,
-    sc: [0.98, 1.12],
-    tint: [1.15, 0.92, 0.9],
-    evade: 0.15,
-  },
-  {
-    name: t`胖尸`,
-    atkType: 'siege',
-    armorType: 'heavy',
-    hp: 320,
-    spd: 1.2,
-    dmg: 45,
-    bdmg: 45,
-    atk: 2.0,
-    rad: 0.78,
-    stride: 1.7,
-    hitY: 1.2,
-    sc: [1.05, 1.22],
-    tint: [1.05, 1.1, 0.85],
-    armor: 3,
-  },
-  {
-    name: t`尸王`,
-    atkType: 'chaos',
-    armorType: 'heavy',
-    hp: 8000,
-    spd: 1.6,
-    dmg: 150,
-    bdmg: 240,
-    atk: 2.4,
-    rad: 1.6,
-    stride: 2.6,
-    hitY: 3.55,
-    sc: [1, 1],
-    armor: 4,
-    ...PALE,
-  },
+  { ...CROWD_STATS.walker, rad: 0.34, stride: 1.7, hitY: 1.2, sc: [1.02, 1.26], ...PALE },
+  { ...CROWD_STATS.runner, rad: 0.32, stride: 2.7, hitY: 1.2, sc: [0.98, 1.12], tint: [1.15, 0.92, 0.9], evade: 0.15 },
+  { ...CROWD_STATS.fat, rad: 0.78, stride: 1.7, hitY: 1.2, sc: [1.05, 1.22], tint: [1.05, 1.1, 0.85] },
+  { ...CROWD_STATS.boss, rad: 1.6, stride: 2.6, hitY: 3.55, sc: [1, 1], ...PALE },
 ] as const satisfies readonly ZombieType[];
 
 /** Zombie behaviour: dormant waking, re-targeting, corpse time. */
@@ -196,17 +119,17 @@ export const ZOMBIE = {
 } as const satisfies Record<string, number>;
 /** Spell range is measured from the caster to the victim or the nearest face of its building. */
 export function siegeRange(rank: number): number {
-  return rank === ZRANK.father ? FATHER.range : 0;
+  return rank === ZRANK.father ? SPECIAL_STATS.father.range : 0;
 }
 /** Only physical contact scales with the rig. */
 export function guardReach(rank: number, scale: number, rad: number): number {
   const wild = wildKind(rank);
-  if (wild) return WILDLIFE[wild].range;
+  if (wild) return WILD_STATS[wild].range;
   // the guards of a hall strike by their house's rules (units/guest.ts), never by the crowd's
   if (guardOf(rank)) return -15;
   if (lordOf(rank)) return lordOf(rank)?.range ?? 0;
-  if (rank === ZRANK.witch) return 6;
-  if (rank === ZRANK.spitter) return SPITTER.range + 0.000002;
+  if (rank === ZRANK.witch) return SPECIAL_STATS.witch.range;
+  if (rank === ZRANK.spitter) return SPECIAL_STATS.spitter.range + 0.000002;
   const range = siegeRange(rank);
   if (range) return range;
   if (rank === ZRANK.elite) return 1.64 * scale + 0.32;

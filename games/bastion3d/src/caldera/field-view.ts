@@ -216,7 +216,7 @@ export function drawWild(kind: Wildlife, i: number, a: number, far: boolean): vo
   const lag = (1 - a) / SIM_HZ;
   const def = ZT[Z.type[i]];
   const step = (lerp(Z.pph[i], Z.ph[i], a) * def.stride) / (TAU * pool.scale * pool.stride);
-  const phase = Math.max(0, Z.mt[i] - lag) / def.atk;
+  const phase = Math.max(0, Z.mt[i] - lag) / def.rate;
   actor.pose(Z.mode[i], step, phase, lag, null);
   lights.get(actor)?.update(G.time - lag, Z.mode[i] === ANIM.attack ? phase % 1 : -1);
   actor.distant(far);

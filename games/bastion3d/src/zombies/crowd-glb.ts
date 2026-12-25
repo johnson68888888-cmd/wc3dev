@@ -62,7 +62,7 @@ export async function loadCrowdModels(crowds: Crowd[][], winged: Crowd): Promise
           const [index] = await Promise.all([
             loadLod(coarse[key]),
             installFigure(crowds[t][i], key, models[key], {
-              rate: ZT[t].atk,
+              rate: ZT[t].rate,
               rim: rims[t],
               relief: Z_TRACK_ID[t][i] >= 6,
               zombie: true,

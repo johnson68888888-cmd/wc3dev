@@ -1,4 +1,5 @@
 // One horde hero. Existing zombie ids, targeting, stun, death, movement and saved attack clock remain authoritative.
+
 import { fatherEnraged, inHell } from '../boss/hell.ts';
 import { CANTICLE, FATHER, HELL_FATHER, HYMN_LENGTH, KNELL, type Lament, verseAt } from '../data/father.ts';
 import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
@@ -12,16 +13,15 @@ import { blowOn } from '../units/combat-stats.ts';
 import { SOL, type Soldier, uDamage } from '../units/units.ts';
 import { losFree } from '../world/flow.ts';
 import { waveHp } from './wave-growth.ts';
-import { zPow } from './zombie-power.ts';
+import { foeOf, zPow } from './zombie-power.ts';
 import { Z, zSpawn } from './zombies.ts';
 
 export function spawnFather(x: number, z: number, final = false): number {
-  const stats = final ? HELL_FATHER : FATHER;
   const i = zSpawn(ZTYPE.fat, x, z, final, final ? G.rules.waves : 0);
   if (i < 0) return i;
   Z.rank[i] = ZRANK.father;
   // The hive hero keeps its own numbers: no wave growth.
-  Z.hp[i] = Z.mhp[i] = (Z.mhp[i] / waveHp(Z.lvl[i])) * stats.health;
+  Z.hp[i] = Z.mhp[i] = (Z.mhp[i] / waveHp(Z.lvl[i]) / ZT[ZTYPE.fat].hp) * (final ? HELL_FATHER : foeOf(i)).hp;
   Z.lvl[i] = 0;
   Z.sc[i] = FATHER.scale;
   Z.tint.fill(1, 3 * i, 3 * i + 3);
@@ -45,7 +45,7 @@ function inSpell(i: number, s: Soldier, target: Soldier, skill: Lament): boolean
   return (s.x - Z.x[i] - dx * t) ** 2 + (s.z - Z.z[i] - dz * t) ** 2 <= r * r;
 }
 function cast(i: number, target: Soldier, skill: Lament): void {
-  const hit = ZT[ZTYPE.fat].dmg * zPow(i) * skill.power;
+  const hit = foeOf(i).dmg * zPow(i) * skill.power;
   const f = Z.f[i];
   const angle = Math.atan2(target.x - Z.x[i], target.z - Z.z[i]);
   EV.emit(E.fatherStrike, target.x, angle, target.z, Math.hypot(target.x - Z.x[i], target.z - Z.z[i]), skill.key);

@@ -5,10 +5,10 @@ import { mutationTake } from '../ai/horde-economy.ts';
 import { bossDied } from '../boss/boss-state.ts';
 import { fatherEnraged, inHell, recordFall } from '../boss/hell.ts';
 import { casualty, warded } from '../buildings/outposts.ts';
-import { type ArmorType, type AtkType, dmgMul } from '../data/damage.ts';
+import { type AtkType, dmgMul } from '../data/damage.ts';
 import { HELL_FATHER } from '../data/father.ts';
 import { guardRow } from '../data/hall-posts.ts';
-import { throwShare, zombieHeft } from '../data/heft.ts';
+import { throwShare } from '../data/heft.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
 import { lordOf } from '../data/lords.ts';
 import { SHOTS } from '../data/shots.ts';
@@ -31,7 +31,7 @@ import { queueBurst } from './bloat-state.ts';
 import { provokeChief } from './countermarch.ts';
 import { zStatusAdd } from './status.ts';
 import { knockShove, SHOVE } from './zombie-knock.ts';
-import { zArmor } from './zombie-power.ts';
+import { foeOf, zArmor } from './zombie-power.ts';
 import { MAX_RAD, Z, ZSTATE, type ZType, zEach, zWake } from './zombies.ts';
 
 /** Share of a hit zombie i takes through its armor (a piercing shot ignores PIERCE_IGNORE points). */
@@ -49,10 +49,6 @@ export function zDodges(i: number): boolean {
   EV.emit(E.evaded, Z.x[i], ZT[Z.type[i]].hitY * Z.sc[i], Z.z[i]);
   return true;
 }
-function hideOf(type: number, rank: number): ArmorType {
-  if (rank === ZRANK.spitter || rank === ZRANK.witch) return 'light';
-  return guardRow(rank)?.armorType ?? ZT[type].armorType;
-}
 /** Damages zombie i by an atk hit × its armor-type multiplier, cut by armor unless `spell`. Returns if it died. */
 export function zDamage(
   i: number,
@@ -66,11 +62,10 @@ export function zDamage(
   tower = false,
 ): boolean {
   if (i < 0 || i >= Z.n || Z.state[i] === ZSTATE.dying) return false;
-  const type = Z.type[i];
   const dmg =
     raw *
     (warded(Z.f[i], Z.x[i], Z.z[i]) ? OUTPOST.ward : 1) *
-    dmgMul(atk, hideOf(type, Z.rank[i])) *
+    dmgMul(atk, foeOf(i).armorType) *
     (spell ? 1 : zTake(i, pierce)) *
     mutationTake(Z.f[i], atk, fire) *
     (atk === 'magic' ? altarBoon(BLAME.f) : 1);
@@ -118,7 +113,7 @@ function areaVisit(i: number, d2: number): void {
 /** Throws zombie i by (dx, dz), `len` m long; a heavy body goes less far. */
 export function shoveZombie(i: number, dx: number, dz: number, len: number): void {
   if (guardRow(Z.rank[i]) && GUEST.rules.rooted(i)) return;
-  const share = throwShare(zombieHeft(Z.type[i], Z.rank[i], Z.host[i]));
+  const share = throwShare(foeOf(i).heft);
   // Walk the shove in <= KNOCK_STEP increments so a one-cell wall between start and end stops it.
   const steps = Math.ceil((len * share) / KNOCK_STEP);
   const sx = (dx * share) / steps;

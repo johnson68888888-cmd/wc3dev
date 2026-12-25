@@ -1,9 +1,11 @@
 // Complete guard formations, dawn eligibility, persistence and the first-clear reward boundary.
+
 import { expect, test } from 'vitest';
 import { CAMPS } from '../data/camps.ts';
+import { BROOD_STATS } from '../data/foe-stats.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
-import { ZRANK, ZT } from '../data/zombies.ts';
+import { ZRANK } from '../data/zombies.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -72,7 +74,7 @@ test('a hidden random camp steps up at even dawn, stays at the last tier and nev
   expect(guards.map((i) => Z.type[i])).toEqual([T.leader, ...T.guards]);
   expect(Z.rank[guards[0]]).toBe(ZRANK.leader);
   // A refilled camp grows with the wave under way, like every hostile unit (wave-growth.ts).
-  expect(Z.mhp[guards[0]]).toBeCloseTo(ZT[T.leader].hp * T.leaderHp * T.hpMul * waveHp(G.wave));
+  expect(Z.mhp[guards[0]]).toBeCloseTo(BROOD_STATS[c.tier].hp * waveHp(G.wave));
   for (const i of guards) {
     expect(Z.state[i]).toBe(ZSTATE.dormant);
     expect(Z.f[i]).toBe(CAMP_F);

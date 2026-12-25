@@ -1,9 +1,9 @@
 // Pose the seven-clip hero on the shared horde path. His spell origin follows the animated joint tracks.
+
 import { lerp } from '@wc3dev/core';
 import type { Crowd } from '@wc3dev/figure';
 import { REWIND } from '../data/calamity-war.ts';
 import { FATHER, FATHER_TRACK, poseBeat, verseAt } from '../data/father.ts';
-import { ZT } from '../data/zombies.ts';
 import { vestments } from '../fx/father-regalia.ts';
 import { poseDust, poseKneeling } from '../fx/father-rewind.ts';
 import { fatherCast } from '../fx/father-rites.ts';
@@ -14,6 +14,7 @@ import { SIM_HZ } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import { kneeling } from '../unsealed/rewind.ts';
 import { faceX, faceZ, siegeMark } from './siege-cast.ts';
+import { foeOf } from './zombie-power.ts';
 import { Z } from './zombies.ts';
 
 /** On his knees, or falling to dust after that. */
@@ -51,7 +52,7 @@ export function poseFather(i: number, m: Crowd['next'], a: number): void {
   showCast(i, m.x, m.z, a, phase);
 }
 function castPhase(i: number, t: number): number {
-  if (siegeMark(i)) return (t / ZT[Z.type[i]].atk) % 1;
+  if (siegeMark(i)) return (t / foeOf(i).rate) % 1;
   if (!SOL[Z.tgt[i]]) return (t / 2 + Z.vr[i]) % 1;
   const verse = verseAt(Z.mt[i]);
   return Math.max(0, Math.min(0.9999, (t - verse.start) / verse.skill.seconds));

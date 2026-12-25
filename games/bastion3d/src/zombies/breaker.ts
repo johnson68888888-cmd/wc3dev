@@ -1,7 +1,9 @@
 // A deterministic roll per eligible wave fatty, with no extra per-step scan or RNG stream.
+
 import { BREAKER as B } from '../data/breaker.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
-import { zEmpower } from './zombie-power.ts';
+import { zOutfit } from './zombie-power.ts';
 import { Z, ZSTATE } from './zombies.ts';
 export function tryBreaker(i: number, wave: number): boolean {
   if (
@@ -20,6 +22,6 @@ export function tryBreaker(i: number, wave: number): boolean {
   }
   if (breakers >= B.max || (breakers + 1) * B.per > live) return false;
   Z.rank[i] = ZRANK.breaker;
-  zEmpower(i, B.health, 1, false);
+  zOutfit(i, SPECIAL_STATS.breaker.hp, 1, false);
   return true;
 }

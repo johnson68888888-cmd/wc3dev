@@ -1,10 +1,12 @@
 // Vitest: every line of the 机制说明 page carries the values of its rule data table.
+
 import { expect, test } from 'vitest';
 import { BLOAT } from '../data/bloat.ts';
 import { BDEF } from '../data/buildings.ts';
 import { HEAL } from '../data/camp-heal.ts';
 import { COLLAPSE } from '../data/collapse.ts';
 import { PILE } from '../data/corpse-pile.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { SLOPE } from '../data/game.ts';
 import { LIGHTNING, LIGHTNING_RODS } from '../data/lightning.ts';
 import { NIGHT } from '../data/night.ts';
@@ -62,7 +64,7 @@ test('lightning, well, oil, ram, bloat', () => {
   );
   has('水井', [WELL.r, WELL.cut, WELL.cool]);
   has('火油桶', [OIL.fuse, OIL.r, OIL.dmg]);
-  has('攻城僵尸', [RAM.from, RAM.share * 100, RAM.hp, RAM.spd, RAM.woodMul]);
+  has('攻城僵尸', [RAM.from, RAM.share * 100, SPECIAL_STATS.ram.hp, SPECIAL_STATS.ram.spd, RAM.woodMul]);
   has('胀尸', [BLOAT.from, BLOAT.share * 100, BLOAT.r, BLOAT.dmg]);
   has('野外神符', [RUNE_RULE.pickR, RUNE_RULE.buffDur]);
   has('科技升级', [TECH_MAX]);

@@ -1,4 +1,5 @@
 // Remove spent bodies at pileBegin, never move packed rows while the zombie loop is iterating.
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { WITCH as W } from '../data/siege.ts';
 import { ZOMBIE, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -7,17 +8,18 @@ import { G } from '../sim/game-state.ts';
 import { cellIdx, gFire } from '../world/grid.ts';
 import { Z, ZSTATE, zSpawn } from './zombies.ts';
 
+const ROW = SPECIAL_STATS.witch;
 export function makeWitch(i: number): void {
   Z.rank[i] = ZRANK.witch;
-  Z.mhp[i] = Z.hp[i] = W.hp;
-  Z.cast[i] = W.atk;
+  Z.mhp[i] = Z.hp[i] = ROW.hp;
+  Z.cast[i] = ROW.rate;
 }
 function edible(i: number, c: number): boolean {
   if (Z.state[c] !== ZSTATE.dying || Z.type[c] === ZTYPE.boss || Z.burn[c] > 0 || Z.mt[c] > ZOMBIE.corpseT)
     return false;
   const x = Z.x[c];
   const z = Z.z[c];
-  return (x - Z.x[i]) ** 2 + (z - Z.z[i]) ** 2 <= W.range ** 2 && !gFire[cellIdx(x, z)];
+  return (x - Z.x[i]) ** 2 + (z - Z.z[i]) ** 2 <= ROW.range ** 2 && !gFire[cellIdx(x, z)];
 }
 export function raiseDead(i: number): number {
   const s = G.siege;
@@ -42,7 +44,7 @@ export function raiseDead(i: number): number {
 export function casting(i: number, dt: number): boolean {
   Z.cast[i] -= dt;
   if (Z.cast[i] <= 0) {
-    Z.cast[i] += W.atk;
+    Z.cast[i] += ROW.rate;
     if (raiseDead(i)) {
       Z.mode[i] = ANIM.attack;
       Z.mt[i] = 0;

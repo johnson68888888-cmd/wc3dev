@@ -1,12 +1,14 @@
 // Zombie scans over the soldiers (waking, targets) and camp guards' leash (data/camps.ts): chase intruders near the
 // camp, else walk home and sleep. Every scan takes the zombie's index, not x / z / range: doubles passed to a call
 // are boxed when V8 does not inline it, and these run for hundreds of zombies a step.
+
 import { hypot } from '@wc3dev/core';
 import { runnerTarget } from '../buildings/outposts.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { hostType } from '../data/legion.ts';
-import { SPITTER, ZOMBIE, ZRANK, ZTYPE } from '../data/zombies.ts';
+import { ZOMBIE, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, HUMAN, hitRow } from '../sim/faction.ts';
 import { G, zombieSee } from '../sim/game-state.ts';
@@ -133,7 +135,7 @@ function sight(i: number): number {
   const host = hostType(Z.host[i]);
   if (host) return Math.max(host.sight + 0.001, ZOMBIE.solRange * zombieSee());
   return Z.rank[i] === ZRANK.spitter
-    ? SPITTER.range + 0.001
+    ? SPECIAL_STATS.spitter.range + 0.001
     : (Z.rank[i] === ZRANK.father ? FATHER.sight : ZOMBIE.solRange) * zombieSee();
 }
 function closestFoe(i: number, x: number, z: number, r: number): number {

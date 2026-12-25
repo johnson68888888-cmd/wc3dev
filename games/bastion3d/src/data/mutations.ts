@@ -1,7 +1,7 @@
 // The full horde's kill income and spawning pool research. The same factors drive combat, status tips and news.
 
 import { t } from '../i18n/t.ts';
-import { RAM } from './ram.ts';
+import { SPECIAL_STATS } from './foe-stats.ts';
 
 export const MUTATION_CAP = { nightmare: 4, hell: 5 } as const;
 export const FEED = { perPop: 6, house: 30 } as const;
@@ -31,7 +31,7 @@ export const MUTATIONS = {
     ramShare: 0.12,
     ramCost: 32,
     get tip() {
-      return t`对建筑伤害+${Math.round((this.factor - 1) * 100)}%，尸巢增派${RAM.name}`;
+      return t`对建筑伤害+${Math.round((this.factor - 1) * 100)}%，尸巢增派${SPECIAL_STATS.ram.name}`;
     },
   },
   fireproof: {

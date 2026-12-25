@@ -1,4 +1,5 @@
 // Full-size fronts and custom maps share the same landmarks, encounters and playable contracts.
+
 import { expect, test } from 'vitest';
 import { placeBuilding } from '../buildings/buildings.ts';
 import { reqMissing } from '../buildings/tech.ts';
@@ -6,6 +7,7 @@ import { keyedTrains, trainingList, trainStep } from '../buildings/train.ts';
 import { ARCANE_TROOPS } from '../data/arcane-hires.ts';
 import { BDEF } from '../data/buildings.ts';
 import { COURT_TROOPS } from '../data/court-hires.ts';
+import { WILD_STATS } from '../data/foe-stats.ts';
 import { JEWELS } from '../data/forge.ts';
 import { DWARVES, HIRES, OUTPOSTS, WARDENS, WILDLIFE } from '../data/frontier.ts';
 import { FRONTS } from '../data/fronts.ts';
@@ -191,7 +193,7 @@ test('the woodland packs wake, engage and can be cleared', () => {
     zWake(i);
     runSim(3);
     expect(s.hp, wild).toBeLessThan(s.def.hp);
-    expect(Z.hp[i], wild).toBeLessThan(d.hp);
+    expect(Z.hp[i], wild).toBeLessThan(WILD_STATS[wild].hp);
     for (let j = Z.n - 1; j >= 0; j--) if (Z.camp[j] === k + 1) zDamage(j, 100000, 'chaos');
     expect(camp.left).toBe(0);
   }

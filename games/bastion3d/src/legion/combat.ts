@@ -2,7 +2,7 @@
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
 import { heftOf, throwShare } from '../data/heft.ts';
 import { HOST, type HostState, hostDamage, type Strike, strikeDistance } from '../data/legion.ts';
-import { ZT } from '../data/zombies.ts';
+import type { ZT } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { canHit } from '../sim/faction.ts';
@@ -12,7 +12,7 @@ import { blowOn } from '../units/combat-stats.ts';
 import { edgeDist } from '../units/foe-target.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { faceX, faceZ } from '../zombies/siege-cast.ts';
-import { zBldPow, zPow } from '../zombies/zombie-power.ts';
+import { foeOf, zBldPow, zPow } from '../zombies/zombie-power.ts';
 import { Z } from '../zombies/zombies.ts';
 import {
   farthest,
@@ -152,7 +152,7 @@ function validTarget(i: number, s: Soldier): boolean {
   return s.alive && canHit(Z.f[i], s.f) && !(s.def.hero && G.hero.st.windwalk > 0);
 }
 function hitTroops(i: number, st: HostState, e: Strike, x: number, z: number): void {
-  const atk = ZT[Z.type[i]].atkType;
+  const atk = foeOf(i).atkType;
   let near: Soldier | undefined;
   let least = Number.POSITIVE_INFINITY;
   for (const s of SOL) {
@@ -187,7 +187,7 @@ function applyContact(
   if (st.move === 0) frostArmorHit(s, i);
 }
 function hitSites(i: number, st: HostState, e: Strike, x: number, z: number): void {
-  const atk = ZT[Z.type[i]].atkType;
+  const atk = foeOf(i).atkType;
   for (const b of BLD) {
     if (!b.alive || !canHit(Z.f[i], b.f)) continue;
     const d = edgeDist(b, x, z);

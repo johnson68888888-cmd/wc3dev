@@ -6,7 +6,7 @@ import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { beyond } from '../data/girth.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
-import { fieldRank, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { fieldRank, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { fieldSpeed } from '../heroes/relic-fields.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
 import { shieldWallStep } from '../heroes/shield-wall.ts';
@@ -42,7 +42,7 @@ import { zombieAttack } from './zombie-attack.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { zKill } from './zombie-damage.ts';
 import { closingGap, zombieMove } from './zombie-move.ts';
-import { ZRANK_SPD, zWalkK } from './zombie-power.ts';
+import { foeOf, zWalkK } from './zombie-power.ts';
 import { distToCell, Z, ZS, ZSTATE } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
@@ -72,7 +72,7 @@ export function zUpdate(dt: number): void {
     }
     ZS.active++;
     if (type === BOSS) bossStep(i, dt);
-    else activeStep(i, dt, ZT[type]);
+    else activeStep(i, dt, foeOf(i));
   }
   shieldWallStep(dt);
 }
@@ -291,7 +291,6 @@ function walk(i: number, dt: number, T: ZombieType): void {
       spdK *
       ST[2] *
       ST[3] *
-      ZRANK_SPD[Z.rank[i]] *
       pileSpeed(i);
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (ST[0] * sp - Z.vx[i]) * a;

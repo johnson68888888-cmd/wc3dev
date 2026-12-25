@@ -1,8 +1,10 @@
 // Neutral camp rules: placement and tiers, tougher sleeping guards, the leash home, clearing rewards and item pickup.
+
 import { hypot } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
+import { BROOD_STATS } from '../data/foe-stats.ts';
 import { wildKind } from '../data/frontier.ts';
 import { WAVES } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
@@ -10,7 +12,7 @@ import { LOOT_SRC } from '../data/loot.ts';
 import { NIGHT } from '../data/night.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { UDEF } from '../data/units.ts';
-import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { ZRANK, ZT } from '../data/zombies.ts';
 import { findSpot, runSim } from '../dev/test-fixtures.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
@@ -72,7 +74,7 @@ test('a new map has its camps: tier by distance, sleeping guards that are toughe
     expect(rows.every((i) => Z.state[i] === ZSTATE.dormant)).toBe(true);
     const lead = rows.find((i) => Z.rank[i] === ZRANK.leader) ?? -1;
     expect([Z.x[lead], Z.z[lead]]).toEqual([c.x, c.z]);
-    expect(Z.mhp[lead]).toBe(ZT[T.leader].hp * T.hpMul * T.leaderHp);
+    expect(Z.mhp[lead]).toBe(BROOD_STATS[c.tier].hp);
     for (const i of rows) if (i !== lead) expect(Z.mhp[i]).toBe(ZT[Z.type[i]].hp * T.hpMul);
     for (const o of G.camps) if (o !== c) expect(hypot(o.x - c.x, o.z - c.z)).toBeGreaterThanOrEqual(CAMPS.spacing);
   });
@@ -86,7 +88,7 @@ test('a new map has its camps: tier by distance, sleeping guards that are toughe
 test('guards hit harder by tier, more at night', () => {
   newGame(1);
   const [i] = guards(K);
-  const pow = CAMPS.tiers[G.camps[K].tier].pow * (Z.host[i] && Z.type[i] === ZTYPE.walker ? CAMPS.young : 1);
+  const pow = CAMPS.tiers[G.camps[K].tier][Z.rank[i] === ZRANK.leader ? 'leaderPow' : 'pow'];
   expect(zPow(i)).toBe(pow);
   G.night = true;
   expect(zPow(i)).toBeCloseTo(pow * NIGHT.dmg);

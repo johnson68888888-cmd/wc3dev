@@ -1,7 +1,6 @@
 // Night: dusk before each wave, dawn a while after it starts; zombies are faster and hit harder, sight shrinks, and
 // elite zombies (and champions) lead the night's wave. Balance changes go here.
 
-import { t } from '../i18n/t.ts';
 import { ZTYPE } from './zombies.ts';
 
 export const NIGHT = {
@@ -15,11 +14,12 @@ export const NIGHT = {
   sight: 0.8,
 } as const;
 
-/** Elite kinds by Z.rank value: 1 elite, 2 champion. The type, hp ×, hits ×, drawn ×, gold bounty on death. */
+/** Elite kinds by Z.rank value: 1 elite, 2 champion. The type, drawn ×, gold bounty on death; their numbers:
+ *  data/foe-stats.ts `elite` and `C01`. */
 export const ELITE = [
   null,
-  { name: t`精英`, type: ZTYPE.runner, hp: 4, pow: 1.6, sc: 1.2, gold: 8 },
-  { name: t`腐化巨尸`, type: ZTYPE.fat, hp: 12, pow: 1, sc: 1.75, gold: 120 },
+  { type: ZTYPE.runner, sc: 1.2, gold: 8 },
+  { type: ZTYPE.fat, sc: 1.75, gold: 120 },
   null,
 ] as const;
 

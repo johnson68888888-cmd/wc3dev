@@ -15,11 +15,10 @@ export interface CampTier {
   upTo: number;
   guards: readonly ZT[];
   leader: ZT;
-  /** guards' hp × hpMul, the leader's × leaderHp; hits × pow; the leader drawn × leaderSc */
+  /** guards' hp × hpMul and hits × pow; the leader (its row: data/foe-stats.ts BROOD_STATS) hits × leaderPow */
   hpMul: number;
-  leaderHp: number;
   pow: number;
-  leaderSc: number;
+  leaderPow: number;
   /** cleared: gold and xp for the living hero (wherever it is); gear drops from guards and the leader (data/loot.ts) */
   gold: number;
   xp: number;
@@ -44,8 +43,6 @@ export const CAMPS = {
   home: 3,
   /** Local return field extends beyond the longest chase to leave room for detours. */
   detour: 12,
-  /** Share of the brood mother's blows where the leader is of a walker's rank. */
-  young: 0.35,
   /** Random camps regroup at dawn. Repeat clears only pay this share of tier gold. */
   refill: { nights: 2, gold: 0.5 },
   /** a guard hit in the last `t` s chases soldiers up to `r` m from the centre and stays awake at home: shooting
@@ -58,9 +55,8 @@ export const CAMPS = {
       guards: [W, W, W, R],
       leader: W,
       hpMul: 2,
-      leaderHp: 6,
       pow: 1.5,
-      leaderSc: 1.45,
+      leaderPow: 0.525,
       gold: 50,
       xp: 60,
     },
@@ -70,9 +66,8 @@ export const CAMPS = {
       guards: [W, W, W, R, R],
       leader: F,
       hpMul: 2.5,
-      leaderHp: 2.5,
       pow: 1.6,
-      leaderSc: 1.3,
+      leaderPow: 1.6,
       gold: 90,
       xp: 150,
     },
@@ -82,9 +77,8 @@ export const CAMPS = {
       guards: [W, W, R, R, R, F],
       leader: F,
       hpMul: 3,
-      leaderHp: 4,
       pow: 1.8,
-      leaderSc: 1.5,
+      leaderPow: 1.8,
       gold: 150,
       xp: 300,
     },

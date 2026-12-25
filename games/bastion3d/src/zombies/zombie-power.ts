@@ -3,19 +3,16 @@
 
 import { hordeRefined, mutationBuilding } from '../ai/horde-economy.ts';
 import { fatherPower } from '../boss/hell.ts';
-import { BREAKER } from '../data/breaker.ts';
 import type { BuildingKey } from '../data/buildings.ts';
-import { MOUNTAIN_LORD } from '../data/caldera.ts';
 import { CAMPS } from '../data/camps.ts';
-import { FATHER } from '../data/father.ts';
-import { GUARD_IDS, GUARD_RANK, GUARD_STATS } from '../data/hall-posts.ts';
-import { CROWN_STAG, statsOf } from '../data/lords.ts';
+import { broodRow, foeRow } from '../data/foes.ts';
+import { statsOf } from '../data/lords.ts';
 import { materialAt } from '../data/material.ts';
+
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
-import { WITCH } from '../data/siege.ts';
 import { STAG_CAST, STAG_CASTS } from '../data/thornwood-skills.ts';
-import { SPITTER, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { enthrone } from '../legion/wave.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
@@ -34,36 +31,42 @@ export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): vo
   Z.tint[i * 3 + 2] *= ELITE_TINT[2];
 }
 
-/** Zombie i's armor: its type's plus its wave growth (wave-growth.ts). */
+/** The row of zombie i in the table of numbers (data/foes.ts). */
+export function foeOf(i: number): ZombieType {
+  const camp = Z.rank[i] === ZRANK.leader && Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
+  return camp ? broodRow(camp.tier) : foeRow(Z.type[i], Z.rank[i], Z.host[i]);
+}
+/** Gives zombie i, just spawned as one of the crowd, the health `hp` of its own row with all that its wave, the
+ *  difficulty and the rules of the match have added. */
+export function zOutfit(i: number, hp: number, sc: number, red: boolean): void {
+  zEmpower(i, hp / ZT[Z.type[i]].hp, sc, red);
+}
+
+/** Zombie i's armor: its own plus its wave growth (wave-growth.ts). */
 export function zArmor(i: number): number {
-  const armor = statsOf(Z.rank[i])?.armor ?? ((ZT[Z.type[i]] as ZombieType).armor ?? 0) + waveArmor(Z.lvl[i]);
+  const own = foeOf(i).armor;
+  // the halls and the lords of the field stand outside the waves
+  const armor = statsOf(Z.rank[i]) ? own : own + waveArmor(Z.lvl[i]);
   if (CRACKED.size) return armor - crackedArmor(Z.id[i], G.time);
   if (sunderLeft(i)) return Math.max(0, armor - STAG_CASTS[STAG_CAST.rush].sunder);
   return armor;
 }
 
-function giantPower(dmg: number, bld: boolean): number {
-  const t = ZT[ZTYPE.fat];
-  return dmg / (bld ? t.bdmg : t.dmg);
-}
-/** The brood mother of the weakest camps, a walker's rank, has yet to grow into her blades. */
-const youth = (i: number): number => (Z.host[i] && Z.type[i] === ZTYPE.walker ? CAMPS.young : 1);
-/** What its elite kind or its camp's tier multiplies a zombie's hits by. */
+/** What its camp's tier, or the father's last stand, multiplies a fighter's hits by. */
 function kindPower(i: number): number {
-  const e = ELITE[Z.rank[i]];
-  if (e) return e.pow;
+  const lead = Z.rank[i] === ZRANK.leader;
   const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
-  if (c) return CAMPS.tiers[c.tier].pow * youth(i);
+  // a leader the nests raised is of the third tier
+  if (lead && !c) return CAMPS.tiers[2].leaderPow;
+  if (c) return lead ? CAMPS.tiers[c.tier].leaderPow : CAMPS.tiers[c.tier].pow;
   return Z.rank[i] === ZRANK.father ? fatherPower(i) : 1;
 }
 /** Hit multiplier of zombie i on soldiers (on buildings with `bld`): its elite kind (rank) or camp tier, night and
  *  wave growth. */
 export function zPow(i: number, bld = false): number {
-  const lord = statsOf(Z.rank[i]);
-  if (lord) return giantPower(lord.dmg, bld);
+  if (statsOf(Z.rank[i])) return 1;
   const father = Z.rank[i] === ZRANK.father;
   const grow = (father ? 1 : waveDmg(Z.lvl[i], bld)) * hordeRefined(Z.f[i], 'weapon');
-  if (!Z.camp[i] && Z.rank[i] === ZRANK.leader) return CAMPS.tiers[2].pow * (G.night ? NIGHT.dmg : 1) * grow;
   const p = kindPower(i);
   return (G.night ? p * NIGHT.dmg : p) * grow;
 }
@@ -80,39 +83,24 @@ export function zBldPow(i: number, key?: BuildingKey, lv = 1): number {
   return Z.rank[i] === ZRANK.ram && key && materialAt(key, lv) === 'wood' ? p * RAM.woodMul : p;
 }
 
-/** Walk speed factors for rams and the hive hero. */
-export const ZRANK_SPD = new Float64Array(Object.keys(ZRANK).length).fill(1);
-ZRANK_SPD[ZRANK.caldera] = MOUNTAIN_LORD.spd / ZT[ZTYPE.fat].spd;
-ZRANK_SPD[ZRANK.stag] = CROWN_STAG.spd / ZT[ZTYPE.fat].spd;
-for (const id of GUARD_IDS) ZRANK_SPD[GUARD_RANK[id]] = GUARD_STATS[id].spd / ZT[ZTYPE.fat].spd;
-ZRANK_SPD[ZRANK.witch] = WITCH.spd / ZT[ZTYPE.walker].spd;
-ZRANK_SPD[ZRANK.spitter] = SPITTER.spd / ZT[ZTYPE.walker].spd;
-ZRANK_SPD[ZRANK.breaker] = BREAKER.speed / ZT[ZTYPE.fat].spd;
-ZRANK_SPD[ZRANK.father] = FATHER.pace;
-ZRANK_SPD[ZRANK.ram] = RAM.spd;
-
 /** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
 export function makeElite(i: number, e: number, nest?: number): void {
   if (nest !== undefined && (e === ZRANK.leader || e === ZRANK.champion)) {
     G.siege.brood ??= {};
     G.siege.brood[nest] = Z.id[i];
   }
-  if (e === ZRANK.leader) {
-    const tier = CAMPS.tiers[2];
-    Z.rank[i] = e;
-    zEmpower(i, tier.hpMul * tier.leaderHp, tier.leaderSc, true);
-    enthrone(i, 'C02');
-    return;
-  }
-  if (e === ZRANK.ram) {
-    Z.rank[i] = e;
-    zEmpower(i, RAM.hp, RAM.sc, false);
-    return;
-  }
-  const d = ELITE[e];
-  if (!d) return;
   Z.rank[i] = e;
-  zEmpower(i, d.hp, d.sc, true);
-  if (e === ZRANK.champion) enthrone(i, 'C01');
+  if (e === ZRANK.leader) lead(i);
+  else if (e === ZRANK.champion) enthrone(i, 'C01');
+  const { hp } = foeOf(i);
+  if (e === ZRANK.ram) zOutfit(i, hp, RAM.sc, false);
+  else if (e === ZRANK.elite) zOutfit(i, hp, ELITE[1].sc, true);
+  else if (e === ZRANK.champion) zOutfit(i, hp, 1, true);
   if (e === ZRANK.champion && nest === undefined) EV.emit(E.champion, Z.x[i], 0, Z.z[i]);
+}
+/** The brood mother: the head of the camp it was posted to, or of a nest's brood. */
+export function lead(i: number): void {
+  Z.rank[i] = ZRANK.leader;
+  enthrone(i, 'C02');
+  zOutfit(i, foeOf(i).hp, 1, true);
 }

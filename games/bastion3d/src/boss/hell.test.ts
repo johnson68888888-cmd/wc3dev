@@ -146,7 +146,7 @@ test('wave health scales from night two but neither boss inherits the wave multi
   const row = Z.wave.findIndex((w, i) => i < Z.n && w === k && !Z.rank[i] && Z.type[i] === ZTYPE.walker);
   expect(row).toBeGreaterThanOrEqual(0);
   expect(Z.mhp[row]).toBe(Math.fround(ZT[ZTYPE.walker].hp * hp));
-  expect(Z.mhp[livingFather()]).toBe(ZT[ZTYPE.fat].hp * H.health);
+  expect(Z.mhp[livingFather()]).toBe(H.hp);
   newGame(DIFFICULTIES[3].v, 7);
   expect(waveHp(k)).toBeCloseTo(1 + WAVE_DEF.nightHpPerWave * (k - 1));
   newGame(DIFFICULTIES[2].v, 7);
@@ -164,7 +164,7 @@ test('a full crowd cannot skip or duplicate the Father, including a packed row s
   const i = rise();
   expect(Z.n).toBe(MAXZ);
   expect(Z.wave[i]).toBe(HELL.waves);
-  expect(Z.mhp[i]).toBe(ZT[ZTYPE.fat].hp * H.health * G.rules.zombieHp);
+  expect(Z.mhp[i]).toBe(H.hp * G.rules.zombieHp);
   expect(Z.sc[i]).toBeCloseTo(FATHER.scale);
   expect(Number.isFinite(fDist[cellIdx(Z.x[i], Z.z[i])])).toBe(true);
   zRemove(0);

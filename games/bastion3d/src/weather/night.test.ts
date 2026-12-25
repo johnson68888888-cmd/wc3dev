@@ -1,6 +1,8 @@
 // Night rules: dusk before each wave and dawn after it, faster and harder-hitting zombies, shorter sight, elites and
 // champions in night waves.
+
 import { expect, test } from 'vitest';
+import { LEGION_STATS } from '../data/foe-stats.ts';
 import { WAVES } from '../data/game.ts';
 import { LOOT_SRC } from '../data/loot.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from '../data/night.ts';
@@ -101,7 +103,7 @@ test('elites join waves from NIGHT_WAVE.from; a champion leads every champEvery-
   for (const s of startWave(NIGHT_WAVE.champEvery)) s.t = 0;
   runSim(0.1);
   const c = [...Array(Z.n).keys()].find((i) => Z.rank[i] === ZRANK.champion) ?? -1;
-  expect(Z.mhp[c]).toBe(ZT[ELITE[2].type].hp * waveHp(NIGHT_WAVE.champEvery) * ELITE[2].hp);
+  expect(Z.mhp[c]).toBe(LEGION_STATS.C01.hp * waveHp(NIGHT_WAVE.champEvery));
   wallet(HUMAN).gold = 0;
   const gold = wallet(HUMAN).gold;
   zKill(c);

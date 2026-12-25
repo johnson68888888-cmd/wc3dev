@@ -1,12 +1,13 @@
 // Decisions of event presentation without DOM / three / sim state: which effect, which message, where.
+
 import { BLOAT } from '../data/bloat.ts';
 import { EVENT_FX, EVENT_PICK, PRESENT } from '../data/event-fx.ts';
+import { LEGION_STATS, SPECIAL_STATS } from '../data/foe-stats.ts';
 import { WAVE_DEF, WAVES } from '../data/game.ts';
-import { ELITE } from '../data/night.ts';
 import { Q } from '../data/quality.ts';
 import { RAM } from '../data/ram.ts';
 import { waveTheme } from '../data/wave-themes.ts';
-import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { ZT, ZTYPE } from '../data/zombies.ts';
 import type { BannerText } from '../hud/wave-banner.tsx';
 import { t } from '../i18n/t.ts';
 
@@ -48,10 +49,10 @@ export function waveStartMsg(k: number, total: number, sides: number, waves = WA
 export function nightWarning(k: number, elites: number, champion: boolean, waves = WAVES): BannerText {
   const kinds: string[] = [];
   if (isFinal(k, waves)) kinds.push(ZT[ZTYPE.boss].name);
-  if (champion) kinds.push(ELITE[ZRANK.champion].name);
-  if (elites > 0) kinds.push(t`精英${ZT[ELITE[ZRANK.elite].type].name}`);
-  if (k >= RAM.from) kinds.push(RAM.name);
-  if (k >= BLOAT.from) kinds.push(BLOAT.name);
+  if (champion) kinds.push(LEGION_STATS.C01.name);
+  if (elites > 0) kinds.push(SPECIAL_STATS.elite.name);
+  if (k >= RAM.from) kinds.push(SPECIAL_STATS.ram.name);
+  if (k >= BLOAT.from) kinds.push(SPECIAL_STATS.bloat.name);
   const shown = kinds.slice(0, PRESENT.warnKinds);
   return {
     kicker: t`夜幕降临`,

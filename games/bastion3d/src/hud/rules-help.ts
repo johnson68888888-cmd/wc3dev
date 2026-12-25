@@ -1,11 +1,13 @@
 // Settings 机制 tab: structured rule entries (grouped + concise brief + full formula tooltip) read live from
 // the rule data tables, plus flat lines for rules-help.test.ts.
+
 import { BLOAT } from '../data/bloat.ts';
 import { BDEF } from '../data/buildings.ts';
 import { HEAL } from '../data/camp-heal.ts';
 import { COLLAPSE } from '../data/collapse.ts';
 import { PILE } from '../data/corpse-pile.ts';
 import { HIGH_GROUND } from '../data/damage.ts';
+import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { SLOPE } from '../data/game.ts';
 import { HIGH_RANGE } from '../data/high-range.ts';
 import { LIGHTNING, LIGHTNING_RODS } from '../data/lightning.ts';
@@ -41,6 +43,7 @@ export const RULE_GROUPS: readonly { key: RuleGroup; name: string }[] = [
   { key: 'horde', name: t`尸潮与攻防` },
 ];
 
+const { ram } = SPECIAL_STATS;
 const entry = (group: RuleGroup, name: string, brief: string, detail: string): RuleEntry => ({
   group,
   name,
@@ -188,8 +191,8 @@ function hordeEntries(): RuleEntry[] {
     entry(
       'horde',
       t`攻城僵尸`,
-      t`第 ${RAM.from} 波起 · 血×${RAM.hp} · 拆木×${RAM.woodMul}`,
-      t`第 ${RAM.from} 波起 ${RAM.share * 100}% 的行尸是撞木僵尸，生命 ×${RAM.hp}、移速 ×${RAM.spd}，对木制建筑伤害 ×${RAM.woodMul}`,
+      t`第 ${RAM.from} 波起 · 血 ${ram.hp} · 拆木×${RAM.woodMul}`,
+      t`第 ${RAM.from} 波起 ${RAM.share * 100}% 的行尸是撞木僵尸，生命 ${ram.hp}、移速 ${ram.spd}，对木制建筑伤害 ×${RAM.woodMul}`,
     ),
     entry(
       'horde',
