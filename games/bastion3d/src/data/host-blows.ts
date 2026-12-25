@@ -1,0 +1,26 @@
+// How the skills of the horde's elites and troops are written down (host-skills.ts, host-troops.ts).
+import type { Strike, Technique } from './legion.ts';
+
+type Extra = Partial<Omit<Strike, 'kind' | 'time' | 'amount' | 'r'>>;
+export type HostMove = Omit<Technique, 'key'>;
+/** A blow at the spot aimed for, `r` metres round it. */
+export const blowAt = (time: number, r: number, amount: number, more: Extra = {}): Strike => ({
+  kind: 'strike',
+  time,
+  x: 0,
+  z: 0,
+  r,
+  amount,
+  ...more,
+});
+/** A blow `x` metres ahead of the actor, wherever its target stands. */
+export const blowAhead = (
+  kind: string,
+  time: number,
+  x: number,
+  r: number,
+  amount: number,
+  more: Extra = {},
+): Strike => ({ ...blowAt(time, r, amount, more), kind, x, fix: 1 });
+/** The clips every body brings besides standing, walking and dying. */
+export const CLIP = { swing: 2, cast: 3 } as const;

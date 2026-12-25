@@ -9,7 +9,7 @@ export const HORDE_TABLE = {
   hive: {
     name: t`主巢`,
     sight: 14,
-    w: 6,
+    w: 10,
     hp: 4500,
     gold: 0,
     wood: 0,
@@ -29,7 +29,8 @@ export const HORDE_TABLE = {
   nest: {
     name: t`尸巢`,
     sight: 12,
-    w: 5,
+    w: 7,
+    fells: true,
     hp: 3000,
     gold: 0,
     wood: 0,

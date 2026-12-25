@@ -17,7 +17,7 @@ function drill(unit: HostType, slot: number): Drill {
   let target: Soldier;
   let row = -1;
   let begun = false;
-  const reach = unit.range * 0.92;
+  let reach = unit.range * 0.92;
   return {
     name: unit.name,
     moves: unit.moves.map((m) => ({ name: m.skill.name, seconds: m.duration + 1.4 })),
@@ -28,6 +28,7 @@ function drill(unit: HostType, slot: number): Drill {
       post.seen = true;
     },
     play(k) {
+      reach = (unit.moves[k].range ?? unit.range) * 0.92;
       zClear();
       uClear();
       const men = SQUAD.map((dz) => uSpawn('guardsman', SPOT.x + reach + Math.abs(dz) * 0.3, SPOT.z + dz));

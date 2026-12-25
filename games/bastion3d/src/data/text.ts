@@ -113,6 +113,7 @@ export const REASON = {
   notLearned: t`尚未学会`,
   skillCd: t`技能冷却中`,
   timeStopped: t`永夜葬钟时停中`,
+  hushed: t`被沉默，放不出技能`,
   noMana: t`魔法值不足`,
   tooFar: t`距离太远`,
   badTarget: t`目标无效`,

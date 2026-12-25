@@ -131,7 +131,7 @@ function nearbySoldier(i: number): number {
 }
 function sight(i: number): number {
   const host = hostType(Z.host[i]);
-  if (host) return Math.max(host.range + 0.001, ZOMBIE.solRange * zombieSee());
+  if (host) return Math.max(host.sight + 0.001, ZOMBIE.solRange * zombieSee());
   return Z.rank[i] === ZRANK.spitter
     ? SPITTER.range + 0.001
     : (Z.rank[i] === ZRANK.father ? FATHER.sight : ZOMBIE.solRange) * zombieSee();

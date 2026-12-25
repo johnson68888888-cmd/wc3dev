@@ -95,7 +95,21 @@ function silkPhase(s, t) {
   return 1;
 }
 
+/** A technique's own keys: eased between holds, straight through a blow. */
+function beatPhase(keys, seconds) {
+  for (let i = 1; i < keys.length; i++) {
+    const [end, b] = keys[i];
+    if (seconds > end) continue;
+    const [begin, a] = keys[i - 1];
+    const f = limit((seconds - begin) / (end - begin));
+    const quick = Math.abs(b - a) / (end - begin) > 0.7;
+    return a + (b - a) * (quick ? f * f * (2 - f) : soft(f));
+  }
+  return keys.at(-1)[1];
+}
+
 function castPhase(c, seconds) {
+  if (c.beat) return beatPhase(c.beat, seconds);
   if (c.silk) return silkPhase(c.skill, seconds - c.start);
   const u = limit((seconds - c.start) / c.duration);
   if (c.wyrm) return wyrmPhase(seconds - c.start);

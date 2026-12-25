@@ -1,6 +1,6 @@
 // Pool visible rigs by role and keep the simulation's distance, turn and cast clock.
 import { lerp, lerpAngle, TAU } from '@wc3dev/core';
-import { HOST, HOST_WEAPONS, type HostType, strikeDistance, type Technique } from '../data/legion.ts';
+import { HOST, HOST_WEAPONS, type HostState, type HostType, strikeDistance, type Technique } from '../data/legion.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { inView } from '../render/in-view.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -13,7 +13,7 @@ import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { hostAsset } from './assets.ts';
 import { handOver, performing, stoodAt } from './birth.ts';
 import { hostBody } from './body.ts';
-import type { default as FX, HostPose } from './effects.d.mts';
+import type { default as FX, HostAct, HostPose } from './effects.d.mts';
 import effects from './effects.mjs';
 
 type HostRig = ReturnType<typeof FX.createHostRig>;
@@ -68,6 +68,7 @@ export function showHost(i: number, a: number): boolean {
   pose.drop = groundY(x, z);
   pose.turn = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
   pose.height = unit.height;
+  pose.wound = 1 - Z.hp[i] / Z.mhp[i];
   const taken = unit.boss ? handOver(state) : undefined;
   pose.from = taken?.from;
   pose.carry = taken?.carry;
@@ -94,6 +95,20 @@ function victims(i: number, pose: HostPose) {
   }
   return states;
 }
+/** Metres off the ground `time` seconds into a skill that leaps, dives or digs. */
+function liftAt(move: Technique, time: number): number {
+  const keys = move.lift;
+  if (!keys) return 0;
+  const k = keys.findIndex(([at]) => time < at);
+  if (k <= 0) return k ? keys[keys.length - 1][1] : keys[0][1];
+  const [a, low] = keys[k - 1];
+  const [b, high] = keys[k];
+  return lerp(low, high, (time - a) / (b - a));
+}
+function actOf(state: HostState | undefined, time: number, move?: Technique): HostAct | undefined {
+  if (!state || !(move?.fx || state.after.length)) return;
+  return { cast: move, time, reach: state.reach, leap: state.leap, after: state.after, now: G.time };
+}
 function cast(i: number, slot: Slot, move: Technique, time: number, unit: HostType): void {
   const { pose, rig } = slot;
   const state = G.cohorts[Z.id[i]];
@@ -105,7 +120,8 @@ function cast(i: number, slot: Slot, move: Technique, time: number, unit: HostTy
   const drill = unit.boss
     ? { cast: move, time, states: victims(i, pose), front: { events, casts: [move] } }
     : undefined;
-  rig.sample(move.index, t, drill);
+  pose.drop += liftAt(move, time);
+  rig.sample(move.index, t, drill, unit.boss ? undefined : actOf(state, time, move));
 }
 function draw(slot: Slot, a: number, lag: number): void {
   const { rig, row: i, pose } = slot;
@@ -116,8 +132,9 @@ function draw(slot: Slot, a: number, lag: number): void {
     pose.drop -= unit.height * Math.max(0, age / rig.dur[4] - 0.76);
     rig.sample(4, Math.min(age, rig.dur[4]));
   } else if (state && state.move >= 0) cast(i, slot, unit.moves[state.move], age, unit);
-  else if (Z.mode[i] === ANIM.move) rig.sample(1, ((lerp(Z.pph[i], Z.ph[i], a) / TAU) % 1) * rig.dur[1]);
-  else rig.sample(0, (G.time - (stoodAt(state) ?? -Z.vr[i])) % rig.dur[0]);
+  else if (Z.mode[i] === ANIM.move)
+    rig.sample(1, ((lerp(Z.pph[i], Z.ph[i], a) / TAU) % 1) * rig.dur[1], undefined, actOf(state, 0));
+  else rig.sample(0, (G.time - (stoodAt(state) ?? -Z.vr[i])) % rig.dur[0], undefined, actOf(state, 0));
 }
 export function finishHostView(a: number, lag: number): void {
   const p = visible[0]?.root.position;

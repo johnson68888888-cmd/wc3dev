@@ -63,6 +63,7 @@ const Z_COLS = {
   /** s left of each status (data/status.ts Z_STATUS) and its full time (HUD sweep; read only while left > 0) */
   stun: F,
   winter: F,
+  rage: F, // a hunter's howl drives it on until then
   slow: F,
   slowK: F,
   burn: F,
@@ -157,7 +158,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.wakeT[i] = 0;
   Z.jam[i] = 0;
   Z.hitT[i] = -99;
-  Z.decayUntil[i] = 0;
+  Z.decayUntil[i] = Z.rage[i] = 0;
   Z.wave[i] = wave;
   Z.slowK[i] = 0;
   Z.stun[i] = Z.slow[i] = Z.burn[i] = 0;

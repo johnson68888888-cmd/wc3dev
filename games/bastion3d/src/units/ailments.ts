@@ -1,5 +1,5 @@
-// What a field boss's skills leave on a soldier: dazed (stands still), sundered (less armour) and being thrown. Also
-// the one place health is given back, since the crowned stag's aura halves healing.
+// What enemy skills leave on a soldier: dazed (stands still), slowed, bleeding, silenced, sundered (less armour) and
+// being thrown. Also the one place health is given back, since the crowned stag's aura halves healing.
 
 import { HEFT, heftOf, throwShare } from '../data/heft.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
@@ -13,6 +13,11 @@ export interface Ailments {
   /** Seconds left standing dazed. */
   daze: number;
   bind: number;
+  /** Seconds left bleeding, and the damage a second. */
+  bleed: number;
+  bleedBy: number;
+  /** Seconds left silenced: no hero skills, no blessings. */
+  hush: number;
   /** Seconds left with `sunderBy` less armour. */
   sunder: number;
   sunderBy: number;
@@ -24,6 +29,9 @@ export interface Ailments {
 export const noAilments = (): Ailments => ({
   daze: 0,
   bind: 0,
+  bleed: 0,
+  bleedBy: 0,
+  hush: 0,
   sunder: 0,
   sunderBy: 0,
   shove: 0,
@@ -36,6 +44,8 @@ const SHOVE_TIME = 0.3;
 
 export function ailmentStep(s: Soldier, dt: number): void {
   if (s.bind > 0) s.bind = Math.max(0, s.bind - dt);
+  if (s.bleed > 0) s.bleed = Math.max(0, s.bleed - dt);
+  if (s.hush > 0) s.hush = Math.max(0, s.hush - dt);
   if (s.daze > 0) s.daze = Math.max(0, s.daze - dt);
   if (s.sunder > 0) s.sunder = Math.max(0, s.sunder - dt);
   if (s.shove > 0) s.shove = Math.max(0, s.shove - dt);
@@ -46,6 +56,18 @@ export const steady = (s: Soldier): boolean => heftOf(s.def) === HEFT.giant;
 
 export function dazeSoldier(s: Soldier, seconds: number): void {
   if (!steady(s)) s.daze = Math.max(s.daze, seconds);
+}
+export function bindSoldier(s: Soldier, seconds: number): void {
+  if (!steady(s)) s.bind = Math.max(s.bind, seconds);
+}
+export function hushSoldier(s: Soldier, seconds: number): void {
+  if (!steady(s)) s.hush = Math.max(s.hush, seconds);
+}
+/** A new wound of the same depth starts over; a shallower one changes nothing. */
+export function bleedSoldier(s: Soldier, by: number, seconds: number): void {
+  if (steady(s) || (s.bleed > 0 && s.bleedBy > by)) return;
+  s.bleed = seconds;
+  s.bleedBy = by;
 }
 /** The stronger of two breaks holds; the same one starts over. */
 export function sunderSoldier(s: Soldier, by: number, seconds: number): void {

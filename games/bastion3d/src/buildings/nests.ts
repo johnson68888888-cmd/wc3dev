@@ -123,8 +123,9 @@ function guards(r: () => number, x: number, z: number): void {
 function foundColony(x: number, z: number, out: { x: number; z: number }[], compact = false): boolean {
   const cells: number[] = [];
   const c = cellIdx(x, z);
-  for (let dz = -4; dz <= 4; dz++)
-    for (let dx = -4; dx <= 4; dx++) {
+  const R = BDEF.hive.w / 2 + 1;
+  for (let dz = -R; dz <= R; dz++)
+    for (let dx = -R; dx <= R; dx++) {
       if ((c % N) + dx < 0 || (c % N) + dx >= N) continue;
       const k = c + dz * N + dx;
       if (gBlock[k] === CELL.tree) {

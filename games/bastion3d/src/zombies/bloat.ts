@@ -8,6 +8,7 @@ import { BREAKER as B } from '../data/breaker.ts';
 import { BURN } from '../data/status.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import { burnTicks, lightTree } from '../fire/fire-spread.ts';
+import { criesStep } from '../legion/skills.ts';
 import { E, EV } from '../sim/events.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -61,11 +62,12 @@ function shatter(x: number, z: number, f: number): void {
       uDamage(s, B.soldier, 'siege', f);
 }
 
-/** Bursts every bloater queued since the last call (zKill queues them). */
+/** Bursts every bloater queued since the last call (zKill queues them), and sounds the sirens' last cries. */
 export function bloatStep(): void {
   for (let k = 0; k < BURST.n; k++) {
     if (BURST.burn[k] === 2) shatter(BURST.x[k], BURST.z[k], BURST.f[k]);
     else burst(BURST.x[k], BURST.z[k], BURST.burn[k] === 1, BURST.f[k]);
   }
   BURST.n = 0;
+  criesStep();
 }

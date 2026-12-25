@@ -8,7 +8,7 @@ import { FACTION } from '../data/factions.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { HERO_AI } from '../data/hero-ai.ts';
 import { UDEF } from '../data/units.ts';
-import { dummy, freshGame, runSim, toLevel, withHero } from '../dev/test-fixtures.ts';
+import { dummy, freeNearFp, freshGame, runSim, toLevel, withHero } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { CMD, command } from '../sim/commands.ts';
@@ -246,7 +246,7 @@ test('nightmare assaults only scouted nests with enough power and time', () => {
   withHero();
   const a = enable();
   G.diff = DIFFICULTIES[3].v;
-  const nest = placeBuilding('nest', 40, 0, true, FACTION.horde);
+  const nest = placeBuilding('nest', ...freeNearFp('nest', 40, 0), true, FACTION.horde);
   for (let i = 0; i < ARMY.full; i++) uSpawn('ranger', 4, 6);
   nest.seen = true;
   squadThink(a, ARMY.sortie);

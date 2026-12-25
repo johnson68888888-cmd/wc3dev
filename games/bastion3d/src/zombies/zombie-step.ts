@@ -5,13 +5,14 @@ import { followDuty } from '../ai/horde-missions.ts';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { beyond } from '../data/girth.ts';
-import { hostType } from '../data/legion.ts';
 import { BLOOD_THIRST } from '../data/thornwood-skills.ts';
 import { fieldRank, siegeRange, ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { fieldSpeed } from '../heroes/relic-fields.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
 import { shieldWallStep } from '../heroes/shield-wall.ts';
 import { hostStart, hostStep } from '../legion/combat.ts';
+import { paceOf } from '../legion/pace.ts';
+import { hostReach } from '../legion/skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -49,7 +50,6 @@ const { attack: ATTACK, idle: IDLE, move: MOVE } = ANIM;
 const { dormant: DORMANT, dying: DYING } = ZSTATE;
 const { boss: BOSS } = ZTYPE;
 const { building: BUILDING, free: FREE } = CELL;
-const RANK_SPD = ZRANK_SPD;
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
 const steer = { atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
 // Steer dx, dz, slope and march factors in a typed array to avoid boxing doubles in the hot loop.
@@ -186,8 +186,10 @@ function clearReach(i: number, tg: Soldier, range: number): boolean {
 }
 function opensAttack(i: number, tg: Soldier, T: ZombieType): boolean {
   if (startsCast(i, tg, steer)) return true;
-  const unit = hostType(Z.host[i]);
-  if (unit && clearReach(i, tg, Math.max(unit.range + beyond(tg.def), ringOf(tg) + T.rad + ZOMBIE.reachSoldier))) {
+  if (
+    Z.host[i] &&
+    clearReach(i, tg, Math.max(hostReach(i) + beyond(tg.def), ringOf(tg) + T.rad + ZOMBIE.reachSoldier))
+  ) {
     steer.atkU = tg;
     return true;
   }
@@ -283,13 +285,13 @@ function walk(i: number, dt: number, T: ZombieType): void {
   zombieSlope(i, ST);
   const sp = steer.idle
     ? 0
-    : (hostType(Z.host[i])?.speed ?? T.spd) *
+    : paceOf(i, T.spd) *
       fieldSpeed(Z.x[i], Z.z[i], Z.slow[i] > 0 ? slowSpeed(i) : 1) *
       (drainedZombie(i) ? BLOOD_THIRST.spd : 1) *
       spdK *
       ST[2] *
       ST[3] *
-      RANK_SPD[Z.rank[i]] *
+      ZRANK_SPD[Z.rank[i]] *
       pileSpeed(i);
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (ST[0] * sp - Z.vx[i]) * a;

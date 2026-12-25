@@ -70,7 +70,7 @@ function oakAura(a, root, index, t, duration) {
   }
   if (id === 'E02') {
     // Fresh blood runs off the axe; the rivets driven through the bone are still hot.
-    guardAura(P, fury, flame, h, rise, alive, crowd, drip, lick, forward);
+    guardAura(P, a.wound ?? 0, fury, flame, h, rise, alive, crowd, drip, lick, forward);
     return;
   }
   if (id === 'E04') {

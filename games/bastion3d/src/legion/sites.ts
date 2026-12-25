@@ -5,6 +5,7 @@ import { worksAt } from '../ai/horde-orders.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { BRANCHES } from '../data/horde-industry.ts';
+import { PACKED_FOR } from '../data/horde-sites.ts';
 import { HOST, type HostType } from '../data/legion.ts';
 import { LEAVE, WAKE } from '../data/rise.ts';
 import { inView } from '../render/in-view.ts';
@@ -135,6 +136,7 @@ function build(id: string, b: Building, group: T.Group): SiteView | undefined {
     const facing = productionPose(b)?.facing ?? Math.PI / 2;
     obj.rotation.y = -Math.round(facing / (Math.PI / 2)) * (Math.PI / 2);
     if (!motion) fit(b, obj);
+    else obj.scale.multiplyScalar(b.def.w / (PACKED_FOR[id] ?? b.def.w));
   }
   group.add(obj);
   const view = { obj, motion, fort };

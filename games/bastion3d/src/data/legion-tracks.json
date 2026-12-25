@@ -1545,27 +1545,6 @@
             "amount": 57
           }
         ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 2.44,
-        "start": 0,
-        "skill": {
-          "name": "负城震击",
-          "amount": 91.2,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 1.1468,
-            "x": 2.84,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 91.2
-          }
-        ]
       }
     ]
   },
@@ -1599,27 +1578,6 @@
             "r": 1.16,
             "kind": "strike",
             "amount": 57
-          }
-        ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 2.81,
-        "start": 0,
-        "skill": {
-          "name": "腐液轰击",
-          "amount": 91.2,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 1.97543,
-            "x": 7.9,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 91.2
           }
         ]
       }
@@ -1657,27 +1615,6 @@
             "amount": 57
           }
         ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 2.19,
-        "start": 0,
-        "skill": {
-          "name": "折翼俯冲",
-          "amount": 91.2,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 1.0074,
-            "x": 2.31,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 91.2
-          }
-        ]
       }
     ]
   },
@@ -1711,27 +1648,6 @@
             "r": 1.16,
             "kind": "strike",
             "amount": 57
-          }
-        ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 2.14,
-        "start": 0,
-        "skill": {
-          "name": "裂土合钳",
-          "amount": 91.2,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 0.963,
-            "x": 1.72,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 91.2
           }
         ]
       }
@@ -1769,27 +1685,6 @@
             "amount": 57
           }
         ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 2.42,
-        "start": 0,
-        "skill": {
-          "name": "绯月缝魂",
-          "amount": 91.2,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 1.70126,
-            "x": 6.4,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 91.2
-          }
-        ]
       }
     ]
   },
@@ -1823,27 +1718,6 @@
             "r": 1.16,
             "kind": "strike",
             "amount": 57
-          }
-        ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 2.65,
-        "start": 0,
-        "skill": {
-          "name": "引魂招徕",
-          "amount": 91.2,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 1.86295,
-            "x": 6.1,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 91.2
           }
         ]
       }
@@ -1881,35 +1755,6 @@
             "amount": 57
           }
         ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 1.89,
-        "start": 0,
-        "skill": {
-          "name": "错臂撕扯",
-          "amount": 91.2,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 0.8694,
-            "x": 1.86,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 45.6
-          },
-          {
-            "time": 1.29465,
-            "x": 1.86,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 45.6
-          }
-        ]
       }
     ]
   },
@@ -1943,27 +1788,6 @@
             "r": 1.16,
             "kind": "strike",
             "amount": 57
-          }
-        ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 1.31,
-        "start": 0,
-        "skill": {
-          "name": "追猎扑咬",
-          "amount": 91.2,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 0.6026,
-            "x": 1.65,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 91.2
           }
         ]
       }
@@ -2001,35 +1825,6 @@
             "amount": 57
           }
         ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 2.13,
-        "start": 0,
-        "skill": {
-          "name": "左右连击",
-          "amount": 91.2,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 0.74976,
-            "x": 1.95,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 45.6
-          },
-          {
-            "time": 1.33338,
-            "x": 1.95,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 45.6
-          }
-        ]
       }
     ]
   },
@@ -2063,27 +1858,6 @@
             "r": 1.16,
             "kind": "strike",
             "amount": 83
-          }
-        ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 2.39,
-        "start": 0,
-        "skill": {
-          "name": "铆骨断头斩",
-          "amount": 132.8,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 1.13525,
-            "x": 4.17,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 132.8
           }
         ]
       }
@@ -2121,35 +1895,6 @@
             "amount": 83
           }
         ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 1.75,
-        "start": 0,
-        "skill": {
-          "name": "双首绞杀",
-          "amount": 132.8,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 0.616,
-            "x": 2.91,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 66.4
-          },
-          {
-            "time": 1.21275,
-            "x": 2.91,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 66.4
-          }
-        ]
       }
     ]
   },
@@ -2183,27 +1928,6 @@
             "r": 1.16,
             "kind": "strike",
             "amount": 83
-          }
-        ]
-      },
-      {
-        "key": "Q",
-        "index": 3,
-        "duration": 2.83,
-        "start": 0,
-        "skill": {
-          "name": "裂音哀嚎",
-          "amount": 132.8,
-          "cd": 7
-        },
-        "events": [
-          {
-            "time": 1.98949,
-            "x": 7.3,
-            "z": 0,
-            "r": 2.25,
-            "kind": "strike",
-            "amount": 132.8
           }
         ]
       }

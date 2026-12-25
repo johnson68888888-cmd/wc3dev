@@ -35,7 +35,6 @@ import { soldierSpeed } from '../world/slope-speed.ts';
 import { zInSight } from '../world/vision.ts';
 import { zDodges } from '../zombies/zombie-damage.ts';
 import { Z, zId, zRowOf } from '../zombies/zombies.ts';
-import { ailmentStep } from './ailments.ts';
 import { bldAttackStep, focusBuilding } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
@@ -52,6 +51,7 @@ import { pushApart } from './soldier-spacing.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
+import { woundStep } from './wounds.ts';
 import { zFocus, zNearestExcept } from './z-nearest.ts';
 /** Advances every soldier by dt, then the hero's bookkeeping and training. */
 export function uUpdate(dt: number): void {
@@ -83,7 +83,8 @@ function soldierStep(s: Soldier, dt: number): void {
   s.cd -= dt;
   s.shotT += dt;
   if (lordCasting(s) || (s.def.guest && GUEST.rules.step(s, dt))) return;
-  ailmentStep(s, dt);
+  woundStep(s, dt);
+  if (!s.alive) return;
   if (s.daze > 0) {
     standDazed(s, dt);
     return;

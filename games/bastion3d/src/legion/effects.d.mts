@@ -1,6 +1,6 @@
 // Animation mixer boundary for the authored effects.
 import type { AnimationClip, Material, Mesh, MeshStandardMaterial, Object3D } from 'three/webgpu';
-import type { Strike, Technique } from '../data/legion.ts';
+import type { Aftermath, Strike, Technique } from '../data/legion.ts';
 import type { Carried } from './ritual.d.mts';
 export interface HostPose {
   id: string;
@@ -13,6 +13,17 @@ export interface HostPose {
   /** The pose it takes over from the stage, and how much of it is left (1 to 0). */
   from?: Carried;
   carry?: number;
+  /** Share of its health gone. */
+  wound?: number;
+}
+/** A skill with its own drawing, and what earlier ones left on the field (`now` in game seconds). */
+export interface HostAct {
+  cast?: Technique;
+  time: number;
+  reach: number;
+  leap?: [number, number];
+  after: readonly Aftermath[];
+  now: number;
 }
 interface HostRig {
   root: Object3D;
@@ -26,8 +37,9 @@ interface HostRig {
       cast: Technique;
       time: number;
       states: { x: number; z: number; hp: number; y: number; height: number }[];
-      front: { events: Strike[]; casts: Technique[] };
+      front: { events: readonly Strike[]; casts: Technique[] };
     },
+    act?: HostAct,
   ): void;
 }
 declare const effects: {

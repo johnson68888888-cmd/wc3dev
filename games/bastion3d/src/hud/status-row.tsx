@@ -11,6 +11,7 @@ import { HUNTERS } from '../calamity/roll.ts';
 import { bond } from '../calamity/war-mind.ts';
 import { BOND } from '../data/calamity-war.ts';
 import { CALDERA, CALDERA_BLOW } from '../data/caldera.ts';
+import { ELITE_PASSIVE } from '../data/host-skills.ts';
 import { MUTATIONS } from '../data/mutations.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
 import { STREAK_WINDOW } from '../data/streak.ts';
@@ -123,6 +124,10 @@ function bossMarks(s: Soldier, out: Shown[]): void {
   const { rush } = STAG_CAST;
   if (bloodDrained(s)) out.push({ k: 'drained', left: -1, share: 1, n: 1 });
   if (s.daze > 0) out.push({ k: 'dazed', left: s.daze, share: Math.min(1, s.daze / LONGEST_DAZE), n: 1 });
+  if (s.bleed > 0)
+    out.push({ k: 'bleeding', left: s.bleed, share: Math.min(1, s.bleed / ELITE_PASSIVE.bleedTime), n: 1 });
+  if (s.hush > 0) out.push({ k: 'hushed', left: s.hush, share: Math.min(1, s.hush / 3), n: 1 });
+  if (s.bind > 0) out.push({ k: 'slowed', left: s.bind, share: Math.min(1, s.bind / 2.5), n: 1 });
   if (s.sunder > 0)
     out.push({ k: 'sundered', left: s.sunder, share: Math.min(1, s.sunder / STAG_CASTS[rush].sunderTime), n: 1 });
 }

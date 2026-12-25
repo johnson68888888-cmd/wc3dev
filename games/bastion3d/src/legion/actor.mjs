@@ -1,6 +1,7 @@
 // Horde combat • actor
 import * as T from 'three/webgpu';
 import { groundY } from '../world/heights.ts';
+import { drawAftermath } from './aftermath.mjs';
 import { drawAbyss, wyrmPosture } from './boss-ultimates.mjs';
 import { oakDraw } from './contact.mjs';
 import { drawDrill } from './drill.mjs';
@@ -57,7 +58,7 @@ function createHostRig(a, data) {
     dur: acts.map((k) => k.getClip().duration),
     fx: null,
     weapon: null,
-    sample(index, t, drill) {
+    sample(index, t, drill, act) {
       if (obj.own) putBack(obj);
       clearAccent(obj);
       const prisonTime = drill?.cast.silk ? drill.time : null;
@@ -79,7 +80,7 @@ function createHostRig(a, data) {
       if (a.from) carryOver(obj, a.from, a.carry);
       root.updateMatrixWorld(true);
 
-      drawCast(prisonTime, a, root, drill, obj, index, t);
+      drawCast(prisonTime, a, root, drill, obj, index, t, act);
     },
   };
   return obj;
@@ -152,14 +153,15 @@ function blendClip(k, obj, acts, index, t) {
   return blend;
 }
 
-function drawCast(prisonTime, a, root, drill, obj, index, t) {
+function drawCast(prisonTime, a, root, drill, obj, index, t, act) {
   if (fx?.group.visible) {
     if (prisonTime !== null) drawPrison(a, root, prisonTime, drill);
     if (drill?.cast.eclipse) drawEclipse(a, obj, drill.time - drill.cast.start);
     if (drill?.cast.wyrm) drawAbyss(a, root, drill.time - drill.cast.start, drill);
     if (drill) drawDrill(a, root, index, t / obj.dur[index], obj.dur[index], drill);
     else if (index === 5) jailFinal(a, root, t, null);
-    else if (index) oakDraw(a, root, index, t / obj.dur[index], obj.dur[index], index === 1);
+    else if (index) oakDraw(a, root, index, t / obj.dur[index], obj.dur[index], index === 1, act);
+    if (act?.after.length) drawAftermath(act.after, act.now);
     oakAura(a, root, index, t / obj.dur[index], obj.dur[index]);
   }
 }

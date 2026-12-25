@@ -16,6 +16,7 @@ import { OUTPOST } from '../data/siege.ts';
 import { armorShare } from '../data/units.ts';
 import { ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { lootRoll } from '../gear/loot.ts';
+import { hostFell, hostHide } from '../legion/cries.ts';
 import { eliteDied, guardDied, killExtras } from '../meta/rewards.ts';
 import { runDealt, runKill } from '../meta/run-stats.ts';
 import { altarBoon } from '../scenario/altar.ts';
@@ -81,7 +82,7 @@ export function applyWound(i: number, raw: number, crit = false, fire = false, s
   const type = Z.type[i];
   const before = Z.hp[i];
   BLAME.share = 1;
-  const dmg = guardRow(Z.rank[i]) ? GUEST.rules.bear(i, raw) : raw;
+  const dmg = guardRow(Z.rank[i]) ? GUEST.rules.bear(i, raw) : raw * hostHide(i);
   Z.hp[i] -= dmg;
   runDealt(dmg);
   Z.hitT[i] = G.time;
@@ -166,6 +167,7 @@ export function zKill(i: number, fire = false, tower = false): void {
     return;
   }
   EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
+  if (Z.host[i]) hostFell(i);
   if (Z.host[i]) delete G.cohorts[Z.id[i]];
   Z.state[i] = ZSTATE.dying;
   Z.mode[i] = ANIM.die;

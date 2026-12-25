@@ -28,7 +28,12 @@ test('a finished level strengthens claws, hides and walls, costs more next time 
   const spent: number[] = [];
   for (const n of [1, 2])
     for (const key of TECH_KEYS) {
-      const lab = placeBuilding(HORDE_REFINE[key].lab, ...freeNearFp(HORDE_REFINE[key].lab, 14, 14), true, H);
+      const lab = placeBuilding(
+        HORDE_REFINE[key].lab,
+        ...freeNearFp(HORDE_REFINE[key].lab, n === 1 ? 34 : -34, 34),
+        true,
+        H,
+      );
       fill();
       expect(command({ t: 'horde', op: 'work', f: H, site: lab.id, product: key })).toBe('');
       if (key === 'weapon') spent.push(9999 - wallet(H).essence);

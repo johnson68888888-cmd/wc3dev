@@ -5,13 +5,7 @@ import * as THREE from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';
 import { BASINS, type BasinKey, PIT_RIM } from '../data/building-flow.ts';
 import type { StudyKey as BuildingKey } from '../data/building-study.ts';
-import {
-  BUILDING_ASSETS,
-  BUILDING_SURFACES,
-  CITY_SCALE,
-  LANDMARK_FINISH,
-  STUDY_FINISH,
-} from '../data/building-study.ts';
+import { BUILDING_ASSETS, BUILDING_SURFACES, grownBy, LANDMARK_FINISH, STUDY_FINISH } from '../data/building-study.ts';
 import { towerLift } from '../data/shots.ts';
 import { UPGRADE_PARTS } from '../data/upgrade-parts.ts';
 import { UPG } from '../data/upgrades.ts';
@@ -73,7 +67,8 @@ function component(model: string, geo: THREE.BufferGeometry, lod: ReturnType<typ
   fitPort(model, geo);
   if (model === 'pit') seatPit(geo);
   if (model === 'gate') arch(geo);
-  if (model === 'cc') geo.scale(CITY_SCALE, CITY_SCALE, CITY_SCALE);
+  const k = grownBy(model);
+  if (k !== 1) geo.scale(k, k, k);
   return isUpgrade(model) ? cityPart(model, geo, lod) : buildingGeometry(geo, lod);
 }
 // Lift the intact upper shaft and deck at the stone joint just above the door.

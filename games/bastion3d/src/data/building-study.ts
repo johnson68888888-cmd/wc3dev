@@ -13,6 +13,10 @@ export const BUILDING_STUDY = env?.MODE === 'buildings';
 export const BUILDING_ASSETS = env?.SSR === false && env.MODE !== 'test';
 export const CITY_WIDTH = BUILDING_STUDY ? 7 : 5;
 export const CITY_SCALE = CITY_WIDTH / 7;
+/** Model metres to match metres: how far a building outgrew the ground its model was packed for. */
+export const STUDY_SCALE = { cc: CITY_SCALE, hive: 10 / 6, nest: 7 / 5 } as const;
+export const grownBy = (key: string): number =>
+  Object.hasOwn(STUDY_SCALE, key) ? STUDY_SCALE[key as keyof typeof STUDY_SCALE] : 1;
 // Tripo component cuts in source metres. Mounts use the five-cell command centre as their reference.
 export const CITY_PARTS = {
   towers: { x: 1.64, z: -1.69, radius: 0.52, cut: 1.19, scale: 1.76, out: 1.17, base: 1.66, offset: -0.08 },
@@ -196,12 +200,12 @@ export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>>
     [-0.02, 2.88, 0.6, STUDY_FINISH.blood, 0.95, 0.4, 1.3, 12],
     [0, 0.2, 0.1, [0.39, 0.015, 0.035], 0.9, 0.7, 0.7, 9, 'smoke'],
   ],
-  hive: [[0, 1.78, 1.08, STUDY_FINISH.blood, 3.7, 1.5, 2.54, 52]],
+  hive: [[0, 1.78 * STUDY_SCALE.hive, 1.08 * STUDY_SCALE.hive, STUDY_FINISH.blood, 6.1, 2.4, 4.1, 52]],
   pit: [
     [0, pit.height + 0.008, 0, [1.1, 0.08, 0.105], 0, 0.64, 0.067, 19, 'bubble'],
     [0, pit.height + 0.03, 0, [0.39, 0.015, 0.035], 0.95, 0.49, 0.4, 7, 'smoke'],
   ],
-  nest: [[0, 0.78, 0.88, STUDY_FINISH.blood, 2.15, 1.1, 1.72, 23]],
+  nest: [[0, 0.78 * STUDY_SCALE.nest, 0.88 * STUDY_SCALE.nest, STUDY_FINISH.blood, 3, 1.5, 2.4, 23]],
   pool: [
     [pool.centre[0], pool.height + 0.045, pool.centre[1], STUDY_FINISH.venom, 1.95, 0.72, 0.87, 13],
     [pool.centre[0], pool.height, pool.centre[1], STUDY_FINISH.venom, 0, 0.75, 0.077, 24, 'bubble'],

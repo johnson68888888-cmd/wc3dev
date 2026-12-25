@@ -1,15 +1,18 @@
 // Route footfalls, death effects and attack trails to the visible rig.
 import { groundY } from '../world/heights.ts';
+import { ACTS } from './elite-skills.mjs';
+import { lastCry } from './elite-voice.mjs';
 import { ease, lightHex, localSample, tones, vector } from './geometry.mjs';
 import { makeImpact, makeVenom } from './impact.mjs';
 import { drawClaws, heavySwing } from './melee.mjs';
+import { auraPoints } from './oak-aura.mjs';
 import { debris, fx } from './oak-fx.mjs';
 import { rangedCast } from './ranged.mjs';
 import paths from './sockets.json';
 import { active, noise } from './stage.mjs';
 import { cutRibbon, edgeTiming, makeEdge, makeTip, warmGrip } from './weapon-trail.mjs';
 
-function oakDraw(a, root, index, t, duration, travel) {
+function oakDraw(a, root, index, t, duration, travel, act) {
   const { id, height: h } = a;
   const data = paths[id];
   const cast = index === 3;
@@ -27,6 +30,7 @@ function oakDraw(a, root, index, t, duration, travel) {
   }
   if (index === 4) {
     deathImpact(local, id, h, t, duration);
+    if (id === 'E06') lastCry(local(0, 0, 0), t * duration, color, solo);
     return;
   }
   const pathsNow = data[index];
@@ -34,6 +38,28 @@ function oakDraw(a, root, index, t, duration, travel) {
   const tools = contactTools(cast, color, solo, t, side, forward, light, tip, id);
   const { atFloor, intensity, shine, venom, edge, gash } = tools;
   const ctx = { a, id, cast, h, t, duration, tip, solo, side, forward, local, color, ...tools };
+  if (act?.cast?.fx) {
+    const s = act.time;
+    // the impact runs on the seconds of the cast, wherever its beat holds the clip
+    const blow = (tag, hit, at, r, ground, kind) =>
+      makeImpact(
+        hit + (s - at) / duration,
+        duration,
+        tip,
+        atFloor,
+        intensity,
+        id,
+        color,
+        shine,
+        wet,
+        solo,
+        forward,
+        side,
+        venom,
+      )(tag, hit, r, ground, kind);
+    ACTS[act.cast.fx]({ ...ctx, s, act, blow, anchor: (k) => auraPoints(a, root)(k) });
+    return;
+  }
   if (['F04', 'U05', 'U02', 'E06', 'U06'].includes(id)) return rangedCast(ctx);
   const impact = makeImpact(t, duration, tip, atFloor, intensity, id, color, shine, wet, solo, forward, side, venom);
   if (['F02', 'F08', 'E02', 'U01'].includes(id)) return heavySwing({ ...ctx, pathsNow, impact, wet });

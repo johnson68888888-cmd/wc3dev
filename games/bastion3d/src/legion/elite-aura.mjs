@@ -4,10 +4,11 @@ import { ink, vector } from './geometry.mjs';
 import { curve, fx } from './oak-fx.mjs';
 import { noise } from './stage.mjs';
 
-function guardAura(P, fury, flame, h, rise, alive, crowd, drip, lick, forward) {
+function guardAura(P, wound, fury, flame, h, rise, alive, crowd, drip, lick, forward) {
   for (let i = 0; i < 4; i++) {
     const p = P(`Rivet${i}`);
-    const g = 0.42 + 0.9 * fury;
+    // the less life is left, the hotter the rivets
+    const g = 0.42 + 0.9 * fury + 1.2 * wound;
     flame(p, h * 0.0125, g, EMBER, [1, 0.74, 0.4], i + 4);
     rise(p, 2, h * 0.13, h * 0.0042, 1.3, i * 7 + 4, (q, u, s) =>
       fx.spark(q, s, 1.9 * g * alive * (1 - u), EMBER, 1.5),
@@ -15,7 +16,15 @@ function guardAura(P, fury, flame, h, rise, alive, crowd, drip, lick, forward) {
   }
   for (let i = 0; i < (crowd ? 1 : 3); i++) drip(P(`Head${i}`), i * 3 + 1, 1.1 + 0.27 * i, h * 0.0125, GORE);
   for (let i = 0; i < 4; i++)
-    lick(P(`Rivet${i}`), 1, h * 0.055 * (1 + fury), h * 0.028, 0.8, i * 5 + 2, ink(EMBER, 0.45 + 0.6 * fury));
+    lick(
+      P(`Rivet${i}`),
+      1,
+      h * 0.055 * (1 + fury + 0.8 * wound),
+      h * 0.028,
+      0.8,
+      i * 5 + 2,
+      ink(EMBER, 0.45 + 0.6 * fury + 0.6 * wound),
+    );
   fx.spark(P('Head0'), h * 0.05, 0.75 * fury * alive, EMBER);
   rise(P('Chest'), 2, h * 0.12, h * 0.05, 1.8, 71, (q, u, s, k) =>
     fx.vapour(

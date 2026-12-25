@@ -6,7 +6,7 @@ import { mend } from './ailments.ts';
 import { SQ, solGather, solHits } from './soldier-grid.ts';
 import { SOL, type Soldier } from './units.ts';
 export function priestHeal(p: Soldier): void {
-  if (!p.autoHeal || G.time + 1e-6 < p.healReady || (G.step + p.slot) % M.thinkTicks !== 0) return;
+  if (p.hush > 0 || !p.autoHeal || G.time + 1e-6 < p.healReady || (G.step + p.slot) % M.thinkTicks !== 0) return;
   SQ[0] = p.x;
   SQ[1] = p.z;
   SQ[2] = M.radius;

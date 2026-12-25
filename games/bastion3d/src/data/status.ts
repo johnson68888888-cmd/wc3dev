@@ -4,6 +4,7 @@
 import { t } from '../i18n/t.ts';
 import { CALAMITY_STATUS } from './calamity-status.ts';
 import { HEAL } from './camp-heal.ts';
+import { HOST_STATUS } from './host-status.ts';
 import { IDEF } from './items.ts';
 import { LEGEND } from './legend.ts';
 import { LORD_STATUS } from './lord-status.ts';
@@ -89,6 +90,7 @@ export const STATUS = {
     hold: 'stun',
   },
   ...LORD_STATUS,
+  ...HOST_STATUS,
   ...CALAMITY_STATUS,
   burn: {
     name: t`燃烧`,

@@ -91,6 +91,7 @@ export function castCheck(key: string, x: number, z: number): string {
   const s = heroUnit();
   if (!s) return why('noHero');
   if (inStasis(stasis(), s)) return why('timeStopped');
+  if (s.hush > 0) return why('hushed');
   const def = SKILL[key];
   if (def.use === 'passive') return why('passive');
   if (!G.hero.skills[key]) return why('notLearned');
