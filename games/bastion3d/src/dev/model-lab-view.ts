@@ -1,19 +1,17 @@
 // Shared catalogue, orbit camera and playback controls. Input is scoped to the preview surface.
-import './model-lab.css';
-import { interceptKeys } from '@wc3dev/input';
 import { Snd } from '../audio/sound.ts';
 import { CALDERA, CAST_TIME, FLAME_AURA, isSpell, SPELLS } from '../data/caldera.ts';
 import { LORD_CUES, soundDue } from '../data/caldera-sound.ts';
 import { CANYON_VIEW } from '../data/canyon-lab.ts';
-import { PAGE_EXHIBITS as EXHIBITS } from '../data/model-lab.ts';
+import { PAGE_EXHIBITS as EXHIBITS, type Exhibit, SHELVES } from '../data/model-lab.ts';
 import { THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
 import { SESSION } from '../hud/state.ts';
-import { nightSnap } from '../weather/night-view.ts';
 import type { CanyonStage } from './canyon-stage.ts';
 import { button, compareBar } from './lab-compare.ts';
+import { LabFrame } from './lab-frame.ts';
 import { caption, fits, type Motion, skillOf } from './lab-motions.ts';
-import { orbit, orbitAt, orbitSurface, pageLinks } from './lab-orbit.ts';
-import { toggleLabNight, toggleLabSite } from './model-lab-fixture.ts';
+import { orbit, orbitAt } from './lab-orbit.ts';
+import { toggleLabSite } from './model-lab-fixture.ts';
 
 const shown = { siege: false, index: 0 };
 function framing(motion: Motion) {
@@ -47,40 +45,6 @@ function setPose(canyon: CanyonStage) {
   frame(canyon);
 }
 
-function catalog(root: HTMLElement, select: () => void) {
-  const nav = document.createElement('nav');
-  root.append(nav);
-  const sections = [CANYON_VIEW, THORNWOOD_VIEW].map((a) => EXHIBITS.indexOf(a)).filter((i) => i >= 0);
-  const pages: number[][] = [];
-  for (const [i] of EXHIBITS.entries()) {
-    if (sections.includes(i)) {
-      pages.push([]);
-      continue;
-    }
-    if (!pages.length || (!sections.length && pages.at(-1)?.length === 20)) pages.push([]);
-    pages[pages.length - 1].push(i);
-  }
-  let page = 0;
-  function choose(i: number) {
-    shown.index = (i + EXHIBITS.length) % EXHIBITS.length;
-    page = pages.findIndex((p) => p.includes(sections.includes(shown.index) ? shown.index + 1 : shown.index));
-    buttons.forEach((b, k) => {
-      b.hidden = !sections.includes(k) && !pages[page].includes(k);
-      b.setAttribute('aria-pressed', String(k === shown.index));
-    });
-    select();
-  }
-  button(nav, '上一组', () => choose(pages[(page + pages.length - 1) % pages.length][0]));
-  const buttons = EXHIBITS.map((a, i) => button(nav, a.name, () => choose(i)));
-  for (const i of sections) {
-    buttons[i].className = 'lab-canyon';
-    nav.insertBefore(buttons[i], buttons[0]);
-  }
-  button(nav, '下一组', () => choose(pages[(page + 1) % pages.length][0]));
-  pageLinks(nav);
-  return choose;
-}
-
 function stage(fight: boolean) {
   const current = EXHIBITS[shown.index];
   const siege =
@@ -107,45 +71,27 @@ export function inCanyon(index: number): boolean {
 type Reset = (siege?: number, canyon?: boolean) => Promise<void>;
 type Engage = (siege?: number) => void;
 
-function playback(root: HTMLElement, canyon: CanyonStage, restart: (fight: boolean) => void) {
-  const tools = document.createElement('footer');
-  root.append(tools);
-  const tip = document.createElement('span');
-  tip.textContent = '拖动旋转　滚轮缩放　← → 切换　C 地标归属　H 隐藏';
-  tools.append(tip);
-  const rate = () => (canyon.group.visible ? canyon.rate : SESSION.speed);
-  function speed(s: number) {
-    if (canyon.group.visible) canyon.rate = s;
-    else SESSION.speed = s;
-    play.textContent = s ? '暂停' : '播放';
-    half.setAttribute('aria-pressed', String(s === 0.5));
-  }
-  const compare = compareBar(tools, canyon);
-  const actor = motionBar(tools, canyon, speed);
-  const play = button(tools, '播放', () => speed(rate() ? 0 : 1));
-  const half = button(tools, '半速', () => speed(rate() === 0.5 ? 1 : 0.5));
-  button(tools, '昼夜', () => {
-    toggleLabNight();
-    nightSnap();
-  });
-  const voice = button(tools, '声音', () => {
-    Snd.toggle();
-    voice.setAttribute('aria-pressed', String(Snd.on));
-  });
-  button(tools, '重置', () => restart(false));
-  const capture = button(tools, '切换归属', () => canyon.toggle());
-  const fight = button(tools, '实战演示', () => restart(true));
+function playback(page: LabFrame<Exhibit>, canyon: CanyonStage, restart: (fight: boolean) => void) {
+  const speed = (s: number) => page.speed(s);
+  const compare = compareBar(page.states, canyon);
+  const actor = motionBar(page.moves, canyon, speed);
+  const capture = button(page.states, '切换归属', () => own(canyon));
+  capture.title = '按 C';
+  const fight = button(page.states, '实战演示', () => restart(true));
   fight.className = 'lab-canyon';
   function sync() {
     const a = EXHIBITS[shown.index];
-    tip.hidden = 'actor' in a;
     actor.show('actor' in a);
     compare.sync();
     fight.hidden = canyon.group.visible;
-    capture.hidden = !('landmark' in a);
-    speed(rate());
+    capture.hidden = !('landmark' in a || 'site' in a);
+    speed(canyon.group.visible ? canyon.rate : SESSION.speed);
   }
-  return { play, speed, sync, tick: actor.tick, compare };
+  return { sync, tick: actor.tick, compare };
+}
+function own(canyon: CanyonStage): void {
+  if (canyon.group.visible) canyon.toggle();
+  else toggleLabSite(EXHIBITS[shown.index]);
 }
 
 let heard = 0;
@@ -215,61 +161,43 @@ function motionBar(host: HTMLElement, canyon: CanyonStage, speed: (s: number) =>
   return { show, tick };
 }
 
-function keys(
-  root: HTMLElement,
-  canyon: CanyonStage,
-  tools: ReturnType<typeof playback>,
-  choose: (index: number) => void,
-) {
-  interceptKeys((e) => {
-    switch (e.code) {
-      case 'KeyV':
-        if (!canyon.group.visible) return false;
-        if (!e.repeat) tools.compare.toggle();
-        break;
-      case 'KeyC':
-        if (canyon.group.visible) canyon.toggle();
-        else toggleLabSite(EXHIBITS[shown.index]);
-        break;
-      case 'KeyH':
-        root.classList.toggle('clean');
-        break;
-      case 'Space':
-        tools.play.click();
-        break;
-      case 'ArrowLeft':
-      case 'ArrowRight':
-        choose(shown.index + (e.code === 'ArrowLeft' ? -1 : 1));
-        break;
-      default:
-        return false;
-    }
-    return true;
-  });
-}
-
 export function labControls(reset: Reset, engage: Engage, canyon: CanyonStage): (dt: number) => void {
-  const root = document.createElement('section');
-  root.id = 'model-lab';
-  document.body.append(root);
-  orbitSurface(root, () => frame(canyon));
+  const page = new LabFrame<Exhibit>(SHELVES, {
+    look: () => frame(canyon),
+    again: () => void restart(false),
+    choose: (a) => choose(EXHIBITS.indexOf(a)),
+    pace(s) {
+      if (canyon.group.visible) canyon.rate = s;
+      else SESSION.speed = s;
+    },
+    key(e) {
+      if (e.code === 'KeyC') own(canyon);
+      else if (e.code !== 'KeyV' || !canyon.group.visible) return false;
+      else if (!e.repeat) tools.compare.toggle();
+      return true;
+    },
+  });
   let busy = false;
   let inZone = inCanyon(initialExhibit);
-  const tools = playback(root, canyon, (fight) => void restart(fight));
+  const tools = playback(page, canyon, (fight) => void restart(fight));
   function focus() {
     if ((shown.siege || inZone !== inCanyon(shown.index)) && !busy) return void restart(false);
     canyon.focus(EXHIBITS[shown.index]);
     tools.sync();
     setPose(canyon);
   }
-  const choose = catalog(root, focus);
+  function choose(i: number) {
+    shown.index = i;
+    page.show(EXHIBITS[i]);
+    focus();
+  }
   async function restart(fight: boolean) {
     if (busy) return;
     busy = true;
     try {
       const { site, index } = stage(fight);
       inZone = inCanyon(index);
-      root.inert = true;
+      page.root.inert = true;
       await reset(site, inZone);
       canyon.reset();
       shown.siege = site !== undefined;
@@ -279,13 +207,12 @@ export function labControls(reset: Reset, engage: Engage, canyon: CanyonStage): 
         frame(canyon);
       }
       if (fight) engage(site);
-      if (!canyon.group.visible) tools.speed(fight ? 1 : 0);
+      if (!canyon.group.visible) page.speed(fight ? 1 : 0);
     } finally {
       busy = false;
-      root.inert = false;
+      page.root.inert = false;
     }
   }
-  keys(root, canyon, tools, choose);
   const first = EXHIBITS[initialExhibit];
   if (auraPreview) canyon.motion = 'Aura';
   else if ('actor' in first && first.actor.opening) canyon.motion = first.actor.opening;

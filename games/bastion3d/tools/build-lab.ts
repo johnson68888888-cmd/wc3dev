@@ -5,15 +5,8 @@
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { build } from 'vite';
-import { ARCANE } from '../src/data/arcane-lab.ts';
-import { EMPEROR } from '../src/data/calamity-emperor.ts';
-import { MATRIARCH } from '../src/data/calamity-matriarch.ts';
-import { FLAME_AURA } from '../src/data/caldera.ts';
-import { CANYON_MODELS } from '../src/data/canyon-lab.ts';
-import { LAB_KEYS, LAB_PAGES, type LabPage } from '../src/data/lab-pages.ts';
-import { SKY } from '../src/data/sky-lab.ts';
-import { THORNWOOD_MODELS } from '../src/data/thornwood-lab.ts';
-import { HALLS } from '../src/data/tide-lab.ts';
+import { LAB_INDEX } from '../src/data/lab-index.ts';
+import { LAB_KEYS, LAB_PAGES, LAB_SIDES, type LabPage } from '../src/data/lab-pages.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const outDir = path.resolve(root, '../../dist/model-lab');
@@ -22,24 +15,21 @@ const wrong = asked.find((p) => !LAB_KEYS.includes(p as LabPage));
 if (wrong) throw Error(`No lab page ${wrong}: ${LAB_KEYS.join(' ')}`);
 
 function index(): string {
-  const owner: Record<string, string> = {};
-  for (const m of CANYON_MODELS) owner[m.name] = LAB_PAGES.canyon;
-  for (const m of THORNWOOD_MODELS) owner[m.name] = LAB_PAGES.thornwood;
-  owner[FLAME_AURA.name] = LAB_PAGES.canyon;
-  for (const { name } of HALLS) owner[name] = LAB_PAGES.tide;
-  for (const { name } of Object.values(SKY)) owner[name] = LAB_PAGES.sky;
-  for (const { name } of [MATRIARCH, EMPEROR]) owner[name] = LAB_PAGES.calamity;
-  for (const { name } of Object.values(ARCANE)) owner[name] = LAB_PAGES.arcane;
-  for (const title of Object.values(LAB_PAGES)) owner[title] = title;
-  const links = Object.values(LAB_PAGES).map((t) => `<li><a href="./${t}.html">${t}</a>`);
-  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>模型测试</title>
+  const list = (pages: readonly LabPage[]) =>
+    pages.map((p) => `<a href="./${LAB_PAGES[p]}.html">${LAB_PAGES[p]}</a>`).join('');
+  const sides = Object.entries(LAB_SIDES).map(([side, pages]) => `<section><h2>${side}</h2>${list(pages)}</section>`);
+  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>测试地图</title>
 <style>
-body{background:#120f0d;color:#edcf96;font:20px/2 "Microsoft YaHei",sans-serif;padding:8vh 10vw}
-a{color:inherit}
+body{background:#120f0d;color:#edcf96;font:20px/1.6 "Microsoft YaHei",sans-serif;padding:8vh 10vw}
+main{display:flex;flex-wrap:wrap;gap:32px 64px}
+h1,h2{font-weight:500}
+h2{font-size:16px;color:#baa98d;margin:0 0 8px}
+a{display:block;padding:6px 0;color:inherit;text-decoration:none}
+a:hover{color:#fff0c3}
 </style>
-<h1>模型测试</h1><ul>${links.join('')}</ul>
+<h1>测试地图</h1><main>${sides.join('')}</main>
 <script>
-const owner = ${JSON.stringify(owner)};
+const owner = ${JSON.stringify(LAB_INDEX)};
 const name = decodeURIComponent(location.hash.slice(1));
 if (name) location.replace('./' + (owner[name] ?? '${LAB_PAGES.base}') + '.html#' + name);
 </script></html>

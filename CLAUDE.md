@@ -28,8 +28,10 @@ rules gets changed. Detail rules (read the ones the change touches):
   Check surface response, Ultra zoom continuity, signature effects and every working part before delivery.
 - Use Tripo Studio's web image generator (GPT Image 2.5, square, 4K) for new icons. Prefer the selected source
   portrait when an asset already exists. Check both atlas sizes in the HUD, including multi-select and recruitment.
-- Add new exhibits to the shared model lab. Inspect the game camera and close views on a real GPU. Check facing,
-  proportions, ground contact, readable materials, LOD and upgrade silhouettes. Test fullscreen without scrollbars.
+- Add new exhibits to the shared model lab. Every lab page uses its one template (`src/dev/lab-frame.ts`; layout and
+  order in games/bastion3d/tools/model-lab.md, section 统一模板). Inspect the game camera and close views on a real GPU.
+  Check facing, proportions, ground contact, readable materials, LOD and upgrade silhouettes. Test fullscreen without
+  scrollbars.
 - Review idle, movement and attack at normal and half speed. Check both hands, grip direction, planted feet,
   joints and cloth. Siege machinery aims, winds up, releases its load and recovers. Keep its footprint fixed.
 - Use procedural effects where the material and action call for them, built by [the effect

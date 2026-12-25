@@ -14,7 +14,17 @@ import { SOL, type Soldier } from '../units/units.ts';
 import { faceX, faceZ } from '../zombies/siege-cast.ts';
 import { zBldPow, zPow } from '../zombies/zombie-power.ts';
 import { Z } from '../zombies/zombies.ts';
-import { farthest, inFan, leapStep, leaveBehind, lowShare, markSoldier, readyMove, takeLeap } from './skills.ts';
+import {
+  farthest,
+  inFan,
+  leapEnd,
+  leapStep,
+  leaveBehind,
+  lowShare,
+  markSoldier,
+  readyMove,
+  takeLeap,
+} from './skills.ts';
 
 export function hostStart(i: number, s: Soldier | null, b: Building | null): void {
   begin(i, s, b, true);
@@ -36,7 +46,7 @@ function begin(i: number, s: Soldier | null, b: Building | null, seek: boolean):
   state.move = next;
   state.ready[state.move] = G.time + (move.skill.cd ?? 0);
   state.hits.length = 0;
-  state.reach = takeLeap(state, move, dx, dz, d);
+  state.reach = takeLeap(state, move, dx, dz, d, leapEnd(unit, s));
   const first = move.events[0];
   const offset = first.kind === 'strike' || first.kind === 'fist' ? Math.atan2(first.z, first.x) : 0;
   Z.yaw[i] = Math.atan2(dx, dz) + offset;

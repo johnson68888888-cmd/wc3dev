@@ -1,6 +1,4 @@
 // The lab page 五大灾厄: each calamity by itself, its every move against a choice of targets, and the whole fight.
-import '../model-lab.css';
-import { interceptKeys } from '@wc3dev/input';
 import { hideInstance, showInstances } from '@wc3dev/render';
 import { InstancedMesh } from 'three/webgpu';
 import { startGame } from '../../app/session.ts';
@@ -13,21 +11,19 @@ import { loadCalamities } from '../../calamity/files.ts';
 import { LENS, worldX, worldZ } from '../../calamity/lens.ts';
 import { HUNTERS } from '../../calamity/roll.ts';
 import { CalamityView } from '../../calamity/view.ts';
-import type { CalamityId, Nature } from '../../data/calamity.ts';
+import type { CalamityId } from '../../data/calamity.ts';
 import { NATURES } from '../../data/calamity-natures.ts';
 import { LAB_PAGES } from '../../data/lab-pages.ts';
 import { scorchReset } from '../../fire/scorch-view.ts';
-import { SESSION } from '../../hud/state.ts';
 import { CAM } from '../../render/camera.ts';
 import { scene } from '../../render/render.ts';
 import { command } from '../../sim/commands.ts';
 import { standing } from '../../trees/tree-fall.ts';
 import { GUEST_VIEW } from '../../units/guest-view.ts';
-import { nightSnap } from '../../weather/night-view.ts';
 import { siteMap, siteUpdate } from '../../world/site.ts';
 import { button } from '../lab-compare.ts';
-import { orbit, orbitAt, orbitSurface, pageLinks } from '../lab-orbit.ts';
-import { toggleLabNight } from '../model-lab-fixture.ts';
+import { keyed, LabFrame, markKey } from '../lab-frame.ts';
+import { orbit, orbitAt } from '../lab-orbit.ts';
 import { emptyPlain, FIELD_MAP, onPlain } from '../sky/field-fixture.ts';
 import { DEN, Proving, QUARRY, QUIET, type TargetKey } from './arena-fixture.ts';
 import { Ledger } from './ledger.ts';
@@ -70,100 +66,68 @@ const STAGE = {
   V13: { rise: 11.5, near: 60, birth: DESCENT },
   R01: { rise: 7, near: 38, birth: { ahead: 26, rise: 12, r: 57, yaw: 1.05, pitch: 0.13 } },
 } as const satisfies Record<CalamityId, object>;
+interface Stand {
+  name: string;
+  id: CalamityId;
+}
+/** One shelf a calamity; the two that wake have both their forms on it. */
+const SHELVES = Object.entries(
+  Object.groupBy(
+    (Object.keys(NATURES) as CalamityId[]).map((id): Stand => ({ name: NATURES[id].name, id })),
+    (s) => s.name.split('·')[0],
+  ),
+).map(([name, items = []]) => ({ name, items }));
 class CalamityLab {
-  private readonly root = document.createElement('section');
-  private readonly moves = document.createElement('div');
-  private readonly aims = document.createElement('div');
-  private readonly nest = document.createElement('div');
+  private readonly page = new LabFrame<Stand>(SHELVES, {
+    look: () => this.look(),
+    again: () => this.again(),
+    choose: (s) => this.pick(s),
+    effects: (on) => {
+      this.view.effects = on;
+    },
+    marks: (on) => {
+      this.ledger.reach = on;
+    },
+  });
   private readonly proving = new Proving();
   private readonly ledger: Ledger;
   private readonly view: CalamityView;
   private readonly at = { x: 0, z: 0, rise: 3 };
-  private readonly playing: HTMLButtonElement;
-  private readonly half: HTMLButtonElement;
-  private readonly nav = document.createElement('nav');
-  private readonly count = document.createElement('span');
   private id: CalamityId = 'M33';
   private drill = 'free';
   private target: TargetKey = 'army';
-  private rate = 1;
 
   constructor(view: CalamityView) {
     this.view = view;
-    const { root } = this;
-    root.id = 'model-lab';
-    document.body.append(root);
+    const { root, states, aims } = this.page;
     this.ledger = new Ledger(root);
-    orbitSurface(root, () => this.look());
-    const tools = document.createElement('footer');
-    root.append(this.nav, tools);
-    for (const [id, { name }] of Object.entries(NATURES) as [CalamityId, Nature][])
-      button(this.nav, name, () => this.pick(id)).dataset.key = id;
-    pageLinks(this.nav);
-    const bar = document.createElement('div');
-    tools.append(this.moves, this.aims, this.nest, bar);
-    button(this.nest, '重新培育', () => this.again());
-    button(this.nest, '堵住或让开出口', () => this.proving.bar());
-    button(this.nest, '取消培育', () => this.proving.callOffBirth());
+    button(states, '重新培育', () => this.again());
+    button(states, '堵住或让开出口', () => this.proving.bar());
+    button(states, '取消培育', () => this.proving.callOffBirth());
     for (const [key, name] of Object.entries(QUARRY) as [TargetKey, string][])
-      button(this.aims, name, () => {
+      keyed(aims, key, name, () => {
         this.target = key;
         this.again();
-      }).dataset.key = key;
-    this.playing = button(bar, '暂停', () => this.speed(this.rate ? 0 : 1));
-    this.half = button(bar, '半速', () => this.speed(this.rate === 0.5 ? 1 : 0.5));
-    button(bar, '昼夜', () => {
-      toggleLabNight();
-      nightSnap();
-    });
-    this.toggle(bar, '特效', true, (on) => {
-      this.view.effects = on;
-    });
-    this.toggle(bar, '声音', Snd.on, () => Snd.toggle());
-    this.toggle(bar, '调试', false, (on) => {
-      this.ledger.reach = on;
-    });
-    button(bar, '重置', () => this.again());
-    bar.append(this.count);
-    interceptKeys((e) => this.key(e.code));
+      });
   }
   /** Another calamity: its own row of moves, from the free fight on. */
-  pick(id: CalamityId): void {
+  pick(stand: Stand): void {
+    const { id } = stand;
     this.id = id;
-    this.moves.replaceChildren();
+    this.page.show(stand);
+    this.page.moves.replaceChildren();
     for (const [key, name] of Object.entries(PLAIN)) this.move(key, name);
     for (const [key, { name, note }] of Object.entries(NATURES[id].moves)) this.move(key, name, note);
     if (WAKES.includes(id)) this.move('awaken', '觉醒', '生命过半时自行觉醒；这里直接演示变身');
     for (const [key, name] of Object.entries(LATER)) this.move(key, name);
-    for (const b of this.nav.children)
-      if (b instanceof HTMLButtonElement) b.setAttribute('aria-pressed', String(b.dataset.key === id));
-    this.count.textContent = `${Math.round(this.view.bodies[id].triangles).toLocaleString('zh-CN')} 面`;
+    this.page.triangles(this.view.bodies[id].triangles);
     this.open('free');
   }
   private move(key: string, name: string, note = ''): void {
-    const b = button(this.moves, name, () => this.open(key));
-    b.dataset.key = key;
-    b.title = note;
+    keyed(this.page.moves, key, name, () => this.open(key), note);
   }
-  private toggle(bar: HTMLElement, name: string, first: boolean, set: (on: boolean) => void): void {
-    let on = first;
-    const b = button(bar, name, () => {
-      on = !on;
-      b.setAttribute('aria-pressed', String(on));
-      set(on);
-    });
-    b.setAttribute('aria-pressed', String(on));
-  }
-  private key(code: string): boolean {
-    if (code === 'Space') this.playing.click();
-    else if (code === 'KeyH') this.root.classList.toggle('clean');
-    else return false;
-    return true;
-  }
-  private speed(s: number): void {
-    this.rate = SESSION.speed = s;
-    this.playing.textContent = s ? '暂停' : '播放';
-    this.half.setAttribute('aria-pressed', String(s === 0.5));
+  asked(): void {
+    this.pick(this.page.asked());
   }
   private look(): void {
     const { at } = this;
@@ -212,13 +176,11 @@ class CalamityLab {
   private again(): void {
     this.proving.start(this.drill, this.target, this.id);
     const born = this.drill === 'birth';
-    this.aims.hidden = born || QUIET.includes(this.drill);
-    this.nest.hidden = !born;
-    for (const [row, on] of [
-      [this.moves, this.drill],
-      [this.aims, this.target],
-    ] as const)
-      for (const b of row.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.key === on));
+    const { aims, moves, states } = this.page;
+    aims.hidden = born || QUIET.includes(this.drill);
+    states.hidden = !born;
+    markKey(moves, this.drill);
+    markKey(aims, this.target);
   }
   step(): void {
     const [m] = HUNTERS;
@@ -260,6 +222,6 @@ export async function openCalamity(): Promise<(dt: number) => void> {
     before(gdt, a);
     view.frame(gdt, a);
   };
-  lab.pick('M33');
+  lab.asked();
   return () => lab.step();
 }

@@ -1,9 +1,5 @@
 // The lab page 万象奥庭: the whole court in its zones, every piece by itself, and its fights.
-import sfxSkyUrl from '../../assets/sfx/sfx-sky.mp3?url';
-import { SFX_SKY } from '../../assets/sfx/sfx-sky.ts';
-import { Snd } from '../../audio/sound.ts';
-import '../model-lab.css';
-import { interceptKeys } from '@wc3dev/input';
+
 import { hideInstance, showInstances } from '@wc3dev/render';
 import { Group, InstancedMesh } from 'three/webgpu';
 import { startGame } from '../../app/session.ts';
@@ -12,22 +8,24 @@ import { ArcaneCourtView } from '../../arcane/arcane-view.ts';
 import { loadArcane } from '../../arcane/files.ts';
 import type { MageDrill } from '../../arcane/mage-kit.ts';
 import { MAGES } from '../../arcane/roster.ts';
+import sfxSkyUrl from '../../assets/sfx/sfx-sky.mp3?url';
+import { SFX_SKY } from '../../assets/sfx/sfx-sky.ts';
+import { Snd } from '../../audio/sound.ts';
 import { BLD } from '../../buildings/buildings.ts';
 import { ARCHMAGES, COURT_RANKS, isLord, isMage, LORDS, MAGE_IDS, MAGE_MOVES, type MageId } from '../../data/arcane.ts';
 import { ARCANE, ARCANE_IDS, type ArcaneId, inArcane, isSpire } from '../../data/arcane-lab.ts';
 import { LAB_PAGES } from '../../data/lab-pages.ts';
 import { scorchReset } from '../../fire/scorch-view.ts';
-import { SESSION } from '../../hud/state.ts';
 import { CAM } from '../../render/camera.ts';
 import { scene } from '../../render/render.ts';
 import { command } from '../../sim/commands.ts';
 import { standing } from '../../trees/tree-fall.ts';
 import { addGuestView } from '../../units/guest-view.ts';
-import { nightSnap } from '../../weather/night-view.ts';
 import { siteMap, siteUpdate } from '../../world/site.ts';
-import { button } from '../lab-compare.ts';
-import { orbit, orbitAt, orbitSurface, pageLinks } from '../lab-orbit.ts';
-import { toggleLabNight } from '../model-lab-fixture.ts';
+import { button, toggle } from '../lab-compare.ts';
+import { keyed, LabFrame, markKey } from '../lab-frame.ts';
+import type { Shelf } from '../lab-nav.ts';
+import { orbit, orbitAt } from '../lab-orbit.ts';
 import { emptyPlain, FIELD_MAP, onPlain, PLINTH } from '../sky/field-fixture.ts';
 import { Estate } from './estate-fixture.ts';
 import { CourtLedger } from './ledger-fixture.ts';
@@ -46,24 +44,50 @@ import {
 import { CourtTrial } from './trial-fixture.ts';
 import { TRIAL_AIMS, type TrialAim } from './waves-fixture.ts';
 
+interface Stand {
+  name: string;
+  tab: Tab;
+  one?: ArcaneId;
+  battle?: Battle;
+}
+const ZONE_TABS = (Object.keys(TABS) as Tab[]).filter((tab) => tab !== 'all');
+const SHELVES: readonly Shelf<Stand>[] = [
+  { name: TABS.all, items: [{ name: TABS.all, tab: 'all' }] },
+  ...ZONE_TABS.map((tab) => ({
+    name: TABS[tab],
+    items: [{ name: '陈列', tab }, ...inArcane(tab).map((one): Stand => ({ name: ARCANE[one].name, tab, one }))],
+  })),
+  {
+    name: '实战',
+    items: (Object.keys(TABS) as Tab[]).flatMap((tab) =>
+      (BATTLES[tab] ?? []).map((battle): Stand => ({ name: battle.name, tab, battle })),
+    ),
+  },
+];
+
 class ArcaneLab {
-  private readonly root = document.createElement('section');
-  private readonly shelf = document.createElement('div');
-  private readonly drills = document.createElement('div');
-  private readonly aims = document.createElement('div');
-  private readonly count = document.createElement('span');
-  private readonly tabs = new Map<Tab, HTMLButtonElement>();
+  private readonly page = new LabFrame<Stand>(SHELVES, {
+    look: () => this.look(),
+    again: () => this.again(),
+    choose: (s) => this.open(s),
+    effects: (on) => {
+      this.view.effects = on;
+    },
+    tally: (on) => {
+      this.ledger.on = on;
+    },
+    marks: (on) => {
+      this.ledger.marks = on;
+    },
+  });
   private readonly trial = new CourtTrial();
   private readonly ledger: CourtLedger;
-  private readonly playing: HTMLButtonElement;
-  private readonly half: HTMLButtonElement;
   private readonly at = { x: 0, z: 0, rise: 3 };
   private tab: Tab = 'all';
   private one: ArcaneId | '' = '';
   private battle: Battle | undefined;
   private drill: MageDrill = 'free';
   private aim: TrialAim = 'pack';
-  private rate = 1;
   /** How far from the master the view of a fight looks. */
   private readonly lead = { x: 0, z: 0 };
   private readonly estate: Estate;
@@ -72,74 +96,17 @@ class ArcaneLab {
   constructor(estate: Estate, view: ArcaneCourtView) {
     this.estate = estate;
     this.view = view;
-    const { root } = this;
-    root.id = 'model-lab';
-    document.body.append(root);
+    const { root, aims, states } = this.page;
     this.ledger = new CourtLedger(root);
-    orbitSurface(root, () => this.look());
-    const nav = document.createElement('nav');
-    const tools = document.createElement('footer');
-    root.append(nav, tools);
-    for (const [key, name] of Object.entries(TABS) as [Tab, string][])
-      this.tabs.set(
-        key,
-        button(nav, name, () => this.open(key)),
-      );
-    pageLinks(nav);
-    const bar = document.createElement('div');
-    tools.append(this.shelf, this.drills, this.aims, bar);
     for (const [key, name] of Object.entries(TRIAL_AIMS) as [TrialAim, string][])
-      button(this.aims, name, () => {
+      keyed(aims, key, name, () => {
         this.aim = key;
         this.again();
-      }).dataset.aim = key;
-    this.playing = button(bar, '暂停', () => this.speed(this.rate ? 0 : 1));
-    this.half = button(bar, '半速', () => this.speed(this.rate === 0.5 ? 1 : 0.5));
-    this.switches(bar);
-    this.count.title = '当前显示的模型的三角面，不含场景、阴影和特效';
-    bar.append(this.count);
-    interceptKeys((e) => this.key(e.code));
-  }
-  private switches(bar: HTMLElement): void {
-    button(bar, '昼夜', () => {
-      toggleLabNight();
-      nightSnap();
-    });
-    this.toggle(bar, '已占领', false, (on) => {
+      });
+    toggle(states, '已占领', false, (on) => {
       this.estate.held = on;
     });
-    button(bar, '启动', () => this.estate.wake()).title = '地标全力运转几秒';
-    this.toggle(bar, '声音', Snd.on, () => Snd.toggle());
-    this.toggle(bar, '特效', true, (on) => {
-      this.view.effects = on;
-    });
-    this.toggle(bar, '统计', true, (on) => {
-      this.ledger.on = on;
-    });
-    this.toggle(bar, '判定', false, (on) => {
-      this.ledger.marks = on;
-    });
-    button(bar, '重置', () => this.again());
-  }
-  private toggle(bar: HTMLElement, name: string, first: boolean, set: (on: boolean) => void): void {
-    let on = first;
-    const b = button(bar, name, () => {
-      on = !on;
-      b.setAttribute('aria-pressed', String(on));
-      set(on);
-    });
-    b.setAttribute('aria-pressed', String(on));
-  }
-  private key(code: string): boolean {
-    if (code === 'Space') this.playing.click();
-    else if (code === 'KeyH') this.root.classList.toggle('clean');
-    else return false;
-    return true;
-  }
-  private speed(s: number): void {
-    this.rate = SESSION.speed = s;
-    this.playing.textContent = s ? '暂停' : '播放';
-    this.half.setAttribute('aria-pressed', String(s === 0.5));
+    button(states, '启动', () => this.estate.wake()).title = '地标全力运转几秒';
   }
   private look(): void {
     const { at } = this;
@@ -153,15 +120,13 @@ class ArcaneLab {
     Object.assign(orbit, { r, yaw, pitch });
     this.look();
   }
-  open(tab: Tab): void {
-    this.tab = tab;
-    for (const [k, b] of this.tabs) b.setAttribute('aria-pressed', String(k === tab));
-    this.shelf.replaceChildren();
-    button(this.shelf, '陈列', () => this.row());
-    for (const b of BATTLES[tab] ?? []) button(this.shelf, b.name, () => this.row(b)).dataset.id = b.name;
-    if (tab !== 'all')
-      for (const id of inArcane(tab)) button(this.shelf, ARCANE[id].name, () => this.solo(id)).dataset.id = id;
-    this.row();
+  open(stand: Stand = this.page.asked()): void {
+    this.tab = stand.tab;
+    this.page.show(stand);
+    // only landmarks change hands and wake
+    this.page.states.hidden = !['all', 'hall'].includes(stand.tab) || !!stand.battle;
+    if (stand.one) this.solo(stand.one);
+    else this.row(stand.battle);
   }
   private row(battle?: Battle): void {
     this.one = '';
@@ -171,9 +136,8 @@ class ArcaneLab {
     this.camera(battle?.view ?? ROWS[this.tab]);
     const [m] = MAGES;
     if (battle && m) Object.assign(this.lead, { x: this.at.x - m.x, z: this.at.z - m.z });
-    this.mark();
   }
-  solo(id: ArcaneId): void {
+  private solo(id: ArcaneId): void {
     this.one = id;
     this.battle = undefined;
     this.estate.solo(id);
@@ -184,7 +148,6 @@ class ArcaneLab {
     if (isMage(id)) this.camera(portrait(id, this.drill));
     else if (isSpire(id)) this.camera(id === 'T07' ? [x + 9, z, 7, 76, 0.35, 0.34] : [x + 12, z, 4, 58, 0.35, 0.4]);
     else this.camera([x, z, top * 0.45, top * 1.7 + 3, 1.2, 0.26]);
-    this.mark();
   }
   private known(id: MageId): boolean {
     return this.drill.startsWith('move') ? !!MAGE_MOVES[id][Number(this.drill.slice(4))] : offered(id, this.drill);
@@ -198,13 +161,14 @@ class ArcaneLab {
     else if (isMage(one)) trial.drill(one, this.drill, this.aim);
     else if (isSpire(one)) trial.tower(one, this.aim);
     else trial.clear();
-    this.aims.hidden = !one || (isMage(one) ? aimless(one, this.drill) : !isSpire(one));
-    for (const b of this.aims.children)
-      b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.aim === this.aim));
+    const { aims } = this.page;
+    aims.hidden = !one || (isMage(one) ? aimless(one, this.drill) : !isSpire(one));
+    markKey(aims, this.aim);
   }
   /** What the one on the stage can practise. */
   private practice(): void {
-    const { one, drills } = this;
+    const { one } = this;
+    const drills = this.page.moves;
     drills.replaceChildren();
     drills.hidden = !one || !isMage(one);
     if (!one || !isMage(one)) return;
@@ -226,22 +190,15 @@ class ArcaneLab {
   /** The view keeps up with the master through the whole of a fight. */
   private follow(): void {
     const [m] = MAGES;
-    if (!this.battle || !this.rate || !m || !isLord(m.id)) return;
+    if (!this.battle || !this.page.rate || !m || !isLord(m.id)) return;
     this.at.x += (m.x + this.lead.x - this.at.x) * 0.03;
     this.at.z += (m.z + this.lead.z - this.at.z) * 0.03;
     this.look();
   }
-  private mark(): void {
-    const now = this.one || this.battle?.name || '';
-    for (const b of this.shelf.children)
-      b.setAttribute('aria-pressed', String(((b as HTMLElement).dataset.id ?? '') === now));
-  }
   step(): void {
     this.follow();
     this.ledger.draw();
-    const n = this.view.company.triangles() + this.estate.triangles();
-    const text = `${Math.round(n).toLocaleString('zh-CN')} 面`;
-    if (this.count.textContent !== text) this.count.textContent = text;
+    this.page.triangles(this.view.company.triangles() + this.estate.triangles());
   }
 }
 export async function openArcane(): Promise<(dt: number) => void> {
@@ -276,9 +233,6 @@ export async function openArcane(): Promise<(dt: number) => void> {
     estate.frame(gdt, a);
     view.frame(gdt, a);
   });
-  const asked = decodeURIComponent(location.hash.slice(1));
-  const id = ARCANE_IDS.find((k) => ARCANE[k].name === asked);
-  lab.open(id ? ARCANE[id].zone : ((Object.keys(TABS) as Tab[]).find((k) => TABS[k] === asked) ?? 'all'));
-  if (id) lab.solo(id);
+  lab.open();
   return () => lab.step();
 }

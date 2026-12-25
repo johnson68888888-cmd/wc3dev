@@ -1,7 +1,9 @@
 // Every model is on one lab page, and a page's replacements exist on disk.
 import { existsSync, globSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { LAB_KEYS, labFile } from './lab-pages.ts';
+import { LAB_INDEX } from './lab-index.ts';
+import { LAB_KEYS, LAB_PAGES, LAB_SIDES, labFile } from './lab-pages.ts';
+import { EXHIBITS, SHELVES } from './model-lab.ts';
 
 const root = new URL('../', import.meta.url);
 const files = globSync('**/*.{glb,lod}', { cwd: root }).map((f) => `/x/src/${f.replaceAll('\\', '/')}`);
@@ -32,4 +34,20 @@ test('a page leaves out the other collections and keeps the common models', () =
   expect(LAB_KEYS.filter((p) => at(p, 'dev/thornwood/props/venom-clot.glb'))).toEqual(LAB_KEYS);
   expect(LAB_KEYS.filter((p) => at(p, 'assets/sky/props/crustSlab.glb'))).toEqual(LAB_KEYS);
   expect(LAB_KEYS.filter((p) => at(p, 'assets/models/champion.glb'))).toEqual(LAB_KEYS);
+});
+
+test('the menu lists every page once, and a link by name finds the page of its exhibit', () => {
+  expect(Object.values(LAB_SIDES).flat().sort()).toEqual([...LAB_KEYS].sort());
+  const at = (name: string) => LAB_INDEX[name];
+  expect(at('拼骨尸犬')).toBe(LAB_PAGES.legion);
+  expect(at('断日傀皇·培育')).toBe(LAB_PAGES.legion);
+  expect(at('失控神躯')).toBe(LAB_PAGES.calamity);
+  expect(at('潮汐神殿')).toBe(LAB_PAGES.tide);
+  // what the first page shows itself must not send its links elsewhere
+  for (const a of SHELVES.flatMap((s) => s.items)) expect(at(a.name), a.name).toBeUndefined();
+});
+test('the shelves of the first page hold each of its exhibits once', () => {
+  const shelved = SHELVES.flatMap((s) => s.items);
+  expect(new Set(shelved).size).toBe(shelved.length);
+  expect(EXHIBITS.slice(0, shelved.length)).toEqual(shelved);
 });

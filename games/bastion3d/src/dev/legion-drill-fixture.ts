@@ -22,6 +22,7 @@ function drill(unit: HostType, slot: number): Drill {
   let reach = from(unit.range);
   return {
     name: unit.name,
+    shelf: unit.boss ? '首领' : unit.id.startsWith('E') ? '精英' : '兵种',
     moves: unit.moves.map((m) => ({ name: m.skill.name, seconds: m.duration + 1.4 })),
     view: [8 + unit.height * 2.4, unit.height * 0.42, 0.5, 0.36, reach * 0.45],
     enter() {

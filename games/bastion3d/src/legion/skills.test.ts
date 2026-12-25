@@ -15,7 +15,7 @@ import { applyWound } from '../zombies/zombie-damage.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { hostStart, hostStep } from './combat.ts';
 import { paceOf } from './pace.ts';
-import { criesStep, hostReach } from './skills.ts';
+import { criesStep, hostReach, leapEnd } from './skills.ts';
 import { enlist } from './wave.ts';
 
 const DT = 1 / 30;
@@ -80,7 +80,7 @@ test('the pounce lands beside the farthest man in reach and opens a wound', () =
   actor('E04');
   const [near, far] = [man(0, 4), man(3, 7)];
   play('血影扑袭', near);
-  expect(Math.hypot(Z.x[row] - far.x, Z.z[row] - far.z)).toBeLessThan(1.7);
+  expect(Math.hypot(Z.x[row] - far.x, Z.z[row] - far.z)).toBeCloseTo(leapEnd(HOST[slotOf('E04') - 1], far), 2);
   expect(far.bleed).toBeGreaterThan(0);
   const hp = far.hp;
   for (let t = 0; t < 1; t += DT) woundStep(far, DT);
@@ -134,7 +134,7 @@ test('the siren dies with a cry; the guard hardens as it bleeds', () => {
 });
 test.each([
   ['U01', '负城震击', (s: Soldier) => s.shoveZ > 0],
-  ['U04', '裂土合钳', (s: Soldier) => s.daze > 0 && Math.hypot(Z.x[row] - s.x, Z.z[row] - s.z) < 1.7],
+  ['U04', '裂土合钳', (s: Soldier) => s.daze > 0 && Math.hypot(Z.x[row] - s.x, Z.z[row] - s.z) < 1.9],
   ['U05', '绯月缝魂', (s: Soldier) => s.daze > 0],
   ['S02', '错臂撕扯', (s: Soldier) => s.sunderBy === 6],
   ['S04', '追猎扑咬', (s: Soldier) => s.daze > 0],

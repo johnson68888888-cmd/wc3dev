@@ -9,14 +9,14 @@ import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
-import { type Drill, emptyField, SPOT } from './drill-fixture.ts';
+import { type Drill, emptyField, LAB_MAP, SPOT } from './drill-fixture.ts';
 import { dutyDrills } from './duty-drill-fixture.ts';
 import { heroDrills } from './hero-drill-fixture.ts';
 import { legionDrills } from './legion-drill-fixture.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 
 function open(d: Drill): void {
-  freshGame();
+  freshGame(false, 'off', LAB_MAP);
   emptyField();
   d.enter();
 }

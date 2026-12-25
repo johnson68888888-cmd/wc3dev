@@ -13,6 +13,17 @@ export function button(host: HTMLElement, text: string, run: () => void): HTMLBu
   return b;
 }
 
+/** A button that stays pressed while what it stands for is on. */
+export function toggle(host: HTMLElement, text: string, first: boolean, set: (on: boolean) => void): void {
+  let on = first;
+  const b = button(host, text, () => {
+    on = !on;
+    b.setAttribute('aria-pressed', String(on));
+    set(on);
+  });
+  b.setAttribute('aria-pressed', String(on));
+}
+
 export function compareBar(host: HTMLElement, stage: CanyonStage): { sync(): void; toggle(): void } {
   const versions = document.createElement('div');
   versions.title = '按 V 对比，保留镜头和动作进度';

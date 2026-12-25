@@ -1,6 +1,5 @@
 // Drag to turn, wheel to zoom: the camera of every lab page. It looks at a point `rise` metres above the ground.
 import { createInput } from '@wc3dev/input';
-import { LAB_KEYS, LAB_PAGE, LAB_PAGES } from '../data/lab-pages.ts';
 import { CAM } from '../render/camera.ts';
 import { groundY } from '../world/heights.ts';
 
@@ -30,15 +29,4 @@ export function orbitSurface(root: HTMLElement, moved: () => void): void {
       moved();
     },
   });
-}
-
-/** Links to the other lab pages, which lie beside this one. */
-export function pageLinks(nav: HTMLElement): void {
-  for (const key of LAB_KEYS) {
-    if (key === LAB_PAGE) continue;
-    const a = document.createElement('a');
-    a.textContent = LAB_PAGES[key];
-    a.href = `./${encodeURIComponent(LAB_PAGES[key])}.html`;
-    nav.append(a);
-  }
 }

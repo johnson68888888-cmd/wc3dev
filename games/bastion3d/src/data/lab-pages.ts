@@ -16,6 +16,12 @@ export const LAB_PAGES = {
 } as const;
 export type LabPage = keyof typeof LAB_PAGES;
 export const LAB_KEYS = Object.keys(LAB_PAGES) as LabPage[];
+/** The pages by whose side they show, as the lab's menu and its index list them. */
+export const LAB_SIDES: Readonly<Record<string, readonly LabPage[]>> = {
+  我方: ['base', 'heroes'],
+  尸潮: ['legion', 'calamity'],
+  中立: ['canyon', 'thornwood', 'tide', 'sky', 'arcane'],
+};
 
 const env = (import.meta as { env?: { VITE_LAB_PAGE?: LabPage } }).env;
 /** The page this build shows. */

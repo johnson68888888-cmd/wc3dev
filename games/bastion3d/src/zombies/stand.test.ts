@@ -4,8 +4,9 @@ import { BODY, SOLDIER_BODY, STAND, sizeOfHost } from '../data/girth.ts';
 import { HOST } from '../data/legion.ts';
 import type { UnitKey } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
-import { emptyField, SPOT } from '../dev/drill-fixture.ts';
+import { emptyField, LAB_MAP, SPOT } from '../dev/drill-fixture.ts';
 import { freshGame, runSim } from '../dev/test-fixtures.ts';
+import { leapEnd } from '../legion/skills.ts';
 import sockets from '../legion/sockets.json';
 import { enlist } from '../legion/wave.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -15,7 +16,7 @@ import { standOff } from './stand.ts';
 import { Z, type ZType, zIndex, zSpawn } from './zombies.ts';
 
 beforeEach(() => {
-  freshGame();
+  freshGame(false, 'off', LAB_MAP);
   emptyField();
 });
 function post(key: UnitKey): Soldier {
@@ -84,4 +85,15 @@ test('the horde bites and strikes at the skin of its victim, not through it', ()
     const bites = ['S04', 'U04', 'E04'].includes(h.id);
     expect(standOff(i, s) - tip, h.id).toBeGreaterThan(bites ? 0.2 : 0);
   });
+});
+
+test('a leap comes down no nearer than the plain blow is struck from', () => {
+  const s = post('guardsman');
+  const leapers = HOST.filter((h) => h.moves.some((m) => m.rush));
+  expect(leapers.length).toBeGreaterThan(2);
+  for (const h of leapers) {
+    const i = zSpawn(ZTYPE.fat, SPOT.x + 5, SPOT.z, true);
+    enlist(i, HOST.indexOf(h) + 1);
+    expect(leapEnd(h, s), h.id).toBeGreaterThanOrEqual(standOff(i, s) - 1e-9);
+  }
 });

@@ -1,15 +1,21 @@
 // Scenario setup for the isolated model lab. No renderer, UI or persistent game state.
+
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { setLevel } from '../buildings/upgrade.ts';
+import { CANYON_VIEW } from '../data/canyon-lab.ts';
+import { LAB_PAGE } from '../data/lab-pages.ts';
 import type { MapLayer } from '../data/map-layer.ts';
 import { EXHIBITS, type Exhibit } from '../data/model-lab.ts';
+import { THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
 import { UDEF } from '../data/units.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { dropGear } from '../gear/loot.ts';
+import { DRESSED } from '../scenario/domain-dress.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { mapReset } from '../scenario/triggers.ts';
 import { G } from '../sim/game-state.ts';
 import { UNIT_KEYS, uClear, uSpawn } from '../units/units.ts';
+import { type DomainSpot, domainsReset, drawBorders } from '../world/domain-ground.ts';
 import { makeWitch } from '../zombies/witch.ts';
 import { makeElite } from '../zombies/zombie-power.ts';
 import { Z, ZSTATE, zClear, zIndex, zSpawn } from '../zombies/zombies.ts';
@@ -141,6 +147,42 @@ export function placeExhibits(siege?: number, canyon = false): void {
   landmarks(EXHIBITS);
   G.camps = [0, 1, 2].map((tier) => ({ tier, x: -11 + 4 * tier, z: -7, left: 1, refilledAt: 0 }));
   for (const levels of Object.values(G.hero.upgrades)) levels.fill(10);
-  for (const q of [0, 1, 2, 3, 4] as const) dropGear({ base: 'bow', q, lv: 1, aff: [] }, (q - 2) * 1.54, 7);
+  const loot = EXHIBITS.find((a) => a.name === '掉落物');
+  if (loot)
+    for (const q of [0, 1, 2, 3, 4] as const)
+      dropGear({ base: 'bow', q, lv: 1, aff: [] }, loot.x + (q - 2) * 1.54, loot.z);
   zIndex();
+}
+
+const STAGE_R = 44;
+/** The stage of a neutral page lies wholly on that domain's ground, the first page on nobody's. The view paints the
+ *  ground only after the match has begun, so what the map had planned is replaced in time. */
+export function layGround(): void {
+  const stage =
+    LAB_PAGE === 'canyon'
+      ? { id: 'canyon', view: CANYON_VIEW }
+      : LAB_PAGE === 'thornwood'
+        ? { id: 'grove', view: THORNWOOD_VIEW }
+        : undefined;
+  DRESSED.length = 0;
+  domainsReset(
+    stage
+      ? [
+          {
+            id: stage.id,
+            x: stage.view.x,
+            z: stage.view.z,
+            r: STAGE_R,
+            lv: 0,
+            away: 0,
+            whole: true,
+            march: false,
+            held: [],
+            sites: [],
+            camps: [],
+          } as DomainSpot,
+        ]
+      : [],
+  );
+  drawBorders();
 }

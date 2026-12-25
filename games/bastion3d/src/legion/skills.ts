@@ -1,5 +1,5 @@
 // What the horde's elites and troops do beyond a plain blow: choosing a skill, crossing the ground, marks, last cries.
-import { beyond } from '../data/girth.ts';
+import { beyond, STAND } from '../data/girth.ts';
 import { ELITE_PASSIVE } from '../data/host-skills.ts';
 import { type HostState, type HostType, hostDamage, hostType, type Strike, type Technique } from '../data/legion.ts';
 import { ZTYPE } from '../data/zombies.ts';
@@ -24,8 +24,6 @@ import { CRIES } from './cries.ts';
 const SUNDER = { most: 6, time: 5 };
 const POOL = { ticks: 6, every: 0.5, r: 2.25 };
 const WISP = { first: 0.55, every: 0.3, r: 1.4, out: 1.1 };
-/** Where a leap ends short of its target. */
-const LANDING = 1.5;
 
 const reaches = (m: Technique, unit: HostType, d: number): boolean =>
   d <= (m.range ?? unit.range) && d >= (m.near ?? 0);
@@ -62,11 +60,12 @@ export function farthest(i: number, m: Technique, s: Soldier): Soldier {
   }
   return best;
 }
-/** Sets out on a leap of `d` metres along (dx, dz) and returns how far off the target is once it has landed. */
-export function takeLeap(state: HostState, m: Technique, dx: number, dz: number, d: number): number {
+/** Sets out on a leap of `d` metres along (dx, dz), down to where its plain blow would be struck from (`near`), and
+ *  returns how far off the target is once it has landed. */
+export function takeLeap(state: HostState, m: Technique, dx: number, dz: number, d: number, near: number): number {
   delete state.leap;
   if (!m.rush) return d;
-  const go = Math.max(0, d - LANDING);
+  const go = Math.max(0, d - near);
   if (go) state.leap = [(dx / d) * go, (dz / d) * go];
   return d - go;
 }
@@ -134,3 +133,6 @@ export function criesStep(): void {
       blowOn(s, amount * hostDamage(G.diff), 'magic', c.f);
     }
 }
+/** How far from the middle of `s` a leap of `unit` comes down. */
+export const leapEnd = (unit: HostType, s: Soldier | null): number =>
+  unit.range - STAND.slack + (s ? beyond(s.def) : 0);

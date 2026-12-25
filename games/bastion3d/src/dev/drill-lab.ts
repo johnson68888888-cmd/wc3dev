@@ -1,15 +1,11 @@
 // The lab pages that play casts in a running match: one actor on open ground, fresh targets for each round, the camera
 // on an orbit round it. Blows, camera shake and the short hold of the picture are the match's own.
-import './model-lab.css';
-import { interceptKeys } from '@wc3dev/input';
 import { hideInstance } from '@wc3dev/render';
 import { startGame } from '../app/session.ts';
 import { DUTY } from '../data/duty.ts';
 import { LAB_PAGES } from '../data/lab-pages.ts';
 import { HOST, HOST_WEAPONS } from '../data/legion.ts';
-import { DEFAULT_MAP } from '../data/map.ts';
 import { RISE } from '../data/rise.ts';
-import { SESSION } from '../hud/state.ts';
 import { hostAsset } from '../legion/assets.ts';
 import { relicIds } from '../legion/birth.ts';
 import { CAM } from '../render/camera.ts';
@@ -17,11 +13,11 @@ import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { standing } from '../trees/tree-fall.ts';
 import { nightSnap } from '../weather/night-view.ts';
-import { type Drill, emptyField, SPOT } from './drill-fixture.ts';
+import { type Drill, emptyField, LAB_MAP, SPOT } from './drill-fixture.ts';
 import { dutyDrills } from './duty-drill-fixture.ts';
 import { heroDrills } from './hero-drill-fixture.ts';
-import { button } from './lab-compare.ts';
-import { orbit, orbitAt, orbitSurface, pageLinks } from './lab-orbit.ts';
+import { keyed, LabFrame, markKey } from './lab-frame.ts';
+import { orbit, orbitAt } from './lab-orbit.ts';
 import { legionDrills } from './legion-drill-fixture.ts';
 import { toggleLabNight } from './model-lab-fixture.ts';
 import { templeDrills } from './temple-drill-fixture.ts';
@@ -29,15 +25,7 @@ import { templeDrills } from './temple-drill-fixture.ts';
 const CLEAR = 24;
 
 async function arena(): Promise<void> {
-  await startGame(1, {
-    ...DEFAULT_MAP,
-    seed: 21,
-    size: 'small',
-    water: 'sea',
-    relief: 'flat',
-    trees: 'sparse',
-    fog: 'off',
-  });
+  await startGame(1, LAB_MAP);
   command({ t: 'deputy', on: false });
   emptyField();
   for (const t of standing.values())
@@ -53,50 +41,25 @@ async function legionModels(): Promise<void> {
 }
 
 class DrillLab {
-  private readonly root = document.createElement('section');
-  private readonly casts = document.createElement('div');
-  private readonly names: HTMLButtonElement[];
-  private readonly playing: HTMLButtonElement;
-  private readonly half: HTMLButtonElement;
-  private readonly drills: readonly Drill[];
+  private readonly page: LabFrame<Drill>;
   private actor: Drill;
   private move = 0;
   /** Where a close camera looks. */
   private readonly at = { ...SPOT };
   private until = 0;
-  private rate = 1;
   private busy = false;
 
   constructor(drills: readonly Drill[]) {
-    this.drills = drills;
     this.actor = drills[0];
-    const { root } = this;
-    root.id = 'model-lab';
-    document.body.append(root);
-    orbitSurface(root, () => this.frame());
-    const nav = document.createElement('nav');
-    const tools = document.createElement('footer');
-    root.append(nav, tools);
-    this.names = drills.map((d) => button(nav, d.name, () => void this.enter(d)));
-    pageLinks(nav);
-    tools.append(this.casts);
-    this.playing = button(tools, '暂停', () => this.speed(this.rate ? 0 : 1));
-    this.half = button(tools, '半速', () => this.speed(this.rate === 0.5 ? 1 : 0.5));
-    button(tools, '昼夜', () => {
-      toggleLabNight();
-      nightSnap();
+    const shelves = [...new Set(drills.map((d) => d.shelf ?? ''))].map((name) => ({
+      name,
+      items: drills.filter((d) => (d.shelf ?? '') === name),
+    }));
+    this.page = new LabFrame(shelves, {
+      look: () => this.frame(),
+      again: () => this.cast(this.move),
+      choose: (d) => void this.enter(d),
     });
-    interceptKeys((e) => this.key(e.code));
-  }
-
-  private key(code: string): boolean {
-    const by = code === 'ArrowLeft' ? -1 : code === 'ArrowRight' ? 1 : 0;
-    const { drills } = this;
-    if (by) void this.enter(drills[(drills.indexOf(this.actor) + by + drills.length) % drills.length]);
-    else if (code === 'Space') this.playing.click();
-    else if (code === 'KeyH') this.root.classList.toggle('clean');
-    else return false;
-    return true;
   }
 
   private frame(): void {
@@ -118,12 +81,6 @@ class DrillLab {
     this.frame();
   }
 
-  private speed(s: number): void {
-    this.rate = SESSION.speed = s;
-    this.playing.textContent = s ? '暂停' : '播放';
-    this.half.setAttribute('aria-pressed', String(s === 0.5));
-  }
-
   private cast(k: number): void {
     const { near } = this.actor.moves[k];
     if (near !== this.actor.moves[this.move]?.near) orbit.r = near ?? this.actor.view[0];
@@ -132,12 +89,13 @@ class DrillLab {
     this.frame();
     this.until = G.time + this.actor.moves[k].seconds;
     this.actor.play(k);
-    for (const [i, b] of [...this.casts.children].entries()) b.setAttribute('aria-pressed', String(i === k));
+    markKey(this.page.moves, String(k));
   }
 
-  async enter(next: Drill): Promise<void> {
+  async enter(next: Drill = this.page.asked()): Promise<void> {
     if (this.busy) return;
-    this.busy = this.root.inert = true;
+    const { page } = this;
+    this.busy = page.root.inert = true;
     try {
       this.actor = next;
       const { night } = G;
@@ -147,19 +105,21 @@ class DrillLab {
       next.enter();
       this.move = 0;
       this.show(next);
-      this.speed(this.rate);
+      page.speed(page.rate);
       this.cast(0);
     } finally {
-      this.busy = this.root.inert = false;
+      this.busy = page.root.inert = false;
     }
   }
 
-  private show({ moves, view }: Drill): void {
-    for (const [i, b] of this.names.entries()) b.setAttribute('aria-pressed', String(this.drills[i] === this.actor));
-    this.casts.replaceChildren();
+  private show(drill: Drill): void {
+    const { page } = this;
+    const { moves, view } = drill;
+    page.show(drill);
+    page.moves.replaceChildren();
     for (const [k, m] of moves.entries())
-      button(this.casts, m.name, () => {
-        if (!this.rate) this.speed(1);
+      keyed(page.moves, String(k), m.name, () => {
+        if (!page.rate) page.speed(1);
         this.cast(k);
       });
     const [r, , yaw, pitch] = view;
@@ -179,12 +139,17 @@ class DrillLab {
   }
 }
 
+/** Down the ranks from the bosses to the helpers, then how a boss is bred. */
+function legionPage(): Drill[] {
+  const [bosses, others] = [true, false].map((top) => legionDrills().filter((d) => (d.shelf === '首领') === top));
+  const elites = others.filter((d) => d.shelf === '精英');
+  return [...bosses, ...elites, ...others.filter((d) => !elites.includes(d)), ...dutyDrills(), ...templeDrills()];
+}
 export async function openDrill(page: 'heroes' | 'legion'): Promise<(dt: number) => void> {
   if (page === 'legion') await legionModels();
-  const drills = page === 'heroes' ? heroDrills() : [...dutyDrills(), ...templeDrills(), ...legionDrills()];
+  const drills = page === 'heroes' ? heroDrills() : legionPage();
   document.title = LAB_PAGES[page];
   const lab = new DrillLab(drills);
-  const asked = decodeURIComponent(location.hash.slice(1));
-  await lab.enter(drills.find((d) => d.name === asked) ?? drills[0]);
+  await lab.enter();
   return (dt) => lab.step(dt);
 }
