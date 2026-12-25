@@ -191,6 +191,7 @@ export async function openCalamity(): Promise<Visit> {
   await houseFiles('calamity');
   void Snd.addAtlas(sfxUrl, SFX_CALAMITY);
   const view = new CalamityView();
+  Array.from(view.grow());
   const all = new Group().add(view.group);
   scene.add(all);
   view.group.traverse((o) => {

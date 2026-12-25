@@ -80,6 +80,15 @@ function carve(body: T.SkinnedMesh, own: Int32Array, k: number): Bone {
     .scale(1 / long, 1 / long, 1 / long);
   return { geo, long };
 }
+let cut: Bone[] | undefined;
+/** The joints, carved once: every set of effect layers shows the same. */
+function jointsOf(body: T.SkinnedMesh): Bone[] {
+  if (cut) return cut;
+  calamityModel('K24').scene.updateMatrixWorld(true);
+  const own = owners(body.geometry);
+  cut = JOINTS.map((_, k) => carve(body, own, k));
+  return cut;
+}
 /** Radians each joint is bent; joint 0 stands on its base. */
 export type Curl = readonly [number, number, number, number];
 type Vec = readonly [number, number, number];
@@ -99,9 +108,7 @@ export class FingerBones {
 
   constructor() {
     const body = bodyOf();
-    calamityModel('K24').scene.updateMatrixWorld(true);
-    const own = owners(body.geometry);
-    this.bones = JOINTS.map((_, k) => carve(body, own, k));
+    this.bones = jointsOf(body);
     this.long = this.bones.reduce((n, b) => n + b.long, 0);
     const src = body.material as T.MeshStandardMaterial;
     const mat = graveBone(src, uniform(0.9));

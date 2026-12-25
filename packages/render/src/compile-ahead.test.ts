@@ -1,8 +1,8 @@
 // compileAhead: every object built once over short slices, pipelines asked for in parallel, nothing sent to the GPU,
 // the renderer's own functions back in place afterwards, no work on the WebGL backend.
 import { Object3D, type WebGPURenderer } from 'three/webgpu';
-import { describe, expect, it } from 'vitest';
-import { compileAhead, compileLate, markLate } from './compile-ahead.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { compileAhead, compileLate, LATE, markLate } from './compile-ahead.ts';
 
 class Bindings {
   freed: object[] = [];
@@ -141,4 +141,36 @@ it('compileLate builds marked objects in the background, also below a marked par
   root.add(child);
   for (const object of [root, child, new Object3D()]) r._pipelines.getForRender({ object });
   expect(asked).toEqual([[], [], null]);
+});
+
+it('marked objects enter the frames one after another once their turn costs too much, unmarked ones at once', () => {
+  let clock = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  const drawn: Object3D[] = [];
+  const nodeFrame = { frameId: 1 };
+  const r = {
+    _nodes: { nodeFrame },
+    _objects: { get: (o: object) => o },
+    _pipelines: { getForRender: () => {} },
+    _renderObjectDirect: (o: Object3D) => {
+      if (!drawn.includes(o)) clock += 10;
+      drawn.push(o);
+    },
+  };
+  compileLate(r as unknown as WebGPURenderer);
+  const [a, b, plain] = [new Object3D(), new Object3D(), new Object3D()];
+  for (const o of [a, b]) markLate(o);
+  const frame = (): Object3D[] => {
+    drawn.length = 0;
+    for (const o of [a, b, plain]) r._renderObjectDirect(o);
+    nodeFrame.frameId++;
+    return [...drawn];
+  };
+  const { waited } = LATE;
+  expect(frame()).toEqual([a, plain]);
+  expect(LATE.waited).toBe(waited + 1);
+  expect(frame()).toEqual([a, b, plain]);
+  expect(frame()).toEqual([a, b, plain]);
+  expect(LATE.waited).toBe(waited + 1);
+  vi.restoreAllMocks();
 });

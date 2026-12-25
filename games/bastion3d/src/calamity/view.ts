@@ -82,20 +82,26 @@ export class CalamityView {
     V12: new Pane(this.widow.group, this.widow.pale.root, this.widow.crimson.root),
     R01: new Pane(this.engine.body.root),
   };
-  private readonly nests = Object.fromEntries(
-    (Object.keys(this.panes) as NestKind[]).map((kind) => {
-      const view = new NestView(kind);
-      return [kind, { view, pane: new Pane(view.group) }];
-    }),
-  ) as Readonly<Record<NestKind, { view: NestView; pane: Pane }>>;
+  private readonly nests = {} as Record<NestKind, { view: NestView; pane: Pane }>;
   /** Effects may be switched off to measure them. */
   effects = true;
 
-  /** `scales`: how many lenses there may be at a time. */
-  constructor(scales = 1) {
-    for (let i = 0; i < scales; i++) this.layer();
+  constructor() {
     for (const p of Object.values(this.panes)) this.group.add(p.group);
-    for (const { pane } of Object.values(this.nests)) this.group.add(pane.group);
+  }
+  /** Adds the nests and the layers of `scales` lenses, one a step: a match draws frames in between. */
+  *grow(scales = 1): Generator<undefined> {
+    for (const kind of Object.keys(this.panes) as NestKind[]) {
+      const view = new NestView(kind);
+      const pane = new Pane(view.group);
+      this.nests[kind] = { view, pane };
+      this.group.add(pane.group);
+      yield;
+    }
+    for (let i = 0; i < scales; i++) {
+      this.layer();
+      yield;
+    }
   }
   private layer(): Layer {
     const layer = new Layer();

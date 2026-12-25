@@ -11,7 +11,7 @@ interface Inner {
     getRenderCacheKey(object: object): string;
   };
   _nodes: {
-    nodeFrame: { update(): void };
+    nodeFrame: { frameId: number; update(): void };
     updateBefore(object: object): void;
     nodeBuilderCache: Map<number, unknown>;
   };
@@ -32,6 +32,9 @@ interface Slices {
    *  pipeline when they are first drawn, and send their vertices then (about 1 ms each). */
   kinds?: Set<string>;
 }
+
+/** `compileAhead` is at work: it does the counting, and marked objects do not wait for their turn. */
+let ahead = false;
 
 const AT_ONCE: Slices = { ms: () => Number.POSITIVE_INFINITY, pause: () => Promise.resolve() };
 
@@ -111,9 +114,11 @@ function buildSlice(r: Inner, draw: () => void, w: Work, end: number, kinds?: Se
   const canvasBack = awayFromCanvas(r, w);
   // passes and shadow maps draw once per node frame: each slice is its own
   r._nodes.nodeFrame.update();
+  ahead = true;
   try {
     draw();
   } finally {
+    ahead = false;
     r._renderObjectDirect = direct;
     r._pipelines.getForRender = pipeline;
     r.backend.draw = submit;
@@ -146,15 +151,49 @@ export function markLate(root: Object3D): void {
   });
 }
 
-/** From now on a marked object that needs a new pipeline is left out of the frame until the browser has built it in
- *  the background. Unmarked ones keep holding up the frame. */
+const isLate = (object: Object3D): boolean => !!(object.userData.late || object.parent?.userData.late);
+
+/** ms a frame gives to marked objects it meets for the first time: generating a shader takes 5 to 20 ms, and a boss
+ *  with its effects has a hundred. The one begun is finished. */
+const LATE_MS = 4;
+/** How often a marked object was left out of a frame because others had their turn: still growing, more to come. */
+export const LATE = { waited: 0 };
+
+/** Marked objects enter the frames one after another. */
+function takeTurns(r: Inner): void {
+  const direct = r._renderObjectDirect;
+  const met = new WeakSet<object>();
+  let frame = -1;
+  let spent = 0;
+  r._renderObjectDirect = (...a) => {
+    const [object, material, scene, camera, lights, , clipping, pass] = a;
+    if (ahead || !isLate(object as Object3D)) return direct.apply(r, a);
+    const o = r._objects.get(object, material, scene, camera, lights, r._currentRenderContext, clipping, pass);
+    if (met.has(o)) return direct.apply(r, a);
+    const { frameId } = r._nodes.nodeFrame;
+    if (frame !== frameId) spent = 0;
+    frame = frameId;
+    if (spent >= LATE_MS) {
+      LATE.waited++;
+      return;
+    }
+    const from = performance.now();
+    met.add(o);
+    direct.apply(r, a);
+    spent += performance.now() - from;
+  };
+}
+
+/** From now on a marked object that needs a new pipeline is left out of the frame until its shader code had its turn
+ *  and the browser has built it in the background. Unmarked ones keep holding up the frame. */
 export function compileLate(renderer: WebGPURenderer): void {
-  const pipelines = (renderer as unknown as Inner)._pipelines;
+  const inner = renderer as unknown as Inner;
+  takeTurns(inner);
+  const pipelines = inner._pipelines;
   const direct = pipelines.getForRender;
   pipelines.getForRender = (o, promises) => {
     const { object } = o as { object: Object3D };
-    const late = object.userData.late || object.parent?.userData.late;
     // three only asks whether there is a list
-    return direct.call(pipelines, o, promises ?? (late ? [] : null));
+    return direct.call(pipelines, o, promises ?? (isLate(object) ? [] : null));
   };
 }

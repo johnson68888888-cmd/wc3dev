@@ -6,7 +6,7 @@ rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURende
 modelLoader(Promise<renderer>, turn, textures?): { start(urls), load(url): Promise<GLTF>, done(): Promise } // 1 a page,
   // blankMaps(mesh), whiteCopies: no own shader; lightMap(m); floatAttribute(attr, n?), worldGeometry(mesh, sizes)
 groundPicker(camera, y = 0, relief?: Relief)(cx, cy, out) // ground at a client point; Relief { at(x, z), span }
-warmUp(scene, () => post.render()); await gpuIdle(renderer) // after it in compileAhead; in play: compileLate, markLate
+warmUp(scene, () => post.render()); await gpuIdle(renderer) // in compileAhead; in play: compileLate, markLate, LATE
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // fitWindow(renderer, camera)
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same);
   // aimMatrix(array, offset, x, y, z, dx, dy, dz, s?): +z toward (dx, dy, dz) like Object3D.lookAt (arrows)

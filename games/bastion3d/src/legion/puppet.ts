@@ -36,11 +36,16 @@ export class Puppet {
     this.root = clone(model.scene);
     padRig(this.root);
     const nodes = new Set<T.Object3D>();
+    // a search of the whole body per track costs 3 ms a body
+    const named = new Map<string, T.Object3D>();
+    this.root.traverse((o) => {
+      if (!named.has(o.name)) named.set(o.name, o);
+    });
     for (const clip of model.animations) {
       this.seconds.set(clip.name, clip.duration);
       const lanes = clip.tracks.map((track): Lane => {
         const { nodeName, propertyName } = T.PropertyBinding.parseTrackName(track.name);
-        const node = this.root.getObjectByName(nodeName);
+        const node = named.get(nodeName);
         if (!node) throw Error(`${clip.name} moves a missing bone: ${nodeName}`);
         nodes.add(node);
         return { node, kind: propertyName as Lane['kind'], read: (track as Sampled).createInterpolant() };

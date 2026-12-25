@@ -1,8 +1,9 @@
 // The calamities in a running match. Their files are fetched in the background once a match may need them: when the
 // emperor who holds the seal is awake, when hell nears its last wave, or when the seal is already broken. A match that
 // comes to none of these never asks for them.
-import { markLate } from '@wc3dev/render';
-import { InstancedMesh, type Object3D } from 'three/webgpu';
+import { LATE, markLate } from '@wc3dev/render';
+import { InstancedMesh, Mesh, type Object3D } from 'three/webgpu';
+import { nextFrame } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import sfxUrl from '../assets/sfx/sfx-calamity.mp3?url';
 import { SFX_CALAMITY } from '../assets/sfx/sfx-calamity.ts';
@@ -24,14 +25,16 @@ import { CalamityView } from './view.ts';
 
 /** Scales in use at a time: three of the creatures, one for wide moves, one for small nests, one that grows. */
 const SCALES = 6;
-/** Frames everything is drawn once, deep under the ground, so that its shaders are there when it is needed. */
-const WARM = 150;
+/** Everything is drawn once, deep under the ground, so that its shaders are there when it is needed: until nothing
+ *  has waited for its turn during this many frames. */
+const WARM = 60;
 const DEEP = -900;
 
-const kit: { on: boolean; loading: boolean; view?: CalamityView; warm: number } = {
+const kit: { on: boolean; loading: boolean; view?: CalamityView; warm: number; waited: number } = {
   on: false,
   loading: false,
   warm: 0,
+  waited: 0,
 };
 const wakes = (): boolean => FIGHTERS.some((f) => f.key > 0 && isForm(f.id) && !(f as Emperor).asleep);
 const needed = (): boolean => G.unsealed.freed > 0 || (inHell() && G.wave >= FETCH_AT) || wakes();
@@ -58,11 +61,22 @@ function cool(view: CalamityView): void {
   hidden.length = 0;
   view.group.position.y = 0;
 }
+/** What the renderer would work out for every body in the first frame they are all in. */
+async function measure(view: CalamityView): Promise<void> {
+  for (const part of view.group.children) {
+    part.traverse((o) => {
+      if (o instanceof Mesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    });
+    await nextFrame();
+  }
+}
 async function load(): Promise<void> {
   kit.loading = true;
   await loadCalamities();
   void keepAtlas(sfxUrl, SFX_CALAMITY);
-  const view = new CalamityView(SCALES);
+  const view = new CalamityView();
+  for (const _ of view.grow(SCALES)) await nextFrame();
+  await measure(view);
   markLate(view.group);
   scene.add(view.group);
   warmUp(view);
@@ -75,7 +89,8 @@ function frame(gdt: number, a: number): void {
     return;
   }
   if (kit.warm > 0) {
-    kit.warm--;
+    kit.warm = LATE.waited === kit.waited ? kit.warm - 1 : WARM;
+    kit.waited = LATE.waited;
     if (!kit.warm) cool(view);
     return;
   }
