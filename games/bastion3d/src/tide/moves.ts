@@ -41,7 +41,7 @@ function nip(m: Member): void {
   const q = list.find((o) => o.key === m.mark) ?? list[0];
   if (!q) return;
   hurt(m, q, swing(m));
-  splash('burst', m, q.x, q.y, q.z, 0.5, m.s.yaw);
+  splash('burst', m, q.x, q.y, q.z, 0.75, m.s.yaw);
 }
 function shearBite(m: Member): void {
   const S = TIDE.shear;
@@ -50,8 +50,8 @@ function shearBite(m: Member): void {
     hurt(m, q, S.dmg);
     stun(m, q, 0.4);
   }
-  const [x, z] = ahead(m, 1.9);
-  splash('burst', m, x, 0.7, z, 1.3, m.s.yaw);
+  const [x, z] = ahead(m, 3);
+  splash('burst', m, x, 1.1, z, 1.9, m.s.yaw);
 }
 /** Five mines round the mark, two spasms of two and the last alone in the middle. */
 function lay(m: Member, k: number): void {
@@ -121,7 +121,7 @@ export function slideBy(m: Member, dt: number): void {
   const to = beat('C2', 'Shear');
   if (m.t < from || m.t >= to) return;
   const q = foe(m.mark);
-  const room = q ? hypot(q.x - m.s.x, q.z - m.s.z) - q.r - 1.55 : TIDE.shear.dash;
+  const room = q ? hypot(q.x - m.s.x, q.z - m.s.z) - q.r - 2.4 : TIDE.shear.dash;
   const step = Math.min(Math.max(0, room), (TIDE.shear.dash / (to - from)) * dt);
   SLIDE[0] = m.s.x;
   SLIDE[1] = m.s.z;

@@ -75,6 +75,7 @@ model to it. Never keep a model's own size because it was made that way.
 | Working building | 6–9 m | mine, workshop, spring |
 | Great house of a power | 13–16 m | palaces |
 
+- A body that crawls or stands on many legs is judged by its length as well: elites 4–5.5 m, heavies 5–6 m.
 - `FORGE_SIZE` (`src/data/sky-units.ts`) scales the whole sky forge: bodies, halls, towers and effect sockets.
   `HOUSE_SIZE` (`src/data/frontier.ts`) scales the canyon's and the grove's houses. Change footprints with them.
 - Scale reach, chest height, hit radius and effect sockets with the body, then watch the skills once.

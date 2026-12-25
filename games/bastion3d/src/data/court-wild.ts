@@ -32,9 +32,11 @@ export const COURT_STATS: Readonly<Record<CourtId, CourtStats>> = {
   T1: row(t`沉舰铁卫`, [1500, 78, 2.8, 2.3, 2.1, 9, 3.9, 1.05], 'heavy', 'normal'),
   PB: row(t`缄潮祭司`, [420, 20, 12, 1.9, 3.3, 1, 2.15, 0.36], 'light', 'magic'),
   HB: row(t`鳐翼伏猎者`, [460, 48, 14, 2, 3.9, 2, 2.2, 0.38], 'light', 'pierce'),
-  C2: row(t`黑礁王钳`, [1100, 52, 2.1, 1.75, 3.1, 8, 1.25, 0.8], 'heavy', 'normal'),
+  C2: row(t`黑礁王钳`, [1100, 52, 3.2, 1.75, 3.1, 8, 2, 1.2], 'heavy', 'normal'),
   JA: row(t`绯幕幽母`, [700, 34, 10, 2.1, 2.7, 2, 3.3, 0.7], 'light', 'magic'),
 };
+/** Metres per metre of a file whose body was made to another scale. */
+export const COURT_SCALE: Partial<Record<string, number>> = { C2: 1.6 };
 export const COURT_RANK = { QE: 20, T1: 21, PB: 22, HB: 23, C2: 24, JA: 25 } as const satisfies Record<CourtId, number>;
 /** The army's name for each of them. */
 export const COURT_KEY = {
@@ -100,7 +102,7 @@ export const COURT_POSTS = {
     out: 8,
     tier: 1,
   },
-  'court-spring': { name: t`海神圣泉`, model: 'B3', s: 11, top: 7.8, crew: ['C2'], out: 8.5, tier: 1 },
+  'court-spring': { name: t`海神圣泉`, model: 'B3', s: 11, top: 7.8, crew: ['C2'], out: 9.5, tier: 1 },
   'court-vault': {
     name: t`深渊宝库`,
     model: 'B4',

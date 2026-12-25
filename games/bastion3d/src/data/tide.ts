@@ -111,8 +111,8 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
     },
   },
   C2: {
-    blow: strike(t`左右巨钳`, 2.1, 0.76, t`两钳交替，内齿闭合时命中`),
-    skills: { shear: { clip: 'Shear', name: t`断甲钳杀`, cd: 7, range: 6, lock: 0.95, note: t`双钳短冲，合拢时破甲` } },
+    blow: strike(t`左右巨钳`, 3.2, 0.76, t`两钳交替，内齿闭合时命中`),
+    skills: { shear: { clip: 'Shear', name: t`断甲钳杀`, cd: 7, range: 7, lock: 0.95, note: t`双钳短冲，合拢时破甲` } },
   },
   JA: {
     keep: 3,
@@ -164,7 +164,7 @@ export const TIDE = {
   mend: { heal: [120, 95, 75, 60, 45], leap: 8, hop: 0.24 },
   spear: { speed: 30, r: 0.6 },
   pierce: { speed: 42, r: 0.8, dmg: 72, length: 19, fade: 0.9, push: 0.8 },
-  shear: { dash: 4.2, reach: 2.4, dmg: 120, sunder: 6, lasts: 6 },
+  shear: { dash: 4.2, reach: 3.6, dmg: 120, sunder: 6, lasts: 6 },
   arc: { leap: 4.2, jumps: 3, hop: 0.09, fade: 0.75 },
   mines: {
     count: 5,

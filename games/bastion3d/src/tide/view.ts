@@ -2,7 +2,7 @@
 import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
 import { courtAt } from '../audio/sound-at.ts';
-import { COURT_STATS } from '../data/court-wild.ts';
+import { COURT_SCALE, COURT_STATS } from '../data/court-wild.ts';
 import { COURT, courtClip, WHALE, whaleAt } from '../data/tide.ts';
 import { courtSoundDue } from '../data/tide-sound.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
@@ -89,6 +89,7 @@ export class CourtView {
     const rig = new TideRig(id);
     rig.root.rotation.order = 'YZX';
     rig.root.visible = false;
+    rig.root.scale.setScalar(COURT_SCALE[id] ?? 1);
     this.group.add(rig.root);
     return rig;
   }
@@ -191,7 +192,7 @@ export class CourtView {
     else if (m.hurt < HURT && s.mode !== ANIM.move) rig.play('Hurt', m.hurt - lag, gdt, 0.06);
     else if (s.mode === ANIM.move) {
       const { stride = 1, seconds } = courtClip(m.id, 'Walk');
-      rig.play('Walk', (walked / stride) * seconds, gdt, FADE, true);
+      rig.play('Walk', (walked / (stride * (COURT_SCALE[m.id] ?? 1))) * seconds, gdt, FADE, true);
     } else if (m.wild && s.mode === ANIM.attack) {
       const { clip } = COURT[m.id].blow;
       rig.play(clip, (G.time - lag) % courtClip(m.id, clip).seconds, gdt, FADE, true);
