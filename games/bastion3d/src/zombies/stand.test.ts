@@ -1,11 +1,12 @@
 // Attackers keep the length of their blow between the bodies, however hard the crowd behind them pushes.
 import { beforeEach, expect, test } from 'vitest';
-import { BODY, SOLDIER_BODY, sizeOfHost } from '../data/girth.ts';
+import { BODY, SOLDIER_BODY, STAND, sizeOfHost } from '../data/girth.ts';
 import { HOST } from '../data/legion.ts';
 import type { UnitKey } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { emptyField, SPOT } from '../dev/drill-fixture.ts';
 import { freshGame, runSim } from '../dev/test-fixtures.ts';
+import sockets from '../legion/sockets.json';
 import { enlist } from '../legion/wave.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { uHalt } from '../units/unit-orders.ts';
@@ -68,5 +69,19 @@ test('every legion fighter has a body, and stops before it enters its victim', (
     const i = zSpawn(ZTYPE.fat, SPOT.x + 5, SPOT.z, true);
     enlist(i, k + 1);
     expect(standOff(i, s), h.id).toBeGreaterThanOrEqual(BODY[sizeOfHost(k + 1)] + SOLDIER_BODY.guardsman - 1e-9);
+  });
+});
+
+test('the horde bites and strikes at the skin of its victim, not through it', () => {
+  const tracks = sockets as unknown as Record<string, Record<number, Record<string, number[]>>>;
+  HOST.forEach((h, k) => {
+    if (h.boss || h.range >= STAND.ranged) return;
+    const s = post('guardsman');
+    const i = zSpawn(ZTYPE.fat, SPOT.x + 5, SPOT.z, true);
+    enlist(i, k + 1);
+    // how far ahead of its middle the jaws or the fist ever get in the plain blow
+    const tip = Math.max(...tracks[h.id][2].Focus.filter((_, j) => j % 3 === 0));
+    const bites = ['S04', 'U04', 'E04'].includes(h.id);
+    expect(standOff(i, s) - tip, h.id).toBeGreaterThan(bites ? 0.2 : 0);
   });
 });

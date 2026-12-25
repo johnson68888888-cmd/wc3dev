@@ -6,6 +6,7 @@ import { curve, debris, fx, sheets, spray } from './oak-fx.mjs';
 import { BREATH, SLASH } from './oak-sheet.mjs';
 import { rangedCast } from './ranged.mjs';
 import { noise, sat } from './stage.mjs';
+import { DIRT, FLAME, GORE, mark, puff, RING, SCORCH, spill, TWIRL } from './stamps.mjs';
 
 const BLOOD = [1, 0.06, 0.05];
 const EMBER = [1, 0.24, 0.05];
@@ -22,6 +23,11 @@ function billow(p, age, reach, solo, rgb = EARTH) {
   const u = age / 0.95;
   if (u <= 0 || u >= 1) return;
   const r = reach * (1 - (1 - u) ** 3);
+  for (let i = 0; i < 7; i++) {
+    const q = around(p, i * 0.9 + p.x, r * 0.85, 0.3 + 0.5 * u);
+    puff(q, reach * (0.38 + 0.5 * u), i + p.z, 0.05 + 0.95 * u, rgb);
+  }
+  mark(RING, p, r * 2.5, 1, 0.1 + 0.9 * u, rgb, p.x);
   for (let i = 0; i < (solo ? 26 : 9); i++) {
     const q = around(p, i * 2.399, r * (0.72 + 0.34 * noise(i)), 0.12 + 0.35 * u);
     fx.dust(q, reach * (0.16 + 0.24 * u), i, 0.08 + 0.9 * u, rgb);
@@ -73,6 +79,8 @@ function shake(c) {
   const mid = atFloor(mixV(tip('Focus', 0.47), tip('Second', 0.47), 0.5));
   fault(mid, age, r * 1.25, EMBER, 5);
   billow(mid, age, r * 1.45, solo);
+  mark(SCORCH, mid, r * 2.3, 1, age / 0.95, [2.2, 0.75, 0.2], 0.4);
+  mark(DIRT, mid.clone().add(vector(0, 1, 0)), r * (0.8 + 1.5 * ease(age / 0.3)), 2, age / 0.5, EARTH);
   const sunk = 1 - ease((age - 0.8) / 0.45);
   for (let i = 0; i < (solo ? 18 : 8); i++) fx.toss(mid, i, 63, age, r * 1.2, 2.1, 0.5 * sunk, 0, fx.props.basalt);
 }
@@ -118,6 +126,13 @@ function splash(at, age, r, color, solo) {
   spray(at, age / 0.8, vector(0, 1, 0), r * 1.5, color, 71, 'venom', solo ? 80 : 34);
 }
 
+/** Blood on the ground under a wound; it stays until the cast is over. */
+function stain(c, p, age, r, seed) {
+  if (age < 0) return;
+  const left = c.act.cast.duration - c.s;
+  spill(c.atFloor(p.clone()), r, seed, age - 0.08, ease(left / 0.35), GORE, 6);
+}
+
 /** Out of the sky: torn shadow down the whole line of the dive, then talons through whoever stood there. */
 function dive(c) {
   const { s, h, act, local, blow, tip, atFloor, solo, forward } = c;
@@ -151,6 +166,7 @@ function dive(c) {
   rents(c, at, s - time, { tilt: 0.75, size: h * 0.62, count: 3, rgb: [0.62, 0.42, 1] });
   rents(c, at, s - time - 0.07, { tilt: -0.75, size: h * 0.62, count: 3, rgb: [0.62, 0.42, 1] });
   spray(at, (s - time) / 0.6, forward, h * 0.8, BLOOD, 27, 'blood', 40);
+  stain(c, at, s - time, 0.8, 5);
   const floor = atFloor(at.clone());
   debris(floor, h * 0.45, s - time, 41, 0.1, solo);
   billow(floor, s - time, r, solo);
@@ -202,6 +218,13 @@ function lure(c) {
   const u = age / 0.78;
   if (u <= 0 || u >= 1) return;
   const at = atFloor(local(act.reach, 0, 0));
+  for (let i = 0; i < 2; i++)
+    mark(TWIRL, at, r * (1.9 - 0.6 * i), 1, 0.25 + 0.75 * u, ink(color, 0.75), i * 2 - age * 9);
+  for (let i = 0; i < 6; i++) {
+    const v = (u * 1.5 + i / 6) % 1;
+    const q = around(at, i * 2.4 + age * 4, r * 0.55 * (1 - 0.5 * v), 0.5 + 2.1 * v);
+    mark(FLAME, q, 1.1 + 0.9 * v, i, Math.max(v, u), ink(color, 0.9));
+  }
   const hand = tip('Focus');
   const n = solo ? 5 : 3;
   const up = ease(u * 1.7);
@@ -230,6 +253,7 @@ function rend(c) {
     const p = tip(tag, phase);
     rents(c, p, s - at + 0.03, { tilt, size: h * (0.5 + 0.12 * k), count: 3, rgb: BLOOD, last: 0.42 });
     spray(p, (s - at) / 0.55, forward, h * 0.75, BLOOD, 61 + k * 9, 'blood', solo ? 54 : 24);
+    stain(c, p, s - at, 0.75 + 0.25 * k, 31 + k * 8);
   }
 }
 
@@ -246,6 +270,7 @@ function tackle(c) {
   rents(c, p.clone().add(up), s - time + 0.05, { tilt: 0.16, size: h * 0.8, count: 2, rgb: BLOOD, last: 0.45 });
   rents(c, p.clone().sub(up), s - time + 0.05, { tilt: -0.16, size: h * 0.8, count: 2, rgb: BLOOD, last: 0.45 });
   spray(p, (s - time) / 0.6, forward, h * 1.1, BLOOD, 83, 'blood', solo ? 60 : 26);
+  stain(c, p, s - time, 0.95, 47);
   const floor = atFloor(local(act.reach, 0, 0));
   debris(floor, h * 0.6, s - time - 0.12, 29, 0.25, solo);
   billow(floor, s - time - 0.12, r, solo);

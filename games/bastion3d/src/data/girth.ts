@@ -59,7 +59,7 @@ export const REACH = Float64Array.from(SIZES, (s) => s.reach ?? 0);
 
 /** An attacker is not pushed nearer than its reach less `slack`; from `ranged` m on a reach is a shot or a spell, and
  *  only the bodies count. */
-export const STAND = { slack: 0.15, ranged: 3.2 } as const;
+export const STAND = { slack: 0.15, ranged: 3.25 } as const;
 
 /** Radius of a soldier's body in a fight, by kind. */
 export const SOLDIER_BODY = Object.fromEntries(

@@ -73,7 +73,12 @@ export interface HostType {
   passive?: { name: string; text: string };
   moves: readonly Technique[];
 }
-const dressed = (raw: Omit<HostType, 'sight'>): HostType => {
+/** The tracks measure how far a blow goes; those who strike with their own limbs stop this much (m) further off, at
+ *  the victim's skin and not at the middle of its body. */
+const SKIN = 0.3;
+const BY_HAND = new Set(['U01', 'U03', 'U04', 'S02', 'S04', 'S06', 'E02', 'E04']);
+const dressed = (track: Omit<HostType, 'sight'>): HostType => {
+  const raw = BY_HAND.has(track.id) ? { ...track, range: track.range + SKIN } : track;
   const own = HOST_SKILLS[raw.id];
   const u = { ...raw, sight: Math.max(raw.range, ...(own?.moves ?? []).map((m) => m.range ?? 0)) };
   if (!own) return u;

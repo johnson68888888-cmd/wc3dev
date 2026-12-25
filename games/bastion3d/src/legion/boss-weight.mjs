@@ -6,10 +6,23 @@ import { ease, ink, mixV, vector } from './geometry.mjs';
 import { curve, debris, fx, halo, sheets, spray } from './oak-fx.mjs';
 import { BREATH, WAVE } from './oak-sheet.mjs';
 import { active, noise, sat } from './stage.mjs';
+import { BILE, DIRT, GORE, mark, puff, SCORCH, spill } from './stamps.mjs';
 
 const IRON = [1, 0.27, 0.05];
 const turned = (v, a) =>
   vector(v.x * Math.cos(a) + v.z * Math.sin(a), 0, v.z * Math.cos(a) - v.x * Math.sin(a)).normalize();
+
+/** What the blow leaves where it landed: burnt soil, bile, grit in the air and dust rolling on ahead. */
+function quarry(p, mid, fw, age) {
+  mark(SCORCH, p, 5, 3, age / 0.9, [2.2, 0.75, 0.2], 0.7);
+  spill(p, 1.5, 41, age, 1 - ease((age - 0.95) / 0.35), BILE, 9);
+  mark(DIRT, mid, 2 + 3.4 * ease(age / 0.35), 5, age / 0.5, [0.2, 0.145, 0.1]);
+  for (let i = 0; i < 6; i++) {
+    const v = (age - 0.04 * i) / 1.25;
+    const q = p.clone().addScaledVector(turned(fw, (i - 2.5) * 0.3), 1.2 + 3 * ease(v * 1.6));
+    puff(q.add(vector(0, 0.6 + v, 0)), 1.8 + 1.8 * v, i + 3, v, [0.19, 0.155, 0.12]);
+  }
+}
 
 /** The shackle bursts on the fist: pressure and bile go on through, the ground tears in a fan, links fly. */
 function shackleBurst(c, p, age) {
@@ -25,6 +38,7 @@ function shackleBurst(c, p, age) {
     split({ solo }, p, way, turned(way, 1.571), a ? 4 : 5.8, age - Math.abs(a) * 0.08, 0.85);
   }
   debris(p, 2.1, age, 88, 0.2, solo);
+  quarry(p, mid, fw, age);
   const u = age / 0.34;
   if (u < 1)
     for (let j = 0; j < 2; j++) {
@@ -67,6 +81,7 @@ function needleStands(e, src, p, age, hue) {
   };
   curve(hum, 0, 1, 7, 0.04, ink(hue, 1.1 * live), 0, 0.95);
   fx.ground.strike(p.x, p.z, e.r * 0.7, 0.5, live);
+  spill(p, e.r * 0.75, e.order * 13 + e.z, age, live, GORE, 3);
   spray(p, age / 0.5, vector(0, 1, 0), e.r * 1.4, hue, 15 + e.order * 7, 'blood', 26);
   for (let i = 0; i < 4; i++) {
     const q = p.clone().add(vector(noise(i) - 0.5, 0.2 + 0.9 * age, noise(i + 5) - 0.5));

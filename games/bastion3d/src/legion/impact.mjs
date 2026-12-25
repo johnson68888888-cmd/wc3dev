@@ -4,6 +4,7 @@ import { ease, ink, vector } from './geometry.mjs';
 import { debris, fx, halo, ribbon, spray } from './oak-fx.mjs';
 import { tongue } from './plume.mjs';
 import { noise } from './stage.mjs';
+import { BILE, spill } from './stamps.mjs';
 
 function makeImpact(t, duration, tip, atFloor, intensity, id, color, shine, wet, solo, forward, side, venom) {
   return (tag, hit, r, ground, kind) => {
@@ -102,18 +103,7 @@ function makeVenom(shine, solo, color, id) {
     fx.ground.strike(p.x, p.z, r * 0.93, 0.36, fade);
     shine(p, fade * 1.294, r);
     const u = ease(age / 0.29);
-    fx.props.venom.push(
-      p.x,
-      p.y - 0.025,
-      p.z,
-      r * u * 1.32 * fade,
-      r * 0.865 * u * fade,
-      r * u * 1.4 * fade,
-      1.413,
-      0,
-      0,
-      0.95,
-    );
+    spill(p, r * 0.95, p.x * 5 + p.z, age, fade, BILE, solo ? 5 : 2);
     for (let i = 0; i < (solo ? 12 : 5); i++) {
       const a = i * 2.399;
       const rho = r * (0.32 + noise(5 + i) * 0.68) * u;

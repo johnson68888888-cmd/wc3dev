@@ -3,6 +3,7 @@ import { groundY } from '../world/heights.ts';
 import { ease, ink, lightHex, tones, vector } from './geometry.mjs';
 import { curve, fx, halo, spray } from './oak-fx.mjs';
 import { active, noise } from './stage.mjs';
+import { BILE, puff, spill } from './stamps.mjs';
 
 const LAST_TICK = 2.9;
 const FALL = 0.5;
@@ -38,12 +39,12 @@ function pool(p, age, fade, solo) {
   const r = p.r * open;
   const y = groundY(p.x, p.z);
   fx.ground.strike(p.x, p.z, p.r * 0.85, 0.4, fade);
-  for (let k = 0; k < 3; k++) {
-    // several flat lobes keep its edge from being a circle
-    const a = k * 1.7 + p.x;
-    const off = k ? 0.42 * r : 0;
-    const w = r * (k ? 0.52 : 0.72) * (1 + 0.03 * Math.sin(age * 5 + k * 2));
-    fx.props.venom.push(p.x + Math.cos(a) * off, y + 0.01, p.z + Math.sin(a) * off, w, 0.22, w, a, 0, 0, 0.95);
+  const seed = p.x * 7 + p.z;
+  spill(vector(p.x, y, p.z), p.r * 0.84, seed, age, fade, BILE, 7);
+  for (let i = 0; i < 4; i++) {
+    const u = (age * 0.55 + i / 4) % 1;
+    const at = vector(p.x + (noise(i + seed) - 0.5) * r, y + 0.4 + u, p.z + (noise(i + 4 + seed) - 0.5) * r);
+    puff(at, 1.3 + 1.2 * u, i + seed, 0.25 + 0.75 * u, [0.2, 0.28, 0.05]);
   }
   for (let i = 0; i < (solo ? 14 : 6); i++) {
     const v = (noise(i + 3) + age * (0.8 + 0.5 * noise(i))) % 1;

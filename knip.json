@@ -13,6 +13,7 @@
         "tools/arcane/{bake,pack,spots}.mjs",
         "tools/calamity/{matriarch,emperor,eclipse,widow,engine,retinue,still,register}.mjs",
         "tools/rise/bake.mjs",
+        "tools/stamps/pack.mjs",
         "tools/cliff-tile.mjs",
         "tools/characters/crowd-indices.mjs",
         "tools/characters/canyon-indices.mjs",

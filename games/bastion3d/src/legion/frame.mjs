@@ -7,6 +7,7 @@ import { resetEclipse } from './eclipse-sky.mjs';
 import { fx, setupBattle, sheets } from './oak-fx.mjs';
 import { resetPrison, silkPool } from './silk-surface.mjs';
 import { active } from './stage.mjs';
+import { endStamps } from './stamps.mjs';
 import { rupture, soulOrb } from './wyrm-core.mjs';
 import { resetAbyss } from './wyrm-rift.mjs';
 import { looseSouls, soulActors, summonSouls } from './wyrm-souls.mjs';
@@ -54,6 +55,7 @@ function endHostFrame() {
     rites.length = 0;
     fx.end();
     sheets.end();
+    endStamps();
     // lights of its own would change the scene's light set, and every lit shader would compile again
     fx.lights.filter((l) => l.intensity > 0).forEach(borrowFirelight);
   }

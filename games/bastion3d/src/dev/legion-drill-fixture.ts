@@ -17,7 +17,9 @@ function drill(unit: HostType, slot: number): Drill {
   let target: Soldier;
   let row = -1;
   let begun = false;
-  let reach = unit.range * 0.92;
+  // where a match has them stand: a blow by hand is struck from the edge of its reach
+  const from = (range: number) => (range < 5 ? range - 0.1 : range * 0.92);
+  let reach = from(unit.range);
   return {
     name: unit.name,
     moves: unit.moves.map((m) => ({ name: m.skill.name, seconds: m.duration + 1.4 })),
@@ -28,7 +30,7 @@ function drill(unit: HostType, slot: number): Drill {
       post.seen = true;
     },
     play(k) {
-      reach = (unit.moves[k].range ?? unit.range) * 0.92;
+      reach = from(unit.moves[k].range ?? unit.range);
       zClear();
       uClear();
       const men = SQUAD.map((dz) => uSpawn('guardsman', SPOT.x + reach + Math.abs(dz) * 0.3, SPOT.z + dz));

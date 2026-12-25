@@ -10,6 +10,7 @@ import { groundY } from '../world/heights.ts';
 import { ease, ink, vector } from './geometry.mjs';
 import { SheetPool } from './oak-sheet.mjs';
 import { active, arena, noise } from './stage.mjs';
+import { setupStamps } from './stamps.mjs';
 
 let fx;
 let net;
@@ -17,14 +18,12 @@ let sheets;
 
 function setupBattle() {
   if (!fx) {
-    const { venom, gob, shard, bark } = propPools();
+    const { gob, shard, bark } = propPools();
     // The horde's acidic bile keeps the Thornwood clot normals and wetness, but catches yellow-green rim light.
-    for (const batch of [venom, gob]) {
-      const mat = batch.mesh.material;
-      const value = mat.colorNode.r.mul(1.72).add(mat.colorNode.b.mul(0.71));
-      mat.colorNode = vec3(0.58, 0.91, 0.044).mul(value);
-      mat.emissiveNode = vec3(0.432, 0.64, 0.041).mul(mat.emissiveNode.r.mul(2.6));
-    }
+    const slime = gob.mesh.material;
+    const value = slime.colorNode.r.mul(1.72).add(slime.colorNode.b.mul(0.71));
+    slime.colorNode = vec3(0.58, 0.91, 0.044).mul(value);
+    slime.emissiveNode = vec3(0.432, 0.64, 0.041).mul(slime.emissiveNode.r.mul(2.6));
     const basalt = new HotRock({ max: 52, shade: 0.37, tinted: false, glow: (k) => vec3(3.9, 1.02, 0.053).mul(k) });
     const frost = new HotRock({
       max: 62,
@@ -38,9 +37,10 @@ function setupBattle() {
         mat.roughnessNode = float(0.18);
       },
     });
-    fx = new WoodlandFx({ venom, gob, shard, bark, basalt, frost });
+    fx = new WoodlandFx({ gob, shard, bark, basalt, frost });
     sheets = new SheetPool(fx.time);
     fx.group.add(sheets.mesh);
+    setupStamps(fx.group);
     markLate(fx.group);
     arena.add(fx.group);
     net = new WebPatch();

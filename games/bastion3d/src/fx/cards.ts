@@ -46,9 +46,10 @@ export class CardPool {
   private readonly tints: T.InstancedBufferAttribute;
   private n = 0;
 
-  /** `standing` cards start at their foot and grow upwards; the others are centred. */
-  constructor(mat: T.Material, max: number, order: number, standing: boolean) {
-    const geo = new T.PlaneGeometry();
+  /** `standing` cards start at their foot and grow upwards; the others are centred. `cuts`: spans along each side, for
+   *  cards that bend. */
+  constructor(mat: T.Material, max: number, order: number, standing: boolean, cuts = 1) {
+    const geo = new T.PlaneGeometry(1, 1, cuts, cuts);
     if (standing) geo.translate(0, 0.5, 0);
     this.seeds = new T.InstancedBufferAttribute(new Float32Array(max * 2), 2);
     this.tints = new T.InstancedBufferAttribute(new Float32Array(max * 3), 3);

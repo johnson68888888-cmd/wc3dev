@@ -8,6 +8,7 @@ import { curve, debris, fx, halo, ribbon, sheets, spray } from './oak-fx.mjs';
 import { BREATH } from './oak-sheet.mjs';
 import { tongue } from './plume.mjs';
 import { noise, sat } from './stage.mjs';
+import { DIRT, mark, puff, SCORCH, BILE as SLIME, spill } from './stamps.mjs';
 
 const HOAR = [0.102, 0.68, 1];
 const SILK = [1, 0.272, 0.29];
@@ -71,18 +72,7 @@ function trialPool(c, p, e, age) {
   const wet = ease(age / 0.18) * (1 - ease((age - 2.01) / 0.44));
   const flash = Math.exp(-(age % 1) * 6);
   fx.ground.strike(p.x, p.z, 0.88 * r, 0.68, wet);
-  fx.props.venom.push(
-    p.x,
-    p.y - 0.041,
-    p.z,
-    r * wet * 1.68,
-    0.96 * wet,
-    r * 1.47 * wet,
-    n * 3.1,
-    0,
-    0,
-    0.65 + 0.34 * flash,
-  );
+  spill(p, r * 0.98, 11 + n * 17, age, 1 - ease((age - 1.95) / 0.5), SLIME, 8);
   for (let i = 0; i < 13; i++) {
     const u = (age * 1.6 + noise(i + 12 + n)) % 1;
     const a = 2.399 * i;
@@ -122,6 +112,7 @@ function trialVolley(c, e, p, age) {
   if (age < 0) return;
   if (!hot) return trialPool(c, p, e, age);
   debris(p, e.r, age, seed);
+  scorched(p, e.r, age, seed);
   fault(p, age, e.r, hue, seed);
   spray(p, age / 0.51, fw, e.r * 1.76, hue, seed, 'hot', 41);
   fx.ground.strike(p.x, p.z, e.r, 0.74, 1 - ease((age - 0.52) / 0.97));
@@ -138,6 +129,20 @@ function trialVolley(c, e, p, age) {
         ink(hue, 1.27),
         vector(0.66 * Math.sin(j * 2.4), 0, 0.66 * Math.cos(j * 2.4)),
       );
+  }
+}
+
+/** Burnt ground, soil thrown up and smoke standing over it. */
+function scorched(p, r, age, seed) {
+  mark(SCORCH, p, r * 2.7, seed, age / 1, [2.2, 0.75, 0.2], seed);
+  const u = age / 0.5;
+  const up = p.clone().add(vector(0, r * 0.7 * ease(u * 1.5), 0));
+  mark(DIRT, up, r * (0.9 + 1.7 * ease(u * 1.6)), seed, u, [0.2, 0.14, 0.1]);
+  for (let i = 0; i < 4; i++) {
+    const a = i * 2.4 + seed;
+    const v = (age - 0.05 * i) / 1.3;
+    const q = p.clone().add(vector(Math.sin(a) * r * 0.5, r * (0.35 + 0.9 * v), Math.cos(a) * r * 0.5));
+    puff(q, r * (0.9 + 1.2 * v), seed + i, v, [0.13, 0.105, 0.095]);
   }
 }
 
