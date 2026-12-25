@@ -59,12 +59,16 @@ disagree, this file wins; when code disagrees with either, the code changes.
 - Every chooser (segmented options, chips, difficulty cards, speed buttons, sub-tabs, side nav) marks the chosen
   item the same way, readable at a glance: a sunk ground darker than an unchosen button with a faint warm glow, a
   1 px old-gold edge at full strength plus a 2 px old-gold bar along the bottom, light warm-gold text at weight 600.
-  Unchosen items: dim text. No gold fill.
+  Unchosen items: dim text (`--unchosen`, a step brighter in the launcher and menus). No gold fill.
 - Hover lifts an unchosen item's rim (old gold at 45 %) and its text to ink, always below the chosen edge, so a
   hovered option never reads as the chosen one; a chosen item keeps its look under the mouse.
 - Side nav puts the bar on the left (3 px) instead of the bottom and shifts the chosen item 4 px right.
 - Settings pages use only the rows of `hud/settings-widgets.tsx`: name left, control in the shared right column, the
-  explanation in the name's tooltip. Text nav and headings, no icons, no frame per row.
+  explanation in the name's tooltip. Text nav and headings, no icons, no frame per row. On / off is a `switch`.
+- Launcher options (map, rules) use only `OptionRow` (`hud/option-row.tsx`): name left, all choices visible right.
+- A setting, map option or rule that differs from its default carries the mark before its name and the default in its
+  tooltip; each such page has one reset, disabled with a reason while nothing is changed.
+- Leaving or losing a match asks first and offers to save (`ConfirmSheet`).
 - On / off toggles standing alone (声音, 全屏, 消息) use the chosen look when on and keep ink text when off.
 - One shared selected-state rule (`style/chooser.css`: `.bev` with `aria-pressed` / `aria-selected` inside a
   fieldset, nav, tab list or group, `.chosen` for a lone one); screens never restyle it.
@@ -103,7 +107,8 @@ progress; do not fill it with text.
   icon of 攻击 / 护甲 and its hover note, never a table row.
 - No explanatory or hint text on panels ("每次射击间隔", "Tab 切换", "拖到地面丢弃", "已选：…", slogans).
   Hotkeys show as key caps on buttons; explanations live in tooltips.
-- A summary shows only what the screen does not show elsewhere (launcher 本局: waves, length, best grade).
+- A summary shows only what the screen does not show elsewhere. The launch bar is the exception: it stays under every
+  launcher page and names the map, difficulty, waves and rules that 开始战役 will start.
 - Growth per level sits next to the number (`27 +2.2/级`), not on its own line.
 
 ## Main attribute

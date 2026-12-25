@@ -35,8 +35,10 @@ let ready: Promise<void> | null = null;
 let textures: Promise<unknown> | null = null;
 /** Settles once the common models' textures are all on the GPU, also those that follow during play. */
 export const allTextures = (): Promise<unknown> | null => textures;
-/** The common models' textures, or for a waiting player those that the scene shows. */
+/** The common models' textures, or for a waiting player those that the scene shows. Without drawing none ever reach
+ *  the GPU, so there is nothing to wait for. */
 export function pictureReady(): Promise<void> {
+  if (NO_DRAW) return Promise.resolve();
   textures ??= Promise.all([modelFiles.done(), texturesLanded()]);
   return texturesReady(textures);
 }

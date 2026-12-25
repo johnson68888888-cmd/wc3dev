@@ -50,7 +50,8 @@ export function applyPalette(): void {
   }
 }
 
-function applyImported(): void {
+/** Puts every pref in force: after a backup was read in, or a page went back to its defaults. */
+export function applyPrefs(): void {
   applyZoom();
   applyPalette();
   applyGfxLive(PREFS.gfx);
@@ -66,7 +67,7 @@ const pref =
     setPref(k, v);
     fn?.(v);
   };
-const setAutoPref = pref('pickupSalvage', (v) => {
+export const setAutoPref = pref('pickupSalvage', (v) => {
   if (SESSION.started && !G.over) command({ t: 'lootAuto', q: v });
 });
 
@@ -201,7 +202,7 @@ export function GameTab(): JSX.Element {
       </SetGroup>
       <SetGroup title={t`数据`}>
         <ActionRow label={t`设置与传承备份`}>
-          <BackupButtons onImported={applyImported} />
+          <BackupButtons onImported={applyPrefs} />
         </ActionRow>
       </SetGroup>
     </>

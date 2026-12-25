@@ -83,6 +83,8 @@ export interface Prefs {
   rules: GameRules;
   /** Last launcher map configuration (restored on next launch). */
   lobbyMap: MapSpec;
+  /** Last custom map set up in the launcher: picking a campaign map in between does not lose it. */
+  lobbyCustom: MapSpec;
   /** Last launcher difficulty multiplier (restored on next launch). */
   lobbyDiff: number;
 }
@@ -119,6 +121,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   best: {},
   rules: { ...DEFAULT_RULES },
   lobbyMap: { ...LOBBY_DEFAULT_MAP },
+  lobbyCustom: { ...LOBBY_DEFAULT_MAP },
   lobbyDiff: 1,
 };
 
@@ -171,6 +174,11 @@ function normalizeLobbyMap(v: unknown): MapSpec {
   return out as unknown as MapSpec;
 }
 
+/** The map without its campaign start base: a custom map has none. */
+function customPart({ start: _, ...m }: MapSpec): MapSpec {
+  return m;
+}
+
 /** Validity check per pref: a stored value that fails it falls back to the default. */
 const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   buildFavorites: validFavorites,
@@ -204,6 +212,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   best: isBest,
   rules: (v): v is GameRules => typeof v === 'object' && v !== null,
   lobbyMap: (v): v is MapSpec => typeof v === 'object' && v !== null,
+  lobbyCustom: (v): v is MapSpec => typeof v === 'object' && v !== null,
   lobbyDiff: (v): v is number => DIFFICULTIES.some((d) => d.v === v),
 };
 
@@ -215,6 +224,7 @@ export function normalizePrefs(o: unknown): Prefs {
     const v = (o as Record<string, unknown>)[k];
     if (k === 'rules') p.rules = normalizeRules(v);
     else if (k === 'lobbyMap') p.lobbyMap = normalizeLobbyMap(v);
+    else if (k === 'lobbyCustom') p.lobbyCustom = customPart(normalizeLobbyMap(v));
     else if (VALID[k](v)) (p as unknown as Record<string, unknown>)[k] = v;
   }
   p.camDefault = Math.min(p.camDefault, p.camMax);

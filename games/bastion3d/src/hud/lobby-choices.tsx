@@ -1,14 +1,9 @@
-// Launcher Play pane: live map preview with terrain legend, seed, quick presets, difficulty/trial, map options & tips.
+// Launcher choices of the play page: one map option per row, and the difficulty list.
 import type { JSX } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
-import { battleFront } from '../data/fronts.ts';
 import { DIFFICULTIES, HELL, WAVE_DEF } from '../data/game.ts';
-import { MAP_CHOICES, MAP_SIZES, type MapField, type MapSpec } from '../data/map.ts';
-import { mapInk } from '../data/map-ink.ts';
-import { LOBBY } from '../data/view.ts';
+import { MAP_CHOICES, MAP_SIZES, type MapField } from '../data/map.ts';
 import { t } from '../i18n/t.ts';
-import { FrontPins, StartStrip } from './front-preview.tsx';
-import { getCachedPreview, paintMapPreview, previewMap } from './map-preview.ts';
+import { OptionRow } from './option-row.tsx';
 import { difficulty, mapChoice, pressed, setDifficulty, setMapChoice } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -31,90 +26,22 @@ const DIFF_TIPS: Record<number, string> = {
   [HELL.v]: t`第 2 波起，每波增加基础生命的 ${Math.round(WAVE_DEF.hellHpPerWave * 100)}%。两位首领都要击败。`,
 };
 
-const LEGEND_ITEMS = [
-  { key: 'camp', label: t`出生点` },
-  { key: 'tree', label: t`森林` },
-  { key: 'open', label: t`空地` },
-  { key: 'water', label: t`水域` },
-  { key: 'cliff', label: t`高地` },
-  { key: 'road', label: t`道路` },
-] as const;
-
-const pick = (patch: Partial<MapSpec>): void => setMapChoice({ ...mapChoice.value, ...patch });
 export function Choice({ field }: { field: MapField }): JSX.Element {
   const c = MAP_CHOICES[field];
-  const now = mapChoice.value[field];
-  return (
-    <fieldset class="pick" aria-label={c.label}>
-      <legend class="has-tip" {...tipHandlers(tipOf(c.label, undefined, () => [MAP_FIELD_TIPS[field]]))}>
-        {c.label}
-      </legend>
-      <div class="seg">
-        {Object.entries(c.options).map(([v, name]) => (
-          <button
-            type="button"
-            class="bev"
-            key={v}
-            data-map={`${field}:${v}`}
-            aria-pressed={pressed(now === v)}
-            onClick={() => pick({ [field]: v })}
-          >
-            {field === 'size' ? MAP_SIZES[v as keyof typeof MAP_SIZES] : name}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-export function Preview(): JSX.Element {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const rows = Object.entries(c.options);
   const m = mapChoice.value;
-  const ink = mapInk(m.biome);
-  const f = battleFront(m);
-  useEffect(() => {
-    if (typeof Worker === 'undefined') return;
-    const freePick = m.start !== undefined || m.spawn === 'pick';
-    const hit = getCachedPreview(m);
-    if (hit) {
-      paintMapPreview(ref.current, hit.img, freePick ? -1 : hit.cx, freePick ? -1 : hit.cz, MAP_SIZES[m.size]);
-      return;
-    }
-    if (ref.current) delete ref.current.dataset.n;
-    const t = setTimeout(
-      () =>
-        previewMap(m, (img, cx, cz) =>
-          paintMapPreview(ref.current, img, freePick ? -1 : cx, freePick ? -1 : cz, MAP_SIZES[m.size]),
-        ),
-      LOBBY.previewWait,
-    );
-    return () => clearTimeout(t);
-  }, [m]);
   return (
-    <div class="preview-wrap well">
-      <div class="map-board">
-        <canvas ref={ref} id="map-preview" class="preview" aria-label={t`地图预览`} />
-        {f && <FrontPins f={f} />}
-      </div>
-      {f ? (
-        <StartStrip front={f} />
-      ) : (
-        <div class="preview-legend">
-          {LEGEND_ITEMS.map(
-            ({ key, label }) =>
-              (m.spawn !== 'pick' || (key !== 'camp' && key !== 'road')) && (
-                <span key={key} class="pleg">
-                  <i
-                    class="sw"
-                    style={{ backgroundColor: key === 'camp' ? 'var(--ember)' : `rgb(${ink[key].join(' ')})` }}
-                  />
-                  {label}
-                </span>
-              ),
-          )}
-        </div>
-      )}
-    </div>
+    <OptionRow
+      label={c.label}
+      tip={MAP_FIELD_TIPS[field]}
+      attr="map"
+      items={rows.map(([v, name]) => ({
+        key: `${field}:${v}`,
+        name: field === 'size' ? MAP_SIZES[v as keyof typeof MAP_SIZES] : name,
+        on: m[field] === v,
+      }))}
+      onPick={(i) => setMapChoice({ ...m, [field]: rows[i][0] })}
+    />
   );
 }
 

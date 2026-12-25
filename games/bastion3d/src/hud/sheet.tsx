@@ -1,11 +1,11 @@
 // Parts of the menu sheets (game menu pages, launcher settings & save manager): title row, footer, shared sheets.
-import type { JSX } from 'preact';
+import type { ComponentChildren, JSX } from 'preact';
 import { launchLoadSlot } from '../app/engine-bridge.ts';
 import { t } from '../i18n/t.ts';
 import type { SaveMeta } from '../save/save-meta.ts';
 import { CAN_QUIT } from './fullscreen.ts';
 import { SaveSlotList } from './save-slots.tsx';
-import { SettingsPane } from './settings.tsx';
+import { SettingsPane, SettingsReset } from './settings.tsx';
 import { activeSlotSandbox, gameMenu, menuOpen, starting } from './state.ts';
 
 /** Title row of a sheet: the title, and a short line for what the page does not show itself. */
@@ -18,35 +18,23 @@ function SheetHead({ title, sub }: { title: string; sub?: string }): JSX.Element
   );
 }
 
-/** Footer of a sheet: where Esc goes, and the 返回 button. */
-function SheetFoot({ hint, onBack }: { hint: string; onBack: () => void }): JSX.Element {
+/** Footer of a sheet: where Esc goes, the page's own buttons, and 返回. */
+function SheetFoot(p: { hint: string; onBack: () => void; children?: ComponentChildren }): JSX.Element {
   return (
     <div class="sheet-foot">
       <span class="foot-hint">
-        <kbd>Esc</kbd> {hint}
+        <kbd>Esc</kbd> {p.hint}
       </span>
-      {CAN_QUIT && !menuOpen.value && gameMenu.value === 'settings' && (
-        <button type="button" class="bev" data-act="exit" onClick={() => (gameMenu.value = 'exit-settings')}>
-          {t`退出游戏`}
-        </button>
-      )}
-      <button type="button" class="bev" data-act="back" onClick={onBack}>
+      {p.children}
+      <button type="button" class="bev" data-act="back" onClick={p.onBack}>
         {t`返回`}
       </button>
     </div>
   );
 }
 
-/** Two-step confirmation page matching the exit prompt: title, warning tag, cancel + confirm button pair. */
-export function ConfirmSheet({
-  title,
-  tag,
-  cancelAct,
-  confirmAct,
-  confirmLabel,
-  onCancel,
-  onConfirm,
-}: {
+/** Two-step confirmation page: what is lost, then cancel, an optional safe way out, and the confirm button. */
+export function ConfirmSheet(p: {
   title: string;
   tag: string;
   cancelAct: string;
@@ -54,18 +42,25 @@ export function ConfirmSheet({
   confirmLabel: string;
   onCancel: () => void;
   onConfirm: () => void;
+  safe?: { label: string; act: string; run: () => void };
 }): JSX.Element {
+  const safe = p.safe;
   return (
     <>
-      <h1>{title}</h1>
-      <div class="tag">{tag}</div>
-      <div class="menu-grid">
-        <button type="button" class="bev" data-act={cancelAct} onClick={onCancel}>
+      <h2 class="ask-title">{p.title}</h2>
+      <p class="ask-text">{p.tag}</p>
+      <div class="ask-acts">
+        <button type="button" class="bev" data-act={p.cancelAct} onClick={p.onCancel}>
           {t`取消`}
         </button>
-        <button type="button" class="bev" data-act={confirmAct} onClick={onConfirm}>
-          {confirmLabel}
+        <button type="button" class="bev danger" data-act={p.confirmAct} onClick={p.onConfirm}>
+          {p.confirmLabel}
         </button>
+        {safe && (
+          <button type="button" class="bev" data-act={safe.act} onClick={safe.run}>
+            {safe.label}
+          </button>
+        )}
       </div>
     </>
   );
@@ -79,7 +74,14 @@ export function SettingsSheet({ hint, onBack }: { hint: string; onBack: () => vo
       <div class="prefs">
         <SettingsPane />
       </div>
-      <SheetFoot hint={hint} onBack={onBack} />
+      <SheetFoot hint={hint} onBack={onBack}>
+        <SettingsReset />
+        {CAN_QUIT && !menuOpen.value && (
+          <button type="button" class="bev" data-act="exit" onClick={() => (gameMenu.value = 'exit-settings')}>
+            {t`退出游戏`}
+          </button>
+        )}
+      </SheetFoot>
     </>
   );
 }

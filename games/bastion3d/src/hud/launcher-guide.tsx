@@ -48,7 +48,6 @@ interface KeyEntry {
 }
 
 interface KeyGroup {
-  icon: IconName;
   title: string;
   rows: readonly KeyEntry[];
 }
@@ -58,7 +57,6 @@ function keyGroups(): KeyGroup[] {
   const skills = heroKindDef().skills.map((_, i) => skillHotkey(i));
   return [
     {
-      icon: 'stat:sight',
       title: t`镜头控制`,
       rows: [
         { keys: [pan, t`屏边`], label: t`平移视角`, tip: t`方向键或鼠标贴近窗口边缘移动镜头` },
@@ -67,7 +65,6 @@ function keyGroups(): KeyGroup[] {
       ],
     },
     {
-      icon: 'build',
       title: t`快速建造`,
       rows: [
         { keys: ['1–0', '[ ] \\ ;'], label: t`未选中单位直接速建`, tip: t`空选状态下直接按数字与符号键放置建筑` },
@@ -76,7 +73,6 @@ function keyGroups(): KeyGroup[] {
       ],
     },
     {
-      icon: 'allsol',
       title: t`单位与英雄`,
       rows: [
         {
@@ -89,7 +85,6 @@ function keyGroups(): KeyGroup[] {
       ],
     },
     {
-      icon: 'callWave',
       title: t`战局与存档`,
       rows: [
         { keys: [hotkey('pause'), hotkey('speedUp'), hotkey('speedDown')], label: t`暂停 · 加速 / 减速` },
@@ -105,25 +100,22 @@ export function LauncherGuide(): JSX.Element {
     <div class="guide-pane">
       <div class="guide-pillars">
         {PILLARS.map((p) => (
-          <section
-            key={p.title}
-            class="lcard well guide-pillar"
-            {...tipHandlers(tipOf(p.title, undefined, () => [p.tip]))}
-          >
-            <header class="lcard-head">
+          <section key={p.title} class="guide-pillar" {...tipHandlers(tipOf(p.title, undefined, () => [p.tip]))}>
+            <span class="guide-pic">
               <Icon name={p.icon} />
+            </span>
+            <div>
               <h3>{p.title}</h3>
-            </header>
-            <p>{p.body}</p>
+              <p>{p.body}</p>
+            </div>
           </section>
         ))}
       </div>
 
       <div class="guide-keys-grid">
         {keyGroups().map((g) => (
-          <section key={g.title} class="lcard well guide-kcard">
+          <section key={g.title} class="guide-kcard">
             <header class="lcard-head">
-              <Icon name={g.icon} />
               <h3>{g.title}</h3>
             </header>
             <div class="gk-rows">
@@ -148,7 +140,7 @@ export function LauncherGuide(): JSX.Element {
 
       <div class="guide-foot">
         <button type="button" class="link-btn" onClick={() => openSettingsTab('keys')}>
-          {t`打开设置自定义按键与查看完整机制 →`}
+          {t`修改按键 →`}
         </button>
       </div>
     </div>

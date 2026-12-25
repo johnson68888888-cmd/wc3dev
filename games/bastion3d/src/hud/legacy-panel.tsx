@@ -19,56 +19,67 @@ import {
 import { G } from '../sim/game-state.ts';
 import { shardLines } from './codex-text.ts';
 import { gearTip, treeStep } from './gear-text.ts';
-import { Icon } from './icons/icon.tsx';
 import { ConfirmSheet } from './sheet.tsx';
 import { gameMenu, pendingVaultDrop, pressed } from './state.ts';
 import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
 import { trialText } from './trial-panel.tsx';
 
-/** Launcher: shards and vault; click an item to bring it into the next game (a copy), × throws it away. */
+/** One kept item: 带入下一局 marks it for the next game (a copy), 丢弃 asks, then throws it away. */
+function Heir({ g, i }: { g: Gear; i: number }): JSX.Element {
+  const on = carryPick.value === i;
+  return (
+    <div class="heir">
+      <b onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g) }, e)} onPointerLeave={hideTip}>
+        {gearName(g)}
+      </b>
+      <fieldset aria-label={gearName(g)}>
+        <button
+          type="button"
+          class="bev"
+          data-vault={i}
+          aria-pressed={pressed(on)}
+          onClick={() => {
+            carryPick.value = on ? -1 : i;
+          }}
+        >
+          {on ? t`下局带入 ✓` : t`带入下一局`}
+        </button>
+        <button
+          type="button"
+          class="bev x"
+          onClick={() => {
+            hideTip();
+            pendingVaultDrop.value = i;
+            gameMenu.value = 'drop-vault';
+          }}
+        >
+          {t`丢弃`}
+        </button>
+      </fieldset>
+    </div>
+  );
+}
+
+/** Launcher: the vault's three places, filled or empty. */
 export function VaultPanel(): JSX.Element {
   const rec = legacy.value;
   return (
-    <section class="lcard well vault-card" aria-label={t`传承仓库`}>
+    <section class="vault-card" aria-label={t`传承仓库`}>
       <header class="lcard-head">
-        <Icon name="altar" />
         <h3>{t`传承仓库 ${rec.vault.length}/${LEGACY.vaultSlots}`}</h3>
-        <span class="shard-pill" {...tipHandlers(tipOf(t`传承碎片`, undefined, shardLines))}>
-          {t`传承碎片`} <b id="shards">{rec.shards}</b>
-        </span>
       </header>
       <div class="vault-body">
-        {rec.vault.length === 0 && (
-          <small class="hint">{t`对局结束时可存入一件装备，下局由英雄带入并随夜晚成长`}</small>
-        )}
         {rec.vault.map((g, i) => (
-          <span class="heir" key={i}>
-            <button
-              type="button"
-              class="bev"
-              data-vault={i}
-              aria-pressed={pressed(carryPick.value === i)}
-              onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, t`点击选择带入下一局`) }, e)}
-              onPointerLeave={hideTip}
-              onClick={() => {
-                carryPick.value = carryPick.value === i ? -1 : i;
-              }}
-            >
-              {gearName(g)}
-            </button>
-            <button
-              type="button"
-              class="bev x"
-              {...tipHandlers(tipOf(t`丢弃`))}
-              onClick={() => {
-                hideTip();
-                pendingVaultDrop.value = i;
-                gameMenu.value = 'drop-vault';
-              }}
-            >
-              ×
-            </button>
-          </span>
+          <Heir key={i} g={g} i={i} />
+        ))}
+        {Array.from({ length: Math.max(0, LEGACY.vaultSlots - rec.vault.length) }, (_, i) => (
+          <div
+            class="heir vacant"
+            key={`empty-${i}`}
+            {...tipHandlers(tipOf(t`空位`, undefined, () => [t`对局结束时可存入一件装备，下局由英雄带入并随夜晚成长`]))}
+          >
+            {t`空位`}
+          </div>
         ))}
       </div>
     </section>
@@ -119,10 +130,15 @@ function TreeButton({ k }: { k: TreeKey }): JSX.Element {
         if (!why) treeBuy(k);
       }}
     >
-      <b>
-        {n.name} {lv}/{n.cost.length}
-      </b>
-      <small>{cost === undefined ? t`满级` : t`${cost} 碎片`}</small>
+      <small>{n.branch}</small>
+      <b>{n.name}</b>
+      <span class="pips" role="img" aria-label={`${lv}/${n.cost.length}`}>
+        {n.cost.map((c, i) => (
+          <i key={c} class={i < lv ? 'on' : undefined} />
+        ))}
+      </span>
+      <span>{t`每级 ${treeStep(k)}`}</span>
+      <em>{cost === undefined ? t`满级` : t`${cost} 碎片`}</em>
     </button>
   );
 }
@@ -130,13 +146,16 @@ function TreeButton({ k }: { k: TreeKey }): JSX.Element {
 /** Launcher: legacy talents bought with shards, and the pure-game switch. */
 export function TreePanel(): JSX.Element {
   return (
-    <section class="lcard well tree">
+    <section class="tree">
       <header class="lcard-head">
-        <Icon name="hero" />
         <h3>{t`传承天赋`}</h3>
+        <small class="has-tip" {...tipHandlers(tipOf(t`传承碎片`, undefined, shardLines))}>
+          {t`传承碎片`} <b id="shards">{legacy.value.shards}</b>
+        </small>
         <label class="pure-opt">
           <input
             type="checkbox"
+            class="switch"
             id="pure-run"
             checked={pureRun.value}
             onChange={(e) => {
@@ -159,9 +178,8 @@ export function TreePanel(): JSX.Element {
 export function AchievementPanel(): JSX.Element {
   const have = legacy.value.ach;
   return (
-    <section class="lcard well achievements">
+    <section class="achievements">
       <header class="lcard-head">
-        <Icon name="kills" />
         <h3>{t`战局成就`}</h3>
         <span class="lcard-sub num">
           {have.length}/{ACHIEVEMENTS.length}

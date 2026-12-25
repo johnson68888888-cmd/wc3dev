@@ -2,44 +2,39 @@
 import type { JSX } from 'preact';
 import { DAY_CYCLE_LIMITS, type DayCycle, DEFAULT_DAY_CYCLE, validCycleSeconds } from '../data/rules.ts';
 import { t } from '../i18n/t.ts';
-import { pressed, rulesChoice, setRulesChoice } from './state.ts';
-import { tipHandlers, tipOf } from './tooltip.tsx';
+import { OptionRow } from './option-row.tsx';
+import { rulesChoice, setRulesChoice } from './state.ts';
 
-function toggleDayCycle(): void {
-  const next = { ...rulesChoice.value };
-  if (next.dayCycle) delete next.dayCycle;
-  else next.dayCycle = { ...DEFAULT_DAY_CYCLE };
-  setRulesChoice(next);
+function setDayCycle(on: boolean): void {
+  const { dayCycle: _, ...campaign } = rulesChoice.value;
+  setRulesChoice(on ? { ...campaign, dayCycle: { ...DEFAULT_DAY_CYCLE } } : campaign);
 }
 
 export function DayCycleSwitch({ enabled }: { enabled: boolean }): JSX.Element {
+  const items = [false, true].map((on) => ({
+    key: `dayCycle:${on}`,
+    name: on ? t`自定昼夜` : t`战役节奏`,
+    on: enabled === on,
+  }));
   return (
-    <div class="rrow">
-      <span
-        class="rlbl has-tip"
-        {...tipHandlers(
-          tipOf(t`沙盒昼夜`, undefined, () => [
-            t`独立设置白天与夜晚秒数，落夜时来一波尸潮。`,
-            t`使用独立存档，不计入战役纪录、成就或传承。`,
-          ]),
-        )}
-      >
-        {t`沙盒昼夜`}
-      </span>
-      <fieldset class="rseg">
-        <button type="button" class="bev" data-rule="dayCycle" aria-pressed={pressed(enabled)} onClick={toggleDayCycle}>
-          {enabled ? t`已开启 · 恢复战役节奏` : t`启用自定义昼夜`}
-        </button>
-      </fieldset>
-    </div>
+    <OptionRow
+      label={t`沙盒昼夜`}
+      tip={t`独立设置白天与夜晚秒数，落夜时来一波尸潮。使用独立存档，不计入战役纪录、成就或传承。`}
+      attr="rule"
+      items={items}
+      changed={enabled}
+      onPick={(i) => {
+        if ((i === 1) !== enabled) setDayCycle(i === 1);
+      }}
+    />
   );
 }
 
 export function CycleDuration({ part, cycle }: { part: keyof DayCycle; cycle: DayCycle }): JSX.Element {
   const label = part === 'day' ? t`白天秒数` : t`夜晚秒数`;
   return (
-    <label class="rrow">
-      <span class="rlbl">{label}</span>
+    <label class="opt-row">
+      <span class="opt-name">{label}</span>
       <input
         class="cycle-input"
         type="number"

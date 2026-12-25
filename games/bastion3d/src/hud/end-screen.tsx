@@ -44,20 +44,25 @@ export function EndScreen(): JSX.Element {
   return (
     <dialog id="end" class="ov" open={win !== null}>
       <div class="sheet frame">
-        <h1>{win ? t`胜利` : t`失败`}</h1>
-        <div class="tag">{win ? t`孤城屹立` : t`孤城陷落`}</div>
+        <header class="end-head" data-win={win ? 'true' : undefined}>
+          <h2>{win ? t`胜利` : t`失败`}</h2>
+          <span>{win ? t`孤城屹立` : t`孤城陷落`}</span>
+        </header>
         <p>{win === null ? '' : endText(win)}</p>
         <RunTable />
         <EndLegacy />
         <button type="button" class="go" id="b-again" disabled={starting.value} onClick={playAgain}>
-          {starting.value ? bootStage.value || t`准备中…` : t`再来一局`}
+          {starting.value ? t`准备中…` : t`再来一局`}
         </button>
-        <button type="button" class="bev wide" id="b-other" onClick={otherMap}>
-          {t`返回登录器`}
-        </button>
-        <button type="button" class="bev wide" id="b-save-replay" onClick={launchSaveReplay}>
-          {t`保存回放`}
-        </button>
+        {starting.value && <small class="end-stage">{bootStage.value}</small>}
+        <div class="end-acts">
+          <button type="button" class="bev" id="b-other" onClick={otherMap}>
+            {t`返回登录器`}
+          </button>
+          <button type="button" class="bev" id="b-save-replay" onClick={launchSaveReplay}>
+            {t`保存回放`}
+          </button>
+        </div>
       </div>
     </dialog>
   );

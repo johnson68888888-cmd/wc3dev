@@ -27,7 +27,7 @@ jobs:
           - { part: leak + smoke, args: --grep-invert=budget bastion3d/e2e/leak bastion3d/e2e/smoke }
           - { part: controls + panels + hint, args: e2e/controls e2e/panels e2e/hint }
           - { part: save + settings + sites, args: e2e/save e2e/settings e2e/sites }
-          - { part: replay + lobby + hero, args: e2e/determinism e2e/lobby e2e/hero e2e/game-menu }
+          - { part: replay + lobby + hero, args: e2e/determinism e2e/lobby e2e/launcher-ui e2e/hero e2e/game-menu }
           # model shots (key units / heroes at fixed cameras) and interface shots, uploaded for review
           - { part: model shots, args: e2e/shots }
           - { part: ui shots + audit, args: e2e/ui-shots e2e/ui-audit }

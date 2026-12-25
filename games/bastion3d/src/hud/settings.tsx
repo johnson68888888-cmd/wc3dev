@@ -5,14 +5,14 @@ import { t } from '../i18n/t.ts';
 import { HelpTab, RulesTab } from './settings-info.tsx';
 import { KeyList, stopKeyWait } from './settings-keys.tsx';
 import { ControlTab, GameTab, GfxTab, UiTab } from './settings-pages.tsx';
+import { ResetPage, type SettingsTab } from './settings-reset.tsx';
 import { SoundTab } from './settings-sound.tsx';
 import { gameMenu, pressed, tick } from './state.ts';
 
-type Tab = 'gfx' | 'ui' | 'sound' | 'control' | 'keys' | 'game' | 'help' | 'rules';
-const tab = signal<Tab>('gfx');
+const tab = signal<SettingsTab>('gfx');
 
 /** The settings first; the two reference pages (help, rules) sit apart at the bottom of the nav. */
-const TABS: readonly [Tab, string, () => JSX.Element][] = [
+const TABS: readonly [SettingsTab, string, () => JSX.Element][] = [
   ['gfx', t`画面`, GfxTab],
   ['ui', t`界面`, UiTab],
   ['sound', t`声音`, SoundTab],
@@ -24,10 +24,15 @@ const TABS: readonly [Tab, string, () => JSX.Element][] = [
 ];
 
 /** Opens the settings sheet directly on a specific tab (e.g. 'keys' from the launcher guide). */
-export function openSettingsTab(next: Tab): void {
+export function openSettingsTab(next: SettingsTab): void {
   stopKeyWait();
   tab.value = next;
   gameMenu.value = 'settings';
+}
+
+/** The current page's reset button for the sheet's foot. */
+export function SettingsReset(): JSX.Element | null {
+  return <ResetPage key={tab.value} tab={tab.value} />;
 }
 
 /** The settings panel rendered inside the fixed-size game menu sheet. */
