@@ -52,7 +52,10 @@ function restoreTimber(): boolean {
 /** Homes the last raids tore down and the city still wants back. */
 function razedHomes(missing: number): number {
   let n = 0;
-  for (const b of BLD) if (!b.alive && b.f === HUMAN && b.def.key === 'house' && G.time - b.hitT < D.raidMemory) n++;
+  for (let k = 0; k < BLD.length; k++) {
+    const b = BLD[k];
+    if (!b.alive && b.f === HUMAN && b.def.key === 'house' && G.time - b.hitT < D.raidMemory) n++;
+  }
   return Math.min(missing, n);
 }
 /** Without a tower only the first homes go up. */

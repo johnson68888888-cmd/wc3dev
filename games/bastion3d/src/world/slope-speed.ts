@@ -16,12 +16,18 @@ import { groundY, RELIEF_SPAN } from './heights.ts';
 const { probe: PROBE, up: UP, down: DOWN, min: MIN, max: MAX, wet: WET } = SLOPE;
 const { rain: RAIN, snow: SNOW } = WET;
 
+/** slopeSpeed's input, from (x, z) by (dx, dz): a typed array, so that no double crosses the call. */
+export const CLIMB = new Float64Array(4);
 /**
- * Speed factor for a step from (x, z) by (dx, dz): rise over run of the ground height, 1 on the flat or a zero step;
+ * Speed factor for the step in CLIMB: rise over run of the ground height, 1 on the flat or a zero step;
  * rain / snow make climbs slower and descents barely faster (SLOPE.wet).
  */
-export function slopeSpeed(x: number, z: number, dx: number, dz: number): number {
+export function slopeSpeed(): number {
   if (RELIEF_SPAN.hi === RELIEF_SPAN.lo) return 1;
+  const x = CLIMB[0];
+  const z = CLIMB[1];
+  const dx = CLIMB[2];
+  const dz = CLIMB[3];
   const run = Math.sqrt(dx * dx + dz * dz);
   if (run < 1e-6) return 1;
   const g = (groundY(x + dx, z + dz) - groundY(x, z)) / run;
@@ -74,5 +80,10 @@ export function soldierSpeedMul(s: Soldier): number {
 }
 
 /** Walking speed of soldier s toward the unit vector (ux, uz): its flat-ground factor and the slope. */
-export const soldierSpeed = (s: Soldier, ux: number, uz: number): number =>
-  s.def.spd * soldierSpeedMul(s) * slopeSpeed(s.x, s.z, ux * PROBE, uz * PROBE);
+export function soldierSpeed(s: Soldier, ux: number, uz: number): number {
+  CLIMB[0] = s.x;
+  CLIMB[1] = s.z;
+  CLIMB[2] = ux * PROBE;
+  CLIMB[3] = uz * PROBE;
+  return s.def.spd * soldierSpeedMul(s) * slopeSpeed();
+}

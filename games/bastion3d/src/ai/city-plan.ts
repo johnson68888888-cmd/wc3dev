@@ -204,7 +204,8 @@ function readyForKeep(): boolean {
   if (!counts.barracks || counts.tower < towers) return false;
   let barracks = false;
   let ready = 0;
-  for (const b of BLD) {
+  for (let k = 0; k < BLD.length; k++) {
+    const b = BLD[k];
     if (!b.alive || !b.done || b.f !== HUMAN) continue;
     if (b.def.key === 'barracks') barracks = true;
     if (b.def.key === 'tower') ready++;

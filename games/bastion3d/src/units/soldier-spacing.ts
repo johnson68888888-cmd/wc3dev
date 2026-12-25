@@ -13,7 +13,7 @@ import { G } from '../sim/game-state.ts';
 import { SLIDE, slideBody } from '../world/grid.ts';
 import { sizeOf } from '../zombies/stand.ts';
 import { MAX_RAD, Z, ZSTATE, zBoss, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
-import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
+import { SQ, solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { slide } from './soldier-slide.ts';
 import { SOL, type Soldier } from './units.ts';
 
@@ -103,8 +103,8 @@ export function pushApart(s: Soldier, dt: number): void {
   push[1] = 0;
   const own = heftOf(s.def) * HEFTS;
   const radius = spacingRadius(s);
-  const reach = radius + largestNeighbor(s);
-  const m = solNear(s.slot, reach);
+  SQ[2] = radius + largestNeighbor(s);
+  const m = solNear(s.slot);
   const near = solNearSlots();
   for (let q = 0; q < m; q++) {
     const o = SOL[near[q]];

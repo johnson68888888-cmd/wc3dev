@@ -41,7 +41,7 @@ test('five calamities storm a city in the middle of a siege', () => {
 }, 120_000);
 
 test('what they allocate a step', () => {
-  const module = new URL('../dev/calamity-siege-fixture.ts', import.meta.url).pathname;
+  const module = 'games/bastion3d/src/dev/calamity-siege-fixture.ts';
   const { bytes, top } = simAllocBytes({ module, setup: 'calamitySiege', step: 'calamityStep', warm: 1100 });
   console.log(`five: ${(bytes / 1024).toFixed(1)} KB a step\n${top}`);
   expect(bytes).toBeLessThan(BUDGET_BYTES);

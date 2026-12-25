@@ -86,9 +86,13 @@ export const blockedAt = (x: number, z: number): boolean => {
   const c = cellIdx(x, z);
   return c < 0 || gBlock[c] !== FREE;
 };
-export function bodyBlocked(x: number, z: number, ally: boolean, colony = false): boolean {
-  const c = cellIdx(x, z);
-  return c < 0 || (gBlock[c] !== FREE && (colony ? gGate[c] !== 2 : !ally || gGate[c] !== 1));
+export const bodyBlocked = (x: number, z: number, ally: boolean, colony = false): boolean =>
+  closedCell(Math.floor(x + HALF), Math.floor(z + HALF), ally, colony);
+/** By whole cells from the map's corner, so that no double crosses a call V8 does not inline. */
+function closedCell(ix: number, iz: number, ally: boolean, colony: boolean): boolean {
+  if (!inMap(ix, iz)) return true;
+  const c = iz * N + ix;
+  return gBlock[c] !== FREE && (colony ? gGate[c] !== 2 : !ally || gGate[c] !== 1);
 }
 /** slideBody's input [x, z, mx, mz, r] and output [x, z]: a typed array, so no double crosses the call (a call V8
  *  does not inline boxes them; docs/rules/performance.md). zombie-step.ts inlines the same slide by hand. */
@@ -106,11 +110,13 @@ export function slideBody(ally = false): void {
   const r = SLIDE[4];
   const side = r * SLIDE_SIDE;
   let nx = x + mx;
-  const ex = nx + Math.sign(mx) * r;
-  if (bodyBlocked(ex, z + side, ally) || bodyBlocked(ex, z - side, ally)) nx = x;
+  const ex = Math.floor(nx + Math.sign(mx) * r + HALF);
+  if (closedCell(ex, Math.floor(z + side + HALF), ally, false)) nx = x;
+  else if (closedCell(ex, Math.floor(z - side + HALF), ally, false)) nx = x;
   let nz = z + mz;
-  const ez = nz + Math.sign(mz) * r;
-  if (bodyBlocked(nx + side, ez, ally) || bodyBlocked(nx - side, ez, ally)) nz = z;
+  const ez = Math.floor(nz + Math.sign(mz) * r + HALF);
+  if (closedCell(Math.floor(nx + side + HALF), ez, ally, false)) nz = z;
+  else if (closedCell(Math.floor(nx - side + HALF), ez, ally, false)) nz = z;
   if (bodyBlocked(nx, nz, ally) && !bodyBlocked(x, z, ally)) {
     nx = x;
     nz = z;

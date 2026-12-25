@@ -73,6 +73,7 @@ export function outcomeStep(): void {
   if (G.over) return;
   for (let f = 0; f < FACTION_COUNT && !G.over; f++) {
     if (G.fellAll[f] && !razeBlocked()) knockOut(f);
-    for (const r of FACTIONS[f].lose) if (r.kind === 'waves' && !G.out[f] && wavesSpent()) knockOut(f);
+    const { lose } = FACTIONS[f];
+    for (let i = 0; i < lose.length; i++) if (lose[i].kind === 'waves' && !G.out[f] && wavesSpent()) knockOut(f);
   }
 }

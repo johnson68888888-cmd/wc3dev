@@ -15,7 +15,7 @@ import { Z, zSpawn } from '../zombies/zombies.ts';
 import { computeFlow } from './flow.ts';
 import { CELL, cellX, gBlock, gHeight, HALF, NN } from './grid.ts';
 import { cornerHeights } from './heights.ts';
-import { slopeSpeed } from './slope-speed.ts';
+import { CLIMB, slopeSpeed } from './slope-speed.ts';
 
 /** Ground rising `rise` m per metre along +x over the whole map. */
 function tilt(rise: number): void {
@@ -26,26 +26,32 @@ function tilt(rise: number): void {
   cornerHeights();
 }
 
+/** The factor of a step from the middle of the map. */
+function step(dx: number, dz: number): number {
+  CLIMB.set([0, 0, dx, dz]);
+  return slopeSpeed();
+}
+
 beforeEach(() => newGame(1, 5));
 
 test('flat ground = 1, uphill slower, downhill faster', () => {
   tilt(0);
-  expect(slopeSpeed(0, 0, SLOPE.probe, 0)).toBe(1);
-  expect(slopeSpeed(0, 0, 0, 0)).toBe(1);
+  expect(step(SLOPE.probe, 0)).toBe(1);
+  expect(step(0, 0)).toBe(1);
   tilt(0.1);
-  const up = slopeSpeed(0, 0, SLOPE.probe, 0);
-  const down = slopeSpeed(0, 0, -SLOPE.probe, 0);
+  const up = step(SLOPE.probe, 0);
+  const down = step(-SLOPE.probe, 0);
   expect(up).toBeCloseTo(1 - 0.1 * SLOPE.up, 4);
   expect(down).toBeCloseTo(1 + 0.1 * SLOPE.down, 4);
   expect(up).toBeLessThan(1);
   expect(down).toBeGreaterThan(1);
-  expect(slopeSpeed(0, 0, 0, SLOPE.probe)).toBe(1);
+  expect(step(0, SLOPE.probe)).toBe(1);
 });
 
 test('the factor is clamped to the table range on steep ground', () => {
   tilt(5);
-  expect(slopeSpeed(0, 0, SLOPE.probe, 0)).toBe(SLOPE.min);
-  expect(slopeSpeed(0, 0, -SLOPE.probe, 0)).toBe(SLOPE.max);
+  expect(step(SLOPE.probe, 0)).toBe(SLOPE.min);
+  expect(step(-SLOPE.probe, 0)).toBe(SLOPE.max);
 });
 
 test('a seeded run on tilted ground gives the same state hash', () => {
@@ -105,7 +111,7 @@ test('rain and snow make climbs slower and descents less rewarding; flat stays 1
   const at = (weather: 'clear' | 'rain' | 'snow' | 'fog', rise: number, dir: number): number => {
     G.map = { ...G.map, weather };
     tilt(rise);
-    return slopeSpeed(0, 0, dir * SLOPE.probe, 0);
+    return step(dir * SLOPE.probe, 0);
   };
   for (const w of ['rain', 'snow'] as const) {
     expect(at(w, 0.1, 1)).toBeLessThan(at('clear', 0.1, 1));

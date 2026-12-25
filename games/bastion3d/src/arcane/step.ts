@@ -58,6 +58,8 @@ function shove(m: Mage, o: Mage, dt: number): void {
 export function stepCourt(dt: number, live: (m: Mage, dt: number) => void): void {
   REALM.time += dt;
   stepWards();
+  forgetSigns();
+  if (quiet()) return;
   // whoever is called during the step takes his first one in the next
   for (const m of [...MAGES]) live(m, dt);
   spread(dt);
@@ -66,8 +68,10 @@ export function stepCourt(dt: number, live: (m: Mage, dt: number) => void): void
   flyShots(dt);
   runDue();
   burn();
-  forgetSigns();
 }
+/** Nobody of the court is about, nor anything of theirs in the air: most steps of most matches. */
+const quiet = (): boolean =>
+  !(MAGES.length + SPIRES.length + REALM.shots.length + REALM.due.length + REALM.strips.length);
 /** Nobody of the court is left, nor anything of what they did. */
 export function clearRoll(): void {
   MAGES.length = SPIRES.length = 0;

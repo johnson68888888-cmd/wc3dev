@@ -49,10 +49,24 @@ export function preyOf(key: number): Prey | undefined {
   return b && { kind: 'wall', key, x: ownX(b.x), z: ownZ(b.z), r: wideOf(b) };
 }
 /** Living prey that a move is worth: nobody spits at a wall while men stand about. */
-export const nearestPrey = (x: number, z: number, r: number): Prey | undefined => {
-  const all = preyNear(x, z, r);
-  return all.find((p) => p.kind !== 'wall') ?? all[0];
-};
+export function nearestPrey(x: number, z: number, r: number): Prey | undefined {
+  const { f } = HAND;
+  let key = 0;
+  let near = r;
+  const nearer = (d: number): boolean => d < near || (d === near && !key);
+  for (const s of SOL) {
+    if (!s.alive || !canHit(f, s.f)) continue;
+    const d = Math.hypot(ownX(s.x) - x, ownZ(s.z) - z) - bodyOf(s);
+    if (nearer(d)) [near, key] = [d, -s.id];
+  }
+  if (key) return preyOf(key);
+  for (const b of BLD) {
+    if (!b?.alive || !canHit(f, b.f)) continue;
+    const d = Math.hypot(ownX(b.x) - x, ownZ(b.z) - z) - wideOf(b);
+    if (nearer(d)) [near, key] = [d, houseKey(b)];
+  }
+  return key ? preyOf(key) : undefined;
+}
 /** Where p is now, in the calamity's own metres. */
 export function whereIs(p: Prey): { x: number; z: number } {
   const at = soldierOf(p.key);

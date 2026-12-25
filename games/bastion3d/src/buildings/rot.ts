@@ -147,7 +147,7 @@ export function rotStep(dt: number): void {
   if (G.step % every !== 0) return;
   const t = every * dt;
   let moved = false;
-  for (const b of BLD) if (spreads(b) && grow(b, t)) moved = true;
+  for (let k = 0; k < BLD.length; k++) if (spreads(BLD[k]) && grow(BLD[k], t)) moved = true;
   if (growLane(t)) moved = true;
   if (burnBack()) moved = true;
   if (!moved) return;

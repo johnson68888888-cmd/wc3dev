@@ -2,7 +2,6 @@
 // Rebuilt before the soldier step and again before the zombie step (soldiers move in between); hits are candidates,
 // callers re-test live positions, so results match a full scan.
 import { createGridHash } from '@wc3dev/core';
-import { SOLDIER } from '../data/units.ts';
 import { N } from '../world/grid.ts';
 import { SOL } from './units.ts';
 
@@ -70,13 +69,13 @@ export const solHits = (): Int32Array => hits;
 
 // solNear output (module scratch)
 let near = new Int32Array(16);
-/** Slots of the living soldiers other than slot k closer than r to it (and not on top of it), in slot
+/** Slots of the living soldiers other than slot k closer than SQ's radius to it (and not on top of it), in slot
  *  order (float sums over them then match a scan of SOL), into solNearSlots(); returns the count. */
-export function solNear(k: number, r: number = SOLDIER.spacing): number {
+export function solNear(k: number): number {
   const s = SOL[k];
   SQ[0] = s.x;
   SQ[1] = s.z;
-  SQ[2] = r;
+  const r = SQ[2];
   const n = solGather();
   if (near.length < n) near = new Int32Array(n * 2);
   let m = 0;

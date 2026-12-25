@@ -5,13 +5,10 @@ import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { targetable } from '../buildings/detect.ts';
 import { trainStep } from '../buildings/train.ts';
 import { SUN_ARROW } from '../data/awakening.ts';
-import { CALDERA, FURNACE } from '../data/caldera.ts';
 import { isMortar } from '../data/frontier.ts';
-import { STAG } from '../data/lords.ts';
 import { isHealer } from '../data/priest.ts';
 import { SETS } from '../data/sets.ts';
 import { MORTAR } from '../data/siege.ts';
-import { THORN_TIDE } from '../data/thornwood-skills.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
 import { auraShot } from '../gear/legend.ts';
@@ -41,15 +38,16 @@ import { rollShot } from './combat-stats.ts';
 import { fireSafe } from './foe-target.ts';
 import { GUEST } from './guest.ts';
 import { attemptCast, lordCasting } from './lord-orders.ts';
-import { beginAttack, closeIn, meleeContact, meleeNearest, meleeOpen } from './melee.ts';
+import { beginAttack, closeIn, meleeNearest, meleeOpen } from './melee.ts';
 import { priestHeal } from './priest.ts';
 import { fireProj, strike } from './projectiles.ts';
+import { acquireR, inAcquire, inRange } from './reach.ts';
 import { fieldRelease, fieldShot } from './release.ts';
-import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
+import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear, zShotClear } from './shot-los.ts';
 import { dyingStep } from './soldier-infection.ts';
 import { pushApart } from './soldier-spacing.ts';
-import { soldierRange, soldierRate } from './stat-mods.ts';
-import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
+import { soldierRate } from './stat-mods.ts';
+import { uArrived, uGuard, uHeading, uNext, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
 import { woundStep } from './wounds.ts';
 import { zFocus, zNearestExcept } from './z-nearest.ts';
@@ -119,23 +117,6 @@ function aim(s: Soldier): number {
   return ORDER_RULES[s.order.kind].acquire && !uHeading(s) ? pickTarget(s) : -1;
 }
 
-const inRange = (s: Soldier, i: number): boolean => reaches(s, i, soldierRange(s));
-
-/** Zombie row i is within `r` of s: ranged soldiers' reach follows the height difference, melee's doesn't. */
-const reaches = (s: Soldier, i: number, r: number): boolean =>
-  s.def.melee ? meleeContact(s, i, r) : zInReach(s.x, s.z, r, i);
-
-/** Distance within which `s` picks a target: its range, or for a melee unit that can walk or guards its post on
- *  stop, the wider acquire radius. */
-function acquireR(s: Soldier): number {
-  const r = soldierRange(s);
-  const k = s.order.kind;
-  const roam = ORDER_RULES[k].walk || (k === 'stop' && uOnPost(s));
-  if (s.def.key === STAG && G.stag && !G.stag.rest && G.stag.wait.includes(0)) return THORN_TIDE.far;
-  if (s.def.key === CALDERA && !G.furnace?.wait) return FURNACE.reach;
-  return s.def.melee && roam ? Math.max(r, SOLDIER.meleeAcquire) : r;
-}
-
 /** Track the live row directly on open ground. Only distant or obstructed targets need a path. */
 function chase(s: Soldier): number {
   const o = s.order;
@@ -187,7 +168,7 @@ function pickTarget(s: Soldier): number {
     else if (
       targetable(i) &&
       allowed(s, i) &&
-      reaches(s, i, acquireR(s)) &&
+      inAcquire(s, i) &&
       (s.def.melee ? meleeOpen(s, i) : s.cd > 0 || zShotClear(s.x, s.z, i))
     )
       return i;

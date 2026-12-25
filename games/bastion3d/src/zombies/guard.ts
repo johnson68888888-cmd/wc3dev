@@ -123,13 +123,12 @@ export function tauntRange(s: Soldier): number {
   return G.doctrines.shield && s.f === HUMAN && s.def.key === 'guardsman' ? 8 : (s.def.taunt ?? 0);
 }
 function nearbySoldier(i: number): number {
-  const x = Z.x[i];
-  const z = Z.z[i];
-  SQ[0] = x;
-  SQ[1] = z;
+  SQ[0] = Z.x[i];
+  SQ[1] = Z.z[i];
   const r = sight(i);
   SQ[2] = G.doctrines.shield ? Math.max(8, r) : r;
-  return closestFoe(i, x, z, r);
+  sees[0] = r;
+  return closestFoe(i);
 }
 function sight(i: number): number {
   const host = hostType(Z.host[i]);
@@ -138,11 +137,15 @@ function sight(i: number): number {
     ? SPECIAL_STATS.spitter.range + 0.001
     : (Z.rank[i] === ZRANK.father ? FATHER.sight : ZOMBIE.solRange) * zombieSee();
 }
-function closestFoe(i: number, x: number, z: number, r: number): number {
+/** How far the zombie of `closestFoe` sees, beside its place in `SQ`: no double crosses the call. */
+const sees = new Float64Array(1);
+function closestFoe(i: number): number {
+  const x = SQ[0];
+  const z = SQ[1];
   const n = solGather();
   const hits = solHits();
   let best = -1;
-  const rr = r * r;
+  const rr = sees[0] * sees[0];
   let bd = rr;
   const row = hitRow(Z.f[i]);
   for (let q = 0; q < n; q++) {

@@ -283,10 +283,11 @@ function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
   zombieSlope(i, ST);
+  const slow = Z.slow[i] > 0 ? slowSpeed(i) : 1;
   const sp = steer.idle
     ? 0
-    : paceOf(i, T.spd) *
-      fieldSpeed(Z.x[i], Z.z[i], Z.slow[i] > 0 ? slowSpeed(i) : 1) *
+    : (Z.host[i] || Z.rage[i] > 0 ? paceOf(i, T.spd) : T.spd) *
+      (G.hero.fields.length ? fieldSpeed(Z.x[i], Z.z[i], slow) : slow) *
       (drainedZombie(i) ? BLOOD_THIRST.spd : 1) *
       spdK *
       ST[2] *
