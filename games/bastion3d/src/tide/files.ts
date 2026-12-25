@@ -3,6 +3,8 @@ import { modelLoader } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
+import { COURT_KEY, isCourt } from '../data/court-wild.ts';
+import { registerTurned } from '../render/portrait-studio.ts';
 import { renderer } from '../render/render.ts';
 
 const files = import.meta.glob<string>('../assets/tide/*.glb', { eager: true, query: '?url', import: 'default' });
@@ -22,6 +24,7 @@ export async function loadTide(): Promise<void> {
   const all = Object.entries(files).map(async ([file, url]) => {
     const id = file.slice(file.lastIndexOf('/') + 1, -4);
     const model = await loader.load(url);
+    if (isCourt(id)) registerTurned(COURT_KEY[id], model);
     model.scene.traverse((o) => {
       if (o instanceof T.Mesh) o.castShadow = o.receiveShadow = true;
     });

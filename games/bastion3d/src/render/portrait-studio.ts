@@ -1,7 +1,8 @@
 // One additional canvas on the main GPU device. Share GLB geometry / textures, isolate the idle skeleton.
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import * as T from 'three/webgpu';
-import { PORTRAITS, type PortraitKey, STUDIO as S } from '../data/portraits.ts';
+import { HEADLESS, PORTRAITS, type PortraitKey, STUDIO as S } from '../data/portraits.ts';
 import { padRig } from '../heroes/rig-pad.ts';
 import { portraitSlot } from '../hud/portrait-image.tsx';
 import { renderer } from './render.ts';
@@ -33,13 +34,13 @@ export function registerPortrait(key: PortraitKey, source: T.Object3D, clips: T.
   padRig(model);
   const mixer = new T.AnimationMixer(model);
   const idle = T.AnimationClip.findByName(clips, 'Idle');
-  const head =
-    key === 'web-spider'
-      ? model.getObjectByName('tripoSpine_1')
-      : (model.getObjectByName('head') ??
-        model.getObjectByName('Head') ??
-        model.getObjectByName('tripoHead_0') ??
-        model.getObjectByName('body'));
+  const own = HEADLESS[key];
+  const head = own
+    ? model.getObjectByName(own)
+    : (model.getObjectByName('head') ??
+      model.getObjectByName('Head') ??
+      model.getObjectByName('tripoHead_0') ??
+      model.getObjectByName('body'));
   if (!idle || !head) throw new Error(`Missing portrait rig: ${key}`);
   model.traverse((obj) => {
     if (!(obj instanceof T.SkinnedMesh)) return;
@@ -52,6 +53,15 @@ export function registerPortrait(key: PortraitKey, source: T.Object3D, clips: T.
   const center = head.getWorldPosition(new T.Vector3());
   center.y -= PORTRAITS[key][1];
   cache.set(key, { model, mixer, center });
+}
+
+/** The portrait of a body modelled facing +x, turned to the studio's camera as every other rig stands. */
+export function registerTurned(key: PortraitKey, { scene, animations }: Pick<GLTF, 'scene' | 'animations'>): void {
+  const turned = new T.Group();
+  const body = clone(scene);
+  body.rotation.y = -Math.PI / 2;
+  turned.add(body);
+  registerPortrait(key, turned, animations);
 }
 
 function compose(key: PortraitKey, b: Bust): void {

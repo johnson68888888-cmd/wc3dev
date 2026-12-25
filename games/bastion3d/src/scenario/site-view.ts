@@ -77,6 +77,8 @@ function addField(k: number, type: FrontierSite, y: number): void {
     cart: field.getObjectByName('cart'),
   });
 }
+/** Height of the top of landmark k as drawn, m; its lettering stands there. */
+export const siteTop = (k: number): number => shown[k]?.top ?? 0;
 /** Drops the old landmarks and places the current map's. */
 function rebuild(): void {
   builtVer = LAYOUT.mapVer;

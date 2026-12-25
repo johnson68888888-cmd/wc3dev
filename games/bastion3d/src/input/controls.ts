@@ -44,10 +44,11 @@ import { command } from '../sim/commands.ts';
 import { HUMAN, isEnemy } from '../sim/faction.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
+import { buildingAt } from './building-pick.ts';
 import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
 import { BINDINGS, trainIndex } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
-import { buildingAt, clickSelect, dropAt, selectInRect, soldierAt, zombieHover } from './picking.ts';
+import { clickSelect, dropAt, selectInRect, soldierAt, zombieHover } from './picking.ts';
 import { ccSelected, hasGroup, mainBuilding, sel } from './selection.ts';
 
 const _ta = new V3();

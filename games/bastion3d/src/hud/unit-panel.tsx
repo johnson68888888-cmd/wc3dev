@@ -2,7 +2,7 @@
 
 import { Component, type JSX } from 'preact';
 import type { BuildingDef } from '../data/buildings.ts';
-import { FIEND_KEY, isCalamity, isFiend } from '../data/calamity-wild.ts';
+import { isCalamity, isFiend } from '../data/calamity-wild.ts';
 import { foeModel } from '../data/crowd-variants.ts';
 import { wildKind } from '../data/frontier.ts';
 import { GUARD_KEY, type GuardId, guardOf } from '../data/hall-posts.ts';
@@ -257,11 +257,11 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const wild = wildKind(Z.rank[i]);
   const guard = guardOf(Z.rank[i]);
   const model = wild ?? foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
-  const fiend = isCalamity(guard) ? FIEND_KEY[guard] : undefined;
+  const own = guard && GUARD_KEY[guard];
   return (
     <SelCard
-      icon={fiend ?? boss ?? wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`}
-      model={hostType(Z.host[i])?.id ?? (guard && GUARD_KEY[guard]) ?? boss ?? model}
+      icon={own ?? boss ?? wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`}
+      model={hostType(Z.host[i])?.id ?? own ?? boss ?? model}
       kind={foeKind(boss, wild, guard)}
       foe
       name={zombieName(i)}

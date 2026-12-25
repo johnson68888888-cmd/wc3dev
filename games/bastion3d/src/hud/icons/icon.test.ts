@@ -4,11 +4,11 @@ import type { VNode } from 'preact';
 import { describe, expect, it } from 'vitest';
 import { GEAR_KEYS } from '../../data/affixes.ts';
 import { BDEF } from '../../data/buildings.ts';
+import { COURT_KEY } from '../../data/court-wild.ts';
 import { ARMOR_TYPES, ATTACK_TYPES } from '../../data/damage.ts';
 import { JEWEL_KEYS } from '../../data/forge.ts';
 import { DWARVES, WILDLIFE } from '../../data/frontier.ts';
 import { HEROES } from '../../data/hero.ts';
-import { colonySite } from '../../data/horde-sites.ts';
 import { SHOP_ORDER } from '../../data/items.ts';
 import { LEGEND_KEYS } from '../../data/legend.ts';
 import { STAG } from '../../data/lords.ts';
@@ -16,8 +16,6 @@ import { MECH_STATUS } from '../../data/mech-status.ts';
 import { PORTRAITS } from '../../data/portraits.ts';
 import { SET_KEYS } from '../../data/sets.ts';
 import { SKILL_KEYS } from '../../data/skills.ts';
-import { isMech } from '../../data/sky-grid.ts';
-import { SKY_UNITS } from '../../data/sky-hires.ts';
 import { SKY_KEY } from '../../data/sky-wild.ts';
 import { STATUS, STATUS_KEYS } from '../../data/status.ts';
 import { UDEF } from '../../data/units.ts';
@@ -87,11 +85,12 @@ const SHEET_OF: Partial<Record<string, string>> = {
     ].map((k) => [k, 'net-hunter']),
   ),
   ...Object.fromEntries(DWARVES.map((h) => [h, 'hammer-guard'])),
+  ...Object.fromEntries(Object.values(SKY_KEY).map((k) => [k, 'steel-guard'])),
+  ...Object.fromEntries(Object.values(COURT_KEY).map((k) => [k, 'tide-priest'])),
 };
 
 it('maps every live model to its own static bust in both portrait sheets', () => {
-  // the forge's have no still yet: line icons stand in for them
-  const models = Object.keys(PORTRAITS).filter((k) => !Object.values<string>(SKY_KEY).includes(k));
+  const models = Object.keys(PORTRAITS);
   const tiles = models.map((model) =>
     artOf(model === STAG || Object.hasOwn(UDEF, model) || Object.hasOwn(WILDLIFE, model) ? model : `foe:${model}`),
   );
@@ -112,7 +111,6 @@ it('maps every live model to its own static bust in both portrait sheets', () =>
 
 it('each atlas building owns a unique portrait in both atlas resolutions', () => {
   for (const name of Object.keys(BDEF)) {
-    if (colonySite(name) || isMech(name)) continue;
     const tile = artOf(name);
     expect(tile).toBeDefined();
     for (const resolution of ['sheet', 'hd'] as const) {
@@ -163,9 +161,8 @@ describe('icons', () => {
 
   it('portraits, items, stones, statuses, combat types and skills all ship painterly artwork', () => {
     const painted: IconName[] = [
-      // the sky forge has no stills yet: line icons stand in
-      ...Object.keys(UDEF).filter((k) => !Object.hasOwn(SKY_UNITS, k)),
-      ...Object.keys(BDEF).filter((k) => !colonySite(k) && !isMech(k)),
+      ...Object.keys(UDEF),
+      ...Object.keys(BDEF),
       ...Object.keys(FOE_ICON).map((k) => `foe:${k}`),
       ...SHOP_ORDER,
       ...GEAR_KEYS.map((k) => `gear:${k}`),

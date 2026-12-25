@@ -1,13 +1,12 @@
 // The sky forge's models: all of them for the lab page, and for a map with its halls those that it needs.
 import { modelLoader } from '@wc3dev/render';
-import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import * as T from 'three/webgpu';
 import { menuTurn } from '../app/engine-bridge.ts';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
 import type { SkyId } from '../data/sky-lab.ts';
-import { isUnit, type UnitId } from '../data/sky-units.ts';
+import { isUnit } from '../data/sky-units.ts';
 import { SKY_KEY } from '../data/sky-wild.ts';
-import { registerPortrait } from '../render/portrait-studio.ts';
+import { registerTurned } from '../render/portrait-studio.ts';
 import { renderer } from '../render/render.ts';
 import { loadRelics } from './relics.ts';
 
@@ -16,14 +15,6 @@ const lods = import.meta.glob<string>('../assets/sky/*.lod', { eager: true, quer
 type Model = Awaited<ReturnType<ReturnType<typeof modelLoader>['load']>>;
 const ready = new Map<string, Model>();
 
-/** The panels' live portrait, facing the studio's camera as every other rig does. */
-function bust(id: UnitId, { scene, animations }: Model): void {
-  const turned = new T.Group();
-  const body = clone(scene);
-  body.rotation.y = -Math.PI / 2;
-  turned.add(body);
-  registerPortrait(SKY_KEY[id], turned, animations);
-}
 export const hasSky = (id: SkyId): boolean => ready.has(id);
 export function skyModel(id: SkyId): Model {
   const m = ready.get(id);
@@ -41,7 +32,7 @@ export async function loadSky(ids: readonly string[] = [...FILES.keys()]): Promi
     const url = FILES.get(id);
     if (!url) throw Error(`No file for ${id}`);
     const model = await loader.load(url);
-    if (isUnit(id)) bust(id, model);
+    if (isUnit(id)) registerTurned(SKY_KEY[id], model);
     model.scene.traverse((o) => {
       if (o instanceof T.Mesh) o.castShadow = o.receiveShadow = true;
     });

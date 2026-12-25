@@ -201,3 +201,11 @@ Record the following in the task report. Mark inapplicable items explicitly. Fla
 - [ ] For a new or reworked skill effect, pass the [effect acceptance list](effects.md#7-accept).
 - [ ] Record frame time, draws and triangles on the same GPU and viewport before and after a model change.
       Run the applicable tests, full checks and build. Rebuild the offline client for game changes.
+
+## Stills and live portraits
+
+- A new unit or building ships with a painted tile: add its `art/` painting to a sheet in
+  `games/bastion3d/tools/still-atlas.mjs`, run it, list the key in `hud/icons/stills.ts`. `icon.test.ts` fails without
+  one.
+- Every neutral body also has a live portrait (`registerTurned`, frame in `data/portraits.ts`). A body without a head
+  names its joint in `HEADLESS`, else the frame looks at its feet. Look at each one in the selection panel.
