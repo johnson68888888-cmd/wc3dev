@@ -31,6 +31,7 @@ import { ZOMBIE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { fatherFinish } from './father-finish.ts';
 import { modelFiles } from './gltf.ts';
+import { livenIdle } from './idle-sway.ts';
 import { registerPortrait } from './portrait-studio.ts';
 import { bakeSkin, type SkinSource, skinPosition } from './skin-palette.ts';
 import { GU } from './uniforms.ts';
@@ -168,6 +169,7 @@ export async function installFigure(crowd: Crowd, key: PortraitKey, url: string,
   const { map, metalnessMap } = mesh.material;
   if (!map || !metalnessMap || !source.index || !source.hasAttribute('_part') || !mesh.isSkinnedMesh)
     throw Error(`Incomplete figure ${mesh.name}`);
+  livenIdle(animations);
   registerPortrait(key, scene, animations);
   const geo = crowd.geo;
   geo.deleteAttribute('aSkin');

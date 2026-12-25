@@ -4,6 +4,7 @@ import { snoise } from '@wc3dev/render';
 import { mix, positionWorld, smoothstep, texture, uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import type { SkyId } from '../data/sky-lab.ts';
+import { FORGE_SIZE } from '../data/sky-units.ts';
 import { GU } from '../render/uniforms.ts';
 import { groundY } from '../world/heights.ts';
 import { skyModel } from './files.ts';
@@ -79,6 +80,7 @@ export class Machine {
       if (o.layers.isEnabled(0)) count += (o.geometry.index?.count ?? 0) / 3;
     });
     this.triangles = count;
+    model.scale.setScalar(FORGE_SIZE);
     this.root.add(model);
   }
   /** Stands it on the ground at (x, z), its front towards `yaw` (0: +z, as units count it). */
@@ -86,11 +88,12 @@ export class Machine {
     this.root.position.set(x, groundY(x, z) - 0.04, z);
     this.root.rotation.y = yaw - Math.PI / 2;
   }
-  /** World point `p` metres ahead, up and to the right of its foot. */
+  /** World point `p` ahead, up and to the right of its foot, in metres of the model. */
   spot(p: readonly [number, number, number]): [number, number, number] {
     const { position, rotation } = this.root;
     const [s, c] = [Math.sin(rotation.y + Math.PI / 2), Math.cos(rotation.y + Math.PI / 2)];
-    return [position.x + s * p[0] - c * p[2], position.y + p[1], position.z + c * p[0] + s * p[2]];
+    const [a, u, r] = [p[0] * FORGE_SIZE, p[1] * FORGE_SIZE, p[2] * FORGE_SIZE];
+    return [position.x + s * a - c * r, position.y + u, position.z + c * a + s * r];
   }
   /** World point of `p`, in the axes of the part `name` as it is posed now. */
   tip(name: string, p: readonly [number, number, number]): [number, number, number] {

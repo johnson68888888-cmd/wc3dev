@@ -69,21 +69,16 @@ export const EMPRESS_ARENA = 9;
 export const EMPRESS_RAGE = 0.6;
 
 export type CourtSite = 'court-palace' | 'court-temple' | 'court-spring' | 'court-vault' | 'court-stele';
-/** `model`: its file; `s`: metres per unit of it; `top`: height its name hangs at; `clear`: radius of open ground
- * wanted
- *  for the building and its guards, `back`: how far behind the middle of that it stands; `crew`: who sleeps at its
- *  door,
+/** `model`: its file; `s`: metres per unit of it; `top`: height its name hangs at; `crew`: who sleeps at its door,
  *  `out` m from its middle; `hoard`: what a vault pays once its guards are down. */
 export interface HallPost {
   name: string;
   model: string;
   s: number;
   top: number;
-  clear: number;
   crew: readonly (CourtId | UnitId)[];
   out: number;
   tier: 1 | 2;
-  back?: number;
   hoard?: { gold: number; loot: LootSourceKey };
 }
 export const COURT_POSTS = {
@@ -92,8 +87,6 @@ export const COURT_POSTS = {
     model: 'B1',
     s: 18,
     top: 13.6,
-    clear: 17,
-    back: 6,
     crew: ['QE'],
     out: 15,
     tier: 2,
@@ -103,24 +96,22 @@ export const COURT_POSTS = {
     model: 'B2',
     s: 12,
     top: 8.6,
-    clear: 10,
     crew: ['PB', 'HB', 'HB'],
-    out: 6.5,
+    out: 8,
     tier: 1,
   },
-  'court-spring': { name: t`海神圣泉`, model: 'B3', s: 11, top: 7.8, clear: 10, crew: ['C2'], out: 7.5, tier: 1 },
+  'court-spring': { name: t`海神圣泉`, model: 'B3', s: 11, top: 7.8, crew: ['C2'], out: 8.5, tier: 1 },
   'court-vault': {
     name: t`深渊宝库`,
     model: 'B4',
     s: 10,
     top: 8.2,
-    clear: 10,
     crew: ['T1'],
-    out: 7,
+    out: 8,
     tier: 1,
     hoard: { gold: 300, loot: 'chief' },
   },
-  'court-stele': { name: t`远古海神石碑`, model: 'B5', s: 9, top: 9, clear: 7, crew: ['JA'], out: 4.5, tier: 1 },
+  'court-stele': { name: t`远古海神石碑`, model: 'B5', s: 9, top: 9, crew: ['JA'], out: 5, tier: 1 },
 } as const satisfies Record<CourtSite, HallPost>;
 export const isCourtSite = (key: string | undefined): key is CourtSite => !!key && Object.hasOwn(COURT_POSTS, key);
 /** Each stele held takes this share off the hero's cooldowns. */

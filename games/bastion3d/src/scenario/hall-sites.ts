@@ -1,8 +1,8 @@
-// Where the great neutral halls stand on a map: the buildings in the clearings found for them, the guards at their
-// doors.
+// The guards at the doors of the great neutral halls, and what their vaults pay.
 import { HALL_POSTS, type HallSite, hallCamp, isHallSite } from '../data/hall-posts.ts';
 import type { MapLayer } from '../data/map-layer.ts';
 import { HALF } from '../world/grid.ts';
+import { quarterTurn } from './site-ground.ts';
 
 interface Spot {
   x: number;
@@ -14,22 +14,17 @@ type Camp = MapLayer['camps'][number];
 export function hoardOf(site: HallSite): Pick<Site, 'gold' | 'loot'> {
   return HALL_POSTS[site].hoard ?? {};
 }
-/** Moves a clearing's middle to where the building stands in it. */
-export function seated(site: Pick<Site, 'appearance'>, p: Spot): Spot {
-  const back = isHallSite(site.appearance) ? HALL_POSTS[site.appearance].back : 0;
-  return back ? { x: p.x, z: p.z - back } : p;
-}
-/** One camp per hall in `sites`, with its spot. */
+/** One camp per hall in `sites`, with its spot before the door. */
 export function hallCamps(sites: readonly Site[], spots: readonly Spot[]): { camp: Camp; spot: Spot }[] {
   const out: { camp: Camp; spot: Spot }[] = [];
-  sites.forEach((s, k) => {
-    if (!isHallSite(s.appearance)) return;
-    const hall: HallSite = s.appearance;
-    const post = HALL_POSTS[hall];
-    const spot = { x: spots[k].x, z: spots[k].z + post.out };
+  sites.forEach(({ appearance, turn }, k) => {
+    if (!isHallSite(appearance)) return;
+    const post = HALL_POSTS[appearance];
+    const [dx, dz] = quarterTurn(0, post.out, turn);
+    const spot = { x: spots[k].x + dx, z: spots[k].z + dz };
     out.push({
       spot,
-      camp: { id: hallCamp(hall), hall, tier: post.tier, at: [spot.x / HALF, spot.z / HALF] },
+      camp: { id: hallCamp(appearance), hall: appearance, turn, tier: post.tier, at: [spot.x / HALF, spot.z / HALF] },
     });
   });
   return out;

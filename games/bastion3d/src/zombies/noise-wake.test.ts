@@ -32,7 +32,7 @@ function shot(x: number, z: number, o: ProjOpts): void {
 }
 
 /** The first drawn camp: the packs of the map's neutral domain stand before it. */
-const K = 2;
+const K = 5;
 /** Only that camp's sleeping guards; returns a point west of the camp whose nearest guard is `dist` m away. */
 function campAt(dist: number): { x: number; z: number; far: number } {
   newGame(1);

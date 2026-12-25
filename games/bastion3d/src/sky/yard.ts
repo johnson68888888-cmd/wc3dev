@@ -12,7 +12,7 @@ import { type By, nextSerial, note, WAR } from './war.ts';
 import type { Plant } from './works.ts';
 
 /** The fence: how high its coils sit, seconds between two shocks, and what one costs. */
-export const FENCE = { high: 5.9, tick: 0.28, dmg: 34, reach: 17 } as const;
+export const FENCE = { high: 4.25, tick: 0.28, dmg: 34, reach: 17 } as const;
 /** Seconds between stones thrown at the dome, and the seconds each flies. */
 const SIEGE_STONES = { every: 0.62, fly: 1.5 } as const;
 interface Stone {

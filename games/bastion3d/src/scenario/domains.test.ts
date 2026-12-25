@@ -20,6 +20,7 @@ import { genMap } from '../world/map-gen.ts';
 import { computeSideCells } from '../zombies/wave-sides.ts';
 import { Z } from '../zombies/zombies.ts';
 import { LAYER } from './layer-gen.ts';
+import { quarterTurn } from './site-ground.ts';
 
 const own = (size: MapSize, more: Partial<MapSpec> = {}): MapSpec => ({ ...DEFAULT_MAP, size, ...more });
 const starts = MAP_PRESETS.flatMap((p) =>
@@ -70,6 +71,27 @@ describe('where they are', () => {
     expect(DOMAINS[0].march).toBe(true);
     whole(DOMAINS[0]);
     expect(G.stag ?? G.furnace).toBeNull();
+  });
+});
+describe('the camp', () => {
+  test('the gate looks to the player, the great house to the gate, the others into the yard', () => {
+    for (const seed of [1, 77]) {
+      genMap(own('vast', { seed }));
+      for (const d of DOMAINS) {
+        const house = (k: number) => ({ ...LAYER.sites[k], turn: LAYER.doc?.sites[k].turn ?? 0 });
+        const [great, ...rest] = d.sites.map(house);
+        const [gx, gz] = quarterTurn(0, 1, great.turn);
+        const far = Math.hypot(CAMP.x - d.x, CAMP.z - d.z);
+        expect(((CAMP.x - d.x) * gx + (CAMP.z - d.z) * gz) / far, d.id).toBeGreaterThan(0.7);
+        expect((great.x - d.x) * gx + (great.z - d.z) * gz, d.id).toBeLessThan(-10);
+        for (const p of rest) {
+          const [fx, fz] = quarterTurn(0, 1, p.turn);
+          expect((d.x - p.x) * fx + (d.z - p.z) * fz, d.id).toBeGreaterThan(0);
+          // and nobody blocks the way in
+          expect(Math.abs((p.x - d.x) * gz - (p.z - d.z) * gx), d.id).toBeGreaterThan(12);
+        }
+      }
+    }
   });
 });
 describe('who keeps out', () => {

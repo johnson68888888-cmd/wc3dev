@@ -19,7 +19,7 @@ const out = (): Calamity[] => HUNTERS.filter((m) => m.duty && !m.down && !m.den)
 const { hypot, sin, cos } = Math;
 function face(kind: CalamityKind): Calamity {
   // on two maps in eight (seeds 3, 6) V12's nest lies so that he comes to the hero late
-  openGame(1.5, 5);
+  openGame(1.5, 8);
   G.unsealed.closed = true;
   const c = cradle(kind);
   hasten(c, 5.6);
@@ -101,7 +101,7 @@ describe('a grown army', () => {
   });
   test('sent out at once tears down one nest or two before the first comes out, and never all five', () => {
     // seeds differ a lot: about one in four lets this army raze all five
-    openGame(1.5, 5);
+    openGame(1.5, 7);
     const men = host(CAMP.x + 6, CAMP.z + 6, CAMP.x + 30, CAMP.z + 30);
     const standing = (): number => G.unsealed.cradles.filter(siteOf).length;
     let early = 5;

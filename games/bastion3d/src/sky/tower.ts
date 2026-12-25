@@ -3,6 +3,7 @@
 
 import { OVERLOAD } from '../data/sky-grid.ts';
 import { SUPPLY, type Supply } from '../data/sky-lab.ts';
+import { FORGE_SIZE } from '../data/sky-units.ts';
 import { MOUTH, TOWER, type TowerId } from '../data/sky-war.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { foe, foesNear, houseNear } from '../units/foes.ts';
@@ -61,14 +62,18 @@ export class Tower {
     this.y = groundY(x, z) - 0.04;
     this.by = { f, who: 0, key: 0, atk: TOWER[id].atk };
   }
-  /** World point of a spot given ahead, up and to the right of the foot, at the turret's heading and pitch. */
+  /**
+   * World point of a spot given ahead, up and to the right of the foot in metres of the model, at the turret's heading
+   * and pitch.
+   */
   spot(p: readonly [number, number, number], pitch = this.pitch): [number, number, number] {
     const { hinge } = MOUTH[this.id];
     const [a, u] = [p[0] - hinge[0], p[1] - hinge[1]];
-    const ahead = hinge[0] + a * Math.cos(pitch) - u * Math.sin(pitch);
-    const up = hinge[1] + a * Math.sin(pitch) + u * Math.cos(pitch);
+    const ahead = (hinge[0] + a * Math.cos(pitch) - u * Math.sin(pitch)) * FORGE_SIZE;
+    const up = (hinge[1] + a * Math.sin(pitch) + u * Math.cos(pitch)) * FORGE_SIZE;
+    const right = p[2] * FORGE_SIZE;
     const [s, c] = [Math.sin(this.yaw), Math.cos(this.yaw)];
-    return [this.x + s * ahead - c * p[2], this.y + up, this.z + c * ahead + s * p[2]];
+    return [this.x + s * ahead - c * right, this.y + up, this.z + c * ahead + s * right];
   }
   mouth(k = 0): [number, number, number] {
     return this.spot(MOUTH[this.id].mouths[k]);
@@ -123,8 +128,8 @@ export class Tower {
     const { aim } = this;
     const off = wrap(Math.atan2(aim.x - this.x, aim.z - this.z) - this.yaw);
     const { hinge, mouths } = MOUTH[this.id];
-    const d = Math.hypot(aim.x - this.x, aim.z - this.z) - hinge[0];
-    const want = Math.atan2(aim.y - this.y - mouths[0][1], Math.max(2, d));
+    const d = Math.hypot(aim.x - this.x, aim.z - this.z) - hinge[0] * FORGE_SIZE;
+    const want = Math.atan2(aim.y - this.y - mouths[0][1] * FORGE_SIZE, Math.max(2, d));
     if (this.tracking) {
       this.yaw += Math.sign(off) * Math.min(Math.abs(off), turn * dt * Math.min(1, 0.25 + Math.abs(off) * 3));
       const lift = Math.min(TILT[1], Math.max(TILT[0], want));

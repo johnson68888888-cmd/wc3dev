@@ -43,23 +43,33 @@ export function fieldModel(key: string): CanyonModel {
   if (!model) throw Error(`Unknown field model ${key}`);
   return model;
 }
-type Prop = 'caravan-yak' | 'cart' | 'rails' | 'ore' | 'supplies' | 'bridge' | 'cliff' | 'wagon';
+type Prop = 'caravan-yak' | 'cart' | 'rails' | 'ore' | 'supplies' | 'wagon' | 'antler-stone';
 type Part = readonly [key: Prop, dx: number, dz: number, halfX: number, halfZ: number];
+/** How much greater the houses of the canyon and the grove stand than their exhibits in the lab, which were made to a
+ *  man's measure: eight or nine metres across as everyone's workshops are, and twelve for each power's great house. */
+export const HOUSE_SIZE: Partial<Record<FrontierSite, number>> = {
+  'iron-mine': 1.6,
+  'gem-mine': 1.6,
+  'mercenary-hall': 1.55,
+  'lost-fort': 1.8,
+  'resin-works': 1.45,
+  'warden-lodge': 2,
+  'forest-depot': 1.4,
+};
+/** What stands about a house: metres right and ahead of its middle, and the ground it bars. */
 export const SITE_PARTS: Record<FrontierSite, readonly Part[]> = {
   'iron-mine': [
-    ['rails', 0, 5.65, -1, -1],
-    ['cart', 0, 5.32, 0, 1],
-    ['ore', 2.7, 3.9, 1, 1],
-    ['cliff', -8.5, -1, 4, 1],
-    ['bridge', -8.5, 5, 3, 2],
+    ['rails', 0, 9, -1, -1],
+    ['cart', 0, 8.5, 0, 1],
+    ['ore', 5.6, 5.4, 1, 1],
   ],
-  'mercenary-hall': [['supplies', -4.65, 3, 1, 1]],
-  'lost-fort': [['wagon', -4.75, 6.3, 1, 2]],
+  'mercenary-hall': [['supplies', -6.4, 4, 1, 1]],
+  'lost-fort': [['wagon', -8.8, 5, 1, 2]],
   'gem-mine': [],
   gate: [],
   'resin-works': [],
-  'warden-lodge': [],
-  'forest-depot': [['caravan-yak', -5, 2, 1, 1]],
+  'warden-lodge': [['antler-stone', 9.5, 3, 1, 1]],
+  'forest-depot': [['caravan-yak', -7, 2.5, 1, 1]],
   'court-palace': [],
   'court-temple': [],
   'court-spring': [],

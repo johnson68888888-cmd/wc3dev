@@ -29,7 +29,7 @@ import { Z, ZSTATE, zRemove, zRowOf, zWake } from './zombies.ts';
 
 /** Rows of camp k's guards (living). */
 /** The first drawn camp: the packs of the map's neutral domain stand before it. */
-const K = 2;
+const K = 5;
 const guards = (k: number): number[] =>
   [...Array(Z.n).keys()].filter((i) => Z.camp[i] === k + 1 && Z.state[i] !== ZSTATE.dying);
 

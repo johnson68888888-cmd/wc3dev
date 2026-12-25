@@ -12,7 +12,7 @@ import { BLD } from '../../buildings/buildings.ts';
 import { LAB_PAGES } from '../../data/lab-pages.ts';
 import { isForm } from '../../data/sky-boss.ts';
 import { inZone, SKY, type SkyId, type SkyZone, SUPPLY, type Supply, ZONES } from '../../data/sky-lab.ts';
-import { isUnit, UNIT, UNIT_IDS } from '../../data/sky-units.ts';
+import { FORGE_SIZE, isUnit, UNIT, UNIT_IDS } from '../../data/sky-units.ts';
 import { isTower } from '../../data/sky-war.ts';
 import { scorchReset } from '../../fire/scorch-view.ts';
 import { SESSION } from '../../hud/state.ts';
@@ -240,7 +240,7 @@ class SkyLab {
     this.one = id;
     this.park.solo(id);
     this.again();
-    const { top } = SKY[id];
+    const top = SKY[id].top * FORGE_SIZE;
     if (isTower(id)) this.camera(PLINTH.x + 7, PLINTH.z, 2, 21, 0.35, 0.34);
     else if (isForm(id)) this.camera(PLINTH.x + 7, PLINTH.z, id === 'J3' ? 6.5 : 3.8, id === 'J3' ? 44 : 32, 0.5, 0.36);
     else if (id === 'B03') this.camera(PLINTH.x + 7, PLINTH.z, 8, 46, 0.75, 0.3);

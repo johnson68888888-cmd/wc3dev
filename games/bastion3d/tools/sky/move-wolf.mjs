@@ -161,9 +161,9 @@ const fall = table(REST, [
 export const wolf = [
   loopOf('Idle', 4.8, (t) =>
     add(idle(t), {
-      ...ripple('Tail', 5, t, 2.4, 5, 2),
-      Chest: [1.2 * wave(t, 1.2), 0, 0],
-      hip: [0, 0.012 * wave(t, 1.2), 0],
+      ...ripple('Tail', 5, t, 2.4, 11, 4),
+      Chest: [3 * wave(t, 1.2), 0, 0],
+      hip: [0, 0.04 * wave(t, 1.2), 0],
     }),
   ),
   loopOf('Walk', LOOP, run, { stride: GAIT.stride }),

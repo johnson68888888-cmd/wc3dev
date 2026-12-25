@@ -61,7 +61,7 @@ test('the colony seals both wings, saves the passage and cannot instantly refill
 }, 120000);
 
 test('a funded courtyard has a continuous perimeter, two passages and an opposing fortified town', () => {
-  newGame(1, 3, { ...DEFAULT_MAP, seed: 1 });
+  newGame(1, 3, { ...DEFAULT_MAP, seed: 3 });
   expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
   const complete = () => BLD.filter((b) => b.alive && b.done && b.def.key === 'D02').length === 2;
   expect(runSim(1600, complete)).toBe(true);

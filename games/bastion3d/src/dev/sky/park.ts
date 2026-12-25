@@ -2,7 +2,7 @@
 import * as T from 'three/webgpu';
 import { MAP_LOOK } from '../../data/map-layer.ts';
 import { CLOSE, FRONT, SKY, SKY_IDS, type SkyId, type SkyZone, SUPPLY, type Supply } from '../../data/sky-lab.ts';
-import { isUnit } from '../../data/sky-units.ts';
+import { FORGE_SIZE, isUnit } from '../../data/sky-units.ts';
 import { camera } from '../../render/render.ts';
 import { SiteLabel } from '../../scenario/site-label.ts';
 import type { Crew } from '../../sky/fighter-view.ts';
@@ -94,7 +94,7 @@ export class Park {
     for (const w of TOWERS) {
       const m = this.machine(w.id);
       w.supply = supply;
-      poseTower(m, w, m.root.rotation.y + Math.PI / 2);
+      poseTower(m, w, m.root.rotation.y + Math.PI / 2, dt);
     }
     for (const m of [...this.machines.values(), ...this.posts.map((w) => w.m)])
       m.glow.value += (SUPPLY[supply].glow * (1 + m.charge * 1.8) - m.glow.value) * k;
@@ -102,7 +102,7 @@ export class Park {
       const { root } = this.machine(id);
       const { x, z } = root.position;
       label.paint(root.visible ? (this.held ? gold : silver) : 0);
-      label.anchor(camera, x, groundY(x, z) + SKY[id].top, z);
+      label.anchor(camera, x, groundY(x, z) + SKY[id].top * FORGE_SIZE, z);
     }
   }
 }

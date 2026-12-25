@@ -35,6 +35,13 @@ unarmed body usable on its own. Attach the equipment after rigging, place the su
 check the full motion, including the return to idle. Verify the striking edge or projectile origin against
 the equipped model. Hide the equipment to confirm the body has no duplicate or residual parts.
 
+### Idle
+
+- Nothing stands frozen: every body, turret and sleeping boss moves while it waits. The move must show from the battle
+  camera, about 4% of the body's height over a loop. `livenIdle` (`src/render/idle-sway.ts`) turns up a quiet trunk.
+- Check idles in a real match, at negative coordinates too, by comparing two pictures a second or two apart. The lab
+  can hide a clock or a phase that only a match gets wrong.
+
 ## 2. Detail by encounter tier
 
 Before baking, record the expected peak visible count, triangle and texture budgets per actor and prop,
@@ -52,6 +59,25 @@ Treat the Tripo generation limit as a source setting. Use the [frame budgets](pe
 
 Review each tier at gameplay zoom and in close-up. A larger budget needs a visible benefit and a passing
 crowd test. Preserve the intended proportions and limit hit flinch so a boss keeps its stance.
+
+### Common sizes
+
+Every power is drawn to one scale, measured on the finished body in the match. Pick the tier first, then scale the
+model to it. Never keep a model's own size because it was made that way.
+
+| Tier | Height | Examples |
+|---|---|---|
+| Common soldier or guard | 1.8–2.3 m | pikeman, steel guard, tide priest |
+| Elite | 1.9–3.2 m | falcon, wolf, court hunter |
+| Heavy | 2.9–3.9 m | magma colossus, rift scorpion, wreck guard |
+| Giant | 4.4–5.3 m | titan, star drake |
+| World boss | 6.4–10 m | set by the user one by one |
+| Working building | 6–9 m | mine, workshop, spring |
+| Great house of a power | 13–16 m | palaces |
+
+- `FORGE_SIZE` (`src/data/sky-units.ts`) scales the whole sky forge: bodies, halls, towers and effect sockets.
+  `HOUSE_SIZE` (`src/data/frontier.ts`) scales the canyon's and the grove's houses. Change footprints with them.
+- Scale reach, chest height, hit radius and effect sockets with the body, then watch the skills once.
 
 ## 3. Building upgrades
 

@@ -85,7 +85,7 @@ function fixedCamps(r: () => number): void {
   G.scn.camp = doc.camps.map((d, k) => {
     const p = campSpot(k, d);
     if (!p) return -1;
-    if (d.hall) return placeHall(p.x, p.z, d.hall);
+    if (d.hall) return placeHall(p.x, p.z, d.hall, d.turn);
     if (d.wild) return placeWild(p.x, p.z, d.wild);
     const lord = lordCamp(d.id);
     if (lord) return placeGuardian(p.x, p.z, d.tier, lord.rank);

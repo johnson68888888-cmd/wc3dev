@@ -1,5 +1,6 @@
 // How each tower's own parts move: the turret turns, barrels lift, recoil and run back, tubes empty and reload, wings
 // unfold. Bases never move.
+import { SUPPLY } from '../data/sky-lab.ts';
 import { SALVO, TOWER, type TowerId } from '../data/sky-war.ts';
 import type { Machine } from './machine.ts';
 import type { Tower } from './tower.ts';
@@ -13,15 +14,17 @@ export const eased = (v: number): number => {
 const kick = (a: number, home: number): number =>
   a < 0 ? 0 : a < 0.05 ? a / 0.05 : (1 - eased((a - 0.05) / home)) ** 1.4;
 /** Second of the running cycle, or far past it at rest. */
-const second = (w: Tower): number => (w.shown < 0 ? 99 : w.shown);
+const second = (w: Stand): number => (w.shown < 0 ? 99 : w.shown);
 /** 0..1 up to the shot, then let go. */
-const gather = (w: Tower, from: number, at: number): number => {
+const gather = (w: Stand, from: number, at: number): number => {
   const t = second(w);
   return t < at ? eased((t - from) / (at - from)) : t > 90 ? 0 : Math.max(0, 1 - (t - at) * 2.2);
 };
 const HALF = Math.PI / 2;
 
-const POSE: Record<TowerId, (m: Machine, w: Tower, turn: number) => void> = {
+/** What a pose reads of a tower. */
+type Stand = Pick<Tower, 'id' | 'shown' | 'spin' | 'rate' | 'pitch'>;
+const POSE: Record<TowerId, (m: Machine, w: Stand, turn: number) => void> = {
   T01(m, w, turn) {
     const r = kick(second(w) - TOWER.T01.fire[0], 0.62) * 0.62;
     m.pose('turret', [0, turn, 0]);
@@ -134,7 +137,46 @@ const POSE: Record<TowerId, (m: Machine, w: Tower, turn: number) => void> = {
 /** How far the great missile's rack turns up from rest (rad). */
 const SIEGE_TILT = HALF + 0.28;
 
-/** Poses `m` as `w` stands; its root faces `home`. */
-export function poseTower(m: Machine, w: Tower, home: number): void {
-  POSE[w.id](m, w, w.yaw - home);
+/** Quiet seconds before a tower looks round, and how long it takes to begin. */
+const QUIET = { after: 1.6, ease: 1.8 };
+/** How far each kind sweeps to either side of where it aims, and lifts its barrel (rad). */
+const WATCH = { sweep: 0.34, lift: 0.07 };
+/** 0..1: at rest with nobody in reach. It ends at once when a mark comes, before the first shot is laid. */
+const watching = (w: Tower): number =>
+  w.t >= 0 || w.mark || !SUPPLY[w.supply].run ? 0 : eased((w.since - TOWER[w.id].cycle - QUIET.after) / QUIET.ease);
+/** The seconds each tower has been watching, eased in and out on the picture's clock. */
+const watch = new WeakMap<Tower, { k: number; t: number }>();
+/** It looks one way, rests there, and swings to the other. */
+const sweep = (t: number): number => {
+  const u = (t / 9) % 1;
+  const leg = (from: number) => eased((u - from) / 0.2);
+  return leg(0.05) - 2 * leg(0.4) + leg(0.75);
+};
+/** Poses `m` as `w` stands, `dt` seconds after the last picture; its root faces `home`. With nobody in reach the turret
+ *  sweeps, the barrel follows late, pods, racks and arms breathe and the stones pulse. */
+export function poseTower(m: Machine, w: Tower, home: number, dt: number): void {
+  let s = watch.get(w);
+  if (!s) {
+    s = { k: 0, t: (Math.abs(w.x * 7 + w.z * 3) % 9) + 0.01 };
+    watch.set(w, s);
+  }
+  s.k += (watching(w) - s.k) * Math.min(1, dt * (w.mark || w.t >= 0 ? 9 : 2));
+  s.t += dt * s.k;
+  const k = s.k < 0.004 ? 0 : s.k;
+  const breath = Math.sin(s.t * 1.5) * k;
+  const pitch = w.pitch + (WATCH.lift * (1 + Math.sin(s.t * 0.7 - 0.6)) * k) / 2;
+  const { id, shown, spin, rate } = w;
+  m.charge = 0;
+  POSE[id](m, { id, shown, spin, rate, pitch }, w.yaw - home + WATCH.sweep * sweep(s.t) * k);
+  if (k) REST[id]?.(m, breath, k);
+  m.charge = Math.max(m.charge, 0.22 * (0.5 + 0.5 * Math.sin(s.t * 1.5)) * k);
 }
+/** Parts that are carried by no barrel: they stir with each breath. */
+const REST: Partial<Record<TowerId, (m: Machine, breath: number, k: number) => void>> = {
+  T05(m, breath) {
+    m.pose('armR', [0.035 * breath, 0, 0]);
+    m.pose('armL', [-0.035 * breath, 0, 0]);
+  },
+  T08: (m, breath, k) => m.pose('pods', [0, 0, 0.05 * (k + breath)]),
+  T09: (m, breath, k) => m.pose('rack', [0, 0, 0.03 * (k + breath)]),
+};

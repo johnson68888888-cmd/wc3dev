@@ -22,10 +22,10 @@ import { crawl, PALE, voltArc } from './volt.ts';
 type P3 = readonly [number, number, number];
 /** Feet, how high their joints rest, and what one step weighs. */
 const FEET: Partial<Record<UnitId, { bones: readonly string[]; high: number; weight: number }>> = {
-  U01: { bones: ['FootR', 'FootL'], high: 0.42, weight: 0.55 },
-  U05: { bones: ['TipR1', 'TipR2', 'TipL1', 'TipL2'], high: 0.32, weight: 0.2 },
-  U07: { bones: ['FootFR', 'FootFL', 'FootBR', 'FootBL'], high: 0.62, weight: 1.7 },
-  U08: { bones: ['PawR', 'PawL', 'PadR', 'PadL'], high: 0.55, weight: 0.85 },
+  U01: { bones: ['FootR', 'FootL'], high: 0.3, weight: 0.42 },
+  U05: { bones: ['TipR1', 'TipR2', 'TipL1', 'TipL2'], high: 0.23, weight: 0.15 },
+  U07: { bones: ['FootFR', 'FootFL', 'FootBR', 'FootBL'], high: 0.45, weight: 1.3 },
+  U08: { bones: ['PawR', 'PawL', 'PadR', 'PadL'], high: 0.4, weight: 0.65 },
   J2: { bones: ['PadR', 'PadL'], high: 0.83, weight: 1.7 },
   J3: { bones: ['PadR', 'PadL'], high: 1.05, weight: 1.7 },
 };

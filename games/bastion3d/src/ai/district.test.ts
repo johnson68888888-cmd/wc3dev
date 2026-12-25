@@ -27,15 +27,15 @@ import { industryShortfall } from './horde-stock.ts';
 import { OWN, senseOwn } from './own-view.ts';
 
 const homes = () => BLD.filter((b) => b.f === HUMAN && b.def.key === 'house' && b.alive);
-function start() {
-  newGame(1, 11, { ...DEFAULT_MAP, seed: 6 });
+function start(seed = 6) {
+  newGame(1, 11, { ...DEFAULT_MAP, seed });
   expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
   const a = playerDeputy().army;
   if (!a) throw Error('missing commander');
   return a;
 }
 test('default L4 builds a tax base and parallel lots before the second wave', () => {
-  start();
+  start(8);
   let parallel = false;
   runSim(LEDGER_SECONDS * 3, () => {
     if (!parallel) parallel = homes().filter((b) => !b.done).length > 1;

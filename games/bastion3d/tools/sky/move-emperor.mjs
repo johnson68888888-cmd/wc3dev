@@ -226,7 +226,17 @@ export const emperor = [
   once('Clap', 2.35, clap, { hits: [CLAP] }),
   once('Breath', 3.4, breathing, { hits: Array.from({ length: 15 }, (_, i) => +(FIRE[0] + i * 0.1).toFixed(2)) }),
   once('Cannon', 5.7, (t) => add(cannon(t), strain(t, ramp(t, 0.9, 2.4) * (1 - ramp(t, 4.1, 4.4)))), { hits: [SHOT] }),
-  loopOf('Sleep', 6, (t) => add(SLEEP, { Chest: [-1.2 * swing(t / 6), 0, 0], hip: [0, 0.03 * swing(t / 6), 0] })),
+  // slow, deep breaths: the chest lifts, the head and the folded wings follow it late
+  loopOf('Sleep', 6, (t) => {
+    const [chest, late] = [swing(t / 6), swing(t / 6, -0.08)];
+    const still = swing(0, -0.08);
+    return add(SLEEP, {
+      hip: [0, 0.16 * chest, 0],
+      Chest: [-5 * chest, 0, 0],
+      ...neck(-7 * (late - still), 3 * (late - still)),
+      ...wings(6 * (late - still), -3 * (late - still), 5 * (late - still)),
+    });
+  }),
   once('Wake', 5, wake, { hits: [3.15] }),
   once('Ascend', 3.4, (t) => add(ascend(t), strain(t, ramp(t, 0.7, 1.8))), { hits: [SWAP] }),
   once('Hurt', 0.55, hurt),

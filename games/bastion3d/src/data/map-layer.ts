@@ -19,12 +19,16 @@ export type SiteKind = 'mine' | 'lumber' | 'tower' | 'beacon' | 'shrine' | 'trap
 /** Ground zone kinds (on until a trigger turns them off, unless `off`). */
 export type ZoneKind = 'swamp' | 'sanctum' | 'flood';
 
+/** A quarter of a full turn, 0 to 3 of them. */
+export type Quarter = 0 | 1 | 2 | 3;
 interface SiteDoc {
   readonly id: string;
   readonly kind: SiteKind;
   /** The visual variant is independent of capture, healing and rewards. */
   readonly appearance?: 'campfire' | 'wreck' | FrontierSite;
   readonly at: Anchor;
+  /** quarter turns of its front from +z (south) towards +x; none: 0 */
+  readonly turn?: Quarter;
   /** shown name (default: the kind's name) */
   readonly name?: string;
   /** cache: stays shut until this camp (CampDoc id) is cleared */
@@ -38,6 +42,8 @@ interface CampDoc {
   readonly wild?: Wildlife;
   /** the guards of this great hall */
   readonly hall?: HallSite;
+  /** the way its door looks */
+  readonly turn?: Quarter;
   readonly id?: string;
   readonly at: Anchor;
   /** CAMPS.tiers index: 0 游荡者营地, 1 腐尸巢穴, 2 尸巫祭坛 */
@@ -147,14 +153,14 @@ export const SITE_BODY = {
   cache: [1, 1],
   campfire: [0, 0],
   wreck: [2, 1],
-  'iron-mine': [2, 2],
-  'gem-mine': [2, 2],
-  'mercenary-hall': [3, 2],
-  'lost-fort': [3, 3],
+  'iron-mine': [3, 3],
+  'gem-mine': [3, 3],
+  'mercenary-hall': [4, 3],
+  'lost-fort': [5, 5],
   gate: [2, 1],
-  'resin-works': [3, 2],
-  'warden-lodge': [3, 2],
-  'forest-depot': [3, 3],
+  'resin-works': [4, 3],
+  'warden-lodge': [5, 4],
+  'forest-depot': [4, 4],
   stele: [1, 1],
   seat: [8, 7],
   'court-palace': [8, 7],
@@ -162,11 +168,11 @@ export const SITE_BODY = {
   'court-spring': [5, 4],
   'court-vault': [4, 3],
   'court-stele': [1, 1],
-  'sky-palace': [10, 11],
-  'sky-hive': [7, 4],
-  'sky-shrine': [5, 4],
-  'sky-works': [5, 8],
-  'sky-vault': [5, 6],
+  'sky-palace': [7, 8],
+  'sky-hive': [5, 3],
+  'sky-shrine': [3, 3],
+  'sky-works': [4, 5],
+  'sky-vault': [4, 4],
 } as const satisfies Record<SiteKind | NonNullable<SiteDoc['appearance']>, readonly [number, number] | null>;
 
 /** Random maps choose from existing objectives, once the actual base and camps are known. */

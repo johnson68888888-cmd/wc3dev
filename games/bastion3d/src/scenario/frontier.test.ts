@@ -28,6 +28,7 @@ import { zDamage } from '../zombies/zombie-damage.ts';
 import { Z, zClear, zIndex, zWake } from '../zombies/zombies.ts';
 import { LAYER } from './layer-gen.ts';
 import { siteApproach } from './site-approach.ts';
+import { siteBoxes } from './site-ground.ts';
 import { raidSite, siteIncome, siteStep } from './sites.ts';
 
 const fronts = MAP_PRESETS.flatMap((p) =>
@@ -162,7 +163,8 @@ test('the trader and workshop only pay while occupied and the yak blocks its own
   const { guards, sites } = occupy();
   const depot = sites.findIndex((s) => s.appearance === 'forest-depot');
   const yard = LAYER.sites[depot];
-  expect(gBlock[cellIdx(yard.x - 5, yard.z + 2)]).toBe(CELL.site);
+  const yak = siteBoxes(sites[depot])[1];
+  expect(gBlock[cellIdx(yard.x + yak.x, yard.z + yak.z)]).toBe(CELL.site);
   const income = siteIncome();
   for (const k of [depot, sites.findIndex((s) => s.appearance === 'resin-works')]) {
     const guard = guards.get(k);

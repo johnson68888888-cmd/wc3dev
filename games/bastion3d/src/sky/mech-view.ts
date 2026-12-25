@@ -8,6 +8,7 @@ import { BLD_RULES } from '../data/building-rules.ts';
 import type { MechDef } from '../data/def-shape.ts';
 import { MECH_TABLE, WARD } from '../data/sky-grid.ts';
 import { SUPPLY, type Supply } from '../data/sky-lab.ts';
+import { FORGE_SIZE } from '../data/sky-units.ts';
 import { isTower } from '../data/sky-war.ts';
 import { BUILDING_FX } from '../data/view.ts';
 import { addFlame, type Flame, removeFlame } from '../fire/flames.ts';
@@ -143,7 +144,7 @@ function follow(body: Body, dt: number): Plant | undefined {
   if (w?.off) mark.material = signs?.off ?? mark.material;
   else mark.material = signs?.cut ?? mark.material;
   const gun = plant ? undefined : TOWERS.find((t) => t.own === b.id);
-  if (gun) poseTower(m, gun, 0);
+  if (gun) poseTower(m, gun, 0, dt);
   light(m, gun?.supply ?? supplyOf(w), dt);
   if (!plant) return;
   plant.supply = supplyOf(w);
@@ -178,6 +179,7 @@ export function mechModel(id: Id): T.Object3D | undefined {
   const g = new T.Group();
   const model = skyModel(id).scene.clone();
   model.rotation.y = -Math.PI / 2;
+  model.scale.setScalar(FORGE_SIZE);
   g.add(model);
   return g;
 }

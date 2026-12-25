@@ -32,14 +32,14 @@ export const UNIT = {
   U01: {
     hp: 1250,
     speed: 2.4,
-    body: 0.95,
-    high: 1.9,
-    reach: 1.1,
+    body: 0.68,
+    high: 1.37,
+    reach: 0.8,
     dmg: 62,
     atk: 'normal',
     armor: 7,
     hide: 'heavy',
-    tall: 3.3,
+    tall: 2.4,
     rest: 0.35,
     wait: 8,
     cast: 5,
@@ -50,14 +50,14 @@ export const UNIT = {
   U02: {
     hp: 560,
     speed: 6,
-    body: 0.9,
-    high: 3.2,
-    reach: 2.2,
+    body: 0.65,
+    high: 2.3,
+    reach: 1.6,
     dmg: 64,
     atk: 'pierce',
     armor: 2,
     hide: 'light',
-    tall: 4.1,
+    tall: 2.95,
     rest: 0.5,
     wait: 7,
     cast: 13,
@@ -68,14 +68,14 @@ export const UNIT = {
   U03: {
     hp: 720,
     speed: 6.4,
-    body: 1.15,
-    high: 1.4,
-    reach: 1.7,
+    body: 0.83,
+    high: 1,
+    reach: 1.25,
     dmg: 46,
     atk: 'normal',
     armor: 3,
     hide: 'medium',
-    tall: 2.7,
+    tall: 1.95,
     rest: 0.25,
     wait: 8,
     cast: 9,
@@ -86,14 +86,14 @@ export const UNIT = {
   U04: {
     hp: 480,
     speed: 3,
-    body: 0.95,
-    high: 2.4,
+    body: 0.68,
+    high: 1.73,
     reach: 8,
     dmg: 26,
     atk: 'magic',
     armor: 2,
     hide: 'light',
-    tall: 2.9,
+    tall: 2.1,
     rest: 0.4,
     wait: 11,
     cast: 9,
@@ -104,14 +104,14 @@ export const UNIT = {
   U05: {
     hp: 1800,
     speed: 2.9,
-    body: 1.7,
-    high: 1.3,
-    reach: 1.6,
+    body: 1.22,
+    high: 0.94,
+    reach: 1.15,
     dmg: 78,
     atk: 'siege',
     armor: 9,
     hide: 'heavy',
-    tall: 4,
+    tall: 2.9,
     rest: 0.4,
     wait: 10,
     cast: 18,
@@ -122,14 +122,14 @@ export const UNIT = {
   U06: {
     hp: 2400,
     speed: 4,
-    body: 0.85,
-    high: 2.4,
-    reach: 2,
+    body: 0.61,
+    high: 1.73,
+    reach: 1.45,
     dmg: 95,
     atk: 'normal',
     armor: 6,
     hide: 'medium',
-    tall: 4.3,
+    tall: 3.1,
     rest: 0.3,
     wait: 9,
     cast: 14,
@@ -140,14 +140,14 @@ export const UNIT = {
   U07: {
     hp: 4600,
     speed: 1.6,
-    body: 2.2,
-    high: 3.4,
-    reach: 2.2,
+    body: 1.6,
+    high: 2.45,
+    reach: 1.6,
     dmg: 210,
     atk: 'siege',
     armor: 10,
     hide: 'heavy',
-    tall: 6.9,
+    tall: 4.95,
     rest: 0.5,
     wait: 11,
     cast: 8,
@@ -158,14 +158,14 @@ export const UNIT = {
   U08: {
     hp: 3800,
     speed: 3,
-    body: 2.1,
-    high: 2.6,
-    reach: 3.2,
+    body: 1.5,
+    high: 1.87,
+    reach: 2.3,
     dmg: 140,
     atk: 'magic',
     armor: 7,
     hide: 'heavy',
-    tall: 7.3,
+    tall: 5.25,
     rest: 0.5,
     wait: 13,
     cast: 17,
@@ -221,8 +221,9 @@ export interface UnitClip {
   readonly hits?: readonly number[];
   readonly at?: readonly (readonly number[])[];
 }
-/** The emperor stands this much smaller than he was modelled: ten metres at the most, wings spread. */
-export const STATURE: Partial<Record<UnitId, number>> = { J2: 0.72, J3: 0.72 };
+/** Everything of the forge, bodies, halls and towers, stands this much smaller than it was modelled, so that it keeps
+ *  to the sizes of the other powers (docs/rules/models.md): the ascended emperor ten metres, a trooper two or three. */
+export const FORGE_SIZE = 0.72;
 type Clips = Record<string, UnitClip | undefined>;
 /** Everything measured in metres, `k` times as great. */
 function resized(clips: Clips, k: number): Clips {
@@ -233,11 +234,10 @@ function resized(clips: Clips, k: number): Clips {
   });
   return Object.fromEntries(Object.entries(clips).map(([name, c]) => [name, c && smaller(c)]));
 }
-const ALL: Record<UnitId, Clips> = {
-  ...CLIPS,
-  J2: resized(CLIPS.J2, STATURE.J2 ?? 1),
-  J3: resized(CLIPS.J3, STATURE.J3 ?? 1),
-};
+const ALL = Object.fromEntries(Object.entries(CLIPS).map(([id, clips]) => [id, resized(clips, FORGE_SIZE)])) as Record<
+  UnitId,
+  Clips
+>;
 export function unitClip(id: UnitId, name: string): UnitClip {
   const c = ALL[id][name];
   if (!c) throw Error(`${id} has no clip ${name}`);

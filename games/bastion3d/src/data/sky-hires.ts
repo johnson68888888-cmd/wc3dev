@@ -10,7 +10,7 @@ export const SKY_PACT = [SKY_KEY.U06, SKY_KEY.U07, SKY_KEY.U08, SKY_KEY.J2] as c
 /** The name a unit was hired under: the ascended emperor is still the one emperor. */
 export const hiredAs = (key: string): string => (key === SKY_KEY.J3 ? SKY_KEY.J2 : key);
 
-const ARMS: readonly UnitId[] = ['U01', 'U03', 'U05', 'U06', 'U07', 'J2', 'J3'];
+const ARMS: readonly UnitId[] = ['U01', 'U02', 'U03', 'U05', 'U06', 'U07', 'J2', 'J3'];
 const pay = (id: UnitId, gold: number, pop: number, bt: number) => ({
   ...SKY_STATS[id],
   gold,

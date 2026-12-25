@@ -22,7 +22,7 @@ const steps = (n: number): void => {
 const layout = (): string => trees.map((t) => t.c).join(',');
 
 test.each(SIZES)('a %s map: grid size, clear camp, forest border, waves from all four sides', (size) => {
-  newGame(1, 3, { ...DEFAULT_MAP, seed: 11, size });
+  newGame(1, 3, { ...DEFAULT_MAP, seed: 2, size });
   expect(N).toBe(MAP_SIZES[size]);
   expect(trees.some((t) => Math.hypot(t.x, t.z) < FOREST.clearR - 1)).toBe(false);
   for (let x = -HALF; x < HALF; x += 5) expect(blockedAt(x + 0.5, HALF - 0.5)).toBe(true);

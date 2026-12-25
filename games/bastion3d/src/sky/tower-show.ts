@@ -1,5 +1,7 @@
 // What gathers on a tower before it speaks, and what hangs about it after: current on the rods, light pulled into the
 // mouth, steam off a hot barrel. Read from the tower's own clock, so it always peaks at the shot.
+
+import { FORGE_SIZE } from '../data/sky-units.ts';
 import { TOWER, type TowerId } from '../data/sky-war.ts';
 import { dice } from '../fx/dice.ts';
 import type { Tint } from '../fx/fire-stage.ts';
@@ -67,8 +69,9 @@ const SHOW: Partial<Record<TowerId, (s: Tempest, w: Tower) => void>> = {
     // arcs climb the four horns to the ball
     for (let i = 0; i < 4 && k > 0.1; i++) {
       const a = i * 1.571 + 0.785 + w.yaw;
-      const low = 2.6 + 1.6 * ((s.time * 2.2 + i * 0.27) % 1);
-      const p = [w.x + Math.cos(a) * 1.15, w.y + low, w.z + Math.sin(a) * 1.15] as const;
+      const low = (2.6 + 1.6 * ((s.time * 2.2 + i * 0.27) % 1)) * FORGE_SIZE;
+      const r = 1.15 * FORGE_SIZE;
+      const p = [w.x + Math.cos(a) * r, w.y + low, w.z + Math.sin(a) * r] as const;
       voltArc(p, [o[0], o[1] + k * 0.3, o[2]], s.time, i * 9, 0.5, k * 0.9);
     }
   },
@@ -171,5 +174,5 @@ export function drawTower(s: Tempest, w: Tower): void {
   if (w.supply !== 'off') SHOW[w.id]?.(s, w);
   if (w.supply !== 'over') return;
   // overload spills over the housing
-  crawl(w.x, w.y + 2, w.z, 2.1, s.time, 90 + w.x, 5, 0.7, PALE);
+  crawl(w.x, w.y + 1.5, w.z, 1.6, s.time, 90 + w.x, 5, 0.7, PALE);
 }

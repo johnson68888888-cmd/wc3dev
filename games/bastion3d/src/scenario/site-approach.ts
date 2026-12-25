@@ -1,14 +1,14 @@
 // Land an order inside a landmark on the closest reachable side of its solid footprint.
-import { SITE_BODY } from '../data/map-layer.ts';
 import { groundRegion } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock } from '../world/grid.ts';
 import { gSite, LAYER, siteReach } from './layer-gen.ts';
+import { siteHalf } from './site-ground.ts';
 
 export function siteApproach(c: number, x: number, z: number, faction: number): number {
   const k = gSite[c] - 1;
   const d = LAYER.doc?.sites[k];
   if (!d) return -1;
-  const size = SITE_BODY[d.appearance ?? d.kind];
+  const size = siteHalf(d);
   const from = cellIdx(x, z);
   if (!size || from < 0) return -1;
   const p = LAYER.sites[k];

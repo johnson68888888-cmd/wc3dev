@@ -50,7 +50,7 @@ function dummy(s: Soldier, dz: number): number {
   zIndex();
   return Z.id[i];
 }
-const hire = (key: UnitKey): Soldier => uSpawn(key, CAMP.x, CAMP.z + 14, HUMAN);
+const hire = (key: UnitKey): Soldier => uSpawn(key, CAMP.x - 12, CAMP.z + 8, HUMAN);
 const life = (id: number): number => Z.hp[zRowOf(id, -1)];
 
 describe('who sells them', () => {

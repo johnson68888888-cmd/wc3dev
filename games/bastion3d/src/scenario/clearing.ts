@@ -2,7 +2,6 @@
 // random streams.
 import { rng } from '@wc3dev/core';
 import { labelPatches } from '@wc3dev/rts/sim';
-import { isHallSite } from '../data/hall-posts.ts';
 import type { MapLayer } from '../data/map-layer.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
@@ -43,8 +42,7 @@ export class Clearing {
   readonly land = labelPatches(N, (c) => (soft(c) ? 0 : -1)).id;
   readonly taken: (Spot & { pad: number })[] = [];
   reserve(doc: MapLayer, sites: Spot[], camps: Spot[]): void {
-    for (const [k, p] of sites.entries())
-      this.taken.push({ ...p, pad: isHallSite(doc.sites[k].appearance) ? siteRadius(doc.sites[k]) : 8 });
+    for (const [k, p] of sites.entries()) this.taken.push({ ...p, pad: siteRadius(doc.sites[k]) });
     for (const p of camps) this.taken.push({ ...p, pad: 8 });
   }
   // Long distances on vast fronts can leave an authored site inside a separate basin.
@@ -58,6 +56,15 @@ export class Clearing {
     let gap = home - pad;
     for (const p of this.taken) gap = Math.min(gap, Math.hypot(p.x - x, p.z - z) - pad - p.pad);
     return gap;
+  }
+  /** (x, z) itself, where a plan puts something `pad` metres wide on ground that is all fit for it. */
+  exact(x: number, z: number, pad: number): Spot | undefined {
+    const c = cellIdx(x, z);
+    if (c < 0 || this.land[c] !== this.land[cellIdx(CAMP.x, CAMP.z)] || !fit(c, pad)) return;
+    const p = { x: cellX(c), z: cellZ(c) };
+    if (this.gap(p.x, p.z, pad, Number.POSITIVE_INFINITY) < 0) return;
+    this.taken.push({ ...p, pad });
+    return p;
   }
   /** The ground nearest to (x, z) with `pad` metres round it, less where the map has no such room. */
   nearest(x: number, z: number, pad: number): Spot | undefined {

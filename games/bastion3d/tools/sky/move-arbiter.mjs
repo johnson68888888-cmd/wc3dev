@@ -214,9 +214,9 @@ const fall = table(REST, [
 export const arbiter = [
   loopOf('Idle', 4.8, (t) =>
     add(idle(t), {
-      Chest: [-1.2 * wave(t, 2.4), 0, 0],
-      hip: [0, 0.01 * wave(t, 2.4), 0],
-      ...pair('Wing', [0, 0, 1.6 * wave(t, 2.4)], '1'),
+      Chest: [-4 * wave(t, 2.4), 0, 0],
+      hip: [0, 0.05 * wave(t, 2.4), 0],
+      ...pair('Wing', [0, 0, 7 * wave(t, 2.4)], '1'),
     }),
   ),
   loopOf('Walk', 2.4, glide, { stride: 9.6 }),

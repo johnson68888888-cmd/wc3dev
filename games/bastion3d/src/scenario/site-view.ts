@@ -63,7 +63,7 @@ function appearance(d: MapLayer['sites'][number]) {
 }
 function addField(k: number, type: FrontierSite, y: number): void {
   const p = LAYER.sites[k];
-  const field = fieldBuilding(type, p.x, y, p.z);
+  const field = fieldBuilding(type, p.x, y, p.z, ((LAYER.doc?.sites[k].turn ?? 0) * Math.PI) / 2);
   const label = new SiteLabel(siteName(k));
   const top =
     new THREE.Box3().setFromObject(field).max.y + (type === 'mercenary-hall' || type === 'lost-fort' ? 1.15 : 0.45);
@@ -121,7 +121,7 @@ function displayField(s: Shown, k: number): void {
     const point = LAYER.sites[k];
     s.field.visible = explored(point.x, point.z);
     if (s.vortex) s.vortex.rotation.z = G.time * 0.48;
-    if (s.cart) s.cart.position.z = 5.32 + cartTravel(!!G.scn.own[k], G.ecoT) * 0.45;
+    if (s.cart) s.cart.position.z = s.cart.userData.home + cartTravel(!!G.scn.own[k], G.ecoT) * 0.45;
   }
 }
 function paint(s: Shown, k: number): void {

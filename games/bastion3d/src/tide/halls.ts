@@ -176,7 +176,6 @@ export class Hall {
     group.add(model);
     this.foot = new T.Box3().setFromObject(model).min.y;
     group.scale.setScalar(s);
-    group.rotation.y = -Math.PI / 2;
     const add = (geo: T.BufferGeometry, mat: T.Material, order: number) => {
       const mesh = new T.Mesh(geo, mat);
       mesh.renderOrder = order;
@@ -188,7 +187,8 @@ export class Hall {
     if (id === 'B4') this.lock = pivot(group, model);
   }
   /** `top`: height its name hangs at. */
-  place(x: number, z: number, top: number): void {
+  place(x: number, z: number, top: number, yaw = 0): void {
+    this.group.rotation.y = yaw - Math.PI / 2;
     Object.assign(this, { x, z, top });
     this.group.position.set(x, groundY(x, z) - this.foot * this.s - 0.06, z);
   }

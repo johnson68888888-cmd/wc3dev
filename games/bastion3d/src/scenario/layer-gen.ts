@@ -2,8 +2,6 @@
 // camp anchor to the nearest open flat ground, clears trees around them, and fills the zone and landmark cell masks.
 // No three / DOM; no randomness (a map always resolves the same).
 
-import { DOMAIN_GAP } from '../data/domains.ts';
-import { frontierSite, SITE_PARTS } from '../data/frontier.ts';
 import { battleFront } from '../data/fronts.ts';
 import { isHallSite } from '../data/hall-posts.ts';
 import { lordCamp } from '../data/lords.ts';
@@ -15,10 +13,9 @@ import { G } from '../sim/game-state.ts';
 import { frontReserved } from '../world/front-grid.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
 import { Clearing } from './clearing.ts';
-import { domainTrails } from './domain-fill.ts';
+import { clearDomains } from './domain-fill.ts';
 import { openLayer, populate } from './frontier.ts';
-import { seated } from './hall-sites.ts';
-import { siteRadius } from './site-ground.ts';
+import { siteBoxes, siteRadius } from './site-ground.ts';
 
 export interface Spot {
   x: number;
@@ -71,21 +68,19 @@ function flatOpen(ix: number, iz: number, pad: number): boolean {
 function snapRange(): number {
   return MAP.start === undefined ? LAYER_RULE.snapR : Math.max(36, LAYER_RULE.snapR);
 }
-/** A spot with its own circle of ground (`r`, m), where that is wide. */
-type Taken = Spot & { r?: number };
-function claimed(taken: readonly Taken[], x: number, z: number, pad: number): boolean {
-  return taken.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < Math.max(APART, pad + (t.r ?? SITE_FOOT)) ** 2);
+function claimed(taken: readonly Spot[], x: number, z: number, pad: number): boolean {
+  return taken.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < Math.max(APART, pad + SITE_FOOT) ** 2);
 }
 /** Wide landmarks and their guards leave the capital its ground. */
 const nearBase = (x: number, z: number): boolean => (x - CAMP.x) ** 2 + (z - CAMP.z) ** 2 < LAYER_RULE.campNear ** 2;
-function suits(pick: Clearing, taken: readonly Taken[], c: number, pad: number): boolean {
+function suits(pick: Clearing, taken: readonly Spot[], c: number, pad: number): boolean {
   const [x, z] = [cellX(c), cellZ(c)];
   if (pick.isolatedAnchor(c) || (pad > PAD && nearBase(x, z))) return false;
   return flatOpen(c % N, (c / N) | 0, pad) && !claimed(taken, x, z, pad);
 }
 /** The open flat cell nearest the anchor within LAYER_RULE.snapR, away from `taken` spots (the anchor's own cell
  *  when none qualifies, so a broken anchor still shows where it was meant to be). */
-function snap(pick: Clearing, at: Anchor, taken: readonly Taken[], pad: number = PAD, r = snapRange()): Spot {
+function snap(pick: Clearing, at: Anchor, taken: readonly Spot[], pad: number = PAD, r = snapRange()): Spot {
   const ax = at[0] * HALF;
   const az = at[1] * HALF;
   let best = -1;
@@ -127,11 +122,7 @@ function box(p: Spot, w: number, h: number, visit: (cell: number) => void): void
 function bodyCells(p: Spot, k: number, visit: (c: number) => void): void {
   const site = LAYER.doc?.sites[k];
   if (!site) return;
-  const size = SITE_BODY[site.appearance ?? site.kind];
-  if (size) box(p, size[0], size[1], visit);
-  const type = frontierSite(site);
-  if (!type) return;
-  for (const [, x, z, w, h] of SITE_PARTS[type]) box({ x: p.x + Math.round(x), z: p.z + Math.round(z) }, w, h, visit);
+  for (const { x, z, w, h } of siteBoxes(site)) box({ x: p.x + x, z: p.z + z }, w, h, visit);
 }
 
 export function reserveSite(p: Spot, k: number): void {
@@ -169,12 +160,11 @@ export function layerGen(): void {
     felled.add(c);
   };
   const pick = new Clearing();
-  const taken: Taken[] = [];
+  const taken: Spot[] = [];
   for (const s of original.sites) {
-    const wide = isHallSite(s.appearance) ? siteRadius(s) : undefined;
-    const p = snap(pick, s.at, taken, wide ?? PAD);
-    taken.push({ ...p, r: wide });
-    LAYER.sites.push(seated(s, p));
+    const p = snap(pick, s.at, taken);
+    taken.push(p);
+    LAYER.sites.push(p);
   }
   for (const c of original.camps) LAYER.camps.push(snap(pick, c.at, taken, lordCamp(c.id)?.arena ?? PAD));
   const doc = populate(original, LAYER.sites, LAYER.camps, pick);
@@ -197,7 +187,7 @@ export function layerGen(): void {
     });
     if (zn.kind !== 'flood') disc(p.x, p.z, zn.r * LAYER_RULE.zoneClear, clear);
   });
-  domainTrails((x, z) => disc(x, z, DOMAIN_GAP.trail, clear));
+  clearDomains((x, z, r) => disc(x, z, r, clear));
   if (felled.size) dropTrees(felled);
 }
 

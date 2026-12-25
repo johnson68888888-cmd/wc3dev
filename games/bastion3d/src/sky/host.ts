@@ -100,6 +100,8 @@ export function guardStep(m: Fighter, dt: number, now: number): void {
     return;
   }
   if (m instanceof Emperor && m.asleep) m.rouse();
+  // his change throws everyone far off: he must not lie down again in the middle of it
+  if (m instanceof Emperor && m.sealed) Z.hitT[i] = now;
   fight(m, i, dt, now);
 }
 function fight(m: Fighter, i: number, dt: number, now: number): void {

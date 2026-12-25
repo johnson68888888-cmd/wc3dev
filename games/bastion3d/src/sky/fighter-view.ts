@@ -3,7 +3,7 @@ import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
 import { FAR_BODY, swapBodies } from '../caldera/canyon-lod.ts';
 import { isForm, SWAP } from '../data/sky-boss.ts';
-import { STATURE, UNIT, type UnitId, unitClip } from '../data/sky-units.ts';
+import { FORGE_SIZE, UNIT, type UnitId, unitClip } from '../data/sky-units.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { Puppet, shade } from '../legion/puppet.ts';
 import { CAM } from '../render/camera.ts';
@@ -45,7 +45,7 @@ export class Body {
     this.rig = new Puppet(skyModel(id));
     this.root = this.rig.root;
     this.root.rotation.order = 'YZX';
-    this.root.scale.setScalar(STATURE[id] ?? 1);
+    this.root.scale.setScalar(FORGE_SIZE);
     shade(this.root, false);
     let count = 0;
     let mat: T.Material | undefined;

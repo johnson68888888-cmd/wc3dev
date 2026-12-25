@@ -53,7 +53,7 @@ test('a deputy encloses the command centre with four real gates and extends the 
   ).toBe(true);
 }, 120000);
 test('a forward court joins the horde gate to an outer door on both flanks', () => {
-  const map = MAP_PRESETS.find((m) => m.id === 'iron_canyon')?.map;
+  const map = MAP_PRESETS.find((m) => m.id === 'frost_citadel')?.map;
   if (!map) throw Error('missing map');
   newGame(0.6, 29, map);
   const [x, z] = findRecommendedBase();

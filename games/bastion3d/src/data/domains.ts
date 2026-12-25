@@ -6,9 +6,11 @@ import type { FrontierSite, Wildlife } from './frontier.ts';
 import { STAG } from './lords.ts';
 
 export type DomainId = 'canyon' | 'grove' | 'court' | 'sky';
-/** Who stands where: degrees round the middle (0 is farthest from the player's base, clockwise from above) and the
- *  share of the radius. The ground found nearest to that is taken. */
-type Post<K extends string> = readonly [key: K, turn: number, out: number];
+/** Who stands where, as on a plan of the camp: metres across and metres towards its gate from the middle, and quarter
+ *  turns of a building's front (0: towards the gate, 1: towards the right, 3: the left). The plan as a whole is turned
+ *  so that the gate looks towards the player's base. */
+type Post<K extends string> = readonly [key: K, across: number, ahead: number];
+type House = readonly [key: FrontierSite, across: number, ahead: number, turn: 0 | 1 | 2 | 3];
 interface DomainDef {
   readonly name: string;
   readonly master: string;
@@ -16,10 +18,11 @@ interface DomainDef {
   readonly r: number;
   /** On the minimap, 0 to 255 each. */
   readonly colour: readonly [r: number, g: number, b: number];
-  /** Its landmarks, the wide ones first. */
-  readonly sites: readonly Post<FrontierSite>[];
+  /** The great house at the back, the others down both sides of the yard, facing each other. */
+  readonly sites: readonly House[];
   /** The lord, where he sleeps in the open and not at a palace's door. */
   readonly lord?: Post<string>;
+  /** They keep the gate. */
   readonly packs: readonly Post<Wildlife>[];
   /** What a small map has room for: an outlying corner of it, and no lord. */
   readonly march?: Pick<DomainDef, 'r' | 'sites' | 'packs'>;
@@ -28,87 +31,87 @@ export const DOMAIN: Readonly<Record<DomainId, DomainDef>> = {
   canyon: {
     name: t`熔岩峡谷`,
     master: t`焚山之主`,
-    r: 44,
+    r: 34,
     colour: [255, 116, 52],
     sites: [
-      ['iron-mine', 82, 0.6],
-      ['lost-fort', -82, 0.66],
-      ['mercenary-hall', 180, 0.22],
-      ['gem-mine', -32, 0.74],
+      ['lost-fort', 0, -21, 0],
+      ['iron-mine', -23, -7, 1],
+      ['gem-mine', 22, -7, 3],
+      ['mercenary-hall', -21, 13, 1],
     ],
-    lord: [CALDERA, 12, 0.66],
+    lord: [CALDERA, 0, -2],
     packs: [
-      ['stone-warden', -128, 0.62],
-      ['ogre', 128, 0.72],
-      ['bear', 178, 0.8],
-      ['wolf', -160, 0.84],
+      ['stone-warden', 21, 9],
+      ['ogre', 16, 20],
+      ['bear', -9, 27],
+      ['wolf', 7, 28],
     ],
     march: {
-      r: 24,
+      r: 21,
       sites: [
-        ['lost-fort', 0, 0.36],
-        ['gem-mine', 120, 0.62],
+        ['lost-fort', -7, -6, 0],
+        ['gem-mine', 9, -5, 0],
       ],
       packs: [
-        ['wolf', -120, 0.7],
-        ['bear', 180, 0.7],
+        ['wolf', 8, 12],
+        ['bear', -7, 13],
       ],
     },
   },
   grove: {
     name: t`荆棘古林`,
     master: t`荆冠鹿王`,
-    r: 42,
+    r: 34,
     colour: [112, 214, 84],
     sites: [
-      ['resin-works', 84, 0.62],
-      ['forest-depot', -84, 0.62],
-      ['warden-lodge', 180, 0.3],
+      ['warden-lodge', 0, -21, 0],
+      ['resin-works', -22, -5, 1],
+      ['forest-depot', 22, -5, 3],
     ],
-    lord: [STAG, 0, 0.62],
+    lord: [STAG, 0, -2],
     packs: [
-      ['tomb-oak', 44, 0.8],
-      ['iron-stag-beetle', -44, 0.82],
-      ['tusk-boar', 150, 0.8],
-      ['web-spider', -150, 0.8],
+      ['tomb-oak', 20, 13],
+      ['iron-stag-beetle', -20, 13],
+      ['tusk-boar', -9, 26],
+      ['web-spider', 9, 26],
     ],
     march: {
-      r: 24,
+      r: 21,
       sites: [
-        ['forest-depot', 0, 0.36],
-        ['resin-works', 120, 0.62],
+        ['forest-depot', -7, -6, 0],
+        ['resin-works', 8, -6, 0],
       ],
       packs: [
-        ['tusk-boar', -120, 0.7],
-        ['web-spider', 180, 0.7],
+        ['tusk-boar', -7, 13],
+        ['web-spider', 8, 13],
       ],
     },
   },
   court: {
     name: t`沉没王庭`,
     master: t`深渊女帝`,
-    r: 42,
+    r: 32,
     colour: [70, 168, 240],
     sites: [
-      ['court-palace', 0, 0.54],
-      ['court-spring', 100, 0.66],
-      ['court-vault', -100, 0.66],
-      ['court-temple', 172, 0.6],
-      ['court-stele', -146, 0.8],
+      ['court-palace', 0, -17, 0],
+      ['court-temple', -20, -4, 1],
+      ['court-spring', 20, -4, 3],
+      ['court-vault', -19, 15, 1],
+      ['court-stele', 18, 15, 3],
     ],
     packs: [],
   },
   sky: {
     name: t`苍穹神庭`,
     master: t`苍翼龙皇`,
-    r: 51,
+    r: 36,
     colour: [250, 212, 110],
     sites: [
-      ['sky-palace', 0, 0.57],
-      ['sky-works', -78, 0.62],
-      ['sky-vault', 76, 0.64],
-      ['sky-hive', 148, 0.68],
-      ['sky-shrine', -146, 0.7],
+      ['sky-palace', 0, -20, 0],
+      ['sky-works', -23, -4, 1],
+      ['sky-vault', 23, -4, 3],
+      ['sky-hive', -22, 16, 1],
+      ['sky-shrine', 22, 16, 3],
     ],
     packs: [],
   },
@@ -135,8 +138,9 @@ export const DOMAIN_GAP = {
   side: 12,
   /** Nobody founds a capital nearer than this. */
   found: 20,
-  /** Half the width of the ways cut through its woods. */
-  trail: 3.5,
+  /** Metres of its rim that keep their woods, and half the width of the way cut from its gate to open country. */
+  rim: 2,
+  trail: 4.5,
 } as const;
 /** A domain on the minimap: opacity of its ground and border (0 to 255), the border's width in cells, and its name
  *  (bone once known, dim before) over a dark edge. */

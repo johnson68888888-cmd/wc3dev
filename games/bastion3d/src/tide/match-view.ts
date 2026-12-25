@@ -44,12 +44,12 @@ export async function loadCourt(): Promise<void> {
 }
 
 /** The landmark `site` at (x, z), or nothing while its model is not there. */
-export function courtHall(site: CourtSite, x: number, z: number): Hall['group'] | undefined {
+export function courtHall(site: CourtSite, x: number, z: number, yaw: number): Hall['group'] | undefined {
   const k = LAYER.doc?.sites.findIndex((d) => d.appearance === site) ?? -1;
   const { model, top } = COURT_POSTS[site];
   const hall = kit.halls?.hall(model);
   if (!hall || k < 0) return;
-  hall.place(x, z, top);
+  hall.place(x, z, top, yaw);
   const held = !!G.scn.own[k];
   hall.opened = held && model === 'B4' ? DONE : -1;
   hall.stirred = held && model === 'B5' ? DONE : -1;

@@ -15,6 +15,7 @@ import {
   type FrontierSite,
   fieldModel,
   frontierSite,
+  HOUSE_SIZE,
   RECRUITS,
   SITE_PARTS,
   WILDLIFE,
@@ -29,6 +30,7 @@ import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { padRig } from '../heroes/rig-pad.ts';
+import { livenIdle } from '../render/idle-sway.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { renderer } from '../render/render.ts';
@@ -86,6 +88,7 @@ async function loadOne(files: ModelLoader, item: CanyonModel): Promise<void> {
   if ('actor' in item) {
     padRig(root);
     heroLayout(root);
+    livenIdle(clips);
     if (!item.actor.pacific) registerPortrait(key as Role, root, clips);
   }
   await coarseTwins(root, key, wood ? forestLod(key) : undefined);
@@ -148,17 +151,24 @@ function fieldNeeds(doc: MapLayer): Set<string> {
   return needed;
 }
 
-export function fieldBuilding(type: FrontierSite, x: number, y: number, z: number): T.Group {
-  if (isHallSite(type)) return (isCourtSite(type) ? courtHall(type, x, z) : skyHall(type, x, z)) ?? new T.Group();
+export function fieldBuilding(type: FrontierSite, x: number, y: number, z: number, yaw: number): T.Group {
+  if (isHallSite(type))
+    return (isCourtSite(type) ? courtHall(type, x, z, yaw) : skyHall(type, x, z, yaw)) ?? new T.Group();
   const group = new T.Group();
+  const k = HOUSE_SIZE[type] ?? 1;
   group.position.set(x, y, z);
+  group.rotation.y = yaw;
+  group.scale.setScalar(k);
   const base = scenery.get(type);
   if (!base) return group;
   group.add(woodlandModel(type) ? base : base.clone());
   for (const [key, dx, dz] of SITE_PARTS[type]) {
     const model = key === 'caravan-yak' ? caravan?.root : scenery.get(key)?.clone();
     if (!model) continue;
-    model.position.set(dx, fieldModel(key).lift ?? 0, dz);
+    // the mine's own gear grows with it; what others left lying about keeps its size
+    if (type !== 'iron-mine') model.scale.setScalar(fieldModel(key).scale / k);
+    model.position.set(dx / k, fieldModel(key).lift ?? 0, dz / k);
+    model.userData.home = dz / k;
     model.name = key;
     group.add(model);
   }

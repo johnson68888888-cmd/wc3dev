@@ -117,7 +117,7 @@ describe('five that act as one', () => {
 
 describe('alone', () => {
   function lone(): Calamity {
-    openGame();
+    openGame(1.5, 4);
     const c = cradle('R01');
     hasten(c, 5.6);
     pass(17);

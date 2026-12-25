@@ -39,9 +39,10 @@ const of = (id: UnitId): Fighter => {
 };
 const row = (m: Fighter): number => zRowOf(m.key, -1);
 const siteOf = (key: SkySite): number => LAYER.doc?.sites.findIndex((s) => s.appearance === key) ?? -1;
+const ahead = (m: Fighter, far: number): [number, number] => [m.x + Math.sin(m.yaw) * far, m.z + Math.cos(m.yaw) * far];
 /** A soldier who cannot fall, `far` metres before the guard's door. */
 function bait(m: Fighter, far: number): Soldier {
-  const s = uSpawn('guardsman', m.x, m.z + far, HUMAN);
+  const s = uSpawn('guardsman', ...ahead(m, far), HUMAN);
   s.hp = 1e6;
   s.def = { ...s.def, hp: 1e6, dmg: 0, spd: 0 };
   return s;
@@ -100,7 +101,7 @@ describe('a woken guard', () => {
 
   test('breaks a building in its reach that nobody defends', () => {
     const m = of('U01');
-    const b = placeBuilding('house', ...freeNearFp('house', m.x, m.z + 5), true);
+    const b = placeBuilding('house', ...freeNearFp('house', ...ahead(m, 5)), true);
     const hp = b.hp;
     for (let t = 0; t < 12; t++) {
       zDamage(row(m), 1, 'normal');

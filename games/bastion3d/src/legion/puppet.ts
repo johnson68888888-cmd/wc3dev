@@ -58,9 +58,9 @@ export class Puppet {
       this.places[k].copy(n.position);
     });
   }
-  /** Shows `clip` at `phase` (0..1), `blend` of the way from the held pose. */
+  /** Shows `clip` at `phase` (rounds; one below 0 counts on backwards), `blend` of the way from the held pose. */
   pose(clip: string, phase: number, blend: number): void {
-    const t = phase * (this.seconds.get(clip) ?? 0);
+    const t = (phase - Math.floor(phase)) * (this.seconds.get(clip) ?? 0);
     for (const { node, kind, read } of this.lanes.get(clip) ?? []) {
       const v = read.evaluate(t);
       if (kind === 'quaternion') node.quaternion.fromArray(v).normalize();
