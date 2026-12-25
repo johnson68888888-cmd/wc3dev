@@ -13,6 +13,7 @@ import { Lord } from './lord.ts';
 import { Mage } from './mage.ts';
 import { voidOf } from './realm.ts';
 import { MAGES } from './roster.ts';
+import { musterSpires } from './spire-roll.ts';
 import { stepCourt } from './step.ts';
 import { behindWard } from './wards.ts';
 import { sheltered } from './weaver.ts';
@@ -51,6 +52,7 @@ addHouse({
   take: (s, dmg, share) => HIRED.take(s, dmg, share),
   firm: (s) => !!HIRED.of(s)?.sealed,
   after(dt) {
+    musterSpires();
     stepCourt(dt, live);
     for (let k = MAGES.length - 1; k >= 0; k--) if (buried(MAGES[k])) MAGES.splice(k, 1);
   },

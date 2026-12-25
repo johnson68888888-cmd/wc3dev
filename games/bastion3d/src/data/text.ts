@@ -16,6 +16,8 @@ export const REASON = {
   needWorks: t`先占领龙脊机械工坊`,
   needShrine: t`先占领苍穹能源圣殿`,
   needEmperor: t`先击败野外的苍翼龙皇`,
+  needCollege: t`先占领星律学院`,
+  needMaster: t`先击败万法之主`,
   mechCap: t`最多同时拥有 {0} 座（含在建）`,
   noPower: t`缺电`,
   rushWait: t`超载装置还在冷却`,

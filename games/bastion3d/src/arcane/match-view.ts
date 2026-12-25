@@ -21,6 +21,7 @@ import { HALL_SHOWS } from './hall-show.ts';
 import type { Loom } from './loom.ts';
 import { CourtPiece } from './piece.ts';
 import { MAGES } from './roster.ts';
+import { prepareSpires, spireFrame } from './spire-view.ts';
 
 interface Hall {
   readonly site: ArcaneSite;
@@ -43,8 +44,7 @@ export const needsArcane = (): boolean =>
 /** Everybody who may be on screen at once from the start: two of the ranks, and each archmage's image. */
 const CREW: readonly MageId[] = [...LORDS, ...ARCHMAGES, ...COURT_RANKS, ...COURT_RANKS];
 export async function loadCourtHouse(): Promise<void> {
-  // its towers and wares cannot be built in a match
-  await loadArcane((id) => !/^(T0|C0)/.test(id));
+  await loadArcane();
   if (kit.view) return;
   void keepAtlas(sfxSkyUrl, SFX_SKY); // they share the forge's sounds
   const view = new ArcaneCourtView();
@@ -61,9 +61,11 @@ export async function loadCourtHouse(): Promise<void> {
     halls.set(site as ArcaneSite, { site: site as ArcaneSite, piece, size: s, work: 0 });
     scene.add(piece.root);
   }
+  prepareSpires();
   scene.add(view.group);
   addGuestView((gdt, a) => {
     for (const [k, hall] of placed) stand(k, hall, gdt);
+    spireFrame(G.time, gdt, a);
     view.frame(gdt, a);
   });
 }

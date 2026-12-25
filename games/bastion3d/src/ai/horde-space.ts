@@ -21,20 +21,22 @@ export function safePerimeter(key: BuildingKey, p: Footprint): boolean {
     if (Math.abs(p.cx - line.court.x) < r + 1.5 + w / 2 && Math.abs(p.cz - line.court.z) < r + 1.5 + depth / 2)
       return false;
   }
-  return safeStrip(p, w, depth);
+  return safeStrip(p, w, depth, 'fells' in d);
 }
-export function safeStrip(p: Footprint, w: number, depth: number): boolean {
+/** `fells`: trees round it do not count, they go with those under it. */
+export function safeStrip(p: Footprint, w: number, depth: number, fells = false): boolean {
   if (p.ix0 < 1 || p.iz0 < 1 || p.ix0 + w >= N || p.iz0 + depth >= N || p.cells.some(frontReserved)) return false;
   const start = p.iz0 * N + p.ix0;
-  return ring(start, w, depth, p) && freeDoors(p, w, depth);
+  return ring(start, w, depth, p, fells) && freeDoors(p, w, depth);
 }
-function ring(start: number, w: number, depth: number, p: Footprint) {
+function ring(start: number, w: number, depth: number, p: Footprint, fells: boolean) {
   if (!Number.isFinite(fDist[start]) && !Number.isFinite(fDist[p.cells[Math.floor(depth / 2) * w + Math.floor(w / 2)]]))
     return false;
   for (let z = -1; z <= depth; z++)
     for (let x = -1; x <= w; x++) {
       if (x >= 0 && x < w && z >= 0 && z < depth) continue;
-      if (gBlock[start + z * N + x] !== CELL.free) return false;
+      const cell = gBlock[start + z * N + x];
+      if (cell !== CELL.free && !(fells && cell === CELL.tree)) return false;
     }
   return true;
 }

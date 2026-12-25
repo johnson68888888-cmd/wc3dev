@@ -198,7 +198,7 @@ Record the following in the task report. Mark inapplicable items explicitly. Fla
       A new ranged attack needs a visible weapon, a working pivot and a matching launch point.
 - [ ] Add the exhibit to the [shared lab](../../games/bastion3d/tools/model-lab.md). Capture matching views on
       real WebGPU hardware and check the actual fight. Include close, battle and far views plus Ultra transitions.
-- [ ] For a new or reworked skill effect, pass the [effect acceptance list](effects.md#7-accept).
+- [ ] For a new or reworked skill effect, pass the [effect acceptance list](effects.md#8-accept).
 - [ ] Record frame time, draws and triangles on the same GPU and viewport before and after a model change.
       Run the applicable tests, full checks and build. Rebuild the offline client for game changes.
 

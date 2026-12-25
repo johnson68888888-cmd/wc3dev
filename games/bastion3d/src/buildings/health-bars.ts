@@ -2,6 +2,7 @@
 
 import { PREFS } from '../app/prefs.ts';
 import { inspectable } from '../buildings/scout.ts';
+import { ownShow } from '../data/def-shape.ts';
 import { garrisonPerch, perchScale } from '../data/garrison-slots.ts';
 import { colonySite } from '../data/horde-sites.ts';
 import { BUILDING_FX } from '../data/view.ts';
@@ -25,7 +26,7 @@ function barShown(b: Building): boolean {
 function barBase(b: Building): number {
   const v = bldView(b);
   const g = v?.y ?? groundY(b.x, b.z);
-  if (b.def.mech || b.def.cradle) return g + b.def.h * b.prog;
+  if (ownShow(b.def)) return g + b.def.h * b.prog;
   if (b.def.wall || b.def.key === 'D01') return g + b.def.h;
   if (!b.done && isHordeModel(modelKey(b))) return g + b.def.w * 0.68 * cocoonScale(b.prog);
   if (!b.done) return siteCut(modelTop(modelKey(b)), g, b.prog) + BUILDING_FX.site.above;

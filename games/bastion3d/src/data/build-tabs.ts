@@ -1,5 +1,6 @@
 // Player command pages. BUILD_ORDER remains the complete construction catalogue for planners and AI.
 
+import { SPIRE_KEYS } from './arcane-spires.ts';
 import { BUILD_ORDER } from './buildings.ts';
 import { GUN_KEYS, PLANT_KEYS } from './sky-grid.ts';
 
@@ -12,6 +13,7 @@ export const BUILD_GROUPS = {
   奇迹: ['lordAltar'],
   机械: GUN_KEYS,
   电力: PLANT_KEYS,
+  奥术: SPIRE_KEYS,
 } as const satisfies Record<string, readonly BuildChoice[]>;
 /** The player's own tab of favourite buildings (an id shown through tr, like the group names). */
 export const FAVORITES_TAB = '常用';
@@ -23,9 +25,11 @@ export const BUILD_TABS: readonly BuildTab[] = [
 export const BUILD_LIMIT = 15;
 export const DEFAULT_FAVORITES = [...BUILD_ORDER.slice(0, 10), 'frost', 'gate'] as const;
 
-/** The tabs of a map: those of the machines only where the sky forge stands. */
-export const buildTabs = (forge: boolean): readonly BuildTab[] =>
-  forge ? BUILD_TABS : BUILD_TABS.filter((tab) => tab !== '机械' && tab !== '电力');
+/**
+ * The tabs of a map: those of the machines only where the sky forge stands, that of the spires where the court does.
+ */
+export const buildTabs = (forge: boolean, court: boolean): readonly BuildTab[] =>
+  BUILD_TABS.filter((tab) => (tab === '奥术' ? court : forge || (tab !== '机械' && tab !== '电力')));
 
 /** Next or previous of `tabs`, wrapping around. */
 export function nextBuildTab(cur: BuildTab, dir: -1 | 1, tabs: readonly BuildTab[]): BuildTab {

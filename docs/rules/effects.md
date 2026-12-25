@@ -69,7 +69,15 @@ itself is a snap: weapon or hand down in under 0.1 s, the mass on the ground 0.2
 Give mass weight: gravity on every piece, an overshoot when slabs heave up, a short roll, then sinking. A projectile
 burns on its leading face and leaves its trail behind.
 
-## 6. Build
+## 6. Buildings
+
+Every neutral landmark and horde workshop shows its trade at rest: forge sparks, chimney smoke, spray, spores. Anchor
+each effect to a point measured on the model, so it turns with the building. Write neutral ones in
+`legion/works-houses.mjs` and draw them from the shared pools of `legion/works-air.mjs`. At rest a workshop runs at
+about half strength and an unclaimed landmark at 0.72; work or ownership brings it to full. No floating light balls or
+rings.
+
+## 7. Build
 
 - Place every piece from the cast's own age and a seeded hash, with no per-frame state (`caldera-spells.ts`). Pause,
   half speed, loop and scrubbing back then agree. Only world marks keep state.
@@ -78,7 +86,7 @@ burns on its leading face and leaves its trail behind.
   Skip empty ground early in the shader. Load everything before `compileAhead`: 0 pipelines compiled in play.
 - Surfaces and solid pieces come from Tripo. Code makes fire, smoke, light, cracks and motion.
 
-## 7. Accept
+## 8. Accept
 
 - [ ] Compare old and new in the model lab from the same camera: idle, walking, and each cast at five or more ages.
 - [ ] Look close, at battle zoom and far; by day and night; at normal and half speed.

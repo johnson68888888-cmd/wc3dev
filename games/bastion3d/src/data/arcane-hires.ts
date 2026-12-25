@@ -51,8 +51,8 @@ export const ARCANE_UNITS = {
   [KEY['arc-E03R']]: pay('E03R', 700, 7, 26),
   [KEY['arc-E04R']]: pay('E04R', 560, 6, 22),
   [KEY['arc-E05R']]: pay('E05R', 600, 6, 24),
-  [KEY['arc-F1']]: pay('F1', 2200, 18, 45),
+  [KEY['arc-F1']]: pay('F1', 2800, 20, 45),
   // never sold: what the master turns into
-  [KEY['arc-S03A']]: pay('S03A', 2200, 18, 45),
-  [KEY['arc-S07']]: pay('S07', 2200, 18, 45),
+  [KEY['arc-S03A']]: pay('S03A', 2800, 20, 45),
+  [KEY['arc-S07']]: pay('S07', 2800, 20, 45),
 };

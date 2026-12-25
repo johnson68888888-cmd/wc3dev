@@ -1,6 +1,7 @@
 // Building material: wood takes more normal and less siege damage than stone; flesh (the horde's) takes both evenly.
 // Derived from the key, not saved.
 
+import { SPIRE_KEYS, type SpireKey } from './arcane-spires.ts';
 import type { BuildingKey } from './buildings.ts';
 import { NEST_KEYS, type NestKey } from './calamity-nests.ts';
 import type { AtkType } from './damage.ts';
@@ -12,6 +13,7 @@ export type Material = 'wood' | 'stone' | 'flesh' | 'metal';
 export const BLD_MATERIAL = {
   ...(Object.fromEntries(COLONY_KEYS.map((k) => [k, 'flesh'])) as Record<ColonyKey, 'flesh'>),
   ...(Object.fromEntries(MECH_KEYS.map((k) => [k, 'metal'])) as Record<MechKey, 'metal'>),
+  ...(Object.fromEntries(SPIRE_KEYS.map((k) => [k, 'stone'])) as Record<SpireKey, 'stone'>),
   ...(Object.fromEntries(NEST_KEYS.map((k) => [k, 'flesh'])) as Record<NestKey, 'flesh'>),
   house: 'wood',
   saw: 'wood',

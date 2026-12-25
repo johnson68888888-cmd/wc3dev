@@ -1,7 +1,7 @@
 // Pay for a connected curtain in one think. Both flanks and the gate apron must remain passable around the ends.
 
 import { BLD, type Building, footprint } from '../buildings/buildings.ts';
-import { buildCheck, placeCheck } from '../buildings/tech.ts';
+import { buildCheck, groundWhy } from '../buildings/tech.ts';
 import { BDEF } from '../data/buildings.ts';
 import { oriented } from '../data/footprint.ts';
 import { INDUSTRY as I } from '../data/horde-industry.ts';
@@ -13,6 +13,7 @@ import { CAMP, CELL, cellIdx, gBld, gBlock } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
 import { natural } from './curtain.ts';
 import type { Horde } from './faction-state.ts';
+import { stepAside } from './horde-aside.ts';
 import { defendColony } from './horde-battery.ts';
 import { bankCourt } from './horde-curtain.ts';
 import type { Rampart as Line } from './horde-industry-state.ts';
@@ -38,7 +39,7 @@ function ringClear(x: number, z: number, r: number) {
       const c = cellIdx(x + a, z + d);
       if (borderBlocked(c)) return false;
       if (reach !== r) continue;
-      if (placeCheck(H, BDEF.D01, footprint(BDEF.D01, x + a, z + d), true, true)) return null;
+      if (groundWhy(H, BDEF.D01, footprint(BDEF.D01, x + a, z + d), true)) return null;
       cells.push(c);
     }
   return openRing(cells);
@@ -165,14 +166,24 @@ function build(line: Line, side = 0) {
     const d = oriented(o.key, o.vertical);
     if (SOL.some((u) => u.alive && Math.abs(u.x - o.x) < d.w / 2 + 1 && Math.abs(u.z - o.z) < (d.depth ?? d.w) / 2 + 1))
       return false;
-    if (buildCheck(H, d, footprint(d, o.x, o.z))) return false;
+    if (groundWhy(H, d, footprint(d, o.x, o.z))) return false;
     meat += d.essence ?? 0;
     bone += d.bone ?? 0;
   }
   const w = wallet(H);
-  if (w.essence < meat + stock(side) || w.bone < bone) return false;
+  if (w.essence < meat + stock(side) || w.bone < bone || !swept(line, orders)) return false;
   for (const o of orders) if (issue({ t: 'build', f: H, ...o })) return false;
   return true;
+}
+/** Sends the horde's own off the ground of `orders`; whether nobody is left on it. */
+function swept(line: Line, orders: ReturnType<typeof section>): boolean {
+  let clean = true;
+  for (const o of orders) {
+    const d = oriented(o.key, o.vertical);
+    stepAside(line, o.x, o.z, d.w, d.depth ?? d.w);
+    if (buildCheck(H, d, footprint(d, o.x, o.z))) clean = false;
+  }
+  return clean;
 }
 function plan(b: Building, offset: number) {
   const dx = CAMP.x - b.x;

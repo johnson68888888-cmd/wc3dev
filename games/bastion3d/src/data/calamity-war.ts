@@ -7,7 +7,7 @@ import { price } from './horde-sites.ts';
 /** How the five come back. */
 export const SEAL = {
   /** Share of its walls a nest can lose within so many seconds, whoever beats on them. */
-  shell: { share: 0.032, within: 2 },
+  shell: { share: 0.02, within: 2 },
   /** Seconds a nest takes to break out of the ground, and to sink into it. */
   rises: 5,
   sinks: 4,

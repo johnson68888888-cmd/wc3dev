@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import { inspectable } from '../buildings/scout.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
+import { ownShow } from '../data/def-shape.ts';
 import { HORDE_ART } from '../data/horde-art.ts';
 import { colonySite } from '../data/horde-sites.ts';
 import { BUILDING_FX, DAMAGE_FX } from '../data/view.ts';
@@ -14,6 +15,7 @@ import { detachSite, hasSite, showSite } from '../legion/sites.ts';
 import works from '../legion/works.mjs';
 import { inView } from '../render/in-view.ts';
 import { onDetail, scene } from '../render/render.ts';
+import { housesView } from '../scenario/house-view.ts';
 import { G } from '../sim/game-state.ts';
 import { LAYOUT } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
@@ -205,7 +207,7 @@ export function bView(dt: number): void {
   works.begin(G.time);
   for (const b of BLD) {
     if (!b.alive) continue;
-    if (b.def.mech || b.def.cradle || hiddenBuilding(b)) continue; // sky/mech-view.ts, calamity/view.ts
+    if (ownShow(b.def) || hiddenBuilding(b)) continue; // sky/mech-view.ts, arcane/spire-view.ts, calamity/view.ts
     drawDefense(b, dt);
     if (b.def.key === 'D01' && modelKey(b) === 'swall') continue;
     if (b.def.wall && b.def.key !== 'gate') {
@@ -217,6 +219,7 @@ export function bView(dt: number): void {
     if (showSite(b, v.group, dt)) place(v);
     updateWork(b, v, dt);
   }
+  housesView();
   works.end();
   defensesEnd();
   studyEffects(bldView);

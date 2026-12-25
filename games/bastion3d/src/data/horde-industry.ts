@@ -32,7 +32,7 @@ export const INDUSTRY = {
   escortRadius: 18,
   escortSlots: [1, 1, 2, 2, 3],
   courtRadius: [6, 7, 5],
-  bankRadius: [5, 6, 7, 8, 9],
+  bankRadius: [5, 6, 7, 8, 9, 11, 13, 15],
   wallStages: 4,
   apron: 5,
   bastion: 4,
@@ -52,7 +52,12 @@ export const INDUSTRY = {
   factoryRadius: 25,
   trainGap: [40, 32, 24, 20, 18],
   campaignReserve: [140, 150, 180, 200, 230],
+  /** Metres past a nest's side within which its works are set; a boss temple goes round the walls. */
+  siteReach: 10,
+  templeReach: 20,
   wallRetry: 15,
+  /** Metres the dead on a wall line step off it. */
+  aside: 1.8,
   memory: 0.93,
   stock: [55, 65, 75, 85, 95],
   offering: 6,

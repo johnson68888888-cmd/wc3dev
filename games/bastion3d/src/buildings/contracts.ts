@@ -34,6 +34,9 @@ export function contractNeed(f: number, key: string): string {
 /** The map has the workshop that teaches machines. */
 export const hasWorks = (): boolean => !!LAYER.doc?.sites.some((s) => s.appearance === 'sky-works');
 
+/** The map has the college that teaches the towers of the court. */
+export const hasCollege = (): boolean => !!LAYER.doc?.sites.some((s) => s.appearance === 'arcane-college');
+
 /** Landmark `site` is on the map and ours. */
 export const holdsSite = (site: FrontierSite): boolean =>
   !!LAYER.doc?.sites.some((s, k) => s.appearance === site && !!G.scn.own[k]);
@@ -45,9 +48,20 @@ export function mechNeed(f: number, { key, mech }: BuildingDef): string {
   if (mech.tier === 'dragon' && !G.scn.emperorFell) return why('needEmperor');
   if (!holdsSite('sky-works')) return why('needWorks');
   if (mech.tier === 'high' && !holdsSite('sky-shrine')) return why('needShrine');
-  if (!mech.cap) return '';
+  return capNeed(f, key, mech.cap);
+}
+function capNeed(f: number, key: string, cap = 0): string {
+  if (!cap) return '';
   const n = BLD.reduce((sum, b) => sum + Number(b.alive && b.f === f && b.def.key === key), 0);
-  return n < mech.cap ? '' : why('mechCap', mech.cap);
+  return n < cap ? '' : why('mechCap', cap);
+}
+/** Why faction `f` may not raise tower `def` of the court now, or ''. */
+export function spireNeed(f: number, { key, spire }: BuildingDef): string {
+  if (!spire) return '';
+  if (f !== HUMAN) return why('notBuilder');
+  if (spire.master && !masterFell('arcane-palace')) return why('needMaster');
+  if (!holdsSite('arcane-college')) return why('needCollege');
+  return capNeed(f, key, spire.cap);
 }
 
 export function contracts(f: number, key: string): readonly UnitKey[] {

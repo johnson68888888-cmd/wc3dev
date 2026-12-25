@@ -33,6 +33,7 @@ import { investDistrict } from './district.ts';
 import { underArmed } from './forecast.ts';
 import { raiseMachines } from './mech-plan.ts';
 import { OWN } from './own-view.ts';
+import { raiseSpires } from './spire-plan.ts';
 import { investStock } from './stock-plan.ts';
 
 const readyBarracks = (b: Building): boolean => b.def.key === 'barracks' && available(b);
@@ -214,7 +215,7 @@ function develop() {
   const canStudy = !!playerDeputy().army && G.wave >= CITY.improve;
   const missing = canStudy && ARMY.tech.some((k) => G.tech[k] < TECH_DEF[k].cost.length);
   if (missing && research()) return true;
-  if (raiseMachines() || investStock() || raiseBattery() || balanceCity()) return true;
+  if (raiseMachines() || raiseSpires() || investStock() || raiseBattery() || balanceCity()) return true;
   return canStudy && !missing && research();
 }
 function startInfrastructure() {

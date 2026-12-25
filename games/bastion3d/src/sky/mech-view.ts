@@ -3,16 +3,14 @@
 // current is gone.
 import * as T from 'three/webgpu';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { riseFx, wearFx } from '../buildings/rise-fx.ts';
 import { inspectable } from '../buildings/scout.ts';
-import { BLD_RULES } from '../data/building-rules.ts';
 import type { MechDef } from '../data/def-shape.ts';
 import { MECH_TABLE, WARD } from '../data/sky-grid.ts';
 import { SUPPLY, type Supply } from '../data/sky-lab.ts';
 import { FORGE_SIZE } from '../data/sky-units.ts';
 import { isTower } from '../data/sky-war.ts';
-import { BUILDING_FX } from '../data/view.ts';
-import { addFlame, type Flame, removeFlame } from '../fire/flames.ts';
-import { fxDust, fxSparks, R } from '../fx/particles.ts';
+import { type Flame, removeFlame } from '../fire/flames.ts';
 import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
 import { hasSky, skyModel } from './files.ts';
@@ -100,30 +98,6 @@ function drop(body: Body): void {
 }
 const supplyOf = (w: Works | undefined): Supply => (!w?.run ? 'off' : w.rush > 0 ? 'over' : 'on');
 
-function rise(body: Body, dt: number): void {
-  const { b, m } = body;
-  m.root.scale.y = Math.max(0.02, b.prog);
-  m.glow.value = 0;
-  const d = BUILDING_FX.siteDust;
-  if (R() >= dt * d.rate) return;
-  const [x, z] = [b.x + (R() - 0.5) * b.def.w, b.z + (R() - 0.5) * (b.def.depth ?? b.def.w)];
-  fxDust(x, z, 1, d.spd, d.size);
-  fxSparks(x, m.root.position.y + b.def.h * b.prog, z, 4, 3);
-}
-/** Flames on a wreck, sparks of the hammers. */
-function wear(body: Body, dt: number): void {
-  const { b, m } = body;
-  const hurt = b.hp < b.mhp * BLD_RULES.ignite;
-  if (hurt && !body.flame) body.flame = addFlame(m.root, 0, b.def.h * 0.6, 0, 0.5 + b.def.w * 0.08);
-  else if (!hurt && body.flame) {
-    removeFlame(body.flame);
-    body.flame = undefined;
-  }
-  const s = BUILDING_FX.repairSparks;
-  if (b.rep <= 0 || R() >= dt * s.rate) return;
-  const a = b.def.w * s.area;
-  fxSparks(b.x + (R() - 0.5) * a, m.root.position.y + b.def.h * R(), b.z + (R() - 0.5) * a, s.n, s.spd);
-}
 function light(m: Machine, supply: Supply, dt: number): void {
   m.glow.value += (SUPPLY[supply].glow * (1 + m.charge * 1.8) - m.glow.value) * Math.min(1, dt * 5);
 }
@@ -134,11 +108,12 @@ function follow(body: Body, dt: number): Plant | undefined {
   mark.visible = false;
   if (!m.root.visible) return;
   if (!b.done) {
-    rise(body, dt);
+    m.glow.value = 0;
+    riseFx(b, m.root, dt);
     return;
   }
   m.root.scale.y = 1;
-  wear(body, dt);
+  body.flame = wearFx(b, m.root, body.flame, dt);
   const w = worksOf(b);
   mark.visible = !!w && !w.run;
   if (w?.off) mark.material = signs?.off ?? mark.material;

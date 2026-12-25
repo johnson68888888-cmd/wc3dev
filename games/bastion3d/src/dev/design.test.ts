@@ -218,6 +218,9 @@ test('DESIGN.md wave rules match the wave tables', () => {
     `第 ${WAVES} 波四面同时来袭约 \`${W.size.final} × 难度\` 只 + 尸王。来袭前 ${W.warnBefore} 秒预警`,
   );
   expect(md).toContain(
+    `噩梦的波次兵改用 \`1 + ${W.nightHpPerWave}(k − 1)\` 倍生命、\`1 + ${W.nightDmgPerWave}(k − 1)\` 倍攻击`,
+  );
+  expect(md).toContain(
     `地狱的波次兵改用 \`1 + ${W.hellHpPerWave}(k − 1)\` 倍生命、\`1 + ${W.hellDmgPerWave}(k − 1)\` 倍攻击`,
   );
   expect(md).toContain(`撑过 ${WAVES} 波尸潮，第 ${WAVES} 波首领`);

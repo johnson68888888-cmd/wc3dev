@@ -3,7 +3,7 @@
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, type Footprint, footprint } from '../buildings/buildings.ts';
 import { sawPreview } from '../buildings/sawmill.ts';
-import { buildCheck, SHORE_REACH } from '../buildings/tech.ts';
+import { buildCheck, SHORE_REACH, wide } from '../buildings/tech.ts';
 import { CITY as C } from '../data/ai.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
@@ -209,7 +209,7 @@ function reserved(def: BuildingDef, fp: Footprint): boolean {
 
 /** Current site verdict for both the deputy and the queue tooltip. */
 export function siteBlock(def: BuildingDef, fp: Footprint): string {
-  if (!visibleSite(fp, !!def.mech)) return why('noSight');
+  if (!visibleSite(fp, wide(def))) return why('noSight');
   return buildCheck(HUMAN, def, fp) || (keepsRoutes(def, fp) ? '' : why('noRoute'));
 }
 

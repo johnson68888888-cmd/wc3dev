@@ -1,6 +1,8 @@
 // Vitest: which buildings rise as sites, the cut rising from the ground over the whole model, the Tripo scaffold.
+
 import { describe, expect, it } from 'vitest';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
+import { ownShow } from '../data/def-shape.ts';
 import { BUILDING_FX } from '../data/view.ts';
 import { SITE_KEYS, siteCut, trestleHeight, trestleWidth } from './site-logic.ts';
 
@@ -11,7 +13,7 @@ describe('site view logic', () => {
     const defs = Object.values(BDEF) as BuildingDef[];
     expect([...SITE_KEYS].sort()).toEqual(
       defs
-        .filter((d) => !d.wall && !d.mech && !d.cradle)
+        .filter((d) => !d.wall && !ownShow(d))
         .map((d) => d.key)
         .sort(),
     );

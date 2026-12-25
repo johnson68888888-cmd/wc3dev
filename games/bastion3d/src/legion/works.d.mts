@@ -9,6 +9,7 @@ declare const works: {
   prepare(mesh: Mesh, id: string, low: Uint32Array): void;
   mount(root: Object3D, id: string): WorksView;
   factory(root: Object3D, id: string, elapsed: number, progress: number): void;
+  idle(root: Object3D, id: string, seconds: number): void;
   begin(seconds: number): void;
   end(): void;
 };

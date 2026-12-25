@@ -6,11 +6,14 @@ import machinesHd from '../../assets/icons/2x/machines.webp';
 import magesHd from '../../assets/icons/2x/mages.webp';
 import mechHd from '../../assets/icons/2x/mech.webp';
 import retinueHd from '../../assets/icons/2x/retinue.webp';
+import spiresHd from '../../assets/icons/2x/spires.webp';
 import colony from '../../assets/icons/colony.webp';
 import machines from '../../assets/icons/machines.webp';
 import mages from '../../assets/icons/mages.webp';
 import mech from '../../assets/icons/mech.webp';
 import retinue from '../../assets/icons/retinue.webp';
+import spires from '../../assets/icons/spires.webp';
+import { SPIRE_KEYS } from '../../data/arcane-spires.ts';
 import { ARCANE_KEY, type ArcaneGuard } from '../../data/arcane-wild.ts';
 import { MECH_KEYS, MECH_TABLE } from '../../data/sky-grid.ts';
 import { SKY_KEY } from '../../data/sky-wild.ts';
@@ -33,5 +36,6 @@ export const STILLS: readonly (readonly [readonly [string, string], number, numb
     ['blood-guard', 'blood-warlock', 'blood-headsman', 'blood-coffin', 'H01', 'H02', 'H03', 'H04'],
   ],
   [[mages, magesHd], 5, 3, COURT.map((id) => ARCANE_KEY[`arc-${id}` as ArcaneGuard])],
+  [[spires, spiresHd], 4, 2, SPIRE_KEYS],
   [[colony, colonyHd], 8, 4, COLONY.split(' ')],
 ];

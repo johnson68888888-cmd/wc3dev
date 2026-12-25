@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
+import { SPIRE_KEYS } from '../data/arcane-spires.ts';
 import { BASINS, FOUNTAIN, SHRINE_FALL, STUDY_GEMS } from '../data/building-flow.ts';
 import {
   BUILDING_SURFACES,
@@ -63,7 +64,7 @@ interface PackedStudy {
 }
 test('the study includes both factions and every footprint', () => {
   const keys = Object.keys(BDEF)
-    .filter((k) => !colonySite(k) && !isMech(k) && !nestKindOf(k))
+    .filter((k) => !colonySite(k) && !isMech(k) && !(SPIRE_KEYS as readonly string[]).includes(k) && !nestKindOf(k))
     .sort();
   expect(Object.keys(BUILDING_SURFACES).sort()).toEqual(keys);
   expect(['cc', 'wall', 'swall', ...STUDY_CAMP.map(([k]) => k)].sort()).toEqual(keys);

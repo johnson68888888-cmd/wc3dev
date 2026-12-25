@@ -73,20 +73,32 @@ export const inArcane = (zone: ArcaneZone): ArcaneId[] => ARCANE_IDS.filter((id)
 
 interface SpireDef {
   readonly range: number;
+  /** Share of the size it was modelled in, on the lab page as in a match. */
+  readonly size: number;
   readonly dmg: number;
   readonly every: number;
   /** Seconds from the first light to the spell. */
   readonly windup: number;
-  /** Height its spell leaves at, and metres before its middle. */
+  /** Height its spell leaves at, and metres before its middle, as modelled. */
   readonly top: number;
   readonly ahead: number;
   readonly note: string;
 }
 /** The well's range is its ground: there the towers hand each other their spells. */
 export const SPIRE = {
-  T01: { range: 34, dmg: 0, every: 0, windup: 0, top: 3.4, ahead: 0, note: '泉域内各塔法术接力；域外照常独立攻击' },
+  T01: {
+    range: 24,
+    size: 0.45,
+    dmg: 0,
+    every: 0,
+    windup: 0,
+    top: 3.4,
+    ahead: 0,
+    note: '泉域内各塔法术接力；域外照常独立攻击',
+  },
   T02: {
-    range: 38,
+    range: 26,
+    size: 0.5,
     dmg: 85,
     every: 4.2,
     windup: 0.9,
@@ -95,7 +107,8 @@ export const SPIRE = {
     note: '龙口喷出火河横扫敌群，留下一片火海；烧到霜印触发蒸汽冲击',
   },
   T03: {
-    range: 40,
+    range: 28,
+    size: 0.55,
     dmg: 95,
     every: 3.4,
     windup: 0.8,
@@ -104,7 +117,8 @@ export const SPIRE = {
     note: '闪电连跳多个敌人，再引一道天雷劈开地面',
   },
   T04: {
-    range: 38,
+    range: 28,
+    size: 0.54,
     dmg: 170,
     every: 4,
     windup: 0.8,
@@ -113,7 +127,8 @@ export const SPIRE = {
     note: '巨型冰陨砸进敌群，冰林破土而出，减速并挂霜印',
   },
   T05: {
-    range: 48,
+    range: 36,
+    size: 0.55,
     dmg: 120,
     every: 4,
     windup: 1,
@@ -123,6 +138,7 @@ export const SPIRE = {
   },
   T06: {
     range: 0,
+    size: 0.5,
     dmg: 0,
     every: 0,
     windup: 0,
@@ -131,7 +147,8 @@ export const SPIRE = {
     note: '护罩只在飞弹撞上的位置亮起，挡满次数后碎裂，把周围敌人震飞，稍后重生',
   },
   T07: {
-    range: 60,
+    range: 44,
+    size: 0.58,
     dmg: 260,
     every: 3,
     windup: 0.9,
@@ -152,8 +169,17 @@ export const LANCE_HINGE = { y: 1.6, z: 0 } as const;
 export const BLADE = { lasts: 0.7, side: 14, cuts: 15, r: 4, after: 0.12, dip: 0.22, hold: 0.32 } as const;
 /** Then the whole furrow goes up at once: metres before and behind it, share of the tower's damage. */
 export const UPHEAVAL = { near: 5, beyond: 11, share: 4, push: 4, stun: 1.2 } as const;
-export const SPIRE_DOME = { r: 15, shots: 40, back: 7, bursts: 18, dmg: 240 } as const;
-/** Pairings the high tower waits for; stars that fall, the last of them much the greatest. */
-export const SENTENCE = { needs: 4, warns: 1.5, r: 12, stars: 9, apart: 0.11, last: 0.75, great: 10 } as const;
+export const SPIRE_DOME = { r: 13, shots: 40, bears: 1800, back: 20, bursts: 16, dmg: 240 } as const;
+/** Pairings the high tower waits for, or seconds without any; stars that fall, the last of them much the greatest. */
+export const SENTENCE = {
+  needs: 4,
+  alone: 45,
+  warns: 1.5,
+  r: 12,
+  stars: 9,
+  apart: 0.11,
+  last: 0.75,
+  great: 10,
+} as const;
 export type SpireId = keyof typeof SPIRE;
 export const isSpire = (id: string): id is SpireId => id in SPIRE;

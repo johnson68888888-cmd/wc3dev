@@ -6,6 +6,7 @@ import { t } from '../i18n/t.ts';
 import { gridNow, WORKS, type Works, worksOf } from '../sky/grid.ts';
 import { TOWERS } from '../sky/roster.ts';
 import type { StatRow } from './sel-card.tsx';
+import { spireRows } from './spire-rows.ts';
 import type { Shown } from './status-row.tsx';
 
 /** The grid's account by kind: what gives, what takes, who was cut off. */
@@ -46,7 +47,7 @@ export function mechStatus(b: Building): Shown[] {
 /** Its rows in the panel: current, and what a shield still bears. */
 export function mechRows(b: Building): StatRow[] {
   const { mech }: BuildingDef = b.def;
-  if (!mech) return [];
+  if (!mech) return spireRows(b);
   const row: StatRow = {
     label: mech.power > 0 ? t`发电` : t`耗电`,
     value: String(Math.abs(mech.power)),

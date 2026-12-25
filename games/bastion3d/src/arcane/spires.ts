@@ -2,6 +2,7 @@
 // what the next one's bolt or flame sets off, and what the high tower counts.
 
 import { BLADE, LANCE_HINGE, LANCE_SEAT, SENTENCE, SPIRE, SPIRE_DOME, type SpireId } from '../data/arcane-lab.ts';
+import { SPIRE_AFTER } from '../data/arcane-spires.ts';
 import type { P3 } from '../sky/act-kit.ts';
 import { blast, nearest } from '../sky/blows.ts';
 import type { By } from '../sky/war.ts';
@@ -23,6 +24,8 @@ export class Spire {
   pyaw: number;
   /** Way the building itself stands: only the lance on its turntable follows a foe. */
   readonly front: number;
+  /** The building it belongs to in a match, -1: none. */
+  own = -1;
   /** Seconds into its cast, below 0: at rest. */
   t = -1;
   mark = 0;
@@ -30,7 +33,7 @@ export class Spire {
   charge = 0;
   readonly aim = { x: 0, z: 0 };
   private rest = 0;
-  private dome: Ward | undefined;
+  private up = false;
   private down = 0;
   /** How far the lance's barrel is bowed towards its foe, a step ago too. */
   dip = 0;
@@ -55,7 +58,7 @@ export class Spire {
   }
   /** Where its spell leaves it. */
   muzzle(yaw = this.yaw, dip = this.dip): P3 {
-    const { top, ahead } = SPIRE[this.id];
+    const { size, top, ahead } = SPIRE[this.id];
     const lance = this.id === 'T05';
     const way = lance ? yaw : this.front;
     let [up, out] = [top, ahead];
@@ -65,7 +68,8 @@ export class Spire {
       up = axle + h * Math.cos(dip) - d * Math.sin(dip);
       out = LANCE_SEAT.z + d * Math.cos(dip) + h * Math.sin(dip);
     }
-    return [this.x + Math.sin(way) * out, groundY(this.x, this.z) + up, this.z + Math.cos(way) * out];
+    out *= size;
+    return [this.x + Math.sin(way) * out, groundY(this.x, this.z) + up * size, this.z + Math.cos(way) * out];
   }
   /** Way, bow of the barrel and foot of the beam `u` of the way through its cut. */
   beamAt(u: number): { yaw: number; dip: number; foot: [number, number] } {
@@ -73,9 +77,15 @@ export class Spire {
     const yaw = this.sweep + sweepAt(out, u);
     return { yaw, dip: bowed(out), foot: [this.x + Math.sin(yaw) * out, this.z + Math.cos(yaw) * out] };
   }
-  /** The barrier is up. */
-  get sheltering(): boolean {
-    return !!this.dome && WARDS.includes(this.dome) && this.dome.left > 0;
+  /** Its barrier while that holds. */
+  get dome(): Ward | undefined {
+    const w = this.id === 'T06' ? WARDS.find((d) => !d.who && d.x === this.x && d.z === this.z) : undefined;
+    return w && w.left > 0 && w.held < SPIRE_DOME.bears ? w : undefined;
+  }
+  /** Takes its barrier away. */
+  lower(): void {
+    const k = this.id === 'T06' ? WARDS.findIndex((d) => !d.who && d.x === this.x && d.z === this.z) : -1;
+    if (k >= 0) WARDS.splice(k, 1);
   }
   step(dt: number): void {
     this.pyaw = this.yaw;
@@ -83,14 +93,14 @@ export class Spire {
     const def = SPIRE[this.id];
     if (this.id === 'T06') this.shelter(dt);
     if (!def.dmg) return;
-    if (this.id === 'T07') this.gather();
+    if (this.id === 'T07') this.gather(dt);
     if (this.t >= 0) {
       const was = this.t;
       this.t += dt;
       this.follow(dt, was < def.windup - 0.25);
       if (was < def.windup && this.t >= def.windup) this.fire();
       if (this.id === 'T05') this.cutting(def.windup - this.t);
-      if (this.t > def.windup + 1.3) this.t = -1;
+      if (this.t > def.windup + SPIRE_AFTER) this.t = -1;
       return;
     }
     this.rest -= dt;
@@ -124,10 +134,11 @@ export class Spire {
     this.dip += (bowed(this.far) - this.dip) * Math.min(1, 5 * dt);
   }
   private shelter(dt: number): void {
-    if (this.sheltering) return;
+    if (this.dome) return;
     // broken: it needs a while before it stands again
-    if (this.dome) {
-      this.dome = undefined;
+    if (this.up) {
+      this.up = false;
+      this.lower();
       // what it stopped goes back out at once
       sign('backlash', this.x, groundY(this.x, this.z), this.z, 0, SPIRE_DOME.bursts);
       blast(this.by, this.x, this.z, SPIRE_DOME.bursts, SPIRE_DOME.dmg, { rim: 0.6, push: 4, stun: 0.8 });
@@ -135,7 +146,8 @@ export class Spire {
     }
     this.down -= dt;
     if (this.down > 0) return;
-    this.dome = raiseWard({
+    this.up = true;
+    raiseWard({
       who: 0,
       f: this.f,
       x: this.x,
@@ -148,11 +160,12 @@ export class Spire {
     });
     sign('domeup', this.x, groundY(this.x, this.z), this.z, 0, SPIRE_DOME.r);
   }
-  /** It counts the pairings of the spring it stands by. */
-  private gather(): void {
+  /** It fills by itself, and by a leap with each pairing of the spring it stands by. */
+  private gather(dt: number): void {
+    if (this.t >= 0) return;
     const w = wellAt(this.f, this.x, this.z);
-    if (!w || this.t >= 0) return;
-    this.charge = Math.min(1, w.fed / SENTENCE.needs);
+    this.charge = Math.min(1, this.charge + dt / SENTENCE.alone + (w?.fed ?? 0) / SENTENCE.needs);
+    if (w) w.fed = 0;
   }
   private fire(): void {
     const { by, x, z, mark, aim } = this;
@@ -164,9 +177,7 @@ export class Spire {
     this.cuts = 0;
     this.foot = this.beamAt(0).foot;
     SPIRE_SPELLS[this.id]?.({ by, cast: this.cast, dmg, from, to, mark, x, z, linked: !!wellAt(this.f, x, z) });
-    if (this.id !== 'T07') return;
-    this.charge = 0;
-    for (const w of WELLS) if (w === wellAt(this.f, x, z)) w.fed = 0;
+    if (this.id === 'T07') this.charge = 0;
   }
   /** Once it has settled on its foe it swings out to where its cut begins, `left` seconds before the beam. */
   private cutting(left: number): void {
@@ -192,5 +203,8 @@ export class Spire {
   }
 }
 /** Bow of the lance's barrel for a foot `out` metres off. */
-const bowed = (out: number): number => Math.min(BLADE.dip, Math.atan2(SPIRE.T05.top, out - SPIRE.T05.ahead));
+const bowed = (out: number): number => {
+  const { size, top, ahead } = SPIRE.T05;
+  return Math.min(BLADE.dip, Math.atan2(top * size, out - ahead * size));
+};
 export const SPIRES: Spire[] = [];

@@ -1,6 +1,7 @@
 // One hidden class per def kind: base, ranked and hero defs are copied through these so every field exists in one
 // order (absent options undefined). Hot per-soldier / per-building code reading `s.def` / `b.def` then stays
 // monomorphic; mixed shapes made V8 deopt it (cloud audit round 7: army step alloc 11.6 → 8.2 KB).
+import type { SpireId } from './arcane-lab.ts';
 import type { BuildingKey } from './buildings.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import type { TowerId } from './sky-war.ts';
@@ -25,6 +26,13 @@ export interface MechDef {
   readonly id: PlantId | TowerId;
   readonly power: number;
   readonly tier: 'basic' | 'high' | 'dragon';
+  readonly cap?: number;
+}
+/** A tower of the arcane court (data/arcane-spires.ts): its spell, whether the master must have fallen first, and how
+ *  many may stand. */
+export interface SpireRight {
+  readonly id: SpireId;
+  readonly master?: boolean;
   readonly cap?: number;
 }
 export interface BuildingDef extends Cost, WeaponStats {
@@ -66,10 +74,16 @@ export interface BuildingDef extends Cost, WeaponStats {
   alarm?: number;
   /** the boss waits inside: it comes out at the final wave, and at once, enraged, when this falls */
   lair?: boolean;
+  /** A temple as wide as a clearing: it fells the trees under it and a cell round it. */
+  fells?: boolean;
   mech?: MechDef;
+  spire?: SpireRight;
   /** the nest of a calamity: it breaks out of the ground and shows its own work (calamity/nest-show.ts) */
   cradle?: boolean;
 }
+
+/** It is drawn by its own power's view and rises without a building site. */
+export const ownShow = (d: BuildingDef): boolean => !!(d.mech || d.spire || d.cradle);
 
 /** A copy of `d` with every UnitDef field, in one order (absent options undefined). Base, ranked and hero defs all go
  *  through it so `s.def` has a single hidden class: mixed shapes made V8 deopt the per-soldier code. */
@@ -150,6 +164,8 @@ export function buildingDef(d: BuildingDef): BuildingDef {
     alarm: d.alarm,
     lair: d.lair,
     mech: d.mech,
+    fells: d.fells,
+    spire: d.spire,
     cradle: d.cradle,
     range: d.range,
     minRange: d.minRange,

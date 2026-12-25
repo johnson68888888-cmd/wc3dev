@@ -1,9 +1,15 @@
 // Wave growth (data/game.ts WAVE_DEF): one curve for every hostile unit, by the wave it belongs to.
-import { ENDLESS, HELL, WAVE_DEF } from '../data/game.ts';
+import { ENDLESS, HELL, NIGHTMARE, WAVE_DEF } from '../data/game.ts';
 import { G } from '../sim/game-state.ts';
 
 /** Hell's own rates (boss/hell.ts inHell, inlined: that module imports the zombie store, which imports this one). */
 const hell = (): boolean => G.diff === HELL.v;
+const W = WAVE_DEF;
+/** Hp and hits that a wave adds, by difficulty. */
+const rate = (): readonly [hp: number, dmg: number] => {
+  if (hell()) return [W.hellHpPerWave, W.hellDmgPerWave];
+  return G.diff === NIGHTMARE.v ? [W.nightHpPerWave, W.nightDmgPerWave] : [W.hpPerWave, W.dmgPerWave];
+};
 
 /** Endless growth past Hell's last wave: one more level every ENDLESS.period waves, without an end. */
 function endlessTier(k: number): number {
@@ -15,14 +21,12 @@ export const endlessCrowd = (k: number): number => Math.min(ENDLESS.crowd, endle
 const level = (k: number) => (G.rules.endless && k > HELL.waves ? HELL.waves + endlessTier(k) : k);
 /** Hp factor of a unit of wave k (k ≤ 1: 1). */
 export function waveHp(k: number): number {
-  const gain = hell() ? WAVE_DEF.hellHpPerWave : WAVE_DEF.hpPerWave;
-  return 1 + gain * Math.max(0, level(k) - 1);
+  return 1 + rate()[0] * Math.max(0, level(k) - 1);
 }
 
 /** Hit factor of a unit of wave k on soldiers and the hero, or on buildings (k ≤ 1: 1). */
 export function waveDmg(k: number, bld = false): number {
-  const W = WAVE_DEF;
-  const gain = hell() ? (bld ? W.hellBldDmgPerWave : W.hellDmgPerWave) : bld ? W.bldDmgPerWave : W.dmgPerWave;
+  const gain = bld ? (hell() ? W.hellBldDmgPerWave : W.bldDmgPerWave) : rate()[1];
   return 1 + gain * Math.max(0, level(k) - 1);
 }
 

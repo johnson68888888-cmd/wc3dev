@@ -2,6 +2,7 @@
 
 import { withKeys } from '@wc3dev/core';
 import { t } from '../i18n/t.ts';
+import { SPIRE_KEYS, SPIRE_TABLE } from './arcane-spires.ts';
 import { CITY_SCALE, CITY_WIDTH } from './building-study.ts';
 import { CALAMITY_TABLE } from './calamity-nests.ts';
 import { type BuildingDef, buildingDef, type Cost, type WeaponStats } from './def-shape.ts';
@@ -255,6 +256,7 @@ const TABLE = {
     note: t`火光照亮四周：20 米视野夜里不缩小，提供温暖与夜间瞄准照明。`,
   },
   ...MECH_TABLE,
+  ...SPIRE_TABLE,
   ...CALAMITY_TABLE,
   ...COLONY,
   hive: { ...HORDE_TABLE.hive, h: 3.77 },
@@ -292,4 +294,5 @@ export const BUILD_ORDER = [
   'lordAltar',
   'warehouse',
   ...MECH_KEYS,
+  ...SPIRE_KEYS,
 ] as const satisfies readonly BuildingKey[];

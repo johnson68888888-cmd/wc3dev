@@ -148,6 +148,8 @@ test('wave health scales from night two but neither boss inherits the wave multi
   expect(Z.mhp[row]).toBe(Math.fround(ZT[ZTYPE.walker].hp * hp));
   expect(Z.mhp[livingFather()]).toBe(ZT[ZTYPE.fat].hp * H.health);
   newGame(DIFFICULTIES[3].v, 7);
+  expect(waveHp(k)).toBeCloseTo(1 + WAVE_DEF.nightHpPerWave * (k - 1));
+  newGame(DIFFICULTIES[2].v, 7);
   expect(waveHp(k)).toBeCloseTo(1 + WAVE_DEF.hpPerWave * (k - 1));
 });
 

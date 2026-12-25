@@ -1,5 +1,7 @@
 // Construction progress, cut heights and scaffold dimensions.
+
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
+import { ownShow } from '../data/def-shape.ts';
 import { HORDE_ART, type HordeKey } from '../data/horde-art.ts';
 import { HORDE_TABLE } from '../data/horde-buildings.ts';
 import { BUILDING_FX } from '../data/view.ts';
@@ -15,7 +17,7 @@ export function cocoonScale(prog: number): number {
 
 /** Buildings shown as sites while built (walls rise as wall models instead). */
 export const SITE_KEYS: readonly BuildingKey[] = (Object.values(BDEF) as BuildingDef[])
-  .filter((d) => !d.wall && !d.mech && !d.cradle)
+  .filter((d) => !d.wall && !ownShow(d))
   .map((d) => d.key);
 
 /** World height of the cut of a site whose model is `h` m tall, on ground `y` at progress `prog` (0..1): ground up

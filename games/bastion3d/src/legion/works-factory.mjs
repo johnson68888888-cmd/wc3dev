@@ -163,6 +163,11 @@ const lines = {
     for (const s of [-1, 1]) sparks(0.207, -0.194, s * 0.22, t + s * 0.18, a * 0.68);
   },
 };
+/** A workshop without an order: its fires are banked, its vats still breathe. */
+export function idle(root, id, seconds) {
+  const run = lines[id];
+  if (run) emit(root, null, run, seconds * 0.6, 0.56);
+}
 export function factory(root, id, elapsed, progress) {
   const run = lines[id];
   if (run) emit(root, null, run, elapsed, 0.64 + 0.36 * progress);

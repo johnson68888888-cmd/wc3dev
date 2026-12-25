@@ -9,6 +9,7 @@ import { BDEF } from '../data/buildings.ts';
 import { BASE_SIZE } from '../data/map.ts';
 import { TECH_DEF } from '../data/research.ts';
 import type { GUN_KEYS } from '../data/sky-grid.ts';
+import type { SPIRE_PLAN } from '../data/spire-plan.ts';
 import { STORAGE as S } from '../data/storage.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -22,7 +23,7 @@ import { hordeFull, hordeTier } from './horde-state.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords } from './own-view.ts';
 
-type Turret = 'tower' | 'frost' | 'ballista' | (typeof GUN_KEYS)[number];
+type Turret = 'tower' | 'frost' | 'ballista' | (typeof GUN_KEYS)[number] | (typeof SPIRE_PLAN.line)[number];
 function batteries(key: Turret) {
   const a = playerDeputy().army;
   if (!a) return [];

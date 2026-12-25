@@ -67,12 +67,12 @@ function raise(b: Building, view: SiteView, prop: string, unit: HostType, order:
   setStage(b, view.chamber);
 }
 function cultivate(b: Building, view: SiteView, prop: string, unit: HostType) {
-  const works = worksAt(b.id);
-  const order = works?.product === view.obj.name ? works : undefined;
+  const job = worksAt(b.id);
+  const order = job?.product === view.obj.name ? job : undefined;
   if (view.chamber && order && order.serial !== view.chamber.serial) strikeStage(view);
   if (!view.chamber && order) raise(b, view, prop, unit, order);
   const { chamber } = view;
-  if (!chamber) return;
+  if (!chamber) return works.idle(view.obj, view.obj.name, G.time);
   const exit = releaseAge(b, chamber.serial);
   if (order || exit >= 0) chamber.ended = undefined;
   else chamber.ended ??= G.time;
@@ -91,7 +91,7 @@ function step(b: Building, view: SiteView, dt: number) {
     if (rite) return cultivate(b, view, rite.prop, HOST[b.host - 1]);
   }
   const order = worksAt(b.id);
-  if (!order || order.retry) return;
+  if (!order || order.retry) return works.idle(view.obj, view.obj.name, G.time);
   const elapsed = Math.max(0, G.time - order.start);
   works.factory(view.obj, view.obj.name, elapsed, Math.min(1, elapsed / (order.end - order.start)));
 }

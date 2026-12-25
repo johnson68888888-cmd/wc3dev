@@ -3,11 +3,12 @@ import { cos, positionLocal, sin, smoothstep, uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { LANCE_HINGE } from '../data/arcane-lab.ts';
 
-/** Bow of the one barrel there is (radians). */
-export const bow = uniform(0);
 const at = new T.Vector3();
-/** Its meshes in the turret's own metres, so that heights mean the same in all of them; the barrel tips by `bow`. */
-export function hinge(own: T.Object3D): void {
+type Bow = ReturnType<typeof uniform<'float', number>>;
+/** Its meshes in the turret's own metres, so that heights mean the same in all of them; returns the bow of its barrel
+ *  (radians). */
+export function hinge(own: T.Object3D): Bow {
+  const bow = uniform(0);
   own.updateMatrixWorld(true);
   own.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;
@@ -38,4 +39,5 @@ export function hinge(own: T.Object3D): void {
     o.quaternion.identity();
     o.scale.set(1, 1, 1);
   });
+  return bow;
 }

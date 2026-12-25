@@ -1,6 +1,7 @@
 // Factions of a game, one registry row each (design/horde-buildings.md 2.1), and how each pair stands
 // (design/faction-ai.md 4.7): rules read a row or ask the relation, never an id. A new faction is a new row.
 
+import { SPIRE_KEYS } from './arcane-spires.ts';
 import type { BuildingKey } from './buildings.ts';
 import { NEST_KEYS } from './calamity-nests.ts';
 import { COLONY_KEYS } from './horde-sites.ts';
@@ -71,6 +72,7 @@ export const FACTIONS: readonly FactionDef[] = [
       'shop',
       'brazier',
       ...MECH_KEYS,
+      ...SPIRE_KEYS,
     ],
     units: [
       'ranger',

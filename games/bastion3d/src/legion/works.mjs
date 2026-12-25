@@ -2,7 +2,7 @@
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { begin, clock, emit, end, loop } from './works-air.mjs';
-import { factory } from './works-factory.mjs';
+import { factory, idle } from './works-factory.mjs';
 import { prepare, surface } from './works-material.mjs';
 import { breach, wake } from './works-props.mjs';
 import { runs } from './works-trails.mjs';
@@ -23,6 +23,8 @@ function mount(root, id) {
   root.traverse((o) => {
     if (o.isMesh) surface(o, id, state);
   });
+  // the horns stay all but silent without a call
+  const rest = id === 'T04' ? 0.15 : 0.35;
   const extra = id === 'T04' ? wake(state) : id === 'T05' ? breach(clock) : null;
   if (extra) root.add(extra);
   function dispose() {
@@ -32,7 +34,8 @@ function mount(root, id) {
     extra?.geometry.dispose();
   }
   function step(dt, producing) {
-    active.value = clamp(active.value + (producing ? 1 : -1) * dt * 2.3);
+    const pace = dt * 2.3;
+    active.value += Math.min(pace, Math.max(-pace, (producing ? 1 : rest) - active.value));
     const a = active.value;
     workTime.value += dt * a;
     const t = workTime.value;
@@ -48,9 +51,9 @@ function mount(root, id) {
     heart.value = (0.55 + 0.45 * Math.sin(clock.value * 4.8)) ** 5;
     commands.value.set(Math.exp(-loop(t / 6.7) * 18) * a, Math.exp(-loop(t / 6.7 - 0.108) * 18) * a);
 
-    if (extra && id === 'T04') extra.visible = a > 0;
+    if (extra && id === 'T04') extra.visible = a > 0.3;
     emit(root, state, runs[id], id === 'R06' || id === 'R04' ? clock.value : t, a);
   }
   return { step, dispose };
 }
-export default { prepare, mount, begin, end, factory, includes: (id) => Object.hasOwn(runs, id) };
+export default { prepare, mount, begin, end, factory, idle, includes: (id) => Object.hasOwn(runs, id) };

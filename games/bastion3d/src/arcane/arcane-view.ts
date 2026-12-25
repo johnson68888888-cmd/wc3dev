@@ -97,7 +97,7 @@ export class ArcaneCourtView {
       drawHexes(loom);
       for (const s of REALM.signs)
         if (now >= s.at && sees(s.x, s.z, FAR_SIGN)) SIGN_SHOWS[s.kind]?.(loom, s, now - s.at);
-      drawSpires(loom, lag);
+      drawSpires(loom, lag, sees);
       this.more(loom);
     }
     drawShots(loom, lag);

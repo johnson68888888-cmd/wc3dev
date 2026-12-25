@@ -2,6 +2,7 @@
 // towers, and starts the overloaders when the towers round them are in a fight.
 import { BLD } from '../buildings/buildings.ts';
 import { hasWorks, holdsSite, mechNeed } from '../buildings/contracts.ts';
+import type { SpireKey } from '../data/arcane-spires.ts';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
 import { MECH_PLAN as P } from '../data/mech-plan.ts';
 import { GUN_KEYS, type MechKey, OVERLOAD, SHRINE_POWER } from '../data/sky-grid.ts';
@@ -25,7 +26,7 @@ function spare(): number {
   return sum;
 }
 const may = (key: MechKey): boolean => !mechNeed(HUMAN, BDEF[key]);
-const pays = (key: MechKey): boolean => ownAffords(BDEF[key].gold, BDEF[key].wood);
+export const pays = (key: MechKey | SpireKey): boolean => ownAffords(BDEF[key].gold, BDEF[key].wood);
 const guns = (): number => GUN_KEYS.reduce((n, k) => n + counts[k], 0);
 
 /** What to raise next, best first: a great machine whose turn it is, then the next gun in line. */
@@ -40,7 +41,7 @@ function wanted(): MechKey[] {
 /** Away from the side the horde presses hardest: what stands outside the walls there falls again and again. */
 const quiet = (x: number, z: number): boolean => sideOf(x, z) !== playerDeputy().army?.front;
 /** The plants need more room than the city's plots have: sweeps the ground round it, a few spots a think. */
-function settle(key: MechKey, turn: number): boolean {
+export function settle(key: MechKey | SpireKey, turn: number): boolean {
   if (!pays(key)) return false;
   const def: BuildingDef = BDEF[key];
   for (let k = 0; k < P.looks; k++) {

@@ -70,6 +70,7 @@ const powerLine = ({ power }: MechDef): string => (power > 0 ? t`发电 ${power}
 
 /** A building's short type under its name: wall, defence, army, economy or support. */
 export function buildingKind(d: BuildingDef): string {
+  if (d.spire) return t`奥术塔`;
   if (d.mech) return d.range ? t`机械塔` : t`电力设施`;
   if (d.wall) return t`城墙`;
   if (d.range) return t`防御建筑`;

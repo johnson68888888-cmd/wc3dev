@@ -1,6 +1,6 @@
 // Cuts icon stills from the reference paintings under art/ into an atlas, both sizes: the grey studio ground is lifted
 // out and a dark glow put behind, as the other building icons have. Run from the repository root with GLTF_TOOLS set
-// (tools/sky/README.md): node games/bastion3d/tools/still-atlas.mjs [mech|machines|retinue|mages|colony]. Order:
+// (tools/sky/README.md): node games/bastion3d/tools/still-atlas.mjs [mech|machines|retinue|mages|spires|colony]. Order:
 // hud/icons/stills.ts.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -55,6 +55,7 @@ const SHEETS = {
       ...{ S03A: [0.25, 0, 0.5], S07: [0.27, 0, 0.46] },
     },
   },
+  spires: { cols: 4, glow: VIOLET, from: ids('T01 T04 T03 T02 T05 T06 T07', 'arcane') },
   colony: {
     cols: 8,
     glow: RED,

@@ -98,7 +98,8 @@ class Wall {
     this.mesh.scale.setScalar(w.r);
     const up = Math.min(1, (now - w.from) / 0.25) * Math.min(1, Math.max(0, (w.until - now) / 0.3));
     this.life.value.set(w.yaw, w.half > 3 ? 3.3 : w.half, w.half > 3 ? 1 : up, now);
-    if (w.half > 3) this.hue.value.set(0.35, 1.25, 0.95);
+    // a tower's barrier stands over a town for minutes: faint, until something strikes it
+    if (w.half > 3) this.hue.value.set(0.35, 1.25, 0.95).multiplyScalar(w.who ? 1 : 0.32);
     else this.hue.value.set(0.75, 0.5, 1.9);
     for (const d of this.dents) d.w = 9;
     let k = 0;

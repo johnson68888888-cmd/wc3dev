@@ -1,6 +1,6 @@
 // Fixed command slots with icons and state badges. Full descriptions and costs live in hover tips.
 import type { JSX } from 'preact';
-import { hasWorks } from '../buildings/contracts.ts';
+import { hasCollege, hasWorks } from '../buildings/contracts.ts';
 import { cancelPlace, place } from '../buildings/place.ts';
 import { buildTabs } from '../data/build-tabs.ts';
 
@@ -119,7 +119,7 @@ function BuildTabs(): JSX.Element {
   const key = hotkey('subgroup');
   return (
     <nav class="build-tabs" aria-label={t`建筑分类`}>
-      {buildTabs(hasWorks()).map((tab) => (
+      {buildTabs(hasWorks(), hasCollege()).map((tab) => (
         <Act
           key={tab}
           act="buildTab"

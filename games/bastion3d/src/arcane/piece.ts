@@ -1,11 +1,13 @@
 // A piece of the court that is no figure: a hall, a tower with its loose crystal, or one of its wares.
+import { lerp, lerpAngle } from '@wc3dev/core';
 import { uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
-import { type ArcaneId, LANCE_SEAT } from '../data/arcane-lab.ts';
+import { type ArcaneId, isSpire, LANCE_SEAT, SPIRE } from '../data/arcane-lab.ts';
 import { groundY } from '../world/heights.ts';
 import { coat } from './coat.ts';
 import { arcaneModel } from './files.ts';
 import { gateInk } from './inks.ts';
+import type { Spire } from './spires.ts';
 import { hinge } from './turret.ts';
 
 /** Loose parts: which model, and where it sits on its tower. */
@@ -32,6 +34,7 @@ export class CourtPiece {
   readonly root = new T.Group();
   readonly power = uniform(0.5);
   readonly loose: T.Object3D | undefined;
+  private readonly bow: ReturnType<typeof hinge> | undefined;
   triangles = 0;
   /** Height its foot has over the ground at rest. */
   private readonly foot: number;
@@ -42,10 +45,11 @@ export class CourtPiece {
     const part = LOOSE[id];
     if (part) {
       this.loose = this.dress(part.id);
-      if (id === 'T05') hinge(this.loose);
+      if (id === 'T05') this.bow = hinge(this.loose);
       this.loose.position.set(0, part.y, part.z);
       this.root.add(this.loose);
     }
+    if (isSpire(id)) this.root.scale.setScalar(SPIRE[id].size);
     if (id === 'B06') this.root.add(portal());
     this.foot = id.startsWith('W') ? 0.7 - box.setFromObject(this.root).min.y : 0;
   }
@@ -64,6 +68,14 @@ export class CourtPiece {
   place(x: number, z: number, yaw: number): void {
     this.root.position.set(x, groundY(x, z), z);
     this.root.rotation.y = yaw;
+  }
+  /** A tower at work: brighter as its spell gathers; the lance follows its foe. `a`: how far into the step. */
+  follow(s: Spire, a: number): void {
+    const { windup } = SPIRE[s.id];
+    this.power.value = 0.6 + (s.t >= 0 && s.t < windup ? 2 * (s.t / windup) : 0) + s.charge;
+    if (!this.bow || !this.loose) return;
+    this.loose.rotation.y = lerpAngle(s.pyaw, s.yaw, a) - s.front;
+    this.bow.value = lerp(s.pdip, s.dip, a);
   }
   /** Seconds `t`: what floats drifts, what is on show turns. */
   drift(t: number, size = 1): void {

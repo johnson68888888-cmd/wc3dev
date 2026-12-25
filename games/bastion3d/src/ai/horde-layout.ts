@@ -22,10 +22,11 @@ export function constructColony(key: BuildingKey, branch = false): boolean {
   const count = nests.length;
   if (!count) return false;
   const offset = G.factions[H].mem.thinks;
+  const reach = need ? I.templeReach : I.siteReach;
   for (let k = 0; k < RAISE.tries * RAISE.rings; k++) {
     const b = nests[(k + offset) % count];
     const a = k * 2.399963 + offset * 0.37;
-    const r = (b.def.w + def.w) / 2 + 1 + ((k * 7 + offset) % 10);
+    const r = (b.def.w + def.w) / 2 + 1 + ((k * 7 + offset) % reach);
     const p = footprint(def, b.x + Math.cos(a) * r, b.z + Math.sin(a) * r);
     const dist = Math.hypot(p.cx - CAMP.x, p.cz - CAMP.z);
     if (dist < RAISE.ccGap / 2 || buildCheck(H, def, p) || !safePerimeter(key, p)) continue;

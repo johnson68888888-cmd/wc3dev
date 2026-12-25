@@ -20,13 +20,13 @@ let pools;
 function init() {
   const ink = airInk(clock);
   pools = {
-    mist: ink('mist', 120, 4),
+    mist: ink('mist', 260, 4),
     smoke: ink('smoke', 24, 4),
     flame: ink('flame', 18, 5),
-    hearth: ink('hearth', 4, 5),
-    spark: ink('spark', 270, 7),
-    halo: ink('halo', 62, 6),
-    wisp: ink('wisp', 48, 5),
+    hearth: ink('hearth', 20, 5),
+    spark: ink('spark', 460, 7),
+    halo: ink('halo', 130, 6),
+    wisp: ink('wisp', 90, 5),
   };
   for (const p of Object.values(pools)) {
     markLate(p.mesh);

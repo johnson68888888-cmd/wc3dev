@@ -1,5 +1,6 @@
 // The isolated art review uses simulation footprints and its own save slots, never the player's campaign.
 
+import type { SpireKey } from './arcane-spires.ts';
 import { BASINS, FOUNTAIN, STUDY_GEMS as G } from './building-flow.ts';
 import type { BuildingKey } from './buildings.ts';
 import type { NestKey } from './calamity-nests.ts';
@@ -20,7 +21,7 @@ export const CITY_PARTS = {
 export const STUDY_SLOT = BUILDING_STUDY ? 'bastion3d.buildings' : 'bastion3d';
 
 // Local colour cues for stone, timber, bronze, cloth, ice, living tissue and luminous areas.
-export type StudyKey = Exclude<BuildingKey, ColonyKey | MechKey | NestKey>;
+export type StudyKey = Exclude<BuildingKey, ColonyKey | MechKey | NestKey | SpireKey>;
 /** Landmarks reuse the matching building finish and index LOD. Only the mine and lumber camp have ground props. */
 export const LANDMARK_FINISH = {
   wreck: 'saw',
@@ -188,6 +189,12 @@ export const STUDY_LIGHTS: Partial<Record<BuildingKey, readonly StudyEmitter[]>>
   shop: [
     [-0.51, 0.744, 1.04, G.glass, 0.31, 0, 0, 0],
     [-0.37, 0.74, 1.09, G.violet, 0.28, 0, 0, 0],
+  ],
+  totem: [
+    [-0.14, 3.31, 0.9, STUDY_FINISH.blood, 0.36, 0, 0, 0],
+    [0.11, 3.29, 0.86, STUDY_FINISH.blood, 0.36, 0, 0, 0],
+    [-0.02, 2.88, 0.6, STUDY_FINISH.blood, 0.95, 0.4, 1.3, 12],
+    [0, 0.2, 0.1, [0.39, 0.015, 0.035], 0.9, 0.7, 0.7, 9, 'smoke'],
   ],
   hive: [[0, 1.78, 1.08, STUDY_FINISH.blood, 3.7, 1.5, 2.54, 52]],
   pit: [
