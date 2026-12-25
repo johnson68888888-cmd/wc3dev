@@ -158,6 +158,10 @@ seconds at the menu. To keep it so:
   the total, which the main thread and the shaders set: sending only the textures in view at the start, no GPU texture
   until its blocks are here, mounting the HUD before the shaders. The first frame of a match waits 0.3 s for the
   browser to compile its own shaders for the HUD's panels; earlier, they hold up the game's own instead.
+- The desktop client's models come through shared memory (`render/shell-files.ts`, `src-tauri/src/shared_file.rs`):
+  WebView2 reads a response to the page's own `fetch` at 86 MB/s, whatever the number of requests or the exe's
+  compression. Any new file of more than a few MB that the page reads goes through `MODEL_SOURCE.lend` too.
+- A faction that reads its own models when a match has it stays out of the common list (`render/gltf.test.ts`).
 - Model files are unpacked in their worker (`glb-split.ts`), and their skin weights are stored summing to 1
   (`render/weights.test.ts`): the page neither decodes nor normalises them.
 - Long steps behind the launcher go one by one through `menuTurn` (`inTurns`, `drawParts`): a waiting player's load

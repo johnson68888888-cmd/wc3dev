@@ -5,6 +5,7 @@ import { type MapLayer, RIM as R } from '../data/map-layer.ts';
 import { findMapPreset } from '../data/map-presets.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
+import { markDiscs } from '../world/disc-mask.ts';
 import { gDomain } from '../world/domain-ground.ts';
 import { flowGridEdited, groundRegion } from '../world/flow.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, LAYOUT, MAP, N, NN } from '../world/grid.ts';
@@ -39,40 +40,37 @@ function rebuildRim(): void {
   LAYER.sites.forEach(reserveSite);
 }
 
-function clear(c: number, pad: number, occupied: Uint8Array): boolean {
-  for (let dz = -pad; dz <= pad; dz++)
-    for (let dx = -pad; dx <= pad; dx++) {
-      const j = c + dz * N + dx;
-      if (gBlock[j] !== CELL.free || gLevel[j] !== gLevel[c] || occupied[j]) return false;
-    }
-  return true;
-}
-
-/** Far enough from the city, the landmarks, the camps and the buildings. */
-function spaced(x: number, z: number, taken: readonly Spot[]): boolean {
-  if ((x - CAMP.x) ** 2 + (z - CAMP.z) ** 2 < R.walk ** 2) return false;
-  for (const p of taken) if ((x - p.x) ** 2 + (z - p.z) ** 2 < R.campGap ** 2) return false;
-  return true;
-}
-interface Spot {
-  x: number;
-  z: number;
+/** Cells along the side of the largest open, level square whose last corner (+x, +z) is each cell. */
+function openSquares(occupied: Uint8Array): Uint8Array {
+  const side = new Uint8Array(NN);
+  for (let c = N + 1; c < NN; c++) {
+    if (gBlock[c] !== CELL.free || occupied[c]) continue;
+    const level = gLevel[c];
+    const flat = gLevel[c - 1] === level && gLevel[c - N] === level && gLevel[c - N - 1] === level;
+    side[c] = flat ? Math.min(side[c - 1], side[c - N], side[c - N - 1], 254) + 1 : 1;
+  }
+  return side;
 }
 
 /** Every cell a landmark may stand on, in grid order, and the largest clearing around it (R.pad to R.pad + 2). */
 function openSpots(home: number, occupied: Uint8Array): { cells: number[]; room: number[] } {
-  const taken: Spot[] = [...LAYER.sites, ...G.camps, ...BLD];
+  const side = openSquares(occupied);
+  const clear = (c: number, pad: number): boolean => side[c + pad * (N + 1)] > 2 * pad;
+  // too near the city, the landmarks, the camps or the buildings
+  const taken = new Uint8Array(NN);
+  markDiscs(taken, [CAMP], R.walk);
+  markDiscs(taken, [...LAYER.sites, ...G.camps, ...BLD], R.campGap);
   const cells: number[] = [];
   const room: number[] = [];
   for (let c = 0; c < NN; c++) {
-    if (gBlock[c] !== CELL.free || gDomain[c]) continue;
+    if (gBlock[c] !== CELL.free || gDomain[c] || taken[c]) continue;
     const x = cellX(c);
     const z = cellZ(c);
     const r = Math.max(Math.abs(x), Math.abs(z));
     if (r < HALF * R.outer || r > HALF - R.edge) continue;
-    if (groundRegion(c) !== home || !clear(c, R.pad, occupied) || !spaced(x, z, taken)) continue;
+    if (!clear(c, R.pad) || groundRegion(c) !== home) continue;
     let pad: number = R.pad;
-    while (pad < R.pad + 2 && clear(c, pad + 1, occupied)) pad++;
+    while (pad < R.pad + 2 && clear(c, pad + 1)) pad++;
     cells.push(c);
     room.push(pad);
   }

@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod shader_cache;
+mod shared_file;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -145,7 +146,8 @@ fn main() {
             set_cursor_grab,
             save_slot,
             load_slot,
-            delete_slot
+            delete_slot,
+            shared_file::send_file
         ])
         .run(context)
         .expect("failed to launch Bastion 3D Tauri desktop client");

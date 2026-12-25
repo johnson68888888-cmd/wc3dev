@@ -67,17 +67,30 @@ test('launcher vault drop requires confirmation', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+/** Runs in the page: the desktop client's commands, its files handed over in shared memory. */
+function desktopShell(): void {
+  type Lent = { additionalData: number; getBuffer(): ArrayBuffer };
+  let receive = (_: Lent): void => {};
+  let lent = 0;
+  const webview = {
+    addEventListener: (_: string, fn: typeof receive) => {
+      receive = fn;
+    },
+    releaseBuffer: () => sessionStorage.setItem('lent', String(++lent)),
+  };
+  const invoke = async (cmd: string, args: { id: number; path: string }): Promise<boolean> => {
+    if (cmd === 'quit_app') sessionStorage.setItem('quit', 'yes');
+    if (cmd !== 'send_file') return false;
+    const bytes = await (await fetch(args.path)).arrayBuffer();
+    receive({ additionalData: args.id, getBuffer: () => bytes });
+    return true;
+  };
+  Object.assign(window, { __TAURI_INTERNALS__: { invoke } });
+  Object.assign(window, { chrome: { webview } });
+}
+
 test('desktop exit requires confirmation and cancel returns to the invoking menu', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.assign(window, {
-      __TAURI_INTERNALS__: {
-        invoke: async (cmd: string) => {
-          if (cmd === 'quit_app') sessionStorage.setItem('quit', 'yes');
-          return false;
-        },
-      },
-    });
-  });
+  await page.addInitScript(desktopShell);
   const errors = await open(page, (s) => page.click(s));
   const act = (key: string) => page.locator(`#game-menu [data-act="${key}"]`);
   await page.click('#top [data-act="menu"]');
@@ -91,5 +104,7 @@ test('desktop exit requires confirmation and cancel returns to the invoking menu
   await act('exit').click();
   await act('confirm-exit').click();
   expect(await ev(page, 'sessionStorage.getItem("quit")')).toBe('yes');
+  // the models came as they do in the client
+  expect(Number(await ev(page, 'sessionStorage.getItem("lent")'))).toBeGreaterThan(50);
   expect(errors).toEqual([]);
 });

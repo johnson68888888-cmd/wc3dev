@@ -1,14 +1,16 @@
-// A faction's models are read by its own files.ts; the common list must not read them in every match.
-import { readdirSync, readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+// The models every match waits for hold no faction's: one that reads its own when a match has it would be read twice.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
 
-const src = new URL('../', import.meta.url);
-test('the common list leaves out the models a faction loads by itself', () => {
-  const common = readFileSync(new URL('render/gltf.ts', src), 'utf8');
-  const own = ['arcane', 'calamity', 'legion', 'sky', 'tide'].filter((d) =>
-    readdirSync(new URL('assets/', src)).includes(d),
+it('the common models leave out every faction with a files.ts of its own', () => {
+  const common = readFileSync('games/bastion3d/src/render/gltf.ts', 'utf8');
+  const own = readdirSync('games/bastion3d/src')
+    .map((dir) => `games/bastion3d/src/${dir}/files.ts`)
+    .filter((file) => existsSync(file))
+    .flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/'\.\.\/assets\/(\w+)\/\*\.glb'/g)].map((m) => m[1]));
+  expect(own).toEqual(expect.arrayContaining(['arcane', 'calamity', 'canyon', 'legion', 'sky', 'thornwood', 'tide']));
+  const missing = own.flatMap((dir) =>
+    ['glb', 'lod'].map((kind) => `'!../assets/${dir}/*.${kind}'`).filter((line) => !common.includes(line)),
   );
-  expect(own).toHaveLength(5);
-  for (const dir of own)
-    for (const kind of ['glb', 'lod']) expect(common, dir).toContain(`'!../assets/${dir}/*.${kind}'`);
+  expect(missing).toEqual([]);
 });

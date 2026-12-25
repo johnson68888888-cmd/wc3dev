@@ -11,8 +11,12 @@ export interface TextureSize {
   height: number;
   levels: number;
 }
-/** To the worker: the compiled transcoder once, the files it reads, and `textures` once no worker has one to read. */
-export type ToModelWorker = { wasm: WebAssembly.Module } | { id: number; url: string } | { textures: true };
+/**
+ * To the worker: the compiled transcoder once, the files it reads (their bytes or a URL), and `textures` once no worker
+ * has one to read.
+ */
+export type ToModelWorker =
+  { wasm: WebAssembly.Module } | { id: number; file: string | ArrayBuffer } | { textures: true };
 /** From the worker: a model with its texture sizes, later the levels of one texture at a time. */
 export type FromModelWorker =
   | { id: number; model: ArrayBuffer; sizes: TextureSize[] }
@@ -46,10 +50,14 @@ function transcode({ KTX2File }: Basis, ktx2: Uint8Array): Uint8Array<ArrayBuffe
   }
 }
 
-async function read(id: number, url: string): Promise<void> {
+async function fetched(url: string): Promise<ArrayBuffer> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  const bytes = await response.arrayBuffer();
+  return response.arrayBuffer();
+}
+
+async function read(id: number, file: string | ArrayBuffer): Promise<void> {
+  const bytes = typeof file === 'string' ? await fetched(file) : file;
   await MeshoptDecoder.ready;
   const { model, images } = splitGlb(bytes, MeshoptDecoder.decodeGltfBuffer);
   const turn = new Promise<void>((resolve) => waiting.push(resolve));
@@ -82,5 +90,5 @@ self.onmessage = ({ data }: MessageEvent<ToModelWorker>): void => {
     });
     return;
   }
-  read(data.id, data.url).catch((e: unknown) => send({ id: data.id, error: String(e) }));
+  read(data.id, data.file).catch((e: unknown) => send({ id: data.id, error: String(e) }));
 };

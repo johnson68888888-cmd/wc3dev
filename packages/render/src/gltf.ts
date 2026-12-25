@@ -51,8 +51,12 @@ export function emptyTexture({ width, height, levels }: TextureSize): Compressed
   return tex;
 }
 
-/** Set before the first model is read by a page that cannot fetch its files: gives a URL it can fetch instead. */
-export const MODEL_SOURCE: { find?: (url: string) => Promise<string> } = {};
+/** Set before the first model is read by a page that cannot fetch its files, or only slowly: `find` gives a URL it can
+ *  fetch instead, `lend` the bytes themselves, which are gone when `use` returns. */
+export const MODEL_SOURCE: {
+  find?: (url: string) => Promise<string>;
+  lend?: (url: string, use: (bytes: ArrayBuffer) => void) => Promise<void>;
+} = {};
 
 /** One file on its way through a worker. */
 interface Job {
@@ -89,8 +93,12 @@ function pool(size: number, unpack: boolean): { read(url: string, job: Job): voi
       jobs.set(id, job);
       // a data URL of many MB is whole already, and slow to go over
       const full = (from: string) => (from.startsWith('data:') ? from : new URL(from, location.href).href);
-      const send = (from: string) => post(workers[id % size], { id, url: full(from) });
-      if (MODEL_SOURCE.find) void MODEL_SOURCE.find(url).then(send, (e: Error) => job.fail(e));
+      const send = (from: string | ArrayBuffer) =>
+        post(workers[id % size], { id, file: typeof from === 'string' ? full(from) : from });
+      const fail = (e: Error) => job.fail(e);
+      const { find, lend } = MODEL_SOURCE;
+      if (lend) void lend(url, send).catch(fail);
+      else if (find) void find(url).then(send, fail);
       else send(url);
     },
     stop() {

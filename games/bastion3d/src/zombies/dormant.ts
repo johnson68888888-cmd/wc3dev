@@ -5,34 +5,12 @@ import { DORMANT } from '../data/game.ts';
 import { BASE_SIZE } from '../data/map.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { G } from '../sim/game-state.ts';
+import { markDiscs } from '../world/disc-mask.ts';
 import { domainAt } from '../world/domain-ground.ts';
 import { fDist } from '../world/flow.ts';
-import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP, N, NN } from '../world/grid.ts';
+import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP, NN } from '../world/grid.ts';
 import { spawnable } from './wave-sides.ts';
 import { Z, zSpawn } from './zombies.ts';
-
-let discMask = new Uint8Array(0);
-
-/** Marks (1) the cells whose centre lies within r of a camp centre; returns the module-scratch mask. */
-function campDiscMask(r: number): Uint8Array {
-  if (discMask.length < NN) discMask = new Uint8Array(NN);
-  const m = discMask;
-  m.fill(0, 0, NN);
-  const rr = r * r;
-  const k = Math.ceil(r) + 1;
-  for (const camp of G.camps) {
-    const cx = Math.floor(camp.x + HALF);
-    const cz = Math.floor(camp.z + HALF);
-    for (let iz = Math.max(0, cz - k); iz <= Math.min(N - 1, cz + k); iz++) {
-      const dz = iz - HALF + 0.5 - camp.z;
-      for (let ix = Math.max(0, cx - k); ix <= Math.min(N - 1, cx + k); ix++) {
-        const dx = ix - HALF + 0.5 - camp.x;
-        if (dx * dx + dz * dz < rr) m[iz * N + ix] = 1;
-      }
-    }
-  }
-  return m;
-}
 
 /** Spawnable cells whose centre is more than `near` m from the camp and within `far` of the map centre (square bound
  *  for off-centre spawns so far corners populate too), not marked in `skip`. */
@@ -63,7 +41,9 @@ export function dormantGroups(half: number): number {
 export function spawnDormant(diff: number): number {
   const r = rng(MAP.seed + Math.floor(diff * 10));
   const r1 = HALF - DORMANT.edge;
-  const cand = freeCellsInRing(DORMANT.near, r1, campDiscMask(CAMPS.clear));
+  const camped = new Uint8Array(NN);
+  markDiscs(camped, G.camps, CAMPS.clear);
+  const cand = freeCellsInRing(DORMANT.near, r1, camped);
   const centers: [number, number][] = [];
   const groups = dormantGroups(HALF);
   for (let k = 0; k < DORMANT.tries && centers.length < groups; k++) {
