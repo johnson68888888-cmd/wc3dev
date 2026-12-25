@@ -3,6 +3,7 @@
 AI writes all code here; sessions should read little, edit precisely, verify fast. Code conflicting with these
 rules gets changed. Detail rules (read the ones the change touches):
 - Sim / state / commands / save / workers: `docs/rules/architecture.md`
+  (bastion3d fighters: every number of a unit has one row in one table, see "One table for what a fighter is worth")
 - Rendering / hot paths / performance: `docs/rules/performance.md`
 - Bastion3d models, animation, materials and delivery checklist: `docs/rules/models.md`
 - Bastion3d skill, aura and boss effects (read before making or changing one): `docs/rules/effects.md`
