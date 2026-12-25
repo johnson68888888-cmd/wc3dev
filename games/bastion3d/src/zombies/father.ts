@@ -23,7 +23,7 @@ export function spawnFather(x: number, z: number, final = false): number {
   // The hive hero keeps its own numbers: no wave growth.
   Z.hp[i] = Z.mhp[i] = (Z.mhp[i] / waveHp(Z.lvl[i])) * stats.health;
   Z.lvl[i] = 0;
-  Z.sc[i] = stats.scale;
+  Z.sc[i] = FATHER.scale;
   Z.tint.fill(1, 3 * i, 3 * i + 3);
   return i;
 }

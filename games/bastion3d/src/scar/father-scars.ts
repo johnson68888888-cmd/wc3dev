@@ -21,22 +21,22 @@ export function clot(hand: At, u: number, soul: boolean, big: boolean): void {
   const glow = (0.25 + 0.5 * u) * k;
   if (soul) halo.tint(0.14 * glow, 0.08 * glow, 0.4 * glow);
   else halo.tint(0.36 * glow, 0.014 * glow, 0.016 * glow);
-  halo.face(hand.x, hand.y, hand.z, big ? 2.1 : 1.4, big ? 2.1 : 1.4, 0, 0);
+  halo.face(hand.x, hand.y, hand.z, big ? 3 : 2, big ? 3 : 2, 0, 0);
   if (soul) wisp.tint(...AIR.soul);
   else drop.tint(...AIR.blood);
   const n = big ? 11 : 7;
   for (let i = 0; i < n; i++) {
     const id = i + Math.floor(hand.x * 3);
     const loop = (u * (1.6 + dice(i, 1)) + dice(i, 2)) % 1;
-    const r = (1 - loop) * (0.5 + 0.6 * dice(i, 3)) * (big ? 1.35 : 1) + 0.05;
+    const r = (1 - loop) * (0.85 + dice(i, 3)) * (big ? 1.35 : 1) + 0.05;
     const a = i * 2.4 + loop * 4.5;
-    const lift = (dice(i, 4) - 0.6) * 1.5 * (1 - loop);
+    const lift = (dice(i, 4) - 0.6) * 2.6 * (1 - loop);
     dir.set(-Math.sin(a) - Math.cos(a) * 0.6, -lift, Math.cos(a) - Math.sin(a) * 0.6).normalize();
     const x = hand.x + Math.cos(a) * r;
     const y = hand.y + lift;
     const z = hand.z + Math.sin(a) * r;
-    const size = (0.06 + 0.11 * rare(i, 5)) * k * Math.min(1, loop * 5);
-    if (soul) wisp.along(x, y, z, 0.3, 0.75, dir, id, k * 0.55 * Math.sin(loop * Math.PI));
+    const size = (0.1 + 0.19 * rare(i, 5)) * k * Math.min(1, loop * 5);
+    if (soul) wisp.along(x, y, z, 0.5, 1.25, dir, id, k * 0.55 * Math.sin(loop * Math.PI));
     else drop.along(x, y, z, size, size * 2.9, dir, id, 1);
   }
 }

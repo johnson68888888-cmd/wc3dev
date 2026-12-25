@@ -38,8 +38,9 @@ test('the king stays grounded and slams at the simulation epicentre', async () =
   for (const side of ['l', 'r']) {
     for (let i = 10; i <= 22; i++) expect(sample(i / 50, `foot_${side}`).y).toBeLessThan(1);
     const wrist = sample(BOSS_DEF.impactAt / BOSS_DEF.attackDur, `hand_${side}`);
-    expect(Math.abs(wrist.x)).toBeLessThan(0.7);
-    expect(wrist.y).toBeLessThan(0.7);
+    // the wrist joint lies above the knuckles that touch the ground
+    expect(Math.abs(wrist.x)).toBeLessThan(0.13 * BOSS_GLB.height);
+    expect(wrist.y).toBeLessThan(0.13 * BOSS_GLB.height);
     expect(wrist.z).toBeCloseTo(BOSS_DEF.reach, 1);
   }
 });

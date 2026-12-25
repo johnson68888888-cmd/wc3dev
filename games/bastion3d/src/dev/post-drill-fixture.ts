@@ -182,7 +182,13 @@ function deadDrill(p: Extract<Paraded, { enemy: string }>): Drill {
       { name: '待机', seconds: 12 },
       { name: '进攻', seconds: big ? 18 : 10 },
     ],
-    view: [big ? 19 : 8, big ? 2.6 : 1.1, 0.6, 0.28, big ? 3 : 1.5],
+    view: [
+      p.rank === 'father' ? 25 : big ? 19 : 8,
+      p.rank === 'father' ? 4 : big ? 2.6 : 1.1,
+      0.6,
+      0.28,
+      big ? 3 : 1.5,
+    ],
     enter() {},
     play(k) {
       zClear();

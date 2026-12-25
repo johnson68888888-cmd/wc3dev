@@ -1,8 +1,8 @@
 // Where a zombie stands to fight: its body, its reach, and the line the crowd behind may not push it over.
 import { horde } from '../ai/horde-state.ts';
-import { BODY, beyond, bodyOf, REACH, STAND, sizeOfGuard, sizeOfHost, sizeOfJob } from '../data/girth.ts';
+import { BODY, beyond, bodyOf, FATHER_SIZE, REACH, STAND, sizeOfGuard, sizeOfHost, sizeOfJob } from '../data/girth.ts';
 import { guardOf } from '../data/hall-posts.ts';
-import { guardReach, ZT } from '../data/zombies.ts';
+import { guardReach, ZRANK, ZT } from '../data/zombies.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { Z } from './zombies.ts';
@@ -12,6 +12,7 @@ export function sizeOf(i: number): number {
   if (Z.host[i]) return sizeOfHost(Z.host[i]);
   const helper = Z.duty[i] ? horde()?.industry.helpers[Z.duty[i] - 1] : undefined;
   if (helper) return sizeOfJob(helper.job);
+  if (Z.rank[i] === ZRANK.father) return FATHER_SIZE;
   const guard = guardOf(Z.rank[i]);
   return guard ? sizeOfGuard(guard) : Z.type[i];
 }

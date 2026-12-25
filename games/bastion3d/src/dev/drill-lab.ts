@@ -29,7 +29,7 @@ type Side = keyof typeof CAMPS_ON_PARADE;
 function tagged(p: Paraded): Named {
   const high = (): number => {
     if ('host' in p) return HOST.find((h) => h.id === p.host)?.height ?? 3;
-    if ('enemy' in p) return p.enemy === 'boss' || p.rank === 'father' ? 5.4 : 2.7;
+    if ('enemy' in p) return p.rank === 'father' ? 9.2 : p.enemy === 'boss' ? 5.4 : 2.7;
     return 2.3;
   };
   const top = 'building' in p ? (BDEF[p.building] as { h?: number }).h : undefined;

@@ -165,7 +165,7 @@ test('a full crowd cannot skip or duplicate the Father, including a packed row s
   expect(Z.n).toBe(MAXZ);
   expect(Z.wave[i]).toBe(HELL.waves);
   expect(Z.mhp[i]).toBe(ZT[ZTYPE.fat].hp * H.health * G.rules.zombieHp);
-  expect(Z.sc[i]).toBeCloseTo(H.scale);
+  expect(Z.sc[i]).toBeCloseTo(FATHER.scale);
   expect(Number.isFinite(fDist[cellIdx(Z.x[i], Z.z[i])])).toBe(true);
   zRemove(0);
   expect(livingFather()).toBe(0);

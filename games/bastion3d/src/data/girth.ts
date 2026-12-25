@@ -1,5 +1,6 @@
 // How much room each body takes in a fight: the radius others keep clear of, and how near a melee attacker stands to
 // its victim. Paths and doors still use the narrow ZT / SOLDIER radii, so that nobody gets stuck in a passage.
+import { FATHER } from './father.ts';
 import { GUARD_IDS, GUARD_STATS, type GuardId } from './hall-posts.ts';
 import { HELPERS, type Helper } from './horde-industry.ts';
 import { HOST } from './legion.ts';
@@ -49,10 +50,12 @@ const SIZES: readonly Girth[] = [
   ...HOST.map((h) => ({ body: HOST_BODY[h.id], reach: h.range })),
   ...JOBS.map((j) => HELPER[j]),
   ...GUARD_IDS.map((id) => ({ body: GUARD_STATS[id].body })),
+  { body: FATHER.body },
 ];
 export const sizeOfHost = (slot: number): number => HOSTS + slot - 1;
 export const sizeOfJob = (job: Helper): number => DUTIES + JOBS.indexOf(job);
 export const sizeOfGuard = (id: GuardId): number => GUARDS + GUARD_IDS.indexOf(id);
+export const FATHER_SIZE = GUARDS + GUARD_IDS.length;
 export const BODY = Float64Array.from(SIZES, (s) => s.body);
 /** 0 where the crowd's own rule gives the reach. */
 export const REACH = Float64Array.from(SIZES, (s) => s.reach ?? 0);

@@ -52,7 +52,7 @@ export function poseKneeling(m: Crowd['next'], age: number, clock: number): void
     (right.x + left.x) / 2,
     (right.y + left.y) / 2,
     (right.z + left.z) / 2,
-    0.5 + 0.35 * sin(age * 9),
+    0.85 + 0.5 * sin(age * 9),
     glow,
     TONE.sun,
   );

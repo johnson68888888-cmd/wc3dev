@@ -6,7 +6,11 @@ export const CANTICLE = { bolt: 0, ribs: 1, harvest: 2, knell: 3 } as const;
 export const FATHER = {
   name: t`哀恸天父`,
   health: 8,
-  scale: 1.78,
+  /** 7 m to the tips of his wings (his clock stands up to 9.2 m), the same on every difficulty. */
+  scale: 3.12,
+  /** Radius (m) of the ground he takes, and what he floats in one bob of the walk. */
+  body: 1.1,
+  stride: 3,
   // Centre and interpolated skin weights of the ruby in the bind pose, measured from the 2K colour atlas.
   ruby: {
     center: [0.001, 1.6193, 0.3747],
@@ -30,7 +34,6 @@ export const FATHER = {
 export const HELL_FATHER = {
   delay: 6,
   health: 80,
-  scale: 2.16,
   power: 1.8,
   furyAt: 0.5,
   fury: 1.25,

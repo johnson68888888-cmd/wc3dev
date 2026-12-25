@@ -99,15 +99,15 @@ function arrival(alpha: number): void {
   const collapse = clamp((t - 0.88) / 0.12) ** 2;
   const heat = lift * (1 - collapse);
   if (heat < 0.001) return;
-  const centre = y + 0.4 + lift * (3.3 - 0.42 * collapse);
-  const radius = (1 + lift * 1.61) * (1 - collapse);
+  const centre = y + 0.4 + lift * (4.9 - 0.7 * collapse);
+  const radius = (1.4 + lift * 2.3) * (1 - collapse);
   RITE.veil.face(x, centre, z, radius, heat, 0.001 + 12 * (1 - t) ** 2);
   RITE.globe.face(x, centre, z, radius * 0.38, heat, TONE.ichor);
   RITE.star.face(x, centre, z, 0.68 * lift + 1.6 * collapse, heat, TONE.sun);
   RITE.column.link(x, y, z, x, centre + 0.45, z, 0.32 + 0.87 * collapse, heat, TONE.ichor);
   for (let j = 0; j < 6; j++) {
     const a = (j * Math.PI) / 3 + t * 4.6;
-    const r = (2.8 + 0.34 * (j % 2)) * (1 - collapse);
+    const r = (4 + 0.5 * (j % 2)) * (1 - collapse);
     const s = Math.sin(a);
     const c = Math.cos(a);
     const px = x + s * r;

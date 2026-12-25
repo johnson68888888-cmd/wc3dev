@@ -1,5 +1,5 @@
 // Full-faction hero, release ticks, target selection and shipped joint anchors.
-import { AnimationMixer, SkinnedMesh, Vector3 } from 'three/webgpu';
+import { AnimationMixer, Box3, SkinnedMesh, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { CANTICLE, FATHER, HYMN_LENGTH, LAMENTS, poseBeat, VERSES } from '../data/father.ts';
 import { ZRANK } from '../data/zombies.ts';
@@ -122,6 +122,15 @@ test('windup keeps the target when another unit runs closer and stun breaks the 
   expect(Z.mode[i]).toBe(ANIM.idle);
   expect(s.hp).toBe(100000);
 });
+test('seven metres to the tips of his wings, at the hive and as the last boss alike', async () => {
+  const { scene } = await loadTestRig('horde-hero');
+  const { min, max } = new Box3().setFromObject(scene, true);
+  expect((max.y - min.y) * FATHER.scale).toBeCloseTo(7, 1);
+  freshGame(true);
+  openGround(30, 20, 14);
+  for (const last of [false, true]) expect(Z.sc[spawnFather(30, 20, last)]).toBeCloseTo(FATHER.scale);
+});
+
 test('the clock rides behind both wing roots throughout a turn and every live animation', async () => {
   const { scene, animations } = await loadTestRig('horde-hero');
   const mesh = scene.children[0];

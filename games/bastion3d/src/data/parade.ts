@@ -108,7 +108,7 @@ const HORDE_CAMP: Camp = {
       posts: line(-6, 3.4, [
         dead(ZT[3].name, 'boss', 5),
         ...hosts(['F02', 'F04', 'F06', 'F08'], 6),
-        dead(FATHER.name, 'fat', 5, 'father'),
+        dead(FATHER.name, 'fat', 6, 'father'),
       ]),
     },
     {

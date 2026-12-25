@@ -131,7 +131,7 @@ export const ZT = [
     atk: 2.4,
     rad: 1.6,
     stride: 2.6,
-    hitY: 3.2,
+    hitY: 3.55,
     sc: [1, 1],
     armor: 4,
     ...PALE,
@@ -234,9 +234,9 @@ export const BOSS_DEF = {
   impactAt: 1.2,
   roarAt: 0.45,
   /** impact centre in front of the boss, m, and its radius */
-  reach: 2.83,
+  reach: 3.12,
   /** The planted torso is narrower than the crowd collision hull. */
-  torso: 1.01,
+  torso: 1.12,
   impactR: 3.8,
   /** soldiers closer than this get attacked; buildings within `bldReach` of the body */
   solReach: 4.2,

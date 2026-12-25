@@ -2,8 +2,9 @@
 // cells. Hot path (per zombie per step): see the boxing notes inline.
 
 import { TAU } from '@wc3dev/core';
+import { FATHER } from '../data/father.ts';
 import { hostType } from '../data/legion.ts';
-import { ZOMBIE, type ZombieType, ZTYPE } from '../data/zombies.ts';
+import { ZOMBIE, type ZombieType, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { lateSweep } from '../sim/final-sweep.ts';
 import { G } from '../sim/game-state.ts';
@@ -113,7 +114,7 @@ export function zombieMove(i: number, dt: number, T: ZombieType): void {
 }
 
 function stepLength(i: number, base: number): number {
-  return hostType(Z.host[i])?.stride ?? base;
+  return Z.rank[i] === ZRANK.father ? FATHER.stride : (hostType(Z.host[i])?.stride ?? base);
 }
 
 // In the last pocket allow single-file passage past stationary neutral guards. Terrain remains solid.
