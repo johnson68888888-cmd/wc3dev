@@ -27,6 +27,7 @@ import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { GRASS, meadowCover, WIND } from '../data/terrain.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { IN_VIEW } from '../render/camera.ts';
+import { fillPicture } from '../render/picture.ts';
 import { prop } from '../render/prop.ts';
 import { camera, detail, onDetail, scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
@@ -143,7 +144,8 @@ function grassMat(map: THREE.Texture, card: boolean): THREE.MeshStandardNodeMate
   return m;
 }
 
-const atlas = BUILDING_ASSETS ? await new THREE.TextureLoader().loadAsync(sheet) : new THREE.Texture();
+const atlas = new THREE.Texture();
+if (BUILDING_ASSETS) await fillPicture(atlas, sheet);
 atlas.flipY = false;
 atlas.colorSpace = THREE.SRGBColorSpace;
 const mat = grassMat(atlas, true);

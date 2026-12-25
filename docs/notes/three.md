@@ -37,7 +37,7 @@
 - `material.fog` defaults on for node materials; turn it off for unlit overlays that had no fog before.
 - Built single-file HTML: put `<meta charset>` inside an explicit `<head>`, or the inlined CSS pushes it past the
   first 1024 bytes and the page may decode as Latin-1.
-- Bundle: three is ~870 KB of bastion3d's 1.1 MB (webgpu 400, core 250, tsl 215; the WebGL 2 fallback backend is
+- Bundle: three is ~870 KB of bastion3d's page (webgpu 400, core 250, tsl 215; the WebGL 2 fallback backend is
   ~90 KB of that and is needed). Aliasing `three` / `three/webgpu` / `three/tsl` to `three/src/*` saves only ~21 KB.
 - A cold shader cache (first launch after an update) is mostly DXC time. A TSL function that repeats a heavy call in
   JS (4 octaves of `fbm`) unrolls into the shader and DXC inlines every copy: write it as `Loop`. One change took
@@ -45,6 +45,9 @@
 - A normal draw creates its pipelines one by one; `createRenderPipelineAsync` compiles them in parallel. three only
   uses it when `pipelines.getForRender` gets a promise array. `compileAhead` (@wc3dev/render) passes one, for the
   main, shadow and post passes, and spreads the WGSL generation (main thread, 1.8 s) over many frames.
+- `RenderObjects` disposes an object that was fetched but never drawn as if it had been: its share of the camera's
+  uniform group is taken off the count, the buffer goes, and the next frame dies in `writeBuffer` (0.188).
+  `compileAhead` guards against it (`keepShared`).
 - A `PassNode` or shadow map draws once per node frame: call `renderer._nodes.nodeFrame.update()` before drawing the
   same frame again outside the animation loop.
 - WebView2 caps its shader cache (`DawnWebGPUCache`) at about 10 MB and one build fills 9.5 MB. New shaders don't

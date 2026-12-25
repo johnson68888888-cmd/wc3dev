@@ -14,7 +14,7 @@ import { buildingFinish } from './building-finish.ts';
 import { buildingGeometry, decodeLevels } from './building-lod.ts';
 import { fitPort } from './dock-fit.ts';
 import { assembleCity, cityPart, upgradeSection } from './fortify.ts';
-import { bindRecruitment, recruitmentPosition } from './recruitment-motion.ts';
+import { bindRecruitment } from './recruitment-motion.ts';
 import { splitEngine } from './siege-parts.ts';
 import { seatSaw, separateWork } from './work-parts.ts';
 
@@ -134,7 +134,6 @@ function registerModel(
   const { geo } = full;
   if (model === 'mercenaryCamp' || model === 'lordAltar') {
     bindRecruitment(model, geo, full.shadow);
-    mat.positionNode = recruitmentPosition;
     models.set(model, [{ ...full, mat, shadowMaterial: mat }]);
     return;
   }

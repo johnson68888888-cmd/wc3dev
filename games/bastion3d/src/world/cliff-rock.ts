@@ -26,6 +26,7 @@ import reliefUrl from '../assets/ground/cliff-relief.webp?url';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { RELIEF } from '../data/map.ts';
 import { CLIFF_LOOK } from '../data/terrain.ts';
+import { fillPicture } from '../render/picture.ts';
 
 type F = THREE.Node<'float'>;
 type V3 = THREE.Node<'vec3'>;
@@ -43,13 +44,9 @@ const colour = tile();
 /** r, g = normal along and up the wall; b = height. */
 const relief = tile();
 
-async function fill(t: THREE.Texture, url: string): Promise<void> {
-  t.image = (await new THREE.TextureLoader().loadAsync(url)).image;
-  t.needsUpdate = true;
-}
 /** Settles once the rock is loaded; materials can be built before. */
 export const cliffReady: Promise<unknown> = BUILDING_ASSETS
-  ? Promise.all([fill(colour, colourUrl), fill(relief, reliefUrl)])
+  ? Promise.all([fillPicture(colour, colourUrl), fillPicture(relief, reliefUrl)])
   : Promise.resolve();
 
 /** The true face normal (up): the smoothed one also tilts the flat ground beside a cliff. */

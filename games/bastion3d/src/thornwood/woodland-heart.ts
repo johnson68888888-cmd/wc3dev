@@ -1,9 +1,9 @@
 // The crowned stag's heart: its beat, the glow round it and in his eyes, and the red veins of his own surface map that
 // light up with it.
-import { max, smoothstep, texture, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
 import { softDisc } from '../fx/soft-disc.ts';
+import { glowingVeins, type Light } from './glowing-veins.ts';
 
 let soft: T.CanvasTexture | undefined;
 /** An additive glow `width` of the actor's height wide on socket `name`; the call sets its strength. */
@@ -42,18 +42,14 @@ export function heartbeat(time: number, phase: number): number {
 }
 
 export class StagHeart {
-  private readonly light = uniform(1);
+  private readonly light: Light = { value: 1 };
   private readonly glow: ReturnType<typeof halo>;
   private readonly eyes: readonly ReturnType<typeof halo>[];
 
   constructor(root: T.Object3D) {
     root.traverse((o) => {
-      if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial) || !o.material.map) return;
-      const m = new T.MeshStandardNodeMaterial();
-      m.copy(o.material);
-      const c = texture(o.material.map).rgb;
-      m.emissiveNode = c.mul(smoothstep(0.2, 0.41, c.r.sub(max(c.g, c.b).mul(1.6)))).mul(this.light);
-      o.material = m;
+      if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial)) return;
+      o.material = glowingVeins(o.material, 'red', this.light) ?? o.material;
     });
     this.glow = halo(root, 'HeartCore', 0xff2814, 0.115);
     this.eyes = ['Redspark_L', 'Redspark_R'].map((name) => halo(root, name, 0xff250e, 0.034));

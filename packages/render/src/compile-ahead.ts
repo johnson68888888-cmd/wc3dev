@@ -3,9 +3,20 @@ import type { Object3D, WebGPURenderer } from 'three/webgpu';
 
 /** three 0.188 internals used here; `_renderObjectDirect` runs once per object and pass (main, shadow, post). */
 interface Inner {
-  backend: { isWebGPUBackend?: boolean; draw: unknown; device?: GPUDevice; context?: GPUCanvasContext };
-  _nodes: { nodeFrame: { update(): void }; updateBefore(object: object): void };
-  _objects: { get(...args: unknown[]): object };
+  backend: {
+    isWebGPUBackend?: boolean;
+    draw: unknown;
+    device?: GPUDevice;
+    context?: GPUCanvasContext;
+    getRenderCacheKey(object: object): string;
+  };
+  _nodes: {
+    nodeFrame: { update(): void };
+    updateBefore(object: object): void;
+    nodeBuilderCache: Map<number, unknown>;
+  };
+  _bindings: { has(object: object): boolean; deleteForRender(object: object): void };
+  _objects: { get(...args: unknown[]): { initialCacheKey: number } };
   _pipelines: { getForRender(object: unknown, promises?: Promise<void>[] | null): unknown };
   _currentRenderContext: unknown;
   _renderObjectDirect(...args: unknown[]): void;
@@ -17,6 +28,9 @@ interface Slices {
   ms(): number;
   /** awaited between slices: yield here */
   pause(): Promise<void>;
+  /** Pipelines built so far, by three's own keys. With it only one object of each is readied: the others find their
+   *  pipeline when they are first drawn, and send their vertices then (about 1 ms each). */
+  kinds?: Set<string>;
 }
 
 const AT_ONCE: Slices = { ms: () => Number.POSITIVE_INFINITY, pause: () => Promise.resolve() };
@@ -49,9 +63,19 @@ function awayFromCanvas({ backend: { device, context } }: Inner, w: Work): () =>
   return () => void Reflect.deleteProperty(context, 'getCurrentTexture');
 }
 
+/** three 0.188 counts what an object shares with others when it is first drawn, but takes it off the count whenever
+ *  the object goes: one that was never drawn would free the camera's data under those still using it. */
+function keepShared({ _bindings }: Inner): void {
+  if (Object.hasOwn(_bindings, 'deleteForRender')) return;
+  const free = _bindings.deleteForRender;
+  _bindings.deleteForRender = (o) => {
+    if (_bindings.has(o)) free.call(_bindings, o);
+  };
+}
+
 /** Runs `draw` with nothing sent to the GPU, building the shaders of objects not in `w.built` until `end`.
  *  True when every object it met is built. */
-function buildSlice(r: Inner, draw: () => void, w: Work, end: number): boolean {
+function buildSlice(r: Inner, draw: () => void, w: Work, end: number, kinds?: Set<string>): boolean {
   const direct = r._renderObjectDirect;
   const pipeline = r._pipelines.getForRender;
   let fresh = 0;
@@ -69,9 +93,17 @@ function buildSlice(r: Inner, draw: () => void, w: Work, end: number): boolean {
       all = false;
       return;
     }
+    // the vertex layout is known once its shader exists, which goes with the last object that uses it
+    const kind = (): string => o.initialCacheKey + r.backend.getRenderCacheKey(o);
+    if (kinds && r._nodes.nodeBuilderCache.has(o.initialCacheKey) && kinds.has(kind())) {
+      w.built.add(o);
+      r._nodes.updateBefore(o);
+      return;
+    }
     fresh++;
     direct.apply(r, a);
     w.built.add(o);
+    kinds?.add(kind());
   };
   r._pipelines.getForRender = (o, promises) => pipeline.call(r._pipelines, o, promises ?? w.jobs);
   const submit = r.backend.draw;
@@ -100,8 +132,9 @@ function buildSlice(r: Inner, draw: () => void, w: Work, end: number): boolean {
 export async function compileAhead(renderer: WebGPURenderer, draw: () => void, slices = AT_ONCE): Promise<void> {
   const r = renderer as unknown as Inner;
   if (!r.backend.isWebGPUBackend) return;
+  if (slices.kinds) keepShared(r);
   const w: Work = { jobs: [], built: new WeakSet() };
-  while (!buildSlice(r, draw, w, performance.now() + slices.ms())) await slices.pause();
+  while (!buildSlice(r, draw, w, performance.now() + slices.ms(), slices.kinds)) await slices.pause();
   await Promise.all(w.jobs);
   w.blind?.destroy();
 }

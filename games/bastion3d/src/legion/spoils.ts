@@ -15,6 +15,7 @@ import webUrl from '../assets/spoils/spider-web.webp?url';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import type { HotRock, RockPiece } from '../fx/hot-rock.ts';
 import { modelFiles } from '../render/gltf.ts';
+import { fillPicture } from '../render/picture.ts';
 import { GU } from '../render/uniforms.ts';
 import { type Dress, openPiece, own, type PieceTable, piecePools } from '../thornwood/woodland-props.ts';
 
@@ -69,7 +70,8 @@ export const spoilPools = (): Record<Spoil, HotRock> =>
 
 /** A woven sheet, there before its picture is. */
 export function sheet(url: string): T.Texture {
-  const t = BUILDING_ASSETS ? new T.TextureLoader().load(url) : new T.Texture();
+  const t = new T.Texture();
+  if (BUILDING_ASSETS) void fillPicture(t, url);
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 8;
   return t;

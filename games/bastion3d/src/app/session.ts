@@ -53,7 +53,7 @@ import { nightSnap } from '../weather/night-view.ts';
 import { CAMP } from '../world/grid.ts';
 import { focusBack, focusLost } from './focus-pause.ts';
 import { PREFS } from './prefs.ts';
-import { matchView } from './prepare.ts';
+import { matchView, pictureReady } from './prepare.ts';
 
 export const loop = createStepLoop(SIM_HZ, MAX_FRAME_STEPS);
 
@@ -260,4 +260,4 @@ function replaySync(): void {
 }
 
 /** Launcher-facing session entry points exposed through EngineApi. */
-export const SESSION_API = { startGame, loadNewest, loadSlot, playReplay, saveReplay };
+export const SESSION_API = { pictureReady, startGame, loadNewest, loadSlot, playReplay, saveReplay };

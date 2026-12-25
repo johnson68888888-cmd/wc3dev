@@ -138,6 +138,16 @@ seconds at the menu. To keep it so:
 - Order: the model workers and every model file start first, before the renderer (a worker only starts once the main
   thread is free). Geometry of all files comes before any texture; shaders that need no model compile meanwhile
   (`app/shaders-early.ts`), the slowest of the rest first. Nothing waits for a texture to build a material.
+- A waiting player gets only what the first picture shows (`render/texture-queue.ts`): textures of shown objects. The
+  rest follow during play, `LOAD.frameMB` a frame, once the opening frames have settled. Whoever loads models of its
+  own passes `textureTurn` as its turn.
+- `compileShaders` readies one object per pipeline (`kinds` in `compileAhead`); the others send their vertices when they
+  are first drawn. Work nobody sees yet waits too: a landmark's name is cut when it first shows.
+- Shaders that differ only in three's variable numbers count as one (`plainNames`, @wc3dev/render). One kind of model
+  keeps one graph and one vertex layout: all buildings share one (`building-finish.ts`), a model without a light map
+  gets a white one (`lightMap(material)` tells them apart), and weights of 0 and 1 pick a branch where `select` would
+  write both sides' code out again.
+- Pictures go through `fillPicture`: an `<img>` is decoded on the main thread at its upload, 15–20 ms each.
 - On the main thread: no fetch or parse of model files, no `getX` / `applyMatrix4` per vertex (`worldGeometry`,
   `floatAttribute`), no await of one model after another at module level.
 - Compare two builds run in turn (`npm run loadtime -- <old.html> <new.html>`): the PC's speed drifts 10–20 % within

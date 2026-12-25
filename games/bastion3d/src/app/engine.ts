@@ -93,7 +93,7 @@ import {
 import { initFocusPause } from './focus-pause.ts';
 import { hintsStep } from './hints.ts';
 import { PREFS } from './prefs.ts';
-import { preparingMatch, rush } from './prepare.ts';
+import { allTextures, preparingMatch, rush } from './prepare.ts';
 import { loop, replayFrame, SESSION_API, startGame } from './session.ts';
 import { PICTURE } from './shader-stage.ts';
 import { limitSpeed } from './speed.ts';
@@ -237,6 +237,7 @@ function exposeDebug(): void {
     place,
     input,
     lootAnnounce,
+    allTextures,
     snap: (name: string) => devSnap(renderer.domElement, name),
   };
 }

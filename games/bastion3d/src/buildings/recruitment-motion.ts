@@ -42,25 +42,23 @@ function cloth(x: number, y: number, z: number): number {
   return 0;
 }
 
-const FLEX = 'recruitFlex';
-/** Positive weights lift stone. Negative weights flutter cloth. Zero locks the foundation and poles. */
+/** Positive weights lift stone. Negative weights flutter cloth. Zero locks the foundation and poles. They travel in the
+ *  green of the vertex colour, from -1..1 to 0..1: occlusion reads red alone, so every building keeps one vertex layout
+ *  and one shader. */
 export function bindRecruitment(
   model: 'lordAltar' | 'mercenaryCamp',
   geo: THREE.BufferGeometry,
   shadow: THREE.BufferGeometry,
-): THREE.BufferAttribute {
+): void {
   const pos = geo.getAttribute('position');
-  const weights = new Float32Array(pos.count);
+  const colour = geo.getAttribute('color');
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
-    weights[i] = model === 'lordAltar' ? suspension(x, y, z) : -cloth(x, y, z);
+    colour.setY(i, 0.5 + 0.5 * (model === 'lordAltar' ? suspension(x, y, z) : -cloth(x, y, z)));
   }
-  const flex = new THREE.BufferAttribute(weights, 1);
-  geo.setAttribute(FLEX, flex);
-  shadow.setAttribute(FLEX, flex);
-  return flex;
+  shadow.setAttribute('color', colour);
 }
 
 // A travelling fold from the pole to the torn tips, with a smaller, faster ripple. The long
@@ -82,8 +80,11 @@ function flutter() {
   return vec3(fold.mul(top.select(-0.1, 0.54)).add(drift.x), lift, fold.add(drift.y));
 }
 
+/** Position of a building whose weights are bound. */
 export const recruitmentPosition = Fn(() => {
-  const weight = attribute(FLEX, 'float');
+  // half a step of eight bits either way is still zero
+  const read = attribute('color', 'vec3').g.mul(2).sub(1);
+  const weight = read.abs().lessThan(0.006).select(0, read);
   const delta = vec3(0).toVar();
   If(weight.greaterThan(0), () => {
     delta.y.assign(templeLift.mul(weight));

@@ -1,7 +1,7 @@
 // One shader for the steel a hero wears or raises at his best: the iron guard's wall of shields and the +10 ornaments.
 // `aTint` and `aHeat` light runes and rim (shields); `blood` turns on the lit edge and the blood creeping down the flat
 // (the blademaster's swords); `glow` is an even light of its own (feathers, crystals).
-import { fbm } from '@wc3dev/render';
+import { fbm, lightMap } from '@wc3dev/render';
 import {
   attribute,
   exp,
@@ -85,7 +85,7 @@ export function steelSkin(m: T.MeshStandardNodeMaterial, src: T.MeshStandardMate
   m.metalness = look.metal;
   m.roughness = look.rough;
   const rim = normalView.z.abs().oneMinus().pow(2.4);
-  const runes = texture(src.emissiveMap ?? dark).rgb.dot(vec3(0.34));
+  const runes = texture(lightMap(src) ?? dark).rgb.dot(vec3(0.34));
   m.emissiveNode = attribute<'vec3'>('aTint', 'vec3')
     .mul(mix(rim.mul(0.55), rim.add(0.4), runes.saturate()))
     .mul(attribute<'float'>('aHeat', 'float'))

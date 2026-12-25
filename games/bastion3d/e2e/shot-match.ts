@@ -29,19 +29,22 @@ export async function match(page: Page, gfx: string, map?: MapSpec): Promise<voi
   // rest the pointer on the minimap: no hover tip, no edge scroll
   const mini = await page.locator('#mini').boundingBox();
   if (mini) await page.mouse.move(mini.x + mini.width / 2, mini.y + mini.height / 2);
+  // those that follow during play would take random numbers from the sparks
+  await page.evaluate('__dbg.allTextures()');
   await holdClock(page);
   await ev(page, '__dbg.GU.uTime.value = 0; __dbg.wind.reset(1, "clear"); __dbg.hudUpdate(1)');
 }
 
 /** Runs `start`, which starts a new game, and waits until it has begun. Rebuilding the map's view waits for the GPU;
- *  no frame runs meanwhile, so how long that takes leaves no trace. The random numbers start over: each mesh built took
- *  some for its id, so a map drawn with more meshes would move every later spark. The camera starts at rest: a glide
+ *  no frame runs meanwhile, so how long that takes leaves no trace. The random numbers start over as it starts, for the
+ *  match draws its seed and textures still arriving take some for their ids, and once it has begun: each mesh built
+ *  took some too, so a map drawn with more meshes would move every later spark. The camera starts at rest: a glide
  *  left over from the load changes which fires are in view and so how many random numbers their sparks take. */
 export async function newGame(page: Page, start: () => Promise<unknown>): Promise<void> {
   await ev(
     page,
     `{ const D = __dbg, start = D.startGame;
-      D.startGame = (...a) => { D.startGame = start; return (window.__begun = start(...a)); }; }`,
+      D.startGame = (...a) => { D.startGame = start; window.__reseed(); return (window.__begun = start(...a)); }; }`,
   );
   await start();
   await page.evaluate('window.__begun');

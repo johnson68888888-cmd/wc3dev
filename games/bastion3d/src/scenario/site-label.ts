@@ -61,10 +61,23 @@ function lettering(name: string): THREE.BufferGeometry {
   return geo;
 }
 
+/** Stands in for the letters, laid out as they are, so that the shader compiles with it. */
+const blank = new THREE.BufferGeometry()
+  .setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3))
+  .setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3))
+  .setAttribute('color', new THREE.BufferAttribute(new Uint8Array(9), 3, true));
+
+/** When the last name was cut: one a frame, as each takes 5-10 ms. */
+let cutAt = Number.NEGATIVE_INFINITY;
+const CUT_GAP_MS = 8;
+
+/** Its letters are cut when the name first shows: most of a map's names are still unexplored. */
 export class SiteLabel extends THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
   private last = 0;
-  constructor(name: string) {
-    super(lettering(name), ink);
+  private readonly text: string;
+  constructor(text: string) {
+    super(blank, ink);
+    this.text = text;
     this.visible = false;
   }
 
@@ -84,6 +97,14 @@ export class SiteLabel extends THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicM
   paint(color: number): void {
     this.visible = !!color;
     if (!color || this.last === color) return;
+    if (!this.last) {
+      if (performance.now() - cutAt < CUT_GAP_MS) {
+        this.visible = false;
+        return;
+      }
+      this.geometry = lettering(this.text);
+      cutAt = performance.now();
+    }
     this.last = color;
     base.setHex(color);
     const pos = this.geometry.getAttribute('position');

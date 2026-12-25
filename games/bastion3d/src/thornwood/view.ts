@@ -3,7 +3,6 @@
 import { lerp, lerpAngle, TAU } from '@wc3dev/core';
 import { modelLoader } from '@wc3dev/render';
 import * as T from 'three/webgpu';
-import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { coarseTwins } from '../caldera/canyon-lod.ts';
 import { finishCanyon } from '../caldera/canyon-surface.ts';
@@ -22,6 +21,7 @@ import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { camera, renderer, scene } from '../render/render.ts';
+import { textureTurn } from '../render/texture-queue.ts';
 import { texturesLater } from '../render/textures-later.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -160,7 +160,7 @@ export function needsStag(): boolean {
   return !!LAYER.doc?.camps.some((c) => c.id === STAG) && !stag && !NO_DRAW && import.meta.env.MODE !== 'model-lab';
 }
 export async function loadStag(): Promise<void> {
-  const files = modelLoader(async () => renderer, menuTurn);
+  const files = modelLoader(async () => renderer, textureTurn);
   startStag(files);
   texturesLater(files.done());
   const [model, pools] = await Promise.all([files.load(stagUrl), thornPools(files)]);

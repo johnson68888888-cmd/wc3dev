@@ -1,7 +1,19 @@
 // Construction sites: the real model rises from the ground inside wooden scaffolding and a faint outline of the whole.
 
 import { cutModel, ModelInstances, type ModelSlot } from '@wc3dev/render';
-import { abs, dot, normalView, positionViewDirection, positionWorld, sin, smoothstep, vec3, vec4 } from 'three/tsl';
+import {
+  abs,
+  attribute,
+  dot,
+  materialColor,
+  normalView,
+  positionViewDirection,
+  positionWorld,
+  sin,
+  smoothstep,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import type { BuildingKey } from '../data/buildings.ts';
@@ -54,11 +66,14 @@ function shellMaterial(): THREE.MeshBasicNodeMaterial {
 }
 const SHELL = shellMaterial();
 
+/** The picture under its baked occlusion, the red of the vertex colour: green carries how a part moves. */
+const shaded = materialColor.mul(attribute<'vec3'>('color', 'vec3').r);
 // A building under construction has no working lamps, water or wind. All solid lifts share one shader.
 function siteParts(key: BuildingKey) {
   const parts = modelParts(BUILDING_ASSETS && key === 'ballista' ? 'ballistaFull' : key).map(({ geo, mat }) => {
     if (!(mat instanceof THREE.MeshStandardNodeMaterial) || !mat.map) return { geo, mat };
-    const solid = new THREE.MeshStandardNodeMaterial({ map: mat.map, vertexColors: true, roughness: 0.8 });
+    const solid = new THREE.MeshStandardNodeMaterial({ map: mat.map, roughness: 0.8 });
+    solid.colorNode = shaded;
     return { geo, mat: solid };
   });
   return cutModel(parts, SHELL, CUT);

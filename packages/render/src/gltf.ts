@@ -5,10 +5,15 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   CompressedTexture,
+  DataTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
+  Mesh,
+  MeshStandardMaterial,
   RepeatWrapping,
   RGBA_BPTC_Format,
+  SRGBColorSpace,
+  type Texture,
   type WebGPURenderer,
 } from 'three/webgpu';
 import type { FromModelWorker, TextureSize, ToModelWorker } from './gltf-worker.ts';
@@ -93,12 +98,29 @@ function pool(size: number, unpack: boolean): { read(url: string, job: Job): voi
   };
 }
 
-function parse(model: ArrayBuffer, textures: CompressedTexture[]): Promise<GLTF> {
+const white = new DataTexture(new Uint8Array(4).fill(255), 1, 1);
+white.colorSpace = SRGBColorSpace;
+white.magFilter = white.minFilter = LinearFilter; // as the real ones: nearest is read by other code
+white.needsUpdate = true;
+/** A model without a map of its light gets a white one, which changes nothing: with and without were two shaders. */
+function fillMaps({ scene }: GLTF): void {
+  scene.traverse((o) => {
+    const mat = o instanceof Mesh && o.material;
+    if (mat instanceof MeshStandardMaterial && mat.map) mat.emissiveMap ??= white;
+  });
+}
+
+/** The model's own map of its light, if it came with one. */
+export const lightMap = (m: MeshStandardMaterial): Texture | null => (m.emissiveMap === white ? null : m.emissiveMap);
+
+async function parse(model: ArrayBuffer, textures: CompressedTexture[]): Promise<GLTF> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(({ json }) => ({
     name: BASISU,
     loadTexture: (i) => Promise.resolve(textures[json.textures[i].extensions[BASISU].source] as CompressedTexture),
   }));
-  return loader.parseAsync(model, '');
+  const gltf = await loader.parseAsync(model, '');
+  fillMaps(gltf);
+  return gltf;
 }
 
 export interface ModelLoader {
@@ -112,11 +134,11 @@ export interface ModelLoader {
 }
 
 /** Create one per page (each owns a worker pool), before the renderer exists: the files are read while it starts.
- *  `turn` is awaited before each texture upload: yield there while something else must stay smooth. A page that never
- *  draws passes `textures` false: they stay empty and `done` never resolves. */
+ *  `turn` is awaited before each texture upload: yield there while something else must stay smooth or go first. A page
+ *  that never draws passes `textures` false: they stay empty and `done` never resolves. */
 export function modelLoader(
   renderer: () => Promise<WebGPURenderer>,
-  turn: () => Promise<void>,
+  turn: (texture: CompressedTexture) => Promise<void>,
   textures = true,
 ): ModelLoader {
   let workers: ReturnType<typeof pool> | null = null;
@@ -140,9 +162,9 @@ export function modelLoader(
       },
       // each uploads as it lands: hundreds of MB in one frame would hold the page for seconds
       async fill(image, levels) {
-        const gpu = await renderer();
-        await turn();
         const tex = empty[image] as CompressedTexture;
+        const gpu = await renderer();
+        await turn(tex);
         for (const [i, level] of tex.mipmaps.entries()) level.data = levels[i] as Uint8Array<ArrayBuffer>;
         freeAfterUpload(tex);
         tex.source.dataReady = true;

@@ -10,6 +10,7 @@ import marbleUrl from '../assets/ground/marble.webp?url';
 import mouldUrl from '../assets/ground/mould.webp?url';
 import seabedUrl from '../assets/ground/seabed.webp?url';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
+import { fillPicture } from './picture.ts';
 
 type F = THREE.Node<'float'>;
 type V3 = THREE.Node<'vec3'>;
@@ -20,11 +21,7 @@ function image(url: string): THREE.Texture {
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
   t.wrapT = THREE.RepeatWrapping;
-  const load = async (): Promise<void> => {
-    t.image = (await new THREE.TextureLoader().loadAsync(url)).image;
-    t.needsUpdate = true;
-  };
-  if (BUILDING_ASSETS) loads.push(load());
+  if (BUILDING_ASSETS) loads.push(fillPicture(t, url));
   return t;
 }
 

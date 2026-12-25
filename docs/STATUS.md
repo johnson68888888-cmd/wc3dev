@@ -16,8 +16,9 @@ Work now is optimisation and new content.
   touches locally before merging); `dist/` is not committed (players use the Tauri exe, `npm run desktop`).
   three 0.188 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show
   「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
-- **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass (≈ 3 min on
-  4 cores; the long whole-game sim tests run without the Vite module runner, see `vitest.config.ts`).
+- **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass (≈ 1 min on
+  16 threads, seconds when little changed; the long whole-game sim tests run without the Vite module runner, see
+  `vitest.config.ts`).
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
   no import cycles, no parameter reassignment, no floating promises, sorted imports. The other CLAUDE.md rules are
   text scans in `scripts/docs.test.ts` (docs match the code) and `scripts/rules.test.ts` (code rules); each file's
@@ -45,7 +46,8 @@ Work now is optimisation and new content.
   separate indices (`caldera/canyon-lod.ts`). Distant wolves also draw that index. The model lab alone loads the
   original Iron Canyon meshes and the Thornwood ones, except the crowned stag's (`thornwood/`), which matches use.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
-  (local WebGPU): bastion3d 80 (R-129). Material uniforms let buildings share programs.
+  (local WebGPU): bastion3d 132 of 223 shaders. A match opens 4.6 s after the first start of a new build, 3.4 s after
+  later ones, 0.2 s from a rested menu (RX 9070 XT, `npm run loadtime`).
 
 ## Numbers
 
@@ -54,10 +56,10 @@ Re-measure with `BUDGET_LOG=1 PERF=1 npx playwright test games/bastion3d/e2e/smo
 
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
-| Opening view, full detail | 62 | 5.51 M | desktop 300 / 10 M |
-| Opening view, cheapest step | 47 | 1.52 M | cheapest 150 / 3 M |
-| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 104 | 2.28 M | cheapest 150 / 3 M |
-| + 3200 more zombies (≈ 3500), cheapest | 105 | 2.32 M | cheapest 150 / 3 M |
+| Opening view, full detail | 90 | 2.79 M | desktop 300 / 10 M |
+| Opening view, cheapest step | 64 | 1.40 M | cheapest 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 122 | 2.20 M | cheapest 150 / 3 M |
+| + 3200 more zombies (≈ 3500), cheapest | 122 | 2.41 M | cheapest 150 / 3 M |
 
 The siege rows vary between runs as zombies move. Construction sites
 (`sites › …`, same setup, own page): opening 62 → + 10 house sites 69 → + 10 tower sites 73 calls, nothing

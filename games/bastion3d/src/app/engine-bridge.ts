@@ -27,6 +27,8 @@ export interface EngineApi {
   loadSlot(n: number): Promise<void>;
   playReplay(text: string): Promise<string>;
   saveReplay(): void;
+  /** Everything the picture shows now is on the GPU. */
+  pictureReady(): Promise<void>;
 }
 
 export interface EngineHooks {
@@ -61,6 +63,8 @@ let loadOpenedAt = 0;
 /** A load the player waits for is under way (its stages show); false while the launcher prepares in the background. */
 let open = false;
 export const playerWaits = (): boolean => open;
+/** The 3D engine runs: what is done now, is done between the frames of a match. */
+export const engineUp = (): boolean => !!loaded;
 
 declare global {
   interface Window {
@@ -111,13 +115,14 @@ function setLoadProgress(progress: number, stage: string): void {
 }
 
 /** Yields one animation frame so Preact paints the latest progress stage before heavy sync work runs. */
-const paintFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+export const nextFrame = (): Promise<void> =>
+  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
 /** Yields a paint frame between loading steps so the progress bar (or the launcher, before the engine is up) stays
  *  smooth; a restart without a loading screen runs through. */
 export async function loadTick(progress: number, stage: string): Promise<void> {
   setLoadProgress(progress, stage);
-  if (!fastMode() && (open || !loaded)) await paintFrame();
+  if (!fastMode() && (open || !loaded)) await nextFrame();
 }
 
 let turn: Promise<void> = Promise.resolve();
@@ -127,7 +132,7 @@ let sliceFrom = 0;
 export function menuTurn(): Promise<void> {
   turn = turn.then(async () => {
     if (open || loaded || fastMode() || performance.now() - sliceFrom < LOAD.sliceMs) return;
-    await paintFrame();
+    await nextFrame();
     sliceFrom = performance.now();
   });
   return turn;
@@ -153,7 +158,7 @@ function closeLoad(): void {
 async function finishLoad(doneStage: string): Promise<void> {
   if (loadScreen.value) {
     setLoadProgress(100, doneStage);
-    await paintFrame();
+    await nextFrame();
     const left = LOAD.showMs - (performance.now() - loadOpenedAt);
     if (left > 0) await pauseMs(left);
   } else window.__loadLog?.push([doneStage, Math.round(performance.now() - loadOpenedAt)]);
@@ -187,12 +192,13 @@ export async function launchStartGame(diff: number, map: MapSpec, rules: GameRul
     diff,
     rules,
   });
-  if (!fastMode()) await paintFrame();
+  if (!fastMode()) await nextFrame();
   try {
     if (!loaded) await loadTick(20, t`载入渲染模块…`);
     const api = await ensureEngine();
     await loadTick(44, t`生成地形与森林…`);
     await api.startGame(diff, map, rules);
+    await api.pictureReady();
     await finishLoad(t`就绪`);
   } catch (err) {
     closeLoad();
@@ -210,12 +216,13 @@ async function runLoad(title: string, sub: string, loadFn: (api: EngineApi) => P
     title,
     sub,
   });
-  if (!fastMode()) await paintFrame();
+  if (!fastMode()) await nextFrame();
   try {
     if (!loaded) await loadTick(24, t`载入渲染模块…`);
     const api = await ensureEngine();
     await loadTick(48, t`还原地图与建筑…`);
     await loadFn(api);
+    await api.pictureReady();
     await finishLoad(t`就绪`);
   } catch (err) {
     closeLoad();
@@ -246,12 +253,13 @@ export async function launchPlayReplay(text: string): Promise<string> {
     stage: loaded ? t`解析回放…` : t`启动引擎…`,
     title: t`载入战场回放`,
   });
-  if (!fastMode()) await paintFrame();
+  if (!fastMode()) await nextFrame();
   try {
     if (!loaded) await loadTick(24, t`载入渲染模块…`);
     const api = await ensureEngine();
     await loadTick(48, t`重建回放地图…`);
     const err = await api.playReplay(text);
+    await api.pictureReady();
     if (err) {
       closeLoad();
       return err;

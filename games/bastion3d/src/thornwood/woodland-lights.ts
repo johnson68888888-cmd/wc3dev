@@ -1,10 +1,10 @@
 // Clocked material masks and bone sockets for the Thornwood collection.
-import { dot, max, smoothstep, texture, uniform } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { STRIKE_PHASE } from '../data/canyon-lab.ts';
+import { glowingVeins, type Light, type Tone } from './glowing-veins.ts';
 import { halo, StagHeart, swell } from './woodland-heart.ts';
 
-const channels: Record<string, string> = {
+const channels: Partial<Record<string, Tone>> = {
   'tomb-oak': 'cyan',
   'antler-stone': 'red',
   'web-spider': 'violet',
@@ -74,24 +74,8 @@ function prayer(root: T.Group) {
   };
 }
 
-/** What shines on a model: colour · `by` + max(green, blue) · `cool`, from `edge` up. Numbers, so that the creatures
- *  share one shader. */
-const SHINE: Record<string, { by: [number, number, number]; cool: number; edge: number }> = {
-  red: { by: [1, 0, 0], cool: -1.6, edge: 0.2 },
-  violet: { by: [0, -1.45, 1], cool: 0, edge: 0.2 },
-  cyan: { by: [-1.65, 0, 0], cool: 1, edge: 0.115 },
-  green: { by: [0, 1, -1.1], cool: 0, edge: 0.2 },
-};
-function shine(c: T.Node<'vec3'>, tone: string) {
-  const of = SHINE[tone];
-  if (!of) return smoothstep(0.52, 0.73, c.r.sub(c.b.mul(3)).mul(smoothstep(0.075, 0.31, c.g)));
-  const mask = dot(c, uniform(new T.Vector3(...of.by))).add(max(c.g, c.b).mul(uniform(of.cool)));
-  const edge = uniform(of.edge);
-  return smoothstep(edge, edge.add(0.21), mask);
-}
-
 export class WoodlandLights {
-  private readonly light = uniform(1);
+  private readonly light: Light = { value: 1 };
   private readonly stag?: StagHeart;
   private readonly animate?: (time: number, phase: number) => void;
 
@@ -103,13 +87,10 @@ export class WoodlandLights {
     root.traverse((o) => {
       if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial)) return;
       const tone = key === 'ivory-priestess' && !(o instanceof T.SkinnedMesh) ? 'amber' : channels[key];
-      if (!tone || !o.material.map) return;
-      const m = new T.MeshStandardNodeMaterial();
-      m.copy(o.material);
+      const m = tone && glowingVeins(o.material, tone, this.light);
+      if (!m) return;
       // the beetle's plates are polished chitin: tighter highlights than the bark and fur beside it
       if (key === 'iron-stag-beetle') m.roughness *= 0.55;
-      const c = texture(o.material.map).rgb;
-      m.emissiveNode = c.mul(shine(c, tone)).mul(this.light);
       o.material = m;
     });
     if (key === 'ivory-priestess') this.animate = prayer(root);

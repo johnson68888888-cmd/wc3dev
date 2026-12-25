@@ -12,6 +12,7 @@ import { baked } from '../render/bake.ts';
 import { modelFiles } from '../render/gltf.ts';
 import { warmPortraits } from '../render/portrait-studio.ts';
 import { renderer, scene, stage } from '../render/render.ts';
+import { texturesReady } from '../render/texture-queue.ts';
 import { texturesLanded } from '../render/textures-later.ts';
 import { newGame } from '../sim/game.ts';
 import { loadStag, needsStag } from '../thornwood/view.ts';
@@ -19,9 +20,9 @@ import { loadSoldierModels } from '../units/unit-view.ts';
 import { cliffReady } from '../world/cliff-rock.ts';
 import { worldBuilding, worldView } from '../world/world.ts';
 import { loadZombieModels } from '../zombies/zombie-view.ts';
-import { menuTurn } from './engine-bridge.ts';
+import { menuTurn, playerWaits } from './engine-bridge.ts';
 import { ALLOW_WEBGL, NO_DRAW, TEST } from './env.ts';
-import { compileShaders, drawOnly, drawScene, rushShaders, shaderStage } from './shader-stage.ts';
+import { compileShaders, drawOnly, drawScene, drawShown, rushShaders, shaderStage } from './shader-stage.ts';
 import { earlyShaders } from './shaders-early.ts';
 
 const LAB = import.meta.env.MODE === 'model-lab';
@@ -31,10 +32,23 @@ const loadLords = (): Promise<unknown> => Promise.all([needsGuardians() && loadG
 
 let ready: Promise<void> | null = null;
 
+let textures: Promise<unknown> | null = null;
+/** Settles once the common models' textures are all on the GPU, also those that follow during play. */
+export const allTextures = (): Promise<unknown> | null => textures;
+/** The common models' textures, or for a waiting player those that the scene shows. */
+export function pictureReady(): Promise<void> {
+  textures ??= Promise.all([modelFiles.done(), texturesLanded()]);
+  return texturesReady(textures);
+}
+
 const drawAll = (): void => {
   drawScene();
   warmPortraits();
 };
+
+/** A last real draw: for a waiting player only of what is shown, else of everything, so that nothing is left to
+ *  send. */
+const drawReady = (): void => (playerWaits() ? drawShown() : drawAll());
 
 async function run(): Promise<void> {
   if (LAB) void import('../dev/lab-files.ts').then((m) => m.readFirst());
@@ -58,17 +72,8 @@ async function run(): Promise<void> {
   }
   await shaderStage();
   await compileShaders(drawAll);
-  await Promise.all([
-    buildings,
-    effects,
-    earlyShaders,
-    modelFiles.done(),
-    texturesLanded(),
-    baked,
-    cliffReady,
-    stage.drawn,
-  ]);
-  drawAll();
+  await Promise.all([buildings, effects, earlyShaders, pictureReady(), baked, cliffReady, stage.drawn]);
+  drawReady();
   await gpuIdle(renderer);
   // models that arrive during a match compile without freezing it (tests wait for complete frames instead)
   if (!TEST) compileLate(renderer);
@@ -87,8 +92,8 @@ export function matchView(): Promise<void> | null {
   return Promise.all([world, field, giants && loadLords()])
     .then(async () => {
       await compileShaders(drawAll);
-      await texturesLanded();
-      drawAll();
+      await texturesReady(texturesLanded());
+      drawReady();
       await gpuIdle(renderer);
     })
     .finally(() => {

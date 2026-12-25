@@ -2,7 +2,6 @@
 import { lerp, lerpAngle, TAU } from '@wc3dev/core';
 import { modelLoader } from '@wc3dev/render';
 import * as T from 'three/webgpu';
-import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
 import { lordAt } from '../audio/sound-at.ts';
@@ -18,6 +17,7 @@ import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { renderer, scene } from '../render/render.ts';
+import { textureTurn } from '../render/texture-queue.ts';
 import { texturesLater } from '../render/textures-later.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -169,7 +169,7 @@ export function needsGuardians(): boolean {
   return !!LAYER.doc?.camps.some((c) => c.id === CALDERA) && !lord && !NO_DRAW && import.meta.env.MODE !== 'model-lab';
 }
 export async function loadGuardians(): Promise<void> {
-  const files = modelLoader(async () => renderer, menuTurn);
+  const files = modelLoader(async () => renderer, textureTurn);
   const both = Promise.all([load(files, CALDERA), load(files, 'colossus')]);
   texturesLater(files.done());
   const [boss, guard] = await both;

@@ -5,11 +5,14 @@ import { STUDY_LIGHTS } from '../data/building-study.ts';
 import { bindRecruitment, TEMPLE } from './recruitment-motion.ts';
 
 function sample(key: Parameters<typeof bindRecruitment>[0], points: number[][]) {
-  const geo = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points.flat(), 3));
+  const geo = new BufferGeometry()
+    .setAttribute('position', new Float32BufferAttribute(points.flat(), 3))
+    .setAttribute('color', new Float32BufferAttribute(points.flat(), 3));
   const shadow = new BufferGeometry();
-  const flex = bindRecruitment(key, geo, shadow);
-  expect(shadow.getAttribute('recruitFlex')).toBe(geo.getAttribute('recruitFlex'));
-  return Array.from(flex.array);
+  bindRecruitment(key, geo, shadow);
+  const colour = geo.getAttribute('color');
+  expect(shadow.getAttribute('color')).toBe(colour);
+  return points.map((_, i) => Math.round((colour.getY(i) * 2 - 1) * 1e6) / 1e6 || 0);
 }
 
 test('the entire temple rises together, with a stationary pool, perimeter spires and pylons', () => {

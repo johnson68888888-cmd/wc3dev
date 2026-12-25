@@ -9,6 +9,9 @@ import { loadTick, playerWaits } from './engine-bridge.ts';
 /** Draws every object there is, shown or not, through the game's own passes. */
 export const drawScene = (): void => void warmUp(scene, () => post.renderAll());
 
+/** Draws what the player would see now. */
+export const drawShown = (): void => post.renderAll();
+
 /** Draws only what hangs below `root` by now, under the scene's lights: modules still loading add stand-ins that wait
  *  for their models. */
 export function drawOnly(root: Object3D): () => void {
@@ -39,6 +42,8 @@ export function rushShaders(): void {
   rushing = true;
 }
 
+/** Every pipeline compiled so far. */
+const kinds = new Set<string>();
 /** Compiles what `draw` needs and isn't compiled yet, `slice` ms at a time. */
 export function compileShaders(
   draw: () => void,
@@ -48,6 +53,7 @@ export function compileShaders(
   return compileAhead(renderer, draw, {
     ms: () => slice ?? (rushing || playerWaits() ? LOAD.rushMs : LOAD.sliceMs),
     pause,
+    kinds,
   });
 }
 

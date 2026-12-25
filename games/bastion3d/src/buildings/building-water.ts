@@ -150,15 +150,14 @@ function liquidAt(key: BasinKey, pigment: RGB, base: RGB, light: RGB) {
 /** The basins by the number a material carries. */
 export const basins = Object.keys(BASINS) as BasinKey[];
 
-/** One liquid program, with the basin selected once per draw. Keep texture derivatives outside branches. */
+/** Lays the basins' water over the finished surface of `mat`; buildings without one keep that surface. The basin is
+ *  selected once per draw. Keep texture derivatives outside branches. */
 export function buildingWater(
   mat: THREE.MeshStandardNodeMaterial,
   first: THREE.MeshStandardNodeMaterial,
   id: Scalar,
   pigment: RGB,
   base: RGB,
-  rough: Scalar,
-  light: RGB,
 ): void {
   type Mat = typeof mat;
   const relief = perMaterial(texture(first.normalMap as THREE.Texture), (m: Mat) => m.normalMap as THREE.Texture);
@@ -166,18 +165,21 @@ export function buildingWater(
     relief,
     perMaterial(uniform(new THREE.Vector2()), (m: Mat) => m.normalScale),
   );
-  const select = (pick: (sample: ReturnType<typeof liquidAt>) => RGB) =>
+  const [dry, light] = [mat.colorNode as RGB, mat.emissiveNode as RGB];
+  const rough = mat.roughnessNode as Scalar;
+  // `value` starts as the dry surface, which is also the light the water adds to: worked out once, for the glow alone
+  const select = (own: RGB, pick: (sample: ReturnType<typeof liquidAt>) => RGB) =>
     Fn(() => {
-      const value = vec3(0).toVar();
-      const [dye, own, lit] = [pigment.toVar(), base.toVar(), light.toVar()];
+      const value = own.toVar();
+      const [dye, raw] = [pigment.toVar(), base.toVar()];
       for (const k of basins)
         If(id.equal(basins.indexOf(k)), () => {
-          value.assign(pick(liquidAt(k, dye, own, lit)));
+          value.assign(pick(liquidAt(k, dye, raw, value)));
         });
       return value;
     })();
-  mat.normalNode = select((v) => mix(original, v.n, v.mask).normalize());
-  mat.roughnessNode = select((v) => vec3(mix(rough, v.rough, v.mask))).x;
-  mat.colorNode = select((v) => v.color);
-  mat.emissiveNode = select((v) => v.glow);
+  mat.normalNode = select(original, (v) => mix(original, v.n, v.mask).normalize());
+  mat.roughnessNode = select(vec3(rough), (v) => vec3(mix(rough, v.rough, v.mask))).x;
+  mat.colorNode = select(dry, (v) => v.color);
+  mat.emissiveNode = select(light, (v) => v.glow);
 }

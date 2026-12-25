@@ -36,6 +36,7 @@ import {
   standardMotion,
 } from './building-lights.ts';
 import { basins, buildingWater } from './building-water.ts';
+import { recruitmentPosition } from './recruitment-motion.ts';
 
 type Mat = THREE.MeshStandardNodeMaterial;
 // Pick out the silver relief over the door, the roof flashing and the metal trim. Keep snow and cloth matte.
@@ -238,19 +239,14 @@ export function buildingFinish(
     active: model === key ? 1 : model === 'mine' ? 2 : 0,
     basin: basin ? basins.indexOf(basin) : -1,
   } satisfies Traits;
-  const wet = !!basin;
-  let graph = graphs.get(wet);
-  if (!graph) {
-    graph = surfaceGraph(mat, wet);
-    graphs.set(wet, graph);
-  }
+  graph ??= surfaceGraph(mat);
   shareGraph(graph, mat);
   return mat;
 }
 
-/** The node graph of every building material, dry or with a basin; `first` gives the texture types. */
-const graphs = new Map<boolean, Mat>();
-function surfaceGraph(first: Mat, wet: boolean): Mat {
+/** The node graph of every building material, with a basin or without; `first` gives the texture types. */
+let graph: Mat | undefined;
+function surfaceGraph(first: Mat): Mat {
   const mat = new THREE.MeshStandardNodeMaterial();
   const c = channels(first);
   const rank = trait('rank');
@@ -274,16 +270,19 @@ function surfaceGraph(first: Mat, wet: boolean): Mat {
     .mul(c.gold)
     .mul(smoothstep(0.13, 0.41, c.base.r))
     .mul(0.36);
-  const lit = active.equal(2).select(reflected, emission);
+  // weights of 0 and 1, not branches: a branch would write all the lamps' code out again
+  const lit = mix(emission, reflected, active.equal(2).select(1, 0));
   const radiance = c.pigment.mul(0.045).add(polish).add(lit);
   const cold = id.equal(designs.indexOf('frost'));
-  mat.emissiveNode = cold.select(radiance.add(emission.mul(rank.mul(0.7))), radiance);
+  mat.emissiveNode = radiance.add(emission.mul(rank.mul(0.7)).mul(cold.select(1, 0)));
   const flags = id.equal(designs.indexOf('tower')).select(bannerPosition(rank), positionLocal);
   const city = id.equal(designs.indexOf('cc'));
   const cloth = city.or(id.equal(designs.indexOf('barracks'))).and(active.equal(1));
   const pier = id.equal(designs.indexOf('dock')).and(active.equal(1));
-  const drift = cloth.select(standardMotion(city), pier.select(harbourMotion(), flags));
+  const hired = id.equal(designs.indexOf('lordAltar')).or(id.equal(designs.indexOf('mercenaryCamp')));
+  const rest = hired.and(active.equal(1)).select(recruitmentPosition, flags);
+  const drift = cloth.select(standardMotion(city), pier.select(harbourMotion(), rest));
   mat.positionNode = cold.select(floatingIce(rank), drift);
-  if (wet) buildingWater(mat, first, trait('basin'), c.pigment, c.base.rgb, surface, radiance);
+  buildingWater(mat, first, trait('basin'), c.pigment, c.base.rgb);
   return mat;
 }

@@ -3,7 +3,6 @@ import { lerp, lerpAngle, TAU } from '@wc3dev/core';
 import { type ModelLoader, modelLoader } from '@wc3dev/render';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import * as T from 'three/webgpu';
-import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
 import { arcaneHall, loadCourtHouse, needsArcane } from '../arcane/match-view.ts';
@@ -36,6 +35,7 @@ import { livenIdle } from '../render/idle-sway.ts';
 import { inView } from '../render/in-view.ts';
 import { registerPortrait } from '../render/portrait-studio.ts';
 import { renderer } from '../render/render.ts';
+import { textureTurn } from '../render/texture-queue.ts';
 import { texturesLater } from '../render/textures-later.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -122,7 +122,7 @@ function requireSite(needed: Set<string>, type: FrontierSite): void {
   for (const key of RECRUITS[type] ?? []) needed.add(key);
 }
 async function fetchField(needed: Set<string>): Promise<void> {
-  const files = modelLoader(async () => renderer, menuTurn);
+  const files = modelLoader(async () => renderer, textureTurn);
   const tasks = [...needed].map((key) => loadOne(files, fieldModel(key)));
   texturesLater(files.done());
   await Promise.all(tasks);

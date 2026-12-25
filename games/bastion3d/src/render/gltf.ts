@@ -1,6 +1,5 @@
 // The game's shared model loader. It starts reading at once and waits for nothing, so it runs before the renderer.
 import { MODEL_SOURCE, modelLoader } from '@wc3dev/render';
-import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { burstFile } from './burst-files.ts';
@@ -23,7 +22,11 @@ const files = import.meta.glob<string>(
   },
 );
 
-const boot = modelLoader(() => import('./render.ts').then((m) => m.renderer), menuTurn, !NO_DRAW);
+const boot = modelLoader(
+  () => import('./render.ts').then((m) => m.renderer),
+  (texture) => import('./texture-queue.ts').then((m) => m.textureTurn(texture)),
+  !NO_DRAW,
+);
 /** The lab reads its other pages' models long after the boot. */
 let closed = false;
 export const modelFiles =

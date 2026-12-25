@@ -8,6 +8,10 @@ export const LOAD = {
   sliceMs: 10,
   /** the same at the loading screen, whose bar keeps moving */
   rushMs: 150,
+  /** MB of model textures per frame that follow once the match runs; what comes into view goes at once */
+  frameMB: 6,
+  /** frames a match runs before they start: its first pictures have the GPU to themselves */
+  settleFrames: 30,
   /** ms the loading screen stays at least: a world readied behind the launcher would only make it flicker */
   showMs: 150,
 } as const;

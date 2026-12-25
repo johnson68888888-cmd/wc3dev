@@ -4,13 +4,30 @@ import { Object3D, type WebGPURenderer } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { compileAhead, compileLate, markLate } from './compile-ahead.ts';
 
+class Bindings {
+  freed: object[] = [];
+  drawn = new Set<object>();
+  has = (o: object): boolean => this.drawn.has(o);
+  deleteForRender(o: object): void {
+    this.freed.push(o);
+  }
+}
 function fake(objects: number, gpu = true) {
   const things = Array.from({ length: objects }, (_, i) => ({ i }));
   const log = { built: [] as number[], submitted: 0, waited: 0, shadows: 0 };
-  const backend = { isWebGPUBackend: gpu, draw: () => void log.submitted++ };
+  const backend = {
+    isWebGPUBackend: gpu,
+    draw: () => void log.submitted++,
+    getRenderCacheKey: (o: { layout?: string }) => o.layout ?? '',
+  };
   const r = {
     backend,
-    _nodes: { nodeFrame: { update: () => {} }, updateBefore: () => void log.shadows++ },
+    _nodes: {
+      nodeFrame: { update: () => {} },
+      updateBefore: () => void log.shadows++,
+      nodeBuilderCache: new Map<unknown, boolean>(),
+    },
+    _bindings: new Bindings(),
     _objects: { get: (o: object) => o },
     _pipelines: {
       getForRender: (o: { i: number }, jobs: Promise<void>[] | null = null) => {
@@ -19,7 +36,8 @@ function fake(objects: number, gpu = true) {
       },
     },
     _currentRenderContext: null,
-    _renderObjectDirect(o: { i: number }) {
+    _renderObjectDirect(o: { i: number; initialCacheKey?: number }) {
+      r._nodes.nodeBuilderCache.set(o.initialCacheKey, true);
       r._pipelines.getForRender(o);
       backend.draw();
     },
@@ -88,6 +106,29 @@ describe('compileAhead', () => {
     await compileAhead(renderer, draw);
     expect(log.built).toEqual([]);
   });
+});
+
+it('readies one object of each pipeline when told what is built, also over several calls', async () => {
+  const { r, log, renderer } = fake(0);
+  const kinds = new Set<string>();
+  const slices = { ms: () => 1000, pause: async () => {}, kinds };
+  const things = ['a', 'a', 'b', 'a'].map((layout, i) => ({ i, initialCacheKey: i === 3 ? 2 : 1, layout }));
+  const draw = (): void => {
+    for (const o of things) r._renderObjectDirect(o);
+  };
+  await compileAhead(renderer, draw, slices);
+  expect(log.built).toEqual([0, 2, 3]);
+  things.push({ i: 4, initialCacheKey: 1, layout: 'b' }, { i: 5, initialCacheKey: 3, layout: 'b' });
+  await compileAhead(renderer, draw, slices);
+  expect(log.built).toEqual([0, 2, 3, 5]);
+  // the shader went with its last object: it is built again
+  r._nodes.nodeBuilderCache.clear();
+  await compileAhead(renderer, draw, slices);
+  expect(log.built).toEqual([0, 2, 3, 5, 0, 3, 5]);
+  // three frees what an object shares only if it was drawn
+  r._bindings.drawn.add(things[0]);
+  for (const o of things) r._bindings.deleteForRender(o);
+  expect(r._bindings.freed).toEqual([things[0]]);
 });
 
 it('compileLate builds marked objects in the background, also below a marked parent, and leaves others alone', () => {

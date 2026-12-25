@@ -72,8 +72,7 @@ const CLEARING: MapSpec = { ...FIELD, trees: 'sparse' };
 
 async function panels(page: Page, take: (name: ShotName) => Promise<void>): Promise<void> {
   await match(page, 'ultra');
-  // Gallery work and GPU texture allocation can consume random numbers before this fixture chooses its landmarks.
-  await newGame(page, () => ev(page, 'window.__reseed(); __dbg.startGame(1)'));
+  await newGame(page, () => ev(page, '__dbg.startGame(1)'));
   await camp(page);
   await stepFrames(page, 240);
   await frameOn(page, 0, 6, 34);
@@ -97,10 +96,8 @@ async function panels(page: Page, take: (name: ShotName) => Promise<void>): Prom
   }
 }
 
-/** New game with `n` zombies around the base, fought for BATTLE_S. The match seed is drawn from the page's random
- *  numbers: they start over first, or the effects of the battle before would decide which match this one is. */
+/** New game with `n` zombies around the base, fought for BATTLE_S. */
 async function battle(page: Page, n: number): Promise<void> {
-  await ev(page, 'window.__reseed()');
   await newGame(page, () => page.evaluate(siege, [n, [], FIELD] as [number, string[], MapSpec]));
   await ev(page, '__dbg.setSpeed(1)');
   await stepFrames(page, BATTLE_S * 60);
@@ -110,10 +107,7 @@ async function battle(page: Page, n: number): Promise<void> {
 /** Buildings, sites and heroes from near enough to judge their materials. */
 async function closeUps(page: Page, take: (name: ShotName) => Promise<void>): Promise<void> {
   await match(page, 'ultra', CLEARING);
-  // Each match draws its simulation seed before the view resets. A different landmark in the previous
-  // picture must not change the next hero's attack timing.
-  const reset = () =>
-    newGame(page, () => ev(page, `window.__reseed(); __dbg.startGame(1, ${JSON.stringify(CLEARING)})`));
+  const reset = () => newGame(page, () => ev(page, `__dbg.startGame(1, ${JSON.stringify(CLEARING)})`));
   const still = async (name: ShotName, stage: (page: Page) => Promise<void>): Promise<void> => {
     await reset();
     await ev(page, '__dbg.setSpeed(0)');
@@ -171,7 +165,7 @@ export const SCENES: readonly Scene[] = [
     shots: ['scout-log'],
     async run(page, take) {
       await match(page, 'ultra', DEFAULT_MAP);
-      await newGame(page, () => ev(page, 'window.__reseed(); __dbg.startGame(1)'));
+      await newGame(page, () => ev(page, '__dbg.startGame(1)'));
       await frameOn(page, 0, 6, 34);
       await dismissHint(page);
       await page.locator('[aria-label="消息记录"]').dispatchEvent('click');
@@ -245,8 +239,7 @@ export const SCENES: readonly Scene[] = [
   {
     shots: ['domain-hidden', 'domain'],
     async run(page, take) {
-      const begin = (map: MapSpec) =>
-        newGame(page, () => ev(page, `window.__reseed(); __dbg.startGame(1, ${JSON.stringify(map)})`));
+      const begin = (map: MapSpec) => newGame(page, () => ev(page, `__dbg.startGame(1, ${JSON.stringify(map)})`));
       await match(page, 'ultra', DOMAINS_MAP);
       await begin(DOMAINS_MAP);
       await frameOn(page, 0, 6, 34);
