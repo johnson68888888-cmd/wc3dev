@@ -46,7 +46,7 @@ export type CardPage = readonly (CardCmd | { tier: number } | null)[];
 /** Columns of the card grid (style/card.css). */
 const CARD_COLS = 4;
 /** Base card: 4 × 4, so the bottom-right slot and the card height stay put across pages. */
-const CARD_SLOTS = 16;
+export const CARD_SLOTS = 16;
 /** Slots for a page of `cmds` commands plus the bottom-right one: at least 4 × 4, more rows when needed. */
 export function cardSlots(cmds: number): number {
   return Math.max(CARD_SLOTS, Math.ceil((cmds + 1) / CARD_COLS) * CARD_COLS);

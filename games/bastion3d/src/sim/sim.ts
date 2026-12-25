@@ -31,6 +31,7 @@ import { itemStep } from '../heroes/hero.ts';
 import { RUN_PERIOD, runSample, runSettle, runStepStart } from '../meta/run-stats.ts';
 import { streakStep } from '../meta/tech-bonuses.ts';
 import { mapStep } from '../scenario/triggers.ts';
+import '../arcane/house.ts';
 import '../calamity/step.ts';
 import '../sky/step.ts';
 import '../tide/step.ts';

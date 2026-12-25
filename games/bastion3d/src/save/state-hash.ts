@@ -1,5 +1,6 @@
 // Hash of the whole simulation state: replay / determinism / save tests compare it.
 import { createHasher, type Hasher } from '@wc3dev/core';
+import { arcaneHash } from '../arcane/state.ts';
 import { BOSS } from '../boss/boss-state.ts';
 import { crushHash } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
@@ -151,9 +152,7 @@ function campHash(h: Hasher): void {
   }
   furnaceHash(h, G.furnace);
   stagHash(h, G.stag);
-  courtHash(h);
-  skyHash(h);
-  calamityHash(h);
+  for (const hash of [courtHash, skyHash, arcaneHash, calamityHash]) hash(h);
   if (G.unsealed.freed || G.unsealed.slain || G.unsealed.kneels) h.str(JSON.stringify(G.unsealed));
   sceneHash(h);
 }

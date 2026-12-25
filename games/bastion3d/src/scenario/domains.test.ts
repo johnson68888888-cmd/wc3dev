@@ -65,6 +65,13 @@ describe('where they are', () => {
     expect(plan(1)).toBe(plan(1));
     expect(new Set([1, 2, 3, 4].map(plan)).size).toBe(4);
   });
+  test('on the vast map none crowds the player', () => {
+    for (const seed of [1, 4, 11, 77]) {
+      genMap(own('vast', { seed }));
+      expect(DOMAINS).toHaveLength(5);
+      for (const d of DOMAINS) expect(Math.hypot(d.x - CAMP.x, d.z - CAMP.z) - d.r, d.id).toBeGreaterThan(80);
+    }
+  });
   test('a small map has the march of one power and no lord', () => {
     newGame(1, 1, own('small'));
     expect(DOMAINS).toHaveLength(1);

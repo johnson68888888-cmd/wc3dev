@@ -1,6 +1,7 @@
 // The sunken court on a map: the numbers of its six fighters, the ranks its wild guards carry in the horde's table, and
 // who keeps which landmark. Bottom of the import graph: hall-posts.ts, lords.ts and tide.ts read it.
 import { t } from '../i18n/t.ts';
+import type { ArcaneGuard } from './arcane-wild.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 import type { LootSourceKey } from './loot.ts';
 import type { UnitId } from './sky-units.ts';
@@ -77,7 +78,7 @@ export interface HallPost {
   model: string;
   s: number;
   top: number;
-  crew: readonly (CourtId | UnitId)[];
+  crew: readonly (CourtId | UnitId | ArcaneGuard)[];
   out: number;
   tier: 1 | 2;
   hoard?: { gold: number; loot: LootSourceKey };

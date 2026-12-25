@@ -3,6 +3,7 @@
 
 import { setOrder } from '@wc3dev/rts/sim';
 import { furnaceState } from '../caldera/state.ts';
+import { ARCANE_LORD } from '../data/arcane-wild.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { Cost } from '../data/buildings.ts';
 import { CALDERA } from '../data/caldera.ts';
@@ -160,7 +161,13 @@ export function trainStep(dt: number): void {
 }
 
 function exitLane(s: Soldier, b: Building): number {
-  if (s.def.key === CALDERA || s.def.key === STAG || s.def.key === EMPRESS || s.def.key === SKY_EMPEROR)
+  if (
+    s.def.key === CALDERA ||
+    s.def.key === STAG ||
+    s.def.key === EMPRESS ||
+    s.def.key === SKY_EMPEROR ||
+    s.def.key === ARCANE_LORD
+  )
     return b.x + 2.2;
   if (isGiant(s.def.key)) return b.x - 2.2;
   return b.x + (SR.units() - 0.5) * BLD_RULES.rallySpread;

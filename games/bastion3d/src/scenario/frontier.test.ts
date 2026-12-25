@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { placeBuilding } from '../buildings/buildings.ts';
 import { reqMissing } from '../buildings/tech.ts';
 import { keyedTrains, trainingList, trainStep } from '../buildings/train.ts';
+import { ARCANE_TROOPS } from '../data/arcane-hires.ts';
 import { BDEF } from '../data/buildings.ts';
 import { COURT_TROOPS } from '../data/court-hires.ts';
 import { JEWELS } from '../data/forge.ts';
@@ -113,7 +114,8 @@ function occupy() {
 test('held mines pay materials and each lodge independently unlocks its own hires', () => {
   const { guards, sites } = occupy();
   expect(G.mats.scrap).toBe(2);
-  expect(JEWELS.reduce((n, row) => n + G.mats[row[0]], 0)).toBe(1);
+  // one from the gem mine, one from the court's crystals
+  expect(JEWELS.reduce((n, row) => n + G.mats[row[0]], 0)).toBe(2);
   wallet(HUMAN).gold = wallet(HUMAN).wood = 5000;
   G.popCap[HUMAN] = 99;
   expect(reqMissing(HUMAN, BDEF.mercenaryCamp)).toBe('');
@@ -141,10 +143,11 @@ test('held mines pay materials and each lodge independently unlocks its own hire
   expect(command({ t: 'train', id: b.id, unit: WARDENS[0] })).toBe('');
   guard.x += 12;
   raidSite(lodge);
-  expect(trainingList(b)).toEqual([...COURT_TROOPS, ...SKY_TROOPS]);
+  expect(trainingList(b)).toEqual([...COURT_TROOPS, ...SKY_TROOPS, ...ARCANE_TROOPS]);
   for (const [hall, left] of [
-    ['court-temple', SKY_TROOPS],
-    ['sky-hive', []],
+    ['court-temple', [...SKY_TROOPS, ...ARCANE_TROOPS]],
+    ['sky-hive', ARCANE_TROOPS],
+    ['arcane-college', []],
   ] as const) {
     const at = sites.findIndex((s) => s.appearance === hall);
     const keeper = guards.get(at);

@@ -58,11 +58,17 @@ const SIGN_SHOWS: Readonly<Record<string, SignShow>> = {
   ...STARFALL_SIGNS,
   ...UPHEAVAL_SIGNS,
 };
+/** The widest of its spells reaches so far from its middle (m). */
+const FAR_SIGN = 24;
 export class ArcaneCourtView {
   readonly group = new T.Group();
   readonly loom = new Loom();
   readonly company = new Company();
   readonly phantoms = new Phantoms();
+  /** What of the field the player sees: the middle of something and its radius. */
+  set sees(see: Company['sees']) {
+    this.company.sees = see;
+  }
   /** Effects may be left out to measure them. */
   effects = true;
   private readonly walls = new Walls();
@@ -77,17 +83,20 @@ export class ArcaneCourtView {
     const lag = (1 - a) / SIM_HZ;
     const now = Math.max(0, REALM.time - lag);
     this.company.frame(gdt, a, lag);
-    hearCourt(lag);
+    const { sees } = this.company;
+    hearCourt(lag, sees);
     loom.begin(now, gdt, CAM.tx, CAM.tz);
     this.phantoms.frame(loom, this.company.bodies, now, gdt);
     for (const [m, b] of this.company.bodies) {
+      if (!b.shown) continue;
       drawGear(loom, m, b, Math.max(0, m.t - lag), gdt);
       drawHeld(loom, m, b, Math.max(0, m.t - lag));
     }
     if (this.effects) {
-      for (const [m, b] of this.company.bodies) drawAura(loom, m, b, Math.max(0, m.t - lag));
+      for (const [m, b] of this.company.bodies) if (b.shown) drawAura(loom, m, b, Math.max(0, m.t - lag));
       drawHexes(loom);
-      for (const s of REALM.signs) if (now >= s.at) SIGN_SHOWS[s.kind]?.(loom, s, now - s.at);
+      for (const s of REALM.signs)
+        if (now >= s.at && sees(s.x, s.z, FAR_SIGN)) SIGN_SHOWS[s.kind]?.(loom, s, now - s.at);
       drawSpires(loom, lag);
       this.more(loom);
     }

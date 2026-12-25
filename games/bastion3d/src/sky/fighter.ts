@@ -69,7 +69,7 @@ export class Fighter extends Striker {
   private engage(q: Foe, dt: number): void {
     const gap = this.gap(q);
     const skill = this.wait <= 0 && gap < this.def.cast;
-    const blow = this.rest <= 0 ? this.blow(gap) : '';
+    const blow = this.rest <= 0 ? this.pick(gap) : '';
     if (!skill && !blow) {
       if (gap > this.def.reach * 0.8) this.go(q.x, q.z, dt);
       else {
@@ -106,7 +106,7 @@ export class Fighter extends Striker {
     this.stand();
     if (this.rest > 0 || this.face(q.x, q.z, dt) > 0.3) return;
     this.round++;
-    const blow = long ? far.clip : this.blow(0);
+    const blow = long ? far.clip : this.pick(0);
     this.strike(clip === 'skill' ? 'Skill' : blow);
   }
 }

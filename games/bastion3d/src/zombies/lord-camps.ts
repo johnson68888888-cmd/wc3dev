@@ -8,5 +8,6 @@ export function campLord(k: number): number {
   const hall = G.camps[k]?.hall;
   if (hall === 'court-palace') return LORD_RANK.empress;
   if (hall === 'sky-palace') return LORD_RANK.emperor;
+  if (hall === 'arcane-palace') return LORD_RANK.arcane;
   return k === G.stag?.camp ? LORD_RANK.stag : 0;
 }

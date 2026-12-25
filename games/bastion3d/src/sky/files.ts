@@ -22,7 +22,6 @@ export function skyModel(id: SkyId): Model {
   return m;
 }
 const FILES = new Map(Object.entries(files).map(([file, url]) => [file.slice(file.lastIndexOf('/') + 1, -4), url]));
-let relics: Promise<unknown> | undefined;
 /** Fetches and decodes `ids` once, before the page or the match opens. */
 export async function loadSky(ids: readonly string[] = [...FILES.keys()]): Promise<void> {
   const missing = ids.filter((id) => !ready.has(id));
@@ -40,6 +39,5 @@ export async function loadSky(ids: readonly string[] = [...FILES.keys()]): Promi
     ready.set(id, model);
   });
   // the loader closes once everything has been asked of it
-  relics ??= loadRelics(loader);
-  await Promise.all([...all, relics, loader.done()]);
+  await Promise.all([...all, loadRelics(loader), loader.done()]);
 }

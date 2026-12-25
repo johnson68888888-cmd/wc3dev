@@ -5,6 +5,7 @@ import { COLONY_KEYS, type ColonyKey } from '../../data/horde-sites.ts';
 import type { UnitKey } from '../../data/units.ts';
 import { CRADLE_ICONS, FIENDS } from './fiends.ts';
 import { type Glyph, o } from './glyph.ts';
+import { MAGE_GLYPHS, TIDE_GLYPHS } from './mages.ts';
 
 const HELM = 'M6 4 H20 V14 Q20 20 13 23 Q6 20 6 14 Z';
 const HOLD = 'M13 3 L21 6 V12 C21 17 17.5 20.5 13 23 C8.5 20.5 5 17 5 12 V6 Z';
@@ -217,13 +218,8 @@ export const WORLD_ICON = {
   'sky-emperor': { d: 'M6 16L3 5L9 10L13 3L17 10L23 5L20 16Z M6 20H20 M13 10L11 13L13 16L15 13Z' },
   'sky-ascended': { d: 'M13 24V9 M13 9L10 5L13 1L16 5Z M11 13L1 7L7 15L3 19L11 18 M15 13L25 7L19 15L23 19L15 18' },
   ...FIENDS,
-  'drowned-guard': { d: 'M5 9L9 3H17L21 9V16L17 23H9L5 16Z M9 12H17 M13 12V19' },
-  'tide-priest': { d: 'M13 24V11 M13 11Q6 9 9 4Q13 1 16 5Q17 8 13 8 M6 16Q13 13 20 16' },
-  'ray-hunter': { d: 'M4 23L21 5 M15 4L23 3L22 11Z M5 7Q11 9 12 15' },
-  'reef-pincer': {
-    d: 'M10 13Q1 11 3 3L7 7L10 3Q13 8 10 13 M16 13Q25 11 23 3L19 7L16 3Q13 8 16 13 M8 16Q13 12 18 16V21Q13 24 8 21Z',
-  },
-  'scarlet-veil': { d: 'M4 13Q4 3 13 3Q22 3 22 13Z M7 13Q5 18 8 23 M13 13Q11 18 13 24 M19 13Q21 18 18 23' },
+  ...MAGE_GLYPHS,
+  ...TIDE_GLYPHS,
   'crown-stag': { d: 'M9 13L3 11L2 4 M7 12L7 5 M17 13L23 11L24 4 M19 12L19 5 M9 12H17L16 19L13 24L10 19Z' },
   colossus: { d: 'M4 10L9 3H17L22 10L19 20L13 23L7 20Z M8 12L13 18L18 12' },
   ghoul: {

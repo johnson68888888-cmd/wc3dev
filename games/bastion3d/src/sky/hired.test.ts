@@ -24,7 +24,7 @@ import { SOL, type Soldier, uDamage, uSpawn } from '../units/units.ts';
 import { foundBaseAt } from '../world/found-base.ts';
 import { CAMP } from '../world/grid.ts';
 import { Z, zIndex, zRowOf, zSpawn } from '../zombies/zombies.ts';
-import { fighterOf } from './hired.ts';
+import { fighterOf } from './host.ts';
 import { recordEmperor } from './legacy.ts';
 import { FIGHTERS } from './roster.ts';
 

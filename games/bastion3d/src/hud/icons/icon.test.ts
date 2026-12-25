@@ -3,6 +3,7 @@
 import type { VNode } from 'preact';
 import { describe, expect, it } from 'vitest';
 import { GEAR_KEYS } from '../../data/affixes.ts';
+import { ARCANE_KEY } from '../../data/arcane-wild.ts';
 import { BDEF } from '../../data/buildings.ts';
 import { COURT_KEY } from '../../data/court-wild.ts';
 import { ARMOR_TYPES, ATTACK_TYPES } from '../../data/damage.ts';
@@ -86,6 +87,7 @@ const SHEET_OF: Partial<Record<string, string>> = {
     ].map((k) => [k, 'net-hunter']),
   ),
   ...Object.fromEntries(DWARVES.map((h) => [h, 'hammer-guard'])),
+  ...Object.fromEntries(Object.values(ARCANE_KEY).map((k) => [k, 'flame-adept'])),
   ...Object.fromEntries(Object.values(SKY_KEY).map((k) => [k, 'steel-guard'])),
   ...Object.fromEntries(Object.values(COURT_KEY).map((k) => [k, 'tide-priest'])),
 };

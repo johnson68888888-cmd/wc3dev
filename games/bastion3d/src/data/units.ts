@@ -1,6 +1,7 @@
 // Soldier numbers: cost, hp, weapon, training time. Balance changes go here.
 import { withKeys } from '@wc3dev/core';
 import { t } from '../i18n/t.ts';
+import { ARCANE_UNITS } from './arcane-hires.ts';
 import { GIANT_WINDUP, MAGMA_ELITE, MOUNTAIN_LORD } from './caldera.ts';
 import { COURT_UNITS } from './court-hires.ts';
 import type { ArmorType, AtkType } from './damage.ts';
@@ -226,6 +227,7 @@ const TABLE = {
   ...FOREST_GIANTS,
   ...COURT_UNITS,
   ...SKY_UNITS,
+  ...ARCANE_UNITS,
 } as const satisfies Record<string, Omit<UnitDef, 'key' | keyof Vitals>>;
 export type UnitKey = keyof typeof TABLE;
 const V: Record<UnitKey, Vitals> = VITALS;

@@ -4,6 +4,8 @@ import type { HaltOrder, OrderKind, PointOrder } from '@wc3dev/rts/sim';
 import { type Gated, reqMissing } from '../buildings/tech.ts';
 import { statLine } from '../buildings/upgrade.ts';
 import { SLOT_NAME } from '../data/affixes.ts';
+import { isLord, LORD_TURNS, LORDS, MAGE_MOVES } from '../data/arcane.ts';
+import { type ArcaneGuard, isArcaneGuard, mageOfGuard } from '../data/arcane-wild.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { CALDERA, FLAME_AURA, SPELLS } from '../data/caldera.ts';
@@ -133,7 +135,19 @@ const courtTip = (id: CourtId): string =>
     id === 'T1' ? t`站稳后不会被击退。` : '',
     id === 'QE' ? t`每命中三次，下一次命中引发回流。` : '',
   ]);
-const guardTip = (id: HallGuard): string => (isUnit(id) ? forgeTip(id) : courtTip(id));
+function mageTip(guard: ArcaneGuard): string {
+  const id = mageOfGuard(guard);
+  const moves = (isLord(id) ? LORDS : [id]).flatMap((form) => MAGE_MOVES[form].slice(1).map((m) => m.name));
+  const [second, third] = LORD_TURNS.map((share) => Math.round(share * 100));
+  return joinClauses([
+    t`自动施放${moves.join(t`、`)}。`,
+    isLord(id) ? t`生命低于 ${second}% 和 ${third}% 时变身，变身时不受伤害` : '',
+  ]);
+}
+function guardTip(id: HallGuard): string {
+  if (isArcaneGuard(id)) return mageTip(id);
+  return isUnit(id) ? forgeTip(id) : courtTip(id);
+}
 function pactTip(d: UnitDef): string {
   const ability =
     d.key === CALDERA
@@ -153,7 +167,8 @@ function hireTip(d: UnitDef): string {
   if (WARDENS.some((k) => k === d.key)) return t`雇佣兵，需占领守林人营地。`;
   if (!d.guest) return t`雇佣兵，需占领矮人雇佣兵营。`;
   const { id } = d.guest;
-  return joinClauses([isUnit(id) ? t`雇佣兵，需占领三联机兵巢。` : t`雇佣兵，需占领潮汐神殿。`, guardTip(id)]);
+  const home = isUnit(id) ? t`雇佣兵，需占领三联机兵巢。` : t`雇佣兵，需占领潮汐神殿。`;
+  return joinClauses([isArcaneGuard(id) ? t`雇佣兵，需占领星律学院。` : home, guardTip(id)]);
 }
 /** What sets a soldier apart, from its data: mercenary contract, attack and armour type, taunt, critical hits. */
 function traits(d: UnitDef): string {

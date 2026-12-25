@@ -10,16 +10,21 @@ const say = (x: number, z: number, n: ArcaneNote | undefined): void => {
   if (n) cueAt(x, z, n[0], arcaneCue(n));
 };
 const played = new WeakMap<Mage, { clip: string; t: number }>();
+/** Metres off the picture at which one is still heard. */
+const EAR = 14;
 let upTo = 0;
-export function hearCourt(lag: number): void {
+export function hearCourt(lag: number, sees: (x: number, z: number, r: number) => boolean): void {
   const now = REALM.time - lag;
-  for (const s of REALM.signs) if (s.at > upTo && s.at <= now) say(s.x, s.z, ARCANE_SIGNS[s.kind]);
+  // another match
+  if (upTo > now + 1) upTo = now;
+  for (const s of REALM.signs)
+    if (s.at > upTo && s.at <= now && sees(s.x, s.z, EAR)) say(s.x, s.z, ARCANE_SIGNS[s.kind]);
   upTo = now;
   for (const m of MAGES) {
     const t = m.t - lag;
     const was = played.get(m);
     const from = was?.clip === m.clip && was.t <= t ? was.t : 0;
     played.set(m, { clip: m.clip, t });
-    if (t > 0) say(m.x, m.z, clipDue(ARCANE_MOVES[`${m.id}.${m.clip}`] ?? [], from, t));
+    if (t > 0 && sees(m.x, m.z, EAR)) say(m.x, m.z, clipDue(ARCANE_MOVES[`${m.id}.${m.clip}`] ?? [], from, t));
   }
 }

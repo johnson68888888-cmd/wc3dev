@@ -11,7 +11,7 @@ const DEV = [
   /\/dev\//,
   /\.(test|bench|spec)\.tsx?$/,
   /data\/(model-lab|lab-pages|canyon-lab|thornwood-lab|tide-lab|debug)\.ts$/,
-  /data\/arcane(-lab)?\.ts$/,
+  /data\/arcane-lab\.ts$/,
   /data\/(sky-lab|sky-war)\.ts$/,
   /data\/calamity-(matriarch|emperor|eclipse|sun|widow|crimson|engine)\.ts$/,
   /\/i18n\//,

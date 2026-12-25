@@ -4,7 +4,7 @@ import { REALM } from '../../arcane/realm.ts';
 import { uAttack } from '../../units/unit-orders.ts';
 import { SOL, type Soldier } from '../../units/units.ts';
 import { Z } from '../../zombies/zombies.ts';
-import { isStandIn, mageOf } from './stand-in-fixture.ts';
+import { heldBy, isStandIn } from './stand-in-fixture.ts';
 
 export const TRIAL_AIMS = {
   one: '单体木桩',
@@ -50,7 +50,7 @@ export const COMERS: Readonly<Record<TrialAim, (far: number, wide: number) => Co
 export function leadMen(): void {
   if (Math.floor(REALM.time * 2) === Math.floor((REALM.time - 1 / 60) * 2)) return;
   const foes = Array.from({ length: Z.n }, (_, i) => i).filter(isStandIn);
-  const idle = SOL.filter((s) => s.alive && s.order.kind !== 'attack' && !mageOf(s));
+  const idle = SOL.filter((s) => s.alive && s.order.kind !== 'attack' && !heldBy(s));
   const far = (s: Soldier, i: number) => (Z.x[i] - s.x) ** 2 + (Z.z[i] - s.z) ** 2;
   for (const i of foes) {
     const own = idle.filter((s) => foes.every((k) => far(s, k) >= far(s, i)));

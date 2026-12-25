@@ -1,6 +1,7 @@
 // Save / load: a structured-clone snapshot of the whole sim; a loaded game continues exactly like the original.
 import type { Recorded } from '@wc3dev/core';
 import { refreshMutations } from '../ai/horde-economy.ts';
+import { type ArcaneSave, arcaneLoad, arcaneSave } from '../arcane/state.ts';
 import { BOSS } from '../boss/boss-state.ts';
 import { crushLoad, crushSave, type Fall } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
@@ -115,8 +116,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 111: the sky forge's war: its fighters, towers and every blow still to come.
 // 112: the forge's halls and guards on the map, and the fall of its emperor.
 // 113: hired machines. 114: the power grid and its machines.
-// 116: the five calamities.
-export const SAVE_VERSION = 116;
+// 116: the five calamities. 117: the arcane court.
+export const SAVE_VERSION = 117;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -146,6 +147,7 @@ export interface Save {
   regrow: Stump[];
   court: CourtSave;
   sky: SkySave;
+  arcane: ArcaneSave;
   calamity: CalamitySave;
 }
 
@@ -166,6 +168,7 @@ export function saveGame(): Save {
     regrow,
     court: courtSave(),
     sky: skySave(),
+    arcane: arcaneSave(),
     calamity: calamitySave(),
   });
   return {
@@ -236,6 +239,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   regrowLoad(s.regrow);
   courtLoad(s.court);
   skyLoad(s.sky);
+  arcaneLoad(s.arcane);
   calamityLoad(s.calamity);
   visionLoad(s.vis);
   prepareGuardRoutes();

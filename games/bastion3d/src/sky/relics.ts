@@ -108,8 +108,14 @@ const pieces = new Map<string, Piece>();
 
 const NAME = /([^/]+)\.glb$/;
 /** Fetches the pieces: one metre long, the long way up, or turned the way they look. */
-export async function loadRelics(loader: Parameters<typeof unpack>[1]): Promise<void> {
-  if (pieces.size) return;
+type Loader = Parameters<typeof unpack>[1];
+let fetched: Promise<void> | undefined;
+/** Once, whoever asks first: the forge and the arcane court may be on one map. */
+export function loadRelics(loader: Loader): Promise<void> {
+  fetched ??= fetchRelics(loader);
+  return fetched;
+}
+async function fetchRelics(loader: Loader): Promise<void> {
   const raw = new Map<string, Piece>();
   const all = Object.entries(files).map(async ([file, url]) =>
     raw.set(NAME.exec(file)?.[1] ?? '', await unpack(url, loader)),

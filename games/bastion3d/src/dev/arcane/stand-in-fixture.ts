@@ -6,6 +6,7 @@ import type { Mage } from '../../arcane/mage.ts';
 import { MAGES } from '../../arcane/roster.ts';
 import { KIN } from '../../data/arcane.ts';
 import { COURT_KEY } from '../../data/court-wild.ts';
+import type { FactionId } from '../../data/factions.ts';
 import { ZRANK, ZTYPE } from '../../data/zombies.ts';
 import { FLOW_F } from '../../sim/faction.ts';
 import { foesNear, shove } from '../../units/foes.ts';
@@ -16,7 +17,7 @@ import { Z, zRemove, zRowOf, zSpawn } from '../../zombies/zombies.ts';
 const HULL = 1e7;
 const MEN = new Map<Mage, Soldier>();
 const ROWS = new Map<Mage, number>();
-export const mageOf = (s: Soldier): Mage | undefined => {
+export const heldBy = (s: Soldier): Mage | undefined => {
   for (const [m, own] of MEN) if (own === s && s.alive) return m;
   return undefined;
 };
@@ -41,7 +42,7 @@ function man(m: Mage): void {
     return;
   }
   if (!s?.alive) {
-    s = uSpawn(KIN[m.id].tall > 3 ? COURT_KEY.T1 : COURT_KEY.PB, m.x, m.z, m.f);
+    s = uSpawn(KIN[m.id].tall > 3 ? COURT_KEY.T1 : COURT_KEY.PB, m.x, m.z, m.f as FactionId);
     MEN.set(m, s);
   }
   s.hp = HULL;

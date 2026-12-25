@@ -61,6 +61,18 @@ export function stops(s: ArcaneShot, was: P3): boolean {
   }
   return false;
 }
+/** Share of a wound that a wall of light holds back from a friend behind it. */
+const HOLDS = 0.6;
+/** What is left of `dmg` to somebody of faction `f` at (x, z). */
+export function behindWard(f: number, x: number, z: number, dmg: number): number {
+  for (let k = 0; k < WARDS.length; k++) {
+    const w = WARDS[k];
+    if (w.f !== f || w.until <= REALM.time || (x - w.x) ** 2 + (z - w.z) ** 2 > w.r ** 2) continue;
+    w.held += dmg * HOLDS;
+    return dmg * (1 - HOLDS);
+  }
+  return dmg;
+}
 export function stepWards(): void {
   for (let k = WARDS.length - 1; k >= 0; k--) if (WARDS[k].until <= REALM.time) WARDS.splice(k, 1);
 }

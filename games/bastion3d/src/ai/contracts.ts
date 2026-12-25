@@ -4,6 +4,7 @@ import { BLD } from '../buildings/buildings.ts';
 import { contracts } from '../buildings/contracts.ts';
 import { pactLimit, trainCheck } from '../buildings/train.ts';
 import { CITY } from '../data/ai.ts';
+import { ARCANE_LORD } from '../data/arcane-wild.ts';
 import { BDEF, type Cost } from '../data/buildings.ts';
 import { CALDERA } from '../data/caldera.ts';
 import { EMPRESS } from '../data/court-wild.ts';
@@ -91,7 +92,8 @@ function deploy(key: Hall, list: readonly UnitKey[]): boolean {
   return false;
 }
 
-const priority = (key: UnitKey) => (key === CALDERA || key === STAG || key === EMPRESS || key === SKY_EMPEROR ? 0 : 1);
+const LORDS: readonly UnitKey[] = [CALDERA, STAG, EMPRESS, SKY_EMPEROR, ARCANE_LORD];
+const priority = (key: UnitKey) => (LORDS.includes(key) ? 0 : 1);
 const ward = (k: UnitKey) => Number(WARDENS.some((v) => v === k));
 function mercenaries(): boolean {
   if (!G.scn.mercenaries) return false;

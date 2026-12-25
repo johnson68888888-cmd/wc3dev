@@ -84,6 +84,21 @@ export const RANK_LOOT = [
   null,
   null,
   null,
+  // the arcane court: six ranks, five archmages, its master in any form
+  'camp',
+  'camp',
+  'camp',
+  'camp',
+  'camp',
+  'camp',
+  'chief',
+  'chief',
+  'chief',
+  'chief',
+  'chief',
+  'king',
+  'king',
+  'king',
 ] as const satisfies readonly (LootSourceKey | null)[];
 
 export const LOOT = {

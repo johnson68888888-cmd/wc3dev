@@ -1,6 +1,7 @@
 // Combat columns of the selection panel (sel-card.tsx): 攻击 / 护甲 and the stat table of a soldier or hero, a
 // zombie and a building. Every number is a stat breakdown of the sim's own modifiers, never a second formula here.
 import type { OrderKind } from '@wc3dev/rts/sim';
+import { mageOf } from '../arcane/house.ts';
 import {
   bldArrowsBreakdown,
   bldAtkBreakdown,
@@ -24,8 +25,7 @@ import { SPITTER, siegeRange, type ZombieType, ZRANK, ZT } from '../data/zombies
 import { hasPowerSplash } from '../gear/upgrade.ts';
 import { t, tr } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
-import { fighterOf } from '../sky/hired.ts';
-import { machineIn } from '../sky/host.ts';
+import { fighterOf, machineIn } from '../sky/host.ts';
 import { memberOf } from '../tide/court.ts';
 import { wildOf } from '../tide/wild.ts';
 import { critMulOf } from '../units/combat-stats.ts';
@@ -48,7 +48,7 @@ import { zBldPow } from '../zombies/zombie-power.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { atkMatrixLines, buildingInfo, ORDER_NAME } from './describe.ts';
 import { pctOf } from './format.ts';
-import { fiendClip, guardMove } from './guard-move.ts';
+import { guardClip, guardMove } from './guard-move.ts';
 import { lordMove } from './lord-move.ts';
 import { mechRows } from './mech-rows.ts';
 import type { BigStat, StatRow } from './sel-card.tsx';
@@ -122,7 +122,7 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
     row(t`移速`, spdBreakdown(s), F_SPD, () => [t`上坡更慢`]),
     row(t`视野`, sightBreakdown(s), F_ONE, () => [SIGHT_NOTE]),
   ];
-  if (d.guest) rows.push(guardMove(d.guest.id, memberOf(s), fighterOf(s)));
+  if (d.guest) rows.push(guardMove(d.guest.id, memberOf(s), fighterOf(s), mageOf(s)?.clip));
   const crit = critBreakdown(s);
   if (crit.final > 0) {
     const mul = critMulOf(s, crit.final);
@@ -186,7 +186,7 @@ export function zombieCombat(i: number): Combat {
     };
   }
   const guard = guardOf(Z.rank[i]);
-  if (lord) rows[0] = guard ? guardMove(guard, wildOf(i), machineIn(i), fiendClip(i)) : lordMove(Z.rank[i]);
+  if (lord) rows[0] = guard ? guardMove(guard, wildOf(i), machineIn(i), guardClip(i)) : lordMove(Z.rank[i]);
   if (zt.evade) rows.push({ label: t`闪避`, value: pctOf(zt.evade), tip: () => [evadeNote(zt.evade ?? 0)] });
   rows.push({
     label: t`状态`,

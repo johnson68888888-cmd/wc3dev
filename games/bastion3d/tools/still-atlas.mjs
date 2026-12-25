@@ -1,6 +1,6 @@
 // Cuts icon stills from the reference paintings under art/ into an atlas, both sizes: the grey studio ground is lifted
 // out and a dark glow put behind, as the other building icons have. Run from the repository root with GLTF_TOOLS set
-// (tools/sky/README.md): node games/bastion3d/tools/still-atlas.mjs [mech|machines|retinue|colony]. Order:
+// (tools/sky/README.md): node games/bastion3d/tools/still-atlas.mjs [mech|machines|retinue|mages|colony]. Order:
 // hud/icons/stills.ts.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -10,6 +10,7 @@ const OUT = 'games/bastion3d/src/assets/icons/';
 const WORK = 1152;
 const WHOLE = [0, 0, 1];
 const BLUE = ['#2b527f', '#0b1424'];
+const VIOLET = ['#46306e', '#120c1e'];
 const RED = ['#54202a', '#160a0d'];
 const ids = (list, dir) => list.split(' ').map((id) => [id, `art/${dir}/${id}`]);
 /** Atlas: columns, glow, paintings in order, and the square cut from some (left, top, side as shares). */
@@ -41,6 +42,17 @@ const SHEETS = {
       R21: [0.25, 0, 0.5],
       R22: [0.27, 0, 0.46],
       R25: [0.34, 0.19, 0.32],
+    },
+  },
+  mages: {
+    cols: 5,
+    glow: VIOLET,
+    from: ids('U01 U02 U03 U04 U05 U06 E01S E02R E03R E04R E05R F1 S03A S07', 'arcane'),
+    cut: {
+      ...{ U01: [0.28, 0, 0.44], U02: [0.3, 0, 0.42], U03: [0.27, 0, 0.44], U04: [0.31, 0, 0.4] },
+      ...{ U05: [0.23, 0, 0.54], U06: [0.29, 0, 0.42], E01S: [0.24, 0.02, 0.5], E02R: [0.25, 0, 0.48] },
+      ...{ E03R: [0.14, 0.01, 0.7], E04R: [0.26, 0, 0.46], E05R: [0.27, 0, 0.46], F1: [0.26, 0, 0.5] },
+      ...{ S03A: [0.25, 0, 0.5], S07: [0.27, 0, 0.46] },
     },
   },
   colony: {

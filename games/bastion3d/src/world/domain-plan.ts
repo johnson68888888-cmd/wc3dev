@@ -71,11 +71,13 @@ const STEP = 6;
  *  landmarks stay in the open, and every domain leans to its own side of the map. */
 function charm(mesas: readonly Mesa[], lean: number, r: number): (x: number, z: number) => number {
   const peaks = mesas.filter((m) => m.lv === 2);
+  const roomy = MAP.size === 'vast';
   const anchors = findMapPreset(MAP)?.layer.sites ?? [];
   return (x, z) => {
     const built = anchors.filter((s) => Math.hypot(s.at[0] * HALF - x, s.at[1] * HALF - z) < r + 4).length;
     const spoilt = peaks.reduce((n, m) => Math.min(n, (mesaDist(m, x, z) - r) * GAP.peak), 0);
-    return spoilt - built * 3 + GAP.side * Math.cos(Math.atan2(x, z) - lean);
+    const short = roomy ? Math.min(0, Math.hypot(CAMP.x - x, CAMP.z - z) - r - GAP.open) : 0;
+    return spoilt + short * GAP.near - built * 3 + GAP.side * Math.cos(Math.atan2(x, z) - lean);
   };
 }
 function bestSpot(r: number, room: Room, more: (x: number, z: number) => number): { x: number; z: number } {

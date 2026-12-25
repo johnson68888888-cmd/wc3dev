@@ -201,6 +201,7 @@ test('hive, shrine and works are held and lost again; the vault opens once; the 
   send();
   runSim(5);
   expect(own()).toEqual([]);
+  SOL.length = 0;
   // the guards fall, the emperor twice, and the sleepers of the open country leave
   for (let round = 0; round < 3; round++) {
     for (const m of [...FIGHTERS]) if (row(m) >= 0) slay(m);

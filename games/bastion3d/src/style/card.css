@@ -92,6 +92,11 @@
   gap: var(--card-gap);
   padding: 4px;
 }
+/* more than sixteen commands: a mercenary camp that every lodge of the map supplies */
+#card.dense {
+  grid-template: repeat(5, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr));
+  --card-gap: 4px;
+}
 #card .slot {
   border-radius: 4px;
   background: radial-gradient(circle, rgb(255 255 255 / 0.03), transparent 70%);

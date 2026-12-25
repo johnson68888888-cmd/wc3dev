@@ -5,7 +5,7 @@ import { CALDERA } from './caldera.ts';
 import type { FrontierSite, Wildlife } from './frontier.ts';
 import { STAG } from './lords.ts';
 
-export type DomainId = 'canyon' | 'grove' | 'court' | 'sky';
+export type DomainId = 'canyon' | 'grove' | 'court' | 'sky' | 'arcane';
 /** Who stands where, as on a plan of the camp: metres across and metres towards its gate from the middle, and quarter
  *  turns of a building's front (0: towards the gate, 1: towards the right, 3: the left). The plan as a whole is turned
  *  so that the gate looks towards the player's base. */
@@ -115,6 +115,21 @@ export const DOMAIN: Readonly<Record<DomainId, DomainDef>> = {
     ],
     packs: [],
   },
+  arcane: {
+    name: t`万象奥庭`,
+    master: t`万法之主`,
+    r: 38,
+    colour: [176, 120, 250],
+    sites: [
+      ['arcane-palace', 0, -21, 0],
+      ['arcane-college', -24, -10, 1],
+      ['arcane-altar', 24, -10, 3],
+      ['arcane-mine', -24, 12, 1],
+      ['arcane-library', 24, 12, 3],
+      ['arcane-portal', 14, 27, 3],
+    ],
+    packs: [],
+  },
 };
 export const DOMAIN_IDS = Object.keys(DOMAIN) as DomainId[];
 /** Drawn for a map of the player's own that has room for two. */
@@ -134,6 +149,9 @@ export const DOMAIN_GAP = {
   peak: 0.6,
   /** Beyond this much room more is not better. */
   enough: 14,
+  /** Metres the base wants to itself on the vast map, and points lost per metre short of them. */
+  open: 97,
+  near: 0.3,
   /** Points for standing on its own side of the map, so that the domains lie all round it. */
   side: 12,
   /** Nobody founds a capital nearer than this. */

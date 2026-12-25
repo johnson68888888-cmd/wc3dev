@@ -18,6 +18,7 @@ import { ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { lootRoll } from '../gear/loot.ts';
 import { eliteDied, guardDied, killExtras } from '../meta/rewards.ts';
 import { runDealt, runKill } from '../meta/run-stats.ts';
+import { altarBoon } from '../scenario/altar.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV, hitId } from '../sim/events.ts';
 import { CAN_HIT, hitRow } from '../sim/faction.ts';
@@ -70,7 +71,8 @@ export function zDamage(
     (warded(Z.f[i], Z.x[i], Z.z[i]) ? OUTPOST.ward : 1) *
     dmgMul(atk, hideOf(type, Z.rank[i])) *
     (spell ? 1 : zTake(i, pierce)) *
-    mutationTake(Z.f[i], atk, fire);
+    mutationTake(Z.f[i], atk, fire) *
+    (atk === 'magic' ? altarBoon(BLAME.f) : 1);
   return applyWound(i, dmg, crit, fire, side, tower);
 }
 
