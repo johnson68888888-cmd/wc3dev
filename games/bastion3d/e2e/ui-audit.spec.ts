@@ -92,11 +92,15 @@ const PICKS: readonly [string, string, boolean][] = [
 
 /** The console with each kind of selection, the game menu and its settings, the message log. */
 async function inGame(page: Page): Promise<void> {
+  const names = new Set<number>();
   for (const [name, pick, bs] of PICKS) {
     await select(page, pick, bs);
     await audit(page, `console-${name}`, '#console', false);
+    const title = page.locator('#sel .selc h3');
+    if (await title.count()) names.add(Math.round((await title.boundingBox())?.x ?? -1));
     await page.locator('#card').screenshot({ path: path.join(OUT, `card-${name}.png`) });
   }
+  expect(names.size, 'the name stays in place as the selection changes').toBe(1);
   await page.click('#top [data-act="menu"]');
   await audit(page, 'menu', '#game-menu', false);
   await page.click('#game-menu [data-act="settings"]');

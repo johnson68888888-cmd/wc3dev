@@ -25,8 +25,14 @@
   }
 }
 /* The fort card and minimap keep their square footprints. On narrow consoles fit the four defenders in two rows. */
-#sel:has(.gar) {
+#sel {
   container: garrison / inline-size;
+}
+/* Without slots the other columns stay where they are: nothing jumps as the selection changes. */
+@container garrison (width >= 920px) {
+  .selc:not(.with-slots) {
+    grid-template-columns: 168px minmax(240px, 400px) 1px minmax(212px, 270px) 1px 212px;
+  }
 }
 @container garrison (width < 920px) {
   .selc.with-slots {
