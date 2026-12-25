@@ -33,10 +33,9 @@ interface SiteDoc {
   readonly name?: string;
   /** cache: stays shut until this camp (CampDoc id) is cleared */
   readonly guard?: string;
-  /** cache: gold inside, and loot rolls of this source */
+  /** cache: gold inside, and loot of this source */
   readonly gold?: number;
   readonly loot?: LootSourceKey;
-  readonly rolls?: number;
 }
 interface CampDoc {
   readonly wild?: Wildlife;

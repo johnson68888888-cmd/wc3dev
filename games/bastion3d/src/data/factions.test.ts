@@ -1,21 +1,17 @@
 // The faction registry (design/horde-buildings.md 2.1): rows match FACTION ids, every building and soldier kind has
-// one default owner, colours are palette variables, relations are symmetric, territory bits fit a byte.
-import { readFileSync } from 'node:fs';
+// one default owner, relations are symmetric, territory bits fit a byte.
 import { expect, test } from 'vitest';
 import { CAMP_F, FLOW_F, HUMAN, TERR_RING, terrBit } from '../sim/faction.ts';
 import { BDEF } from './buildings.ts';
 import { FACTION, FACTION_COUNT, FACTIONS, RELATION, RELATIONS, RES_KEYS } from './factions.ts';
 import { UDEF } from './units.ts';
-import { ZTYPE } from './zombies.ts';
-
-const css = readFileSync(new URL('../style/base.css', import.meta.url), 'utf8');
 
 test('each row sits at its FACTION id', () => {
   expect(FACTIONS.map((d) => d.key)).toEqual(Object.keys(FACTION));
   for (const [k, f] of Object.entries(FACTION)) expect(FACTIONS[f].key).toBe(k);
 });
 
-test('every building and soldier kind has exactly one default owner; zombie kinds are known', () => {
+test('every building and soldier kind has exactly one default owner', () => {
   const once = (lists: readonly (readonly string[])[], all: readonly string[]): void => {
     const flat = lists.flat();
     expect([...flat].sort()).toEqual([...all].sort());
@@ -31,17 +27,12 @@ test('every building and soldier kind has exactly one default owner; zombie kind
     primary.map((d) => d.units),
     Object.keys(UDEF),
   );
-  // zombie kinds are shared: the flow faction's crowd has them all, camp guards are some of them
-  expect([...FACTIONS[FLOW_F].crowd].sort()).toEqual(Object.keys(ZTYPE).sort());
-  for (const d of FACTIONS) for (const k of d.crowd) expect(Object.keys(ZTYPE)).toContain(k);
 });
 
-test('rows use known resources, palette colours and building keys in their lose rules', () => {
+test('rows use known resources and building keys in their lose rules', () => {
   for (const d of FACTIONS) {
     for (const r of d.res) expect(RES_KEYS).toContain(r);
-    expect(css).toContain(`${d.color}:`);
     for (const r of d.lose) if (r.kind === 'fallen') for (const k of r.keys) expect(d.builds).toContain(k);
-    if (d.build === 'none') expect(d.builds).toEqual([]);
   }
 });
 

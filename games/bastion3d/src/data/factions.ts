@@ -1,13 +1,11 @@
 // Factions of a game, one registry row each (design/horde-buildings.md 2.1), and how each pair stands
 // (design/faction-ai.md 4.7): rules read a row or ask the relation, never an id. A new faction is a new row.
 
-import { t } from '../i18n/t.ts';
 import type { BuildingKey } from './buildings.ts';
 import { NEST_KEYS } from './calamity-nests.ts';
 import { COLONY_KEYS } from './horde-sites.ts';
 import { MECH_KEYS } from './sky-grid.ts';
 import type { UnitKey } from './units.ts';
-import { ZTYPE } from './zombies.ts';
 
 /** Faction ids: index into FACTIONS, G.factions, the wallets and the relation table. */
 export const FACTION = { player: 0, horde: 1, neutral: 2, ally: 3 } as const;
@@ -17,7 +15,6 @@ export type FactionId = (typeof FACTION)[keyof typeof FACTION];
  *  方案二). Every wallet has every key; a faction's row says which ones it uses. */
 export const RES_KEYS = ['gold', 'wood', 'essence', 'bone', 'soul'] as const;
 export type ResKey = (typeof RES_KEYS)[number];
-type ZTypeName = keyof typeof ZTYPE;
 
 /** A way a faction can lose: the last of its `keys` buildings fell ('fallen'; with `boss`, once the boss is also off
  * the
@@ -28,18 +25,11 @@ type LoseRule =
 
 export interface FactionDef {
   readonly key: keyof typeof FACTION;
-  readonly name: string;
-  /** palette variable (style/base.css) for its marks */
-  readonly color: string;
   /** resources it keeps (its wallet's other keys stay 0) */
   readonly res: readonly ResKey[];
   /** buildings it may raise and soldiers (the soldier table) it may field */
   readonly builds: readonly BuildingKey[];
   readonly units: readonly UnitKey[];
-  /** zombie types (the crowd table) of its crowds */
-  readonly crowd: readonly ZTypeName[];
-  /** how its buildings rise: a site that grows over its build time ('site'), or nothing to build ('none') */
-  readonly build: 'site' | 'none';
   /** how it claims ground to build on: a ring around its buildings that extend it ('ring'), ground that spreads out
    *  from them over time and recedes once they fall ('spread', buildings/rot.ts), or none */
   readonly terr: 'ring' | 'spread' | 'none';
@@ -53,14 +43,10 @@ export interface FactionDef {
   readonly lose: readonly LoseRule[];
 }
 
-const ALL_CROWD = Object.keys(ZTYPE) as ZTypeName[];
-
 /** One row per faction, in FACTION order. */
 export const FACTIONS: readonly FactionDef[] = [
   {
     key: 'player',
-    name: t`守军`,
-    color: '--k-unit',
     res: ['gold', 'wood'],
     builds: [
       'cc',
@@ -125,8 +111,6 @@ export const FACTIONS: readonly FactionDef[] = [
       'mortar',
       'priest',
     ],
-    crowd: [],
-    build: 'site',
     terr: 'ring',
     lead: 'player',
     flow: false,
@@ -135,13 +119,9 @@ export const FACTIONS: readonly FactionDef[] = [
   },
   {
     key: 'horde',
-    name: t`尸潮`,
-    color: '--wave-red',
     res: ['essence', 'bone', 'soul'],
     builds: ['hive', 'nest', 'spike', 'pool', 'totem', 'pit', ...COLONY_KEYS, ...NEST_KEYS],
     units: [],
-    crowd: ALL_CROWD,
-    build: 'site',
     terr: 'spread',
     lead: 'brain',
     flow: true,
@@ -150,13 +130,9 @@ export const FACTIONS: readonly FactionDef[] = [
   },
   {
     key: 'neutral',
-    name: t`中立`,
-    color: '--trim-dim',
     res: [],
     builds: [],
     units: [],
-    crowd: ALL_CROWD,
-    build: 'none',
     terr: 'none',
     lead: 'brain',
     flow: false,
@@ -165,13 +141,9 @@ export const FACTIONS: readonly FactionDef[] = [
   },
   {
     key: 'ally',
-    name: t`盟军`,
-    color: '--k-unit',
     res: ['gold', 'wood'],
     builds: ['cc', 'barracks', 'house', 'tower', 'saw'],
     units: ['ranger'],
-    crowd: [],
-    build: 'site',
     terr: 'ring',
     lead: 'brain',
     flow: false,

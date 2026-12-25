@@ -45,7 +45,6 @@ export class Mage {
    *  changes are behind her. */
   lights = 0;
   lit = 0;
-  last: 'conduct' | 'steam' = 'conduct';
   turned = 0;
   /** Wounds that wait until a change of form is over. */
   owed = 0;

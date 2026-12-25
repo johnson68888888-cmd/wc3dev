@@ -66,7 +66,6 @@ const MOVES: Record<CrimsonMove, CalamityMove> = {
   },
 };
 export const CRIMSON_NATURE: Nature = {
-  id: 'V13',
   name: '白夜终宴·血翼真祖',
   hp: WIDOW.hp,
   speed: (WALK.stride ?? 1) / WALK.seconds,

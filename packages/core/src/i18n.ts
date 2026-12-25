@@ -4,7 +4,7 @@
 export type Lang = 'zh' | 'en';
 export const LANGS: readonly Lang[] = ['zh', 'en'];
 /** Where the chosen language is kept (localStorage); `?lang=en` in the address overrides it for one visit. */
-export const LANG_KEY = 'wc3dev.lang';
+const LANG_KEY = 'wc3dev.lang';
 /** Each language's own name, for the chooser (the same in every language). */
 export const LANG_NAMES: Readonly<Record<Lang, string>> = { zh: '中文', en: 'English' };
 

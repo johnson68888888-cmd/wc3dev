@@ -100,16 +100,3 @@ function capScale(t: number, cap0: boolean, cap1: boolean, e: number): number {
   if (cap0 && t < e) return round(t);
   return 1;
 }
-
-/** Tapered, slightly bent spike pointing up +y (bend leans it toward +z). */
-export function spikeGeo(len: number, r: number, bend = 0.25): THREE.BufferGeometry {
-  return tubeGeo(
-    [
-      [0, 0, 0],
-      [0, len * 0.5, len * bend * 0.3],
-      [0, len, len * bend],
-    ],
-    (t) => r * (1 - t) ** 0.85 + 0.003,
-    { tub: 24, rad: 14, lump: 0.06, freq: 6, cap1: false },
-  );
-}

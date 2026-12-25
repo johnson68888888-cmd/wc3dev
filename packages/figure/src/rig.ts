@@ -58,8 +58,6 @@ export const JOINT = {
 export const WEAPON_ANCHOR = {
   crossbowFore: -0.24,
   rifleFore: -0.34,
-  crossbowMuzzle: -0.58,
-  rifleMuzzle: -0.98,
 } as const;
 /** Hinge of the cape part. */
 export const CAPE_PIV = [0, 1.47, -0.1] as const satisfies Vec3;

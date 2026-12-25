@@ -99,7 +99,7 @@ procedural code; a stand-in is temporary and is replaced by a Tripo asset. Keep 
 engine (the user may move to Godot): store the approved reference image, a plain glTF 2.0 `.glb` without meshopt or
 quantization, separate PBR texture files and baked animation clips, plus a manifest entry with the Tripo task id,
 settings, triangles, bytes and where the asset is used. The game's meshopt `.glb` is a build output of that
-source. Layout and storage of raw Tripo originals: `docs/collab/to-codex.md` C-064.
+source. Layout and storage of raw Tripo originals: `docs/collab/archive/2026-12-to-codex.md` C-064.
 
 ### Bastion3d character generation
 
@@ -132,7 +132,7 @@ uses 87,938 triangles at full detail. Rebuild the paired `.lod` after mesh chang
 
 ```
 packages/  core (no three / DOM: math, seeded random, loop, commands / events, packed storage, spatial hash, save)
-           render  procgeo  figure  brute (boss mats)  sfx (synth sfx)  input  rts (sim / view entries)  devtools
+           render  procgeo  figure  sfx (synth sfx)  input  rts (sim / view entries)  devtools
            kernels (Rust -> WebAssembly hot loops: flow field, wide paths; `npm run wasm` after editing the Rust)
            (`ui`: create when a 2nd game shares HUD components)
 games/     bastion3d (src split by system, one folder per system: games/bastion3d/src/README.md)

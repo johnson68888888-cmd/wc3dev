@@ -26,9 +26,8 @@ export interface Deed {
   clip: string;
   name: string;
   cd: number;
-  /** Farthest target (m, centre to centre), and nearest. */
+  /** Farthest target (m, centre to centre). */
   range: number;
-  near?: number;
   /** Enemies wanted round the mark before the court spends it. */
   crowd?: number;
   /** Second of the clip from which the aim is fixed. */
@@ -38,7 +37,6 @@ export interface Deed {
 interface CourtUnit {
   /** Ranged fighters give ground to anybody nearer than this. */
   keep?: number;
-  weapon?: string;
   /** What the soft light of its body and its water look like: tail fin drags etc. stay in the view. */
   blow: Deed;
   skills: Readonly<Record<string, Deed>>;
@@ -54,7 +52,6 @@ const strike = (name: string, range: number, lock: number, note: string): Deed =
 
 export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
   QE: {
-    weapon: 'E7',
     blow: strike(t`穿潮`, 15, 0.95, t`水矛自中央戟尖射出，命中爆水`),
     skills: {
       eddy: { clip: 'Eddy', name: t`逆潮涡牢`, cd: 11, range: 14, crowd: 3, lock: 0.6, note: t`三次牵引，第四次合拢` },
@@ -80,7 +77,6 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
     },
   },
   T1: {
-    weapon: 'W1',
     blow: strike(t`沉锤斜砸`, 2.8, 0.92, t`主目标重伤，旁边的敌人受余力`),
     skills: {
       slam: {
@@ -96,7 +92,6 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
   },
   PB: {
     keep: 4,
-    weapon: 'W3',
     blow: strike(t`珠潮`, 12, 0.82, t`水珠命中才结算`),
     skills: {
       mend: { clip: 'Heal', name: t`回生潮`, cd: 6, range: 12, lock: 1, note: t`先治最重的伤员，再跳向其他伤员` },
@@ -104,7 +99,6 @@ export const COURT: Readonly<Record<CourtId, CourtUnit>> = {
   },
   HB: {
     keep: 5,
-    weapon: 'W4',
     blow: strike(t`飞矛`, 14, 0.86, t`长矛离手，命中第一个敌人`),
     skills: {
       pierce: { clip: 'Pierce', name: t`裂浪贯穿`, cd: 10, range: 16, crowd: 2, lock: 1.3, note: t`沿直线逐个穿透` },

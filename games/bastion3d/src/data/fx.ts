@@ -65,20 +65,16 @@ export const EMBER = {
 export const BOSS_FX = {
   step: { dust: 8, spd: 1.6, size: 0.9, thump: 0.5, shake: 0.12, seen: 3 },
   hurt: { flash: 0.4, window: 0.05, fade: 2 },
-  /** Death: sheds dust, slams at `slamAt` s `slamBack` m behind,
-   * sinks at `sink` m/s after `sinkAt` s, gone at `hideAt` s. */
+  /** Death: sheds dust, slams `slamBack` m behind, gone at `hideAt` s (its clock: BOSS_GLB.die). */
   fall: {
     dustUntil: 2,
     dustOdds: 0.5,
     dustArea: 3,
     dust: { n: 2, spd: 2, size: 1.2 },
-    slamAt: 1.45,
     slamBack: 2.5,
     shock: 12,
     slamDust: { n: 60, spd: 5, size: 1.6, life: 2.5 },
     slamShake: 0.8,
-    sinkAt: 2,
-    sink: 0.8,
     hideAt: 7,
   },
 } as const;

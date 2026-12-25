@@ -1,4 +1,4 @@
-// Min-heap: pops in key order, grows past its capacity, keeps keys as float32.
+// Min-heap: pops in key order, grows past its capacity.
 import { expect, test } from 'vitest';
 import { rng } from './math.ts';
 import { createMinHeap } from './min-heap.ts';
@@ -9,22 +9,17 @@ test('pops values in ascending key order and grows past capacity', () => {
   const keys = Array.from({ length: 200 }, () => Math.round(r() * 1000));
   for (const [i, k] of keys.entries()) h.push(k, i);
   const out: number[] = [];
-  while (h.size) {
-    const v = h.pop();
-    expect(h.topKey).toBe(keys[v]);
-    out.push(h.topKey);
-  }
+  while (h.size) out.push(keys[h.pop()]);
   expect(out).toEqual([...keys].sort((a, b) => a - b));
 });
 
-test('clear empties the heap; keys are float32', () => {
+test('clear empties the heap', () => {
   const h = createMinHeap();
   h.push(0.1, 7);
   h.clear();
   expect(h.size).toBe(0);
   h.push(0.1, 7);
   expect(h.pop()).toBe(7);
-  expect(h.topKey).toBe(Math.fround(0.1));
 });
 
 test('a heap created empty grows', () => {

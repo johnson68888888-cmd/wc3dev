@@ -32,8 +32,9 @@ sieging the camp within budget; `smoke.spec.ts`).
   pass indices (`nearestSoldier(i)` reads `Z.x[i]` itself) or a typed array (grid `SLIDE`). One more call in
   bastion3d's zombie `move` (a shared slide helper) made a siege step allocate 36–90 KB, so that slide stays inline.
   Seeded draws (`SR.x()`) return a double too, so per-entity per-step jitter is hashed in place (zombie `rethink`).
-- Grid searches (`packages/rts`): Dijkstra with step costs ≥ 1 uses `createBucketQueue` (O(1) push / pop, not a
-  heap); before an A* to a target that may be cut off, check `createGridRegions` ids, so no search runs to its limit.
+- Grid searches: Dijkstra with step costs ≥ 1 uses the kernels' bucket queue (O(1) push / pop, not a heap,
+  `packages/kernels/rust/src/buckets.rs`); before an A* to a target that may be cut off, check `createGridRegions`
+  ids, so no search runs to its limit.
 - A filter that keeps a minority of items in a tight loop writes every item and advances its count by the test
   (`n += +!(d2 > rr)`, core spatial-hash scan): a branch there mispredicts, and dropping it cut bastion3d's siege
   step by 16 %.

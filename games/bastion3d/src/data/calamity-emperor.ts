@@ -87,7 +87,6 @@ const EMPEROR_MOVES: Record<EmperorMove, CalamityMove> = {
 };
 export const EMPEROR_NATURE: Nature = {
   ...EMPEROR,
-  id: 'K24',
   speed: (WALK.stride ?? 1) / WALK.seconds,
   turn: 0.95,
   trunk: { tail: -1.2, head: 1.7, body: 2 },

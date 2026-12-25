@@ -1,23 +1,12 @@
 // The game's baked texture set: which patterns, at what size and normal strength (baking: @wc3dev/render).
 import { type Baked, bakeLayers, bakeQueued, bakeTexture } from '@wc3dev/render';
 import { ALPHA_PATTERNS } from './bake-alpha.ts';
-import { BUILD_PATTERNS } from './bake-build.ts';
 import { GROUND_PATTERNS } from './bake-ground.ts';
 import { renderer } from './render.ts';
 
-const PATTERNS = { ...BUILD_PATTERNS, ...GROUND_PATTERNS, ...ALPHA_PATTERNS };
+const PATTERNS = { ...GROUND_PATTERNS, ...ALPHA_PATTERNS };
 /** Patterns of the triplanar surface materials: one 512² array texture pair, layer = index here. */
-export const SURF_NAMES = [
-  'rock',
-  'timber',
-  'bark',
-  'planks',
-  'bricks',
-  'plaster',
-  'thatch',
-  'shingles',
-  'cloth',
-] as const;
+export const SURF_NAMES = ['rock', 'bark'] as const;
 export type SurfName = (typeof SURF_NAMES)[number];
 /**
  * Ground layers in two array texture pairs by size (1024², 512²): 4 sampled textures for the ground shader instead
@@ -31,17 +20,7 @@ type GroundSet = keyof typeof GROUND_SETS;
 export type GroundName = { [S in GroundSet]: keyof (typeof GROUND_SETS)[S]['layers'] }[GroundSet];
 type TexName = Exclude<keyof typeof PATTERNS, SurfName | GroundName>;
 /** Normal strength of each surface layer. */
-const SURF_NSTR: Record<SurfName, number> = {
-  rock: 3,
-  timber: 2.5,
-  bark: 3,
-  planks: 3,
-  bricks: 4,
-  plaster: 2.5,
-  thatch: 3,
-  shingles: 4,
-  cloth: 1.5,
-};
+const SURF_NSTR: Record<SurfName, number> = { rock: 3, bark: 3 };
 /** Texture size and normal strength per pattern. */
 const SPEC: Record<TexName, readonly [number, number]> = {
   needles: [512, 1],

@@ -42,7 +42,6 @@ interface Hurt {
   y: number;
   z: number;
   share: number;
-  full: number;
 }
 function hurt(m: Mage, r: number): Hurt[] {
   const own = MAGES.filter((o) => o !== m && o.f === m.f && !o.down && !o.ghost && o.hp < o.whole * 0.99)
@@ -54,11 +53,10 @@ function hurt(m: Mage, r: number): Hurt[] {
       y: groundY(o.x, o.z) + o.kin.high,
       z: o.z,
       share: o.hp / o.whole,
-      full: o.whole,
     }));
   const men = patients(m.f, m.x, m.z, r)
     .filter((p) => p.full < 1e6)
-    .map((p) => ({ who: 0, key: p.key, x: p.x, y: groundY(p.x, p.z) + p.y, z: p.z, share: p.share, full: p.full }));
+    .map((p) => ({ who: 0, key: p.key, x: p.x, y: groundY(p.x, p.z) + p.y, z: p.z, share: p.share }));
   return [...own, ...men].sort((a, b) => a.share - b.share || a.who - b.who || a.key - b.key);
 }
 function mendOne(q: Hurt, by: number): void {

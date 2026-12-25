@@ -2,7 +2,6 @@
 // heaps, hashing, save slots, keyed data tables, branded ids.
 // No three.js, no DOM.
 
-export { createBucketQueue } from './bucket-queue.ts';
 export type { Command, CommandDef, Commands, CommandTable, Recorded } from './commands.ts';
 export { createCommands, replayer } from './commands.ts';
 export type { Events } from './events.ts';
@@ -10,7 +9,7 @@ export { createEvents } from './events.ts';
 export type { Hasher } from './hash.ts';
 export { createHasher } from './hash.ts';
 export type { Lang } from './i18n.ts';
-export { addTable, currentLang, LANG_KEY, LANG_NAMES, LANGS, saveLang, t, textKey, tr, useLang } from './i18n.ts';
+export { addTable, currentLang, LANG_NAMES, LANGS, saveLang, t, tr, useLang } from './i18n.ts';
 export type { Id } from './id.ts';
 export type { Keyed } from './keyed.ts';
 export { withKeys } from './keyed.ts';

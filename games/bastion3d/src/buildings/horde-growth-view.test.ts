@@ -14,7 +14,7 @@ vi.mock('../render/render.ts', async () => ({
 vi.mock('../render/bake.ts', async () => {
   const T = await import('three/webgpu');
   return {
-    SURF_NAMES: ['rock', 'timber', 'bark', 'planks', 'bricks', 'plaster', 'thatch', 'shingles', 'cloth'],
+    SURF_NAMES: ['rock', 'bark'],
     SURF: { alb: new T.DataArrayTexture(), nrm: new T.DataArrayTexture() },
   };
 });

@@ -20,7 +20,7 @@ const TRIANGLES = 22000;
 const SHADOW = 4000;
 const ROUND = (2 * Math.PI) / 1.6;
 const attrs = { POSITION: 3, NORMAL: 3, TEXCOORD_0: 2 };
-export function movesOf(id) {
+function movesOf(id) {
   return Object.entries(RETINUE[id]).map(([name, { seconds, rows, loop, stride, hits }]) => {
     const whole = rows.map(([t, pose, how]) => [t, { ...REST, ...pose }, how]);
     if (loop) whole.push([seconds, whole[0][1]]);

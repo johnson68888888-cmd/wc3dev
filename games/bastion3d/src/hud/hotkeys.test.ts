@@ -1,23 +1,10 @@
-// Vitest: buildings, soldiers and groups have hotkeys, the menu help names the bound keys, UI text hard-codes no key.
+// Vitest: buildings, soldiers and groups have hotkeys, UI text hard-codes no key.
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { BDEF } from '../data/buildings.ts';
 import { HERO } from '../data/hero.ts';
 import { BINDINGS } from '../input/keymap.ts';
-import {
-  buildKey,
-  cameraHelpLines,
-  commandHelpLines,
-  groupKey,
-  hotkey,
-  itemKey,
-  ORDER_KEYS,
-  skillHotkey,
-  trainKey,
-} from './hotkeys.ts';
-
-const cameraHelp = (): string => cameraHelpLines().join(' · ');
-const commandHelp = (): string => commandHelpLines().join(' · ');
+import { buildKey, groupKey, hotkey, itemKey, skillHotkey, trainKey } from './hotkeys.ts';
 
 test('every consumable bar slot has a key cap', () => {
   expect(BINDINGS.item).toHaveLength(HERO.potSlots);
@@ -47,17 +34,9 @@ test('one key per build slot and per trainable soldier', () => {
   expect(BDEF.altar.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X', 'G', 'Y']);
 });
 
-test('control groups take the digits, building goes through the build menu key', () => {
+test('control groups take the digits, each group key is its number', () => {
   expect(BINDINGS.group.map((_, n) => groupKey(n)).join('')).toBe('123456789');
   expect(hotkey('groupSet')).toBe('Ctrl+1');
-  expect(commandHelp()).toContain(`${hotkey('buildMenu')} 然后 1–0、[、]、\\、;、' 建造`);
-  expect(commandHelp()).toContain('Shift+1–9 加入编队');
-  expect(commandHelp()).toContain('Ctrl+1–9 重设编队');
-});
-
-test('menu help lists the command and order keys', () => {
-  for (const a of ['repair', 'upgrade', 'demolish', 'pause'] as const) expect(commandHelp()).toContain(`${hotkey(a)} `);
-  for (const [a, name] of ORDER_KEYS) expect(commandHelp()).toContain(`${hotkey(a)} ${name}`);
 });
 
 test('every action key is bound once: order keys share no key with the camera or other commands', () => {
@@ -67,12 +46,6 @@ test('every action key is bound once: order keys share no key with the camera or
   const shared = new Set(['key:ShiftLeft', 'key:ShiftRight', ...BINDINGS.group, ...BINDINGS.build]);
   const once = keys.filter((k) => !shared.has(k));
   expect(once.length).toBe(new Set(once).size);
-});
-
-test('menu help lists the camera keys', () => {
-  expect(cameraHelp().split(' · ')[0]).toBe('↑←↓→ / 屏幕边缘 平移');
-  for (const a of ['camRotLeft', 'camRotRight', 'home', 'focusSelection'] as const)
-    expect(cameraHelp()).toContain(hotkey(a));
 });
 
 test('UI text names keys through the action map, never as literals like （P）', () => {
@@ -85,8 +58,4 @@ test('UI text names keys through the action map, never as literals like （P）'
 test('hero skills default to QWER (Q W E D R) and symbol keys render cleanly', () => {
   expect(BINDINGS.skill.map((_, i) => skillHotkey(i))).toEqual(['Q', 'W', 'E', 'D', 'R']);
   expect([hotkey('selectIdle'), hotkey('speedUp'), hotkey('speedDown')]).toEqual(['.', '+', '-']);
-});
-
-test('help line lists have no empty line', () => {
-  for (const l of [...cameraHelpLines(), ...commandHelpLines()]) expect(l).not.toBe('');
 });

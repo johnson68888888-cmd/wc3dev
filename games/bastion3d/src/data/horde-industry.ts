@@ -37,7 +37,6 @@ export const INDUSTRY = {
   apron: 5,
   bastion: 4,
   outerReserve: 45,
-  turretOffset: 4,
   wing: [2, 3, 3, 4, 4],
   wallDistance: [10, 12, 9, 14, 8],
   rebuild: 35,

@@ -4,8 +4,6 @@ import { grownCapacity, resized } from './grow.ts';
 export interface MinHeap {
   /** Number of entries. */
   readonly size: number;
-  /** Key of the entry the last pop() returned. */
-  readonly topKey: number;
   push(key: number, value: number): void;
   /** Removes and returns the value with the smallest key; call only when size > 0. */
   pop(): number;
@@ -14,7 +12,6 @@ export interface MinHeap {
 
 class Heap implements MinHeap {
   size = 0;
-  topKey = 0;
   private K: Float32Array;
   private V: Int32Array;
   constructor(capacity: number) {
@@ -38,7 +35,6 @@ class Heap implements MinHeap {
   pop(): number {
     const { K, V } = this;
     const top = V[0];
-    this.topKey = K[0];
     const last = --this.size;
     if (last === 0) return top;
     const key = K[last];

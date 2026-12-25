@@ -1,31 +1,13 @@
-// Horde building surfaces (linear RGB), growth, motion, particle and ruin settings. View only.
+// Horde building growth, motion, particle and ruin settings. View only.
 import { HORDE_TABLE } from './horde-buildings.ts';
 
 export type HordeKey = keyof typeof HORDE_TABLE;
 export const HORDE_KEYS = Object.keys(HORDE_TABLE) as HordeKey[];
-/** Horde surface tissues, one material layer each. The last two layers only show during construction. */
-export const TISSUE = {
-  flesh: [0.112, 0.017, 0.025],
-  sinew: [0.209, 0.039, 0.038],
-  rot: [0.063, 0.021, 0.037],
-  maw: [0.016, 0.003, 0.009],
-  ivory: [0.6, 0.47, 0.32],
-  egg: [0.32, 0.092, 0.075],
-  blood: [0.105, 0.007, 0.018],
-  bubble: [0.25, 0.023, 0.041],
-} as const;
-export const TISSUE_NAMES = Object.keys(TISSUE) as (keyof typeof TISSUE)[];
-
 export const HORDE_ART = {
-  growth: 'cocoonScale',
   bud: 0.28,
   vent: [0.18, 3.23, 0.12],
   pulse: 4.8,
   swell: 0.045,
-  breath: 1.65,
-  expand: 0.029,
-  boil: 4.3,
-  rise: 0.19,
   mist: { rate: 7, speed: [1.4, 2.3], jitter: 0.46, life: [1.3, 2.2], size: [0.64, 1.1] },
   tip: [-0.207, 2.234, -0.149],
   collapse: 0.56,
