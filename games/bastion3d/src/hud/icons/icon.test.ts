@@ -14,6 +14,7 @@ import { LEGEND_KEYS } from '../../data/legend.ts';
 import { STAG } from '../../data/lords.ts';
 import { MECH_STATUS } from '../../data/mech-status.ts';
 import { PORTRAITS } from '../../data/portraits.ts';
+import { HORDE_PORTRAITS } from '../../data/portraits-horde.ts';
 import { SET_KEYS } from '../../data/sets.ts';
 import { SKILL_KEYS } from '../../data/skills.ts';
 import { SKY_KEY } from '../../data/sky-wild.ts';
@@ -90,7 +91,8 @@ const SHEET_OF: Partial<Record<string, string>> = {
 };
 
 it('maps every live model to its own static bust in both portrait sheets', () => {
-  const models = Object.keys(PORTRAITS);
+  // the horde's hosts have a picture of their own, the fiends a tile checked with every guard's
+  const models = Object.keys(PORTRAITS).filter((k) => !Object.hasOwn(HORDE_PORTRAITS, k));
   const tiles = models.map((model) =>
     artOf(model === STAG || Object.hasOwn(UDEF, model) || Object.hasOwn(WILDLIFE, model) ? model : `foe:${model}`),
   );

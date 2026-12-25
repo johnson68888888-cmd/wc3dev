@@ -29,7 +29,7 @@ import { CombatCol, SelCard, type StatRow, StatTable } from './sel-card.tsx';
 import { fmt, soldierCombat, zombieCombat } from './sel-stats.ts';
 import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
 import { type TipContent, tipHandlers, tipOf } from './tooltip.tsx';
-import { zombieName } from './zombie-name.ts';
+import { helperOf, zombieName } from './zombie-name.ts';
 
 /** The rank's name of a soldier with `kills` kills (data/units.ts RANKS), '' below the first rank. */
 function rankName(kills: number): string {
@@ -257,7 +257,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const wild = wildKind(Z.rank[i]);
   const guard = guardOf(Z.rank[i]);
   const model = wild ?? foeModel(Z.type[i], Z.rank[i], Z.vr[i]);
-  const own = guard && GUARD_KEY[guard];
+  const own = helperOf(i) ?? (guard && GUARD_KEY[guard]);
   return (
     <SelCard
       icon={own ?? boss ?? wild ?? `foe:${foeModel(Z.type[i], Z.rank[i], Z.vr[i])}`}

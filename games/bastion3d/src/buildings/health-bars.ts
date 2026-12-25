@@ -29,6 +29,7 @@ function barBase(b: Building): number {
   if (b.def.wall || b.def.key === 'D01') return g + b.def.h;
   if (!b.done && isHordeModel(modelKey(b))) return g + b.def.w * 0.68 * cocoonScale(b.prog);
   if (!b.done) return siteCut(modelTop(modelKey(b)), g, b.prog) + BUILDING_FX.site.above;
+  if (colonySite(b.def.key)) return g + b.def.h;
   const top = modelTop(modelKey(b));
   let height = turretHeight(b, top);
   for (let i = 0; i < b.garN; i++) {

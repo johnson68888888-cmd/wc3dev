@@ -1,6 +1,7 @@
 // Selection portrait framing in native rig units, relative to the idle head joint.
 
 import type { CROWD_LOOKS } from './crowd-variants.ts';
+import { HORDE_PORTRAITS, type HordePortrait } from './portraits-horde.ts';
 import type { SkyKey } from './sky-wild.ts';
 import type { UnitKey } from './units.ts';
 
@@ -23,6 +24,7 @@ export const STUDIO = {
 // Field height, down from head, camera yaw and elevation in radians, key light strength and rim tint.
 type Frame = readonly [span: number, drop: number, yaw: number, pitch: number, key: number, rim: number];
 export const PORTRAITS = {
+  ...HORDE_PORTRAITS,
   hero: [0.7, 0.006, -0.24, 0.035, 3.3, 0xffb967],
   iron: [0.93, -0.004, 0.24, 0.025, 3.2, 0x8ecaff],
   blademaster: [0.64, 0.002, -0.41, 0.022, 3.1, 0x65d5ff],
@@ -84,6 +86,7 @@ export const PORTRAITS = {
 } as const satisfies Record<
   | import('./frontier.ts').Wildlife
   | 'crown-stag'
+  | HordePortrait
   | SkyKey
   | Exclude<UnitKey, SkyKey>
   | (typeof CROWD_LOOKS)[number][number]
@@ -93,6 +96,7 @@ export const PORTRAITS = {
 >;
 
 export type PortraitKey = keyof typeof PORTRAITS;
+export const hasPortrait = (key: string): key is PortraitKey => Object.hasOwn(PORTRAITS, key);
 /** The joint framed on a body without a head. */
 export const HEADLESS: Partial<Record<PortraitKey, string>> = {
   'web-spider': 'tripoSpine_1',
@@ -100,4 +104,9 @@ export const HEADLESS: Partial<Record<PortraitKey, string>> = {
   'sky-mender': 'Dome',
   'reef-pincer': 'Hull',
   'scarlet-veil': 'Crown',
+  S06: 'RHead',
+  U04: 'RJaw',
+  E04: 'RHead',
+  F04: 'Head_2',
+  F06: 'Skull0',
 };

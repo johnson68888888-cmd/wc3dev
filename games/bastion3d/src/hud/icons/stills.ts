@@ -1,5 +1,5 @@
 // Icon atlases cut from the reference paintings by tools/still-atlas.mjs, in its order: the forge's works and machines,
-// those who rise for the pale widow, and the horde's own buildings.
+// those who rise for the pale widow and the horde's helpers, and the horde's own buildings.
 import colonyHd from '../../assets/icons/2x/colony.webp';
 import machinesHd from '../../assets/icons/2x/machines.webp';
 import mechHd from '../../assets/icons/2x/mech.webp';
@@ -21,6 +21,11 @@ const COLONY =
 export const STILLS: readonly (readonly [readonly [string, string], number, number, readonly string[]])[] = [
   [[mech, mechHd], 4, 4, WORKS.map((id) => MECH_KEYS.find((k) => MECH_TABLE[k].mech.id === id) ?? '')],
   [[machines, machinesHd], 5, 2, MACHINES.map((id) => SKY_KEY[id])],
-  [[retinue, retinueHd], 4, 1, ['blood-guard', 'blood-warlock', 'blood-headsman', 'blood-coffin']],
+  [
+    [retinue, retinueHd],
+    4,
+    2,
+    ['blood-guard', 'blood-warlock', 'blood-headsman', 'blood-coffin', 'H01', 'H02', 'H03', 'H04'],
+  ],
   [[colony, colonyHd], 8, 4, COLONY.split(' ')],
 ];

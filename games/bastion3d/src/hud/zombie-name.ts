@@ -5,7 +5,7 @@ import { BREAKER } from '../data/breaker.ts';
 import { CAMPS } from '../data/camps.ts';
 import { FATHER } from '../data/father.ts';
 import { fieldModel, wildKind } from '../data/frontier.ts';
-import { HELPERS } from '../data/horde-industry.ts';
+import { HELPERS, type Helper } from '../data/horde-industry.ts';
 import { hostType } from '../data/legion.ts';
 import { statsOf } from '../data/lords.ts';
 import { ELITE } from '../data/night.ts';
@@ -15,9 +15,14 @@ import { SPITTER, ZRANK, ZT } from '../data/zombies.ts';
 import { t, tr } from '../i18n/t.ts';
 import { G } from '../sim/game-state.ts';
 import { Z } from '../zombies/zombies.ts';
-export function zombieName(i: number): string {
+/** The horde's trade zombie row i has, if any. */
+export function helperOf(i: number): Helper | undefined {
   const a = horde()?.industry.helpers[Z.duty[i] - 1];
-  if (a?.id === Z.id[i]) return HELPERS[a.job].name;
+  return a?.id === Z.id[i] ? a.job : undefined;
+}
+export function zombieName(i: number): string {
+  const job = helperOf(i);
+  if (job) return HELPERS[job].name;
   const wild = wildKind(Z.rank[i]);
   if (wild) return fieldModel(wild).name;
   const actor = hostType(Z.host[i]);
