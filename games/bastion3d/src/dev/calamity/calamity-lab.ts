@@ -15,7 +15,8 @@ import { button } from '../lab-compare.ts';
 import { houseFiles } from '../lab-files.ts';
 import { keyed, LabFrame, markKey } from '../lab-frame.ts';
 import { orbit, orbitAt } from '../lab-orbit.ts';
-import { drawOnce, plainVisit, type Visit } from '../lab-visit.ts';
+import { buildLater } from '../lab-picture.ts';
+import { plainVisit, type Visit } from '../lab-visit.ts';
 import { DEN, Proving, QUARRY, QUIET, type TargetKey } from './arena-fixture.ts';
 import { Ledger } from './ledger.ts';
 
@@ -195,7 +196,8 @@ export async function openCalamity(): Promise<Visit> {
   view.group.traverse((o) => {
     o.visible = true;
   });
-  await drawOnce(all);
+  all.visible = false;
+  buildLater(all);
   const lab = new CalamityLab(view);
   addGuestView((gdt, a) => {
     if (all.visible) view.frame(gdt, a);

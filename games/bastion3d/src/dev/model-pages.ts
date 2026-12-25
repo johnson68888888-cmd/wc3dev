@@ -1,7 +1,6 @@
 // The lab pages of models on their stands: the canyon, the thornwood, and what lies about the map.
 import { hideInstance } from '@wc3dev/render';
 import { Mesh } from 'three/webgpu';
-import { compileShaders, drawOnly } from '../app/shader-stage.ts';
 import { CANYON_VIEW } from '../data/canyon-lab.ts';
 import { type Exhibit, LAB_ROWS, type ModelPage, shelvesOf } from '../data/model-lab.ts';
 import { THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
@@ -13,6 +12,7 @@ import { groundY } from '../world/heights.ts';
 import { canyonStage } from './canyon-stage.ts';
 import { LAB_MAP } from './drill-fixture.ts';
 import { freshGround } from './ground-fixture.ts';
+import { buildLater } from './lab-picture.ts';
 import type { Visit } from './lab-visit.ts';
 import { placeExhibits } from './model-lab-fixture.ts';
 import { ModelView } from './model-lab-view.ts';
@@ -42,7 +42,6 @@ function samples(): Mesh[] {
     }),
   );
 }
-const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
 
 export async function openModels(page: ModelPage): Promise<Visit> {
   const wild = page === 'wild';
@@ -61,8 +60,7 @@ export async function openModels(page: ModelPage): Promise<Visit> {
   const small = wild ? samples() : [];
   if (small.length) scene.add(...small);
   const stage = await canyonStage(items);
-  // without this the first cast of each skill stalls
-  await compileShaders(drawOnly(stage.group), frame);
+  buildLater(stage.group);
   const lab = new ModelView(page, reset, stage);
   let fresh = true;
   return {

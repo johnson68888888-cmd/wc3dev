@@ -34,7 +34,17 @@ export function rushShaders(): void {
   rushing = true;
 }
 
-/** Compiles what `draw` needs and isn't compiled yet. */
-export function compileShaders(draw: () => void, pause: () => Promise<void> = shaderStage): Promise<void> {
-  return compileAhead(renderer, draw, { ms: () => (rushing || playerWaits() ? LOAD.rushMs : LOAD.sliceMs), pause });
+/** Compiles what `draw` needs and isn't compiled yet, `slice` ms at a time. */
+export function compileShaders(
+  draw: () => void,
+  pause: () => Promise<void> = shaderStage,
+  slice?: number,
+): Promise<void> {
+  return compileAhead(renderer, draw, {
+    ms: () => slice ?? (rushing || playerWaits() ? LOAD.rushMs : LOAD.sliceMs),
+    pause,
+  });
 }
+
+/** `held`: frames are stepped but not drawn. The lab changes its page behind the last picture. */
+export const PICTURE = { held: import.meta.env.MODE === 'model-lab' };

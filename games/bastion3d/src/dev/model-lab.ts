@@ -5,6 +5,7 @@ import { openArcane } from './arcane/arcane-lab.ts';
 import { openCalamity } from './calamity/calamity-lab.ts';
 import { openCamp } from './drill-lab.ts';
 import { readAhead } from './lab-files.ts';
+import { buildRest } from './lab-picture.ts';
 import { visitLab } from './lab-visit.ts';
 import { openSky } from './sky/sky-lab.ts';
 import { openTide } from './tide/tide-lab.ts';
@@ -27,6 +28,6 @@ export async function openLab(): Promise<(dt: number) => void> {
     arcane: openArcane,
     wild: () => models('wild'),
   });
-  void readAhead();
+  void buildRest().then(readAhead);
   return step;
 }

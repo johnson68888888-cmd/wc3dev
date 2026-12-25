@@ -95,6 +95,7 @@ import { hintsStep } from './hints.ts';
 import { PREFS } from './prefs.ts';
 import { preparingMatch, rush } from './prepare.ts';
 import { loop, replayFrame, SESSION_API, startGame } from './session.ts';
+import { PICTURE } from './shader-stage.ts';
 import { limitSpeed } from './speed.ts';
 
 declare global {
@@ -160,7 +161,7 @@ function renderFrame(rdt: number, hs = 1): void {
   floatsUpdate(rdt);
   frameDomEnd();
   renderer.info.reset();
-  if (!NO_DRAW) {
+  if (!NO_DRAW && !PICTURE.held) {
     post.render();
     drawPortrait(rdt);
   }

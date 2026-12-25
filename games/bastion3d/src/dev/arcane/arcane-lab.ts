@@ -17,7 +17,8 @@ import { houseFiles } from '../lab-files.ts';
 import { keyed, LabFrame, markKey } from '../lab-frame.ts';
 import type { Shelf } from '../lab-nav.ts';
 import { orbit, orbitAt } from '../lab-orbit.ts';
-import { drawOnce, plainVisit, type Visit } from '../lab-visit.ts';
+import { buildLater } from '../lab-picture.ts';
+import { plainVisit, type Visit } from '../lab-visit.ts';
 import { PLINTH } from '../sky/field-fixture.ts';
 import { Estate } from './estate-fixture.ts';
 import { CourtLedger } from './ledger-fixture.ts';
@@ -204,7 +205,8 @@ export async function openArcane(): Promise<Visit> {
   view.more = (l) => estate.draw(l);
   const all = new Group().add(estate.group, view.group);
   scene.add(all);
-  await drawOnce(all);
+  all.visible = false;
+  buildLater(all);
   const lab = new ArcaneLab(estate, view);
   addGuestView((gdt, a) => {
     if (!all.visible) return;

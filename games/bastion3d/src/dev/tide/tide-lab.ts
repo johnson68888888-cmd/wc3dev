@@ -14,7 +14,8 @@ import { houseFiles } from '../lab-files.ts';
 import { keyed, LabFrame, markKey } from '../lab-frame.ts';
 import type { Shelf } from '../lab-nav.ts';
 import { orbit, orbitAt } from '../lab-orbit.ts';
-import { drawOnce, groundVisit, openGround, type Visit } from '../lab-visit.ts';
+import { buildLater } from '../lab-picture.ts';
+import { groundVisit, openGround, type Visit } from '../lab-visit.ts';
 import { HallRow } from './hall-row.ts';
 import { Rack } from './rack.ts';
 import { Readout } from './readout.ts';
@@ -220,7 +221,8 @@ export async function openTide(): Promise<Visit> {
   beach.renderOrder = 0;
   const all = new Group().add(view.group, beach, halls.group, rack.group);
   scene.add(all);
-  await drawOnce(all);
+  all.visible = false;
+  buildLater(all);
   const lab = new TideLab(view, halls, rack);
   return groundVisit({ all, lab, ground: () => openGround(SHORE_MAP, onSand, emptyShore) });
 }

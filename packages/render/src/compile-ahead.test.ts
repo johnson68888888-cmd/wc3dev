@@ -60,6 +60,29 @@ describe('compileAhead', () => {
     expect(now()).toEqual(before);
   });
 
+  it('keeps every pass away from the canvas while it builds, so the picture on it stays', async () => {
+    const { r, renderer } = fake(1);
+    class Context {
+      canvas = { width: 8, height: 4 };
+      getConfiguration = () => ({ format: 'rgba8unorm', usage: 16 });
+      getCurrentTexture(): unknown {
+        return 'canvas';
+      }
+    }
+    const context = new Context();
+    const log: string[] = [];
+    const createTexture = (d: { size: number[] }) => {
+      log.push(`made ${d.size}`);
+      return { width: d.size[0], height: d.size[1], destroy: () => log.push('gone') };
+    };
+    Object.assign(r.backend, { context, device: { createTexture } });
+    const seen: unknown[] = [];
+    await compileAhead(renderer, () => void seen.push(context.getCurrentTexture(), context.getCurrentTexture()));
+    expect(seen).not.toContain('canvas');
+    expect(log).toEqual(['made 8,4', 'gone']);
+    expect(context.getCurrentTexture()).toBe('canvas');
+  });
+
   it('does nothing on the WebGL backend', async () => {
     const { log, draw, renderer } = fake(2, false);
     await compileAhead(renderer, draw);

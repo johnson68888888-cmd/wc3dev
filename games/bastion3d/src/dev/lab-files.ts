@@ -9,6 +9,7 @@ import { hostAsset } from '../legion/assets.ts';
 import { relicIds } from '../legion/birth.ts';
 import { loadSky } from '../sky/files.ts';
 import { loadTide } from '../tide/files.ts';
+import { askedName, pageOf } from './lab-address.ts';
 
 /** A match fetches each of the legion's models only when it first shows; here all are asked for at once. */
 async function loadLegion(): Promise<void> {
@@ -34,4 +35,9 @@ export function houseFiles(key: House): Promise<void> {
 /** One set after the other while the first page is looked at. */
 export async function readAhead(): Promise<void> {
   for (const key of Object.keys(SETS) as House[]) await houseFiles(key);
+}
+/** The set of the page the address names, while the engine starts. */
+export function readFirst(): void {
+  const page = pageOf(askedName());
+  if (page in SETS) void houseFiles(page as House);
 }

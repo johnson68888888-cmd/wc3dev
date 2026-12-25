@@ -23,6 +23,7 @@ import { ALLOW_WEBGL, NO_DRAW, TEST } from './env.ts';
 import { compileShaders, drawOnly, drawScene, rushShaders, shaderStage } from './shader-stage.ts';
 import { earlyShaders } from './shaders-early.ts';
 
+const LAB = import.meta.env.MODE === 'model-lab';
 /** The field bosses of this map that aren't loaded yet. */
 const needsLords = (): boolean => needsGuardians() || needsStag();
 const loadLords = (): Promise<unknown> => Promise.all([needsGuardians() && loadGuardians(), needsStag() && loadStag()]);
@@ -35,15 +36,23 @@ const drawAll = (): void => {
 };
 
 async function run(): Promise<void> {
+  if (LAB) void import('../dev/lab-files.ts').then((m) => m.readFirst());
   // the slowest shader of all, so it goes first
   const buildings = NO_DRAW ? null : compileShaders(drawOnly(buildingMeshes));
   const models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb(), loadSoldierModels(), loadZombieModels()]);
   await menuTurn();
   // a match on this map then needs no rebuild; test pages keep the default map
-  if (ALLOW_WEBGL) newGame(1);
+  if (LAB) newGame(1, 1, (await import('../dev/sky/field-fixture.ts')).FIELD_MAP);
+  else if (ALLOW_WEBGL) newGame(1);
   else newGame(difficulty.value, 1, mapChoice.value, rulesChoice.value);
   await Promise.all([worldView(), models, loadField(), needsLords() && loadLords()]);
   if (NO_DRAW) return;
+  if (LAB) {
+    // its first page builds what it shows, and the rest once it is open
+    await Promise.all([modelFiles.done(), baked, cliffReady, stage.drawn]);
+    compileLate(renderer);
+    return;
+  }
   await shaderStage();
   await compileShaders(drawAll);
   await Promise.all([buildings, earlyShaders, modelFiles.done(), baked, cliffReady, stage.drawn]);

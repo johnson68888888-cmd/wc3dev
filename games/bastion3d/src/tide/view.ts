@@ -104,6 +104,8 @@ export class CourtView {
     }
   }
   private frame(gdt: number, a: number): void {
+    // the lab has left the court's page
+    if (this.group.parent?.visible === false) return;
     const lag = (1 - a) / SIM_HZ;
     const { spray, group } = this;
     const busy = this.stage(this, gdt) || TIDES.casts.length > 0 || TIDES.members.some((m) => this.near(m));

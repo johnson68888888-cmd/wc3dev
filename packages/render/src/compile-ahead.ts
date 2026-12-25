@@ -3,7 +3,7 @@ import type { Object3D, WebGPURenderer } from 'three/webgpu';
 
 /** three 0.188 internals used here; `_renderObjectDirect` runs once per object and pass (main, shadow, post). */
 interface Inner {
-  backend: { isWebGPUBackend?: boolean; draw: unknown };
+  backend: { isWebGPUBackend?: boolean; draw: unknown; device?: GPUDevice; context?: GPUCanvasContext };
   _nodes: { nodeFrame: { update(): void }; updateBefore(object: object): void };
   _objects: { get(...args: unknown[]): object };
   _pipelines: { getForRender(object: unknown, promises?: Promise<void>[] | null): unknown };
@@ -24,6 +24,29 @@ const AT_ONCE: Slices = { ms: () => Number.POSITIVE_INFINITY, pause: () => Promi
 interface Work {
   jobs: Promise<void>[];
   built: WeakSet<object>;
+  /** takes the place of the canvas */
+  blind?: GPUTexture;
+}
+
+/** A pass clears what it draws to, even with nothing drawn: until the returned function is called the canvas is out of
+ *  reach, and the picture on it stays. */
+function awayFromCanvas({ backend: { device, context } }: Inner, w: Work): () => void {
+  if (!device || !context) return () => {};
+  context.getCurrentTexture = () => {
+    const { width, height } = context.canvas;
+    if (w.blind?.width !== width || w.blind.height !== height) {
+      w.blind?.destroy();
+      const { format, usage } = context.getConfiguration() as GPUCanvasConfiguration;
+      w.blind = device.createTexture({
+        size: [width, height],
+        format,
+        usage: usage ?? GPUTextureUsage.RENDER_ATTACHMENT,
+      });
+    }
+    return w.blind;
+  };
+  // the method of the class shows again
+  return () => void Reflect.deleteProperty(context, 'getCurrentTexture');
 }
 
 /** Runs `draw` with nothing sent to the GPU, building the shaders of objects not in `w.built` until `end`.
@@ -53,6 +76,7 @@ function buildSlice(r: Inner, draw: () => void, w: Work, end: number): boolean {
   r._pipelines.getForRender = (o, promises) => pipeline.call(r._pipelines, o, promises ?? w.jobs);
   const submit = r.backend.draw;
   r.backend.draw = () => {};
+  const canvasBack = awayFromCanvas(r, w);
   // passes and shadow maps draw once per node frame: each slice is its own
   r._nodes.nodeFrame.update();
   try {
@@ -61,6 +85,7 @@ function buildSlice(r: Inner, draw: () => void, w: Work, end: number): boolean {
     r._renderObjectDirect = direct;
     r._pipelines.getForRender = pipeline;
     r.backend.draw = submit;
+    canvasBack();
     r._nodes.nodeFrame.update();
   }
   return all;
@@ -78,6 +103,7 @@ export async function compileAhead(renderer: WebGPURenderer, draw: () => void, s
   const w: Work = { jobs: [], built: new WeakSet() };
   while (!buildSlice(r, draw, w, performance.now() + slices.ms())) await slices.pause();
   await Promise.all(w.jobs);
+  w.blind?.destroy();
 }
 
 /** Marks `root` and everything below it by now for `compileLate`. New children of a marked object count as marked. */

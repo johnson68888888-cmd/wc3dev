@@ -129,6 +129,7 @@ if (!ALLOW_WEBGL && !(await hasWebGPU())) {
   import.meta.env.MODE === 'buildings' ||
   import.meta.env.MODE === 'model-lab'
 ) {
+  if (import.meta.env.MODE === 'model-lab') await import('../dev/lab-early.ts');
   await import('./engine.ts').then((m) =>
     m.bootEngine({ eager: true, loadPathDebug, loadGallery, onTestStart: startTests }),
   );

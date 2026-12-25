@@ -18,7 +18,8 @@ import { houseFiles } from '../lab-files.ts';
 import { keyed, LabFrame, markKey } from '../lab-frame.ts';
 import type { Shelf } from '../lab-nav.ts';
 import { orbit, orbitAt } from '../lab-orbit.ts';
-import { drawOnce, plainVisit, type Visit } from '../lab-visit.ts';
+import { buildLater } from '../lab-picture.ts';
+import { plainVisit, type Visit } from '../lab-visit.ts';
 import { DrillBar } from './drill-bar.ts';
 import { PLINTH } from './field-fixture.ts';
 import { Park } from './park.ts';
@@ -214,7 +215,8 @@ export async function openSky(): Promise<Visit> {
   const park = new Park(war.crew);
   const all = new Group().add(park.group, war.group);
   scene.add(all);
-  await drawOnce(all);
+  all.visible = false;
+  buildLater(all);
   const lab = new SkyLab(park, war);
   addGuestView((gdt, a) => {
     if (all.visible) war.frame(gdt, a);

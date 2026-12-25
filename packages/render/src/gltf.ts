@@ -80,7 +80,9 @@ function pool(size: number, unpack: boolean): { read(url: string, job: Job): voi
       const id = next++;
       reading++;
       jobs.set(id, job);
-      const send = (from: string) => post(workers[id % size], { id, url: new URL(from, location.href).href });
+      // a data URL of many MB is whole already, and slow to go over
+      const full = (from: string) => (from.startsWith('data:') ? from : new URL(from, location.href).href);
+      const send = (from: string) => post(workers[id % size], { id, url: full(from) });
       if (MODEL_SOURCE.find) void MODEL_SOURCE.find(url).then(send, (e: Error) => job.fail(e));
       else send(url);
     },

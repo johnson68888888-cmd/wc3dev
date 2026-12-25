@@ -34,20 +34,22 @@ export class CanyonStage {
   private distance = 0;
   motion: Motion = 'Attack';
   rate = 1;
-
   private readonly stands: Stand[];
-
   constructor(stands: Stand[]) {
     this.stands = stands;
     this.guests = new CalderaGuests(stands);
     this.group.add(this.guests.group, this.woods.fx.group);
     for (const s of stands) {
-      this.group.add(s.root);
-      if (s.label) this.group.add(s.label);
+      this.group.add(s.root, ...(s.label ? [s.label] : []));
       pose(s, 'Idle');
     }
     this.group.visible = false;
     scene.add(this.group);
+  }
+
+  leave(): void {
+    this.spells.detach();
+    this.group.visible = false;
   }
 
   original = false;
@@ -75,8 +77,9 @@ export class CanyonStage {
     this.arrange(a === THORNWOOD_VIEW || !!this.current?.forest);
     this.group.visible = !!this.current || this.overview;
     if (this.rate === 0) this.rate = 1;
-    const actor = this.current && 'actor' in this.current.item ? this.current.item.actor : undefined;
-    const model = this.current?.item.model;
+    const item = this.current?.item;
+    const actor = item && 'actor' in item ? item.actor : undefined;
+    const model = item?.model;
     const skill = skillOf(this.motion);
     const own = model === CALDERA ? skill < 0 : !!labCast(model, skill);
     const special = isSpell(this.motion) || this.motion === 'Aura' || skill >= 0;
@@ -179,8 +182,7 @@ export class CanyonStage {
 
   reset(): void {
     for (const s of this.stands) s.owned = false;
-    this.time = 0;
-    this.rate = 1;
+    [this.time, this.rate] = [0, 1];
     if (this.current?.item.model !== CALDERA) this.motion = 'Attack';
   }
 
@@ -189,9 +191,8 @@ export class CanyonStage {
     if (!s || !('actor' in s.item)) return;
     if (this.motion === 'Aura') return s.root.localToWorld(look.set(0, 0, 0.115));
     if (isSpell(this.motion)) return s.root.localToWorld(look.set(0, 0, 0.52));
-    if (this.motion === 'Cast3') return s.root.localToWorld(look.set(0, 0, 0.9));
-    if (this.motion === 'Cast2') return s.root.localToWorld(look.set(0, 0, 0.08));
-    if (this.motion === 'Cast') return s.root.localToWorld(look.set(0, 0, 1.25));
+    const ahead = { Cast: 1.25, Cast2: 0.08, Cast3: 0.9 }[this.motion as string];
+    if (ahead) return s.root.localToWorld(look.set(0, 0, ahead));
     const offset = this.motion === 'Spar' ? s.item.actor.contact[2] * 0.52 : 0.13;
     return s.root.localToWorld(look.set(0, 0, offset));
   }
@@ -240,8 +241,8 @@ export class CanyonStage {
   }
 
   step(dt: number): void {
-    if (!this.group.visible) return;
     const delta = dt * this.rate;
+    if (!this.group.visible) return;
     this.time += delta;
     this.elapsed += delta;
     if (this.guests.group.visible) this.elapsed %= LAP.seconds;
@@ -293,7 +294,6 @@ export class CanyonStage {
   }
 }
 const look = new T.Vector3();
-
 export async function canyonStage(items: readonly Exhibit[]): Promise<CanyonStage> {
   const stands = items.flatMap((a) => ('model' in a ? [mount(a)] : []));
   return new CanyonStage(await Promise.all(stands));

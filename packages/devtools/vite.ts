@@ -44,7 +44,8 @@ function rename(name: string): Plugin {
 }
 
 /**
- * Keeps the files matching `files` out of the HTML: they go to <outDir>/models; older builds' files there are removed.
+ * Keeps the files matching `files` out of the HTML: they go to <outDir>/models; older builds' files there are removed
+ * (scripts stay: whoever puts them there looks after them).
  */
 function modelsBeside(files: RegExp): Plugin {
   return {
@@ -57,7 +58,8 @@ function modelsBeside(files: RegExp): Plugin {
       order: 'pre',
       handler({ dir }, bundle) {
         const models = path.join(dir ?? '', 'models');
-        for (const f of fs.readdirSync(models)) if (!bundle[`models/${f}`]) fs.rmSync(path.join(models, f));
+        for (const f of fs.readdirSync(models))
+          if (!bundle[`models/${f}`] && !f.endsWith('.js')) fs.rmSync(path.join(models, f));
       },
     },
   };

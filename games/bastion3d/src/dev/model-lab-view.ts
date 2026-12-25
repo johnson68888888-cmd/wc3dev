@@ -7,11 +7,11 @@ import { type Exhibit, type ModelPage, shelvesOf } from '../data/model-lab.ts';
 import { THORNWOOD_VIEW } from '../data/thornwood-lab.ts';
 import { SESSION } from '../hud/state.ts';
 import type { CanyonStage } from './canyon-stage.ts';
+import { askedName } from './lab-address.ts';
 import { button, compareBar } from './lab-compare.ts';
 import { LabFrame } from './lab-frame.ts';
 import { caption, fits, type Motion, skillOf } from './lab-motions.ts';
 import { orbit, orbitAt } from './lab-orbit.ts';
-import { askedName } from './lab-visit.ts';
 import { toggleLabSite } from './model-lab-fixture.ts';
 
 function framing(a: Exhibit, motion: Motion) {
@@ -181,7 +181,7 @@ export class ModelView {
     this.open();
   }
   leave(): void {
-    this.canyon.group.visible = false;
+    this.canyon.leave();
     this.page.leave();
   }
   step(dt: number): void {

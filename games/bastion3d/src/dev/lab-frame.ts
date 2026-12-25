@@ -6,10 +6,10 @@ import { Snd } from '../audio/sound.ts';
 import { LAB_PAGES, type LabPage } from '../data/lab-pages.ts';
 import { SESSION } from '../hud/state.ts';
 import { nightSnap } from '../weather/night-view.ts';
+import { askedName } from './lab-address.ts';
 import { button, toggle } from './lab-compare.ts';
 import { pageLinks, type Shelf, shelfButtons } from './lab-nav.ts';
 import { orbitSurface } from './lab-orbit.ts';
-import { askedName } from './lab-visit.ts';
 import { toggleLabNight } from './model-lab-fixture.ts';
 
 type Switch = (on: boolean) => void;

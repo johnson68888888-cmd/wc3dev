@@ -15,6 +15,7 @@ import { keyed, LabFrame, markKey } from './lab-frame.ts';
 import { type Named, NameTags } from './lab-names.ts';
 import type { Shelf } from './lab-nav.ts';
 import { orbit, orbitAt } from './lab-orbit.ts';
+import { nextPicture } from './lab-picture.ts';
 import { openPlain, type Visit } from './lab-visit.ts';
 import { legionDrills } from './legion-drill-fixture.ts';
 import { toggleLabNight } from './model-lab-fixture.ts';
@@ -102,19 +103,23 @@ class DrillLab {
     const { page } = this;
     this.busy = page.root.inert = true;
     try {
-      this.actor = next;
-      const { night } = G;
-      await openPlain();
-      if (night) toggleLabNight();
-      nightSnap();
-      next.enter();
-      this.move = 0;
-      this.present(next);
-      page.speed(page.rate);
-      this.cast(0);
+      await nextPicture(() => this.enact(next));
     } finally {
       this.busy = page.root.inert = false;
     }
+  }
+  private async enact(next: Drill): Promise<void> {
+    const { page } = this;
+    this.actor = next;
+    const { night } = G;
+    await openPlain();
+    if (night) toggleLabNight();
+    nightSnap();
+    next.enter();
+    this.move = 0;
+    this.present(next);
+    page.speed(page.rate);
+    this.cast(0);
   }
 
   private present(drill: Drill): void {

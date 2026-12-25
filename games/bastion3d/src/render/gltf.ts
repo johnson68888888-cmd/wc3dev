@@ -4,7 +4,6 @@ import { menuTurn } from '../app/engine-bridge.ts';
 import { NO_DRAW } from '../app/env.ts';
 import { BUILDING_ASSETS } from '../data/building-study.ts';
 import { burstFile } from './burst-files.ts';
-import { scriptFile } from './script-files.ts';
 
 // a faction that loads its own models when a match or a lab page has it is left out of both lists
 const files = import.meta.glob<string>(
@@ -24,7 +23,6 @@ const files = import.meta.glob<string>(
   },
 );
 
-if (import.meta.env.MODE === 'model-lab') MODEL_SOURCE.find = scriptFile;
 const boot = modelLoader(() => import('./render.ts').then((m) => m.renderer), menuTurn, !NO_DRAW);
 /** The lab reads its other pages' models long after the boot. */
 let closed = false;

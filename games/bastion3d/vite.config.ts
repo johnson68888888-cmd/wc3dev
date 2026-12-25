@@ -1,21 +1,29 @@
 // Vite build of this game into dist/ (shared config from @wc3dev/devtools/vite): the page, its models beside it. The
 // review builds are opened straight from disk: `buildings` carries its models, the lab (--mode model-lab) reads them
 // from scripts beside it, as a page on disk may not fetch.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { gameConfig } from '@wc3dev/devtools/vite';
 import { defineConfig, type Plugin } from 'vite';
 
-/** Wraps every model beside the page in a script (src/render/script-files.ts). */
+/** Wraps every model beside the page in a script (src/render/script-files.ts). A name tells the content, so what an
+ *  earlier build left is kept: a file just written opens slowly, as the system looks it over first. */
 function modelScripts(): Plugin {
+  let dir = '';
   return {
     name: 'bastion3d-model-scripts',
     enforce: 'post',
+    configResolved: (config) => {
+      dir = path.resolve(config.root, config.build.outDir);
+    },
     transformIndexHtml: (html) => html.replace('正在启动登录器…', '正在打开测试地图…'),
     generateBundle(_, bundle) {
       for (const [key, file] of Object.entries(bundle)) {
         if (file.type !== 'asset' || !/\.(glb|lod)$/.test(key)) continue;
+        delete bundle[key];
+        if (existsSync(path.join(dir, `${key}.js`))) continue;
         const data = `data:application/octet-stream;base64,${Buffer.from(file.source).toString('base64')}`;
         const name = key.slice(key.lastIndexOf('/') + 1);
-        delete bundle[key];
         this.emitFile({ type: 'asset', fileName: `${key}.js`, source: `labFile("${name}","${data}")` });
       }
     },
