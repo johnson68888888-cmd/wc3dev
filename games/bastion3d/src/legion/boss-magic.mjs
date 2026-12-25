@@ -1,5 +1,6 @@
 // Horde combat • boss-magic
 import { pulseMark, SILK } from './boss-effects.mjs';
+import { bloodRuns, needleStands } from './boss-weight.mjs';
 import { trialBreath } from './dragon-breath.mjs';
 import { ease, ink, mixV, vector } from './geometry.mjs';
 import { SOUL } from './oak-aura.mjs';
@@ -11,7 +12,7 @@ import { noise, sat } from './stage.mjs';
 function trialSilk(c, e, p, age) {
   const reel = e.kind === 'tether';
   const u = (c.time - e.release) / (e.time - e.release);
-  if (u < -0.93 || age > (reel ? 1.1 : 0.37)) return;
+  if (u < -0.93 || age > (reel ? 1.1 : 0.95)) return;
   const { hue, side, fw, local, tip } = c;
   const { hand, src, seed } = threadOrigin(e, reel, tip, local);
   const aim = p.clone();
@@ -32,6 +33,8 @@ function trialSilk(c, e, p, age) {
     return q.addScaledVector(side, envelope * (reel ? 0.151 * Math.cos(a) : 0.06 * e.z));
   };
   drawThread(g, reel, line, head, hue, c, lo, seed, u);
+  if (reel) bloodRuns(line, c.time, g * ease((age + 0.02) / 0.1), hue);
+  else needleStands(e, src, p, age, hue);
   if (age < 0) return;
   const b = age / (reel ? 0.47 : 0.27);
   spray(aim, b, fw, 1.29, hue, seed, 'blood', reel ? 23 : 10);

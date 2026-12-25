@@ -111,7 +111,8 @@ function beatPhase(keys, seconds) {
 function castPhase(c, seconds) {
   if (c.beat) return beatPhase(c.beat, seconds);
   if (c.silk) return silkPhase(c.skill, seconds - c.start);
-  const u = limit((seconds - c.start) / c.duration);
+  // a skill of an elite or a troop is written without a start: it begins with its cast
+  const u = limit((seconds - (c.start ?? 0)) / c.duration);
   if (c.wyrm) return wyrmPhase(seconds - c.start);
   if (c.eclipse) return eclipsePhase(seconds - c.start);
   if (!c.raise) return u;

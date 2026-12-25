@@ -3,6 +3,7 @@
 import { groundY } from '../world/heights.ts';
 import { burningRidge, trialBlast, trialShock, trialVolley } from './boss-effects.mjs';
 import { trialBreath, trialBurst, trialCocoon, trialPoison, trialSilk, trialSoul } from './boss-magic.mjs';
+import { shackleBurst } from './boss-weight.mjs';
 import { oakDraw } from './contact.mjs';
 import { lightHex, localSample, tones, vector } from './geometry.mjs';
 import { jailFinal } from './jail-ult.mjs';
@@ -70,6 +71,9 @@ function drillEvent(e, c, p, age, s, cast) {
       break;
     case 'shock':
       if (!e.inner) trialShock(c, e, p, age);
+      break;
+    case 'fist':
+      shackleBurst(c, p, age);
       break;
     case 'crown':
       trialBlast(c, e, p, age);

@@ -44,8 +44,8 @@ const ORIGINALS: Partial<Record<LabPage, readonly { model: string }[]>> = {
 function shown(page: LabPage, file: string, name: string): boolean {
   if (file.includes('/dev/neutral-originals/')) return !!ORIGINALS[page]?.some((m) => m.model === name);
   if (file.includes('/assets/buildings/')) return page === 'base' || STANDING.includes(name);
-  // the crust of the world breaks the same way under both
-  if ((page === 'calamity' || page === 'arcane') && file.includes('/assets/sky/props/')) return true;
+  // what an effect throws or raises is lent across the factions, and is small
+  if (file.includes('/props/')) return true;
   if (MATCHES.includes(page) && /\/assets\/legion\/H\d/.test(file)) return true;
   const owner = LAB_KEYS.find((k) => FOLDERS[k] && new RegExp(`/(${FOLDERS[k]})/`).test(file));
   return !owner || owner === page;

@@ -28,5 +28,8 @@ test('a page leaves out the other collections and keeps the common models', () =
   ]);
   expect(LAB_KEYS.filter((p) => at(p, 'assets/canyon/caldera.glb'))).toEqual(['canyon']);
   expect(LAB_KEYS.filter((p) => at(p, 'dev/neutral-originals/crown-stag.glb'))).toEqual(['thornwood']);
+  // the legion throws the forest's bile, bark and shards
+  expect(LAB_KEYS.filter((p) => at(p, 'dev/thornwood/props/venom-clot.glb'))).toEqual(LAB_KEYS);
+  expect(LAB_KEYS.filter((p) => at(p, 'assets/sky/props/crustSlab.glb'))).toEqual(LAB_KEYS);
   expect(LAB_KEYS.filter((p) => at(p, 'assets/models/champion.glb'))).toEqual(LAB_KEYS);
 });

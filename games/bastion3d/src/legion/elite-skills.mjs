@@ -8,6 +8,7 @@ import { curve, debris, fx, halo, sheets, spray } from './oak-fx.mjs';
 import { SLASH } from './oak-sheet.mjs';
 import { tongue } from './plume.mjs';
 import { noise, sat } from './stage.mjs';
+import { TROOP_ACTS } from './troop-skills.mjs';
 
 const HOOK = { out: 0.92, bite: 1.1, pull: 1.3, home: 1.6, gone: 1.95, keep: 2.3 };
 
@@ -268,6 +269,6 @@ function burrow(c) {
   blow('Focus', 0.45, 1.12, h * 0.8, true, 'hot');
 }
 
-const ACTS = { behead, drag, quake, maul, pounce, howl, wail, sever, dirge, burrow };
+const ACTS = { behead, drag, quake, maul, pounce, howl, wail, sever, dirge, burrow, ...TROOP_ACTS };
 
-export { ACTS };
+export { ACTS, split };
