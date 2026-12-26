@@ -9,6 +9,7 @@ import { OVER } from '../heroes/shield-ring.ts';
 import { legionDmg, legionRate, streakMul, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { domainBoon } from '../scenario/domain-won.ts';
 import { G, sight } from '../sim/game-state.ts';
+import { armyAuraRate } from './army-aura.ts';
 import type { Soldier } from './units.ts';
 
 /** Damage factor of the double-damage rune while it runs. */
@@ -35,7 +36,7 @@ export function shotDmg(s: Soldier, raw: number): number {
 /** Seconds between soldier s's attacks now: its own interval × the hero's aura (a Ghoul: also the Death Aura) × the
  *  rune. */
 export const soldierRate = (s: Soldier): number =>
-  s.def.rate * auraRate(s) * deathAuraRate(s) * runeRateMul() * techRateMul() * forgedRate(s);
+  s.def.rate * auraRate(s) * deathAuraRate(s) * runeRateMul() * techRateMul() * forgedRate(s) * armyAuraRate(s);
 
 /** Soldier s's reach now: its own range × the sight factor (night, weather, the dark trial), and over his
  *  own shields for the iron guard. */

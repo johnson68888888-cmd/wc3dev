@@ -27,6 +27,7 @@ import { type HallSite, isHallSite } from '../data/hall-posts.ts';
 import { STAG } from '../data/lords.ts';
 import type { MapLayer } from '../data/map-layer.ts';
 import { MINISTRY } from '../data/priest.ts';
+import { bodyScale } from '../data/unit-boost.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
@@ -241,6 +242,7 @@ export function drawHire(
   const actor = next(pool);
   actor.root.position.set(x, y, z);
   actor.root.rotation.y = lerpAngle(s.pyaw, s.yaw, a);
+  actor.root.scale.setScalar(pool.scale * bodyScale(s.def));
   const step = (lerp(s.pph, s.ph, a) * SOLDIER.stride) / (TAU * pool.scale * pool.stride);
   const rate = soldierRate(s);
   const hit = FURNACE.contact + ((s.shotT > rate ? -s.cd : s.shotT) - lag) / rate;

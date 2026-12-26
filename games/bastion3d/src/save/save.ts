@@ -23,6 +23,7 @@ import { type SkySave, skyLoad, skySave } from '../sky/state.ts';
 import { type CourtSave, courtLoad, courtSave } from '../tide/state.ts';
 import { regrowLoad, regrowSave } from '../trees/tree-regrow.ts';
 import { P, type ProjSave } from '../units/projectiles.ts';
+import { solIndex } from '../units/soldier-grid.ts';
 import { rankedDef, rankOf } from '../units/soldier-rank.ts';
 import { indexSoldiers, SOL, SOL_IDS, type Soldier } from '../units/units.ts';
 import {
@@ -120,7 +121,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 120: the towers of the arcane court.
 // 121: the skills of the horde's elites and troops: wounds, silence, howls and leaps.
 // 122: no blood forge, soul box or shop gear on Gear; no lookout or oil barrel.
-export const SAVE_VERSION = 122;
+// 123: per-kind boosts for the human army.
+export const SAVE_VERSION = 123;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -191,12 +193,24 @@ export function saveGame(): Save {
   };
 }
 
-/** Replaces the running game with `save`. Throws on a save from another version. The game takes over the save's
- *  objects (log, entity rows), so a caller that keeps or reuses `save` leaves `owned` unset and pays a clone; data
- *  just deserialized from IndexedDB passes `owned: true`. */
 function medicDefaults() {
   return { autoHeal: true, sanctified: false, healReady: 0 };
 }
+function restoreSoldiers(sol: Save['sol']): void {
+  SOL.length = 0;
+  for (const u of sol.list) {
+    const raw = UDEF[u.def];
+    const def = raw.hero ? heroDef() : raw.summon ? ghoulDef(u.summonLv || 1) : rankedDef(raw, rankOf(u.kills), u.f);
+    SOL.push({ ...medicDefaults(), ...u, def });
+  }
+  SOL_IDS.next = sol.next;
+  indexSoldiers();
+  solIndex();
+}
+
+/** Replaces the running game with `save`. Throws on a save from another version. The game takes over the save's
+ *  objects (log, entity rows), so a caller that keeps or reuses `save` leaves `owned` unset and pays a clone; data
+ *  just deserialized from IndexedDB passes `owned: true`. */
 export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}): void {
   if (save.v !== SAVE_VERSION) throw new Error(`save version ${save.v}, expected ${SAVE_VERSION}`);
   const s = owned ? save : structuredClone(save);
@@ -214,14 +228,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   Z_IDS.next = s.z.nextId;
   zReindexIds();
   zCount();
-  SOL.length = 0;
-  for (const u of s.sol.list) {
-    const raw = UDEF[u.def];
-    const def = raw.hero ? heroDef() : raw.summon ? ghoulDef(u.summonLv || 1) : rankedDef(raw, rankOf(u.kills));
-    SOL.push({ ...medicDefaults(), ...u, def });
-  }
-  SOL_IDS.next = s.sol.next;
-  indexSoldiers();
+  restoreSoldiers(s.sol);
   BLD.length = 0;
   for (const b of s.bld) {
     const def = oriented(b.def, b.cells.length > 1 && b.cells[1] !== b.cells[0] + 1);

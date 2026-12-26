@@ -15,6 +15,7 @@ import { RETURN_TIMES } from '../data/ai.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { waveIntervalSeconds, waveLimit } from '../data/rules.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
+import { BOOST_FIELDS, BOOST_KINDS } from '../data/unit-boost.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
@@ -24,6 +25,7 @@ import { groups, sel, selZombieRow } from '../input/selection.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { depots } from '../sim/storage.ts';
+import { armyAuraRate } from '../units/army-aura.ts';
 import { campHps } from '../units/camp-heal.ts';
 import { restHps } from '../units/unit-orders.ts';
 import { guarded, popUsed, type Soldier } from '../units/units.ts';
@@ -53,6 +55,7 @@ function mixSoldier(s: Soldier): void {
   mix(s.cd > 0 ? 1 : 0);
   mixText(s.order.kind);
   mix(auraRate(s) < 1 ? 1 : 0);
+  mix(Math.round(armyAuraRate(s) * 10000));
   mix(guarded(s) ? 1 : 0);
   // healing sources the panel's regen shows
   mix((inDeathAura(s) ? 1 : 0) | (inMendAura(s.x, s.z) ? 2 : 0) | (restHps(s) > 0 ? 8 : 0));
@@ -128,6 +131,12 @@ function mixHero(): void {
 }
 
 function mixProgress(): void {
+  for (const key of BOOST_KINDS) {
+    const b = G.unitBoosts[key];
+    if (!b) continue;
+    mixText(key);
+    for (const field of BOOST_FIELDS) mix(Math.round((b[field] ?? 0) * 10000));
+  }
   mix(G.legion.points);
   mix(G.legion.dmg);
   mix(G.legion.speed);

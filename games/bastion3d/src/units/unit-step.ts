@@ -9,6 +9,7 @@ import { isMortar } from '../data/frontier.ts';
 import { isHealer } from '../data/priest.ts';
 import { SETS } from '../data/sets.ts';
 import { MORTAR } from '../data/siege.ts';
+import { bodyScale } from '../data/unit-boost.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
 import { auraShot } from '../gear/legend.ts';
@@ -96,7 +97,7 @@ function soldierStep(s: Soldier, dt: number): void {
   const oz = s.z;
   pushApart(s, dt);
   const mv = hypot(s.x - ox, s.z - oz);
-  s.ph += (mv * TAU) / SOLDIER.stride;
+  s.ph += (mv * TAU) / (SOLDIER.stride * bodyScale(s.def));
   if (moving && s.mode === ANIM.move) uStuckCheck(s, dt, mv);
 }
 

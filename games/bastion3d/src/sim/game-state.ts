@@ -151,7 +151,6 @@ function freshHero() {
 }
 /** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
 const freshNight = () => ({ night: false, dawnAt: 0, nightWave: 0 });
-const freshBuffs = () => ({ haste: 0, hasteFull: 0, dmg2x: 0, dmg2xFull: 0 });
 const freshProgress = (rules: GameRules, diff: number) => ({
   runes: [] as Rune[],
   runeNext: 1,
@@ -162,6 +161,7 @@ const freshProgress = (rules: GameRules, diff: number) => ({
   projects: {} as Partial<Record<Project, number>>,
   research: [] as { id: BuildingId; key: ResearchKey; seconds?: number; pick?: Branch; end: number }[],
   legion: { points: 0, dmg: 0, speed: 0 },
+  unitBoosts: {} as import('../data/unit-boost.ts').UnitBoosts,
   streak: 0,
   streakT: 0,
   streakTier: -1,
@@ -252,7 +252,7 @@ export function freshState(diff: number, seed: number, map: MapSpec, input: Game
     /** forge materials (forge.ts, data/forge.ts) */
     mats: Object.fromEntries(MAT_KEYS.map((k) => [k, 0])) as Record<MatKey, number>,
     /** army-wide timed buffs from scrolls and field runes (item-use.ts, runes.ts) */
-    buffs: freshBuffs(),
+    buffs: { haste: 0, hasteFull: 0, dmg2x: 0, dmg2xFull: 0 },
     ...freshProgress(rules, diff),
     ...freshNight(),
   };

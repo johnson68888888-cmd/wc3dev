@@ -13,6 +13,7 @@ import { TREE_KEYS } from '../data/legacy.ts';
 import { TECH_KEYS } from '../data/research.ts';
 import { isDefaultRules } from '../data/rules.ts';
 import { SKILL_KEYS } from '../data/skills.ts';
+import { BOOST_FIELDS, BOOST_KINDS } from '../data/unit-boost.ts';
 import type { Gear } from '../gear/gear.ts';
 import { LEDGER_START, RS, RUN, RUN_PERIOD } from '../meta/run-stats.ts';
 import { sceneHash } from '../scenario/scn-hash.ts';
@@ -208,6 +209,15 @@ function progressHash(h: Hasher): void {
       .num(j.end);
   const { points, dmg, speed } = G.legion;
   if (points || dmg || speed) h.str('legion').num(points).num(dmg).num(speed);
+  boostHash(h);
+}
+function boostHash(h: Hasher): void {
+  for (const key of BOOST_KINDS) {
+    const b = G.unitBoosts[key];
+    if (!b) continue;
+    h.str('unitBoost').str(key);
+    for (const field of BOOST_FIELDS) h.num(b[field] ?? 0);
+  }
 }
 /** Wave flags and the pending spawn queue. */
 function waveHash(h: Hasher): void {

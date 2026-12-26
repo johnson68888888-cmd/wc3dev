@@ -107,6 +107,7 @@ export function unitDef(d: UnitDef): UnitDef {
     bt: d.bt,
     tint: d.tint,
     sc: d.sc,
+    boost: d.boost,
     hero: d.hero,
     summon: d.summon,
     atkType: d.atkType,

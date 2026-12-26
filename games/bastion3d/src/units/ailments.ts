@@ -96,11 +96,12 @@ export function bloodDrained(s: Soldier): boolean {
 }
 export const drainedSpeed = (s: Soldier): number =>
   (bloodDrained(s) ? BLOOD_THIRST.spd : 1) * (s.bind > 0 ? HOST_AILMENT.bind : 1);
-export const healTaken = (s: Soldier): number => (bloodDrained(s) ? BLOOD_THIRST.heal : 1);
+export const healingBonus = (s: Soldier): number => 1 + (s.def.boost?.healing ?? 0);
+export const healingPenalty = (s: Soldier): number => (bloodDrained(s) ? BLOOD_THIRST.heal : 1);
 
 /** Gives s back up to `amount` health; returns how much it took. Every heal of a soldier goes through here. */
 export function mend(s: Soldier, amount: number): number {
   const was = s.hp;
-  s.hp = Math.min(s.def.hp, was + amount * healTaken(s));
+  s.hp = Math.min(s.def.hp, was + amount * healingPenalty(s) * healingBonus(s));
   return s.hp - was;
 }

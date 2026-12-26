@@ -4,6 +4,7 @@ import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import type { Building } from '../buildings/buildings.ts';
 import { giantRing, isGiant } from '../data/lords.ts';
+import { bodyScale } from '../data/unit-boost.ts';
 import { UNIT_VIEW } from '../data/view-units.ts';
 import { ZT } from '../data/zombies.ts';
 import { POINTED } from '../input/pointed.ts';
@@ -51,7 +52,12 @@ function zombieRing(i: number, a: number, kind: RingKind): void {
 function soldierRing(s: Soldier, a: number, kind: RingKind): void {
   if (!s.alive) return;
   const { guest, key, sc } = s.def;
-  ring(lerp(s.px, s.x, a), lerp(s.pz, s.z, a), guest ? guest.body * 1.6 : isGiant(key) ? sc * 0.4 : 1, kind);
+  ring(
+    lerp(s.px, s.x, a),
+    lerp(s.pz, s.z, a),
+    guest ? guest.body * 1.6 : isGiant(key) ? sc * 0.4 : bodyScale(s.def),
+    kind,
+  );
 }
 function buildingRing(b: Building): void {
   if (!b.alive) return;

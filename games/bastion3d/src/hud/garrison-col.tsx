@@ -16,7 +16,7 @@ function Inside({ b, i }: { b: Building; i: number }): JSX.Element {
   const k = UNIT_KEYS[b.garU[i] as number] as UnitKey;
   const kills = b.garKills[i] as number;
   const rk = rankOf(kills);
-  const def = rankedDef(UDEF[k], rk);
+  const def = rankedDef(UDEF[k], rk, b.f);
   const hp = Math.ceil(b.garHp[i] as number);
   const f = Math.max(0, Math.min(1, hp / def.hp));
   return (

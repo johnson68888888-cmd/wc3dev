@@ -11,6 +11,7 @@ import { bBurning } from '../fire/building-fire.ts';
 import { legionDmg, legionRate, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { sight } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { armyAuraAt } from '../units/army-aura.ts';
 import { fireSafe } from '../units/foe-target.ts';
 import { PERCH_SOURCE } from '../units/proj-store.ts';
 import { fireProj } from '../units/projectiles.ts';
@@ -61,7 +62,7 @@ function spawnSlot(b: Building, i: number, x: number, zz: number): void {
       sz = cellZ(f);
     }
   }
-  const s = uSpawn(UNIT_KEYS[b.garU[i] as number] as UnitKey, sx, sz);
+  const s = uSpawn(UNIT_KEYS[b.garU[i] as number] as UnitKey, sx, sz, b.f);
   s.hp = b.garHp[i] as number;
   s.kills = b.garKills[i] as number;
   rankSync(s);
@@ -124,17 +125,18 @@ function garrisonFire(b: Building, dt: number): void {
     const cd = (b.garCd[i] as number) - dt;
     b.garCd[i] = cd;
     if (cd > 0) continue;
-    const d = rankedDef(UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey], rankOf(b.garKills[i] as number));
+    const base = UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey];
+    const d = rankedDef(base, rankOf(b.garKills[i] as number), b.f);
     SHOT[SHOT_X] = b.x;
     SHOT[SHOT_Z] = b.z;
-    SHOT[SHOT_RANGE] = (d.range + GARRISON.shotRange) * sh;
+    SHOT[SHOT_RANGE] = (base.range + GARRISON.shotRange) * sh;
     SHOT[SHOT_MIN] = d.key === 'mortar' ? MORTAR.min : 0;
     const zi = zNearestClear(-1, b.id, b.f);
     if (zi < 0 || (d.key === 'mortar' && b.ai && !fireSafe(b.f, Z.x[zi], Z.z[zi]))) {
       b.garCd[i] = SHOTS.idleScan;
       continue;
     }
-    b.garCd[i] = rearm(cd, d.rate * legionRate() * techRateMul(), dt);
+    b.garCd[i] = rearm(cd, d.rate * legionRate() * techRateMul() * armyAuraAt(d, b.f, b.x, b.z), dt);
     const p = garrisonPerch(b.def.key, i, b.lv);
     const x = b.x + p.x;
     const z = b.z + p.z;
@@ -144,7 +146,7 @@ function garrisonFire(b: Building, dt: number): void {
       groundY(b.x, b.z) + p.y,
       z,
       Math.atan2(Z.x[zi] - x, Z.z[zi] - z),
-      d.sc * perchScale(b.def.key),
+      base.sc * perchScale(b.def.key),
     );
     fireProj(
       start.x,

@@ -13,6 +13,7 @@ import { FOREST_GIANTS, STAG } from './lords.ts';
 import { PRIEST } from './priest.ts';
 import { CREW, SHIELD_GUARD } from './siege.ts';
 import { SKY_UNITS } from './sky-hires.ts';
+import type { UnitBoost } from './unit-boost.ts';
 import { VITALS, type Vitals } from './vitals.ts';
 
 export interface UnitDef extends Vitals, Omit<Worth, 'armor'> {
@@ -27,6 +28,7 @@ export interface UnitDef extends Vitals, Omit<Worth, 'armor'> {
   bt: number;
   tint: readonly [number, number, number];
   sc: number;
+  boost?: UnitBoost;
   /** the altar's hero: one at a time, levels, items (data/hero.ts) */
   hero?: boolean;
   /** temporary summoned unit (e.g. frost knight's Ghoul): never trained at buildings, 0 pop, dissolves on death */

@@ -129,7 +129,7 @@ const INITIAL_MINISTRY = { dying: false, sanctified: false, autoHeal: true, heal
 /** Adds a soldier of faction f (default: the faction that fields `key`) in the first free slot. */
 export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielderOf(key)): Soldier {
   const k = SOL.findIndex((s) => !s.alive && !s.dying);
-  const def = UDEF[key].hero ? UDEF[key] : rankedDef(UDEF[key], 0);
+  const def = UDEF[key].hero ? UDEF[key] : rankedDef(UDEF[key], 0, f);
   const cd = SR.units() * SOLDIER.firstShot; // draw order matters for determinism: cd, ph, vr
   const ph = SR.units() * TAU;
   const s: Soldier = {

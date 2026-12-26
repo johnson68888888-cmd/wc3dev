@@ -23,8 +23,7 @@ import { G } from '../sim/game-state.ts';
 import type { BuildingId } from '../sim/ids.ts';
 import { why } from '../sim/reason.ts';
 import { canPay, pay } from '../sim/wallet.ts';
-import { rankSync } from '../units/soldier-rank.ts';
-import { SOL } from '../units/units.ts';
+import { refreshSoldiers } from '../units/army-boost.ts';
 import { wallHpChanged } from '../world/grid.ts';
 import type { StudyCmd } from './armoury.ts';
 import { BLD, type Building } from './buildings.ts';
@@ -132,21 +131,12 @@ function finishJob(j: Job, b: Building): void {
   }
   if (j.pick !== undefined) G.spec[j.key] = j.pick;
   G.tech[j.key]++;
-  if (j.key === 'armor') syncSoldiersArmor();
+  if (j.key === 'armor') refreshSoldiers();
   else if (j.key === 'fort') syncBuildingsFort();
   EV.emit(E.techUp, b.x, 0, b.z, G.tech[j.key], TECH_KEYS.indexOf(j.key));
 }
 function expandTowers(): void {
   for (const t of BLD) if (t.alive && t.f === HUMAN && t.def.key === 'tower') setLevel(t, t.lv);
-}
-function syncSoldiersArmor(): void {
-  for (let k = 0; k < SOL.length; k++) {
-    const s = SOL[k];
-    if (!s.alive || s.def.hero) continue;
-    const oldMax = s.def.hp;
-    rankSync(s);
-    if (s.def.hp > oldMax) s.hp += s.def.hp - oldMax;
-  }
 }
 
 /** Standing buildings of either side catch up with their side's fort work. */

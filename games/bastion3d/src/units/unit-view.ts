@@ -15,6 +15,7 @@ import { POSE_BLEND, SOL_FLINCH } from '../data/pose.ts';
 import { MINISTRY } from '../data/priest.ts';
 import { SUMMON_FX } from '../data/summon-fx.ts';
 
+import { bodyScale } from '../data/unit-boost.ts';
 import { UNIT_VIEW } from '../data/view-units.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { markerStep, queueLines } from '../fx/order-marker.ts';
@@ -185,7 +186,9 @@ function crowdDraw(
   cr.add();
 }
 function barHeight(s: Soldier): number {
-  return s.def.hero ? GLB_HEROES[s.def.key as keyof typeof GLB_HEROES].perSc * s.def.sc + 0.49 : UNIT_VIEW.barY;
+  return s.def.hero
+    ? GLB_HEROES[s.def.key as keyof typeof GLB_HEROES].perSc * s.def.sc + 0.49
+    : UNIT_VIEW.barY * bodyScale(s.def);
 }
 function showHealth(s: Soldier) {
   return PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp);
@@ -206,7 +209,7 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   if (!inView(x, z, UNIT_VIEW.seen)) return;
   const y = groundY(x, z) + (SOLDIER_LIFT.of?.(s) ?? 0);
   const sunk = s.ttlMax > 0 ? riseDepth(s.ttlMax - s.ttl - lag) : 0;
-  if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob);
+  if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob * bodyScale(s.def));
   if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
     glbHeroDraw(key, s, x, y - sunk, z, lerpAngle(s.pyaw, s.yaw, a), frozen);
   else if (isHire(key)) drawHire(key as FieldHire, s, x, y, z, a, lag, frozen);

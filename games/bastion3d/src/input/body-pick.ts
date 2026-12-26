@@ -1,6 +1,7 @@
 // Which body the pointer rests on: its ray against the room each one fills as it stands and turns, never against the
 // spot between its feet. A small body keeps a target of PLACE_VIEW.pickPx pixels however far the camera is.
 import { type BodyShape, CROWD_SHAPE, HOST_SHAPE, helperShape, rankShape, unitShape } from '../data/body-shape.ts';
+import { bodyScale } from '../data/unit-boost.ts';
 import { PLACE_VIEW } from '../data/view.ts';
 import { helperOf } from '../hud/zombie-name.ts';
 import { rayAt } from '../render/camera.ts';
@@ -64,7 +65,7 @@ function soldierUnder(x: number, y: number): { s: Soldier | null; at: number } {
   let at = 1;
   for (const s of SOL) {
     if (!s.alive || s.f !== HUMAN) continue;
-    const d = under(r, s.x, s.z, s.yaw, unitShape(s.def.key), 1, px);
+    const d = under(r, s.x, s.z, s.yaw, unitShape(s.def.key), bodyScale(s.def), px);
     if (d < at) [best, at] = [s, d];
   }
   return { s: best, at };

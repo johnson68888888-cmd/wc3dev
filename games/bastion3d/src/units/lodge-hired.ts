@@ -46,7 +46,7 @@ export class Hired<T extends Tenant> {
   /** The soldier takes the shape of the form the lord is in now. */
   private reshape(m: T, s: Soldier): void {
     if (s.def.guest?.id === m.guardId) return;
-    s.def = rankedDef(UDEF[GUARD_KEY[m.guardId] as keyof typeof UDEF], rankOf(s.kills));
+    s.def = rankedDef(UDEF[GUARD_KEY[m.guardId] as keyof typeof UDEF], rankOf(s.kills), s.f);
     s.hp = this.house.carries?.(m)[0] ?? s.def.hp;
   }
   /** Before zombie row `zi`: true once a blow runs or it only turns to face him. */

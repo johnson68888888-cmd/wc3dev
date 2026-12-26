@@ -26,10 +26,11 @@ import { streakMul, techArmorAdd, techDmgMul, techRateMul } from '../meta/tech-b
 import { domainBoon } from '../scenario/domain-won.ts';
 import { G, heroKindDef, ruleOn, sight, soldierSpd } from '../sim/game-state.ts';
 import { runeSpdMul, soldierSpeedMul } from '../world/slope-speed.ts';
-import { brokenArmor, drainedSpeed, healTaken } from './ailments.ts';
+import { brokenArmor, drainedSpeed, healingBonus, healingPenalty } from './ailments.ts';
+import { armyAuraRate } from './army-aura.ts';
 import { campHps } from './camp-heal.ts';
 import { critChance } from './combat-stats.ts';
-import { rankOf } from './soldier-rank.ts';
+import { rankOf, veteranDef } from './soldier-rank.ts';
 import {
   avatarMul,
   forgedDmg,
@@ -132,7 +133,8 @@ export function onHitBreakdown(s: Soldier, key: 'splash' | 'recovery'): StatBrea
 /** Damage of one plain hit (no crit). */
 export function atkBreakdown(s: Soldier): StatBreakdown {
   const base = plainDef(s);
-  const a = new StatAcc(base.dmg).add(ownLabel(s), s.def.dmg - base.dmg);
+  const ranked = s.def.boost ? veteranDef(base, rankOf(s.kills)).dmg : s.def.dmg;
+  const a = new StatAcc(base.dmg).add(ownLabel(s), ranked - base.dmg).add(t`强化`, s.def.dmg - ranked);
   for (const [label, k] of dmgFactors(s)) a.mul(label, k);
   return a.done(shotDmg(s, s.def.dmg));
 }
@@ -161,19 +163,20 @@ export function ampBreakdown(s: Soldier): StatBreakdown {
 /** Seconds between attacks. */
 export function rateBreakdown(s: Soldier): StatBreakdown {
   const base = plainDef(s);
-  const a = new StatAcc(base.rate).add(ownLabel(s), s.def.rate - base.rate);
+  const a = new StatAcc(base.rate).add(s.def.boost ? t`强化` : ownLabel(s), s.def.rate - base.rate);
   const aura = auraRate(s);
   if (aura < 1) a.mul(G.hero.skills.aura ? SKILL.aura.name : SKILL.bloodlust.name, aura);
   a.mul(SKILL.deathaura.name, deathAuraRate(s));
   a.mul(STATUS.haste.name, runeRateMul());
   a.mul(techLabel('weapon'), techRateMul()).mul(t`军团锻造`, forgedRate(s));
+  a.mul(t`加速`, armyAuraRate(s));
   return a.done(soldierRate(s));
 }
 
 /** Reach of its attacks. */
 export function rangeBreakdown(s: Soldier): StatBreakdown {
   const base = plainDef(s);
-  const a = sightParts(new StatAcc(base.range).add(ownLabel(s), s.def.range - base.range));
+  const a = sightParts(new StatAcc(base.range).add(s.def.boost ? t`强化` : ownLabel(s), s.def.range - base.range));
   return a.done(soldierRange(s));
 }
 
@@ -197,7 +200,7 @@ export function armorBreakdown(s: Soldier): StatBreakdown {
   const base = plainDef(s).armor ?? 0;
   const own = (s.def.armor ?? 0) - base;
   const tech = s.def.hero || s.def.summon ? 0 : techArmorAdd();
-  const a = new StatAcc(base).add(techLabel('armor'), tech).add(ownLabel(s), own - tech);
+  const a = new StatAcc(base).add(techLabel('armor'), tech).add(s.def.boost ? t`强化` : ownLabel(s), own - tech);
   if (guarded(s)) a.add(t`${SETS.wall.name}套装 3 件`, SETS.wall.armor);
   a.add(STATUS.sundered.name, -brokenArmor(s));
   return a.done(soldierArmor(s));
@@ -206,7 +209,7 @@ export function armorBreakdown(s: Soldier): StatBreakdown {
 /** Walking speed on flat ground (slopes slow it further as it walks). */
 export function spdBreakdown(s: Soldier): StatBreakdown {
   const base = plainDef(s);
-  const a = new StatAcc(base.spd).add(ownLabel(s), s.def.spd - base.spd);
+  const a = new StatAcc(base.spd).add(s.def.boost ? t`强化` : ownLabel(s), s.def.spd - base.spd);
   a.mul(weatherLabel(), soldierSpd());
   a.mul(SKILL.deathaura.name, deathAuraSpeed(s));
   a.mul(BLOOD_THIRST.name, drainedSpeed(s));
@@ -223,7 +226,8 @@ export function regenBreakdown(s: Soldier): StatBreakdown {
   if (inDeathAura(s)) a.add(SKILL.deathaura.name, deathAuraHps());
   if (inMendAura(s.x, s.z)) a.add(perkLabel('mendBoost'), mendBoostHps());
   a.add(DOMAIN.grove.name, domainBoon('grove'));
-  a.add(t`营地休整`, campHps(s)).add(t`撤退休整`, restHps(s)).mul(BLOOD_THIRST.name, healTaken(s));
+  a.add(t`营地休整`, campHps(s)).add(t`撤退休整`, restHps(s)).mul(t`强化`, healingBonus(s));
+  a.mul(BLOOD_THIRST.name, healingPenalty(s));
   return a.done(a.v);
 }
 
