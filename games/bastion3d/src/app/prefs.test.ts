@@ -119,10 +119,3 @@ test('the remembered custom map is a map without a campaign front', () => {
   expect(parsePrefs(JSON.stringify({ lobbyCustom: { ...custom, start: 1 } })).lobbyCustom).not.toHaveProperty('start');
   expect(parsePrefs(JSON.stringify({ lobbyCustom: 7 })).lobbyCustom).toEqual(PREF_DEFAULTS.lobbyCustom);
 });
-
-test('voice language defaults to English and accepts only listed voice languages', () => {
-  expect(PREF_DEFAULTS.voiceLang).toBe('en');
-  for (const ok of ['auto', 'zh', 'en']) expect(parsePrefs(JSON.stringify({ voiceLang: ok })).voiceLang).toBe(ok);
-  for (const bad of ['ja', 1, null, true, ''])
-    expect(parsePrefs(JSON.stringify({ voiceLang: bad }))).toEqual(PREF_DEFAULTS);
-});

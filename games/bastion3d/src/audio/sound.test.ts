@@ -1,6 +1,7 @@
-// Atlas integrity, language choice and the boundary between intelligible dialogue and creature sounds.
+// Atlas integrity, spoken replies and the boundary between intelligible dialogue and creature sounds.
 import type { SfxAtlas } from '@wc3dev/sfx';
 import { expect, test } from 'vitest';
+import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
 import { SFX_BODIES } from '../assets/sfx/sfx-bodies.ts';
 import { SFX_COMBAT } from '../assets/sfx/sfx-combat.ts';
 import { SFX_LANDSCAPE } from '../assets/sfx/sfx-landscape.ts';
@@ -14,9 +15,9 @@ import { HORDE_CREATURE_KEYS, HORDE_SPEAKING_KEYS } from '../data/horde-ack.ts';
 import { HELPERS } from '../data/horde-industry.ts';
 import { HOST } from '../data/legion.ts';
 import { SKILL_KEYS } from '../data/skills.ts';
-import { replySample, resolvedVoiceLang } from './sound.ts';
+import { replySample } from './sound.ts';
 
-const banks: SfxAtlas[] = [SFX_BODIES, SFX_COMBAT, SFX_LANDSCAPE, SFX_SIGNALS, SFX_WORKS, SFX_VOICES_EN];
+const banks: SfxAtlas[] = [SFX_ATLAS, SFX_BODIES, SFX_COMBAT, SFX_LANDSCAPE, SFX_SIGNALS, SFX_WORKS, SFX_VOICES_EN];
 const modes = ['select', 'order'] as const;
 const creatures = [
   ...HORDE_CREATURE_KEYS,
@@ -59,29 +60,34 @@ test('all buildings, hero spells, units, guards and transformations have recorde
   const names = [...Object.keys(ACK), ...Object.values(GUARD_KEY), ...HOST.map((u) => u.id), ...HORDE_SPEAKING_KEYS];
   for (const name of names)
     for (const mode of modes) {
-      const key = replySample(name, mode, 'en');
+      const key = replySample(name, mode);
       expect(Object.hasOwn(SFX_VOICES_EN, key) || Object.hasOwn(SFX_BODIES, key), key).toBe(true);
-      expect(key.startsWith('ack:'), key).toBe(false);
     }
 });
 
-test('undead and animals never fall back to an old human take in either language', () => {
+test('undead and animals answer with their own body sounds', () => {
   for (const name of creatures)
     for (const mode of modes) {
       const key = `unit-${name}-${mode}`;
-      expect(replySample(name, mode, 'en')).toBe(key);
-      expect(replySample(name, mode, 'zh')).toBe(key);
+      expect(replySample(name, mode)).toBe(key);
       expect(Object.hasOwn(SFX_BODIES, key), key).toBe(true);
     }
-  expect(replySample('father', 'select', 'en')).toBe('en:father:select');
-  expect(replySample('F04', 'order', 'en')).toBe('en:F04:order');
-  expect(replySample('pale-widow', 'order', 'en')).toBe('unit-pale-widow-order');
+  expect(replySample('father', 'select')).toBe('en:father:select');
+  expect(replySample('F04', 'order')).toBe('en:F04:order');
+  expect(replySample('pale-widow', 'order')).toBe('unit-pale-widow-order');
   expect(SFX_VOICES_EN['en-father-knell']).toHaveLength(1);
 });
 
-test('voice language is independent of the interface', () => {
-  expect(resolvedVoiceLang('auto', 'zh')).toBe('zh');
-  expect(resolvedVoiceLang('auto', 'en')).toBe('en');
-  expect(resolvedVoiceLang('zh', 'en')).toBe('zh');
-  expect(resolvedVoiceLang('en', 'zh')).toBe('en');
+test('the first atlas holds wordless calls only: no acknowledgement of a speaking character is left in it', () => {
+  const calls = Object.keys(SFX_ATLAS).filter((key) => key.startsWith('ack:'));
+  for (const key of calls) expect(creatures, key).toContain(key.split(':')[1]);
+  for (const name of ['king', 'champion', 'leader', 'witch', 'elite', 'ghoul'])
+    expect(Object.hasOwn(SFX_ATLAS, `ack:${name}:select`), name).toBe(false);
+});
+
+test('a character without a recorded line answers with its own body and equipment sounds', () => {
+  for (const name of ['hero', 'blademaster', 'ogre'])
+    for (const mode of modes) expect(replySample(name, mode)).toBe(`unit-${name}-${mode}`);
+  expect(replySample('firebearer', 'select')).toBe('unit-firebearer-select');
+  expect(replySample('firebearer', 'order')).toBe('en:firebearer:order');
 });

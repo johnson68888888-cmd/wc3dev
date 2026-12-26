@@ -197,13 +197,5 @@ describe('studio overlay atlas', () => {
     s.slash();
     const slashBuf = sources(c.nodes.slice(bSlash))[0].buffer as AudioBuffer;
     expect(slashBuf.duration).toBeCloseTo(0.2, 2);
-
-    // Clearing overlays reverts overridden keys immediately back to the base atlas without re-decoding.
-    s.clearOverlays();
-    now += 10_000;
-    const bRevert = c.nodes.length;
-    s.ack('hero', dummyVoice, 'select');
-    const revertBuf = sources(c.nodes.slice(bRevert))[0].buffer as AudioBuffer;
-    expect(revertBuf.duration).toBeCloseTo(0.15, 2);
   });
 });

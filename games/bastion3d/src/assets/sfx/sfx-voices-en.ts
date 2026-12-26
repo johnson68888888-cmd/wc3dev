@@ -1,4 +1,4 @@
-// Slice times in seconds for sfx-voices-en.mp3. 126 independently played recordings.
+// Slice times in seconds for sfx-voices-en.mp3. 112 independently played recordings.
 import type { SfxAtlas } from '@wc3dev/sfx';
 
 export const SFX_VOICES_EN = {
@@ -182,32 +182,4 @@ export const SFX_VOICES_EN = {
   'en:arcane-goddess:order': [[218.29275, 3.245]],
   'en:arcane-empress:select': [[221.72975, 2.735]],
   'en:arcane-empress:order': [[224.65675, 2.94]],
-  'en:hero:select': [
-    [227.78875, 3.026792],
-    [231.007542, 2.482292],
-  ],
-  'en:hero:order': [
-    [233.681833, 2.0415],
-    [235.915333, 2.4445],
-  ],
-  'en:blademaster:select': [
-    [238.551833, 2.788],
-    [241.531833, 1.580604],
-  ],
-  'en:blademaster:order': [
-    [243.304438, 0.896792],
-    [244.393229, 1.422104],
-  ],
-  'en:ogre:select': [
-    [246.007333, 3.236708],
-    [249.436042, 3.976896],
-  ],
-  'en:ogre:order': [
-    [253.604938, 3.714208],
-    [257.511146, 3.8435],
-  ],
-  'en:firebearer:select': [
-    [261.546646, 1.426292],
-    [263.164938, 1.83],
-  ],
 } as const satisfies SfxAtlas;
