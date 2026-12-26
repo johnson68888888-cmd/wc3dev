@@ -104,7 +104,10 @@ function pierce(s: Shot, x: number, z: number, step: number): void {
   }
 }
 export function flyAll(dt: number): void {
-  for (const s of WAR.shots) {
+  const shots = WAR.shots;
+  if (!shots.length) return;
+  for (let i = 0; i < shots.length; i++) {
+    const s = shots[i];
     s.t += dt;
     follow(s);
     const u = Math.min(1, s.t / s.life);
@@ -116,7 +119,11 @@ export function flyAll(dt: number): void {
     [s.x, s.y, s.z] = [x, y, z];
     if (u >= 1) arrive(s);
   }
-  WAR.shots = WAR.shots.filter((s) => s.t < s.life);
+  // A hit may have voided its caster and replaced the list. Keep the survivors in their original order.
+  const live = WAR.shots;
+  let kept = 0;
+  for (let i = 0; i < live.length; i++) if (live[i].t < live[i].life) live[kept++] = live[i];
+  live.length = kept;
 }
 const PUSH: Partial<Record<Shot['kind'], number>> = { siege: 5.5, rocket: 1.2, shell: 0.6, sting: 1.4 };
 function arrive(s: Shot): void {

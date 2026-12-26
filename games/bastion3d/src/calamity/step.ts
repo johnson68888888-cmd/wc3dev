@@ -52,7 +52,7 @@ function wound(i: number, dmg: number): number {
 }
 addHouse({
   after: fightStep,
-  holds: isOurs,
+  holdsRanked: isOurs,
   rooted: isOurs,
   fell,
   bear: wound,

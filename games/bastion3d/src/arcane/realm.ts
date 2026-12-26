@@ -45,7 +45,7 @@ export interface ArcaneShot {
   readonly through: boolean;
   readonly struck: Set<number>;
 }
-/** A blow still to come. It is void once its caster has fallen (`who` 0: a tower's). */
+/** A blow still to come. It is void once its caster has fallen (`who` 0: independent of a caster). */
 export interface Due {
   readonly at: number;
   readonly deed: string;
@@ -123,5 +123,8 @@ export function voidOf(who: number): void {
 }
 export function forgetSigns(): void {
   const { signs, time } = REALM;
-  if (signs.length && time - signs[0].at >= LIFE) REALM.signs = signs.filter((s) => time - s.at < LIFE);
+  if (!signs.length || time - signs[0].at < LIFE) return;
+  let kept = 0;
+  for (let i = 0; i < signs.length; i++) if (time - signs[i].at < LIFE) signs[kept++] = signs[i];
+  signs.length = kept;
 }

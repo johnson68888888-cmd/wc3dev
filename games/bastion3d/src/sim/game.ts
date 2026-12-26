@@ -50,7 +50,6 @@ import {
 import { restoreMap } from '../world/map-copy.ts';
 import { genMap } from '../world/map-gen.ts';
 import { visionReset, visionUpdate } from '../world/vision.ts';
-import { crowdInit } from '../zombies/crowd.ts';
 import { noiseClear } from '../zombies/noise.ts';
 import { hellBreach, spawnFromQueue, waveClock } from '../zombies/waves.ts';
 import { zClear, zGridInit } from '../zombies/zombies.ts';
@@ -183,7 +182,6 @@ export function useMap(m: MapSpec): void {
   if (same) restoreMap();
   else genMap(m);
   zGridInit();
-  crowdInit();
   flowInit();
 }
 

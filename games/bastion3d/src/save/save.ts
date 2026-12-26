@@ -44,7 +44,7 @@ import { type VisionSave, visionLoad, visionSave } from '../world/vision.ts';
 import { prepareGuardRoutes } from '../zombies/guard-flow.ts';
 import { prepareMarch } from '../zombies/nest-march.ts';
 import { noiseClear } from '../zombies/noise.ts';
-import { Z, Z_IDS, type ZSave, zCount, zReindexIds } from '../zombies/zombies.ts';
+import { Z, Z_IDS, type ZSave, zCount, zIndex, zReindexIds } from '../zombies/zombies.ts';
 import { restoreGrids, saveGridInputs } from './save-grid.ts';
 
 // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles; 5: no session fields in g;
@@ -227,6 +227,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   Z.load(s.z);
   Z_IDS.next = s.z.nextId;
   zReindexIds();
+  zIndex(); // the paused view can query the restored map before the next simulation step
   zCount();
   restoreSoldiers(s.sol);
   BLD.length = 0;

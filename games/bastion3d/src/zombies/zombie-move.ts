@@ -9,9 +9,9 @@ import { ANIM } from '../sim/anim-mode.ts';
 import { lateSweep } from '../sim/final-sweep.ts';
 import { G } from '../sim/game-state.ts';
 import { hordeBlocked as blockedCell, HALF, SLIDE_SIDE } from '../world/grid.ts';
-import { crowd, crowdRows, roomOf, SEP_R } from './crowd.ts';
+import { crowdRows, roomOf } from './crowd.ts';
 import { holdLine } from './stand.ts';
-import { Z, ZSTATE, zGather, zHitD2, zHits } from './zombies.ts';
+import { crowd, SEP_R, Z, ZSTATE, zGather, zHitD2, zHits } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
 const { idle: IDLE, move: MOVE } = ANIM;
@@ -34,9 +34,9 @@ function separate(i: number): void {
 }
 function neighbours(i: number): void {
   if (crowd.qx[i] === Z.x[i] && crowd.qz[i] === Z.z[i] && Z.n === crowdRows) {
-    const { hits, depth } = crowd;
+    const { overlaps, depth } = crowd;
     const end = crowd.at[i + 1];
-    for (let k = crowd.at[i]; k < end; k++) addPush(i, hits[k], k, depth);
+    for (let k = crowd.at[i]; k < end; k++) addPush(i, overlaps[k], k, depth);
     return;
   }
   // moved or woken since crowdBegin, or the rows changed

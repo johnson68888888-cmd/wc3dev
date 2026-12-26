@@ -2,10 +2,11 @@
 // to not-burning neighbours and to the trees beside them (data/status.ts BURN). Runs after zStatusStep, which already
 // counted the timer down.
 
+import { crossed } from '@wc3dev/core';
 import { BLD } from '../buildings/buildings.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BURN_PANIC } from '../data/burn-panic.ts';
-import { BURN } from '../data/status.ts';
+import { BURN, Z_STATUS } from '../data/status.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import { WET_RULE } from '../data/wetness.ts';
 import { bBurning, igniteBuilding } from '../fire/building-fire.ts';
@@ -96,19 +97,21 @@ function heatNearBuildings(x: number, z: number): void {
   }
 }
 
+// Every walker crosses a ground-fire tick at once. Check the clock once per step and skip the common case
+// without live effects. Fall back to the table walk if another zombie status is added.
+const basicTimers = Z_STATUS.every((key) => key === 'burn' || key === 'stun' || key === 'slow');
+export const groundFireTick = (dt: number): boolean => crossed(G.time, dt, TICK);
 /** An awake zombie's status step: every timer runs down, then burn deals and spreads. */
-export function zStatusRun(i: number, dt: number): void {
+export function zStatusRun(i: number, dt: number, tick = groundFireTick(dt)): void {
+  if (basicTimers && !tick && !Z.burn[i] && Z.stun[i] <= 0 && Z.slow[i] <= 0) return;
   zStatusStep(i, dt);
   burnStep(i, dt);
-  if (Z.burn[i] === 0) walkIntoFire(i, dt);
+  if (tick && Z.burn[i] === 0) walkIntoFire(i);
 }
 
 /** An awake not-burning zombie on a burning free ground cell (not flooded) catches fire, once per BURN.tick. */
-function walkIntoFire(i: number, dt: number): void {
+function walkIntoFire(i: number): void {
   if (Z.state[i] === ZSTATE.dying) return;
-  // crossed(G.time, dt, TICK) written out: per zombie per step, and a call V8 does not inline boxes its doubles
-  const t = G.time;
-  if (Math.floor(t / TICK) <= Math.floor((t - dt) / TICK)) return;
   const x = Z.x[i];
   const z = Z.z[i];
   const c = cellIdx(x, z);

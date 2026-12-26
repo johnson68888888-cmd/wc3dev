@@ -11,7 +11,7 @@ import { flyShots } from './flight.ts';
 import type { Mage } from './mage.ts';
 import { atEase } from './mage-kit.ts';
 import { clearMarks, pair } from './marks.ts';
-import { clearRealm, forgetSigns, REALM } from './realm.ts';
+import { clearRealm, type Due, forgetSigns, REALM } from './realm.ts';
 import { MAGES, mageBy } from './roster.ts';
 import { SPIRES } from './spires.ts';
 import { TRIOS } from './trio.ts';
@@ -19,37 +19,63 @@ import { dropWards, stepWards } from './wards.ts';
 import { fadeGhosts, SHELTER } from './weaver.ts';
 
 const TICK = 0.5;
+// Take the due batch before dispatch. Another spell scheduled by a landing belongs to the next step.
+const ready: Due[] = [];
+const byTime = (a: Due, b: Due): number => a.at - b.at;
 function runDue(): void {
-  const { time } = REALM;
-  const now = REALM.due.filter((d) => d.at <= time);
-  if (!now.length) return;
-  REALM.due = REALM.due.filter((d) => d.at > time);
-  for (const d of now.sort((a, b) => a.at - b.at)) if (!d.by.who || !mageBy(d.by.who)?.down) DEEDS[d.deed](d);
+  const { due, time } = REALM;
+  if (!due.length) return;
+  let left = 0;
+  for (let k = 0; k < due.length; k++) {
+    const d = due[k];
+    if (d.at <= time) ready.push(d);
+    else due[left++] = d;
+  }
+  if (!ready.length) return;
+  due.length = left;
+  if (ready.length > 1) ready.sort(byTime);
+  for (let k = 0; k < ready.length; k++) {
+    const d = ready[k];
+    if (!d.by.who || !mageBy(d.by.who)?.down) DEEDS[d.deed](d);
+  }
+  ready.length = 0;
 }
 function burn(): void {
+  if (!REALM.strips.length) return;
   for (const s of REALM.strips) {
     if (s.next > REALM.time) continue;
     s.next += TICK;
     for (const key of rake(s.by, s.x, s.z, s.yaw, -s.long / 2, s.long / 2, s.half, s.dmg))
       pair('steam', s.by, key, s.dmg * 3, s.cast);
   }
-  REALM.strips = REALM.strips.filter((s) => s.until > REALM.time);
+  const strips = REALM.strips;
+  let kept = 0;
+  for (let k = 0; k < strips.length; k++) if (strips[k].until > REALM.time) strips[kept++] = strips[k];
+  strips.length = kept;
 }
 /** Room each keeps round the body, in its radii, and how fast one gives way, m/s. */
 const ROOM = 1.15;
 const GIVES = 3;
 /** Nobody stands in a comrade: the lighter gives way, whoever is striking holds the ground. */
 function spread(dt: number): void {
-  const all = MAGES.filter((m) => !m.down && !m.key);
-  for (const [k, m] of all.entries()) for (const o of all.slice(k + 1)) shove(m, o, dt);
+  for (let k = 0; k < MAGES.length; k++) {
+    const m = MAGES[k];
+    if (m.down || m.key) continue;
+    for (let j = k + 1; j < MAGES.length; j++) {
+      const o = MAGES[j];
+      if (!o.down && !o.key) shove(m, o, dt);
+    }
+  }
 }
 function shove(m: Mage, o: Mage, dt: number): void {
-  const [dx, dz] = [o.x - m.x || 0.01, o.z - m.z];
+  const dx = o.x - m.x || 0.01;
+  const dz = o.z - m.z;
   const d = Math.hypot(dx, dz);
   const over = (m.kin.body + o.kin.body) * ROOM - d;
   if (over <= 0) return;
   const push = Math.min(over, GIVES * dt) / d;
-  const [a, b] = [atEase(m.clip) ? o.kin.body : 0, atEase(o.clip) ? m.kin.body : 0];
+  const a = atEase(m.clip) ? o.kin.body : 0;
+  const b = atEase(o.clip) ? m.kin.body : 0;
   if (!(a + b)) return;
   m.shift((-dx * push * a) / (a + b), (-dz * push * a) / (a + b));
   o.shift((dx * push * b) / (a + b), (dz * push * b) / (a + b));
@@ -61,10 +87,11 @@ export function stepCourt(dt: number, live: (m: Mage, dt: number) => void): void
   forgetSigns();
   if (quiet()) return;
   // whoever is called during the step takes his first one in the next
-  for (const m of [...MAGES]) live(m, dt);
+  // Roster removals run below and in the owning house after the court step.
+  for (let i = 0, n = MAGES.length; i < n; i++) live(MAGES[i], dt);
   spread(dt);
   fadeGhosts();
-  for (const s of SPIRES) s.step(dt);
+  for (let i = 0; i < SPIRES.length; i++) SPIRES[i].step(dt);
   flyShots(dt);
   runDue();
   burn();

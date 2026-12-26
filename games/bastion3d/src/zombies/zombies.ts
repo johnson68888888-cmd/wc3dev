@@ -1,15 +1,7 @@
 // Zombie horde (core packed store), spatial queries and waking (damage: zombie-damage.ts). No three / DOM.
 
-import {
-  createGridHash,
-  createPacked,
-  type GridHash,
-  hypot,
-  type Packed,
-  type PackedSave,
-  type PackedSchema,
-  TAU,
-} from '@wc3dev/core';
+import { createPacked, hypot, type Packed, type PackedSave, type PackedSchema, TAU } from '@wc3dev/core';
+import { OverlapKernel } from '@wc3dev/kernels';
 import { hordeRefined } from '../ai/horde-economy.ts';
 import { hostType } from '../data/legion.ts';
 import { lordOf } from '../data/lords.ts';
@@ -224,32 +216,31 @@ export function zRowOf(id: number, row: number): number {
 // ---------------------------------------------------------------- spatial hash (2 m cells over the map)
 /** Largest zombie body radius (the boss): range queries widen by it to find every body that reaches in. */
 export const MAX_RAD = Math.max(...ZT.map((t) => t.rad));
-/** Per type: share of damage its armor lets through, odds a shot misses. */
-const hashFor = (n: number) => createGridHash({ cell: 2, minX: -n / 2, minZ: -n / 2, cols: n / 2, rows: n / 2 });
-let grid = hashFor(N);
-let gridN = N;
-/** The hash itself, for the crowd kernel (crowd.ts); replaced when the map size changes. */
-export const zGrid = (): GridHash => grid;
-/** Sizes the hash for the map on the grid (after genMap). */
+/** Largest small-zombie radius. The boss shoves its own way through instead of widening every query. */
+export const SEP_R = Math.max(ZT[ZTYPE.walker].rad, ZT[ZTYPE.runner].rad, ZT[ZTYPE.fat].rad);
+const hashFor = (n: number) =>
+  new OverlapKernel({ cell: 2, minX: -n / 2, minZ: -n / 2, cols: n / 2, rows: n / 2 }, MAXZ, SEP_R);
+export let crowd = hashFor(N);
+/** Allocate only at map load and before flowInit, as this may replace the wasm memory. */
 export function zGridInit(): void {
-  if (gridN === N) return;
-  grid = hashFor(N);
-  gridN = N;
+  if (crowd.o.cols === N / 2) return;
+  crowd.free();
+  crowd = hashFor(N);
 }
-/** Re-indexes zombie positions: at the start of every step (so a loaded save matches) and on zClear. */
+/** Index the current positions for gathers and the crowd's overlap pass. */
 export function zIndex(): void {
-  grid.build(Z.n, Z.x, Z.z);
+  crowd.build(Z.n, Z.x, Z.z);
 }
 /** Calls fn(i, d2) for every zombie (any state) within r of (x, z). Skips indices >= Z.n (removed this step). */
 export function zEach(x: number, z: number, r: number, fn: (i: number, d2: number) => void): void {
-  grid.each(x, z, r, fn, Z.n);
+  crowd.each(x, z, r, fn, Z.n);
 }
 /** Gathers zombies within r of (x, z) into zHits() / zHitD2() and returns the count (hot callers loop inline). */
 export function zGather(x: number, z: number, r: number): number {
-  return grid.gather(x, z, r, Z.n);
+  return crowd.gather(x, z, r, Z.n);
 }
-export const zHits = (): Int32Array => grid.hits;
-export const zHitD2 = (): Float64Array => grid.hitD2;
+export const zHits = (): Int32Array => crowd.hits;
+export const zHitD2 = (): Float64Array => crowd.hitD2;
 
 /** Distance from a point to the square of cell c. */
 export function distToCell(x: number, z: number, c: number): number {

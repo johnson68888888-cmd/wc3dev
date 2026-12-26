@@ -39,13 +39,12 @@ import { slowSpeed } from './status.ts';
 import { castRange, dormantStep, pickTarget } from './wake-step.ts';
 import { casting } from './witch.ts';
 import { zombieAttack } from './zombie-attack.ts';
-import { zPanic, zStatusRun } from './zombie-burn.ts';
+import { groundFireTick, zPanic, zStatusRun } from './zombie-burn.ts';
 import { zKill } from './zombie-damage.ts';
 import { closingGap, zombieMove } from './zombie-move.ts';
 import { foeOf, zWalkK } from './zombie-power.ts';
 import { distToCell, Z, ZS, ZSTATE } from './zombies.ts';
 
-// module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
 const { attack: ATTACK, idle: IDLE, move: MOVE } = ANIM;
 const { dormant: DORMANT, dying: DYING } = ZSTATE;
 const { boss: BOSS } = ZTYPE;
@@ -56,6 +55,7 @@ const steer = { atkB: null as Building | null, atkU: null as Soldier | null, idl
 const ST = new Float64Array(4);
 /** Walking speed factor this step (night, weather), read once per step rather than per zombie. */
 let spdK = 1;
+let fireTick = false;
 /** Advances every zombie by dt; refreshes ZS counts and removes finished corpses. */
 export function zUpdate(dt: number): void {
   stepStart(dt);
@@ -76,8 +76,7 @@ export function zUpdate(dt: number): void {
   }
   shieldWallStep(dt);
 }
-/** Ages corpses (corpse-pile.ts), finds every zombie's overlaps (crowd.ts), clears the ZS counts and reads this
- *  step's speed factor. */
+/** Age corpses, find overlaps and share the step's weather and fire clock across all walkers. */
 function stepStart(dt: number): void {
   pileBegin(dt);
   crowdBegin();
@@ -86,19 +85,20 @@ function stepStart(dt: number): void {
   ZS.dormant = 0;
   ZS.byType.fill(0);
   spdK = zWalkK();
+  fireTick = groundFireTick(dt);
 }
 // one call site of move (a stunned zombie goes through walk / move too): a second makes V8 less likely to inline it
 function activeStep(i: number, dt: number, T: ZombieType): void {
-  ST.fill(0);
+  ST[0] = ST[1] = ST[2] = 0;
   ST[3] = 1;
   steer.atkB = null;
   steer.atkU = null;
   steer.idle = false;
   const stunned = Z.stun[i] > 0;
-  zStatusRun(i, dt);
+  zStatusRun(i, dt, fireTick);
   if (Z.state[i] === ZSTATE.dying) return;
   if (Z.host[i] && hostStep(i, dt, stunned)) return;
-  if ((Z.rank[i] === ZRANK.caldera && G.furnace?.spell) || stagHeld(i) || GUEST.rules.holds(i)) return;
+  if ((Z.rank[i] === ZRANK.caldera && G.furnace?.spell) || stagHeld(i) || GUEST.rules.holds(i, Z.rank[i])) return;
   // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
   if (stunned) steer.idle = true;
   else seek(i, dt, T);

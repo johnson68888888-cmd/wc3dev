@@ -94,10 +94,17 @@ function fly(s: ArcaneShot, dt: number): boolean {
   arrive(s);
   return false;
 }
+// Separate the shots born during a hit from those already in flight, including a cast that cancels other shots.
+let pending: ArcaneShot[] = [];
 export function flyShots(dt: number): void {
-  // those thrown by what lands now start with the next step
   const now = REALM.shots;
-  REALM.shots = [];
-  const left = now.filter((s) => fly(s, dt));
-  REALM.shots = [...left, ...REALM.shots];
+  if (!now.length) return;
+  REALM.shots = pending;
+  let left = 0;
+  for (let i = 0; i < now.length; i++) if (fly(now[i], dt)) now[left++] = now[i];
+  now.length = left;
+  pending = REALM.shots;
+  for (let i = 0; i < pending.length; i++) now.push(pending[i]);
+  pending.length = 0;
+  REALM.shots = now;
 }

@@ -69,4 +69,4 @@ export function rewindStep(): void {
   zKill(i);
 }
 // he does nothing by himself meanwhile
-addHouse({ spared: kneel, holds: (i) => G.unsealed.kneels > 0 && G.unsealed.kneels === Z.id[i] });
+addHouse({ spared: kneel, holdsRanked: (i) => G.unsealed.kneels > 0 && G.unsealed.kneels === Z.id[i] });

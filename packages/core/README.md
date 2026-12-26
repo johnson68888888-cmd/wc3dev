@@ -18,7 +18,7 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
   { problem: 'unavailable' | 'full' | 'none' | 'version' | 'broken' | 'error', detail }`; `saveFault(err)` classifies
   a thrown error, `savedOr(read)` → the save or undefined.
 - `createGridHash({ cell, minX, minZ, cols, rows })` → `{ build(n, xs, zs), each(x, z, r, fn(i, d2), limit?),
-  gather(x, z, r, limit?) → count, hits, hitD2 }`; positions copied at build; each is re-entrant, gather is not.
+  gather(x, z, r, limit?) → count, hits, hitD2 }`; snapshots positions. `GridSearch` shares nested each and flat gather.
 - `createMinHeap(cap = 64)` → `{ size, push(key, value), pop() → value, clear() }` float32 keys, int32 values.
 - `createShake(decay, freq, scale)` → `{ off, add(a), step(dt, t) }` camera shake offset from noise.
 - `createHasher()` → `{ num, str, arr(typed, n?), hex() }` FNV-1a state hash.

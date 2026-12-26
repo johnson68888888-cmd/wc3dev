@@ -256,8 +256,10 @@ const GONE = 14;
 /** Once per step, after the soldiers. */
 function tidesStep(dt: number): void {
   TIDES.time = G.time;
-  for (const m of TIDES.members) ageStep(m, dt);
-  for (const c of TIDES.casts) {
+  if (!TIDES.members.length && !TIDES.casts.length) return;
+  for (let i = 0; i < TIDES.members.length; i++) ageStep(TIDES.members[i], dt);
+  for (let i = 0; i < TIDES.casts.length; i++) {
+    const c = TIDES.casts[i];
     c.t += dt;
     STEPS[c.kind](c, dt);
   }

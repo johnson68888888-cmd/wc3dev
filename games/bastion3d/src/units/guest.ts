@@ -26,7 +26,7 @@ export interface GuestRules {
   /** Zombie row `i`, already ranked and placed, comes to life as one of the house, if it is one. */
   enrol(i: number): void;
   /** Zombie row `i` stands in for a guest and does not act by itself. */
-  holds(i: number): boolean;
+  holds(i: number, rank: number): boolean;
   /** Zombie row `i`, one of the house, has `s` for its foe: true when it needs nothing else. */
   strike(i: number, s: Soldier): boolean;
   /** Row `i`, one of the house, stands before building `b` it is about to strike: true when it needs nothing else. */
@@ -47,6 +47,9 @@ export interface GuestRules {
   ward(f: number, x: number, z: number, dmg: number): number;
 }
 const HOUSES: Partial<GuestRules>[] = [];
+type Hold = GuestRules['holds'];
+const plain: Hold[] = [];
+const ranked: Hold[] = [];
 /** Every question goes to the houses in turn; the first that has an answer settles it. No rest arguments and no
  *  iterators: some of these are asked for every zombie in every step. */
 export const GUEST: { rules: GuestRules } = {
@@ -77,8 +80,9 @@ export const GUEST: { rules: GuestRules } = {
     enrol(i) {
       for (let k = 0; k < HOUSES.length; k++) HOUSES[k].enrol?.(i);
     },
-    holds(i) {
-      for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].holds?.(i)) return true;
+    holds(i, rank) {
+      const checks = rank ? ranked : plain;
+      for (let k = 0; k < checks.length; k++) if (checks[k](i, rank)) return true;
       return false;
     },
     strike(i, s) {
@@ -124,8 +128,15 @@ export const GUEST: { rules: GuestRules } = {
     },
   },
 };
-export function addHouse(rules: Partial<GuestRules>): void {
+export function addHouse(rules: Partial<GuestRules> & { holdsRanked?: Hold }): void {
   HOUSES.push(rules);
+  // Bosses and special guards have a nonzero rank. Ordinary walkers need only the checks that can stop them.
+  if (rules.holds) {
+    const check = rules.holds.bind(rules);
+    plain.push(check);
+    ranked.push(check);
+  }
+  if (rules.holdsRanked) ranked.push(rules.holdsRanked.bind(rules));
 }
 /** Puts other rules in front of every house: a lab's, which ask the ones before them in turn. */
 export function setGuests(rules: GuestRules): void {

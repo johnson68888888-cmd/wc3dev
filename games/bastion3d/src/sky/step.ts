@@ -47,7 +47,7 @@ addHouse({
   strike: (i, s) => WILD.strike(i, s),
   raze: (i, b) => WILD.raze(i, b),
   bear: (i, dmg) => WILD.bear(i, dmg),
-  holds: (i) => WILD.holds(i),
+  holdsRanked: (i) => WILD.holds(i),
   fell(i) {
     // the lock of the five calamities counts as broken only by the player's side
     if (Z.rank[i] === SKY_RANK.J3 && (BLAME.f < 0 || isAlly(HUMAN, BLAME.f))) G.unsealed.slain = true;

@@ -1,4 +1,4 @@
-//! Which round bodies overlap, for a whole crowd at once, from a grid already sorted by cell (@wc3dev/core GridHash):
+//! The cell order of a crowd and which of its round bodies overlap, all at once. Stable counting sort gives
 //! the overlaps of a GridHash gather per body, in the same order. Four bodies at a time (f32x4).
 
 /// Margin of the f32 pre-test: its rounding stays far below this, so no overlap is lost; f64 decides.
@@ -7,6 +7,8 @@ const SLACK: f32 = 1.0 + 1e-5;
 const APART: f64 = 1e-4;
 /// Points read past the end of a run (the pre-test takes four at a time).
 const PAD: usize = 3;
+/// Skip blocks without points when building a sparse map's cell offsets.
+const BLOCK: usize = 16;
 
 /// The grid, the bodies and the overlaps of the last run.
 pub struct Overlap {
@@ -18,6 +20,10 @@ pub struct Overlap {
     wide: f64,
     /// points in cell order: cell c holds start[c]..start[c + 1]; `list` is each one's index
     start: Vec<u32>,
+    used: Vec<u8>,
+    keys: Vec<usize>,
+    sx: Vec<f64>,
+    sz: Vec<f64>,
     list: Vec<u32>,
     px: Vec<f32>,
     pz: Vec<f32>,
@@ -34,9 +40,20 @@ pub struct Overlap {
 }
 
 impl Overlap {
+    /// Clamp a position to a cell. Two-metre cells have an exact reciprocal.
+    fn axis(&self, p: f64, min: f64, size: usize) -> usize {
+        let delta = p - min;
+        let v = if self.cell == 2.0 {
+            delta * 0.5
+        } else {
+            delta / self.cell
+        };
+        (v as usize).min(size - 1)
+    }
+
     /// Cells from..=to that p - r..p + r covers on one axis, clamped to the grid.
     fn span(&self, p: f64, r: f64, min: f64, size: usize) -> (usize, usize) {
-        let c = |v: f64| (((v - min) / self.cell) as usize).min(size - 1);
+        let c = |v: f64| self.axis(v, min, size);
         (c(p - r), c(p + r))
     }
 
@@ -57,7 +74,7 @@ impl Overlap {
                 return None;
             }
             for q in (from..to).step_by(4) {
-                let mut mask = self.touching(q, self.qx[i], self.qz[i], rad as f32);
+                let mut mask = self.touching(q, self.qx[i], self.qz[i], rad as f32, i as u32);
                 if to - q < 4 {
                     mask &= (1 << (to - q)) - 1;
                 }
@@ -71,7 +88,7 @@ impl Overlap {
                     let d = d2.sqrt() + APART;
                     self.hits[n] = j;
                     self.depth[n] = (both - d) / d;
-                    n += (d2 < both * both && d2 <= reach * reach && j != i as u32) as usize;
+                    n += (d2 < both * both && d2 <= reach * reach) as usize;
                 }
             }
         }
@@ -81,7 +98,7 @@ impl Overlap {
     /// Bit k: point q + k may overlap a body of radius r at (x, z).
     #[cfg(target_arch = "wasm32")]
     #[inline(always)]
-    fn touching(&self, q: usize, x: f32, z: f32, r: f32) -> u32 {
+    fn touching(&self, q: usize, x: f32, z: f32, r: f32, i: u32) -> u32 {
         use core::arch::wasm32::*;
         let load = |v: &[f32]| {
             let four = &v[q..q + 4];
@@ -92,14 +109,18 @@ impl Overlap {
         let dz = f32x4_sub(load(&self.pz), f32x4_splat(z));
         let both = f32x4_add(load(&self.pr), f32x4_splat(r));
         let d2 = f32x4_add(f32x4_mul(dx, dx), f32x4_mul(dz, dz));
-        i32x4_bitmask(f32x4_lt(d2, f32x4_mul(f32x4_mul(both, both), f32x4_splat(SLACK)))) as u32
+        let possible = f32x4_lt(d2, f32x4_mul(f32x4_mul(both, both), f32x4_splat(SLACK)));
+        let four = &self.list[q..q + 4];
+        // SAFETY: four indices, 16 bytes. Ignore the body's own lane before extracting candidates.
+        let index = unsafe { v128_load(four.as_ptr().cast()) };
+        i32x4_bitmask(v128_and(possible, i32x4_ne(index, u32x4_splat(i)))) as u32
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn touching(&self, q: usize, x: f32, z: f32, r: f32) -> u32 {
+    fn touching(&self, q: usize, x: f32, z: f32, r: f32, i: u32) -> u32 {
         (0..4).fold(0, |mask, k| {
             let (dx, dz, both) = (self.px[q + k] - x, self.pz[q + k] - z, self.pr[q + k] + r);
-            mask | ((dx * dx + dz * dz < both * both * SLACK) as u32) << k
+            mask | ((self.list[q + k] != i && dx * dx + dz * dz < both * both * SLACK) as u32) << k
         })
     }
 }
@@ -124,7 +145,11 @@ pub extern "C" fn overlap_new(
         min: [min_x, min_z],
         wide,
         start: vec![0; cols * rows + 1],
-        list: vec![0; cap],
+        used: vec![0; (cols * rows + 1).div_ceil(BLOCK)],
+        keys: vec![0; cap],
+        sx: vec![0.0; cap],
+        sz: vec![0.0; cap],
+        list: vec![0; cap + PAD],
         px: floats(),
         pz: floats(),
         pr: floats(),
@@ -143,18 +168,61 @@ pub extern "C" fn overlap_free(k: *mut Overlap) {
     drop(unsafe { Box::from_raw(k) });
 }
 
-/// Address of buffer `which`: start, list, px, pz, qx, qz, rad, at, hits, depth.
+/// Address of buffer `which`: start, list, sx, sz, qx, qz, rad, at, hits, depth.
 #[unsafe(no_mangle)]
 pub extern "C" fn overlap_buffer(k: &Overlap, which: usize) -> *const u8 {
-    let floats = [&k.px, &k.pz, &k.qx, &k.qz];
     match which {
         0 => k.start.as_ptr().cast(),
         1 => k.list.as_ptr().cast(),
-        2..=5 => floats[which - 2].as_ptr().cast(),
+        2 => k.sx.as_ptr().cast(),
+        3 => k.sz.as_ptr().cast(),
+        4 => k.qx.as_ptr().cast(),
+        5 => k.qz.as_ptr().cast(),
         6 => k.rad.as_ptr().cast(),
         7 => k.at.as_ptr().cast(),
         8 => k.hits.as_ptr().cast(),
         _ => k.depth.as_ptr().cast(),
+    }
+}
+
+/// Index the positions in qx and qz in stable cell order. Walk backwards so the ends of the buckets turn into
+/// their starts in place. The sorted positions stay intact for JS queries, even after the overlap pass.
+#[unsafe(no_mangle)]
+pub extern "C" fn overlap_index(k: &mut Overlap, count: usize) {
+    let (cols, rows) = (k.cols, k.rows);
+    k.start.fill(0);
+    if count == 0 {
+        return;
+    }
+    for i in 0..count {
+        let x = k.axis(k.qx[i] as f64, k.min[0], cols);
+        let z = k.axis(k.qz[i] as f64, k.min[1], rows);
+        let key = x + z * cols;
+        k.keys[i] = key;
+        k.start[key] += 1;
+        k.used[key / BLOCK] = 1;
+    }
+    let mut sum = 0;
+    for (ends, used) in k.start.chunks_mut(BLOCK).zip(&mut k.used) {
+        if *used == 0 {
+            if sum != 0 {
+                ends.fill(sum);
+            }
+            continue;
+        }
+        *used = 0;
+        for end in ends {
+            sum += *end;
+            *end = sum;
+        }
+    }
+    for i in (0..count).rev() {
+        let end = &mut k.start[k.keys[i]];
+        *end -= 1;
+        let q = *end as usize;
+        k.list[q] = i as u32;
+        k.sx[q] = k.qx[i] as f64;
+        k.sz[q] = k.qz[i] as f64;
     }
 }
 
@@ -163,11 +231,13 @@ pub extern "C" fn overlap_buffer(k: &Overlap, which: usize) -> *const u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn overlap_run(k: &mut Overlap, count: usize, n: usize) -> usize {
     for q in 0..count {
+        k.px[q] = k.sx[q] as f32;
+        k.pz[q] = k.sz[q] as f32;
         let j = k.list[q] as usize;
         k.pr[q] = k.rad[j].min(k.wide) as f32;
         // no body: out of everyone's reach
         if j >= n || k.rad[j] < 0.0 {
-            k.px[q] = f32::INFINITY;
+            k.pr[q] = f32::NAN;
         }
     }
     let mut end = 0;
@@ -180,4 +250,42 @@ pub extern "C" fn overlap_run(k: &mut Overlap, count: usize, n: usize) -> usize 
     }
     k.at[n] = end as u32;
     n
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stable_cells_live_queries_and_empty_rebuild() {
+        // SAFETY: take sole ownership of a new kernel. 33 cells leave a short final block.
+        let mut k = unsafe { Box::from_raw(overlap_new(33, 1, 2.0, 0.0, 0.0, 6, 1.0)) };
+        k.qx[..6].copy_from_slice(&[65.5, 1.5, 0.25, 65.75, -2.0, 69.0]);
+        k.rad.fill(0.5);
+        overlap_index(&mut k, 6);
+        assert_eq!(&k.list[..6], &[1, 2, 4, 0, 3, 5]);
+        assert_eq!(k.start[0], 0);
+        assert!(k.start[1..33].iter().all(|&n| n == 3));
+        assert_eq!(k.start[33], 6);
+        k.qx[1] = 65.25;
+        k.qx[0] = f32::NAN;
+        k.rad[3] = -1.0;
+        assert_eq!(overlap_run(&mut k, 6, 5), 5);
+        assert_eq!(&k.at[..6], &[0, 0, 1, 1, 1, 1]);
+        assert_eq!(k.hits[0], 0);
+        assert_eq!(k.sx[0], 1.5);
+        overlap_index(&mut k, 0);
+        assert!(k.start.iter().all(|&n| n == 0));
+    }
+
+    #[test]
+    fn a_full_buffer_leaves_the_first_unanswered_body_to_the_grid() {
+        // SAFETY: take sole ownership of a new kernel.
+        let mut k = unsafe { Box::from_raw(overlap_new(1, 1, 2.0, 0.0, 0.0, 16, 1.0)) };
+        k.rad.fill(1.0);
+        overlap_index(&mut k, 16);
+        assert_eq!(overlap_run(&mut k, 16, 16), 8);
+        assert_eq!(k.at[8], 8 * 15);
+        assert_eq!(&k.hits[..15], &(1..16).collect::<Vec<u32>>());
+    }
 }

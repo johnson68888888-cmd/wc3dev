@@ -2,8 +2,12 @@
 import { expect, it } from 'vitest';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { siege, siegeStep } from '../dev/siege-fixture.ts';
-import { crowd, crowdBegin, crowdRows, SEP_R } from './crowd.ts';
-import { Z, ZSTATE, zGather, zHitD2, zHits, zIndex } from './zombies.ts';
+import { freshGame, openGround } from '../dev/test-fixtures.ts';
+import { loadGame, saveGame } from '../save/save.ts';
+import { SIM_HZ } from '../sim/sim.ts';
+import { crowdBegin, crowdRows } from './crowd.ts';
+import { zombieMove } from './zombie-move.ts';
+import { crowd, SEP_R, Z, ZSTATE, zGather, zHitD2, zHits, zIndex, zSpawn } from './zombies.ts';
 
 function overlapping(i: number): number[] {
   const rad = ZT[Z.type[i]].rad;
@@ -31,9 +35,42 @@ it('lists the living bodies each active zombie overlaps', () => {
       expect(crowd.qx[i]).toBeNaN();
       continue;
     }
-    const list = [...crowd.hits.subarray(crowd.at[i], crowd.at[i + 1])];
+    const list = [...crowd.overlaps.subarray(crowd.at[i], crowd.at[i + 1])];
     expect(list).toEqual(overlapping(i));
     found += list.length;
   }
   expect(found).toBeGreaterThan(1000);
+});
+
+it('a walker past the packed overlap budget takes the same push as one inside it', () => {
+  freshGame(true);
+  openGround(0, 10, 4);
+  const count = Math.ceil(Math.sqrt(crowd.overlaps.length)) + 4;
+  for (let i = 0; i < count; i++) zSpawn(ZTYPE.walker, 0, 10, true);
+  const shove = (i: number) => {
+    Z.x[i] = 0.2;
+    zIndex();
+    crowdBegin();
+    expect(crowd.qx[0]).toBe(Z.x[0]);
+    expect(crowd.qx[count - 1]).toBeNaN();
+    zombieMove(i, 1 / SIM_HZ, ZT[ZTYPE.walker]);
+    const result = Z.x[i];
+    Z.x[i] = 0;
+    return result;
+  };
+  const first = shove(0);
+  expect(first).toBeGreaterThan(Math.fround(0.2));
+  expect(shove(count - 1)).toBe(first);
+});
+
+it('loading while paused restores the query snapshot before any simulation step', () => {
+  freshGame(true);
+  zSpawn(ZTYPE.walker, 3, 10, true);
+  const save = saveGame();
+  Z.x[0] = -10;
+  zIndex();
+  expect(zGather(3, 10, 1)).toBe(0);
+  loadGame(save);
+  expect(zGather(3, 10, 1)).toBe(1);
+  expect(zHits()[0]).toBe(0);
 });

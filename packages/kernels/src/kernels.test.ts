@@ -2,7 +2,7 @@
 // noise over a map against the TypeScript one, crowd overlaps against GridHash gathers.
 import { createGridHash, fbm3, rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { createFlowKernel, createOverlapKernel, fbmGrid, widePaths } from './index.ts';
+import { createFlowKernel, fbmGrid, OverlapKernel, widePaths } from './index.ts';
 
 /** An n × n flow kernel with every cell open at cost 1, except `walls`. */
 function field(n: number, walls: number[] = []) {
@@ -123,20 +123,22 @@ function gathered({ g, xs, zs, rad }: ReturnType<typeof crowdOf>, i: number): [n
 
 test('overlaps are those of a hash gather, in its order, with the depth of each', () => {
   const n = 1500;
-  const k = createOverlapKernel(GRID, n, WIDE);
+  const k = new OverlapKernel(GRID, n, WIDE);
   for (const seed of [1, 2, 3]) {
     const c = crowdOf(n, seed);
-    k.begin();
-    k.qx.set(c.xs);
-    k.qz.set(c.zs);
+    k.build(n, c.xs, c.zs);
     k.rad.set(c.rad);
     k.qx[7] = Number.NaN;
-    expect(k.run(c.g, n, n)).toBe(n);
+    expect(k.run(n)).toBe(n);
+    expect(k.start).toEqual(c.g.start);
+    expect(k.list).toEqual(c.g.list.slice(0, n));
+    expect(k.sx).toEqual(c.g.sx.slice(0, n));
+    expect(k.sz).toEqual(c.g.sz.slice(0, n));
     let found = 0;
     for (let i = 0; i < n; i++) {
       if (c.rad[i] < 0) continue;
       const want = i === 7 ? [] : gathered(c, i);
-      const got = [...k.hits.subarray(k.at[i], k.at[i + 1])].map((j, h) => [j, k.depth[k.at[i] + h]]);
+      const got = [...k.overlaps.subarray(k.at[i], k.at[i + 1])].map((j, h) => [j, k.depth[k.at[i] + h]]);
       expect(got).toEqual(want);
       found += want.length;
     }
@@ -148,13 +150,10 @@ test('overlaps are those of a hash gather, in its order, with the depth of each'
 test('a crowd with more overlaps than fit is answered up to the body that no longer does', () => {
   const n = 40;
   const spot = new Float32Array(n).fill(1);
-  const g = createGridHash(GRID);
-  g.build(n, spot, spot);
-  const k = createOverlapKernel(GRID, n, WIDE);
-  k.qx.set(spot);
-  k.qz.set(spot);
+  const k = new OverlapKernel(GRID, n, WIDE);
+  k.build(n, spot, spot);
   k.rad.fill(0.5);
-  const done = k.run(g, n, n);
+  const done = k.run(n);
   expect(done).toBeGreaterThan(0);
   expect(done).toBeLessThan(n);
   for (let i = 0; i < done; i++) expect(k.at[i]).toBe(i * (n - 1));
@@ -162,12 +161,74 @@ test('a crowd with more overlaps than fit is answered up to the body that no lon
 });
 
 test('an overlap kernel renews its arrays after the wasm memory has grown', () => {
-  const k = createOverlapKernel(GRID, 8, WIDE);
+  const k = new OverlapKernel(GRID, 8, WIDE);
   const old = k.qx;
-  const big = createOverlapKernel({ ...GRID, cols: 1500, rows: 1500 }, 8, WIDE);
+  const big = new OverlapKernel({ ...GRID, cols: 1500, rows: 1500 }, 8, WIDE);
   expect(old.length).toBe(0);
   k.begin();
   expect(k.qx.length).toBe(8);
   big.free();
+  k.free();
+});
+
+test('crowd snapshots are immutable, reusable and stable through changing counts, off-grid cells and NaN', () => {
+  const opts = { minX: -4, minZ: 1, rows: 19, cols: 27, cell: 1.25 };
+  const g = createGridHash(opts);
+  const cap = 129;
+  const k = new OverlapKernel(opts, cap, WIDE);
+  const random = rng(17);
+  const pos = () => Float32Array.from({ length: cap + 12 }, () => random() * 40 - 10);
+  const xs = pos();
+  const zs = pos();
+  xs[0] = Number.NaN;
+  xs[2] = Number.NEGATIVE_INFINITY;
+  zs[3] = Number.POSITIVE_INFINITY;
+  for (const n of [cap, 1, 0, 75, 9, cap, 0]) {
+    k.build(n, xs, zs);
+    g.build(n, xs, zs);
+    k.qx.fill(Number.NaN);
+    k.qz.fill(-1);
+    k.rad.fill(-1);
+    expect(k.run(n)).toBe(n);
+    expect(k.start).toEqual(g.start);
+    expect(k.list.subarray(0, n)).toEqual(g.list.subarray(0, n));
+    for (const limit of [1, n, cap]) {
+      const count = g.gather(1, 12, 18, limit);
+      expect(k.gather(1, 12, 18, limit)).toBe(count);
+      expect(k.hits.subarray(0, count)).toEqual(g.hits.subarray(0, count));
+      expect(k.hitD2.subarray(0, count)).toEqual(g.hitD2.subarray(0, count));
+    }
+  }
+  for (const n of [cap + 1, -1, 2.5, Number.NaN]) {
+    expect(() => k.build(n, xs, zs)).toThrow(RangeError);
+    expect(() => k.run(n)).toThrow(RangeError);
+  }
+  expect(() => k.build(5, xs, new Float32Array(4))).toThrow(RangeError);
+  k.free();
+});
+
+test('the crowd uses the last indexed positions to answer current queries even after a swap or a spawn', () => {
+  const k = new OverlapKernel(GRID, 6, WIDE);
+  const xs = Float32Array.of(0, 1, 2, 3);
+  const zs = new Float32Array(xs.length);
+  k.build(4, xs, zs);
+  k.rad.fill(0.6);
+  k.qx[0] = 2.5;
+  k.qx[1] = 1;
+  k.qx[2] = Number.NaN;
+  expect(k.run(3)).toBe(3);
+  expect([...k.overlaps.subarray(0, k.at[1])]).toEqual([2]);
+  expect([...k.overlaps.subarray(k.at[1], k.at[2])]).toEqual([0, 2]);
+  expect(k.at[2]).toBe(k.at[3]);
+  k.qx[4] = 2.5;
+  k.rad[2] = -1;
+  expect(k.run(5)).toBe(5);
+  expect([...k.overlaps.subarray(k.at[4], k.at[5])]).toEqual([3]);
+  const outside: number[] = [];
+  k.each(1.5, 0, 2, (i) => {
+    outside.push(i);
+    k.each(0, 0, 0, () => expect(k.gather(1, 0, 1)).toBe(3));
+  });
+  expect(outside).toEqual([0, 1, 2, 3]);
   k.free();
 });

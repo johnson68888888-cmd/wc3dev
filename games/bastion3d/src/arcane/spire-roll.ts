@@ -14,9 +14,17 @@ export const spireFront = (x: number, z: number): number =>
 export function musterSpires(): void {
   let n = 0;
   for (let i = 0; i < BLD.length; i++) if (stands(BLD[i])) n++;
-  const own = SPIRES.filter((s) => s.own >= 0);
-  if (n === own.length && own.every((s) => stands(BLD[s.own]))) return;
-  for (const s of own) if (!stands(BLD[s.own])) leave(s);
+  let standing = 0;
+  for (let i = 0; i < SPIRES.length; i++) {
+    const s = SPIRES[i];
+    if (s.own < 0) continue;
+    if (stands(BLD[s.own])) standing++;
+    else {
+      leave(s);
+      i--;
+    }
+  }
+  if (n === standing) return;
   for (const b of BLD) {
     if (!stands(b) || !b.def.spire || spireOf(b)) continue;
     const s = new Spire(b.def.spire.id, b.x, b.z, spireFront(b.x, b.z), b.f);

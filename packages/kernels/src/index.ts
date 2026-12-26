@@ -2,6 +2,7 @@
 // import (no top-level await: classic workers and file:// pages need it; the module is far below Chrome's 8 MB
 // main-thread compile limit).
 // Typed arrays view the module's memory in place; a growing memory replaces its buffer, so views are re-made then.
+import { type GridHashOptions, GridSearch } from '@wc3dev/core';
 import { WASM_BASE64 } from './wasm-bytes.ts';
 
 /** The module's exports (rust/src/*.rs `extern "C"` functions). */
@@ -22,6 +23,7 @@ interface Exports {
   overlap_new(cols: number, rows: number, cell: number, minX: number, minZ: number, cap: number, wide: number): number;
   overlap_free(k: number): void;
   overlap_buffer(k: number, which: number): number;
+  overlap_index(k: number, count: number): void;
   overlap_run(k: number, count: number, n: number): number;
   wide_paths(
     n: number,
@@ -152,82 +154,82 @@ function fbmGrid(n: number, ox: number, oz: number, y: number, freq: number, oct
   return out;
 }
 
-/** Points sorted by grid cell, as @wc3dev/core GridHash keeps them. */
-interface CellOrder {
-  /** cell c holds start[c]..start[c + 1] of the arrays below */
-  readonly start: Int32Array;
-  readonly list: Int32Array;
-  readonly sx: Float64Array;
-  readonly sz: Float64Array;
-}
+/** The crowd owns its grid. Both gathers and overlap queries use the same sorted positions in Wasm memory.
+ *  Refresh views with begin() after map allocation. No run or build grows memory. */
+export class OverlapKernel extends GridSearch {
+  private readonly k: number;
+  private buf: ArrayBuffer | null = null;
+  start = new Int32Array(0);
+  list = this.start;
+  sx = new Float64Array(0);
+  sz = this.sx;
+  /** Write after build, before run. A body may have moved, gone or arrived since the indexed snapshot.
+   *  NaN x skips its query. A negative radius hides it from every other body. */
+  qx = new Float32Array(0);
+  qz = this.qx;
+  rad = new Float64Array(0);
+  /** Body i's overlaps, at[i]..at[i + 1] in the order of a grid gather, and depth (both radii - d) / d. */
+  at = new Uint32Array(0);
+  overlaps = this.at;
+  depth = this.rad;
 
-/** Which round bodies of a crowd overlap. Its arrays are fields, for hot loops: `begin` renews them if the wasm memory
- *  has grown since (creating any kernel may grow it; a run never does). */
-export interface OverlapKernel {
-  /** Write before `run`, per body: where it asks from (NaN: it asks for nothing) and its radius (negative: no body). */
-  readonly qx: Float32Array;
-  readonly qz: Float32Array;
-  readonly rad: Float64Array;
-  /** Body i's overlaps, at[i]..at[i + 1] in the order of a GridHash.gather: the other body and the depth as a share
-   *  of the distance between them, (both radii - d) / d. */
-  readonly at: Uint32Array;
-  readonly hits: Uint32Array;
-  readonly depth: Float64Array;
-  begin(): void;
-  /** Finds the overlaps of bodies 0..n-1 among the `count` points of g (32-bit floats; none has a body from n on).
-   *  Stops when 8 overlaps per `cap` are used up; returns how many bodies have their list. */
-  run(g: CellOrder, count: number, n: number): number;
-  free(): void;
-}
+  readonly o: GridHashOptions;
+  private readonly cap: number;
+  constructor(o: GridHashOptions, cap: number, wide: number) {
+    super();
+    this.o = o;
+    this.cap = cap;
+    this.k = K.overlap_new(o.cols, o.rows, o.cell, o.minX, o.minZ, cap, wide);
+    this.hits = new Int32Array(cap);
+    this.hitD2 = new Float64Array(cap);
+    this.begin();
+  }
 
-/** An overlap kernel on the grid `o` for up to `cap` bodies; one wider than `wide` is found only from within radius +
- *  `wide` of the asker. */
-function createOverlapKernel(
-  o: { cell: number; minX: number; minZ: number; cols: number; rows: number },
-  cap: number,
-  wide: number,
-): OverlapKernel {
-  const k = K.overlap_new(o.cols, o.rows, o.cell, o.minX, o.minZ, cap, wide);
-  let buf: ArrayBuffer | null = null;
-  let start = new Int32Array(0);
-  let list = start;
-  let px = new Float32Array(0);
-  let pz = px;
-  const self = {
-    qx: px,
-    qz: px,
-    rad: new Float64Array(0),
-    at: new Uint32Array(0),
-    hits: new Uint32Array(0),
-    depth: new Float64Array(0),
-    begin(): void {
-      if (buf === K.memory.buffer) return;
-      buf = K.memory.buffer;
-      const at = (which: number): number => K.overlap_buffer(k, which);
-      start = new Int32Array(buf, at(0), o.cols * o.rows + 1);
-      list = new Int32Array(buf, at(1), cap);
-      px = new Float32Array(buf, at(2), cap);
-      pz = new Float32Array(buf, at(3), cap);
-      self.qx = new Float32Array(buf, at(4), cap);
-      self.qz = new Float32Array(buf, at(5), cap);
-      self.rad = new Float64Array(buf, at(6), cap);
-      self.at = new Uint32Array(buf, at(7), cap + 1);
-      self.hits = new Uint32Array(buf, at(8), 8 * cap);
-      self.depth = new Float64Array(buf, at(9), 8 * cap);
-    },
-    run(g: CellOrder, count: number, n: number): number {
-      start.set(g.start);
-      for (let q = 0; q < count; q++) {
-        list[q] = g.list[q];
-        px[q] = g.sx[q];
-        pz[q] = g.sz[q];
+  begin(): void {
+    const buf = K.memory.buffer;
+    if (this.buf === buf) return;
+    this.buf = buf;
+    const at = (which: number): number => K.overlap_buffer(this.k, which);
+    const { cap, o } = this;
+    this.start = new Int32Array(buf, at(0), o.cols * o.rows + 1);
+    this.list = new Int32Array(buf, at(1), cap);
+    this.sx = new Float64Array(buf, at(2), cap);
+    this.sz = new Float64Array(buf, at(3), cap);
+    this.qx = new Float32Array(buf, at(4), cap);
+    this.qz = new Float32Array(buf, at(5), cap);
+    this.rad = new Float64Array(buf, at(6), cap);
+    this.at = new Uint32Array(buf, at(7), cap + 1);
+    this.overlaps = new Uint32Array(buf, at(8), 8 * cap);
+    this.depth = new Float64Array(buf, at(9), 8 * cap);
+  }
+
+  /** Snapshot 0..n-1 from a fixed pool. Copy whole buffers to avoid allocating temporary views each step. */
+  build(n: number, x: Float32Array, z: Float32Array): void {
+    this.begin();
+    if (!Number.isInteger(n) || n > x.length || n > z.length || n < 0 || n > this.cap)
+      throw new RangeError('crowd count');
+    this.top = 0;
+    this.count = n;
+    if (n < 256 || x.length > this.cap || z.length > this.cap) {
+      for (let i = 0; i < n; i++) {
+        this.qx[i] = x[i];
+        this.qz[i] = z[i];
       }
-      return K.overlap_run(k, count, n);
-    },
-    free: () => K.overlap_free(k),
-  };
-  self.begin();
-  return self;
+    } else {
+      this.qx.set(x);
+      this.qz.set(z);
+    }
+    K.overlap_index(this.k, n);
+  }
+
+  /** Number of bodies answered before the shared 8 * cap budget ran out. */
+  run(n: number): number {
+    if (!Number.isInteger(n) || n < 0 || n > this.cap) throw new RangeError('crowd count');
+    return K.overlap_run(this.k, this.count, n);
+  }
+  free(): void {
+    K.overlap_free(this.k);
+  }
 }
 
-export { createFlowKernel, createOverlapKernel, fbmGrid, widePaths };
+export { createFlowKernel, fbmGrid, widePaths };

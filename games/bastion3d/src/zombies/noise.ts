@@ -6,7 +6,7 @@ import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { windAt } from '../weather/wind-sim.ts';
-import { Z, ZSTATE, zEach } from './zombies.ts';
+import { Z, ZSTATE, zGather, zHitD2, zHits } from './zombies.ts';
 
 const MAX = 64;
 const nx = new Float64Array(MAX);
@@ -16,8 +16,6 @@ const nr = new Float64Array(MAX);
 const nwx = new Float64Array(MAX);
 const nwz = new Float64Array(MAX);
 let n = 0;
-/** Noise being visited by noiseWake. */
-let cur = 0;
 const { dormant: DORMANT } = ZSTATE;
 
 /** Records a noise at (x, z) of loudness `loud` (× ZOMBIE.noiseR m, × weather and night carry, stretched downwind and
@@ -35,19 +33,28 @@ export function noiseAt(x: number, z: number, loud: number): void {
   n++;
 }
 
-// visitor scratch: sleepers alarmed by the current noise, and the first camp among them
-const hit = { woke: 0, camp: 0 };
-function visit(j: number, d2: number): void {
-  if (Z.state[j] !== DORMANT || Z.wakeT[j] > 0) return;
-  if (d2 > 0) {
-    // cos(angle) × amp = wind · (noise -> zombie) / dist
-    const along = (nwx[cur] * (Z.x[j] - nx[cur]) + nwz[cur] * (Z.z[j] - nz[cur])) / Math.sqrt(d2);
-    const reach = nr[cur] * Math.max(NOISE_WIND.min, 1 + NOISE_WIND.gain * along);
-    if (d2 > reach * reach) return;
+// Read distances in place. A visitor boxes one double per nearby zombie, most of which are already awake.
+function alarm(k: number): void {
+  const count = zGather(nx[k], nz[k], nr[k] * (1 + NOISE_WIND.gain));
+  const rows = zHits();
+  const distances = zHitD2();
+  let woke = 0;
+  let camp = 0;
+  for (let at = 0; at < count; at++) {
+    const j = rows[at];
+    if (Z.state[j] !== DORMANT || Z.wakeT[j] > 0) continue;
+    const d2 = distances[at];
+    if (d2 > 0) {
+      // cos(angle) × amp = wind · (noise -> zombie) / dist
+      const along = (nwx[k] * (Z.x[j] - nx[k]) + nwz[k] * (Z.z[j] - nz[k])) / Math.sqrt(d2);
+      const reach = nr[k] * Math.max(NOISE_WIND.min, 1 + NOISE_WIND.gain * along);
+      if (d2 > reach * reach) continue;
+    }
+    Z.wakeT[j] = ZOMBIE.alarmMin + SR.zombies() * ZOMBIE.alarmRand;
+    woke++;
+    if (camp === 0) camp = Z.camp[j];
   }
-  Z.wakeT[j] = ZOMBIE.alarmMin + SR.zombies() * ZOMBIE.alarmRand;
-  hit.woke++;
-  if (hit.camp === 0) hit.camp = Z.camp[j];
+  if (camp > 0) EV.emit(E.noiseWake, nx[k], 0, nz[k], woke, camp - 1);
 }
 
 /** Drops pending noises (a new game). */
@@ -64,12 +71,6 @@ export function noiseWake(): void {
     noiseClear();
     return;
   }
-  for (let k = 0; k < n; k++) {
-    hit.woke = 0;
-    hit.camp = 0;
-    cur = k;
-    zEach(nx[k], nz[k], nr[k] * (1 + NOISE_WIND.gain), visit);
-    if (hit.camp > 0) EV.emit(E.noiseWake, nx[k], 0, nz[k], hit.woke, hit.camp - 1);
-  }
+  for (let k = 0; k < n; k++) alarm(k);
   n = 0;
 }

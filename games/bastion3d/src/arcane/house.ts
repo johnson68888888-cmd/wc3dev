@@ -61,7 +61,7 @@ addHouse({
   strike: (i, s) => WILD.strike(i, s),
   raze: (i, b) => WILD.raze(i, b),
   bear: (i, dmg) => WILD.bear(i, dmg),
-  holds: (i) => WILD.holds(i),
+  holdsRanked: (i) => WILD.holds(i),
   rooted: (i) => !!WILD.in(i)?.sealed,
   shape(i) {
     if (!WILD.owns(i)) return;
