@@ -7,7 +7,7 @@ import { SETS, type SetKey } from '../data/sets.ts';
 import { TRIALS } from '../data/trials.ts';
 import { t } from '../i18n/t.ts';
 import { pctOf } from './format.ts';
-import { artText, devourRule, growthRule, legendText, setText } from './gear-text.ts';
+import { artText, growthRule, legendText, setText } from './gear-text.ts';
 
 /** What a lit codex entry does: a legend's effect, a set's name and bonuses, a growth item's or artifact's rule. */
 export function codexLines(id: string): string[] {
@@ -19,7 +19,6 @@ export function codexLines(id: string): string[] {
     return [t`${set.name}第 ${Number(piece) + 1} 件，共 ${set.pieces.length} 件`, t`2 件：${two}`, t`3 件：${three}`];
   }
   if (id === 'blade') return [growthRule()];
-  if (id === 'box') return [devourRule()];
   const hero = HERO_KINDS.find((k) => HEROES[k].artifact.codexId === id);
   return hero ? [artText(hero)] : [];
 }

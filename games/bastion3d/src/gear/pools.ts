@@ -9,7 +9,7 @@ import {
   MELEE_POOL,
   SLOT_POOL,
 } from '../data/affixes.ts';
-import { IDEF, type ItemDef, type ItemKey, MELEE_CHARM, MELEE_WEAPON } from '../data/items.ts';
+import { MELEE_WEAPON } from '../data/items.ts';
 import { G } from '../sim/game-state.ts';
 import type { Gear } from './gear.ts';
 
@@ -27,14 +27,10 @@ export function affixPool(slot: GearSlot): readonly AffixKey[] {
   return SLOT_POOL[slot];
 }
 
-const charm: ItemDef = { ...IDEF.scope, ...MELEE_CHARM, range: undefined };
-export const shopDef = (key: ItemKey): ItemDef => (key === 'scope' && G.hero.kind !== 'watcher' ? charm : IDEF[key]);
-
 /** Keep named heirlooms and their effects. Convert reach at the same relative roll, without consuming RNG. */
 function fit(g: Gear): void {
   if (!g.leg) g.base = heroBase(g.base);
   fitAffixes(g.aff);
-  if (g.ate) fitAffixes(g.ate);
 }
 
 function fitAffixes(list: Gear['aff']): void {

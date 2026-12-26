@@ -89,7 +89,6 @@ const expand = [
   { do: 'hero', key: 'shop', upTo: 1 },
   { do: 'build', key: 'well', upTo: 1 },
   { do: 'build', key: 'brazier', upTo: 1 },
-  { do: 'build', key: 'lookout', upTo: 1 },
   { do: 'upgrade', key: 'ballista' },
   ...fortify,
 ] as const satisfies readonly Step[];

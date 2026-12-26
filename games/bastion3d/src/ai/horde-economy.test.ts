@@ -11,14 +11,12 @@ import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { TROOPS } from '../data/horde-buildings.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
 import { MUTATIONS as D, FEED, type MutationKey } from '../data/mutations.ts';
-import { OIL } from '../data/oil.ts';
 import { RAM } from '../data/ram.ts';
 import { DEFAULT_RULES } from '../data/rules.ts';
 import { BURN } from '../data/status.ts';
 import { BOSS_DEF, FELL, ZRANK, ZTYPE } from '../data/zombies.ts';
 import { openGround, runSim } from '../dev/test-fixtures.ts';
 import { igniteBuilding } from '../fire/building-fire.ts';
-import { oilStep } from '../fire/oil.ts';
 import { heroArea } from '../heroes/hero-area.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { CMD } from '../sim/commands.ts';
@@ -214,7 +212,7 @@ test('hide and siege affect existing horde zombies only, including after load an
   expect(Z.mhp[i] - Z.hp[i]).toBeCloseTo((Z.mhp[j] - Z.hp[j]) * D.hide.factor);
 });
 
-test.each(['burn', 'oil', 'pot', 'flare', 'magic'])('fireproof distinguishes %s and spares guards', (hit) => {
+test.each(['burn', 'pot', 'flare', 'magic'])('fireproof distinguishes %s and spares guards', (hit) => {
   const [i, j] = pair();
   finish('fireproof');
   if (hit === 'burn') {
@@ -222,11 +220,6 @@ test.each(['burn', 'oil', 'pot', 'flare', 'magic'])('fireproof distinguishes %s 
       zStatusAdd(k, 'burn', BURN.dur);
       zStatusRun(k, dt);
     }
-  } else if (hit === 'oil') {
-    const oil = placeBuilding('oil', 10 + OIL.r, 10, true);
-    igniteBuilding(oil);
-    oilStep(dt);
-    oilStep(OIL.fuse);
   } else if (hit === 'pot') {
     const s = uSpawn('firebearer', 10, 9);
     fireProj(s.x, 1, s.z, i, s.def.dmg, s.def.atkType, FIRE_POT.shot, s.slot);

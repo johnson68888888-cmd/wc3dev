@@ -82,8 +82,6 @@ function finish(key: BuildingKey, c: Channels) {
     case 'brass':
     case 'cloth':
       return [max(mr.b, trim.mul(0.81)), mr.g.mul(0.85).add(0.13).sub(trim.mul(0.45))] as const;
-    case 'paint':
-      return [dark.mul(0.56), mr.g.mul(0.74).add(0.09)] as const;
     case 'stone':
       return [trim.mul(0.52), mr.g.mul(0.69).add(0.19).sub(c.aqua.mul(0.49))] as const;
     case 'clay':

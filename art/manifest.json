@@ -328,17 +328,17 @@
         "path": "tripo/01a27d44-3e3c-7d0f-aedd-203bbfccfc7f/09B-lookout.glb"
       },
       "seconds": 399.158,
-      "game": "buildings/lookout.glb",
+      "game": null,
       "settings": "B8",
       "dir": "art/buildings/lookout",
       "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
       "clips": [],
       "joints": [],
-      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "format": [],
       "triangles": 18480,
       "bytes": 14258520,
-      "gameBytes": 1974748,
-      "lodBytes": 20428,
+      "gameBytes": 0,
+      "lodBytes": 0,
       "attachment": false
     },
     {
@@ -448,17 +448,17 @@
         "path": "tripo/01a27d46-ec04-7d07-a3ab-eb7294c44a4a/14A-oil.glb"
       },
       "seconds": 315.378,
-      "game": "buildings/oil.glb",
+      "game": null,
       "settings": "B8",
       "dir": "art/buildings/oil",
       "maps": ["BaseColor-0.webp", "MetallicRoughness-1.webp", "Normal-2.webp"],
       "clips": [],
       "joints": [],
-      "format": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "format": [],
       "triangles": 3398,
       "bytes": 13822640,
-      "gameBytes": 1679232,
-      "lodBytes": 3441,
+      "gameBytes": 0,
+      "lodBytes": 0,
       "attachment": false
     },
     {

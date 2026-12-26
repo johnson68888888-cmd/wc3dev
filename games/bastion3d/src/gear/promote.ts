@@ -29,7 +29,7 @@ export function candidates(g: Gear): LegendKey[] {
     .slice(0, 3);
 }
 export function canOffer(g: Gear): boolean {
-  return !!g.leg && g.q === Q.orange && !g.art && !g.keep && !g.shop && !isGrowth(g) && !g.ink;
+  return !!g.leg && g.q === Q.orange && !g.art && !g.keep && !isGrowth(g) && !g.ink;
 }
 export function promoteCheck(c: Promotion): string {
   const g = gearAt(c.slot);

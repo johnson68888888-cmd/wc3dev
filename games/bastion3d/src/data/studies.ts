@@ -84,7 +84,7 @@ export const DOCTRINES = {
     t`士兵和防御塔的夜间视野从 ${pct(NIGHT.sight)}% 提升至 ${pct(FX.beacon.sight)}%`,
   ),
   militia: doctrine(t`战时民兵`, 'cc', 100, 100, t`民居被攻破最多涌出 ${BLD_RULES.manorZombies} 只行尸`),
-  merlon: doctrine(t`垛口扩建`, 'cc', 150, 120, t`箭塔和瞭望塔各增加 ${FX.merlon.posts} 个驻军位`, true),
+  merlon: doctrine(t`垛口扩建`, 'cc', 150, 120, t`箭塔增加 ${FX.merlon.posts} 个驻军位`, true),
   oil: doctrine(t`圣油焚尸`, 'cc', 160, 120, t`塔和火焰击杀不留尸堆，阻断复生，也失去尸堆减速`, true),
 };
 export type Doctrine = keyof typeof DOCTRINES;

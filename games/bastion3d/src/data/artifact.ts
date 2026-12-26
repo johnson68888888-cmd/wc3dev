@@ -3,7 +3,7 @@
 import { t } from '../i18n/t.ts';
 import { Q } from './quality.ts';
 
-/** Distance from an altar's footprint edge within which the hero can craft an artifact or devour gear. */
+/** Distance from an altar's footprint edge within which the hero can craft an artifact. */
 export const ALTAR_REACH = 4;
 
 /** 晨星之弓: crafted by a watcher of level `heroLv` within ALTAR_REACH m of an altar for `essence` legend essence and

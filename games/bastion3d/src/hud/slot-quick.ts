@@ -112,7 +112,7 @@ function upgradeAll(slot: number): void {
 /** A click in forge mode: Shift+click in upgrade mode upgrades to the top, else the mode's one action. */
 export function forgeClick(forge: Exclude<ForgeAct, ''>, slot: number, shift: boolean): void {
   if (forge === 'autoGear') return;
-  if (forge === 'blood' || forge === 'reroll' || forge === 'promote' || forge === 'socket') openWorkshop(slot);
+  if (forge === 'reroll' || forge === 'promote' || forge === 'socket') openWorkshop(slot);
   else if (forge === 'gearUp' && shift) upgradeAll(slot);
   else forgeItem(forge, slot);
 }

@@ -34,7 +34,7 @@ test('build tabs omit empty categories and favorites reject malformed saves', ()
   expect(BUILD_TABS).toEqual(['经济', '军事', '防御', '辅助', '奇迹', '机械', '电力', '奥术', '常用']);
   expect(buildTabs(false, false)).toEqual(['经济', '军事', '防御', '辅助', '奇迹', '常用']);
   expect(Object.values(BUILD_GROUPS).flat().sort()).toEqual([...BUILD_ORDER].sort());
-  expect(BUILD_GROUPS.防御).toEqual(['wall', 'swall', 'tower', 'ballista', 'catapult', 'lookout', 'frost', 'gate']);
+  expect(BUILD_GROUPS.防御).toEqual(['wall', 'swall', 'tower', 'ballista', 'catapult', 'frost', 'gate']);
   expect(DEFAULT_FAVORITES).toEqual([...BUILD_ORDER.slice(0, 10), 'frost', 'gate']);
   expect(validFavorites(DEFAULT_FAVORITES)).toBe(true);
   expect(validFavorites([])).toBe(true);

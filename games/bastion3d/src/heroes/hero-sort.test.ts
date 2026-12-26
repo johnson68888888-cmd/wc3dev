@@ -4,7 +4,7 @@
 import { type Rng, rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { BAG0, HERO_TOTAL_SLOTS, POT0 } from '../data/hero.ts';
-import { IDEF, type ItemKey, isConsumable } from '../data/items.ts';
+import type { ItemKey } from '../data/items.ts';
 import { Q } from '../data/quality.ts';
 import { freshGame, withHero } from '../dev/test-fixtures.ts';
 import { rollGear } from '../gear/gear.ts';
@@ -14,8 +14,7 @@ import { type Carried, ITEM_KEYS, stackOf } from './hero.ts';
 import { sortBag } from './hero-sort.ts';
 
 const rng = (): Rng => rngStream(4, 'sort');
-const potions = ITEM_KEYS.filter((k) => isConsumable(IDEF[k]));
-const stacked = potions.filter((k) => stackOf(k) > 1);
+const stacked = ITEM_KEYS.filter((k) => stackOf(k) > 1);
 const sum = (items: Array<Carried | null>, counts: number[], k: ItemKey): number =>
   items.reduce<number>((a, it, s) => a + (it === k ? counts[s] : 0), 0);
 /** An empty inventory: items and counts. */
@@ -40,7 +39,7 @@ test('sortBag: the backpack sorts gear by quality, empties last; worn slots stay
 
 test('sortBag: the consumable bar merges stacks up to stackOf in ITEM_KEYS order; totals are conserved', () => {
   const k = stacked[0] as ItemKey;
-  const [a, b] = potions as [ItemKey, ItemKey];
+  const [a, b] = ITEM_KEYS as [ItemKey, ItemKey];
   const [items, counts] = empty();
   items[POT0] = b;
   counts[POT0] = 1;

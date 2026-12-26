@@ -39,7 +39,6 @@ export function exitWorkshop(): void {
   refresh();
 }
 function eligible(g: Gear, mode: ForgeAct): boolean {
-  if (g.shop) return false;
   if (mode === 'reroll') return g.aff.length > 1;
   return (g.q === Q.blue || g.q === Q.purple) && !g.art && !g.set && !g.ink && !isGrowth(g);
 }

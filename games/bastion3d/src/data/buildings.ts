@@ -9,7 +9,6 @@ import { type BuildingDef, buildingDef, type Cost, type WeaponStats } from './de
 import { DEFENSE_TABLE } from './defense-buildings.ts';
 import { HORDE_TABLE } from './horde-buildings.ts';
 import { COLONY } from './horde-sites.ts';
-import { OIL } from './oil.ts';
 import { RECRUITMENT } from './recruitment.ts';
 import { MECH_KEYS, MECH_TABLE } from './sky-grid.ts';
 import { STORAGE } from './storage.ts';
@@ -19,7 +18,7 @@ export type { BuildingDef, Cost, WeaponStats };
 const TABLE = {
   cc: {
     name: t`指挥中心`,
-    sight: 18,
+    sight: 32,
     w: CITY_WIDTH,
     hp: 2500,
     gold: 0,
@@ -176,20 +175,6 @@ const TABLE = {
     flammable: 0.75,
     note: t`完工后金币上限增加 ${STORAGE.gold[1]}，木材上限增加 ${STORAGE.wood[1]}。失守后保留库存，超额时暂停入库。`,
   },
-  lookout: {
-    name: t`瞭望塔`,
-    flammable: 0.8,
-    sight: 32,
-    w: 2,
-    hp: 280,
-    gold: 0,
-    wood: 35,
-    bt: 6,
-    terr: 14,
-    h: 4.27,
-    garrison: 2,
-    note: t`没有武器，视野很远；驻守的士兵从塔上射击。`,
-  },
   well: {
     name: t`水井`,
     sight: 10,
@@ -201,19 +186,6 @@ const TABLE = {
     terr: 7,
     h: 2.03,
     note: t`自动扑灭周围的地火和着火的树，并给附近的建筑降温，防止起火。`,
-  },
-  oil: {
-    name: t`火油桶`,
-    flammable: 1,
-    sight: 4,
-    w: 1,
-    hp: 60,
-    gold: 15,
-    wood: 10,
-    bt: 2,
-    terr: 0,
-    h: 1.09,
-    note: t`着火 ${OIL.fuse} 秒后爆炸：${OIL.r} 米内的僵尸受到 ${OIL.dmg} 点伤害并着火（不伤友军）；点燃周围的地面、树和建筑，附近的火油桶连环爆炸。`,
   },
   barracks: {
     name: t`兵营`,
@@ -285,9 +257,7 @@ export const BUILD_ORDER = [
   'shop',
   'brazier',
   'catapult',
-  'lookout',
   'well',
-  'oil',
   'dock',
   'frost',
   'gate',

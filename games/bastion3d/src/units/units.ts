@@ -14,7 +14,6 @@ import { MINISTRY } from '../data/priest.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { armorShare, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
-import { backlash } from '../gear/backlash.ts';
 import { weaponBonus } from '../gear/gems.ts';
 import { setLive } from '../gear/sets.ts';
 import { runTaken } from '../meta/run-stats.ts';
@@ -260,7 +259,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1, exac
   if (!s.alive || DEV.god) return;
   const h = G.hero;
   if (s.def.hero && (h.st.unbowed > 0 || h.st.bladestorm > 0)) return;
-  const wound = (s.def.hero ? backlash('wound') : summonTake(s)) * (1 - domainBoon('court'));
+  const wound = (s.def.hero ? 1 : summonTake(s)) * (1 - domainBoon('court'));
   const held = dmgMul(atk, s.def.armorType) * armorCut(soldierArmor(s)) * wardTake(s) * bulwarkTake(s);
   const share = exact ? 1 : wound * held;
   const hit = s.def.guest ? GUEST.rules.take(s, dmg, share) : dmg;

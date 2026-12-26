@@ -87,14 +87,6 @@ export const WORLD_ICON = {
     d: 'M4 22 H22 M6 22 V18 H20 V22 M8 18 V14 H18 V18 M13 14 V10 M10.5 7 Q13 2 15.5 7 Q13 11 10.5 7',
     f: 'M10.5 7 Q13 2 15.5 7 Q13 11 10.5 7 Z',
   },
-  // a tall open lattice tower: braced legs, railed platform, pennant
-  lookout: {
-    d: [
-      'M9 23 L11 10 M17 23 L15 10 M9.5 19 L16 14 M10 14 L16.5 19',
-      'M8 10 H18 M8 10 V6 M18 10 V6 M8 7 H18 M13 7 V2 L18 3.5 L13 5',
-    ].join(' '),
-    f: 'M13 2 L18 3.5 L13 5 Z',
-  },
   // a stone well under a little roof: posts, windlass, bucket on its rope
   well: {
     d: [
@@ -103,11 +95,6 @@ export const WORLD_ICON = {
       'M7 14 V6 M19 14 V6 M5 6.5 L13 2.5 L21 6.5 M7 8 H19 M13 8 V10 M11 10 H15 L14.5 13 H11.5 Z',
     ].join(' '),
     f: 'M6 15 V22 H20 V15 Z',
-  },
-  // three barrels on a pallet
-  oil: {
-    d: 'M3 22 H23 M4 20 H22 M6 10 H12 V20 H6 Z M14 10 H20 V20 H14 Z M9 3 H17 V10 H9 Z M6 13 H12 M14 13 H20 M9 6 H17',
-    f: 'M6 10 H12 V20 H6 Z M14 10 H20 V20 H14 Z M9 3 H17 V10 H9 Z',
   },
   brazier: {
     d: 'M13 2 Q17.5 6.5 13 10.5 Q8.5 6.5 13 2 M7 11 H19 L16.5 15 H9.5 Z M13 15 V21 M9 22 H17',
@@ -246,6 +233,12 @@ export const WORLD_ICON = {
   },
   power: { d: 'M15 2 L6 14 H12 L10 24 L20 11 H14 Z', f: 'M15 2 L6 14 H12 L10 24 L20 11 H14 Z' },
   pop: { d: 'M6 15 A7 7 0 0 1 20 15 V17 H6 Z M13 8 V5 M3 21 Q13 17 23 21', f: 'M6 15 A7 7 0 0 1 20 15 V17 H6 Z' },
+  /** weapon and armour research, and the hide status of the lords */
+  sword: { d: 'M4 22 L16 10 M14 6 L20 6 L20 12 M12 14 L8 10 M6 18 L8 20' },
+  armor: {
+    d: 'M8 4 L13 7 L18 4 L22 8 L19 11 V22 H7 V11 L4 8 Z M13 7 V22 M7 15 H19',
+    f: 'M8 4 L13 7 L18 4 L22 8 L19 11 V22 H7 V11 L4 8 Z',
+  },
   kills: { d: 'M5 5 L21 21 M21 5 L5 21 M3.5 9.5 L9.5 3.5 M16.5 3.5 L22.5 9.5' },
   crest: { d: `${HOLD} M9 10 V17 H17 V10 M9 10 H11 V12 H15 V10 H17`, f: HOLD },
 } as const satisfies Record<BuildingKey | UnitKey, Glyph> & Record<string, Glyph>;

@@ -151,7 +151,6 @@ function Slot({
       data-slot={i}
       data-item={k ? carriedIcon(k).name : ''}
       data-q={gear?.q}
-      data-blood={gear?.blood}
       aria-label={k ? carriedName(k) : emptyName(i)}
       onClick={(e) => slotClick(i, e)}
       onPointerDown={(e: PointerEvent) => slotPress(e, i, k)}

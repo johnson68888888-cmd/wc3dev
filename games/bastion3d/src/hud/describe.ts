@@ -3,7 +3,6 @@
 import type { HaltOrder, OrderKind, PointOrder } from '@wc3dev/rts/sim';
 import { type Gated, reqMissing } from '../buildings/tech.ts';
 import { statLine } from '../buildings/upgrade.ts';
-import { SLOT_NAME } from '../data/affixes.ts';
 import { isLord, LORD_TURNS, LORDS, MAGE_MOVES } from '../data/arcane.ts';
 import { type ArcaneGuard, isArcaneGuard, mageOfGuard } from '../data/arcane-wild.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
@@ -204,29 +203,16 @@ export const trainTip = (d: UnitDef): string =>
             ? t`召唤单位（存在 ${SKILL.raiseghoul.dur} 秒，不占人口）。${statLine(d)}。`
             : soldierTip(d);
 
-const ITEM_STAT = { hp: t`生命`, dmg: t`攻击`, range: t`射程`, spd: t`移速`, armor: t`护甲` } as const;
-/** How an item works: shop gear '穿在护甲栏'（its slot）, a consumable '用完即消失', its stack and use cooldown. */
+/** How a consumable works: '用完即消失', its stack and use cooldown. */
 export function itemUse(it: ItemDef): string {
-  if (it.slot) return t`穿在${SLOT_NAME[it.slot]}栏`;
   const stack = it.stack ? t`，每格最多 ${it.stack} 个` : '';
   return t`用完即消失${stack}${it.cd ? t`，冷却 ${it.cd} 秒` : ''}`;
 }
-/** What an item does, as '攻击 +8（穿在武器栏）' or '恢复 320 生命（用完即消失，…）'. */
+/** What an item does, as '恢复 320 生命（用完即消失，…）'. */
 export const itemTip = (it: ItemDef): string => t`${itemStats(it).join(t`，`)}（${itemUse(it)}）`;
-/** An item's effects one by one, e.g. ['生命 +180', '护甲 +4'] or ['恢复 320 生命']. */
+/** An item's effects one by one, e.g. ['恢复 320 生命']. */
 export function itemStats(it: ItemDef): string[] {
   if (it.heal) return [t`恢复 ${it.heal} 生命`];
   if (it.haste) return [t`全军攻速提升、移速 +25%，持续 ${it.haste} 秒`];
-  if (it.tp) return [t`将英雄与 ${it.tp} 米内友军传回指挥中心并恢复 ${it.tpHeal ?? 0} 生命`];
-  const parts = Object.entries(ITEM_STAT).flatMap(([k, name]) => {
-    const v = it[k as keyof typeof ITEM_STAT];
-    return v ? [`${name} +${v}`] : [];
-  });
-  if (it.recovery) parts.push(t`命中回血 +${it.recovery}`);
-  if (it.rate) parts.push(t`攻速 +${Math.round((1 / it.rate - 1) * 100)}%`);
-  if (it.crit) parts.push(t`暴击几率 +${pctOf(it.crit)}`);
-  if (it.evade) parts.push(t`闪避 +${pctOf(it.evade)}`);
-  if (it.frostR) parts.push(t`普攻减速 ${it.frostR} 米内僵尸 ${it.frostDur ?? 3} 秒`);
-  if (it.lifesteal) parts.push(t`普攻吸血 ${pctOf(it.lifesteal)}`);
-  return parts;
+  return [t`将英雄与 ${it.tp} 米内友军传回指挥中心并恢复 ${it.tpHeal ?? 0} 生命`];
 }

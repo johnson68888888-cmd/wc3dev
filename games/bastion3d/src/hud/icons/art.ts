@@ -97,11 +97,11 @@ const UNITS = grid([portraitsUnits, portraitsUnitsHd], 5, 5, [
 ]);
 const BUILDINGS = grid([portraitsBuildings, portraitsBuildingsHd], 7, 3, [
   ...'cc house saw wall swall tower ballista'.split(' '),
-  ...'catapult lookout well oil barracks altar shop'.split(' '),
+  ...['catapult', '', 'well', '', 'barracks', 'altar', 'shop'],
   ...'brazier dock hive nest spike pool crest'.split(' '),
 ]);
 const ITEMS_BASIC = grid([itemsBasic, itemsBasicHd], 4, 4, [
-  ...'sword armor boots scope gloves blade cloak potion'.split(' '),
+  ...['sword', 'armor', '', '', '', '', '', 'potion'], // the empty tiles held shop gear no longer sold
   ...'gear:bow gear:crossbow gear:mail gear:shield gear:helm gear:amulet gear:ring gear:boots'.split(' '),
 ]);
 const ITEMS_RARE = grid([itemsRare, itemsRareHd], 4, 4, [
@@ -118,7 +118,6 @@ const ITEMS_RARE = grid([itemsRare, itemsRareHd], 4, 4, [
   'set:wall:0',
   'set:wall:1',
   'set:wall:2',
-  'special:box',
 ]);
 const COMBAT = grid([iconsCombat, iconsCombatHd], 4, 4, [
   'atk:normal',

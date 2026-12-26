@@ -4,7 +4,7 @@ import { BLD, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import { repairCost } from '../buildings/repair.ts';
 import { DEPUTY, IDLE_SECONDS } from '../data/ai.ts';
 import { FACTION } from '../data/factions.ts';
-import { BAG0 } from '../data/hero.ts';
+import { POT0 } from '../data/hero.ts';
 import { WALL_UP } from '../data/upgrades.ts';
 import { dummy, findSpot, freshGame, runSim, withHero } from '../dev/test-fixtures.ts';
 import { groupRecall, groupStore, groupsClear, sel, selClear, subCycle } from '../input/selection.ts';
@@ -142,10 +142,10 @@ test('hero learning, casting, buying, taking off, equipping and selling address 
   const orders: Cmd[] = [
     { t: 'learn', skill: 'pierce' },
     cast,
-    { t: 'buy', item: 'sword' },
-    { t: 'moveItem', from: 0, to: BAG0 },
-    { t: 'moveItem', from: BAG0, to: 0 },
-    { t: 'sell', slot: 0 },
+    { t: 'buy', item: 'potion' },
+    { t: 'moveItem', from: POT0, to: POT0 + 1 },
+    { t: 'moveItem', from: POT0 + 1, to: POT0 },
+    { t: 'sell', slot: POT0 },
   ];
   for (const c of orders) {
     expect(command(c)).toBe('');

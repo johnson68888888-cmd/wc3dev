@@ -8,8 +8,8 @@ export type BuildChoice = (typeof BUILD_ORDER)[number];
 export const BUILD_GROUPS = {
   经济: ['house', 'saw', 'well', 'dock', 'warehouse'],
   军事: ['barracks', 'altar', 'mercenaryCamp'],
-  防御: ['wall', 'swall', 'tower', 'ballista', 'catapult', 'lookout', 'frost', 'gate'],
-  辅助: ['shop', 'brazier', 'oil'],
+  防御: ['wall', 'swall', 'tower', 'ballista', 'catapult', 'frost', 'gate'],
+  辅助: ['shop', 'brazier'],
   奇迹: ['lordAltar'],
   机械: GUN_KEYS,
   电力: PLANT_KEYS,

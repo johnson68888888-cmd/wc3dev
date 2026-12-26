@@ -18,7 +18,6 @@ export const FOUNTAIN = {
 export const STUDY_GEMS = {
   crystal: [-0.014, 1.56, 0.91],
   venom: [-0.207, 2.234, -0.149],
-  lens: [0.142, 3.999, -0.006],
   violet: [0.72, 0.1, 1.56],
   azure: [0.045, 0.83, 2.65],
   glass: [0.19, 1.28, 1.52],

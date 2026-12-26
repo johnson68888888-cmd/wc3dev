@@ -16,7 +16,7 @@ export const artIcon = (k: HeroKind): IconName | null => (k in ART_ICON ? `art:$
 function gearGlyph(g: Gear): IconName {
   const id = codexId(g);
   if (id.startsWith('leg:') || id.startsWith('set:')) return id as IconName;
-  if (id === 'blade' || id === 'box') return `special:${id}`;
+  if (id === 'blade') return 'special:blade';
   return (id && artIcon(G.hero.kind)) || `gear:${g.base}`;
 }
 
@@ -25,7 +25,7 @@ function gearGlyph(g: Gear): IconName {
 export function carriedIcon(it: Carried, n = 0): IconProps {
   if (typeof it === 'string') return { name: it, badge: n > 0 && stackOf(it) > 1 ? `${n}` : undefined };
   return {
-    name: it.shop ?? gearGlyph(it),
+    name: gearGlyph(it),
     frame: it.set ? 'set' : it.q,
     tr: it.holes?.length
       ? it.holes.find(Boolean)

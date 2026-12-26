@@ -137,8 +137,7 @@ function finishJob(j: Job, b: Building): void {
   EV.emit(E.techUp, b.x, 0, b.z, G.tech[j.key], TECH_KEYS.indexOf(j.key));
 }
 function expandTowers(): void {
-  for (const t of BLD)
-    if (t.alive && t.f === HUMAN && (t.def.key === 'tower' || t.def.key === 'lookout')) setLevel(t, t.lv);
+  for (const t of BLD) if (t.alive && t.f === HUMAN && t.def.key === 'tower') setLevel(t, t.lv);
 }
 function syncSoldiersArmor(): void {
   for (let k = 0; k < SOL.length; k++) {

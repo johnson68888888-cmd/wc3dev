@@ -59,7 +59,7 @@
 | 中立领地 | `world/domain-plan.ts` `domain-ground.ts` `scenario/domain-fill.ts` `domain-dress.ts` `clearing.ts` | `data/domains.ts` `domain-dress.ts` | `world/dress-view.ts` `minimap/minimap-domains.ts` `fx/domain-watch.ts` | 每个中立阵营占一整片地：地形前选址，图层解析时摆放；`gDomain` 是每格归属；规则见 `design/maps.md` |
 | 精选地图图层 | `scenario/layer-gen.ts` `sites.ts` `triggers.ts` `map-spawn.ts` | `data/map-layer.ts` `data/map-layers-a.ts` `data/map-layers-b.ts` | `scenario/site-view.ts` `site-props.ts` `zone-tex.ts` `fx/present-map.ts` | 每张精选地图一份纯数据图层：地标占领、固定营地 / 首领、地面区域、夜间事件；格式见 `design/maps.md` |
 | 经济 / 建造 | `buildings.ts` `site.ts` `upgrade.ts` `repair.ts` | `data/buildings.ts` `data/upgrades.ts` | `building-view.ts` `site-view.ts` `place.ts` | 选中指挥中心才出建造页；拖动成排建造；工地是脚手架 + 淡色轮廓，实体逐渐显现 |
-| 商店 / 物品 | `hero-shop.ts` `hero.ts`（6 格装备、6 格背包、3 格消耗品；`units/power.ts` 战力） | `data/items.ts` | `hud/hero-card.ts` | 商店附近买卖、净化；锻造随地可用 |
+| 商店 / 物品 | `hero-shop.ts` `hero.ts`（6 格装备、6 格背包、3 格消耗品；`units/power.ts` 战力） | `data/items.ts` | `hud/hero-card.ts` | 商店附近买卖；锻造随地可用 |
 | 士兵 / 指令 | `unit-step.ts` `train.ts` `projectiles.ts` | `data/units.ts` | `unit-view.ts` `order-marker.ts` `rally-view.ts` | 魔兽式 M/A/S/H/P 指令（`packages/rts` 的 orders） |
 | 英雄 | `hero.ts`（等级、背包、`heroDef` 汇总属性；`G.hero.kind` 查 `HEROES` 得单位、技能、天赋、神器） | `data/hero.ts` | `hero-view.ts` `hud/hero-panel.tsx` | 四位英雄（守夜人、铸铁守卫、烈刃剑圣、霜誓骑士），祭坛按种类列出，首次召唤定下种类，死亡可复活 |
 | 技能 / 天赋 | `hero-skills.ts` | `data/skills.ts` | `hero-rites.ts` `rites-*.ts` `skill-fx.ts` `hud/skill-text.ts` | 每位英雄五个技能（热键 Q W E D R）和四档天赋，数值和规则见 `design/heroes.md` |
@@ -68,7 +68,7 @@
 | 营地 / 尸潮夜晚 | `camps.ts` `guard.ts` `night.ts` `rewards.ts` | `data/camps.ts` `data/night.ts` | `night-view.ts` `hud/wave-banner.tsx` | 中立营地守卫有拴绳；波前入夜，僵尸更强、视野变小；精英和腐化巨尸领队 |
 | 视野 / 战争迷雾 | `vision.ts`（粗格 explored / visible，每 `VISION.step` 步更新，存档） | 各单位表 `sight`、`data/game.ts` `VISION` | `minimap-draw.ts` `picking.ts` | 小地图未探索全黑、视野外变暗并隐藏僵尸；视野外僵尸不能选中；主画面不加迷雾；地图选项「战争迷雾」可关 |
 | 装备一期 | `loot.ts` `gear.ts` `pickup.ts` | `data/loot.ts` `data/quality.ts` `data/affixes.ts` | `loot-view.ts`（宝石 + 品质光柱）`loot-hover.ts`（悬停说明）`loot-labels.ts`（Alt 名字） | 5 种品质、物品等级、随机词条、保底 |
-| 装备二期 | `legend.ts` `sets.ts` `forge.ts` `gems.ts` `devour.ts` `artifact.ts` | `data/legend.ts` `data/sets.ts` `data/forge.ts` `data/forge.ts` `data/growth.ts` `data/artifact.ts` | `present-gear.ts` | 传奇特效、套装、锻造、宝石、成长（嗜血之刃 / 噬魂匣）、神器晨星之弓 |
+| 装备二期 | `legend.ts` `sets.ts` `forge.ts` `gems.ts` `artifact.ts` | `data/legend.ts` `data/sets.ts` `data/forge.ts` `data/forge.ts` `data/growth.ts` `data/artifact.ts` | `present-gear.ts` | 传奇特效、套装、锻造、宝石、成长（嗜血之刃）、神器晨星之弓 |
 | 局外传承 | `legacy.ts` `legacy-gear.ts` `tree.ts` `codex.ts` | `data/legacy.ts` `data/trials.ts` `data/codex.ts` | `hud/legacy-panel.tsx` `hud/trial-panel.tsx` `hud/codex-panel.tsx` | 碎片、3 格传家宝仓库、天赋树、试炼 1–10（每两级叠一条规则）、图鉴；存在单独的 IndexedDB 库 |
 | 存档 | `save.ts` `save-store.ts` | — | `hud/screens.tsx` | 存档位：浏览器用 IndexedDB，桌面版由 Rust 写成本机文件（`src-tauri`）；切后台自动存；改存档结构要升 `SAVE_VERSION` |
 | 设置 | `prefs.ts` `keymap.ts`（只影响表现，不进存档） | `data/settings.ts` `data/bindings.ts` | `hud/settings.tsx` `hud/settings-keys.tsx` | 画质、界面缩放、镜头速度、血条、光柱过滤、镜头震动、飘字、四路音量、改键、鼠标锁定、切走自动暂停 |

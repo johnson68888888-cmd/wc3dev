@@ -42,7 +42,7 @@ export const SALVAGE_BONUS: Partial<Record<number, { mat: MatKey; odds: number }
 };
 /** One-click salvage of the backpack (the slots past HERO.slots): gear up to a quality the player picks (QUALITY
  *  order, `maxQ` by default: blue; at most `topQ`: purple), never what auto-salvage spares (gear/reclaim.ts spared:
- *  growth, set, legendary), soul box or artifact gear. */
+ *  growth, set, legendary) or artifact gear. */
 export const SALVAGE_BAG = { maxQ: 2, topQ: 3 } as const;
 
 /** Each smelt spends a batch. Both legion tracks use the same ascending point prices. */
@@ -101,6 +101,3 @@ export const GEM_SKILLS = {
   blademaster: ['dash', 'windwalk', 'bladestorm'],
   lichking: ['frostnova', 'raiseghoul', 'frostwyrm'],
 } as const;
-
-/** One blood forge per item. A backlash stays until cleansed. */
-export const BLOOD = { cost: 1, wash: 3, quench: 0.45, grow: 0.25, wound: 1.08, wither: 0.5 } as const;

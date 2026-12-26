@@ -44,7 +44,7 @@ test('locked or special offerings cannot be consumed, and an imprint needs confi
   G.hero.items[6] = other;
   const c = { t: 'promote', slot: 3, sacrifice: 6, legend: 'corpse', confirmed: true } as const;
   expect(command({ ...c, confirmed: false })).toBeTruthy();
-  for (const flags of [{ art: true }, { grow: 0 }, { ate: [] }, { keep: true }]) {
+  for (const flags of [{ art: true }, { grow: 0 }, { keep: true }]) {
     G.hero.items[6] = { ...other, ...flags };
     expect(command(c)).toBeTruthy();
     expect(G.mats.essence).toBe(4);

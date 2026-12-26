@@ -119,7 +119,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 116: the five calamities. 117: the arcane court. 119: solid things that dress the domains.
 // 120: the towers of the arcane court.
 // 121: the skills of the horde's elites and troops: wounds, silence, howls and leaps.
-export const SAVE_VERSION = 121;
+// 122: no blood forge, soul box or shop gear on Gear; no lookout or oil barrel.
+export const SAVE_VERSION = 122;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

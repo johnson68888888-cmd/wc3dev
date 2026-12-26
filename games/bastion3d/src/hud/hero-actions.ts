@@ -5,7 +5,6 @@ import { SKILL, type SkillKey } from '../data/skills.ts';
 import { fxMarker } from '../fx/order-marker.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { castCheck, learnCheck } from '../heroes/hero-skills.ts';
-import { selectNone } from '../input/picking.ts';
 import { inSubgroup, sel } from '../input/selection.ts';
 import { command } from '../sim/commands.ts';
 import { type Drop, G } from '../sim/game-state.ts';
@@ -13,7 +12,7 @@ import type { DropId } from '../sim/ids.ts';
 import type { Soldier } from '../units/units.ts';
 import { orderSelected, report, resumeIfPaused } from './actions.ts';
 import { switchForge } from './forge-panel.tsx';
-import { type Aim, aim, type ForgeAct, forgeMode, pendingTalent, refresh } from './state.ts';
+import { type Aim, aim, type ForgeAct, forgeMode, pendingTalent } from './state.ts';
 
 const isSkill = (a: Aim): a is SkillKey => a in SKILL;
 
@@ -116,17 +115,4 @@ export function takeForge(): boolean {
   const on = forgeMode.value !== '';
   if (on) switchForge('');
   return on;
-}
-
-/** The altar's devour button: enters devour mode and selects the hero, so its inventory shows the gear to feed. */
-export function devourAtAltar(): void {
-  const h = heroUnit();
-  if (forgeMode.value === 'devour' || !h) {
-    takeForge();
-    return;
-  }
-  forgeMode.value = 'devour';
-  selectNone();
-  sel.units.add(h);
-  refresh();
 }

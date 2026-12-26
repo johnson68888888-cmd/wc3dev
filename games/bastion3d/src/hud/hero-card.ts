@@ -1,22 +1,20 @@
 // Hero skill slots with independent upgrades, and the altar commands.
 
 import { heroPilot } from '../ai/control-state.ts';
-import { SOULBOX } from '../data/growth.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { craftCheck } from '../gear/artifact.ts';
-import { heroUnit } from '../heroes/hero.ts';
 import { castCheck, cdOf, learnCheck } from '../heroes/hero-skills.ts';
 import { t } from '../i18n/t.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
-import { reasonKey, reasonText, why } from '../sim/reason.ts';
+import { reasonKey, reasonText } from '../sim/reason.ts';
 import type { CardCmd, CardPage } from './card-cmd.ts';
-import { artText, devourRule } from './gear-text.ts';
-import { castSkill, craftArtifact, devourAtAltar, selHero, toggleAutocast } from './hero-actions.ts';
+import { artText } from './gear-text.ts';
+import { castSkill, craftArtifact, selHero, toggleAutocast } from './hero-actions.ts';
 import { skillHotkey } from './hotkeys.ts';
 import { artIcon } from './icons/carried.ts';
 import { skillLive } from './skill-live.ts';
 import { autoTip } from './skill-text.ts';
-import { aim, forgeMode } from './state.ts';
+import { aim } from './state.ts';
 
 /** The look of a cast button refused for `block`: swept while its cooldown runs, blue while short of mana, else greyed
  *  (a bladestorm spin also reads skillCd but has no cooldown to sweep). */
@@ -117,22 +115,5 @@ export function craftCmd(): CardCmd | null {
     run: craftArtifact,
     disabled: !!block,
     data: { 'data-craft': '' },
-  };
-}
-
-/** The altar's devour button: pick it, then click the gear to feed to the soul box carried. */
-export function devourCmd(): CardCmd {
-  const box = G.hero.items.find((it) => typeof it === 'object' && it?.ate !== undefined);
-  const block = !heroUnit() ? why('noHero') : box ? '' : why('noSoulBox', SOULBOX.name);
-  return {
-    act: 'forge',
-    icon: 'special:box',
-    name: t`吞噬`,
-    key: '',
-    tip: t`${devourRule()}。点它会选中英雄，再点击物品栏里的装备，右键或 Esc 退出${block ? t`。${reasonText(block)}` : ''}`,
-    run: devourAtAltar,
-    on: forgeMode.value === 'devour',
-    disabled: !!block,
-    data: { 'data-forge': 'devour' },
   };
 }

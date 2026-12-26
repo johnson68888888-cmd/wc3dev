@@ -116,12 +116,6 @@ export function buildingLamps(key: BuildingKey, base: RGB, rank: THREE.Node<'flo
   if (key === 'ballista') return sapphire(base);
   if (key === 'spike') return venom(base);
   if (key === 'tower') return windows(rank);
-  if (key === 'lookout') {
-    const lens = smoothstep(0.07, 0.16, length(p.sub(vec3(...G.lens)))).oneMinus();
-    return vec3(...G.glass)
-      .mul(lens)
-      .mul(sin(t.mul(1.7)).mul(0.52).add(1));
-  }
   if (key === 'shop') {
     const pane = smoothstep(0.55, 0.8, p.z).mul(smoothstep(0.92, 1.06, p.y).oneMinus());
     const glass = smoothstep(0.062, 0.29, base.b.sub(base.r)).mul(pane);

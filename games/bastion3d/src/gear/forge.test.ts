@@ -27,7 +27,7 @@ function give(g: Gear, slot = 0): void {
   heroRefresh();
 }
 
-test('salvage: each quality yields its materials; shop items and empty slots are refused', () => {
+test('salvage: each quality yields its materials; consumables and empty slots are refused', () => {
   withHero();
   for (let q = Q.white; q <= Q.orange; q++) {
     const before = { ...G.mats };
@@ -38,7 +38,7 @@ test('salvage: each quality yields its materials; shop items and empty slots are
       expect(G.mats[k as keyof typeof G.mats] - before[k as keyof typeof G.mats]).toBe(n);
   }
   expect(command({ t: 'salvage', slot: 0 })).toBe('emptySlot');
-  G.hero.items[1] = 'sword';
+  G.hero.items[1] = 'potion';
   expect(command({ t: 'salvage', slot: 1 })).toBe('shopNoForge');
 });
 
@@ -139,24 +139,24 @@ test('saves keep materials and upgrades', () => {
   expect(G.mats.essence).toBe(2);
 });
 
-test('one-click salvage: backpack gear up to blue breaks; worn, purple, locked, soul stay', () => {
+test('one-click salvage: backpack gear up to blue breaks; worn, purple, locked and artifact stay', () => {
   withHero();
   const bag = HERO.slots;
   const keep = {
     worn: sword(Q.white),
     purple: sword(Q.purple),
     locked: { ...sword(Q.blue), keep: true },
-    box: { ...sword(Q.blue), ate: [] },
+    art: { ...sword(Q.blue), art: true },
   };
   G.hero.items[0] = keep.worn;
   G.hero.items[bag] = sword(Q.white);
   G.hero.items[bag + 1] = sword(Q.blue);
   G.hero.items[bag + 4] = keep.locked;
-  G.hero.items[bag + 5] = keep.box;
+  G.hero.items[bag + 5] = keep.art;
   heroRefresh();
   const before = { ...G.mats };
   expect(command({ t: 'salvageBag', q: SALVAGE_BAG.maxQ })).toBe('');
-  expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, null, null, keep.locked, keep.box]);
+  expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, null, null, keep.locked, keep.art]);
   expect(G.hero.items[0]).toBe(keep.worn);
   expect(G.mats.scrap - before.scrap).toBe(SALVAGE[Q.white].scrap + SALVAGE[Q.blue].scrap);
   expect([0, 1]).toContain(G.mats.dust - before.dust);

@@ -126,7 +126,7 @@ function dispatch(s: Soldier, x: number, z: number): boolean {
 }
 function defend(): boolean {
   if (!home) return false;
-  const local = threat(home.x, home.z, BDEF.cc.sight);
+  const local = threat(home.x, home.z, P.home);
   let n = 0;
   let changed = false;
   for (const s of SOL) {

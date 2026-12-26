@@ -50,9 +50,7 @@ test('design/heroes.md states the power weights', () => {
   expect(md).toContain(
     `= ${P.dps} × 每秒持续输出（含暴击，每米射程 +${P.rangeAmp * 100}%）+ ${P.ehp} × 有效生命（扣掉护甲和闪避后的生命）+ ${P.spd} × 移速`,
   );
-  expect(md).toContain(
-    `每级已学技能 ${P.skill}、身上每件传奇或神器 ${P.legend}、每件套装件或带特效的商店装备 ${P.effect}`,
-  );
+  expect(md).toContain(`每级已学技能 ${P.skill}、身上每件传奇或神器 ${P.legend}、每件套装件 ${P.effect}`);
 });
 
 test('a zombie has power from its live stats: a fat one outweighs a walker, more health means more power', () => {

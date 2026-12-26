@@ -122,7 +122,7 @@ export const aim = signal<Aim | null>(null);
 /** Open talent tier and optional unconfirmed choice, local to the selected hero. */
 export const pendingTalent = signal<{ tier: number; pick?: number } | null>(null);
 /** A forge action waiting for an inventory slot click (hero-card.ts forge buttons), or ''. */
-export type ForgeAct = 'autoGear' | '' | 'salvage' | 'gearUp' | 'blood' | 'promote' | 'reroll' | 'socket' | 'devour';
+export type ForgeAct = 'autoGear' | '' | 'salvage' | 'gearUp' | 'promote' | 'reroll' | 'socket';
 export const forgeMode = signal<ForgeAct>('');
 /** Which non-modal inventory drawer is open above #inv (mutually exclusive with forgeMode and with each other). */
 export type HeroDrawer = '' | 'ready' | 'materials' | 'wish';

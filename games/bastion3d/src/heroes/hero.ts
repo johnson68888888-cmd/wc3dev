@@ -4,11 +4,10 @@
 import { STAT_CAP } from '../data/affixes.ts';
 import { unitDef } from '../data/def-shape.ts';
 import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind } from '../data/hero.ts';
-import { IDEF, ITEM_CD_GROUPS, type ItemCdGroup, type ItemDef, type ItemKey, isConsumable } from '../data/items.ts';
+import { IDEF, ITEM_CD_GROUPS, type ItemCdGroup, type ItemKey } from '../data/items.ts';
 import { SETS } from '../data/sets.ts';
 import type { DmgSkill, TalentDef } from '../data/skills.ts';
 import { UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
-import { backlash } from '../gear/backlash.ts';
 import { type Gear, gearStats } from '../gear/gear.ts';
 import { moveJewels } from '../gear/gems.ts';
 import { fitEarlyGear } from '../gear/pools.ts';
@@ -21,11 +20,13 @@ import { SOL, type Soldier } from '../units/units.ts';
 import { attrGrowth, gearAttrs, levelled } from './hero-attrs.ts';
 import { applyConsumable, buffStep, consumableCheck } from './item-use.ts';
 
-type StatBonus = Pick<ItemDef, 'hp' | 'dmg' | 'range' | 'spd' | 'rate' | 'armor' | 'crit' | 'evade'> & {
-  critMul?: number;
-  splash?: number;
-  recovery?: number;
-};
+/** What gear or a talent adds to the hero's stats (rate multiplies seconds per shot; crit, evade add odds). */
+type StatBonus = Partial<
+  Record<
+    'hp' | 'dmg' | 'range' | 'spd' | 'rate' | 'armor' | 'crit' | 'evade' | 'critMul' | 'splash' | 'recovery',
+    number
+  >
+>;
 /** What an inventory slot holds: a shop item (by key) or dropped gear. */
 export type Carried = ItemKey | Gear;
 
@@ -50,9 +51,6 @@ function addStats(d: UnitDef, b: StatBonus): void {
   d.evade = (d.evade ?? 0) + (b.evade ?? 0);
   if (b.critMul) d.critMul = (d.critMul ?? 1) + b.critMul;
 }
-
-/** A carried thing's stat bonus. */
-const carriedStats = (it: Carried): StatBonus => (typeof it === 'string' ? IDEF[it] : gearStats(it));
 
 /** The talents picked so far. */
 function pickedTalents(): TalentDef[] {
@@ -91,12 +89,11 @@ export function heroDef(): UnitDef {
   const d = attrGrowth(heroBaseDef(), gearAttrs());
   for (let s = 0; s < HERO.slots; s++) {
     const it = G.hero.items[s];
-    if (it) addStats(d, carriedStats(it));
+    if (typeof it === 'object' && it) addStats(d, gearStats(it));
   }
   for (const t of pickedTalents()) addStats(d, t);
   if (setPieces('hunter') >= 2) d.crit = (d.crit ?? 0) + SETS.hunter.crit;
   if (setPieces('wind') >= 2) d.rate /= 1 + SETS.wind.haste;
-  d.regen *= backlash('wither');
   d.crit = Math.min(d.crit ?? 0, STAT_CAP.crit);
   d.evade = Math.min(d.evade ?? 0, STAT_CAP.evade);
   return d;
@@ -172,23 +169,13 @@ export function takeOne(slot: number): void {
 
 export const itemAt = (slot: number): Carried | null => G.hero.items[slot] ?? null;
 
-/** True when the hero wears shop gear k in an equipment slot (0..HERO.slots - 1). Zero allocation. */
-export function hasShopItem(k: ItemKey): boolean {
-  const items = G.hero.items;
-  for (let s = 0; s < HERO.slots; s++) {
-    const it = items[s];
-    if (typeof it === 'object' && it?.shop === k) return true;
-  }
-  return false;
-}
-
 /** Why the hero can't use the item in `slot` now, or ''. Gear works while carried; consumables cool their group. */
 export function useCheck(slot: number): string {
   const key = itemAt(slot);
   if (!key) return why('emptySlot');
   const s = heroUnit();
   if (!s) return why('noHero');
-  if (typeof key === 'object' || !isConsumable(IDEF[key])) return why('gearEffect');
+  if (typeof key === 'object') return why('gearEffect');
   const d = IDEF[key];
   if (d.group && G.hero.itemCd[d.group] > 0) return why('itemCd');
   return consumableCheck(s, d);

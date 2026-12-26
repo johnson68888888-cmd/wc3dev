@@ -138,8 +138,8 @@ test('militia cuts infections from a destroyed timber home', () => {
 test('keep merlons expand both existing and future garrisons', () => {
   const tower = placeBuilding('tower', ...findSpot('tower'), true);
   learn('merlon');
-  const lookout = placeBuilding('lookout', ...findSpot('lookout'), true);
-  for (const b of [tower, lookout]) expect([b.st.garrison, b.garU.length]).toEqual([3, 3]);
+  const later = placeBuilding('tower', ...findSpot('tower'), true);
+  for (const b of [tower, later]) expect([b.st.garrison, b.garU.length]).toEqual([3, 3]);
 });
 test('consecrated oil leaves no usable bodies after tower or fire kills', () => {
   learn('oil');

@@ -3,9 +3,8 @@
 import type { Rng } from '@wc3dev/core';
 import { type AffixKey, GEAR, type GearKey, slotOf } from '../data/affixes.ts';
 import { type Jewel, UPGRADE } from '../data/forge.ts';
-import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
-import { type ArtifactDef, HERO } from '../data/hero.ts';
-import { IDEF, type ItemKey, SHOP_BASE, SHOP_LV_GOLD } from '../data/items.ts';
+import { BLOODBLADE } from '../data/growth.ts';
+import type { ArtifactDef } from '../data/hero.ts';
 import { LEGEND, LEGEND_POOL, type LegendKey, WISH_WEIGHT } from '../data/legend.ts';
 import { LOOT, LOOT_STREAM } from '../data/loot.ts';
 import { Q, QUALITY } from '../data/quality.ts';
@@ -14,12 +13,12 @@ import { t } from '../i18n/t.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { pickAffix, rollAffix } from './affix-roll.ts';
 import { ensureHoles, jewelStats } from './gems.ts';
-import { affixPool, dropBases, heroBase, shopDef } from './pools.ts';
+import { affixPool, dropBases, heroBase } from './pools.ts';
 import { type SkillAffix, skillRoll } from './skill-gear.ts';
 import { effective, scalesWithBlow, slotLevel, tierValue } from './upgrade.ts';
 
 /** A rolled affix: its key, value (rate: fraction off the seconds per shot) and tier (1 best, AFFIX_TIERS; absent on
- *  affixes that do not roll by tier: devoured or legacy ones). */
+ *  affixes that do not roll by tier: legacy ones). */
 export interface Affix {
   k: AffixKey;
   v: number;
@@ -33,7 +32,6 @@ export interface Gear {
   lv: number;
   aff: Affix[];
   leg?: LegendKey;
-  blood?: 'temper' | 'grow' | 'wound' | 'wither' | 'washed';
   /** A paid inscription stays on its item across saves and inventory moves. */
   ink?: { index: number; choices: Affix[] };
   /** a set piece: its set and piece index (data/sets.ts) */
@@ -46,14 +44,9 @@ export interface Gear {
   holes?: (Jewel | null)[];
   /** growth gear (data/growth.ts): hero kills while carried */
   grow?: number;
-  /** a soul box (data/growth.ts SOULBOX): the affixes it devoured, and which one awakening locked (× lockMul) */
-  ate?: Affix[];
-  lock?: number;
   /** the hero's artifact (data/artifact.ts), crafted at an altar */
   art?: boolean;
-  /** bought at a shop: the shop item (data/items.ts) whose stats and effect it carries */
-  shop?: ItemKey;
-  /** locked by the player (middle click): never salvaged, sold, devoured or reclaimed */
+  /** locked by the player (middle click): never salvaged, sold or reclaimed */
   keep?: boolean;
   /** a skill affix (data/skill-affixes.ts; skill-gear.ts): the skill, its value and tier */
   sk?: SkillAffix;
@@ -63,22 +56,14 @@ export interface Gear {
  *  change the same object in place, so the reference alone does not). */
 export function gearVer(g: Gear): string {
   const sock = g.holes?.map((j) => j ?? '-').join(',') ?? '';
-  let v = `${g.q}.${g.lv}.${slotLevel(g)}.${sock}.${g.grow ?? ''}.${g.ate?.length ?? ''}`;
+  let v = `${g.q}.${g.lv}.${slotLevel(g)}.${sock}.${g.grow ?? ''}`;
   v += `.${g.keep ? 1 : 0}.${g.leg ?? ''}.${g.sk?.k ?? ''}${g.sk?.v ?? ''}`;
   for (const a of g.aff) v += `.${a.k}${a.v}`;
-  if (g.blood) v += `.${g.blood}`;
   return g.ink ? v + JSON.stringify(g.ink) : v;
 }
 
 /** The equipment slot (0..5, data/affixes.ts GEAR_SLOTS) g is worn in. */
 export const gearSlot = (g: Gear): number => slotOf(g.base);
-
-/** Shop item k as white gear of its slot (k must have one). */
-export function shopGear(k: ItemKey): Gear {
-  const d = IDEF[k];
-  const base = heroBase(SHOP_BASE[d.slot ?? 'trinket']);
-  return { base, q: Q.white, lv: Math.max(1, Math.round(d.gold / SHOP_LV_GOLD)), aff: [], shop: k };
-}
 
 function pick<T>(list: readonly T[], r: Rng): T {
   return list[Math.floor(r() * list.length)] as T;
@@ -133,21 +118,13 @@ export function rollArtifact(A: ArtifactDef, lv: number, r: Rng): Gear {
   return g;
 }
 
-/** The soul box at item level lv, empty. */
-export function rollSoulbox(lv: number, r: Rng): Gear {
-  const g = rollOn(SOULBOX.base, SOULBOX.q, lv, r);
-  g.ate = [];
-  return g;
-}
-
-/** Growth gear: the blood blade (a weapon) or a soul box (a trinket). */
-export const isGrowth = (g: Gear): boolean => g.grow !== undefined || g.ate !== undefined;
+/** Growth gear: the blood blade. */
+export const isGrowth = (g: Gear): boolean => g.grow !== undefined;
 
 /** Attack a growth item adds now. */
 export const growthDmg = (g: Gear): number => Math.min(BLOODBLADE.cap, Math.floor((g.grow ?? 0) / BLOODBLADE.per));
 /** A growth item at its cap: awakened. */
-export const awakened = (g: Gear): boolean =>
-  g.ate ? g.ate.length >= SOULBOX.max : g.grow !== undefined && growthDmg(g) >= BLOODBLADE.cap;
+export const awakened = (g: Gear): boolean => g.grow !== undefined && growthDmg(g) >= BLOODBLADE.cap;
 
 /** An item on `base`: its main affix (one tier better), then distinct random ones. */
 function rollOn(key: GearKey, q: number, lv: number, r: Rng): Gear {
@@ -193,21 +170,7 @@ function affixMul(g: Gear, level = slotLevel(g)): number {
   return 1 + UPGRADE.step * effective(g, level);
 }
 
-/** Adds shop item k's stats to b. */
-function addShop(b: GearStats, k: ItemKey): void {
-  const d = shopDef(k);
-  b.recovery += d.recovery ?? 0;
-  b.hp += d.hp ?? 0;
-  b.dmg += d.dmg ?? 0;
-  b.range += d.range ?? 0;
-  b.spd += d.spd ?? 0;
-  b.rate *= d.rate ?? 1;
-  b.armor += d.armor ?? 0;
-  b.crit += d.crit ?? 0;
-  b.evade += d.evade ?? 0;
-}
-
-/** g's affixes (affixMul applied) and devoured ones as one stat bonus. */
+/** g's affixes (affixMul applied) as one stat bonus. */
 export function gearStats(g: Gear): GearStats {
   const b: GearStats = {
     splash: 0,
@@ -233,26 +196,19 @@ export function gearStats(g: Gear): GearStats {
   }
   jewelStats(g, b);
   b.dmg += growthDmg(g);
-  if (g.shop) addShop(b, g.shop);
   for (const [i, a] of g.aff.entries()) if (!scalesWithBlow(g, a)) addAffix(b, a.k, effectiveValue(g, a, i));
-  g.ate?.forEach((a, i) => {
-    addAffix(b, a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v);
-  });
   return b;
 }
 
 /** Gold for selling g at a shop. */
 export function gearSell(g: Gear): number {
-  if (g.shop) return Math.floor(IDEF[g.shop].gold * HERO.sell);
   return Math.round(QUALITY[g.q].sell * (LOOT.sellLvBase + LOOT.sellLvStep * g.lv));
 }
 
 /** A legend, set piece, growth item or artifact: its own name; else quality and base. */
 function ownName(g: Gear): string {
-  if (g.shop) return shopDef(g.shop).name;
   if (g.art) return heroKindDef().artifact?.name ?? t`神器`;
   if (g.grow !== undefined) return `${awakened(g) ? t`觉醒·` : ''}${BLOODBLADE.name}`;
-  if (g.ate) return `${awakened(g) ? t`觉醒·` : ''}${SOULBOX.name}`;
   if (g.leg) return LEGEND[g.leg].name;
   if (g.set) return SETS[g.set].pieces[g.piece ?? 0].name;
   return t`${QUALITY[g.q].grade}${GEAR[g.base].name}`;

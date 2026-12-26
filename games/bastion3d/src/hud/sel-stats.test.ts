@@ -21,9 +21,9 @@ test('the crit tip names the rolled multiplier', () => {
 test('the garrison tip names range and attack only where the building has its own weapon', () => {
   freshGame();
   const tower = placeBuilding('tower', ...findSpot('tower'), true);
-  const look = placeBuilding('lookout', ...findSpot('lookout'), true);
+  const keep = placeBuilding('cc', ...findSpot('cc'), true);
   expect(garrisonLines(tower)[0]).toContain(`射程 +${GARRISON.range}`);
-  expect(garrisonLines(look)[0]).not.toContain('射程');
-  expect(garrisonLines(look)[0]).toContain(`受到伤害 -${Math.round(GARRISON.armor * 100)}%`);
-  expect(garrisonLines(look)[1]).toContain(`射程 +${GARRISON.shotRange}`);
+  expect(garrisonLines(keep)[0]).not.toContain('射程');
+  expect(garrisonLines(keep)[0]).toContain(`受到伤害 -${Math.round(GARRISON.armor * 100)}%`);
+  expect(garrisonLines(keep)[1]).toContain(`射程 +${GARRISON.shotRange}`);
 });

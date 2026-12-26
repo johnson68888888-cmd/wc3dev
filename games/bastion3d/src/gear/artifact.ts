@@ -14,7 +14,7 @@ import { lootLevel } from './loot.ts';
 import { carryCheck, pickupSlot } from './pickup.ts';
 
 /** A finished altar within reach of (x, z). */
-export function nearAltar(x: number, z: number): Building | undefined {
+function nearAltar(x: number, z: number): Building | undefined {
   return nearBuilding(x, z, ALTAR_REACH, (b) => b.def.key === 'altar');
 }
 

@@ -6,7 +6,6 @@ import { AWAKENING } from '../data/awakening.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from '../data/event-fx.ts';
 import { FLOAT_TEXT } from '../data/float-text.ts';
 import { JEWEL_KEYS, MATS, type MatCost, UPGRADE } from '../data/forge.ts';
-import { SOULBOX } from '../data/growth.ts';
 import { AWAKEN_RITE } from '../data/hero-rites.ts';
 import { QUALITY } from '../data/quality.ts';
 import { type Gear, gearLook, gearName, upTier } from '../gear/gear.ts';
@@ -15,7 +14,7 @@ import { heroUnit } from '../heroes/hero.ts';
 import { heroCastStart } from '../heroes/hero-view.ts';
 import { relicFx } from '../heroes/relic-fx.ts';
 import { startRite } from '../heroes/rite-calls.ts';
-import { bloodLabel, matCostText, matsText } from '../hud/gear-text.ts';
+import { matCostText, matsText } from '../hud/gear-text.ts';
 import { lootBanner, msg, SESSION } from '../hud/state.ts';
 import { t } from '../i18n/t.ts';
 import { codexSeen } from '../meta/codex.ts';
@@ -161,27 +160,11 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
       msg(t`天亮了，尸潮退去：趁白天去清剿野怪营地`, 'good');
     },
   ],
-  [
-    E.blood,
-    (_x, _y, _z, slot, bad) => {
-      if (bad) Snd.deny();
-      else Snd.forge(true);
-      const g = G.hero.items[slot];
-      if (g && typeof g === 'object' && g.blood) msg(t`血铸 · ${bloodLabel[g.blood]}`);
-    },
-  ],
   [E.relic, relicFx],
   [E.gearUp, gearUp],
   [E.gearReroll, reroll],
   [E.stoneGot, stoneGot],
   [E.socketed, socketed],
   [E.awakened, (x, y, z, _v, slot) => ceremony(x, y, z, slot, t`装备觉醒了！`, t`装备觉醒`)],
-  [
-    E.devoured,
-    (x, y, z, n) => {
-      play(EVENT_FX.forge, x, y, z);
-      msg(t`${SOULBOX.name}吞噬了一件装备（${n} / ${SOULBOX.max}）`, 'good');
-    },
-  ],
   [E.artMade, (x, y, z, _v, slot) => ceremony(x, y, z, slot, t`神器合成完成！`, t`英雄神器`)],
 ];

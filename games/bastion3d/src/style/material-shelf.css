@@ -249,30 +249,3 @@
 .inv .inv-head .sort + .sort {
   margin-left: 5px;
 }
-.inv .slot[data-blood] {
-  --forge-ink: #ffd47c;
-  animation: temper-flare 0.94s ease-out;
-}
-.inv .slot:is([data-blood="wound"], [data-blood="wither"]) {
-  --forge-ink: #ff3939;
-  animation: backlash-flare 0.86s ease-out;
-}
-@keyframes temper-flare {
-  18% {
-    filter: brightness(2.5);
-    box-shadow: 0 0 26px var(--forge-ink);
-  }
-}
-@keyframes backlash-flare {
-  15%,
-  40%,
-  65% {
-    translate: 2px;
-    box-shadow: 0 0 26px var(--forge-ink);
-    filter: sepia(1) saturate(9) hue-rotate(316deg);
-  }
-  25%,
-  55% {
-    translate: -3px;
-  }
-}

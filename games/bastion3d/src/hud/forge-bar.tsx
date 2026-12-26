@@ -1,21 +1,19 @@
-// The forge toolbar over the hero inventory (分解 / 强化 / 铭刻 / 镶嵌 near a shop, 吞噬 near an altar) and the
-// backpack's one-click salvage. Plain render helpers called from Inventory: no hooks and no signal reads (a signal
-// read would make Inventory signal-driven, and @preact/signals would then skip its re-renders with the panel).
+// The forge toolbar over the hero inventory (分解 / 强化 / 铭刻 / 升品 / 镶嵌, anywhere) and the backpack's one-click salvage.
+// Plain render helpers called from Inventory: no hooks and no signal reads (a signal read would make Inventory
+// signal-driven, and @preact/signals would then skip its re-renders with the panel).
 
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { PREFS } from '../app/prefs.ts';
 import { REROLL, SALVAGE, SALVAGE_BONUS, UPGRADE } from '../data/forge.ts';
-import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
-import { devourGate } from '../gear/devour.ts';
 import { bagSalvageCheck, bagSalvageSlots, forgeHere } from '../gear/forge.ts';
 import { t } from '../i18n/t.ts';
 import { reasonText } from '../sim/reason.ts';
 import { salvageBag, stepSalvageQ } from './actions.ts';
 import { closeHeroDrawer, closeWorkshop } from './forge-panel.tsx';
 import { pctOf } from './format.ts';
-import { devourRule, matCostText, matsText } from './gear-text.ts';
+import { matCostText, matsText } from './gear-text.ts';
 import { pickForge } from './hero-actions.ts';
 import { type ForgeAct, forgeMode } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
@@ -27,10 +25,8 @@ const FORGE_NAME = {
   salvage: t`分解`,
   gearUp: t`强化`,
   reroll: t`铭刻`,
-  blood: t`血铸`,
   promote: t`升品`,
   socket: t`镶嵌`,
-  devour: t`吞噬`,
 } as const satisfies Record<Forge, string>;
 const FORGES = Object.keys(FORGE_NAME) as Forge[];
 
@@ -45,21 +41,12 @@ const forgeTip = (k: Forge): string => {
       return t`所有词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}（100% 成功）`;
     case 'promote':
       return t`蓝升紫花 1 颗升品石，紫升橙花 3 颗，选择传奇或刻印`;
-    case 'blood':
-      return t`紫橙装限一次，消耗 1 颗升品石。反噬可花 3 颗铭刻石洗去`;
     case 'reroll':
       return t`花 ${matCostText(REROLL.cost)} 选择一条副词条，三选一或保留`;
     case 'socket':
       return t`点装备，选择孔和库存宝石，取下免费`;
-    case 'devour':
-      return devourRule();
   }
 };
-
-/**
- * Why forge action k can't be picked now (the first four work anywhere, devour needs a hungry soul box at an altar).
- */
-const forgeBlock = (k: Forge): string => (k === 'devour' ? devourGate() : forgeHere());
 
 /** The toolbar: pick an action, then click gear slots until right click or Esc; greyed with the reason when out of
  *  reach. The picked one wears the chosen look (style/chooser.css). */
@@ -68,7 +55,7 @@ export function renderForgeBar(): JSX.Element {
   return (
     <fieldset class="forge-bar" aria-label={t`锻造`}>
       {FORGES.map((k) => {
-        const block = forgeBlock(k);
+        const block = forgeHere();
         const lines = (): string[] => [
           forgeTip(k),
           t`选好后逐件点击装备，右键或 Esc 退出`,
@@ -104,7 +91,7 @@ export function renderBagSalvage(): JSX.Element {
   const n = bagSalvageSlots(q).length;
   const lines = (): string[] => [
     t`按右侧品质档位分解背包所有${QUALITY[q].name}及以下装备，共 ${n} 件`,
-    t`保护锁定、铭刻中、成长装备和${SOULBOX.name}；若只分解无提升蓝装请用「整备 → 分解多余」`,
+    t`保护锁定、铭刻中和成长装备；若只分解无提升蓝装请用「整备 → 分解多余」`,
     block ? reasonText(block) : t`材料：${matsText()}`,
   ];
   return (

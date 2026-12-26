@@ -13,5 +13,7 @@ export const ALLY_PLAN = {
   guard: 3,
   post: 8,
   threat: 34,
+  /** radius round the ally's own command centre that its guards answer */
+  home: 18,
   priorities: { maintain: 3.5, build: 3, train: 4, defend: 5 },
 } as const;

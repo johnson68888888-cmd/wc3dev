@@ -91,7 +91,7 @@ function ReadyRow(): JSX.Element {
         off={!slots.length}
         tip={
           slots.length
-            ? t`仅分解 ${slots.length} 件无战力提升的蓝装及以下装备（保护锁定、铭刻中与带宝石/血铸装备）`
+            ? t`仅分解 ${slots.length} 件无战力提升的蓝装及以下装备（保护锁定、铭刻中与带宝石的装备）`
             : t`背包里没有无提升的多余蓝装及以下装备`
         }
         onClick={melt}

@@ -122,7 +122,7 @@ const emptyFootprint = (): Footprint => ({ ix0: 0, iz0: 0, cells: [], cx: 0, cz:
 
 export function levelStats(key: BuildingKey, lv: number, f = HUMAN, base: BuildingDef = BDEF[key]): Stats {
   const st = lv <= 1 ? base : { ...base, ...UPG[key]?.[lv - 2] };
-  return f === HUMAN && G.doctrines.merlon && (key === 'tower' || key === 'lookout')
+  return f === HUMAN && G.doctrines.merlon && key === 'tower'
     ? { ...st, garrison: (st.garrison ?? 0) + DOCTRINE_FX.merlon.posts }
     : st;
 }

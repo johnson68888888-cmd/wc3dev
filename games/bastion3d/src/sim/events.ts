@@ -101,12 +101,10 @@ export const E = {
   stoneGot: 49,
   /** x, z = the hero, id = stone index in JEWEL_KEYS (-1: socket emptied): a socket turned */
   socketed: 50,
-  /** x, z = the hero, id = inventory slot: growth gear reached its cap (or a soul box its last meal) and awakened */
+  /** x, z = the hero, id = inventory slot: growth gear reached its cap and awakened */
   awakened: 52,
   /** x, z = the hero, id = inventory slot: the hero's artifact crafted at an altar */
   artMade: 53,
-  /** x, z = the hero, v = affixes the box holds now, id = its slot: a soul box devoured gear */
-  devoured: 54,
   /** x, z = the struck zombie, v = radius: the hero's melee hit cleaved the zombies around it */
   cleave: 55,
   /** x, z = the tree's cell centre, v = fall angle, id = cell index: a tree was felled (grid.ts fellTree) */
@@ -205,8 +203,6 @@ export const E = {
   fatherFall: 102,
   /** Legendary cast at x,z with radius v, effect id. */
   relic: 103,
-  /** inventory slot, 1 on backlash */
-  blood: 104,
   /** Origin, yaw, initial radius and signed hero index (negative on critical hits). */
   forgeWave: 105,
   /** Secondary contact at x,z, with direction v and hero index id. */

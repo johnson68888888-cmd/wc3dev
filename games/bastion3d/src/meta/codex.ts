@@ -1,7 +1,7 @@
 // The codex across games (legacy record): legends, set pieces and special gear the hero has carried once; a full
 // page pays its shards once. View side: reads carried gear, never the sim's state.
 import { CODEX } from '../data/codex.ts';
-import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
+import { BLOODBLADE } from '../data/growth.ts';
 import { HERO_KINDS, HEROES, type HeroKindDef } from '../data/hero.ts';
 import { LEGEND, LEGEND_KEYS } from '../data/legend.ts';
 import { SET_KEYS, SETS } from '../data/sets.ts';
@@ -29,11 +29,7 @@ export const CODEX_PAGES: readonly { key: string; name: string; entries: CodexEn
   {
     key: 'special',
     name: t`特殊`,
-    entries: [
-      { id: 'blade', name: BLOODBLADE.name },
-      { id: 'box', name: SOULBOX.name },
-      ...HERO_KINDS.flatMap((k) => artEntry(HEROES[k])),
-    ],
+    entries: [{ id: 'blade', name: BLOODBLADE.name }, ...HERO_KINDS.flatMap((k) => artEntry(HEROES[k]))],
   },
 ];
 
@@ -42,7 +38,6 @@ export function codexId(g: Gear): string {
   if (g.leg) return `leg:${g.leg}`;
   if (g.set) return `set:${g.set}:${g.piece ?? 0}`;
   if (g.grow !== undefined) return 'blade';
-  if (g.ate) return 'box';
   return g.art ? (heroKindDef().artifact?.codexId ?? '') : '';
 }
 

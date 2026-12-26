@@ -39,7 +39,6 @@ function affixOk(a: unknown): a is Gear['aff'][number] {
 
 /** Validity of each optional field (a present one must pass). */
 const OPTIONAL: Record<string, (v: unknown) => boolean> = {
-  blood: (v) => v === 'temper' || v === 'grow' || v === 'wound' || v === 'wither' || v === 'washed',
   ink: (v) =>
     isObj(v) && Object.keys(v).length === 2 && intIn(v.index, 1, MAX_AFFIX) && affixes(v.choices)?.length === 3,
   leg: (v) => key<LegendKey>(LEGEND_KEYS, v),
@@ -47,9 +46,7 @@ const OPTIONAL: Record<string, (v: unknown) => boolean> = {
   piece: (v) => intIn(v, 0, 2),
   heir: (v) => intIn(v, 1, MAX_LV),
   holes: (v) => Array.isArray(v) && v.length <= 2 && v.every((j) => j === null || key(JEWEL_KEYS, j)),
-  ate: (v) => affixes(v) !== null,
   grow: (v) => intIn(v, 0, 1e6),
-  lock: (v) => intIn(v, 0, MAX_AFFIX),
   sk: (v) =>
     isObj(v) &&
     Object.keys(v).length === 3 &&

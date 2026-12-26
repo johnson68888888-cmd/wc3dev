@@ -1,5 +1,5 @@
 // Hero rules: the altar summons one hero at a time, revives it with level and items kept; kills nearby
-// level it up; gear bought near a shop is worn in its slot, potions heal and are used up, selling refunds part;
+// level it up; potions heal and are used up, selling refunds part;
 // stackable items share a slot up to their stack, are sold and drunk one at a time, and their group cools down.
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
@@ -11,7 +11,7 @@ import { UDEF } from '../data/units.ts';
 import { HERO_ATTRS, PER_POINT } from '../data/vitals.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { findSpot, freshGame, runSim, withHero } from '../dev/test-fixtures.ts';
-import type { Gear } from '../gear/gear.ts';
+import { type Gear, gearSell } from '../gear/gear.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { command } from '../sim/commands.ts';
@@ -20,10 +20,12 @@ import { G, wallet } from '../sim/game-state.ts';
 import { SOL, uDamage } from '../units/units.ts';
 import { zKill } from '../zombies/zombie-damage.ts';
 import { zSpawn } from '../zombies/zombies.ts';
-import { heroUnit, stackOf } from './hero.ts';
+import { heroRefresh, heroUnit, stackOf } from './hero.ts';
 
 /** The armor slot (index in GEAR_SLOTS). */
 const ARMOR = 3;
+
+const mail = (): Gear => ({ base: 'mail', q: 1, lv: 1, aff: [{ k: 'armor', v: 4 }] });
 
 test('one hero: a second summon is refused, at this altar or another, until it falls', () => {
   const { altar, hero } = withHero();
@@ -58,7 +60,8 @@ test.each(HERO_KINDS)('%s can be picked with no resources and cancelling earns n
 
 test('a fallen hero leaves no walker; the altar charges a fixed revival fee, keeping level and items', () => {
   const { altar, hero } = withHero();
-  command({ t: 'buy', item: 'armor' });
+  G.hero.items[ARMOR] = { ...mail(), aff: [{ k: 'hp', v: 180 }] };
+  heroRefresh();
   G.hero.xp = HERO.xpTo[0];
   runSim(0.1);
   const lv = G.hero.level;
@@ -85,7 +88,7 @@ test('a fallen hero leaves no walker; the altar charges a fixed revival fee, kee
   expect(G.hero.upgrades[G.hero.kind][0]).toBe(7);
   expect(G.hero.level).toBe(lv);
   const W = HERO_ATTRS.watcher;
-  expect(back?.def.hp).toBeCloseTo(UDEF.hero.hp + W.gain.str * PER_POINT.hp + (IDEF.armor.hp ?? 0), 6);
+  expect(back?.def.hp).toBeCloseTo(UDEF.hero.hp + W.gain.str * PER_POINT.hp + 180, 6);
   expect(back?.hp).toBe(back?.def.hp);
 });
 
@@ -104,37 +107,33 @@ test('kills within xpRange of the hero give xp by zombie health; enough xp level
   expect(hero.hp).toBe(hero.def.hp);
 });
 
-test('shopping: near a shop only; gear to its slot, else the backpack; a full pack refuses; selling refunds', () => {
+test('shopping: near a shop only; consumables fill the bar; gear sells into the vault', () => {
   const { shop, hero } = withHero();
-  const g0 = wallet(HUMAN).gold;
+  const start = wallet(HUMAN).gold;
+  expect(start).toBeGreaterThan(0);
   wallet(HUMAN).gold = 1e5;
-  expect(command({ t: 'buy', item: 'sword' })).toBe('');
-  expect(wallet(HUMAN).gold).toBe(1e5 - IDEF.sword.gold);
-  expect((G.hero.items[0] as Gear).shop).toBe('sword');
-  expect(hero.def.dmg).toBe(UDEF.hero.dmg + (IDEF.sword.dmg ?? 0));
-  command({ t: 'buy', item: 'gloves' });
-  expect((G.hero.items[1] as Gear).shop).toBe('gloves');
-  expect(hero.def.rate).toBeCloseTo(UDEF.hero.rate * (IDEF.gloves.rate ?? 1));
-  for (let k = 0; k <= POT0 - BAG0; k++) expect(command({ t: 'buy', item: 'boots' })).toBe('');
-  expect(command({ t: 'buy', item: 'boots' })).toBe('bagFull');
-  expect(command({ t: 'buy', item: 'potion' })).toBe(''); // the consumable bar is apart
-  expect(command({ t: 'sell', slot: 0 })).toBe('vaultFull');
+  const room = (HERO_TOTAL_SLOTS - POT0) * stackOf('potion');
+  for (let k = 0; k < room; k++) expect(command({ t: 'buy', item: 'potion' })).toBe('');
+  expect(wallet(HUMAN).gold).toBe(1e5 - room * IDEF.potion.gold);
+  expect(command({ t: 'buy', item: 'potion' })).toBe('bagFull');
+  G.hero.items[ARMOR] = mail();
+  heroRefresh();
+  expect(command({ t: 'sell', slot: ARMOR })).toBe('vaultFull');
   wallet(HUMAN).gold = 1000;
-  const g1 = wallet(HUMAN).gold;
-  expect(command({ t: 'sell', slot: 0 })).toBe('');
-  expect(wallet(HUMAN).gold).toBe(g1 + Math.floor(IDEF.sword.gold * HERO.sell));
-  expect(hero.def.dmg).toBe(UDEF.hero.dmg);
+  expect(command({ t: 'sell', slot: ARMOR })).toBe('');
+  expect(wallet(HUMAN).gold).toBe(1000 + gearSell(mail()));
+  expect(hero.def.armor).toBe(UDEF.hero.armor);
   hero.x = shop.x + shop.def.w / 2 + HERO.shopR + 4;
   runSim(0.05);
   expect(command({ t: 'buy', item: 'potion' })).toBe('nearShop');
-  expect(command({ t: 'sell', slot: 1 })).toBe('nearShop');
-  expect(g0).toBeGreaterThan(0);
+  expect(command({ t: 'sell', slot: POT0 })).toBe('nearShop');
 });
 
 test('a potion heals up to full and is used up; gear cannot be used; worn gear moves only to its slot', () => {
   const { hero } = withHero();
   command({ t: 'buy', item: 'potion' });
-  command({ t: 'buy', item: 'armor' });
+  G.hero.items[ARMOR] = mail();
+  heroRefresh();
   expect(command({ t: 'use', slot: POT0 })).toBe('hpFull');
   expect(command({ t: 'use', slot: ARMOR })).toBe('gearEffect');
   hero.hp = 10;
@@ -145,13 +144,14 @@ test('a potion heals up to full and is used up; gear cannot be used; worn gear m
   expect(command({ t: 'moveItem', from: ARMOR, to: BAG0 })).toBe('');
   expect(hero.def.armor).toBe(UDEF.hero.armor);
   expect(command({ t: 'moveItem', from: BAG0, to: ARMOR })).toBe('');
-  expect(hero.def.armor).toBe((UDEF.hero.armor ?? 0) + (IDEF.armor.armor ?? 0));
+  expect(hero.def.armor).toBe((UDEF.hero.armor ?? 0) + 4);
   expect(command({ t: 'moveItem', from: 1, to: HERO_TOTAL_SLOTS + 1 })).toBe('noSlot');
 });
 
 test('a save keeps the hero: kind, level, items and its derived stats', () => {
   const { hero } = withHero();
-  command({ t: 'buy', item: 'scope' });
+  G.hero.items[ARMOR] = mail();
+  heroRefresh();
   G.hero.xp = HERO.xpTo[0];
   runSim(0.1);
   const s = saveGame();
@@ -164,7 +164,7 @@ test('a save keeps the hero: kind, level, items and its derived stats', () => {
   loadGame(s);
   expect(G.hero.kind).toBe(kind);
   expect(heroUnit()?.def).toEqual(def);
-  expect((G.hero.items[5] as Gear).shop).toBe('scope');
+  expect(G.hero.items[ARMOR]).toEqual(mail());
 });
 
 const P = IDEF.potion;

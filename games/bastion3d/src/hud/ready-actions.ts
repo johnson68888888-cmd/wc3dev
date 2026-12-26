@@ -11,7 +11,7 @@ import { gearGain } from '../units/power.ts';
 export function spares(): number[] {
   return bagSalvageSlots(Q.blue).filter((i) => {
     const g = gearAt(i);
-    return !!g && !g.blood && !g.holes?.some(Boolean) && gearGain(g) <= 0;
+    return !!g && !g.holes?.some(Boolean) && gearGain(g) <= 0;
   });
 }
 export function betterCount(): number {

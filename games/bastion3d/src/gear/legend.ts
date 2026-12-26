@@ -4,11 +4,10 @@ import { MORNINGSTAR } from '../data/artifact.ts';
 import { type AtkType, SPELL_ATK } from '../data/damage.ts';
 import { BLOODBLADE } from '../data/growth.ts';
 import { HERO, type HeroKind } from '../data/hero.ts';
-import { IDEF } from '../data/items.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
 import { PERK_VAL, SKILL, SKILL_KEYS, type SkillKey } from '../data/skills.ts';
 import { ZT } from '../data/zombies.ts';
-import { hasShopItem, heroRefresh } from '../heroes/hero.ts';
+import { heroRefresh } from '../heroes/hero.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { SRC, setSrc } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
@@ -90,13 +89,12 @@ function growKill(): void {
   }
 }
 
-/** A hero shot/blow of `dmg` landed: vampiric mask, bloodlust, cleaveLeech and an awakened blood blade (not the soul
- *  box: its awakening boosts its strongest affix) heal the hero. */
+/** A hero shot/blow of `dmg` landed: bloodlust, cleaveLeech and an awakened blood blade heal the hero. */
 export function heroSteal(dmg: number): void {
   const items = G.hero.items;
   const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
   if (!s?.alive) return;
-  let share = hasShopItem('vampMask') ? (IDEF.vampMask.lifesteal ?? 0) : 0;
+  let share = 0;
   const bLv = G.hero.skills.bloodlust;
   if (bLv) share += SKILL.bloodlust.steal[bLv - 1] + skillGear('bloodlust');
   if (hasPerk('cleaveLeech')) share += PERK_VAL.cleaveLeech.steal;
@@ -133,13 +131,10 @@ const frostVisit = (j: number): void => {
   if (Z.state[j] !== ZSTATE.dying) zStatusAdd(j, 'slow', frostDur);
 };
 
-/** A hero shot/blow landed on zombie i: thunder bow, frost orb / frostTip chill, and crit AoE waves. */
+/** A hero shot/blow landed on zombie i: thunder bow, frostTip chill, and crit AoE waves. */
 export function heroShotLanded(i: number, crit = false, dmg = 0): void {
   if (legendOn('thunder') && SR.hero() < T.chance) arc(i, T.jumps, T.r, T.dmg, SPELL_ATK);
-  if (hasShopItem('frostOrb')) {
-    frostDur = IDEF.frostOrb.frostDur ?? 3;
-    zEach(Z.x[i], Z.z[i], IDEF.frostOrb.frostR ?? 2.5, frostVisit);
-  } else if (hasPerk('frostTip')) {
+  if (hasPerk('frostTip')) {
     frostDur = PERK_VAL.frostTip.dur;
     zEach(Z.x[i], Z.z[i], PERK_VAL.frostTip.r, frostVisit);
   }

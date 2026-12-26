@@ -7,7 +7,7 @@ import { CODEX } from '../data/codex.ts';
 import { LOOT_CEREMONY } from '../data/event-fx.ts';
 import { GEM_VALUES, JEWELS, MATS, type MatCost, REROLL, SALVAGE, SALVAGE_BONUS, UPGRADE } from '../data/forge.ts';
 import { DIFFICULTIES } from '../data/game.ts';
-import { BLOODBLADE, GROWTH, SOULBOX } from '../data/growth.ts';
+import { BLOODBLADE, GROWTH } from '../data/growth.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { LEGACY, TREE, TREE_KEYS } from '../data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from '../data/legend.ts';
@@ -18,7 +18,7 @@ import { SKILL_AFFIX, SKILL_AFFIX_ROLL } from '../data/skill-affixes.ts';
 import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from '../data/trials.ts';
 import { UDEF } from '../data/units.ts';
 import { pctOf } from '../hud/format.ts';
-import { artText, devourRule, growthRule, legendText, matCostText, setText, treeStep } from '../hud/gear-text.ts';
+import { artText, growthRule, legendText, matCostText, setText, treeStep } from '../hud/gear-text.ts';
 import { skillAffixText } from '../hud/skill-text.ts';
 import { CODEX_PAGES } from '../meta/codex.ts';
 import { DESIGN_MD } from './design-doc.ts';
@@ -123,10 +123,9 @@ test('jewel effect table covers every grade and slot group', () => {
 
 test('DESIGN.md growth gear rules match BLOODBLADE / GROWTH', () => {
   const D = GROWTH.drop;
-  expect(md).toContain(`营地首领掉落的史诗以下装备有 ${pctOf(D.chief)}、腐化巨尸有 ${pctOf(D.midBoss)} 换成成长装备`);
+  expect(md).toContain(`营地首领掉落的史诗以下装备有 ${pctOf(D.chief)}、腐化巨尸有 ${pctOf(D.midBoss)} 换成嗜血之刃`);
   expect(md).toContain(`一把${QUALITY[BLOODBLADE.q].grade}${GEAR[BLOODBLADE.base].name}`);
   expect(md).toContain(growthRule());
-  expect(md).toContain(`${SOULBOX.name}：一个${QUALITY[SOULBOX.q].grade}${GEAR[SOULBOX.base].name}，${devourRule()}`);
 });
 
 test('DESIGN.md artifact rules match MORNINGSTAR, FORGESHIELD, FLAMEBLADE and FROSTCROWN', () => {

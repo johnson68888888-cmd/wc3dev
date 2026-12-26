@@ -12,7 +12,7 @@ test('defence and favourites select the same frost tower and gate', async ({ pag
   await ev(page, "__dbg.placeBuilding('barracks',-7,-7,true); void 0");
   await page.keyboard.press('b');
   for (const [tab, first, last] of [
-    ['防御', 'Digit7', 'Digit8'],
+    ['防御', 'Digit6', 'Digit7'],
     ['常用', 'BracketLeft', 'BracketRight'],
   ]) {
     await page.locator('.build-tabs').getByText(tab).click();

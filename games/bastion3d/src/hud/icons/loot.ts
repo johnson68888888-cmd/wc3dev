@@ -93,8 +93,6 @@ export const ART_ICON = {
   },
 } as const satisfies Record<ArtHero, Glyph>;
 
-const CHEST = 'M4 12 H22 V22 H4 Z';
-
 /** Special gear by codex id (codex.ts). */
 export const SPECIAL_ICON = {
   blade: {
@@ -102,5 +100,4 @@ export const SPECIAL_ICON = {
     f: 'M19 14 Q22 18 19 21 Q16 18 19 14 Z',
     c: 'blood',
   },
-  box: { d: `${CHEST} M4 12 L6 8 H20 L22 12 M13 14 V18 M10 6 Q9 3 11 2 M16 6 Q17 3 15 2`, f: CHEST },
-} as const satisfies Record<'blade' | 'box', Glyph>;
+} as const satisfies Record<'blade', Glyph>;

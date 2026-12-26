@@ -14,7 +14,6 @@ import { LIGHTNING, LIGHTNING_RODS } from '../data/lightning.ts';
 import type { MapSpec } from '../data/map.ts';
 import { NIGHT } from '../data/night.ts';
 import { NOISE_CARRY } from '../data/noise-carry.ts';
-import { OIL } from '../data/oil.ts';
 import { RAM } from '../data/ram.ts';
 import { REFINE, TECH_MAX } from '../data/research.ts';
 import { RUNE_RULE } from '../data/runes.ts';
@@ -118,12 +117,6 @@ function fireEntries(): RuleEntry[] {
       t`水井`,
       t`${WELL.r}m 减火势并给建筑降温`,
       t`建好的水井每个火势节拍给 ${WELL.r} 米内燃烧的树和地面减 ${WELL.cut} 次火势，并让范围内可燃建筑每秒降温 ${WELL.cool}`,
-    ),
-    entry(
-      'fire',
-      t`火油桶`,
-      t`着火 ${OIL.fuse}s 爆 · ${OIL.r}m ${OIL.dmg} 魔伤（免友伤）`,
-      t`着火后 ${OIL.fuse} 秒爆炸，${OIL.r} 米内僵尸受 ${OIL.dmg} 点魔法伤害并燃烧（不伤友军），空地起火、可燃建筑着火`,
     ),
   ];
 }

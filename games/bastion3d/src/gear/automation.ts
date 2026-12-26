@@ -13,7 +13,7 @@ function upgradeNext(): void {
   let best = Number.POSITIVE_INFINITY;
   for (let i = 0; i < BAG0; i++) {
     const g = gearAt(i);
-    if (!g || g.shop) continue;
+    if (!g) continue;
     const level = slotLevel(g);
     if (level >= Math.min(cap, UPGRADE.caps[g.q]) || G.mats.scrap - UPGRADE.cost[level].scrap < reserve || upCheck(i))
       continue;

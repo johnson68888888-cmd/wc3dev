@@ -122,7 +122,7 @@ test('at night lit buildings (brazier, cc, a burning house) keep full sight; an 
     [0, 45],
     [0, -45],
   ])
-    openGround(x, z, 26);
+    openGround(x, z, 36);
   const at = (key: BuildingKey, x: number, z: number): Building => placeBuilding(key, ...freeNearFp(key, x, z), true);
   const brazier = at('brazier', 45, 0);
   const cc = at('cc', -45, 0);

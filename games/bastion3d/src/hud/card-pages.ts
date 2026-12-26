@@ -8,11 +8,10 @@ import { researchAt } from '../buildings/research-state.ts';
 import { heroRevives, heroTaken, keyedTrains, offeredTrains, pactLimit, trainCost } from '../buildings/train.ts';
 import { upgradeInfo } from '../buildings/upgrade.ts';
 import { BDEF, type Cost } from '../data/buildings.ts';
-import { SHOP_ORDER } from '../data/items.ts';
+import { IDEF, SHOP_ORDER } from '../data/items.ts';
 import { isGiant } from '../data/lords.ts';
 import { isHealer } from '../data/priest.ts';
 import { UDEF } from '../data/units.ts';
-import { shopDef } from '../gear/pools.ts';
 import { buyCheck } from '../heroes/hero-shop.ts';
 import { t } from '../i18n/t.ts';
 import { mainBuilding, sameKindBuildings, sel } from '../input/selection.ts';
@@ -39,7 +38,7 @@ import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
 import { unloadCmd } from './garrison-actions.ts';
 import { shopTip } from './gear-text.ts';
 import { selHero } from './hero-actions.ts';
-import { craftCmd, devourCmd, heroCmds } from './hero-card.ts';
+import { craftCmd, heroCmds } from './hero-card.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
 import { mechCmds } from './mech-card.ts';
 import { aim, buildMenu, visibleBuildings } from './state.ts';
@@ -164,7 +163,7 @@ function trainCmds(b: Building, n: number): CardCmd[] {
 /** The shop's card: one button per item; it says why the hero can't buy it now. */
 function shopCmds(): CardCmd[] {
   return SHOP_ORDER.map((k): CardCmd => {
-    const it = shopDef(k);
+    const it = IDEF[k];
     const block = reasonText(buyCheck(k));
     const item = shopTip(it, t`售价 ${it.gold} 金`, block || t`卖给英雄`);
     const cost = { gold: it.gold, wood: 0 };
@@ -208,7 +207,7 @@ function repairCmd(b: Building, repair: Building[]): CardCmd | false {
 function buildingTop(b: Building, train: CardCmd[]): (CardCmd | null)[] {
   if (!b.done) return [];
   if (b.def.shop) return shopCmds();
-  if (b.def.key === 'altar') return [...train, craftCmd(), devourCmd()];
+  if (b.def.key === 'altar') return [...train, craftCmd()];
   return trades(b) ? [...train, ...barterCmds()] : train;
 }
 

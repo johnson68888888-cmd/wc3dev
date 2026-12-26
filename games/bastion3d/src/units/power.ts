@@ -3,7 +3,6 @@
 // in its own slot. No DOM.
 import { WAVE } from '../data/awakening.ts';
 import { HERO } from '../data/hero.ts';
-import { IDEF } from '../data/items.ts';
 import { POWER as P } from '../data/power.ts';
 import { SKILL_KEYS } from '../data/skills.ts';
 import type { UnitDef } from '../data/units.ts';
@@ -33,8 +32,7 @@ export function defPower(d: PowerStats): number {
 /** What gear g's effects (not its stats) are worth. */
 function effectPower(g: Gear): number {
   if (g.leg || g.art) return P.legend;
-  const shop = g.shop && IDEF[g.shop];
-  return g.set || (shop && (shop.frostR || shop.lifesteal)) ? P.effect : 0;
+  return g.set ? P.effect : 0;
 }
 
 /** The hero's power, unrounded: its stats, its worn gear's effects and its learnt skill levels. */

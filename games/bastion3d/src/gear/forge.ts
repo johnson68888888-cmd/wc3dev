@@ -30,7 +30,7 @@ export const forgeHere = (): string => (heroUnit() ? '' : why('noHero'));
 /** Why the hero can't work the gear in `slot` now, or ''. */
 export function forgeCheck(slot: number): string {
   if (!G.hero.items[slot]) return why('emptySlot');
-  if (!gearAt(slot) || gearAt(slot)?.shop) return why('shopNoForge');
+  if (!gearAt(slot)) return why('shopNoForge');
   return forgeHere();
 }
 
@@ -53,12 +53,12 @@ export function salvageApply(slot: number): void {
 }
 
 /** Backpack slots the one-click salvage breaks, quality q at most (SALVAGE_BAG), in slot order: never what
- *  auto-salvage spares (reclaim.ts spared), soul box or artifact gear. */
+ *  auto-salvage spares (reclaim.ts spared) or artifact gear. */
 export function bagSalvageSlots(q: number): number[] {
   const out: number[] = [];
   for (let i = BAG0; i < POT0; i++) {
     const g = gearAt(i);
-    if (!g || g.shop || g.q > q || spared(g) || g.ink || g.ate !== undefined || g.art) continue;
+    if (!g || g.q > q || spared(g) || g.ink || g.art) continue;
     out.push(i);
   }
   return out;

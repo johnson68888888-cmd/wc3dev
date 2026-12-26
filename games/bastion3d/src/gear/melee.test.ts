@@ -6,7 +6,7 @@ import { AFFIX, GEAR } from '../data/affixes.ts';
 import { dmgMul, SPELL_ATK } from '../data/damage.ts';
 import { REROLL } from '../data/forge.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
-import { IDEF, MELEE_CHARM, MELEE_WEAPON } from '../data/items.ts';
+import { MELEE_WEAPON } from '../data/items.ts';
 import { LEGEND, LEGEND_POOL, type LegendKey } from '../data/legend.ts';
 import { Q, QUALITY } from '../data/quality.ts';
 import { SKILL } from '../data/skills.ts';
@@ -69,28 +69,22 @@ test('before summoning, orange is universal and early bows and reach fit the cho
   expect(g.aff).toEqual([{ k: 'recovery', v: AFFIX.recovery.base }]);
 });
 
-test('cross-class vault gear keeps its legend, even the soul box adapts its inherited off-class affix', () => {
+test('cross-class vault gear keeps its legend and adapts its off-class affix', () => {
   freshGame();
-  const g: Gear = { base: 'ring', q: Q.blue, lv: 2, aff: [], ate: [{ k: 'splash', v: AFFIX.splash.base }] };
+  const g: Gear = { base: 'ring', q: Q.blue, lv: 2, aff: [{ k: 'splash', v: AFFIX.splash.base }] };
   G.hero.items[gearSlot(g)] = g;
   fitEarlyGear();
-  expect(g.ate).toEqual([{ k: 'range', v: AFFIX.range.base }]);
+  expect(g.aff).toEqual([{ k: 'range', v: AFFIX.range.base }]);
   G.hero.kind = 'iron';
   wear('thunder');
   fitEarlyGear();
   expect(G.hero.items[0]).toMatchObject({ base: LEGEND.thunder.base, leg: 'thunder' });
-  expect(g.ate).toEqual([{ k: 'recovery', v: AFFIX.recovery.base }]);
+  expect(g.aff).toEqual([{ k: 'recovery', v: AFFIX.recovery.base }]);
 });
 
-test.each(HERO_KINDS)('%s shop and reroll use the hero pool', (kind) => {
-  const { hero } = withHero(HEROES[kind].unit);
-  const range = hero.def.range;
-  expect(command({ t: 'buy', item: 'sword' })).toBe('');
-  expect(command({ t: 'buy', item: 'scope' })).toBe('');
-  expect(hero.def.range).toBe(range + (kind === 'watcher' ? (IDEF.scope.range ?? 0) : 0));
+test.each(HERO_KINDS)('%s rerolls from the hero pool', (kind) => {
   if (kind === 'watcher') return;
-  expect((G.hero.items[0] as Gear).base).toBe(MELEE_WEAPON[kind]);
-  expect(hero.def.recovery).toBe(MELEE_CHARM.recovery);
+  withHero(HEROES[kind].unit);
   const g = rollGrowth(5, rngStream(12, 'roll'));
   G.hero.items[0] = g;
   G.mats.dust = REROLL.cost.dust * 100;

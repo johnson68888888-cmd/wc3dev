@@ -48,7 +48,6 @@ function allNames(): IconName[] {
     ...ARMOR_TYPES.map((k) => `arm:${k}`),
     ...Object.keys(STAT_ICON).map((k) => `stat:${k}`),
     'special:blade',
-    'special:box',
   ];
   return [...new Set(names)] as IconName[];
 }
@@ -182,7 +181,6 @@ describe('icons', () => {
       'art:blademaster',
       'art:lichking',
       'special:blade',
-      'special:box',
     ] as IconName[];
     expect(painted.filter((k) => !artOf(k))).toEqual([]);
   });

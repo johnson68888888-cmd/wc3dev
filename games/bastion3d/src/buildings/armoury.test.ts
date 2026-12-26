@@ -18,7 +18,7 @@ import { BLD, placeBuilding } from './buildings.ts';
 
 test('smelting needs a completed armoury, rejects invalid materials and never consumes items', () => {
   const { altar } = withHero();
-  expect(command({ t: 'buy', item: 'sword' })).toBe('');
+  expect(command({ t: 'buy', item: 'potion' })).toBe('');
   const items = structuredClone(G.hero.items);
   const b = placeBuilding('barracks', ...findSpot('barracks'), false);
   const cmd = { t: 'smelt', mat: 'scrap', id: b.id } as const;

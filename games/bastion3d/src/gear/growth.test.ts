@@ -2,13 +2,13 @@
 // worn, awakens at the cap (lifesteal on hero shots).
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { BLOODBLADE, GROWTH, SOULBOX } from '../data/growth.ts';
+import { BLOODBLADE, GROWTH } from '../data/growth.ts';
 import { freshGame, withHero } from '../dev/test-fixtures.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
-import { awakened, type Gear, gearName, gearStats, rollGrowth, rollSoulbox } from './gear.ts';
+import { awakened, type Gear, gearName, gearStats, rollGrowth } from './gear.ts';
 import { heroKill, heroSteal } from './legend.ts';
 import { lootRoll } from './loot.ts';
 
@@ -55,16 +55,4 @@ test('hero kills grow it a point per `per`, up to the cap; it then awakens and s
   expect(hero.hp).toBe(10 + 100 * BLOODBLADE.steal);
   expect(gearName(g).startsWith('觉醒·')).toBe(true);
   expect(Z.n).toBeGreaterThan(0);
-});
-
-test('an awakened soul box steals no life (its awakening boosts its strongest affix instead)', () => {
-  const { hero } = withHero();
-  const box = rollSoulbox(5, rngStream(1, 'b'));
-  box.ate = Array.from({ length: SOULBOX.max }, () => ({ k: 'dmg' as const, v: 1 }));
-  G.hero.items[0] = box;
-  heroRefresh();
-  expect(awakened(box)).toBe(true);
-  hero.hp = 10;
-  heroSteal(100);
-  expect(hero.hp).toBe(10);
 });

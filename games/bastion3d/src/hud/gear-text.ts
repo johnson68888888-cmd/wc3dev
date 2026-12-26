@@ -3,10 +3,10 @@
 import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR, SLOT_NAME, STAT_CAP } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
 import { AWAKENING, WAVE } from '../data/awakening.ts';
-import { BLOOD, MAT_KEYS, MATS, type MatCost, type MatKey, UPGRADE } from '../data/forge.ts';
-import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
+import { MAT_KEYS, MATS, type MatCost, type MatKey, UPGRADE } from '../data/forge.ts';
+import { BLOODBLADE } from '../data/growth.ts';
 import type { HeroKind } from '../data/hero.ts';
-import { type ItemDef, isConsumable } from '../data/items.ts';
+import type { ItemDef } from '../data/items.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
 import { jewelText } from '../gear/gems.ts';
 import { socketCount } from '../gear/jewels.ts';
@@ -32,7 +32,6 @@ import {
   gearTitle,
   growthDmg,
 } from '../gear/gear.ts';
-import { shopDef } from '../gear/pools.ts';
 import { setMask, setPieces } from '../gear/sets.ts';
 import { wornSkill } from '../gear/skill-gear.ts';
 import { heroDef } from '../heroes/hero.ts';
@@ -54,13 +53,6 @@ function affixNum(k: AffixKey, v: number): string {
   return n === 0 ? '' : `${n > 0 ? '+' : ''}${n}${pct ? '%' : ''}`;
 }
 /** One rolled affix as text, e.g. '攻击 +9' or '暴击率 +4.5%'. */
-export const bloodLabel = {
-  temper: t`淬火 · 一条词条升至 T1`,
-  grow: t`增生 · 新增一条词条`,
-  wound: t`反噬 · 受到伤害 +${pctOf(BLOOD.wound - 1)}，可花 ${BLOOD.wash} 颗铭刻石洗去`,
-  wither: t`反噬 · 生命恢复 -${pctOf(1 - BLOOD.wither)}，可花 ${BLOOD.wash} 颗铭刻石洗去`,
-  washed: t`已洗去反噬 · 保留增生`,
-};
 export const affixText = (k: AffixKey, v: number): string => {
   const name = k === 'main' ? t`主属性（${ATTR_NAME[heroPrimary()]}）` : AFFIX[k].name;
   return `${name} ${affixNum(k, v)}${k === 'splash' ? t`（${SKILL.cleave.r} 米）` : ''}`;
@@ -98,20 +90,6 @@ export const growthRule = (): string => {
   return t`穿着时英雄每击杀 ${B.per} 只僵尸攻击 +1，最多 +${B.cap}；满 ${B.per * B.cap} 杀觉醒，英雄普攻按伤害的 ${pctOf(B.steal)} 回血`;
 };
 
-/** A soul box's meals so far, e.g. '吞噬 2 / 4：攻击 +4，生命 +60'. */
-function soulboxText(g: Gear): string {
-  const ate = g.ate ?? [];
-  const list = ate.map((a, i) => affixText(a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v)).join(t`，`);
-  const head = awakened(g) ? t`已觉醒` : t`吞噬 ${ate.length} / ${SOULBOX.max}`;
-  return `${head}${list ? t`：${list}` : t`：在祭坛选中「吞噬」再点击别的装备`}`;
-}
-/** The soul box rule in words (DESIGN.md, the altar's button). */
-export function devourRule(): string {
-  const S = SOULBOX;
-  const share = [1, 2, 3].map((q) => `${QUALITY[q].grade} ${pctOf(S.share[q])}`).join(t`、`);
-  return t`在祭坛吞噬别的装备，随机继承它的 1 条词条（${share}），最多 ${S.max} 条；吞满觉醒，最强的一条 ×${S.lockMul}`;
-}
-
 /** Materials the forge holds, e.g. '精铁 3 · 铭刻石 1 · 升品石 0'. */
 export const matsText = (): string =>
   MAT_KEYS.slice(0, 3)
@@ -147,7 +125,6 @@ function setLines(k: SetKey): TipLine[] {
  */
 function specialLines(g: Gear): TipLine[] {
   const out: TipLine[] = [];
-  if (g.shop) for (const text of itemStats(shopDef(g.shop))) out.push(line('stat', text));
   if (g.sk)
     out.push(
       line(
@@ -156,13 +133,10 @@ function specialLines(g: Gear): TipLine[] {
         G.hero.skills[g.sk.k] > 0,
       ),
     );
-  if (g.blood)
-    out.push(line(g.blood === 'wound' || g.blood === 'wither' ? 'need' : 'legend', t`血铸 · ${bloodLabel[g.blood]}`));
   if (g.leg) out.push(line('legend', t`传奇：${legendText(g.leg)}`));
   if (g.set) out.push(...setLines(g.set));
   if (g.art) out.push(line('legend', t`神器：${artText()}`));
   if (g.grow !== undefined) out.push(line('legend', growthText(g)));
-  else if (g.ate) out.push(line('legend', soulboxText(g)));
   return [...out, ...lowerLines(g)];
 }
 
@@ -236,7 +210,7 @@ export function gearTip(g: Gear, hint = '', play = false, upgrading = false): It
     ...specialLines(g),
     ...(upgrading ? upCosts(g) : [line('flavour', t`穿上即生效 · 出售 ${gearSell(g)} 金`)]),
   ];
-  if (play && !g.shop) lines.push(line('flavour', t`部位 +${slotLevel(g)}，本件上限 +${UPGRADE.caps[g.q]}`));
+  if (play) lines.push(line('flavour', t`部位 +${slotLevel(g)}，本件上限 +${UPGRADE.caps[g.q]}`));
   if (play || upgrading) weaponLine(g, lines);
   if (hint) lines.push(line('flavour', hint));
   const base = GEAR[g.base];
@@ -273,7 +247,7 @@ export function shopTip(it: ItemDef, price: string, hint: string): ItemTip {
     title: it.name,
     look: 'q0',
     icon: carriedIcon(it.key),
-    sub: isConsumable(it) ? t`消耗品` : t`商店物品`,
+    sub: t`消耗品`,
     lines,
     vs: null,
   };

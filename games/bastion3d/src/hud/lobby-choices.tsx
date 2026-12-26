@@ -15,7 +15,7 @@ const MAP_FIELD_TIPS: Record<MapField, string> = {
   relief: t`结构化 RTS 高地：环谷高地（四象限宽敞基地台地+中央谷地）、中央孤城（双层大主城+四向坡道）、峡谷山脊（双翼阶梯卡大关口）；高处远程 +30% 射程与 +25% 伤害`,
   biome: t`雪原地表覆霜，夜里未燃烧的僵尸走得更慢`,
   weather: t`雨雾缩小视野，雨雪抑制火势、拖慢尸群。积雪只减慢未燃烧的僵尸`,
-  fog: t`开启后需士兵、瞭望塔或火盆照亮未知区域；关闭则全图常亮`,
+  fog: t`开启后需士兵、箭塔或火盆照亮未知区域；关闭则全图常亮`,
 };
 
 const DIFF_TIPS: Record<number, string> = {

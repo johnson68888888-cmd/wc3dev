@@ -161,12 +161,10 @@ test('a lone arrow battery picks hide, but adding a long wall changes the first 
 });
 
 test('fire sources favor fireproof, a large melee army favors infection', () => {
-  for (const key of ['brazier', 'oil'] as const) {
-    setup();
-    placeBuilding(key, 12, 12, true);
-    zSpawn(ZTYPE.walker, 12, 12);
-    expect(decide()).toBe('fireproof');
-  }
+  setup();
+  placeBuilding('brazier', 12, 12, true);
+  zSpawn(ZTYPE.walker, 12, 12);
+  expect(decide()).toBe('fireproof');
   for (const key of ['firebearer', 'caldera'] as const) {
     setup();
     uSpawn(key, 10, 10);

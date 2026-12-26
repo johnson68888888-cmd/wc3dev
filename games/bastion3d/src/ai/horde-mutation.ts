@@ -37,7 +37,7 @@ function knownDefenses(h: Horde): void {
       defenses.guns++;
       defenses.pierce += +b.pierce;
     }
-    if (b.key === 'brazier' || b.key === 'oil') defenses.fire++;
+    if (b.key === 'brazier') defenses.fire++;
   }
 }
 

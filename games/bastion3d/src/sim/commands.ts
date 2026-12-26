@@ -27,8 +27,6 @@ import { isProject } from '../data/studies.ts';
 import type { UnitKey } from '../data/units.ts';
 import { type CheatCmd, cheatApply, cheatCheck } from '../dev/dev-cheats.ts';
 import { craftApply, craftCheck } from '../gear/artifact.ts';
-import { bloodApply, bloodCheck } from '../gear/blood.ts';
-import { devourApply, devourCheck } from '../gear/devour.ts';
 import * as forge from '../gear/forge.ts';
 import type { Gear } from '../gear/gear.ts';
 import {
@@ -100,15 +98,13 @@ type CmdBody =
   | { t: 'pickArea'; min: number }
   | { t: 'lootAuto'; q: number; options?: GearOptions }
   | ({ t: 'salvage'; slot: number } | { t: 'salvageBag'; q: number })
-  | { t: 'blood'; slot: number; wash?: boolean }
   | { t: 'gearUp'; slot: number }
   | ({ t: 'promote' } & Promotion)
   | { t: 'reroll'; slot: number; index?: number; pick?: number }
   | { t: 'socket'; slot: number; hole?: number; jewel?: Jewel | null }
   | { t: 'gearKeep'; slot: number }
-  /** at an altar nearby: craft the hero's artifact; devour feeds a slot's gear to the soul box carried */
+  /** at an altar nearby: craft the hero's artifact */
   | { t: 'craft' }
-  | { t: 'devour'; slot: number }
   /** recorded at the start of a game: the vault item it brings in, legacy talents, the trial level (legacy-gear.ts) */
   | { t: 'legacy'; gear: Gear | null; tree: TreeLevels; trial: number }
   /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
@@ -252,7 +248,6 @@ const TABLE: CommandTable<World, Cmd> = {
   salvage: slotCmd(forge.salvageCheck, forge.salvageApply),
   salvageBag: { validate: (_w, c) => forge.bagSalvageCheck(c.q) || null, apply: (_w, c) => forge.bagSalvageApply(c.q) },
   wish: { validate: (_w, c) => wishCheck(c) || null, apply: (_w, c) => wishApply(c) },
-  blood: { validate: (_w, c) => bloodCheck(c.slot, c.wash) || null, apply: (_w, c) => bloodApply(c.slot, c.wash) },
   gearUp: slotCmd(forge.upCheck, forge.upApply),
   promote: { validate: (_w, c) => promoteCheck(c) || null, apply: (_w, c) => promoteApply(c) },
   reroll: {
@@ -260,7 +255,6 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => forge.rerollApply(c.slot, c.index, c.pick),
   },
   craft: { validate: () => craftCheck() || null, apply: craftApply },
-  devour: slotCmd(devourCheck, devourApply),
   socket: {
     validate: (_w, c) => forge.socketCheck(c.slot, c.hole, c.jewel) || null,
     apply: (_w, c) => forge.socketApply(c.slot, c.hole, c.jewel),

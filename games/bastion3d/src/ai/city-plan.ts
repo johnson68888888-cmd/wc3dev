@@ -171,10 +171,10 @@ export function runPlan(): boolean {
 
 function growTimber(): boolean {
   if (researching('saw')) return false;
-  const retry = counts.lookout && playerDeputy().cursor % CITY.millRetry === 0;
+  const retry = counts.brazier > 0 && playerDeputy().cursor % CITY.millRetry === 0;
   const trees = (retry ? 1 : CITY.sawYield) * BLD_RULES.treesPerWood;
   if (counts.saw < CITY.saws && wants('saw', CITY.sector * CITY.millSectors, false, trees)) return true;
-  if (!counts.lookout && wants('lookout')) return true;
+  if (!counts.brazier && wants('brazier')) return true;
   if (counts.saw > city.mills && upgrade('saw', true)) return true;
   return (
     (G.projects.saw ?? 1) >= 2 &&

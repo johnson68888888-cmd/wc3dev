@@ -77,8 +77,8 @@ const HUMAN_CAMP: Camp = {
       built: true,
       view: [0, -24, 1.5, 44, 0.36],
       posts: [
-        ...line(-20, 2.6, all(['wall', 'swall', 'gate', 'oil', 'brazier'])),
-        ...line(-28, 4, all(['lookout', 'tower', 'frost', 'ballista', 'catapult'])),
+        ...line(-20, 2.6, all(['wall', 'swall', 'gate', 'brazier'])),
+        ...line(-28, 4, all(['tower', 'frost', 'ballista', 'catapult'])),
       ],
     },
     {

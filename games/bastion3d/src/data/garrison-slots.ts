@@ -31,11 +31,6 @@ const GARRISON_PERCHES: Partial<Record<BuildingKey, readonly GarrisonPerch[]>> =
     { x: 0.44, y: 3.49, z: 0.32, yaw: 0.5 },
     { x: 0, y: 3.49, z: -0.47, yaw: 2.92 },
   ],
-  lookout: [
-    { x: -0.37, y: 3.4, z: 0.255, yaw: -0.45 },
-    { x: 0.32, y: 3.4, z: -0.379, yaw: 1.1 },
-    { x: 0.33, y: 3.4, z: 0.31, yaw: 0.32 },
-  ],
 };
 
 // Upgrades open two gatehouse posts and then the rear walk. Keep the corner guards in place.

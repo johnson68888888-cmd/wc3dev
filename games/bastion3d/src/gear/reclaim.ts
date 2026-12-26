@@ -36,8 +36,7 @@ export function melt(g: Gear, x: number, z: number, how: MeltHow): void {
 }
 
 /** Gear auto-salvage and the reclaim never take: growth, set, and legendary gear. */
-export const spared = (g: Gear): boolean =>
-  isGrowth(g) || !!g.set || !!g.leg || !!g.keep || !!g.art || !!g.ink || !!g.shop;
+export const spared = (g: Gear): boolean => isGrowth(g) || !!g.set || !!g.leg || !!g.keep || !!g.art || !!g.ink;
 
 /** Whether g melts on pickup under the match's auto-salvage choice. */
 export const autoMelts = (g: Gear): boolean => g.q <= G.loot.auto && !spared(g);

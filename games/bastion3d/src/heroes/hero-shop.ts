@@ -1,12 +1,9 @@
-// The hero's shopping near a shop (data/items.ts): buying (shop gear into its own slot, consumables onto the bar),
-// selling gear. No DOM.
+// The hero's shopping near a shop (data/items.ts): buying consumables onto the bar, selling them and gear. No DOM.
 
 import { type Building, nearBuilding } from '../buildings/buildings.ts';
-import { GEAR_SLOTS } from '../data/affixes.ts';
-import { BAG0, HERO, POT0 } from '../data/hero.ts';
+import { HERO, POT0 } from '../data/hero.ts';
 import { IDEF, type ItemDef, type ItemKey } from '../data/items.ts';
-import { gearSell, shopGear } from '../gear/gear.ts';
-import { shopDef } from '../gear/pools.ts';
+import { gearSell } from '../gear/gear.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -26,21 +23,11 @@ function tradeCheck(): string {
   return nearShop(s) ? '' : why('nearShop');
 }
 
-/** The slot buying k fills (-1: none): shop gear its own equipment slot when empty, else a free backpack slot; a
- *  consumable a stack of k with room on the consumable bar, else a free bar slot. */
+/** The bar slot buying k fills (-1: none): a stack of k with room, else a free slot. */
 function buySlot(k: ItemKey): number {
   const { items, counts } = G.hero;
-  const slot = shopDef(k).slot;
-  if (slot) {
-    const own = GEAR_SLOTS.indexOf(slot);
-    return items[own] === null ? own : firstFree(BAG0, POT0);
-  }
   for (let s = POT0; s < items.length; s++) if (items[s] === k && counts[s] < stackOf(k)) return s;
-  return firstFree(POT0, items.length);
-}
-function firstFree(from: number, to: number): number {
-  for (let s = from; s < to; s++) if (G.hero.items[s] === null) return s;
-  return -1;
+  return items.indexOf(null, POT0);
 }
 
 /** Why the hero can't buy item `key` now, or ''. */
@@ -56,12 +43,8 @@ export function buyCheck(key: string): string {
 export function buyApply(key: ItemKey): void {
   wallet(HUMAN).gold -= IDEF[key].gold;
   const slot = buySlot(key);
-  if (IDEF[key].slot) G.hero.items[slot] = shopGear(key);
-  else {
-    G.hero.items[slot] = key;
-    G.hero.counts[slot]++;
-  }
-  heroRefresh();
+  G.hero.items[slot] = key;
+  G.hero.counts[slot]++;
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(key), 1);
 }
 

@@ -11,7 +11,6 @@ import { SLOPE } from '../data/game.ts';
 import { LIGHTNING, LIGHTNING_RODS } from '../data/lightning.ts';
 import { NIGHT } from '../data/night.ts';
 import { NOISE_CARRY } from '../data/noise-carry.ts';
-import { OIL } from '../data/oil.ts';
 import { RAM } from '../data/ram.ts';
 import { TECH_MAX } from '../data/research.ts';
 import { RUNE_RULE } from '../data/runes.ts';
@@ -33,7 +32,7 @@ const has = (head: string, vals: readonly (number | string)[]): void => {
 };
 
 test('one line per rule', () => {
-  expect(rulesHelpLines()).toHaveLength(21);
+  expect(rulesHelpLines()).toHaveLength(20);
 });
 test('night, cold, camp heal', () => {
   has('夜晚', [NIGHT.dusk, NIGHT.len, NIGHT.spd, NIGHT.dmg, NIGHT.sight]);
@@ -56,14 +55,13 @@ test('collapse, slope, corpse pile', () => {
   has('坡度', [SLOPE.up, SLOPE.down, SLOPE.min, SLOPE.max, SLOPE.wet.rain.up, SLOPE.wet.snow.up]);
   has('尸堆', [PILE.cap, PILE.slow * 100, PILE.fuel]);
 });
-test('lightning, well, oil, ram, bloat', () => {
+test('lightning, well, ram, bloat', () => {
   has('雷击', [LIGHTNING.period, LIGHTNING.odds * 100, LIGHTNING.rodOdds * 100, LIGHTNING.rodDmg, LIGHTNING.tries]);
   has(
     '雷击',
     LIGHTNING_RODS.map((k) => BDEF[k].name),
   );
   has('水井', [WELL.r, WELL.cut, WELL.cool]);
-  has('火油桶', [OIL.fuse, OIL.r, OIL.dmg]);
   has('攻城僵尸', [RAM.from, RAM.share * 100, SPECIAL_STATS.ram.hp, SPECIAL_STATS.ram.spd, RAM.woodMul]);
   has('胀尸', [BLOAT.from, BLOAT.share * 100, BLOAT.r, BLOAT.dmg]);
   has('野外神符', [RUNE_RULE.pickR, RUNE_RULE.buffDur]);

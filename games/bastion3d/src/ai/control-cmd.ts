@@ -26,7 +26,6 @@ const HERO_ORDERS = new Set<Cmd['t']>([
   'reroll',
   'socket',
   'craft',
-  'devour',
   'learn',
   'talent',
   'cast',
