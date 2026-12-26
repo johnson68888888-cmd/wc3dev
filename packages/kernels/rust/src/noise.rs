@@ -96,7 +96,8 @@ pub extern "C" fn fbm_grid(n: usize, ox: f64, oz: f64, y: f64, freq: f64, octave
     let half = (n / 2) as f64;
     for (iz, row) in out.chunks_exact_mut(n).enumerate() {
         let z = [(iz as f64 - half + 0.5 + oz) * freq; 2];
-        for (ix, cell) in row.chunks_exact_mut(2).enumerate() {
+        let (pairs, _) = row.as_chunks_mut::<2>();
+        for (ix, cell) in pairs.iter_mut().enumerate() {
             let x = v(|l| ((2 * ix + l) as f64 - half + 0.5 + ox) * freq);
             let (mut a, mut f, mut s) = (0.5, 1.0, [0.0; 2]);
             for _ in 0..octaves {
@@ -105,7 +106,7 @@ pub extern "C" fn fbm_grid(n: usize, ox: f64, oz: f64, y: f64, freq: f64, octave
                 f *= 2.03;
                 a *= 0.5;
             }
-            cell.copy_from_slice(&s);
+            *cell = s;
         }
     }
 }
