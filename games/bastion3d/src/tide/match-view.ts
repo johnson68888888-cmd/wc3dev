@@ -43,17 +43,19 @@ export async function loadCourt(): Promise<void> {
   }
 }
 
+export function clearCourtHalls(): void {
+  standing.clear();
+}
+
 /** The landmark `site` at (x, z), or nothing while its model is not there. */
-export function courtHall(site: CourtSite, x: number, z: number, yaw: number): Hall['group'] | undefined {
-  const k = LAYER.doc?.sites.findIndex((d) => d.appearance === site) ?? -1;
+export function courtHall(k: number, site: CourtSite, x: number, z: number, yaw: number): Hall['group'] | undefined {
   const { model, top } = COURT_POSTS[site];
   const hall = kit.halls?.hall(model);
-  if (!hall || k < 0) return;
+  if (!hall) return;
   hall.place(x, z, top, yaw);
   const held = !!G.scn.own[k];
   hall.opened = held && model === 'B4' ? DONE : -1;
   hall.stirred = held && model === 'B5' ? DONE : -1;
-  for (const [n, h] of standing) if (h === hall || !LAYER.doc?.sites[n]) standing.delete(n);
   standing.set(k, hall);
   hall.group.visible = false;
   return hall.group;

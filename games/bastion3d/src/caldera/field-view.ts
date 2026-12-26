@@ -5,7 +5,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import * as T from 'three/webgpu';
 import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
-import { arcaneHall, loadCourtHouse, needsArcane } from '../arcane/match-view.ts';
+import { arcaneHall, clearArcaneHalls, loadCourtHouse, needsArcane } from '../arcane/match-view.ts';
 import { watchCalamities } from '../calamity/match-view.ts';
 import { isArcaneSite } from '../data/arcane-wild.ts';
 import { FURNACE } from '../data/caldera.ts';
@@ -42,10 +42,10 @@ import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
-import { loadForge, needsForge, skyHall } from '../sky/match-view.ts';
+import { clearSkyHalls, loadForge, needsForge, skyHall } from '../sky/match-view.ts';
 import { forestLod, forestUrl } from '../thornwood/files.ts';
 import { WoodlandLights } from '../thornwood/woodland-lights.ts';
-import { courtHall, loadCourt, needsCourt } from '../tide/match-view.ts';
+import { clearCourtHalls, courtHall, loadCourt, needsCourt } from '../tide/match-view.ts';
 import { soldierRate } from '../units/stat-mods.ts';
 import type { Soldier } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
@@ -156,12 +156,19 @@ function fieldNeeds(doc: MapLayer): Set<string> {
   return needed;
 }
 
-function hall(type: HallSite, x: number, z: number, yaw: number): T.Group | undefined {
-  if (isCourtSite(type)) return courtHall(type, x, z, yaw);
-  return isArcaneSite(type) ? arcaneHall(type, x, z, yaw) : skyHall(type, x, z, yaw);
+/** Drop indices even if the next map has no hall of that house. The models stay cached for reuse. */
+export function clearFieldHalls(): void {
+  clearCourtHalls();
+  clearArcaneHalls();
+  clearSkyHalls();
 }
-export function fieldBuilding(type: FrontierSite, x: number, y: number, z: number, yaw: number): T.Group {
-  if (isHallSite(type)) return hall(type, x, z, yaw) ?? new T.Group();
+
+function hall(site: number, type: HallSite, x: number, z: number, yaw: number): T.Group | undefined {
+  if (isCourtSite(type)) return courtHall(site, type, x, z, yaw);
+  return isArcaneSite(type) ? arcaneHall(site, type, x, z, yaw) : skyHall(site, type, x, z, yaw);
+}
+export function fieldBuilding(site: number, type: FrontierSite, x: number, y: number, z: number, yaw: number): T.Group {
+  if (isHallSite(type)) return hall(site, type, x, z, yaw) ?? new T.Group();
   const group = new T.Group();
   const k = HOUSE_SIZE[type] ?? 1;
   group.position.set(x, y, z);

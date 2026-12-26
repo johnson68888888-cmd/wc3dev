@@ -69,14 +69,16 @@ export async function loadCourtHouse(): Promise<void> {
     view.frame(gdt, a);
   });
 }
+export function clearArcaneHalls(): void {
+  placed.clear();
+}
+
 /** The landmark `site` at (x, z), or nothing while its model is not there. */
-export function arcaneHall(site: ArcaneSite, x: number, z: number, yaw: number): T.Group | undefined {
-  const k = LAYER.doc?.sites.findIndex((d) => d.appearance === site) ?? -1;
+export function arcaneHall(k: number, site: ArcaneSite, x: number, z: number, yaw: number): T.Group | undefined {
   const hall = halls.get(site);
-  if (!hall || k < 0) return;
+  if (!hall) return;
   hall.piece.place(x, z, yaw);
   hall.work = 0;
-  for (const [n, h] of placed) if (h === hall || !LAYER.doc?.sites[n]) placed.delete(n);
   placed.set(k, hall);
   hall.piece.root.visible = false;
   return hall.piece.root;

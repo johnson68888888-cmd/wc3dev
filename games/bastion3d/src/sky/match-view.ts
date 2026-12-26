@@ -68,14 +68,16 @@ export async function loadForge(): Promise<void> {
 }
 
 const foot = ({ x, z }: { x: number; z: number }) => ({ x, y: groundY(x, z), z });
+export function clearSkyHalls(): void {
+  placed.clear();
+}
+
 /** The landmark `site` at (x, z), or nothing while its model is not there. */
-export function skyHall(site: SkySite, x: number, z: number, yaw: number): T.Group | undefined {
-  const k = LAYER.doc?.sites.findIndex((d) => d.appearance === site) ?? -1;
+export function skyHall(k: number, site: SkySite, x: number, z: number, yaw: number): T.Group | undefined {
   const hall = halls.get(site);
-  if (!hall || k < 0) return;
+  if (!hall) return;
   hall.m.place(x, z, yaw);
   hall.act = site === 'sky-vault' && G.scn.own[k] ? DONE : -1;
-  for (const [n, h] of placed) if (h === hall || !LAYER.doc?.sites[n]) placed.delete(n);
   placed.set(k, hall);
   hall.m.root.visible = false;
   return hall.m.root;

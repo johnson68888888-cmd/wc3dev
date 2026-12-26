@@ -4,7 +4,7 @@ import { ModelInstances, type ModelSlot, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { modelParts, modelTop } from '../buildings/building-models.ts';
 import { cartTravel } from '../buildings/work-state.ts';
-import { fieldBuilding } from '../caldera/field-view.ts';
+import { clearFieldHalls, fieldBuilding } from '../caldera/field-view.ts';
 import { BEACON_FIRE, CAMPFIRE } from '../data/building-flow.ts';
 import { LANDMARK_FINISH } from '../data/building-study.ts';
 import { type FrontierSite, frontierSite } from '../data/frontier.ts';
@@ -63,7 +63,7 @@ function appearance(d: MapLayer['sites'][number]) {
 }
 function addField(k: number, type: FrontierSite, y: number): void {
   const p = LAYER.sites[k];
-  const field = fieldBuilding(type, p.x, y, p.z, ((LAYER.doc?.sites[k].turn ?? 0) * Math.PI) / 2);
+  const field = fieldBuilding(k, type, p.x, y, p.z, ((LAYER.doc?.sites[k].turn ?? 0) * Math.PI) / 2);
   const label = new SiteLabel(siteName(k));
   const top =
     new THREE.Box3().setFromObject(field).max.y + (type === 'mercenary-hall' || type === 'lost-fort' ? 1.15 : 0.45);
@@ -89,6 +89,7 @@ function rebuild(): void {
     if (s.slot !== undefined) models.remove(s.slot);
     s.label.geometry.dispose();
   }
+  clearFieldHalls();
   clearGroundProps(models);
   root.clear();
   shown = [];
@@ -149,8 +150,12 @@ function paint(s: Shown, k: number): void {
   label.anchor(camera, p.x, s.top, p.z);
 }
 
-export function mapView(): void {
+/** The guest renderers use landmark indices. Rebind them before the first unit frame on another map. */
+export function syncSites(): void {
   if (builtVer !== LAYOUT.mapVer || builtDoc !== LAYER.doc) rebuild();
+}
+
+export function mapView(): void {
   for (let k = 0; k < shown.length; k++) paint(shown[k], k);
   updateTufts(models);
   models.update();
