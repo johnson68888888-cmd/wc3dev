@@ -1,12 +1,13 @@
 # Battlefield recordings
 
-The game installs the following MP3 banks alongside the original atlas. Each matching
+The game installs the following MP3 banks alongside the original atlas (`sfx-atlas`: field recordings, the four
+music loops and the first wordless calls of 15 creatures, listed in `sfx-creatures.ts`). Each matching
 TypeScript manifest stores start time and duration in seconds. The mixer selects one complete take at a time.
 A bank is a storage format. No performance is assembled from words from different recordings.
 
 | Bank | Recordings | Contents |
 | --- | ---: | --- |
-| `sfx-voices-en` | 126 | English acknowledgements, hero and boss lines, battlefield reports |
+| `sfx-voices-en` | 112 | English acknowledgements, hero and boss lines, battlefield reports |
 | `sfx-landscape` | 9 | Stereo day, night, rain, snow, settlement, water, fire, nursery and horde loops |
 | `sfx-works` | 131 | Building selections, construction, damage, gates, garrisons and production |
 | `sfx-bodies` | 254 | Creature calls, feet, equipment, wounds and falls |
@@ -19,8 +20,11 @@ A bank is a storage format. No performance is assembled from words from differen
 ## Sources and mastering
 
 - Original English takes and original effects were made for this game with Sound. The English bank includes 111
-  new lines and the original uncut English Knell audition. Fourteen pre-existing English acknowledgements remain
-  from the previous bank for the Watcher, Blademaster, ogre and firebearer. See [credits](CC0-SOURCES.txt).
+  new lines and the original uncut English Knell audition. No synthesized (text to speech) line is left in any bank:
+  the old Chinese lines and the last fourteen old English ones were cut out on 2026-12-26, and the frames around
+  them were kept as they were, without encoding again. The Nightwatcher (`hero`), the Blademaster and the ogre have
+  no spoken replies until new ones are recorded, and the Firebrand (`firebearer`) speaks on orders only; they answer
+  with their body and equipment sounds. See [credits](CC0-SOURCES.txt).
 - The effects combine original recordings, existing game sound effects, procedural sound design and offline
   processing. The music is unchanged.
 - F02's two breaths, weighted footfalls and harness movement follow his body and swing. The widow uses a single
@@ -36,9 +40,10 @@ A bank is a storage format. No performance is assembled from words from differen
 
 ## Routing
 
-- `audio/sound.ts` maps the current language and role to a reply. The base horde speaks only for the Father.
-  The masked emperor resonates through metal and crystal. The three-headed dragon uses layered beast calls.
-  The human half of the spider queen can speak. A transformed guard resolves to its current form.
+- `audio/sound.ts` maps a role to its reply: the English line where one is recorded, else `unit-<role>-<kind>` from
+  `sfx-bodies`. Creatures answer from `sfx-bodies` too, so the first calls in the atlas are not played now. The base
+  horde speaks only for the Father. The masked emperor resonates through metal and crystal. The three-headed dragon uses
+  layered beast calls. The human half of the spider queen can speak. A transformed guard resolves to its current form.
 - `audio/feedback.ts` listens to the existing event dispatcher. `legion/sound.ts` follows the visible release
   clock and consumes contact events at the actual impact point, including later puddles.
 - The 12 active hero skills use separate caster and release cues. Weapon unveiling at +10 uses the

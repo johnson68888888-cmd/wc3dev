@@ -24,8 +24,6 @@ import {
   type MouseSens,
   UI_SCALES,
   type UiScale,
-  VOICE_LANGS,
-  type VoiceLang,
   WEATHER_DENSITY,
   type WeatherDensity,
 } from '../data/settings.ts';
@@ -68,8 +66,6 @@ export interface Prefs {
   volFx: number;
   volAmbient: number;
   volMusic: number;
-  /** Unit voice language (data/settings.ts VOICE_LANGS): follow UI, Chinese or English; applied live. */
-  voiceLang: VoiceLang;
   /** Game speed picked last (data/settings.ts GAME_SPEEDS): a new game starts at it; pausing leaves it alone. */
   speed: number;
   /** Rebound keys: `action.n` slot id (data/settings.ts KEY_SLOTS) → KeyboardEvent.code. */
@@ -113,7 +109,6 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   volFx: 1,
   volAmbient: 1,
   volMusic: 1,
-  voiceLang: 'en',
   speed: 1,
   keys: {},
   hints: true,
@@ -126,7 +121,6 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
 };
 
 const KEY = `${STUDY_SLOT}.prefs`;
-const VOICE_CHOICE = `${KEY}.voiceChoice`;
 
 /** Slot id of a rebindable key, as stored in `Prefs.keys`. */
 export const slotId = (s: { action: string; n: number }): string => `${s.action}.${s.n}`;
@@ -205,7 +199,6 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   volFx: isUnit,
   volAmbient: isUnit,
   volMusic: isUnit,
-  voiceLang: oneOf(VOICE_LANGS),
   speed: (v): v is number => (GAME_SPEEDS as readonly unknown[]).includes(v),
   keys: isKeys,
   hints: isBool,
@@ -251,18 +244,10 @@ function storage(): Storage | null {
 }
 
 /** The prefs in force; change them with setPref. */
-export const PREFS: Prefs = storedPrefs(storage());
-
-/** Preferences saved before separate English dialogue inherited the UI language. Keep explicit language choices. */
-function storedPrefs(store: Storage | null): Prefs {
-  const prefs = parsePrefs(store?.getItem(KEY) ?? null);
-  if (prefs.voiceLang === 'auto' && !store?.getItem(VOICE_CHOICE)) prefs.voiceLang = PREF_DEFAULTS.voiceLang;
-  return prefs;
-}
+export const PREFS: Prefs = parsePrefs(storage()?.getItem(KEY) ?? null);
 
 export function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]): void {
   PREFS[k] = v;
-  if (k === 'voiceLang') storage()?.setItem(VOICE_CHOICE, '1');
   if (k === 'camMax' || k === 'camDefault') PREFS.camDefault = Math.min(PREFS.camDefault, PREFS.camMax);
   storage()?.setItem(KEY, JSON.stringify(PREFS));
 }
@@ -294,6 +279,5 @@ export function recordBest(m: MapSpec, diff: number, score: number): boolean {
 /** Swaps every pref for `p` (a settings import) and stores it. */
 export function replacePrefs(p: Prefs): void {
   Object.assign(PREFS, p);
-  storage()?.setItem(VOICE_CHOICE, '1');
   storage()?.setItem(KEY, JSON.stringify(PREFS));
 }

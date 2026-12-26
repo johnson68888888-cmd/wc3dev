@@ -2,7 +2,7 @@
 
 import { soundField, speakLine } from '../audio/battle.ts';
 import { hordeCall, hordeCallAt } from '../audio/horde-voice.ts';
-import { resolvedVoiceLang, Snd } from '../audio/sound.ts';
+import { Snd } from '../audio/sound.ts';
 import { castAt, frostAt, ruptureAt, slashAt } from '../audio/sound-at.ts';
 import { inHell } from '../boss/hell.ts';
 import { FROSTCROWN } from '../data/artifact.ts';
@@ -71,8 +71,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     (x, _y, z) => {
       play(EVENT_FX.requiem, x, 0, z);
       soundField(x, z, 'unit-father-select', MIX.work);
-      if (resolvedVoiceLang() === 'en') speakLine('en:father:select', MIX.lord);
-      else hordeCall('father', 'select', 0);
+      speakLine('en:father:select', MIX.lord);
       msg(t`哀恸天父降临！避开倒转的钟面，分散迎战。`, 'bad');
     },
   ],

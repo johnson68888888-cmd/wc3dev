@@ -13,7 +13,7 @@ export type SettingsTab = 'gfx' | 'ui' | 'sound' | 'control' | 'keys' | 'game' |
 const PAGE_PREFS: Readonly<Record<SettingsTab, readonly (keyof Prefs)[]>> = {
   gfx: ['gfx', 'palette', 'weatherDensity', 'gearGlow', 'shake'],
   ui: ['uiScale', 'hints', 'hpBars', 'lootMin', 'dmgText', 'critText'],
-  sound: ['volMaster', 'volFx', 'volAmbient', 'volMusic', 'voiceLang'],
+  sound: ['volMaster', 'volFx', 'volAmbient', 'volMusic'],
   control: ['camSpeed', 'camMax', 'camDefault', 'mouseSens', 'lockMouse'],
   keys: ['keys'],
   game: ['pauseOnBlur', 'pickupSalvage'],

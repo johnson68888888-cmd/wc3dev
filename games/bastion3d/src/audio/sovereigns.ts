@@ -3,7 +3,6 @@ import { type BattleClip, MIX, type SpokenLine } from '../data/battle-sound.ts';
 import type { CalamityId } from '../data/calamity.ts';
 import { GUARD_KEY } from '../data/hall-posts.ts';
 import { notice, soundField, speakLine, speechAt } from './battle.ts';
-import { resolvedVoiceLang } from './sound.ts';
 
 const mageSpells: Partial<Record<string, SpokenLine>> = {
   F1: 'en:arcane-lord:order',
@@ -18,7 +17,7 @@ export function mageCast(id: string, x: number, z: number): void {
 
 /** These births and transformations also put up a public banner, so never pan towards a hidden nest. */
 export function calamityArrival(form: CalamityId): void {
-  if (form === 'V12' && resolvedVoiceLang() === 'en') {
+  if (form === 'V12') {
     notice('unit-pale-widow-select', MIX.veil);
     speakLine('en:pale-widow:select', MIX.lord);
   } else notice(`unit-${GUARD_KEY[form]}-select`, MIX.guard);

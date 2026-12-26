@@ -71,15 +71,10 @@ export class Sfx extends Palette {
     this.bank.setAtlasUrl(url, slices);
     if (this.ctx) void this.attachAtlas(this.ctx);
   }
-  /** Appends an overlay atlas URL (e.g. localized voices) overriding matching keys from earlier atlases. */
+  /** Appends an overlay atlas URL overriding matching keys from earlier atlases. */
   addAtlas(url: string, slices: SfxAtlas): Promise<boolean> {
     this.bank.addAtlasUrl(url, slices);
     return this.ctx ? this.attachAtlas(this.ctx) : Promise.resolve(false);
-  }
-  /** Removes all overlay atlases so overridden keys revert immediately to the base atlas. */
-  clearOverlays(): void {
-    this.cancelPendingVoice();
-    this.bank.clearOverlays();
   }
   /** Attaches inline encoded audio atlas bytes (for standalone offline audition pages). */
   setAtlasData(bytes: ArrayBuffer, slices: SfxAtlas): Promise<boolean> {
@@ -204,7 +199,7 @@ export class Sfx extends Palette {
     this.speakingUntil = end;
   }
 
-  /** Discard a queued first reply on mute, a language switch or leaving a match. */
+  /** Discard a queued first reply on mute or leaving a match. */
   cancelPendingVoice(): void {
     this.pending = undefined;
   }

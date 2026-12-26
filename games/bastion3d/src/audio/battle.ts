@@ -4,7 +4,7 @@ import { type BattleClip, MIX, type SpokenLine } from '../data/battle-sound.ts';
 import { SOUND_SPATIAL } from '../data/view.ts';
 import { CAM } from '../render/camera.ts';
 import { inSight } from '../world/vision.ts';
-import { resolvedVoiceLang, Snd } from './sound.ts';
+import { Snd } from './sound.ts';
 import { cueAt } from './sound-at.ts';
 
 const last = new Map<string, number>();
@@ -29,11 +29,11 @@ export function notice(key: BattleClip, cue: Cue = MIX.work): void {
 }
 
 export function speakLine(line: SpokenLine, cue: Cue = MIX.herald): void {
-  if (Snd.on && resolvedVoiceLang() === 'en') Snd.playCue(line, cue);
+  if (Snd.on) Snd.playCue(line, cue);
 }
 
 export function speechAt(x: number, z: number, line: SpokenLine, cue: Cue = MIX.call): void {
-  if (resolvedVoiceLang() === 'en' && admit(x, z, line, cue)) cueAt(x, z, line, cue);
+  if (admit(x, z, line, cue)) cueAt(x, z, line, cue);
 }
 
 export function clearBattleSounds(): void {

@@ -1,6 +1,6 @@
 // Settings menu choices: graphics presets, health bar modes, HUD scales, camera speeds, volume buses, key slots.
 import type { SfxBus } from '@wc3dev/sfx';
-import { LANG_NAMES, LANGS, type Lang, t } from '../i18n/t.ts';
+import { t } from '../i18n/t.ts';
 import { BINDING_DEFAULTS } from './bindings.ts';
 import { HERO_KINDS, HEROES } from './hero.ts';
 import { SKILL } from './skills.ts';
@@ -83,13 +83,6 @@ export const VOLUMES = [
   { bus: 'music', pref: 'volMusic', name: t`音乐`, tip: t`背景音乐音量` },
 ] as const satisfies readonly { bus: SfxBus; pref: string; name: string; tip: string }[];
 export const VOLUME_STEP = 0.05;
-
-/** Unit voice language: follow the interface language (`auto`), Chinese (`zh`) or English (`en`). */
-export type VoiceLang = 'auto' | Lang;
-export const VOICE_LANGS: readonly { key: VoiceLang; name: string }[] = [
-  { key: 'auto', name: t`跟随界面` },
-  ...LANGS.map((key) => ({ key, name: LANG_NAMES[key] })),
-];
 
 type Action = keyof typeof BINDING_DEFAULTS;
 /** Every hero kind's skill on hotkey slot n, as '穿刺箭 / 震地'. */

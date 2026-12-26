@@ -70,7 +70,7 @@ export class SfxBank {
     this.setBase(this.fetchUrl(url), slices);
   }
 
-  /** Appends an overlay atlas URL whose keys override earlier atlases once decoded (cached per URL for live toggle). */
+  /** Appends an overlay atlas URL whose keys override earlier atlases once decoded (cached per URL). */
   addAtlasUrl(url: string, slices: SfxAtlas): void {
     const cached = this.overlayByUrl.get(url);
     if (cached && cached.slices === slices) {
@@ -90,11 +90,6 @@ export class SfxBank {
   /** Appends raw encoded overlay atlas bytes whose keys override earlier atlases once decoded. */
   addAtlasBytes(bytes: ArrayBuffer, slices: SfxAtlas): void {
     this.pushOverlay({ slices, pending: Promise.resolve(bytes), decoding: null, entries: null });
-  }
-
-  /** Removes all active overlay atlases immediately so overridden keys revert to the base atlas without re-decoding. */
-  clearOverlays(): void {
-    this.overlays.length = 0;
   }
 
   private startDecode(c: AudioContext, slot: AtlasSlot): void {

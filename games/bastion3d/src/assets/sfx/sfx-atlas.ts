@@ -1,7 +1,6 @@
-// Auto-generated slice manifest for sfx-atlas.mp3 (V9: CC0 Foley + VSCO-2-CE + 42 Unit Voices).
+// Slice times in seconds for sfx-atlas.mp3: CC0 field recordings, orchestral music and the first creature calls.
 import type { SfxAtlas } from '@wc3dev/sfx';
-import { SFX_VOICES } from './sfx-voices.ts';
-import { SFX_VOICES_HORDE } from './sfx-voices-horde.ts';
+import { SFX_CREATURES } from './sfx-creatures.ts';
 
 export const SFX_ATLAS = {
   slash: [
@@ -135,10 +134,9 @@ export const SFX_ATLAS = {
     [106.7609, 0.626],
     [107.5609, 0.626],
   ],
-  'music:calm': [[201.30165, 20.0]],
-  'music:dark': [[222.28165, 16.0]],
-  'music:tense': [[239.26165, 17.77777]],
-  'music:battle': [[258.01942, 14.11765]],
-  ...SFX_VOICES,
-  ...SFX_VOICES_HORDE,
+  'music:calm': [[108.73365, 20.0]],
+  'music:dark': [[129.71365, 16.0]],
+  'music:tense': [[146.69365, 17.77777]],
+  'music:battle': [[165.45142, 14.11765]],
+  ...SFX_CREATURES,
 } as const satisfies SfxAtlas;

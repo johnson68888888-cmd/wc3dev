@@ -1,6 +1,7 @@
 // Tests Horde and neutral creature voice key mapping, click-select playback, and battle callout throttling.
 import { afterEach, expect, it, vi } from 'vitest';
-import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
+import { SFX_BODIES } from '../assets/sfx/sfx-bodies.ts';
+import { SFX_VOICES_EN } from '../assets/sfx/sfx-voices-en.ts';
 import { WILD_RANK } from '../data/frontier.ts';
 import { GUARD_IDS, GUARD_KEY, GUARD_RANK } from '../data/hall-posts.ts';
 import { zombieVoiceKey } from '../data/horde-ack.ts';
@@ -13,7 +14,7 @@ vi.mock('../render/camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 } }));
 
 import { Z, zClear, zSpawn } from '../zombies/zombies.ts';
 import { ackZombie, hordeCall, hordeRankCall, hordeVoiceReset } from './horde-voice.ts';
-import { Snd } from './sound.ts';
+import { replySample, Snd } from './sound.ts';
 
 const VOICE_CASES: readonly [number, number, string][] = [
   [ZTYPE.walker, ZRANK.father, 'father'],
@@ -47,13 +48,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('maps every Horde rank, base type, field lord and wildlife rank to an existing atlas voice key', () => {
-  const base = SFX_ATLAS as Record<string, readonly (readonly [number, number])[]>;
+it('maps every Horde rank, base type, field lord and wildlife rank to a recorded voice', () => {
   for (const [type, rank, expected] of VOICE_CASES) {
     const key = zombieVoiceKey(type, rank);
     expect(key).toBe(expected);
-    expect(base[`ack:${key}:select`]?.length, `missing select clips for ${key}`).toBe(2);
-    expect(base[`ack:${key}:order`]?.length, `missing order clips for ${key}`).toBe(2);
+    for (const kind of ['select', 'order'] as const) {
+      const clip = replySample(key, kind);
+      expect(Object.hasOwn(SFX_BODIES, clip) || Object.hasOwn(SFX_VOICES_EN, clip), clip).toBe(true);
+    }
   }
 });
 
