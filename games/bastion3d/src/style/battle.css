@@ -6,7 +6,8 @@
 }
 .battle-gallery {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  /* eleven places keep the page in one screen; the empty ones wait for new maps */
+  grid-template-columns: repeat(11, minmax(0, 1fr));
   gap: 8px;
   & button {
     position: relative;
