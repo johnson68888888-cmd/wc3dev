@@ -2,6 +2,7 @@
 // (ai/push.ts) the hero marches with the army on its nest or hive.
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, type Building } from '../buildings/buildings.ts';
+import { HORDE } from '../data/ai.ts';
 import { ARMY, PHASE } from '../data/army.ts';
 import { HERO_AI as A } from '../data/hero-ai.ts';
 import { pickupSlot } from '../gear/pickup.ts';
@@ -162,6 +163,8 @@ export const heroLoot: BrainAction = {
   },
 };
 
+// A trip across unknown ground wakes the sleepers on the way, and they follow the hero home.
+const campsFrom = (): number => (G.diff >= HORDE.autoFrom ? A.farmFrom.hard : A.farmFrom.normal);
 export const heroFarm: BrainAction = {
   base: () => P.farm,
   cons: () => A.farmWeights,
@@ -171,7 +174,7 @@ export const heroFarm: BrainAction = {
     const target = heroPilot().camp;
     if (target >= 0 && !G.camps[target]?.left) return;
     const a = playerDeputy().army;
-    if (a && (a.nest >= 0 || a.phase !== PHASE.grow)) return;
+    if (a && (a.nest >= 0 || a.phase !== PHASE.grow || G.wave < campsFrom())) return;
     rankCamps(c, act, s, target);
   },
   run(i) {

@@ -15,7 +15,7 @@ import { travel } from './commander.ts';
 import { HORDE_F, hordeFull } from './horde-state.ts';
 import { issue } from './issue.ts';
 import { routeMarker, securePost } from './landmarks.ts';
-import { skirt } from './scout-route.ts';
+import { scoutMove, scoutWalk } from './scout-route.ts';
 import { recalling } from './siege.ts';
 
 type Party = ArmyState['patrol'];
@@ -218,7 +218,7 @@ function checkParty(p: Party) {
 }
 export function planPatrol(a: ArmyState): void {
   const p = a.patrol;
-  if (!hordeFull() || G.time < R.scoutStart) return;
+  if (!hordeFull() || G.time < R.scoutStart || G.wave < R.scoutWave) return;
   releaseExplorer(a);
   if (a.phase !== PHASE.grow || G.night || a.breach >= 0 || recalling(a) || (G.time >= p.until && p.ids.length)) {
     recall(p);
@@ -227,15 +227,11 @@ export function planPatrol(a: ArmyState): void {
   if (!p.ids.length && G.time >= p.next && G.nextWave - G.time > R.scoutWindow) dispatch(p);
   if (p.ids.length) checkParty(p);
 }
-function move(s: Soldier, x: number, z: number) {
-  if (s.order.kind === 'move' && Math.hypot(s.order.x - x, s.order.z - z) < 1 && s.path) return true;
-  return !issue({ t: 'order', ids: [s.id], kind: 'move', x, z });
-}
 export function scoutReserve(a: ArmyState, s: Soldier): boolean {
   const p = a.patrol;
   if (abroad(a, s.id)) return explore(p, s);
   if (!p.ids.includes(s.id) || s.enter >= 0 || s.hp < s.def.hp * R.retreat || a.breach >= 0) return false;
-  if (G.nextWave - G.time < travel(s, s.x, s.z) + R.returnMargin) return move(s, CAMP.x, CAMP.z + R.near);
+  if (G.nextWave - G.time < travel(s, s.x, s.z) + R.returnMargin) return scoutMove(s, CAMP.x, CAMP.z + R.near);
   const b = BLD[p.focus];
   if (b?.alive && inspectable(b)) {
     if (s.order.kind === 'target' && s.order.target === -2 - b.id) return true;
@@ -246,10 +242,10 @@ export function scoutReserve(a: ArmyState, s: Soldier): boolean {
     const angle = Math.atan2(p.x - CAMP.x, CAMP.z - p.z) + (lane === 1 ? -R.fan : R.fan);
     const radius = Math.hypot(p.x - CAMP.x, p.z - CAMP.z);
     const pt = patrolPoint((angle * 4) / Math.PI, radius);
-    return move(s, pt.x, pt.z);
+    return scoutWalk(s, pt.x, pt.z);
   }
   if (Math.hypot(s.x - p.x, s.z - p.z) < R.near) destination(p);
-  return move(s, p.x, p.z);
+  return scoutWalk(s, p.x, p.z);
 }
 function explore(p: Party, s: Soldier) {
   const f = p.far;
@@ -269,8 +265,7 @@ function explore(p: Party, s: Soldier) {
   const shift = N >= MAP_SIZES.huge && s.id !== f.id ? (f.wing.indexOf(s.id) === 0 ? -1 : 1) * R.sweepWidth : 0;
   const x = clip(f.x - Math.sin(bearing) * shift);
   const z = clip(f.z + Math.cos(bearing) * shift);
-  const diversion = skirt(s, x, z);
-  return diversion ? move(s, diversion.x, diversion.z) : move(s, x, z);
+  return scoutWalk(s, x, z);
 }
 export function raidTarget(s: Soldier): number {
   let best = -1;

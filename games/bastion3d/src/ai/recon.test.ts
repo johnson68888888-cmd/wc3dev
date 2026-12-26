@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { scoutStep } from '../buildings/scout.ts';
+import { NIGHTMARE } from '../data/game.ts';
 import { RECON } from '../data/recon.ts';
 import { openGround, runSim } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -12,8 +13,9 @@ import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { focusBuilding } from '../units/bld-attack.ts';
-import { SOL } from '../units/units.ts';
+import { SOL, uSpawn } from '../units/units.ts';
 import { vVisible } from '../world/vision.ts';
+import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { playerDeputy } from './control-state.ts';
 import { HORDE_F } from './horde-state.ts';
 import { planPatrol, scoutReserve } from './recon.ts';
@@ -23,9 +25,20 @@ function start() {
   expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');
   const a = playerDeputy().army;
   if (!a) throw Error('no deputy');
+  G.wave = G.nightWave = RECON.scoutWave;
+  for (let k = 0; k < RECON.reserve * 2; k++) uSpawn('ranger', 0, 6);
   expect(runSim(RECON.scoutStart + 5, () => a.patrol.ids.length > 0)).toBe(true);
   return a;
 }
+test('before the first wave nobody out of town wakes the sleepers and leads them home', () => {
+  newGame(NIGHTMARE.v, 4);
+  expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');
+  const asleep = () => Z.state.subarray(0, Z.n).filter((s) => s === ZSTATE.dormant).length;
+  const before = asleep();
+  runSim(60, () => G.wave > 0);
+  expect(playerDeputy().army?.patrol.ids).toHaveLength(0);
+  expect(before - asleep()).toBeLessThan(before * 0.02);
+});
 test('a patrol leaves the guard home, resumes on load and recalls at a breach', () => {
   const a = start();
   const soldiers = SOL.filter((s) => s.alive && s.f === HUMAN && !s.def.hero);

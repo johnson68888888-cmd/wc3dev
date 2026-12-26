@@ -69,8 +69,10 @@ test('early fire on the plateau interrupts but does not cancel the three mill op
   expect(command({ t: 'deputy', level: 4, style: 'balanced' })).toBe('');
   const productive = () =>
     BLD.filter((b) => b.alive && b.done && b.def.key === 'saw' && b.woodRate >= CITY.sawYield).length;
-  expect(runSim(100, () => BLD.some((b) => b.def.key === 'tower'))).toBe(true);
-  expect(BLD.some((b) => b.hitT >= 0)).toBe(true);
+  expect(runSim(60, () => BLD.some((b) => b.done && b.def.key === 'saw'))).toBe(true);
+  const struck = BLD.find((b) => b.def.key === 'saw');
+  if (struck) struck.hitT = G.time;
+  expect(runSim(CITY.alarm * 3, () => BLD.some((b) => b.def.key === 'tower'))).toBe(true);
   expect(productive()).toBeLessThan(CITY.saws);
   const ok = runSim(100, () => productive() >= CITY.saws);
   expect(ok).toBe(true);

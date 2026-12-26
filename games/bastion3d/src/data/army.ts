@@ -36,6 +36,16 @@ export const ARMY = {
   /** soldiers on hand below floor + floorPerWave × wave: recruiting may also spend the city's share */
   floor: 6,
   floorPerWave: 2,
+  /** a mixed army: beyond the first `shooters` rangers, snipers and priests, one of each kind for every `per` of them,
+   *  the kind listed first before the others (priests mend, pots burn the crowd, shields hold it) */
+  company: {
+    shooters: 4,
+    per: [
+      ['priest', 8],
+      ['firebearer', 4],
+      ['guardsman', 5],
+    ],
+  },
   barracks: 2,
   /** wood per income tick below which, or a gold surplus over an empty woodpile, sawmills are added up to `saws` */
   wood: 16,

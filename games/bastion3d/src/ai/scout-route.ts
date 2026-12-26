@@ -5,8 +5,9 @@ import type { Soldier } from '../units/units.ts';
 import { HALF } from '../world/grid.ts';
 import { zInSight } from '../world/vision.ts';
 import { Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
+import { issue } from './issue.ts';
 
-export function skirt(s: Soldier, x: number, z: number): { x: number; z: number } | undefined {
+function skirt(s: Soldier, x: number, z: number): { x: number; z: number } | undefined {
   const n = zGather(s.x, s.z, R.avoid);
   const hits = zHits();
   const dx = x - s.x;
@@ -30,4 +31,14 @@ export function skirt(s: Soldier, x: number, z: number): { x: number; z: number 
   const v = s.z + l * (dz / 2 + dx * sign);
   if (Math.max(Math.abs(u), Math.abs(v)) < HALF - 1) return { x: u, z: v };
   return undefined;
+}
+
+export function scoutMove(s: Soldier, x: number, z: number): boolean {
+  if (s.order.kind === 'move' && Math.hypot(s.order.x - x, s.order.z - z) < 1 && s.path) return true;
+  return !issue({ t: 'order', ids: [s.id], kind: 'move', x, z });
+}
+/** Onwards to (x, z), round whatever stands in the way. */
+export function scoutWalk(s: Soldier, x: number, z: number): boolean {
+  const round = skirt(s, x, z);
+  return round ? scoutMove(s, round.x, round.z) : scoutMove(s, x, z);
 }

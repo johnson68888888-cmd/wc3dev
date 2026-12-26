@@ -216,6 +216,7 @@ test('a full escort leaves with the hero, then returns inside the base before th
   withHero();
   const a = enable();
   G.camps = [{ x: 40, z: 0, tier: 0, refilledAt: 0, left: 1 }];
+  G.wave = G.nightWave = HERO_AI.farmFrom.normal;
   G.nextWave = G.time + G.rules.firstWave;
   runSim(ARMY.think * 2);
   expect(a.camp).toBe(-1);
@@ -223,7 +224,9 @@ test('a full escort leaves with the hero, then returns inside the base before th
   expect(runSim(30, () => a.sorties > 0)).toBe(true);
   expect(a.camp).toBe(heroPilot().camp);
   expect(a.camp).toBe(0);
-  expect(runSim(G.rules.firstWave, () => G.time >= G.nextWave - 1 / SIM_HZ || G.wave > 0)).toBe(true);
+  expect(runSim(G.rules.firstWave, () => G.time >= G.nextWave - 1 / SIM_HZ || G.wave > HERO_AI.farmFrom.normal)).toBe(
+    true,
+  );
   expect(a.phase).toBe(PHASE.recall);
   for (const s of SOL)
     if (s.alive && a.squad[s.slot] === ARMY.sortie) expect(Math.hypot(s.x, s.z)).toBeLessThan(BDEF.cc.terr);

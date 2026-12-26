@@ -2,12 +2,13 @@
 
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { researchAt } from '../buildings/research-state.ts';
+import { reqMissing } from '../buildings/tech.ts';
 import { DEPUTY_STYLE } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import type { Cost } from '../data/buildings.ts';
 import { RECON } from '../data/recon.ts';
 import { STORAGE as S } from '../data/storage.ts';
-import { UDEF } from '../data/units.ts';
+import { UDEF, type UnitKey } from '../data/units.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
@@ -134,6 +135,17 @@ export function recruit(): boolean {
   return queued;
 }
 
+/** The kind the company is short of, once it can be paid and has its building. */
+function supporter(budget: Cost | undefined, gold: number, wood: number, room: number) {
+  if (!budget) return undefined;
+  const own = (k: UnitKey) => SOL.filter((s) => s.alive && s.f === HUMAN && s.def.key === k).length;
+  const spare = own('ranger') + own('sniper') + own('priest') - ARMY.company.shooters;
+  return ARMY.company.per.find(([k, per]) => {
+    const u = UDEF[k];
+    const payable = room >= u.pop && enough(payer(budget, u), u, gold, wood);
+    return own(k) * per < spare && payable && !reqMissing(HUMAN, u);
+  })?.[0];
+}
 function selectRecruit(
   budget: Cost | undefined,
   gold: number,
@@ -146,6 +158,8 @@ function selectRecruit(
     if (ready || (!G.night && soldiers() >= ARMY.floor && wood >= UDEF.sniper.wood)) return 'sniper';
   }
   if (buyMortar(budget, gold, wood, room)) return 'mortar';
+  const aide = G.wave ? supporter(budget, gold, wood, room) : undefined;
+  if (aide) return aide;
   const base = preferred(budget, kind);
   const done = horde()?.mutations;
   if (!done?.includes('hide') || base !== 'ranger') return base;

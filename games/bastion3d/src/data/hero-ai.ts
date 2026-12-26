@@ -22,6 +22,8 @@ export const HERO_AI = {
   threatR: 45,
   gunDps: 40,
   maxRatio: 1.6,
+  /** a fully delegated hero guards the young town first: camps from wave `normal` on, `hard` in the upper tiers */
+  farmFrom: { normal: 1, hard: 3 },
   distance: 100,
   lootR: 18,
   aimCell: 5,

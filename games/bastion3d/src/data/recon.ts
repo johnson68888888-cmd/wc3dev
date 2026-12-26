@@ -5,6 +5,8 @@ export const RECON = {
   returnMargin: 7,
   reserve: 4,
   scoutStart: 12,
+  /** no patrol before this wave: strangers on the road wake the sleepers and lead them home to a town without guns */
+  scoutWave: 3,
   radius: 92,
   shortRange: 64,
   deep: 148,
@@ -27,7 +29,8 @@ export const RECON = {
   huntInterval: 208,
   huntRecall: 110,
   reacquire: 7,
-  avoid: 11,
+  /** a scout walks round whatever it sees this near ahead: past the reach of a sleeper's senses (ZOMBIE.wakeSoldier) */
+  avoid: 16,
   sidestep: 9,
   huntRadius: 135,
   huntSafe: 18,
