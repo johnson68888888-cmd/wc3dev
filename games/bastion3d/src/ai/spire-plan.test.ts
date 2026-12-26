@@ -22,7 +22,7 @@ const spires = (): Building[] => BLD.filter((b) => b.alive && b.def.spire);
 const line = (): Building[] => spires().filter((b) => (SPIRE_PLAN.line as readonly string[]).includes(b.def.key));
 
 beforeEach(() => {
-  newGame(1, 4, { ...MAP_PRESETS.find((p) => p.id === 'mist_highlands')?.map, fog: 'off' } as never);
+  newGame(1, 4, { ...MAP_PRESETS.find((p) => p.id === 'endless_plains')?.map, fog: 'off' } as never);
   foundBaseAt(CAMP.x, CAMP.z, false);
   expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
   for (let k = 0; k < SPIRE_PLAN.towers; k++)

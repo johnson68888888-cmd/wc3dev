@@ -28,7 +28,7 @@ function hold(site: string): void {
   G.scn.own[LAYER.doc?.sites.findIndex((s) => s.appearance === site) ?? -1] = 1;
 }
 beforeEach(() => {
-  newGame(1, 4, { ...MAP_PRESETS.find((p) => p.id === 'mist_highlands')?.map, fog: 'off' } as never);
+  newGame(1, 4, { ...MAP_PRESETS.find((p) => p.id === 'endless_plains')?.map, fog: 'off' } as never);
   foundBaseAt(CAMP.x, CAMP.z, false);
   expect(command({ t: 'deputy', level: 4, on: true })).toBe('');
   for (let k = 0; k < MECH_PLAN.towers; k++)

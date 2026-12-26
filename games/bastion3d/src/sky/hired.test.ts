@@ -29,7 +29,7 @@ import { recordEmperor } from './legacy.ts';
 import { FIGHTERS } from './roster.ts';
 
 beforeEach(() => {
-  newGame(1, 1, { ...MAP_PRESETS.find((p) => p.id === 'mist_highlands')?.map, fog: 'off' } as never);
+  newGame(1, 1, { ...MAP_PRESETS.find((p) => p.id === 'endless_plains')?.map, fog: 'off' } as never);
   foundBaseAt(CAMP.x, CAMP.z, false);
   zIndex();
   wallet(HUMAN).gold = wallet(HUMAN).wood = 9000;

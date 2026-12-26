@@ -28,10 +28,10 @@ function flatAreaRatio(x: number, z: number, rad: number): number {
   return tot > 0 ? ok / tot : 0;
 }
 
-test('10 curated maps have unique ids/names, match findMapPreset, and preset 0 equals LOBBY_DEFAULT_MAP', () => {
-  expect(MAP_PRESETS.length).toBe(10);
-  expect(new Set(MAP_PRESETS.map((p) => p.id)).size).toBe(10);
-  expect(new Set(MAP_PRESETS.map((p) => p.name)).size).toBe(10);
+test('the six curated maps have unique ids/names, match findMapPreset, and preset 0 equals LOBBY_DEFAULT_MAP', () => {
+  expect(MAP_PRESETS.length).toBe(6);
+  expect(new Set(MAP_PRESETS.map((p) => p.id)).size).toBe(6);
+  expect(new Set(MAP_PRESETS.map((p) => p.name)).size).toBe(6);
   expect(MAP_PRESETS[0].map).toEqual(LOBBY_DEFAULT_MAP);
   for (const p of MAP_PRESETS) {
     expect(findMapPreset(p.map)?.id).toBe(p.id);

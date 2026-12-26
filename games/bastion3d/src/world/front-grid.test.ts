@@ -72,7 +72,7 @@ test.each(MAP_PRESETS)('fixed fronts $name keep every start connected in dense f
 test.each(['huge', 'vast'] as const)(
   'large map %s keeps both fixed mouths',
   (size) => {
-    verify({ ...MAP_PRESETS[2].map, spawn: 'center', start: 0, size, trees: 'lush' });
+    verify({ ...MAP_PRESETS[1].map, spawn: 'center', start: 0, size, trees: 'lush' });
     const sp = ZT[ZTYPE.walker].spd;
     expect(marchFactor(MARCH.full, sp)).toBe(size === 'huge' ? 1 : MARCH[size]);
     expect(marchFactor(MARCH.normal, sp)).toBe(1);
@@ -97,7 +97,7 @@ test('reloading a campaign restores the selected site after a custom map', () =>
 });
 
 test('the pass opens out on the west bank and the horde fans out without stepping uphill', () => {
-  verify({ ...MAP_PRESETS[2].map, spawn: 'center', start: 0, size: 'giant', trees: 'lush' });
+  verify({ ...MAP_PRESETS[1].map, spawn: 'center', start: 0, size: 'giant', trees: 'lush' });
   const x = -FRONT_RULE.flare;
   const edge = FRONT_RULE.road + 1;
   expect(laneOffset[cellIdx(0, edge)]).toBe(OFF_LANE);

@@ -1,4 +1,4 @@
-// Hand-made layers of the first five default maps (format: map-layer.ts): each map's landmarks, fixed camps, zones
+// Hand-made layers of the first four default maps (format: map-layer.ts): each map's landmarks, fixed camps, zones
 // and night events. Anchors follow the preset's generated terrain (plateaus, coasts), checked by map-layers.test.ts.
 
 import { t } from '../i18n/t.ts';
@@ -36,39 +36,6 @@ export const RING_FORTRESS = {
     t`四座台地金矿各有腐尸巢穴把守，占领后每 5 秒 +9 金`,
     t`谷心圣泉：占领后，泉边的部队持续回血`,
     t`第 3 夜起每隔一夜，疾尸突袭已占领的金矿，无人驻守的矿点会失守`,
-  ],
-} as const satisfies MapLayer;
-
-/** 孤城王座: four corner tower ruins behind altar camps, blood moons every fourth night. */
-export const CITADEL_THRONE = {
-  domains: ['canyon', 'court'],
-  sites: [
-    { id: 'tower_nw', kind: 'tower', at: [-0.6, -0.6], name: t`西北哨塔` },
-    { id: 'tower_ne', kind: 'tower', at: [0.6, -0.6], name: t`东北哨塔` },
-    { id: 'tower_sw', kind: 'tower', at: [-0.6, 0.6], name: t`西南哨塔` },
-    { id: 'tower_se', kind: 'tower', at: [0.6, 0.6], name: t`东南哨塔` },
-  ],
-  camps: [
-    { at: [-0.5, -0.5], tier: 2 },
-    { at: [0.5, -0.5], tier: 2 },
-    { at: [-0.5, 0.5], tier: 2 },
-    { at: [0.5, 0.5], tier: 2 },
-  ],
-  randomCamps: 0.6,
-  zones: [],
-  triggers: [
-    {
-      when: { every: 4, from: 4, at: 'night' },
-      do: [{ say: t`血月升起：今夜尸潮移动速度 +35%`, tone: 'warn' }, { surge: 0.35 }],
-    },
-    {
-      when: { every: 4, from: 4, at: 'dawn' },
-      do: [{ say: t`血月退去，战场上散落着符文`, tone: 'good' }, { runes: 3 }],
-    },
-  ],
-  features: [
-    t`四角山丘的哨塔废墟由尸巫祭坛把守：夺下后自动射击 20 米内的僵尸，并点亮大片视野`,
-    t`每第 4 夜血月：尸潮移速 +35%，黎明时战场散落符文`,
   ],
 } as const satisfies MapLayer;
 

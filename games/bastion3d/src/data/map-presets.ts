@@ -1,11 +1,12 @@
-// 10 curated Warcraft III-style battleground presets with structured highland/citadel/ridge layouts and verified seeds.
+// Six curated Warcraft III-style battleground presets with structured highland/citadel/ridge layouts and verified
+// seeds.
 
 import { t } from '../i18n/t.ts';
 import { battleFront } from './fronts.ts';
 import { DEFAULT_MAP, type MapSpec } from './map.ts';
 import type { MapLayer } from './map-layer.ts';
-import { CITADEL_THRONE, FROST_CITADEL, HARBOR_BASTION, IRON_CANYON, RING_FORTRESS } from './map-layers-a.ts';
-import { CRESCENT_STRAIT, EMERALD_MESA, ENDLESS_PLAINS, MIST_HIGHLANDS, WINTER_GORGE } from './map-layers-b.ts';
+import { FROST_CITADEL, HARBOR_BASTION, IRON_CANYON, RING_FORTRESS } from './map-layers-a.ts';
+import { ENDLESS_PLAINS, WINTER_GORGE } from './map-layers-b.ts';
 
 /** A named preset map shown in the launcher's quick map gallery. */
 export interface MapPreset {
@@ -18,19 +19,13 @@ export interface MapPreset {
 
 const spec = (patch: Partial<MapSpec>): MapSpec => ({ ...DEFAULT_MAP, size: 'large', spawn: 'pick', ...patch });
 
-/** Ten curated default maps spanning all four terrain structures, coasts, lakes, biomes and tactical paces. */
+/** Six curated default maps spanning all four terrain structures, coasts, lakes, biomes and tactical paces. */
 export const MAP_PRESETS: readonly MapPreset[] = [
   {
     id: 'ring_fortress',
     name: t`环谷要塞`,
     map: spec({ seed: 2026, relief: 'highland', water: 'lakes' }),
     layer: RING_FORTRESS,
-  },
-  {
-    id: 'citadel_throne',
-    name: t`孤城王座`,
-    map: spec({ seed: 3108, relief: 'citadel', water: 'none' }),
-    layer: CITADEL_THRONE,
   },
   {
     id: 'iron_canyon',
@@ -49,24 +44,6 @@ export const MAP_PRESETS: readonly MapPreset[] = [
     name: t`霜脊雪堡`,
     map: spec({ seed: 6188, relief: 'citadel', water: 'lakes', trees: 'dense', biome: 'snow', weather: 'snow' }),
     layer: FROST_CITADEL,
-  },
-  {
-    id: 'emerald_mesa',
-    name: t`绿林台地`,
-    map: spec({ seed: 7304, relief: 'highland', water: 'lakes', trees: 'lush' }),
-    layer: EMERALD_MESA,
-  },
-  {
-    id: 'crescent_strait',
-    name: t`月牙海峡`,
-    map: spec({ seed: 8041, relief: 'ridge', water: 'sea', weather: 'rain' }),
-    layer: CRESCENT_STRAIT,
-  },
-  {
-    id: 'mist_highlands',
-    name: t`迷雾高地`,
-    map: spec({ seed: 9127, relief: 'highland', water: 'lakes', trees: 'dense', weather: 'fog' }),
-    layer: MIST_HIGHLANDS,
   },
   {
     id: 'winter_gorge',

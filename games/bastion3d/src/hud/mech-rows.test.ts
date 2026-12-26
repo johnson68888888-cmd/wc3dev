@@ -12,7 +12,7 @@ import { CAMP } from '../world/grid.ts';
 import { mechRows, mechStatus, powerLines } from './mech-rows.ts';
 
 beforeEach(() => {
-  newGame(1, 1, { ...MAP_PRESETS.find((p) => p.id === 'mist_highlands')?.map, fog: 'off' } as never);
+  newGame(1, 1, { ...MAP_PRESETS.find((p) => p.id === 'endless_plains')?.map, fog: 'off' } as never);
   foundBaseAt(CAMP.x, CAMP.z);
   command({ t: 'deputy', on: false });
 });

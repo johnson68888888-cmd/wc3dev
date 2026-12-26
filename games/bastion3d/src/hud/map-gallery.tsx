@@ -15,7 +15,7 @@ import { Icon } from './icons/icon.tsx';
 import { difficulty, mapChoice, pressed, rulesChoice, setMapChoice } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
-const gallery = [4219, 10452, 6188, 2026, 3108, 5502, 7304, 8041, 9127, 11808].flatMap((seed) =>
+const gallery = [4219, 10452, 6188, 2026, 5502, 11808].flatMap((seed) =>
   MAP_PRESETS.filter((p) => p.map.seed === seed),
 );
 function CardPins({ f }: { f: Front }): JSX.Element {
@@ -41,7 +41,9 @@ function CardPins({ f }: { f: Front }): JSX.Element {
   );
 }
 const tiles = new Map<number, ImageData>();
-/** Workers that draw the thumbnails side by side: ten maps one after the other kept the last ones black for seconds. */
+/**
+ * Workers that draw the thumbnails side by side: maps drawn one after the other kept the last ones black for seconds.
+ */
 const PAINTERS = 3;
 /** One worker drawing the maps still in `todo` until none is left. */
 function painter(todo: number[], show: (id: number) => void): Worker {

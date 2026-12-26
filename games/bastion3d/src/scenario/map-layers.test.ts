@@ -1,4 +1,4 @@
-// The ten hand-made map layers resolve: unique ids, every reference names an entry, each landmark and fixed camp
+// The hand-made map layers resolve: unique ids, every reference names an entry, each landmark and fixed camp
 // lands near its anchor on open ground the horde and our soldiers can walk to.
 import { expect, test } from 'vitest';
 import { hallCamp, isHallSite } from '../data/hall-posts.ts';

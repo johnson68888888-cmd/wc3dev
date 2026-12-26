@@ -35,7 +35,7 @@ function dummy(x: number, z: number): number {
   return Z.id[i];
 }
 beforeEach(() => {
-  newGame(1, 1, { ...MAP_PRESETS.find((p) => p.id === 'mist_highlands')?.map, fog: 'off' } as never);
+  newGame(1, 1, { ...MAP_PRESETS.find((p) => p.id === 'endless_plains')?.map, fog: 'off' } as never);
   foundBaseAt(CAMP.x, CAMP.z, false);
   for (let c = 0; c < gBlock.length; c++) if (gBlock[c] === CELL.tree) gBlock[c] = CELL.free;
   zIndex();

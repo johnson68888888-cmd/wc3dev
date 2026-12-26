@@ -25,7 +25,7 @@ const hive = (): number => LAYER.doc?.sites.findIndex((s) => s.appearance === 's
 const camp = () => G.camps.find((c) => c.hall === 'sky-hive') ?? (G.camps[-1] as never);
 /** A city by day with `n` riflemen of its own; the hive is the one landmark it has found a way to. */
 function start(n: number, wave = CLAIM.wave as number): ArmyState {
-  newGame(1, 4, { ...MAP_PRESETS.find((p) => p.id === 'mist_highlands')?.map, fog: 'off' } as never);
+  newGame(1, 4, { ...MAP_PRESETS.find((p) => p.id === 'endless_plains')?.map, fog: 'off' } as never);
   foundBaseAt(CAMP.x, CAMP.z, false);
   expect(command({ t: 'deputy', on: true, level: 4 })).toBe('');
   const a = playerDeputy().army;

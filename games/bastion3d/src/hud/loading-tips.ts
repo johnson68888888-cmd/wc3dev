@@ -23,7 +23,7 @@ const SNOW_WATER_TITLE: Partial<Record<MapSpec['water'], string>> = {
 };
 
 function temperateTitle(m: MapSpec): string {
-  if (m.relief === 'citadel') return t`孤城王座`;
+  if (m.relief === 'citadel') return t`高台孤城`;
   if (m.relief === 'ridge') return m.water === 'sea' ? t`绝壁海峡` : t`铁血峡谷`;
   if (m.relief === 'highland') return m.water === 'sea' ? t`绝壁海砦` : t`断崖要塞`;
   if (m.water === 'sea') return t`海角孤城`;

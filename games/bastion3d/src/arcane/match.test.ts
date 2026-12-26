@@ -27,7 +27,7 @@ import { MAGES } from './roster.ts';
 import { raiseWard, WARDS } from './wards.ts';
 
 beforeEach(() => {
-  newGame(1, 1, MAP_PRESETS.find((p) => p.id === 'mist_highlands')?.map);
+  newGame(1, 1, MAP_PRESETS.find((p) => p.id === 'endless_plains')?.map);
   foundBaseAt(CAMP.x, CAMP.z, false);
   zIndex();
 });

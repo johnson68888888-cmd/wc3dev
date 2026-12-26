@@ -106,13 +106,12 @@ test('harbor tide: the flood zones rise at night and ebb at dawn', () => {
 });
 
 test('blood moon speeds the horde for one night; a blizzard slows it', () => {
-  start('citadel_throne');
+  start('frost_citadel');
   const spd = zombieSpd();
-  mapNight(4);
+  G.scn.surge = 0.35;
   expect(zombieSpd()).toBeGreaterThan(spd);
   mapDawn(4);
   expect(zombieSpd()).toBe(spd);
-  start('frost_citadel');
   mapNight(3);
   expect(G.scn.wx).toBe(WX.blizzard);
   expect(zombieSpd()).toBeLessThan(spd);

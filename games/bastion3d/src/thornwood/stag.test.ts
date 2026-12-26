@@ -23,8 +23,8 @@ import { stagCast, stagHeld, stagStep, strikeAfter } from './stag.ts';
 const dt = 1 / SIM_HZ;
 const SIZES: readonly MapSize[] = ['large', 'huge'];
 function start(size: MapSize = 'large', at = 0) {
-  const p = MAP_PRESETS.find((m) => m.id === 'emerald_mesa');
-  if (!p) throw Error('missing mesa');
+  const p = MAP_PRESETS.find((m) => m.id === 'ring_fortress');
+  if (!p) throw Error('missing map');
   newGame(1, 1, { ...p.map, size, start: at, spawn: 'center', trees: 'lush', fog: 'off' });
   const c = G.stag;
   if (!c) throw Error(`missing stag ${size} ${at}`);

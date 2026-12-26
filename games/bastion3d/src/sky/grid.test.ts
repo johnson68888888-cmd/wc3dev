@@ -15,7 +15,7 @@ import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
-import { uDamage, uSpawn } from '../units/units.ts';
+import { SOL, uDamage, uSpawn } from '../units/units.ts';
 import { foundBaseAt } from '../world/found-base.ts';
 import { CAMP, CELL, cellIdx, gBlock } from '../world/grid.ts';
 import { zStatusLeft } from '../zombies/status.ts';
@@ -25,7 +25,7 @@ import { gridLines } from './plants.ts';
 import { TOWERS } from './roster.ts';
 
 beforeEach(() => {
-  newGame(1, 1, { ...MAP_PRESETS.find((p) => p.id === 'mist_highlands')?.map, fog: 'off' } as never);
+  newGame(1, 1, { ...MAP_PRESETS.find((p) => p.id === 'endless_plains')?.map, fog: 'off' } as never);
   foundBaseAt(CAMP.x, CAMP.z, false);
   // open ground: trees stop a level shot
   for (let c = 0; c < gBlock.length; c++) if (gBlock[c] === CELL.tree) gBlock[c] = CELL.free;
@@ -167,6 +167,8 @@ describe('what it feeds', () => {
   test('two pylons close a line that slows whoever crosses it, once a beat', () => {
     const a = put('shock-pylon', -10, -7);
     const b = put('shock-pylon', -10, 7);
+    // the first archers would shoot the dummy too
+    for (const s of SOL) s.alive = false;
     runSim(0.2);
     expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(12);
     expect(gridLines()).toHaveLength(1);

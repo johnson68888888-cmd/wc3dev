@@ -26,9 +26,9 @@ import { emperorFell } from './legacy.ts';
 import { FIGHTERS } from './roster.ts';
 import { WAR } from './war.ts';
 
-const mist = MAP_PRESETS.find((p) => p.id === 'mist_highlands');
+const plains = MAP_PRESETS.find((p) => p.id === 'endless_plains');
 beforeEach(() => {
-  newGame(1, 1, mist?.map);
+  newGame(1, 1, plains?.map);
   foundBaseAt(CAMP.x, CAMP.z, false);
   zIndex();
 });
@@ -62,7 +62,7 @@ function ascended(): Emperor {
   return boss;
 }
 
-test('mist highlands keeps the five halls with their guards asleep at the door', () => {
+test('plains highlands keeps the five halls with their guards asleep at the door', () => {
   for (const [key, post] of Object.entries(SKY_POSTS)) {
     const k = siteOf(key as SkySite);
     expect(k, key).toBeGreaterThanOrEqual(0);
@@ -248,7 +248,7 @@ describe('a fight', () => {
   });
   test('runs the same twice from the same seed', () => {
     const run = () => {
-      newGame(1, 1, mist?.map);
+      newGame(1, 1, plains?.map);
       foundBaseAt(CAMP.x, CAMP.z, false);
       brawl('J2');
       runSim(25);

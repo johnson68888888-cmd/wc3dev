@@ -9,12 +9,8 @@ type Pen = OffscreenCanvasRenderingContext2D;
 type RGB = readonly [number, number, number];
 const ground: Record<number, RGB> = {
   4219: [131, 99, 69],
-  3108: [131, 99, 69],
   2026: [99, 117, 70],
   5502: [86, 115, 85],
-  8041: [86, 115, 85],
-  7304: [67, 106, 64],
-  9127: [75, 104, 102],
   11808: [138, 125, 72],
 };
 function hash(x: number, y: number): number {

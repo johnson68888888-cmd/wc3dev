@@ -26,10 +26,10 @@ import { before, breakSeal, calamitiesFree, nestOf, siteOf } from './seal.ts';
 
 const tier = (): number => 2;
 const row = (key: number): number => zRowOf(key, -1);
-const mist = MAP_PRESETS.find((p) => p.id === 'mist_highlands')?.map;
+const plains = MAP_PRESETS.find((p) => p.id === 'endless_plains')?.map;
 /** Slays the wild emperor through both his forms; `f` strikes the last blow. */
 function slayEmperor(f = -1): void {
-  newGame(1, 1, mist);
+  newGame(1, 1, plains);
   foundBaseAt(CAMP.x, CAMP.z, false);
   zIndex();
   const boss = FIGHTERS.find((m) => m.id === 'J2');
